@@ -22,7 +22,7 @@ export default async function ConsoleLayout({ children }: { children: ReactNode 
   }
   const { me, overview, keep } = state.data;
   return (
-    <StaffFrame menu={<StaffSidebar me={me} overview={overview} keep={keep} active={path.startsWith("/staff/businesses") ? "businesses" : path.startsWith("/staff/support") ? "support" : path.startsWith("/staff/invoices") ? "money" : path.startsWith("/staff/contacts") ? "contacts" : "overview"} />}>
+    <StaffFrame menu={<StaffSidebar me={me} overview={overview} keep={keep} active={path.startsWith("/staff/businesses") ? "businesses" : path.startsWith("/staff/support") ? "support" : path.startsWith("/staff/invoices") ? "money" : path.startsWith("/staff/contacts") ? "contacts" : path.startsWith("/staff/early-access") ? "early-access" : "overview"} />}>
       {children}
     </StaffFrame>
   );

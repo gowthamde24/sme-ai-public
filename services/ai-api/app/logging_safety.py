@@ -71,6 +71,7 @@ ROUTE_WORDS = frozenset(
         "form-templates", "jotform",   # lead-form templates (25 Nov)
         "commerce", "shopify", "woocommerce", "connections",   # Shopify, WooCommerce (B)
         "contact", "contact-requests",   # the Talk-to-us form and its staff read (25 Nov)
+        "early-access-requests",   # staff list of early-access requests (9 Dec)
         "by-email", "wallet-debit", "webhook-failures",   # staff support routes (25 Nov)
         "credits", "topup-options", "refund", "failed",   # credits top-up routes
         "phone-line", "available", "release",   # /phone-line (18 Nov)
