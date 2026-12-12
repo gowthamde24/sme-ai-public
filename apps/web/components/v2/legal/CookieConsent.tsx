@@ -138,18 +138,21 @@ export function CookieConsent({ initial, words }: { initial: Consent; words: Coo
   const { consent, settingsOpen } = useConsentState(initial);
   // inside the app a phone has a bottom bar (64 px and the safe area): the notice sits above it, not over it (found by the staging smoke of 26 Oct: on a first visit the notice hid the "More" button)
   const aboveBar = (usePathname() ?? "").startsWith("/app");
+  // (the home page's own bottom bar waits while this notice is up: design/v9.css, .v2-sticky)
+  const open = !consent.decided && !settingsOpen;
   return (
     <>
-      {!consent.decided && !settingsOpen ? (
-        <section role="region" aria-labelledby="cookie-notice-h" data-cookie="notice" className={`flex min-h-[55px] items-center gap-2 border-t border-edge bg-surface px-3 py-1 text-ink shadow-[var(--v2-shadow)] ${aboveBar ? "max-md:mb-[calc(4rem+env(safe-area-inset-bottom))]" : ""}`}>
+      {open ? (
+        // a small bar docked at the bottom (12 Dec 2026: it covered the first screen on a phone): smaller text and buttons, the same two choices
+        <section role="region" aria-labelledby="cookie-notice-h" data-cookie="notice" className={`flex min-h-11 items-center gap-2 border-t border-edge bg-surface px-3 py-0.5 text-ink shadow-[var(--v2-shadow)] ${aboveBar ? "max-md:mb-[calc(4rem+env(safe-area-inset-bottom))]" : ""}`}>
           <h2 id="cookie-notice-h" className="sr-only font-sans">
             {words["cookie.notice.title"]}
           </h2>
-          <p className="m-0 min-w-0 flex-1 text-sm leading-tight">{words["cookie.bar.text"]}</p>
-          <button type="button" onClick={() => saveConsent(false)} className={`${primary} !px-4 !text-sm`}>
+          <p className="m-0 min-w-0 flex-1 text-[13px] leading-tight">{words["cookie.bar.text"]}</p>
+          <button type="button" onClick={() => saveConsent(false)} className={`${primary} !min-h-10 !px-4 !text-sm`}>
             {words["cookie.bar.ok"]}
           </button>
-          <button type="button" onClick={openCookieSettings} className={`${secondary} !px-3 !text-sm`}>
+          <button type="button" onClick={openCookieSettings} className={`${secondary} !min-h-10 !px-2.5 !text-[13px]`}>
             {words["cookie.bar.settings"]}
           </button>
         </section>
