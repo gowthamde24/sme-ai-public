@@ -1,19 +1,21 @@
 /**
  * The cookies this site sets, exactly (job BH). The one list behind the cookie settings panel and the Privacy Policy; a test checks it against the code (the three names are the constants the code
- * uses, and the sign-in cookie is the one @supabase/ssr sets with the options of lib/supabase/cookies.ts). All are strictly necessary; there are no analytics, advertising or tracking cookies.
+ * uses, and the sign-in cookie is the one @supabase/ssr sets with the options of lib/supabase/cookies.ts). All are strictly necessary, except Meta's two, which exist only after a visitor ticks the optional ad box on the early-access form.
  *
  * Settings kept in the browser's own storage (not cookies) are listed separately: they never leave the device.
  */
 import { LANG_COOKIE, THEME_COOKIE } from "@/i18n/preferences";
 import { CONSENT_COOKIE } from "@/lib/consent/consent";
 
-export type CookieRow = { name: string; key: "auth" | "lang" | "theme" | "consent"; kind: "necessary" };
+/** `necessary`: always set; `advertising`: Meta's pixel cookies, set ONLY after the visitor ticks "Tell Meta that I signed up" on the early-access form (docs/contracts/ad-measurement.md), and only while the owner has the measurement on. */
+export type CookieRow = { name: string; key: "auth" | "lang" | "theme" | "consent" | "meta"; kind: "necessary" | "advertising" };
 
 export const COOKIES: readonly CookieRow[] = [
   { name: "sb-<project>-auth-token", key: "auth", kind: "necessary" },
   { name: LANG_COOKIE, key: "lang", kind: "necessary" },
   { name: THEME_COOKIE, key: "theme", kind: "necessary" },
   { name: CONSENT_COOKIE, key: "consent", kind: "necessary" },
+  { name: "_fbp, _fbc", key: "meta", kind: "advertising" },
 ];
 
 /** What each cookie holds and for how long, in English (the Privacy Policy text); the panel has the same in the visitor's language (legal.json: ck.*). */
@@ -22,6 +24,7 @@ export const COOKIE_FACTS = {
   lang: "Remembers the language you chose. Holds only a language code. One year.",
   theme: "Remembers a light or dark choice, when you make one. Holds only 'light' or 'dark'. One year.",
   consent: "Remembers your cookie choice, so the notice is not shown again. One year.",
+  meta: "Set by Meta's pixel only if you tick 'Tell Meta that I signed up' on the early-access form, to count sign-ups from our adverts. Not set otherwise. Up to 90 days.",
 } as const;
 
 /** Settings stored on your own device by the app (localStorage), never sent to us. */

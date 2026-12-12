@@ -6,6 +6,12 @@ import { siteT } from "@/i18n/site";
 import { SITE_PACKS, textIn } from "@/lib/site/packs";
 import { WAITLIST_LANGS, WAITLIST_LANG_NAMES } from "@/lib/waitlist/types";
 
+const offer = vi.fn(async (): Promise<{ pixelId: string } | null> => null);
+vi.mock("@/app/ad-measurement-actions", () => ({ adMeasurementOffer: () => offer() }));
+const loadPixel = vi.fn();
+const trackLead = vi.fn();
+vi.mock("@/lib/ads/meta-pixel", () => ({ loadPixel: (id: string) => loadPixel(id), trackLead: (id: string) => trackLead(id), newEventId: () => "evt-12345678" }));
+
 import { WaitlistForm } from "./WaitlistForm";
 import { waitlistWords } from "./WaitlistSection";
 
@@ -23,6 +29,48 @@ const fill = (t: ReturnType<typeof siteT>) => {
 };
 
 describe("Book a demo / join the waitlist (job DQ)", () => {
+  describe("the optional ad tick (docs/contracts/ad-measurement.md, browser half)", () => {
+    it("is not there unless the server offers it; then it is unticked, separate from the marketing box, and the pixel loads only after the tick", async () => {
+      offer.mockResolvedValueOnce(null);
+      draw("en");
+      await waitFor(() => expect(offer).toHaveBeenCalled());
+      expect(document.querySelector('[data-part="ad-optin"]')).toBeNull();
+      cleanup();
+      offer.mockResolvedValueOnce({ pixelId: "1857738698678366" });
+      draw("en");
+      await waitFor(() => expect(document.querySelector('[data-part="ad-optin"]')).not.toBeNull());
+      const tick = document.querySelector('[data-part="ad-optin"]') as HTMLInputElement;
+      expect(tick.checked).toBe(false);
+      expect(document.querySelector('[data-part="marketing-optin"]')).not.toBe(tick);
+      expect(screen.getByText(/Tell Meta that I signed up, to measure Stack19.s adverts\. My e-mail and phone are sent only in scrambled form\. \(Optional\)/)).toBeInTheDocument();
+      expect(loadPixel).not.toHaveBeenCalled();
+      fireEvent.click(tick);
+      expect(loadPixel).toHaveBeenCalledWith("1857738698678366");
+    });
+    it("ticked: the post carries one event id with the page, and the pixel's Lead goes with the same id only after the sign-up succeeds; unticked: neither", async () => {
+      offer.mockResolvedValue({ pixelId: "1857738698678366" });
+      const { t, action } = draw("en");
+      await waitFor(() => expect(document.querySelector('[data-part="ad-optin"]')).not.toBeNull());
+      fill(t);
+      fireEvent.click(document.querySelector('[data-part="ad-optin"]') as HTMLElement);
+      fireEvent.click(screen.getByRole("button", { name: t("demo.submit") }));
+      await waitFor(() => expect(action).toHaveBeenCalled());
+      expect(action.mock.calls[0][0]).toMatchObject({ adMeasurement: { consent: true, eventId: "evt-12345678", pageUrl: expect.stringMatching(/^http/) } });
+      await waitFor(() => expect(trackLead).toHaveBeenCalledWith("evt-12345678"));
+      cleanup();
+      trackLead.mockClear();
+      const second = draw("en");
+      await waitFor(() => expect(document.querySelector('[data-part="ad-optin"]')).not.toBeNull());
+      fill(second.t);
+      fireEvent.click(screen.getByRole("button", { name: second.t("demo.submit") }));
+      await waitFor(() => expect(second.action).toHaveBeenCalled());
+      expect(second.action.mock.calls[0][0]).not.toHaveProperty("adMeasurement");
+      expect(trackLead).not.toHaveBeenCalled();
+      offer.mockReset();
+      offer.mockResolvedValue(null);
+    });
+  });
+
   it("has the fields the API needs, and the marketing box is NOT ticked", () => {
     const { t } = draw("en");
     for (const k of ["demo.name", "contact.type", "demo.city", "demo.contact", "demo.lang"] as const) expect(screen.getByLabelText(t(k))).toBeInTheDocument();

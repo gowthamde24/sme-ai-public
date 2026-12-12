@@ -16,6 +16,19 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllEnvs());
 
 describe("the public waitlist call (contract-dpdp.md, section 1)", () => {
+  it("the ad tick's field (docs/contracts/ad-measurement.md): sent only when the notice says ad_measurement 'meta' AND the visitor ticked; fbc and fbp only when there", async () => {
+    const ad = { event_id: "7c0e2f6a-1111", page_url: "https://stack19.com/", user_agent: "UA", fbc: null, fbp: "fb.1.1733900000000.42" };
+    apiPublicRequest.mockResolvedValueOnce({ privacy_version: "2026-12-11", ad_measurement: "meta" }).mockResolvedValueOnce({ status: "joined" });
+    await postWaitlist(value, { ...NOBODY, ad });
+    expect(apiPublicRequest.mock.calls.at(-1)?.[1].body.ad_measurement).toEqual({ consent: true, event_id: "7c0e2f6a-1111", page_url: "https://stack19.com/", user_agent: "UA", fbp: "fb.1.1733900000000.42" });
+    apiPublicRequest.mockResolvedValueOnce({ privacy_version: "2026-12-11" }).mockResolvedValueOnce({ status: "joined" });
+    await postWaitlist(value, { ...NOBODY, ad });
+    expect(apiPublicRequest.mock.calls.at(-1)?.[1].body).not.toHaveProperty("ad_measurement"); // the running API cannot send it now
+    apiPublicRequest.mockResolvedValueOnce({ privacy_version: "2026-12-11", ad_measurement: "meta" }).mockResolvedValueOnce({ status: "joined" });
+    await postWaitlist(value, NOBODY);
+    expect(apiPublicRequest.mock.calls.at(-1)?.[1].body).not.toHaveProperty("ad_measurement"); // not ticked
+  });
+
   it("sends the contract's fields with the notice version the visitor saw, marketing as given, and no captcha token yet", () => {
     expect(waitlistBody(value, "2026-10-25")).toEqual({ name: "Lakshmi", business_type: "education", city: "Guntur", phone: "+919876543210", email: null, language: "ml", marketing_opt_in: false, notice_version: "2026-10-25", captcha_token: null });
   });
