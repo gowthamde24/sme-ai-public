@@ -164347,5 +164347,368 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "help.req.card.t": {
+  "en": "Ask us a question",
+  "te": "మమ్మల్ని ఒక ప్రశ్న అడగండి",
+  "hi": "हमसे कोई सवाल पूछें",
+  "kn": "ನಮ್ಮನ್ನು ಒಂದು ಪ್ರಶ್ನೆ ಕೇಳಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.req.card.d": {
+  "en": "Write to the {brand} team. Our answer appears here.",
+  "te": "{brand} టీమ్‌కి రాయండి. మా జవాబు ఇక్కడే కనిపిస్తుంది.",
+  "hi": "{brand} टीम को लिखें। हमारा जवाब यहीं दिखेगा।",
+  "kn": "{brand} ಟೀಮ್‌ಗೆ ಬರೆಯಿರಿ. ನಮ್ಮ ಉತ್ತರ ಇಲ್ಲೇ ಕಾಣುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.req.title": {
+  "en": "Your questions to us",
+  "te": "మాకు మీ ప్రశ్నలు",
+  "hi": "हमसे आपके सवाल",
+  "kn": "ನಮಗೆ ನಿಮ್ಮ ಪ್ರಶ್ನೆಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.req.new": {
+  "en": "Write a new question",
+  "te": "కొత్త ప్రశ్న రాయండి",
+  "hi": "नया सवाल लिखें",
+  "kn": "ಹೊಸ ಪ್ರಶ್ನೆ ಬರೆಯಿರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.req.topic": {
+  "en": "What is it about?",
+  "te": "దేని గురించి?",
+  "hi": "किस बारे में है?",
+  "kn": "ಯಾವುದರ ಬಗ್ಗೆ?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.req.topic.calls": {
+  "en": "Calls",
+  "te": "కాల్స్",
+  "hi": "कॉल",
+  "kn": "ಕಾಲ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.req.topic.messages": {
+  "en": "WhatsApp messages",
+  "te": "WhatsApp మెసేజ్‌లు",
+  "hi": "WhatsApp मैसेज",
+  "kn": "WhatsApp ಮೆಸೇಜ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.req.topic.billing": {
+  "en": "Billing",
+  "te": "బిల్లింగ్",
+  "hi": "बिलिंग",
+  "kn": "ಬಿಲ್ಲಿಂಗ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.req.topic.setup": {
+  "en": "Setting up",
+  "te": "సెటప్",
+  "hi": "सेटअप",
+  "kn": "ಸೆಟಪ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.req.topic.other": {
+  "en": "Something else",
+  "te": "ఇంకేదైనా",
+  "hi": "कुछ और",
+  "kn": "ಬೇರೆ ಏನಾದರೂ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.req.message": {
+  "en": "Your question",
+  "te": "మీ ప్రశ్న",
+  "hi": "आपका सवाल",
+  "kn": "ನಿಮ್ಮ ಪ್ರಶ್ನೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.req.hint": {
+  "en": "Up to 1,000 characters. Please do not write card, PAN or Aadhaar numbers.",
+  "te": "1,000 అక్షరాల వరకు. కార్డ్, PAN, ఆధార్ నంబర్లు రాయకండి.",
+  "hi": "1,000 अक्षर तक। कार्ड, PAN या आधार नंबर न लिखें।",
+  "kn": "1,000 ಅಕ್ಷರಗಳವರೆಗೆ. ಕಾರ್ಡ್, PAN ಅಥವಾ ಆಧಾರ್ ನಂಬರ್ ಬರೆಯಬೇಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.req.send": {
+  "en": "Send",
+  "te": "పంపండి",
+  "hi": "भेजें",
+  "kn": "ಕಳುಹಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.req.sending": {
+  "en": "Sending…",
+  "te": "పంపుతున్నాం…",
+  "hi": "भेज रहे हैं…",
+  "kn": "ಕಳುಹಿಸುತ್ತಿದ್ದೇವೆ…",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.req.sent": {
+  "en": "Sent. We will answer here.",
+  "te": "పంపాం. జవాబు ఇక్కడే ఇస్తాం.",
+  "hi": "भेज दिया। जवाब यहीं देंगे।",
+  "kn": "ಕಳುಹಿಸಿದೆ. ಉತ್ತರ ಇಲ್ಲೇ ಕೊಡುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.req.none": {
+  "en": "No questions yet.",
+  "te": "ఇంకా ప్రశ్నలు లేవు.",
+  "hi": "अभी कोई सवाल नहीं।",
+  "kn": "ಇನ್ನೂ ಪ್ರಶ್ನೆಗಳಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.req.state.open": {
+  "en": "Waiting for us",
+  "te": "మా జవాబు కోసం",
+  "hi": "हमारे जवाब का इंतज़ार",
+  "kn": "ನಮ್ಮ ಉತ್ತರಕ್ಕಾಗಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.req.state.answered": {
+  "en": "Answered",
+  "te": "జవాబు ఇచ్చాం",
+  "hi": "जवाब दिया",
+  "kn": "ಉತ್ತರಿಸಲಾಗಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.req.state.closed": {
+  "en": "Closed",
+  "te": "మూసేశాం",
+  "hi": "बंद",
+  "kn": "ಮುಚ್ಚಲಾಗಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.req.last": {
+  "en": "Last message {date}",
+  "te": "చివరి మెసేజ్ {date}",
+  "hi": "आख़िरी मैसेज {date}",
+  "kn": "ಕೊನೆಯ ಮೆಸೇಜ್ {date}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.req.you": {
+  "en": "You",
+  "te": "మీరు",
+  "hi": "आप",
+  "kn": "ನೀವು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.req.us": {
+  "en": "{brand} team",
+  "te": "{brand} టీమ్",
+  "hi": "{brand} टीम",
+  "kn": "{brand} ಟೀಮ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.req.again": {
+  "en": "Write again",
+  "te": "మళ్ళీ రాయండి",
+  "hi": "फिर से लिखें",
+  "kn": "ಮತ್ತೆ ಬರೆಯಿರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.req.closedNote": {
+  "en": "This question is closed. To ask something else, write a new question.",
+  "te": "ఈ ప్రశ్న మూసేశాం. ఇంకేమైనా అడగాలంటే కొత్త ప్రశ్న రాయండి.",
+  "hi": "यह सवाल बंद है। कुछ और पूछना हो तो नया सवाल लिखें।",
+  "kn": "ಈ ಪ್ರಶ್ನೆ ಮುಚ್ಚಲಾಗಿದೆ. ಬೇರೆ ಏನಾದರೂ ಕೇಳಲು ಹೊಸ ಪ್ರಶ್ನೆ ಬರೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.req.back": {
+  "en": "All questions",
+  "te": "అన్ని ప్రశ్నలు",
+  "hi": "सभी सवाल",
+  "kn": "ಎಲ್ಲಾ ಪ್ರಶ್ನೆಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.req.err.invalid": {
+  "en": "Write between 1 and 1,000 characters.",
+  "te": "1 నుంచి 1,000 అక్షరాల మధ్య రాయండి.",
+  "hi": "1 से 1,000 अक्षर के बीच लिखें।",
+  "kn": "1 ರಿಂದ 1,000 ಅಕ್ಷರಗಳ ನಡುವೆ ಬರೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.req.err.forbidden": {
+  "en": "Only the Owner or an Admin can write to us.",
+  "te": "ఓనర్ లేదా అడ్మిన్ మాత్రమే మాకు రాయగలరు.",
+  "hi": "सिर्फ़ ओनर या एडमिन ही हमें लिख सकते हैं।",
+  "kn": "ಓನರ್ ಅಥವಾ ಅಡ್ಮಿನ್ ಮಾತ್ರ ನಮಗೆ ಬರೆಯಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.req.err.closed": {
+  "en": "This question is closed. Write a new question instead.",
+  "te": "ఈ ప్రశ్న మూసేశాం. బదులుగా కొత్త ప్రశ్న రాయండి.",
+  "hi": "यह सवाल बंद है। इसकी जगह नया सवाल लिखें।",
+  "kn": "ಈ ಪ್ರಶ್ನೆ ಮುಚ್ಚಲಾಗಿದೆ. ಬದಲಿಗೆ ಹೊಸ ಪ್ರಶ್ನೆ ಬರೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.req.err.too_many": {
+  "en": "You have ten questions waiting. Please wait for our answers before writing a new one.",
+  "te": "మీ పది ప్రశ్నలు జవాబు కోసం ఉన్నాయి. కొత్తది రాసే ముందు మా జవాబుల కోసం ఆగండి.",
+  "hi": "आपके दस सवाल जवाब के इंतज़ार में हैं। नया लिखने से पहले हमारे जवाब का इंतज़ार करें।",
+  "kn": "ನಿಮ್ಮ ಹತ್ತು ಪ್ರಶ್ನೆಗಳು ಉತ್ತರಕ್ಕಾಗಿ ಕಾಯುತ್ತಿವೆ. ಹೊಸದು ಬರೆಯುವ ಮೊದಲು ನಮ್ಮ ಉತ್ತರಕ್ಕೆ ಕಾಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.req.err.sensitive": {
+  "en": "Please remove card, PAN or Aadhaar numbers and send again.",
+  "te": "కార్డ్, PAN, ఆధార్ నంబర్లు తీసేసి మళ్ళీ పంపండి.",
+  "hi": "कार्ड, PAN या आधार नंबर हटाकर फिर से भेजें।",
+  "kn": "ಕಾರ್ಡ್, PAN ಅಥವಾ ಆಧಾರ್ ನಂಬರ್ ತೆಗೆದು ಮತ್ತೆ ಕಳುಹಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.req.err.rate_limited": {
+  "en": "You have written a lot in the last hour. Please try again later.",
+  "te": "గత గంటలో చాలా రాశారు. కాసేపాగి మళ్ళీ ప్రయత్నించండి.",
+  "hi": "पिछले घंटे में आपने बहुत लिखा है। थोड़ी देर बाद फिर कोशिश करें।",
+  "kn": "ಕಳೆದ ಗಂಟೆಯಲ್ಲಿ ತುಂಬಾ ಬರೆದಿದ್ದೀರಿ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.req.err.unavailable": {
+  "en": "Writing to us is not open yet.",
+  "te": "మాకు రాయడం ఇంకా మొదలవలేదు.",
+  "hi": "हमें लिखना अभी शुरू नहीं हुआ है।",
+  "kn": "ನಮಗೆ ಬರೆಯುವುದು ಇನ್ನೂ ಶುರುವಾಗಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.req.err.down": {
+  "en": "We could not send that just now. Try again in a minute.",
+  "te": "ఇప్పుడు పంపలేకపోయాం. ఒక నిమిషంలో మళ్ళీ ప్రయత్నించండి.",
+  "hi": "अभी भेज नहीं पाए। एक मिनट में फिर कोशिश करें।",
+  "kn": "ಈಗ ಕಳುಹಿಸಲು ಆಗಲಿಲ್ಲ. ಒಂದು ನಿಮಿಷದಲ್ಲಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

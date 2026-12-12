@@ -11,6 +11,7 @@ import { isMissingPage, NOWHERE } from "@/lib/site/missing";
 import { isClosedPath, websiteOnly } from "@/lib/site/mode";
 import { epochMs, headerValue, inTimingScope, serverTimingOn } from "@/lib/observe/timing-format";
 import { refreshSession } from "@/lib/supabase/proxy-session";
+import { hostOf, opsHost, opsVerdict, plainPath } from "@/lib/staff/ops-host";
 import { metaPixelId } from "@/lib/ads/meta-pixel-setting";
 
 /**
@@ -88,8 +89,13 @@ export async function proxy(request: NextRequest) {
       return gone;
     }
   }
+  // ops.stack19.com serves only the staff console, and /staff answers only there (OPS_HOST, lib/staff/ops-host.ts; unset = nothing changes)
+  const ops = opsVerdict(hostOf(request.headers), plainPath(pathname), opsHost());
+  if (ops === "to-console") return NextResponse.redirect(new URL("/staff", request.url), 307);
+  if (ops === "missing") return new NextResponse("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex", "Content-Security-Policy": csp } });
   // the staff console (STAFF_CONSOLE, owner 13 Nov 2026): /staff and below need a signed-in session like /app; with the flag off the area is a plain 404 (no sign-in redirect that would show it exists)
-  const staffArea = (pathname === "/staff" || pathname.startsWith("/staff/")) && staffConsole() !== "off";
+  const staffPath = plainPath(pathname); // an encoded /staff (/%73taff) is still the staff area
+  const staffArea = (staffPath === "/staff" || staffPath.startsWith("/staff/")) && staffConsole() !== "off";
   const connectDone = pathname === "/connect/done"; // the small page a sign-in at another tool comes back to (below): the person must be signed in, like in /app
   const needsSession =
     pathname.startsWith("/app") ||

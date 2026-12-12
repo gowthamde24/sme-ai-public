@@ -1,8 +1,10 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { SITE_URL } from "@/lib/seo/site";
+import { hostOf, isOpsHost, opsHost, opsOrigin } from "@/lib/staff/ops-host";
 import { providerIsOn } from "@/lib/supabase/authorize-probe";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -13,7 +15,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
  */
 export async function signInWithGoogle(): Promise<void> {
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${SITE_URL}/auth/callback`, skipBrowserRedirect: true } });
+  const { data, error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${(opsHost() && isOpsHost(hostOf(await headers())) && opsOrigin()) || SITE_URL}/auth/callback`, skipBrowserRedirect: true } }); // on the staff console's own host (OPS_HOST) the way back is that host
   if (error || !data?.url) redirect("/login?notice=provider");
   if (!(await providerIsOn(data.url))) redirect("/login?notice=provider");
   redirect(data.url);

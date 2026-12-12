@@ -98,8 +98,9 @@ export function TicketThreadView({ initial, myStaffId }: { initial: TicketThread
             {thread.messages.map((m) => (
               <li key={m.id} className="sc-msg" data-kind={m.kind}>
                 <div className="sc-msgh">
-                  <b>{m.staffName}</b>
-                  <span className="sc-tag2">{m.kind === "note" ? SUP.noteTag : SUP.replyTag}</span>
+                  {/* the shop's own words ("Get help") carry the business's name, never "Staff" */}
+                  <b>{m.kind === "request" ? thread.businessName : m.staffName}</b>
+                  <span className="sc-tag2">{m.kind === "note" ? SUP.noteTag : m.kind === "request" ? SUP.requestTag : SUP.replyTag}</span>
                   <small>{m.at ? dateTime(m.at) : "—"}</small>
                 </div>
                 <p>{m.body}</p>
