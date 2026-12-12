@@ -1,7 +1,6 @@
-import { Check } from "lucide-react";
+import { ArrowLeftRight, Check, FlaskConical, Layers, PhoneMissed, Receipt, Timer } from "lucide-react";
 import Link from "next/link";
 
-import { card } from "@/components/v2/site/ui";
 import type { SiteLang } from "@/i18n/lang";
 import type { SiteT } from "@/i18n/site";
 import { sitePath } from "@/lib/site/paths";
@@ -45,20 +44,26 @@ export function PlanCompare({ t }: { t: SiteT }) {
 }
 
 /** "How minutes are billed": only rules that are true today (docs/contracts/call-billing.md), each with its numbers from PLAN_FACTS. */
+const MINUTE_ICONS = [Timer, PhoneMissed, ArrowLeftRight, FlaskConical, Layers, Receipt];
+
 export function MinutesBilled({ t, lang }: { t: SiteT; lang: SiteLang }) {
   const v = planVars();
   return (
-    <section aria-labelledby="minutes-h" data-part="minutes-billed" className="mt-12">
+    <section aria-labelledby="minutes-h" data-part="minutes-billed" className="v9 mt-12">
       <h2 id="minutes-h" className="font-display text-2xl font-bold">
         {t("pp.min.t")}
       </h2>
-      <ul className="mt-4 grid gap-3 md:grid-cols-2">
-        {([1, 2, 3, 4, 5, 6] as const).map((n) => (
-          <li key={n} className={`${card} flex items-start gap-3`}>
-            <Check className="mt-1 size-4 shrink-0 text-green-text" aria-hidden="true" />
-            <p className="m-0 text-base">{t(`pp.min.${n}`, v)}</p>
-          </li>
-        ))}
+      {/* each fact with its own icon in an orange circle, as on the home page (12 Dec 2026: no wall of boxes) */}
+      <ul className="min9">
+        {([1, 2, 3, 4, 5, 6] as const).map((n) => {
+          const Icon = MINUTE_ICONS[n - 1] ?? Check;
+          return (
+            <li key={n}>
+              <Icon width="22" height="22" aria-hidden="true" />
+              <p>{t(`pp.min.${n}`, v)}</p>
+            </li>
+          );
+        })}
       </ul>
       <p className="mt-3 text-sm text-muted">
         <Link href={sitePath(lang, { kind: "page", page: "refunds" })} className="font-semibold text-brand-text underline underline-offset-2">

@@ -415,4 +415,13 @@ describe("an advert's link names the page's language (?lang=, owner 12 Dec 2026)
     expect((await go("/?lang=xx")).status).not.toBe(307);
     expect((await go("/app?lang=te")).to ?? "").not.toContain("/te/app");
   });
+  it("not on the staff console's own address: there the bare address still goes to the console", async () => {
+    vi.stubEnv("OPS_HOST", "ops.example.test");
+    try {
+      const res = await proxy(new NextRequest(new URL("/?lang=te", "https://ops.example.test"), { headers: { host: "ops.example.test" } }));
+      expect(res.headers.get("location") ?? "").not.toContain("/te");
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
 });

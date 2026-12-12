@@ -13,7 +13,7 @@ const card = "flex h-full flex-col gap-3 rounded-xl border border-line bg-surfac
 const goLink = "inline-flex min-h-11 items-center gap-2 rounded-lg border border-brand-edge bg-brand px-4 text-base font-semibold text-on-brand";
 
 /** Help: a calm list of short guides, each with Agent OWL in the mood that fits it (job BT). Every member may read it. */
-export function HelpIndex({ t, base, lang }: { t: AppT; base: string; lang: Lang }) {
+export function HelpIndex({ t, base, lang, ask = false }: { t: AppT; base: string; lang: Lang; /** "Ask us a question": the shop writes to us (docs/contracts/help-tickets.md); the page decides */ ask?: boolean }) {
   return (
     <div data-screen="help" className="flex flex-col gap-6">
       <header className="flex items-center gap-4">
@@ -23,6 +23,18 @@ export function HelpIndex({ t, base, lang }: { t: AppT; base: string; lang: Lang
           <p className={pageSub}>{t("help.sub")}</p>
         </div>
       </header>
+      {ask ? (
+        <Link href={`${base}/help/requests`} className={`${card} sm:flex-row sm:items-center`} data-part="help-ask">
+          <span className="flex min-w-0 flex-col gap-1">
+            <span className="font-display text-xl font-semibold leading-tight">{t("help.req.card.t")}</span>
+            <span className="text-base text-muted">{t("help.req.card.d")}</span>
+          </span>
+          <span className="inline-flex items-center gap-1 text-base font-semibold text-brand-text sm:ml-auto">
+            {t("help.req.title")}
+            <ArrowRight className="size-4" aria-hidden="true" />
+          </span>
+        </Link>
+      ) : null}
       <ul aria-label={t("help.guides")} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {GUIDES.map((g) => (
           <li key={g.id}>
