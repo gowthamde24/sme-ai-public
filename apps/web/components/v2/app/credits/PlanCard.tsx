@@ -84,7 +84,7 @@ export function PlanCard({ pricing, balance, owner, words, actions, detailsHref,
     const made = await actions.first(planId, planName);
     if (!made.ok) {
       setBusy(null);
-      return setLine({ text: t(made.error === "forbidden" ? "cr.err.forbidden" : made.error === "billing_state" ? "cr.err.billing_state" : "cr.err.unavailable"), tone: "bad", details: made.error === "billing_state" });
+      return setLine({ text: t(made.error === "forbidden" ? "cr.err.forbidden" : made.error === "billing_state" ? "cr.err.billing_state" : made.error === "not_open" ? "cr.err.not_open" : "cr.err.unavailable"), tone: "bad", details: made.error === "billing_state" });
     }
     const provider = made.order.provider === "cashfree" ? "cashfree" : "fake";
     const paid = provider === "cashfree" ? await openPayment(made.order) : ({ ok: true } as const);
@@ -100,7 +100,7 @@ export function PlanCard({ pricing, balance, owner, words, actions, detailsHref,
     const made = await actions.order(planId, planName);
     if (!made.ok) {
       setBusy(null);
-      return setLine({ text: t(made.error === "forbidden" ? "cr.err.forbidden" : made.error === "billing_state" ? "cr.err.billing_state" : "cr.err.unavailable"), tone: "bad", details: made.error === "billing_state" });
+      return setLine({ text: t(made.error === "forbidden" ? "cr.err.forbidden" : made.error === "billing_state" ? "cr.err.billing_state" : made.error === "not_open" ? "cr.err.not_open" : "cr.err.unavailable"), tone: "bad", details: made.error === "billing_state" });
     }
     const paid = await openPayment(made.order);
     if (!paid.ok) {
