@@ -16,7 +16,7 @@ import hmac
 import json
 import re
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from typing import Any
 
@@ -105,7 +105,60 @@ class Status:
     callback: str | None
 
 
-Event = Inbound | Status
+@dataclass(frozen=True)
+class PhoneMessage:
+    """Coexistence: the shop wrote (or changed, or took back) a message in the WhatsApp Business app on its phone (`smb_message_echoes`)."""
+
+    phone_number_id: str
+    wamid: str
+    to: str = field(repr=False)   # the customer's digits; "" for an edit or a take-back
+    kind: str = "text"
+    text: str | None = field(default=None, repr=False)
+    sent_at: datetime | None = None
+    original: str | None = None   # an edit or a take-back: the message it changes
+    entry_id: str = field(default="", compare=False)   # the account the notification is filed under (`entry[].id`)
+    only_account: str | None = field(default=None, compare=False)   # set for a business's own app: the number must belong to this account
+
+
+@dataclass(frozen=True)
+class AccountEvent:
+    """Meta switched a number off or on again (`account_update`)."""
+
+    waba_id: str
+    event: str   # PARTNER_REMOVED | ACCOUNT_OFFBOARDED | ACCOUNT_RECONNECTED
+    entry_id: str = field(default="", compare=False)
+
+
+Event = Inbound | Status | PhoneMessage | AccountEvent
+
+ACCOUNT_EVENTS = ("PARTNER_REMOVED", "ACCOUNT_OFFBOARDED", "ACCOUNT_RECONNECTED")
+
+
+def _echo(phone_number_id: str, m: Any) -> PhoneMessage | None:
+    if not isinstance(m, dict) or not isinstance(m.get("id"), str):
+        return None
+    kind = str(m.get("type") or "unsupported")
+    when = _when(m.get("timestamp"))
+    if kind in ("edit", "revoke"):
+        change = m.get(kind)
+        if not isinstance(change, dict) or not isinstance(change.get("original_message_id"), str):
+            return None
+        new = change.get("message")
+        text = _text_of(new, str(new.get("type") or "")) if isinstance(new, dict) else None
+        return PhoneMessage(phone_number_id, m["id"], "", kind, text if isinstance(text, str) else None, when, change["original_message_id"])
+    if kind in ("reaction", "system", "ephemeral") or not isinstance(m.get("to"), str):
+        return None   # no number to place it under (Meta may leave it out): nothing is stored
+    text = _text_of(m, kind)
+    return PhoneMessage(phone_number_id, m["id"], m["to"], kind, text if isinstance(text, str) else None, when)
+
+
+def _account_event(entry: dict[str, Any], value: dict[str, Any]) -> AccountEvent | None:
+    event = value.get("event")
+    if event not in ACCOUNT_EVENTS:
+        return None
+    info = value.get("waba_info")
+    waba = info.get("waba_id") if event == "PARTNER_REMOVED" and isinstance(info, dict) else None if event == "PARTNER_REMOVED" else entry.get("id")   # for a removal `entry.id` is OUR business, not the shop's account
+    return AccountEvent(waba, event, str(entry.get("id") or "")) if isinstance(waba, str) and waba.isdigit() else None
 
 
 def _when(raw: Any) -> datetime | None:
@@ -156,6 +209,20 @@ def _referral(value: Any) -> dict[str, str] | None:
     return out or None
 
 
+def bound_to_signer(events: list[Event]) -> list[Event]:
+    """For a notification signed with a business's OWN app secret (the signature vouches for the `entry[].id` accounts only): an account event that names any other account is dropped, and an echo is accepted only for a number of that account."""
+    out: list[Event] = []
+    for event in events:
+        if isinstance(event, AccountEvent):
+            if event.waba_id == event.entry_id:
+                out.append(event)
+        elif isinstance(event, PhoneMessage):
+            out.append(replace(event, only_account=event.entry_id or "0"))
+        else:
+            out.append(event)
+    return out
+
+
 def parse(payload: Any) -> list[Event]:
     """Every message and status in a notification, in order. Malformed pieces are skipped, never raised: a bad entry must not stop the good ones (and must not make Meta retry for a week)."""
     events: list[Event] = []
@@ -163,12 +230,22 @@ def parse(payload: Any) -> list[Event]:
         return events
     for entry in payload.get("entry") or []:
         for change in (entry.get("changes") or []) if isinstance(entry, dict) else []:
-            if not isinstance(change, dict) or change.get("field") != "messages" or not isinstance(change.get("value"), dict):
+            if not isinstance(change, dict) or change.get("field") not in ("messages", "smb_message_echoes", "account_update") or not isinstance(change.get("value"), dict):
                 continue
             value = change["value"]
+            if change["field"] == "account_update":
+                account = _account_event(entry, value)
+                if account is not None:
+                    events.append(account)
+                continue
             metadata = value.get("metadata")
             phone_number_id = metadata.get("phone_number_id") if isinstance(metadata, dict) else None
             if not isinstance(phone_number_id, str) or not phone_number_id:
+                continue
+            if change["field"] == "smb_message_echoes":
+                events += [replace(e, entry_id=str(entry.get("id") or "")) for e in (_echo(phone_number_id, m) for m in value.get("message_echoes") or []) if e is not None]
+                if len(events) > MAX_EVENTS:
+                    return events[:MAX_EVENTS]
                 continue
             names = {c.get("wa_id"): (c.get("profile") or {}).get("name") for c in value.get("contacts") or [] if isinstance(c, dict) and isinstance(c.get("profile"), dict)}
             for m in value.get("messages") or []:
