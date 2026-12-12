@@ -20,6 +20,7 @@ const words = appDict("en") as Record<string, string>;
 describe("the state before a payment (C1's invoice-and-receipt contract)", () => {
   it("409 billing_state_required is its own word, not 'something went wrong'", () => {
     expect(failOf(new ApiRequestError(409, "billing_state_required", "Before you pay, choose your state"))).toEqual({ ok: false, error: "billing_state" });
+    expect(failOf(new ApiRequestError(409, "seller_details_missing", "Payments are not open yet. Nothing was charged."))).toEqual({ ok: false, error: "not_open" });
   });
   it("reads the billing details, and an API without them yet answers nulls", () => {
     expect(parseBusinessProfile({ gstin: null, state: null })).toMatchObject({ stateCode: null, legalName: null, pin: null });
