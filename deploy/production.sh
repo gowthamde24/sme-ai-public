@@ -125,6 +125,10 @@ done
 if [ "${PROD_WORKER_CRM_PUSH:-0}" != 1 ] && { [ "${PROD_WORKER_CRM_PULL:-0}" = 1 ] || [ -n "${PROD_WORKER_CRM_OAUTH:-}" ]; }; then
   echo "REFUSED: PROD_WORKER_CRM_PULL and PROD_WORKER_CRM_OAUTH need PROD_WORKER_CRM_PUSH=1" >&2; exit 2
 fi
+if [ "${PROD_WORKER_META_LEADS:-0}" = 1 ]; then
+  [[ "${PROD_META_LEADS_APP_ID:-}" =~ ^[0-9]+$ ]] || { echo "REFUSED: PROD_WORKER_META_LEADS needs PROD_META_LEADS_APP_ID (the app's id: digits)" >&2; exit 2; }
+  [[ "${PROD_META_CONNECT_TENANTS:-none}" =~ ^(none|all|[0-9a-f-]{36}(\;[0-9a-f-]{36})*)$ ]] || { echo "REFUSED: PROD_META_CONNECT_TENANTS is none, all, or workspace ids separated by ;" >&2; exit 2; }
+fi
 
 # THE DECLARED SETTINGS of the API: deploy/settings/production-waitlist/ for the slice, deploy/settings/production/ for the full stack (api.env, api.secrets, api.scale). Nothing else is added to the service.
 if [ "$slice" = waitlist ]; then API_SETTINGS_DIR="deploy/settings/production-waitlist"; else API_SETTINGS_DIR="deploy/settings/production"; fi
@@ -197,6 +201,13 @@ if $do_worker; then
     w_store=""; w_read=""
     if [ "${PROD_WORKER_CRM_PUSH:-0}" = 1 ]; then W_ENV="$W_ENV,CRM_PUSH=on"; w_store=1; fi
     if [ "${PROD_WORKER_CRM_PULL:-0}" = 1 ]; then W_ENV="$W_ENV,CRM_PULL=on"; fi
+    # Leads in (11 Dec 2026): IndiaMART's scheduled pull with each shop's own key, and reading the leads Facebook announces. Off unless set; the API's lines go into deploy/settings/production/ in the same change.
+    if [ "${PROD_WORKER_INDIAMART_PULL:-0}" = 1 ]; then W_ENV="$W_ENV,INDIAMART_PULL=on"; w_store=1; fi
+    if [ "${PROD_WORKER_META_LEADS:-0}" = 1 ]; then
+      W_ENV="$W_ENV,META_LEADS_CONNECT=on,META_LEAD_PROVIDER=graph,META_LEADS_APP_ID=$PROD_META_LEADS_APP_ID,META_CONNECT_TENANTS=${PROD_META_CONNECT_TENANTS:-none}"; w_store=1
+      W_SECRETS="$W_SECRETS,META_LEADS_APP_SECRET=sme-meta-leads-app-secret:latest"
+      w_read="$w_read sme-meta-leads-app-secret"
+    fi
     for tool in $(echo "${PROD_WORKER_CRM_OAUTH:-}" | tr ',' ' '); do
       upper="$(echo "$tool" | tr '[:lower:]' '[:upper:]')"
       W_SECRETS="$W_SECRETS,CRM_PUSH_${upper}_CLIENT_ID=sme-$tool-oauth-client-id:latest,CRM_PUSH_${upper}_CLIENT_SECRET=sme-$tool-oauth-client-secret:latest"
