@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 
 import { h2Home, wrapHome } from "@/components/v2/site/ui";
 
-const section = "scroll-mt-20 py-[84px] sm:py-[120px]";
+/** 12 Dec 2026: tighter on a phone (the business pages ran past 9,000 px) */
+const section = "scroll-mt-20 py-14 sm:py-24";
 export const slate = "text-muted";
 
 /**
@@ -22,7 +23,7 @@ export function V3Section({ id, title, sub, tone, split = false, children }: { i
     <section id={id} aria-labelledby={`${id}-h`} className={`${section} ${tone === "mist" ? "bg-surface-2" : "bg-surface"}`}>
       <div className={wrapHome}>
         {split ? (
-          <div className="grid gap-12 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16">
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16">
             <div className="lg:sticky lg:top-28 lg:self-start">{head}</div>
             <div>{children}</div>
           </div>
