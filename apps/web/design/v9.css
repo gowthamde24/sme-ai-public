@@ -1379,7 +1379,8 @@
   .v9 .flow9 { aspect-ratio: 360 / 530; max-width: 400px; }
   .v9 .flow9-lines.is-wide { display: none; }
   .v9 .flow9-lines.is-tall { display: block; }
-  .v9 .flow9-orb { top: 50%; width: 112px; height: 112px; scale: .85; }
+  /* one transform: the separate `scale` property is applied after the centring shift, around the unshifted box, and put the orb 10 px right and down of where the curves meet (owner, 12 Dec 2026) */
+  .v9 .flow9-orb { top: calc(268 / 530 * 100%); width: 132px; height: 132px; transform: translate(-50%, -50%) scale(.85); } /* the tall drawing's curves meet at y 268 of 530 */
   .v9 .flow9 li { flex-direction: column; gap: 6px; transform: translate(-50%, -24px); text-align: center; font-size: 11.5px; line-height: 1.3; }
   .v9 .flow9 li small { font-size: 10.5px; }
   .v9 .flow9-mark { width: 48px; height: 48px; }
