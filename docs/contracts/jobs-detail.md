@@ -9,7 +9,7 @@ The job id is `uuid5(workspace, kind)`: the same on every call, never stored, di
 | Route | Who | Answer |
 |---|---|---|
 | `GET /jobs/{id}` | every member | `JobDetail`, with an `ETag` (`If-None-Match` gives 304) |
-| `PATCH /jobs/{id}` | Owner, Admin | `{enabled?, name?, settings?, finds_out?}` -> the fresh `JobDetail` |
+| `PATCH /jobs/{id}` | Owner, Admin | `{enabled?, name?, settings?, finds_out?, qualification?}` -> the fresh `JobDetail` |
 | `POST /jobs/{id}/pause`, `POST /jobs/{id}/resume` | Owner, Admin | the `Job` (same as `PATCH {enabled}`) |
 | `GET /jobs`, `GET /jobs/today` | every member | now carry the owner's `custom_name` and the real `needs_you` (below) |
 | `GET/POST /jobs/{id}/faqs`, ... | as S1 | the id may now be the Job's own id (it is turned into the job's row); the row's own id still works |
@@ -28,6 +28,7 @@ when            {from_hour: "HH:MM"|null, to_hour: "HH:MM"|null, days: ["mon".."
 settings        {main: [Setting], more: [Setting]}       at most 4 in main
 effect          {inputs: {who: null, event_at: null, booked_at: null}}
 finds_out       [{key, enabled: boolean}]
+qualification   {questions, rule, limits} | null          docs/contracts/qualification.md: null while QUALIFICATION is off and for the jobs that never ask
 faqs            [{id, question, answer}]
 results         {days: 7, numbers: {key: n}, items: []}
 failure         {code, params: {count}, items: []} | null   (only when the job has a `fix`)
@@ -50,7 +51,7 @@ Words are closed; the web holds a sentence for each. A value that is not in `opt
 
 | Job | Area | Key | Options | Reads / writes (through the old function) |
 |---|---|---|---|---|
-| speed_to_lead | main | `when` | `right_away`, `after_10_min` | every standing rule's `within_minutes` (0 / 10). `next_morning` is not offered: a rule cannot say it. |
+| speed_to_lead | main | `when` | `right_away`, `after_1_min`, `after_5_min`, `after_10_min` | every standing rule's `within_minutes` (0 / 1 / 5 / 10; 1 and 5 are offered only with `QUALIFICATION` on; the rule itself takes 0 to 120, any other number reads as null and keeps working). `next_morning` is not offered: a rule cannot say it. |
 | | main | `language` | `auto`, `en`, `te`, `hi`, `kn`, `ta`, `ml`, `mr` | every rule's language (`auto` = the customer's own) |
 | | main | `tries` | `tries_1`, `tries_2`, `tries_3` | the policy's retry steps (the owner's own first, the platform ladder only fills a gap) |
 | | main | `thank_you_whatsapp` | toggle | every rule's channel (`both` = call and WhatsApp template, `call`) |

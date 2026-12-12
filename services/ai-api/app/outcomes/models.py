@@ -83,6 +83,8 @@ class OutcomeOut(_Strict):
     # job DR A3: when the customer asked to be called back (call_back_later), and the fields the call captured (budget, area, ...)
     callback_at: datetime | None = None
     captured: dict[str, str | int | float | bool] = Field(default_factory=dict)
+    # the job's own rule applied by code to the call's answers (docs/contracts/qualification.md); null when the call had no rule
+    qualification: Literal["qualified", "rejected", "unclear"] | None = None
 
 
 class OutcomeRecordedOut(OutcomeOut):
@@ -102,6 +104,7 @@ class CustomerOutcomeOut(_Strict):
     corrected: bool
     callback_at: datetime | None = None
     captured: dict[str, str | int | float | bool] = Field(default_factory=dict)
+    qualification: Literal["qualified", "rejected", "unclear"] | None = None
 
 
 class CustomerCorrectionIn(_Strict):

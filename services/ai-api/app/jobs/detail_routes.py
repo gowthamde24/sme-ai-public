@@ -1,9 +1,10 @@
 """The job page and its switch, slice S2 (jobs contract 1.0 sections 1 to 3, 14, 15; docs/contracts/jobs-detail.md). All under /v1/tenants/{t}/jobs; 404 while JOBS is off (after the workspace door: sign-in, membership, role and the read-only gate).
 
   GET   /jobs/{id}          every member: the JobDetail (an ETag on the answer, 304 on If-None-Match)
-  PATCH /jobs/{id}          Owner, Admin: {enabled?, name?, settings?, finds_out?} -> the fresh JobDetail. `enabled` is the underlying switch (pause and resume, never an approval); `name` is the owner's own name for the
+  PATCH /jobs/{id}          Owner, Admin: {enabled?, name?, settings?, finds_out?, qualification?} -> the fresh JobDetail. `enabled` is the underlying switch (pause and resume, never an approval); `name` is the owner's own name for the
                             helper (public.job_meta_set_name: 422 name_invalid); `settings` go through the catalogue (app/jobs/catalogue.py: a value outside `options` is 422 setting_invalid, naming the key); `finds_out` is
-                            {key: bool} of the kind's closed keys. Everything is checked before the first write.
+                            {key: bool} of the kind's closed keys; `qualification` is the job's own questions and rule (docs/contracts/qualification.md; behind QUALIFICATION: 404 while off; null or {} clears it; 422 qualification_invalid).
+                            Everything is checked before the first write.
   POST  /jobs/{id}/pause    Owner, Admin: -> the Job;  POST /jobs/{id}/resume: the same, the other way
   A job id that is not one of this workspace's jobs is 404 (the id is per workspace and kind: a foreign or invented id never reveals anything).
 
@@ -28,6 +29,7 @@ from app.jobs import needs as needs_mod
 from app.jobs.routes import _answer, _etag, jobs_on
 from app.jobs.trust import REFUSALS, JobsRefused
 from app.jobs.wiring import JobsRuntime
+from app.qualification import models as qualification_models
 
 # JOBS is checked INSIDE each handler (the `jobs: JobsDep` parameter, after the caller's role): the workspace door (sign-in, membership, role, read-only) comes first, as in the trust routes
 router = APIRouter(prefix="/v1/tenants/{tenant_id}/jobs", tags=["jobs"])
@@ -43,6 +45,7 @@ class JobPatch(BaseModel):
     name: str | None = Field(default=None, max_length=400)   # empty, only spaces or null clears it; the rest is the database's rule (<= 40 characters, not a number, not a web address)
     settings: dict[str, Any] | None = Field(default=None, max_length=20)
     finds_out: dict[str, StrictBool] | None = Field(default=None, max_length=10)
+    qualification: dict[str, Any] | None = Field(default=None, max_length=4)   # the whole document replaces the old one; null or {} clears it (the shape is checked by app/qualification/models.py)
 
 
 def _kind_of(job_id: str, tenant_id: uuid.UUID) -> str:
@@ -72,6 +75,19 @@ def _finds_out_ok(kind: str, given: dict[str, bool]) -> None:
     bad = sorted(k for k in given if k not in allowed)
     if bad:
         raise ApiError(422, "setting_invalid", "That choice is not one of the options.", extra={"fields": [f"finds_out.{k}" for k in bad]})
+
+
+def _qualification_doc(kind: str, jobs: JobsRuntime, given: dict[str, Any] | None) -> dict[str, Any]:
+    """The checked document to save (`{}` clears). QUALIFICATION off: the part does not exist (404). A job that never asks, or a document that is not the closed form: 422 qualification_invalid with the fields."""
+    if not jobs.qualification:
+        raise not_found()
+    if kind not in qualification_models.KINDS:
+        raise ApiError(422, "qualification_invalid", "These questions or this rule are not allowed. Check each question and each condition.", extra={"fields": ["qualification"]})
+    try:
+        return qualification_models.parse(given).as_document() if given else {}
+    except ValueError as err:
+        fields = sorted({".".join(["qualification", *[str(p) for p in e["loc"]]]) for e in getattr(err, "errors", lambda: [])()}) or ["qualification"]
+        raise ApiError(422, "qualification_invalid", "These questions or this rule are not allowed. Check each question and each condition.", extra={"fields": fields[:20]}) from None
 
 
 def _wants_switch(kind: str, enabled: bool | None, current: dict[str, Any]) -> bool:
@@ -109,7 +125,7 @@ def patch_job(job_id: str, body: JobPatch, ctx: OwnerOrAdmin, runtime: RuntimeDe
         raise not_found()
     sent = body.model_fields_set
     # 1. check everything before the first write
-    values = catalogue.clean(kind, body.settings) if body.settings else {}
+    values = catalogue.clean(kind, body.settings, later=bool(jobs.qualification)) if body.settings else {}
     if body.finds_out:
         _finds_out_ok(kind, body.finds_out)
     rename = "name" in sent
@@ -117,14 +133,15 @@ def patch_job(job_id: str, body: JobPatch, ctx: OwnerOrAdmin, runtime: RuntimeDe
     if rename and len(new_name) > MAX_NAME:
         raise _name_invalid()
     switch = _wants_switch(kind, body.enabled, current)
-    if (rename or body.finds_out) and jobs.trust is None:
+    ask = _qualification_doc(kind, jobs, body.qualification) if "qualification" in sent else None
+    if (rename or body.finds_out or ask is not None) and jobs.trust is None:
         raise ApiError(503, "jobs_unavailable", "Jobs are not available on this system.")
     # 2. write: the settings (the likeliest to need the second factor), the switch, then the name and what it asks
     if values:
         catalogue.apply(kind, catalogue.Env(runtime=runtime, ctx=ctx), values)
     if switch:
         control.set_enabled(runtime, token, tenant_id, kind, bool(body.enabled))   # always asked, not only on a change: `enabled` is false while ANY rule is off, and a pause must stop the ones still on
-    if (rename or body.finds_out) and jobs.trust is not None:
+    if (rename or body.finds_out or ask is not None) and jobs.trust is not None:
         store = jobs.trust
         meta_id = uuid.UUID(str(_refused(lambda: store.meta_ensure(token, tenant_id, kind))["id"]))
         if rename:
@@ -132,6 +149,8 @@ def patch_job(job_id: str, body: JobPatch, ctx: OwnerOrAdmin, runtime: RuntimeDe
         if body.finds_out:
             given = dict(body.finds_out)
             _refused(lambda: store.meta_set_finds_out(token, tenant_id, meta_id, given))
+        if ask is not None:
+            _refused(lambda: store.meta_set_qualification(token, tenant_id, meta_id, ask))
     fresh = detail.build(runtime, ctx, kind)
     if fresh is None:
         raise not_found()
