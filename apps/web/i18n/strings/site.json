@@ -19215,5 +19215,96 @@
    "kn": "draft",
    "ta": "draft"
   }
+ },
+ "v9.conn.line": {
+  "en": "If your tool can send a webhook, it can send us leads.",
+  "te": "మీ టూల్ వెబ్‌హుక్ పంపగలిగితే, మాకు లీడ్స్ పంపగలదు.",
+  "hi": "अगर आपका टूल वेबहुक भेज सकता है, तो वह हमें लीड भेज सकता है।",
+  "kn": "ನಿಮ್ಮ ಟೂಲ್ ವೆಬ್‌ಹುಕ್ ಕಳಿಸಬಲ್ಲದಾದರೆ, ನಮಗೆ ಲೀಡ್ ಕಳಿಸಬಲ್ಲದು.",
+  "ta": "உங்கள் tool ஒரு webhook அனுப்ப முடிந்தால், அது எங்களுக்கு leads அனுப்ப முடியும்.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.conn.note": {
+  "en": "Some connections are set up with you during early access.",
+  "te": "కొన్ని కనెక్షన్స్ ఎర్లీ యాక్సెస్‌లో మీతో కలిసి సెట్ చేస్తాం.",
+  "hi": "कुछ कनेक्शन अर्ली एक्सेस में आपके साथ मिलकर सेट किए जाते हैं।",
+  "kn": "ಕೆಲವು ಕನೆಕ್ಷನ್‌ಗಳನ್ನು ಅರ್ಲಿ ಆಕ್ಸೆಸ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಜೊತೆ ಸೆಟ್ ಮಾಡುತ್ತೇವೆ.",
+  "ta": "சில connections early access-இல் உங்களுடன் சேர்ந்து அமைக்கப்படும்.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.conn.web": {
+  "en": "Website forms",
+  "te": "వెబ్‌సైట్ ఫామ్స్",
+  "hi": "वेबसाइट फ़ॉर्म",
+  "kn": "ವೆಬ್‌ಸೈಟ್ ಫಾರ್ಮ್‌ಗಳು",
+  "ta": "இணையதளப் படிவங்கள்",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.conn.lists": {
+  "en": "Excel/CSV lists",
+  "te": "Excel/CSV లిస్ట్స్",
+  "hi": "Excel/CSV लिस्ट",
+  "kn": "Excel/CSV ಲಿಸ್ಟ್‌ಗಳು",
+  "ta": "Excel/CSV பட்டியல்கள்",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.conn.hooks": {
+  "en": "Webhooks",
+  "te": "వెబ్‌హుక్స్",
+  "hi": "वेबहुक",
+  "kn": "ವೆಬ್‌ಹುಕ್‌ಗಳು",
+  "ta": "வெப்ஹூக்குகள்",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.conn.fb": {
+  "en": "Facebook lead forms",
+  "te": "Facebook లీడ్ ఫామ్స్",
+  "hi": "Facebook लीड फ़ॉर्म",
+  "kn": "Facebook ಲೀಡ್ ಫಾರ್ಮ್‌ಗಳು",
+  "ta": "Facebook lead படிவங்கள்",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.conn.more": {
+  "en": "and more",
+  "te": "ఇంకా మరెన్నో",
+  "hi": "और भी बहुत",
+  "kn": "ಇನ್ನೂ ಹಲವು",
+  "ta": "இன்னும் பல",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
  }
 }

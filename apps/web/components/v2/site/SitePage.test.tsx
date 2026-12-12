@@ -134,8 +134,9 @@ describe("the home page (landing v9, approved by the owner on 23 Nov 2026: mocks
   it("what is not live yet says so once and quietly: Lead Finder is coming soon, WhatsApp and the Facebook and Instagram forms are set up with you; no trademark line", () => {
     const html = home();
     const t = text(html);
-    expect(t).toContain("WhatsApp (set up with you)");
-    expect(t).toContain("Facebook leads (set up with you)");
+    // owner, 11 Dec 2026: the connections look complete (no per-tool tag); one quiet line says some are set up with you
+    expect(t).not.toContain("(set up with you)");
+    expect(t).toContain("Some connections are set up with you during early access.");
     expect(t).not.toContain("WhatsApp (soon)");
     expect(t).toContain("Google Sheets, Zoho or HubSpot"); // the while-it-talks card
     expect(text(html.slice(html.indexOf('id="finder"'), html.indexOf('id="jobs"') > html.indexOf('id="finder"') ? html.indexOf('id="jobs"') : html.indexOf('class="g8"')))).toContain("Coming soon");
@@ -180,7 +181,7 @@ describe("the home page (landing v9, approved by the owner on 23 Nov 2026: mocks
   });
   it("says what is not on yet (reworded 11 Dec for the redesign): set up with you, coming soon, no go-live month, and nothing to play where there is no sound", () => {
     const t = text(home());
-    for (const s of ["set up with you", "Coming soon", "WhatsApp (set up with you)", "WhatsApp follow-up", "Calls and WhatsApp are set up with you during early access.", "with monthly limits we tell you when we set you up"]) expect(t, s).toContain(s);
+    for (const s of ["set up with you", "Coming soon", "WhatsApp follow-up", "Calls and WhatsApp are set up with you during early access.", "with monthly limits we tell you when we set you up"]) expect(t, s).toContain(s);
     expect(t).not.toMatch(/Answer every call|Answers every call|Every enquiry answered|Follow up every enquiry|automatically\./i);
     expect(t).not.toMatch(/what we are building|not a promise/i); // (owner, 11 Dec 2026: a line like that makes nobody believe us)
     expect(t).not.toMatch(/Hear a call|December|first business goes live|starting with 9|real kind of screen you work in/i);
