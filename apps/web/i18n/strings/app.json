@@ -164204,5 +164204,126 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "cr.plan.hv": {
+  "en": "High volume",
+  "te": "ఎక్కువ కాల్స్",
+  "hi": "ज़्यादा कॉल",
+  "kn": "ಹೆಚ್ಚು ಕಾಲ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.plan.hv.for": {
+  "en": "For many calls or several branches",
+  "te": "చాలా కాల్స్ లేదా అనేక బ్రాంచ్‌ల కోసం",
+  "hi": "बहुत कॉल या कई ब्रांच के लिए",
+  "kn": "ಹೆಚ್ಚು ಕಾಲ್ ಅಥವಾ ಹಲವು ಬ್ರಾಂಚ್‌ಗಳಿಗೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.plan.hv.custom": {
+  "en": "Custom",
+  "te": "మీకు తగ్గట్టు",
+  "hi": "आपके हिसाब से",
+  "kn": "ನಿಮಗೆ ತಕ್ಕಂತೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.plan.hv.talk": {
+  "en": "Talk to us",
+  "te": "మాతో మాట్లాడండి",
+  "hi": "हमसे बात करें",
+  "kn": "ನಮ್ಮ ಜೊತೆ ಮಾತನಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.plan.number": {
+  "en": "+ ₹{price} a month for your business number, once paid plans start",
+  "te": "+ పెయిడ్ ప్లాన్స్ మొదలయ్యాక, మీ బిజినెస్ నంబర్‌కి నెలకు ₹{price}",
+  "hi": "+ पेड प्लान शुरू होने के बाद, आपके बिज़नेस नंबर के लिए ₹{price} महीना",
+  "kn": "+ ಪೇಯ್ಡ್ ಪ್ಲಾನ್‌ಗಳು ಶುರುವಾದ ಮೇಲೆ, ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ನಂಬರ್‌ಗೆ ತಿಂಗಳಿಗೆ ₹{price}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.plan.payg.only": {
+  "en": "You pay per use: {rate} from your balance, no monthly fee.",
+  "te": "మీరు వాడిన దానికే పే చేస్తారు: మీ బ్యాలెన్స్ నుంచి {rate}, నెలవారీ ఫీజు లేదు.",
+  "hi": "आप जितना इस्तेमाल करते हैं उतना ही देते हैं: आपके बैलेंस से {rate}, कोई मंथली फ़ीस नहीं।",
+  "kn": "ನೀವು ಬಳಸಿದಷ್ಟಕ್ಕೆ ಮಾತ್ರ ಪಾವತಿಸುತ್ತೀರಿ: ನಿಮ್ಮ ಬ್ಯಾಲೆನ್ಸ್‌ನಿಂದ {rate}, ತಿಂಗಳ ಶುಲ್ಕ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.plan.payg.only.norate": {
+  "en": "You pay per use from your balance, no monthly fee.",
+  "te": "మీరు వాడిన దానికే మీ బ్యాలెన్స్ నుంచి పే చేస్తారు, నెలవారీ ఫీజు లేదు.",
+  "hi": "आप जितना इस्तेमाल करते हैं उतना ही अपने बैलेंस से देते हैं, कोई मंथली फ़ीस नहीं।",
+  "kn": "ನೀವು ಬಳಸಿದಷ್ಟಕ್ಕೆ ಮಾತ್ರ ನಿಮ್ಮ ಬ್ಯಾಲೆನ್ಸ್‌ನಿಂದ ಪಾವತಿಸುತ್ತೀರಿ, ತಿಂಗಳ ಶುಲ್ಕ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.plan.kept": {
+  "en": "Your plan stays as it is. New sign-ups pay per use.",
+  "te": "మీ ప్లాన్ అలాగే ఉంటుంది. కొత్తగా చేరేవాళ్లు వాడిన దానికే పే చేస్తారు.",
+  "hi": "आपका प्लान वैसा ही रहेगा। नए लोग इस्तेमाल के हिसाब से देते हैं।",
+  "kn": "ನಿಮ್ಮ ಪ್ಲಾನ್ ಹಾಗೆಯೇ ಇರುತ್ತದೆ. ಹೊಸದಾಗಿ ಸೇರುವವರು ಬಳಸಿದಷ್ಟಕ್ಕೆ ಪಾವತಿಸುತ್ತಾರೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.plan.gst": {
+  "en": "Prices in INR, excluding GST.",
+  "te": "ధరలు రూపాయల్లో, GST కాకుండా.",
+  "hi": "कीमतें रुपये में, GST अलग।",
+  "kn": "ಬೆಲೆಗಳು ರೂಪಾಯಿಗಳಲ್ಲಿ, GST ಹೊರತುಪಡಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.err.plan_not_offered": {
+  "en": "That plan is not offered any more. You can keep paying per use, or talk to us about high volume.",
+  "te": "ఆ ప్లాన్ ఇప్పుడు లేదు. మీరు వాడిన దానికే పే చేయొచ్చు, లేదా ఎక్కువ కాల్స్ కోసం మాతో మాట్లాడండి.",
+  "hi": "वह प्लान अब नहीं मिलता। आप इस्तेमाल के हिसाब से देते रह सकते हैं, या ज़्यादा कॉल के लिए हमसे बात करें।",
+  "kn": "ಆ ಪ್ಲಾನ್ ಈಗ ಇಲ್ಲ. ನೀವು ಬಳಸಿದಷ್ಟಕ್ಕೆ ಪಾವತಿಸುತ್ತಾ ಇರಬಹುದು, ಅಥವಾ ಹೆಚ್ಚು ಕಾಲ್‌ಗಳಿಗಾಗಿ ನಮ್ಮ ಜೊತೆ ಮಾತನಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.plan.month": {
+  "en": "{price} a month",
+  "te": "నెలకు {price}",
+  "hi": "{price} महीना",
+  "kn": "ತಿಂಗಳಿಗೆ {price}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }
