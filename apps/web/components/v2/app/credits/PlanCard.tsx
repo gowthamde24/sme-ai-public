@@ -33,8 +33,8 @@ const dayOf = (iso: string | null | undefined, lang: string): string => {
   return at && !Number.isNaN(at.getTime()) ? new Intl.DateTimeFormat(`${lang}-IN`, { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" }).format(at) : "";
 };
 
-/** The error words for a failed plan order (the 422 of a plan that is no longer sold has its own). */
-const failKey = (e: string): string => `cr.err.${e === "forbidden" || e === "billing_state" || e === "plan_not_offered" ? e : "unavailable"}`;
+/** The error words for a failed plan order (a plan that is no longer sold, and checkout not open yet, have their own). */
+const failKey = (e: string): string => `cr.err.${e === "forbidden" || e === "billing_state" || e === "not_open" || e === "plan_not_offered" ? e : "unavailable"}`;
 
 export function PlanCard({ pricing, balance, owner, words, actions, detailsHref, lang = "en", extraCard = null, foot = null, note = null }: { /** a line above the cards, drawn by the server (a plan that is no longer sold stays) */ note?: React.ReactNode; /** a last card drawn by the server (High volume, when only pay per use is sold) */ extraCard?: React.ReactNode; /** a line under the cards, drawn by the server (the GST note) */ foot?: React.ReactNode; /** the page's language, for the date (a string: this is a client component) */ lang?: string; pricing: Pricing; balance: BillingBalance | null; owner: boolean; words: Words; actions: PlanActions; /** Billing details, offered when the API asks for the state first */ detailsHref?: string }) {
   const t = makeT(words);

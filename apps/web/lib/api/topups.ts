@@ -15,6 +15,8 @@ const optNum = (v: unknown, what: string): number | null => (v === null || v ===
 const day = (v: unknown, what: string): string => (typeof v === "string" && DAY.test(v) ? v : bad(what));
 const optDay = (v: unknown, what: string): string | null => (v === null || v === undefined ? null : day(v, what));
 const stamp = (v: unknown, what: string): string => (typeof v === "string" && v.length <= 40 && !Number.isNaN(Date.parse(v)) ? v : bad(what));
+/** A moment that may be absent: a lot that never expires has no expiry (the credits never-expire decision, 10 Dec). */
+const optStamp = (v: unknown, what: string): string | null => (v === null || v === undefined ? null : stamp(v, what));
 const kind = (v: unknown, what: string): Kind => oneOf(v, KINDS, what);
 
 function parseOverage(v: unknown): Meter["overage"] {
@@ -79,7 +81,7 @@ export function parsePack(json: unknown): Pack {
 
 function parseLot(json: unknown): Lot {
   const l = rec(json, "lot");
-  return { purchaseId: uuid(l.purchase_id, "lot.purchase_id"), unitsLeft: num(l.units_left, "lot.units_left"), purchasedAt: stamp(l.purchased_at, "lot.purchased_at"), expiresAt: stamp(l.expires_at, "lot.expires_at") };
+  return { purchaseId: uuid(l.purchase_id, "lot.purchase_id"), unitsLeft: num(l.units_left, "lot.units_left"), purchasedAt: stamp(l.purchased_at, "lot.purchased_at"), expiresAt: optStamp(l.expires_at, "lot.expires_at") };
 }
 function parseBalance(json: unknown): Balance {
   const b = rec(json, "balance");
@@ -118,7 +120,7 @@ export function parsePurchase(json: unknown): Purchase {
     pricePaise: int(p.price_paise, "purchase.price_paise"),
     totalPaise: int(p.total_paise, "purchase.total_paise"),
     purchasedAt: stamp(p.purchased_at, "purchase.purchased_at"),
-    expiresAt: stamp(p.expires_at, "purchase.expires_at"),
+    expiresAt: optStamp(p.expires_at, "purchase.expires_at"),
     unitsLeft: num(p.units_left, "purchase.units_left"),
     invoiceId: p.invoice_id === null || p.invoice_id === undefined ? null : uuid(p.invoice_id, "purchase.invoice_id"),
   };

@@ -48,7 +48,7 @@ export type Pack = {
   /** True while the owner of the product has not set the real prices: the screens say "test price". */
   isPlaceholder: boolean;
 };
-export type Lot = { purchaseId: string; unitsLeft: number; purchasedAt: string; expiresAt: string };
+export type Lot = { purchaseId: string; unitsLeft: number; purchasedAt: string; /** null = never expires */ expiresAt: string | null };
 export type Balance = Record<Kind, { units: number; lots: Lot[] }>;
 export type TopupSettings = {
   autoMinutesPack: string | null;
@@ -62,7 +62,7 @@ export type TopupSettings = {
   autoSpentPaise: number;
   overageSpentPaise: number;
 };
-export type Purchase = { id: string; packCode: string; kind: Kind; units: number; source: "manual" | "auto" | "operator"; pricePaise: number; totalPaise: number; purchasedAt: string; expiresAt: string; unitsLeft: number; invoiceId: string | null };
+export type Purchase = { id: string; packCode: string; kind: Kind; units: number; source: "manual" | "auto" | "operator"; pricePaise: number; totalPaise: number; purchasedAt: string; /** null = never expires */ expiresAt: string | null; unitsLeft: number; invoiceId: string | null };
 export type InvoiceKind = "topup" | "upgrade" | "overage";
 export type Invoice = {
   id: string;
