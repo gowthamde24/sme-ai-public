@@ -55,7 +55,7 @@ describe("Book a demo / join the waitlist (job DQ)", () => {
       fireEvent.click(document.querySelector('[data-part="ad-optin"]') as HTMLElement);
       fireEvent.click(screen.getByRole("button", { name: t("demo.submit") }));
       await waitFor(() => expect(action).toHaveBeenCalled());
-      expect(action.mock.calls[0][0]).toMatchObject({ adMeasurement: { consent: true, eventId: "evt-12345678", pageUrl: expect.stringMatching(/^http/) } });
+      expect((action.mock.calls[0] as unknown[])[0]).toMatchObject({ adMeasurement: { consent: true, eventId: "evt-12345678", pageUrl: expect.stringMatching(/^http/) } });
       await waitFor(() => expect(trackLead).toHaveBeenCalledWith("evt-12345678"));
       cleanup();
       trackLead.mockClear();
@@ -64,7 +64,7 @@ describe("Book a demo / join the waitlist (job DQ)", () => {
       fill(second.t);
       fireEvent.click(screen.getByRole("button", { name: second.t("demo.submit") }));
       await waitFor(() => expect(second.action).toHaveBeenCalled());
-      expect(second.action.mock.calls[0][0]).not.toHaveProperty("adMeasurement");
+      expect((second.action.mock.calls[0] as unknown[])[0]).not.toHaveProperty("adMeasurement");
       expect(trackLead).not.toHaveBeenCalled();
       offer.mockReset();
       offer.mockResolvedValue(null);
