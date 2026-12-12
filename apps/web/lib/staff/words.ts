@@ -68,7 +68,7 @@ export const SUP = {
   sendNote: "Save internal note",
   kindReply: "Reply to the shop",
   kindNote: "Internal note (staff only)",
-  replyHelp: "Replies are saved on the ticket. Sending them to the shop is not built yet.",
+  replyHelp: "On a question from the app's Get help, the shop reads your reply there. On other tickets a reply is saved here only.",
   replyEmpty: "Write something first (up to 4,000 characters).",
   replyClosed: "This ticket is closed. Reopen it first.",
   replyFailed: "Could not save. Try again.",
