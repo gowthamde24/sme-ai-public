@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const nav = vi.hoisted(() => ({ path: "/privacy" }));
 vi.mock("next/navigation", () => ({ usePathname: () => nav.path }));
+// the settings panel is its own chunk in the page (cookie-panel.tsx); here it is there at once
+vi.mock("next/dynamic", async () => { const m = await import("./cookie-panel"); return { default: () => m.Panel }; });
 
 import { legalT } from "@/i18n/legal";
 import { CONSENT_COOKIE, NOT_ASKED, readConsent, cookieFrom } from "@/lib/consent/consent";

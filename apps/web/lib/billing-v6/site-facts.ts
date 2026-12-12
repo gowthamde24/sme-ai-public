@@ -12,5 +12,5 @@ export function withSiteFacts(p: Pricing): Pricing {
   const retired: PricePlan[] = PUBLIC_PLANS.filter((x) => x.monthly > 0 && ids[x.id]).map((x) => ({ id: ids[x.id], name: x.name, monthlyText: rupees(x.monthly), includedMinutes: x.minutes, rateText: null, numbersIncluded: 1, leadFinder: true }));
   // a plan is "retired" only if the list does not have it
   const offered = new Set(p.plans.map((x) => x.id));
-  return { ...p, site: { numberFee: PLAN_FACTS.extraNumber.toLocaleString("en-IN"), retired: retired.filter((x) => !offered.has(x.id) && planKeyOf(x.id) !== null), free: p.plans.filter((x) => planKeyOf(x.id) === "payg").map((x) => x.id) } };
+  return { ...p, site: { numberFee: PLAN_FACTS.extraNumber.toLocaleString("en-IN"), retired: retired.filter((x) => !offered.has(x.id) && planKeyOf(x.id) !== null), free: p.plans.filter((x) => planKeyOf(x.id) === "payg").map((x) => x.id), freeOnly: p.plans.length > 0 && p.plans.every((x) => planKeyOf(x.id) === "payg") } };
 }
