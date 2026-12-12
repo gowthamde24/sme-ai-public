@@ -5053,6 +5053,18 @@
       ]
     },
     {
+      "code": "plan_not_offered",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "pricing"
+      ],
+      "default_message": "That plan is not offered any more.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "plan_state",
       "statuses": [
         409

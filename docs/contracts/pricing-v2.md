@@ -35,3 +35,12 @@ The webhook `POST /v1/webhooks/razorpay-billing` (signed with the webhook secret
 * A phone number is ₹499 a month (`extra_number_paise`, before GST). The first month is the "Held for your phone number" reserve taken when the calling account is made (unchanged). From then on the worker's pass (`public.number_rent_renew`, scheduler account only, at most every ten minutes) takes the rent from the credits once a month per number: a usage row of kind `number_rent`, statement word "Phone number rent". A number older than the switch is paid for one month from the day the switch goes on (no back charge).
 * Not enough credits: 3 days of grace (`ops.line_settings.grace_days`), the number keeps working; then the number is **held** (`pricing.number_rent.status`): it stays the business's and keeps answering, nothing is released or deleted automatically; the next top-up renews it on the next pass. Stack19 staff see the state in the table; the Owner and Admin have the Needs-you item `line_renewal` (target billing): "A monthly charge for your phone number or an extra line cannot be paid: there are not enough credits. Add credits so it keeps working." It also shows from 3 days before the rent is due when the credits do not cover it.
 * Billing-exempt workspaces (Customer Zero, demos, free early access) are never charged; their month advances. Nothing in the API changes shape: no new route.
+
+## Pay per use only (`PAY_PER_USE_ONLY`, off by default; 11 Dec 2026)
+
+On: `GET /v1/pricing` lists the one plan `payg` (same shape, `plans` of length 1). "High volume: talk to us" is not a plan and is the page's own line.
+
+Refused with `422 plan_not_offered`, for any plan but `payg` that the workspace is not on: `subscription-checkout`, `change-quote`, `change`, and an order with `purpose: plan_change`. `subscribe` is refused the same way where the provider has no checkout step; with Razorpay or Cashfree it honours a proven payment, which can only come from a checkout started before the switch.
+
+Unchanged: a business on another plan keeps it, can pay for it again, cancel it or move to pay per use; renewals, payment reports and open orders settle as before. Nothing is deleted.
+
