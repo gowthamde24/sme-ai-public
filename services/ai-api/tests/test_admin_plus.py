@@ -203,3 +203,36 @@ def test_a_ticket_thread_carries_the_deadline_and_the_reason_to_open_the_busines
     assert out["respond_in_minutes"] == -3 and out["reason_prefill"] == {"reason_code": "support_ticket", "reason_text": "Ticket: Printer question"}
     old = TicketThreadOut.model_validate({**{k: v for k, v in out.items() if k not in ("respond_by", "respond_in_minutes", "reason_prefill")}})
     assert old.respond_by is None and old.respond_in_minutes is None   # an older database answers without them
+
+
+def test_staff_notices_are_counts_only_sent_once_and_retried_when_they_fail() -> None:
+    from app.billing.mail import FakeEmailSender
+    from app.ops.staff_notices import StaffNotices
+
+    class Rpc:
+        def __init__(self) -> None:
+            self.marked: list[tuple[str, list[str]]] = []
+
+        def object(self, token: str, function: str, args: dict[str, Any]) -> dict[str, Any]:
+            if function == "scheduler_staff_notice_due":
+                return {"new_ids": [str(T1), str(U1)], "new_urgent": 1, "new_total": 2, "risk_ids": [str(T1)], "risk_late": 0, "risk_total": 1}
+            return {"emails": ["owner@example.test"]}
+
+        def call(self, token: str, function: str, args: dict[str, Any]) -> Any:
+            self.marked.append((args["p_kind"], args["p_ids"]))
+            return 1
+
+    rpc, mail = Rpc(), FakeEmailSender()
+    assert StaffNotices(rpc, mail).run("tok") == 2
+    assert [m[0] for m in rpc.marked] == ["new", "risk"]
+    assert [m.subject for m in mail.sent] == ["[Stack19] 2 new requests (urgent)", "[Stack19] Answer soon: 1 request due"]
+    assert all("owner@example.test" == m.to and "Ravi" not in m.body for m in mail.sent)
+
+    class Down:
+        name = "down"
+
+        def send(self, message: Any) -> bool:
+            return False
+
+    again = Rpc()
+    assert StaffNotices(again, Down()).run("tok") == 0 and again.marked == []   # not sent: not marked, so the next tick tries again
