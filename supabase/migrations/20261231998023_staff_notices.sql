@@ -9,6 +9,19 @@ comment on column admin.support_tickets.breach_notified_at is 'SAFE: the time th
 -- what is already there is not announced
 update admin.support_tickets set notified_at = now(), breach_notified_at = now();
 
+-- when a ticket goes back to waiting for OUR answer (the shop wrote again, or staff reopened it) the clock starts again and it may be warned about again
+create function admin.ticket_rearm() returns trigger language plpgsql set search_path = '' as
+$$
+begin
+  if new.status = 'open' and old.status is distinct from 'open' then
+    new.respond_by := admin.respond_by_for(new.priority, now());
+    new.breach_notified_at := null;
+  end if;
+  return new;
+end $$;
+revoke all on function admin.ticket_rearm() from public, anon, authenticated, service_role;
+create trigger support_tickets_rearm before update of status on admin.support_tickets for each row execute function admin.ticket_rearm();
+
 create function public.scheduler_staff_notice_due() returns jsonb language plpgsql stable security definer set search_path = '' as
 $$
 begin
@@ -16,12 +29,13 @@ begin
     raise exception 'not allowed' using errcode = '42501';
   end if;
   return jsonb_build_object(
-    'new_ids', coalesce((select jsonb_agg(k.id order by k.created_at) from (select id, created_at from admin.support_tickets where notified_at is null order by created_at limit 200) k), '[]'::jsonb),
-    'new_urgent', (select count(*) from admin.support_tickets where notified_at is null and priority = 'urgent'),
-    'new_total', (select count(*) from admin.support_tickets where notified_at is null),
-    'risk_ids', coalesce((select jsonb_agg(k.id order by k.respond_by) from (select id, respond_by from admin.support_tickets where breach_notified_at is null and status <> 'closed' and respond_by < now() + interval '15 minutes' order by respond_by limit 200) k), '[]'::jsonb),
-    'risk_late', (select count(*) from admin.support_tickets where breach_notified_at is null and status <> 'closed' and respond_by < now()),
-    'risk_total', (select count(*) from admin.support_tickets where breach_notified_at is null and status <> 'closed' and respond_by < now() + interval '15 minutes'));
+    -- "new" = a ticket a shop or a form made (not one staff made themselves) that is not closed; "at risk" = a ticket still waiting for OUR answer (status open) close to or past its time
+    'new_ids', coalesce((select jsonb_agg(k.id order by k.created_at) from (select id, created_at from admin.support_tickets where notified_at is null and created_by is null and status <> 'closed' order by created_at limit 200) k), '[]'::jsonb),
+    'new_urgent', (select count(*) from admin.support_tickets where notified_at is null and created_by is null and status <> 'closed' and priority = 'urgent'),
+    'new_total', (select count(*) from admin.support_tickets where notified_at is null and created_by is null and status <> 'closed'),
+    'risk_ids', coalesce((select jsonb_agg(k.id order by k.respond_by) from (select id, respond_by from admin.support_tickets where breach_notified_at is null and status = 'open' and respond_by < now() + interval '15 minutes' order by respond_by limit 200) k), '[]'::jsonb),
+    'risk_late', (select count(*) from admin.support_tickets where breach_notified_at is null and status = 'open' and respond_by < now()),
+    'risk_total', (select count(*) from admin.support_tickets where breach_notified_at is null and status = 'open' and respond_by < now() + interval '15 minutes'));
 end $$;
 revoke all on function public.scheduler_staff_notice_due() from public, anon;
 grant execute on function public.scheduler_staff_notice_due() to authenticated;

@@ -33,7 +33,7 @@ begin
   if (length(v_def) - length(replace(v_def, v_old, ''))) <> length(v_old) then
     raise exception 'business views: admin.ticket_row is not the function this migration expects';
   end if;
-  execute replace(v_def, v_old, $n$'respond_by', k.respond_by, 'respond_in_minutes', case when k.status = 'closed' or k.respond_by is null then null else floor(extract(epoch from (k.respond_by - now())) / 60)::int end, 'waiting_minutes', greatest(0,$n$);
+  execute replace(v_def, v_old, $n$'respond_by', k.respond_by, 'respond_in_minutes', case when k.status <> 'open' or k.respond_by is null then null else floor(extract(epoch from (k.respond_by - now())) / 60)::int end, 'waiting_minutes', greatest(0,$n$);
 end
 $patch$;
 

@@ -5,6 +5,7 @@ One e-mail per kind per tick to the active staff owner account(s) (the recipient
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import uuid
 from typing import Any, Protocol
@@ -17,6 +18,11 @@ log = logging.getLogger("app.ops.staff_notices")
 class NoticeRpc(Protocol):
     def object(self, token: str, function: str, args: dict[str, Any]) -> dict[str, Any]: ...
     def call(self, token: str, function: str, args: dict[str, Any]) -> Any: ...
+
+
+def _who(address: str) -> str:
+    """A short stable tag of the recipient for the e-mail idempotency key (two owners must not share one key: Resend answers 409 for a different payload)."""
+    return hashlib.sha256(address.lower().encode()).hexdigest()[:8]
 
 
 def _plural(n: int, one: str, many: str) -> str:
@@ -53,12 +59,12 @@ class StaffNotices:
         sent = 0
         if new_ids:
             key = uuid.uuid5(uuid.NAMESPACE_URL, ",".join(sorted(new_ids))).hex
-            if all([self._sender.send(arrived_email(e, int(due.get("new_total") or len(new_ids)), int(due.get("new_urgent") or 0), key)) for e in emails]):
+            if all([self._sender.send(arrived_email(e, int(due.get("new_total") or len(new_ids)), int(due.get("new_urgent") or 0), f"{key}-{_who(e)}")) for e in emails]):
                 self._rpc.call(token, "scheduler_staff_notice_mark", {"p_kind": "new", "p_ids": new_ids})
                 sent += 1
         if risk_ids:
             key = uuid.uuid5(uuid.NAMESPACE_URL, ",".join(sorted(risk_ids))).hex
-            if all([self._sender.send(risk_email(e, int(due.get("risk_total") or len(risk_ids)), int(due.get("risk_late") or 0), key)) for e in emails]):
+            if all([self._sender.send(risk_email(e, int(due.get("risk_total") or len(risk_ids)), int(due.get("risk_late") or 0), f"{key}-{_who(e)}")) for e in emails]):
                 self._rpc.call(token, "scheduler_staff_notice_mark", {"p_kind": "risk", "p_ids": risk_ids})
                 sent += 1
         return sent

@@ -1,6 +1,7 @@
 -- Admin console, the inbox: "Talk to us" messages and early-access entries become things staff can work (owner order 13 Dec 2026; contract docs/contracts/admin-console-inbox.md).
 -- A contact message gets a status (new, replied, closed), who handled it, a link to a support ticket if one was made, and a thread of replies (e-mails sent from support@) and internal notes.
 -- An early-access entry keeps its staff status (migration 998000) and gets the same thread. The thread table holds only words STAFF typed; it goes with the entry (on delete cascade) when the entry is deleted or purged.
+-- Rollout: the old Contact requests screen keeps working on the OLD function (admin_contact_requests is untouched); the NEW API calls admin_contact_inbox, so apply this migration BEFORE the API that has ADMIN_ACTIONS on.
 -- Every function proves the staff row, the role (owner or support), the second factor and the session first (admin.staff_check) and writes one audit row; a read of a person's details is one too.
 
 -- ------------------------------------------------------------------------------------------------------------------------------ audit knows the new actions
@@ -33,7 +34,7 @@ create table admin.inbox_items (
   waitlist_entry_id  uuid references privacy.waitlist_entries (id) on delete cascade,
   kind               text not null check (kind in ('reply', 'note')),
   staff_id           uuid not null references admin.staff (user_id) on delete restrict,
-  subject            text check (subject is null or (char_length(subject) between 3 and 140 and app.text_is_clean(subject))),
+  subject            text check (subject is null or (char_length(subject) between 3 and 140 and app.text_is_clean(subject) and subject !~ '[\r\n]')),
   body               text not null check (char_length(body) between 1 and 4000 and app.text_is_clean(body)),
   send_state         text check (send_state in ('queued', 'sent', 'failed')),
   sent_at            timestamptz,
@@ -78,19 +79,27 @@ $$;
 revoke all on function admin.contact_row(uuid) from public, anon, authenticated, service_role;
 
 -- ------------------------------------------------------------------------------------------------------------------------------ the contact list with counts
-create function public.admin_contact_inbox(p_status text default 'all', p_limit integer default 50) returns jsonb language plpgsql security definer set search_path = '' as
+create function public.admin_contact_inbox(p_status text default 'all', p_limit integer default 50, p_before_at timestamptz default null, p_before_id uuid default null) returns jsonb language plpgsql security definer set search_path = '' as
 $$
-declare v_staff admin.staff;
+declare v_staff admin.staff; v_items jsonb; v_next jsonb;
 begin
   v_staff := admin.staff_check(array['owner', 'support']);
-  if p_status is null or p_status not in ('all', 'new', 'replied', 'closed') or p_limit is null or p_limit not between 1 and 200 then
+  if p_status is null or p_status not in ('all', 'new', 'replied', 'closed') or p_limit is null or p_limit not between 1 and 200 or ((p_before_at is null) <> (p_before_id is null)) then
     raise exception 'invalid input' using errcode = '22023';
   end if;
   perform admin.log(v_staff.user_id, 'list', null, null, null, null, 'business', 'contact_requests', false);
+  with page as (
+    select c.id, c.created_at, row_number() over (order by c.created_at desc, c.id desc) as rn
+      from privacy.contact_requests c
+     where (p_status = 'all' or c.status = p_status) and (p_before_at is null or (c.created_at, c.id) < (p_before_at, p_before_id))
+     order by c.created_at desc, c.id desc limit p_limit + 1)
+  select coalesce(jsonb_agg(admin.contact_row(p.id) order by p.rn) filter (where p.rn <= p_limit), '[]'::jsonb),
+         (select jsonb_build_object('before_at', q.created_at, 'before_id', q.id) from page q where q.rn = p_limit and exists (select 1 from page z where z.rn = p_limit + 1))
+    into v_items, v_next from page p;
   return jsonb_build_object(
-    'items', coalesce((select jsonb_agg(admin.contact_row(x.id) order by x.created_at desc, x.id) from (select c.id, c.created_at from privacy.contact_requests c where p_status = 'all' or c.status = p_status order by c.created_at desc, c.id limit p_limit) x), '[]'::jsonb),
+    'items', v_items,
     'counts', jsonb_build_object('new', (select count(*) from privacy.contact_requests where status = 'new'), 'replied', (select count(*) from privacy.contact_requests where status = 'replied'), 'closed', (select count(*) from privacy.contact_requests where status = 'closed')),
-    'next_cursor', null);
+    'next_cursor', v_next);
 end $$;
 
 create function public.admin_contact_get(p_id uuid) returns jsonb language plpgsql security definer set search_path = '' as
@@ -113,7 +122,7 @@ declare
   v_staff admin.staff; v_subject text := btrim(coalesce(p_subject, '')); v_body text := btrim(coalesce(p_body, '')); v_to text; v_ref text; v_reply uuid;
 begin
   v_staff := admin.staff_check(array['owner', 'support']);
-  if p_kind is null or p_kind not in ('contact', 'early_access') or p_id is null or char_length(v_subject) not between 3 and 140 or not app.text_is_clean(v_subject)
+  if p_kind is null or p_kind not in ('contact', 'early_access') or p_id is null or char_length(v_subject) not between 3 and 140 or not app.text_is_clean(v_subject) or v_subject ~ '[\r\n]'
      or char_length(v_body) not between 1 and 4000 or not app.text_is_clean(v_body) then
     raise exception 'invalid input' using errcode = '22023';
   end if;
@@ -128,10 +137,15 @@ begin
   if v_to is null then
     raise exception 'there is no e-mail address' using errcode = 'SM908';
   end if;
+  -- a reply still being sent (or left unknown by a crash) for the same item blocks another for a minute: a double click or a retry must not mail the person twice
+  if exists (select 1 from admin.inbox_items i where i.kind = 'reply' and i.send_state = 'queued' and i.created_at > now() - interval '60 seconds'
+             and i.contact_request_id is not distinct from case when p_kind = 'contact' then p_id end and i.waitlist_entry_id is not distinct from case when p_kind = 'early_access' then p_id end) then
+    raise exception 'a reply is already being sent' using errcode = 'SM904';
+  end if;
   insert into admin.inbox_items (contact_request_id, waitlist_entry_id, kind, staff_id, subject, body, send_state)
   values (case when p_kind = 'contact' then p_id end, case when p_kind = 'early_access' then p_id end, 'reply', v_staff.user_id, v_subject, v_body, 'queued') returning id into v_reply;
   perform admin.log(v_staff.user_id, 'read', null, null, null, null, 'business', p_kind || ':' || p_id::text, false);   -- the address was handed to the API: a read of personal data
-  return jsonb_build_object('reply_id', v_reply, 'to', v_to, 'reference', v_ref);
+  return jsonb_build_object('reply_id', v_reply, 'to', v_to, 'reference', v_ref, 'subject', v_subject, 'body', v_body);
 end $$;
 
 create function public.admin_inbox_reply_done(p_reply_id uuid, p_sent boolean) returns jsonb language plpgsql security definer set search_path = '' as
@@ -245,23 +259,30 @@ begin
 end $$;
 
 -- ------------------------------------------------------------------------------------------------------------------------------ early access: list with counts and status filter, and the one place where the contact details appear
-create function public.admin_early_access_inbox(p_status text default 'all', p_limit integer default 50) returns jsonb language plpgsql security definer set search_path = '' as
+create function public.admin_early_access_inbox(p_status text default 'all', p_limit integer default 50, p_before_at timestamptz default null, p_before_id uuid default null) returns jsonb language plpgsql security definer set search_path = '' as
 $$
-declare v_staff admin.staff;
+declare v_staff admin.staff; v_items jsonb; v_next jsonb;
 begin
   v_staff := admin.staff_check(array['owner', 'support']);
-  if p_status is null or p_status not in ('all', 'new', 'reached', 'set_up', 'closed') or p_limit is null or p_limit not between 1 and 200 then
+  if p_status is null or p_status not in ('all', 'new', 'reached', 'set_up', 'closed') or p_limit is null or p_limit not between 1 and 200 or ((p_before_at is null) <> (p_before_id is null)) then
     raise exception 'invalid input' using errcode = '22023';
   end if;
   perform admin.log(v_staff.user_id, 'list', null, null, null, null, 'business', 'early_access', false);
+  with page as (
+    select w.*, row_number() over (order by w.created_at desc, w.id desc) as rn
+      from privacy.waitlist_entries w
+     where (p_status = 'all' or w.staff_status = p_status) and (p_before_at is null or (w.created_at, w.id) < (p_before_at, p_before_id))
+     order by w.created_at desc, w.id desc limit p_limit + 1)
+  select coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'name', p.name, 'business_type', p.business_type, 'city', p.city, 'language', p.language, 'created_at', p.created_at,
+                                               'hello_sent', p.inbox_sent_at is not null, 'status', p.staff_status, 'has_email', p.email is not null, 'has_phone', p.phone is not null,
+                                               'last_action_at', greatest(p.created_at, p.staff_status_at, (select max(i.created_at) from admin.inbox_items i where i.waitlist_entry_id = p.id))) order by p.rn) filter (where p.rn <= p_limit), '[]'::jsonb),
+         (select jsonb_build_object('before_at', q.created_at, 'before_id', q.id) from page q where q.rn = p_limit and exists (select 1 from page z where z.rn = p_limit + 1))
+    into v_items, v_next from page p;
   return jsonb_build_object(
-    'items', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'name', x.name, 'business_type', x.business_type, 'city', x.city, 'language', x.language, 'created_at', x.created_at,
-                                                           'hello_sent', x.inbox_sent_at is not null, 'status', x.staff_status, 'has_email', x.email is not null, 'has_phone', x.phone is not null,
-                                                           'last_action_at', greatest(x.created_at, x.staff_status_at, (select max(i.created_at) from admin.inbox_items i where i.waitlist_entry_id = x.id))) order by x.created_at desc, x.id)
-                         from (select * from privacy.waitlist_entries w where p_status = 'all' or w.staff_status = p_status order by w.created_at desc, w.id limit p_limit) x), '[]'::jsonb),
+    'items', v_items,
     'counts', jsonb_build_object('new', (select count(*) from privacy.waitlist_entries where staff_status = 'new'), 'reached', (select count(*) from privacy.waitlist_entries where staff_status = 'reached'),
                                  'set_up', (select count(*) from privacy.waitlist_entries where staff_status = 'set_up'), 'closed', (select count(*) from privacy.waitlist_entries where staff_status = 'closed')),
-    'next_cursor', null);
+    'next_cursor', v_next);
 end $$;
 
 create function public.admin_early_access_get(p_id uuid) returns jsonb language plpgsql security definer set search_path = '' as
@@ -282,9 +303,9 @@ do $do$
 declare f text;
 begin
   for f in select unnest(array[
-    'public.admin_contact_inbox(text, integer)', 'public.admin_contact_get(uuid)', 'public.admin_inbox_reply_start(text, uuid, text, text)', 'public.admin_inbox_reply_done(uuid, boolean)',
+    'public.admin_contact_inbox(text, integer, timestamptz, uuid)', 'public.admin_contact_get(uuid)', 'public.admin_inbox_reply_start(text, uuid, text, text)', 'public.admin_inbox_reply_done(uuid, boolean)',
     'public.admin_inbox_note(text, uuid, text)', 'public.admin_contact_close(uuid, text)', 'public.admin_contact_reopen(uuid)', 'public.admin_contact_to_ticket(uuid, uuid)',
-    'public.admin_early_access_inbox(text, integer)', 'public.admin_early_access_get(uuid)']) loop
+    'public.admin_early_access_inbox(text, integer, timestamptz, uuid)', 'public.admin_early_access_get(uuid)']) loop
     execute format('revoke all on function %s from public, anon', f);
     execute format('grant execute on function %s to authenticated', f);
   end loop;

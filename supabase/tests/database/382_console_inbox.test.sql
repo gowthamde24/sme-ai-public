@@ -29,7 +29,7 @@ exception when others then
 end $$;
 
 insert into privacy.contact_requests (id, reference, name, phone, email, business_kind, good_time, sells, terms_version, notice_version)
-values (tests.rid('c1'), 'TQ-0000000A', 'Asha Visitor', '+919800000001', 'asha@example.test', 'textiles', 'evening', 'I sell sarees in Guntur and want the phone assistant to answer calls in Telugu while I am at the loom, can you help me set it up this week', 'v1', 'v1'),
+values (tests.rid('c1'), 'TQ-0000000A', 'Asha Visitor', '+919800000001', 'asha@example.test', 'textiles', 'evening', 'I sell sarees in Guntur and want the phone assistant to answer calls in Telugu while I am at the loom, so I do not lose customers, can you help me set it up this week and tell me what it costs', 'v1', 'v1'),
        (tests.rid('c2'), 'TQ-0000000B', 'Phone Only', '+919800000002', null, 'other', null, 'Call me', 'v1', 'v1');
 insert into privacy.waitlist_entries (id, contact_key, name, business_type, city, email, language, marketing_opt_in, notice_version, created_at)
 values (tests.rid('w1'), 'w1@example.test', 'Wala', 'textiles', 'Guntur', 'w1@example.test', 'te', false, 'v1', now());
@@ -39,20 +39,23 @@ values (tests.rid('w2'), '+919800000003', 'Phonewala', 'other', 'Nellore', '+919
 -- A. who may, and the list
 select is(pg_temp.st('s_support', $q$select (public.admin_contact_inbox('all', 50) -> 'counts')::text$q$), '{"new": 2, "closed": 0, "replied": 0}', 'A1: support reads the list with counts');
 select is(pg_temp.st('s_support', format($q$select (public.admin_contact_get(%L) -> 'request' ->> 'preview') like '%%…'$q$, tests.rid('c1'))), 'true', 'A2: a long message is cut for the preview');
+select is(pg_temp.st('s_support', $q$select (public.admin_contact_inbox('all', 1) -> 'next_cursor') is not null$q$), 'true', 'A2b: a page of one has a next marker');
 select is(pg_temp.st('s_viewer', $q$select public.admin_contact_inbox('all', 50)::text$q$), 'ERR:42501', 'A3: a viewer does not');
 select is(pg_temp.st('s_finance', $q$select public.admin_contact_inbox('all', 50)::text$q$), 'ERR:42501', 'A4: nor finance');
 select is(pg_temp.st('s_support', $q$select public.admin_contact_inbox('won', 50)::text$q$), 'ERR:22023', 'A5: a status from the list');
 select is(pg_temp.st('a_owner', $q$select public.admin_contact_inbox('all', 50)::text$q$), 'ERR:SM941', 'A6: a shop owner is not staff');
 select is(pg_temp.st('s_support', format($q$select (public.admin_contact_get(%L) -> 'request' ->> 'message') like 'I sell sarees%%'$q$, tests.rid('c1'))), 'true', 'A7: the detail has the full message');
-select is((select count(*) from admin.audit where action = 'read' and target_id = 'contact:' || tests.rid('c1')::text), 1::bigint, 'A8: reading a person''s details is audited');
+select is((select count(*) from admin.audit where action = 'read' and target_id = 'contact:' || tests.rid('c1')::text), 2::bigint, 'A8: every read of a person''s details is audited (A2 and A7 each read it)');
 
 -- B. a reply: saved, sent, marked
 select is(pg_temp.st('s_support', format($q$select public.admin_inbox_reply_start('contact', %L, 'About your message', 'Hello Asha, yes we can help.')::text$q$, tests.rid('c2'))), 'ERR:SM908', 'B1: only a phone: no e-mail to write to');
 select is(pg_temp.st('s_support', format($q$select public.admin_inbox_reply_start('contact', %L, 'ab', 'Hello')::text$q$, tests.rid('c1'))), 'ERR:22023', 'B2: a subject of 3 characters or more');
+select is(pg_temp.st('s_support', format($q$select public.admin_inbox_reply_start('contact', %L, E'About\nBcc: x', 'Hello')::text$q$, tests.rid('c1'))), 'ERR:22023', 'B2b: no line break in a subject');
 select is(pg_temp.st('s_viewer', format($q$select public.admin_inbox_reply_start('contact', %L, 'About your message', 'Hello')::text$q$, tests.rid('c1'))), 'ERR:42501', 'B3: a viewer cannot');
 create temp table started as select pg_temp.st('s_support', format($q$select public.admin_inbox_reply_start('contact', %L, 'About your message', 'Hello Asha, yes we can help.')::text$q$, tests.rid('c1')))::jsonb as j;
 select is((select j ->> 'to' from started), 'asha@example.test', 'B4: the API gets the address to write to');
 select is((select status from privacy.contact_requests where id = tests.rid('c1')), 'new', 'B5: not "replied" until it was sent');
+select is(pg_temp.st('s_support', format($q$select public.admin_inbox_reply_start('contact', %L, 'Again at once', 'Hello')::text$q$, tests.rid('c1'))), 'ERR:SM904', 'B5b: a second reply while the first is still being sent is refused');
 select is(pg_temp.st('s_support', format($q$select (public.admin_inbox_reply_done(%L, false) ->> 'delivered')$q$, (select j ->> 'reply_id' from started))), 'false', 'B6: a failure is kept');
 select is((select status from privacy.contact_requests where id = tests.rid('c1')), 'new', 'B7: and the status stays new');
 create temp table started2 as select pg_temp.st('s_support', format($q$select public.admin_inbox_reply_start('contact', %L, 'About your message', 'Hello Asha, second try.')::text$q$, tests.rid('c1')))::jsonb as j;
@@ -80,6 +83,7 @@ select is((select count(*) from admin.ticket_messages m join privacy.contact_req
 select is((select subject from admin.support_tickets t join privacy.contact_requests c on c.ticket_id = t.id where c.id = tests.rid('c1')), 'Website message TQ-0000000A', 'D6: the ticket names the reference only');
 
 -- E. early access
+select is(pg_temp.st('s_support', $q$select (public.admin_early_access_inbox('all', 1) -> 'next_cursor') is not null$q$), 'true', 'E0: a page of one has a next marker');
 select is(pg_temp.st('s_support', $q$select (public.admin_early_access_inbox('all', 50) -> 'counts')::text$q$), '{"new": 2, "closed": 0, "set_up": 0, "reached": 0}', 'E1: counts by status');
 select is(pg_temp.st('s_support', $q$select (public.admin_early_access_inbox('all', 50))::text like '%@%'$q$), 'false', 'E2: the list has no e-mail address');
 select is(pg_temp.st('s_support', $q$select (public.admin_early_access_inbox('all', 50))::text like '%+91%'$q$), 'false', 'E3: no phone number');

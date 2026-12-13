@@ -75,6 +75,9 @@ select is(pg_temp.st('s_support', format($q$select public.admin_business_timelin
 -- G. respond-by
 select ok((select respond_by - created_at between interval '59 minutes' and interval '61 minutes' from admin.support_tickets where subject = 'Printer question'), 'G1: an urgent ticket is due in 1 hour');
 select ok(pg_temp.st('s_support', format($q$select (public.admin_ticket_get(%L) ->> 'respond_in_minutes')$q$, (select id from admin.support_tickets where subject = 'Printer question')))::int between 55 and 60, 'G2: the thread shows the minutes left');
+select is(pg_temp.st('s_support', format($q$select (public.admin_ticket_reply(%L, 'We are looking at it', 'reply') ->> 'respond_in_minutes') is null$q$, (select id from admin.support_tickets where subject = 'Printer question'))), 'true', 'G2b: once we have answered (waiting for the shop) there is no countdown');
+update admin.support_tickets set status = 'open' where subject = 'Printer question';
+select ok((select respond_by between now() + interval '59 minutes' and now() + interval '61 minutes' from admin.support_tickets where subject = 'Printer question'), 'G2c: when the shop writes again (the ticket is open again) the clock starts again');
 select is(pg_temp.st('s_support', format($q$select (public.admin_ticket_status(%L, 'closed') ->> 'respond_in_minutes') is null$q$, (select id from admin.support_tickets where subject = 'Printer question'))), 'true', 'G3: a closed ticket has no deadline');
 update admin.support_tickets set priority = 'normal' where subject = 'Printer question';
 select ok((select respond_by - created_at between interval '23 hours 59 minutes' and interval '24 hours 1 minute' from admin.support_tickets where subject = 'Printer question'), 'G4: a changed priority moves the time');
