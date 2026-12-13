@@ -7,7 +7,7 @@ import { EMPTY_MOCK, type MockState, ticketId } from "@/lib/staff/staff-fixtures
 
 let path = "/staff/support";
 const requireUser = vi.fn();
-vi.mock("next/navigation", () => ({ redirect: (to: string) => redirectMock(to), notFound: () => notFoundMock(), useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ redirect: (to: string) => redirectMock(to), notFound: () => notFoundMock(), useRouter: () => ({ refresh: vi.fn() }), usePathname: () => path.split("?")[0] }));
 vi.mock("next/headers", () => ({ headers: async () => ({ get: (k: string) => (k === "x-sme-path" ? path : null) }) }));
 vi.mock("@/lib/auth/session", () => ({ requireUser: () => requireUser() }));
 const mfa = { listFactors: vi.fn(), challengeAndVerify: vi.fn() };

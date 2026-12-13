@@ -40,7 +40,8 @@ export type Failure =
   | "children_review_needed"
   | "erasure_not_installed";
 /** `ref` = a short reference of an "unavailable" failure: it is in the server log with the reason, and the person can read it to support (the shop app's error page does the same). */
-export type Result<T> = { ok: true; data: T } | { ok: false; failure: Failure; ref?: string };
+/** `part` = for an answer the page could not read, the reader's sentence naming the field (never a value), so a page can say which part. */
+export type Result<T> = { ok: true; data: T } | { ok: false; failure: Failure; ref?: string; part?: string };
 
 /** What a refused or failed call means for the person. 401 = the staff session ended; 403 = no staff access (not_staff, second_factor_required, forbidden: never told apart on screen) except access_required and second_confirm_required (a fresh code is asked); 404 not found; 409 owner_ok_required / goodwill_limit / ticket_closed; 422 reason_required, else "invalid". */
 export function failureOf(error: unknown): Failure {
@@ -81,8 +82,9 @@ export async function attempt<T>(run: () => Promise<T>, where = "staff"): Promis
     const failure = failureOf(error);
     if (failure !== "unavailable") return { ok: false, failure };
     const ref = newRef();
-    console.error(JSON.stringify({ event: "staff_unavailable", ref, where, ...describeFailure(error) }));
-    return { ok: false, failure, ref };
+    const said = describeFailure(error);
+    console.error(JSON.stringify({ event: "staff_unavailable", ref, where, ...said }));
+    return { ok: false, failure, ref, ...(said.kind === "read" ? { part: said.message.replace(/^Unexpected /, "").replace(/ in an API response\.?$/, "").slice(0, 80) } : {}) };
   }
 }
 

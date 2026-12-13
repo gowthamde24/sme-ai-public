@@ -23,7 +23,6 @@ ROUTE_WORDS = frozenset(
         "fetch-recent",   # POST /lead-sources/meta/fetch-recent (1 Dec)
         # staff console buttons and analysis pages (13 Dec, admin-console-plus.md)
         "analysis",
-        "calls",
         "diagnosis",
         "profile360",
         "close",   # staff console inbox (13 Dec, admin-console-inbox.md)
@@ -195,7 +194,7 @@ ROUTE_WORDS = frozenset(
         # job DR B1: tasks
         "tasks", "plan", "answer", "run", "cancel", "cap", "report",
         # job phone-calls part 6: the Calls page
-        "hang-up",
+        "calls", "hang-up",
         "templates",
         "voice-sample",
         # job DP: marks and report messages to guardians (a file that is never stored)

@@ -31,7 +31,9 @@ export async function AnalysisScreen({ kind, query }: { kind: AnalysisKind; quer
     if (got.failure === "signed_out") redirect("/staff/signed-out");
     if (got.failure === "not_found") return <InlineScreen title={ANALYSIS.notOnTitle} body={ANALYSIS.notOnBody} keep={keep} />;
     if (got.failure === "no_access") return <InlineScreen title={ANALYSIS.notRoleTitle} body={ANALYSIS.notRoleBody} keep={keep} />;
-    return <InlineScreen title={TEXT.unavailableTitle} body={TEXT.unavailableBody} keep={keep} />;
+    // the server answered but one part was not in the form this page reads: say which, with the reference in the log (13 Dec 2026: the generic sentence hid a field mismatch)
+    if (got.part) return <InlineScreen title={ANALYSIS.unreadTitle(title)} body={ANALYSIS.unreadBody(got.part, got.ref ?? "")} keep={keep} />;
+    return <InlineScreen title={TEXT.unavailableTitle} body={got.ref ? `${TEXT.unavailableBody} (${got.ref})` : TEXT.unavailableBody} keep={keep} />;
   };
   const frame = (body: React.ReactNode) => (
     <>

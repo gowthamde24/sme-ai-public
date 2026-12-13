@@ -217,6 +217,10 @@ class Settings(BaseSettings):
     # the environment, never in code), and the captcha of the two public doors (none | turnstile)
     privacy_email: str | None = None
     hello_email: str | None = None
+    # STAFF_INBOX_EMAIL (worker): where the worker e-mails "a website message / a sign-up arrived"
+    # (a reference and kind only). Unset: HELLO_EMAIL. The public address on the site stays
+    # HELLO_EMAIL.
+    staff_inbox_email: str | None = None
     captcha_provider: str = "none"
     captcha_secret: SecretStr | None = None
     # Job AW (ADR 0068): the scheduler worker (`make dev-worker-local`). It signs in as ITS OWN
