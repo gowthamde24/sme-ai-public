@@ -476,5 +476,5 @@ class PlivoDialer:
             return DialResult(end, 0.0)
         if end == "voicemail":
             return DialResult("voicemail", minutes)
-        outcome = {k: state[k] for k in ("outcome", "category", "captured", "callback_at") if state.get(k)}
+        outcome = {k: state[k] for k in ("outcome", "category", "captured", "callback_at", "qualification") if state.get(k)}   # `qualification`: the job's rule applied by code to the call's answers (docs/contracts/qualification.md); the database keeps it only from this worker
         return DialResult("connected", minutes, outcome or None, stop=state.get("category") in ("do_not_call", "wrong_number"))

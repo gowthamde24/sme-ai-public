@@ -5387,6 +5387,20 @@
       "extras": []
     },
     {
+      "code": "qualification_invalid",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "jobs"
+      ],
+      "default_message": "These questions or this rule are not allowed. Check each question and each condition.",
+      "wait": false,
+      "extras": [
+        "fields"
+      ]
+    },
+    {
       "code": "quantity_exceeds_order",
       "statuses": [
         409

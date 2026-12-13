@@ -7,7 +7,15 @@ import uuid
 from typing import Any
 
 from app.numbers.buyer import BuyerSettings
-from app.numbers.service import AlreadyHasNumber, DailyLimit, NumberService, NumberTaken, Paused
+from app.numbers.service import (
+    AlreadyHasNumber,
+    DailyLimit,
+    NumberListing,
+    NumberService,
+    NumberTaken,
+    Paused,
+)
+from app.tenancy.repository import Forbidden
 from tests.fakes import TENANT_A, auth, make_client
 from tests.test_number_buyer import Fake
 
@@ -112,3 +120,42 @@ def test_a_bad_number_or_prefix_is_a_422_and_a_picker_that_is_off_is_a_503() -> 
     off, _ = make_client()
     r = off.get(URL, headers=auth("a_owner"))
     assert r.status_code == 503 and r.json()["error"]["code"] == "numbers_unavailable"
+
+
+def test_a_workspace_reads_its_own_numbers_with_the_picker_off() -> None:
+    """10 Dec 2026: a number set up by hand (the first shop's line) must show on the Phone numbers page although the picker has no VoiceLink login. The listing is its own reader; buying still needs the picker."""
+    repo = Repo()
+    repo.rows.append({"id": str(uuid.UUID(int=9)), "number": NUMBER, "kind": "mobile", "state": "calls_on", "label": None})
+    client, _ = make_client(number_listing=NumberListing(repo))
+    r = client.get(URL, headers=auth("a_viewer"))
+    assert r.status_code == 200
+    assert r.json()["numbers"] == [{"id": str(uuid.UUID(int=9)), "number": NUMBER, "display": "+91 98765 43210", "type": "mobile", "state": "calls_on", "label": None}]
+    # buying stays closed while the picker is off: the same closed 503 word as before
+    for call in (client.get(f"{URL}/available", headers=auth("a_owner")), client.post(f"{URL}/claim", json={"number": NUMBER}, headers=auth("a_owner"))):
+        assert call.status_code == 503 and call.json()["error"]["code"] == "numbers_unavailable"
+
+
+def test_a_member_who_may_not_read_the_verification_still_sees_the_numbers() -> None:
+    """KYC_PER_CLIENT: `business_client_get` is for the Owner and the Admin, so the lookup refuses Sales and Viewer. The list must not be refused with it."""
+
+    class RefusingKyc:
+        def verified(self, token: str, tenant_id: uuid.UUID) -> bool:
+            raise Forbidden("42501")
+
+        def has_client(self, token: str, tenant_id: uuid.UUID) -> bool:
+            raise Forbidden("42501")
+
+    repo = Repo()
+    repo.rows.append({"id": str(uuid.UUID(int=9)), "number": NUMBER, "kind": "mobile", "state": "calls_on", "label": None})
+    client, _ = make_client(number_listing=NumberListing(repo, RefusingKyc()))
+    r = client.get(URL, headers=auth("a_viewer"))
+    assert r.status_code == 200, r.text
+    assert r.json()["numbers"][0]["state"] == "calls_on"
+
+
+def test_the_listing_reader_is_built_without_any_picker_setting() -> None:
+    from app.numbers.wiring import build_number_listing
+
+    reader = build_number_listing("http://rest.invalid", "anon")
+    assert isinstance(reader, NumberListing)
+    assert callable(reader.numbers)

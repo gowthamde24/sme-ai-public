@@ -90,6 +90,19 @@ describe("a ticket thread", () => {
     expect(screen.getByText("Internal note")).toBeInTheDocument();
     expect(screen.queryByText("Saved on the ticket, not sent yet")).toBeNull();
   });
+  it("the shop's own words from the app's 'Get help' carry the business's name and 'From the business', never 'Staff'; a delivered reply has no 'not sent' line", () => {
+    const base = thread(0);
+    const help = { ...base, messages: [
+      { id: "m1", kind: "request" as const, at: NOW.toISOString(), staffName: "", body: "Calls are not coming", delivered: false },
+      { id: "m2", kind: "reply" as const, at: NOW.toISOString(), staffName: "Asha", body: "Looking now", delivered: true },
+    ] };
+    render(<TicketThreadView initial={help} myStaffId="staff-owner" />);
+    const first = document.querySelector('[data-kind="request"]') as HTMLElement;
+    expect(first).toHaveTextContent(base.businessName);
+    expect(first).toHaveTextContent("From the business");
+    expect(first).not.toHaveTextContent("Staff");
+    expect(screen.queryByText("Saved on the ticket, not sent yet")).toBeNull();
+  });
   it("a reply is sent as a reply, the thread it answers with replaces the old one, the box empties", async () => {
     A.replyAction.mockResolvedValue({ ok: true, data: parseThread(threadJson(ticketId(1), NOW, { tickets: { "1": { status: "waiting", msgs: [{ k: "r", b: "On it.", t: NOW.getTime() }] } }, paused: [], credited: {}, fresh: 0 })) });
     render(<TicketThreadView initial={thread(1)} myStaffId="staff-owner" />);
