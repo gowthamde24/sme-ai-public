@@ -6,6 +6,7 @@ Two switches, both off by default (an off switch answers 404) and both inside AD
 The DATABASE proves everything (staff row, role, second factor, live session, fresh authenticator code, the typed confirmation); this file only shapes requests and answers.
 NOTE: no `from __future__ import annotations` (request objects are attached at registration time)."""
 
+import logging
 import uuid
 from collections.abc import Callable
 from datetime import date, datetime, timedelta, timezone
@@ -27,6 +28,7 @@ from app.tenancy.repository import RepositoryError
 
 ReasonCode = Literal["support_ticket", "customer_asked", "privacy_request", "incident", "billing_dispute", "other"]
 T = TypeVar("T")
+logger = logging.getLogger("app.admin.plus")
 IST = timezone(timedelta(hours=5, minutes=30))
 
 
@@ -130,7 +132,7 @@ class StaffRemoveIn(ActionIn):
 
 
 class ReplyIn(_In):
-    subject: str = Field(min_length=3, max_length=140)
+    subject: str = Field(min_length=3, max_length=140, pattern=r"^[^\r\n]*$")   # one line: no header can be smuggled in
     body: str = Field(min_length=1, max_length=4000)
 
 
@@ -206,14 +208,14 @@ class AdminPlusService:
         return self._repo.call(token, "admin_staff_remove", {"p_staff_id": str(staff_id), **_reason(b), "p_confirm": b.confirm})
 
     # ----------------------------------------------------------------------------------------------- the inbox: contact messages and early-access entries
-    def contact_inbox(self, token: str, status: str, limit: int) -> dict[str, Any]:
-        return self._repo.call(token, "admin_contact_inbox", {"p_status": status, "p_limit": limit})
+    def contact_inbox(self, token: str, status: str, limit: int, before: tuple[str, str] | None = None) -> dict[str, Any]:
+        return self._repo.call(token, "admin_contact_inbox", {"p_status": status, "p_limit": limit, "p_before_at": before[0] if before else None, "p_before_id": before[1] if before else None})
 
     def contact_get(self, token: str, request_id: uuid.UUID) -> dict[str, Any]:
         return self._repo.call(token, "admin_contact_get", {"p_id": str(request_id)})
 
-    def early_inbox(self, token: str, status: str, limit: int) -> dict[str, Any]:
-        return self._repo.call(token, "admin_early_access_inbox", {"p_status": status, "p_limit": limit})
+    def early_inbox(self, token: str, status: str, limit: int, before: tuple[str, str] | None = None) -> dict[str, Any]:
+        return self._repo.call(token, "admin_early_access_inbox", {"p_status": status, "p_limit": limit, "p_before_at": before[0] if before else None, "p_before_id": before[1] if before else None})
 
     def early_get(self, token: str, entry_id: uuid.UUID) -> dict[str, Any]:
         return self._repo.call(token, "admin_early_access_get", {"p_id": str(entry_id)})
@@ -222,9 +224,13 @@ class AdminPlusService:
         """Saved first, then sent from support@, then marked: a failure to send is kept and shown (`delivered: false`), never lost."""
         started = self._repo.call(token, "admin_inbox_reply_start", {"p_kind": kind, "p_id": str(item_id), "p_subject": b.subject, "p_body": b.body})
         sent = False
-        if self._sender is not None:
-            text = b.body.rstrip() + "\n\n-- \nStack19 support\n"
-            sent = bool(self._sender.send(Email(to=str(started["to"]), subject=b.subject, body=text, idempotency_key=f"inbox-reply-{started['reply_id']}")))
+        # the stand-in sender (BILLING_EMAIL_SENDER=fake) sends nothing: a reply through it is never "delivered"
+        if self._sender is not None and getattr(self._sender, "name", "") != "fake":
+            text = str(started["body"]).rstrip() + "\n\n-- \nStack19 support\n"   # what the database stored, not what was typed
+            try:
+                sent = bool(self._sender.send(Email(to=str(started["to"]), subject=str(started["subject"]), body=text, idempotency_key=f"inbox-reply-{started['reply_id']}")))
+            except Exception as exc:   # any failure is "not sent", and is written down below (never a reply left "being sent")
+                logger.error("staff reply: the e-mail sender failed (%s)", exc.__class__.__name__)
         self._repo.call(token, "admin_inbox_reply_done", {"p_reply_id": started["reply_id"], "p_sent": sent})
         return self.contact_get(token, item_id) if kind == "contact" else self.early_get(token, item_id)
 
@@ -445,14 +451,29 @@ def staff_remove(staff_id: Annotated[uuid.UUID, Path()], body: StaffRemoveIn, pr
 
 
 # ---- the inbox (ADMIN_ACTIONS): the list of contact messages is the existing GET /contact-requests (richer while this switch is on)
+def page_marker(at: str | None, key: str | None) -> tuple[str, str] | None:
+    """A page marker is both parts, and the time must be a time: anything else is `bad_cursor`, never a data-layer error."""
+    if (at is None) != (key is None):
+        raise ApiError(422, "bad_cursor", "That page marker is not valid.")
+    if at is None or key is None:
+        return None
+    try:
+        datetime.fromisoformat(at.replace("Z", "+00:00"))
+    except ValueError:
+        raise ApiError(422, "bad_cursor", "That page marker is not valid.") from None
+    return (at, key)
+
+
 Status = Annotated[Literal["all", "new", "replied", "closed"], Query()]
 EarlyStatus = Annotated[Literal["all", "new", "reached", "set_up", "closed"], Query()]
 
 
 @router.get("/early-access-inbox")
-def early_inbox(principal: PrincipalDep, runtime: RuntimeDep, status: EarlyStatus = "all", limit: Annotated[int, Query(ge=1, le=200)] = 50) -> dict[str, Any]:
-    """Early-access entries with a status filter and counts (owner, support). Never a phone or e-mail: those are only in the detail."""
-    return _guard(lambda: _actions(runtime).early_inbox(principal.token, status, limit))
+def early_inbox(principal: PrincipalDep, runtime: RuntimeDep, status: EarlyStatus = "all", limit: Annotated[int, Query(ge=1, le=200)] = 50,
+                before_at: Annotated[str | None, Query(max_length=40)] = None, before_id: Annotated[uuid.UUID | None, Query()] = None) -> dict[str, Any]:
+    """Early-access entries with a status filter, counts and paging (`next_cursor` = the next before_at + before_id). Owner, support. Never a phone or e-mail: those are only in the detail."""
+    before = page_marker(before_at, str(before_id) if before_id else None)
+    return _guard(lambda: _actions(runtime).early_inbox(principal.token, status, limit, before))
 
 
 @router.get("/contact-requests/{request_id}")

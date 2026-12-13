@@ -853,7 +853,8 @@ def build_runtime(settings: Settings) -> Runtime | None:
         ),
         admin_plus=(
             AdminPlusService(
-                AdminPlusRepository(config.rest_url, config.anon_key), _support_sender(settings)
+                AdminPlusRepository(config.rest_url, config.anon_key),
+                _support_sender(settings, block_check),
             )
             if settings.admin_console and (settings.admin_actions or settings.admin_analysis)
             else None
@@ -1619,14 +1620,16 @@ def _notice_sender(settings: Settings, blocked: Any = None) -> EmailSender | Non
         return None
 
 
-def _support_sender(settings: Settings) -> EmailSender | None:
+def _support_sender(settings: Settings, blocked: Any = None) -> EmailSender | None:
     """The sender of staff replies to the public inbox: the same provider, but from the SUPPORT
     address (MAIL_REPLY_TO), so a person sees support@ and answers it. None when not buildable."""
     try:
         secret = settings.resend_api_key
         key = secret.get_secret_value() if secret is not None else None
         address = settings.mail_reply_to or settings.mail_from
-        return build_sender(settings.billing_email_sender, key, address, settings.mail_reply_to)
+        return build_sender(
+            settings.billing_email_sender, key, address, settings.mail_reply_to, blocked=blocked
+        )
     except ValueError:
         return None
 
