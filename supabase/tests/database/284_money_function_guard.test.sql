@@ -18,6 +18,8 @@ insert into allowed (fn, guard) values
   ('admin_goodwill_credit', 'staff role and fresh second factor'), ('admin_topup_refund_begin', 'staff role and fresh second factor'), ('admin_topup_refund_finish', 'staff role'),
   ('admin_invoice_credit_note', 'staff role and fresh second factor'), ('pricing_plan_order_record', 'the billing server account only'), ('scheduler_billing_paid_unmatched', 'the billing server account only'), ('scheduler_billing_refund_seen', 'the billing server account only'),
   ('admin_wallet_debit', 'staff role and fresh second factor'),
+  -- console buttons (migration 20261231998000): owner only, typed confirmation and a fresh authenticator code; they set an exemption, a limit, the platform number-rent switch and the archive state of a business, never a balance
+  ('admin_business_billing_exempt', 'owner, typed name and fresh second factor'), ('admin_business_limits_set', 'owner and fresh second factor'), ('admin_number_rent_set', 'owner, typed word and fresh second factor'), ('admin_business_archive', 'owner, typed name and fresh second factor'),
   -- the older billing system: Owner, second factor, AND the operator's switch (off)
   ('billing_start_trial', 'operator switch legacy_billing_selfserve'), ('billing_resume', 'operator switch legacy_billing_selfserve'), ('billing_upgrade', 'operator switch legacy_billing_selfserve'),
   ('billing_topup_buy', 'operator switch legacy_billing_selfserve'), ('billing_topup_settings_set', 'operator switch legacy_billing_selfserve'),

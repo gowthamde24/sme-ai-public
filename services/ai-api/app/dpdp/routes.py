@@ -170,7 +170,7 @@ def waitlist(body: WaitlistIn, request: Request, runtime: RuntimeDep, after: Bac
             "p_language": body.language,
             "p_marketing_opt_in": body.marketing_opt_in,
             "p_notice_version": body.notice_version,
-            # the tick is kept with the entry as proof (migration 997980); sent only when it counts, so a database without it is served as before
+            # the tick is kept with the entry as proof (migration 998040); sent only when it counts, so a database without it is served as before
             **({"p_ad_measurement": True} if ad is not None else {}),
         }
     )

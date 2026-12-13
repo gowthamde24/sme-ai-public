@@ -177,6 +177,10 @@ class Runtime:
     credits: Any = None
     # admin console (Stack19 staff only, 13 Nov 2026): None unless ADMIN_CONSOLE is on
     admin: Any = None
+    # the console's buttons and analysis (app/admin/plus.py; ADMIN_ACTIONS, ADMIN_ANALYSIS)
+    admin_plus: Any = None
+    admin_actions: bool = False
+    admin_analysis: bool = False
     # the billing webhook's own sign-in (PrincipalSession); None unless configured
     billing_webhook: Any = None
     # the per-provider usage ledger (admin console, 13 Nov 2026): app.ops.usage.UsageRecorder;
@@ -265,6 +269,8 @@ class Runtime:
     # "Have us set it up" (app/support_requests.SupportRequests)
     # None: SUPPORT_REQUESTS=off, every route answers 404
     support_requests: Any = None
+    # "Get help" (app/support_requests/help.py); None: HELP_TICKETS=off, every route answers 404
+    help_tickets: Any = None
     # Google Contacts, one read for the Files import (app/google_contacts.GoogleContactsService)
     # None: GOOGLE_CONTACTS_IMPORT=off or something it needs is missing, every route answers 404
     google_contacts: Any = None

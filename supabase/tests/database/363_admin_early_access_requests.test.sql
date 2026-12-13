@@ -62,7 +62,7 @@ insert into privacy.waitlist_entries (contact_key, name, business_type, city, ph
 create temp table got as select pg_temp.page('s_support', 'select public.admin_early_access_requests()::text')::jsonb as j;
 select is((select j ->> 'total' from got), '6', 'D1 the total counts every entry');
 select is((select string_agg(x ->> 'name', ',' order by o) from got, jsonb_array_elements(j -> 'items') with ordinality t(x, o)), 'Farid A,Esha N,Dev Sharma,Chitra K,Ben Joseph,Asha Rao', 'D2 newest first');
-select is((select string_agg(k, ',' order by k) from got, jsonb_object_keys(j -> 'items' -> 0) k), 'business_type,city,created_at,hello_sent,id,language,name', 'D3 a row holds exactly name, kind of business, town, language, date, hello sent, and an id');
+select is((select string_agg(k, ',' order by k) from got, jsonb_object_keys(j -> 'items' -> 0) k), 'business_type,city,created_at,hello_sent,id,language,name,status', 'D3 a row holds exactly name, kind of business, town, language, date, hello sent, and an id');
 select is((select string_agg((x ->> 'hello_sent'), ',' order by o) from got, jsonb_array_elements(j -> 'items') with ordinality t(x, o)), 'true,true,false,true,false,true', 'D4 whether the hello e-mail went');
 select is((select j ->> 'hello_pending' from got), '2', 'D5 two hello e-mails are still waiting');
 select is((select position('9800011111' in j::text) + position('example.test' in j::text) + position('"phone"' in j::text) + position('"email"' in j::text) + position('contact_key' in j::text) from got), 0, 'D6 no phone number, e-mail address or key anywhere in the answer');

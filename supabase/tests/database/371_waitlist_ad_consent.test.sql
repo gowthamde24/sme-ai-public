@@ -1,4 +1,4 @@
--- The advert-measurement tick (migration 20261231997980): stored with its time and notice version for a new entry only when ticked; callers that do not send it are served as before.
+-- The advert-measurement tick (migration 20261231998040): stored with its time and notice version for a new entry only when ticked; callers that do not send it are served as before.
 begin;
 select no_plan();
 create function pg_temp.j(p_phone text, p_ad boolean default null, p_version text default '2026-12-11') returns text language plpgsql as $$

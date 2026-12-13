@@ -40,7 +40,7 @@ Server half only. **Off by default.** Code: `services/ai-api/app/dpdp/ad_lead.py
 6. The public pages' content security policy must allow `connect.facebook.net` (script) and `www.facebook.com` (beacon). The app pages must not.
 
 ## Release
-1. **Database first:** migration `20261231997980` (the tick's two columns and `waitlist_join`'s new argument). With the switch off an API without it is served as before; **with the switch on, the API must never run on a database without it** (a consenting visitor's sign-up would fail).
+1. **Database first:** migration `20261231998040` (the tick's two columns and `waitlist_join`'s new argument). With the switch off an API without it is served as before; **with the switch on, the API must never run on a database without it** (a consenting visitor's sign-up would fail).
 2. **Notice:** the web's `LEGAL_VERSION` `2026-12-11` and the API's `PRIVACY_VERSION` and `TERMS_VERSION` move in the same release (`docs/releases/privacy-version-2026-12-11.md`). Under an older notice version the API asks, stores and sends nothing, whatever the switch says.
 3. **Switch** (later, when the token exists): `META_CAPI_LEAD=true`, `META_CAPI_DATASET_ID=1857738698678366`, `META_CAPI_ACCESS_TOKEN` from Secret Manager, and for the first test `META_CAPI_TEST_EVENT_CODE`.
 
