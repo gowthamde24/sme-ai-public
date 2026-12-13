@@ -381,6 +381,35 @@ a.sc-tklink:hover { background: var(--sc-foot); }
 [data-staff] .sc-btn.sc-primary.sc-danger { background: var(--sc-bad); border-color: var(--sc-bad); color: var(--sc-white); }
 [data-staff] .sc-select { min-height: 36px; width: auto; padding: 4px 8px; }
 @media (max-width: 860px) { [data-staff] .sc-select { min-height: 44px; } }
+
+/* 13 Dec 2026: Contact requests and Early access as inboxes (cards that wrap on a phone, the request with its history and actions) */
+[data-staff] .sc-inbox { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+[data-staff] .sc-inbox-card { display: grid; gap: 6px; padding: 14px 16px; background: var(--sc-card); border: 1px solid var(--sc-line); border-radius: 14px; color: var(--sc-ink); text-decoration: none; }
+[data-staff] a.sc-inbox-card:hover { border-color: var(--sc-or-soft); }
+[data-staff] .sc-inbox-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+[data-staff] .sc-inbox-top b { overflow-wrap: anywhere; font-size: 15px; }
+[data-staff] .sc-inbox-words { margin: 0; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+[data-staff] .sc-inbox-meta { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 12.5px; }
+[data-staff] .sc-back-row { margin: 0; }
+[data-staff] .sc-facts { margin: 8px 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 20px; }
+[data-staff] .sc-facts > div { min-width: 0; }
+[data-staff] .sc-facts dt { font-size: 12px; font-weight: 700; color: var(--sc-mut); }
+[data-staff] .sc-facts dd { margin: 2px 0 0; font-size: 14.5px; overflow-wrap: anywhere; }
+[data-staff] .sc-select-all { user-select: all; }
+[data-staff] .sc-message { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; line-height: 1.5; }
+[data-staff] .sc-timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+[data-staff] .sc-timeline > li { padding-left: 12px; border-left: 3px solid var(--sc-line); }
+[data-staff] .sc-timeline > li[data-kind="reply"] { border-left-color: var(--sc-or-soft); }
+[data-staff] .sc-timeline-subject { margin: 6px 0 0; font-weight: 700; font-size: 14px; }
+[data-staff] .sc-form { display: grid; gap: 10px; }
+[data-staff] .sc-form .sc-btn { justify-self: start; }
+[data-staff] .sc-ok { margin: 0; color: var(--sc-ok-text); font-weight: 600; }
+@media (max-width: 860px) {
+  [data-staff] .sc-facts { grid-template-columns: minmax(0, 1fr); }
+  [data-staff] .sc-form .sc-btn, [data-staff] .sc-inbox-card { min-height: 44px; }
+}
+
+[data-staff] .sc-chip .sc-mut { margin-left: 5px; font-weight: 600; }
 @media (max-width: 860px) {
   /* on a phone the menu is a row: the bar sits under the lit item */
   .sc-nav a[aria-current="page"] { box-shadow: inset 0 -3px 0 var(--sc-or); }
