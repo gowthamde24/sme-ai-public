@@ -1,0 +1,168 @@
+"""Admin console buttons and analysis (ADMIN_ACTIONS, ADMIN_ANALYSIS): both off = 404, bodies checked, the database's coded refusals as API errors, the CSV defused, health words, usage texts, the viewer's overview frame.
+The rules themselves (role, second factor, typed confirmation, audit) are proved by the database tests (supabase/tests/database/380_console_actions.test.sql, 381_console_analysis.test.sql)."""
+
+# ruff: noqa: E501
+
+from __future__ import annotations
+
+import uuid
+from typing import Any
+
+import pytest
+
+from app.admin.plus import (
+    AdminPlusService,
+    ConfirmMismatchError,
+    DemoWorkspaceError,
+    LastOwnerError,
+    NoLoginYetError,
+    NotAllowedTargetError,
+    NothingToChangeError,
+    RealDataOpenError,
+)
+from app.admin.service import AdminService, ReasonRequiredError, SecondConfirmRequiredError
+from tests.fakes import auth, make_client
+
+T1 = uuid.UUID(int=1)
+U1 = uuid.UUID(int=5)
+OK = {"reason_code": "customer_asked", "reason_text": "The owner asked us on the phone"}
+
+
+class FakePlus:
+    def __init__(self, fail: Exception | None = None) -> None:
+        self.fail = fail
+        self.calls: list[tuple[str, dict[str, Any]]] = []
+        self.answer: dict[str, Any] = {"ok": True}
+
+    def call(self, token: str, function: str, args: dict[str, Any]) -> dict[str, Any]:
+        self.calls.append((function, args))
+        if self.fail:
+            raise self.fail
+        return self.answer
+
+
+def world(fail: Exception | None = None, *, actions: bool = True, analysis: bool = True) -> tuple[Any, FakePlus]:
+    repo = FakePlus(fail)
+    client, _ = make_client(admin_plus=AdminPlusService(repo), admin_actions=actions, admin_analysis=analysis)  # type: ignore[arg-type]
+    return client, repo
+
+
+def test_both_switches_off_means_the_routes_do_not_exist() -> None:
+    client, repo = world(actions=False, analysis=False)
+    h = auth("a_owner")
+    for method, path in (("get", f"/v1/admin/businesses/{T1}/controls"), ("post", f"/v1/admin/businesses/{T1}/archive"), ("get", "/v1/admin/staff"), ("get", "/v1/admin/analysis/signups"),
+                         ("get", "/v1/admin/analysis/health"), ("get", "/v1/admin/usage/daily"), ("get", "/v1/admin/analysis/support"), ("get", "/v1/admin/analysis/funnel")):
+        assert getattr(client, method)(path, headers=h, **({"json": {**OK, "confirm": "x"}} if method == "post" else {})).status_code == 404, path
+    assert repo.calls == []
+    only_analysis, _ = world(actions=False)
+    assert only_analysis.get("/v1/admin/staff", headers=h).status_code == 404   # one switch does not open the other
+    only_actions, _ = world(analysis=False)
+    assert only_actions.get("/v1/admin/analysis/health", headers=h).status_code == 404
+
+
+def test_the_buttons_send_what_the_database_checks() -> None:
+    client, repo = world()
+    h = auth("a_owner")
+    body = {**OK, "exempt": True, "confirm": "Sri Lakshmi Sarees"}
+    assert client.post(f"/v1/admin/businesses/{T1}/billing-exempt", json=body, headers=h).status_code == 200
+    assert repo.calls[-1] == ("admin_business_billing_exempt", {"p_tenant_id": str(T1), "p_exempt": True, "p_reason_code": "customer_asked", "p_reason_text": OK["reason_text"], "p_confirm": "Sri Lakshmi Sarees"})
+    # limits: only the keys that are sent change; null clears
+    assert client.put(f"/v1/admin/businesses/{T1}/limits", json={**OK, "call_minutes": 500, "lines": None}, headers=h).status_code == 200
+    assert repo.calls[-1][1]["p_set"] == {"call_minutes": 500, "lines": None}
+    for bad in ({**OK, "lines": 1}, {**OK, "call_minutes": -1}, {**OK, "lead_finder_per_month": 5000}, {**OK, "call_minutes": 5, "extra": 1}, {"reason_code": "whim", "reason_text": "abc", "lines": 5}):
+        assert client.put(f"/v1/admin/businesses/{T1}/limits", json=bad, headers=h).status_code == 422
+    assert client.post("/v1/admin/settings/number-rent", json={**OK, "on": True, "confirm": "RENT"}, headers=h).status_code == 200
+    assert str(repo.calls[-1][0]) == "admin_number_rent_set"
+    assert client.post(f"/v1/admin/businesses/{T1}/archive", json={**OK, "confirm": "x"}, headers=h).status_code == 200
+    assert repo.calls[-1][1]["p_archive"] is True
+    assert client.post(f"/v1/admin/businesses/{T1}/restore", json=OK, headers=h).status_code == 200
+    assert repo.calls[-1][1]["p_archive"] is False
+    refs = {"erasure_ref": "adr:0014", "hosting_ref": "host:eu1", "dpdp_review_ref": "dpdp:2026-12", "restore_drill_ref": "drill:11-dec"}
+    assert client.post(f"/v1/admin/businesses/{T1}/real-data", json={**OK, "on": True, "confirm": "x", **refs}, headers=h).status_code == 200
+    assert repo.calls[-1][1]["p_dpdp_review_ref"] == "dpdp:2026-12"
+    assert client.post(f"/v1/admin/businesses/{T1}/people/{U1}/reset-two-step", json={**OK, "confirm": "RESET"}, headers=h).status_code == 200
+    assert repo.calls[-1][1]["p_user_id"] == str(U1)
+    gone = client.post(f"/v1/admin/early-access-requests/{U1}/delete", json={**OK, "confirm": "DELETE"}, headers=h)
+    assert gone.status_code == 204 and gone.content == b""
+    assert client.post(f"/v1/admin/early-access-requests/{U1}/status", json={"status": "reached"}, headers=h).status_code == 200
+    assert client.post(f"/v1/admin/early-access-requests/{U1}/status", json={"status": "won"}, headers=h).status_code == 422
+    assert client.get("/v1/admin/staff", headers=h).status_code == 200
+    assert client.post("/v1/admin/staff/invite", json={**OK, "email": "ravi@stack19.com", "name": "Ravi Kumar", "role": "viewer"}, headers=h).status_code == 201
+    assert client.post("/v1/admin/staff/invite", json={**OK, "email": "ravi@stack19.com", "name": "Ravi Kumar", "role": "owner"}, headers=h).status_code == 422   # an owner is made in the terminal
+    assert client.post("/v1/admin/staff/invite", json={**OK, "email": "not-an-address", "name": "Ravi Kumar", "role": "viewer"}, headers=h).status_code == 422
+    assert client.post(f"/v1/admin/staff/{U1}/remove", json={**OK, "confirm": "Ravi Kumar"}, headers=h).status_code == 204
+    for path in (f"/v1/admin/businesses/{T1}/archive", f"/v1/admin/businesses/{T1}/billing-exempt"):
+        assert client.post(path, json={"reason_code": "other", "reason_text": "ab", "exempt": True}, headers=h).status_code == 422   # words are always needed
+
+
+@pytest.mark.parametrize(
+    ("err", "status", "code"),
+    [
+        (SecondConfirmRequiredError("SM948"), 403, "second_confirm_required"),
+        (ReasonRequiredError("SM946"), 422, "reason_required"),
+        (ConfirmMismatchError("SM901"), 422, "confirm_mismatch"),
+        (LastOwnerError("SM902"), 409, "last_owner"),
+        (NoLoginYetError("SM903"), 409, "no_login_yet"),
+        (NothingToChangeError("SM904"), 409, "already"),
+        (RealDataOpenError("SM905"), 409, "real_data_open"),
+        (DemoWorkspaceError("SM906"), 409, "demo_workspace"),
+        (NotAllowedTargetError("SM907"), 409, "not_allowed_target"),
+    ],
+)
+def test_the_databases_refusals_become_clear_api_errors(err: Exception, status: int, code: str) -> None:
+    client, _ = world(err)
+    got = client.post(f"/v1/admin/businesses/{T1}/archive", json={**OK, "confirm": "x"}, headers=auth("a_owner"))
+    assert (got.status_code, got.json()["error"]["code"]) == (status, code)
+
+
+def test_the_analysis_pages_default_to_thirty_days_and_add_words() -> None:
+    client, repo = world()
+    h = auth("a_owner")
+    repo.answer = {"by_day": [{"day": "2026-12-01", "calls": 2, "minutes": 3.5, "cost_paise": 1250, "providers": [{"provider": "cartesia", "cost_paise": 1250}]}],
+                   "per_minute": {"rate_paise": 500, "minutes": 3.5, "cost_paise": 357, "margin_paise": 143}, "calls_by_business": []}
+    got = client.get("/v1/admin/usage/daily?from=2026-12-01&to=2026-12-02", headers=h).json()
+    assert got["by_day"][0]["cost_text"] == "₹12.50" and got["by_day"][0]["providers"][0]["cost_text"] == "₹12.50" and got["per_minute"]["rate_text"] == "₹5" and got["per_minute"]["margin_text"] == "₹1.43"
+    assert repo.calls[-1] == ("admin_usage_daily", {"p_from": "2026-12-01", "p_to": "2026-12-02"})
+    repo.answer = {"items": []}
+    client.get("/v1/admin/analysis/signups", headers=h)
+    args = repo.calls[-1][1]
+    assert (__import__("datetime").date.fromisoformat(args["p_to"]) - __import__("datetime").date.fromisoformat(args["p_from"])).days == 29
+    repo.answer = {"quiet_7d": [{"tenant_id": str(T1), "name": "A", "kind": "quiet", "value": 7, "since": "2026-12-02T10:00:00+00:00"}],
+                   "low_credit": [{"tenant_id": str(T1), "name": "B", "kind": "low_credit", "value": 4000, "since": None}],
+                   "paused": [{"tenant_id": str(T1), "name": "C", "kind": "paused", "value": 1, "since": "2026-12-05T10:00:00+00:00"}],
+                   "failed_payments": [{"tenant_id": str(T1), "name": "D", "kind": "failed_payment", "value": 2, "since": "2026-12-09T10:00:00+00:00"}]}
+    health = client.get("/v1/admin/analysis/health", headers=h).json()
+    assert health["quiet_7d"][0]["detail_text"] == "No calls since 2 Dec" and health["low_credit"][0]["detail_text"] == "₹40 left"
+    assert health["paused"][0]["detail_text"] == "Paused by support since 5 Dec" and health["failed_payments"][0]["detail_text"] == "2 failed charges in 30 days"
+
+
+def test_the_signups_csv_has_no_contact_columns_and_defuses_formulas() -> None:
+    client, repo = world()
+    repo.answer = {"items": [{"id": "1", "created_at": "2026-12-10T10:00:00+00:00", "name": "=cmd|' /C calc'!A0", "business_type": "textiles", "city": "Guntur", "language": "te", "source": None, "ad_tick": True, "status": "new", "reached": "unknown", "set_up": False}]}
+    got = client.get("/v1/admin/analysis/signups.csv?from=2026-12-01&to=2026-12-12", headers=auth("a_owner"))
+    assert got.status_code == 200 and got.headers["content-type"].startswith("text/csv")
+    header, line = got.text.splitlines()[:2]
+    assert header == "id,created_at,name,business_type,city,language,source,ad_tick,status,reached,set_up"
+    assert "phone" not in header and "email" not in header
+    assert line.split(",")[2].startswith("\"'=")   # defused
+
+
+def test_a_viewer_gets_the_frame_of_the_overview_and_nothing_else() -> None:
+    class Repo:
+        def __init__(self) -> None:
+            self.calls: list[str] = []
+
+        def me(self, token: str) -> dict[str, Any]:
+            self.calls.append("me")
+            return {"staff_id": str(uuid.UUID(int=9)), "name": "Vee Viewer", "role": "viewer", "second_factor": True, "session_idle_limit_minutes": 30}
+
+        def overview(self, token: str) -> dict[str, Any]:
+            raise AssertionError("a viewer must never reach the overview function")
+
+    repo = Repo()
+    client, _ = make_client(admin=AdminService(repo))  # type: ignore[arg-type]
+    got = client.get("/v1/admin/overview", headers=auth("a_owner"))
+    assert got.status_code == 200
+    body = got.json()
+    assert body["role"] == "viewer" and body["kpis"] is None and body["health"] is None and body["businesses"] == [] and body["support_queue"] is None and body["costs_this_month"] is None
+    assert body["badges"] == {"businesses": 0, "support_open": 0, "health_issues": 0, "compliance_open": 0}

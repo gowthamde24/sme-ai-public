@@ -17,6 +17,8 @@ from pydantic import BaseModel
 from app import spend_limits
 from app.activity.repository import PostgrestActivityRepository
 from app.activity.routes import router as activity_log_router
+from app.admin.plus import AdminPlusRepository, AdminPlusService
+from app.admin.plus import router as admin_plus_router
 from app.admin.routes import router as admin_router
 from app.admin.routes import tenant_router as admin_tenant_router
 from app.admin.service import AdminService, PostgrestAdminRepository
@@ -849,6 +851,13 @@ def build_runtime(settings: Settings) -> Runtime | None:
             if settings.admin_console
             else None
         ),
+        admin_plus=(
+            AdminPlusService(AdminPlusRepository(config.rest_url, config.anon_key))
+            if settings.admin_console and (settings.admin_actions or settings.admin_analysis)
+            else None
+        ),
+        admin_actions=settings.admin_console and settings.admin_actions,
+        admin_analysis=settings.admin_console and settings.admin_analysis,
         assistant_status=AssistantStatusService(
             PostgrestStatusRepository(config.rest_url, config.anon_key)
         ),
@@ -1961,6 +1970,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
         app.include_router(dev_router)
     app.include_router(credits_admin_router)
     app.include_router(admin_router)
+    app.include_router(admin_plus_router)
     app.include_router(admin_tenant_router)
     app.include_router(assistant_status_router)
     app.include_router(numbers_router)
