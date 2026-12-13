@@ -26,6 +26,10 @@ ROUTE_WORDS = frozenset(
         "calls",
         "diagnosis",
         "profile360",
+        "close",   # staff console inbox (13 Dec, admin-console-inbox.md)
+        "early-access-inbox",
+        "reopen",
+        "ticket",
         "billing-exempt",
         "controls",
         "daily",

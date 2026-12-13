@@ -3813,6 +3813,18 @@
       "extras": []
     },
     {
+      "code": "no_email",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "admin"
+      ],
+      "default_message": "This person gave only a phone number: there is no e-mail address to write to.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "no_login_yet",
       "statuses": [
         409
