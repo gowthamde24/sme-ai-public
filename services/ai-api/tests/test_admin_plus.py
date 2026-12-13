@@ -166,7 +166,7 @@ def test_a_viewer_gets_the_frame_of_the_overview_and_nothing_else() -> None:
     assert got.status_code == 200
     body = got.json()
     assert body["role"] == "viewer" and body["kpis"] is None and body["health"] is None and body["businesses"] == [] and body["support_queue"] is None and body["costs_this_month"] is None
-    assert body["badges"] == {"businesses": 0, "support_open": 0, "health_issues": 0, "compliance_open": 0}
+    assert body["badges"] == {"businesses": 0, "support_open": 0, "health_issues": 0, "compliance_open": 0, "alerts_open": 0}
 
 
 class Inbox(FakePlus):
@@ -290,3 +290,93 @@ def test_a_page_marker_is_a_time_and_a_key() -> None:
     assert client.get("/v1/admin/early-access-inbox?before_at=yesterday&before_id=" + str(T1), headers=h).status_code == 422
     assert client.get("/v1/admin/early-access-inbox?before_at=2026-12-12T10:00:00Z&before_id=" + str(T1), headers=h).status_code == 200
     assert repo.calls[-1][1]["p_before_id"] == str(T1)
+
+
+def test_the_business_pages_pass_the_access_and_add_money_words() -> None:
+    client, repo = world()
+    h = auth("a_owner")
+    acc = uuid.UUID(int=99)
+    repo.answer = {"items": [{"id": str(T1), "cost_paise": 63}], "next": {"before_at": "2026-12-12T10:00:00+00:00", "before_id": str(T1)}}
+    got = client.get(f"/v1/admin/businesses/{T1}/calls?access_id={acc}&limit=2&state=failed&direction=inbound", headers=h).json()
+    assert got["items"][0]["cost_text"] == "₹0.63"
+    name, args = repo.calls[-1]
+    assert name == "admin_business_calls" and args["p_access_id"] == str(acc) and args["p_limit"] == 2 and args["p_state"] == "failed" and args["p_direction"] == "inbound"
+    assert client.get(f"/v1/admin/businesses/{T1}/calls", headers=h).status_code == 422   # an access is needed
+    assert client.get(f"/v1/admin/businesses/{T1}/calls?access_id={acc}&state=x;drop", headers=h).status_code == 422
+    assert client.get(f"/v1/admin/businesses/{T1}/calls?access_id={acc}&before_at=2026-12-12T10:00:00Z", headers=h).status_code == 422   # a marker is both parts
+    repo.answer = {"id": str(T1), "cost_paise": 0}
+    assert client.get(f"/v1/admin/businesses/{T1}/calls/{U1}?access_id={acc}", headers=h).json()["cost_text"] == "₹0"
+    repo.answer = {"answering": False, "verdict_text": "x", "checks": [], "last_failures": [{"id": str(T1), "cost_paise": 100}]}
+    assert client.get(f"/v1/admin/businesses/{T1}/diagnosis?access_id={acc}", headers=h).json()["last_failures"][0]["cost_text"] == "₹1"
+    repo.answer = {"business": {}, "health": {}, "checklist": [], "counts": {}, "controls": {}}
+    assert client.get(f"/v1/admin/businesses/{T1}/profile360?access_id={acc}", headers=h).status_code == 200
+    repo.answer = {"items": [{"kind": "invoice", "amount_paise": 118000}, {"kind": "call"}], "next": None}
+    tl = client.get(f"/v1/admin/businesses/{T1}/timeline?access_id={acc}&limit=5", headers=h).json()
+    assert tl["items"][0]["amount_text"] == "₹1,180" and "amount_text" not in tl["items"][1]
+    off, _ = world(actions=False)
+    assert off.get(f"/v1/admin/businesses/{T1}/diagnosis?access_id={acc}", headers=h).status_code == 404
+
+
+def test_a_ticket_thread_carries_the_deadline_and_the_reason_to_open_the_business_with() -> None:
+    from app.admin.service import TicketThreadOut
+
+    t = TicketThreadOut.model_validate({"id": str(T1), "tenant_id": str(U1), "business_name": "Sri Lakshmi", "subject": "Printer question", "channel": "phone", "priority": "urgent", "status": "open",
+                                        "created_at": "2026-12-13T01:00:00+00:00", "last_message_at": "2026-12-13T01:00:00+00:00", "waiting_minutes": 5, "assignee": None,
+                                        "respond_by": "2026-12-13T02:00:00+00:00", "respond_in_minutes": -3, "messages": []})
+    out = t.model_dump(mode="json")
+    assert out["respond_in_minutes"] == -3 and out["reason_prefill"] == {"reason_code": "support_ticket", "reason_text": "Ticket: Printer question"}
+    old = TicketThreadOut.model_validate({**{k: v for k, v in out.items() if k not in ("respond_by", "respond_in_minutes", "reason_prefill")}})
+    assert old.respond_by is None and old.respond_in_minutes is None   # an older database answers without them
+
+
+def test_staff_notices_are_counts_only_sent_once_and_retried_when_they_fail() -> None:
+    from app.billing.mail import FakeEmailSender
+    from app.ops.staff_notices import StaffNotices
+
+    class Rpc:
+        def __init__(self) -> None:
+            self.marked: list[tuple[str, list[str]]] = []
+
+        def object(self, token: str, function: str, args: dict[str, Any]) -> dict[str, Any]:
+            if function == "scheduler_staff_notice_due":
+                return {"new_ids": [str(T1), str(U1)], "new_urgent": 1, "new_total": 2, "risk_ids": [str(T1)], "risk_late": 0, "risk_total": 1}
+            return {"emails": ["owner@example.test"]}
+
+        def call(self, token: str, function: str, args: dict[str, Any]) -> Any:
+            self.marked.append((args["p_kind"], args["p_ids"]))
+            return 1
+
+    rpc, mail = Rpc(), FakeEmailSender()
+    assert StaffNotices(rpc, mail).run("tok") == 2
+    assert [m[0] for m in rpc.marked] == ["new", "risk"]
+    assert [m.subject for m in mail.sent] == ["[Stack19] 2 new requests (urgent)", "[Stack19] Answer soon: 1 request due"]
+    assert all("owner@example.test" == m.to and "Ravi" not in m.body for m in mail.sent)
+
+    class Down:
+        name = "down"
+
+        def send(self, message: Any) -> bool:
+            return False
+
+    again = Rpc()
+    assert StaffNotices(again, Down()).run("tok") == 0 and again.marked == []   # not sent: not marked, so the next tick tries again
+
+
+def test_the_overview_badges_count_the_alerts_nobody_acknowledged_and_never_fail_for_it() -> None:
+    from app.admin.service import AdminService
+    from app.tenancy.repository import RepositoryError
+
+    class Repo:
+        def __init__(self, alerts: Any) -> None:
+            self.alerts = alerts
+
+        def me(self, token: str) -> dict[str, Any]:
+            return {"staff_id": str(uuid.UUID(int=9)), "name": "Sia", "role": "owner", "second_factor": True, "session_idle_limit_minutes": 30}
+
+        def alerts_list(self, token: str, include_acknowledged: bool) -> dict[str, Any]:
+            if isinstance(self.alerts, Exception):
+                raise self.alerts
+            return {"items": self.alerts}
+
+    assert AdminService(Repo([{"acknowledged": False}, {"acknowledged": True}, {"acknowledged": False}]))._alerts_open("t") == 2  # type: ignore[arg-type]
+    assert AdminService(Repo(RepositoryError("x")))._alerts_open("t") == 0  # type: ignore[arg-type]

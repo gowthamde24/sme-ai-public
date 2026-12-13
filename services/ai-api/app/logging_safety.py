@@ -23,6 +23,8 @@ ROUTE_WORDS = frozenset(
         "fetch-recent",   # POST /lead-sources/meta/fetch-recent (1 Dec)
         # staff console buttons and analysis pages (13 Dec, admin-console-plus.md)
         "analysis",
+        "diagnosis",
+        "profile360",
         "close",   # staff console inbox (13 Dec, admin-console-inbox.md)
         "early-access-inbox",
         "reopen",

@@ -180,6 +180,9 @@ class Settings(BaseSettings):
     # ADMIN_ANALYSIS: the console's analysis pages (sign-ups, funnel, usage per day, health,
     # support numbers); needs ADMIN_CONSOLE; off = 404
     admin_analysis: bool = False
+    # STAFF_NOTICES (worker): e-mail the staff owner(s) a count-only notice when a support
+    # request arrives or is close to its answer-by time (app/ops/staff_notices.py)
+    staff_notices: bool = False
     admin_environment: str = "production"   # "staging" or "production" (Overview tag)
     # C12: Razorpay Subscriptions in TEST mode only (rzp_test_ keys). The secrets come only from the
     # environment / Secret Manager.
