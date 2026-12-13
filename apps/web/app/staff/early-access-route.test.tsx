@@ -8,6 +8,8 @@ import { NotFoundSignal, RedirectError, notFoundMock, redirectMock } from "@/tes
 let path = "/staff/early-access";
 const requireUser = vi.fn();
 vi.mock("next/navigation", () => ({ redirect: (to: string) => redirectMock(to), notFound: () => notFoundMock(), useRouter: () => ({ refresh: vi.fn() }) }));
+// these tests are the old list, which the page draws while the early-access INBOX route answers 404 (ADMIN_ACTIONS off); the inbox has its own tests (lib/staff/inbox.test.tsx)
+vi.mock("@/lib/staff/inbox-source", () => ({ readInboxList: async () => ({ ok: false, failure: "not_found" }), readInboxDetail: async () => ({ ok: false, failure: "not_found" }), readCanned: async () => [] }));
 vi.mock("next/headers", () => ({ headers: async () => ({ get: (k: string) => (k === "x-sme-path" ? path : null) }) }));
 vi.mock("@/lib/auth/session", () => ({ requireUser: () => requireUser() }));
 vi.mock("@/lib/supabase/server", () => ({ createSupabaseServerClient: async () => ({ auth: { signOut: vi.fn() } }) }));
