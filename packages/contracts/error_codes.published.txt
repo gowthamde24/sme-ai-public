@@ -11,6 +11,7 @@ ai_limit
 ai_promise_stale
 ai_team_unavailable
 ai_undertaking_required
+already
 already_has_number
 already_member
 already_queued
@@ -71,6 +72,7 @@ cap_required
 captcha_failed
 catalogue_unavailable
 channel_invalid
+children_review_needed
 code_expired
 code_locked
 code_missing
@@ -78,6 +80,7 @@ code_wrong
 commerce_failed
 commerce_unavailable
 company_has_no_website
+confirm_mismatch
 confirm_needed
 confirm_required
 confirmation_mismatch
@@ -110,6 +113,7 @@ daily_limit
 date_out_of_range
 date_past
 deliveries_unavailable
+demo_workspace
 describe_unavailable
 details_unavailable
 discard_draft_to_rerun
@@ -132,6 +136,7 @@ enquiry_unusable
 erasure_already_executed
 erasure_cancelled
 erasure_key_missing
+erasure_not_installed
 erasure_not_pending
 erasure_owner_transfer_first
 erasure_unavailable
@@ -166,6 +171,7 @@ google_contacts_refused
 google_contacts_try_later
 held_by_support
 hello_not_approved
+help_closed
 http_error
 idempotency_conflict
 idempotency_key_required
@@ -239,6 +245,7 @@ kyc_provider_unavailable
 kyc_unavailable
 language_mismatch
 language_unsupported
+last_owner
 lead_finder_not_available
 lead_finder_off
 lead_finder_unavailable
@@ -298,6 +305,7 @@ needs_photo
 needs_setup_by_us
 no_approved_quote
 no_consent_template
+no_login_yet
 no_notes
 no_order_policy
 no_own_number
@@ -314,6 +322,7 @@ no_whatsapp
 nobody_ready
 nobody_to_ask
 not_a_search
+not_allowed_target
 not_an_answer
 not_an_upgrade
 not_approvable
@@ -453,6 +462,7 @@ rate_limited
 reader_unavailable
 real_data_gate_closed
 real_data_not_open
+real_data_open
 reason_required
 received_in_future
 recording_missing
@@ -545,6 +555,7 @@ too_many_calls
 too_many_invitations
 too_many_invoices
 too_many_keys
+too_many_open
 too_many_photos
 too_many_previews
 too_many_webhooks

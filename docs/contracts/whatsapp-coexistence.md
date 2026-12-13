@@ -1,6 +1,6 @@
 # WhatsApp coexistence: the shop keeps the Business app on its phone
 
-Off unless the API has `WHATSAPP_COEXISTENCE=true`. Migration `20261231997970_whatsapp_phone_messages.sql`.
+Off unless the API has `WHATSAPP_COEXISTENCE=true`. Migration `20261231998030_whatsapp_phone_messages.sql`.
 
 ## Off (default)
 Connect offers a Cloud API number only: `onboarding_types: ["cloud_api"]`, and `POST /whatsapp/connect` with `coexistence` or `is_on_biz_app` answers `409 whatsapp_coexistence_off`. What Meta's window is sent is unchanged (v5 offers the phone app by itself, so a shop can pick it and is then refused; it disconnects in the app). Meta's echoes and account events are ignored.

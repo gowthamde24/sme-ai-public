@@ -174,6 +174,12 @@ class Settings(BaseSettings):
     # staging proof only: the start answer carries the code; refused in production
     signup_fake_code_echo: bool = False
     admin_console: bool = False   # the staff console API (/v1/admin); staging only
+    # ADMIN_ACTIONS: the console's buttons (billing exempt, limits, archive, real-data door,
+    # two-step reset, early-access delete, staff); needs ADMIN_CONSOLE; off = 404
+    admin_actions: bool = False
+    # ADMIN_ANALYSIS: the console's analysis pages (sign-ups, funnel, usage per day, health,
+    # support numbers); needs ADMIN_CONSOLE; off = 404
+    admin_analysis: bool = False
     admin_environment: str = "production"   # "staging" or "production" (Overview tag)
     # C12: Razorpay Subscriptions in TEST mode only (rzp_test_ keys). The secrets come only from the
     # environment / Secret Manager.
@@ -565,6 +571,8 @@ class Settings(BaseSettings):
     # docs/contracts/support-requests.md): off (default; the routes answer 404) | on.
     # Nothing is sent: it makes a ticket in the admin queue.
     support_requests: Literal["off", "on"] = "off"
+    # "Get help" (docs/contracts/help-tickets.md): off (default; the routes answer 404) | on
+    help_tickets: Literal["off", "on"] = "off"
     # The worker pulls IndiaMART leads by itself for every business that saved its OWN key
     # (app/lead_sources/indiamart_pull.py). Off by default: nothing is asked of IndiaMART and
     # nothing is read from Secret Manager.

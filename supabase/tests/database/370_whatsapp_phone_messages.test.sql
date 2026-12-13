@@ -1,4 +1,4 @@
--- WhatsApp coexistence (migration 20261231997970): what the shop sends from its phone is kept and shown, the assistant keeps quiet around it, a stranger's number leaves only a hash, erasure removes the words, and Meta's account events switch the number off and on.
+-- WhatsApp coexistence (migration 20261231998030): what the shop sends from its phone is kept and shown, the assistant keeps quiet around it, a stranger's number leaves only a hash, erasure removes the words, and Meta's account events switch the number off and on.
 begin;
 select no_plan();
 select tests.seed_two_tenants();
