@@ -1,4 +1,4 @@
-import { apiRequest } from "@/lib/api/client";
+import { ApiRequestError, apiRequest } from "@/lib/api/client";
 import { bad, bool, int, iso, list, optStr, rec, str, uuid, word } from "@/lib/api/shape";
 import { SITE_PACKS } from "@/lib/site/packs";
 
@@ -99,6 +99,41 @@ export type Usage = {
   byDay: UsageDay[] | null;
   perMinute: { ratePaise: number; costPaise: number; marginPaise: number } | null;
 };
+/** `GET /v1/admin/usage/daily` (ADMIN_ANALYSIS): the days, the margin per minute, calls per business. */
+export type UsageDaily = { byDay: UsageDay[]; perMinute: Usage["perMinute"]; callsByBusiness: Map<string, number> };
+export function parseUsageDaily(raw: unknown): UsageDaily {
+  const o = rec(raw, "usage daily");
+  const pm = o.per_minute === undefined || o.per_minute === null ? null : rec(o.per_minute, "per_minute");
+  return {
+    byDay: arr(o.by_day, "by_day", 400).map((d) => {
+      const x = rec(d, "usage day");
+      return {
+        day: day(x.day, "by_day.day"),
+        calls: int(x.calls, "by_day.calls"),
+        minutes: num(x.minutes, "by_day.minutes"),
+        costPaise: int(x.cost_paise, "by_day.cost_paise", -1e15),
+        providers: arr(x.providers, "by_day.providers", 60).map((p) => {
+          const y = rec(p, "by_day.provider");
+          return { provider: str(y.provider, "by_day.provider.provider", 40), costPaise: int(y.cost_paise, "by_day.provider.cost_paise", -1e15) };
+        }),
+      };
+    }),
+    // cost and margin are null when there were no minutes
+    perMinute: pm && pm.cost_paise !== null && pm.margin_paise !== null ? { ratePaise: int(pm.rate_paise, "per_minute.rate_paise"), costPaise: int(pm.cost_paise, "per_minute.cost_paise", -1e15), marginPaise: int(pm.margin_paise, "per_minute.margin_paise", -1e15) } : null,
+    callsByBusiness: new Map(
+      arr(o.calls_by_business, "calls_by_business", 200).map((b) => {
+        const x = rec(b, "calls_by_business");
+        return [uuid(x.tenant_id, "calls_by_business.tenant_id"), int(x.calls, "calls_by_business.calls")] as const;
+      }),
+    ),
+  };
+}
+/** The page's usage: the period's totals (`/usage`) with the daily answer folded in when there is one. */
+export function withDaily(u: Usage, d: UsageDaily | null): Usage {
+  if (!d) return u;
+  return { ...u, byDay: d.byDay, perMinute: d.perMinute, businesses: u.businesses.map((b) => ({ ...b, calls: d.callsByBusiness.get(b.tenantId) ?? b.calls })) };
+}
+
 export function parseUsage(raw: unknown): Usage {
   const o = rec(raw, "usage");
   const t = rec(o.totals, "totals");
@@ -217,7 +252,17 @@ export function periodOf(v: unknown, now: Date): Period {
 const q = (p: Period) => `from=${p.from}&to=${p.to}`;
 export const apiSignups = async (token: string, p: Period) => parseSignups(await apiRequest(`/v1/admin/analysis/signups?${q(p)}`, token));
 export const apiFunnel = async (token: string, p: Period) => parseFunnel(await apiRequest(`/v1/admin/analysis/funnel?${q(p)}`, token));
-export const apiUsage = async (token: string, p: Period) => parseUsage(await apiRequest(`/v1/admin/usage?${q(p)}&limit=100`, token));
+export const apiUsage = async (token: string, p: Period): Promise<Usage> => {
+  // the daily part is ADMIN_ANALYSIS (404 while it is off): the totals are drawn without it
+  const [totals, daily] = await Promise.all([
+    apiRequest(`/v1/admin/usage?${q(p)}&limit=100`, token),
+    apiRequest(`/v1/admin/usage/daily?${q(p)}`, token).then(parseUsageDaily, (e: unknown) => {
+      if (e instanceof ApiRequestError && e.status === 404) return null;
+      throw e;
+    }),
+  ]);
+  return withDaily(parseUsage(totals), daily);
+};
 export const apiHealth = async (token: string) => parseHealth(await apiRequest("/v1/admin/analysis/health", token));
 export const apiSupportNumbers = async (token: string, p: Period) => parseSupportNumbers(await apiRequest(`/v1/admin/analysis/support?${q(p)}`, token));
 
@@ -230,6 +275,7 @@ function daysBack(p: Period): string[] {
 }
 const wave = (i: number, base: number, span: number) => base + ((i * 7 + 3) % span);
 export function sampleSignupsJson(p: Period, withNames: boolean) {
+  // a viewer gets the counts and no rows (C1's doc)
   const days = daysBack(p).map((d, i) => ({ day: d, count: wave(i, 1, 6) }));
   const total = days.reduce((s, d) => s + d.count, 0);
   // the business types come from the pack registry (never named in code); the sample's people are made up
@@ -254,7 +300,7 @@ export function sampleSignupsJson(p: Period, withNames: boolean) {
     ad_tick: { yes: 0, no: total },
     reached: { yes: 9, no: 0, unknown: total - 9 },
     set_up: { yes: 3, no: total - 3 },
-    items: people.map(([name, k, city, lang], i) => ({
+    items: !withNames ? [] : people.map(([name, k, city, lang], i) => ({
       id: `c0ffee00-0000-4000-8000-00000000000${i}`,
       created_at: new Date(Date.parse(`${p.to}T05:30:00Z`) - i * 26 * 3_600_000).toISOString(),
       name: withNames ? name : null,

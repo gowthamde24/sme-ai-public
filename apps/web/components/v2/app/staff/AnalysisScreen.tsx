@@ -46,7 +46,7 @@ export async function AnalysisScreen({ kind, query }: { kind: AnalysisKind; quer
       if (!got.ok) return refused(got);
       // the CSV carries names: the owner only (a viewer's answer has none)
       const csv = role === "owner" ? `/staff/signups/csv?period=${period.key}${keep ? `&${keep.replace(/^\?/, "")}` : ""}` : null;
-      return frame(<SignupsView data={got.data} csvHref={csv} />);
+      return frame(<SignupsView data={got.data} csvHref={csv} rows={role !== "viewer"} />);
     }
     case "funnel": {
       const got = await source.funnel(period);
@@ -54,7 +54,7 @@ export async function AnalysisScreen({ kind, query }: { kind: AnalysisKind; quer
     }
     case "usage": {
       const got = await source.usage(period);
-      return got.ok ? frame(<UsageView data={got.data} totalsOnly={role === "viewer"} />) : refused(got);
+      return got.ok ? frame(<UsageView data={got.data} totalsOnly={false} />) : refused(got);
     }
     case "health": {
       const got = await source.health();

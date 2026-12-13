@@ -110,7 +110,7 @@ function Shares({ title, counts, names, part }: { title: string; counts: Count[]
   );
 }
 
-export function SignupsView({ data, csvHref }: { data: Signups; csvHref: string | null }) {
+export function SignupsView({ data, csvHref, rows = true }: { data: Signups; csvHref: string | null; /** a viewer: counts only (C1) */ rows?: boolean }) {
   return (
     <div className="sc-analysis" data-part="signups">
       <div className="sc-kps sc-tiles">
@@ -125,6 +125,7 @@ export function SignupsView({ data, csvHref }: { data: Signups; csvHref: string 
         <Shares title={ANALYSIS.byType} counts={data.byBusinessType} names={ANALYSIS.types} part="by-type" />
         <Shares title={ANALYSIS.bySource} counts={data.bySource} part="by-source" />
       </div>
+      {rows ? (
       <section className="sc-card sc-pad" aria-label={ANALYSIS.latest} data-part="signup-rows">
         <div className="sc-cardhead">
           <h2 className="sc-h2">{ANALYSIS.latest}</h2>
@@ -160,6 +161,7 @@ export function SignupsView({ data, csvHref }: { data: Signups; csvHref: string 
           </ul>
         )}
       </section>
+      ) : null}
     </div>
   );
 }

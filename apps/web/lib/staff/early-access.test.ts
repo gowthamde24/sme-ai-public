@@ -11,7 +11,7 @@ describe("early access: reading the API's answer", () => {
     expect(page.total).toBe(3);
     expect(page.helloPending).toBe(1);
     expect(page.items.map((r) => [r.name, r.businessType, r.helloSent])).toEqual([["Sample Person A", "other", true], ["Sample Person B", "other", false], ["Sample Person C", "other", true]]);
-    expect(Object.keys(page.items[0]).sort()).toEqual(["at", "businessType", "helloSent", "id", "language", "name", "town"]);
+    expect(Object.keys(page.items[0]).sort()).toEqual(["at", "businessType", "helloSent", "id", "language", "name", "status", "town"]); // status: 13 Dec (null until the API sends it)
     expect(page.byBusinessType[0]).toEqual({ key: "other", count: 3 });
   });
   it("never carries a phone number, an e-mail address or a key, even when the answer has one", () => {

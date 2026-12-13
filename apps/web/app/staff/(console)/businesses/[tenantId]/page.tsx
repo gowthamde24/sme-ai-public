@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
+import { BusinessControls } from "@/components/v2/app/staff/BusinessControls";
 import { InlineScreen } from "@/components/v2/app/staff/PlainScreens";
 import { SupportViewBody } from "@/components/v2/app/staff/SupportViewBody";
 import { Topbar } from "@/components/v2/app/staff/Topbar";
+import { CTL } from "@/lib/staff/control-words";
+import { readControls } from "@/lib/staff/controls-source";
 import { loadStaff, staffSource } from "@/lib/staff/load";
 import { TEXT } from "@/lib/staff/words";
 
@@ -31,10 +34,14 @@ export default async function SupportViewPage({ params, searchParams }: PageProp
     if (view.failure === "access_required") return <InlineScreen title={TEXT.accessRequiredTitle} body={TEXT.accessRequiredBody} keep={keep} />;
     return <InlineScreen title={TEXT.unavailableTitle} body={TEXT.unavailableBody} keep={keep} />;
   }
+  // the controls of work order item 2 (owner and support; ADMIN_ACTIONS, off = 404 = a one-line note)
+  const role = state.data.me.role;
+  const controls = role === "owner" || role === "support" ? await readControls(tenantId, role) : null;
   return (
     <>
       <Topbar title={view.data.business?.name ?? view.data.setup.businessName} envLabel={overview.environment.label} generatedAt={overview.generatedAt} />
-      <SupportViewBody view={view.data} keep={keep} tenantId={tenantId} accessId={accessId} role={state.data.me.role} />
+      <SupportViewBody view={view.data} keep={keep} tenantId={tenantId} accessId={accessId} role={role} />
+      {controls?.ok ? <BusinessControls c={controls.data} owner={role === "owner"} /> : controls && !controls.ok && controls.failure === "not_found" ? <p className="sc-note" data-part="controls-off">{CTL.notOnTitle}.</p> : null}
     </>
   );
 }

@@ -15,13 +15,15 @@ export const NAV = [
   { key: "usage", label: "Usage & cost", href: "/staff/usage" },
   { key: "health", label: "Customer health", href: "/staff/health" },
   { key: "support-numbers", label: "Support numbers", href: "/staff/support-numbers" },
+  { key: "team", label: "Team", href: "/staff/team", group: "Admin" },
   { key: "compliance", label: "Compliance" },
   { key: "audit", label: "Audit log" },
 ] as const;
 export type NavKey = (typeof NAV)[number]["key"];
 
 /** The menu items each role may open (the API decides again on every read); anything else is drawn greyed out, and not at all for a viewer. */
-export const ANALYSIS_KEYS: readonly NavKey[] = ["signups", "funnel", "usage", "health", "support-numbers"];
+/** What a viewer may open (C1: counts only, sign-ups and funnel). */
+export const ANALYSIS_KEYS: readonly NavKey[] = ["signups", "funnel"];
 export function navOpen(key: NavKey, role: string): boolean {
   if (role === "viewer") return ANALYSIS_KEYS.includes(key);
   if (key === "money") return role !== "support";
@@ -29,6 +31,7 @@ export function navOpen(key: NavKey, role: string): boolean {
   if (key === "signups" || key === "funnel") return role === "owner";
   if (key === "usage") return role === "owner" || role === "finance";
   if (key === "health" || key === "support-numbers") return role === "owner" || role === "support";
+  if (key === "team") return role === "owner";
   return true;
 }
 

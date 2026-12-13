@@ -30,15 +30,15 @@ import type { StaffRole } from "./types";
 
 /**
  * Where the analysis pages read from: C1's routes (`STAFF_CONSOLE=1`; switch ADMIN_ANALYSIS, off = 404 = "not switched on yet") or the made-up sample (`mock`), which refuses what the API refuses for a role.
- * Who may read what (C1, 13 Dec 2026): Sign-ups and Funnel = owner, viewer (a viewer sees no names); Usage = owner, finance, viewer; Health and Support numbers = owner, support, viewer. SERVER ONLY.
+ * Who may read what (C1's docs/contracts/admin-console-plus.md): Sign-ups and Funnel = owner, viewer (a viewer gets counts only, no rows); Usage = owner, finance; Health and Support numbers = owner, support. SERVER ONLY.
  */
 export type AnalysisKind = "signups" | "funnel" | "usage" | "health" | "support";
 export const ANALYSIS_ROLES: Record<AnalysisKind, readonly StaffRole[]> = {
   signups: ["owner", "viewer"],
   funnel: ["owner", "viewer"],
-  usage: ["owner", "finance", "viewer"],
-  health: ["owner", "support", "viewer"],
-  support: ["owner", "support", "viewer"],
+  usage: ["owner", "finance"],
+  health: ["owner", "support"],
+  support: ["owner", "support"],
 };
 
 export interface AnalysisSource {

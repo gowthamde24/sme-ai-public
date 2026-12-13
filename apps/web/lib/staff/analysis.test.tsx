@@ -55,9 +55,11 @@ describe("who may read what (C1, 13 Dec 2026)", () => {
     }
   });
 
-  it("a viewer's sign-ups carry no names, and the menu shows a viewer the analysis pages only", async () => {
+  it("a viewer gets sign-up counts and no rows, and the menu shows a viewer Sign-ups and Funnel only", async () => {
     const got = await makeAnalysisSource("mock", "t", "viewer", () => now).signups(p);
-    expect(got.ok && got.data.items.every((r) => r.name === null)).toBe(true);
+    expect(got.ok && got.data.items.length === 0 && got.data.total > 0).toBe(true);
+    expect(navOpen("usage", "viewer")).toBe(false);
+    expect(navOpen("health", "viewer")).toBe(false);
     expect(navOpen("signups", "viewer")).toBe(true);
     expect(navOpen("businesses", "viewer")).toBe(false);
     expect(navOpen("support", "viewer")).toBe(false);
