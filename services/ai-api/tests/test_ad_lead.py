@@ -123,3 +123,13 @@ def test_under_an_older_privacy_notice_nothing_is_asked_stored_or_sent() -> None
     assert "ad_measurement" not in client.get("/v1/privacy/notice").json()
     assert client.post("/v1/public/waitlist", json={**FORM, "notice_version": "2026-12-02", "ad_measurement": AD}).status_code == 201
     assert sent == [] and "p_ad_measurement" not in _joined_with(repo)[0]
+
+
+def test_the_event_carries_the_time_of_the_sign_up_even_when_it_is_sent_later() -> None:
+    sent: list[httpx.Request] = []
+    ticks = iter([1_800_000_000, 1_800_000_900])   # the second reading is the moment of the send
+    one = sender(sent)
+    one._clock = lambda: next(ticks)
+    client, _, _ = world(ad_lead=one)
+    assert client.post("/v1/public/waitlist", json={**FORM, "ad_measurement": AD}).status_code == 201
+    assert json.loads(sent[0].content)["data"][0]["event_time"] == 1_800_000_000

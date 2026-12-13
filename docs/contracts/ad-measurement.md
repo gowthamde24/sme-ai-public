@@ -26,7 +26,9 @@ Server half only. **Off by default.** Code: `services/ai-api/app/dpdp/ad_lead.py
 
 - The event is sent after a **new** entry is saved and after the answer has gone out: one try, 3 seconds at most, errors ignored. A repeat sign-up sends nothing.
 - Sent to Meta: `Lead`, the time, `event_id`, the page address without its query, the user agent, `fbc` and `fbp` if given, and SHA-256 hashes of the e-mail (lower case) and the phone (digits with country code). Not sent: name, town, kind of business, language, IP address.
+- `event_time` is the moment the entry was saved, so an event that is sent a little later still counts from the sign-up.
 - Logged: whether it was sent and the HTTP status. Nothing about the person.
+- **The waitlist-only deploy slice** (`deploy/production.sh`, CPU held back after the answer) may delay or lose the event, because it is sent after the visitor's answer. The full production stack keeps its CPU and is not affected. Check once with the test event code on the real deployment before relying on it.
 
 ## Rules for the web (browser half)
 

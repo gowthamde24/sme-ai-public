@@ -89,6 +89,7 @@ def build_phone_inbound(settings: Settings, rest_url: str, supabase_url: str, an
         llm_choice=phone_llm_choice(settings)[0], first_token_s=phone_llm_choice(settings)[1], business=settings.telephony_inbound_business, recording_notice=settings.voicelink_recording_expected, monitor_allowed=settings.takeover_allowed,
         max_call_s=max(30, min(int(settings.telephony_max_call_s), 300)),
         english_lines=True, call_summaries=True, employees_on=bool(getattr(settings, "employees", False)), percent_guard=bool(getattr(settings, "percent_guard", False)),
+        qualification_on=bool(getattr(settings, "qualification", False)),
         url_format="text" if settings.exotel_stream_url_format == "text" else "json",
         our_sid=settings.exotel_sid or None,
         budget=RpcVoiceBudget(RpcClient(rest_url, anon_key), principal.token),

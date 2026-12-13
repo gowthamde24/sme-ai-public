@@ -177,7 +177,7 @@ def waitlist(body: WaitlistIn, request: Request, runtime: RuntimeDep, after: Bac
     logger.info("waitlist status=%s marketing=%s", one_line(answer.get("status")), one_line(body.marketing_opt_in))
     # after the entry is saved and the answer is sent; a repeat is not a new lead
     if dpdp.ad_lead is not None and ad is not None and answer.get("status") == "joined":
-        after.add_task(dpdp.ad_lead.send, ad, body.email, body.phone)
+        after.add_task(dpdp.ad_lead.send, ad, body.email, body.phone, dpdp.ad_lead.stamp())   # the time of the sign-up, not of the send
     return JSONResponse(answer, status_code=201 if answer.get("status") == "joined" else 200, headers={"Cache-Control": "no-store"})
 
 

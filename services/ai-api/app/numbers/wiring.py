@@ -10,10 +10,15 @@ from typing import Any
 
 from app.config import Settings
 from app.numbers.buyer import BuyerSettings
-from app.numbers.service import NumberService, PostgrestNumberRepository
+from app.numbers.service import NumberListing, NumberService, PostgrestNumberRepository
 from app.telephony.voicelink_api import VoicelinkApi
 
 log = logging.getLogger("app.numbers.wiring")
+
+
+def build_number_listing(rest_url: str, anon_key: str, business_kyc: Any = None, server_token: Callable[[], str] | None = None) -> NumberListing:
+    """The read of a workspace's own numbers: always on (a database read with the member's own token), whatever the number picker's settings are."""
+    return NumberListing(PostgrestNumberRepository(rest_url, anon_key, server_token=server_token, from_request=True), business_kyc)
 
 
 def build_numbers(settings: Settings, rest_url: str, anon_key: str, business_kyc: Any = None, server_token: Callable[[], str] | None = None) -> NumberService | None:

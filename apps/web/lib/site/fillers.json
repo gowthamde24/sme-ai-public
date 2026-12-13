@@ -1,0 +1,65 @@
+{
+ "note": "Small words people use, each exactly as it stands in a line of an approved sample call (the file of stack19-samples/landing-house-style and the line number).",
+ "fillers": [
+  {
+   "lang": "te",
+   "words": "ఆ, చేశా.",
+   "file": "landing-house-07-realestate-mm-telugu.mp3",
+   "line": 2
+  },
+  {
+   "lang": "hi",
+   "words": "हाँ जी।",
+   "file": "landing-house-08-car-mf-hindi.mp3",
+   "line": 2
+  },
+  {
+   "lang": "kn",
+   "words": "ಹೂಂ",
+   "file": "landing-house-02-clinic-fm-kannada.mp3",
+   "line": 8
+  },
+  {
+   "lang": "en",
+   "words": "Okay okay.",
+   "file": "landing-house-04-coaching-ff-english.mp3",
+   "line": 14
+  },
+  {
+   "lang": "te",
+   "words": "అవునా అండీ…",
+   "file": "landing-house-04-coaching-ff-telugu.mp3",
+   "line": 8
+  },
+  {
+   "lang": "hi",
+   "words": "अच्छा जी…",
+   "file": "landing-house-04-coaching-ff-hindi.mp3",
+   "line": 8
+  },
+  {
+   "lang": "kn",
+   "words": "ಹಾ",
+   "file": "landing-house-01-saree-mf-kannada.mp3",
+   "line": 3
+  },
+  {
+   "lang": "en",
+   "words": "Yes yes",
+   "file": "landing-house-07-realestate-mf-english.mp3",
+   "line": 2
+  },
+  {
+   "lang": "te",
+   "words": "సరేనండీ.",
+   "file": "landing-house-01-saree-ff-telugu.mp3",
+   "line": 17
+  },
+  {
+   "lang": "kn",
+   "words": "ಹಾಂ ಹೇಳಿ.",
+   "file": "landing-house-09-course-fm-kannada.mp3",
+   "line": 2
+  }
+ ]
+}

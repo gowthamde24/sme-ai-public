@@ -93,7 +93,11 @@ class AdLeadSender:
         self._token, self._test_code, self._clock = access_token, test_event_code, clock
         self._client = client or httpx.Client(timeout=httpx.Timeout(3.0, connect=2.0))
 
-    def event(self, ad: AdConsent, email: str | None, phone: str | None) -> dict[str, Any]:
+    def stamp(self) -> int:
+        """The moment of the sign-up, taken when the entry is saved: the event carries it even when it is sent later."""
+        return int(self._clock())
+
+    def event(self, ad: AdConsent, email: str | None, phone: str | None, at: int | None = None) -> dict[str, Any]:
         user: dict[str, Any] = {"client_user_agent": ad.user_agent}
         if email and email.strip():
             user["em"] = [_hash(email.strip().lower())]
@@ -104,12 +108,12 @@ class AdLeadSender:
             user["fbc"] = ad.fbc
         if ad.fbp:
             user["fbp"] = ad.fbp
-        return {"event_name": "Lead", "event_time": int(self._clock()), "event_id": ad.event_id, "action_source": "website", "event_source_url": ad.page_url, "user_data": user}
+        return {"event_name": "Lead", "event_time": at if at is not None else int(self._clock()), "event_id": ad.event_id, "action_source": "website", "event_source_url": ad.page_url, "user_data": user}
 
-    def send(self, ad: AdConsent, email: str | None, phone: str | None) -> None:
+    def send(self, ad: AdConsent, email: str | None, phone: str | None, at: int | None = None) -> None:
         """One try, a short wait, never raises. The log holds the outcome and the HTTP status, nothing else."""
         try:
-            body: dict[str, Any] = {"data": [self.event(ad, email, phone)]}
+            body: dict[str, Any] = {"data": [self.event(ad, email, phone, at)]}
             if self._test_code:
                 body["test_event_code"] = self._test_code
             answer = self._client.post(self._url, json=body, headers={"Authorization": f"Bearer {self._token}"})

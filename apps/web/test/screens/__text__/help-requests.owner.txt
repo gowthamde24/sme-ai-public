@@ -1,0 +1,15 @@
+[All guides](/app/tenants/22222222-2222-2222-2222-222222222222/help)
+# Your questions to us
+Write to the Stack19 team. Our answer appears here.
+{label="Write a new question"}
+## Write a new question
+form:
+What is it about?
+<select label="What is it about?">
+  options: Calls=calls* | WhatsApp messages=messages | Billing=billing | Setting up=setup | Something else=other
+Your question
+<textarea label="Your question" required maxlength=1000 described-by="Up to 1,000 characters. Please do not write card, PAN or Aadhaar numbers.">
+Up to 1,000 characters. Please do not write card, PAN or Aadhaar numbers.
+[button type=submit: Send]
+- [Billing Answered Last message 9 Oct, 12:00 pm](/app/tenants/22222222-2222-2222-2222-222222222222/help/requests/44444444-4444-4444-8444-444444444444)
+- [Calls Waiting for us Last message 9 Oct, 9:30 am](/app/tenants/22222222-2222-2222-2222-222222222222/help/requests/55555555-5555-4555-8555-555555555555)

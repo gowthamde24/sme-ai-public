@@ -17,13 +17,14 @@ export function PackLeadDesk({ packId, t, lang }: { packId: string; t: SiteT; la
   if (!keys) return null;
   return (
     <V3Section id="lead-desk" title={t(keys.title)} tone="mist">
-      <ol className="m-0 grid list-none gap-0 border-t border-line p-0 md:grid-cols-2 lg:grid-cols-4" data-part="ld-flow" data-pack={packId}>
+      {/* each step's number in an orange circle beside its line, as the home page draws its rows (12 Dec 2026: no tall blocks) */}
+      <ol className="m-0 mt-2 grid list-none gap-x-8 gap-y-5 p-0 md:grid-cols-2" data-part="ld-flow" data-pack={packId}>
         {keys.steps.map((k, i) => (
-          <li key={k} className="border-b border-line py-7 md:pr-7">
-            <span aria-hidden="true" className="font-display text-4xl font-extrabold leading-none tracking-[-0.025em] text-brand-text">
+          <li key={k} className="flex items-start gap-3.5">
+            <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-[#fff0e8] font-display text-base font-extrabold text-[#c2410c]">
               {i + 1}
             </span>
-            <p className="mt-3 text-[17px]">{t(k)}</p>
+            <p className="m-0 pt-2 text-[16px] leading-normal">{t(k)}</p>
           </li>
         ))}
       </ol>

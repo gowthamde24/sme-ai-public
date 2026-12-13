@@ -10,10 +10,10 @@ import { LandingSamplesClient } from "./landing-samples-client";
 import { V9LandingSamples } from "./LandingSamples";
 
 const mk = (kind: LandingSample["kind"], language: LandingSample["language"], slot: number, over: Partial<LandingSample> = {}): LandingSample => ({
-  id: `${kind}-${language}`, language, kind, slot, seconds: 70.4, outbound: false, assistant: "Bhavani", type: `type ${kind}`, what: `what ${kind} ${language}`, ...over,
+  id: `${kind}-${language}`, language, kind, slot, seconds: 70.4, outbound: false, type: `type ${kind}`, what: `what ${kind} ${language}`, ...over,
 });
-const words = { play: "Play: {what}", pause: "Pause: {what}", voice: "Voice: {name}", tagIn: "Inbound", tagOut: "Outbound", langAria: "Language", fail: "Could not play it.", silent: "No sound? Turn off silent mode." };
-const SAMPLES = [mk("saree", "te", 1), mk("clinic", "te", 2), mk("car", "te", 8, { outbound: true }), mk("saree", "en", 1, { assistant: "Simran" }), mk("saree", "hi", 1)];
+const words = { play: "Play: {what}", pause: "Pause: {what}", tagIn: "Inbound", tagOut: "Outbound", langAria: "Language", fail: "Could not play it.", silent: "No sound? Turn off silent mode." };
+const SAMPLES = [mk("saree", "te", 1), mk("clinic", "te", 2), mk("car", "te", 8, { outbound: true }), mk("saree", "en", 1), mk("saree", "hi", 1)];
 
 // the browser's sound pieces and this site's own route, faked: what is asked for, and what the one shared player starts and stops
 let sources: FakeSource[];
@@ -89,7 +89,7 @@ describe("the compact sample cards", () => {
     expect(cards[0]).toHaveTextContent("type saree");
     expect(cards[0]).toHaveTextContent("1:10");
     expect(cards[0]).toHaveTextContent("Inbound");
-    expect(cards[0]).toHaveTextContent("Voice: Bhavani");
+    expect(document.querySelector(".lsp")?.textContent).not.toMatch(/Voice:|Bhavani|Simran/); // no voice names on the public page (owner, 11 Dec 2026)
     expect(cards[2]).toHaveTextContent("Outbound");
     expect(document.querySelector(".lsp")?.textContent).not.toMatch(/transcript/i);
   });
