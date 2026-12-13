@@ -561,6 +561,8 @@ class Settings(BaseSettings):
     # docs/contracts/support-requests.md): off (default; the routes answer 404) | on.
     # Nothing is sent: it makes a ticket in the admin queue.
     support_requests: Literal["off", "on"] = "off"
+    # "Get help" (docs/contracts/help-tickets.md): off (default; the routes answer 404) | on
+    help_tickets: Literal["off", "on"] = "off"
     # The worker pulls IndiaMART leads by itself for every business that saved its OWN key
     # (app/lead_sources/indiamart_pull.py). Off by default: nothing is asked of IndiaMART and
     # nothing is read from Secret Manager.
