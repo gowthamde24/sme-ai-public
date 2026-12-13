@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { SAMPLE_CONTACTS_JSON, parseContacts } from "@/lib/staff/contacts";
 import { makeSource } from "@/lib/staff/source";
-import { NAV } from "@/lib/staff/words";
+import { NAV } from "@/lib/staff/nav";
 
 import { ContactList } from "./Contacts";
 

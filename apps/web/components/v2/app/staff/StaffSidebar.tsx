@@ -1,11 +1,12 @@
 import Link from "next/link";
 
-import { NAV, ROLE_BADGE, TEXT, navOpen, type NavKey } from "@/lib/staff/words";
+import { NAV, navOpen, type NavKey } from "@/lib/staff/nav";
+import { ROLE_BADGE, TEXT } from "@/lib/staff/words";
 import { Fragment } from "react";
 import { count } from "@/lib/staff/format";
 import type { Overview, StaffMe } from "@/lib/staff/types";
 
-import { StaffIcon } from "./StaffIcon";
+import { NavIcon } from "./NavIcon";
 
 /** The initials of a name: "Gowtham" -> "G", "Anu S." -> "AS". */
 export function initialsOf(name: string): string {
@@ -45,7 +46,7 @@ export function StaffSidebar({ me, overview, keep, active }: { me: StaffMe; over
           const mark = shown && shown.n > 0 ? shown.tone === "plain" ? <em>{count(shown.n)}</em> : <em><b className={shown.tone}>{count(shown.n)}</b></em> : null;
           const inner = (
             <>
-              <StaffIcon name={item.key} />
+              <NavIcon name={item.key} />
               <span>{item.label}</span>
               {mark}
             </>

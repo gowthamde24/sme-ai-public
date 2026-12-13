@@ -7,6 +7,8 @@ const confirmCodeAction = vi.fn();
 vi.mock("@/app/staff/control-actions", () => ({ controlAction: (...a: unknown[]) => controlAction(...a) }));
 vi.mock("@/app/staff/actions", () => ({ confirmCodeAction: (...a: unknown[]) => confirmCodeAction(...a) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }), usePathname: () => "/staff" }));
+// the dialog is its own chunk in the page (control-dialog.tsx); here it is there at once
+vi.mock("next/dynamic", async () => { const m = await import("@/components/v2/app/staff/control-dialog"); return { default: () => m.ControlDialog }; });
 
 import { BusinessControls } from "@/components/v2/app/staff/BusinessControls";
 import { ControlButton } from "@/components/v2/app/staff/ControlButton";

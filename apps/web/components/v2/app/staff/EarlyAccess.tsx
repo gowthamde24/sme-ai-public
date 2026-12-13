@@ -3,6 +3,8 @@ import Link from "next/link";
 import { EarlyRowActions } from "@/components/v2/app/staff/EarlyRowActions";
 import { CTL } from "@/lib/staff/control-words";
 
+const ROW_WORDS = { statusLabel: CTL.statusLabel, setStatus: CTL.setStatus, statusNames: CTL.statusNames, saved: CTL.saved, deleteEntry: CTL.deleteEntry, deleteIntro: CTL.deleteIntro, fail: CTL.fail };
+
 import { v2FontClassName } from "@/design/fonts";
 import { type EarlyAccessPage, type EarlyLang, PAGE_LANGUAGES } from "@/lib/staff/early-access";
 import { EARLY_WORDS, LANGUAGE_NAME, showing } from "@/lib/staff/early-access-words";
@@ -86,7 +88,7 @@ export function EarlyAccessList({ page, lang, keepRole, first, actions = null }:
                       <td data-label={w.colLanguage}>{LANGUAGE_NAME[r.language] ?? r.language}</td>
                       <td data-label={w.colDate}><time dateTime={r.at}>{when(r.at)}</time></td>
                       <td data-label={w.colHello} data-hello={r.helloSent}>{r.helloSent ? w.helloYes : w.helloNo}</td>
-                      {actions ? <td data-label={CTL.colActions}><EarlyRowActions id={r.id} status={r.status} owner={actions.owner} name={r.name} /></td> : null}
+                      {actions ? <td data-label={CTL.colActions}><EarlyRowActions id={r.id} status={r.status} owner={actions.owner} name={r.name} w={ROW_WORDS} /></td> : null}
                     </tr>
                   ))}
                 </tbody>

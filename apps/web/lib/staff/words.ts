@@ -2,38 +2,8 @@
  * The words of the staff console. English only, on purpose: it is Stack19's own internal screen (owner, 13 Nov 2026), not the shop app, so it has no entries in i18n/strings and no Telugu, Kannada or Hindi. Internal screens MAY name providers and show our costs; the shop
  * app never does. Client-safe: no request API, nothing imported.
  */
-export const NAV = [
-  { key: "overview", label: "Overview", href: "/staff" },
-  { key: "businesses", label: "Businesses", href: "/staff/businesses" },
-  { key: "support", label: "Support", href: "/staff/support" },
-  { key: "money", label: "Money", href: "/staff/invoices" },
-  { key: "contacts", label: "Contact requests", href: "/staff/contacts" },
-  { key: "early-access", label: "Early access requests", href: "/staff/early-access" },
-  // the owner's analysis (13 Dec 2026, work order item 3): a group of its own in the menu; a viewer sees only these
-  { key: "signups", label: "Sign-ups", href: "/staff/signups", group: "Analysis" },
-  { key: "funnel", label: "Funnel", href: "/staff/funnel" },
-  { key: "usage", label: "Usage & cost", href: "/staff/usage" },
-  { key: "health", label: "Customer health", href: "/staff/health" },
-  { key: "support-numbers", label: "Support numbers", href: "/staff/support-numbers" },
-  { key: "team", label: "Team", href: "/staff/team", group: "Admin" },
-  { key: "compliance", label: "Compliance" },
-  { key: "audit", label: "Audit log" },
-] as const;
-export type NavKey = (typeof NAV)[number]["key"];
-
-/** The menu items each role may open (the API decides again on every read); anything else is drawn greyed out, and not at all for a viewer. */
-/** What a viewer may open (C1: counts only, sign-ups and funnel). */
-export const ANALYSIS_KEYS: readonly NavKey[] = ["signups", "funnel"];
-export function navOpen(key: NavKey, role: string): boolean {
-  if (role === "viewer") return ANALYSIS_KEYS.includes(key);
-  if (key === "money") return role !== "support";
-  if (key === "contacts" || key === "early-access") return role !== "finance";
-  if (key === "signups" || key === "funnel") return role === "owner";
-  if (key === "usage") return role === "owner" || role === "finance";
-  if (key === "health" || key === "support-numbers") return role === "owner" || role === "support";
-  if (key === "team") return role === "owner";
-  return true;
-}
+// the menu (NAV, NavKey, navOpen) lives in ./nav.ts since 13 Dec 2026: this file is loaded in the browser by the dialogs, the menu is server markup
+export type { NavKey } from "./nav";
 
 export const CONTACTS = {
   title: "Contact requests",

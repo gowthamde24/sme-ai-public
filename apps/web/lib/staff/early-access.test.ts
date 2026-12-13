@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { EARLY_WORDS, LANGUAGE_NAME, showing } from "./early-access-words";
 import { PAGE_LANGUAGES, SAMPLE_EARLY_ACCESS_JSON, earlyLangOf, parseEarlyAccess } from "./early-access";
-import { NAV } from "./words";
+import { NAV } from "./nav";
 
 describe("early access: reading the API's answer", () => {
   it("reads the sample and keeps exactly the fields it names", () => {

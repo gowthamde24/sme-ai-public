@@ -7,7 +7,7 @@ import { FunnelView, HealthView, SignupsView, SupportNumbersView, UsageView } fr
 
 import { indiaDay, parseFunnel, parseHealth, parseSignups, parseSupportNumbers, parseUsage, periodOf, sampleFunnelJson, sampleHealthJson, sampleSignupsJson, sampleSupportNumbersJson, sampleUsageJson } from "./analysis";
 import { ANALYSIS_ROLES, makeAnalysisSource } from "./analysis-source";
-import { navOpen } from "./words";
+import { navOpen } from "./nav";
 
 const now = new Date("2026-12-13T20:00:00Z"); // 01:30 on 14 Dec in India
 const p = periodOf("7d", now);
