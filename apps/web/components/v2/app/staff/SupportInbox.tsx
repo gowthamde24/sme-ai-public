@@ -26,6 +26,8 @@ export function SupportInbox({ list, status, keep }: { list: TicketList; status:
               {TICKET_STATUS[c]}
             </Link>
           ))}
+          {/* a ticket by hand (13 Dec 2026): a call-in or a message seen elsewhere */}
+          <Link className="sc-chip" href={`/staff/support/new${keep}`} data-part="new-ticket" prefetch={false}>+ New ticket</Link>
         </nav>
       </div>
       {list.items.length === 0 ? (

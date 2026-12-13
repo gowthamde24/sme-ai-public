@@ -310,7 +310,7 @@ def test_the_overview_is_one_call_with_rupee_text_and_the_environment_tag() -> N
     client, _ = make_client(admin=AdminService(repo, "staging"))  # type: ignore[arg-type]
     o = client.get("/v1/admin/overview", headers=auth("a_owner")).json()
     assert o["environment"] == {"key": "staging", "label": "Staging · test data"} and o["role"] == "owner"
-    assert o["badges"] == {"businesses": 128, "support_open": 7, "health_issues": 2, "compliance_open": 3}
+    assert o["badges"] == {"businesses": 128, "support_open": 7, "health_issues": 2, "compliance_open": 3, "alerts_open": 1}
     assert o["kpis"]["mrr"] == {"paise": 24180000, "text": "₹2,41,800", "change_percent": None}
     assert o["kpis"]["active_businesses"] == {"count": 128, "added_this_week": 9, "on_free_start": 14} and o["kpis"]["calls_today"] == {"count": 3412, "connected_percent": 98.6}
     assert o["kpis"]["gross_margin"]["percent"] == 41.0 and o["kpis"]["gross_margin"]["cost_text"] == "₹83,900"
