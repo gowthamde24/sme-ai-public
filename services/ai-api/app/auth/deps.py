@@ -177,6 +177,10 @@ class Runtime:
     credits: Any = None
     # admin console (Stack19 staff only, 13 Nov 2026): None unless ADMIN_CONSOLE is on
     admin: Any = None
+    # the console's buttons and analysis (app/admin/plus.py; ADMIN_ACTIONS, ADMIN_ANALYSIS)
+    admin_plus: Any = None
+    admin_actions: bool = False
+    admin_analysis: bool = False
     # the billing webhook's own sign-in (PrincipalSession); None unless configured
     billing_webhook: Any = None
     # the per-provider usage ledger (admin console, 13 Nov 2026): app.ops.usage.UsageRecorder;

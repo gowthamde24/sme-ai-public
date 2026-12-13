@@ -174,6 +174,12 @@ class Settings(BaseSettings):
     # staging proof only: the start answer carries the code; refused in production
     signup_fake_code_echo: bool = False
     admin_console: bool = False   # the staff console API (/v1/admin); staging only
+    # ADMIN_ACTIONS: the console's buttons (billing exempt, limits, archive, real-data door,
+    # two-step reset, early-access delete, staff); needs ADMIN_CONSOLE; off = 404
+    admin_actions: bool = False
+    # ADMIN_ANALYSIS: the console's analysis pages (sign-ups, funnel, usage per day, health,
+    # support numbers); needs ADMIN_CONSOLE; off = 404
+    admin_analysis: bool = False
     admin_environment: str = "production"   # "staging" or "production" (Overview tag)
     # C12: Razorpay Subscriptions in TEST mode only (rzp_test_ keys). The secrets come only from the
     # environment / Secret Manager.

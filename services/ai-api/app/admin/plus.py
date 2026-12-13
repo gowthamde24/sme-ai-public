@@ -1,0 +1,419 @@
+# ruff: noqa: E501
+"""Admin console, the buttons and the analysis pages (owner order 13 Dec 2026; docs/contracts/admin-console-plus.md).
+Two switches, both off by default (an off switch answers 404) and both inside ADMIN_CONSOLE:
+  ADMIN_ACTIONS   the business controls and what was terminal-only: billing exempt, limits, number rent, archive, real-data door, two-step reset, early-access delete and status, staff.
+  ADMIN_ANALYSIS  sign-ups, funnel, usage per day, customer health, support numbers (numbers only: never message words, never audio).
+The DATABASE proves everything (staff row, role, second factor, live session, fresh authenticator code, the typed confirmation); this file only shapes requests and answers.
+NOTE: no `from __future__ import annotations` (request objects are attached at registration time)."""
+
+import uuid
+from collections.abc import Callable
+from datetime import date, datetime, timedelta, timezone
+from typing import Annotated, Any, Literal, TypeVar
+
+from fastapi import APIRouter, Depends, Path, Query
+from fastapi.responses import PlainTextResponse, Response
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.admin.routes import _guard as _base_guard
+from app.admin.service import ERRORS as BASE_ERRORS
+from app.admin.service import GoodwillLimitError, SecondConfirmRequiredError
+from app.auth.deps import PrincipalDep, Runtime, get_runtime
+from app.errors import ApiError, not_found
+from app.pricing.inr import inr
+from app.rpc_base import RpcClient
+from app.tenancy.repository import RepositoryError
+
+ReasonCode = Literal["support_ticket", "customer_asked", "privacy_request", "incident", "billing_dispute", "other"]
+T = TypeVar("T")
+IST = timezone(timedelta(hours=5, minutes=30))
+
+
+class ConfirmMismatchError(RepositoryError):
+    """SM901: the typed confirmation is not the business's name (or the word the screen shows)."""
+
+
+class LastOwnerError(RepositoryError):
+    """SM902: the owner's own staff row is not changed here."""
+
+
+class NoLoginYetError(RepositoryError):
+    """SM903: there is no login with that address yet (it is made in Supabase first)."""
+
+
+class NothingToChangeError(RepositoryError):
+    """SM904: the state is already what was asked."""
+
+
+class RealDataOpenError(RepositoryError):
+    """SM905: the real-data door is open: the business is not archived this way."""
+
+
+class DemoWorkspaceError(RepositoryError):
+    """SM906: a demo workspace is rebuilt by its own seed."""
+
+
+class NotAllowedTargetError(RepositoryError):
+    """SM907: that person or account is not a valid target (a staff login, or yourself)."""
+
+
+class ChildrenReviewError(RepositoryError):
+    """SM816: a workspace with student records opens only after the children's data review."""
+
+
+class ErasureMissingError(RepositoryError):
+    """SM402: the erasure workflow is not installed."""
+
+
+PLUS_ERRORS: dict[str, type[RepositoryError]] = {
+    **BASE_ERRORS,
+    "SM948": SecondConfirmRequiredError, "SM949": GoodwillLimitError,
+    "SM901": ConfirmMismatchError, "SM902": LastOwnerError, "SM903": NoLoginYetError, "SM904": NothingToChangeError, "SM905": RealDataOpenError,
+    "SM906": DemoWorkspaceError, "SM907": NotAllowedTargetError, "SM816": ChildrenReviewError, "SM402": ErasureMissingError,
+}
+
+
+class _In(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class ActionIn(_In):
+    reason_code: ReasonCode
+    reason_text: str = Field(min_length=3, max_length=300)
+    confirm: str | None = Field(default=None, max_length=200)
+
+
+class ExemptIn(ActionIn):
+    exempt: bool
+
+
+class LimitsIn(_In):
+    """Only the keys that are SENT change; null puts a number back to the plan's own."""
+    reason_code: ReasonCode
+    reason_text: str = Field(min_length=3, max_length=300)
+    call_minutes: int | None = Field(default=None, ge=0, le=100000)
+    lines: int | None = Field(default=None, ge=2, le=100)
+    lead_finder_per_month: int | None = Field(default=None, ge=0, le=1000)
+
+
+class NumberRentIn(ActionIn):
+    on: bool
+
+
+class RealDataIn(ActionIn):
+    on: bool
+    erasure_ref: str | None = Field(default=None, max_length=120)
+    hosting_ref: str | None = Field(default=None, max_length=120)
+    dpdp_review_ref: str | None = Field(default=None, max_length=120)
+    restore_drill_ref: str | None = Field(default=None, max_length=120)
+
+
+class EarlyStatusIn(_In):
+    status: Literal["new", "reached", "set_up", "closed"]
+
+
+class StaffInviteIn(_In):
+    email: str = Field(min_length=5, max_length=200, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    name: str = Field(min_length=2, max_length=80)
+    role: Literal["support", "finance", "viewer"]
+    reason_code: ReasonCode
+    reason_text: str = Field(min_length=3, max_length=300)
+
+
+class StaffRemoveIn(ActionIn):
+    pass
+
+
+class AdminPlusRepository:
+    def __init__(self, rest_url: str, anon_key: str, *, client: Any = None) -> None:
+        self._rpc = RpcClient(rest_url, anon_key, PLUS_ERRORS, client=client)
+
+    def close(self) -> None:
+        self._rpc.close()
+
+    def call(self, token: str, function: str, args: dict[str, Any]) -> dict[str, Any]:
+        return self._rpc.object(token, function, args)
+
+
+def _reason(b: Any) -> dict[str, Any]:
+    return {"p_reason_code": b.reason_code, "p_reason_text": b.reason_text}
+
+
+class AdminPlusService:
+    def __init__(self, repo: AdminPlusRepository) -> None:
+        self._repo = repo
+
+    # ----------------------------------------------------------------------------------------------- the buttons
+    def controls(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        return self._repo.call(token, "admin_business_controls", {"p_tenant_id": str(tenant_id)})
+
+    def billing_exempt(self, token: str, tenant_id: uuid.UUID, b: ExemptIn) -> dict[str, Any]:
+        return self._repo.call(token, "admin_business_billing_exempt", {"p_tenant_id": str(tenant_id), "p_exempt": b.exempt, **_reason(b), "p_confirm": b.confirm})
+
+    def limits(self, token: str, tenant_id: uuid.UUID, b: LimitsIn) -> dict[str, Any]:
+        sent = {k: getattr(b, k) for k in ("call_minutes", "lines", "lead_finder_per_month") if k in b.model_fields_set}
+        return self._repo.call(token, "admin_business_limits_set", {"p_tenant_id": str(tenant_id), "p_set": sent, **_reason(b)})
+
+    def number_rent(self, token: str, b: NumberRentIn) -> dict[str, Any]:
+        return self._repo.call(token, "admin_number_rent_set", {"p_on": b.on, **_reason(b), "p_confirm": b.confirm})
+
+    def archive(self, token: str, tenant_id: uuid.UUID, archive: bool, b: ActionIn) -> dict[str, Any]:
+        return self._repo.call(token, "admin_business_archive", {"p_tenant_id": str(tenant_id), "p_archive": archive, **_reason(b), "p_confirm": b.confirm})
+
+    def real_data(self, token: str, tenant_id: uuid.UUID, b: RealDataIn) -> dict[str, Any]:
+        return self._repo.call(token, "admin_business_real_data", {"p_tenant_id": str(tenant_id), "p_on": b.on, "p_erasure_ref": b.erasure_ref, "p_hosting_ref": b.hosting_ref,
+                                                                  "p_dpdp_review_ref": b.dpdp_review_ref, "p_restore_drill_ref": b.restore_drill_ref, **_reason(b), "p_confirm": b.confirm})
+
+    def reset_two_step(self, token: str, tenant_id: uuid.UUID, user_id: uuid.UUID, b: ActionIn) -> dict[str, Any]:
+        return self._repo.call(token, "admin_person_reset_mfa", {"p_tenant_id": str(tenant_id), "p_user_id": str(user_id), **_reason(b), "p_confirm": b.confirm})
+
+    def early_delete(self, token: str, entry_id: uuid.UUID, b: ActionIn) -> dict[str, Any]:
+        return self._repo.call(token, "admin_early_access_delete", {"p_id": str(entry_id), **_reason(b), "p_confirm": b.confirm})
+
+    def early_status(self, token: str, entry_id: uuid.UUID, b: EarlyStatusIn) -> dict[str, Any]:
+        return self._repo.call(token, "admin_early_access_status", {"p_id": str(entry_id), "p_status": b.status})
+
+    def staff_list(self, token: str) -> dict[str, Any]:
+        return self._repo.call(token, "admin_staff_list", {})
+
+    def staff_invite(self, token: str, b: StaffInviteIn) -> dict[str, Any]:
+        return self._repo.call(token, "admin_staff_add", {"p_email": b.email, "p_name": b.name, "p_role": b.role, **_reason(b)})
+
+    def staff_remove(self, token: str, staff_id: uuid.UUID, b: StaffRemoveIn) -> dict[str, Any]:
+        return self._repo.call(token, "admin_staff_remove", {"p_staff_id": str(staff_id), **_reason(b), "p_confirm": b.confirm})
+
+    # ----------------------------------------------------------------------------------------------- the analysis
+    def signups(self, token: str, start: date, end: date) -> dict[str, Any]:
+        return self._repo.call(token, "admin_signups_report", {"p_from": start.isoformat(), "p_to": end.isoformat()})
+
+    def signups_csv(self, token: str, start: date, end: date) -> str:
+        items = self._repo.call(token, "admin_signups_export", {"p_from": start.isoformat(), "p_to": end.isoformat()})["items"]
+        return _csv(["id", "created_at", "name", "business_type", "city", "language", "source", "ad_tick", "status", "reached", "set_up"], items)
+
+    def funnel(self, token: str, start: date, end: date) -> dict[str, Any]:
+        return self._repo.call(token, "admin_funnel", {"p_from": start.isoformat(), "p_to": end.isoformat()})
+
+    def usage_daily(self, token: str, start: date, end: date) -> dict[str, Any]:
+        d = self._repo.call(token, "admin_usage_daily", {"p_from": start.isoformat(), "p_to": end.isoformat()})
+        for day in d["by_day"]:
+            day["cost_text"] = inr(int(day["cost_paise"]))
+            for p in day["providers"]:
+                p["cost_text"] = inr(int(p["cost_paise"]))
+        pm = d["per_minute"]
+        pm["rate_text"] = inr(int(pm["rate_paise"]))
+        pm["cost_text"] = inr(int(pm["cost_paise"])) if pm.get("cost_paise") is not None else None
+        pm["margin_text"] = inr(int(pm["margin_paise"])) if pm.get("margin_paise") is not None else None
+        return d
+
+    def health(self, token: str) -> dict[str, Any]:
+        d = self._repo.call(token, "admin_health", {})
+        for key, text in (("quiet_7d", _quiet), ("low_credit", _low), ("paused", _paused), ("failed_payments", _failed)):
+            for row in d[key]:
+                row["detail_text"] = text(row)
+        return d
+
+    def support_numbers(self, token: str, start: date, end: date) -> dict[str, Any]:
+        return self._repo.call(token, "admin_support_numbers", {"p_from": start.isoformat(), "p_to": end.isoformat()})
+
+
+def _day(v: Any) -> str:
+    try:
+        d = datetime.fromisoformat(str(v).replace("Z", "+00:00")).astimezone(IST)
+        return f"{d.day} {d.strftime('%b')}"
+    except ValueError:
+        return ""
+
+
+def _quiet(row: dict[str, Any]) -> str:
+    return f"No calls since {_day(row.get('since'))}"
+
+
+def _low(row: dict[str, Any]) -> str:
+    return f"{inr(max(0, int(row['value'])))} left"
+
+
+def _paused(row: dict[str, Any]) -> str:
+    return f"Paused by support since {_day(row.get('since'))}"
+
+
+def _failed(row: dict[str, Any]) -> str:
+    n = int(row["value"])
+    return f"{n} failed charge{'s' if n != 1 else ''} in 30 days"
+
+
+def _csv(columns: list[str], items: list[dict[str, Any]]) -> str:
+    def cell(v: Any) -> str:
+        t = "" if v is None else str(v)
+        if t[:1] in ("=", "+", "-", "@"):   # a leading = + - @ would be a formula in a spreadsheet
+            t = "'" + t
+        return '"' + t.replace('"', '""') + '"'
+
+    lines = [",".join(columns)]
+    lines += [",".join(cell(x.get(c)) for c in columns) for x in items]
+    return "\n".join(lines) + "\n"
+
+
+# ---------------------------------------------------------------------------------------------------- the routes
+router = APIRouter(prefix="/v1/admin", tags=["admin-plus"])
+RuntimeDep = Annotated[Runtime, Depends(get_runtime)]
+Tenant = Annotated[uuid.UUID, Path()]
+
+
+def _guard(call: Callable[[], T]) -> T:
+    try:
+        return _base_guard(call)
+    except ConfirmMismatchError:
+        raise ApiError(422, "confirm_mismatch", "What you typed is not the confirmation shown.") from None
+    except LastOwnerError:
+        raise ApiError(409, "last_owner", "The owner's own login is changed in the terminal, never here.") from None
+    except NoLoginYetError:
+        raise ApiError(409, "no_login_yet", "There is no login with that address yet. Create it in Supabase first, then add it here.") from None
+    except NothingToChangeError:
+        raise ApiError(409, "already", "That is already how it is.") from None
+    except RealDataOpenError:
+        raise ApiError(409, "real_data_open", "The real-data door of this business is open: close it first.") from None
+    except DemoWorkspaceError:
+        raise ApiError(409, "demo_workspace", "A demo workspace is rebuilt by its own seed.") from None
+    except NotAllowedTargetError:
+        raise ApiError(409, "not_allowed_target", "That person or login cannot be changed this way.") from None
+    except ChildrenReviewError:
+        raise ApiError(409, "children_review_needed", "A workspace with student records opens only after the children's data review.") from None
+    except ErasureMissingError:
+        raise ApiError(409, "erasure_not_installed", "The erasure workflow is not installed here.") from None
+
+
+def _actions(runtime: Runtime) -> AdminPlusService:
+    if getattr(runtime, "admin_plus", None) is None or not getattr(runtime, "admin_actions", False):
+        raise not_found()   # off = the routes do not exist
+    return runtime.admin_plus  # type: ignore[no-any-return]
+
+
+def _analysis(runtime: Runtime) -> AdminPlusService:
+    if getattr(runtime, "admin_plus", None) is None or not getattr(runtime, "admin_analysis", False):
+        raise not_found()
+    return runtime.admin_plus  # type: ignore[no-any-return]
+
+
+def _period(start: date | None, end: date | None) -> tuple[date, date]:
+    to = end or datetime.now(IST).date()
+    return (start or to - timedelta(days=29), to)
+
+
+Start = Annotated[date | None, Query(alias="from")]
+End = Annotated[date | None, Query(alias="to")]
+
+
+# ---- the buttons (ADMIN_ACTIONS)
+@router.get("/businesses/{tenant_id}/controls")
+def controls(tenant_id: Tenant, principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
+    """The business's current controls and its people with their two-step state (owner, support; audited)."""
+    return _guard(lambda: _actions(runtime).controls(principal.token, tenant_id))
+
+
+@router.post("/businesses/{tenant_id}/billing-exempt")
+def billing_exempt(tenant_id: Tenant, body: ExemptIn, principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
+    """Free for this business, never lapses (owner; confirm = the business's exact name; fresh authenticator code)."""
+    return _guard(lambda: _actions(runtime).billing_exempt(principal.token, tenant_id, body))
+
+
+@router.put("/businesses/{tenant_id}/limits")
+def limits(tenant_id: Tenant, body: LimitsIn, principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
+    """Call minutes a month, most lines, Lead Finder searches a month: only the keys sent change, null = the plan's own (owner; fresh code)."""
+    return _guard(lambda: _actions(runtime).limits(principal.token, tenant_id, body))
+
+
+@router.post("/settings/number-rent")
+def number_rent(body: NumberRentIn, principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
+    """Number rent for the WHOLE platform (there is no per-business flag). Owner; confirm = RENT; fresh code."""
+    return _guard(lambda: _actions(runtime).number_rent(principal.token, body))
+
+
+@router.post("/businesses/{tenant_id}/archive")
+def archive(tenant_id: Tenant, body: ActionIn, principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
+    """Archive (owner; confirm = the exact name; reason of 20 characters or more; refused for a demo and while the real-data door is open)."""
+    return _guard(lambda: _actions(runtime).archive(principal.token, tenant_id, True, body))
+
+
+@router.post("/businesses/{tenant_id}/restore")
+def restore(tenant_id: Tenant, body: ActionIn, principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
+    return _guard(lambda: _actions(runtime).archive(principal.token, tenant_id, False, body))
+
+
+@router.post("/businesses/{tenant_id}/real-data")
+def real_data(tenant_id: Tenant, body: RealDataIn, principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
+    """The real-data door of ONE business. Turning it on needs the four typed references and the exact name; turning it off needs neither (owner; fresh code)."""
+    return _guard(lambda: _actions(runtime).real_data(principal.token, tenant_id, body))
+
+
+@router.post("/businesses/{tenant_id}/people/{user_id}/reset-two-step")
+def reset_two_step(tenant_id: Tenant, user_id: Annotated[uuid.UUID, Path()], body: ActionIn, principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
+    """Remove a member's two-step sign-in and end their sessions (owner; confirm = RESET; fresh code). Never a staff login."""
+    return _guard(lambda: _actions(runtime).reset_two_step(principal.token, tenant_id, user_id, body))
+
+
+@router.post("/early-access-requests/{entry_id}/delete", status_code=204, response_class=Response)
+def early_delete(entry_id: Annotated[uuid.UUID, Path()], body: ActionIn, principal: PrincipalDep, runtime: RuntimeDep) -> Response:
+    """Delete one early-access entry on the person's request (owner; confirm = DELETE; fresh code). The row and its contact fields go."""
+    _guard(lambda: _actions(runtime).early_delete(principal.token, entry_id, body))
+    return Response(status_code=204)
+
+
+@router.post("/early-access-requests/{entry_id}/status")
+def early_status(entry_id: Annotated[uuid.UUID, Path()], body: EarlyStatusIn, principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
+    return _guard(lambda: _actions(runtime).early_status(principal.token, entry_id, body))
+
+
+@router.get("/staff")
+def staff_list(principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
+    return _guard(lambda: _actions(runtime).staff_list(principal.token))
+
+
+@router.post("/staff/invite", status_code=201)
+def staff_invite(body: StaffInviteIn, principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
+    """Add a login that ALREADY exists as staff (support, finance or viewer; owner only; fresh code). 409 no_login_yet if there is none."""
+    return _guard(lambda: _actions(runtime).staff_invite(principal.token, body))
+
+
+@router.post("/staff/{staff_id}/remove", status_code=204, response_class=Response)
+def staff_remove(staff_id: Annotated[uuid.UUID, Path()], body: StaffRemoveIn, principal: PrincipalDep, runtime: RuntimeDep) -> Response:
+    """Take staff access away (owner; confirm = the person's name; never the last owner, never yourself)."""
+    _guard(lambda: _actions(runtime).staff_remove(principal.token, staff_id, body))
+    return Response(status_code=204)
+
+
+# ---- the analysis (ADMIN_ANALYSIS)
+@router.get("/analysis/signups")
+def signups(principal: PrincipalDep, runtime: RuntimeDep, start: Start = None, end: End = None) -> dict[str, Any]:
+    s, e = _period(start, end)
+    return _guard(lambda: _analysis(runtime).signups(principal.token, s, e))
+
+
+@router.get("/analysis/signups.csv", response_class=PlainTextResponse)
+def signups_csv(principal: PrincipalDep, runtime: RuntimeDep, start: Start = None, end: End = None) -> PlainTextResponse:
+    s, e = _period(start, end)
+    text = _guard(lambda: _analysis(runtime).signups_csv(principal.token, s, e))
+    return PlainTextResponse(text, media_type="text/csv; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="stack19-signups-{s.isoformat()}-{e.isoformat()}.csv"'})
+
+
+@router.get("/analysis/funnel")
+def funnel(principal: PrincipalDep, runtime: RuntimeDep, start: Start = None, end: End = None) -> dict[str, Any]:
+    s, e = _period(start, end)
+    return _guard(lambda: _analysis(runtime).funnel(principal.token, s, e))
+
+
+@router.get("/usage/daily")
+def usage_daily(principal: PrincipalDep, runtime: RuntimeDep, start: Start = None, end: End = None) -> dict[str, Any]:
+    """Calls, minutes and cost per day and per provider, the cost and margin per minute against the Rs 5 rate, and calls per business (owner, finance)."""
+    s, e = _period(start, end)
+    return _guard(lambda: _analysis(runtime).usage_daily(principal.token, s, e))
+
+
+@router.get("/analysis/health")
+def health(principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
+    return _guard(lambda: _analysis(runtime).health(principal.token))
+
+
+@router.get("/analysis/support")
+def support_numbers(principal: PrincipalDep, runtime: RuntimeDep, start: Start = None, end: End = None) -> dict[str, Any]:
+    s, e = _period(start, end)
+    return _guard(lambda: _analysis(runtime).support_numbers(principal.token, s, e))

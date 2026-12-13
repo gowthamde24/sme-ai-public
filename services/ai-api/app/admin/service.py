@@ -9,7 +9,7 @@ import io
 import json
 import uuid
 import zipfile
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from typing import Any, Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -65,7 +65,7 @@ class RefundInProgressError(RepositoryError):
     """SM937: this payment's refund is still in progress."""
 
 
-ERRORS = {"SM941": NotStaffError, "SM942": SecondFactorRequiredError, "SM943": SessionEndedError, "SM944": AccessRequiredError, "SM945": OwnerOkRequiredError, "SM946": ReasonRequiredError, "SM947": TicketClosedError, "SM963": CreditNoteTooLargeError, "SM937": RefundInProgressError}
+ERRORS = {"SM941": NotStaffError, "SM942": SecondFactorRequiredError, "SM943": SessionEndedError, "SM944": AccessRequiredError, "SM945": OwnerOkRequiredError, "SM946": ReasonRequiredError, "SM947": TicketClosedError, "SM948": SecondConfirmRequiredError, "SM949": GoodwillLimitError, "SM963": CreditNoteTooLargeError, "SM937": RefundInProgressError}
 
 
 class TooManyInvoicesError(Exception):
@@ -277,7 +277,7 @@ class _Out(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-Role = Literal["owner", "support", "finance"]
+Role = Literal["owner", "support", "finance", "viewer"]
 BusinessStatus = Literal["not_live", "in_training", "live", "paused"]
 ReasonCode = Literal["support_ticket", "customer_asked", "privacy_request", "incident", "billing_dispute", "other"]
 
@@ -750,9 +750,9 @@ class OverviewOut(_Out):
     role: Role
     environment: EnvironmentOut
     badges: BadgesOut
-    kpis: KpisOut
+    kpis: KpisOut | None   # a viewer gets only the frame (role, environment, time): the pages they may open are the analysis ones
     support_queue: SupportQueueOut | None   # owner and support only
-    health: HealthOut
+    health: HealthOut | None
     businesses: list[BusinessRowOut]
     costs_this_month: CostsOut | None       # owner and finance only
 
@@ -977,6 +977,9 @@ class AdminService:
         return SupportAccessOut.model_validate(self._repo.support_approve(token, tenant_id))
 
     def overview(self, token: str) -> OverviewOut:
+        if self._repo.me(token)["role"] == "viewer":
+            return OverviewOut(generated_at=datetime.now(UTC), role="viewer", environment=EnvironmentOut(key=self._environment, label=ENVIRONMENT_LABELS[self._environment]),
+                               badges=BadgesOut(businesses=0, support_open=0, health_issues=0, compliance_open=0), kpis=None, support_queue=None, health=None, businesses=[], costs_this_month=None)
         d = self._repo.overview(token)
         k = d["kpis"]
         mrr = k.get("mrr")

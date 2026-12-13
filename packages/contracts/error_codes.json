@@ -163,6 +163,18 @@
       "extras": []
     },
     {
+      "code": "already",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "admin"
+      ],
+      "default_message": "That is already how it is.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "already_has_number",
       "statuses": [
         409
@@ -910,6 +922,18 @@
       ]
     },
     {
+      "code": "children_review_needed",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "admin"
+      ],
+      "default_message": "A workspace with student records opens only after the children's data review.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "code_expired",
       "statuses": [
         422
@@ -990,6 +1014,18 @@
         "agent_runs"
       ],
       "default_message": "This company has no website to research.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "confirm_mismatch",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "admin"
+      ],
+      "default_message": "What you typed is not the confirmation shown.",
       "wait": false,
       "extras": []
     },
@@ -1390,6 +1426,18 @@
       "extras": []
     },
     {
+      "code": "demo_workspace",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "admin"
+      ],
+      "default_message": "A demo workspace is rebuilt by its own seed.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "describe_unavailable",
       "statuses": [
         503
@@ -1652,6 +1700,18 @@
         "main"
       ],
       "default_message": "This contact holds an e-mail or a phone number with no suppression key, so a later import of it could not be recognised. The keys are recorded automatically when the suppression key is configured; otherwise the owner may allow this erasure without a key.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "erasure_not_installed",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "admin"
+      ],
+      "default_message": "The erasure workflow is not installed here.",
       "wait": false,
       "extras": []
     },
@@ -3002,6 +3062,18 @@
       "extras": []
     },
     {
+      "code": "last_owner",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "admin"
+      ],
+      "default_message": "The owner's own login is changed in the terminal, never here.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "lead_finder_not_available",
       "statuses": [
         403
@@ -3729,6 +3801,18 @@
       "extras": []
     },
     {
+      "code": "no_login_yet",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "admin"
+      ],
+      "default_message": "There is no login with that address yet. Create it in Supabase first, then add it here.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "no_notes",
       "statuses": [
         422
@@ -3925,6 +4009,18 @@
         "lead_finder"
       ],
       "default_message": "Say what to find and where, for example: find new retailers in Jayanagar.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "not_allowed_target",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "admin"
+      ],
+      "default_message": "That person or login cannot be changed this way.",
       "wait": false,
       "extras": []
     },
@@ -5675,6 +5771,18 @@
         "assistant_work"
       ],
       "default_message": "",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "real_data_open",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "admin"
+      ],
+      "default_message": "The real-data door of this business is open: close it first.",
       "wait": false,
       "extras": []
     },
