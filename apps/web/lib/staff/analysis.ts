@@ -38,6 +38,13 @@ export type Signups = {
   setUp: { yes: number; no: number; unknown: number };
   items: SignupRow[];
 };
+const reachedOf = (v: unknown): boolean | null => {
+  if (v === null || v === undefined || v === "unknown") return null;
+  if (v === "yes" || v === true) return true;
+  if (v === "no" || v === false) return false;
+  return bad("reached");
+};
+
 export function parseSignups(raw: unknown): Signups {
   const o = rec(raw, "signups");
   return {
@@ -66,7 +73,8 @@ export function parseSignups(raw: unknown): Signups {
         language: word(x.language, "language", 8),
         source: x.source === undefined || x.source === null ? null : word(x.source, "source", 60),
         adTick: bool(x.ad_tick, "ad_tick"),
-        reached: x.reached === null || x.reached === undefined ? null : bool(x.reached, "reached"),
+        // C1's rows say "yes" | "no" | "unknown" (supabase 998010); a true/false is read too
+        reached: reachedOf(x.reached),
         setUp: bool(x.set_up, "set_up"),
       };
     }),
