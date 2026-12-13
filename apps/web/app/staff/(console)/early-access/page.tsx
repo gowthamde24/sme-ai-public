@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { EarlyAccessList } from "@/components/v2/app/staff/EarlyAccess";
+import { InboxListScreen } from "@/components/v2/app/staff/InboxScreens";
 import { InlineScreen } from "@/components/v2/app/staff/PlainScreens";
 import { Topbar } from "@/components/v2/app/staff/Topbar";
 import { earlyLangOf } from "@/lib/staff/early-access";
@@ -24,6 +25,11 @@ export default async function EarlyAccessPage({ searchParams }: PageProps<"/staf
   const lang = earlyLangOf(query.lang);
   const words = EARLY_WORDS[lang];
   if (overview.role === "finance") return <InlineScreen title={words.notRoleTitle} body={words.notRole} keep={keep} />;
+  // the inbox (status filter and counts, each entry opens with its contact actions) when its route answers; 404 (ADMIN_ACTIONS off) = today's table below
+  if (typeof query.lang !== "string") {
+    const inbox = await InboxListScreen({ kind: "early", state: state.data, query });
+    if (inbox) return inbox;
+  }
   const cursor = typeof query.cursor === "string" && query.cursor.length > 0 && query.cursor.length <= 400 ? query.cursor : null;
   const { source, mock, role } = await staffSource();
   const got = await source.earlyAccess(cursor);
