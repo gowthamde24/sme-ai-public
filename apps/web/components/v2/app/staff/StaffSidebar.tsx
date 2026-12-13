@@ -24,7 +24,8 @@ export function StaffSidebar({ me, overview, keep }: { me: StaffMe; overview: Ov
   const badge: Partial<Record<NavKey, { n: number; tone: "n" | "w" | "plain" }>> = {
     businesses: { n: b.businesses, tone: "plain" },
     support: { n: b.supportOpen, tone: "n" },
-    health: { n: b.healthIssues, tone: "w" },
+    // system checks that are degraded or down, plus open alerts when the API sends them (13 Dec 2026: this count is not about customers)
+    alerts: { n: b.healthIssues + (b.alertsOpen ?? 0), tone: "w" },
     compliance: { n: b.complianceOpen, tone: "n" },
   };
   return (

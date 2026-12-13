@@ -14,6 +14,8 @@ const AREAS: [string, string][] = [
   ["/staff/usage", "usage"],
   ["/staff/health", "health"],
   ["/staff/team", "team"],
+  ["/staff/alerts", "alerts"],
+  ["/staff/audit", "audit"],
 ];
 export function activeNav(path: string): string {
   const p = path.split("?")[0] ?? "";
