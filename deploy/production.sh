@@ -197,6 +197,7 @@ if $do_worker; then
     w_store=""; w_read=""
     if [ "${PROD_WORKER_CRM_PUSH:-0}" = 1 ]; then W_ENV="$W_ENV,CRM_PUSH=on"; w_store=1; fi
     if [ "${PROD_WORKER_CRM_PULL:-0}" = 1 ]; then W_ENV="$W_ENV,CRM_PULL=on"; fi
+    if [ "${PROD_WORKER_STAFF_INBOX:-0}" = 1 ]; then W_ENV="$W_ENV,STAFF_INBOX_EMAIL=support@${PROD_MAIL_DOMAIN}"; fi   # the worker's "a message arrived" e-mails go to support@ (the public hello@ stays on the site)
     for tool in $(echo "${PROD_WORKER_CRM_OAUTH:-}" | tr ',' ' '); do
       upper="$(echo "$tool" | tr '[:lower:]' '[:upper:]')"
       W_SECRETS="$W_SECRETS,CRM_PUSH_${upper}_CLIENT_ID=sme-$tool-oauth-client-id:latest,CRM_PUSH_${upper}_CLIENT_SECRET=sme-$tool-oauth-client-secret:latest"
