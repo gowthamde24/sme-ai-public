@@ -2,11 +2,14 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { BusinessControls } from "@/components/v2/app/staff/BusinessControls";
+import { HealthStrip, Timeline, WhyNotAnswering } from "@/components/v2/app/staff/Business360";
 import { InlineScreen } from "@/components/v2/app/staff/PlainScreens";
 import { SupportViewBody } from "@/components/v2/app/staff/SupportViewBody";
 import { Topbar } from "@/components/v2/app/staff/Topbar";
 import { CTL } from "@/lib/staff/control-words";
 import { readControls } from "@/lib/staff/controls-source";
+import { pageMarker } from "@/lib/staff/biz360";
+import { readDiagnosis, readProfile360, readTimeline } from "@/lib/staff/biz360-source";
 import { loadStaff, staffSource } from "@/lib/staff/load";
 import { TEXT } from "@/lib/staff/words";
 
@@ -21,7 +24,8 @@ export default async function SupportViewPage({ params, searchParams }: PageProp
   const state = await loadStaff();
   if (!state.ok) return null; // the layout drew the reason
   const { tenantId } = await params;
-  const access = (await searchParams).access;
+  const query = await searchParams;
+  const access = query.access;
   const { keep, overview } = state.data;
   const accessId = typeof access === "string" && access.length > 0 && access.length <= 80 ? access : null;
   if (!accessId) return <InlineScreen title={TEXT.accessRequiredTitle} body={TEXT.accessRequiredBody} keep={keep} />;
@@ -36,11 +40,23 @@ export default async function SupportViewPage({ params, searchParams }: PageProp
   }
   // the controls of work order item 2 (owner and support; ADMIN_ACTIONS, off = 404 = a one-line note)
   const role = state.data.me.role;
-  const controls = role === "owner" || role === "support" ? await readControls(tenantId, role) : null;
+  const staffRole = role === "owner" || role === "support";
+  // the whole business (C1's business views, ADMIN_ACTIONS): each part drawn only when its read answered
+  const marker = pageMarker(query, "before_key");
+  const [controls, p360, diag, tl] = staffRole
+    ? await Promise.all([readControls(tenantId, role), readProfile360(role, tenantId, accessId), readDiagnosis(role, tenantId, accessId), readTimeline(role, tenantId, accessId, marker)])
+    : [null, null, null, null];
+  const mockRole = new URLSearchParams(keep.replace(/^\?/, "")).get("role");
+  const here = (extra: Record<string, string> = {}) => `/staff/businesses/${tenantId}?${new URLSearchParams({ access: accessId, ...(mockRole ? { role: mockRole } : {}), ...extra }).toString()}`;
+  const callsHref = `/staff/businesses/${tenantId}/calls?${new URLSearchParams({ access: accessId, ...(mockRole ? { role: mockRole } : {}) }).toString()}`;
+  const callHref = (id: string) => `/staff/businesses/${tenantId}/calls/${encodeURIComponent(id)}?${new URLSearchParams({ access: accessId, ...(mockRole ? { role: mockRole } : {}) }).toString()}`;
   return (
     <>
       <Topbar title={view.data.business?.name ?? view.data.setup.businessName} envLabel={overview.environment.label} generatedAt={overview.generatedAt} />
+      {p360?.ok ? <HealthStrip p={p360.data} /> : null}
+      {diag?.ok ? <WhyNotAnswering d={diag.data} callHref={callHref} /> : null}
       <SupportViewBody view={view.data} keep={keep} tenantId={tenantId} accessId={accessId} role={role} />
+      {tl?.ok ? <Timeline items={tl.data.items} older={tl.data.next ? `${here()}&${tl.data.next}#timeline` : null} newest={marker ? `${here()}#timeline` : null} callsHref={callsHref} /> : null}
       {controls?.ok ? <BusinessControls c={controls.data} owner={role === "owner"} /> : controls && !controls.ok && controls.failure === "not_found" ? <p className="sc-note" data-part="controls-off">{CTL.notOnTitle}.</p> : null}
     </>
   );

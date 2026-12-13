@@ -10,10 +10,10 @@ import { TEXT } from "@/lib/staff/words";
  * The reason box: opening a business (a read-only support view) first asks WHY. A reason is chosen (no default), "Something else" must say what (3 to 300 characters), and only then is `POST /v1/admin/access` asked; the answer opens the support view.
  * Inline words for the refusals: no reason chosen (422 reason_required), the business wants its owner's OK first (409 owner_ok_required), no access (403). A staff session that ended (401) goes to its own plain page. Esc and Cancel close it.
  */
-export function ReasonDialog({ tenantId, name, onClose }: { tenantId: string; name: string; onClose: () => void }) {
+export function ReasonDialog({ tenantId, name, onClose, prefill }: { tenantId: string; name: string; onClose: () => void; /** a ticket's reason, ready to send (staff may change it) */ prefill?: { code: string; text: string } | null }) {
   const id = useId();
-  const [code, setCode] = useState("");
-  const [note, setNote] = useState("");
+  const [code, setCode] = useState(prefill?.code ?? "");
+  const [note, setNote] = useState(prefill?.text ?? "");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const first = useRef<HTMLInputElement>(null);
