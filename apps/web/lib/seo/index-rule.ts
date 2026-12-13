@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 
 import { isPublicHost, siteMode, type SiteMode } from "@/lib/site/mode";
+import { isOpsHost, opsHost } from "@/lib/staff/ops-host";
 
 import { SITE_LIVE } from "./site";
 
@@ -18,6 +19,8 @@ export function requestHost(h: { get(name: string): string | null }): string | n
 }
 
 export async function requestIndexable(): Promise<boolean> {
+  // the staff console's own host (OPS_HOST) is never indexed, whatever the launch switch says: no sitemap, robots says no
+  if (opsHost() && isOpsHost(requestHost(await headers()))) return false;
   if (SITE_LIVE) return true;
   if (siteMode() !== "website") return false;
   return indexableFor(requestHost(await headers()));

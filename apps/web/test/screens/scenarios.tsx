@@ -8,6 +8,7 @@ import type { ReactElement } from "react";
 import type { PreviewChoice } from "@/lib/screens/preview";
 
 import { ApiRequestError, parseMe } from "@/lib/api/client";
+import { parseHelpList, parseHelpTicket } from "@/lib/api/help-tickets";
 import { parseItemTypes } from "@/lib/api/item-types";
 import { parseQuotePolicyVersions } from "@/lib/api/quote-policies";
 import { parseRequest } from "@/lib/api/erasure";
@@ -799,6 +800,21 @@ add({ id: "call-search", roles: ["owner", "admin"], env: { CALL_SEARCH_SCREENS: 
 add({ id: "settings-group-money", roles: ["owner"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/money/page")).default(props({}, {})), handlers: (role) => ({ ...base(role) }) });
 add({ id: "settings-group-account", roles: ["owner", "sales"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/account/page")).default(props({}, {})), handlers: (role) => ({ ...base(role) }) });
 add({ id: "help", render: async () => (await import("@/app/app/tenants/[tenantId]/help/page")).default(props({})), handlers: (role) => ({ ...base(role) }) });
+// "Get help" (docs/contracts/help-tickets.md): HELP_SCREENS on, the API's list answers for Owner and Admin (Sales and Viewers: 403)
+const HELP_ITEM = { id: "44444444-4444-4444-8444-444444444444", topic: "billing", state: "answered", created_at: "2026-10-09T05:00:00Z", last_message_at: "2026-10-09T06:30:00Z" };
+const helpList = (role: Role) => () => {
+  if (role !== "owner" && role !== "admin") throw new ApiRequestError(403, "forbidden", "Not allowed.");
+  return parseHelpList({ items: [HELP_ITEM, { ...HELP_ITEM, id: "55555555-5555-4555-8555-555555555555", topic: "calls", state: "open", last_message_at: "2026-10-09T04:00:00Z" }] });
+};
+add({ id: "help-ask", env: { HELP_SCREENS: "1" }, render: async () => (await import("@/app/app/tenants/[tenantId]/help/page")).default(props({})), handlers: (role) => ({ ...base(role), listHelp: helpList(role) }) });
+add({ id: "help-requests", env: { HELP_SCREENS: "1" }, render: async () => (await import("@/app/app/tenants/[tenantId]/help/requests/page")).default(props({})), handlers: (role) => ({ ...base(role), listHelp: helpList(role) }) });
+add({
+  id: "help-request-thread",
+  roles: ["owner", "admin"],
+  env: { HELP_SCREENS: "1" },
+  render: async () => (await import("@/app/app/tenants/[tenantId]/help/requests/[ticketId]/page")).default(props({ ticketId: HELP_ITEM.id })),
+  handlers: (role) => ({ ...base(role), getHelp: () => parseHelpTicket({ ticket: { ...HELP_ITEM, messages: [{ id: "m1", from: "shop", body: "We were charged twice this month.", at: HELP_ITEM.created_at }, { id: "m2", from: "stack19", body: "Sorry about that. The second charge is refunded today.", at: HELP_ITEM.last_message_at }] } }) }),
+});
 add({ id: "help-guide-today", render: async () => (await import("@/app/app/tenants/[tenantId]/help/[guide]/page")).default(props({ guide: "today" })), handlers: (role) => ({ ...base(role) }) });
 add({ id: "help-guide-outbox-english-only", roles: ["owner"], render: async () => (await import("@/app/app/tenants/[tenantId]/help/[guide]/page")).default(props({ guide: "outbox" })), handlers: (role) => ({ ...base(role) }) });
 add({ id: "office", render: async () => (await import("@/app/app/tenants/[tenantId]/ai-team/page")).default(props({})), handlers: (role) => ({ ...base(role), getAgentsStatus: () => agentsStatus() }) });

@@ -1,0 +1,38 @@
+{
+ "note": "The tools named on the home page's moving strip (owner, 11 Dec 2026). Each one sends leads to a business's lead address today (services/ai-api/app/lead_sources/data/guides.json, every guide tested against the real intake), or is pushed to or read from (CRM_PUSH / CRM_PULL on in production), or is built in lead_sources and set up with the business during early access (the section's one note says so). Never 'all connectors'. A {key} entry is a word from site.json.",
+ "rows": [
+  [
+   "Zoho CRM",
+   "HubSpot",
+   "LeadSquared",
+   "Sell.Do",
+   "Google Sheets",
+   "Zapier",
+   "Make",
+   "n8n",
+   "Pabbly Connect",
+   {
+    "key": "v9.conn.fb"
+   },
+   "WhatsApp"
+  ],
+  [
+   "IndiaMART",
+   "JustDial",
+   "Sulekha",
+   "TradeIndia",
+   "99acres",
+   "MagicBricks",
+   "Housing.com",
+   {
+    "key": "v9.conn.web"
+   },
+   {
+    "key": "v9.conn.lists"
+   },
+   {
+    "key": "v9.conn.hooks"
+   }
+  ]
+ ]
+}

@@ -450,6 +450,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `pull_off` | 409 | crm_push |  |  | Bringing in new leads is switched off for this tool. Switch it on first. |
 | `pull_read_now_wait` | 429 | crm_push | yes |  | A read was just asked for. Try again in a minute. |
 | `purchase_id_used` | 409 | main |  |  | That purchase number was already used for a different pack. |
+| `qualification_invalid` | 422 | jobs |  | fields | These questions or this rule are not allowed. Check each question and each condition. |
 | `quantity_exceeds_order` | 409 | main |  |  | That is more than the order holds, counting the other trips. |
 | `quote_computation_failed` | 502 | quotes |  |  | The quote engine answered something unexpected. |
 | `quote_computation_unavailable` | 503 | quotes |  |  | Quotes are not available right now. |

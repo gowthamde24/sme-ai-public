@@ -55,7 +55,7 @@ describe("honesty: no claims we cannot prove today", () => {
       it(`${name} / ${lang}: no forbidden claim`, () => {
         const d = dictFor(data as never, lang) as Record<string, string>;
         // the plans' own numbers (18% GST, the 80% and 100% usage warnings) are the owner's final pricing (19 Nov 2026): the percentage rule does not apply to the plan words
-        for (const [k, v] of Object.entries(d)) for (const [re, label] of FORBIDDEN) if (!(label === "a percentage" && /^(pp\.|price\.|h2\.plans\.|meta\.pricing\.|ld\.plans\.|v9\.pricing\.)/.test(k))) expect(re.test(v), `${name}:${lang}:${k} contains ${label}: "${v}"`).toBe(false);
+        for (const [k, v] of Object.entries(d)) for (const [re, label] of FORBIDDEN) if (!(label === "a percentage" && /^(pp\.|price\.|h2\.plans\.|meta\.pricing\.|ld\.plans\.|v9\.pric(e|ing)\.)/.test(k))) expect(re.test(v), `${name}:${lang}:${k} contains ${label}: "${v}"`).toBe(false);
       });
     }
   }
