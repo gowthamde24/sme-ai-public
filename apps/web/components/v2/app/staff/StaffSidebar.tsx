@@ -1,4 +1,3 @@
-import Link from "next/link";
 
 import { NAV, navOpen, type NavKey } from "@/lib/staff/nav";
 import { ROLE_BADGE, TEXT } from "@/lib/staff/words";
@@ -7,6 +6,7 @@ import { count } from "@/lib/staff/format";
 import type { Overview, StaffMe } from "@/lib/staff/types";
 
 import { NavIcon } from "./NavIcon";
+import { NavLink } from "./NavLink";
 
 /** The initials of a name: "Gowtham" -> "G", "Anu S." -> "AS". */
 export function initialsOf(name: string): string {
@@ -18,7 +18,8 @@ export function initialsOf(name: string): string {
  * The dark side menu of the staff console: the product mark with the "Staff console" tag, the eight areas (only Overview exists yet: the others are drawn quiet and are not links, so nothing leads to a page that is not there), the badge counts from the API (a zero is not
  * drawn), and who is signed in: name, "2FA on" and the role badge. A server component: no script.
  */
-export function StaffSidebar({ me, overview, keep, active }: { me: StaffMe; overview: Overview; keep: string; active: NavKey }) {
+/** `active` is kept for the callers; the lit item comes from the address (NavLink), which follows every move between pages. */
+export function StaffSidebar({ me, overview, keep }: { me: StaffMe; overview: Overview; keep: string; active?: NavKey }) {
   const b = overview.badges;
   const badge: Partial<Record<NavKey, { n: number; tone: "n" | "w" | "plain" }>> = {
     businesses: { n: b.businesses, tone: "plain" },
@@ -58,9 +59,9 @@ export function StaffSidebar({ me, overview, keep, active }: { me: StaffMe; over
               {heading}
               {"href" in item && !closed ? (
             // reading the contact messages and the early access requests is written to the staff log: never fetched before somebody asks for it
-            <Link key={item.key} href={`${item.href}${keep}`} prefetch={item.key === "contacts" || item.key === "early-access" ? false : undefined} aria-current={active === item.key ? "page" : undefined}>
+            <NavLink key={item.key} area={item.key} href={`${item.href}${keep}`} prefetch={item.key === "contacts" || item.key === "early-access" ? false : undefined}>
               {inner}
-            </Link>
+            </NavLink>
           ) : (
             <span key={item.key} className="sc-item sc-soon" title={"href" in item ? "Not for your role" : "Not built yet"}>
               {inner}

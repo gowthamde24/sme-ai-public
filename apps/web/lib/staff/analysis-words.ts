@@ -61,6 +61,8 @@ export const ANALYSIS = {
   perBusinessTickets: "Tickets per business",
   ticketsWord: "tickets",
   ticketWord: "ticket",
+  unreadTitle: (page: string) => `${page} could not be drawn`,
+  unreadBody: (part: string, ref: string) => `The server answered, but the part "${part}" was not in the form this page reads. Nothing is wrong with the data. The reference for the team: ${ref}.`,
   notOnTitle: "Not switched on yet",
   notOnBody: "This page waits for its switch on the server (ADMIN_ANALYSIS). Nothing is wrong.",
   notRoleTitle: "Not for your role",
