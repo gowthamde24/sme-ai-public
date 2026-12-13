@@ -79,8 +79,8 @@ def _ticket_id(raw: str) -> uuid.UUID:
 
 
 _PAN = re.compile(r"\b[A-Z]{5}[0-9]{4}[A-Z]\b")
-_CARD = re.compile(r"(?<![0-9+])(?:[0-9][ -]?){12,18}[0-9](?![0-9])")   # a number written with + is a phone number
-_AADHAAR = re.compile(r"(?<![0-9+])[2-9][0-9]{3}[ -]?[0-9]{4}[ -]?[0-9]{4}(?![0-9])")
+_NUMBER = re.compile(r"(?<![0-9])(\+?)([0-9](?:[ -]?[0-9]){11,18})(?![0-9])")   # a run of 12 to 19 digits, spaces and dashes allowed, with its +
+_INDIAN_MOBILE = re.compile(r"91[6-9]")   # 91 and a mobile number: a phone number with the country code, never an Aadhaar
 # the Verhoeff tables (the checksum of an Aadhaar number)
 _D = ((0, 1, 2, 3, 4, 5, 6, 7, 8, 9), (1, 2, 3, 4, 0, 6, 7, 8, 9, 5), (2, 3, 4, 0, 1, 7, 8, 9, 5, 6), (3, 4, 0, 1, 2, 8, 9, 5, 6, 7), (4, 0, 1, 2, 3, 9, 5, 6, 7, 8),
       (5, 9, 8, 7, 6, 0, 4, 3, 2, 1), (6, 5, 9, 8, 7, 1, 0, 4, 3, 2), (7, 6, 5, 9, 8, 2, 1, 0, 4, 3), (8, 7, 6, 5, 9, 3, 2, 1, 0, 4), (9, 8, 7, 6, 5, 4, 3, 2, 1, 0))
@@ -103,7 +103,16 @@ def _luhn(digits: str) -> bool:
 
 
 def has_card_or_id(text: str) -> bool:
-    return bool(_PAN.search(text)) or any(_luhn(re.sub(r"[ -]", "", m.group(0))) for m in _CARD.finditer(text)) or any(_verhoeff(re.sub(r"[ -]", "", m.group(0))) for m in _AADHAAR.finditer(text))
+    """A PAN, a card number (Luhn) or an Aadhaar number (Verhoeff). A number with a + and at most 15 digits is a phone number, not a card; 91 and a mobile number is a phone number, not an Aadhaar."""
+    if _PAN.search(text):
+        return True
+    for m in _NUMBER.finditer(text):
+        digits = re.sub(r"[ -]", "", m.group(2))
+        if 13 <= len(digits) <= 19 and _luhn(digits) and not (m.group(1) and len(digits) <= 15):
+            return True
+        if len(digits) == 12 and digits[0] in "23456789" and not _INDIAN_MOBILE.match(digits) and _verhoeff(digits):
+            return True
+    return False
 
 
 def _plain(message: str) -> str:

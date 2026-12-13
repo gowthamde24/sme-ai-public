@@ -11,6 +11,9 @@ import { isMissingPage, NOWHERE } from "@/lib/site/missing";
 import { isClosedPath, websiteOnly } from "@/lib/site/mode";
 import { epochMs, headerValue, inTimingScope, serverTimingOn } from "@/lib/observe/timing-format";
 import { refreshSession } from "@/lib/supabase/proxy-session";
+import { isSitePage } from "@/lib/site/paths";
+import { hostOf, isOpsHost, opsHost, opsVerdict, plainPath } from "@/lib/staff/ops-host";
+import { metaPixelId } from "@/lib/ads/meta-pixel-setting";
 
 /**
  * Next.js 16 "proxy" (formerly middleware). Three jobs:
@@ -64,7 +67,9 @@ export async function proxy(request: NextRequest) {
   const nonce = newNonce();
   const onWhatsappPage = /^\/app\/tenants\/[^/]+\/integrations\/whatsapp\/?$/.test(request.nextUrl.pathname); // Meta's Embedded Signup frames and connections are allowed on this one page only
   const cashfreeMode = cashfreeCheckout();
-  const csp = buildCsp(nonce, process.env.NODE_ENV === "development", storageOrigin(process.env.NEXT_PUBLIC_SUPABASE_URL), turnstileSiteKey() !== null, browserVoice() || appV4() ? voiceSocketOrigin(process.env.NEXT_PUBLIC_API_BASE_URL) : null, razorpayCheckout(), onWhatsappPage, cashfreeMode === "off" ? false : cashfreeMode); // the API's socket: "Talk to your assistant" (BROWSER_VOICE) and, in app v4, taking over a live call
+  // Meta's pixel (the early-access form's optional ad tick): allowed on the public pages only, never in the app, staff, sign-in or setup pages
+  const pixelPage = metaPixelId() !== null && !/^\/(app|staff|login|auth|signup|setup|connect|integrations)(\/|$)/.test(request.nextUrl.pathname);
+  const csp = buildCsp(nonce, process.env.NODE_ENV === "development", storageOrigin(process.env.NEXT_PUBLIC_SUPABASE_URL), turnstileSiteKey() !== null, browserVoice() || appV4() ? voiceSocketOrigin(process.env.NEXT_PUBLIC_API_BASE_URL) : null, razorpayCheckout(), onWhatsappPage, cashfreeMode === "off" ? false : cashfreeMode, pixelPage); // the API's socket: "Talk to your assistant" (BROWSER_VOICE) and, in app v4, taking over a live call
   // Next.js reads the nonce from the REQUEST's policy header while it renders.
   request.headers.set("x-nonce", nonce);
   request.headers.set("Content-Security-Policy", csp);
@@ -72,6 +77,15 @@ export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   // where the person is, for requireUser(): a signed-out redirect from deep in a page can then carry ?next= (job BW). Always set here, so a caller cannot choose it.
   request.headers.set("x-sme-path", pathname + search);
+  // an advert's link can name the page's language (`?lang=te`, owner 12 Dec 2026): the home page and the fixed site pages go to that language's address, every other part of the address kept (nothing is stored)
+  const adLang = request.nextUrl.searchParams.get("lang");
+  if (adLang && (adLang === "te" || adLang === "hi" || adLang === "kn" || adLang === "ta" || adLang === "en") && (pathname === "/" || isSitePage(pathname.slice(1))) && !isOpsHost(hostOf(request.headers))) {
+    const to = new URL(adLang === "en" ? pathname : `/${adLang}${pathname === "/" ? "" : pathname}`, request.url);
+    request.nextUrl.searchParams.forEach((v, k) => {
+      if (k !== "lang") to.searchParams.append(k, v);
+    });
+    return NextResponse.redirect(to, 307);
+  }
   if (websiteOnly()) {
     const closed = isClosedPath(pathname) ? NextResponse.rewrite(new URL("/opening-soon", request.url), { request }) : pathname === "/landing" ? NextResponse.redirect(new URL("/", request.url), 308) : null;
     if (closed) {
@@ -85,8 +99,13 @@ export async function proxy(request: NextRequest) {
       return gone;
     }
   }
+  // ops.stack19.com serves only the staff console, and /staff answers only there (OPS_HOST, lib/staff/ops-host.ts; unset = nothing changes)
+  const ops = opsVerdict(hostOf(request.headers), plainPath(pathname), opsHost());
+  if (ops === "to-console") return NextResponse.redirect(new URL("/staff", request.url), 307);
+  if (ops === "missing") return new NextResponse("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex", "Content-Security-Policy": csp } });
   // the staff console (STAFF_CONSOLE, owner 13 Nov 2026): /staff and below need a signed-in session like /app; with the flag off the area is a plain 404 (no sign-in redirect that would show it exists)
-  const staffArea = (pathname === "/staff" || pathname.startsWith("/staff/")) && staffConsole() !== "off";
+  const staffPath = plainPath(pathname); // an encoded /staff (/%73taff) is still the staff area
+  const staffArea = (staffPath === "/staff" || staffPath.startsWith("/staff/")) && staffConsole() !== "off";
   const connectDone = pathname === "/connect/done"; // the small page a sign-in at another tool comes back to (below): the person must be signed in, like in /app
   const needsSession =
     pathname.startsWith("/app") ||

@@ -1,6 +1,8 @@
 "use server";
 
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
+
+import { readAdInput } from "@/lib/ads/ad-input";
 
 import { postWaitlist } from "@/lib/api/waitlist";
 import { clientIp } from "@/lib/auth/signup-limit";
@@ -20,10 +22,14 @@ export async function joinWaitlist(input: unknown): Promise<WaitlistResult> {
   const read = readWaitlist(raw);
   if (!read.ok) return read;
   if (typeof raw.website === "string" && raw.website !== "") return { ok: true };
-  const ip = clientIp(await headers());
+  const head = await headers();
+  const ip = clientIp(head);
   if (!sharedLeadLimiter().allow(ip)) return { ok: false, error: "rate" };
   // the check box (when it is on): no good token, no form. `mock` sends no form, so the token is checked here; a real post carries it to where the API says it is checked (postWaitlist)
   if (mode === "mock") return (await passesTurnstile(raw.turnstileToken, ip)) ? { ok: true } : { ok: false, error: "check" };
   if (!hasFormToken(raw.turnstileToken)) return { ok: false, error: "check" };
-  return postWaitlist(read.value, { token: raw.turnstileToken, ip });
+  // the optional "Tell Meta that I signed up" tick: its details from the visitor's own request (postWaitlist sends them only when the API says it can send the event)
+  const jar = await cookies();
+  const ad = readAdInput(raw.adMeasurement, { userAgent: head.get("user-agent"), fbcCookie: jar.get("_fbc")?.value ?? null, fbpCookie: jar.get("_fbp")?.value ?? null });
+  return postWaitlist(read.value, { token: raw.turnstileToken, ip, ad });
 }

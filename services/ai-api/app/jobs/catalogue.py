@@ -216,8 +216,11 @@ def _save_rules(env: Env, **changes: Any) -> None:
     env.memo.pop("rules", None)
 
 
-WHEN_MINUTES = {"right_away": 0, "after_10_min": 10}
+# 0, 1, 5 and 10 minutes are offered (9 Dec 2026); a rule saved with any other number (0 to 120 are all allowed by the rule) reads as null here, draws nothing selected, and keeps working
+WHEN_MINUTES = {"right_away": 0, "after_1_min": 1, "after_5_min": 5, "after_10_min": 10}
 LANGUAGES = ("auto", "en", "te", "hi", "kn", "ta", "ml", "mr")
+# 1 and 5 minutes are offered only while QUALIFICATION is on: the web in production has no words for them yet, and an API release must not show it a choice it cannot name
+LATER_WHEN = ("after_1_min", "after_5_min")
 
 
 def _when_read(env: Env) -> Any:
@@ -508,6 +511,15 @@ FINDS_OUT: dict[str, tuple[str, ...]] = {
 }
 
 
+def options_of(spec: Spec, later: bool) -> tuple[str, ...]:
+    """The choices offered. `later`: QUALIFICATION is on."""
+    return spec.options if later or spec.key != "when" else tuple(o for o in spec.options if o not in LATER_WHEN)
+
+
+def _later(env: Env) -> bool:
+    return bool(getattr(getattr(env.runtime, "jobs", None), "qualification", False))
+
+
 def read_value(spec: Spec, env: Env) -> Any:
     """A setting's value as the wire has it: a word of `options`, a boolean for a toggle, or null when it cannot be read or has no word."""
     try:
@@ -519,7 +531,7 @@ def read_value(spec: Spec, env: Env) -> Any:
         return value if isinstance(value, bool) else None
     if spec.type == "text":
         return value if isinstance(value, str) and len(value) <= spec.max_length else None
-    return _word(value, spec.options)
+    return _word(value, options_of(spec, _later(env)))
 
 
 def view(kind: str, env: Env) -> dict[str, list[dict[str, Any]]]:
@@ -527,14 +539,14 @@ def view(kind: str, env: Env) -> dict[str, list[dict[str, Any]]]:
     for spec in CATALOGUE.get(kind, ()):
         entry: dict[str, Any] = {"key": spec.key, "type": spec.type, "value": read_value(spec, env)}
         if spec.type == "choice":
-            entry["options"] = list(spec.options)
+            entry["options"] = list(options_of(spec, _later(env)))
         if spec.type == "text":
             entry["max_length"] = spec.max_length
         out[spec.area].append(entry)
     return out
 
 
-def clean(kind: str, given: dict[str, Any]) -> dict[str, Any]:
+def clean(kind: str, given: dict[str, Any], *, later: bool = False) -> dict[str, Any]:
     """The values to write, checked against the catalogue before anything is written: an unknown key or a value outside `options` is `422 setting_invalid` naming the key."""
     specs = {s.key: s for s in CATALOGUE.get(kind, ())}
     bad = sorted(k for k in given if k not in specs)
@@ -549,7 +561,7 @@ def clean(kind: str, given: dict[str, Any]) -> dict[str, Any]:
                 bad.append(key)
                 continue
             out[key] = word
-        elif isinstance(value, str) and value in spec.options:
+        elif isinstance(value, str) and value in options_of(spec, later):
             out[key] = value
         else:
             bad.append(key)

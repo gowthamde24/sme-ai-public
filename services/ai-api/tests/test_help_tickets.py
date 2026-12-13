@@ -91,12 +91,12 @@ def test_an_id_that_is_not_an_id_is_a_404() -> None:
 
 
 @pytest.mark.parametrize("message", ["The OTP is not coming to my phone", "I cannot reset my password", "There is a minor problem with calls", "We sell children clothes, add that", "Calls to +919876543210 are failing",
-                                     "Order id 202612110001 shows wrong", "Our clinic's medical history form is missing", "Ring me on 98765 43210"])
+                                     "Order id 202612110001 shows wrong", "Our clinic's medical history form is missing", "Ring me on 98765 43210", "WhatsApp +91 98765 43210 or 919876543210", "919000011111", "+44 7911 123456 is my other number"])
 def test_ordinary_words_and_phone_numbers_are_accepted(message: str) -> None:
     assert world(FakeHelp()).post(URL, json={"topic": "other", "message": message}, headers=auth("a_owner")).status_code == 201
 
 
-@pytest.mark.parametrize("message", ["my card 4111 1111 1111 1111", "card 4111-1111-1111-1111", "PAN ABCDE1234F", "aadhaar 2341 2341 2346", "234123412346 is my number"])
+@pytest.mark.parametrize("message", ["my card 4111 1111 1111 1111", "card 4111-1111-1111-1111", "PAN ABCDE1234F", "aadhaar 2341 2341 2346", "234123412346 is my number", "+234123412346", "card +4111111111111111 (16 digits, so not a phone)"])
 def test_card_pan_and_aadhaar_numbers_are_refused(message: str) -> None:
     repo = FakeHelp()
     got = world(repo).post(URL, json={"topic": "other", "message": message}, headers=auth("a_owner"))

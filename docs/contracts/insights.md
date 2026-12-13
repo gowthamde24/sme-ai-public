@@ -27,7 +27,7 @@ Base `/v1/tenants/{tenant_id}`. Errors have the one shape `{error:{code,message,
   "by_day": [ { "day": "2026-11-27", "calls": 3, "answered": 2, "qualified": 1 } ],
   "by_hour": [ { "hour": 0, "calls": 0, "answered": 0 }, "... 24 rows ...", { "hour": 10, "calls": 2, "answered": 1 }, { "hour": 23, "calls": 0, "answered": 0 } ] }
 ```
-* **Qualified call** = an answered call whose category is `interested`, `visit_booked` or `order_likely`. **`qualified_rate`** = qualified / answered calls (null with none answered). **`answer_rate`** = answered outgoing calls / outgoing calls (null with none).
+* **Qualified call** = an answered call whose category is `interested`, `visit_booked` or `order_likely`; **a call that has a stored qualification result (docs/contracts/qualification.md) is qualified when the job's rule said `qualified`, instead**. No rule, no stored result, today's definition. `calls.qualification` = `{qualified, rejected, unclear}` counts the answered calls with a stored result. **`qualified_rate`** = qualified / answered calls (null with none answered). **`answer_rate`** = answered outgoing calls / outgoing calls (null with none).
 * **`callbacks`** = answered calls with category `call_back_later`.
 * **`never_reached`** = leads that had calls in the period, with at least `attempt_limit` (3) outgoing attempts and no answered call ever.
 * **`speed_to_first_call_median_s`** = median seconds from a lead arriving (leads that arrived in the period) to our first outgoing call; null when none was dialed. **`avg_attempts_to_reach`** = outgoing attempts up to and including the first answered one, averaged over leads that were reached; null when none was.

@@ -325,3 +325,6 @@ a.sc-tklink:hover { background: var(--sc-foot); }
   .sc-find .sc-input { flex: 1; width: auto; }
   .sc-chip { min-height: 44px; }
 }
+
+/* Early access requests: the page is one column of blocks */
+.sc-early { display: grid; gap: 12px; }

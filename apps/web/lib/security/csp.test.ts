@@ -10,6 +10,15 @@ describe("buildCsp", () => {
   const prod = buildCsp("NONCE123", false);
   const dev = buildCsp("NONCE123", true);
 
+  it("Meta's pixel hosts only when asked (the public pages with META_PIXEL_ID set): the script host, and the beacon as an image and a request", () => {
+    const off = buildCsp("n", false);
+    expect(off).not.toMatch(/facebook/);
+    const on = buildCsp("n", false, null, false, null, false, false, false, true);
+    expect(directive(on, "script-src")).toContain("https://connect.facebook.net");
+    expect(directive(on, "img-src")).toContain("https://www.facebook.com");
+    expect(directive(on, "connect-src")).toContain("https://www.facebook.com");
+    expect(on).not.toMatch(/frame-src[^;]*facebook/); // no Meta frames for the pixel
+  });
   it("allows scripts only by nonce (and what a nonced script loads), never inline", () => {
     for (const csp of [prod, dev]) {
       const script = directive(csp, "script-src");
