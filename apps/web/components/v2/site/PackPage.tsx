@@ -1,3 +1,4 @@
+import { Info } from "lucide-react";
 import Link from "next/link";
 
 import { PackProp } from "@/components/v2/auth/PackCard";
@@ -11,6 +12,7 @@ import { DashRows, V3Faq, V3Section } from "@/components/v2/site/PackSections";
 import { hasWaitlist, WaitlistSection, type WaitlistAction } from "@/components/v2/site/WaitlistSection";
 import { btnPrimary, h1Home, h3Row, linkQuiet, pillHome, wrapHome } from "@/components/v2/site/ui";
 import { AssistantOrb } from "@/components/v2/LazyAssistantOrb";
+import { PriceCards } from "@/components/v2/site/v9/price-cards";
 import { fillPlain } from "@/i18n/fill";
 import type { SiteT } from "@/i18n/site";
 import type { SiteLang } from "@/i18n/lang";
@@ -30,9 +32,11 @@ type Actions = { quoteChat: (input: unknown) => Promise<LeadResult>; chatAvailab
 export function PackPage({ pack, t, lang, actions }: { pack: SitePack; t: SiteT; lang: SiteLang; actions: Actions }) {
   const faq = pack.faq.map((f) => ({ q: say(f.q, lang), a: say(f.a, lang) }));
   const start = startEntry(t, lang, t("hero.cta"), { hasForm: hasWaitlist(actions.waitlist) });
+  // the section before the prices is grey (features, children's promise) or white (calculator); prices and questions alternate after it
+  const greyBefore = pack.children_promise ? true : !pack.calculator;
   return (
     <>
-      <section aria-labelledby="h1" className="bg-surface pb-[84px] pt-10 sm:pb-[120px]">
+      <section aria-labelledby="h1" className="bg-surface pb-14 pt-10 sm:pb-24">
         <div className={`${wrapHome} grid items-center gap-10 lg:grid-cols-[minmax(0,1.22fr)_minmax(0,0.78fr)]`}>
           <div>
             <p className={`${pillHome} inline-flex items-center gap-2`} data-accent={pack.accent}>
@@ -43,7 +47,10 @@ export function PackPage({ pack, t, lang, actions }: { pack: SitePack; t: SiteT;
               {say(pack.hero.h1, lang)}
             </h1>
             <p className="mt-7 max-w-[31em] text-lg leading-relaxed text-muted sm:text-xl">{say(pack.hero.sub, lang)}</p>
-            <p className="mt-6 max-w-[34em] border border-line px-4 py-3 text-base font-semibold text-ink" data-part="setup-notice">{t("v9.setup.notice")}</p>
+            <p className="mt-6 flex max-w-[34em] items-start gap-2.5 text-[15px] text-muted" data-part="setup-notice">
+              <Info className="mt-0.5 size-[18px] shrink-0 text-brand-text" aria-hidden="true" />
+              <span>{t("v9.setup.notice")}</span>
+            </p>
             <div className="mt-9 flex flex-wrap gap-3">
               <Link href={start.href} className={`${btnPrimary} rounded-full font-bold max-sm:w-full`}>
                 {start.label}
@@ -64,7 +71,7 @@ export function PackPage({ pack, t, lang, actions }: { pack: SitePack; t: SiteT;
             ) : null}
           </div>
           <div className="relative grid place-items-center max-lg:pt-2">
-            <span aria-hidden="true" data-part="hero-orb" className="relative block aspect-square w-[min(360px,78%)] rounded-full bg-[radial-gradient(circle_at_80%_70%,#2b2a31,#1a1920_55%,#0e0d11)] shadow-[0_40px_90px_-20px_rgba(255,106,43,0.55)]">
+            <span aria-hidden="true" data-part="hero-orb" className="relative block aspect-square w-[min(360px,56%)] rounded-full sm:w-[min(360px,78%)] bg-[radial-gradient(circle_at_80%_70%,#2b2a31,#1a1920_55%,#0e0d11)] shadow-[0_40px_90px_-20px_rgba(255,106,43,0.55)]">
               <AssistantOrb state="speaking" />
             </span>
           </div>
@@ -80,7 +87,7 @@ export function PackPage({ pack, t, lang, actions }: { pack: SitePack; t: SiteT;
       <V3Section id="day" title={say(pack.day.title, lang)} split>
         <ol className="relative m-0 list-none p-0 before:absolute before:bottom-2 before:left-[70px] before:top-2 before:w-0.5 before:bg-line sm:before:left-[92px]" data-part="day">
           {pack.day.steps.map((s, i) => (
-            <li key={i} className="relative grid grid-cols-[70px_minmax(0,1fr)] gap-x-[26px] pb-11 last:pb-0 sm:grid-cols-[92px_minmax(0,1fr)] sm:gap-x-9 after:absolute after:left-16 after:top-[9px] after:size-3.5 after:rounded-full after:border-[3px] after:border-brand-text after:bg-surface sm:after:left-[85px]">
+            <li key={i} className="relative grid grid-cols-[70px_minmax(0,1fr)] gap-x-[26px] pb-8 last:pb-0 sm:grid-cols-[92px_minmax(0,1fr)] sm:gap-x-9 after:absolute after:left-16 after:top-[9px] after:size-3.5 after:rounded-full after:border-[3px] after:border-brand-text after:bg-surface sm:after:left-[85px]">
               <time className="pr-4 text-right font-display text-lg font-bold leading-tight tabular-nums sm:pr-[22px] sm:text-[22px]">{s.time}</time>
               <div>
                 {owlName(pack, s.owl, lang) ? <h3 className="text-2xl font-bold tracking-[-0.01em]">{owlName(pack, s.owl, lang)}</h3> : null}
@@ -94,12 +101,15 @@ export function PackPage({ pack, t, lang, actions }: { pack: SitePack; t: SiteT;
       <V3Section id="features" title={say(pack.features.title, lang)} tone="mist">
         <ul className="m-0 grid list-none gap-0 border-t border-line p-0 md:grid-cols-2 lg:grid-cols-3" data-part="features">
           {pack.features.items.map((f, i) => (
-            <li key={i} className="border-b border-line py-8 md:pr-8 lg:py-9">
-              <span className="mb-4 grid size-10 place-items-center rounded-xl bg-brand-bg text-brand-text">
+            // phone: the icon beside the words (12 Dec 2026); wider screens: above them
+            <li key={i} className="flex items-start gap-4 border-b border-line py-6 md:block md:py-8 md:pr-8 lg:py-9">
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-bg text-brand-text md:mb-4">
                 <FeatureIcon id={f.icon} />
               </span>
-              <h3 className={h3Row}>{say(f.title, lang)}</h3>
-              <p className="mt-2.5 text-[15.5px] text-muted">{say(f.body, lang)}</p>
+              <div>
+                <h3 className={h3Row}>{say(f.title, lang)}</h3>
+                <p className="mt-1.5 text-[15.5px] text-muted md:mt-2.5">{say(f.body, lang)}</p>
+              </div>
             </li>
           ))}
         </ul>
@@ -134,7 +144,14 @@ export function PackPage({ pack, t, lang, actions }: { pack: SitePack; t: SiteT;
         </V3Section>
       ) : null}
 
-      <V3Section id="faq" title={t("faq.title")} tone={pack.children_promise ? undefined : "mist"}>
+      {/* the home page's own price card (12 Dec 2026), so a business page answers "what does it cost" in place */}
+      <V3Section id="pricing" title={t("v9.pricing.2")} tone={greyBefore ? undefined : "mist"}>
+        <div className="v9 v9-chrome">
+          <PriceCards t={t} start={start} talk={sitePath(lang, { kind: "page", page: "contact" })} />
+        </div>
+      </V3Section>
+
+      <V3Section id="faq" title={t("faq.title")} tone={greyBefore ? "mist" : undefined}>
         <V3Faq items={faq} />
       </V3Section>
       <WaitlistSection t={t} lang={lang} action={actions.waitlist} />

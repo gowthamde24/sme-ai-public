@@ -1,5 +1,6 @@
 import type { Pricing } from "@/lib/billing-v6/pricing";
 import { PlanCard, type PlanActions } from "./PlanCard";
+import { planExtras, withMonthWords } from "./plan-extras";
 import Link from "next/link";
 
 import type { Statement as StatementData, StatementRange as RangeData, Topup, TopupOptions } from "@/lib/api/credits";
@@ -104,7 +105,20 @@ export function CreditsPage({ words, lang, base, tab = "overview", balance, debt
               </p>
             ) : null}
 
-            {pricing && planActions ? <PlanCard lang={lang} pricing={pricing} balance={planBalance ?? balance} owner={owner} words={words} actions={planActions} detailsHref={billingTabHref(base, "details")} /> : null}
+            {pricing && planActions ? (
+              <PlanCard
+                lang={lang}
+                pricing={withMonthWords(pricing, t)}
+                balance={planBalance ?? balance}
+                // while the balance cannot be read, which plan they are on is unknown: no plan buttons then (review, 12 Dec 2026)
+                owner={owner && (planBalance ?? balance) !== null}
+                words={words}
+                actions={planActions}
+                detailsHref={billingTabHref(base, "details")}
+                // drawn here on the server (the card's own bundle stays small): High volume when only pay per use is sold, and the GST note
+                {...planExtras(pricing, t, planBalance ?? balance, lang)}
+              />
+            ) : null}
 
             <SpendByEmployee usage={usage} days={usageDays} base={base} words={words} />
 

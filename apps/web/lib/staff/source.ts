@@ -1,8 +1,9 @@
 import { ApiAuthError, ApiContractError, ApiRequestError } from "@/lib/api/client";
 import type { ScreenMode } from "@/lib/screens/flag";
 
-import { type InvoiceQuery, apiCreditNote, apiInvoices, apiContacts, apiPaymentsCheck, apiAccess, apiAssign, apiBusinesses, apiBusinessView, apiGoodwill, apiMe, apiOverview, apiPause, apiReply, apiResume, apiSearch, apiThread, apiTicketStatus, apiTickets, apiUnmask } from "./api";
+import { type InvoiceQuery, apiCreditNote, apiInvoices, apiContacts, apiEarlyAccess, apiPaymentsCheck, apiAccess, apiAssign, apiBusinesses, apiBusinessView, apiGoodwill, apiMe, apiOverview, apiPause, apiReply, apiResume, apiSearch, apiThread, apiTicketStatus, apiTickets, apiUnmask } from "./api";
 import { SAMPLE_CONTACTS_JSON, parseContacts, type ContactRequest } from "./contacts";
+import { SAMPLE_EARLY_ACCESS_JSON, parseEarlyAccess, type EarlyAccessPage } from "./early-access";
 import { type CreditNoteDone, type PaymentsChecked, type Register, parseCreditNote, parsePaymentsChecked, parseRegister } from "./invoices";
 import { registerJson, sampleInvoice } from "./invoice-fixtures";
 import { type MockJar, cookieJar, mockBody } from "./mock-state";
@@ -105,6 +106,8 @@ export interface Source {
   resume(tenantId: string, code: string, text: string | null): Promise<Result<BusinessRow>>;
   credit(tenantId: string, input: GoodwillInput): Promise<Result<GoodwillResult>>;
   contacts(): Promise<Result<ContactRequest[]>>;
+  /** Who asked for early access, 50 a page (owner and support; the API writes the read to the staff log). */
+  earlyAccess(cursor: string | null): Promise<Result<EarlyAccessPage>>;
   invoices(query: InvoiceQuery): Promise<Result<Register>>;
   creditNote(tenantId: string, number: string, input: { totalPaise: number; code: string; text: string; key: string }): Promise<Result<CreditNoteDone>>;
   paymentsCheck(): Promise<Result<PaymentsChecked>>;
@@ -133,6 +136,7 @@ export function makeSource(mode: Exclude<ScreenMode, "off">, token: string, role
       resume: (tenantId, code, text) => attempt(() => apiResume(token, tenantId, code, text)),
       credit: (tenantId, input) => attempt(() => apiGoodwill(token, tenantId, input)),
       contacts: () => attempt(() => apiContacts(token)),
+      earlyAccess: (cursor) => attempt(() => apiEarlyAccess(token, cursor)),
       invoices: (query) => attempt(() => apiInvoices(token, query)),
       creditNote: (tenantId, number, input) => attempt(() => apiCreditNote(token, tenantId, number, input)),
       paymentsCheck: () => attempt(() => apiPaymentsCheck(token)),
@@ -248,6 +252,11 @@ export function makeSource(mode: Exclude<ScreenMode, "off">, token: string, role
       attempt(async () => {
         supportish();
         return parseContacts(SAMPLE_CONTACTS_JSON);
+      }),
+    earlyAccess: () =>
+      attempt(async () => {
+        supportish();
+        return parseEarlyAccess(SAMPLE_EARLY_ACCESS_JSON);
       }),
     invoices: (query) =>
       attempt(async () => {

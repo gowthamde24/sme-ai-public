@@ -1,0 +1,104 @@
+{
+ "note": "The home page's business picker: each tile's sample call is the approved one of that `kind`, in the language picked in the panel. `type` is what the early-access form is pre-filled with when the endpoint already has it; for 'other' the form shows the tile's own name (the endpoint stores it as other).",
+ "tiles": [
+  {
+   "key": "shop",
+   "kind": "saree",
+   "type": "other",
+   "icon": "store",
+   "things": [
+    "price",
+    "visit",
+    "today"
+   ]
+  },
+  {
+   "key": "clinic",
+   "kind": "clinic",
+   "type": "other",
+   "icon": "stethoscope",
+   "things": [
+    "appt",
+    "price",
+    "today"
+   ]
+  },
+  {
+   "key": "coaching",
+   "kind": "coaching",
+   "type": "education",
+   "icon": "cap",
+   "things": [
+    "batch",
+    "demo",
+    "back"
+   ]
+  },
+  {
+   "key": "realestate",
+   "kind": "realestate",
+   "type": "other",
+   "icon": "house",
+   "things": [
+    "site",
+    "back",
+    "who"
+   ]
+  },
+  {
+   "key": "restaurant",
+   "kind": "restaurant",
+   "type": "other",
+   "icon": "food",
+   "things": [
+    "table",
+    "hours",
+    "today"
+   ]
+  },
+  {
+   "key": "salon",
+   "kind": "salon",
+   "type": "other",
+   "icon": "scissors",
+   "things": [
+    "price",
+    "time",
+    "today"
+   ]
+  },
+  {
+   "key": "car",
+   "kind": "car",
+   "type": "other",
+   "icon": "car",
+   "things": [
+    "back",
+    "drive",
+    "who"
+   ]
+  },
+  {
+   "key": "insurance",
+   "kind": "insurance",
+   "type": "other",
+   "icon": "shield",
+   "things": [
+    "back",
+    "time",
+    "who"
+   ]
+  },
+  {
+   "key": "other",
+   "kind": "course",
+   "type": "other",
+   "icon": "grid",
+   "things": [
+    "sells",
+    "back",
+    "today"
+   ]
+  }
+ ]
+}

@@ -92,14 +92,17 @@ export function parseInvoice(json: unknown): Invoice {
 }
 
 export const REASONS = ["topup_amount_invalid", "forbidden", "mfa_required", "unavailable"] as const;
-export type CreditsFail = { ok: false; error: "amount" | "forbidden" | "mfa" | "billing_state" | "unavailable" };
+export type CreditsFail = { ok: false; error: "amount" | "forbidden" | "mfa" | "billing_state" | "not_open" | "plan_not_offered" | "unavailable" };
 export function failOf(error: unknown): CreditsFail {
   if (error instanceof ApiAuthError) throw error;
   if (error instanceof ApiRequestError) {
     const w = error.reason ?? error.code;
+    // a plan that is no longer sold (PAY_PER_USE_ONLY, #1399: 422) is not an amount error
+    if (w === "plan_not_offered") return { ok: false, error: "plan_not_offered" };
     if (w === "topup_amount_invalid" || error.status === 422) return { ok: false, error: "amount" };
     if (w === "mfa_required") return { ok: false, error: "mfa" };
     if (w === "billing_state_required") return { ok: false, error: "billing_state" }; // 409: no GSTIN and no chosen state yet; nothing was asked of the payment provider
+    if (w === "seller_details_missing") return { ok: false, error: "not_open" }; // 409: the invoice seller's details are not filled in yet; nothing was asked of the payment provider
     if (error.status === 403) return { ok: false, error: "forbidden" };
   }
   return { ok: false, error: "unavailable" };
