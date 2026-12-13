@@ -894,6 +894,7 @@ class EarlyAccessRowOut(_Out):
     language: str
     created_at: datetime
     hello_sent: bool               # the hello e-mail to our own inbox went out for this entry
+    status: Literal["new", "reached", "set_up", "closed"] = "new"   # the staff status (migration 20261231998020; "new" from an older database)
 
 
 class EarlyAccessCountOut(_Out):
