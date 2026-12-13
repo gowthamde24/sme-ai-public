@@ -28,7 +28,17 @@ export type Failure =
   | "credit_note_too_large"
   | "refund_in_progress"
   | "not_found"
-  | "invalid";
+  | "invalid"
+  // the buttons of work order item 2 (13 Dec 2026, C1's admin-console-plus.md)
+  | "confirm_mismatch"
+  | "already"
+  | "no_login_yet"
+  | "last_owner"
+  | "real_data_open"
+  | "demo_workspace"
+  | "not_allowed_target"
+  | "children_review_needed"
+  | "erasure_not_installed";
 /** `ref` = a short reference of an "unavailable" failure: it is in the server log with the reason, and the person can read it to support (the shop app's error page does the same). */
 export type Result<T> = { ok: true; data: T } | { ok: false; failure: Failure; ref?: string };
 
@@ -44,6 +54,8 @@ export function failureOf(error: unknown): Failure {
     if (error.status === 409 && error.code === "ticket_closed") return "ticket_closed";
     if (error.status === 409 && error.code === "refund_in_progress") return "refund_in_progress";
     if (error.status === 422 && error.code === "credit_note_too_large") return "credit_note_too_large";
+    if (error.status === 422 && error.code === "confirm_mismatch") return "confirm_mismatch";
+    if (error.status === 409 && (error.code === "already" || error.code === "no_login_yet" || error.code === "last_owner" || error.code === "real_data_open" || error.code === "demo_workspace" || error.code === "not_allowed_target" || error.code === "children_review_needed" || error.code === "erasure_not_installed")) return error.code;
     if (error.status === 422) return error.code === "reason_required" ? "reason_required" : "invalid";
   }
   return "unavailable";
@@ -62,7 +74,7 @@ export function describeFailure(error: unknown): { kind: "api" | "read" | "other
   return { kind: "other", message: "unknown" };
 }
 
-async function attempt<T>(run: () => Promise<T>, where = "staff"): Promise<Result<T>> {
+export async function attempt<T>(run: () => Promise<T>, where = "staff"): Promise<Result<T>> {
   try {
     return { ok: true, data: await run() };
   } catch (error) {

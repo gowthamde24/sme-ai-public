@@ -1,5 +1,10 @@
 import Link from "next/link";
 
+import { EarlyRowActions } from "@/components/v2/app/staff/EarlyRowActions";
+import { CTL } from "@/lib/staff/control-words";
+
+const ROW_WORDS = { statusLabel: CTL.statusLabel, setStatus: CTL.setStatus, statusNames: CTL.statusNames, saved: CTL.saved, deleteEntry: CTL.deleteEntry, deleteIntro: CTL.deleteIntro, fail: CTL.fail };
+
 import { v2FontClassName } from "@/design/fonts";
 import { type EarlyAccessPage, type EarlyLang, PAGE_LANGUAGES } from "@/lib/staff/early-access";
 import { EARLY_WORDS, LANGUAGE_NAME, showing } from "@/lib/staff/early-access-words";
@@ -20,7 +25,7 @@ export function earlyHref(keepRole: string, lang: EarlyLang, cursor?: string): s
  * Who asked for early access, read only: counters by business type and by language, then the people (name, business type, town, language, date, whether the hello e-mail went), 50 a page, newest first. There is NO phone number or e-mail on this page
  * (the API never sends one): a line says the contact details are in the hello inbox. No search, no copy, no export, no button that changes anything. The page's words come in four languages (`?lang=`); the numbers and dates are the same in all.
  */
-export function EarlyAccessList({ page, lang, keepRole, first }: { page: EarlyAccessPage; lang: EarlyLang; keepRole: string; first: boolean }) {
+export function EarlyAccessList({ page, lang, keepRole, first, actions = null }: { page: EarlyAccessPage; lang: EarlyLang; keepRole: string; first: boolean; /** the item-2 buttons (13 Dec 2026): null while ADMIN_ACTIONS is off */ actions?: { owner: boolean } | null }) {
   const w = EARLY_WORDS[lang];
   return (
     <section aria-label={w.title} lang={lang} className={`${v2FontClassName(lang)} sc-early`} data-part="early-access">
@@ -71,6 +76,7 @@ export function EarlyAccessList({ page, lang, keepRole, first }: { page: EarlyAc
                     <th>{w.colLanguage}</th>
                     <th>{w.colDate}</th>
                     <th>{w.colHello}</th>
+                    {actions ? <th>{CTL.colActions}</th> : null}
                   </tr>
                 </thead>
                 <tbody>
@@ -82,6 +88,7 @@ export function EarlyAccessList({ page, lang, keepRole, first }: { page: EarlyAc
                       <td data-label={w.colLanguage}>{LANGUAGE_NAME[r.language] ?? r.language}</td>
                       <td data-label={w.colDate}><time dateTime={r.at}>{when(r.at)}</time></td>
                       <td data-label={w.colHello} data-hello={r.helloSent}>{r.helloSent ? w.helloYes : w.helloNo}</td>
+                      {actions ? <td data-label={CTL.colActions}><EarlyRowActions id={r.id} status={r.status} owner={actions.owner} name={r.name} w={ROW_WORDS} /></td> : null}
                     </tr>
                   ))}
                 </tbody>

@@ -1,0 +1,37 @@
+import type { ReactNode } from "react";
+
+import { StaffIcon } from "./StaffIcon";
+
+/** The menu's icons for the areas added on 13 Dec 2026, kept out of StaffIcon.tsx (the search box loads that one in the browser; the menu is server markup). Anything else is StaffIcon's. Decorative. */
+const MORE: Record<string, ReactNode> = {
+  signups: (
+    <>
+      <path d="M4 20V9M9 20V13M14 20V6M19 20V11" />
+      <path d="M3 20h18" />
+    </>
+  ),
+  funnel: <path d="M3 4h18l-7 8v7l-4 2v-9z" />,
+  "support-numbers": (
+    <>
+      <path d="M4 5h16v11H8l-4 4z" />
+      <path d="M9 9v3M12 8v4M15 10v2" />
+    </>
+  ),
+  team: (
+    <>
+      <circle cx="9" cy="8" r="3.5" />
+      <circle cx="17" cy="9" r="2.5" />
+      <path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M15.5 14.6c2.8-.3 5 1.4 5.5 4.4" />
+    </>
+  ),
+};
+
+export function NavIcon({ name, size = 17 }: { name: string; size?: number }) {
+  const more = MORE[name];
+  if (!more) return <StaffIcon name={name} size={size} />;
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      {more}
+    </svg>
+  );
+}

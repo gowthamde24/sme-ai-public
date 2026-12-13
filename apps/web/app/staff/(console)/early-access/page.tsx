@@ -35,7 +35,7 @@ export default async function EarlyAccessPage({ searchParams }: PageProps<"/staf
   return (
     <>
       <Topbar title={words.title} envLabel={overview.environment.label} generatedAt={overview.generatedAt} />
-      <EarlyAccessList page={got.data} lang={lang} keepRole={mock && role !== "owner" ? role : ""} first={cursor === null} />
+      <EarlyAccessList page={got.data} lang={lang} keepRole={mock && role !== "owner" ? role : ""} first={cursor === null} actions={{ owner: overview.role === "owner" }} />
     </>
   );
 }
