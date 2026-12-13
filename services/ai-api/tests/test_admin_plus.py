@@ -15,6 +15,7 @@ from app.admin.plus import (
     ConfirmMismatchError,
     DemoWorkspaceError,
     LastOwnerError,
+    NoEmailError,
     NoLoginYetError,
     NotAllowedTargetError,
     NothingToChangeError,
@@ -166,3 +167,81 @@ def test_a_viewer_gets_the_frame_of_the_overview_and_nothing_else() -> None:
     body = got.json()
     assert body["role"] == "viewer" and body["kpis"] is None and body["health"] is None and body["businesses"] == [] and body["support_queue"] is None and body["costs_this_month"] is None
     assert body["badges"] == {"businesses": 0, "support_open": 0, "health_issues": 0, "compliance_open": 0}
+
+
+class Inbox(FakePlus):
+    """Answers the three calls of a reply the way the database does."""
+
+    def call(self, token: str, function: str, args: dict[str, Any]) -> dict[str, Any]:
+        self.calls.append((function, args))
+        if self.fail and function == "admin_inbox_reply_start":
+            raise self.fail
+        if function == "admin_inbox_reply_start":
+            return {"reply_id": str(uuid.UUID(int=77)), "to": "visitor@example.test", "reference": "TQ-0000000A"}
+        if function == "admin_inbox_reply_done":
+            return {"reply_id": args["p_reply_id"], "delivered": args["p_sent"]}
+        return {"request": {"id": args.get("p_id")}, "replies": [], "notes": []}
+
+
+def inbox_world(fail: Exception | None = None, sender: Any = "default") -> tuple[Any, Inbox, Any]:
+    from app.billing.mail import FakeEmailSender
+
+    repo = Inbox(fail)
+    mail = FakeEmailSender() if sender == "default" else sender
+    client, _ = make_client(admin_plus=AdminPlusService(repo, mail), admin_actions=True)  # type: ignore[arg-type]
+    return client, repo, mail
+
+
+def test_a_reply_is_saved_then_sent_then_marked_and_nothing_personal_is_logged_or_returned() -> None:
+    client, repo, mail = inbox_world()
+    h = auth("a_owner")
+    got = client.post(f"/v1/admin/contact-requests/{T1}/reply", json={"subject": "About your question", "body": "Hello, we can help."}, headers=h)
+    assert got.status_code == 201
+    assert [c[0] for c in repo.calls] == ["admin_inbox_reply_start", "admin_inbox_reply_done", "admin_contact_get"]
+    assert repo.calls[1][1]["p_sent"] is True
+    assert len(mail.sent) == 1 and mail.sent[0].to == "visitor@example.test" and mail.sent[0].subject == "About your question" and mail.sent[0].body.startswith("Hello, we can help.")
+    assert "visitor@example.test" not in got.text   # the address is never in an answer
+    for bad in ({"subject": "ab", "body": "x"}, {"subject": "About it", "body": ""}, {"subject": "About it", "body": "x", "extra": 1}):
+        assert client.post(f"/v1/admin/contact-requests/{T1}/reply", json=bad, headers=h).status_code == 422
+
+
+def test_a_reply_that_could_not_be_sent_is_kept_and_says_so() -> None:
+    class Down:
+        name = "down"
+
+        def send(self, message: Any) -> bool:
+            return False
+
+    client, repo, _ = inbox_world(sender=Down())
+    assert client.post(f"/v1/admin/early-access-requests/{T1}/reply", json={"subject": "Hello there", "body": "hi"}, headers=auth("a_owner")).status_code == 201
+    assert repo.calls[1] == ("admin_inbox_reply_done", {"p_reply_id": str(uuid.UUID(int=77)), "p_sent": False})
+    no_mail, repo2, _ = inbox_world(sender=None)
+    assert no_mail.post(f"/v1/admin/contact-requests/{T1}/reply", json={"subject": "Hello there", "body": "hi"}, headers=auth("a_owner")).status_code == 201
+    assert repo2.calls[1][1]["p_sent"] is False   # no sender: saved, not sent
+
+
+def test_only_a_phone_means_no_email() -> None:
+    client, _, mail = inbox_world(NoEmailError("SM908"))
+    got = client.post(f"/v1/admin/contact-requests/{T1}/reply", json={"subject": "Hello there", "body": "hi"}, headers=auth("a_owner"))
+    assert (got.status_code, got.json()["error"]["code"]) == (409, "no_email") and mail.sent == []
+
+
+def test_the_inbox_routes_follow_the_switch_and_the_list_is_richer_with_it() -> None:
+    client, repo, _ = inbox_world()
+    h = auth("a_owner")
+    assert client.get("/v1/admin/early-access-inbox?status=reached", headers=h).status_code == 200
+    assert repo.calls[-1] == ("admin_early_access_inbox", {"p_status": "reached", "p_limit": 50})
+    assert client.get("/v1/admin/early-access-inbox?status=won", headers=h).status_code == 422
+    assert client.post(f"/v1/admin/contact-requests/{T1}/close", json={"note": "answered by phone"}, headers=h).status_code == 200
+    assert client.post(f"/v1/admin/contact-requests/{T1}/close", json={"note": ""}, headers=h).status_code == 422
+    assert client.post(f"/v1/admin/contact-requests/{T1}/reopen", headers=h).status_code == 200
+    assert client.post(f"/v1/admin/contact-requests/{T1}/notes", json={"body": "called, no answer"}, headers=h).status_code == 201
+    assert client.post(f"/v1/admin/contact-requests/{T1}/ticket", json={"tenant_id": str(U1)}, headers=h).status_code == 201
+    assert repo.calls[-1] == ("admin_contact_to_ticket", {"p_id": str(T1), "p_tenant_id": str(U1)})
+    assert client.get(f"/v1/admin/early-access-requests/{T1}", headers=h).status_code == 200
+    assert client.post(f"/v1/admin/early-access-requests/{T1}/notes", json={"body": "asked for Telugu"}, headers=h).status_code == 201
+    off, _, _ = inbox_world()
+    off_client, _ = make_client(admin_plus=AdminPlusService(FakePlus()), admin_actions=False)  # type: ignore[arg-type]
+    for method, path in (("get", f"/v1/admin/contact-requests/{T1}"), ("get", "/v1/admin/early-access-inbox"), ("get", f"/v1/admin/early-access-requests/{T1}")):
+        assert getattr(off_client, method)(path, headers=h).status_code == 404, path
+    assert off is not None
