@@ -89,6 +89,7 @@ select is(pg_temp.js(pg_temp.account('channel', 'PARTNER_REMOVED'), 'outcome'), 
 select is(pg_temp.js(pg_temp.account('channel', 'ACCOUNT_RECONNECTED'), 'outcome'), 'nothing_to_do', 'F9 and that is not undone by a reconnect');
 
 -- G. the hash-only rows are removed every day, and with the workspace
+update integrations.whatsapp_accounts set status = 'active', disconnect_reason = null where tenant_id = tests.tid('a');   -- F8 left the shop disconnected
 select is(pg_temp.js(pg_temp.phone('channel', 'wamid.old1', '0011223399', 'text', 'x'), 'outcome'), 'noted', 'G1 a number with no conversation is noted');
 update integrations.wa_phone_messages set created_at = now() - interval '3 days' where wamid = 'wamid.old1';
 select is(app.wa_phone_purge(), 1, 'G2 and goes after two days, without waiting for the next echo');
