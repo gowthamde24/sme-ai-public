@@ -1,3 +1,5 @@
+import { ADDRESSES } from "@/lib/site/business";
+
 /** The inbox's words (staff console, English). */
 export const INBOX = {
   titles: { contact: "Contact requests", early: "Early access requests" },
@@ -8,6 +10,8 @@ export const INBOX = {
     early: { new: "New", reached: "Reached", set_up: "Set up", closed: "Closed" } as Record<string, string>,
   },
   empty: "Nothing here.",
+  older: "Older",
+  newest: "← Newest",
   logged: "Opening a request is written to the staff log.",
   oldList: "The inbox is not switched on yet on this server (ADMIN_ACTIONS): this is the plain list. Status, replies and notes come with the switch.",
   noWords: "No message",
@@ -32,7 +36,7 @@ export const INBOX = {
   handledBy: (who: string) => `Handled by ${who}`,
   // actions
   replyTitle: "Reply by e-mail",
-  replyFrom: "Sent from support@stack19.com. The person's answer comes to that inbox.",
+  replyFrom: `Sent from ${ADDRESSES.support}. The person's answer comes to that inbox.`,
   noEmailHere: "This person gave only a phone number: call them, then write a note.",
   subject: "Subject",
   subjectDefault: { contact: "Your message to Stack19", early: "Your early-access request" },

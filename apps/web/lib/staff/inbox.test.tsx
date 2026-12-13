@@ -42,6 +42,9 @@ describe("the inbox answers", () => {
     expect(old.counts).toBeNull();
     expect(old.items[0]).toMatchObject({ id: null, status: "new", preview: "Bricks" });
     expect(parseInboxList(EARLY, "early").items[0]).toMatchObject({ status: "new", hasEmail: true, hasPhone: false });
+    // the lists page with an object marker (C1, 13 Dec), passed back as before_at / before_id
+    const paged = parseInboxList({ ...LIST, next_cursor: { before_at: "2026-12-12T09:00:00+00:00", before_id: ID } }, "contact");
+    expect(paged.nextCursor).toBe(`before_at=2026-12-12T09%3A00%3A00%2B00%3A00&before_id=${ID}`);
   });
   it("reads one request: replies and notes in time order, a reply saved but not sent, who handled it", () => {
     const d = parseInboxDetail(DETAIL, "contact");

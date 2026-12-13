@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { InboxList } from "@/components/v2/app/staff/InboxList";
 import { InlineScreen } from "@/components/v2/app/staff/PlainScreens";
 import { Topbar } from "@/components/v2/app/staff/Topbar";
-import { type InboxKind, STATUSES } from "@/lib/staff/inbox";
+import { type InboxKind, STATUSES, markerOf } from "@/lib/staff/inbox";
 import { readInboxList } from "@/lib/staff/inbox-source";
 import { INBOX } from "@/lib/staff/inbox-words";
 import type { StaffState } from "@/lib/staff/load";
@@ -23,12 +23,13 @@ export function refused(got: Result<unknown> & { ok: false }, keep: string) {
 export async function InboxListScreen({ kind, state, query }: { kind: InboxKind; state: StaffState; query: Record<string, string | string[] | undefined> }) {
   const { overview, keep } = state;
   const status = typeof query.status === "string" && [...STATUSES[kind], "all"].includes(query.status) ? query.status : "all";
-  const got = await readInboxList(kind, status, overview.role);
+  const marker = markerOf(query);
+  const got = await readInboxList(kind, status, overview.role, marker);
   if (!got.ok) return got.failure === "not_found" ? null : refused(got, keep);
   return (
     <>
       <Topbar title={INBOX.titles[kind]} envLabel={overview.environment.label} generatedAt={overview.generatedAt} />
-      <InboxList kind={kind} list={got.data} status={status} base={INBOX_BASE[kind]} keep={keep} />
+      <InboxList kind={kind} list={got.data} status={status} base={INBOX_BASE[kind]} keep={keep} paged={marker !== null} />
     </>
   );
 }

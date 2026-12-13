@@ -50,8 +50,23 @@ export function parseInboxList(raw: unknown, kind: InboxKind): InboxList {
   return {
     items: list(o.items, "items", 200).map((r) => rowOf(rec(r, "row"), kind)),
     counts: c ? Object.fromEntries(STATUSES[kind].map((s) => [s, typeof c[s] === "number" ? (c[s] as number) : 0])) : null,
-    nextCursor: o.next_cursor === undefined || o.next_cursor === null ? null : str(o.next_cursor, "next_cursor", 400),
+    nextCursor: cursorOf(o.next_cursor),
   };
+}
+
+/** The lists page with `next_cursor = {before_at, before_id}` (C1, 13 Dec): kept as one query string to pass back (`before_at=…&before_id=…`); a plain string is passed as `cursor`. */
+function cursorOf(v: unknown): string | null {
+  if (v === undefined || v === null) return null;
+  if (typeof v === "string") return v.length <= 400 ? new URLSearchParams({ cursor: v }).toString() : null;
+  const c = rec(v, "next_cursor");
+  return new URLSearchParams({ before_at: iso(c.before_at, "next_cursor.before_at"), before_id: str(c.before_id, "next_cursor.before_id", 60) }).toString();
+}
+/** A page marker from the address back into the query the API takes (only the three known names, bounded). */
+export function markerOf(q: Record<string, string | string[] | undefined>): string | null {
+  const at = typeof q.before_at === "string" && q.before_at.length <= 40 ? q.before_at : null;
+  const id = typeof q.before_id === "string" && /^[0-9a-f-]{1,60}$/i.test(q.before_id) ? q.before_id : null;
+  if (at && id) return new URLSearchParams({ before_at: at, before_id: id }).toString();
+  return null;
 }
 
 const entries = (v: unknown, kind: "reply" | "note"): InboxEntry[] =>
@@ -111,8 +126,8 @@ const base = (kind: InboxKind) => (kind === "contact" ? "/v1/admin/contact-reque
 const listPath = (kind: InboxKind) => (kind === "contact" ? "/v1/admin/contact-requests" : "/v1/admin/early-access-inbox");
 const enc = encodeURIComponent;
 export async function apiInboxList(token: string, kind: InboxKind, status: string, cursor: string | null): Promise<InboxList> {
-  const q = new URLSearchParams({ limit: "200", status, ...(cursor ? { cursor } : {}) });
-  return parseInboxList(await apiRequest(`${listPath(kind)}?${q.toString()}`, token), kind);
+  const q = new URLSearchParams({ limit: "100", status });
+  return parseInboxList(await apiRequest(`${listPath(kind)}?${q.toString()}${cursor ? `&${cursor}` : ""}`, token), kind);
 }
 export async function apiInboxDetail(token: string, kind: InboxKind, id: string): Promise<InboxDetail> {
   return parseInboxDetail(await apiRequest(`${base(kind)}/${enc(id)}`, token), kind);

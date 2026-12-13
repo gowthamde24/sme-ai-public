@@ -11,7 +11,7 @@ const LANGS: Record<string, string> = { te: "Telugu", hi: "Hindi", kn: "Kannada"
 const TONE: Record<string, string> = { new: "warn", replied: "ok", reached: "ok", set_up: "ok", closed: "" };
 const when = (iso: string) => new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
 
-export function InboxList({ kind, list, status, base, keep }: { kind: InboxKind; list: List; status: string; base: string; keep: string }) {
+export function InboxList({ kind, list, status, base, keep, paged = false }: { kind: InboxKind; list: List; status: string; base: string; keep: string; /** not the first page */ paged?: boolean }) {
   const names = INBOX.statusNames[kind];
   const role = new URLSearchParams(keep.replace(/^\?/, "")).get("role");
   const href = (s: string) => `${base}?${new URLSearchParams({ status: s, ...(role ? { role } : {}) }).toString()}`;
@@ -63,6 +63,12 @@ export function InboxList({ kind, list, status, base, keep }: { kind: InboxKind;
           })}
         </ul>
       )}
+      {paged || list.nextCursor ? (
+        <p className="sc-money-pages" data-part="inbox-pages">
+          {paged ? <Link href={href(status)} prefetch={false}>{INBOX.newest}</Link> : null}
+          {list.nextCursor ? <Link href={`${href(status)}&${list.nextCursor}`} prefetch={false}>{INBOX.older}</Link> : null}
+        </p>
+      ) : null}
     </section>
   );
 }

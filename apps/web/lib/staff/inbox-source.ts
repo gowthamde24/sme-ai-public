@@ -24,10 +24,10 @@ const may = (role: StaffRole) => {
   if (role !== "owner" && role !== "support") throw new ApiRequestError(403, "forbidden", "Not allowed for this role.");
 };
 
-export async function readInboxList(kind: InboxKind, status: string, role: StaffRole): Promise<Result<InboxList>> {
+export async function readInboxList(kind: InboxKind, status: string, role: StaffRole, marker: string | null = null): Promise<Result<InboxList>> {
   if (staffConsole() === "on") {
     const user = await requireUser();
-    return attempt(() => apiInboxList(user.accessToken, kind, status, null), "inbox");
+    return attempt(() => apiInboxList(user.accessToken, kind, status, marker), "inbox");
   }
   return attempt(async () => (may(role), parseInboxList(sampleInboxJson(kind, status, new Date()), kind)), "inbox");
 }
