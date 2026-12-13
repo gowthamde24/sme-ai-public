@@ -12,7 +12,7 @@ import zipfile
 from datetime import UTC, date, datetime
 from typing import Any, Literal, Protocol
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator
 
 from app.credits import invoice_pdf
 from app.pricing.inr import inr
@@ -336,6 +336,8 @@ class TicketOut(_Out):
     last_message_at: datetime
     waiting_minutes: int           # since the last message: the screen draws "12 min", "1 h"
     assignee: AssigneeOut | None
+    respond_by: datetime | None = None   # urgent 1 h, high 4 h, normal 24 h from the ticket's creation (migration 998022)
+    respond_in_minutes: int | None = None   # negative = late; null for a closed ticket
 
 
 class AssistantHoldIn(_Out):
@@ -639,8 +641,19 @@ class TicketMessageOut(_Out):
         return None if isinstance(value, dict) and value.get("id") is None else value
 
 
+class ReasonPrefillOut(_Out):
+    reason_code: Literal["support_ticket"]
+    reason_text: str
+
+
 class TicketThreadOut(TicketOut):
     messages: list[TicketMessageOut]
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def reason_prefill(self) -> ReasonPrefillOut:
+        """What "Open business" asks as its reason, filled in from the ticket (the staff may change it)."""
+        return ReasonPrefillOut(reason_code="support_ticket", reason_text=f"Ticket: {self.subject}"[:300])
 
 
 class TicketReplyIn(_Out):

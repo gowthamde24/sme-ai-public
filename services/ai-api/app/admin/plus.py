@@ -182,6 +182,36 @@ class AdminPlusService:
     def staff_remove(self, token: str, staff_id: uuid.UUID, b: StaffRemoveIn) -> dict[str, Any]:
         return self._repo.call(token, "admin_staff_remove", {"p_staff_id": str(staff_id), **_reason(b), "p_confirm": b.confirm})
 
+    # ----------------------------------------------------------------------------------------------- the business pages (an open access with a reason, like the support view)
+    def calls(self, token: str, tenant_id: uuid.UUID, access_id: uuid.UUID, limit: int, before: tuple[str, str] | None, state: str | None, direction: str | None) -> dict[str, Any]:
+        d = self._repo.call(token, "admin_business_calls", {"p_tenant_id": str(tenant_id), "p_access_id": str(access_id), "p_limit": limit, "p_before_at": before[0] if before else None,
+                                                            "p_before_id": before[1] if before else None, "p_state": state, "p_direction": direction})
+        for c in d["items"]:
+            c["cost_text"] = inr(int(c["cost_paise"]))
+        return d
+
+    def call_get(self, token: str, tenant_id: uuid.UUID, access_id: uuid.UUID, call_id: uuid.UUID) -> dict[str, Any]:
+        c = self._repo.call(token, "admin_business_call_get", {"p_tenant_id": str(tenant_id), "p_access_id": str(access_id), "p_call_id": str(call_id)})
+        c["cost_text"] = inr(int(c["cost_paise"]))
+        return c
+
+    def diagnosis(self, token: str, tenant_id: uuid.UUID, access_id: uuid.UUID) -> dict[str, Any]:
+        d = self._repo.call(token, "admin_business_diagnosis", {"p_tenant_id": str(tenant_id), "p_access_id": str(access_id)})
+        for c in d["last_failures"]:
+            c["cost_text"] = inr(int(c["cost_paise"]))
+        return d
+
+    def profile360(self, token: str, tenant_id: uuid.UUID, access_id: uuid.UUID) -> dict[str, Any]:
+        return self._repo.call(token, "admin_business_profile360", {"p_tenant_id": str(tenant_id), "p_access_id": str(access_id)})
+
+    def timeline(self, token: str, tenant_id: uuid.UUID, access_id: uuid.UUID, limit: int, before: tuple[str, str] | None) -> dict[str, Any]:
+        d = self._repo.call(token, "admin_business_timeline", {"p_tenant_id": str(tenant_id), "p_access_id": str(access_id), "p_limit": limit,
+                                                               "p_before_at": before[0] if before else None, "p_before_key": before[1] if before else None})
+        for i in d["items"]:
+            if i.get("amount_paise") is not None:
+                i["amount_text"] = inr(int(i["amount_paise"]))
+        return d
+
     # ----------------------------------------------------------------------------------------------- the analysis
     def signups(self, token: str, start: date, end: date) -> dict[str, Any]:
         return self._repo.call(token, "admin_signups_report", {"p_from": start.isoformat(), "p_to": end.isoformat()})
@@ -379,6 +409,50 @@ def staff_remove(staff_id: Annotated[uuid.UUID, Path()], body: StaffRemoveIn, pr
     """Take staff access away (owner; confirm = the person's name; never the last owner, never yourself)."""
     _guard(lambda: _actions(runtime).staff_remove(principal.token, staff_id, body))
     return Response(status_code=204)
+
+
+# ---- the business pages (ADMIN_ACTIONS): metadata only, an open access with a reason (`access_id`, as the support view)
+Access = Annotated[uuid.UUID, Query()]
+
+
+def _marker(at: str | None, key: str | None) -> tuple[str, str] | None:
+    if (at is None) != (key is None):
+        raise ApiError(422, "bad_cursor", "That page marker is not valid.")
+    return (at, key) if at is not None and key is not None else None
+
+
+@router.get("/businesses/{tenant_id}/calls")
+def business_calls(tenant_id: Tenant, access_id: Access, principal: PrincipalDep, runtime: RuntimeDep, limit: Annotated[int, Query(ge=1, le=100)] = 30,
+                   before_at: Annotated[str | None, Query(max_length=40)] = None, before_id: Annotated[uuid.UUID | None, Query()] = None,
+                   state: Annotated[str | None, Query(pattern=r"^[a-z_]{2,20}$")] = None, direction: Annotated[Literal["inbound", "outbound"] | None, Query()] = None) -> dict[str, Any]:
+    """The business's calls, newest first: how each went (state, end reason, outcome, minutes, cost), never what was said. Customers masked."""
+    before = _marker(before_at, str(before_id) if before_id else None)
+    return _guard(lambda: _actions(runtime).calls(principal.token, tenant_id, access_id, limit, before, state, direction))
+
+
+@router.get("/businesses/{tenant_id}/calls/{call_id}")
+def business_call(tenant_id: Tenant, call_id: Annotated[uuid.UUID, Path()], access_id: Access, principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
+    return _guard(lambda: _actions(runtime).call_get(principal.token, tenant_id, access_id, call_id))
+
+
+@router.get("/businesses/{tenant_id}/diagnosis")
+def business_diagnosis(tenant_id: Tenant, access_id: Access, principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
+    """"Why is it not answering?": the checks in order, one sentence for the person, and the last failed or refused calls."""
+    return _guard(lambda: _actions(runtime).diagnosis(principal.token, tenant_id, access_id))
+
+
+@router.get("/businesses/{tenant_id}/profile360")
+def business_profile360(tenant_id: Tenant, access_id: Access, principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
+    """The Customer 360 header: the business, its health strip, the setup checklist, counts and the controls."""
+    return _guard(lambda: _actions(runtime).profile360(principal.token, tenant_id, access_id))
+
+
+@router.get("/businesses/{tenant_id}/timeline")
+def business_timeline(tenant_id: Tenant, access_id: Access, principal: PrincipalDep, runtime: RuntimeDep, limit: Annotated[int, Query(ge=1, le=100)] = 30,
+                      before_at: Annotated[str | None, Query(max_length=40)] = None, before_key: Annotated[str | None, Query(max_length=60)] = None) -> dict[str, Any]:
+    """One timeline: calls, tickets, invoices, staff notes and what support did, newest first."""
+    before = _marker(before_at, before_key)
+    return _guard(lambda: _actions(runtime).timeline(principal.token, tenant_id, access_id, limit, before))
 
 
 # ---- the analysis (ADMIN_ANALYSIS)

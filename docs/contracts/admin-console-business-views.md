@@ -1,0 +1,18 @@
+# Admin console: business views (calls, diagnosis, Customer 360, deadlines), C1, 13 Dec 2026
+
+Base `/v1/admin`; owner and support; switch `ADMIN_ACTIONS` (off = 404); migration `20261231998022`. **Read-only and metadata only: never audio, a transcript, a call summary, a captured answer or a message text. A customer's name and number come masked.** Like the support view, every business route needs `?access_id=` of an open access with a reason (15 minutes, the shop sees it): a missing or wrong one is `403 access_required`. Every read is one audit row.
+
+| Route | Answer |
+|---|---|
+| `GET /businesses/{t}/calls?access_id=&limit=&before_at=&before_id=&state=&direction=` (limit up to 100) | `{items:[CallRow], next:{before_at, before_id}\|null}` newest first |
+| `GET /businesses/{t}/calls/{id}?access_id=` | `CallRow + {answered_at, ended_at, category, follow_up, ai_disclosed}` |
+| `GET /businesses/{t}/diagnosis?access_id=` | `{answering, verdict_text, checks:[{key, ok, text}], last_failures:[CallRow] (5)}`; keys: workspace, read_only, paused_by_support, assistant_live, phone_number, inbound_on, number_held, credits |
+| `GET /businesses/{t}/profile360?access_id=` | `{business, health:{answering, credits_low, paused, failed_payments_30d, last_call_at, open_tickets}, checklist:[{key, done, text}] (5), counts:{calls_30d, tickets_total}, controls}` (controls as in admin-console-plus.md) |
+| `GET /businesses/{t}/timeline?access_id=&limit=&before_at=&before_key=` | `{items:[{at, kind: call\|ticket\|invoice\|note\|support_action, title, text, ref:{type,id}, amount_paise?, amount_text?}], next:{before_at, before_key}\|null}` newest first |
+
+`CallRow = {id, at, direction, state, refuse_reason, end_reason, outcome, duration_s, cost_paise, cost_text, provider, language, simulated, customer (masked), customer_phone (masked)}`. There is no provider error code stored on a call: `state` failed or refused with `refuse_reason`, and `end_reason` (for example `error`), are what exist.
+
+## Tickets
+Every ticket row and thread (`GET /support/tickets`, `/support/tickets/{id}`, the answers of reply, status and assign) gains `respond_by` (urgent 1 hour, high 4 hours, normal 24 hours from the creation; changes with the priority) and `respond_in_minutes` (negative = late, null when closed). A thread also carries `reason_prefill: {reason_code: "support_ticket", reason_text: "Ticket: <subject>"}` for "Open business" (staff may change the words).
+
+Not here: a credit-lot line in the timeline (the wallet table has no staff view yet); the "what it knows" panel; transcripts.
