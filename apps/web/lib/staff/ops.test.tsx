@@ -52,3 +52,26 @@ describe("search by the owner's e-mail", () => {
     expect(plain.ok && plain.data.businesses.map((b) => b.tenantId)).toEqual(["1", "2"]);
   });
 });
+
+describe("a new ticket's business comes from the address, never the form (test/workspace-scope.test.ts)", () => {
+  it("a tenant_id put into the form is ignored: the ticket goes to the business bound from the address", async () => {
+    vi.resetModules();
+    vi.doUnmock("@/app/staff/ops-actions");
+    const made = vi.fn(async () => "f0f0f0f0-0000-4000-8000-000000000001");
+    vi.doMock("@/lib/staff/ops", async (orig) => ({ ...(await orig<typeof import("./ops")>()), apiNewTicket: made }));
+    vi.doMock("@/lib/staff/load", () => ({ staffSource: async () => ({ mock: false, role: "owner" }) }));
+    vi.doMock("@/lib/screens/flag", async (orig) => ({ ...(await orig<typeof import("@/lib/screens/flag")>()), staffConsole: () => "on" }));
+    vi.doMock("@/lib/auth/session", () => ({ requireUser: async () => ({ accessToken: "tok" }) }));
+    const redirects: string[] = [];
+    vi.doMock("next/navigation", () => ({ redirect: (to: string) => { redirects.push(to); throw new Error("NEXT_REDIRECT"); } }));
+    const { newTicketAction } = await import("@/app/staff/ops-actions");
+    const form = new FormData();
+    form.set("tenant_id", "99999999-9999-4999-8999-999999999999");
+    form.set("subject", "Calls cut after 10 seconds");
+    form.set("channel", "phone");
+    form.set("priority", "urgent");
+    await expect(newTicketAction(T, form)).rejects.toThrow("NEXT_REDIRECT");
+    expect(made).toHaveBeenCalledWith("tok", { tenantId: T, subject: "Calls cut after 10 seconds", channel: "phone", priority: "urgent" });
+    expect(redirects).toEqual(["/staff/support/f0f0f0f0-0000-4000-8000-000000000001"]);
+  });
+});

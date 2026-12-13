@@ -40,16 +40,16 @@ export async function addNoteAction(tenantId: string, access: string, form: Form
   redirect(`${back(to, { access, ...(ok ? { done: "note" } : { failed: "note" }) })}#notes`);
 }
 
-export async function newTicketAction(form: FormData): Promise<void> {
-  const tenantId = field(form, "tenant_id");
+/** `tenantId` is bound from the page's address (/staff/support/new/<business>), never read from the form. */
+export async function newTicketAction(tenantId: string, form: FormData): Promise<void> {
   const subject = field(form, "subject");
   const channel = field(form, "channel");
   const priority = field(form, "priority");
-  if (!UUID.test(tenantId) || subject.length < 3 || subject.length > 140 || !CHANNELS.includes(channel as never) || !PRIORITIES.includes(priority as never)) redirect(back("/staff/support/new", { tenant: tenantId, failed: "invalid" }));
+  if (!UUID.test(tenantId) || subject.length < 3 || subject.length > 140 || !CHANNELS.includes(channel as never) || !PRIORITIES.includes(priority as never)) redirect(back(`/staff/support/new/${UUID.test(tenantId) ? tenantId : ""}`, { failed: "invalid" }));
   let id = "";
   const ok = await run(async (t) => {
     id = await apiNewTicket(t, { tenantId, subject, channel: channel as (typeof CHANNELS)[number], priority: priority as (typeof PRIORITIES)[number] });
   });
-  if (!ok) redirect(back("/staff/support/new", { tenant: tenantId, failed: "ticket" }));
+  if (!ok) redirect(back(`/staff/support/new/${tenantId}`, { failed: "ticket" }));
   redirect(id && /^[0-9a-f-]{36}$/i.test(id) ? `/staff/support/${id}` : back("/staff/support", { done: "ticket" }));
 }
