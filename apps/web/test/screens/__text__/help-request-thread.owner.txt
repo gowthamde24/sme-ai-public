@@ -1,0 +1,12 @@
+[All questions](/app/tenants/22222222-2222-2222-2222-222222222222/help/requests)
+# Billing
+Answered
+- You 9 Oct, 10:30 am We were charged twice this month.
+- Stack19 team 9 Oct, 12:00 pm Sorry about that. The second charge is refunded today.
+{label="Write again"}
+## Write again
+form:
+Your question
+<textarea label="Your question" required maxlength=1000 described-by="Up to 1,000 characters. Please do not write card, PAN or Aadhaar numbers.">
+Up to 1,000 characters. Please do not write card, PAN or Aadhaar numbers.
+[button type=submit: Send]

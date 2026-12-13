@@ -29,6 +29,7 @@ describe("credits: C1's answers, checked", () => {
   });
   it("refusals are closed words", () => {
     expect(failOf(new ApiRequestError(422, "topup_amount_invalid", "x"))).toEqual({ ok: false, error: "amount" });
+    expect(failOf(new ApiRequestError(422, "plan_not_offered", "x"))).toEqual({ ok: false, error: "plan_not_offered" }); // a 422 that is not about the amount (#1399)
     expect(failOf(new ApiRequestError(403, "mfa_required", "x"))).toEqual({ ok: false, error: "mfa" });
     expect(failOf(new ApiRequestError(500, "x", "x"))).toEqual({ ok: false, error: "unavailable" });
   });

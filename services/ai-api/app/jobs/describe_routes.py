@@ -61,7 +61,8 @@ def describe(body: DescribeIn, ctx: OwnerOrAdmin, runtime: RuntimeDep, jobs: Job
     row = runtime.packs.workspace_pack(token, tenant_id)
     own = packdata.for_pack(str(row["pack_id"]), jobs.directory)
     shown = templates.pack_jobs_out(own, get_paid=jobs.get_paid).templates if own is not None else []
-    items, kinds = catalogue_facts(list(shown))
+    later = bool(jobs.qualification)   # the 1 and 5 minute choices are offered only with QUALIFICATION on
+    items, kinds = catalogue_facts(list(shown), later=later)
     cap_rpc = getattr(runtime, "daily_cap", None)
 
     def cap(tok: str, tid: Any) -> bool:
@@ -70,7 +71,7 @@ def describe(body: DescribeIn, ctx: OwnerOrAdmin, runtime: RuntimeDep, jobs: Job
         return bool(cap_rpc(tok, tid, FEATURE, DAILY_LIMIT))
 
     try:
-        draft = Describer(runtime, cap, _refusal).describe(token, tenant_id, body.text, items, kinds)
+        draft = Describer(runtime, cap, _refusal).describe(token, tenant_id, body.text, items, kinds, later=later)
     except DescribeRefused as refused:
         if refused.reason == "ai_limit":
             raise ApiError(429, "ai_limit", "That is enough describing for today. Try again tomorrow.", extra={"reason": "ai_limit"}) from None
