@@ -58,7 +58,7 @@ class NotAllowedTargetError(RepositoryError):
 
 
 class ChildrenReviewError(RepositoryError):
-    """SM816: a workspace with student records opens only after the children's data review."""
+    """SM816: a workspace with protected records opens only after the special data review."""
 
 
 class ErasureMissingError(RepositoryError):
@@ -277,7 +277,7 @@ def _guard(call: Callable[[], T]) -> T:
     except NotAllowedTargetError:
         raise ApiError(409, "not_allowed_target", "That person or login cannot be changed this way.") from None
     except ChildrenReviewError:
-        raise ApiError(409, "children_review_needed", "A workspace with student records opens only after the children's data review.") from None
+        raise ApiError(409, "children_review_needed", "A workspace with protected records opens only after the special data review.") from None
     except ErasureMissingError:
         raise ApiError(409, "erasure_not_installed", "The erasure workflow is not installed here.") from None
 

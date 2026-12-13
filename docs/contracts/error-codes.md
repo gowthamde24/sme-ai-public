@@ -90,7 +90,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `captcha_failed` | 400 | dpdp |  |  | We could not check that you are a person. Please try again. |
 | `catalogue_unavailable` | 503 | catalogue, materials |  |  | The catalogue is not available right now. |
 | `channel_invalid` | 422 | notify_out |  | reason | Check the choices and try again. |
-| `children_review_needed` | 409 | admin |  |  | A workspace with student records opens only after the children's data review. |
+| `children_review_needed` | 409 | admin |  |  | A workspace with protected records opens only after the special data review. |
 | `code_expired` | 422 | signup |  |  | That code is too old. Ask for a new one. |
 | `code_locked` | 429 | signup | yes |  | Too many wrong codes. Ask for a new code. |
 | `code_missing` | 422 | signup |  |  | Ask for a new code first. |

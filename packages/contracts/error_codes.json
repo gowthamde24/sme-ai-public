@@ -929,7 +929,7 @@
       "areas": [
         "admin"
       ],
-      "default_message": "A workspace with student records opens only after the children's data review.",
+      "default_message": "A workspace with protected records opens only after the special data review.",
       "wait": false,
       "extras": []
     },
