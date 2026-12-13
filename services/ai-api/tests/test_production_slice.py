@@ -33,7 +33,8 @@ def tools(tmp: Path) -> dict[str, str]:
     for f in bin_dir.iterdir():
         f.chmod(f.stat().st_mode | stat.S_IEXEC)
     (tmp / "env.production").write_text(ENV_FILE)
-    env = {k: v for k, v in os.environ.items() if not k.startswith(("PROD_", "PRIVACY_VERSION", "API_SETTINGS_DIR"))}
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("PROD_", "PRIVACY_VERSION", "API_SETTINGS_DIR", "WHATSAPP_"))}
+    env["WHATSAPP_ALLOWED_RECIPIENTS"] = "910000000001"   # a made-up fence: the declared API file reads it (@env:) and a deploy stops without one
     env.update(PATH=f"{bin_dir}:{env['PATH']}", PROD_ENV_FILE=str(tmp / "env.production"))
     return env
 
@@ -111,9 +112,12 @@ def test_the_full_stack_deploys_from_its_declared_files_sandbox_one_warm_instanc
                  # VoiceLink, the only provider (24 Nov 2026): the provider word, the per-minute cost it charges, and the three secrets (bot address token, login)
                  "TELEPHONY_PROVIDER=voicelink", "TELEPHONY_COST_PAISE_PER_MINUTE=50", "TELEPHONY_COST_PAISE_PER_MINUTE_INBOUND=25", "TELEPHONY_COST_PULSE_S=60", "VOICELINK_WS_TOKEN=sme-voicelink-ws-token:latest", "VOICELINK_USERNAME=sme-voicelink-username:latest", "VOICELINK_PASSWORD=sme-voicelink-password:latest"):
         assert must in deploy, must
-    # no WhatsApp Cloud API setting in production (WHATSAPP_*): only OUTBOX_WHATSAPP=true, which records the owner's own "I sent it" for a message sent by hand (owner, 28 Nov 2026)
+    # WhatsApp, the first test (13 Dec 2026): the real sender, the fence (made up here), the five secrets; and OUTBOX_WHATSAPP=true, which records the owner's own "I sent it" for a message sent by hand (owner, 28 Nov 2026)
     assert "OUTBOX_WHATSAPP=true" in deploy
-    for never in ("TELEPHONY_MODE=live", "TELEPHONY_OUTBOUND=false", "WHATSAPP_", "staging", "1x0000000000000000000000000000000AA"):   # (never the staging TEST secret)
+    for want in ("OUTBOX_ADAPTER=whatsapp", "WHATSAPP_ALLOWED_RECIPIENTS=910000000001", "WHATSAPP_ACCESS_TOKEN=sme-whatsapp-token:latest", "WHATSAPP_ACCESS_TOKENS=sme-whatsapp-tokens:latest",
+                 "WHATSAPP_APP_SECRET=sme-whatsapp-app-secret:latest", "WHATSAPP_VERIFY_TOKEN=sme-whatsapp-verify-token:latest", "CHANNEL_AGENT_PASSWORD=sme-channel-agent-password:latest"):
+        assert want in deploy, want
+    for never in ("TELEPHONY_MODE=live", "TELEPHONY_OUTBOUND=false", "WHATSAPP_EMBEDDED", "AUTO_REPLY_ENABLED", "staging", "1x0000000000000000000000000000000AA"):   # (never the staging TEST secret)
         assert never not in deploy, never
 
 

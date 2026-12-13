@@ -126,6 +126,19 @@ if [ "${PROD_WORKER_CRM_PUSH:-0}" != 1 ] && { [ "${PROD_WORKER_CRM_PULL:-0}" = 1
   echo "REFUSED: PROD_WORKER_CRM_PULL and PROD_WORKER_CRM_OAUTH need PROD_WORKER_CRM_PUSH=1" >&2; exit 2
 fi
 
+# the WhatsApp test fence (13 Dec 2026; api.env reads it through @env:): the numbers a message may go to, never written in this public repository. The shell of the release gives it (the worker release does); a later API-only release keeps the fence the worker job already has, as staging does.
+if [ "$slice" != waitlist ]; then
+  if [ -z "${WHATSAPP_ALLOWED_RECIPIENTS-}" ]; then
+    WHATSAPP_ALLOWED_RECIPIENTS="$(gcloud run jobs describe sme-worker --region "$REGION" --project "$PROJECT_ID" --format=json 2>/dev/null | python3 -c 'import json,sys
+d=json.load(sys.stdin)
+for c in d["spec"]["template"]["spec"]["template"]["spec"]["containers"]:
+    for e in c.get("env", []):
+        if e["name"] == "WHATSAPP_ALLOWED_RECIPIENTS":
+            print(e.get("value", ""))' 2>/dev/null || true)"
+  fi
+  export WHATSAPP_ALLOWED_RECIPIENTS="${WHATSAPP_ALLOWED_RECIPIENTS-}" CHANNEL_AGENT_EMAIL="channel-agent@${PROD_MAIL_DOMAIN}"
+fi
+
 # THE DECLARED SETTINGS of the API: deploy/settings/production-waitlist/ for the slice, deploy/settings/production/ for the full stack (api.env, api.secrets, api.scale). Nothing else is added to the service.
 if [ "$slice" = waitlist ]; then API_SETTINGS_DIR="deploy/settings/production-waitlist"; else API_SETTINGS_DIR="deploy/settings/production"; fi
 export API_SETTINGS_DIR
@@ -151,7 +164,7 @@ if $do_worker && [ "$slice" != waitlist ]; then python3 deploy/drift.py check pr
 if $do_api; then
   # slice: agents off, scale to zero, request-based CPU. Full: ONE instance with always-on CPU (the answer to a call must never wait for a cold start, ADR 0072; MAX 1 because a live call lives on the server that answered it:
   # Take over, Whisper, Hang up only work there, so a second instance is not allowed until the routing in docs-private/pre-pilot-checklist.md exists; TELEPHONY_MAX_CONCURRENT caps the calls on it). The scale comes from api.scale.
-  # No WhatsApp Cloud API in production v1 (owner, 11 Nov 2026): the WhatsApp summary is a prepared text the owner sends by hand; the outbox adapter stays the fake one.
+  # WhatsApp (owner, 11 Nov 2026: none in v1; 13 Dec 2026: the smallest first test): the API's sender is the real one (api.env OUTBOX_ADAPTER=whatsapp) FENCED to the owner's number, which the worker job holds (PROD_WHATSAPP=1 in the shell of the worker release: release the worker first).
   if [ "$slice" = waitlist ]; then agents=false; cpu_always=false; else agents=true; cpu_always=true; fi
   NO_TRAFFIC=1 API_SETTINGS_DIR="$API_SETTINGS_DIR" RUN_SA="sme-api-run@$PROJECT_ID.iam.gserviceaccount.com" AGENTS_ENABLED="$agents" CPU_ALWAYS="$cpu_always" ./deploy/cloudrun.sh api $execute
   if [ -n "$FLAGS_BEFORE" ] && [ -n "$execute" ]; then guard_after "$PROJECT_ID" "$REGION"; fi
@@ -170,6 +183,8 @@ if $do_worker; then
   # The three worker features below are separate explicit switches, as on staging: PROD_WORKER_AUTO_REPLY, PROD_WORKER_TOKEN_EXPIRY, PROD_WORKER_TEMPLATE_SYNC (each =1).
   OUTBOX_FOR_WORKER=fake
   if [ "$slice" != waitlist ] && [ "${PROD_WHATSAPP:-0}" = 1 ]; then
+    # the fence is not optional in production (13 Dec 2026): the first test sends only to the owner's own number, and an unset or empty fence would mean nobody or, worse for a later edit, everybody
+    case "${WHATSAPP_ALLOWED_RECIPIENTS-}" in *[0-9]*) ;; *) echo "REFUSED: PROD_WHATSAPP=1 needs WHATSAPP_ALLOWED_RECIPIENTS (digits with the country code, ; between them) in the shell of the release" >&2; exit 2 ;; esac
     OUTBOX_FOR_WORKER=whatsapp
     W_ENV="$W_ENV,WHATSAPP_GRAPH_VERSION=v25.0,WHATSAPP_ALLOWED_RECIPIENTS=${WHATSAPP_ALLOWED_RECIPIENTS-}"
     W_SECRETS="$W_SECRETS,WHATSAPP_ACCESS_TOKEN=sme-whatsapp-token:latest"
