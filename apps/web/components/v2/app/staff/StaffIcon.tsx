@@ -24,6 +24,26 @@ const PATHS: Record<string, ReactNode> = {
     </>
   ),
   usage: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
+  signups: (
+    <>
+      <path d="M4 20V9M9 20V13M14 20V6M19 20V11" />
+      <path d="M3 20h18" />
+    </>
+  ),
+  funnel: <path d="M3 4h18l-7 8v7l-4 2v-9z" />,
+  "support-numbers": (
+    <>
+      <path d="M4 5h16v11H8l-4 4z" />
+      <path d="M9 9v3M12 8v4M15 10v2" />
+    </>
+  ),
+  team: (
+    <>
+      <circle cx="9" cy="8" r="3.5" />
+      <circle cx="17" cy="9" r="2.5" />
+      <path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M15.5 14.6c2.8-.3 5 1.4 5.5 4.4" />
+    </>
+  ),
   health: <path d="M3 12h4l3-7 4 14 3-7h4" />,
   compliance: <path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" />,
   audit: (

@@ -62,7 +62,7 @@ export function describeFailure(error: unknown): { kind: "api" | "read" | "other
   return { kind: "other", message: "unknown" };
 }
 
-async function attempt<T>(run: () => Promise<T>, where = "staff"): Promise<Result<T>> {
+export async function attempt<T>(run: () => Promise<T>, where = "staff"): Promise<Result<T>> {
   try {
     return { ok: true, data: await run() };
   } catch (error) {

@@ -1,6 +1,7 @@
 import Link from "next/link";
 
-import { NAV, ROLE_BADGE, TEXT, type NavKey } from "@/lib/staff/words";
+import { NAV, ROLE_BADGE, TEXT, navOpen, type NavKey } from "@/lib/staff/words";
+import { Fragment } from "react";
 import { count } from "@/lib/staff/format";
 import type { Overview, StaffMe } from "@/lib/staff/types";
 
@@ -39,7 +40,7 @@ export function StaffSidebar({ me, overview, keep, active }: { me: StaffMe; over
         {TEXT.tag}
       </div>
       <nav className="sc-nav" aria-label="Staff areas">
-        {NAV.map((item) => {
+        {NAV.filter((item) => overview.role !== "viewer" || navOpen(item.key, "viewer")).map((item) => {
           const shown = badge[item.key];
           const mark = shown && shown.n > 0 ? shown.tone === "plain" ? <em>{count(shown.n)}</em> : <em><b className={shown.tone}>{count(shown.n)}</b></em> : null;
           const inner = (
@@ -49,16 +50,22 @@ export function StaffSidebar({ me, overview, keep, active }: { me: StaffMe; over
               {mark}
             </>
           );
-          const closed = (item.key === "money" && overview.role === "support") || ((item.key === "contacts" || item.key === "early-access") && overview.role === "finance");
-          return "href" in item && !closed ? (
+          const closed = !navOpen(item.key, overview.role);
+          const heading = "group" in item ? <p className="sc-navh">{item.group}</p> : null;
+          return (
+            <Fragment key={item.key}>
+              {heading}
+              {"href" in item && !closed ? (
             // reading the contact messages and the early access requests is written to the staff log: never fetched before somebody asks for it
             <Link key={item.key} href={`${item.href}${keep}`} prefetch={item.key === "contacts" || item.key === "early-access" ? false : undefined} aria-current={active === item.key ? "page" : undefined}>
               {inner}
             </Link>
           ) : (
-            <span key={item.key} className="sc-item sc-soon" title={item.key === "money" || item.key === "contacts" || item.key === "early-access" ? "Not for your role" : "Not built yet"}>
+            <span key={item.key} className="sc-item sc-soon" title={"href" in item ? "Not for your role" : "Not built yet"}>
               {inner}
             </span>
+              )}
+            </Fragment>
           );
         })}
       </nav>

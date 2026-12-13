@@ -4,8 +4,9 @@ import { ApiContractError } from "@/lib/api/client";
  * The shapes of C1's staff console API (`GET /v1/admin/me`, `/overview`, `/search`, `POST /access`, `GET /businesses/{id}?access_id=`; docs/contracts/admin-console.md, "C1: PHASE 1 IS BUILT") as the web keeps them, and the readers that
  * check an answer. An answer that does not match is an error, never drawn. Money is text the API already formatted (never worked out here); times are ISO. Pure: no request API, no network.
  */
-export type StaffRole = "owner" | "support" | "finance";
-export const STAFF_ROLES: readonly StaffRole[] = ["owner", "support", "finance"];
+/** `viewer` (13 Dec 2026, C1): the analysis pages only, read only; no businesses, tickets or money. */
+export type StaffRole = "owner" | "support" | "finance" | "viewer";
+export const STAFF_ROLES: readonly StaffRole[] = ["owner", "support", "finance", "viewer"];
 
 export type HealthState = "healthy" | "degraded" | "down" | "unknown";
 export type Priority = "urgent" | "high" | "normal";
