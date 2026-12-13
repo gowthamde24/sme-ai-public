@@ -37,14 +37,14 @@ select is(pg_temp.as_user('s_support', $q$select public.scheduler_staff_notice_d
 select is(pg_temp.as_user('a_owner', $q$select public.scheduler_staff_notice_due()::text$q$), 'ERR:42501', 'A2: nor a shop owner');
 select is(pg_temp.as_user('s_sched', $q$select (public.scheduler_staff_notice_due() ->> 'new_total')$q$), '3', 'B1: three tickets (not the closed one, not the one staff made) have not been announced');
 select is(pg_temp.as_user('s_sched', $q$select (public.scheduler_staff_notice_due() ->> 'new_urgent')$q$), '1', 'B2: one of them is urgent');
-select is(pg_temp.as_user('s_sched', $q$select (public.scheduler_staff_notice_due() ->> 'risk_total')$q$), '1', 'B3: one ticket is close to or past its time: the old open one (not the answered one that waits for the shop, not the staff-made one with the same age, not the urgent one due in 50 minutes)');
-select is(pg_temp.as_user('s_sched', $q$select (public.scheduler_staff_notice_due() ->> 'risk_late')$q$), '1', 'B4: one is already late');
+select is(pg_temp.as_user('s_sched', $q$select (public.scheduler_staff_notice_due() ->> 'risk_total')$q$), '2', 'B3: two open tickets are close to or past their time: the old customer one and the old one staff made (not the answered one that waits for the shop, not the urgent one due in 50 minutes)');
+select is(pg_temp.as_user('s_sched', $q$select (public.scheduler_staff_notice_due() ->> 'risk_late')$q$), '2', 'B4: both are already late');
 select is(pg_temp.as_user('s_sched', $q$select (public.scheduler_staff_notice_due())::text like '%First question%'$q$), 'false', 'B5: never a subject');
 select is(pg_temp.as_user('s_sched', format($q$select public.scheduler_staff_notice_mark('new', array[%L, %L]::uuid[])::text$q$, tests.rid('t1'), tests.rid('t2'))), '2', 'C1: announced');
 select is(pg_temp.as_user('s_sched', $q$select (public.scheduler_staff_notice_due() ->> 'new_total')$q$), '1', 'C2: one is left');
 select is(pg_temp.as_user('s_sched', format($q$select public.scheduler_staff_notice_mark('new', array[%L]::uuid[])::text$q$, tests.rid('t1'))), '0', 'C3: marking twice changes nothing');
 select is(pg_temp.as_user('s_sched', format($q$select public.scheduler_staff_notice_mark('risk', array[%L]::uuid[])::text$q$, tests.rid('t2'))), '1', 'C4: warned');
-select is(pg_temp.as_user('s_sched', $q$select (public.scheduler_staff_notice_due() ->> 'risk_total')$q$), '0', 'C5: the warned one is not offered again');
+select is(pg_temp.as_user('s_sched', $q$select (public.scheduler_staff_notice_due() ->> 'risk_total')$q$), '1', 'C5: the warned one is not offered again (the staff-made one still is)');
 select is(pg_temp.as_user('s_sched', $q$select public.scheduler_staff_notice_mark('other', array[]::uuid[])::text$q$), 'ERR:22023', 'C6: a kind from the list');
 select is(pg_temp.as_user('s_support', format($q$select public.scheduler_staff_notice_mark('new', array[%L]::uuid[])::text$q$, tests.rid('t3'))), 'ERR:42501', 'C7: only the scheduler marks');
 
@@ -52,7 +52,7 @@ select is(pg_temp.as_user('s_support', format($q$select public.scheduler_staff_n
 update admin.support_tickets set status = 'waiting' where id = tests.rid('t2');
 update admin.support_tickets set status = 'open' where id = tests.rid('t2');
 select ok((select respond_by > now() + interval '23 hours' and breach_notified_at is null from admin.support_tickets where id = tests.rid('t2')), 'D1: a fresh answer-by time and the warning is armed again');
-select is(pg_temp.as_user('s_sched', $q$select (public.scheduler_staff_notice_due() ->> 'risk_total')$q$), '0', 'D2: and it is not at risk now');
+select is(pg_temp.as_user('s_sched', $q$select (public.scheduler_staff_notice_due() ->> 'risk_total')$q$), '1', 'D2: and it is not at risk now (only the staff-made one is)');
 
 select * from finish();
 rollback;
