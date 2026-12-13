@@ -1,0 +1,54 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@/app/staff/ops-actions", () => ({ addNoteAction: Object.assign(async () => undefined, { bind: () => async () => undefined }) }));
+
+import { BusinessNotes } from "@/components/v2/app/staff/BusinessNotes";
+
+import { parseAlerts, parseAudit, parseHookFailures, parseNotes, sampleAlertsJson, sampleAuditJson, sampleNotesJson } from "./ops";
+
+const T = "e00d4db1-2c99-46a9-a273-07b9b9ff764c";
+
+describe("the answers of the APIs that had no screen (real shapes)", () => {
+  it("alerts: severity warn | over; an unknown severity is refused by name", () => {
+    const a = parseAlerts({ items: [{ id: "a0a0a0a0-0000-4000-8000-000000000001", kind: "wallet_low", severity: "warn", title: "Low", detail: null, created_at: "2026-12-13T01:00:00+00:00", acknowledged: false }] });
+    expect(a[0]).toMatchObject({ severity: "warn", acknowledged: false, detail: null });
+    expect(() => parseAlerts({ items: [{ ...sampleAlertsJson(new Date(), true).items[0], severity: "fire" }] })).toThrow(/severity/);
+  });
+  it("webhook failures (supabase 992300): events, dead in 7 days, the last error", () => {
+    const h = parseHookFailures({ items: [{ tenant_id: T, business_name: "Demo", endpoint_id: "e1", failing_since: "2026-12-11T00:00:00+00:00", events: ["lead.created"], dead_7d: 3, last_error: "timeout", last_status_code: 502 }] });
+    expect(h[0]).toMatchObject({ dead7d: 3, lastStatus: 502, events: ["lead.created"] });
+  });
+  it("audit log and notes", () => {
+    const p = parseAudit(sampleAuditJson(new Date()));
+    expect(p.items[2]).toMatchObject({ action: "goodwill_credit", customerVisible: true, reasonText: "Charged twice for one call" });
+    expect(parseNotes(sampleNotesJson(new Date()))[0]?.staff).toBe("Gowtham");
+  });
+});
+
+describe("notes on a business", () => {
+  it("are a list and a plain form (no script), never shown to the business", () => {
+    const html = renderToStaticMarkup(<BusinessNotes notes={parseNotes(sampleNotesJson(new Date()))} tenantId={T} access="mock-access-1" done={false} failed={false} />);
+    expect(html).toContain('data-part="note-form"');
+    expect(html).toContain('name="body"');
+    expect(html).toContain("Never shown to the business");
+    expect(html).toContain("Owner prefers Telugu");
+  });
+});
+
+describe("search by the owner's e-mail", () => {
+  it("puts the businesses found by e-mail first, each once", async () => {
+    vi.resetModules();
+    vi.doMock("@/lib/staff/api", async (orig) => ({
+      ...(await orig<typeof import("@/lib/staff/api")>()),
+      apiSearch: async () => ({ businesses: [{ tenantId: "1", name: "A", town: "", planName: "", status: "live", balanceText: "", lastActivityAt: null }, { tenantId: "2", name: "B", town: "", planName: "", status: "live", balanceText: "", lastActivityAt: null }], invoices: [], tickets: [] }),
+      apiByEmail: async () => [{ tenantId: "2", name: "B", town: "", planName: "", status: "live", balanceText: "", lastActivityAt: null }],
+    }));
+    const { makeSource } = await import("./source");
+    const src = makeSource("on", "tok", "owner");
+    const got = await src.search("owner@example.test");
+    expect(got.ok && got.data.businesses.map((b) => b.tenantId)).toEqual(["2", "1"]);
+    const plain = await src.search("Sample");
+    expect(plain.ok && plain.data.businesses.map((b) => b.tenantId)).toEqual(["1", "2"]);
+  });
+});

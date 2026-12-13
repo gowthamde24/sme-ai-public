@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { BusinessControls } from "@/components/v2/app/staff/BusinessControls";
+import { BusinessNotes } from "@/components/v2/app/staff/BusinessNotes";
 import { InlineScreen } from "@/components/v2/app/staff/PlainScreens";
 import { SupportViewBody } from "@/components/v2/app/staff/SupportViewBody";
 import { Topbar } from "@/components/v2/app/staff/Topbar";
 import { CTL } from "@/lib/staff/control-words";
 import { readControls } from "@/lib/staff/controls-source";
+import { readNotes } from "@/lib/staff/ops-source";
 import { loadStaff, staffSource } from "@/lib/staff/load";
 import { TEXT } from "@/lib/staff/words";
 
@@ -21,7 +23,8 @@ export default async function SupportViewPage({ params, searchParams }: PageProp
   const state = await loadStaff();
   if (!state.ok) return null; // the layout drew the reason
   const { tenantId } = await params;
-  const access = (await searchParams).access;
+  const query = await searchParams;
+  const access = query.access;
   const { keep, overview } = state.data;
   const accessId = typeof access === "string" && access.length > 0 && access.length <= 80 ? access : null;
   if (!accessId) return <InlineScreen title={TEXT.accessRequiredTitle} body={TEXT.accessRequiredBody} keep={keep} />;
@@ -36,11 +39,13 @@ export default async function SupportViewPage({ params, searchParams }: PageProp
   }
   // the controls of work order item 2 (owner and support; ADMIN_ACTIONS, off = 404 = a one-line note)
   const role = state.data.me.role;
-  const controls = role === "owner" || role === "support" ? await readControls(tenantId, role) : null;
+  const staffRole = role === "owner" || role === "support";
+  const [controls, notes] = staffRole ? await Promise.all([readControls(tenantId, role), readNotes(role, tenantId)]) : [null, null];
   return (
     <>
       <Topbar title={view.data.business?.name ?? view.data.setup.businessName} envLabel={overview.environment.label} generatedAt={overview.generatedAt} />
       <SupportViewBody view={view.data} keep={keep} tenantId={tenantId} accessId={accessId} role={role} />
+      {notes?.ok ? <BusinessNotes notes={notes.data} tenantId={tenantId} access={accessId} done={query.done === "note"} failed={query.failed === "note"} /> : null}
       {controls?.ok ? <BusinessControls c={controls.data} owner={role === "owner"} /> : controls && !controls.ok && controls.failure === "not_found" ? <p className="sc-note" data-part="controls-off">{CTL.notOnTitle}.</p> : null}
     </>
   );

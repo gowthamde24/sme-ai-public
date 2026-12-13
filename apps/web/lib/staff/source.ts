@@ -1,7 +1,7 @@
 import { ApiAuthError, ApiContractError, ApiRequestError } from "@/lib/api/client";
 import type { ScreenMode } from "@/lib/screens/flag";
 
-import { type InvoiceQuery, apiCreditNote, apiInvoices, apiContacts, apiEarlyAccess, apiPaymentsCheck, apiAccess, apiAssign, apiBusinesses, apiBusinessView, apiGoodwill, apiMe, apiOverview, apiPause, apiReply, apiResume, apiSearch, apiThread, apiTicketStatus, apiTickets, apiUnmask } from "./api";
+import { type InvoiceQuery, apiByEmail, apiCreditNote, apiInvoices, apiContacts, apiEarlyAccess, apiPaymentsCheck, apiAccess, apiAssign, apiBusinesses, apiBusinessView, apiGoodwill, apiMe, apiOverview, apiPause, apiReply, apiResume, apiSearch, apiThread, apiTicketStatus, apiTickets, apiUnmask } from "./api";
 import { SAMPLE_CONTACTS_JSON, parseContacts, type ContactRequest } from "./contacts";
 import { SAMPLE_EARLY_ACCESS_JSON, parseEarlyAccess, type EarlyAccessPage } from "./early-access";
 import { type CreditNoteDone, type PaymentsChecked, type Register, parseCreditNote, parsePaymentsChecked, parseRegister } from "./invoices";
@@ -137,7 +137,8 @@ export function makeSource(mode: Exclude<ScreenMode, "off">, token: string, role
     return {
       me: () => attempt(() => apiMe(token)),
       overview: () => attempt(() => apiOverview(token)),
-      search: (q) => attempt(() => apiSearch(token, q)),
+      // an e-mail (or its start) also asks GET /businesses/by-email (the search itself does not match e-mails)
+      search: (q) => attempt(async () => withByEmail(await apiSearch(token, q), q.includes("@") ? await apiByEmail(token, q).catch(() => []) : [])),
       access: (tenantId, code, text) => attempt(() => apiAccess(token, tenantId, code, text)),
       view: (tenantId, accessId) => attempt(() => apiBusinessView(token, tenantId, accessId)),
       tickets: (status) => attempt(() => apiTickets(token, status)),
@@ -305,6 +306,12 @@ export function makeSource(mode: Exclude<ScreenMode, "off">, token: string, role
         return parseUnmasked(unmaskedJson());
       }),
   };
+}
+
+/** The search's businesses with the ones found by the owner's e-mail first, each once. */
+function withByEmail(r: SearchResults, byEmail: BusinessRow[]): SearchResults {
+  const seen = new Set(byEmail.map((b) => b.tenantId));
+  return { ...r, businesses: [...byEmail, ...r.businesses.filter((b) => !seen.has(b.tenantId))].slice(0, 8) };
 }
 
 /** The signed-in person's staff id (for "assign to me"): the one the page already read, else asked once. */

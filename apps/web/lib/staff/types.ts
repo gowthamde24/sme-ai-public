@@ -93,7 +93,7 @@ export interface Overview {
   generatedAt: string;
   role: StaffRole;
   environment: { key: string; label: string };
-  badges: { businesses: number; supportOpen: number; healthIssues: number; complianceOpen: number };
+  badges: { businesses: number; supportOpen: number; healthIssues: number; complianceOpen: number; alertsOpen?: number };
   kpis: {
     mrr: { text: string; changePercent: number | null } | null;
     active: { count: number; addedThisWeek: number; onFreeStart: number };
@@ -263,7 +263,7 @@ export function parseOverview(json: unknown): Overview {
     generatedAt: iso(o.generated_at, "generated_at"),
     role: oneOf(o.role, STAFF_ROLES, "role"),
     environment: { key: str(env.key, "environment key", 20), label: typeof env.label === "string" ? str(env.label, "environment label", 60) : "" },
-    badges: { businesses: num(badges.businesses, "badge"), supportOpen: num(badges.support_open, "badge"), healthIssues: num(badges.health_issues, "badge"), complianceOpen: num(badges.compliance_open, "badge") },
+    badges: { businesses: num(badges.businesses, "badge"), supportOpen: num(badges.support_open, "badge"), healthIssues: num(badges.health_issues, "badge"), complianceOpen: num(badges.compliance_open, "badge"), ...(typeof badges.alerts_open === "number" ? { alertsOpen: badges.alerts_open } : {}) },
     kpis: {
       mrr: maybe(kpis.mrr, (v) => {
         const m = rec(v, "mrr");
