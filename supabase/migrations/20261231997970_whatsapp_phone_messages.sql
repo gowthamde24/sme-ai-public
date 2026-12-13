@@ -65,6 +65,38 @@ $$;
 revoke all on function app.wa_phone_forget_contact() from public, anon, authenticated, service_role;
 create trigger contacts_wa_phone_forget after update of erased_at on public.contacts for each row when (old.erased_at is null and new.erased_at is not null) execute function app.wa_phone_forget_contact();
 
+-- the whole workspace is erased: every phone message of it goes, the hash-only rows too (they have no contact to follow)
+create function app.wa_phone_forget_workspace() returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.scope = 'tenant' and new.status = 'executed' and old.status is distinct from 'executed' then
+    delete from integrations.wa_phone_messages p where p.tenant_id = new.tenant_id;
+  end if;
+  return new;
+end;
+$$;
+revoke all on function app.wa_phone_forget_workspace() from public, anon, authenticated, service_role;
+create trigger erasure_requests_wa_phone_forget after update on public.erasure_requests for each row execute function app.wa_phone_forget_workspace();
+
+-- the hash-and-time rows of a number with no conversation are kept two days: removed every day by the privacy purge, not only when the next echo comes
+create function app.wa_phone_purge() returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_n integer;
+begin
+  delete from integrations.wa_phone_messages p where p.lead_id is null and p.created_at < app.outbox_now() - interval '2 days';
+  get diagnostics v_n = row_count;
+  return v_n;
+end;
+$$;
+revoke all on function app.wa_phone_purge() from public, anon, authenticated, service_role;
+
 -- has the shop written to this lead's number from the phone since p_since?
 create function app.wa_person_on_phone(p_tenant uuid, p_lead uuid, p_since timestamptz) returns boolean
 language sql
@@ -267,5 +299,21 @@ begin
     end if;
     execute replace(v_def, v_old, v_new);
   end loop;
+end
+$patch$;
+
+-- the daily privacy purge also removes the old hash-only rows
+do $patch$
+declare
+  v_def text := pg_get_functiondef('public.privacy_worker_purge_logs()'::regprocedure);
+  v_old constant text := $o$  return jsonb_build_object('audit_events', n_audit$o$;
+begin
+  if position('wa_phone_purge' in v_def) > 0 then
+    return;
+  end if;
+  if (length(v_def) - length(replace(v_def, v_old, ''))) <> length(v_old) then
+    raise exception 'whatsapp phone messages: privacy_worker_purge_logs is not the function this migration expects';
+  end if;
+  execute replace(v_def, v_old, E'  perform app.wa_phone_purge();\n' || v_old);
 end
 $patch$;

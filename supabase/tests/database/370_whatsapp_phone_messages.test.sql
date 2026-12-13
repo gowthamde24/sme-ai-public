@@ -87,5 +87,15 @@ select is(pg_temp.js(pg_temp.account('channel', 'ACCOUNT_RECONNECTED'), 'outcome
 update integrations.whatsapp_accounts set status = 'active' where tenant_id = tests.tid('a');
 select is(pg_temp.js(pg_temp.account('channel', 'PARTNER_REMOVED'), 'outcome'), 'applied', 'F8 the shop disconnected in the app');
 select is(pg_temp.js(pg_temp.account('channel', 'ACCOUNT_RECONNECTED'), 'outcome'), 'nothing_to_do', 'F9 and that is not undone by a reconnect');
+
+-- G. the hash-only rows are removed every day, and with the workspace
+select is(pg_temp.js(pg_temp.phone('channel', 'wamid.old1', '0011223399', 'text', 'x'), 'outcome'), 'noted', 'G1 a number with no conversation is noted');
+update integrations.wa_phone_messages set created_at = now() - interval '3 days' where wamid = 'wamid.old1';
+select is(app.wa_phone_purge(), 1, 'G2 and goes after two days, without waiting for the next echo');
+select ok(position('wa_phone_purge' in pg_get_functiondef('public.privacy_worker_purge_logs()'::regprocedure)) > 0, 'G3 the daily privacy purge does it');
+select is(pg_temp.js(pg_temp.phone('channel', 'wamid.keep1', '0011223388', 'text', 'x'), 'outcome'), 'noted', 'G4 another one, fresh');
+insert into public.erasure_requests (id, tenant_id, scope, status, requested_by, execute_after) values (tests.rid('wa_erase_ws'), tests.tid('a'), 'tenant', 'executing', tests.uid('a_owner'), now());
+update public.erasure_requests set status = 'executed', executed_by = tests.uid('a_owner'), executed_at = now() where id = tests.rid('wa_erase_ws');
+select is((select count(*)::int from integrations.wa_phone_messages where tenant_id = tests.tid('a')), 0, 'G5 erasing the workspace removes every phone message of it, hash-only rows too');
 select * from finish();
 rollback;

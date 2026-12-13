@@ -8,7 +8,7 @@ Connect offers a Cloud API number only: `onboarding_types: ["cloud_api"]`, and `
 ## On
 | What Meta sends | What happens |
 |---|---|
-| `smb_message_echoes` (sent from the phone) | Kept for a customer with a WhatsApp conversation here (they wrote, or we wrote) and shown in it (`source: "phone"`, `status: "sent"`). For any other number only a keyed hash and the time are kept, for two days. |
+| `smb_message_echoes` (sent from the phone) | Kept for a customer with a WhatsApp conversation here (they wrote, or we wrote) and shown in it (`source: "phone"`, `status: "sent"`). For any other number only a keyed hash and the time are kept for two days: removed by the daily privacy purge, and with the workspace when it is erased. |
 | the same, `edit` / `revoke` | The kept message changes / shows `[message deleted]`. |
 | `account_update` `ACCOUNT_OFFBOARDED` | The account is switched off. |
 | `ACCOUNT_RECONNECTED` | Switched on again, only if offboarding is why it was off. |
