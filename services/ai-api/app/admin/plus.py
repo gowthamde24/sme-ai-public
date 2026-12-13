@@ -6,6 +6,7 @@ Two switches, both off by default (an off switch answers 404) and both inside AD
 The DATABASE proves everything (staff row, role, second factor, live session, fresh authenticator code, the typed confirmation); this file only shapes requests and answers.
 NOTE: no `from __future__ import annotations` (request objects are attached at registration time)."""
 
+import logging
 import uuid
 from collections.abc import Callable
 from datetime import date, datetime, timedelta, timezone
@@ -19,6 +20,7 @@ from app.admin.routes import _guard as _base_guard
 from app.admin.service import ERRORS as BASE_ERRORS
 from app.admin.service import GoodwillLimitError, SecondConfirmRequiredError
 from app.auth.deps import PrincipalDep, Runtime, get_runtime
+from app.billing.mail import Email, EmailSender
 from app.errors import ApiError, not_found
 from app.pricing.inr import inr
 from app.rpc_base import RpcClient
@@ -26,6 +28,7 @@ from app.tenancy.repository import RepositoryError
 
 ReasonCode = Literal["support_ticket", "customer_asked", "privacy_request", "incident", "billing_dispute", "other"]
 T = TypeVar("T")
+logger = logging.getLogger("app.admin.plus")
 IST = timezone(timedelta(hours=5, minutes=30))
 
 
@@ -57,6 +60,10 @@ class NotAllowedTargetError(RepositoryError):
     """SM907: that person or account is not a valid target (a staff login, or yourself)."""
 
 
+class NoEmailError(RepositoryError):
+    """SM908: the person gave no e-mail address (only a phone number)."""
+
+
 class ChildrenReviewError(RepositoryError):
     """SM816: a workspace with protected records opens only after the special data review."""
 
@@ -69,7 +76,7 @@ PLUS_ERRORS: dict[str, type[RepositoryError]] = {
     **BASE_ERRORS,
     "SM948": SecondConfirmRequiredError, "SM949": GoodwillLimitError,
     "SM901": ConfirmMismatchError, "SM902": LastOwnerError, "SM903": NoLoginYetError, "SM904": NothingToChangeError, "SM905": RealDataOpenError,
-    "SM906": DemoWorkspaceError, "SM907": NotAllowedTargetError, "SM816": ChildrenReviewError, "SM402": ErasureMissingError,
+    "SM906": DemoWorkspaceError, "SM907": NotAllowedTargetError, "SM908": NoEmailError, "SM816": ChildrenReviewError, "SM402": ErasureMissingError,
 }
 
 
@@ -124,6 +131,23 @@ class StaffRemoveIn(ActionIn):
     pass
 
 
+class ReplyIn(_In):
+    subject: str = Field(min_length=3, max_length=140, pattern=r"^[^\r\n]*$")   # one line: no header can be smuggled in
+    body: str = Field(min_length=1, max_length=4000)
+
+
+class NoteIn(_In):
+    body: str = Field(min_length=1, max_length=1000)
+
+
+class CloseIn(_In):
+    note: str = Field(min_length=1, max_length=1000)
+
+
+class TicketFromIn(_In):
+    tenant_id: uuid.UUID
+
+
 class AdminPlusRepository:
     def __init__(self, rest_url: str, anon_key: str, *, client: Any = None) -> None:
         self._rpc = RpcClient(rest_url, anon_key, PLUS_ERRORS, client=client)
@@ -140,8 +164,9 @@ def _reason(b: Any) -> dict[str, Any]:
 
 
 class AdminPlusService:
-    def __init__(self, repo: AdminPlusRepository) -> None:
+    def __init__(self, repo: AdminPlusRepository, sender: EmailSender | None = None) -> None:
         self._repo = repo
+        self._sender = sender   # sends as support@ (MAIL_REPLY_TO); None = replies are saved and not sent
 
     # ----------------------------------------------------------------------------------------------- the buttons
     def controls(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
@@ -181,6 +206,48 @@ class AdminPlusService:
 
     def staff_remove(self, token: str, staff_id: uuid.UUID, b: StaffRemoveIn) -> dict[str, Any]:
         return self._repo.call(token, "admin_staff_remove", {"p_staff_id": str(staff_id), **_reason(b), "p_confirm": b.confirm})
+
+    # ----------------------------------------------------------------------------------------------- the inbox: contact messages and early-access entries
+    def contact_inbox(self, token: str, status: str, limit: int, before: tuple[str, str] | None = None) -> dict[str, Any]:
+        return self._repo.call(token, "admin_contact_inbox", {"p_status": status, "p_limit": limit, "p_before_at": before[0] if before else None, "p_before_id": before[1] if before else None})
+
+    def contact_get(self, token: str, request_id: uuid.UUID) -> dict[str, Any]:
+        return self._repo.call(token, "admin_contact_get", {"p_id": str(request_id)})
+
+    def early_inbox(self, token: str, status: str, limit: int, before: tuple[str, str] | None = None) -> dict[str, Any]:
+        return self._repo.call(token, "admin_early_access_inbox", {"p_status": status, "p_limit": limit, "p_before_at": before[0] if before else None, "p_before_id": before[1] if before else None})
+
+    def early_get(self, token: str, entry_id: uuid.UUID) -> dict[str, Any]:
+        return self._repo.call(token, "admin_early_access_get", {"p_id": str(entry_id)})
+
+    def reply(self, token: str, kind: str, item_id: uuid.UUID, b: ReplyIn) -> dict[str, Any]:
+        """Saved first, then sent from support@, then marked: a failure to send is kept and shown (`delivered: false`), never lost."""
+        started = self._repo.call(token, "admin_inbox_reply_start", {"p_kind": kind, "p_id": str(item_id), "p_subject": b.subject, "p_body": b.body})
+        sent = False
+        # the stand-in sender (BILLING_EMAIL_SENDER=fake) sends nothing: a reply through it is never "delivered"
+        if self._sender is not None and getattr(self._sender, "name", "") != "fake":
+            text = str(started["body"]).rstrip() + "\n\n-- \nStack19 support\n"   # what the database stored, not what was typed
+            try:
+                sent = bool(self._sender.send(Email(to=str(started["to"]), subject=str(started["subject"]), body=text, idempotency_key=f"inbox-reply-{started['reply_id']}")))
+            except Exception as exc:   # any failure is "not sent", and is written down below (never a reply left "being sent")
+                logger.error("staff reply: the e-mail sender failed (%s)", exc.__class__.__name__)
+        self._repo.call(token, "admin_inbox_reply_done", {"p_reply_id": started["reply_id"], "p_sent": sent})
+        return self.contact_get(token, item_id) if kind == "contact" else self.early_get(token, item_id)
+
+    def note(self, token: str, kind: str, item_id: uuid.UUID, b: NoteIn) -> dict[str, Any]:
+        self._repo.call(token, "admin_inbox_note", {"p_kind": kind, "p_id": str(item_id), "p_body": b.body})
+        return self.contact_get(token, item_id) if kind == "contact" else self.early_get(token, item_id)
+
+    def contact_close(self, token: str, request_id: uuid.UUID, b: CloseIn) -> dict[str, Any]:
+        self._repo.call(token, "admin_contact_close", {"p_id": str(request_id), "p_note": b.note})
+        return self.contact_get(token, request_id)
+
+    def contact_reopen(self, token: str, request_id: uuid.UUID) -> dict[str, Any]:
+        self._repo.call(token, "admin_contact_reopen", {"p_id": str(request_id)})
+        return self.contact_get(token, request_id)
+
+    def contact_ticket(self, token: str, request_id: uuid.UUID, b: TicketFromIn) -> dict[str, Any]:
+        return self._repo.call(token, "admin_contact_to_ticket", {"p_id": str(request_id), "p_tenant_id": str(b.tenant_id)})
 
     # ----------------------------------------------------------------------------------------------- the analysis
     def signups(self, token: str, start: date, end: date) -> dict[str, Any]:
@@ -276,6 +343,8 @@ def _guard(call: Callable[[], T]) -> T:
         raise ApiError(409, "demo_workspace", "A demo workspace is rebuilt by its own seed.") from None
     except NotAllowedTargetError:
         raise ApiError(409, "not_allowed_target", "That person or login cannot be changed this way.") from None
+    except NoEmailError:
+        raise ApiError(409, "no_email", "This person gave only a phone number: there is no e-mail address to write to.") from None
     except ChildrenReviewError:
         raise ApiError(409, "children_review_needed", "A workspace with protected records opens only after the special data review.") from None
     except ErasureMissingError:
@@ -379,6 +448,80 @@ def staff_remove(staff_id: Annotated[uuid.UUID, Path()], body: StaffRemoveIn, pr
     """Take staff access away (owner; confirm = the person's name; never the last owner, never yourself)."""
     _guard(lambda: _actions(runtime).staff_remove(principal.token, staff_id, body))
     return Response(status_code=204)
+
+
+# ---- the inbox (ADMIN_ACTIONS): the list of contact messages is the existing GET /contact-requests (richer while this switch is on)
+def page_marker(at: str | None, key: str | None) -> tuple[str, str] | None:
+    """A page marker is both parts, and the time must be a time: anything else is `bad_cursor`, never a data-layer error."""
+    if (at is None) != (key is None):
+        raise ApiError(422, "bad_cursor", "That page marker is not valid.")
+    if at is None or key is None:
+        return None
+    try:
+        datetime.fromisoformat(at.replace("Z", "+00:00"))
+    except ValueError:
+        raise ApiError(422, "bad_cursor", "That page marker is not valid.") from None
+    return (at, key)
+
+
+Status = Annotated[Literal["all", "new", "replied", "closed"], Query()]
+EarlyStatus = Annotated[Literal["all", "new", "reached", "set_up", "closed"], Query()]
+
+
+@router.get("/early-access-inbox")
+def early_inbox(principal: PrincipalDep, runtime: RuntimeDep, status: EarlyStatus = "all", limit: Annotated[int, Query(ge=1, le=200)] = 50,
+                before_at: Annotated[str | None, Query(max_length=40)] = None, before_id: Annotated[uuid.UUID | None, Query()] = None) -> dict[str, Any]:
+    """Early-access entries with a status filter, counts and paging (`next_cursor` = the next before_at + before_id). Owner, support. Never a phone or e-mail: those are only in the detail."""
+    before = page_marker(before_at, str(before_id) if before_id else None)
+    return _guard(lambda: _actions(runtime).early_inbox(principal.token, status, limit, before))
+
+
+@router.get("/contact-requests/{request_id}")
+def contact_get(request_id: Annotated[uuid.UUID, Path()], principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
+    return _guard(lambda: _actions(runtime).contact_get(principal.token, request_id))
+
+
+@router.post("/contact-requests/{request_id}/reply", status_code=201)
+def contact_reply(request_id: Annotated[uuid.UUID, Path()], body: ReplyIn, principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
+    """Reply by e-mail from support@: saved, sent, shown on the item (`delivered` per reply); the status becomes replied only when it was sent. 409 no_email."""
+    return _guard(lambda: _actions(runtime).reply(principal.token, "contact", request_id, body))
+
+
+@router.post("/contact-requests/{request_id}/notes", status_code=201)
+def contact_note(request_id: Annotated[uuid.UUID, Path()], body: NoteIn, principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
+    return _guard(lambda: _actions(runtime).note(principal.token, "contact", request_id, body))
+
+
+@router.post("/contact-requests/{request_id}/close")
+def contact_close(request_id: Annotated[uuid.UUID, Path()], body: CloseIn, principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
+    return _guard(lambda: _actions(runtime).contact_close(principal.token, request_id, body))
+
+
+@router.post("/contact-requests/{request_id}/reopen")
+def contact_reopen(request_id: Annotated[uuid.UUID, Path()], principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
+    return _guard(lambda: _actions(runtime).contact_reopen(principal.token, request_id))
+
+
+@router.post("/contact-requests/{request_id}/ticket", status_code=201)
+def contact_ticket(request_id: Annotated[uuid.UUID, Path()], body: TicketFromIn, principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
+    """Make a support ticket for a business from this message (the visitor's words are not copied; both point at each other). 409 already."""
+    return _guard(lambda: _actions(runtime).contact_ticket(principal.token, request_id, body))
+
+
+@router.get("/early-access-requests/{entry_id}")
+def early_get(entry_id: Annotated[uuid.UUID, Path()], principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
+    """The ONLY place where an early-access entry's phone and e-mail appear (an audited read)."""
+    return _guard(lambda: _actions(runtime).early_get(principal.token, entry_id))
+
+
+@router.post("/early-access-requests/{entry_id}/reply", status_code=201)
+def early_reply(entry_id: Annotated[uuid.UUID, Path()], body: ReplyIn, principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
+    return _guard(lambda: _actions(runtime).reply(principal.token, "early_access", entry_id, body))
+
+
+@router.post("/early-access-requests/{entry_id}/notes", status_code=201)
+def early_note(entry_id: Annotated[uuid.UUID, Path()], body: NoteIn, principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
+    return _guard(lambda: _actions(runtime).note(principal.token, "early_access", entry_id, body))
 
 
 # ---- the analysis (ADMIN_ANALYSIS)
