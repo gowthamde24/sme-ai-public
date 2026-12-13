@@ -126,6 +126,7 @@ class AdminRepository(Protocol):
     def usage_summary(self, token: str, start: str, end: str, limit: int) -> dict[str, Any]: ...
     def alerts_list(self, token: str, include_acknowledged: bool) -> dict[str, Any]: ...
     def contact_requests(self, token: str, limit: int) -> dict[str, Any]: ...
+    def early_access_requests(self, token: str, limit: int, after: tuple[str, uuid.UUID] | None) -> dict[str, Any]: ...
     def find_by_email(self, token: str, email: str) -> dict[str, Any]: ...
     def statement(self, token: str, tenant_id: uuid.UUID, start: str | None, end: str | None, limit: int, before: str | None) -> dict[str, Any]: ...
     def wallet_debit(self, token: str, tenant_id: uuid.UUID, amount_paise: int, confirm_paise: int, reason_code: str, reason_text: str, key: str) -> dict[str, Any]: ...
@@ -218,6 +219,9 @@ class PostgrestAdminRepository:
 
     def contact_requests(self, token: str, limit: int) -> dict[str, Any]:
         return self._rpc.object(token, "admin_contact_requests", {"p_limit": limit})
+
+    def early_access_requests(self, token: str, limit: int, after: tuple[str, uuid.UUID] | None) -> dict[str, Any]:
+        return self._rpc.object(token, "admin_early_access_requests", {"p_limit": limit, "p_after_at": after[0] if after else None, "p_after_id": str(after[1]) if after else None})
 
     def find_by_email(self, token: str, email: str) -> dict[str, Any]:
         return self._rpc.object(token, "admin_find_by_email", {"p_email": email})
@@ -874,6 +878,31 @@ class SupportAccessIn(_Out):
     require_ok: bool
 
 
+class EarlyAccessRowOut(_Out):
+    """One person who asked for early access. By design there is NO phone number, e-mail address or contact key here (the database function never selects them)."""
+    id: uuid.UUID
+    name: str
+    business_type: str
+    city: str
+    language: str
+    created_at: datetime
+    hello_sent: bool               # the hello e-mail to our own inbox went out for this entry
+
+
+class EarlyAccessCountOut(_Out):
+    key: str
+    count: int
+
+
+class EarlyAccessOut(_Out):
+    items: list[EarlyAccessRowOut]
+    next_cursor: str | None
+    total: int
+    hello_pending: int
+    by_business_type: list[EarlyAccessCountOut]
+    by_language: list[EarlyAccessCountOut]
+
+
 def _enc(d: dict[str, Any]) -> str:
     return base64.urlsafe_b64encode(json.dumps(d, separators=(",", ":")).encode()).decode().rstrip("=")
 
@@ -1100,6 +1129,19 @@ class AdminService:
 
     def contact_requests(self, token: str, limit: int) -> dict[str, Any]:
         return self._repo.contact_requests(token, limit)
+
+    def early_access_requests(self, token: str, limit: int, cursor: str | None) -> EarlyAccessOut:
+        after: tuple[str, uuid.UUID] | None = None
+        if cursor:
+            d = _dec(cursor)
+            try:
+                after = (datetime.fromisoformat(str(d["t"])).isoformat(), uuid.UUID(str(d["i"])))
+            except (KeyError, ValueError):
+                raise BadCursorError(cursor) from None
+        got = self._repo.early_access_requests(token, limit, after)
+        nxt = got.get("next")
+        return EarlyAccessOut(items=[EarlyAccessRowOut.model_validate(x) for x in got["items"]], next_cursor=_enc({"t": nxt["after_at"], "i": nxt["after_id"]}) if nxt else None, total=int(got["total"]), hello_pending=int(got["hello_pending"]),
+                              by_business_type=[EarlyAccessCountOut.model_validate(x) for x in got["by_business_type"]], by_language=[EarlyAccessCountOut.model_validate(x) for x in got["by_language"]])
 
     def find_by_email(self, token: str, email: str) -> dict[str, Any]:
         return self._repo.find_by_email(token, email)

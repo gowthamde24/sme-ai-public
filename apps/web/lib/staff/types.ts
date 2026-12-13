@@ -34,11 +34,13 @@ export interface Ticket {
 }
 export interface TicketMessage {
   id: string;
-  kind: "reply" | "note";
+  /** `request`: the shop's own words, written in the app's "Get help" (docs/contracts/help-tickets.md; `staff` is null); `reply`: ours, read by the shop; `note`: ours, internal. */
+  kind: "reply" | "note" | "request";
   at: string | null;
+  /** who of us wrote it ("Staff" when the API does not say); empty for the shop's own words */
   staffName: string;
   body: string;
-  /** false = saved on the ticket, not sent to the shop yet (their Help form and delivery are not built). */
+  /** false = saved on the ticket, not sent to the shop (a reply on a ticket the shop cannot read in the app). A reply on a "Get help" ticket is read there: true. */
   delivered: boolean;
 }
 export interface TicketThread extends Ticket {
@@ -201,9 +203,9 @@ export function parseThread(json: unknown): TicketThread {
       const staff = isRecord(r.staff) ? r.staff : null;
       return {
         id: str(r.id, "message id", 64),
-        kind: oneOf(r.kind, ["reply", "note"] as const, "message kind"),
+        kind: oneOf(r.kind, ["reply", "note", "request"] as const, "message kind"),
         at: maybe(r.at, (d) => iso(d, "at")),
-        staffName: staff && typeof staff.name === "string" ? str(staff.name, "staff name", 200) : "Staff",
+        staffName: r.kind === "request" ? "" : staff && typeof staff.name === "string" ? str(staff.name, "staff name", 200) : "Staff",
         body: str(r.body, "body", 4100),
         delivered: r.delivered === true,
       };

@@ -433,6 +433,7 @@ export const API_ERROR_CODES = [
   "pull_off",
   "pull_read_now_wait",
   "purchase_id_used",
+  "qualification_invalid",
   "quantity_exceeds_order",
   "quote_computation_failed",
   "quote_computation_unavailable",

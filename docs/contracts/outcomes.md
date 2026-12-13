@@ -52,3 +52,6 @@ The category always belongs to its outcome (the API answers 422 for a wrong pair
 ## Night 4 (job DR A3): the generic pack's words
 - New category `already_bought` (outcome `negative`). `by_category` in the totals has the key (0 when none).
 - Every outcome, the customer's timeline rows and the list carry `callback_at` (timestamp or null; set for `call_back_later`) and `captured` (an object of the pack's fields from the call, for example `{"budget": "50 lakh", "area": "Gachibowli"}`, or null).
+
+## Qualification (9 Dec 2026, additive)
+Every outcome, the customer timeline's rows and the list carry `qualification` (`qualified` | `rejected` | `unclear` | null): the job's own rule applied by code to what the call's answers were (docs/contracts/qualification.md). It is set on an outcome that came from a call the assistant placed, never by a person, and it never replaces `outcome` or `category`. The `job.outcome` webhook carries it as `outcome.qualification`.

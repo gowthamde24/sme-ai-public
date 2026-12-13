@@ -6,6 +6,7 @@ import { parseBillingBalance, type BillingBalance } from "./balance";
 import { mockInvoices, type Invoice } from "./invoices";
 import { FREE_START_PAISE, TOPUP_CHOICES, keep, paiseOf, readState } from "./mock-state";
 import { MOCK_PRICING, parsePricing, type Pricing } from "./pricing";
+import { withSiteFacts } from "./site-facts";
 import { formatRupeesShort } from "@/lib/money";
 
 /**
@@ -31,9 +32,10 @@ export async function readBillingBalance(token: string, tenantId: string): Promi
 export async function readPricing(token: string): Promise<Pricing | null> {
   const mode = balanceScreens();
   if (mode === "off") return null;
-  if (mode === "mock") return MOCK_PRICING;
+  if (mode === "mock") return withSiteFacts(MOCK_PRICING);
   try {
-    return parsePricing(await apiRequest("/v1/pricing", token));
+    const p = parsePricing(await apiRequest("/v1/pricing", token));
+    return p ? withSiteFacts(p) : null;
   } catch (error) {
     if (error instanceof ApiAuthError) throw error;
     return null;

@@ -39,6 +39,13 @@ describe("the readers of the Phase 2 answers", () => {
     expect(thread.messages[0]).toMatchObject({ kind: "note", delivered: false });
     expect(() => parseThread({ ...(threadJson(ticketId(0), NOW) as object), messages: [{ id: "m", kind: "shout", body: "x" }] })).toThrow();
     expect(() => parseThread({ messages: [] })).toThrow();
+    // the shop's own words from the app's "Get help" (docs/contracts/help-tickets.md): kind request, no staff; never named "Staff"; a reply there is delivered
+    const help = parseThread({ ...(threadJson(ticketId(0), NOW) as object), messages: [
+      { id: "m1", kind: "request", staff: null, body: "Calls are not coming", at: "2026-12-12T10:00:00Z", delivered: false },
+      { id: "m2", kind: "reply", staff: { name: "Asha" }, body: "Looking now", at: "2026-12-12T10:05:00Z", delivered: true },
+    ] });
+    expect(help.messages[0]).toMatchObject({ kind: "request", staffName: "" });
+    expect(help.messages[1]).toMatchObject({ kind: "reply", staffName: "Asha", delivered: true });
   });
   it("the businesses list, the credit answer and the unmasked look", () => {
     expect(parseBusinessList(businessesJson("", NOW)).items).toHaveLength(6);

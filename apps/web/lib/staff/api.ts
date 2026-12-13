@@ -1,4 +1,5 @@
 import { parseContacts, type ContactRequest } from "./contacts";
+import { parseEarlyAccess, type EarlyAccessPage } from "./early-access";
 import { apiRequest } from "@/lib/api/client";
 import { type CreditNoteDone, type InvoiceKind, type PaymentsChecked, type Register, parseCreditNote, parsePaymentsChecked, parseRegister } from "./invoices";
 
@@ -61,6 +62,13 @@ export async function apiResume(token: string, tenantId: string, code: string, t
 // The "Talk to us" messages (owner and support staff; each read is written to the staff log)
 export async function apiContacts(token: string): Promise<ContactRequest[]> {
   return parseContacts(await apiRequest("/v1/admin/contact-requests?limit=100", token));
+}
+
+// Who asked for early access (owner and support staff; each read is written to the staff log; never a phone or e-mail)
+export async function apiEarlyAccess(token: string, cursor: string | null): Promise<EarlyAccessPage> {
+  const p = new URLSearchParams({ limit: "50" });
+  if (cursor) p.set("cursor", cursor);
+  return parseEarlyAccess(await apiRequest(`/v1/admin/early-access-requests?${p.toString()}`, token));
 }
 
 // The invoice register and credit notes (30 Nov 2026; owner and finance)

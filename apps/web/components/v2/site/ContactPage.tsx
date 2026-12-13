@@ -1,4 +1,4 @@
-import { MessageCircle } from "lucide-react";
+import { LifeBuoy, MessageCircle, Receipt, ShieldCheck, type LucideIcon } from "lucide-react";
 
 import type { ContactWords } from "@/components/v2/site/ContactForm";
 import { EmailAddress } from "@/components/v2/site/EmailAddress";
@@ -19,6 +19,9 @@ import { SITE_PACKS, textIn } from "@/lib/site/packs";
  * Contact (jobs CM, DB): the four public e-mail addresses as selectable text with a Copy button and a mailto: link as an extra (lib/site/business.ts: no phone number and no postal address are published), then WhatsApp click-to-chat and a small form with consent. Both end in OUR WhatsApp number with a message filled in; nothing typed is stored on the site, and when our number is not set up the page says so
  * and shows no button. Our number is not in the page's HTML: the server hands back the chat address only after the visitor has ticked consent.
  */
+/** One icon per address (12 Dec 2026: rows like the home page's, no wall of boxes). */
+const ADDRESS_ICON: Record<string, LucideIcon> = { hello: MessageCircle, support: LifeBuoy, billing: Receipt, privacy: ShieldCheck };
+
 export function ContactPage({ t, lang, chatAvailable, action, waitlist }: { t: SiteT; lang: SiteLang; chatAvailable: boolean; action: (input: unknown) => Promise<LeadResult>; waitlist?: WaitlistAction }) {
   const words: ContactWords = { name: t("contact.name"), type: t("contact.type"), other: t("contact.type.other"), what: t("contact.what"), consent: t("contact.consent"), privacy: t("contact.privacy"), submit: t("contact.submit"), nosave: t("contact.nosave"), errConsent: t("contact.err.consent"), errName: t("contact.err.name"), errRate: t("contact.err.rate"), errGeneric: t("contact.err.generic"), errCheck: t("contact.err.check"), unavailable: t("contact.unavailable") };
   return (
@@ -46,30 +49,34 @@ export function ContactPage({ t, lang, chatAvailable, action, waitlist }: { t: S
       </Section>
       <Section id="email" title={t("contact.addr.title")}>
         <p className="max-w-2xl text-base text-muted">{t("contact.addr.sub")}</p>
-        <dl className="mt-4 grid max-w-2xl gap-4" data-part="addresses">
-          {ADDRESS_KEYS.map((key) => (
-            <div key={key} className="rounded-xl border border-line bg-surface p-4">
-              <dt className="text-sm font-semibold text-muted">{t(`contact.addr.${key}`)}</dt>
-              <dd className="mt-1">
+        <dl className="v9 mail9" data-part="addresses">
+          {ADDRESS_KEYS.map((key) => {
+            const Icon = ADDRESS_ICON[key] ?? MessageCircle;
+            return (
+            <div key={key} className="mail9-row">
+              <Icon width="22" height="22" aria-hidden="true" />
+              <dt>{t(`contact.addr.${key}`)}</dt>
+              <dd>
                 <EmailAddress address={ADDRESSES[key]} words={emailWords(t)} />
                 {key === "privacy" ? <p className="mt-2 text-sm text-muted">{t("contact.addr.privacy.note", { requests: RESPONSE_DAYS.requests, withdrawal: RESPONSE_HOURS.withdrawal, grievances: RESPONSE_DAYS.grievances })}</p> : null}
               </dd>
             </div>
-          ))}
+            );
+          })}
         </dl>
       </Section>
       <Section id="who" title={t("contact.who.title")}>
-        <dl className="grid max-w-2xl gap-4" data-part="who">
-          <div className="rounded-xl border border-line bg-surface p-4">
-            <dt className="text-sm font-semibold text-muted">{t("contact.who.legal")}</dt>
-            <dd className="mt-1 text-base">{CONTACT_FACTS.legalName}</dd>
+        <dl className="v9 who9" data-part="who">
+          <div>
+            <dt>{t("contact.who.legal")}</dt>
+            <dd>{CONTACT_FACTS.legalName}</dd>
           </div>
-          <div className="rounded-xl border border-line bg-surface p-4">
-            <dt className="text-sm font-semibold text-muted">{t("contact.who.address")}</dt>
-            <dd className="mt-1 text-base">{CONTACT_FACTS.udyamAddress ?? BUSINESS.address}</dd>
+          <div>
+            <dt>{t("contact.who.address")}</dt>
+            <dd>{CONTACT_FACTS.udyamAddress ?? BUSINESS.address}</dd>
           </div>
           {CONTACT_FACTS.phone ? (
-            <div className="rounded-xl border border-line bg-surface p-4">
+            <div>
               <dt className="text-sm font-semibold text-muted">{t("contact.who.phone")}</dt>
               <dd className="mt-1 text-base">{CONTACT_FACTS.phone}</dd>
             </div>

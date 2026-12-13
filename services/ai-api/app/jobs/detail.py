@@ -128,6 +128,18 @@ def finds_out_of(kind: str, meta: dict[str, Any] | None) -> list[dict[str, Any]]
     return [{"key": key, "enabled": given.get(key) is True} for key in catalogue.FINDS_OUT.get(kind, ())]
 
 
+def qualification_of(runtime: Any, kind: str, meta: dict[str, Any] | None) -> dict[str, Any] | None:
+    """The job's own questions and rule (docs/contracts/qualification.md), or None while QUALIFICATION is off and for a job that never asks (null = draw nothing). `limits` is what the page needs to build the form."""
+    from app.qualification import models as q
+
+    if not getattr(getattr(runtime, "jobs", None), "qualification", False) or kind not in q.KINDS:
+        return None
+    config = q.parse_or_empty(meta.get("qualification") if meta else None)
+    doc = config.as_document()
+    return {"questions": doc.get("questions", []), "rule": doc.get("rule"),
+            "limits": {"max_questions": q.MAX_QUESTIONS, "max_options": q.MAX_OPTIONS, "max_conditions": q.MAX_CONDITIONS, "types": ["choice", "number", "yesno", "text"], "operators": ["equals", "in", "at_least", "at_most"], "results": list(q.RESULTS)}}
+
+
 def meta_of(runtime: Any, token: str, tenant_id: uuid.UUID, kind: str) -> dict[str, Any] | None:
     trust = getattr(getattr(runtime, "jobs", None), "trust", None)
     if trust is None:
@@ -159,6 +171,7 @@ def build(runtime: Any, ctx: Any, kind: str) -> dict[str, Any] | None:
         "settings": catalogue.view(kind, env),
         "effect": {"inputs": {"who": None, "event_at": None, "booked_at": None}},
         "finds_out": finds_out_of(kind, meta),
+        "qualification": qualification_of(runtime, kind, meta),
         "faqs": [{"id": f["id"], "question": f["question"], "answer": f["answer"]} for f in faqs],
         "results": results.results_of(env, kind),
         "failure": {"code": fix["code"], "params": {"count": fix.get("count", 0)}, "items": []} if isinstance(fix, dict) else None,
