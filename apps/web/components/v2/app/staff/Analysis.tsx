@@ -48,11 +48,11 @@ function DayBars({ title, rows, unit, part }: { title: string; rows: { day: stri
   return (
     <section className="sc-card sc-pad sc-chart" aria-label={title} data-part={part}>
       <h2 className="sc-h2">{title}</h2>
-      <div className="sc-bars" aria-hidden="true" style={{ gridTemplateColumns: `repeat(${rows.length}, minmax(0, 1fr))` }}>
+      <div className="sc-bars" aria-hidden="true">
         {rows.map((r) => (
           <span key={r.day} className="sc-bar" title={`${shortDay(r.day)}: ${r.value} ${unit}`}>
             <i style={{ height: `${Math.round((r.value / top) * 100)}%` }} />
-            {r.second !== undefined ? <i className="sc-bar2" style={{ height: `${Math.round((r.second / top) * 100)}%` }} /> : null}
+            {r.second !== undefined ? <i data-second="" style={{ height: `${Math.round((r.second / top) * 100)}%` }} /> : null}
           </span>
         ))}
       </div>
