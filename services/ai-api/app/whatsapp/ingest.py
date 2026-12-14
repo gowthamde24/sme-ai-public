@@ -20,7 +20,7 @@ from app.suppression.keys import PHONE, KeyRing
 from app.tenancy.repository import TokenRejected
 from app.whatsapp import optout
 from app.whatsapp.repository import WhatsAppRepository
-from app.whatsapp.webhook import Event, Inbound, Status
+from app.whatsapp.webhook import AccountEvent, Event, Inbound, PhoneMessage, Status
 
 logger = logging.getLogger("app.whatsapp.ingest")
 
@@ -47,6 +47,7 @@ class IngestResult:
     optouts: int = 0
     statuses: int = 0
     duplicates: int = 0
+    phone: int = 0   # coexistence: messages the shop sent from its phone, and Meta switching a number off or on
     ignored: int = 0  # unknown number, gate closed, unknown message
     outcomes: dict[str, int] = field(default_factory=dict)
 
@@ -55,11 +56,12 @@ class IngestResult:
 
 
 class WhatsAppIngest:
-    def __init__(self, repository: WhatsAppRepository, session: TokenSource, key_ring: KeyRing, outcomes: OutcomeRecorder | None = None) -> None:
+    def __init__(self, repository: WhatsAppRepository, session: TokenSource, key_ring: KeyRing, outcomes: OutcomeRecorder | None = None, *, coexistence: bool = False) -> None:
         self._repository = repository
         self._session = session
         self._keys = key_ring
         self._outcomes = outcomes   # job DM: the outcome of a follow-up, read from the customer's reply
+        self._coexistence = coexistence   # WHATSAPP_COEXISTENCE: off, the phone's messages and Meta's account events are ignored
 
     def handle(self, events: list[Event]) -> IngestResult:
         result = IngestResult()
@@ -69,15 +71,55 @@ class WhatsAppIngest:
             except TokenRejected:
                 self._session.invalidate()
                 self._one(event, result)  # once more with a fresh sign-in; a second refusal raises
-        logger.info("whatsapp webhook handled: stored=%d optouts=%d statuses=%d duplicates=%d ignored=%d", result.stored, result.optouts, result.statuses, result.duplicates, result.ignored)
+        logger.info("whatsapp webhook handled: stored=%d optouts=%d statuses=%d duplicates=%d phone=%d ignored=%d", result.stored, result.optouts, result.statuses, result.duplicates, result.phone, result.ignored)
         return result
 
     def _one(self, event: Event, result: IngestResult) -> None:
+        if isinstance(event, (PhoneMessage, AccountEvent)) and not self._coexistence:
+            result.ignored += 1
+            return
         token = self._session.token()
         if isinstance(event, Inbound):
             self._inbound(token, event, result)
         elif isinstance(event, Status):
             self._status(token, event, result)
+        elif isinstance(event, PhoneMessage):
+            self._phone(token, event, result)
+        else:
+            answer = self._repository.ingest_account_event(token, {"p_waba_id": event.waba_id, "p_event": event.event})
+            self._counted(str(answer.get("outcome")), ("applied",), result)
+
+    def _counted(self, outcome: str, done: tuple[str, ...], result: IngestResult) -> None:
+        result.count(outcome)
+        if outcome in done:
+            result.phone += 1
+        elif outcome == "duplicate":
+            result.duplicates += 1
+        else:
+            result.ignored += 1
+
+    def _phone(self, token: str, event: PhoneMessage, result: IngestResult) -> None:
+        digits = "".join(ch for ch in event.to if ch.isdigit())
+        phone_key = self._keys.key_for(PHONE, "+" + digits) if event.original is None else None
+        if event.original is None and phone_key is None:
+            result.ignored += 1
+            result.count("bad_number")
+            return
+        answer = self._repository.ingest_phone_message(
+            token,
+            {
+                "p_phone_number_id": event.phone_number_id,
+                "p_wamid": event.wamid,
+                "p_to": digits or None,
+                "p_kind": event.kind if re.fullmatch(r"[a-z_]{2,30}", event.kind) else "unsupported",
+                "p_text": clean_text(event.text),
+                "p_sent_at": event.sent_at.isoformat() if event.sent_at else None,
+                "p_phone_hmac": phone_key,
+                "p_original": event.original,
+                **({"p_waba_id": event.only_account} if event.only_account is not None else {}),
+            },
+        )
+        self._counted(str(answer.get("outcome")), ("stored", "noted", "updated"), result)
 
     def _inbound(self, token: str, event: Inbound, result: IngestResult) -> None:
         digits = "".join(ch for ch in event.sender if ch.isdigit())
