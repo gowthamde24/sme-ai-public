@@ -45,6 +45,7 @@ import { turnOnAssistantAction } from "./ask-switch-actions";
 import { boundTaskActions } from "./tasks-bound";
 import { topupLayoutBanner } from "./topup-banner";
 import { readAccessCached, readAgentsCached } from "./today-read";
+import type { WhyOff } from "@/lib/api/today";
 
 /**
  * The layout of one workspace. It draws nothing of its own: the frame is drawn by the layout of /app, which cannot know which workspace the address is in, so this one reads
@@ -69,13 +70,15 @@ export default async function TenantLayout({ children, params }: LayoutProps<"/a
   const videoP = asked !== null && asked.tenantId.toLowerCase() === tenantId.toLowerCase() ? demoVideoAllowed(token, tenantId) : Promise.resolve(false);
   const readP = valid ? timed("frame_data", () => readFrameData(token, tenantId, lang)) : Promise.resolve(NO_FRAME_DATA);
   const accessP: Promise<Access> = valid ? workspaceAccess(token, tenantId) : Promise.resolve({ readOnly: false as const });
-  const availabilityP: Promise<Availability> = valid ? assistantAvailability(token, tenantId) : Promise.resolve("not_available" as const);
+  const stateP: Promise<{ availability: Availability; whyOff: WhyOff }> = valid ? assistantAvailability(token, tenantId) : Promise.resolve({ availability: "not_available", whyOff: null });
+  const availabilityP: Promise<Availability> = stateP.then((s) => s.availability);
   // the 403 page for a MOVE inside the app to a part the business type does not have (job CL; a typed address is judged by template.tsx): made here, in the person's language, and drawn by the gate only when needed
   const dict = appDict(lang) as Record<string, string>;
   const labels = Object.fromEntries(Object.entries(dict).filter(([k]) => k.startsWith("problem.")));
   const t = appT(lang);
   // a switched-off assistant (first run: the workspace's own switch starts off): the Owner and Admin get the button that turns it on, everyone else is told whom to ask
-  const mayTurnOnP = availabilityP.then((a) => a === "switched_off" && mayTurnOn(token, tenantId));
+  // "Turn on" only where it can work: the workspace's own switch (not the system's, not a workspace the assistant is not open for yet)
+  const mayTurnOnP = stateP.then((s) => s.availability === "switched_off" && s.whyOff !== "platform_off" && s.whyOff !== "not_open_for_workspace" && mayTurnOn(token, tenantId));
   const doItP = accessP.then((a) => (valid && !a.readOnly ? doItFor(token, tenantId, dict) : null));
   // the guided demo (GUIDED_DEMO): only in a workspace that says it is a DEMO one, for its Owner and Admins
   const demoRoutesP = Promise.all([videoP, readP]).then(([v, r]) => (guidedDemo() && !v && valid ? demoRoutesFor(token, tenantId, r.pack?.modules ?? null) : null));
@@ -83,7 +86,7 @@ export default async function TenantLayout({ children, params }: LayoutProps<"/a
   const url = browserVoice() && valid ? voiceSocketUrl(publicApiBase(), tenantId) : null;
   const voiceP = url ? voiceFor(token, tenantId, lang, dict, url) : Promise.resolve(null);
   const topupP = videoP.then((v) => (valid && !v ? topupLayoutBanner({ token, tenantId, lang }) : null));
-  const [video, read, access, availability, canTurnOn, doIt, demoRoutes, voice, topupBanner] = await timed("layout_reads", () => Promise.all([videoP, readP, accessP, availabilityP, mayTurnOnP, doItP, demoRoutesP, voiceP, topupP]));
+  const [video, read, access, availability, canTurnOn, doIt, demoRoutes, voice, topupBanner, assistantState] = await timed("layout_reads", () => Promise.all([videoP, readP, accessP, availabilityP, mayTurnOnP, doItP, demoRoutesP, voiceP, topupP, stateP]));
   mark("tenant_layout_done");
   if (asked !== null && video && !asked.stage) redirect(videoHref(tenantId));
   const data = video ? { ...read, live: false } : read;
@@ -117,7 +120,7 @@ export default async function TenantLayout({ children, params }: LayoutProps<"/a
       {/* the notice at 80 and 100 percent of the minutes or messages (night 4, TOPUP_SCREENS): markup only, nothing when the flag is off */}
       {topupBanner}
       {/* ONE conversation for the workspace (job DQ part 0): Today's card and the floating panel of the other screens read the same thread */}
-      <AskProvider lang={lang} base={`/app/tenants/${tenantId}`} words={askWords} chipWords={chipWords} availability={availability} voice={voice} readOnly={access.readOnly} doIt={voice ? null : doIt} turnOn={turnOn}>
+      <AskProvider lang={lang} base={`/app/tenants/${tenantId}`} words={askWords} chipWords={chipWords} availability={availability} voice={voice} readOnly={access.readOnly} doIt={voice ? null : doIt} turnOn={turnOn} whyOff={assistantState.whyOff}>
         {/* the way back, at the top of a sub-page (one pattern: lib/nav/back-parent.ts names the pages; the path is the proxy's header) */}
         {dictationEverywhere() ? <DictationAttach /> : null}
         <BackTop path={backPath} base={`/app/tenants/${tenantId}`} words={backWords} />
@@ -235,12 +238,16 @@ async function mayTurnOn(accessToken: string, tenantId: string): Promise<boolean
 }
 
 /** Whether the assistant can be asked right now, and if not why. A read that fails says "not available": the orb is left out rather than shown with nothing behind it. */
-async function assistantAvailability(accessToken: string, tenantId: string): Promise<Availability> {
+async function assistantAvailability(accessToken: string, tenantId: string): Promise<{ availability: Availability; whyOff: WhyOff }> {
   try {
-    const state = (await readAgentsCached(accessToken, tenantId)).find((a) => a.agent === "main")?.state;
-    return state === "idle" || state === "working" ? "live" : state === "switched_off" ? "switched_off" : "not_available";
+    const main = (await readAgentsCached(accessToken, tenantId)).find((a) => a.agent === "main");
+    const state = main?.state;
+    const whyOff = main?.why_off ?? null;
+    // a reason the API names (not open for this workspace, off for the whole system) is said by the off line, so the line is drawn even when the helper is "not available"
+    const availability: Availability = state === "idle" || state === "working" ? "live" : state === "switched_off" || whyOff !== null ? "switched_off" : "not_available";
+    return { availability, whyOff: availability === "live" ? null : whyOff };
   } catch {
-    return "not_available";
+    return { availability: "not_available", whyOff: null };
   }
 }
 
