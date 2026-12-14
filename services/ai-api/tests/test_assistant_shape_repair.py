@@ -208,3 +208,10 @@ def test_an_answer_that_only_left_out_waiting_items_survives_a_repair_that_is_cu
     assert runner._judge(first, "en", set(), 2) == prompts.NOTE_REPAIR_COMPLETE
     held = runner._held
     assert held is not None and held.text.startswith(PLAIN_WORDS["en"]) and WAITING_ALSO["en"] in held.text and "Customer 2" in held.text
+
+
+def test_the_live_talk_reply_may_use_700_tokens_and_the_phone_keeps_400() -> None:
+    from app.browser_voice.runtime import LIVE_TALK_REPLY_MAX_TOKENS
+    from app.conversation.providers import REPLY_MAX_TOKENS
+
+    assert LIVE_TALK_REPLY_MAX_TOKENS == 700 and REPLY_MAX_TOKENS == 400
