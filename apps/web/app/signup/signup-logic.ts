@@ -102,6 +102,10 @@ export async function runSignUp(
       case "over_email_send_rate_limit":
       case "over_request_rate_limit":
         return { ok: false, error: "too_many_signups" };
+      // the Auth server takes no new accounts (its own switch, or e-mail sign-up off): say that sign-up is not open, not "check your details" (sign-up walk, 14 Dec 2026)
+      case "signup_disabled":
+      case "email_provider_disabled":
+        return { ok: false, error: "closed" };
       default:
         return error.status === 429
           ? { ok: false, error: "too_many_signups" }

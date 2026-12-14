@@ -288,14 +288,14 @@
   }
  },
  "signup.err.invalid": {
-  "en": "Check your name, email address and business name, then try again.",
-  "te": "మీ పేరు, ఈమెయిల్ చిరునామా, వ్యాపారం పేరు సరిచూసి మళ్లీ ప్రయత్నించండి.",
-  "hi": "अपना नाम, ईमेल पता और व्यवसाय का नाम जाँचें, फिर दोबारा कोशिश करें।",
-  "kn": "ನಿಮ್ಮ ಹೆಸರು, ಇಮೇಲ್ ವಿಳಾಸ ಮತ್ತು ವ್ಯವಹಾರದ ಹೆಸರನ್ನು ಪರಿಶೀಲಿಸಿ, ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "en": "Check your e-mail address, then try again.",
+  "te": "మీ ఇ-మెయిల్ అడ్రస్ చూసి మళ్ళీ ట్రై చేయండి.",
+  "hi": "अपना ई-मेल पता देखकर फिर से कोशिश करें।",
+  "kn": "ನಿಮ್ಮ ಇ-ಮೇಲ್ ಅಡ್ರೆಸ್ ನೋಡಿ ಮತ್ತೆ ಟ್ರೈ ಮಾಡಿ.",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "setup.type.textiles": {
