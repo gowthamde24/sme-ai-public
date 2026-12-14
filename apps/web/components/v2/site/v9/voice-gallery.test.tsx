@@ -98,7 +98,7 @@ describe("the section", () => {
       expect(out, lang).toContain('id="all-voices"');
       expect(out, lang).not.toMatch(/v9\.vg\.|<audio|\.mp3|data-voice/);
       expect(out.match(/<button/g), lang).toHaveLength(1);
-      expect(out, lang).toContain("AI");
+      expect(out, lang).toContain(lang === "kn" ? "ಎಐ" : "AI"); // Kannada in Kannada letters (owner, 14 Dec 2026)
     }
   });
 });
