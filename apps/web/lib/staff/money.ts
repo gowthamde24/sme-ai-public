@@ -12,8 +12,8 @@ import type { StaffRole } from "./types";
 
 /**
  * The Money panel of one business (planner's P0 item 2, 13 Dec 2026; the routes exist: docs/contracts/admin-console.md phase 2): its wallet statement (owner, support, finance; the same shape as the Owner's own), its invoices
- * this year (the register filtered by the business's name) with Resend and Credit note, and Take back credits (owner, finance: ₹1 to ₹3,000, typed twice, a reason in words, a fresh authenticator code, one key per press).
- * SERVER ONLY.
+ * this year (the register filtered by the business's name) with Resend and Credit note, and Take back credits (owner, finance: ₹1 to ₹3,000, typed twice, a reason in words, one key per press).
+ * No authenticator code per action (asked at sign-in only, owner 14 Dec 2026). SERVER ONLY.
  */
 const enc = encodeURIComponent;
 const on = () => staffConsole() === "on";

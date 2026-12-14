@@ -1,7 +1,7 @@
 /** The words of the item-2 buttons (staff console, English). */
 export const CTL = {
   sectionTitle: "Controls",
-  sectionNote: "Each change asks for a reason, goes into the audit trail, and needs your authenticator code again.",
+  sectionNote: "Each change asks for a reason and goes into the audit trail.",
   ownerOnly: "Only the owner can change these.",
   notOnTitle: "Controls are not switched on yet",
   notOnBody: "They wait for their switch on the server (ADMIN_ACTIONS). Nothing is wrong.",
@@ -44,11 +44,6 @@ export const CTL = {
   cancel: "Cancel",
   done: "Done. It is in the audit trail.",
   ok: "OK",
-  codeTitle: "Enter your authenticator code again",
-  codeIntro: "This change needs a fresh code. Enter the 6 digits from your authenticator app.",
-  codeLabel: "6-digit code",
-  codeGo: "Confirm",
-  codeWrong: "That code did not work. Check it and try again.",
   fail: {
     reason_required: "Choose a reason and say what happened in a few words.",
     confirm_mismatch: "What you typed does not match. Type it exactly as shown.",
@@ -64,6 +59,7 @@ export const CTL = {
     not_found: "Not switched on yet, or not found.",
     invalid: "Something in the form is not right. Check each box.",
     unavailable: "That did not go through. Try again in a minute.",
+    second_confirm_required: "Sign in to the console again, then try once more.",
   } as Record<string, string>,
   // team page
   teamTitle: "Team",

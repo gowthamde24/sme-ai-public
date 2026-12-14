@@ -3,9 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const controlAction = vi.fn();
-const confirmCodeAction = vi.fn();
 vi.mock("@/app/staff/control-actions", () => ({ controlAction: (...a: unknown[]) => controlAction(...a) }));
-vi.mock("@/app/staff/actions", () => ({ confirmCodeAction: (...a: unknown[]) => confirmCodeAction(...a) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }), usePathname: () => "/staff" }));
 // the dialog is its own chunk in the page (control-dialog.tsx); here it is there at once
 vi.mock("next/dynamic", async () => { const m = await import("@/components/v2/app/staff/control-dialog"); return { default: () => m.ControlDialog }; });
@@ -29,7 +27,6 @@ const errOf = (run: () => unknown) => {
 afterEach(() => {
   cleanup();
   controlAction.mockReset();
-  confirmCodeAction.mockReset();
 });
 
 describe("the controls answer (C1's admin-console-plus.md)", () => {
@@ -101,7 +98,7 @@ describe("the panel and the Team page", () => {
 });
 
 describe("the dialog", () => {
-  it("checks the typed confirmation before sending, then asks for the code and sends the SAME request again", async () => {
+  it("checks the typed confirmation before sending; asks for no code (owner 14 Dec 2026): a stray second_confirm_required says to sign in again, and the retry is the SAME request", async () => {
     render(<ControlButton label="Archive" title="Archive" request={{ kind: "archive", tenantId: T }} confirm="Sample Bricks" minWords={20} />);
     fireEvent.click(screen.getByRole("button", { name: "Archive" }));
     fireEvent.click(screen.getByLabelText("The business asked me to look"));
@@ -111,11 +108,12 @@ describe("the dialog", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("does not match");
     expect(controlAction).not.toHaveBeenCalled();
     controlAction.mockResolvedValueOnce({ ok: false, failure: "second_confirm_required" }).mockResolvedValueOnce({ ok: true, data: { controls: null } });
-    confirmCodeAction.mockResolvedValue({ ok: true });
     fireEvent.change(screen.getByLabelText("Type Sample Bricks to confirm"), { target: { value: "Sample Bricks" } });
     fireEvent.submit(screen.getByRole("dialog").querySelector("form")!);
-    fireEvent.change(await screen.findByLabelText("6-digit code"), { target: { value: "123456" } });
-    fireEvent.submit(screen.getByRole("dialog"));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Sign in to the console again, then try once more."));
+    expect(screen.queryByLabelText("6-digit code")).toBeNull();
+    expect(screen.getByRole("dialog")).not.toHaveTextContent(/authenticator/i);
+    fireEvent.submit(screen.getByRole("dialog").querySelector("form")!);
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("audit trail"));
     expect(controlAction).toHaveBeenCalledTimes(2);
     expect(controlAction.mock.calls[1]).toEqual(controlAction.mock.calls[0]);
