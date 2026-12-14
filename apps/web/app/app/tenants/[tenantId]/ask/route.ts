@@ -9,7 +9,7 @@ import { fetchQuote } from "@/lib/api/quotes";
 import { requireUser } from "@/lib/auth/session";
 
 import { fromThisSite, ndjsonResponse } from "./ask-response";
-import { knownCode, toAskEvents, type QuoteLookup } from "./ask-stream";
+import { refusalCode, toAskEvents, type QuoteLookup } from "./ask-stream";
 import { appT } from "@/i18n/app";
 import { getLang } from "@/i18n/get-lang";
 import { politeSentence } from "@/lib/lead-finder/types";
@@ -89,7 +89,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const events = browserVoice()
     ? toAskEvents(turnOrMessage(user.accessToken, tenantId, { messageId, conversationId: typeof conversationId === "string" ? conversationId : null, text, ...(language ? { language } : {}), ...(attachmentIds.length > 0 ? { attachmentIds } : {}) }), base, enquiryOfQuote, { individuals: await individualsWords(language) })
     : toAskEvents(sendAssistantMessage(user.accessToken, tenantId, { messageId, conversationId: typeof conversationId === "string" ? conversationId : undefined, text }), base, enquiryOfQuote);
-  return ndjsonResponse(events, (error) => (error instanceof ApiRequestError ? (error.status === 403 ? "forbidden" : knownCode(error.code)) : undefined));
+  return ndjsonResponse(events, (error) => (error instanceof ApiRequestError ? (error.status === 403 ? "forbidden" : refusalCode(error.code, error.extra?.payer === true)) : undefined));
 }
 
 /** The reply to a Lead Finder search that names people (C1 #319: 422 `individuals_not_allowed`, any business type): the API's polite sentence as it is; ours (in the chat's language, else the person's) only when it gave none. */
