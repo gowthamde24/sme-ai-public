@@ -21,7 +21,7 @@ describe("CallingRules: one block, one set of words, four languages", () => {
       rows.forEach((row, i) => expect(row).toHaveTextContent(dict[`calling.rules.${i + 1}`]));
       expect(rows[1]).toHaveTextContent("10:00");
       expect(rows[1]).toHaveTextContent("21:00");
-      expect(rows[5]).toHaveTextContent("DND/DLT");
+      expect(rows[5]).toHaveTextContent(lang === "kn" ? "ಡಿಎನ್‌ಡಿ/ಡಿಎಲ್‌ಟಿ" : "DND/DLT"); // Kannada in Kannada letters (owner, 14 Dec 2026)
       const more = screen.getByRole("link", { name: dict["calling.rules.more"] });
       expect(more).toHaveAttribute("href", CALLING_RULES_HREF);
       expect(CALLING_RULES_HREF).toBe("/acceptable-use");

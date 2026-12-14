@@ -27,3 +27,8 @@ City or town
 PIN code
 <text label="PIN code" maxlength=6 inputmode=numeric autocomplete=postal-code>
 [button type=submit: Save billing details]
+summary: Have a code?
+form:
+Code
+<text name=code label="Code" required maxlength=24 autocomplete=off>
+[button type=submit: Add the credit]

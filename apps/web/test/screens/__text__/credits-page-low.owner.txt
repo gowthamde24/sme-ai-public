@@ -22,3 +22,8 @@ Minutes are billed minutes, counted in 30-second blocks. [Open your AI team](/ap
 - Calls are billed in 30-second blocks
 - Calls you receive cost the same as calls we make
 - Testing is free
+summary: Have a code?
+form:
+Code
+<text name=code label="Code" required maxlength=24 autocomplete=off>
+[button type=submit: Add the credit]
