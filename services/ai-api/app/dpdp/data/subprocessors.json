@@ -1,7 +1,7 @@
 {
  "$comment": "Job DQ (DPDP): the companies that process personal data for Stack19, as data. The country is where the service processes or stores the data. First draft: the owner checks each line against the provider's current terms (docs/runbooks/dpdp-owner-checklist.md).",
- "version": "2026-11-29",
- "updated_on": "2026-11-29",
+ "version": "2026-12-11",
+ "updated_on": "2026-12-11",
  "wording": "draft",
  "subprocessors": [
   {
@@ -46,10 +46,10 @@
   },
   {
    "id": "meta_whatsapp",
-   "name": "Meta (WhatsApp, lead ads, and the Connect with Facebook sign-up)",
-   "purpose": "Delivers WhatsApp messages between your business and your customers, hands us the lead forms of your Facebook and Instagram ads, and signs you in to connect your WhatsApp number",
+   "name": "Meta (WhatsApp, lead ads, advert measurement, and the Connect with Facebook sign-up)",
+   "purpose": "Delivers WhatsApp messages between your business and your customers, hands us the lead forms of your Facebook and Instagram ads, and signs you in to connect your WhatsApp number; and, only for a visitor of our website who ticked the box, learns that they joined our early-access list so that we can measure our adverts",
    "country": "Global (Meta's data centres)",
-   "data": "Customers' phone numbers and the messages, the answers on your lead forms, and your Facebook sign-in when you connect WhatsApp",
+   "data": "Customers' phone numbers and the messages, the answers on your lead forms, and your Facebook sign-in when you connect WhatsApp; for a website visitor who ticked the box, a scrambled form of their e-mail and phone number, the page address, the browser description and Meta's own advert identifiers",
    "link": "https://www.whatsapp.com/legal/business-data-processing-terms"
   },
   {
