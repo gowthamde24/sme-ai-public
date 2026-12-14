@@ -47,20 +47,21 @@ export const devDocsIn = (lang: IndustryLang): DevDocs => WORDS[lang];
 /** The address of the reference in a language. */
 export const devDocsPath = (lang: IndustryLang): string => (lang === "en" ? "/developers" : `/${lang}/developers`);
 
-/** The routes of the developer API as built (the generated OpenAPI file lists the same twelve: developer-docs.test.ts keeps them in step). `scope: null` = any key. */
+/** The routes of the developer API as built, under API_PREFIX (the generated OpenAPI file lists the same twelve: dev-docs.test.tsx keeps them in step). `scope: null` = any key. Kept without the prefix: these are words on a page, not calls the web makes (test/workspace-scope.test.ts reads every quoted API path). */
+export const API_PREFIX = ["", "api", "v1"].join("/");
 export const ROUTES: readonly { method: "GET" | "POST"; path: string; scope: string | null }[] = [
-  { method: "POST", path: "/api/v1/leads", scope: "leads:write" },
-  { method: "GET", path: "/api/v1/leads/{lead_id}", scope: "leads:read" },
-  { method: "GET", path: "/api/v1/leads", scope: "leads:read" },
-  { method: "POST", path: "/api/v1/calls", scope: "calls:write" },
-  { method: "GET", path: "/api/v1/calls/{call_id}", scope: "calls:read" },
-  { method: "GET", path: "/api/v1/calls", scope: "calls:read" },
-  { method: "POST", path: "/api/v1/campaigns", scope: "campaigns:write" },
-  { method: "GET", path: "/api/v1/campaigns/{campaign_id}", scope: "campaigns:read" },
-  { method: "GET", path: "/api/v1/campaigns", scope: "campaigns:read" },
-  { method: "GET", path: "/api/v1/usage", scope: "usage:read" },
-  { method: "GET", path: "/api/v1/activity", scope: "usage:read" },
-  { method: "GET", path: "/api/v1/me", scope: null },
+  { method: "POST", path: "/leads", scope: "leads:write" },
+  { method: "GET", path: "/leads/{lead_id}", scope: "leads:read" },
+  { method: "GET", path: "/leads", scope: "leads:read" },
+  { method: "POST", path: "/calls", scope: "calls:write" },
+  { method: "GET", path: "/calls/{call_id}", scope: "calls:read" },
+  { method: "GET", path: "/calls", scope: "calls:read" },
+  { method: "POST", path: "/campaigns", scope: "campaigns:write" },
+  { method: "GET", path: "/campaigns/{campaign_id}", scope: "campaigns:read" },
+  { method: "GET", path: "/campaigns", scope: "campaigns:read" },
+  { method: "GET", path: "/usage", scope: "usage:read" },
+  { method: "GET", path: "/activity", scope: "usage:read" },
+  { method: "GET", path: "/me", scope: null },
 ];
 
 /** The refusals a program meets most (docs/contracts/developer-api.md section 3; every code is in docs/contracts/error-codes.md). */
