@@ -28,8 +28,8 @@ export type ControlButtonProps = {
 };
 
 /**
- * One button of work order item 2 and its dialog: the reason (a code from the list and ALWAYS words: C1's doc), any extra boxes, the typed confirmation for the dangerous ones, then the authenticator code when the API asks for a
- * fresh one (403 second_confirm_required), sending the SAME request again. A refusal is a plain sentence. Escape or a click outside closes it; focus goes to the first box and to the code box at that step.
+ * One button of work order item 2 and its dialog: the reason (a code from the list and ALWAYS words: C1's doc), any extra boxes, the typed confirmation for the dangerous ones.
+ * No authenticator code per action (asked at sign-in only, owner 14 Dec 2026). A refusal is a plain sentence. Escape or a click outside closes it; focus goes to the first box.
  */
 export function ControlButton(props: ControlButtonProps) {
   const [open, setOpen] = useState(false);

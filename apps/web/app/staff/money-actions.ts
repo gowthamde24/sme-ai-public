@@ -7,7 +7,7 @@ import { apiDebit, apiResend } from "@/lib/staff/money";
 import { REASONS, wordsProblem } from "@/lib/staff/reasons";
 import { type Failure, attempt } from "@/lib/staff/source";
 
-/** The Money panel's actions (owner, finance for taking credits back; owner, support, finance for resending an invoice). Checked here again; the API asks for a fresh authenticator code (403 second_confirm_required). */
+/** The Money panel's actions (owner, finance for taking credits back; owner, support, finance for resending an invoice). Checked here again. No authenticator code per action (asked at sign-in only, owner 14 Dec 2026). */
 export type MoneyOutcome = { ok: true; text: string } | { ok: false; failure: Failure | "limit" | "mail" };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const reasonOk = (code: unknown, text: unknown): text is string => typeof code === "string" && typeof text === "string" && REASONS.some((r) => r.code === code) && wordsProblem(code, text.trim()) === null && text.trim().length >= 3;

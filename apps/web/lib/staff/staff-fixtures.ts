@@ -143,10 +143,8 @@ export interface MockState {
   paused: string[];
   /** Paise credited per tenant in this mock session (the 30-day limit). */
   credited: Record<string, number>;
-  /** Until this time (ms) a fresh authenticator code counts. */
-  fresh: number;
 }
-export const EMPTY_MOCK: MockState = { tickets: {}, paused: [], credited: {}, fresh: 0 };
+export const EMPTY_MOCK: MockState = { tickets: {}, paused: [], credited: {} };
 
 export const ticketId = (i: number): string => `10000000-0000-4000-8000-00000000000${i}`;
 export const ticketIndex = (id: string): number | null => {

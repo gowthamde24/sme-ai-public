@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const inboxAction = vi.fn();
 vi.mock("@/app/staff/inbox-actions", () => ({ inboxAction: (...a: unknown[]) => inboxAction(...a) }));
-vi.mock("@/app/staff/actions", () => ({ searchStaffAction: vi.fn(), confirmCodeAction: vi.fn() }));
+vi.mock("@/app/staff/actions", () => ({ searchStaffAction: vi.fn() }));
 vi.mock("@/app/staff/control-actions", () => ({ controlAction: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }), usePathname: () => "/staff/contacts" }));
 
