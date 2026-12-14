@@ -31,6 +31,7 @@ import { PromoBox } from "@/components/v2/app/billing/PromoBox";
 import { promoAnswerOf } from "@/lib/billing/promo";
 import { saveBillingAddressAction } from "./billing-address-actions";
 import { cancelPlanAction, confirmPlanAction, confirmTopupAction, createFirstPlanOrderAction, startPlanAction, createPlanOrderAction, createTopupAction, failTopupAction, loadStatementAction, loadStatementRangeAction, checkPaymentsAction } from "./credits-actions";
+import { siteLaunched } from "@/lib/launch/launch";
 
 export const dynamic = "force-dynamic";
 
@@ -60,7 +61,11 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
   const q = await searchParams;
   const promo = tenant.role === "owner" ? <PromoBox words={wordsFor(lang, ["promo."])} action={redeemPromoAction.bind(null, tenantId)} answer={promoAnswerOf(q.promo)} credit={typeof q.credit === "string" ? q.credit.slice(0, 20) : ""} /> : null;
   // free early access (EARLY_ACCESS=1): nothing to pay, no balance, no top-up, no plan to pick; a link that still points here says so
-  if (earlyAccess()) return (<main className={pageMain} lang={lang}><PageTop title={t("ea.title")} sub={t("ea.body")} />{promo}</main>);
+  // after the LAUNCH button there is no "early access": the same calm page says payments open soon (nothing to pay, no payment button either way)
+  if (earlyAccess()) {
+    const launched = await siteLaunched();
+    return (<main className={pageMain} lang={lang}><PageTop title={t(launched ? "ea.soon.title" : "ea.title")} sub={t(launched ? "ea.soon.body" : "ea.body")} />{promo}</main>);
+  }
   const base = `/app/tenants/${tenantId}`;
   // CALLS_PANEL: "How calls are billed" (rows tagged Draft until the owner confirms them)
   const facts = callsPanel() ? <CallBillingFacts words={wordsFor(lang, ["cpn.bill."])} /> : null;

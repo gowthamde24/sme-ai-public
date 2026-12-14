@@ -115,3 +115,15 @@ describe("Billing as tabs", () => {
     expect(part("billing-details")).toHaveTextContent("We could not do that just now");
   });
 });
+
+describe("no payment provider ready (C1, 14 Dec 2026: every payment start would answer 503)", () => {
+  it("the Owner sees one calm sentence and no payment button; with a ready provider, Add credits as before", () => {
+    page("overview", { options: { ...OPTIONS, mode: "live", checkoutReady: false } });
+    expect(part("payments-soon")).toHaveTextContent("Payments open soon");
+    expect(screen.queryByRole("button", { name: /add credits|add money|pay/i })).toBeNull();
+    cleanup();
+    page("overview");
+    expect(document.querySelector('[data-part="payments-soon"]')).toBeNull();
+  });
+});
+
