@@ -18008,15 +18008,15 @@
   }
  },
  "v9.v2.works.dev": {
-  "en": "Developers can connect with Zapier, Make or n8n.",
-  "te": "డెవలపర్లు Zapier, Make లేదా n8n తో కనెక్ట్ చేయవచ్చు.",
-  "hi": "डेवलपर Zapier, Make या n8n से जोड़ सकते हैं।",
-  "kn": "ಡೆವಲಪರ್ಸ್ ಜಾಪಿಯರ್, ಮೇಕ್ ಅಥವಾ n8n ಮೂಲಕ ಜೋಡಿಸಬಹುದು.",
-  "ta": "டெவலப்பர்கள் Zapier, Make அல்லது n8n மூலம் இணைக்கலாம்.",
+  "en": "Developers send us leads with a webhook. Zapier, Make or n8n: we set them up with you.",
+  "te": "డెవలపర్లు వెబ్‌హుక్‌తో లీడ్స్ పంపుతారు. Zapier, Make లేదా n8n: మీతో కలిసి సెటప్ చేస్తాం.",
+  "hi": "डेवलपर वेबहुक से लीड भेजते हैं। Zapier, Make या n8n: हम आपके साथ सेटअप करते हैं।",
+  "kn": "ಡೆವಲಪರ್ಸ್ ವೆಬ್‌ಹುಕ್ ಮೂಲಕ ಲೀಡ್ಸ್ ಕಳುಹಿಸುತ್ತಾರೆ. ಜಾಪಿಯರ್, ಮೇಕ್ ಅಥವಾ n8n: ನಿಮ್ಮ ಜೊತೆ ಸೆಟಪ್ ಮಾಡುತ್ತೇವೆ.",
+  "ta": "Developers send us leads with a webhook. Zapier, Make or n8n: we set them up with you.",
   "status": {
-   "te": "draft",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   }
  },
@@ -19230,15 +19230,15 @@
   }
  },
  "v9.conn.note": {
-  "en": "Some connections are set up with you during early access.",
-  "te": "కొన్ని కనెక్షన్స్ ఎర్లీ యాక్సెస్‌లో మీతో కలిసి సెట్ చేస్తాం.",
-  "hi": "कुछ कनेक्शन अर्ली एक्सेस में आपके साथ मिलकर सेट किए जाते हैं।",
-  "kn": "ಕೆಲವು ಕನೆಕ್ಷನ್ಸ್ ಅನ್ನು ಅರ್ಲಿ ಆಕ್ಸೆಸ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಜೊತೆ ಸೆಟ್ ಮಾಡುತ್ತೇವೆ.",
-  "ta": "சில connections early access-இல் உங்களுடன் சேர்ந்து அமைக்கப்படும்.",
+  "en": "“Works with” is tested on real accounts. “Set up with you”: our team connects it with you.",
+  "te": "“వీటితో పని చేస్తుంది” అన్నవి నిజమైన అకౌంట్లలో టెస్ట్ చేశాం. “మీతో కలిసి సెటప్”: మా టీమ్ మీతో కలిసి కనెక్ట్ చేస్తుంది.",
+  "hi": "“इनके साथ काम करता है” असली अकाउंट पर टेस्ट किए गए हैं। “आपके साथ सेटअप”: हमारी टीम आपके साथ जोड़ती है।",
+  "kn": "“ಇವುಗಳ ಜೊತೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ” ಎಂಬುವನ್ನು ನಿಜವಾದ ಅಕೌಂಟ್ಸ್‌ನಲ್ಲಿ ಟೆಸ್ಟ್ ಮಾಡಿದ್ದೇವೆ. “ನಿಮ್ಮ ಜೊತೆ ಸೆಟಪ್”: ನಮ್ಮ ತಂಡ ನಿಮ್ಮ ಜೊತೆ ಕನೆಕ್ಟ್ ಮಾಡುತ್ತದೆ.",
+  "ta": "“Works with” is tested on real accounts. “Set up with you”: our team connects it with you.",
   "status": {
-   "te": "draft",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   }
  },
@@ -19315,6 +19315,58 @@
   "ta": "நான் பதிவு செய்தேன் என்று Meta-விடம் சொல்லுங்கள், {brand} விளம்பரங்களை அளக்க. என் e-mail, phone மறைக்கப்பட்ட வடிவில் மட்டுமே அனுப்பப்படும். (விருப்பம்)",
   "status": {
    "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.conn.works": {
+  "en": "Works with",
+  "te": "వీటితో పని చేస్తుంది",
+  "hi": "इनके साथ काम करता है",
+  "kn": "ಇವುಗಳ ಜೊತೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ",
+  "ta": "Works with",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.conn.setup": {
+  "en": "Set up with you",
+  "te": "మీతో కలిసి సెటప్ చేస్తాం",
+  "hi": "आपके साथ सेटअप करते हैं",
+  "kn": "ನಿಮ್ಮ ಜೊತೆ ಸೆಟಪ್ ಮಾಡುತ್ತೇವೆ",
+  "ta": "Set up with you",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.conn.setup.short": {
+  "en": "set up with you",
+  "te": "మీతో కలిసి సెటప్",
+  "hi": "आपके साथ सेटअप",
+  "kn": "ನಿಮ್ಮ ಜೊತೆ ಸೆಟಪ್",
+  "ta": "set up with you",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.conn.gads": {
+  "en": "Google Ads lead forms",
+  "te": "Google Ads లీడ్ ఫామ్స్",
+  "hi": "Google Ads लीड फ़ॉर्म",
+  "kn": "ಗೂಗಲ್ ಆಡ್ಸ್ ಲೀಡ್ ಫಾರ್ಮ್ಸ್",
+  "ta": "Google Ads lead forms",
+  "status": {
+   "te": "reviewed",
    "hi": "draft",
    "kn": "draft",
    "ta": "draft"
