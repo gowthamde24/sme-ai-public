@@ -164710,5 +164710,214 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "li.choose.title": {
+  "en": "How do you want to add leads?",
+  "te": "లీడ్స్‌ని ఎలా యాడ్ చేయాలనుకుంటున్నారు?",
+  "hi": "लीड्स कैसे जोड़ना चाहते हैं?",
+  "kn": "ಲೀಡ್ಸ್ ಅನ್ನು ಹೇಗೆ ಸೇರಿಸಬೇಕು?",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "li.choose.one.t": {
+  "en": "Add one person",
+  "te": "ఒక వ్యక్తిని యాడ్ చేయండి",
+  "hi": "एक व्यक्ति जोड़ें",
+  "kn": "ಒಬ್ಬ ವ್ಯಕ್ತಿಯನ್ನು ಸೇರಿಸಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "li.choose.one.d": {
+  "en": "A name and a phone number. Ten seconds.",
+  "te": "పేరు, ఫోన్ నంబర్. పది సెకన్లు చాలు.",
+  "hi": "एक नाम और फ़ोन नंबर। दस सेकंड।",
+  "kn": "ಹೆಸರು ಮತ್ತು ಫೋನ್ ನಂಬರ್. ಹತ್ತು ಸೆಕೆಂಡ್ಸ್ ಸಾಕು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "li.choose.paste.t": {
+  "en": "Paste a list",
+  "te": "లిస్ట్ పేస్ట్ చేయండి",
+  "hi": "लिस्ट पेस्ट करें",
+  "kn": "ಲಿಸ್ಟ್ ಪೇಸ್ಟ್ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "li.choose.paste.d": {
+  "en": "One person per line: name and phone, in any order. We find the phone numbers.",
+  "te": "ఒక్కో లైన్‌లో ఒక్కరు: పేరు, ఫోన్, ఏ ఆర్డర్‌లో అయినా. ఫోన్ నంబర్లు మేమే గుర్తిస్తాం.",
+  "hi": "हर लाइन में एक व्यक्ति: नाम और फ़ोन, किसी भी क्रम में। फ़ोन नंबर हम पहचान लेंगे।",
+  "kn": "ಒಂದು ಸಾಲಿಗೆ ಒಬ್ಬರು: ಹೆಸರು ಮತ್ತು ಫೋನ್, ಯಾವ ಕ್ರಮದಲ್ಲಾದರೂ. ಫೋನ್ ನಂಬರ್ಸ್ ಅನ್ನು ನಾವೇ ಗುರುತಿಸುತ್ತೇವೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "li.choose.file.t": {
+  "en": "Upload Excel or CSV",
+  "te": "ఎక్సెల్ లేదా CSV అప్‌లోడ్ చేయండి",
+  "hi": "एक्सेल या CSV अपलोड करें",
+  "kn": "ಎಕ್ಸೆಲ್ ಅಥವಾ ಸಿಎಸ್‌ವಿ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "li.choose.file.d": {
+  "en": "We find the name and phone columns, and ask only if we are unsure.",
+  "te": "పేరు, ఫోన్ కాలమ్స్ మేమే కనుక్కుంటాం; సందేహం ఉంటేనే అడుగుతాం.",
+  "hi": "नाम और फ़ोन के कॉलम हम ढूँढ लेते हैं, शक हो तभी पूछते हैं।",
+  "kn": "ಹೆಸರು ಮತ್ತು ಫೋನ್ ಕಾಲಮ್ಸ್ ಅನ್ನು ನಾವೇ ಹುಡುಕುತ್ತೇವೆ, ಸಂಶಯ ಇದ್ದರೆ ಮಾತ್ರ ಕೇಳುತ್ತೇವೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "li.choose.more.t": {
+  "en": "Phone contacts or Google Sheet",
+  "te": "ఫోన్ కాంటాక్ట్స్ లేదా గూగుల్ షీట్",
+  "hi": "फ़ोन कॉन्टैक्ट या गूगल शीट",
+  "kn": "ಫೋನ್ ಕಾಂಟ್ಯಾಕ್ಟ್ಸ್ ಅಥವಾ ಗೂಗಲ್ ಶೀಟ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "li.choose.more.d": {
+  "en": "A contacts file from your phone, or a link to a sheet.",
+  "te": "మీ ఫోన్ నుంచి కాంటాక్ట్స్ ఫైల్, లేదా షీట్ లింక్.",
+  "hi": "आपके फ़ोन से कॉन्टैक्ट फ़ाइल, या शीट का लिंक।",
+  "kn": "ನಿಮ್ಮ ಫೋನ್‌ನಿಂದ ಕಾಂಟ್ಯಾಕ್ಟ್ಸ್ ಫೈಲ್, ಅಥವಾ ಶೀಟ್ ಲಿಂಕ್.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "li.choose.contacts": {
+  "en": "Contacts file",
+  "te": "కాంటాక్ట్స్ ఫైల్",
+  "hi": "कॉन्टैक्ट फ़ाइल",
+  "kn": "ಕಾಂಟ್ಯಾಕ್ಟ್ಸ್ ಫೈಲ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "li.choose.sheet": {
+  "en": "Google Sheet",
+  "te": "గూగుల్ షీట్",
+  "hi": "गूगल शीट",
+  "kn": "ಗೂಗಲ್ ಶೀಟ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "li.choose.other": {
+  "en": "Choose another way",
+  "te": "వేరే విధానం ఎంచుకోండి",
+  "hi": "दूसरा तरीका चुनें",
+  "kn": "ಬೇರೆ ವಿಧಾನ ಆರಿಸಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "li.more": {
+  "en": "More details",
+  "te": "మరిన్ని వివరాలు",
+  "hi": "और जानकारी",
+  "kn": "ಇನ್ನಷ್ಟು ವಿವರಗಳು",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "li.map.ok": {
+  "en": "We found {n} people and their phone numbers.",
+  "te": "{n} మంది, వాళ్ల ఫోన్ నంబర్లు దొరికాయి.",
+  "hi": "{n} लोग और उनके फ़ोन नंबर मिले।",
+  "kn": "{n} ಜನ ಮತ್ತು ಅವರ ಫೋನ್ ನಂಬರ್ಸ್ ಸಿಕ್ಕಿವೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "li.map.check": {
+  "en": "Check the columns",
+  "te": "కాలమ్స్ చూడండి",
+  "hi": "कॉलम देखें",
+  "kn": "ಕಾಲಮ್ಸ್ ನೋಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "rev.add_people": {
+  "en": "Adding people who contacted you? Use Add leads: a name and a phone number is enough.",
+  "te": "మిమ్మల్ని సంప్రదించిన వాళ్లను యాడ్ చేస్తున్నారా? లీడ్స్ యాడ్ చేయండి: పేరు, ఫోన్ నంబర్ చాలు.",
+  "hi": "आपसे संपर्क करने वालों को जोड़ रहे हैं? लीड्स जोड़ें: नाम और फ़ोन नंबर काफ़ी है।",
+  "kn": "ನಿಮ್ಮನ್ನು ಸಂಪರ್ಕಿಸಿದವರನ್ನು ಸೇರಿಸುತ್ತಿದ್ದೀರಾ? ಲೀಡ್ಸ್ ಸೇರಿಸಿ: ಹೆಸರು ಮತ್ತು ಫೋನ್ ನಂಬರ್ ಸಾಕು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "rev.add_people.go": {
+  "en": "Add leads",
+  "te": "లీడ్స్ యాడ్ చేయండి",
+  "hi": "लीड्स जोड़ें",
+  "kn": "ಲೀಡ್ಸ್ ಸೇರಿಸಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dta.reason.module_off": {
+  "en": "This business type does not keep a list of companies: add the people instead.",
+  "te": "ఈ బిజినెస్ టైప్‌కి కంపెనీల లిస్ట్ ఉండదు: బదులుగా వ్యక్తులను యాడ్ చేయండి.",
+  "hi": "इस बिज़नेस टाइप में कंपनियों की लिस्ट नहीं होती: इसकी जगह लोगों को जोड़ें।",
+  "kn": "ಈ ಬಿಸಿನೆಸ್ ಟೈಪ್‌ಗೆ ಕಂಪನಿಗಳ ಲಿಸ್ಟ್ ಇಲ್ಲ: ಬದಲಿಗೆ ಜನರನ್ನು ಸೇರಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dta.reason.real_data_gate": {
+  "en": "This workspace is not open for real people yet: use a +00 phone number and an example.test e-mail.",
+  "te": "ఈ వర్క్‌స్పేస్ ఇంకా నిజమైన వ్యక్తుల కోసం ఓపెన్ కాలేదు: +00 ఫోన్ నంబర్, example.test ఇ-మెయిల్ వాడండి.",
+  "hi": "यह वर्कस्पेस अभी असली लोगों के लिए खुला नहीं है: +00 फ़ोन नंबर और example.test ई-मेल इस्तेमाल करें।",
+  "kn": "ಈ ವರ್ಕ್‌ಸ್ಪೇಸ್ ಇನ್ನೂ ನಿಜವಾದ ಜನರಿಗೆ ಓಪನ್ ಆಗಿಲ್ಲ: +00 ಫೋನ್ ನಂಬರ್ ಮತ್ತು example.test ಇ-ಮೇಲ್ ಬಳಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }
