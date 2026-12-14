@@ -165084,5 +165084,27 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "ask.off.notopen": {
+  "en": "{assistant} is not open for this workspace yet. We open it for you: there is nothing to switch on.",
+  "te": "{assistant} ఇంకా ఈ వర్క్‌స్పేస్ కోసం ఓపెన్ కాలేదు. మేమే ఓపెన్ చేస్తాం: మీరు ఏమీ ఆన్ చేయక్కర్లేదు.",
+  "hi": "{assistant} अभी इस वर्कस्पेस के लिए खुला नहीं है। हम इसे आपके लिए खोलेंगे: आपको कुछ ऑन नहीं करना है।",
+  "kn": "{assistant} ಇನ್ನೂ ಈ ವರ್ಕ್‌ಸ್ಪೇಸ್‌ಗೆ ಓಪನ್ ಆಗಿಲ್ಲ. ನಾವೇ ಓಪನ್ ಮಾಡುತ್ತೇವೆ: ನೀವು ಏನೂ ಆನ್ ಮಾಡಬೇಕಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ask.off.platform": {
+  "en": "{assistant} is switched off for the whole system right now, on our side. Try again later.",
+  "te": "{assistant} ప్రస్తుతం మా వైపు మొత్తం సిస్టమ్‌కి ఆఫ్‌లో ఉంది. కాసేపటి తర్వాత ట్రై చేయండి.",
+  "hi": "{assistant} अभी हमारी तरफ़ से पूरे सिस्टम के लिए बंद है। थोड़ी देर बाद कोशिश करें।",
+  "kn": "{assistant} ಸದ್ಯಕ್ಕೆ ನಮ್ಮ ಕಡೆಯಿಂದ ಇಡೀ ಸಿಸ್ಟಮ್‌ಗೆ ಆಫ್ ಆಗಿದೆ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಟ್ರೈ ಮಾಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }
