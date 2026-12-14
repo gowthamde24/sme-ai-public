@@ -69,6 +69,15 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
     return (<main className={pageMain} lang={lang}><PageTop title={t(launched ? "ea.soon.title" : "ea.title")} sub={t(launched ? "ea.soon.body" : "ea.body")} />{promo}</main>);
   }
   const base = `/app/tenants/${tenantId}`;
+  // "How paying works" promises paying only once payments are open (the API's checkout_ready; planner, 14 Dec 2026): any doubt is "not yet"
+  const payableNow = async (): Promise<boolean> => {
+    try {
+      return (await getOptions(user.accessToken, tenantId)).checkoutReady === true;
+    } catch (error) {
+      if (error instanceof ApiAuthError) redirect("/login");
+      return false;
+    }
+  };
   // CALLS_PANEL: "How calls are billed" (rows tagged Draft until the owner confirms them)
   const facts = callsPanel() ? <CallBillingFacts words={wordsFor(lang, ["cpn.bill."])} /> : null;
   // CREDITS_SCREENS (29 Nov 2026): the balance, Add credits (Razorpay Checkout), the low-balance line, the statement and the GST invoices, on C1's credits routes (a part that cannot be read is left out, never filled in)
@@ -126,7 +135,7 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
         checkPayments={owns ? checkPaymentsAction.bind(null, tenantId) : null}
         checkResult={owns ? checkResultOf({ check: pick(sp.check), c: pick(sp.c), s: pick(sp.s), f: pick(sp.f) }) : null}
       />
-      <div className={pageMain}><HowYouPay words={wordsFor(lang, ["payhow."])} numberFee={PLAN_FACTS.extraNumber.toLocaleString("en-IN")} />{promo}</div>
+      <div className={pageMain}><HowYouPay words={wordsFor(lang, ["payhow."])} numberFee={PLAN_FACTS.extraNumber.toLocaleString("en-IN")} payable={await payableNow()} />{promo}</div>
       </>
     );
   }
@@ -147,7 +156,7 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
         topupAmounts={TOPUP_CHOICES.map((paise) => ({ paise, text: formatRupeesShort(paise) }))}
         actions={{ freeStart: freeStartAction.bind(null, tenantId), topup: topupAction.bind(null, tenantId), setLimit: setLimitAction.bind(null, tenantId) }}
       />
-      <div className={pageMain}><HowYouPay words={wordsFor(lang, ["payhow."])} numberFee={PLAN_FACTS.extraNumber.toLocaleString("en-IN")} />{promo}</div>
+      <div className={pageMain}><HowYouPay words={wordsFor(lang, ["payhow."])} numberFee={PLAN_FACTS.extraNumber.toLocaleString("en-IN")} payable={await payableNow()} />{promo}</div>
       </>
     );
   }
@@ -168,7 +177,7 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
       mock={balanceScreens() === "mock"}
       facts={facts}
     />
-    <div className={pageMain}><HowYouPay words={wordsFor(lang, ["payhow."])} numberFee={PLAN_FACTS.extraNumber.toLocaleString("en-IN")} />{promo}</div>
+    <div className={pageMain}><HowYouPay words={wordsFor(lang, ["payhow."])} numberFee={PLAN_FACTS.extraNumber.toLocaleString("en-IN")} payable={await payableNow()} />{promo}</div>
     </>
   );
 }

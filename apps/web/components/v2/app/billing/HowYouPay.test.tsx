@@ -10,7 +10,7 @@ const words = (lang: "en" | "te" | "hi" | "kn") => Object.fromEntries(Object.ent
 
 describe('"How paying works" on Billing (owner, 14 Dec 2026)', () => {
   it("says it plainly: rupees only when adding credits, the number from credits each month (and that real calls need one), free credit first and never refunded", () => {
-    const html = renderToStaticMarkup(<HowYouPay words={words("en")} numberFee="499" />);
+    const html = renderToStaticMarkup(<HowYouPay words={words("en")} numberFee="499" payable />);
     expect(html).toContain("You pay in rupees only when you add credits");
     expect(html).toContain("Your business number is ₹499 a month, taken from your credits.");
     expect(html).toContain("Real phone calls need a business number");
@@ -18,9 +18,18 @@ describe('"How paying works" on Billing (owner, 14 Dec 2026)', () => {
   });
   it("in the app's four languages, with the fee filled in", () => {
     for (const lang of ["te", "hi", "kn"] as const) {
-      const html = renderToStaticMarkup(<HowYouPay words={words(lang)} numberFee="499" />);
+      const html = renderToStaticMarkup(<HowYouPay words={words(lang)} numberFee="499" payable />);
       expect(html, lang).toContain("₹499");
       expect(html, lang).not.toMatch(/payhow\.|\{number\}/);
+    }
+  });
+  it("promises nothing about paying until payments open: only the calm sentence and the free-credit line (planner, 14 Dec 2026)", () => {
+    for (const lang of ["en", "te", "hi", "kn"] as const) {
+      const html = renderToStaticMarkup(<HowYouPay words={words(lang)} numberFee="499" payable={false} />);
+      expect(html, lang).toContain(words(lang)["payhow.soon"]);
+      expect(html, lang).toContain(words(lang)["payhow.free"]);
+      expect(html, lang).not.toContain(words(lang)["payhow.topup"]);
+      expect(html, lang).not.toContain("₹499");
     }
   });
 });
