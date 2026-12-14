@@ -122,7 +122,7 @@ describe("the lead's follow-up page", () => {
     api.fetchLeadFollowup.mockResolvedValue(lead({ gate: { ...GATE_JSON, blocked: "key", policy_in_force: false }, decision: null }));
     render(await LeadFollowupPage(leadProps()));
     const list = within(screen.getByRole("list", { name: "What blocks a follow-up" }));
-    expect(list.getByText("Follow-ups are not switched on yet. We set how often to follow up together with you in early access.")).toBeInTheDocument();
+    expect(list.getByText("Follow-ups are not switched on yet. WhatsApp our team and we help you set how often to follow up.")).toBeInTheDocument();
     expect(list.getByText("This e-mail address or phone number is on the do-not-contact list.")).toBeInTheDocument();
     expect(screen.queryByText(/No guidance/)).toBeNull(); // a blocked lead has no guidance section: the block line says it
     expect(document.body.textContent).not.toMatch(/erased/i);
@@ -448,7 +448,7 @@ describe("the due list is a page: oldest first, a cursor, what was left out", ()
   it("with no policy in force it says so, lists nothing and offers no link", async () => {
     api.fetchDueList.mockResolvedValue(dueList([], { policy_in_force: false, next_cursor: CURSOR, left_out: 3 }));
     render(await DuePage(tenantProps));
-    expect(screen.getByText("Follow-ups are not switched on yet. We set how often to follow up together with you in early access.")).toBeInTheDocument();
+    expect(screen.getByText("Follow-ups are not switched on yet. WhatsApp our team and we help you set how often to follow up.")).toBeInTheDocument();
     expect(screen.queryByRole("list", { name: "Leads with a follow-up" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Show the next leads" })).toBeNull();
     expect(screen.queryByText(/left out/)).toBeNull();
