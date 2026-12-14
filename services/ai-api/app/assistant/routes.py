@@ -111,7 +111,7 @@ def _refusal(
     if isinstance(exc, ModelNotConfigured):  # before CostCapReached, which it extends
         return ApiError(503, "model_not_configured", FAILURES["model_not_configured"][1])
     if isinstance(exc, CostCapReached):
-        return pause.paused_error(pause.resolve_until(today_repo, token, tenant))
+        return pause.paused_error(pause.resolve_until(today_repo, token, tenant), payer=pause.is_payer(today_repo, token, tenant))
     if isinstance(exc, RunExpired):
         return ApiError(
             409, "token_expiring", "Your session is about to expire. Sign in again and retry."
@@ -335,6 +335,9 @@ def start_message(
                     .isoformat()
                     .replace("+00:00", "Z")
                 )
+                if pause.is_payer(runtime.today, token, tenant):
+                    event["payer"] = True
+                    event["message"] = pause.PAYER_MESSAGE
             yield _sse("error", event)
         else:
             yield _sse(

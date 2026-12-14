@@ -249,7 +249,7 @@ class ContextService:
             raise ApiError(422, "file_unreadable", "I could not use that recording. Record it again (two minutes at most).") from None
         until = pause.paused_until_or_none(runtime.today, ctx.principal.token, ctx.tenant.id)
         if until is not None:
-            raise pause.paused_error(until)
+            raise pause.paused_error(until, payer=pause.is_payer(runtime.today, ctx.principal.token, ctx.tenant.id))
         try:
             transcript = voice.stt.transcribe(data, info.content_type, language, ())
         except Exception as exc:   # noqa: BLE001  a VoiceError carries a closed code only
