@@ -1,7 +1,7 @@
 import { ApiAuthError, ApiContractError, ApiRequestError } from "@/lib/api/client";
 import type { ScreenMode } from "@/lib/screens/flag";
 
-import { type InvoiceQuery, apiCreditNote, apiInvoices, apiContacts, apiEarlyAccess, apiPaymentsCheck, apiAccess, apiAssign, apiBusinesses, apiBusinessView, apiGoodwill, apiMe, apiOverview, apiPause, apiReply, apiResume, apiSearch, apiThread, apiTicketStatus, apiTickets, apiUnmask } from "./api";
+import { type InvoiceQuery, apiByEmail, apiCreditNote, apiInvoices, apiContacts, apiEarlyAccess, apiPaymentsCheck, apiAccess, apiAssign, apiBusinesses, apiBusinessView, apiGoodwill, apiMe, apiOverview, apiPause, apiReply, apiResume, apiSearch, apiThread, apiTicketStatus, apiTickets, apiUnmask } from "./api";
 import { SAMPLE_CONTACTS_JSON, parseContacts, type ContactRequest } from "./contacts";
 import { SAMPLE_EARLY_ACCESS_JSON, parseEarlyAccess, type EarlyAccessPage } from "./early-access";
 import { type CreditNoteDone, type PaymentsChecked, type Register, parseCreditNote, parsePaymentsChecked, parseRegister } from "./invoices";
@@ -28,9 +28,20 @@ export type Failure =
   | "credit_note_too_large"
   | "refund_in_progress"
   | "not_found"
-  | "invalid";
+  | "invalid"
+  // the buttons of work order item 2 (13 Dec 2026, C1's admin-console-plus.md)
+  | "confirm_mismatch"
+  | "already"
+  | "no_login_yet"
+  | "last_owner"
+  | "real_data_open"
+  | "demo_workspace"
+  | "not_allowed_target"
+  | "children_review_needed"
+  | "erasure_not_installed";
 /** `ref` = a short reference of an "unavailable" failure: it is in the server log with the reason, and the person can read it to support (the shop app's error page does the same). */
-export type Result<T> = { ok: true; data: T } | { ok: false; failure: Failure; ref?: string };
+/** `part` = for an answer the page could not read, the reader's sentence naming the field (never a value), so a page can say which part. */
+export type Result<T> = { ok: true; data: T } | { ok: false; failure: Failure; ref?: string; part?: string };
 
 /** What a refused or failed call means for the person. 401 = the staff session ended; 403 = no staff access (not_staff, second_factor_required, forbidden: never told apart on screen) except access_required and second_confirm_required (a fresh code is asked); 404 not found; 409 owner_ok_required / goodwill_limit / ticket_closed; 422 reason_required, else "invalid". */
 export function failureOf(error: unknown): Failure {
@@ -44,6 +55,8 @@ export function failureOf(error: unknown): Failure {
     if (error.status === 409 && error.code === "ticket_closed") return "ticket_closed";
     if (error.status === 409 && error.code === "refund_in_progress") return "refund_in_progress";
     if (error.status === 422 && error.code === "credit_note_too_large") return "credit_note_too_large";
+    if (error.status === 422 && error.code === "confirm_mismatch") return "confirm_mismatch";
+    if (error.status === 409 && (error.code === "already" || error.code === "no_login_yet" || error.code === "last_owner" || error.code === "real_data_open" || error.code === "demo_workspace" || error.code === "not_allowed_target" || error.code === "children_review_needed" || error.code === "erasure_not_installed")) return error.code;
     if (error.status === 422) return error.code === "reason_required" ? "reason_required" : "invalid";
   }
   return "unavailable";
@@ -62,15 +75,16 @@ export function describeFailure(error: unknown): { kind: "api" | "read" | "other
   return { kind: "other", message: "unknown" };
 }
 
-async function attempt<T>(run: () => Promise<T>, where = "staff"): Promise<Result<T>> {
+export async function attempt<T>(run: () => Promise<T>, where = "staff"): Promise<Result<T>> {
   try {
     return { ok: true, data: await run() };
   } catch (error) {
     const failure = failureOf(error);
     if (failure !== "unavailable") return { ok: false, failure };
     const ref = newRef();
-    console.error(JSON.stringify({ event: "staff_unavailable", ref, where, ...describeFailure(error) }));
-    return { ok: false, failure, ref };
+    const said = describeFailure(error);
+    console.error(JSON.stringify({ event: "staff_unavailable", ref, where, ...said }));
+    return { ok: false, failure, ref, ...(said.kind === "read" ? { part: said.message.replace(/^Unexpected /, "").replace(/ in an API response\.?$/, "").slice(0, 80) } : {}) };
   }
 }
 
@@ -123,7 +137,8 @@ export function makeSource(mode: Exclude<ScreenMode, "off">, token: string, role
     return {
       me: () => attempt(() => apiMe(token)),
       overview: () => attempt(() => apiOverview(token)),
-      search: (q) => attempt(() => apiSearch(token, q)),
+      // an e-mail (or its start) also asks GET /businesses/by-email (the search itself does not match e-mails)
+      search: (q) => attempt(async () => withByEmail(await apiSearch(token, q), q.includes("@") ? await apiByEmail(token, q).catch(() => []) : [])),
       access: (tenantId, code, text) => attempt(() => apiAccess(token, tenantId, code, text)),
       view: (tenantId, accessId) => attempt(() => apiBusinessView(token, tenantId, accessId)),
       tickets: (status) => attempt(() => apiTickets(token, status)),
@@ -291,6 +306,12 @@ export function makeSource(mode: Exclude<ScreenMode, "off">, token: string, role
         return parseUnmasked(unmaskedJson());
       }),
   };
+}
+
+/** The search's businesses with the ones found by the owner's e-mail first, each once. */
+function withByEmail(r: SearchResults, byEmail: BusinessRow[]): SearchResults {
+  const seen = new Set(byEmail.map((b) => b.tenantId));
+  return { ...r, businesses: [...byEmail, ...r.businesses.filter((b) => !seen.has(b.tenantId))].slice(0, 8) };
 }
 
 /** The signed-in person's staff id (for "assign to me"): the one the page already read, else asked once. */

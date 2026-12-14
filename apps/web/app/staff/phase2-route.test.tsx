@@ -7,7 +7,7 @@ import { EMPTY_MOCK, type MockState, ticketId } from "@/lib/staff/staff-fixtures
 
 let path = "/staff/support";
 const requireUser = vi.fn();
-vi.mock("next/navigation", () => ({ redirect: (to: string) => redirectMock(to), notFound: () => notFoundMock(), useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ redirect: (to: string) => redirectMock(to), notFound: () => notFoundMock(), useRouter: () => ({ refresh: vi.fn() }), usePathname: () => path.split("?")[0] }));
 vi.mock("next/headers", () => ({ headers: async () => ({ get: (k: string) => (k === "x-sme-path" ? path : null) }) }));
 vi.mock("@/lib/auth/session", () => ({ requireUser: () => requireUser() }));
 const mfa = { listFactors: vi.fn(), challengeAndVerify: vi.fn() };
@@ -58,7 +58,7 @@ describe("the pages", () => {
     await draw(() => SupportPage(sp()));
     expect(screen.getByRole("heading", { level: 1, name: "Support" })).toBeInTheDocument();
     expect(screen.getAllByText("Sri Venkateswara Sarees").length).toBeGreaterThan(0);
-    expect(screen.getByRole("link", { name: /^Support/ })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: /^Support(\s*\d+)?$/ })).toHaveAttribute("aria-current", "page"); // not "Support numbers" (13 Dec)
     expect(screen.getByRole("link", { name: "Active" })).toHaveAttribute("aria-current", "true");
     cleanup();
     await draw(() => SupportPage(sp({ status: "closed" })));

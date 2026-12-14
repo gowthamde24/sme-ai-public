@@ -7,7 +7,9 @@ import { NotFoundSignal, RedirectError, notFoundMock, redirectMock } from "@/tes
 
 let path = "/staff/early-access";
 const requireUser = vi.fn();
-vi.mock("next/navigation", () => ({ redirect: (to: string) => redirectMock(to), notFound: () => notFoundMock(), useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ redirect: (to: string) => redirectMock(to), notFound: () => notFoundMock(), useRouter: () => ({ refresh: vi.fn() }), usePathname: () => path.split("?")[0] }));
+// these tests are the old list, which the page draws while the early-access INBOX route answers 404 (ADMIN_ACTIONS off); the inbox has its own tests (lib/staff/inbox.test.tsx)
+vi.mock("@/lib/staff/inbox-source", () => ({ readInboxList: async () => ({ ok: false, failure: "not_found" }), readInboxDetail: async () => ({ ok: false, failure: "not_found" }), readCanned: async () => [] }));
 vi.mock("next/headers", () => ({ headers: async () => ({ get: (k: string) => (k === "x-sme-path" ? path : null) }) }));
 vi.mock("@/lib/auth/session", () => ({ requireUser: () => requireUser() }));
 vi.mock("@/lib/supabase/server", () => ({ createSupabaseServerClient: async () => ({ auth: { signOut: vi.fn() } }) }));
@@ -87,10 +89,14 @@ describe("Early access requests, the sample (mock) source", () => {
     expect(rows[1]).toHaveTextContent("newkind");
     expect(document.querySelector("[data-part=by-business-type]")).toHaveTextContent("कपड़ा: 1");
   });
-  it("has no phone number, no e-mail, no mail or call link, no search box, no form and nothing to press that changes data", async () => {
+  it("has no phone number, no e-mail, no mail or call link, no search box, no form; the only controls are each row's status and (owner) delete on request (work order item 2, 13 Dec 2026)", async () => {
     await draw();
     const page = document.querySelector("[data-part=early-access]") as HTMLElement;
-    expect(page.querySelectorAll("a[href^='mailto:'], a[href^='tel:'], form, input, textarea, select, button")).toHaveLength(0);
+    expect(page.querySelectorAll("a[href^='mailto:'], a[href^='tel:'], form, input, textarea")).toHaveLength(0);
+    const rows = page.querySelectorAll("[data-part=early-actions]").length;
+    expect(rows).toBeGreaterThan(0);
+    expect(page.querySelectorAll("select")).toHaveLength(rows);
+    expect([...page.querySelectorAll("button")].every((b) => b.getAttribute("data-part") === "early-delete")).toBe(true);
     expect(page.textContent).not.toMatch(/@|\+91|\d{10}/);
     expect(screen.queryByRole("searchbox", { name: /name|town|phone/i })).toBeNull();
   });

@@ -35,4 +35,4 @@ def build_dpdp(settings: Settings, rest_url: str, anon_key: str) -> DpdpRuntime:
 
 def build_dpdp_jobs(settings: Settings, rest_url: str, anon_key: str, sender: EmailSender) -> DpdpJobs:
     repository = PostgrestDpdpRepository(rest_url, anon_key)
-    return DpdpJobs(IntakeMail(repository, sender, settings.privacy_email, settings.hello_email), LapseErasure(repository, sender), repository)
+    return DpdpJobs(IntakeMail(repository, sender, settings.privacy_email, settings.staff_inbox_email or settings.hello_email), LapseErasure(repository, sender), repository)

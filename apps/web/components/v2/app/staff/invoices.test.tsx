@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const h = vi.hoisted(() => ({ note: vi.fn(), code: vi.fn(), check: vi.fn(), refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: h.refresh, push: vi.fn(), replace: vi.fn() }) }));
 vi.mock("@/app/staff/actions", () => ({ creditNoteAction: h.note, confirmCodeAction: h.code, paymentsCheckAction: h.check, staffSignOutAction: vi.fn() }));
+// the credit-note box is its own chunk in the page (credit-note-box.tsx); here it is there at once
+vi.mock("next/dynamic", async () => { const m = await import("./credit-note-box"); return { default: () => m.Box }; });
 
 import { parseRegister } from "@/lib/staff/invoices";
 import { registerJson } from "@/lib/staff/invoice-fixtures";

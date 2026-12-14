@@ -180,6 +180,9 @@ class Settings(BaseSettings):
     # ADMIN_ANALYSIS: the console's analysis pages (sign-ups, funnel, usage per day, health,
     # support numbers); needs ADMIN_CONSOLE; off = 404
     admin_analysis: bool = False
+    # STAFF_NOTICES (worker): e-mail the staff owner(s) a count-only notice when a support
+    # request arrives or is close to its answer-by time (app/ops/staff_notices.py)
+    staff_notices: bool = False
     admin_environment: str = "production"   # "staging" or "production" (Overview tag)
     # C12: Razorpay Subscriptions in TEST mode only (rzp_test_ keys). The secrets come only from the
     # environment / Secret Manager.
@@ -214,6 +217,10 @@ class Settings(BaseSettings):
     # the environment, never in code), and the captcha of the two public doors (none | turnstile)
     privacy_email: str | None = None
     hello_email: str | None = None
+    # STAFF_INBOX_EMAIL (worker): where the worker e-mails "a website message / a sign-up arrived"
+    # (a reference and kind only). Unset: HELLO_EMAIL. The public address on the site stays
+    # HELLO_EMAIL.
+    staff_inbox_email: str | None = None
     captcha_provider: str = "none"
     captcha_secret: SecretStr | None = None
     # The "Lead" event for Meta ads (docs/contracts/ad-measurement.md): off unless the switch, the

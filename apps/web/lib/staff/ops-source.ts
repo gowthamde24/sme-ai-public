@@ -1,0 +1,32 @@
+import { ApiRequestError } from "@/lib/api/client";
+import { requireUser } from "@/lib/auth/session";
+import { staffConsole } from "@/lib/screens/flag";
+
+import { type Alert, type AuditPage, type HookFailure, type Note, apiAlerts, apiAudit, apiHookFailures, apiNotes, parseAlerts, parseAudit, parseHookFailures, parseNotes, sampleAlertsJson, sampleAuditJson, sampleHookFailuresJson, sampleNotesJson } from "./ops";
+import { type Result, attempt } from "./source";
+import type { StaffRole } from "./types";
+
+/** The reads of the existing-API screens; the sample refuses what the API refuses (alerts, webhook failures, notes: owner and support; the audit log: owner). SERVER ONLY. */
+const on = () => staffConsole() === "on";
+const token = async () => (await requireUser()).accessToken;
+const allow = (role: StaffRole, who: readonly StaffRole[]) => {
+  if (!who.includes(role)) throw new ApiRequestError(403, "forbidden", "Not allowed for this role.");
+};
+const OS: readonly StaffRole[] = ["owner", "support"];
+
+export async function readAlerts(role: StaffRole, all: boolean): Promise<Result<Alert[]>> {
+  if (on()) { const t = await token(); return attempt(() => apiAlerts(t, all), "alerts"); }
+  return attempt(async () => (allow(role, OS), parseAlerts(sampleAlertsJson(new Date(), all))), "alerts");
+}
+export async function readHookFailures(role: StaffRole): Promise<Result<HookFailure[]>> {
+  if (on()) { const t = await token(); return attempt(() => apiHookFailures(t), "webhooks"); }
+  return attempt(async () => (allow(role, OS), parseHookFailures(sampleHookFailuresJson(new Date()))), "webhooks");
+}
+export async function readAudit(role: StaffRole, f: { tenantId: string | null; staffId: string | null; cursor: string | null }): Promise<Result<AuditPage>> {
+  if (on()) { const t = await token(); return attempt(() => apiAudit(t, f), "audit"); }
+  return attempt(async () => (allow(role, ["owner"]), parseAudit(sampleAuditJson(new Date()))), "audit");
+}
+export async function readNotes(role: StaffRole, tenantId: string): Promise<Result<Note[]>> {
+  if (on()) { const t = await token(); return attempt(() => apiNotes(t, tenantId), "notes"); }
+  return attempt(async () => (allow(role, OS), parseNotes(sampleNotesJson(new Date()))), "notes");
+}
