@@ -157,7 +157,7 @@ def test_the_production_worker_never_gets_the_test_dialer(tmp_path: Path, slice_
 
 
 # ------------------------------------------------------------------------------------------------ the connector switches of the worker (S0, 7 Dec 2026)
-NEW_WORKER_WORDS = ("CRM_PUSH", "CRM_PULL", "GOOGLE_CALENDAR", "GOOGLE_OAUTH", "GOOGLE_SHEETS", "WORKSPACE_SECRETS", "PUBLIC_BASE_URL", "oauth-client", "add-iam-policy-binding sme-")
+NEW_WORKER_WORDS = ("CRM_PUSH", "CRM_PULL", "GOOGLE_CALENDAR", "GOOGLE_OAUTH", "GOOGLE_SHEETS", "WORKSPACE_SECRETS", "PUBLIC_BASE_URL", "oauth-client", "add-iam-policy-binding sme-", "INDIAMART", "META_LEADS", "META_CONNECT")
 
 
 def worker_line(done: subprocess.CompletedProcess[str]) -> str:
@@ -192,7 +192,17 @@ def test_one_switch_alone_and_webhooks_with_crm_keep_one_store_line(tmp_path: Pa
     assert "WEBHOOKS_OUT=on" in both and "CRM_PUSH=on" in both and both.count("WORKSPACE_SECRETS=gcp") == 1
 
 
-@pytest.mark.parametrize("extra", [{"PROD_WORKER_CRM_PULL": "1"}, {"PROD_WORKER_CRM_OAUTH": "zoho"}, {"PROD_WORKER_CRM_PUSH": "1", "PROD_WORKER_CRM_OAUTH": "salesforce"}, {"PROD_WORKER_CRM_PUSH": "1", "PROD_WORKER_CRM_OAUTH": "zoho,typo"}])
+def test_the_lead_switches_add_their_own_settings_and_the_one_secret(tmp_path: Path) -> None:
+    pull = worker_line(run(tmp_path, "deploy", "worker", PROD_WORKER_INDIAMART_PULL="1"))
+    assert "INDIAMART_PULL=on" in pull and "WORKSPACE_SECRETS=gcp" in pull and "META_" not in pull
+    done = run(tmp_path, "deploy", "worker", PROD_WORKER_META_LEADS="1", PROD_META_LEADS_APP_ID="123456789012345")
+    meta = worker_line(done)
+    for must in ("META_LEADS_CONNECT=on", "META_LEAD_PROVIDER=graph", "META_LEADS_APP_ID=123456789012345", "META_CONNECT_TENANTS=none", "META_LEADS_APP_SECRET=sme-meta-leads-app-secret:latest"):
+        assert must in meta, must
+    assert "INDIAMART" not in meta and "add-iam-policy-binding sme-meta-leads-app-secret" in done.stdout
+
+
+@pytest.mark.parametrize("extra", [{"PROD_WORKER_META_LEADS": "1"}, {"PROD_WORKER_META_LEADS": "1", "PROD_META_LEADS_APP_ID": "1,X=1"}, {"PROD_WORKER_META_LEADS": "1", "PROD_META_LEADS_APP_ID": "123456", "PROD_META_CONNECT_TENANTS": "a,b"}, {"PROD_WORKER_CRM_PULL": "1"}, {"PROD_WORKER_CRM_OAUTH": "zoho"}, {"PROD_WORKER_CRM_PUSH": "1", "PROD_WORKER_CRM_OAUTH": "salesforce"}, {"PROD_WORKER_CRM_PUSH": "1", "PROD_WORKER_CRM_OAUTH": "zoho,typo"}])
 def test_a_wrong_switch_is_refused_before_anything_is_built(tmp_path: Path, extra: dict[str, str]) -> None:
     done = run(tmp_path, "deploy", "all", **extra)
     assert done.returncode == 2 and "REFUSED" in done.stderr and "gcloud run deploy" not in done.stdout and "gcloud run jobs deploy" not in done.stdout
