@@ -46,6 +46,7 @@ def test_it_lists_the_newest_leads_with_name_status_source_and_date_and_a_masked
     assert first.label == "Person 1 (lead)" and first.fields["status"] == "new" and first.fields["source"] == "crm_import" and first.fields["added"] == "2026-12-11"
     assert first.fields["phone"] == "…3211" and "98765" not in str(first.fields) and "98765" not in first.label, "only the last four digits"
     what, path, params = db.calls[0]
+    assert "contacts!leads_tenant_id_contact_id_fkey(" in params["select"], "leads has two foreign keys to contacts: the embed names one (the data layer refused it without, on staging)"
     assert path == "/leads" and params["order"] == "created_at.desc,id.desc" and params["archived_at"] == "is.null" and params["limit"] == "6", "one more is read to know there is more"
     assert out.facts and out.facts[0][0] == "more_leads_exist"
 

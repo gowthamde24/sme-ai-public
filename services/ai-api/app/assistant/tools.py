@@ -439,7 +439,8 @@ def list_leads(ctx: Ctx, args: ListLeadsArgs) -> Output:
     """The newest leads of THIS workspace (the person's own token and the workspace filter apply): name, status, where it came from, when it was added and last touched, the phone as its last four digits unless the
     owner asked for the number. One more row than asked is read so the answer can say that there are more."""
     params = {
-        "select": "id,status,source,created_at,updated_at,company:companies(name),contact:contacts(full_name,phone)",
+        # (leads has TWO foreign keys to contacts: the data layer refuses an embed without naming one: staging, 14 Dec 2026)
+        "select": "id,status,source,created_at,updated_at,company:companies(name),contact:contacts!leads_tenant_id_contact_id_fkey(full_name,phone)",
         "archived_at": "is.null",
         "order": "created_at.desc,id.desc",
         "limit": str(args.limit + 1),
