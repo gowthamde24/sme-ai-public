@@ -59,6 +59,15 @@ class FakeTodayRepository:
     def ai_usage_percent(self, token: str, tenant_id: uuid.UUID) -> Any:
         return self._go("ai_usage_percent", token, tenant_id, self.percent)
 
+    def door_status(self, token: str, tenant_id: uuid.UUID) -> Any:
+        return {}
+
+    def door_accept(self, token: str, tenant_id: uuid.UUID, version: str, ticks: list[bool]) -> Any:
+        return {}
+
+    def ad_tick(self, token: str, event_id: str, notice_version: str) -> Any:
+        return {"fresh": False}
+
     def paused_until(self, token: str, tenant_id: uuid.UUID) -> Any:
         return self._go("paused_until", token, tenant_id, self.paused)
 
