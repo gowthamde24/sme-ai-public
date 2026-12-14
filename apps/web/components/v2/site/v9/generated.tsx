@@ -14,7 +14,8 @@ import { SITE_LANGUAGE_NAMES } from "@/i18n/site-lang";
 import { BRAND_NAME } from "@/design/brand";
 import { ADDRESSES, DOMAIN } from "@/lib/site/business";
 import { loginHref } from "@/lib/site/login-url";
-import { industryPages } from "@/lib/screens/flag";
+import { developerDocs, industryPages } from "@/lib/screens/flag";
+import { devDocsIn, devDocsPath } from "@/lib/site/dev-docs";
 import { industryPath, type IndustryLang } from "@/lib/site/industries";
 import picks from "@/lib/site/landing-picks.json";
 import { landingSamples } from "@/lib/site/landing-samples";
@@ -665,6 +666,13 @@ export function V9Ftr({ t, lang, home = "", pages, hrefs }: { t: SiteT; lang: Si
                   {t("nav.status")}
                 </Link>
               </li>
+              {developerDocs() ? (
+                <li>
+                  <Link href={devDocsPath(trade)} prefetch={false} data-part="footer-dev-docs">
+                    {devDocsIn(trade).label}
+                  </Link>
+                </li>
+              ) : null}
             </ul>
           </div>
           <div className="ftr-col">
