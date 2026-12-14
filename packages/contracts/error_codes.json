@@ -5410,6 +5410,18 @@
       "extras": []
     },
     {
+      "code": "promo_exists",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "admin"
+      ],
+      "default_message": "A code with that word already exists.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "proof_incomplete",
       "statuses": [
         422

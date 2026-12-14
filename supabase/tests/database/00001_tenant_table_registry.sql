@@ -620,6 +620,7 @@ insert into tests.tenant_table_registry (table_name, insert_sql, update_set, del
   -- schema (RLS forced, no client privileges, reached only through the instagram_* and scheduler_instagram_* definer functions; no token; docs/data-inventory.md; pgTAP 311 pins this) and are classified here by this note
   -- "Get help" (migration 20261231997960): 'admin.help_settings' is one operator-set row, no workspace and no personal data
   -- Staff step-up (migration 20261231998055): 'admin.step_up_settings' is one operator-set row (whether a staff action asks for the authenticator code again), no workspace and no personal data
+  -- Promo codes (migration 20261231998060): 'pricing.promo_codes' is staff-made data (a code, its credit and limits, a staff note; no tenant column but an optional lock), and 'pricing.promo_redemptions' holds which business used which code (the business id and the person's id; no client privilege, written only by public.promo_redeem; pgTAP 387 pins this)
   ('calendar_busy',
    $$insert into public.calendar_busy (id, tenant_id, source, starts_at, ends_at) values (%2$L, %1$L, 'google', now() + interval '1 day', now() + interval '1 day 1 hour') on conflict (tenant_id, source, starts_at, ends_at) do update set id = excluded.id$$,
    'source = source', $$delete from public.calendar_busy where id = %2$L$$, false),

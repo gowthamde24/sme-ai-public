@@ -433,6 +433,7 @@ price_not_typed_by_person
 privacy_rate_limited
 privacy_state
 privacy_unavailable
+promo_exists
 proof_incomplete
 prospect_no_ai_call
 prospect_state

@@ -19,6 +19,7 @@ from app.admin.plus import (
     NoLoginYetError,
     NotAllowedTargetError,
     NothingToChangeError,
+    PromoExistsError,
     RealDataOpenError,
 )
 from app.admin.service import AdminService, ReasonRequiredError, SecondConfirmRequiredError
@@ -380,3 +381,28 @@ def test_the_overview_badges_count_the_alerts_nobody_acknowledged_and_never_fail
 
     assert AdminService(Repo([{"acknowledged": False}, {"acknowledged": True}, {"acknowledged": False}]))._alerts_open("t") == 2  # type: ignore[arg-type]
     assert AdminService(Repo(RepositoryError("x")))._alerts_open("t") == 0  # type: ignore[arg-type]
+
+
+def test_promo_codes_staff_routes_pass_the_words_and_turn_the_database_refusals_into_plain_answers() -> None:
+    """14 Dec 2026 (migration 998060): list, make, pause or resume and read the redemptions of promo codes. The roles, the audit and the limits are the database's (pgTAP 387)."""
+    client, repo = world()
+    h = auth("a_owner")
+    repo.answer = {"items": []}
+    assert client.get("/v1/admin/promo-codes", headers=h).json() == {"items": []}
+    made = client.post("/v1/admin/promo-codes", headers=h, json={"code": "reel1", "credit_rupees": 50, "max_redemptions": 100, "note": "for the diwali reel", "valid_until": "2026-12-31T18:29:00Z"})
+    assert made.status_code == 201
+    fn, args = repo.calls[-1]
+    assert fn == "admin_promo_create" and args["p_credit_paise"] == 5000 and args["p_code"] == "reel1" and args["p_max_redemptions"] == 100 and args["p_valid_until"].startswith("2026-12-31T18:29") and args["p_reason_code"] == "other"
+    assert client.post("/v1/admin/promo-codes", headers=h, json={"credit_rupees": 0, "max_redemptions": 1, "note": "zero rupees"}).status_code == 422
+    assert client.post("/v1/admin/promo-codes", headers=h, json={"code": "bad code", "credit_rupees": 5, "max_redemptions": 1, "note": "a space in it"}).status_code == 422
+    assert client.post("/v1/admin/promo-codes", headers=h, json={"credit_rupees": 5, "max_redemptions": 1, "note": "x", "surprise": 1}).status_code == 422
+    paused = client.post("/v1/admin/promo-codes/REEL1/status", headers=h, json={**OK, "status": "paused"})
+    assert paused.status_code == 200 and repo.calls[-1] == ("admin_promo_set_status", {"p_code": "REEL1", "p_status": "paused", "p_reason_code": "customer_asked", "p_reason_text": "The owner asked us on the phone"})
+    red = client.get("/v1/admin/promo-codes/REEL1/redemptions", headers=h)
+    assert red.status_code == 200 and [c[0] for c in repo.calls][-1] == "admin_promo_redemptions"
+    assert client.get("/v1/admin/promo-codes/no/redemptions", headers=h).status_code == 422, "a code is 4 to 20 letters and digits"
+    taken, _ = world(PromoExistsError())
+    r = taken.post("/v1/admin/promo-codes", headers=h, json={"code": "REEL1", "credit_rupees": 5, "max_redemptions": 1, "note": "taken already"})
+    assert r.status_code == 409 and r.json()["error"]["code"] == "promo_exists"
+    off, _ = world(actions=False)
+    assert off.get("/v1/admin/promo-codes", headers=h).status_code == 404, "ADMIN_ACTIONS off: the routes do not exist"

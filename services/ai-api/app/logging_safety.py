@@ -98,6 +98,7 @@ ROUTE_WORDS = frozenset(
         "corrections",   # POST /knowledge/corrections and /corrections/{id}/undo (13 Nov)
         "done",   # POST /conversations/{lead}/done (13 Nov)
         "pricing", "balance", "estimate", "free-start",   # billing v2 (13 Nov)
+        "promo", "promo-codes", "redemptions",   # promo codes (14 Dec); a code itself is redacted
         "subscription-checkout", "subscribe", "change-quote", "gst-invoices",   # billing v2 pay
         "go-live",   # POST /assistant/go-live (13 Nov)
         "admin", "audit", "businesses", "support-access",   # admin console (13 Nov)
