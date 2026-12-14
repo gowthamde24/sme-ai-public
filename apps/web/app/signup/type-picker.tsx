@@ -17,7 +17,7 @@ export function SignupTypePicker({ groups, words, quick, next, otherId, carry = 
   return (
     <div className="flex flex-col">
       <TypeQuick groups={groups} words={words} quick={quick} otherId={otherId} askOther={false} onChange={setChosen} />
-      <div className="sticky bottom-0 -mx-6 mt-5 border-t border-line bg-surface px-6 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 sm:static sm:mx-0 sm:border-0 sm:p-0" data-part="signup-continue">
+      <div className="sticky bottom-0 -mx-6 mt-5 border-t border-line bg-surface px-6 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 sm:-mx-8 sm:px-8" data-part="signup-continue">
         <button type="button" disabled={chosen === null} onClick={() => chosen && router.push(`/signup?type=${encodeURIComponent(chosen)}${carry ? `&${carry}` : ""}`)} className={`${authSubmit} w-full disabled:opacity-50`}>
           {next}
         </button>

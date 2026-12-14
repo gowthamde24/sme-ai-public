@@ -111,8 +111,8 @@ export function SetupForm({ action, words, lang, groups, remembered = null, othe
           {error.text}
         </p>
       ) : null}
-      {/* always in view: at the foot of the screen on a phone, under the form on a laptop (where the whole form fits) */}
-      <div className="sticky bottom-0 -mx-6 mt-5 border-t border-line bg-surface px-6 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 sm:static sm:mx-0 sm:border-0 sm:p-0" data-part="setup-continue">
+      {/* always in view: sticky at the foot of the screen on a phone and a laptop */}
+      <div className="sticky bottom-0 -mx-6 mt-5 border-t border-line bg-surface px-6 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 sm:-mx-8 sm:px-8" data-part="setup-continue">
         <button type="submit" disabled={pending} className={`${authSubmit} w-full`}>
           {words.submit}
         </button>
