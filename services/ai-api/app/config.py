@@ -149,6 +149,9 @@ class Settings(BaseSettings):
     # Billing v2: the owner's final pricing of 13 Nov 2026
     # (docs-private/plans/billing-v2-final-pricing.md). On in staging, off in production.
     pricing_v2: bool = False
+    # Only pay per use is offered (owner, 11 Dec 2026): the other plans are left out of
+    # GET /v1/pricing and nobody new can take one. Existing plan rows keep working. Off by default.
+    pay_per_use_only: bool = False
     # opening sign-up (24 Nov 2026; docs/contracts/signup.md): the routes exist only when
     # SIGNUP_OPEN is on (off in production until the planner and the owner's gate). The
     # database's own switch (signup.settings.open) decides whether a credit is granted.
@@ -223,6 +226,14 @@ class Settings(BaseSettings):
     staff_inbox_email: str | None = None
     captcha_provider: str = "none"
     captcha_secret: SecretStr | None = None
+    # The "Lead" event for Meta ads (docs/contracts/ad-measurement.md): off unless the switch, the
+    # dataset (pixel) id and the access token are all set. The test code sends the events to Events
+    # Manager's test view.
+    meta_capi_lead: bool = False
+    meta_capi_dataset_id: str | None = None
+    meta_capi_access_token: SecretStr | None = None
+    meta_capi_test_event_code: str | None = None
+    meta_capi_site_hosts: str = "stack19.com,www.stack19.com"   # the public site's names
     # Job AW (ADR 0068): the scheduler worker (`make dev-worker-local`). It signs in as ITS OWN
     # account, which the operator registered in the database (no workspace, no key of any kind).
     # The address and the password come from the environment only, are never logged, and are
@@ -445,6 +456,10 @@ class Settings(BaseSettings):
     whatsapp_embedded_version: str = "v5"
     # After "Connect WhatsApp" worked: our templates go to that account for review. False: off.
     whatsapp_auto_templates: bool = True
+    # A shop keeps the WhatsApp Business app on the same number
+    # (docs/contracts/whatsapp-coexistence.md).
+    # Off: Connect does not offer it, and Meta's echoes and account events are ignored.
+    whatsapp_coexistence: bool = False
     # CONFIRM_WITHOUT_AUTHENTICATOR (owner, 21 Nov 2026: no 2FA by default): a person without the
     # authenticator sends templates to WhatsApp only with confirm=true; off until the web sends it
     confirm_without_authenticator: bool = False
@@ -487,7 +502,9 @@ class Settings(BaseSettings):
     browser_voice_speculative: bool = True
     # Fillers only when the wait is real: after this many ms without answer audio;
     # never on small talk.
-    browser_voice_filler_after_ms: int = 800
+    # (owner, 14 Dec 2026: 1000, was 800; the same number is in browser_voice/limits.py
+    # and conversation/fillers.py)
+    browser_voice_filler_after_ms: int = 1000
     browser_voice_filler_on_casual: bool = False
     # The audio turn model (Indic Smart Turn, ONNX, BSD-2): off | shadow (measured and
     # recorded, changes nothing) | on (moves the text reading of "finished" by one step).

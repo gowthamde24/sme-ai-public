@@ -10,8 +10,8 @@ import { ControlButton } from "./ControlButton";
 import { leaveIfSignedOut } from "./outcome";
 
 /**
- * One early-access entry's buttons (work order item 2, C1's doc): its status (owner, support; saved at once, no reason: it feeds "Reached by phone" and "Set up" on Sign-ups) and, for the owner, delete on request (type DELETE,
- * fresh authenticator code; the dialog handles that step).
+ * One early-access entry's buttons (work order item 2, C1's doc): its status (owner, support; saved at once, no reason: it feeds "Reached by phone" and "Set up" on Sign-ups) and, for the owner, delete on request (type DELETE).
+ * No authenticator code per action (asked at sign-in only, owner 14 Dec 2026).
  */
 /** The few words the row needs, handed over by the server (the whole word list stays out of the browser's first JavaScript). */
 export type EarlyRowWords = { statusLabel: string; setStatus: string; statusNames: Record<string, string>; saved: string; deleteEntry: string; deleteIntro: string; fail: Record<string, string> };

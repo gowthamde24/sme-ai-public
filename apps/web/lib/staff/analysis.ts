@@ -13,10 +13,11 @@ const optNum = (v: unknown, what: string): number | null => (v === null || v ===
 const arr = (v: unknown, what: string, max = 1000): unknown[] => (v === undefined || v === null ? [] : list(v, what, max));
 
 export type Count = { key: string; count: number };
-const countsOf = (v: unknown, what: string): Count[] =>
+/** `free`: the key is a short line, not a closed word (a sign-up's source, "ig / reel / diwali": SIGNUP_SOURCE, planner 14 Dec 2026). */
+const countsOf = (v: unknown, what: string, free = false): Count[] =>
   arr(v, what, 60).map((row) => {
     const x = rec(row, what);
-    return { key: word(x.key, `${what}.key`, 60), count: int(x.count, `${what}.count`) };
+    return { key: free ? str(x.key, `${what}.key`, 60) : word(x.key, `${what}.key`, 60), count: int(x.count, `${what}.count`) };
   });
 const yesNo = (v: unknown, what: string): { yes: number; no: number; unknown: number } => {
   const x = rec(v, what);
@@ -57,7 +58,7 @@ export function parseSignups(raw: unknown): Signups {
     }),
     byLanguage: countsOf(o.by_language, "by_language"),
     byBusinessType: countsOf(o.by_business_type, "by_business_type"),
-    bySource: countsOf(o.by_source, "by_source"),
+    bySource: countsOf(o.by_source, "by_source", true),
     adTick: yesNo(o.ad_tick, "ad_tick"),
     reached: yesNo(o.reached, "reached"),
     setUp: yesNo(o.set_up, "set_up"),
@@ -71,7 +72,7 @@ export function parseSignups(raw: unknown): Signups {
         businessType: word(x.business_type, "business_type", 40),
         town: x.city === undefined || x.city === null ? "" : str(x.city, "city", 200),
         language: word(x.language, "language", 8),
-        source: x.source === undefined || x.source === null ? null : word(x.source, "source", 60),
+        source: x.source === undefined || x.source === null ? null : str(x.source, "source", 60),
         adTick: bool(x.ad_tick, "ad_tick"),
         // C1's rows say "yes" | "no" | "unknown" (supabase 998010); a true/false is read too
         reached: reachedOf(x.reached),

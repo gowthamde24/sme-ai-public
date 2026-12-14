@@ -85,7 +85,7 @@ function phrasesOf(b: Bag): [string, string][] {
 }
 
 const REAL_ESTATE: Bag = {
-  ask: { en: "You asked about our flats. Which area are you looking in?", te: "మీరు మా ఫ్లాట్ల గురించి అడిగారు. ఏ ఏరియాలో చూస్తున్నారు?", hi: "आपने हमारे फ्लैट्स के बारे में पूछा था। आप किस एरिया में देख रहे हैं?", kn: "ನೀವು ನಮ್ಮ ಫ್ಲಾಟ್‌ಗಳ ಬಗ್ಗೆ ಕೇಳಿದ್ದೀರಿ. ಯಾವ ಏರಿಯಾದಲ್ಲಿ ನೋಡುತ್ತಿದ್ದೀರಿ?" },
+  ask: { en: "You asked about our flats. Which area are you looking in?", te: "మీరు మా ఫ్లాట్ల గురించి అడిగారు. ఏ ఏరియాలో చూస్తున్నారు?", hi: "आपने हमारे फ्लैट्स के बारे में पूछा था। आप किस एरिया में देख रहे हैं?", kn: "ನೀವು ನಮ್ಮ ಫ್ಲಾಟ್ಸ್‌ನ ಬಗ್ಗೆ ಕೇಳಿದ್ದೀರಿ. ಯಾವ ಏರಿಯಾದಲ್ಲಿ ನೋಡುತ್ತಿದ್ದೀರಿ?" },
   thanks: "Thank you for asking about our flats. Which area are you looking in?",
   liked: "How did you like the 2BHK in Kondapur that you visited last month?",
   likedShort: "How did you like the flat?",
@@ -119,7 +119,7 @@ const SCHOOL: Bag = {
   prospect: "Bright Minds Events",
 };
 const CARS: Bag = {
-  ask: { en: "You asked about our cars. Which model are you looking at?", te: "మీరు మా కార్ల గురించి అడిగారు. ఏ మోడల్ చూస్తున్నారు?", hi: "आपने हमारी कारों के बारे में पूछा था। आप कौन सा मॉडल देख रहे हैं?", kn: "ನೀವು ನಮ್ಮ ಕಾರುಗಳ ಬಗ್ಗೆ ಕೇಳಿದ್ದೀರಿ. ಯಾವ ಮಾಡೆಲ್ ನೋಡುತ್ತಿದ್ದೀರಿ?" },
+  ask: { en: "You asked about our cars. Which model are you looking at?", te: "మీరు మా కార్ల గురించి అడిగారు. ఏ మోడల్ చూస్తున్నారు?", hi: "आपने हमारी कारों के बारे में पूछा था। आप कौन सा मॉडल देख रहे हैं?", kn: "ನೀವು ನಮ್ಮ ಕಾರ್ಸ್‌ನ ಬಗ್ಗೆ ಕೇಳಿದ್ದೀರಿ. ಯಾವ ಮಾಡೆಲ್ ನೋಡುತ್ತಿದ್ದೀರಿ?" },
   thanks: "Thank you for asking about our cars. Which model are you looking at?",
   liked: "How did you like the SUV test drive last month?",
   likedShort: "How did you like the test drive?",

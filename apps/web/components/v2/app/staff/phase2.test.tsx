@@ -10,7 +10,6 @@ const A = {
   pauseAction: vi.fn(),
   resumeAction: vi.fn(),
   creditAction: vi.fn(),
-  confirmCodeAction: vi.fn(),
   unmaskAction: vi.fn(),
   openAccessAction: vi.fn(),
 };
@@ -21,7 +20,6 @@ vi.mock("@/app/staff/actions", () => ({
   pauseAction: (...a: unknown[]) => A.pauseAction(...a),
   resumeAction: (...a: unknown[]) => A.resumeAction(...a),
   creditAction: (...a: unknown[]) => A.creditAction(...a),
-  confirmCodeAction: (...a: unknown[]) => A.confirmCodeAction(...a),
   unmaskAction: (...a: unknown[]) => A.unmaskAction(...a),
   openAccessAction: (...a: unknown[]) => A.openAccessAction(...a),
   searchStaffAction: vi.fn(),
@@ -104,7 +102,7 @@ describe("a ticket thread", () => {
     expect(screen.queryByText("Saved on the ticket, not sent yet")).toBeNull();
   });
   it("a reply is sent as a reply, the thread it answers with replaces the old one, the box empties", async () => {
-    A.replyAction.mockResolvedValue({ ok: true, data: parseThread(threadJson(ticketId(1), NOW, { tickets: { "1": { status: "waiting", msgs: [{ k: "r", b: "On it.", t: NOW.getTime() }] } }, paused: [], credited: {}, fresh: 0 })) });
+    A.replyAction.mockResolvedValue({ ok: true, data: parseThread(threadJson(ticketId(1), NOW, { tickets: { "1": { status: "waiting", msgs: [{ k: "r", b: "On it.", t: NOW.getTime() }] } }, paused: [], credited: {} })) });
     render(<TicketThreadView initial={thread(1)} myStaffId="staff-owner" />);
     expect(screen.getByText(/No messages yet/)).toBeInTheDocument();
     type(screen.getByRole("textbox"), "On it.");
@@ -136,7 +134,7 @@ describe("a ticket thread", () => {
     await waitFor(() => expect(assign).toHaveBeenCalledWith("/staff/signed-out"));
   });
   it("status and assignee changes call the actions; 'Assign to me' hides once it is mine", async () => {
-    A.statusAction.mockResolvedValue({ ok: true, data: parseThread(threadJson(ticketId(1), NOW, { tickets: { "1": { status: "closed" } }, paused: [], credited: {}, fresh: 0 })) });
+    A.statusAction.mockResolvedValue({ ok: true, data: parseThread(threadJson(ticketId(1), NOW, { tickets: { "1": { status: "closed" } }, paused: [], credited: {} })) });
     A.assignAction.mockResolvedValue({ ok: true, data: { ...thread(1), assignee: "Gowtham", assigneeId: "staff-owner" } });
     render(<TicketThreadView initial={thread(1)} myStaffId="staff-owner" />);
     fireEvent.click(screen.getByRole("button", { name: "Closed" }));
@@ -225,36 +223,30 @@ describe("goodwill credit", () => {
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("say why"));
     expect(A.creditAction).not.toHaveBeenCalled();
   });
-  it("sends paise, both amounts and ONE key; a fresh code is asked when the API says so, then the SAME key is sent again and the result is said", async () => {
-    A.creditAction.mockResolvedValueOnce({ ok: false, failure: "second_confirm_required" }).mockResolvedValueOnce({ ok: true, data: { creditedText: "₹500", balanceText: "₹4,710", replayed: false } });
-    A.confirmCodeAction.mockResolvedValue({ ok: true });
+  it("sends paise, both amounts and ONE key, asks for no code, and says the result", async () => {
+    A.creditAction.mockResolvedValueOnce({ ok: true, data: { creditedText: "₹500", balanceText: "₹4,710", replayed: false } });
     render(<GoodwillCredit tenantId={BIZ} name="Lakshmi Textiles" />);
     fill();
     fireEvent.click(screen.getByRole("button", { name: "Add credit" }));
-    await waitFor(() => expect(screen.getByRole("dialog")).toHaveTextContent("Enter your authenticator code again"));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Added ₹500. The balance is now ₹4,710."));
     const first = A.creditAction.mock.calls[0][1];
     expect(first).toMatchObject({ amountPaise: 50_000, confirmPaise: 50_000, code: "billing_dispute", text: "Double charged in October" });
     expect(first.key).toMatch(/^gw-/);
-    type(screen.getByLabelText("6-digit code"), "123456");
-    fireEvent.click(screen.getByRole("button", { name: "Confirm and add credit" }));
-    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Added ₹500. The balance is now ₹4,710."));
-    expect(A.confirmCodeAction).toHaveBeenCalledWith("123456");
-    expect(A.creditAction.mock.calls[1][1].key).toBe(first.key);
+    expect(A.creditAction).toHaveBeenCalledTimes(1);
+    expect(screen.queryByLabelText("6-digit code")).toBeNull();
     expect(refresh).toHaveBeenCalled();
   });
-  it("a wrong code stays on the code step; a replayed credit says nothing more was added; the limit is plain", async () => {
+  it("if the API still asks for a fresh code: one plain sentence to sign in again, no code box; a replayed credit says nothing more was added", async () => {
     A.creditAction.mockResolvedValueOnce({ ok: false, failure: "second_confirm_required" }).mockResolvedValueOnce({ ok: true, data: { creditedText: "₹500", balanceText: "₹4,710", replayed: true } });
-    A.confirmCodeAction.mockResolvedValueOnce({ ok: false, failure: "invalid" }).mockResolvedValueOnce({ ok: true });
     render(<GoodwillCredit tenantId={BIZ} name="Lakshmi Textiles" />);
     fill();
     fireEvent.click(screen.getByRole("button", { name: "Add credit" }));
-    await screen.findByLabelText("6-digit code");
-    type(screen.getByLabelText("6-digit code"), "000000");
-    fireEvent.click(screen.getByRole("button", { name: "Confirm and add credit" }));
-    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("That code did not work"));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Sign in to the console again, then try once more."));
+    expect(screen.getByRole("dialog")).not.toHaveTextContent(/authenticator/i);
+    expect(screen.queryByLabelText("6-digit code")).toBeNull();
     expect(A.creditAction).toHaveBeenCalledTimes(1);
-    type(screen.getByLabelText("6-digit code"), "123456");
-    fireEvent.click(screen.getByRole("button", { name: "Confirm and add credit" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Add credit" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "Add credit" }));
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("already added. Nothing more was added."));
   });
   it("over the limit: a plain sentence, nothing added, and the next click is a new key", async () => {

@@ -3,6 +3,7 @@
 -- expires, the statement adds up, the staff refund of what is unused (reason, second factor, idempotent, restores on a provider refusal), and the low-balance item on Today.
 begin;
 select no_plan();
+update admin.step_up_settings set required = true;   -- (14 Dec 2026) these tests prove the step-up itself: it is off by default, on here
 select tests.seed_two_tenants();
 insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, raw_user_meta_data, created_at, updated_at)
 select tests.uid(n), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', n || '@system.test', now(), jsonb_build_object('display_name', n), now(), now()

@@ -2,9 +2,9 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const h = vi.hoisted(() => ({ note: vi.fn(), code: vi.fn(), check: vi.fn(), refresh: vi.fn() }));
+const h = vi.hoisted(() => ({ note: vi.fn(), check: vi.fn(), refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: h.refresh, push: vi.fn(), replace: vi.fn() }) }));
-vi.mock("@/app/staff/actions", () => ({ creditNoteAction: h.note, confirmCodeAction: h.code, paymentsCheckAction: h.check, staffSignOutAction: vi.fn() }));
+vi.mock("@/app/staff/actions", () => ({ creditNoteAction: h.note, paymentsCheckAction: h.check, staffSignOutAction: vi.fn() }));
 // the credit-note box is its own chunk in the page (credit-note-box.tsx); here it is there at once
 vi.mock("next/dynamic", async () => { const m = await import("./credit-note-box"); return { default: () => m.Box }; });
 
@@ -43,9 +43,8 @@ describe("the staff invoice register", () => {
     draw(filters(), "too_many");
     expect(screen.getByRole("alert")).toHaveTextContent("more than 200 documents");
   });
-  it("a credit note: checked here, then the fresh code, then the SAME note with the SAME key", async () => {
+  it("a credit note: checked here, no code asked (owner 14 Dec 2026): a stray second_confirm_required says to sign in again, then the SAME note with the SAME key", async () => {
     h.note.mockResolvedValueOnce({ ok: false, failure: "second_confirm_required" }).mockResolvedValue({ ok: true, data: { number: "C19-2627-000002", totalPaise: 59000, gstPaise: 9000, againstNumber: "S19-2627-000002", replayed: false } });
-    h.code.mockResolvedValue({ ok: true });
     draw();
     fireEvent.click(screen.getByRole("button", { name: "Credit note: S19-2627-000002" }));
     const box = () => within(screen.getByRole("dialog"));
@@ -60,9 +59,11 @@ describe("the staff invoice register", () => {
     fireEvent.click(box().getByLabelText("A billing question"));
     fireEvent.change(box().getByLabelText("What happened (3 to 300 characters)"), { target: { value: "Charged twice" } });
     fireEvent.click(box().getByRole("button", { name: "Raise credit note" }));
-    await waitFor(() => expect(box().getByLabelText("6-digit code")).toBeInTheDocument());
-    fireEvent.change(box().getByLabelText("6-digit code"), { target: { value: "123456" } });
-    fireEvent.click(box().getByRole("button", { name: "Confirm and raise credit note" }));
+    await waitFor(() => expect(box().getByRole("alert")).toHaveTextContent("Sign in to the console again, then try once more."));
+    expect(box().queryByLabelText("6-digit code")).toBeNull();
+    expect(screen.getByRole("dialog")).not.toHaveTextContent(/authenticator/i);
+    await waitFor(() => expect(box().getByRole("button", { name: "Raise credit note" })).toBeEnabled());
+    fireEvent.click(box().getByRole("button", { name: "Raise credit note" }));
     expect(await screen.findByRole("status")).toHaveTextContent("Credit note C19-2627-000002 for ₹590.00 was raised against S19-2627-000002. It moves no money");
     expect(h.note).toHaveBeenCalledTimes(2);
     expect(h.note.mock.calls[0]).toEqual(h.note.mock.calls[1]);

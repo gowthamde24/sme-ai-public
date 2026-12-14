@@ -1,9 +1,8 @@
 # Add leads from a list
-Bring in a list of people who asked about your business. Check it, say you may contact them, and add them. [Add one person](/app/tenants/22222222-2222-2222-2222-222222222222/add-lead)
-{role=note} Test mode: your leads stay in this browser and nothing is sent to anyone.
-{label="Choose your list"}
-## Choose your list
-<textarea label="Choose your list" placeholder="Paste a list here, one lead per line: Ravi, 90000 00001">
-[button type=button: Choose a file]
-<file accept=.xlsx,.xls,.csv,.vcf,text/csv,text/vcard>
-Excel, CSV or contacts file (up to 3 MB and 5,000 rows). Or paste a list, or the link of a Google Sheet, in the box. Next: we check the columns, you confirm they agreed to be contacted, and then they are added.
+Bring in a list of people who asked about your business. Check it, say you may contact them, and add them.
+{label="How do you want to add leads?"}
+## How do you want to add leads?
+- [Add one person A name and a phone number. Ten seconds.](/app/tenants/22222222-2222-2222-2222-222222222222/add-lead)
+- [Paste a list One person per line: name and phone, in any order. We find the phone numbers.](/app/tenants/22222222-2222-2222-2222-222222222222/import?source=paste)
+- [Upload Excel or CSV We find the name and phone columns, and ask only if we are unsure.](/app/tenants/22222222-2222-2222-2222-222222222222/import?source=file)
+- Phone contacts or Google Sheet A contacts file from your phone, or a link to a sheet. [Contacts file](/app/tenants/22222222-2222-2222-2222-222222222222/import?source=vcf) [Google Sheet](/app/tenants/22222222-2222-2222-2222-222222222222/import?source=sheet)

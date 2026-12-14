@@ -10,8 +10,8 @@ import { businessById } from "@/lib/staff/staff-fixtures";
 
 /**
  * The buttons of work order item 2 (13 Dec 2026) as ONE server action, so the browser talks only to this app and the API sees the signed-in person's own token. Every input is checked here again (the API checks it a third time):
- * the ids, the reason (a code from the list and ALWAYS typed words), the typed confirmation is passed as typed (the API compares it). A refusal comes back as a closed word, never as the API's message. 403
- * second_confirm_required = the dialog asks for the authenticator code (confirmCodeAction) and sends the SAME request again.
+ * the ids, the reason (a code from the list and ALWAYS typed words), the typed confirmation is passed as typed (the API compares it). A refusal comes back as a closed word, never as the API's message.
+ * No authenticator code per action (asked at sign-in only, owner 14 Dec 2026).
  */
 export type ControlOutcome = { ok: true; data: ControlDone } | { ok: false; failure: Failure };
 

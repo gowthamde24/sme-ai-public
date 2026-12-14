@@ -164,7 +164,7 @@ const INTRO: Record<string, (name: string | null, business: string) => string> =
   en: (n, b) => `Namaskaram Ravi garu, this is ${n ? `${n}, ` : ""}the AI assistant of ${b}.`,
   te: (n, b) => `నమస్కారం రవి గారు, నేను ${n ? `${n}, ` : ""}${b} AI అసిస్టెంట్‌ని.`,
   hi: (n, b) => `नमस्ते रवि जी, मैं ${n ? `${n}, ` : ""}${b} का AI असिस्टेंट हूँ।`,
-  kn: (n, b) => `ನಮಸ್ಕಾರ ರವಿ ಅವರೇ, ನಾನು ${n ? `${n}, ` : ""}${b} ನ AI ಅಸಿಸ್ಟೆಂಟ್.`,
+  kn: (n, b) => `ನಮಸ್ಕಾರ ರವಿ ಅವರೇ, ನಾನು ${n ? `${n}, ` : ""}${b} ನ ಎಐ ಅಸಿಸ್ಟೆಂಟ್.`,
 };
 const BODY: Record<string, Record<string, string>> = {
   speed_to_lead: { en: "You asked about our silk sarees. Which occasion is it for?", te: "మీరు మా సిల్క్ చీరల గురించి అడిగారు. ఏ సందర్భం కోసం?", hi: "आपने हमारी सिल्क साड़ियों के बारे में पूछा था। किस मौके के लिए चाहिए?", kn: "ನೀವು ನಮ್ಮ ರೇಷ್ಮೆ ಸೀರೆಗಳ ಬಗ್ಗೆ ಕೇಳಿದ್ದೀರಿ. ಯಾವ ಸಂದರ್ಭಕ್ಕೆ?" },

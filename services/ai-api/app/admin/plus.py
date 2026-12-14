@@ -72,11 +72,16 @@ class ErasureMissingError(RepositoryError):
     """SM402: the erasure workflow is not installed."""
 
 
+class PromoExistsError(RepositoryError):
+    """SM909: a promo code with that word already exists."""
+
+
 PLUS_ERRORS: dict[str, type[RepositoryError]] = {
     **BASE_ERRORS,
     "SM948": SecondConfirmRequiredError, "SM949": GoodwillLimitError,
     "SM901": ConfirmMismatchError, "SM902": LastOwnerError, "SM903": NoLoginYetError, "SM904": NothingToChangeError, "SM905": RealDataOpenError,
     "SM906": DemoWorkspaceError, "SM907": NotAllowedTargetError, "SM908": NoEmailError, "SM816": ChildrenReviewError, "SM402": ErasureMissingError,
+    "SM909": PromoExistsError,
 }
 
 
@@ -113,6 +118,24 @@ class RealDataIn(ActionIn):
     hosting_ref: str | None = Field(default=None, max_length=120)
     dpdp_review_ref: str | None = Field(default=None, max_length=120)
     restore_drill_ref: str | None = Field(default=None, max_length=120)
+
+
+class PromoCreateIn(_In):
+    """A promo code (14 Dec 2026). `code` null = a random one; credit in rupees; `credit_days` null = the credit never ends."""
+    code: str | None = Field(default=None, min_length=4, max_length=20, pattern=r"^[A-Za-z0-9]+$")
+    credit_rupees: int = Field(ge=1, le=50000)
+    credit_days: int | None = Field(default=None, ge=1, le=3650)
+    valid_from: datetime | None = None
+    valid_until: datetime | None = None
+    max_redemptions: int = Field(ge=1, le=1000000)
+    lock_email: str | None = Field(default=None, min_length=5, max_length=200, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    lock_tenant_id: uuid.UUID | None = None
+    note: str = Field(min_length=3, max_length=300)
+    reason_code: ReasonCode = "other"
+
+
+class PromoStatusIn(ActionIn):
+    status: Literal["active", "paused"]
 
 
 class EarlyStatusIn(_In):
@@ -197,6 +220,21 @@ class AdminPlusService:
 
     def early_status(self, token: str, entry_id: uuid.UUID, b: EarlyStatusIn) -> dict[str, Any]:
         return self._repo.call(token, "admin_early_access_status", {"p_id": str(entry_id), "p_status": b.status})
+
+    def promo_list(self, token: str) -> dict[str, Any]:
+        return self._repo.call(token, "admin_promo_list", {})
+
+    def promo_create(self, token: str, b: PromoCreateIn) -> dict[str, Any]:
+        return self._repo.call(token, "admin_promo_create", {
+            "p_code": b.code, "p_credit_paise": b.credit_rupees * 100, "p_credit_days": b.credit_days, "p_valid_from": b.valid_from.isoformat() if b.valid_from else None,
+            "p_valid_until": b.valid_until.isoformat() if b.valid_until else None, "p_max_redemptions": b.max_redemptions, "p_lock_email": b.lock_email,
+            "p_lock_tenant_id": str(b.lock_tenant_id) if b.lock_tenant_id else None, "p_note": b.note, "p_reason_code": b.reason_code})
+
+    def promo_status(self, token: str, code: str, b: PromoStatusIn) -> dict[str, Any]:
+        return self._repo.call(token, "admin_promo_set_status", {"p_code": code, "p_status": b.status, **_reason(b)})
+
+    def promo_redemptions(self, token: str, code: str) -> dict[str, Any]:
+        return self._repo.call(token, "admin_promo_redemptions", {"p_code": code, "p_limit": 200})
 
     def staff_list(self, token: str) -> dict[str, Any]:
         return self._repo.call(token, "admin_staff_list", {})
@@ -378,6 +416,8 @@ def _guard(call: Callable[[], T]) -> T:
         raise ApiError(409, "children_review_needed", "A workspace with protected records opens only after the special data review.") from None
     except ErasureMissingError:
         raise ApiError(409, "erasure_not_installed", "The erasure workflow is not installed here.") from None
+    except PromoExistsError:
+        raise ApiError(409, "promo_exists", "A code with that word already exists.") from None
 
 
 def _actions(runtime: Runtime) -> AdminPlusService:
@@ -459,6 +499,33 @@ def early_delete(entry_id: Annotated[uuid.UUID, Path()], body: ActionIn, princip
 @router.post("/early-access-requests/{entry_id}/status")
 def early_status(entry_id: Annotated[uuid.UUID, Path()], body: EarlyStatusIn, principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
     return _guard(lambda: _actions(runtime).early_status(principal.token, entry_id, body))
+
+
+PromoCode = Annotated[str, Path(min_length=4, max_length=20, pattern=r"^[A-Za-z0-9]+$")]
+
+
+@router.get("/promo-codes")
+def promo_list(principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
+    """Every promo code with its counts (owner, support, finance). No client reads the table; this is the only read."""
+    return _guard(lambda: _actions(runtime).promo_list(principal.token))
+
+
+@router.post("/promo-codes", status_code=201)
+def promo_create(body: PromoCreateIn, principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
+    """Make a code (owner, support; a note of at least 3 characters is the reason; one audit row). `code` null = a random ten-character word. 409 promo_exists for a word that is taken."""
+    return _guard(lambda: _actions(runtime).promo_create(principal.token, body))
+
+
+@router.post("/promo-codes/{code}/status")
+def promo_status(code: PromoCode, body: PromoStatusIn, principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
+    """Pause or resume a code (owner, support; a reason; 409 already when it is already so)."""
+    return _guard(lambda: _actions(runtime).promo_status(principal.token, code, body))
+
+
+@router.get("/promo-codes/{code}/redemptions")
+def promo_redemptions(code: PromoCode, principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
+    """Who used a code: business and when (owner, support, finance)."""
+    return _guard(lambda: _actions(runtime).promo_redemptions(principal.token, code))
 
 
 @router.get("/staff")

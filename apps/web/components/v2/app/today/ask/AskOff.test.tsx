@@ -81,3 +81,30 @@ describe("the assistant is switched off (first run): the line is where it will b
     expect(screen.getByText("Not available yet")).toBeInTheDocument();
   });
 });
+
+describe("why it is off (C1's why_off, 14 Dec 2026): the line says the truth and offers Turn on only where it can work", () => {
+  const withWhy = (why: "not_open_for_workspace" | "platform_off" | "workspace_off", turnOn: TurnOn | null) => (
+    <AskProvider lang="en" base={BASE} words={WORDS} availability="switched_off" turnOn={turnOn} whyOff={why}>
+      <AskCard lang="en" base={BASE} availability="switched_off" words={WORDS} chips={[]} onMood={() => undefined} />
+    </AskProvider>
+  );
+  it("not open for this workspace yet: says so, no Turn on button, never 'switched off for the whole system'", () => {
+    render(withWhy("not_open_for_workspace", vi.fn<TurnOn>(async () => ({ ok: true, live: false }))));
+    const off = document.querySelector('[data-ask="off"]') as HTMLElement;
+    expect(off).toHaveTextContent("Your assistant is not open for this workspace yet. We open it for you: there is nothing to switch on.");
+    expect(within(off).queryByRole("button")).toBeNull();
+    expect(off).not.toHaveTextContent(/whole system/);
+    expect(off).not.toHaveTextContent(/Only the Owner/);
+  });
+  it("off for the whole system: says so, no button", () => {
+    render(withWhy("platform_off", vi.fn<TurnOn>(async () => ({ ok: true, live: true }))));
+    const off = document.querySelector('[data-ask="off"]') as HTMLElement;
+    expect(off).toHaveTextContent("switched off for the whole system right now");
+    expect(within(off).queryByRole("button")).toBeNull();
+  });
+  it("the workspace's own switch: the line and the button as before", () => {
+    render(withWhy("workspace_off", vi.fn<TurnOn>(async () => ({ ok: true, live: true }))));
+    expect(screen.getAllByRole("button", { name: "Turn on your assistant" }).length).toBeGreaterThan(0);
+  });
+});
+

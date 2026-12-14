@@ -65,7 +65,7 @@ describe("the business type pages come from the pack data", () => {
     expect(htmlText(render("hi", { kind: "home" })).replaceAll("\u2060", "").replace(/(<\/?span[^>]*>)/g, "").replace(/\s+/g, " ")).toContain("हर कॉल का जवाब। हर लीड का फ़ॉलो-अप।"); // the owner's headline of 11 Dec 2026
     expect(htmlText(render("kn", { kind: "home" })).replaceAll("\u2060", "").replace(/(<\/?span[^>]*>)/g, "").replace(/\s+/g, " ")).toContain("ಪ್ರತಿ ಕಾಲ್‌ಗೂ ಉತ್ತರ. ಪ್ರತಿ ಲೀಡ್‌ಗೂ ಫಾಲೋ-ಅಪ್.");
     for (const lang of ["hi", "kn"] as const) expect(htmlText(render(lang, { kind: "home" })), lang).not.toContain("Your shop never misses a call or a message again.");
-    for (const [lang, line] of [["te", "చీరల ఎంక్వైరీలలో"], ["hi", "साड़ी की इन्क्वायरी"], ["kn", "ಸೀರೆ ಎನ್‌ಕ್ವೈರಿಗಳಲ್ಲಿ"]] as const) {
+    for (const [lang, line] of [["te", "చీరల ఎంక్వైరీలలో"], ["hi", "साड़ी की इन्क्वायरी"], ["kn", "ಸೀರೆ ಎನ್‌ಕ್ವೈರೀಸ್‌ನಲ್ಲಿ"]] as const) {
       const textiles = htmlText(render(lang, { kind: "pack", slug: "textiles" })).replaceAll("\u2060", "");
       expect(textiles, lang).toContain(line);
       expect(textiles, lang).not.toContain("Help with saree enquiries, in your customer");
@@ -136,7 +136,7 @@ describe("the home page (landing v9, approved by the owner on 23 Nov 2026: mocks
     const t = text(html);
     // owner, 11 Dec 2026: the connections look complete (no per-tool tag); one quiet line says some are set up with you
     expect(t).not.toContain("(set up with you)");
-    expect(t).toContain("Some connections are set up with you during early access.");
+    expect(t).toContain("“Set up with you”: our team connects it with you."); // honest labels, 14 Dec 2026
     expect(t).not.toContain("WhatsApp (soon)");
     expect(t).toContain("Google Sheets, Zoho or HubSpot"); // the while-it-talks card
     expect(text(html.slice(html.indexOf('id="finder"'), html.indexOf('id="jobs"') > html.indexOf('id="finder"') ? html.indexOf('id="jobs"') : html.indexOf('class="g8"')))).toContain("Coming soon");
@@ -146,10 +146,11 @@ describe("the home page (landing v9, approved by the owner on 23 Nov 2026: mocks
   });
   it("in every language Google Sheets is the plain name on both sides, the CRM chip names Zoho or HubSpot, and Meta ads still says soon", () => {
     for (const lang of ["en", "te", "hi", "kn", "ta"] as const) {
-      expect(siteT(lang)("v9.how.7"), lang).toBe("Google Sheets");
-      expect(siteT(lang)("v9.how.13"), lang).toBe("Google Sheets");
+      const sheets = lang === "kn" ? "ಗೂಗಲ್ ಶೀಟ್ಸ್" : "Google Sheets"; // Kannada in Kannada letters (owner, 14 Dec 2026)
+      expect(siteT(lang)("v9.how.7"), lang).toBe(sheets);
+      expect(siteT(lang)("v9.how.13"), lang).toBe(sheets);
       expect(siteT(lang)("v9.how.8"), lang).toMatch(/\(.+\)$/); // Meta ads stays soon
-      expect(siteT(lang)("v9.how.12"), lang).toMatch(/Zoho/);
+      expect(siteT(lang)("v9.how.12"), lang).toMatch(lang === "kn" ? /ಜೋಹೋ/ : /Zoho/);
     }
   });
   it("no voice samples on the home page (owner, 10 Dec 2026: taken off until they are reviewed and corrected): no voices list, no sample calls, no gallery, no audio, no Hear a call link", () => {

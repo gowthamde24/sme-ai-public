@@ -1,7 +1,7 @@
 # Remote image build for the web, job DC. The NEXT_PUBLIC_* values are PUBLIC by design (they reach the browser); no secret goes through here. Used by deploy/staging.sh:
 #   gcloud builds submit --region asia-south1 --config deploy/cloudbuild-web.yaml --substitutions _IMAGE=...,_API_URL=...,_SUPABASE_URL=...,_PUBLISHABLE_KEY=...,_SITE_URL=...[,_SIGNUP_OPEN=1] .
 substitutions:
-  _SIGNUP_OPEN: "0" # job DH: public sign-up is closed unless the build says 1 (SIGNUP_OPEN=1 in deploy/cloudrun.sh)
+  _SIGNUP_OPEN: "auto" # the LAUNCH switch (14 Dec 2026): "auto" = sign-up follows the switch the owner presses in the staff console (GET /v1/public/launch, read at request time); "0" = never; "1" = always (a test stack)
 steps:
   - name: gcr.io/cloud-builders/docker
     args:

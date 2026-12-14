@@ -25,6 +25,8 @@ from app.pricing.models import (
     OrderIn,
     OrderOut,
     OrdersCheckOut,
+    PromoRedeemIn,
+    PromoRedeemOut,
     SubscribeIn,
     SubscriptionCheckoutIn,
     SubscriptionCheckoutOut,
@@ -64,6 +66,13 @@ def free_start(ctx: Owner, runtime: RuntimeDep) -> FreeStartOut:
         return _service(runtime).free_start(ctx.principal.token, ctx.tenant.id)
     except NotSupportedError:
         raise _unavailable() from None
+
+
+@router.post("/promo", response_model=PromoRedeemOut)
+def promo_redeem(body: PromoRedeemIn, ctx: Owner, runtime: RuntimeDep) -> PromoRedeemOut:
+    """"Have a code?" (14 Dec 2026): the Owner redeems a promo code; free credit goes into the same balance (spent before paid top-ups, shown as Free credit). A wrong, used or ended code is a 200 with `redeemed: false`
+    and one plain closed `reason`; the database limits tries to 10 an hour per person."""
+    return _service(runtime).promo_redeem(ctx.principal.token, ctx.tenant.id, body.code)
 
 
 @router.post("/estimate", response_model=EstimateOut)

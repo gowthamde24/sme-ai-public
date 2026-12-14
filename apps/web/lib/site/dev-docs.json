@@ -1,0 +1,542 @@
+{
+  "en": {
+    "label": "Developer docs",
+    "headline": "The Stack19 developer API",
+    "sub": "Send leads from your own website, app or CRM, and get each call and its outcome back as a signed event. This is the reference for what is built today: test mode, where every call is simulated and nothing is sent to anyone.",
+    "metaTitle": "Developer API reference: leads, calls and signed webhooks",
+    "metaDescription": "The Stack19 developer API in test mode: get a test key, send your first lead with curl, the routes, webhooks with five signed events, errors and limits.",
+    "cta": "Ask us to set up developer access",
+    "guideLink": "New here? Start with the short guide",
+    "fromGuide": "The full reference: every route, error and limit",
+    "contents": "On this page",
+    "firstLabel": "Your first request: send a lead (test mode)",
+    "answerLabel": "What comes back: 201 and the lead",
+    "verifyLabel": "Check an event's signature (Python)",
+    "routeHead": {
+      "route": "Route",
+      "scope": "Key scope",
+      "what": "What it does"
+    },
+    "anyKey": "any key",
+    "downloads": "Downloads, made from the code:",
+    "openapi": "OpenAPI 3.1 (JSON)",
+    "postman": "Postman collection",
+    "errorHead": {
+      "status": "Status",
+      "code": "Code",
+      "meaning": "What it means"
+    },
+    "digitHead": {
+      "digit": "Last digit",
+      "outcome": "Simulated outcome"
+    },
+    "sections": [
+      {
+        "id": "what",
+        "title": "What the API is for",
+        "text": "Your server sends us a lead with the person's consent. We handle it like any lead in your workspace: the assistant's call-first rule, your calling hours and the Do-Not-Disturb list all apply. The call and its outcome come back to your system as a signed webhook. Every request uses JSON (snake_case) and times are ISO 8601 in UTC."
+      },
+      {
+        "id": "key",
+        "title": "Get a test key",
+        "text": "Developer access is set up with you in early access. Then an Owner or Admin of the workspace opens Settings → Developers in the app and makes a key; that needs the second sign-in step. The secret (sk_test_...) is shown once only: keep it on your server, never in a web page or a phone app. A key can be limited to the scopes it needs and to a list of IP addresses, rotated (the old secret stops at once) or revoked. Up to 10 active keys per workspace."
+      },
+      {
+        "id": "first",
+        "title": "Your first request",
+        "text": "Send the key as Authorization: Bearer <key>. Every POST needs an Idempotency-Key header (1 to 100 characters): the same key with the same body within 24 hours returns the first answer, so a retry never makes a second lead. The person's consent (consent.given: true) is required, and a phone number (E.164) or an e-mail. $BASE_URL is the address shown in your workspace."
+      },
+      {
+        "id": "routes",
+        "title": "The routes",
+        "text": "Twelve routes, all under /api/v1. The workspace comes from the key, so a key never sees another workspace's data. Lists are paged: at most 100 items, with next_after (or next_before for the activity log)."
+      },
+      {
+        "id": "test",
+        "title": "Test mode",
+        "text": "Every key today is a test key. Test leads go to your workspace's sandbox, never to your real leads; calls are simulated (nobody is dialled, nothing is sent, they cost nothing) and every answer carries Stack19-Mode: test. A simulated call finishes about 30 seconds after it starts. The last digit of the phone number picks the outcome, so you can test every branch:",
+        "points": [
+          "A number ending in 0000 is treated as on the Do-Not-Disturb list: it is not called (number_on_dnd).",
+          "A number ending in 9999 has an empty wallet (wallet_empty), to test that refusal.",
+          "Outside the calling hours (Monday to Saturday, 10:00 to 19:00 India time) a call is queued for the next opening, never refused.",
+          "POST /api/v1/calls with dry_run: true lists every check and places nothing."
+        ]
+      },
+      {
+        "id": "webhooks",
+        "title": "Webhooks",
+        "text": "Outgoing webhooks are off by default; we switch them on with you. An Owner or Admin adds an endpoint (https only, a public address, up to 5) under Settings → Developers → Webhooks and picks the events. The secret (whsec_...) is shown once.",
+        "points": [
+          "Five events: lead.created, lead.updated, call.completed, call.missed and job.outcome. The test button sends test.ping.",
+          "Each event is a POST with a JSON body {id, type, created_at, data} and the headers Stack19-Signature, Stack19-Event-Id, Stack19-Event and Stack19-Delivery.",
+          "Stack19-Signature is t=<unix seconds>,v1=<hex>: an HMAC-SHA256 of \"<t>.<raw body>\" with your endpoint's secret. Recompute it, compare in constant time and refuse a t more than 5 minutes off.",
+          "Answer with any 2xx within 10 seconds. Anything else is retried after 1 minute, 5 minutes, 30 minutes, 2 hours and 6 hours; after the sixth failed try the delivery stops there. After ten such deliveries in a row the endpoint is switched off until the Owner switches it on again. The same id can arrive twice: ignore one you have seen.",
+          "Rotate the secret any time in Settings → Developers → Webhooks: the old secret stops at once. The phone number and the call transcript are sent only if the Owner switches them on for the endpoint."
+        ]
+      },
+      {
+        "id": "errors",
+        "title": "Errors",
+        "text": "Every refusal has one shape: {error:{code,message,retry_after,request_id}}. Read code, not message: the message is plain words for people. Quote request_id when you write to us."
+      },
+      {
+        "id": "limits",
+        "title": "Limits",
+        "text": "Per key: 60 requests a minute on everything, 10 calls a minute and 5 campaigns a minute; and at most 10 open calls in a workspace at once. A 429 carries Retry-After (seconds); every answer carries X-RateLimit-Limit and X-RateLimit-Remaining. Webhooks: at most 600 deliveries an hour per workspace. A campaign takes 1 to 500 contacts and is started by the Owner in the app, never by the API."
+      },
+      {
+        "id": "live",
+        "title": "Live keys",
+        "text": "Live keys (sk_live_) are not open yet. If you will need them, tell us: they are given on request, after we check the business and the workspace's Owner accepts the rules for real calls. Until then nothing you send reaches a real person."
+      },
+      {
+        "id": "changes",
+        "title": "Changes",
+        "text": "14 Dec 2026: this reference published. Test mode: leads, calls, campaigns, usage, activity and /me; webhooks with five signed events, retries and secret rotation."
+      }
+    ],
+    "routes": [
+      "Send a lead (Idempotency-Key required)",
+      "Read one lead",
+      "List the leads changed since a time (updated_since)",
+      "Place a simulated call to a lead you sent (or a dry_run)",
+      "Read one call",
+      "List calls (lead_id narrows to one lead)",
+      "Make a campaign: a job and 1 to 500 consented contacts",
+      "Read one campaign",
+      "List campaigns",
+      "Today's and this month's usage, and your limits",
+      "The API requests of the last 30 days",
+      "The key you are using and its workspace"
+    ],
+    "errors": [
+      "A POST without an Idempotency-Key header.",
+      "The key is missing, unknown, rotated or revoked.",
+      "The wallet does not cover a call.",
+      "The key does not have the scope this route needs.",
+      "The request came from an IP address outside the key's list.",
+      "No such item in this workspace.",
+      "The same Idempotency-Key was sent with a different body.",
+      "consent.given was not true, or no consent is on file.",
+      "The lead has no phone number to call.",
+      "The number is on the Do-Not-Disturb list.",
+      "A field of the call's body is wrong (see fields).",
+      "No contact of the campaign could be taken (see refused).",
+      "Too many requests: wait the seconds in Retry-After.",
+      "Too many open calls in the workspace: wait and try again."
+    ],
+    "digits": [
+      "interested",
+      "not_interested",
+      "callback",
+      "no_answer",
+      "visit_booked",
+      "interested"
+    ]
+  },
+  "te": {
+    "label": "డెవలపర్ docs",
+    "headline": "Stack19 డెవలపర్ API",
+    "sub": "మీ website, app లేదా CRM నుంచి leads పంపండి. ప్రతి call, దాని result signed event గా మీకు తిరిగి వస్తాయి. ఇది ఈ రోజు built అయిన దాని reference: test mode, ఇందులో ప్రతి call simulated, ఎవరికీ ఏమీ వెళ్ళదు.",
+    "metaTitle": "డెవలపర్ API reference: leads, calls, signed webhooks",
+    "metaDescription": "Stack19 డెవలపర్ API, test mode లో: test key తీసుకోండి, curl తో మొదటి lead పంపండి, routes, ఐదు signed events తో webhooks, errors, limits.",
+    "cta": "డెవలపర్ access set up చేయమని మమ్మల్ని అడగండి",
+    "guideLink": "కొత్తగా వచ్చారా? ముందు చిన్న guide చూడండి",
+    "fromGuide": "పూర్తి reference: ప్రతి route, error, limit",
+    "contents": "ఈ page లో",
+    "firstLabel": "మీ మొదటి request: ఒక lead పంపండి (test mode)",
+    "answerLabel": "తిరిగి వచ్చేది: 201, ఇంకా lead",
+    "verifyLabel": "Event signature check చేయండి (Python)",
+    "routeHead": {
+      "route": "Route",
+      "scope": "Key scope",
+      "what": "ఏం చేస్తుంది"
+    },
+    "anyKey": "ఏ key అయినా",
+    "downloads": "Downloads, code నుంచి తయారైనవి:",
+    "openapi": "OpenAPI 3.1 (JSON)",
+    "postman": "Postman collection",
+    "errorHead": {
+      "status": "Status",
+      "code": "Code",
+      "meaning": "అర్థం"
+    },
+    "digitHead": {
+      "digit": "చివరి అంకె",
+      "outcome": "Simulated result"
+    },
+    "sections": [
+      {
+        "id": "what",
+        "title": "API దేనికి",
+        "text": "మీ server మాకు ఒక lead పంపుతుంది, ఆ వ్యక్తి consent తో. మీ workspace లో ఏ lead లాగానే దీన్ని చూస్తాం: assistant call-first rule, మీ calling hours, Do-Not-Disturb list అన్నీ వర్తిస్తాయి. Call, దాని result signed webhook గా మీ system కి తిరిగి వస్తాయి. ప్రతి request JSON (snake_case), times ISO 8601 లో UTC."
+      },
+      {
+        "id": "key",
+        "title": "Test key తీసుకోండి",
+        "text": "డెవలపర్ access ని early access లో మీతో కలిసి set up చేస్తాం. తర్వాత workspace Owner లేదా Admin app లో Settings → Developers తెరిచి key తయారు చేస్తారు; దానికి రెండో sign-in step కావాలి. Secret (sk_test_...) ఒక్కసారే చూపిస్తాం: దాన్ని మీ server లోనే ఉంచండి, web page లో గానీ phone app లో గానీ పెట్టకండి. Key కి కావాల్సిన scopes మాత్రమే ఇవ్వొచ్చు, IP addresses list పెట్టొచ్చు, rotate చేయొచ్చు (పాత secret వెంటనే ఆగిపోతుంది) లేదా revoke చేయొచ్చు. ఒక workspace కి 10 active keys వరకు."
+      },
+      {
+        "id": "first",
+        "title": "మీ మొదటి request",
+        "text": "Key ని Authorization: Bearer <key> గా పంపండి. ప్రతి POST కి Idempotency-Key header కావాలి (1 నుంచి 100 characters): అదే key, అదే body 24 గంటల్లో మళ్ళీ వస్తే మొదటి answer నే ఇస్తాం, అందుకే retry వల్ల రెండో lead రాదు. ఆ వ్యక్తి consent (consent.given: true) తప్పనిసరి, ఇంకా phone number (E.164) లేదా e-mail. $BASE_URL అంటే మీ workspace లో చూపించే address."
+      },
+      {
+        "id": "routes",
+        "title": "Routes",
+        "text": "పన్నెండు routes, అన్నీ /api/v1 కింద. Workspace key నుంచే తెలుస్తుంది, అందుకే ఒక key ఇంకో workspace data ని ఎప్పుడూ చూడదు. Lists pages గా వస్తాయి: ఒక్కో దానిలో 100 items వరకు, next_after తో (activity log కి next_before)."
+      },
+      {
+        "id": "test",
+        "title": "Test mode",
+        "text": "ఈ రోజు ప్రతి key test key. Test leads మీ workspace sandbox కి వెళ్తాయి, మీ నిజమైన leads లోకి ఎప్పుడూ రావు; calls simulated (ఎవరికీ dial అవ్వదు, ఏమీ పంపదు, ఖర్చు లేదు), ప్రతి answer లో Stack19-Mode: test ఉంటుంది. Simulated call మొదలైన దాదాపు 30 seconds తర్వాత పూర్తవుతుంది. Phone number చివరి అంకె result ని ఎంచుకుంటుంది, అందుకే ప్రతి branch test చేయొచ్చు:",
+        "points": [
+          "0000 తో ముగిసే number Do-Not-Disturb list లో ఉన్నట్టు: దానికి call చేయం (number_on_dnd).",
+          "9999 తో ముగిసే number కి wallet ఖాళీ (wallet_empty), ఆ refusal test చేయడానికి.",
+          "Calling hours బయట (సోమవారం నుంచి శనివారం, India time 10:00 నుంచి 19:00) call తర్వాతి opening కి queue అవుతుంది, refuse అవ్వదు.",
+          "POST /api/v1/calls కి dry_run: true పంపితే ప్రతి check list చేస్తుంది, ఏ call place చేయదు."
+        ]
+      },
+      {
+        "id": "webhooks",
+        "title": "Webhooks",
+        "text": "Outgoing webhooks default గా off; మీతో కలిసి on చేస్తాం. Owner లేదా Admin Settings → Developers → Webhooks లో endpoint add చేస్తారు (https మాత్రమే, public address, 5 వరకు), events ఎంచుకుంటారు. Secret (whsec_...) ఒక్కసారే చూపిస్తాం.",
+        "points": [
+          "ఐదు events: lead.created, lead.updated, call.completed, call.missed, job.outcome. Test button test.ping పంపుతుంది.",
+          "ప్రతి event ఒక POST, JSON body {id, type, created_at, data}, headers Stack19-Signature, Stack19-Event-Id, Stack19-Event, Stack19-Delivery తో.",
+          "Stack19-Signature అంటే t=<unix seconds>,v1=<hex>: మీ endpoint secret తో \"<t>.<raw body>\" మీద HMAC-SHA256. దాన్ని మళ్ళీ లెక్కించి, constant time లో compare చేయండి, 5 నిమిషాల కంటే తేడా ఉన్న t ని refuse చేయండి.",
+          "10 seconds లోపు ఏదైనా 2xx తో answer ఇవ్వండి. లేకపోతే 1 నిమిషం, 5 నిమిషాలు, 30 నిమిషాలు, 2 గంటలు, 6 గంటల తర్వాత మళ్ళీ try చేస్తాం; ఆరో try కూడా fail అయితే ఆ delivery అక్కడితో ఆగిపోతుంది. వరుసగా పది deliveries అలా ఆగిపోతే endpoint off అవుతుంది, Owner మళ్ళీ on చేసే వరకు. అదే id రెండుసార్లు రావచ్చు: ఇంతకు ముందు చూసిన దాన్ని వదిలేయండి.",
+          "Secret ని ఎప్పుడైనా Settings → Developers → Webhooks లో rotate చేయొచ్చు: పాత secret వెంటనే ఆగిపోతుంది. Phone number, call transcript Owner ఆ endpoint కి on చేస్తేనే పంపుతాం."
+        ]
+      },
+      {
+        "id": "errors",
+        "title": "Errors",
+        "text": "ప్రతి refusal కి ఒకే shape: {error:{code,message,retry_after,request_id}}. message కాదు, code చదవండి: message మనుషుల కోసం రాసిన మాటలు. మాకు రాసేటప్పుడు request_id చెప్పండి."
+      },
+      {
+        "id": "limits",
+        "title": "Limits",
+        "text": "ఒక్కో key కి: అన్నిటి మీద నిమిషానికి 60 requests, నిమిషానికి 10 calls, నిమిషానికి 5 campaigns; ఒక workspace లో ఒకేసారి 10 open calls వరకు. 429 లో Retry-After (seconds) ఉంటుంది; ప్రతి answer లో X-RateLimit-Limit, X-RateLimit-Remaining ఉంటాయి. Webhooks: ఒక workspace కి గంటకు 600 deliveries వరకు. ఒక campaign లో 1 నుంచి 500 contacts; దాన్ని Owner app లో start చేస్తారు, API ఎప్పుడూ చేయదు."
+      },
+      {
+        "id": "live",
+        "title": "Live keys",
+        "text": "Live keys (sk_live_) ఇంకా open కాలేదు. మీకు కావాలంటే చెప్పండి: request మీద ఇస్తాం, business ని check చేసిన తర్వాత, workspace Owner నిజమైన calls rules ఒప్పుకున్న తర్వాత. అప్పటి వరకు మీరు పంపేది ఏదీ నిజమైన వ్యక్తికి చేరదు."
+      },
+      {
+        "id": "changes",
+        "title": "Changes",
+        "text": "14 Dec 2026: ఈ reference publish అయింది. Test mode: leads, calls, campaigns, usage, activity, /me; ఐదు signed events తో webhooks, retries, secret rotation."
+      }
+    ],
+    "routes": [
+      "ఒక lead పంపండి (Idempotency-Key తప్పనిసరి)",
+      "ఒక lead చదవండి",
+      "ఒక time తర్వాత మారిన leads list (updated_since)",
+      "మీరు పంపిన lead కి simulated call చేయండి (లేదా dry_run)",
+      "ఒక call చదవండి",
+      "Calls list (lead_id తో ఒక lead కి మాత్రమే)",
+      "Campaign తయారు చేయండి: ఒక job, consent ఉన్న 1 నుంచి 500 contacts",
+      "ఒక campaign చదవండి",
+      "Campaigns list",
+      "ఈ రోజు, ఈ నెల usage, మీ limits",
+      "గత 30 రోజుల API requests",
+      "మీరు వాడుతున్న key, దాని workspace"
+    ],
+    "errors": [
+      "Idempotency-Key header లేని POST.",
+      "Key లేదు, తెలియనిది, rotate అయింది లేదా revoke అయింది.",
+      "Wallet లో ఒక call కి సరిపడా balance లేదు.",
+      "ఈ route కి కావాల్సిన scope key కి లేదు.",
+      "Key list బయటి IP address నుంచి request వచ్చింది.",
+      "ఈ workspace లో అలాంటిది ఏదీ లేదు.",
+      "అదే Idempotency-Key వేరే body తో వచ్చింది.",
+      "consent.given true కాదు, లేదా consent record లో లేదు.",
+      "Lead కి call చేయడానికి phone number లేదు.",
+      "Number Do-Not-Disturb list లో ఉంది.",
+      "Call body లో ఒక field తప్పు (fields చూడండి).",
+      "Campaign లో ఒక్క contact కూడా తీసుకోలేకపోయాం (refused చూడండి).",
+      "Requests ఎక్కువయ్యాయి: Retry-After లో ఉన్న seconds ఆగండి.",
+      "Workspace లో open calls ఎక్కువ ఉన్నాయి: కాసేపు ఆగి మళ్ళీ try చేయండి."
+    ],
+    "digits": [
+      "interested",
+      "not_interested",
+      "callback",
+      "no_answer",
+      "visit_booked",
+      "interested"
+    ]
+  },
+  "hi": {
+    "label": "डेवलपर docs",
+    "headline": "Stack19 डेवलपर API",
+    "sub": "अपनी website, app या CRM से leads भेजिए। हर call और उसका result signed event बनकर आपके पास वापस आता है। यह आज जो built है उसका reference है: test mode, जिसमें हर call simulated है और किसी को कुछ नहीं जाता।",
+    "metaTitle": "डेवलपर API reference: leads, calls और signed webhooks",
+    "metaDescription": "Test mode में Stack19 डेवलपर API: test key लीजिए, curl से पहली lead भेजिए, routes, पाँच signed events वाले webhooks, errors और limits।",
+    "cta": "हमसे डेवलपर access set up करवाइए",
+    "guideLink": "नए हैं? पहले छोटी guide देखिए",
+    "fromGuide": "पूरा reference: हर route, error और limit",
+    "contents": "इस page पर",
+    "firstLabel": "आपकी पहली request: एक lead भेजिए (test mode)",
+    "answerLabel": "वापस क्या आता है: 201 और lead",
+    "verifyLabel": "Event का signature check कीजिए (Python)",
+    "routeHead": {
+      "route": "Route",
+      "scope": "Key scope",
+      "what": "क्या करता है"
+    },
+    "anyKey": "कोई भी key",
+    "downloads": "Downloads, code से बने हुए:",
+    "openapi": "OpenAPI 3.1 (JSON)",
+    "postman": "Postman collection",
+    "errorHead": {
+      "status": "Status",
+      "code": "Code",
+      "meaning": "मतलब"
+    },
+    "digitHead": {
+      "digit": "आख़िरी अंक",
+      "outcome": "Simulated result"
+    },
+    "sections": [
+      {
+        "id": "what",
+        "title": "API किसलिए है",
+        "text": "आपका server हमें उस व्यक्ति की consent के साथ एक lead भेजता है। हम उसे आपके workspace की किसी भी lead की तरह संभालते हैं: assistant का call-first rule, आपके calling hours और Do-Not-Disturb list सब लागू होते हैं। Call और उसका result signed webhook बनकर आपके system में वापस आते हैं। हर request JSON (snake_case) में है और times ISO 8601 में UTC हैं।"
+      },
+      {
+        "id": "key",
+        "title": "Test key लीजिए",
+        "text": "डेवलपर access early access में आपके साथ set up किया जाता है। फिर workspace का Owner या Admin app में Settings → Developers खोलकर key बनाता है; इसके लिए दूसरा sign-in step चाहिए। Secret (sk_test_...) सिर्फ़ एक बार दिखता है: उसे अपने server पर रखिए, web page या phone app में कभी नहीं। Key को सिर्फ़ ज़रूरी scopes और IP addresses की list तक सीमित किया जा सकता है, rotate किया जा सकता है (पुराना secret तुरंत बंद) या revoke किया जा सकता है। एक workspace में 10 active keys तक।"
+      },
+      {
+        "id": "first",
+        "title": "आपकी पहली request",
+        "text": "Key को Authorization: Bearer <key> की तरह भेजिए। हर POST में Idempotency-Key header चाहिए (1 से 100 characters): वही key और वही body 24 घंटे के अंदर दोबारा आए तो पहला answer ही मिलता है, इसलिए retry से दूसरी lead नहीं बनती। व्यक्ति की consent (consent.given: true) ज़रूरी है, और एक phone number (E.164) या e-mail। $BASE_URL वह address है जो आपके workspace में दिखता है।"
+      },
+      {
+        "id": "routes",
+        "title": "Routes",
+        "text": "बारह routes, सब /api/v1 के नीचे। Workspace key से तय होता है, इसलिए एक key कभी दूसरे workspace का data नहीं देखती। Lists pages में आती हैं: एक में ज़्यादा से ज़्यादा 100 items, next_after के साथ (activity log में next_before)।"
+      },
+      {
+        "id": "test",
+        "title": "Test mode",
+        "text": "आज हर key एक test key है। Test leads आपके workspace के sandbox में जाती हैं, असली leads में कभी नहीं; calls simulated हैं (किसी को dial नहीं होता, कुछ नहीं भेजा जाता, कोई ख़र्च नहीं) और हर answer में Stack19-Mode: test होता है। Simulated call शुरू होने के लगभग 30 seconds बाद पूरी होती है। Phone number का आख़िरी अंक result चुनता है, ताकि आप हर branch test कर सकें:",
+        "points": [
+          "0000 पर ख़त्म होने वाला number Do-Not-Disturb list पर माना जाता है: उसे call नहीं होती (number_on_dnd)।",
+          "9999 पर ख़त्म होने वाले number का wallet ख़ाली है (wallet_empty), वह refusal test करने के लिए।",
+          "Calling hours के बाहर (सोमवार से शनिवार, India time 10:00 से 19:00) call अगली opening के लिए queue होती है, refuse नहीं होती।",
+          "POST /api/v1/calls में dry_run: true भेजने पर हर check की list मिलती है और कोई call नहीं लगती।"
+        ]
+      },
+      {
+        "id": "webhooks",
+        "title": "Webhooks",
+        "text": "Outgoing webhooks default रूप से off हैं; हम उन्हें आपके साथ on करते हैं। Owner या Admin Settings → Developers → Webhooks में endpoint जोड़ता है (सिर्फ़ https, public address, 5 तक) और events चुनता है। Secret (whsec_...) सिर्फ़ एक बार दिखता है।",
+        "points": [
+          "पाँच events: lead.created, lead.updated, call.completed, call.missed और job.outcome। Test button test.ping भेजता है।",
+          "हर event एक POST है, JSON body {id, type, created_at, data} और headers Stack19-Signature, Stack19-Event-Id, Stack19-Event और Stack19-Delivery के साथ।",
+          "Stack19-Signature है t=<unix seconds>,v1=<hex>: आपके endpoint के secret से \"<t>.<raw body>\" का HMAC-SHA256। इसे दोबारा निकालिए, constant time में compare कीजिए और 5 मिनट से ज़्यादा अलग t को refuse कीजिए।",
+          "10 seconds के अंदर कोई भी 2xx answer दीजिए। वरना 1 मिनट, 5 मिनट, 30 मिनट, 2 घंटे और 6 घंटे बाद फिर try होता है; छठी try भी fail हो तो delivery वहीं रुक जाती है। लगातार दस deliveries ऐसे रुकें तो endpoint off हो जाता है, जब तक Owner उसे फिर on न करे। वही id दो बार आ सकती है: पहले देखी हुई को छोड़ दीजिए।",
+          "Secret को कभी भी Settings → Developers → Webhooks में rotate कीजिए: पुराना secret तुरंत बंद। Phone number और call transcript तभी भेजे जाते हैं जब Owner उस endpoint के लिए उन्हें on करे।"
+        ]
+      },
+      {
+        "id": "errors",
+        "title": "Errors",
+        "text": "हर refusal का एक ही shape है: {error:{code,message,retry_after,request_id}}। message नहीं, code पढ़िए: message लोगों के लिए लिखे शब्द हैं। हमें लिखते समय request_id बताइए।"
+      },
+      {
+        "id": "limits",
+        "title": "Limits",
+        "text": "हर key के लिए: सब पर मिलाकर मिनट में 60 requests, मिनट में 10 calls और मिनट में 5 campaigns; और एक workspace में एक साथ 10 open calls तक। 429 में Retry-After (seconds) होता है; हर answer में X-RateLimit-Limit और X-RateLimit-Remaining होते हैं। Webhooks: एक workspace के लिए घंटे में 600 deliveries तक। एक campaign में 1 से 500 contacts; उसे Owner app में start करता है, API कभी नहीं।"
+      },
+      {
+        "id": "live",
+        "title": "Live keys",
+        "text": "Live keys (sk_live_) अभी open नहीं हैं। आपको चाहिए तो बताइए: ये request पर दी जाती हैं, business की जाँच के बाद, और जब workspace का Owner असली calls के rules मान ले। तब तक आपका भेजा कुछ भी किसी असली व्यक्ति तक नहीं पहुँचता।"
+      },
+      {
+        "id": "changes",
+        "title": "Changes",
+        "text": "14 Dec 2026: यह reference publish हुआ। Test mode: leads, calls, campaigns, usage, activity और /me; पाँच signed events वाले webhooks, retries और secret rotation।"
+      }
+    ],
+    "routes": [
+      "एक lead भेजिए (Idempotency-Key ज़रूरी)",
+      "एक lead पढ़िए",
+      "किसी समय के बाद बदली leads की list (updated_since)",
+      "अपनी भेजी lead को simulated call लगाइए (या dry_run)",
+      "एक call पढ़िए",
+      "Calls की list (lead_id से एक lead तक)",
+      "Campaign बनाइए: एक job और consent वाले 1 से 500 contacts",
+      "एक campaign पढ़िए",
+      "Campaigns की list",
+      "आज और इस महीने का usage, और आपकी limits",
+      "पिछले 30 दिनों की API requests",
+      "आप जो key use कर रहे हैं और उसका workspace"
+    ],
+    "errors": [
+      "Idempotency-Key header के बिना POST।",
+      "Key नहीं है, अनजान है, rotate हो चुकी है या revoke हो चुकी है।",
+      "Wallet में एक call जितना balance नहीं है।",
+      "Key के पास इस route का scope नहीं है।",
+      "Request key की list के बाहर के IP address से आई।",
+      "इस workspace में ऐसा कुछ नहीं है।",
+      "वही Idempotency-Key अलग body के साथ भेजी गई।",
+      "consent.given true नहीं था, या कोई consent दर्ज नहीं है।",
+      "Lead के पास call करने के लिए phone number नहीं है।",
+      "Number Do-Not-Disturb list पर है।",
+      "Call की body में कोई field ग़लत है (fields देखिए)।",
+      "Campaign का कोई भी contact नहीं लिया जा सका (refused देखिए)।",
+      "बहुत ज़्यादा requests: Retry-After के seconds रुकिए।",
+      "Workspace में बहुत सारी open calls हैं: रुककर फिर try कीजिए।"
+    ],
+    "digits": [
+      "interested",
+      "not_interested",
+      "callback",
+      "no_answer",
+      "visit_booked",
+      "interested"
+    ]
+  },
+  "kn": {
+    "label": "ಡೆವಲಪರ್ ಡಾಕ್ಸ್",
+    "headline": "Stack19 ಡೆವಲಪರ್ ಎಪಿಐ",
+    "sub": "ನಿಮ್ಮ ವೆಬ್‌ಸೈಟ್, ಆ್ಯಪ್ ಅಥವಾ ಸಿಆರ್‌ಎಂ ನಿಂದ ಲೀಡ್ಸ್ ಕಳುಹಿಸಿ. ಪ್ರತಿ ಕಾಲ್ ಮತ್ತು ಅದರ ರಿಸಲ್ಟ್ ಸೈನ್ಡ್ ಈವೆಂಟ್ ಆಗಿ ನಿಮಗೆ ವಾಪಸ್ ಬರುತ್ತದೆ. ಇದು ಇವತ್ತು ಸಿದ್ಧವಾಗಿರುವುದರ ರೆಫರೆನ್ಸ್: ಟೆಸ್ಟ್ ಮೋಡ್, ಇದರಲ್ಲಿ ಪ್ರತಿ ಕಾಲ್ ಸಿಮ್ಯುಲೇಟೆಡ್, ಯಾರಿಗೂ ಏನೂ ಹೋಗುವುದಿಲ್ಲ.",
+    "metaTitle": "ಡೆವಲಪರ್ ಎಪಿಐ ರೆಫರೆನ್ಸ್: ಲೀಡ್ಸ್, ಕಾಲ್ಸ್ ಮತ್ತು ಸೈನ್ಡ್ ವೆಬ್‌ಹುಕ್ಸ್",
+    "metaDescription": "ಟೆಸ್ಟ್ ಮೋಡ್ ನಲ್ಲಿ Stack19 ಡೆವಲಪರ್ ಎಪಿಐ: ಟೆಸ್ಟ್ ಕೀ ಪಡೆಯಿರಿ, curl ನಿಂದ ಮೊದಲ ಲೀಡ್ ಕಳುಹಿಸಿ, ರೂಟ್ಸ್, ಐದು ಸೈನ್ಡ್ ಈವೆಂಟ್ಸ್ ಇರುವ ವೆಬ್‌ಹುಕ್ಸ್, ಎರರ್ಸ್ ಮತ್ತು ಲಿಮಿಟ್ಸ್.",
+    "cta": "ಡೆವಲಪರ್ ಆ್ಯಕ್ಸೆಸ್ ಸೆಟಪ್ ಮಾಡಲು ನಮ್ಮನ್ನು ಕೇಳಿ",
+    "guideLink": "ಹೊಸಬರಾ? ಮೊದಲು ಚಿಕ್ಕ ಗೈಡ್ ನೋಡಿ",
+    "fromGuide": "ಪೂರ್ಣ ರೆಫರೆನ್ಸ್: ಪ್ರತಿ ರೂಟ್, ಎರರ್ ಮತ್ತು ಲಿಮಿಟ್",
+    "contents": "ಈ ಪೇಜ್ ನಲ್ಲಿ",
+    "firstLabel": "ನಿಮ್ಮ ಮೊದಲ ರಿಕ್ವೆಸ್ಟ್: ಒಂದು ಲೀಡ್ ಕಳುಹಿಸಿ (ಟೆಸ್ಟ್ ಮೋಡ್)",
+    "answerLabel": "ವಾಪಸ್ ಬರುವುದು: 201 ಮತ್ತು ಲೀಡ್",
+    "verifyLabel": "ಈವೆಂಟ್ ಸಿಗ್ನೇಚರ್ ಚೆಕ್ ಮಾಡಿ (ಪೈಥಾನ್)",
+    "routeHead": {
+      "route": "ರೂಟ್",
+      "scope": "ಕೀ ಸ್ಕೋಪ್",
+      "what": "ಏನು ಮಾಡುತ್ತದೆ"
+    },
+    "anyKey": "ಯಾವುದೇ ಕೀ",
+    "downloads": "ಡೌನ್‌ಲೋಡ್ಸ್, ಕೋಡ್ ನಿಂದ ಮಾಡಿದವು:",
+    "openapi": "ಓಪನ್‌ಎಪಿಐ 3.1 (JSON)",
+    "postman": "ಪೋಸ್ಟ್‌ಮ್ಯಾನ್ ಕಲೆಕ್ಷನ್",
+    "errorHead": {
+      "status": "ಸ್ಟೇಟಸ್",
+      "code": "ಕೋಡ್",
+      "meaning": "ಅರ್ಥ"
+    },
+    "digitHead": {
+      "digit": "ಕೊನೆಯ ಅಂಕೆ",
+      "outcome": "ಸಿಮ್ಯುಲೇಟೆಡ್ ರಿಸಲ್ಟ್"
+    },
+    "sections": [
+      {
+        "id": "what",
+        "title": "ಎಪಿಐ ಯಾವುದಕ್ಕೆ",
+        "text": "ನಿಮ್ಮ ಸರ್ವರ್ ಆ ವ್ಯಕ್ತಿಯ ಕನ್ಸೆಂಟ್ ಜೊತೆ ನಮಗೆ ಒಂದು ಲೀಡ್ ಕಳುಹಿಸುತ್ತದೆ. ನಿಮ್ಮ ವರ್ಕ್‌ಸ್ಪೇಸ್ ನ ಯಾವುದೇ ಲೀಡ್ ತರಹ ಇದನ್ನು ನೋಡಿಕೊಳ್ಳುತ್ತೇವೆ: ಅಸಿಸ್ಟೆಂಟ್ ನ ಕಾಲ್-ಫಸ್ಟ್ ರೂಲ್, ನಿಮ್ಮ ಕಾಲಿಂಗ್ ಅವರ್ಸ್ ಮತ್ತು ಡು-ನಾಟ್-ಡಿಸ್ಟರ್ಬ್ ಲಿಸ್ಟ್ ಎಲ್ಲವೂ ಅನ್ವಯಿಸುತ್ತವೆ. ಕಾಲ್ ಮತ್ತು ಅದರ ರಿಸಲ್ಟ್ ಸೈನ್ಡ್ ವೆಬ್‌ಹುಕ್ ಆಗಿ ನಿಮ್ಮ ಸಿಸ್ಟಮ್ ಗೆ ವಾಪಸ್ ಬರುತ್ತವೆ. ಪ್ರತಿ ರಿಕ್ವೆಸ್ಟ್ JSON (snake_case) ನಲ್ಲಿ, ಸಮಯಗಳು ISO 8601 ನಲ್ಲಿ UTC."
+      },
+      {
+        "id": "key",
+        "title": "ಟೆಸ್ಟ್ ಕೀ ಪಡೆಯಿರಿ",
+        "text": "ಡೆವಲಪರ್ ಆ್ಯಕ್ಸೆಸ್ ಅನ್ನು ಅರ್ಲಿ ಆ್ಯಕ್ಸೆಸ್ ನಲ್ಲಿ ನಿಮ್ಮ ಜೊತೆ ಸೆಟಪ್ ಮಾಡುತ್ತೇವೆ. ನಂತರ ವರ್ಕ್‌ಸ್ಪೇಸ್ ನ ಓನರ್ ಅಥವಾ ಅಡ್ಮಿನ್ ಆ್ಯಪ್ ನಲ್ಲಿ ಸೆಟ್ಟಿಂಗ್ಸ್ → ಡೆವಲಪರ್ಸ್ ತೆರೆದು ಕೀ ಮಾಡುತ್ತಾರೆ; ಅದಕ್ಕೆ ಎರಡನೇ ಸೈನ್-ಇನ್ ಸ್ಟೆಪ್ ಬೇಕು. ಸೀಕ್ರೆಟ್ (sk_test_...) ಒಂದೇ ಸಲ ತೋರಿಸುತ್ತೇವೆ: ಅದನ್ನು ನಿಮ್ಮ ಸರ್ವರ್ ನಲ್ಲೇ ಇಡಿ, ವೆಬ್ ಪೇಜ್ ಅಥವಾ ಫೋನ್ ಆ್ಯಪ್ ನಲ್ಲಿ ಎಂದೂ ಇಡಬೇಡಿ. ಕೀ ಗೆ ಬೇಕಾದ ಸ್ಕೋಪ್ಸ್ ಮತ್ತು ಐಪಿ ಅಡ್ರೆಸ್‌ಗಳ ಲಿಸ್ಟ್ ಮಾತ್ರ ಕೊಡಬಹುದು, ರೊಟೇಟ್ ಮಾಡಬಹುದು (ಹಳೆಯ ಸೀಕ್ರೆಟ್ ತಕ್ಷಣ ನಿಲ್ಲುತ್ತದೆ) ಅಥವಾ ರಿವೋಕ್ ಮಾಡಬಹುದು. ಒಂದು ವರ್ಕ್‌ಸ್ಪೇಸ್ ಗೆ 10 ಆ್ಯಕ್ಟಿವ್ ಕೀಸ್ ವರೆಗೆ."
+      },
+      {
+        "id": "first",
+        "title": "ನಿಮ್ಮ ಮೊದಲ ರಿಕ್ವೆಸ್ಟ್",
+        "text": "ಕೀ ಅನ್ನು Authorization: Bearer <key> ಆಗಿ ಕಳುಹಿಸಿ. ಪ್ರತಿ POST ಗೆ Idempotency-Key ಹೆಡರ್ ಬೇಕು (1 ರಿಂದ 100 ಕ್ಯಾರೆಕ್ಟರ್ಸ್): ಅದೇ ಕೀ ಮತ್ತು ಅದೇ ಬಾಡಿ 24 ಗಂಟೆಯೊಳಗೆ ಮತ್ತೆ ಬಂದರೆ ಮೊದಲ ಆನ್ಸರ್ ಅನ್ನೇ ಕೊಡುತ್ತೇವೆ, ಹಾಗಾಗಿ ರಿಟ್ರೈ ಯಿಂದ ಎರಡನೇ ಲೀಡ್ ಆಗುವುದಿಲ್ಲ. ಆ ವ್ಯಕ್ತಿಯ ಕನ್ಸೆಂಟ್ (consent.given: true) ಕಡ್ಡಾಯ, ಜೊತೆಗೆ ಫೋನ್ ನಂಬರ್ (E.164) ಅಥವಾ ಇ-ಮೇಲ್. $BASE_URL ಅಂದರೆ ನಿಮ್ಮ ವರ್ಕ್‌ಸ್ಪೇಸ್ ನಲ್ಲಿ ತೋರಿಸುವ ಅಡ್ರೆಸ್."
+      },
+      {
+        "id": "routes",
+        "title": "ರೂಟ್ಸ್",
+        "text": "ಹನ್ನೆರಡು ರೂಟ್ಸ್, ಎಲ್ಲವೂ /api/v1 ಕೆಳಗೆ. ವರ್ಕ್‌ಸ್ಪೇಸ್ ಕೀ ಯಿಂದಲೇ ಗೊತ್ತಾಗುತ್ತದೆ, ಹಾಗಾಗಿ ಒಂದು ಕೀ ಬೇರೆ ವರ್ಕ್‌ಸ್ಪೇಸ್ ನ ಡೇಟಾ ಎಂದೂ ನೋಡುವುದಿಲ್ಲ. ಲಿಸ್ಟ್‌ಗಳು ಪೇಜ್‌ಗಳಾಗಿ ಬರುತ್ತವೆ: ಒಂದರಲ್ಲಿ 100 ಐಟಮ್ಸ್ ವರೆಗೆ, next_after ಜೊತೆ (ಆ್ಯಕ್ಟಿವಿಟಿ ಲಾಗ್ ಗೆ next_before)."
+      },
+      {
+        "id": "test",
+        "title": "ಟೆಸ್ಟ್ ಮೋಡ್",
+        "text": "ಇವತ್ತು ಪ್ರತಿ ಕೀ ಟೆಸ್ಟ್ ಕೀ. ಟೆಸ್ಟ್ ಲೀಡ್ಸ್ ನಿಮ್ಮ ವರ್ಕ್‌ಸ್ಪೇಸ್ ಸ್ಯಾಂಡ್‌ಬಾಕ್ಸ್ ಗೆ ಹೋಗುತ್ತವೆ, ನಿಮ್ಮ ನಿಜವಾದ ಲೀಡ್ಸ್ ಗೆ ಎಂದೂ ಬರುವುದಿಲ್ಲ; ಕಾಲ್ಸ್ ಸಿಮ್ಯುಲೇಟೆಡ್ (ಯಾರಿಗೂ ಡಯಲ್ ಆಗುವುದಿಲ್ಲ, ಏನೂ ಕಳುಹಿಸುವುದಿಲ್ಲ, ಖರ್ಚಿಲ್ಲ) ಮತ್ತು ಪ್ರತಿ ಆನ್ಸರ್ ನಲ್ಲಿ Stack19-Mode: test ಇರುತ್ತದೆ. ಸಿಮ್ಯುಲೇಟೆಡ್ ಕಾಲ್ ಶುರುವಾದ ಸುಮಾರು 30 ಸೆಕೆಂಡ್ಸ್ ನಂತರ ಮುಗಿಯುತ್ತದೆ. ಫೋನ್ ನಂಬರ್ ನ ಕೊನೆಯ ಅಂಕೆ ರಿಸಲ್ಟ್ ಆರಿಸುತ್ತದೆ, ಹಾಗಾಗಿ ಪ್ರತಿ ಬ್ರಾಂಚ್ ಟೆಸ್ಟ್ ಮಾಡಬಹುದು:",
+        "points": [
+          "0000 ನಲ್ಲಿ ಮುಗಿಯುವ ನಂಬರ್ ಡು-ನಾಟ್-ಡಿಸ್ಟರ್ಬ್ ಲಿಸ್ಟ್ ನಲ್ಲಿ ಇದೆ ಅಂತ ತಿಳಿಯುತ್ತೇವೆ: ಅದಕ್ಕೆ ಕಾಲ್ ಮಾಡುವುದಿಲ್ಲ (number_on_dnd).",
+          "9999 ನಲ್ಲಿ ಮುಗಿಯುವ ನಂಬರ್ ಗೆ ವಾಲೆಟ್ ಖಾಲಿ (wallet_empty), ಆ ರಿಫ್ಯೂಸಲ್ ಟೆಸ್ಟ್ ಮಾಡಲು.",
+          "ಕಾಲಿಂಗ್ ಅವರ್ಸ್ ಹೊರಗೆ (ಸೋಮವಾರದಿಂದ ಶನಿವಾರ, ಇಂಡಿಯಾ ಸಮಯ 10:00 ರಿಂದ 19:00) ಕಾಲ್ ಮುಂದಿನ ಓಪನಿಂಗ್ ಗೆ ಕ್ಯೂ ಆಗುತ್ತದೆ, ರಿಫ್ಯೂಸ್ ಆಗುವುದಿಲ್ಲ.",
+          "POST /api/v1/calls ಗೆ dry_run: true ಕಳುಹಿಸಿದರೆ ಪ್ರತಿ ಚೆಕ್ ಲಿಸ್ಟ್ ಮಾಡುತ್ತದೆ, ಯಾವ ಕಾಲ್ ಕೂಡ ಮಾಡುವುದಿಲ್ಲ."
+        ]
+      },
+      {
+        "id": "webhooks",
+        "title": "ವೆಬ್‌ಹುಕ್ಸ್",
+        "text": "ಔಟ್‌ಗೋಯಿಂಗ್ ವೆಬ್‌ಹುಕ್ಸ್ ಡೀಫಾಲ್ಟ್ ಆಗಿ ಆಫ್; ನಿಮ್ಮ ಜೊತೆ ಆನ್ ಮಾಡುತ್ತೇವೆ. ಓನರ್ ಅಥವಾ ಅಡ್ಮಿನ್ ಸೆಟ್ಟಿಂಗ್ಸ್ → ಡೆವಲಪರ್ಸ್ → ವೆಬ್‌ಹುಕ್ಸ್ ನಲ್ಲಿ ಎಂಡ್‌ಪಾಯಿಂಟ್ ಸೇರಿಸುತ್ತಾರೆ (https ಮಾತ್ರ, ಪಬ್ಲಿಕ್ ಅಡ್ರೆಸ್, 5 ವರೆಗೆ) ಮತ್ತು ಈವೆಂಟ್ಸ್ ಆರಿಸುತ್ತಾರೆ. ಸೀಕ್ರೆಟ್ (whsec_...) ಒಂದೇ ಸಲ ತೋರಿಸುತ್ತೇವೆ.",
+        "points": [
+          "ಐದು ಈವೆಂಟ್ಸ್: lead.created, lead.updated, call.completed, call.missed ಮತ್ತು job.outcome. ಟೆಸ್ಟ್ ಬಟನ್ test.ping ಕಳುಹಿಸುತ್ತದೆ.",
+          "ಪ್ರತಿ ಈವೆಂಟ್ ಒಂದು POST, JSON ಬಾಡಿ {id, type, created_at, data} ಮತ್ತು ಹೆಡರ್ಸ್ Stack19-Signature, Stack19-Event-Id, Stack19-Event, Stack19-Delivery ಜೊತೆ.",
+          "Stack19-Signature ಅಂದರೆ t=<unix seconds>,v1=<hex>: ನಿಮ್ಮ ಎಂಡ್‌ಪಾಯಿಂಟ್ ಸೀಕ್ರೆಟ್ ನಿಂದ \"<t>.<raw body>\" ಮೇಲೆ HMAC-SHA256. ಅದನ್ನು ಮತ್ತೆ ಲೆಕ್ಕ ಹಾಕಿ, ಕಾನ್‌ಸ್ಟಂಟ್ ಟೈಮ್ ನಲ್ಲಿ ಕಂಪೇರ್ ಮಾಡಿ, 5 ನಿಮಿಷಕ್ಕಿಂತ ಹೆಚ್ಚು ವ್ಯತ್ಯಾಸ ಇರುವ t ಅನ್ನು ರಿಫ್ಯೂಸ್ ಮಾಡಿ.",
+          "10 ಸೆಕೆಂಡ್ಸ್ ಒಳಗೆ ಯಾವುದೇ 2xx ಆನ್ಸರ್ ಕೊಡಿ. ಇಲ್ಲದಿದ್ದರೆ 1 ನಿಮಿಷ, 5 ನಿಮಿಷ, 30 ನಿಮಿಷ, 2 ಗಂಟೆ ಮತ್ತು 6 ಗಂಟೆ ನಂತರ ಮತ್ತೆ ಟ್ರೈ ಮಾಡುತ್ತೇವೆ; ಆರನೇ ಟ್ರೈ ಕೂಡ ಫೇಲ್ ಆದರೆ ಆ ಡೆಲಿವರಿ ಅಲ್ಲಿಗೆ ನಿಲ್ಲುತ್ತದೆ. ಸತತವಾಗಿ ಹತ್ತು ಡೆಲಿವರೀಸ್ ಹಾಗೆ ನಿಂತರೆ ಎಂಡ್‌ಪಾಯಿಂಟ್ ಆಫ್ ಆಗುತ್ತದೆ, ಓನರ್ ಮತ್ತೆ ಆನ್ ಮಾಡುವವರೆಗೆ. ಅದೇ id ಎರಡು ಸಲ ಬರಬಹುದು: ಮೊದಲೇ ನೋಡಿದ್ದನ್ನು ಬಿಟ್ಟುಬಿಡಿ.",
+          "ಸೀಕ್ರೆಟ್ ಅನ್ನು ಯಾವಾಗ ಬೇಕಾದರೂ ಸೆಟ್ಟಿಂಗ್ಸ್ → ಡೆವಲಪರ್ಸ್ → ವೆಬ್‌ಹುಕ್ಸ್ ನಲ್ಲಿ ರೊಟೇಟ್ ಮಾಡಿ: ಹಳೆಯ ಸೀಕ್ರೆಟ್ ತಕ್ಷಣ ನಿಲ್ಲುತ್ತದೆ. ಫೋನ್ ನಂಬರ್ ಮತ್ತು ಕಾಲ್ ಟ್ರಾನ್ಸ್‌ಕ್ರಿಪ್ಟ್ ಅನ್ನು ಓನರ್ ಆ ಎಂಡ್‌ಪಾಯಿಂಟ್ ಗೆ ಆನ್ ಮಾಡಿದರೆ ಮಾತ್ರ ಕಳುಹಿಸುತ್ತೇವೆ."
+        ]
+      },
+      {
+        "id": "errors",
+        "title": "ಎರರ್ಸ್",
+        "text": "ಪ್ರತಿ ರಿಫ್ಯೂಸಲ್ ಗೆ ಒಂದೇ ಶೇಪ್: {error:{code,message,retry_after,request_id}}. message ಅಲ್ಲ, code ಓದಿ: message ಜನರಿಗಾಗಿ ಬರೆದ ಮಾತು. ನಮಗೆ ಬರೆಯುವಾಗ request_id ತಿಳಿಸಿ."
+      },
+      {
+        "id": "limits",
+        "title": "ಲಿಮಿಟ್ಸ್",
+        "text": "ಪ್ರತಿ ಕೀ ಗೆ: ಎಲ್ಲದರ ಮೇಲೆ ನಿಮಿಷಕ್ಕೆ 60 ರಿಕ್ವೆಸ್ಟ್ಸ್, ನಿಮಿಷಕ್ಕೆ 10 ಕಾಲ್ಸ್ ಮತ್ತು ನಿಮಿಷಕ್ಕೆ 5 ಕ್ಯಾಂಪೇನ್ಸ್; ಒಂದು ವರ್ಕ್‌ಸ್ಪೇಸ್ ನಲ್ಲಿ ಒಮ್ಮೆಗೆ 10 ಓಪನ್ ಕಾಲ್ಸ್ ವರೆಗೆ. 429 ನಲ್ಲಿ Retry-After (ಸೆಕೆಂಡ್ಸ್) ಇರುತ್ತದೆ; ಪ್ರತಿ ಆನ್ಸರ್ ನಲ್ಲಿ X-RateLimit-Limit ಮತ್ತು X-RateLimit-Remaining ಇರುತ್ತವೆ. ವೆಬ್‌ಹುಕ್ಸ್: ಒಂದು ವರ್ಕ್‌ಸ್ಪೇಸ್ ಗೆ ಗಂಟೆಗೆ 600 ಡೆಲಿವರೀಸ್ ವರೆಗೆ. ಒಂದು ಕ್ಯಾಂಪೇನ್ ನಲ್ಲಿ 1 ರಿಂದ 500 ಕಾಂಟ್ಯಾಕ್ಟ್ಸ್; ಅದನ್ನು ಓನರ್ ಆ್ಯಪ್ ನಲ್ಲಿ ಸ್ಟಾರ್ಟ್ ಮಾಡುತ್ತಾರೆ, ಎಪಿಐ ಎಂದೂ ಮಾಡುವುದಿಲ್ಲ."
+      },
+      {
+        "id": "live",
+        "title": "ಲೈವ್ ಕೀಸ್",
+        "text": "ಲೈವ್ ಕೀಸ್ (sk_live_) ಇನ್ನೂ ಓಪನ್ ಆಗಿಲ್ಲ. ನಿಮಗೆ ಬೇಕಾದರೆ ತಿಳಿಸಿ: ರಿಕ್ವೆಸ್ಟ್ ಮೇಲೆ ಕೊಡುತ್ತೇವೆ, ಬಿಸಿನೆಸ್ ಚೆಕ್ ಮಾಡಿದ ನಂತರ, ವರ್ಕ್‌ಸ್ಪೇಸ್ ಓನರ್ ನಿಜವಾದ ಕಾಲ್ಸ್ ನಿಯಮಗಳನ್ನು ಒಪ್ಪಿದ ನಂತರ. ಅಲ್ಲಿಯವರೆಗೆ ನೀವು ಕಳುಹಿಸುವ ಯಾವುದೂ ನಿಜವಾದ ವ್ಯಕ್ತಿಗೆ ತಲುಪುವುದಿಲ್ಲ."
+      },
+      {
+        "id": "changes",
+        "title": "ಬದಲಾವಣೆಗಳು",
+        "text": "14 ಡಿಸೆಂಬರ್ 2026: ಈ ರೆಫರೆನ್ಸ್ ಪಬ್ಲಿಷ್ ಆಯಿತು. ಟೆಸ್ಟ್ ಮೋಡ್: ಲೀಡ್ಸ್, ಕಾಲ್ಸ್, ಕ್ಯಾಂಪೇನ್ಸ್, ಯೂಸೇಜ್, ಆ್ಯಕ್ಟಿವಿಟಿ ಮತ್ತು /me; ಐದು ಸೈನ್ಡ್ ಈವೆಂಟ್ಸ್ ಇರುವ ವೆಬ್‌ಹುಕ್ಸ್, ರಿಟ್ರೈಸ್ ಮತ್ತು ಸೀಕ್ರೆಟ್ ರೊಟೇಷನ್."
+      }
+    ],
+    "routes": [
+      "ಒಂದು ಲೀಡ್ ಕಳುಹಿಸಿ (Idempotency-Key ಕಡ್ಡಾಯ)",
+      "ಒಂದು ಲೀಡ್ ಓದಿ",
+      "ಒಂದು ಸಮಯದ ನಂತರ ಬದಲಾದ ಲೀಡ್ಸ್ ಲಿಸ್ಟ್ (updated_since)",
+      "ನೀವು ಕಳುಹಿಸಿದ ಲೀಡ್ ಗೆ ಸಿಮ್ಯುಲೇಟೆಡ್ ಕಾಲ್ ಮಾಡಿ (ಅಥವಾ dry_run)",
+      "ಒಂದು ಕಾಲ್ ಓದಿ",
+      "ಕಾಲ್ಸ್ ಲಿಸ್ಟ್ (lead_id ಇಂದ ಒಂದು ಲೀಡ್ ಗೆ ಮಾತ್ರ)",
+      "ಕ್ಯಾಂಪೇನ್ ಮಾಡಿ: ಒಂದು ಜಾಬ್ ಮತ್ತು ಕನ್ಸೆಂಟ್ ಇರುವ 1 ರಿಂದ 500 ಕಾಂಟ್ಯಾಕ್ಟ್ಸ್",
+      "ಒಂದು ಕ್ಯಾಂಪೇನ್ ಓದಿ",
+      "ಕ್ಯಾಂಪೇನ್ಸ್ ಲಿಸ್ಟ್",
+      "ಇವತ್ತಿನ ಮತ್ತು ಈ ತಿಂಗಳ ಯೂಸೇಜ್, ನಿಮ್ಮ ಲಿಮಿಟ್ಸ್",
+      "ಕಳೆದ 30 ದಿನಗಳ ಎಪಿಐ ರಿಕ್ವೆಸ್ಟ್ಸ್",
+      "ನೀವು ಬಳಸುತ್ತಿರುವ ಕೀ ಮತ್ತು ಅದರ ವರ್ಕ್‌ಸ್ಪೇಸ್"
+    ],
+    "errors": [
+      "Idempotency-Key ಹೆಡರ್ ಇಲ್ಲದ POST.",
+      "ಕೀ ಇಲ್ಲ, ಗೊತ್ತಿಲ್ಲದ್ದು, ರೊಟೇಟ್ ಆಗಿದೆ ಅಥವಾ ರಿವೋಕ್ ಆಗಿದೆ.",
+      "ವಾಲೆಟ್ ನಲ್ಲಿ ಒಂದು ಕಾಲ್ ಗೆ ಸಾಕಾಗುವಷ್ಟು ಬ್ಯಾಲೆನ್ಸ್ ಇಲ್ಲ.",
+      "ಈ ರೂಟ್ ಗೆ ಬೇಕಾದ ಸ್ಕೋಪ್ ಕೀ ಗೆ ಇಲ್ಲ.",
+      "ಕೀ ಲಿಸ್ಟ್ ಹೊರಗಿನ ಐಪಿ ಅಡ್ರೆಸ್ ನಿಂದ ರಿಕ್ವೆಸ್ಟ್ ಬಂದಿದೆ.",
+      "ಈ ವರ್ಕ್‌ಸ್ಪೇಸ್ ನಲ್ಲಿ ಅಂಥದ್ದು ಏನೂ ಇಲ್ಲ.",
+      "ಅದೇ Idempotency-Key ಬೇರೆ ಬಾಡಿ ಜೊತೆ ಬಂದಿದೆ.",
+      "consent.given true ಅಲ್ಲ, ಅಥವಾ ಕನ್ಸೆಂಟ್ ರೆಕಾರ್ಡ್ ನಲ್ಲಿ ಇಲ್ಲ.",
+      "ಲೀಡ್ ಗೆ ಕಾಲ್ ಮಾಡಲು ಫೋನ್ ನಂಬರ್ ಇಲ್ಲ.",
+      "ನಂಬರ್ ಡು-ನಾಟ್-ಡಿಸ್ಟರ್ಬ್ ಲಿಸ್ಟ್ ನಲ್ಲಿ ಇದೆ.",
+      "ಕಾಲ್ ಬಾಡಿ ನಲ್ಲಿ ಒಂದು ಫೀಲ್ಡ್ ತಪ್ಪು (fields ನೋಡಿ).",
+      "ಕ್ಯಾಂಪೇನ್ ನಲ್ಲಿ ಒಂದು ಕಾಂಟ್ಯಾಕ್ಟ್ ಕೂಡ ತೆಗೆದುಕೊಳ್ಳಲು ಆಗಲಿಲ್ಲ (refused ನೋಡಿ).",
+      "ರಿಕ್ವೆಸ್ಟ್ಸ್ ಜಾಸ್ತಿ ಆಯಿತು: Retry-After ನಲ್ಲಿರುವ ಸೆಕೆಂಡ್ಸ್ ಕಾಯಿರಿ.",
+      "ವರ್ಕ್‌ಸ್ಪೇಸ್ ನಲ್ಲಿ ಓಪನ್ ಕಾಲ್ಸ್ ಜಾಸ್ತಿ ಇವೆ: ಸ್ವಲ್ಪ ಕಾದು ಮತ್ತೆ ಟ್ರೈ ಮಾಡಿ."
+    ],
+    "digits": [
+      "interested",
+      "not_interested",
+      "callback",
+      "no_answer",
+      "visit_booked",
+      "interested"
+    ]
+  }
+}

@@ -54,3 +54,7 @@ Periods are India days, `from` and `to` inclusive, default the last 30 days, at 
 | `GET /analysis/support?from=&to=` | owner, support | `{open, waiting, closed, first_reply_minutes:{median, p90}\|null, days:[{day, opened, closed}], by_business:[{tenant_id, name, tickets, open}] (top 20)}` |
 
 No call audio, no message text and no customer phone number is ever in these answers.
+
+
+## The authenticator code is asked at sign-in only (14 Dec 2026, migration 20261231998055)
+The owner's decision: the second factor is asked when staff sign in (aal2) and nothing more per action. `admin.second_confirm()`, which every staff function called to ask for a code entered in the last five minutes, reads one setting, `admin.step_up_settings.required`, **false** by default: it then does nothing. KEPT on every action: the staff row and role, the aal2 session, the 30-minute idle end, the typed confirmation word on irreversible or public-facing actions (archive, take back credits, LAUNCH, Close sign-ups), the reason, and the audit row. The API's `SM948` ("enter your second factor again") therefore does not occur while the setting is false; the mapping and the screens may stay. To bring the old behaviour back with no deploy: `select app.operator_set_staff_step_up(true);`. Nothing is dropped; the table, the function and the error code stay.

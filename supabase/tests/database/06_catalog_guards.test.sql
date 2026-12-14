@@ -112,11 +112,11 @@ select is(
   (select coalesce(string_agg(sig, ', '), '') from our_functions
     where has_function_privilege('anon', oid, 'execute')
       -- job BI (ADR 0073): a calendar app has no sign-in; the hash of a private token is its credential. This is the ONE exception.
-      and fq not in ('public.calendar_feed_read', 'public.contact_submit', 'public.public_grievance_submit', 'public.waitlist_join')),
+      and fq not in ('public.calendar_feed_read', 'public.contact_submit', 'public.launch_state', 'public.public_grievance_submit', 'public.waitlist_join')),
   '', 'anon can execute none of our functions except the calendar feed read');
 select is(
   (select coalesce(string_agg(sig, ', ' order by sig), '') from our_functions where has_function_privilege('anon', oid, 'execute')),
-  'calendar_feed_read(text), contact_submit(text,text,text,text,text,text,text,text,boolean), public_grievance_submit(uuid,text,text,text,text,text), waitlist_join(text,text,text,text,text,text,boolean,text)', 'anon can execute the calendar feed read (job BI, ADR 0073) and the public doors (a grievance, the waitlist, the Talk-to-us form; they hold their own caps)');
+  'calendar_feed_read(text), contact_submit(text,text,text,text,text,text,text,text,boolean), launch_state(), public_grievance_submit(uuid,text,text,text,text,text), waitlist_join(text,text,text,text,text,text,boolean,text,boolean)', 'anon can execute the calendar feed read (job BI, ADR 0073) and the public doors (a grievance, the waitlist, the Talk-to-us form; they hold their own caps)');
 select is(
   (select coalesce(string_agg(sig, ', '), '') from our_functions
     where has_function_privilege('authenticated', oid, 'execute')
@@ -305,6 +305,7 @@ select is(
         'app.worker_may_delete_export',
         'app.export_upload_allowed',   -- the storage rule for putting a file in the person's export bucket: only while an export is being made
         'app.agent_switch_on',
+        'app.agent_why_off',   -- why a helper is off (closed words); a member only, a stranger gets null
         'app.search_key',  -- the ⌘K search: lower-case, no spaces, NFC (pure)
         'app.search_is_school',  -- the ⌘K search: the school pack, for a member of the workspace only
         'app.is_tenant_member',
@@ -403,7 +404,7 @@ select is(
         'public.privacy_worker_execute_account_deletions', 'public.privacy_worker_expired_exports', 'public.privacy_worker_export_cleaned', 'public.privacy_worker_run_retention',
         -- job BR (ADR 0076): WhatsApp. The business's own calls (role first), the inbox, and the three calls that only the registered channel account may make
         'public.whatsapp_account_get', 'public.whatsapp_account_save', 'public.whatsapp_account_save_for', 'public.whatsapp_account_set_status', 'public.wa_template_save', 'public.wa_template_list', 'public.wa_template_set_status',
-        'public.conversation_list', 'public.conversation_thread', 'public.conversation_mark_read', 'public.conversation_set_assistant', 'public.conversation_set_done', 'public.wa_account_for', 'public.wa_ingest_inbound', 'public.wa_ingest_status', 'public.wa_ad_referral',
+        'public.conversation_list', 'public.conversation_thread', 'public.conversation_mark_read', 'public.conversation_set_assistant', 'public.conversation_set_done', 'public.wa_account_for', 'public.wa_ingest_inbound', 'public.wa_ingest_status', 'public.wa_ingest_phone_message', 'public.wa_ingest_account_event', 'public.wa_ad_referral',
         -- job BY (ADR 0077): the team, the shop's basics, the weekly report, the feed and web-push. Role first in every one; the worker's three (push_worker_*) accept only the registered scheduler account
         'public.create_invitation', 'public.accept_invitation', 'public.revoke_invitation', 'public.list_invitations', 'public.change_member_role', 'public.remove_member', 'public.team_members',
         'public.workspace_profile_get', 'public.workspace_profile_save', 'public.weekly_report',
@@ -538,7 +539,7 @@ select is(
         'public.recurring_reminder_save', 'public.recurring_reminder_get', 'public.recurring_reminders_list', 'public.recurring_reminder_set_state', 'public.scheduler_recurring_run',
         -- Staff console, early access requests (migration 20261231997930): owner and support staff, second factor proven first, never a phone or e-mail
         'public.admin_early_access_requests',
-        'public.admin_business_controls', 'public.admin_business_billing_exempt', 'public.admin_business_limits_set', 'public.admin_number_rent_set', 'public.admin_business_archive', 'public.admin_business_real_data', 'public.admin_person_reset_mfa', 'public.admin_early_access_delete', 'public.admin_early_access_status', 'public.admin_staff_list', 'public.admin_staff_add', 'public.admin_staff_remove', 'public.admin_signups_report', 'public.admin_signups_export', 'public.admin_funnel', 'public.admin_usage_daily', 'public.admin_health', 'public.admin_support_numbers',
+        'public.promo_redeem', 'public.admin_promo_list', 'public.admin_promo_create', 'public.admin_promo_set_status', 'public.admin_promo_redemptions', 'public.launch_state', 'public.admin_launch_status', 'public.admin_launch_set', 'public.admin_business_controls', 'public.admin_business_billing_exempt', 'public.admin_business_limits_set', 'public.admin_number_rent_set', 'public.admin_business_archive', 'public.admin_business_real_data', 'public.admin_person_reset_mfa', 'public.admin_early_access_delete', 'public.admin_early_access_status', 'public.admin_staff_list', 'public.admin_staff_add', 'public.admin_staff_remove', 'public.admin_signups_report', 'public.admin_signups_export', 'public.admin_funnel', 'public.admin_usage_daily', 'public.admin_health', 'public.admin_support_numbers',
         'public.admin_business_calls', 'public.admin_business_call_get', 'public.admin_business_diagnosis', 'public.admin_business_profile360', 'public.admin_business_timeline',
         'public.admin_contact_inbox', 'public.admin_contact_get', 'public.admin_inbox_reply_start', 'public.admin_inbox_reply_done', 'public.admin_inbox_note', 'public.admin_contact_close', 'public.admin_contact_reopen', 'public.admin_contact_to_ticket', 'public.admin_early_access_inbox', 'public.admin_early_access_get',
         -- the own-voice bucket's storage rules are evaluated as the caller, who must be able to run this one (job DP part 5)
@@ -589,7 +590,7 @@ select is(
         'public.privacy_worker_execute_account_deletions', 'public.privacy_worker_expired_exports', 'public.privacy_worker_export_cleaned', 'public.privacy_worker_run_retention',
         -- job BR (ADR 0076): WhatsApp. The business's own calls (role first), the inbox, and the three calls that only the registered channel account may make
                      'public.whatsapp_account_get', 'public.whatsapp_account_save', 'public.whatsapp_account_save_for', 'public.whatsapp_account_set_status', 'public.wa_template_save', 'public.wa_template_list', 'public.wa_template_set_status',
-                     'public.conversation_list', 'public.conversation_thread', 'public.conversation_mark_read', 'public.conversation_set_assistant', 'public.conversation_set_done', 'public.wa_account_for', 'public.wa_ingest_inbound', 'public.wa_ingest_status', 'public.wa_ad_referral',
+                     'public.conversation_list', 'public.conversation_thread', 'public.conversation_mark_read', 'public.conversation_set_assistant', 'public.conversation_set_done', 'public.wa_account_for', 'public.wa_ingest_inbound', 'public.wa_ingest_status', 'public.wa_ingest_phone_message', 'public.wa_ingest_account_event', 'public.wa_ad_referral',
                      -- job BY (ADR 0077): the team, the shop's basics, the weekly report, the feed and web-push. Role first in every one; the worker's three (push_worker_*) accept only the registered scheduler account
                      'public.create_invitation', 'public.accept_invitation', 'public.revoke_invitation', 'public.list_invitations', 'public.change_member_role', 'public.remove_member', 'public.team_members',
                      'public.workspace_profile_get', 'public.workspace_profile_save', 'public.weekly_report',
@@ -691,7 +692,7 @@ select is(
                      -- job DI: plans and billing
                      -- recurring reminders (migration 20261231997911)
                      'public.admin_early_access_requests',
-                     'public.admin_business_controls', 'public.admin_business_billing_exempt', 'public.admin_business_limits_set', 'public.admin_number_rent_set', 'public.admin_business_archive', 'public.admin_business_real_data', 'public.admin_person_reset_mfa', 'public.admin_early_access_delete', 'public.admin_early_access_status', 'public.admin_staff_list', 'public.admin_staff_add', 'public.admin_staff_remove', 'public.admin_signups_report', 'public.admin_signups_export', 'public.admin_funnel', 'public.admin_usage_daily', 'public.admin_health', 'public.admin_support_numbers',
+                     'public.promo_redeem', 'public.admin_promo_list', 'public.admin_promo_create', 'public.admin_promo_set_status', 'public.admin_promo_redemptions', 'public.launch_state', 'public.admin_launch_status', 'public.admin_launch_set', 'public.admin_business_controls', 'public.admin_business_billing_exempt', 'public.admin_business_limits_set', 'public.admin_number_rent_set', 'public.admin_business_archive', 'public.admin_business_real_data', 'public.admin_person_reset_mfa', 'public.admin_early_access_delete', 'public.admin_early_access_status', 'public.admin_staff_list', 'public.admin_staff_add', 'public.admin_staff_remove', 'public.admin_signups_report', 'public.admin_signups_export', 'public.admin_funnel', 'public.admin_usage_daily', 'public.admin_health', 'public.admin_support_numbers',
                      'public.admin_business_calls', 'public.admin_business_call_get', 'public.admin_business_diagnosis', 'public.admin_business_profile360', 'public.admin_business_timeline',
                      'public.admin_contact_inbox', 'public.admin_contact_get', 'public.admin_inbox_reply_start', 'public.admin_inbox_reply_done', 'public.admin_inbox_note', 'public.admin_contact_close', 'public.admin_contact_reopen', 'public.admin_contact_to_ticket', 'public.admin_early_access_inbox', 'public.admin_early_access_get',
                      'public.recurring_reminder_save', 'public.recurring_reminder_get', 'public.recurring_reminders_list', 'public.recurring_reminder_set_state', 'public.scheduler_recurring_run',

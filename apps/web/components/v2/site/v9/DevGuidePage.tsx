@@ -4,6 +4,8 @@ import { JsonLd } from "@/components/v2/site/JsonLd";
 import type { SiteT } from "@/i18n/site";
 import { BRAND_NAME } from "@/design/brand";
 import { PUBLIC_URL } from "@/lib/seo/site";
+import { developerDocs } from "@/lib/screens/flag";
+import { devDocsIn, devDocsPath } from "@/lib/site/dev-docs";
 import { SEND_EXAMPLE, VERIFY_EXAMPLE, devGuideIn } from "@/lib/site/dev-guide";
 import { DEV_GUIDE_SLUG, industryPath, INDUSTRY_LANGS, type IndustryLang } from "@/lib/site/industries";
 import { sitePath } from "@/lib/site/paths";
@@ -74,6 +76,13 @@ export function DevGuidePage({ t, lang = "en" }: { t: SiteT; lang?: IndustryLang
                 {g.cta}
               </a>
             </p>
+            {developerDocs() ? (
+              <p className="ind-p dev-cta">
+                <a href={devDocsPath(lang)} data-part="guide-docs-link">
+                  {devDocsIn(lang).fromGuide}
+                </a>
+              </p>
+            ) : null}
           </div>
         </section>
       </main>

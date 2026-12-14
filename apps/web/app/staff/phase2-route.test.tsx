@@ -10,8 +10,7 @@ const requireUser = vi.fn();
 vi.mock("next/navigation", () => ({ redirect: (to: string) => redirectMock(to), notFound: () => notFoundMock(), useRouter: () => ({ refresh: vi.fn() }), usePathname: () => path.split("?")[0] }));
 vi.mock("next/headers", () => ({ headers: async () => ({ get: (k: string) => (k === "x-sme-path" ? path : null) }) }));
 vi.mock("@/lib/auth/session", () => ({ requireUser: () => requireUser() }));
-const mfa = { listFactors: vi.fn(), challengeAndVerify: vi.fn() };
-vi.mock("@/lib/supabase/server", () => ({ createSupabaseServerClient: async () => ({ auth: { signOut: vi.fn(), mfa } }) }));
+vi.mock("@/lib/supabase/server", () => ({ createSupabaseServerClient: async () => ({ auth: { signOut: vi.fn() } }) }));
 vi.mock("react", async (importOriginal) => ({ ...(await importOriginal<typeof import("react")>()), cache: <T,>(fn: T) => fn }));
 // the sample's memory (a cookie in the browser) is a plain variable here
 let jarState: MockState = EMPTY_MOCK;
@@ -27,7 +26,7 @@ const apiTickets = vi.fn();
 const apiGoodwill = vi.fn();
 vi.mock("@/lib/staff/api", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/staff/api")>()), apiMe: vi.fn(), apiOverview: vi.fn(), apiTickets: (...a: unknown[]) => apiTickets(...a), apiGoodwill: (...a: unknown[]) => apiGoodwill(...a) }));
 
-import { assignAction, confirmCodeAction, creditAction, pauseAction, replyAction, resumeAction, statusAction, unmaskAction } from "./actions";
+import { assignAction, creditAction, pauseAction, replyAction, resumeAction, statusAction, unmaskAction } from "./actions";
 import ConsoleLayout from "./(console)/layout";
 import BusinessesPage from "./(console)/businesses/page";
 import SupportPage from "./(console)/support/page";
@@ -130,17 +129,15 @@ describe("the actions check what they are given", () => {
     const r = await resumeAction(BIZ, "incident", "");
     expect(r.ok && r.data.status).toBe("live");
   });
-  it("credit: whole rupees from 100 to 1,000 typed twice, a reason AND words, a key; a fresh code is asked first", async () => {
+  it("credit: whole rupees from 100 to 1,000 typed twice, a reason AND words, a key; no authenticator code per action (owner 14 Dec 2026)", async () => {
     const form = { amountPaise: 50_000, confirmPaise: 50_000, code: "billing_dispute", text: "Double charged", key: "gw-abcdefgh" };
     for (const bad of [{ ...form, amountPaise: 50_050, confirmPaise: 50_050 }, { ...form, amountPaise: 5_000, confirmPaise: 5_000 }, { ...form, amountPaise: 200_000, confirmPaise: 200_000 }, { ...form, confirmPaise: 40_000 }, { ...form, key: "short" }, { ...form, key: "has space in it" }]) expect(await creditAction(BIZ, bad)).toEqual({ ok: false, failure: "invalid" });
     expect(await creditAction(BIZ, { ...form, text: "  " })).toEqual({ ok: false, failure: "reason_required" });
     expect(await creditAction(BIZ, { ...form, code: "whim" })).toEqual({ ok: false, failure: "reason_required" });
-    expect(await creditAction(BIZ, form)).toEqual({ ok: false, failure: "second_confirm_required" });
-    expect(await confirmCodeAction("12 34 56")).toEqual({ ok: true });
     const ok = await creditAction(BIZ, form);
     expect(ok.ok && ok.data.creditedText).toBe("₹500");
   });
-  it("the real API: the credit goes through with the same key it was given; the code is checked by the authenticator, not by us", async () => {
+  it("the real API: the credit goes through with the same key it was given, with no code asked", async () => {
     process.env.STAFF_CONSOLE = "1";
     const { apiMe } = await import("@/lib/staff/api");
     vi.mocked(apiMe).mockResolvedValue({ staffId: "s", name: "X", role: "finance", secondFactor: true });
@@ -148,15 +145,6 @@ describe("the actions check what they are given", () => {
     const form = { amountPaise: 50_000, confirmPaise: 50_000, code: "billing_dispute", text: "Double charged", key: "gw-abcdefgh" };
     expect((await creditAction(BIZ, form)).ok).toBe(true);
     expect(apiGoodwill).toHaveBeenCalledWith("tok", BIZ, { amountPaise: 50_000, confirmPaise: 50_000, code: "billing_dispute", text: "Double charged", key: "gw-abcdefgh" });
-    mfa.listFactors.mockResolvedValue({ data: { totp: [{ id: "f1" }] } });
-    mfa.challengeAndVerify.mockResolvedValueOnce({ error: { message: "bad" } }).mockResolvedValueOnce({ error: null });
-    expect(await confirmCodeAction("12345")).toEqual({ ok: false, failure: "invalid" }); // not six digits: never sent
-    expect(mfa.challengeAndVerify).not.toHaveBeenCalled();
-    expect(await confirmCodeAction("123456")).toEqual({ ok: false, failure: "invalid" });
-    expect(await confirmCodeAction("123456")).toEqual({ ok: true });
-    expect(mfa.challengeAndVerify).toHaveBeenCalledWith({ factorId: "f1", code: "123456" });
-    mfa.listFactors.mockResolvedValue({ data: { totp: [] } });
-    expect(await confirmCodeAction("123456")).toEqual({ ok: false, failure: "no_access" });
   });
   it("unmask: needs the access id, a reason code and words every time", async () => {
     expect(await unmaskAction(BIZ, "", "incident", "checking a complaint")).toEqual({ ok: false, failure: "invalid" });

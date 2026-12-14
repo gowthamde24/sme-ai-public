@@ -5,6 +5,7 @@ import type * as React from "react";
 import { useEffect, useRef, useState, useTransition } from "react";
 
 import { adMeasurementOffer } from "@/app/ad-measurement-actions";
+import { readUtm } from "@/lib/site/utm";
 
 import { Turnstile } from "@/components/v2/controls/Turnstile";
 import { btnPrimary } from "@/components/v2/site/ui";
@@ -84,9 +85,11 @@ export function WaitlistForm({ lang, types, langs, words, action, privacyHref, i
     // with the ad tick: ONE id for the server's event and the pixel's, so Meta counts them as one; the page address and the fbclid the visitor arrived with (the server adds the rest from the request)
     const eventId = ads && adOffer ? newEventId() : null;
     const adMeasurement = eventId ? { consent: true, eventId, pageUrl: window.location.href, fbclid: new URLSearchParams(window.location.search).get("fbclid"), arrivalMs: Math.round(performance.timeOrigin) } : undefined;
+    // where the visitor came from: the utm_* tags of this page's address (nothing is kept on the device; the server sends them on only when SIGNUP_SOURCE is on)
+    const utm = readUtm(new URLSearchParams(window.location.search));
     start(async () => {
       try {
-        const out = await action({ name, businessType: type, city, contact, language, consent, marketingOptIn: variant === "bar" ? false : marketing, website: trap, turnstileToken: token, ...(adMeasurement ? { adMeasurement } : {}) });
+        const out = await action({ name, businessType: type, city, contact, language, consent, marketingOptIn: variant === "bar" ? false : marketing, website: trap, turnstileToken: token, ...(adMeasurement ? { adMeasurement } : {}), ...(utm ? { utm } : {}) });
         // only a NEW sign-up: the server sends nothing for a repeat, and a browser-only Lead could not be matched with anything
         if (out.ok && out.fresh && eventId && !leadSent.current) {
           leadSent.current = true;

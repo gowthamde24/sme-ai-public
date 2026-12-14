@@ -13,7 +13,7 @@ describe("the three paid plans of the public site (owner's final numbers, 19 Nov
       ["Business", 5999, 1500, 100, 29, "priority"],
     ]);
     expect(PUBLIC_PLANS.filter((p) => p.recommended).map((p) => p.name)).toEqual(["Pro"]);
-    expect(PLAN_FACTS).toMatchObject({ gstPercent: 18, extraMinute: 5, extraNumber: 499, freeStart: 100, trialEmail: 30, trialPhone: 100, billingSeconds: 30, numberHoldDays: 30 });
+    expect(PLAN_FACTS).toMatchObject({ gstPercent: 18, extraMinute: 5, extraNumber: 499, freeStart: 50, trialEmail: 30, trialPhone: 50, billingSeconds: 30, numberHoldDays: 30 });
   });
   it("the public site shows Pay per use only (owner, 11 Dec 2026)", () => {
     expect(SHOWN_PLANS.map((p) => p.id)).toEqual(["payg"]);
@@ -25,14 +25,14 @@ describe("the three paid plans of the public site (owner's final numbers, 19 Nov
   });
   it("formats rupees with the Indian grouping", () => {
     expect(rupees(1999)).toBe("₹1,999");
-    expect(planVars()).toMatchObject({ minute: "5", number: "499", start: "100", pro: "1,999", payg_pro: "400", pro_biz: "1,300" });
+    expect(planVars()).toMatchObject({ minute: "5", number: "499", start: "50", pro: "1,999", payg_pro: "400", pro_biz: "1,300" });
   });
   it("the pricing description names the number's and the call's own prices, in every language, and no other plan", () => {
     for (const lang of LANDING_LANGS) {
       const text = siteDict(lang)["meta.pricing.description"];
       expect(text, lang).toContain(rupees(PLAN_FACTS.extraNumber));
       expect(text, lang).toContain(rupees(PLAN_FACTS.extraMinute));
-      expect(text, lang).toContain("GST"); // "excluding GST" (owner, 11 Dec 2026)
+      expect(text, lang).toContain(lang === "kn" ? "ಜಿಎಸ್‌ಟಿ" : "GST"); // "excluding GST" (owner, 11 Dec 2026); Kannada in Kannada letters (14 Dec 2026)
       expect(text, lang).not.toMatch(/1,999|5,999|Business|\bPro\b/);
     }
   });

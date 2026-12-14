@@ -19,6 +19,12 @@ export const RENAMED_BEFORE: Readonly<Record<string, Readonly<Record<string, str
   // the owner's one name for each of these two pages (9 Dec 2026: Conversations, Performance). A synced pack file is never edited, so its old words yield to the dictionary's
   "nav.item.chats": { en: "Customer chats", te: "కస్టమర్ చాట్‌లు", hi: "कस्टमर चैट", kn: "ಕಸ್ಟಮರ್ ಚಾಟ್‌ಗಳು" },
   "nav.item.report": { en: "This week", te: "ఈ వారం", hi: "इस हफ़्ते", kn: "ಈ ವಾರ" },
+  // Kannada plurals of English words are the English plural in Kannada letters (owner, 14 Dec 2026: ಲೀಡ್ಸ್, not ಲೀಡ್‌ಗಳು). A synced pack file is never edited, so its old Kannada yields to the dictionary's (en empty: never matches)
+  "nav.item.leads": { en: "", kn: "ಲೀಡ್\u200cಗಳು" },
+  "nav.item.quotes": { en: "", kn: "ಕೊಟೇಶನ್\u200cಗಳು" },
+  "nav.item.orders": { en: "", kn: "ಆರ್ಡರ್\u200cಗಳು" },
+  "nav.item.retailers": { en: "", kn: "ರಿಟೇಲರ್\u200cಗಳನ್ನು ಹುಡುಕಿ" },
+  "nav.item.integrations": { en: "", kn: "ಇಂಟಿಗ್ರೇಷನ್\u200cಗಳು" },
 };
 
 /** The words a pack changes, as a flat key -> text record in one language (the pack's own keys; English fills any key the language lacks). */

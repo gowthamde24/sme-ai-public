@@ -29,7 +29,7 @@ describe("runSignUp", () => {
       password: GOOD.password,
       options: { data: { display_name: "Asha Rao", business_name: "Sri Lakshmi Silks", terms_version: TERMS_VERSION } },
     });
-    expect(TERMS_VERSION).toBe("2026-12-02");
+    expect(TERMS_VERSION).toBe("2026-12-11");
     expect(TERMS_VERSION).toMatch(/^[a-z0-9][a-z0-9.-]{0,29}$/); // the database's own check (public.terms_acceptances)
   });
 
@@ -95,7 +95,7 @@ describe("runSignUp", () => {
     [{ code: "over_email_send_rate_limit", status: 429 }, "too_many_signups"],
     [{ code: "over_request_rate_limit", status: 429 }, "too_many_signups"],
     [{ status: 429 }, "too_many_signups"],
-    [{ code: "signup_disabled", status: 422 }, "invalid"],
+    [{ code: "signup_disabled", status: 422 }, "closed"], // the Auth server takes no new accounts: "not open", not "check your details" (14 Dec 2026)
     [{ code: "unexpected_failure", status: 500 }, "invalid"],
     [{}, "invalid"],
   ])("maps the Auth error %j to %s", async (error, want) => {
@@ -175,5 +175,11 @@ describe("the Terms and Privacy Policy versions the page showed (job CF)", () =>
     const { signUp, d } = deps();
     expect(await runSignUp({ ...GOOD, acceptTerms: false, policyVersions: { terms: "a", privacy: "b" } }, d)).toEqual({ ok: false, error: "terms_required" });
     expect(signUp).not.toHaveBeenCalled();
+  });
+  it("an Auth server that takes no new accounts says sign-up is not open, never 'check your details' (sign-up walk, 14 Dec 2026)", async () => {
+    for (const code of ["signup_disabled", "email_provider_disabled"]) {
+      const { d } = deps({ signUp: async () => ({ data: null, error: { code, status: 422, message: "x" } }) as never });
+      expect(await runSignUp(GOOD, d), code).toEqual({ ok: false, error: "closed" });
+    }
   });
 });

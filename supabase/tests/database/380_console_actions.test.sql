@@ -2,6 +2,7 @@
 -- early-access delete and status, staff add and remove. Each: who may, the typed confirmation, a fresh authenticator code, the reason, nothing changes on a refusal, one audit row on success.
 begin;
 select no_plan();
+update admin.step_up_settings set required = true;   -- (14 Dec 2026) these tests prove the step-up itself: it is off by default, on here
 select tests.seed_two_tenants();
 
 insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, raw_user_meta_data, created_at, updated_at)

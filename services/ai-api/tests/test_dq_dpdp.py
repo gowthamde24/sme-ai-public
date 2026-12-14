@@ -484,7 +484,7 @@ def test_the_sarvam_entry_says_it_also_writes_the_replies_on_calls() -> None:
     body = client.get("/v1/privacy/subprocessors").json()
     sarvam = next(s for s in body["subprocessors"] if s["id"] == "sarvam")
     assert "writes the assistant's replies on calls" in sarvam["purpose"] and "the words of the call so far" in sarvam["data"]
-    assert body["version"] == "2026-11-29"
+    assert body["version"] == "2026-12-11"
 
 
 def test_the_voicelink_entry_says_what_is_true_about_recording() -> None:

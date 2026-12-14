@@ -5173,6 +5173,18 @@
       ]
     },
     {
+      "code": "plan_not_offered",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "pricing"
+      ],
+      "default_message": "That plan is not offered any more.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "plan_state",
       "statuses": [
         409
@@ -5406,6 +5418,18 @@
         "privacy"
       ],
       "default_message": "This is not available on this system.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "promo_exists",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "admin"
+      ],
+      "default_message": "A code with that word already exists.",
       "wait": false,
       "extras": []
     },
@@ -7489,6 +7513,18 @@
       ],
       "default_message": "Not available right now.",
       "wait": true,
+      "extras": []
+    },
+    {
+      "code": "whatsapp_coexistence_off",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "whatsapp"
+      ],
+      "default_message": "Keeping the WhatsApp Business app on this number is not supported yet. Disconnect it in the app (Settings, Account, Business Platform), then connect a number that is not in the app.",
+      "wait": false,
       "extras": []
     },
     {

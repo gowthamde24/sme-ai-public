@@ -198,6 +198,9 @@ from app.knowledge import errors as knowledge_errors
 from app.knowledge.repository import PostgrestKnowledgeRepository
 from app.knowledge.routes import router as knowledge_router
 from app.knowledge.service import KnowledgeService
+from app.launch import LaunchFacts, LaunchService
+from app.launch import public_router as launch_public_router
+from app.launch import router as launch_router
 from app.lead_finder import errors as lead_finder_errors
 from app.lead_finder.repository import PostgrestLeadFinderRepository
 from app.lead_finder.routes import router as lead_finder_router
@@ -658,7 +661,8 @@ def build_runtime(settings: Settings) -> Runtime | None:
                 config.anon_key,
                 server_token=billing_webhook.token if billing_webhook is not None else None,
             ),
-            billing_provider
+            billing_provider,
+            payg_only=settings.pay_per_use_only,
         )
         if settings.pricing_v2
         else None
@@ -861,6 +865,27 @@ def build_runtime(settings: Settings) -> Runtime | None:
         ),
         admin_actions=settings.admin_console and settings.admin_actions,
         admin_analysis=settings.admin_console and settings.admin_analysis,
+        launch=LaunchService(
+            config.rest_url,
+            config.anon_key,
+            LaunchFacts(
+                signup_open=settings.signup_open,
+                phone_sender=settings.signup_phone_sender,
+                pricing_v2=settings.pricing_v2,
+                billing_provider=settings.billing_provider,
+                cashfree_live_ok=settings.cashfree_live_ok,
+                llm_provider=settings.llm_provider,
+                llm_key_present=(settings.anthropic_api_key or settings.llm_api_key) is not None,
+                voice_key_present=settings.cartesia_api_key is not None,
+                whatsapp_sender=settings.outbox_adapter,
+                whatsapp_number_set=bool(settings.whatsapp_phone_number_id),
+                developer_api=settings.developer_api,
+                webhooks_out=settings.webhooks_out,
+                telephony_llm=settings.telephony_llm,
+                supabase_url=settings.supabase_url or "",
+                anon_key=config.anon_key,
+            ),
+        ),
         assistant_status=AssistantStatusService(
             PostgrestStatusRepository(config.rest_url, config.anon_key)
         ),
@@ -1988,6 +2013,8 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(credits_admin_router)
     app.include_router(admin_router)
     app.include_router(admin_plus_router)
+    app.include_router(launch_public_router)
+    app.include_router(launch_router)
     app.include_router(admin_tenant_router)
     app.include_router(assistant_status_router)
     app.include_router(numbers_router)

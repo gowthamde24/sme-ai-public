@@ -5,6 +5,7 @@ import type { SignupLimiter } from "@/lib/auth/signup-limit";
 import { POLICY_VERSION } from "@/lib/api/policy";
 import { TERMS_VERSION } from "@/lib/auth/terms";
 import { parseSignupPack } from "@/lib/packs/signup";
+import { readUtm, sourceLine } from "@/lib/site/utm";
 
 // The input, error and result types live in lib/api/signup.ts so the screens import them from there.
 export type { SignUpError, SignUpInput, SignUpResult } from "@/lib/api/signup";
@@ -51,6 +52,9 @@ export async function runSignUp(
   const email = text(raw.email).toLowerCase();
   const businessName = text(raw.businessName);
   const password = typeof raw.password === "string" ? raw.password : "";
+  // where the person came from (the caller passes the tags only while SIGNUP_SOURCE is on): the console's one line and the five tags, as sign-up details of the account
+  const utm = readUtm(typeof raw.utm === "object" && raw.utm !== null ? (raw.utm as Record<string, unknown>) : null);
+  const source: Record<string, string> = utm ? { signup_source: sourceLine(utm) ?? "", ...utm } : {};
   // the kind of business chosen on the first step (job CL): only a pack a person may pick is kept; the first-login setup reads it from the account
   const businessType = parseSignupPack(raw.businessType);
 
@@ -80,7 +84,7 @@ export async function runSignUp(
       email,
       password,
       options: {
-        data: { display_name: name, business_name: businessName, ...(businessType ? { business_type: businessType } : {}), terms_version: TERMS_VERSION, ...(raw.marketingOptIn === true ? { signup_marketing_opt_in: "1" } : {}), ...(versions ? { accepted_terms_version: versions.terms, accepted_privacy_version: versions.privacy } : {}) },
+        data: { display_name: name, business_name: businessName, ...(businessType ? { business_type: businessType } : {}), terms_version: TERMS_VERSION, ...(raw.marketingOptIn === true ? { signup_marketing_opt_in: "1" } : {}), ...(versions ? { accepted_terms_version: versions.terms, accepted_privacy_version: versions.privacy } : {}), ...source },
       },
     });
   } catch {
@@ -98,6 +102,10 @@ export async function runSignUp(
       case "over_email_send_rate_limit":
       case "over_request_rate_limit":
         return { ok: false, error: "too_many_signups" };
+      // the Auth server takes no new accounts (its own switch, or e-mail sign-up off): say that sign-up is not open, not "check your details" (sign-up walk, 14 Dec 2026)
+      case "signup_disabled":
+      case "email_provider_disabled":
+        return { ok: false, error: "closed" };
       default:
         return error.status === 429
           ? { ok: false, error: "too_many_signups" }

@@ -42,7 +42,7 @@ describe("money typed and shown to the paisa, and the one key of a credit note",
 
 describe("the sample source goes through the API's reader and refuses what the API refuses", () => {
   const jar = (): MockJar => {
-    let state = { tickets: {}, paused: {}, credited: {}, fresh: 0 } as Awaited<ReturnType<MockJar["read"]>>;
+    let state = { tickets: {}, paused: {}, credited: {} } as Awaited<ReturnType<MockJar["read"]>>;
     return { read: async () => state, write: async (next) => ((state = next), true) };
   };
   const all = { from: "2026-11-01", to: "2026-11-30", kind: null, q: "", cursor: null };
@@ -50,13 +50,11 @@ describe("the sample source goes through the API's reader and refuses what the A
     const r = parseRegister(registerJson(all));
     expect([r.totals.invoices.count, r.totals.creditNotes.count, r.totals.net.totalPaise]).toEqual([2, 1, 235882 + 118000 - 59000]);
   });
-  it("support reads no money; a credit note needs a fresh code, then goes through; more than is left is refused", async () => {
+  it("support reads no money; a credit note goes through with no code asked (owner 14 Dec 2026); more than is left is refused", async () => {
     const support = await makeSource("mock", "t", "support", () => NOW, jar()).invoices(all);
     expect(support).toMatchObject({ ok: false, failure: "no_access" });
     const source = makeSource("mock", "t", "finance", () => NOW, jar());
     const input = { totalPaise: 59000, code: "billing_dispute", text: "Charged twice", key: "cn-abcdefgh" };
-    expect(await source.creditNote("22222222-2222-4222-8222-222222222222", "S19-2627-000002", input)).toMatchObject({ ok: false, failure: "second_confirm_required" });
-    await source.freshCode();
     expect(await source.creditNote("22222222-2222-4222-8222-222222222222", "S19-2627-000002", input)).toMatchObject({ ok: true, data: { againstNumber: "S19-2627-000002", totalPaise: 59000 } });
     expect(await source.creditNote("22222222-2222-4222-8222-222222222222", "S19-2627-000002", { ...input, totalPaise: 59001 })).toMatchObject({ ok: false, failure: "credit_note_too_large" });
   });

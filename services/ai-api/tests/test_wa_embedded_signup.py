@@ -20,6 +20,7 @@ BODY = {"waba_id": WABA, "phone_number_id": PNID, "code": "AQB-code-from-meta-01
 @pytest.fixture
 def w() -> World:
     world = World(configured=True)
+    object.__setattr__(world.runtime, "coexistence", True)   # WHATSAPP_COEXISTENCE on, as these tests were written; off is tested in test_wa_coexistence.py
     object.__setattr__(world.runtime, "app_id", "1407102551140162")
     object.__setattr__(world.runtime, "config_id", "999000111222")
     object.__setattr__(world.runtime, "app_secret", world.runtime.app_secret or "app-secret-for-tests")

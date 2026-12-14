@@ -16,7 +16,8 @@ select enum_has_labels('public', 'import_outcome', array['created', 'skipped_dup
 select enum_has_labels('public', 'import_reason', array[
   'invalid_row', 'unknown_field', 'company_name_missing', 'contact_requires_email', 'contact_name_missing',
   'contact_domain_not_reserved', 'contact_phone_not_reserved', 'contact_belongs_to_other_company',
-  'archived_company', 'ambiguous_company', 'existing_open_lead', 'invalid_attribute', 'data_rejected']);
+  'archived_company', 'ambiguous_company', 'existing_open_lead', 'invalid_attribute', 'data_rejected',
+  'module_off', 'real_data_gate']);   -- (14 Dec 2026, migration 998050)
 select enum_has_labels('public', 'export_kind', array['lead_labels']);
 select enum_has_labels('public', 'export_format', array['csv', 'json']);
 

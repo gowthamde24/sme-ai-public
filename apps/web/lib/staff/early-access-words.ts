@@ -35,7 +35,7 @@ export type EarlyWords = {
 
 export const EARLY_WORDS: Record<EarlyLang, EarlyWords> = {
   en: {
-    title: "Early access requests",
+    title: "Waitlist",
     logged: "People who asked for early access on the public site, newest first. Every time this page is read, it is written to the staff log.",
     contactNote: "Contact details are in the hello inbox.",
     empty: "No requests yet",
@@ -56,11 +56,11 @@ export const EARLY_WORDS: Record<EarlyLang, EarlyWords> = {
     showing: "Showing {shown} of {total}",
     langLabel: "Page language",
     notRoleTitle: "Not for your role",
-    notRole: "Early access requests are read by the owner and support staff.",
+    notRole: "The waitlist is read by the owner and support staff.",
     types: { textiles: "Textiles", construction: "Construction", education: "Education", other: "Other" },
   },
   te: {
-    title: "ముందస్తు యాక్సెస్ అభ్యర్థనలు",
+    title: "వెయిట్‌లిస్ట్",
     logged: "పబ్లిక్ సైట్‌లో ముందస్తు యాక్సెస్ కోసం అడిగినవారు, కొత్తవి ముందు. ఈ పేజీని చదివిన ప్రతిసారి అది స్టాఫ్ లాగ్‌లో నమోదవుతుంది.",
     contactNote: "సంప్రదింపు వివరాలు హలో ఇన్‌బాక్స్‌లో ఉన్నాయి.",
     empty: "ఇంకా అభ్యర్థనలు లేవు",
@@ -85,7 +85,7 @@ export const EARLY_WORDS: Record<EarlyLang, EarlyWords> = {
     types: { textiles: "వస్త్రాలు", construction: "నిర్మాణం", education: "విద్య", other: "ఇతర" },
   },
   hi: {
-    title: "शुरुआती पहुँच के अनुरोध",
+    title: "वेटलिस्ट",
     logged: "सार्वजनिक साइट पर शुरुआती पहुँच माँगने वाले लोग, नए पहले। इस पेज को जब भी पढ़ा जाता है, वह स्टाफ लॉग में दर्ज होता है।",
     contactNote: "संपर्क विवरण हेलो इनबॉक्स में हैं।",
     empty: "अभी कोई अनुरोध नहीं",
@@ -110,7 +110,7 @@ export const EARLY_WORDS: Record<EarlyLang, EarlyWords> = {
     types: { textiles: "कपड़ा", construction: "निर्माण", education: "शिक्षा", other: "अन्य" },
   },
   kn: {
-    title: "ಮುಂಚಿನ ಪ್ರವೇಶ ವಿನಂತಿಗಳು",
+    title: "ವೆಯ್ಟ್‌ಲಿಸ್ಟ್",
     logged: "ಸಾರ್ವಜನಿಕ ಸೈಟ್‌ನಲ್ಲಿ ಮುಂಚಿನ ಪ್ರವೇಶ ಕೇಳಿದವರು, ಹೊಸದು ಮೊದಲು. ಈ ಪುಟವನ್ನು ಓದಿದಾಗಲೆಲ್ಲ ಅದು ಸಿಬ್ಬಂದಿ ಲಾಗ್‌ನಲ್ಲಿ ದಾಖಲಾಗುತ್ತದೆ.",
     contactNote: "ಸಂಪರ್ಕ ವಿವರಗಳು ಹಲೋ ಇನ್‌ಬಾಕ್ಸ್‌ನಲ್ಲಿವೆ.",
     empty: "ಇನ್ನೂ ಯಾವುದೇ ವಿನಂತಿ ಇಲ್ಲ",

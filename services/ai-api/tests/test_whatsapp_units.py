@@ -74,7 +74,7 @@ def test_garbage_is_skipped_not_raised() -> None:
         assert webhook.parse(junk) == []
     mixed = payloads.inbound(PNI, "91", "wamid.1")
     mixed["entry"][0]["changes"][0]["value"]["messages"].extend([{"from": "91", "id": "wamid.R", "type": "reaction"}, {"nope": 1}, {"from": "9", "id": "wamid.2", "type": "text", "text": {"body": "ok"}}])
-    assert [e.wamid for e in webhook.parse(mixed)] == ["wamid.1", "wamid.2"], "a reaction is not a message to answer; a broken one does not stop the good ones"
+    assert [e.wamid for e in webhook.parse(mixed) if isinstance(e, webhook.Inbound)] == ["wamid.1", "wamid.2"], "a reaction is not a message to answer; a broken one does not stop the good ones"
 
 
 def test_a_batch_is_capped() -> None:

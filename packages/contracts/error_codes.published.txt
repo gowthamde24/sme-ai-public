@@ -414,6 +414,7 @@ plan_failed
 plan_has_no_price
 plan_limit_reached
 plan_not_allowed
+plan_not_offered
 plan_state
 plan_unknown
 planner_unavailable
@@ -433,6 +434,7 @@ price_not_typed_by_person
 privacy_rate_limited
 privacy_state
 privacy_unavailable
+promo_exists
 proof_incomplete
 prospect_no_ai_call
 prospect_state
@@ -595,6 +597,7 @@ webhook_off
 webhook_url_invalid
 webhooks_out_unavailable
 webhooks_unavailable
+whatsapp_coexistence_off
 whatsapp_connect_refused
 whatsapp_no_access
 whatsapp_not_configured

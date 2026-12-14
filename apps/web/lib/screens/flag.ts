@@ -257,6 +257,9 @@ export const ownerTalkPrefs = (value: string | undefined = process.env.OWNER_TAL
  */
 export const earlyAccess = (value: string | undefined = process.env.EARLY_ACCESS): boolean => value === "1";
 
+/** Where a sign-up came from (planner work order 14 Dec 2026, item 3: reels and ads): the `utm_*` tags of the address go with the waitlist entry (`source`, `utm`) and into the new account's sign-up details (`signup_source`). `1` = sent; anything else = nothing is sent (the API takes the fields only after C1's change: docs/contracts proposal reports/reel-utm-contract-c2-proposal-14dec.md). */
+export const signupSource = (value: string | undefined = process.env.SIGNUP_SOURCE): boolean => value === "1";
+
 /**
  * The Chats composer queue (owner, 19 Nov 2026): the text box is always there; when the 24 hour WhatsApp window is closed the message is QUEUED, the approved hello (`continue_chat`) goes first and the message goes the moment the customer replies (C1's `/conversations/{lead}/queued-message`,
  * contracts/composer-queue-DRAFT.md). `1` = C1's routes, `mock` = made-up answers kept in a cookie of the browser (nothing is sent; texts with a `#` word walk through every state, see lib/api/chat-queue.ts), unset = the old behaviour (the template picker), unchanged. Only with DESIGN_V6.
@@ -294,6 +297,9 @@ export const reportsOpen = (value: string | undefined = process.env.REPORTS_OPEN
 
 /** The industry pages (/for/<industry>: textiles, clinics, coaching centres, real estate, car dealers, wholesale), English only. Off = the address is a 404 and the sitemap does not list it. `1` = on. */
 export const industryPages = (value: string | undefined = process.env.INDUSTRY_PAGES): boolean => value === "1";
+
+/** The public developer reference (/developers in four languages; /docs leads there; planner work order 14 Dec 2026): what the developer API and the outgoing webhooks do as built. Off = the addresses are a 404, the sitemap and the footer leave it out. `1` = on. */
+export const developerDocs = (value: string | undefined = process.env.DEVELOPER_DOCS): boolean => value === "1";
 
 /** The call rules, outreach rules, assistant name and developer keys as plain labelled fields (owner, 25 Nov / 29 Nov 2026: no fill-in-the-blank sentences): the JOBS sentence look draws only when SETTINGS_OPEN is off. */
 export const sentenceForms = (): boolean => jobsScreens() !== "off" && !settingsOpen();
