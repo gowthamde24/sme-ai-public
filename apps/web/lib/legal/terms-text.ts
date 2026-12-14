@@ -1,37 +1,37 @@
 import type { LegalText } from "./types";
 
 /**
- * The Terms of Use for FREE EARLY ACCESS, plain and about one page (owner decision 18 Nov 2026: no lawyer before the first pilots; a lawyer's short review is planned before paid plans). Written from C1's plain draft
- * (~/Desktop/stack19-jobs/drafts/free-early-access-terms-DRAFT.md). DRAFT: the owner reads and approves it. Names and e-mail addresses are {tokens} filled from lib/site/business.ts. This English text counts; its translations are terms-text.{te,hi,kn}.ts (9 Dec 2026);
- * the page opens with a short summary.
+ * The Terms of Use for LAUNCH (owner, 14 Dec 2026): pay per use from credits, 30 days' notice before we stop the service, unused paid credits refunded only if we stop the service or charge by mistake, and the data facts C1 checked
+ * (~/Desktop/stack19-jobs/reports/legal-launch-drafts-14dec.md, section A). Plain and about one page (no lawyer before the first pilots). Names and e-mail addresses are {tokens} filled from lib/site/business.ts. This English text counts;
+ * its translations are terms-text.{te,hi,kn}.ts and follow it sentence by sentence. The page opens with a short summary.
  */
 export const TERMS: LegalText = {
   title: "Terms of Use",
   intro: [
-    "These are the terms for using {brand} during Free Early Access, between you (the business that signs up) and Stack19, {business_description} (\"we\", \"us\"). By ticking the box when you sign up, you agree to them.",
+    "These are the terms for using {brand}, between you (the business that signs up) and Stack19, {business_description} (\"we\", \"us\"). By ticking the box when you sign up, you agree to them.",
   ],
   sections: [
     {
       id: "what",
       title: "1. What this is",
       blocks: [
-        { p: "During Free Early Access you use the whole product for free. We do not ask for a card. If we ever start charging, we tell you first and you decide; your data stays yours either way. The assistant is an AI: it reads your business's records to answer questions and to prepare drafts, and it works within your rules." },
+        { p: "{brand} is an AI assistant for your business. You pay per use, from credits you add: call minutes, your business number and WhatsApp messages, at the prices on our pricing page. You do not need a card to sign up. You pay in rupees only when you add credits, and we show the price before you pay. The assistant is an AI: it reads your business's records to answer questions and to prepare drafts, and it works within your rules." },
       ],
     },
     {
-      id: "monthly",
-      title: "2. What you get each month (India time)",
+      id: "pay",
+      title: "2. What you pay for",
       blocks: [
         {
           ul: [
-            "60 minutes of AI calls.",
-            "300 WhatsApp messages that your business starts (replies inside WhatsApp's 24 hours, quotes and orders are not counted).",
-            "One business phone number, once we have it ready for you.",
-            "AI help for your day, within a fair daily limit.",
-            "One search for new customers (Lead Finder) a month. You contact the businesses it finds yourself; the assistant never calls or messages them.",
+            "Calls: by the minute, counted in steps of 30 seconds. A call that is not answered costs nothing.",
+            "Your business number: a monthly amount, taken from your credits. Real phone calls need a business number; we help you get one. The phone company has to approve your business first.",
+            "WhatsApp messages that your business starts: at Meta's rates, taken from your credits.",
+            "Free credit (the free start, or a code we give you) is used first. It is never refunded and does not pay an earlier balance below zero.",
+            "You can set a spending limit. When your credits run out, calls and messages that cost money stop until you add more; everything else keeps working.",
+            "Prices are shown on our pricing page and in the app before you pay. If we change a price, we tell you first. Refunds work as written on our refund page.",
           ],
         },
-        { p: "When one runs out, that one stops until next month (or until we add more). Everything else keeps working. You can see how much you have used. We may change these numbers; we tell you before we do." },
       ],
     },
     {
@@ -51,6 +51,11 @@ export const TERMS: LegalText = {
             "Our service providers handle it only for us. The list is in the Privacy notice.",
             "It is kept in India (Mumbai). A few providers (speech and AI) may handle a request outside India: the Privacy notice says which.",
             "You can download your data at any time and ask us to delete it. We delete your workspace within {workspace_delete_days} days of your request, except what the law makes us keep.",
+            "A workspace starts with example data only, until we open it for real customer details.",
+            "Erasure: you can ask us to erase your data; we have built and tested the tool that does it.",
+            "Hosting: your data is stored in India (Mumbai). A few providers handle a request outside India: Anthropic (the assistant's text), Cartesia (voice) and Meta (WhatsApp, and the sign-up event if you tick that box). Sarvam, VoiceLink and Cashfree work in India. Google Cloud speech runs in the location of its settings.",
+            // the DPDP review line ships after the owner signs the checklist (14 Dec 2026)
+            "Backups: your data is backed up every day and backups are kept for 7 days.",
             "Phone-number registration documents (GST or Udyam) are given by you to VoiceLink, the phone provider. Stack19 does not keep the file. We only keep the registration number, its status and the type of document.",
           ],
         },
@@ -60,14 +65,14 @@ export const TERMS: LegalText = {
       id: "promise",
       title: "5. What we promise, and what we do not",
       blocks: [
-        { p: "We aim for it to work well, but this is early access: no promise that it is always up, that a call connects, or that a lead buys. Calls and WhatsApp depend on the phone and WhatsApp companies. We answer support at {support} on working days." },
+        { p: "We aim for it to work well, but we cannot promise that it is always up, that a call connects, or that a lead buys. Calls and WhatsApp depend on the phone and WhatsApp companies. We answer support at {support} on working days." },
       ],
     },
     {
       id: "stopping",
       title: "6. Stopping",
       blocks: [
-        { p: "You can leave any time. We can end Free Early Access with {early_end_days} days' notice, and we keep your data available to download during that time. We can pause a business that breaks these terms or puts others at risk, and we say why." },
+        { p: "You can leave any time; unused paid credits are not refunded, except if we stop the service or charge you by mistake. We can stop the service with {service_end_days} days' notice, and we keep your data available to download during that time. We can pause a business that breaks these terms or puts others at risk, and we say why." },
       ],
     },
     {
