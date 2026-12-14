@@ -26,6 +26,7 @@ CORE: frozenset[str] = frozenset(
         "list_orders",
         "find_customers",
         "list_enquiries",
+        "list_leads",
         "find_price",
         "list_followups",
         "get_figures",  # job DG: fees, dues and trips totals (answers "not available" for a business type that has none of them)

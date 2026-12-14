@@ -419,6 +419,51 @@ def find_customers(ctx: Ctx, args: FindCustomersArgs) -> Output:
     return Output(items=tuple(items))
 
 
+class ListLeadsArgs(_Args):
+    """The Leads page, read-only (owner, 14 Dec 2026: "show me some contacts from our leads page"): the newest leads, optionally of one status or one source. At most 8 a time."""
+
+    status: Annotated[str, StringConstraints(pattern=r"^[a-z_]{2,30}$")] | None = None
+    source: Annotated[str, StringConstraints(pattern=r"^[a-z_]{2,30}$")] | None = None
+    limit: Annotated[int, Field(ge=1, le=8)] = 5
+    with_numbers: bool = False   # true ONLY when the owner asked for the phone numbers: they are otherwise shown as the last four digits
+
+
+def _phone_shown(phone: Any, full: bool) -> str | None:
+    digits = re.sub(r"\D", "", str(phone or ""))
+    if len(digits) < 4:
+        return None
+    return str(phone).strip()[:20] if full else "…" + digits[-4:]
+
+
+def list_leads(ctx: Ctx, args: ListLeadsArgs) -> Output:
+    """The newest leads of THIS workspace (the person's own token and the workspace filter apply): name, status, where it came from, when it was added and last touched, the phone as its last four digits unless the
+    owner asked for the number. One more row than asked is read so the answer can say that there are more."""
+    params = {
+        "select": "id,status,source,created_at,updated_at,company:companies(name),contact:contacts(full_name,phone)",
+        "archived_at": "is.null",
+        "order": "created_at.desc,id.desc",
+        "limit": str(args.limit + 1),
+    }
+    if args.status:
+        params["status"] = f"eq.{args.status}"
+    if args.source:
+        params["source"] = f"eq.{args.source}"
+    rows = ctx.db.rest_rows("assistant_leads_list", "/leads", params)
+    items: list[Item] = []
+    for row in rows[: args.limit]:
+        company: dict[str, Any] = row["company"] if isinstance(row.get("company"), dict) else {}
+        contact: dict[str, Any] = row["contact"] if isinstance(row.get("contact"), dict) else {}
+        name = str(contact.get("full_name") or company.get("name") or "A lead")[:80]
+        lid = uuid.UUID(str(row["id"]))
+        fields: dict[str, Any] = {"status": row.get("status"), "source": row.get("source"), "added": str(row.get("created_at") or "")[:10], "last_activity": str(row.get("updated_at") or "")[:10]}
+        phone = _phone_shown(contact.get("phone"), args.with_numbers)
+        if phone:
+            fields["phone"] = phone
+        items.append(ctx.state.add("lead", lid, f"{name} (lead)", fields, ("lead", lid)))
+    more = (("more_leads_exist", "yes: say there are more and that the owner can ask for the rest or open the Leads page"),) if len(rows) > args.limit else ()
+    return Output(items=tuple(items), facts=more, note="ok" if items else "no_leads")
+
+
 def _people_by_name(ctx: Ctx, query: str, seen: set[uuid.UUID]) -> list[Item]:
     """A business of PEOPLE (a builder, a coaching centre, a car dealer, a clinic) keeps its customers as contacts with a lead, not as company names: look the name up there too (20 Nov 2026, found by the per-pack eval: the
     assistant said "not found" for contacts that existed). The task planner's lookup is used as it is: the name as written, then the sounds of the name (another spelling, or another script: "నవీన్" finds "Naveen"),
@@ -1039,6 +1084,13 @@ READ_TOOLS: tuple[Tool, ...] = (
         "Newest enquiries (optionally one lead), with what the customer wrote.",
         ListEnquiriesArgs,
         list_enquiries,
+    ),
+    Tool(
+        "list_leads",
+        "The Leads page: the newest leads (name, status, source, added date), at most 8, optional status or source. Phone numbers appear as the last four digits unless with_numbers is true because the owner asked.",
+        ListLeadsArgs,
+        list_leads,
+        False,
     ),
     Tool(
         "find_price",
