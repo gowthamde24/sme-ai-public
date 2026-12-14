@@ -17,7 +17,7 @@ export const COOKIES: readonly CookieRow[] = [
   { name: CONSENT_COOKIE, key: "consent", kind: "necessary" },
 ];
 /** Meta's pixel cookies: set ONLY after a visitor ticks "Tell Meta that I signed up" on the early-access form, and only while the owner has the measurement on (not a strictly necessary cookie, so not in the list above). */
-export const AD_COOKIE: CookieRow = { name: "_fbp, _fbc", key: "meta", kind: "advertising" };
+export const AD_COOKIE: CookieRow = { name: "_fbp, _fbc, sme_ad_signup", key: "meta", kind: "advertising" }; // sme_ad_signup: ours, the one event id of the sign-up tick, 7 days (14 Dec 2026)
 
 /** What each cookie holds and for how long, in English (the Privacy Policy text); the panel has the same in the visitor's language (legal.json: ck.*). */
 export const COOKIE_FACTS = {

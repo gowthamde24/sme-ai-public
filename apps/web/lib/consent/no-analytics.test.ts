@@ -58,6 +58,7 @@ describe("the cookies the code writes are the cookies the policy lists (job BH)"
       .sort();
     expect(writers).toEqual([
       "app/setup/setup-form.tsx", // sme_lang
+      "app/signup/ad-tick.tsx", // sme_ad_signup: only after the optional "Tell Meta that I signed up" tick on the sign-up form, 7 days (listed with Meta's row)
       "components/v2/app/setup/SetupWizard.tsx", // sme_lang (the language choice of the setup wizard, the same cookie as the language button)
       "components/v2/controls/LangSelect.tsx", // sme_lang
       "components/v2/controls/ThemeButton.tsx", // sme_theme
@@ -76,7 +77,7 @@ describe("the cookies the code writes are the cookies the policy lists (job BH)"
     const { AD_COOKIE, COOKIES, COOKIE_FACTS, DEVICE_SETTINGS } = await import("@/lib/legal/cookies");
     expect(COOKIES.map((c) => c.name)).toEqual(["sb-<project>-auth-token", "sme_lang", "sme_theme", "sme_consent"]);
     expect(COOKIES.every((c) => c.kind === "necessary")).toBe(true);
-    expect(AD_COOKIE).toEqual({ name: "_fbp, _fbc", key: "meta", kind: "advertising" });
+    expect(AD_COOKIE).toEqual({ name: "_fbp, _fbc, sme_ad_signup", key: "meta", kind: "advertising" }); // sme_ad_signup: ours, after the sign-up tick (14 Dec 2026)
     expect(Object.keys(COOKIE_FACTS).sort()).toEqual(["auth", "consent", "lang", "meta", "theme"]);
     // the browser-storage keys listed are the ones in the code
     for (const s of DEVICE_SETTINGS) expect(files.some((f) => readFileSync(f, "utf8").includes(`"${s.key}"`)), s.key).toBe(true);

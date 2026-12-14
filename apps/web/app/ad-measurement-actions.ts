@@ -11,9 +11,10 @@ import { waitlistMode } from "@/lib/waitlist/mode";
 let kept: { at: number; on: boolean } | null = null;
 const KEEP_MS = 60_000;
 
-export async function adMeasurementOffer(): Promise<{ pixelId: string } | null> {
+export async function adMeasurementOffer(where: "waitlist" | "signup" = "waitlist"): Promise<{ pixelId: string } | null> {
   const pixelId = metaPixelId();
-  if (!pixelId || waitlistMode() !== "on") return null;
+  // the sign-up form offers it too (owner, 14 Dec 2026, cookie option B): there the waitlist's own switch does not matter
+  if (!pixelId || (where === "waitlist" && waitlistMode() !== "on")) return null;
   // the notice is asked at most once a minute per server (every form view asks this action, and anyone can call it)
   if (!kept || Date.now() - kept.at > KEEP_MS) {
     let on = false;
