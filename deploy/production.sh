@@ -215,6 +215,7 @@ if $do_worker; then
       w_read="$w_read sme-$tool-oauth-client-id sme-$tool-oauth-client-secret"
     done
     if [ "${PROD_WORKER_STAFF_NOTICES:-0}" = 1 ]; then W_ENV="$W_ENV,STAFF_NOTICES=true"; fi   # the staff e-mail "a request arrived / is close to its answer-by time" (needs migration 998023)
+    if [ "${PROD_WORKER_NUMBER_RENT:-0}" = 1 ]; then W_ENV="$W_ENV,NUMBER_RENT=true"; fi   # the monthly phone-number rent (14 Dec 2026): needs migration 997904 and the operator switch select app.operator_set_number_rent(true); billing-exempt workspaces are never charged
     if [ "${PROD_WORKER_GOOGLE_CALENDAR:-0}" = 1 ]; then
       W_ENV="$W_ENV,GOOGLE_CALENDAR=on"; w_store=1
       W_SECRETS="$W_SECRETS,GOOGLE_OAUTH_CLIENT_ID=sme-google-oauth-client-id:latest,GOOGLE_OAUTH_CLIENT_SECRET=sme-google-oauth-client-secret:latest"
