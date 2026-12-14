@@ -346,6 +346,7 @@ class AssistantRunner:
                     ) from None
                 self._db.record_usage(f"usage-{turn}", response.usage)
                 self._meter(f"usage-{turn}", llm, response.usage)
+                logger.info("assistant run %s: turn %d model call ended stop=%s output_tokens=%d of %d, input_tokens=%d, tool_calls=%d", self._ctx.run_id, turn, getattr(response, "stop", "") or "-", response.usage.output_tokens, request.max_output_tokens, response.usage.input_tokens, len(response.tool_calls))   # numbers and closed words only
 
                 notes = ()
                 for index, call in enumerate(response.tool_calls):
