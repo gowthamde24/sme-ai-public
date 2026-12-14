@@ -28,6 +28,8 @@ import { balanceScreens, billingV2, callsPanel, creditsScreens, designV6, earlyA
 import { freeStartAction, setLimitAction, topupAction } from "./actions";
 import { redeemPromoAction } from "./promo-actions";
 import { PromoBox } from "@/components/v2/app/billing/PromoBox";
+import { HowYouPay } from "@/components/v2/app/billing/HowYouPay";
+import { PLAN_FACTS } from "@/lib/site/plans";
 import { promoAnswerOf } from "@/lib/billing/promo";
 import { saveBillingAddressAction } from "./billing-address-actions";
 import { cancelPlanAction, confirmPlanAction, confirmTopupAction, createFirstPlanOrderAction, startPlanAction, createPlanOrderAction, createTopupAction, failTopupAction, loadStatementAction, loadStatementRangeAction, checkPaymentsAction } from "./credits-actions";
@@ -124,7 +126,7 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
         checkPayments={owns ? checkPaymentsAction.bind(null, tenantId) : null}
         checkResult={owns ? checkResultOf({ check: pick(sp.check), c: pick(sp.c), s: pick(sp.s), f: pick(sp.f) }) : null}
       />
-      {promo ? <div className={pageMain}>{promo}</div> : null}
+      <div className={pageMain}><HowYouPay words={wordsFor(lang, ["payhow."])} numberFee={PLAN_FACTS.extraNumber.toLocaleString("en-IN")} />{promo}</div>
       </>
     );
   }
@@ -145,7 +147,7 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
         topupAmounts={TOPUP_CHOICES.map((paise) => ({ paise, text: formatRupeesShort(paise) }))}
         actions={{ freeStart: freeStartAction.bind(null, tenantId), topup: topupAction.bind(null, tenantId), setLimit: setLimitAction.bind(null, tenantId) }}
       />
-      {promo ? <div className={pageMain}>{promo}</div> : null}
+      <div className={pageMain}><HowYouPay words={wordsFor(lang, ["payhow."])} numberFee={PLAN_FACTS.extraNumber.toLocaleString("en-IN")} />{promo}</div>
       </>
     );
   }
@@ -166,7 +168,7 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
       mock={balanceScreens() === "mock"}
       facts={facts}
     />
-    {promo ? <div className={pageMain}>{promo}</div> : null}
+    <div className={pageMain}><HowYouPay words={wordsFor(lang, ["payhow."])} numberFee={PLAN_FACTS.extraNumber.toLocaleString("en-IN")} />{promo}</div>
     </>
   );
 }
