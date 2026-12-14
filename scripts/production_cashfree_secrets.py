@@ -30,7 +30,7 @@ APP_ID_ENTRY = "sme-cashfree-app-id"   # the NAME of a Secret Manager entry (a l
 KEY_ENTRY = "sme-cashfree-secret-key"
 HOOK_ENTRY = "sme-cashfree-webhook-secret"
 APP_ID = re.compile(r"^[A-Za-z0-9]{6,60}$")
-SECRET_KEY = re.compile(r"^cfsk_ma_prod_[A-Za-z0-9]{8,200}$")
+SECRET_KEY = re.compile(r"^cfsk_ma_prod_[A-Za-z0-9_-]{8,400}$")   # a live key may carry "_" or "-" after the prefix and be long (the first version took letters and digits only)
 TEST_KEY = re.compile(r"^cfsk_ma_test_")
 WEBHOOK_SECRET = re.compile(r"^\S{8,200}$")
 
@@ -65,18 +65,33 @@ def version_exists(project: str, name: str) -> str | None:
     return out.splitlines()[0].rsplit("/", 1)[-1] if code == 0 and out else None
 
 
-def ask(prompt: str, pattern: re.Pattern[str], *, twice: bool = False, optional: bool = False, refuse_test: bool = False) -> str:
+def clean(typed: str) -> str:
+    """What was typed or pasted without any space, tab or line break (a paste often brings a newline or a space at the end)."""
+    return re.sub(r"\s+", "", typed)
+
+
+def shape_facts(typed: str, other: str = "") -> str:
+    """Only NON-secret facts about a typed value, so a refusal can be understood: never a character of it."""
+    c = clean(typed)
+    odd = sum(1 for ch in c if not (ch.isascii() and (ch.isalnum() or ch in "_-")))
+    return (f"length {len(c)}, starts with cfsk_ma_prod_: {'yes' if c.startswith('cfsk_ma_prod_') else 'no'}, starts with cfsk_ma_test_: {'yes' if c.startswith('cfsk_ma_test_') else 'no'}, "
+            f"underscores {c.count('_')}, hyphens {c.count('-')}, other characters {odd}, had spaces or line breaks: {'yes' if clean(typed) != typed.strip() or typed != typed.strip() else 'no'}, "
+            f"same as the App ID: {'yes' if other and c == clean(other) else 'no'}")
+
+
+def ask(prompt: str, pattern: re.Pattern[str], *, twice: bool = False, optional: bool = False, refuse_test: bool = False, other: str = "") -> str:
     for _ in range(3):
-        first = getpass.getpass(prompt).strip()
+        raw = getpass.getpass(prompt)
+        first = clean(raw)
         if optional and not first:
             return ""
         if refuse_test and TEST_KEY.match(first):
             print("That is a TEST key. This script takes only the LIVE key (cfsk_ma_prod_...). Nothing was saved.")
             continue
         if not pattern.fullmatch(first):
-            print("That does not look right. Try again (nothing was saved).")
+            print("That does not look right. Try again (nothing was saved). What the script can tell about it (no characters of it): " + shape_facts(raw, other))
             continue
-        if twice and getpass.getpass("Type it once more (hidden): ").strip() != first:
+        if twice and clean(getpass.getpass("Type it once more (hidden): ")) != first:
             print("The two did not match. Try again.")
             continue
         return first
@@ -111,7 +126,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.project != PRODUCTION_PROJECT:
             raise RegisterError("Refusing to run: --project is not the production project.")
         app_id = ask("Paste the Cashfree LIVE App ID (hidden): ", APP_ID)
-        key = ask("Paste the Cashfree LIVE Secret Key, cfsk_ma_prod_... (hidden): ", SECRET_KEY, twice=True, refuse_test=True)
+        key = ask("Paste the Cashfree LIVE Secret Key, cfsk_ma_prod_... (hidden): ", SECRET_KEY, twice=True, refuse_test=True, other=app_id)
         hook = ask("Paste the webhook secret ONLY if Cashfree gave you a separate one (hidden; Enter to skip): ", WEBHOOK_SECRET, optional=True)
         write_secret(args.project, APP_ID_ENTRY, app_id)
         write_secret(args.project, KEY_ENTRY, key)

@@ -29,6 +29,7 @@ def test_it_refuses_without_the_flag_and_outside_production(capsys: pytest.Captu
 
 def test_only_a_live_shaped_key_is_accepted_and_a_test_key_is_named_as_such() -> None:
     assert mod.SECRET_KEY.fullmatch(LIVE_KEY)
+    assert mod.SECRET_KEY.fullmatch("cfsk_ma_prod_" + "ab_CD-12" + "x" * 60), "a live key may carry _ and - after the prefix and be long"
     for bad in (TEST_KEY, "rzp_live_abc12345", "", "cfsk_ma_prod_x"):
         assert not mod.SECRET_KEY.fullmatch(bad), bad
     assert mod.TEST_KEY.match(TEST_KEY)
@@ -79,3 +80,17 @@ def test_a_failed_write_prints_no_value_and_a_missing_version_is_reported(monkey
     assert mod.main(["--i-know-this-writes-production-secrets", "--project", mod.PRODUCTION_PROJECT]) == 2
     out = capsys.readouterr()
     assert LIVE_KEY not in out.out + out.err and "no enabled version" in out.err
+
+
+def test_a_pasted_key_with_a_space_or_line_break_is_cleaned_and_a_refusal_says_only_non_secret_facts(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    assert mod.clean("  cfsk_ma_prod_ab_CD-12xyz \r\n") == "cfsk_ma_prod_ab_CD-12xyz"
+    calls = _run(monkeypatch, [APP, " " + LIVE_KEY + "\n", LIVE_KEY + " ", ""])
+    assert mod.main(["--i-know-this-writes-production-secrets", "--project", mod.PRODUCTION_PROJECT]) == 0
+    assert any(c[:2] == ["secrets", "create"] for c in calls)
+    bad = "cfsk_ma_prod_" + "has a space@" + "!!"
+    facts = mod.shape_facts(bad, APP)
+    assert "length" in facts and "underscores 3" in facts and "has" not in facts.replace("had spaces", "") and "!!" not in facts and "@" not in facts
+    _run(monkeypatch, [APP, bad, bad, bad])
+    assert mod.main(["--i-know-this-writes-production-secrets", "--project", mod.PRODUCTION_PROJECT]) == 2
+    out = capsys.readouterr()
+    assert "starts with cfsk_ma_prod_: yes" in out.out and bad not in out.out + out.err and "other characters" in out.out
