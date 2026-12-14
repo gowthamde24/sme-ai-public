@@ -32,7 +32,7 @@ export type SitePages = { pricing: string; contact: string; more?: readonly { hr
 /** The footer's language list; its kinds of business are data (lib/site/landing-picks.json). */
 const FOOT_LANGS = [["te", "v9.ftr.13"], ["hi", "v9.ftr.14"], ["kn", "v9.ftr.15"], ["en", "v9.ftr.16"]] as const;
 
-export function V9Hdr({ t, lang, hrefs, home = "", pages }: { t: SiteT; lang: SiteLang; /** this page in each language: where the picker goes */ hrefs: Readonly<Partial<Record<SiteLang, string>>>; /** "/" on a page that is not the home page: the in-page links then go to the home page's sections */ home?: string; /** on a utility page, "Pricing" and "Contact" open their own pages */ pages?: SitePages }) {
+export function V9Hdr({ t, lang, hrefs, home = "", pages, start }: { /** after LAUNCH: the sign-up address the header button goes to */ start?: string; t: SiteT; lang: SiteLang; /** this page in each language: where the picker goes */ hrefs: Readonly<Partial<Record<SiteLang, string>>>; /** "/" on a page that is not the home page: the in-page links then go to the home page's sections */ home?: string; /** on a utility page, "Pricing" and "Contact" open their own pages */ pages?: SitePages }) {
   return (
     <header className="hdr">
       <div className="hdr-in">
@@ -70,7 +70,7 @@ export function V9Hdr({ t, lang, hrefs, home = "", pages }: { t: SiteT; lang: Si
           <a href={loginHref()} className="hdr-login">
             {t("h2.nav.login")}
           </a>
-          <a href={pages?.cta?.href ?? `${home}#early-access`} className="hdr-cta">
+          <a href={start ?? pages?.cta?.href ?? `${home}#early-access`} className="hdr-cta">
             {/* a phone has room for one word beside the picker and "Log in" */}
             <span className="cta-long">{pages?.cta?.label ?? t("v9.hdr.9")}</span>
             <span className="cta-short">{pages?.cta?.short ?? t("v9.hdr.9.short")}</span>
@@ -506,7 +506,7 @@ export function V9Guard({ t }: { t: SiteT }) {
 }
 
 /** Pricing (owner, 11 Dec 2026, second round): the two cards of ./price-cards. */
-export function V9Pricing({ t, lang }: { t: SiteT; lang: SiteLang }) {
+export function V9Pricing({ t, lang, start = "#early-access" }: { t: SiteT; lang: SiteLang; start?: string }) {
   return (
     <section className="sec sec-white" id="pricing">
       <div className="wrap">
@@ -515,7 +515,7 @@ export function V9Pricing({ t, lang }: { t: SiteT; lang: SiteLang }) {
             {t("v9.pricing.2")}
           </h2>
         </header>
-        <PriceCards t={t} start={{ href: "#early-access", label: t("v9.pricing.12") }} talk={sitePath(lang, { kind: "page", page: "contact" })} />
+        <PriceCards t={t} start={{ href: start, label: t("v9.pricing.12") }} talk={sitePath(lang, { kind: "page", page: "contact" })} />
       </div>
     </section>
   );

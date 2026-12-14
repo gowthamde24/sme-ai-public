@@ -20,7 +20,7 @@ const rupees = (p: number) => `₹${(p / 100).toLocaleString("en-IN", { maximumF
 
 /**
  * Staff console, the Money panel of one business (planner's P0 item 2): the wallet statement (owner, support, finance), this year's invoices with Resend and Credit note (owner, finance; support may resend from a
- * ticket later), and Take back credits (owner, finance). Every money step needs a reason and a fresh authenticator code; the API logs every read. Refunds of a payment are made at the payment provider: the credit note
+ * ticket later), and Take back credits (owner, finance). Every money step needs a reason; the API logs every read. No authenticator code per action (asked at sign-in only, owner 14 Dec 2026). Refunds of a payment are made at the payment provider: the credit note
  * for one is raised here.
  */
 export default async function MoneyPage({ params, searchParams }: PageProps<"/staff/businesses/[tenantId]/money">) {

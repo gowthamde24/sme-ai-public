@@ -3,7 +3,6 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 
-import { confirmCodeAction } from "@/app/staff/actions";
 import { controlAction } from "@/app/staff/control-actions";
 import { CTL } from "@/lib/staff/control-words";
 import { INVITE_ROLES, REF } from "@/lib/staff/controls";
@@ -28,12 +27,10 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
   const [lim, setLim] = useState({ callMinutes: limitsNow?.callMinutes?.toString() ?? "", lines: limitsNow?.lines?.toString() ?? "", leadFinderPerMonth: limitsNow?.leadFinderPerMonth?.toString() ?? "" });
   const [refs, setRefs] = useState({ erasure: "", hosting: "", dpdpReview: "", restoreDrill: "" });
   const [invite, setInvite] = useState({ email: "", name: "", role: "support" as string });
-  const [step, setStep] = useState<"form" | "code" | "done">("form");
-  const [digits, setDigits] = useState("");
+  const [step, setStep] = useState<"form" | "done">("form");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const box = useRef<HTMLDivElement>(null);
-  const codeField = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     box.current?.querySelector<HTMLElement>("input, textarea, select")?.focus();
@@ -43,9 +40,6 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [onClose]);
-  useEffect(() => {
-    if (step === "code") codeField.current?.focus();
-  }, [step]);
 
   const edit = <T,>(set: (f: (v: T) => T) => void, key: keyof T) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const value = e.target.value;
@@ -84,7 +78,6 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
       return;
     }
     if (leaveIfSignedOut(out.failure)) return;
-    if (out.failure === "second_confirm_required") return void setStep("code");
     setError(CTL.fail[out.failure] ?? CTL.fail.unavailable!);
   }
 
@@ -92,38 +85,10 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
     e.preventDefault();
     start(send);
   }
-  function submitCode(e: React.FormEvent) {
-    e.preventDefault();
-    start(async () => {
-      const ok = await confirmCodeAction(digits);
-      if (!ok.ok) {
-        if (ok.failure !== "invalid" && leaveIfSignedOut(ok.failure)) return;
-        return void setError(CTL.codeWrong);
-      }
-      setDigits("");
-      setError(null);
-      setStep("form");
-      await send(); // the SAME request
-    });
-  }
 
   return (
     <div className="sc-veil" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      {step === "code" ? (
-        <form className="sc-dialog" role="dialog" aria-modal="true" aria-labelledby={`${id}-t`} onSubmit={submitCode} noValidate data-part="control-code">
-          <h2 id={`${id}-t`}>{CTL.codeTitle}</h2>
-          <p>{CTL.codeIntro}</p>
-          <label className="sc-field">
-            {CTL.codeLabel}
-            <input ref={codeField} className="sc-input" inputMode="numeric" autoComplete="one-time-code" maxLength={7} value={digits} onChange={(e) => { setDigits(e.target.value); setError(null); }} />
-          </label>
-          {error ? <p role="alert" className="sc-err">{error}</p> : null}
-          <div className="sc-actions">
-            <button type="button" className="sc-btn" onClick={onClose}>{CTL.cancel}</button>
-            <button type="submit" className="sc-btn sc-primary" disabled={pending}>{CTL.codeGo}</button>
-          </div>
-        </form>
-      ) : step === "done" ? (
+      {step === "done" ? (
         <div className="sc-dialog" role="dialog" aria-modal="true" aria-labelledby={`${id}-t`} data-part="control-done">
           <h2 id={`${id}-t`}>{title}</h2>
           <p role="status">{CTL.done}</p>

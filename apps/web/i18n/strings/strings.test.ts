@@ -32,7 +32,7 @@ describe("string store: four languages (and Tamil on the public site)", () => {
     });
     it(`${name}: the other languages use their own script`, () => {
       const script = { te: /[ఀ-౿]/, hi: /[ऀ-ॿ]/, kn: /[ಀ-೿]/, ta: /[஀-௿]/ } as const;
-      const exempt = /^(v9\.|langs\.sample\.|theme\.|meta\.description|foot\.copy|legal\.draft\.banner|role\.main\.t$|nav\.whatsapp$|owl\.name\.|ld\.src\.(indiamart|justdial)$|v3\.(day\.\d\.time)$|h2\.plans\.ld$|pp\.(gst|pop|included|setup\.prio)$|h3\.(phone\.(biz|calllog|msg)|how\.f\.(1\.v|[23])|built\.[234]\.t|src\.\d\.[td])$|h2\.out\.2\.t|h2\.finder\.(call|pin\.\d\.what)$|h3\.found\.\d\.[lv]\.\d$)/; // (Latin on purpose: plan names, source names, kinds of school, the phone's own labels) // intentionally Latin or numeric (role.main.t is the product name "Your assistant"; IndiaMART and JustDial are other companies' names)
+      const exempt = /^(post\.)?(v9\.|langs\.sample\.|theme\.|meta\.description|foot\.copy|legal\.draft\.banner|role\.main\.t$|nav\.whatsapp$|owl\.name\.|ld\.src\.(indiamart|justdial)$|v3\.(day\.\d\.time)$|h2\.plans\.ld$|pp\.(gst|pop|included|setup\.prio)$|h3\.(phone\.(biz|calllog|msg)|how\.f\.(1\.v|[23])|built\.[234]\.t|src\.\d\.[td])$|h2\.out\.2\.t|h2\.finder\.(call|pin\.\d\.what)$|h3\.found\.\d\.[lv]\.\d$)/; // (Latin on purpose: plan names, source names, kinds of school, the phone's own labels) // intentionally Latin or numeric (role.main.t is the product name "Your assistant"; IndiaMART and JustDial are other companies' names)
       // Hindi, Kannada and Tamil: single business words and names that stand alone in Latin on purpose (the owner's style: WhatsApp, plan, OK, enquiry, call, quote in Latin): menu labels, plan terms, units
       const LATIN_LABELS = /^(price\.founding\.t|contact\.(copy|mail|who\.phone)|contact\.addr\.billing|calc\.(unit\.sq_(ft|m)|pieces|pallets|trips)|hm\.(wf\.early|w\.[2-6]\.n)|ld\.deep\.(tag|\w+\.t)|h2\.nav\.(finder|plans|login|early\.short)|h2\.(hear\.on|finder\.skip|foot\.(product|whatsapp))|help\.(4|7)\.t|h3\.ask\.chip\.5|h4\.(eb|nav)\.faq|cookie\.(notice|panel|analytics)\.title)$/;
       for (const lang of ["te", "hi", "kn", "ta"] as const) {
@@ -69,12 +69,12 @@ describe("honesty: no claims we cannot prove today", () => {
   });
   it("no public page names a trial length or a price (owner, 28 Oct: pricing is undecided): no '14 days', no 'free trial', no 'Most popular', no rupee amount, no assistant name", () => {
     // landing v2 (owner, 6 Nov 2026): the home page's trial button names the trial's length ({trial_days}), and its examples name a customer's own budget (not a price of ours); "Price at launch" stays
-    const hits = Object.entries(en).filter(([k, v]) => !/^(ld\.src\.|legal\.|h2\.|pp\.|price\.faq\.|meta\.pricing\.|v9\.)/.test(k) && /\b\d+[- ]days?\b.*\btrial|\btrial\b|free trial|most popular|₹\s?\d|\bRs\.? ?\d/i.test(v)).map(([k]) => k);
+    const hits = Object.entries(en).filter(([k, v]) => !/^(post\.)?(ld\.src\.|legal\.|h2\.|pp\.|price\.faq\.|meta\.pricing\.|v9\.)/.test(k) && /\b\d+[- ]days?\b.*\btrial|\btrial\b|free trial|most popular|₹\s?\d|\bRs\.? ?\d/i.test(v)).map(([k]) => k);
     expect(hits).toEqual([]);
     // the trial's length and GST wait for the lawyer's review and the GST registration (owner, 6 Nov 2026): only the h2.later.* words (shown with SITE_TRIAL_COPY=1) may name them
     expect(Object.entries(en).filter(([k, v]) => k.startsWith("h2.") && !k.startsWith("h2.later.") && /\{trial_days\}|\b\d+[- ]days?\b|GST included|incl\w* GST|plus GST|card or UPI/i.test(v)).map(([k]) => k)).toEqual([]);
     // the public site names no assistant: a literal "your assistant" (the words {assistant} becomes) is fine in the plans and flow rows of 19 Nov 2026; a name is not
-    expect(Object.entries(en).filter(([k, v]) => (/\bTara\b/.test(v) || (/\byour assistant\b/.test(v) && !/^(v9\.[\w.]+|cta\.sub|price\.(trial\.d|faq\.5\.a)|ld\.(s\.1\.d|plans\.wf\.d|pack\.\w+\.t)|pp\.setup\.self)$/.test(k))))).toEqual([]);
+    expect(Object.entries(en).filter(([k, v]) => (/\bTara\b/.test(v) || (/\byour assistant\b/.test(v) && !/^(post\.)?(v9\.[\w.]+|cta\.sub|price\.(trial\.d|faq\.5\.a)|ld\.(s\.1\.d|plans\.wf\.d|pack\.\w+\.t)|pp\.setup\.self)$/.test(k))))).toEqual([]);
   });
   it("the English home copy says what it must: the owner approves money and campaigns, and AI calls in the hero example are early access (and nothing else is)", () => {
     expect(en["hm.ctl.d"]).toMatch(/money reminders and discounts wait for your approval/);
@@ -98,7 +98,7 @@ describe("honesty: no claims we cannot prove today", () => {
         const d = dictFor(set as never, lang) as Record<string, string>;
         for (const [k, v] of Object.entries(d)) {
           // landing v2's examples (h2.*: a customer's budget, the visitor's own estimate) may show rupees; none is a price of ours
-          expect(v, `${lang}:${k}`).not.toMatch(/^(v9\.|h2\.|h3\.|pp\.|price\.faq\.|meta\.pricing\.)/.test(k) ? /\bno card\b|without a card|no credit card|Nothing is charged/i : /\bno card\b|without a card|no credit card|Nothing is charged|₹/i);
+          expect(v, `${lang}:${k}`).not.toMatch(/^(post\.)?(v9\.|h2\.|h3\.|pp\.|price\.faq\.|meta\.pricing\.)/.test(k) ? /\bno card\b|without a card|no credit card|Nothing is charged/i : /\bno card\b|without a card|no credit card|Nothing is charged|₹/i);
           expect(v, `${lang}:${k}`).not.toMatch(/Sme-?AI|working name/i);
         }
       }

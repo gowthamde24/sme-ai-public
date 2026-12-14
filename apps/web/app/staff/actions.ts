@@ -4,7 +4,6 @@ import { redirect } from "next/navigation";
 
 import { staffSource } from "@/lib/staff/load";
 import type { CreditNoteDone, PaymentsChecked } from "@/lib/staff/invoices";
-import { parseTotpCode } from "@/lib/auth/otp";
 import { GOODWILL_MAX_RUPEES, GOODWILL_MIN_RUPEES, REASONS, wordsProblem } from "@/lib/staff/reasons";
 import type { Failure } from "@/lib/staff/source";
 import type { BusinessRow, GoodwillResult, SearchResults, TicketStatus, TicketThread, Unmasked } from "@/lib/staff/types";
@@ -106,7 +105,7 @@ export async function creditAction(tenantId: string, form: CreditForm): Promise<
   return wrap(await source.credit(tenantId, { amountPaise, confirmPaise, code, text, key }));
 }
 
-/** A credit note against one issued invoice (owner, finance). It moves no money. The API checks every part again and asks for a fresh authenticator code. */
+/** A credit note against one issued invoice (owner, finance). It moves no money. The API checks every part again. No authenticator code per action (asked at sign-in only, owner 14 Dec 2026). */
 export async function creditNoteAction(tenantId: string, number: string, form: { totalPaise: number; code: string; text: string; key: string }): Promise<Outcome<CreditNoteDone>> {
   const { source } = await staffSource();
   if (typeof tenantId !== "string" || !UUID.test(tenantId) || typeof number !== "string" || !/^S19-[0-9]{4}-[0-9]{6}$/.test(number) || typeof form !== "object" || form === null) return fail("invalid");
@@ -122,23 +121,6 @@ export async function creditNoteAction(tenantId: string, number: string, form: {
 export async function paymentsCheckAction(): Promise<Outcome<PaymentsChecked>> {
   const { source } = await staffSource();
   return wrap(await source.paymentsCheck());
-}
-
-/** The 6-digit code for a money step: the same authenticator challenge as sign-in (Supabase MFA), which refreshes this browser's session; the page then sends the SAME credit again with the SAME key. */
-export async function confirmCodeAction(code: string): Promise<{ ok: true } | { ok: false; failure: "invalid" | Failure }> {
-  const { source, mock } = await staffSource();
-  const digits = parseTotpCode(code);
-  if (!digits) return { ok: false, failure: "invalid" };
-  if (mock) {
-    await source.freshCode(); // the sample accepts any 6 digits
-    return { ok: true };
-  }
-  const supabase = await createSupabaseServerClient();
-  const { data: factors } = await supabase.auth.mfa.listFactors();
-  const factor = factors?.totp?.[0];
-  if (!factor) return fail("no_access");
-  const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code: digits });
-  return error ? { ok: false, failure: "invalid" } : { ok: true };
 }
 
 export async function unmaskAction(tenantId: string, accessId: string, code: string, text: string): Promise<Outcome<Unmasked>> {

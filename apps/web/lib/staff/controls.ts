@@ -3,7 +3,7 @@ import { bool, int, iso, list, optInt, rec, str, uuid, word } from "@/lib/api/sh
 
 /**
  * The buttons for what was terminal-only (work order console-by-morning-13dec.md item 2; C1's docs/contracts/admin-console-plus.md, switch ADMIN_ACTIONS, off = 404 = "Not switched on yet"). Every action carries a reason (always
- * typed words), is an audit row, and the dangerous ones a typed confirmation; the API asks for a fresh authenticator code (403 second_confirm_required) before any of them. SERVER-SAFE except the `api*` calls.
+ * typed words), is an audit row, and the dangerous ones a typed confirmation. No authenticator code per action (asked at sign-in only, owner 14 Dec 2026). SERVER-SAFE except the `api*` calls.
  */
 export type Limits = { callMinutes: number | null; lines: number | null; leadFinderPerMonth: number | null };
 export type Controls = {

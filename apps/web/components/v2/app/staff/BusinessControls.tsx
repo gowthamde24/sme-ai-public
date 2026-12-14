@@ -3,7 +3,7 @@ import { CTL } from "@/lib/staff/control-words";
 import type { Controls } from "@/lib/staff/controls";
 
 /**
- * "Controls" on a business's page (work order item 2): the state of each switch in words, and for the owner the button that changes it (reason, typed confirmation where C1's doc asks, fresh authenticator code). Support sees the
+ * "Controls" on a business's page (work order item 2): the state of each switch in words, and for the owner the button that changes it (reason, typed confirmation where C1's doc asks; no authenticator code per action (asked at sign-in only, owner 14 Dec 2026)). Support sees the
  * state only. Server markup; the buttons are the only script.
  */
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });

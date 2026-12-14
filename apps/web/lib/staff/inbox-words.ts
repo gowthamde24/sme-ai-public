@@ -2,7 +2,7 @@ import { ADDRESSES } from "@/lib/site/business";
 
 /** The inbox's words (staff console, English). */
 export const INBOX = {
-  titles: { contact: "Contact requests", early: "Early access requests" },
+  titles: { contact: "Contact requests", early: "Waitlist" },
   filterLabel: "Show",
   all: "All",
   statusNames: {

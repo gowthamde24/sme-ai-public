@@ -200,7 +200,7 @@ export default async function ReviewQueuePage({
       {canWrite ? (
         <p className={mutedText} data-part="add-people">
           {t("rev.add_people")}{" "}
-          <Link href={`/app/tenants/${tenantId}/import`} className="font-semibold text-brand-text underline underline-offset-4">
+          <Link href={`/app/tenants/${tenantId}/import`} className={link}>
             {t("rev.add_people.go")}
           </Link>
         </p>

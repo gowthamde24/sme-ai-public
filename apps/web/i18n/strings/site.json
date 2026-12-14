@@ -19320,6 +19320,266 @@
    "ta": "draft"
   }
  },
+ "post.demo.cta": {
+  "en": "Start free",
+  "te": "ఫ్రీగా మొదలుపెట్టండి",
+  "hi": "फ्री शुरू कीजिए",
+  "kn": "ಫ್ರೀ ಆಗಿ ಶುರು ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "ta": "இலவசமாகத் தொடங்குங்கள்"
+ },
+ "post.v9.hdr.9": {
+  "en": "Start free",
+  "te": "ఫ్రీగా మొదలుపెట్టండి",
+  "hi": "फ्री शुरू कीजिए",
+  "kn": "ಫ್ರೀ ಆಗಿ ಶುರು ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "ta": "Start free"
+ },
+ "post.v9.hdr.9.short": {
+  "en": "Start free",
+  "te": "ఫ్రీగా మొదలుపెట్టండి",
+  "hi": "फ्री शुरू कीजिए",
+  "kn": "ಫ್ರೀ ಆಗಿ ಶುರು ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "ta": "Start free"
+ },
+ "post.v9.hero.5": {
+  "en": "Start free",
+  "te": "ఫ్రీగా మొదలుపెట్టండి",
+  "hi": "फ्री शुरू कीजिए",
+  "kn": "ಫ್ರೀ ಆಗಿ ಶುರು ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "ta": "Start free"
+ },
+ "post.v9.pricing.12": {
+  "en": "Start free",
+  "te": "ఫ్రీగా మొదలుపెట్టండి",
+  "hi": "फ्री शुरू कीजिए",
+  "kn": "ಫ್ರೀ ಆಗಿ ಶುರು ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "ta": "Start free"
+ },
+ "post.v9.cta.3": {
+  "en": "Start free",
+  "te": "ఫ్రీగా మొదలుపెట్టండి",
+  "hi": "फ्री शुरू कीजिए",
+  "kn": "ಫ್ರೀ ಆಗಿ ಶುರು ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "ta": "Start free"
+ },
+ "post.v9.try.w.cta": {
+  "en": "Start free",
+  "te": "ఫ్రీగా మొదలుపెట్టండి",
+  "hi": "फ्री शुरू कीजिए",
+  "kn": "ಫ್ರೀ ಆಗಿ ಶುರು ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "ta": "Start free"
+ },
+ "post.v9.cta.2": {
+  "en": "Start free today.",
+  "te": "ఈరోజే ఫ్రీగా మొదలుపెట్టండి.",
+  "hi": "आज ही फ्री शुरू कीजिए।",
+  "kn": "ಇವತ್ತೇ ಫ್ರೀ ಆಗಿ ಶುರು ಮಾಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "ta": "Start free today."
+ },
+ "post.v9.cta.6": {
+  "en": "Pay per use · our team helps you set up",
+  "te": "పే పర్ యూజ్ · సెటప్‌లో మా టీమ్ హెల్ప్ చేస్తుంది",
+  "hi": "पे पर यूज़ · सेटअप में हमारी टीम मदद करती है",
+  "kn": "ಪೇ ಪರ್ ಯೂಸ್ · ಸೆಟಪ್‌ಗೆ ನಮ್ಮ ತಂಡ ಸಹಾಯ ಮಾಡುತ್ತದೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "ta": "Pay per use · our team helps you set up"
+ },
+ "post.v9.price.free": {
+  "en": "Pay per use",
+  "te": "పే పర్ యూజ్",
+  "hi": "पे पर यूज़",
+  "kn": "ಪೇ ಪರ್ ಯೂಸ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "ta": "Pay per use"
+ },
+ "post.v9.price.fine": {
+  "en": "Prices in INR, excluding GST. WhatsApp messages are charged at Meta's rates. Our team helps you set up calls and WhatsApp.",
+  "te": "ధరలు రూపాయల్లో, GST అదనం. WhatsApp మెసేజ్‌లకి Meta ధరలే. కాల్స్, WhatsApp సెటప్‌లో మా టీమ్ హెల్ప్ చేస్తుంది.",
+  "hi": "कीमतें रुपयों में, GST अलग। WhatsApp मैसेज Meta के रेट पर। कॉल और WhatsApp के सेटअप में हमारी टीम मदद करती है।",
+  "kn": "ಬೆಲೆಗಳು ರೂಪಾಯಿಯಲ್ಲಿ, ಜಿಎಸ್‌ಟಿ ಪ್ರತ್ಯೇಕ. ವಾಟ್ಸಾಪ್ ಮೆಸೇಜಸ್‌ಗೆ ಮೆಟಾ ದರ. ಕಾಲ್ಸ್ ಮತ್ತು ವಾಟ್ಸಾಪ್ ಸೆಟಪ್‌ಗೆ ನಮ್ಮ ತಂಡ ಸಹಾಯ ಮಾಡುತ್ತದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "ta": "Prices in INR, excluding GST. WhatsApp messages are charged at Meta's rates. Our team helps you set up calls and WhatsApp."
+ },
+ "post.v9.conn.note": {
+  "en": "Our team helps you set up some connections.",
+  "te": "కొన్ని కనెక్షన్స్ సెటప్‌లో మా టీమ్ హెల్ప్ చేస్తుంది.",
+  "hi": "कुछ कनेक्शन के सेटअप में हमारी टीम मदद करती है।",
+  "kn": "ಕೆಲವು ಕನೆಕ್ಷನ್ಸ್ ಸೆಟಪ್‌ಗೆ ನಮ್ಮ ತಂಡ ಸಹಾಯ ಮಾಡುತ್ತದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "ta": "Our team helps you set up some connections."
+ },
+ "post.v9.setup.notice": {
+  "en": "Phone calls and automatic WhatsApp need a short setup: our team helps you on WhatsApp or by phone. This page shows what they do.",
+  "te": "ఫోన్ కాల్స్, ఆటోమేటిక్ WhatsAppకి చిన్న సెటప్ కావాలి: WhatsAppలో లేదా ఫోన్‌లో మా టీమ్ హెల్ప్ చేస్తుంది. అవి ఏం చేస్తాయో ఈ పేజీ చూపిస్తుంది.",
+  "hi": "फ़ोन कॉल और ऑटोमैटिक WhatsApp के लिए थोड़ा सेटअप चाहिए: हमारी टीम WhatsApp या फ़ोन पर मदद करती है। यह पेज दिखाता है कि वे क्या करते हैं।",
+  "kn": "ಫೋನ್ ಕಾಲ್ಸ್ ಮತ್ತು ಆಟೋಮ್ಯಾಟಿಕ್ ವಾಟ್ಸಾಪ್‌ಗೆ ಸ್ವಲ್ಪ ಸೆಟಪ್ ಬೇಕು: ವಾಟ್ಸಾಪ್ ಅಥವಾ ಫೋನ್‌ನಲ್ಲಿ ನಮ್ಮ ತಂಡ ಸಹಾಯ ಮಾಡುತ್ತದೆ. ಅವು ಏನು ಮಾಡುತ್ತವೆ ಎಂದು ಈ ಪೇಜ್ ತೋರಿಸುತ್ತದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "ta": "Phone calls and automatic WhatsApp need a short setup: our team helps you on WhatsApp or by phone. This page shows what they do."
+ },
+ "post.v9.try.enquiry.cost": {
+  "en": "Calls: ₹{minute} a minute. Pay per use.",
+  "te": "కాల్స్ నిమిషానికి ₹{minute}. పే పర్ యూజ్.",
+  "hi": "कॉल ₹{minute} प्रति मिनट। पे पर यूज़।",
+  "kn": "ಕಾಲ್ಸ್ ನಿಮಿಷಕ್ಕೆ ₹{minute}. ಪೇ ಪರ್ ಯೂಸ್.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "ta": "Calls: ₹{minute} a minute. Pay per use."
+ },
+ "post.v9.try.visits.cost": {
+  "en": "Calls: ₹{minute} a minute. Pay per use.",
+  "te": "కాల్స్ నిమిషానికి ₹{minute}. పే పర్ యూజ్.",
+  "hi": "कॉल ₹{minute} प्रति मिनट। पे पर यूज़।",
+  "kn": "ಕಾಲ್ಸ್ ನಿಮಿಷಕ್ಕೆ ₹{minute}. ಪೇ ಪರ್ ಯೂಸ್.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "ta": "Calls: ₹{minute} a minute. Pay per use."
+ },
+ "post.v9.faq.a0": {
+  "en": "Made for Telugu, Hindi, Kannada and English, including everyday mixed sentences. Our team helps you set up calls and WhatsApp. We test your languages with you before going live.",
+  "te": "తెలుగు, హిందీ, కన్నడ, ఇంగ్లీష్ కోసం తయారు చేశాం, రోజూ మాట్లాడే మిక్స్ వాక్యాలతో సహా. కాల్స్, WhatsApp సెటప్‌లో మా టీమ్ హెల్ప్ చేస్తుంది. లైవ్ చేసే ముందు మీ భాషలను మీతో కలిసి టెస్ట్ చేస్తాం.",
+  "hi": "तेलुगु, हिंदी, कन्नड़ और अंग्रेज़ी के लिए बना है, रोज़ की मिली-जुली बोली भी। कॉल और WhatsApp के सेटअप में हमारी टीम मदद करती है। लाइव करने से पहले हम आपकी भाषाएँ आपके साथ टेस्ट करते हैं।",
+  "kn": "ತೆಲುಗು, ಹಿಂದಿ, ಕನ್ನಡ ಮತ್ತು ಇಂಗ್ಲಿಷ್‌ಗಾಗಿ ಮಾಡಿದ್ದು, ದಿನನಿತ್ಯದ ಮಿಶ್ರ ವಾಕ್ಯಗಳೂ ಸೇರಿ. ಕಾಲ್ಸ್ ಮತ್ತು ವಾಟ್ಸಾಪ್ ಸೆಟಪ್‌ಗೆ ನಮ್ಮ ತಂಡ ಸಹಾಯ ಮಾಡುತ್ತದೆ. ಲೈವ್ ಮಾಡುವ ಮೊದಲು ನಿಮ್ಮ ಭಾಷೆಗಳನ್ನು ನಿಮ್ಮ ಜೊತೆ ಟೆಸ್ಟ್ ಮಾಡುತ್ತೇವೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "ta": "Made for Telugu, Hindi, Kannada and English, including everyday mixed sentences. Our team helps you set up calls and WhatsApp. We test your languages with you before going live."
+ },
+ "post.v9.faq.a1": {
+  "en": "We help you get your own business number. The phone company has to approve your business first. The number is ₹{number} a month, first call line included.",
+  "te": "మీ సొంత బిజినెస్ నంబర్ తీసుకోవడంలో మేము హెల్ప్ చేస్తాం. ముందు ఫోన్ కంపెనీ మీ బిజినెస్‌ని ఒప్పుకోవాలి. నంబర్‌కి నెలకు ₹{number}, మొదటి కాల్ లైన్ ఇందులోనే.",
+  "hi": "आपका अपना बिज़नेस नंबर लेने में हम मदद करते हैं। पहले फ़ोन कंपनी को आपका बिज़नेस मंज़ूर करना होता है। नंबर ₹{number} हर महीने, पहली कॉल लाइन इसी में।",
+  "kn": "ನಿಮ್ಮದೇ ಬಿಸಿನೆಸ್ ನಂಬರ್ ಪಡೆಯಲು ನಾವು ಸಹಾಯ ಮಾಡುತ್ತೇವೆ. ಮೊದಲು ಫೋನ್ ಕಂಪನಿ ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಅನ್ನು ಒಪ್ಪಬೇಕು. ನಂಬರ್‌ಗೆ ತಿಂಗಳಿಗೆ ₹{number}, ಮೊದಲ ಕಾಲ್ ಲೈನ್ ಇದರಲ್ಲೇ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "ta": "We help you get your own business number. The phone company has to approve your business first. The number is ₹{number} a month, first call line included."
+ },
+ "post.v9.faq.a2": {
+  "en": "We help you set it up: website and WhatsApp enquiries with consent are logged to your Today screen, answered on WhatsApp, and queued for a call-back inside your calling hours. We switch on automatic replies and call-backs with you.",
+  "te": "సెటప్‌లో మేము హెల్ప్ చేస్తాం: అనుమతి ఉన్న వెబ్‌సైట్, WhatsApp ఎంక్వైరీలను మీ ఈరోజు స్క్రీన్‌లో రాస్తుంది, WhatsAppలో జవాబిస్తుంది, మీ కాలింగ్ సమయంలోనే కాల్-బ్యాక్ కోసం క్యూలో పెడుతుంది. ఆటోమేటిక్ జవాబులు, కాల్-బ్యాక్‌లు మీతో కలిసి ఆన్ చేస్తాం.",
+  "hi": "सेटअप में हम मदद करते हैं: अनुमति वाली वेबसाइट और WhatsApp इन्क्वायरी टुडे स्क्रीन में लिखी जाती हैं, WhatsApp पर उनका जवाब मिलता है, और कॉल-बैक की कतार में लगती हैं। ऑटोमैटिक जवाब और कॉल-बैक हम आपके साथ चालू करते हैं।",
+  "kn": "ಸೆಟಪ್‌ಗೆ ನಾವು ಸಹಾಯ ಮಾಡುತ್ತೇವೆ: ಒಪ್ಪಿಗೆ ಇರುವ ವೆಬ್‌ಸೈಟ್ ಮತ್ತು ವಾಟ್ಸಾಪ್ ಎನ್‌ಕ್ವೈರೀಸ್ ಅನ್ನು ನಿಮ್ಮ ಟುಡೇ ಸ್ಕ್ರೀನ್‌ನಲ್ಲಿ ಬರೆದುಕೊಳ್ಳುತ್ತದೆ, ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಉತ್ತರ ಕೊಡುತ್ತದೆ, ಮತ್ತು ನಿಮ್ಮ ಕಾಲಿಂಗ್ ಅವರ್ಸ್‌ನೊಳಗೆ ಕಾಲ್-ಬ್ಯಾಕ್‌ಗೆ ಸರದಿಯಲ್ಲಿ ಇಡುತ್ತದೆ. ಆಟೋಮ್ಯಾಟಿಕ್ ಉತ್ತರ ಮತ್ತು ಕಾಲ್-ಬ್ಯಾಕ್ ಅನ್ನು ನಿಮ್ಮ ಜೊತೆ ಆನ್ ಮಾಡುತ್ತೇವೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "ta": "We help you set it up: website and WhatsApp enquiries with consent are logged to your Today screen, answered on WhatsApp, and queued for a call-back inside your calling hours. We switch on automatic replies and call-backs with you."
+ },
+ "post.v9.faq.a4": {
+  "en": "Yes. Signing up is free, and you pay per use: only for what you use. Our team helps you set up.",
+  "te": "అవును. సైన్ అప్ ఫ్రీ, పే పర్ యూజ్: వాడినంతకే పే చేస్తారు. సెటప్‌లో మా టీమ్ హెల్ప్ చేస్తుంది.",
+  "hi": "हाँ। साइन अप फ़्री है, और पे पर यूज़: सिर्फ़ इस्तेमाल के पैसे। सेटअप में हमारी टीम मदद करती है।",
+  "kn": "ಹೌದು. ಸೈನ್ ಅಪ್ ಫ್ರೀ, ಪೇ ಪರ್ ಯೂಸ್: ಬಳಸಿದಷ್ಟಕ್ಕೆ ಮಾತ್ರ ಪೇ ಮಾಡುತ್ತೀರಿ. ಸೆಟಪ್‌ಗೆ ನಮ್ಮ ತಂಡ ಸಹಾಯ ಮಾಡುತ್ತದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "ta": "Yes. Signing up is free, and you pay per use: only for what you use. Our team helps you set up."
+ },
+ "post.meta.pricing.description": {
+  "en": "Pay per use: ₹5 a minute plus ₹499 a month for your business number, excluding GST.",
+  "te": "పే పర్ యూజ్: నిమిషానికి ₹5, మీ బిజినెస్ నంబర్‌కి నెలకు ₹499, GST అదనం.",
+  "hi": "पे पर यूज़: ₹5 प्रति मिनट और आपके बिज़नेस नंबर के ₹499 हर महीने, GST अलग।",
+  "kn": "ಪೇ ಪರ್ ಯೂಸ್: ನಿಮಿಷಕ್ಕೆ ₹5, ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ನಂಬರ್‌ಗೆ ತಿಂಗಳಿಗೆ ₹499, ಜಿಎಸ್‌ಟಿ ಪ್ರತ್ಯೇಕ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "ta": "பயன்பாட்டுக்கு ஏற்ப கட்டணம்: நிமிடத்துக்கு ₹5, உங்கள் business number-க்கு மாதம் ₹499, GST தனி."
+ },
  "v9.conn.works": {
   "en": "Works with",
   "te": "వీటితో పని చేస్తుంది",

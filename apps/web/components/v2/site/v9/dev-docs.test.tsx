@@ -20,7 +20,7 @@ import DocsRoute from "@/app/docs/page";
 import SiteSecondPage from "@/app/[first]/[second]/page";
 import sitemap from "@/app/sitemap";
 import { siteT } from "@/i18n/site";
-import { DEV_DOCS_SECTION_IDS, DIGITS, ERRORS, FIRST_ANSWER, FIRST_REQUEST, ROUTES, VERIFY_PYTHON, devDocsIn, devDocsPath } from "@/lib/site/dev-docs";
+import { API_PREFIX, DEV_DOCS_SECTION_IDS, DIGITS, ERRORS, FIRST_ANSWER, FIRST_REQUEST, ROUTES, VERIFY_PYTHON, devDocsIn, devDocsPath } from "@/lib/site/dev-docs";
 import { INDUSTRY_LANGS } from "@/lib/site/industries";
 
 import { DevDocsPage } from "./DevDocsPage";
@@ -60,7 +60,8 @@ describe("the public developer reference (/developers, planner work order 14 Dec
   it("lists the twelve routes the code has (the generated OpenAPI file), with their scopes", () => {
     const spec = JSON.parse(readFileSync(join(REPO, "apps/web/public/developer-api/openapi.json"), "utf8")) as { paths: Record<string, Record<string, unknown>> };
     const built = Object.entries(spec.paths).flatMap(([path, ops]) => Object.keys(ops).map((m) => `${m.toUpperCase()} ${path}`)).sort();
-    expect(ROUTES.map((r) => `${r.method} ${r.path}`).sort()).toEqual(built);
+    expect(ROUTES.map((r) => `${r.method} ${API_PREFIX}${r.path}`).sort()).toEqual(built);
+    expect(html("en").replace(/<!-- -->|\s+/g, "")).toContain("POST/api/v1/leads"); // drawn with the prefix
   });
 
   it("says what is built and no more: the five events, the retries, the signature, test mode, live keys and webhooks off by default", () => {

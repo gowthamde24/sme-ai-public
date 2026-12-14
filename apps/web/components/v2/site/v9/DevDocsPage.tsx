@@ -5,7 +5,7 @@ import { JsonLd } from "@/components/v2/site/JsonLd";
 import type { SiteT } from "@/i18n/site";
 import { BRAND_NAME } from "@/design/brand";
 import { PUBLIC_URL } from "@/lib/seo/site";
-import { DIGITS, ERRORS, FIRST_ANSWER, FIRST_REQUEST, OPENAPI_HREF, POSTMAN_HREF, ROUTES, VERIFY_PYTHON, devDocsIn, devDocsPath, type DevDocsSection } from "@/lib/site/dev-docs";
+import { API_PREFIX, DIGITS, ERRORS, FIRST_ANSWER, FIRST_REQUEST, OPENAPI_HREF, POSTMAN_HREF, ROUTES, VERIFY_PYTHON, devDocsIn, devDocsPath, type DevDocsSection } from "@/lib/site/dev-docs";
 import { DEV_GUIDE_SLUG, industryPath, INDUSTRY_LANGS, type IndustryLang } from "@/lib/site/industries";
 import { sitePath } from "@/lib/site/paths";
 
@@ -56,7 +56,8 @@ export function DevDocsPage({ t, lang = "en" }: { t: SiteT; lang?: IndustryLang 
                   <tr key={`${r.method} ${r.path}`}>
                     <td>
                       <code>
-                        {r.method} {r.path}
+                        {r.method} {API_PREFIX}
+                        {r.path}
                       </code>
                     </td>
                     <td>{r.scope ? <code>{r.scope}</code> : d.anyKey}</td>
