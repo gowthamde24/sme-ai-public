@@ -23,6 +23,7 @@ import { OTHER_TYPE, typeGroups } from "@/lib/packs/other";
 import { typeWords } from "@/components/v2/auth/type-words";
 import { leadsScreens } from "@/lib/screens/flag";
 import { pickSignupPack, signupCards } from "@/lib/packs/signup";
+import { readUtm, utmQuery } from "@/lib/site/utm";
 
 import { signUp } from "./actions";
 import { continueWithProvider } from "./oauth-actions";
@@ -97,6 +98,8 @@ export default async function SignupPage({ searchParams }: PageProps<"/signup">)
   // in the test screens the API does not list the made-up nine, so they are added here (the real sign-up refuses them)
   const allPacks = leadsScreens() === "mock" ? [...packs, ...templates.filter((x) => !known.has(x.packId)).map(toPackSummary)] : packs;
   const wantedType = Array.isArray(query.type) ? query.type[0] : query.type;
+  // where the person came from (a reel, an ad): the utm_* tags of this address go on to step 2 and with the e-mail sign-up
+  const utm = readUtm(new URLSearchParams(Object.entries(query).flatMap(([k, v]) => (typeof v === "string" ? [[k, v]] : Array.isArray(v) && v[0] ? [[k, v[0]]] : []))));
   const type = pickSignupPack(allPacks, wantedType);
   const cards = signupCards(allPacks, lang);
   if (!type) {
@@ -107,7 +110,7 @@ export default async function SignupPage({ searchParams }: PageProps<"/signup">)
         <h1 className={authH1}>{t("signup.pack.title")}</h1>
         <p className={authLead}>{t("signup.pack.sub")}</p>
         {earlyAccess() ? <p role="note" data-part="early-access" className="mb-4 rounded-lg border border-line bg-surface-2 px-4 py-3 text-base font-semibold">{t("signup.early")}</p> : null}
-        <SignupTypePicker groups={groups} words={typeWords(t)} otherId={allPacks.some((p) => p.packId === OTHER_TYPE) ? OTHER_TYPE : null} />
+        <SignupTypePicker groups={groups} words={typeWords(t)} otherId={allPacks.some((p) => p.packId === OTHER_TYPE) ? OTHER_TYPE : null} carry={utmQuery(utm)} />
         <p className={`${authHint} mt-6`}>
           {t("signup.have")}{" "}
           <Link href="/login" className={authLink}>
@@ -134,7 +137,7 @@ export default async function SignupPage({ searchParams }: PageProps<"/signup">)
         <p className="min-w-0 flex-1 truncate text-base font-semibold" data-chosen-pack={type}>
           {chosen.name}
         </p>
-        <Link href="/signup" className="inline-flex min-h-11 items-center text-base font-semibold text-brand-text hover:underline">
+        <Link href={utm ? `/signup?${utmQuery(utm)}` : "/signup"} className="inline-flex min-h-11 items-center text-base font-semibold text-brand-text hover:underline">
           {t("signup.pack.change")}
         </Link>
       </div>
@@ -165,6 +168,7 @@ export default async function SignupPage({ searchParams }: PageProps<"/signup">)
           action={signUp}
           businessType={type}
           policyVersions={policyVersions ?? undefined}
+          utm={utm}
           words={{ email: t("signup.email"), password: t("signup.password"), showPassword: t("signup.password.show"), hidePassword: t("signup.password.hide"), passwordHint: t("signup.password.hint", { n: MIN_PASSWORD }), submit: t("signup.submit"), errors }}
         />
       </EmailDisclosure>

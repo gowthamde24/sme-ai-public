@@ -145,7 +145,7 @@ export function SignupsView({ data, csvHref, rows = true }: { data: Signups; csv
                 <div>
                   <b>{r.name ?? ANALYSIS.types[r.businessType] ?? r.businessType}</b>
                   <small className="sc-mut">
-                    {[r.name ? (ANALYSIS.types[r.businessType] ?? r.businessType) : null, r.town || null, ANALYSIS.languages[r.language] ?? r.language].filter(Boolean).join(" · ")}
+                    {[r.name ? (ANALYSIS.types[r.businessType] ?? r.businessType) : null, r.town || null, ANALYSIS.languages[r.language] ?? r.language, r.source].filter(Boolean).join(" · ")}
                   </small>
                 </div>
                 <div className="sc-rowtags">

@@ -7,7 +7,7 @@ import { DEFAULT_BUSINESS_NAME } from "@/lib/packs/signup";
 import { clientIp, sharedSignupLimiter } from "@/lib/auth/signup-limit";
 import { isSignupOpen } from "@/lib/auth/signup-open";
 import { signupMailCookie, readSignupMail } from "@/lib/auth/signup-mail";
-import { dpdpScreens, signupBouncesScreens } from "@/lib/screens/flag";
+import { dpdpScreens, signupBouncesScreens, signupSource } from "@/lib/screens/flag";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import type { SignUpInput, SignUpResult } from "@/lib/api/signup";
@@ -31,6 +31,8 @@ export async function signUp(input: SignUpInput): Promise<SignUpResult> {
     businessName: text(input?.businessName) || DEFAULT_BUSINESS_NAME,
     // the marketing box only counts as exactly true, and only while the consent API is on (job DQ part 2)
     marketingOptIn: input?.marketingOptIn === true && dpdpScreens() !== "off",
+    // where the person came from: only while SIGNUP_SOURCE is on (runSignUp checks every tag again)
+    utm: signupSource() ? (input?.utm ?? null) : null,
   };
   const result = await runSignUp(filled, {
     auth: supabase.auth,

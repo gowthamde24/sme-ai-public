@@ -257,6 +257,9 @@ export const ownerTalkPrefs = (value: string | undefined = process.env.OWNER_TAL
  */
 export const earlyAccess = (value: string | undefined = process.env.EARLY_ACCESS): boolean => value === "1";
 
+/** Where a sign-up came from (planner work order 14 Dec 2026, item 3: reels and ads): the `utm_*` tags of the address go with the waitlist entry (`source`, `utm`) and into the new account's sign-up details (`signup_source`). `1` = sent; anything else = nothing is sent (the API takes the fields only after C1's change: docs/contracts proposal reports/reel-utm-contract-c2-proposal-14dec.md). */
+export const signupSource = (value: string | undefined = process.env.SIGNUP_SOURCE): boolean => value === "1";
+
 /**
  * The Chats composer queue (owner, 19 Nov 2026): the text box is always there; when the 24 hour WhatsApp window is closed the message is QUEUED, the approved hello (`continue_chat`) goes first and the message goes the moment the customer replies (C1's `/conversations/{lead}/queued-message`,
  * contracts/composer-queue-DRAFT.md). `1` = C1's routes, `mock` = made-up answers kept in a cookie of the browser (nothing is sent; texts with a `#` word walk through every state, see lib/api/chat-queue.ts), unset = the old behaviour (the template picker), unchanged. Only with DESIGN_V6.

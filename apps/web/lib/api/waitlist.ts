@@ -1,5 +1,7 @@
 import { ApiContractError, ApiRequestError, apiPublicRequest } from "./client";
 import { formProof } from "@/lib/security/turnstile";
+import { signupSource } from "@/lib/screens/flag";
+import { sourceLine } from "@/lib/site/utm";
 import type { WaitlistInput, WaitlistResult } from "@/lib/waitlist/types";
 
 /**
@@ -24,6 +26,11 @@ export type Visitor = { token: unknown; ip: string | null; ad?: AdMeasurement | 
 
 export function waitlistBody(v: WaitlistInput, noticeVersion: string, captchaToken: string | null = null, ad: AdMeasurement | null = null): Record<string, unknown> {
   const body: Record<string, unknown> = { name: v.name, business_type: v.businessType, city: v.city, phone: v.phone, email: v.email, language: v.language, marketing_opt_in: v.marketingOptIn, notice_version: noticeVersion, captcha_token: captchaToken };
+  // where the visitor came from (SIGNUP_SOURCE): the console's one-line source and the five tags; nothing is sent while the switch is off (the API takes the fields only after C1's change)
+  if (v.utm && signupSource()) {
+    body.source = sourceLine(v.utm);
+    body.utm = v.utm;
+  }
   if (ad) {
     // only the parts there are (fbc and fbp may be missing); `consent` is the tick itself
     const field: Record<string, unknown> = { consent: true, event_id: ad.event_id, page_url: ad.page_url };
