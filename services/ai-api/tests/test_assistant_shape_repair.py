@@ -152,3 +152,59 @@ def test_the_adapter_reports_how_the_call_ended_in_closed_words(content: list[di
     client, _ = _client(content, stop)
     out = client.complete(_request(False))
     assert out.stop == words and out.wrote_text is text
+
+
+# ---- 14 Dec 2026: the owner's Telugu question "show me some contacts" was cut off by the output cap ----------------------------------------------------------
+TE_LIST = "ఇవి మీ మొదటి ఐదు కాంటాక్ట్‌లు: 1. రవి (కొత్త) 2. సుమతి (సంప్రదించాం) 3. కృష్ణ (కొత్త) 4. లక్ష్మి (కొత్త) 5. వెంకట్ (సంప్రదించాం). మిగతావి కావాలంటే చెప్పండి."
+
+
+def test_a_telugu_reply_cut_off_by_the_cap_is_repaired_with_more_room_a_shorter_ask_and_the_reply_tool_forced() -> None:
+    cut = Resp({"kind": "answer"}, stop="max_tokens")   # what the owner's cut looked like: only `kind` survived
+    good = {"answer": TE_LIST, "kind": "clarify", "language": "te", "sources": []}   # (no record is in the fake tool result, so a source is not asked for: the question form passes the checks)
+    model = Model(LOOK, cut, Resp(good))
+    evs = run(model, "కొన్ని కాంటాక్ట్‌లు చూపించు")
+    assert [r.max_output_tokens for r in model.requests] == [2400, 2400, 3000], "the Telugu cap, then the repair of a cut with more room"
+    assert [r.force_final for r in model.requests] == [False, False, True]
+    assert prompts.NOTE_REPAIR_CUT_OFF in " ".join(b.text for b in model.requests[2].blocks)
+    assert text_of(evs).startswith("ఇవి మీ మొదటి ఐదు") and done(evs)["kind"] == "clarify"
+
+
+def test_the_answer_comes_first_in_the_reply_tool_so_a_cut_after_it_loses_nothing() -> None:
+    props = list(prompts.FINAL_REPLY.input_schema["properties"])
+    assert props[0] == "answer" and set(props) == {"answer", "kind", "language", "sources"}
+    assert prompts.FinalReply.model_validate(prompts.coerce_reply(prompts.FinalReply, {"answer": "x"}, "en")).kind == "answer", "a reply cut after the answer is still read"
+
+
+def test_the_prompt_asks_for_a_short_list_answer_first_and_more_so_in_indian_scripts() -> None:
+    assert "FIVE items" in prompts.LENGTH_RULE[False] and "under about 400 characters" in prompts.LENGTH_RULE[False] and "at most five items" in prompts.LENGTH_RULE[True]
+    model = Model(Resp(GOOD))
+    run(model, "how many enquiries today?")
+    assert any("Write the `answer` field first" in b.text for b in model.requests[0].blocks)
+
+
+def test_a_repair_that_is_cut_again_ends_in_the_plain_specific_sentence_not_the_general_one() -> None:
+    cut = Resp({"kind": "answer"}, stop="max_tokens")
+    model = Model(LOOK, cut, cut)
+    evs = run(model, "show me some contacts")
+    assert text_of(evs) == SHAPE_FAILED_PLAIN["en"] != COULD_NOT_ANSWER["en"]
+
+
+def test_an_answer_that_only_left_out_waiting_items_survives_a_repair_that_is_cut_off() -> None:
+    """The first run of the owner's evening: an answer that left out two waiting items was asked again ("complete"); the second try was cut off; the person got the general failure sentence. Now the earlier good
+    answer is shown, with the missing items added from the tool's own list."""
+    import uuid
+    from types import SimpleNamespace
+
+    from app.assistant.language import PLAIN_WORDS, WAITING_ALSO
+    from app.assistant.runner import AssistantRunner
+    from app.assistant.tools import State
+
+    state = State()
+    for n in range(3):
+        item = state.add("lead", uuid.uuid4(), f"Customer {n}: waits", {"waiting_for_you": "x"}, ("lead", uuid.uuid4()))
+        state.waiting.append(item.handle)
+    runner = AssistantRunner(db=None, llm=None, ctx=SimpleNamespace(run_id=uuid.uuid4(), state=state))  # type: ignore[arg-type]
+    first = {"kind": "answer", "answer": PLAIN_WORDS["en"], "language": "en", "sources": state.waiting[:1]}
+    assert runner._judge(first, "en", set(), 2) == prompts.NOTE_REPAIR_COMPLETE
+    held = runner._held
+    assert held is not None and held.text.startswith(PLAIN_WORDS["en"]) and WAITING_ALSO["en"] in held.text and "Customer 2" in held.text

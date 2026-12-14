@@ -86,7 +86,10 @@ MAX_OUTPUT_TOKENS = 1500
 # "could not answer" (a Talk live check on staging, 13 Nov 2026). The prompt also asks for short answers (so 1,400 is room enough).
 # The run's own output budget is 3,000 tokens (agent_definitions) and every model call RESERVES its whole `max_output_tokens` first (agent_reserve_cost): with 3,000 here the second call of a run (after one tool call)
 # never fit ("budget exhausted", shown to the owner as "your AI allowance is used up", 14 Nov: every Telugu business turn that used a tool). Two calls must always fit: keep this at most half of the run's budget.
-MAX_OUTPUT_TOKENS_INDIAN = 1400
+MAX_OUTPUT_TOKENS_INDIAN = 2400   # 14 Dec 2026: 1,400 cut a Telugu list of leads off in the middle of the answer (stop=max_tokens), on the owner's own question; the chat path already had 2,400. The run's output budget is raised with it
+# (migration 998080: 9,000), so the three calls of a run always fit: 2,400 + 2,400 + 3,000 = 7,800. Worst case in rupees per run: 9,000 output tokens at Rs 45 a million is Rs 0.41, and the input of three calls about Rs 0.15.
+MAX_OUTPUT_TOKENS_REPAIR = 2000   # the repair of a reply that was CUT OFF (stop=max_tokens): a little more room, and the note asks for a shorter answer
+MAX_OUTPUT_TOKENS_REPAIR_INDIAN = 3000
 REFUSED_TOOL = "refused_call"
 FAILED_TOOL = "tool_error"
 
@@ -217,6 +220,7 @@ class AssistantRunner:
         # job EA: the conversational assistant says "no record" AND offers one way forward (NO_RECORD_HELP); the written Ask keeps the bare NO_ANSWER
         self._empty = NO_RECORD_HELP if help_on_empty else NO_ANSWER
         self._question = ""
+        self._held: Reply | None = None   # an answer that only left out waiting items: shown (with them added) if the repair does not come
         self._on_reply = on_reply  # job BD: the voice route speaks the finished answer here, while the run is still open (so it can be charged to it)
         self._db, self._router, self._ctx = db, as_router(llm), ctx
         self._now = now or (lambda: datetime.now(UTC))
@@ -276,6 +280,9 @@ class AssistantRunner:
             results: list[Block] = []
             notes: tuple[str, ...] = ()
             repaired: set[str] = set()
+            cut_off = False   # the last reply was CUT OFF by the output cap: the next call gets more room and is asked for a shorter answer
+            shape_faulted = False
+            self._held = None
             notes_handle: str | None = None
             if self.owner_notes:
                 notes_item = self._state.add("notes", NOTES_ID, NOTES_HANDLE_LABEL, {}, None, money=tuple(money_amounts(self.owner_notes)))
@@ -304,7 +311,7 @@ class AssistantRunner:
                     results=results,
                     notes=notes,
                     today=self._now(),
-                    max_output_tokens=MAX_OUTPUT_TOKENS if language == "en" else MAX_OUTPUT_TOKENS_INDIAN,
+                    max_output_tokens=(MAX_OUTPUT_TOKENS_REPAIR if language == "en" else MAX_OUTPUT_TOKENS_REPAIR_INDIAN) if cut_off else (MAX_OUTPUT_TOKENS if language == "en" else MAX_OUTPUT_TOKENS_INDIAN),
                     offered=offered,
                     widened=widened,
                     notes_handle=notes_handle,
@@ -404,6 +411,8 @@ class AssistantRunner:
                         notes = (prompts.NOTE_TOOL_REFUSED,)
 
                 shape = self._shape_fault(response)
+                shape_faulted = shape is not None
+                cut_off = getattr(response, "stop", "") == "max_tokens" and shape is not None
                 if shape is not None:
                     self._note_shape(turn, shape[1])
                 verdict = self._judge(response.structured, language, repaired, turn, searched=len(results) > tools_before, shape_note=shape[0] if shape else prompts.NOTE_REPAIR_SHAPE)
@@ -433,7 +442,11 @@ class AssistantRunner:
             # no acceptable reply: a fixed one, in the owner's language, with whatever drafts were made
             self._note_fallback(turns, repaired)
             # no usable reply at all (blank or unreadable, still so after the one repair): the could-not-answer sentence. A reply the checks refused (no source, a made-up amount) keeps the kind "nothing found".
-            text = self._nothing(language) if "shape" not in repaired or self._money_pending_none() else self._shape_failed_words(language, question, history)
+            if self._held is not None and not self._money_pending_none():
+                # a good answer that only left out waiting items was made on an earlier turn: it is shown with the items added from the tool's own list, instead of a failure (owner's Telugu question, 14 Dec 2026)
+                logger.warning("assistant run %s: the repair did not come; the earlier answer is shown with the waiting items added", self._ctx.run_id)
+                return self._finish(self._held, message_id, emit, turns)
+            text = self._nothing(language) if not (shape_faulted or "shape" in repaired) or self._money_pending_none() else self._shape_failed_words(language, question, history)
             fallback = Reply(text, language, "answer" if self._money_pending_none() else "refusal", [], list(self._state.drafts))
             if "money" in repaired and not self._money_pending_none():
                 # an amount no tool returned, still there after the ONE retry: say so at once in fixed words (owner, 15 Nov 2026), never a third model call
@@ -737,6 +750,13 @@ class AssistantRunner:
         # an answer about today's list names EVERY item that waits for the owner (job AO): the model is asked once; if it still leaves one out, the code adds it from the tool's own list
         missing = self._left_out(final.kind, known)
         if missing:
+            self._held = Reply(
+                f"{text}\n{WAITING_ALSO[language]} " + "; ".join(i.label for i in missing),
+                language,
+                final.kind,
+                [source_of(i) for i in [*known, *missing] if i.fields.get("waiting_for_you") != NEW_ENQUIRIES] if final.kind == "answer" else [],
+                list(self._state.drafts),
+            )
             if "complete" not in repaired and turn < MAX_TURNS:
                 return self._once("complete", prompts.NOTE_REPAIR_COMPLETE, repaired)
             logger.warning(
