@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { OpenBusinessButton } from "@/components/v2/app/staff/OpenBusinessButton";
 import { InlineScreen } from "@/components/v2/app/staff/PlainScreens";
 import { TicketThreadView } from "@/components/v2/app/staff/TicketThreadView";
 import { Topbar } from "@/components/v2/app/staff/Topbar";
 import { loadStaff, staffSource } from "@/lib/staff/load";
+import { B360 } from "@/lib/staff/biz360-words";
 import { SUP, TEXT } from "@/lib/staff/words";
 
 export const metadata: Metadata = { title: "Ticket · Staff console · Stack19" };
@@ -29,6 +31,11 @@ export default async function TicketPage({ params }: PageProps<"/staff/support/[
     <>
       <Topbar title={thread.data.businessName} envLabel={overview.environment.label} generatedAt={overview.generatedAt} />
       <div><Link className="sc-back" href={`/staff/support${keep}`}>{SUP.back}</Link></div>
+      {/* the answer-by time and "Open the business" with the ticket's reason (C1's business views, 13 Dec 2026) */}
+      <div className="sc-toolrow" data-part="ticket-workspace">
+        {typeof thread.data.respondInMinutes === "number" ? <span className={`sc-pill ${thread.data.respondInMinutes < 0 ? "bad" : thread.data.respondInMinutes <= 60 ? "warn" : ""}`} data-part="respond-by">{B360.respondBy(thread.data.respondInMinutes)}</span> : null}
+        {thread.data.tenantId ? <OpenBusinessButton tenantId={thread.data.tenantId} name={thread.data.businessName} label={B360.openBusiness} prefill={thread.data.reasonPrefill ?? { code: "support_ticket", text: `Ticket: ${thread.data.subject}`.slice(0, 300) }} /> : null}
+      </div>
       <TicketThreadView initial={thread.data} myStaffId={me.staffId} />
     </>
   );

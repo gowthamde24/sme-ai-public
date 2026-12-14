@@ -6,6 +6,7 @@ import { v2FontClassName } from "@/design/fonts";
 import { staffConsole } from "@/lib/screens/flag";
 
 import "./staff.css";
+import "./staff-360.css";
 
 // Stack19's own staff screens: never indexed, never cached, and (with the flag off) not there at all.
 export const metadata: Metadata = { title: "Staff console · Stack19", robots: { index: false, follow: false, nocache: true } };

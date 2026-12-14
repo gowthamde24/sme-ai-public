@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { B360 } from "@/lib/staff/biz360-words";
 import { count, waiting } from "@/lib/staff/format";
 import type { TicketList } from "@/lib/staff/types";
 import { CHANNEL, PRIORITY, SUP, TICKET_STATUS } from "@/lib/staff/words";
@@ -40,6 +41,7 @@ export function SupportInbox({ list, status, keep }: { list: TicketList; status:
               <span>{t.subject}</span>
             </div>
             <span className="sc-chn">{CHANNEL[t.channel] ?? t.channel} · {waiting(t.waitingMinutes)}</span>
+            {typeof t.respondInMinutes === "number" ? <span className={`sc-pill ${t.respondInMinutes < 0 ? "bad" : t.respondInMinutes <= 60 ? "warn" : ""}`} data-part="respond-by">{B360.respondBy(t.respondInMinutes)}</span> : null}
             <span className="sc-as">{t.assignee ?? "—"}</span>
           </Link>
         ))
