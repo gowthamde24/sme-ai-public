@@ -678,8 +678,10 @@ def test_every_catalogue_voice_has_its_pre_rendered_one_moment_lines_in_its_lang
             continue   # a named tuned voice has no pre-rendered lines of its own (the call just has no filler, as for a Sarvam voice); the new Sarvam voices have no pre-rendered lines yet (scripts/voice_filler_bank.py, run on the owner's go-ahead); without them the call just has no filler
         audio = bank._audio.get((voice.language, voice.id))  # noqa: SLF001
         assert audio is not None, f"no filler lines rendered for {voice.id}"
-        assert list(audio) == list(bank_lines(voice.language, voice.gender)) and 3 <= len(audio) <= 4
-        for text, pcm in audio.items():
+        lines = list(bank_lines(voice.language, voice.gender))
+        assert 3 <= len(lines) <= 4 and set(lines) <= set(audio), voice.id   # the one-moment lines, and (14 Dec) the situation lines next to them
+        for text in lines:
+            pcm = audio[text]
             seconds = len(pcm) / 2 / 24000
             assert len(pcm) % 2 == 0 and 0.6 <= seconds <= 3.5, f"{voice.id}: '{text}' is {seconds:.1f} s"
     assert bank.pick("te", "te-unknown") is None, "a voice without lines gets no filler, never another voice's"
