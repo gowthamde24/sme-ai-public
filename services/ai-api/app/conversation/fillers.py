@@ -88,8 +88,23 @@ def _has(text: str, words: tuple[str, ...]) -> bool:
     return any((re.search(w, low) if w.startswith("\\b") else w in low) for w in words)
 
 
+_SMALL_TALK = ("how are you", "how r u", "ఎలా ఉన్నారు", "బాగున్నారా", "कैसे हैं", "कैसी हैं", "कैसा है", "ಹೇಗಿದ್ದೀರಿ", "ಚೆನ್ನಾಗಿದ್ದೀರಾ")
+_ASKS = (
+    r"\b(how (?:many|much|long|far|soon)|what|which|who|when|where)\b",
+    "ఎంత", "ఎన్ని", "ఏమి", "ఏంటి", "ఎవరు", "ఎప్పుడు", "ఎక్కడ", "ఏది",
+    "कितने", "कितना", "क्या", "कौन", "कब", "कहाँ",
+    "ಎಷ್ಟು", "ಏನು", "ಯಾರು", "ಯಾವಾಗ", "ಎಲ್ಲಿ",
+)
+
+
 def situation(said: str) -> str | None:
-    """The filler group for what the owner just said: ACK (a request to do something), LOOK (a question), or None (the neutral line). Pure words, no model call."""
+    """The filler group for what the owner just said: ACK (a request to do something), LOOK (a question), or None (the neutral line). Pure words, no model call. Small talk ("how are you") is None; a question
+    that asks for a fact ("who called yesterday?") is LOOK even when it names an action ("who called"); otherwise an action word makes it a request, and a bare question or "show/tell/check" a look."""
+    if _has(said, _SMALL_TALK):
+        return None
+    asks = said.rstrip().endswith(("?", "？")) and _has(said, _ASKS)
+    if asks:
+        return LOOK
     if _has(said, _ACK_WORDS):
         return ACK
     if said.rstrip().endswith(("?", "？")) or _has(said, _LOOK_WORDS):

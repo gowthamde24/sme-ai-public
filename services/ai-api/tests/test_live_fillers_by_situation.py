@@ -44,6 +44,8 @@ def test_a_request_to_do_something_is_an_ack_and_a_question_is_a_look() -> None:
     assert situation("book the visit for Saturday at 2:30") == ACK == situation("can you send the offer to Ravi")
     assert situation("how many enquiries came today?") == LOOK == situation("what is pending")
     assert situation("thanks, that is all") is None and situation("hello how are you") is None
+    assert situation("who called yesterday?") == LOOK and situation("నిన్న ఎవరు call చేశారు?") == LOOK, "a question that names an action is still a question"
+    assert situation("మీరు ఎలా ఉన్నారు?") is None and situation("आप कैसे हैं?") is None and situation("ಹೇಗಿದ್ದೀರಿ?") is None, "small talk gets no look-up line"
     assert situation("ఆ visit book చేయండి") == ACK and situation("ఈ రోజు ఎన్ని leads వచ్చాయి") == LOOK
     assert situation("इस ग्राहक को ऑफ़र भेजो") == ACK and situation("आज कितने लीड आए") == LOOK
     assert situation("ಈ ಗ್ರಾಹಕರಿಗೆ ಸಂದೇಶ ಕಳುಹಿಸಿ") == ACK and situation("ಇವತ್ತು ಎಷ್ಟು ಬಂದಿವೆ") == LOOK
