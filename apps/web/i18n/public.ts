@@ -18,7 +18,10 @@ export function pubDict(lang: SiteLang): PubDict {
   return namedDict<PubDict>(cache, lang, () => dictFor(pub, lang) as Record<string, string>);
 }
 
-export function pubT(lang: SiteLang): PubT {
+/** `launched`: after the LAUNCH button, a key reads its after-launch words `post.<key>` when the store has them (as siteT). */
+export function pubT(lang: SiteLang, launched = false): PubT {
   const dict = pubDict(lang);
-  return (key, vars) => fill(dict[key], vars);
+  if (!launched) return (key, vars) => fill(dict[key], vars);
+  const all = dict as Record<string, string>;
+  return (key, vars) => fill(all[`post.${key}`] ?? dict[key], vars);
 }

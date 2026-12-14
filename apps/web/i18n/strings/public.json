@@ -2176,5 +2176,60 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "post.pub.c.start": {
+  "en": "Start free",
+  "te": "ఫ్రీగా మొదలుపెట్టండి",
+  "hi": "फ्री शुरू कीजिए",
+  "kn": "ಫ್ರೀ ಆಗಿ ಶುರು ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "post.pub.price.meta.d": {
+  "en": "Pay per use: {minute} credits a minute plus {number} credits a month for your business number, excluding GST.",
+  "te": "పే పర్ యూజ్: నిమిషానికి {minute} క్రెడిట్స్, మీ బిజినెస్ నంబర్‌కి నెలకు {number} క్రెడిట్స్, GST అదనం.",
+  "hi": "पे पर यूज़: {minute} क्रेडिट प्रति मिनट और आपके बिज़नेस नंबर के {number} क्रेडिट हर महीने, GST अलग।",
+  "kn": "ಪೇ ಪರ್ ಯೂಸ್: ನಿಮಿಷಕ್ಕೆ {minute} ಕ್ರೆಡಿಟ್ಸ್, ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ನಂಬರ್‌ಗೆ ತಿಂಗಳಿಗೆ {number} ಕ್ರೆಡಿಟ್ಸ್, ಜಿಎಸ್‌ಟಿ ಪ್ರತ್ಯೇಕ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "post.pub.price.faq.1.q": {
+  "en": "How do I pay?",
+  "te": "ఎలా పే చేయాలి?",
+  "hi": "पेमेंट कैसे करें?",
+  "kn": "ಹೇಗೆ ಪೇ ಮಾಡುವುದು?",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "post.pub.help.number.1": {
+  "en": "Our team helps you get your business number, on WhatsApp or by phone.",
+  "te": "మీ బిజినెస్ నంబర్ తీసుకోవడంలో మా టీమ్ WhatsAppలో లేదా ఫోన్‌లో హెల్ప్ చేస్తుంది.",
+  "hi": "आपका बिज़नेस नंबर लेने में हमारी टीम WhatsApp या फ़ोन पर मदद करती है।",
+  "kn": "ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ನಂಬರ್ ಪಡೆಯಲು ನಮ್ಮ ತಂಡ ವಾಟ್ಸಾಪ್ ಅಥವಾ ಫೋನ್‌ನಲ್ಲಿ ಸಹಾಯ ಮಾಡುತ್ತದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "post.pub.help.sources.2": {
+  "en": "A person who comes from a source shows up in Leads with where they came from, so you can follow up the right way. Our team helps you set up some sources.",
+  "te": "(1st sentence as now) కొన్ని సోర్స్‌ల సెటప్‌లో మా టీమ్ హెల్ప్ చేస్తుంది.",
+  "hi": "(1st sentence as now) कुछ सोर्स के सेटअप में हमारी टीम मदद करती है।",
+  "kn": "(1st sentence as now) ಕೆಲವು ಸೋರ್ಸಸ್ ಸೆಟಪ್‌ಗೆ ನಮ್ಮ ತಂಡ ಸಹಾಯ ಮಾಡುತ್ತದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

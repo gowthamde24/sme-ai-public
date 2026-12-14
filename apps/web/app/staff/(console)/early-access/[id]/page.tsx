@@ -7,7 +7,7 @@ import { InlineScreen } from "@/components/v2/app/staff/PlainScreens";
 import { loadStaff } from "@/lib/staff/load";
 import { TEXT } from "@/lib/staff/words";
 
-export const metadata: Metadata = { title: "Early access request · Staff console · Stack19", robots: { index: false, follow: false, nocache: true } };
+export const metadata: Metadata = { title: "Waitlist entry · Staff console · Stack19", robots: { index: false, follow: false, nocache: true } };
 export const dynamic = "force-dynamic";
 
 /** Staff console, one early access request with its words, replies, notes and actions (13 Dec 2026; C1's admin-console-inbox.md). Owner and Support; the read is logged. */

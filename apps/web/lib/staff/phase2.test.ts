@@ -57,7 +57,7 @@ describe("the readers of the Phase 2 answers", () => {
   it("the cookie of the sample is read back safely: anything odd is dropped, never trusted", () => {
     expect(parseMockState("no")).toBeNull();
     const ok = parseMockState({ tickets: { "0": { status: "closed", assignee: "me", msgs: [{ k: "r", b: "hi", t: 1 }] }, "9": { status: "open" }, "1": { status: "bogus" } }, paused: ["a", 3], credited: { a: 100, b: -1 }, fresh: 5 });
-    expect(ok).toEqual({ tickets: { "0": { status: "closed", assignee: "me", msgs: [{ k: "r", b: "hi", t: 1 }] }, "1": {} }, paused: ["a"], credited: { a: 100 }, fresh: 5 });
+    expect(ok).toEqual({ tickets: { "0": { status: "closed", assignee: "me", msgs: [{ k: "r", b: "hi", t: 1 }] }, "1": {} }, paused: ["a"], credited: { a: 100 } }); // the old fresh-code time is dropped (no code per action, owner 14 Dec 2026)
   });
 });
 
@@ -128,13 +128,11 @@ describe("the mock source: pause, resume, credit, unmask", () => {
     expect(await failure(src("finance").source.unmask(BIZ, `mock-access-${BIZ}`, "incident", "checking a complaint"))).toBe("no_access");
     expect(await failure(src("support").source.credit(BIZ, { amountPaise: 50_000, confirmPaise: 50_000, code: "billing_dispute", text: "double charged", key: "gw-12345678" }))).toBe("no_access");
   });
-  it("credit: the amount typed twice, the words always; the money step needs a fresh code, then the same request works; the 30-day limit is plain", async () => {
+  it("credit: the amount typed twice, the words always; no code is asked (owner 14 Dec 2026); the 30-day limit is plain", async () => {
     const { source } = src("finance");
     const input = { amountPaise: 50_000, confirmPaise: 50_000, code: "billing_dispute", text: "double charged", key: "gw-12345678" };
     expect(await failure(source.credit(BIZ, { ...input, confirmPaise: 40_000 }))).toBe("invalid");
     expect(await failure(source.credit(BIZ, { ...input, text: "" }))).toBe("invalid");
-    expect(await failure(source.credit(BIZ, input))).toBe("second_confirm_required");
-    await source.freshCode();
     const ok = await source.credit(BIZ, input);
     expect(ok.ok && ok.data.creditedText).toBe("₹500");
     expect(ok.ok && ok.data.balanceText).toBe("₹4,710");

@@ -61,7 +61,7 @@ describe("Early access requests, the sample (mock) source", () => {
   it("draws the title, the counters and the people, with the staff-log line and where the contact details are", async () => {
     await draw();
     expect(screen.getAllByText("Other").length).toBeGreaterThan(0);
-    expect(screen.getByRole("heading", { level: 1, name: "Early access requests" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Waitlist" })).toBeInTheDocument();
     expect(screen.getByText(/written to the staff log/)).toBeInTheDocument();
     expect(screen.getByText("Contact details are in the hello inbox.")).toBeInTheDocument();
     const rows = within(screen.getByRole("table")).getAllByRole("row").slice(1);
@@ -74,7 +74,7 @@ describe("Early access requests, the sample (mock) source", () => {
     const byType = document.querySelector("[data-part=by-business-type]") as HTMLElement;
     expect(byType).toHaveTextContent("Other: 3");
     expect((document.querySelector("[data-part=by-language]") as HTMLElement)).toHaveTextContent("हिन्दी: 1");
-    expect(screen.getByRole("link", { name: "Early access requests" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Waitlist" })).toHaveAttribute("aria-current", "page");
     expect(apiEarlyAccess).not.toHaveBeenCalled(); // the sample, not the API
   });
   it("names the kinds of business in the page's language, and shows a word it does not know as it is", async () => {
@@ -114,15 +114,15 @@ describe("Early access requests, the sample (mock) source", () => {
   });
   it("?lang= chooses the page's words (English, Telugu, Hindi, Kannada); anything else is English; the console around it stays English", async () => {
     await draw({ lang: "te" });
-    expect(screen.getByRole("heading", { level: 1, name: "ముందస్తు యాక్సెస్ అభ్యర్థనలు" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "వెయిట్‌లిస్ట్" })).toBeInTheDocument();
     expect(document.querySelector("[data-part=early-access]")).toHaveAttribute("lang", "te");
     expect(screen.getByText("Overview")).toBeInTheDocument(); // the menu is English
     cleanup();
     await draw({ lang: "hi" });
-    expect(screen.getByRole("heading", { level: 1, name: "शुरुआती पहुँच के अनुरोध" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "वेटलिस्ट" })).toBeInTheDocument();
     cleanup();
     await draw({ lang: "fr" });
-    expect(screen.getByRole("heading", { level: 1, name: "Early access requests" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Waitlist" })).toBeInTheDocument();
     expect(document.querySelector("[data-part=early-access]")).toHaveAttribute("lang", "en");
   });
   it("the language chips keep the language in the address", async () => {
@@ -135,13 +135,13 @@ describe("Early access requests, the sample (mock) source", () => {
     path = "/staff/early-access?role=support";
     await draw();
     expect(screen.getByRole("table")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Early access requests" })).toHaveAttribute("href", "/staff/early-access?role=support");
+    expect(screen.getByRole("link", { name: "Waitlist" })).toHaveAttribute("href", "/staff/early-access?role=support");
     cleanup();
     path = "/staff/early-access?role=finance";
     await draw();
     expect(screen.queryByRole("table")).toBeNull();
-    expect(screen.getByText("Early access requests are read by the owner and support staff.")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Early access requests" })).toBeNull();
+    expect(screen.getByText("The waitlist is read by the owner and support staff.")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Waitlist" })).toBeNull();
   });
 });
 
@@ -169,7 +169,7 @@ describe("Early access requests, the real API source", () => {
   it("403 draws the plain 'not for your role' words; 401 sends to the signed-out page; anything else is 'could not load', never a detail", async () => {
     apiEarlyAccess.mockRejectedValue(new ApiRequestError(403, "second_factor_required", "Some detail the screen must not show."));
     await draw();
-    expect(screen.getByText("Early access requests are read by the owner and support staff.")).toBeInTheDocument();
+    expect(screen.getByText("The waitlist is read by the owner and support staff.")).toBeInTheDocument();
     expect(screen.queryByText(/second_factor|Some detail/)).toBeNull();
     cleanup();
     apiEarlyAccess.mockRejectedValue(new ApiAuthError("The API rejected the session."));

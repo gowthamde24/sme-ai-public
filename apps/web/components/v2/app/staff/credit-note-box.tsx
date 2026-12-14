@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 
-import { confirmCodeAction, creditNoteAction } from "@/app/staff/actions";
+import { creditNoteAction } from "@/app/staff/actions";
 import { creditNoteKey, paise, parseAmount } from "@/lib/staff/invoices";
 import { NOTE_MAX, REASONS, wordsProblem } from "@/lib/staff/reasons";
 import { MONEY, SUP, TEXT } from "@/lib/staff/words";
@@ -18,14 +18,12 @@ export function Box({ tenantId, number, business, creditablePaise, onClose }: { 
   const [code, setCode] = useState("");
   const [note, setNote] = useState("");
   const [refund, setRefund] = useState("");
-  const [step, setStep] = useState<"form" | "code" | "done">("form");
-  const [digits, setDigits] = useState("");
+  const [step, setStep] = useState<"form" | "done">("form");
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const [opened] = useState(() => crypto.randomUUID()); // this box's own key
   const first = useRef<HTMLInputElement>(null);
-  const codeField = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     first.current?.focus();
@@ -35,9 +33,6 @@ export function Box({ tenantId, number, business, creditablePaise, onClose }: { 
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [onClose]);
-  useEffect(() => {
-    if (step === "code") codeField.current?.focus();
-  }, [step]);
 
   async function send(): Promise<void> {
     const total = parseAmount(amount);
@@ -55,22 +50,7 @@ export function Box({ tenantId, number, business, creditablePaise, onClose }: { 
       return;
     }
     if (leaveIfSignedOut(out.failure)) return;
-    if (out.failure === "second_confirm_required") return void setStep("code");
-    setStep("form");
-    setError(out.failure === "credit_note_too_large" ? MONEY.errTooLarge : out.failure === "refund_in_progress" ? MONEY.errBusy : out.failure === "reason_required" ? MONEY.errReason : out.failure === "invalid" ? MONEY.errAmount : out.failure === "no_access" ? MONEY.errAccess : MONEY.errUnknown);
-  }
-  function submitCode(e: React.FormEvent) {
-    e.preventDefault();
-    start(async () => {
-      const ok = await confirmCodeAction(digits);
-      if (!ok.ok) {
-        if (ok.failure !== "invalid" && leaveIfSignedOut(ok.failure)) return;
-        return void setError(SUP.codeWrong);
-      }
-      setDigits("");
-      setError(null);
-      await send(); // the SAME key as the first try
-    });
+    setError(out.failure === "second_confirm_required" ? SUP.signInAgain : out.failure === "credit_note_too_large" ? MONEY.errTooLarge : out.failure === "refund_in_progress" ? MONEY.errBusy : out.failure === "reason_required" ? MONEY.errReason : out.failure === "invalid" ? MONEY.errAmount : out.failure === "no_access" ? MONEY.errAccess : MONEY.errUnknown);
   }
   const change = (set: (v: string) => void) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     set(e.target.value);
@@ -79,21 +59,7 @@ export function Box({ tenantId, number, business, creditablePaise, onClose }: { 
 
   return (
     <div className="sc-veil" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      {step === "code" ? (
-        <form className="sc-dialog" role="dialog" aria-modal="true" aria-labelledby={`${id}-t`} onSubmit={submitCode} noValidate data-part="note-code">
-          <h2 id={`${id}-t`}>{SUP.codeTitle}</h2>
-          <p>{SUP.codeIntro}</p>
-          <label className="sc-field">
-            {SUP.codeLabel}
-            <input ref={codeField} className="sc-input" inputMode="numeric" autoComplete="one-time-code" maxLength={7} value={digits} onChange={change(setDigits)} />
-          </label>
-          {error ? <p role="alert" className="sc-err">{error}</p> : null}
-          <div className="sc-actions">
-            <button type="button" className="sc-btn" onClick={onClose}>{TEXT.reasonCancel}</button>
-            <button type="submit" className="sc-btn sc-primary" disabled={pending}>{MONEY.codeGo}</button>
-          </div>
-        </form>
-      ) : step === "done" ? (
+      {step === "done" ? (
         <div className="sc-dialog" role="dialog" aria-modal="true" aria-labelledby={`${id}-t`} data-part="note-done">
           <h2 id={`${id}-t`}>{MONEY.raise}</h2>
           <p role="status">{done}</p>

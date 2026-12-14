@@ -10,7 +10,7 @@ const Box = dynamic(() => import("./credit-note-box").then((m) => m.Box), { ssr:
 
 /**
  * "Credit note" on one invoice of the register (owner, finance; C1's contract): the amount with GST (never more than can still be credited), a reason and words, and ONE key per opened box, kept for every retry so a
- * note is never raised twice (a refund already made at Cashfree is keyed by its refund id). When the API asks for a fresh authenticator code, the box takes the 6 digits and sends the SAME note with the SAME key.
+ * note is never raised twice (a refund already made at Cashfree is keyed by its refund id). No authenticator code per action (asked at sign-in only, owner 14 Dec 2026).
  */
 export function CreditNote({ tenantId, number, business, creditablePaise }: { tenantId: string; number: string; business: string; creditablePaise: number }) {
   const [open, setOpen] = useState(false);

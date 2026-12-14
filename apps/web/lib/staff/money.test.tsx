@@ -3,9 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const debit = vi.fn();
 const resend = vi.fn();
-const code = vi.fn();
 vi.mock("@/app/staff/money-actions", () => ({ debitAction: (...a: unknown[]) => debit(...a), resendAction: (...a: unknown[]) => resend(...a) }));
-vi.mock("@/app/staff/actions", () => ({ confirmCodeAction: (...a: unknown[]) => code(...a) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
 import { MoneyDialog } from "@/components/v2/app/staff/money-dialog";
@@ -15,13 +13,11 @@ afterEach(() => {
   cleanup();
   debit.mockReset();
   resend.mockReset();
-  code.mockReset();
 });
 
 describe("Take back credits", () => {
-  it("checks the two amounts here, then asks for the code and sends the SAME request with the SAME key", async () => {
+  it("checks the two amounts here and asks for no code (owner 14 Dec 2026): a stray second_confirm_required says to sign in again, then the same amounts go through", async () => {
     debit.mockResolvedValueOnce({ ok: false, failure: "second_confirm_required" }).mockResolvedValueOnce({ ok: true, text: "Took back ₹50. The balance is now ₹10." });
-    code.mockResolvedValue({ ok: true });
     render(<MoneyDialog kind="debit" tenantId={T} name="Demo" onClose={() => undefined} />);
     fireEvent.change(screen.getByLabelText("Amount in ₹"), { target: { value: "50" } });
     fireEvent.change(screen.getByLabelText("Type the amount again"), { target: { value: "60" } });
@@ -33,11 +29,15 @@ describe("Take back credits", () => {
     fireEvent.change(screen.getByLabelText("Type the amount again"), { target: { value: "50" } });
     fireEvent.click(screen.getByRole("button", { name: "Take back" }));
     await waitFor(() => expect(debit).toHaveBeenCalledTimes(1));
-    fireEvent.change(await screen.findByLabelText(/6-digit code/), { target: { value: "123456" } });
-    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Sign in to the console again, then try once more."));
+    expect(screen.queryByLabelText(/6-digit code/)).toBeNull();
+    expect(screen.getByRole("dialog")).not.toHaveTextContent(/authenticator/i);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Take back" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "Take back" }));
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Took back ₹50"));
     expect(debit).toHaveBeenCalledTimes(2);
-    expect(debit.mock.calls[1]).toEqual(debit.mock.calls[0]);
+    const keyless = (call: unknown[]) => ({ ...(call[1] as Record<string, unknown>), key: null });
+    expect(keyless(debit.mock.calls[1]!)).toEqual(keyless(debit.mock.calls[0]!)); // a clear refusal starts a new key; everything else is the same
     expect(debit.mock.calls[0]![1]).toMatchObject({ amountPaise: 5000, confirmPaise: 5000 });
   });
 });

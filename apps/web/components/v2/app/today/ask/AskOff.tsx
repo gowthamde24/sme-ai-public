@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
-import { AskTurnOnContext } from "./ask-turn-on";
+import { AskTurnOnContext, AskWhyOffContext } from "./ask-turn-on";
 import type { AskWords } from "./ask-words";
 
 
@@ -12,7 +12,11 @@ import type { AskWords } from "./ask-words";
  * and under them: why, and for the Owner or an Admin ONE button that turns it on (then the page is read again and the live line takes its place). Anyone else is told whom to ask. `look` is the card (Today) or the panel (the floating orb).
  */
 export function AskOff({ words, look }: { words: AskWords; look: "card" | "panel" }) {
-  const turnOn = React.useContext(AskTurnOnContext);
+  const why = React.useContext(AskWhyOffContext);
+  // the assistant is not open for this workspace yet, or off for the whole system: say so, and offer no button (turning the workspace switch on would not help)
+  const blocked = why === "not_open_for_workspace" || why === "platform_off";
+  const canTurnOn = React.useContext(AskTurnOnContext);
+  const turnOn = blocked ? null : canTurnOn;
   const router = useRouter();
   const [pending, start] = React.useTransition();
   const [problem, setProblem] = React.useState<"failed" | "still" | null>(null);
@@ -32,14 +36,14 @@ export function AskOff({ words, look }: { words: AskWords; look: "card" | "panel
   const big = look === "card";
   return (
     <div data-ask="off" data-ask-where={look} className="flex min-w-0 flex-col gap-3">
-      <p className="text-base text-muted">{w("ask.off.line")}</p>
+      <p className="text-base text-muted" data-why-off={why ?? undefined}>{w(why === "not_open_for_workspace" ? "ask.off.notopen" : why === "platform_off" ? "ask.off.platform" : "ask.off.line")}</p>
       {turnOn ? (
         <div className="flex flex-wrap items-center gap-3">
           <button type="button" data-ask="turn-on" disabled={pending} onClick={run} className="inline-flex min-h-11 items-center justify-center rounded-md border border-brand-edge bg-brand px-5 text-[15px] font-bold whitespace-nowrap text-on-brand hover:brightness-95 disabled:opacity-60">
             {pending ? w("ask.off.working") : w("ask.off.turnon")}
           </button>
         </div>
-      ) : (
+      ) : blocked ? null : (
         <p data-ask="off-owner" className="text-sm font-medium">
           {w("ask.off.owner")}
         </p>

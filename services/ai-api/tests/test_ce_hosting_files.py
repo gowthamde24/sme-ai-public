@@ -182,7 +182,7 @@ def test_the_web_build_gets_the_public_values_and_the_site_address() -> None:
     for arg in ("NEXT_PUBLIC_API_BASE_URL=${_API_URL}", "NEXT_PUBLIC_SUPABASE_URL=${_SUPABASE_URL}", "NEXT_PUBLIC_SITE_URL=${_SITE_URL}", "NEXT_PUBLIC_SITE_LIVE=0", "NEXT_PUBLIC_SIGNUP_OPEN=${_SIGNUP_OPEN}"):
         assert arg in built, arg
     local = flat(dry("web", BUILD="docker").stdout)
-    for needed in ("NEXT_PUBLIC_API_BASE_URL=https://api.example.test", "NEXT_PUBLIC_SUPABASE_URL=https://abc.supabase.co", "NEXT_PUBLIC_SITE_URL=https://app.example.test", "NEXT_PUBLIC_SITE_LIVE=0", "NEXT_PUBLIC_SIGNUP_OPEN=0"):
+    for needed in ("NEXT_PUBLIC_API_BASE_URL=https://api.example.test", "NEXT_PUBLIC_SUPABASE_URL=https://abc.supabase.co", "NEXT_PUBLIC_SITE_URL=https://app.example.test", "NEXT_PUBLIC_SITE_LIVE=0", "NEXT_PUBLIC_SIGNUP_OPEN=auto"):
         assert needed in local, needed
 
 

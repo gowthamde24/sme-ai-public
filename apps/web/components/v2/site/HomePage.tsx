@@ -11,10 +11,10 @@ import { sitePath } from "@/lib/site/paths";
 /**
  * The home page (19 Nov 2026, owner: "we don't need to mention each and every business"; one page for every width): components/v2/site/home/HomeMain.tsx, then the home footer. Every word is a string of i18n/strings/site.json (`h3.*`, `pp.*`, `h2.plans.*`, `h2.join.*`).
  */
-export function HomePage({ t, lang, waitlist }: { t: SiteT; lang: SiteLang; waitlist?: WaitlistAction }) {
+export function HomePage({ t, lang, waitlist, start }: { t: SiteT; lang: SiteLang; waitlist?: WaitlistAction; start?: string }) {
   return (
     <>
-      <V9Home t={t} lang={lang} waitlist={waitlist} />
+      <V9Home t={t} lang={lang} waitlist={waitlist} start={start} />
       <JsonLd
         data={{
           "@context": "https://schema.org",
