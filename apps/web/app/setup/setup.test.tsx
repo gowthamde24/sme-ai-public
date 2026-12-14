@@ -30,14 +30,17 @@ import { SetupForm, type SetupWords } from "./setup-form";
 const SUMMARIES = packsWire().packs.map(parsePackSummary);
 const IDS = selectableIds();
 const TYPE_WORDS = { label: "Business type", placeholder: "Choose or search your business type", none: "No match. Choose Other and tell us what you do.", otherAsk: "What is your business?", otherHint: "2 to 60 letters." };
-const words: SetupWords = { type: TYPE_WORDS, name: "Your business name", nameHelp: "Customers see this name.", language: "Which language should the app use?", submit: "Continue", error: "Something went wrong." };
+const QUICK = { what: "What does your business do?", hint: "A few words, in any language.", picked: "We picked: {name}", picks: "Or pick one", more: "More types", fewer: "Hide the list" };
+const words: SetupWords = { type: TYPE_WORDS, name: "Your business name", nameHelp: "Customers see this name.", language: "Which language should the app use?", submit: "Continue", error: "Something went wrong.", quick: QUICK };
 const groups = [
   { key: "deep", label: "Built especially for", options: [{ id: "textiles", name: "Textiles", tagline: "Sarees" }] },
   { key: "leads", label: "Businesses with enquiries", options: [{ id: "gym", name: "Gym", tagline: "Memberships" }] },
   { key: "other", label: "Other", options: [{ id: "other", name: "Other", tagline: "Anything else" }] },
 ];
+// a quick pick (one of the small buttons under the describe box)
+const chip = (name: string) => screen.getByRole("button", { name: new RegExp(`^${name}$`) });
 const pick = (name: string) => {
-  fireEvent.click(screen.getByRole("radio", { name: new RegExp(name) }));
+  fireEvent.click(chip(name));
 };
 const submit = () => fireEvent.submit(screen.getByRole("button", { name: "Continue" }).closest("form")!);
 const name = (v: string) => fireEvent.change(screen.getByLabelText("Your business name"), { target: { value: v } });
@@ -65,7 +68,7 @@ describe("SetupForm: only the kind of business and its name are asked", () => {
   it("starts with the kind chosen at sign-up and needs only the name", async () => {
     const action = vi.fn(async (): Promise<CompleteSetupResult> => ({ ok: true }));
     render(<SetupForm words={words} lang="en" action={action} groups={groups} remembered="textiles" />);
-    expect(screen.getByRole("radio", { name: /Textiles/ })).toHaveAttribute("aria-checked", "true");
+    expect(chip("Textiles")).toHaveAttribute("aria-pressed", "true");
     name("Asha Silks");
     submit();
     await waitFor(() => expect(action).toHaveBeenCalledWith({ businessType: "textiles", language: "en", businessName: "Asha Silks" }));
@@ -73,7 +76,7 @@ describe("SetupForm: only the kind of business and its name are asked", () => {
   it("does not ask the kind again when sign-up knows it: it says it, with a way to change it, and only the name is asked", async () => {
     const action = vi.fn(async (): Promise<CompleteSetupResult> => ({ ok: true }));
     render(<SetupForm words={{ ...words, known: "Kind of business: {name}", change: "Change" }} lang="en" action={action} groups={groups} remembered="textiles" />);
-    expect(screen.queryByRole("radio", { name: /Textiles/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Textiles$/ })).toBeNull();
     expect(document.querySelector('[data-part="type-known"]')).toHaveTextContent("Kind of business: Textiles");
     name("Asha Silks");
     submit();
@@ -84,7 +87,7 @@ describe("SetupForm: only the kind of business and its name are asked", () => {
     render(<SetupForm words={{ ...words, known: "Kind of business: {name}", change: "Change" }} lang="en" action={action} groups={groups} remembered="textiles" />);
     fireEvent.click(screen.getByRole("button", { name: "Change" }));
     expect(document.querySelector('[data-part="type-known"]')).toBeNull();
-    expect(screen.getByRole("radio", { name: /Textiles/ })).toHaveAttribute("aria-checked", "true");
+    expect(chip("Textiles")).toHaveAttribute("aria-pressed", "true");
     pick("Gym");
     name("Iron Gym");
     submit();
@@ -93,7 +96,7 @@ describe("SetupForm: only the kind of business and its name are asked", () => {
   it("a kind the list does not offer is asked again (nothing is skipped on a guess)", () => {
     render(<SetupForm words={{ ...words, known: "Kind of business: {name}", change: "Change" }} lang="en" action={vi.fn()} groups={groups} remembered="no_such_kind" />);
     expect(document.querySelector('[data-part="type-known"]')).toBeNull();
-    expect(screen.getByRole("radio", { name: /Gym/ })).toBeInTheDocument();
+    expect(chip("Gym")).toBeInTheDocument();
   });
   it("(old: the list with the kind ticked, when the words for skipping are not given)", async () => {
     const action = vi.fn(async (): Promise<CompleteSetupResult> => ({ ok: true }));
@@ -134,6 +137,47 @@ describe("SetupForm: only the kind of business and its name are asked", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("No match.");
     expect(action).not.toHaveBeenCalled();
   });
+  it("one screen (owner, 14 Dec 2026): a few words pick the type at once, with no list on the screen until asked", async () => {
+    const action = vi.fn(async (): Promise<CompleteSetupResult> => ({ ok: true }));
+    render(<SetupForm words={words} lang="en" action={action} groups={groups} otherId="other" />);
+    expect(document.querySelector('[data-part="type-list"]')).toBeNull();
+    expect(screen.getByText("A few words, in any language.")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("What does your business do?"), { target: { value: "gym and training" } });
+    expect(document.querySelector('[data-part="type-picked"]')).toHaveTextContent("We picked: Gym");
+    expect(chip("Gym")).toHaveAttribute("aria-pressed", "true");
+    name("Iron Gym");
+    submit();
+    await waitFor(() => expect(action).toHaveBeenCalledWith({ businessType: "gym", language: "en", businessName: "Iron Gym" }));
+  });
+  it("words that match nothing say so and pick nothing; 'Other' then takes the words typed as what the business is", async () => {
+    const action = vi.fn(async (): Promise<CompleteSetupResult> => ({ ok: true }));
+    render(<SetupForm words={words} lang="en" action={action} groups={groups} otherId="other" />);
+    fireEvent.change(screen.getByLabelText("What does your business do?"), { target: { value: "paver block dealer" } });
+    expect(document.querySelector('[data-part="type-none"]')).toHaveTextContent("No match.");
+    expect(document.querySelector('[data-part="type-picked"]')).toBeNull();
+    pick("Other");
+    expect(screen.getByLabelText("What is your business?")).toHaveValue("paver block dealer");
+    name("Rao Pavers");
+    submit();
+    await waitFor(() => expect(action).toHaveBeenCalledWith({ businessType: "other", language: "en", businessName: "Rao Pavers", businessLabel: "paver block dealer" }));
+  });
+  it("'More types' opens the full list on demand, and a choice there closes it", async () => {
+    const action = vi.fn(async (): Promise<CompleteSetupResult> => ({ ok: true }));
+    render(<SetupForm words={words} lang="en" action={action} groups={groups} otherId="other" />);
+    fireEvent.click(screen.getByRole("button", { name: "More types" }));
+    expect(document.querySelector('[data-part="type-list"]')).not.toBeNull();
+    const tile = await screen.findByRole("radio", { name: /Textiles/ });
+    fireEvent.click(tile);
+    await waitFor(() => expect(document.querySelector('[data-part="type-list"]')).toBeNull());
+    expect(chip("Textiles")).toHaveAttribute("aria-pressed", "true");
+  });
+  it("the language is four small pills, the one in use ticked", () => {
+    render(<SetupForm words={words} lang="kn" action={vi.fn()} groups={groups} />);
+    const radios = screen.getAllByRole("radio").filter((r) => r.getAttribute("name") === "language");
+    expect(radios).toHaveLength(4);
+    expect(screen.getByRole("radio", { name: "ಕನ್ನಡ" })).toBeChecked();
+    expect(document.querySelector('[data-part="setup-continue"]')?.className).toContain("sticky");
+  });
   it("a refusal the API explains is shown as it sent it (English); any other failure, the generic sentence; the screen stays", async () => {
     const action = vi.fn(async (): Promise<CompleteSetupResult> => ({ ok: false, error: "Your plan includes one workspace and you already have it." }));
     render(<SetupForm words={words} lang="te" action={action} groups={groups} remembered="textiles" />);
@@ -159,7 +203,12 @@ describe("/setup", () => {
     expect(screen.getByLabelText("Your business name")).toBeRequired();
     expect(screen.getAllByRole("radio", { checked: false }).filter((r) => r.getAttribute("name") === "language").length + screen.getAllByRole("radio").filter((r) => r.getAttribute("name") === "language" && (r as HTMLInputElement).checked).length).toBe(4); // the four languages (the kinds are tiles)
     expect(fetchAccountSetup).toHaveBeenCalledWith("t");
-    expect(document.querySelectorAll("[data-pack-card]")).toHaveLength(IDS.length);
+    // one screen: a handful of quick picks (the first type of each group, and Other), never the whole list
+    const cards = document.querySelectorAll("[data-pack-card]").length;
+    expect(cards).toBeGreaterThan(1);
+    expect(cards).toBeLessThanOrEqual(9);
+    expect(cards).toBeLessThan(IDS.length);
+    expect(screen.getByLabelText("What does your business do?")).toBeInTheDocument();
   });
   it("is wired to the real completeSetup action, with the kind the account carries", async () => {
     requireUser.mockResolvedValue({ id: "u", accessToken: "t", signupPack: IDS[1] });
