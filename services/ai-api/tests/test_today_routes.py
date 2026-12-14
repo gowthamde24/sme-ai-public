@@ -304,7 +304,7 @@ def test_the_helpers_are_always_all_seven_in_order() -> None:
         "idle",
         "not_available",
     ]  # main (on) and lead_finder (does not exist)
-    assert all(set(a) == {"agent", "state", "job", "last_event"} for a in body)
+    assert all(set(a) == {"agent", "state", "job", "last_event", "why_off"} for a in body)
 
 
 @pytest.mark.parametrize(
