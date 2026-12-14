@@ -43,6 +43,10 @@ All prices are plus 18 percent GST. [Change plan](/app/tenants/22222222-2222-222
 - Credits you add never expire.
 - If a payment is missed at the end, your account becomes read-only and your data is kept for 90 days.
 - New businesses get a free start: 30 credits with an e-mail, 50 once the phone is verified (about 10 minutes of calls).
+{label="How paying works"}
+## How paying works
+- Payments open soon: nothing can be charged yet. Until then you use your free credit.
+- Free credit (the free start or a code) is used first. It is never refunded and does not pay an earlier balance below zero.
 summary: Have a code?
 form:
 Code
