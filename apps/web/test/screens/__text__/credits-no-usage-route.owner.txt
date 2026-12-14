@@ -16,3 +16,8 @@ Credits you add never expire. 1 credit is ₹1. Calls use it as they happen. Las
 - Calls are billed in 30-second blocks
 - Calls you receive cost the same as calls we make
 - Testing is free
+summary: Have a code?
+form:
+Code
+<text name=code label="Code" required maxlength=24 autocomplete=off>
+[button type=submit: Add the credit]
