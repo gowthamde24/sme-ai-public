@@ -1,6 +1,7 @@
 -- The invoice series (migration 20261231993500, 30 Nov 2026): issued documents are frozen, counters only go forward, staff can raise a credit note against any invoice, and a reported refund without a note is an alert.
 begin;
 select no_plan();
+update admin.step_up_settings set required = true;   -- (14 Dec 2026) these tests prove the step-up itself: it is off by default, on here
 select tests.seed_two_tenants();
 
 create function pg_temp.err(p_sql text) returns text language plpgsql as $$
