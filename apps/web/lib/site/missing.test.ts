@@ -32,6 +32,13 @@ describe("which addresses the public website has no page for", () => {
     vi.stubEnv("INDUSTRY_PAGES", "1");
     expect(isMissingPage(address)).toBe(false);
   });
+  it("the developer reference and /docs follow their own switch, in the four languages", () => {
+    const addresses = ["/developers", "/te/developers", "/hi/developers", "/kn/developers", "/docs"];
+    for (const address of addresses) expect(isMissingPage(address), address).toBe(true);
+    vi.stubEnv("DEVELOPER_DOCS", "1");
+    for (const address of addresses) expect(isMissingPage(address), address).toBe(false);
+    for (const address of ["/ta/developers", "/en/developers", "/developers/x", "/docs/x"]) expect(isMissingPage(address), address).toBe(true);
+  });
   it("the developer guide follows the same switch, in the four languages", () => {
     for (const address of ["/for/developers", "/te/for/developers", "/hi/for/developers", "/kn/for/developers"]) expect(isMissingPage(address), address).toBe(true);
     vi.stubEnv("INDUSTRY_PAGES", "1");
