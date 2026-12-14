@@ -215,3 +215,27 @@ def test_the_live_talk_reply_may_use_700_tokens_and_the_phone_keeps_400() -> Non
     from app.conversation.providers import REPLY_MAX_TOKENS
 
     assert LIVE_TALK_REPLY_MAX_TOKENS == 700 and REPLY_MAX_TOKENS == 400
+
+
+# ---- 14 Dec 2026 (assistant matrix): a Kannada follow-up plan hit the cap once and recovered; the repair path is covered for every Indian language -------------
+KN_LIST = "ಈ ವಾರ ಫಾಲೋ-ಅಪ್ ಮಾಡಬೇಕಾದವರು: ರವಿ, ಸುಮತಿ, ಕೃಷ್ಣ, ಲಕ್ಷ್ಮಿ, ವೆಂಕಟ್. ಉಳಿದವರು ಬೇಕಾದರೆ ಕೇಳಿ."
+HI_LIST = "इस हफ़्ते इन्हें फ़ॉलो-अप करना है: रवि, सुमति, कृष्णा, लक्ष्मी, वेंकट। बाकी चाहिए तो पूछिए।"
+
+
+@pytest.mark.parametrize(("language", "question", "answer"), [("kn", "ಈ ವಾರ ಯಾರನ್ನು ಫಾಲೋ-ಅಪ್ ಮಾಡಬೇಕು, ಹೇಗೆ?", KN_LIST), ("hi", "इस हफ़्ते मुझे किसे फ़ॉलो-अप करना चाहिए, और कैसे?", HI_LIST)])
+def test_a_kannada_or_hindi_reply_cut_off_by_the_cap_is_repaired_with_more_room_and_the_reply_tool_forced(language: str, question: str, answer: str) -> None:
+    cut = Resp({"kind": "answer"}, stop="max_tokens")
+    good = {"answer": answer, "kind": "clarify", "language": language, "sources": []}
+    model = Model(LOOK, cut, Resp(good))
+    evs = run(model, question)
+    assert [r.max_output_tokens for r in model.requests] == [2400, 2400, 3000], "the Indian-script cap, then the repair of a cut with more room"
+    assert [r.force_final for r in model.requests] == [False, False, True]
+    assert text_of(evs) == answer and done(evs)["language"] == language
+
+
+@pytest.mark.parametrize(("language", "question"), [("kn", "ಈ ವಾರ ಯಾರನ್ನು ಫಾಲೋ-ಅಪ್ ಮಾಡಬೇಕು, ಹೇಗೆ?"), ("hi", "इस हफ़्ते मुझे किसे फ़ॉलो-अप करना चाहिए, और कैसे?")])
+def test_a_second_cut_in_kannada_or_hindi_ends_in_the_plain_specific_sentence_in_that_language(language: str, question: str) -> None:
+    cut = Resp({"kind": "answer"}, stop="max_tokens")
+    model = Model(LOOK, cut, cut)
+    evs = run(model, question)
+    assert text_of(evs) == SHAPE_FAILED_PLAIN[language] != COULD_NOT_ANSWER[language]
