@@ -36,3 +36,17 @@ def test_booking_a_visit_is_not_outside(text: str) -> None:
     from app.turns.words import is_outside_booking
 
     assert not is_outside_booking(text)
+
+
+@pytest.mark.parametrize("text", ["How much credit do I have left?", "What is my wallet balance?", "నా దగ్గర ఇంకా ఎంత క్రెడిట్ మిగిలి ఉంది?", "मेरे पास कितना क्रेडिट बचा है?", "ನನ್ನ ಬಳಿ ಎಷ್ಟು ಕ್ರೆಡಿಟ್ ಉಳಿದಿದೆ?"])
+def test_the_credit_balance_question_says_where_to_look(text: str) -> None:
+    from app.turns.words import is_credit_question
+
+    assert is_credit_question(text)
+
+
+@pytest.mark.parametrize("text", ["Who has an overdue balance?", "Make a credit note for Ravi", "what is the customer's credit limit", "Show my latest leads"])
+def test_other_balance_and_credit_words_are_not_the_wallet(text: str) -> None:
+    from app.turns.words import is_credit_question
+
+    assert not is_credit_question(text)

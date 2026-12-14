@@ -241,6 +241,24 @@ def is_outside_booking(text: str) -> bool:
     return travel and book
 
 
+# 14 Dec 2026 (assistant matrix): "how much credit do I have left?" has no tool behind it; the answer is where to look, never a made-up number and never a list of other things.
+CREDIT_WHERE: dict[Language, str] = {
+    "en": "I can't see your credit balance from here. Open Billing in the app: it shows your credit, what each use cost, and where to add more.",
+    "te": "మీ క్రెడిట్ బ్యాలెన్స్ నాకు ఇక్కడ కనిపించదు. యాప్‌లో Billing తెరవండి: అక్కడ మీ క్రెడిట్, ప్రతి వాడకానికి ఎంత అయింది, ఇంకా ఎలా add చేయాలో ఉంటుంది.",
+    "hi": "आपका credit balance मुझे यहाँ से नहीं दिखता। ऐप में Billing खोलिए: वहाँ आपका credit, हर इस्तेमाल पर कितना लगा, और और कैसे जोड़ना है, सब दिखता है।",
+    "kn": "ನಿಮ್ಮ ಕ್ರೆಡಿಟ್ ಬ್ಯಾಲೆನ್ಸ್ ನನಗೆ ಇಲ್ಲಿ ಕಾಣಿಸುವುದಿಲ್ಲ. ಆ್ಯಪ್‌ನಲ್ಲಿ ಬಿಲ್ಲಿಂಗ್ ತೆರೆಯಿರಿ: ಅಲ್ಲಿ ನಿಮ್ಮ ಕ್ರೆಡಿಟ್, ಪ್ರತಿ ಬಳಕೆಗೆ ಎಷ್ಟಾಯಿತು, ಇನ್ನಷ್ಟು ಹೇಗೆ ಸೇರಿಸಬೇಕು ಎಲ್ಲವೂ ಇದೆ.",
+}
+CREDIT_WHERE["ta"] = CREDIT_WHERE["ml"] = CREDIT_WHERE["mr"] = CREDIT_WHERE["en"]
+
+
+def is_credit_question(text: str) -> bool:
+    """A question about the owner's own credit balance. Words only."""
+    t = text.lower()
+    en = bool(re.search(r"\b(credits?|wallet|balance)\b", t)) and bool(re.search(r"\b(left|remain(?:ing)?|have|much|balance|top ?up|add)\b", t)) and not re.search(r"credit note|customer|his |her |their |overdue|unpaid|dues?\b", t)
+    indian = bool(re.search(r"క్రెడిట్|क्रेडिट|ಕ್ರೆಡಿಟ್", t)) and not re.search(r"నోట్|नोट|ನೋಟ್", t)
+    return en or indian
+
+
 # owner, 19 Nov 2026: "who are you / what is Stack19" is answered with WHO the assistant is, first person, saying Stack19 and AI assistant (the capabilities list above answers "what can you do?"). Other languages fall back to English.
 IDENTITY_ANSWER: dict[Language, str] = {
     "en": "I'm your AI assistant in Stack19. I bring every enquiry from WhatsApp, calls and forms into one place, reply and follow up in the customer's own language, book store visits, and find new businesses for you, whom you contact yourself. Ask me what I can do and I'll tell you more.",

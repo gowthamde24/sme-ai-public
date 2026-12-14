@@ -403,6 +403,10 @@ def _dispatch(
     said: str | None = None,
 ) -> Outcome:
     """Decide the kind, tell the client first, then run the path."""
+    if not body.attachment_ids and words.is_credit_question(body.text):   # no tool behind it: where to look (14 Dec 2026, assistant matrix)
+        emit("intent", {"type": "intent", "kind": "business"})
+        logger.info("assistant turn: kind=business reason=credit_where language=%s", language)
+        return runner.finish_with(Reply(words.CREDIT_WHERE[language], language, "answer"), reply_id, emit)
     if words.is_outside_booking(body.text):   # a flight, a hotel, a ticket: not what this assistant does (14 Dec 2026, assistant matrix)
         emit("intent", {"type": "intent", "kind": "business"})
         logger.info("assistant turn: kind=business reason=outside_booking language=%s", language)
