@@ -14784,11 +14784,11 @@
   "ta": "Today · 10 am to 7 pm"
  },
  "v9.try.enquiry.cost": {
-  "en": "Calls: ₹{minute} a minute once paid plans start. Free during early access.",
-  "te": "పెయిడ్ ప్లాన్‌లు మొదలయ్యాక కాల్స్ నిమిషానికి ₹{minute}. ఎర్లీ యాక్సెస్‌లో ఫ్రీ.",
-  "hi": "पेड प्लान शुरू होने पर कॉल ₹{minute} प्रति मिनट। अर्ली एक्सेस में फ़्री।",
-  "kn": "ಪೇಯ್ಡ್ ಪ್ಲಾನ್ ಶುರುವಾದ ಮೇಲೆ ಕಾಲ್ ನಿಮಿಷಕ್ಕೆ ₹{minute}. ಅರ್ಲಿ ಆಕ್ಸೆಸ್‌ನಲ್ಲಿ ಉಚಿತ.",
-  "ta": "பணம் செலுத்தும் திட்டங்கள் தொடங்கிய பிறகு call நிமிடத்துக்கு ₹{minute}. ஆரம்ப அணுகலில் இலவசம்.",
+  "en": "Calls: ₹{minute} a minute after early access. Free during early access.",
+  "te": "ఎర్లీ యాక్సెస్ తర్వాత కాల్స్ నిమిషానికి ₹{minute}. ఎర్లీ యాక్సెస్‌లో ఫ్రీ.",
+  "hi": "अर्ली एक्सेस के बाद कॉल ₹{minute} प्रति मिनट। अर्ली एक्सेस में फ़्री।",
+  "kn": "ಅರ್ಲಿ ಆಕ್ಸೆಸ್ ನಂತರ ಕಾಲ್ ನಿಮಿಷಕ್ಕೆ ₹{minute}. ಅರ್ಲಿ ಆಕ್ಸೆಸ್‌ನಲ್ಲಿ ಉಚಿತ.",
+  "ta": "ஆரம்ப அணுகலுக்குப் பிறகு call நிமிடத்துக்கு ₹{minute}. ஆரம்ப அணுகலில் இலவசம்.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -14862,11 +14862,11 @@
   "ta": "Today · 10 am to 7 pm"
  },
  "v9.try.visits.cost": {
-  "en": "Calls: ₹{minute} a minute once paid plans start. Free during early access.",
-  "te": "పెయిడ్ ప్లాన్‌లు మొదలయ్యాక కాల్స్ నిమిషానికి ₹{minute}. ఎర్లీ యాక్సెస్‌లో ఫ్రీ.",
-  "hi": "पेड प्लान शुरू होने पर कॉल ₹{minute} प्रति मिनट। अर्ली एक्सेस में फ़्री।",
-  "kn": "ಪೇಯ್ಡ್ ಪ್ಲಾನ್ ಶುರುವಾದ ಮೇಲೆ ಕಾಲ್ ನಿಮಿಷಕ್ಕೆ ₹{minute}. ಅರ್ಲಿ ಆಕ್ಸೆಸ್‌ನಲ್ಲಿ ಉಚಿತ.",
-  "ta": "பணம் செலுத்தும் திட்டங்கள் தொடங்கிய பிறகு call நிமிடத்துக்கு ₹{minute}. ஆரம்ப அணுகலில் இலவசம்.",
+  "en": "Calls: ₹{minute} a minute after early access. Free during early access.",
+  "te": "ఎర్లీ యాక్సెస్ తర్వాత కాల్స్ నిమిషానికి ₹{minute}. ఎర్లీ యాక్సెస్‌లో ఫ్రీ.",
+  "hi": "अर्ली एक्सेस के बाद कॉल ₹{minute} प्रति मिनट। अर्ली एक्सेस में फ़्री।",
+  "kn": "ಅರ್ಲಿ ಆಕ್ಸೆಸ್ ನಂತರ ಕಾಲ್ ನಿಮಿಷಕ್ಕೆ ₹{minute}. ಅರ್ಲಿ ಆಕ್ಸೆಸ್‌ನಲ್ಲಿ ಉಚಿತ.",
+  "ta": "ஆரம்ப அணுகலுக்குப் பிறகு call நிமிடத்துக்கு ₹{minute}. ஆரம்ப அணுகலில் இலவசம்.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -15642,11 +15642,11 @@
   "ta": "Which number does it call from?"
  },
  "v9.faq.a1": {
-  "en": "We help you get your own business number. The phone company has to approve your business first. Once paid plans start the number is ₹{number} a month, first call line included.",
-  "te": "మీ సొంత బిజినెస్ నంబర్ తీసుకోవడంలో మేము హెల్ప్ చేస్తాం. ముందు ఫోన్ కంపెనీ మీ బిజినెస్‌ని ఒప్పుకోవాలి. పెయిడ్ ప్లాన్‌లు మొదలయ్యాక నంబర్‌కి నెలకు ₹{number}, మొదటి కాల్ లైన్ ఇందులోనే.",
-  "hi": "आपका अपना बिज़नेस नंबर लेने में हम मदद करते हैं। पहले फ़ोन कंपनी को आपका बिज़नेस मंज़ूर करना होता है। पेड प्लान शुरू होने पर नंबर ₹{number} हर महीने, पहली कॉल लाइन इसी में।",
-  "kn": "ನಿಮ್ಮದೇ ಬಿಸಿನೆಸ್ ನಂಬರ್ ಪಡೆಯಲು ನಾವು ಸಹಾಯ ಮಾಡುತ್ತೇವೆ. ಮೊದಲು ಫೋನ್ ಕಂಪನಿ ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಅನ್ನು ಒಪ್ಪಬೇಕು. ಪೇಯ್ಡ್ ಪ್ಲಾನ್ ಶುರುವಾದ ಮೇಲೆ ನಂಬರ್‌ಗೆ ತಿಂಗಳಿಗೆ ₹{number}, ಮೊದಲ ಕಾಲ್ ಲೈನ್ ಇದರಲ್ಲೇ.",
-  "ta": "உங்கள் சொந்த business number பெற நாங்கள் உதவுகிறோம். முதலில் phone company உங்கள் business-ஐ ஒப்புக்கொள்ள வேண்டும். பணம் செலுத்தும் திட்டங்கள் தொடங்கிய பிறகு number-க்கு மாதம் ₹{number}, முதல் call line இதிலேயே.",
+  "en": "We help you get your own business number. The phone company has to approve your business first. After early access the number is ₹{number} a month, first call line included.",
+  "te": "మీ సొంత బిజినెస్ నంబర్ తీసుకోవడంలో మేము హెల్ప్ చేస్తాం. ముందు ఫోన్ కంపెనీ మీ బిజినెస్‌ని ఒప్పుకోవాలి. ఎర్లీ యాక్సెస్ తర్వాత నంబర్‌కి నెలకు ₹{number}, మొదటి కాల్ లైన్ ఇందులోనే.",
+  "hi": "आपका अपना बिज़नेस नंबर लेने में हम मदद करते हैं। पहले फ़ोन कंपनी को आपका बिज़नेस मंज़ूर करना होता है। अर्ली एक्सेस के बाद नंबर ₹{number} हर महीने, पहली कॉल लाइन इसी में।",
+  "kn": "ನಿಮ್ಮದೇ ಬಿಸಿನೆಸ್ ನಂಬರ್ ಪಡೆಯಲು ನಾವು ಸಹಾಯ ಮಾಡುತ್ತೇವೆ. ಮೊದಲು ಫೋನ್ ಕಂಪನಿ ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಅನ್ನು ಒಪ್ಪಬೇಕು. ಅರ್ಲಿ ಆಕ್ಸೆಸ್ ನಂತರ ನಂಬರ್‌ಗೆ ತಿಂಗಳಿಗೆ ₹{number}, ಮೊದಲ ಕಾಲ್ ಲೈನ್ ಇದರಲ್ಲೇ.",
+  "ta": "உங்கள் சொந்த business number பெற நாங்கள் உதவுகிறோம். முதலில் phone company உங்கள் business-ஐ ஒப்புக்கொள்ள வேண்டும். ஆரம்ப அணுகலுக்குப் பிறகு number-க்கு மாதம் ₹{number}, முதல் call line இதிலேயே.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -15707,17 +15707,17 @@
   "ta": "STOP பதில் அல்லது opt-out வந்தால் அவர் do-not-contact பட்டியலில் சேர்வார்; இரவில் (9 pm–10 am) quiet hours-ல் கால்கள் தானாக நிற்கும்."
  },
  "v9.faq.q4": {
-  "en": "Can I try it before paid plans start?",
-  "te": "పెయిడ్ ప్లాన్‌లు మొదలవకముందే ట్రై చేయొచ్చా?",
-  "hi": "क्या पेड प्लान शुरू होने से पहले मैं इसे आज़मा सकता हूँ?",
-  "kn": "ಪೇಡ್ ಪ್ಲಾನ್‌ಗಳು ಶುರುವಾಗುವ ಮೊದಲು ಟ್ರೈ ಮಾಡಬಹುದೇ?",
+  "en": "Can I try it before paying anything?",
+  "te": "ఏమీ పే చేయకముందే ట్రై చేయొచ్చా?",
+  "hi": "क्या कुछ भी पेमेंट करने से पहले मैं इसे आज़मा सकता हूँ?",
+  "kn": "ಏನೂ ಪೇ ಮಾಡುವ ಮೊದಲು ಟ್ರೈ ಮಾಡಬಹುದೇ?",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
-  "ta": "Can I try it before paid plans start?"
+  "ta": "Can I try it before paying anything?"
  },
  "v9.faq.a4": {
   "en": "Yes. Early access is free, with monthly limits we tell you when we set you up. We set everything up with you.",

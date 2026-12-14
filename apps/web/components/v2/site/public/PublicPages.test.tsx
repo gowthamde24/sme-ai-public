@@ -36,7 +36,8 @@ describe("pricing (the approved mock)", () => {
   it("says early access is free with limits and offers no free credit while sign-up is closed; the home page's two cards, the minute first (owner, 11 Dec 2026)", () => {
     const t = text(h);
     expect(t).toContain("Early access is free, with monthly limits we tell you when we set you up.");
-    expect(t).toContain("Paid plans are not open yet.");
+    expect(t).toContain("Pay per use. Payments are not open yet."); // pay per use only (planner 14 Dec 2026): no "plans" on the website
+    expect(t).not.toMatch(/paid plans/i);
     expect(t).not.toMatch(/₹100|₹30\b|free to start|no card|never run out|just pay for the calls/i);
     for (const s of ["Pay per use", "For any business that gets calls", "₹5", "/ minute", "+ ₹499 / month for your business number", "Includes", "High volume", "For many calls or several branches", "Custom", "Talk to us", "WhatsApp messages are charged at Meta’s rates."]) expect(t, s).toContain(s);
     expect(t).not.toMatch(/₹1,999|₹5,999|Business ₹|number included|No other monthly fee/);
