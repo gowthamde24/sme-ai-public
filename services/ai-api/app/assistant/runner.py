@@ -90,6 +90,11 @@ MAX_OUTPUT_TOKENS_INDIAN = 2400   # 14 Dec 2026: 1,400 cut a Telugu list of lead
 # (migration 998080: 9,000), so the three calls of a run always fit: 2,400 + 2,400 + 3,000 = 7,800. Worst case in rupees per run: 9,000 output tokens at Rs 45 a million is Rs 0.41, and the input of three calls about Rs 0.15.
 MAX_OUTPUT_TOKENS_REPAIR = 2000   # the repair of a reply that was CUT OFF (stop=max_tokens): a little more room, and the note asks for a shorter answer
 MAX_OUTPUT_TOKENS_REPAIR_INDIAN = 3000
+PLAIN_NOTES = {
+    "no_price_list": "this business has not added a price list yet (it can be added under Prices and products)",
+    "not_available": "this kind of figure does not exist for this type of business",
+    "no_matching_items": "no item matches those words",
+}
 REFUSED_TOOL = "refused_call"
 FAILED_TOOL = "tool_error"
 
@@ -680,6 +685,8 @@ class AssistantRunner:
         except Exception as exc:  # a repository or service error: only its CLASS is kept
             logger.warning("assistant tool %s failed: %s", tool.name, exc.__class__.__name__)
             return "failed", (), "failed: unavailable", ()
+        if out.note in PLAIN_NOTES:   # a plain fact, not an error: say it in the owner's words (14 Dec matrix: "your price list did not open" for a business that has none)
+            return "refused", out.items, f"nothing found: {PLAIN_NOTES[out.note]}. Say this plainly and, if useful, where to add it; it is not an error and not a sorry.", out.facts
         return (
             ("ok" if out.note == "ok" else "refused"),
             out.items,
