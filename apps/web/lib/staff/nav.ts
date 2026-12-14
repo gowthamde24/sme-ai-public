@@ -12,9 +12,10 @@ export const NAV = [
   { key: "usage", label: "Usage & cost", href: "/staff/usage" },
   { key: "health", label: "Customer health", href: "/staff/health" },
   { key: "support-numbers", label: "Support numbers", href: "/staff/support-numbers" },
-  { key: "team", label: "Team", href: "/staff/team", group: "Admin" },
+  { key: "alerts", label: "Alerts", href: "/staff/alerts", group: "Admin" },
+  { key: "team", label: "Team", href: "/staff/team" },
   { key: "compliance", label: "Compliance" },
-  { key: "audit", label: "Audit log" },
+  { key: "audit", label: "Audit log", href: "/staff/audit" },
 ] as const;
 export type NavKey = (typeof NAV)[number]["key"];
 
@@ -28,6 +29,7 @@ export function navOpen(key: NavKey, role: string): boolean {
   if (key === "signups" || key === "funnel") return role === "owner";
   if (key === "usage") return role === "owner" || role === "finance";
   if (key === "health" || key === "support-numbers") return role === "owner" || role === "support";
-  if (key === "team") return role === "owner";
+  if (key === "team" || key === "audit") return role === "owner";
+  if (key === "alerts") return role === "owner" || role === "support";
   return true;
 }
