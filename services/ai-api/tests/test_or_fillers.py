@@ -83,9 +83,9 @@ def test_the_defaults_are_the_owner_s_numbers_and_come_from_configuration() -> N
     from app.browser_voice.limits import Limits
     from app.config import Settings
 
-    assert Limits().filler_after_ms == 800 and Limits().filler_on_casual is False
+    assert Limits().filler_after_ms == 1000 and Limits().filler_on_casual is False
     s = Settings(api_env="development")
-    assert s.browser_voice_filler_after_ms == 800 and s.browser_voice_filler_on_casual is False
+    assert s.browser_voice_filler_after_ms == 1000 and s.browser_voice_filler_on_casual is False
     assert Settings(api_env="development", browser_voice_filler_after_ms=1000, browser_voice_filler_on_casual=True).browser_voice_filler_after_ms == 1000
     assert isinstance(asyncio, object)
     _: Any = None
