@@ -159,6 +159,9 @@ class AgentStatusOut(_Out):
     state: Literal["idle", "working", "not_available", "switched_off"]
     job: str
     last_event: LastEvent | None
+    # why a helper that exists is off, in closed words (null when it is on, and for the helpers that have no switch of their own): platform_off = the system's switch; not_open_for_workspace = the helper is
+    # allow-listed per workspace and this one is not on the list yet; workspace_off = the workspace's own switch (first run); helper_off = the Owner switched this helper off
+    why_off: Literal["platform_off", "not_open_for_workspace", "workspace_off", "helper_off"] | None = None
 
 
 class CallMinutes(_Out):

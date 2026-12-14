@@ -325,12 +325,15 @@ def _last(text: str | None, at: Any, target: Any = None) -> LastEvent | None:
     return LastEvent(text=text, at=at, target=_target(target))
 
 
+_WHY_OFF = frozenset({"platform_off", "not_open_for_workspace", "workspace_off", "helper_off"})
+
+
 def shape_agents(raw: Any) -> list[AgentStatusOut]:
     if not isinstance(raw, dict):
         raise _bad("agents answer")
     workspace_switch = raw.get("agents_enabled") is True
 
-    def run_agent(key: str) -> tuple[str, LastEvent | None]:
+    def run_agent(key: str) -> tuple[str, LastEvent | None, str | None]:
         """ "switched_off" is a helper that exists and whose switch is off (the platform's, its own, or the workspace's); a helper that does not exist is "not_available"."""
         facts = raw.get(key) or {}
         on = (
@@ -341,20 +344,26 @@ def shape_agents(raw: Any) -> list[AgentStatusOut]:
         )
         status = facts.get("last_status")
         words = _MAIN_TEXT if key == "main" else _RUN_TEXT
-        return state, _last(
-            words.get(str(status)) if status else None,
-            facts.get("last_at"),
-            facts.get("last_target"),
+        why = facts.get("why_off") if state == "switched_off" and facts.get("why_off") in _WHY_OFF else None
+        return (
+            state,
+            _last(
+                words.get(str(status)) if status else None,
+                facts.get("last_at"),
+                facts.get("last_target"),
+            ),
+            why,
         )
 
     out: list[AgentStatusOut] = []
     for key in AGENT_ORDER:
         state = "idle"
         last: LastEvent | None = None
+        why: str | None = None
         if key == "lead_finder":
             state = "not_available"
         elif key in ("main", "researcher", "requirement_analyst"):
-            state, last = run_agent(key)
+            state, last, why = run_agent(key)
         elif key == "quote_writer":
             facts = raw.get(key) or {}
             last = _last(
@@ -379,5 +388,5 @@ def shape_agents(raw: Any) -> list[AgentStatusOut]:
                 facts.get("last_at"),
                 facts.get("last_target"),
             )
-        out.append(AgentStatusOut(agent=key, state=state, job=JOBS[key], last_event=last))  # type: ignore[arg-type]
+        out.append(AgentStatusOut(agent=key, state=state, job=JOBS[key], last_event=last, why_off=why))  # type: ignore[arg-type]
     return out
