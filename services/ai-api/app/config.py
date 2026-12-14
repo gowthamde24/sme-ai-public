@@ -149,6 +149,9 @@ class Settings(BaseSettings):
     # Billing v2: the owner's final pricing of 13 Nov 2026
     # (docs-private/plans/billing-v2-final-pricing.md). On in staging, off in production.
     pricing_v2: bool = False
+    # Only pay per use is offered (owner, 11 Dec 2026): the other plans are left out of
+    # GET /v1/pricing and nobody new can take one. Existing plan rows keep working. Off by default.
+    pay_per_use_only: bool = False
     # opening sign-up (24 Nov 2026; docs/contracts/signup.md): the routes exist only when
     # SIGNUP_OPEN is on (off in production until the planner and the owner's gate). The
     # database's own switch (signup.settings.open) decides whether a credit is granted.
