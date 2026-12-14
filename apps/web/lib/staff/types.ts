@@ -4,8 +4,9 @@ import { ApiContractError } from "@/lib/api/client";
  * The shapes of C1's staff console API (`GET /v1/admin/me`, `/overview`, `/search`, `POST /access`, `GET /businesses/{id}?access_id=`; docs/contracts/admin-console.md, "C1: PHASE 1 IS BUILT") as the web keeps them, and the readers that
  * check an answer. An answer that does not match is an error, never drawn. Money is text the API already formatted (never worked out here); times are ISO. Pure: no request API, no network.
  */
-export type StaffRole = "owner" | "support" | "finance";
-export const STAFF_ROLES: readonly StaffRole[] = ["owner", "support", "finance"];
+/** `viewer` (13 Dec 2026, C1): the analysis pages only, read only; no businesses, tickets or money. */
+export type StaffRole = "owner" | "support" | "finance" | "viewer";
+export const STAFF_ROLES: readonly StaffRole[] = ["owner", "support", "finance", "viewer"];
 
 export type HealthState = "healthy" | "degraded" | "down" | "unknown";
 export type Priority = "urgent" | "high" | "normal";
@@ -31,6 +32,8 @@ export interface Ticket {
   assignee: string | null;
   businessName: string;
   subject: string;
+  /** minutes left to answer (negative = late); null unless the ticket waits for OUR answer (C1's business views, 13 Dec 2026) */
+  respondInMinutes?: number | null;
 }
 export interface TicketMessage {
   id: string;
@@ -48,6 +51,8 @@ export interface TicketThread extends Ticket {
   createdAt: string | null;
   lastMessageAt: string | null;
   messages: TicketMessage[];
+  /** "Open the business" starts with this reason (staff may change the words) */
+  reasonPrefill?: { code: string; text: string } | null;
 }
 export interface TicketList {
   items: Ticket[];
@@ -92,7 +97,7 @@ export interface Overview {
   generatedAt: string;
   role: StaffRole;
   environment: { key: string; label: string };
-  badges: { businesses: number; supportOpen: number; healthIssues: number; complianceOpen: number };
+  badges: { businesses: number; supportOpen: number; healthIssues: number; complianceOpen: number; alertsOpen?: number };
   kpis: {
     mrr: { text: string; changePercent: number | null } | null;
     active: { count: number; addedThisWeek: number; onFreeStart: number };
@@ -179,6 +184,7 @@ export function parseTicket(json: unknown): Ticket {
     assignee,
     businessName: str(o.business_name, "business_name", 200),
     subject: str(o.subject, "subject", 300),
+    ...(o.respond_in_minutes === undefined ? {} : { respondInMinutes: typeof o.respond_in_minutes === "number" && Number.isFinite(o.respond_in_minutes) ? Math.round(o.respond_in_minutes) : null }),
   };
 }
 
@@ -195,6 +201,9 @@ export function parseThread(json: unknown): TicketThread {
   const assignee = isRecord(o.assignee) ? o.assignee : null;
   return {
     ...base,
+    ...(isRecord(o.reason_prefill) && typeof o.reason_prefill.reason_code === "string" && typeof o.reason_prefill.reason_text === "string"
+      ? { reasonPrefill: { code: o.reason_prefill.reason_code.slice(0, 40), text: o.reason_prefill.reason_text.slice(0, 300) } }
+      : {}),
     assigneeId: assignee && typeof assignee.id === "string" ? assignee.id : null,
     createdAt: maybe(o.created_at, (d) => iso(d, "created_at")),
     lastMessageAt: maybe(o.last_message_at, (d) => iso(d, "last_message_at")),
@@ -262,7 +271,7 @@ export function parseOverview(json: unknown): Overview {
     generatedAt: iso(o.generated_at, "generated_at"),
     role: oneOf(o.role, STAFF_ROLES, "role"),
     environment: { key: str(env.key, "environment key", 20), label: typeof env.label === "string" ? str(env.label, "environment label", 60) : "" },
-    badges: { businesses: num(badges.businesses, "badge"), supportOpen: num(badges.support_open, "badge"), healthIssues: num(badges.health_issues, "badge"), complianceOpen: num(badges.compliance_open, "badge") },
+    badges: { businesses: num(badges.businesses, "badge"), supportOpen: num(badges.support_open, "badge"), healthIssues: num(badges.health_issues, "badge"), complianceOpen: num(badges.compliance_open, "badge"), ...(typeof badges.alerts_open === "number" ? { alertsOpen: badges.alerts_open } : {}) },
     kpis: {
       mrr: maybe(kpis.mrr, (v) => {
         const m = rec(v, "mrr");

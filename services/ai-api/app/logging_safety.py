@@ -21,6 +21,24 @@ from typing import Any
 ROUTE_WORDS = frozenset(
     {
         "fetch-recent",   # POST /lead-sources/meta/fetch-recent (1 Dec)
+        # staff console buttons and analysis pages (13 Dec, admin-console-plus.md)
+        "analysis",
+        "diagnosis",
+        "profile360",
+        "close",   # staff console inbox (13 Dec, admin-console-inbox.md)
+        "early-access-inbox",
+        "reopen",
+        "ticket",
+        "billing-exempt",
+        "controls",
+        "daily",
+        "funnel",
+        "invite",
+        "number-rent",
+        "real-data",
+        "reset-two-step",
+        "signups",
+        "signups.csv",
         "away-reply",   # GET and PUT /ai-assistant/away-reply (9 Dec)
         "morning",   # GET /today/morning (9 Dec)
         "recurring-reminders",   # /recurring-reminders[/{id}[/pause|/resume]] (9 Dec)
@@ -84,6 +102,7 @@ ROUTE_WORDS = frozenset(
         "go-live",   # POST /assistant/go-live (13 Nov)
         "admin", "audit", "businesses", "support-access",   # admin console (13 Nov)
         "overview", "search", "tickets", "support",
+        "help",   # /support/help (11 Dec 2026)
         "config", "disconnect",   # GET /whatsapp/connect/config, POST /whatsapp/disconnect (W3)
         "meta-leads", "pages", "select",
         "meta-connect", "sweep",   # Connect with Facebook (callback, Pages)

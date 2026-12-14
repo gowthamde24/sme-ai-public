@@ -60,7 +60,7 @@ def test_the_answer_holds_the_people_the_counters_and_never_a_contact_detail() -
     assert r.status_code == 200
     body = r.json()
     assert set(body) == {"items", "next_cursor", "total", "hello_pending", "by_business_type", "by_language"}
-    assert set(body["items"][0]) == {"id", "name", "business_type", "city", "language", "created_at", "hello_sent"}
+    assert set(body["items"][0]) == {"id", "name", "business_type", "city", "language", "created_at", "hello_sent", "status"}
     assert [i["hello_sent"] for i in body["items"]] == [False, True, False]
     assert body["total"] == 7 and body["hello_pending"] == 2 and body["next_cursor"] is None
     assert body["by_business_type"][0] == {"key": "textiles", "count": 4} and body["by_language"][1] == {"key": "hi", "count": 2}

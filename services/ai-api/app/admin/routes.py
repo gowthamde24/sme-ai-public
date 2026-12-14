@@ -356,8 +356,14 @@ def webhook_failures(principal: PrincipalDep, runtime: RuntimeDep, limit: int = 
 
 
 @router.get("/contact-requests")
-def contact_requests(principal: PrincipalDep, runtime: RuntimeDep, limit: int = 50) -> dict[str, Any]:
-    """The "Talk to us" messages (owner and support staff; the read is written to the staff log)."""
+def contact_requests(principal: PrincipalDep, runtime: RuntimeDep, limit: int = 50, status: Annotated[Literal["all", "new", "replied", "closed"], Query()] = "all",
+                     before_at: Annotated[str | None, Query(max_length=40)] = None, before_id: Annotated[uuid.UUID | None, Query()] = None) -> dict[str, Any]:
+    """The "Talk to us" messages (owner and support staff; the read is written to the staff log). While ADMIN_ACTIONS is on: with id, status, preview, counts and the person who handled it (docs/contracts/admin-console-inbox.md)."""
+    if getattr(runtime, "admin_actions", False) and getattr(runtime, "admin_plus", None) is not None:
+        from app.admin.plus import page_marker
+
+        before = page_marker(before_at, str(before_id) if before_id else None)
+        return _guard(lambda: runtime.admin_plus.contact_inbox(principal.token, status, min(max(limit, 1), 200), before))
     return _guard(lambda: _service(runtime).contact_requests(principal.token, min(max(limit, 1), 200)))
 
 

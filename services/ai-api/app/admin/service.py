@@ -9,10 +9,10 @@ import io
 import json
 import uuid
 import zipfile
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from typing import Any, Literal, Protocol
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator
 
 from app.credits import invoice_pdf
 from app.pricing.inr import inr
@@ -65,7 +65,7 @@ class RefundInProgressError(RepositoryError):
     """SM937: this payment's refund is still in progress."""
 
 
-ERRORS = {"SM941": NotStaffError, "SM942": SecondFactorRequiredError, "SM943": SessionEndedError, "SM944": AccessRequiredError, "SM945": OwnerOkRequiredError, "SM946": ReasonRequiredError, "SM947": TicketClosedError, "SM963": CreditNoteTooLargeError, "SM937": RefundInProgressError}
+ERRORS = {"SM941": NotStaffError, "SM942": SecondFactorRequiredError, "SM943": SessionEndedError, "SM944": AccessRequiredError, "SM945": OwnerOkRequiredError, "SM946": ReasonRequiredError, "SM947": TicketClosedError, "SM948": SecondConfirmRequiredError, "SM949": GoodwillLimitError, "SM963": CreditNoteTooLargeError, "SM937": RefundInProgressError}
 
 
 class TooManyInvoicesError(Exception):
@@ -277,7 +277,7 @@ class _Out(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-Role = Literal["owner", "support", "finance"]
+Role = Literal["owner", "support", "finance", "viewer"]
 BusinessStatus = Literal["not_live", "in_training", "live", "paused"]
 ReasonCode = Literal["support_ticket", "customer_asked", "privacy_request", "incident", "billing_dispute", "other"]
 
@@ -311,7 +311,8 @@ class BusinessesOut(_Out):
     next_cursor: str | None
 
 
-TicketChannel = Literal["phone", "whatsapp", "chat", "email"]
+TicketChannel = Literal["phone", "whatsapp", "chat", "email", "app"]   # `app`: the shop asked from inside the app (support_request_create)
+StaffChannel = Literal["phone", "whatsapp", "chat", "email"]            # what staff may log by hand: `app` is only the shop's own
 TicketPriority = Literal["urgent", "high", "normal"]
 TicketStatus = Literal["open", "waiting", "closed"]
 HealthState = Literal["healthy", "degraded", "down", "unknown"]
@@ -335,6 +336,8 @@ class TicketOut(_Out):
     last_message_at: datetime
     waiting_minutes: int           # since the last message: the screen draws "12 min", "1 h"
     assignee: AssigneeOut | None
+    respond_by: datetime | None = None   # urgent 1 h, high 4 h, normal 24 h from the ticket's creation (migration 998022)
+    respond_in_minutes: int | None = None   # negative = late; null for a closed ticket
 
 
 class AssistantHoldIn(_Out):
@@ -625,15 +628,32 @@ class GoodwillOut(_Out):
 
 class TicketMessageOut(_Out):
     id: uuid.UUID
-    kind: Literal["reply", "note"]
+    kind: Literal["reply", "note", "request"]   # `request`: the shop's own words, with no staff behind them
     at: datetime
-    staff: AssigneeOut
+    staff: AssigneeOut | None
     body: str
     delivered: bool   # False until the shop-facing Help / e-mail delivery exists (E15): said honestly; a note is never delivered
+
+    @field_validator("staff", mode="before")
+    @classmethod
+    def _nobody(cls, value: Any) -> Any:
+        """The database sends {id: null, name: null, role: null} for a message no staff member wrote."""
+        return None if isinstance(value, dict) and value.get("id") is None else value
+
+
+class ReasonPrefillOut(_Out):
+    reason_code: Literal["support_ticket"]
+    reason_text: str
 
 
 class TicketThreadOut(TicketOut):
     messages: list[TicketMessageOut]
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def reason_prefill(self) -> ReasonPrefillOut:
+        """What "Open business" asks as its reason, filled in from the ticket (the staff may change it)."""
+        return ReasonPrefillOut(reason_code="support_ticket", reason_text=f"Ticket: {self.subject}"[:300])
 
 
 class TicketReplyIn(_Out):
@@ -657,7 +677,7 @@ class TicketsOut(_Out):
 class TicketIn(_Out):
     tenant_id: uuid.UUID
     subject: str = Field(min_length=3, max_length=140)
-    channel: TicketChannel
+    channel: StaffChannel
     priority: TicketPriority = "normal"
     assignee_id: uuid.UUID | None = None
 
@@ -667,6 +687,7 @@ class BadgesOut(_Out):
     support_open: int
     health_issues: int
     compliance_open: int
+    alerts_open: int = 0   # alerts nobody has acknowledged (the menu's Alerts count)
 
 
 class MrrOut(_Out):
@@ -750,9 +771,9 @@ class OverviewOut(_Out):
     role: Role
     environment: EnvironmentOut
     badges: BadgesOut
-    kpis: KpisOut
+    kpis: KpisOut | None   # a viewer gets only the frame (role, environment, time): the pages they may open are the analysis ones
     support_queue: SupportQueueOut | None   # owner and support only
-    health: HealthOut
+    health: HealthOut | None
     businesses: list[BusinessRowOut]
     costs_this_month: CostsOut | None       # owner and finance only
 
@@ -887,6 +908,7 @@ class EarlyAccessRowOut(_Out):
     language: str
     created_at: datetime
     hello_sent: bool               # the hello e-mail to our own inbox went out for this entry
+    status: Literal["new", "reached", "set_up", "closed"] = "new"   # the staff status (migration 20261231998020; "new" from an older database)
 
 
 class EarlyAccessCountOut(_Out):
@@ -976,7 +998,17 @@ class AdminService:
     def support_approve(self, token: str, tenant_id: uuid.UUID) -> SupportAccessOut:
         return SupportAccessOut.model_validate(self._repo.support_approve(token, tenant_id))
 
+    def _alerts_open(self, token: str) -> int:
+        """How many alerts nobody has acknowledged (one more read; a failure counts as none: the Overview never fails for a badge)."""
+        try:
+            return len([a for a in self._repo.alerts_list(token, False).get("items") or [] if not a.get("acknowledged")])
+        except RepositoryError:
+            return 0
+
     def overview(self, token: str) -> OverviewOut:
+        if self._repo.me(token)["role"] == "viewer":
+            return OverviewOut(generated_at=datetime.now(UTC), role="viewer", environment=EnvironmentOut(key=self._environment, label=ENVIRONMENT_LABELS[self._environment]),
+                               badges=BadgesOut(businesses=0, support_open=0, health_issues=0, compliance_open=0), kpis=None, support_queue=None, health=None, businesses=[], costs_this_month=None)
         d = self._repo.overview(token)
         k = d["kpis"]
         mrr = k.get("mrr")
@@ -984,7 +1016,7 @@ class AdminService:
         q = d.get("support_queue")
         c = d.get("costs_this_month")
         return OverviewOut(
-            generated_at=d["generated_at"], role=d["role"], environment=EnvironmentOut(key=self._environment, label=ENVIRONMENT_LABELS[self._environment]), badges=BadgesOut.model_validate(d["badges"]),
+            generated_at=d["generated_at"], role=d["role"], environment=EnvironmentOut(key=self._environment, label=ENVIRONMENT_LABELS[self._environment]), badges=BadgesOut.model_validate({**d["badges"], "alerts_open": self._alerts_open(token)}),
             kpis=KpisOut(
                 mrr=MrrOut(paise=int(mrr["paise"]), text=inr(int(mrr["paise"])), change_percent=mrr.get("change_percent")) if mrr else None,
                 active_businesses=ActiveBusinessesOut.model_validate(k["active_businesses"]), calls_today=CallsTodayOut.model_validate(k["calls_today"]),

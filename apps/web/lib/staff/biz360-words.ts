@@ -1,0 +1,46 @@
+/** The business views' words (staff console, English). */
+export const B360 = {
+  health: "At a glance",
+  answering: "Answering calls",
+  notAnswering: "Not answering",
+  creditsLow: "Credits low",
+  creditsOk: "Credits fine",
+  paused: "Assistant paused",
+  failed: (n: number) => (n === 1 ? "1 failed payment (30 days)" : `${n} failed payments (30 days)`),
+  lastCall: (d: string) => `Last call ${d}`,
+  noCalls: "No calls yet",
+  openTickets: (n: number) => (n === 1 ? "1 open ticket" : `${n} open tickets`),
+  calls30: (n: number) => `${n.toLocaleString("en-IN")} calls in 30 days`,
+  checklist: "Setup",
+  why: "Why isn't it answering?",
+  whyOk: "Checks",
+  lastFailures: "Last calls that failed",
+  timeline: "Timeline",
+  timelineNote: "Calls, tickets, invoices, notes and what support did, newest first. No call audio or words.",
+  noTimeline: "Nothing yet.",
+  older: "Older",
+  newest: "← Newest",
+  allCalls: "All calls",
+  callsTitle: "Calls",
+  callsNote: "Times, states and costs only: no audio, transcript or summary. Customers' names and numbers are masked.",
+  noCallsList: "No calls match.",
+  any: "All",
+  inbound: "Incoming",
+  outbound: "Outgoing",
+  failedState: "Failed",
+  back: "Back to the business",
+  backCalls: "All calls",
+  call: "Call",
+  facts: { direction: "Direction", state: "State", outcome: "Outcome", duration: "Duration", cost: "Cost", provider: "Line", language: "Language", customer: "Customer", phone: "Number", answered: "Answered", ended: "Ended", category: "Kind", followUp: "Follow-up", disclosed: "Said it is an AI", refuse: "Refused because", endReason: "Ended because" },
+  simulated: "Test call",
+  yes: "Yes",
+  no: "No",
+  respondBy: (m: number) => (m < 0 ? `Late by ${fmt(-m)}` : `Answer within ${fmt(m)}`),
+  openBusiness: "Open the business",
+  needAccess: "Open the business (with a reason) to see its calls.",
+} as const;
+function fmt(m: number): string {
+  if (m < 60) return `${Math.max(1, Math.round(m))} min`;
+  if (m < 48 * 60) return `${Math.round(m / 60)} h`;
+  return `${Math.round(m / 1440)} days`;
+}
