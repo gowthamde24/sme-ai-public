@@ -84,7 +84,7 @@ function Rows({ items }: { items: InvoiceRow[] }) {
             </td>
             <td data-label={C.date}>{day(r.issuedAt)}</td>
             <td data-label={C.type}>{MONEY.kinds[r.kind]}</td>
-            <td data-label={C.business}>{r.businessName}</td>
+            <td data-label={C.business}>{r.tenantId ? <Link href={`/staff/businesses/${r.tenantId}/money?name=${encodeURIComponent(r.businessName)}`} prefetch={false}>{r.businessName}</Link> : r.businessName}</td>
             <td data-label={C.gstin}>{r.shopGstin ?? "—"}</td>
             <td data-label={C.taxable}>{paise(r.subtotalPaise)}</td>
             <td data-label={C.gst}>{paise(r.gstPaise)}</td>

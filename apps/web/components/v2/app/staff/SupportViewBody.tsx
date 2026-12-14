@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { BackLink } from "./OverviewParts";
 import { GoodwillCredit } from "./GoodwillCredit";
 import { PauseResume } from "./PauseResume";
@@ -42,6 +43,8 @@ export function SupportViewBody({ view, keep, tenantId, accessId, role }: { view
           {view.business.status === "paused" ? <span className="sc-note-inline">{SUP.supportViewPaused}</span> : null}
           <PauseResume tenantId={tenantId} name={view.business.name} paused={view.business.status === "paused"} />
           {role === "owner" ? <GoodwillCredit tenantId={tenantId} name={view.business.name} /> : null}
+          {/* the Money panel (statement, invoices, take back credits; 13 Dec 2026) */}
+          <Link className="sc-btn" href={`/staff/businesses/${tenantId}/money?name=${encodeURIComponent(view.business.name)}`} prefetch={false} data-part="money-link">Money</Link>
         </div>
       ) : null}
       <div className="sc-kps sc-tiles" data-part="numbers">
