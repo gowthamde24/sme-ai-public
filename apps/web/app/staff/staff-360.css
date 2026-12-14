@@ -14,3 +14,5 @@
 /* Launch (14 Dec 2026): the one button the owner presses, and its two fields */
 [data-staff] .sc-launch-label { font-size: 13px; font-weight: 700; color: var(--sc-ink); }
 [data-staff] .sc-launch-btn { min-height: 52px; font-size: 16px; padding: 10px 22px; }
+[data-staff] .sc-inline-form { display: inline-flex; gap: 6px; align-items: center; }
+[data-staff] .sc-reason-mini { width: 150px; min-height: 30px; }
