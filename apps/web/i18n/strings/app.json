@@ -164930,5 +164930,159 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "promo.ask": {
+  "en": "Have a code?",
+  "te": "కోడ్ ఉందా?",
+  "hi": "कोई कोड है?",
+  "kn": "ಕೋಡ್ ಇದೆಯಾ?",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "promo.label": {
+  "en": "Code",
+  "te": "కోడ్",
+  "hi": "कोड",
+  "kn": "ಕೋಡ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "promo.go": {
+  "en": "Add the credit",
+  "te": "క్రెడిట్ యాడ్ చేయండి",
+  "hi": "क्रेडिट जोड़ें",
+  "kn": "ಕ್ರೆಡಿಟ್ ಸೇರಿಸಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "promo.ok": {
+  "en": "{credit} free credit added to your balance.",
+  "te": "{credit} ఫ్రీ క్రెడిట్ మీ బ్యాలెన్స్‌లో యాడ్ అయింది.",
+  "hi": "{credit} फ़्री क्रेडिट आपके बैलेंस में जुड़ गया।",
+  "kn": "{credit} ಫ್ರೀ ಕ್ರೆಡಿಟ್ ನಿಮ್ಮ ಬ್ಯಾಲೆನ್ಸ್‌ಗೆ ಸೇರಿದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "promo.ok.again": {
+  "en": "This code is already in your balance.",
+  "te": "ఈ కోడ్ ఇప్పటికే మీ బ్యాలెన్స్‌లో ఉంది.",
+  "hi": "यह कोड पहले से आपके बैलेंस में है।",
+  "kn": "ಈ ಕೋಡ್ ಈಗಾಗಲೇ ನಿಮ್ಮ ಬ್ಯಾಲೆನ್ಸ್‌ನಲ್ಲಿ ಇದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "promo.no.unknown_code": {
+  "en": "We don't know that code. Check the letters and try again.",
+  "te": "ఆ కోడ్ మాకు తెలియదు. అక్షరాలు చూసి మళ్ళీ ట్రై చేయండి.",
+  "hi": "यह कोड हमें नहीं पता। अक्षर देखकर फिर कोशिश करें।",
+  "kn": "ಆ ಕೋಡ್ ನಮಗೆ ಗೊತ್ತಿಲ್ಲ. ಅಕ್ಷರಗಳನ್ನು ನೋಡಿ ಮತ್ತೆ ಟ್ರೈ ಮಾಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "promo.no.paused": {
+  "en": "This code is paused for now.",
+  "te": "ఈ కోడ్ ప్రస్తుతం ఆపి ఉంది.",
+  "hi": "यह कोड अभी रुका हुआ है।",
+  "kn": "ಈ ಕೋಡ್ ಸದ್ಯಕ್ಕೆ ನಿಂತಿದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "promo.no.not_started": {
+  "en": "This code does not work yet.",
+  "te": "ఈ కోడ్ ఇంకా పని చేయదు.",
+  "hi": "यह कोड अभी काम नहीं करता।",
+  "kn": "ಈ ಕೋಡ್ ಇನ್ನೂ ಕೆಲಸ ಮಾಡುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "promo.no.expired": {
+  "en": "This code has expired.",
+  "te": "ఈ కోడ్ గడువు ముగిసింది.",
+  "hi": "इस कोड की तारीख़ निकल गई।",
+  "kn": "ಈ ಕೋಡ್‌ನ ಅವಧಿ ಮುಗಿದಿದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "promo.no.used_up": {
+  "en": "This code has been used up.",
+  "te": "ఈ కోడ్ అంతా వాడేశారు.",
+  "hi": "यह कोड पूरा इस्तेमाल हो चुका है।",
+  "kn": "ಈ ಕೋಡ್ ಪೂರ್ತಿ ಬಳಕೆಯಾಗಿದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "promo.no.already_used": {
+  "en": "You already used this code for another business.",
+  "te": "ఈ కోడ్‌ని మీరు ఇంకో బిజినెస్ కోసం వాడేశారు.",
+  "hi": "आप यह कोड दूसरे बिज़नेस के लिए इस्तेमाल कर चुके हैं।",
+  "kn": "ಈ ಕೋಡ್ ಅನ್ನು ನೀವು ಬೇರೆ ಬಿಸಿನೆಸ್‌ಗೆ ಬಳಸಿದ್ದೀರಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "promo.no.not_for_this_business": {
+  "en": "This code is not for this business.",
+  "te": "ఈ కోడ్ ఈ బిజినెస్ కోసం కాదు.",
+  "hi": "यह कोड इस बिज़नेस के लिए नहीं है।",
+  "kn": "ಈ ಕೋಡ್ ಈ ಬಿಸಿನೆಸ್‌ಗೆ ಅಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "promo.no.too_many_tries": {
+  "en": "Too many tries. Wait an hour, then try again.",
+  "te": "చాలా సార్లు ట్రై చేశారు. ఒక గంట ఆగి మళ్ళీ ట్రై చేయండి.",
+  "hi": "बहुत बार कोशिश हो गई। एक घंटा रुककर फिर कोशिश करें।",
+  "kn": "ತುಂಬಾ ಸಲ ಟ್ರೈ ಮಾಡಿದ್ದೀರಿ. ಒಂದು ಗಂಟೆ ಕಾದು ಮತ್ತೆ ಟ್ರೈ ಮಾಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "promo.no.failed": {
+  "en": "That did not go through. Nothing was added; try again in a minute.",
+  "te": "అది జరగలేదు. ఏమీ యాడ్ అవ్వలేదు; ఒక నిమిషం తర్వాత ట్రై చేయండి.",
+  "hi": "यह नहीं हुआ। कुछ नहीं जुड़ा; एक मिनट बाद कोशिश करें।",
+  "kn": "ಅದು ಆಗಲಿಲ್ಲ. ಏನೂ ಸೇರಿಲ್ಲ; ಒಂದು ನಿಮಿಷದ ನಂತರ ಟ್ರೈ ಮಾಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

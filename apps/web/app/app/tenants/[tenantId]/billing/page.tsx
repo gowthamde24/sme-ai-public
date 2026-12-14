@@ -26,6 +26,9 @@ import { CallBillingFacts } from "@/components/v2/app/calls/panel/CallBillingFac
 import { balanceScreens, billingV2, callsPanel, creditsScreens, designV6, earlyAccess } from "@/lib/screens/flag";
 
 import { freeStartAction, setLimitAction, topupAction } from "./actions";
+import { redeemPromoAction } from "./promo-actions";
+import { PromoBox } from "@/components/v2/app/billing/PromoBox";
+import { promoAnswerOf } from "@/lib/billing/promo";
 import { saveBillingAddressAction } from "./billing-address-actions";
 import { cancelPlanAction, confirmPlanAction, confirmTopupAction, createFirstPlanOrderAction, startPlanAction, createPlanOrderAction, createTopupAction, failTopupAction, loadStatementAction, loadStatementRangeAction, checkPaymentsAction } from "./credits-actions";
 
@@ -53,8 +56,11 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
   const lang = await getLang();
   const t = appT(lang);
   if (tenant.role !== "owner" && tenant.role !== "admin") return <NotShownV2 tenantId={tenantId} tenantName={tenant.name} title={t("bv6.title")} message={t("int.admins_only")} />;
+  // "Have a code?" (owner, 14 Dec 2026; promo codes give free credit; only the Owner may redeem): folded, under every way the page is drawn
+  const q = await searchParams;
+  const promo = tenant.role === "owner" ? <PromoBox words={wordsFor(lang, ["promo."])} action={redeemPromoAction.bind(null, tenantId)} answer={promoAnswerOf(q.promo)} credit={typeof q.credit === "string" ? q.credit.slice(0, 20) : ""} /> : null;
   // free early access (EARLY_ACCESS=1): nothing to pay, no balance, no top-up, no plan to pick; a link that still points here says so
-  if (earlyAccess()) return (<main className={pageMain} lang={lang}><PageTop title={t("ea.title")} sub={t("ea.body")} /></main>);
+  if (earlyAccess()) return (<main className={pageMain} lang={lang}><PageTop title={t("ea.title")} sub={t("ea.body")} />{promo}</main>);
   const base = `/app/tenants/${tenantId}`;
   // CALLS_PANEL: "How calls are billed" (rows tagged Draft until the owner confirms them)
   const facts = callsPanel() ? <CallBillingFacts words={wordsFor(lang, ["cpn.bill."])} /> : null;
@@ -86,6 +92,7 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
       overview ? readBillingBalance(user.accessToken, tenantId).catch(auth) : null,
     ]);
     return (
+      <>
       <CreditsPage
         words={wordsFor(lang, ["cr.", "emp.role.", "emp.status.archived", "pay."])}
         lang={lang}
@@ -112,6 +119,8 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
         checkPayments={owns ? checkPaymentsAction.bind(null, tenantId) : null}
         checkResult={owns ? checkResultOf({ check: pick(sp.check), c: pick(sp.c), s: pick(sp.s), f: pick(sp.f) }) : null}
       />
+      {promo ? <div className={pageMain}>{promo}</div> : null}
+      </>
     );
   }
   // BILLING_V2 (owner's final pricing): ONE ₹ wallet with a usage line per feature, limits, warnings, the upgrade hint and numbers on demand; unset = the page below, unchanged
@@ -119,6 +128,7 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
     const demo = (await searchParams).demo;
     const wallet = await readWallet(user.accessToken, tenantId, typeof demo === "string" ? demo : null);
     return (
+      <>
       <BillingV2
         words={wordsFor(lang, ["bill.", "bv6.", "pay."])}
         lang={lang}
@@ -130,10 +140,13 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
         topupAmounts={TOPUP_CHOICES.map((paise) => ({ paise, text: formatRupeesShort(paise) }))}
         actions={{ freeStart: freeStartAction.bind(null, tenantId), topup: topupAction.bind(null, tenantId), setLimit: setLimitAction.bind(null, tenantId) }}
       />
+      {promo ? <div className={pageMain}>{promo}</div> : null}
+      </>
     );
   }
   const [balance, pricing, invoices] = await Promise.all([readBillingBalance(user.accessToken, tenantId), readPricing(user.accessToken), readInvoices()]);
   return (
+    <>
     <BillingV6
       words={wordsFor(lang, ["bv6.", "pay."])}
       lang={lang}
@@ -148,5 +161,7 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
       mock={balanceScreens() === "mock"}
       facts={facts}
     />
+    {promo ? <div className={pageMain}>{promo}</div> : null}
+    </>
   );
 }
