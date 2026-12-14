@@ -6,6 +6,7 @@ import { POLICY_VERSION } from "@/lib/api/policy";
 import { TERMS_VERSION } from "@/lib/auth/terms";
 import { parseSignupPack } from "@/lib/packs/signup";
 import { readUtm, sourceLine } from "@/lib/site/utm";
+import { captchaTokenOf } from "@/lib/security/auth-captcha";
 
 // The input, error and result types live in lib/api/signup.ts so the screens import them from there.
 export type { SignUpError, SignUpInput, SignUpResult } from "@/lib/api/signup";
@@ -15,10 +16,10 @@ export interface SignUpAuth {
   signUp(args: {
     email: string;
     password: string;
-    options: { data: Record<string, string> };
+    options: { data: Record<string, string>; captchaToken?: string };
   }): Promise<{
     data: { user?: { identities?: unknown[] | null } | null } | null;
-    error: { code?: string; status?: number } | null;
+    error: { code?: string; status?: number; message?: string } | null;
   }>;
 }
 
@@ -85,6 +86,7 @@ export async function runSignUp(
       password,
       options: {
         data: { display_name: name, business_name: businessName, ...(businessType ? { business_type: businessType } : {}), terms_version: TERMS_VERSION, ...(raw.marketingOptIn === true ? { signup_marketing_opt_in: "1" } : {}), ...(versions ? { accepted_terms_version: versions.terms, accepted_privacy_version: versions.privacy } : {}), ...source },
+        ...(captchaTokenOf(raw.captchaToken) ? { captchaToken: captchaTokenOf(raw.captchaToken) } : {}),
       },
     });
   } catch {
@@ -106,6 +108,9 @@ export async function runSignUp(
       case "signup_disabled":
       case "email_provider_disabled":
         return { ok: false, error: "closed" };
+      // the captcha did not pass (AUTH_CAPTCHA and the owner's Supabase switch): "reload and try again, or continue with Google"
+      case "captcha_failed":
+        return { ok: false, error: "check" };
       default:
         return error.status === 429
           ? { ok: false, error: "too_many_signups" }

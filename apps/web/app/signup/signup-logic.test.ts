@@ -182,4 +182,13 @@ describe("the Terms and Privacy Policy versions the page showed (job CF)", () =>
       expect(await runSignUp(GOOD, d), code).toEqual({ ok: false, error: "closed" });
     }
   });
+
+  it("passes the form's captcha token to Supabase unused, and a captcha refusal is 'check' (AUTH_CAPTCHA)", async () => {
+    const { signUp, d } = deps({ signUp: async () => ({ data: null, error: { code: "captcha_failed", status: 400 } }) });
+    expect(await runSignUp({ ...GOOD, captchaToken: "0.token-from-widget" }, d)).toEqual({ ok: false, error: "check" });
+    expect(signUp.mock.calls[0][0].options.captchaToken).toBe("0.token-from-widget");
+    const plain = deps();
+    await runSignUp(GOOD, plain.d);
+    expect(plain.signUp.mock.calls[0][0].options).not.toHaveProperty("captchaToken");
+  });
 });

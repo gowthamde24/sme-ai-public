@@ -4,6 +4,7 @@ import { authLang, formWords } from "@/i18n/auth";
 import type { AuthFormState } from "@/lib/auth/form-state";
 import { padTo } from "@/lib/auth/otp";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { TOKEN_FIELD, authCaptcha, captchaTokenOf, isCaptchaRefusal } from "@/lib/security/auth-captcha";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** Every outcome of a well-formed request takes at least this long. */
@@ -25,9 +26,12 @@ export async function requestPasswordReset(
   const email = typeof raw === "string" ? raw.trim().toLowerCase() : "";
   if (!EMAIL.test(email) || email.length > 254)
     return { error: w["form.forgot.err"] };
+  const token = authCaptcha() ? captchaTokenOf(formData.get(TOKEN_FIELD)) : undefined;
   try {
     const supabase = await createSupabaseServerClient();
-    await supabase.auth.resetPasswordForEmail(email);
+    const { error } = (await (token ? supabase.auth.resetPasswordForEmail(email, { captchaToken: token }) : supabase.auth.resetPasswordForEmail(email))) ?? { error: null };
+    // a failed captcha is checked before any address is looked up, so saying it reveals nothing
+    if (isCaptchaRefusal(error)) return { error: w["form.err.captcha"] };
   } catch {
     // swallowed on purpose: the outcome must not depend on the address
   }

@@ -11,6 +11,8 @@ import { readEmailDelivery } from "@/lib/api/signup-delivery";
 import { maskedAddress, readSignupMail, SIGNUP_MAIL_COOKIE } from "@/lib/auth/signup-mail";
 import { signupBouncesScreens } from "@/lib/screens/flag";
 
+import { authCaptcha } from "@/lib/security/auth-captcha";
+
 import { resendConfirmationAction } from "./actions";
 import { ResendButton } from "./resend";
 
@@ -51,7 +53,7 @@ export default async function CheckEmailPage() {
       )}
       {email ? (
         <div className="mt-4 flex flex-col gap-3">
-          {failed ? null : <ResendButton words={{ again: t("checkemail.again"), sent: t("checkemail.again.sent"), wait: t("checkemail.again.wait"), fail: t("checkemail.again.fail") }} resend={resendConfirmationAction} />}
+          {failed ? null : <ResendButton words={{ again: t("checkemail.again"), sent: t("checkemail.again.sent"), wait: t("checkemail.again.wait"), fail: t("checkemail.again.fail"), check: t("checkemail.again.check") }} resend={resendConfirmationAction} captcha={authCaptcha()} />}
           <Link href="/signup" data-part="different" className={authLink}>
             {t("checkemail.different")}
           </Link>

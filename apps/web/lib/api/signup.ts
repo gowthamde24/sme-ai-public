@@ -15,7 +15,7 @@ export { SETUP_LANGUAGES } from "./account";
 export const SIGNUP_ERRORS = ["weak_password", "terms_required", "too_many_signups", "invalid"] as const;
 export type SignUpError = (typeof SIGNUP_ERRORS)[number];
 /** What the web itself can answer besides the API's four: "closed" (job DH: public sign-up is switched off, lib/auth/signup-open.ts). Not an API code, so it is not in SIGNUP_ERRORS (the contract's list). */
-export const WEB_SIGNUP_ERRORS = [...SIGNUP_ERRORS, "closed"] as const;
+export const WEB_SIGNUP_ERRORS = [...SIGNUP_ERRORS, "closed", "check"] as const; // "check": the captcha did not pass (AUTH_CAPTCHA, lib/security/auth-captcha.ts)
 export type WebSignUpError = (typeof WEB_SIGNUP_ERRORS)[number];
 
 export type SignUpInput = {
@@ -34,6 +34,8 @@ export type SignUpInput = {
   marketingOptIn?: boolean;
   /** the `utm_*` tags the person arrived with (lib/site/utm.ts); kept with the account only while SIGNUP_SOURCE is on */
   utm?: Record<string, string> | null;
+  /** The Turnstile token of the form (AUTH_CAPTCHA on): passed to the Auth server unused, as `captchaToken`. */
+  captchaToken?: string;
 };
 
 export type SignUpResult = { ok: true; next: "check-email" } | { ok: false; error: WebSignUpError };

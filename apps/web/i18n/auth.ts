@@ -41,7 +41,7 @@ export function authT(lang: Lang): AuthT {
 export const FORM_KEYS = [
   "form.signin.title", "form.email", "form.password", "form.password.show", "form.password.hide", "form.signin.submit", "form.forgot", "form.google",
   "form.notice.link", "form.notice.reset", "form.notice.provider", "form.notice.everywhere", "form.notice.nosignup",
-  "form.err.invalid", "form.err.check", "form.err.confirm", "form.err.wrong",
+  "form.err.invalid", "form.err.check", "form.err.captcha", "form.err.confirm", "form.err.wrong",
   "form.mfa.title", "form.mfa.lead", "form.mfa.label", "form.mfa.verify", "form.mfa.checking", "form.mfa.signout", "form.mfa.err", "form.mfa.wrong",
   "form.forgot.title", "form.forgot.lead", "form.forgot.send", "form.forgot.sending", "form.forgot.back", "form.forgot.err", "form.forgot.sent",
 ] as const;

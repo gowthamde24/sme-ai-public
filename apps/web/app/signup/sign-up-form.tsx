@@ -1,13 +1,15 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { Suspense, lazy, useRef, useState, useTransition } from "react";
 
 import { PasswordField } from "@/components/v2/auth/PasswordField";
 import { authAlert, authField, authForm, authHint, authLabel, authRow, authSubmit } from "@/components/v2/auth/ui";
 import type { SignUpInput, SignUpResult } from "@/lib/api/signup";
 
 import { MAX_PASSWORD, MIN_PASSWORD } from "@/lib/auth/password-policy";
+
+const Turnstile = lazy(() => import("@/components/v2/controls/Turnstile").then((m) => ({ default: m.Turnstile })));
 
 export type SignUpAction = (input: SignUpInput) => Promise<SignUpResult>;
 
@@ -18,10 +20,12 @@ export type SignUpWords = { email: string; password: string; passwordHint: strin
  * checklist step asks the real business name). The terms are not a tick box any more: the page says "By continuing you agree to the Terms and the Privacy Policy" under all three ways in, and `acceptTerms` here is
  * what pressing the button means (the versions shown are recorded, job CF). `action` is the server action `signUp`; a refusal shows the sentence of its error code. Success goes to "check your email".
  */
-export function SignUpForm({ action, words, businessType, policyVersions, utm }: { action: SignUpAction; words: SignUpWords; businessType: string; policyVersions?: { terms: string; privacy: string }; /** the utm_* tags the person arrived with (the server keeps them only while SIGNUP_SOURCE is on) */ utm?: Record<string, string> | null }) {
+export function SignUpForm({ action, words, businessType, policyVersions, utm, captcha = null }: { /** the Turnstile site key while AUTH_CAPTCHA is on */ captcha?: string | null; action: SignUpAction; words: SignUpWords; businessType: string; policyVersions?: { terms: string; privacy: string }; /** the utm_* tags the person arrived with (the server keeps them only while SIGNUP_SOURCE is on) */ utm?: Record<string, string> | null }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const token = useRef<string | null>(null);
+  const [tries, setTries] = useState(0);
   return (
     <form
       className={authForm}
@@ -31,11 +35,15 @@ export function SignUpForm({ action, words, businessType, policyVersions, utm }:
         setError(null);
         start(async () => {
           try {
-            const result = await action({ email: String(form.get("email") ?? "").trim(), password: String(form.get("password") ?? ""), businessType, acceptTerms: true, marketingOptIn: (document.getElementById("signup-marketing") as HTMLInputElement | null)?.checked === true, ...(policyVersions ? { policyVersions } : {}), ...(utm ? { utm } : {}) });
+            const result = await action({ email: String(form.get("email") ?? "").trim(), password: String(form.get("password") ?? ""), businessType, acceptTerms: true, ...(token.current ? { captchaToken: token.current } : {}), marketingOptIn: (document.getElementById("signup-marketing") as HTMLInputElement | null)?.checked === true, ...(policyVersions ? { policyVersions } : {}), ...(utm ? { utm } : {}) });
             if (result.ok) router.push(`/signup/${result.next}`);
-            else setError(words.errors[result.error] ?? words.errors.unknown);
+            else {
+              setError(words.errors[result.error] ?? words.errors.unknown);
+              setTries((n) => n + 1); // a token is good for one try
+            }
           } catch {
             setError(words.errors.unknown); // the server could not be reached: nothing was created
+            setTries((n) => n + 1);
           }
         });
       }}
@@ -49,6 +57,11 @@ export function SignUpForm({ action, words, businessType, policyVersions, utm }:
       </label>
       <PasswordField id="signup-password" className={authField} name="password" showLabel={words.showPassword} hideLabel={words.hidePassword} autoComplete="new-password" required minLength={MIN_PASSWORD} maxLength={MAX_PASSWORD} />
       <p className={authHint}>{words.passwordHint}</p>
+      {captcha ? (
+        <Suspense fallback={<div className="min-h-[65px]" />}>
+          <Turnstile siteKey={captcha} lang="en" onToken={(v) => (token.current = v)} again={tries} />
+        </Suspense>
+      ) : null}
       {error ? (
         <p role="alert" className={authAlert}>
           {error}
