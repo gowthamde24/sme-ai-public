@@ -42,7 +42,7 @@ All prices are plus 18 percent GST. [Change plan](/app/tenants/22222222-2222-222
 - Nothing is charged for the assistant's actions or answers.
 - Credits you add never expire.
 - If a payment is missed at the end, your account becomes read-only and your data is kept for 90 days.
-- New businesses get 100 credits free to start, about 20 minutes of calls.
+- New businesses get a free start: 30 credits with an e-mail, 50 once the phone is verified (about 10 minutes of calls).
 summary: Have a code?
 form:
 Code
