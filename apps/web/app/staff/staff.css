@@ -414,3 +414,7 @@ a.sc-tklink:hover { background: var(--sc-foot); }
   /* on a phone the menu is a row: the bar sits under the lit item */
   .sc-nav a[aria-current="page"] { box-shadow: inset 0 -3px 0 var(--sc-or); }
 }
+/* form pieces of the Launch, Promo codes and AI watch pages (named in components/v2/app/staff/console-forms.ts) */
+.sc-launch-label { display: block; margin-top: 8px; font-size: 13px; font-weight: 700; color: var(--sc-ink); }
+.sc-inline-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.sc-input.sc-reason-mini { width: 170px; max-width: 100%; }
