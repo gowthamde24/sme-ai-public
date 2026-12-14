@@ -76,6 +76,11 @@ describe("the pages' bodies", () => {
     expect(s).toContain("Show the numbers");
     expect(s).toContain('href="/staff/signups/csv?period=7d"');
     expect(s).toContain("No source is stored yet");
+    // a reel's sign-up (SIGNUP_SOURCE, planner 14 Dec): its one-line source shows on its row
+    const json = sampleSignupsJson(p, true) as { items: Record<string, unknown>[] };
+    json.items[0] = { ...json.items[0], source: "ig / reel / diwali" };
+    (json as Record<string, unknown>).by_source = [{ key: "ig / reel / diwali", count: 3 }];
+    expect(renderToStaticMarkup(<SignupsView data={parseSignups(json)} csvHref={null} />)).toContain("ig / reel / diwali");
     const f = renderToStaticMarkup(<FunnelView data={parseFunnel(sampleFunnelJson(p))} />);
     expect(f).toContain("Nobody is followed");
     const u = renderToStaticMarkup(<UsageView data={parseUsage(sampleUsageJson(p))} totalsOnly />);

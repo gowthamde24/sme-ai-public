@@ -32,6 +32,8 @@ export type SignUpInput = {
   policyVersions?: { terms: string; privacy: string };
   /** The person ticked the separate, UNTICKED box for news and offers (job DQ part 2). Only `true` counts; kept in the account's metadata until the first sign-in records it with the API (PUT /v1/me/consents/marketing, via "signup"). */
   marketingOptIn?: boolean;
+  /** the `utm_*` tags the person arrived with (lib/site/utm.ts); kept with the account only while SIGNUP_SOURCE is on */
+  utm?: Record<string, string> | null;
 };
 
 export type SignUpResult = { ok: true; next: "check-email" } | { ok: false; error: WebSignUpError };
