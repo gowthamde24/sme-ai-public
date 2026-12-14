@@ -18,3 +18,8 @@ export function loginHref(mode: boolean = websiteOnly(), appOrigin: string | und
   }
   return `${origin}/login`;
 }
+
+/** Where "Start free" leads after LAUNCH: the sign-up, on the app's own host in website mode (like Log in), else `/signup`. */
+export function signupHref(mode: boolean = websiteOnly(), appOrigin: string | undefined = process.env.SITE_APP_ORIGIN): string {
+  return loginHref(mode, appOrigin).replace(/\/login$/, "/signup");
+}

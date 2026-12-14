@@ -9,6 +9,7 @@ import { siteMetadata } from "@/lib/seo/site-metadata";
 import { isServed } from "@/lib/site/mode";
 import { resolveSite } from "@/lib/site/routes";
 import { chatAvailable } from "@/lib/site/whatsapp";
+import { siteLaunched } from "@/lib/launch/launch";
 
 import { readHealth } from "@/lib/public/health";
 
@@ -31,5 +32,5 @@ export async function SiteRoute({ segments }: { segments: string[] }) {
   if (!hit || !isServed(hit.target)) notFound();
   const jar = await cookies();
   const actions: SiteActions = { contactChat: prepareContactChat, quoteChat: prepareQuoteChat, chatAvailable: chatAvailable(), waitlist: joinWaitlist, talk: requestTalk, ...(hit.target.kind === "page" && hit.target.page === "status" ? { health: await readHealth() } : {}) };
-  return <SitePage lang={hit.lang} theme={readTheme(jar.get(THEME_COOKIE)?.value)} target={hit.target} actions={actions} />;
+  return <SitePage lang={hit.lang} theme={readTheme(jar.get(THEME_COOKIE)?.value)} target={hit.target} actions={actions} launched={await siteLaunched()} />;
 }

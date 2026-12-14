@@ -5,14 +5,15 @@ export const NAV = [
   { key: "support", label: "Support", href: "/staff/support" },
   { key: "money", label: "Money", href: "/staff/invoices" },
   { key: "contacts", label: "Contact requests", href: "/staff/contacts" },
-  { key: "early-access", label: "Early access requests", href: "/staff/early-access" },
+  { key: "early-access", label: "Waitlist", href: "/staff/early-access" },
   // the owner's analysis (13 Dec 2026, work order item 3): a group of its own in the menu; a viewer sees only these
   { key: "signups", label: "Sign-ups", href: "/staff/signups", group: "Analysis" },
   { key: "funnel", label: "Funnel", href: "/staff/funnel" },
   { key: "usage", label: "Usage & cost", href: "/staff/usage" },
   { key: "health", label: "Customer health", href: "/staff/health" },
   { key: "support-numbers", label: "Support numbers", href: "/staff/support-numbers" },
-  { key: "alerts", label: "Alerts", href: "/staff/alerts", group: "Admin" },
+  { key: "launch", label: "Launch", href: "/staff/launch", group: "Admin" },
+  { key: "alerts", label: "Alerts", href: "/staff/alerts" },
   { key: "team", label: "Team", href: "/staff/team" },
   { key: "compliance", label: "Compliance", href: "/staff/compliance" },
   { key: "audit", label: "Audit log", href: "/staff/audit" },
@@ -30,6 +31,6 @@ export function navOpen(key: NavKey, role: string): boolean {
   if (key === "usage") return role === "owner" || role === "finance";
   if (key === "health" || key === "support-numbers") return role === "owner" || role === "support";
   if (key === "team" || key === "audit") return role === "owner";
-  if (key === "alerts") return role === "owner" || role === "support";
+  if (key === "alerts" || key === "launch") return role === "owner" || role === "support";
   return true;
 }

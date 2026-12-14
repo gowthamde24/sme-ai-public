@@ -14,7 +14,7 @@ import { getCurrentPolicies, type CurrentPolicies } from "@/lib/api/policy";
 import { WEB_SIGNUP_ERRORS } from "@/lib/api/signup";
 import { MIN_PASSWORD } from "@/lib/auth/password-policy";
 import { dpdpScreens } from "@/lib/screens/flag";
-import { isSignupOpen } from "@/lib/auth/signup-open";
+import { signupOpen } from "@/lib/launch/launch";
 import { earlyAccess } from "@/lib/screens/flag";
 import { getAuthProviders, listPacks } from "@/lib/api/pack";
 import { readTemplates } from "@/lib/lead-desk/source";
@@ -71,7 +71,7 @@ function TermsLine({ text, termsLink, privacyLink }: { text: string; termsLink: 
 export default async function SignupPage({ searchParams }: PageProps<"/signup">) {
   const lang = await getLang();
   const t = signupT(lang);
-  if (!isSignupOpen()) return <SignupClosed lang={lang} />; // job DH: closed sign-up shows the note and the early-access address, and asks the API for nothing
+  if (!(await signupOpen())) return <SignupClosed lang={lang} />; // job DH: closed sign-up shows the note and the early-access address, and asks the API for nothing
   const query = await searchParams;
   // the business types and the ways to sign in come from the server (job CK); a server that cannot answer shows one plain sentence instead of an empty page
   const packs = await listPacks().catch(() => null);

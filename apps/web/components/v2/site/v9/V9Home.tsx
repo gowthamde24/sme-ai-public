@@ -19,15 +19,15 @@ import { WAITLIST_LANGS, WAITLIST_LANG_NAMES } from "@/lib/waitlist/types";
  * The home page of the public site (redesigned 11 Dec 2026 to the planner's brief, for visitors from an ad): phone first, one button label everywhere, and no input field until the button is pressed. Light only; its CSS
  * is design/v9.css, every rule under `.v9`.
  */
-export function V9Home({ t, lang, waitlist }: { t: SiteT; lang: SiteLang; /** the early-access action: when the waitlist is on, the button opens the form in a sheet (the contact page and the e-mail line stay as the ways without it) */ waitlist?: WaitlistAction }) {
+export function V9Home({ t, lang, waitlist, start }: { t: SiteT; lang: SiteLang; /** the early-access action: when the waitlist is on, the button opens the form in a sheet (the contact page and the e-mail line stay as the ways without it) */ waitlist?: WaitlistAction; /** after LAUNCH (14 Dec 2026): the sign-up address; every join button goes there and the waiting-list sheet is not drawn */ start?: string }) {
   // the sample calls are drawn only when the build has approved ones (lib/site/landing-samples.ts: SAMPLE_CALLS=1); the section on how they were made goes with them
   const samples = landingSamples();
   const hrefs = Object.fromEntries(shownLangs(lang).map((l) => [l, sitePath(l, { kind: "home" })]));
   return (
     <div className="v9">
-      <V9Hdr t={t} lang={lang} hrefs={hrefs} />
+      <V9Hdr t={t} lang={lang} hrefs={hrefs} start={start} />
       <main id="main">
-        <V9Hero t={t} lang={lang} />
+        <V9Hero t={t} lang={lang} start={start} />
         <V9Biz t={t} lang={lang} hear={samples.length > 0} />
         <V9LandingSamples t={t} lang={lang} />
         <V9How t={t} lang={lang} />
@@ -40,12 +40,12 @@ export function V9Home({ t, lang, waitlist }: { t: SiteT; lang: SiteLang; /** th
         <V9Guard t={t} />
         <V9Late t={t} />
         <V9Strip t={t} />
-        <V9Pricing t={t} lang={lang} />
+        <V9Pricing t={t} lang={lang} start={start} />
         <V9Faq t={t} />
-        <V9Band t={t} lang={lang} />
+        <V9Band t={t} lang={lang} start={start} />
       </main>
       <V9Ftr t={t} lang={lang} />
-      {hasWaitlist(waitlist) ? (
+      {hasWaitlist(waitlist) && !start ? (
         <EarlySheet
           title={t("v9.hero.5")}
           close={t("v9.sheet.close")}
@@ -60,7 +60,7 @@ export function V9Home({ t, lang, waitlist }: { t: SiteT; lang: SiteLang; /** th
         />
       ) : null}
       <AnimGateLazy />
-      <StickyBarLazy hear={null} join="#early-access" hearLabel={t("v9.v2.hear")} joinLabel={t("v9.hero.5")} />
+      <StickyBarLazy hear={null} join={start ?? "#early-access"} hearLabel={t("v9.v2.hear")} joinLabel={t("v9.hero.5")} />
     </div>
   );
 }
