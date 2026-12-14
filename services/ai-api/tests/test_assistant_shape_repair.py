@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 import logging
-from typing import Any
+from typing import Any, Literal
 
 import httpx
 import pytest
@@ -234,7 +234,7 @@ def test_a_kannada_or_hindi_reply_cut_off_by_the_cap_is_repaired_with_more_room_
 
 
 @pytest.mark.parametrize(("language", "question"), [("kn", "ಈ ವಾರ ಯಾರನ್ನು ಫಾಲೋ-ಅಪ್ ಮಾಡಬೇಕು, ಹೇಗೆ?"), ("hi", "इस हफ़्ते मुझे किसे फ़ॉलो-अप करना चाहिए, और कैसे?")])
-def test_a_second_cut_in_kannada_or_hindi_ends_in_the_plain_specific_sentence_in_that_language(language: str, question: str) -> None:
+def test_a_second_cut_in_kannada_or_hindi_ends_in_the_plain_specific_sentence_in_that_language(language: Literal["kn", "hi"], question: str) -> None:
     cut = Resp({"kind": "answer"}, stop="max_tokens")
     model = Model(LOOK, cut, cut)
     evs = run(model, question)
