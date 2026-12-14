@@ -403,6 +403,10 @@ def _dispatch(
     said: str | None = None,
 ) -> Outcome:
     """Decide the kind, tell the client first, then run the path."""
+    if words.is_outside_booking(body.text):   # a flight, a hotel, a ticket: not what this assistant does (14 Dec 2026, assistant matrix)
+        emit("intent", {"type": "intent", "kind": "business"})
+        logger.info("assistant turn: kind=business reason=outside_booking language=%s", language)
+        return runner.finish_with(Reply(words.OUTSIDE_BOOKING[language], language, "answer"), reply_id, emit)
     # job assistant-does-the-work A2: files dropped with the message: what each is and what to propose, decided by code (no model call); nothing is written before the plan's OK
     from app.assistant_work.enabled import enabled
 
@@ -463,10 +467,6 @@ def _dispatch(
                 return outcome
         # no Lead Finder here (a school, or switched off): the words are decided again without rule 0 and answered as they always were
         intent = classify(body.text, _previous_kind(last), find=False)
-    if words.is_outside_booking(body.text):   # a flight, a hotel, a ticket: not what this assistant does (14 Dec 2026, assistant matrix)
-        emit("intent", {"type": "intent", "kind": "business"})
-        logger.info("assistant turn: kind=business reason=outside_booking language=%s", language)
-        return runner.finish_with(Reply(words.OUTSIDE_BOOKING[language], language, "answer"), reply_id, emit)
     if words.is_call_prospects(body.text):   # Lead Finder prospects are never called (owner, 18 Nov 2026): a plain answer, no plan card, nothing queued
         emit("intent", {"type": "intent", "kind": "action"})
         logger.info("assistant turn: kind=action reason=prospect_no_call language=%s", language)
