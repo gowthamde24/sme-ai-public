@@ -32,6 +32,8 @@ export interface Ticket {
   assignee: string | null;
   businessName: string;
   subject: string;
+  /** minutes left to answer (negative = late); null unless the ticket waits for OUR answer (C1's business views, 13 Dec 2026) */
+  respondInMinutes?: number | null;
 }
 export interface TicketMessage {
   id: string;
@@ -49,6 +51,8 @@ export interface TicketThread extends Ticket {
   createdAt: string | null;
   lastMessageAt: string | null;
   messages: TicketMessage[];
+  /** "Open the business" starts with this reason (staff may change the words) */
+  reasonPrefill?: { code: string; text: string } | null;
 }
 export interface TicketList {
   items: Ticket[];
@@ -180,6 +184,7 @@ export function parseTicket(json: unknown): Ticket {
     assignee,
     businessName: str(o.business_name, "business_name", 200),
     subject: str(o.subject, "subject", 300),
+    ...(o.respond_in_minutes === undefined ? {} : { respondInMinutes: typeof o.respond_in_minutes === "number" && Number.isFinite(o.respond_in_minutes) ? Math.round(o.respond_in_minutes) : null }),
   };
 }
 
@@ -196,6 +201,9 @@ export function parseThread(json: unknown): TicketThread {
   const assignee = isRecord(o.assignee) ? o.assignee : null;
   return {
     ...base,
+    ...(isRecord(o.reason_prefill) && typeof o.reason_prefill.reason_code === "string" && typeof o.reason_prefill.reason_text === "string"
+      ? { reasonPrefill: { code: o.reason_prefill.reason_code.slice(0, 40), text: o.reason_prefill.reason_text.slice(0, 300) } }
+      : {}),
     assigneeId: assignee && typeof assignee.id === "string" ? assignee.id : null,
     createdAt: maybe(o.created_at, (d) => iso(d, "created_at")),
     lastMessageAt: maybe(o.last_message_at, (d) => iso(d, "last_message_at")),
