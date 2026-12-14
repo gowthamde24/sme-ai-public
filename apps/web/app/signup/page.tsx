@@ -110,7 +110,7 @@ export default async function SignupPage({ searchParams }: PageProps<"/signup">)
         <h1 className={authH1}>{t("signup.pack.title")}</h1>
         <p className={authLead}>{t("signup.pack.sub")}</p>
         {earlyAccess() ? <p role="note" data-part="early-access" className="mb-4 rounded-lg border border-line bg-surface-2 px-4 py-3 text-base font-semibold">{t("signup.early")}</p> : null}
-        <SignupTypePicker groups={groups} words={typeWords(t)} otherId={allPacks.some((p) => p.packId === OTHER_TYPE) ? OTHER_TYPE : null} carry={utmQuery(utm)} />
+        <SignupTypePicker groups={groups} words={typeWords(t)} quick={{ what: t("setup.q.what"), hint: t("setup.q.hint"), picked: t("setup.q.picked"), picks: t("setup.q.picks"), more: t("setup.q.more"), fewer: t("setup.q.fewer") }} next={t("setup.submit")} otherId={allPacks.some((p) => p.packId === OTHER_TYPE) ? OTHER_TYPE : null} carry={utmQuery(utm)} />
         <p className={`${authHint} mt-6`}>
           {t("signup.have")}{" "}
           <Link href="/login" className={authLink}>
