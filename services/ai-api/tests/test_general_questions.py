@@ -14,7 +14,7 @@ from typing import Any
 import pytest
 
 from app.assistant import prompts
-from app.assistant.language import COULD_NOT_ANSWER
+from app.assistant.language import COULD_NOT_ANSWER, SHAPE_FAILED_PLAIN
 from app.turns.intent import classify, is_identity_question, normalise
 from app.turns.words import ABOUT_ASSISTANT, IDENTITY_ANSWER, about_words
 from tests.test_ea_turns import done, events, text_of, turn, world
@@ -75,7 +75,7 @@ def test_an_unreadable_reply_is_repaired_once_and_then_ends_in_the_plain_sentenc
     client, llm, _, _ = world(cut, cut)
     evs = events(turn(client, "how many enquiries today?", language="te"))
     assert len(llm.requests) == 2, "one repair attempt at most"
-    assert text_of(evs) == COULD_NOT_ANSWER["te"] and "క్షమించండి" not in text_of(evs)
+    assert text_of(evs) == SHAPE_FAILED_PLAIN["te"] and "క్షమించండి" not in text_of(evs) and text_of(evs) != COULD_NOT_ANSWER["te"]
     assert any("three short sentences" in b.text for b in llm.requests[1].blocks), "the repair asks for a short answer"
 
 

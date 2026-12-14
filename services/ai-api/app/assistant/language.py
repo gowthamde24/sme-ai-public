@@ -200,6 +200,37 @@ COULD_NOT_ANSWER: dict[Language, str] = {
     "mr": "आत्ता हे पूर्ण करता आलं नाही. कृपया पुन्हा पाठवा, किंवा थोडं वेगळं सांगा.",
 }
 
+# 14 Dec 2026 (the owner's live talk ended in the general sentence above after a plain "just book the visit"): when the assistant's reply could not be read even after the one repair, the person gets a sentence that says
+# what happened and what to do NEXT, never the general one. Three cases: a visit was being asked for (nothing is booked; Visits is where to add it); a draft was made (it is below, check it); anything else (one thing at a
+# time). Spoken Telugu with English business words, as the owner's own lines; the other languages are drafts for a native reader to check.
+SHAPE_FAILED_VISIT: dict[Language, str] = {
+    "en": "I couldn't book that visit just now, so nothing is booked. Add it in Visits yourself, or send me the customer's name, the day and the time in one message and I will try again.",
+    "te": "ఆ visit ఇప్పుడు book చేయలేకపోయాను, ఏమీ book కాలేదు. Visits లో మీరే add చేయండి, లేదా customer పేరు, రోజు, సమయం ఒకే message లో చెప్పండి, మళ్ళీ try చేస్తాను.",
+    "hi": "मैं वह visit अभी book नहीं कर पाया, इसलिए कुछ book नहीं हुआ। Visits में खुद जोड़ दीजिए, या ग्राहक का नाम, दिन और समय एक ही संदेश में बताइए, मैं फिर कोशिश करता हूँ।",
+    "kn": "ಆ visit ಈಗ book ಮಾಡಲು ಆಗಲಿಲ್ಲ, ಏನೂ book ಆಗಿಲ್ಲ. Visits ನಲ್ಲಿ ನೀವೇ ಸೇರಿಸಿ, ಅಥವಾ ಗ್ರಾಹಕರ ಹೆಸರು, ದಿನ, ಸಮಯವನ್ನು ಒಂದೇ ಸಂದೇಶದಲ್ಲಿ ಹೇಳಿ, ಮತ್ತೆ ಪ್ರಯತ್ನಿಸುತ್ತೇನೆ.",
+    "ta": "அந்த visit-ஐ இப்போது book செய்ய முடியவில்லை, எதுவும் book ஆகவில்லை. Visits இல் நீங்களே சேர்க்கலாம், அல்லது வாடிக்கையாளர் பெயர், நாள், நேரத்தை ஒரே செய்தியில் சொல்லுங்கள், மீண்டும் முயல்கிறேன்.",
+    "ml": "ആ visit ഇപ്പോൾ book ചെയ്യാൻ കഴിഞ്ഞില്ല, ഒന്നും book ആയിട്ടില്ല. Visits ൽ നിങ്ങൾക്കു തന്നെ ചേർക്കാം, അല്ലെങ്കിൽ ഉപഭോക്താവിന്റെ പേര്, ദിവസം, സമയം എന്നിവ ഒറ്റ സന്ദേശത്തിൽ പറയൂ, ഞാൻ വീണ്ടും ശ്രമിക്കാം.",
+    "mr": "ती visit आत्ता book करता आली नाही, त्यामुळे काहीही book झालेलं नाही. Visits मध्ये तुम्ही स्वतः जोडा, किंवा ग्राहकाचं नाव, दिवस आणि वेळ एकाच संदेशात सांगा, मी पुन्हा प्रयत्न करतो.",
+}
+SHAPE_FAILED_DRAFTS: dict[Language, str] = {
+    "en": "I got part of this ready but couldn't write the answer. Look at the card below, confirm or change it, and tell me what is still left.",
+    "te": "కొంత సిద్ధం చేశాను కానీ జవాబు రాయలేకపోయాను. కింద card చూసి confirm చేయండి లేదా మార్చండి, ఇంకా ఏం మిగిలిందో చెప్పండి.",
+    "hi": "मैंने इसका कुछ हिस्सा तैयार किया, पर जवाब नहीं लिख पाया। नीचे का कार्ड देखिए, पक्का कीजिए या बदलिए, और बताइए कि और क्या बाकी है।",
+    "kn": "ಸ್ವಲ್ಪ ಸಿದ್ಧಪಡಿಸಿದ್ದೇನೆ ಆದರೆ ಉತ್ತರ ಬರೆಯಲು ಆಗಲಿಲ್ಲ. ಕೆಳಗಿನ ಕಾರ್ಡ್ ನೋಡಿ, confirm ಮಾಡಿ ಅಥವಾ ಬದಲಿಸಿ, ಇನ್ನೇನು ಉಳಿದಿದೆ ಹೇಳಿ.",
+    "ta": "கொஞ்சம் தயார் செய்தேன், ஆனால் பதிலை எழுத முடியவில்லை. கீழே உள்ள அட்டையைப் பார்த்து உறுதிப்படுத்துங்கள் அல்லது மாற்றுங்கள், மீதம் என்ன என்று சொல்லுங்கள்.",
+    "ml": "കുറച്ച് തയ്യാറാക്കി, പക്ഷേ മറുപടി എഴുതാൻ കഴിഞ്ഞില്ല. താഴെയുള്ള കാർഡ് നോക്കി ഉറപ്പിക്കൂ അല്ലെങ്കിൽ മാറ്റൂ, ബാക്കി എന്താണെന്ന് പറയൂ.",
+    "mr": "थोडं तयार केलं, पण उत्तर लिहिता आलं नाही. खालचं कार्ड बघा, पक्कं करा किंवा बदला, आणि अजून काय बाकी आहे ते सांगा.",
+}
+SHAPE_FAILED_PLAIN: dict[Language, str] = {
+    "en": "I couldn't answer that in one go. Ask me one thing at a time, and give the customer's name if it is about a customer.",
+    "te": "ఇది ఒకేసారి చెప్పలేకపోయాను. ఒక్కో విషయమే అడగండి, customer గురించి అయితే పేరు కూడా చెప్పండి.",
+    "hi": "मैं इसका जवाब एक बार में नहीं दे पाया। एक बार में एक ही बात पूछिए, और ग्राहक के बारे में हो तो उसका नाम भी बताइए।",
+    "kn": "ಇದಕ್ಕೆ ಒಂದೇ ಬಾರಿ ಉತ್ತರಿಸಲು ಆಗಲಿಲ್ಲ. ಒಂದು ಬಾರಿಗೆ ಒಂದೇ ವಿಷಯ ಕೇಳಿ, ಗ್ರಾಹಕರ ಬಗ್ಗೆ ಆದರೆ ಅವರ ಹೆಸರನ್ನೂ ಹೇಳಿ.",
+    "ta": "இதற்கு ஒரே தடவையில் பதில் சொல்ல முடியவில்லை. ஒரு தடவைக்கு ஒரு விஷயம் மட்டும் கேளுங்கள், வாடிக்கையாளரைப் பற்றி என்றால் பெயரையும் சொல்லுங்கள்.",
+    "ml": "ഇതിന് ഒറ്റയടിക്ക് മറുപടി പറയാൻ കഴിഞ്ഞില്ല. ഒരു സമയം ഒരു കാര്യം മാത്രം ചോദിക്കൂ, ഉപഭോക്താവിനെക്കുറിച്ചാണെങ്കിൽ പേരും പറയൂ.",
+    "mr": "याचं उत्तर एकदम देता आलं नाही. एका वेळी एकच गोष्ट विचारा, आणि ग्राहकाबद्दल असेल तर त्याचं नावही सांगा.",
+}
+
 # owner decision 1 Nov 2026: a question about the money that is held or pending, when nothing is, is answered in these words, not with the general "nothing to show yet". The Telugu is the owner's own;
 # a native reader of the other languages should check them.
 NO_MONEY_PENDING: dict[Language, str] = {

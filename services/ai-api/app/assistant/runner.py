@@ -59,6 +59,9 @@ from app.assistant.language import (
     NO_RECORD_HELP,
     PLAIN_WORDS,
     SEE_CARDS,
+    SHAPE_FAILED_DRAFTS,
+    SHAPE_FAILED_PLAIN,
+    SHAPE_FAILED_VISIT,
     WAITING_ALSO,
     WEB_SOURCES,
     Language,
@@ -307,6 +310,7 @@ class AssistantRunner:
                     notes_handle=notes_handle,
                     address_as=self.address_as,
                     region=self._region(language),
+                    force_final="shape" in repaired,
                 )
                 llm = self._pick(request)
                 self._db.reserve_cost(
@@ -399,7 +403,10 @@ class AssistantRunner:
                     if status != "ok":
                         notes = (prompts.NOTE_TOOL_REFUSED,)
 
-                verdict = self._judge(response.structured, language, repaired, turn, searched=len(results) > tools_before)
+                shape = self._shape_fault(response)
+                if shape is not None:
+                    self._note_shape(turn, shape[1])
+                verdict = self._judge(response.structured, language, repaired, turn, searched=len(results) > tools_before, shape_note=shape[0] if shape else prompts.NOTE_REPAIR_SHAPE)
                 if isinstance(verdict, Reply) and verdict.kind == "refusal":
                     # the model says it cannot help. If a hidden group could have helped, ask once more with every tool offered (the one retry; its model call is counted like any other)
                     missed = (
@@ -422,11 +429,11 @@ class AssistantRunner:
                     if "shape" in repaired:
                         break
                     repaired.add("shape")
-                    notes = (*notes, prompts.NOTE_REPAIR_SHAPE)
+                    notes = (*notes, shape[0] if shape else prompts.NOTE_REPAIR_SHAPE)
             # no acceptable reply: a fixed one, in the owner's language, with whatever drafts were made
             self._note_fallback(turns, repaired)
             # no usable reply at all (blank or unreadable, still so after the one repair): the could-not-answer sentence. A reply the checks refused (no source, a made-up amount) keeps the kind "nothing found".
-            text = self._nothing(language) if "shape" not in repaired or self._money_pending_none() else COULD_NOT_ANSWER[language]
+            text = self._nothing(language) if "shape" not in repaired or self._money_pending_none() else self._shape_failed_words(language, question, history)
             fallback = Reply(text, language, "answer" if self._money_pending_none() else "refusal", [], list(self._state.drafts))
             if "money" in repaired and not self._money_pending_none():
                 # an amount no tool returned, still there after the ONE retry: say so at once in fixed words (owner, 15 Nov 2026), never a third model call
@@ -466,6 +473,7 @@ class AssistantRunner:
                 raise RunExpired
             notes: tuple[str, ...] = ()
             unusable = False   # the model gave nothing readable (or a blank answer) twice
+            shape_repair = False   # the second call is the repair of a reply that was not in shape: the model must use the `reply` tool
             for turn in (1, 2):
                 turns = turn
                 self._guard()
@@ -483,13 +491,17 @@ class AssistantRunner:
                     owner_notes=owner_notes,
                     address_as=self.address_as,
                     region=self._region(language),
+                    force_final=shape_repair,
                 )
                 response = self._complete(request, f"usage-{turn}", language)
                 try:
                     final = prompts.ChatReply.model_validate(prompts.coerce_reply(prompts.ChatReply, response.structured, language))
                 except ValidationError:
+                    shape = self._shape_fault(response)
+                    if shape is not None:
+                        self._note_shape(turn, shape[1])
                     if turn == 1:
-                        notes = (prompts.NOTE_REPAIR_SHAPE,)
+                        notes, shape_repair = (shape[0] if shape else prompts.NOTE_REPAIR_SHAPE,), True
                         continue
                     unusable = True
                     break
@@ -506,7 +518,7 @@ class AssistantRunner:
                     return self._finish(Reply(NOTHING_DONE.get(language, NOTHING_DONE["en"]), language, "answer"), message_id, emit, turns)
                 return self._finish(Reply(final.answer.strip(), language, final.kind), message_id, emit, turns)
             self._note_fallback(turns, set())
-            return self._finish(Reply(COULD_NOT_ANSWER[language] if unusable else PLAIN_WORDS[language], language, "refusal" if unusable else "clarify"), message_id, emit, turns, status="failed", code="invalid_output")
+            return self._finish(Reply(self._shape_failed_words(language, question, history) if unusable else PLAIN_WORDS[language], language, "refusal" if unusable else "clarify"), message_id, emit, turns, status="failed", code="invalid_output")
         except _Stop as stop:
             return self._stopped(stop, language, message_id, emit, turns)
         except AgentDbError as exc:
@@ -577,6 +589,39 @@ class AssistantRunner:
         except Exception as exc:  # noqa: BLE001 - the reply must still be spoken
             logger.warning("assistant run %s: a price question could not be written down: %s", self._ctx.run_id, exc.__class__.__name__)
 
+    @staticmethod
+    def _shape_fault(response: Any) -> tuple[str, str] | None:
+        """Why a model call ended WITHOUT a usable `reply`: (the fixed repair note that says what went wrong, closed words for the log), or None when it did give one or asked for tools (a tool turn). The words are
+        the stop reason, whether plain text was written, whether the reply tool was called, which of ITS field names came back and what was wrong with the answer: never any text the model wrote."""
+        structured = response.structured
+        if structured is None and response.tool_calls:
+            return None
+        stop = getattr(response, "stop", "") or "-"
+        wrote = "yes" if getattr(response, "wrote_text", False) else "no"
+        if structured is None:
+            words = f"stop={stop} text={wrote} reply_tool=no"
+            note = prompts.NOTE_REPAIR_CUT_OFF if stop == "max_tokens" else (prompts.NOTE_REPAIR_NO_TOOL if wrote == "yes" else prompts.NOTE_REPAIR_SHAPE)
+            return note, words
+        answer = structured.get("answer")
+        if isinstance(answer, str) and answer.strip():
+            return None
+        problem = "missing" if "answer" not in structured else ("blank" if isinstance(answer, str) else "not_text")
+        known = ",".join(sorted(k for k in structured if k in prompts.FinalReply.model_fields)) or "-"
+        words = f"stop={stop} text={wrote} reply_tool=yes fields={known} other_fields={sum(1 for k in structured if k not in prompts.FinalReply.model_fields)} answer={problem}"
+        return (prompts.NOTE_REPAIR_CUT_OFF if stop == "max_tokens" else prompts.NOTE_REPAIR_SHAPE), words
+
+    def _note_shape(self, turn: int, words: str) -> None:
+        logger.warning("assistant run %s: turn %d gave no usable reply (%s)", self._ctx.run_id, turn, words)
+
+    def _shape_failed_words(self, language: Language, question: str, history: list[dict[str, Any]]) -> str:
+        """What is said when the model never gave a usable reply, even after the one repair: a plain sentence that says what to do next, never the general "could not finish". If a draft was made, say that and
+        point to it; if the question was about a visit, say the visit was not booked and where to add it; else ask for one thing at a time."""
+        if self._state.drafts:
+            return SHAPE_FAILED_DRAFTS[language]
+        if any(router.wants_visits(t) for t in (question, *(str(h.get("body") or "") for h in history))):
+            return SHAPE_FAILED_VISIT[language]
+        return SHAPE_FAILED_PLAIN[language]
+
     def _note_fallback(self, turns: int, repaired: set[str]) -> None:
         """A run that ends in the fixed reply says WHY in the log: how many turns it used and which repairs were asked for (closed words only; no text of the answer)."""
         logger.warning(
@@ -645,6 +690,7 @@ class AssistantRunner:
         turn: int = MAX_TURNS,
         *,
         searched: bool = False,
+        shape_note: str = prompts.NOTE_REPAIR_SHAPE,
     ) -> Reply | str | None:
         """A Reply that may be shown, a fixed repair note to send back (once per kind), or None when there is no reply yet."""
         if structured is None:
@@ -652,7 +698,7 @@ class AssistantRunner:
         try:
             final = prompts.FinalReply.model_validate(prompts.coerce_reply(prompts.FinalReply, structured, language))
         except ValidationError:
-            return self._once("shape", prompts.NOTE_REPAIR_SHAPE, repaired)
+            return self._once("shape", shape_note, repaired)
         # the owner is not a programmer: an answer that names a tool, a function or an internal field is replaced, whatever else is right or wrong with it
         leaks = leaked_names(final.answer)
         if leaks:

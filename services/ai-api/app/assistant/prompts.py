@@ -221,6 +221,7 @@ def build_chat_request(
     max_output_tokens: int | None = None,
     address_as: str = "",
     region: str = "neutral",
+    force_final: bool = False,
 ) -> LlmRequest:
     """One tool-free request (job EA). Our policy is the SYSTEM block; the person's message a TRUSTED line; the earlier lines of the chat and the owner's own notes DATA between the random delimiter."""
     if not re.fullmatch(r"[0-9a-f]{6,64}", delimiter):
@@ -245,7 +246,7 @@ def build_chat_request(
     # Telugu and the other Indian scripts cost several times the tokens of English for the same sentences: a short paragraph in Telugu ran into 900 tokens, the reply tool call was cut off and the owner got the fixed
     # "could not put that into clear words" sentence (a staging check, 30 Oct 2026). So those languages get a larger budget; the prompt still asks for a short answer.
     budget = max_output_tokens if max_output_tokens is not None else (CHAT_TOKENS_EN if language == "en" else CHAT_TOKENS_INDIAN)
-    return LlmRequest(blocks=tuple(blocks), tools=(), max_output_tokens=budget, task_class=CHAT_TASK_CLASS, final_result=CHAT_REPLY)
+    return LlmRequest(blocks=tuple(blocks), tools=(), max_output_tokens=budget, task_class=CHAT_TASK_CLASS, final_result=CHAT_REPLY, force_final=force_final)
 
 
 NOTES_CLAUSE = (
@@ -285,6 +286,8 @@ NOTE_REPAIR_LANGUAGE = "Your last reply was not written in the language of the o
 NOTE_REPAIR_SOURCES = "Your last answer cited no tool result. Cite the handles it rests on, or say you could not find it."
 NOTE_REPAIR_MONEY = "Your last answer contained an amount no tool returned. Use only amounts exactly as the tools gave them."
 NOTE_REPAIR_SHAPE = "Your last reply was cut off or was not in the required shape. Use the `reply` tool again, and keep the answer to three short sentences."
+NOTE_REPAIR_CUT_OFF = "Your last reply was cut off before it was finished. Use the `reply` tool again and keep the answer to two short sentences."
+NOTE_REPAIR_NO_TOOL = "Your last message was plain text, so it was not delivered. Put the whole answer in the `reply` tool, in two or three short sentences, and say plainly what you could not do."
 NOTE_REPAIR_COMPLETE = "Your last answer left out some of the things that are waiting for the owner. Name every one of them and cite each."
 NOTE_MORE_TOOLS = "More tools are available now (the catalogue and the store visits). If one of them can do what was asked, use it; otherwise answer as before."
 NOTE_TOOL_REFUSED = "A tool call was refused (an unknown tool, or arguments that are not allowed). Do not retry it; tell the owner you cannot do that."
@@ -294,6 +297,8 @@ FIXED_NOTES = frozenset(
         NOTE_REPAIR_SOURCES,
         NOTE_REPAIR_MONEY,
         NOTE_REPAIR_SHAPE,
+        NOTE_REPAIR_CUT_OFF,
+        NOTE_REPAIR_NO_TOOL,
         NOTE_REPAIR_COMPLETE,
         NOTE_TOOL_REFUSED,
         NOTE_MORE_TOOLS,
@@ -348,8 +353,9 @@ def build_request(
     notes_handle: str | None = None,
     address_as: str = "",
     region: str = "neutral",
+    force_final: bool = False,
 ) -> LlmRequest:
-    """`offered`: the names of the tools to describe to the model (job BB: the router decides once per question; None = every tool, for tests). `widened`: the safety net (job BD) has offered every tool."""
+    """`force_final`: the repair of a reply that was not in shape: the model must answer with the `reply` tool (no plain text, no other tool). `offered`: the names of the tools to describe to the model (job BB: the router decides once per question; None = every tool, for tests). `widened`: the safety net (job BD) has offered every tool."""
     if not re.fullmatch(r"[0-9a-f]{6,64}", delimiter):
         raise ValueError("the delimiter must be a random hex string")
     for note in notes:
@@ -387,6 +393,7 @@ def build_request(
         max_output_tokens=max_output_tokens,
         task_class=TASK_CLASS,
         final_result=FINAL_REPLY,
+        force_final=force_final,
     )
 
 

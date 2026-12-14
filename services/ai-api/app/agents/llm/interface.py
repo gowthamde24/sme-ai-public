@@ -69,6 +69,9 @@ class LlmRequest:
     final_result: ToolSpec | None = None
     # pictures and PDFs to read (job EC); only a client with `supports_attachments` may get some
     attachments: tuple[Attachment, ...] = ()
+    # a repair turn: the model MUST answer with `final_result` (a provider that can force a tool
+    # does; plain text or another tool is then impossible). Off for every ordinary call.
+    force_final: bool = False
 
 
 @dataclass(frozen=True)
@@ -92,6 +95,11 @@ class LlmResponse:
     tool_calls: tuple[ToolCall, ...]
     structured: dict[str, Any] | None
     usage: Usage
+    # How the call ended, in closed words only (never text): "end_turn", "tool_use",
+    # "max_tokens" (the answer was cut off), "refusal", "other", or "" when not said.
+    stop: str = ""
+    # the model also wrote plain text (which is never data); only the fact is kept
+    wrote_text: bool = False
 
 
 class LlmClient(Protocol):
