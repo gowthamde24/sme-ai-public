@@ -127,3 +127,26 @@ async def test_without_the_situation_switch_the_loop_says_only_neutral_lines() -
 def test_the_live_talk_has_one_second_in_all_three_places_and_the_phone_keeps_its_own() -> None:
     assert fillers.BROWSER_FILLER_AFTER_MS == 1000 == Limits().filler_after_ms == Settings(api_env="development").browser_voice_filler_after_ms
     assert CALL_FILLER_AFTER_MS == 2200
+
+
+def test_the_rendered_situation_clips_are_all_there_with_the_words_of_their_group_and_are_not_silent() -> None:
+    """The index lists, per voice, one clip for every line of its language's request and question groups; each file exists and has sound (a render that failed would leave a silent or tiny file)."""
+    import array
+    import json
+
+    directory = fillers.BANK_DIR
+    index = json.loads((directory / "index.json").read_text(encoding="utf-8"))
+    seen = 0
+    for voice, entry in index.items():
+        grouped = {line["text"]: line for line in entry["lines"] if line.get("group")}
+        want = {t: g for g in (ACK, LOOK) for t in group_lines(entry["language"], g)}
+        if not grouped and not want:
+            continue   # a voice of a language that keeps its old lines
+        assert {t: line["group"] for t, line in grouped.items()} == want, voice
+        for text, line in grouped.items():
+            samples = array.array("h")
+            raw = (directory / line["file"]).read_bytes()
+            samples.frombytes(raw[: len(raw) // 2 * 2])
+            assert 0.2 <= len(samples) / 24000 <= 4.0 and max(abs(s) for s in samples) > 1500, (voice, text)
+            seen += 1
+    assert seen == 210
