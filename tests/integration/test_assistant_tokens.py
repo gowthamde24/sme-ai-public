@@ -49,12 +49,12 @@ PATH_QUESTIONS: dict[str, dict[str, str]] = {
 # The base and visits ceilings are raised to those numbers + about 3%; whether `get_figures` should be routed like the catalogue tools (only for fees, dues and trips) is the owner's call, see night-report.md.
 # 1 Nov 2026: the zero rule ("never read out a zero", ~31 tokens in every call, ~62 a question of two calls) is the owner's: all four ceilings go up by 70 a question and 40 a call (the rule cost, measured).
 # 14 Nov 2026 (owner prompt A): every call carries the owner-voice block (app/assistant/voice.py, compact, about 180 estimated tokens), so each ceiling is raised by that: 200 a call, 400 a question
-# 14 Dec 2026: the answer-first reply form and the length rule are in every call (about 140 tokens, measured: base/today 4,270): every question ceiling +200, every call ceiling +60
+# 14 Dec 2026: the answer-first reply form and the length rule are in every call (about 140 tokens, measured: base/today 4,270): every question ceiling +200, every call ceiling +120 (measured 2,352 on base/today)
 PATH_CEILINGS: dict[str, tuple[int, int]] = {
-    "base": (4330, 2340),
-    "catalogue": (4450, 2400),
-    "visits": (4350, 2350),
-    "both": (4620, 2480),
+    "base": (4330, 2400),
+    "catalogue": (4450, 2460),
+    "visits": (4350, 2410),
+    "both": (4620, 2540),
 }
 
 
