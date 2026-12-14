@@ -54,6 +54,7 @@ PUBLIC_RULES: tuple[PublicRule, ...] = (
     # the three public forms: ATTEMPTS a minute from one address. Our web server posts every visitor's form from its own address, so this is roomy; the hour's allowances are in the route (app/dpdp/runtime.py)
     PublicRule("grievance", "/v1/privacy/grievance", True, 60),
     PublicRule("waitlist", "/v1/public/waitlist", True, 60),
+    PublicRule("launch", "/v1/public/launch", True, 600),   # the websites' sign-up buttons ask every few seconds, from a few server addresses; the answer is cached 15 seconds
     PublicRule("turnstile_verify", "/v1/public/turnstile/verify", True, 300),   # the web asks for every checked form: one address (the web server) for all visitors, so a roomy 300 a minute; each person has 60 in the route
     PublicRule("contact", "/v1/public/contact", True, 60),   # the "Talk to us" form
     PublicRule("signup_email_delivery", "/v1/signup/email-delivery", True, 30),   # the check-your-e-mail page (no session yet); 5 an hour per address is in the route
