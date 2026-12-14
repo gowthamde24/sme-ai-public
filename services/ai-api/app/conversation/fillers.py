@@ -49,7 +49,72 @@ def bank_lines(language: str, gender: str = "female") -> tuple[str, ...]:
     return MALE_BANK_LINES.get(language, BANK_LINES[language]) if gender == "male" else BANK_LINES[language]
 BANK_DIR = Path(__file__).parent / "data" / "fillers"
 BANK_INDEX = BANK_DIR / "index.json"
-BROWSER_FILLER_AFTER_MS = 800   # the default of BROWSER_VOICE_FILLER_AFTER_MS (31 Oct 2026: a filler only when the wait is real; 15 Nov: 800, so a slow data turn is audible in under 1.5 s)
+# the default of BROWSER_VOICE_FILLER_AFTER_MS, for the live talk, for EVERY situation group (31 Oct 2026: a filler only when the wait is real; 15 Nov: 800; owner, 14 Dec 2026: 1000, "when the answer is one second
+# late"). browser_voice/limits.py and the setting in config.py carry the same number (tests/test_or_fillers.py keeps the three equal). The phone has its own (call_session.CALL_FILLER_AFTER_MS) and is not changed.
+BROWSER_FILLER_AFTER_MS = 1000
+
+# 14 Dec 2026 (owner): the live talk's filler is chosen by the situation, not one fixed "one moment". The situation is read from what the owner SAID, because the filler plays before the answer exists (a line
+# that says something is done, or sorry, cannot be chosen before it is true). Three groups: ACK (a request to do something: "సరే అండీ"), LOOK (a question that needs a look: "చూస్తాను"), and the lines every
+# voice already had (no group: the neutral "one moment"; the phone uses only those). A few variants each, and the bank never says the same line twice in a row. Telugu, Hindi, Kannada and English first; the
+# other languages keep their old lines. No line addresses the owner by gender (the Hindi lines are the neutral "-te hain" forms, the same for a man's and a woman's voice; app/agents/register/address.py).
+# The Telugu lines are spoken Telugu with English business words, in the owner's own style; the others are drafts for a native reader.
+ACK = "ack"
+LOOK = "look"
+GROUP_LINES: dict[str, dict[str, tuple[str, ...]]] = {
+    "en": {ACK: ("Sure.", "Okay, on it.", "Alright."), LOOK: ("Let me check.", "Let me have a look.", "One moment, checking.")},
+    "te": {ACK: ("సరే అండీ.", "అలాగే అండీ.", "సరేనండీ, చేస్తాను."), LOOK: ("చూస్తాను అండీ.", "ఒక్క నిమిషం అండీ, చూస్తాను.", "చూసి చెప్తాను అండీ.")},
+    "hi": {ACK: ("ठीक है जी।", "जी, ज़रूर।", "जी, बिल्कुल।"), LOOK: ("एक मिनट जी, देखते हैं।", "ज़रा देखते हैं जी।", "एक सेकंड, चेक करते हैं।")},
+    "kn": {ACK: ("ಸರಿ.", "ಆಯ್ತು.", "ಆಯ್ತು, ಮಾಡ್ತೀನಿ."), LOOK: ("ನೋಡ್ತೀನಿ.", "ಒಂದು ನಿಮಿಷ, ನೋಡ್ತೀನಿ.", "ಸ್ವಲ್ಪ ಇರಿ, ನೋಡ್ತೀನಿ.")},
+}
+# what the owner said -> the group. An action word wins over a question (so "can you book the visit?" is a request); no match is the neutral line.
+_ACK_WORDS = (
+    r"\b(book|send|call|add|create|make|change|set|cancel|remind|schedule|reschedule|message|forward|share|save|delete|remove|update|mark|fix|arrange|confirm|draft|write)\b",
+    "చేయండి", "చెయ్యండి", "చేయి", "చెయ్యి", "పంపండి", "పంపు", "బుక్", "యాడ్", "కాల్", "చేర్చండి", "మార్చండి", "రాయండి", "వెయ్యండి", "పెట్టండి", "చెప్పండి",
+    "करो", "कीजिए", "करें", "भेजो", "भेजें", "बुक", "जोड़", "बदल", "लिखो", "कॉल करो", "बना",
+    "ಮಾಡಿ", "ಕಳುಹಿಸಿ", "ಬುಕ್", "ಸೇರಿಸಿ", "ಬದಲಿಸಿ", "ಬರೆಯಿರಿ", "ಹಾಕಿ",
+)
+_LOOK_WORDS = (
+    r"\b(how (?:many|much|long|far|soon)|what|which|who|when|where|show|tell|check|list|status|find|look)\b",
+    "ఎంత", "ఎన్ని", "ఏమి", "ఏంటి", "ఎవరు", "ఎప్పుడు", "ఎక్కడ", "చూపించ", "చెప్పు", "ఉందా", "ఉన్నాయా", "ఏది",
+    "कितने", "कितना", "क्या", "कौन", "कब", "कहाँ", "दिखाओ", "बताओ", "बताइए", "है?",
+    "ಎಷ್ಟು", "ಏನು", "ಯಾರು", "ಯಾವಾಗ", "ಎಲ್ಲಿ", "ತೋರಿಸಿ", "ಹೇಳಿ", "ಇದೆಯಾ",
+)
+
+
+def _has(text: str, words: tuple[str, ...]) -> bool:
+    import re
+
+    low = text.lower()
+    return any((re.search(w, low) if w.startswith("\\b") else w in low) for w in words)
+
+
+_SMALL_TALK = ("how are you", "how r u", "ఎలా ఉన్నారు", "బాగున్నారా", "कैसे हैं", "कैसी हैं", "कैसा है", "ಹೇಗಿದ್ದೀರಿ", "ಚೆನ್ನಾಗಿದ್ದೀರಾ")
+_ASKS = (
+    r"\b(how (?:many|much|long|far|soon)|what|which|who|when|where)\b",
+    "ఎంత", "ఎన్ని", "ఏమి", "ఏంటి", "ఎవరు", "ఎప్పుడు", "ఎక్కడ", "ఏది",
+    "कितने", "कितना", "क्या", "कौन", "कब", "कहाँ",
+    "ಎಷ್ಟು", "ಏನು", "ಯಾರು", "ಯಾವಾಗ", "ಎಲ್ಲಿ",
+)
+
+
+def situation(said: str) -> str | None:
+    """The filler group for what the owner just said: ACK (a request to do something), LOOK (a question), or None (the neutral line). Pure words, no model call. Small talk ("how are you") is None; a question
+    that asks for a fact ("who called yesterday?") is LOOK even when it names an action ("who called"); otherwise an action word makes it a request, and a bare question or "show/tell/check" a look."""
+    if _has(said, _SMALL_TALK):
+        return None
+    asks = said.rstrip().endswith(("?", "？")) and _has(said, _ASKS)
+    if asks:
+        return LOOK
+    if _has(said, _ACK_WORDS):
+        return ACK
+    if said.rstrip().endswith(("?", "？")) or _has(said, _LOOK_WORDS):
+        return LOOK
+    return None
+
+
+def group_lines(language: str, group: str) -> tuple[str, ...]:
+    """The lines of a situation group in a language; empty for a language that has none (it keeps its old lines)."""
+    return GROUP_LINES.get(language, {}).get(group, ())
 
 
 class FillerBank:
@@ -57,6 +122,7 @@ class FillerBank:
 
     def __init__(self, seed: int | None = None) -> None:
         self._audio: dict[tuple[str, str], dict[str, bytes]] = {}
+        self._groups: dict[tuple[str, str], dict[str, str]] = {}   # line -> its situation group; a line that is not here belongs to no group (the neutral lines, and everything the phone says)
         self._last: dict[tuple[str, str], str] = {}
         self._rng = random.Random(seed)  # noqa: S311  (which filler to say is not a secret)
 
@@ -70,12 +136,16 @@ class FillerBank:
         self._audio[(language, voice)] = done
         return chars
 
-    def pick(self, language: str, voice: str, allow: Callable[[str], bool] | None = None) -> tuple[str, bytes] | None:
-        """A filler to say now (never the one said last), or None when none was prepared. `allow`: which of the prepared lines may be said."""
+    def pick(self, language: str, voice: str, allow: Callable[[str], bool] | None = None, group: str | None = None) -> tuple[str, bytes] | None:
+        """A filler to say now (never the one said last), or None when none was prepared. `allow`: which of the prepared lines may be said. `group`: the situation (live talk only): the lines of that group when the
+        voice has any, else the neutral ones. Without a group (the phone) only the neutral lines are ever said, so the lines added for the live talk change nothing on a call."""
         bank = self._audio.get((language, voice))
         if not bank:
             return None
-        lines = [t for t in bank if allow is None or allow(t)]
+        tagged = self._groups.get((language, voice), {})
+        lines = [t for t in bank if (allow is None or allow(t)) and tagged.get(t) == group]
+        if not lines and group is not None:
+            lines = [t for t in bank if (allow is None or allow(t)) and t not in tagged]   # this voice has no line for the situation yet: the neutral ones
         if not lines:
             return None
         last = self._last.get((language, voice))
@@ -97,4 +167,7 @@ class FillerBank:
             audio = {line["text"]: loudness.normalise_clip((directory / line["file"]).read_bytes()) for line in entry["lines"] if (directory / line["file"]).is_file()}
             if audio:
                 bank._audio[(entry["language"], voice_id)] = audio
+                tagged = {line["text"]: line["group"] for line in entry["lines"] if line.get("group") and line["text"] in audio}
+                if tagged:
+                    bank._groups[(entry["language"], voice_id)] = tagged
         return bank

@@ -487,7 +487,9 @@ class Settings(BaseSettings):
     browser_voice_speculative: bool = True
     # Fillers only when the wait is real: after this many ms without answer audio;
     # never on small talk.
-    browser_voice_filler_after_ms: int = 800
+    # (owner, 14 Dec 2026: 1000, was 800; the same number is in browser_voice/limits.py
+    # and conversation/fillers.py)
+    browser_voice_filler_after_ms: int = 1000
     browser_voice_filler_on_casual: bool = False
     # The audio turn model (Indic Smart Turn, ONNX, BSD-2): off | shadow (measured and
     # recorded, changes nothing) | on (moves the text reading of "finished" by one step).

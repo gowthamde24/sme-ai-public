@@ -957,6 +957,7 @@ class VoiceSession:
 
     def _tune_fillers(self) -> None:
         """When a "one moment" line may be said. Live talk: its own limits (the defaults of the Conversation). A call has its own rules (CallVoiceSession)."""
+        self.conv.filler_by_situation = True   # 14 Dec 2026: the live talk's line is chosen by what the owner said (a request, a question, or neither); a call keeps its neutral lines
 
     def _remember_said(self, text: str) -> None:
         """A fixed line ("are you there?", "sorry, say that again?") is part of what was said: the model must see it, or the caller's answer to it reads as a new remark. Nothing is added before the
