@@ -33,6 +33,14 @@ from app.agents.llm.interface import (
 logger = logging.getLogger("app.agents.llm.anthropic")
 
 API_VERSION = "2023-06-01"
+# how a call ended, as closed words (the log may keep these; nothing the model wrote)
+_STOP_WORDS = {
+    "end_turn": "end_turn",
+    "tool_use": "tool_use",
+    "max_tokens": "max_tokens",
+    "refusal": "refusal",
+    "stop_sequence": "end_turn",
+}
 DEFAULT_BASE_URL = "https://api.anthropic.com"
 
 
@@ -97,7 +105,9 @@ class AnthropicClient:
             "max_tokens": request.max_output_tokens,
             "messages": [{"role": "user", "content": parts}],
             "tools": tools,
-            "tool_choice": {"type": "auto"},
+            "tool_choice": {"type": "tool", "name": request.final_result.name}
+            if request.force_final and request.final_result
+            else {"type": "auto"},
         }
         if system:
             payload["system"] = system
@@ -152,10 +162,13 @@ class AnthropicClient:
         final_name = request.final_result.name if request.final_result else None
         calls: list[ToolCall] = []
         structured: dict[str, Any] | None = None
+        wrote_text = False
         for block in data["content"]:
             if not isinstance(block, dict):
                 raise LlmBadResponse
             if block.get("type") != "tool_use":
+                is_text = block.get("type") == "text" and str(block.get("text") or "").strip()
+                wrote_text = wrote_text or bool(is_text)
                 continue  # plain text from the model is never data
             name, arguments = block.get("name"), block.get("input")
             if not isinstance(name, str) or not isinstance(arguments, dict):
@@ -173,4 +186,8 @@ class AnthropicClient:
             tool_calls=tuple(calls),
             structured=structured,
             usage=Usage(tokens_in, tokens_out, micros),
+            stop=_STOP_WORDS.get(str(data.get("stop_reason")), "other")
+            if data.get("stop_reason")
+            else "",
+            wrote_text=wrote_text,
         )

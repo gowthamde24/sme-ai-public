@@ -13,7 +13,7 @@ import uuid
 import pytest
 
 from app.agents.llm.interface import LlmBadResponse, LlmRateLimited, LlmTimeout, LlmUnavailable
-from app.assistant.language import COULD_NOT_ANSWER
+from app.assistant.language import COULD_NOT_ANSWER, SHAPE_FAILED_PLAIN
 from tests.ea_fakes import chat
 from tests.fakes import auth
 from tests.test_ea_turns import BASE, done, events, names, text_of, turn, world
@@ -30,7 +30,7 @@ def test_the_sentence_exists_in_every_language_and_is_never_blank() -> None:
 def test_a_blank_model_answer_twice_in_a_chat_turn_shows_the_sentence_not_an_empty_bubble() -> None:
     client, llm, db, _ = world(BLANK, BLANK)
     evs = events(turn(client, "how are you"))
-    assert text_of(evs) == COULD_NOT_ANSWER["en"]
+    assert text_of(evs) == SHAPE_FAILED_PLAIN["en"]
     assert done(evs)["kind"] == "answer" and "error" not in names(evs)
     assert len(llm.requests) == 2, "asked once more, then the sentence"
 
@@ -77,7 +77,7 @@ def test_a_blank_model_answer_twice_in_a_business_question_shows_the_sentence() 
     client, llm, _, _ = world(BLANK, BLANK)
     evs = events(turn(client, "how many enquiries today?"))
     assert evs[0][1]["kind"] == "business"
-    assert text_of(evs) == COULD_NOT_ANSWER["en"] and done(evs)["kind"] == "answer"
+    assert text_of(evs) == SHAPE_FAILED_PLAIN["en"] and done(evs)["kind"] == "answer"
     assert len(llm.requests) == 2
 
 
