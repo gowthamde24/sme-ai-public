@@ -181,13 +181,13 @@ const Light = ({ path, r }: { path: string; r: number }) => (
 export function V9Works({ t, lang }: { t: SiteT; lang: SiteLang }) {
   const sources: Node[] = [
     { key: "form", name: t("v9.how.4"), mark: <MarkForms /> },
-    { key: "meta", name: t("v9.hub.meta"), mark: <MarkMeta /> },
+    { key: "meta", name: t("v9.hub.meta"), mark: <MarkMeta />, note: t("v9.conn.setup.short") },
     { key: "uploads", name: t("v9.how.6"), mark: <MarkUpload /> },
     { key: "sheets-in", name: "Google Sheets", mark: <MarkSheets /> },
   ];
   const results: Node[] = [
     { key: "today", name: t("v9.how.11"), mark: <MarkToday /> },
-    { key: "whatsapp", name: "WhatsApp", mark: <MarkWhatsApp /> },
+    { key: "whatsapp", name: "WhatsApp", mark: <MarkWhatsApp />, note: t("v9.conn.setup.short") },
     { key: "sheets-out", name: "Google Sheets", mark: <MarkSheets /> },
     { key: "zoho", name: "Zoho", mark: <MarkCrm /> },
     { key: "hubspot", name: "HubSpot", mark: <MarkCrm /> },
@@ -245,17 +245,21 @@ export function V9Works({ t, lang }: { t: SiteT; lang: SiteLang }) {
         <div className="conn9" data-part="connector-strip">
           <p className="conn9-line">{t("v9.conn.line")}</p>
           {strip.rows.map((row, r) => {
-            const names = [...row.map((x) => (typeof x === "string" ? x : t(k(x.key)))), t("v9.conn.more")];
+            const names = [...row.names.map((x) => (typeof x === "string" ? x : t(k(x.key)))), ...("more" in row && row.more ? [t("v9.conn.more")] : [])];
             return (
-              <div key={r} className="conn9-row" data-dir={r % 2 ? "right" : "left"}>
+              <div key={r}>
+              {/* honest labels (14 Dec 2026): only what is proven on real accounts is "Works with"; the rest is "Set up with you" */}
+              <p className="conn9-row-h" data-row={r === 0 ? "works" : "setup"}>{t(k(row.label))}</p>
+              <div className="conn9-row" data-dir={r % 2 ? "right" : "left"}>
                 {/* the second copy only makes the loop seamless: hidden from screen readers */}
                 {[0, 1].map((copy) => (
                   <ul key={copy} aria-hidden={copy === 1 || undefined}>
                     {names.map((name, i) => (
-                      <li key={name} data-more={i === names.length - 1 || undefined}>{name}</li>
+                      <li key={name} data-more={("more" in row && row.more && i === names.length - 1) || undefined}>{name}</li>
                     ))}
                   </ul>
                 ))}
+              </div>
               </div>
             );
           })}

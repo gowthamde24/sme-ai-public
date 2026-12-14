@@ -16,3 +16,13 @@ Credits you add never expire. 1 credit is ₹1. Calls use it as they happen. Las
 - Calls are billed in 30-second blocks
 - Calls you receive cost the same as calls we make
 - Testing is free
+{label="How paying works"}
+## How paying works
+- You pay in rupees only when you add credits (through Cashfree). Calls, messages and your business number are then taken from your credits.
+- Your business number is ₹499 a month, taken from your credits. Real phone calls need a business number: our team helps you get one.
+- Free credit (the free start or a code) is used first. It is never refunded and does not pay an earlier balance below zero.
+summary: Have a code?
+form:
+Code
+<text name=code label="Code" required maxlength=24 autocomplete=off>
+[button type=submit: Add the credit]

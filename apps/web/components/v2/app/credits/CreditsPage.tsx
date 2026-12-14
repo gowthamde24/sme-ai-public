@@ -41,7 +41,9 @@ export function CreditsPage({ words, lang, base, tab = "overview", balance, debt
   const t = makeT(words);
   const minutes = balance?.minutesEstimate ?? null;
   const last = topups?.find((x) => x.state === "paid") ?? null;
-  const add = owner && options ? <AddCredits options={options} words={words} actions={actions} detailsHref={billingTabHref(base, "details")} /> : null;
+  // no payment provider ready (the API says checkout_ready: false; every payment start would answer 503, C1 14 Dec 2026): one calm sentence and no payment button, whatever the mode
+  const payable = options !== null && options.checkoutReady;
+  const add = owner && options ? (payable ? <AddCredits options={options} words={words} actions={actions} detailsHref={billingTabHref(base, "details")} /> : <p data-part="payments-soon" className="m-0 text-[15px] text-muted">{words["cr.soon"] ?? ""}</p>) : null;
   const paid = last ? { text: last.addedText, at: last.paidAt ?? last.createdAt } : null;
   const lastTop = usage ? (usage.lastTopUp ? { text: usage.lastTopUp.amountText, at: usage.lastTopUp.at } : null) : paid;
   const day = (iso: string) => new Intl.DateTimeFormat(`${lang}-IN`, { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" }).format(new Date(iso));
@@ -105,7 +107,7 @@ export function CreditsPage({ words, lang, base, tab = "overview", balance, debt
               </p>
             ) : null}
 
-            {pricing && planActions ? (
+            {pricing && planActions && (options === null || payable) ? (
               <PlanCard
                 lang={lang}
                 pricing={withMonthWords(pricing, t)}

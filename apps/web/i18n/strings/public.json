@@ -2184,8 +2184,8 @@
   "kn": "ಫ್ರೀ ಆಗಿ ಶುರು ಮಾಡಿ",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "post.pub.price.meta.d": {
@@ -2195,8 +2195,8 @@
   "kn": "ಪೇ ಪರ್ ಯೂಸ್: ನಿಮಿಷಕ್ಕೆ {minute} ಕ್ರೆಡಿಟ್ಸ್, ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ನಂಬರ್‌ಗೆ ತಿಂಗಳಿಗೆ {number} ಕ್ರೆಡಿಟ್ಸ್, ಜಿಎಸ್‌ಟಿ ಪ್ರತ್ಯೇಕ.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "post.pub.price.faq.1.q": {
@@ -2206,8 +2206,8 @@
   "kn": "ಹೇಗೆ ಪೇ ಮಾಡುವುದು?",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "post.pub.help.number.1": {
@@ -2217,8 +2217,8 @@
   "kn": "ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ನಂಬರ್ ಪಡೆಯಲು ನಮ್ಮ ತಂಡ ವಾಟ್ಸಾಪ್ ಅಥವಾ ಫೋನ್‌ನಲ್ಲಿ ಸಹಾಯ ಮಾಡುತ್ತದೆ.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "post.pub.help.sources.2": {
@@ -2228,8 +2228,41 @@
   "kn": "(1st sentence as now) ಕೆಲವು ಸೋರ್ಸಸ್ ಸೆಟಪ್‌ಗೆ ನಮ್ಮ ತಂಡ ಸಹಾಯ ಮಾಡುತ್ತದೆ.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "post.pub.price.sub": {
+  "en": "Pay per use. Add credits and pay only for what you use.",
+  "te": "పే పర్ యూజ్. క్రెడిట్స్ వేసుకుని, వాడినంతకే పే చేయండి.",
+  "hi": "पे पर यूज़। क्रेडिट डालिए, सिर्फ़ इस्तेमाल के पैसे दीजिए।",
+  "kn": "ಪೇ ಪರ್ ಯೂಸ್. ಕ್ರೆಡಿಟ್ಸ್ ಸೇರಿಸಿ, ಬಳಸಿದಷ್ಟಕ್ಕೆ ಮಾತ್ರ ಪೇ ಮಾಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "post.pub.price.faq.1.a": {
+  "en": "You add credits and pay only for what you use.",
+  "te": "క్రెడిట్స్ వేసుకుని, వాడినంతకే పే చేస్తారు.",
+  "hi": "आप क्रेडिट डालते हैं और सिर्फ़ इस्तेमाल के पैसे देते हैं।",
+  "kn": "ಕ್ರೆಡಿಟ್ಸ್ ಸೇರಿಸಿ, ಬಳಸಿದಷ್ಟಕ್ಕೆ ಮಾತ್ರ ಪೇ ಮಾಡುತ್ತೀರಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "post.pub.help.billing.1": {
+  "en": "Pay per use: you add credits and pay only for what you use.",
+  "te": "పే పర్ యూజ్: క్రెడిట్స్ వేసుకుని, వాడినంతకే పే చేస్తారు.",
+  "hi": "पे पर यूज़: आप क्रेडिट डालते हैं और सिर्फ़ इस्तेमाल के पैसे देते हैं।",
+  "kn": "ಪೇ ಪರ್ ಯೂಸ್: ಕ್ರೆಡಿಟ್ಸ್ ಸೇರಿಸಿ, ಬಳಸಿದಷ್ಟಕ್ಕೆ ಮಾತ್ರ ಪೇ ಮಾಡುತ್ತೀರಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  }
 }

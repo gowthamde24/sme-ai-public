@@ -82,7 +82,7 @@ def test_the_phone_and_live_talk_models_may_finish_a_kannada_reply() -> None:
     import httpx
 
     from app.browser_voice.limits import Ledger, Limits
-    from app.browser_voice.runtime import BrowserVoice
+    from app.browser_voice.runtime import LIVE_TALK_REPLY_MAX_TOKENS, BrowserVoice
     from app.conversation.providers import REPLY_MAX_TOKENS
     from app.conversation.voices import default_config
     from app.telephony.inbound_routes import phone_parts
@@ -90,7 +90,7 @@ def test_the_phone_and_live_talk_models_may_finish_a_kannada_reply() -> None:
     assert REPLY_MAX_TOKENS >= 400
     for turn_model in ("claude", "sarvam"):
         bv = BrowserVoice(config=default_config(), factory=lambda choice, language: None, sarvam_key="k", anthropic_key="k", fast_model="m", turn_model=turn_model, limits=Limits(), ledger=Ledger(Limits()), allowed_origins=(), client=httpx.AsyncClient())  # type: ignore[arg-type,return-value]
-        assert bv.fast_llm()._max_tokens == REPLY_MAX_TOKENS  # type: ignore[attr-defined]  # noqa: SLF001
+        assert bv.fast_llm()._max_tokens == LIVE_TALK_REPLY_MAX_TOKENS  # type: ignore[attr-defined]  # noqa: SLF001  (live talk 700, 14 Dec: a Telugu or Kannada reply was cut off at 400)
         parts, _ = phone_parts(bv, "Stack19", "kn", "sarvam" if turn_model == "sarvam" else "haiku")
         llm: Any = parts.llm   # Sarvam speaks behind the first-token fallback: its own stream is the primary
         spoken: Any = llm._primary if turn_model == "sarvam" else llm  # noqa: SLF001
