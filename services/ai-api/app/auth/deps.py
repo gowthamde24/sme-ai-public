@@ -180,6 +180,8 @@ class Runtime:
     # the console's buttons and analysis (app/admin/plus.py; ADMIN_ACTIONS, ADMIN_ANALYSIS)
     admin_plus: Any = None
     admin_actions: bool = False
+    # the launch switch (14 Dec 2026): the public read, the owner's status and button (app/launch)
+    launch: Any = None
     admin_analysis: bool = False
     # the billing webhook's own sign-in (PrincipalSession); None unless configured
     billing_webhook: Any = None

@@ -97,6 +97,7 @@ ROUTE_WORDS = frozenset(
         "demo", "start", "end",   # POST /calls/demo/start and /end (13 Nov)
         "corrections",   # POST /knowledge/corrections and /corrections/{id}/undo (13 Nov)
         "done",   # POST /conversations/{lead}/done (13 Nov)
+        "launch", "open",   # GET /public/launch and /admin/launch/{open,close} (14 Dec)
         "pricing", "balance", "estimate", "free-start",   # billing v2 (13 Nov)
         "subscription-checkout", "subscribe", "change-quote", "gst-invoices",   # billing v2 pay
         "go-live",   # POST /assistant/go-live (13 Nov)
