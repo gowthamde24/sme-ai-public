@@ -4,8 +4,7 @@ Look at each lead and mark Good, Maybe or Bad.
 The kind of customer you want: Version 1
 summary: More
 [Download spreadsheet (CSV)](/app/tenants/22222222-2222-2222-2222-222222222222/review/export?format=csv) [Download your list](/app/tenants/22222222-2222-2222-2222-222222222222/review/export?format=json) The file lists every label with its reason, score, and the company's name, city and lead source. Every export is logged (who, when, how many rows).
-Filter: [All](/app/tenants/22222222-2222-2222-2222-222222222222/review?blind=true current=page) [Unreviewed only](/app/tenants/22222222-2222-2222-2222-222222222222/review?blind=true&unreviewed=true) Score filters appear when scores are shown. [Scores stay hidden until you mark a lead](/app/tenants/22222222-2222-2222-2222-222222222222/review?blind=false)
-[button type=button: Add a list of leads]
+Filter: [All](/app/tenants/22222222-2222-2222-2222-222222222222/review?blind=true current=page) [Unreviewed only](/app/tenants/22222222-2222-2222-2222-222222222222/review?blind=true&unreviewed=true) Score filters appear when scores are shown. [Scores stay hidden until you mark a lead](/app/tenants/22222222-2222-2222-2222-222222222222/review?blind=false) Adding people who contacted you? Use Add leads: a name and a phone number is enough. [Add leads](/app/tenants/22222222-2222-2222-2222-222222222222/import)
 {label="Leads to review (2)"}
 ## Leads to review (2)
 [Next unreviewed ↓](#lead-33333333-3333-3333-3333-333333333333)

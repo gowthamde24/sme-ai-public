@@ -107,7 +107,14 @@ RENAMED_ON_15_NOV = {
     "agent.quote_writer": {"en": "", "te": "కోట్ రైటర్"},
     # 9 Dec: the owner's one name for these two pages is Conversations and Performance (the web dictionary); the synced pack file keeps its old words until the pack is re-versioned (a synced version is never edited; the web ignores the old words: resolve.ts RENAMED_BEFORE)
     "nav.item.chats": {"en": "Customer chats", "te": "కస్టమర్ చాట్‌లు", "hi": "कस्टमर चैट", "kn": "ಕಸ್ಟಮರ್ ಚಾಟ್‌ಗಳು"},
+    "nav.item.visits": {"en": "Store visits", "te": "షాప్ విజిట్లు", "hi": "दुकान की विज़िट", "kn": "ಅಂಗಡಿ ಭೇಟಿಗಳು"},
     "nav.item.report": {"en": "This week", "te": "ఈ వారం", "hi": "इस हफ़्ते", "kn": "ಈ ವಾರ"},
+    # 14 Dec: the Kannada rule (English business words in Kannada letters): the web says ಲೀಡ್ಸ್; the synced pack file keeps ಲೀಡ್‌ಗಳು until the pack is re-versioned
+    "nav.item.leads": {"kn": "ಲೀಡ್‌ಗಳು"},
+    "nav.item.quotes": {"kn": "ಕೊಟೇಶನ್‌ಗಳು"},
+    "nav.item.orders": {"kn": "ಆರ್ಡರ್‌ಗಳು"},
+    "nav.item.retailers": {"kn": "ರಿಟೇಲರ್‌ಗಳನ್ನು ಹುಡುಕಿ"},
+    "nav.item.integrations": {"kn": "ಇಂಟಿಗ್ರೇಷನ್‌ಗಳು"},
 }
 
 

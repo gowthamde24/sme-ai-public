@@ -1,6 +1,7 @@
 -- Launch support gaps (migration 20261231992300): staff find by e-mail, read a statement, take credits back (audited, never below zero), see failing webhooks and the computed alerts; members see none of it.
 begin;
 select no_plan();
+update admin.step_up_settings set required = true;   -- (14 Dec 2026) these tests prove the step-up itself: it is off by default, on here
 select tests.seed_two_tenants();
 select app.operator_register_scheduler('outsider@test.local');
 create function pg_temp.sc(p_user text, p_sql text) returns text language plpgsql as $$

@@ -52,7 +52,7 @@ describe("/for/<industry>", () => {
       const { industry, ui } = industryIn("clinics", lang)!;
       const { container } = render(<IndustryPage industry={industry} ui={ui} lang={lang} t={siteT(lang)} />);
       expect(container.querySelector("h1")?.textContent).toBe(industry.headline);
-      expect(container.querySelector("[data-part='pricing-line']")?.textContent).toContain("GST");
+      expect(container.querySelector("[data-part='pricing-line']")?.textContent).toContain(lang === "kn" ? "ಜಿಎಸ್‌ಟಿ" : "GST"); // Kannada in Kannada letters (owner, 14 Dec 2026)
       expect(container.querySelector("[data-part='pricing-line']")?.textContent).toContain("₹499");
       expect(container.querySelector(`a[href='/${lang}#how']`)).not.toBeNull();
       const options = [...container.querySelectorAll("select option")].map((o) => o.getAttribute("value"));
