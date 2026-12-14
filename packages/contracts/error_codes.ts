@@ -307,6 +307,7 @@ export const API_ERROR_CODES = [
   "needs_setup_by_us",
   "no_approved_quote",
   "no_consent_template",
+  "no_email",
   "no_login_yet",
   "no_notes",
   "no_order_policy",

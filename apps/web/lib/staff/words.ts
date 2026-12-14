@@ -2,19 +2,8 @@
  * The words of the staff console. English only, on purpose: it is Stack19's own internal screen (owner, 13 Nov 2026), not the shop app, so it has no entries in i18n/strings and no Telugu, Kannada or Hindi. Internal screens MAY name providers and show our costs; the shop
  * app never does. Client-safe: no request API, nothing imported.
  */
-export const NAV = [
-  { key: "overview", label: "Overview", href: "/staff" },
-  { key: "businesses", label: "Businesses", href: "/staff/businesses" },
-  { key: "support", label: "Support", href: "/staff/support" },
-  { key: "money", label: "Money", href: "/staff/invoices" },
-  { key: "contacts", label: "Contact requests", href: "/staff/contacts" },
-  { key: "early-access", label: "Early access requests", href: "/staff/early-access" },
-  { key: "usage", label: "Usage & cost" },
-  { key: "health", label: "Health" },
-  { key: "compliance", label: "Compliance" },
-  { key: "audit", label: "Audit log" },
-] as const;
-export type NavKey = (typeof NAV)[number]["key"];
+// the menu (NAV, NavKey, navOpen) lives in ./nav.ts since 13 Dec 2026: this file is loaded in the browser by the dialogs, the menu is server markup
+export type { NavKey } from "./nav";
 
 export const CONTACTS = {
   title: "Contact requests",
@@ -28,7 +17,7 @@ export const CONTACTS = {
   notRole: "Contact requests are read by the owner and support staff.",
 };
 
-export const ROLE_BADGE: Record<string, string> = { owner: "OWNER", support: "SUPPORT", finance: "FINANCE" };
+export const ROLE_BADGE: Record<string, string> = { owner: "OWNER", support: "SUPPORT", finance: "FINANCE", viewer: "VIEWER" };
 
 export const CHANNEL: Record<string, string> = { phone: "Phone", whatsapp: "WhatsApp", chat: "Chat", email: "Email" };
 export const PRIORITY: Record<string, string> = { urgent: "Urgent", high: "High", normal: "Normal" };

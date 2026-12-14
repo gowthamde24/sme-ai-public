@@ -323,6 +323,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `needs_setup_by_us` | 409 | crm_push |  |  | We still need to register Stack19 with this tool (one time, by us). Until then it cannot be connected. |
 | `no_approved_quote` | 409 | main |  |  | This customer has no approved quote without an order yet, so no order can be made. |
 | `no_consent_template` | 409 | outbox |  |  | WhatsApp only allows an approved template after 24 hours of silence from the customer, and the consent_ask template is not approved yet. |
+| `no_email` | 409 | admin |  |  | This person gave only a phone number: there is no e-mail address to write to. |
 | `no_login_yet` | 409 | admin |  |  | There is no login with that address yet. Create it in Supabase first, then add it here. |
 | `no_notes` | 422 | assistant_context |  |  | Write or add some notes first, then test them. |
 | `no_order_policy` | 409 | main |  |  | No order policy is in force: the owner must publish one. |

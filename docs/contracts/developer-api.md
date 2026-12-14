@@ -38,7 +38,8 @@ Errors have the one shape `{error:{code,message,retry_after,request_id}}`. JSON 
 - `PATCH /developer/webhooks/{id}` `{events?, active?}`; `POST /developer/webhooks/{id}/rotate-secret` -> `{webhook, secret}`; `DELETE /developer/webhooks/{id}`.
 - `POST /developer/webhooks/{id}/test` -> `202 {delivery_id}`: a `test.ping` event, signed like the rest.
 - `GET /developer/webhooks/{id}/deliveries?before=` -> `{items: [{id, event, event_id, status: "pending" | "delivered" | "failed" | "retrying", attempts, last_status_code | null, last_error: null | "timeout" | "refused" | "tls" | "status", next_attempt_at | null, created_at}], next_before}`. The last 30 days. The bodies are not kept.
-- Events: `lead.created`, `lead.updated`, `call.completed`, `visit.booked`, `quote.approved`, `test.ping`.
+- Events a webhook can ask for, all five: `call.completed`, `call.missed`, `lead.created`, `lead.updated`, `job.outcome`. `test.ping` is sent by the test button only. There is no other event.
+- **[webhooks-out.md](webhooks-out.md) is the contract for outgoing webhooks as built**: where it differs from this section or section 4 (routes' fields, retries, what each event carries), it is right.
 
 ### Usage and API activity
 - `GET /developer/usage` -> `{mode: "test", today: {requests, leads, calls_simulated, campaigns, errors}, month: {...same}, limits: {requests_per_minute: 60, calls_per_minute: 10, campaigns_per_minute: 5, concurrent_calls: 10}}`. `errors` = requests answered 400 or above (from the activity log).

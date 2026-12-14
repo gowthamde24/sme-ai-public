@@ -92,3 +92,10 @@ export async function apiGoodwill(token: string, tenantId: string, input: { amou
 export async function apiUnmask(token: string, tenantId: string, accessId: string, code: string, text: string): Promise<Unmasked> {
   return parseUnmasked(await post(token, `/v1/admin/businesses/${enc(tenantId)}/unmask`, { access_id: accessId, ...reasonBody(code, text) }));
 }
+
+/** Businesses whose Owner has this e-mail (or one starting with it; owner, support, finance; logged): `GET /v1/admin/businesses/by-email`. */
+export async function apiByEmail(token: string, email: string): Promise<BusinessRow[]> {
+  const o = await apiRequest(`/v1/admin/businesses/by-email?email=${enc(email.trim().slice(0, 120))}`, token);
+  const list = o && typeof o === "object" && Array.isArray((o as { businesses?: unknown }).businesses) ? (o as { businesses: unknown[] }).businesses : [];
+  return list.map(parseBusinessRow);
+}

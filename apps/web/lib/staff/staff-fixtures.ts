@@ -8,7 +8,7 @@ const MIN = 60_000;
 const at = (now: Date, minutesAgo: number): string => new Date(now.getTime() - minutesAgo * MIN).toISOString();
 const paise = (rupees: number): number => rupees * 100;
 
-export const MOCK_NAMES: Record<StaffRole, string> = { owner: "Gowtham", support: "Anu S.", finance: "Priya R." };
+export const MOCK_NAMES: Record<StaffRole, string> = { owner: "Gowtham", support: "Anu S.", finance: "Priya R.", viewer: "Ravi K." };
 
 const ID = (n: number): string => `00000000-0000-4000-8000-00000000000${n}`;
 export const MOCK_BUSINESSES = [
@@ -53,7 +53,7 @@ const PROVIDERS = [
 ] as const;
 
 export function overviewJson(role: StaffRole, now: Date = new Date()): Record<string, unknown> {
-  const money = role !== "support";
+  const money = role !== "support" && role !== "viewer";
   return {
     generated_at: now.toISOString(),
     role,
