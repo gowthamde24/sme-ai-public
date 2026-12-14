@@ -74,7 +74,7 @@ describe("the example line of a call", () => {
       expect(line, `${l} ${s}`).toContain("Meera");
       expect(line, `${l} ${s}`).toContain("Acme Silks");
       expect(line, `${l} ${s}`).not.toMatch(/\{(name|shop)\}/);
-      expect(LINES[l][s], `${l} ${s}`).toMatch(/AI/);
+      expect(LINES[l][s], `${l} ${s}`).toMatch(l === "kn" ? /ಎಐ/ : /AI/); // Kannada in Kannada letters (owner, 14 Dec 2026)
     }
     expect(sayLine("te", "warm", "x", "y")).toMatch(/[ఀ-౿]/);
     expect(sayLine("hi", "warm", "x", "y")).toMatch(/[ऀ-ॿ]/);

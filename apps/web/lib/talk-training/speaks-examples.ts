@@ -17,8 +17,8 @@ export const EXAMPLES: Record<ExampleLang, Partial<Record<SpeakTone, Partial<Rec
     quick: { everyday_mixed: "హలో, {business}. శనివారం ఉదయం 11కి షాప్‌కి రండి. వీలవుతుందా?", everyday_pure: "హలో, {business}. శనివారం ఉదయం 11కి దుకాణానికి రండి. వీలవుతుందా?" },
   },
   kn: {
-    respectful: { everyday_mixed: "ನಮಸ್ಕಾರ. ನಾನು {business} AI assistant. ಶನಿವಾರ ಶಾಪ್‌ಗೆ ಬರಲು ನಿಮಗೆ ಅನುಕೂಲವಾಗುತ್ತಾ?", everyday_pure: "ನಮಸ್ಕಾರ. ನಾನು {business} AI assistant. ಶನಿವಾರ ಅಂಗಡಿಗೆ ಬರಲು ನಿಮಗೆ ಅನುಕೂಲವಾಗುತ್ತದೆಯೇ?" },
-    friendly: { everyday_mixed: "ಹಾಯ್! ನಾನು {business} AI assistant. ಶನಿವಾರ ಶಾಪ್‌ಗೆ ಬರ್ತೀರಾ?", everyday_pure: "ನಮಸ್ಕಾರ! ನಾನು {business} AI assistant. ಶನಿವಾರ ಅಂಗಡಿಗೆ ಬರುತ್ತೀರಾ?" },
+    respectful: { everyday_mixed: "ನಮಸ್ಕಾರ. ನಾನು {business} ಎಐ ಅಸಿಸ್ಟೆಂಟ್. ಶನಿವಾರ ಶಾಪ್‌ಗೆ ಬರಲು ನಿಮಗೆ ಅನುಕೂಲವಾಗುತ್ತಾ?", everyday_pure: "ನಮಸ್ಕಾರ. ನಾನು {business} ಎಐ ಅಸಿಸ್ಟೆಂಟ್. ಶನಿವಾರ ಅಂಗಡಿಗೆ ಬರಲು ನಿಮಗೆ ಅನುಕೂಲವಾಗುತ್ತದೆಯೇ?" },
+    friendly: { everyday_mixed: "ಹಾಯ್! ನಾನು {business} ಎಐ ಅಸಿಸ್ಟೆಂಟ್. ಶನಿವಾರ ಶಾಪ್‌ಗೆ ಬರ್ತೀರಾ?", everyday_pure: "ನಮಸ್ಕಾರ! ನಾನು {business} ಎಐ ಅಸಿಸ್ಟೆಂಟ್. ಶನಿವಾರ ಅಂಗಡಿಗೆ ಬರುತ್ತೀರಾ?" },
     quick: { everyday_mixed: "ಹಲೋ, {business}. ಶನಿವಾರ ಬೆಳಗ್ಗೆ 11ಕ್ಕೆ ಶಾಪ್‌ಗೆ ಬನ್ನಿ. ಆಗುತ್ತಾ?", everyday_pure: "ಹಲೋ, {business}. ಶನಿವಾರ ಬೆಳಗ್ಗೆ 11ಕ್ಕೆ ಅಂಗಡಿಗೆ ಬನ್ನಿ. ಆಗುತ್ತದೆಯೇ?" },
   },
   hi: {

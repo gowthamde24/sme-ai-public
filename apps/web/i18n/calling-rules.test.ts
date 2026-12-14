@@ -44,7 +44,7 @@ describe("calling.rules strings", () => {
     for (const lang of ["en", "te", "hi", "kn"] as const) {
       expect(dict["calling.rules.2"][lang], lang).toContain("10:00");
       expect(dict["calling.rules.2"][lang], lang).toContain("21:00");
-      expect(dict["calling.rules.6"][lang], lang).toContain("DND/DLT");
+      expect(dict["calling.rules.6"][lang], lang).toContain(lang === "kn" ? "ಡಿಎನ್‌ಡಿ/ಡಿಎಲ್‌ಟಿ" : "DND/DLT"); // Kannada in Kannada letters (owner, 14 Dec 2026)
       expect(dict["calling.rules.1"][lang], lang).toContain("7");
     }
   });
