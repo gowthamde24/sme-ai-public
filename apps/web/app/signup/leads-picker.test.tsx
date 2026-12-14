@@ -31,12 +31,18 @@ beforeEach(() => {
 afterEach(cleanup);
 
 // the types are boxed tiles in groups (29 Nov 2026): a tile carries data-pack-card, a group is a section with its heading
-const optionIds = () => Array.from(document.querySelectorAll("[data-pack-card]")).map((e) => e.getAttribute("data-pack-card"));
+// since 14 Dec 2026 the full list opens on demand ("More types", owner: one screen): these read the opened list
+const optionIds = () => Array.from(document.querySelectorAll('[data-part="type-list"] [data-pack-card]')).map((e) => e.getAttribute("data-pack-card"));
 const groupLabels = () => Array.from(document.querySelectorAll("[data-group] h3")).map((h) => h.textContent);
+const openList = async () => {
+  fireEvent.click(screen.getByRole("button", { name: "More types" }));
+  await screen.findAllByRole("radio");
+};
 
 describe("sign-up step 1: one list, grouped (Built especially for / Businesses with enquiries / Other)", () => {
   it("with the leads flag off the types are one plain group, and the templates are not asked", async () => {
     render(await SignupPage(props()));
+    await openList();
     expect(optionIds()).toEqual([...DEEP, ...MOCK_TEMPLATES].map((p) => ("packId" in p ? p.packId : "")));
     expect(groupLabels()).toEqual(["Business types"]);
     expect(templates).not.toHaveBeenCalled();
@@ -44,6 +50,7 @@ describe("sign-up step 1: one list, grouped (Built especially for / Businesses w
   it("with the flag on the types with their own pages and the nine with enquiries are two groups, in that order", async () => {
     vi.stubEnv("LEADS_SCREENS", "1");
     render(await SignupPage(props()));
+    await openList();
     const ids = optionIds();
     expect(ids).toEqual([...DEEP.map((p) => p.packId), ...MOCK_TEMPLATES.map((t) => t.packId)]);
     expect(groupLabels()).toEqual(["Built especially for", "Businesses with enquiries"]);
@@ -52,9 +59,11 @@ describe("sign-up step 1: one list, grouped (Built especially for / Businesses w
     vi.stubEnv("LEADS_SCREENS", "1");
     packList.mockResolvedValue([...DEEP, ...MOCK_TEMPLATES.map(toPackSummary), { ...toPackSummary(MOCK_TEMPLATES[0]), packId: "other", names: { en: "Other business" }, summary: { en: "x" } }]);
     render(await SignupPage(props()));
+    await openList();
     expect(optionIds().at(-1)).toBe("other");
     expect(groupLabels().at(-1)).toBe("Other");
-    fireEvent.click(document.querySelector('[data-pack-card="other"]')!);
+    fireEvent.click(document.querySelector('[data-part="type-picks"] [data-pack-card="other"]')!);
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     expect(push).toHaveBeenCalledWith("/signup?type=other");
   });
   it("one of the nine chosen goes to step 2 (the sign-in choices) as an ordinary business type", async () => {
@@ -67,6 +76,7 @@ describe("sign-up step 1: one list, grouped (Built especially for / Businesses w
     vi.stubEnv("LEADS_SCREENS", "1");
     templates.mockRejectedValueOnce(new Error("down"));
     render(await SignupPage(props()));
+    await openList();
     expect(optionIds()).toHaveLength(DEEP.length + MOCK_TEMPLATES.length);
     expect(groupLabels()).toEqual(["Business types"]);
   });

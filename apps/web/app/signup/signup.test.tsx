@@ -110,24 +110,30 @@ describe("SignUpForm (the e-mail way of step 2)", () => {
 });
 
 describe("/signup step 1: what kind of business do you run?", () => {
-  it("shows ONE searchable list of the kinds of business the API offers, grouped, and nothing else to fill in", async () => {
+  it("is ONE screen (owner, 14 Dec 2026): a describe box, a few quick picks, the full list only on demand, and nothing else to fill in", async () => {
     render(await SignupPage(props()));
     expect(screen.getByRole("heading", { level: 1, name: "What kind of business do you run?" })).toBeInTheDocument();
     expect(screen.getByText("Step 1 of 2")).toBeInTheDocument();
-    expect(screen.getByRole("searchbox", { name: "Business type" })).toBeInTheDocument();
-    const options = Array.from(document.querySelectorAll<HTMLElement>("[data-pack-card]"));
+    expect(screen.getByRole("searchbox", { name: "What does your business do?" })).toBeInTheDocument();
+    const chips = Array.from(document.querySelectorAll<HTMLElement>('[data-part="type-picks"] [data-pack-card]'));
+    expect(chips.length).toBeGreaterThan(0);
+    expect(chips.length).toBeLessThanOrEqual(7);
+    expect(document.querySelector('[data-part="type-list"]')).toBeNull();
+    expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "More types" }));
+    await screen.findAllByRole("radio");
+    const options = Array.from(document.querySelectorAll<HTMLElement>('[data-part="type-list"] [data-pack-card]'));
     expect(options.map((o) => o.getAttribute("data-pack-card"))).toEqual(IDS);
     expect(within(options[1]).getByText(nameOf(SECOND))).toBeInTheDocument();
     expect(within(options[2]).getByText(SUMMARIES[2].summary.en)).toBeInTheDocument();
     expect(screen.queryAllByRole("link", { name: /Sign in/ })).toHaveLength(1);
     expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login");
   });
-  it("typing filters the list; choosing a kind goes on to step 2 with it", async () => {
+  it("typing a few words picks the kind; Continue goes on to step 2 with it", async () => {
     render(await SignupPage(props()));
-    fireEvent.change(screen.getByRole("searchbox", { name: "Business type" }), { target: { value: nameOf(SECOND).slice(0, 4) } });
-    const left = Array.from(document.querySelectorAll<HTMLElement>("[data-pack-card]"));
-    expect(left.map((o) => o.getAttribute("data-pack-card"))).toContain(IDS[1]);
-    fireEvent.click(left.find((o) => o.getAttribute("data-pack-card") === IDS[1])!);
+    fireEvent.change(screen.getByRole("searchbox", { name: "What does your business do?" }), { target: { value: nameOf(SECOND) } });
+    expect(document.querySelector('[data-part="type-picked"]')).toHaveTextContent(nameOf(SECOND));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     expect(push).toHaveBeenCalledWith(`/signup?type=${IDS[1]}`);
   });
   it("is the first step for a type it does not know (an address is never trusted, never echoed), even a well-formed one the API does not offer", async () => {
