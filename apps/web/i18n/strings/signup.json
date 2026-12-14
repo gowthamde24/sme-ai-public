@@ -1323,5 +1323,71 @@
    "hi": "reviewed",
    "kn": "reviewed"
   }
+ },
+ "setup.q.what": {
+  "en": "What does your business do?",
+  "te": "మీ బిజినెస్ ఏం చేస్తుంది?",
+  "hi": "आपका बिज़नेस क्या करता है?",
+  "kn": "ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಏನು ಮಾಡುತ್ತದೆ?",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "setup.q.hint": {
+  "en": "A few words, in any language. We pick the type for you.",
+  "te": "మీ భాషలో రెండు మూడు మాటలు చాలు. టైప్‌ని మేమే ఎంచుకుంటాం.",
+  "hi": "अपनी भाषा में दो-तीन शब्द काफ़ी हैं। टाइप हम चुन लेंगे।",
+  "kn": "ನಿಮ್ಮ ಭಾಷೆಯಲ್ಲಿ ಎರಡು ಮೂರು ಪದಗಳು ಸಾಕು. ಟೈಪ್ ಅನ್ನು ನಾವೇ ಆರಿಸುತ್ತೇವೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "setup.q.picked": {
+  "en": "We picked: {name}",
+  "te": "మేము ఎంచుకున్నది: {name}",
+  "hi": "हमने चुना: {name}",
+  "kn": "ನಾವು ಆರಿಸಿದ್ದು: {name}",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "setup.q.picks": {
+  "en": "Or pick one",
+  "te": "లేదా ఒకటి ఎంచుకోండి",
+  "hi": "या एक चुनें",
+  "kn": "ಅಥವಾ ಒಂದನ್ನು ಆರಿಸಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "setup.q.more": {
+  "en": "More types",
+  "te": "ఇంకా టైప్స్",
+  "hi": "और टाइप",
+  "kn": "ಇನ್ನಷ್ಟು ಟೈಪ್ಸ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "setup.q.fewer": {
+  "en": "Hide the list",
+  "te": "లిస్ట్ దాచండి",
+  "hi": "लिस्ट छिपाएँ",
+  "kn": "ಲಿಸ್ಟ್ ಮರೆಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

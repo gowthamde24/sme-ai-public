@@ -105,7 +105,7 @@ export default async function SetupPage() {
         groups={groups}
         remembered={chosen}
         otherId={packs.some((p) => p.packId === OTHER_TYPE) ? OTHER_TYPE : null}
-        words={{ type: typeWords(t), known: t("setup.type.known"), change: t("setup.type.change"), name: t("setup.name.label"), nameHelp: t("setup.name.help"), language: t("setup.language"), submit: t("setup.submit"), error: t("setup.err.unknown") }}
+        words={{ type: typeWords(t), known: t("setup.type.known"), change: t("setup.type.change"), name: t("setup.name.label"), nameHelp: t("setup.name.help"), language: t("setup.language"), submit: t("setup.submit"), error: t("setup.err.unknown"), quick: { what: t("setup.q.what"), hint: t("setup.q.hint"), picked: t("setup.q.picked"), picks: t("setup.q.picks"), more: t("setup.q.more"), fewer: t("setup.q.fewer") } }}
       />
     </main>
   );

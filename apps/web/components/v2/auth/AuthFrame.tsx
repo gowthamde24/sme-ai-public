@@ -56,7 +56,8 @@ export async function AuthFrame({ children }: { children: ReactNode }) {
             <p className="text-balance font-display text-4xl font-bold leading-tight">{t("side.title")}</p>
             <p className="mt-4 text-lg text-muted">{t("side.d")}</p>
           </aside>
-          <div>
+          {/* min-w-0: a grid item is as wide as its widest line by default, and a long unbroken line (a business type's name) pushed the card past a phone's edge (sign-up walk, 14 Dec 2026) */}
+          <div className="min-w-0">
             <div lang="en">{children}</div>
             <p className="mt-6 text-center">
               <Link href={back} className="inline-flex min-h-11 items-center gap-2 text-base font-semibold text-brand-text hover:underline">

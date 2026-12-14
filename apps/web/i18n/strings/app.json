@@ -164710,5 +164710,16 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "tv6.d1.all": {
+  "en": "All {n} steps",
+  "te": "మొత్తం {n} స్టెప్స్",
+  "hi": "सभी {n} स्टेप",
+  "kn": "ಎಲ್ಲಾ {n} ಸ್ಟೆಪ್ಸ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }
