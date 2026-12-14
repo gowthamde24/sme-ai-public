@@ -378,6 +378,9 @@ def start_turn(
             event: dict[str, Any] = {"type": "error", "code": code, "message": message}
             if code == pause.CODE:
                 event["until"] = pause.resolve_until(runtime.today, token, tenant).astimezone(UTC).isoformat().replace("+00:00", "Z")
+                if pause.is_payer(runtime.today, token, tenant):
+                    event["payer"] = True
+                    event["message"] = pause.PAYER_MESSAGE
             yield _sse("error", event)
         else:
             yield _sse("done", {"type": "done", "message_id": str(reply_id), "conversation_id": str(conversation_id), "language": outcome.reply.language, "kind": _typed(outcome.reply)})
