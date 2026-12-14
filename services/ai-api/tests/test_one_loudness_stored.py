@@ -25,7 +25,7 @@ def test_every_filler_of_every_voice_comes_out_at_the_level() -> None:
     assert len(bank._audio) >= 40  # noqa: SLF001
     for (_, voice), clips in bank._audio.items():  # noqa: SLF001
         for text, pcm in clips.items():
-            # 2.5 dB: the 14 Dec situation clips (te-sarika's soft delivery sits 1.4 to 2.1 dB under)
+            # 2.5 dB: the 14 Dec situation clips (te-sarika sits 1.4 to 2.1 dB under)
             assert abs(_off_db(pcm)) <= 2.5, (voice, text, _off_db(pcm))
             assert loudness.peak_of(pcm) <= loudness.CEILING, voice
 
