@@ -223,6 +223,24 @@ def is_call_prospects(text: str) -> bool:
     return wants_call and about_prospects and not asks_not_to
 
 
+# 14 Dec 2026 (assistant test matrix): "book me a flight" in Hindi was taken for a visit booking and answered "tell me exactly what to change". A request about the world outside the business gets one plain sentence, decided on the words alone.
+OUTSIDE_BOOKING: dict[Language, str] = {
+    "en": "I can't book flights, trains, hotels or tickets: here I only work on your own business (leads, enquiries, quotes, orders, follow-ups and visits). Please book it with a travel app or an agent. If you need anything for your business, tell me.",
+    "te": "ఫ్లైట్, ట్రైన్, హోటల్ లేదా టికెట్స్ బుక్ చేయడం నా వల్ల కాదు. నేను మీ business పనుల్లోనే సహాయం చేయగలను: leads, enquiries, quotes, orders, follow-ups, visits. ట్రావెల్ app లో లేదా agent దగ్గర బుక్ చేసుకోండి. మీ business కి ఏదైనా కావాలంటే చెప్పండి.",
+    "hi": "मैं फ़्लाइट, ट्रेन, होटल या टिकट बुक नहीं कर सकता। मैं यहाँ सिर्फ़ आपके business के काम में मदद करता हूँ: leads, enquiries, quotes, orders, follow-ups और visits। इन्हें किसी travel app या agent से बुक कर लीजिए। अपने business के लिए कुछ चाहिए तो बताइए।",
+    "kn": "ಫ್ಲೈಟ್, ಟ್ರೈನ್, ಹೋಟೆಲ್ ಅಥವಾ ಟಿಕೆಟ್ ಬುಕ್ ಮಾಡಲು ನನ್ನಿಂದ ಆಗುವುದಿಲ್ಲ. ನಾನು ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಕೆಲಸಗಳಲ್ಲಿ ಮಾತ್ರ ಸಹಾಯ ಮಾಡುತ್ತೇನೆ: ಲೀಡ್ಸ್, ಎಂಕ್ವೈರಿಗಳು, ಕೊಟೇಶನ್ಸ್, ಆರ್ಡರ್ಸ್, ಫಾಲೋ-ಅಪ್ಸ್, ಭೇಟಿಗಳು. ಟ್ರಾವೆಲ್ ಆ್ಯಪ್ ಅಥವಾ ಏಜೆಂಟ್ ಮೂಲಕ ಬುಕ್ ಮಾಡಿ. ನಿಮ್ಮ ಬಿಸಿನೆಸ್‌ಗೆ ಏನಾದರೂ ಬೇಕಾದರೆ ಹೇಳಿ.",
+}
+OUTSIDE_BOOKING["ta"] = OUTSIDE_BOOKING["ml"] = OUTSIDE_BOOKING["mr"] = OUTSIDE_BOOKING["en"]
+
+
+def is_outside_booking(text: str) -> bool:
+    """A request to book a flight, train, bus, hotel, cab or ticket: nothing this assistant does. Words only, no model."""
+    t = text.lower()
+    travel = bool(re.search(r"\b(flights?|trains?|bus(?:es)? tickets?|hotels?|cabs?|taxis?|air ?tickets?|tickets?)\b|ఫ్లైట్|ట్రైన్|హోటల్|టికెట్|फ़्लाइट|फ्लाइट|ट्रेन|होटल|टिकट|ಫ್ಲೈಟ್|ಟ್ರೈನ್|ಹೋಟೆಲ್|ಟಿಕೆಟ್", t))
+    book = bool(re.search(r"\b(book|reserve|buy|get me)\b|బుక్|बुक|ಬುಕ್|రిజర్వ్|रिज़र्व|ಖರೀದಿ", t))
+    return travel and book
+
+
 # owner, 19 Nov 2026: "who are you / what is Stack19" is answered with WHO the assistant is, first person, saying Stack19 and AI assistant (the capabilities list above answers "what can you do?"). Other languages fall back to English.
 IDENTITY_ANSWER: dict[Language, str] = {
     "en": "I'm your AI assistant in Stack19. I bring every enquiry from WhatsApp, calls and forms into one place, reply and follow up in the customer's own language, book store visits, and find new businesses for you, whom you contact yourself. Ask me what I can do and I'll tell you more.",

@@ -22,3 +22,17 @@ def test_small_talk_and_general_help_stay_out_of_the_records(text: str) -> None:
 
 def test_a_business_without_a_price_list_hears_a_plain_fact_not_an_error() -> None:
     assert "price list" in PLAIN_NOTES["no_price_list"] and "error" not in PLAIN_NOTES["no_price_list"]
+
+
+@pytest.mark.parametrize("text", ["Book me a flight to Delhi for tomorrow.", "రేపటికి ఢిల్లీకి ఫ్లైట్ బుక్ చేయి.", "कल के लिए दिल्ली की फ़्लाइट बुक करो।", "ನಾಳೆಗೆ ದೆಹಲಿಗೆ ಫ್ಲೈಟ್ ಬುಕ್ ಮಾಡಿ.", "book a hotel in Pune", "get me a train ticket"])
+def test_a_booking_outside_the_business_is_told_plainly(text: str) -> None:
+    from app.turns.words import is_outside_booking
+
+    assert is_outside_booking(text)
+
+
+@pytest.mark.parametrize("text", ["Book a visit for Ravi tomorrow at 11", "ఈరోజు విజిట్ బుక్ చేయి", "कल की विज़िट बुक करो", "Show my tickets of enquiries", "what is the hotel's order status"])
+def test_booking_a_visit_is_not_outside(text: str) -> None:
+    from app.turns.words import is_outside_booking
+
+    assert not is_outside_booking(text)
