@@ -293,6 +293,7 @@ from app.pronunciation.routes import router as pronunciation_router
 from app.quotes import errors as quote_errors
 from app.quotes.repository import PostgrestQuotesRepository
 from app.quotes.routes import router as quotes_router
+from app.real_data_door import router as real_data_door_router
 from app.recurring.repository import PostgrestRecurringRepository
 from app.recurring.routes import router as recurring_router
 from app.reports.repository import PostgrestReportsRepository
@@ -2016,6 +2017,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(admin_plus_router)
     app.include_router(launch_public_router)
     app.include_router(launch_router)
+    app.include_router(real_data_door_router)
     app.include_router(admin_tenant_router)
     app.include_router(assistant_status_router)
     app.include_router(numbers_router)

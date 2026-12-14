@@ -39,6 +39,12 @@ class TodayRepository(Protocol):
 
     def paused_until(self, token: str, tenant_id: uuid.UUID) -> Any: ...
 
+    def door_status(self, token: str, tenant_id: uuid.UUID) -> Any: ...
+
+    def door_accept(self, token: str, tenant_id: uuid.UUID, version: str, ticks: list[bool]) -> Any: ...
+
+    def ad_tick(self, token: str, event_id: str, notice_version: str) -> Any: ...
+
     def ai_usage_week(self, token: str, tenant_id: uuid.UUID) -> Any: ...
 
 
@@ -111,6 +117,18 @@ class PostgrestTodayRepository:
     def paused_until(self, token: str, tenant_id: uuid.UUID) -> Any:
         """Any member: when the AI features are back (an ISO time) or null."""
         return self._rpc("ai_paused_until", token, tenant_id)
+
+    def door_status(self, token: str, tenant_id: uuid.UUID) -> Any:
+        """Any member: the real-data door and the platform's four statements (migration 20261231998110)."""
+        return self._rpc("real_data_door_status", token, tenant_id)
+
+    def door_accept(self, token: str, tenant_id: uuid.UUID, version: str, ticks: list[bool]) -> Any:
+        """The Owner's four ticks; opens the door with the platform's references."""
+        return self._call_args("real_data_door_accept", token, {"p_tenant_id": str(tenant_id), "p_version": version, "p_ticks": ticks})
+
+    def ad_tick(self, token: str, event_id: str, notice_version: str) -> Any:
+        """The person's own optional ad-measurement tick, kept as proof; {fresh: bool} (migration 20261231998120)."""
+        return self._call_args("signup_ad_measurement", token, {"p_event_id": event_id, "p_notice_version": notice_version})
 
     def is_payer(self, token: str, tenant_id: uuid.UUID) -> Any:
         """Any member: whether the workspace has a top-up with money left (migration 20261231998105)."""
