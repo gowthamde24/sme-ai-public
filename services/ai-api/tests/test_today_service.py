@@ -434,3 +434,19 @@ def test_a_last_event_names_the_screen_that_shows_it_and_a_bad_target_is_dropped
     assert research_event.target.type == "lead"
     requirement_event = by["requirement_analyst"].last_event
     assert requirement_event is not None and requirement_event.target is None, "an unknown screen type is dropped, not guessed"
+
+
+def test_a_helper_that_is_off_says_why_in_closed_words_and_one_that_is_on_says_nothing() -> None:
+    """14 Dec 2026: "not open for this workspace yet" is a different truth from "switched off for the whole system"; the database says which (why_off), the web words it."""
+    off = {"switched_on": False, "running": False, "last_status": None, "last_at": None}
+    raw = agents_raw(
+        main={**off, "why_off": "not_open_for_workspace"},
+        researcher={**off, "why_off": "platform_off"},
+        requirement_analyst={**off, "why_off": "made-up word"},
+    )
+    by = {a.agent: a for a in service.shape_agents(raw)}
+    assert by["main"].why_off == "not_open_for_workspace" and by["researcher"].why_off == "platform_off"
+    assert by["requirement_analyst"].why_off is None, "only the closed words pass"
+    on = {a.agent: a.why_off for a in service.shape_agents(agents_raw(main={"switched_on": True, "running": False, "why_off": "workspace_off"}))}
+    assert on["main"] is None, "a helper that is on never says why it is off"
+    assert on["lead_finder"] is None and on["quote_writer"] is None
