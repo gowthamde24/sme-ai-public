@@ -7,7 +7,8 @@ import { bool, int, iso, list, rec, str, uuid, word } from "@/lib/api/shape";
 export const PAGE_LANGUAGES = ["en", "te", "hi", "kn"] as const;
 export type EarlyLang = (typeof PAGE_LANGUAGES)[number];
 
-export type EarlyAccessRow = { id: string; name: string; businessType: string; town: string; language: string; at: string; helloSent: boolean };
+/** `status` (13 Dec 2026, C1): new | reached | set_up | closed; null when the API does not send it yet. */
+export type EarlyAccessRow = { id: string; name: string; businessType: string; town: string; language: string; at: string; helloSent: boolean; status: string | null };
 export type EarlyAccessCount = { key: string; count: number };
 export type EarlyAccessPage = {
   items: EarlyAccessRow[];
@@ -37,6 +38,7 @@ export function parseEarlyAccess(raw: unknown): EarlyAccessPage {
         language: word(x.language, "language", 8),
         at: iso(x.created_at, "created_at"),
         helloSent: bool(x.hello_sent, "hello_sent"),
+        status: x.status === undefined || x.status === null ? null : word(x.status, "status", 20),
       };
     }),
     nextCursor: typeof o.next_cursor === "string" && o.next_cursor !== "" ? o.next_cursor : null,

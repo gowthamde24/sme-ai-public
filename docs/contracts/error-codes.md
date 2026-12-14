@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (600)
+## Codes (612)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -29,6 +29,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `ai_promise_stale` | 409 | talk_training |  |  | The wording has changed. Read the new one and accept it. |
 | `ai_team_unavailable` | 503 | ai_team |  |  | This is not available right now. |
 | `ai_undertaking_required` | 409 | talk_training |  |  | To stop saying it is an AI assistant, first accept the written undertaking. |
+| `already` | 409 | admin |  |  | That is already how it is. |
 | `already_has_number` | 409 | phone_numbers |  |  | This business already has a phone number. Give it back first. |
 | `already_member` | 409 | main |  |  | You are already a member of that workspace. |
 | `already_queued` | 409 | outbox |  |  | A message is already waiting for this customer's reply. |
@@ -89,6 +90,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `captcha_failed` | 400 | dpdp |  |  | We could not check that you are a person. Please try again. |
 | `catalogue_unavailable` | 503 | catalogue, materials |  |  | The catalogue is not available right now. |
 | `channel_invalid` | 422 | notify_out |  | reason | Check the choices and try again. |
+| `children_review_needed` | 409 | admin |  |  | A workspace with protected records opens only after the special data review. |
 | `code_expired` | 422 | signup |  |  | That code is too old. Ask for a new one. |
 | `code_locked` | 429 | signup | yes |  | Too many wrong codes. Ask for a new code. |
 | `code_missing` | 422 | signup |  |  | Ask for a new code first. |
@@ -96,6 +98,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `commerce_failed` | 502 | commerce |  |  | That did not work. Try again. |
 | `commerce_unavailable` | 503 | commerce | yes |  | Connecting a store is not available right now. Try again in a minute. |
 | `company_has_no_website` | 409 | agent_runs |  |  | This company has no website to research. |
+| `confirm_mismatch` | 422 | admin |  |  | What you typed is not the confirmation shown. |
 | `confirm_needed` | 409 | assistant_work |  |  | Confirm this on the card first. |
 | `confirm_required` | 422 | whatsapp |  |  | Press Confirm to send this to WhatsApp for review. |
 | `confirmation_mismatch` | 422 | main, privacy |  |  | What you typed does not match. Check it and try again. |
@@ -128,6 +131,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `date_out_of_range` | 422 | ai_team |  |  | Only today's stand-up can be made. |
 | `date_past` | 409 | main |  |  | That date has already passed. |
 | `deliveries_unavailable` | 503 | deliveries |  |  | Deliveries are not available right now. |
+| `demo_workspace` | 409 | admin |  |  | A demo workspace is rebuilt by its own seed. |
 | `describe_unavailable` | 503 | jobs |  |  | We could not read that just now. Please try again. |
 | `details_unavailable` | 409 | lead_finder |  |  | The business details could not be fetched from Google Maps right now. Try again in a minute. |
 | `discard_draft_to_rerun` | 409 | main |  |  | Discard the current draft to re-run. |
@@ -150,6 +154,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `erasure_already_executed` | 409 | main |  |  | That erasure has already been carried out. |
 | `erasure_cancelled` | 409 | main |  |  | That erasure request was cancelled. |
 | `erasure_key_missing` | 409 | main |  |  | This contact holds an e-mail or a phone number with no suppression key, so a later import of it could not be recognised. The keys are recorded automatically when the suppression key is configured; otherwise the owner may allow this erasure without a key. |
+| `erasure_not_installed` | 409 | admin |  |  | The erasure workflow is not installed here. |
 | `erasure_not_pending` | 409 | main |  |  | That erasure request is not pending. |
 | `erasure_owner_transfer_first` | 409 | main |  |  | This contact is the workspace's only owner. Transfer ownership to someone else first; an exception needs the operator. |
 | `erasure_unavailable` | 503 | erasure |  |  | Erasure is not available right now. |
@@ -184,6 +189,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `google_contacts_try_later` | 503 | google_contacts | yes |  | Google did not answer. Try again in a moment. |
 | `held_by_support` | 409 | assistant_status, jobs |  |  | Stack19 support paused your assistant. Ask support to resume it. |
 | `hello_not_approved` | 409 | outbox |  |  | The hello message is not approved by WhatsApp yet, so your message cannot wait. Call instead. |
+| `help_closed` | 409 | support_requests |  |  | This request is closed. Start a new one. |
 | `http_error` | 400 | errors |  |  | Request failed. |
 | `idempotency_conflict` | 409 | developer_api |  |  | This Idempotency-Key was used with a different body. Use a new key for a new lead. |
 | `idempotency_key_required` | 400 | developer_api |  |  | Send an Idempotency-Key header (1 to 100 characters), the same one when you retry. |
@@ -257,6 +263,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `kyc_unavailable` | 503 | phone_kyc |  |  | Phone number registration is not available right now. |
 | `language_mismatch` | 422 | conversation |  | fields | This line is written in a different language from the one chosen. |
 | `language_unsupported` | 422 | voice |  |  | That language is not supported for speech. |
+| `last_owner` | 409 | admin |  |  | The owner's own login is changed in the terminal, never here. |
 | `lead_finder_not_available` | 403 | lead_finder, main |  |  | Finding new customers is not available for this business. |
 | `lead_finder_off` | 409 | lead_finder |  |  | Finding new customers is switched off right now. |
 | `lead_finder_unavailable` | 503 | lead_finder |  |  | Finding new customers is not available right now. |
@@ -316,6 +323,8 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `needs_setup_by_us` | 409 | crm_push |  |  | We still need to register Stack19 with this tool (one time, by us). Until then it cannot be connected. |
 | `no_approved_quote` | 409 | main |  |  | This customer has no approved quote without an order yet, so no order can be made. |
 | `no_consent_template` | 409 | outbox |  |  | WhatsApp only allows an approved template after 24 hours of silence from the customer, and the consent_ask template is not approved yet. |
+| `no_email` | 409 | admin |  |  | This person gave only a phone number: there is no e-mail address to write to. |
+| `no_login_yet` | 409 | admin |  |  | There is no login with that address yet. Create it in Supabase first, then add it here. |
 | `no_notes` | 422 | assistant_context |  |  | Write or add some notes first, then test them. |
 | `no_order_policy` | 409 | main |  |  | No order policy is in force: the owner must publish one. |
 | `no_own_number` | 409 | developer_api |  |  | Live access needs a calling number of your own. Add one first. |
@@ -332,6 +341,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `nobody_ready` | 409 | outgoing, setup_flow |  |  | Nobody on the list is ready: each person needs an agreement and a number that may be called. |
 | `nobody_to_ask` | 422 | turns |  |  | Nobody left out needs asking. |
 | `not_a_search` | 422 | lead_finder |  |  | Say what to find and where, for example: find new retailers in Jayanagar. |
+| `not_allowed_target` | 409 | admin |  |  | That person or login cannot be changed this way. |
 | `not_an_answer` | 422 | knowledge |  |  | Only a line the assistant said can be corrected. |
 | `not_an_upgrade` | 409 | main |  |  | That plan is not above the one you are on. |
 | `not_approvable` | 409 | setup_flow |  |  | Add at least one question first. |
@@ -472,6 +482,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `reader_unavailable` | 503 | knowledge |  |  | Pictures and scanned pages cannot be read yet. Type or paste the text instead. |
 | `real_data_gate_closed` | 409 | main |  |  | This workspace accepts synthetic data only for now: use an e-mail address on a reserved domain (such as example.test) and a phone number that starts with +00. |
 | `real_data_not_open` | 422 | assistant_work |  |  | (the sentence varies: show `message`) |
+| `real_data_open` | 409 | admin |  |  | The real-data door of this business is open: close it first. |
 | `reason_required` | 422 | admin |  |  | Say why you need to look at this business. |
 | `received_in_future` | 422 | enquiries |  |  | An enquiry cannot be received in the future. |
 | `recording_missing` | 422 | main |  |  | A recording did not arrive, or it is not audio. Record again. |
@@ -511,7 +522,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `secret_request_used` | 409 | assistant_work |  |  | This card was already used. Ask me again for a new one. |
 | `secrets_unavailable` | 503 | assistant_work |  |  | Keys can't be saved here yet. |
 | `sending_switched_off` | 409 | lead_sources |  |  | Sending is switched off right now. |
-| `sensitive_field_refused` | 422 | developer_api, support_requests |  | fields | Please leave out ID numbers, card numbers and health details. Say what you need in plain words. |
+| `sensitive_field_refused` | 422 | developer_api, support_requests |  | fields | Please leave out card, PAN and Aadhaar numbers. |
 | `session_ended` | 401 | admin |  |  | Your session ended after 30 minutes without activity. Sign in again. |
 | `setting_invalid` | 422 | jobs |  | fields | That choice is not one of the options. |
 | `settings_invalid` | 422 | crm_push |  | reason | Fill in every setting with the text the other tool shows. |
@@ -564,6 +575,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `too_many_invitations` | 409 | main |  |  | Twenty invitations are waiting. Revoke one first. |
 | `too_many_invoices` | 422 | admin |  |  | (the sentence varies: show `message`) |
 | `too_many_keys` | 409 | developer_api |  |  | This workspace already has 10 active keys. Revoke one first. |
+| `too_many_open` | 409 | support_requests |  |  | You have ten open requests. Write on one of them instead. |
 | `too_many_photos` | 409 | main |  |  | An item can have at most 8 photos. |
 | `too_many_previews` | 429 | voice_notes | yes |  | Too many samples this hour. Try again later. |
 | `too_many_webhooks` | 409 | webhooks_out |  |  | This workspace already has 5 webhook endpoints. Delete one first. |

@@ -7,7 +7,7 @@ import { NotFoundSignal, RedirectError, notFoundMock, redirectMock } from "@/tes
 
 let path = "/staff";
 const requireUser = vi.fn();
-vi.mock("next/navigation", () => ({ redirect: (to: string) => redirectMock(to), notFound: () => notFoundMock(), useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ redirect: (to: string) => redirectMock(to), notFound: () => notFoundMock(), useRouter: () => ({ refresh: vi.fn() }), usePathname: () => path.split("?")[0] }));
 vi.mock("next/headers", () => ({ headers: async () => ({ get: (k: string) => (k === "x-sme-path" ? path : null) }) }));
 vi.mock("@/lib/auth/session", () => ({ requireUser: () => requireUser() }));
 vi.mock("@/lib/supabase/server", () => ({ createSupabaseServerClient: async () => ({ auth: { signOut: vi.fn() } }) }));
@@ -217,7 +217,9 @@ describe("the support view", () => {
     expect(screen.getByRole("heading", { name: "Recent calls" })).toBeInTheDocument();
     const main = document.querySelector("main") as HTMLElement;
     for (const control of main.querySelectorAll("button, input:not([type=search]), select, textarea, form")) expect(control.closest('[data-part="support-banner"]')).toBeNull();
-    expect(main.querySelectorAll("form, textarea, select")).toHaveLength(0);
+    // the one form is "Add a note" (staff only, never shown to the business; planner's P0, 13 Dec 2026)
+    expect([...main.querySelectorAll("form")].map((f) => f.getAttribute("data-part"))).toEqual(["note-form"]);
+    expect(main.querySelectorAll("select")).toHaveLength(0);
     expect(screen.getByRole("link", { name: /Back to Overview/ })).toHaveAttribute("href", "/staff");
   });
   it("the real API: 409 owner_ok_required says the owner must approve first; 403 access_required says to open it first; 401 goes to sign in", async () => {

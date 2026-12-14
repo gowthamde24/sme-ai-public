@@ -70,6 +70,7 @@ from app.observability.sentry import capture as sentry_capture
 from app.observability.sentry import init_sentry
 from app.ops.alerts import GoogleCapAlerts
 from app.ops.plivo_balance import PlivoBalanceCheck, build_plivo_balance
+from app.ops.staff_notices import StaffNotices
 from app.ops.token_expiry import TokenExpiryCheck, build_token_expiry
 from app.ops.usage import TIMEOUT_S as USAGE_TIMEOUT_S
 from app.ops.usage import PostgrestUsageRecorder
@@ -139,6 +140,7 @@ class Worker:
         number_rent: Callable[[str], int] | None = None,
         kyc_refresh: Callable[[str], int] | None = None,
         google_alerts: GoogleCapAlerts | None = None,
+        staff_notices: StaffNotices | None = None,
         auto_reply: AutoReplyRunner | None = None,
         away_reply: AwayReplyRunner | None = None,
         lead_reader: LeadReadRunner | None = None,
@@ -200,6 +202,7 @@ class Worker:
         self._call_reconcile = call_reconcile   # BILLING_CHARGE_CALLS: charges answered calls that ended without a charge row (app/billing/call_charge.py)
         # admin console (14 Nov 2026): the e-mail to the owner at 80 percent of a Google Maps free monthly cap
         self._google_alerts = google_alerts
+        self._staff_notices = staff_notices   # STAFF_NOTICES: the count-only e-mail to the staff owner(s) when a ticket arrives or is close to its answer-by time
         # job DY: the assistant's automatic answers to customers' WhatsApp messages (workspaces whose Owner switched it on); runs BEFORE the dispatch so an answer goes in the same tick
         self._auto_reply = auto_reply
         # the "assistant is away" reply (migration 20261231997901): for a workspace whose Owner switched it on, a saved text to a customer nothing will answer by itself; after the automatic reply, before the dispatch
@@ -283,6 +286,7 @@ class Worker:
             self._number_rent_pass(token)
             self._kyc_refresh_pass(token)
             self._google_alerts_pass(token)
+            self._staff_notices_pass(token)
             self._plivo_balance_pass(token)
             self._token_expiry_pass(token)
             self._template_sync_pass(token)
@@ -638,6 +642,16 @@ class Worker:
         except Exception as exc:
             logger.error("google cap alerts crashed: %s", exc.__class__.__name__)
 
+    def _staff_notices_pass(self, token: str) -> None:
+        if self._staff_notices is None:
+            return
+        try:
+            self._staff_notices.run(token)
+        except TokenRejected:
+            raise
+        except Exception as exc:
+            logger.error("staff notices crashed: %s", exc.__class__.__name__)
+
     def _billing_trial_clocks(self, token: str) -> None:
         if self._billing_clocks is None:
             return
@@ -763,6 +777,7 @@ def build_worker(settings: Settings) -> Worker:
         extra_lines=build_extra_lines_pass(settings, config.rest_url, config.anon_key),
         number_rent=build_number_rent_pass(settings, config.rest_url, config.anon_key),
         google_alerts=GoogleCapAlerts(RpcClient(config.rest_url, config.anon_key), _billing_sender(settings, block_check)),
+        staff_notices=StaffNotices(RpcClient(config.rest_url, config.anon_key), _billing_sender(settings, block_check)) if settings.staff_notices else None,
         storage=storage,
         housekeeping=Housekeeping(PostgrestPrivacyRepository(config.rest_url, config.anon_key), storage),
         push=PushRunner(PostgrestNotificationsRepository(config.rest_url, config.anon_key), WebPushSender(vapid)) if vapid is not None else None,

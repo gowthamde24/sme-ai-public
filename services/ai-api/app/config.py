@@ -177,6 +177,15 @@ class Settings(BaseSettings):
     # staging proof only: the start answer carries the code; refused in production
     signup_fake_code_echo: bool = False
     admin_console: bool = False   # the staff console API (/v1/admin); staging only
+    # ADMIN_ACTIONS: the console's buttons (billing exempt, limits, archive, real-data door,
+    # two-step reset, early-access delete, staff); needs ADMIN_CONSOLE; off = 404
+    admin_actions: bool = False
+    # ADMIN_ANALYSIS: the console's analysis pages (sign-ups, funnel, usage per day, health,
+    # support numbers); needs ADMIN_CONSOLE; off = 404
+    admin_analysis: bool = False
+    # STAFF_NOTICES (worker): e-mail the staff owner(s) a count-only notice when a support
+    # request arrives or is close to its answer-by time (app/ops/staff_notices.py)
+    staff_notices: bool = False
     admin_environment: str = "production"   # "staging" or "production" (Overview tag)
     # C12: Razorpay Subscriptions in TEST mode only (rzp_test_ keys). The secrets come only from the
     # environment / Secret Manager.
@@ -211,6 +220,10 @@ class Settings(BaseSettings):
     # the environment, never in code), and the captcha of the two public doors (none | turnstile)
     privacy_email: str | None = None
     hello_email: str | None = None
+    # STAFF_INBOX_EMAIL (worker): where the worker e-mails "a website message / a sign-up arrived"
+    # (a reference and kind only). Unset: HELLO_EMAIL. The public address on the site stays
+    # HELLO_EMAIL.
+    staff_inbox_email: str | None = None
     captcha_provider: str = "none"
     captcha_secret: SecretStr | None = None
     # Job AW (ADR 0068): the scheduler worker (`make dev-worker-local`). It signs in as ITS OWN
@@ -564,6 +577,8 @@ class Settings(BaseSettings):
     # docs/contracts/support-requests.md): off (default; the routes answer 404) | on.
     # Nothing is sent: it makes a ticket in the admin queue.
     support_requests: Literal["off", "on"] = "off"
+    # "Get help" (docs/contracts/help-tickets.md): off (default; the routes answer 404) | on
+    help_tickets: Literal["off", "on"] = "off"
     # The worker pulls IndiaMART leads by itself for every business that saved its OWN key
     # (app/lead_sources/indiamart_pull.py). Off by default: nothing is asked of IndiaMART and
     # nothing is read from Secret Manager.

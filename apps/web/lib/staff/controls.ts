@@ -1,0 +1,195 @@
+import { ApiRequestError, apiRequest } from "@/lib/api/client";
+import { bool, int, iso, list, optInt, rec, str, uuid, word } from "@/lib/api/shape";
+
+/**
+ * The buttons for what was terminal-only (work order console-by-morning-13dec.md item 2; C1's docs/contracts/admin-console-plus.md, switch ADMIN_ACTIONS, off = 404 = "Not switched on yet"). Every action carries a reason (always
+ * typed words), is an audit row, and the dangerous ones a typed confirmation; the API asks for a fresh authenticator code (403 second_confirm_required) before any of them. SERVER-SAFE except the `api*` calls.
+ */
+export type Limits = { callMinutes: number | null; lines: number | null; leadFinderPerMonth: number | null };
+export type Controls = {
+  tenantId: string;
+  name: string;
+  demo: boolean;
+  billingExempt: boolean;
+  /** the business's own numbers (null = the plan's) */
+  limits: Limits;
+  /** what applies now (null = no limit); call minutes are a month's */
+  effective: Limits;
+  numberRentPlatformOn: boolean;
+  archived: boolean;
+  archivedAt: string | null;
+  realDataOn: boolean;
+  people: { userId: string; name: string; role: string; emailMasked: string; twoStepOn: boolean }[];
+};
+export type StaffMember = { staffId: string; name: string; role: string; emailMasked: string; twoStepOn: boolean; active: boolean; lastSeenAt: string | null };
+
+const limitsOf = (v: unknown, what: string): Limits => {
+  const l = rec(v, what);
+  return { callMinutes: optInt(l.call_minutes, `${what}.call_minutes`), lines: optInt(l.lines, `${what}.lines`), leadFinderPerMonth: optInt(l.lead_finder_per_month, `${what}.lead_finder_per_month`) };
+};
+
+/** `{controls, people}` (GET) or a bare `controls` (an action's answer: people then empty). */
+export function parseControls(raw: unknown): Controls {
+  const top = rec(raw, "controls answer");
+  const o = top.controls === undefined ? top : rec(top.controls, "controls");
+  return {
+    tenantId: uuid(o.tenant_id, "tenant_id"),
+    name: str(o.name, "name", 200),
+    demo: bool(o.demo, "demo"),
+    billingExempt: bool(o.billing_exempt, "billing_exempt"),
+    limits: limitsOf(o.limits, "limits"),
+    effective: limitsOf(o.effective, "effective"),
+    numberRentPlatformOn: bool(o.number_rent_platform_on, "number_rent_platform_on"),
+    archived: bool(o.archived, "archived"),
+    archivedAt: o.archived_at === null || o.archived_at === undefined ? null : iso(o.archived_at, "archived_at"),
+    realDataOn: bool(o.real_data_on, "real_data_on"),
+    people: (top.people === undefined || top.people === null ? [] : list(top.people, "people", 50)).map((x0) => {
+      const x = rec(x0, "person");
+      return { userId: uuid(x.user_id, "person.user_id"), name: str(x.name, "person.name", 200), role: word(x.role, "person.role", 30), emailMasked: x.email_masked === undefined || x.email_masked === null ? "" : str(x.email_masked, "person.email_masked", 200), twoStepOn: bool(x.two_step_on, "person.two_step_on") };
+    }),
+  };
+}
+
+export function parseStaff(raw: unknown): StaffMember[] {
+  const o = rec(raw, "staff");
+  return list(o.items, "staff.items", 200).map((r) => {
+    const x = rec(r, "staff member");
+    return {
+      staffId: uuid(x.staff_id, "staff_id"),
+      name: str(x.name, "name", 200),
+      role: word(x.role, "role", 20),
+      emailMasked: x.email_masked === undefined || x.email_masked === null ? "" : str(x.email_masked, "email_masked", 200),
+      twoStepOn: bool(x.two_step_on, "two_step_on"),
+      active: bool(x.active, "active"),
+      lastSeenAt: x.last_seen_at === null || x.last_seen_at === undefined ? null : iso(x.last_seen_at, "last_seen_at"),
+    };
+  });
+}
+
+// ---- the requests (checked in the action, again by the API) ----
+export type Reason = { code: string; text: string; confirm?: string };
+export const EARLY_STATUSES = ["new", "reached", "set_up", "closed"] as const;
+export type EarlyStatus = (typeof EARLY_STATUSES)[number];
+export const INVITE_ROLES = ["support", "finance", "viewer"] as const;
+export type RealDataRefs = { erasure: string; hosting: string; dpdpReview: string; restoreDrill: string };
+/** A reference to a decision record, like `adr:0014` (C1). */
+export const REF = /^[a-z]{2,10}:[A-Za-z0-9._-]{1,40}$/;
+
+export type ControlRequest =
+  | { kind: "billing_exempt"; tenantId: string; exempt: boolean }
+  | { kind: "limits"; tenantId: string; limits: Limits }
+  | { kind: "archive" | "restore"; tenantId: string }
+  | { kind: "real_data"; tenantId: string; on: boolean; refs?: RealDataRefs }
+  | { kind: "reset_two_step"; tenantId: string; userId: string }
+  | { kind: "early_delete"; id: string }
+  | { kind: "early_status"; id: string; status: EarlyStatus }
+  | { kind: "staff_invite"; email: string; name: string; role: (typeof INVITE_ROLES)[number] }
+  | { kind: "staff_remove"; staffId: string }
+  | { kind: "number_rent"; on: boolean };
+
+/** What an action gives back for the page: the new controls, or nothing (the page re-reads). */
+export type ControlDone = { controls: Controls | null };
+
+const enc = encodeURIComponent;
+const body = (reason: Reason, extra: Record<string, unknown> = {}) => JSON.stringify({ reason_code: reason.code, reason_text: reason.text, ...(reason.confirm !== undefined ? { confirm: reason.confirm } : {}), ...extra });
+const post = (token: string, path: string, b: string) => apiRequest(path, token, { method: "POST", body: b });
+
+export async function apiControls(token: string, tenantId: string): Promise<Controls> {
+  return parseControls(await apiRequest(`/v1/admin/businesses/${enc(tenantId)}/controls`, token));
+}
+export async function apiStaff(token: string): Promise<StaffMember[]> {
+  return parseStaff(await apiRequest("/v1/admin/staff", token));
+}
+
+/** One door for every action; the answer is read only where it is the new controls. */
+export async function apiControl(token: string, r: ControlRequest, reason: Reason): Promise<ControlDone> {
+  const b = (t: string) => `/v1/admin/businesses/${enc(t)}`;
+  const controls = (raw: unknown): ControlDone => ({ controls: raw && typeof raw === "object" && ("billing_exempt" in raw || "controls" in raw) ? parseControls(raw) : null });
+  // the platform switch answers `{number_rent_platform_on}`; the page re-reads the controls
+  switch (r.kind) {
+    case "billing_exempt":
+      return controls(await post(token, `${b(r.tenantId)}/billing-exempt`, body(reason, { exempt: r.exempt })));
+    case "limits":
+      return controls(await apiRequest(`${b(r.tenantId)}/limits`, token, { method: "PUT", body: body(reason, { call_minutes: r.limits.callMinutes, lines: r.limits.lines, lead_finder_per_month: r.limits.leadFinderPerMonth }) }));
+    case "archive":
+    case "restore":
+      return controls(await post(token, `${b(r.tenantId)}/${r.kind}`, body(reason)));
+    case "real_data":
+      return controls(await post(token, `${b(r.tenantId)}/real-data`, body(reason, { on: r.on, ...(r.on && r.refs ? { erasure_ref: r.refs.erasure, hosting_ref: r.refs.hosting, dpdp_review_ref: r.refs.dpdpReview, restore_drill_ref: r.refs.restoreDrill } : {}) })));
+    case "reset_two_step":
+      await post(token, `${b(r.tenantId)}/people/${enc(r.userId)}/reset-two-step`, body(reason));
+      return { controls: null };
+    case "early_delete":
+      await post(token, `/v1/admin/early-access-requests/${enc(r.id)}/delete`, body(reason));
+      return { controls: null };
+    case "early_status":
+      // no reason for a status (C1's doc)
+      await post(token, `/v1/admin/early-access-requests/${enc(r.id)}/status`, JSON.stringify({ status: r.status }));
+      return { controls: null };
+    case "staff_invite":
+      await post(token, "/v1/admin/staff/invite", body(reason, { email: r.email, name: r.name, role: r.role }));
+      return { controls: null };
+    case "staff_remove":
+      await post(token, `/v1/admin/staff/${enc(r.staffId)}/remove`, body(reason));
+      return { controls: null };
+    case "number_rent":
+      await post(token, "/v1/admin/settings/number-rent", body(reason, { on: r.on }));
+      return { controls: null };
+  }
+}
+
+// ---- the made-up sample (mock) ----
+export function sampleControlsJson(tenantId: string, name = "Sample business") {
+  const n = Number.parseInt(tenantId.slice(-1), 16) || 0;
+  const own = { call_minutes: n === 2 ? 600 : null, lines: null, lead_finder_per_month: null };
+  return {
+    controls: {
+      tenant_id: tenantId,
+      name,
+      demo: false,
+      billing_exempt: n === 3,
+      limits: own,
+      effective: { call_minutes: own.call_minutes ?? 1500, lines: 1, lead_finder_per_month: 200 },
+      number_rent_platform_on: true,
+      archived: false,
+      archived_at: null,
+      real_data_on: n === 1,
+    },
+    people: [
+      { user_id: `5a5a5a5a-0000-4000-8000-00000000000${n % 10}`, name: "Shop owner", role: "owner", email_masked: "sh•••@gmail.com", two_step_on: true },
+      { user_id: `6b6b6b6b-0000-4000-8000-00000000000${n % 10}`, name: "Counter staff", role: "staff", email_masked: "co•••@gmail.com", two_step_on: false },
+    ],
+  };
+}
+export const SAMPLE_STAFF_JSON = {
+  items: [
+    { staff_id: "00000000-0000-4000-8000-00000000a001", name: "Gowtham", role: "owner", email_masked: "go•••@gmail.com", two_step_on: true, active: true, last_seen_at: "2026-12-13T08:40:00Z" },
+    { staff_id: "00000000-0000-4000-8000-00000000a002", name: "Anu S.", role: "support", email_masked: "an•••@stack19.com", two_step_on: true, active: true, last_seen_at: "2026-12-12T16:10:00Z" },
+    { staff_id: "00000000-0000-4000-8000-00000000a003", name: "Ravi K.", role: "viewer", email_masked: "ra•••@stack19.com", two_step_on: false, active: true, last_seen_at: null },
+  ],
+};
+
+/** The sample answers an action as the API would (role, reason, confirmation), without remembering it: a refresh shows the sample again. */
+export function sampleControl(r: ControlRequest, reason: Reason, role: string, businessName: (id: string) => string | null): ControlDone {
+  const refuse = (status: number, code: string): never => {
+    throw new ApiRequestError(status, code, code);
+  };
+  if (r.kind !== "early_status" && reason.text.trim().length < (r.kind === "archive" ? 20 : 3)) refuse(422, "reason_required");
+  const ownerOnly = r.kind !== "early_status";
+  if (role === "viewer" || role === "finance" || (ownerOnly && role !== "owner")) refuse(403, "forbidden");
+  const name = "tenantId" in r ? businessName(r.tenantId) : null;
+  const need = (word: string) => (reason.confirm === word ? undefined : refuse(422, "confirm_mismatch"));
+  if (r.kind === "billing_exempt" || r.kind === "archive" || (r.kind === "real_data" && r.on)) need(name ?? "");
+  if (r.kind === "reset_two_step") need("RESET");
+  if (r.kind === "early_delete") need("DELETE");
+  if (r.kind === "number_rent") need("RENT");
+  if (r.kind === "real_data" && r.on && (!r.refs || !Object.values(r.refs).every((v) => REF.test(v)))) refuse(422, "validation_error");
+  if (!("tenantId" in r)) return { controls: null };
+  const now = parseControls(sampleControlsJson(r.tenantId, name ?? "Sample business"));
+  if (r.kind === "billing_exempt") return { controls: { ...now, billingExempt: r.exempt } };
+  if (r.kind === "limits") return { controls: { ...now, limits: r.limits, effective: { callMinutes: r.limits.callMinutes ?? 1500, lines: r.limits.lines ?? 1, leadFinderPerMonth: r.limits.leadFinderPerMonth ?? 200 } } };
+  if (r.kind === "archive") return { controls: { ...now, archived: true, archivedAt: new Date().toISOString() } };
+  if (r.kind === "restore") return { controls: { ...now, archived: false, archivedAt: null } };
+  if (r.kind === "real_data") return { controls: { ...now, realDataOn: r.on } };
+  return { controls: null };
+}

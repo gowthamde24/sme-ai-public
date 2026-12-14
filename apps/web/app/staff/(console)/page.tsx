@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 
 import { BusinessesCard, CostsCard, Kpis, PrivacyNote, SupportQueue, SystemHealth } from "@/components/v2/app/staff/OverviewParts";
 import { Topbar } from "@/components/v2/app/staff/Topbar";
+import { redirect } from "next/navigation";
+
 import { loadStaff } from "@/lib/staff/load";
 
 export const metadata: Metadata = { title: "Overview · Staff console · Stack19" };
@@ -12,6 +14,8 @@ export const dynamic = "force-dynamic";
 export default async function OverviewPage() {
   const state = await loadStaff();
   if (!state.ok) return null; // the layout drew the reason
+  // a viewer has the analysis pages only (13 Dec 2026)
+  if (state.data.overview.role === "viewer") redirect(`/staff/signups${state.data.keep}`);
   const o = state.data.overview;
   return (
     <>
