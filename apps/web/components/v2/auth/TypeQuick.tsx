@@ -15,7 +15,7 @@ const TypeTiles = dynamic(() => import("./TypeTiles").then((m) => m.TypeTiles), 
 /** The one-screen words (owner, 14 Dec 2026): the describe box, what was picked, the quick picks, the list link. */
 export type QuickWords = { what: string; hint: string; picked: string; picks: string; more: string; fewer: string };
 
-const pill = "inline-flex min-h-11 items-center rounded-full border px-4 text-base font-semibold transition-colors";
+const pill = "inline-flex min-h-11 items-center rounded-md border px-4 text-base font-semibold transition-colors";
 const pillOff = "border-edge bg-surface text-ink hover:bg-surface-2";
 const pillOn = "border-ink bg-ink text-surface";
 
