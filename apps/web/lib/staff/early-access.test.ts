@@ -34,7 +34,7 @@ describe("early access: reading the API's answer", () => {
   });
   it("the console's menu has the page, after the contact requests", () => {
     const keys = NAV.map((n) => n.key);
-    expect(NAV.find((n) => n.key === "early-access")).toMatchObject({ label: "Early access requests", href: "/staff/early-access" });
+    expect(NAV.find((n) => n.key === "early-access")).toMatchObject({ label: "Waitlist", href: "/staff/early-access" });
     expect(keys.indexOf("early-access")).toBe(keys.indexOf("contacts") + 1);
   });
 });

@@ -29,7 +29,8 @@ const GREETINGS = [["te", "నమస్కారం"], ["hi", "नमस्त�
  * The first screen (owner, 11 Dec 2026: "Every call answered, every lead followed up, in big: that is enough"): the headline set large, one sentence, the one button, and the product's own voice orb as the one
  * moving thing. No sample call here: the calls are in one place, further down. The words rise in once on load; under reduced motion everything is simply there.
  */
-export function V9Hero({ t }: { t: SiteT; lang: SiteLang }) {
+/** `start`: after LAUNCH, the sign-up address (every "join" button goes there); before, the early-access section. */
+export function V9Hero({ t, start = "#early-access" }: { t: SiteT; lang: SiteLang; start?: string }) {
   const lines = t("v9.hero.3").split(/(?<=[.।])\s+/);
   return (
     <section className="hero9" id="hero">
@@ -46,7 +47,7 @@ export function V9Hero({ t }: { t: SiteT; lang: SiteLang }) {
           </h1>
           <p className="hero9-sub">{t("v9.hero.4")}</p>
           <div className="hero9-act">
-            <a href="#early-access" className="btn-primary hero9-cta" data-part="hero-cta">
+            <a href={start} className="btn-primary hero9-cta" data-part="hero-cta">
               {t("v9.hero.5")}
             </a>
             <p className="hero9-note">{t("v9.price.free")}</p>
@@ -326,13 +327,13 @@ export function V9Strip({ t }: { t: SiteT }) {
 // ------------------------------------------------------------------------------------------------ the last call to action
 
 /** The foot of the page: one line, one button, the e-mail. The button opens the form's sheet; without script (or while the waitlist is off) it goes to the contact page, which has the same form. */
-export function V9Band({ t, lang }: { t: SiteT; lang: SiteLang }) {
+export function V9Band({ t, lang, start }: { t: SiteT; lang: SiteLang; /** after LAUNCH: the sign-up address (the button goes there, not to the waiting list) */ start?: string }) {
   return (
     <section className="sec sec-white" id="early-access">
       <div className="wrap">
         <div className="band9" id="contact">
           <h2>{t("v9.cta.1")}</h2>
-          <a href={sitePath(lang, { kind: "page", page: "contact" })} data-early="" className="btn-primary">
+          <a href={start ?? sitePath(lang, { kind: "page", page: "contact" })} {...(start ? { "data-part": "start-free" } : { "data-early": "" })} className="btn-primary">
             {t("v9.cta.3")}
           </a>
           <p className="band9-note">{t("v9.price.free")}</p>

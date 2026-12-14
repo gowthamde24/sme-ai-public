@@ -10,7 +10,7 @@ import { EARLY_WORDS } from "@/lib/staff/early-access-words";
 import { loadStaff, staffSource } from "@/lib/staff/load";
 import { TEXT } from "@/lib/staff/words";
 
-export const metadata: Metadata = { title: "Early access requests · Staff console · Stack19", robots: { index: false, follow: false, nocache: true } };
+export const metadata: Metadata = { title: "Waitlist · Staff console · Stack19", robots: { index: false, follow: false, nocache: true } };
 export const dynamic = "force-dynamic";
 
 /**
