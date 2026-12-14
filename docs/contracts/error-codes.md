@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (611)
+## Codes (612)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -451,6 +451,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `privacy_rate_limited` | 429 | main | yes |  | Too many requests today. Try again tomorrow. |
 | `privacy_state` | 409 | main |  |  | That cannot be done in the state it is in now. Reload and look again. |
 | `privacy_unavailable` | 503 | dpdp, privacy |  |  | This is not available on this system. |
+| `promo_exists` | 409 | admin |  |  | A code with that word already exists. |
 | `proof_incomplete` | 422 | main |  |  | A proof of delivery needs a photo and the name of the person who received the goods. |
 | `prospect_no_ai_call` | 409 | lead_finder |  |  | Prospects are not called by the assistant. You can call them yourself from your phone or plan a visit. |
 | `prospect_state` | 409 | lead_finder, main |  |  | That is not possible in the state it is in now. |

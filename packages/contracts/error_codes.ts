@@ -435,6 +435,7 @@ export const API_ERROR_CODES = [
   "privacy_rate_limited",
   "privacy_state",
   "privacy_unavailable",
+  "promo_exists",
   "proof_incomplete",
   "prospect_no_ai_call",
   "prospect_state",

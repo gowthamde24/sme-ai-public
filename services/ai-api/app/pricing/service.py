@@ -25,6 +25,7 @@ from app.pricing.models import (
     OrderIn,
     OrderOut,
     PlanOut,
+    PromoRedeemOut,
     SubscriptionCheckoutOut,
     SubscriptionOut,
 )
@@ -47,6 +48,18 @@ class OrderRefusedError(RepositoryError):
 
 class PaymentNotVerifiedError(Exception):
     """The provider's signature on a payment did not check: nothing was credited."""
+
+
+PROMO_WORDS = {
+    "unknown_code": "That code is not right. Check it and try again.",
+    "paused": "That code is not active right now.",
+    "not_started": "That code cannot be used yet.",
+    "expired": "That code has ended.",
+    "used_up": "That code has been used up.",
+    "already_used": "You have already used that code.",
+    "not_for_this_business": "That code is not for this business.",
+    "too_many_tries": "Too many tries. Please wait an hour and try again.",
+}
 
 
 class PricingRepository(Protocol):
@@ -103,6 +116,9 @@ class PostgrestPricingRepository:
 
     def free_start(self, token: str, tenant_id: uuid.UUID, phone_hash: str | None) -> dict[str, Any]:
         return self._rpc.object(self._server(), "pricing_free_start_grant", {"p_tenant_id": str(tenant_id), "p_phone_hash": phone_hash})
+
+    def promo_redeem(self, token: str, tenant_id: uuid.UUID, code: str) -> dict[str, Any]:
+        return self._rpc.object(token, "promo_redeem", {"p_tenant_id": str(tenant_id), "p_code": code})
 
     def subscribe(self, token: str, tenant_id: uuid.UUID, plan_id: str, interval: str, provider: str, provider_ref: str | None, payment_ref: str) -> dict[str, Any]:
         return self._rpc.object(self._server(), "pricing_subscribe", {"p_tenant_id": str(tenant_id), "p_plan_id": plan_id, "p_interval": interval, "p_provider": provider, "p_provider_ref": provider_ref, "p_payment_ref": payment_ref})
@@ -209,6 +225,19 @@ class PricingService:
         got = self._repo.free_start(token, tenant_id, phone_hash)
         paise = int(got["balance_paise"])
         return FreeStartOut(granted=bool(got["granted"]), reason=got.get("reason"), balance_paise=paise, balance_text=inr(paise))
+
+    def promo_redeem(self, token: str, tenant_id: uuid.UUID, code: str) -> PromoRedeemOut:
+        """The Owner types a code. The database does everything (once per business and per person, dates, limit, tries an hour); this only turns its closed answer into plain words and rupees."""
+        repo: Any = self._repo   # (kept off the Protocol so the older fakes of the tests need no change; the real repository has it)
+        got = repo.promo_redeem(token, tenant_id, code)
+        if got.get("redeemed") is True:
+            credit, balance = int(got["credit_paise"]), int(got["balance_paise"])
+            return PromoRedeemOut(redeemed=True, replayed=bool(got.get("replayed")), credit_paise=credit, credit_text=inr(credit), balance_paise=balance, balance_text=inr(balance),
+                                  text=f"{inr(credit)} of free credit is in your balance." if not got.get("replayed") else "This code was already used for this business. Nothing more was added.")
+        reason = str(got.get("reason"))
+        if reason not in PROMO_WORDS:
+            reason = "unknown_code"
+        return PromoRedeemOut(redeemed=False, reason=reason, text=PROMO_WORDS[reason])  # type: ignore[arg-type]
 
     def estimate(self, token: str, tenant_id: uuid.UUID, body: EstimateIn) -> EstimateOut:
         """Time and rupees for a planned job: calls x average minutes x the rate of THIS business's plan, each call rounded up to the next half minute (billed per 30 seconds), the plan's included minutes used first."""
