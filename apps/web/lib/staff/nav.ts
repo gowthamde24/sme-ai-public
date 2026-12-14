@@ -14,7 +14,7 @@ export const NAV = [
   { key: "support-numbers", label: "Support numbers", href: "/staff/support-numbers" },
   { key: "alerts", label: "Alerts", href: "/staff/alerts", group: "Admin" },
   { key: "team", label: "Team", href: "/staff/team" },
-  { key: "compliance", label: "Compliance" },
+  { key: "compliance", label: "Compliance", href: "/staff/compliance" },
   { key: "audit", label: "Audit log", href: "/staff/audit" },
 ] as const;
 export type NavKey = (typeof NAV)[number]["key"];
