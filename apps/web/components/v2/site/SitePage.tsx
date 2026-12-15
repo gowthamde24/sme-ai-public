@@ -33,7 +33,7 @@ export function SitePage({ lang, target, actions, launched = false }: { /** the 
     const pack = packBySlug(target.slug);
     body = pack ? <PackPage pack={pack} t={t} lang={lang} actions={{ quoteChat: actions.quoteChat, chatAvailable: actions.chatAvailable, waitlist: actions.waitlist }} /> : null;
   } else if (target.kind === "article") body = <HelpArticlePage t={t} p={p} lang={lang} slug={target.slug} />;
-  else if (target.page === "pricing") body = <PricingPublic t={t} p={p} lang={lang} />;
+  else if (target.page === "pricing") body = <PricingPublic t={t} p={p} lang={lang} launched={launched} />;
   else if (target.page === "how-it-works") body = <HowPage t={t} lang={lang} />;
   else if (target.page === "security") body = <SecurityPage t={t} lang={lang} />;
   else if (target.page === "contact") body = <ContactPage t={t} lang={lang} chatAvailable={actions.chatAvailable} action={actions.contactChat} waitlist={actions.waitlist} />;
