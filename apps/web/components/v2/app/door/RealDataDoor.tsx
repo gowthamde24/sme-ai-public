@@ -1,8 +1,9 @@
 import { btnMain, okBox, warnBox } from "@/components/v2/app/ui";
+import { BRAND_NAME } from "@/design/brand";
 import { doorView, type DoorAnswer, type DoorState } from "@/lib/door/door";
 
 type Words = Record<string, string | undefined>;
-const w = (words: Words, k: string) => words[k] ?? k;
+const w = (words: Words, k: string) => (words[k] ?? k).replaceAll("{brand}", BRAND_NAME);
 
 /**
  * "Before you add your real customers" (the real-data door, owner 14 Dec 2026): on Leads, Add leads and Add one person while the workspace takes only made-up test people. The Owner ticks four statements (none pre-ticked,

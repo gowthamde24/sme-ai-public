@@ -165251,10 +165251,10 @@
   }
  },
  "door.s2": {
-  "en": "I will follow the calling hours and the do-not-call rules the product shows me, and I will not ask Stack19 to contact anyone who asked us to stop.",
-  "te": "product చూపించే calling hours, do-not-call నియమాలను పాటిస్తాను; ఆపమని చెప్పిన వాళ్ళను contact చేయమని Stack19 ని అడగను.",
-  "hi": "प्रोडक्ट जो कॉल करने के समय और 'कॉल न करें' के नियम दिखाता है, मैं उनका पालन करूँगा/करूँगी, और जिसने रोकने को कहा है उसे संपर्क करने के लिए Stack19 से नहीं कहूँगा/कहूँगी।",
-  "kn": "ಪ್ರಾಡಕ್ಟ್ ತೋರಿಸುವ ಕಾಲಿಂಗ್ ಅವರ್ಸ್ ಮತ್ತು ಡು-ನಾಟ್-ಕಾಲ್ ನಿಯಮಗಳನ್ನು ಪಾಲಿಸುತ್ತೇನೆ, ನಿಲ್ಲಿಸಲು ಹೇಳಿದವರನ್ನು ಸಂಪರ್ಕಿಸಲು Stack19 ಗೆ ಹೇಳುವುದಿಲ್ಲ.",
+  "en": "I will follow the calling hours and the do-not-call rules the product shows me, and I will not ask {brand} to contact anyone who asked us to stop.",
+  "te": "product చూపించే calling hours, do-not-call నియమాలను పాటిస్తాను; ఆపమని చెప్పిన వాళ్ళను contact చేయమని {brand} ని అడగను.",
+  "hi": "प्रोडक्ट जो कॉल करने के समय और 'कॉल न करें' के नियम दिखाता है, मैं उनका पालन करूँगा/करूँगी, और जिसने रोकने को कहा है उसे संपर्क करने के लिए {brand} से नहीं कहूँगा/कहूँगी।",
+  "kn": "ಪ್ರಾಡಕ್ಟ್ ತೋರಿಸುವ ಕಾಲಿಂಗ್ ಅವರ್ಸ್ ಮತ್ತು ಡು-ನಾಟ್-ಕಾಲ್ ನಿಯಮಗಳನ್ನು ಪಾಲಿಸುತ್ತೇನೆ, ನಿಲ್ಲಿಸಲು ಹೇಳಿದವರನ್ನು ಸಂಪರ್ಕಿಸಲು {brand} ಗೆ ಹೇಳುವುದಿಲ್ಲ.",
   "status": {
    "te": "reviewed",
    "hi": "draft",
@@ -165273,10 +165273,10 @@
   }
  },
  "door.s3": {
-  "en": "I will not store children's records or other special personal data here (health, finance accounts, identity numbers) unless Stack19 has told me in writing that this is allowed.",
-  "te": "పిల్లల రికార్డులు లేదా ఇతర ప్రత్యేక వ్యక్తిగత డేటా (ఆరోగ్యం, బ్యాంకు ఖాతాలు, ID నంబర్లు) ఇక్కడ ఉంచను, Stack19 రాతపూర్వకంగా అనుమతి ఇస్తే తప్ప.",
-  "hi": "बच्चों के रिकॉर्ड या दूसरा विशेष निजी डेटा (सेहत, बैंक खाते, पहचान नंबर) यहाँ नहीं रखूँगा/रखूँगी, जब तक Stack19 लिखित में इजाज़त न दे।",
-  "kn": "ಮಕ್ಕಳ ರೆಕಾರ್ಡ್ಸ್ ಅಥವಾ ಇತರ ವಿಶೇಷ ವೈಯಕ್ತಿಕ ಡೇಟಾ (ಆರೋಗ್ಯ, ಬ್ಯಾಂಕ್ ಖಾತೆಗಳು, ಐಡಿ ನಂಬರ್ಸ್) ಇಲ್ಲಿ ಇಡುವುದಿಲ್ಲ, Stack19 ಲಿಖಿತವಾಗಿ ಅನುಮತಿ ನೀಡಿದರೆ ಮಾತ್ರ.",
+  "en": "I will not store children's records or other special personal data here (health, finance accounts, identity numbers) unless {brand} has told me in writing that this is allowed.",
+  "te": "పిల్లల రికార్డులు లేదా ఇతర ప్రత్యేక వ్యక్తిగత డేటా (ఆరోగ్యం, బ్యాంకు ఖాతాలు, ID నంబర్లు) ఇక్కడ ఉంచను, {brand} రాతపూర్వకంగా అనుమతి ఇస్తే తప్ప.",
+  "hi": "बच्चों के रिकॉर्ड या दूसरा विशेष निजी डेटा (सेहत, बैंक खाते, पहचान नंबर) यहाँ नहीं रखूँगा/रखूँगी, जब तक {brand} लिखित में इजाज़त न दे।",
+  "kn": "ಮಕ್ಕಳ ರೆಕಾರ್ಡ್ಸ್ ಅಥವಾ ಇತರ ವಿಶೇಷ ವೈಯಕ್ತಿಕ ಡೇಟಾ (ಆರೋಗ್ಯ, ಬ್ಯಾಂಕ್ ಖಾತೆಗಳು, ಐಡಿ ನಂಬರ್ಸ್) ಇಲ್ಲಿ ಇಡುವುದಿಲ್ಲ, {brand} ಲಿಖಿತವಾಗಿ ಅನುಮತಿ ನೀಡಿದರೆ ಮಾತ್ರ.",
   "status": {
    "te": "reviewed",
    "hi": "draft",
@@ -165285,7 +165285,7 @@
  },
  "door.s4.title": {
   "en": "The privacy notice and the terms.",
-  "te": "privacy notice, terms.",
+  "te": "ప్రైవసీ నోటీస్, టర్మ్స్.",
   "hi": "प्राइवेसी नोटिस और शर्तें।",
   "kn": "ಪ್ರೈವೆಸಿ ನೋಟಿಸ್ ಮತ್ತು ಟರ್ಮ್ಸ್.",
   "status": {
@@ -165295,10 +165295,10 @@
   }
  },
  "door.s4": {
-  "en": "I have read Stack19's privacy notice and terms, and I understand that my customers can ask me to erase their data, and I can ask Stack19 to erase it.",
-  "te": "Stack19 privacy notice, terms చదివాను; నా customers తమ డేటాను erase చేయమని నన్ను అడగవచ్చని, నేను కూడా Stack19 ని అడగవచ్చని అర్థం చేసుకున్నాను.",
-  "hi": "मैंने Stack19 का प्राइवेसी नोटिस और शर्तें पढ़ी हैं, और मैं समझता/समझती हूँ कि मेरे ग्राहक मुझसे अपना डेटा मिटाने को कह सकते हैं, और मैं भी Stack19 से कह सकता/सकती हूँ।",
-  "kn": "Stack19 ಪ್ರೈವೆಸಿ ನೋಟಿಸ್ ಮತ್ತು ಟರ್ಮ್ಸ್ ಓದಿದ್ದೇನೆ; ನನ್ನ ಗ್ರಾಹಕರು ತಮ್ಮ ಡೇಟಾ ಅಳಿಸಲು ನನ್ನನ್ನು ಕೇಳಬಹುದು, ನಾನೂ Stack19 ಅನ್ನು ಕೇಳಬಹುದು ಎಂದು ಅರ್ಥಮಾಡಿಕೊಂಡಿದ್ದೇನೆ.",
+  "en": "I have read {brand}'s privacy notice and terms, and I understand that my customers can ask me to erase their data, and I can ask {brand} to erase it.",
+  "te": "{brand} privacy notice, terms చదివాను; నా customers తమ డేటాను erase చేయమని నన్ను అడగవచ్చని, నేను కూడా {brand} ని అడగవచ్చని అర్థం చేసుకున్నాను.",
+  "hi": "मैंने {brand} का प्राइवेसी नोटिस और शर्तें पढ़ी हैं, और मैं समझता/समझती हूँ कि मेरे ग्राहक मुझसे अपना डेटा मिटाने को कह सकते हैं, और मैं भी {brand} से कह सकता/सकती हूँ।",
+  "kn": "{brand} ಪ್ರೈವೆಸಿ ನೋಟಿಸ್ ಮತ್ತು ಟರ್ಮ್ಸ್ ಓದಿದ್ದೇನೆ; ನನ್ನ ಗ್ರಾಹಕರು ತಮ್ಮ ಡೇಟಾ ಅಳಿಸಲು ನನ್ನನ್ನು ಕೇಳಬಹುದು, ನಾನೂ {brand} ಅನ್ನು ಕೇಳಬಹುದು ಎಂದು ಅರ್ಥಮಾಡಿಕೊಂಡಿದ್ದೇನೆ.",
   "status": {
    "te": "reviewed",
    "hi": "draft",
@@ -165339,10 +165339,10 @@
   }
  },
  "door.review": {
-  "en": "This workspace has children's records, so Stack19 does a short review before real customers can be added. We will write to you.",
-  "te": "ఈ workspace లో పిల్లల రికార్డులు ఉన్నాయి, అందుకే నిజమైన customers ని add చేసే ముందు Stack19 ఒక చిన్న review చేస్తుంది. మేము మీకు రాస్తాం.",
-  "hi": "इस वर्कस्पेस में बच्चों के रिकॉर्ड हैं, इसलिए असली ग्राहक जोड़ने से पहले Stack19 एक छोटी जाँच करता है। हम आपको लिखेंगे।",
-  "kn": "ಈ ವರ್ಕ್‌ಸ್ಪೇಸ್‌ನಲ್ಲಿ ಮಕ್ಕಳ ರೆಕಾರ್ಡ್ಸ್ ಇವೆ, ಆದ್ದರಿಂದ ನಿಜವಾದ ಗ್ರಾಹಕರನ್ನು ಸೇರಿಸುವ ಮೊದಲು Stack19 ಒಂದು ಸಣ್ಣ ರಿವ್ಯೂ ಮಾಡುತ್ತದೆ. ನಾವು ನಿಮಗೆ ಬರೆಯುತ್ತೇವೆ.",
+  "en": "This workspace has children's records, so {brand} does a short review before real customers can be added. We will write to you.",
+  "te": "ఈ workspace లో పిల్లల రికార్డులు ఉన్నాయి, అందుకే నిజమైన customers ని add చేసే ముందు {brand} ఒక చిన్న review చేస్తుంది. మేము మీకు రాస్తాం.",
+  "hi": "इस वर्कस्पेस में बच्चों के रिकॉर्ड हैं, इसलिए असली ग्राहक जोड़ने से पहले {brand} एक छोटी जाँच करता है। हम आपको लिखेंगे।",
+  "kn": "ಈ ವರ್ಕ್‌ಸ್ಪೇಸ್‌ನಲ್ಲಿ ಮಕ್ಕಳ ರೆಕಾರ್ಡ್ಸ್ ಇವೆ, ಆದ್ದರಿಂದ ನಿಜವಾದ ಗ್ರಾಹಕರನ್ನು ಸೇರಿಸುವ ಮೊದಲು {brand} ಒಂದು ಸಣ್ಣ ರಿವ್ಯೂ ಮಾಡುತ್ತದೆ. ನಾವು ನಿಮಗೆ ಬರೆಯುತ್ತೇವೆ.",
   "status": {
    "te": "reviewed",
    "hi": "draft",
@@ -165383,10 +165383,10 @@
   }
  },
  "door.ans.review": {
-  "en": "This workspace has children's records, so Stack19 does a short review first. We will write to you.",
-  "te": "ఈ workspace లో పిల్లల రికార్డులు ఉన్నాయి, అందుకే ముందు Stack19 ఒక చిన్న review చేస్తుంది. మేము మీకు రాస్తాం.",
-  "hi": "इस वर्कस्पेस में बच्चों के रिकॉर्ड हैं, इसलिए पहले Stack19 एक छोटी जाँच करता है। हम आपको लिखेंगे।",
-  "kn": "ಈ ವರ್ಕ್‌ಸ್ಪೇಸ್‌ನಲ್ಲಿ ಮಕ್ಕಳ ರೆಕಾರ್ಡ್ಸ್ ಇವೆ, ಆದ್ದರಿಂದ ಮೊದಲು Stack19 ಒಂದು ಸಣ್ಣ ರಿವ್ಯೂ ಮಾಡುತ್ತದೆ. ನಾವು ನಿಮಗೆ ಬರೆಯುತ್ತೇವೆ.",
+  "en": "This workspace has children's records, so {brand} does a short review first. We will write to you.",
+  "te": "ఈ workspace లో పిల్లల రికార్డులు ఉన్నాయి, అందుకే ముందు {brand} ఒక చిన్న review చేస్తుంది. మేము మీకు రాస్తాం.",
+  "hi": "इस वर्कस्पेस में बच्चों के रिकॉर्ड हैं, इसलिए पहले {brand} एक छोटी जाँच करता है। हम आपको लिखेंगे।",
+  "kn": "ಈ ವರ್ಕ್‌ಸ್ಪೇಸ್‌ನಲ್ಲಿ ಮಕ್ಕಳ ರೆಕಾರ್ಡ್ಸ್ ಇವೆ, ಆದ್ದರಿಂದ ಮೊದಲು {brand} ಒಂದು ಸಣ್ಣ ರಿವ್ಯೂ ಮಾಡುತ್ತದೆ. ನಾವು ನಿಮಗೆ ಬರೆಯುತ್ತೇವೆ.",
   "status": {
    "te": "reviewed",
    "hi": "draft",

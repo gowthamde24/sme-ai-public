@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { BRAND_NAME } from "@/design/brand";
 import { appDict } from "@/i18n/app";
 import { DOOR_VERSION, parseDoor } from "@/lib/door/door";
 
@@ -21,9 +22,10 @@ describe("Before you add your real customers", () => {
         expect(b).not.toBeChecked();
         expect(b).toBeRequired();
       }
-      for (const n of [1, 2, 3, 4]) expect(screen.getByText(words[`door.s${n}`])).toBeTruthy();
+      for (const n of [1, 2, 3, 4]) expect(screen.getByText(words[`door.s${n}`].replaceAll("{brand}", BRAND_NAME))).toBeTruthy(); // the store says {brand}, the page says the name
       expect(screen.getByRole("button", { name: words["door.button"] })).toBeTruthy();
       if (lang === "kn") for (const n of [1, 2, 3, 4]) expect(words[`door.s${n}`]).not.toMatch(/ಸ್ಟ್ಯಾಕ್/); // Stack19 stays Stack19
+      expect(document.body.textContent).not.toContain("{brand}");
     });
   }
   it("others are told only the Owner can; done says so; an open door shows nothing", () => {
