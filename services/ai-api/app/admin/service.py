@@ -106,6 +106,8 @@ class AdminRepository(Protocol):
     def ticket_create(self, token: str, tenant_id: uuid.UUID, subject: str, channel: str, priority: str, assignee_id: uuid.UUID | None) -> dict[str, Any]: ...
     def assistant_pause(self, token: str, tenant_id: uuid.UUID, reason_code: str, reason_text: str | None) -> dict[str, Any]: ...
     def assistant_resume(self, token: str, tenant_id: uuid.UUID, reason_code: str, reason_text: str | None) -> dict[str, Any]: ...
+    def ai_watch(self, token: str) -> list[dict[str, Any]]: ...
+    def ai_limit(self, token: str, tenant_id: uuid.UUID, cap_paise: int | None, reason_code: str, reason_text: str) -> dict[str, Any]: ...
     def goodwill_credit(self, token: str, tenant_id: uuid.UUID, amount_paise: int, confirm_paise: int, reason_code: str, reason_text: str, key: str) -> dict[str, Any]: ...
     def unmask(self, token: str, tenant_id: uuid.UUID, access_id: uuid.UUID, reason_code: str, reason_text: str) -> dict[str, Any]: ...
     def ticket_get(self, token: str, ticket_id: uuid.UUID) -> dict[str, Any]: ...
@@ -169,6 +171,12 @@ class PostgrestAdminRepository:
 
     def assistant_resume(self, token: str, tenant_id: uuid.UUID, reason_code: str, reason_text: str | None) -> dict[str, Any]:
         return self._rpc.object(token, "admin_assistant_resume", {"p_tenant_id": str(tenant_id), "p_reason_code": reason_code, "p_reason_text": reason_text})
+
+    def ai_watch(self, token: str) -> list[dict[str, Any]]:
+        return self._rpc.array(token, "admin_ai_watch", {})
+
+    def ai_limit(self, token: str, tenant_id: uuid.UUID, cap_paise: int | None, reason_code: str, reason_text: str) -> dict[str, Any]:
+        return self._rpc.object(token, "admin_ai_cap_raise", {"p_tenant_id": str(tenant_id), "p_cap_paise": cap_paise, "p_reason_code": reason_code, "p_reason_text": reason_text})
 
     def goodwill_credit(self, token: str, tenant_id: uuid.UUID, amount_paise: int, confirm_paise: int, reason_code: str, reason_text: str, key: str) -> dict[str, Any]:
         return self._rpc.object(token, "admin_goodwill_credit", {"p_tenant_id": str(tenant_id), "p_amount_paise": amount_paise, "p_confirm_paise": confirm_paise, "p_reason_code": reason_code, "p_reason_text": reason_text, "p_key": key})
@@ -343,6 +351,33 @@ class TicketOut(_Out):
 class AssistantHoldIn(_Out):
     reason_code: ReasonCode
     reason_text: str | None = Field(default=None, min_length=3, max_length=300)
+
+
+class AiWatchItemOut(_Out):
+    tenant_id: uuid.UUID
+    name: str
+    payer: bool
+    day_spend_paise: int
+    day_pause_paise: int
+    day_percent: int | None = None
+    paused: bool
+    has_override: bool
+
+
+class AiWatchOut(_Out):
+    items: list[AiWatchItemOut]
+
+
+class AiLimitIn(_Out):
+    """The workspace's own AI day limit in whole rupees (0 to 500), or null to go back to the plan's level; a reason in words is always needed."""
+    day_rupees: int | None = Field(default=None, ge=0, le=500)
+    reason_code: ReasonCode
+    reason_text: str = Field(min_length=3, max_length=300)
+
+
+class AiLimitOut(_Out):
+    tenant_id: uuid.UUID
+    day_pause_paise: int
 
 
 class CannedIn(_Out):
@@ -1049,6 +1084,13 @@ class AdminService:
 
     def assistant_resume(self, token: str, tenant_id: uuid.UUID, body: AssistantHoldIn) -> BusinessRowOut:
         return _row(self._repo.assistant_resume(token, tenant_id, body.reason_code, body.reason_text))
+
+    def ai_watch(self, token: str) -> AiWatchOut:
+        return AiWatchOut(items=[AiWatchItemOut.model_validate(x) for x in self._repo.ai_watch(token)])
+
+    def ai_limit(self, token: str, tenant_id: uuid.UUID, body: AiLimitIn) -> AiLimitOut:
+        cap = None if body.day_rupees is None else body.day_rupees * 100
+        return AiLimitOut.model_validate(self._repo.ai_limit(token, tenant_id, cap, body.reason_code, body.reason_text))
 
     def goodwill_credit(self, token: str, tenant_id: uuid.UUID, body: GoodwillIn) -> GoodwillOut:
         d = self._repo.goodwill_credit(token, tenant_id, body.amount_paise, body.confirm_paise, body.reason_code, body.reason_text, body.idempotency_key)

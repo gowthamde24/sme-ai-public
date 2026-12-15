@@ -108,6 +108,14 @@ class FakeAdmin:
         self._go("assistant_resume", (tenant_id, reason_code, reason_text))
         return row(tenant_id, "Sri Lakshmi Silks")
 
+    def ai_watch(self, token: str) -> list[dict[str, Any]]:
+        self._go("ai_watch")
+        return [{"tenant_id": str(T1), "name": "Sri Lakshmi Silks", "payer": True, "day_spend_paise": 410, "day_pause_paise": 500, "day_percent": 82, "paused": False, "has_override": False}]
+
+    def ai_limit(self, token: str, tenant_id: uuid.UUID, cap_paise: int | None, reason_code: str, reason_text: str) -> dict[str, Any]:
+        self._go("ai_limit", (tenant_id, cap_paise, reason_code, reason_text))
+        return {"tenant_id": str(tenant_id), "day_pause_paise": 500 if cap_paise is None else cap_paise}
+
     def goodwill_credit(self, token: str, tenant_id: uuid.UUID, amount_paise: int, confirm_paise: int, reason_code: str, reason_text: str, key: str) -> dict[str, Any]:
         self._go("goodwill_credit", (tenant_id, amount_paise, confirm_paise, reason_code, reason_text, key))
         return {"credited_paise": amount_paise, "balance_paise": 155000 + amount_paise, "replayed": False}
@@ -351,6 +359,24 @@ def test_search_and_the_ticket_routes() -> None:
     client2, _ = world(NotStaffError("SM941"))
     for method, path in (("GET", "/v1/admin/overview"), ("GET", "/v1/admin/search?q=ab"), ("GET", "/v1/admin/support/tickets")):
         assert client2.request(method, path, headers=auth("a_owner")).json()["error"]["code"] == "not_staff", path
+
+
+def test_ai_watch_lists_and_the_day_limit_is_set_in_rupees_with_a_reason() -> None:
+    client, fake = world()
+    repo: Any = fake
+    h = auth("a_owner")
+    watch = client.get("/v1/admin/ai-watch", headers=h)
+    assert watch.status_code == 200 and watch.json()["items"][0]["day_percent"] == 82 and repo.calls[-1] == ("ai_watch", None)
+    raised = client.put(f"/v1/admin/businesses/{T1}/ai-limit", json={"day_rupees": 20, "reason_code": "other", "reason_text": "Busy launch day"}, headers=h)
+    assert raised.status_code == 200 and raised.json() == {"tenant_id": str(T1), "day_pause_paise": 2000} and repo.calls[-1] == ("ai_limit", (T1, 2000, "other", "Busy launch day"))
+    reset = client.put(f"/v1/admin/businesses/{T1}/ai-limit", json={"day_rupees": None, "reason_code": "other", "reason_text": "Back to normal"}, headers=h)
+    assert reset.status_code == 200 and repo.calls[-1] == ("ai_limit", (T1, None, "other", "Back to normal"))
+    for bad in ({}, {"day_rupees": 501, "reason_code": "other", "reason_text": "too much"}, {"day_rupees": -1, "reason_code": "other", "reason_text": "negative"},
+                {"day_rupees": 10, "reason_code": "other"}, {"day_rupees": 10, "reason_code": "other", "reason_text": "ab"}, {"day_rupees": 10, "reason_code": "whim", "reason_text": "abc"}):
+        assert client.put(f"/v1/admin/businesses/{T1}/ai-limit", json=bad, headers=h).status_code == 422
+    client2, _ = world(NotStaffError("SM941"))
+    assert client2.get("/v1/admin/ai-watch", headers=h).json()["error"]["code"] == "not_staff"
+    assert client2.put(f"/v1/admin/businesses/{T1}/ai-limit", json={"day_rupees": 5, "reason_code": "other", "reason_text": "abc"}, headers=h).json()["error"]["code"] == "not_staff"
 
 
 def test_support_pauses_and_resumes_an_assistant_with_a_reason() -> None:
