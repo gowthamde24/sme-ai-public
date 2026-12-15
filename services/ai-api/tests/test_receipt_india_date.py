@@ -53,3 +53,11 @@ def test_an_invoice_just_before_midnight_india_keeps_its_day() -> None:
 
 def test_the_zone_is_a_fixed_offset_with_no_database_of_zones_needed() -> None:
     assert india_day(datetime(2026, 7, 1, 18, 30, tzinfo=UTC)).isoformat() == "2026-07-02"   # no daylight saving in India
+
+
+def test_the_pdf_sheet_carries_the_india_date_too() -> None:
+    from app.credits import invoice_pdf
+
+    inv = invoice_out(row(**SELLER, buyer_state_code="37", issued_at="2026-12-15T22:32:25+00:00", paid_at="2026-12-15T22:32:25+00:00"))
+    page = invoice_pdf.sheet_html(inv)
+    assert page.count("16 Dec 2026") >= 2 and "15 Dec 2026" not in page   # the invoice date and "Paid on"
