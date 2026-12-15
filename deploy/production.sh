@@ -48,7 +48,7 @@ fi
 if [ "$slice" = waitlist ]; then
   REQUIRED_SECRETS=(sme-suppression-hmac-key sme-turnstile-secret sme-scheduler-password sme-resend-api-key)
 else
-  REQUIRED_SECRETS=(sme-suppression-hmac-key sme-scheduler-password sme-resend-api-key sme-anthropic-api-key sme-sarvam-api-key sme-cartesia-api-key sme-plivo-auth-id sme-plivo-auth-token sme-exotel-stream-secret sme-telephony-sandbox-numbers)
+  REQUIRED_SECRETS=(sme-suppression-hmac-key sme-scheduler-password sme-resend-api-key sme-meta-capi-token sme-anthropic-api-key sme-sarvam-api-key sme-cartesia-api-key sme-plivo-auth-id sme-plivo-auth-token sme-exotel-stream-secret sme-telephony-sandbox-numbers)
 fi
 
 short="$(git rev-parse --short HEAD)"
