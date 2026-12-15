@@ -165469,5 +165469,49 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "notice.kind.info": {
+  "en": "Notice",
+  "te": "సమాచారం",
+  "hi": "सूचना",
+  "kn": "ಸೂಚನೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "notice.kind.maintenance": {
+  "en": "Planned maintenance",
+  "te": "ప్లాన్ చేసిన మెయింటెనెన్స్",
+  "hi": "तय मेंटेनेंस",
+  "kn": "ಯೋಜಿತ ಮೆಂಟೆನೆನ್ಸ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "notice.kind.incident": {
+  "en": "Service problem",
+  "te": "సర్వీస్‌లో సమస్య",
+  "hi": "सर्विस में दिक्कत",
+  "kn": "ಸರ್ವಿಸ್‌ನಲ್ಲಿ ಸಮಸ್ಯೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "notice.hide": {
+  "en": "Hide",
+  "te": "దాచండి",
+  "hi": "छिपाइए",
+  "kn": "ಮರೆಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }
