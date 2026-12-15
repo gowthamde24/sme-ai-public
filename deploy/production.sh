@@ -115,6 +115,7 @@ export API_URL="https://sme-api-$PROJECT_NUMBER.$REGION.run.app"
 export PRIVACY_EMAIL="privacy@${PROD_MAIL_DOMAIN}" HELLO_EMAIL="hello@${PROD_MAIL_DOMAIN}"
 unset OUTREACH_TEST_DIALER   # production never has the test dialer, whatever the operator's shell holds
 export MAIL_FROM="noreply@${PROD_MAIL_DOMAIN}" MAIL_REPLY_TO="support@${PROD_MAIL_DOMAIN}" SCHEDULER_EMAIL="${PROD_SCHEDULER_EMAIL:-}"
+export BILLING_WEBHOOK_EMAIL="${PROD_BILLING_WEBHOOK_EMAIL:-billing-webhook@system.example.test}"   # the billing server account (15 Dec 2026): a fixed system address, no mailbox, no workspace; scripts/billing_webhook_account_production.py makes it
 export BUILD_SA="sme-build@$PROJECT_ID.iam.gserviceaccount.com"
 export TAG="${TAG:-$short}"
 
