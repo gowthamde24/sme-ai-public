@@ -23,7 +23,7 @@ Allow mixing English words (Telugu-English, Hindi-English)
 ### Preview
 Priya · AI assistant “ Hello! I'm Priya, the AI assistant at Demo Silks (synthetic). I'm calling about your enquiry. Shall I send the details on WhatsApp? ” By default a call opens by saying it is an AI assistant. Whatever you choose, the assistant never says it is a person, and answers honestly if asked.
 [button type=button disabled: ▶ Hear it]
-Voice samples come with early access.
+Voice samples are not available yet.
 [button type=button: Try a test call (a simulation)]
 No call is made: you see what the assistant would say to a customer and what it would record. A real test call to your own phone comes with AI calls.
 [hidden element <div>]

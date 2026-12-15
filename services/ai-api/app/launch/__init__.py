@@ -172,12 +172,13 @@ class LaunchService:
             add("assistant_health", "Assistant errors, last hour", "green", f"{failed} of {runs} runs failed; {ok_day} answered in 24 hours.")
         add("claude", "The AI model", "green" if f.llm_provider == "anthropic" and f.llm_key_present else "red", "Claude is set up." if f.llm_provider == "anthropic" and f.llm_key_present else "The AI provider or its key is not set.")
         add("voice", "The voice provider", "green" if f.voice_key_present else "amber", "The voice key is set." if f.voice_key_present else "No voice key: live talk and previews will not speak.")
+        # RED until payments are really open (14 Dec 2026, planner): after launch the site tells visitors they add credits and pay per use, and nobody can add credits until a LIVE payment account is connected. The button stays usable.
         if f.billing_provider == "cashfree" and f.cashfree_live_ok:
-            add("billing", "Payments", "green", "Cashfree LIVE.")
+            add("payments", "Payments", "green", "Cashfree LIVE: people can add credits.")
         elif f.billing_provider == "cashfree":
-            add("billing", "Payments", "amber", "Cashfree, not live: top-ups are test money.")
+            add("payments", "Payments", "red", "Cashfree is connected but not live: nobody can add credits yet. Do not launch yet unless you accept that.")
         else:
-            add("billing", "Payments", "amber", "No payment provider: nobody can buy credits yet.")
+            add("payments", "Payments", "red", "No live payment account: nobody can add credits yet. After launch the website says they can, so do not launch yet unless you accept that.")
         add("whatsapp", "WhatsApp", "info", f"Sender: {f.whatsapp_sender}; a number is {'set' if f.whatsapp_number_set else 'not set'}.")
         add("developer", "Developer API and outgoing webhooks", "info", f"API {f.developer_api}; outgoing webhooks {f.webhooks_out}.")
         add("free_start", "Free start", "info", f"₹{int(db.get('free_start_paise') or 0) // 100} per workspace (e-mail only ₹{int(db.get('email_only_paise') or 0) // 100}); daily caps {db.get('free_start_daily_cap')} and {db.get('email_only_daily_cap')}; {db.get('free_starts_today')} given today; phone {'required' if db.get('phone_required') else 'not required'}.")

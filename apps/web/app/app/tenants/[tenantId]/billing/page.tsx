@@ -28,9 +28,12 @@ import { balanceScreens, billingV2, callsPanel, creditsScreens, designV6, earlyA
 import { freeStartAction, setLimitAction, topupAction } from "./actions";
 import { redeemPromoAction } from "./promo-actions";
 import { PromoBox } from "@/components/v2/app/billing/PromoBox";
+import { HowYouPay } from "@/components/v2/app/billing/HowYouPay";
+import { PLAN_FACTS } from "@/lib/site/plans";
 import { promoAnswerOf } from "@/lib/billing/promo";
 import { saveBillingAddressAction } from "./billing-address-actions";
 import { cancelPlanAction, confirmPlanAction, confirmTopupAction, createFirstPlanOrderAction, startPlanAction, createPlanOrderAction, createTopupAction, failTopupAction, loadStatementAction, loadStatementRangeAction, checkPaymentsAction } from "./credits-actions";
+import { siteLaunched } from "@/lib/launch/launch";
 
 export const dynamic = "force-dynamic";
 
@@ -60,8 +63,21 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
   const q = await searchParams;
   const promo = tenant.role === "owner" ? <PromoBox words={wordsFor(lang, ["promo."])} action={redeemPromoAction.bind(null, tenantId)} answer={promoAnswerOf(q.promo)} credit={typeof q.credit === "string" ? q.credit.slice(0, 20) : ""} /> : null;
   // free early access (EARLY_ACCESS=1): nothing to pay, no balance, no top-up, no plan to pick; a link that still points here says so
-  if (earlyAccess()) return (<main className={pageMain} lang={lang}><PageTop title={t("ea.title")} sub={t("ea.body")} />{promo}</main>);
+  // after the LAUNCH button there is no "early access": the same calm page says payments open soon (nothing to pay, no payment button either way)
+  if (earlyAccess()) {
+    const launched = await siteLaunched();
+    return (<main className={pageMain} lang={lang}><PageTop title={t(launched ? "ea.soon.title" : "ea.title")} sub={t(launched ? "ea.soon.body" : "ea.body")} />{promo}</main>);
+  }
   const base = `/app/tenants/${tenantId}`;
+  // "How paying works" promises paying only once payments are open (the API's checkout_ready; planner, 14 Dec 2026): any doubt is "not yet"
+  const payableNow = async (): Promise<boolean> => {
+    try {
+      return (await getOptions(user.accessToken, tenantId)).checkoutReady === true;
+    } catch (error) {
+      if (error instanceof ApiAuthError) redirect("/login");
+      return false;
+    }
+  };
   // CALLS_PANEL: "How calls are billed" (rows tagged Draft until the owner confirms them)
   const facts = callsPanel() ? <CallBillingFacts words={wordsFor(lang, ["cpn.bill."])} /> : null;
   // CREDITS_SCREENS (29 Nov 2026): the balance, Add credits (Razorpay Checkout), the low-balance line, the statement and the GST invoices, on C1's credits routes (a part that cannot be read is left out, never filled in)
@@ -119,7 +135,7 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
         checkPayments={owns ? checkPaymentsAction.bind(null, tenantId) : null}
         checkResult={owns ? checkResultOf({ check: pick(sp.check), c: pick(sp.c), s: pick(sp.s), f: pick(sp.f) }) : null}
       />
-      {promo ? <div className={pageMain}>{promo}</div> : null}
+      <div className={pageMain}><HowYouPay words={wordsFor(lang, ["payhow."])} numberFee={PLAN_FACTS.extraNumber.toLocaleString("en-IN")} payable={await payableNow()} />{promo}</div>
       </>
     );
   }
@@ -140,7 +156,7 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
         topupAmounts={TOPUP_CHOICES.map((paise) => ({ paise, text: formatRupeesShort(paise) }))}
         actions={{ freeStart: freeStartAction.bind(null, tenantId), topup: topupAction.bind(null, tenantId), setLimit: setLimitAction.bind(null, tenantId) }}
       />
-      {promo ? <div className={pageMain}>{promo}</div> : null}
+      <div className={pageMain}><HowYouPay words={wordsFor(lang, ["payhow."])} numberFee={PLAN_FACTS.extraNumber.toLocaleString("en-IN")} payable={await payableNow()} />{promo}</div>
       </>
     );
   }
@@ -161,7 +177,7 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
       mock={balanceScreens() === "mock"}
       facts={facts}
     />
-    {promo ? <div className={pageMain}>{promo}</div> : null}
+    <div className={pageMain}><HowYouPay words={wordsFor(lang, ["payhow."])} numberFee={PLAN_FACTS.extraNumber.toLocaleString("en-IN")} payable={await payableNow()} />{promo}</div>
     </>
   );
 }
