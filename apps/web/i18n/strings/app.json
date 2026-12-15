@@ -165469,5 +165469,104 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "ev.support": {
+  "en": "{brand} support viewed your account · reason: {reason}",
+  "te": "{brand} సపోర్ట్ మీ అకౌంట్ చూసింది · కారణం: {reason}",
+  "hi": "{brand} सपोर्ट ने आपका अकाउंट देखा · कारण: {reason}",
+  "kn": "{brand} ಸಪೋರ್ಟ್ ನಿಮ್ಮ ಅಕೌಂಟ್ ನೋಡಿದೆ · ಕಾರಣ: {reason}",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sa.title": {
+  "en": "Support visits",
+  "te": "సపోర్ట్ చూడడం",
+  "hi": "सपोर्ट का देखना",
+  "kn": "ಸಪೋರ್ಟ್ ನೋಡುವುದು",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sa.line": {
+  "en": "Our support staff look at your account only to help you. Each look is shown in Everything it did with its reason, and your customers' names and numbers are masked.",
+  "te": "మా సపోర్ట్ టీమ్ మీకు సహాయం చేయడానికి మాత్రమే మీ అకౌంట్ చూస్తుంది. ప్రతిసారి చూసినది కారణంతో పాటు \"అది చేసినదంతా\"లో కనిపిస్తుంది, మీ కస్టమర్ల పేర్లు, నంబర్లు దాచి ఉంటాయి.",
+  "hi": "हमारी सपोर्ट टीम सिर्फ़ आपकी मदद के लिए आपका अकाउंट देखती है। हर बार देखना कारण के साथ \"उसने जो भी किया\" में दिखता है, और आपके ग्राहकों के नाम और नंबर छिपे रहते हैं।",
+  "kn": "ನಮ್ಮ ಸಪೋರ್ಟ್ ತಂಡ ನಿಮಗೆ ಸಹಾಯ ಮಾಡಲು ಮಾತ್ರ ನಿಮ್ಮ ಅಕೌಂಟ್ ನೋಡುತ್ತದೆ. ಪ್ರತಿ ಬಾರಿ ನೋಡಿದ್ದು ಕಾರಣದೊಂದಿಗೆ \"ಅದು ಮಾಡಿದ್ದೆಲ್ಲ\"ದಲ್ಲಿ ಕಾಣುತ್ತದೆ, ನಿಮ್ಮ ಕಸ್ಟಮರ್ಸ್‌ನ ಹೆಸರುಗಳು ಮತ್ತು ನಂಬರ್ಸ್ ಮರೆಯಾಗಿರುತ್ತವೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sa.require": {
+  "en": "Require my OK before support views my account",
+  "te": "సపోర్ట్ నా అకౌంట్ చూసే ముందు నా అనుమతి కావాలి",
+  "hi": "सपोर्ट के मेरा अकाउंट देखने से पहले मेरी मंज़ूरी ज़रूरी हो",
+  "kn": "ಸಪೋರ್ಟ್ ನನ್ನ ಅಕೌಂಟ್ ನೋಡುವ ಮೊದಲು ನನ್ನ ಒಪ್ಪಿಗೆ ಬೇಕು",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sa.require.on": {
+  "en": "On: support asks you first. When they do, allow one visit here.",
+  "te": "ఆన్: సపోర్ట్ ముందు మిమ్మల్ని అడుగుతుంది. అడిగినప్పుడు ఇక్కడ ఒకసారి చూడడానికి అనుమతించండి.",
+  "hi": "चालू: सपोर्ट पहले आपसे पूछेगा। जब पूछे, तो यहाँ एक बार देखने की अनुमति दीजिए।",
+  "kn": "ಆನ್: ಸಪೋರ್ಟ್ ಮೊದಲು ನಿಮ್ಮನ್ನು ಕೇಳುತ್ತದೆ. ಕೇಳಿದಾಗ, ಇಲ್ಲಿ ಒಂದು ಬಾರಿ ನೋಡಲು ಅನುಮತಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sa.approve": {
+  "en": "Allow one visit for 30 minutes",
+  "te": "30 నిమిషాల పాటు ఒకసారి చూడడానికి అనుమతించండి",
+  "hi": "30 मिनट के लिए एक बार देखने की अनुमति दीजिए",
+  "kn": "30 ನಿಮಿಷಗಳಿಗೆ ಒಂದು ಬಾರಿ ನೋಡಲು ಅನುಮತಿಸಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sa.approved": {
+  "en": "Allowed until {time}.",
+  "te": "{time} వరకు అనుమతి ఉంది.",
+  "hi": "{time} तक अनुमति है।",
+  "kn": "{time} ವರೆಗೆ ಅನುಮತಿ ಇದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sa.err.stepup": {
+  "en": "Sign in again with your second code, then try again.",
+  "te": "మీ రెండో కోడ్‌తో మళ్ళీ సైన్ ఇన్ చేసి, మళ్ళీ ప్రయత్నించండి.",
+  "hi": "अपने दूसरे कोड से फिर साइन इन कीजिए, फिर कोशिश कीजिए।",
+  "kn": "ನಿಮ್ಮ ಎರಡನೇ ಕೋಡ್‌ನೊಂದಿಗೆ ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಿ, ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sa.err.down": {
+  "en": "That did not go through. Try again in a minute.",
+  "te": "అది జరగలేదు. ఒక నిమిషంలో మళ్ళీ ప్రయత్నించండి.",
+  "hi": "यह नहीं हो पाया। एक मिनट में फिर कोशिश कीजिए।",
+  "kn": "ಅದು ಆಗಲಿಲ್ಲ. ಒಂದು ನಿಮಿಷದಲ್ಲಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }
