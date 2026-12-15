@@ -30,11 +30,18 @@ class ResendEmailSender:
         self._key = api_key
         self._blocked = blocked   # the sending block list (docs/contracts/signup-bounces.md): an address that bounced for good or complained gets nothing more from us
         self._from = f"Stack19 <{mail_from}>"
+        self._address = mail_from
         self._reply_to = reply_to
         self._client = client or httpx.Client(timeout=httpx.Timeout(15.0, connect=5.0))
 
     def __repr__(self) -> str:
         return "ResendEmailSender(key=<hidden>)"
+
+    def _from_for(self, message: Email) -> str:
+        name = (message.from_name or "").strip()
+        if not name or any(c in name for c in '<>"\r\n'):
+            return self._from
+        return f"{name} <{self._address}>"
 
     def send(self, message: Email) -> bool:
         if self._blocked is not None and self._blocked(message.to):
@@ -43,7 +50,7 @@ class ResendEmailSender:
         headers = {"Authorization": f"Bearer {self._key}", "Content-Type": "application/json", "User-Agent": "stack19-api"}
         if message.idempotency_key:
             headers["Idempotency-Key"] = message.idempotency_key[:256]
-        payload: dict[str, object] = {"from": self._from, "to": [message.to], "subject": message.subject, "text": message.body}
+        payload: dict[str, object] = {"from": self._from_for(message), "to": [message.to], "subject": message.subject, "text": message.body}
         reply_to = message.reply_to or self._reply_to
         if reply_to:
             payload["reply_to"] = reply_to

@@ -186,6 +186,10 @@ class Settings(BaseSettings):
     # STAFF_NOTICES (worker): e-mail the staff owner(s) a count-only notice when a support
     # request arrives or is close to its answer-by time (app/ops/staff_notices.py)
     staff_notices: bool = False
+    # WELCOME_MAIL (worker): the founder welcome mail, once per person after the account
+    # setup is finished (English only; app/ops/welcome_mail.py). Off by default; the owner
+    # turns it on at launch.
+    welcome_mail: bool = False
     admin_environment: str = "production"   # "staging" or "production" (Overview tag)
     # C12: Razorpay Subscriptions in TEST mode only (rzp_test_ keys). The secrets come only from the
     # environment / Secret Manager.
