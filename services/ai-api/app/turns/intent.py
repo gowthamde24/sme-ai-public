@@ -132,7 +132,7 @@ _BUSINESS_LATIN = (
     "catalog", "follow-up", "followup", "follow up", "repl(?:y|ied|ies)", "chat$", "chats$", "pending", "waiting",
     "visit", "appointment", "walk-in", "sales", "revenue", "collection", "fees$", "fee$", "admission", "parent", "delivery", "deliveries", "price list", "price of", "rate of", "rates of",
     "how many", "how much (?:did|have|is|are)", "who (?:didn't|did not|hasn't|has not|haven't|have not|paid|called|wrote|replied|messaged|visited|owes)", "which customers", "my business", "our (?:customers|leads|orders|sales|stock|team)",
-    "my (?:customers|leads|orders|sales|stock|quotes|enquiries|payments|messages|chats|numbers|day)", "what needs me", "what do i need to do", "what should i do first", "need(?:s)? my attention",
+    "my (?:customers|leads|orders|sales|stock|quotes|enquiries|payments|messages|chats|numbers|day)", "what needs me", "what do i need to do", "what should i do (?:first|today|now|next|this week|tomorrow)", "what should i (?:focus|work) on", "(?:my|the) priorities", "what(?:'s| is) (?:on|going on|happening)(?: today)?", "need(?:s)? my attention",
     "whatsapp chat", "missed call", "gst invoice", "bill$", "bills$", "outbox", "approval",
     # the shop's own hours are in the business's records, not general knowledge (15 Nov, Talk check: a Kannada shop-hours question went to the fast chat, which said "I'll check" and then "I don't have the hours")
     "shop (?:hours|timings?|times?)", "(?:opening|closing|business|working|store) (?:hours|times?|timings?)", "what time (?:does|do|will) (?:the |our |my )?(?:shop|store|office)", "when (?:does|do|will) (?:we|you|the shop|the store|our shop|our store|my shop|my store|the office) (?:open|close)",
