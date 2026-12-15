@@ -29695,6 +29695,17 @@
    "kn": "reviewed"
   }
  },
+ "acct.open_staff_console": {
+  "en": "Open the staff console",
+  "te": "స్టాఫ్ కన్సోల్ ఓపెన్ చేయండి",
+  "hi": "स्टाफ़ कंसोल खोलें",
+  "kn": "ಸ್ಟಾಫ್ ಕನ್ಸೋಲ್ ತೆರೆಯಿರಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "acct.workspace_name": {
   "en": "Workspace name",
   "te": "వర్క్‌స్పేస్ పేరు",
