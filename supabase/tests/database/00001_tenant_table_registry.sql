@@ -622,6 +622,7 @@ insert into tests.tenant_table_registry (table_name, insert_sql, update_set, del
   -- are personal data, docs/data-inventory.md; removed when the contact is erased; pgTAP 370 pins this) and is classified here by this note
   -- "Get help" (migration 20261231997960): 'admin.help_settings' is one operator-set row, no workspace and no personal data
   -- Staff step-up (migration 20261231998055): 'admin.step_up_settings' is one operator-set row (whether a staff action asks for the authenticator code again), no workspace and no personal data
+  -- Real-data door (migration 20261231998110): 'signup.real_data_acceptances' holds which workspace accepted which version of the platform statements (the workspace id and the Owner's id; in the signup schema, no client privilege, written only by public.real_data_door_accept; pgTAP 391 pins this)
   -- Promo codes (migration 20261231998060): 'pricing.promo_codes' is staff-made data (a code, its credit and limits, a staff note; no tenant column but an optional lock), and 'pricing.promo_redemptions' holds which business used which code (the business id and the person's id; no client privilege, written only by public.promo_redeem; pgTAP 387 pins this)
   ('calendar_busy',
    $$insert into public.calendar_busy (id, tenant_id, source, starts_at, ends_at) values (%2$L, %1$L, 'google', now() + interval '1 day', now() + interval '1 day 1 hour') on conflict (tenant_id, source, starts_at, ends_at) do update set id = excluded.id$$,

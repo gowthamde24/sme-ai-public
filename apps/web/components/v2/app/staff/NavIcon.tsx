@@ -11,6 +11,12 @@ const MORE: Record<string, ReactNode> = {
     </>
   ),
   funnel: <path d="M3 4h18l-7 8v7l-4 2v-9z" />,
+  "ai-watch": (
+    <>
+      <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z" />
+      <circle cx="12" cy="12" r="2.5" />
+    </>
+  ),
   "promo-codes": (
     <>
       <path d="M3 9V5h4l11 11-4 4L3 9z" />

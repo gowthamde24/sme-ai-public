@@ -11,6 +11,7 @@ export const NAV = [
   { key: "signups", label: "Sign-ups", href: "/staff/signups", group: "Analysis" },
   { key: "funnel", label: "Funnel", href: "/staff/funnel" },
   { key: "usage", label: "Usage & cost", href: "/staff/usage" },
+  { key: "ai-watch", label: "AI watch", href: "/staff/ai-watch" },
   { key: "health", label: "Customer health", href: "/staff/health" },
   { key: "support-numbers", label: "Support numbers", href: "/staff/support-numbers" },
   { key: "launch", label: "Launch", href: "/staff/launch", group: "Admin" },
@@ -31,7 +32,7 @@ export function navOpen(key: NavKey, role: string): boolean {
   if (key === "contacts" || key === "early-access") return role !== "finance";
   if (key === "signups" || key === "funnel") return role === "owner";
   if (key === "usage") return role === "owner" || role === "finance";
-  if (key === "health" || key === "support-numbers") return role === "owner" || role === "support";
+  if (key === "health" || key === "support-numbers" || key === "ai-watch") return role === "owner" || role === "support";
   if (key === "team" || key === "audit") return role === "owner";
   if (key === "alerts" || key === "launch") return role === "owner" || role === "support";
   return true;

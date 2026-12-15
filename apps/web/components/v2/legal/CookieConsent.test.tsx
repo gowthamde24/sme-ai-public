@@ -91,7 +91,7 @@ describe("the cookie settings (job BH)", () => {
     expect(document.querySelector('[role="dialog"]')).toBeNull();
     fireEvent.click(footerLink());
     const d = screen.getByRole("dialog", { name: "Cookie settings" });
-    expect(within(d).getByText(/no advertising or tracking cookies, unless you tick the optional box on the early-access form/)).toBeInTheDocument(); // the full wording is behind Settings (true once the ad tick exists: review, 12 Dec 2026)
+    expect(within(d).getByText(/no advertising or tracking cookies, unless you tick the optional box when you sign up/)).toBeInTheDocument(); // the full wording is behind Settings (true once the ad tick exists: review, 12 Dec 2026)
     expect(within(d).getByRole("link", { name: "Read the Privacy notice" })).toHaveAttribute("href", "/privacy");
     expect(d).toHaveAttribute("aria-modal", "true");
     const sw = within(d).getAllByRole("switch");

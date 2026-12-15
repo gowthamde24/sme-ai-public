@@ -24,6 +24,7 @@ import { typeWords } from "@/components/v2/auth/type-words";
 import { leadsScreens } from "@/lib/screens/flag";
 import { pickSignupPack, signupCards } from "@/lib/packs/signup";
 import { readUtm, utmQuery } from "@/lib/site/utm";
+import { authCaptcha } from "@/lib/security/auth-captcha";
 
 import { signUp } from "./actions";
 import { continueWithProvider } from "./oauth-actions";
@@ -169,6 +170,7 @@ export default async function SignupPage({ searchParams }: PageProps<"/signup">)
           businessType={type}
           policyVersions={policyVersions ?? undefined}
           utm={utm}
+          captcha={authCaptcha()}
           words={{ email: t("signup.email"), password: t("signup.password"), showPassword: t("signup.password.show"), hidePassword: t("signup.password.hide"), passwordHint: t("signup.password.hint", { n: MIN_PASSWORD }), submit: t("signup.submit"), errors }}
         />
       </EmailDisclosure>

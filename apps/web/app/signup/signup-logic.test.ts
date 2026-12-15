@@ -29,7 +29,7 @@ describe("runSignUp", () => {
       password: GOOD.password,
       options: { data: { display_name: "Asha Rao", business_name: "Sri Lakshmi Silks", terms_version: TERMS_VERSION } },
     });
-    expect(TERMS_VERSION).toBe("2026-12-11");
+    expect(TERMS_VERSION).toBe("2026-12-14");
     expect(TERMS_VERSION).toMatch(/^[a-z0-9][a-z0-9.-]{0,29}$/); // the database's own check (public.terms_acceptances)
   });
 
@@ -181,5 +181,14 @@ describe("the Terms and Privacy Policy versions the page showed (job CF)", () =>
       const { d } = deps({ signUp: async () => ({ data: null, error: { code, status: 422, message: "x" } }) as never });
       expect(await runSignUp(GOOD, d), code).toEqual({ ok: false, error: "closed" });
     }
+  });
+
+  it("passes the form's captcha token to Supabase unused, and a captcha refusal is 'check' (AUTH_CAPTCHA)", async () => {
+    const { signUp, d } = deps({ signUp: async () => ({ data: null, error: { code: "captcha_failed", status: 400 } }) });
+    expect(await runSignUp({ ...GOOD, captchaToken: "0.token-from-widget" }, d)).toEqual({ ok: false, error: "check" });
+    expect(signUp.mock.calls[0][0].options.captchaToken).toBe("0.token-from-widget");
+    const plain = deps();
+    await runSignUp(GOOD, plain.d);
+    expect(plain.signUp.mock.calls[0][0].options).not.toHaveProperty("captchaToken");
   });
 });

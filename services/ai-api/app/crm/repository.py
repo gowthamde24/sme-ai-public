@@ -74,6 +74,14 @@ class StoppedByCustomerError(RepositoryError):
     """SM985: the customer asked us to stop (WhatsApp, a call): nobody can lift it (21 Nov 2026)."""
 
 
+class DoorReviewRequired(RepositoryError):
+    """SM816: a workspace with protected records opens only after the special data review."""
+
+
+class DoorUnavailable(RepositoryError):
+    """SM402: the platform references are not recorded yet, or the erasure workflow is missing."""
+
+
 class RealDataGateError(RepositoryError):
     """SM401: the real-data gate is closed (ADR 0015): reserved e-mail domain and +00 phone only."""
 
@@ -196,6 +204,10 @@ def classify_error(status: int, body: Any) -> Exception:
         return StoppedByCustomerError(code)
     if code == "SM401":
         return RealDataGateError(code)
+    if code == "SM816":
+        return DoorReviewRequired(code)
+    if code == "SM402":
+        return DoorUnavailable(code)
     if code == "SM701":  # job CK: the module is off for this business (default deny)
         from app.packs.errors import ModuleOffError
 

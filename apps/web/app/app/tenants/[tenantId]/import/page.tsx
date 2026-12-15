@@ -7,6 +7,7 @@ import { ReloadButton } from "@/components/v2/app/lead-desk/ReloadButton";
 import { PageTop } from "@/components/v2/app/parts";
 import { alertBox, btnQuiet, mutedText, pageMain } from "@/components/v2/app/ui";
 import { BRAND_NAME } from "@/design/brand";
+import { doorBox } from "@/components/v2/app/door/DoorSlot";
 import { wordsFor } from "@/i18n/app-words";
 import { getLang } from "@/i18n/get-lang";
 import { ApiAuthError } from "@/lib/api/client";
@@ -27,7 +28,8 @@ export const dynamic = "force-dynamic";
  */
 export default async function ImportRoute({ params, searchParams }: PageProps<"/app/tenants/[tenantId]/import">) {
   const { tenantId } = await params;
-  const source = (await searchParams).source;
+  const query = await searchParams;
+  const source = query.source;
   const got = await leadDeskContext(tenantId, ["owner", "admin", "sales"]);
   if (!got.ok) return got.page;
   const { accessToken, role } = got.ctx;
@@ -46,17 +48,21 @@ export default async function ImportRoute({ params, searchParams }: PageProps<"/
   const tick = jobsScreens() !== "off";
   const words = wordsFor(lang, ["li.", "al.", ...(tick ? ["jobs.trust.consent"] : [])]);
   const base = `/app/tenants/${tenantId}`;
+  // the real-data door: the Owner's four ticks before real customers (owner, 14 Dec 2026)
+  const door = await doorBox({ token: accessToken, tenantId, role, lang, back: "/import", answer: query.door });
   // "Add leads" with no way chosen yet: the four ways first (owner, 14 Dec 2026), the import screen only once one is picked
   if (source === undefined)
     return (
       <main className={pageMain} lang={lang}>
         <PageTop title={words["li.list.heading"] ?? "Add leads"} sub={words["li.sub"]} />
+        {door}
         <AddLeadsChooser words={words} base={base} />
       </main>
     );
   return (
     <main className={pageMain} lang={lang}>
       <PageTop title={words["li.list.heading"] ?? "Add leads from a list"} sub={words["li.sub"]} action={<Link href={`${base}/import`} className={btnQuiet}>{words["li.choose.other"] ?? "Choose another way"}</Link>} />
+      {door}
       <LazyAddLeads
         words={words}
         start={startOf(source)}

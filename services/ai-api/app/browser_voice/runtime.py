@@ -44,6 +44,7 @@ class BrowserVoice:
     output_micros_per_mtok: int = 0
     # owner, 6 Nov 2026: "Don't spend Cartesia credits on anything except real test calls until I say so". Live talk speaks with the fallback (Sarvam Bulbul) unless VOICE_TALK_PRIMARY is on.
     talk_primary: bool = False
+    payer_day_seconds: int = 0   # a longer talking day for a workspace that has topped up (app/spend_limits.py); 0: the free day
     free_day_seconds: int = 0   # a shorter talking day for a free workspace (app/spend_limits.py); 0: none
     exempt_tenants: frozenset[uuid.UUID] = frozenset()
     limited_plans: frozenset[str] = frozenset()   # SPEND_LIMIT_PLANS; empty: every plan

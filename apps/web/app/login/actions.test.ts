@@ -241,4 +241,18 @@ describe("signIn: the check box after three failures in a row (Turnstile)", () =
     expect(await redirectTarget(() => signIn(undefined, form({ ...OK, "cf-turnstile-response": "a-good-token-123" })))).toBe("/app");
     expect(publicRequest).toHaveBeenCalledWith("/v1/public/turnstile/verify", { method: "POST", body: { token: "a-good-token-123", ip: "203.0.113.7" } });
   });
+
+  it("AUTH_CAPTCHA on: the box's token goes to Supabase unused (no own check), and a captcha refusal says reload or use Google, counting no failed try", async () => {
+    vi.stubEnv("AUTH_CAPTCHA", "on");
+    vi.stubEnv("TURNSTILE_SITE_KEY", "0x4AAAAAAGSTVtE7D8SGjLEZ");
+    jar.set("s19_signin_fails", "9");
+    const signInWithPassword = vi.fn(async () => ({ data: {}, error: { code: "captcha_failed", message: "captcha verification process failed" } }));
+    createClient.mockResolvedValue(fakeSupabase({ signInWithPassword }));
+    const out = await signIn(undefined, form({ ...OK, "cf-turnstile-response": "0.token-from-widget" }));
+    expect(publicRequest).not.toHaveBeenCalled();
+    expect(signInWithPassword).toHaveBeenCalledWith({ ...OK, options: { captchaToken: "0.token-from-widget" } });
+    expect(out?.error).toMatch(/Reload the page and try again, or continue with Google/);
+    expect(out?.check).toBe(true);
+    expect(setCookie).not.toHaveBeenCalled();
+  });
 });

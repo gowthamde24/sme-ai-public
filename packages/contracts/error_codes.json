@@ -1498,6 +1498,43 @@
       "extras": []
     },
     {
+      "code": "door_review_required",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "real_data_door"
+      ],
+      "default_message": "A workspace with protected records opens only after a special review. Please write to us.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "door_unavailable",
+      "statuses": [
+        409,
+        503
+      ],
+      "areas": [
+        "real_data_door"
+      ],
+      "default_message": "This is not available right now.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "door_words_changed",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "real_data_door"
+      ],
+      "default_message": "The statements have changed. Please read them again.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "draft_busy",
       "statuses": [
         429
@@ -7234,6 +7271,7 @@
         "orders",
         "outbox",
         "outcomes",
+        "real_data_door",
         "search",
         "signup",
         "signup_bounces",

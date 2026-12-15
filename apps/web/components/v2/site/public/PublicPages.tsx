@@ -151,7 +151,7 @@ export function StatusPublic({ p, health }: { p: PubT; health?: Health }) {
   );
 }
 
-/** Refunds (the owner's policy, 30 Nov 2026): the rule, the four cases in which a payment is refunded, how to ask, and that the law's rights stay. */
+/** Refunds (the owner's policy, 30 Nov 2026; for launch, 14 Dec 2026: pay per use, unused paid credits refunded only if we stop the service or charge by mistake): the rule, the four cases in which a payment is refunded, how to ask, and that the law's rights stay. */
 function RefundPage({ t, p }: { t: SiteT; p: PubT }) {
   const v = pubVars();
   return (

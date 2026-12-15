@@ -173,7 +173,7 @@ async def voice_message(
         # the allowance is checked BEFORE any audio leaves this machine
         until = await run_in_threadpool(pause.paused_until_or_none, runtime.today, token, tenant)
         if until is not None:
-            raise pause.paused_error(until)
+            raise pause.paused_error(until, payer=await run_in_threadpool(pause.is_payer, runtime.today, token, tenant))
         try:
             transcript = await run_in_threadpool(
                 voice.stt.transcribe, data, info.content_type, language, ()

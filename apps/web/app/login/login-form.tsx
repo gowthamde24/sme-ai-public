@@ -11,7 +11,7 @@ import { type AuthFormState, signIn } from "./actions";
 /** The check box is a chunk of its own, loaded only when it is needed (the sign-in page carries nothing for it otherwise). */
 const Turnstile = lazy(() => import("@/components/v2/controls/Turnstile").then((m) => ({ default: m.Turnstile })));
 
-export function LoginForm({ next, notice, turnstile = null, words = { email: "Email", password: "Password", submit: "Sign in", forgot: "Forgot your password?", showPassword: "Show password", hidePassword: "Hide password" } }: { next: string; notice?: string; /** The form's own words in the person's language (English when not given). */ words?: { email: string; password: string; submit: string; forgot: string; showPassword?: string; hidePassword?: string }; /** The Turnstile site key when the check is on; the box is drawn after three failures in a row. */ turnstile?: string | null }) {
+export function LoginForm({ next, notice, turnstile = null, always = false, words = { email: "Email", password: "Password", submit: "Sign in", forgot: "Forgot your password?", showPassword: "Show password", hidePassword: "Hide password" } }: { next: string; notice?: string; /** AUTH_CAPTCHA: the box from the start (Supabase checks every sign-in) */ always?: boolean; /** The form's own words in the person's language (English when not given). */ words?: { email: string; password: string; submit: string; forgot: string; showPassword?: string; hidePassword?: string }; /** The Turnstile site key when the check is on; the box is drawn after three failures in a row. */ turnstile?: string | null }) {
   const [state, action, pending] = useActionState<AuthFormState, FormData>(
     signIn,
     undefined,
@@ -53,7 +53,7 @@ export function LoginForm({ next, notice, turnstile = null, words = { email: "Em
           {state.error}
         </p>
       )}
-      {turnstile && state?.check ? (
+      {turnstile && (always || state?.check) ? (
         <Suspense fallback={<div className="min-h-[65px]" />}>
           <Turnstile siteKey={turnstile} lang="en" onToken={() => undefined} again={tries} />
         </Suspense>

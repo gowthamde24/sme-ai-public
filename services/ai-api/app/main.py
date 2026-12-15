@@ -293,6 +293,7 @@ from app.pronunciation.routes import router as pronunciation_router
 from app.quotes import errors as quote_errors
 from app.quotes.repository import PostgrestQuotesRepository
 from app.quotes.routes import router as quotes_router
+from app.real_data_door import router as real_data_door_router
 from app.recurring.repository import PostgrestRecurringRepository
 from app.recurring.routes import router as recurring_router
 from app.reports.repository import PostgrestReportsRepository
@@ -1614,6 +1615,7 @@ def _browser_voice(settings: Settings, config: AuthConfig) -> BrowserVoice | Non
         stt_modes=parse_stt_modes(settings.browser_voice_stt_modes),
         stt_model=settings.stt_realtime_model,
         free_day_seconds=settings.browser_voice_free_day_seconds,
+        payer_day_seconds=settings.browser_voice_payer_day_seconds,
         limited_plans=spend_limits.plans(settings.spend_limit_plans),
         exempt_tenants=spend_limits.exempt(settings.spend_limit_exempt_tenants),
         limits=limits,
@@ -2015,6 +2017,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(admin_plus_router)
     app.include_router(launch_public_router)
     app.include_router(launch_router)
+    app.include_router(real_data_door_router)
     app.include_router(admin_tenant_router)
     app.include_router(assistant_status_router)
     app.include_router(numbers_router)
