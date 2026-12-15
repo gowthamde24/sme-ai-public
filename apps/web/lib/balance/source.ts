@@ -8,7 +8,13 @@ import { balanceScreens } from "@/lib/screens/flag";
  * The business's rupee balance (owner, 13 Nov 2026; C1's billing v2): `GET /v1/tenants/{t}/billing/balance` (any member) -> `{balance_paise, balance_text, minutes_estimate, plan_id, plan_name, low, topup_available, free_start_left_paise}`. Money is shown as ₹ and never as "credits". The text is made HERE from the
  * paise (the API's `balance_text` is not trusted for the screen). A failed or odd answer is null: the menu then shows the plan alone. `mock` = ₹1,550 for staging until the route exists.
  */
-export type Balance = { paise: number; text: string; low: boolean; minutesEstimate: number | null; planName: string | null; topupAvailable: boolean; freeStartLeftPaise: number | null };
+export type Balance = { paise: number; text: string; low: boolean; minutesEstimate: number | null; planName: string | null; topupAvailable: boolean; freeStartLeftPaise: number | null; /** a billing-exempt workspace (plan `early_access`): never asked to pay */ exempt?: true };
+
+/**
+ * A workspace that never pays (Release 2, 15 Dec 2026; C1: the API skips billing_exempt workspaces for every charge but its balance answer does not say so): its plan id is
+ * `early_access`. For it the web draws no low-balance line, no "Add credits" and the calm "free during early access" Billing page, whatever EARLY_ACCESS says for everyone else.
+ */
+export const EXEMPT_PLAN = "early_access";
 
 const MAX = 100_000_000_00; // ₹10 crore in paise: anything above is not a wallet
 export function parseBalance(json: unknown): Balance | null {
@@ -19,6 +25,7 @@ export function parseBalance(json: unknown): Balance | null {
   const num = (v: unknown): number | null => (typeof v === "number" && Number.isSafeInteger(v) && v >= 0 ? v : null);
   const apiName = typeof o.plan_name === "string" && o.plan_name.length > 0 && o.plan_name.length <= 60 ? o.plan_name : null;
   const name = planName(typeof o.plan_id === "string" && o.plan_id.length <= 60 ? o.plan_id : null, apiName);
+  if (o.plan_id === EXEMPT_PLAN) return { paise, text: formatRupeesShort(paise), low: false, minutesEstimate: num(o.minutes_estimate), planName: name, topupAvailable: false, freeStartLeftPaise: num(o.free_start_left_paise), exempt: true };
   return { paise, text: formatRupeesShort(paise), low: o.low === true, minutesEstimate: num(o.minutes_estimate), planName: name, topupAvailable: o.topup_available === true, freeStartLeftPaise: num(o.free_start_left_paise) };
 }
 
