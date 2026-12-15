@@ -16,7 +16,7 @@ import { readExtraLines } from "@/lib/extra-lines/source";
 import { PLAN_FACTS, rupees } from "@/lib/site/plans";
 import { readPhoneLines } from "@/lib/phone-lines/source";
 import { tiles } from "@/lib/phone-lines/types";
-import { callsPanel, extraLines, kycPerClient, phonePicker } from "@/lib/screens/flag";
+import { callsPanel, extraLines, kycPerClient, phonePicker, numberRelease } from "@/lib/screens/flag";
 import { requireUser } from "@/lib/auth/session";
 import { PhoneNumberSimple } from "@/components/v2/app/phone/PhoneNumberSimple";
 import { PhonePicker } from "@/components/v2/app/phone/LazyPhonePicker";
@@ -25,8 +25,9 @@ import { VerifyBusiness } from "@/components/v2/app/phone/LazyVerifyBusiness";
 import { readStatus } from "@/lib/phone-kyc/source";
 import { readNumber, readOwn } from "@/lib/phone-picker/source";
 import { menuTitle } from "../menu-title";
+import { ReleaseNumber } from "@/components/v2/app/phone/ReleaseNumber";
 import { addLineAction, cancelLineAction, keepLineAction } from "./lines-actions";
-import { claimNumberAction, ownNumberAction, searchNumbersAction } from "./picker-actions";
+import { claimNumberAction, ownNumberAction, searchNumbersAction, releaseNumberAction } from "./picker-actions";
 import { buyNumberAction, kycAadhaarAction, kycDetailsAction, kycGstAction, kycPanAction, kycCancelAction, kycPinAction, kycStartAction, kycStatusAction, kycSubmitAction, searchAvailableAction } from "./kyc-actions";
 
 export const metadata = { title: `Phone numbers · ${BRAND_NAME}` };
@@ -89,7 +90,15 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
       if (showBuy) {
         return (
           <main className={pageMain} lang={lang}>
-            <PageTop title={t("pick.buy.title")} sub={t("pick.buy.sub")} />
+            {/* the page's name is the menu's ("Phone numbers"), with one line on what the number is (owner, 15 Dec 2026) */}
+            <PageTop title={await menuTitle("phone", lang, user.accessToken, tenantId)} sub={t("phone.sub.see")} />
+            {/* no number yet: what it is needed for, and what works without one (C1, 15 Dec 2026: there is no shared line for test calls) */}
+            <section data-part="no-number" className="mt-4 border-y border-line py-4">
+              <h2 className="m-0 text-base font-semibold text-ink">{t("phone.none.title")}</h2>
+              <p className="mt-1 mb-0 text-[15px] text-muted">{t("phone.none.body")}</p>
+            </section>
+            <h2 className="mt-6 mb-0 text-lg font-semibold text-ink">{t("pick.buy.title")}</h2>
+            <p className="mt-1 mb-0 text-[15px] text-muted">{t("pick.buy.sub")}</p>
             <div className="mt-4">
               <PhoneBuy
                 words={wordsFor(lang, ["pick."])}
@@ -173,6 +182,8 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
         </div>
         {once}
         <div className="mt-4">{rules}</div>
+        {/* NUMBER_RELEASE (owner, 15 Dec 2026; C1's Release D): the Owner can give the number back, at the bottom of the page */}
+        {own && tenant.role === "owner" && numberRelease() !== "off" ? <ReleaseNumber words={wordsFor(lang, ["rel.", "pick.err."])} display={own.display} release={releaseNumberAction.bind(null, tenantId)} /> : null}
       </main>
     );
   }

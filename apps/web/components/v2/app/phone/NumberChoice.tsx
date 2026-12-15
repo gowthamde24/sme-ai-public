@@ -1,5 +1,6 @@
 "use client";
 
+import { RefreshCw } from "lucide-react";
 import * as React from "react";
 
 import { NUMBER_TYPES, isPrefix, type NumberType, type PickNumber, type SearchResult } from "@/lib/phone-picker/types";
@@ -126,6 +127,7 @@ export function NumberChoice({ t, search, types = NUMBER_TYPES, price, picked, o
 
   return (
     <div className="flex flex-col gap-4" data-part="number-choice">
+      <div className="flex items-center gap-2">
       {types.length > 1 ? (
         <div role="tablist" aria-label={t("pick.type")} className="inline-flex max-w-full self-start rounded-md border border-line bg-surface p-1">
           {types.map((x, i) => (
@@ -151,6 +153,11 @@ export function NumberChoice({ t, search, types = NUMBER_TYPES, price, picked, o
           ))}
         </div>
       ) : null}
+        {/* Refresh (owner, 15 Dec 2026): asks again without leaving the page; an icon with its name for screen readers and on hover */}
+        <button type="button" data-part="refresh" disabled={inactive} onClick={() => void look(type, asked, 1)} aria-label={t("pick.refresh")} title={t("pick.refresh")} className="inline-flex size-11 shrink-0 items-center justify-center rounded-md border border-line bg-surface text-ink">
+          <RefreshCw className="size-5" aria-hidden="true" />
+        </button>
+      </div>
       <div id={`${idPrefix}-panel`} role={types.length > 1 ? "tabpanel" : undefined} aria-labelledby={types.length > 1 ? `${idPrefix}-tab-${type}` : undefined} className="flex flex-col gap-3">
         <input
           type="search"
@@ -193,15 +200,17 @@ export function NumberChoice({ t, search, types = NUMBER_TYPES, price, picked, o
           q === "" && asked === "" ? (
             type === "mobile" && otherIn ? (
               <div className="flex flex-col items-start gap-2" data-part="none">
+                <p className="m-0 text-[15px] font-semibold text-ink">{t("pick.stock.none.title")}</p>
                 <p className="m-0 text-[15px] text-muted">{t("pick.stock.mobile_out")}</p>
                 <button type="button" data-part="see-landline" disabled={inactive} onClick={() => setType("landline")} className="min-h-11 text-[15px] font-semibold text-ink underline underline-offset-4">
                   {t("pick.stock.see_landline")}
                 </button>
               </div>
             ) : (
-              <p className="m-0 text-[15px] text-muted" data-part="none">
-                {t("pick.stock.none")}
-              </p>
+              <div className="flex flex-col gap-1" data-part="none">
+                <p className="m-0 text-[15px] font-semibold text-ink">{t("pick.stock.none.title")}</p>
+                <p className="m-0 text-[15px] text-muted">{t("pick.stock.none")}</p>
+              </div>
             )
           ) : (
             <p className="m-0 text-[15px] text-muted" data-part="none">
@@ -217,12 +226,7 @@ export function NumberChoice({ t, search, types = NUMBER_TYPES, price, picked, o
           </div>
         ) : null}
       </div>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-        <p className={`${fieldHelp} m-0`} data-part="stock-note">{t("pick.stock.note")}</p>
-        <button type="button" data-part="refresh" disabled={inactive} onClick={() => void look(type, asked, 1)} className="min-h-11 text-[15px] font-semibold text-ink underline underline-offset-4">
-          {t("pick.refresh")}
-        </button>
-      </div>
+      <p className={`${fieldHelp} m-0`} data-part="stock-note">{t("pick.stock.note")}</p>
       <p className={`${fieldHelp} m-0`}>{t("pick.buy.s1.note")}</p>
       {error}
       {canNext ? (
