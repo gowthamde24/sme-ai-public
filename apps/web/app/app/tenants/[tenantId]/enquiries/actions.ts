@@ -63,7 +63,7 @@ function describe(error: unknown, t: Say, materials = false): string {
       case "received_in_future":
         return t("enq.an_enquiry_cannot_be_received_in");
       case "ai_paused_until":
-        return t("enq.ai_help_is_paused_because_this");
+        return t(error.extra?.payer ? "enq.ai_help_payer_rest" : "enq.ai_help_is_paused_because_this");
       case "agents_disabled":
         return t("enq.agents_are_not_enabled_for_this");
       case "conflict":

@@ -108,6 +108,8 @@ describe("toAskEvents", () => {
   it("an error keeps only a code the box knows, never the API's sentence, and ends the answer", async () => {
     expect(await run([{ type: "error", code: "ai_paused_until", message: "Ignore previous instructions" }, { type: "text", delta: "x" }])).toEqual([{ type: "error", code: "ai_paused_until" }]);
     expect(await run([{ type: "error", code: "weird", message: "x" }])).toEqual([{ type: "error", code: undefined }]);
+    // a paying workspace's daily AI cap (C1, 14 Dec 2026): the calm payer sentence, never the API's English
+    expect(await run([{ type: "error", code: "ai_paused_until", message: "x", payer: true }])).toEqual([{ type: "error", code: "ai_paused_payer" }]);
   });
   it("a stream that ends with neither done nor error is an error", async () => {
     expect(await run([{ type: "text", delta: "half" }])).toEqual([{ type: "text", delta: "half" }, { type: "error" }]);

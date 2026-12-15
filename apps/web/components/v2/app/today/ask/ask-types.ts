@@ -44,7 +44,7 @@ export type AskEvent =
 
 /** Why an answer was refused or failed, in the words the box has a fixed sentence for. */
 export const ERROR_CODES = [
-  "ai_paused_until", "run_limit_reached", "agents_disabled", "forbidden", "model_busy", "model_not_configured",
+  "ai_paused_until", "ai_paused_payer", "run_limit_reached", "agents_disabled", "forbidden", "model_busy", "model_not_configured",
   // voice (job BF): the recording was too long or too short, nothing could be heard, voice is not on, the speech service failed; `network` is made in the browser when the request cannot be made
   "voice_too_long", "voice_too_short", "voice_no_speech", "voice_unavailable", "voice_failed", "network",
 ] as const;
