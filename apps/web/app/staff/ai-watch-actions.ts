@@ -12,11 +12,11 @@ function back(out: AiLimitOutcome, keep: string): never {
   redirect(`/staff/ai-watch?${new URLSearchParams({ done: out, ...(role ? { role } : {}) }).toString()}`);
 }
 
-export async function aiLimitAction(formData: FormData): Promise<void> {
+export async function aiLimitAction(tenantId: string, formData: FormData): Promise<void> {
   const state = await loadStaff();
   const keep = String(formData.get("keep") ?? "");
   if (!state.ok) back("signed_out", keep);
-  const form = readLimitForm(formData);
+  const form = readLimitForm(tenantId, formData);
   if (!form) back("invalid", keep);
   back(await setAiLimit(state.data.overview.role, form.tenantId, form.dayRupees, form.reason), keep);
 }

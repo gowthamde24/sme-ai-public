@@ -80,9 +80,9 @@ describe("AI watch in the staff console (C1, 14 Dec 2026: the payer pause)", () 
   });
   it("sends the day limit in rupees (or null = the plan's own) with a reason; checks the form first", async () => {
     const t = "00000000-0000-4000-8000-000000000002";
-    expect(readLimitForm(form({ tenant: t, rupees: "300", reason: "payer asked" }))).toEqual({ tenantId: t, dayRupees: 300, reason: "payer asked" });
-    expect(readLimitForm(form({ tenant: t, rupees: "", reason: "back to plan" }))?.dayRupees).toBeNull();
-    for (const bad of [{ tenant: t, rupees: "501", reason: "x y z" }, { tenant: t, rupees: "1.5", reason: "x y z" }, { tenant: t, rupees: "10", reason: "x" }, { tenant: "nope", rupees: "10", reason: "x y z" }]) expect(readLimitForm(form(bad))).toBeNull();
+    expect(readLimitForm(t, form({ rupees: "300", reason: "payer asked" }))).toEqual({ tenantId: t, dayRupees: 300, reason: "payer asked" });
+    expect(readLimitForm(t, form({ rupees: "", reason: "back to plan" }))?.dayRupees).toBeNull();
+    for (const [id, bad] of [[t, { rupees: "501", reason: "x y z" }], [t, { rupees: "1.5", reason: "x y z" }], [t, { rupees: "10", reason: "x" }], ["nope", { rupees: "10", reason: "x y z" }]] as const) expect(readLimitForm(id, form(bad))).toBeNull();
     process.env.STAFF_CONSOLE = "1";
     apiRequest.mockResolvedValueOnce(null);
     expect(await setAiLimit("support", t, 300, "payer asked")).toBe("raised");

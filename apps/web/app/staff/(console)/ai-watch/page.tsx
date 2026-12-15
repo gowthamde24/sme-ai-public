@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { scInlineForm, scReasonMini } from "@/components/v2/app/staff/console-forms";
 import { InlineScreen } from "@/components/v2/app/staff/PlainScreens";
 import { Topbar } from "@/components/v2/app/staff/Topbar";
 import { AI_LIMIT_OUTCOMES, AI_WATCH_FILTERS, type AiLimitOutcome, type AiWatchFilter, canSeeAiWatch, filterAiWatch, readAiWatch, sortAiWatch } from "@/lib/staff/ai-watch";
@@ -75,11 +76,10 @@ export default async function AiWatchPage({ searchParams }: PageProps<"/staff/ai
                         </small>
                       </div>
                       <div className="sc-rowtags">
-                        <form action={aiLimitAction} className="sc-inline-form">
-                          <input type="hidden" name="tenant" value={r.tenantId} />
+                        <form action={aiLimitAction.bind(null, r.tenantId)} className={scInlineForm}>
                           <input type="hidden" name="keep" value={keep} />
-                          <input className="sc-input sc-reason-mini" name="rupees" inputMode="numeric" pattern="[0-9]{1,3}" placeholder="₹ a day" aria-label={`Day limit in rupees for ${r.name} (empty: the plan's own)`} />
-                          <input className="sc-input sc-reason-mini" name="reason" required minLength={3} maxLength={300} placeholder="Reason" aria-label={`Reason to change the day limit of ${r.name}`} />
+                          <input className={`sc-input ${scReasonMini}`} name="rupees" inputMode="numeric" pattern="[0-9]{1,3}" placeholder="₹ a day" aria-label={`Day limit in rupees for ${r.name} (empty: the plan's own)`} />
+                          <input className={`sc-input ${scReasonMini}`} name="reason" required minLength={3} maxLength={300} placeholder="Reason" aria-label={`Reason to change the day limit of ${r.name}`} />
                           <button className="sc-btn" type="submit">Set limit</button>
                         </form>
                       </div>

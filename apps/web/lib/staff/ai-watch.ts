@@ -67,8 +67,8 @@ export type AiLimitOutcome = (typeof AI_LIMIT_OUTCOMES)[number];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 /** The form: a day limit in whole rupees (0 to 500), or empty = back to the plan's own; a reason of 3 to 300 characters. Checked here as the API checks it again. */
-export function readLimitForm(form: FormData): { tenantId: string; dayRupees: number | null; reason: string } | null {
-  const tenantId = String(form.get("tenant") ?? "");
+/** The business comes bound to the action from the row (never a form field: test/workspace-scope.test.ts); the form carries only the rupees and the reason. */
+export function readLimitForm(tenantId: string, form: FormData): { tenantId: string; dayRupees: number | null; reason: string } | null {
   const raw = String(form.get("rupees") ?? "").trim();
   const reason = String(form.get("reason") ?? "").trim();
   if (!UUID.test(tenantId)) return null;
