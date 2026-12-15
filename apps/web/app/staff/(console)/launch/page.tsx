@@ -96,6 +96,12 @@ export default async function LaunchPage({ searchParams }: PageProps<"/staff/lau
             {owner ? (
               <section className="sc-card sc-pad" aria-label={got.data.open ? "Close sign-ups" : "Launch"} data-part={got.data.open ? "close-form" : "launch-form"}>
                 <h2 className="sc-h2">{got.data.open ? "Close sign-ups" : "Launch"}</h2>
+                {!got.data.open && got.data.preflight.some((p) => p.key === "payments" && p.status === "red") ? (
+                  // planner, 14 Dec 2026: LAUNCH only after payments are open (Release 2); the button still works (the owner's call) but the warning names what happens
+                  <p role="alert" className="sc-stop" data-part="launch-payments-stop">
+                    <b>Do not launch yet: payments are not open.</b> After launch the website tells visitors they add credits and pay per use, but nobody can add credits until payments are open. You can still press the button.
+                  </p>
+                ) : null}
                 <form action={launchFormAction} className="sc-form">
                   <input type="hidden" name="kind" value={got.data.open ? "close" : "open"} />
                   <input type="hidden" name="keep" value={keep} />

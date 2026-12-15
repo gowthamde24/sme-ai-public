@@ -15,7 +15,7 @@ const line = () => document.querySelector('[data-part="emp-limit"]');
 describe("the AI employees limit", () => {
   it("in free early access speaks of no trial and no paid plan", () => {
     list(true, 0);
-    expect(line()).toHaveTextContent("In free early access you have 1 AI employee.");
+    expect(line()).toHaveTextContent("You have 1 AI employee."); // the owner-approved launch words (14 Dec 2026)
     expect(line()).not.toHaveTextContent(/trial|paid/i);
   });
   it("outside early access says what it said", () => {

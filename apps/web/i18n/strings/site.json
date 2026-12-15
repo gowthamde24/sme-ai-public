@@ -18008,15 +18008,15 @@
   }
  },
  "v9.v2.works.dev": {
-  "en": "Developers can connect with Zapier, Make or n8n.",
-  "te": "డెవలపర్లు Zapier, Make లేదా n8n తో కనెక్ట్ చేయవచ్చు.",
-  "hi": "डेवलपर Zapier, Make या n8n से जोड़ सकते हैं।",
-  "kn": "ಡೆವಲಪರ್ಸ್ ಜಾಪಿಯರ್, ಮೇಕ್ ಅಥವಾ n8n ಮೂಲಕ ಜೋಡಿಸಬಹುದು.",
-  "ta": "டெவலப்பர்கள் Zapier, Make அல்லது n8n மூலம் இணைக்கலாம்.",
+  "en": "Developers send us leads with a webhook. Zapier, Make or n8n: we set them up with you.",
+  "te": "డెవలపర్లు వెబ్‌హుక్‌తో లీడ్స్ పంపుతారు. Zapier, Make లేదా n8n: మీతో కలిసి సెటప్ చేస్తాం.",
+  "hi": "डेवलपर वेबहुक से लीड भेजते हैं। Zapier, Make या n8n: हम आपके साथ सेटअप करते हैं।",
+  "kn": "ಡೆವಲಪರ್ಸ್ ವೆಬ್‌ಹುಕ್ ಮೂಲಕ ಲೀಡ್ಸ್ ಕಳುಹಿಸುತ್ತಾರೆ. ಜಾಪಿಯರ್, ಮೇಕ್ ಅಥವಾ n8n: ನಿಮ್ಮ ಜೊತೆ ಸೆಟಪ್ ಮಾಡುತ್ತೇವೆ.",
+  "ta": "Developers send us leads with a webhook. Zapier, Make or n8n: we set them up with you.",
   "status": {
-   "te": "draft",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   }
  },
@@ -19230,15 +19230,15 @@
   }
  },
  "v9.conn.note": {
-  "en": "Some connections are set up with you during early access.",
-  "te": "కొన్ని కనెక్షన్స్ ఎర్లీ యాక్సెస్‌లో మీతో కలిసి సెట్ చేస్తాం.",
-  "hi": "कुछ कनेक्शन अर्ली एक्सेस में आपके साथ मिलकर सेट किए जाते हैं।",
-  "kn": "ಕೆಲವು ಕನೆಕ್ಷನ್ಸ್ ಅನ್ನು ಅರ್ಲಿ ಆಕ್ಸೆಸ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಜೊತೆ ಸೆಟ್ ಮಾಡುತ್ತೇವೆ.",
-  "ta": "சில connections early access-இல் உங்களுடன் சேர்ந்து அமைக்கப்படும்.",
+  "en": "“Works with” is tested on real accounts. “Set up with you”: our team connects it with you.",
+  "te": "“వీటితో పని చేస్తుంది” అన్నవి నిజమైన అకౌంట్లలో టెస్ట్ చేశాం. “మీతో కలిసి సెటప్”: మా టీమ్ మీతో కలిసి కనెక్ట్ చేస్తుంది.",
+  "hi": "“इनके साथ काम करता है” असली अकाउंट पर टेस्ट किए गए हैं। “आपके साथ सेटअप”: हमारी टीम आपके साथ जोड़ती है।",
+  "kn": "“ಇವುಗಳ ಜೊತೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ” ಎಂಬುವನ್ನು ನಿಜವಾದ ಅಕೌಂಟ್ಸ್‌ನಲ್ಲಿ ಟೆಸ್ಟ್ ಮಾಡಿದ್ದೇವೆ. “ನಿಮ್ಮ ಜೊತೆ ಸೆಟಪ್”: ನಮ್ಮ ತಂಡ ನಿಮ್ಮ ಜೊತೆ ಕನೆಕ್ಟ್ ಮಾಡುತ್ತದೆ.",
+  "ta": "“Works with” is tested on real accounts. “Set up with you”: our team connects it with you.",
   "status": {
-   "te": "draft",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   }
  },
@@ -19327,8 +19327,8 @@
   "kn": "ಫ್ರೀ ಆಗಿ ಶುರು ಮಾಡಿ",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
   "ta": "இலவசமாகத் தொடங்குங்கள்"
@@ -19340,8 +19340,8 @@
   "kn": "ಫ್ರೀ ಆಗಿ ಶುರು ಮಾಡಿ",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
   "ta": "Start free"
@@ -19353,8 +19353,8 @@
   "kn": "ಫ್ರೀ ಆಗಿ ಶುರು ಮಾಡಿ",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
   "ta": "Start free"
@@ -19366,8 +19366,8 @@
   "kn": "ಫ್ರೀ ಆಗಿ ಶುರು ಮಾಡಿ",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
   "ta": "Start free"
@@ -19379,8 +19379,8 @@
   "kn": "ಫ್ರೀ ಆಗಿ ಶುರು ಮಾಡಿ",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
   "ta": "Start free"
@@ -19392,8 +19392,8 @@
   "kn": "ಫ್ರೀ ಆಗಿ ಶುರು ಮಾಡಿ",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
   "ta": "Start free"
@@ -19405,8 +19405,8 @@
   "kn": "ಫ್ರೀ ಆಗಿ ಶುರು ಮಾಡಿ",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
   "ta": "Start free"
@@ -19418,8 +19418,8 @@
   "kn": "ಇವತ್ತೇ ಫ್ರೀ ಆಗಿ ಶುರು ಮಾಡಿ.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
   "ta": "Start free today."
@@ -19431,8 +19431,8 @@
   "kn": "ಪೇ ಪರ್ ಯೂಸ್ · ಸೆಟಪ್‌ಗೆ ನಮ್ಮ ತಂಡ ಸಹಾಯ ಮಾಡುತ್ತದೆ",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
   "ta": "Pay per use · our team helps you set up"
@@ -19444,8 +19444,8 @@
   "kn": "ಪೇ ಪರ್ ಯೂಸ್",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
   "ta": "Pay per use"
@@ -19457,8 +19457,8 @@
   "kn": "ಬೆಲೆಗಳು ರೂಪಾಯಿಯಲ್ಲಿ, ಜಿಎಸ್‌ಟಿ ಪ್ರತ್ಯೇಕ. ವಾಟ್ಸಾಪ್ ಮೆಸೇಜಸ್‌ಗೆ ಮೆಟಾ ದರ. ಕಾಲ್ಸ್ ಮತ್ತು ವಾಟ್ಸಾಪ್ ಸೆಟಪ್‌ಗೆ ನಮ್ಮ ತಂಡ ಸಹಾಯ ಮಾಡುತ್ತದೆ.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
   "ta": "Prices in INR, excluding GST. WhatsApp messages are charged at Meta's rates. Our team helps you set up calls and WhatsApp."
@@ -19470,8 +19470,8 @@
   "kn": "ಕೆಲವು ಕನೆಕ್ಷನ್ಸ್ ಸೆಟಪ್‌ಗೆ ನಮ್ಮ ತಂಡ ಸಹಾಯ ಮಾಡುತ್ತದೆ.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
   "ta": "Our team helps you set up some connections."
@@ -19483,8 +19483,8 @@
   "kn": "ಫೋನ್ ಕಾಲ್ಸ್ ಮತ್ತು ಆಟೋಮ್ಯಾಟಿಕ್ ವಾಟ್ಸಾಪ್‌ಗೆ ಸ್ವಲ್ಪ ಸೆಟಪ್ ಬೇಕು: ವಾಟ್ಸಾಪ್ ಅಥವಾ ಫೋನ್‌ನಲ್ಲಿ ನಮ್ಮ ತಂಡ ಸಹಾಯ ಮಾಡುತ್ತದೆ. ಅವು ಏನು ಮಾಡುತ್ತವೆ ಎಂದು ಈ ಪೇಜ್ ತೋರಿಸುತ್ತದೆ.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
   "ta": "Phone calls and automatic WhatsApp need a short setup: our team helps you on WhatsApp or by phone. This page shows what they do."
@@ -19496,8 +19496,8 @@
   "kn": "ಕಾಲ್ಸ್ ನಿಮಿಷಕ್ಕೆ ₹{minute}. ಪೇ ಪರ್ ಯೂಸ್.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
   "ta": "Calls: ₹{minute} a minute. Pay per use."
@@ -19509,8 +19509,8 @@
   "kn": "ಕಾಲ್ಸ್ ನಿಮಿಷಕ್ಕೆ ₹{minute}. ಪೇ ಪರ್ ಯೂಸ್.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
   "ta": "Calls: ₹{minute} a minute. Pay per use."
@@ -19522,8 +19522,8 @@
   "kn": "ತೆಲುಗು, ಹಿಂದಿ, ಕನ್ನಡ ಮತ್ತು ಇಂಗ್ಲಿಷ್‌ಗಾಗಿ ಮಾಡಿದ್ದು, ದಿನನಿತ್ಯದ ಮಿಶ್ರ ವಾಕ್ಯಗಳೂ ಸೇರಿ. ಕಾಲ್ಸ್ ಮತ್ತು ವಾಟ್ಸಾಪ್ ಸೆಟಪ್‌ಗೆ ನಮ್ಮ ತಂಡ ಸಹಾಯ ಮಾಡುತ್ತದೆ. ಲೈವ್ ಮಾಡುವ ಮೊದಲು ನಿಮ್ಮ ಭಾಷೆಗಳನ್ನು ನಿಮ್ಮ ಜೊತೆ ಟೆಸ್ಟ್ ಮಾಡುತ್ತೇವೆ.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
   "ta": "Made for Telugu, Hindi, Kannada and English, including everyday mixed sentences. Our team helps you set up calls and WhatsApp. We test your languages with you before going live."
@@ -19535,8 +19535,8 @@
   "kn": "ನಿಮ್ಮದೇ ಬಿಸಿನೆಸ್ ನಂಬರ್ ಪಡೆಯಲು ನಾವು ಸಹಾಯ ಮಾಡುತ್ತೇವೆ. ಮೊದಲು ಫೋನ್ ಕಂಪನಿ ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಅನ್ನು ಒಪ್ಪಬೇಕು. ನಂಬರ್‌ಗೆ ತಿಂಗಳಿಗೆ ₹{number}, ಮೊದಲ ಕಾಲ್ ಲೈನ್ ಇದರಲ್ಲೇ.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
   "ta": "We help you get your own business number. The phone company has to approve your business first. The number is ₹{number} a month, first call line included."
@@ -19548,8 +19548,8 @@
   "kn": "ಸೆಟಪ್‌ಗೆ ನಾವು ಸಹಾಯ ಮಾಡುತ್ತೇವೆ: ಒಪ್ಪಿಗೆ ಇರುವ ವೆಬ್‌ಸೈಟ್ ಮತ್ತು ವಾಟ್ಸಾಪ್ ಎನ್‌ಕ್ವೈರೀಸ್ ಅನ್ನು ನಿಮ್ಮ ಟುಡೇ ಸ್ಕ್ರೀನ್‌ನಲ್ಲಿ ಬರೆದುಕೊಳ್ಳುತ್ತದೆ, ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಉತ್ತರ ಕೊಡುತ್ತದೆ, ಮತ್ತು ನಿಮ್ಮ ಕಾಲಿಂಗ್ ಅವರ್ಸ್‌ನೊಳಗೆ ಕಾಲ್-ಬ್ಯಾಕ್‌ಗೆ ಸರದಿಯಲ್ಲಿ ಇಡುತ್ತದೆ. ಆಟೋಮ್ಯಾಟಿಕ್ ಉತ್ತರ ಮತ್ತು ಕಾಲ್-ಬ್ಯಾಕ್ ಅನ್ನು ನಿಮ್ಮ ಜೊತೆ ಆನ್ ಮಾಡುತ್ತೇವೆ.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
   "ta": "We help you set it up: website and WhatsApp enquiries with consent are logged to your Today screen, answered on WhatsApp, and queued for a call-back inside your calling hours. We switch on automatic replies and call-backs with you."
@@ -19561,8 +19561,8 @@
   "kn": "ಹೌದು. ಸೈನ್ ಅಪ್ ಫ್ರೀ, ಪೇ ಪರ್ ಯೂಸ್: ಬಳಸಿದಷ್ಟಕ್ಕೆ ಮಾತ್ರ ಪೇ ಮಾಡುತ್ತೀರಿ. ಸೆಟಪ್‌ಗೆ ನಮ್ಮ ತಂಡ ಸಹಾಯ ಮಾಡುತ್ತದೆ.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
   "ta": "Yes. Signing up is free, and you pay per use: only for what you use. Our team helps you set up."
@@ -19574,10 +19574,62 @@
   "kn": "ಪೇ ಪರ್ ಯೂಸ್: ನಿಮಿಷಕ್ಕೆ ₹5, ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ನಂಬರ್‌ಗೆ ತಿಂಗಳಿಗೆ ₹499, ಜಿಎಸ್‌ಟಿ ಪ್ರತ್ಯೇಕ.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
   "ta": "பயன்பாட்டுக்கு ஏற்ப கட்டணம்: நிமிடத்துக்கு ₹5, உங்கள் business number-க்கு மாதம் ₹499, GST தனி."
+ },
+ "v9.conn.works": {
+  "en": "Works with",
+  "te": "వీటితో పని చేస్తుంది",
+  "hi": "इनके साथ काम करता है",
+  "kn": "ಇವುಗಳ ಜೊತೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ",
+  "ta": "Works with",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.conn.setup": {
+  "en": "Set up with you",
+  "te": "మీతో కలిసి సెటప్ చేస్తాం",
+  "hi": "आपके साथ सेटअप करते हैं",
+  "kn": "ನಿಮ್ಮ ಜೊತೆ ಸೆಟಪ್ ಮಾಡುತ್ತೇವೆ",
+  "ta": "Set up with you",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.conn.setup.short": {
+  "en": "set up with you",
+  "te": "మీతో కలిసి సెటప్",
+  "hi": "आपके साथ सेटअप",
+  "kn": "ನಿಮ್ಮ ಜೊತೆ ಸೆಟಪ್",
+  "ta": "set up with you",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.conn.gads": {
+  "en": "Google Ads lead forms",
+  "te": "Google Ads లీడ్ ఫామ్స్",
+  "hi": "Google Ads लीड फ़ॉर्म",
+  "kn": "ಗೂಗಲ್ ಆಡ್ಸ್ ಲೀಡ್ ಫಾರ್ಮ್ಸ್",
+  "ta": "Google Ads lead forms",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
  }
 }

@@ -226,9 +226,9 @@ describe("Settings > AI assistant", () => {
   it("voice samples and the test call do not exist yet, and it says so instead of pretending", () => {
     draw();
     expect(screen.getByRole("button", { name: /Hear it/ })).toBeDisabled();
-    expect(screen.getAllByText("Voice samples come with early access.").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Voice samples are not available yet.").length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("button", { name: "Try a test call (a simulation)" }));
-    expect(screen.getByText("Test calls are not available yet. They come with AI calls (early access).")).toBeInTheDocument();
+    expect(screen.getByText("Test calls are not available yet.")).toBeInTheDocument();
   });
   it("a save the server refuses says so", async () => {
     draw({ save: async () => ({ ok: false, error: "invalid" }) });

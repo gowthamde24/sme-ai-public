@@ -5,4 +5,4 @@
 {label="Parts of Leads"} [To look at](/app/tenants/22222222-2222-2222-2222-222222222222/review) [All leads](/app/tenants/22222222-2222-2222-2222-222222222222?tab=leads) [Follow-ups due](/app/tenants/22222222-2222-2222-2222-222222222222/followups current=page) [Suggestions](/app/tenants/22222222-2222-2222-2222-222222222222/suggestions)
 {role=note} Worked out when you opened this page. Guidance only: we check again when you ask for a draft.
 {role=note} Oldest first. Leads that need no follow-up (replied, limit reached, closed, opted out) are not listed.
-Follow-ups are not switched on yet. We set how often to follow up together with you in early access.
+Follow-ups are not switched on yet. WhatsApp our team and we help you set how often to follow up.
