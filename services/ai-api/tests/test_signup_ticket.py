@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from app.auth.deps import get_runtime
 from app.dpdp.captcha import FakeCaptcha
 from app.errors import install_error_handlers
-from app.hardening.ratelimit import SlidingWindow
+from app.integrations.ratelimit import SlidingWindow
 from app.signup_ticket import public_router
 
 
