@@ -133370,14 +133370,14 @@
   }
  },
  "cpn.once.count": {
-  "en": "{used} of {total} calls at once",
-  "te": "ఒకేసారి {total} కాల్స్‌లో {used}",
-  "hi": "एक साथ {total} में से {used} कॉल",
-  "kn": "ಒಂದೇ ಸಮಯದ {total} ಕರೆಗಳಲ್ಲಿ {used}",
+  "en": "{used} of {total} in use",
+  "te": "{total}లో {used} వాడుకలో ఉన్నాయి",
+  "hi": "{total} में से {used} चालू",
+  "kn": "{total}ರಲ್ಲಿ {used} ಬಳಕೆಯಲ್ಲಿ",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "cpn.once.shared": {
