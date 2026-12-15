@@ -33,7 +33,7 @@ class FakeRpc:
 def test_the_mail_is_english_from_the_founder_with_the_filled_fields() -> None:
     mail = build_email(PERSON, load_template())
     assert mail is not None
-    assert mail.from_name == "Gowtham from Stack19" and mail.reply_to == "support@stack19.com" and mail.idempotency_key == "welcome-11111111-1111-1111-1111-111111111111"
+    assert mail.from_name == "Gowtham from Stack19" and mail.reply_to is None and mail.idempotency_key == "welcome-11111111-1111-1111-1111-111111111111"
     assert mail.subject == "Welcome to Stack19, Asha Sarees is ready"
     assert mail.body.startswith("Hi Asha,\n\n")
     assert "saree shop" in mail.body and "speaks Telugu" in mail.body and "₹50" in mail.body and "/add-lead" in mail.body and "/talk" in mail.body

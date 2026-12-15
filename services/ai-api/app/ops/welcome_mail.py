@@ -67,7 +67,7 @@ def build_email(person: dict[str, Any], template: dict[str, Any]) -> Email | Non
     footer = _fill(template["footer"], values)
     signoff = template["signoff"]
     body = "\n\n".join([*lines, signoff, footer]) + "\n"
-    return Email(to=to, subject=_fill(template["subject"], values)[:200], body=body, html=to_html([*lines, footer], signoff), reply_to="support@stack19.com",
+    return Email(to=to, subject=_fill(template["subject"], values)[:200], body=body, html=to_html([*lines, footer], signoff),
                  idempotency_key=f"welcome-{_clean(person.get('user_id'), 40)}", from_name=template.get("from_name"))
 
 
