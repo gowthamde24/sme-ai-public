@@ -12,6 +12,8 @@ import { makeT } from "@/components/v2/app/words";
 import { getLang } from "@/i18n/get-lang";
 import { wordsFor } from "@/i18n/app-words";
 import { listPacks } from "@/lib/api/pack";
+import { atWorkspaceLimit } from "@/lib/api/plan";
+import { isStaffAccount, staffConsoleHref } from "@/lib/staff/is-staff";
 import { firstRunType } from "@/lib/screens/flag";
 
 import { signOut } from "./actions";
@@ -45,7 +47,9 @@ export default async function AppPage() {
   // One subscriber is one business: with exactly one workspace there is no list to choose from, so the person lands on its Today (Job AC, C5).
   if (me && me.memberships.length === 1) redirect(`/app/tenants/${me.memberships[0].tenant.id}`);
   // A confirmed account with no business yet (just signed up) goes to the set-up screen; the account setup state says so. Anyone else with no workspace (an invited person) sees the empty list below.
-  if (me && me.memberships.length === 0) {
+  // a staff account with no workspace (owner, 15 Dec 2026): the way to the console, not the set-up screen or "Add a workspace"
+  const staff = me !== null && me.memberships.length === 0 && (await isStaffAccount(user.accessToken));
+  if (me && me.memberships.length === 0 && !staff) {
     let setup: AccountSetup | null = null;
     try {
       setup = await fetchAccountSetup(user.accessToken);
@@ -55,6 +59,9 @@ export default async function AppPage() {
     }
     if (setup?.state === "needed") redirect("/setup");
   }
+
+  // an Owner already at their workspace limit never meets the refusal sentence: no "Add a workspace" (owner, 15 Dec 2026); an unreadable limit keeps the button
+  const atLimit = me !== null && (await atWorkspaceLimit(user.accessToken, me.memberships.filter((m) => m.role === "owner").map((m) => m.tenant.id)));
 
   return (
     <main className={pageMain} lang={lang}>
@@ -105,11 +112,17 @@ export default async function AppPage() {
         </table>
       )}
 
-      <div id="create-workspace" className={sectionBlock}>
-        <AddButton key={me?.memberships.length ?? 0} label={t("acct.add_a_workspace")}>
-          <CreateTenantForm words={words} types={types} />
-        </AddButton>
-      </div>
+      {staff ? (
+        <p className={sectionBlock}>
+          <a href={staffConsoleHref()} className={inlineLink}>{t("acct.open_staff_console")}</a>
+        </p>
+      ) : atLimit ? null : (
+        <div id="create-workspace" className={sectionBlock}>
+          <AddButton key={me?.memberships.length ?? 0} label={t("acct.add_a_workspace")}>
+            <CreateTenantForm words={words} types={types} />
+          </AddButton>
+        </div>
+      )}
     </main>
   );
 }

@@ -164,23 +164,23 @@ describe("acceptable use and refunds (both approved by the owner, 30 Nov 2026)",
     const out = text(html(lang, page("acceptable-use"))) + " " + pubDict(lang)["pub.aup.meta.d"];
     expect(out).not.toMatch(/Draft for approval|ఆమోదం కోసం|अप्रूवल के लिए|ಒಪ್ಪಿಗೆಗಾಗಿ|advocate|lawyer|వకీలు|న్యాయవాది|वकील|अधिवक्ता|ವಕೀಲ/i);
   });
-  it("refunds says the owner's policy word for word, with no Draft tag and none of the old promises (30 Nov 2026)", () => {
+  it("refunds says the owner's policy word for word, with no Draft tag and none of the old promises (30 Nov 2026; for launch, 14 Dec 2026)", () => {
     const out = html("en", page("refunds"));
     expect(out).not.toContain('data-part="draft-tag"');
     const body = out.slice(out.indexOf('data-part="refund-policy"'));
     const said = htmlText(body).replace(/&#x27;/g, "'");
     for (const line of [
-      "Payments are non-refundable. Once you buy a plan or add credits, we don't refund it.",
+      "Payments are non-refundable: once you add credits, we don't refund them, except if we stop the service or charge you by mistake. Free credit is never refunded.",
       "Credits you add never expire.",
       "We will refund a payment if:",
-      "you were charged twice,",
-      "you paid but didn't receive the plan or credits,",
+      "we stop the service (we refund your unused paid credits),",
+      "we charged you by mistake: you were charged twice, or you paid but the credits did not arrive,",
       "you didn't authorise the payment, or",
       "the law requires a refund.",
       "Write to hello@stack19.com within 7 days of the payment. We reply within 2 working days.",
       "This doesn't limit your legal rights.",
     ]) expect(said, line).toContain(line);
-    expect(out).not.toMatch(/14 days|Unused credits|Credits never expire|Draft for approval/);
+    expect(out).not.toMatch(/14 days|Unused credits|Credits never expire|Draft for approval|\bplan\b/);
   });
 });
 

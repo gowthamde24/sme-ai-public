@@ -49,9 +49,9 @@ describe("/privacy and /terms (job BH)", () => {
     expect(screen.getByRole("heading", { level: 1, name: title })).toHaveAttribute("lang", "en");
     expect(screen.queryByRole("note")).toBeNull();
     // a page that changed on its own carries its own revision (data-deletion, 7 Dec); the others carry the version accepted at sign-up
-    expect(LEGAL_UPDATED).toBe("2026-12-11");
+    expect(LEGAL_UPDATED).toBe("2026-12-14");
     expect(document.body.textContent).toContain(`Version ${_n === "data-deletion" ? "2026-12-07" : LEGAL_VERSION}`);
-    expect(document.body.textContent).toContain(`Last updated: ${_n === "data-deletion" ? "7" : "11"} December 2026`);
+    expect(document.body.textContent).toContain(`Last updated: ${_n === "data-deletion" ? "7" : "14"} December 2026`);
     expect(document.body.textContent).not.toMatch(/pending legal review|\[EFFECTIVE DATE\]|\[CONFIRM|\[LEGAL REVIEW/);
   });
   it("the draft banner comes back, in English, when the flag is switched on again, and nothing else changes", async () => {
@@ -116,9 +116,10 @@ describe("/privacy and /terms (job BH)", () => {
     expect(all).not.toMatch(/\bcompliant\b|\bcertified\b|military|bank-grade|100%|never be (hacked|breached)/i);
     expect(all).toContain("No service can promise perfect security");
   });
-  it("the terms are the plain free-early-access terms: what you get each month, who you may call, your data, stopping", () => {
+  it("the terms are the plain launch terms (14 Dec 2026): what you pay for, who you may call, your data, stopping", () => {
     const all = textOf(TERMS);
-    for (const word of ["Free Early Access", "60 minutes of AI calls", "300 WhatsApp messages", "no Lead Finder prospects", "We do not sell it", "We can end Free Early Access"]) expect(all, word).toContain(word);
+    for (const word of ["You pay per use", "What you pay for", "no Lead Finder prospects", "We do not sell it", "We can stop the service with {service_end_days} days' notice"]) expect(all, word).toContain(word);
+    expect(all).not.toMatch(/early access/i);
     expect(all.length).toBeLessThan(6500); // about one page
   });
   it("the pages are public, have a stable address as their canonical link and the share picture, and are not for search engines until launch", async () => {

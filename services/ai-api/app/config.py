@@ -787,6 +787,8 @@ class Settings(BaseSettings):
     browser_voice_day_tts_chars: int = 12000
     # spend limits for free workspaces (app/spend_limits.py): 0 = none; opening sign-up needs both
     browser_voice_free_day_seconds: int = Field(default=0, ge=0)
+    # talking day of a workspace with a top-up and money left (14 Dec 2026); 0: the free day
+    browser_voice_payer_day_seconds: int = Field(default=0, ge=0)
     voice_preview_day_renders: int = Field(default=0, ge=0)
     spend_limit_exempt_tenants: str = ""
     # PUT /whatsapp/account (ids typed by hand): off; connecting asks Meta whose number it is

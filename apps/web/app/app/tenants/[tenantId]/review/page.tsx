@@ -14,6 +14,7 @@ import { FactorBreakdown } from "./factor-breakdown";
 import { LeadLabelForm } from "./lead-label-form";
 import { makeT, type Words } from "@/components/v2/app/words";
 import { wordsFor } from "@/i18n/app-words";
+import { doorBox } from "@/components/v2/app/door/DoorSlot";
 import { getLang } from "@/i18n/get-lang";
 import { BRAND_NAME } from "@/design/brand";
 
@@ -121,6 +122,8 @@ export default async function ReviewQueuePage({
 
   const canWrite = WRITE_ROLES.includes(tenant.role);
   const canExport = ADMIN_ROLES.includes(tenant.role);
+  // the real-data door: the Owner's four ticks before real customers (owner, 14 Dec 2026)
+  const door = await doorBox({ token: user.accessToken, tenantId, role: tenant.role, lang, back: "/review", answer: query.door });
 
   return (
     <main className={pageMain} lang={lang}>
@@ -132,6 +135,7 @@ export default async function ReviewQueuePage({
         }
       />
       <LeadsTabs tenantId={tenantId} role={tenant.role} current="review" />
+      {door}
 
       {/* ICP Profile Status Banner */}
       <div className={`mt-4 ${surfaceFlat}`}>

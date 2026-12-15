@@ -7,6 +7,8 @@ import { redirectMock, redirectTarget } from "@/test/helpers";
 const requireUser = vi.fn();
 const fetchMe = vi.fn();
 const fetchAccountSetup = vi.fn();
+const atWorkspaceLimit = vi.fn();
+const isStaffAccount = vi.fn();
 
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => redirectMock(to),
@@ -17,6 +19,8 @@ vi.mock("@/lib/api/client", async (importOriginal) => ({
   fetchMe: (token: string) => fetchMe(token),
 }));
 vi.mock("@/lib/api/account", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/api/account")>()), fetchAccountSetup: (...a: unknown[]) => fetchAccountSetup(...a) }));
+vi.mock("@/lib/api/plan", () => ({ atWorkspaceLimit: (...a: unknown[]) => atWorkspaceLimit(...a) }));
+vi.mock("@/lib/staff/is-staff", () => ({ isStaffAccount: (...a: unknown[]) => isStaffAccount(...a), staffConsoleHref: () => "https://ops.example.test/staff" }));
 vi.mock("./actions", () => ({ signOut: vi.fn(), createTenantAction: vi.fn() }));
 
 import AppPage from "./page";
@@ -38,6 +42,38 @@ describe("/app page", () => {
     vi.clearAllMocks();
     requireUser.mockResolvedValue(USER);
     fetchAccountSetup.mockResolvedValue({ state: "none", tenantId: null, businessName: null });
+    atWorkspaceLimit.mockResolvedValue(false);
+    isStaffAccount.mockResolvedValue(false);
+  });
+
+  it("an Owner already at their workspace limit sees no \"Add a workspace\" (owner, 15 Dec 2026: never the refusal sentence); below it the button is there", async () => {
+    fetchMe.mockResolvedValue({ user_id: USER.id, memberships: [{ role: "owner", tenant: TENANT }, { role: "viewer", tenant: SECOND }] });
+    atWorkspaceLimit.mockResolvedValue(true);
+    render(await AppPage());
+    expect(atWorkspaceLimit).toHaveBeenCalledWith("tok", [TENANT.id]); // only the workspaces the person owns
+    expect(screen.queryByText("Add a workspace")).toBeNull();
+    document.body.innerHTML = "";
+    atWorkspaceLimit.mockResolvedValue(false);
+    render(await AppPage());
+    expect(screen.getByText("Add a workspace")).toBeInTheDocument();
+  });
+
+  it("a staff account with no workspace gets \"Open the staff console\" (to the console's own host) instead of \"Add a workspace\", and is not sent to set-up", async () => {
+    fetchMe.mockResolvedValue({ user_id: USER.id, memberships: [] });
+    fetchAccountSetup.mockResolvedValue({ state: "needed", tenantId: null, businessName: null });
+    isStaffAccount.mockResolvedValue(true);
+    render(await AppPage());
+    expect(isStaffAccount).toHaveBeenCalledWith("tok");
+    expect(screen.getByRole("link", { name: "Open the staff console" })).toHaveAttribute("href", "https://ops.example.test/staff");
+    expect(screen.queryByText("Add a workspace")).toBeNull();
+    expect(fetchAccountSetup).not.toHaveBeenCalled();
+  });
+
+  it("asks whether someone is staff only when they have no workspace", async () => {
+    fetchMe.mockResolvedValue({ user_id: USER.id, memberships: [{ role: "owner", tenant: TENANT }, { role: "viewer", tenant: SECOND }] });
+    render(await AppPage());
+    expect(isStaffAccount).not.toHaveBeenCalled();
+    expect(screen.queryByRole("link", { name: "Open the staff console" })).toBeNull();
   });
 
   it("renders the real memberships returned by /v1/me, fetched with the user's token", async () => {

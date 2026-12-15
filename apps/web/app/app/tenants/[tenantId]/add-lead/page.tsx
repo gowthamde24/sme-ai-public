@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { doorBox } from "@/components/v2/app/door/DoorSlot";
 import { LazyImportScreen } from "@/components/v2/app/lead-desk/LazyImportScreen";
 import { PageTop } from "@/components/v2/app/parts";
 import { btnQuiet, pageMain } from "@/components/v2/app/ui";
@@ -20,18 +21,22 @@ export const dynamic = "force-dynamic";
  * the consent confirmation (Owner and Admin; a Sales member's lead is stored and nothing is sent to it), what will happen, add. No API of its own: the one lead goes as a file of one line through the same read, preview and import.
  * Owner, Admin and Sales; a Viewer gets "not found". Behind LEADS_SCREENS like Add leads.
  */
-export default async function AddLeadRoute({ params }: PageProps<"/app/tenants/[tenantId]/add-lead">) {
+export default async function AddLeadRoute({ params, searchParams }: PageProps<"/app/tenants/[tenantId]/add-lead">) {
   const { tenantId } = await params;
+  const query = await searchParams;
   const got = await leadDeskContext(tenantId, ["owner", "admin", "sales"]);
   if (!got.ok) return got.page;
-  const { role } = got.ctx;
+  const { role, accessToken } = got.ctx;
   if (role !== "owner" && role !== "admin" && role !== "sales") notFound();
   const lang = await getLang();
   const words = wordsFor(lang, ["li."]);
   const base = `/app/tenants/${tenantId}`;
+  // the real-data door: the Owner's four ticks before real customers (owner, 14 Dec 2026)
+  const door = await doorBox({ token: accessToken, tenantId, role, lang, back: "/add-lead", answer: query.door });
   return (
     <main className={pageMain} lang={lang}>
       <PageTop title={words["li.one.heading"] ?? "Add one person"} sub={words["li.one.sub"]} action={<Link href={`${base}/import`} className={btnQuiet}>{words["li.list.heading"] ?? "Add leads from a list"}</Link>} />
+      {door}
       <LazyImportScreen
         one
         words={words}

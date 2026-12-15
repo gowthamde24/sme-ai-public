@@ -138,7 +138,7 @@ if $do_api; then
     : "${PRIVACY_VERSION:?REFUSED: set PRIVACY_VERSION to the version string of the owner-approved privacy text (a stale or unapproved value would make the form accept consent to the wrong text)}"
   else
     : "${PROD_SCHEDULER_EMAIL:?set PROD_SCHEDULER_EMAIL (the scheduler account of the production project)}"
-    PRIVACY_VERSION="${PRIVACY_VERSION:-2026-12-02}"   # the text of this release (2 Dec 2026: the notice describes incoming calls and the caller's number kept for a call-back; owner YES 5 Dec 2026; before it 30 Nov: refund and acceptable-use pages, the AI mention in the opening line); a new version string comes with the owner's approval and the same string is declared in deploy/settings/production/api.env
+    PRIVACY_VERSION="${PRIVACY_VERSION:-2026-12-14}"   # the text of this release (2 Dec 2026: the notice describes incoming calls and the caller's number kept for a call-back; owner YES 5 Dec 2026; before it 30 Nov: refund and acceptable-use pages, the AI mention in the opening line); a new version string comes with the owner's approval and the same string is declared in deploy/settings/production/api.env
     # TELEPHONY: `live` is the owner's written go-live (docs-private/runbooks/customer-zero-go-live-checklist.md): the declared file may only say it when PROD_LIVE_OK=yes, and the deploy names the change (ALLOW_FLAG_CHANGE=TELEPHONY_MODE).
     if grep -q '^TELEPHONY_MODE=live' "$API_SETTINGS_DIR/api.env" && [ "${PROD_LIVE_OK:-}" != yes ]; then echo "REFUSED: $API_SETTINGS_DIR/api.env says TELEPHONY_MODE=live: that needs PROD_LIVE_OK=yes (the owner's written go-live)" >&2; exit 2; fi
   fi
@@ -215,6 +215,7 @@ if $do_worker; then
       w_read="$w_read sme-$tool-oauth-client-id sme-$tool-oauth-client-secret"
     done
     if [ "${PROD_WORKER_STAFF_NOTICES:-0}" = 1 ]; then W_ENV="$W_ENV,STAFF_NOTICES=true"; fi   # the staff e-mail "a request arrived / is close to its answer-by time" (needs migration 998023)
+    if [ "${PROD_WORKER_NUMBER_RENT:-0}" = 1 ]; then W_ENV="$W_ENV,NUMBER_RENT=true"; fi   # the monthly phone-number rent (14 Dec 2026): needs migration 997904 and the operator switch select app.operator_set_number_rent(true); billing-exempt workspaces are never charged
     if [ "${PROD_WORKER_GOOGLE_CALENDAR:-0}" = 1 ]; then
       W_ENV="$W_ENV,GOOGLE_CALENDAR=on"; w_store=1
       W_SECRETS="$W_SECRETS,GOOGLE_OAUTH_CLIENT_ID=sme-google-oauth-client-id:latest,GOOGLE_OAUTH_CLIENT_SECRET=sme-google-oauth-client-secret:latest"
