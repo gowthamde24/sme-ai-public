@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Suspense, lazy, useRef, useState, useTransition } from "react";
+import { Suspense, lazy, useState, useTransition } from "react";
+import { useTokenWait } from "@/components/v2/controls/token-wait";
 
 import { PasswordField } from "@/components/v2/auth/PasswordField";
 import { authAlert, authField, authForm, authHint, authLabel, authRow, authSubmit } from "@/components/v2/auth/ui";
@@ -24,7 +25,7 @@ export function SignUpForm({ action, words, businessType, policyVersions, utm, c
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const token = useRef<string | null>(null);
+  const hold = useTokenWait(Boolean(captcha));
   const [tries, setTries] = useState(0);
   return (
     <form
@@ -35,7 +36,8 @@ export function SignUpForm({ action, words, businessType, policyVersions, utm, c
         setError(null);
         start(async () => {
           try {
-            const result = await action({ email: String(form.get("email") ?? "").trim(), password: String(form.get("password") ?? ""), businessType, acceptTerms: true, ...(token.current ? { captchaToken: token.current } : {}), marketingOptIn: (document.getElementById("signup-marketing") as HTMLInputElement | null)?.checked === true, ...(policyVersions ? { policyVersions } : {}), ...(utm ? { utm } : {}) });
+            const token = await hold.wait(); // the box may not have its token yet (a fast press): wait a few seconds for it
+            const result = await action({ email: String(form.get("email") ?? "").trim(), password: String(form.get("password") ?? ""), businessType, acceptTerms: true, ...(token ? { captchaToken: token } : {}), marketingOptIn: (document.getElementById("signup-marketing") as HTMLInputElement | null)?.checked === true, ...(policyVersions ? { policyVersions } : {}), ...(utm ? { utm } : {}) });
             if (result.ok) router.push(`/signup/${result.next}`);
             else {
               setError(words.errors[result.error] ?? words.errors.unknown);
@@ -59,7 +61,7 @@ export function SignUpForm({ action, words, businessType, policyVersions, utm, c
       <p className={authHint}>{words.passwordHint}</p>
       {captcha ? (
         <Suspense fallback={<div className="min-h-[65px]" />}>
-          <Turnstile siteKey={captcha} lang="en" onToken={(v) => (token.current = v)} again={tries} />
+          <Turnstile siteKey={captcha} lang="en" onToken={hold.onToken} again={tries} />
         </Suspense>
       ) : null}
       {error ? (
