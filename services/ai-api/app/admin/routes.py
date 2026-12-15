@@ -23,6 +23,9 @@ from app.admin.service import (
     AccessOut,
     AccessRequiredError,
     AdminService,
+    AiLimitIn,
+    AiLimitOut,
+    AiWatchOut,
     AlertAckOut,
     AlertsOut,
     AssistantHoldIn,
@@ -209,6 +212,18 @@ def assistant_pause(tenant_id: uuid.UUID, body: AssistantHoldIn, principal: Prin
 def assistant_resume(tenant_id: uuid.UUID, body: AssistantHoldIn, principal: PrincipalDep, runtime: RuntimeDep) -> BusinessRowOut:
     """Lift a pause that SUPPORT set (the shop owner's own pause is theirs). 422 when there is nothing of ours to lift."""
     return _guard(lambda: _service(runtime).assistant_resume(principal.token, tenant_id, body))
+
+
+@router.get("/ai-watch", response_model=AiWatchOut)
+def ai_watch(principal: PrincipalDep, runtime: RuntimeDep) -> AiWatchOut:
+    """Owner and support. The workspaces that have used 80 percent or more of today's AI pause level, worst first (money and counts only)."""
+    return _guard(lambda: _service(runtime).ai_watch(principal.token))
+
+
+@router.put("/businesses/{tenant_id}/ai-limit", response_model=AiLimitOut)
+def ai_limit(tenant_id: uuid.UUID, body: AiLimitIn, principal: PrincipalDep, runtime: RuntimeDep) -> AiLimitOut:
+    """Owner and support. Sets this workspace's own AI day limit (whole rupees 0 to 500) or, with null, takes the override away. A reason in words is needed and the change is written to the staff log."""
+    return _guard(lambda: _service(runtime).ai_limit(principal.token, tenant_id, body))
 
 
 @router.post("/businesses/{tenant_id}/goodwill-credit", response_model=GoodwillOut, status_code=201)
