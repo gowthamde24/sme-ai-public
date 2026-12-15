@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """Turnstile: the hostname check, a replayed or wrong token is ok:false (not an error), and an unreachable Cloudflare is told apart (15 Dec 2026)."""
 
 from __future__ import annotations
