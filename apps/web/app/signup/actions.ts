@@ -7,8 +7,9 @@ import { DEFAULT_BUSINESS_NAME } from "@/lib/packs/signup";
 import { clientIp, sharedSignupLimiter } from "@/lib/auth/signup-limit";
 import { signupOpen } from "@/lib/launch/launch";
 import { signupMailCookie, readSignupMail } from "@/lib/auth/signup-mail";
-import { dpdpScreens, signupBouncesScreens, signupSource } from "@/lib/screens/flag";
+import { dpdpScreens, signupBouncesScreens, signupSource, signupTicket } from "@/lib/screens/flag";
 import { authAllowed, authCaptcha, checkAuthToken } from "@/lib/security/auth-captcha";
+import { issueSignupTicket } from "@/lib/security/signup-ticket";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import type { SignUpInput, SignUpResult } from "@/lib/api/signup";
@@ -37,8 +38,16 @@ export async function signUp(input: SignUpInput): Promise<SignUpResult> {
     // never passed to Supabase any more (15 Dec 2026): checked below, by us
     captchaToken: undefined,
   };
-  // AUTH_CAPTCHA: WE check the box before anything is created; a checker that cannot answer keeps sign-up closed ("reload and try again, or continue with Google")
-  if (authCaptcha() && !authAllowed(await checkAuthToken(input?.captchaToken, clientIp(await headers())), "signup")) return { ok: false, error: "check" };
+  // AUTH_CAPTCHA: WE check the box before anything is created; a checker that cannot answer keeps sign-up closed ("reload and try again, or continue with Google").
+  // With SIGNUP_TICKET the API checks the token itself while giving the one-time ticket (one check per single-use token), and Supabase's hook then refuses an e-mail sign-up without it.
+  if (authCaptcha()) {
+    const ip = clientIp(await headers());
+    if (signupTicket()) {
+      const got = await issueSignupTicket(input?.captchaToken, text(input?.email), ip);
+      if (got.check !== "ok" || !authAllowed(got.check, "signup")) return { ok: false, error: "check" };
+      filled.signupTicket = got.ticket;
+    } else if (!authAllowed(await checkAuthToken(input?.captchaToken, ip), "signup")) return { ok: false, error: "check" };
+  }
   const result = await runSignUp(filled, {
     auth: supabase.auth,
     limiter: sharedSignupLimiter(),
