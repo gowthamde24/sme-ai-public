@@ -17,7 +17,8 @@ PERSON: dict[str, Any] = {"user_id": "11111111-1111-1111-1111-111111111111", "te
 
 class FakeRpc:
     def __init__(self, items: list[dict[str, Any]]) -> None:
-        self.items, self.marks, self.asked = items, [], 0
+        self.items, self.asked = items, 0
+        self.marks: list[tuple[str, bool]] = []
 
     def object(self, token: str, function: str, args: dict[str, Any]) -> dict[str, Any]:
         assert function == "scheduler_welcome_mail_due"
