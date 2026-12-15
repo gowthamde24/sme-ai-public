@@ -1,0 +1,28 @@
+{
+  "_comment": "The founder welcome mail (Mail 1), English only for everyone (owner, 15 Dec 2026). C2 owns the words and the links. {first_name} {business_name} {business_type} {language} {credit_rupees} {tenant_id} are filled in by the sender; a line with \"needs\": \"credit\" is dropped when there is no free credit, and \"needs\": \"name\" when the person has no first name.",
+  "from_name": "Gowtham from Stack19",
+  "subject": "Welcome to Stack19, {business_name} is ready",
+  "greeting": "Hi {first_name},",
+  "greeting_no_name": "Hi,",
+  "lines": [
+    {"text": "I'm Gowtham, the founder of Stack19. I built it in Anantapur for shops and small businesses that lose enquiries because the phone rings when they are busy. Thank you for trying it."},
+    {"text": "Your assistant for {business_name} is ready. It knows your business type ({business_type}) and speaks {language}. It answers, follows up your enquiries, and asks you before anything important."},
+    {"text": "Start here (5 minutes):"},
+    {"text": "1. Add one real enquiry: a name and a phone number is enough. {leads_url}"},
+    {"text": "2. Talk to your assistant, by typing or by voice, in {language}. Ask it \"who should I follow up today?\" {assistant_url}"},
+    {"text": "3. Look at its suggestion and approve or change it. Nothing goes to your customer without your OK."},
+    {"text": "Your free start credit is ₹{credit_rupees}. Credits never expire. You pay only for what you use, and you see the balance before and after.", "needs": "credit"},
+    {"text": "Your data is kept in India (Mumbai). You can ask us to delete it any time: {delete_url}"},
+    {"text": "If anything is confusing, missing or broken, reply to this e-mail. It comes to me."}
+  ],
+  "signoff": "Gowtham\nFounder, Stack19",
+  "footer": "Privacy notice: {privacy_url}  Terms: {terms_url}  Help: {help_url}",
+  "links": {
+    "leads_url": "https://app.stack19.com/app/tenants/{tenant_id}/leads",
+    "assistant_url": "https://app.stack19.com/app/tenants/{tenant_id}",
+    "delete_url": "https://app.stack19.com/app/tenants/{tenant_id}/settings",
+    "privacy_url": "https://stack19.com/privacy",
+    "terms_url": "https://stack19.com/terms",
+    "help_url": "https://stack19.com/help"
+  }
+}
