@@ -25,7 +25,7 @@ export const COOKIE_FACTS = {
   lang: "Remembers the language you chose. Holds only a language code. One year.",
   theme: "Remembers a light or dark choice, when you make one. Holds only 'light' or 'dark'. One year.",
   consent: "Remembers your cookie choice, so the notice is not shown again. One year.",
-  meta: "Set by Meta's pixel only if you tick 'Tell Meta that I signed up' on the early-access form, to count sign-ups from our adverts. Not set otherwise. Up to 90 days.",
+  meta: "Set by Meta's pixel only if you tick 'Tell Meta that I signed up' on the sign-up form (or ticked it on our earlier early-access form). Not set otherwise. Up to 90 days.", // option B (owner, 14 Dec 2026)
 } as const;
 
 /** Settings stored on your own device by the app (localStorage), never sent to us. */
