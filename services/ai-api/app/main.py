@@ -316,6 +316,8 @@ from app.signup.service import SignupRepository, SignupService
 from app.signup_bounces.block import BlockCheck
 from app.signup_bounces.routes import public_router as signup_bounces_public_router
 from app.signup_bounces.routes import router as signup_bounces_router
+from app.signup_ticket import SignupTicketService
+from app.signup_ticket import public_router as signup_ticket_router
 from app.sites import errors as site_errors
 from app.sites.repository import PostgrestSitesRepository
 from app.sites.routes import router as sites_router
@@ -622,6 +624,12 @@ def _billing_provider(settings: Settings) -> BillingProvider:
     return provider
 
 
+def _signup_ticket_service(config: Any, server_token: Any) -> SignupTicketService | None:
+    if not server_token:
+        return None
+    return SignupTicketService(RpcClient(config.rest_url, config.anon_key), server_token)
+
+
 def build_runtime(settings: Settings) -> Runtime | None:
     """Wire the verifier and repository from settings.
 
@@ -866,6 +874,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
         ),
         admin_actions=settings.admin_console and settings.admin_actions,
         admin_analysis=settings.admin_console and settings.admin_analysis,
+        signup_ticket=_signup_ticket_service(config, server_token),
         launch=LaunchService(
             config.rest_url,
             config.anon_key,
@@ -2016,6 +2025,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(admin_router)
     app.include_router(admin_plus_router)
     app.include_router(launch_public_router)
+    app.include_router(signup_ticket_router)
     app.include_router(launch_router)
     app.include_router(real_data_door_router)
     app.include_router(admin_tenant_router)
