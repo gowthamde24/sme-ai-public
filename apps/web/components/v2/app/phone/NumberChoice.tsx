@@ -51,6 +51,8 @@ export function NumberChoice({ t, search, types = NUMBER_TYPES, price, picked, o
   const [asked, setAsked] = React.useState(""); // the digits the server list was asked for ("" = the plain list)
   const [wait, setWait] = React.useState(false);
   const [failed, setFailed] = React.useState(false);
+  // mobile has none but landline has some (owner, 15 Dec 2026: say so calmly and offer the other tab); null = not known
+  const [otherIn, setOtherIn] = React.useState<boolean | null>(null);
   const tabs = React.useRef<Array<HTMLButtonElement | null>>([]);
   const onFailRef = React.useRef(onFail);
   const pickedRef = React.useRef(picked);
@@ -75,6 +77,14 @@ export function NumberChoice({ t, search, types = NUMBER_TYPES, price, picked, o
         return;
       }
       setRows((cur) => (nextPage > 1 && cur ? [...cur, ...r.numbers] : r.numbers));
+      // no stock is an empty list, never an error (C1, 15 Dec 2026): when the plain mobile list is empty, ask quietly whether landline has numbers
+      if (nextPage === 1 && prefix === "") {
+        setOtherIn(null);
+        if (r.numbers.length === 0 && nextType === "mobile" && types.includes("landline")) {
+          const other = await search("landline", "", 1);
+          setOtherIn(other.ok && other.numbers.length > 0);
+        }
+      }
       if (nextPage === 1) {
         setShown(STEP);
         setAsked(prefix);
@@ -84,7 +94,7 @@ export function NumberChoice({ t, search, types = NUMBER_TYPES, price, picked, o
       setMore(r.more);
       setPage(r.page);
     },
-    [search],
+    [search, types],
   );
   // the numbers of the tab are there at once, and again when the tab changes or the caller asks (the plain list: the digits are a filter on it)
   React.useEffect(() => {
@@ -180,9 +190,24 @@ export function NumberChoice({ t, search, types = NUMBER_TYPES, price, picked, o
             ) : null}
           </fieldset>
         ) : list !== null && !failed ? (
-          <p className="m-0 text-[15px] text-muted" data-part="none">
-            {q === "" ? t("pick.none") : t("pick.q.none")}
-          </p>
+          q === "" && asked === "" ? (
+            type === "mobile" && otherIn ? (
+              <div className="flex flex-col items-start gap-2" data-part="none">
+                <p className="m-0 text-[15px] text-muted">{t("pick.stock.mobile_out")}</p>
+                <button type="button" data-part="see-landline" disabled={inactive} onClick={() => setType("landline")} className="min-h-11 text-[15px] font-semibold text-ink underline underline-offset-4">
+                  {t("pick.stock.see_landline")}
+                </button>
+              </div>
+            ) : (
+              <p className="m-0 text-[15px] text-muted" data-part="none">
+                {t("pick.stock.none")}
+              </p>
+            )
+          ) : (
+            <p className="m-0 text-[15px] text-muted" data-part="none">
+              {q === "" ? t("pick.none") : t("pick.q.none")}
+            </p>
+          )
         ) : null}
         {canAsk && list !== null && list.length === 0 ? (
           <div>
@@ -191,6 +216,12 @@ export function NumberChoice({ t, search, types = NUMBER_TYPES, price, picked, o
             </button>
           </div>
         ) : null}
+      </div>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <p className={`${fieldHelp} m-0`} data-part="stock-note">{t("pick.stock.note")}</p>
+        <button type="button" data-part="refresh" disabled={inactive} onClick={() => void look(type, asked, 1)} className="min-h-11 text-[15px] font-semibold text-ink underline underline-offset-4">
+          {t("pick.refresh")}
+        </button>
       </div>
       <p className={`${fieldHelp} m-0`}>{t("pick.buy.s1.note")}</p>
       {error}

@@ -128045,6 +128045,61 @@
    "kn": "reviewed"
   }
  },
+ "pick.refresh": {
+  "en": "Refresh the list",
+  "te": "లిస్ట్ రిఫ్రెష్ చేయండి",
+  "hi": "लिस्ट रिफ़्रेश कीजिए",
+  "kn": "ಲಿಸ್ಟ್ ರಿಫ್ರೆಶ್ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.stock.none": {
+  "en": "No numbers are available right now. Please try again in a little while.",
+  "te": "ప్రస్తుతం నంబర్లు అందుబాటులో లేవు. కాసేపటి తర్వాత మళ్ళీ ప్రయత్నించండి.",
+  "hi": "अभी कोई नंबर उपलब्ध नहीं है। थोड़ी देर बाद फिर कोशिश कीजिए।",
+  "kn": "ಸದ್ಯಕ್ಕೆ ಯಾವುದೇ ನಂಬರ್ಸ್ ಲಭ್ಯವಿಲ್ಲ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.stock.mobile_out": {
+  "en": "Mobile numbers are not available right now. Landline numbers are, and work the same for your calls.",
+  "te": "ప్రస్తుతం మొబైల్ నంబర్లు అందుబాటులో లేవు. ల్యాండ్‌లైన్ నంబర్లు ఉన్నాయి, మీ కాల్స్‌కి అవి కూడా అలాగే పని చేస్తాయి.",
+  "hi": "अभी मोबाइल नंबर उपलब्ध नहीं हैं। लैंडलाइन नंबर हैं, और आपकी कॉल के लिए वैसे ही काम करते हैं।",
+  "kn": "ಸದ್ಯಕ್ಕೆ ಮೊಬೈಲ್ ನಂಬರ್ಸ್ ಲಭ್ಯವಿಲ್ಲ. ಲ್ಯಾಂಡ್‌ಲೈನ್ ನಂಬರ್ಸ್ ಇವೆ, ನಿಮ್ಮ ಕಾಲ್ಸ್‌ಗೆ ಅವೂ ಹಾಗೆಯೇ ಕೆಲಸ ಮಾಡುತ್ತವೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.stock.see_landline": {
+  "en": "See landline numbers",
+  "te": "ల్యాండ్‌లైన్ నంబర్లు చూడండి",
+  "hi": "लैंडलाइन नंबर देखिए",
+  "kn": "ಲ್ಯಾಂಡ್‌ಲೈನ್ ನಂಬರ್ಸ್ ನೋಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.stock.note": {
+  "en": "Numbers come and go during the day. If you do not see one you like, refresh in a little while.",
+  "te": "రోజంతా నంబర్లు మారుతూ ఉంటాయి. నచ్చింది కనిపించకపోతే, కాసేపటి తర్వాత రిఫ్రెష్ చేయండి.",
+  "hi": "दिन भर नंबर बदलते रहते हैं। पसंद का नंबर न दिखे तो थोड़ी देर बाद रिफ़्रेश कीजिए।",
+  "kn": "ದಿನವಿಡೀ ನಂಬರ್ಸ್ ಬದಲಾಗುತ್ತಿರುತ್ತವೆ. ಇಷ್ಟವಾದದ್ದು ಕಾಣದಿದ್ದರೆ, ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ರಿಫ್ರೆಶ್ ಮಾಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "pick.none": {
   "en": "No number starts with that. Try fewer digits.",
   "te": "అలా మొదలయ్యే నంబర్ లేదు. తక్కువ అంకెలు ప్రయత్నించండి.",
