@@ -8,7 +8,7 @@ import { clientIp, sharedSignupLimiter } from "@/lib/auth/signup-limit";
 import { signupOpen } from "@/lib/launch/launch";
 import { signupMailCookie, readSignupMail } from "@/lib/auth/signup-mail";
 import { dpdpScreens, signupBouncesScreens, signupSource } from "@/lib/screens/flag";
-import { authCaptcha } from "@/lib/security/auth-captcha";
+import { authAllowed, authCaptcha, checkAuthToken } from "@/lib/security/auth-captcha";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import type { SignUpInput, SignUpResult } from "@/lib/api/signup";
@@ -34,9 +34,11 @@ export async function signUp(input: SignUpInput): Promise<SignUpResult> {
     marketingOptIn: input?.marketingOptIn === true && dpdpScreens() !== "off",
     // where the person came from: only while SIGNUP_SOURCE is on (runSignUp checks every tag again)
     utm: signupSource() ? (input?.utm ?? null) : null,
-    // the form's Turnstile token, only while AUTH_CAPTCHA is on (passed to Supabase unused)
-    captchaToken: authCaptcha() ? input?.captchaToken : undefined,
+    // never passed to Supabase any more (15 Dec 2026): checked below, by us
+    captchaToken: undefined,
   };
+  // AUTH_CAPTCHA: WE check the box before anything is created; a checker that cannot answer keeps sign-up closed ("reload and try again, or continue with Google")
+  if (authCaptcha() && !authAllowed(await checkAuthToken(input?.captchaToken, clientIp(await headers())), "signup")) return { ok: false, error: "check" };
   const result = await runSignUp(filled, {
     auth: supabase.auth,
     limiter: sharedSignupLimiter(),
