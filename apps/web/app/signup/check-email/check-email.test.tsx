@@ -119,6 +119,11 @@ describe("Send it again", () => {
     expect(await resendConfirmationAction()).toEqual({ ok: false, error: "fail" });
     expect(resend).not.toHaveBeenCalled();
   });
+  it("the Auth server's one-a-minute limit asks the person to wait (not \"could not send\")", async () => {
+    jar.set(SIGNUP_MAIL_COOKIE, "minute@example.com");
+    resend.mockResolvedValue({ error: { message: "For security purposes, you can only request this after 57 seconds.", status: 429, code: "over_email_send_rate_limit" } });
+    expect(await resendConfirmationAction()).toEqual({ ok: false, error: "wait" });
+  });
   it("at most three an hour for one address: then the person is asked to wait", async () => {
     jar.set(SIGNUP_MAIL_COOKIE, "limit@example.com");
     resend.mockResolvedValue({ error: null });

@@ -28,7 +28,9 @@ export async function resendConfirmationAction(captcha?: string): Promise<Resend
   try {
     const supabase = await createSupabaseServerClient();
     const { error } = await supabase.auth.resend({ type: "signup", email });
-    return error ? { ok: false, error: "fail" } : { ok: true };
+    // the Auth server allows one mail a minute per address: that is "wait a little", not a failure
+    if (error) return { ok: false, error: (error as { status?: number }).status === 429 || (error as { code?: string }).code === "over_email_send_rate_limit" ? "wait" : "fail" };
+    return { ok: true };
   } catch {
     return { ok: false, error: "fail" };
   }
