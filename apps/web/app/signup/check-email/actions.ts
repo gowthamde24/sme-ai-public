@@ -3,7 +3,7 @@
 import { cookies, headers } from "next/headers";
 
 import { clientIp, createSignupLimiter } from "@/lib/auth/signup-limit";
-import { readSignupMail, SIGNUP_MAIL_COOKIE } from "@/lib/auth/signup-mail";
+import { openSignupMail, SIGNUP_MAIL_COOKIE } from "@/lib/auth/signup-mail";
 import { signupBouncesScreens } from "@/lib/screens/flag";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { authAllowed, authCaptcha, checkAuthToken } from "@/lib/security/auth-captcha";
@@ -20,7 +20,7 @@ const perVisitor = createSignupLimiter({ maxPerHour: 10 });
  */
 export async function resendConfirmationAction(captcha?: string): Promise<ResendReply> {
   if (signupBouncesScreens() !== "on") return { ok: false, error: "fail" };
-  const email = readSignupMail((await cookies()).get(SIGNUP_MAIL_COOKIE)?.value);
+  const email = openSignupMail((await cookies()).get(SIGNUP_MAIL_COOKIE)?.value);
   if (!email) return { ok: false, error: "fail" };
   if (!perAddress.allow(`a:${email}`) || !perVisitor.allow(`v:${clientIp(await headers())}`)) return { ok: false, error: "wait" };
   // AUTH_CAPTCHA: WE check the box (a checker that cannot answer keeps it closed)

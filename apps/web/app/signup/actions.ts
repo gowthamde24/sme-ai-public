@@ -56,8 +56,8 @@ export async function signUp(input: SignUpInput): Promise<SignUpResult> {
   // SIGNUP_BOUNCES_SCREENS: keep the address for an hour in this browser's own cookie, so the check-your-e-mail page can offer "Send it again" (a person has no session before the mail is confirmed)
   const typed = readSignupMail(typeof input?.email === "string" ? input.email : null);
   if (result.ok && typed && signupBouncesScreens() === "on") {
-    const c = signupMailCookie(typed);
-    (await cookies()).set(c.name, c.value, c.options);
+    const c = signupMailCookie(typed); // sealed; null in production without SIGNUP_MAIL_KEY (then no "Send it again")
+    if (c) (await cookies()).set(c.name, c.value, c.options);
   }
   return result;
 }
