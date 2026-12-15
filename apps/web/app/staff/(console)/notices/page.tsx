@@ -54,7 +54,7 @@ export default async function NoticesPage({ searchParams }: PageProps<"/staff/no
   const draft = draftOf(q.draft);
   const checked = draft ? readNoticeForm(Object.entries(draft).reduce((f, [k, v]) => (f.append(k, v), f), new FormData())) : null;
   const v = (k: string, fallback = "") => draft?.[k] ?? fallback;
-  const now = Date.now();
+  const now = Date.parse(overview.generatedAt) || 0; // the console's own clock (react-hooks/purity: no Date.now() in render)
   return (
     <>
       <Topbar title="Notices" envLabel={overview.environment.label} generatedAt={overview.generatedAt} />
