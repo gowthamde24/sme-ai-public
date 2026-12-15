@@ -13,7 +13,7 @@ const w = (words: Words, k: string, vars: Record<string, string> = {}) => Object
  * Settings > Privacy, "Support visits" (owner, 15 Dec 2026; C1's admin-console contract): what support may see, and the Owner's switch "Require my OK before support views my account".
  * With it on, "Allow one visit for 30 minutes" says yes to one visit. Both need the second factor (the API asks). Other roles see the sentence only.
  */
-export function SupportAccessCard({ words, initial, owner, locale, set, approve }: { words: Words; initial: SupportAccess | null; owner: boolean; locale: string; set: (on: boolean) => Promise<SupportAccessResult>; approve: () => Promise<SupportAccessResult> }) {
+export function SupportAccessCard({ words, initial, owner, locale, now, set, approve }: { /** the server's clock (react-hooks/purity: no Date.now() in render) */ now: number; words: Words; initial: SupportAccess | null; owner: boolean; locale: string; set: (on: boolean) => Promise<SupportAccessResult>; approve: () => Promise<SupportAccessResult> }) {
   const [access, setAccess] = React.useState(initial);
   const [busy, setBusy] = React.useState(false);
   const [err, setErr] = React.useState<string | null>(null);
@@ -25,7 +25,7 @@ export function SupportAccessCard({ words, initial, owner, locale, set, approve 
     if (r.ok) setAccess(r.access);
     else setErr(w(words, r.error === "step_up" ? "sa.err.stepup" : "sa.err.down"));
   };
-  const until = access?.approvedUntil && Date.parse(access.approvedUntil) > Date.now() ? new Date(access.approvedUntil).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }) : null;
+  const until = access?.approvedUntil && Date.parse(access.approvedUntil) > now ? new Date(access.approvedUntil).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }) : null;
   return (
     <section data-part="support-access" aria-labelledby="sa-title" className="mt-6 border-t border-line pt-4">
       <h2 id="sa-title" className="m-0 text-base font-semibold text-ink">{w(words, "sa.title")}</h2>

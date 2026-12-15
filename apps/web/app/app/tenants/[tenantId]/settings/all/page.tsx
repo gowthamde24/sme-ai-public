@@ -852,7 +852,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
           <AssistantActivity entries={activity.entries} range={activity.range} words={wordsFor(lang, ["asstact.", "bv.work.step.err."])} lang={lang} base={base} canUndo={tenant.role === "owner"} mode={activity.mode} />
         ) : null}
         {section === "privacy" && supportAccess ? (
-          <SupportAccessCard words={wordsFor(lang, ["sa."])} initial={supportAccess.access} owner={tenant.role === "owner"} locale={lang === "en" ? "en-IN" : `${lang}-IN`} set={setRequireOkAction.bind(null, tenantId)} approve={approveVisitAction.bind(null, tenantId)} />
+          <SupportAccessCard words={wordsFor(lang, ["sa."])} initial={supportAccess.access} owner={tenant.role === "owner"} locale={lang === "en" ? "en-IN" : `${lang}-IN`} now={clock()} set={setRequireOkAction.bind(null, tenantId)} approve={approveVisitAction.bind(null, tenantId)} />
         ) : null}
         {section === "privacy" && privacy ? (
           <PrivacySection
