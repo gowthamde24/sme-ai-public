@@ -72,19 +72,21 @@ const PHONE_STATUS: Record<"not_set_up" | "kyc_pending" | "active", Status> = { 
 /** One line of a card: what it is, its value (or "Not set yet"), and where its Edit goes (a screen that already does it). */
 function Row({ t, label, value, note, href, status, actionLabel }: { t: Say; label: string; value: ReactNode | null; note?: string; href?: string | null; status?: ReactNode; /** The button's word when it is not "Edit" (a row that only opens a page). */ actionLabel?: string }) {
   return (
-    <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 py-2.5" data-part="settings-row">
-      <div className="min-w-0 flex-1">
-        <dt className="text-sm text-muted">{label}</dt>
-        <dd className={`min-w-0 break-words text-base ${value === null ? "text-muted" : "font-semibold"}`}>
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 py-2.5" data-part="settings-row">
+      <dt className="col-start-1 text-sm text-muted">{label}</dt>
+      <dd className="col-start-1 min-w-0">
+        <span className={`block break-words text-base ${value === null ? "text-muted" : "font-semibold"}`}>
           {value === null ? (status ? null : t("sv6.na")) : value}
           {status ? <span className={value === null ? "" : "ml-2 align-middle"}>{status}</span> : null}
-        </dd>
+        </span>
         {note ? <p className="mt-0.5 text-sm text-muted">{note}</p> : null}
-      </div>
+      </dd>
       {href ? (
-        <Link href={href} aria-label={actionLabel ? `${actionLabel} ${label}` : t("sv6.edit.for", { what: label })} className={btnQuiet}>
-          {actionLabel ?? t("today.act.edit")}
-        </Link>
+        <dd className="col-start-2 row-span-2 row-start-1 self-start">
+          <Link href={href} aria-label={actionLabel ? `${actionLabel} ${label}` : t("sv6.edit.for", { what: label })} className={btnQuiet}>
+            {actionLabel ?? t("today.act.edit")}
+          </Link>
+        </dd>
       ) : null}
     </div>
   );
@@ -93,10 +95,9 @@ function Row({ t, label, value, note, href, status, actionLabel }: { t: Say; lab
 /** The week's opening hours (the visits settings): Monday to Sunday, a closed day greyed. They decide when customers can book a visit, so the row says that and Edit opens the Visits hours screen. null = the hours could not be read. */
 function HoursRow({ t, hours, href }: { t: Say; hours: StoreSettings | null; href: string }) {
   return (
-    <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 py-2.5" data-part="settings-row" data-row="hours">
-      <div className="min-w-0 flex-1">
-        <dt className="text-sm text-muted">{t("sv6.biz.timings")}</dt>
-        <dd className="min-w-0 text-base">
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 py-2.5" data-part="settings-row" data-row="hours">
+      <dt className="col-start-1 text-sm text-muted">{t("sv6.biz.timings")}</dt>
+      <dd className="col-start-1 min-w-0 text-base">
           {hours === null ? (
             <span className="text-muted">{t("sv6.na")}</span>
           ) : (
@@ -112,14 +113,15 @@ function HoursRow({ t, hours, href }: { t: Say; hours: StoreSettings | null; hre
               })}
             </ul>
           )}
-        </dd>
         {hours ? <p className="mt-1 text-sm text-muted">{t("sv6.hours.note")}</p> : null}
         {hours?.is_default ? <p className="text-sm text-muted">{t("sv6.hours.default")}</p> : null}
         {hours && hours.closed_dates.length > 0 ? <p className="text-sm text-muted">{t("sv6.hours.holidays", { n: hours.closed_dates.length })}</p> : null}
-      </div>
-      <Link href={href} aria-label={t("sv6.edit.for", { what: t("sv6.biz.timings") })} className={btnQuiet}>
-        {t("today.act.edit")}
-      </Link>
+      </dd>
+      <dd className="col-start-2 row-span-2 row-start-1 self-start">
+        <Link href={href} aria-label={t("sv6.edit.for", { what: t("sv6.biz.timings") })} className={btnQuiet}>
+          {t("today.act.edit")}
+        </Link>
+      </dd>
     </div>
   );
 }
