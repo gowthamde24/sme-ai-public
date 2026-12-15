@@ -48,9 +48,9 @@
   "links": {
     "leads_url": "https://app.stack19.com/app/tenants/{tenant_id}/add-lead",
     "assistant_url": "https://app.stack19.com/app/tenants/{tenant_id}/talk",
-    "help_url": "https://app.stack19.com/app/tenants/{tenant_id}/help",
+    "help_url": "https://stack19.com/help",
     "delete_url": "https://app.stack19.com/data-deletion",
-    "privacy_url": "https://app.stack19.com/privacy",
-    "terms_url": "https://app.stack19.com/terms"
+    "privacy_url": "https://stack19.com/privacy",
+    "terms_url": "https://stack19.com/terms"
   }
 }
