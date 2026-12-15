@@ -172,7 +172,7 @@ describe("How your assistant speaks (owner decision 11 Nov; C1's contract docs/c
   it("every tone, word style and language has an example line that says it is an AI assistant and names no price, promise or number", () => {
     for (const l of ["te", "kn", "hi", "en"] as const) for (const tn of ["respectful", "friendly"] as const) for (const st of ["everyday_mixed", "everyday_pure"] as const) {
       const line = exampleLine(tn, st, l, "Lakshmi Silks");
-      expect(line, `${l} ${tn} ${st}`).toMatch(/AI assistant/);
+      expect(line, `${l} ${tn} ${st}`).toMatch(l === "kn" ? /ಎಐ ಅಸಿಸ್ಟೆಂಟ್/ : /AI assistant/); // Kannada in Kannada letters (owner, 14 Dec 2026)
       expect(line).not.toMatch(/\d|₹|%|guarantee/i);
       expect(line).toContain("Lakshmi Silks");
     }

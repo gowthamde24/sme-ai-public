@@ -216,6 +216,8 @@ describe("a read that fails", () => {
 
 describe("one call of the API per read", () => {
   it("asks for each thing once, and not at all for what the design never draws (the older cards, the totals, the stand-up, the setup facts)", async () => {
+    // a token of this test only: a slow machine can finish the previous test's greeting read after the mocks were cleared (CI, 14 Dec 2026), and that late call is not this page's
+    requireUser.mockResolvedValue({ id: "user-1", email: "e@example.test", accessToken: "tok-once" });
     await show();
     expect(getToday).toHaveBeenCalledTimes(1);
     expect(getAgentsStatus).toHaveBeenCalledTimes(1); // the band's state and Today's data share the one read
@@ -225,7 +227,7 @@ describe("one call of the API per read", () => {
     expect(getTodayVisits).toHaveBeenCalledTimes(1);
     expect(getProfile).toHaveBeenCalledTimes(1);
     expect(listPriceAsks).toHaveBeenCalledTimes(1);
-    await waitFor(() => expect(fetchMembers).toHaveBeenCalledTimes(1)); // the greeting's name (the profile has none in this test)
+    await waitFor(() => expect(fetchMembers.mock.calls.filter((c) => c[0] === "tok-once")).toHaveLength(1)); // the greeting's name (the profile has none in this test)
     expect(getOutcomeTotals).not.toHaveBeenCalled();
     expect(startV6).toHaveBeenCalledTimes(1);
   });

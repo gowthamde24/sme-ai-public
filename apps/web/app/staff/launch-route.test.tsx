@@ -65,6 +65,24 @@ describe("Launch (owner, 14 Dec 2026: one button, at a time he chooses)", () => 
     expect(form.innerHTML).not.toMatch(/authenticator|6-digit|code from your app/i);
     expect(screen.getByRole("link", { name: "Launch" })).toHaveAttribute("aria-current", "page");
   });
+  it("payments not open: a strong warning above the button that names what happens; the button still works (planner, 14 Dec 2026)", async () => {
+    asRole("owner");
+    const base = sampleLaunchJson();
+    apiRequest.mockResolvedValue({ ...base, preflight: [...base.preflight, { key: "payments", label: "Payments open", status: "red", ok: false, detail: "Checkout is not ready." }] });
+    await draw();
+    const stop = document.querySelector('[data-part="launch-payments-stop"]');
+    expect(stop).toHaveTextContent("Do not launch yet: payments are not open.");
+    expect(stop).toHaveAttribute("role", "alert");
+    const form = document.querySelector('[data-part="launch-form"] form') as HTMLFormElement;
+    expect(within(form).getByRole("button", { name: /LAUNCH/ })).toBeEnabled();
+  });
+  it("payments open (green) or no payments check: no strong warning", async () => {
+    asRole("owner");
+    const base = sampleLaunchJson();
+    apiRequest.mockResolvedValue({ ...base, preflight: [...base.preflight, { key: "payments", label: "Payments open", status: "green", ok: true, detail: null }] });
+    await draw();
+    expect(document.querySelector('[data-part="launch-payments-stop"]')).toBeNull();
+  });
   it("open: says since when, and offers Close sign-ups with CLOSE", async () => {
     asRole("owner");
     apiRequest.mockResolvedValue({ ...sampleLaunchJson(), open: true, since: "2026-12-20T04:30:00Z", by: "Owner" });

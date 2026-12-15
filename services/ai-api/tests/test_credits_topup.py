@@ -688,3 +688,13 @@ def test_the_owner_may_send_an_invoice_again_three_times_and_the_new_receipt_lay
     detail = client.get(f"{URL}/gst-invoices/{number}", headers=headers).json()
     assert detail["document"] == "draft" and detail["title"] == "Draft: not a tax invoice" and detail["currency"] == "INR" and detail["totals"]["total_paise"] == 118000
     assert detail["amount_in_words"] == "Rupees One Thousand One Hundred Eighty Only" and detail["lines"][0]["quantity"] == 1
+
+
+def test_the_closed_provider_of_a_production_without_a_live_account_is_never_checkout_ready() -> None:
+    """14 Dec 2026: the pay button follows checkout_ready; production without a LIVE payment account has the closed provider, which answers every payment door as closed: the flag must be false so the web shows
+    one calm sentence and no button."""
+    from app.billing.provider import ClosedBilling
+
+    closed = world(ClosedBilling())[0].get(f"{CR}/topup-options", headers=auth("a_owner")).json()
+    assert closed["checkout_ready"] is False
+    assert world(FakeBillingProvider())[0].get(f"{CR}/topup-options", headers=auth("a_owner")).json()["checkout_ready"] is True

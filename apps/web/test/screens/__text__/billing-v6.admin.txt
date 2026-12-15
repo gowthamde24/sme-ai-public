@@ -33,3 +33,7 @@ Your plan
 These invoices are made up, for review only.
 - Plan Test November 13, 2026 ₹2,358.82 ₹359.82 GST included
 - Plan Test October 13, 2026 ₹2,358.82 ₹359.82 GST included
+{label="How paying works"}
+## How paying works
+- Payments open soon: nothing can be charged yet. Until then you use your free credit.
+- Free credit (the free start or a code) is used first. It is never refunded and does not pay an earlier balance below zero.

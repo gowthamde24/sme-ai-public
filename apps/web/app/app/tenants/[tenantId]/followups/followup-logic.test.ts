@@ -121,7 +121,7 @@ describe("words", () => {
   it("the gate and the stop, one sentence each; nothing blocks is an empty list", () => {
     expect(gateLines({ blocked: null, stopped: null, policy_in_force: true })).toEqual([]);
     expect(gateLines({ blocked: "key", stopped: "order_accepted", policy_in_force: false })).toEqual([
-      "Follow-ups are not switched on yet. We set how often to follow up together with you in early access.",
+      "Follow-ups are not switched on yet. WhatsApp our team and we help you set how often to follow up.",
       "This e-mail address or phone number is on the do-not-contact list.",
       "An order for this lead was accepted: follow-ups stop.",
     ]);
