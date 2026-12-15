@@ -26,8 +26,10 @@ import { readStatus } from "@/lib/phone-kyc/source";
 import { readNumber, readOwn } from "@/lib/phone-picker/source";
 import { menuTitle } from "../menu-title";
 import { ReleaseNumber } from "@/components/v2/app/phone/ReleaseNumber";
+import { MyNumbers } from "@/components/v2/app/phone/MyNumbers";
+import { readPlan } from "@/lib/phone-picker/renewal";
 import { addLineAction, cancelLineAction, keepLineAction } from "./lines-actions";
-import { claimNumberAction, ownNumberAction, searchNumbersAction, releaseNumberAction } from "./picker-actions";
+import { claimNumberAction, ownNumberAction, searchNumbersAction, releaseNumberAction, renewalAction, stockAlertAction } from "./picker-actions";
 import { buyNumberAction, kycAadhaarAction, kycDetailsAction, kycGstAction, kycPanAction, kycCancelAction, kycPinAction, kycStartAction, kycStatusAction, kycSubmitAction, searchAvailableAction } from "./kyc-actions";
 
 export const metadata = { title: `Phone numbers · ${BRAND_NAME}` };
@@ -79,6 +81,10 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
   // PHONE_PICKER (owner, 28 Nov 2026): the owner picks their own number from a list; the registration steps below stay for workspaces that are not on the picker
   if (phonePicker() !== "off") {
     const own = await readOwn(user.accessToken, tenantId);
+    // NUMBER_RENEWAL (owner, 15 Dec 2026; C1's Release D): each number's renewal, "Get another number" during the overlap, the mobile stock alert; null = the page as it was
+    const plan = await readPlan(user.accessToken, tenantId);
+    const stockAlert = plan && (tenant.role === "owner" || tenant.role === "admin") ? { on: plan.stockAlertMobile, set: stockAlertAction.bind(null, tenantId) } : null;
+    const myNumbers = plan && plan.numbers.length > 0 ? <MyNumbers words={wordsFor(lang, ["ren.", "pick.err.", "pick.type.short."])} numbers={plan.numbers} canAdd={plan.canAdd} buyHref={`/app/tenants/${tenantId}/phone-number?buy=1`} owner={tenant.role === "owner"} locale={LOCALE[lang] ?? "en-IN"} renew={renewalAction.bind(null, tenantId)} /> : null;
     // KYC_PER_CLIENT (owner, 29 Nov 2026; C1's Model B): with the picker, the business has its OWN account. No number yet = "Get a phone number" in four steps; a number (or an account started) that is not verified yet = "Verify your business". When the API
     // does not have the part (404) or the number is verified, the picker below is drawn as it was.
     const status = kycPerClient() !== "off" ? await readStatus(user.accessToken, tenantId) : null;
@@ -106,6 +112,7 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
                 email={user.email}
                 mock={mock}
                 verifyHref={`${here}?verify=1`}
+                stockAlert={stockAlert}
                 actions={{ search: searchAvailableAction.bind(null, tenantId), buy: buyNumberAction.bind(null, tenantId) }}
                 kycFirst
                 kyc={{
@@ -180,6 +187,7 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
             actions={{ search: searchNumbersAction.bind(null, tenantId), claim: claimNumberAction.bind(null, tenantId), poll: ownNumberAction.bind(null, tenantId) }}
           />
         </div>
+        {myNumbers}
         {once}
         <div className="mt-4">{rules}</div>
         {/* NUMBER_RELEASE (owner, 15 Dec 2026; C1's Release D): the Owner can give the number back, at the bottom of the page */}

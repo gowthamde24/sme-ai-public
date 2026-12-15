@@ -165678,5 +165678,159 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "ren.title": {
+  "en": "Your numbers",
+  "te": "మీ నంబర్లు",
+  "hi": "आपके नंबर",
+  "kn": "ನಿಮ್ಮ ನಂಬರ್ಸ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ren.renews": {
+  "en": "Renews on {date} · {rent} from your credits",
+  "te": "{date}న రిన్యూ అవుతుంది · మీ క్రెడిట్స్ నుంచి {rent}",
+  "hi": "{date} को रिन्यू होगा · आपके क्रेडिट से {rent}",
+  "kn": "{date} ರಂದು ರಿನ್ಯೂ ಆಗುತ್ತದೆ · ನಿಮ್ಮ ಕ್ರೆಡಿಟ್ಸ್‌ನಿಂದ {rent}",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ren.ends": {
+  "en": "Ends on {date}. It answers calls until then.",
+  "te": "{date}న ముగుస్తుంది. అప్పటివరకు కాల్స్ ఎత్తుతుంది.",
+  "hi": "{date} को ख़त्म होगा। तब तक कॉल उठाता रहेगा।",
+  "kn": "{date} ರಂದು ಮುಗಿಯುತ್ತದೆ. ಅಲ್ಲಿಯವರೆಗೆ ಕಾಲ್ಸ್ ತೆಗೆದುಕೊಳ್ಳುತ್ತದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ren.held": {
+  "en": "Your credits are too low to renew this number. It still answers calls; add credits to keep it.",
+  "te": "ఈ నంబర్ రిన్యూ చేయడానికి మీ క్రెడిట్స్ సరిపోవడం లేదు. ఇంకా కాల్స్ ఎత్తుతోంది; ఉంచుకోవడానికి క్రెడిట్స్ యాడ్ చేయండి.",
+  "hi": "इस नंबर को रिन्यू करने के लिए आपके क्रेडिट कम हैं। यह अभी भी कॉल उठा रहा है; इसे रखने के लिए क्रेडिट जोड़िए।",
+  "kn": "ಈ ನಂಬರ್ ರಿನ್ಯೂ ಮಾಡಲು ನಿಮ್ಮ ಕ್ರೆಡಿಟ್ಸ್ ಸಾಕಾಗುತ್ತಿಲ್ಲ. ಇನ್ನೂ ಕಾಲ್ಸ್ ತೆಗೆದುಕೊಳ್ಳುತ್ತಿದೆ; ಇಟ್ಟುಕೊಳ್ಳಲು ಕ್ರೆಡಿಟ್ಸ್ ಸೇರಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ren.released": {
+  "en": "Released. It no longer answers calls.",
+  "te": "వదిలేశాం. ఇక కాల్స్ ఎత్తదు.",
+  "hi": "छोड़ दिया गया। अब कॉल नहीं उठाता।",
+  "kn": "ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ. ಇನ್ನು ಕಾಲ್ಸ್ ತೆಗೆದುಕೊಳ್ಳುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ren.stop": {
+  "en": "Stop renewing",
+  "te": "రిన్యూ చేయడం ఆపండి",
+  "hi": "रिन्यू करना बंद कीजिए",
+  "kn": "ರಿನ್ಯೂ ಮಾಡುವುದನ್ನು ನಿಲ್ಲಿಸಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ren.stop.warn": {
+  "en": "It keeps answering calls until {date}, then it is released. Nothing more is taken from your credits, and the month you paid is not refunded.",
+  "te": "{date} వరకు కాల్స్ ఎత్తుతూనే ఉంటుంది, తర్వాత వదిలేస్తాం. మీ క్రెడిట్స్ నుంచి ఇంకేమీ తీసుకోము, పే చేసిన నెల డబ్బు తిరిగి రాదు.",
+  "hi": "यह {date} तक कॉल उठाता रहेगा, फिर छोड़ दिया जाएगा। आपके क्रेडिट से और कुछ नहीं कटेगा, और चुकाए गए महीने का पैसा वापस नहीं होगा।",
+  "kn": "{date} ವರೆಗೆ ಕಾಲ್ಸ್ ತೆಗೆದುಕೊಳ್ಳುತ್ತಲೇ ಇರುತ್ತದೆ, ನಂತರ ಬಿಟ್ಟುಬಿಡಲಾಗುತ್ತದೆ. ನಿಮ್ಮ ಕ್ರೆಡಿಟ್ಸ್‌ನಿಂದ ಇನ್ನೇನೂ ಕಡಿತವಾಗುವುದಿಲ್ಲ, ಪಾವತಿಸಿದ ತಿಂಗಳ ಹಣ ವಾಪಸ್ ಬರುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ren.keep.renewing": {
+  "en": "Keep renewing",
+  "te": "రిన్యూ చేస్తూనే ఉండండి",
+  "hi": "रिन्यू करते रहिए",
+  "kn": "ರಿನ್ಯೂ ಮಾಡುತ್ತಲೇ ಇರಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ren.keep": {
+  "en": "Keep this number",
+  "te": "ఈ నంబర్ ఉంచండి",
+  "hi": "यह नंबर रखिए",
+  "kn": "ಈ ನಂಬರ್ ಇಟ್ಟುಕೊಳ್ಳಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ren.another": {
+  "en": "Get another number",
+  "te": "మరో నంబర్ తీసుకోండి",
+  "hi": "दूसरा नंबर लीजिए",
+  "kn": "ಇನ್ನೊಂದು ನಂಬರ್ ತೆಗೆದುಕೊಳ್ಳಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ren.err.held": {
+  "en": "Add credits first: a number that is waiting for credits cannot stop renewing.",
+  "te": "ముందు క్రెడిట్స్ యాడ్ చేయండి: క్రెడిట్స్ కోసం ఆగిన నంబర్ రిన్యూ ఆపలేం.",
+  "hi": "पहले क्रेडिट जोड़िए: क्रेडिट का इंतज़ार कर रहे नंबर का रिन्यू बंद नहीं हो सकता।",
+  "kn": "ಮೊದಲು ಕ್ರೆಡಿಟ್ಸ್ ಸೇರಿಸಿ: ಕ್ರೆಡಿಟ್ಸ್‌ಗಾಗಿ ಕಾಯುತ್ತಿರುವ ನಂಬರ್‌ನ ರಿನ್ಯೂ ನಿಲ್ಲಿಸಲು ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ren.err.released": {
+  "en": "This number has already been released.",
+  "te": "ఈ నంబర్ ఇప్పటికే వదిలేశాం.",
+  "hi": "यह नंबर पहले ही छोड़ा जा चुका है।",
+  "kn": "ಈ ನಂಬರ್ ಈಗಾಗಲೇ ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ren.err.down": {
+  "en": "That did not go through. Try again in a minute.",
+  "te": "అది జరగలేదు. ఒక నిమిషంలో మళ్ళీ ప్రయత్నించండి.",
+  "hi": "यह नहीं हो पाया। एक मिनट में फिर कोशिश कीजिए।",
+  "kn": "ಅದು ಆಗಲಿಲ್ಲ. ಒಂದು ನಿಮಿಷದಲ್ಲಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.stock.alert": {
+  "en": "Tell me when mobile numbers are available",
+  "te": "మొబైల్ నంబర్లు వచ్చినప్పుడు నాకు చెప్పండి",
+  "hi": "मोबाइल नंबर उपलब्ध होने पर मुझे बताइए",
+  "kn": "ಮೊಬೈಲ್ ನಂಬರ್ಸ್ ಲಭ್ಯವಾದಾಗ ನನಗೆ ತಿಳಿಸಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

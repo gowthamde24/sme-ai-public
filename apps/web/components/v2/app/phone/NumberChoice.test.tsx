@@ -28,6 +28,16 @@ const search = () =>
   });
 
 describe("Choose a number", () => {
+  it("only landline in stock: \"Tell me when mobile numbers are available\" can be ticked (NUMBER_RENEWAL; C1: told once, then it turns itself off)", async () => {
+    const s = vi.fn(async (type: NumberType): Promise<SearchResult> => ({ ok: true, numbers: type === "mobile" ? [] : LAND, page: 1, more: false }));
+    const set = vi.fn(async () => true);
+    render(<NumberChoice t={t} search={s} price="₹499" picked={null} onPick={vi.fn()} nextLabel="Next" onNext={vi.fn()} idPrefix="sa" stockAlert={{ on: false, set }} />);
+    const box = await screen.findByRole("checkbox", { name: "Tell me when mobile numbers are available" });
+    expect(box).not.toBeChecked();
+    fireEvent.click(box);
+    await waitFor(() => expect(set).toHaveBeenCalledWith(true));
+    await waitFor(() => expect(box).toBeChecked());
+  });
   it("out of stock (owner, 15 Dec 2026; C1: an empty list, never an error): mobile empty and landline in stock says so and opens Landline; both empty says try again later; Refresh asks again", async () => {
     let mobile: PickNumber[] = [];
     let land: PickNumber[] = LAND;

@@ -15,7 +15,11 @@ import type { Say } from "../words";
  * The price is OURS (`price`, from lib/site/plans.ts on the server); `null` = the number comes with the plan, and the row says so. ONE button, "Next" (or what the caller names), that hands the picked number on. The server decides
  * everything else; this part only lists and picks. A refusal is the caller's sentence (`error`).
  */
+/** "Tell me when mobile numbers are available" (owner, 15 Dec 2026; C1: told once, on Today and by e-mail, then it turns itself off). */
+export type StockAlert = { on: boolean; set: (on: boolean) => Promise<boolean> };
+
 export type NumberChoiceProps = {
+  stockAlert?: StockAlert | null;
   t: Say;
   search: (type: NumberType, prefix: string, page: number) => Promise<SearchResult>;
   /** The tabs that are offered, in order; the first is open. */
@@ -42,7 +46,7 @@ export type NumberChoiceProps = {
 const STEP = 6; // six at a time: the server sends 20 a page, the list is not a wall
 const digitsOf = (n: PickNumber): string => n.number.slice(3);
 
-export function NumberChoice({ t, search, types = NUMBER_TYPES, price, picked, onPick, nextLabel, onNext, busy = false, canNext = true, error = null, reload = 0, onFail, idPrefix = "nc" }: NumberChoiceProps) {
+export function NumberChoice({ stockAlert = null, t, search, types = NUMBER_TYPES, price, picked, onPick, nextLabel, onNext, busy = false, canNext = true, error = null, reload = 0, onFail, idPrefix = "nc" }: NumberChoiceProps) {
   const [type, setType] = React.useState<NumberType>(picked?.type && types.includes(picked.type) ? picked.type : (types[0] ?? "mobile"));
   const [query, setQuery] = React.useState("");
   const [rows, setRows] = React.useState<PickNumber[] | null>(null);
@@ -205,6 +209,7 @@ export function NumberChoice({ t, search, types = NUMBER_TYPES, price, picked, o
                 <button type="button" data-part="see-landline" disabled={inactive} onClick={() => setType("landline")} className="min-h-11 text-[15px] font-semibold text-ink underline underline-offset-4">
                   {t("pick.stock.see_landline")}
                 </button>
+                {stockAlert ? <AlertBox t={t} alert={stockAlert} /> : null}
               </div>
             ) : (
               <div className="flex flex-col gap-1" data-part="none">
@@ -239,5 +244,27 @@ export function NumberChoice({ t, search, types = NUMBER_TYPES, price, picked, o
         <p className="m-0 text-sm text-muted">{t("pick.err.forbidden")}</p>
       )}
     </div>
+  );
+}
+
+function AlertBox({ t, alert }: { t: Say; alert: StockAlert }) {
+  const [on, setOn] = React.useState(alert.on);
+  const [busy, setBusy] = React.useState(false);
+  return (
+    <label className="flex min-h-11 items-center gap-3 text-[15px] text-ink" data-part="stock-alert">
+      <input
+        type="checkbox"
+        checked={on}
+        disabled={busy}
+        onChange={async (e) => {
+          const want = e.target.checked;
+          setBusy(true);
+          if (await alert.set(want)) setOn(want);
+          setBusy(false);
+        }}
+        className="size-5 accent-ink"
+      />
+      {t("pick.stock.alert")}
+    </label>
   );
 }
