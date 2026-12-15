@@ -28,6 +28,8 @@ import { authCaptcha } from "@/lib/security/auth-captcha";
 
 import { signUp } from "./actions";
 import { continueWithProvider } from "./oauth-actions";
+import { adMeasurementOffer } from "../ad-measurement-actions";
+import { SignupAdTick } from "./ad-tick";
 import { SignUpForm } from "./sign-up-form";
 import { SignupTypePicker } from "./type-picker";
 
@@ -124,7 +126,8 @@ export default async function SignupPage({ searchParams }: PageProps<"/signup">)
 
   const chosen = cards.find((c) => c.id === type)!;
   // the versions of the Terms and the Privacy Policy in force, sent with the sign-up so the acceptance is recorded (job CF); if they cannot be read the sign-up still works and the person is asked on the accept page
-  const [policyVersions, providers] = await Promise.all([getCurrentPolicies().catch((): CurrentPolicies | null => null), getAuthProviders()]);
+  // the optional "Tell Meta that I signed up" tick (owner, 14 Dec 2026): offered only when the dataset id is set and the API says it can send the event
+  const [policyVersions, providers, adOffer] = await Promise.all([getCurrentPolicies().catch((): CurrentPolicies | null => null), getAuthProviders(), adMeasurementOffer("signup").catch(() => null)]);
   const errors: Record<string, string> = Object.fromEntries(WEB_SIGNUP_ERRORS.map((code) => [code, t(`signup.err.${code}` as "signup.err.invalid", { n: MIN_PASSWORD })]));
   errors.unknown = t("signup.err.unknown");
   const providerFailed = (Array.isArray(query.error) ? query.error[0] : query.error) === "provider";
@@ -181,6 +184,7 @@ export default async function SignupPage({ searchParams }: PageProps<"/signup">)
           <span>{t("signup.marketing")}</span>
         </label>
       ) : null}
+      {adOffer ? <SignupAdTick pixelId={adOffer.pixelId} label={t("signup.ads")} /> : null}
       <TermsLine text={t("signup.terms.continue")} termsLink={t("signup.terms.link")} privacyLink={t("signup.privacy.link")} />
       <p className={`${authHint} text-center`}>
         {t("signup.have")}{" "}
