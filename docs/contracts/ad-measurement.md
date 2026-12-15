@@ -62,3 +62,6 @@ Between web and API releases nothing breaks for the form: the web sends `ad_meas
 - `utm_*` values are not stored or sent.
 - The cookie list (`apps/web/lib/legal/cookies.ts`) and panel still say there are no advertising cookies: the browser half must add Meta's cookie there when it adds the pixel.
 - Not run against Meta. The first test uses the test event code.
+
+## At sign-up (14 Dec 2026; migration 20261231998120)
+`POST /v1/signup/ad-measurement` `{event_id, page_url, fbc?, fbp?}` -> `204` always (measurement never fails a sign-up). Called by the web with the person's token ONLY when they ticked the optional, unticked-by-default box "Tell Meta that I signed up". The tick is stored first as proof (`signup.ad_consents`: who, event id, notice version, when; one per person), then the "Lead" event is sent once after the answer, with the e-mail as a SHA-256 hash, the browser's user agent and Meta's click/browser ids when present. Nothing is stored or sent when the event is off (`META_CAPI_LEAD`), when the privacy notice in force is older than `2026-12-11`, when the address of `page_url` is not our own public site, or for a person who did not tick. No pixel or cookie before the tick (web).

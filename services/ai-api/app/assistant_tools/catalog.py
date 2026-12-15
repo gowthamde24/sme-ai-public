@@ -30,7 +30,7 @@ WRITE_METHODS = ("POST", "PUT", "PATCH", "DELETE")
 
 # ---- screen only: in order, the first rule that matches decides (path after the tenant)
 SCREEN_ONLY_RULES: tuple[tuple[str, re.Pattern[str], ScreenOnly], ...] = (
-    ("*", re.compile(r"^/data-policy"), "real_data_gate"),                                   # opening (or closing) the real-data gate: always a screen and the owner
+    ("*", re.compile(r"^/(?:data-policy|real-data-door)"), "real_data_gate"),                                   # opening (or closing) the real-data gate: always a screen and the owner
     ("W", re.compile(r"^/billing(/|$)"), "billing"),                                         # a plan, a trial, a payment method, a cancel: never the assistant's
     ("W", re.compile(r"^/deletion-requests"), "workspace_deletion"),                         # deleting the workspace
     ("W", re.compile(r"^/erasure-requests"), "erasure"),                                     # erasing a person's data (DPDP): a person decides, with a reason

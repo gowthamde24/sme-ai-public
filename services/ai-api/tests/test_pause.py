@@ -56,3 +56,27 @@ def test_the_error_is_429_ai_paused_until_with_a_utc_time_and_the_good_news() ->
     assert (error.status_code, error.code) == (429, "ai_paused_until")
     assert error.extra == {"until": "2031-03-14T18:30:00Z"}
     assert "Quotes, orders, follow-ups and customers keep working" in error.message
+
+
+def test_a_payer_gets_the_calm_sentence_and_the_flag() -> None:
+    until = datetime(2031, 3, 2, 0, 0, tzinfo=IST)
+    plain, payer = pause.paused_error(until), pause.paused_error(until, payer=True)
+    assert plain.message == pause.MESSAGE and "payer" not in (plain.extra or {})
+    assert payer.message == pause.PAYER_MESSAGE and (payer.extra or {})["payer"] is True
+    assert "balance is safe" in pause.PAYER_MESSAGE and "paused" not in pause.PAYER_MESSAGE.lower()
+
+
+def test_the_payer_read_is_a_yes_and_a_failed_read_is_no() -> None:
+    class Payer:
+        def __init__(self, answer: object = None, boom: bool = False) -> None:
+            self.answer, self.boom = answer, boom
+
+        def is_payer(self, token: str, tenant_id: uuid.UUID) -> object:
+            if self.boom:
+                raise RuntimeError("data layer text")
+            return self.answer
+
+    assert pause.is_payer(Payer(True), "t", TENANT) is True
+    assert pause.is_payer(Payer(False), "t", TENANT) is False
+    assert pause.is_payer(Payer(boom=True), "t", TENANT) is False
+    assert pause.is_payer(None, "t", TENANT) is False
