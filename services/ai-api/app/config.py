@@ -230,6 +230,8 @@ class Settings(BaseSettings):
     staff_inbox_email: str | None = None
     captcha_provider: str = "none"
     captcha_secret: SecretStr | None = None
+    # CAPTCHA_ALLOWED_HOSTS: the hostnames Cloudflare may report for a good token (the site the widget was shown on); a token from any other site is refused. Empty = no hostname check.
+    captcha_allowed_hosts: str = ""
     # The "Lead" event for Meta ads (docs/contracts/ad-measurement.md): off unless the switch, the
     # dataset (pixel) id and the access token are all set. The test code sends the events to Events
     # Manager's test view.

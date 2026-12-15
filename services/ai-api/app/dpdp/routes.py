@@ -4,7 +4,7 @@
     GET  /v1/privacy/notice          {privacy_version, terms_version, contact, grievance, retention, purposes}
     GET  /v1/privacy/subprocessors   {version, updated_on, wording, subprocessors: [...]}   the companies that process personal data, as data
     POST /v1/privacy/grievance       {grievance_id?, name, contact, kind, details, language?, captcha_token?}   -> 201 {reference, status, received_at, answer_due_on, answer_within_days}
-    POST /v1/public/turnstile/verify {token, ip?}   -> 200 {ok}   the web's check box (Cloudflare Turnstile): ONE check of a single-use token; ok false for a bad token; 429 past 60 a minute for one address; the token is never logged
+    POST /v1/public/turnstile/verify {token, ip?}   -> 200 {ok} (or {ok:false, unreachable:true} when Cloudflare could not be asked)   the web's check box (Cloudflare Turnstile): ONE check of a single-use token; ok false for a bad token; 429 past 60 a minute for one address; the token is never logged
     POST /v1/public/waitlist         {name, business_type, city, phone?, email?, language, marketing_opt_in, notice_version, captcha_token?, ad_measurement?}   -> 201 {status: joined} | 200 {status: already_joined}
   A SIGNED-IN PERSON
     GET  /v1/me/consents             the state of each purpose and the history
@@ -131,8 +131,12 @@ def turnstile_verify(body: TurnstileVerifyIn, request: Request, runtime: Runtime
     key = "check:" + (body.ip or request_address(request))
     if not dpdp.by_check.allow(key):
         raise ApiError(429, "rate_limited", "Too many requests. Please try again a little later.", retry_after=int(dpdp.by_check.retry_after(key)))
-    ok = dpdp.checker.ok(body.token, body.ip)
-    return JSONResponse({"ok": bool(ok)}, headers={"Cache-Control": "no-store"})
+    check = getattr(dpdp.checker, "check", None)
+    outcome = check(body.token, body.ip) if check is not None else ("ok" if dpdp.checker.ok(body.token, body.ip) else "bad")
+    answer: dict[str, bool] = {"ok": outcome == "ok"}
+    if outcome == "unreachable":
+        answer["unreachable"] = True   # Cloudflare could not be asked: the web decides (closed for sign-up, forgot and resend; open and logged for a password sign-in)
+    return JSONResponse(answer, headers={"Cache-Control": "no-store"})
 
 
 @public_router.post("/public/contact")
