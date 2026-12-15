@@ -75,7 +75,7 @@ class StoppedByCustomerError(RepositoryError):
 
 
 class DoorReviewRequired(RepositoryError):
-    """SM816: a workspace with student records opens only after the children's data review."""
+    """SM816: a workspace with protected records opens only after the special data review."""
 
 
 class DoorUnavailable(RepositoryError):

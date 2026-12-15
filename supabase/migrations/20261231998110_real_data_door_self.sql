@@ -1,7 +1,7 @@
 -- 14 Dec 2026 (owner, "all recommended"): THE REAL-DATA DOOR, OPTION A. Public sign-up cannot wait for the operator to open each workspace's door with four written references. So:
 --   * the four references become STACK19'S OWN platform facts, recorded once by the operator (signup.platform_door; app.operator_set_platform_door), with the version of the words the owner agrees to;
 --   * each new owner ticks four statements in the app (public.real_data_door_accept): the Owner of the workspace only, all four ticks, the CURRENT version of the words; the door then opens at once for that
---     workspace with the platform's references, and the acceptance is recorded (who, when, which version) in public.real_data_acceptances;
+--     workspace with the platform's references, and the acceptance is recorded (who, when, which version) in signup.real_data_acceptances;
 --   * staff can close any workspace's door with one click (the existing admin_business_real_data with p_on = false); closing deletes nothing.
 -- What is KEPT of the old rules: a workspace with protected records (the programmes / children module) still opens only after the special review (SM816: the tick is refused); the erasure workflow must exist (SM402);
 -- calling hours, do-not-call and consent are separate gates and are not touched. Nothing is open until the operator records the platform facts (before that the status says unavailable).
@@ -21,7 +21,7 @@ alter table signup.platform_door force row level security;
 revoke all on signup.platform_door from public, anon, authenticated, service_role;
 comment on table signup.platform_door is 'One row: Stack19''s own four references (erasure, hosting, data-protection review, restore drill) and the version of the four statements a new owner ticks. Written only by the operator. SAFE: references are document labels, not personal data.';
 
-create table public.real_data_acceptances (
+create table signup.real_data_acceptances (
   id                 uuid primary key default gen_random_uuid(),
   tenant_id          uuid not null references public.tenants (id) on delete restrict,
   user_id            uuid not null,
@@ -29,11 +29,11 @@ create table public.real_data_acceptances (
   accepted_at        timestamptz not null default now(),
   unique (tenant_id, statements_version)
 );
-alter table public.real_data_acceptances enable row level security;
-alter table public.real_data_acceptances force row level security;
-revoke all on public.real_data_acceptances from public, anon, authenticated, service_role;
-comment on column public.real_data_acceptances.user_id is 'PII: the owner who ticked (an id, no name). CLEAN-EXEMPT: uuid';
-comment on column public.real_data_acceptances.statements_version is 'SAFE: a version label. CLEAN-EXEMPT: pattern CHECK';
+alter table signup.real_data_acceptances enable row level security;
+alter table signup.real_data_acceptances force row level security;
+revoke all on signup.real_data_acceptances from public, anon, authenticated, service_role;
+comment on column signup.real_data_acceptances.user_id is 'PII: the owner who ticked (an id, no name). CLEAN-EXEMPT: uuid';
+comment on column signup.real_data_acceptances.statements_version is 'SAFE: a version label. CLEAN-EXEMPT: pattern CHECK';
 
 create function app.operator_set_platform_door(p_erasure text, p_hosting text, p_dpdp text, p_restore text, p_version text) returns void
 language plpgsql set search_path = '' as
@@ -68,8 +68,8 @@ begin
     'open', coalesce(p.real_data_allowed, false),
     'available', d.only_row is not null,
     'statements_version', d.statements_version,
-    'accepted_version', (select a.statements_version from public.real_data_acceptances a where a.tenant_id = p_tenant_id order by a.accepted_at desc limit 1),
-    'accepted_at', (select a.accepted_at from public.real_data_acceptances a where a.tenant_id = p_tenant_id order by a.accepted_at desc limit 1),
+    'accepted_version', (select a.statements_version from signup.real_data_acceptances a where a.tenant_id = p_tenant_id order by a.accepted_at desc limit 1),
+    'accepted_at', (select a.accepted_at from signup.real_data_acceptances a where a.tenant_id = p_tenant_id order by a.accepted_at desc limit 1),
     'needs_special_review', app.module_enabled(p_tenant_id, 'programmes'),
     'can_accept', app.has_tenant_role(p_tenant_id, array['owner']::public.app_role[]));
 end $$;
@@ -113,7 +113,7 @@ begin
       set real_data_allowed = true, erasure_ref = excluded.erasure_ref, hosting_ref = excluded.hosting_ref, dpdp_review_ref = excluded.dpdp_review_ref,
           restore_drill_ref = excluded.restore_drill_ref, opened_at = now(), closed_at = null, changed_at = now();
   end if;
-  insert into public.real_data_acceptances (tenant_id, user_id, statements_version) values (t.id, auth.uid(), d.statements_version) on conflict (tenant_id, statements_version) do nothing;
+  insert into signup.real_data_acceptances (tenant_id, user_id, statements_version) values (t.id, auth.uid(), d.statements_version) on conflict (tenant_id, statements_version) do nothing;
   return public.real_data_door_status(t.id);
 end $$;
 revoke all on function public.real_data_door_accept(uuid, text, boolean[]) from public, anon;

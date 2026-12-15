@@ -5,7 +5,7 @@
 
 The four statements' words live in the web (te/hi/kn/en); the database holds the version they must carry. Refusals (closed words):
   409 door_unavailable        the operator has not recorded Stack19's own references yet
-  409 door_review_required    the workspace has student (children's) records: it opens only after the special review
+  409 door_review_required    the workspace has protected records: it opens only after the special review
   409 door_words_changed      `version` is not the version in force: read the four statements again
   422 validation_error        not all four ticks
 The ad-measurement tick of a sign-up is here too (the same people, the same moment): POST /v1/signup/ad-measurement is in app/signup/routes.py.
@@ -56,7 +56,7 @@ def accept(body: AcceptIn, ctx: OwnerOnly, runtime: RuntimeDep) -> dict[str, Any
     except DoorUnavailable:
         raise ApiError(409, "door_unavailable", "This is not open yet. We will tell you when it is.") from None
     except DoorReviewRequired:
-        raise ApiError(409, "door_review_required", "A workspace with students' records opens only after a special review. Please write to us.") from None
+        raise ApiError(409, "door_review_required", "A workspace with protected records opens only after a special review. Please write to us.") from None
     except InvalidValueError:
         raise ApiError(409, "door_words_changed", "The statements have changed. Please read them again.") from None
     return dict(out) if isinstance(out, dict) else {}

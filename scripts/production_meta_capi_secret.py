@@ -67,7 +67,7 @@ def main() -> int:
         version = out.splitlines()[0].rsplit("/", 1)[-1] if code == 0 and out else None
         if version is None:
             raise RegisterError("The secret has no enabled version after writing.")
-        print(f"OK: {ENTRY} version {version}, token ends ...{first[-4:]}")
+        print(f"OK: {ENTRY} version {version}, {len(first)} characters stored (the token is never shown)")
         print(f"Next (printed, not run): gcloud secrets add-iam-policy-binding {ENTRY} --project {a.project} --member serviceAccount:sme-api-run@{a.project}.iam.gserviceaccount.com --role roles/secretmanager.secretAccessor")
         return 0
     except RegisterError as err:

@@ -29,9 +29,9 @@ select is((select real_data_allowed from public.tenant_data_policy where tenant_
 -- D. the four ticks open the door with the platform's references
 select is(pg_temp.q('a_owner', format('select (public.real_data_door_accept(%L, %L, array[true,true,true,true])->>''open'')', tests.tid('a'), 'v1')), 'true', 'D1 four ticks: the door is open');
 select is((select erasure_ref || '|' || hosting_ref from public.tenant_data_policy where tenant_id = tests.tid('a')), 'erasure:runbook-privacy-rights|hosting:gcp-mumbai-supabase', 'D2 it carries the platform references');
-select is((select count(*) from public.real_data_acceptances where tenant_id = tests.tid('a') and statements_version = 'v1'), 1::bigint, 'D3 the acceptance is recorded (who, when, which words)');
+select is((select count(*) from signup.real_data_acceptances where tenant_id = tests.tid('a') and statements_version = 'v1'), 1::bigint, 'D3 the acceptance is recorded (who, when, which words)');
 select is(pg_temp.q('a_owner', format('select (public.real_data_door_accept(%L, %L, array[true,true,true,true])->>''accepted_version'')', tests.tid('a'), 'v1')), 'v1', 'D4 ticking twice changes nothing');
-select is((select count(*) from public.real_data_acceptances where tenant_id = tests.tid('a')), 1::bigint, 'D5 ... still one record');
+select is((select count(*) from signup.real_data_acceptances where tenant_id = tests.tid('a')), 1::bigint, 'D5 ... still one record');
 
 -- E. staff can close it again
 update public.tenant_data_policy set real_data_allowed = false, closed_at = now() where tenant_id = tests.tid('a');
@@ -40,7 +40,7 @@ select is(pg_temp.q('a_owner', format('select (public.real_data_door_accept(%L, 
 
 -- F. clients never read or write the base tables
 select is(has_table_privilege('authenticated', 'signup.platform_door', 'select'), false, 'F1 no client reads the platform row');
-select is(has_table_privilege('authenticated', 'public.real_data_acceptances', 'select'), false, 'F2 no client reads the acceptances');
+select is(has_table_privilege('authenticated', 'signup.real_data_acceptances', 'select'), false, 'F2 no client reads the acceptances');
 select is(has_function_privilege('anon', 'public.real_data_door_accept(uuid,text,boolean[])', 'execute'), false, 'F3 not for visitors');
 
 select * from finish();
