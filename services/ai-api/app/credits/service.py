@@ -156,7 +156,7 @@ class CreditsService:
         cat = self._pricing.catalogue(token)
         bps = round(cat.gst_percent * 100)
         provider = self._pricing.provider
-        return TopupOptionsOut(gst_percent=cat.gst_percent, presets=[amount_out(r, bps) for r in PRESET_RUPEES], custom_min_rupees=MIN_RUPEES, custom_max_rupees=MAX_RUPEES, mode=_mode(provider), checkout_ready=provider is not None)
+        return TopupOptionsOut(gst_percent=cat.gst_percent, presets=[amount_out(r, bps) for r in PRESET_RUPEES], custom_min_rupees=MIN_RUPEES, custom_max_rupees=MAX_RUPEES, mode=_mode(provider), checkout_ready=provider is not None and getattr(provider, "name", "") != "closed")   # 14 Dec 2026: production without a LIVE payment account has the closed provider: no pay button (it was true, and the payment then failed)
 
     # ------------------------------------------------------------------------------------------------ step 1: the order
     def create_topup(self, token: str, tenant_id: uuid.UUID, rupees: int) -> TopupOrderOut:

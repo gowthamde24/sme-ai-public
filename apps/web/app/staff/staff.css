@@ -379,6 +379,8 @@ a.sc-tklink:hover { background: var(--sc-foot); }
 [data-staff] .sc-controls .sc-rows small .sc-pill { white-space: normal; height: auto; padding: 3px 8px; line-height: 1.35; }
 [data-staff] .sc-btn.sc-danger { border-color: var(--sc-bad); color: var(--sc-bad-text); }
 [data-staff] .sc-btn.sc-primary.sc-danger { background: var(--sc-bad); border-color: var(--sc-bad); color: var(--sc-white); }
+/* the Launch page's strong warning (payments not open): red, above the button */
+.sc-stop { margin: 0 0 12px; padding: 12px 14px; border: 2px solid var(--sc-bad); border-radius: 8px; background: var(--sc-bad-bg); color: var(--sc-bad-text); font-size: 14px; }
 [data-staff] .sc-select { min-height: 36px; width: auto; padding: 4px 8px; }
 @media (max-width: 860px) { [data-staff] .sc-select { min-height: 44px; } }
 
@@ -414,3 +416,7 @@ a.sc-tklink:hover { background: var(--sc-foot); }
   /* on a phone the menu is a row: the bar sits under the lit item */
   .sc-nav a[aria-current="page"] { box-shadow: inset 0 -3px 0 var(--sc-or); }
 }
+/* form pieces of the Launch, Promo codes and AI watch pages (named in components/v2/app/staff/console-forms.ts) */
+.sc-launch-label { display: block; margin-top: 8px; font-size: 13px; font-weight: 700; color: var(--sc-ink); }
+.sc-inline-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.sc-input.sc-reason-mini { width: 170px; max-width: 100%; }

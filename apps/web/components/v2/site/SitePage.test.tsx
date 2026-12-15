@@ -136,7 +136,7 @@ describe("the home page (landing v9, approved by the owner on 23 Nov 2026: mocks
     const t = text(html);
     // owner, 11 Dec 2026: the connections look complete (no per-tool tag); one quiet line says some are set up with you
     expect(t).not.toContain("(set up with you)");
-    expect(t).toContain("Some connections are set up with you during early access.");
+    expect(t).toContain("“Set up with you”: our team connects it with you."); // honest labels, 14 Dec 2026
     expect(t).not.toContain("WhatsApp (soon)");
     expect(t).toContain("Google Sheets, Zoho or HubSpot"); // the while-it-talks card
     expect(text(html.slice(html.indexOf('id="finder"'), html.indexOf('id="jobs"') > html.indexOf('id="finder"') ? html.indexOf('id="jobs"') : html.indexOf('class="g8"')))).toContain("Coming soon");

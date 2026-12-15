@@ -13,7 +13,7 @@ describe("the words we recommend for the box on a shop's ad form", () => {
     for (const lang of ["en", "te", "hi", "kn"] as const) {
       const box = (appDict(lang) as Record<string, string>)["sc.meta.box"];
       expect(EN.test(box) || INDIC.test(box), `${lang}: ${box}`).toBe(true);
-      expect(box, lang).toContain("WhatsApp");
+      expect(box, lang).toContain(lang === "kn" ? "ವಾಟ್ಸಾಪ್" : "WhatsApp"); // Kannada in Kannada letters (owner, 14 Dec 2026)
     }
   });
 });

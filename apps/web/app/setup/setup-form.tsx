@@ -30,7 +30,7 @@ function rememberLanguage(lang: Lang) {
   document.cookie = serializePreference(LANG_COOKIE, lang, window.location.protocol === "https:");
 }
 
-const pill = "inline-flex min-h-11 items-center rounded-full border border-edge bg-surface px-4 text-base font-semibold text-ink transition-colors hover:bg-surface-2";
+const pill = "inline-flex min-h-11 items-center rounded-md border border-edge bg-surface px-4 text-base font-semibold text-ink transition-colors hover:bg-surface-2";
 
 /**
  * The first-login set-up on ONE screen (owner, 14 Dec 2026: "should be more simplified, it's too lengthy to scroll"): no scrolling on a laptop or a phone.
@@ -99,7 +99,7 @@ export function SetupForm({ action, words, lang, groups, remembered = null, othe
         <legend className={authLabel}>{words.language}</legend>
         <div className="mt-1 flex flex-wrap gap-2">
           {LANGS.map((l) => (
-            <label key={l} className={`${authChoice} min-h-11 rounded-full px-4`}>
+            <label key={l} className={`${authChoice} min-h-11 rounded-md px-4`}>
               <input type="radio" name="language" value={l} defaultChecked={l === lang} className="sr-only" />
               {LANGUAGE_NAMES[l].native}
             </label>

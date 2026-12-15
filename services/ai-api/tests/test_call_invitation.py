@@ -315,7 +315,7 @@ async def test_practice_words_over_that_goodbye_are_answered(monkeypatch: pytest
     sock.feed_speech()
     await until(lambda: persona.CALL_BYE["en"] in captions(sock), 10)
     sock.feed_speech()   # they speak in the moment after the goodbye
-    await until(lambda: session.usage.turns == 2, 8)
+    await until(lambda: session.usage.turns == 2 and llm.asked == 2, 8)   # the turn is counted a moment BEFORE the model is asked: wait for both (a 1-in-10 flake, also alone), the assertion itself is unchanged
     assert llm.asked == 2 and not [m for m in sock.json if m["type"] == "limit"]
     run.cancel()
     with pytest.raises(asyncio.CancelledError):

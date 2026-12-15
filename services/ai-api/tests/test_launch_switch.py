@@ -105,8 +105,8 @@ def test_the_preflight_is_computed_from_real_state_and_a_red_one_does_not_block(
     assert out["open"] is False and out["waitlist_count"] == 42
     assert [c[k]["status"] for k in ("api", "worker", "auth_signups", "api_signup", "phone_code", "pricing", "claude", "voice")] == ["green"] * 8
     assert c["assistant"]["status"] == "amber" and "11 workspaces" in c["assistant"]["detail"]
-    assert c["billing"]["status"] == "amber" and "not live" in c["billing"]["detail"]
-    assert all(x["ok"] for x in out["preflight"]), "no red here"
+    assert c["payments"]["status"] == "red" and c["payments"]["ok"] is False and "not live" in c["payments"]["detail"] and "billing" not in c
+    assert all(x["ok"] for x in out["preflight"] if x["key"] != "payments"), "no other red here (payments are red until a live payment account exists: the web shows a box, the button stays usable)"
     assert c["free_start"]["status"] == "info" and "₹50" in c["free_start"]["detail"] and c["migrations"]["detail"].endswith("20261231998070.")
 
 
@@ -121,7 +121,8 @@ def test_the_preflight_is_computed_from_real_state_and_a_red_one_does_not_block(
     (LaunchFacts(**{**GOOD.__dict__, "pricing_v2": False}), DB, None, "pricing", "red"),
     (LaunchFacts(**{**GOOD.__dict__, "llm_key_present": False}), DB, None, "claude", "red"),
     (LaunchFacts(**{**GOOD.__dict__, "voice_key_present": False}), DB, None, "voice", "amber"),
-    (LaunchFacts(**{**GOOD.__dict__, "cashfree_live_ok": True}), DB, None, "billing", "green"),
+    (LaunchFacts(**{**GOOD.__dict__, "cashfree_live_ok": True}), DB, None, "payments", "green"),
+    (LaunchFacts(**{**GOOD.__dict__, "billing_provider": ""}), DB, None, "payments", "red"),
     (GOOD, {**DB, "assistant_flag": False}, None, "assistant", "red"),
     (GOOD, {**DB, "assistant_open_to_all": True}, None, "assistant", "green"),
     (GOOD, {**DB, "assistant_runs_last_hour": 10, "assistant_failed_last_hour": 4}, None, "assistant_health", "red"),
