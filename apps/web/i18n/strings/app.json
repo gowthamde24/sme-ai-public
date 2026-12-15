@@ -165194,5 +165194,236 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "door.title": {
+  "en": "Before you add your real customers",
+  "te": "మీ నిజమైన customers ని add చేసే ముందు",
+  "hi": "अपने असली ग्राहक जोड़ने से पहले",
+  "kn": "ನಿಮ್ಮ ನಿಜವಾದ ಗ್ರಾಹಕರನ್ನು ಸೇರಿಸುವ ಮೊದಲು",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "door.intro": {
+  "en": "Until then this workspace takes only made-up test people. Tick all four, then add your real customers.",
+  "te": "అప్పటివరకు ఈ workspace లో టెస్ట్ కోసం తయారు చేసిన వాళ్ళు మాత్రమే ఉంటారు. నాలుగూ టిక్ చేసి, మీ నిజమైన customers ని add చేయండి.",
+  "hi": "तब तक इस वर्कस्पेस में सिर्फ़ टेस्ट के लिए बनाए गए लोग रहते हैं। चारों पर टिक करें, फिर अपने असली ग्राहक जोड़ें।",
+  "kn": "ಅಲ್ಲಿಯವರೆಗೆ ಈ ವರ್ಕ್‌ಸ್ಪೇಸ್‌ನಲ್ಲಿ ಟೆಸ್ಟ್‌ಗಾಗಿ ಮಾಡಿದ ಜನರು ಮಾತ್ರ ಇರುತ್ತಾರೆ. ನಾಲ್ಕನ್ನೂ ಟಿಕ್ ಮಾಡಿ, ನಂತರ ನಿಮ್ಮ ನಿಜವಾದ ಗ್ರಾಹಕರನ್ನು ಸೇರಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "door.s1.title": {
+  "en": "My customers' data.",
+  "te": "నా customers డేటా.",
+  "hi": "मेरे ग्राहकों का डेटा।",
+  "kn": "ನನ್ನ ಗ್ರಾಹಕರ ಡೇಟಾ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "door.s1": {
+  "en": "I am responsible for my customers' data in this workspace, and I will only add people who I am allowed to contact.",
+  "te": "ఈ workspace లోని నా customers డేటాకు నేనే బాధ్యుడిని/బాధ్యురాలిని, మాట్లాడడానికి అనుమతి ఉన్న వాళ్ళనే add చేస్తాను.",
+  "hi": "इस वर्कस्पेस में अपने ग्राहकों के डेटा की ज़िम्मेदारी मेरी है, और मैं सिर्फ़ उन्हीं लोगों को जोड़ूँगा/जोड़ूँगी जिनसे संपर्क करने की मुझे इजाज़त है।",
+  "kn": "ಈ ವರ್ಕ್‌ಸ್ಪೇಸ್‌ನಲ್ಲಿರುವ ನನ್ನ ಗ್ರಾಹಕರ ಡೇಟಾಗೆ ನಾನೇ ಜವಾಬ್ದಾರ, ಸಂಪರ್ಕಿಸಲು ಅನುಮತಿ ಇರುವವರನ್ನು ಮಾತ್ರ ಸೇರಿಸುತ್ತೇನೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "door.s2.title": {
+  "en": "Consent, calling hours and \"do not call\".",
+  "te": "అనుమతి, calling hours, \"do not call\".",
+  "hi": "सहमति, कॉल करने का समय और \"कॉल न करें\"।",
+  "kn": "ಅನುಮತಿ, ಕಾಲಿಂಗ್ ಅವರ್ಸ್ ಮತ್ತು \"ಡು-ನಾಟ್-ಕಾಲ್\".",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "door.s2": {
+  "en": "I will follow the calling hours and the do-not-call rules the product shows me, and I will not ask {brand} to contact anyone who asked us to stop.",
+  "te": "product చూపించే calling hours, do-not-call నియమాలను పాటిస్తాను; ఆపమని చెప్పిన వాళ్ళను contact చేయమని {brand} ని అడగను.",
+  "hi": "प्रोडक्ट जो कॉल करने के समय और 'कॉल न करें' के नियम दिखाता है, मैं उनका पालन करूँगा/करूँगी, और जिसने रोकने को कहा है उसे संपर्क करने के लिए {brand} से नहीं कहूँगा/कहूँगी।",
+  "kn": "ಪ್ರಾಡಕ್ಟ್ ತೋರಿಸುವ ಕಾಲಿಂಗ್ ಅವರ್ಸ್ ಮತ್ತು ಡು-ನಾಟ್-ಕಾಲ್ ನಿಯಮಗಳನ್ನು ಪಾಲಿಸುತ್ತೇನೆ, ನಿಲ್ಲಿಸಲು ಹೇಳಿದವರನ್ನು ಸಂಪರ್ಕಿಸಲು {brand} ಗೆ ಹೇಳುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "door.s3.title": {
+  "en": "Children and special data.",
+  "te": "పిల్లలు, ప్రత్యేక డేటా.",
+  "hi": "बच्चे और विशेष डेटा।",
+  "kn": "ಮಕ್ಕಳು ಮತ್ತು ವಿಶೇಷ ಡೇಟಾ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "door.s3": {
+  "en": "I will not store children's records or other special personal data here (health, finance accounts, identity numbers) unless {brand} has told me in writing that this is allowed.",
+  "te": "పిల్లల రికార్డులు లేదా ఇతర ప్రత్యేక వ్యక్తిగత డేటా (ఆరోగ్యం, బ్యాంకు ఖాతాలు, ID నంబర్లు) ఇక్కడ ఉంచను, {brand} రాతపూర్వకంగా అనుమతి ఇస్తే తప్ప.",
+  "hi": "बच्चों के रिकॉर्ड या दूसरा विशेष निजी डेटा (सेहत, बैंक खाते, पहचान नंबर) यहाँ नहीं रखूँगा/रखूँगी, जब तक {brand} लिखित में इजाज़त न दे।",
+  "kn": "ಮಕ್ಕಳ ರೆಕಾರ್ಡ್ಸ್ ಅಥವಾ ಇತರ ವಿಶೇಷ ವೈಯಕ್ತಿಕ ಡೇಟಾ (ಆರೋಗ್ಯ, ಬ್ಯಾಂಕ್ ಖಾತೆಗಳು, ಐಡಿ ನಂಬರ್ಸ್) ಇಲ್ಲಿ ಇಡುವುದಿಲ್ಲ, {brand} ಲಿಖಿತವಾಗಿ ಅನುಮತಿ ನೀಡಿದರೆ ಮಾತ್ರ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "door.s4.title": {
+  "en": "The privacy notice and the terms.",
+  "te": "ప్రైవసీ నోటీస్, టర్మ్స్.",
+  "hi": "प्राइवेसी नोटिस और शर्तें।",
+  "kn": "ಪ್ರೈವೆಸಿ ನೋಟಿಸ್ ಮತ್ತು ಟರ್ಮ್ಸ್.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "door.s4": {
+  "en": "I have read {brand}'s privacy notice and terms, and I understand that my customers can ask me to erase their data, and I can ask {brand} to erase it.",
+  "te": "{brand} privacy notice, terms చదివాను; నా customers తమ డేటాను erase చేయమని నన్ను అడగవచ్చని, నేను కూడా {brand} ని అడగవచ్చని అర్థం చేసుకున్నాను.",
+  "hi": "मैंने {brand} का प्राइवेसी नोटिस और शर्तें पढ़ी हैं, और मैं समझता/समझती हूँ कि मेरे ग्राहक मुझसे अपना डेटा मिटाने को कह सकते हैं, और मैं भी {brand} से कह सकता/सकती हूँ।",
+  "kn": "{brand} ಪ್ರೈವೆಸಿ ನೋಟಿಸ್ ಮತ್ತು ಟರ್ಮ್ಸ್ ಓದಿದ್ದೇನೆ; ನನ್ನ ಗ್ರಾಹಕರು ತಮ್ಮ ಡೇಟಾ ಅಳಿಸಲು ನನ್ನನ್ನು ಕೇಳಬಹುದು, ನಾನೂ {brand} ಅನ್ನು ಕೇಳಬಹುದು ಎಂದು ಅರ್ಥಮಾಡಿಕೊಂಡಿದ್ದೇನೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "door.button": {
+  "en": "Add my real customers",
+  "te": "నా నిజమైన customers ని add చేయండి",
+  "hi": "मेरे असली ग्राहक जोड़ें",
+  "kn": "ನನ್ನ ನಿಜವಾದ ಗ್ರಾಹಕರನ್ನು ಸೇರಿಸಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "door.done": {
+  "en": "Done. You can now add your real customers.",
+  "te": "అయిపోయింది. ఇప్పుడు మీ నిజమైన customers ని add చేయవచ్చు.",
+  "hi": "हो गया। अब आप अपने असली ग्राहक जोड़ सकते हैं।",
+  "kn": "ಆಯಿತು. ಈಗ ನಿಮ್ಮ ನಿಜವಾದ ಗ್ರಾಹಕರನ್ನು ಸೇರಿಸಬಹುದು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "door.ask_owner": {
+  "en": "Only the Owner of this workspace can open it for real customers.",
+  "te": "నిజమైన customers కోసం ఈ workspace ని ఓనర్ మాత్రమే ఓపెన్ చేయగలరు.",
+  "hi": "असली ग्राहकों के लिए इसे सिर्फ़ इस वर्कस्पेस का ओनर खोल सकता है।",
+  "kn": "ನಿಜವಾದ ಗ್ರಾಹಕರಿಗಾಗಿ ಈ ವರ್ಕ್‌ಸ್ಪೇಸ್ ಅನ್ನು ಓನರ್ ಮಾತ್ರ ತೆರೆಯಬಹುದು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "door.review": {
+  "en": "This workspace has children's records, so {brand} does a short review before real customers can be added. We will write to you.",
+  "te": "ఈ workspace లో పిల్లల రికార్డులు ఉన్నాయి, అందుకే నిజమైన customers ని add చేసే ముందు {brand} ఒక చిన్న review చేస్తుంది. మేము మీకు రాస్తాం.",
+  "hi": "इस वर्कस्पेस में बच्चों के रिकॉर्ड हैं, इसलिए असली ग्राहक जोड़ने से पहले {brand} एक छोटी जाँच करता है। हम आपको लिखेंगे।",
+  "kn": "ಈ ವರ್ಕ್‌ಸ್ಪೇಸ್‌ನಲ್ಲಿ ಮಕ್ಕಳ ರೆಕಾರ್ಡ್ಸ್ ಇವೆ, ಆದ್ದರಿಂದ ನಿಜವಾದ ಗ್ರಾಹಕರನ್ನು ಸೇರಿಸುವ ಮೊದಲು {brand} ಒಂದು ಸಣ್ಣ ರಿವ್ಯೂ ಮಾಡುತ್ತದೆ. ನಾವು ನಿಮಗೆ ಬರೆಯುತ್ತೇವೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "door.ans.done": {
+  "en": "Done. You can now add your real customers.",
+  "te": "అయిపోయింది. ఇప్పుడు మీ నిజమైన customers ని add చేయవచ్చు.",
+  "hi": "हो गया। अब आप अपने असली ग्राहक जोड़ सकते हैं।",
+  "kn": "ಆಯಿತು. ಈಗ ನಿಮ್ಮ ನಿಜವಾದ ಗ್ರಾಹಕರನ್ನು ಸೇರಿಸಬಹುದು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "door.ans.need_all": {
+  "en": "Please tick all four.",
+  "te": "నాలుగూ టిక్ చేయండి.",
+  "hi": "कृपया चारों पर टिक करें।",
+  "kn": "ದಯವಿಟ್ಟು ನಾಲ್ಕನ್ನೂ ಟಿಕ್ ಮಾಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "door.ans.words_changed": {
+  "en": "The words changed while you were reading. Please read them again.",
+  "te": "మీరు చదువుతున్నప్పుడు ఈ మాటలు మారాయి. దయచేసి మళ్ళీ చదవండి.",
+  "hi": "आपके पढ़ते समय शब्द बदल गए। कृपया फिर से पढ़ें।",
+  "kn": "ನೀವು ಓದುತ್ತಿರುವಾಗ ಪದಗಳು ಬದಲಾಗಿವೆ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಓದಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "door.ans.review": {
+  "en": "This workspace has children's records, so {brand} does a short review first. We will write to you.",
+  "te": "ఈ workspace లో పిల్లల రికార్డులు ఉన్నాయి, అందుకే ముందు {brand} ఒక చిన్న review చేస్తుంది. మేము మీకు రాస్తాం.",
+  "hi": "इस वर्कस्पेस में बच्चों के रिकॉर्ड हैं, इसलिए पहले {brand} एक छोटी जाँच करता है। हम आपको लिखेंगे।",
+  "kn": "ಈ ವರ್ಕ್‌ಸ್ಪೇಸ್‌ನಲ್ಲಿ ಮಕ್ಕಳ ರೆಕಾರ್ಡ್ಸ್ ಇವೆ, ಆದ್ದರಿಂದ ಮೊದಲು {brand} ಒಂದು ಸಣ್ಣ ರಿವ್ಯೂ ಮಾಡುತ್ತದೆ. ನಾವು ನಿಮಗೆ ಬರೆಯುತ್ತೇವೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "door.ans.unavailable": {
+  "en": "Real customers cannot be added yet. Please try again later.",
+  "te": "ఇప్పుడే నిజమైన customers ని add చేయలేరు. కాసేపాగి మళ్ళీ ప్రయత్నించండి.",
+  "hi": "अभी असली ग्राहक नहीं जोड़े जा सकते। थोड़ी देर बाद फिर कोशिश करें।",
+  "kn": "ಈಗ ನಿಜವಾದ ಗ್ರಾಹಕರನ್ನು ಸೇರಿಸಲು ಆಗುವುದಿಲ್ಲ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "door.ans.owner_only": {
+  "en": "Only the Owner of this workspace can open it for real customers.",
+  "te": "నిజమైన customers కోసం ఈ workspace ని ఓనర్ మాత్రమే ఓపెన్ చేయగలరు.",
+  "hi": "असली ग्राहकों के लिए इसे सिर्फ़ इस वर्कस्पेस का ओनर खोल सकता है।",
+  "kn": "ನಿಜವಾದ ಗ್ರಾಹಕರಿಗಾಗಿ ಈ ವರ್ಕ್‌ಸ್ಪೇಸ್ ಅನ್ನು ಓನರ್ ಮಾತ್ರ ತೆರೆಯಬಹುದು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "door.ans.failed": {
+  "en": "Could not save. Please try again.",
+  "te": "సేవ్ కాలేదు. మళ్ళీ ప్రయత్నించండి.",
+  "hi": "सेव नहीं हुआ। फिर कोशिश करें।",
+  "kn": "ಸೇವ್ ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }
