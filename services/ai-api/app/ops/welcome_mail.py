@@ -60,10 +60,8 @@ def build_email(person: dict[str, Any], template: dict[str, Any]) -> Email | Non
     }
     values.update({k: _fill(v, values) for k, v in template["links"].items()})
     lines = [_fill(template["greeting"] if first else template["greeting_no_name"], values)]
-    for line in template["lines"]:
-        if line.get("needs") == "credit" and rupees <= 0:
-            continue
-        if line.get("needs") == "name" and not first:
+    for line in template["body"]:
+        if line.get("credit") and rupees <= 0:
             continue
         lines.append(_fill(line["text"], values))
     footer = _fill(template["footer"], values)

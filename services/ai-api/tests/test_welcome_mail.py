@@ -36,7 +36,7 @@ def test_the_mail_is_english_from_the_founder_with_the_filled_fields() -> None:
     assert mail.from_name == "Gowtham from Stack19" and mail.reply_to == "support@stack19.com" and mail.idempotency_key == "welcome-11111111-1111-1111-1111-111111111111"
     assert mail.subject == "Welcome to Stack19, Asha Sarees is ready"
     assert mail.body.startswith("Hi Asha,\n\n")
-    assert "saree shop" in mail.body and "speaks Telugu" in mail.body and "₹50" in mail.body
+    assert "saree shop" in mail.body and "speaks Telugu" in mail.body and "₹50" in mail.body and "/add-lead" in mail.body and "/talk" in mail.body
     assert "22222222-2222-2222-2222-222222222222" in mail.body   # the tenant id is part of the app links
     assert "{" not in mail.body and "}" not in mail.body       # no field is left unfilled
     assert mail.html is not None and "Asha Sarees" in mail.html
@@ -44,7 +44,7 @@ def test_the_mail_is_english_from_the_founder_with_the_filled_fields() -> None:
 
 def test_no_first_name_and_no_credit_drop_their_lines_and_a_bad_row_sends_nothing() -> None:
     mail = build_email({**PERSON, "first_name": "", "credit_paise": 0}, load_template())
-    assert mail is not None and mail.body.startswith("Hi,\n\n") and "free start credit" not in mail.body
+    assert mail is not None and mail.body.startswith("Hi,\n\n") and "free start credit" not in mail.body.lower()
     assert build_email({**PERSON, "email": ""}, load_template()) is None
     assert "your language" in (build_email({**PERSON, "language": "zz"}, load_template()) or mail).body   # an unknown code never shows a code
     nasty = build_email({**PERSON, "business_name": "Evil\nBcc: x@y.z"}, load_template())
