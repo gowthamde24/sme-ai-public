@@ -18,7 +18,8 @@ import { ApiAuthError } from "@/lib/api/client";
 import { readSources, sourcesMode } from "@/lib/lead-desk/sources/source";
 import { CallingRules } from "@/components/v2/app/calls/panel/CallingRules";
 import { metaConnectHere } from "@/lib/api/meta-connect";
-import { connectV2Screens, developerKeysScreens, jobsScreens } from "@/lib/screens/flag";
+import { connectV2Screens, consentLineScreens, developerKeysScreens, jobsScreens } from "@/lib/screens/flag";
+import { consentLines } from "@/lib/consent/line";
 import { cardsMode, sourcesApiFor } from "@/lib/sources/server";
 
 import {
@@ -76,6 +77,7 @@ export default async function LeadSourcesRoute({
   const words = wordsFor(lang, [
     "scc.",
     "lsrc.",
+    "cln.",
     "calling.rules.",
     "lsg.",
     "li.consent.",
@@ -91,6 +93,7 @@ export default async function LeadSourcesRoute({
   const list =
     read.mode === "ok" ? (
       <LazyLeadSources
+        consentLine={consentLineScreens() ? { lines: consentLines(got.ctx.tenant.name), words: { title: words["cln.title"] ?? "", hint: words["cln.hint"] ?? "", copy: words["cln.copy"] ?? "", copied: words["cln.copied"] ?? "", langs: { en: "English", te: "తెలుగు", hi: "हिन्दी", kn: "ಕನ್ನಡ" } } } : null}
         metaConnect={facebook !== "off"}
         words={words}
         base={`/app/tenants/${tenantId}`}

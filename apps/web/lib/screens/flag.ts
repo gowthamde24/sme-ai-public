@@ -343,4 +343,6 @@ export const employeeScreens = (value: string | undefined = process.env.EMPLOYEE
 /** "Connect your tools" (docs/contracts/connectors-v2.md): ONE simple page over the lead sources, the results connectors and the calendars. `1` = the page `/connect` and its step screens, and the old Sources and Connectors pages lead to it (they stay reachable with `?classic=1`); unset = nothing changes. It reads the same APIs as the old pages (SOURCE_CARDS_SCREENS, CRM_PUSH_SCREENS), so a group whose own switch is off is simply not drawn. */
 export const connectV2Screens = (value: string | undefined = process.env.CONNECT_V2_SCREENS): boolean => value === "1";
 /** "Get help": the shop writes to Stack19 from inside the app and reads our answers (docs/contracts/help-tickets.md, C1's #1398). `1` = the screens, shown only while the API's list does not answer 404 (its own switch is HELP_TICKETS). Unset = not there. */
+/** The consent line for a business's own form and the Add-lead proof note (owner, 15 Dec 2026; C1's Release C): `1` = shown; unset = not shown (until the owner approves the words). */
+export const consentLineScreens = (value: string | undefined = process.env.CONSENT_LINE_SCREENS): boolean => value === "1";
 export const helpScreens = (value: string | undefined = process.env.HELP_SCREENS): ScreenMode => (value === "1" ? "on" : "off");

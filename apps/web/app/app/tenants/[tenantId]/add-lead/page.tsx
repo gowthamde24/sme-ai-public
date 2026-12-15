@@ -9,6 +9,7 @@ import { BRAND_NAME } from "@/design/brand";
 import { wordsFor } from "@/i18n/app-words";
 import { getLang } from "@/i18n/get-lang";
 import { importMode } from "@/lib/lead-desk/imports/source";
+import { consentLineScreens } from "@/lib/screens/flag";
 
 import { createSheetLinkAction, importLeadsAction, previewLeadsAction, readLeadsAction, sheetLinkAction } from "../import-actions";
 import { leadDeskContext } from "../lead-desk-prelude";
@@ -36,6 +37,13 @@ export default async function AddLeadRoute({ params, searchParams }: PageProps<"
   return (
     <main className={pageMain} lang={lang}>
       <PageTop title={words["li.one.heading"] ?? "Add one person"} sub={words["li.one.sub"]} action={<Link href={`${base}/import`} className={btnQuiet}>{words["li.list.heading"] ?? "Add leads from a list"}</Link>} />
+      {/* CONSENT_LINE_SCREENS (owner, 15 Dec 2026; C1's gate: a typed-in, phone-only, missed or inbound call gives no written proof) */}
+      {consentLineScreens() ? (
+        <section data-part="proof-note" className="mt-4 border-l-2 border-amber-text pl-3">
+          <p className="m-0 text-[15px] font-semibold text-ink">{words["li.proof.title"]}</p>
+          <p className="m-0 mt-1 text-[15px] text-muted">{words["li.proof.body"]}</p>
+        </section>
+      ) : null}
       {door}
       <LazyImportScreen
         one
