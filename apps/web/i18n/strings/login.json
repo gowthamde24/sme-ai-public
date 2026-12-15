@@ -746,5 +746,16 @@
    "hi": "reviewed",
    "kn": "reviewed"
   }
+ },
+ "form.err.captcha": {
+  "en": "The check that you are a person did not work. Reload the page and try again, or continue with Google.",
+  "te": "మీరు మనిషి అని చెక్ చేయడం పని చేయలేదు. పేజీని రీలోడ్ చేసి మళ్ళీ ప్రయత్నించండి, లేదా Google తో కొనసాగండి.",
+  "hi": "आप इंसान हैं, यह जाँच नहीं हो पाई। पेज रीलोड करके फिर कोशिश करें, या Google से आगे बढ़ें।",
+  "kn": "ನೀವು ಮನುಷ್ಯರೇ ಎಂಬ ಚೆಕ್ ಆಗಲಿಲ್ಲ. ಪೇಜ್ ರೀಲೋಡ್ ಮಾಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ ಗೂಗಲ್ ಜೊತೆ ಮುಂದುವರಿಯಿರಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

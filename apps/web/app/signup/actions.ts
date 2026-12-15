@@ -8,6 +8,7 @@ import { clientIp, sharedSignupLimiter } from "@/lib/auth/signup-limit";
 import { signupOpen } from "@/lib/launch/launch";
 import { signupMailCookie, readSignupMail } from "@/lib/auth/signup-mail";
 import { dpdpScreens, signupBouncesScreens, signupSource } from "@/lib/screens/flag";
+import { authCaptcha } from "@/lib/security/auth-captcha";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import type { SignUpInput, SignUpResult } from "@/lib/api/signup";
@@ -33,6 +34,8 @@ export async function signUp(input: SignUpInput): Promise<SignUpResult> {
     marketingOptIn: input?.marketingOptIn === true && dpdpScreens() !== "off",
     // where the person came from: only while SIGNUP_SOURCE is on (runSignUp checks every tag again)
     utm: signupSource() ? (input?.utm ?? null) : null,
+    // the form's Turnstile token, only while AUTH_CAPTCHA is on (passed to Supabase unused)
+    captchaToken: authCaptcha() ? input?.captchaToken : undefined,
   };
   const result = await runSignUp(filled, {
     auth: supabase.auth,
