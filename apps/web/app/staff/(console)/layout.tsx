@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { NoAccessScreen, TwoStepScreen, UnavailableScreen } from "@/components/v2/app/staff/PlainScreens";
 import { StaffFrame } from "@/components/v2/app/staff/StaffFrame";
 import { StaffSidebar } from "@/components/v2/app/staff/StaffSidebar";
+import { WorkerStopped } from "@/components/v2/app/staff/WorkerStopped";
 import { loadStaff } from "@/lib/staff/load";
 import { activeNav } from "@/lib/staff/nav-active";
 import type { NavKey } from "@/lib/staff/nav";
@@ -25,7 +26,7 @@ export default async function ConsoleLayout({ children }: { children: ReactNode 
   }
   const { me, overview, keep } = state.data;
   return (
-    <StaffFrame menu={<StaffSidebar me={me} overview={overview} keep={keep} active={activeNav(path) as NavKey} />}>
+    <StaffFrame menu={<StaffSidebar me={me} overview={overview} keep={keep} active={activeNav(path) as NavKey} />} alert={overview.badges.workerStopped ? <WorkerStopped /> : null}>
       {children}
     </StaffFrame>
   );

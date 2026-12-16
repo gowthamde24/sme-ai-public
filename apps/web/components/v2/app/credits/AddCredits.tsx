@@ -5,6 +5,7 @@ import * as React from "react";
 
 import type { CreditsFail, Order, StartFail, TopupOptions } from "@/lib/api/credits";
 import { openPayment } from "@/lib/credits/pay";
+import { payerPhone } from "@/lib/credits/payer-phone";
 import { unconfirmed } from "@/lib/credits/unconfirmed";
 
 import { NoRefundLine } from "../NoRefundLine";
@@ -12,7 +13,8 @@ import { btnMain, btnQuiet, fieldInput, fieldLabel } from "../ui";
 import { makeT, type Words } from "../words";
 
 type Actions = {
-  create: (amountRupees: number) => Promise<{ ok: true; order: Order } | CreditsFail>;
+  /** `phone`: the optional mobile for the payment page (10 digits, or "" for none) */
+  create: (amountRupees: number, phone?: string) => Promise<{ ok: true; order: Order } | CreditsFail>;
   confirm: (orderId: string, paymentId: string, signature: string) => Promise<{ ok: true; addedText: string } | StartFail>;
   fail: (orderId: string, reason: "failed" | "dismissed" | "cancelled") => Promise<void>;
 };
@@ -41,6 +43,8 @@ export function AddCredits({ options, words, actions, label, detailsHref }: { op
   const [open, setOpen] = React.useState(false);
   const [rupees, setRupees] = React.useState(() => Math.round((options.presets[1]?.addedPaise ?? options.presets[0]?.addedPaise ?? 100000) / 100));
   const [custom, setCustom] = React.useState("");
+  /** "Mobile for the payment page": optional, only in this open dialog, never saved by us (the API passes it on and keeps nothing) */
+  const [phone, setPhone] = React.useState("");
   const [busy, setBusy] = React.useState(false);
   const [line, setLine] = React.useState<{ text: string; tone: "ok" | "info" | "bad"; details?: boolean } | null>(null);
   /** A payment the server has not confirmed yet: what "Check the payment" asks with. It stays while the sheet is closed. */
@@ -86,9 +90,11 @@ export function AddCredits({ options, words, actions, label, detailsHref }: { op
   };
   const pay = async () => {
     if (!valid) return setLine({ text: t("cr.err.amount"), tone: "bad" });
+    const mobile = payerPhone(phone);
+    if (mobile === null) return setLine({ text: t("cr.err.phone"), tone: "bad" });
     setBusy(true);
     setLine(null);
-    const made = await actions.create(rupees);
+    const made = await actions.create(rupees, mobile);
     if (!made.ok) {
       setBusy(false);
       return setLine({ text: say(made.error), tone: "bad", details: made.error === "billing_state" });
@@ -173,6 +179,28 @@ export function AddCredits({ options, words, actions, label, detailsHref }: { op
                 <dd className="m-0 font-bold text-ink">{valid ? inr(sum.total) : "—"}</dd>
               </div>
             </dl>
+            <div className="mt-4 flex flex-col" data-part="payer-phone">
+              <label htmlFor="cr-phone" className={fieldLabel}>
+                {t("cr.sheet.phone")}
+              </label>
+              <input
+                id="cr-phone"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel-national"
+                aria-describedby="cr-phone-why"
+                value={phone}
+                maxLength={16}
+                onChange={(e) => {
+                  setPhone(e.target.value);
+                  if (!waiting) setLine(null);
+                }}
+                className={fieldInput}
+              />
+              <p id="cr-phone-why" className="m-0 mt-1 text-[14px] text-muted">
+                {t("cr.sheet.phone.why")}
+              </p>
+            </div>
             {options.mode !== "live" ? (
               <p className="m-0 mt-3 border-b border-line pb-3 text-[15px] text-muted" data-part="test-mode">
                 {t("cr.sheet.test")}

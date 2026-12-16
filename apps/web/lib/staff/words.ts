@@ -126,7 +126,7 @@ export const SUP = {
 /** The invoice register and credit notes. */
 export const MONEY = {
   title: "Invoices",
-  intro: "Every invoice and credit note we issued. Totals are for the whole period and filters, not only this page. CGST, SGST and IGST are 0 while our GSTIN is not set.",
+  intro: "Every invoice and credit note we issued. Totals are for the whole period and filters, not only this page. CGST, SGST and IGST are the tax split of each invoice; they are 0 only on invoices issued before our GSTIN was set.",
   periods: { month: "Month", quarter: "Quarter", fy: "Financial year", dates: "Dates" },
   month: "Month",
   fy: "Financial year",
