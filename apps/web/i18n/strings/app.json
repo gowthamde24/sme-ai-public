@@ -95854,16 +95854,27 @@
   }
  },
  "chats6.ready.note": {
-  "en": "Nothing goes to the customer until you press Send. WhatsApp sending is a sample on staging.",
-  "te": "మీరు పంపండి నొక్కే వరకు కస్టమర్‌కి ఏదీ వెళ్ళదు. స్టేజింగ్‌లో WhatsApp పంపడం శాంపిల్ మాత్రమే.",
-  "hi": "आप ‘भेजें’ दबाएँगे, तब तक ग्राहक को कुछ नहीं जाता। WhatsApp से भेजना स्टेजिंग पर सैंपल है।",
-  "kn": "ನೀವು ಸೆಂಡ್ ಒತ್ತುವವರೆಗೆ ಕಸ್ಟಮರ್‌ಗೆ ಏನೂ ಹೋಗುವುದಿಲ್ಲ. ವಾಟ್ಸಾಪ್ ಕಳುಹಿಸುವುದು ಸ್ಟೇಜಿಂಗ್‌ನಲ್ಲಿ ಸ್ಯಾಂಪಲ್ ಮಾತ್ರ.",
+  "en": "Nothing goes to the customer until you press Send.",
+  "te": "మీరు పంపండి నొక్కే వరకు కస్టమర్‌కి ఏదీ వెళ్ళదు.",
+  "hi": "Nothing goes to the customer until you press Send.",
+  "kn": "Nothing goes to the customer until you press Send.",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
   },
   "humanOnly": true
+ },
+ "chats6.ready.note.staging": {
+  "en": "WhatsApp sending is a sample on staging.",
+  "te": "స్టేజింగ్‌లో WhatsApp పంపడం శాంపిల్ మాత్రమే.",
+  "hi": "WhatsApp से भेजना स्टेजिंग पर सैंपल है।",
+  "kn": "ವಾಟ್ಸಾಪ್ ಕಳುಹಿಸುವುದು ಸ್ಟೇಜಿಂಗ್‌ನಲ್ಲಿ ಸ್ಯಾಂಪಲ್ ಮಾತ್ರ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
  },
  "chats6.composer.label": {
   "en": "Your message",

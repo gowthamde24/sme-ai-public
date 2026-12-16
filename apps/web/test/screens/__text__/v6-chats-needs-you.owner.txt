@@ -24,7 +24,7 @@ Yes, we have red sarees. The price is 4,500 each.
 [button type=button: Send]
 [button type=button: Edit]
 [button type=button: Write my own]
-Photos from your catalogue Waiting for you because: Mentions money, Mentions a price Nothing goes to the customer until you press Send. WhatsApp sending is a sample on staging.
+Photos from your catalogue Waiting for you because: Mentions money, Mentions a price Nothing goes to the customer until you press Send.
 form:
 [button type=button: Message to RaviHide]
 [button type=button: Ask your assistant instead]
