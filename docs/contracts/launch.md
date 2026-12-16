@@ -23,3 +23,5 @@ The web reads it per request (not baked in at build) and keeps its own 15 to 20 
 
 ## Database
 `signup.launch_state` (one row), `public.launch_state()` (anon), `public.admin_launch_status()`, `public.admin_launch_set(open, confirm, reason)`. pgTAP 388.
+
+Sign-up settings (16 Dec 2026): `GET /v1/admin/launch` also carries `signup`, and `PUT /v1/admin/launch/signup-settings` changes it: see docs/contracts/admin-launch-settings.md.

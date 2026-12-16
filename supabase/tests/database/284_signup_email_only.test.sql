@@ -12,10 +12,12 @@ select is(pg_temp.at('a_owner', $q$select public.signup_consent_record('terms', 
 select is(pg_temp.at('a_owner', $q$select public.signup_consent_record('privacy', '2026-11')::text$q$), '{"ok": true}', 'A2: privacy');
 select is(pg_temp.at('a_owner', $q$select public.signup_consent_record('aup', '2026-11')::text$q$), '{"ok": true}', 'A3: acceptable use');
 select is(pg_temp.at('a_owner', $q$select public.signup_status() ->> 'phone_required'$q$), 'true', 'A4: the phone is required by default');
+select is(pg_temp.at('a_owner', $q$select public.signup_status() -> 'free_start_paise'$q$), 'null', 'A4b: while a phone is required and not verified the status promises no amount (migration 998250)');
 select is(pg_temp.at('a_owner', format($q$select public.signup_trial_claim(%L) ->> 'reason'$q$, tests.tid('a'))), 'phone_not_verified', 'A5: so no credit without one');
 
 update signup.settings set phone_required = false;
 select is(pg_temp.at('a_owner', $q$select public.signup_status() ->> 'phone_required'$q$), 'false', 'B1: e-mail-only mode shows in the status');
+select is(pg_temp.at('a_owner', $q$select public.signup_status() ->> 'free_start_paise'$q$), (select email_only_paise::text from signup.settings), 'B1b: and promises the e-mail-only amount, not the catalogue''s');
 update signup.settings set email_only_daily_cap = 0;
 select is(pg_temp.at('a_owner', format($q$select public.signup_trial_claim(%L) ->> 'reason'$q$, tests.tid('a'))), 'daily_cap', 'B2: its own daily cap');
 update signup.settings set email_only_daily_cap = 50;
