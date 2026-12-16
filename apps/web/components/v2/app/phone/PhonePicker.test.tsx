@@ -60,7 +60,7 @@ describe("the number picker", () => {
   it("says so in plain words when no number matches, and when the picker is off for the plan", async () => {
     const none = actions({ search: { ok: true, numbers: [], page: 1, more: false } });
     const { unmount } = render(<PhonePicker words={WORDS} actions={none} own={null} canEdit />);
-    await screen.findByText("No number starts with that. Try fewer digits.");
+    await screen.findByText("No numbers are available right now. Please try again in a little while."); // an empty list is no stock (owner, 15 Dec 2026)
     unmount();
     const plan = actions({ search: { ok: false, error: "unavailable", reason: "not_on_plan" } });
     render(<PhonePicker words={WORDS} actions={plan} own={null} canEdit />);
