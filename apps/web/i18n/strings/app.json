@@ -109383,6 +109383,72 @@
    "kn": "reviewed"
   }
  },
+ "today.kind.support": {
+  "en": "Support visit",
+  "te": "సపోర్ట్ విజిట్",
+  "hi": "सपोर्ट विज़िट",
+  "kn": "ಸಪೋರ್ಟ್ ವಿಸಿಟ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.step.support": {
+  "en": "Open",
+  "te": "తెరవండి",
+  "hi": "खोलें",
+  "kn": "ತೆರೆಯಿರಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.cust.support": {
+  "en": "{brand} support",
+  "te": "{brand} సపోర్ట్",
+  "hi": "{brand} सपोर्ट",
+  "kn": "{brand} ಸಪೋರ್ಟ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.ns.support": {
+  "en": "{brand} support asks to look at your account to help you. Allow it for 30 minutes, or say not now.",
+  "te": "మీకు సహాయం చేయడానికి {brand} సపోర్ట్ మీ అకౌంట్ చూడడానికి అనుమతి అడుగుతోంది. 30 నిమిషాలు అనుమతించండి, లేదా ఇప్పుడు వద్దు అనండి.",
+  "hi": "आपकी मदद के लिए {brand} सपोर्ट आपका अकाउंट देखने की अनुमति माँग रहा है। 30 मिनट के लिए अनुमति दें, या अभी नहीं कहें।",
+  "kn": "ನಿಮಗೆ ಸಹಾಯ ಮಾಡಲು {brand} ಸಪೋರ್ಟ್ ನಿಮ್ಮ ಅಕೌಂಟ್ ನೋಡಲು ಅನುಮತಿ ಕೇಳುತ್ತಿದೆ. 30 ನಿಮಿಷ ಅನುಮತಿಸಿ, ಅಥವಾ ಈಗ ಬೇಡ ಎನ್ನಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.kind.support.row": {
+  "en": "Support visit",
+  "te": "సపోర్ట్ విజిట్",
+  "hi": "सपोर्ट विज़िट",
+  "kn": "ಸಪೋರ್ಟ್ ವಿಸಿಟ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.step.support.row": {
+  "en": "Open",
+  "te": "తెరవండి",
+  "hi": "खोलें",
+  "kn": "ತೆರೆಯಿರಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "today.kind.twostep": {
   "en": "Account safety",
   "te": "అకౌంట్ సేఫ్టీ",
@@ -128043,72 +128109,6 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
-  }
- },
- "pick.refresh": {
-  "en": "Refresh the list",
-  "te": "లిస్ట్ రిఫ్రెష్ చేయండి",
-  "hi": "लिस्ट रिफ़्रेश कीजिए",
-  "kn": "ಲಿಸ್ಟ್ ರಿಫ್ರೆಶ್ ಮಾಡಿ",
-  "status": {
-   "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
-  }
- },
- "pick.stock.none": {
-  "en": "No numbers are available right now. Please try again in a little while.",
-  "te": "ప్రస్తుతం నంబర్లు అందుబాటులో లేవు. కాసేపటి తర్వాత మళ్ళీ ప్రయత్నించండి.",
-  "hi": "अभी कोई नंबर उपलब्ध नहीं है। थोड़ी देर बाद फिर कोशिश कीजिए।",
-  "kn": "ಸದ್ಯಕ್ಕೆ ಯಾವುದೇ ನಂಬರ್ಸ್ ಲಭ್ಯವಿಲ್ಲ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
-  "status": {
-   "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
-  }
- },
- "pick.stock.none.title": {
-  "en": "No numbers right now",
-  "te": "ప్రస్తుతం నంబర్లు లేవు",
-  "hi": "अभी कोई नंबर नहीं",
-  "kn": "ಸದ್ಯಕ್ಕೆ ನಂಬರ್ಸ್ ಇಲ್ಲ",
-  "status": {
-   "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
-  }
- },
- "pick.stock.mobile_out": {
-  "en": "Mobile numbers are not available right now. Landline numbers are, and work the same for your calls.",
-  "te": "ప్రస్తుతం మొబైల్ నంబర్లు అందుబాటులో లేవు. ల్యాండ్‌లైన్ నంబర్లు ఉన్నాయి, మీ కాల్స్‌కి అవి కూడా అలాగే పని చేస్తాయి.",
-  "hi": "अभी मोबाइल नंबर उपलब्ध नहीं हैं। लैंडलाइन नंबर हैं, और आपकी कॉल के लिए वैसे ही काम करते हैं।",
-  "kn": "ಸದ್ಯಕ್ಕೆ ಮೊಬೈಲ್ ನಂಬರ್ಸ್ ಲಭ್ಯವಿಲ್ಲ. ಲ್ಯಾಂಡ್‌ಲೈನ್ ನಂಬರ್ಸ್ ಇವೆ, ನಿಮ್ಮ ಕಾಲ್ಸ್‌ಗೆ ಅವೂ ಹಾಗೆಯೇ ಕೆಲಸ ಮಾಡುತ್ತವೆ.",
-  "status": {
-   "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
-  }
- },
- "pick.stock.see_landline": {
-  "en": "See landline numbers",
-  "te": "ల్యాండ్‌లైన్ నంబర్లు చూడండి",
-  "hi": "लैंडलाइन नंबर देखिए",
-  "kn": "ಲ್ಯಾಂಡ್‌ಲೈನ್ ನಂಬರ್ಸ್ ನೋಡಿ",
-  "status": {
-   "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
-  }
- },
- "pick.stock.note": {
-  "en": "Numbers come and go during the day. If you do not see one you like, refresh in a little while.",
-  "te": "రోజంతా నంబర్లు మారుతూ ఉంటాయి. నచ్చింది కనిపించకపోతే, కాసేపటి తర్వాత రిఫ్రెష్ చేయండి.",
-  "hi": "दिन भर नंबर बदलते रहते हैं। पसंद का नंबर न दिखे तो थोड़ी देर बाद रिफ़्रेश कीजिए।",
-  "kn": "ದಿನವಿಡೀ ನಂಬರ್ಸ್ ಬದಲಾಗುತ್ತಿರುತ್ತವೆ. ಇಷ್ಟವಾದದ್ದು ಕಾಣದಿದ್ದರೆ, ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ರಿಫ್ರೆಶ್ ಮಾಡಿ.",
-  "status": {
-   "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
   }
  },
  "pick.none": {
@@ -165530,6 +165530,248 @@
   "te": "ఈరోజు మీ assistant కి కొంచెం రెస్ట్ కావాలి. మీ బ్యాలెన్స్ సురక్షితంగా ఉంది; మాకు తెలిసింది, మీ లిమిట్ పెంచుతాం.",
   "hi": "आज आपके असिस्टेंट को थोड़ा आराम चाहिए। आपका बैलेंस सुरक्षित है; हमें पता चल गया है और हम आपकी लिमिट बढ़ा देंगे।",
   "kn": "ಇಂದು ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್‌ಗೆ ಸ್ವಲ್ಪ ರೆಸ್ಟ್ ಬೇಕು. ನಿಮ್ಮ ಬ್ಯಾಲೆನ್ಸ್ ಸುರಕ್ಷಿತವಾಗಿದೆ; ನಮಗೆ ತಿಳಿದಿದೆ, ನಿಮ್ಮ ಲಿಮಿಟ್ ಹೆಚ್ಚಿಸುತ್ತೇವೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ev.support": {
+  "en": "{brand} support viewed your account · reason: {reason}",
+  "te": "{brand} సపోర్ట్ మీ అకౌంట్ చూసింది · కారణం: {reason}",
+  "hi": "{brand} सपोर्ट ने आपका अकाउंट देखा · कारण: {reason}",
+  "kn": "{brand} ಸಪೋರ್ಟ್ ನಿಮ್ಮ ಅಕೌಂಟ್ ನೋಡಿದೆ · ಕಾರಣ: {reason}",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sa.title": {
+  "en": "Support visits",
+  "te": "సపోర్ట్ చూడడం",
+  "hi": "सपोर्ट का देखना",
+  "kn": "ಸಪೋರ್ಟ್ ನೋಡುವುದು",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sa.line": {
+  "en": "Our support staff look at your account only to help you. Each look is shown in Everything it did with its reason, and your customers' names and numbers are masked.",
+  "te": "మా సపోర్ట్ టీమ్ మీకు సహాయం చేయడానికి మాత్రమే మీ అకౌంట్ చూస్తుంది. ప్రతిసారి చూసినది కారణంతో పాటు \"అది చేసినదంతా\"లో కనిపిస్తుంది, మీ కస్టమర్ల పేర్లు, నంబర్లు దాచి ఉంటాయి.",
+  "hi": "हमारी सपोर्ट टीम सिर्फ़ आपकी मदद के लिए आपका अकाउंट देखती है। हर बार देखना कारण के साथ \"उसने जो भी किया\" में दिखता है, और आपके ग्राहकों के नाम और नंबर छिपे रहते हैं।",
+  "kn": "ನಮ್ಮ ಸಪೋರ್ಟ್ ತಂಡ ನಿಮಗೆ ಸಹಾಯ ಮಾಡಲು ಮಾತ್ರ ನಿಮ್ಮ ಅಕೌಂಟ್ ನೋಡುತ್ತದೆ. ಪ್ರತಿ ಬಾರಿ ನೋಡಿದ್ದು ಕಾರಣದೊಂದಿಗೆ \"ಅದು ಮಾಡಿದ್ದೆಲ್ಲ\"ದಲ್ಲಿ ಕಾಣುತ್ತದೆ, ನಿಮ್ಮ ಕಸ್ಟಮರ್ಸ್‌ನ ಹೆಸರುಗಳು ಮತ್ತು ನಂಬರ್ಸ್ ಮರೆಯಾಗಿರುತ್ತವೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sa.require": {
+  "en": "Require my OK before support views my account",
+  "te": "సపోర్ట్ నా అకౌంట్ చూసే ముందు నా అనుమతి కావాలి",
+  "hi": "सपोर्ट के मेरा अकाउंट देखने से पहले मेरी मंज़ूरी ज़रूरी हो",
+  "kn": "ಸಪೋರ್ಟ್ ನನ್ನ ಅಕೌಂಟ್ ನೋಡುವ ಮೊದಲು ನನ್ನ ಒಪ್ಪಿಗೆ ಬೇಕು",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sa.require.on": {
+  "en": "On: support asks you first. When they do, allow one visit here.",
+  "te": "ఆన్: సపోర్ట్ ముందు మిమ్మల్ని అడుగుతుంది. అడిగినప్పుడు ఇక్కడ ఒకసారి చూడడానికి అనుమతించండి.",
+  "hi": "चालू: सपोर्ट पहले आपसे पूछेगा। जब पूछे, तो यहाँ एक बार देखने की अनुमति दीजिए।",
+  "kn": "ಆನ್: ಸಪೋರ್ಟ್ ಮೊದಲು ನಿಮ್ಮನ್ನು ಕೇಳುತ್ತದೆ. ಕೇಳಿದಾಗ, ಇಲ್ಲಿ ಒಂದು ಬಾರಿ ನೋಡಲು ಅನುಮತಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sa.req.title": {
+  "en": "{brand} support asks to look at your account",
+  "te": "{brand} సపోర్ట్ మీ అకౌంట్ చూడడానికి అనుమతి అడుగుతోంది",
+  "hi": "{brand} सपोर्ट आपका अकाउंट देखने की अनुमति माँग रहा है",
+  "kn": "{brand} ಸಪೋರ್ಟ್ ನಿಮ್ಮ ಅಕೌಂಟ್ ನೋಡಲು ಅನುಮತಿ ಕೇಳುತ್ತಿದೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sa.req.reason": {
+  "en": "Reason: {reason}",
+  "te": "కారణం: {reason}",
+  "hi": "कारण: {reason}",
+  "kn": "ಕಾರಣ: {reason}",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sa.req.when": {
+  "en": "Asked {asked}. If you do nothing, it ends by itself at {ends}.",
+  "te": "{asked}న అడిగారు. మీరు ఏమీ చేయకపోతే {ends}కి దానంతట అదే ముగుస్తుంది.",
+  "hi": "{asked} को पूछा। आप कुछ न करें तो यह {ends} पर अपने आप खत्म हो जाएगा।",
+  "kn": "{asked}ರಂದು ಕೇಳಿದೆ. ನೀವು ಏನೂ ಮಾಡದಿದ್ದರೆ {ends}ಕ್ಕೆ ತಾನಾಗಿಯೇ ಮುಗಿಯುತ್ತದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sa.req.allow": {
+  "en": "Allow for 30 minutes",
+  "te": "30 నిమిషాలు అనుమతించండి",
+  "hi": "30 मिनट के लिए अनुमति दें",
+  "kn": "30 ನಿಮಿಷ ಅನುಮತಿಸಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sa.req.decline": {
+  "en": "Not now",
+  "te": "ఇప్పుడు వద్దు",
+  "hi": "अभी नहीं",
+  "kn": "ಈಗ ಬೇಡ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sa.req.declined": {
+  "en": "Done. Support will not look at your account for this request.",
+  "te": "సరే. ఈ రిక్వెస్ట్ కోసం సపోర్ట్ మీ అకౌంట్ చూడదు.",
+  "hi": "ठीक है। इस अनुरोध के लिए सपोर्ट आपका अकाउंट नहीं देखेगा।",
+  "kn": "ಸರಿ. ಈ ರಿಕ್ವೆಸ್ಟ್‌ಗಾಗಿ ಸಪೋರ್ಟ್ ನಿಮ್ಮ ಅಕೌಂಟ್ ನೋಡುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sa.req.gone": {
+  "en": "That request has already ended.",
+  "te": "ఆ రిక్వెస్ట్ ఇప్పటికే ముగిసింది.",
+  "hi": "वह अनुरोध पहले ही खत्म हो चुका है।",
+  "kn": "ಆ ರಿಕ್ವೆಸ್ಟ್ ಈಗಾಗಲೇ ಮುಗಿದಿದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sa.approve": {
+  "en": "Allow one visit for 30 minutes",
+  "te": "30 నిమిషాల పాటు ఒకసారి చూడడానికి అనుమతించండి",
+  "hi": "30 मिनट के लिए एक बार देखने की अनुमति दीजिए",
+  "kn": "30 ನಿಮಿಷಗಳಿಗೆ ಒಂದು ಬಾರಿ ನೋಡಲು ಅನುಮತಿಸಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sa.approved": {
+  "en": "Allowed until {time}.",
+  "te": "{time} వరకు అనుమతి ఉంది.",
+  "hi": "{time} तक अनुमति है।",
+  "kn": "{time} ವರೆಗೆ ಅನುಮತಿ ಇದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sa.err.stepup": {
+  "en": "Sign in again with your second code, then try again.",
+  "te": "మీ రెండో కోడ్‌తో మళ్ళీ సైన్ ఇన్ చేసి, మళ్ళీ ప్రయత్నించండి.",
+  "hi": "अपने दूसरे कोड से फिर साइन इन कीजिए, फिर कोशिश कीजिए।",
+  "kn": "ನಿಮ್ಮ ಎರಡನೇ ಕೋಡ್‌ನೊಂದಿಗೆ ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಿ, ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sa.err.down": {
+  "en": "That did not go through. Try again in a minute.",
+  "te": "అది జరగలేదు. ఒక నిమిషంలో మళ్ళీ ప్రయత్నించండి.",
+  "hi": "यह नहीं हो पाया। एक मिनट में फिर कोशिश कीजिए।",
+  "kn": "ಅದು ಆಗಲಿಲ್ಲ. ಒಂದು ನಿಮಿಷದಲ್ಲಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.refresh": {
+  "en": "Refresh the list",
+  "te": "లిస్ట్ రిఫ్రెష్ చేయండి",
+  "hi": "लिस्ट रिफ़्रेश कीजिए",
+  "kn": "ಲಿಸ್ಟ್ ರಿಫ್ರೆಶ್ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.stock.none": {
+  "en": "No numbers are available right now. Please try again in a little while.",
+  "te": "ప్రస్తుతం నంబర్లు అందుబాటులో లేవు. కాసేపటి తర్వాత మళ్ళీ ప్రయత్నించండి.",
+  "hi": "अभी कोई नंबर उपलब्ध नहीं है। थोड़ी देर बाद फिर कोशिश कीजिए।",
+  "kn": "ಸದ್ಯಕ್ಕೆ ಯಾವುದೇ ನಂಬರ್ಸ್ ಲಭ್ಯವಿಲ್ಲ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.stock.none.title": {
+  "en": "No numbers right now",
+  "te": "ప్రస్తుతం నంబర్లు లేవు",
+  "hi": "अभी कोई नंबर नहीं",
+  "kn": "ಸದ್ಯಕ್ಕೆ ನಂಬರ್ಸ್ ಇಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.stock.mobile_out": {
+  "en": "Mobile numbers are not available right now. Landline numbers are, and work the same for your calls.",
+  "te": "ప్రస్తుతం మొబైల్ నంబర్లు అందుబాటులో లేవు. ల్యాండ్‌లైన్ నంబర్లు ఉన్నాయి, మీ కాల్స్‌కి అవి కూడా అలాగే పని చేస్తాయి.",
+  "hi": "अभी मोबाइल नंबर उपलब्ध नहीं हैं। लैंडलाइन नंबर हैं, और आपकी कॉल के लिए वैसे ही काम करते हैं।",
+  "kn": "ಸದ್ಯಕ್ಕೆ ಮೊಬೈಲ್ ನಂಬರ್ಸ್ ಲಭ್ಯವಿಲ್ಲ. ಲ್ಯಾಂಡ್‌ಲೈನ್ ನಂಬರ್ಸ್ ಇವೆ, ನಿಮ್ಮ ಕಾಲ್ಸ್‌ಗೆ ಅವೂ ಹಾಗೆಯೇ ಕೆಲಸ ಮಾಡುತ್ತವೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.stock.see_landline": {
+  "en": "See landline numbers",
+  "te": "ల్యాండ్‌లైన్ నంబర్లు చూడండి",
+  "hi": "लैंडलाइन नंबर देखिए",
+  "kn": "ಲ್ಯಾಂಡ್‌ಲೈನ್ ನಂಬರ್ಸ್ ನೋಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.stock.note": {
+  "en": "Numbers come and go during the day. If you do not see one you like, refresh in a little while.",
+  "te": "రోజంతా నంబర్లు మారుతూ ఉంటాయి. నచ్చింది కనిపించకపోతే, కాసేపటి తర్వాత రిఫ్రెష్ చేయండి.",
+  "hi": "दिन भर नंबर बदलते रहते हैं। पसंद का नंबर न दिखे तो थोड़ी देर बाद रिफ़्रेश कीजिए।",
+  "kn": "ದಿನವಿಡೀ ನಂಬರ್ಸ್ ಬದಲಾಗುತ್ತಿರುತ್ತವೆ. ಇಷ್ಟವಾದದ್ದು ಕಾಣದಿದ್ದರೆ, ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ರಿಫ್ರೆಶ್ ಮಾಡಿ.",
   "status": {
    "te": "reviewed",
    "hi": "draft",

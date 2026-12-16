@@ -1,3 +1,4 @@
+import { BRAND_NAME } from "@/design/brand";
 import { formatRupeesShort } from "@/lib/money";
 
 /**
@@ -38,6 +39,8 @@ export function needsSentence(item: NeedsSentenceItem, w: Words, when: (iso: str
       return has("indiamart") ? word("indiamart") : null;
     case "two_step_off":
       return has("two_step") ? word("two_step") : null;
+    case "support_asks":
+      return has("support") ? fill(word("support"), { brand: BRAND_NAME }) : null;
     case "crm_push_failing":
       return ref === undefined || !has("crm", "crm.unknown") ? null : fill(word("crm"), { tool: TOOLS[ref] ?? word("crm.unknown") });
     case "line_renewal":
