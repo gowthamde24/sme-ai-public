@@ -420,3 +420,12 @@ a.sc-tklink:hover { background: var(--sc-foot); }
 .sc-launch-label { display: block; margin-top: 8px; font-size: 13px; font-weight: 700; color: var(--sc-ink); }
 .sc-inline-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .sc-input.sc-reason-mini { width: 170px; max-width: 100%; }
+/* the Launch page's "Sign-up settings" card (components/v2/app/staff/SignupSettings.tsx) */
+.sc-settings-done { margin: 0 0 8px; }
+.sc-settings-change { margin-top: 12px; }
+.sc-settings-change > summary { list-style: none; display: inline-flex; cursor: pointer; }
+.sc-settings-change > summary::-webkit-details-marker { display: none; }
+.sc-settings-change[open] > summary { margin-bottom: 10px; }
+.sc-settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px 14px; }
+.sc-settings-grid .sc-launch-label { margin-top: 0; display: grid; gap: 4px; align-content: end; }
+@media (max-width: 860px) { .sc-settings-change > summary { min-height: 44px; } }
