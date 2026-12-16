@@ -29,6 +29,7 @@ declare
   k       text;
   v       jsonb;
   v_note  text := '';
+  v_max   integer;
   v_keys  text[] := '{}';
 begin
   v_staff := admin.staff_check(array['owner']);
@@ -49,7 +50,8 @@ begin
       v_note := v_note || k || ' ' || s.phone_required::text || '>' || n_s.phone_required::text || '; ';
     elsif k in ('free_start_daily_cap', 'email_only_paise', 'email_only_daily_cap') then
       -- business limits (16 Dec 2026, review): a typo must not be able to give away a fortune: an e-mail-only start up to Rs 500, daily caps up to 5,000
-      if jsonb_typeof(v) <> 'number' or (v #>> '{}') !~ '^[0-9]{1,6}$' or (v #>> '{}')::int > case when k = 'email_only_paise' then 50000 else 5000 end then raise exception 'invalid input' using errcode = '22023'; end if;
+      v_max := case when k = 'email_only_paise' then 50000 else 5000 end;
+      if jsonb_typeof(v) <> 'number' or (v #>> '{}') !~ '^[0-9]{1,6}$' or (v #>> '{}')::int > v_max then raise exception 'invalid input' using errcode = '22023'; end if;
       if k = 'free_start_daily_cap' then n_s.trial_daily_cap := (v #>> '{}')::int; v_note := v_note || k || ' ' || s.trial_daily_cap || '>' || n_s.trial_daily_cap || '; ';
       elsif k = 'email_only_paise' then n_s.email_only_paise := (v #>> '{}')::int; v_note := v_note || k || ' ' || s.email_only_paise || '>' || n_s.email_only_paise || '; ';
       else n_s.email_only_daily_cap := (v #>> '{}')::int; v_note := v_note || k || ' ' || s.email_only_daily_cap || '>' || n_s.email_only_daily_cap || '; '; end if;
