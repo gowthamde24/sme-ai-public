@@ -38,7 +38,7 @@ select is(pg_temp.sc('a_owner', format($q$select (public.number_history(%L, %L):
 select is(pg_temp.sc('a_owner', format($q$select (public.number_history(%L, %L)::jsonb -> 'calls' ->> 'answered')$q$, tests.tid('a'), '00000000-0000-4000-8000-0000000000a1')), '2', 'C5 two were answered');
 select is(pg_temp.sc('a_owner', format($q$select (public.number_history(%L, %L)::jsonb -> 'calls' ->> 'last_30_days')$q$, tests.tid('a'), '00000000-0000-4000-8000-0000000000a1')), '2', 'C6 two in the last 30 days');
 select is(pg_temp.sc('a_owner', format($q$select (public.number_history(%L, %L)::jsonb -> 'calls' ->> 'inbound') || '/' || (public.number_history(%L, %L)::jsonb -> 'calls' ->> 'outbound')$q$, tests.tid('a'), '00000000-0000-4000-8000-0000000000a1', tests.tid('a'), '00000000-0000-4000-8000-0000000000a1')), '2/1', 'C7 two inbound, one outbound');
-select is(pg_temp.sc('b_owner', format($q$select (public.number_history(%L, %L)::jsonb -> 'rent')::text$q$, tests.tid('b'), '00000000-0000-4000-8000-0000000000b1')), null, 'C8 a number with no rent row shows none');
+select is(pg_temp.sc('b_owner', format($q$select (public.number_history(%L, %L)::jsonb -> 'rent')::text$q$, tests.tid('b'), '00000000-0000-4000-8000-0000000000b1')), 'null', 'C8 a number with no rent row shows a JSON null');
 select is(pg_temp.sc('a_owner', format($q$select public.number_history(%L, %L)::text$q$, tests.tid('a'), '00000000-0000-4000-8000-0000000000a1')) ~ '(transcript|summary|contact|lead|phone_number|caller)', false, 'C9 nothing about a caller or a conversation is in the answer');
 
 select * from finish();
