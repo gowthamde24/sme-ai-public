@@ -22,7 +22,7 @@ insert into allowed (fn, guard) values
   -- the launch switch (migration 20261231998070): the OWNER staff account only, typed word LAUNCH or CLOSE and a reason; it opens or closes sign-up (signup.settings) and the assistant's allow-list, never a balance
   ('real_data_door_accept', 'Owner: ticks four statements for the current version; opens a door, never sets a plan, balance or limit'),
   ('signup_ad_measurement', 'the person: records an ad consent for a sign-up event; no plan, balance or limit is set'),
-  ('admin_launch_set', 'staff owner, typed word LAUNCH or CLOSE, a reason, one audit row'),
+  ('admin_launch_set', 'staff owner, typed word LAUNCH or CLOSE, a reason, one audit row'), ('admin_launch_settings_set', 'staff owner, a reason and the owner step-up; sets the free-start amount and the sign-up limits, one audit row, never a balance'),
   ('promo_redeem', 'Owner: a staff-made code, once per business and per person, ten tries an hour'), ('admin_promo_create', 'staff owner or support, a reason'), ('admin_promo_set_status', 'staff owner or support, a reason'),
   -- console buttons (migration 20261231998000): owner only, typed confirmation and a fresh authenticator code; they set an exemption, a limit, the platform number-rent switch and the archive state of a business, never a balance
   ('admin_business_billing_exempt', 'owner, typed name and fresh second factor'), ('admin_business_limits_set', 'owner and fresh second factor'), ('admin_number_rent_set', 'owner, typed word and fresh second factor'), ('admin_business_archive', 'owner, typed name and fresh second factor'),

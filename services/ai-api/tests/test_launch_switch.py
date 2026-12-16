@@ -162,3 +162,39 @@ def test_the_owners_routes_do_not_exist_while_the_console_buttons_are_off() -> N
     client, _ = make_client(launch=service()[0], admin_actions=False)
     assert client.get("/v1/admin/launch", headers=auth("a_owner")).status_code == 404
     assert client.post("/v1/admin/launch/open", headers=auth("a_owner"), json={"confirm": "LAUNCH", "reason": "abc"}).status_code == 404
+
+
+# ------------------------------------------------------------------ the sign-up settings in the console (16 Dec 2026, migration 998260)
+SIGNUP = {"phone_required": True, "free_start_paise": 10000, "email_only_paise": 3000, "free_start_daily_cap": 100, "email_only_daily_cap": 50, "free_starts_today": 7}
+
+
+def test_the_status_carries_the_signup_settings_and_the_owner_changes_them_with_the_typed_word() -> None:
+    svc, rpc, _ = service()
+    client, _ = make_client(launch=svc, admin_actions=True)
+    rpc.answers["admin_launch_status"] = {**DB, **SIGNUP}
+    assert client.get("/v1/admin/launch", headers=auth("a_owner")).json()["signup"] == SIGNUP
+    rpc.answers["admin_launch_settings_set"] = {**SIGNUP, "phone_required": False, "email_only_daily_cap": 200, "changed": ["email_only_daily_cap", "phone_required"]}
+    ok = client.put("/v1/admin/launch/signup-settings", headers=auth("a_owner"), json={"confirm": "LAUNCH-SETTINGS", "reason": "launch day: no phone step", "phone_required": False, "email_only_daily_cap": 200})
+    assert ok.status_code == 200 and ok.json()["changed"] == ["email_only_daily_cap", "phone_required"] and ok.json()["signup"]["phone_required"] is False and ok.json()["signup"]["email_only_daily_cap"] == 200
+    assert rpc.calls[-1] == ("admin_launch_settings_set", {"p_changes": {"phone_required": False, "email_only_daily_cap": 200}, "p_confirm": "LAUNCH-SETTINGS", "p_reason_text": "launch day: no phone step"}), "only the fields that were sent"
+
+
+def test_the_signup_settings_refuse_what_the_tables_would_and_what_is_not_theirs() -> None:
+    svc, rpc, _ = service()
+    client, _ = make_client(launch=svc, admin_actions=True)
+    url = "/v1/admin/launch/signup-settings"
+    base = {"confirm": "LAUNCH-SETTINGS", "reason": "abc"}
+    assert client.put(url, headers=auth("a_owner"), json=base).status_code == 422, "nothing to change"
+    for bad in ({"email_only_paise": -1}, {"email_only_daily_cap": 100001}, {"free_start_paise": 100_000_001}, {"phone_required": "maybe"}, {"open": True}, {"terms_version": "2027-01"}, {"colour": "red"}):
+        assert client.put(url, headers=auth("a_owner"), json={**base, **bad}).status_code == 422, bad
+    assert client.put(url, headers=auth("a_owner"), json={"confirm": "LAUNCH-SETTINGS", "phone_required": False}).status_code == 422, "a reason is required"
+    assert client.put(url, headers=auth("a_owner")).status_code == 422
+    assert client.put(url, json={**base, "phone_required": False}).status_code == 401
+    assert not [c for c in rpc.calls if c[0] == "admin_launch_settings_set"], "no refused request reached the database"
+    rpc.answers["admin_launch_settings_set"] = ConfirmMismatchError()
+    assert client.put(url, headers=auth("a_owner"), json={"confirm": "wrong", "reason": "abc", "phone_required": False}).status_code == 422
+
+
+def test_the_signup_settings_route_does_not_exist_while_the_console_buttons_are_off() -> None:
+    client, _ = make_client(launch=service()[0], admin_actions=False)
+    assert client.put("/v1/admin/launch/signup-settings", headers=auth("a_owner"), json={"confirm": "LAUNCH-SETTINGS", "reason": "abc", "phone_required": False}).status_code == 404
