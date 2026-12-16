@@ -22,6 +22,7 @@ class StatusOut(_Strict):
     consent_done: bool
     phone_verified: bool
     trial_claimed: bool
+    free_start_paise: int | None = None   # what THIS person would get on the claim: the full free start with a verified phone, the e-mail-only amount while no phone is required, null while a phone is required and missing (migration 998250)
     email_delivery: Literal["unknown", "delivered", "delayed", "bounced", "blocked"] = "unknown"   # docs/contracts/signup-bounces.md; always "unknown" while SIGNUP_BOUNCES is off
 
 
