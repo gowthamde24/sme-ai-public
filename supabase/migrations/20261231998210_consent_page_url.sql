@@ -6,7 +6,7 @@
 -- Additive: one nullable column, one patched function. No data change. Outbound calling stays off in production.
 
 alter table public.lead_consent_evidence add column page_url text check (page_url is null or (char_length(page_url) between 8 and 300 and page_url ~ '^https?://[^[:space:]?#]+$' and app.text_is_clean(page_url)));
-comment on column public.lead_consent_evidence.page_url is 'SAFE: the address of the page the form stood on, no query and no fragment, http(s) only. CLEAN-EXEMPT: pattern CHECK';
+comment on column public.lead_consent_evidence.page_url is 'SAFE: the address of the page the form stood on, no query and no fragment, http(s) only.';
 
 do $patch$
 declare
