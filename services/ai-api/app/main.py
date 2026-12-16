@@ -23,6 +23,7 @@ from app.admin.routes import router as admin_router
 from app.admin.routes import tenant_router as admin_tenant_router
 from app.admin.service import AdminService, PostgrestAdminRepository
 from app.admin_numbers.routes import router as admin_numbers_router
+from app.admin_outbound.routes import router as admin_outbound_router
 from app.agent_runs import pause
 from app.agent_runs import repository as runs_repo
 from app.agent_runs.repository import PostgrestAgentRunsRepository
@@ -265,6 +266,7 @@ from app.outcomes.routes import customers_router as outcomes_customers_router
 from app.outcomes.routes import router as outcomes_router
 from app.outgoing.routes import router as outgoing_router
 from app.outreach import errors as outreach_errors
+from app.outreach.internal_routes import router as outreach_internal_router
 from app.outreach.routes import router as outreach_router
 from app.outreach.wiring import build_outreach
 from app.ownvoice import repository as own_voice_repo
@@ -490,6 +492,22 @@ def _notice_service(config: AuthConfig) -> Any:
     from app.notices.service import NoticeService, PostgrestNoticeRepository
 
     return NoticeService(PostgrestNoticeRepository(config.rest_url, config.anon_key))
+
+
+def _admin_outbound_service(config: AuthConfig, settings: Settings) -> Any:
+    """Staff controls for real outbound calls: always built; the database decides who may.
+    The API's own telephony switches are shown beside the pause."""
+    from types import SimpleNamespace
+
+    from app.admin_outbound.service import OutboundService, PostgrestOutboundRepository
+
+    switches = SimpleNamespace(
+        mode=settings.telephony_mode,
+        live_confirmed=settings.telephony_live_confirmed,
+        outbound=settings.telephony_outbound,
+        outbound_real=settings.outbound_real,
+    )
+    return OutboundService(PostgrestOutboundRepository(config.rest_url, config.anon_key), switches)
 def _privacy_requests_service(config: AuthConfig) -> Any:
     """The staff side of privacy requests: always built (the database decides who may)."""
     from app.privacy_requests.service import PostgrestPrivacyRepository, PrivacyService
@@ -800,6 +818,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
             PostgrestLeadProfileRepository(config.rest_url, config.anon_key)
         ),
         outreach=build_outreach(config.rest_url, config.anon_key),
+        outreach_dial=_outreach_dial_service(settings, config, phone_inbound),
         tasks=_tasks_service(settings, config, phone_inbound, key_ring),
         assistant_work=PostgrestWorkStore(config.rest_url, config.anon_key),
         assistant_file_reader=FileReader(LocalTools()),
@@ -1008,6 +1027,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
         ),
         signup_bounces=_bounce_service(settings, config),
         notices=_notice_service(config),
+        admin_outbound=_admin_outbound_service(config, settings),
         privacy_requests=_privacy_requests_service(config),
         support_visits=_support_visit_service(config),
         admin_numbers=_admin_numbers_service(config, settings),
@@ -1745,6 +1765,22 @@ def _support_sender(settings: Settings, blocked: Any = None) -> EmailSender | No
         return None
 
 
+def _outreach_dial_service(settings: Settings, config: AuthConfig, phone_inbound: Any) -> Any:
+    """OUTREACH_DIAL_ROUTE: the API side of the worker's speed-to-lead calls (None = 404).
+    It uses the phone service's own placer, so the gate is the one of every call."""
+    if not settings.outreach_dial_route:
+        return None
+    from app.outreach.dial_service import OutreachDialService
+
+    return OutreachDialService(
+        RpcClient(config.rest_url, config.anon_key),
+        getattr(phone_inbound, "outbound", None),
+        getattr(phone_inbound, "outbound_repo", None),
+        say_ai_for=call_greeting_lookup(config.rest_url, config.anon_key),
+        max_wait_s=float(max(30, min(int(settings.telephony_max_call_s), 300)) + 50),
+    )
+
+
 def _tasks_service(
     settings: Settings, config: AuthConfig, phone_inbound: Any, key_ring: Any = None
 ) -> TasksService:
@@ -2098,6 +2134,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
         app.include_router(dev_router)
     app.include_router(credits_admin_router)
     app.include_router(admin_router)
+    app.include_router(admin_outbound_router)
     app.include_router(admin_numbers_router)
     app.include_router(notices_admin_router)
     app.include_router(notices_public_router)
@@ -2200,6 +2237,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(lead_profile_router)
     app.include_router(lead_intake_router)
     app.include_router(outreach_router)
+    app.include_router(outreach_internal_router)
     app.include_router(tasks_router)
     app.include_router(lead_finder_router)
     app.include_router(calls_router)

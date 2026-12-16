@@ -178,7 +178,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `followup_cadence_failed` | 502 | followups |  |  | The follow-up rules could not be run. Nothing was recorded. |
 | `followup_cadence_unavailable` | 503 | followups |  |  | Follow-ups are not available right now. |
 | `followups_unavailable` | 503 | followups |  |  | Follow-ups are not available right now. |
-| `forbidden` | 403 | assistant_work, browser_voice, connectors, errors, hardening, instant_leads, jobs, lead_sources, main, whatsapp |  |  | Not allowed. |
+| `forbidden` | 403 | assistant_work, browser_voice, connectors, errors, hardening, instant_leads, jobs, lead_sources, main, outreach, whatsapp |  |  | Not allowed. |
 | `free_minutes_used_up` | 409 | telephony |  | minutes, restarts_on | (the sentence varies: show `message`) |
 | `free_search_used` | 403 | lead_finder, main |  | feature, upgrade_to | Your free search for this month is used. More searches are part of AI Workforce. |
 | `glance_unavailable` | 503 | glance |  |  | This is not available right now. |
@@ -595,7 +595,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `trip_state` | 409 | main |  |  | That cannot be done in the state the trip is in now. Reload and look again. |
 | `type_change_refused` | 409 | workspace |  | reason | This business type cannot be changed now. |
 | `unauthorized` | 401, 403 | billing, calendar_in, commerce, connectors, errors, lead_sources, main, telephony, whatsapp |  |  | Not allowed. |
-| `unavailable` | 503 | assistant_activity, auth, pronunciation |  |  | This is not available right now. |
+| `unavailable` | 503 | assistant_activity, auth, outreach, pronunciation |  |  | Try again shortly. |
 | `unknown_voice` | 422 | conversation, voicesample |  | fields | That voice is not one of the voices on the list for this language. |
 | `unreadable_file` | 422 | knowledge |  |  | That file could not be read. |
 | `unsupported_type` | 415 | knowledge, lead_sources |  |  | That kind of body is not accepted. |

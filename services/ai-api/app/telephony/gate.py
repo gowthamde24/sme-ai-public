@@ -58,7 +58,7 @@ REASONS: tuple[str, ...] = (
     "telephony_off", "live_not_confirmed", "bad_number", "not_on_sandbox_list", "not_approved", "workspace_paused", "billing_blocked", "purpose_not_allowed", "school_rule",
     "outside_window", "outside_hours", "holiday", "weekly_limit", "daily_cap", "minutes_cap", "no_consent", "suppressed", "erased_or_archived", "dnd", "dnd_unknown", "no_ai_disclosure",
     "already_calling", "too_many_calls", "no_proof_of_request", "prospect_no_ai_call", "complaints_pause",
-    "enquiry_too_old", "outbound_not_real", "no_own_number", "usage_not_accepted",
+    "enquiry_too_old", "outbound_not_real", "no_own_number", "usage_not_accepted", "outbound_paused_by_staff",
     "inbound_off", "no_such_line", "blocked_caller",
     "trial_not_sandbox", "trial_account", "trial_app_id", "trial_busy", "trial_day_limit",
 )
@@ -132,6 +132,7 @@ class OutboundFacts:
     own_number_verified: bool = False     # the workspace has its OWN KYC-verified number (Model B)
     usage_ack: bool = False               # the Owner accepted the "how you will use this number" statement (dated)
     logged_complaints: int = 0            # complaints recorded for this workspace in the last 10 days
+    platform_paused: bool = False         # staff paused all real outbound (ops.outbound_controls, read with the call facts; the caller sets it TRUE when the answer is missing: fail closed)
 
 
 def enquiry_refusal(f: OutboundFacts) -> Refused | None:
@@ -165,6 +166,8 @@ def check_outbound(settings: Settings, f: OutboundFacts) -> Allowed | Refused:
         return Refused("live_not_confirmed")
     if settings.mode == "live" and not settings.outbound_real:
         return Refused("outbound_not_real")   # the global kill switch: no real outbound call until the telecom provider's answer is in
+    if settings.mode == "live" and f.platform_paused:
+        return Refused("outbound_paused_by_staff")   # the instant pause of the staff owner (no deploy): nothing real goes out while it is on
     number = normalise(f.number)
     if number is None:
         return Refused("bad_number")
