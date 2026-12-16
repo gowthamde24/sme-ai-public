@@ -31,7 +31,7 @@ export function parsePricing(json: unknown): Pricing | null {
 /** The test catalogue = the owner's FINAL pricing of 19 Nov (decision-plans-and-pricing.md, same numbers as lib/site/plans.ts; a test pins them together): every plan has every feature, 1 number included, extra minutes ₹5. (Was the 13 Nov pricing: ₹4.50 / ₹4 a minute, 3 numbers.): pay as you go, Pro, Business (the ids are C1's: payg, sales_assistant, sales_lead_finder). */
 export const MOCK_PRICING: Pricing = {
   gstText: "+18% GST on invoices",
-  freeStartText: "₹50 free to start, no card",
+  freeStartText: "₹30 free to start, no card", // the launch offer (e-mail-only); no screen shows this text any more (the catalogue's holds the phone-checked amount)
   plans: [
     { id: "payg", name: "Pay per use", monthlyText: "No monthly fee", includedMinutes: 0, rateText: "₹5 a minute", numbersIncluded: 1, leadFinder: true },
     { id: "sales_assistant", name: "Pro", monthlyText: "₹1,999 a month", includedMinutes: 500, rateText: "₹5 a minute", numbersIncluded: 1, leadFinder: true },

@@ -50,9 +50,9 @@ export async function readInvoices(): Promise<{ items: Invoice[]; test: boolean 
   return { items: [], test: false };
 }
 
-export type Moved = { ok: true } | { ok: false; error: "not_available" | "invalid" | "forbidden" | "down" };
+export type Moved = { ok: true } | { ok: false; error: "not_available" | "invalid" | "forbidden" | "down" } | { ok: false; error: "refused"; reason: string | null };
 
-/** The free ₹50 (Owner, once). */
+/** The free start (Owner, once; the amount is the database's). C1's #1528: `POST /billing/free-start` runs the sign-up claim's checks and answers 200 `{granted, reason, balance_paise}`: not granted = `refused` with the closed word. */
 export async function claimFreeStart(token: string, tenantId: string): Promise<Moved> {
   const mode = balanceScreens();
   if (mode === "off" || !isCanonicalUuid(tenantId)) return { ok: false, error: "not_available" };
@@ -62,7 +62,10 @@ export async function claimFreeStart(token: string, tenantId: string): Promise<M
     return (await keep({ ...s, freeStart: true })) ? { ok: true } : { ok: false, error: "invalid" };
   }
   try {
-    await apiRequest(`/v1/tenants/${tenantId}/billing/free-start`, token, { method: "POST", body: JSON.stringify({}) });
+    const got = await apiRequest(`/v1/tenants/${tenantId}/billing/free-start`, token, { method: "POST", body: JSON.stringify({}) });
+    const o = typeof got === "object" && got !== null && !Array.isArray(got) ? (got as Record<string, unknown>) : {};
+    // an older API answered 200 with no `granted` (it always gave): read that as given; an explicit false is a refusal with its word
+    if (o.granted === false) return { ok: false, error: "refused", reason: typeof o.reason === "string" ? o.reason : null };
     return { ok: true };
   } catch (error) {
     if (error instanceof ApiAuthError) throw error;

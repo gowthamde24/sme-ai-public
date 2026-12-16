@@ -11,10 +11,11 @@ import { ApiAuthError, fetchTenant } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { requireUser } from "@/lib/auth/session";
 import { saveLimit } from "@/lib/api/wallet";
+import { freeStartRefusal } from "@/lib/billing-v6/free-start-said";
 import { claimFreeStart, testTopup, type Moved } from "@/lib/billing-v6/source";
 import { clock } from "@/lib/clock";
 
-/** The two changes of the Billing page: the free ₹50 start (the Owner, once) and a TEST top-up (Owner and Admin; only with BALANCE_SCREENS=mock, the real top-up is Razorpay's later). The answer is a sentence in our words, never the API's. */
+/** The two changes of the Billing page: the free start (the Owner, once) and a TEST top-up (Owner and Admin; only with BALANCE_SCREENS=mock, the real top-up is Razorpay's later). The answer is a sentence in our words, never the API's. */
 export type BillingResult = { ok: true } | { ok: false; error: string };
 
 async function who(tenantId: string, owner: boolean): Promise<{ token: string } | null> {
@@ -32,10 +33,12 @@ async function who(tenantId: string, owner: boolean): Promise<{ token: string } 
 const said = (t: ReturnType<typeof appT>, m: Moved): BillingResult => (m.ok ? { ok: true } : { ok: false, error: t(m.error === "forbidden" ? "bv6.err.role" : m.error === "not_available" ? "bv6.err.na" : "bv6.err.generic") });
 
 export async function freeStartAction(tenantId: string): Promise<BillingResult> {
-  const t = appT(await getLang());
+  const lang = await getLang();
   const me = await who(tenantId, true);
-  if (!me) return { ok: false, error: t("bv6.err.role") };
-  const out = said(t, await claimFreeStart(me.token, tenantId));
+  if (!me) return { ok: false, error: appT(lang)("bv6.err.role") };
+  const moved = await claimFreeStart(me.token, tenantId);
+  // not given: one plain sentence for the claim's word (the set-up's words), never the word
+  const out: BillingResult = !moved.ok && moved.error === "refused" ? { ok: false, error: freeStartRefusal(lang, moved.reason) } : said(appT(lang), moved);
   if (out.ok) revalidatePath(`/app/tenants/${tenantId}`, "layout");
   return out;
 }

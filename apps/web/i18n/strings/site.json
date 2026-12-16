@@ -9638,15 +9638,15 @@
   }
  },
  "pp.sh.9": {
-  "en": "Start with a free credit: {trial_email} credits with your e-mail, {trial_phone} credits once you verify your phone",
-  "te": "ఫ్రీ క్రెడిట్‌తో మొదలుపెట్టండి: ఈమెయిల్‌తో {trial_email} క్రెడిట్స్, ఫోన్ వెరిఫై చేస్తే {trial_phone} క్రెడిట్స్",
-  "hi": "फ्री क्रेडिट के साथ शुरू कीजिए: ई-मेल से {trial_email} क्रेडिट, फ़ोन वेरिफ़ाई करने पर {trial_phone} क्रेडिट",
-  "kn": "ಫ್ರೀ ಕ್ರೆಡಿಟ್ ಜೊತೆ ಶುರು ಮಾಡಿ: ಇ-ಮೇಲ್‌ನಿಂದ {trial_email} ಕ್ರೆಡಿಟ್, ಫೋನ್ ವೆರಿಫೈ ಮಾಡಿದರೆ {trial_phone} ಕ್ರೆಡಿಟ್",
-  "ta": "இலவச credit-உடன் ஆரம்பிக்கலாம்: e-mail-க்கு {trial_email} credits, phone verify செய்தால் {trial_phone} credits",
+  "en": "Start with a free credit: {trial_email} credits with your e-mail",
+  "te": "ఫ్రీ క్రెడిట్‌తో మొదలుపెట్టండి: ఈమెయిల్‌తో {trial_email} క్రెడిట్స్",
+  "hi": "फ्री क्रेडिट के साथ शुरू कीजिए: ई-मेल से {trial_email} क्रेडिट",
+  "kn": "ಫ್ರೀ ಕ್ರೆಡಿಟ್ ಜೊತೆ ಶುರು ಮಾಡಿ: ಇ-ಮೇಲ್‌ನಿಂದ {trial_email} ಕ್ರೆಡಿಟ್",
+  "ta": "இலவச credit-உடன் ஆரம்பிக்கலாம்: e-mail-க்கு {trial_email} credits",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   }
  },
@@ -9716,15 +9716,15 @@
   }
  },
  "price.faq.5.a": {
-  "en": "Early access is free. With paid plans (from February 2027), a free credit is added to your wallet when you join: {trial_email} credits with your e-mail, {trial_phone} credits once you verify your phone. You can try your assistant before you pay anything.",
-  "te": "ఎర్లీ యాక్సెస్ ఫ్రీ. పెయిడ్ ప్లాన్లతో (ఫిబ్రవరి 2027 నుంచి), మీరు జాయిన్ అయినప్పుడు వాలెట్‌లో ఫ్రీ క్రెడిట్ వేస్తాం: ఈమెయిల్‌తో {trial_email} క్రెడిట్స్, ఫోన్ వెరిఫై చేస్తే {trial_phone} క్రెడిట్స్. ఏమీ పే చేయకముందే మీ అసిస్టెంట్‌ని ట్రై చేయవచ్చు.",
-  "hi": "अर्ली एक्सेस फ्री है। पेड प्लान के साथ (फरवरी 2027 से), जुड़ते ही आपके वॉलेट में फ्री क्रेडिट जुड़ता है: ई-मेल से {trial_email} क्रेडिट, फ़ोन वेरिफ़ाई करने पर {trial_phone} क्रेडिट। कुछ भी पेमेंट करने से पहले आप अपना असिस्टेंट आज़मा सकते हैं।",
-  "kn": "ಅರ್ಲಿ ಆಕ್ಸೆಸ್ ಫ್ರೀ. ಪೇಡ್ ಪ್ಲಾನ್ಸ್‌ನೊಂದಿಗೆ (2027 ಫೆಬ್ರವರಿಯಿಂದ), ನೀವು ಸೇರಿದಾಗ ನಿಮ್ಮ ವಾಲೆಟ್‌ಗೆ ಫ್ರೀ ಕ್ರೆಡಿಟ್ ಹಾಕುತ್ತೇವೆ: ಇ-ಮೇಲ್‌ನಿಂದ {trial_email} ಕ್ರೆಡಿಟ್, ಫೋನ್ ವೆರಿಫೈ ಮಾಡಿದರೆ {trial_phone} ಕ್ರೆಡಿಟ್. ಏನೂ ಹಣ ಕೊಡುವ ಮೊದಲೇ ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಅನ್ನು ಟ್ರೈ ಮಾಡಬಹುದು.",
-  "ta": "Early access இலவசம். Paid plans-இல் (2027 பிப்ரவரி முதல்), நீங்கள் சேரும்போது உங்கள் wallet-இல் இலவச credit சேர்க்கப்படும்: e-mail-க்கு {trial_email} credits, phone verify செய்தால் {trial_phone} credits. எதுவும் கட்டுவதற்கு முன்பே உங்கள் assistant-ஐ முயன்று பார்க்கலாம்.",
+  "en": "Early access is free. With paid plans (from February 2027), a free credit is added to your wallet when you join: {trial_email} credits with your e-mail. You can try your assistant before you pay anything.",
+  "te": "ఎర్లీ యాక్సెస్ ఫ్రీ. పెయిడ్ ప్లాన్లతో (ఫిబ్రవరి 2027 నుంచి), మీరు జాయిన్ అయినప్పుడు వాలెట్‌లో ఫ్రీ క్రెడిట్ వేస్తాం: ఈమెయిల్‌తో {trial_email} క్రెడిట్స్. ఏమీ పే చేయకముందే మీ అసిస్టెంట్‌ని ట్రై చేయవచ్చు.",
+  "hi": "अर्ली एक्सेस फ्री है। पेड प्लान के साथ (फरवरी 2027 से), जुड़ते ही आपके वॉलेट में फ्री क्रेडिट जुड़ता है: ई-मेल से {trial_email} क्रेडिट। कुछ भी पेमेंट करने से पहले आप अपना असिस्टेंट आज़मा सकते हैं।",
+  "kn": "ಅರ್ಲಿ ಆಕ್ಸೆಸ್ ಫ್ರೀ. ಪೇಡ್ ಪ್ಲಾನ್ಸ್‌ನೊಂದಿಗೆ (2027 ಫೆಬ್ರವರಿಯಿಂದ), ನೀವು ಸೇರಿದಾಗ ನಿಮ್ಮ ವಾಲೆಟ್‌ಗೆ ಫ್ರೀ ಕ್ರೆಡಿಟ್ ಹಾಕುತ್ತೇವೆ: ಇ-ಮೇಲ್‌ನಿಂದ {trial_email} ಕ್ರೆಡಿಟ್. ಏನೂ ಹಣ ಕೊಡುವ ಮೊದಲೇ ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಅನ್ನು ಟ್ರೈ ಮಾಡಬಹುದು.",
+  "ta": "Early access இலவசம். Paid plans-இல் (2027 பிப்ரவரி முதல்), நீங்கள் சேரும்போது உங்கள் wallet-இல் இலவச credit சேர்க்கப்படும்: e-mail-க்கு {trial_email} credits. எதுவும் கட்டுவதற்கு முன்பே உங்கள் assistant-ஐ முயன்று பார்க்கலாம்.",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   }
  },

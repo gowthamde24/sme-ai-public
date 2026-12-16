@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 
 import { BillingV2 } from "@/components/v2/app/billing/v2/BillingV2";
+import { BRAND_NAME } from "@/design/brand";
 import { BILLING_TABS, CreditsPage, type BillingTab } from "@/components/v2/app/credits/CreditsPage";
 import { BillingV6 } from "@/components/v2/app/billing/BillingV6";
 import { helpTipFor } from "@/components/v2/app/help/help-tip";
@@ -37,6 +38,8 @@ import { siteLaunched } from "@/lib/launch/launch";
 import { readBalance } from "@/lib/balance/source";
 
 export const dynamic = "force-dynamic";
+/** The browser tab says what the page is for (the customer walkthrough, 16 Dec 2026: it said only the brand). */
+export const metadata = { title: `Add credits · ${BRAND_NAME}` };
 
 const pick = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 

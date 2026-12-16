@@ -7,7 +7,8 @@ import { sendSignupAd } from "@/lib/ads/signup-ad-send";
 import { submitAccountSetup } from "@/lib/api/account";
 import { fetchAccountSetup } from "@/lib/api/account";
 import { saveProfile } from "@/lib/api/profile";
-import { claimTrial, getSignupStatus, readSignupState } from "@/lib/api/signup-open";
+import { signupT } from "@/i18n/signup";
+import { claimReasonKey, claimTrial, getSignupStatus, readSignupState } from "@/lib/api/signup-open";
 import { getCurrentPolicies } from "@/lib/api/policy";
 import { requireUser } from "@/lib/auth/session";
 import { SIGNUP_MARKETING_COOKIE } from "@/lib/dpdp/cookie";
@@ -33,11 +34,14 @@ export async function completeSetup(input: CompleteSetupInput): Promise<Complete
   const policies = user.signupPolicies ?? (await getCurrentPolicies().catch(() => undefined));
   const result = await runCompleteSetup(input, { token: user.accessToken, submit: submitAccountSetup, saveName: (token, tenantId, name) => saveProfile(token, tenantId, { name }), policies });
   if (result.ok) {
-    await claimTrialCredits(user.accessToken);
+    const refused = await claimTrialCredits(user.accessToken);
     await recordSignupMarketing(user.accessToken, user.signupMarketing === true);
     // "Tell Meta that I signed up", ticked on the sign-up form: the same event id as the browser's pixel, once (owner, 14 Dec 2026; never blocks the set-up)
     await sendSignupAd(user.accessToken);
     revalidatePath("/app");
+    // the free start was not given for a reason the person can act on: one plain sentence in the language just chosen (the screen shows it with a Continue button); a word we do not know says nothing
+    const key = claimReasonKey(refused);
+    if (key) return { ok: true, notice: signupT(input.language)(key) };
   }
   return result;
 }
@@ -62,14 +66,17 @@ async function recordSignupMarketing(token: string, byEmail: boolean): Promise<v
 
 /**
  * The free credits (C1's trial-claim, once per person): claimed right after the business is made, only while sign-up is open (the status says so). The API answers 200 either way ("granted" or a closed reason); any failure here changes nothing, the business is never held up.
+ * Answers the claim's closed reason when it was NOT granted (null when granted, not tried or unreadable). The amount is the database's (₹30 e-mail-only while no phone is required): nothing here names one.
  */
-async function claimTrialCredits(token: string): Promise<void> {
+async function claimTrialCredits(token: string): Promise<string | null> {
   try {
     const status = await getSignupStatus(token);
-    if (!status || !status.open || status.trialClaimed) return;
+    if (!status || !status.open || status.trialClaimed) return null;
     const setup = await fetchAccountSetup(token);
-    if (setup.tenantId) await claimTrial(token, setup.tenantId);
+    if (!setup.tenantId) return null;
+    const got = await claimTrial(token, setup.tenantId);
+    return got.granted ? null : got.reason;
   } catch {
-    // never blocks the set-up
+    return null; // never blocks the set-up
   }
 }

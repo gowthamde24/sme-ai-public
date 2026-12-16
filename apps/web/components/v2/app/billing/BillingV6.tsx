@@ -87,7 +87,8 @@ export function BillingV6({ words, lang, base, help, balance, pricing, invoices,
           {showClaim ? (
             <div className={`${cardQuiet} mt-4`}>
               <p className="font-semibold">{t("bv6.free.title")}</p>
-              <p className="mb-3 text-sm text-muted">{pricing?.freeStartText ?? t("bv6.free.text")}</p>
+              {/* never the pricing catalogue's free_start_text: it holds the phone-checked amount (₹100), which is not offered at launch (e-mail-only ₹30; C1's signup.md) */}
+              <p className="mb-3 text-sm text-muted">{t("bv6.free.text")}</p>
               <FreeStartButton words={words} claim={actions.freeStart} />
             </div>
           ) : null}

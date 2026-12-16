@@ -40,6 +40,7 @@ type Actions = React.ComponentProps<typeof AddCredits>["actions"] & { statement:
 export function CreditsPage({ words, lang, base, tab = "overview", balance, debtPaise, options, topups, statement, owner, actions, help, usage = null, usageDays = 30, workspace = null, business = null, pricing = null, planBalance = null, planActions = null, address = null, range = null, rangeBad = false, checkPayments = null, checkResult = null }: { /** The statement's period (two dates) and whether dates were typed that cannot be used */ range?: RangeData | null; rangeBad?: boolean; /** "Check my payments" (the Owner): the server action the form posts to, and what the tab was opened with after it */ checkPayments?: (() => Promise<void>) | null; checkResult?: CheckResult; /** Business billing details' form: Owner and Admin only */ address?: AddressEdit | null; /** The plans and their prices (GET /v1/pricing) and the moves of "Your plan": the plan card is there only when both are */ pricing?: Pricing | null; planBalance?: BillingBalance | null; planActions?: PlanActions | null; words: Words; lang: string; base: string; /** the open tab (`?tab=`) */ tab?: BillingTab; balance: BillingBalance | null; /** The wallet ran past zero (call billing): the debt in paise, which the next top-up pays first. */ debtPaise?: number | null; options: TopupOptions | null; topups: readonly Topup[] | null; statement: StatementData | null; owner: boolean; actions: Actions; help: React.ReactNode; /** Spending by employee and the overview numbers (`GET /billing/usage-by-employee`); null = the API has none yet or it could not be read */ usage?: UsageByEmployee | null; usageDays?: UsageDays; /** the Billing details tab */ workspace?: WorkspaceProfile | null; business?: BusinessProfile | null }) {
   const t = makeT(words);
   const minutes = balance?.minutesEstimate ?? null;
+  const freeLeft = (planBalance ?? balance)?.freeStartLeftText ?? null;
   const last = topups?.find((x) => x.state === "paid") ?? null;
   // no payment provider ready (the API says checkout_ready: false; every payment start would answer 503, C1 14 Dec 2026): one calm sentence and no payment button, whatever the mode
   const payable = options !== null && options.checkoutReady;
@@ -95,6 +96,12 @@ export function CreditsPage({ words, lang, base, tab = "overview", balance, debt
               </div>
               <p className="m-0 border-t border-line pt-3 text-[15px] text-muted">{t("cr.note")}</p>
             </Card>
+            {/* the free start, only while some of it is left (the API's own text, e.g. "₹30"; no amount is written here) */}
+            {freeLeft ? (
+              <p data-part="free-start-left" className="m-0 text-[15px] text-ink">
+                {t("cr.free.left", { left: freeLeft })}
+              </p>
+            ) : null}
 
             <div data-part="overview-stats" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               {usage ? stat("spent-24h", t("cr.ov.spent24"), usage.spent24hText) : null}
