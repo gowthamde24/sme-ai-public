@@ -4,7 +4,7 @@
  */
 import type { AiMood } from "@/components/v2/app/mark/mood";
 
-export const GUIDE_IDS = ["today", "approve", "visits", "catalogue", "outbox", "agent", "voice", "privacy"] as const;
+export const GUIDE_IDS = ["today", "approve", "visits", "catalogue", "outbox", "agent", "voice", "privacy", "whatsapp", "meta-ads"] as const;
 export type GuideId = (typeof GUIDE_IDS)[number];
 
 export type Guide = {
@@ -18,6 +18,10 @@ export type Guide = {
   englishOnly: boolean;
   /** The roles whose menu has that screen; the button is not drawn for the others (the guide is still readable). */
   roles: readonly string[];
+  /** The connect guides (16 Dec 2026): "Before you start" lines (`.need.1 ...`), the "When it works" line (`.ok`) and "If it does not work" lines (`.fix.1 ...`). */
+  need?: number;
+  ok?: true;
+  fix?: number;
 };
 
 const ALL = ["owner", "admin", "sales", "viewer"] as const;
@@ -32,6 +36,9 @@ export const GUIDES: readonly Guide[] = [
   { id: "agent", steps: 4, mood: "thinking", path: "/settings?section=agent", englishOnly: false, roles: ALL },
   { id: "voice", steps: 4, mood: "listening", path: "", englishOnly: false, roles: ALL },
   { id: "privacy", steps: 4, mood: "resting", path: "/settings?section=privacy", englishOnly: true, roles: ["owner", "admin"] },
+  // how to connect (16 Dec 2026, from the customer walkthrough): only what is true today. WhatsApp's button comes with the production settings; Facebook's direct connect waits for Meta's review, so the guide gives the working door (an automation tool and the lead address)
+  { id: "whatsapp", steps: 4, mood: "listening", path: "/lead-sources?tool=whatsapp", englishOnly: false, roles: ["owner", "admin"], need: 4, ok: true, fix: 5 },
+  { id: "meta-ads", steps: 4, mood: "answering", path: "/lead-sources?tool=form", englishOnly: false, roles: ["owner", "admin"], need: 3, ok: true, fix: 4 },
 ];
 
 export const isGuideId = (v: string): v is GuideId => (GUIDE_IDS as readonly string[]).includes(v);

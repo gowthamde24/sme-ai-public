@@ -100,10 +100,10 @@ FULL_DIR = ROOT / "deploy" / "settings" / "production"
 
 
 def test_the_full_stack_deploys_from_its_declared_files_sandbox_one_warm_instance(tmp_path: Path) -> None:
-    done = run(tmp_path, "deploy", "api", PROD_SCHEDULER_EMAIL="scheduler@example.test")   # no PRIVACY_VERSION in the shell: the declared file (and the script default) say 2026-11-30, never a stale value
+    done = run(tmp_path, "deploy", "api", PROD_SCHEDULER_EMAIL="scheduler@example.test", PROD_LIVE_OK="yes")   # (live inbound needs the owner's written go-live word) no PRIVACY_VERSION in the shell: the declared file (and the script default) say 2026-11-30, never a stale value
     assert done.returncode == 0, done.stderr + done.stdout
     deploy = next(line for line in done.stdout.splitlines() if "gcloud run deploy sme-api" in line).replace("\\", "")
-    for must in ("TELEPHONY_MODE=sandbox", "TELEPHONY_OUTBOUND=true", "TELEPHONY_MAX_CONCURRENT=2", "TASKS_DIALER=|", "AGENTS_ENABLED=true", "PRIVACY_VERSION=2026-12-14", "TERMS_VERSION=2026-12-14", "SCHEDULER_EMAIL=scheduler@example.test",
+    for must in ("TELEPHONY_MODE=live", "TELEPHONY_LIVE_CONFIRMED=true", "TELEPHONY_OUTBOUND=true", "TELEPHONY_MAX_CONCURRENT=2", "TASKS_DIALER=|", "AGENTS_ENABLED=true", "PRIVACY_VERSION=2026-12-14", "TERMS_VERSION=2026-12-14", "SCHEDULER_EMAIL=scheduler@example.test",
                  "PUBLIC_BASE_URL=https://sme-api-111222333.asia-south1.run.app", "WORKSPACE_SECRETS_PROJECT=prod-project-test", "MAIL_FROM=noreply@example.test", "LLM_MODEL=claude-haiku-5-5",
                  "CONTACT_FORM=true", "CAPTCHA_PROVIDER=turnstile", "CAPTCHA_SECRET=sme-turnstile-secret:latest",   # release 2: the Turnstile check and the Talk-to-us form go together
                  "--no-cpu-throttling", "--min-instances 1", "--max-instances 1", "ANTHROPIC_API_KEY=sme-anthropic-api-key:latest", "PLIVO_AUTH_TOKEN=sme-plivo-auth-token:latest",
@@ -116,7 +116,7 @@ def test_the_full_stack_deploys_from_its_declared_files_sandbox_one_warm_instanc
     for want in ("OUTBOX_ADAPTER=whatsapp", "WHATSAPP_APP_ID=1407102551140162", "CHANNEL_AGENT_EMAIL=channel-agent@example.test", "WHATSAPP_ACCESS_TOKEN=sme-whatsapp-token:latest", "WHATSAPP_APP_SECRET=sme-whatsapp-app-secret:latest",
                  "WHATSAPP_VERIFY_TOKEN=sme-whatsapp-verify-token:latest", "CHANNEL_AGENT_PASSWORD=sme-channel-agent-password:latest"):
         assert want in deploy, want
-    for never in ("TELEPHONY_MODE=live", "TELEPHONY_OUTBOUND=false", "WHATSAPP_ALLOWED_RECIPIENTS", "WHATSAPP_COEXISTENCE", "staging", "1x0000000000000000000000000000000AA"):   # (never the staging TEST secret)
+    for never in ("TELEPHONY_MODE=sandbox", "OUTBOUND_REAL=", "TELEPHONY_OUTBOUND=false", "WHATSAPP_ALLOWED_RECIPIENTS", "WHATSAPP_COEXISTENCE", "staging", "1x0000000000000000000000000000000AA"):   # (never the staging TEST secret)
         assert never not in deploy, never
 
 
@@ -127,7 +127,7 @@ def test_the_full_stack_without_a_scheduler_account_is_refused(tmp_path: Path) -
 
 def test_the_declared_full_files_carry_no_value_that_is_not_for_git() -> None:
     env = (FULL_DIR / "api.env").read_text()
-    assert "TELEPHONY_MODE=sandbox" in env and "TELEPHONY_OUTBOUND=true" in env and "TASKS_DIALER=\n" in env   # outbound is on only because the mode is still sandbox: the sandbox list is the fence
+    assert "TELEPHONY_MODE=live" in env and "TELEPHONY_LIVE_CONFIRMED=true" in env and "TELEPHONY_OUTBOUND=true" in env and "TASKS_DIALER=\n" in env and not any(line.startswith("OUTBOUND_REAL=") for line in env.splitlines())   # inbound is live (17 Dec); real outbound stays refused because OUTBOUND_REAL is not declared (the global kill switch)
     for line in env.splitlines():
         if line.startswith("#") or not line.strip():
             continue
@@ -226,3 +226,8 @@ def test_the_declared_worker_is_what_a_deploy_with_the_switches_on_passes(tmp_pa
         else:
             assert f"{name}={value}" in line, name
     assert "GOOGLE_" not in line and "WEBHOOKS_OUT" not in line and "pipedrive" not in line.lower() and "salesforce" not in line.lower()
+
+
+def test_the_declared_live_mode_is_refused_without_the_owners_go_live_word(tmp_path: Path) -> None:
+    done = run(tmp_path, "deploy", "api", PROD_SCHEDULER_EMAIL="scheduler@example.test")
+    assert done.returncode != 0 and "PROD_LIVE_OK" in done.stderr

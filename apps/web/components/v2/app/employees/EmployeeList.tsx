@@ -100,7 +100,7 @@ function Card({ e, base, words, actions, day = null, lang = "en", assistant = nu
 }
 
 /** The AI Team page (EMPLOYEES): the cards, the plan's limit and "New AI employee" (not offered at the cap: the plan's own sentence says why). */
-export function EmployeeList({ employees, limit, words, base, actions, canAdd, early = false, days = null, lang = "en", assistant = null }: { /** the assistant's state, as the menu shows it; null = not known */ assistant?: AssistantState | null; /** what each member did today (C1's /ai-team/members), by the employee's id; null = not known */ days?: Record<string, MemberDay> | null; lang?: string; employees: readonly Employee[]; limit: number; words: Words; base: string; actions: EmployeeListActions | null; canAdd: boolean; /** free early access: nothing can be bought, so no trial and no paid plan are spoken of */ early?: boolean }) {
+export function EmployeeList({ employees, limit, words, base, actions, canAdd, early = false, days = null, lang = "en", assistant = null }: { /** the assistant's state, as the menu shows it; null = not known */ assistant?: AssistantState | null; /** what each member did today (C1's /ai-team/members), by the employee's id; null = not known */ days?: Record<string, MemberDay> | null; lang?: string; employees: readonly Employee[]; limit: number; words: Words; base: string; actions: EmployeeListActions | null; canAdd: boolean; /** no plan can be bought (free early access, or only pay per use is sold: PAY_PER_USE_ONLY), so no trial and no paid plan are spoken of */ early?: boolean }) {
   const t = makeT(words);
   const full = employees.length >= limit;
   return (

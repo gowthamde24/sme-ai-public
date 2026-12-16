@@ -157,8 +157,9 @@ def search_out(row: dict[str, Any], left: int | None = None) -> SearchOut:
 class LeadFinderService:
     def __init__(self, repo: LeadFinderRepository, *, mode: str = "fixture", places_key: str | None = None, places_cost_paise: int = 300,
                  places_factory: Callable[[str, int], ProspectSource] | None = None, clock: Callable[[], datetime] | None = None,
-                 places_mock: bool = False, details_factory: Callable[[str], PlaceDetailsSource] | None = None, usage: UsageRecorder | None = None) -> None:
+                 places_mock: bool = False, details_factory: Callable[[str], PlaceDetailsSource] | None = None, usage: UsageRecorder | None = None, fixture_ok: bool = True) -> None:
         self.repo = repo
+        self._fixture_ok = fixture_ok   # False in production: invented businesses are never shown to a customer (source_for answers 409 instead)
         self._usage = usage   # the provider usage ledger (app/ops/usage.py); None: nothing is recorded
         self.mode = mode if mode in ("off", "fixture", "places") else "off"
         self._places_key = places_key or None
@@ -196,6 +197,8 @@ class LeadFinderService:
             return self._places_factory(self._places_key, self._places_cost)
         if self.mode == "places" and real_data_open and self._places_mock:
             return MockPlacesSource(data)   # invented businesses in Google's shape: route 1 can be tried end to end without a key or a cost
+        if not self._fixture_ok:
+            raise ApiError(409, "lead_finder_off", "Finding new customers is not available for your workspace yet.")
         return FixtureSource(data)
 
     def details_source(self, real_data_open: bool) -> PlaceDetailsSource | None:

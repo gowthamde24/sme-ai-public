@@ -78,7 +78,7 @@
       "slug": "is-there-a-free-trial",
       "group": "pricing",
       "q": "Is there a free trial?",
-      "short": "There is no time-limited trial. Every new business gets a small free credit to try the assistant before paying anything.",
+      "short": "There is no time-limited trial. New businesses get a small free credit to try the assistant before paying anything.",
       "details": [
         "The amount is shown when you sign up, and you use it at your own pace.",
         "When it runs low, you can add credits from ₹100."
@@ -116,6 +116,7 @@
       "q": "Can I delete my data?",
       "short": "Yes, at any time. The Delete your data page says how, and you can open it without signing in.",
       "details": [
+        "We keep only what the law makes us keep, such as issued invoices.",
         "Before that, you can download a copy of your own data from Settings > Privacy > Download my data. The Owner can also download the whole workspace's data there."
       ],
       "related": [
@@ -131,9 +132,10 @@
       "slug": "who-can-see-my-data",
       "group": "data",
       "q": "Who at Stack19 can see my business's data?",
-      "short": "Only our support staff, and only when they need to help you. Each look is recorded with its reason, and your customers' names and phone numbers are masked in that view.",
+      "short": "Only people at Stack19 who run support or the service, and only when they need to help you. Every look through our support console is recorded with its reason.",
       "details": [
-        "Support sees no message text and no call transcript in that view, and cannot change anything."
+        "Your customers' names and phone numbers are hidden by default; showing them needs a second reason, which is also recorded.",
+        "The normal support view shows no message text and no call transcript and changes nothing."
       ],
       "related": [
         "where-is-my-data-kept",

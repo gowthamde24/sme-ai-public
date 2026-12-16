@@ -24,6 +24,7 @@ from app.billing.provider import (
     OrderRequest,
     ProviderEvent,
     ProviderSubscription,
+    RefundState,
 )
 
 OK = "pm_fake_ok"
@@ -53,6 +54,7 @@ class FakeBillingProvider:
 
     def __init__(self) -> None:
         self._subs: dict[str, _Subscription] = {}
+        self._refund_by_key: dict[str, str] = {}
         self.refunds: dict[str, tuple[str, int]] = {}   # refund id -> (payment id, paise): what was sent back (tests look here)
         self.charges: dict[str, OneOffCharge] = {}   # the one-off payments taken (tests look here)
 
@@ -103,7 +105,15 @@ class FakeBillingProvider:
         """A refund with no network: the same key always answers the same refund id."""
         refund_id = "rfnd_fake_" + hashlib.sha256(f"{payment_id}:{amount_paise}:{idempotency_key}".encode()).hexdigest()[:20]
         self.refunds.setdefault(refund_id, (payment_id, amount_paise))
+        self._refund_by_key[idempotency_key] = refund_id
         return refund_id
+
+    def refund_status(self, payment_id: str, idempotency_key: str) -> RefundState | None:
+        found = self._refund_by_key.get(idempotency_key)
+        return RefundState("done", found) if found is not None else None
+
+    def refund_exists(self, payment_id: str, idempotency_key: str) -> bool | None:
+        return idempotency_key in self._refund_by_key
 
     def change_plan(self, reference: str, price_paise: int | None) -> None:
         sub = self._subs.get(reference)

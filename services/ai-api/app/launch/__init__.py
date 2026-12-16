@@ -23,9 +23,9 @@ from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.admin.plus import _guard
+from app.admin.plus import PLUS_ERRORS, _guard
 from app.auth.deps import PrincipalDep, Runtime, get_runtime
-from app.errors import not_found
+from app.errors import ApiError, not_found
 from app.rpc_base import RpcClient
 
 logger = logging.getLogger("app.launch")
@@ -63,10 +63,30 @@ class OpenIn(_In):
     reason: str = Field(min_length=3, max_length=300)
 
 
+SIGNUP_KEYS = ("phone_required", "free_start_paise", "email_only_paise", "free_start_daily_cap", "email_only_daily_cap", "free_starts_today")
+
+
+def signup_settings(db: dict[str, Any]) -> dict[str, Any]:
+    """The sign-up settings as the console shows and edits them (the six keys of docs/contracts/admin-launch-settings.md); a key the database did not answer is null."""
+    return {k: db.get(k) for k in SIGNUP_KEYS}
+
+
+class SignupSettingsIn(_In):
+    """PUT /v1/admin/launch/signup-settings: only the fields sent are changed. The bounds are business limits (16 Dec 2026): a free start up to Rs 500, daily caps up to 5,000. `open` is not here: the LAUNCH button is the only way to open or close sign-up."""
+
+    confirm: str = Field(max_length=30)
+    reason: str = Field(min_length=3, max_length=300)
+    phone_required: bool | None = None
+    free_start_paise: int | None = Field(default=None, ge=0, le=50_000)
+    email_only_paise: int | None = Field(default=None, ge=0, le=50_000)
+    free_start_daily_cap: int | None = Field(default=None, ge=0, le=5_000)
+    email_only_daily_cap: int | None = Field(default=None, ge=0, le=5_000)
+
+
 class LaunchService:
     def __init__(self, rest_url: str, anon_key: str, facts: LaunchFacts, *, client: httpx.Client | None = None, probe: httpx.Client | None = None,
                  clock: Callable[[], float] = time.monotonic, now: Callable[[], datetime] = lambda: datetime.now(UTC)) -> None:
-        self._rpc = RpcClient(rest_url, anon_key, client=client)
+        self._rpc = RpcClient(rest_url, anon_key, PLUS_ERRORS, client=client)   # the database's coded refusals (typed word, reason, step-up, not staff) reach the routes as their own words
         self._anon = anon_key
         self._facts = facts
         self._probe = probe
@@ -98,8 +118,17 @@ class LaunchService:
         db = self._rpc.object(token, "admin_launch_status", {})
         return {
             "open": db.get("open") is True, "since": db.get("opened_at"), "by": db.get("opened_by"), "closed_at": db.get("closed_at"),
-            "waitlist_count": db.get("waitlist_count"), "preflight": self.preflight(db),
+            "waitlist_count": db.get("waitlist_count"), "preflight": self.preflight(db), "signup": signup_settings(db),
         }
+
+    def set_signup_settings(self, token: str, body: SignupSettingsIn) -> dict[str, Any]:
+        """Change one or more of the sign-up settings (owner only; the typed word LAUNCH-SETTINGS; a reason; one audit row). Only the fields that were sent are changed."""
+        changes = body.model_dump(exclude={"confirm", "reason"}, exclude_unset=True)
+        changes = {k: v for k, v in changes.items() if v is not None}
+        if not changes:
+            raise ApiError(422, "validation_error", "Send at least one setting to change.", extra={"fields": ["settings"]})
+        out = self._rpc.object(token, "admin_launch_settings_set", {"p_changes": changes, "p_confirm": body.confirm, "p_reason_text": body.reason})
+        return {"signup": signup_settings(out), "changed": list(out.get("changed") or [])}
 
     def set_open(self, token: str, opened: bool, body: OpenIn) -> dict[str, Any]:
         out = self._rpc.object(token, "admin_launch_set", {"p_open": opened, "p_confirm": body.confirm, "p_reason_text": body.reason})
@@ -218,6 +247,12 @@ def launch_status(principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any
     return _guard(lambda: _admin(runtime).status(principal.token))
 
 
+@router.put("/signup-settings")
+def launch_signup_settings(body: SignupSettingsIn, principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
+    """Change the sign-up settings (owner only; confirm = LAUNCH-SETTINGS; a reason; one audit row naming each setting with its old and new value). Does NOT open or close sign-up. 422 `confirm_mismatch`, `reason_required`, `validation_error`."""
+    return _guard(lambda: _admin(runtime).set_signup_settings(principal.token, body))
+
+
 @router.post("/open")
 def launch_open(body: OpenIn, principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
     """Open public sign-up (owner only; confirm = LAUNCH; a reason; one audit row). Also opens the assistant to every workspace. 409 already when it is open."""
@@ -230,4 +265,4 @@ def launch_close(body: OpenIn, principal: PrincipalDep, runtime: RuntimeDep) -> 
     return _guard(lambda: _admin(runtime).set_open(principal.token, False, body))
 
 
-__all__ = ["LaunchFacts", "LaunchService", "OpenIn", "public_router", "router"]
+__all__ = ["LaunchFacts", "LaunchService", "OpenIn", "SignupSettingsIn", "public_router", "router"]

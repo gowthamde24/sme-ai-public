@@ -250,8 +250,18 @@ ROUTE_WORDS = frozenset(
         "notifications", "notices", "seen", "enquiry-done", "consent-ask", "push",
         # one number's history (16 Dec 2026)
         "history",
+        # the worker asks the API to place one speed-to-lead call (16 Dec 2026)
+        "internal",
+        "dial",
         # "tell me when mobile numbers are available" (16 Dec 2026)
         "stock-alert",
+        # staff controls for real outbound calls (16 Dec 2026)
+        "outbound",
+        # the sign-up settings in the staff console (16 Dec 2026)
+        "signup-settings",
+        # "tell me when mobile numbers are available" (16 Dec 2026)
+        "provider-expiries",
+        "stock",
         # support asks to look (16 Dec 2026)
         "access-request", "allow", "decline",
         # the Chats composer queue (19 Nov 2026)

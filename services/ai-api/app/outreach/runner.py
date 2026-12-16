@@ -26,7 +26,7 @@ REMINDER_LIMIT = 50
 
 @dataclass(frozen=True)
 class DialResult:
-    result: str   # no_answer | busy | voicemail | connected | failed
+    result: str   # no_answer | busy | voicemail | connected | failed | started (a dialer that only STARTS the call: its result is written later by the database from the call's own row)
     minutes: float = 0.0
     outcome: dict[str, Any] | None = None
     stop: bool = False
@@ -70,30 +70,44 @@ class OutreachTally:
     whatsapp: int = 0
     paused: int = 0
     reminded: int = 0
+    started: int = 0
+    collected: int = 0
     notes: list[str] = field(default_factory=list)
 
     def idle(self) -> bool:
-        return not (self.found or self.calls or self.failed or self.whatsapp or self.paused or self.reminded)
+        return not (self.found or self.calls or self.failed or self.whatsapp or self.paused or self.reminded or self.started or self.collected)
 
 
 class OutreachRunner:
-    def __init__(self, repository: OutreachRepository, dialer: Dialer | None = None) -> None:
+    def __init__(self, repository: OutreachRepository, dialer: Dialer | None = None, *, run_limit: int = RUN_LIMIT) -> None:
         self._repo = repository
         self._dialer = dialer
+        self._run_limit = max(1, min(int(run_limit), RUN_LIMIT))   # a dialer that blocks for the length of a call takes few items per pass
 
     def run(self, token: str) -> OutreachTally:
         tally = OutreachTally()
         scan = self._repo.scan(token, SCAN_LIMIT)
         tally.found = int(scan.get("added") or 0)
+        collect = getattr(self._repo, "collect", None)
+        if self._dialer is not None and collect is not None and getattr(self._dialer, "name", "") == "voicelink":
+            try:   # first the calls that ended since the last pass: their results free the items (and keep a finished call from being dialled again)
+                tally.collected = int(collect(token, RUN_LIMIT).get("collected") or 0)
+            except TokenRejected:
+                raise
+            except RepositoryError as exc:
+                logger.error("outreach: the finished calls could not be collected (%s)", exc.__class__.__name__)
         if self._dialer is not None:
-            work = self._repo.run(token, RUN_LIMIT)
+            use_token = getattr(self._dialer, "use_token", None)
+            if use_token is not None:
+                use_token(token)   # a dialer that asks the API to place the call speaks with the scheduler's token
+            work = self._repo.run(token, self._run_limit)
             tally.whatsapp = int(work.get("whatsapp") or 0)
             tally.paused = int(work.get("paused") or 0)
             for call in work.get("calls") or []:
                 self._one_call(token, call, tally)
         tally.reminded = len(self._repo.reminders(token, REMINDER_LIMIT))
         if not tally.idle():
-            logger.info("outreach: %s found, %s calls (%s failed), %s WhatsApp, %s paused, %s reminders", tally.found, tally.calls, tally.failed, tally.whatsapp, tally.paused, tally.reminded)
+            logger.info("outreach: %s found, %s calls (%s failed), %s started, %s collected, %s WhatsApp, %s paused, %s reminders", tally.found, tally.calls, tally.failed, tally.started, tally.collected, tally.whatsapp, tally.paused, tally.reminded)
         return tally
 
     def _one_call(self, token: str, call: dict[str, Any], tally: OutreachTally) -> None:
@@ -103,6 +117,9 @@ class OutreachRunner:
         except Exception as exc:   # a dialer that failed is a failed call, which the database counts and retries
             logger.error("outreach: the dialer failed (%s)", exc.__class__.__name__)
             answer = DialResult("failed")
+        if answer.result == "started":
+            tally.started += 1   # the call is placed (or refused, or in doubt): the database writes the result from the call's row; nothing is posted here
+            return
         try:
             self._repo.result(token, uuid.UUID(str(call["tenant_id"])), uuid.UUID(str(call["item_id"])), answer.result, answer.outcome, answer.minutes, answer.stop)
         except TokenRejected:

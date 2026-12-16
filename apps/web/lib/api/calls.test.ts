@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { goalLength, goalProblem, isTestNumberId, refusedKey, REFUSED_REASONS, REVIEW_REASONS } from "@/lib/calls/test-call";
-import { callClock, callerNamed, capturedLabel, correctionBody, refuseGroup, refuseWhy, splitCalls, stagesDone } from "@/lib/calls/view";
+import { goalLength, goalProblem, isTestNumberId, refusedKey, refusedText, REFUSED_REASONS, REVIEW_REASONS } from "@/lib/calls/test-call";
+import { callClock, callerNamed, capturedLabel, correctionBody, refuseGroup, refuseWhy, splitCalls, stagesDone, withBrand } from "@/lib/calls/view";
 
 import { correctCall, getCall, getCallBrief, getCallCounts, parseCallCounts, hangUpCall, listCalls, markCallHandled, parseCallsPage, listTestNumbers, placeTestCall } from "./calls";
 
@@ -98,6 +98,9 @@ describe("the Calls pages' plain words", () => {
     expect(refuseWhy("no_consent")).toBe("consent");
     expect(refuseWhy("suppressed")).toBe("permission");
     expect(refuseWhy("minutes_cap")).toBe("limit");
+    expect(refuseWhy("daily_cap")).toBe("limit");
+    expect(refuseWhy("outbound_paused_by_staff")).toBe("paused"); // the staff console's pause of all outgoing calls says its own reason, not "set up calling" (C1's #1534)
+    expect(refuseGroup("outbound_paused_by_staff")).toBe("setup");
   });
   it("marks only the steps the customer's timeline shows (this live call is one)", () => {
     expect([...stagesDone(["arrival", "quote"], false)].sort()).toEqual(["enquiry", "quote"]);
@@ -178,6 +181,12 @@ describe("the owner's test call (C1's PR #434, POST /calls/place)", () => {
       expect(Boolean(dict[`tc.no.${r}`].humanOnly), r).toBe((REVIEW_REASONS as readonly string[]).includes(r)); // money, consent and privacy wait for review
     }
     for (const r of [null, undefined, "", "made_up", "constructor", "../x"]) expect(refusedKey(r)).toBe("tc.no.other");
+    // C1's #1534: the staff pause names the product as {brand}, filled in on the screen (never a literal name in the store)
+    expect(dict["tc.no.outbound_paused_by_staff"].en).toBe("{brand} has paused outgoing calls for now. No call was made. Try again later.");
+    const w = Object.fromEntries(Object.entries(dict).map(([k, v]) => [k, v.en]));
+    expect(refusedText(w, "outbound_paused_by_staff")).toBe("Stack19 has paused outgoing calls for now. No call was made. Try again later.");
+    expect(refusedText(w, "made_up")).toBe(dict["tc.no.other"].en);
+    expect(withBrand("Not called: {why}").replace("{why}", withBrand(dict["ph.why.paused" as keyof typeof dict]!.en))).toBe("Not called: Stack19 has paused outgoing calls for now");
     expect(dict["tc.no.other"].en).toMatch(/If it keeps happening, contact us\./);
   });
   it("POST /calls/place with the picked id, the language and the goal (never a typed number); the answer is the call's id", async () => {

@@ -26,6 +26,8 @@ import { connectorActionsFor } from "@/app/app/tenants/[tenantId]/connectors/con
 import * as commerceMoves from "@/components/v2/app/connectors-commerce/commerce-actions";
 import { bindActions } from "@/components/v2/app/connectors-commerce/actions";
 
+import { ConnectHelpLinks } from "../help/ConnectHelpLinks";
+
 import { CalendarPanelCard } from "./CalendarPanelCard";
 import { ConnectList } from "./ConnectList";
 import { LazySourceCards } from "./LazySteps";
@@ -129,6 +131,7 @@ export async function ConnectPage({ tenantId, tool }: { tenantId: string; /** `?
   return (
     <main className={pageMain} lang={lang}>
       <PageTop title={words["cx.title"] ?? ""} sub={words["cx.sub"]} />
+      <ConnectHelpLinks lang={lang} base={`/app/tenants/${tenantId}`} />
       <ConnectList words={words} lang={lang} base={`/app/tenants/${tenantId}`} sections={loaded.sections} failed={loaded.failed} start={startCrmSignInAction.bind(null, tenantId)} startCalendar={startCalendarSignInAction.bind(null, tenantId)} setup={setup} sheetFix={sheetFix} />
       {showPanel && openRow && panelWords ? (
         <LazyToolDrawer words={panelWords} title={openRow.chips[0].tool.nameKey ? panelWords[`cx.t.${openRow.chips[0].tool.nameKey}`] ?? "" : (openRow.chips[0].tool.label ?? "")} card={outCard} events={loaded.results?.events ?? []} actions={connectorActionsFor(tenantId)} readOnly={!loaded.results?.available} setup={setup} inSlot={inSlot} closeHref={`/app/tenants/${tenantId}/lead-sources`} />

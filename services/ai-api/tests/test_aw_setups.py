@@ -78,7 +78,7 @@ def test_not_switched_on_is_not_yet_with_the_screen() -> None:
     assert card["kind"] == "cant_do" and card["reason"] == "not_yet" and card["screen"]["href"] == "/lead-sources"
 
 
-@pytest.mark.parametrize(("kind", "href"), [("team_invite", "/settings/members"), ("voice_language", "/settings/assistant"), ("followup_rules", "/lead-desk/rules"), ("google_sheet", "/lead-sources")])
+@pytest.mark.parametrize(("kind", "href"), [("team_invite", "/team"), ("voice_language", "/settings/assistant"), ("followup_rules", "/lead-desk/rules"), ("google_sheet", "/lead-sources")])
 def test_the_screen_only_setups_are_steps_and_a_link(kind: str, href: str) -> None:
     client, *_ = world(setup_route(kind))
     text = {"team_invite": "invite my team", "voice_language": "set up the voice and language", "followup_rules": "set up follow-up rules", "google_sheet": "get leads from my google sheet"}[kind]

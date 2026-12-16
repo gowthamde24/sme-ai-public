@@ -68,6 +68,8 @@ export type ConversationProps = {
   customerHref: string;
   source: string | null;
   now: number;
+  /** this is the staging system (lib/screens/preview.ts `previewAllowed`): the line that WhatsApp sending is a sample there is shown under the waiting reply; never in production */
+  staging?: boolean;
 };
 
 const REFRESH_MS = 20_000;
@@ -77,7 +79,7 @@ const b2 = "inline-flex min-h-11 items-center justify-center rounded-xl border b
 /**
  * The middle column of the Chats page (design system v6): the chat's bubbles (the assistant's marked "sent by assistant", "Teach this" under each of them), the next reply in a glowing "REPLY READY · WAITING FOR YOUR OK" card with its words and catalogue photos and
  * Send / Edit / Write my own, the composer ("Type a message, or tell your assistant what to reply…", the mic, attach) and the per-chat "Assistant: on/off". Everything goes through the EXISTING outbox: Send is the approve (second factor, every rule re-checked), Edit is the
- * edit of a waiting message, Write my own declines the draft once your own words go. The auto-send policy decides what needs approval; nothing here skips it. WhatsApp sending is mocked on staging, and Attach is a sample (nothing is attached or sent). The customer's number is not shown.
+ * edit of a waiting message, Write my own declines the draft once your own words go. The auto-send policy decides what needs approval; nothing here skips it. WhatsApp sending is mocked on staging (and only there says so under the waiting reply), and Attach is a sample (nothing is attached or sent). The customer's number is not shown.
  */
 /** Where the browser keeps whether the reply box is folded (a private window or blocked storage: it lasts for this page only). */
 const COMPOSER_KEY = "sme.chat.composer";
@@ -393,7 +395,10 @@ export function Conversation(p: ConversationProps) {
               <p className="m-0 text-sm font-medium text-muted">{t("chats6.ready.owner_only")}</p>
             ) : null}
             {p.waiting.reasons.length ? <p className="m-0 text-xs text-muted">{t("chats6.ready.why", { why: p.waiting.reasons.join(", ") })}</p> : null}
-            <p className="m-0 text-xs text-muted">{t("chats6.ready.note")}</p>
+            <p className="m-0 text-xs text-muted" data-part="ready-note">
+              {t("chats6.ready.note")}
+              {p.staging ? ` ${t("chats6.ready.note.staging")}` : ""}
+            </p>
           </article>
         ) : null}
 

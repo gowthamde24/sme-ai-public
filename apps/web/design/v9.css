@@ -558,6 +558,8 @@
       color: var(--body);
     }
     .v9 .ftr-langs { display: flex; flex-wrap: wrap; gap: 16px; font-weight: 600; }
+    .v9 .ftr-facts { margin: 0; flex-basis: 100%; }
+    .v9 .ftr-facts a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
     .v9 .ftr-langs a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; }
     .v9 .wm-box {
       position: relative;
@@ -1706,3 +1708,15 @@
   .v9.mail9 { grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .v9.who9 > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
 }
+
+/* the header's menu button below 900 px (S1, 16 Dec 2026): the wide header's links behind one button; the language chip shows only its globe there so the row fits at 390 px with no sideways scroll */
+.v9 .nav-menu { position: relative; flex: none; }
+.v9 .nav-menu-btn { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1px solid var(--line, rgba(22, 24, 29, .18)); border-radius: 6px; background: #fff; color: var(--ink); cursor: pointer; }
+.v9 .nav-menu-btn:focus-visible { outline: 2px solid #c2410c; outline-offset: 2px; }
+.v9 .nav-menu-panel { position: absolute; right: 0; top: calc(100% + 8px); z-index: 70; min-width: 220px; max-width: calc(100vw - 32px); padding: 6px; background: #fff; border: 1px solid var(--line, rgba(22, 24, 29, .18)); border-radius: 8px; box-shadow: 0 12px 32px rgba(22, 24, 29, .14); }
+.v9 .nav-menu-panel[hidden] { display: none; }
+.v9 .nav-menu-panel ul { list-style: none; margin: 0; padding: 0; }
+.v9 .nav-menu-panel a { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 6px; font-size: 16px; font-weight: 600; color: var(--ink); }
+.v9 .nav-menu-panel a:hover, .v9 .nav-menu-panel a:focus-visible { background: #fff0e8; color: #c2410c; }
+@media (min-width: 900px) { .v9 .nav-menu { display: none; } }
+@media (max-width: 899px) { .v9 .hdr-acts { min-width: 0; } .v9 .lang-chip { width: 44px; padding: 0; justify-content: center; } .v9 .lang-chip .lang-name { display: none; } }

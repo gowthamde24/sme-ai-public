@@ -13,6 +13,8 @@ import { ApiAuthError, fetchTenant } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { getEmployees } from "@/lib/api/employees";
 import { requireUser } from "@/lib/auth/session";
+import { plansSold } from "@/lib/billing-v6/pricing";
+import { readPricing } from "@/lib/billing-v6/source";
 import { earlyAccess, employeeScreens, jobsScreens } from "@/lib/screens/flag";
 import { readVoicePicker } from "@/lib/voice-picker/source";
 
@@ -78,12 +80,20 @@ export default async function NewEmployeeRoute({ params }: PageProps<"/app/tenan
     );
   }
   if (list.employees.length >= list.limit) {
+    // no trial and no paid plan are spoken of in free early access or while only pay per use is sold (PAY_PER_USE_ONLY: no plan can be bought)
+    const pricing = earlyAccess()
+      ? null
+      : await readPricing(user.accessToken).catch((error) => {
+          if (error instanceof ApiAuthError) redirect("/login");
+          return null;
+        });
+    const noPlans = earlyAccess() || !plansSold(pricing);
     return (
       <main className={pageMain} lang={lang}>
         {top}
         <section data-part="emp-limit" className={box}>
           <h2 className="m-0 mb-2 text-lg font-semibold">{words["emp.wiz.limit.h"]}</h2>
-          <p className="m-0">{list.limit <= 1 ? t(earlyAccess() ? "emp.limit.early" : "emp.limit.trial") : t("emp.limit.full", { limit: list.limit })}</p>
+          <p className="m-0">{list.limit <= 1 ? t(noPlans ? "emp.limit.early" : "emp.limit.trial") : t("emp.limit.full", { limit: list.limit })}</p>
         </section>
         {back}
       </main>

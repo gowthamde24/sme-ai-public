@@ -283,6 +283,44 @@ describe("/setup and the opening sign-up checks (review C3, 1 Dec 2026)", () => 
     expect(document.querySelector('[data-part="signup-consent"]')).not.toBeNull();
     expect(screen.queryByLabelText("Your business name")).toBeNull();
   });
+  // C1's #1528 (owner, 16 Dec 2026: sign-up opens WITHOUT the phone step; the e-mail-only free start is ₹30)
+  const AGREED = { ...STATUS, consentDone: true, phoneRequired: false, freeStartPaise: 3000 };
+  it("phone_required false: never the phone screen (“One quick check”), straight to the business form", async () => {
+    signupState.mockResolvedValue({ kind: "status", status: AGREED });
+    render(await SetupPage());
+    expect(document.querySelector('[data-part="signup-phone"]')).toBeNull();
+    expect(screen.queryByText("One quick check")).toBeNull();
+    expect(screen.getByLabelText("Your business name")).toBeInTheDocument();
+    cleanup();
+    // with the phone required and not verified, the phone screen comes first (as before)
+    signupState.mockResolvedValue({ kind: "status", status: { ...AGREED, phoneRequired: true, freeStartPaise: null } });
+    render(await SetupPage());
+    expect(document.querySelector('[data-part="signup-phone"]')).not.toBeNull();
+    expect(screen.queryByLabelText("Your business name")).toBeNull();
+  });
+  it("says the free start THIS person gets, from the status (₹30), never the pricing catalogue's; nothing when it is unknown or already claimed", async () => {
+    signupState.mockResolvedValue({ kind: "status", status: AGREED });
+    render(await SetupPage());
+    expect(document.querySelector('[data-part="setup-free-start"]')).toHaveTextContent("Your free start: ₹30 of credit, added when your business is made.");
+    expect(document.body.textContent).not.toMatch(/₹100|₹50/);
+    for (const status of [{ ...AGREED, freeStartPaise: null }, { ...AGREED, trialClaimed: true }, { ...AGREED, open: false }]) {
+      cleanup();
+      signupState.mockResolvedValue({ kind: "status", status });
+      render(await SetupPage());
+      expect(document.querySelector('[data-part="setup-free-start"]')).toBeNull();
+    }
+  });
+  it("the business is made but the free start was not given: the one plain sentence, then Continue goes to the app", async () => {
+    completeSetup.mockResolvedValue({ ok: true, notice: "Today's free starts are used up. Try again tomorrow, or add credits." } satisfies CompleteSetupResult);
+    render(<SetupForm action={completeSetup} lang="en" groups={groups} remembered="textiles" otherId="other" words={{ ...words, made: "Your business is ready." }} />);
+    name("Asha Silks");
+    submit();
+    await waitFor(() => expect(document.querySelector('[data-part="setup-free-start-refused"]')).toHaveTextContent("Today's free starts are used up. Try again tomorrow, or add credits."));
+    expect(screen.getByText("Your business is ready.")).toBeInTheDocument();
+    expect(push).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(push).toHaveBeenCalledWith("/app");
+  });
   it("when the action answers that a check comes first, the form reads the page again", async () => {
     completeSetup.mockResolvedValue({ ok: false, error: "", reload: true } satisfies CompleteSetupResult);
     render(<SetupForm action={completeSetup} lang="en" groups={groups} remembered="textiles" otherId="other" words={words} />);

@@ -12,6 +12,8 @@ import { OG_SIZE, ogImagePath } from "@/lib/seo/site";
 import { devGuideIn } from "@/lib/site/dev-guide";
 import { industryPath, INDUSTRY_LANGS, isDevGuideSlug, type IndustryLang } from "@/lib/site/industries";
 import { industryIn } from "@/lib/site/industry-words";
+import { siteLaunched } from "@/lib/launch/launch";
+import { signupHref } from "@/lib/site/login-url";
 
 import { DevGuidePage } from "./DevGuidePage";
 import { IndustryPage } from "./IndustryPage";
@@ -21,7 +23,7 @@ export async function industryMetadata(slug: string, lang: IndustryLang): Promis
   if (!industryPages()) return {};
   // the developer guide ("Send us a lead, get the call") is served beside the trade pages
   const guide = isDevGuideSlug(slug) ? devGuideIn(lang) : null;
-  const found = guide ? null : industryIn(slug, lang);
+  const found = guide ? null : industryIn(slug, lang, await siteLaunched());
   if (!guide && !found) return {};
   const page = guide ? { metaTitle: guide.metaTitle, metaDescription: guide.metaDescription, headline: guide.headline } : found!.industry;
   const canonical = industryPath(lang, slug);
@@ -40,17 +42,20 @@ export async function industryMetadata(slug: string, lang: IndustryLang): Promis
 export async function IndustryScreen({ slug, lang }: { slug: string; lang: IndustryLang }) {
   if (!industryPages()) notFound();
   const guide = isDevGuideSlug(slug);
-  const found = guide ? null : industryIn(slug, lang);
+  // the LAUNCH switch (M3, M6, 16 Dec 2026): after the button the after-launch words, and every join button goes to the sign-up
+  const launched = await siteLaunched();
+  const found = guide ? null : industryIn(slug, lang, launched);
   if (!guide && !found) notFound();
   const theme = readTheme((await cookies()).get(THEME_COOKIE)?.value);
-  const t = siteT(lang);
+  const t = siteT(lang, launched);
+  const start = launched ? signupHref() : undefined;
   return (
     <V2Root theme={theme} lang={lang} site className="min-h-screen">
       <div id="top" data-screen="landing" data-page="industry">
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-charcoal focus:px-4 focus:py-3 focus:text-on-charcoal">
           {t("skip")}
         </a>
-        {guide ? <DevGuidePage t={t} lang={lang} /> : <IndustryPage industry={found!.industry} ui={found!.ui} lang={lang} t={t} />}
+        {guide ? <DevGuidePage t={t} lang={lang} /> : <IndustryPage industry={found!.industry} ui={found!.ui} lang={lang} t={t} start={start} />}
       </div>
     </V2Root>
   );

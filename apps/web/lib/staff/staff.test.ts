@@ -4,7 +4,7 @@ import { ApiAuthError, ApiContractError, ApiRequestError } from "@/lib/api/clien
 
 import { ago, clockTime, count, mmss, percentText, shortDate, waiting } from "./format";
 import { REASONS, reasonProblem } from "./reasons";
-import { failureOf, makeSource, mockRoleOf } from "./source";
+import { failureOf, frameFailureOf, makeSource, mockRoleOf } from "./source";
 import { accessJson, meJson, overviewJson, searchJson, supportViewJson } from "./staff-fixtures";
 import { parseMe, parseOverview, parseSearch, parseSupportView } from "./types";
 
@@ -85,6 +85,13 @@ describe("what a refusal means", () => {
     expect(failureOf(refused(401, "session_ended"))).toBe("signed_out");
     for (const code of ["not_staff", "second_factor_required", "forbidden"]) expect(failureOf(refused(403, code))).toBe("no_access");
     expect(failureOf(refused(403, "access_required"))).toBe("access_required");
+  });
+  it("the console's own reads tell a missing second factor apart (its own screen); everything else reads as before", () => {
+    expect(frameFailureOf(refused(403, "second_factor_required"))).toBe("second_factor_required");
+    expect(frameFailureOf(refused(403, "not_staff"))).toBe("no_access");
+    expect(frameFailureOf(refused(403, "forbidden"))).toBe("no_access");
+    expect(frameFailureOf(new ApiAuthError("x"))).toBe("signed_out");
+    expect(frameFailureOf(refused(500, "boom"))).toBe("unavailable");
   });
   it("409 owner_ok_required, 422 reason_required, the Phase 2 words; everything else is 'unavailable'", () => {
     expect(failureOf(refused(409, "owner_ok_required"))).toBe("owner_ok_required");

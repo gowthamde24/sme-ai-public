@@ -7,7 +7,7 @@ Four short steps. You can stop and come back: nothing is bought until the last o
 {label="Calls at once"}
 summary:
 ## Calls at once
-1 of 2 calls at once
+1 of 2 in use
 Shared by all your numbers.
 {role=list}
 - Line 1 In use

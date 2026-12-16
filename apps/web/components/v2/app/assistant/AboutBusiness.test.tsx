@@ -89,14 +89,14 @@ describe("About my business", () => {
     expect(await screen.findByText(/Check every number before you save/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Save these notes" })).toBeTruthy(); // it can still be saved after the check
   });
-  it("a list of customers is not notes: the warning points to Lead sources and nothing can be saved", async () => {
+  it("a list of customers is not notes: the warning points to Connectors and nothing can be saved", async () => {
     reply = (b) => (b.op === "understand" ? { ok: true, data: { ...PREVIEW, notesMarkdown: "", understood: [], warnings: ["looks_like_personal_data" as const] } } : { ok: true, data: STATE });
     show();
     fireEvent.click(screen.getByRole("button", { name: "Paste text" }));
     fireEvent.change(screen.getByLabelText("Paste text", { selector: "textarea" }), { target: { value: "9876543210 Ravi" } });
     fireEvent.click(screen.getByRole("button", { name: "Read it" }));
     expect(await screen.findByText(/looks like a list of customers/)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Open lead sources" }).getAttribute("href")).toBe("/s");
+    expect(screen.getByRole("link", { name: "Open Connectors" }).getAttribute("href")).toBe("/s");
     expect(screen.queryByRole("button", { name: "Save these notes" })).toBeNull();
   });
   it("'Try it' shows the answer with where it came from, or says it would wait for the owner and why", async () => {

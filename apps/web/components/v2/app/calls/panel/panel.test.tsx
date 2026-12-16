@@ -83,13 +83,13 @@ describe("Hear it yourself", () => {
 
 describe("Calls at once", () => {
   const draw = (lines: Lines | null, owner = true, test = false) => render(<CallsAtOnce words={W} lines={lines} owner={owner} test={test} />);
-  it("is ONE collapsible Card: folded with '1 of 2 calls at once' in the summary while a line is free; the heading is inside the summary", () => {
+  it("is ONE collapsible Card: folded with '1 of 2 in use' in the summary while a line is free; the heading is inside the summary", () => {
     const { container } = draw(MOCK_LINES);
     const details = container.querySelector('[data-part="calls-at-once"] details') as HTMLDetailsElement;
     expect(details.open).toBe(false);
     expect(container.querySelector('[data-part="calls-at-once"]')?.className).toContain(cardBox);
     expect(details.querySelector("summary h2")).toHaveTextContent("Calls at once");
-    expect(details.querySelector("summary")).toHaveTextContent("1 of 2 calls at once");
+    expect(details.querySelector("summary")).toHaveTextContent("1 of 2 in use");
     fireEvent.click(details.querySelector("summary") as HTMLElement);
     expect(details.open).toBe(true);
     expect(within(details).getByText("Shared by all your numbers.")).toBeInTheDocument();
@@ -111,10 +111,10 @@ describe("Calls at once", () => {
     render(<CallsAtOnce words={W} lines={none} owner={false} buyHref="/b?buy=1" />);
     expect(screen.queryByRole("link", { name: "Buy a number" })).toBeNull();
   });
-  it("says '1 of 2 calls at once', that the lines are shared, and draws one box per line: Open (dashed) or In use (solid edge); sharp corners", () => {
+  it("says '1 of 2 in use', that the lines are shared, and draws one box per line: Open (dashed) or In use (solid edge); sharp corners", () => {
     const { container } = draw(MOCK_LINES);
     expect(screen.getByRole("heading", { name: "Calls at once" })).toBeInTheDocument();
-    expect(screen.getByText("1 of 2 calls at once")).toBeInTheDocument();
+    expect(screen.getByText("1 of 2 in use")).toBeInTheDocument();
     expect(screen.getByText("Shared by all your numbers.")).toBeInTheDocument();
     const tiles = container.querySelectorAll("[data-line]");
     expect(tiles).toHaveLength(2);
@@ -128,10 +128,10 @@ describe("Calls at once", () => {
   });
   it("0 of 3 with every line open; all busy is '3 of 3'", () => {
     draw({ total: 3, inUse: 0, lines: [1, 2, 3].map((n) => ({ n, state: "open" as const })) });
-    expect(screen.getByText("0 of 3 calls at once")).toBeInTheDocument();
+    expect(screen.getByText("0 of 3 in use")).toBeInTheDocument();
     cleanup();
     draw({ total: 3, inUse: 3, lines: [1, 2, 3].map((n) => ({ n, state: "on_call" as const })) });
-    expect(screen.getByText("3 of 3 calls at once")).toBeInTheDocument();
+    expect(screen.getByText("3 of 3 in use")).toBeInTheDocument();
     expect(document.querySelectorAll('[data-state="on_call"]')).toHaveLength(3);
   });
   it("the busy-tone sentence is a neutral notice: a grey dot and one sentence, no box", () => {
