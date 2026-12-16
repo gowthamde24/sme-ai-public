@@ -46,6 +46,17 @@ const props = (over: Partial<SettingsV6Props> = {}): SettingsV6Props => ({
 const card = (part: string) => document.querySelector(`[data-part="${part}"]`) as HTMLElement;
 
 describe("Settings (design system v6)", () => {
+  it("every list is a valid definition list: each row holds only its label (dt) and values (dd), so a screen reader pairs them (axe dlitem, 16 Dec 2026)", () => {
+    const { container } = render(<SettingsV6 {...props()} />);
+    const lists = [...container.querySelectorAll("dl")];
+    expect(lists.length).toBeGreaterThan(0);
+    for (const dl of lists) {
+      for (const row of [...dl.children]) {
+        expect(["DIV", "DT", "DD"]).toContain(row.tagName);
+        if (row.tagName === "DIV") expect([...row.children].every((c) => c.tagName === "DT" || c.tagName === "DD"), row.outerHTML.slice(0, 160)).toBe(true);
+      }
+    }
+  });
   it("shows the seven cards in the owner's order, under the page header with the '?'", () => {
     render(<SettingsV6 {...props()} />);
     expect(screen.getByRole("heading", { level: 1, name: "Settings" })).toBeInTheDocument();

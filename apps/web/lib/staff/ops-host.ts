@@ -11,7 +11,8 @@ export function opsHost(value: string | undefined = process.env.OPS_HOST): strin
 /** The host the browser used: `x-forwarded-host` (our Cloudflare Worker), else `host` (the same reading as lib/seo/index-rule.ts, without its server-only import). */
 export const hostOf = (h: { get(name: string): string | null }): string | null => (h.get("x-forwarded-host") ?? h.get("host"))?.split(",")[0]?.trim() ?? null;
 
-const OPS_PATHS = [/^\/staff(\/|$)/, /^\/login(\/|$)/, /^\/auth(\/|$)/, /^\/app\/security(\/|$)/, /^\/app\/session$/, /^\/[^/]+\.[a-z0-9]{2,12}$/i];
+// + the service worker's offline pages and the app icons (public/offline, public/icons: sw.js and the manifest load them on every host), and the two legal pages the sign-in page links to (16 Dec 2026: they were 404s on the ops host)
+const OPS_PATHS = [/^\/staff(\/|$)/, /^\/login(\/|$)/, /^\/auth(\/|$)/, /^\/app\/security(\/|$)/, /^\/app\/session$/, /^\/[^/]+\.[a-z0-9]{2,12}$/i, /^\/(offline|icons)\/[^/]+\.[a-z0-9]{2,12}$/i, /^\/(privacy|terms)$/];
 
 /** Is this request on the ops host? */
 export const isOpsHost = (host: string | null, ops: string | null = opsHost()): boolean => ops !== null && (host ?? "").toLowerCase().split(":")[0] === ops;

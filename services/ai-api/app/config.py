@@ -556,7 +556,10 @@ class Settings(BaseSettings):
     # Manager: sme-google-places-api-key, the owner's step); elsewhere it falls back to the
     # fixture. The cost per search is an ESTIMATE in paise.
     # The key is the one setting below (google_places_api_key), shared with the web-search lane.
-    lead_finder: str = "fixture"
+    # DEFAULT OFF (16 Dec 2026): a missing setting must never show invented businesses to
+    # customers; staging, demos and tests ask for `fixture` or `places` explicitly. In
+    # production `fixture` is refused (app/main.py).
+    lead_finder: str = "off"
     lead_finder_places_cost_paise: int = 300
     # Google Places route 1 (owner, 12 Nov 2026) without a key or a cost: invented businesses
     # in Google shape, only where the real-data gate is open. ON in staging, OFF in production.

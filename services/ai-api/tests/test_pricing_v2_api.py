@@ -104,13 +104,42 @@ def test_the_catalogue_is_the_owners_prices_with_their_words() -> None:
     assert world().get("/v1/pricing").status_code == 401
 
 
-def test_the_free_start_is_the_owners_and_says_once() -> None:
-    client = world()
-    first = client.post(f"{URL}/free-start", headers=auth("a_owner")).json()
-    assert first == {"granted": True, "reason": None, "balance_paise": 5000, "balance_text": "₹50"}
-    again = client.post(f"{URL}/free-start", headers=auth("a_owner")).json()
-    assert again["granted"] is False and again["reason"] == "already_granted"
+class FakeClaim:
+    """The sign-up claim (public.signup_trial_claim) as the route sees it: every check lives behind it."""
+
+    def __init__(self, out: dict[str, Any]) -> None:
+        self.out = out
+        self.calls: list[tuple[uuid.UUID, str | None]] = []
+
+    def claim(self, token: str, tenant_id: uuid.UUID, ip: str | None = None) -> dict[str, Any]:
+        self.calls.append((tenant_id, ip))
+        return self.out
+
+
+def world_with_claim(claim: FakeClaim | None, **balance: Any) -> Any:
+    client, _ = make_client(pricing=PricingService(cast(Any, FakeRepo(**balance))), signup=claim)
+    return client
+
+
+def test_the_free_start_route_goes_through_the_signup_claim_and_never_grants_on_its_own() -> None:
+    """16 Dec 2026 (money): the route used to call the grant as the server account with no phone, giving any Owner the full amount and skipping the e-mail, consent, blocked-domain, once-per-person and cap checks."""
+    ok = FakeClaim({"granted": True, "reason": None, "balance_paise": 3000})
+    client = world_with_claim(ok)
+    assert client.post(f"{URL}/free-start", headers=auth("a_owner")).json() == {"granted": True, "reason": None, "balance_paise": 3000, "balance_text": "₹30"}
+    assert len(ok.calls) == 1 and ok.calls[0][1] is None
     assert client.post(f"{URL}/free-start", headers=auth("a_admin")).status_code == 403
+    for reason in ("phone_not_verified", "email_unconfirmed", "consent_missing", "daily_cap", "closed", "email_used", "already_granted"):
+        refused = FakeClaim({"granted": False, "reason": reason, "balance_paise": None})
+        got = world_with_claim(refused, balance_paise=0).post(f"{URL}/free-start", headers=auth("a_owner")).json()
+        assert got["granted"] is False and got["reason"] == reason, reason
+
+
+def test_without_a_signup_claim_the_free_start_route_grants_nothing() -> None:
+    """An Owner token cannot get the phone-checked amount without a verified phone: the only way to money here is the claim, which refuses with phone_not_verified; with no claim on the system the route is a 404, never a grant."""
+    repo = FakeRepo()
+    client, _ = make_client(pricing=PricingService(cast(Any, repo)), signup=None)
+    assert client.post(f"{URL}/free-start", headers=auth("a_owner")).status_code == 404
+    assert not getattr(repo, "free_started", False)
 
 
 @pytest.mark.parametrize(("calls", "avg", "cost", "minutes"), [(10, 2.0, 10000, 20.0), (10, 0.3, 2500, 5.0), (4, 1.1, 3000, 6.0)])
