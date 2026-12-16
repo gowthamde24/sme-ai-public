@@ -14,7 +14,7 @@ import httpx
 import pytest
 
 from app.billing.cashfree import CashfreeBilling, _paise, _rupees
-from app.billing.errors import NotSupportedError
+from app.billing.errors import NotSupportedError, RefundPendingError
 from app.billing.provider import OrderRequest, build_provider
 from app.billing.razorpay import WebhookRejected
 from app.config import Settings
@@ -139,7 +139,9 @@ def test_signed_but_not_ours_is_quietly_ignored() -> None:
 
 def test_a_refund_is_made_on_the_order_with_our_key_as_its_id() -> None:
     p, cf = provider()
-    assert p.refund_payment("cf_order1234.5551234", 15000, "idem:key/1") == "7771"
+    with pytest.raises(RefundPendingError) as pending:   # Cashfree answers PENDING to a new standard refund: accepted, not final (16 Dec 2026: no longer booked as done)
+        p.refund_payment("cf_order1234.5551234", 15000, "idem:key/1")
+    assert pending.value.provider_ref == "7771"
     method, path, body = cf.calls[-1]
     assert (method, path) == ("POST", "/pg/orders/cf_order1234/refunds") and body["refund_amount"] == "150.00" and body["refund_id"] == "idemkey1"
     for bad in ("nodot", "cf_order1234.abc", "a.b.c"):

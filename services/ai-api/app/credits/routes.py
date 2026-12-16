@@ -9,7 +9,8 @@
   GET  /v1/tenants/{t}/billing/credits/statement                  every addition and deduction with the balance after each (Owner, Admin)
   GET  /v1/tenants/{t}/billing/gst-invoices/{number}              one GST invoice or credit note in full (a number like S19-2627-000001: 26-27 is the financial year) (Owner, Admin)
   POST /v1/tenants/{t}/billing/gst-invoices/{number}/email        mails that invoice to the signed-in person's own address -> {sent}; 503 mail_unavailable when no sender is set (Owner, Admin)
-  POST /v1/admin/businesses/{t}/topups/{order}/refund             Stack19 staff (owner, finance): refund the UNUSED part of a top-up; needs a reason, a fresh authenticator code and an idempotency key
+  POST /v1/admin/businesses/{t}/topups/{order}/refund             Stack19 staff (owner, finance): refund the UNUSED part of a top-up; needs a reason and an idempotency key (the per-action authenticator code is off since 14 Dec). Answers done, pending (the bank has not finished: no credit note yet), or 502 declined / unconfirmed
+  GET  /v1/admin/businesses/{t}/topups?limit=20                   Stack19 staff (owner, finance; logged): the business's top-ups with what a refund would send back and the state of any refund; a refund the provider has not finished is asked about and settled first (docs/contracts/admin-topups-refund.md)
 NOTE: no `from __future__ import annotations` here (request models are attached at registration time)."""
 
 import logging
@@ -26,6 +27,7 @@ from app.businessprofile.routes import require_billing_state
 from app.credits import invoice_pdf
 from app.credits.errors import AlreadyRefundedError, NotAPaidTopupError, NothingUnusedError
 from app.credits.models import (
+    AdminTopupsOut,
     InvoiceDetailOut,
     InvoiceMailOut,
     RefundIn,
@@ -159,10 +161,22 @@ def email_invoice(number: Annotated[str, Path(pattern=r"^(S19|C19)-[0-9]{4}-[0-9
         return InvoiceMailOut(sent=False)
 
 
+@admin_router.get("/businesses/{tenant_id}/topups", response_model=AdminTopupsOut)
+def admin_topups(tenant_id: uuid.UUID, principal: PrincipalDep, runtime: RuntimeDep, limit: Annotated[int, Query(ge=1, le=100)] = 20) -> AdminTopupsOut:
+    """Owner and finance staff only; each look is in the staff log. Newest first. `refundable_paise` is what the refund would send back now (the same sum the refund uses)."""
+    if runtime.admin is None:
+        raise not_found()
+    service = _service(runtime)
+    try:
+        return _guard(lambda: service.topups(principal.token, tenant_id, limit))
+    except NotSupportedError:
+        raise _unavailable() from None
+
+
 @admin_router.post("/businesses/{tenant_id}/topups/{order_id}/refund", response_model=RefundOut)
 def refund_topup(tenant_id: uuid.UUID, order_id: OrderId, body: RefundIn, principal: PrincipalDep, runtime: RuntimeDep) -> RefundOut:
     """Owner and finance staff only. Refunds the UNUSED part of one paid top-up (the unused balance plus its share of the GST) to the customer's payment method, takes it out of the balance and issues a credit note.
-    Needs a reason in words, a fresh authenticator code (403 `second_confirm_required`) and an idempotency key. Audited. 409 `refund_nothing_unused` / `refund_already_done`; 502 `refund_declined` (nothing changed) or `refund_unconfirmed` (do NOT retry: check with Razorpay)."""
+    Needs a reason in words and an idempotency key. A fresh authenticator code (403 `second_confirm_required`) is asked only while `admin.step_up_settings.required` is true; since 14 Dec 2026 it is false (the code is asked at sign-in only). Audited. 409 `refund_nothing_unused` / `refund_already_done`; 502 `refund_declined` (nothing changed) or `refund_unconfirmed` (do NOT retry: check the payment at the provider, named in the sentence: Cashfree in production)."""
     if runtime.admin is None:
         raise not_found()
     service = _service(runtime)
@@ -175,8 +189,8 @@ def refund_topup(tenant_id: uuid.UUID, order_id: OrderId, body: RefundIn, princi
     except NotAPaidTopupError:
         raise ApiError(404, "refund_not_a_topup", "That is not a paid top-up of this business.") from None
     except RefundDeclinedError:
-        raise ApiError(502, "refund_declined", "The payment provider did not refund. Nothing changed: the balance is back.") from None
+        raise ApiError(502, "refund_declined", f"{service.provider_label()} did not refund. Nothing changed: the balance is back.") from None
     except RefundUnconfirmedError:
-        raise ApiError(502, "refund_unconfirmed", "The refund was asked for but not confirmed. Do not repeat it: check the payment at Razorpay first. The unused balance stays taken out until you do.") from None
+        raise ApiError(502, "refund_unconfirmed", f"The refund was asked for but not confirmed. Do not repeat it: check the payment at {service.provider_label()} first. The unused balance stays taken out until you do.") from None
     except NotSupportedError:
         raise _unavailable() from None
