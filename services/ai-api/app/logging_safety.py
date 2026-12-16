@@ -254,6 +254,8 @@ ROUTE_WORDS = frozenset(
         "signup-settings",
         # "tell me when mobile numbers are available" (16 Dec 2026)
         "stock-alert",
+        "provider-expiries",
+        "stock",
         # support asks to look (16 Dec 2026)
         "access-request", "allow", "decline",
         # the Chats composer queue (19 Nov 2026)
