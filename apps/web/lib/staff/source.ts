@@ -1,7 +1,7 @@
 import { ApiAuthError, ApiContractError, ApiRequestError } from "@/lib/api/client";
 import type { ScreenMode } from "@/lib/screens/flag";
 
-import { type InvoiceQuery, apiByEmail, apiCreditNote, apiInvoices, apiContacts, apiEarlyAccess, apiPaymentsCheck, apiAccess, apiAssign, apiBusinesses, apiBusinessView, apiGoodwill, apiMe, apiOverview, apiPause, apiReply, apiResume, apiSearch, apiThread, apiTicketStatus, apiTickets, apiUnmask } from "./api";
+import { type InvoiceQuery, apiByEmail, apiCreditNote, apiInvoices, apiContacts, apiEarlyAccess, apiPaymentsCheck, apiAccess, apiAccessRequest, apiAssign, apiBusinesses, apiBusinessView, apiGoodwill, apiMe, apiOverview, apiPause, apiReply, apiResume, apiSearch, apiThread, apiTicketStatus, apiTickets, apiUnmask } from "./api";
 import { SAMPLE_CONTACTS_JSON, parseContacts, type ContactRequest } from "./contacts";
 import { SAMPLE_EARLY_ACCESS_JSON, parseEarlyAccess, type EarlyAccessPage } from "./early-access";
 import { type CreditNoteDone, type PaymentsChecked, type Register, parseCreditNote, parsePaymentsChecked, parseRegister } from "./invoices";
@@ -9,7 +9,7 @@ import { registerJson, sampleInvoice } from "./invoice-fixtures";
 import { type MockJar, cookieJar, mockBody } from "./mock-state";
 import { REASONS } from "./reasons";
 import { type MockState, accessJson, businessById, businessesJson, businessWith, meJson, overviewJson, searchJson, supportViewJson, threadJson, ticketIndex, ticketsJson, unmaskedJson } from "./staff-fixtures";
-import { type AccessGrant, type BusinessList, type BusinessRow, type GoodwillResult, type Overview, type SearchResults, type StaffMe, type StaffRole, type SupportView, type TicketList, type TicketStatus, type TicketThread, type Unmasked, STAFF_ROLES, parseAccess, parseBusinessList, parseBusinessRow, parseGoodwill, parseMe, parseOverview, parseSearch, parseSupportView, parseThread, parseTicketList, parseUnmasked } from "./types";
+import { type AccessAsk, type AccessGrant, type BusinessList, type BusinessRow, type GoodwillResult, type Overview, type SearchResults, type StaffMe, type StaffRole, type SupportView, type TicketList, type TicketStatus, type TicketThread, type Unmasked, STAFF_ROLES, parseAccess, parseAccessAsk, parseBusinessList, parseBusinessRow, parseGoodwill, parseMe, parseOverview, parseSearch, parseSupportView, parseThread, parseTicketList, parseUnmasked } from "./types";
 
 /**
  * Where the staff console's data comes from: C1's admin API (`STAFF_CONSOLE=1`) or a fixed made-up sample (`mock`, role from `?role=`). One door for the layout, the pages and the actions, with ONE way to say what went wrong, so every screen
@@ -127,6 +127,8 @@ export interface Source {
   search(q: string): Promise<Result<SearchResults>>;
   access(tenantId: string, reasonCode: string, reasonText: string | null): Promise<Result<AccessGrant>>;
   view(tenantId: string, accessId: string): Promise<Result<SupportView>>;
+  /** Ask the business's Owner for a support visit (docs/contracts/support-visit-requests.md). */
+  askOwner(tenantId: string, reasonText: string): Promise<Result<AccessAsk>>;
   tickets(status: TicketStatus | "active"): Promise<Result<TicketList>>;
   thread(id: string): Promise<Result<TicketThread>>;
   reply(id: string, body: string, kind: "reply" | "note"): Promise<Result<TicketThread>>;
@@ -155,6 +157,7 @@ export function makeSource(mode: Exclude<ScreenMode, "off">, token: string, role
       search: (q) => attempt(async () => withByEmail(await apiSearch(token, q), q.includes("@") ? await apiByEmail(token, q).catch(() => []) : [])),
       access: (tenantId, code, text) => attempt(() => apiAccess(token, tenantId, code, text)),
       view: (tenantId, accessId) => attempt(() => apiBusinessView(token, tenantId, accessId)),
+      askOwner: (tenantId, text) => attempt(() => apiAccessRequest(token, tenantId, text)),
       tickets: (status) => attempt(() => apiTickets(token, status)),
       thread: (id) => attempt(() => apiThread(token, id)),
       reply: (id, body, kind) => attempt(() => apiReply(token, id, body, kind)),
@@ -208,6 +211,14 @@ export function makeSource(mode: Exclude<ScreenMode, "off">, token: string, role
         const json = accessId.startsWith("mock-access-") ? supportViewJson(tenantId, now(), await jar.read()) : null;
         if (!json) throw new ApiRequestError(403, "access_required", "Open the business first.");
         return parseSupportView(json);
+      }),
+    askOwner: (tenantId, text) =>
+      attempt(async () => {
+        supportish();
+        businessOrThrow(tenantId);
+        if (text.trim().length < 3 || text.trim().length > 300) throw new ApiRequestError(422, "reason_required", "A reason is required.");
+        const at = now();
+        return parseAccessAsk({ requested: true, reason: null, id: `mock-ask-${tenantId}`, state: "open", created_at: at.toISOString(), expires_at: new Date(at.getTime() + 86_400_000).toISOString() });
       }),
     tickets: (status) =>
       attempt(async () => {

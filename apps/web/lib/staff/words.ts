@@ -223,3 +223,22 @@ export const TEXT = {
   ownerOkTitle: "The business owner must approve support access first",
   ownerOkBody: "This business asked to approve each support visit. Ask the owner to approve, then open it again.",
 } as const;
+
+/** "Ask the owner" (docs/contracts/support-visit-requests.md, 16 Dec 2026). Times come in already written in India time. */
+export const ASK = {
+  button: "Ask the owner",
+  intro: "The owner gets your request on Today and in Settings > Privacy, with your reason. Nothing opens until they allow it.",
+  note: "Why do you need to look? (the owner reads this)",
+  sayWhat: "Say what for, in 3 to 300 characters. The owner reads it.",
+  notRequired: "This business does not need to be asked. Open it with a reason as usual.",
+  asked: (endsAt: string) => `Asked. The owner sees it on Today and in Settings > Privacy. It ends by itself at ${endsAt} India time. After they allow, open the business again (30 minutes).`,
+  again: (askedAt: string) => `You already asked: this is the same open request (asked ${askedAt} India time).`,
+  fail: {
+    reason_required: "Say what for, in 3 to 300 characters. The owner reads it.",
+    no_access: "You do not have access to ask for this business.",
+    not_found: "This business was not found, or asking the owner is not switched on yet.",
+    signed_out: "Your staff session ended. Sign in again, then ask.",
+    invalid: "Could not ask the owner. Try again.",
+    unavailable: "Could not ask the owner. Try again.",
+  } as Partial<Record<string, string>> & { unavailable: string },
+} as const;

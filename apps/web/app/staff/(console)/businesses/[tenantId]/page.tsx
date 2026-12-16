@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
+import { AskOwner } from "@/components/v2/app/staff/AskOwner";
 import { BusinessControls } from "@/components/v2/app/staff/BusinessControls";
 import { HealthStrip, Timeline, WhyNotAnswering } from "@/components/v2/app/staff/Business360";
 import { BusinessNotes } from "@/components/v2/app/staff/BusinessNotes";
@@ -20,7 +21,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * The read-only support view of one business. It is reached only through the reason box (`POST /v1/admin/access`, then `?access=<access_id>`): without a valid access the API says 403 access_required and this page says to open the business from the Overview.
- * 409 owner_ok_required (the business wants its owner's OK first) has its own plain sentence. Never an edit control.
+ * 409 owner_ok_required (the business wants its owner's OK first) has its own plain sentence and "Ask the owner" (a support-visit request with a reason). Never an edit control.
  */
 export default async function SupportViewPage({ params, searchParams }: PageProps<"/staff/businesses/[tenantId]">) {
   const state = await loadStaff();
@@ -35,7 +36,13 @@ export default async function SupportViewPage({ params, searchParams }: PageProp
   const view = await source.view(tenantId, accessId);
   if (!view.ok) {
     if (view.failure === "signed_out") redirect("/staff/signed-out");
-    if (view.failure === "owner_ok_required") return <InlineScreen title={TEXT.ownerOkTitle} body={TEXT.ownerOkBody} keep={keep} />;
+    if (view.failure === "owner_ok_required")
+      return (
+        <>
+          <InlineScreen title={TEXT.ownerOkTitle} body={TEXT.ownerOkBody} keep={keep} />
+          <section className="sc-card sc-pad" data-part="ask-owner-card"><AskOwner tenantId={tenantId} reason={null} /></section>
+        </>
+      );
     if (view.failure === "no_access") return <InlineScreen title={TEXT.noAccessTitle} body={TEXT.noAccessBody} keep={keep} />;
     if (view.failure === "access_required") return <InlineScreen title={TEXT.accessRequiredTitle} body={TEXT.accessRequiredBody} keep={keep} />;
     return <InlineScreen title={TEXT.unavailableTitle} body={TEXT.unavailableBody} keep={keep} />;

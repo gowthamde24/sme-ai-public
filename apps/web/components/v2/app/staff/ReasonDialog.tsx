@@ -3,18 +3,21 @@
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 
 import { openAccessAction } from "@/app/staff/actions";
-import { NOTE_MAX, REASONS, reasonProblem } from "@/lib/staff/reasons";
+import { NOTE_MAX, REASONS, askReasonOf, reasonProblem } from "@/lib/staff/reasons";
 import { TEXT } from "@/lib/staff/words";
+
+import { AskOwner } from "./AskOwner";
 
 /**
  * The reason box: opening a business (a read-only support view) first asks WHY. A reason is chosen (no default), "Something else" must say what (3 to 300 characters), and only then is `POST /v1/admin/access` asked; the answer opens the support view.
- * Inline words for the refusals: no reason chosen (422 reason_required), the business wants its owner's OK first (409 owner_ok_required), no access (403). A staff session that ended (401) goes to its own plain page. Esc and Cancel close it.
+ * Inline words for the refusals: no reason chosen (422 reason_required), the business wants its owner's OK first (409 owner_ok_required: then "Ask the owner" sends the same reason as a support-visit request), no access (403). A staff session that ended (401) goes to its own plain page. Esc and Cancel close it.
  */
 export function ReasonDialog({ tenantId, name, onClose, prefill }: { tenantId: string; name: string; onClose: () => void; /** a ticket's reason, ready to send (staff may change it) */ prefill?: { code: string; text: string } | null }) {
   const id = useId();
   const [code, setCode] = useState(prefill?.code ?? "");
   const [note, setNote] = useState(prefill?.text ?? "");
   const [error, setError] = useState<string | null>(null);
+  const [needsOwner, setNeedsOwner] = useState(false);
   const [pending, start] = useTransition();
   const first = useRef<HTMLInputElement>(null);
 
@@ -45,6 +48,7 @@ export function ReasonDialog({ tenantId, name, onClose, prefill }: { tenantId: s
         window.location.assign("/staff/signed-out");
         return;
       }
+      if (answer.failure === "owner_ok_required") setNeedsOwner(true);
       setError(answer.failure === "reason_required" ? (code === "other" ? TEXT.reasonSayWhat : TEXT.reasonChoose) : answer.failure === "owner_ok_required" ? TEXT.reasonOwnerOk : answer.failure === "no_access" ? TEXT.reasonNoAccess : TEXT.reasonFailed);
     });
   }
@@ -68,6 +72,7 @@ export function ReasonDialog({ tenantId, name, onClose, prefill }: { tenantId: s
           <textarea value={note} maxLength={NOTE_MAX} onChange={(e) => { setNote(e.target.value); setError(null); }} aria-describedby={error ? `${id}-e` : undefined} />
         </label>
         {error ? <p id={`${id}-e`} role="alert" className="sc-err">{error}</p> : null}
+        {needsOwner ? <AskOwner tenantId={tenantId} reason={askReasonOf(code, note)} /> : null}
         <div className="sc-actions">
           <button type="button" className="sc-btn" onClick={onClose}>{TEXT.reasonCancel}</button>
           <button type="submit" className="sc-btn sc-primary" disabled={pending}>{TEXT.reasonOpen}</button>
