@@ -313,12 +313,31 @@ def test_the_shop_owners_switch_is_the_owners_alone() -> None:
     assert ("support_set", True) in repo.calls
 
 
+def test_the_overview_shows_a_stopped_worker_on_the_top_bar_even_when_its_alert_was_acknowledged() -> None:
+    repo = FakeAdmin()
+    stale = {"id": str(uuid.UUID(int=78)), "kind": "worker_stale", "severity": "warn", "title": "The background worker has stopped", "detail": "The worker last reported 42 minutes ago.",
+             "created_at": NOW.isoformat(), "acknowledged": True}
+    base = repo.alerts_list
+
+    def alerts(token: str, include_acknowledged: bool) -> dict[str, Any]:
+        out = base(token, include_acknowledged)
+        return {"items": [*out["items"], stale]}
+
+    repo.alerts_list = alerts  # type: ignore[method-assign]
+    client, _ = make_client(admin=AdminService(repo, "staging"))  # type: ignore[arg-type]
+    o = client.get("/v1/admin/overview", headers=auth("a_owner")).json()
+    assert o["badges"]["worker_stopped"] is True and o["badges"]["alerts_open"] == 1
+    worker = [c for c in o["health"]["components"] if c["key"] == "worker"]
+    assert worker == [{"key": "worker", "label": "Background worker", "state": "down", "note": "The worker last reported 42 minutes ago."}]
+    assert o["health"]["issues"] == 1   # the fake database counts none; the stopped worker is one
+
+
 def test_the_overview_is_one_call_with_rupee_text_and_the_environment_tag() -> None:
     repo = FakeAdmin()
     client, _ = make_client(admin=AdminService(repo, "staging"))  # type: ignore[arg-type]
     o = client.get("/v1/admin/overview", headers=auth("a_owner")).json()
     assert o["environment"] == {"key": "staging", "label": "Staging · test data"} and o["role"] == "owner"
-    assert o["badges"] == {"businesses": 128, "support_open": 7, "health_issues": 2, "compliance_open": 3, "alerts_open": 1}
+    assert o["badges"] == {"businesses": 128, "support_open": 7, "health_issues": 2, "compliance_open": 3, "alerts_open": 1, "worker_stopped": False}
     assert o["kpis"]["mrr"] == {"paise": 24180000, "text": "₹2,41,800", "change_percent": None}
     assert o["kpis"]["active_businesses"] == {"count": 128, "added_this_week": 9, "on_free_start": 14} and o["kpis"]["calls_today"] == {"count": 3412, "connected_percent": 98.6}
     assert o["kpis"]["gross_margin"]["percent"] == 41.0 and o["kpis"]["gross_margin"]["cost_text"] == "₹83,900"

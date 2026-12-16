@@ -34,6 +34,7 @@ import { promoAnswerOf } from "@/lib/billing/promo";
 import { saveBillingAddressAction } from "./billing-address-actions";
 import { cancelPlanAction, confirmPlanAction, confirmTopupAction, createFirstPlanOrderAction, startPlanAction, createPlanOrderAction, createTopupAction, failTopupAction, loadStatementAction, loadStatementRangeAction, checkPaymentsAction } from "./credits-actions";
 import { siteLaunched } from "@/lib/launch/launch";
+import { readBalance } from "@/lib/balance/source";
 
 export const dynamic = "force-dynamic";
 
@@ -68,6 +69,8 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
     const launched = await siteLaunched();
     return (<main className={pageMain} lang={lang}><PageTop title={t(launched ? "ea.soon.title" : "ea.title")} sub={t(launched ? "ea.soon.body" : "ea.body")} />{promo}</main>);
   }
+  // a billing-exempt workspace (plan early_access, lib/balance/source.ts) never pays: the calm early-access page, no balance, no Add credits, no plan to pick
+  if ((await readBalance(user.accessToken, tenantId).catch(() => null))?.exempt) return (<main className={pageMain} lang={lang}><PageTop title={t("ea.title")} sub={t("ea.body")} />{promo}</main>);
   const base = `/app/tenants/${tenantId}`;
   // "How paying works" promises paying only once payments are open (the API's checkout_ready; planner, 14 Dec 2026): any doubt is "not yet"
   const payableNow = async (): Promise<boolean> => {

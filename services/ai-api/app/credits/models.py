@@ -42,6 +42,7 @@ class TopupOptionsOut(_Out):
 
 class TopupOrderIn(_Out):
     amount_rupees: Annotated[int, Field(ge=MIN_RUPEES, le=MAX_RUPEES, strict=True)]   # the amount added to the balance, before GST
+    payer_phone: Annotated[str, Field(pattern=r"^[+0-9 -]{10,16}$")] | None = None   # optional: the payer's own Indian mobile for the payment page; passed on, never stored or logged
 
 
 class TopupOrderOut(_Out):

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { lazy, Suspense, useActionState, useState } from "react";
 
 import { PasswordField } from "@/components/v2/auth/PasswordField";
+import { useTokenWait } from "@/components/v2/controls/token-wait";
 import { authAlert, authField, authForm, authLabel, authLink, authNotice, authRow, authSubmit } from "@/components/v2/auth/ui";
 
 import { type AuthFormState, signIn } from "./actions";
@@ -17,6 +18,8 @@ export function LoginForm({ next, notice, turnstile = null, always = false, word
     undefined,
   );
   const [tries, setTries] = useState(0);
+  const box = Boolean(turnstile && (always || state?.check));
+  const hold = useTokenWait(box);
   const [lastState, setLastState] = useState(state);
   if (state !== lastState) {
     setLastState(state);
@@ -24,7 +27,7 @@ export function LoginForm({ next, notice, turnstile = null, always = false, word
   }
 
   return (
-    <form className={authForm} action={action}>
+    <form className={authForm} action={action} onSubmit={hold.onSubmit}>
       <input type="hidden" name="next" value={next} />
       {notice && <p role="status" className={authNotice}>{notice}</p>}
       <label htmlFor="email" className={authLabel}>{words.email}</label>
@@ -53,13 +56,13 @@ export function LoginForm({ next, notice, turnstile = null, always = false, word
           {state.error}
         </p>
       )}
-      {turnstile && (always || state?.check) ? (
+      {turnstile && box ? (
         <Suspense fallback={<div className="min-h-[65px]" />}>
-          <Turnstile siteKey={turnstile} lang="en" onToken={() => undefined} again={tries} />
+          <Turnstile siteKey={turnstile} lang="en" onToken={hold.onToken} again={tries} />
         </Suspense>
       ) : null}
       <div className={authRow}>
-        <button type="submit" disabled={pending} className={authSubmit}>
+        <button type="submit" disabled={pending || hold.holding} className={authSubmit}>
           {words.submit}
         </button>
         <Link href="/auth/forgot" className={authLink}>

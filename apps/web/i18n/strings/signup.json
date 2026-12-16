@@ -1280,6 +1280,17 @@
    "kn": "draft"
   }
  },
+ "checkemail.body.bounced": {
+  "en": "We tried to send you a link to finish creating your account.",
+  "te": "అకౌంట్ సృష్టి పూర్తి చేయడానికి మీకు ఒక లింక్ పంపడానికి ప్రయత్నించాం.",
+  "hi": "हमने अकाउंट बनाना पूरा करने के लिए आपको एक लिंक भेजने की कोशिश की।",
+  "kn": "ಅಕೌಂಟ್ ರಚನೆ ಮುಗಿಸಲು ನಿಮಗೆ ಒಂದು ಲಿಂಕ್ ಕಳುಹಿಸಲು ಪ್ರಯತ್ನಿಸಿದೆವು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "checkemail.delayed": {
   "en": "The email is taking longer than usual. You can ask for it again.",
   "te": "ఈమెయిల్ రావడానికి మామూలు కంటే ఎక్కువ సమయం పడుతోంది. మళ్లీ అడగవచ్చు.",

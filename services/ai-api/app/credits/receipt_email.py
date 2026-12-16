@@ -17,6 +17,7 @@ from typing import Any, Protocol
 
 from app.billing.mail import ACCENT, LOGO_URL, Email, EmailSender
 from app.credits import invoice_pdf
+from app.credits.india_time import india_day
 from app.credits.models import InvoiceDetailOut
 from app.credits.service import invoice_out
 from app.tenancy.repository import RepositoryError
@@ -58,7 +59,7 @@ def _key(tenant_id: str, number: str, *content: str) -> str:
 
 def _text(inv: InvoiceDetailOut, link: str | None, support_email: str | None) -> str:
     paid = inv.kind != "credit_note"
-    out = [f"{'Paid' if paid else 'Credit note'} {inv.total_text}", f"{inv.title} {inv.number}, dated {inv.issued_at.date().isoformat()}", ""]
+    out = [f"{'Paid' if paid else 'Credit note'} {inv.total_text}", f"{inv.title} {inv.number}, dated {india_day(inv.issued_at).isoformat()}", ""]
     if inv.seller and inv.seller.legal_name:
         out += ["From: " + ", ".join(x for x in ("Stack19", inv.seller.legal_name, *inv.seller.address_lines) if x)]
         for k, v in (("GSTIN", inv.seller.gstin), ("PAN", inv.seller.pan)):
@@ -90,7 +91,7 @@ def _text(inv: InvoiceDetailOut, link: str | None, support_email: str | None) ->
         how = _how(inv)
         out += ["", f"Payment: {how}" if how else "Payment", f"Reference: {short_reference(inv)}"]
         if inv.payment.paid_at is not None:
-            out.append(f"Paid on: {inv.payment.paid_at.date().isoformat()}")
+            out.append(f"Paid on: {india_day(inv.payment.paid_at).isoformat()}")
     if inv.document == "draft":
         out += ["", "This is not yet a tax invoice: the seller's company details are still to be entered. We will send the final invoice when they are."]
     if link:
@@ -141,7 +142,7 @@ def _html(inv: InvoiceDetailOut, link: str | None, support_email: str | None) ->
         f'<span style="font-size:22px;font-weight:bold;vertical-align:middle;margin-left:6px;color:{INK};">Stack19</span><div style="margin-top:10px;">{seller_html}</div></td>'
         f'<td align="right" style="padding:0 0 18px 0;vertical-align:top;"><div style="font-size:22px;font-weight:bold;color:{INK};">{e(inv.title)}</div>'
         f'<div style="font-family:Menlo,Consolas,monospace;font-size:14px;color:{INK};margin-top:2px;">{e(inv.number)}</div>'
-        f'{_p(inv.issued_at.date().strftime("%d %b %Y"))}{mark}</td></tr>'
+        f'{_p(india_day(inv.issued_at).strftime("%d %b %Y"))}{mark}</td></tr>'
     )
     headline = "Paid" if paid else ("Credit note" if inv.kind == "credit_note" else "Amount")
     summary = (
@@ -192,7 +193,7 @@ def _html(inv: InvoiceDetailOut, link: str | None, support_email: str | None) ->
     pay = ""
     if inv.payment is not None:
         how = _how(inv)
-        rows_pay = [("Method", how), ("Reference", short_reference(inv)), ("Paid on", inv.payment.paid_at.date().strftime("%d %b %Y") if inv.payment.paid_at else None)]
+        rows_pay = [("Method", how), ("Reference", short_reference(inv)), ("Paid on", india_day(inv.payment.paid_at).strftime("%d %b %Y") if inv.payment.paid_at else None)]
         stacked = "".join(
             f'<tr><td valign="top" style="padding:3px 16px 3px 0;font-size:13px;color:{MUTED};white-space:nowrap;">{k}</td><td valign="top" style="padding:3px 0;font-size:13px;font-weight:bold;color:{INK};white-space:nowrap;">{e(v)}</td></tr>'
             for k, v in rows_pay if v
