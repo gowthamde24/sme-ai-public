@@ -3,12 +3,16 @@
 import Link from "next/link";
 import * as React from "react";
 
+import type { NumberHistory } from "@/lib/phone-picker/history";
 import type { PlannedNumber, RenewalResult } from "@/lib/phone-picker/renewal";
 
 import { btnQuiet } from "../ui";
 
 type Words = Record<string, string | undefined>;
 const w = (words: Words, k: string, vars: Record<string, string> = {}) => Object.entries(vars).reduce((s, [a, b]) => s.replaceAll(`{${a}}`, b), words[k] ?? k);
+/** A moment (the history's times) as an Indian calendar day. */
+const day = (iso: string | null, locale: string) => (iso ? new Date(iso).toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" }) : "");
+const rupees = (paise: number) => `₹${Math.round(paise / 100).toLocaleString("en-IN")}`;
 const date = (d: string | null, locale: string) => (d ? new Date(`${d}T12:00:00+05:30`).toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" }) : "");
 
 /**
@@ -16,7 +20,7 @@ const date = (d: string | null, locale: string) => (d ? new Date(`${d}T12:00:00+
  * until the last paid day, then it is released, and nothing more is taken). An ending one: "Ends on <date>" and "Keep this number" until then. "Get another number" while one is ending
  * (up to two at once). The Owner acts; the API asks for the second factor.
  */
-export function MyNumbers({ words, numbers, canAdd, buyHref, owner, locale, renew }: { words: Words; numbers: PlannedNumber[]; canAdd: boolean; buyHref: string; owner: boolean; locale: string; renew: (id: string, on: boolean) => Promise<RenewalResult> }) {
+export function MyNumbers({ words, numbers, canAdd, buyHref, owner, locale, renew, history = {} }: { words: Words; numbers: PlannedNumber[]; canAdd: boolean; buyHref: string; owner: boolean; locale: string; renew: (id: string, on: boolean) => Promise<RenewalResult>; /** NUMBER_HISTORY: each number's history by id (none = no History section) */ history?: Record<string, NumberHistory> }) {
   const [rows, setRows] = React.useState(numbers);
   const [asking, setAsking] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
@@ -64,6 +68,7 @@ export function MyNumbers({ words, numbers, canAdd, buyHref, owner, locale, rene
               <button type="button" data-part="keep-number" disabled={busy} onClick={() => void go(n, true)} className={`${btnQuiet} mt-2`}>{w(words, "ren.keep")}</button>
             ) : null}
             {said?.id === n.id ? <p role="alert" className="m-0 mt-2 text-sm font-medium text-red-text">{said.text}</p> : null}
+            {history[n.id] ? <HistoryPart words={words} h={history[n.id]} locale={locale} /> : null}
           </li>
         ))}
       </ul>
@@ -73,5 +78,36 @@ export function MyNumbers({ words, numbers, canAdd, buyHref, owner, locale, rene
         </p>
       ) : null}
     </section>
+  );
+}
+
+/** One number's history, folded: bought on, its rent and until when it is paid, and its calls (counts only; C1's #1499). */
+function HistoryPart({ words, h, locale }: { words: Words; h: NumberHistory; locale: string }) {
+  const c = h.calls;
+  return (
+    <details data-part="number-history" className="mt-2">
+      <summary className="inline-flex min-h-11 cursor-pointer items-center text-[15px] font-semibold text-ink underline underline-offset-4">{w(words, "hist.title")}</summary>
+      <ul className="m-0 mt-1 flex list-none flex-col gap-1 p-0 text-[15px] text-muted">
+        <li data-part="bought">{w(words, "hist.bought", { date: day(h.boughtOn, locale) })}</li>
+        {h.rent ? (
+          <li data-part="rent" data-status={h.rent.status}>
+            {h.rent.status === "held"
+              ? w(words, "hist.rent.held")
+              : h.rent.status === "grace"
+                ? w(words, "hist.rent.grace", { date: day(h.rent.paidUntil, locale), grace: day(h.rent.graceUntil ?? h.rent.paidUntil, locale) })
+                : w(words, "hist.rent.active", { rent: rupees(h.rent.pricePaise), date: day(h.rent.paidUntil, locale) })}
+          </li>
+        ) : null}
+        {c.total === 0 ? (
+          <li data-part="calls">{w(words, "hist.none")}</li>
+        ) : (
+          <>
+            <li data-part="calls" className="tabular-nums">{w(words, "hist.calls", { total: String(c.total), answered: String(c.answered), last30: String(c.last30) })}</li>
+            <li data-part="calls-dir" className="tabular-nums">{w(words, "hist.calls.dir", { inbound: String(c.inbound), outbound: String(c.outbound) })}</li>
+            {c.lastAt ? <li data-part="last-call">{w(words, "hist.last", { date: day(c.lastAt, locale) })}</li> : null}
+          </>
+        )}
+      </ul>
+    </details>
   );
 }

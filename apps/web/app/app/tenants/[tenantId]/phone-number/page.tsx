@@ -27,6 +27,7 @@ import { readNumber, readOwn } from "@/lib/phone-picker/source";
 import { menuTitle } from "../menu-title";
 import { ReleaseNumber } from "@/components/v2/app/phone/ReleaseNumber";
 import { MyNumbers } from "@/components/v2/app/phone/MyNumbers";
+import { readHistories } from "@/lib/phone-picker/history";
 import { readPlan } from "@/lib/phone-picker/renewal";
 import { addLineAction, cancelLineAction, keepLineAction } from "./lines-actions";
 import { claimNumberAction, ownNumberAction, searchNumbersAction, releaseNumberAction, renewalAction, stockAlertAction } from "./picker-actions";
@@ -84,7 +85,9 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
     // NUMBER_RENEWAL (owner, 15 Dec 2026; C1's Release D): each number's renewal, "Get another number" during the overlap, the mobile stock alert; null = the page as it was
     const plan = await readPlan(user.accessToken, tenantId);
     const stockAlert = plan && (tenant.role === "owner" || tenant.role === "admin") ? { on: plan.stockAlertMobile, set: stockAlertAction.bind(null, tenantId) } : null;
-    const myNumbers = plan && plan.numbers.length > 0 ? <MyNumbers words={wordsFor(lang, ["ren.", "pick.err.", "pick.type.short."])} numbers={plan.numbers} canAdd={plan.canAdd} buyHref={`/app/tenants/${tenantId}/phone-number?buy=1`} owner={tenant.role === "owner"} locale={LOCALE[lang] ?? "en-IN"} renew={renewalAction.bind(null, tenantId)} /> : null;
+    // NUMBER_HISTORY (C1's #1499): each kept number's history (bought on, rent, calls); none = no History section
+    const history = plan ? await readHistories(user.accessToken, tenantId, plan.numbers.filter((n) => n.lifecycle !== "released").map((n) => n.id)) : {};
+    const myNumbers = plan && plan.numbers.length > 0 ? <MyNumbers history={history} words={wordsFor(lang, ["ren.", "hist.", "pick.err.", "pick.type.short."])} numbers={plan.numbers} canAdd={plan.canAdd} buyHref={`/app/tenants/${tenantId}/phone-number?buy=1`} owner={tenant.role === "owner"} locale={LOCALE[lang] ?? "en-IN"} renew={renewalAction.bind(null, tenantId)} /> : null;
     // KYC_PER_CLIENT (owner, 29 Nov 2026; C1's Model B): with the picker, the business has its OWN account. No number yet = "Get a phone number" in four steps; a number (or an account started) that is not verified yet = "Verify your business". When the API
     // does not have the part (404) or the number is verified, the picker below is drawn as it was.
     const status = kycPerClient() !== "off" ? await readStatus(user.accessToken, tenantId) : null;

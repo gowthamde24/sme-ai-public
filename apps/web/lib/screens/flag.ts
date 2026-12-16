@@ -347,4 +347,6 @@ export const connectV2Screens = (value: string | undefined = process.env.CONNECT
 export const numberRelease = (value: string | undefined = process.env.NUMBER_RELEASE): ScreenMode => screenMode(value);
 /** Renewing numbers (owner, 15 Dec 2026; C1's Release D): per number "Renews on" / "Stop renewing", "Ends on" / "Keep this number", "Get another number" during the overlap, and "Tell me when mobile numbers are available". `mock` = a made-up answer; `1` = the API; unset = the page as it was. */
 export const numberRenewal = (value: string | undefined = process.env.NUMBER_RENEWAL): ScreenMode => screenMode(value);
+/** Each number's history on Phone numbers (C1's #1499, 16 Dec 2026): bought on, rent paid until, and its calls (counts only). `mock` = a made-up history; `1` = the API; unset = not shown. */
+export const numberHistory = (value: string | undefined = process.env.NUMBER_HISTORY): ScreenMode => screenMode(value);
 export const helpScreens = (value: string | undefined = process.env.HELP_SCREENS): ScreenMode => (value === "1" ? "on" : "off");

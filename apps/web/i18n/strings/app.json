@@ -165679,6 +165679,105 @@
    "kn": "draft"
   }
  },
+ "hist.title": {
+  "en": "History",
+  "te": "హిస్టరీ",
+  "hi": "हिस्ट्री",
+  "kn": "ಹಿಸ್ಟರಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "hist.bought": {
+  "en": "Bought on {date}",
+  "te": "{date}న కొన్నారు",
+  "hi": "{date} को खरीदा",
+  "kn": "{date}ರಂದು ಖರೀದಿಸಿದ್ದು",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "hist.rent.active": {
+  "en": "Rent {rent} a month · paid until {date}",
+  "te": "నెలకు {rent} రెంట్ · {date} వరకు కట్టారు",
+  "hi": "किराया {rent} महीना · {date} तक भरा",
+  "kn": "ತಿಂಗಳಿಗೆ {rent} ರೆಂಟ್ · {date}ರವರೆಗೆ ಕಟ್ಟಿದ್ದೀರಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "hist.rent.grace": {
+  "en": "Rent due: paid until {date}. It keeps working until {grace}.",
+  "te": "రెంట్ కట్టాలి: {date} వరకు కట్టారు. {grace} వరకు పని చేస్తుంది.",
+  "hi": "किराया बाकी: {date} तक भरा था। {grace} तक चलता रहेगा।",
+  "kn": "ರೆಂಟ್ ಕಟ್ಟಬೇಕು: {date}ರವರೆಗೆ ಕಟ್ಟಿದ್ದೀರಿ. {grace}ರವರೆಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "hist.rent.held": {
+  "en": "On hold: the rent was not paid.",
+  "te": "హోల్డ్‌లో ఉంది: రెంట్ కట్టలేదు.",
+  "hi": "रोका गया: किराया नहीं भरा गया।",
+  "kn": "ಹೋಲ್ಡ್‌ನಲ್ಲಿದೆ: ರೆಂಟ್ ಕಟ್ಟಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "hist.calls": {
+  "en": "{total} calls · {answered} answered · {last30} in the last 30 days",
+  "te": "{total} కాల్స్ · {answered} ఎత్తారు · గత 30 రోజుల్లో {last30}",
+  "hi": "{total} कॉल · {answered} उठाए गए · पिछले 30 दिनों में {last30}",
+  "kn": "{total} ಕಾಲ್ಸ್ · {answered} ಉತ್ತರಿಸಲಾಗಿದೆ · ಕಳೆದ 30 ದಿನಗಳಲ್ಲಿ {last30}",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "hist.calls.dir": {
+  "en": "{inbound} incoming · {outbound} outgoing",
+  "te": "{inbound} వచ్చినవి · {outbound} చేసినవి",
+  "hi": "{inbound} आने वाले · {outbound} जाने वाले",
+  "kn": "{inbound} ಬಂದವು · {outbound} ಮಾಡಿದವು",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "hist.last": {
+  "en": "Last call {date}",
+  "te": "చివరి కాల్ {date}",
+  "hi": "आखिरी कॉल {date}",
+  "kn": "ಕೊನೆಯ ಕಾಲ್ {date}",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "hist.none": {
+  "en": "No calls yet.",
+  "te": "ఇంకా కాల్స్ లేవు.",
+  "hi": "अभी कोई कॉल नहीं।",
+  "kn": "ಇನ್ನೂ ಕಾಲ್ಸ್ ಇಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "ren.title": {
   "en": "Your numbers",
   "te": "మీ నంబర్లు",
