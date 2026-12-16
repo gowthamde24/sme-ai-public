@@ -342,6 +342,8 @@ a.sc-tklink:hover { background: var(--sc-foot); }
 [data-staff] .sc-cardhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
 [data-staff] .sc-cardhead .sc-h2 { margin: 0; }
 [data-staff] .sc-pad { padding: 16px; }
+/* the Privacy page: what the person wrote, kept as they wrote it */
+[data-staff] .sc-pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 12px; font-size: 13px; }
 [data-staff] .sc-quiet { margin: 0; font-size: 14px; }
 [data-staff] .sc-bars { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; align-items: end; height: 140px; }
 [data-staff] .sc-bar { position: relative; height: 100%; display: flex; align-items: flex-end; gap: 1px; }
