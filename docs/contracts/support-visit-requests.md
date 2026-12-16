@@ -20,3 +20,6 @@ A "Needs you" item for the Owner while a request is open: `kind: "support_asks"`
 
 ## Logs
 The ask, the yes and the no are in the workspace's own activity log (`support_access.requested`, `.approved`, `.declined`) and the ask is in the staff log. The staff log line of the ask is NOT shown to the Owner as "support viewed your account": only a real view is.
+
+## The e-mail to the Owner (16 Dec 2026, migration 998230; `SUPPORT_ASK_EMAIL`, worker, off by default)
+When a request is made, the worker e-mails the workspace Owners' CONFIRMED sign-in addresses ONCE: that Stack19 support asks to look, the staff reason (already checked clean), that nothing opens until they choose Allow (30 minutes) or Not now, that it ends by itself within a day, and a link to the workspace's Today page where the item stands. No customer data. `admin.access_requests.mailed_at` records it; `public.scheduler_support_asks_due(limit)` and `public.scheduler_support_ask_mark(request)` are the worker's only. A failed send is not marked and is retried; no confirmed address means nothing is sent and the Today item is the only notice. The web needs nothing.
