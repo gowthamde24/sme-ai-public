@@ -264,6 +264,7 @@ from app.outcomes.routes import customers_router as outcomes_customers_router
 from app.outcomes.routes import router as outcomes_router
 from app.outgoing.routes import router as outgoing_router
 from app.outreach import errors as outreach_errors
+from app.outreach.internal_routes import router as outreach_internal_router
 from app.outreach.routes import router as outreach_router
 from app.outreach.wiring import build_outreach
 from app.ownvoice import repository as own_voice_repo
@@ -759,6 +760,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
             PostgrestLeadProfileRepository(config.rest_url, config.anon_key)
         ),
         outreach=build_outreach(config.rest_url, config.anon_key),
+        outreach_dial=_outreach_dial_service(settings, config, phone_inbound),
         tasks=_tasks_service(settings, config, phone_inbound, key_ring),
         assistant_work=PostgrestWorkStore(config.rest_url, config.anon_key),
         assistant_file_reader=FileReader(LocalTools()),
@@ -1701,6 +1703,22 @@ def _support_sender(settings: Settings, blocked: Any = None) -> EmailSender | No
         return None
 
 
+def _outreach_dial_service(settings: Settings, config: AuthConfig, phone_inbound: Any) -> Any:
+    """OUTREACH_DIAL_ROUTE: the API side of the worker's speed-to-lead calls (None = 404).
+    It uses the phone service's own placer, so the gate is the one of every call."""
+    if not settings.outreach_dial_route:
+        return None
+    from app.outreach.dial_service import OutreachDialService
+
+    return OutreachDialService(
+        RpcClient(config.rest_url, config.anon_key),
+        getattr(phone_inbound, "outbound", None),
+        getattr(phone_inbound, "outbound_repo", None),
+        say_ai_for=call_greeting_lookup(config.rest_url, config.anon_key),
+        max_wait_s=float(max(30, min(int(settings.telephony_max_call_s), 300)) + 50),
+    )
+
+
 def _tasks_service(
     settings: Settings, config: AuthConfig, phone_inbound: Any, key_ring: Any = None
 ) -> TasksService:
@@ -2154,6 +2172,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(lead_profile_router)
     app.include_router(lead_intake_router)
     app.include_router(outreach_router)
+    app.include_router(outreach_internal_router)
     app.include_router(tasks_router)
     app.include_router(lead_finder_router)
     app.include_router(calls_router)

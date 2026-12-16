@@ -6,7 +6,7 @@ import logging
 
 from app.config import ConfigurationError, Settings
 from app.outreach.repository import PostgrestOutreachRepository
-from app.outreach.runner import Dialer, FakeDialer, OutreachRunner
+from app.outreach.runner import RUN_LIMIT, Dialer, FakeDialer, OutreachRunner
 from app.outreach.service import OutreachService
 
 logger = logging.getLogger("app.outreach.wiring")
@@ -27,8 +27,22 @@ def build_dialer(settings: Settings) -> Dialer | None:
             logger.error("outreach: the test dialer is not allowed here; calls wait")
             return None
         return FakeDialer()   # explicit opt-in: only deploy/staging.sh sets it; it dials nobody and answers by a table
-    raise ConfigurationError("OUTREACH_DIALER must be empty or 'fake' (no real telephony exists yet)")
+    if choice in ("voicelink", "plivo"):
+        # the real dialer (16 Dec 2026): the worker asks the API to place each call; the gate is the API's. A missing address is not a refusal to start (that would stop every other job): no dialer, the calls wait.
+        url = settings.outreach_api_url.strip()
+        if not url.startswith("https://"):
+            logger.error("outreach: OUTREACH_DIALER=%s needs OUTREACH_API_URL (https); calls wait", choice)
+            return None
+        from app.outreach.remote_dialer import RemoteDialer
+
+        return RemoteDialer(url, wait_s=float(max(30, min(int(settings.telephony_max_call_s), 300)) + 50))
+    raise ConfigurationError("OUTREACH_DIALER must be empty, 'fake' or 'voicelink'")
 
 
 def build_outreach_runner(settings: Settings, rest_url: str, anon_key: str) -> OutreachRunner:
-    return OutreachRunner(PostgrestOutreachRepository(rest_url, anon_key), build_dialer(settings))
+    from app.outreach.remote_dialer import RemoteDialer
+
+    dialer = build_dialer(settings)
+    # a dialer that blocks for the length of each call takes few items per pass; the fake one keeps the whole batch
+    limit = max(1, int(settings.outreach_calls_per_run)) if isinstance(dialer, RemoteDialer) else RUN_LIMIT
+    return OutreachRunner(PostgrestOutreachRepository(rest_url, anon_key), dialer, run_limit=limit)

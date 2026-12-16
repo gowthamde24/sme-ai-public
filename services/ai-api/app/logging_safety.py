@@ -250,6 +250,9 @@ ROUTE_WORDS = frozenset(
         "notifications", "notices", "seen", "enquiry-done", "consent-ask", "push",
         # one number's history (16 Dec 2026)
         "history",
+        # the worker asks the API to place one speed-to-lead call (16 Dec 2026)
+        "internal",
+        "dial",
         # "tell me when mobile numbers are available" (16 Dec 2026)
         "stock-alert",
         # support asks to look (16 Dec 2026)

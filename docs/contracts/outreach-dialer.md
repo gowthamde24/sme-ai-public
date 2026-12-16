@@ -1,0 +1,19 @@
+# Contract: the automatic call-back of a new lead (speed to lead, real calls; C1, 16 Dec 2026)
+
+Off by default. Nothing here places a call unless THREE switches are on together: the API's `OUTREACH_DIAL_ROUTE=true`, the worker's `OUTREACH_DIALER=voicelink` (+ `OUTREACH_API_URL`) and, as for every real call, the gate (`TELEPHONY_MODE=live`, `TELEPHONY_LIVE_CONFIRMED`, `OUTBOUND_REAL=true`).
+
+## Why the API places the call
+A call is placed where it is answered: its goal, tone and the lead's source live in the API process (`PENDING` in app/telephony/plivo_outbound.py), and the answer URL and the VoiceLink routing are the API's. The worker therefore asks the API; it holds no telephony secret and places nothing itself.
+
+## `POST /v1/internal/outreach/dial` (API; worker only)
+Auth: the registered scheduler account's token (`public.scheduler_check()`; anybody else `403`; no token `401`; route off `404`).
+Body: `{tenant_id, item_id, phone, language, lead_id?, owner_kind?}` (the database's work item from `outreach_run`; extra keys ignored).
+Answer `200`: `{result: no_answer|busy|voicemail|connected|failed, minutes, outcome|null, stop, reason|null}`. It blocks for the length of the call (at most `TELEPHONY_MAX_CALL_S` + 50 s, 80 to 350 s).
+It runs the SAME `PlivoDialer` the Lead Desk uses, so `PlivoOutbound.place` and its gate decide: consent, STOP, suppression, proof of the person's own written enquiry within 7 days, the calling window 10:00 to 21:00 IST, the workspace's own hours and holidays, the weekly limit per customer, one call at a time per number, the workspace's own KYC-verified number, billing, `OUTBOUND_REAL`, `TELEPHONY_MODE`. A refusal is `result: failed`; the closed reason is on the refused call's row (`phone_calls.refuse_reason`); the database counts the attempt and its own limits stop a retry storm.
+The speed-to-lead job (`owner_kind: "rule"`) carries the lead's source to the opening (docs/contracts: the per-source phrase).
+
+## The worker
+`OUTREACH_DIALER=voicelink` (or `plivo`, the same dialer) + `OUTREACH_API_URL=https://<the API's own address>`; without an https address no dialer is built (the calls wait; the worker still starts). `OUTREACH_CALLS_PER_RUN` (default 2) items per pass for this dialer (each blocks until its call ends); the fake dialer keeps 50. Any API failure is a `failed` call.
+
+## Kill switches
+`OUTBOUND_REAL=false` stops every outbound call at once (the route answers `failed`); `OUTREACH_DIALER=` (empty) in the worker stops the worker asking; `OUTREACH_DIAL_ROUTE=false` closes the route. A workspace's own staff pause and the complaints pause stay as before.

@@ -77,16 +77,20 @@ class OutreachTally:
 
 
 class OutreachRunner:
-    def __init__(self, repository: OutreachRepository, dialer: Dialer | None = None) -> None:
+    def __init__(self, repository: OutreachRepository, dialer: Dialer | None = None, *, run_limit: int = RUN_LIMIT) -> None:
         self._repo = repository
         self._dialer = dialer
+        self._run_limit = max(1, min(int(run_limit), RUN_LIMIT))   # a dialer that blocks for the length of a call takes few items per pass
 
     def run(self, token: str) -> OutreachTally:
         tally = OutreachTally()
         scan = self._repo.scan(token, SCAN_LIMIT)
         tally.found = int(scan.get("added") or 0)
         if self._dialer is not None:
-            work = self._repo.run(token, RUN_LIMIT)
+            use_token = getattr(self._dialer, "use_token", None)
+            if use_token is not None:
+                use_token(token)   # a dialer that asks the API to place the call speaks with the scheduler's token
+            work = self._repo.run(token, self._run_limit)
             tally.whatsapp = int(work.get("whatsapp") or 0)
             tally.paused = int(work.get("paused") or 0)
             for call in work.get("calls") or []:

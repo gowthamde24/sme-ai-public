@@ -345,6 +345,14 @@ class Settings(BaseSettings):
     # 1 Dec 2026: the test dialer writes made-up call results, so where API_ENV=production
     # (staging says so too) it also needs this second word, "allowed". Only staging sets it.
     outreach_test_dialer: str = ""
+    # 16 Dec 2026 (owner: outbound calls at launch): OUTREACH_DIALER=voicelink makes the worker ask
+    # the API to place each speed-to-lead call (the API runs the same gate as every call). The
+    # worker needs the API's own https address (OUTREACH_API_URL) and places at most
+    # OUTREACH_CALLS_PER_RUN calls per pass (each call blocks the pass until it ends). The API
+    # answers only with OUTREACH_DIAL_ROUTE=true.
+    outreach_api_url: str = ""
+    outreach_calls_per_run: int = 2
+    outreach_dial_route: bool = False
     # Job 3 step 3 (10 Nov 2026): who places the calls of an APPROVED Lead Desk task.
     # "" or "fake" = a fake that dials nobody; "plivo" = real calls through Plivo to sandbox
     # numbers only (needs TELEPHONY_OUTBOUND and the Plivo Auth ID and Token, else the fake

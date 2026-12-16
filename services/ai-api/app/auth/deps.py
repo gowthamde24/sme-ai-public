@@ -224,6 +224,8 @@ class Runtime:
     lead_profiles: LeadProfileService | None = None   # job EE: the Lead Desk list with its profile
     # job DR A3: speed to lead and approve once
     outreach: OutreachService | None = None
+    # OUTREACH_DIAL_ROUTE: the API side of the worker's speed-to-lead calls (None = 404)
+    outreach_dial: Any = None
     # job DR B1: "Ask the assistant to do it" (plan, approve once, run, report)
     tasks: TasksService | None = None
     # Lead Finder (ADR 0119): find new businesses, decide, the simulated qualifying call
