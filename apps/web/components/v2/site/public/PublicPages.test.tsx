@@ -164,23 +164,25 @@ describe("acceptable use and refunds (both approved by the owner, 30 Nov 2026)",
     const out = text(html(lang, page("acceptable-use"))) + " " + pubDict(lang)["pub.aup.meta.d"];
     expect(out).not.toMatch(/Draft for approval|ఆమోదం కోసం|अप्रूवल के लिए|ಒಪ್ಪಿಗೆಗಾಗಿ|advocate|lawyer|వకీలు|న్యాయవాది|वकील|अधिवक्ता|ವಕೀಲ/i);
   });
-  it("refunds says the owner's policy word for word, with no Draft tag and none of the old promises (30 Nov 2026; for launch, 14 Dec 2026)", () => {
+  it("refunds says the owner's policy word for word, with no Draft tag and none of the old promises (16 Dec 2026: no refund once the wallet is recharged)", () => {
     const out = html("en", page("refunds"));
     expect(out).not.toContain('data-part="draft-tag"');
     const body = out.slice(out.indexOf('data-part="refund-policy"'));
     const said = htmlText(body).replace(/&#x27;/g, "'");
     for (const line of [
-      "Payments are non-refundable: once you add credits, we don't refund them, except if we stop the service or charge you by mistake. Free credit is never refunded.",
-      "Credits you add never expire.",
-      "We will refund a payment if:",
-      "we stop the service (we refund your unused paid credits),",
-      "we charged you by mistake: you were charged twice, or you paid but the credits did not arrive,",
-      "you didn't authorise the payment, or",
-      "the law requires a refund.",
-      "Write to hello@stack19.com within 7 days of the payment. We reply within 2 working days.",
+      "Payments are non-refundable: top-ups and the credits in your wallet are not refunded.",
+      "Credits you have used (for calls, numbers or messages) are never refunded, and free-start or promo credits are never refundable.",
+      "Credits you add never expire. Credits left when an account is closed are not refunded.",
+      "We put it right only when there was a mistake, by a refund to the way you paid or by adding the credits:",
+      "you were charged twice for the same top-up,",
+      "the payment was taken but the credits were not added, or",
+      "we charged you wrongly.",
+      "We check each case against the payment record.",
+      "with the payment reference or the invoice number.",
+      "A refund reaches the way you paid as fast as the bank allows, usually in 5 to 7 working days.",
       "This doesn't limit your legal rights.",
     ]) expect(said, line).toContain(line);
-    expect(out).not.toMatch(/14 days|Unused credits|Credits never expire|Draft for approval|\bplan\b/);
+    expect(out).not.toMatch(/14 days|within 7 days|stop the service|didn't authorise|Unused credits|Credits never expire|Draft for approval|\bplan\b/);
   });
 });
 

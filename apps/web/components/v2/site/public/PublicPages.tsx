@@ -155,7 +155,7 @@ export function StatusPublic({ p, health }: { p: PubT; health?: Health }) {
   );
 }
 
-/** Refunds (the owner's policy, 30 Nov 2026; for launch, 14 Dec 2026: pay per use, unused paid credits refunded only if we stop the service or charge by mistake): the rule, the four cases in which a payment is refunded, how to ask, and that the law's rights stay. */
+/** Refunds (owner, 16 Dec 2026: no refund once the wallet is recharged; a mistake (double payment, credits not added, a wrong charge by us) is put right, checked against the payment record): the rule, the four cases in which a payment is refunded, how to ask, and that the law's rights stay. */
 function RefundPage({ t, p }: { t: SiteT; p: PubT }) {
   const v = pubVars();
   return (
@@ -164,16 +164,19 @@ function RefundPage({ t, p }: { t: SiteT; p: PubT }) {
       <PubBody>
         <div data-part="refund-policy" className="mt-4 flex flex-col gap-4 text-base leading-relaxed">
           <p className="m-0 font-semibold text-ink">{p("pub.refund.lead")}</p>
-          <p className="m-0" data-part="refund-noexpiry">{p("pub.refund.noexpiry")}</p>
+          <p className="m-0">{p("pub.refund.used")}</p>
+          <p className="m-0" data-part="refund-noexpiry">{p("pub.refund.noexpiry")} {p("pub.refund.close")}</p>
           <div>
             <p className="m-0">{p("pub.refund.when")}</p>
             <ul className="m-0 mt-2 list-disc space-y-1.5 pl-6">
-              {([1, 2, 3, 4] as const).map((i) => (
+              {([1, 2, 3] as const).map((i) => (
                 <li key={i}>{p(`pub.refund.when.${i}` as PubKey)}</li>
               ))}
             </ul>
+            <p className="m-0 mt-2">{p("pub.refund.check")}</p>
           </div>
           <p className="m-0">{p("pub.refund.end", v)}</p>
+          <p className="m-0">{p("pub.refund.bank")}</p>
           <p className="m-0">{p("pub.refund.rights")}</p>
           <div>
             <EmailAddress address={ADDRESSES.hello} words={emailWords(t)} />
