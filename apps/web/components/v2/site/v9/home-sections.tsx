@@ -342,7 +342,7 @@ export function V9Band({ t, lang, start }: { t: SiteT; lang: SiteLang; /** after
           </a>
           <p className="band9-note">{t("v9.price.free")}</p>
           <p className="band9-mail">
-            {t("v9.cta.4")} <a href={`mailto:${ADDRESSES.hello}`}>{ADDRESSES.hello}</a>
+            {t("v9.cta.4")} <a href={`mailto:${ADDRESSES.support}`}>{ADDRESSES.support}</a>
           </p>
         </div>
       </div>
