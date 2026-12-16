@@ -69,7 +69,7 @@ PROMO_WORDS = {
 class PricingRepository(Protocol):
     def catalogue(self, token: str) -> dict[str, Any]: ...
     def balance(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]: ...
-    def free_start(self, token: str, tenant_id: uuid.UUID, phone_hash: str | None) -> dict[str, Any]: ...
+    def free_start(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]: ...
     def subscribe(self, token: str, tenant_id: uuid.UUID, plan_id: str, interval: str, provider: str, provider_ref: str | None, payment_ref: str) -> dict[str, Any]: ...
     def change_quote(self, token: str, tenant_id: uuid.UUID, plan_id: str, interval: str) -> dict[str, Any]: ...
     def change_apply(self, token: str, tenant_id: uuid.UUID, plan_id: str, interval: str, ref: str) -> dict[str, Any]: ...
@@ -84,6 +84,9 @@ class PricingRepository(Protocol):
     def paid_unmatched(self, token: str, tenant_id: uuid.UUID, payment_ref: str) -> dict[str, Any]: ...
     def provider_event(self, token: str, tenant_id: uuid.UUID, event_id: str, kind: str, amount_paise: int | None, subscription_ref: str | None = None, payment_ref: str | None = None) -> dict[str, Any]: ...
     def invoices(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]: ...
+
+
+FREE_START_REASONS = ("already_granted", "phone_used", "closed", "email_unconfirmed", "email_blocked", "phone_not_verified", "consent_missing", "email_used", "daily_cap", "rate")
 
 
 class PostgrestPricingRepository:
@@ -118,8 +121,9 @@ class PostgrestPricingRepository:
     def balance(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
         return self._rpc.object(token, "pricing_balance", {"p_tenant_id": str(tenant_id)})
 
-    def free_start(self, token: str, tenant_id: uuid.UUID, phone_hash: str | None) -> dict[str, Any]:
-        return self._rpc.object(self._server(), "pricing_free_start_grant", {"p_tenant_id": str(tenant_id), "p_phone_hash": phone_hash})
+    def free_start(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        """The free start goes through the SAME checks as the sign-up claim (16 Dec 2026): the Owner's own token and `signup_trial_claim` (confirmed e-mail, consent, blocked domains, one claim per person, a verified phone or the e-mail-only amount, the daily caps, sign-up open). It used to call the money function as the billing server account with no phone, which any Owner could trigger for the full amount."""
+        return self._rpc.object(token, "signup_trial_claim", {"p_tenant_id": str(tenant_id), "p_ip_hash": None})
 
     def promo_redeem(self, token: str, tenant_id: uuid.UUID, code: str) -> dict[str, Any]:
         return self._rpc.object(token, "promo_redeem", {"p_tenant_id": str(tenant_id), "p_code": code})
@@ -234,10 +238,16 @@ class PricingService:
     def balance(self, token: str, tenant_id: uuid.UUID) -> BalanceOut:
         return balance_out(self._repo.balance(token, tenant_id))
 
-    def free_start(self, token: str, tenant_id: uuid.UUID, phone_hash: str | None = None) -> FreeStartOut:
-        got = self._repo.free_start(token, tenant_id, phone_hash)
-        paise = int(got["balance_paise"])
-        return FreeStartOut(granted=bool(got["granted"]), reason=got.get("reason"), balance_paise=paise, balance_text=inr(paise))
+    def free_start(self, token: str, tenant_id: uuid.UUID) -> FreeStartOut:
+        got = self._repo.free_start(token, tenant_id)
+        granted = bool(got.get("granted"))
+        reason = got.get("reason")
+        if not granted and reason not in FREE_START_REASONS:
+            reason = "closed"   # an answer we do not know is a refusal in plain words, never a grant
+        paise = got.get("balance_paise")
+        if paise is None:   # a refusal carries no balance: read it
+            paise = int(self._repo.balance(token, tenant_id).get("balance_paise") or 0)
+        return FreeStartOut(granted=granted, reason=None if granted else reason, balance_paise=int(paise), balance_text=inr(int(paise)))
 
     def promo_redeem(self, token: str, tenant_id: uuid.UUID, code: str) -> PromoRedeemOut:
         """The Owner types a code. The database does everything (once per business and per person, dates, limit, tries an hour); this only turns its closed answer into plain words and rupees."""

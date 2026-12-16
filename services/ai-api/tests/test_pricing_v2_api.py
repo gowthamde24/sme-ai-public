@@ -38,7 +38,7 @@ class FakeRepo:
     def balance(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
         return dict(self.b)
 
-    def free_start(self, token: str, tenant_id: uuid.UUID, phone_hash: str | None) -> dict[str, Any]:
+    def free_start(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
         first = not self.granted
         self.granted = True
         return {"granted": first, "reason": None if first else "already_granted", "balance_paise": 5000}

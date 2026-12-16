@@ -18,7 +18,6 @@ from app.scheduler.session import SignInError
 
 TENANT = uuid.UUID("11111111-1111-4111-8111-111111111111")
 MONEY: list[tuple[str, Callable[[PostgrestPricingRepository], Any]]] = [
-    ("pricing_free_start_grant", lambda r: r.free_start("user-token", TENANT, None)),
     ("pricing_subscribe", lambda r: r.subscribe("user-token", TENANT, "payg", "monthly", "fake", None, "pay_1")),
     ("pricing_change_apply", lambda r: r.change_apply("user-token", TENANT, "payg", "monthly", "chg_1")),
     ("pricing_order_create", lambda r: r.order_create("user-token", TENANT, "order_1", "topup", 10000, None, None)),
@@ -26,6 +25,7 @@ MONEY: list[tuple[str, Callable[[PostgrestPricingRepository], Any]]] = [
     ("pricing_order_note_method", lambda r: r.order_note_method("user-token", TENANT, "order_1", "upi")),
 ]
 READS: list[tuple[str, Callable[[PostgrestPricingRepository], Any]]] = [
+    ("signup_trial_claim", lambda r: r.free_start("user-token", TENANT)),   # the free start is the sign-up claim, as the caller (16 Dec 2026)
     ("pricing_balance", lambda r: r.balance("user-token", TENANT)),
     ("pricing_change_quote", lambda r: r.change_quote("user-token", TENANT, "payg", "monthly")),
     ("pricing_cancel", lambda r: r.cancel("user-token", TENANT)),

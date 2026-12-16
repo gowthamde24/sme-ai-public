@@ -61,7 +61,7 @@ def balance(ctx: AnyMember, runtime: RuntimeDep) -> BalanceOut:
 
 @router.post("/free-start", response_model=FreeStartOut)
 def free_start(ctx: Owner, runtime: RuntimeDep) -> FreeStartOut:
-    """The free start (₹50 of usage, no card): once per business. The "once per verified phone" check runs when the sign-up passes the verified phone's keyed hash (the web's phone step)."""
+    """The free start, claimed the SAME way as the sign-up's POST /billing/trial-claim (16 Dec 2026): every check of the sign-up (confirmed e-mail, consent, one claim per person, a verified phone or the e-mail-only amount, the daily caps) applies; a refusal is a 200 with granted false and a plain closed `reason`."""
     try:
         return _service(runtime).free_start(ctx.principal.token, ctx.tenant.id)
     except NotSupportedError:

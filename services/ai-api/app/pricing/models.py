@@ -66,7 +66,7 @@ class BalanceOut(_Out):
 
 class FreeStartOut(_Out):
     granted: bool
-    reason: Literal["already_granted", "phone_used"] | None
+    reason: Literal["already_granted", "phone_used", "closed", "email_unconfirmed", "email_blocked", "phone_not_verified", "consent_missing", "email_used", "daily_cap", "rate"] | None
     balance_paise: int
     balance_text: str
 
