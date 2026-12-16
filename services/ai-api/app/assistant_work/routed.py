@@ -101,10 +101,10 @@ WORDS: dict[str, dict[str, str]] = {
         "kn": "ವ್ಯಾಪಾರದ IndiaMART ಕೀಯನ್ನು ಮಾಲೀಕರು ಮಾತ್ರ ಸೇರಿಸಬಹುದು.",
     },
     "key_not_yet": {
-        "en": "I can't take your own IndiaMART key here yet. Lead sources shows how IndiaMART leads come in now.",
-        "te": "మీ సొంత IndiaMART కీని ఇక్కడ ఇంకా తీసుకోలేను. IndiaMART లీడ్స్ ఇప్పుడు ఎలా వస్తాయో లీడ్ సోర్స్‌లలో చూడవచ్చు.",
-        "hi": "आपकी अपनी IndiaMART key मैं यहाँ अभी नहीं ले सकती। IndiaMART लीड अभी कैसे आती हैं, यह लीड सोर्स में दिखता है।",
-        "kn": "ನಿಮ್ಮ ಸ್ವಂತ IndiaMART ಕೀಯನ್ನು ಇಲ್ಲಿ ಇನ್ನೂ ತೆಗೆದುಕೊಳ್ಳಲಾರೆ. IndiaMART ಲೀಡ್‌ಗಳು ಈಗ ಹೇಗೆ ಬರುತ್ತವೆ ಎಂದು ಲೀಡ್ ಸೋರ್ಸ್‌ಗಳಲ್ಲಿ ನೋಡಬಹುದು.",
+        "en": "I can't take your own IndiaMART key here yet. Connectors shows how IndiaMART leads come in now.",
+        "te": "మీ సొంత IndiaMART కీని ఇక్కడ ఇంకా తీసుకోలేను. IndiaMART లీడ్స్ ఇప్పుడు ఎలా వస్తాయో కనెక్టర్లలో చూడవచ్చు.",
+        "hi": "आपकी अपनी IndiaMART key मैं यहाँ अभी नहीं ले सकती। IndiaMART लीड अभी कैसे आती हैं, यह कनेक्टर में दिखता है।",
+        "kn": "ನಿಮ್ಮ ಸ್ವಂತ IndiaMART ಕೀಯನ್ನು ಇಲ್ಲಿ ಇನ್ನೂ ತೆಗೆದುಕೊಳ್ಳಲಾರೆ. IndiaMART ಲೀಡ್‌ಗಳು ಈಗ ಹೇಗೆ ಬರುತ್ತವೆ ಎಂದು ಕನೆಕ್ಟರ್ಸ್‌ನಲ್ಲಿ ನೋಡಬಹುದು.",
     },
     "setup": {
         "en": "Here are the steps for this, on the card. I set up what I can; the rest is a few taps on your side.",
@@ -506,7 +506,7 @@ class RouteTurn:
 
     def _source_key(self, token: str, tenant_id: uuid.UUID, message_id: uuid.UUID, language: Language) -> tuple[str, dict[str, Any] | None]:
         """The secure card (contract section 2, `secret`): a request the Owner's card sends the key to, good for 15 minutes and once. The key never comes back here."""
-        sources = {"label": "Lead sources", "href": "/lead-sources"}
+        sources = {"label": "Connectors", "href": "/lead-sources"}
         if self.secrets is None:
             return w("key_not_yet", language), cant_do("not_yet", "your own IndiaMART key", sources)
         from app.tenancy.repository import Forbidden
