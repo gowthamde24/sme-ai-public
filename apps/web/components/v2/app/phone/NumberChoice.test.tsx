@@ -28,6 +28,37 @@ const search = () =>
   });
 
 describe("Choose a number", () => {
+  it("only landline in stock: \"Tell me when mobile numbers are available\" can be ticked (NUMBER_RENEWAL; C1: told once, then it turns itself off)", async () => {
+    const s = vi.fn(async (type: NumberType): Promise<SearchResult> => ({ ok: true, numbers: type === "mobile" ? [] : LAND, page: 1, more: false }));
+    const set = vi.fn(async () => true);
+    render(<NumberChoice t={t} search={s} price="₹499" picked={null} onPick={vi.fn()} nextLabel="Next" onNext={vi.fn()} idPrefix="sa" stockAlert={{ on: false, set }} />);
+    const box = await screen.findByRole("checkbox", { name: "Tell me when mobile numbers are available" });
+    expect(box).not.toBeChecked();
+    fireEvent.click(box);
+    await waitFor(() => expect(set).toHaveBeenCalledWith(true));
+    await waitFor(() => expect(box).toBeChecked());
+  });
+  it("out of stock (owner, 15 Dec 2026; C1: an empty list, never an error): mobile empty and landline in stock says so and opens Landline; both empty says try again later; Refresh asks again", async () => {
+    let mobile: PickNumber[] = [];
+    let land: PickNumber[] = LAND;
+    const s = vi.fn(async (type: NumberType): Promise<SearchResult> => ({ ok: true, numbers: type === "mobile" ? mobile : land, page: 1, more: false }));
+    render(<Host search={s} />);
+    expect(await screen.findByText("Mobile numbers are not available right now. Landline numbers are, and work the same for your calls.")).toBeInTheDocument();
+    expect(s).toHaveBeenCalledWith("landline", "", 1); // asked quietly
+    expect(screen.getByText("Numbers come and go during the day. If you do not see one you like, refresh in a little while.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "See landline numbers" }));
+    await screen.findByText("+91 40123 45678");
+    expect(screen.getAllByRole("tab")[1]).toHaveAttribute("aria-selected", "true");
+    land = [];
+    fireEvent.click(screen.getByRole("tab", { name: "Mobile" }));
+    expect(await screen.findByText("No numbers are available right now. Please try again in a little while.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "See landline numbers" })).toBeNull();
+    mobile = MOBILE;
+    const before = s.mock.calls.length;
+    fireEvent.click(screen.getByRole("button", { name: "Refresh the list" }));
+    await screen.findByText("+91 94786 12345");
+    expect(s.mock.calls.length).toBeGreaterThan(before);
+  });
   it("has the tabs Mobile | Landline (Mobile first and open), the digits box, rows with OUR price, and one Next that waits for a pick", async () => {
     const s = search();
     const { container } = render(<Host search={s} />);

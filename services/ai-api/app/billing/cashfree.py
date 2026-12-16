@@ -33,6 +33,7 @@ from app.billing.errors import (
     NotSupportedError,
     PaymentCheckUnavailableError,
     PaymentMethodDeclinedError,
+    RefundPendingError,
 )
 from app.billing.provider import (
     ChargeResult,
@@ -43,6 +44,7 @@ from app.billing.provider import (
     OrderRequest,
     ProviderEvent,
     ProviderSubscription,
+    RefundState,
 )
 from app.billing.razorpay import WebhookRejected
 
@@ -100,6 +102,35 @@ def _refund_events(data: object) -> list[ProviderEvent]:
     return [ProviderEvent(f"cashfree:refund:{refund_id}"[:120], "", "refund_seen", None, datetime.now(UTC), order_id, None, None, refund_id)]
 
 
+def _refund_id(idempotency_key: str) -> str:
+    """The refund id we send: derived from a hash of the WHOLE idempotency key, so two different keys can never share a Cashfree refund id (cutting the key to 40 characters could), the same key always gives the same id,
+    and it fits Cashfree's limits (3 to 40 characters, letters and digits): 'r' + 38 hex characters."""
+    return "r" + hashlib.sha256(idempotency_key.encode()).hexdigest()[:38]
+
+
+# Cashfree's refund_status words (Create/Get Refund, API 2023-08-01 and the dashboard's own words): SUCCESS is the only done; these mean "nothing will go" (the balance comes back); these mean "accepted, not final"
+_REFUND_DONE = frozenset({"SUCCESS"})
+_REFUND_FAILED = frozenset({"FAILED", "CANCELLED", "REJECTED"})
+_REFUND_PENDING = frozenset({"PENDING", "ONHOLD", "PENDING_APPROVAL", "QUEUED", "INITIATED", "PROCESSING"})
+
+
+def _refund_state(doc: object) -> RefundState | None:
+    """Cashfree's refund object as a state: SUCCESS is done; FAILED, CANCELLED and REJECTED are failed; PENDING, ONHOLD and PENDING_APPROVAL (and the other words of Cashfree's lifecycle) are pending, never done: no
+    credit note until SUCCESS. A word we do not know, or no word at all, is NOT guessed: it is unclear (None), the refund stays for a person (the staff can release one Cashfree never saw)."""
+    if not isinstance(doc, dict):
+        return None
+    status = str(doc.get("refund_status") or "").upper()
+    rid = doc.get("cf_refund_id") or doc.get("refund_id")
+    ref = str(rid) if isinstance(rid, str | int) and re.fullmatch(r"[A-Za-z0-9_-]{3,64}", str(rid)) else None
+    if status in _REFUND_DONE:
+        return RefundState("done", ref)
+    if status in _REFUND_FAILED:
+        return RefundState("failed", ref)
+    if status in _REFUND_PENDING:
+        return RefundState("pending", ref)
+    return None
+
+
 class CashfreeBilling:
     name = "cashfree"
     mode = "test"   # set per instance from the secret key
@@ -127,6 +158,18 @@ class CashfreeBilling:
         return "CashfreeBilling(<keys hidden>)"
 
     # ------------------------------------------------------------------ http
+    def _send(self, method: str, path: str, body: dict[str, Any] | None = None) -> tuple[int, Any]:
+        """One call: the HTTP status and the JSON answer (None when it is not JSON). A network failure is NotSupportedError("unreachable")."""
+        try:
+            response = self._client.request(method, f"{self._base}{path}", json=body, headers=self._headers)
+        except httpx.HTTPError as exc:
+            logger.error("cashfree billing unreachable: %s", exc.__class__.__name__)
+            raise NotSupportedError("unreachable") from None
+        try:
+            return response.status_code, response.json()
+        except ValueError:
+            return response.status_code, None
+
     def _call(self, method: str, path: str, body: dict[str, Any] | None = None) -> Any:
         try:
             response = self._client.request(method, f"{self._base}{path}", json=body, headers=self._headers)
@@ -240,16 +283,67 @@ class CashfreeBilling:
         return self.paid_payment_id(order_id) is not None
 
     def refund_payment(self, payment_id: str, amount_paise: int, idempotency_key: str) -> str:
-        """A refund of `amount_paise` on the order of a payment (`POST /orders/<order_id>/refunds`); `refund_id` is our idempotency key, so a repeat is the same refund. Answers Cashfree's refund id."""
+        """A refund of `amount_paise` on the order of a payment (`POST /orders/<order_id>/refunds`); `refund_id` is our idempotency key, so a repeat is the same refund. Answers Cashfree's refund id when the refund is
+        SUCCESS. PENDING, ONHOLD or a status we do not know raises RefundPendingError (accepted, not final: the money may still go out); FAILED or CANCELLED is declined (nothing went). A 400, 402 or 409 does NOT
+        mean "nothing went" by itself (a 409 may be "this refund id exists"): the refund is read back by our own id first, and only a refund Cashfree does not know is declined (a 409 that cannot be read is unclear)."""
         found = _REF.match(payment_id)
         if found is None or amount_paise <= 0:
             raise NotSupportedError("bad refund request")
-        refund_id = re.sub(r"[^A-Za-z0-9_-]", "", idempotency_key)[:40] or hashlib.sha256(idempotency_key.encode()).hexdigest()[:32]
-        made = self._call("POST", f"/orders/{found.group(1)}/refunds", {"refund_amount": _rupees(amount_paise), "refund_id": refund_id, "refund_note": "Stack19 refund", "refund_speed": "STANDARD"})
-        rid = made.get("cf_refund_id") or made.get("refund_id") if isinstance(made, dict) else None
-        if not isinstance(rid, str | int) or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", str(rid)):
-            raise NotSupportedError("bad refund answer")
-        return str(rid)
+        refund_id = _refund_id(idempotency_key)
+        code, doc = self._send("POST", f"/orders/{found.group(1)}/refunds", {"refund_amount": _rupees(amount_paise), "refund_id": refund_id, "refund_note": "Stack19 refund", "refund_speed": "STANDARD"})
+        if code in (400, 402, 409):
+            logger.warning("cashfree billing refund answered %s: reading the refund back by its id", code)
+            read = self.refund_status(payment_id, idempotency_key)
+            if read is None:
+                if code == 409:
+                    raise NotSupportedError("unclear answer")   # we cannot tell whether the money left: a person checks
+                raise PaymentMethodDeclinedError("cashfree")
+            return self._settle_answer(read)
+        if code >= 300:
+            logger.error("cashfree billing refund refused: %s", code)
+            raise NotSupportedError(f"status {code}")
+        state = _refund_state(doc)
+        if state is None:
+            raise NotSupportedError("unclear answer")   # a 2xx we cannot read: the refund may have been made
+        return self._settle_answer(state)
+
+    @staticmethod
+    def _settle_answer(state: RefundState) -> str:
+        if state.state == "done":
+            if state.provider_ref is None:
+                raise NotSupportedError("unclear answer")
+            return state.provider_ref
+        if state.state == "pending":
+            raise RefundPendingError(state.provider_ref or "")
+        raise PaymentMethodDeclinedError("cashfree")
+
+    def refund_status(self, payment_id: str, idempotency_key: str) -> RefundState | None:
+        """`GET /orders/<order_id>/refunds/<refund_id>` (API version 2023-08-01): what Cashfree says about the refund we made with this key, or None when it is not known or cannot be read."""
+        found = _REF.match(payment_id)
+        if found is None:
+            return None
+        try:
+            code, doc = self._send("GET", f"/orders/{found.group(1)}/refunds/{_refund_id(idempotency_key)}")
+        except NotSupportedError:
+            return None
+        if code != 200:
+            return None
+        return _refund_state(doc)
+
+    def refund_exists(self, payment_id: str, idempotency_key: str) -> bool | None:
+        """Does Cashfree know the refund made with this key? True (it answers the refund), False (it answers 404: it never saw it, so no money went for it), None (it cannot be told: unreachable, an error, anything else)."""
+        found = _REF.match(payment_id)
+        if found is None:
+            return None
+        try:
+            code, _doc = self._send("GET", f"/orders/{found.group(1)}/refunds/{_refund_id(idempotency_key)}")
+        except NotSupportedError:
+            return None
+        if code == 200:
+            return True
+        if code == 404:
+            return False
+        return None
 
     # ------------------------------------------------------------------ the rest of the interface
     def create_subscription(self, request: CreateSubscription) -> ProviderSubscription:
