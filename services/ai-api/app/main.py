@@ -477,17 +477,29 @@ def _provider_service(settings: Settings, secrets: Any) -> Any:
 
 
 def _bounce_service(settings: Settings, config: AuthConfig) -> Any:
-    """SIGNUP_BOUNCES: None unless the switch, the key and the secret are all set."""
+    """SIGNUP_BOUNCES: None unless the switch, both secrets and the scheduler login are set."""
     wh = settings.resend_webhook_secret
     secret = wh.get_secret_value() if wh else ""
     key = settings.suppression_hmac_key
     if not settings.signup_bounces or not secret or key is None:
         return None
+    sched_secret = settings.scheduler_password
+    sched_password = sched_secret.get_secret_value() if sched_secret is not None else ""
+    if not settings.scheduler_email or not sched_password:
+        return None   # the receiver writes as the scheduler account: no login, no feature
+    from app.scheduler.session import PrincipalSession
     from app.signup_bounces.repository import PostgrestMailEventRepository
     from app.signup_bounces.service import BounceService
 
     repo = PostgrestMailEventRepository(config.rest_url, config.anon_key)
-    return BounceService(repo, key.get_secret_value().encode(), secret)
+    session = PrincipalSession(
+        f"{config.supabase_url}/auth/v1",
+        config.anon_key,
+        settings.scheduler_email,
+        sched_password,
+        client=httpx.Client(timeout=httpx.Timeout(10.0, connect=5.0)),
+    )
+    return BounceService(repo, key.get_secret_value().encode(), secret, account=session.token)
 
 
 def _signup_service(

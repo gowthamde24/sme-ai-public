@@ -11,10 +11,11 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
-from app.connectors.webhooks import _body, _connectors, _headers, _token
+from app.connectors.webhooks import _body, _headers
 from app.errors import ApiError, not_found
 from app.hardening.clientip import client_ip
 from app.integrations.ratelimit import SlidingWindow
+from app.signup_bounces.service import AccountUnavailable
 from app.signup_bounces.svix import SignatureRejected
 from app.tenancy.repository import RepositoryError
 
@@ -39,10 +40,12 @@ async def resend(request: Request) -> JSONResponse:
         raise not_found()
     raw = await _body(request)
     try:
-        counted = service.receive(lambda: _token(_connectors(request)), await _headers(request), raw)
+        counted = service.receive(service.account_token, await _headers(request), raw)
     except SignatureRejected:
         logger.warning("mail webhook: signature refused")
         raise ApiError(401, "signature_invalid", "Not authorised.") from None
+    except AccountUnavailable:
+        raise ApiError(503, "webhooks_unavailable", "Not available right now.") from None   # OUR side: the provider may send it again
     except ValueError:
         raise ApiError(400, "payload_invalid", "Not understood.") from None
     except RepositoryError:
@@ -62,5 +65,9 @@ async def email_delivery(body: EmailDeliveryIn, request: Request) -> JSONRespons
     ip = client_ip(request.scope, getattr(request.app.state, "trusted_proxy_hops", 0))
     if (ip != "unknown" and not _PER_IP.allow(ip)) or not _PER_ADDRESS.allow(service.email_hash(body.email)):
         raise ApiError(429, "rate_limited", "Please wait a while before asking again.")
-    state = service.delivery_state(_token(_connectors(request)), body.email)
+    try:
+        token = service.account_token()
+    except AccountUnavailable:
+        raise ApiError(503, "webhooks_unavailable", "Not available right now.") from None
+    state = service.delivery_state(token, body.email)
     return JSONResponse({"email_delivery": "bounced" if state == "blocked" else state})   # the page needs four words; "blocked" (an earlier hard bounce) would tell a stranger more than the page needs
