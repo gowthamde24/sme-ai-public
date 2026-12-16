@@ -136,7 +136,8 @@ export interface AccessGrant {
 }
 export interface SupportView {
   business: BusinessRow | null;
-  setup: { businessName: string; phoneNumber: string; voiceSaved: boolean; rulesSaved: boolean };
+  /** The API says only whether each part is saved (SetupOut: four booleans), never the name or number itself. */
+  setup: { nameSaved: boolean; phoneSaved: boolean; voiceSaved: boolean; rulesSaved: boolean };
   phoneNumbers: { number: string; label: string; inboundOn: boolean }[];
   whatsapp: { connected: boolean; status: string; displayPhone: string | null; connectedAt: string | null };
   numbers30d: { calls: number; callMinutes: number; messagesSent: number; leads: number; quotes: number; visits: number };
@@ -341,7 +342,7 @@ export function parseSupportView(json: unknown): SupportView {
   const n = rec(o.numbers_30d, "numbers_30d");
   return {
     business: isRecord(o.business) ? parseBusinessRow(o.business) : null,
-    setup: { businessName: str(setup.business_name, "business_name", 200), phoneNumber: typeof setup.phone_number === "string" ? setup.phone_number : "", voiceSaved: setup.voice_saved === true, rulesSaved: setup.rules_saved === true },
+    setup: { nameSaved: bool(setup.business_name, "business_name"), phoneSaved: bool(setup.phone_number, "phone_number"), voiceSaved: setup.voice_saved === true, rulesSaved: setup.rules_saved === true },
     phoneNumbers: arr(o.phone_numbers, "phone_numbers").map((p) => {
       const r = rec(p, "phone number");
       return { number: str(r.number, "number", 40), label: typeof r.label === "string" ? r.label : "", inboundOn: r.inbound_on === true };

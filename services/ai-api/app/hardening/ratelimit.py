@@ -57,6 +57,7 @@ PUBLIC_RULES: tuple[PublicRule, ...] = (
     PublicRule("launch", "/v1/public/launch", True, 600),   # the websites' sign-up buttons ask every few seconds, from a few server addresses; the answer is cached 15 seconds
     PublicRule("turnstile_verify", "/v1/public/turnstile/verify", True, 300),   # the web asks for every checked form: one address (the web server) for all visitors, so a roomy 300 a minute; each person has 60 in the route
     PublicRule("signup_ticket", "/v1/public/signup-ticket", True, 300),   # the web asks once per sign-up try (one address for all visitors); each person has 60 a minute in the route
+    PublicRule("public_notices", "/v1/public/notices", True, 600),   # the sign-in pages read it on every view from our web server's one address; the web keeps the answer 15 seconds
     PublicRule("contact", "/v1/public/contact", True, 60),   # the "Talk to us" form
     PublicRule("signup_email_delivery", "/v1/signup/email-delivery", True, 30),   # the check-your-e-mail page (no session yet); 5 an hour per address is in the route
     PublicRule("lead_templates", "/v1/lead-templates", False, 60),  # job DR / A1: the nine business types and their templates (static data)

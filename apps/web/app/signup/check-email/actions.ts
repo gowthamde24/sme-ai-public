@@ -3,10 +3,10 @@
 import { cookies, headers } from "next/headers";
 
 import { clientIp, createSignupLimiter } from "@/lib/auth/signup-limit";
-import { readSignupMail, SIGNUP_MAIL_COOKIE } from "@/lib/auth/signup-mail";
+import { openSignupMail, SIGNUP_MAIL_COOKIE } from "@/lib/auth/signup-mail";
 import { signupBouncesScreens } from "@/lib/screens/flag";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { authCaptcha, captchaTokenOf, isCaptchaRefusal } from "@/lib/security/auth-captcha";
+import { authAllowed, authCaptcha, checkAuthToken } from "@/lib/security/auth-captcha";
 
 export type ResendReply = { ok: true } | { ok: false; error: "wait" | "fail" | "check" };
 
@@ -20,15 +20,17 @@ const perVisitor = createSignupLimiter({ maxPerHour: 10 });
  */
 export async function resendConfirmationAction(captcha?: string): Promise<ResendReply> {
   if (signupBouncesScreens() !== "on") return { ok: false, error: "fail" };
-  const email = readSignupMail((await cookies()).get(SIGNUP_MAIL_COOKIE)?.value);
+  const email = openSignupMail((await cookies()).get(SIGNUP_MAIL_COOKIE)?.value);
   if (!email) return { ok: false, error: "fail" };
   if (!perAddress.allow(`a:${email}`) || !perVisitor.allow(`v:${clientIp(await headers())}`)) return { ok: false, error: "wait" };
+  // AUTH_CAPTCHA: WE check the box (a checker that cannot answer keeps it closed)
+  if (authCaptcha() && !authAllowed(await checkAuthToken(captcha, clientIp(await headers())), "resend")) return { ok: false, error: "check" };
   try {
     const supabase = await createSupabaseServerClient();
-    const token = authCaptcha() ? captchaTokenOf(captcha) : undefined;
-    const { error } = await supabase.auth.resend({ type: "signup", email, ...(token ? { options: { captchaToken: token } } : {}) });
-    if (isCaptchaRefusal(error)) return { ok: false, error: "check" };
-    return error ? { ok: false, error: "fail" } : { ok: true };
+    const { error } = await supabase.auth.resend({ type: "signup", email });
+    // the Auth server allows one mail a minute per address: that is "wait a little", not a failure
+    if (error) return { ok: false, error: (error as { status?: number }).status === 429 || (error as { code?: string }).code === "over_email_send_rate_limit" ? "wait" : "fail" };
+    return { ok: true };
   } catch {
     return { ok: false, error: "fail" };
   }

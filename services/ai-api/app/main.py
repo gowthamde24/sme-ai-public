@@ -90,7 +90,7 @@ from app.commerce.routes import router as commerce_router
 from app.commerce.wiring import build_commerce
 from app.compliance.routes import admin_router as compliance_admin_router
 from app.compliance.routes import router as compliance_router
-from app.compliance.service import ComplianceService
+from app.compliance.service import build_compliance_service
 from app.config import AuthConfig, ConfigurationError, Settings, build_auth_config, get_settings
 from app.connectors.repository import PostgrestConnectorsRepository
 from app.connectors.routes import router as connectors_router
@@ -239,6 +239,9 @@ from app.materials import errors as material_errors
 from app.materials.repository import PostgrestMaterialsRepository
 from app.materials.routes import public_router as materials_public_router
 from app.materials.routes import router as materials_router
+from app.notices.routes import admin_router as notices_admin_router
+from app.notices.routes import public_router as notices_public_router
+from app.notices.routes import tenant_router as notices_tenant_router
 from app.notifications.routes import me_router as notifications_me_router
 from app.notifications.routes import router as notifications_router
 from app.notifications.wiring import build_notifications
@@ -327,6 +330,8 @@ from app.speaking.service import SpeakingService
 from app.support_requests.help import router as help_tickets_router
 from app.support_requests.routes import router as support_requests_router
 from app.support_requests.wiring import build_help_tickets, build_support_requests
+from app.support_visits.routes import admin_router as support_visits_admin_router
+from app.support_visits.routes import tenant_router as support_visits_tenant_router
 from app.suppression import service as suppression_service
 from app.suppression.repository import PostgrestSuppressionRepository
 from app.suppression.routes import router as suppression_router
@@ -478,18 +483,42 @@ def _provider_service(settings: Settings, secrets: Any) -> Any:
     return ProviderService(ConnectorVault(secrets), on)
 
 
+def _notice_service(config: AuthConfig) -> Any:
+    """The notice board: always built (no setting); an empty table shows nothing."""
+    from app.notices.service import NoticeService, PostgrestNoticeRepository
+
+    return NoticeService(PostgrestNoticeRepository(config.rest_url, config.anon_key))
+def _support_visit_service(config: AuthConfig) -> Any:
+    """Support visit requests: always built; the database decides who may."""
+    from app.support_visits.service import PostgrestVisitRepository, VisitService
+
+    return VisitService(PostgrestVisitRepository(config.rest_url, config.anon_key))
+
+
 def _bounce_service(settings: Settings, config: AuthConfig) -> Any:
-    """SIGNUP_BOUNCES: None unless the switch, the key and the secret are all set."""
+    """SIGNUP_BOUNCES: None unless the switch, both secrets and the scheduler login are set."""
     wh = settings.resend_webhook_secret
     secret = wh.get_secret_value() if wh else ""
     key = settings.suppression_hmac_key
     if not settings.signup_bounces or not secret or key is None:
         return None
+    sched_secret = settings.scheduler_password
+    sched_password = sched_secret.get_secret_value() if sched_secret is not None else ""
+    if not settings.scheduler_email or not sched_password:
+        return None   # the receiver writes as the scheduler account: no login, no feature
+    from app.scheduler.session import PrincipalSession
     from app.signup_bounces.repository import PostgrestMailEventRepository
     from app.signup_bounces.service import BounceService
 
     repo = PostgrestMailEventRepository(config.rest_url, config.anon_key)
-    return BounceService(repo, key.get_secret_value().encode(), secret)
+    session = PrincipalSession(
+        f"{config.supabase_url}/auth/v1",
+        config.anon_key,
+        settings.scheduler_email,
+        sched_password,
+        client=httpx.Client(timeout=httpx.Timeout(10.0, connect=5.0)),
+    )
+    return BounceService(repo, key.get_secret_value().encode(), secret, account=session.token)
 
 
 def _signup_service(
@@ -912,7 +941,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
             business_kyc,
             server_token=billing_webhook.token if billing_webhook is not None else None,
         ),
-        compliance=ComplianceService(RpcClient(config.rest_url, config.anon_key)),
+        compliance=build_compliance_service(config.rest_url, config.anon_key),
         extra_lines=build_extra_lines(
             settings,
             config.rest_url,
@@ -936,6 +965,8 @@ def build_runtime(settings: Settings) -> Runtime | None:
             else None
         ),
         signup_bounces=_bounce_service(settings, config),
+        notices=_notice_service(config),
+        support_visits=_support_visit_service(config),
         wa_providers=_provider_service(settings, workspace_secrets),
         outgoing=_outgoing_service(settings, config, key_ring),
         setup_flow=_setup_flow_service(settings, config),
@@ -2023,6 +2054,11 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
         app.include_router(dev_router)
     app.include_router(credits_admin_router)
     app.include_router(admin_router)
+    app.include_router(notices_admin_router)
+    app.include_router(notices_public_router)
+    app.include_router(notices_tenant_router)
+    app.include_router(support_visits_admin_router)
+    app.include_router(support_visits_tenant_router)
     app.include_router(admin_plus_router)
     app.include_router(launch_public_router)
     app.include_router(signup_ticket_router)

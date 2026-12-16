@@ -64,6 +64,7 @@ def test_every_route_without_a_sign_in_has_a_rate_rule_and_is_on_the_known_list(
     # a NEW public route fails this test until it is listed here AND has a rule in app/hardening/ratelimit.py (and its path word in logging_safety.ROUTE_WORDS)
     known = {
         "/health", "/ready", "/v1/calendar/feed/{token_ics}", "/v1/policies/current",
+        "/v1/public/notices",  # the notice board for the sign-in pages (staff-written text, no customer data; rate limited: rule public_notices)
         "/v1/push/public-key",  # job BY: the browser's push key (public by design)
         "/v1/calculate/materials",  # job CN: the pure paver calculator (no business data; rate limited)
         "/v1/lead-intake/{token}", "/v1/lead-intake/{token}/form", "/v1/lead-intake/{token}/email", "/v1/lead-intake/{token}/jotform", "/v1/lead-intake/mail", "/v1/lead-intake/resend", "/v1/lead-intake/meta/{token}",  # job DR / A2: the public intake doors (the secret address is the credential)
