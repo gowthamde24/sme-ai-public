@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -24,8 +24,8 @@ import ConsoleLayout from "./(console)/layout";
 import OverviewPage from "./(console)/page";
 import SupportViewPage from "./(console)/businesses/[tenantId]/page";
 import StaffLayout from "./layout";
-import { overviewJson } from "@/lib/staff/staff-fixtures";
-import { parseOverview } from "@/lib/staff/types";
+import { meJson, overviewJson } from "@/lib/staff/staff-fixtures";
+import { parseMe, parseOverview } from "@/lib/staff/types";
 import StaffSignedOutPage from "./signed-out/page";
 
 const ID = "00000000-0000-4000-8000-000000000003";
@@ -81,6 +81,29 @@ describe("the invoice register is not there for anyone who is not platform staff
     path = "/staff";
     render(await ConsoleLayout({ children: <p>register</p> }));
     expect(screen.queryByText("register")).toBeNull();
+  });
+});
+
+describe("background worker stopped (C1's #1505: badges.worker_stopped)", () => {
+  beforeEach(() => {
+    process.env.STAFF_CONSOLE = "1";
+    apiMe.mockResolvedValue(parseMe(meJson("owner")));
+  });
+  it("true = one red line above every screen with a link to Alerts; false or missing = nothing", async () => {
+    const o = overviewJson("owner", new Date()) as { badges: Record<string, unknown>; health: { components: Record<string, unknown>[] } };
+    apiOverview.mockResolvedValue(parseOverview({ ...o, badges: { ...o.badges, worker_stopped: true }, health: { ...o.health, components: [...o.health.components, { key: "worker", label: "Background worker", state: "down", note: "No report for 12 minutes" }] } }));
+    render(await ConsoleLayout({ children: <p>body</p> }));
+    const line = screen.getByRole("alert");
+    expect(line).toHaveAttribute("data-part", "worker-stopped");
+    expect(line).toHaveTextContent("Background worker stopped");
+    expect(within(line).getByRole("link", { name: "See Alerts" })).toHaveAttribute("href", "/staff/alerts");
+    cleanup();
+    for (const badges of [{ ...o.badges, worker_stopped: false }, o.badges]) {
+      apiOverview.mockResolvedValue(parseOverview({ ...o, badges }));
+      render(await ConsoleLayout({ children: <p>body</p> }));
+      expect(document.querySelector('[data-part="worker-stopped"]')).toBeNull();
+      cleanup();
+    }
   });
 });
 
