@@ -328,6 +328,8 @@ from app.speaking.service import SpeakingService
 from app.support_requests.help import router as help_tickets_router
 from app.support_requests.routes import router as support_requests_router
 from app.support_requests.wiring import build_help_tickets, build_support_requests
+from app.support_visits.routes import admin_router as support_visits_admin_router
+from app.support_visits.routes import tenant_router as support_visits_tenant_router
 from app.suppression import service as suppression_service
 from app.suppression.repository import PostgrestSuppressionRepository
 from app.suppression.routes import router as suppression_router
@@ -484,6 +486,11 @@ def _notice_service(config: AuthConfig) -> Any:
     from app.notices.service import NoticeService, PostgrestNoticeRepository
 
     return NoticeService(PostgrestNoticeRepository(config.rest_url, config.anon_key))
+def _support_visit_service(config: AuthConfig) -> Any:
+    """Support visit requests: always built; the database decides who may."""
+    from app.support_visits.service import PostgrestVisitRepository, VisitService
+
+    return VisitService(PostgrestVisitRepository(config.rest_url, config.anon_key))
 
 
 def _bounce_service(settings: Settings, config: AuthConfig) -> Any:
@@ -950,6 +957,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
         ),
         signup_bounces=_bounce_service(settings, config),
         notices=_notice_service(config),
+        support_visits=_support_visit_service(config),
         wa_providers=_provider_service(settings, workspace_secrets),
         outgoing=_outgoing_service(settings, config, key_ring),
         setup_flow=_setup_flow_service(settings, config),
@@ -2040,6 +2048,8 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(notices_admin_router)
     app.include_router(notices_public_router)
     app.include_router(notices_tenant_router)
+    app.include_router(support_visits_admin_router)
+    app.include_router(support_visits_tenant_router)
     app.include_router(admin_plus_router)
     app.include_router(launch_public_router)
     app.include_router(launch_router)
