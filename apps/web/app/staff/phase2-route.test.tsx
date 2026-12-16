@@ -57,7 +57,7 @@ describe("the pages", () => {
     await draw(() => SupportPage(sp()));
     expect(screen.getByRole("heading", { level: 1, name: "Support" })).toBeInTheDocument();
     expect(screen.getAllByText("Sri Venkateswara Sarees").length).toBeGreaterThan(0);
-    expect(screen.getByRole("link", { name: /^Support(\s*\d+)?$/ })).toHaveAttribute("aria-current", "page"); // not "Support numbers" (13 Dec)
+    expect(screen.getByRole("link", { name: /^Support(\s*\d+)?$/ })).toHaveAttribute("aria-current", "page"); // not "Support stats" (13 Dec)
     expect(screen.getByRole("link", { name: "Active" })).toHaveAttribute("aria-current", "true");
     cleanup();
     await draw(() => SupportPage(sp({ status: "closed" })));

@@ -350,11 +350,13 @@ export const signupTicket = (value: string | undefined = process.env.SIGNUP_TICK
 export const consentLineScreens = (value: string | undefined = process.env.CONSENT_LINE_SCREENS): boolean => value === "1";
 /** The public questions and answers (owner, 15 Dec 2026): /questions and /questions/<slug>, read from packages/contracts/questions/en.json. `1` = served (and in the sitemap); unset = a plain 404 until the owner approves the answers. */
 export const questionsPages = (value: string | undefined = process.env.QUESTIONS_PAGES): boolean => value === "1";
-/** "Get help": the shop writes to Stack19 from inside the app and reads our answers (docs/contracts/help-tickets.md, C1's #1398). `1` = the screens, shown only while the API's list does not answer 404 (its own switch is HELP_TICKETS). Unset = not there. */
+/** "Require my OK before support views my account" in Settings > Privacy and "Stack19 support viewed your account" in Everything it did (owner, 15 Dec 2026; C1's admin-console contract, routes live). `1` = shown; unset = as before. */
+export const supportAccessScreens = (value: string | undefined = process.env.SUPPORT_ACCESS_SCREENS): boolean => value === "1";
 /** "Release this number" on Phone numbers (owner, 15 Dec 2026; C1's Release D: POST /v1/tenants/{t}/numbers/{id}/release). `mock` = the test screen gives the made-up number back; `1` = the API; unset = no release section. */
 export const numberRelease = (value: string | undefined = process.env.NUMBER_RELEASE): ScreenMode => screenMode(value);
 /** Renewing numbers (owner, 15 Dec 2026; C1's Release D): per number "Renews on" / "Stop renewing", "Ends on" / "Keep this number", "Get another number" during the overlap, and "Tell me when mobile numbers are available". `mock` = a made-up answer; `1` = the API; unset = the page as it was. */
 export const numberRenewal = (value: string | undefined = process.env.NUMBER_RENEWAL): ScreenMode => screenMode(value);
 /** Each number's history on Phone numbers (C1's #1499, 16 Dec 2026): bought on, rent paid until, and its calls (counts only). `mock` = a made-up history; `1` = the API; unset = not shown. */
 export const numberHistory = (value: string | undefined = process.env.NUMBER_HISTORY): ScreenMode => screenMode(value);
+/** "Get help": the shop writes to Stack19 from inside the app and reads our answers (docs/contracts/help-tickets.md, C1's #1398). `1` = the screens, shown only while the API's list does not answer 404 (its own switch is HELP_TICKETS). Unset = not there. */
 export const helpScreens = (value: string | undefined = process.env.HELP_SCREENS): ScreenMode => (value === "1" ? "on" : "off");

@@ -155,6 +155,15 @@ describe("the conversation", () => {
     expect(within(card).getAllByRole("button").map((b) => b.textContent)).toEqual(["Send", "Edit", "Write my own"]);
     expect(document.querySelectorAll("li[data-direction]")).toHaveLength(3);
   });
+  it("says WhatsApp sending is a sample only on staging, never in production (walkthrough 16 Dec 2026)", () => {
+    render(convo());
+    const note = document.querySelector('[data-part="ready-note"]') as HTMLElement;
+    expect(note).toHaveTextContent(/^Nothing goes to the customer until you press Send\.$/);
+    expect(note).not.toHaveTextContent(/staging|sample/i);
+    cleanup();
+    render(convo({ staging: true }));
+    expect(document.querySelector('[data-part="ready-note"]')).toHaveTextContent("Nothing goes to the customer until you press Send. WhatsApp sending is a sample on staging.");
+  });
   it("Send is the existing approve; the page is read again; the answer is said", async () => {
     const a = acts();
     render(convo({ actions: a }));

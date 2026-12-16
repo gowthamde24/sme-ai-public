@@ -67,7 +67,7 @@ export function EverythingView({ entries: first, words, base, lang, missing, exa
       ) : (
         <ol className="m-0 flex list-none flex-col overflow-hidden rounded-xl border border-line bg-surface p-0 shadow-[var(--v2-shadow)]">
           {shown.map((e) => {
-            const row = e.kind === "changes" ? e.vars.what : w(e.key, { ...e.vars, who: e.vars.who || w("ev.someone") });
+            const row = e.key === "ev.support" ? w(e.key, e.vars) : e.kind === "changes" ? e.vars.what : w(e.key, { ...e.vars, who: e.vars.who || w("ev.someone") });
             const state = gone[e.id];
             return (
               <li key={e.id} data-kind={e.kind} className="flex flex-wrap items-start gap-x-4 gap-y-2 border-b border-line px-4 py-3 last:border-b-0">

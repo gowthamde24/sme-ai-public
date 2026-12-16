@@ -13,8 +13,9 @@ export const NAV = [
   { key: "usage", label: "Usage & cost", href: "/staff/usage" },
   { key: "ai-watch", label: "AI watch", href: "/staff/ai-watch" },
   { key: "health", label: "Customer health", href: "/staff/health" },
-  { key: "support-numbers", label: "Support numbers", href: "/staff/support-numbers" },
+  { key: "support-numbers", label: "Support stats", href: "/staff/support-numbers" },
   { key: "launch", label: "Launch", href: "/staff/launch", group: "Admin" },
+  { key: "outbound", label: "Outgoing calls", href: "/staff/outbound" },
   { key: "alerts", label: "Alerts", href: "/staff/alerts" },
   { key: "numbers", label: "Numbers and channels", href: "/staff/numbers" },
   { key: "notices", label: "Notices", href: "/staff/notices" },
@@ -41,5 +42,6 @@ export function navOpen(key: NavKey, role: string): boolean {
   if (key === "privacy") return role === "owner" || role === "support";
   if (key === "numbers") return role === "owner" || role === "support" || role === "finance";
   if (key === "alerts" || key === "launch") return role === "owner" || role === "support";
+  if (key === "outbound") return role === "owner" || role === "support" || role === "finance";
   return true;
 }
