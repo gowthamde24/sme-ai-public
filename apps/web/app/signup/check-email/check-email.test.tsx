@@ -89,6 +89,21 @@ describe("the check-your-e-mail page", () => {
       expect(html, String(status)).not.toContain('data-part="bounced"');
     }
   });
+  it("the lead line says 'We tried to send you a link' only after a bounce or a block; every other state keeps 'We sent you a link'", async () => {
+    jar.set(SIGNUP_MAIL_COOKIE, sealSignupMail("ravi@example.com") as string);
+    for (const w of ["bounced", "blocked"]) {
+      apiPublic.mockResolvedValue({ email_delivery: w });
+      const html = await page();
+      expect(html, w).toContain("We tried to send you a link to finish creating your account.");
+      expect(html, w).not.toContain("We sent you a link.");
+    }
+    for (const w of ["unknown", "delivered", "delayed"]) {
+      apiPublic.mockResolvedValue({ email_delivery: w });
+      const html = await page();
+      expect(html, w).toContain("We sent you a link. Open it to finish creating your account.");
+      expect(html, w).not.toContain("We tried to send");
+    }
+  });
   it("'blocked' (the address is on the sending block list) is shown as a bounce, in the same plain words", async () => {
     jar.set(SIGNUP_MAIL_COOKIE, sealSignupMail("ravi@example.com") as string);
     apiPublic.mockResolvedValue({ email_delivery: "blocked" });

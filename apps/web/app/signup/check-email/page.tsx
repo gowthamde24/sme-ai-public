@@ -34,7 +34,7 @@ export default async function CheckEmailPage() {
   return (
     <main id="main" className={authMain} lang={lang}>
       <h1 className={authH1}>{t("checkemail.title")}</h1>
-      <p className={authLead}>{t("checkemail.body")}</p>
+      <p className={authLead}>{t(failed ? "checkemail.body.bounced" : "checkemail.body")}</p>
       {email ? (
         <p data-part="sent-to" className={authParagraph}>
           {t("checkemail.sentto", { address: maskedAddress(email) })}
