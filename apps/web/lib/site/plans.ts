@@ -33,7 +33,8 @@ export const PUBLIC_PLANS: readonly PublicPlan[] = [
  */
 export const SHOWN_PLANS: readonly PublicPlan[] = PUBLIC_PLANS.filter((p) => p.id === "payg");
 /** The facts every paid plan shares (rupees, minutes, percent). */
-export const PLAN_FACTS = { gstPercent: 18, extraMinute: 5, extraNumber: 499, extraLine: 149, freeStart: 50, trialEmail: 30, trialPhone: 50, billingSeconds: 30, numberHoldDays: 30 } as const;
+/** `freeStart` / `trialEmail`: the launch offer, ₹30 free with a confirmed e-mail (owner, 16 Dec 2026: no phone step at launch, so no phone-checked amount is promised anywhere). */
+export const PLAN_FACTS = { gstPercent: 18, extraMinute: 5, extraNumber: 499, extraLine: 149, freeStart: 30, trialEmail: 30, billingSeconds: 30, numberHoldDays: 30 } as const;
 
 /** The monthly call minutes at which a dearer plan costs the same as the cheaper one on calls alone (extra minutes at the extra-minute price): Pay per use -> Pro and Pro -> Business. Above it the dearer plan is cheaper. */
 export function planCrossovers(): { paygPro: number; proBusiness: number } {
@@ -52,5 +53,5 @@ export const rupees = (n: number): string => `₹${inr(n)}`;
 export function planVars(): Record<string, string> {
   const x = planCrossovers();
   const [payg, pro, biz] = PUBLIC_PLANS;
-  return { minute: inr(PLAN_FACTS.extraMinute), number: inr(PLAN_FACTS.extraNumber), line: inr(PLAN_FACTS.extraLine), start: inr(PLAN_FACTS.freeStart), trial_email: inr(PLAN_FACTS.trialEmail), trial_phone: inr(PLAN_FACTS.trialPhone), pro: inr(pro.monthly), payg: inr(payg.monthly), biz: inr(biz.monthly), payg_pro: inr(x.paygPro), pro_biz: inr(x.proBusiness) };
+  return { minute: inr(PLAN_FACTS.extraMinute), number: inr(PLAN_FACTS.extraNumber), line: inr(PLAN_FACTS.extraLine), start: inr(PLAN_FACTS.freeStart), trial_email: inr(PLAN_FACTS.trialEmail), pro: inr(pro.monthly), payg: inr(payg.monthly), biz: inr(biz.monthly), payg_pro: inr(x.paygPro), pro_biz: inr(x.proBusiness) };
 }

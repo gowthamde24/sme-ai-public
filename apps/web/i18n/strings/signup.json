@@ -1433,5 +1433,137 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "setup.free": {
+  "en": "Your free start: {amount} of credit, added when your business is made.",
+  "te": "మీ ఫ్రీ స్టార్ట్: {amount} క్రెడిట్, మీ బిజినెస్ క్రియేట్ అయినప్పుడు యాడ్ అవుతుంది.",
+  "hi": "आपका फ़्री स्टार्ट: {amount} का क्रेडिट, आपका बिज़नेस बनते ही जुड़ जाएगा।",
+  "kn": "ನಿಮ್ಮ ಫ್ರೀ ಸ್ಟಾರ್ಟ್: {amount} ಕ್ರೆಡಿಟ್, ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಕ್ರಿಯೇಟ್ ಆದಾಗ ಸೇರುತ್ತದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "setup.made": {
+  "en": "Your business is ready.",
+  "te": "మీ బిజినెస్ రెడీ.",
+  "hi": "आपका बिज़नेस तैयार है।",
+  "kn": "ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ರೆಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "su.claim.closed": {
+  "en": "Free starts are not open right now.",
+  "te": "ఫ్రీ స్టార్ట్ ఇప్పుడు ఓపెన్‌గా లేదు.",
+  "hi": "फ़्री स्टार्ट अभी खुला नहीं है।",
+  "kn": "ಫ್ರೀ ಸ್ಟಾರ್ಟ್ ಈಗ ಓಪನ್ ಆಗಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "su.claim.email_unconfirmed": {
+  "en": "Confirm your e-mail first.",
+  "te": "ముందు మీ ఇ-మెయిల్‌ని కన్ఫర్మ్ చేయండి.",
+  "hi": "पहले अपना ई-मेल कन्फ़र्म करें।",
+  "kn": "ಮೊದಲು ನಿಮ್ಮ ಇ-ಮೇಲ್ ಕನ್ಫರ್ಮ್ ಮಾಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "su.claim.email_blocked": {
+  "en": "Free starts are not given to this kind of e-mail address. Sign up with your own e-mail.",
+  "te": "ఇలాంటి ఇ-మెయిల్‌కి ఫ్రీ స్టార్ట్ ఇవ్వలేము. మీ సొంత ఇ-మెయిల్‌తో సైన్ అప్ చేయండి.",
+  "hi": "इस तरह के ई-मेल पर फ़्री स्टार्ट नहीं मिलता। अपने ई-मेल से साइन अप करें।",
+  "kn": "ಈ ರೀತಿಯ ಇ-ಮೇಲ್‌ಗೆ ಫ್ರೀ ಸ್ಟಾರ್ಟ್ ಸಿಗುವುದಿಲ್ಲ. ನಿಮ್ಮ ಸ್ವಂತ ಇ-ಮೇಲ್‌ನಿಂದ ಸೈನ್ ಅಪ್ ಮಾಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "su.claim.phone_not_verified": {
+  "en": "Verify your phone number first.",
+  "te": "ముందు మీ ఫోన్ నంబర్‌ని వెరిఫై చేయండి.",
+  "hi": "पहले अपना फ़ोन नंबर वेरिफ़ाई करें।",
+  "kn": "ಮೊದಲು ನಿಮ್ಮ ಫೋನ್ ನಂಬರ್ ವೆರಿಫೈ ಮಾಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "su.claim.consent_missing": {
+  "en": "Accept the terms, the privacy notice and the acceptable-use policy first.",
+  "te": "ముందు టర్మ్స్, ప్రైవసీ నోటీస్, యాక్సెప్టబుల్ యూజ్ పాలసీని ఒప్పుకోండి.",
+  "hi": "पहले टर्म्स, प्राइवेसी नोटिस और एक्सेप्टेबल यूज़ पॉलिसी स्वीकार करें।",
+  "kn": "ಮೊದಲು ಟರ್ಮ್ಸ್, ಪ್ರೈವಸಿ ನೋಟಿಸ್ ಮತ್ತು ಅಕ್ಸೆಪ್ಟಬಲ್ ಯೂಸ್ ಪಾಲಿಸಿಗೆ ಒಪ್ಪಿಗೆ ಕೊಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "su.claim.email_used": {
+  "en": "This e-mail address already had its free start.",
+  "te": "ఈ ఇ-మెయిల్‌కి ఇప్పటికే ఫ్రీ స్టార్ట్ వచ్చింది.",
+  "hi": "इस ई-मेल पर फ़्री स्टार्ट पहले ही मिल चुका है।",
+  "kn": "ಈ ಇ-ಮೇಲ್‌ಗೆ ಈಗಾಗಲೇ ಫ್ರೀ ಸ್ಟಾರ್ಟ್ ಸಿಕ್ಕಿದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "su.claim.daily_cap": {
+  "en": "Today's free starts are used up. Try again tomorrow, or add credits.",
+  "te": "ఈరోజు ఫ్రీ స్టార్ట్స్ అయిపోయాయి. రేపు మళ్ళీ ప్రయత్నించండి, లేదా క్రెడిట్స్ యాడ్ చేయండి.",
+  "hi": "आज के फ़्री स्टार्ट ख़त्म हो गए। कल फिर कोशिश करें, या क्रेडिट जोड़ें।",
+  "kn": "ಇಂದಿನ ಫ್ರೀ ಸ್ಟಾರ್ಟ್ಸ್ ಮುಗಿದಿವೆ. ನಾಳೆ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ ಕ್ರೆಡಿಟ್ಸ್ ಸೇರಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "su.claim.rate": {
+  "en": "Too many tries just now. Try again in a little while.",
+  "te": "ఇప్పుడే చాలాసార్లు ప్రయత్నించారు. కాసేపటి తర్వాత మళ్ళీ ప్రయత్నించండి.",
+  "hi": "अभी बहुत बार कोशिश हुई। थोड़ी देर बाद फिर कोशिश करें।",
+  "kn": "ಈಗಷ್ಟೇ ತುಂಬಾ ಸಲ ಪ್ರಯತ್ನಿಸಿದ್ದೀರಿ. ಸ್ವಲ್ಪ ಹೊತ್ತಿನ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "su.claim.already_granted": {
+  "en": "This business already has its free start.",
+  "te": "ఈ బిజినెస్‌కి ఇప్పటికే ఫ్రీ స్టార్ట్ వచ్చింది.",
+  "hi": "इस बिज़नेस को फ़्री स्टार्ट पहले ही मिल चुका है।",
+  "kn": "ಈ ಬಿಸಿನೆಸ್‌ಗೆ ಈಗಾಗಲೇ ಫ್ರೀ ಸ್ಟಾರ್ಟ್ ಸಿಕ್ಕಿದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "su.claim.phone_used": {
+  "en": "This phone number already had its free start.",
+  "te": "ఈ ఫోన్ నంబర్‌కి ఇప్పటికే ఫ్రీ స్టార్ట్ వచ్చింది.",
+  "hi": "इस फ़ोन नंबर पर फ़्री स्टार्ट पहले ही मिल चुका है।",
+  "kn": "ಈ ಫೋನ್ ನಂಬರ್‌ಗೆ ಈಗಾಗಲೇ ಫ್ರೀ ಸ್ಟಾರ್ಟ್ ಸಿಕ್ಕಿದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

@@ -121840,14 +121840,14 @@
   "humanOnly": true
  },
  "bill.how.start": {
-  "en": "New businesses get a free start: 30 credits with an e-mail, 50 once the phone is verified (about 10 minutes of calls).",
-  "te": "కొత్త బిజినెస్‌లకి ఫ్రీ స్టార్ట్: ఇ-మెయిల్‌తో 30 క్రెడిట్స్, ఫోన్ వెరిఫై చేశాక 50 (సుమారు 10 నిమిషాల కాల్స్).",
-  "hi": "नए बिज़नेस को फ़्री स्टार्ट मिलता है: ई-मेल से 30 क्रेडिट, फ़ोन वेरिफ़ाई करने पर 50 (करीब 10 मिनट की कॉल)।",
-  "kn": "ಹೊಸ ಬಿಸಿನೆಸಸ್‌ಗೆ ಫ್ರೀ ಸ್ಟಾರ್ಟ್: ಇ-ಮೇಲ್‌ನಿಂದ 30 ಕ್ರೆಡಿಟ್ಸ್, ಫೋನ್ ವೆರಿಫೈ ಮಾಡಿದ ಮೇಲೆ 50 (ಸುಮಾರು 10 ನಿಮಿಷಗಳ ಕಾಲ್ಸ್).",
+  "en": "New businesses get a small free start with a confirmed e-mail, to try the assistant before adding credits.",
+  "te": "కొత్త బిజినెస్‌లకి కన్ఫర్మ్ చేసిన ఇ-మెయిల్‌తో చిన్న ఫ్రీ స్టార్ట్ వస్తుంది, క్రెడిట్స్ యాడ్ చేయకముందే అసిస్టెంట్‌ని ట్రై చేయడానికి.",
+  "hi": "New businesses get a small free start with a confirmed e-mail, to try the assistant before adding credits.",
+  "kn": "New businesses get a small free start with a confirmed e-mail, to try the assistant before adding credits.",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
   },
   "humanOnly": true
  },
@@ -131893,6 +131893,17 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "cr.free.left": {
+  "en": "Free start: {left} of your free credit is left. It is used before the credits you add.",
+  "te": "ఫ్రీ స్టార్ట్: మీ ఫ్రీ క్రెడిట్‌లో {left} మిగిలి ఉంది. మీరు యాడ్ చేసే క్రెడిట్స్ కంటే ముందు ఇదే వాడతాం.",
+  "hi": "फ़्री स्टार्ट: आपके फ़्री क्रेडिट में से {left} बचा है। आपके जोड़े गए क्रेडिट से पहले यही इस्तेमाल होता है।",
+  "kn": "ಫ್ರೀ ಸ್ಟಾರ್ಟ್: ನಿಮ್ಮ ಫ್ರೀ ಕ್ರೆಡಿಟ್‌ನಲ್ಲಿ {left} ಉಳಿದಿದೆ. ನೀವು ಸೇರಿಸುವ ಕ್ರೆಡಿಟ್ಸ್‌ಗಿಂತ ಮೊದಲು ಇದೇ ಬಳಕೆಯಾಗುತ್ತದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "cr.low": {
