@@ -1,7 +1,7 @@
-import { acceptUsage, claimNumber as apiClaim, listAvailable, listOwn, reasonOf } from "@/lib/api/numbers";
+import { acceptUsage, claimNumber as apiClaim, listAvailable, listOwn, reasonOf, releaseOwn } from "@/lib/api/numbers";
 import { ApiAuthError, ApiRequestError } from "@/lib/api/client";
 import { clearJar, readJar, writeJar } from "@/lib/mock/jar";
-import { kycPerClient, phonePicker } from "@/lib/screens/flag";
+import { kycPerClient, numberRelease, phonePicker } from "@/lib/screens/flag";
 
 import { displayNumber, isNumber, isPrefix, isType, type ClaimResult, type NumberType, type OwnNumber, type PickNumber, type Refusal, type SearchResult } from "./types";
 
@@ -112,6 +112,28 @@ export async function readNumber(token: string, tenantId: string): Promise<Numbe
   } catch (error) {
     if (error instanceof ApiAuthError) throw error;
     return { mode: "unread" };
+  }
+}
+
+export type ReleaseResult = { ok: true; state: "released" | "release_pending" } | Refusal;
+/** The ten digits after +91 (or all the digits of another line), for "type the number to confirm". */
+export const lineDigits = (v: string): string => v.replace(/\D/g, "").replace(/^91(?=\d{10}$)/, "");
+/**
+ * "Release this number" (owner, 15 Dec 2026; C1's Release D): the person typed the number to confirm, and it must be THIS number (checked here again: the browser is not trusted).
+ * `mock` gives the made-up number back; `1` asks the API (Owner + second factor). A line without its id (still getting ready) cannot be released yet.
+ */
+export async function releaseNumber(token: string, tenantId: string, own: OwnNumber, typed: unknown): Promise<ReleaseResult> {
+  if (numberRelease() === "off") return { ok: false, error: "unavailable" };
+  if (typeof typed !== "string" || lineDigits(typed) === "" || lineDigits(typed) !== lineDigits(own.number)) return { ok: false, error: "invalid" };
+  if (numberRelease() === "mock" || phonePicker() === "mock") {
+    await clearJar(COOKIE);
+    return { ok: true, state: "released" };
+  }
+  if (!own.id) return { ok: false, error: "unavailable" };
+  try {
+    return { ok: true, state: await releaseOwn(token, tenantId, own.id) };
+  } catch (error) {
+    return refused(error);
   }
 }
 

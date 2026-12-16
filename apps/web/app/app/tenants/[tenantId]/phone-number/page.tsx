@@ -16,7 +16,7 @@ import { readExtraLines } from "@/lib/extra-lines/source";
 import { PLAN_FACTS, rupees } from "@/lib/site/plans";
 import { readPhoneLines } from "@/lib/phone-lines/source";
 import { tiles } from "@/lib/phone-lines/types";
-import { callsPanel, extraLines, kycPerClient, phonePicker } from "@/lib/screens/flag";
+import { callsPanel, extraLines, kycPerClient, phonePicker, numberRelease } from "@/lib/screens/flag";
 import { requireUser } from "@/lib/auth/session";
 import { PhoneNumberSimple } from "@/components/v2/app/phone/PhoneNumberSimple";
 import { PhonePicker } from "@/components/v2/app/phone/LazyPhonePicker";
@@ -25,8 +25,12 @@ import { VerifyBusiness } from "@/components/v2/app/phone/LazyVerifyBusiness";
 import { readStatus } from "@/lib/phone-kyc/source";
 import { readNumber, readOwn } from "@/lib/phone-picker/source";
 import { menuTitle } from "../menu-title";
+import { ReleaseNumber } from "@/components/v2/app/phone/ReleaseNumber";
+import { MyNumbers } from "@/components/v2/app/phone/MyNumbers";
+import { readHistories } from "@/lib/phone-picker/history";
+import { readPlan } from "@/lib/phone-picker/renewal";
 import { addLineAction, cancelLineAction, keepLineAction } from "./lines-actions";
-import { claimNumberAction, ownNumberAction, searchNumbersAction } from "./picker-actions";
+import { claimNumberAction, ownNumberAction, searchNumbersAction, releaseNumberAction, renewalAction, stockAlertAction } from "./picker-actions";
 import { buyNumberAction, kycAadhaarAction, kycDetailsAction, kycGstAction, kycPanAction, kycCancelAction, kycPinAction, kycStartAction, kycStatusAction, kycSubmitAction, searchAvailableAction } from "./kyc-actions";
 
 export const metadata = { title: `Phone numbers · ${BRAND_NAME}` };
@@ -78,6 +82,12 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
   // PHONE_PICKER (owner, 28 Nov 2026): the owner picks their own number from a list; the registration steps below stay for workspaces that are not on the picker
   if (phonePicker() !== "off") {
     const own = await readOwn(user.accessToken, tenantId);
+    // NUMBER_RENEWAL (owner, 15 Dec 2026; C1's Release D): each number's renewal, "Get another number" during the overlap, the mobile stock alert; null = the page as it was
+    const plan = await readPlan(user.accessToken, tenantId);
+    const stockAlert = plan && (tenant.role === "owner" || tenant.role === "admin") ? { on: plan.stockAlertMobile, set: stockAlertAction.bind(null, tenantId) } : null;
+    // NUMBER_HISTORY (C1's #1499): each kept number's history (bought on, rent, calls); none = no History section
+    const history = plan ? await readHistories(user.accessToken, tenantId, plan.numbers.filter((n) => n.lifecycle !== "released").map((n) => n.id)) : {};
+    const myNumbers = plan && plan.numbers.length > 0 ? <MyNumbers history={history} words={wordsFor(lang, ["ren.", "hist.", "pick.err.", "pick.type.short."])} numbers={plan.numbers} canAdd={plan.canAdd} buyHref={`/app/tenants/${tenantId}/phone-number?buy=1`} owner={tenant.role === "owner"} locale={LOCALE[lang] ?? "en-IN"} renew={renewalAction.bind(null, tenantId)} /> : null;
     // KYC_PER_CLIENT (owner, 29 Nov 2026; C1's Model B): with the picker, the business has its OWN account. No number yet = "Get a phone number" in four steps; a number (or an account started) that is not verified yet = "Verify your business". When the API
     // does not have the part (404) or the number is verified, the picker below is drawn as it was.
     const status = kycPerClient() !== "off" ? await readStatus(user.accessToken, tenantId) : null;
@@ -89,7 +99,15 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
       if (showBuy) {
         return (
           <main className={pageMain} lang={lang}>
-            <PageTop title={t("pick.buy.title")} sub={t("pick.buy.sub")} />
+            {/* the page's name is the menu's ("Phone numbers"), with one line on what the number is (owner, 15 Dec 2026) */}
+            <PageTop title={await menuTitle("phone", lang, user.accessToken, tenantId)} sub={t("phone.sub.see")} />
+            {/* no number yet: what it is needed for, and what works without one (C1, 15 Dec 2026: there is no shared line for test calls) */}
+            <section data-part="no-number" className="mt-4 border-y border-line py-4">
+              <h2 className="m-0 text-base font-semibold text-ink">{t("phone.none.title")}</h2>
+              <p className="mt-1 mb-0 text-[15px] text-muted">{t("phone.none.body")}</p>
+            </section>
+            <h2 className="mt-6 mb-0 text-lg font-semibold text-ink">{t("pick.buy.title")}</h2>
+            <p className="mt-1 mb-0 text-[15px] text-muted">{t("pick.buy.sub")}</p>
             <div className="mt-4">
               <PhoneBuy
                 words={wordsFor(lang, ["pick."])}
@@ -97,6 +115,7 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
                 email={user.email}
                 mock={mock}
                 verifyHref={`${here}?verify=1`}
+                stockAlert={stockAlert}
                 actions={{ search: searchAvailableAction.bind(null, tenantId), buy: buyNumberAction.bind(null, tenantId) }}
                 kycFirst
                 kyc={{
@@ -171,8 +190,11 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
             actions={{ search: searchNumbersAction.bind(null, tenantId), claim: claimNumberAction.bind(null, tenantId), poll: ownNumberAction.bind(null, tenantId) }}
           />
         </div>
+        {myNumbers}
         {once}
         <div className="mt-4">{rules}</div>
+        {/* NUMBER_RELEASE (owner, 15 Dec 2026; C1's Release D): the Owner can give the number back, at the bottom of the page */}
+        {own && tenant.role === "owner" && numberRelease() !== "off" ? <ReleaseNumber words={wordsFor(lang, ["rel.", "pick.err."])} display={own.display} release={releaseNumberAction.bind(null, tenantId)} /> : null}
       </main>
     );
   }

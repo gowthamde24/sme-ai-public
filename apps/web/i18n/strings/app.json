@@ -164349,10 +164349,10 @@
   }
  },
  "cr.plan.number": {
-  "en": "+ ₹{price} a month for your business number, once paid plans start",
-  "te": "+ పెయిడ్ ప్లాన్స్ మొదలయ్యాక, మీ బిజినెస్ నంబర్‌కి నెలకు ₹{price}",
-  "hi": "+ पेड प्लान शुरू होने के बाद, आपके बिज़नेस नंबर के लिए ₹{price} महीना",
-  "kn": "+ ಪೇಯ್ಡ್ ಪ್ಲಾನ್ಸ್ ಶುರುವಾದ ಮೇಲೆ, ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ನಂಬರ್‌ಗೆ ತಿಂಗಳಿಗೆ ₹{price}",
+  "en": "+ ₹{price} a month for your business number, taken from your credits",
+  "te": "+ మీ బిజినెస్ నంబర్‌కి నెలకు ₹{price}, మీ క్రెడిట్స్ నుంచి",
+  "hi": "+ आपके बिज़नेस नंबर के लिए ₹{price} महीना, आपके क्रेडिट से",
+  "kn": "+ ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ನಂಬರ್‌ಗೆ ತಿಂಗಳಿಗೆ ₹{price}, ನಿಮ್ಮ ಕ್ರೆಡಿಟ್ಸ್‌ನಿಂದ",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -165706,6 +165706,578 @@
   "te": "అది జరగలేదు. ఒక నిమిషంలో మళ్ళీ ప్రయత్నించండి.",
   "hi": "यह नहीं हो पाया। एक मिनट में फिर कोशिश कीजिए।",
   "kn": "ಅದು ಆಗಲಿಲ್ಲ. ಒಂದು ನಿಮಿಷದಲ್ಲಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.refresh": {
+  "en": "Refresh the list",
+  "te": "లిస్ట్ రిఫ్రెష్ చేయండి",
+  "hi": "लिस्ट रिफ़्रेश कीजिए",
+  "kn": "ಲಿಸ್ಟ್ ರಿಫ್ರೆಶ್ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.stock.none": {
+  "en": "No numbers are available right now. Please try again in a little while.",
+  "te": "ప్రస్తుతం నంబర్లు అందుబాటులో లేవు. కాసేపటి తర్వాత మళ్ళీ ప్రయత్నించండి.",
+  "hi": "अभी कोई नंबर उपलब्ध नहीं है। थोड़ी देर बाद फिर कोशिश कीजिए।",
+  "kn": "ಸದ್ಯಕ್ಕೆ ಯಾವುದೇ ನಂಬರ್ಸ್ ಲಭ್ಯವಿಲ್ಲ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.stock.none.title": {
+  "en": "No numbers right now",
+  "te": "ప్రస్తుతం నంబర్లు లేవు",
+  "hi": "अभी कोई नंबर नहीं",
+  "kn": "ಸದ್ಯಕ್ಕೆ ನಂಬರ್ಸ್ ಇಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.stock.mobile_out": {
+  "en": "Mobile numbers are not available right now. Landline numbers are, and work the same for your calls.",
+  "te": "ప్రస్తుతం మొబైల్ నంబర్లు అందుబాటులో లేవు. ల్యాండ్‌లైన్ నంబర్లు ఉన్నాయి, మీ కాల్స్‌కి అవి కూడా అలాగే పని చేస్తాయి.",
+  "hi": "अभी मोबाइल नंबर उपलब्ध नहीं हैं। लैंडलाइन नंबर हैं, और आपकी कॉल के लिए वैसे ही काम करते हैं।",
+  "kn": "ಸದ್ಯಕ್ಕೆ ಮೊಬೈಲ್ ನಂಬರ್ಸ್ ಲಭ್ಯವಿಲ್ಲ. ಲ್ಯಾಂಡ್‌ಲೈನ್ ನಂಬರ್ಸ್ ಇವೆ, ನಿಮ್ಮ ಕಾಲ್ಸ್‌ಗೆ ಅವೂ ಹಾಗೆಯೇ ಕೆಲಸ ಮಾಡುತ್ತವೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.stock.see_landline": {
+  "en": "See landline numbers",
+  "te": "ల్యాండ్‌లైన్ నంబర్లు చూడండి",
+  "hi": "लैंडलाइन नंबर देखिए",
+  "kn": "ಲ್ಯಾಂಡ್‌ಲೈನ್ ನಂಬರ್ಸ್ ನೋಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.stock.note": {
+  "en": "Numbers come and go during the day. If you do not see one you like, refresh in a little while.",
+  "te": "రోజంతా నంబర్లు మారుతూ ఉంటాయి. నచ్చింది కనిపించకపోతే, కాసేపటి తర్వాత రిఫ్రెష్ చేయండి.",
+  "hi": "दिन भर नंबर बदलते रहते हैं। पसंद का नंबर न दिखे तो थोड़ी देर बाद रिफ़्रेश कीजिए।",
+  "kn": "ದಿನವಿಡೀ ನಂಬರ್ಸ್ ಬದಲಾಗುತ್ತಿರುತ್ತವೆ. ಇಷ್ಟವಾದದ್ದು ಕಾಣದಿದ್ದರೆ, ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ರಿಫ್ರೆಶ್ ಮಾಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "phone.sub.see": {
+  "en": "Your number is the one your customers see.",
+  "te": "మీ కస్టమర్లకు కనిపించేది మీ నంబరే.",
+  "hi": "आपके ग्राहकों को आपका यही नंबर दिखता है।",
+  "kn": "ನಿಮ್ಮ ಕಸ್ಟಮರ್ಸ್‌ಗೆ ಕಾಣುವುದು ನಿಮ್ಮ ಈ ನಂಬರ್.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "phone.none.title": {
+  "en": "No number yet",
+  "te": "ఇంకా నంబర్ లేదు",
+  "hi": "अभी कोई नंबर नहीं",
+  "kn": "ಇನ್ನೂ ನಂಬರ್ ಇಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "phone.none.body": {
+  "en": "You need a number to take real calls and to place a test call to your phone. Until then you can talk to your assistant here in the app.",
+  "te": "నిజమైన కాల్స్ తీసుకోవడానికి, మీ ఫోన్‌కి టెస్ట్ కాల్ చేయడానికి నంబర్ కావాలి. అప్పటివరకు ఇక్కడ యాప్‌లోనే మీ అసిస్టెంట్‌తో మాట్లాడవచ్చు.",
+  "hi": "असली कॉल लेने और अपने फ़ोन पर टेस्ट कॉल करने के लिए नंबर चाहिए। तब तक आप यहीं ऐप में अपने असिस्टेंट से बात कर सकते हैं।",
+  "kn": "ನಿಜವಾದ ಕಾಲ್ಸ್ ತೆಗೆದುಕೊಳ್ಳಲು ಮತ್ತು ನಿಮ್ಮ ಫೋನ್‌ಗೆ ಟೆಸ್ಟ್ ಕಾಲ್ ಮಾಡಲು ನಂಬರ್ ಬೇಕು. ಅಲ್ಲಿಯವರೆಗೆ ಇಲ್ಲೇ ಆ್ಯಪ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಜೊತೆ ಮಾತನಾಡಬಹುದು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "rel.title": {
+  "en": "Release this number",
+  "te": "ఈ నంబర్ వదిలేయండి",
+  "hi": "यह नंबर छोड़िए",
+  "kn": "ಈ ನಂಬರ್ ಬಿಟ್ಟುಬಿಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "rel.line": {
+  "en": "If you no longer need this number, you can give it back.",
+  "te": "ఈ నంబర్ ఇక అవసరం లేకపోతే, దాన్ని తిరిగి ఇచ్చేయవచ్చు.",
+  "hi": "अगर अब इस नंबर की ज़रूरत नहीं है, तो आप इसे वापस कर सकते हैं।",
+  "kn": "ಈ ನಂಬರ್ ಇನ್ನು ಬೇಡವಾದರೆ, ಅದನ್ನು ವಾಪಸ್ ಕೊಡಬಹುದು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "rel.warn": {
+  "en": "Your number stops answering now. This month's rent is not refunded. You can get another number later.",
+  "te": "మీ నంబర్ ఇప్పుడే కాల్స్ ఎత్తడం ఆపేస్తుంది. ఈ నెల అద్దె తిరిగి రాదు. తర్వాత మరో నంబర్ తీసుకోవచ్చు.",
+  "hi": "आपका नंबर अभी से कॉल उठाना बंद कर देगा। इस महीने का किराया वापस नहीं होगा। बाद में आप दूसरा नंबर ले सकते हैं।",
+  "kn": "ನಿಮ್ಮ ನಂಬರ್ ಈಗಲೇ ಕಾಲ್ಸ್ ತೆಗೆದುಕೊಳ್ಳುವುದನ್ನು ನಿಲ್ಲಿಸುತ್ತದೆ. ಈ ತಿಂಗಳ ಬಾಡಿಗೆ ವಾಪಸ್ ಬರುವುದಿಲ್ಲ. ನಂತರ ಬೇರೆ ನಂಬರ್ ತೆಗೆದುಕೊಳ್ಳಬಹುದು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "rel.type": {
+  "en": "Type the number to confirm",
+  "te": "నిర్ధారించడానికి నంబర్ టైప్ చేయండి",
+  "hi": "पक्का करने के लिए नंबर टाइप कीजिए",
+  "kn": "ಖಚಿತಪಡಿಸಲು ನಂಬರ್ ಟೈಪ್ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "rel.go": {
+  "en": "Release now",
+  "te": "ఇప్పుడే వదిలేయండి",
+  "hi": "अभी छोड़िए",
+  "kn": "ಈಗಲೇ ಬಿಟ್ಟುಬಿಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "rel.keep": {
+  "en": "Keep my number",
+  "te": "నా నంబర్ ఉంచండి",
+  "hi": "मेरा नंबर रखिए",
+  "kn": "ನನ್ನ ನಂಬರ್ ಇಟ್ಟುಕೊಳ್ಳಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "rel.done": {
+  "en": "Your number is released. It no longer answers calls.",
+  "te": "మీ నంబర్ వదిలేశాం. ఇక అది కాల్స్ ఎత్తదు.",
+  "hi": "आपका नंबर छोड़ दिया गया। अब यह कॉल नहीं उठाएगा।",
+  "kn": "ನಿಮ್ಮ ನಂಬರ್ ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ. ಇನ್ನು ಅದು ಕಾಲ್ಸ್ ತೆಗೆದುಕೊಳ್ಳುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "rel.pending": {
+  "en": "We are finishing this for you. Your number stops answering shortly.",
+  "te": "దీన్ని మేము పూర్తి చేస్తున్నాం. కాసేపట్లో మీ నంబర్ కాల్స్ ఎత్తడం ఆపేస్తుంది.",
+  "hi": "हम इसे आपके लिए पूरा कर रहे हैं। थोड़ी देर में आपका नंबर कॉल उठाना बंद कर देगा।",
+  "kn": "ಇದನ್ನು ನಾವು ನಿಮಗಾಗಿ ಮುಗಿಸುತ್ತಿದ್ದೇವೆ. ಸ್ವಲ್ಪ ಸಮಯದಲ್ಲಿ ನಿಮ್ಮ ನಂಬರ್ ಕಾಲ್ಸ್ ತೆಗೆದುಕೊಳ್ಳುವುದನ್ನು ನಿಲ್ಲಿಸುತ್ತದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "rel.err.match": {
+  "en": "That is not this number. Type it as shown above.",
+  "te": "ఇది ఈ నంబర్ కాదు. పైన చూపినట్టు టైప్ చేయండి.",
+  "hi": "यह यह नंबर नहीं है। ऊपर दिखाए अनुसार टाइप कीजिए।",
+  "kn": "ಇದು ಈ ನಂಬರ್ ಅಲ್ಲ. ಮೇಲೆ ತೋರಿಸಿದಂತೆ ಟೈಪ್ ಮಾಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "rel.err.down": {
+  "en": "We could not release it just now. Try again in a minute.",
+  "te": "ఇప్పుడు వదిలేయలేకపోయాం. ఒక నిమిషంలో మళ్ళీ ప్రయత్నించండి.",
+  "hi": "अभी छोड़ नहीं पाए। एक मिनट में फिर कोशिश कीजिए।",
+  "kn": "ಈಗ ಬಿಟ್ಟುಬಿಡಲು ಆಗಲಿಲ್ಲ. ಒಂದು ನಿಮಿಷದಲ್ಲಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "hist.title": {
+  "en": "History",
+  "te": "హిస్టరీ",
+  "hi": "हिस्ट्री",
+  "kn": "ಹಿಸ್ಟರಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "hist.bought": {
+  "en": "Bought on {date}",
+  "te": "{date}న కొన్నారు",
+  "hi": "{date} को खरीदा",
+  "kn": "{date}ರಂದು ಖರೀದಿಸಿದ್ದು",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "hist.rent.active": {
+  "en": "Rent {rent} a month · paid until {date}",
+  "te": "నెలకు {rent} రెంట్ · {date} వరకు కట్టారు",
+  "hi": "किराया {rent} महीना · {date} तक भरा",
+  "kn": "ತಿಂಗಳಿಗೆ {rent} ರೆಂಟ್ · {date}ರವರೆಗೆ ಕಟ್ಟಿದ್ದೀರಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "hist.rent.grace": {
+  "en": "Rent due: paid until {date}. It keeps working until {grace}.",
+  "te": "రెంట్ కట్టాలి: {date} వరకు కట్టారు. {grace} వరకు పని చేస్తుంది.",
+  "hi": "किराया बाकी: {date} तक भरा था। {grace} तक चलता रहेगा।",
+  "kn": "ರೆಂಟ್ ಕಟ್ಟಬೇಕು: {date}ರವರೆಗೆ ಕಟ್ಟಿದ್ದೀರಿ. {grace}ರವರೆಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "hist.rent.held": {
+  "en": "On hold: the rent was not paid.",
+  "te": "హోల్డ్‌లో ఉంది: రెంట్ కట్టలేదు.",
+  "hi": "रोका गया: किराया नहीं भरा गया।",
+  "kn": "ಹೋಲ್ಡ್‌ನಲ್ಲಿದೆ: ರೆಂಟ್ ಕಟ್ಟಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "hist.calls": {
+  "en": "{total} calls · {answered} answered · {last30} in the last 30 days",
+  "te": "{total} కాల్స్ · {answered} ఎత్తారు · గత 30 రోజుల్లో {last30}",
+  "hi": "{total} कॉल · {answered} उठाए गए · पिछले 30 दिनों में {last30}",
+  "kn": "{total} ಕಾಲ್ಸ್ · {answered} ಉತ್ತರಿಸಲಾಗಿದೆ · ಕಳೆದ 30 ದಿನಗಳಲ್ಲಿ {last30}",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "hist.calls.dir": {
+  "en": "{inbound} incoming · {outbound} outgoing",
+  "te": "{inbound} వచ్చినవి · {outbound} చేసినవి",
+  "hi": "{inbound} आने वाले · {outbound} जाने वाले",
+  "kn": "{inbound} ಬಂದವು · {outbound} ಮಾಡಿದವು",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "hist.last": {
+  "en": "Last call {date}",
+  "te": "చివరి కాల్ {date}",
+  "hi": "आखिरी कॉल {date}",
+  "kn": "ಕೊನೆಯ ಕಾಲ್ {date}",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "hist.none": {
+  "en": "No calls yet.",
+  "te": "ఇంకా కాల్స్ లేవు.",
+  "hi": "अभी कोई कॉल नहीं।",
+  "kn": "ಇನ್ನೂ ಕಾಲ್ಸ್ ಇಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ren.title": {
+  "en": "Your numbers",
+  "te": "మీ నంబర్లు",
+  "hi": "आपके नंबर",
+  "kn": "ನಿಮ್ಮ ನಂಬರ್ಸ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ren.renews": {
+  "en": "Renews on {date} · {rent} from your credits",
+  "te": "{date}న రిన్యూ అవుతుంది · మీ క్రెడిట్స్ నుంచి {rent}",
+  "hi": "{date} को रिन्यू होगा · आपके क्रेडिट से {rent}",
+  "kn": "{date} ರಂದು ರಿನ್ಯೂ ಆಗುತ್ತದೆ · ನಿಮ್ಮ ಕ್ರೆಡಿಟ್ಸ್‌ನಿಂದ {rent}",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ren.ends": {
+  "en": "Ends on {date}. It answers calls until then.",
+  "te": "{date}న ముగుస్తుంది. అప్పటివరకు కాల్స్ ఎత్తుతుంది.",
+  "hi": "{date} को ख़त्म होगा। तब तक कॉल उठाता रहेगा।",
+  "kn": "{date} ರಂದು ಮುಗಿಯುತ್ತದೆ. ಅಲ್ಲಿಯವರೆಗೆ ಕಾಲ್ಸ್ ತೆಗೆದುಕೊಳ್ಳುತ್ತದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ren.held": {
+  "en": "Your credits are too low to renew this number. It still answers calls; add credits to keep it.",
+  "te": "ఈ నంబర్ రిన్యూ చేయడానికి మీ క్రెడిట్స్ సరిపోవడం లేదు. ఇంకా కాల్స్ ఎత్తుతోంది; ఉంచుకోవడానికి క్రెడిట్స్ యాడ్ చేయండి.",
+  "hi": "इस नंबर को रिन्यू करने के लिए आपके क्रेडिट कम हैं। यह अभी भी कॉल उठा रहा है; इसे रखने के लिए क्रेडिट जोड़िए।",
+  "kn": "ಈ ನಂಬರ್ ರಿನ್ಯೂ ಮಾಡಲು ನಿಮ್ಮ ಕ್ರೆಡಿಟ್ಸ್ ಸಾಕಾಗುತ್ತಿಲ್ಲ. ಇನ್ನೂ ಕಾಲ್ಸ್ ತೆಗೆದುಕೊಳ್ಳುತ್ತಿದೆ; ಇಟ್ಟುಕೊಳ್ಳಲು ಕ್ರೆಡಿಟ್ಸ್ ಸೇರಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ren.released": {
+  "en": "Released. It no longer answers calls.",
+  "te": "వదిలేశాం. ఇక కాల్స్ ఎత్తదు.",
+  "hi": "छोड़ दिया गया। अब कॉल नहीं उठाता।",
+  "kn": "ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ. ಇನ್ನು ಕಾಲ್ಸ್ ತೆಗೆದುಕೊಳ್ಳುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ren.stop": {
+  "en": "Stop renewing",
+  "te": "రిన్యూ చేయడం ఆపండి",
+  "hi": "रिन्यू करना बंद कीजिए",
+  "kn": "ರಿನ್ಯೂ ಮಾಡುವುದನ್ನು ನಿಲ್ಲಿಸಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ren.stop.warn": {
+  "en": "It keeps answering calls until {date}, then it is released. Nothing more is taken from your credits, and the month you paid is not refunded.",
+  "te": "{date} వరకు కాల్స్ ఎత్తుతూనే ఉంటుంది, తర్వాత వదిలేస్తాం. మీ క్రెడిట్స్ నుంచి ఇంకేమీ తీసుకోము, పే చేసిన నెల డబ్బు తిరిగి రాదు.",
+  "hi": "यह {date} तक कॉल उठाता रहेगा, फिर छोड़ दिया जाएगा। आपके क्रेडिट से और कुछ नहीं कटेगा, और चुकाए गए महीने का पैसा वापस नहीं होगा।",
+  "kn": "{date} ವರೆಗೆ ಕಾಲ್ಸ್ ತೆಗೆದುಕೊಳ್ಳುತ್ತಲೇ ಇರುತ್ತದೆ, ನಂತರ ಬಿಟ್ಟುಬಿಡಲಾಗುತ್ತದೆ. ನಿಮ್ಮ ಕ್ರೆಡಿಟ್ಸ್‌ನಿಂದ ಇನ್ನೇನೂ ಕಡಿತವಾಗುವುದಿಲ್ಲ, ಪಾವತಿಸಿದ ತಿಂಗಳ ಹಣ ವಾಪಸ್ ಬರುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ren.keep.renewing": {
+  "en": "Keep renewing",
+  "te": "రిన్యూ చేస్తూనే ఉండండి",
+  "hi": "रिन्यू करते रहिए",
+  "kn": "ರಿನ್ಯೂ ಮಾಡುತ್ತಲೇ ಇರಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ren.keep": {
+  "en": "Keep this number",
+  "te": "ఈ నంబర్ ఉంచండి",
+  "hi": "यह नंबर रखिए",
+  "kn": "ಈ ನಂಬರ್ ಇಟ್ಟುಕೊಳ್ಳಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ren.another": {
+  "en": "Get another number",
+  "te": "మరో నంబర్ తీసుకోండి",
+  "hi": "दूसरा नंबर लीजिए",
+  "kn": "ಇನ್ನೊಂದು ನಂಬರ್ ತೆಗೆದುಕೊಳ್ಳಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ren.err.held": {
+  "en": "Add credits first: a number that is waiting for credits cannot stop renewing.",
+  "te": "ముందు క్రెడిట్స్ యాడ్ చేయండి: క్రెడిట్స్ కోసం ఆగిన నంబర్ రిన్యూ ఆపలేం.",
+  "hi": "पहले क्रेडिट जोड़िए: क्रेडिट का इंतज़ार कर रहे नंबर का रिन्यू बंद नहीं हो सकता।",
+  "kn": "ಮೊದಲು ಕ್ರೆಡಿಟ್ಸ್ ಸೇರಿಸಿ: ಕ್ರೆಡಿಟ್ಸ್‌ಗಾಗಿ ಕಾಯುತ್ತಿರುವ ನಂಬರ್‌ನ ರಿನ್ಯೂ ನಿಲ್ಲಿಸಲು ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ren.err.released": {
+  "en": "This number has already been released.",
+  "te": "ఈ నంబర్ ఇప్పటికే వదిలేశాం.",
+  "hi": "यह नंबर पहले ही छोड़ा जा चुका है।",
+  "kn": "ಈ ನಂಬರ್ ಈಗಾಗಲೇ ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ren.err.down": {
+  "en": "That did not go through. Try again in a minute.",
+  "te": "అది జరగలేదు. ఒక నిమిషంలో మళ్ళీ ప్రయత్నించండి.",
+  "hi": "यह नहीं हो पाया। एक मिनट में फिर कोशिश कीजिए।",
+  "kn": "ಅದು ಆಗಲಿಲ್ಲ. ಒಂದು ನಿಮಿಷದಲ್ಲಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.stock.alert": {
+  "en": "Tell me when mobile numbers are available",
+  "te": "మొబైల్ నంబర్లు వచ్చినప్పుడు నాకు చెప్పండి",
+  "hi": "मोबाइल नंबर उपलब्ध होने पर मुझे बताइए",
+  "kn": "ಮೊಬೈಲ್ ನಂಬರ್ಸ್ ಲಭ್ಯವಾದಾಗ ನನಗೆ ತಿಳಿಸಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cln.title": {
+  "en": "The line for your form",
+  "te": "మీ ఫారమ్ కోసం లైన్",
+  "hi": "आपके फ़ॉर्म के लिए लाइन",
+  "kn": "ನಿಮ್ಮ ಫಾರ್ಮ್‌ಗಾಗಿ ಲೈನ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cln.hint": {
+  "en": "Put this sentence next to the tick box on your form. The box must never be ticked for the person.",
+  "te": "ఈ వాక్యాన్ని మీ ఫారమ్‌లోని టిక్ బాక్స్ పక్కన పెట్టండి. ఆ బాక్స్ ఎప్పుడూ ముందే టిక్ చేసి ఉండకూడదు.",
+  "hi": "यह वाक्य अपने फ़ॉर्म के टिक बॉक्स के पास लगाइए। बॉक्स पहले से कभी टिक न हो।",
+  "kn": "ಈ ವಾಕ್ಯವನ್ನು ನಿಮ್ಮ ಫಾರ್ಮ್‌ನ ಟಿಕ್ ಬಾಕ್ಸ್ ಪಕ್ಕದಲ್ಲಿ ಇಡಿ. ಆ ಬಾಕ್ಸ್ ಎಂದಿಗೂ ಮೊದಲೇ ಟಿಕ್ ಆಗಿರಬಾರದು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cln.copy": {
+  "en": "Copy the line",
+  "te": "లైన్ కాపీ చేయండి",
+  "hi": "लाइन कॉपी कीजिए",
+  "kn": "ಲೈನ್ ಕಾಪಿ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cln.copied": {
+  "en": "Copied",
+  "te": "కాపీ అయింది",
+  "hi": "कॉपी हो गया",
+  "kn": "ಕಾಪಿ ಆಯಿತು",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "li.proof.title": {
+  "en": "Only add people who asked you for this in writing.",
+  "te": "మిమ్మల్ని రాతపూర్వకంగా అడిగిన వాళ్ళనే యాడ్ చేయండి.",
+  "hi": "सिर्फ़ उन्हीं लोगों को जोड़िए जिन्होंने आपसे लिखकर पूछा है।",
+  "kn": "ನಿಮ್ಮನ್ನು ಬರಹದಲ್ಲಿ ಕೇಳಿದವರನ್ನು ಮಾತ್ರ ಸೇರಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "li.proof.body": {
+  "en": "A phone call, a missed call or a name you type in is not written proof, so the assistant will not call such a person back on its own. You can still call them yourself, and the assistant can send them a WhatsApp message.",
+  "te": "ఫోన్ కాల్, మిస్డ్ కాల్ లేదా మీరు టైప్ చేసిన పేరు రాతపూర్వక రుజువు కాదు, కాబట్టి అసిస్టెంట్ వాళ్ళకి తనంతట తానే తిరిగి కాల్ చేయదు. మీరు మాత్రం స్వయంగా కాల్ చేయవచ్చు, అసిస్టెంట్ వాళ్ళకి వాట్సాప్ మెసేజ్ పంపవచ్చు.",
+  "hi": "फ़ोन कॉल, मिस्ड कॉल या आपका टाइप किया नाम लिखित सबूत नहीं है, इसलिए असिस्टेंट ऐसे व्यक्ति को अपने आप वापस कॉल नहीं करेगा। आप ख़ुद कॉल कर सकते हैं, और असिस्टेंट उन्हें व्हाट्सऐप मैसेज भेज सकता है।",
+  "kn": "ಫೋನ್ ಕಾಲ್, ಮಿಸ್ಡ್ ಕಾಲ್ ಅಥವಾ ನೀವು ಟೈಪ್ ಮಾಡಿದ ಹೆಸರು ಬರಹದ ಪುರಾವೆ ಅಲ್ಲ, ಹಾಗಾಗಿ ಅಸಿಸ್ಟೆಂಟ್ ಅಂಥವರಿಗೆ ತಾನಾಗಿಯೇ ವಾಪಸ್ ಕಾಲ್ ಮಾಡುವುದಿಲ್ಲ. ನೀವೇ ಕಾಲ್ ಮಾಡಬಹುದು, ಮತ್ತು ಅಸಿಸ್ಟೆಂಟ್ ಅವರಿಗೆ ವಾಟ್ಸಾಪ್ ಮೆಸೇಜ್ ಕಳುಹಿಸಬಹುದು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "notice.kind.info": {
+  "en": "Notice",
+  "te": "సమాచారం",
+  "hi": "सूचना",
+  "kn": "ಸೂಚನೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "notice.kind.maintenance": {
+  "en": "Planned maintenance",
+  "te": "ప్లాన్ చేసిన మెయింటెనెన్స్",
+  "hi": "तय मेंटेनेंस",
+  "kn": "ಯೋಜಿತ ಮೆಂಟೆನೆನ್ಸ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "notice.kind.incident": {
+  "en": "Service problem",
+  "te": "సర్వీస్‌లో సమస్య",
+  "hi": "सर्विस में दिक्कत",
+  "kn": "ಸರ್ವಿಸ್‌ನಲ್ಲಿ ಸಮಸ್ಯೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "notice.hide": {
+  "en": "Hide",
+  "te": "దాచండి",
+  "hi": "छिपाइए",
+  "kn": "ಮರೆಮಾಡಿ",
   "status": {
    "te": "reviewed",
    "hi": "draft",

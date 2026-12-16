@@ -30,8 +30,12 @@ import { PUBLIC_URL } from "@/lib/seo/site";
 
 type Props = { t: SiteT; p: PubT; lang: SiteLang };
 
+/** The pricing question's key: question 1 ("when free early access ends") becomes "How do I pay?" after LAUNCH. */
+const faqKey = (n: 1 | 2 | 3 | 4 | 5, launched: boolean, part: "q" | "a"): PubKey => (launched && n === 1 ? `pub.price.faq.1l.${part}` : `pub.price.faq.${n}.${part}`) as PubKey;
+
 /** Pricing (approved mock; the two cards since 11 Dec 2026, the same as the home page's): free early access (no free-credit offer while sign-up is closed), how minutes are billed, five questions. */
-export function PricingPublic({ t, p, lang }: Props) {
+/** `launched` (the LAUNCH switch, as the page is served): after it, pay per use is open, so the early-access line and question give way to how paying works (15 Dec 2026). */
+export function PricingPublic({ t, p, lang, launched = false }: Props & { launched?: boolean }) {
   const v = pubVars();
   const start = startEntry(t, lang, p("pub.c.start"));
   const asked = [1, 2, 3, 4, 5] as const;
@@ -42,16 +46,16 @@ export function PricingPublic({ t, p, lang }: Props) {
         <div className="v9 v9-chrome">
           <PriceCards t={t} as="h2" start={start} talk={sitePath(lang, { kind: "page", page: "contact" })} />
         </div>
-        <p className="mx-auto mt-3 max-w-3xl text-center text-sm text-muted" data-part="early-access">{p("pub.price.early")}</p>
+        <p className="mx-auto mt-3 max-w-3xl text-center text-sm text-muted" data-part={launched ? "pay-per-use" : "early-access"}>{p(launched ? "pub.price.paid" : "pub.price.early")}</p>
         <MinutesBilled t={t} lang={lang} />
         {/* the questions in the home page's own accordion (12 Dec 2026) */}
         <div className="v9 faq9-page">
           <h2 className={subHead}>{p("pub.price.faq.h")}</h2>
-          <FaqClient items={asked.map((n) => ({ q: p(`pub.price.faq.${n}.q` as PubKey), a: p(`pub.price.faq.${n}.a` as PubKey, v) }))} />
+          <FaqClient items={asked.map((n) => ({ q: p(faqKey(n, launched, "q")), a: p(faqKey(n, launched, "a"), v) }))} />
         </div>
       </PubBody>
-      <JsonLd data={faqLd(asked.map((n) => ({ q: fillPlain(p(`pub.price.faq.${n}.q` as PubKey)), a: fillPlain(p(`pub.price.faq.${n}.a` as PubKey, v)) })))} />
-      <JsonLd data={plansLd(PUBLIC_URL + sitePath(lang, { kind: "page", page: "pricing" }))} />
+      <JsonLd data={faqLd(asked.map((n) => ({ q: fillPlain(p(faqKey(n, launched, "q"))), a: fillPlain(p(faqKey(n, launched, "a"), v)) })))} />
+      <JsonLd data={plansLd(PUBLIC_URL + sitePath(lang, { kind: "page", page: "pricing" }), launched)} />
     </>
   );
 }

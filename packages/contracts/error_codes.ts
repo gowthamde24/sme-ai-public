@@ -524,6 +524,7 @@ export const API_ERROR_CODES = [
   "signature_invalid",
   "signup_closed",
   "signup_refused",
+  "signup_ticket_unavailable",
   "signup_unavailable",
   "site_contact_invalid",
   "sites_unavailable",

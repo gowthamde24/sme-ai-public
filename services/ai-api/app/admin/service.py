@@ -585,7 +585,7 @@ class UsageSummaryOut(_Out):
 
 class AlertOut(_Out):
     id: uuid.UUID
-    kind: Literal["google_cap", "credential_expiry", "plivo_balance", "worker_stale", "quiet_line", "wallet_low", "webhook_failing", "kyc_pending", "abandoned_calls", "complaints_paused", "no_free_channels", "webhooks_failing", "refund_without_credit_note", "paid_nothing_granted"]
+    kind: Literal["google_cap", "credential_expiry", "plivo_balance", "worker_stale", "quiet_line", "wallet_low", "webhook_failing", "kyc_pending", "abandoned_calls", "complaints_paused", "no_free_channels", "webhooks_failing", "refund_without_credit_note", "paid_nothing_granted", "provider_expiring"]
     severity: Literal["warn", "over"]
     title: str
     detail: str | None
@@ -723,6 +723,7 @@ class BadgesOut(_Out):
     health_issues: int
     compliance_open: int
     alerts_open: int = 0   # alerts nobody has acknowledged (the menu's Alerts count)
+    worker_stopped: bool = False   # the background worker has not reported for a while (the top bar shows it whether or not the alert was acknowledged; only the roles that may see that alert get true)
 
 
 class MrrOut(_Out):
@@ -764,7 +765,7 @@ class SupportQueueOut(_Out):
 
 
 class HealthComponentOut(_Out):
-    key: Literal["api", "phone_calls", "whatsapp", "voice", "database", "payments"]
+    key: Literal["api", "phone_calls", "whatsapp", "voice", "database", "payments", "worker"]
     label: str
     state: HealthState             # "unknown" = not measured yet (never guessed)
     note: str | None
@@ -1033,12 +1034,14 @@ class AdminService:
     def support_approve(self, token: str, tenant_id: uuid.UUID) -> SupportAccessOut:
         return SupportAccessOut.model_validate(self._repo.support_approve(token, tenant_id))
 
-    def _alerts_open(self, token: str) -> int:
-        """How many alerts nobody has acknowledged (one more read; a failure counts as none: the Overview never fails for a badge)."""
+    def _alerts_read(self, token: str) -> tuple[int, dict[str, Any] | None]:
+        """One read for the Overview's two alert facts: how many alerts nobody has acknowledged, and the worker-stopped alert if there is one (acknowledged or not: a stopped worker stays on the top bar).
+        A failure counts as none: the Overview never fails for a badge."""
         try:
-            return len([a for a in self._repo.alerts_list(token, False).get("items") or [] if not a.get("acknowledged")])
+            items = list(self._repo.alerts_list(token, True).get("items") or [])
         except RepositoryError:
-            return 0
+            return 0, None
+        return len([a for a in items if not a.get("acknowledged")]), next((a for a in items if a.get("kind") == "worker_stale"), None)
 
     def overview(self, token: str) -> OverviewOut:
         if self._repo.me(token)["role"] == "viewer":
@@ -1050,15 +1053,22 @@ class AdminService:
         gm = k.get("gross_margin")
         q = d.get("support_queue")
         c = d.get("costs_this_month")
+        alerts_open, stale = self._alerts_read(token)
+        components = [HealthComponentOut.model_validate(x) for x in d["health"]["components"]]
+        issues = int(d["health"]["issues"])
+        if stale is not None:
+            # the worker cannot warn about its own death, so the top bar says it (the same words as the alert's detail)
+            components.append(HealthComponentOut(key="worker", label="Background worker", state="down", note=str(stale.get("detail") or "The background worker has stopped")))
+            issues += 1
         return OverviewOut(
-            generated_at=d["generated_at"], role=d["role"], environment=EnvironmentOut(key=self._environment, label=ENVIRONMENT_LABELS[self._environment]), badges=BadgesOut.model_validate({**d["badges"], "alerts_open": self._alerts_open(token)}),
+            generated_at=d["generated_at"], role=d["role"], environment=EnvironmentOut(key=self._environment, label=ENVIRONMENT_LABELS[self._environment]), badges=BadgesOut.model_validate({**d["badges"], "alerts_open": alerts_open, "worker_stopped": stale is not None}),
             kpis=KpisOut(
                 mrr=MrrOut(paise=int(mrr["paise"]), text=inr(int(mrr["paise"])), change_percent=mrr.get("change_percent")) if mrr else None,
                 active_businesses=ActiveBusinessesOut.model_validate(k["active_businesses"]), calls_today=CallsTodayOut.model_validate(k["calls_today"]),
                 gross_margin=GrossMarginOut(percent=gm.get("percent"), revenue_paise=int(gm["revenue_paise"]), revenue_text=inr(int(gm["revenue_paise"])), cost_paise=int(gm["cost_paise"]),
                                             cost_text=inr(int(gm["cost_paise"])), costs_recorded_since=gm.get("costs_recorded_since")) if gm else None),
             support_queue=SupportQueueOut(total_open=int(q["total_open"]), items=[TicketOut.model_validate(x) for x in q["items"]]) if q else None,
-            health=HealthOut(components=[HealthComponentOut.model_validate(x) for x in d["health"]["components"]], issues=int(d["health"]["issues"])),
+            health=HealthOut(components=components, issues=issues),
             businesses=[_row(r) for r in d["businesses"]],
             costs_this_month=CostsOut(
                 period_start=c["period_start"], revenue_paise=int(c["revenue_paise"]), revenue_text=inr(int(c["revenue_paise"])), cost_paise=int(c["cost_paise"]), cost_text=inr(int(c["cost_paise"])),

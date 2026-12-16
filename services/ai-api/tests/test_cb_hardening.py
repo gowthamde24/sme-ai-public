@@ -64,6 +64,7 @@ def test_every_route_without_a_sign_in_has_a_rate_rule_and_is_on_the_known_list(
     # a NEW public route fails this test until it is listed here AND has a rule in app/hardening/ratelimit.py (and its path word in logging_safety.ROUTE_WORDS)
     known = {
         "/health", "/ready", "/v1/calendar/feed/{token_ics}", "/v1/policies/current",
+        "/v1/public/notices",  # the notice board for the sign-in pages (staff-written text, no customer data; rate limited: rule public_notices)
         "/v1/push/public-key",  # job BY: the browser's push key (public by design)
         "/v1/calculate/materials",  # job CN: the pure paver calculator (no business data; rate limited)
         "/v1/lead-intake/{token}", "/v1/lead-intake/{token}/form", "/v1/lead-intake/{token}/email", "/v1/lead-intake/{token}/jotform", "/v1/lead-intake/mail", "/v1/lead-intake/resend", "/v1/lead-intake/meta/{token}",  # job DR / A2: the public intake doors (the secret address is the credential)
@@ -77,6 +78,7 @@ def test_every_route_without_a_sign_in_has_a_rate_rule_and_is_on_the_known_list(
         "/v1/public/waitlist",  # job DQ: the public site's waitlist (rate limited; the database holds its own caps)
         "/v1/public/launch",  # the launch switch: only {open} (14 Dec 2026), cached 15 seconds
         "/v1/public/turnstile/verify",  # release 2: the web's check box (Cloudflare Turnstile): one check of a single-use token, per-person limit in the route
+        "/v1/public/signup-ticket",  # 15 Dec 2026: a one-time sign-up ticket after a Turnstile check on our server (rule signup_ticket; per-person limit in the route)
         "/v1/public/contact",  # the "Talk to us" form (CONTACT_FORM; captcha, per-address and per-contact limits, the database holds its own cap)
         "/v1/packs", "/v1/auth/providers",  # job CK: the sign-up cards and the sign-up providers (public by design, no tenant data)
         "/v1/webhooks/whatsapp", "/v1/webhooks/razorpay", "/v1/webhooks/razorpay-billing", "/v1/webhooks/cashfree-billing", "/v1/webhooks/cashfree", "/v1/webhooks/resend", "/v1/signup/email-delivery", "/v1/webhooks/fake-payments",  # jobs BR, BZ: signed or secret-path webhooks
