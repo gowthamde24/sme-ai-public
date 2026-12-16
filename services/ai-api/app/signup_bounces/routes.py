@@ -3,6 +3,7 @@ NOTE: no `from __future__ import annotations` (request objects are attached at r
 
 # ruff: noqa: E501
 
+import json
 import logging
 import re
 from typing import Annotated
@@ -32,13 +33,35 @@ class EmailDeliveryIn(BaseModel):
     email: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=320)]
 
 
+def _is_received_mail(raw: bytes) -> bool:
+    """Only to choose the handler: each handler checks the signature itself before it believes anything."""
+    try:
+        event = json.loads(raw or b"null")
+    except ValueError:
+        return False
+    return isinstance(event, dict) and event.get("type") == "email.received"
+
+
 @router.post("/resend")
 async def resend(request: Request) -> JSONResponse:
+    """ONE Resend webhook for the whole account (the plan allows one; 16 Dec 2026): `email.received` goes to the lead e-mail door (same signing secret in LEAD_RESEND_WEBHOOK_SECRET), every other event is the sign-up mail's
+    bounce, complaint, delivered or delayed. One request is one event, so a lead mail that cannot be fetched (502, Resend sends it again) never touches the bounce events."""
     runtime = getattr(request.app.state, "runtime", None)
+    raw = await _body(request)
+    if _is_received_mail(raw):
+        leads = getattr(runtime, "lead_sources", None)
+        if leads is None:
+            return JSONResponse({"ok": True, "stored": 0, "ignored": "lead_mail_off"})   # nothing to retry: the lead door is not switched on here
+        headers = await _headers(request)
+        try:
+            payload: object = json.loads(raw)
+        except ValueError:
+            payload = None
+        status = leads.receive_resend(raw, headers.get("svix-id"), headers.get("svix-timestamp"), headers.get("svix-signature"), payload)
+        return JSONResponse({"status": status}, status_code=202)
     service = getattr(runtime, "signup_bounces", None)
     if service is None:
         raise not_found()
-    raw = await _body(request)
     try:
         counted = service.receive(service.account_token, await _headers(request), raw)
     except SignatureRejected:
