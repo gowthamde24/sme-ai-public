@@ -41,7 +41,7 @@ def test_a_setup_card_is_translated_and_what_the_person_s_data_made_is_not() -> 
     got = localize_card(card, "hi")
     assert got is not None and got["title"] == "पोर्टल की लीड ई-मेल यहाँ पाएँ" and got["steps"][1] == steps[1], "a sentence made from the workspace stays as it is"
     assert got["steps"][0].startswith("नीचे अपना लीड पता") and got["copy"][0]["value"] == "leads-abc@in.stack19.test" and got["copy"][0]["label"] == "आपका लीड पता"
-    assert got["screen"]["label"] == "लीड के स्रोत" and got["portals"][0]["name"] == "JustDial" and got["portals"][1]["name"] == "IndiaMART ई-मेल"
+    assert got["screen"]["label"] == "कनेक्टर" and got["portals"][0]["name"] == "JustDial" and got["portals"][1]["name"] == "IndiaMART ई-मेल"
 
 
 @pytest.mark.parametrize("language", ["en", "ta", "xx"])
@@ -55,9 +55,9 @@ def test_a_secret_card_and_a_cant_do_card_are_translated() -> None:
     secret = {"kind": "secret", "title": "Your IndiaMART CRM key", "hint": "IndiaMART Lead Manager -> Settings -> CRM key (Import/Export Leads)", "screen": None}
     got = localize_card(dict(secret), "te")
     assert got is not None and got["title"] == "మీ IndiaMART CRM కీ" and "సెట్టింగ్స్" in got["hint"]
-    cant = {"kind": "cant_do", "reason": "not_yet", "what": "your own IndiaMART key", "screen": {"label": "Lead sources", "href": "/lead-sources"}}
+    cant = {"kind": "cant_do", "reason": "not_yet", "what": "your own IndiaMART key", "screen": {"label": "Connectors", "href": "/lead-sources"}}
     out = localize_card(cant, "kn")
-    assert out is not None and out["what"] == "ನಿಮ್ಮದೇ IndiaMART ಕೀ" and out["screen"]["href"] == "/lead-sources" and out["screen"]["label"] == "ಲೀಡ್ ಮೂಲಗಳು"
+    assert out is not None and out["what"] == "ನಿಮ್ಮದೇ IndiaMART ಕೀ" and out["screen"]["href"] == "/lead-sources" and out["screen"]["label"] == "ಕನೆಕ್ಟರ್ಸ್"
 
 
 def test_the_telugu_is_spoken_not_bookish() -> None:

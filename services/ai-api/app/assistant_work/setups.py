@@ -23,13 +23,13 @@ _NS = uuid.UUID("5e7a2c11-9b3d-4f8e-a6c2-3d1e9f4b7a20")
 RECENT = timedelta(hours=24)
 
 SCREENS: dict[str, dict[str, str]] = {
-    "indiamart": {"label": "Lead sources", "href": "/lead-sources"},
-    "email_forward": {"label": "Lead sources", "href": "/lead-sources"},
-    "website_form": {"label": "Lead sources", "href": "/lead-sources"},
+    "indiamart": {"label": "Connectors", "href": "/lead-sources"},
+    "email_forward": {"label": "Connectors", "href": "/lead-sources"},
+    "website_form": {"label": "Connectors", "href": "/lead-sources"},
     "team_invite": {"label": "Settings -> Members", "href": "/settings/members"},
     "voice_language": {"label": "Settings -> AI assistant", "href": "/settings/assistant"},
     "followup_rules": {"label": "Lead Desk -> Rules", "href": "/lead-desk/rules"},
-    "google_sheet": {"label": "Lead sources -> Google Sheet", "href": "/lead-sources"},
+    "google_sheet": {"label": "Connectors -> Google Sheet", "href": "/lead-sources"},
 }
 TITLES = {
     "indiamart": "Connect IndiaMART with your own key", "email_forward": "Get your portal lead e-mails here", "website_form": "A lead form for your website",
@@ -43,7 +43,7 @@ STEPS: dict[str, list[str]] = {
     "team_invite": ["Open Settings -> Members.", "Add each person's e-mail and choose their role (Admin, Sales or Viewer).", "They get an invitation e-mail to join."],
     "voice_language": ["Open Settings -> AI assistant.", "Pick the main language and the voice; press 'Hear it' to listen.", "Save (your second sign-in step is asked)."],
     "followup_rules": ["Open Lead Desk -> Rules.", "Choose the lead source and 'call within N minutes' (calling hours apply).", "Approve once (your second sign-in step is asked)."],
-    "google_sheet": ["Open Lead sources -> Google Sheet.", "Share your sheet as 'anyone with the link can view' and paste the link.", "Match the columns once; new rows become leads every 15 minutes."],
+    "google_sheet": ["Open Connectors -> Google Sheet.", "Share your sheet as 'anyone with the link can view' and paste the link.", "Match the columns once; new rows become leads every 15 minutes."],
 }
 # the portals whose lead e-mails reach the lead address (what to do in each). First the portal's own setting; the one-time Gmail rule is only for a portal that mails your own Gmail
 PORTALS: list[dict[str, Any]] = [

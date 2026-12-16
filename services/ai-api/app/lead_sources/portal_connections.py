@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 PATH = Path(__file__).parent / "data" / "portals.json"
-PLACEHOLDERS = {"{WEB_ADDRESS}": "(your web address from the Lead sources page)", "{MAIL_ADDRESS}": "(your lead e-mail address from the Lead sources page)"}
+PLACEHOLDERS = {"{WEB_ADDRESS}": "(your web address from the Connectors page)", "{MAIL_ADDRESS}": "(your lead e-mail address from the Connectors page)"}
 
 
 @lru_cache(maxsize=1)
