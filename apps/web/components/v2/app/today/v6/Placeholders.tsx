@@ -12,7 +12,16 @@ import { NeedsBox, ResultsBox, VisitsBox, WorkingBox, YourDayBox } from "./V6Lay
 /** The dark band: a phone's is compact (the greeting, a two-line briefing, the status), a desktop's is the tall one with the orb and the composer. Shared with the band's own loading box so it never changes size between the two. */
 export const BAND_BOX = "min-h-[124px] md:min-h-[315px]";
 /** `tall`: the briefing is the long one on a phone (it names a quote: 4 lines, 43 px more than 2), so the band holds that room too and nothing under it moves when the band arrives (staging 19 Nov: the band grew 124 -> 167 px and "Needs you" moved down, CLS 0.048). */
-export const BandPlaceholder = ({ tall = false }: { tall?: boolean }) => <div aria-hidden="true" data-placeholder="" className={`ds-hero ${tall ? "min-h-[167px] md:min-h-[315px]" : BAND_BOX}`} />;
+/** Inside: soft bars where the date line, the greeting and the briefing will be, pulsing, so the dark box reads as "loading" and not as an empty black panel (planner, 16 Dec 2026: on a slow first visit it sat black for ~7 s). They fit inside the box's own height on a phone and a desktop, so the box never grows. */
+export const BandPlaceholder = ({ tall = false }: { tall?: boolean }) => (
+  <div aria-hidden="true" data-placeholder="" className={`ds-hero ${tall ? "min-h-[167px] md:min-h-[315px]" : BAND_BOX}`}>
+    <div data-part="band-bars" className="flex flex-col motion-safe:animate-pulse">
+      <span className="block h-3 w-52 rounded-md bg-white/10 max-md:hidden" />
+      <span className="block h-7 w-[min(70%,260px)] rounded-md bg-white/15 md:mt-2 md:h-9 md:w-[min(60%,380px)]" />
+      <span className="mt-3 block h-4 w-[88%] max-w-[560px] rounded-md bg-white/10" />
+    </div>
+  </div>
+);
 
 /**
  * The briefing's lines in the band's own box (`.ds-brief` gives it the font, the line height and the margin of the real line): two lines on a phone, one on a desktop, as the usual briefing is. Nothing to read: no word the real line would not say.
