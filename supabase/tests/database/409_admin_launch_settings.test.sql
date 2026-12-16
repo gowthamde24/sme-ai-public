@@ -65,7 +65,7 @@ select pg_temp.set('s_owner', '{"free_start_paise": 5000}', 'Second change');
 select is((select free_start_paise from pricing.settings), 5000::bigint, 'C8 the full free start changes (pricing.settings)');
 select is((select count(*) from admin.audit where action = 'launch_settings_set' and staff_id = tests.uid('s_owner')), 2::bigint, 'C9 each change has its own audit row, by the owner');
 select pg_temp.set('s_owner', '{"phone_required": true}', repeat('a long reason ', 21));
-select ok((select reason_text from admin.audit where action = 'launch_settings_set' order by created_at desc, id desc limit 1) like 'phone_required false>true%', 'C10 a 294-character reason cannot cut the old and new values off the audit row');
+select ok((select reason_text from admin.audit where action = 'launch_settings_set' order by at desc, id desc limit 1) like 'phone_required false>true%', 'C10 a 294-character reason cannot cut the old and new values off the audit row');
 
 select * from finish();
 rollback;
