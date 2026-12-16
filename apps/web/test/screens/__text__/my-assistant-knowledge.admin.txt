@@ -70,7 +70,7 @@ One plain sentence, no links. You still approve it.
 [Next step](/app/tenants/22222222-2222-2222-2222-222222222222/ai-team/training?section=voice)
 {label="Add your website"}
 ## Add your website
-Paste the text of your website or Instagram page and your assistant learns from it. You can also connect it as a source of enquiries under Lead sources. [Add your website](#faq)
+Paste the text of your website or Instagram page and your assistant learns from it. You can also connect it as a source of enquiries under Connectors. [Add your website](#faq)
 {label="Practice"}
 ## Practice
 Try your assistant the way a customer would. Practice: nothing is saved

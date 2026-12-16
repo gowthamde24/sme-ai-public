@@ -462,9 +462,9 @@ describe("Lead source cards", () => {
     fireEvent.click(within(card("email_forward")).getByRole("button", { name: "Get your address" }));
     expect(((await screen.findByLabelText("Gmail asks for this code to confirm the rule")) as HTMLInputElement).value).toBe("987654321");
   });
-  it("WhatsApp not connected points to Integrations", () => {
+  it("WhatsApp not connected: Connect WhatsApp opens the WhatsApp setup (was Open Integrations, walkthrough 16 Dec 2026)", () => {
     show({ initial: CARDS.map((c) => (c.kind === "whatsapp" ? { ...c, status: "not_connected" as const } : c)) });
-    expect((within(card("whatsapp")).getByRole("link", { name: "Open Integrations" }) as HTMLAnchorElement).getAttribute("href")).toBe("/app/tenants/T/integrations");
+    expect((within(card("whatsapp")).getByRole("link", { name: "Connect WhatsApp" }) as HTMLAnchorElement).getAttribute("href")).toBe("/app/tenants/T/integrations/whatsapp");
     expect(within(card("meta")).queryByRole("link")).toBeNull();
   });
   it("a card named in the address opens at once (the assistant's Connect my IndiaMART)", () => {
@@ -556,11 +556,11 @@ describe("Lead source cards", () => {
     fireEvent.click(within(card("indiamart")).getByRole("button", { name: "Check for new leads now" }));
     expect(await within(card("indiamart")).findByText("IndiaMART lets you pull only once in a few minutes. Try again soon.")).toBeTruthy();
   });
-  it("ads that open WhatsApp: off points to Integrations (nothing to test or disconnect); on shows the count and the cost box only", () => {
+  it("ads that open WhatsApp: off points to the WhatsApp setup (nothing to test or disconnect); on shows the count and the cost box only", () => {
     const ad = (state: "off" | "connected") => CARDS.map((c) => (c.kind === "whatsapp" ? { ...c, kind: "click_to_whatsapp" as const, state, status: state === "off" ? ("not_connected" as const) : ("connected" as const), detail: state === "off" ? "Connect WhatsApp first: ads can only open a chat there." : null, received7d: 4, lastReceivedAt: new Date(Date.now() - 3600_000).toISOString(), costSource: "click_to_whatsapp" } : c));
     const { unmount } = show({ initial: ad("off") });
     expect(within(card("click_to_whatsapp")).getByText(/Connect WhatsApp first/)).toBeTruthy();
-    expect(within(card("click_to_whatsapp")).getByRole("link", { name: "Open Integrations" })).toHaveAttribute("href", "/app/tenants/T/integrations");
+    expect(within(card("click_to_whatsapp")).getByRole("link", { name: "Connect WhatsApp" })).toHaveAttribute("href", "/app/tenants/T/integrations/whatsapp");
     unmount();
     show({ initial: ad("connected") });
     expect(within(card("click_to_whatsapp")).getByText(/Last lead 1 h ago · 4 this week/)).toBeTruthy();
