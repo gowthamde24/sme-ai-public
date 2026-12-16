@@ -64,7 +64,8 @@ select is(pg_temp.today_asks('a_admin', 'a'), '0', 'C6 and nobody else');
 -- D. the Owner decides
 select is(pg_temp.page('a_admin', format($q$select public.support_access_decide(%L, %L, true)::text$q$, tests.tid('a'), (select id from admin.access_requests))), 'ERR:42501', 'D1 an Admin cannot decide');
 select is(pg_temp.page('b_owner', format($q$select public.support_access_decide(%L, %L, true)::text$q$, tests.tid('a'), (select id from admin.access_requests))), 'ERR:42501', 'D2 neither can another workspace');
-select is(pg_temp.page('a_owner', format($q$select public.support_access_decide(%L, %L, true)::text$q$, tests.tid('b'), (select id from admin.access_requests))), 'ERR:23503', 'D3 a request is found only in its own workspace');
+select is(pg_temp.page('a_owner', format($q$select public.support_access_decide(%L, %L, true)::text$q$, tests.tid('b'), (select id from admin.access_requests))), 'ERR:42501', 'D3 the Owner of A cannot decide in workspace B (not the Owner there)');
+select is(pg_temp.page('a_owner', format($q$select public.support_access_decide(%L, %L, true)::text$q$, tests.tid('a'), gen_random_uuid())), 'ERR:23503', 'D3b an unknown request is not found');
 select is((select count(*) from admin.access_approvals where tenant_id = tests.tid('a') and expires_at > now()), 0::bigint, 'D4 nothing is approved yet');
 select is((pg_temp.page('a_owner', format($q$select public.support_access_decide(%L, %L, true)::text$q$, tests.tid('a'), (select id from admin.access_requests)))::jsonb) ->> 'decided', 'allowed', 'D5 the Owner allows');
 select is((select count(*) from admin.access_approvals where tenant_id = tests.tid('a') and expires_at > now() and expires_at < now() + interval '31 minutes'), 1::bigint, 'D6 the same 30-minute approval support_access_approve writes');
