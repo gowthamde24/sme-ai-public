@@ -74947,25 +74947,25 @@
   }
  },
  "ctx.warn.looks_like_personal_data": {
-  "en": "This looks like a list of customers, not notes about your business. Add customers under Lead sources instead.",
-  "te": "ఇది మీ వ్యాపారం గురించి నోట్స్ కాదు, కస్టమర్ల జాబితాలా ఉంది. కస్టమర్లను లీడ్ సోర్సెస్‌లో చేర్చండి.",
-  "hi": "यह आपके व्यापार के नोट्स नहीं, ग्राहकों की सूची लगती है। ग्राहकों को लीड सोर्स में जोड़ें।",
-  "kn": "ಇದು ನಿಮ್ಮ ವ್ಯಾಪಾರದ ಟಿಪ್ಪಣಿ ಅಲ್ಲ, ಗ್ರಾಹಕರ ಪಟ್ಟಿಯಂತಿದೆ. ಗ್ರಾಹಕರನ್ನು ಲೀಡ್ ಸೋರ್ಸಸ್‌ನಲ್ಲಿ ಸೇರಿಸಿ.",
+  "en": "This looks like a list of customers, not notes about your business. Add customers under Connectors instead.",
+  "te": "ఇది మీ వ్యాపారం గురించి నోట్స్ కాదు, కస్టమర్ల జాబితాలా ఉంది. కస్టమర్లను కనెక్టర్లలో చేర్చండి.",
+  "hi": "यह आपके व्यापार के नोट्स नहीं, ग्राहकों की सूची लगती है। ग्राहकों को कनेक्टर में जोड़ें।",
+  "kn": "ಇದು ನಿಮ್ಮ ವ್ಯಾಪಾರದ ಟಿಪ್ಪಣಿ ಅಲ್ಲ, ಗ್ರಾಹಕರ ಪಟ್ಟಿಯಂತಿದೆ. ಗ್ರಾಹಕರನ್ನು ಕನೆಕ್ಟರ್ಸ್‌ನಲ್ಲಿ ಸೇರಿಸಿ.",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "ctx.warn.link": {
-  "en": "Open lead sources",
-  "te": "లీడ్ సోర్సెస్ తెరవండి",
-  "hi": "लीड सोर्स खोलें",
-  "kn": "ಲೀಡ್ ಸೋರ್ಸ್ ತೆರೆಯಿರಿ",
+  "en": "Open Connectors",
+  "te": "కనెక్టర్లు తెరవండి",
+  "hi": "कनेक्टर खोलें",
+  "kn": "ಕನೆಕ್ಟರ್ಸ್ ಅನ್ನು ತೆರೆಯಿರಿ",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "ctx.sec.prices": {
@@ -77268,14 +77268,14 @@
   }
  },
  "sc.act.open": {
-  "en": "Open Integrations",
-  "te": "ఇంటిగ్రేషన్లు తెరవండి",
-  "hi": "इंटीग्रेशन खोलें",
-  "kn": "ಇಂಟಿಗ್ರೇಷನ್ಸ್ ತೆರೆಯಿರಿ",
+  "en": "Connect WhatsApp",
+  "te": "WhatsApp కనెక్ట్ చేయండి",
+  "hi": "WhatsApp कनेक्ट करें",
+  "kn": "ವಾಟ್ಸಾಪ್ ಕನೆಕ್ಟ್ ಮಾಡಿ",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "sc.mail.code": {
@@ -96636,14 +96636,14 @@
   }
  },
  "mya.k.website.d": {
-  "en": "Paste the text of your website or Instagram page and your assistant learns from it. You can also connect it as a source of enquiries under Lead sources.",
-  "te": "మీ వెబ్‌సైట్ లేదా ఇన్‌స్టాగ్రామ్ పేజీ టెక్స్ట్ పేస్ట్ చేస్తే మీ అసిస్టెంట్ దాని నుంచి నేర్చుకుంటుంది. లీడ్ సోర్సెస్‌లో దాన్ని ఎంక్వైరీల మూలంగా కూడా కనెక్ట్ చేయవచ్చు.",
-  "hi": "अपनी वेबसाइट या इंस्टाग्राम पेज का टेक्स्ट पेस्ट करें, आपका असिस्टेंट उससे सीखता है। आप इसे लीड सोर्स में एंक्वायरी के स्रोत के रूप में भी जोड़ सकते हैं।",
-  "kn": "ನಿಮ್ಮ ವೆಬ್‌ಸೈಟ್ ಅಥವಾ ಇನ್‌ಸ್ಟಾಗ್ರಾಮ್ ಪುಟದ ಟೆಕ್ಸ್ಟ್ ಪೇಸ್ಟ್ ಮಾಡಿ, ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಅದರಿಂದ ಕಲಿಯುತ್ತದೆ. ಲೀಡ್ ಸೋರ್ಸ್‌ನಲ್ಲಿ ವಿಚಾರಣೆಗಳ ಮೂಲವಾಗಿಯೂ ಸಂಪರ್ಕಿಸಬಹುದು.",
+  "en": "Paste the text of your website or Instagram page and your assistant learns from it. You can also connect it as a source of enquiries under Connectors.",
+  "te": "మీ వెబ్‌సైట్ లేదా ఇన్‌స్టాగ్రామ్ పేజీ టెక్స్ట్ పేస్ట్ చేస్తే మీ అసిస్టెంట్ దాని నుంచి నేర్చుకుంటుంది. కనెక్టర్లలో దాన్ని ఎంక్వైరీల మూలంగా కూడా కనెక్ట్ చేయవచ్చు.",
+  "hi": "अपनी वेबसाइट या इंस्टाग्राम पेज का टेक्स्ट पेस्ट करें, आपका असिस्टेंट उससे सीखता है। आप इसे कनेक्टर में एंक्वायरी के स्रोत के रूप में भी जोड़ सकते हैं।",
+  "kn": "ನಿಮ್ಮ ವೆಬ್‌ಸೈಟ್ ಅಥವಾ ಇನ್‌ಸ್ಟಾಗ್ರಾಮ್ ಪುಟದ ಟೆಕ್ಸ್ಟ್ ಪೇಸ್ಟ್ ಮಾಡಿ, ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಅದರಿಂದ ಕಲಿಯುತ್ತದೆ. ಕನೆಕ್ಟರ್ಸ್‌ನಲ್ಲಿ ವಿಚಾರಣೆಗಳ ಮೂಲವಾಗಿಯೂ ಸಂಪರ್ಕಿಸಬಹುದು.",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "mya.k.website.go": {
@@ -110054,14 +110054,14 @@
   }
  },
  "scc.detail.wa_connect_in_integrations": {
-  "en": "Connect it in Integrations: new chats become leads by themselves",
-  "te": "ఇంటిగ్రేషన్లలో కనెక్ట్ చేయండి: కొత్త చాట్‌లు తమంతట తామే లీడ్లు అవుతాయి",
-  "hi": "इंटीग्रेशन में जोड़ें: नई चैट अपने आप लीड बन जाएँगी",
-  "kn": "ಇಂಟಿಗ್ರೇಷನ್ಸ್‌ನಲ್ಲಿ ಕನೆಕ್ಟ್ ಮಾಡಿ: ಹೊಸ ಚಾಟ್ಸ್ ತಾನಾಗಿಯೇ ಲೀಡ್ ಆಗುತ್ತವೆ",
+  "en": "Connect WhatsApp: new chats become leads by themselves",
+  "te": "WhatsApp కనెక్ట్ చేయండి: కొత్త చాట్‌లు తమంతట తామే లీడ్లు అవుతాయి",
+  "hi": "WhatsApp कनेक्ट करें: नई चैट अपने आप लीड बन जाएँगी",
+  "kn": "ವಾಟ್ಸಾಪ್ ಕನೆಕ್ಟ್ ಮಾಡಿ: ಹೊಸ ಚಾಟ್ಸ್ ತಾನಾಗಿಯೇ ಲೀಡ್ಸ್ ಆಗುತ್ತವೆ",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "scc.detail.wa_connecting": {
@@ -129861,14 +129861,14 @@
   }
  },
  "lsg.back": {
-  "en": "← Lead sources",
-  "te": "← లీడ్ సోర్సెస్",
-  "hi": "← लीड स्रोत",
-  "kn": "← ಲೀಡ್ ಮೂಲಗಳು",
+  "en": "← Connectors",
+  "te": "← కనెక్టర్లు",
+  "hi": "← कनेक्टर",
+  "kn": "← ಕನೆಕ್ಟರ್ಸ್",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "lsg.mail": {
@@ -136934,14 +136934,14 @@
   }
  },
  "today.step.key": {
-  "en": "Open Lead sources",
-  "te": "లీడ్ సోర్సెస్ తెరవండి",
-  "hi": "लीड सोर्सेस खोलें",
-  "kn": "ಲೀಡ್ ಸೋರ್ಸಸ್ ಅನ್ನು ತೆರೆಯಿರಿ",
+  "en": "Open Connectors",
+  "te": "కనెక్టర్లు తెరవండి",
+  "hi": "कनेक्टर खोलें",
+  "kn": "ಕನೆಕ್ಟರ್ಸ್ ಅನ್ನು ತೆರೆಯಿರಿ",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "sc.portals.title": {
@@ -162710,14 +162710,14 @@
   }
  },
  "today.ns.indiamart": {
-  "en": "IndiaMART no longer accepts your key, so no new IndiaMART leads are coming in. A key lasts 7 days: paste a new one on the Lead sources page.",
-  "te": "IndiaMART మీ కీని ఇక అంగీకరించడం లేదు, కాబట్టి కొత్త IndiaMART లీడ్స్ రావడం లేదు. కీ 7 రోజులు పనిచేస్తుంది: లీడ్ సోర్సెస్ పేజీలో కొత్తది పేస్ట్ చేయండి.",
-  "hi": "IndiaMART अब आपकी कुंजी नहीं मान रहा, इसलिए नई IndiaMART लीड नहीं आ रहीं। कुंजी 7 दिन चलती है: लीड सोर्स पेज पर नई चिपकाएँ।",
-  "kn": "ಇಂಡಿಯಾಮಾರ್ಟ್ ಇನ್ನು ನಿಮ್ಮ ಕೀ ಒಪ್ಪುತ್ತಿಲ್ಲ, ಹಾಗಾಗಿ ಹೊಸ ಇಂಡಿಯಾಮಾರ್ಟ್ ಲೀಡ್ಸ್ ಬರುತ್ತಿಲ್ಲ. ಕೀ 7 ದಿನ ಇರುತ್ತದೆ: ಲೀಡ್ ಸೋರ್ಸ್ ಪುಟದಲ್ಲಿ ಹೊಸದನ್ನು ಪೇಸ್ಟ್ ಮಾಡಿ.",
+  "en": "IndiaMART no longer accepts your key, so no new IndiaMART leads are coming in. A key lasts 7 days: paste a new one on the Connectors page.",
+  "te": "IndiaMART మీ కీని ఇక అంగీకరించడం లేదు, కాబట్టి కొత్త IndiaMART లీడ్స్ రావడం లేదు. కీ 7 రోజులు పనిచేస్తుంది: కనెక్టర్లు పేజీలో కొత్తది పేస్ట్ చేయండి.",
+  "hi": "IndiaMART अब आपकी कुंजी नहीं मान रहा, इसलिए नई IndiaMART लीड नहीं आ रहीं। कुंजी 7 दिन चलती है: कनेक्टर पेज पर नई चिपकाएँ।",
+  "kn": "ಇಂಡಿಯಾಮಾರ್ಟ್ ಇನ್ನು ನಿಮ್ಮ ಕೀ ಒಪ್ಪುತ್ತಿಲ್ಲ, ಹಾಗಾಗಿ ಹೊಸ ಇಂಡಿಯಾಮಾರ್ಟ್ ಲೀಡ್ಸ್ ಬರುತ್ತಿಲ್ಲ. ಕೀ 7 ದಿನ ಇರುತ್ತದೆ: ಕನೆಕ್ಟರ್ಸ್ ಪುಟದಲ್ಲಿ ಹೊಸದನ್ನು ಪೇಸ್ಟ್ ಮಾಡಿ.",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "today.ns.crm": {

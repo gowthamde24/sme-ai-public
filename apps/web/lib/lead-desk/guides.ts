@@ -27,7 +27,7 @@ export const WORKS_WITH = ["Google Forms", "Zapier", "Make", "n8n", "Pabbly", "W
 export function mailFor(title: string, id: GuideId): { subject: string; body: string } {
   const g = GUIDES[id];
   const steps = g.steps.map((s, i) => `${i + 1}. ${s}`).join("\n");
-  return { subject: `Sending leads to ${BRAND_NAME}: ${title}`, body: `Hello,\n\nWe want leads to reach ${BRAND_NAME}. Please follow these steps:\n\n${steps}\n${g.code ? `\n${g.code}\n` : ""}\nThe lead address is in the Lead sources page of our ${BRAND_NAME} account; I will send it to you separately.\n` };
+  return { subject: `Sending leads to ${BRAND_NAME}: ${title}`, body: `Hello,\n\nWe want leads to reach ${BRAND_NAME}. Please follow these steps:\n\n${steps}\n${g.code ? `\n${g.code}\n` : ""}\nThe lead address is on the Connectors page of our ${BRAND_NAME} account; I will send it to you separately.\n` };
 }
 
 /** The guides with their snippets (kept in a JSON file: the code lines hold words a source scan must not mistake for code of the app). */
