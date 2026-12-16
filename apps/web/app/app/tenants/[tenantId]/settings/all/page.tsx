@@ -1,6 +1,6 @@
 import { SupportAccessCard } from "@/components/v2/app/privacy/SupportAccessCard";
-import { readSupportAccess } from "@/lib/api/support-access";
-import { approveVisitAction, setRequireOkAction } from "../support-access-actions";
+import { readSupportAccess, readVisitRequests, type VisitRequest } from "@/lib/api/support-access";
+import { approveVisitAction, decideVisitRequestAction, setRequireOkAction } from "../support-access-actions";
 import { QuotePolicySection } from "../../quote-policy/quote-policy-section";
 import { secondFactorNeeded } from "@/lib/auth/second-factor";
 import { ShieldCheck } from "lucide-react";
@@ -329,7 +329,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
   // Privacy (job CC): my exports and deletions, the workspace's deletion (the Owner's) and the consent list, each read on its own.
   let dpdp: { consents: Awaited<ReturnType<typeof readConsents>> } | null = null;
   let privacy: { exports: Part<Awaited<ReturnType<typeof listMyExports>>>; mine: Part<Awaited<ReturnType<typeof listMyDeletions>>>; space: Part<Awaited<ReturnType<typeof listWorkspaceDeletions>>> | null; consent: Part<Awaited<ReturnType<typeof readConsentList>>> | null } | null = null;
-  let supportAccess: { access: Awaited<ReturnType<typeof readSupportAccess>> } | null = null;
+  let supportAccess: { access: Awaited<ReturnType<typeof readSupportAccess>>; requests: VisitRequest[] } | null = null;
   if (section === "privacy") {
     try {
       const [exports, mine, space, consent] = await Promise.all([
@@ -341,7 +341,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
       privacy = { exports, mine, space, consent };
       if (dpdpScreens() !== "off") dpdp = { consents: await readConsents(user.accessToken) };
       // SUPPORT_ACCESS_SCREENS (owner, 15 Dec 2026): the Owner's "Require my OK" switch (C1's /support-access); null = not offered
-      if (supportAccessScreens()) supportAccess = { access: tenant.role === "owner" ? await readSupportAccess(user.accessToken, tenantId) : null };
+      if (supportAccessScreens()) supportAccess = tenant.role === "owner" ? { access: await readSupportAccess(user.accessToken, tenantId), requests: await readVisitRequests(user.accessToken, tenantId) } : { access: null, requests: [] };
     } catch (error) {
       if (error instanceof ApiAuthError) redirect("/login");
       escalate(error);
@@ -852,7 +852,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
           <AssistantActivity entries={activity.entries} range={activity.range} words={wordsFor(lang, ["asstact.", "bv.work.step.err."])} lang={lang} base={base} canUndo={tenant.role === "owner"} mode={activity.mode} />
         ) : null}
         {section === "privacy" && supportAccess ? (
-          <SupportAccessCard words={wordsFor(lang, ["sa."])} initial={supportAccess.access} owner={tenant.role === "owner"} locale={lang === "en" ? "en-IN" : `${lang}-IN`} now={clock()} set={setRequireOkAction.bind(null, tenantId)} approve={approveVisitAction.bind(null, tenantId)} />
+          <SupportAccessCard words={wordsFor(lang, ["sa."])} initial={supportAccess.access} owner={tenant.role === "owner"} locale={lang === "en" ? "en-IN" : `${lang}-IN`} now={clock()} set={setRequireOkAction.bind(null, tenantId)} approve={approveVisitAction.bind(null, tenantId)} requests={supportAccess.requests} decide={decideVisitRequestAction.bind(null, tenantId)} />
         ) : null}
         {section === "privacy" && privacy ? (
           <PrivacySection

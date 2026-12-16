@@ -4,7 +4,7 @@ const request = vi.fn();
 vi.mock("./client", async (orig) => ({ ...(await orig<typeof import("./client")>()), apiRequest: (...a: unknown[]) => request(...a) }));
 
 import { ApiRequestError } from "./client";
-import { approveVisit, parseSupportAccess, readSupportAccess, setRequireOk } from "./support-access";
+import { approveVisit, parseSupportAccess, parseVisitRequests, readSupportAccess, setRequireOk } from "./support-access";
 
 const T = "22222222-2222-4222-8222-222222222222";
 afterEach(() => request.mockReset());
@@ -29,5 +29,13 @@ describe("Require my OK before support views my account (C1's /support-access)",
     expect(request).toHaveBeenLastCalledWith(`/v1/tenants/${T}/support-access/approve`, "tok", { method: "POST", body: "{}" });
     request.mockRejectedValueOnce(new ApiRequestError(503, "api_unreachable", "x"));
     expect(await readSupportAccess("tok", T)).toBeNull();
+  });
+});
+
+describe("support asks first: the requests (C1's support-visit-requests)", () => {
+  it("reads open requests and drops broken ones (never a staff name)", () => {
+    const got = parseVisitRequests({ items: [{ id: "44444444-4444-4444-8444-444444444444", reason: " Check the setup ", requested_at: "2026-12-16T04:00:00Z", expires_at: "2026-12-17T04:00:00Z", staff: "x" }, { id: "nope", reason: "x", requested_at: "2026-12-16T04:00:00Z", expires_at: "2026-12-17T04:00:00Z" }, { id: "55555555-5555-4555-8555-555555555555", reason: "", requested_at: "2026-12-16T04:00:00Z", expires_at: "2026-12-17T04:00:00Z" }] });
+    expect(got).toEqual([{ id: "44444444-4444-4444-8444-444444444444", reason: "Check the setup", requestedAt: "2026-12-16T04:00:00Z", expiresAt: "2026-12-17T04:00:00Z" }]);
+    expect(parseVisitRequests(null)).toEqual([]);
   });
 });

@@ -109383,6 +109383,72 @@
    "kn": "reviewed"
   }
  },
+ "today.kind.support": {
+  "en": "Support visit",
+  "te": "సపోర్ట్ విజిట్",
+  "hi": "सपोर्ट विज़िट",
+  "kn": "ಸಪೋರ್ಟ್ ವಿಸಿಟ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.step.support": {
+  "en": "Open",
+  "te": "తెరవండి",
+  "hi": "खोलें",
+  "kn": "ತೆರೆಯಿರಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.cust.support": {
+  "en": "{brand} support",
+  "te": "{brand} సపోర్ట్",
+  "hi": "{brand} सपोर्ट",
+  "kn": "{brand} ಸಪೋರ್ಟ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.ns.support": {
+  "en": "{brand} support asks to look at your account to help you. Allow it for 30 minutes, or say not now.",
+  "te": "మీకు సహాయం చేయడానికి {brand} సపోర్ట్ మీ అకౌంట్ చూడడానికి అనుమతి అడుగుతోంది. 30 నిమిషాలు అనుమతించండి, లేదా ఇప్పుడు వద్దు అనండి.",
+  "hi": "आपकी मदद के लिए {brand} सपोर्ट आपका अकाउंट देखने की अनुमति माँग रहा है। 30 मिनट के लिए अनुमति दें, या अभी नहीं कहें।",
+  "kn": "ನಿಮಗೆ ಸಹಾಯ ಮಾಡಲು {brand} ಸಪೋರ್ಟ್ ನಿಮ್ಮ ಅಕೌಂಟ್ ನೋಡಲು ಅನುಮತಿ ಕೇಳುತ್ತಿದೆ. 30 ನಿಮಿಷ ಅನುಮತಿಸಿ, ಅಥವಾ ಈಗ ಬೇಡ ಎನ್ನಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.kind.support.row": {
+  "en": "Support visit",
+  "te": "సపోర్ట్ విజిట్",
+  "hi": "सपोर्ट विज़िट",
+  "kn": "ಸಪೋರ್ಟ್ ವಿಸಿಟ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.step.support.row": {
+  "en": "Open",
+  "te": "తెరవండి",
+  "hi": "खोलें",
+  "kn": "ತೆರೆಯಿರಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "today.kind.twostep": {
   "en": "Account safety",
   "te": "అకౌంట్ సేఫ్టీ",
@@ -165519,6 +165585,83 @@
   "te": "ఆన్: సపోర్ట్ ముందు మిమ్మల్ని అడుగుతుంది. అడిగినప్పుడు ఇక్కడ ఒకసారి చూడడానికి అనుమతించండి.",
   "hi": "चालू: सपोर्ट पहले आपसे पूछेगा। जब पूछे, तो यहाँ एक बार देखने की अनुमति दीजिए।",
   "kn": "ಆನ್: ಸಪೋರ್ಟ್ ಮೊದಲು ನಿಮ್ಮನ್ನು ಕೇಳುತ್ತದೆ. ಕೇಳಿದಾಗ, ಇಲ್ಲಿ ಒಂದು ಬಾರಿ ನೋಡಲು ಅನುಮತಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sa.req.title": {
+  "en": "{brand} support asks to look at your account",
+  "te": "{brand} సపోర్ట్ మీ అకౌంట్ చూడడానికి అనుమతి అడుగుతోంది",
+  "hi": "{brand} सपोर्ट आपका अकाउंट देखने की अनुमति माँग रहा है",
+  "kn": "{brand} ಸಪೋರ್ಟ್ ನಿಮ್ಮ ಅಕೌಂಟ್ ನೋಡಲು ಅನುಮತಿ ಕೇಳುತ್ತಿದೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sa.req.reason": {
+  "en": "Reason: {reason}",
+  "te": "కారణం: {reason}",
+  "hi": "कारण: {reason}",
+  "kn": "ಕಾರಣ: {reason}",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sa.req.when": {
+  "en": "Asked {asked}. If you do nothing, it ends by itself at {ends}.",
+  "te": "{asked}న అడిగారు. మీరు ఏమీ చేయకపోతే {ends}కి దానంతట అదే ముగుస్తుంది.",
+  "hi": "{asked} को पूछा। आप कुछ न करें तो यह {ends} पर अपने आप खत्म हो जाएगा।",
+  "kn": "{asked}ರಂದು ಕೇಳಿದೆ. ನೀವು ಏನೂ ಮಾಡದಿದ್ದರೆ {ends}ಕ್ಕೆ ತಾನಾಗಿಯೇ ಮುಗಿಯುತ್ತದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sa.req.allow": {
+  "en": "Allow for 30 minutes",
+  "te": "30 నిమిషాలు అనుమతించండి",
+  "hi": "30 मिनट के लिए अनुमति दें",
+  "kn": "30 ನಿಮಿಷ ಅನುಮತಿಸಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sa.req.decline": {
+  "en": "Not now",
+  "te": "ఇప్పుడు వద్దు",
+  "hi": "अभी नहीं",
+  "kn": "ಈಗ ಬೇಡ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sa.req.declined": {
+  "en": "Done. Support will not look at your account for this request.",
+  "te": "సరే. ఈ రిక్వెస్ట్ కోసం సపోర్ట్ మీ అకౌంట్ చూడదు.",
+  "hi": "ठीक है। इस अनुरोध के लिए सपोर्ट आपका अकाउंट नहीं देखेगा।",
+  "kn": "ಸರಿ. ಈ ರಿಕ್ವೆಸ್ಟ್‌ಗಾಗಿ ಸಪೋರ್ಟ್ ನಿಮ್ಮ ಅಕೌಂಟ್ ನೋಡುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sa.req.gone": {
+  "en": "That request has already ended.",
+  "te": "ఆ రిక్వెస్ట్ ఇప్పటికే ముగిసింది.",
+  "hi": "वह अनुरोध पहले ही खत्म हो चुका है।",
+  "kn": "ಆ ರಿಕ್ವೆಸ್ಟ್ ಈಗಾಗಲೇ ಮುಗಿದಿದೆ.",
   "status": {
    "te": "reviewed",
    "hi": "draft",

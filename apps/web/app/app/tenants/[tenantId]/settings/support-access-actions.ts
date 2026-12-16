@@ -2,7 +2,7 @@
 
 import { ApiAuthError, fetchTenant } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
-import { approveVisit, setRequireOk, type SupportAccessResult } from "@/lib/api/support-access";
+import { approveVisit, decideVisitRequest, setRequireOk, type DecideResult, type SupportAccessResult } from "@/lib/api/support-access";
 import { requireUser } from "@/lib/auth/session";
 import { supportAccessScreens } from "@/lib/screens/flag";
 import { redirect } from "next/navigation";
@@ -29,4 +29,11 @@ export async function approveVisitAction(tenantId: string): Promise<SupportAcces
   const token = await owner(tenantId);
   if (!token) return { ok: false, error: "forbidden" };
   return approveVisit(token, tenantId);
+}
+
+/** A support request (C1's support-visit-requests): Allow (the 30-minute visit; the API asks for the second factor) or Not now. */
+export async function decideVisitRequestAction(tenantId: string, id: unknown, allow: unknown): Promise<DecideResult> {
+  const token = await owner(tenantId);
+  if (!token || typeof id !== "string" || typeof allow !== "boolean") return { ok: false, error: "forbidden" };
+  return decideVisitRequest(token, tenantId, id, allow);
 }
