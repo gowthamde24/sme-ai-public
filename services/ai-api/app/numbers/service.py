@@ -60,6 +60,8 @@ class NumberRepository(Protocol):
     def attach(self, token: str, claim_id: uuid.UUID) -> dict[str, Any]: ...
     def listing(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]: ...
     def history(self, token: str, tenant_id: uuid.UUID, number_id: uuid.UUID) -> dict[str, Any]: ...
+    def stock_alerts(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]: ...
+    def stock_alert_set(self, token: str, tenant_id: uuid.UUID, kind: str, enabled: bool) -> dict[str, Any]: ...
 
 
 class PostgrestNumberRepository:
@@ -89,6 +91,12 @@ class PostgrestNumberRepository:
 
     def history(self, token: str, tenant_id: uuid.UUID, number_id: uuid.UUID) -> dict[str, Any]:
         return self._rpc.object(token, "number_history", {"p_tenant_id": str(tenant_id), "p_number_id": str(number_id)})
+
+    def stock_alerts(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        return self._rpc.object(token, "number_stock_alerts_get", {"p_tenant_id": str(tenant_id)})
+
+    def stock_alert_set(self, token: str, tenant_id: uuid.UUID, kind: str, enabled: bool) -> dict[str, Any]:
+        return self._rpc.object(token, "number_stock_alert_set", {"p_tenant_id": str(tenant_id), "p_kind": kind, "p_enabled": enabled})
 
     def listing(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
         out = self._rpc.call(token, "numbers_list", {"p_tenant_id": str(tenant_id)})
@@ -124,6 +132,12 @@ class NumberListing:
     def history(self, token: str, tenant_id: uuid.UUID, number_id: uuid.UUID) -> dict[str, Any]:
         return self._repo.history(token, tenant_id, number_id)
 
+    def stock_alerts(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        return self._repo.stock_alerts(token, tenant_id)
+
+    def stock_alert_set(self, token: str, tenant_id: uuid.UUID, kind: str, enabled: bool) -> dict[str, Any]:
+        return self._repo.stock_alert_set(token, tenant_id, kind, enabled)
+
 
 @dataclass(frozen=True)
 class Offer:
@@ -158,6 +172,12 @@ class NumberService:
 
     def history(self, token: str, tenant_id: uuid.UUID, number_id: uuid.UUID) -> dict[str, Any]:
         return self._repo.history(token, tenant_id, number_id)
+
+    def stock_alerts(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        return self._repo.stock_alerts(token, tenant_id)
+
+    def stock_alert_set(self, token: str, tenant_id: uuid.UUID, kind: str, enabled: bool) -> dict[str, Any]:
+        return self._repo.stock_alert_set(token, tenant_id, kind, enabled)
 
     def available(self, token: str, tenant_id: uuid.UUID, kind: str, prefix: str, page: int = 1) -> tuple[list[Offer], bool]:
         reason = self._repo.check(token, tenant_id)
