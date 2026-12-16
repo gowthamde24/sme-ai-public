@@ -60,7 +60,7 @@ export async function readFrameData(accessToken: string, tenantId: string, lang 
   const packed = pack.status === "fulfilled" && pack.value ? packFrame(pack.value, lang) : null;
   // the API decides where the Lead Finder is (a school gets it on AI Workforce, C1 5 Nov: its pack does not list the module), and an organisations Lead Finder's tab says "Find organisations", never "retailers" or the pack's own word
   const frame = packed && finderOn && finder.status === "fulfilled" ? withFinderTab(packed, finder.value.audience, lang) : packed;
-  // design system v6: the rupee balance for the business card (null where it is not known; never "credits")
+  // design system v6: the rupee balance for the business card (null where it is not known; never "credits"; none for a billing-exempt workspace: it never pays)
   const [balance, assistant] = extrasAsked ? await extrasAsked : [null, null];
   return {
     plan: plan.status === "fulfilled" ? plan.value : null,
@@ -75,7 +75,7 @@ export async function readFrameData(accessToken: string, tenantId: string, lang 
     ...(earlyAccess() ? { earlyAccess: true } : {}),
     ...(settingsOpen() ? { settingsOpen: true } : {}),
     ...(connectV2Screens() ? { connect: connectTabWord(lang) } : {}),
-    ...(designV6() ? { ds: true, balance: balance ? { text: balance.text, low: balance.low, minutes: balance.minutesEstimate } : null, assistant: assistant ? assistant.state : null } : {}),
+    ...(designV6() ? { ds: true, balance: balance && !balance.exempt ? { text: balance.text, low: balance.low, minutes: balance.minutesEstimate } : null, assistant: assistant ? assistant.state : null } : {}),
   };
 }
 

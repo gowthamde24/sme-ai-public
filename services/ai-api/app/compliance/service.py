@@ -7,9 +7,16 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
+from app.admin.service import ERRORS as STAFF_ERRORS
 from app.rpc_base import RpcClient
 
 REGISTRAR_ID = r"^[A-Za-z0-9._#/-]{4,96}$"   # what a Consent Registrar id looks like (kept as evidence `registrar:<id>`; the shape is the evidence column's own)
+
+
+def build_compliance_service(rest_url: str, anon_key: str, *, client: Any = None) -> ComplianceService:
+    """The compliance door with the staff console's coded refusals mapped (SM941 not staff, SM942 second factor, SM943 session ended ...): the staff report is the console's, and without the map a refusal was an unknown
+    database error, which the API answered as a 502 (seen on production, 15 Dec 2026, GET /v1/admin/compliance/abandoned-calls)."""
+    return ComplianceService(RpcClient(rest_url, anon_key, STAFF_ERRORS, client=client))
 
 
 class ComplianceService:

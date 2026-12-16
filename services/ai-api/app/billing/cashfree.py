@@ -56,7 +56,19 @@ _ID = re.compile(r"^[A-Za-z0-9_-]{3,50}$")
 _PAY = re.compile(r"^[0-9]{3,30}$")
 _REF = re.compile(r"^([A-Za-z0-9_-]{3,50})\.([0-9]{3,30})$")
 _TENANT = re.compile(r"^[0-9a-f-]{36}$")
-CUSTOMER_PHONE = "9999999999"   # Cashfree requires a phone on every order; we hold none for the payer here: a neutral placeholder, never shown to anyone
+CUSTOMER_PHONE = "9999999999"   # Cashfree requires a phone on every order; when the payer gives none, a neutral placeholder (its checkout shows it with "Change")
+_MOBILE = re.compile(r"^(?:\+91|91|0)?([6-9][0-9]{9})$")
+_MAIL = re.compile(r"^[^@\s]{1,64}@[^@\s.]{1,190}\.[^@\s]{1,60}$")
+
+
+def _customer(request: OrderRequest) -> dict[str, str]:
+    """The buyer on Cashfree's page: the workspace as the id, the payer's own mobile and e-mail when we were given a plausible one (never stored, never logged), else the placeholder phone and no e-mail."""
+    phone = _MOBILE.match(re.sub(r"[ -]", "", request.customer_phone or ""))
+    mail = (request.customer_email or "").strip()
+    out = {"customer_id": request.tenant_id.replace("-", "")[:50], "customer_phone": phone.group(1) if phone else CUSTOMER_PHONE}
+    if _MAIL.match(mail):
+        out["customer_email"] = mail
+    return out
 
 
 def _rupees(paise: int) -> str:
@@ -143,7 +155,7 @@ class CashfreeBilling:
             meta["notify_url"] = self._notify_url
         body: dict[str, Any] = {
             "order_id": order_id, "order_amount": _rupees(request.amount_paise), "order_currency": "INR",
-            "customer_details": {"customer_id": request.tenant_id.replace("-", "")[:50], "customer_phone": CUSTOMER_PHONE},
+            "customer_details": _customer(request),
             "order_note": f"Stack19 {request.purpose}"[:200], "order_tags": {"tenant_id": request.tenant_id, "purpose": request.purpose[:40]},
         }
         if meta:
