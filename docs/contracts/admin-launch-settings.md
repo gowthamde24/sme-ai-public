@@ -19,7 +19,7 @@ Body (send only what changes; at least one setting; no other key is accepted, so
   "free_start_daily_cap": 100, "email_only_daily_cap": 200 }
 ```
 * `confirm` is the typed word **LAUNCH-SETTINGS** (the LAUNCH button's words are LAUNCH and CLOSE). `reason` 3 to 300 characters, shown in the audit.
-* Bounds (the tables' own CHECKs): `free_start_paise` 0 to 100,000,000; `email_only_paise`, `free_start_daily_cap`, `email_only_daily_cap` 0 to 100,000 (whole numbers); `phone_required` true or false.
+* Bounds (business limits, 16 Dec 2026, so one typo cannot give away a fortune): `free_start_paise` 0 to 50,000 (Rs 500); `email_only_paise` 0 to 50,000; `free_start_daily_cap` and `email_only_daily_cap` 0 to 5,000 (whole numbers); `phone_required` true or false. The audit row names each setting old>new FIRST, then the reason.
 * No per-action authenticator code in the body: the step-up is the database's `admin.second_confirm()` (a code only when the owner's staff setting asks for it; today it does not).
 * One audit row (`launch_settings_set`) names each setting with its old and new value, e.g. `phone_required true>false; email_only_daily_cap 50>200`.
 * 200: `{ "signup": { ...the six keys above, after the change... }, "changed": ["email_only_daily_cap", "phone_required"] }`.

@@ -26,7 +26,7 @@ One case for the detail view. **Name and contact are masked** ("R••• K•�
 ## POST /v1/admin/privacy/grievances/{id}/open   `{ "reason_text": "To answer the person by e-mail" }` (3 to 300 characters)
 The same case with the name and the contact IN CLEAR (to write back to the person). The reason is required (422 `reason_required`) and goes into the staff log. Answer: the detail shape with `name` and `contact` unmasked and without `events`.
 
-## POST /v1/admin/privacy/grievances/{id}/status   `{ "status": "acknowledged"|"in_progress"|"resolved"|"rejected", "note": "<text, up to 1000>" }
+## POST /v1/admin/privacy/grievances/{id}/status   `{ "status": "acknowledged"|"in_progress"|"resolved"|"rejected", "note": "<text, 3 to 300 characters>" }
 **The note is required to close** (`resolved` or `rejected`; otherwise 422 `validation_error`). The order only goes forward: received -> acknowledged -> in_progress -> resolved | rejected; a closed request stays closed; anything else is **409 `step_not_possible`** ("That step cannot follow the current one. A closed request stays closed."). The same step again is a quiet no-op (`changed: false`).
 
     { "id": "<uuid>", "reference": "GR-2026-000012", "status": "resolved", "due_at": "<iso>", "days_left": 5, "closed_at": "<iso>" | null, "changed": true }

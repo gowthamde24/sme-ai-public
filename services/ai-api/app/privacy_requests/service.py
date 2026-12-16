@@ -16,7 +16,7 @@ from app.rpc_base import RpcClient
 from app.tenancy.repository import RepositoryError
 
 Reason = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=300)]
-Note = Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)]
+Note = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=300)]   # the staff log's reason_text allows 3 to 300 characters
 Kind = Literal["access", "correction", "erasure", "withdraw_consent", "complaint", "other"]
 Status = Literal["received", "acknowledged", "in_progress", "resolved", "rejected"]
 

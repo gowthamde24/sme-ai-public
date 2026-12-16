@@ -107,6 +107,9 @@ def test_a_status_step_needs_a_note_to_close_and_a_wrong_order_is_a_plain_409() 
     url = f"/v1/admin/privacy/grievances/{G1}/status"
     assert client.post(url, json={"status": "in_progress"}, headers=h).json()["status"] == "in_progress"
     assert client.post(url, json={"status": "bogus"}, headers=h).status_code == 422
+    for bad_note in ("ok", "x" * 301):   # the staff log keeps 3 to 300 characters: a note outside it is a clean 422, never a failure inside the log
+        assert client.post(url, json={"status": "resolved", "note": bad_note}, headers=h).status_code == 422, len(bad_note)
+    assert client.post(url, json={"status": "acknowledged", "note": "x" * 300}, headers=h).status_code == 200
     done = client.post(url, json={"status": "resolved", "note": "Erased on 16 Dec and told them by e-mail"}, headers=h).json()
     assert done["status"] == "resolved" and done["closed_at"] and ("outcome", ("resolved", "Erased on 16 Dec and told them by e-mail")) in repo.calls
     repo.step_error = True

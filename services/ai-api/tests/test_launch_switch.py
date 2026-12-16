@@ -185,7 +185,7 @@ def test_the_signup_settings_refuse_what_the_tables_would_and_what_is_not_theirs
     url = "/v1/admin/launch/signup-settings"
     base = {"confirm": "LAUNCH-SETTINGS", "reason": "abc"}
     assert client.put(url, headers=auth("a_owner"), json=base).status_code == 422, "nothing to change"
-    for bad in ({"email_only_paise": -1}, {"email_only_daily_cap": 100001}, {"free_start_paise": 100_000_001}, {"phone_required": "maybe"}, {"open": True}, {"terms_version": "2027-01"}, {"colour": "red"}):
+    for bad in ({"email_only_paise": -1}, {"email_only_daily_cap": 5001}, {"free_start_daily_cap": 100000}, {"email_only_paise": 50001}, {"free_start_paise": 50_001}, {"phone_required": "maybe"}, {"open": True}, {"terms_version": "2027-01"}, {"colour": "red"}):
         assert client.put(url, headers=auth("a_owner"), json={**base, **bad}).status_code == 422, bad
     assert client.put(url, headers=auth("a_owner"), json={"confirm": "LAUNCH-SETTINGS", "phone_required": False}).status_code == 422, "a reason is required"
     assert client.put(url, headers=auth("a_owner")).status_code == 422

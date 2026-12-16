@@ -48,12 +48,13 @@ begin
       n_s.phone_required := (v #>> '{}')::boolean;
       v_note := v_note || k || ' ' || s.phone_required::text || '>' || n_s.phone_required::text || '; ';
     elsif k in ('free_start_daily_cap', 'email_only_paise', 'email_only_daily_cap') then
-      if jsonb_typeof(v) <> 'number' or (v #>> '{}') !~ '^[0-9]{1,6}$' or (v #>> '{}')::int > 100000 then raise exception 'invalid input' using errcode = '22023'; end if;
+      -- business limits (16 Dec 2026, review): a typo must not be able to give away a fortune: an e-mail-only start up to Rs 500, daily caps up to 5,000
+      if jsonb_typeof(v) <> 'number' or (v #>> '{}') !~ '^[0-9]{1,6}$' or (v #>> '{}')::int > case when k = 'email_only_paise' then 50000 else 5000 end then raise exception 'invalid input' using errcode = '22023'; end if;
       if k = 'free_start_daily_cap' then n_s.trial_daily_cap := (v #>> '{}')::int; v_note := v_note || k || ' ' || s.trial_daily_cap || '>' || n_s.trial_daily_cap || '; ';
       elsif k = 'email_only_paise' then n_s.email_only_paise := (v #>> '{}')::int; v_note := v_note || k || ' ' || s.email_only_paise || '>' || n_s.email_only_paise || '; ';
       else n_s.email_only_daily_cap := (v #>> '{}')::int; v_note := v_note || k || ' ' || s.email_only_daily_cap || '>' || n_s.email_only_daily_cap || '; '; end if;
     elsif k = 'free_start_paise' then
-      if jsonb_typeof(v) <> 'number' or (v #>> '{}') !~ '^[0-9]{1,9}$' or (v #>> '{}')::bigint > 100000000 then raise exception 'invalid input' using errcode = '22023'; end if;
+      if jsonb_typeof(v) <> 'number' or (v #>> '{}') !~ '^[0-9]{1,9}$' or (v #>> '{}')::bigint > 50000 then raise exception 'invalid input' using errcode = '22023'; end if;
       n_free := (v #>> '{}')::bigint;
       v_note := v_note || k || ' ' || v_free || '>' || n_free || '; ';
     else
@@ -63,7 +64,7 @@ begin
   end loop;
   update signup.settings set phone_required = n_s.phone_required, trial_daily_cap = n_s.trial_daily_cap, email_only_paise = n_s.email_only_paise, email_only_daily_cap = n_s.email_only_daily_cap, updated_at = now();
   update pricing.settings set free_start_paise = n_free;
-  perform admin.log(v_staff.user_id, 'launch_settings_set', null, null, 'other', left(v_text || ' | ' || btrim(v_note), 300), 'business', 'launch_settings', false);
+  perform admin.log(v_staff.user_id, 'launch_settings_set', null, null, 'other', left(btrim(v_note) || ' | ' || v_text, 300), 'business', 'launch_settings', false);
   return jsonb_build_object(
     'phone_required', n_s.phone_required, 'free_start_paise', n_free, 'email_only_paise', n_s.email_only_paise,
     'free_start_daily_cap', n_s.trial_daily_cap, 'email_only_daily_cap', n_s.email_only_daily_cap,

@@ -70,6 +70,8 @@ select is((select count(*) from admin.audit where action = 'privacy_read' and re
 select is(pg_temp.page('s_support', format($q$select (public.admin_public_grievance_status(%L, 'in_progress') ->> 'status')$q$, tests.rid('g1'))), 'in_progress', 'E1 in progress');
 select is(pg_temp.page('s_support', format($q$select public.admin_public_grievance_status(%L, 'acknowledged')::text$q$, tests.rid('g1'))), 'ERR:SM950', 'E2 no going back to acknowledged');
 select is(pg_temp.page('s_support', format($q$select public.admin_public_grievance_status(%L, 'resolved')::text$q$, tests.rid('g1'))), 'ERR:22023', 'E3 closing needs a note');
+select is(pg_temp.page('s_support', format($q$select public.admin_public_grievance_status(%L, 'resolved', 'ok')::text$q$, tests.rid('g1'))), 'ERR:22023', 'E3b a 2-character note is refused up front (the staff log needs 3 to 300), not inside the log');
+select is(pg_temp.page('s_support', format($q$select public.admin_public_grievance_status(%L, 'resolved', %L)::text$q$, tests.rid('g1'), repeat('x', 301))), 'ERR:22023', 'E3c a 301-character note is refused up front');
 select is(pg_temp.page('s_support', format($q$select (public.admin_public_grievance_status(%L, 'resolved', 'Erased on request and told by e-mail') ->> 'closed_at') is not null$q$, tests.rid('g1'))), 'true', 'E4 resolved with a note closes it');
 select is(pg_temp.page('s_support', format($q$select public.admin_public_grievance_status(%L, 'in_progress')::text$q$, tests.rid('g1'))), 'ERR:SM950', 'E5 a closed request stays closed');
 select is((select resolution_note from privacy.public_grievances where reference = 'GR-2026-900001'), 'Erased on request and told by e-mail', 'E6 the note is kept');

@@ -46,7 +46,9 @@ select is(pg_temp.set('s_owner', '{}'), 'ERR:22023', 'B5 nothing to change is re
 select is(pg_temp.set('s_owner', '{"phone_required": "no"}'), 'ERR:22023', 'B6 a wrong type is refused');
 select is(pg_temp.set('s_owner', '{"email_only_paise": -1}'), 'ERR:22023', 'B7 a negative amount is refused');
 select is(pg_temp.set('s_owner', '{"email_only_daily_cap": 100001}'), 'ERR:22023', 'B8 a cap above the range is refused');
-select is(pg_temp.set('s_owner', '{"free_start_paise": 100000001}'), 'ERR:22023', 'B9 an amount above the range is refused');
+select is(pg_temp.set('s_owner', '{"free_start_paise": 50001}'), 'ERR:22023', 'B9 a free start above Rs 500 is refused (a typo cannot give away a fortune)');
+select is(pg_temp.set('s_owner', '{"free_start_daily_cap": 5001}'), 'ERR:22023', 'B9b a daily cap above 5,000 is refused');
+select is(pg_temp.set('s_owner', '{"email_only_paise": 50001}'), 'ERR:22023', 'B9c an e-mail-only start above Rs 500 is refused');
 select is(pg_temp.set('s_owner', '{"colour": "red"}'), 'ERR:22023', 'B10 an unknown setting is refused');
 select is((select phone_required from signup.settings), true, 'B11 no refusal changed anything');
 select is((select count(*) from admin.audit where action = 'launch_settings_set'), 0::bigint, 'B12 and none wrote an audit row');
@@ -57,11 +59,13 @@ select is((select phone_required from signup.settings), false, 'C2 phone_require
 select is((select email_only_daily_cap from signup.settings), 200, 'C3 the e-mail-only daily cap is 200');
 select is((select trial_daily_cap from signup.settings), 150, 'C4 free_start_daily_cap is signup.settings.trial_daily_cap');
 select is((select count(*) from admin.audit where action = 'launch_settings_set'), 1::bigint, 'C5 one audit row');
-select ok((select reason_text from admin.audit where action = 'launch_settings_set') like 'Launch day: no phone step, 30 rupees | %email_only_daily_cap 50>200%phone_required true>false%', 'C6 it names each setting with its old and new value');
+select ok((select reason_text from admin.audit where action = 'launch_settings_set') like '%email_only_daily_cap 50>200%phone_required true>false%| Launch day: no phone step, 30 rupees', 'C6 it names each setting with its old and new value, FIRST, then the reason');
 select is((select open from signup.settings), false, 'C7 sign-up stays closed: only the LAUNCH button opens it');
 select pg_temp.set('s_owner', '{"free_start_paise": 5000}', 'Second change');
 select is((select free_start_paise from pricing.settings), 5000::bigint, 'C8 the full free start changes (pricing.settings)');
 select is((select count(*) from admin.audit where action = 'launch_settings_set' and staff_id = tests.uid('s_owner')), 2::bigint, 'C9 each change has its own audit row, by the owner');
+select pg_temp.set('s_owner', '{"phone_required": true}', repeat('a long reason ', 21));
+select ok((select reason_text from admin.audit where action = 'launch_settings_set' order by created_at desc, id desc limit 1) like 'phone_required false>true%', 'C10 a 294-character reason cannot cut the old and new values off the audit row');
 
 select * from finish();
 rollback;
