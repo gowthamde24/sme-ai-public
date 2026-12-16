@@ -19,7 +19,7 @@ afterEach(() => {
 
 const open = () => {
   render(<RefundDialog tenantId={T} orderId="cf_sample_118" amountText="₹118" invoice="S19-2627-000118" name="Stack19 practice" onClose={() => undefined} />);
-  fireEvent.click(screen.getByLabelText("A billing question"));
+  fireEvent.click(screen.getByLabelText("Duplicate payment"));
   fireEvent.change(screen.getByLabelText(/Say what happened/), { target: { value: "Owner's practice top-up, refund test" } });
 };
 const press = () => fireEvent.click(screen.getByRole("button", { name: "Refund ₹118" }));
@@ -57,7 +57,7 @@ describe("the Refund dialog", () => {
     expect(screen.getByRole("dialog")).toHaveTextContent("Sends ₹118 back to the customer through Cashfree for invoice S19-2627-000118");
     press();
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Refunded ₹118. Credit note C19-2627-000001."));
-    expect(refund).toHaveBeenCalledWith(T, "cf_sample_118", expect.objectContaining({ code: "billing_dispute", text: "Owner's practice top-up, refund test" }));
+    expect(refund).toHaveBeenCalledWith(T, "cf_sample_118", expect.objectContaining({ code: "billing_dispute", text: "Duplicate payment: Owner's practice top-up, refund test" }));
     expect((refund.mock.calls[0]![2] as { key: string }).key).toMatch(/^[A-Za-z0-9_-]{8,64}$/);
   });
   it("pending = with the bank, no credit note yet", async () => {
@@ -95,6 +95,18 @@ describe("the Refund dialog", () => {
     expect(screen.queryByRole("button", { name: "Refund ₹118" })).toBeNull();
     expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
     expect(refund).toHaveBeenCalledTimes(1);
+  });
+  it("offers only the owner's refund reasons (16 Dec 2026), each sent as its API code with its words first", async () => {
+    refund.mockResolvedValue({ ok: true, status: "done", text: "Refunded ₹118." });
+    render(<RefundDialog tenantId={T} orderId="cf_sample_118" amountText="₹118" invoice={null} name="Demo" onClose={() => undefined} />);
+    expect(screen.getAllByRole("radio").map((r) => (r.parentElement as HTMLElement).textContent)).toEqual(["Duplicate payment", "Credits not added", "Wrong charge by us", "Other mistake of ours"]);
+    fireEvent.click(screen.getByRole("button", { name: "Refund ₹118" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Choose what went wrong");
+    expect(refund).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByLabelText("Other mistake of ours"));
+    fireEvent.change(screen.getByLabelText(/Say what happened/), { target: { value: "Test call charged twice by our bug" } });
+    fireEvent.click(screen.getByRole("button", { name: "Refund ₹118" }));
+    await waitFor(() => expect(refund).toHaveBeenCalledWith(T, "cf_sample_118", expect.objectContaining({ code: "other", text: "Other mistake of ours: Test call charged twice by our bug" })));
   });
   it("asks for no authenticator code", () => {
     open();
