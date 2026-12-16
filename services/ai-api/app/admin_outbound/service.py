@@ -1,0 +1,101 @@
+"""Staff controls for real outbound calls (docs/contracts/admin-outbound.md; migration 998310). Models, database calls and the service. No customer data: counts, closed words and the platform's own switches."""
+
+# ruff: noqa: E501
+
+from __future__ import annotations
+
+from typing import Annotated, Any, Literal, Protocol
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+
+from app.admin.service import ERRORS as ADMIN_ERRORS
+from app.rpc_base import RpcClient
+
+Reason = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=300)]
+
+
+class _Out(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class CallsTodayOut(_Out):
+    placed: int
+    refused: int
+    answered: int
+
+
+class OutboundStateOut(_Out):
+    mode: Literal["off", "sandbox", "live"] | None   # the API's own TELEPHONY_MODE (null: this API could not say)
+    live_confirmed: bool | None                       # TELEPHONY_LIVE_CONFIRMED
+    outbound_real: bool | None                        # OUTBOUND_REAL: the deployment kill switch (a settings release)
+    outbound_enabled: bool | None                     # TELEPHONY_OUTBOUND
+    paused: bool                                      # the instant staff pause (no deploy); true when it cannot be read
+    paused_reason: str | None
+    paused_at: str | None
+    daily_cap_default: int | None                     # outbound calls per workspace per day; null = no platform cap
+    calls_today: CallsTodayOut                        # India day
+    refusals_by_reason: dict[str, int]                # closed words (gate.REASONS), today
+    abandoned_rate_24h: float | None                  # percent; null while there are too few answered calls
+    complaints_paused_workspaces: int
+    workspaces_with_outbound_on: int                  # own verified number and the accepted usage statement
+
+
+class PauseIn(_Out):
+    paused: bool
+    reason: Reason
+
+
+class PauseOut(_Out):
+    paused: bool
+
+
+class LimitsIn(_Out):
+    daily_cap_default: int | None = Field(default=None, ge=1, le=10000)   # null = no platform cap
+    reason: Reason
+
+
+class LimitsOut(_Out):
+    daily_cap_default: int | None
+
+
+class OutboundRepository(Protocol):
+    def state(self, token: str) -> dict[str, Any]: ...
+    def pause(self, token: str, paused: bool, reason: str) -> dict[str, Any]: ...
+    def limits(self, token: str, daily_cap_default: int | None, reason: str) -> dict[str, Any]: ...
+
+
+class PostgrestOutboundRepository:
+    def __init__(self, rest_url: str, anon_key: str, *, client: Any = None) -> None:
+        self._rpc = RpcClient(rest_url, anon_key, ADMIN_ERRORS, client=client)
+
+    def state(self, token: str) -> dict[str, Any]:
+        return self._rpc.object(token, "admin_outbound_state", {})
+
+    def pause(self, token: str, paused: bool, reason: str) -> dict[str, Any]:
+        return self._rpc.object(token, "admin_outbound_pause", {"p_paused": paused, "p_reason": reason})
+
+    def limits(self, token: str, daily_cap_default: int | None, reason: str) -> dict[str, Any]:
+        return self._rpc.object(token, "admin_outbound_limits_set", {"p_daily_cap_default": daily_cap_default, "p_reason": reason})
+
+
+class OutboundService:
+    def __init__(self, repo: OutboundRepository, gate_settings: Any = None) -> None:
+        self._repo, self._gate = repo, gate_settings
+
+    def state(self, token: str) -> OutboundStateOut:
+        d = dict(self._repo.state(token))
+        g = self._gate
+        d.update(
+            mode=getattr(g, "mode", None), live_confirmed=getattr(g, "live_confirmed", None),
+            outbound_real=getattr(g, "outbound_real", None), outbound_enabled=getattr(g, "outbound", None),
+        )
+        rate = d.get("abandoned_rate_24h")
+        d["abandoned_rate_24h"] = float(rate) if rate is not None else None
+        d["paused"] = d.get("paused") is not False   # fail closed: only an explicit false shows as running
+        return OutboundStateOut.model_validate(d)
+
+    def pause(self, token: str, body: PauseIn) -> PauseOut:
+        return PauseOut.model_validate(self._repo.pause(token, body.paused, body.reason))
+
+    def limits(self, token: str, body: LimitsIn) -> LimitsOut:
+        return LimitsOut.model_validate(self._repo.limits(token, body.daily_cap_default, body.reason))

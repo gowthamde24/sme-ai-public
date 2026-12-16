@@ -202,6 +202,7 @@ class Runtime:
     outgoing: Any = None   # EMPLOYEES: the call-list service; None = off
     wa_providers: Any = None   # WA_PROVIDERS: the ProviderService; None = off
     signup_bounces: Any = None   # SIGNUP_BOUNCES: the BounceService; None = off
+    admin_outbound: Any = None   # staff outbound controls: pause, daily cap, state
     notices: Any = None   # the notice board: staff-written banners (always built)
     support_visits: Any = None   # support asks the Owner for a visit (always built)
     # job DM: outcomes of calls and WhatsApp follow-ups (positive, negative, unclear)
