@@ -51,12 +51,18 @@ def frame_goal(goal: str) -> str:
     return GOAL_FRAME.format(goal=" ".join(goal.split())[:MAX_GOAL])
 
 
-def opening_for(kind: str, language: str, tone: str = tone_mod.DEFAULT_TONE, introduce: object | None = None, say_ai: bool = True) -> str | None:
+def opening_for(kind: str, language: str, tone: str = tone_mod.DEFAULT_TONE, introduce: object | None = None, say_ai: bool = True, source_tag: str | None = None) -> str | None:
     """The words the call opens with (placeholders {assistant} {business}). `say_ai` is the RESOLVED setting "Say 'AI assistant' when greeting" (app/opening/greeting.py): true = "the AI assistant of {business}", false = the name only. A TEST call
     is English; a goal or task call opens in its language, in its tone, with the plain 'is this a good time' line."""
     from app.opening import greeting
+    from app.opening.source_phrase import phrase_for
     from app.tasks.dialer import OPENERS
 
+    if source_tag and kind in ("goal", "task") and introduce is None and phrase_for(language, source_tag) is not None:
+        # a call-back to an ENQUIRY (speed to lead) says where the enquiry was sent (owner, 15 Dec 2026): the default enquiry line of app/opening/render.py, which keeps the AI mention (or the name only) and the "good time" question; a source or a language with no phrase keeps the usual opening
+        from app.opening import render
+
+        return render.default_line(language, say_ai, source_tag=source_tag)
     if kind == "test":
         return (TEST_OPENING if say_ai else TEST_OPENING_PLAIN)["en"]
     if not say_ai:
@@ -72,6 +78,7 @@ class PendingGoals:
         self._items: dict[uuid.UUID, tuple[float, str]] = {}
         self._questions: dict[uuid.UUID, tuple[float, tuple[dict[str, str], ...]]] = {}
         self._extras: dict[uuid.UUID, tuple[str, bool, tuple[str, str | None] | None]] = {}
+        self._sources: dict[uuid.UUID, tuple[float, str]] = {}   # where the enquiry behind a speed-to-lead call was sent (a source tag): the opening says it
         self._jobs: dict[uuid.UUID, tuple[float, str]] = {}   # the job that placed the call (app/opening/greeting.JOB_KINDS): its own "say AI when greeting" applies when the callee picks up
         self._employees: dict[uuid.UUID, tuple[float, uuid.UUID]] = {}   # the AI employee that does the call (EMPLOYEES)
         self._people: dict[uuid.UUID, tuple[str | None, str | None]] = {}   # (the called person's name, their gender when KNOWN): the Respectful tone addresses a named person as "Name గారు"
@@ -110,6 +117,17 @@ class PendingGoals:
         if job:
             self._jobs[call_id] = (now, job)
 
+    def keep_source(self, call_id: uuid.UUID, source_tag: str | None) -> None:
+        now = self._clock()
+        for key in [k for k, (at, _) in self._sources.items() if now - at > self._ttl]:
+            del self._sources[key]
+        if source_tag:
+            self._sources[call_id] = (now, source_tag)
+
+    def take_source(self, call_id: uuid.UUID) -> str | None:
+        item = self._sources.pop(call_id, None)
+        return item[1] if item is not None and self._clock() - item[0] <= self._ttl else None
+
     def keep_employee(self, call_id: uuid.UUID, employee_id: uuid.UUID | None) -> None:
         now = self._clock()
         for key in [k for k, (at, _) in self._employees.items() if now - at > self._ttl]:
@@ -141,6 +159,7 @@ class PendingGoals:
         self._extras.pop(call_id, None)
         self._people.pop(call_id, None)
         self._jobs.pop(call_id, None)
+        self._sources.pop(call_id, None)
 
 
 PENDING = PendingGoals()
@@ -239,6 +258,7 @@ class PlacedCall:
     call_id: uuid.UUID
     provider_call_id: str
     state: str = "ringing"
+    source_tag: str | None = None   # where the enquiry behind this call was sent (a speed-to-lead call only), for the opening
 
 
 def answer_query(call_id: uuid.UUID, tenant_id: uuid.UUID, language: str, purpose: str, kind: str) -> str:
@@ -329,7 +349,9 @@ class PlivoOutbound:
                 workspace = (total, self._active_for(tenant_id))
         # the call's row says truthfully whether its opening mentions the AI (a call placed with the mention off is marked)
         intro = introduce_mod.Introduce(introduce[0], introduce[1]) if owner_test and introduce else None   # (the opening that is really spoken: inbound_routes.call_opening reads the same choice, for the Owner's own test call only)
-        disclosed = gate.has_ai_disclosure(self._opening(kind, language, use_tone, business, say_ai, intro)) or (intro is not None and introduce_mod.phrase(language, intro) is not None)
+        # speed to lead only: "the enquiry you sent on our website" is true of a call-back to a lead, not of a reminder or a re-engagement; the source is the one of the person's own request (`proof_source` of the call facts: the form, lead ad or portal they used), the same the gate found
+        source_tag = str(facts["proof_source"]) if facts is not None and job == "speed_to_lead" and not owner_test and isinstance(facts.get("proof_source"), str) else None
+        disclosed = gate.has_ai_disclosure(self._opening(kind, language, use_tone, business, say_ai, intro, source_tag)) or (intro is not None and introduce_mod.phrase(language, intro) is not None)
         # the do-not-contact list, asked by the number itself: for every call, the Owner's own sandbox phone included (a listed number is never rung)
         listed = "clear"
         if number is not None and line is not None and self._gate.mode != "off":
@@ -349,6 +371,7 @@ class PlivoOutbound:
             PENDING.put(call_id, goal, use_tone, owner_test=owner_test, introduce=introduce, questions=questions)
             PENDING.keep_person(call_id, person_name, person_gender)
         PENDING.keep_job(call_id, job)   # (also a call with no typed goal: a standing rule's call)
+        PENDING.keep_source(call_id, source_tag)
         PENDING.keep_employee(call_id, employee_id)
         query = answer_query(call_id, tenant_id, language, purpose, kind)
         try:
@@ -362,7 +385,7 @@ class PlivoOutbound:
             raise
         self._repo.ringing(token, tenant_id, call_id, sid)
         log.info("plivo_outbound placed call_fp=%s", str(call_id)[:8])
-        return PlacedCall(call_id, sid)
+        return PlacedCall(call_id, sid, source_tag=source_tag)
 
     def cancel(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID) -> str:
         """End a call WE placed that is still ringing (or queued): ask Plivo to cancel it (by the request uuid, else as a call), then close the row as `cancelled`. Returns `cancelled`, or `not_ringing` when the row is not
@@ -381,9 +404,9 @@ class PlivoOutbound:
         return "cancelled"
 
     @staticmethod
-    def _opening(kind: str, language: str, tone: str, business: str, say_ai: bool, introduce: object | None = None) -> str:
+    def _opening(kind: str, language: str, tone: str, business: str, say_ai: bool, introduce: object | None = None, source_tag: str | None = None) -> str:
         """The words this call would open with (the gate's check and the call row read the same ones). `introduce`: the Owner's own introduction wording of an own test call, which always says "AI assistant" (2 Dec 2026: the row said not disclosed for a call that opened "...తరఫున AI assistant ని")."""
-        return persona.opening_line(language, business=business, assistant=None, customer=None, owner_line=opening_for(kind, language, tone, introduce, say_ai), inbound=False, mention_ai=say_ai)
+        return persona.opening_line(language, business=business, assistant=None, customer=None, owner_line=opening_for(kind, language, tone, introduce, say_ai, source_tag), inbound=False, mention_ai=say_ai)
 
     def _decide(self, number: str | None, purpose: str, language: str, kind: str, business: str, *, have_line: bool, workspace: tuple[int, int] | None = None, tone: str = tone_mod.DEFAULT_TONE, approval: gate.Approval | None = None, billing_ok: bool = True, proof: bool | None = None, prospect: bool = False, facts: dict[str, Any] | None = None, facts_unread: bool = False, say_ai: bool = True) -> str | None:
         if number is None:

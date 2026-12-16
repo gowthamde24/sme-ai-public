@@ -131,3 +131,28 @@ def test_the_cards_test_lead_never_carries_consent() -> None:
     r = client.post(T + "/lead-sources/cards/website/test", headers=auth("a_owner"))
     assert r.status_code == 200, r.text
     assert repo.sent and all("consent" not in row and "_ticked" not in row for row in repo.sent), "a test lead is never consented"
+
+
+def test_the_page_a_person_ticked_on_is_kept_without_its_query_and_never_holds_the_secret_address() -> None:
+    """16 Dec 2026 (migration 998210): the browser's Referer (or the tool's `consent_page`) is stored as the page of the tick: scheme, host and path only."""
+    from app.lead_sources.service import clean_page
+
+    assert clean_page("https://shop.example.com/contact?utm=1&phone=9876543210#top") == "https://shop.example.com/contact"
+    assert clean_page("http://shop.example.com") == "http://shop.example.com"
+    assert clean_page("ftp://shop.example.com/x") is None and clean_page("javascript:alert(1)") is None and clean_page("not a url") is None and clean_page(None) is None
+    assert clean_page("https://user:pw@shop.example.com/x") is None, "no sign-in details in an address"
+    assert clean_page("https://shop.example.com/" + "a" * 400) is None
+    assert clean_page("https://api.example.com/v1/lead-intake/" + "a" * 32 + "/form", "a" * 32) is None, "our hosted form's own page holds the secret"
+
+
+def test_the_referer_becomes_the_page_of_the_consent_evidence_and_a_tool_can_send_its_own() -> None:
+    client, repo, _ = world()
+    token = token_of(make_source(client))
+    r = client.post(f"/v1/lead-intake/{token}", data={"name": "Meena", "phone": "9876543210", "consent": "yes", "consent_text": WORDS}, headers={"Referer": "https://neelambari.example/contact?x=1"})
+    assert r.status_code == 202, r.text
+    assert repo.sent[-1]["consent"]["page"] == "https://neelambari.example/contact"
+    r = client.post(f"/v1/lead-intake/{token}", data={"name": "Ravi", "phone": "9876543211", "consent": "yes", "consent_text": WORDS, "consent_page": "https://tool.example/landing?a=b"}, headers={"Referer": "https://other.example/x"})
+    assert r.status_code == 202, r.text
+    assert repo.sent[-1]["consent"]["page"] == "https://tool.example/landing", "the sender's own word first"
+    r = client.post(f"/v1/lead-intake/{token}", data={"name": "Sita", "phone": "9876543212", "consent": "yes", "consent_text": WORDS})
+    assert r.status_code == 202 and "page" not in repo.sent[-1]["consent"], "no Referer, no page: nothing is made up"

@@ -17,6 +17,12 @@ const MORE: Record<string, ReactNode> = {
       <circle cx="12" cy="12" r="2.5" />
     </>
   ),
+  notices: (
+    <>
+      <path d="M4 10v4h3l6 4V6L7 10H4z" />
+      <path d="M17 9a4 4 0 0 1 0 6" />
+    </>
+  ),
   "promo-codes": (
     <>
       <path d="M3 9V5h4l11 11-4 4L3 9z" />

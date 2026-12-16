@@ -17,6 +17,7 @@ const AREAS: [string, string][] = [
   ["/staff/health", "health"],
   ["/staff/team", "team"],
   ["/staff/alerts", "alerts"],
+  ["/staff/notices", "notices"],
   ["/staff/audit", "audit"],
   ["/staff/compliance", "compliance"],
   ["/staff/launch", "launch"],

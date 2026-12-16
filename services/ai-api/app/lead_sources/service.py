@@ -20,6 +20,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any, Protocol
+from urllib.parse import urlsplit
 
 from app.errors import ApiError, not_found
 from app.integrations.sheet import MAX_UPLOAD_BYTES, Grid, SheetRefused, load_grid
@@ -36,6 +37,24 @@ from app.lead_sources.sheets import SheetError, SheetFetcher, SheetRef, parse_sh
 from app.suppression.keys import KeyRing
 
 logger = logging.getLogger("app.lead_sources")
+
+
+
+def clean_page(url: str | None, secret: str | None = None) -> str | None:
+    """The address of the page a consent tick happened on, kept as proof: scheme, host and path only (a query string or a fragment can hold a person's details), http(s) only, at most 300 characters.
+    An address that holds this lead address' own secret (our hosted form's page) is never stored."""
+    if not isinstance(url, str) or not url.strip() or not url.isprintable():
+        return None
+    try:
+        parts = urlsplit(url.strip())
+    except ValueError:
+        return None
+    if parts.scheme not in ("http", "https") or not parts.hostname or parts.username or parts.password:
+        return None
+    clean = f"{parts.scheme}://{parts.netloc}{parts.path}"
+    if len(clean) > 300 or any(c.isspace() for c in clean) or (secret and secret in clean):
+        return None
+    return clean
 
 
 class TokenSource(Protocol):
@@ -901,13 +920,13 @@ class LeadSourcesService:
         ticked = lower.get("consent")
         if ticked is True or (isinstance(ticked, (str, int)) and not isinstance(ticked, bool) and str(ticked).strip().lower() in _CONSENT_YES):
             row["_ticked"] = True   # the form's consent checkbox; receive_form believes it only with its evidence (the wording the person saw, and when)
-            for field, key, size in (("_ctext", "consent_text", 800), ("_cat", "consent_at", 40), ("_cform", "consent_form", 80)):
+            for field, key, size in (("_ctext", "consent_text", 800), ("_cat", "consent_at", 40), ("_cform", "consent_form", 80), ("_cpage", "consent_page", 400)):
                 v = lower.get(key)
                 if isinstance(v, str) and v.strip():
                     row[field] = " ".join(v.split())[:size]
         return row
 
-    def receive_form(self, secret: str, data: dict[str, Any]) -> str | None:
+    def receive_form(self, secret: str, data: dict[str, Any], referer: str | None = None) -> str | None:
         """Takes one post to a lead address. Answers `indiamart_push` when it was one of IndiaMART's pushed leads (its Push API wants an HTTP 200 for "received"), else None."""
         if not _TOKEN.fullmatch(secret):
             raise not_found()
@@ -923,15 +942,16 @@ class LeadSourcesService:
             self.record_activity(secret, "refused", "bot")
             return None   # a bot: answered like a success, nothing stored
         ticked, evidence = row.pop("_ticked", False), (row.pop("_ctext", None), row.pop("_cat", None), row.pop("_cform", None))
+        page = clean_page(row.pop("_cpage", None), secret) or clean_page(referer, secret)   # the sender's own word first, else the browser's Referer
         if ticked:
-            consent = self.consent_evidence(self.form_business(secret), *evidence)
+            consent = self.consent_evidence(self.form_business(secret), *evidence, page=page)
             if consent is not None:
                 row["consent"] = consent
         self._live(secret, [row])
         return None
 
     @staticmethod
-    def consent_evidence(business: str | None, text: str | None, given_at: str | None, form: str | None, now: datetime | None = None) -> dict[str, Any] | None:
+    def consent_evidence(business: str | None, text: str | None, given_at: str | None, form: str | None, now: datetime | None = None, page: str | None = None) -> dict[str, Any] | None:
         """What a tick is worth (owner, 18 Nov 2026): the stored consent of a post that says "consent: yes". Believed only with its evidence:
           * our own hosted form and snippet send the wording they showed (the server's exact words for this business, today's or an earlier one): stored with those words and the time we received it;
           * a connected tool sends `consent_text` (the wording the person saw, 10 to 800 characters) AND `consent_at` (when they agreed: ISO 8601, not in the future, at most 30 days old), and may name the form or page
@@ -941,7 +961,7 @@ class LeadSourcesService:
         if not text or not (10 <= len(text) <= 800) or not text.isprintable():
             return None
         if text in our_consent_texts(business):
-            return {"checkbox_key": "consent", "ticked": True, "disclaimer": text, "given_at": now.isoformat()}
+            return {"checkbox_key": "consent", "ticked": True, "disclaimer": text, "given_at": now.isoformat(), **({"page": page} if page else {})}
         if not given_at:
             return None
         try:
@@ -953,6 +973,8 @@ class LeadSourcesService:
         if when > now + timedelta(minutes=5) or when < now - timedelta(days=30):
             return None
         out: dict[str, Any] = {"checkbox_key": "consent", "ticked": True, "disclaimer": text, "given_at": when.isoformat()}
+        if page:
+            out["page"] = page
         if form and form.isprintable():
             out["form_name"] = form[:80]
         return out

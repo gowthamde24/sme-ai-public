@@ -1,6 +1,7 @@
 "use client";
 
-import { Suspense, lazy, useRef, useState, useTransition } from "react";
+import { Suspense, lazy, useState, useTransition } from "react";
+import { useTokenWait } from "@/components/v2/controls/token-wait";
 
 import { authAlert, authHint, authSubmit } from "@/components/v2/auth/ui";
 
@@ -13,18 +14,19 @@ const Turnstile = lazy(() => import("@/components/v2/controls/Turnstile").then((
 export function ResendButton({ words, resend, captcha = null }: { words: { again: string; sent: string; wait: string; fail: string; check?: string }; resend: (captcha?: string) => Promise<ResendReply>; captcha?: string | null }) {
   const [busy, go] = useTransition();
   const [said, setSaid] = useState<ResendReply | null>(null);
-  const token = useRef<string | null>(null);
+  const hold = useTokenWait(Boolean(captcha));
   const [tries, setTries] = useState(0);
   return (
     <div data-part="resend">
       {captcha ? (
         <Suspense fallback={<div className="min-h-[65px]" />}>
-          <Turnstile siteKey={captcha} lang="en" onToken={(v) => (token.current = v)} again={tries} />
+          <Turnstile siteKey={captcha} lang="en" onToken={hold.onToken} again={tries} />
         </Suspense>
       ) : null}
       <button type="button" className={authSubmit} disabled={busy} onClick={() =>
           go(async () => {
-            setSaid(await resend(token.current ?? undefined).catch((): ResendReply => ({ ok: false, error: "fail" })));
+            const token = await hold.wait(); // a fast press: wait a few seconds for the box's token
+            setSaid(await resend(token ?? undefined).catch((): ResendReply => ({ ok: false, error: "fail" })));
             setTries((n) => n + 1);
           })
         }>
