@@ -292,6 +292,7 @@ from app.privacy.policy_gate import PolicyGate
 from app.privacy.repository import PostgrestPrivacyRepository
 from app.privacy.routes import me_router as privacy_me_router
 from app.privacy.routes import router as privacy_router
+from app.privacy_requests.routes import router as privacy_requests_router
 from app.pronunciation.routes import router as pronunciation_router
 from app.quotes import errors as quote_errors
 from app.quotes.repository import PostgrestQuotesRepository
@@ -488,6 +489,13 @@ def _notice_service(config: AuthConfig) -> Any:
     from app.notices.service import NoticeService, PostgrestNoticeRepository
 
     return NoticeService(PostgrestNoticeRepository(config.rest_url, config.anon_key))
+def _privacy_requests_service(config: AuthConfig) -> Any:
+    """The staff side of privacy requests: always built (the database decides who may)."""
+    from app.privacy_requests.service import PostgrestPrivacyRepository, PrivacyService
+
+    return PrivacyService(PostgrestPrivacyRepository(config.rest_url, config.anon_key))
+
+
 def _support_visit_service(config: AuthConfig) -> Any:
     """Support visit requests: always built; the database decides who may."""
     from app.support_visits.service import PostgrestVisitRepository, VisitService
@@ -982,6 +990,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
         ),
         signup_bounces=_bounce_service(settings, config),
         notices=_notice_service(config),
+        privacy_requests=_privacy_requests_service(config),
         support_visits=_support_visit_service(config),
         wa_providers=_provider_service(settings, workspace_secrets),
         outgoing=_outgoing_service(settings, config, key_ring),
@@ -2073,6 +2082,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(notices_admin_router)
     app.include_router(notices_public_router)
     app.include_router(notices_tenant_router)
+    app.include_router(privacy_requests_router)
     app.include_router(support_visits_admin_router)
     app.include_router(support_visits_tenant_router)
     app.include_router(admin_plus_router)
