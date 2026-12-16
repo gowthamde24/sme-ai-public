@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (618)
+## Codes (619)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -494,11 +494,11 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `recording_too_large` | 413 | ownvoice |  |  | That recording is too big. |
 | `recordings_not_removed` | 502 | ownvoice |  |  | The recordings could not be removed right now. Press delete again in a moment. |
 | `refund_already_done` | 409 | credits |  |  | That top-up already has a refund. |
-| `refund_declined` | 502 | credits |  |  | The payment provider did not refund. Nothing changed: the balance is back. |
+| `refund_declined` | 502 | credits |  |  | (the sentence varies: show `message`) |
 | `refund_in_progress` | 409 | admin |  |  | A refund of this payment is in progress. It makes its own credit note. |
 | `refund_not_a_topup` | 404 | credits |  |  | That is not a paid top-up of this business. |
 | `refund_nothing_unused` | 409 | credits |  |  | Nothing is left to refund: the balance from that top-up was used. |
-| `refund_unconfirmed` | 502 | credits |  |  | The refund was asked for but not confirmed. Do not repeat it: check the payment at Razorpay first. The unused balance stays taken out until you do. |
+| `refund_unconfirmed` | 502 | credits |  |  | (the sentence varies: show `message`) |
 | `reminder_not_ready` | 422 | recurring |  | reason | The reminder is not ready to be made. |
 | `reminder_state` | 409 | recurring |  |  | The reminder is not in a state that allows this. |
 | `replay` | 409 | lead_sources |  | reason | This call was already received or is too old. |
@@ -554,6 +554,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `speech_unavailable` | 422 | voice |  |  | Spoken answers are not switched on for this system. |
 | `standup_limit` | 429 | ai_team | yes |  | You can make the stand-up again 3 times a day. Try again tomorrow morning. |
 | `statement_dates_invalid` | 422 | credits |  |  | The end date is before the start date. |
+| `step_not_possible` | 409 | privacy_requests |  |  | That step cannot follow the current one. A closed request stays closed. |
 | `stopped_by_customer` | 409 | jobs, main, outbox |  |  | This customer asked us to stop. Nothing can be sent until they write again. |
 | `storage_unavailable` | 503 | privacy |  |  | Files cannot be made on this system. |
 | `student_not_active` | 409 | main |  |  | The student left or was erased, so this cannot be done. |
@@ -597,7 +598,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `unsupported_type` | 415 | knowledge, lead_sources |  |  | That kind of body is not accepted. |
 | `upstream_error` | 502 | agent_runs, assistant, catalogue, erasure, main, materials, today, voice_notes |  |  | The data layer failed. |
 | `upstream_unavailable` | 502 | lead_sources |  |  | Try again shortly. |
-| `validation_error` | 422 | agent_runs, assistant, assistant_context, assistant_work, campaigns, catalogue, connectors, conversation, crm, crm_push, dues, education, erasure, errors, evidence, followups, how_speaks, insights, instant_leads, integrations, jobs, lead_profile, lead_sources, main, materials, numbers, opening, orders, outbox, outcomes, real_data_door, search, signup, signup_bounces, sites, telephony, tenancy, visits, voice, voice_notes, voicesample, websearch |  | fields, reason | Invalid input. |
+| `validation_error` | 422 | agent_runs, assistant, assistant_context, assistant_work, campaigns, catalogue, connectors, conversation, crm, crm_push, dues, education, erasure, errors, evidence, followups, how_speaks, insights, instant_leads, integrations, jobs, launch, lead_profile, lead_sources, main, materials, numbers, opening, orders, outbox, outcomes, real_data_door, search, signup, signup_bounces, sites, telephony, tenancy, visits, voice, voice_notes, voicesample, websearch |  | fields, reason | Invalid input. |
 | `value_not_accepted` | 422 | enquiries |  |  | (the sentence varies: show `message`) |
 | `vision_unavailable` | 503 | assistant_context |  |  | Reading pictures and PDFs is not switched on for this system. Paste the text instead. |
 | `visit_state` | 409 | main |  |  | That cannot be done in the state the visit is in now. Reload and look again. |

@@ -538,6 +538,7 @@ export const API_ERROR_CODES = [
   "speech_unavailable",
   "standup_limit",
   "statement_dates_invalid",
+  "step_not_possible",
   "stopped_by_customer",
   "storage_unavailable",
   "student_not_active",

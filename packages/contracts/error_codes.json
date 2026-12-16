@@ -5964,7 +5964,7 @@
       "areas": [
         "credits"
       ],
-      "default_message": "The payment provider did not refund. Nothing changed: the balance is back.",
+      "default_message": "",
       "wait": false,
       "extras": []
     },
@@ -6012,7 +6012,7 @@
       "areas": [
         "credits"
       ],
-      "default_message": "The refund was asked for but not confirmed. Do not repeat it: check the payment at Razorpay first. The unused balance stays taken out until you do.",
+      "default_message": "",
       "wait": false,
       "extras": []
     },
@@ -6695,6 +6695,18 @@
       "extras": []
     },
     {
+      "code": "step_not_possible",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "privacy_requests"
+      ],
+      "default_message": "That step cannot follow the current one. A closed request stays closed.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "stopped_by_customer",
       "statuses": [
         409
@@ -7275,6 +7287,7 @@
         "instant_leads",
         "integrations",
         "jobs",
+        "launch",
         "lead_profile",
         "lead_sources",
         "main",

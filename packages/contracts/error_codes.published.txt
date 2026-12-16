@@ -536,6 +536,7 @@ speaking_style_unavailable
 speech_unavailable
 standup_limit
 statement_dates_invalid
+step_not_possible
 stopped_by_customer
 storage_unavailable
 student_not_active
