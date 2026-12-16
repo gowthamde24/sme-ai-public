@@ -10,11 +10,14 @@ vi.mock("@/lib/api/policy", async (orig) => ({ ...(await orig<typeof import("@/l
 vi.mock("@/lib/api/account", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api/account")>()),
   submitAccountSetup: (...a: unknown[]) => submitAccountSetup(...a),
+  fetchAccountSetup: (...a: unknown[]) => fetchSetup(...a),
 }));
 
 const signupState = vi.fn();
 const claim = vi.fn();
-vi.mock("@/lib/api/signup-open", async (orig) => ({ ...(await orig<typeof import("@/lib/api/signup-open")>()), readSignupState: () => signupState(), getSignupStatus: async () => null, claimTrial: (...a: unknown[]) => claim(...a) }));
+const status = vi.fn();
+vi.mock("@/lib/api/signup-open", async (orig) => ({ ...(await orig<typeof import("@/lib/api/signup-open")>()), readSignupState: () => signupState(), getSignupStatus: async () => status(), claimTrial: (...a: unknown[]) => claim(...a) }));
+const fetchSetup = vi.fn();
 
 import { completeSetup } from "./actions";
 
@@ -24,6 +27,7 @@ describe("the completeSetup action", () => {
     user.mockReturnValue({ id: "u", accessToken: "token-9" });
     currentPolicies.mockResolvedValue({ terms: "2026-11-01", privacy: "2026-10-01" });
     signupState.mockResolvedValue({ kind: "closed" });
+    status.mockResolvedValue(null);
   });
 
   const STATUS = { open: true, consentDone: false, phoneVerified: false };
@@ -66,6 +70,51 @@ describe("the completeSetup action", () => {
     currentPolicies.mockRejectedValue(new Error("down"));
     expect(await completeSetup({ businessType: "textiles", language: "en" })).toEqual({ ok: true });
     expect(submitAccountSetup).toHaveBeenCalledWith("token-9", { businessType: "textiles", language: "en" });
+  });
+
+  describe("the free start after the business is made (C1's #1528: the claim answers 200 {granted, reason})", () => {
+    const T = "11111111-2222-4333-8444-555555555555";
+    beforeEach(() => {
+      signupState.mockResolvedValue({ kind: "status", status: { open: true, consentDone: true } });
+      status.mockResolvedValue({ open: true, trialClaimed: false });
+      fetchSetup.mockResolvedValue({ state: "done", tenantId: T });
+      submitAccountSetup.mockResolvedValue({ tenantId: T, created: true });
+    });
+    it("granted: nothing to say, straight on", async () => {
+      claim.mockResolvedValue({ granted: true, reason: null, balancePaise: 3000 });
+      expect(await completeSetup({ businessType: "textiles", language: "en" })).toEqual({ ok: true });
+      expect(claim).toHaveBeenCalledWith("token-9", T);
+    });
+    it("not granted: ONE plain sentence per reason, in the language just chosen, never the word", async () => {
+      const said: Record<string, string> = {
+        closed: "Free starts are not open right now.",
+        email_unconfirmed: "Confirm your e-mail first.",
+        email_blocked: "Free starts are not given to this kind of e-mail address. Sign up with your own e-mail.",
+        phone_not_verified: "Verify your phone number first.",
+        consent_missing: "Accept the terms, the privacy notice and the acceptable-use policy first.",
+        email_used: "This e-mail address already had its free start.",
+        daily_cap: "Today's free starts are used up. Try again tomorrow, or add credits.",
+        rate: "Too many tries just now. Try again in a little while.",
+        already_granted: "This business already has its free start.",
+        phone_used: "This phone number already had its free start.",
+      };
+      for (const [reason, text] of Object.entries(said)) {
+        claim.mockResolvedValueOnce({ granted: false, reason, balancePaise: 0 });
+        expect(await completeSetup({ businessType: "textiles", language: "en" }), reason).toEqual({ ok: true, notice: text });
+      }
+      claim.mockResolvedValueOnce({ granted: false, reason: "daily_cap", balancePaise: 0 });
+      expect(await completeSetup({ businessType: "textiles", language: "te" })).toEqual({ ok: true, notice: "ఈరోజు ఫ్రీ స్టార్ట్స్ అయిపోయాయి. రేపు మళ్ళీ ప్రయత్నించండి, లేదా క్రెడిట్స్ యాడ్ చేయండి." });
+    });
+    it("a word the web does not know, a claim that failed, or one already claimed: nothing is said and the business is still made", async () => {
+      claim.mockResolvedValueOnce({ granted: false, reason: "a_new_word", balancePaise: 0 });
+      expect(await completeSetup({ businessType: "textiles", language: "en" })).toEqual({ ok: true });
+      claim.mockRejectedValueOnce(new Error("down"));
+      expect(await completeSetup({ businessType: "textiles", language: "en" })).toEqual({ ok: true });
+      status.mockResolvedValue({ open: true, trialClaimed: true });
+      claim.mockClear();
+      expect(await completeSetup({ businessType: "textiles", language: "en" })).toEqual({ ok: true });
+      expect(claim).not.toHaveBeenCalled();
+    });
   });
 
   it("does not refresh anything when it fails", async () => {

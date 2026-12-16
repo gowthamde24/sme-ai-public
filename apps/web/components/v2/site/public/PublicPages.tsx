@@ -65,9 +65,13 @@ function StillStuck({ t, p, lang }: Props) {
     <section aria-labelledby="stuck" className="mt-10" data-part="still-stuck">
       <h2 id="stuck" className={subHead.replace("mt-9", "mt-0")}>{p("pub.help.still.h")}</h2>
       <p className="mt-1 text-base text-muted">{p("pub.help.still.d")}</p>
-      <div className="mt-3"><EmailAddress address={ADDRESSES.hello} words={emailWords(t)} /></div>
+      <div className="mt-3"><EmailAddress address={ADDRESSES.support} words={emailWords(t)} /></div>
       <p className="mt-3">
         <Link href={sitePath(lang, { kind: "page", page: "talk-to-us" })} className={btnSecondary}>{p("pub.c.talk")}</Link>
+      </p>
+      {/* the support facts (hours, reply time, the Grievance Officer) live on the contact page (M4, 16 Dec 2026) */}
+      <p className="mt-3">
+        <Link href={`${sitePath(lang, { kind: "page", page: "contact" })}#support`} data-part="help-facts" className="inline-flex min-h-11 items-center font-semibold text-brand-text hover:underline">{t("help.facts.link")}</Link>
       </p>
     </section>
   );
@@ -155,7 +159,7 @@ export function StatusPublic({ p, health }: { p: PubT; health?: Health }) {
   );
 }
 
-/** Refunds (the owner's policy, 30 Nov 2026; for launch, 14 Dec 2026: pay per use, unused paid credits refunded only if we stop the service or charge by mistake): the rule, the four cases in which a payment is refunded, how to ask, and that the law's rights stay. */
+/** Refunds (owner, 16 Dec 2026: no refund once the wallet is recharged; a mistake (double payment, credits not added, a wrong charge by us) is put right, checked against the payment record): the rule, the four cases in which a payment is refunded, how to ask, and that the law's rights stay. */
 function RefundPage({ t, p }: { t: SiteT; p: PubT }) {
   const v = pubVars();
   return (
@@ -164,19 +168,22 @@ function RefundPage({ t, p }: { t: SiteT; p: PubT }) {
       <PubBody>
         <div data-part="refund-policy" className="mt-4 flex flex-col gap-4 text-base leading-relaxed">
           <p className="m-0 font-semibold text-ink">{p("pub.refund.lead")}</p>
-          <p className="m-0" data-part="refund-noexpiry">{p("pub.refund.noexpiry")}</p>
+          <p className="m-0">{p("pub.refund.used")}</p>
+          <p className="m-0" data-part="refund-noexpiry">{p("pub.refund.noexpiry")} {p("pub.refund.close")}</p>
           <div>
             <p className="m-0">{p("pub.refund.when")}</p>
             <ul className="m-0 mt-2 list-disc space-y-1.5 pl-6">
-              {([1, 2, 3, 4] as const).map((i) => (
+              {([1, 2, 3] as const).map((i) => (
                 <li key={i}>{p(`pub.refund.when.${i}` as PubKey)}</li>
               ))}
             </ul>
+            <p className="m-0 mt-2">{p("pub.refund.check")}</p>
           </div>
           <p className="m-0">{p("pub.refund.end", v)}</p>
+          <p className="m-0">{p("pub.refund.bank")}</p>
           <p className="m-0">{p("pub.refund.rights")}</p>
           <div>
-            <EmailAddress address={ADDRESSES.hello} words={emailWords(t)} />
+            <EmailAddress address={ADDRESSES.support} words={emailWords(t)} />
           </div>
         </div>
       </PubBody>
@@ -211,7 +218,7 @@ export function RulesPage({ t, p, kind }: { t: SiteT; p: PubT; kind: "aup" | "re
             {p("pub.aup.full")}
           </Link>
         </p>
-        <div className="mt-3"><EmailAddress address={ADDRESSES.hello} words={emailWords(t)} /></div>
+        <div className="mt-3"><EmailAddress address={ADDRESSES.support} words={emailWords(t)} /></div>
       </PubBody>
     </>
   );
@@ -252,9 +259,9 @@ export function TalkPage({ t, p, lang, action }: { t: SiteT; p: PubT; lang: Site
                 </div>
                 <div className="mail9-row">
                   <Mail width="22" height="22" aria-hidden="true" />
-                  <p className="mail9-t">{t("contact.addr.hello")}</p>
+                  <p className="mail9-t">{t("contact.addr.support")}</p>
                   <div className="mail9-d">
-                    <EmailAddress address={ADDRESSES.hello} words={emailWords(t)} />
+                    <EmailAddress address={ADDRESSES.support} words={emailWords(t)} />
                   </div>
                 </div>
               </div>

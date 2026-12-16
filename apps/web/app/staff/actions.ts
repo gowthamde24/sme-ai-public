@@ -6,7 +6,7 @@ import { staffSource } from "@/lib/staff/load";
 import type { CreditNoteDone, PaymentsChecked } from "@/lib/staff/invoices";
 import { GOODWILL_MAX_RUPEES, GOODWILL_MIN_RUPEES, REASONS, wordsProblem } from "@/lib/staff/reasons";
 import type { Failure } from "@/lib/staff/source";
-import type { BusinessRow, GoodwillResult, SearchResults, TicketStatus, TicketThread, Unmasked } from "@/lib/staff/types";
+import type { AccessAsk, BusinessRow, GoodwillResult, SearchResults, TicketStatus, TicketThread, Unmasked } from "@/lib/staff/types";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 /**
@@ -36,6 +36,16 @@ export async function openAccessAction(tenantId: string, reasonCode: string, rea
   const query = new URLSearchParams({ access: granted.data.accessId });
   if (mock && role !== "owner") query.set("role", role);
   return { ok: true, href: `/staff/businesses/${encodeURIComponent(granted.data.tenantId)}?${query.toString()}` };
+}
+
+/** "Ask the owner" (409 owner_ok_required): a support-visit request the business's Owner sees on Today and in Settings > Privacy. 3 to 300 characters; asking again while one is open answers the same request. */
+export async function askOwnerAction(tenantId: string, reasonText: string): Promise<{ ok: true; data: AccessAsk } | { ok: false; failure: Failure }> {
+  const { source } = await staffSource();
+  const text = typeof reasonText === "string" ? reasonText.trim() : "";
+  if (typeof tenantId !== "string" || !UUID.test(tenantId)) return { ok: false, failure: "invalid" };
+  if (text.length < 3 || text.length > 300) return { ok: false, failure: "reason_required" };
+  const got = await source.askOwner(tenantId, text);
+  return got.ok ? { ok: true, data: got.data } : { ok: false, failure: got.failure };
 }
 
 /** After "Your staff session ended": end this browser's session, then the sign-in page (a still-valid shop session would otherwise bounce straight back to /app). */

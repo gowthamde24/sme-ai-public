@@ -29,6 +29,22 @@ const page = (tab: BillingTab, over: Over = {}) =>
   render(<CreditsPage words={words} lang="en" base={BASE} tab={tab} help={null} balance={BAL} options={OPTIONS} topups={TOPUPS as readonly Topup[]} statement={STATEMENT} owner actions={actions} usage={parseUsageByEmployee(USAGE)} usageDays={30} {...over} />);
 const part = (p: string) => document.querySelector(`[data-part="${p}"]`) as HTMLElement;
 
+describe("the free start line under the Balance card (16 Dec 2026)", () => {
+  it("only while free credit is left: the API's own amount text, used before the credits you add; nothing on the other tabs", () => {
+    page("overview", { planBalance: { ...BAL, freeStartGranted: true, freeStartLeftText: "₹30" } });
+    expect(part("free-start-left")).toHaveTextContent("Free start: ₹30 of your free credit is left. It is used before the credits you add.");
+    cleanup();
+    page("overview", { planBalance: { ...BAL, freeStartGranted: true, freeStartLeftText: null } });
+    expect(part("free-start-left")).toBeNull();
+    cleanup();
+    page("overview", { balance: { ...BAL, freeStartLeftText: "₹12.50" } }); // no plan balance read: the page's own balance
+    expect(part("free-start-left")).toHaveTextContent("Free start: ₹12.50 of your free credit is left.");
+    cleanup();
+    page("statement", { planBalance: { ...BAL, freeStartLeftText: "₹30" } });
+    expect(part("free-start-left")).toBeNull();
+  });
+});
+
 describe("Billing as tabs", () => {
   it("three real links, Overview the page itself, the open one marked", () => {
     page("statement");

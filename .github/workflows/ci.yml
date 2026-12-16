@@ -10,10 +10,12 @@ on:
 permissions:
   contents: read
 
-# a new push to a pull request cancels its run that is still going (CI speed, owner 6 Nov 2026); runs on main and in the merge queue are never cancelled
+# a new push to a pull request cancels its run that is still going (CI speed, owner 6 Nov 2026). 16 Dec 2026 (CI minutes, before the repository goes private): a newer merge to main also cancels the run of the
+# older main commit that is still going (the newest main commit is tested in full and contains the older one; pull requests were already tested before they merged). Runs in the merge queue are never cancelled.
+# PR runs and main runs are in different groups, so they never cancel each other; the 8 required checks of a pull request are not touched.
 concurrency:
-  group: ci-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.head_ref || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ci-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.head_ref || github.event_name == 'push' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
 
 # The integration tests run as ONE matrix job of seven parts in parallel, each on its own runner with its own Supabase stack. The parts are balanced BY TIME from per-file timings
 # (scripts/ci/shard_integration.py + scripts/ci/integration_test_durations.json, refreshed with scripts/ci/refresh_durations.py from a CI run's junit reports): a new test file lands in a part automatically and
@@ -184,9 +186,11 @@ jobs:
       - run: ruff check .
       - run: mypy
 
+  # 16 Dec 2026 (CI minutes): the heavy shards start only when the cheap checks passed (hygiene, api-static, db-pgtap: about 3 to 5 minutes), so a red lint or a red pgTAP guard no longer pays for 75+ minutes of shards.
+  # A gate that was skipped by its lane counts as passed; a gate that failed makes this job SKIPPED, and the summary job `api` (or `db`) then fails (a skipped job whose lane ran is never a pass there).
   api-tests:
-    needs: changes
-    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.unit == 'true' || needs.changes.outputs.docs == 'true') }}
+    needs: [changes, hygiene, api-static, db-pgtap]
+    if: ${{ !cancelled() && needs.hygiene.result == 'success' && needs.api-static.result == 'success' && contains(fromJSON('["success","skipped"]'), needs.db-pgtap.result) && (needs.changes.result != 'success' || needs.changes.outputs.unit == 'true' || needs.changes.outputs.docs == 'true') }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -296,9 +300,10 @@ jobs:
           exit 1
       - run: supabase test db
 
+  # (the gate of 16 Dec 2026, see api-tests above: hygiene, api-static and db-pgtap must have passed or been skipped by their lane)
   db-integration:
-    needs: changes
-    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.integration == 'true') }}
+    needs: [changes, hygiene, api-static, db-pgtap]
+    if: ${{ !cancelled() && needs.hygiene.result == 'success' && needs.api-static.result == 'success' && contains(fromJSON('["success","skipped"]'), needs.db-pgtap.result) && (needs.changes.result != 'success' || needs.changes.outputs.integration == 'true') }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false

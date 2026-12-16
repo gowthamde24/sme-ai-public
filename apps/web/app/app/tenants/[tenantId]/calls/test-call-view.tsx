@@ -10,7 +10,7 @@ import { wordsFor } from "@/i18n/app-words";
 import { getLang } from "@/i18n/get-lang";
 import { getCall, listTestNumbers, type CallDetail, type TestNumber } from "@/lib/api/calls";
 import { ApiAuthError, ApiRequestError } from "@/lib/api/client";
-import { refusedKey, TEST_LANGUAGES } from "@/lib/calls/test-call";
+import { refusedText, TEST_LANGUAGES } from "@/lib/calls/test-call";
 
 import { getTalkTraining } from "@/lib/api/talk-training";
 import { readSpeaks } from "@/lib/talk-training/speaks-source";
@@ -101,7 +101,7 @@ export async function TestCallView({ token, tenantId, callId, business = null, u
                   <span className={call.state === "completed" ? pillGreen : call.state === "refused" || call.state === "failed" ? pillAmber : pillNeutral}>{w[`ph.state.${call.state}`]}</span>
                   <span className={pillNeutral}>{w["ph.test"]}</span>
                 </p>
-                {call.state === "refused" ? <p className={`${alertBox} m-0`}>{w[refusedKey(call.refuseReason)]}</p> : null}
+                {call.state === "refused" ? <p className={`${alertBox} m-0`}>{refusedText(w, call.refuseReason)}</p> : null}
                 {live ? <p className="m-0 text-sm text-muted">{w["tc.status.live"]}</p> : <p className="m-0 text-sm text-muted">{w["tc.status.over"]}</p>}
                 <p className="m-0 text-sm text-muted">{w["tc.status.where"]}</p>
                 <div className="flex flex-wrap gap-2">

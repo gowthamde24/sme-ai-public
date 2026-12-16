@@ -41,7 +41,7 @@ export const articleKeys = (a: HelpArticle): { title: PubKey; summary: PubKey; b
 /** The variables the public words take, as text. */
 export function pubVars(): Record<string, string | number> {
   return {
-    mail: ADDRESSES.hello,
+    mail: ADDRESSES.support, // one address for help on every public page (M4, 16 Dec 2026)
     privacy: ADDRESSES.privacy,
     gst: PLAN_FACTS.gstPercent,
     minute: PLAN_FACTS.extraMinute, // credits (1 credit = ₹1): the strings carry the word

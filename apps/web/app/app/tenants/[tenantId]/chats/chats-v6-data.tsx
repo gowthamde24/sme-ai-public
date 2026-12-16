@@ -12,6 +12,7 @@ import { readOffList, switchOn } from "@/lib/chats/assistant-switch";
 import { assistantOn, parseChatFilter } from "@/lib/chats/handling";
 import { leadTitle } from "@/lib/lead-desk/leads";
 import { chatQueueScreens, teachScreens } from "@/lib/screens/flag";
+import { previewAllowed } from "@/lib/screens/preview";
 import { firstShown } from "@/components/v2/app/chats/v6/queue/queue-model";
 
 import { approveCallQuoteAction } from "../calls/v6-actions";
@@ -93,6 +94,8 @@ export async function ChatsV6Page(o: { token: string; tenantId: string; role: st
         assistantOn: assistantOn(thread.data.assistantEnabled ?? row?.assistantEnabled, off, leadId),
         switchState,
         teach,
+        // "WhatsApp sending is a sample on staging" is said on staging only (the existing staging-only switch, PREVIEW_JOBS; production never has it)
+        staging: previewAllowed(),
         actions: {
           reply: replyAction.bind(null, tenantId, leadId),
           sendTemplate: sendTemplateAction.bind(null, tenantId, leadId),

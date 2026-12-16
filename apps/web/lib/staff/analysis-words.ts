@@ -67,7 +67,7 @@ export const ANALYSIS = {
   notOnBody: "This page waits for its switch on the server (ADMIN_ANALYSIS). Nothing is wrong.",
   notRoleTitle: "Not for your role",
   notRoleBody: "Your staff role cannot open this page.",
-  titles: { signups: "Sign-ups", funnel: "Funnel", usage: "Usage and cost", health: "Customer health", support: "Support numbers" },
+  titles: { signups: "Sign-ups", funnel: "Funnel", usage: "Usage and cost", health: "Customer health", support: "Support stats" },
   languages: { te: "Telugu", hi: "Hindi", kn: "Kannada", ta: "Tamil", en: "English" } as Record<string, string>,
   types: Object.fromEntries([...SITE_PACKS.map((x) => [x.slug, textIn(x.names, "en")]), ["other", "Other"]]) as Record<string, string>,
 } as const;

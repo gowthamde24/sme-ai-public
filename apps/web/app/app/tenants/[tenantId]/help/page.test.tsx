@@ -32,7 +32,7 @@ describe("/help (job BT)", () => {
     expect(requireUser).toHaveBeenCalled();
     expect(fetchTenant).toHaveBeenCalledWith("tok", TENANT);
     expect(screen.getByRole("main")).toHaveAttribute("lang", "en");
-    expect(screen.getAllByRole("link")).toHaveLength(8);
+    expect(screen.getAllByRole("link")).toHaveLength(10); // the eight guides and the two connect guides (16 Dec 2026)
   });
   it("speaks the language of the cookie", async () => {
     lang.value = "hi";

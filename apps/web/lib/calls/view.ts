@@ -1,3 +1,4 @@
+import { BRAND_NAME } from "@/design/brand";
 import type { CallRow } from "@/lib/api/calls";
 import type { TimelineKind } from "@/lib/api/customer-timeline";
 
@@ -13,13 +14,20 @@ const GROUP: Record<string, RefuseGroup> = {
   not_approved: "permission", no_consent: "permission", suppressed: "permission", erased_or_archived: "permission", dnd: "permission", dnd_unknown: "permission", blocked_caller: "permission",
   bad_number: "number",
   enquiry_too_old: "permission", no_proof_of_request: "permission", complaints_pause: "rule", outbound_not_real: "setup", no_own_number: "setup", usage_not_accepted: "setup",
+  outbound_paused_by_staff: "setup",
   purpose_not_allowed: "rule", school_rule: "rule", no_ai_disclosure: "rule",
 };
 /** A closed word the web does not know yet is still said, as one of the call rules. */
 export const refuseGroup = (reason: string | null): RefuseGroup => (reason && GROUP[reason]) || "rule";
 
-/** The words for "Not called: why" (`ph.why.<this>`): the do-not-disturb list and an unconfirmed consent say their own reason (the first is WhatsApp-only, the second means nothing was sent); everything else is said by its group. */
-export const refuseWhy = (reason: string | null): RefuseGroup | "dnd" | "consent" => (reason === "dnd" || reason === "dnd_unknown" ? "dnd" : reason === "no_consent" ? "consent" : refuseGroup(reason));
+/**
+ * The words for "Not called: why" (`ph.why.<this>`): the do-not-disturb list and an unconfirmed consent say their own reason (the first is WhatsApp-only, the second means nothing was sent), and so does the staff console's pause of
+ * all outgoing calls ("Stack19 has paused outgoing calls for now": it is not the business's own setup); everything else is said by its group.
+ */
+export const refuseWhy = (reason: string | null): RefuseGroup | "dnd" | "consent" | "paused" =>
+  reason === "dnd" || reason === "dnd_unknown" ? "dnd" : reason === "no_consent" ? "consent" : reason === "outbound_paused_by_staff" ? "paused" : refuseGroup(reason);
+/** A "why" or a call sentence from the page's words, with the product name filled in (the staff-pause words name it as {brand}). */
+export const withBrand = (text: string): string => text.replaceAll("{brand}", BRAND_NAME);
 
 /** The customer's steps, in order (the design's "Where X is now"): a step is done when the customer's timeline has a row of its kind. */
 export const STAGES = ["enquiry", "call", "quote", "visit", "follow_up", "order"] as const;

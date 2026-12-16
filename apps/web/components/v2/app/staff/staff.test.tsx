@@ -250,7 +250,7 @@ describe("the side menu", () => {
     render(<StaffSidebar me={ME} overview={overview()} keep="" active="overview" />);
     expect(screen.getByText("Staff console")).toBeInTheDocument();
     const nav = within(screen.getByRole("navigation", { name: "Staff areas" }));
-    for (const label of ["Overview", "Businesses", "Support", "Money", "Promo codes", "Contact requests", "Waitlist", "Sign-ups", "Funnel", "Usage & cost", "Customer health", "Support numbers", "Alerts", "Team", "Compliance", "Audit log"]) expect(nav.getByText(label)).toBeInTheDocument();
+    for (const label of ["Overview", "Businesses", "Support", "Money", "Promo codes", "Contact requests", "Waitlist", "Sign-ups", "Funnel", "Usage & cost", "Customer health", "Support stats", "Alerts", "Team", "Compliance", "Audit log"]) expect(nav.getByText(label)).toBeInTheDocument();
     expect(nav.getByText("Support").closest("a, .sc-item")).toHaveTextContent("7");
     // the system-checks count sits on Alerts, not on Customer health (13 Dec 2026)
     expect(nav.getByText("Alerts").closest("a, .sc-item")).toHaveTextContent("1");
@@ -259,7 +259,7 @@ describe("the side menu", () => {
     expect(nav.getByText("Compliance").closest("a, .sc-item")).toHaveTextContent("3"); // a real page since 14 Dec 2026
     expect(nav.getByText("Businesses").closest("a, .sc-item")).toHaveTextContent("128");
     expect(nav.getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "page");
-    expect(nav.getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/staff", "/staff/businesses", "/staff/support", "/staff/invoices", "/staff/promo-codes", "/staff/contacts", "/staff/early-access", "/staff/signups", "/staff/funnel", "/staff/usage", "/staff/ai-watch", "/staff/health", "/staff/support-numbers", "/staff/launch", "/staff/alerts", "/staff/notices", "/staff/team", "/staff/compliance", "/staff/audit"]); // only the areas that exist are links
+    expect(nav.getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/staff", "/staff/businesses", "/staff/support", "/staff/invoices", "/staff/promo-codes", "/staff/contacts", "/staff/early-access", "/staff/signups", "/staff/funnel", "/staff/usage", "/staff/ai-watch", "/staff/health", "/staff/support-numbers", "/staff/launch", "/staff/outbound", "/staff/alerts", "/staff/numbers", "/staff/notices", "/staff/team", "/staff/compliance", "/staff/privacy", "/staff/audit"]); // only the areas that exist are links
     expect(screen.getByText("OWNER")).toBeInTheDocument();
     expect(screen.getByText("2FA on")).toBeInTheDocument();
     expect(screen.getByText("Gowtham")).toBeInTheDocument();
