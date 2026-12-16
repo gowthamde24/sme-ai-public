@@ -13,7 +13,7 @@ export const NAV = [
   { key: "usage", label: "Usage & cost", href: "/staff/usage" },
   { key: "ai-watch", label: "AI watch", href: "/staff/ai-watch" },
   { key: "health", label: "Customer health", href: "/staff/health" },
-  { key: "support-numbers", label: "Support numbers", href: "/staff/support-numbers" },
+  { key: "support-numbers", label: "Support stats", href: "/staff/support-numbers" },
   { key: "launch", label: "Launch", href: "/staff/launch", group: "Admin" },
   { key: "alerts", label: "Alerts", href: "/staff/alerts" },
   { key: "numbers", label: "Numbers and channels", href: "/staff/numbers" },
