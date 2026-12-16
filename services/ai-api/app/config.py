@@ -696,6 +696,9 @@ class Settings(BaseSettings):
     # NUMBER_RENT (9 Dec 2026): the worker's monthly pass that takes the rent of a phone number
     # from the credits (the database has its own platform switch too). Off by default.
     number_rent: bool = False
+    # NUMBER_RENEWAL (16 Dec 2026): the worker tells an Owner once when mobile numbers are for
+    # sale again (the "Tell me" tick, app/numbers/stock_poll.py). Off by default.
+    number_renewal: bool = False
     # Buying the channel at VoiceLink for an extra line. OFF = the fake provider (nothing is
     # bought, nothing is called); ON needs the VoiceLink login, never without the planner.
     voicelink_channel_buy: bool = False
