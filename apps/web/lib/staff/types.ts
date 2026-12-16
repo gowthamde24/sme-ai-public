@@ -134,6 +134,8 @@ export interface AccessGrant {
   tenantId: string;
   expiresAt: string | null;
 }
+/** `POST /v1/admin/businesses/{id}/access-request` (docs/contracts/support-visit-requests.md): the open request (asking again answers the same one), or "this business never asked to be asked first". */
+export type AccessAsk = { requested: true; id: string; state: "open"; createdAt: string; expiresAt: string } | { requested: false; reason: "not_required" };
 export interface SupportView {
   business: BusinessRow | null;
   /** The API says only whether each part is saved (SetupOut: four booleans), never the name or number itself. */
@@ -332,6 +334,12 @@ export function parseSearch(json: unknown): SearchResults {
 export function parseAccess(json: unknown): AccessGrant {
   const o = rec(json, "access");
   return { accessId: str(o.access_id, "access_id", 80), tenantId: str(o.tenant_id, "tenant_id", 64), expiresAt: maybe(o.expires_at, (d) => iso(d, "expires_at")) };
+}
+
+export function parseAccessAsk(json: unknown): AccessAsk {
+  const o = rec(json, "access request");
+  if (bool(o.requested, "requested")) return { requested: true, id: str(o.id, "id", 64), state: oneOf(o.state, ["open"] as const, "state"), createdAt: iso(o.created_at, "created_at"), expiresAt: iso(o.expires_at, "expires_at") };
+  return { requested: false, reason: oneOf(o.reason, ["not_required"] as const, "reason") };
 }
 
 export function parseSupportView(json: unknown): SupportView {
