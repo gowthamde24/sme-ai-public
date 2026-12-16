@@ -28,9 +28,18 @@ class Repo:
         self.reason, self.begin_error = reason, begin_error
         self.calls: list[tuple[str, Any]] = []
         self.rows: list[dict[str, Any]] = []
+        self.histories: dict[str, dict[str, Any]] = {}
 
     def check(self, token: str, tenant_id: uuid.UUID) -> str | None:
         return self.reason
+
+    def history(self, token: str, tenant_id: uuid.UUID, number_id: uuid.UUID) -> dict[str, Any]:
+        self.calls.append(("history", number_id))
+        if str(number_id) not in self.histories:
+            from app.crm.repository import NotFoundError
+
+            raise NotFoundError("23503")
+        return self.histories[str(number_id)]
 
     def begin(self, token: str, tenant_id: uuid.UUID, number: str, kind: str) -> uuid.UUID:
         if self.begin_error is not None:
