@@ -10,8 +10,10 @@ import type { CardsPost } from "./cards-post";
 import { copyToClipboard } from "./CopyBox";
 
 /** What the API writes where the shop's own lead address goes (app/lead_sources/portal_connections.py): the address is shown once, so only this page can put the real one in. */
-export const MAIL_POINTER = "(your lead e-mail address from the Lead sources page)";
-export const messageFor = (askText: string, address: string | null): string => (address ? askText.split(MAIL_POINTER).join(address) : askText);
+export const MAIL_POINTER = "(your lead e-mail address from the Connectors page)";
+/** The API's text before C1's #1538 ("Lead sources" became "Connectors"): still matched, so the web and the API can be released in either order. */
+const OLD_MAIL_POINTER = "(your lead e-mail address from the Lead sources page)";
+export const messageFor = (askText: string, address: string | null): string => (address ? askText.split(MAIL_POINTER).join(address).split(OLD_MAIL_POINTER).join(address) : askText);
 
 /**
  * Inside the e-mail card: the portals that have no connector of their own (JustDial, 99acres, MagicBricks, Housing, Sulekha, TradeIndia). Each says the honest state ("Available through your portal account manager": their team switches

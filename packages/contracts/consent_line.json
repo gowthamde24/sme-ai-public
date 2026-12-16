@@ -1,7 +1,10 @@
 {
-  "version": "2026-12-15",
+  "version": "2026-12-16",
   "placeholder": "{business}",
   "text": {
-    "en": "By submitting, you agree to be called and messaged by {business} about this enquiry."
+    "en": "By submitting, you agree that {business} may call and message you about this enquiry, including with an AI voice assistant. You can ask it to stop at any time.",
+    "te": "సబ్మిట్ చేయడం ద్వారా, ఈ ఎంక్వైరీ గురించి {business} మీకు కాల్, మెసేజ్ చేయడానికి మీరు అనుమతి ఇస్తున్నారు, AI వాయిస్ అసిస్టెంట్ ద్వారా కూడా. ఆపమని ఎప్పుడైనా చెప్పొచ్చు.",
+    "hi": "Submit करके आप इस enquiry के बारे में {business} को आपको call और message करने की सहमति देते हैं, AI voice assistant से भी। आप कभी भी रोकने के लिए कह सकते हैं।",
+    "kn": "ಸಬ್ಮಿಟ್ ಮಾಡುವ ಮೂಲಕ, ಈ ಎನ್‌ಕ್ವೈರಿ ಬಗ್ಗೆ {business} ನಿಮಗೆ ಕಾಲ್ ಮತ್ತು ಮೆಸೇಜ್ ಮಾಡಲು, ಎಐ ವಾಯ್ಸ್ ಅಸಿಸ್ಟೆಂಟ್ ಮೂಲಕವೂ, ನೀವು ಒಪ್ಪಿಗೆ ನೀಡುತ್ತೀರಿ. ನಿಲ್ಲಿಸಲು ಯಾವಾಗ ಬೇಕಾದರೂ ಹೇಳಬಹುದು."
   }
 }
