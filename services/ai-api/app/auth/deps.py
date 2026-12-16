@@ -203,6 +203,7 @@ class Runtime:
     wa_providers: Any = None   # WA_PROVIDERS: the ProviderService; None = off
     signup_bounces: Any = None   # SIGNUP_BOUNCES: the BounceService; None = off
     notices: Any = None   # the notice board: staff-written banners (always built)
+    admin_numbers: Any = None   # staff console: telephony stock and expiry dates
     support_visits: Any = None   # support asks the Owner for a visit (always built)
     # job DM: outcomes of calls and WhatsApp follow-ups (positive, negative, unclear)
     outcomes: OutcomesRepository | None = None

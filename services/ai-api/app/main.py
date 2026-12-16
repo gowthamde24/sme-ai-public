@@ -22,6 +22,7 @@ from app.admin.plus import router as admin_plus_router
 from app.admin.routes import router as admin_router
 from app.admin.routes import tenant_router as admin_tenant_router
 from app.admin.service import AdminService, PostgrestAdminRepository
+from app.admin_numbers.routes import router as admin_numbers_router
 from app.agent_runs import pause
 from app.agent_runs import repository as runs_repo
 from app.agent_runs.repository import PostgrestAgentRunsRepository
@@ -488,6 +489,23 @@ def _notice_service(config: AuthConfig) -> Any:
     from app.notices.service import NoticeService, PostgrestNoticeRepository
 
     return NoticeService(PostgrestNoticeRepository(config.rest_url, config.anon_key))
+def _admin_numbers_service(config: AuthConfig, settings: Settings) -> Any:
+    """Staff console: telephony stock and expiry dates (VoiceLink is read only with its login)."""
+    from app.admin_numbers.service import AdminNumbersService, PostgrestRepository
+    from app.telephony.voicelink_api import VoicelinkApi
+
+    user = settings.voicelink_username.get_secret_value() if settings.voicelink_username else ""
+    secret = settings.voicelink_password.get_secret_value() if settings.voicelink_password else ""
+    api = None
+    if user and secret:
+        api = VoicelinkApi(user, secret, base_url=settings.voicelink_api_base)
+    return AdminNumbersService(
+        PostgrestRepository(config.rest_url, config.anon_key),
+        api,
+        low_limit_inr=int(settings.plivo_balance_min_inr),
+    )
+
+
 def _support_visit_service(config: AuthConfig) -> Any:
     """Support visit requests: always built; the database decides who may."""
     from app.support_visits.service import PostgrestVisitRepository, VisitService
@@ -967,6 +985,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
         signup_bounces=_bounce_service(settings, config),
         notices=_notice_service(config),
         support_visits=_support_visit_service(config),
+        admin_numbers=_admin_numbers_service(config, settings),
         wa_providers=_provider_service(settings, workspace_secrets),
         outgoing=_outgoing_service(settings, config, key_ring),
         setup_flow=_setup_flow_service(settings, config),
@@ -2054,6 +2073,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
         app.include_router(dev_router)
     app.include_router(credits_admin_router)
     app.include_router(admin_router)
+    app.include_router(admin_numbers_router)
     app.include_router(notices_admin_router)
     app.include_router(notices_public_router)
     app.include_router(notices_tenant_router)
