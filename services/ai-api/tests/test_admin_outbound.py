@@ -69,6 +69,26 @@ def test_an_unreadable_pause_shows_as_paused_never_as_running() -> None:
     assert client.get("/v1/admin/telephony/outbound", headers=auth("a_owner")).json()["paused"] is True
 
 
+def test_a_missing_controls_row_shows_as_paused_and_says_so() -> None:
+    """Review N4: if the one row of controls is gone, every live call is refused as paused (the gate fails closed) and the console shows that, not a quiet 'running'."""
+    client, repo = world()
+    repo.row["controls_missing"] = True
+    repo.row["paused"] = False
+    body = client.get("/v1/admin/telephony/outbound", headers=auth("a_owner")).json()
+    assert body["controls_missing"] is True and body["paused"] is True
+
+
+def test_the_daily_cap_of_the_facts_is_a_number_an_explicit_null_or_the_built_in_default() -> None:
+    """Review N7: only an EXPLICIT null (staff chose 'no platform cap') means no cap; a cap that is missing or not a number is the built-in default of 20, never 'unlimited'."""
+    from app.telephony.plivo_outbound import DEFAULT_DAILY_CAP, _daily_cap
+
+    assert _daily_cap({"daily_cap": 7}) == 7
+    assert _daily_cap({"daily_cap": None}) is None
+    assert _daily_cap({}) == DEFAULT_DAILY_CAP == 20, "an old facts function without the key"
+    assert _daily_cap({"daily_cap": "ten"}) == DEFAULT_DAILY_CAP
+    assert _daily_cap({"daily_cap": True}) == DEFAULT_DAILY_CAP, "a boolean is not a number"
+
+
 def test_pause_and_the_cap_need_a_reason_and_are_staff_only() -> None:
     client, repo = world()
     ok = client.post("/v1/admin/telephony/outbound/pause", json={"paused": True, "reason": "A complaint came in; looking at it"}, headers=auth("a_owner"))

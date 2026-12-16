@@ -13,8 +13,16 @@ from app.auth.deps import PrincipalDep, Runtime, get_runtime
 from app.errors import ApiError, not_found
 from app.outreach.dial_service import NotSchedulerError, OutreachDialService
 
-router = APIRouter(prefix="/v1/internal/outreach", tags=["outreach"])
 RuntimeDep = Annotated[Runtime, Depends(get_runtime)]
+
+
+def _route_on(runtime: RuntimeDep) -> None:
+    """The route does not exist (404 for EVERYBODY, signed in or not) unless OUTREACH_DIAL_ROUTE is on. A router dependency, so it runs before the sign-in is read."""
+    if getattr(runtime, "outreach_dial", None) is None:
+        raise not_found()
+
+
+router = APIRouter(prefix="/v1/internal/outreach", tags=["outreach"], dependencies=[Depends(_route_on)])
 
 
 class DialIn(BaseModel):

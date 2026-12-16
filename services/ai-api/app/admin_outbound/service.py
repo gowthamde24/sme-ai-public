@@ -29,10 +29,11 @@ class OutboundStateOut(_Out):
     live_confirmed: bool | None                       # TELEPHONY_LIVE_CONFIRMED
     outbound_real: bool | None                        # OUTBOUND_REAL: the deployment kill switch (a settings release)
     outbound_enabled: bool | None                     # TELEPHONY_OUTBOUND
+    controls_missing: bool = False                    # the one row of controls is gone: every live call is refused as paused until it is put back
     paused: bool                                      # the instant staff pause (no deploy); true when it cannot be read
     paused_reason: str | None
     paused_at: str | None
-    daily_cap_default: int | None                     # outbound calls per workspace per day; null = no platform cap
+    daily_cap_default: int | None                     # outbound calls per workspace per day (every real outbound call row of the workspace today); null = NO platform cap, set on purpose by staff
     calls_today: CallsTodayOut                        # India day
     refusals_by_reason: dict[str, int]                # closed words (gate.REASONS), today
     abandoned_rate_24h: float | None                  # percent; null while there are too few answered calls
@@ -91,7 +92,7 @@ class OutboundService:
         )
         rate = d.get("abandoned_rate_24h")
         d["abandoned_rate_24h"] = float(rate) if rate is not None else None
-        d["paused"] = d.get("paused") is not False   # fail closed: only an explicit false shows as running
+        d["paused"] = d.get("paused") is not False or d.get("controls_missing") is True   # fail closed: only an explicit false shows as running
         return OutboundStateOut.model_validate(d)
 
     def pause(self, token: str, body: PauseIn) -> PauseOut:

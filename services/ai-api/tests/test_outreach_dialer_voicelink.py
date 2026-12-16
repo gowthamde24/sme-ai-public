@@ -58,6 +58,7 @@ def client_with(svc: Any) -> Any:
 def test_the_route_is_off_unless_switched_on_and_only_the_scheduler_may_ask() -> None:
     off, _ = make_client()
     assert off.post("/v1/internal/outreach/dial", json=CALL, headers=auth("a_owner")).status_code == 404
+    assert off.post("/v1/internal/outreach/dial", json=CALL).status_code == 404, "off is 404 for everybody, signed in or not (review N1)"
     out, repo, _ = _live()
     refused = client_with(service(out, repo, Rpc(ok=False)))
     assert refused.post("/v1/internal/outreach/dial", json=CALL, headers=auth("a_owner")).status_code == 403
@@ -184,14 +185,19 @@ def test_a_network_error_or_a_timeout_is_started_not_failed() -> None:
 
 
 def settings(**over: Any) -> Any:
-    base = {"outreach_dialer": "voicelink", "outreach_api_url": "https://api.example.test", "outreach_calls_per_run": 2, "outreach_test_dialer": "", "api_env": "production", "telephony_max_call_s": 300}
+    base = {"outreach_dialer": "voicelink", "outreach_api_url": "https://api.example.test", "public_base_url": "https://api.example.test", "outreach_calls_per_run": 2, "outreach_test_dialer": "", "api_env": "production", "telephony_max_call_s": 300}
     return SimpleNamespace(**{**base, **over})
 
 
 def test_the_worker_builds_the_real_dialer_only_with_the_api_address_and_never_refuses_to_start() -> None:
     assert isinstance(build_dialer(settings()), RemoteDialer)
     assert build_dialer(settings(outreach_api_url="")) is None, "no address: the calls wait"
-    assert build_dialer(settings(outreach_api_url="http://insecure.example.test")) is None
+    assert build_dialer(settings(outreach_api_url="http://insecure.example.test", public_base_url="http://insecure.example.test")) is None
+    # the scheduler's token goes only to the API's own host (review N3)
+    assert build_dialer(settings(outreach_api_url="https://evil.example.test")) is None, "not the host of PUBLIC_BASE_URL"
+    assert build_dialer(settings(public_base_url=None)) is None, "nothing to compare with"
+    assert build_dialer(settings(outreach_api_url="https://user:pw@api.example.test")) is None, "no sign-in details in the address"
+    assert isinstance(build_dialer(settings(outreach_api_url="https://api.example.test/", public_base_url="https://api.example.test")), RemoteDialer)
     assert build_dialer(settings(outreach_dialer="")) is None
 
 

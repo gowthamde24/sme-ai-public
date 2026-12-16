@@ -51,6 +51,19 @@ def frame_goal(goal: str) -> str:
     return GOAL_FRAME.format(goal=" ".join(goal.split())[:MAX_GOAL])
 
 
+DEFAULT_DAILY_CAP = 20   # outbound calls per workspace per day while the database does not say (launch week)
+
+
+def _daily_cap(facts: dict[str, Any]) -> int | None:
+    """The platform's daily cap from the call facts. A number is the cap; an explicit null is "no platform cap" (staff set it on purpose, with a reason, in the console); a cap that is missing or not a number (an old facts function, a broken answer) is NOT "no cap": the built-in default applies."""
+    if "daily_cap" in facts and facts["daily_cap"] is None:
+        return None
+    value = facts.get("daily_cap")
+    if isinstance(value, int) and not isinstance(value, bool):
+        return value
+    return DEFAULT_DAILY_CAP
+
+
 def opening_for(kind: str, language: str, tone: str = tone_mod.DEFAULT_TONE, introduce: object | None = None, say_ai: bool = True, source_tag: str | None = None) -> str | None:
     """The words the call opens with (placeholders {assistant} {business}). `say_ai` is the RESOLVED setting "Say 'AI assistant' when greeting" (app/opening/greeting.py): true = "the AI assistant of {business}", false = the name only. A TEST call
     is English; a goal or task call opens in its language, in its tone, with the plain 'is this a good time' line."""
@@ -442,7 +455,7 @@ class PlivoOutbound:
                      "enquiry_age_days": float(facts["enquiry_age_days"]) if facts.get("enquiry_age_days") is not None else None, "registered_consent": facts.get("registered_consent") is True,
                      "own_number_verified": facts.get("own_number_verified") is True, "usage_ack": facts.get("usage_ack") is True, "logged_complaints": int(facts.get("logged_complaints_10d") or 0),
                      "platform_paused": facts.get("platform_paused") is not False,   # fail closed: only an explicit false lets a live call go
-                     "daily_cap": int(facts["daily_cap"]) if isinstance(facts.get("daily_cap"), int) and not isinstance(facts.get("daily_cap"), bool) else None}
+                     "daily_cap": _daily_cap(facts)}
         out_facts = gate.OutboundFacts(number=number, purpose=purpose, now=self._clock(), hours=hours,
                                        approval=approval, approval_valid=True, **{"can_contact": own, "dnd": "no" if own else "unknown", **extra}, opening_line=opening, say_ai=say_ai, active_calls_total=self._active(),
                                        billing_ok=billing_ok, proof_of_request=proof, prospect=prospect,

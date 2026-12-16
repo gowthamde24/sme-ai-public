@@ -490,6 +490,8 @@ def _notice_service(config: AuthConfig) -> Any:
     from app.notices.service import NoticeService, PostgrestNoticeRepository
 
     return NoticeService(PostgrestNoticeRepository(config.rest_url, config.anon_key))
+
+
 def _admin_outbound_service(config: AuthConfig, settings: Settings) -> Any:
     """Staff controls for real outbound calls: always built; the database decides who may.
     The API's own telephony switches are shown beside the pause."""

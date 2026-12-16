@@ -8,7 +8,7 @@ Staff (owner, support, finance read; owner changes). Every change is one staff-l
       "live_confirmed": true | false | null,           // TELEPHONY_LIVE_CONFIRMED
       "outbound_real": true | false | null,            // OUTBOUND_REAL: the deployment kill switch (a settings release, not a button)
       "outbound_enabled": true | false | null,         // TELEPHONY_OUTBOUND
-      "paused": false,                                 // the instant staff pause; shows true when it cannot be read (fail closed)
+      "paused": false,                                 // the staff pause: no NEW real outbound call is started while it is true (calls already ringing or talking finish); shows true when it cannot be read (fail closed)
       "paused_reason": null | "text", "paused_at": null | "<iso>",
       "daily_cap_default": 20 | null,                  // outbound calls per workspace per day (launch week); null = no platform cap
       "calls_today": {"placed": 0, "refused": 0, "answered": 0},    // India day, real outbound only (not simulated)

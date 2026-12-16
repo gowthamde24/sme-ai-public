@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from urllib.parse import urlsplit
 
 from app.config import ConfigurationError, Settings
 from app.outreach.repository import PostgrestOutreachRepository
@@ -14,6 +15,15 @@ logger = logging.getLogger("app.outreach.wiring")
 
 def build_outreach(rest_url: str, anon_key: str) -> OutreachService:
     return OutreachService(PostgrestOutreachRepository(rest_url, anon_key))
+
+
+def _api_url_ok(url: str, public_base_url: str | None) -> bool:
+    """The worker sends the scheduler's bearer token to this address, so it must be https and the API's own host (PUBLIC_BASE_URL, which the worker also carries): anything else, or no PUBLIC_BASE_URL to compare with, is refused."""
+    try:
+        mine, theirs = urlsplit(url), urlsplit((public_base_url or "").strip())
+    except ValueError:
+        return False
+    return mine.scheme == "https" and bool(mine.hostname) and mine.username is None and mine.password is None and theirs.scheme == "https" and mine.hostname == theirs.hostname
 
 
 def build_dialer(settings: Settings) -> Dialer | None:
@@ -30,8 +40,8 @@ def build_dialer(settings: Settings) -> Dialer | None:
     if choice in ("voicelink", "plivo"):
         # the real dialer (16 Dec 2026): the worker asks the API to place each call; the gate is the API's. A missing address is not a refusal to start (that would stop every other job): no dialer, the calls wait.
         url = settings.outreach_api_url.strip()
-        if not url.startswith("https://"):
-            logger.error("outreach: OUTREACH_DIALER=%s needs OUTREACH_API_URL (https); calls wait", choice)
+        if not _api_url_ok(url, settings.public_base_url):
+            logger.error("outreach: OUTREACH_DIALER=%s needs OUTREACH_API_URL (https, the same host as PUBLIC_BASE_URL); calls wait", choice)
             return None
         from app.outreach.remote_dialer import RemoteDialer
 
@@ -43,6 +53,6 @@ def build_outreach_runner(settings: Settings, rest_url: str, anon_key: str) -> O
     from app.outreach.remote_dialer import RemoteDialer
 
     dialer = build_dialer(settings)
-    # a dialer that blocks for the length of each call takes few items per pass; the fake one keeps the whole batch
+    # the real dialer only STARTS each call (the API answers at once), but a pass should not start a burst: a few items per pass; the fake one keeps the whole batch
     limit = max(1, int(settings.outreach_calls_per_run)) if isinstance(dialer, RemoteDialer) else RUN_LIMIT
     return OutreachRunner(PostgrestOutreachRepository(rest_url, anon_key), dialer, run_limit=limit)

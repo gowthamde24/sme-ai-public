@@ -1,7 +1,7 @@
 -- 16 Dec 2026 (owner: inbound AND outbound calls are part of launch): the controls staff need when real outbound starts.
 --   * ops.outbound_controls: ONE row. `paused` is the instant pause (staff owner, no deploy): every live outbound call is refused with the closed word `outbound_paused_by_staff` while it is true. The row is read by
 --     public.call_facts for every live call, and a missing or unreadable answer counts as paused (the API treats anything but an explicit false as paused). `daily_cap_default` is the platform default for the number of
---     outbound calls a workspace may place per day (launch week: a small number; null = no platform cap); public.call_facts hands it to the gate as `daily_cap`.
+--     outbound calls a workspace may place per day (launch week: a small number; null = NO platform cap, which staff set on purpose with a reason and the staff log keeps it); public.call_facts hands it to the gate as `daily_cap`. The cap counts every real outbound call row of the workspace today (India day), the Owner's own test calls and Lead Desk calls included. A `daily_cap` that is missing from the facts altogether (an old call_facts) is NOT 'no cap': the API then applies the built-in default of 20.
 --   * public.admin_outbound_state(): owner, support, finance: the pause, the cap, today's placed, refused and answered outbound calls (India day), the refusals by closed reason, the abandoned-call rate of 24 hours,
 --     the workspaces paused by complaints, and the workspaces that could place real outbound (own verified number and the accepted usage statement).
 --   * public.admin_outbound_pause(paused, reason) and public.admin_outbound_limits_set(daily_cap_default, reason): staff OWNER only; each change writes one staff-log row.
@@ -74,11 +74,14 @@ declare
   v_day   timestamptz := date_trunc('day', app.outbox_now() at time zone 'Asia/Kolkata') at time zone 'Asia/Kolkata';
   c       ops.outbound_controls;
   v_aband jsonb;
+  v_found boolean;
 begin
   perform admin.staff_check(array['owner', 'support', 'finance']);
   select * into c from ops.outbound_controls;
-  v_aband := public.admin_abandoned_calls(24);   -- (it keeps its own staff-log row)
+  v_found := found;
+  v_aband := app.abandoned_call_stats(null, 24);   -- the numbers only (public.admin_abandoned_calls would write one staff-log row on every look at this screen)
   return jsonb_build_object(
+    'controls_missing', not v_found,   -- the one row of controls is gone: calls are refused as paused and the screen says so
     'paused', coalesce(c.paused, true), 'paused_reason', c.paused_reason, 'paused_at', c.paused_at, 'daily_cap_default', c.daily_cap_default,
     'calls_today', jsonb_build_object(
       'placed',   (select count(*) from public.phone_calls p where p.direction = 'outbound' and not p.simulated and p.state <> 'refused' and p.created_at >= v_day),
@@ -86,7 +89,7 @@ begin
       'answered', (select count(*) from public.phone_calls p where p.direction = 'outbound' and not p.simulated and p.state in ('in_progress', 'completed') and p.created_at >= v_day)),
     'refusals_by_reason', coalesce((select jsonb_object_agg(x.refuse_reason, x.n) from (select p.refuse_reason, count(*) n from public.phone_calls p
                                      where p.direction = 'outbound' and not p.simulated and p.state = 'refused' and p.created_at >= v_day group by p.refuse_reason) x), '{}'::jsonb),
-    'abandoned_rate_24h', v_aband -> 'rate_percent',
+    'abandoned_rate_24h', case when (v_aband ->> 'answered')::int = 0 then 0 else round(100.0 * (v_aband ->> 'abandoned')::int / (v_aband ->> 'answered')::int, 1) end,
     'complaints_paused_workspaces', (select count(*) from public.tenants t where t.archived_at is null and (app.outbound_complaints(t.id, 10) >= 2 or app.call_complaints_count(t.id, 10) >= 5)),
     'workspaces_with_outbound_on', (select count(*) from public.tenants t where t.archived_at is null
                                      and exists (select 1 from telephony.business_clients b where b.tenant_id = t.id and b.state = 'verified')
@@ -108,6 +111,9 @@ begin
   end if;
   update ops.outbound_controls set paused = p_paused, paused_reason = case when p_paused then v_text else null end, paused_by = case when p_paused then v_staff.user_id else null end,
          paused_at = case when p_paused then now() else null end, updated_at = now();
+  if not found then
+    raise exception 'the outbound controls row is missing' using errcode = '23503';   -- never report success for a change that changed nothing
+  end if;
   perform admin.log(v_staff.user_id, 'outbound_pause', null, null, 'other', (case when p_paused then 'Paused: ' else 'Resumed: ' end) || v_text, 'business', 'outbound', false);
   return jsonb_build_object('paused', p_paused);
 end $$;
@@ -126,6 +132,9 @@ begin
     raise exception 'a reason is required' using errcode = 'SM946';
   end if;
   update ops.outbound_controls set daily_cap_default = p_daily_cap_default, updated_at = now();
+  if not found then
+    raise exception 'the outbound controls row is missing' using errcode = '23503';
+  end if;
   perform admin.log(v_staff.user_id, 'outbound_limits', null, null, 'other', 'Daily cap per workspace ' || coalesce(p_daily_cap_default::text, 'none') || ': ' || v_text, 'business', 'outbound', false);
   return jsonb_build_object('daily_cap_default', p_daily_cap_default);
 end $$;
