@@ -200,6 +200,7 @@ class Runtime:
     outgoing: Any = None   # EMPLOYEES: the call-list service; None = off
     wa_providers: Any = None   # WA_PROVIDERS: the ProviderService; None = off
     signup_bounces: Any = None   # SIGNUP_BOUNCES: the BounceService; None = off
+    notices: Any = None   # the notice board: staff-written banners (always built)
     # job DM: outcomes of calls and WhatsApp follow-ups (positive, negative, unclear)
     outcomes: OutcomesRepository | None = None
     # job DM: the AI assistant's settings per workspace (Settings > AI assistant)
