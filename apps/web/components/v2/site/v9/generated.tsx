@@ -739,7 +739,7 @@ export function V9Ftr({ t, lang, home = "", pages, hrefs }: { t: SiteT; lang: Si
           {/* the support line (M4, M5, 16 Dec 2026): the support address, and the hours and the GSTIN once they are known (lib/site/business.ts: a fact that is null is not drawn) */}
           <p className="ftr-facts" data-part="footer-facts">
             {t("facts.title")}: <a href={`mailto:${BUSINESS_FACTS.supportEmail}`}>{BUSINESS_FACTS.supportEmail}</a>
-            {BUSINESS_FACTS.supportHours ? ` · ${BUSINESS_FACTS.supportHours}` : null}
+            {BUSINESS_FACTS.supportHours ? ` · ${t(BUSINESS_FACTS.supportHours)}` : null}
             {BUSINESS_FACTS.gstin ? ` · ${t("facts.gstin")} ${BUSINESS_FACTS.gstin}` : null}
           </p>
           <div className="ftr-langs">

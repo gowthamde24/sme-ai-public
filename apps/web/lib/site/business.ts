@@ -31,8 +31,9 @@ export const BUSINESS = {
  * them is changed by the owner's D13 request). The contact page draws a row only for a value that is set, so nothing is invented and nothing is drawn empty.
  */
 export const CONTACT_FACTS: { legalName: string; udyamAddress: string | null; phone: string | null } = {
-  legalName: `${PROPRIETOR}, proprietor of ${TRADE_NAME}`,
-  udyamAddress: null,
+  // as the seller on our GST invoices (production pricing.settings, read by C1 16 Dec 2026), from the one PROPRIETOR constant (M7)
+  legalName: `${PROPRIETOR} (trade name ${TRADE_NAME})`,
+  udyamAddress: null, // the street address stays off the public pages (owner, 28 Oct) until he confirms it should be shown; town and PIN are shown
   phone: null,
 };
 
@@ -74,22 +75,24 @@ export const SECURITY_ADDRESS = `security@${DOMAIN}`;
  */
 export type BusinessFacts = {
   supportEmail: string;
-  /** e.g. "Monday to Saturday, 10 am to 6 pm" (English; shown as given) */
-  supportHours: string | null;
-  /** e.g. "within 1 working day" */
-  replyTime: string | null;
+  /** Which support hours (a key of the site strings, so every language says it); null = not known. */
+  supportHours: "facts.hours.monsat" | null;
+  /** The reply promise in hours ("within {n} hours"); null = not known. */
+  replyHours: number | null;
   gstin: string | null;
-  grievanceOfficer: { name: string | null; email: string | null; replyTime: string | null };
+  /** replyDays: the grievance answer time, the same number the Privacy Policy promises (RESPONSE_DAYS.grievances). */
+  grievanceOfficer: { name: string | null; email: string | null; replyDays: number | null };
 };
 export const BUSINESS_FACTS: BusinessFacts = {
   supportEmail: ADDRESSES.support,
-  supportHours: null,
-  replyTime: null,
-  gstin: null,
-  grievanceOfficer: { name: null, email: null, replyTime: null },
+  supportHours: "facts.hours.monsat", // owner, 16 Dec 2026: Mon to Sat, 10:00 to 19:00 IST
+  replyHours: 48, // owner, 16 Dec 2026
+  gstin: "37DVWPR5880P1Z0", // the GSTIN on our invoices (production seller details)
+  // the owner is the Grievance Officer, named exactly as in the Privacy Policy ({proprietor} at {privacy_email}, answered within {grievance_days} days)
+  grievanceOfficer: { name: PROPRIETOR, email: ADDRESSES.privacy, replyDays: RESPONSE_DAYS.grievances },
 };
 /** Is any Grievance Officer fact known? (The block is drawn only then.) */
-export const grievanceKnown = (f: BusinessFacts = BUSINESS_FACTS): boolean => f.grievanceOfficer.name !== null || f.grievanceOfficer.email !== null || f.grievanceOfficer.replyTime !== null;
+export const grievanceKnown = (f: BusinessFacts = BUSINESS_FACTS): boolean => f.grievanceOfficer.name !== null || f.grievanceOfficer.email !== null || f.grievanceOfficer.replyDays !== null;
 
 /** The Grievance Officer named in the Privacy Policy (DPDP Act 2023). */
 export const GRIEVANCE_OFFICER = { name: BUSINESS.proprietor, email: ADDRESSES.privacy } as const;

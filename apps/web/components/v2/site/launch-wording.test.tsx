@@ -125,18 +125,20 @@ describe("M6: the sign-up path after LAUNCH", () => {
 });
 
 describe("M4, M5: one place for the business facts; a fact that is not known has no line", () => {
-  it("today: the support address only; hours, reply time, GSTIN and the Grievance Officer are not known, so not drawn", () => {
-    expect(BUSINESS_FACTS).toEqual({ supportEmail: "support@stack19.com", supportHours: null, replyTime: null, gstin: null, grievanceOfficer: { name: null, email: null, replyTime: null } });
-    const html = renderToStaticMarkup(<FactsBlock t={siteT("en")} />);
+  it("the owner's facts (16 Dec 2026): support hours, a 48-hour reply, the GSTIN of our invoices, and the Grievance Officer as the Privacy Policy names him", () => {
+    expect(BUSINESS_FACTS).toEqual({ supportEmail: "support@stack19.com", supportHours: "facts.hours.monsat", replyHours: 48, gstin: "37DVWPR5880P1Z0", grievanceOfficer: { name: "SODANAPALLI GOWTHAM REDDY", email: "privacy@stack19.com", replyDays: 30 } });
+    const en = renderToStaticMarkup(<FactsBlock t={siteT("en")} />);
+    for (const v of ["support@stack19.com", "Monday to Saturday, 10:00 to 19:00 (India time)", "within 48 hours", "37DVWPR5880P1Z0", "SODANAPALLI GOWTHAM REDDY", "privacy@stack19.com", "within 30 days"]) expect(en, v).toContain(v);
+    const te = renderToStaticMarkup(<FactsBlock t={siteT("te")} />);
+    expect(te).toContain("48 గంటల్లోపు"); // every language says the hours and the reply time in its own words
+    expect(te).toContain("గ్రీవెన్స్ ఆఫీసర్");
+  });
+  it("a fact that is not known has no line", () => {
+    const none: BusinessFacts = { supportEmail: "support@stack19.com", supportHours: null, replyHours: null, gstin: null, grievanceOfficer: { name: null, email: null, replyDays: null } };
+    const html = renderToStaticMarkup(<FactsBlock t={siteT("en")} facts={none} />);
     expect(html).toContain("support@stack19.com");
     expect(html).not.toMatch(/data-fact=|Grievance officer|GSTIN/);
-  });
-  it("each fact gets its line once it is filled in", () => {
-    const all: BusinessFacts = { supportEmail: "support@stack19.com", supportHours: "Mon to Sat, 10 to 6", replyTime: "within 1 working day", gstin: "37ABCDE1234F1Z5", grievanceOfficer: { name: "A. Person", email: "grievance@example.test", replyTime: "within 30 days" } };
-    const html = renderToStaticMarkup(<FactsBlock t={siteT("te")} facts={all} />);
-    for (const v of ["Mon to Sat, 10 to 6", "within 1 working day", "37ABCDE1234F1Z5", "A. Person", "grievance@example.test", "within 30 days"]) expect(html).toContain(v);
-    expect(html).toContain("గ్రీవెన్స్ ఆఫీసర్");
-    expect(renderToStaticMarkup(<FactsBlock t={siteT("en")} facts={{ ...all, gstin: null, grievanceOfficer: { name: null, email: "g@example.test", replyTime: null } }} />)).not.toContain('data-fact="grievance-name"');
+    expect(renderToStaticMarkup(<FactsBlock t={siteT("en")} facts={{ ...none, grievanceOfficer: { name: null, email: "g@example.test", replyDays: null } }} />)).not.toContain('data-fact="grievance-name"');
   });
   it("contact shows the block and support@ (not hello@); the footer has the support line; help links to the block", () => {
     const contact = page({ kind: "page", page: "contact" }, false);

@@ -37,13 +37,13 @@ export function FactsBlock({ t, facts = BUSINESS_FACTS }: { t: SiteT; facts?: Bu
         {facts.supportHours ? (
           <div data-fact="hours">
             <dt>{t("facts.hours")}</dt>
-            <dd>{facts.supportHours}</dd>
+            <dd>{t(facts.supportHours)}</dd>
           </div>
         ) : null}
-        {facts.replyTime ? (
+        {facts.replyHours ? (
           <div data-fact="reply">
             <dt>{t("facts.reply")}</dt>
-            <dd>{facts.replyTime}</dd>
+            <dd>{t("facts.reply.hours", { n: facts.replyHours })}</dd>
           </div>
         ) : null}
         {facts.gstin ? (
@@ -69,10 +69,10 @@ export function FactsBlock({ t, facts = BUSINESS_FACTS }: { t: SiteT; facts?: Bu
                 <dd><a href={`mailto:${g.email}`}>{g.email}</a></dd>
               </div>
             ) : null}
-            {g.replyTime ? (
+            {g.replyDays ? (
               <div data-fact="grievance-reply">
                 <dt>{t("facts.grievance.reply")}</dt>
-                <dd>{g.replyTime}</dd>
+                <dd>{t("facts.reply.days", { n: g.replyDays })}</dd>
               </div>
             ) : null}
           </dl>

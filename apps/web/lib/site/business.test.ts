@@ -28,14 +28,14 @@ describe("the one place for the domain and the addresses (job DB)", () => {
     expect(LEGAL_TOKENS.withdrawal_hours).toBe("48");
   });
   it("CONTACT_FACTS: the legal name is the owner's; the Udyam address and the phone are null until the OWNER supplies them (D13), so nothing is invented", () => {
-    expect(CONTACT_FACTS.legalName).toBe("SODANAPALLI GOWTHAM REDDY, proprietor of Stack19");
+    expect(CONTACT_FACTS.legalName).toBe("SODANAPALLI GOWTHAM REDDY (trade name Stack19)");
     expect(CONTACT_FACTS.udyamAddress).toBeNull();
     expect(CONTACT_FACTS.phone).toBeNull();
   });
   it("M7 (16 Dec 2026): the proprietor's name is typed ONCE; the legal description, the contact page's legal name and the legal tokens read it, with the same words as before", () => {
     expect(PROPRIETOR).toBe("SODANAPALLI GOWTHAM REDDY");
     expect(BUSINESS.description).toBe("a sole proprietorship of SODANAPALLI GOWTHAM REDDY, Ananthapuramu, Andhra Pradesh 515001, India, registered for GST (trade name Stack19)");
-    expect(CONTACT_FACTS.legalName).toBe("SODANAPALLI GOWTHAM REDDY, proprietor of Stack19");
+    expect(CONTACT_FACTS.legalName).toBe("SODANAPALLI GOWTHAM REDDY (trade name Stack19)");
     expect(LEGAL_TOKENS.proprietor).toBe(PROPRIETOR);
     expect(LEGAL_TOKENS.business_description).toBe(BUSINESS.description);
     expect(readFileSync(path.join(WEB, "lib", "site", "business.ts"), "utf8").match(/SODANAPALLI GOWTHAM REDDY/g)).toHaveLength(1);
