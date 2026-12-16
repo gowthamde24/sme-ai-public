@@ -6,7 +6,7 @@ import { POLICY_VERSION } from "@/lib/api/policy";
 import { TERMS_VERSION } from "@/lib/auth/terms";
 import { parseSignupPack } from "@/lib/packs/signup";
 import { readUtm, sourceLine } from "@/lib/site/utm";
-import { captchaTokenOf } from "@/lib/security/auth-captcha";
+import { isTicketRefusal } from "@/lib/security/signup-ticket";
 
 // The input, error and result types live in lib/api/signup.ts so the screens import them from there.
 export type { SignUpError, SignUpInput, SignUpResult } from "@/lib/api/signup";
@@ -85,8 +85,7 @@ export async function runSignUp(
       email,
       password,
       options: {
-        data: { display_name: name, business_name: businessName, ...(businessType ? { business_type: businessType } : {}), terms_version: TERMS_VERSION, ...(raw.marketingOptIn === true ? { signup_marketing_opt_in: "1" } : {}), ...(versions ? { accepted_terms_version: versions.terms, accepted_privacy_version: versions.privacy } : {}), ...source },
-        ...(captchaTokenOf(raw.captchaToken) ? { captchaToken: captchaTokenOf(raw.captchaToken) } : {}),
+        data: { display_name: name, business_name: businessName, ...(businessType ? { business_type: businessType } : {}), terms_version: TERMS_VERSION, ...(raw.marketingOptIn === true ? { signup_marketing_opt_in: "1" } : {}), ...(versions ? { accepted_terms_version: versions.terms, accepted_privacy_version: versions.privacy } : {}), ...source, ...(typeof raw.signupTicket === "string" && raw.signupTicket ? { signup_ticket: raw.signupTicket } : {}) },
       },
     });
   } catch {
@@ -94,6 +93,8 @@ export async function runSignUp(
   }
 
   const { error } = result;
+  // C1's sign-up hook refused the ticket (none, used, unknown, another address, expired): the same calm "reload and try again, or continue with Google"
+  if (error && isTicketRefusal(error)) return { ok: false, error: "check" };
   if (error) {
     switch (error.code) {
       case "user_already_exists":
