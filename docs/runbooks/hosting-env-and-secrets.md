@@ -55,6 +55,7 @@ The script writes these from the public values you export for one run. Nothing h
 | `HELLO_EMAIL` | plain | api, worker | The hello inbox: the worker e-mails each waitlist entry to it. Unset = entries are stored only. |
 | `STAFF_INBOX_EMAIL` | plain | worker | The address the WORKER e-mails when a website message ("Talk to us") or an early-access sign-up arrives. Unset: `HELLO_EMAIL`. It lets the owner read everything in one mailbox (support@) while the address shown on the public site (`HELLO_EMAIL`, hello@) does not change. Production: `PROD_WORKER_STAFF_INBOX=1` in the worker release sets it to support@ of the mail domain. |
 | `CAPTCHA_PROVIDER` | plain | api | `none` (the default) or `turnstile`: the check on the two public forms (grievance, waitlist). Needs `CAPTCHA_SECRET` when `turnstile`. |
+| `CAPTCHA_ALLOWED_HOSTS` | plain | api | The sites a Turnstile token may come from, comma separated (production: app.stack19.com, ops.stack19.com, stack19.com). With `CAPTCHA_PROVIDER=turnstile` a token that Cloudflare says was shown on any other host is refused. Empty: no hostname check. Staging's test secret reports example.com, so staging lists it. |
 | `CAPTCHA_SECRET` | secret | api | The Turnstile secret key, from Secret Manager. The owner makes the Cloudflare widget; nothing is created here. |
 | `MAIL_REPLY_TO` | plain | worker | Where a reply to an app e-mail goes (a mailbox someone reads). Optional. |
 | `SCHEDULER_EMAIL` | plain | worker | The scheduler's own account (docs/runbooks/hosting-owner-runbook.md Part B). An address, not a secret. |
