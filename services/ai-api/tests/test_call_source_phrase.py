@@ -115,13 +115,13 @@ def test_path_5_the_task_dialers_record_of_the_opening_says_where_too() -> None:
     from tests.test_pl_tasks import ask, dialer_for
 
     dialer, _, _ = dialer_for()
-    original = dialer._outbound.place   # type: ignore[attr-defined]
+    original = dialer._outbound.place
 
     def place(*args: Any, **kwargs: Any) -> Any:
         placed = original(*args, **kwargs)
         return SimpleNamespace(call_id=placed.call_id, provider_call_id=placed.provider_call_id, state=placed.state, source_tag="website_form")
 
-    dialer._outbound.place = place   # type: ignore[attr-defined,method-assign]
+    dialer._outbound.place = place   # type: ignore[method-assign]
     result = ask(dialer, template="call_new_leads")
     assert result.transcript and "enquiry you sent on our website" in result.transcript[0]["text"], result.transcript
 
