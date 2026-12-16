@@ -108,7 +108,8 @@ class FakeClaim:
     """The sign-up claim (public.signup_trial_claim) as the route sees it: every check lives behind it."""
 
     def __init__(self, out: dict[str, Any]) -> None:
-        self.out, self.calls = out, []
+        self.out = out
+        self.calls: list[tuple[uuid.UUID, str | None]] = []
 
     def claim(self, token: str, tenant_id: uuid.UUID, ip: str | None = None) -> dict[str, Any]:
         self.calls.append((tenant_id, ip))
