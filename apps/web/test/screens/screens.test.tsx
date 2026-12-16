@@ -319,6 +319,13 @@ describe("Today reads each thing once, however the page is drawn", () => {
   };
   it.each(Object.keys(BEFORE))("%s: no read more often than before, and none new", async (key) => {
     const [id, role] = key.split("/") as [string, (typeof ROLES)[number]];
+    // let the reads of the previous scenario finish first: on a loaded CI runner a part of the previous Today (the admin's quotes) could finish after this capture cleared
+    // the log and be counted here (16 Dec 2026: "today-v6/sales: fetchQuotes 1", seen on a PR run, not on main). Wait until the log has not grown for five short rounds.
+    for (let round = 0, seen = -1, still = 0; round < 200 && still < 5; round += 1) {
+      await act(async () => void (await new Promise((r) => setTimeout(r, 10))));
+      still = callLog.length === seen ? still + 1 : 0;
+      seen = callLog.length;
+    }
     await capture(SCENARIOS.find((s) => s.id === id)!, role);
     const now: Record<string, number> = {};
     for (const name of callLog) now[name] = (now[name] ?? 0) + 1;
