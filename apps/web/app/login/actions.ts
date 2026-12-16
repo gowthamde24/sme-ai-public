@@ -7,7 +7,7 @@ import { authLang, formWords } from "@/i18n/auth";
 import { safeRedirectPath } from "@/lib/auth/redirect";
 import { clientIp } from "@/lib/auth/signup-limit";
 import { CHECK_AFTER, FAILS_COOKIE, FAILS_SECONDS } from "@/lib/auth/signin-fails";
-import { TOKEN_FIELD, authCaptcha, captchaTokenOf, isCaptchaRefusal } from "@/lib/security/auth-captcha";
+import { TOKEN_FIELD, authAllowed, authCaptcha, checkAuthToken } from "@/lib/security/auth-captcha";
 import { passesTurnstile, turnstileSiteKey } from "@/lib/security/turnstile";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -47,16 +47,15 @@ export async function signIn(
 
   const jar = await cookies();
   const fails = Math.min(Number.parseInt(jar.get(FAILS_COOKIE)?.value ?? "0", 10) || 0, 99);
-  // AUTH_CAPTCHA (Supabase checks the captcha): the token goes to Supabase unused, so the web's own check after failed tries is skipped
+  // AUTH_CAPTCHA: the box is on the form from the start and WE check its token (checkAuthToken); the check after failed tries is then not needed
   const authKey = authCaptcha();
   const checking = authKey === null && turnstileSiteKey() !== null && fails >= CHECK_AFTER;
   if (checking && !(await passesTurnstile(field(formData, "cf-turnstile-response"), clientIp(await headers())))) return { error: w["form.err.check"], check: true };
 
+  // the box did not pass (the widget did not load, or its token was bad or used): not a wrong password, so no failed try is counted
+  if (authKey && !authAllowed(await checkAuthToken(field(formData, TOKEN_FIELD), clientIp(await headers())), "login")) return { error: w["form.err.captcha"], check: true };
   const supabase = await createSupabaseServerClient();
-  const token = authKey ? captchaTokenOf(field(formData, TOKEN_FIELD)) : undefined;
-  const { error } = await supabase.auth.signInWithPassword(token ? { ...creds, options: { captchaToken: token } } : creds);
-  // the captcha did not pass (the widget did not load, or its token was used): not a wrong password, so no failed try is counted
-  if (authKey && isCaptchaRefusal(error)) return { error: w["form.err.captcha"], check: true };
+  const { error } = await supabase.auth.signInWithPassword(creds);
   const failed = () => jar.set(FAILS_COOKIE, String(fails + 1), { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: FAILS_SECONDS });
   // A person who signed up and has not yet used the link we sent: said plainly (the password was right, so this reveals nothing).
   if (error?.code === "email_not_confirmed")

@@ -61,12 +61,15 @@ def no_name_phrase(language: str) -> str:
     return NO_NAME_PHRASE.get(language, NO_NAME_PHRASE["en"])
 
 
-def default_line(language: str, mention_ai: bool, *, named: bool = False) -> str:
-    """The default opening, as a template with {business} (and {assistant} only when the Owner set a name)."""
+def default_line(language: str, mention_ai: bool, *, named: bool = False, source_tag: str | None = None) -> str:
+    """The default opening, as a template with {business} (and {assistant} only when the Owner set a name). `source_tag` (an enquiry call) swaps "your enquiry" for "the enquiry you sent on our website / ...":
+    a source with no phrase keeps the plain sentence (app/opening/source_phrase.py)."""
+    from app.opening.source_phrase import phrase_for
+
     lang = language if language in _OPENERS else "en"
     kind = "ai" if mention_ai else "plain"
     opener = _OPENERS[lang].get(f"{kind}_named") if named else None
-    return f"{opener or _OPENERS[lang][kind]} {_ENQUIRY[lang]}"
+    return f"{opener or _OPENERS[lang][kind]} {phrase_for(lang, source_tag) or _ENQUIRY[lang]}"
 
 
 def says_ai(text: str) -> bool:
@@ -105,6 +108,7 @@ def compose_opening(
     business: str,
     customer: str | None = None,
     agent_role: str | None = None,
+    source_tag: str | None = None,
 ) -> str:
     """What the customer hears first: the Owner's line (given the short disclosure when the switch is ON and it does not say so), or the default line of default_line(). `assistant` is the name the Owner
     set, or None: no name is ever made up."""
@@ -115,7 +119,7 @@ def compose_opening(
         if mention_ai and not says_ai(text):
             text = f"{text} {DISCLOSURE[lang]}"
         return text
-    return fill(default_line(lang, mention_ai, named=bool(assistant)), customer=customer, assistant=assistant or "", business=business, agent_role=agent_role)
+    return fill(default_line(lang, mention_ai, named=bool(assistant), source_tag=source_tag), customer=customer, assistant=assistant or "", business=business, agent_role=agent_role)
 
 
 def campaign_line(lines: list[dict[str, object]], language: str, campaign_id: str | None) -> str | None:

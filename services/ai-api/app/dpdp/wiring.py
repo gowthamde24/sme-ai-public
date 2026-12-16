@@ -14,7 +14,7 @@ from app.lead_sources.meta_graph import GRAPH_VERSION
 
 def build_dpdp(settings: Settings, rest_url: str, anon_key: str) -> DpdpRuntime:
     secret = settings.captcha_secret.get_secret_value() if settings.captcha_secret else None
-    verifier = build_captcha(settings.captcha_provider, secret)
+    verifier = build_captcha(settings.captcha_provider, secret, settings.captcha_allowed_hosts)
     return DpdpRuntime(
         PostgrestDpdpRepository(rest_url, anon_key),
         privacy_email=settings.privacy_email,

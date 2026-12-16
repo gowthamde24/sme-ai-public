@@ -7,8 +7,9 @@ import { DEFAULT_BUSINESS_NAME } from "@/lib/packs/signup";
 import { clientIp, sharedSignupLimiter } from "@/lib/auth/signup-limit";
 import { signupOpen } from "@/lib/launch/launch";
 import { signupMailCookie, readSignupMail } from "@/lib/auth/signup-mail";
-import { dpdpScreens, signupBouncesScreens, signupSource } from "@/lib/screens/flag";
-import { authCaptcha } from "@/lib/security/auth-captcha";
+import { dpdpScreens, signupBouncesScreens, signupSource, signupTicket } from "@/lib/screens/flag";
+import { authAllowed, authCaptcha, checkAuthToken } from "@/lib/security/auth-captcha";
+import { issueSignupTicket } from "@/lib/security/signup-ticket";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import type { SignUpInput, SignUpResult } from "@/lib/api/signup";
@@ -34,9 +35,19 @@ export async function signUp(input: SignUpInput): Promise<SignUpResult> {
     marketingOptIn: input?.marketingOptIn === true && dpdpScreens() !== "off",
     // where the person came from: only while SIGNUP_SOURCE is on (runSignUp checks every tag again)
     utm: signupSource() ? (input?.utm ?? null) : null,
-    // the form's Turnstile token, only while AUTH_CAPTCHA is on (passed to Supabase unused)
-    captchaToken: authCaptcha() ? input?.captchaToken : undefined,
+    // never passed to Supabase any more (15 Dec 2026): checked below, by us
+    captchaToken: undefined,
   };
+  // AUTH_CAPTCHA: WE check the box before anything is created; a checker that cannot answer keeps sign-up closed ("reload and try again, or continue with Google").
+  // With SIGNUP_TICKET the API checks the token itself while giving the one-time ticket (one check per single-use token), and Supabase's hook then refuses an e-mail sign-up without it.
+  if (authCaptcha()) {
+    const ip = clientIp(await headers());
+    if (signupTicket()) {
+      const got = await issueSignupTicket(input?.captchaToken, text(input?.email), ip);
+      if (got.check !== "ok" || !authAllowed(got.check, "signup")) return { ok: false, error: "check" };
+      filled.signupTicket = got.ticket;
+    } else if (!authAllowed(await checkAuthToken(input?.captchaToken, ip), "signup")) return { ok: false, error: "check" };
+  }
   const result = await runSignUp(filled, {
     auth: supabase.auth,
     limiter: sharedSignupLimiter(),
@@ -45,8 +56,8 @@ export async function signUp(input: SignUpInput): Promise<SignUpResult> {
   // SIGNUP_BOUNCES_SCREENS: keep the address for an hour in this browser's own cookie, so the check-your-e-mail page can offer "Send it again" (a person has no session before the mail is confirmed)
   const typed = readSignupMail(typeof input?.email === "string" ? input.email : null);
   if (result.ok && typed && signupBouncesScreens() === "on") {
-    const c = signupMailCookie(typed);
-    (await cookies()).set(c.name, c.value, c.options);
+    const c = signupMailCookie(typed); // sealed; null in production without SIGNUP_MAIL_KEY (then no "Send it again")
+    if (c) (await cookies()).set(c.name, c.value, c.options);
   }
   return result;
 }

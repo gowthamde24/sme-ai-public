@@ -1,3 +1,6 @@
+import { noticeProps } from "@/components/v2/notices/NoticeSlot";
+import { NoticeBar } from "@/components/v2/notices/NoticeBar";
+import { readTenantNotices } from "@/lib/notices/notices";
 import { NO_FRAME_DATA } from "@/components/v2/app/contract";
 import Link from "next/link";
 import { cache } from "react";
@@ -74,6 +77,7 @@ export default async function TenantLayout({ children, params }: LayoutProps<"/a
   const availabilityP: Promise<Availability> = stateP.then((s) => s.availability);
   // the 403 page for a MOVE inside the app to a part the business type does not have (job CL; a typed address is judged by template.tsx): made here, in the person's language, and drawn by the gate only when needed
   const dict = appDict(lang) as Record<string, string>;
+  const notices = await readTenantNotices(token, tenantId);
   const labels = Object.fromEntries(Object.entries(dict).filter(([k]) => k.startsWith("problem.")));
   const t = appT(lang);
   // a switched-off assistant (first run: the workspace's own switch starts off): the Owner and Admin get the button that turns it on, everyone else is told whom to ask
@@ -106,6 +110,8 @@ export default async function TenantLayout({ children, params }: LayoutProps<"/a
   return (
     <>
       <FrameDataSlot data={data} />
+      {/* the notice board (NOTICES_SCREENS): our notices for everyone and for this workspace, drawn with the page */}
+      {notices.length > 0 ? <NoticeBar {...noticeProps(notices, lang)} /> : null}
       {access.readOnly ? (
         <>
           <ReadOnlyBanner

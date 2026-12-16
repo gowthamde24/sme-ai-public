@@ -13,7 +13,7 @@ insert into allowed (fn, guard) values
   ('billing_apply_event', 'channel agent'), ('billing_record_usage', 'channel agent'), ('extra_lines_renew', 'worker'), ('extra_line_released', 'worker'),
   ('extra_line_channel_result', 'worker or billing account'), ('number_claim_finish', 'worker or billing account'), ('scheduler_billing_pending_mark', 'worker'), ('scheduler_billing_reminder_mark', 'worker'),
   ('scheduler_billing_topup_tick', 'worker'), ('scheduler_billing_trial_clock_mark', 'worker'), ('scheduler_billing_trial_mark', 'worker'), ('scheduler_phone_line_removed', 'worker'),
-  ('scheduler_receipt_mark', 'worker'), ('scheduler_usage_alert_mark', 'worker'), ('ops_signup_set', 'system accounts'),
+  ('scheduler_receipt_mark', 'worker'), ('scheduler_usage_alert_mark', 'worker'), ('ops_signup_set', 'system accounts'), ('signup_ticket_issue', 'the scheduler account only: writes a one-time sign-up ticket (hashes), sets no plan, balance or limit'),
   -- Stack19 staff
   ('admin_goodwill_credit', 'staff role and fresh second factor'), ('admin_topup_refund_begin', 'staff role and fresh second factor'), ('admin_topup_refund_finish', 'staff role'),
   ('admin_invoice_credit_note', 'staff role and fresh second factor'), ('pricing_plan_order_record', 'the billing server account only'), ('scheduler_billing_paid_unmatched', 'the billing server account only'), ('scheduler_billing_refund_seen', 'the billing server account only'),
