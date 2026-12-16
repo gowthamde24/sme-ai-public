@@ -65,9 +65,13 @@ function StillStuck({ t, p, lang }: Props) {
     <section aria-labelledby="stuck" className="mt-10" data-part="still-stuck">
       <h2 id="stuck" className={subHead.replace("mt-9", "mt-0")}>{p("pub.help.still.h")}</h2>
       <p className="mt-1 text-base text-muted">{p("pub.help.still.d")}</p>
-      <div className="mt-3"><EmailAddress address={ADDRESSES.hello} words={emailWords(t)} /></div>
+      <div className="mt-3"><EmailAddress address={ADDRESSES.support} words={emailWords(t)} /></div>
       <p className="mt-3">
         <Link href={sitePath(lang, { kind: "page", page: "talk-to-us" })} className={btnSecondary}>{p("pub.c.talk")}</Link>
+      </p>
+      {/* the support facts (hours, reply time, the Grievance Officer) live on the contact page (M4, 16 Dec 2026) */}
+      <p className="mt-3">
+        <Link href={`${sitePath(lang, { kind: "page", page: "contact" })}#support`} data-part="help-facts" className="inline-flex min-h-11 items-center font-semibold text-brand-text hover:underline">{t("help.facts.link")}</Link>
       </p>
     </section>
   );
@@ -179,7 +183,7 @@ function RefundPage({ t, p }: { t: SiteT; p: PubT }) {
           <p className="m-0">{p("pub.refund.bank")}</p>
           <p className="m-0">{p("pub.refund.rights")}</p>
           <div>
-            <EmailAddress address={ADDRESSES.hello} words={emailWords(t)} />
+            <EmailAddress address={ADDRESSES.support} words={emailWords(t)} />
           </div>
         </div>
       </PubBody>
@@ -214,7 +218,7 @@ export function RulesPage({ t, p, kind }: { t: SiteT; p: PubT; kind: "aup" | "re
             {p("pub.aup.full")}
           </Link>
         </p>
-        <div className="mt-3"><EmailAddress address={ADDRESSES.hello} words={emailWords(t)} /></div>
+        <div className="mt-3"><EmailAddress address={ADDRESSES.support} words={emailWords(t)} /></div>
       </PubBody>
     </>
   );
@@ -255,9 +259,9 @@ export function TalkPage({ t, p, lang, action }: { t: SiteT; p: PubT; lang: Site
                 </div>
                 <div className="mail9-row">
                   <Mail width="22" height="22" aria-hidden="true" />
-                  <p className="mail9-t">{t("contact.addr.hello")}</p>
+                  <p className="mail9-t">{t("contact.addr.support")}</p>
                   <div className="mail9-d">
-                    <EmailAddress address={ADDRESSES.hello} words={emailWords(t)} />
+                    <EmailAddress address={ADDRESSES.support} words={emailWords(t)} />
                   </div>
                 </div>
               </div>

@@ -78,10 +78,10 @@ describe("help center", () => {
       for (const a of HELP_ARTICLES) expect(out, `${lang} ${a.slug}`).toContain(`href="${sitePath(lang, { kind: "article", slug: a.slug })}"`);
     }
   });
-  it("has the search box and the contact entry (write to hello@, Talk to us)", () => {
+  it("has the search box and the contact entry (write to support@, Talk to us; M4, 16 Dec 2026)", () => {
     const out = html("en", page("help"));
     expect(out).toContain('type="search"');
-    expect(out).toContain("hello@stack19.com");
+    expect(out).toContain("support@stack19.com");
     expect(out).toContain(`href="${sitePath("en", page("talk-to-us"))}"`);
   });
   it.each(HELP_ARTICLES.map((a) => [a.slug, a] as const))("article %s: a title, three steps, the way back, and no unfilled {word}", (_s, a) => {
@@ -138,14 +138,14 @@ describe("status", () => {
 });
 
 describe("acceptable use and refunds (both approved by the owner, 30 Nov 2026)", () => {
-  it("acceptable use has five rules and the hello@ address, with no Draft tag", () => {
+  it("acceptable use has five rules and the support@ address, with no Draft tag", () => {
     const out = html("en", page("acceptable-use"));
     expect(out).not.toContain('data-part="draft-tag"');
     expect(text(out)).not.toMatch(/draft|approval|advocate|lawyer/i);
     expect(htmlText(out).match(/\bOnly contact people who agreed\b/g)).toHaveLength(1);
     const rows = out.match(/<li class="grid grid-cols-\[2rem/g);
     expect(rows).toHaveLength(5);
-    expect(out).toContain("hello@stack19.com");
+    expect(out).toContain("support@stack19.com");
   });
   it("acceptable use lists the business's four duties as plain bullets, and the end line", () => {
     const out = html("en", page("acceptable-use"));
@@ -218,7 +218,7 @@ describe("Talk to us", () => {
         expect(out, lang).toContain('data-part="talk-closed"');
         expect(out, lang).not.toMatch(/id="tk-|type="checkbox"|<form/);
         expect(out, lang).toContain('href="https://wa.me/');
-        expect(out, lang).toContain('href="mailto:hello@stack19.com"');
+        expect(out, lang).toContain('href="mailto:support@stack19.com"');
         expect(text(out), lang).not.toMatch(/pub\.talk\./);
       }
       const en = text(html("en", page("talk-to-us")));

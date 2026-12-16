@@ -4,7 +4,7 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { ADDRESSES, ADDRESS_KEYS, BUSINESS, CONTACT_FACTS, CANONICAL_ORIGIN, DOMAIN, GRIEVANCE_OFFICER, LEGAL_TOKENS, RESPONSE_DAYS, RESPONSE_HOURS } from "./business";
+import { ADDRESSES, ADDRESS_KEYS, BUSINESS, CONTACT_FACTS, CANONICAL_ORIGIN, DOMAIN, GRIEVANCE_OFFICER, LEGAL_TOKENS, PROPRIETOR, RESPONSE_DAYS, RESPONSE_HOURS } from "./business";
 
 const WEB = path.resolve(import.meta.dirname, "../..");
 const REPO = path.resolve(WEB, "../..");
@@ -31,6 +31,14 @@ describe("the one place for the domain and the addresses (job DB)", () => {
     expect(CONTACT_FACTS.legalName).toBe("SODANAPALLI GOWTHAM REDDY, proprietor of Stack19");
     expect(CONTACT_FACTS.udyamAddress).toBeNull();
     expect(CONTACT_FACTS.phone).toBeNull();
+  });
+  it("M7 (16 Dec 2026): the proprietor's name is typed ONCE; the legal description, the contact page's legal name and the legal tokens read it, with the same words as before", () => {
+    expect(PROPRIETOR).toBe("SODANAPALLI GOWTHAM REDDY");
+    expect(BUSINESS.description).toBe("a sole proprietorship of SODANAPALLI GOWTHAM REDDY, Ananthapuramu, Andhra Pradesh 515001, India, registered for GST (trade name Stack19)");
+    expect(CONTACT_FACTS.legalName).toBe("SODANAPALLI GOWTHAM REDDY, proprietor of Stack19");
+    expect(LEGAL_TOKENS.proprietor).toBe(PROPRIETOR);
+    expect(LEGAL_TOKENS.business_description).toBe(BUSINESS.description);
+    expect(readFileSync(path.join(WEB, "lib", "site", "business.ts"), "utf8").match(/SODANAPALLI GOWTHAM REDDY/g)).toHaveLength(1);
   });
   it("publishes no phone number and no postal address", () => {
     const text = JSON.stringify([BUSINESS, ADDRESSES, LEGAL_TOKENS]);

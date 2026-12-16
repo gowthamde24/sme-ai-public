@@ -125,10 +125,10 @@ describe("the home page (landing v9, approved by the owner on 23 Nov 2026: mocks
     expect(html.match(/<header class="hdr"/g)).toHaveLength(1);
     expect(html.match(/<footer class="ftr"/g)).toHaveLength(1);
   });
-  it("the early-access buttons lead to the closing card, whose button and line write to hello@ (the one contact address, no phone number)", () => {
+  it("the early-access buttons lead to the closing card, whose button and line write to support@ (the one address for help since 16 Dec 2026, no phone number)", () => {
     const html = home();
     expect(html).toMatch(/href="#early-access" class="btn-primary"/);
-    expect(html).toContain('href="mailto:hello@stack19.com');
+    expect(html).toContain('href="mailto:support@stack19.com');
     expect(html).not.toMatch(/wa\.me|tel:|95023/); // (the sample numbers in the pictures are masked samples)
   });
   it("what is not live yet says so once and quietly: Lead Finder is coming soon, WhatsApp and the Facebook and Instagram forms are set up with you; no trademark line", () => {

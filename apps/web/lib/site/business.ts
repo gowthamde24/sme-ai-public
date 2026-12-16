@@ -9,14 +9,21 @@ export const DOMAIN = "stack19.com";
 /** The address the public site is known by: canonical links, the sitemap, robots.txt host, Open Graph. (The address a deployment is SERVED from, used for the sign-in redirect, is NEXT_PUBLIC_SITE_URL in lib/seo/site.ts.) */
 export const CANONICAL_ORIGIN = `https://${DOMAIN}`;
 
+/**
+ * WHO RUNS THE BUSINESS, in ONE place (M7, 16 Dec 2026): the proprietor's name as on the GST registration (owner, 28 Oct). Every public page that names the proprietor or the company (Contact, the footer, and the Terms, Privacy,
+ * Acceptable use and Refunds texts through the {proprietor} and {business_description} tokens) reads it from here, so the day the private limited company is formed one change updates them all.
+ */
+export const PROPRIETOR = "SODANAPALLI GOWTHAM REDDY";
+const TRADE_NAME = "Stack19";
+
 export const BUSINESS = {
   /** The trading name; the product is called the same (design/brand.ts). */
-  name: "Stack19",
-  proprietor: "SODANAPALLI GOWTHAM REDDY", // the name as on the GST registration (owner, 28 Oct)
+  name: TRADE_NAME,
+  proprietor: PROPRIETOR,
   /** How the business is described in the legal texts. */
   /** The town and PIN as on the GST registration (owner, 28 Oct): no street address is published for now. */
   address: "Ananthapuramu, Andhra Pradesh 515001, India",
-  description: "a sole proprietorship of SODANAPALLI GOWTHAM REDDY, Ananthapuramu, Andhra Pradesh 515001, India, registered for GST (trade name Stack19)",
+  description: `a sole proprietorship of ${PROPRIETOR}, Ananthapuramu, Andhra Pradesh 515001, India, registered for GST (trade name ${TRADE_NAME})`,
 } as const;
 
 /**
@@ -24,7 +31,7 @@ export const BUSINESS = {
  * them is changed by the owner's D13 request). The contact page draws a row only for a value that is set, so nothing is invented and nothing is drawn empty.
  */
 export const CONTACT_FACTS: { legalName: string; udyamAddress: string | null; phone: string | null } = {
-  legalName: "SODANAPALLI GOWTHAM REDDY, proprietor of Stack19",
+  legalName: `${PROPRIETOR}, proprietor of ${TRADE_NAME}`,
   udyamAddress: null,
   phone: null,
 };
@@ -60,6 +67,29 @@ export const ADDRESSES: Record<AddressKey, string> = {
 
 /** Where a security researcher or a customer reports a weakness (the Security page and /.well-known/security.txt). Not one of the contact page's addresses: it is only for reports. The owner makes the alias (security-report.md, "Needs owner"). */
 export const SECURITY_ADDRESS = `security@${DOMAIN}`;
+
+/**
+ * The business facts the public pages show (M4, M5, 16 Dec 2026): the support address (support@ everywhere on the public pages), the support hours and the reply time, the GSTIN, and the Grievance Officer's name, e-mail and reply
+ * time. A fact that is `null` is NOT KNOWN yet: its line is simply not drawn (no placeholder on screen). The owner supplies them; fill them in here and the /contact block, the footer line and the /help link show them.
+ */
+export type BusinessFacts = {
+  supportEmail: string;
+  /** e.g. "Monday to Saturday, 10 am to 6 pm" (English; shown as given) */
+  supportHours: string | null;
+  /** e.g. "within 1 working day" */
+  replyTime: string | null;
+  gstin: string | null;
+  grievanceOfficer: { name: string | null; email: string | null; replyTime: string | null };
+};
+export const BUSINESS_FACTS: BusinessFacts = {
+  supportEmail: ADDRESSES.support,
+  supportHours: null,
+  replyTime: null,
+  gstin: null,
+  grievanceOfficer: { name: null, email: null, replyTime: null },
+};
+/** Is any Grievance Officer fact known? (The block is drawn only then.) */
+export const grievanceKnown = (f: BusinessFacts = BUSINESS_FACTS): boolean => f.grievanceOfficer.name !== null || f.grievanceOfficer.email !== null || f.grievanceOfficer.replyTime !== null;
 
 /** The Grievance Officer named in the Privacy Policy (DPDP Act 2023). */
 export const GRIEVANCE_OFFICER = { name: BUSINESS.proprietor, email: ADDRESSES.privacy } as const;
