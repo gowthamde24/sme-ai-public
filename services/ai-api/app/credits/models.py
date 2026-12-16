@@ -300,3 +300,13 @@ class AdminTopupRowOut(_Out):
 
 class AdminTopupsOut(_Out):
     items: list[AdminTopupRowOut]
+
+
+class ReleaseIn(_Out):
+    reason_code: ReasonCode
+    reason_text: str = Field(min_length=3, max_length=300)
+
+
+class ReleaseOut(_Out):
+    released: bool
+    order_id: str

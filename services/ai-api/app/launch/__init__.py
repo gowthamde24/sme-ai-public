@@ -72,15 +72,15 @@ def signup_settings(db: dict[str, Any]) -> dict[str, Any]:
 
 
 class SignupSettingsIn(_In):
-    """PUT /v1/admin/launch/signup-settings: only the fields sent are changed. The bounds are the tables' own CHECKs. `open` is not here: the LAUNCH button is the only way to open or close sign-up."""
+    """PUT /v1/admin/launch/signup-settings: only the fields sent are changed. The bounds are business limits (16 Dec 2026): a free start up to Rs 500, daily caps up to 5,000. `open` is not here: the LAUNCH button is the only way to open or close sign-up."""
 
     confirm: str = Field(max_length=30)
     reason: str = Field(min_length=3, max_length=300)
     phone_required: bool | None = None
-    free_start_paise: int | None = Field(default=None, ge=0, le=100_000_000)
-    email_only_paise: int | None = Field(default=None, ge=0, le=100_000)
-    free_start_daily_cap: int | None = Field(default=None, ge=0, le=100_000)
-    email_only_daily_cap: int | None = Field(default=None, ge=0, le=100_000)
+    free_start_paise: int | None = Field(default=None, ge=0, le=50_000)
+    email_only_paise: int | None = Field(default=None, ge=0, le=50_000)
+    free_start_daily_cap: int | None = Field(default=None, ge=0, le=5_000)
+    email_only_daily_cap: int | None = Field(default=None, ge=0, le=5_000)
 
 
 class LaunchService:

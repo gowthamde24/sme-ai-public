@@ -103,24 +103,32 @@ def _refund_events(data: object) -> list[ProviderEvent]:
 
 
 def _refund_id(idempotency_key: str) -> str:
-    """The refund id we send: our idempotency key cleaned to Cashfree's characters (at most 40)."""
-    return re.sub(r"[^A-Za-z0-9_-]", "", idempotency_key)[:40] or hashlib.sha256(idempotency_key.encode()).hexdigest()[:32]
+    """The refund id we send: derived from a hash of the WHOLE idempotency key, so two different keys can never share a Cashfree refund id (cutting the key to 40 characters could), the same key always gives the same id,
+    and it fits Cashfree's limits (3 to 40 characters, letters and digits): 'r' + 38 hex characters."""
+    return "r" + hashlib.sha256(idempotency_key.encode()).hexdigest()[:38]
+
+
+# Cashfree's refund_status words (Create/Get Refund, API 2023-08-01 and the dashboard's own words): SUCCESS is the only done; these mean "nothing will go" (the balance comes back); these mean "accepted, not final"
+_REFUND_DONE = frozenset({"SUCCESS"})
+_REFUND_FAILED = frozenset({"FAILED", "CANCELLED", "REJECTED"})
+_REFUND_PENDING = frozenset({"PENDING", "ONHOLD", "PENDING_APPROVAL", "QUEUED", "INITIATED", "PROCESSING"})
 
 
 def _refund_state(doc: object) -> RefundState | None:
-    """Cashfree's refund object as a state: SUCCESS is done; FAILED and CANCELLED are failed; everything else (PENDING, ONHOLD, a missing or new word) is pending, never done: no credit note until SUCCESS."""
+    """Cashfree's refund object as a state: SUCCESS is done; FAILED, CANCELLED and REJECTED are failed; PENDING, ONHOLD and PENDING_APPROVAL (and the other words of Cashfree's lifecycle) are pending, never done: no
+    credit note until SUCCESS. A word we do not know, or no word at all, is NOT guessed: it is unclear (None), the refund stays for a person (the staff can release one Cashfree never saw)."""
     if not isinstance(doc, dict):
         return None
     status = str(doc.get("refund_status") or "").upper()
     rid = doc.get("cf_refund_id") or doc.get("refund_id")
-    ref = str(rid) if isinstance(rid, str | int) and re.fullmatch(r"[A-Za-z0-9_-]{1,64}", str(rid)) else None
-    if not status and ref is None:
-        return None   # not a refund object at all: unclear
-    if status == "SUCCESS":
+    ref = str(rid) if isinstance(rid, str | int) and re.fullmatch(r"[A-Za-z0-9_-]{3,64}", str(rid)) else None
+    if status in _REFUND_DONE:
         return RefundState("done", ref)
-    if status in ("FAILED", "CANCELLED"):
+    if status in _REFUND_FAILED:
         return RefundState("failed", ref)
-    return RefundState("pending", ref)
+    if status in _REFUND_PENDING:
+        return RefundState("pending", ref)
+    return None
 
 
 class CashfreeBilling:
@@ -321,6 +329,21 @@ class CashfreeBilling:
         if code != 200:
             return None
         return _refund_state(doc)
+
+    def refund_exists(self, payment_id: str, idempotency_key: str) -> bool | None:
+        """Does Cashfree know the refund made with this key? True (it answers the refund), False (it answers 404: it never saw it, so no money went for it), None (it cannot be told: unreachable, an error, anything else)."""
+        found = _REF.match(payment_id)
+        if found is None:
+            return None
+        try:
+            code, _doc = self._send("GET", f"/orders/{found.group(1)}/refunds/{_refund_id(idempotency_key)}")
+        except NotSupportedError:
+            return None
+        if code == 200:
+            return True
+        if code == 404:
+            return False
+        return None
 
     # ------------------------------------------------------------------ the rest of the interface
     def create_subscription(self, request: CreateSubscription) -> ProviderSubscription:

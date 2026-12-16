@@ -122,7 +122,7 @@ $$
 declare v_staff admin.staff; g privacy.public_grievances; v_now timestamptz := app.outbox_now(); v_note text := nullif(btrim(coalesce(p_note, '')), '');
 begin
   v_staff := admin.staff_check(array['owner', 'support']);
-  if p_status is null or p_status not in ('acknowledged', 'in_progress', 'resolved', 'rejected') or char_length(coalesce(v_note, '')) > 1000
+  if p_status is null or p_status not in ('acknowledged', 'in_progress', 'resolved', 'rejected') or (v_note is not null and char_length(v_note) not between 3 and 300)
      or (p_status in ('resolved', 'rejected') and v_note is null) or (v_note is not null and not app.text_is_clean(v_note)) then
     raise exception 'invalid input' using errcode = '22023';
   end if;

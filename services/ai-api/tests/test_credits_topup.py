@@ -160,7 +160,7 @@ class Ledger(FakeRepo):
                         "total_paise": o["total"], "added_paise": o["base"], "invoice_number": o["invoice"], "refunded": any(r["status"] == "done" for _, r in mine), "refund_status": best["status"] if best else None,
                         "unused_paise": unused, "refundable_paise": 0 if blocked or unused <= 0 else (o["total"] * unused + o["base"] // 2) // o["base"],
                         "credit_note_number": "C19-2627-000001" if best and best["status"] == "done" else None,
-                        "settle": {"refund_id": pending[1]["doc"]["refund_id"], "payment_ref": pending[1]["doc"]["payment_ref"], "key": pending[0]} if pending else None})
+                        "settle": {"refund_id": pending[1]["doc"]["refund_id"], "payment_ref": pending[1]["doc"]["payment_ref"], "key": pending[0], "created_at": getattr(self, "settle_created", "2026-11-24T10:00:00+00:00")} if pending else None})
         return out[:limit]
 
     def refund_finish(self, token: str, refund_id: str, ok: bool, provider_ref: str | None) -> dict[str, Any]:

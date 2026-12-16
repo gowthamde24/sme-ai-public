@@ -5981,6 +5981,18 @@
       "extras": []
     },
     {
+      "code": "refund_known_at_provider",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "credits"
+      ],
+      "default_message": "",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "refund_not_a_topup",
       "statuses": [
         404
@@ -5993,6 +6005,18 @@
       "extras": []
     },
     {
+      "code": "refund_not_pending",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "credits"
+      ],
+      "default_message": "This top-up has no pending refund to release.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "refund_nothing_unused",
       "statuses": [
         409
@@ -6001,6 +6025,18 @@
         "credits"
       ],
       "default_message": "Nothing is left to refund: the balance from that top-up was used.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "refund_too_new",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "credits"
+      ],
+      "default_message": "This refund is less than an hour old. Wait: the payment provider may just not show it yet.",
       "wait": false,
       "extras": []
     },

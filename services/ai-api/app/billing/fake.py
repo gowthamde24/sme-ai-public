@@ -112,6 +112,9 @@ class FakeBillingProvider:
         found = self._refund_by_key.get(idempotency_key)
         return RefundState("done", found) if found is not None else None
 
+    def refund_exists(self, payment_id: str, idempotency_key: str) -> bool | None:
+        return idempotency_key in self._refund_by_key
+
     def change_plan(self, reference: str, price_paise: int | None) -> None:
         sub = self._subs.get(reference)
         if sub is not None and sub.cancelled_at is None:

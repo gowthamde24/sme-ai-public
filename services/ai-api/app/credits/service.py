@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import logging
 import uuid
+from datetime import UTC, datetime
 from typing import Any, Literal, Protocol
 
 from app.admin.service import ERRORS as ADMIN_ERRORS
@@ -23,6 +24,7 @@ from app.credits.models import (
     InvoiceDetailOut,
     RefundIn,
     RefundOut,
+    ReleaseOut,
     StatementOut,
     StatementRowOut,
     TopupConfirmOut,
@@ -65,6 +67,18 @@ class TopupOrderUnknownError(Exception):
 
 class RefundUnconfirmedError(Exception):
     """The provider was asked for the refund but the answer is unknown: the refund stays `pending` (the unused balance is already taken out) for a person to settle with the provider."""
+
+
+class RefundKnownError(Exception):
+    """The provider knows this refund (it may still complete or already did): it is not released by hand."""
+
+
+class RefundTooNewError(Exception):
+    """The refund is less than an hour old: the provider may simply not show it yet."""
+
+
+class RefundNotPendingError(Exception):
+    """This top-up has no pending refund to release."""
 
 
 class RefundDeclinedError(Exception):
@@ -303,6 +317,30 @@ class CreditsService:
             refund_id=str(begun["refund_id"]), status="pending", refund_paise=int(begun["refund_paise"]), refund_text=inr(int(begun["refund_paise"])), unused_paise=int(begun["credits_reversed_paise"]),
             gst_paise=int(begun["gst_refund_paise"]), credit_note_number=None, replayed=replayed,
         )
+
+    def release_refund(self, token: str, tenant_id: uuid.UUID, order_id: str) -> ReleaseOut:
+        """The way out of a refund the provider NEVER SAW (the API died between taking the balance out and asking, or the request never arrived): after an hour, when the provider itself answers "I do not know this refund"
+        (a 404 on our own refund id), the unused balance goes back and the refund is closed as failed, so the top-up can be refunded again. Never while the provider knows the refund (it may still pay out), never while
+        it cannot be asked (then the answer is unconfirmed): money must not be handed back while it may have left."""
+        row = next((r for r in self._repo.topups_list(token, tenant_id, 50) if str(r.get("order_id")) == order_id), None)
+        settle = row.get("settle") if isinstance(row, dict) else None
+        if not isinstance(settle, dict):
+            raise RefundNotPendingError(order_id)
+        created = settle.get("created_at")
+        try:
+            made = datetime.fromisoformat(str(created).replace("Z", "+00:00"))
+        except ValueError:
+            made = None
+        if made is None or (datetime.now(UTC) - made).total_seconds() < 3600:
+            raise RefundTooNewError(order_id)
+        known = self._provider().refund_exists(str(settle["payment_ref"]), str(settle["key"]))
+        if known is True:
+            raise RefundKnownError(order_id)
+        if known is None:
+            raise RefundUnconfirmedError(str(settle["refund_id"]))
+        self._repo.refund_finish(token, str(settle["refund_id"]), False, None)
+        logger.warning("a refund the provider never saw was released by staff")
+        return ReleaseOut(released=True, order_id=order_id)
 
     def topups(self, token: str, tenant_id: uuid.UUID, limit: int) -> AdminTopupsOut:
         """A business's top-ups for the staff refund screen. A refund the provider has not finished is asked about first (by our own refund id) and settled when it is SUCCESS (credit note) or FAILED/CANCELLED
