@@ -43,7 +43,8 @@ export function parseSubprocessors(json: unknown): Subprocessors {
     draft: x.wording === "draft",
     items: list(x.subprocessors, "subprocessors", 50).map((row) => {
       const r = rec(row, "subprocessor");
-      return { id: word(r.id, "id"), name: str(r.name, "name", 80), purpose: str(r.purpose, "purpose", 300), country: str(r.country, "country", 80), data: str(r.data, "data", 300), link: https(r.link, "link") };
+      // generous limits: one row too long must never blank the whole list on the public Privacy notice (16 Dec 2026: Meta's name grew to 84 and its purpose to 318, and the page said "could not be loaded")
+      return { id: word(r.id, "id"), name: str(r.name, "name", 160), purpose: str(r.purpose, "purpose", 800), country: str(r.country, "country", 160), data: str(r.data, "data", 800), link: https(r.link, "link") };
     }),
   };
 }

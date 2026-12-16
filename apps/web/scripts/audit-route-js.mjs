@@ -3,7 +3,7 @@
 // page_client-reference-manifest.js); this is the very list Next puts in the page as <script src>, so the sum matches what a phone downloads (checked against a throttled browser run: within 3%). Each file is gzipped at
 // level 9 (the way scripts/audit-budget.mjs and the Stage 0 baseline were measured). The Office is plain DOM and CSS since job CJ (no three.js anywhere: scripts/audit-3d.mjs), so its page is measured like any other. Nothing for it is lazy-loaded with next/dynamic.
 //
-// Budgets: scripts/budget.json "routeJs". An explicit entry for a route wins; otherwise a public route (no /app prefix) is held to `public`, a signed-in route to `app`. Over its budget, exit 1.
+// Budgets: scripts/budget.json "routeJs". An explicit entry for a route wins; otherwise a signed-in route (/app) is held to `app`, a staff console route (/staff) to `staff`, any other to `public`. Over its budget, exit 1.
 // Change a number only with a reason in the commit (a route that grew on purpose); the owner approves a raise of a ceiling.
 //   node scripts/audit-route-js.mjs            # check
 //   node scripts/audit-route-js.mjs --all      # print every route, not just the largest and the over-budget ones
