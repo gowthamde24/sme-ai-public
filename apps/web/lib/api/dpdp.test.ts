@@ -59,6 +59,17 @@ describe("the companies that process data", () => {
   });
 });
 
+describe("the API's own list file always parses (16 Dec 2026: one long Meta row blanked the public Privacy notice)", () => {
+  it("services/ai-api/app/dpdp/data/subprocessors.json, every row kept", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const file = JSON.parse(readFileSync(join(__dirname, "../../../../services/ai-api/app/dpdp/data/subprocessors.json"), "utf8")) as { subprocessors: unknown[] };
+    const parsed = parseSubprocessors(file);
+    expect(parsed.items).toHaveLength(file.subprocessors.length);
+    expect(parsed.items.map((p) => p.id)).toContain("meta_whatsapp");
+  });
+});
+
 describe("the person's consents", () => {
   it("reads the marketing state with its history (newest first) and ignores the service line, which cannot be switched here", async () => {
     apiRequest.mockResolvedValue(CONSENTS);
