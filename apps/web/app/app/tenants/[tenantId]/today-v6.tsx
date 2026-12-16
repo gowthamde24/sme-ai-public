@@ -17,6 +17,7 @@ import { SampleChip } from "@/components/v2/app/jobs/SampleChip";
 import { readJobsToday } from "@/lib/api/jobs";
 import { festivalHint } from "@/lib/jobs/festival";
 import { readMorning, readMorningSteps } from "@/lib/api/morning-steps";
+import { readBalance } from "@/lib/balance/source";
 import { getProfile } from "@/lib/api/profile";
 import { businessLanguage } from "@/lib/assistant/business-language";
 import { endDemoCallAction, startDemoCallAction } from "./demo-call-actions";
@@ -104,6 +105,8 @@ export function startV6({ token, tenantId, userId = "", role, lang, shop, userNa
   // the morning part of Today (C1's today-morning.md): read with the rest, drawn only when the API has it (an older API answers nothing: the page is as it was)
   const morningNode = early(
     readMorning(token, tenantId)
+      // a billing-exempt workspace (plan early_access; Release 2) is never asked to pay: no credits note, no credits line (asked only when the morning has one)
+      .then(async (m) => (m && (m.credits !== null || m.headsUp.some((h) => h.kind === "credits_low")) && (await readBalance(token, tenantId).catch(() => null))?.exempt ? { ...m, credits: null, headsUp: m.headsUp.filter((h) => h.kind !== "credits_low") } : m))
       .then((m): ReactNode => (m ? <MorningSection morning={m} words={words} base={base} lang={lang} /> : null))
       .catch((e) => (e instanceof ApiAuthError ? Promise.reject(e) : null)),
   );
