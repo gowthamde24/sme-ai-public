@@ -167,7 +167,7 @@ def test_a_viewer_gets_the_frame_of_the_overview_and_nothing_else() -> None:
     assert got.status_code == 200
     body = got.json()
     assert body["role"] == "viewer" and body["kpis"] is None and body["health"] is None and body["businesses"] == [] and body["support_queue"] is None and body["costs_this_month"] is None
-    assert body["badges"] == {"businesses": 0, "support_open": 0, "health_issues": 0, "compliance_open": 0, "alerts_open": 0}
+    assert body["badges"] == {"businesses": 0, "support_open": 0, "health_issues": 0, "compliance_open": 0, "alerts_open": 0, "worker_stopped": False}
 
 
 class Inbox(FakePlus):
@@ -379,8 +379,26 @@ def test_the_overview_badges_count_the_alerts_nobody_acknowledged_and_never_fail
                 raise self.alerts
             return {"items": self.alerts}
 
-    assert AdminService(Repo([{"acknowledged": False}, {"acknowledged": True}, {"acknowledged": False}]))._alerts_open("t") == 2  # type: ignore[arg-type]
-    assert AdminService(Repo(RepositoryError("x")))._alerts_open("t") == 0  # type: ignore[arg-type]
+    assert AdminService(Repo([{"acknowledged": False}, {"acknowledged": True}, {"acknowledged": False}]))._alerts_read("t") == (2, None)  # type: ignore[arg-type]
+    assert AdminService(Repo(RepositoryError("x")))._alerts_read("t") == (0, None)  # type: ignore[arg-type]
+
+
+def test_a_stopped_worker_stays_on_the_top_bar_even_when_its_alert_was_acknowledged() -> None:
+    """16 Dec 2026: the worker cannot warn about its own death, so the Overview says it: badges.worker_stopped and a health component `worker` (down)."""
+    from app.admin.service import AdminService
+
+    stale = {"kind": "worker_stale", "acknowledged": True, "detail": "The worker last reported 42 minutes ago (it reports every 60 seconds)."}
+
+    class Repo:
+        def me(self, token: str) -> dict[str, Any]:
+            return {"staff_id": str(uuid.UUID(int=9)), "name": "Sia", "role": "owner", "second_factor": True, "session_idle_limit_minutes": 30}
+
+        def alerts_list(self, token: str, include_acknowledged: bool) -> dict[str, Any]:
+            return {"items": [stale, {"kind": "quiet_line", "acknowledged": False}]}
+
+    svc = AdminService(Repo())  # type: ignore[arg-type]
+    open_n, found = svc._alerts_read("t")
+    assert open_n == 1 and found is stale
 
 
 def test_promo_codes_staff_routes_pass_the_words_and_turn_the_database_refusals_into_plain_answers() -> None:
