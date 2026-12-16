@@ -20,7 +20,7 @@ Staff (owner, support, finance read; owner changes). Every change is one staff-l
 Show "Real outbound is ON" only when `mode == "live"` and `live_confirmed` and `outbound_real` and not `paused`; otherwise say why not (a sentence per switch).
 
 ## `POST /v1/admin/telephony/outbound/pause`  (owner staff only)
-Body `{paused: true|false, reason: "3 to 300 chars"}` -> `{paused}`. While paused, every REAL outbound call is refused with the closed word `outbound_paused_by_staff` (call row, Calls list: "Not called: Stack19 has paused outgoing calls for now"). Test calls to the owner's own phone in sandbox mode are not affected. Errors: 422 `validation_error` (reason too short, bad type), 403 not the owner, 401.
+Body `{paused: true|false, reason: "3 to 300 chars"}` -> `{paused}`. While paused, every REAL outbound call is refused with the closed word `outbound_paused_by_staff` (call row, Calls list: "Not called: outgoing calls are paused for now"). Test calls to the owner's own phone in sandbox mode are not affected. Errors: 422 `validation_error` (reason too short, bad type), 403 not the owner, 401.
 
 ## `PUT /v1/admin/telephony/outbound/limits`  (owner staff only)
 Body `{daily_cap_default: 1..10000 | null, reason}` -> `{daily_cap_default}`. The most outbound calls ONE workspace may place per India day (refused calls are not counted); at the limit the gate refuses with the closed word `daily_cap` ("Not called: this workspace has reached its limit of calls for today"). `null` removes the platform cap. Default 20 at launch week.
