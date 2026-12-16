@@ -80,8 +80,8 @@ def test_pause_and_the_cap_need_a_reason_and_are_staff_only() -> None:
     for bad in (0, -1, 10001):
         assert client.put("/v1/admin/telephony/outbound/limits", json={"daily_cap_default": bad, "reason": "valid reason"}, headers=auth("a_owner")).status_code == 422, bad
     repo.staff = False
-    for call in (lambda: client.get("/v1/admin/telephony/outbound", headers=auth("a_owner")), lambda: client.post("/v1/admin/telephony/outbound/pause", json={"paused": False, "reason": "valid reason"}, headers=auth("a_owner"))):
-        assert call().status_code == 403
+    assert client.get("/v1/admin/telephony/outbound", headers=auth("a_owner")).status_code == 403
+    assert client.post("/v1/admin/telephony/outbound/pause", json={"paused": False, "reason": "valid reason"}, headers=auth("a_owner")).status_code == 403
     assert client.post("/v1/admin/telephony/outbound/pause", json={"paused": True, "reason": "valid reason"}).status_code == 401
 
 
