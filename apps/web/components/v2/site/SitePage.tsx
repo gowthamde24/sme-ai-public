@@ -31,19 +31,19 @@ export function SitePage({ lang, target, actions, launched = false }: { /** the 
   if (target.kind === "home") body = <HomePage t={t} lang={lang} waitlist={actions.waitlist} start={start} />;
   else if (target.kind === "pack") {
     const pack = packBySlug(target.slug);
-    body = pack ? <PackPage pack={pack} t={t} lang={lang} actions={{ quoteChat: actions.quoteChat, chatAvailable: actions.chatAvailable, waitlist: actions.waitlist }} /> : null;
+    body = pack ? <PackPage pack={pack} t={t} lang={lang} signup={start} actions={{ quoteChat: actions.quoteChat, chatAvailable: actions.chatAvailable, waitlist: actions.waitlist }} /> : null;
   } else if (target.kind === "article") body = <HelpArticlePage t={t} p={p} lang={lang} slug={target.slug} />;
   else if (target.page === "pricing") body = <PricingPublic t={t} p={p} lang={lang} launched={launched} />;
   else if (target.page === "how-it-works") body = <HowPage t={t} lang={lang} />;
   else if (target.page === "security") body = <SecurityPage t={t} lang={lang} />;
-  else if (target.page === "contact") body = <ContactPage t={t} lang={lang} chatAvailable={actions.chatAvailable} action={actions.contactChat} waitlist={actions.waitlist} />;
+  else if (target.page === "contact") body = <ContactPage t={t} lang={lang} chatAvailable={actions.chatAvailable} action={actions.contactChat} waitlist={start ? undefined : actions.waitlist} />;
   else if (target.page === "status") body = <StatusPublic p={p} health={actions.health} />;
   else if (target.page === "acceptable-use") body = <RulesPage t={t} p={p} kind="aup" />;
   else if (target.page === "refunds") body = <RulesPage t={t} p={p} kind="refund" />;
   else if (target.page === "talk-to-us") body = <TalkPage t={t} p={p} lang={lang} action={actions.talk} />;
   else body = <HelpCenter t={t} p={p} lang={lang} />;
   return (
-    <SiteShell lang={lang} t={t} target={target}>
+    <SiteShell lang={lang} t={t} target={target} start={start}>
       {body}
     </SiteShell>
   );

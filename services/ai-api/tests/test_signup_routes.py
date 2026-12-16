@@ -226,3 +226,13 @@ def test_the_whatsapp_sender_posts_an_authentication_template_and_keeps_the_code
     with pytest.raises(PhoneCodeUnavailable) as err:
         sender.send("+919848012345", "123456")
     assert "123456" not in str(err.value) and "9848012345" not in str(err.value)
+
+
+def test_the_claim_is_never_limited_by_the_address_of_the_web_server() -> None:
+    """16 Dec 2026: the web calls the claim from its own server, so the address the API sees is one for every customer; it must not reach the database's per-address limit (the fourth customer of an hour would be refused)."""
+    client, repo, _ = world()
+    url = f"/v1/tenants/{TENANT_A.id}/billing/trial-claim"
+    for _ in range(5):
+        assert client.post(url, headers={**auth("a_owner"), "X-Forwarded-For": "203.0.113.9"}).status_code == 200
+    claims = [c for c in repo.calls if c[0] == "claim"]
+    assert len(claims) == 5 and all(c[1][1] is None for c in claims)

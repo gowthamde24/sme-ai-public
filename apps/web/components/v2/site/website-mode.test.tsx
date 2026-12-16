@@ -94,11 +94,11 @@ describe("website mode: the public pages (job DQ)", () => {
     }
   });
 
-  it("the home page (landing v9) has no form: its early-access buttons go to the closing card, which writes to hello@", () => {
+  it("the home page (landing v9) has no form: its early-access buttons go to the closing card, which writes to support@ (M4, 16 Dec 2026: one address for help)", () => {
     const html = render("en", { kind: "home" });
     expect(html).not.toContain('id="demo"');
     expect(hrefs(html)).toContain("#early-access");
-    expect(hrefs(html).some((h) => h.startsWith("mailto:hello@"))).toBe(true);
+    expect(hrefs(html).some((h) => h.startsWith("mailto:support@"))).toBe(true);
   });
 
   // one test per language (the check of every page in five languages in ONE test took over the 3 s limit of the slow-test gate)

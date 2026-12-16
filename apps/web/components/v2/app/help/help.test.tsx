@@ -9,6 +9,7 @@ import { appT } from "@/i18n/app";
 import { LANGS } from "@/i18n/lang";
 
 import { HelpGuide, HelpIndex } from "./HelpScreens";
+import { ConnectHelpLinks } from "./ConnectHelpLinks";
 import { HelpButton } from "./HelpButton";
 import { HelpTip } from "./HelpTip";
 import { GUIDES, GUIDE_IDS, TIP_LINES, TIP_SCREENS, guideOf, isGuideId, nextGuide } from "./guides";
@@ -18,11 +19,17 @@ const BASE = "/app/tenants/22222222-2222-2222-2222-222222222222";
 const dict = app as Record<string, { en: string; te: string; humanOnly?: boolean }>;
 
 describe("the Help guides (job BT)", () => {
-  it("has the eight guides of the brief, each with a title, a summary, four steps and a button label in the string store", () => {
-    expect(GUIDE_IDS).toEqual(["today", "approve", "visits", "catalogue", "outbox", "agent", "voice", "privacy"]);
+  it("has the eight guides of the brief and the two connect guides (16 Dec 2026), each with a title, a summary, four steps and a button label in the string store", () => {
+    expect(GUIDE_IDS).toEqual(["today", "approve", "visits", "catalogue", "outbox", "agent", "voice", "privacy", "whatsapp", "meta-ads"]);
     for (const g of GUIDES) {
       for (const k of ["t", "s", "go", ...Array.from({ length: g.steps }, (_, i) => String(i + 1))]) expect(dict[`help.guide.${g.id}.${k}`], `${g.id}.${k}`).toBeTruthy();
       expect(dict[`help.guide.${g.id}.${g.steps + 1}`], `${g.id} has more steps than it says`).toBeUndefined();
+      // "Before you start", "When it works" and "If it does not work": exactly the lines the guide says it has
+      for (const [part, n] of [["need", g.need ?? 0], ["fix", g.fix ?? 0]] as const) {
+        for (let i = 1; i <= n; i++) expect(dict[`help.guide.${g.id}.${part}.${i}`], `${g.id}.${part}.${i}`).toBeTruthy();
+        expect(dict[`help.guide.${g.id}.${part}.${n + 1}`], `${g.id} has more ${part} lines than it says`).toBeUndefined();
+      }
+      expect(Boolean(dict[`help.guide.${g.id}.ok`]), `${g.id}.ok`).toBe(g.ok === true);
     }
   });
   it("keeps what was sent, what is blocked, consent and erasure in English in every language (the rule for those words)", () => {
@@ -39,7 +46,8 @@ describe("the Help guides (job BT)", () => {
   });
   it("walks the guides in a ring", () => {
     expect(nextGuide("today").id).toBe("approve");
-    expect(nextGuide("privacy").id).toBe("today");
+    expect(nextGuide("privacy").id).toBe("whatsapp");
+    expect(nextGuide("meta-ads").id).toBe("today");
     expect(isGuideId("nope")).toBe(false);
   });
 });
@@ -50,9 +58,9 @@ describe("the Help screens", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Help" })).toBeInTheDocument();
     const list = screen.getByRole("list", { name: "Guides" });
     const links = within(list).getAllByRole("link");
-    expect(links).toHaveLength(8);
+    expect(links).toHaveLength(10);
     expect(links.map((a) => a.getAttribute("href"))).toEqual(GUIDE_IDS.map((id) => `${BASE}/help/${id}`));
-    expect(list.querySelectorAll("[data-orb]").length).toBe(8);
+    expect(list.querySelectorAll("[data-orb]").length).toBe(10);
   });
   it("a guide has numbered steps, a button to its screen for a role that has it, and the next guide", () => {
     render(<HelpGuide id="visits" t={appT("en")} base={BASE} lang="en" role="sales" />);
@@ -73,13 +81,53 @@ describe("the Help screens", () => {
       for (const g of GUIDES) {
         const html = renderToStaticMarkup(<HelpGuide id={g.id} t={t} base={BASE} lang={lang} role="owner" />);
         expect(html, g.id).not.toMatch(/help\.guide\./);
-        expect((html.match(/<li/g) ?? []).length, g.id).toBe(g.steps);
+        expect((html.match(/<li/g) ?? []).length, g.id).toBe(g.steps + (g.need ?? 0) + (g.fix ?? 0));
         const note = html.includes(t("help.english"));
         expect(note, `${lang}/${g.id}`).toBe(g.englishOnly && lang !== "en");
         if (lang !== "en" && !g.englishOnly) expect(html, `${lang}/${g.id}`).toMatch({ te: /[ఀ-౿]/, hi: /[ऀ-ॿ]/, kn: /[ಀ-೿]/ }[lang as "te" | "hi" | "kn"]);
       }
     });
   }
+});
+
+describe("how to connect WhatsApp and Facebook lead ads (16 Dec 2026: only what is true today)", () => {
+  it("each connect guide says what you need, the steps, what you see when it works and what to do when it does not; its button opens the tool in Connectors", () => {
+    render(<HelpGuide id="whatsapp" t={appT("en")} base={BASE} lang="en" role="owner" />);
+    expect(screen.getByRole("heading", { level: 1, name: "Connect your WhatsApp number" })).toBeInTheDocument();
+    expect(within(document.querySelector('[data-part="help-need"]') as HTMLElement).getAllByRole("listitem")).toHaveLength(4);
+    expect(document.querySelector('[data-part="help-ok"]')).toHaveTextContent("is connected");
+    expect(within(document.querySelector('[data-part="help-fix"]') as HTMLElement).getAllByRole("listitem")).toHaveLength(5);
+    expect(document.querySelector('[data-part="help-fix"]')).toHaveTextContent("WhatsApp connect is being set up"); // the button is not live yet: the guide says so and gives the manual way
+    expect(screen.getByRole("link", { name: /Open Connectors/ })).toHaveAttribute("href", `${BASE}/lead-sources?tool=whatsapp`);
+  });
+  it("the Facebook guide gives the working door today (an automation tool and the address) and says direct connect is coming soon; Instagram messages are not connected", () => {
+    render(<HelpGuide id="meta-ads" t={appT("en")} base={BASE} lang="en" role="admin" />);
+    const text = document.body.textContent ?? "";
+    expect(text).toMatch(/coming soon/);
+    expect(text).toMatch(/Address for other tools/);
+    expect(text).toMatch(/Zapier, Make or Pabbly/);
+    expect(text).toMatch(/not ticked for them/);
+    expect(text).toMatch(/Instagram messages \(DMs\) are not connected/);
+    expect(text).not.toMatch(/Continue with Facebook/); // the direct connect is not live: never told to press it
+    expect(screen.getByRole("link", { name: /Open Connectors/ })).toHaveAttribute("href", `${BASE}/lead-sources?tool=form`);
+  });
+  it("a sales member can read them but gets no button (Connectors is the owner's and admin's)", () => {
+    render(<HelpGuide id="meta-ads" t={appT("en")} base={BASE} lang="en" role="sales" />);
+    expect(screen.queryByRole("link", { name: /Open Connectors/ })).toBeNull();
+  });
+  it("name the product as {brand}, never spelled out, and Kannada uses ಕಾಲ್ / ಲೀಡ್ಸ್, never ಕರೆ", () => {
+    for (const [k, v] of Object.entries(app as Record<string, { en: string; te: string; hi: string; kn: string }>)) {
+      if (!k.startsWith("help.guide.whatsapp.") && !k.startsWith("help.guide.meta-ads.")) continue;
+      for (const l of ["en", "te", "hi", "kn"] as const) expect(v[l], `${k}:${l}`).not.toMatch(/Stack19|\d\s?%/);
+      expect(v.kn, k).not.toMatch(/ಕರೆ/);
+    }
+  });
+  it("Connectors links to both guides, in the person's language (plain server markup)", () => {
+    render(<ConnectHelpLinks lang="te" base={BASE} />);
+    const part = document.querySelector('[data-part="connect-help"]') as HTMLElement;
+    expect(within(part).getByRole("link", { name: dict["help.guide.whatsapp.t"].te })).toHaveAttribute("href", `${BASE}/help/whatsapp`);
+    expect(within(part).getByRole("link", { name: dict["help.guide.meta-ads.t"].te })).toHaveAttribute("href", `${BASE}/help/meta-ads`);
+  });
 });
 
 describe("the '?' of a screen, in the top bar", () => {

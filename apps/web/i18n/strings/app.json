@@ -7815,7 +7815,7 @@
   "en": "{assistant} sends routine replies by itself. Anything about money, complaints or calls waits for you.",
   "te": "{assistant} రొటీన్ జవాబులు తనే పంపుతుంది. డబ్బు, కంప్లైంట్స్ లేదా కాల్స్ గురించి ఏదైనా మీ కోసం ఆగుతుంది.",
   "hi": "{assistant} आम जवाब अपने आप भेजती है। पैसे, शिकायत या कॉल से जुड़ी हर बात आपके लिए रुकी रहती है।",
-  "kn": "{assistant} ರೂಟೀನ್ ಉತ್ತರಗಳನ್ನು ತಾನಾಗಿ ಕಳುಹಿಸುತ್ತದೆ. ಹಣ, ದೂರು ಅಥವಾ ಕರೆಗಳ ಬಗ್ಗೆ ಏನಿದ್ದರೂ ನಿಮಗಾಗಿ ಕಾಯುತ್ತದೆ.",
+  "kn": "{assistant} ರೂಟೀನ್ ಉತ್ತರಗಳನ್ನು ತಾನಾಗಿ ಕಳುಹಿಸುತ್ತದೆ. ಹಣ, ದೂರು ಅಥವಾ ಕಾಲ್ಸ್‌ನ ಬಗ್ಗೆ ಏನಿದ್ದರೂ ನಿಮಗಾಗಿ ಕಾಯುತ್ತದೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -30161,6 +30161,50 @@
    "kn": "reviewed"
   }
  },
+ "help.need": {
+  "en": "Before you start",
+  "te": "మొదలుపెట్టే ముందు",
+  "hi": "शुरू करने से पहले",
+  "kn": "ಶುರು ಮಾಡುವ ಮೊದಲು",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.ok": {
+  "en": "When it works",
+  "te": "సరిగ్గా పనిచేస్తే",
+  "hi": "जब यह काम करे",
+  "kn": "ಸರಿಯಾಗಿ ಕೆಲಸ ಮಾಡಿದಾಗ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.fix": {
+  "en": "If it does not work",
+  "te": "పనిచేయకపోతే",
+  "hi": "अगर काम न करे",
+  "kn": "ಕೆಲಸ ಮಾಡದಿದ್ದರೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.howto": {
+  "en": "How to connect:",
+  "te": "ఎలా కనెక్ట్ చేయాలి:",
+  "hi": "कैसे कनेक्ट करें:",
+  "kn": "ಹೇಗೆ ಕನೆಕ್ಟ್ ಮಾಡುವುದು:",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "help.back": {
   "en": "All guides",
   "te": "అన్ని గైడ్‌లు",
@@ -30878,6 +30922,358 @@
    "kn": "reviewed"
   },
   "humanOnly": true
+ },
+ "help.guide.whatsapp.t": {
+  "en": "Connect your WhatsApp number",
+  "te": "మీ WhatsApp నంబర్‌ని కనెక్ట్ చేయండి",
+  "hi": "अपना WhatsApp नंबर कनेक्ट करें",
+  "kn": "ನಿಮ್ಮ WhatsApp ನಂಬರ್ ಕನೆಕ್ಟ್ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.guide.whatsapp.s": {
+  "en": "Customers write to your own number. {assistant} answers, and you approve what matters.",
+  "te": "కస్టమర్లు మీ సొంత నంబర్‌కే మెసేజ్ చేస్తారు. {assistant} జవాబిస్తుంది, ముఖ్యమైనవి మీరు ఓకే చేస్తారు.",
+  "hi": "ग्राहक आपके अपने नंबर पर मैसेज करते हैं। {assistant} जवाब देती है, और ज़रूरी बातें आप मंज़ूर करते हैं।",
+  "kn": "ಕಸ್ಟಮರ್ಸ್ ನಿಮ್ಮ ಸ್ವಂತ ನಂಬರ್‌ಗೇ ಮೆಸೇಜ್ ಮಾಡುತ್ತಾರೆ. {assistant} ಉತ್ತರಿಸುತ್ತದೆ, ಮುಖ್ಯವಾದವನ್ನು ನೀವು ಓಕೆ ಮಾಡುತ್ತೀರಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.guide.whatsapp.need.1": {
+  "en": "A number used only for business, that is not in ordinary WhatsApp or the WhatsApp Business app. A new SIM is easiest.",
+  "te": "బిజినెస్‌కి మాత్రమే వాడే నంబర్, అది మామూలు WhatsAppలో గానీ WhatsApp Business యాప్‌లో గానీ ఉండకూడదు. కొత్త SIM తీసుకోవడం సులువు.",
+  "hi": "सिर्फ़ बिज़नेस के लिए एक नंबर, जो आम WhatsApp या WhatsApp Business ऐप में न हो। नया SIM लेना सबसे आसान है।",
+  "kn": "ಬಿಸಿನೆಸ್‌ಗೆ ಮಾತ್ರ ಬಳಸುವ ನಂಬರ್, ಅದು ಸಾಮಾನ್ಯ WhatsApp ಅಥವಾ WhatsApp Business ಆ್ಯಪ್‌ನಲ್ಲಿ ಇರಬಾರದು. ಹೊಸ SIM ತೆಗೆದುಕೊಳ್ಳುವುದು ಸುಲಭ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.guide.whatsapp.need.2": {
+  "en": "The Facebook login of the person who runs the business, and your shop's real name. WhatsApp shows the name to customers, and Meta checks it.",
+  "te": "బిజినెస్ నడిపే వ్యక్తి Facebook లాగిన్, మీ షాప్ అసలు పేరు. ఆ పేరు WhatsApp కస్టమర్లకు చూపిస్తుంది, Meta దాన్ని చెక్ చేస్తుంది.",
+  "hi": "बिज़नेस चलाने वाले व्यक्ति का Facebook लॉगिन, और आपकी दुकान का असली नाम। WhatsApp यह नाम ग्राहकों को दिखाता है, और Meta इसे जाँचता है।",
+  "kn": "ಬಿಸಿನೆಸ್ ನಡೆಸುವವರ Facebook ಲಾಗಿನ್, ಮತ್ತು ನಿಮ್ಮ ಶಾಪ್‌ನ ನಿಜವಾದ ಹೆಸರು. WhatsApp ಆ ಹೆಸರನ್ನು ಕಸ್ಟಮರ್ಸ್‌ಗೆ ತೋರಿಸುತ್ತದೆ, Meta ಅದನ್ನು ಚೆಕ್ ಮಾಡುತ್ತದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.guide.whatsapp.need.3": {
+  "en": "That SIM in your hand, to receive the code Meta sends to the number.",
+  "te": "ఆ SIM మీ దగ్గరే ఉండాలి, Meta ఆ నంబర్‌కి పంపే కోడ్ కోసం.",
+  "hi": "वह SIM आपके पास हो, ताकि Meta उस नंबर पर जो कोड भेजे वह मिल सके।",
+  "kn": "ಆ SIM ನಿಮ್ಮ ಹತ್ತಿರವೇ ಇರಲಿ, Meta ಆ ನಂಬರ್‌ಗೆ ಕಳುಹಿಸುವ ಕೋಡ್‌ಗಾಗಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.guide.whatsapp.need.4": {
+  "en": "In {brand}: you are the owner, and two-step sign-in (an authenticator app) is on in Settings, Security.",
+  "te": "{brand}లో: మీరు ఓనర్ అయి ఉండాలి, Settingsలో Securityలో టూ-స్టెప్ సైన్-ఇన్ (ఆథెంటికేటర్ యాప్) ఆన్ చేసి ఉండాలి.",
+  "hi": "{brand} में: आप ओनर हों, और Settings में Security के अंदर टू-स्टेप साइन-इन (ऑथेंटिकेटर ऐप) चालू हो।",
+  "kn": "{brand}ನಲ್ಲಿ: ನೀವು ಓನರ್ ಆಗಿರಬೇಕು, ಮತ್ತು Settingsನ Securityಯಲ್ಲಿ ಟೂ-ಸ್ಟೆಪ್ ಸೈನ್-ಇನ್ (ಆಥೆಂಟಿಕೇಟರ್ ಆ್ಯಪ್) ಆನ್ ಆಗಿರಬೇಕು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.guide.whatsapp.1": {
+  "en": "Open Connectors, find WhatsApp and press Connect.",
+  "te": "Connectors తెరిచి, WhatsApp దగ్గర Connect నొక్కండి.",
+  "hi": "Connectors खोलें, WhatsApp ढूँढें और Connect दबाएँ।",
+  "kn": "Connectors ತೆರೆದು, WhatsApp ಹುಡುಕಿ Connect ಒತ್ತಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.guide.whatsapp.2": {
+  "en": "Press Connect with Facebook. In Meta's window choose or make your business and WhatsApp account, type the number and the code, and the display name. It takes about two minutes.",
+  "te": "Connect with Facebook నొక్కండి. Meta విండోలో మీ బిజినెస్, WhatsApp అకౌంట్ ఎంచుకోండి లేదా కొత్తది చేయండి, నంబర్, కోడ్, డిస్‌ప్లే నేమ్ టైప్ చేయండి. సుమారు రెండు నిమిషాలు పడుతుంది.",
+  "hi": "Connect with Facebook दबाएँ। Meta की विंडो में अपना बिज़नेस और WhatsApp अकाउंट चुनें या बनाएँ, नंबर, कोड और डिस्प्ले नेम लिखें। करीब दो मिनट लगते हैं।",
+  "kn": "Connect with Facebook ಒತ್ತಿ. Meta ವಿಂಡೋದಲ್ಲಿ ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಮತ್ತು WhatsApp ಅಕೌಂಟ್ ಆರಿಸಿ ಅಥವಾ ಹೊಸದು ಮಾಡಿ, ನಂಬರ್, ಕೋಡ್ ಮತ್ತು ಡಿಸ್‌ಪ್ಲೇ ನೇಮ್ ಟೈಪ್ ಮಾಡಿ. ಸುಮಾರು ಎರಡು ನಿಮಿಷ ಆಗುತ್ತದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.guide.whatsapp.3": {
+  "en": "Accept Meta's terms and allow {brand} access. Meta then checks your display name; messages go out once it is approved.",
+  "te": "Meta టర్మ్స్ ఒప్పుకుని, {brand}కి యాక్సెస్ ఇవ్వండి. తర్వాత Meta మీ డిస్‌ప్లే నేమ్ చెక్ చేస్తుంది; అది అప్రూవ్ అయ్యాకే మెసేజ్‌లు వెళ్తాయి.",
+  "hi": "Meta की शर्तें मानें और {brand} को एक्सेस दें। फिर Meta आपका डिस्प्ले नेम जाँचता है; मंज़ूरी के बाद ही मैसेज जाते हैं।",
+  "kn": "Meta ಟರ್ಮ್ಸ್ ಒಪ್ಪಿ, {brand}ಗೆ ಆಕ್ಸೆಸ್ ಕೊಡಿ. ನಂತರ Meta ನಿಮ್ಮ ಡಿಸ್‌ಪ್ಲೇ ನೇಮ್ ಚೆಕ್ ಮಾಡುತ್ತದೆ; ಅದು ಅಪ್ರೂವ್ ಆದ ಮೇಲೆಯೇ ಮೆಸೇಜಸ್ ಹೋಗುತ್ತವೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.guide.whatsapp.4": {
+  "en": "Open Conversations, then Templates. The English and Telugu templates go to WhatsApp for review by themselves. For Hindi or Kannada press Send drafts to WhatsApp for review; press Check WhatsApp's answer to see which are approved.",
+  "te": "Conversations తెరిచి, Templatesకి వెళ్ళండి. ఇంగ్లీష్, తెలుగు టెంప్లేట్‌లు వాటంతట అవే WhatsApp రివ్యూకి వెళ్తాయి. హిందీ లేదా కన్నడ కోసం Send drafts to WhatsApp for review నొక్కండి; ఏవి అప్రూవ్ అయ్యాయో చూడటానికి Check WhatsApp's answer నొక్కండి.",
+  "hi": "Conversations खोलें, फिर Templates पर जाएँ। अंग्रेज़ी और तेलुगु टेम्पलेट अपने आप WhatsApp की जाँच के लिए जाते हैं। हिंदी या कन्नड़ के लिए Send drafts to WhatsApp for review दबाएँ; कौन से मंज़ूर हुए यह देखने के लिए Check WhatsApp's answer दबाएँ।",
+  "kn": "Conversations ತೆರೆದು, Templatesಗೆ ಹೋಗಿ. ಇಂಗ್ಲಿಷ್ ಮತ್ತು ತೆಲುಗು ಟೆಂಪ್ಲೇಟ್ಸ್ ತಾವಾಗಿಯೇ WhatsApp ರಿವ್ಯೂಗೆ ಹೋಗುತ್ತವೆ. ಹಿಂದಿ ಅಥವಾ ಕನ್ನಡಕ್ಕೆ Send drafts to WhatsApp for review ಒತ್ತಿ; ಯಾವುವು ಅಪ್ರೂವ್ ಆದವು ಎಂದು ನೋಡಲು Check WhatsApp's answer ಒತ್ತಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.guide.whatsapp.ok": {
+  "en": "The WhatsApp panel says your number +91… is connected. New chats on your number become leads, and nothing is sent without your OK unless you switch on automatic sending.",
+  "te": "WhatsApp ప్యానెల్‌లో మీ నంబర్ +91… కనెక్ట్ అయిందని కనిపిస్తుంది. మీ నంబర్‌కి వచ్చే కొత్త చాట్‌లు లీడ్స్ అవుతాయి; ఆటోమేటిక్ పంపడం ఆన్ చేయనంత వరకు మీ ఓకే లేకుండా ఏదీ వెళ్ళదు.",
+  "hi": "WhatsApp पैनल में दिखता है कि आपका नंबर +91… कनेक्ट है। आपके नंबर पर आई नई चैट लीड्स बन जाती हैं, और जब तक आप ऑटोमैटिक भेजना चालू न करें, आपकी मंज़ूरी के बिना कुछ नहीं जाता।",
+  "kn": "WhatsApp ಪ್ಯಾನೆಲ್‌ನಲ್ಲಿ ನಿಮ್ಮ ನಂಬರ್ +91… ಕನೆಕ್ಟ್ ಆಗಿದೆ ಎಂದು ಕಾಣುತ್ತದೆ. ನಿಮ್ಮ ನಂಬರ್‌ಗೆ ಬರುವ ಹೊಸ ಚಾಟ್ಸ್ ಲೀಡ್ಸ್ ಆಗುತ್ತವೆ; ಆಟೋಮ್ಯಾಟಿಕ್ ಕಳುಹಿಸುವುದನ್ನು ಆನ್ ಮಾಡುವವರೆಗೆ ನಿಮ್ಮ ಓಕೆ ಇಲ್ಲದೆ ಏನೂ ಹೋಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.guide.whatsapp.fix.1": {
+  "en": "It says “WhatsApp connect is being set up”: the button is coming soon. Until then, press Open in WhatsApp on an approved message and send it from your own phone.",
+  "te": "“WhatsApp connect is being set up” అని వస్తే: ఆ బటన్ త్వరలో వస్తుంది. అప్పటి వరకు, అప్రూవ్ చేసిన మెసేజ్ మీద Open in WhatsApp నొక్కి, మీ ఫోన్ నుంచే పంపండి.",
+  "hi": "अगर “WhatsApp connect is being set up” लिखा आए: बटन जल्द आ रहा है। तब तक, मंज़ूर किए मैसेज पर Open in WhatsApp दबाएँ और अपने फ़ोन से भेजें।",
+  "kn": "“WhatsApp connect is being set up” ಎಂದು ಬಂದರೆ: ಆ ಬಟನ್ ಬೇಗ ಬರುತ್ತದೆ. ಅಲ್ಲಿಯವರೆಗೆ, ಅಪ್ರೂವ್ ಮಾಡಿದ ಮೆಸೇಜ್ ಮೇಲೆ Open in WhatsApp ಒತ್ತಿ, ನಿಮ್ಮ ಫೋನ್‌ನಿಂದಲೇ ಕಳುಹಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.guide.whatsapp.fix.2": {
+  "en": "It asks for your second step first: turn on two-step sign-in in Settings, Security, then come back.",
+  "te": "ముందు సెకండ్ స్టెప్ అడిగితే: Settingsలో Securityలో టూ-స్టెప్ సైన్-ఇన్ ఆన్ చేసి, మళ్ళీ రండి.",
+  "hi": "अगर पहले दूसरा स्टेप माँगे: Settings में Security के अंदर टू-स्टेप साइन-इन चालू करें, फिर लौटें।",
+  "kn": "ಮೊದಲು ಸೆಕೆಂಡ್ ಸ್ಟೆಪ್ ಕೇಳಿದರೆ: Settingsನ Securityಯಲ್ಲಿ ಟೂ-ಸ್ಟೆಪ್ ಸೈನ್-ಇನ್ ಆನ್ ಮಾಡಿ, ಮತ್ತೆ ಬನ್ನಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.guide.whatsapp.fix.3": {
+  "en": "It says the WhatsApp Business app on this number is not supported yet: use a new SIM, or remove the number from the app first (the app's chats on it are lost).",
+  "te": "ఈ నంబర్‌లో WhatsApp Business యాప్ ఇంకా సపోర్ట్ కాదు అని వస్తే: కొత్త SIM వాడండి, లేదా ముందు ఆ నంబర్‌ని యాప్ నుంచి తీసేయండి (యాప్‌లోని ఆ చాట్‌లు పోతాయి).",
+  "hi": "अगर लिखा आए कि इस नंबर पर WhatsApp Business ऐप अभी सपोर्ट नहीं है: नया SIM लें, या पहले नंबर को ऐप से हटाएँ (ऐप की उस नंबर वाली चैट चली जाएँगी)।",
+  "kn": "ಈ ನಂಬರ್‌ನಲ್ಲಿ WhatsApp Business ಆ್ಯಪ್ ಇನ್ನೂ ಸಪೋರ್ಟ್ ಇಲ್ಲ ಎಂದು ಬಂದರೆ: ಹೊಸ SIM ಬಳಸಿ, ಅಥವಾ ಮೊದಲು ಆ ನಂಬರ್ ಅನ್ನು ಆ್ಯಪ್‌ನಿಂದ ತೆಗೆಯಿರಿ (ಆ್ಯಪ್‌ನ ಆ ಚಾಟ್ಸ್ ಹೋಗುತ್ತವೆ).",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.guide.whatsapp.fix.4": {
+  "en": "“We cannot tell which number you picked” or “That number is not on the account”: keep one number on the WhatsApp account, then press Connect again and choose the same business and number.",
+  "te": "“We cannot tell which number you picked” లేదా “That number is not on the account” అని వస్తే: WhatsApp అకౌంట్‌లో ఒకే నంబర్ ఉంచి, మళ్ళీ Connect నొక్కి అదే బిజినెస్, అదే నంబర్ ఎంచుకోండి.",
+  "hi": "अगर “We cannot tell which number you picked” या “That number is not on the account” आए: WhatsApp अकाउंट पर एक ही नंबर रखें, फिर दोबारा Connect दबाकर वही बिज़नेस और वही नंबर चुनें।",
+  "kn": "“We cannot tell which number you picked” ಅಥವಾ “That number is not on the account” ಎಂದು ಬಂದರೆ: WhatsApp ಅಕೌಂಟ್‌ನಲ್ಲಿ ಒಂದೇ ನಂಬರ್ ಇಡಿ, ನಂತರ ಮತ್ತೆ Connect ಒತ್ತಿ ಅದೇ ಬಿಸಿನೆಸ್ ಮತ್ತು ಅದೇ ನಂಬರ್ ಆರಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.guide.whatsapp.fix.5": {
+  "en": "A template is rejected: change the words and send it again under a new name. After 24 hours without a reply from the customer, only an approved template can be sent.",
+  "te": "టెంప్లేట్ రిజెక్ట్ అయితే: మాటలు మార్చి, కొత్త పేరుతో మళ్ళీ పంపండి. కస్టమర్ నుంచి 24 గంటలు జవాబు లేకపోతే, అప్రూవ్ అయిన టెంప్లేట్ మాత్రమే పంపగలం.",
+  "hi": "टेम्पलेट रिजेक्ट हो जाए: शब्द बदलें और नए नाम से फिर भेजें। ग्राहक का 24 घंटे तक जवाब न आए, तो सिर्फ़ मंज़ूर टेम्पलेट ही भेजा जा सकता है।",
+  "kn": "ಟೆಂಪ್ಲೇಟ್ ರಿಜೆಕ್ಟ್ ಆದರೆ: ಪದಗಳನ್ನು ಬದಲಿಸಿ, ಹೊಸ ಹೆಸರಿನಲ್ಲಿ ಮತ್ತೆ ಕಳುಹಿಸಿ. ಕಸ್ಟಮರ್‌ನಿಂದ 24 ಗಂಟೆ ಉತ್ತರ ಇಲ್ಲದಿದ್ದರೆ, ಅಪ್ರೂವ್ ಆದ ಟೆಂಪ್ಲೇಟ್ ಮಾತ್ರ ಕಳುಹಿಸಬಹುದು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.guide.whatsapp.go": {
+  "en": "Open Connectors",
+  "te": "Connectors తెరవండి",
+  "hi": "Connectors खोलें",
+  "kn": "Connectors ತೆರೆಯಿರಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.guide.meta-ads.t": {
+  "en": "Leads from Facebook and Instagram ads",
+  "te": "Facebook, Instagram యాడ్స్ నుంచి లీడ్స్",
+  "hi": "Facebook और Instagram ऐड से लीड्स",
+  "kn": "Facebook ಮತ್ತು Instagram ಆ್ಯಡ್ಸ್‌ನಿಂದ ಲೀಡ್ಸ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.guide.meta-ads.s": {
+  "en": "Every person who fills the form in your ad reaches {brand} as a lead.",
+  "te": "మీ యాడ్‌లోని ఫామ్ నింపే ప్రతి ఒక్కరూ {brand}కి లీడ్‌గా వస్తారు.",
+  "hi": "आपके ऐड का फ़ॉर्म भरने वाला हर व्यक्ति {brand} में लीड बनकर आता है।",
+  "kn": "ನಿಮ್ಮ ಆ್ಯಡ್‌ನ ಫಾರ್ಮ್ ತುಂಬುವ ಪ್ರತಿಯೊಬ್ಬರೂ {brand}ಗೆ ಲೀಡ್ ಆಗಿ ಬರುತ್ತಾರೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.guide.meta-ads.need.1": {
+  "en": "A Facebook Page for your business that you can advertise on, and an ad account to run the ads.",
+  "te": "మీ బిజినెస్‌కి ఒక Facebook Page, దాని మీద మీరు యాడ్స్ వేయగలగాలి; యాడ్స్ నడపడానికి ఒక యాడ్ అకౌంట్.",
+  "hi": "आपके बिज़नेस का एक Facebook Page, जिस पर आप ऐड चला सकें, और ऐड चलाने के लिए एक ऐड अकाउंट।",
+  "kn": "ನಿಮ್ಮ ಬಿಸಿನೆಸ್‌ಗೆ ಒಂದು Facebook Page, ಅದರಲ್ಲಿ ನೀವು ಆ್ಯಡ್ಸ್ ಹಾಕಲು ಸಾಧ್ಯವಿರಬೇಕು, ಮತ್ತು ಆ್ಯಡ್ಸ್ ನಡೆಸಲು ಒಂದು ಆ್ಯಡ್ ಅಕೌಂಟ್.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.guide.meta-ads.need.2": {
+  "en": "A lead form (an instant form) that asks for the full name and the phone number.",
+  "te": "పూర్తి పేరు, ఫోన్ నంబర్ అడిగే ఒక లీడ్ ఫామ్ (ఇన్‌స్టంట్ ఫామ్).",
+  "hi": "एक लीड फ़ॉर्म (इंस्टेंट फ़ॉर्म) जो पूरा नाम और फ़ोन नंबर पूछे।",
+  "kn": "ಪೂರ್ತಿ ಹೆಸರು ಮತ್ತು ಫೋನ್ ನಂಬರ್ ಕೇಳುವ ಒಂದು ಲೀಡ್ ಫಾರ್ಮ್ (ಇನ್‌ಸ್ಟೆಂಟ್ ಫಾರ್ಮ್).",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.guide.meta-ads.need.3": {
+  "en": "In the form, one tick box that is not ticked for them, with words that mention a call, for example: “Yes, call me or message me on WhatsApp about my enquiry.” Without it the lead is shown but never called.",
+  "te": "ఫామ్‌లో ముందే టిక్ చేయని ఒక టిక్ బాక్స్, కాల్ గురించి చెప్పే మాటలతో, ఉదాహరణకు: “Yes, call me or message me on WhatsApp about my enquiry.” అది లేకపోతే లీడ్ కనిపిస్తుంది కానీ కాల్ చేయం.",
+  "hi": "फ़ॉर्म में एक टिक बॉक्स, जो पहले से टिक न हो, और जिसके शब्दों में कॉल की बात हो, जैसे: “Yes, call me or message me on WhatsApp about my enquiry.” इसके बिना लीड दिखती है, पर कभी कॉल नहीं होती।",
+  "kn": "ಫಾರ್ಮ್‌ನಲ್ಲಿ ಮೊದಲೇ ಟಿಕ್ ಮಾಡದ ಒಂದು ಟಿಕ್ ಬಾಕ್ಸ್, ಕಾಲ್ ಬಗ್ಗೆ ಹೇಳುವ ಪದಗಳೊಂದಿಗೆ, ಉದಾಹರಣೆಗೆ: “Yes, call me or message me on WhatsApp about my enquiry.” ಅದು ಇಲ್ಲದಿದ್ದರೆ ಲೀಡ್ ಕಾಣುತ್ತದೆ, ಆದರೆ ಕಾಲ್ ಮಾಡುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.guide.meta-ads.1": {
+  "en": "Make the form in Meta Ads Manager (objective Leads, then Instant forms) or in Meta Business Suite, Forms library. Add the tick box and your privacy policy link, then publish the form.",
+  "te": "Meta Ads Managerలో (objective Leads, తర్వాత Instant forms) లేదా Meta Business Suiteలో Forms libraryలో ఫామ్ చేయండి. టిక్ బాక్స్, మీ ప్రైవసీ పాలసీ లింక్ పెట్టి, ఫామ్ పబ్లిష్ చేయండి.",
+  "hi": "फ़ॉर्म Meta Ads Manager में (objective Leads, फिर Instant forms) या Meta Business Suite की Forms library में बनाएँ। टिक बॉक्स और अपनी प्राइवेसी पॉलिसी का लिंक जोड़ें, फिर फ़ॉर्म पब्लिश करें।",
+  "kn": "ಫಾರ್ಮ್ ಅನ್ನು Meta Ads Managerನಲ್ಲಿ (objective Leads, ನಂತರ Instant forms) ಅಥವಾ Meta Business Suiteನ Forms libraryಯಲ್ಲಿ ಮಾಡಿ. ಟಿಕ್ ಬಾಕ್ಸ್ ಮತ್ತು ನಿಮ್ಮ ಪ್ರೈವಸಿ ಪಾಲಿಸಿ ಲಿಂಕ್ ಸೇರಿಸಿ, ನಂತರ ಫಾರ್ಮ್ ಪಬ್ಲಿಶ್ ಮಾಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.guide.meta-ads.2": {
+  "en": "Connecting Facebook directly inside {brand} is coming soon. Today: open Connectors, then Your website form, and copy the Address for other tools.",
+  "te": "{brand}లోనే నేరుగా Facebook కనెక్ట్ చేయడం త్వరలో వస్తుంది. ఈరోజు: Connectors తెరిచి, Your website formలో Address for other tools కాపీ చేయండి.",
+  "hi": "{brand} के अंदर सीधे Facebook कनेक्ट करना जल्द आ रहा है। आज: Connectors खोलें, फिर Your website form में Address for other tools कॉपी करें।",
+  "kn": "{brand}ನಲ್ಲೇ ನೇರವಾಗಿ Facebook ಕನೆಕ್ಟ್ ಮಾಡುವುದು ಬೇಗ ಬರುತ್ತದೆ. ಇಂದು: Connectors ತೆರೆದು, Your website formನಲ್ಲಿ Address for other tools ಕಾಪಿ ಮಾಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.guide.meta-ads.3": {
+  "en": "In Zapier, Make or Pabbly, add a step that runs for each new Facebook lead and sends the name, the phone number and the tick-box answer to that address. The automation guide in Connectors shows the steps.",
+  "te": "Zapier, Make లేదా Pabblyలో, ప్రతి కొత్త Facebook లీడ్‌కి నడిచే ఒక స్టెప్ పెట్టండి; అది పేరు, ఫోన్ నంబర్, టిక్ బాక్స్ జవాబు ఆ అడ్రస్‌కి పంపాలి. Connectorsలోని ఆటోమేషన్ గైడ్‌లో స్టెప్స్ ఉన్నాయి.",
+  "hi": "Zapier, Make या Pabbly में एक स्टेप जोड़ें जो हर नई Facebook लीड पर चले और नाम, फ़ोन नंबर और टिक बॉक्स का जवाब उस पते पर भेजे। Connectors की ऑटोमेशन गाइड में स्टेप हैं।",
+  "kn": "Zapier, Make ಅಥವಾ Pabblyಯಲ್ಲಿ, ಪ್ರತಿ ಹೊಸ Facebook ಲೀಡ್‌ಗೆ ನಡೆಯುವ ಒಂದು ಸ್ಟೆಪ್ ಸೇರಿಸಿ; ಅದು ಹೆಸರು, ಫೋನ್ ನಂಬರ್ ಮತ್ತು ಟಿಕ್ ಬಾಕ್ಸ್ ಉತ್ತರವನ್ನು ಆ ಅಡ್ರೆಸ್‌ಗೆ ಕಳುಹಿಸಬೇಕು. Connectorsನ ಆಟೋಮೇಶನ್ ಗೈಡ್‌ನಲ್ಲಿ ಸ್ಟೆಪ್ಸ್ ಇವೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.guide.meta-ads.4": {
+  "en": "Send a test lead with Meta's lead ads testing tool, using your own phone number.",
+  "te": "Meta lead ads testing toolతో, మీ సొంత ఫోన్ నంబర్‌తో ఒక టెస్ట్ లీడ్ పంపండి.",
+  "hi": "Meta के lead ads testing tool से, अपने फ़ोन नंबर के साथ एक टेस्ट लीड भेजें।",
+  "kn": "Meta lead ads testing tool ಬಳಸಿ, ನಿಮ್ಮ ಸ್ವಂತ ಫೋನ್ ನಂಬರ್‌ನೊಂದಿಗೆ ಒಂದು ಟೆಸ್ಟ್ ಲೀಡ್ ಕಳುಹಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.guide.meta-ads.ok": {
+  "en": "The test lead shows in Leads within a minute. Open it to check what it says about agreeing to be called.",
+  "te": "టెస్ట్ లీడ్ ఒక నిమిషంలో Leadsలో కనిపిస్తుంది. దాన్ని తెరిచి, కాల్ చేయడానికి అనుమతి గురించి ఏం చెబుతుందో చూడండి.",
+  "hi": "टेस्ट लीड एक मिनट में Leads में दिखती है। इसे खोलकर देखें कि कॉल के लिए सहमति के बारे में क्या लिखा है।",
+  "kn": "ಟೆಸ್ಟ್ ಲೀಡ್ ಒಂದು ನಿಮಿಷದಲ್ಲಿ Leadsನಲ್ಲಿ ಕಾಣುತ್ತದೆ. ಅದನ್ನು ತೆರೆದು, ಕಾಲ್ ಮಾಡಲು ಒಪ್ಪಿಗೆ ಬಗ್ಗೆ ಏನು ಹೇಳುತ್ತದೆ ಎಂದು ನೋಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.guide.meta-ads.fix.1": {
+  "en": "Nothing arrived: check that the tool's step ran and that it sends to the address you copied. If you made a new address, put the new one in the tool.",
+  "te": "ఏమీ రాకపోతే: టూల్‌లోని స్టెప్ నడిచిందా, మీరు కాపీ చేసిన అడ్రస్‌కే పంపుతుందా చూడండి. కొత్త అడ్రస్ చేసి ఉంటే, టూల్‌లో కొత్తదే పెట్టండి.",
+  "hi": "कुछ नहीं आया: देखें कि टूल का स्टेप चला या नहीं, और वह आपके कॉपी किए पते पर ही भेजता है। अगर आपने नया पता बनाया है, तो टूल में नया पता डालें।",
+  "kn": "ಏನೂ ಬರದಿದ್ದರೆ: ಟೂಲ್‌ನ ಸ್ಟೆಪ್ ನಡೆಯಿತೇ, ನೀವು ಕಾಪಿ ಮಾಡಿದ ಅಡ್ರೆಸ್‌ಗೇ ಕಳುಹಿಸುತ್ತದೆಯೇ ಎಂದು ನೋಡಿ. ಹೊಸ ಅಡ್ರೆಸ್ ಮಾಡಿದ್ದರೆ, ಟೂಲ್‌ನಲ್ಲಿ ಹೊಸದನ್ನೇ ಹಾಕಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.guide.meta-ads.fix.2": {
+  "en": "The lead arrived but is never called: the tick-box answer did not reach us, or no calling rule is on. Send the tick-box answer in the tool's step.",
+  "te": "లీడ్ వచ్చింది కానీ కాల్ చేయట్లేదు: టిక్ బాక్స్ జవాబు మాకు రాలేదు, లేదా ఏ కాలింగ్ రూల్ ఆన్‌లో లేదు. టూల్ స్టెప్‌లో టిక్ బాక్స్ జవాబు కూడా పంపండి.",
+  "hi": "लीड आई पर कभी कॉल नहीं होती: टिक बॉक्स का जवाब हम तक नहीं पहुँचा, या कोई कॉलिंग नियम चालू नहीं है। टूल के स्टेप में टिक बॉक्स का जवाब भी भेजें।",
+  "kn": "ಲೀಡ್ ಬಂತು ಆದರೆ ಕಾಲ್ ಮಾಡುತ್ತಿಲ್ಲ: ಟಿಕ್ ಬಾಕ್ಸ್ ಉತ್ತರ ನಮಗೆ ಬಂದಿಲ್ಲ, ಅಥವಾ ಯಾವ ಕಾಲಿಂಗ್ ರೂಲ್ ಕೂಡ ಆನ್ ಆಗಿಲ್ಲ. ಟೂಲ್ ಸ್ಟೆಪ್‌ನಲ್ಲಿ ಟಿಕ್ ಬಾಕ್ಸ್ ಉತ್ತರವನ್ನೂ ಕಳುಹಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.guide.meta-ads.fix.3": {
+  "en": "It says the form had no phone number or e-mail: add a phone number question to your Facebook form.",
+  "te": "ఫామ్‌లో ఫోన్ నంబర్ గానీ ఇ-మెయిల్ గానీ లేదు అని వస్తే: మీ Facebook ఫామ్‌లో ఫోన్ నంబర్ ప్రశ్న పెట్టండి.",
+  "hi": "अगर लिखा आए कि फ़ॉर्म में फ़ोन नंबर या ई-मेल नहीं था: अपने Facebook फ़ॉर्म में फ़ोन नंबर का सवाल जोड़ें।",
+  "kn": "ಫಾರ್ಮ್‌ನಲ್ಲಿ ಫೋನ್ ನಂಬರ್ ಅಥವಾ ಇ-ಮೇಲ್ ಇರಲಿಲ್ಲ ಎಂದು ಬಂದರೆ: ನಿಮ್ಮ Facebook ಫಾರ್ಮ್‌ನಲ್ಲಿ ಫೋನ್ ನಂಬರ್ ಪ್ರಶ್ನೆ ಸೇರಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.guide.meta-ads.fix.4": {
+  "en": "Instagram messages (DMs) are not connected. Only the forms in your ads bring leads.",
+  "te": "Instagram మెసేజ్‌లు (DMs) కనెక్ట్ కావు. మీ యాడ్స్‌లోని ఫామ్‌లు మాత్రమే లీడ్స్ తెస్తాయి.",
+  "hi": "Instagram मैसेज (DMs) कनेक्ट नहीं हैं। सिर्फ़ आपके ऐड के फ़ॉर्म से लीड्स आती हैं।",
+  "kn": "Instagram ಮೆಸೇಜಸ್ (DMs) ಕನೆಕ್ಟ್ ಆಗಿಲ್ಲ. ನಿಮ್ಮ ಆ್ಯಡ್ಸ್‌ನ ಫಾರ್ಮ್ಸ್ ಮಾತ್ರ ಲೀಡ್ಸ್ ತರುತ್ತವೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "help.guide.meta-ads.go": {
+  "en": "Open Connectors",
+  "te": "Connectors తెరవండి",
+  "hi": "Connectors खोलें",
+  "kn": "Connectors ತೆರೆಯಿರಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
  },
  "help.tip.today.1": {
   "en": "Messages about money, promises or complaints, and calls, always wait for you. Approve, Edit or say no.",
@@ -35039,7 +35435,7 @@
   "en": "Phone calls",
   "te": "ఫోన్ కాల్స్",
   "hi": "फ़ोन कॉल",
-  "kn": "ಫೋನ್ ಕರೆಗಳು",
+  "kn": "ಫೋನ್ ಕಾಲ್ಸ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -47503,7 +47899,7 @@
   "en": "Calls can only be made from 10 am to 9 pm India time.",
   "te": "కాల్స్ ఉదయం 10 నుండి రాత్రి 9 వరకు (భారత సమయం) మాత్రమే చేయగలం.",
   "hi": "कॉल केवल सुबह 10 से रात 9 बजे (भारतीय समय) के बीच हो सकती हैं।",
-  "kn": "ಕರೆಗಳನ್ನು ಬೆಳಿಗ್ಗೆ 10 ರಿಂದ ರಾತ್ರಿ 9 ರವರೆಗೆ (ಭಾರತೀಯ ಸಮಯ) ಮಾತ್ರ ಮಾಡಬಹುದು.",
+  "kn": "ಕಾಲ್ಸ್‌ನ್ನು ಬೆಳಿಗ್ಗೆ 10 ರಿಂದ ರಾತ್ರಿ 9 ರವರೆಗೆ (ಭಾರತೀಯ ಸಮಯ) ಮಾತ್ರ ಮಾಡಬಹುದು.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -48152,7 +48548,7 @@
   "en": "Calls: {open} open, {done} done",
   "te": "కాల్స్: {open} తెరిచి ఉన్నవి, {done} పూర్తయినవి",
   "hi": "कॉल: {open} खुली, {done} पूरी",
-  "kn": "ಕರೆಗಳು: {open} ತೆರೆದಿವೆ, {done} ಮುಗಿದಿವೆ",
+  "kn": "ಕಾಲ್ಸ್: {open} ತೆರೆದಿವೆ, {done} ಮುಗಿದಿವೆ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -48999,7 +49395,7 @@
   "en": "No finished calls yet.",
   "te": "ఇంకా పూర్తయిన కాల్స్ లేవు.",
   "hi": "अभी कोई पूरी कॉल नहीं।",
-  "kn": "ಇನ್ನೂ ಮುಗಿದ ಕರೆಗಳಿಲ್ಲ.",
+  "kn": "ಇನ್ನೂ ಮುಗಿದ ಕಾಲ್ಸ್ ಇಲ್ಲ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -57796,7 +58192,7 @@
   "en": "No call is made: you see what the assistant would say to a customer and what it would record. A real test call to your own phone comes with AI calls.",
   "te": "ఏ కాల్ చేయరు: అసిస్టెంట్ కస్టమర్‌కి ఏం చెబుతుందో, ఏం రికార్డ్ చేస్తుందో మీరు చూస్తారు. మీ సొంత ఫోన్‌కి నిజమైన టెస్ట్ కాల్ AI కాల్స్‌తో వస్తుంది.",
   "hi": "कोई कॉल नहीं होता: आप देखते हैं कि असिस्टेंट ग्राहक से क्या कहेगा और क्या लिख लेगा। आपके अपने फ़ोन पर असली टेस्ट कॉल AI कॉल के साथ आएगा।",
-  "kn": "ಯಾವುದೇ ಕರೆ ಮಾಡುವುದಿಲ್ಲ: ಅಸಿಸ್ಟೆಂಟ್ ಗ್ರಾಹಕರಿಗೆ ಏನು ಹೇಳುತ್ತದೆ, ಏನು ಬರೆದುಕೊಳ್ಳುತ್ತದೆ ಎಂದು ನೀವು ನೋಡುತ್ತೀರಿ. ನಿಮ್ಮ ಸ್ವಂತ ಫೋನ್‌ಗೆ ನಿಜವಾದ ಟೆಸ್ಟ್ ಕಾಲ್ ಎಐ ಕರೆಗಳೊಂದಿಗೆ ಬರುತ್ತದೆ.",
+  "kn": "ಯಾವುದೇ ಕರೆ ಮಾಡುವುದಿಲ್ಲ: ಅಸಿಸ್ಟೆಂಟ್ ಗ್ರಾಹಕರಿಗೆ ಏನು ಹೇಳುತ್ತದೆ, ಏನು ಬರೆದುಕೊಳ್ಳುತ್ತದೆ ಎಂದು ನೀವು ನೋಡುತ್ತೀರಿ. ನಿಮ್ಮ ಸ್ವಂತ ಫೋನ್‌ಗೆ ನಿಜವಾದ ಟೆಸ್ಟ್ ಕಾಲ್ ಎಐ ಕಾಲ್ಸ್‌ನೊಂದಿಗೆ ಬರುತ್ತದೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -59953,7 +60349,7 @@
   "en": "Calls",
   "te": "కాల్స్",
   "hi": "कॉल",
-  "kn": "ಕರೆಗಳು",
+  "kn": "ಕಾಲ್ಸ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -60239,7 +60635,7 @@
   "en": "Live calls",
   "te": "జరుగుతున్న కాల్స్",
   "hi": "चल रही कॉल",
-  "kn": "ನಡೆಯುತ್ತಿರುವ ಕರೆಗಳು",
+  "kn": "ನಡೆಯುತ್ತಿರುವ ಕಾಲ್ಸ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -61013,7 +61409,7 @@
   "en": "Calls for this campaign",
   "te": "ఈ క్యాంపెయిన్ కాల్స్",
   "hi": "इस कैंपेन के कॉल",
-  "kn": "ಈ ಕ್ಯಾಂಪೇನ್‌ನ ಕರೆಗಳು",
+  "kn": "ಈ ಕ್ಯಾಂಪೇನ್‌ನ ಕಾಲ್ಸ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -61046,7 +61442,7 @@
   "en": "Holidays, the people calls are handed over to, and what the assistant may call about are set for the whole workspace, in Settings.",
   "te": "సెలవులు, కాల్స్ అప్పగించే వ్యక్తులు, అసిస్టెంట్ ఏ విషయాల కోసం కాల్ చేయవచ్చు అనేవి మొత్తం వర్క్‌స్పేస్‌కి సెట్టింగ్స్‌లో ఉంటాయి.",
   "hi": "छुट्टियाँ, कॉल जिन लोगों को सौंपे जाते हैं, और असिस्टेंट किन बातों पर कॉल कर सकता है, ये पूरे वर्कस्पेस के लिए सेटिंग्स में तय होते हैं।",
-  "kn": "ರಜೆಗಳು, ಕರೆಗಳನ್ನು ಯಾರಿಗೆ ಒಪ್ಪಿಸುವುದು, ಅಸಿಸ್ಟೆಂಟ್ ಯಾವ ವಿಷಯಗಳಿಗೆ ಕರೆ ಮಾಡಬಹುದು ಎಂಬುದು ಇಡೀ ವರ್ಕ್‌ಸ್ಪೇಸ್‌ಗೆ ಸೆಟ್ಟಿಂಗ್ಸ್‌ನಲ್ಲಿ ಇರುತ್ತದೆ.",
+  "kn": "ರಜೆಗಳು, ಕಾಲ್ಸ್‌ನ್ನು ಯಾರಿಗೆ ಒಪ್ಪಿಸುವುದು, ಅಸಿಸ್ಟೆಂಟ್ ಯಾವ ವಿಷಯಗಳಿಗೆ ಕರೆ ಮಾಡಬಹುದು ಎಂಬುದು ಇಡೀ ವರ್ಕ್‌ಸ್ಪೇಸ್‌ಗೆ ಸೆಟ್ಟಿಂಗ್ಸ್‌ನಲ್ಲಿ ಇರುತ್ತದೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -61090,7 +61486,7 @@
   "en": "Calls at once",
   "te": "ఒకేసారి కాల్స్",
   "hi": "एक साथ कॉल",
-  "kn": "ಒಂದೇ ಬಾರಿ ಕರೆಗಳು",
+  "kn": "ಒಂದೇ ಬಾರಿ ಕಾಲ್ಸ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -61222,7 +61618,7 @@
   "en": "Calls per customer a week",
   "te": "ఒక కస్టమర్‌కి వారానికి కాల్స్",
   "hi": "एक ग्राहक को हफ़्ते में कॉल",
-  "kn": "ಒಬ್ಬ ಗ್ರಾಹಕರಿಗೆ ವಾರಕ್ಕೆ ಕರೆಗಳು",
+  "kn": "ಒಬ್ಬ ಗ್ರಾಹಕರಿಗೆ ವಾರಕ್ಕೆ ಕಾಲ್ಸ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -61607,7 +62003,7 @@
   "en": "Phone calls",
   "te": "ఫోన్ కాల్స్",
   "hi": "फोन कॉल",
-  "kn": "ಫೋನ್ ಕರೆಗಳು",
+  "kn": "ಫೋನ್ ಕಾಲ್ಸ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -61629,7 +62025,7 @@
   "en": "Phone calls and WhatsApp",
   "te": "ఫోన్ కాల్స్ మరియు వాట్సాప్",
   "hi": "फोन कॉल और व्हाट्सऐप",
-  "kn": "ಫೋನ್ ಕರೆಗಳು ಮತ್ತು ವಾಟ್ಸಾಪ್",
+  "kn": "ಫೋನ್ ಕಾಲ್ಸ್ ಮತ್ತು ವಾಟ್ಸಾಪ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -61684,7 +62080,7 @@
   "en": "{n} calls",
   "te": "{n} కాల్స్",
   "hi": "{n} कॉल",
-  "kn": "{n} ಕರೆಗಳು",
+  "kn": "{n} ಕಾಲ್ಸ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -61750,7 +62146,7 @@
   "en": "Up to {n} calls a day",
   "te": "రోజుకు గరిష్ఠంగా {n} కాల్స్",
   "hi": "एक दिन में अधिकतम {n} कॉल",
-  "kn": "ದಿನಕ್ಕೆ ಗರಿಷ್ಠ {n} ಕರೆಗಳು",
+  "kn": "ದಿನಕ್ಕೆ ಗರಿಷ್ಠ {n} ಕಾಲ್ಸ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -61904,7 +62300,7 @@
   "en": "Test mode: the calls are simulated. Nothing real is dialled.",
   "te": "టెస్ట్ మోడ్: కాల్స్ అనుకరణ మాత్రమే. నిజమైన కాల్ ఏదీ చేయరు.",
   "hi": "टेस्ट मोड: कॉल नकली हैं। कोई असली कॉल नहीं होती।",
-  "kn": "ಟೆಸ್ಟ್ ಮೋಡ್: ಕರೆಗಳು ಅನುಕರಣೆ ಮಾತ್ರ. ನಿಜವಾದ ಕರೆ ಆಗುವುದಿಲ್ಲ.",
+  "kn": "ಟೆಸ್ಟ್ ಮೋಡ್: ಕಾಲ್ಸ್ ಅನುಕರಣೆ ಮಾತ್ರ. ನಿಜವಾದ ಕರೆ ಆಗುವುದಿಲ್ಲ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -62256,7 +62652,7 @@
   "en": "Calls only go out in your calling hours. After hours the lead is called the next morning: nothing is sent at night.",
   "te": "మీ కాల్ సమయాల్లోనే కాల్స్ వెళ్తాయి. ఆ సమయం దాటితే లీడ్‌కి మరుసటి ఉదయం కాల్ చేస్తాం: రాత్రి ఏమీ పంపం.",
   "hi": "कॉल सिर्फ़ आपके कॉल के समय में जाती हैं। समय के बाद लीड को अगली सुबह कॉल किया जाता है: रात में कुछ नहीं भेजा जाता।",
-  "kn": "ನಿಮ್ಮ ಕರೆ ಸಮಯದಲ್ಲಿ ಮಾತ್ರ ಕರೆಗಳು ಹೋಗುತ್ತವೆ. ಸಮಯ ಮೀರಿದರೆ ಲೀಡ್‌ಗೆ ಮರುದಿನ ಬೆಳಿಗ್ಗೆ ಕರೆ ಮಾಡುತ್ತೇವೆ: ರಾತ್ರಿ ಏನನ್ನೂ ಕಳುಹಿಸುವುದಿಲ್ಲ.",
+  "kn": "ನಿಮ್ಮ ಕರೆ ಸಮಯದಲ್ಲಿ ಮಾತ್ರ ಕಾಲ್ಸ್ ಹೋಗುತ್ತವೆ. ಸಮಯ ಮೀರಿದರೆ ಲೀಡ್‌ಗೆ ಮರುದಿನ ಬೆಳಿಗ್ಗೆ ಕರೆ ಮಾಡುತ್ತೇವೆ: ರಾತ್ರಿ ಏನನ್ನೂ ಕಳುಹಿಸುವುದಿಲ್ಲ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -65259,7 +65655,7 @@
   "en": "{leads} leads, {calls} calls, {bookings} bookings.",
   "te": "{leads} లీడ్స్, {calls} కాల్స్, {bookings} బుకింగ్స్.",
   "hi": "{leads} लीड, {calls} कॉल, {bookings} बुकिंग।",
-  "kn": "{leads} ಲೀಡ್ಸ್, {calls} ಕರೆಗಳು, {bookings} ಬುಕಿಂಗ್ಸ್.",
+  "kn": "{leads} ಲೀಡ್ಸ್, {calls} ಕಾಲ್ಸ್, {bookings} ಬುಕಿಂಗ್ಸ್.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -65281,7 +65677,7 @@
   "en": "{leads} leads, {calls} calls",
   "te": "{leads} లీడ్స్, {calls} కాల్స్",
   "hi": "{leads} लीड, {calls} कॉल",
-  "kn": "{leads} ಲೀಡ್ಸ್, {calls} ಕರೆಗಳು",
+  "kn": "{leads} ಲೀಡ್ಸ್, {calls} ಕಾಲ್ಸ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -65380,7 +65776,7 @@
   "en": "The cost of a booking is the cost of the calls plus what you paid for the leads. It is shown only when there is at least one booking.",
   "te": "ఒక బుకింగ్ ఖర్చు అంటే కాల్స్ ఖర్చు, దానికి లీడ్స్ కోసం మీరు ఇచ్చిన డబ్బు కలిపినది. కనీసం ఒక బుకింగ్ ఉన్నప్పుడే ఇది కనిపిస్తుంది.",
   "hi": "एक बुकिंग की लागत यानी कॉल का खर्च और लीड के लिए आपने जो पैसा दिया, दोनों का जोड़। यह तभी दिखता है जब कम से कम एक बुकिंग हो।",
-  "kn": "ಒಂದು ಬುಕ್ಕಿಂಗ್ ಖರ್ಚು ಅಂದರೆ ಕರೆಗಳ ಖರ್ಚು ಜೊತೆಗೆ ಲೀಡ್ಸ್‌ಗೆ ನೀವು ಕೊಟ್ಟ ಹಣ. ಕನಿಷ್ಠ ಒಂದು ಬುಕ್ಕಿಂಗ್ ಇದ್ದಾಗ ಮಾತ್ರ ಇದು ಕಾಣಿಸುತ್ತದೆ.",
+  "kn": "ಒಂದು ಬುಕ್ಕಿಂಗ್ ಖರ್ಚು ಅಂದರೆ ಕಾಲ್ಸ್‌ನ ಖರ್ಚು ಜೊತೆಗೆ ಲೀಡ್ಸ್‌ಗೆ ನೀವು ಕೊಟ್ಟ ಹಣ. ಕನಿಷ್ಠ ಒಂದು ಬುಕ್ಕಿಂಗ್ ಇದ್ದಾಗ ಮಾತ್ರ ಇದು ಕಾಣಿಸುತ್ತದೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -65446,7 +65842,7 @@
   "en": "On the do-not-disturb list: WhatsApp only, no promotional calls",
   "te": "డు-నాట్-డిస్టర్బ్ లిస్ట్‌లో ఉన్నారు: వాట్సాప్ మాత్రమే, ప్రమోషనల్ కాల్స్ వద్దు",
   "hi": "डू-नॉट-डिस्टर्ब लिस्ट में है: सिर्फ़ व्हाट्सऐप, प्रमोशनल कॉल नहीं",
-  "kn": "ಡು-ನಾಟ್-ಡಿಸ್ಟರ್ಬ್ ಲಿಸ್ಟ್‌ನಲ್ಲಿದ್ದಾರೆ: ವಾಟ್ಸಾಪ್ ಮಾತ್ರ, ಪ್ರಮೋಷನಲ್ ಕರೆಗಳಿಲ್ಲ",
+  "kn": "ಡು-ನಾಟ್-ಡಿಸ್ಟರ್ಬ್ ಲಿಸ್ಟ್‌ನಲ್ಲಿದ್ದಾರೆ: ವಾಟ್ಸಾಪ್ ಮಾತ್ರ, ಪ್ರಮೋಷನಲ್ ಕಾಲ್ಸ್ ಇಲ್ಲ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -71903,7 +72299,7 @@
   "en": "Customers see this name in messages and calls. You can change it any time.",
   "te": "కస్టమర్లు ఈ పేరును మెసేజ్‌లలో, కాల్స్‌లో చూస్తారు. ఎప్పుడైనా మార్చవచ్చు.",
   "hi": "ग्राहक यह नाम मैसेज और कॉल में देखते हैं। आप इसे कभी भी बदल सकते हैं।",
-  "kn": "ಗ್ರಾಹಕರು ಈ ಹೆಸರನ್ನು ಮೆಸೇಜ್ ಮತ್ತು ಕರೆಗಳಲ್ಲಿ ನೋಡುತ್ತಾರೆ. ಯಾವಾಗ ಬೇಕಾದರೂ ಬದಲಾಯಿಸಬಹುದು.",
+  "kn": "ಗ್ರಾಹಕರು ಈ ಹೆಸರನ್ನು ಮೆಸೇಜ್ ಮತ್ತು ಕಾಲ್ಸ್‌ನಲ್ಲಿ ನೋಡುತ್ತಾರೆ. ಯಾವಾಗ ಬೇಕಾದರೂ ಬದಲಾಯಿಸಬಹುದು.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -72035,7 +72431,7 @@
   "en": "Messages and calls written for your customers",
   "te": "మీ కస్టమర్ల కోసం రాసే మెసేజ్‌లలో, కాల్స్‌లో",
   "hi": "आपके ग्राहकों के लिए लिखे मैसेज और कॉल में",
-  "kn": "ನಿಮ್ಮ ಗ್ರಾಹಕರಿಗಾಗಿ ಬರೆಯುವ ಮೆಸೇಜ್ ಮತ್ತು ಕರೆಗಳಲ್ಲಿ",
+  "kn": "ನಿಮ್ಮ ಗ್ರಾಹಕರಿಗಾಗಿ ಬರೆಯುವ ಮೆಸೇಜ್ ಮತ್ತು ಕಾಲ್ಸ್‌ನಲ್ಲಿ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -72332,7 +72728,7 @@
   "en": "Saved. New calls start with this line.",
   "te": "సేవ్ అయింది. కొత్త కాల్స్ ఈ లైన్‌తో మొదలవుతాయి.",
   "hi": "सेव हो गया। नई कॉल इसी पंक्ति से शुरू होंगी।",
-  "kn": "ಸೇವ್ ಆಯಿತು. ಹೊಸ ಕರೆಗಳು ಈ ಸಾಲಿನಿಂದ ಶುರುವಾಗುತ್ತವೆ.",
+  "kn": "ಸೇವ್ ಆಯಿತು. ಹೊಸ ಕಾಲ್ಸ್ ಈ ಸಾಲಿನಿಂದ ಶುರುವಾಗುತ್ತವೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -73124,7 +73520,7 @@
   "en": "Choose the voice {assistant} uses in the chat, in voice notes and on calls: first Female or Male, then one voice for each language. Until you choose, the default voice of each language is used.",
   "te": "చాట్‌లో, వాయిస్ నోట్స్‌లో, కాల్స్‌లో {assistant} వాడే వాయిస్‌ని ఎంచుకోండి: ముందు మహిళ లేదా పురుషుడు, తర్వాత ప్రతి భాషకూ ఒక వాయిస్. మీరు ఎంచుకునే వరకు ప్రతి భాష డిఫాల్ట్ వాయిస్ వాడుతుంది.",
   "hi": "चैट, वॉइस नोट और कॉल में {assistant} जो आवाज़ इस्तेमाल करता है उसे चुनें: पहले महिला या पुरुष, फिर हर भाषा के लिए एक आवाज़। आपके चुनने तक हर भाषा की डिफ़ॉल्ट आवाज़ चलेगी।",
-  "kn": "ಚಾಟ್, ವಾಯ್ಸ್ ನೋಟ್ ಮತ್ತು ಕರೆಗಳಲ್ಲಿ {assistant} ಬಳಸುವ ಧ್ವನಿಯನ್ನು ಆರಿಸಿ: ಮೊದಲು ಮಹಿಳೆ ಅಥವಾ ಪುರುಷ, ನಂತರ ಪ್ರತಿ ಭಾಷೆಗೆ ಒಂದು ಧ್ವನಿ. ನೀವು ಆರಿಸುವವರೆಗೆ ಪ್ರತಿ ಭಾಷೆಯ ಡಿಫಾಲ್ಟ್ ಧ್ವನಿ ಬಳಕೆಯಾಗುತ್ತದೆ.",
+  "kn": "ಚಾಟ್, ವಾಯ್ಸ್ ನೋಟ್ ಮತ್ತು ಕಾಲ್ಸ್‌ನಲ್ಲಿ {assistant} ಬಳಸುವ ಧ್ವನಿಯನ್ನು ಆರಿಸಿ: ಮೊದಲು ಮಹಿಳೆ ಅಥವಾ ಪುರುಷ, ನಂತರ ಪ್ರತಿ ಭಾಷೆಗೆ ಒಂದು ಧ್ವನಿ. ನೀವು ಆರಿಸುವವರೆಗೆ ಪ್ರತಿ ಭಾಷೆಯ ಡಿಫಾಲ್ಟ್ ಧ್ವನಿ ಬಳಕೆಯಾಗುತ್ತದೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -74444,7 +74840,7 @@
   "en": "calls",
   "te": "కాల్స్",
   "hi": "कॉल",
-  "kn": "ಕರೆಗಳು",
+  "kn": "ಕಾಲ್ಸ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -83255,7 +83651,7 @@
   "en": "{n} calls waiting for your OK",
   "te": "మీ OK కోసం {n} కాల్స్",
   "hi": "आपकी OK के लिए {n} कॉल",
-  "kn": "ನಿಮ್ಮ ಓಕೆಗಾಗಿ {n} ಕರೆಗಳು",
+  "kn": "ನಿಮ್ಮ ಓಕೆಗಾಗಿ {n} ಕಾಲ್ಸ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -83332,7 +83728,7 @@
   "en": "Calls",
   "te": "కాల్స్",
   "hi": "कॉल",
-  "kn": "ಕರೆಗಳು",
+  "kn": "ಕಾಲ್ಸ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -84102,7 +84498,7 @@
   "en": "Phone calls",
   "te": "ఫోన్ కాల్స్",
   "hi": "फ़ोन कॉल",
-  "kn": "ಫೋನ್ ಕರೆಗಳು",
+  "kn": "ಫೋನ್ ಕಾಲ್ಸ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -84135,7 +84531,7 @@
   "en": "Earlier calls",
   "te": "ఇంతకుముందు కాల్స్",
   "hi": "पिछली कॉल",
-  "kn": "ಹಿಂದಿನ ಕರೆಗಳು",
+  "kn": "ಹಿಂದಿನ ಕಾಲ್ಸ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -84146,7 +84542,7 @@
   "en": "No calls yet.",
   "te": "ఇంకా కాల్స్ లేవు.",
   "hi": "अभी कोई कॉल नहीं।",
-  "kn": "ಇನ್ನೂ ಕರೆಗಳಿಲ್ಲ.",
+  "kn": "ಇನ್ನೂ ಕಾಲ್ಸ್ ಇಲ್ಲ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -84157,7 +84553,7 @@
   "en": "The calls could not be read just now.",
   "te": "కాల్స్ ఇప్పుడు చదవలేకపోయాం.",
   "hi": "कॉल अभी पढ़ी नहीं जा सकीं।",
-  "kn": "ಕರೆಗಳನ್ನು ಈಗ ಓದಲಾಗಲಿಲ್ಲ.",
+  "kn": "ಕಾಲ್ಸ್‌ನ್ನು ಈಗ ಓದಲಾಗಲಿಲ್ಲ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -84333,7 +84729,7 @@
   "en": "a limit on calls was reached",
   "te": "కాల్స్ లిమిట్ అయిపోయింది",
   "hi": "कॉल की सीमा पूरी हो गई",
-  "kn": "ಕರೆಗಳ ಮಿತಿ ತಲುಪಿತು",
+  "kn": "ಕಾಲ್ಸ್‌ನ ಮಿತಿ ತಲುಪಿತು",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -84421,7 +84817,7 @@
   "en": "Older calls",
   "te": "పాత కాల్స్",
   "hi": "पुरानी कॉल",
-  "kn": "ಹಳೆಯ ಕರೆಗಳು",
+  "kn": "ಹಳೆಯ ಕಾಲ್ಸ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -84432,7 +84828,7 @@
   "en": "All calls",
   "te": "అన్ని కాల్స్",
   "hi": "सब कॉल",
-  "kn": "ಎಲ್ಲಾ ಕರೆಗಳು",
+  "kn": "ಎಲ್ಲಾ ಕಾಲ್ಸ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -84828,7 +85224,7 @@
   "en": "For example: \"Say Rao & Sons as Rao and Sons\". Your last five notes are used on the next calls. No phone numbers or e-mail addresses.",
   "te": "ఉదాహరణ: \"Rao & Sons ని రావ్ అండ్ సన్స్ అని పలకండి\". మీ చివరి ఐదు నోట్స్ తర్వాతి కాల్స్‌లో వాడతాం. ఫోన్ నంబర్లు, ఈమెయిల్ రాయకండి.",
   "hi": "जैसे: \"Rao & Sons को राव एंड संस बोलें\"। आपके आख़िरी पाँच नोट अगली कॉल में इस्तेमाल होते हैं। फ़ोन नंबर या ई-मेल नहीं।",
-  "kn": "ಉದಾಹರಣೆ: \"Rao & Sons ಅನ್ನು ರಾವ್ ಅಂಡ್ ಸನ್ಸ್ ಎಂದು ಹೇಳಿ\". ನಿಮ್ಮ ಕೊನೆಯ ಐದು ಟಿಪ್ಪಣಿಗಳನ್ನು ಮುಂದಿನ ಕರೆಗಳಲ್ಲಿ ಬಳಸುತ್ತದೆ. ಫೋನ್ ನಂಬರ್ ಅಥವಾ ಇ-ಮೇಲ್ ಬೇಡ.",
+  "kn": "ಉದಾಹರಣೆ: \"Rao & Sons ಅನ್ನು ರಾವ್ ಅಂಡ್ ಸನ್ಸ್ ಎಂದು ಹೇಳಿ\". ನಿಮ್ಮ ಕೊನೆಯ ಐದು ಟಿಪ್ಪಣಿಗಳನ್ನು ಮುಂದಿನ ಕಾಲ್ಸ್‌ನಲ್ಲಿ ಬಳಸುತ್ತದೆ. ಫೋನ್ ನಂಬರ್ ಅಥವಾ ಇ-ಮೇಲ್ ಬೇಡ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -85719,7 +86115,7 @@
   "en": "Good fits for what you have in stock. The first 10 calls of every new search still wait for you.",
   "te": "మీ స్టాక్‌కు బాగా సరిపోయేవి. ప్రతి కొత్త వెతుకులాటలో మొదటి 10 కాల్స్ మీ కోసం ఆగుతాయి.",
   "hi": "आपके स्टॉक के लिए अच्छे मेल। हर नई खोज की पहली 10 कॉल फिर भी आपका इंतज़ार करती हैं।",
-  "kn": "ನಿಮ್ಮ ಸ್ಟಾಕ್‌ಗೆ ಚೆನ್ನಾಗಿ ಹೊಂದುವವು. ಪ್ರತಿ ಹೊಸ ಹುಡುಕಾಟದ ಮೊದಲ 10 ಕರೆಗಳು ಇನ್ನೂ ನಿಮಗಾಗಿ ಕಾಯುತ್ತವೆ.",
+  "kn": "ನಿಮ್ಮ ಸ್ಟಾಕ್‌ಗೆ ಚೆನ್ನಾಗಿ ಹೊಂದುವವು. ಪ್ರತಿ ಹೊಸ ಹುಡುಕಾಟದ ಮೊದಲ 10 ಕಾಲ್ಸ್ ಇನ್ನೂ ನಿಮಗಾಗಿ ಕಾಯುತ್ತವೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -85741,7 +86137,7 @@
   "en": "Middling fits, shops where your stock is low, and the first 10 calls of every new search.",
   "te": "మధ్యస్థంగా సరిపోయేవి, మీ స్టాక్ తక్కువ ఉన్న షాపులు, ప్రతి కొత్త వెతుకులాటలో మొదటి 10 కాల్స్.",
   "hi": "बीच के मेल, वे दुकानें जहाँ आपका स्टॉक कम है, और हर नई खोज की पहली 10 कॉल।",
-  "kn": "ಮಧ್ಯಮ ಹೊಂದಾಣಿಕೆ, ನಿಮ್ಮ ಸ್ಟಾಕ್ ಕಡಿಮೆ ಇರುವ ಅಂಗಡಿಗಳು, ಪ್ರತಿ ಹೊಸ ಹುಡುಕಾಟದ ಮೊದಲ 10 ಕರೆಗಳು.",
+  "kn": "ಮಧ್ಯಮ ಹೊಂದಾಣಿಕೆ, ನಿಮ್ಮ ಸ್ಟಾಕ್ ಕಡಿಮೆ ಇರುವ ಅಂಗಡಿಗಳು, ಪ್ರತಿ ಹೊಸ ಹುಡುಕಾಟದ ಮೊದಲ 10 ಕಾಲ್ಸ್.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -86577,7 +86973,7 @@
   "en": "{n} calls live",
   "te": "{n} కాల్స్ లైవ్‌లో ఉన్నాయి",
   "hi": "{n} कॉल लाइव हैं",
-  "kn": "{n} ಕರೆಗಳು ಲೈವ್ ಆಗಿವೆ",
+  "kn": "{n} ಕಾಲ್ಸ್ ಲೈವ್ ಆಗಿವೆ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -86610,7 +87006,7 @@
   "en": "Open calls",
   "te": "కాల్స్ చూడండి",
   "hi": "कॉल देखें",
-  "kn": "ಕರೆಗಳನ್ನು ನೋಡಿ",
+  "kn": "ಕಾಲ್ಸ್‌ನ್ನು ನೋಡಿ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -87886,7 +88282,7 @@
   "en": "Calls",
   "te": "కాల్స్",
   "hi": "कॉल",
-  "kn": "ಕರೆಗಳು",
+  "kn": "ಕಾಲ್ಸ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -88517,7 +88913,7 @@
   "en": "Discount limit on calls: {n}%.",
   "te": "కాల్స్‌లో డిస్కౌంట్ పరిమితి: {n}%.",
   "hi": "कॉल पर छूट की सीमा: {n}%।",
-  "kn": "ಕರೆಗಳಲ್ಲಿ ರಿಯಾಯಿತಿ ಮಿತಿ: {n}%.",
+  "kn": "ಕಾಲ್ಸ್‌ನಲ್ಲಿ ರಿಯಾಯಿತಿ ಮಿತಿ: {n}%.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -88528,7 +88924,7 @@
   "en": "No discount limit set for calls.",
   "te": "కాల్స్‌కు డిస్కౌంట్ పరిమితి పెట్టలేదు.",
   "hi": "कॉल के लिए छूट की कोई सीमा नहीं।",
-  "kn": "ಕರೆಗಳಿಗೆ ರಿಯಾಯಿತಿ ಮಿತಿ ಇಲ್ಲ.",
+  "kn": "ಕಾಲ್ಸ್‌ಗೆ ರಿಯಾಯಿತಿ ಮಿತಿ ಇಲ್ಲ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -88539,7 +88935,7 @@
   "en": "Big-order limit on calls: {n}.",
   "te": "కాల్స్‌లో పెద్ద ఆర్డర్ పరిమితి: {n}.",
   "hi": "कॉल पर बड़े ऑर्डर की सीमा: {n}।",
-  "kn": "ಕರೆಗಳಲ್ಲಿ ದೊಡ್ಡ ಆರ್ಡರ್ ಮಿತಿ: {n}.",
+  "kn": "ಕಾಲ್ಸ್‌ನಲ್ಲಿ ದೊಡ್ಡ ಆರ್ಡರ್ ಮಿತಿ: {n}.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -88550,7 +88946,7 @@
   "en": "No limit on the size of an order on calls.",
   "te": "కాల్స్‌లో ఆర్డర్ పరిమాణంపై పరిమితి లేదు.",
   "hi": "कॉल पर ऑर्डर के आकार की कोई सीमा नहीं।",
-  "kn": "ಕರೆಗಳಲ್ಲಿ ಆರ್ಡರ್ ಗಾತ್ರದ ಮಿತಿ ಇಲ್ಲ.",
+  "kn": "ಕಾಲ್ಸ್‌ನಲ್ಲಿ ಆರ್ಡರ್ ಗಾತ್ರದ ಮಿತಿ ಇಲ್ಲ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -88572,7 +88968,7 @@
   "en": "Calls: only between {from} and {to}, on {days}.",
   "te": "కాల్స్: {from} నుండి {to} మధ్య మాత్రమే, {days} రోజుల్లో.",
   "hi": "कॉल: सिर्फ़ {from} से {to} के बीच, {days} को।",
-  "kn": "ಕರೆಗಳು: {from} ಮತ್ತು {to} ನಡುವೆ ಮಾತ್ರ, {days} ದಿನಗಳಲ್ಲಿ.",
+  "kn": "ಕಾಲ್ಸ್: {from} ಮತ್ತು {to} ನಡುವೆ ಮಾತ್ರ, {days} ದಿನಗಳಲ್ಲಿ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -89332,7 +89728,7 @@
   "en": "The call could not be placed. Check Phone calls to see whether it rang, then try again in a moment.",
   "te": "కాల్ వెళ్లలేకపోయింది. ఫోన్ మోగిందేమో ఫోన్ కాల్స్‌లో చూసి, కాసేపటి తర్వాత మళ్ళీ ప్రయత్నించండి.",
   "hi": "कॉल नहीं लग पाई। फ़ोन कॉल्स में देखें कि फ़ोन बजा या नहीं, फिर थोड़ी देर बाद दोबारा कोशिश करें।",
-  "kn": "ಕರೆ ಹೋಗಲಾಗಲಿಲ್ಲ. ಫೋನ್ ರಿಂಗ್ ಆಯಿತೇ ಎಂದು ಫೋನ್ ಕರೆಗಳಲ್ಲಿ ನೋಡಿ, ಸ್ವಲ್ಪ ಹೊತ್ತಿನ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "kn": "ಕರೆ ಹೋಗಲಾಗಲಿಲ್ಲ. ಫೋನ್ ರಿಂಗ್ ಆಯಿತೇ ಎಂದು ಫೋನ್ ಕಾಲ್ಸ್‌ನಲ್ಲಿ ನೋಡಿ, ಸ್ವಲ್ಪ ಹೊತ್ತಿನ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -89398,7 +89794,7 @@
   "en": "It shows in Phone calls with the Test call tag. The words of the call are there once it ends.",
   "te": "ఇది ఫోన్ కాల్స్‌లో ‘టెస్ట్ కాల్’ ట్యాగ్‌తో కనిపిస్తుంది. కాల్ ముగిశాక మాటలు అక్కడే ఉంటాయి.",
   "hi": "यह फ़ोन कॉल्स में ‘टेस्ट कॉल’ टैग के साथ दिखेगी। कॉल खत्म होने पर बातें वहीं मिलेंगी।",
-  "kn": "ಇದು ಫೋನ್ ಕರೆಗಳಲ್ಲಿ ‘ಟೆಸ್ಟ್ ಕರೆ’ ಟ್ಯಾಗ್‌ನೊಂದಿಗೆ ಕಾಣಿಸುತ್ತದೆ. ಕರೆ ಮುಗಿದ ಮೇಲೆ ಮಾತುಗಳು ಅಲ್ಲೇ ಇರುತ್ತವೆ.",
+  "kn": "ಇದು ಫೋನ್ ಕಾಲ್ಸ್‌ನಲ್ಲಿ ‘ಟೆಸ್ಟ್ ಕರೆ’ ಟ್ಯಾಗ್‌ನೊಂದಿಗೆ ಕಾಣಿಸುತ್ತದೆ. ಕರೆ ಮುಗಿದ ಮೇಲೆ ಮಾತುಗಳು ಅಲ್ಲೇ ಇರುತ್ತವೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -89420,7 +89816,7 @@
   "en": "All calls",
   "te": "అన్ని కాల్స్",
   "hi": "सभी कॉल",
-  "kn": "ಎಲ್ಲಾ ಕರೆಗಳು",
+  "kn": "ಎಲ್ಲಾ ಕಾಲ್ಸ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -89552,7 +89948,7 @@
   "en": "Calls can only be placed between 10 am and 9 pm India time. No call was made. Try again in those hours.",
   "te": "కాల్స్ భారత సమయం ఉదయం 10 నుండి రాత్రి 9 లోపే చేయగలం. కాల్ వెళ్ళలేదు. ఆ సమయంలో మళ్ళీ ప్రయత్నించండి.",
   "hi": "कॉल सिर्फ़ भारतीय समय सुबह 10 से रात 9 बजे के बीच लग सकती है। कोई कॉल नहीं लगी। उसी समय में दोबारा कोशिश करें।",
-  "kn": "ಕರೆಗಳನ್ನು ಭಾರತೀಯ ಸಮಯ ಬೆಳಿಗ್ಗೆ 10 ರಿಂದ ರಾತ್ರಿ 9 ರ ನಡುವೆ ಮಾತ್ರ ಮಾಡಬಹುದು. ಕರೆ ಹೋಗಿಲ್ಲ. ಆ ಸಮಯದಲ್ಲಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "kn": "ಕಾಲ್ಸ್‌ನ್ನು ಭಾರತೀಯ ಸಮಯ ಬೆಳಿಗ್ಗೆ 10 ರಿಂದ ರಾತ್ರಿ 9 ರ ನಡುವೆ ಮಾತ್ರ ಮಾಡಬಹುದು. ಕರೆ ಹೋಗಿಲ್ಲ. ಆ ಸಮಯದಲ್ಲಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -89574,7 +89970,7 @@
   "en": "Today is marked as a holiday for calls. No call was made. Try again on a working day.",
   "te": "ఈ రోజు కాల్స్‌కి సెలవుగా పెట్టారు. కాల్ వెళ్ళలేదు. పనిదినం రోజు మళ్ళీ ప్రయత్నించండి.",
   "hi": "आज कॉल के लिए छुट्टी का दिन है। कोई कॉल नहीं लगी। किसी कामकाजी दिन दोबारा कोशिश करें।",
-  "kn": "ಇಂದನ್ನು ಕರೆಗಳಿಗೆ ರಜೆ ಎಂದು ಗುರುತಿಸಲಾಗಿದೆ. ಕರೆ ಹೋಗಿಲ್ಲ. ಕೆಲಸದ ದಿನ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "kn": "ಇಂದನ್ನು ಕಾಲ್ಸ್‌ಗೆ ರಜೆ ಎಂದು ಗುರುತಿಸಲಾಗಿದೆ. ಕರೆ ಹೋಗಿಲ್ಲ. ಕೆಲಸದ ದಿನ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -89585,7 +89981,7 @@
   "en": "This number has already had the most calls allowed this week. No call was made. Try again next week.",
   "te": "ఈ నంబర్‌కి ఈ వారం అనుమతించిన కాల్స్ అయిపోయాయి. కాల్ వెళ్ళలేదు. వచ్చే వారం మళ్ళీ ప్రయత్నించండి.",
   "hi": "इस नंबर पर इस हफ़्ते की इजाज़त वाली कॉलें हो चुकी हैं। कोई कॉल नहीं लगी। अगले हफ़्ते दोबारा कोशिश करें।",
-  "kn": "ಈ ನಂಬರ್‌ಗೆ ಈ ವಾರ ಅನುಮತಿಸಿದ ಕರೆಗಳು ಮುಗಿದಿವೆ. ಕರೆ ಹೋಗಿಲ್ಲ. ಮುಂದಿನ ವಾರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "kn": "ಈ ನಂಬರ್‌ಗೆ ಈ ವಾರ ಅನುಮತಿಸಿದ ಕಾಲ್ಸ್ ಮುಗಿದಿವೆ. ಕರೆ ಹೋಗಿಲ್ಲ. ಮುಂದಿನ ವಾರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -89596,7 +89992,7 @@
   "en": "The most calls allowed for today have been placed. No call was made. Try again tomorrow.",
   "te": "ఈ రోజుకి అనుమతించిన కాల్స్ అయిపోయాయి. కాల్ వెళ్ళలేదు. రేపు మళ్ళీ ప్రయత్నించండి.",
   "hi": "आज की इजाज़त वाली कॉलें हो चुकी हैं। कोई कॉल नहीं लगी। कल दोबारा कोशिश करें।",
-  "kn": "ಇಂದಿಗೆ ಅನುಮತಿಸಿದ ಕರೆಗಳು ಮುಗಿದಿವೆ. ಕರೆ ಹೋಗಿಲ್ಲ. ನಾಳೆ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "kn": "ಇಂದಿಗೆ ಅನುಮತಿಸಿದ ಕಾಲ್ಸ್ ಮುಗಿದಿವೆ. ಕರೆ ಹೋಗಿಲ್ಲ. ನಾಳೆ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -89629,7 +90025,7 @@
   "en": "Too many calls are running right now. No call was made. Wait a minute, then try again.",
   "te": "ఇప్పుడు చాలా కాల్స్ నడుస్తున్నాయి. కాల్ వెళ్ళలేదు. ఒక నిమిషం ఆగి మళ్ళీ ప్రయత్నించండి.",
   "hi": "अभी बहुत सारी कॉलें चल रही हैं। कोई कॉल नहीं लगी। एक मिनट रुककर दोबारा कोशिश करें।",
-  "kn": "ಈಗ ತುಂಬಾ ಕರೆಗಳು ನಡೆಯುತ್ತಿವೆ. ಕರೆ ಹೋಗಿಲ್ಲ. ಒಂದು ನಿಮಿಷ ಕಾದು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "kn": "ಈಗ ತುಂಬಾ ಕಾಲ್ಸ್ ನಡೆಯುತ್ತಿವೆ. ಕರೆ ಹೋಗಿಲ್ಲ. ಒಂದು ನಿಮಿಷ ಕಾದು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -89757,7 +90153,7 @@
   "en": "Test calls are not switched on here. No call was made.",
   "te": "ఇక్కడ టెస్ట్ కాల్స్ ఆన్ చేయలేదు. కాల్ వెళ్ళలేదు.",
   "hi": "यहाँ टेस्ट कॉल चालू नहीं हैं। कोई कॉल नहीं लगी।",
-  "kn": "ಇಲ್ಲಿ ಟೆಸ್ಟ್ ಕರೆಗಳನ್ನು ಆನ್ ಮಾಡಿಲ್ಲ. ಕರೆ ಹೋಗಿಲ್ಲ.",
+  "kn": "ಇಲ್ಲಿ ಟೆಸ್ಟ್ ಕಾಲ್ಸ್‌ನ್ನು ಆನ್ ಮಾಡಿಲ್ಲ. ಕರೆ ಹೋಗಿಲ್ಲ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -90549,7 +90945,7 @@
   "en": "Good fits for your school. The first 10 calls of every new search still wait for you.",
   "te": "మీ స్కూల్‌కు బాగా సరిపోయేవి. ప్రతి కొత్త వెతుకులాటలో మొదటి 10 కాల్స్ ఇంకా మీ ఓకే కోసం ఆగుతాయి.",
   "hi": "आपके स्कूल के लिए अच्छे मेल। हर नई खोज की पहली 10 कॉल अब भी आपकी मंज़ूरी का इंतज़ार करती हैं।",
-  "kn": "ನಿಮ್ಮ ಸ್ಕೂಲ್‌ಗೆ ಚೆನ್ನಾಗಿ ಹೊಂದುವವು. ಪ್ರತಿ ಹೊಸ ಹುಡುಕಾಟದ ಮೊದಲ 10 ಕರೆಗಳು ಈಗಲೂ ನಿಮ್ಮ ಒಪ್ಪಿಗೆಗಾಗಿ ಕಾಯುತ್ತವೆ.",
+  "kn": "ನಿಮ್ಮ ಸ್ಕೂಲ್‌ಗೆ ಚೆನ್ನಾಗಿ ಹೊಂದುವವು. ಪ್ರತಿ ಹೊಸ ಹುಡುಕಾಟದ ಮೊದಲ 10 ಕಾಲ್ಸ್ ಈಗಲೂ ನಿಮ್ಮ ಒಪ್ಪಿಗೆಗಾಗಿ ಕಾಯುತ್ತವೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -90560,7 +90956,7 @@
   "en": "Middling fits and the first 10 calls of every new search.",
   "te": "మధ్యస్థంగా సరిపోయేవి, ప్రతి కొత్త వెతుకులాటలో మొదటి 10 కాల్స్.",
   "hi": "औसत मेल और हर नई खोज की पहली 10 कॉल।",
-  "kn": "ಸಾಧಾರಣ ಹೊಂದಾಣಿಕೆಗಳು ಮತ್ತು ಪ್ರತಿ ಹೊಸ ಹುಡುಕಾಟದ ಮೊದಲ 10 ಕರೆಗಳು.",
+  "kn": "ಸಾಧಾರಣ ಹೊಂದಾಣಿಕೆಗಳು ಮತ್ತು ಪ್ರತಿ ಹೊಸ ಹುಡುಕಾಟದ ಮೊದಲ 10 ಕಾಲ್ಸ್.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -91715,7 +92111,7 @@
   "en": "This is for your own test calls. Calls to your customers from your assistant keep the business name for now.",
   "te": "ఇది మీ సొంత టెస్ట్ కాల్స్ కోసం. మీ అసిస్టెంట్ నుంచి మీ కస్టమర్లకు చేసే కాల్స్ ప్రస్తుతానికి బిజినెస్ పేరునే వాడతాయి.",
   "hi": "यह आपकी अपनी टेस्ट कॉल के लिए है। आपके असिस्टेंट से आपके ग्राहकों को जाने वाली कॉल अभी बिज़नेस का नाम ही रखती हैं।",
-  "kn": "ಇದು ನಿಮ್ಮ ಸ್ವಂತ ಟೆಸ್ಟ್ ಕರೆಗಳಿಗೆ. ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್‌ನಿಂದ ನಿಮ್ಮ ಗ್ರಾಹಕರಿಗೆ ಹೋಗುವ ಕರೆಗಳು ಸದ್ಯಕ್ಕೆ ಬಿಸಿನೆಸ್ ಹೆಸರನ್ನೇ ಬಳಸುತ್ತವೆ.",
+  "kn": "ಇದು ನಿಮ್ಮ ಸ್ವಂತ ಟೆಸ್ಟ್ ಕಾಲ್ಸ್‌ಗೆ. ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್‌ನಿಂದ ನಿಮ್ಮ ಗ್ರಾಹಕರಿಗೆ ಹೋಗುವ ಕಾಲ್ಸ್ ಸದ್ಯಕ್ಕೆ ಬಿಸಿನೆಸ್ ಹೆಸರನ್ನೇ ಬಳಸುತ್ತವೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -91825,7 +92221,7 @@
   "en": "Respectful is more formal. Friendly is the usual. Casual talks like a friend: it is only for your own test calls, never for customers.",
   "te": "మర్యాదగా అంటే కొంచెం ఫార్మల్. స్నేహపూర్వకంగా అనేది మామూలు. సరదాగా అంటే స్నేహితుడిలా మాట్లాడటం: ఇది మీ సొంత టెస్ట్ కాల్స్‌కు మాత్రమే, కస్టమర్లకు ఎప్పుడూ కాదు.",
   "hi": "आदर वाला ज़्यादा औपचारिक है। दोस्ताना आम तौर पर होता है। बेतकल्लुफ़ दोस्त की तरह बात करता है: यह सिर्फ़ आपकी अपनी टेस्ट कॉल के लिए है, ग्राहकों के लिए कभी नहीं।",
-  "kn": "ಗೌರವಯುತ ಹೆಚ್ಚು ಔಪಚಾರಿಕ. ಸ್ನೇಹಪೂರ್ವಕ ಸಾಮಾನ್ಯ. ಸಲುಗೆಯಿಂದ ಅಂದರೆ ಸ್ನೇಹಿತನಂತೆ ಮಾತನಾಡುವುದು: ಇದು ನಿಮ್ಮ ಸ್ವಂತ ಟೆಸ್ಟ್ ಕರೆಗಳಿಗೆ ಮಾತ್ರ, ಗ್ರಾಹಕರಿಗೆ ಎಂದಿಗೂ ಅಲ್ಲ.",
+  "kn": "ಗೌರವಯುತ ಹೆಚ್ಚು ಔಪಚಾರಿಕ. ಸ್ನೇಹಪೂರ್ವಕ ಸಾಮಾನ್ಯ. ಸಲುಗೆಯಿಂದ ಅಂದರೆ ಸ್ನೇಹಿತನಂತೆ ಮಾತನಾಡುವುದು: ಇದು ನಿಮ್ಮ ಸ್ವಂತ ಟೆಸ್ಟ್ ಕಾಲ್ಸ್‌ಗೆ ಮಾತ್ರ, ಗ್ರಾಹಕರಿಗೆ ಎಂದಿಗೂ ಅಲ್ಲ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -92320,7 +92716,7 @@
   "en": "Calls go out only between 10 am and 9 pm India time. Nothing was called. Try again in those hours.",
   "te": "కాల్స్ భారత సమయం ఉదయం 10 నుండి రాత్రి 9 మధ్య మాత్రమే వెళ్తాయి. ఎవరికీ కాల్ చేయలేదు. ఆ సమయంలో మళ్ళీ ప్రయత్నించండి.",
   "hi": "कॉल सिर्फ़ भारतीय समय सुबह 10 से रात 9 बजे के बीच जाते हैं। किसी को कॉल नहीं किया गया। उन्हीं घंटों में फिर कोशिश करें।",
-  "kn": "ಕರೆಗಳು ಭಾರತೀಯ ಸಮಯ ಬೆಳಿಗ್ಗೆ 10 ರಿಂದ ರಾತ್ರಿ 9 ರ ನಡುವೆ ಮಾತ್ರ ಹೋಗುತ್ತವೆ. ಯಾರಿಗೂ ಕರೆ ಮಾಡಿಲ್ಲ. ಆ ಸಮಯದಲ್ಲಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "kn": "ಕಾಲ್ಸ್ ಭಾರತೀಯ ಸಮಯ ಬೆಳಿಗ್ಗೆ 10 ರಿಂದ ರಾತ್ರಿ 9 ರ ನಡುವೆ ಮಾತ್ರ ಹೋಗುತ್ತವೆ. ಯಾರಿಗೂ ಕರೆ ಮಾಡಿಲ್ಲ. ಆ ಸಮಯದಲ್ಲಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -92331,7 +92727,7 @@
   "en": "Phone calls are not switched on for this business. Nothing was called. Contact us to switch them on.",
   "te": "ఈ బిజినెస్‌కి ఫోన్ కాల్స్ ఆన్ చేయలేదు. ఎవరికీ కాల్ చేయలేదు. ఆన్ చేయడానికి మమ్మల్ని కాంటాక్ట్ చేయండి.",
   "hi": "इस कारोबार के लिए फ़ोन कॉल चालू नहीं हैं। किसी को कॉल नहीं किया गया। चालू कराने के लिए हमसे संपर्क करें।",
-  "kn": "ಈ ವ್ಯಾಪಾರಕ್ಕೆ ಫೋನ್ ಕರೆಗಳನ್ನು ಆನ್ ಮಾಡಿಲ್ಲ. ಯಾರಿಗೂ ಕರೆ ಮಾಡಿಲ್ಲ. ಆನ್ ಮಾಡಲು ನಮ್ಮನ್ನು ಸಂಪರ್ಕಿಸಿ.",
+  "kn": "ಈ ವ್ಯಾಪಾರಕ್ಕೆ ಫೋನ್ ಕಾಲ್ಸ್‌ನ್ನು ಆನ್ ಮಾಡಿಲ್ಲ. ಯಾರಿಗೂ ಕರೆ ಮಾಡಿಲ್ಲ. ಆನ್ ಮಾಡಲು ನಮ್ಮನ್ನು ಸಂಪರ್ಕಿಸಿ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -93118,7 +93514,7 @@
   "en": "Results first: enquiries, calls, visits, quotes and what you won.",
   "te": "ముందు ఫలితాలు: ఎంక్వైరీలు, కాల్స్, విజిట్లు, కోట్లు, గెలిచినవి.",
   "hi": "पहले नतीजे: एंक्वायरी, कॉल, विज़िट, कोट और जो आपने जीता।",
-  "kn": "ಮೊದಲು ಫಲಿತಾಂಶಗಳು: ವಿಚಾರಣೆಗಳು, ಕರೆಗಳು, ಭೇಟಿಗಳು, ಕೋಟ್ಸ್, ಗೆದ್ದವು.",
+  "kn": "ಮೊದಲು ಫಲಿತಾಂಶಗಳು: ವಿಚಾರಣೆಗಳು, ಕಾಲ್ಸ್, ಭೇಟಿಗಳು, ಕೋಟ್ಸ್, ಗೆದ್ದವು.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -94550,7 +94946,7 @@
   "en": "Calls",
   "te": "కాల్స్",
   "hi": "कॉल",
-  "kn": "ಕರೆಗಳು",
+  "kn": "ಕಾಲ್ಸ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -94583,7 +94979,7 @@
   "en": "Search calls",
   "te": "కాల్స్ వెతకండి",
   "hi": "कॉल खोजें",
-  "kn": "ಕರೆಗಳನ್ನು ಹುಡುಕಿ",
+  "kn": "ಕಾಲ್ಸ್‌ನ್ನು ಹುಡುಕಿ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -94627,7 +95023,7 @@
   "en": "Filter calls by status",
   "te": "స్టేటస్ ప్రకారం కాల్స్ ఫిల్టర్ చేయండి",
   "hi": "स्टेटस से कॉल फ़िल्टर करें",
-  "kn": "ಸ್ಟೇಟಸ್ ಪ್ರಕಾರ ಕರೆಗಳನ್ನು ಫಿಲ್ಟರ್ ಮಾಡಿ",
+  "kn": "ಸ್ಟೇಟಸ್ ಪ್ರಕಾರ ಕಾಲ್ಸ್‌ನ್ನು ಫಿಲ್ಟರ್ ಮಾಡಿ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -94891,7 +95287,7 @@
   "en": "Your calls, newest first",
   "te": "మీ కాల్స్, కొత్తవి ముందు",
   "hi": "आपकी कॉल, नई पहले",
-  "kn": "ನಿಮ್ಮ ಕರೆಗಳು, ಹೊಸವು ಮೊದಲು",
+  "kn": "ನಿಮ್ಮ ಕಾಲ್ಸ್, ಹೊಸವು ಮೊದಲು",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -95023,7 +95419,7 @@
   "en": "No calls yet",
   "te": "ఇంకా కాల్స్ లేవు",
   "hi": "अभी कोई कॉल नहीं",
-  "kn": "ಇನ್ನೂ ಕರೆಗಳಿಲ್ಲ",
+  "kn": "ಇನ್ನೂ ಕಾಲ್ಸ್ ಇಲ್ಲ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -95067,7 +95463,7 @@
   "en": "No calls match",
   "te": "సరిపోయే కాల్స్ లేవు",
   "hi": "कोई कॉल नहीं मिली",
-  "kn": "ಹೊಂದುವ ಕರೆಗಳಿಲ್ಲ",
+  "kn": "ಹೊಂದುವ ಕಾಲ್ಸ್ ಇಲ್ಲ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -95111,7 +95507,7 @@
   "en": "All calls",
   "te": "అన్ని కాల్స్",
   "hi": "सब कॉल",
-  "kn": "ಎಲ್ಲಾ ಕರೆಗಳು",
+  "kn": "ಎಲ್ಲಾ ಕಾಲ್ಸ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -96894,7 +97290,7 @@
   "en": "Test calls are not switched on here.",
   "te": "టెస్ట్ కాల్స్ ఇక్కడ ఇంకా ఆన్ కాలేదు.",
   "hi": "टेस्ट कॉल यहाँ अभी चालू नहीं हैं।",
-  "kn": "ಟೆಸ್ಟ್ ಕರೆಗಳು ಇಲ್ಲಿ ಇನ್ನೂ ಆನ್ ಆಗಿಲ್ಲ.",
+  "kn": "ಟೆಸ್ಟ್ ಕಾಲ್ಸ್ ಇಲ್ಲಿ ಇನ್ನೂ ಆನ್ ಆಗಿಲ್ಲ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -98037,7 +98433,7 @@
   "en": "Calling",
   "te": "కాల్స్",
   "hi": "कॉल",
-  "kn": "ಕರೆಗಳು",
+  "kn": "ಕಾಲ್ಸ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -98486,7 +98882,7 @@
   "en": "Your balance is low. Add credits so your assistant's calls do not wait.",
   "te": "మీ బ్యాలెన్స్ తక్కువగా ఉంది. మీ అసిస్టెంట్ కాల్స్ ఆగకుండా క్రెడిట్స్ యాడ్ చేయండి.",
   "hi": "आपका बैलेंस कम है। क्रेडिट्स डालें ताकि आपकी असिस्टेंट की कॉल रुकी न रहें।",
-  "kn": "ನಿಮ್ಮ ಬ್ಯಾಲೆನ್ಸ್ ಕಡಿಮೆ ಇದೆ. ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್‌ನ ಕರೆಗಳು ಕಾಯದಂತೆ ಕ್ರೆಡಿಟ್ಸ್ ಸೇರಿಸಿ.",
+  "kn": "ನಿಮ್ಮ ಬ್ಯಾಲೆನ್ಸ್ ಕಡಿಮೆ ಇದೆ. ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್‌ನ ಕಾಲ್ಸ್ ಕಾಯದಂತೆ ಕ್ರೆಡಿಟ್ಸ್ ಸೇರಿಸಿ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -100268,7 +100664,7 @@
   "en": "What your calls cost",
   "te": "మీ కాల్స్ ఖర్చు",
   "hi": "आपकी कॉल का ख़र्च",
-  "kn": "ನಿಮ್ಮ ಕರೆಗಳ ಖರ್ಚು",
+  "kn": "ನಿಮ್ಮ ಕಾಲ್ಸ್‌ನ ಖರ್ಚು",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -100488,7 +100884,7 @@
   "en": "When customers call you · darker = more calls",
   "te": "కస్టమర్లు ఎప్పుడు కాల్ చేస్తారు · ముదురు = ఎక్కువ కాల్స్",
   "hi": "ग्राहक कब कॉल करते हैं · गहरा = ज़्यादा कॉल",
-  "kn": "ಗ್ರಾಹಕರು ಯಾವಾಗ ಕರೆ ಮಾಡುತ್ತಾರೆ · ಗಾಢ = ಹೆಚ್ಚು ಕರೆಗಳು",
+  "kn": "ಗ್ರಾಹಕರು ಯಾವಾಗ ಕರೆ ಮಾಡುತ್ತಾರೆ · ಗಾಢ = ಹೆಚ್ಚು ಕಾಲ್ಸ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -100499,7 +100895,7 @@
   "en": "From your latest {n} incoming calls",
   "te": "మీ తాజా {n} ఇన్‌కమింగ్ కాల్స్ ఆధారంగా",
   "hi": "आपकी ताज़ा {n} आई कॉल के आधार पर",
-  "kn": "ನಿಮ್ಮ ಇತ್ತೀಚಿನ {n} ಬಂದ ಕರೆಗಳ ಆಧಾರದ ಮೇಲೆ",
+  "kn": "ನಿಮ್ಮ ಇತ್ತೀಚಿನ {n} ಬಂದ ಕಾಲ್ಸ್‌ನ ಆಧಾರದ ಮೇಲೆ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -100510,7 +100906,7 @@
   "en": "Not enough calls yet to show busy times.",
   "te": "రద్దీ సమయాలు చూపడానికి ఇంకా తగినన్ని కాల్స్ లేవు.",
   "hi": "व्यस्त समय दिखाने के लिए अभी पर्याप्त कॉल नहीं हैं।",
-  "kn": "ಬ್ಯುಸಿ ಸಮಯ ತೋರಿಸಲು ಇನ್ನೂ ಸಾಕಷ್ಟು ಕರೆಗಳಿಲ್ಲ.",
+  "kn": "ಬ್ಯುಸಿ ಸಮಯ ತೋರಿಸಲು ಇನ್ನೂ ಸಾಕಷ್ಟು ಕಾಲ್ಸ್ ಇಲ್ಲ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -100807,7 +101203,7 @@
   "en": "Business number for calls",
   "te": "కాల్స్ కోసం బిజినెస్ నంబర్",
   "hi": "कॉल के लिए बिज़नेस नंबर",
-  "kn": "ಕರೆಗಳಿಗೆ ಬಿಸಿನೆಸ್ ನಂಬರ್",
+  "kn": "ಕಾಲ್ಸ್‌ಗೆ ಬಿಸಿನೆಸ್ ನಂಬರ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -100818,7 +101214,7 @@
   "en": "Calls put through to you",
   "te": "మీకు కనెక్ట్ చేసే కాల్స్",
   "hi": "आपको जोड़े जाने वाले कॉल",
-  "kn": "ನಿಮಗೆ ಸಂಪರ್ಕಿಸುವ ಕರೆಗಳು",
+  "kn": "ನಿಮಗೆ ಸಂಪರ್ಕಿಸುವ ಕಾಲ್ಸ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -101256,7 +101652,7 @@
   "en": "Read calls",
   "te": "కాల్స్ చదవడం",
   "hi": "कॉल पढ़ना",
-  "kn": "ಕರೆಗಳನ್ನು ಓದುವುದು",
+  "kn": "ಕಾಲ್ಸ್‌ನ್ನು ಓದುವುದು",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -101521,7 +101917,7 @@
   "en": "Live keys are not available yet. Test keys use simulated calls.",
   "te": "లైవ్ కీలు ఇంకా అందుబాటులో లేవు. టెస్ట్ కీలు సిమ్యులేటెడ్ కాల్స్ వాడతాయి.",
   "hi": "लाइव कीज़ अभी उपलब्ध नहीं हैं। टेस्ट कीज़ नकली कॉल इस्तेमाल करती हैं।",
-  "kn": "ಲೈವ್ ಕೀಸ್ ಇನ್ನೂ ಲಭ್ಯವಿಲ್ಲ. ಟೆಸ್ಟ್ ಕೀಸ್ ಸಿಮ್ಯುಲೇಟೆಡ್ ಕರೆಗಳನ್ನು ಬಳಸುತ್ತವೆ.",
+  "kn": "ಲೈವ್ ಕೀಸ್ ಇನ್ನೂ ಲಭ್ಯವಿಲ್ಲ. ಟೆಸ್ಟ್ ಕೀಸ್ ಸಿಮ್ಯುಲೇಟೆಡ್ ಕಾಲ್ಸ್‌ನ್ನು ಬಳಸುತ್ತವೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -117361,7 +117757,7 @@
   "en": "Show {status} calls from {when}.",
   "te": "{status} కాల్స్ చూపించు, {when}.",
   "hi": "{status} कॉल दिखाओ, {when}।",
-  "kn": "{status} ಕರೆಗಳನ್ನು ತೋರಿಸಿ, {when}.",
+  "kn": "{status} ಕಾಲ್ಸ್‌ನ್ನು ತೋರಿಸಿ, {when}.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -117372,7 +117768,7 @@
   "en": "Which calls",
   "te": "ఏ కాల్స్",
   "hi": "कौन से कॉल",
-  "kn": "ಯಾವ ಕರೆಗಳು",
+  "kn": "ಯಾವ ಕಾಲ್ಸ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -117526,7 +117922,7 @@
   "en": "Calls on the screen: {n}.",
   "te": "స్క్రీన్ మీద కాల్స్: {n}.",
   "hi": "स्क्रीन पर कॉल: {n}।",
-  "kn": "ಪರದೆಯ ಮೇಲೆ ಕರೆಗಳು: {n}.",
+  "kn": "ಪರದೆಯ ಮೇಲೆ ಕಾಲ್ಸ್: {n}.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -117537,7 +117933,7 @@
   "en": "Calls on the screen: {shown} of {total}.",
   "te": "స్క్రీన్ మీద కాల్స్: {total} లో {shown}.",
   "hi": "स्क्रीन पर कॉल: {total} में से {shown}।",
-  "kn": "ಪರದೆಯ ಮೇಲೆ ಕರೆಗಳು: {total} ರಲ್ಲಿ {shown}.",
+  "kn": "ಪರದೆಯ ಮೇಲೆ ಕಾಲ್ಸ್: {total} ರಲ್ಲಿ {shown}.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -117559,7 +117955,7 @@
   "en": "Show calls that came in on {line}.",
   "te": "{line} కి వచ్చిన కాల్స్ చూపించు.",
   "hi": "{line} पर आए कॉल दिखाओ।",
-  "kn": "{line} ಗೆ ಬಂದ ಕರೆಗಳನ್ನು ತೋರಿಸಿ.",
+  "kn": "{line} ಗೆ ಬಂದ ಕಾಲ್ಸ್‌ನ್ನು ತೋರಿಸಿ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -118043,7 +118439,7 @@
   "en": "Calls",
   "te": "కాల్స్",
   "hi": "कॉल",
-  "kn": "ಕರೆಗಳು",
+  "kn": "ಕಾಲ್ಸ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -121538,7 +121934,7 @@
   "en": "Add credits so your assistant's calls do not wait.",
   "te": "మీ అసిస్టెంట్ కాల్స్ ఆగకుండా క్రెడిట్స్ యాడ్ చేయండి.",
   "hi": "क्रेडिट्स डालें ताकि आपकी असिस्टेंट की कॉल रुकी न रहें।",
-  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್‌ನ ಕರೆಗಳು ಕಾಯದಂತೆ ಕ್ರೆಡಿಟ್ಸ್ ಸೇರಿಸಿ.",
+  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್‌ನ ಕಾಲ್ಸ್ ಕಾಯದಂತೆ ಕ್ರೆಡಿಟ್ಸ್ ಸೇರಿಸಿ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -121550,7 +121946,7 @@
   "en": "Calls wait in a queue, they are not lost. They go out when you add credits.",
   "te": "కాల్స్ క్యూలో వెయిట్ చేస్తాయి, పోవు. మీరు క్రెడిట్స్ యాడ్ చేశాక వెళ్తాయి.",
   "hi": "कॉल कतार में इंतज़ार करती हैं, खोती नहीं। क्रेडिट्स डालने पर वे चली जाती हैं।",
-  "kn": "ಕರೆಗಳು ಕ್ಯೂನಲ್ಲಿ ಕಾಯುತ್ತವೆ, ಕಳೆದುಹೋಗುವುದಿಲ್ಲ. ನೀವು ಕ್ರೆಡಿಟ್ಸ್ ಸೇರಿಸಿದಾಗ ಅವು ಹೋಗುತ್ತವೆ.",
+  "kn": "ಕಾಲ್ಸ್ ಕ್ಯೂನಲ್ಲಿ ಕಾಯುತ್ತವೆ, ಕಳೆದುಹೋಗುವುದಿಲ್ಲ. ನೀವು ಕ್ರೆಡಿಟ್ಸ್ ಸೇರಿಸಿದಾಗ ಅವು ಹೋಗುತ್ತವೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -121670,7 +122066,7 @@
   "en": "Stop calls for this month after {limit}",
   "te": "ఈ నెల {limit} తర్వాత కాల్స్ ఆపండి",
   "hi": "इस महीने {limit} के बाद कॉल बंद कर दें",
-  "kn": "{limit} ನಂತರ ಈ ತಿಂಗಳು ಕರೆಗಳನ್ನು ನಿಲ್ಲಿಸಿ",
+  "kn": "{limit} ನಂತರ ಈ ತಿಂಗಳು ಕಾಲ್ಸ್‌ನ್ನು ನಿಲ್ಲಿಸಿ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -121801,7 +122197,7 @@
   "en": "Calls {rate} credits a minute",
   "te": "కాల్స్ నిమిషానికి {rate} క్రెడిట్స్",
   "hi": "कॉल {rate} क्रेडिट प्रति मिनट",
-  "kn": "ಕರೆಗಳು ನಿಮಿಷಕ್ಕೆ {rate} ಕ್ರೆಡಿಟ್",
+  "kn": "ಕಾಲ್ಸ್ ನಿಮಿಷಕ್ಕೆ {rate} ಕ್ರೆಡಿಟ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -121861,7 +122257,7 @@
   "en": "Calls are billed every 30 seconds. Calls nobody answers are free.",
   "te": "కాల్స్‌కి ప్రతి 30 సెకన్లకి బిల్ చేస్తాం. ఎవరూ ఎత్తని కాల్స్ ఫ్రీ.",
   "hi": "कॉल का बिल हर 30 सेकंड पर बनता है। जिन कॉल को कोई नहीं उठाता वे फ़्री हैं।",
-  "kn": "ಕರೆಗಳಿಗೆ ಪ್ರತಿ 30 ಸೆಕೆಂಡಿಗೆ ಬಿಲ್ ಆಗುತ್ತದೆ. ಯಾರೂ ಉತ್ತರಿಸದ ಕರೆಗಳು ಫ್ರೀ.",
+  "kn": "ಕಾಲ್ಸ್‌ಗೆ ಪ್ರತಿ 30 ಸೆಕೆಂಡಿಗೆ ಬಿಲ್ ಆಗುತ್ತದೆ. ಯಾರೂ ಉತ್ತರಿಸದ ಕಾಲ್ಸ್ ಫ್ರೀ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -121906,14 +122302,14 @@
   "humanOnly": true
  },
  "bill.how.start": {
-  "en": "New businesses get a free start: 30 credits with an e-mail, 50 once the phone is verified (about 10 minutes of calls).",
-  "te": "కొత్త బిజినెస్‌లకి ఫ్రీ స్టార్ట్: ఇ-మెయిల్‌తో 30 క్రెడిట్స్, ఫోన్ వెరిఫై చేశాక 50 (సుమారు 10 నిమిషాల కాల్స్).",
-  "hi": "नए बिज़नेस को फ़्री स्टार्ट मिलता है: ई-मेल से 30 क्रेडिट, फ़ोन वेरिफ़ाई करने पर 50 (करीब 10 मिनट की कॉल)।",
-  "kn": "ಹೊಸ ಬಿಸಿನೆಸಸ್‌ಗೆ ಫ್ರೀ ಸ್ಟಾರ್ಟ್: ಇ-ಮೇಲ್‌ನಿಂದ 30 ಕ್ರೆಡಿಟ್ಸ್, ಫೋನ್ ವೆರಿಫೈ ಮಾಡಿದ ಮೇಲೆ 50 (ಸುಮಾರು 10 ನಿಮಿಷಗಳ ಕಾಲ್ಸ್).",
+  "en": "New businesses get a small free start with a confirmed e-mail, to try the assistant before adding credits.",
+  "te": "కొత్త బిజినెస్‌లకి కన్ఫర్మ్ చేసిన ఇ-మెయిల్‌తో చిన్న ఫ్రీ స్టార్ట్ వస్తుంది, క్రెడిట్స్ యాడ్ చేయకముందే అసిస్టెంట్‌ని ట్రై చేయడానికి.",
+  "hi": "New businesses get a small free start with a confirmed e-mail, to try the assistant before adding credits.",
+  "kn": "New businesses get a small free start with a confirmed e-mail, to try the assistant before adding credits.",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
   },
   "humanOnly": true
  },
@@ -126289,7 +126685,7 @@
   "en": "Saved. New calls use it.",
   "te": "సేవ్ అయింది. కొత్త కాల్స్ దీన్ని వాడతాయి.",
   "hi": "सेव हो गया। नए कॉल इसे इस्तेमाल करेंगे।",
-  "kn": "ಸೇವ್ ಆಯಿತು. ಹೊಸ ಕರೆಗಳು ಇದನ್ನು ಬಳಸುತ್ತವೆ.",
+  "kn": "ಸೇವ್ ಆಯಿತು. ಹೊಸ ಕಾಲ್ಸ್ ಇದನ್ನು ಬಳಸುತ್ತವೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -127928,7 +128324,7 @@
   "en": "No calls yet today. They show here as they come.",
   "te": "ఈ రోజు ఇంకా కాల్స్ రాలేదు. వచ్చినప్పుడు ఇక్కడ కనిపిస్తాయి.",
   "hi": "आज अभी कोई कॉल नहीं आई। आते ही यहाँ दिखेंगी।",
-  "kn": "ಇಂದು ಇನ್ನೂ ಕರೆಗಳು ಬಂದಿಲ್ಲ. ಬಂದಾಗ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.",
+  "kn": "ಇಂದು ಇನ್ನೂ ಕಾಲ್ಸ್ ಬಂದಿಲ್ಲ. ಬಂದಾಗ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -128280,7 +128676,7 @@
   "en": "Forward unanswered calls from your shop phone to this number. Pick your phone company to see the code.",
   "te": "మీ షాప్ ఫోన్‌లో ఎత్తని కాల్స్‌ని ఈ నంబర్‌కి ఫార్వర్డ్ చేయండి. కోడ్ చూడటానికి మీ ఫోన్ కంపెనీ ఎంచుకోండి.",
   "hi": "दुकान के फ़ोन पर जो कॉल न उठें, उन्हें इस नंबर पर फ़ॉरवर्ड कीजिए। कोड देखने के लिए अपनी फ़ोन कंपनी चुनिए।",
-  "kn": "ಅಂಗಡಿ ಫೋನ್‌ನಲ್ಲಿ ಎತ್ತದ ಕರೆಗಳನ್ನು ಈ ನಂಬರ್‌ಗೆ ಫಾರ್ವರ್ಡ್ ಮಾಡಿ. ಕೋಡ್ ನೋಡಲು ನಿಮ್ಮ ಫೋನ್ ಕಂಪನಿ ಆರಿಸಿ.",
+  "kn": "ಅಂಗಡಿ ಫೋನ್‌ನಲ್ಲಿ ಎತ್ತದ ಕಾಲ್ಸ್‌ನ್ನು ಈ ನಂಬರ್‌ಗೆ ಫಾರ್ವರ್ಡ್ ಮಾಡಿ. ಕೋಡ್ ನೋಡಲು ನಿಮ್ಮ ಫೋನ್ ಕಂಪನಿ ಆರಿಸಿ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -128368,7 +128764,7 @@
   "en": "Ask your phone company to forward unanswered calls to this number, or look under Call forwarding in its app.",
   "te": "ఎత్తని కాల్స్‌ని ఈ నంబర్‌కి ఫార్వర్డ్ చేయమని మీ ఫోన్ కంపెనీని అడగండి, లేదా వాళ్ల యాప్‌లో కాల్ ఫార్వర్డింగ్ చూడండి.",
   "hi": "अपनी फ़ोन कंपनी से कहिए कि न उठी कॉल इस नंबर पर फ़ॉरवर्ड करें, या उसके ऐप में कॉल फ़ॉरवर्डिंग देखिए।",
-  "kn": "ಎತ್ತದ ಕರೆಗಳನ್ನು ಈ ನಂಬರ್‌ಗೆ ಫಾರ್ವರ್ಡ್ ಮಾಡಲು ನಿಮ್ಮ ಫೋನ್ ಕಂಪನಿಯನ್ನು ಕೇಳಿ, ಅಥವಾ ಅದರ ಆ್ಯಪ್‌ನಲ್ಲಿ ಕಾಲ್ ಫಾರ್ವರ್ಡಿಂಗ್ ನೋಡಿ.",
+  "kn": "ಎತ್ತದ ಕಾಲ್ಸ್‌ನ್ನು ಈ ನಂಬರ್‌ಗೆ ಫಾರ್ವರ್ಡ್ ಮಾಡಲು ನಿಮ್ಮ ಫೋನ್ ಕಂಪನಿಯನ್ನು ಕೇಳಿ, ಅಥವಾ ಅದರ ಆ್ಯಪ್‌ನಲ್ಲಿ ಕಾಲ್ ಫಾರ್ವರ್ಡಿಂಗ್ ನೋಡಿ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -128753,7 +129149,7 @@
   "en": "Calls",
   "te": "కాల్స్",
   "hi": "कॉल",
-  "kn": "ಕರೆಗಳು",
+  "kn": "ಕಾಲ್ಸ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -128775,7 +129171,7 @@
   "en": "Off. Calls are not answered yet.",
   "te": "ఆఫ్. కాల్స్‌కి ఇంకా జవాబివ్వడం లేదు.",
   "hi": "बंद। कॉल का अभी जवाब नहीं दिया जाता।",
-  "kn": "ಆಫ್. ಕರೆಗಳಿಗೆ ಇನ್ನೂ ಉತ್ತರಿಸುತ್ತಿಲ್ಲ.",
+  "kn": "ಆಫ್. ಕಾಲ್ಸ್‌ಗೆ ಇನ್ನೂ ಉತ್ತರಿಸುತ್ತಿಲ್ಲ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -131844,7 +132240,7 @@
   "en": "about {n} minutes of calls",
   "te": "సుమారు {n} నిమిషాల కాల్స్",
   "hi": "लगभग {n} मिनट के कॉल",
-  "kn": "ಸುಮಾರು {n} ನಿಮಿಷದ ಕರೆಗಳು",
+  "kn": "ಸುಮಾರು {n} ನಿಮಿಷದ ಕಾಲ್ಸ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -131895,11 +132291,22 @@
    "kn": "reviewed"
   }
  },
+ "cr.free.left": {
+  "en": "Free start: {left} of your free credit is left. It is used before the credits you add.",
+  "te": "ఫ్రీ స్టార్ట్: మీ ఫ్రీ క్రెడిట్‌లో {left} మిగిలి ఉంది. మీరు యాడ్ చేసే క్రెడిట్స్ కంటే ముందు ఇదే వాడతాం.",
+  "hi": "फ़्री स्टार्ट: आपके फ़्री क्रेडिट में से {left} बचा है। आपके जोड़े गए क्रेडिट से पहले यही इस्तेमाल होता है।",
+  "kn": "ಫ್ರೀ ಸ್ಟಾರ್ಟ್: ನಿಮ್ಮ ಫ್ರೀ ಕ್ರೆಡಿಟ್‌ನಲ್ಲಿ {left} ಉಳಿದಿದೆ. ನೀವು ಸೇರಿಸುವ ಕ್ರೆಡಿಟ್ಸ್‌ಗಿಂತ ಮೊದಲು ಇದೇ ಬಳಕೆಯಾಗುತ್ತದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "cr.low": {
   "en": "Your balance is low: about {n} minutes of calls left.",
   "te": "మీ బ్యాలెన్స్ తక్కువగా ఉంది: సుమారు {n} నిమిషాల కాల్స్ మిగిలాయి.",
   "hi": "आपका बैलेंस कम है: लगभग {n} मिनट के कॉल बचे हैं।",
-  "kn": "ನಿಮ್ಮ ಬ್ಯಾಲೆನ್ಸ್ ಕಡಿಮೆ ಇದೆ: ಸುಮಾರು {n} ನಿಮಿಷದ ಕರೆಗಳು ಉಳಿದಿವೆ.",
+  "kn": "ನಿಮ್ಮ ಬ್ಯಾಲೆನ್ಸ್ ಕಡಿಮೆ ಇದೆ: ಸುಮಾರು {n} ನಿಮಿಷದ ಕಾಲ್ಸ್ ಉಳಿದಿವೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -132135,6 +132542,39 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "cr.err.phone": {
+  "en": "That mobile number does not look right. Use a 10-digit Indian mobile, or leave it empty.",
+  "te": "ఆ మొబైల్ నంబర్ సరిగా లేదు. 10 అంకెల ఇండియన్ మొబైల్ ఇవ్వండి, లేదా ఖాళీగా వదిలేయండి.",
+  "hi": "यह मोबाइल नंबर सही नहीं लगता। 10 अंकों का भारतीय मोबाइल दें, या खाली छोड़ दें।",
+  "kn": "ಆ ಮೊಬೈಲ್ ನಂಬರ್ ಸರಿಯಾಗಿಲ್ಲ. 10 ಅಂಕಿಯ ಭಾರತೀಯ ಮೊಬೈಲ್ ಕೊಡಿ, ಅಥವಾ ಖಾಲಿ ಬಿಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.sheet.phone": {
+  "en": "Mobile for the payment page (optional)",
+  "te": "పేమెంట్ పేజీ కోసం మొబైల్ నంబర్ (కావాలంటే)",
+  "hi": "पेमेंट पेज के लिए मोबाइल (ज़रूरी नहीं)",
+  "kn": "ಪೇಮೆಂಟ್ ಪೇಜ್‌ಗಾಗಿ ಮೊಬೈಲ್ (ಬೇಕಿದ್ದರೆ)",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.sheet.phone.why": {
+  "en": "So the payment page can pre-fill your number. We don't save it.",
+  "te": "పేమెంట్ పేజీలో మీ నంబర్ ముందే నింపడానికి. మేము దాన్ని సేవ్ చేయం.",
+  "hi": "ताकि पेमेंट पेज पर आपका नंबर पहले से भरा रहे। हम इसे सेव नहीं करते।",
+  "kn": "ಪೇಮೆಂಟ್ ಪೇಜ್‌ನಲ್ಲಿ ನಿಮ್ಮ ನಂಬರ್ ಮೊದಲೇ ತುಂಬಲು. ನಾವು ಅದನ್ನು ಸೇವ್ ಮಾಡುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "cr.err.amount": {
@@ -133428,7 +133868,7 @@
   "en": "Calls at once",
   "te": "ఒకేసారి కాల్స్",
   "hi": "एक साथ कॉल",
-  "kn": "ಒಂದೇ ಸಮಯದ ಕರೆಗಳು",
+  "kn": "ಒಂದೇ ಸಮಯದ ಕಾಲ್ಸ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -133439,7 +133879,7 @@
   "en": "{used} of {total} calls at once",
   "te": "ఒకేసారి {total} కాల్స్‌లో {used}",
   "hi": "एक साथ {total} में से {used} कॉल",
-  "kn": "ಒಂದೇ ಸಮಯದ {total} ಕರೆಗಳಲ್ಲಿ {used}",
+  "kn": "ಒಂದೇ ಸಮಯದ {total} ಕಾಲ್ಸ್‌ನಲ್ಲಿ {used}",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -133516,7 +133956,7 @@
   "en": "Calls are not switched on for your business yet.",
   "te": "మీ బిజినెస్‌కి కాల్స్ ఇంకా ఆన్ చేయలేదు.",
   "hi": "आपके बिज़नेस के लिए कॉल अभी चालू नहीं हुए हैं।",
-  "kn": "ನಿಮ್ಮ ಬಿಸಿನೆಸ್‌ಗೆ ಕರೆಗಳು ಇನ್ನೂ ಆನ್ ಆಗಿಲ್ಲ.",
+  "kn": "ನಿಮ್ಮ ಬಿಸಿನೆಸ್‌ಗೆ ಕಾಲ್ಸ್ ಇನ್ನೂ ಆನ್ ಆಗಿಲ್ಲ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -133549,7 +133989,7 @@
   "en": "How calls are billed",
   "te": "కాల్స్‌కి బిల్లింగ్ ఎలా",
   "hi": "कॉल का बिल कैसे बनता है",
-  "kn": "ಕರೆಗಳ ಬಿಲ್ ಹೇಗೆ",
+  "kn": "ಕಾಲ್ಸ್‌ನ ಬಿಲ್ ಹೇಗೆ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -133593,7 +134033,7 @@
   "en": "Calls are billed per 30 seconds, rounded up.",
   "te": "కాల్స్ 30 సెకన్ల చొప్పున, పైకి రౌండ్ చేసి బిల్ అవుతాయి.",
   "hi": "कॉल का बिल हर 30 सेकंड के हिसाब से, ऊपर की ओर गोल करके बनता है।",
-  "kn": "ಕರೆಗಳು ಪ್ರತಿ 30 ಸೆಕೆಂಡ್‌ಗೆ, ಮೇಲಕ್ಕೆ ರೌಂಡ್ ಮಾಡಿ ಬಿಲ್ ಆಗುತ್ತವೆ.",
+  "kn": "ಕಾಲ್ಸ್ ಪ್ರತಿ 30 ಸೆಕೆಂಡ್‌ಗೆ, ಮೇಲಕ್ಕೆ ರೌಂಡ್ ಮಾಡಿ ಬಿಲ್ ಆಗುತ್ತವೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -133604,7 +134044,7 @@
   "en": "Calls to you cost the same",
   "te": "మీకు వచ్చే కాల్స్‌కి అదే ఖర్చు",
   "hi": "आपके पास आने वाले कॉल का वही ख़र्च",
-  "kn": "ನಿಮಗೆ ಬರುವ ಕರೆಗಳಿಗೂ ಅದೇ ಖರ್ಚು",
+  "kn": "ನಿಮಗೆ ಬರುವ ಕಾಲ್ಸ್‌ಗೂ ಅದೇ ಖರ್ಚು",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -133615,7 +134055,7 @@
   "en": "Calls you receive cost the same as calls we make for you.",
   "te": "మీకు వచ్చే కాల్స్‌కి, మేము మీ కోసం చేసే కాల్స్‌కి ఒకే ఖర్చు.",
   "hi": "आपको आने वाले कॉल का ख़र्च वही है जो हम आपके लिए करते हैं।",
-  "kn": "ನಿಮಗೆ ಬರುವ ಕರೆಗಳಿಗೂ, ನಾವು ನಿಮಗಾಗಿ ಮಾಡುವ ಕರೆಗಳಿಗೂ ಒಂದೇ ಖರ್ಚು.",
+  "kn": "ನಿಮಗೆ ಬರುವ ಕಾಲ್ಸ್‌ಗೂ, ನಾವು ನಿಮಗಾಗಿ ಮಾಡುವ ಕಾಲ್ಸ್‌ಗೂ ಒಂದೇ ಖರ್ಚು.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -146376,7 +146816,7 @@
   "en": "Calls are made only between 10:00 and 21:00.",
   "te": "కాల్స్ 10:00 నుంచి 21:00 మధ్యలోనే చేస్తాం.",
   "hi": "कॉल सिर्फ़ 10:00 से 21:00 के बीच किए जाते हैं।",
-  "kn": "ಕರೆಗಳನ್ನು 10:00 ರಿಂದ 21:00 ರ ನಡುವೆ ಮಾತ್ರ ಮಾಡುತ್ತೇವೆ.",
+  "kn": "ಕಾಲ್ಸ್‌ನ್ನು 10:00 ರಿಂದ 21:00 ರ ನಡುವೆ ಮಾತ್ರ ಮಾಡುತ್ತೇವೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -146442,7 +146882,7 @@
   "en": "All your lines are in use. Add a line to make more calls at once.",
   "te": "మీ లైన్లన్నీ వాడుకలో ఉన్నాయి. ఒకేసారి ఎక్కువ కాల్స్ కోసం లైన్ జోడించండి.",
   "hi": "आपकी सभी लाइनें इस्तेमाल में हैं। एक साथ ज़्यादा कॉल के लिए लाइन जोड़ें।",
-  "kn": "ನಿಮ್ಮ ಎಲ್ಲಾ ಲೈನ್ಸ್ ಬಳಕೆಯಲ್ಲಿವೆ. ಒಂದೇ ಸಮಯದಲ್ಲಿ ಹೆಚ್ಚು ಕರೆಗಳಿಗೆ ಲೈನ್ ಸೇರಿಸಿ.",
+  "kn": "ನಿಮ್ಮ ಎಲ್ಲಾ ಲೈನ್ಸ್ ಬಳಕೆಯಲ್ಲಿವೆ. ಒಂದೇ ಸಮಯದಲ್ಲಿ ಹೆಚ್ಚು ಕಾಲ್ಸ್‌ಗೆ ಲೈನ್ ಸೇರಿಸಿ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -147168,7 +147608,7 @@
   "en": "Calls waiting",
   "te": "కాల్స్ వేచి ఉన్నాయి",
   "hi": "कॉल इंतज़ार में",
-  "kn": "ಕರೆಗಳು ಕಾಯುತ್ತಿವೆ",
+  "kn": "ಕಾಲ್ಸ್ ಕಾಯುತ್ತಿವೆ",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -147311,7 +147751,7 @@
   "en": "These are practice calls. Nobody is phoned.",
   "te": "ఇవి ప్రాక్టీస్ కాల్స్. ఎవరికీ ఫోన్ చేయరు.",
   "hi": "ये अभ्यास वाली कॉल हैं। किसी को फ़ोन नहीं किया जाता।",
-  "kn": "ಇವು ಅಭ್ಯಾಸದ ಕರೆಗಳು. ಯಾರಿಗೂ ಫೋನ್ ಮಾಡುವುದಿಲ್ಲ.",
+  "kn": "ಇವು ಅಭ್ಯಾಸದ ಕಾಲ್ಸ್. ಯಾರಿಗೂ ಫೋನ್ ಮಾಡುವುದಿಲ್ಲ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -148004,7 +148444,7 @@
   "en": "Calls waiting",
   "te": "కాల్స్ వేచి ఉన్నాయి",
   "hi": "कॉल इंतज़ार में",
-  "kn": "ಕರೆಗಳು ಕಾಯುತ್ತಿವೆ",
+  "kn": "ಕಾಲ್ಸ್ ಕಾಯುತ್ತಿವೆ",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -153823,7 +154263,7 @@
   "en": "Saved. Calls will use {name} with these settings.",
   "te": "సేవ్ అయింది. కాల్స్ ఈ సెట్టింగ్స్‌తో {name} వాయిస్ వాడతాయి.",
   "hi": "सेव हो गया। कॉल इन सेटिंग के साथ {name} की आवाज़ इस्तेमाल करेंगी।",
-  "kn": "ಉಳಿಸಲಾಗಿದೆ. ಕರೆಗಳು ಈ ಸೆಟ್ಟಿಂಗ್ಸ್‌ನೊಂದಿಗೆ {name} ಧ್ವನಿ ಬಳಸುತ್ತವೆ.",
+  "kn": "ಉಳಿಸಲಾಗಿದೆ. ಕಾಲ್ಸ್ ಈ ಸೆಟ್ಟಿಂಗ್ಸ್‌ನೊಂದಿಗೆ {name} ಧ್ವನಿ ಬಳಸುತ್ತವೆ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -154978,7 +155418,7 @@
   "en": "This only records it. At 3 complaints in 10 days you get a warning; at 5, your real outbound calls pause by themselves.",
   "te": "ఇది నమోదు చేస్తుంది అంతే. 10 రోజుల్లో 3 ఫిర్యాదులకు హెచ్చరిక వస్తుంది; 5 అయితే మీ నిజమైన అవుట్‌గోయింగ్ కాల్స్ ఆటోమేటిక్‌గా ఆగిపోతాయి.",
   "hi": "यह सिर्फ़ दर्ज करता है। 10 दिन में 3 शिकायतों पर चेतावनी मिलती है; 5 होने पर आपकी असली आउटगोइंग कॉल अपने-आप रुक जाती हैं।",
-  "kn": "ಇದು ದಾಖಲಿಸುತ್ತದೆ ಅಷ್ಟೇ. 10 ದಿನಗಳಲ್ಲಿ 3 ದೂರುಗಳಿಗೆ ಎಚ್ಚರಿಕೆ ಸಿಗುತ್ತದೆ; 5 ಆದರೆ ನಿಮ್ಮ ನಿಜವಾದ ಹೊರಹೋಗುವ ಕರೆಗಳು ತಾನಾಗಿ ನಿಲ್ಲುತ್ತವೆ.",
+  "kn": "ಇದು ದಾಖಲಿಸುತ್ತದೆ ಅಷ್ಟೇ. 10 ದಿನಗಳಲ್ಲಿ 3 ದೂರುಗಳಿಗೆ ಎಚ್ಚರಿಕೆ ಸಿಗುತ್ತದೆ; 5 ಆದರೆ ನಿಮ್ಮ ನಿಜವಾದ ಹೊರಹೋಗುವ ಕಾಲ್ಸ್ ತಾನಾಗಿ ನಿಲ್ಲುತ್ತವೆ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -155044,7 +155484,7 @@
   "en": "Careful: at 5 complaints in 10 days your real outbound calls pause by themselves.",
   "te": "జాగ్రత్త: 10 రోజుల్లో 5 ఫిర్యాదులు అయితే మీ నిజమైన అవుట్‌గోయింగ్ కాల్స్ ఆటోమేటిక్‌గా ఆగిపోతాయి.",
   "hi": "सावधान: 10 दिन में 5 शिकायतें होने पर आपकी असली आउटगोइंग कॉल अपने-आप रुक जाती हैं।",
-  "kn": "ಎಚ್ಚರ: 10 ದಿನಗಳಲ್ಲಿ 5 ದೂರುಗಳಾದರೆ ನಿಮ್ಮ ನಿಜವಾದ ಹೊರಹೋಗುವ ಕರೆಗಳು ತಾನಾಗಿ ನಿಲ್ಲುತ್ತವೆ.",
+  "kn": "ಎಚ್ಚರ: 10 ದಿನಗಳಲ್ಲಿ 5 ದೂರುಗಳಾದರೆ ನಿಮ್ಮ ನಿಜವಾದ ಹೊರಹೋಗುವ ಕಾಲ್ಸ್ ತಾನಾಗಿ ನಿಲ್ಲುತ್ತವೆ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -155055,7 +155495,7 @@
   "en": "Real outbound calls are paused: {n} complaints in the last 10 days. They start again by themselves when the older ones are more than 10 days old.",
   "te": "నిజమైన అవుట్‌గోయింగ్ కాల్స్ ఆగిపోయాయి: గత 10 రోజుల్లో {n} ఫిర్యాదులు. పాతవి 10 రోజులకు మించినప్పుడు అవి ఆటోమేటిక్‌గా మళ్లీ మొదలవుతాయి.",
   "hi": "असली आउटगोइंग कॉल रुकी हैं: पिछले 10 दिनों में {n} शिकायतें। पुरानी शिकायतें 10 दिन से ज़्यादा पुरानी होने पर ये अपने-आप फिर शुरू हो जाएँगी।",
-  "kn": "ನಿಜವಾದ ಹೊರಹೋಗುವ ಕರೆಗಳು ನಿಂತಿವೆ: ಕಳೆದ 10 ದಿನಗಳಲ್ಲಿ {n} ದೂರುಗಳು. ಹಳೆಯವು 10 ದಿನಕ್ಕಿಂತ ಹಳೆಯದಾದಾಗ ಅವು ತಾನಾಗಿ ಮತ್ತೆ ಶುರುವಾಗುತ್ತವೆ.",
+  "kn": "ನಿಜವಾದ ಹೊರಹೋಗುವ ಕಾಲ್ಸ್ ನಿಂತಿವೆ: ಕಳೆದ 10 ದಿನಗಳಲ್ಲಿ {n} ದೂರುಗಳು. ಹಳೆಯವು 10 ದಿನಕ್ಕಿಂತ ಹಳೆಯದಾದಾಗ ಅವು ತಾನಾಗಿ ಮತ್ತೆ ಶುರುವಾಗುತ್ತವೆ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -155132,7 +155572,7 @@
   "en": "Real outbound calls are paused: 5 complaints came in within 10 days, or 2 stop requests did. No call was made. They start again by themselves when the older ones are more than 10 days old.",
   "te": "అసలు బయటికి వెళ్ళే కాల్స్ ఆగి ఉన్నాయి: 10 రోజుల్లో 5 ఫిర్యాదులు వచ్చాయి, లేదా 2 సార్లు ఆపమని అడిగారు. కాల్ వెళ్ళలేదు. పాతవి 10 రోజులు దాటాక కాల్స్ మళ్ళీ వాటంతట అవే మొదలవుతాయి.",
   "hi": "असली बाहर जाने वाली कॉल रुकी हुई हैं: 10 दिन के अंदर 5 शिकायतें आईं, या 2 बार रोकने को कहा गया। कोई कॉल नहीं लगी। पुरानी शिकायतें 10 दिन से ज़्यादा पुरानी होने पर कॉल अपने आप फिर शुरू होती हैं।",
-  "kn": "ನಿಜವಾದ ಹೊರಹೋಗುವ ಕರೆಗಳನ್ನು ನಿಲ್ಲಿಸಲಾಗಿದೆ: 10 ದಿನಗಳೊಳಗೆ 5 ದೂರುಗಳು ಬಂದವು, ಅಥವಾ 2 ಬಾರಿ ನಿಲ್ಲಿಸಲು ಕೇಳಲಾಯಿತು. ಕರೆ ಹೋಗಿಲ್ಲ. ಹಳೆಯವು 10 ದಿನ ದಾಟಿದ ಮೇಲೆ ಕರೆಗಳು ತಾವಾಗಿಯೇ ಮತ್ತೆ ಶುರುವಾಗುತ್ತವೆ.",
+  "kn": "ನಿಜವಾದ ಹೊರಹೋಗುವ ಕಾಲ್ಸ್‌ನ್ನು ನಿಲ್ಲಿಸಲಾಗಿದೆ: 10 ದಿನಗಳೊಳಗೆ 5 ದೂರುಗಳು ಬಂದವು, ಅಥವಾ 2 ಬಾರಿ ನಿಲ್ಲಿಸಲು ಕೇಳಲಾಯಿತು. ಕರೆ ಹೋಗಿಲ್ಲ. ಹಳೆಯವು 10 ದಿನ ದಾಟಿದ ಮೇಲೆ ಕಾಲ್ಸ್ ತಾವಾಗಿಯೇ ಮತ್ತೆ ಶುರುವಾಗುತ್ತವೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -155442,7 +155882,7 @@
   "en": "Shorten the days and hours for calls",
   "te": "కాల్స్ రోజులు, గంటలను తగ్గించండి",
   "hi": "कॉल के दिन और घंटे घटाएँ",
-  "kn": "ಕರೆಗಳ ದಿನಗಳು ಮತ್ತು ಗಂಟೆಗಳನ್ನು ಕಡಿಮೆ ಮಾಡಿ",
+  "kn": "ಕಾಲ್ಸ್‌ನ ದಿನಗಳು ಮತ್ತು ಗಂಟೆಗಳನ್ನು ಕಡಿಮೆ ಮಾಡಿ",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -157686,7 +158126,7 @@
   "en": "How long call text is kept",
   "te": "కాల్స్‌లో మాట్లాడిన మాటలు ఎంతకాలం ఉంచుతారు",
   "hi": "कॉल में कही बातें कितने समय रखी जाती हैं",
-  "kn": "ಕರೆಗಳಲ್ಲಿ ಹೇಳಿದ ಮಾತುಗಳನ್ನು ಎಷ್ಟು ಕಾಲ ಇಡುತ್ತಾರೆ",
+  "kn": "ಕಾಲ್ಸ್‌ನಲ್ಲಿ ಹೇಳಿದ ಮಾತುಗಳನ್ನು ಎಷ್ಟು ಕಾಲ ಇಡುತ್ತಾರೆ",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -157708,7 +158148,7 @@
   "en": "Words said on calls are kept until you delete your workspace, unless you choose to delete them after 30, 90, 180 or 365 days. Summaries and notes are not deleted.",
   "te": "కాల్స్‌లో మాట్లాడిన మాటలు మీరు వర్క్‌స్పేస్ తీసేసే వరకు ఉంటాయి, మీరు 30, 90, 180 లేదా 365 రోజుల తర్వాత తీసేయమని ఎంచుకుంటే తప్ప. సారాంశాలు, నోట్స్ తీసేయరు.",
   "hi": "कॉल में कही बातें तब तक रखी जाती हैं जब तक आप वर्कस्पेस नहीं हटाते, जब तक कि आप 30, 90, 180 या 365 दिन बाद हटाना न चुनें। सारांश और नोट्स नहीं हटाए जाते।",
-  "kn": "ಕರೆಗಳಲ್ಲಿ ಹೇಳಿದ ಮಾತುಗಳು ನೀವು ವರ್ಕ್‌ಸ್ಪೇಸ್ ತೆಗೆಯುವವರೆಗೆ ಇರುತ್ತವೆ, ನೀವು 30, 90, 180 ಅಥವಾ 365 ದಿನಗಳ ನಂತರ ತೆಗೆಯಲು ಆರಿಸಿದರೆ ಮಾತ್ರ ಬೇರೆ. ಸಾರಾಂಶ, ನೋಟ್ಸ್ ತೆಗೆಯುವುದಿಲ್ಲ.",
+  "kn": "ಕಾಲ್ಸ್‌ನಲ್ಲಿ ಹೇಳಿದ ಮಾತುಗಳು ನೀವು ವರ್ಕ್‌ಸ್ಪೇಸ್ ತೆಗೆಯುವವರೆಗೆ ಇರುತ್ತವೆ, ನೀವು 30, 90, 180 ಅಥವಾ 365 ದಿನಗಳ ನಂತರ ತೆಗೆಯಲು ಆರಿಸಿದರೆ ಮಾತ್ರ ಬೇರೆ. ಸಾರಾಂಶ, ನೋಟ್ಸ್ ತೆಗೆಯುವುದಿಲ್ಲ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -157774,7 +158214,7 @@
   "en": "Call text older than {n} days is deleted within the hour. It cannot be brought back, and searching calls will no longer find those words.",
   "te": "{n} రోజుల కంటే పాత కాల్ మాటలు ఒక గంటలో తీసేస్తారు. వాటిని తిరిగి తేలేం, కాల్స్ వెతికినా ఆ మాటలు కనిపించవు.",
   "hi": "{n} दिन से पुरानी कॉल की बातें एक घंटे में हटा दी जाएँगी। उन्हें वापस नहीं लाया जा सकता, और कॉल खोजने पर वे शब्द नहीं मिलेंगे।",
-  "kn": "{n} ದಿನಗಳಿಗಿಂತ ಹಳೆಯ ಕರೆಯ ಮಾತುಗಳನ್ನು ಒಂದು ಗಂಟೆಯಲ್ಲಿ ತೆಗೆಯಲಾಗುತ್ತದೆ. ಅವನ್ನು ಮರಳಿ ತರಲಾಗುವುದಿಲ್ಲ, ಕರೆಗಳನ್ನು ಹುಡುಕಿದರೂ ಆ ಮಾತುಗಳು ಸಿಗುವುದಿಲ್ಲ.",
+  "kn": "{n} ದಿನಗಳಿಗಿಂತ ಹಳೆಯ ಕರೆಯ ಮಾತುಗಳನ್ನು ಒಂದು ಗಂಟೆಯಲ್ಲಿ ತೆಗೆಯಲಾಗುತ್ತದೆ. ಅವನ್ನು ಮರಳಿ ತರಲಾಗುವುದಿಲ್ಲ, ಕಾಲ್ಸ್‌ನ್ನು ಹುಡುಕಿದರೂ ಆ ಮಾತುಗಳು ಸಿಗುವುದಿಲ್ಲ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -157796,7 +158236,7 @@
   "en": "How long call text is kept",
   "te": "కాల్స్‌లో మాట్లాడిన మాటలు ఎంతకాలం ఉంచుతారు",
   "hi": "कॉल में कही बातें कितने समय रखी जाती हैं",
-  "kn": "ಕರೆಗಳಲ್ಲಿ ಹೇಳಿದ ಮಾತುಗಳನ್ನು ಎಷ್ಟು ಕಾಲ ಇಡುತ್ತಾರೆ",
+  "kn": "ಕಾಲ್ಸ್‌ನಲ್ಲಿ ಹೇಳಿದ ಮಾತುಗಳನ್ನು ಎಷ್ಟು ಕಾಲ ಇಡುತ್ತಾರೆ",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -157818,7 +158258,7 @@
   "en": "Search inside calls",
   "te": "కాల్స్ లోపల వెతకండి",
   "hi": "कॉल के अंदर खोजें",
-  "kn": "ಕರೆಗಳ ಒಳಗೆ ಹುಡುಕಿ",
+  "kn": "ಕಾಲ್ಸ್‌ನ ಒಳಗೆ ಹುಡುಕಿ",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -157829,7 +158269,7 @@
   "en": "Search inside calls",
   "te": "కాల్స్ లోపల వెతకండి",
   "hi": "कॉल के अंदर खोजें",
-  "kn": "ಕರೆಗಳ ಒಳಗೆ ಹುಡುಕಿ",
+  "kn": "ಕಾಲ್ಸ್‌ನ ಒಳಗೆ ಹುಡುಕಿ",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -157840,7 +158280,7 @@
   "en": "Back to Calls",
   "te": "కాల్స్‌కు వెనక్కి",
   "hi": "कॉल पर वापस",
-  "kn": "ಕರೆಗಳಿಗೆ ಹಿಂದೆ",
+  "kn": "ಕಾಲ್ಸ್‌ಗೆ ಹಿಂದೆ",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -157851,7 +158291,7 @@
   "en": "Search looks inside the text of your calls. Incoming calls keep the last 3 digits of the number only.",
   "te": "ఈ సెర్చ్ మీ కాల్స్‌లో మాట్లాడిన మాటల్లో వెతుకుతుంది. ఇన్‌కమింగ్ కాల్స్‌లో నంబర్ చివరి 3 అంకెలు మాత్రమే ఉంటాయి.",
   "hi": "यह खोज आपकी कॉल में कही बातों के अंदर देखती है। आने वाली कॉल में नंबर के सिर्फ़ आख़िरी 3 अंक रखे जाते हैं।",
-  "kn": "ಈ ಹುಡುಕಾಟ ನಿಮ್ಮ ಕರೆಗಳಲ್ಲಿ ಹೇಳಿದ ಮಾತುಗಳ ಒಳಗೆ ನೋಡುತ್ತದೆ. ಒಳಬರುವ ಕರೆಗಳಲ್ಲಿ ನಂಬರ್‌ನ ಕೊನೆಯ 3 ಅಂಕೆಗಳನ್ನು ಮಾತ್ರ ಇಡಲಾಗುತ್ತದೆ.",
+  "kn": "ಈ ಹುಡುಕಾಟ ನಿಮ್ಮ ಕಾಲ್ಸ್‌ನಲ್ಲಿ ಹೇಳಿದ ಮಾತುಗಳ ಒಳಗೆ ನೋಡುತ್ತದೆ. ಒಳಬರುವ ಕಾಲ್ಸ್‌ನಲ್ಲಿ ನಂಬರ್‌ನ ಕೊನೆಯ 3 ಅಂಕೆಗಳನ್ನು ಮಾತ್ರ ಇಡಲಾಗುತ್ತದೆ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -157939,7 +158379,7 @@
   "en": "Calls",
   "te": "కాల్స్",
   "hi": "कॉल",
-  "kn": "ಕರೆಗಳು",
+  "kn": "ಕಾಲ್ಸ್",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -158005,7 +158445,7 @@
   "en": "Calls with these words",
   "te": "ఈ మాటలు ఉన్న కాల్స్",
   "hi": "इन शब्दों वाली कॉल",
-  "kn": "ಈ ಮಾತುಗಳಿರುವ ಕರೆಗಳು",
+  "kn": "ಈ ಮಾತುಗಳಿರುವ ಕಾಲ್ಸ್",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -158071,7 +158511,7 @@
   "en": "Show more calls",
   "te": "ఇంకా కాల్స్ చూపండి",
   "hi": "और कॉल दिखाएँ",
-  "kn": "ಇನ್ನಷ್ಟು ಕರೆಗಳನ್ನು ತೋರಿಸಿ",
+  "kn": "ಇನ್ನಷ್ಟು ಕಾಲ್ಸ್‌ನ್ನು ತೋರಿಸಿ",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -158082,7 +158522,7 @@
   "en": "We looked at the newest 2,000 calls that have these words. Use more words to narrow it.",
   "te": "ఈ మాటలు ఉన్న కొత్త 2,000 కాల్స్ వరకు చూశాం. తగ్గించడానికి ఇంకొన్ని మాటలు వాడండి.",
   "hi": "इन शब्दों वाली सबसे नई 2,000 कॉल तक देखा। कम करने के लिए और शब्द डालें।",
-  "kn": "ಈ ಮಾತುಗಳಿರುವ ಹೊಸ 2,000 ಕರೆಗಳವರೆಗೆ ನೋಡಿದ್ದೇವೆ. ಕಡಿಮೆ ಮಾಡಲು ಇನ್ನಷ್ಟು ಮಾತುಗಳನ್ನು ಬಳಸಿ.",
+  "kn": "ಈ ಮಾತುಗಳಿರುವ ಹೊಸ 2,000 ಕಾಲ್ಸ್‌ವರೆಗೆ ನೋಡಿದ್ದೇವೆ. ಕಡಿಮೆ ಮಾಡಲು ಇನ್ನಷ್ಟು ಮಾತುಗಳನ್ನು ಬಳಸಿ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -158126,7 +158566,7 @@
   "en": "Only the owner or an admin can search inside calls.",
   "te": "కాల్స్ లోపల ఓనర్ లేదా అడ్మిన్ మాత్రమే వెతకగలరు.",
   "hi": "कॉल के अंदर सिर्फ़ ओनर या एडमिन खोज सकते हैं।",
-  "kn": "ಕರೆಗಳ ಒಳಗೆ ಓನರ್ ಅಥವಾ ಅಡ್ಮಿನ್ ಮಾತ್ರ ಹುಡುಕಬಹುದು.",
+  "kn": "ಕಾಲ್ಸ್‌ನ ಒಳಗೆ ಓನರ್ ಅಥವಾ ಅಡ್ಮಿನ್ ಮಾತ್ರ ಹುಡುಕಬಹುದು.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -158203,7 +158643,7 @@
   "en": "Your assistant is not calling new leads yet. They wait in Calls waiting until you choose when it should call.",
   "te": "మీ అసిస్టెంట్ ఇంకా కొత్త లీడ్స్‌కు కాల్ చేయడం లేదు. ఎప్పుడు చేయాలో మీరు ఎంచుకునే వరకు అవి 'కాల్స్ వేచి ఉన్నాయి'లో ఉంటాయి.",
   "hi": "आपका असिस्टेंट अभी नई लीड्स को कॉल नहीं कर रहा। जब तक आप तय नहीं करते कि कब कॉल करे, वे 'कॉल इंतज़ार में' रहती हैं।",
-  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಇನ್ನೂ ಹೊಸ ಲೀಡ್ಸ್‌ಗೆ ಕರೆ ಮಾಡುತ್ತಿಲ್ಲ. ಯಾವಾಗ ಮಾಡಬೇಕು ಎಂದು ನೀವು ಆರಿಸುವವರೆಗೆ ಅವು 'ಕರೆಗಳು ಕಾಯುತ್ತಿವೆ'ಯಲ್ಲಿ ಇರುತ್ತವೆ.",
+  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಇನ್ನೂ ಹೊಸ ಲೀಡ್ಸ್‌ಗೆ ಕರೆ ಮಾಡುತ್ತಿಲ್ಲ. ಯಾವಾಗ ಮಾಡಬೇಕು ಎಂದು ನೀವು ಆರಿಸುವವರೆಗೆ ಅವು 'ಕಾಲ್ಸ್ ಕಾಯುತ್ತಿವೆ'ಯಲ್ಲಿ ಇರುತ್ತವೆ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -158786,7 +159226,7 @@
   "en": "Calls",
   "te": "కాల్స్",
   "hi": "कॉल",
-  "kn": "ಕರೆಗಳು",
+  "kn": "ಕಾಲ್ಸ್",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -159182,7 +159622,7 @@
   "en": "{calls} calls · {minutes} min",
   "te": "{calls} కాల్స్ · {minutes} నిమిషాలు",
   "hi": "{calls} कॉल · {minutes} मिनट",
-  "kn": "{calls} ಕರೆಗಳು · {minutes} ನಿಮಿಷ",
+  "kn": "{calls} ಕಾಲ್ಸ್ · {minutes} ನಿಮಿಷ",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -159193,7 +159633,7 @@
   "en": "In all: {calls} calls · {minutes} minutes",
   "te": "మొత్తం: {calls} కాల్స్ · {minutes} నిమిషాలు",
   "hi": "कुल: {calls} कॉल · {minutes} मिनट",
-  "kn": "ಒಟ್ಟು: {calls} ಕರೆಗಳು · {minutes} ನಿಮಿಷ",
+  "kn": "ಒಟ್ಟು: {calls} ಕಾಲ್ಸ್ · {minutes} ನಿಮಿಷ",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -159204,7 +159644,7 @@
   "en": "No calls in these 30 days.",
   "te": "ఈ 30 రోజుల్లో కాల్స్ లేవు.",
   "hi": "इन 30 दिनों में कोई कॉल नहीं।",
-  "kn": "ಈ 30 ದಿನಗಳಲ್ಲಿ ಕರೆಗಳಿಲ್ಲ.",
+  "kn": "ಈ 30 ದಿನಗಳಲ್ಲಿ ಕಾಲ್ಸ್ ಇಲ್ಲ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -160249,7 +160689,7 @@
   "en": "Calls and leads will appear here.",
   "te": "కాల్స్, లీడ్స్ ఇక్కడ కనిపిస్తాయి.",
   "hi": "कॉल और लीड यहाँ दिखेंगी।",
-  "kn": "ಕರೆಗಳು ಮತ್ತು ಲೀಡ್ಸ್ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.",
+  "kn": "ಕಾಲ್ಸ್ ಮತ್ತು ಲೀಡ್ಸ್ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -160260,7 +160700,7 @@
   "en": "Sending your calls and leads.",
   "te": "మీ కాల్స్, లీడ్స్ పంపిస్తోంది.",
   "hi": "आपकी कॉल और लीड भेजी जा रही हैं।",
-  "kn": "ನಿಮ್ಮ ಕರೆಗಳು ಮತ್ತು ಲೀಡ್ಸ್ ಅನ್ನು ಕಳುಹಿಸುತ್ತಿದೆ.",
+  "kn": "ನಿಮ್ಮ ಕಾಲ್ಸ್ ಮತ್ತು ಲೀಡ್ಸ್ ಅನ್ನು ಕಳುಹಿಸುತ್ತಿದೆ.",
   "status": {
    "te": "draft",
    "hi": "draft",

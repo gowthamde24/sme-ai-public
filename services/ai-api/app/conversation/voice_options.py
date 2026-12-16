@@ -58,6 +58,7 @@ HEARD_HOURS = 24
 SENTENCE_VERSION = 1
 CARTESIA_CREDITS_PER_CHAR = 1.0   # Cartesia's credit is one character of text
 SARVAM_INR_PER_1000_CHARS = 3.0   # Sarvam's own price list for Bulbul (app/voice/sarvam.py); an estimate, the invoice is theirs
+CACHE_BYTES = 64 * 1024 * 1024   # a sample is about 1 MB, so the cache is bounded by size as well as by number (the oldest go first; a dropped one is rendered again)
 
 
 class OptionError(Exception):
@@ -407,7 +408,7 @@ class VoiceOptionsPreview:
         applied, not_applied = applied_report(options, voice)
         done = Rendered(pid, False, [{"who": x.who, "text": x.text, "spoken": x.spoken, **({"part": x.part} if x.part else {})} for x in script], voice.id, base.served_engine, applied, not_applied, buf.getvalue(), round(len(pcm) / 2 / rate, 1), spoken_chars)
         self._cache[pid] = done
-        while len(self._cache) > CACHE_SIZE:
+        while len(self._cache) > CACHE_SIZE or (len(self._cache) > 1 and sum(len(r.wav) for r in self._cache.values()) > CACHE_BYTES):
             self._cache.popitem(last=False)
         self._mark(tenant_id, pid, voice.id, options)
         self._count(voice, spoken_chars, pid)
