@@ -111,9 +111,12 @@ def test_the_full_stack_deploys_from_its_declared_files_sandbox_one_warm_instanc
                  # VoiceLink, the only provider (24 Nov 2026): the provider word, the per-minute cost it charges, and the three secrets (bot address token, login)
                  "TELEPHONY_PROVIDER=voicelink", "TELEPHONY_COST_PAISE_PER_MINUTE=50", "TELEPHONY_COST_PAISE_PER_MINUTE_INBOUND=25", "TELEPHONY_COST_PULSE_S=60", "VOICELINK_WS_TOKEN=sme-voicelink-ws-token:latest", "VOICELINK_USERNAME=sme-voicelink-username:latest", "VOICELINK_PASSWORD=sme-voicelink-password:latest"):
         assert must in deploy, must
-    # no WhatsApp Cloud API setting in production (WHATSAPP_*): only OUTBOX_WHATSAPP=true, which records the owner's own "I sent it" for a message sent by hand (owner, 28 Nov 2026)
+    # WhatsApp (16 Dec 2026): the declared sender and ids and the four secrets by name (test_production_whatsapp_settings.py pins the rest); OUTBOX_WHATSAPP=true records the owner's own "I sent it" for a message sent by hand (owner, 28 Nov 2026)
     assert "OUTBOX_WHATSAPP=true" in deploy
-    for never in ("TELEPHONY_MODE=live", "TELEPHONY_OUTBOUND=false", "WHATSAPP_", "staging", "1x0000000000000000000000000000000AA"):   # (never the staging TEST secret)
+    for want in ("OUTBOX_ADAPTER=whatsapp", "WHATSAPP_APP_ID=1407102551140162", "CHANNEL_AGENT_EMAIL=channel-agent@example.test", "WHATSAPP_ACCESS_TOKEN=sme-whatsapp-token:latest", "WHATSAPP_APP_SECRET=sme-whatsapp-app-secret:latest",
+                 "WHATSAPP_VERIFY_TOKEN=sme-whatsapp-verify-token:latest", "CHANNEL_AGENT_PASSWORD=sme-channel-agent-password:latest"):
+        assert want in deploy, want
+    for never in ("TELEPHONY_MODE=live", "TELEPHONY_OUTBOUND=false", "WHATSAPP_ALLOWED_RECIPIENTS", "WHATSAPP_COEXISTENCE", "staging", "1x0000000000000000000000000000000AA"):   # (never the staging TEST secret)
         assert never not in deploy, never
 
 
