@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -24,8 +24,8 @@ import ConsoleLayout from "./(console)/layout";
 import OverviewPage from "./(console)/page";
 import SupportViewPage from "./(console)/businesses/[tenantId]/page";
 import StaffLayout from "./layout";
-import { overviewJson } from "@/lib/staff/staff-fixtures";
-import { parseOverview } from "@/lib/staff/types";
+import { meJson, overviewJson } from "@/lib/staff/staff-fixtures";
+import { parseMe, parseOverview } from "@/lib/staff/types";
 import StaffSignedOutPage from "./signed-out/page";
 
 const ID = "00000000-0000-4000-8000-000000000003";
@@ -81,6 +81,29 @@ describe("the invoice register is not there for anyone who is not platform staff
     path = "/staff";
     render(await ConsoleLayout({ children: <p>register</p> }));
     expect(screen.queryByText("register")).toBeNull();
+  });
+});
+
+describe("background worker stopped (C1's #1505: badges.worker_stopped)", () => {
+  beforeEach(() => {
+    process.env.STAFF_CONSOLE = "1";
+    apiMe.mockResolvedValue(parseMe(meJson("owner")));
+  });
+  it("true = one red line above every screen with a link to Alerts; false or missing = nothing", async () => {
+    const o = overviewJson("owner", new Date()) as { badges: Record<string, unknown>; health: { components: Record<string, unknown>[] } };
+    apiOverview.mockResolvedValue(parseOverview({ ...o, badges: { ...o.badges, worker_stopped: true }, health: { ...o.health, components: [...o.health.components, { key: "worker", label: "Background worker", state: "down", note: "No report for 12 minutes" }] } }));
+    render(await ConsoleLayout({ children: <p>body</p> }));
+    const line = screen.getByRole("alert");
+    expect(line).toHaveAttribute("data-part", "worker-stopped");
+    expect(line).toHaveTextContent("Background worker stopped");
+    expect(within(line).getByRole("link", { name: "See Alerts" })).toHaveAttribute("href", "/staff/alerts");
+    cleanup();
+    for (const badges of [{ ...o.badges, worker_stopped: false }, o.badges]) {
+      apiOverview.mockResolvedValue(parseOverview({ ...o, badges }));
+      render(await ConsoleLayout({ children: <p>body</p> }));
+      expect(document.querySelector('[data-part="worker-stopped"]')).toBeNull();
+      cleanup();
+    }
   });
 });
 
@@ -143,7 +166,6 @@ describe("Overview, real API source: what each refusal draws", () => {
   });
   it.each([
     [403, "not_staff"],
-    [403, "second_factor_required"],
     [403, "forbidden"],
   ])("%s %s is one plain 'staff access is required' screen that leaks nothing", async (status, code) => {
     refuse(status, code);
@@ -151,6 +173,21 @@ describe("Overview, real API source: what each refusal draws", () => {
     expect(screen.getByRole("heading", { name: "Staff access is required" })).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/Some detail|not_staff|second_factor|forbidden|Overview|MRR/);
     expect(screen.queryByText("Staff console")).toBeNull(); // no menu either
+  });
+  it("403 second_factor_required (a staff row without two-step sign-in) says to turn it on, with Security and sign in again; nothing else leaks (16 Dec 2026)", async () => {
+    for (const refuseWho of [() => refuse(403, "second_factor_required"), () => apiMe.mockRejectedValue(new ApiRequestError(403, "second_factor_required", "Some detail the screen must not show."))]) {
+      apiOverview.mockReset();
+      apiOverview.mockResolvedValue(parseOverview(overviewJson("owner")));
+      refuseWho();
+      await draw(OverviewPage);
+      expect(screen.getByRole("heading", { name: "Turn on two-step sign-in to use the staff console" })).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Open Security" })).toHaveAttribute("href", "/app/security");
+      expect(screen.getByRole("button", { name: "Sign in again" })).toBeInTheDocument();
+      expect(screen.queryByRole("heading", { name: "Staff access is required" })).toBeNull();
+      expect(document.body.textContent).not.toMatch(/Some detail|second_factor|MRR/);
+      expect(screen.queryByText("Staff console")).toBeNull(); // no menu
+      cleanup();
+    }
   });
   it("any other failure is 'could not load', plain", async () => {
     refuse(500, "boom");

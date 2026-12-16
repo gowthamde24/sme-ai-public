@@ -22,6 +22,7 @@ from app.admin.plus import router as admin_plus_router
 from app.admin.routes import router as admin_router
 from app.admin.routes import tenant_router as admin_tenant_router
 from app.admin.service import AdminService, PostgrestAdminRepository
+from app.admin_numbers.routes import router as admin_numbers_router
 from app.agent_runs import pause
 from app.agent_runs import repository as runs_repo
 from app.agent_runs.repository import PostgrestAgentRunsRepository
@@ -292,6 +293,7 @@ from app.privacy.policy_gate import PolicyGate
 from app.privacy.repository import PostgrestPrivacyRepository
 from app.privacy.routes import me_router as privacy_me_router
 from app.privacy.routes import router as privacy_router
+from app.privacy_requests.routes import router as privacy_requests_router
 from app.pronunciation.routes import router as pronunciation_router
 from app.quotes import errors as quote_errors
 from app.quotes.repository import PostgrestQuotesRepository
@@ -319,6 +321,8 @@ from app.signup.service import SignupRepository, SignupService
 from app.signup_bounces.block import BlockCheck
 from app.signup_bounces.routes import public_router as signup_bounces_public_router
 from app.signup_bounces.routes import router as signup_bounces_router
+from app.signup_ticket import SignupTicketService
+from app.signup_ticket import public_router as signup_ticket_router
 from app.sites import errors as site_errors
 from app.sites.repository import PostgrestSitesRepository
 from app.sites.routes import router as sites_router
@@ -486,6 +490,30 @@ def _notice_service(config: AuthConfig) -> Any:
     from app.notices.service import NoticeService, PostgrestNoticeRepository
 
     return NoticeService(PostgrestNoticeRepository(config.rest_url, config.anon_key))
+def _privacy_requests_service(config: AuthConfig) -> Any:
+    """The staff side of privacy requests: always built (the database decides who may)."""
+    from app.privacy_requests.service import PostgrestPrivacyRepository, PrivacyService
+
+    return PrivacyService(PostgrestPrivacyRepository(config.rest_url, config.anon_key))
+
+
+def _admin_numbers_service(config: AuthConfig, settings: Settings) -> Any:
+    """Staff console: telephony stock and expiry dates (VoiceLink is read only with its login)."""
+    from app.admin_numbers.service import AdminNumbersService, PostgrestRepository
+    from app.telephony.voicelink_api import VoicelinkApi
+
+    user = settings.voicelink_username.get_secret_value() if settings.voicelink_username else ""
+    secret = settings.voicelink_password.get_secret_value() if settings.voicelink_password else ""
+    api = None
+    if user and secret:
+        api = VoicelinkApi(user, secret, base_url=settings.voicelink_api_base)
+    return AdminNumbersService(
+        PostgrestRepository(config.rest_url, config.anon_key),
+        api,
+        low_limit_inr=int(settings.plivo_balance_min_inr),
+    )
+
+
 def _support_visit_service(config: AuthConfig) -> Any:
     """Support visit requests: always built; the database decides who may."""
     from app.support_visits.service import PostgrestVisitRepository, VisitService
@@ -517,6 +545,21 @@ def _bounce_service(settings: Settings, config: AuthConfig) -> Any:
         client=httpx.Client(timeout=httpx.Timeout(10.0, connect=5.0)),
     )
     return BounceService(repo, key.get_secret_value().encode(), secret, account=session.token)
+
+
+def lead_finder_is_production(settings: Settings) -> bool:
+    """The real production service (not staging, not a developer's machine)."""
+    return settings.admin_environment == "production" and not settings.is_development
+
+
+def lead_finder_mode(settings: Settings) -> str:
+    """LEAD_FINDER as the service may use it: `fixture` (invented) is refused in production."""
+    if settings.lead_finder == "fixture" and lead_finder_is_production(settings):
+        logging.getLogger("app.lead_finder").error(
+            "LEAD_FINDER=fixture is refused in production (invented businesses): it is OFF"
+        )
+        return "off"
+    return settings.lead_finder
 
 
 def _signup_service(
@@ -649,6 +692,12 @@ def _billing_provider(settings: Settings) -> BillingProvider:
         )
         return ClosedBilling()
     return provider
+
+
+def _signup_ticket_service(config: Any, server_token: Any) -> SignupTicketService | None:
+    if not server_token:
+        return None
+    return SignupTicketService(RpcClient(config.rest_url, config.anon_key), server_token)
 
 
 def build_runtime(settings: Settings) -> Runtime | None:
@@ -799,7 +848,8 @@ def build_runtime(settings: Settings) -> Runtime | None:
         ),
         lead_finder=LeadFinderService(
             PostgrestLeadFinderRepository(config.rest_url, config.anon_key),
-            mode=settings.lead_finder,
+            mode=lead_finder_mode(settings),
+            fixture_ok=not lead_finder_is_production(settings),
             places_key=(
                 settings.google_places_api_key.get_secret_value()
                 if settings.google_places_api_key is not None
@@ -895,6 +945,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
         ),
         admin_actions=settings.admin_console and settings.admin_actions,
         admin_analysis=settings.admin_console and settings.admin_analysis,
+        signup_ticket=_signup_ticket_service(config, server_token),
         launch=LaunchService(
             config.rest_url,
             config.anon_key,
@@ -957,7 +1008,9 @@ def build_runtime(settings: Settings) -> Runtime | None:
         ),
         signup_bounces=_bounce_service(settings, config),
         notices=_notice_service(config),
+        privacy_requests=_privacy_requests_service(config),
         support_visits=_support_visit_service(config),
+        admin_numbers=_admin_numbers_service(config, settings),
         wa_providers=_provider_service(settings, workspace_secrets),
         outgoing=_outgoing_service(settings, config, key_ring),
         setup_flow=_setup_flow_service(settings, config),
@@ -2045,13 +2098,16 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
         app.include_router(dev_router)
     app.include_router(credits_admin_router)
     app.include_router(admin_router)
+    app.include_router(admin_numbers_router)
     app.include_router(notices_admin_router)
     app.include_router(notices_public_router)
     app.include_router(notices_tenant_router)
+    app.include_router(privacy_requests_router)
     app.include_router(support_visits_admin_router)
     app.include_router(support_visits_tenant_router)
     app.include_router(admin_plus_router)
     app.include_router(launch_public_router)
+    app.include_router(signup_ticket_router)
     app.include_router(launch_router)
     app.include_router(real_data_door_router)
     app.include_router(admin_tenant_router)

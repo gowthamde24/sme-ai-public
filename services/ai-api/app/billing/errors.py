@@ -75,3 +75,11 @@ class NotAnUpgradeError(RepositoryError):
 
 class NotSupportedError(Exception):
     """A provider does not do this (the fake provider receives no webhooks)."""
+
+
+class RefundPendingError(NotSupportedError):
+    """The provider took the refund but it is not final yet (Cashfree: PENDING or ONHOLD): the money may still go out, so the unused balance stays out and no credit note is made until it is SUCCESS."""
+
+    def __init__(self, provider_ref: str) -> None:
+        super().__init__("refund pending")
+        self.provider_ref = provider_ref

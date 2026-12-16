@@ -115,5 +115,7 @@ def phone_verify(
 @claim_router.post("/trial-claim", response_model=TrialClaimOut)
 def trial_claim(request: Request, ctx: Owner, runtime: RuntimeDep) -> dict[str, Any]:
     service = _service(runtime)
-    ip = client_ip(request.scope, service.proxy_hops)
-    return service.claim(ctx.principal.token, ctx.tenant.id, ip if ip != "unknown" else None)
+    # No per-address limit on the claim (16 Dec 2026): the web calls this route from ITS server, so the address seen here is the web service's own and ONE for every customer; the database's 3-an-hour limit per address
+    # would then refuse the fourth real customer of the hour. What bounds abuse instead: the confirmed e-mail (one claim per person, Gmail dots and tags count as one), the sign-up ticket and Turnstile before the account
+    # exists, Supabase's own per-visitor sign-up limit, and the cohort's daily cap. Put the visitor address back here once the web forwards it.
+    return service.claim(ctx.principal.token, ctx.tenant.id, None)

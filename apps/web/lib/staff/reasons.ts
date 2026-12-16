@@ -20,6 +20,14 @@ export function reasonProblem(code: string, note: string): "choose" | "say_what"
   return null;
 }
 
+/** The words "Ask the owner" sends (the Owner reads them): the chosen reason and the note, or for "something else" the note alone; "" for no reason. */
+export function askReasonOf(code: string, note: string): string {
+  const r = REASONS.find((x) => x.code === code);
+  if (!r) return "";
+  const n = note.trim();
+  return (code === "other" ? n : n ? `${r.label}: ${n}` : r.label).slice(0, NOTE_MAX);
+}
+
 /** Goodwill credit (C1 slice 3): whole rupees, ₹100 to ₹1,000 a time. Money is typed in rupees and sent in paise. */
 export const GOODWILL_MIN_RUPEES = 100;
 export const GOODWILL_MAX_RUPEES = 1000;

@@ -478,8 +478,11 @@ recordings_not_removed
 refund_already_done
 refund_declined
 refund_in_progress
+refund_known_at_provider
 refund_not_a_topup
+refund_not_pending
 refund_nothing_unused
+refund_too_new
 refund_unconfirmed
 reminder_not_ready
 reminder_state
@@ -522,6 +525,7 @@ shop_closed
 signature_invalid
 signup_closed
 signup_refused
+signup_ticket_unavailable
 signup_unavailable
 site_contact_invalid
 sites_unavailable
@@ -535,6 +539,7 @@ speaking_style_unavailable
 speech_unavailable
 standup_limit
 statement_dates_invalid
+step_not_possible
 stopped_by_customer
 storage_unavailable
 student_not_active

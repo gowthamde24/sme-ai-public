@@ -11,6 +11,8 @@ export const WAITLIST_LANGS = ["en", "te", "hi", "kn", "ta", "ml"] as const;
 export type WaitlistLang = (typeof WAITLIST_LANGS)[number];
 /** Each language in its own script, for the language choice (the app itself is in four of them; a call or a message can be in six). */
 export const WAITLIST_LANG_NAMES: Record<WaitlistLang, string> = { en: "English", te: "తెలుగు", hi: "हिन्दी", kn: "ಕನ್ನಡ", ta: "தமிழ்", ml: "മലയാളം" };
+/** The languages the form OFFERS (S9, 16 Dec 2026): the four the product and the site speak. The API still takes all six (an older entry, a later language), so the check below keeps them. */
+export const WAITLIST_FORM_LANGS = ["en", "te", "hi", "kn"] as const satisfies readonly WaitlistLang[];
 /** The business types that have a public page (the registry, never named here), and "other": the values contract-dpdp.md accepts. SERVER ONLY (it reads the packs). */
 export const BUSINESS_TYPES: readonly string[] = [...SITE_PACKS.map((p) => p.slug), "other"];
 export type BusinessType = string;

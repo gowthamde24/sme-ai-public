@@ -182,6 +182,8 @@ class Runtime:
     admin_actions: bool = False
     # the launch switch (14 Dec 2026): the public read, the owner's status and button (app/launch)
     launch: Any = None
+    # the sign-up ticket (15 Dec 2026): what a sign-up hook asks for
+    signup_ticket: Any = None
     admin_analysis: bool = False
     # the billing webhook's own sign-in (PrincipalSession); None unless configured
     billing_webhook: Any = None
@@ -201,6 +203,8 @@ class Runtime:
     wa_providers: Any = None   # WA_PROVIDERS: the ProviderService; None = off
     signup_bounces: Any = None   # SIGNUP_BOUNCES: the BounceService; None = off
     notices: Any = None   # the notice board: staff-written banners (always built)
+    privacy_requests: Any = None   # the staff side of privacy requests (always built)
+    admin_numbers: Any = None   # staff console: telephony stock and expiry dates
     support_visits: Any = None   # support asks the Owner for a visit (always built)
     # job DM: outcomes of calls and WhatsApp follow-ups (positive, negative, unclear)
     outcomes: OutcomesRepository | None = None

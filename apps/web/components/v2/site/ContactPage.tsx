@@ -10,7 +10,7 @@ import { hasWaitlist, type WaitlistAction } from "@/components/v2/site/WaitlistS
 import { btnSecondary, container, lead } from "@/components/v2/site/ui";
 import type { SiteT } from "@/i18n/site";
 import type { SiteLang } from "@/i18n/lang";
-import { ADDRESSES, ADDRESS_KEYS, BUSINESS, CONTACT_FACTS, RESPONSE_DAYS, RESPONSE_HOURS } from "@/lib/site/business";
+import { ADDRESSES, BUSINESS, BUSINESS_FACTS, CONTACT_FACTS, RESPONSE_DAYS, RESPONSE_HOURS, grievanceKnown, type AddressKey, type BusinessFacts } from "@/lib/site/business";
 import type { LeadResult } from "@/lib/site/lead";
 import { sitePath } from "@/lib/site/paths";
 import { SITE_PACKS, textIn } from "@/lib/site/packs";
@@ -19,6 +19,69 @@ import { SITE_PACKS, textIn } from "@/lib/site/packs";
  * Contact (jobs CM, DB): the four public e-mail addresses as selectable text with a Copy button and a mailto: link as an extra (lib/site/business.ts: no phone number and no postal address are published), then WhatsApp click-to-chat and a small form with consent. Both end in OUR WhatsApp number with a message filled in; nothing typed is stored on the site, and when our number is not set up the page says so
  * and shows no button. Our number is not in the page's HTML: the server hands back the chat address only after the visitor has ticked consent.
  */
+/** The addresses the contact page lists (M4, 16 Dec 2026): support@ is the one address for help on every public page, so the general hello@ row is not drawn (hello@ stays the waiting list's sender). */
+const SHOWN_ADDRESSES: readonly AddressKey[] = ["support", "billing", "privacy"];
+
+/**
+ * The business facts block (M4, M5): support e-mail, hours and reply time, the GSTIN, and the Grievance Officer. A fact that is not known yet (`null` in lib/site/business.ts) has no line at all: nothing is invented, no placeholder.
+ */
+export function FactsBlock({ t, facts = BUSINESS_FACTS }: { t: SiteT; facts?: BusinessFacts }) {
+  const g = facts.grievanceOfficer;
+  return (
+    <>
+      <dl className="v9 who9" data-part="facts">
+        <div>
+          <dt>{t("facts.email")}</dt>
+          <dd><a href={`mailto:${facts.supportEmail}`}>{facts.supportEmail}</a></dd>
+        </div>
+        {facts.supportHours ? (
+          <div data-fact="hours">
+            <dt>{t("facts.hours")}</dt>
+            <dd>{t(facts.supportHours)}</dd>
+          </div>
+        ) : null}
+        {facts.replyHours ? (
+          <div data-fact="reply">
+            <dt>{t("facts.reply")}</dt>
+            <dd>{t("facts.reply.hours", { n: facts.replyHours })}</dd>
+          </div>
+        ) : null}
+        {facts.gstin ? (
+          <div data-fact="gstin">
+            <dt>{t("facts.gstin")}</dt>
+            <dd>{facts.gstin}</dd>
+          </div>
+        ) : null}
+      </dl>
+      {grievanceKnown(facts) ? (
+        <>
+          <h3 className="mt-6 text-lg font-bold" data-part="grievance-officer">{t("facts.grievance.title")}</h3>
+          <dl className="v9 who9">
+            {g.name ? (
+              <div data-fact="grievance-name">
+                <dt>{t("facts.grievance.name")}</dt>
+                <dd>{g.name}</dd>
+              </div>
+            ) : null}
+            {g.email ? (
+              <div data-fact="grievance-email">
+                <dt>{t("facts.grievance.email")}</dt>
+                <dd><a href={`mailto:${g.email}`}>{g.email}</a></dd>
+              </div>
+            ) : null}
+            {g.replyDays ? (
+              <div data-fact="grievance-reply">
+                <dt>{t("facts.grievance.reply")}</dt>
+                <dd>{t("facts.reply.days", { n: g.replyDays })}</dd>
+              </div>
+            ) : null}
+          </dl>
+        </>
+      ) : null}
+    </>
+  );
+}
+
 /** One icon per address (12 Dec 2026: rows like the home page's, no wall of boxes). */
 const ADDRESS_ICON: Record<string, LucideIcon> = { hello: MessageCircle, support: LifeBuoy, billing: Receipt, privacy: ShieldCheck };
 
@@ -50,7 +113,7 @@ export function ContactPage({ t, lang, chatAvailable, action, waitlist }: { t: S
       <Section id="email" title={t("contact.addr.title")}>
         <p className="max-w-2xl text-base text-muted">{t("contact.addr.sub")}</p>
         <dl className="v9 mail9" data-part="addresses">
-          {ADDRESS_KEYS.map((key) => {
+          {SHOWN_ADDRESSES.map((key) => {
             const Icon = ADDRESS_ICON[key] ?? MessageCircle;
             return (
             <div key={key} className="mail9-row">
@@ -64,6 +127,9 @@ export function ContactPage({ t, lang, chatAvailable, action, waitlist }: { t: S
             );
           })}
         </dl>
+      </Section>
+      <Section id="support" title={t("facts.title")}>
+        <FactsBlock t={t} />
       </Section>
       <Section id="who" title={t("contact.who.title")}>
         <dl className="v9 who9" data-part="who">

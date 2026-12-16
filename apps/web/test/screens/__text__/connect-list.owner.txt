@@ -1,5 +1,5 @@
 # Connectors
-Where your leads come from, where results go, and your calendar.
+Where your leads come from, where results go, and your calendar. How to connect: [Connect your WhatsApp number](/app/tenants/22222222-2222-2222-2222-222222222222/help/whatsapp) · [Leads from Facebook and Instagram ads](/app/tenants/22222222-2222-2222-2222-222222222222/help/meta-ads)
 {label="CRMs and apps"}
 {role=heading} CRMs and apps
 -

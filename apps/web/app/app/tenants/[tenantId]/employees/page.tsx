@@ -13,6 +13,8 @@ import { getEmployees } from "@/lib/api/employees";
 import { getMembers } from "@/lib/ai-team/members";
 import { readAssistantStatus } from "@/lib/assistant-status/source";
 import { requireUser } from "@/lib/auth/session";
+import { plansSold } from "@/lib/billing-v6/pricing";
+import { readPricing } from "@/lib/billing-v6/source";
 import { earlyAccess, employeeScreens, jobsScreens } from "@/lib/screens/flag";
 
 import { setEmployeeStatusAction } from "./actions";
@@ -37,7 +39,7 @@ export default async function EmployeesRoute({ params }: PageProps<"/app/tenants
   const words = wordsFor(lang, ["emp.", "outcome.cat.", "nav.assistant."]);
   const owns = role === "owner" || role === "admin";
   const base = `/app/tenants/${tenantId}`;
-  const [data, days, assistant] = await Promise.all([
+  const [data, days, assistant, pricing] = await Promise.all([
     getEmployees(user.accessToken, tenantId).catch((error) => {
       if (error instanceof ApiAuthError) redirect("/login");
       return null;
@@ -49,13 +51,18 @@ export default async function EmployeesRoute({ params }: PageProps<"/app/tenants
     }),
     // the same state the menu shows beside "My assistant"
     readAssistantStatus(user.accessToken, tenantId),
+    // whether a paid plan can be bought: while only pay per use is sold (PAY_PER_USE_ONLY) the limit line speaks of no trial and no paid plan
+    readPricing(user.accessToken).catch((error) => {
+      if (error instanceof ApiAuthError) redirect("/login");
+      return null;
+    }),
   ]);
   return (
     <main className={pageMain} lang={lang}>
       <PageTop title={words["emp.title"] ?? "Your AI team"} sub={words["emp.sub"]} />
       <div className="mt-5">
         {data ? (
-          <EmployeeList employees={data.employees} limit={data.limit} words={words} base={base} canAdd={owns} early={earlyAccess()} days={days} lang={lang} assistant={assistant?.state ?? null} actions={owns ? { setStatus: setEmployeeStatusAction.bind(null, tenantId) } : null} />
+          <EmployeeList employees={data.employees} limit={data.limit} words={words} base={base} canAdd={owns} early={earlyAccess() || !plansSold(pricing)} days={days} lang={lang} assistant={assistant?.state ?? null} actions={owns ? { setStatus: setEmployeeStatusAction.bind(null, tenantId) } : null} />
         ) : (
           <section data-part="emp-na" className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4 md:p-6">
             <p className="m-0 text-ink">{words["emp.na"]}</p>

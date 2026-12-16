@@ -9,14 +9,21 @@ export const DOMAIN = "stack19.com";
 /** The address the public site is known by: canonical links, the sitemap, robots.txt host, Open Graph. (The address a deployment is SERVED from, used for the sign-in redirect, is NEXT_PUBLIC_SITE_URL in lib/seo/site.ts.) */
 export const CANONICAL_ORIGIN = `https://${DOMAIN}`;
 
+/**
+ * WHO RUNS THE BUSINESS, in ONE place (M7, 16 Dec 2026): the proprietor's name as on the GST registration (owner, 28 Oct). Every public page that names the proprietor or the company (Contact, the footer, and the Terms, Privacy,
+ * Acceptable use and Refunds texts through the {proprietor} and {business_description} tokens) reads it from here, so the day the private limited company is formed one change updates them all.
+ */
+export const PROPRIETOR = "SODANAPALLI GOWTHAM REDDY";
+const TRADE_NAME = "Stack19";
+
 export const BUSINESS = {
   /** The trading name; the product is called the same (design/brand.ts). */
-  name: "Stack19",
-  proprietor: "SODANAPALLI GOWTHAM REDDY", // the name as on the GST registration (owner, 28 Oct)
+  name: TRADE_NAME,
+  proprietor: PROPRIETOR,
   /** How the business is described in the legal texts. */
   /** The town and PIN as on the GST registration (owner, 28 Oct): no street address is published for now. */
   address: "Ananthapuramu, Andhra Pradesh 515001, India",
-  description: "a sole proprietorship of SODANAPALLI GOWTHAM REDDY, Ananthapuramu, Andhra Pradesh 515001, India, registered for GST (trade name Stack19)",
+  description: `a sole proprietorship of ${PROPRIETOR}, Ananthapuramu, Andhra Pradesh 515001, India, registered for GST (trade name ${TRADE_NAME})`,
 } as const;
 
 /**
@@ -24,8 +31,9 @@ export const BUSINESS = {
  * them is changed by the owner's D13 request). The contact page draws a row only for a value that is set, so nothing is invented and nothing is drawn empty.
  */
 export const CONTACT_FACTS: { legalName: string; udyamAddress: string | null; phone: string | null } = {
-  legalName: "SODANAPALLI GOWTHAM REDDY, proprietor of Stack19",
-  udyamAddress: null,
+  // as the seller on our GST invoices (production pricing.settings, read by C1 16 Dec 2026), from the one PROPRIETOR constant (M7)
+  legalName: `${PROPRIETOR} (trade name ${TRADE_NAME})`,
+  udyamAddress: null, // the street address stays off the public pages (owner, 28 Oct) until he confirms it should be shown; town and PIN are shown
   phone: null,
 };
 
@@ -60,6 +68,31 @@ export const ADDRESSES: Record<AddressKey, string> = {
 
 /** Where a security researcher or a customer reports a weakness (the Security page and /.well-known/security.txt). Not one of the contact page's addresses: it is only for reports. The owner makes the alias (security-report.md, "Needs owner"). */
 export const SECURITY_ADDRESS = `security@${DOMAIN}`;
+
+/**
+ * The business facts the public pages show (M4, M5, 16 Dec 2026): the support address (support@ everywhere on the public pages), the support hours and the reply time, the GSTIN, and the Grievance Officer's name, e-mail and reply
+ * time. A fact that is `null` is NOT KNOWN yet: its line is simply not drawn (no placeholder on screen). The owner supplies them; fill them in here and the /contact block, the footer line and the /help link show them.
+ */
+export type BusinessFacts = {
+  supportEmail: string;
+  /** Which support hours (a key of the site strings, so every language says it); null = not known. */
+  supportHours: "facts.hours.monsat" | null;
+  /** The reply promise in hours ("within {n} hours"); null = not known. */
+  replyHours: number | null;
+  gstin: string | null;
+  /** replyDays: the grievance answer time, the same number the Privacy Policy promises (RESPONSE_DAYS.grievances). */
+  grievanceOfficer: { name: string | null; email: string | null; replyDays: number | null };
+};
+export const BUSINESS_FACTS: BusinessFacts = {
+  supportEmail: ADDRESSES.support,
+  supportHours: "facts.hours.monsat", // owner, 16 Dec 2026: Mon to Sat, 10:00 to 19:00 IST
+  replyHours: 48, // owner, 16 Dec 2026
+  gstin: "37DVWPR5880P1Z0", // the GSTIN on our invoices (production seller details)
+  // the owner is the Grievance Officer, named exactly as in the Privacy Policy ({proprietor} at {privacy_email}, answered within {grievance_days} days)
+  grievanceOfficer: { name: PROPRIETOR, email: ADDRESSES.privacy, replyDays: RESPONSE_DAYS.grievances },
+};
+/** Is any Grievance Officer fact known? (The block is drawn only then.) */
+export const grievanceKnown = (f: BusinessFacts = BUSINESS_FACTS): boolean => f.grievanceOfficer.name !== null || f.grievanceOfficer.email !== null || f.grievanceOfficer.replyDays !== null;
 
 /** The Grievance Officer named in the Privacy Policy (DPDP Act 2023). */
 export const GRIEVANCE_OFFICER = { name: BUSINESS.proprietor, email: ADDRESSES.privacy } as const;
