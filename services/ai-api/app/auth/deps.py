@@ -182,6 +182,8 @@ class Runtime:
     admin_actions: bool = False
     # the launch switch (14 Dec 2026): the public read, the owner's status and button (app/launch)
     launch: Any = None
+    # the sign-up ticket (15 Dec 2026): what a sign-up hook asks for
+    signup_ticket: Any = None
     admin_analysis: bool = False
     # the billing webhook's own sign-in (PrincipalSession); None unless configured
     billing_webhook: Any = None

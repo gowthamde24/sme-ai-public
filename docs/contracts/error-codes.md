@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (617)
+## Codes (618)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -482,7 +482,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `quote_text_refused` | 409 | quotes |  |  | The stored quote cannot be rendered. |
 | `quote_text_unavailable` | 503 | quotes |  |  | Quote text is not available right now. |
 | `quotes_unavailable` | 503 | lead_finder, quotes |  |  | Quotes are not available right now. |
-| `rate_limited` | 429 | calendar_in, conversation, crm_push, developer_api, dpdp, errors, google_calendar, google_contacts, hardening, integrations, lead_sources, pronunciation, search, signup, signup_bounces, support_requests, voicesample, whatsapp | yes |  | Request failed. |
+| `rate_limited` | 429 | calendar_in, conversation, crm_push, developer_api, dpdp, errors, google_calendar, google_contacts, hardening, integrations, lead_sources, pronunciation, search, signup, signup_bounces, signup_ticket, support_requests, voicesample, whatsapp | yes |  | Request failed. |
 | `reader_unavailable` | 503 | knowledge |  |  | Pictures and scanned pages cannot be read yet. Type or paste the text instead. |
 | `real_data_gate_closed` | 409 | main |  |  | This workspace accepts synthetic data only for now: use an e-mail address on a reserved domain (such as example.test) and a phone number that starts with +00. |
 | `real_data_not_open` | 422 | assistant_work |  |  | (the sentence varies: show `message`) |
@@ -540,6 +540,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `signature_invalid` | 401 | signup_bounces |  |  | Not authorised. |
 | `signup_closed` | 409 | signup |  |  | Sign-up is not open yet. |
 | `signup_refused` | 409 | signup |  |  | That did not work. Please try again. |
+| `signup_ticket_unavailable` | 503 | signup_ticket |  |  | This is not available right now. |
 | `signup_unavailable` | 503 | signup |  |  | Sign-up is not available right now. |
 | `site_contact_invalid` | 422 | main |  |  | That site contact is not a contact of this business. |
 | `sites_unavailable` | 503 | sites |  |  | Sites are not available right now. |
