@@ -13,6 +13,7 @@
    - [ ] create a dedicated sign-in account for it (its own address, used by nothing else, no workspace membership);
    - [ ] as the database owner: `select app.operator_register_billing_webhook('<that address>');`
    - [ ] store its password in Secret Manager (`sme-billing-webhook-password`) with a hidden prompt; give the API's runtime service account read access to that one secret (an IAM change: the owner's explicit OK);
+   - (15 Dec 2026: `scripts/billing_webhook_account_production.py create` does the account, the Secret Manager entry and the database row in one guarded run; the IAM read grant and the API settings stay separate steps.)
    - [ ] declare `BILLING_WEBHOOK_EMAIL` in `deploy/settings/production/api.env` and `BILLING_WEBHOOK_PASSWORD=sme-billing-webhook-password` in `api.secrets`.
    Without the account the money routes, the sign-up phone code and number buying answer "not available" (503) and send nothing.
 3. **Checks (read-only) in production**

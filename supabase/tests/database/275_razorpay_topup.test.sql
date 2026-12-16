@@ -204,6 +204,11 @@ update pricing.wallet_lots set remaining_paise = 2000 where tenant_id = tests.ti
 select is(pg_temp.low('b_owner', 'b'), 'false', 'I5: exactly 4 minutes is not low');
 update pricing.wallet_lots set remaining_paise = 1000 where tenant_id = tests.tid('b') and source = 'free_start';
 select is(pg_temp.low('b_owner', 'b'), 'true', 'I6: low again');
+update public.tenants set billing_exempt = true where id = tests.tid('b');
+select is(pg_temp.low('b_owner', 'b'), 'false', 'I6b: a billing-exempt workspace is never low (migration 20261231998170)');
+select is(pricing.is_low(tests.tid('b')), false, 'I6c: and the balance flag agrees');
+update public.tenants set billing_exempt = false where id = tests.tid('b');
+select is(pg_temp.low('b_owner', 'b'), 'true', 'I6d: switched off again, it is low again');
 select pricing.credit(tests.tid('b'), 'topup', 'pay_LOW0000001', 50000);
 select is(pg_temp.low('b_owner', 'b'), 'false', 'I7: a top-up makes it go by itself');
 update pricing.wallet_lots set remaining_paise = 0 where tenant_id = tests.tid('b');

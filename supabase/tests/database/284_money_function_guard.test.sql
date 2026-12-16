@@ -43,7 +43,8 @@ insert into allowed (fn, guard) values
   ('create_tenant', 'signed-in user: a new workspace on the default plan'), ('complete_setup', 'signed-in user: one workspace per person'),
   ('workspace_business_set', 'Owner: business details'), ('workspace_profile_save', 'Owner or Admin: name, town, languages'),
   -- mail events (2 Dec 2026): a worker records the mail provider's signed events as hashes and purges them; nothing of money or entitlement is set
-  ('scheduler_mail_event_record', 'worker: hashes of a signed provider event only'), ('scheduler_purge_mail_events', 'worker: removes old hashes');
+  ('scheduler_mail_event_record', 'worker: hashes of a signed provider event only'), ('scheduler_purge_mail_events', 'worker: removes old hashes'),
+  ('scheduler_welcome_mail_mark', 'worker: marks one founder welcome mail sent or failed; sets no plan, balance or limit');
 
 create temp view money_functions as
 select distinct p.proname::text as fn

@@ -47,6 +47,8 @@ class Email:
     reply_to: str | None = field(default=None, repr=False)
     # makes a retry of the same reminder harmless at the provider (optional)
     idempotency_key: str | None = None
+    # a person's name to show before the sender address ("Gowtham from Stack19"); None = the app's own "Stack19"
+    from_name: str | None = None
     # files to send along: (name, bytes). Never logged.
     attachments: tuple[tuple[str, bytes], ...] = field(default=(), repr=False)
 

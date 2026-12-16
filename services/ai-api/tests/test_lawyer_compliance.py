@@ -154,3 +154,24 @@ def test_the_staff_abandoned_call_report_needs_staff() -> None:
     got = client.get("/v1/admin/compliance/abandoned-calls", params={"hours": 24}, headers=auth("a_owner"))
     assert got.status_code == 200 and got.json()["alarm"] is True and ("abandoned", 24) in fake.calls
     assert client.get("/v1/admin/compliance/abandoned-calls", params={"hours": 0}, headers=auth("a_owner")).status_code == 422
+
+
+def _staff_refusal_client(code: str) -> Any:
+    """The REAL compliance door over a database that answers the console's coded refusal (15 Dec 2026: production answered 502 for these, because the door had no map for them)."""
+    import httpx
+
+    from app.admin.service import AdminService
+    from app.compliance.service import build_compliance_service
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(400, json={"code": code, "message": "refused", "details": None, "hint": None})
+
+    http = httpx.Client(base_url="http://db.test", transport=httpx.MockTransport(handler))
+    client, _ = make_client(compliance=build_compliance_service("http://db.test", "anon", client=http), admin=AdminService(SimpleNamespace()))
+    return client
+
+
+def test_a_staff_refusal_on_the_abandoned_call_report_is_the_consoles_own_answer_not_a_502() -> None:
+    for code, status, word in (("SM941", 403, "not_staff"), ("SM942", 403, "second_factor_required"), ("SM943", 401, "session_ended")):
+        got = _staff_refusal_client(code).get("/v1/admin/compliance/abandoned-calls", headers=auth("a_owner"))
+        assert got.status_code == status and got.json()["error"]["code"] == word, (code, got.status_code, got.text)

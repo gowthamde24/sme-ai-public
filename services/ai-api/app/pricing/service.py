@@ -389,7 +389,7 @@ class PricingService:
             self._provider.cancel_subscription(str(ref), at_period_end=True, now=datetime.now(UTC))
         return balance_out(got)
 
-    def create_order(self, token: str, tenant_id: uuid.UUID, body: OrderIn) -> OrderOut:
+    def create_order(self, token: str, tenant_id: uuid.UUID, body: OrderIn, *, payer_email: str | None = None, payer_phone: str | None = None) -> OrderOut:
         import uuid as _uuid
 
         provider = self._need_provider()
@@ -407,8 +407,13 @@ class PricingService:
             self._refuse_new(token, tenant_id, body.plan_id)
             base = int(self._repo.change_quote(token, tenant_id, body.plan_id, body.interval)["amount_due_paise"])
         gst = _gst(base, self._repo.catalogue(token))
-        made = provider.create_order(OrderRequest(tenant_id=str(tenant_id), purpose=body.purpose, amount_paise=base + gst, receipt=_uuid.uuid4().hex[:30]))
-        stored = self._repo.order_create(token, tenant_id, made.order_id, body.purpose, body.amount_paise, body.plan_id, body.interval)
+        made = provider.create_order(OrderRequest(tenant_id=str(tenant_id), purpose=body.purpose, amount_paise=base + gst, receipt=_uuid.uuid4().hex[:30], customer_email=payer_email, customer_phone=payer_phone))
+        try:
+            stored = self._repo.order_create(token, tenant_id, made.order_id, body.purpose, body.amount_paise, body.plan_id, body.interval)
+        except Exception as exc:
+            # the provider's order exists but ours was not written (15 Dec 2026: three such orders were left at Cashfree by a missing server account): one line names it, so an orphan can be traced and left to expire
+            logger.error("billing order made at %s but not stored: %s (%s)", made.provider, made.order_id, exc.__class__.__name__)
+            raise
         if int(stored["total_paise"]) != base + gst:   # the database's own sum differs from what the provider was asked: never let the customer pay a different amount
             raise OrderRefusedError("22023")
         return OrderOut(provider=made.provider, order_id=made.order_id, key_id=made.key_id, payment_session_id=made.payment_session_id, mode=getattr(provider, "mode", None), purpose=body.purpose, amount_text=inr(base), gst_text=inr(gst), total_paise=base + gst, total_text=inr(base + gst))  # type: ignore[arg-type]

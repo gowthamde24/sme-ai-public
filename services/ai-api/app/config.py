@@ -186,6 +186,10 @@ class Settings(BaseSettings):
     # STAFF_NOTICES (worker): e-mail the staff owner(s) a count-only notice when a support
     # request arrives or is close to its answer-by time (app/ops/staff_notices.py)
     staff_notices: bool = False
+    # WELCOME_MAIL (worker): the founder welcome mail, once per person after the account
+    # setup is finished (English only; app/ops/welcome_mail.py). Off by default; the owner
+    # turns it on at launch.
+    welcome_mail: bool = False
     admin_environment: str = "production"   # "staging" or "production" (Overview tag)
     # C12: Razorpay Subscriptions in TEST mode only (rzp_test_ keys). The secrets come only from the
     # environment / Secret Manager.
@@ -211,6 +215,9 @@ class Settings(BaseSettings):
     billing_email_sender: str = "fake"
     # RECEIPT_EMAIL: the worker e-mails a receipt after each payment (off until go-live)
     receipt_email: bool = False
+    # SUPPORT_ASK_EMAIL: the worker e-mails the Owner once when support asks to look at the account
+    # (only a workspace that turned Require my OK on; off until the Owner switches it on)
+    support_ask_email: bool = False
     resend_api_key: SecretStr | None = None
     # The address app e-mails are sent from, and where a reply goes (addresses live in the
     # environment, never in code). Needed when the sender is "resend".
@@ -692,6 +699,9 @@ class Settings(BaseSettings):
     # NUMBER_RENT (9 Dec 2026): the worker's monthly pass that takes the rent of a phone number
     # from the credits (the database has its own platform switch too). Off by default.
     number_rent: bool = False
+    # NUMBER_RENEWAL (16 Dec 2026): the worker tells an Owner once when mobile numbers are for
+    # sale again (the "Tell me" tick, app/numbers/stock_poll.py). Off by default.
+    number_renewal: bool = False
     # Buying the channel at VoiceLink for an extra line. OFF = the fake provider (nothing is
     # bought, nothing is called); ON needs the VoiceLink login, never without the planner.
     voicelink_channel_buy: bool = False

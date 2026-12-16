@@ -21,6 +21,13 @@ describe("the rupee balance", () => {
   it.each([[null], ["x"], [{}], [{ balance_paise: -1 }], [{ balance_paise: 1.5 }], [{ balance_paise: "5" }], [{ balance_paise: 1e15 }]])("%j is no balance", (v) => {
     expect(parseBalance(v)).toBeNull();
   });
+  it("a billing-exempt workspace (plan early_access, Release 2) is never low and never offered a top-up, whatever the API says; another plan keeps the API's words", () => {
+    const b = parseBalance({ balance_paise: 0, plan_id: "early_access", low: true, topup_available: true, minutes_estimate: 0 });
+    expect(b).toMatchObject({ paise: 0, low: false, topupAvailable: false, exempt: true });
+    const n = parseBalance({ balance_paise: 0, plan_id: "payg", low: true, topup_available: true });
+    expect(n).toMatchObject({ low: true, topupAvailable: true });
+    expect(n?.exempt).toBeUndefined();
+  });
   it("off: nothing and no request; mock: ₹1,550; on: the API; a failure: null", async () => {
     vi.stubEnv("BALANCE_SCREENS", "");
     expect(await readBalance("tok", T)).toBeNull();

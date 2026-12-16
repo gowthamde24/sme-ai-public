@@ -1,10 +1,13 @@
 "use server";
 
+import { headers } from "next/headers";
+
 import { authLang, formWords } from "@/i18n/auth";
+import { clientIp } from "@/lib/auth/signup-limit";
 import type { AuthFormState } from "@/lib/auth/form-state";
 import { padTo } from "@/lib/auth/otp";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { TOKEN_FIELD, authCaptcha, captchaTokenOf, isCaptchaRefusal } from "@/lib/security/auth-captcha";
+import { TOKEN_FIELD, authAllowed, authCaptcha, checkAuthToken } from "@/lib/security/auth-captcha";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** Every outcome of a well-formed request takes at least this long. */
@@ -26,12 +29,11 @@ export async function requestPasswordReset(
   const email = typeof raw === "string" ? raw.trim().toLowerCase() : "";
   if (!EMAIL.test(email) || email.length > 254)
     return { error: w["form.forgot.err"] };
-  const token = authCaptcha() ? captchaTokenOf(formData.get(TOKEN_FIELD)) : undefined;
+  // AUTH_CAPTCHA: WE check the box before any address is looked up, so saying it reveals nothing; a checker that cannot answer keeps the mail closed
+  if (authCaptcha() && !authAllowed(await checkAuthToken(formData.get(TOKEN_FIELD), clientIp(await headers())), "forgot")) return { error: w["form.err.captcha"] };
   try {
     const supabase = await createSupabaseServerClient();
-    const { error } = (await (token ? supabase.auth.resetPasswordForEmail(email, { captchaToken: token }) : supabase.auth.resetPasswordForEmail(email))) ?? { error: null };
-    // a failed captcha is checked before any address is looked up, so saying it reveals nothing
-    if (isCaptchaRefusal(error)) return { error: w["form.err.captcha"] };
+    await supabase.auth.resetPasswordForEmail(email);
   } catch {
     // swallowed on purpose: the outcome must not depend on the address
   }

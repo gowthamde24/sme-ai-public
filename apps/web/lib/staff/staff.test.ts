@@ -65,6 +65,12 @@ describe("the readers refuse an answer that does not match", () => {
     expect(parseSupportView(view).recentCalls[0].customer).toBe("P•••••• N••••");
     expect(() => parseSupportView({ ...view, support_view: false })).toThrow(ApiContractError);
   });
+  it("reads setup the way the API sends it: four yes/no values, never the name or number (prod bug 16 Dec)", () => {
+    const view = supportViewJson("00000000-0000-4000-8000-000000000001", NOW) as Record<string, unknown>;
+    const api = { ...view, setup: { business_name: true, phone_number: false, voice_saved: true, rules_saved: false } };
+    expect(parseSupportView(api).setup).toEqual({ nameSaved: true, phoneSaved: false, voiceSaved: true, rulesSaved: false });
+    expect(() => parseSupportView({ ...view, setup: { business_name: "Sri Lakshmi Silks", phone_number: true, voice_saved: true, rules_saved: true } })).toThrow(ApiContractError);
+  });
   it("keeps a null MRR change null (it is hidden, never drawn as 0)", () => {
     const ok = overviewJson("owner", NOW) as { kpis: { mrr: Record<string, unknown> } };
     const o = parseOverview({ ...ok, kpis: { ...ok.kpis, mrr: { ...ok.kpis.mrr, change_percent: null } } });

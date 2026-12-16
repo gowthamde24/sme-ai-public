@@ -133,6 +133,7 @@ class OutboundCall:
     employee_id: uuid.UUID | None = None   # the AI employee that does this call (None: the default one)
     kind: str = "goal"              # test | goal | task: which opening the call has (plivo_outbound.opening_for), so the answer can rebuild it with or without the AI words
     tone: str = "friendly"           # respectful | friendly | casual (app/telephony/tone.py): the register of a goal call; casual only on the Owner's own test call
+    source_tag: str | None = None    # a speed-to-lead call: where the enquiry was sent (a source tag); the opening says "the enquiry you sent on our website" (app/opening/source_phrase.py)
 
 class StarletteWire:
     """Exotel's WebSocket as the phone line's wire (text frames)."""

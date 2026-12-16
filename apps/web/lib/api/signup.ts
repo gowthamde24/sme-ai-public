@@ -34,8 +34,10 @@ export type SignUpInput = {
   marketingOptIn?: boolean;
   /** the `utm_*` tags the person arrived with (lib/site/utm.ts); kept with the account only while SIGNUP_SOURCE is on */
   utm?: Record<string, string> | null;
-  /** The Turnstile token of the form (AUTH_CAPTCHA on): passed to the Auth server unused, as `captchaToken`. */
+  /** The Turnstile token of the form (AUTH_CAPTCHA on): checked by our server, never passed to the Auth server (15 Dec 2026). */
   captchaToken?: string;
+  /** SIGNUP_TICKET: the one-time sign-up ticket our API gave for this address after its Turnstile check (C1's "before user created" hook refuses an e-mail sign-up without it). Set by the server action only. */
+  signupTicket?: string;
 };
 
 export type SignUpResult = { ok: true; next: "check-email" } | { ok: false; error: WebSignUpError };
