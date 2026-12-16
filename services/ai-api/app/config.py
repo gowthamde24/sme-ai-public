@@ -215,7 +215,7 @@ class Settings(BaseSettings):
     billing_email_sender: str = "fake"
     # RECEIPT_EMAIL: the worker e-mails a receipt after each payment (off until go-live)
     receipt_email: bool = False
-    # SUPPORT_ASK_EMAIL: the worker e-mails the Owner once when support asks to look at their account
+    # SUPPORT_ASK_EMAIL: the worker e-mails the Owner once when support asks to look at the account
     # (only a workspace that turned Require my OK on; off until the Owner switches it on)
     support_ask_email: bool = False
     resend_api_key: SecretStr | None = None
