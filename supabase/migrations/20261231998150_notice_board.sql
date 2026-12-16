@@ -29,6 +29,7 @@ comment on column ops.notices.text_te is 'SAFE: staff-written notice text. CLEAN
 comment on column ops.notices.text_hi is 'SAFE: staff-written notice text. CLEAN-EXEMPT: validated by app.text_is_clean and a length CHECK';
 comment on column ops.notices.text_kn is 'SAFE: staff-written notice text. CLEAN-EXEMPT: validated by app.text_is_clean and a length CHECK';
 alter table ops.notices enable row level security;
+alter table ops.notices force row level security;
 revoke all on table ops.notices from public, anon, authenticated, service_role;
 
 -- the audit trail knows the two new actions
@@ -80,7 +81,7 @@ begin
     values (p_kind, p_audience, case when p_audience = 'selected' then p_tenant_ids end, p_starts_at, p_ends_at, btrim(p_text ->> 'en'), nullif(btrim(coalesce(p_text ->> 'te', '')), ''),
             nullif(btrim(coalesce(p_text ->> 'hi', '')), ''), nullif(btrim(coalesce(p_text ->> 'kn', '')), ''), v_staff.user_id)
     returning * into v_row;
-  exception when check_violation then
+  exception when check_violation or not_null_violation then
     raise exception 'invalid input' using errcode = '22023';
   end;
   perform admin.log(v_staff.user_id, 'notice_create', null, null, 'other', v_reason, 'business', v_row.id::text, false);
