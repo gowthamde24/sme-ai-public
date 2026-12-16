@@ -7,7 +7,8 @@ import { FunnelView, HealthView, SignupsView, SupportNumbersView, UsageView } fr
 
 import { indiaDay, parseFunnel, parseHealth, parseSignups, parseSupportNumbers, parseUsage, periodOf, sampleFunnelJson, sampleHealthJson, sampleSignupsJson, sampleSupportNumbersJson, sampleUsageJson } from "./analysis";
 import { ANALYSIS_ROLES, makeAnalysisSource } from "./analysis-source";
-import { navOpen } from "./nav";
+import { ANALYSIS } from "./analysis-words";
+import { NAV, navOpen } from "./nav";
 
 const now = new Date("2026-12-13T20:00:00Z"); // 01:30 on 14 Dec in India
 const p = periodOf("7d", now);
@@ -67,6 +68,14 @@ describe("who may read what (C1, 13 Dec 2026)", () => {
     expect(navOpen("signups", "support")).toBe(false);
     expect(navOpen("health", "support")).toBe(true);
     expect(navOpen("usage", "finance")).toBe(true);
+  });
+
+  it("the support page is called Support stats in the menu and its title, at the same address (16 Dec 2026)", () => {
+    const item = NAV.find((n) => n.key === "support-numbers");
+    expect(item?.label).toBe("Support stats");
+    expect(item?.href).toBe("/staff/support-numbers");
+    expect(ANALYSIS.titles.support).toBe("Support stats");
+    expect(JSON.stringify(NAV)).not.toContain("Support numbers");
   });
 });
 
