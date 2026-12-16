@@ -100,7 +100,7 @@ class FakeRepo:
         if self.facts_error:
             raise RuntimeError("data layer down")
         return {"contact_found": True, "can_contact": True, "suppressed": False, "erased_or_archived": False, "proof": self.proof_answer is not None, "proof_source": "website_form", "prospect": False, "own_number_verified": True, "usage_ack": True,
-                "weekly_calls": 0, "weekly_limit": 1, "calls_today": 0, "minutes_today": 0, "hours": None, "holidays": [], "active_to_number": 0, **self.facts_override}
+                "weekly_calls": 0, "weekly_limit": 1, "calls_today": 0, "platform_paused": False, "daily_cap": None, "minutes_today": 0, "hours": None, "holidays": [], "active_to_number": 0, **self.facts_override}
 
     def approved(self, token: str, tenant_id: uuid.UUID, kind: str, ref: uuid.UUID | None, number: str | None) -> bool:
         self.approvals_asked.append((kind, ref))
@@ -589,3 +589,15 @@ def test_a_call_whose_opening_does_not_say_it_is_still_recorded_as_not_disclosed
     assert _disclosed(say_ai=False, introduce=None) is False
     assert _disclosed(say_ai=False, introduce=("owner", "Gowtham"), owner_test=False) is False   # a customer call keeps the business name: the introduction is read for the Owner's own test call only
     assert _disclosed(say_ai=True, introduce=None) is True
+
+
+def test_a_live_call_back_is_refused_while_staff_have_paused_outbound_or_when_the_pause_cannot_be_read_and_at_the_daily_cap() -> None:
+    """Migration 998310: the facts carry the platform pause and the platform's daily cap; an answer that is not an explicit false counts as paused (fail closed)."""
+    for override, expected in (({"platform_paused": True}, "outbound_paused_by_staff"), ({"platform_paused": None}, "outbound_paused_by_staff"), ({"daily_cap": 3, "calls_today": 3}, "daily_cap")):
+        out, repo, api = _live(**override)
+        with pytest.raises(OutboundRefused) as refused:
+            out.place("tok", TENANT, PERSON, lead_id=LEAD, approval_kind="standing_rule", purpose="sales_followup", kind="task")
+        assert refused.value.reason == expected and api.placed == [], override
+    out, repo, api = _live(daily_cap=3, calls_today=2)
+    out.place("tok", TENANT, PERSON, lead_id=LEAD, approval_kind="standing_rule", purpose="sales_followup", kind="task")
+    assert len(api.placed) == 1

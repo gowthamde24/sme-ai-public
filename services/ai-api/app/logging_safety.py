@@ -252,6 +252,8 @@ ROUTE_WORDS = frozenset(
         "history",
         # "tell me when mobile numbers are available" (16 Dec 2026)
         "stock-alert",
+        # staff controls for real outbound calls (16 Dec 2026)
+        "outbound",
         # support asks to look (16 Dec 2026)
         "access-request", "allow", "decline",
         # the Chats composer queue (19 Nov 2026)

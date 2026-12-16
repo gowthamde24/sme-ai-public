@@ -31,6 +31,8 @@ REFUSED_SENTENCE = {
     "enquiry_too_old": "Not called: the person's enquiry is too old to call about (seven days; an application, three months) and no registered consent is recorded",
     "outbound_not_real": "Not called: real outgoing calls are not switched on yet", "no_own_number": "Not called: the business needs its own verified number first",
     "usage_not_accepted": "Not called: the owner has not yet accepted how the number will be used",
+    "outbound_paused_by_staff": "Not called: Stack19 has paused outgoing calls for now",
+    "daily_cap": "Not called: this workspace has reached its limit of calls for today",
 }
 
 

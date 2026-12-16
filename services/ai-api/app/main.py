@@ -22,6 +22,7 @@ from app.admin.plus import router as admin_plus_router
 from app.admin.routes import router as admin_router
 from app.admin.routes import tenant_router as admin_tenant_router
 from app.admin.service import AdminService, PostgrestAdminRepository
+from app.admin_outbound.routes import router as admin_outbound_router
 from app.agent_runs import pause
 from app.agent_runs import repository as runs_repo
 from app.agent_runs.repository import PostgrestAgentRunsRepository
@@ -488,6 +489,22 @@ def _notice_service(config: AuthConfig) -> Any:
     from app.notices.service import NoticeService, PostgrestNoticeRepository
 
     return NoticeService(PostgrestNoticeRepository(config.rest_url, config.anon_key))
+def _admin_outbound_service(config: AuthConfig, settings: Settings) -> Any:
+    """Staff controls for real outbound calls: always built; the database decides who may.
+    The API's own telephony switches are shown beside the pause."""
+    from types import SimpleNamespace
+
+    from app.admin_outbound.service import OutboundService, PostgrestOutboundRepository
+
+    switches = SimpleNamespace(
+        mode=settings.telephony_mode,
+        live_confirmed=settings.telephony_live_confirmed,
+        outbound=settings.telephony_outbound,
+        outbound_real=settings.outbound_real,
+    )
+    return OutboundService(PostgrestOutboundRepository(config.rest_url, config.anon_key), switches)
+
+
 def _support_visit_service(config: AuthConfig) -> Any:
     """Support visit requests: always built; the database decides who may."""
     from app.support_visits.service import PostgrestVisitRepository, VisitService
@@ -966,6 +983,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
         ),
         signup_bounces=_bounce_service(settings, config),
         notices=_notice_service(config),
+        admin_outbound=_admin_outbound_service(config, settings),
         support_visits=_support_visit_service(config),
         wa_providers=_provider_service(settings, workspace_secrets),
         outgoing=_outgoing_service(settings, config, key_ring),
@@ -2054,6 +2072,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
         app.include_router(dev_router)
     app.include_router(credits_admin_router)
     app.include_router(admin_router)
+    app.include_router(admin_outbound_router)
     app.include_router(notices_admin_router)
     app.include_router(notices_public_router)
     app.include_router(notices_tenant_router)
