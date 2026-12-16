@@ -247,7 +247,6 @@ ROUTE_WORDS = frozenset(
         # job BY: the team, the shop's basics, the report, notifications and push
         "team", "invitations", "accept", "role", "reports", "weekly", "profile",
         "notifications", "notices", "seen", "enquiry-done", "consent-ask", "push",
-        "notifications", "seen", "enquiry-done", "consent-ask", "push",
         # one number's history (16 Dec 2026)
         "history",
         # support asks to look (16 Dec 2026)
