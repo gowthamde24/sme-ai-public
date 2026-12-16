@@ -521,6 +521,21 @@ def _bounce_service(settings: Settings, config: AuthConfig) -> Any:
     return BounceService(repo, key.get_secret_value().encode(), secret, account=session.token)
 
 
+def lead_finder_is_production(settings: Settings) -> bool:
+    """The real production service (not staging, not a developer's machine)."""
+    return settings.admin_environment == "production" and not settings.is_development
+
+
+def lead_finder_mode(settings: Settings) -> str:
+    """LEAD_FINDER as the service may use it: `fixture` (invented) is refused in production."""
+    if settings.lead_finder == "fixture" and lead_finder_is_production(settings):
+        logging.getLogger("app.lead_finder").error(
+            "LEAD_FINDER=fixture is refused in production (invented businesses): it is OFF"
+        )
+        return "off"
+    return settings.lead_finder
+
+
 def _signup_service(
     settings: Settings, config: AuthConfig, billing_webhook: Any = None
 ) -> SignupService | None:
@@ -807,7 +822,8 @@ def build_runtime(settings: Settings) -> Runtime | None:
         ),
         lead_finder=LeadFinderService(
             PostgrestLeadFinderRepository(config.rest_url, config.anon_key),
-            mode=settings.lead_finder,
+            mode=lead_finder_mode(settings),
+            fixture_ok=not lead_finder_is_production(settings),
             places_key=(
                 settings.google_places_api_key.get_secret_value()
                 if settings.google_places_api_key is not None
