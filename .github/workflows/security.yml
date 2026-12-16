@@ -13,6 +13,11 @@ on:
 permissions:
   contents: read
 
+# 16 Dec 2026 (CI minutes): a new push to the same pull request or to main cancels the scan still running for the older one; scheduled and by-hand runs are never cancelled.
+concurrency:
+  group: security-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.head_ref || github.event_name == 'push' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
+
 jobs:
   gitleaks:
     runs-on: ubuntu-latest
@@ -90,7 +95,10 @@ jobs:
             gh issue close "$existing" --comment "Clean this week: no known advisory in any dependency."
           fi
 
+  # 16 Dec 2026 (CI minutes): CodeQL is about 8 of the 10 to 11 billed minutes of a pull request's Security run. It now runs on a push to main (after the merge) and every Monday, and by hand; a pull request still gets
+  # gitleaks (secrets) and osv-scanner (vulnerable dependencies). CodeQL is not one of the 8 required checks. To get it back on pull requests, remove the `if` line below.
   codeql:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read
