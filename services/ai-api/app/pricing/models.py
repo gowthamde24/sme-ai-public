@@ -32,7 +32,7 @@ class CatalogueOut(_Out):
     gst_percent: float
     gst_text: str                # "+18% GST on invoices"
     free_start_paise: int
-    free_start_text: str         # "₹50 free to start, no card"
+    free_start_text: str         # "₹100 free to start, no card" (the amount comes from the database)
     extra_number_paise: int      # 49900: every extra business number, a month (a number with its first call line)
     extra_number_text: str       # "₹499 a month for each phone number"
     plans: list[PlanOut]
