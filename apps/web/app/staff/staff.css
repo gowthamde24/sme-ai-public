@@ -216,13 +216,23 @@
 .sc-plain h1 { font-size: 22px; }
 .sc-plain p { margin: 0; color: var(--sc-mut); }
 .sc-plain .sc-btn { align-self: flex-start; min-height: 40px; }
+/* the console's loading screen (app/staff/(console)/loading.tsx): grey bars in the shape of a page */
+.sc-loading { display: flex; flex-direction: column; gap: 12px; }
+.sc-skel { display: block; height: 12px; border-radius: 6px; background: var(--sc-line); }
+.sc-skel-title { width: 220px; max-width: 60%; height: 22px; }
+.sc-skel-card { display: flex; flex-direction: column; gap: 10px; padding: 16px; }
+.sc-skel-card .sc-skel:nth-child(1) { width: 45%; height: 16px; }
+.sc-skel-card .sc-skel:nth-child(2) { width: 90%; }
+.sc-skel-card .sc-skel:nth-child(3) { width: 70%; }
 .sc-plain .sc-plain-actions { justify-content: flex-start; align-items: center; }
 
 @media (prefers-reduced-motion: no-preference) {
   .sc-dialog { animation: sc-in 0.16s ease-out; }
   .sc-btn { transition: background-color 0.12s; }
+  .sc-skel { animation: sc-pulse 1.2s ease-in-out infinite alternate; }
 }
 @keyframes sc-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes sc-pulse { from { opacity: 1; } to { opacity: 0.45; } }
 
 /* a laptop that is not wide: the businesses table gets the full row until the two cards can sit side by side */
 @media (max-width: 1439px) {
