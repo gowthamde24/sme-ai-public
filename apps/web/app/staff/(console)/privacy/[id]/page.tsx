@@ -10,6 +10,7 @@ import { loadStaff } from "@/lib/staff/load";
 import { canSeePrivacy, readGrievance } from "@/lib/staff/privacy";
 import { PRIV, daysText, daysTone, isOpen } from "@/lib/staff/privacy-words";
 import { TEXT } from "@/lib/staff/words";
+import { PreText } from "@/components/v2/app/staff/PreText";
 
 export const metadata: Metadata = { title: "Privacy request · Staff console · Stack19", robots: { index: false, follow: false, nocache: true } };
 export const dynamic = "force-dynamic";
@@ -60,11 +61,11 @@ export default async function GrievancePage({ params }: PageProps<"/staff/privac
             {g.closedAt ? <li className="sc-li"><span>{PRIV.closedAt}</span><b>{dateTime(g.closedAt)}</b></li> : null}
           </ul>
           <h3 className="sc-h2">{PRIV.details}</h3>
-          <p className="sc-pre" data-part="details">{g.details}</p>
+          <PreText part="details">{g.details}</PreText>
           {g.resolutionNote ? (
             <>
               <h3 className="sc-h2">{PRIV.resolution}</h3>
-              <p className="sc-pre">{g.resolutionNote}</p>
+              <PreText>{g.resolutionNote}</PreText>
             </>
           ) : null}
         </section>
