@@ -40,10 +40,25 @@ def kind_of(event: Mapping[str, Any]) -> Kind | None:
     return {"email.complained": "complained", "email.delivered": "delivered", "email.delivery_delayed": "delayed"}.get(str(t))
 
 
+class AccountUnavailable(Exception):
+    """The receiver's database account is missing or could not sign in."""
+
+
 class BounceService:
-    def __init__(self, repo: MailEventRepository, key: bytes, secret: str, *, clock: Callable[[], float] | None = None) -> None:
+    def __init__(self, repo: MailEventRepository, key: bytes, secret: str, *, clock: Callable[[], float] | None = None, account: Callable[[], str] | None = None) -> None:
         self._repo, self._key, self._secret = repo, key, secret
         self._clock = clock
+        self._account = account   # the database account of the receiver (the scheduler login); its OWN, not the connectors' (16 Dec 2026: with the connectors off the receiver answered 404 for every real event)
+
+    def account_token(self) -> str:
+        """The scheduler account's token. Raises AccountUnavailable when there is no account or it cannot sign in (the route answers 503, so the provider sends the event again)."""
+        if self._account is None:
+            raise AccountUnavailable
+        try:
+            return self._account()
+        except Exception as exc:  # noqa: BLE001 - a sign-in failure of any kind is "not available right now", never a 500
+            logger.warning("signup_bounces: the receiver account could not sign in (%s)", exc.__class__.__name__)
+            raise AccountUnavailable from None
 
     def email_hash(self, address: str) -> str:
         return hmac.new(self._key, b"mail:" + normal(address).encode(), hashlib.sha256).hexdigest()
