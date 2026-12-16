@@ -495,6 +495,7 @@ def test_a_refund_the_provider_refuses_gives_the_balance_back() -> None:
     client, ledger, order = paid_world(spent=0, provider=razorpay(refuse))
     r = client.post(f"{RURL}/{order}/refund", json=REFUND, headers=auth("a_owner"))
     assert r.status_code == 502 and r.json()["error"]["code"] == "refund_declined"
+    assert "Razorpay" in r.json()["error"]["message"], "the sentence names the provider that is in use"
     assert ledger.b["balance_paise"] == 100000 and ledger.refund_calls == ["finish:False"]
 
 
@@ -511,6 +512,7 @@ def test_a_refund_with_no_clear_answer_stays_pending_and_is_never_asked_twice(st
     client, ledger, order = paid_world(provider=razorpay(unclear))
     first = client.post(f"{RURL}/{order}/refund", json=REFUND, headers=auth("a_owner"))
     assert first.status_code == 502 and first.json()["error"]["code"] == "refund_unconfirmed"
+    assert "check the payment at Razorpay first" in first.json()["error"]["message"]
     assert ledger.b["balance_paise"] == 0 and ledger.refund_calls == [], "the unused balance stays out until a person has looked"
     retry = client.post(f"{RURL}/{order}/refund", json=REFUND, headers=auth("a_owner"))
     assert retry.status_code == 502 and retry.json()["error"]["code"] == "refund_unconfirmed"
@@ -698,3 +700,15 @@ def test_the_closed_provider_of_a_production_without_a_live_account_is_never_che
     closed = world(ClosedBilling())[0].get(f"{CR}/topup-options", headers=auth("a_owner")).json()
     assert closed["checkout_ready"] is False
     assert world(FakeBillingProvider())[0].get(f"{CR}/topup-options", headers=auth("a_owner")).json()["checkout_ready"] is True
+
+
+def test_the_refund_sentences_name_the_provider_in_use_and_never_a_wrong_one() -> None:
+    """16 Dec 2026: production runs Cashfree; the unconfirmed-refund sentence used to say Razorpay whatever the provider."""
+    from types import SimpleNamespace
+
+    from app.credits.service import CreditsService
+
+    for name, label in (("cashfree", "Cashfree"), ("razorpay", "Razorpay"), ("fake", "the payment provider"), ("", "the payment provider")):
+        service = CreditsService(object(), SimpleNamespace(provider=SimpleNamespace(name=name)))  # type: ignore[arg-type]
+        assert service.provider_label() == label, name
+    assert CreditsService(object(), SimpleNamespace(provider=None)).provider_label() == "the payment provider"  # type: ignore[arg-type]

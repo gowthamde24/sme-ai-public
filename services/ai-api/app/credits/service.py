@@ -145,6 +145,13 @@ class CreditsService:
         self._repo = repository
         self._pricing = pricing
 
+    def provider_label(self) -> str:
+        """The payment provider's name as a person reads it ("Cashfree", "Razorpay"), or a neutral phrase when none is configured or it is the test double: used in the refund sentences staff read."""
+        from app.credits.invoice_layout import PROVIDER_NAMES
+
+        provider = self._pricing.provider
+        return PROVIDER_NAMES.get(str(getattr(provider, "name", "")).lower(), "the payment provider")
+
     def _provider(self) -> BillingProvider:
         provider = self._pricing.provider
         if provider is None:
