@@ -16,6 +16,12 @@ import { type AccessGrant, type BusinessList, type BusinessRow, type GoodwillRes
  * draws the same plain words and never a detail. SERVER ONLY.
  */
 export type Failure =
+  // a top-up refund (C1's admin-topups-refund.md, 16 Dec 2026; at the top of the list so it merges cleanly with the other console additions at its end)
+  | "refund_declined"
+  | "refund_unconfirmed"
+  | "refund_nothing_unused"
+  | "refund_already_done"
+  | "refund_not_a_topup"
   | "signed_out"
   | "no_access"
   | "unavailable"
@@ -38,13 +44,7 @@ export type Failure =
   | "demo_workspace"
   | "not_allowed_target"
   | "children_review_needed"
-  | "erasure_not_installed"
-  // a top-up refund (C1's admin-topups-refund.md, 16 Dec 2026)
-  | "refund_declined"
-  | "refund_unconfirmed"
-  | "refund_nothing_unused"
-  | "refund_already_done"
-  | "refund_not_a_topup";
+  | "erasure_not_installed";
 /** `ref` = a short reference of an "unavailable" failure: it is in the server log with the reason, and the person can read it to support (the shop app's error page does the same). */
 /** `part` = for an answer the page could not read, the reader's sentence naming the field (never a value), so a page can say which part. */
 export type Result<T> = { ok: true; data: T } | { ok: false; failure: Failure; ref?: string; part?: string };
