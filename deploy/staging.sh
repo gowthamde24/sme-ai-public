@@ -170,10 +170,13 @@ if [ "$what" = "worker" ] || [ "$what" = "all" ]; then
   case "$WORKER_AR_ENV" in *WORKSPACE_SECRETS=*) ;; *) WORKER_AR_ENV="$WORKER_AR_ENV,WORKSPACE_SECRETS=gcp,WORKSPACE_SECRETS_PROJECT=$PROJECT_ID,PUBLIC_BASE_URL=$API_URL" ;; esac
   WORKER_AR_SECRETS="$WORKER_AR_SECRETS,META_LEADS_APP_SECRET=sme-meta-leads-app-secret:latest"
   # the worker has its own image (the API's code plus ffmpeg, job DJ), built here with the same TAG. TELEPHONY_MAX_CALL_S: the worker closes a call that said nothing for the call cap + 60 s (the live bar never lies), so it must know the cap
+  # 16 Dec 2026: production owns the WhatsApp app's callback, so staging's worker sends through the fake adapter unless STAGING_OUTBOX=whatsapp is set on purpose (then the token and the allowed list go with it).
+  STG_OUTBOX="${STAGING_OUTBOX:-fake}"; STG_WA_ENV=""; STG_WA_SECRET=""
+  if [ "$STG_OUTBOX" = whatsapp ]; then STG_WA_ENV=",WHATSAPP_GRAPH_VERSION=v25.0,WHATSAPP_ALLOWED_RECIPIENTS=${WHATSAPP_ALLOWED_RECIPIENTS}"; STG_WA_SECRET=",WHATSAPP_ACCESS_TOKEN=sme-whatsapp-token:latest"; fi
   RUN_SA="sme-worker-run@$PROJECT_ID.iam.gserviceaccount.com" SCHEDULER_SA="sme-tick@$PROJECT_ID.iam.gserviceaccount.com" SCHEDULER_EMAIL="scheduler@demo.example.test" \
-    WORKER_EVERY_MINUTES=1 WORKER_OUTBOX_ADAPTER=whatsapp \
-    WORKER_EXTRA_ENV="RECEIPT_EMAIL=true,PUBLIC_WEB_BASE_URL=${WEB_ORIGIN},BILLING_EMAIL_SENDER=resend,MAIL_FROM=noreply@${MAIL_DOMAIN},MAIL_REPLY_TO=support@${MAIL_DOMAIN},SPEECH_PROVIDER=sarvam,OUTREACH_DIALER=,TELEPHONY_MAX_CALL_S=${TELEPHONY_MAX_CALL_S:-300},WHATSAPP_GRAPH_VERSION=v25.0,WHATSAPP_ALLOWED_RECIPIENTS=${WHATSAPP_ALLOWED_RECIPIENTS},STAFF_NOTICES=true${WORKER_AR_ENV}" \
-    WORKER_EXTRA_SECRETS="RESEND_API_KEY=sme-resend-api-key:latest,SARVAM_API_KEY=sme-sarvam-api-key:latest,WHATSAPP_ACCESS_TOKEN=sme-whatsapp-token:latest${WORKER_AR_SECRETS}" \
+    WORKER_EVERY_MINUTES=1 WORKER_OUTBOX_ADAPTER="$STG_OUTBOX" \
+    WORKER_EXTRA_ENV="RECEIPT_EMAIL=true,PUBLIC_WEB_BASE_URL=${WEB_ORIGIN},BILLING_EMAIL_SENDER=resend,MAIL_FROM=noreply@${MAIL_DOMAIN},MAIL_REPLY_TO=support@${MAIL_DOMAIN},SPEECH_PROVIDER=sarvam,OUTREACH_DIALER=,TELEPHONY_MAX_CALL_S=${TELEPHONY_MAX_CALL_S:-300},STAFF_NOTICES=true${STG_WA_ENV}${WORKER_AR_ENV}" \
+    WORKER_EXTRA_SECRETS="RESEND_API_KEY=sme-resend-api-key:latest,SARVAM_API_KEY=sme-sarvam-api-key:latest${STG_WA_SECRET}${WORKER_AR_SECRETS}" \
     ./deploy/cloudrun.sh worker $execute
 fi
 echo "staging: $WEB_ORIGIN  (api: $API_URL)  tag $TAG"
