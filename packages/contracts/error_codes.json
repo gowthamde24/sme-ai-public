@@ -2013,6 +2013,7 @@
         "jobs",
         "lead_sources",
         "main",
+        "outreach",
         "whatsapp"
       ],
       "default_message": "Not allowed.",
@@ -7219,9 +7220,10 @@
       "areas": [
         "assistant_activity",
         "auth",
+        "outreach",
         "pronunciation"
       ],
-      "default_message": "This is not available right now.",
+      "default_message": "Try again shortly.",
       "wait": false,
       "extras": []
     },
