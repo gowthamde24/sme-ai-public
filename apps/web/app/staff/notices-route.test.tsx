@@ -80,7 +80,7 @@ describe("Notices in the staff console (owner, 15 Dec 2026; C1's contract)", () 
     expect(screen.getAllByRole("status").some((s) => s.textContent?.includes("Planned maintenance tonight."))).toBe(true);
     expect(screen.getByRole("button", { name: "Publish" })).toBeEnabled();
     cleanup();
-    const bad = Buffer.from(JSON.stringify({ ...GOOD, text_en: "x" })).toString("base64url");
+    const bad = Buffer.from(JSON.stringify({ ...GOOD, ends: "2027-12-31T23:30", starts: "2027-12-31T23:00", text_en: "x" })).toString("base64url"); // future times, so only the text is wrong (the page checks against the real clock)
     await draw({ draft: bad });
     expect(screen.getByRole("alert")).toHaveTextContent(/English text/);
   });
