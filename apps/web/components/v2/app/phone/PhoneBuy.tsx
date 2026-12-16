@@ -13,7 +13,7 @@ import { makeT, type Words } from "../words";
 import { KycInline, type VerifyActions } from "./KycFlow";
 import { RequiredField, describedBy } from "./kyc-field";
 import { emailProblem, nameProblem } from "@/lib/phone-kyc/rules";
-import { NumberChoice } from "./NumberChoice";
+import { NumberChoice, type StockAlert } from "./NumberChoice";
 import { Notice, Seg, Step } from "./steps";
 import { prefillKey, refusalSentence } from "./kyc-shared";
 import { cardBox } from "../Card";
@@ -35,7 +35,7 @@ export type BuyActions = { search: (type: NumberType, prefix: string, page: numb
 export type InlineKyc = { status: KycStatus; actions: VerifyActions };
 
 /** `kycFirst` (owner, 26 Nov 2026): verification comes BEFORE the purchase and is the only way for a new number; Buy opens only when the status is verified. false = the earlier two choices (Verify now | Verify after buying). */
-export function PhoneBuy({ words, actions, canEdit, email, mock = false, verifyHref, kyc = null, kycFirst = true, types = NUMBER_TYPES, price = null }: { words: Words; actions: BuyActions; canEdit: boolean; email: string | null; mock?: boolean; verifyHref: string; kyc?: InlineKyc | null; kycFirst?: boolean; types?: readonly NumberType[]; price?: string | null }) {
+export function PhoneBuy({ words, actions, canEdit, email, mock = false, verifyHref, kyc = null, kycFirst = true, types = NUMBER_TYPES, price = null, stockAlert = null }: { words: Words; actions: BuyActions; canEdit: boolean; email: string | null; mock?: boolean; verifyHref: string; kyc?: InlineKyc | null; kycFirst?: boolean; types?: readonly NumberType[]; price?: string | null; /** "Tell me when mobile numbers are available" (NUMBER_RENEWAL) */ stockAlert?: StockAlert | null }) {
   const t = makeT(words);
   const router = useRouter();
   const [now, setNow] = React.useState(1);
@@ -106,6 +106,7 @@ export function PhoneBuy({ words, actions, canEdit, email, mock = false, verifyH
             <div className="mt-3 flex flex-col gap-4">
               <NumberChoice
                 t={t}
+                stockAlert={stockAlert}
                 search={actions.search}
                 types={types}
                 price={price}
