@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 import uuid
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, cast
 
 import httpx
 import pytest
@@ -103,7 +103,8 @@ def test_a_409_is_read_back_and_settled_by_what_cashfree_says() -> None:
 
 
 def test_a_409_that_cannot_be_read_back_is_unconfirmed_and_the_balance_stays_out() -> None:
-    for get in ((404, {}), (500, {})):
+    gets: list[tuple[int, dict[str, Any]]] = [(404, {}), (500, {})]
+    for get in gets:
         svc, ledger = service(Cf(post=(409, {}), get=get))
         with pytest.raises(RefundUnconfirmedError):
             refund(svc)
@@ -139,7 +140,7 @@ def test_a_retry_of_a_pending_refund_asks_cashfree_instead_of_refunding_again() 
     assert done.status == "done" and done.credit_note_number == "C19-2627-000001" and cf.posts == 1 and ledger.refund_calls == ["finish:True"]
     svc2, _ = service(Cf(post=(200, {"cf_refund_id": 7771, "refund_status": "PENDING"})))
     refund(svc2)
-    svc2._pricing.provider = provider(Cf(get=(404, {})))   # type: ignore[attr-defined]
+    cast(Any, svc2)._pricing.provider = provider(Cf(get=(404, {})))
     with pytest.raises(RefundUnconfirmedError):
         refund(svc2)
 
@@ -156,7 +157,7 @@ def test_opening_the_list_settles_a_pending_refund_by_cashfrees_status() -> None
     assert svc.topups("tok", TENANT_A.id, 20).items[0].refund_status == "done" and ledger.refund_calls == ["finish:True"], "settled once"
     svc2, ledger2 = service(Cf(post=(200, {"cf_refund_id": 7771, "refund_status": "PENDING"})))
     refund(svc2)
-    svc2._pricing.provider = provider(Cf(get=(200, {"cf_refund_id": 7771, "refund_status": "CANCELLED"})))   # type: ignore[attr-defined]
+    cast(Any, svc2)._pricing.provider = provider(Cf(get=(200, {"cf_refund_id": 7771, "refund_status": "CANCELLED"})))
     row = svc2.topups("tok", TENANT_A.id, 20).items[0]
     assert row.refund_status == "failed" and ledger2.b["balance_paise"] == 100000 and row.refundable_paise == 118000, "a refund that failed gives the balance back and can be tried again"
 
