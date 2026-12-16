@@ -34,6 +34,18 @@ def test_every_screen_a_card_links_to_has_a_name_in_each_language() -> None:
     assert screen_label("Settings -> Members", "te") == "సెట్టింగ్స్ -> సభ్యులు" and screen_label("Settings -> Members", "en") == "Settings -> Members"
 
 
+def test_the_team_card_says_what_the_team_screen_does_a_one_time_code_and_not_an_invitation_e_mail() -> None:
+    """16 Dec 2026: invitations are a one-time code the Owner hands over; there is no invitation e-mail and no /settings/members screen (the Team screen is /team)."""
+    card = setups.card(uuid.UUID(int=1), "team_invite")
+    assert card["screen"] == {"label": "Team", "href": "/team"}
+    text = " ".join(card["steps"]).lower()
+    assert "one-time code" in text and "invitation code" in text and "e-mail" not in text and "settings" not in text
+    for language, word in (("te", "కోడ్"), ("hi", "कोड"), ("kn", "ಕೋಡ್")):
+        got = localize_card(setups.card(uuid.UUID(int=1), "team_invite"), language)
+        assert got is not None and all(step != english for step, english in zip(got["steps"], card["steps"], strict=True)), language
+        assert word in " ".join(got["steps"]) and "ఇ-మెయిల్" not in " ".join(got["steps"]) and "ई-मेल" not in " ".join(got["steps"]) and "ಇ-ಮೇಲ್" not in " ".join(got["steps"]), language
+
+
 def test_a_setup_card_is_translated_and_what_the_person_s_data_made_is_not() -> None:
     tenant = uuid.UUID(int=1)
     steps = ["Copy your lead address below and set it as the lead e-mail in your portal account.", "Forward to x@y.test (this one is made from the workspace)", "Then press 'Check' after the next lead e-mail."]
