@@ -3,7 +3,7 @@ import { WaitlistForm as LazyWaitlistForm } from "@/components/v2/site/LazyIslan
 import { hasWaitlist, waitlistWords, type WaitlistAction } from "@/components/v2/site/WaitlistSection";
 import { turnstileSiteKey } from "@/lib/security/turnstile";
 import { SITE_PACKS, textIn } from "@/lib/site/packs";
-import { WAITLIST_LANGS, WAITLIST_LANG_NAMES } from "@/lib/waitlist/types";
+import { WAITLIST_FORM_LANGS, WAITLIST_LANG_NAMES } from "@/lib/waitlist/types";
 import Link from "next/link";
 
 import { CookieSettingsLink } from "@/components/v2/legal/CookieSettingsLink";
@@ -12,7 +12,7 @@ import { legalT } from "@/i18n/legal";
 import type { SiteT } from "@/i18n/site";
 import { SITE_LANGUAGE_NAMES } from "@/i18n/site-lang";
 import { BRAND_NAME } from "@/design/brand";
-import { ADDRESSES, DOMAIN } from "@/lib/site/business";
+import { ADDRESSES, BUSINESS_FACTS, DOMAIN } from "@/lib/site/business";
 import { loginHref } from "@/lib/site/login-url";
 import { developerDocs, industryPages } from "@/lib/screens/flag";
 import { devDocsIn, devDocsPath } from "@/lib/site/dev-docs";
@@ -24,6 +24,7 @@ import { sitePath } from "@/lib/site/paths";
 import { Faq, HowDemo, JobsDemo, Phone, TryIt, Voices } from "./islands";
 import { FootLang } from "./FootLang";
 import { LangPicker } from "./LangPicker";
+import { NavMenu } from "./NavMenu";
 import { PriceCards } from "./price-cards";
 
 /** A utility page's own links: pricing and contact are pages there; `more` are the pages the home page's footer has no line for; `cta` is that page's one button (sign up where the app is open). */
@@ -33,6 +34,14 @@ export type SitePages = { pricing: string; contact: string; more?: readonly { hr
 const FOOT_LANGS = [["te", "v9.ftr.13"], ["hi", "v9.ftr.14"], ["kn", "v9.ftr.15"], ["en", "v9.ftr.16"]] as const;
 
 export function V9Hdr({ t, lang, hrefs, home = "", pages, start }: { /** after LAUNCH: the sign-up address the header button goes to */ start?: string; t: SiteT; lang: SiteLang; /** this page in each language: where the picker goes */ hrefs: Readonly<Partial<Record<SiteLang, string>>>; /** "/" on a page that is not the home page: the in-page links then go to the home page's sections */ home?: string; /** on a utility page, "Pricing" and "Contact" open their own pages */ pages?: SitePages }) {
+  // the header's links, once: the wide header shows them in a row, a narrow one behind the menu button (S1, 16 Dec 2026)
+  const links = [
+    { href: `${home}#how`, label: t("v9.hdr.3") },
+    { href: `${home}#finder`, label: t("v9.hdr.4") },
+    ...(landingSamples().length > 0 ? [{ href: `${home}#sample-calls`, label: t("v9.hdr.5") }] : []),
+    { href: pages?.pricing ?? `${home}#pricing`, label: t("v9.hdr.6") },
+    { href: pages?.contact ?? `${home}#contact`, label: t("v9.hdr.7") },
+  ];
   return (
     <header className="hdr">
       <div className="hdr-in">
@@ -47,23 +56,11 @@ export function V9Hdr({ t, lang, hrefs, home = "", pages, start }: { /** after L
           </span>
         </a>
         <nav className="nav" aria-label={t("v9.hdr.2")}>
-          <a href={`${home}#how`}>
-            {t("v9.hdr.3")}
-          </a>
-          <a href={`${home}#finder`}>
-            {t("v9.hdr.4")}
-          </a>
-          {landingSamples().length > 0 ? (
-            <a href={`${home}#sample-calls`}>
-              {t("v9.hdr.5")}
+          {links.map((l) => (
+            <a key={l.href} href={l.href}>
+              {l.label}
             </a>
-          ) : null}
-          <a href={pages?.pricing ?? `${home}#pricing`}>
-            {t("v9.hdr.6")}
-          </a>
-          <a href={pages?.contact ?? `${home}#contact`}>
-            {t("v9.hdr.7")}
-          </a>
+          ))}
         </nav>
         <div className="hdr-acts">
           <LangPicker lang={lang} label={t("lang.label")} hrefs={hrefs} />
@@ -75,6 +72,7 @@ export function V9Hdr({ t, lang, hrefs, home = "", pages, start }: { /** after L
             <span className="cta-long">{pages?.cta?.label ?? t("v9.hdr.9")}</span>
             <span className="cta-short">{pages?.cta?.short ?? t("v9.hdr.9.short")}</span>
           </a>
+          <NavMenu label={t("nav.menu")} links={links} />
         </div>
       </div>
     </header>
@@ -536,8 +534,8 @@ export function V9Faq({ t }: { t: SiteT }) {
   );
 }
 
-export function V9Cta({ t, lang, waitlist }: { t: SiteT; lang: SiteLang; waitlist?: WaitlistAction }) {
-  const form = hasWaitlist(waitlist);
+export function V9Cta({ t, lang, waitlist, start }: { t: SiteT; lang: SiteLang; waitlist?: WaitlistAction; /** after LAUNCH: the sign-up address (no form, no early-access mail) */ start?: string }) {
+  const form = !start && hasWaitlist(waitlist);
   return (
     <section className="sec sec-white" id="early-access">
       <div className="wrap">
@@ -550,18 +548,22 @@ export function V9Cta({ t, lang, waitlist }: { t: SiteT; lang: SiteLang; waitlis
           <div className="cta-acts">
             {form ? (
               <div className="cta-form" data-part="early-access-form">
-                <LazyWaitlistForm lang={lang} types={SITE_PACKS.map((p) => ({ slug: p.slug, name: textIn(p.names, lang) })).concat([{ slug: "other", name: t("contact.type.other") }])} langs={WAITLIST_LANGS.map((code) => ({ code, name: WAITLIST_LANG_NAMES[code] }))} words={waitlistWords(t)} turnstile={turnstileSiteKey()} action={waitlist} privacyHref="/privacy" />
+                <LazyWaitlistForm lang={lang} types={SITE_PACKS.map((p) => ({ slug: p.slug, name: textIn(p.names, lang) })).concat([{ slug: "other", name: t("contact.type.other") }])} langs={WAITLIST_FORM_LANGS.map((code) => ({ code, name: WAITLIST_LANG_NAMES[code] }))} words={waitlistWords(t)} turnstile={turnstileSiteKey()} action={waitlist} privacyHref="/privacy" />
               </div>
+            ) : start ? (
+              <a href={start} className="btn-primary" data-part="start-free">
+                {t("v9.cta.3")}
+              </a>
             ) : (
-              <a href={`mailto:${ADDRESSES.hello}?subject=Early%20access`} className="btn-primary">
+              <a href={`mailto:${ADDRESSES.support}?subject=Early%20access`} className="btn-primary">
                 {t("v9.cta.3")}
               </a>
             )}
             <p className="cta-wa">
               {t("v9.cta.4")}
               {" "}
-              <a href={`mailto:${ADDRESSES.hello}`}>
-                {ADDRESSES.hello}
+              <a href={`mailto:${ADDRESSES.support}`}>
+                {ADDRESSES.support}
               </a>
             </p>
             <p className="cta-honest">
@@ -734,6 +736,12 @@ export function V9Ftr({ t, lang, home = "", pages, hrefs }: { t: SiteT; lang: Si
           </div>
         </div>
         <div className="ftr-meta">
+          {/* the support line (M4, M5, 16 Dec 2026): the support address, and the hours and the GSTIN once they are known (lib/site/business.ts: a fact that is null is not drawn) */}
+          <p className="ftr-facts" data-part="footer-facts">
+            {t("facts.title")}: <a href={`mailto:${BUSINESS_FACTS.supportEmail}`}>{BUSINESS_FACTS.supportEmail}</a>
+            {BUSINESS_FACTS.supportHours ? ` · ${t(BUSINESS_FACTS.supportHours)}` : null}
+            {BUSINESS_FACTS.gstin ? ` · ${t("facts.gstin")} ${BUSINESS_FACTS.gstin}` : null}
+          </p>
           <div className="ftr-langs">
             <FootLang to="en" href={hrefs?.en ?? sitePath("en", { kind: "home" })} label={t("v9.ftr.16")} current={lang === "en"} />
             <FootLang to="te" href={hrefs?.te ?? sitePath("te", { kind: "home" })} label={t("v9.ftr.26")} current={lang === "te"} />

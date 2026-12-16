@@ -3,7 +3,7 @@ import { parseEarlyAccess, type EarlyAccessPage } from "./early-access";
 import { apiRequest } from "@/lib/api/client";
 import { type CreditNoteDone, type InvoiceKind, type PaymentsChecked, type Register, parseCreditNote, parsePaymentsChecked, parseRegister } from "./invoices";
 
-import { type AccessGrant, type BusinessList, type BusinessRow, type GoodwillResult, type Overview, type SearchResults, type StaffMe, type SupportView, type TicketList, type TicketStatus, type TicketThread, type Unmasked, parseAccess, parseBusinessList, parseBusinessRow, parseGoodwill, parseMe, parseOverview, parseSearch, parseSupportView, parseThread, parseTicketList, parseUnmasked } from "./types";
+import { type AccessAsk, type AccessGrant, type BusinessList, type BusinessRow, type GoodwillResult, type Overview, type SearchResults, type StaffMe, type SupportView, type TicketList, type TicketStatus, type TicketThread, type Unmasked, parseAccess, parseAccessAsk, parseBusinessList, parseBusinessRow, parseGoodwill, parseMe, parseOverview, parseSearch, parseSupportView, parseThread, parseTicketList, parseUnmasked } from "./types";
 
 /**
  * C1's staff console routes (`/v1/admin/*`, docs/contracts/admin-console.md "C1: PHASE 1 IS BUILT"), called from the web's SERVER with the signed-in person's own token. Every call needs the second factor (the API says 403 second_factor_required if the
@@ -26,6 +26,11 @@ export async function apiAccess(token: string, tenantId: string, reasonCode: str
 }
 export async function apiBusinessView(token: string, tenantId: string, accessId: string): Promise<SupportView> {
   return parseSupportView(await apiRequest(`/v1/admin/businesses/${enc(tenantId)}?access_id=${enc(accessId)}`, token));
+}
+
+/** Ask the business's Owner for a support visit (owner and support staff; 3 to 300 characters the Owner reads; one open request per business, asking again answers it). */
+export async function apiAccessRequest(token: string, tenantId: string, reasonText: string): Promise<AccessAsk> {
+  return parseAccessAsk(await apiRequest(`/v1/admin/businesses/${enc(tenantId)}/access-request`, token, { method: "POST", body: JSON.stringify({ reason_text: reasonText }) }));
 }
 
 const post = (token: string, path: string, body: unknown) => apiRequest(path, token, { method: "POST", body: JSON.stringify(body) });

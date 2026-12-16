@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import { parseBillingBalance } from "./balance";
 import { gstInside, mockInvoices, withGst } from "./invoices";
 import { BASE_PAISE, FREE_START_PAISE, NOTHING, TOPUP_CHOICES, paiseOf, parseState } from "./mock-state";
-import { MOCK_PRICING, parsePricing } from "./pricing";
+import { MOCK_PRICING, parsePricing, plansSold } from "./pricing";
+import { withSiteFacts } from "./site-facts";
 
 const WIRE = { balance_paise: 155_000, balance_text: "₹1,550", minutes_estimate: 310, summary_text: "x", plan_id: "sales_assistant", plan_name: "Sales assistant", low: false, topup_available: true, free_start_granted: true, free_start_left_paise: 4000, free_start_left_text: "₹40", included_minutes: 500, included_minutes_left: 342, subscription: { interval: "monthly", status: "active", period_end: "2026-12-13T05:00:00Z", cancel_at_period_end: false, price_locked_until: null } };
 
@@ -67,5 +68,16 @@ describe("the invoices", () => {
     expect(list.map((i) => i.kind)).toEqual(["topup", "plan", "plan"]);
     expect(list[0]).toMatchObject({ totalPaise: 59_000, gstPaise: 9_000 });
     expect(list.every((i) => i.test)).toBe(true);
+  });
+});
+
+describe("whether a paid plan can be bought (the AI Team's limit line, walkthrough 16 Dec 2026)", () => {
+  it("yes only when the price list offers a plan with a monthly fee", () => {
+    expect(plansSold(withSiteFacts(MOCK_PRICING))).toBe(true);
+  });
+  it("no while only pay per use is sold (PAY_PER_USE_ONLY), when the list could not be read, or without the site's facts", () => {
+    expect(plansSold(withSiteFacts({ ...MOCK_PRICING, plans: MOCK_PRICING.plans.filter((p) => p.id === "payg") }))).toBe(false);
+    expect(plansSold(null)).toBe(false);
+    expect(plansSold(MOCK_PRICING)).toBe(false);
   });
 });

@@ -9638,15 +9638,15 @@
   }
  },
  "pp.sh.9": {
-  "en": "Start with a free credit: {trial_email} credits with your e-mail, {trial_phone} credits once you verify your phone",
-  "te": "ఫ్రీ క్రెడిట్‌తో మొదలుపెట్టండి: ఈమెయిల్‌తో {trial_email} క్రెడిట్స్, ఫోన్ వెరిఫై చేస్తే {trial_phone} క్రెడిట్స్",
-  "hi": "फ्री क्रेडिट के साथ शुरू कीजिए: ई-मेल से {trial_email} क्रेडिट, फ़ोन वेरिफ़ाई करने पर {trial_phone} क्रेडिट",
-  "kn": "ಫ್ರೀ ಕ್ರೆಡಿಟ್ ಜೊತೆ ಶುರು ಮಾಡಿ: ಇ-ಮೇಲ್‌ನಿಂದ {trial_email} ಕ್ರೆಡಿಟ್, ಫೋನ್ ವೆರಿಫೈ ಮಾಡಿದರೆ {trial_phone} ಕ್ರೆಡಿಟ್",
-  "ta": "இலவச credit-உடன் ஆரம்பிக்கலாம்: e-mail-க்கு {trial_email} credits, phone verify செய்தால் {trial_phone} credits",
+  "en": "Start with a free credit: {trial_email} credits with your e-mail",
+  "te": "ఫ్రీ క్రెడిట్‌తో మొదలుపెట్టండి: ఈమెయిల్‌తో {trial_email} క్రెడిట్స్",
+  "hi": "फ्री क्रेडिट के साथ शुरू कीजिए: ई-मेल से {trial_email} क्रेडिट",
+  "kn": "ಫ್ರೀ ಕ್ರೆಡಿಟ್ ಜೊತೆ ಶುರು ಮಾಡಿ: ಇ-ಮೇಲ್‌ನಿಂದ {trial_email} ಕ್ರೆಡಿಟ್",
+  "ta": "இலவச credit-உடன் ஆரம்பிக்கலாம்: e-mail-க்கு {trial_email} credits",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   }
  },
@@ -9716,15 +9716,15 @@
   }
  },
  "price.faq.5.a": {
-  "en": "Early access is free. With paid plans (from February 2027), a free credit is added to your wallet when you join: {trial_email} credits with your e-mail, {trial_phone} credits once you verify your phone. You can try your assistant before you pay anything.",
-  "te": "ఎర్లీ యాక్సెస్ ఫ్రీ. పెయిడ్ ప్లాన్లతో (ఫిబ్రవరి 2027 నుంచి), మీరు జాయిన్ అయినప్పుడు వాలెట్‌లో ఫ్రీ క్రెడిట్ వేస్తాం: ఈమెయిల్‌తో {trial_email} క్రెడిట్స్, ఫోన్ వెరిఫై చేస్తే {trial_phone} క్రెడిట్స్. ఏమీ పే చేయకముందే మీ అసిస్టెంట్‌ని ట్రై చేయవచ్చు.",
-  "hi": "अर्ली एक्सेस फ्री है। पेड प्लान के साथ (फरवरी 2027 से), जुड़ते ही आपके वॉलेट में फ्री क्रेडिट जुड़ता है: ई-मेल से {trial_email} क्रेडिट, फ़ोन वेरिफ़ाई करने पर {trial_phone} क्रेडिट। कुछ भी पेमेंट करने से पहले आप अपना असिस्टेंट आज़मा सकते हैं।",
-  "kn": "ಅರ್ಲಿ ಆಕ್ಸೆಸ್ ಫ್ರೀ. ಪೇಡ್ ಪ್ಲಾನ್ಸ್‌ನೊಂದಿಗೆ (2027 ಫೆಬ್ರವರಿಯಿಂದ), ನೀವು ಸೇರಿದಾಗ ನಿಮ್ಮ ವಾಲೆಟ್‌ಗೆ ಫ್ರೀ ಕ್ರೆಡಿಟ್ ಹಾಕುತ್ತೇವೆ: ಇ-ಮೇಲ್‌ನಿಂದ {trial_email} ಕ್ರೆಡಿಟ್, ಫೋನ್ ವೆರಿಫೈ ಮಾಡಿದರೆ {trial_phone} ಕ್ರೆಡಿಟ್. ಏನೂ ಹಣ ಕೊಡುವ ಮೊದಲೇ ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಅನ್ನು ಟ್ರೈ ಮಾಡಬಹುದು.",
-  "ta": "Early access இலவசம். Paid plans-இல் (2027 பிப்ரவரி முதல்), நீங்கள் சேரும்போது உங்கள் wallet-இல் இலவச credit சேர்க்கப்படும்: e-mail-க்கு {trial_email} credits, phone verify செய்தால் {trial_phone} credits. எதுவும் கட்டுவதற்கு முன்பே உங்கள் assistant-ஐ முயன்று பார்க்கலாம்.",
+  "en": "Early access is free. With paid plans (from February 2027), a free credit is added to your wallet when you join: {trial_email} credits with your e-mail. You can try your assistant before you pay anything.",
+  "te": "ఎర్లీ యాక్సెస్ ఫ్రీ. పెయిడ్ ప్లాన్లతో (ఫిబ్రవరి 2027 నుంచి), మీరు జాయిన్ అయినప్పుడు వాలెట్‌లో ఫ్రీ క్రెడిట్ వేస్తాం: ఈమెయిల్‌తో {trial_email} క్రెడిట్స్. ఏమీ పే చేయకముందే మీ అసిస్టెంట్‌ని ట్రై చేయవచ్చు.",
+  "hi": "अर्ली एक्सेस फ्री है। पेड प्लान के साथ (फरवरी 2027 से), जुड़ते ही आपके वॉलेट में फ्री क्रेडिट जुड़ता है: ई-मेल से {trial_email} क्रेडिट। कुछ भी पेमेंट करने से पहले आप अपना असिस्टेंट आज़मा सकते हैं।",
+  "kn": "ಅರ್ಲಿ ಆಕ್ಸೆಸ್ ಫ್ರೀ. ಪೇಡ್ ಪ್ಲಾನ್ಸ್‌ನೊಂದಿಗೆ (2027 ಫೆಬ್ರವರಿಯಿಂದ), ನೀವು ಸೇರಿದಾಗ ನಿಮ್ಮ ವಾಲೆಟ್‌ಗೆ ಫ್ರೀ ಕ್ರೆಡಿಟ್ ಹಾಕುತ್ತೇವೆ: ಇ-ಮೇಲ್‌ನಿಂದ {trial_email} ಕ್ರೆಡಿಟ್. ಏನೂ ಹಣ ಕೊಡುವ ಮೊದಲೇ ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಅನ್ನು ಟ್ರೈ ಮಾಡಬಹುದು.",
+  "ta": "Early access இலவசம். Paid plans-இல் (2027 பிப்ரவரி முதல்), நீங்கள் சேரும்போது உங்கள் wallet-இல் இலவச credit சேர்க்கப்படும்: e-mail-க்கு {trial_email} credits. எதுவும் கட்டுவதற்கு முன்பே உங்கள் assistant-ஐ முயன்று பார்க்கலாம்.",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   }
  },
@@ -19625,6 +19625,201 @@
   "hi": "Google Ads लीड फ़ॉर्म",
   "kn": "ಗೂಗಲ್ ಆಡ್ಸ್ ಲೀಡ್ ಫಾರ್ಮ್ಸ್",
   "ta": "Google Ads lead forms",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "post.demo.note": {
+  "en": "Start free: sign up with your e-mail and get 30 free credits.",
+  "te": "ఫ్రీగా మొదలుపెట్టండి: మీ ఈమెయిల్‌తో సైన్ అప్ చేస్తే 30 ఫ్రీ క్రెడిట్స్ వస్తాయి.",
+  "hi": "फ़्री में शुरू करें: अपने ईमेल से साइन अप करें और 30 फ़्री क्रेडिट पाएँ।",
+  "kn": "ಉಚಿತವಾಗಿ ಶುರು ಮಾಡಿ: ನಿಮ್ಮ ಈಮೇಲ್‌ನಿಂದ ಸೈನ್ ಅಪ್ ಮಾಡಿದರೆ 30 ಉಚಿತ ಕ್ರೆಡಿಟ್ಸ್ ಸಿಗುತ್ತವೆ.",
+  "ta": "இலவசமாகத் தொடங்குங்கள்: உங்கள் மின்னஞ்சலுடன் பதிவு செய்தால் 30 இலவச கிரெடிட்கள் கிடைக்கும்.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "post.v9.smp.g.out.note": {
+  "en": "Our team switches outgoing calls on with you. These examples show how they sound.",
+  "te": "అవుట్‌గోయింగ్ కాల్స్‌ని మా టీమ్ మీతో కలిసి ఆన్ చేస్తుంది. అవి ఎలా వినిపిస్తాయో ఈ ఉదాహరణలు చూపిస్తాయి.",
+  "hi": "आउटगोइंग कॉल हमारी टीम आपके साथ चालू करती है। ये उदाहरण दिखाते हैं कि वे कैसे सुनाई देते हैं।",
+  "kn": "ಔಟ್‌ಗೋಯಿಂಗ್ ಕಾಲ್ಸ್ ಅನ್ನು ನಮ್ಮ ಟೀಮ್ ನಿಮ್ಮ ಜೊತೆ ಆನ್ ಮಾಡುತ್ತದೆ. ಅವು ಹೇಗೆ ಕೇಳಿಸುತ್ತವೆ ಎಂದು ಈ ಉದಾಹರಣೆಗಳು ತೋರಿಸುತ್ತವೆ.",
+  "ta": "Our team switches outgoing calls on with you. These examples show how they sound.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "facts.title": {
+  "en": "Support",
+  "te": "సపోర్ట్",
+  "hi": "सपोर्ट",
+  "kn": "ಸಪೋರ್ಟ್",
+  "ta": "ஆதரவு",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "facts.email": {
+  "en": "Support e-mail",
+  "te": "సపోర్ట్ ఈమెయిల్",
+  "hi": "सपोर्ट ईमेल",
+  "kn": "ಸಪೋರ್ಟ್ ಈಮೇಲ್",
+  "ta": "ஆதரவு மின்னஞ்சல்",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "facts.hours": {
+  "en": "Hours",
+  "te": "సమయాలు",
+  "hi": "समय",
+  "kn": "ಸಮಯ",
+  "ta": "நேரம்",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "facts.reply": {
+  "en": "We reply",
+  "te": "మేము జవాబిచ్చేది",
+  "hi": "हम जवाब देते हैं",
+  "kn": "ನಾವು ಉತ್ತರಿಸುವುದು",
+  "ta": "நாங்கள் பதிலளிப்பது",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "facts.gstin": {
+  "en": "GSTIN",
+  "te": "GSTIN నంబర్",
+  "hi": "GSTIN नंबर",
+  "kn": "ಜಿಎಸ್‌ಟಿಐಎನ್",
+  "ta": "ஜிஎஸ்டிஐஎன்",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "facts.grievance.title": {
+  "en": "Grievance officer",
+  "te": "గ్రీవెన్స్ ఆఫీసర్",
+  "hi": "शिकायत अधिकारी",
+  "kn": "ಗ್ರೀವೆನ್ಸ್ ಆಫೀಸರ್",
+  "ta": "குறைதீர்ப்பு அலுவலர்",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "facts.grievance.name": {
+  "en": "Name",
+  "te": "పేరు",
+  "hi": "नाम",
+  "kn": "ಹೆಸರು",
+  "ta": "பெயர்",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "facts.grievance.email": {
+  "en": "E-mail",
+  "te": "ఈమెయిల్",
+  "hi": "ईमेल",
+  "kn": "ಈಮೇಲ್",
+  "ta": "மின்னஞ்சல்",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "facts.grievance.reply": {
+  "en": "Reply time",
+  "te": "జవాబు సమయం",
+  "hi": "जवाब का समय",
+  "kn": "ಉತ್ತರದ ಸಮಯ",
+  "ta": "பதில் நேரம்",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "help.facts.link": {
+  "en": "Support hours, reply time and who to write to",
+  "te": "సపోర్ట్ సమయాలు, జవాబు సమయం, ఎవరికి రాయాలి",
+  "hi": "सपोर्ट का समय, जवाब का समय और किसे लिखें",
+  "kn": "ಸಪೋರ್ಟ್ ಸಮಯ, ಉತ್ತರದ ಸಮಯ ಮತ್ತು ಯಾರಿಗೆ ಬರೆಯಬೇಕು",
+  "ta": "ஆதரவு நேரம், பதில் நேரம், யாருக்கு எழுதுவது",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "facts.hours.monsat": {
+  "en": "Monday to Saturday, 10:00 to 19:00 (India time)",
+  "te": "సోమవారం నుంచి శనివారం, ఉదయం 10:00 నుంచి రాత్రి 7:00 వరకు (భారత సమయం)",
+  "hi": "सोमवार से शनिवार, सुबह 10:00 से शाम 7:00 बजे तक (भारत का समय)",
+  "kn": "ಸೋಮವಾರದಿಂದ ಶನಿವಾರ, ಬೆಳಿಗ್ಗೆ 10:00 ರಿಂದ ಸಂಜೆ 7:00 ರವರೆಗೆ (ಭಾರತದ ಸಮಯ)",
+  "ta": "திங்கள் முதல் சனி வரை, காலை 10:00 முதல் மாலை 7:00 வரை (இந்திய நேரம்)",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "facts.reply.hours": {
+  "en": "within {n} hours",
+  "te": "{n} గంటల్లోపు",
+  "hi": "{n} घंटे के अंदर",
+  "kn": "{n} ಗಂಟೆಗಳೊಳಗೆ",
+  "ta": "{n} மணி நேரத்துக்குள்",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "facts.reply.days": {
+  "en": "within {n} days",
+  "te": "{n} రోజుల్లోపు",
+  "hi": "{n} दिन के अंदर",
+  "kn": "{n} ದಿನಗಳೊಳಗೆ",
+  "ta": "{n} நாட்களுக்குள்",
   "status": {
    "te": "reviewed",
    "hi": "draft",

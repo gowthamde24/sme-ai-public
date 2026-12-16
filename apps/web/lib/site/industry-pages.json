@@ -1,5 +1,10 @@
 {
  "pricingLine": "Calls will be 5 credits a minute (1 credit = ₹1), billed per 30 seconds, plus ₹499 a month for your business number. A call nobody answers is free. Free during early access. Prices in INR, excluding GST.",
+ "post": {
+  "callTitle": "An example of a call",
+  "callNote": "Made up for this page, in English, to show how it sounds. The assistant speaks the caller’s language.",
+  "pricingLine": "Calls are 5 credits a minute (1 credit = ₹1), billed per 30 seconds, plus ₹499 a month for your business number. A call nobody answers is free. Start free with 30 credits when you sign up with your e-mail. Prices in INR, excluding GST."
+ },
  "industries": [
   {
    "slug": "textiles",

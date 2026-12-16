@@ -17,9 +17,11 @@ export const NAV = [
   { key: "launch", label: "Launch", href: "/staff/launch", group: "Admin" },
   { key: "outbound", label: "Outgoing calls", href: "/staff/outbound" },
   { key: "alerts", label: "Alerts", href: "/staff/alerts" },
+  { key: "numbers", label: "Numbers and channels", href: "/staff/numbers" },
   { key: "notices", label: "Notices", href: "/staff/notices" },
   { key: "team", label: "Team", href: "/staff/team" },
   { key: "compliance", label: "Compliance", href: "/staff/compliance" },
+  { key: "privacy", label: "Privacy", href: "/staff/privacy" },
   { key: "audit", label: "Audit log", href: "/staff/audit" },
 ] as const;
 export type NavKey = (typeof NAV)[number]["key"];
@@ -36,6 +38,9 @@ export function navOpen(key: NavKey, role: string): boolean {
   if (key === "usage") return role === "owner" || role === "finance";
   if (key === "health" || key === "support-numbers" || key === "ai-watch" || key === "notices") return role === "owner" || role === "support";
   if (key === "team" || key === "audit") return role === "owner";
+  // 16 Dec 2026 (C1's admin-privacy-requests.md, admin-numbers-channels.md): privacy is owner and support; numbers and channels may be read by finance too (only the owner changes dates)
+  if (key === "privacy") return role === "owner" || role === "support";
+  if (key === "numbers") return role === "owner" || role === "support" || role === "finance";
   if (key === "alerts" || key === "launch") return role === "owner" || role === "support";
   if (key === "outbound") return role === "owner" || role === "support" || role === "finance";
   return true;

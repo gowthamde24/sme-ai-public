@@ -23,6 +23,14 @@ EventKind = Literal["charge_succeeded", "charge_failed", "halted", "cancelled", 
 
 
 @dataclass(frozen=True)
+class RefundState:
+    """What the provider says about a refund we asked for: `done` (SUCCESS: the money went), `pending` (accepted, not final: PENDING, ONHOLD or a word we do not know) or `failed` (FAILED or CANCELLED: nothing went)."""
+
+    state: Literal["done", "pending", "failed"]
+    provider_ref: str | None = None
+
+
+@dataclass(frozen=True)
 class CreateSubscription:
     tenant_id: str
     plan_id: str
@@ -132,6 +140,14 @@ class BillingProvider(Protocol):
         """Send `amount_paise` of a payment back to the customer's payment method; answers the provider's refund id. Raises NotSupportedError when the provider could not do it (nothing was refunded)."""
         ...
 
+    def refund_status(self, payment_id: str, idempotency_key: str) -> RefundState | None:
+        """What the provider says about the refund made with this idempotency key, or None when it cannot be read (no such refund, the provider did not answer, a provider that cannot be asked)."""
+        ...
+
+    def refund_exists(self, payment_id: str, idempotency_key: str) -> bool | None:
+        """Does the provider know the refund made with this key: True, False (it never saw it: no money went) or None (cannot be told). Only a provider that can answer False lets staff release a refund it never saw."""
+        ...
+
     def change_plan(self, reference: str, price_paise: int | None) -> None:
         """From the next charge on, the subscription costs `price_paise` a month (an upgrade). Unknown reference: nothing happens."""
         ...
@@ -172,6 +188,12 @@ class ClosedBilling:
 
     def refund_payment(self, payment_id: str, amount_paise: int, idempotency_key: str) -> str:
         raise NotSupportedError("payments are not open")
+
+    def refund_status(self, payment_id: str, idempotency_key: str) -> RefundState | None:
+        return None
+
+    def refund_exists(self, payment_id: str, idempotency_key: str) -> bool | None:
+        return None
 
     def change_plan(self, reference: str, price_paise: int | None) -> None:
         return None

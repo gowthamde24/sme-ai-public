@@ -69,4 +69,9 @@ describe("judgeRouteJs", () => {
     expect(judged.filter((j) => j.over).map((j) => j.name)).toEqual(["/login"]);
     expect(stale).toEqual(["/gone/page"]);
   });
+  it("holds a staff console route to `staff` when there is one (16 Dec 2026), else to the public default", () => {
+    const staff = [{ route: "/staff/(console)/page", name: "/staff/(console)", bytes: 158_000, files: 12 }] as Row[];
+    expect((judgeRouteJs(staff, { ...budget, staff: 159_500 }) as { judged: Judged[] }).judged.map((j) => [j.limit, j.over])).toEqual([[159_500, false]]);
+    expect((judgeRouteJs(staff, budget) as { judged: Judged[] }).judged.map((j) => [j.limit, j.over])).toEqual([[155_000, true]]);
+  });
 });

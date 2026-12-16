@@ -18,6 +18,7 @@ import type { SiteT } from "@/i18n/site";
 import type { SiteLang } from "@/i18n/lang";
 import type { LeadResult } from "@/lib/site/lead";
 import { startEntry } from "@/lib/site/entry";
+import { launchedData } from "@/lib/site/launch-words";
 import { websiteOnly } from "@/lib/site/mode";
 import { owlName, say, textIn } from "@/lib/site/packs";
 import { sitePath } from "@/lib/site/paths";
@@ -29,9 +30,11 @@ type Actions = { quoteChat: (input: unknown) => Promise<LeadResult>; chatAvailab
  * The page of one business type (job CM, blueprint section 7), built ENTIRELY from its landing.json (and the pack's names and owl labels): the problem, a day with the owls, what it does, then the blocks the file asks for
  * (the calculator, the children's data promise), the questions and the call to action. Nothing here names a business type: a new landing.json is a new page.
  */
-export function PackPage({ pack, t, lang, actions }: { pack: SitePack; t: SiteT; lang: SiteLang; actions: Actions }) {
+export function PackPage({ pack: packWords, t, lang, actions, signup }: { pack: SitePack; t: SiteT; lang: SiteLang; actions: Actions; /** after LAUNCH (M3, M6, 16 Dec 2026): the sign-up address; the page then has no "(soon)", no "not checked" line and no waiting-list form */ signup?: string }) {
+  const launched = signup !== undefined;
+  const pack = launched ? launchedData(packWords) : packWords;
   const faq = pack.faq.map((f) => ({ q: say(f.q, lang), a: say(f.a, lang) }));
-  const start = startEntry(t, lang, t("hero.cta"), { hasForm: hasWaitlist(actions.waitlist) });
+  const start = startEntry(t, lang, t("hero.cta"), { hasForm: hasWaitlist(actions.waitlist), start: signup });
   // the section before the prices is grey (features, children's promise) or white (calculator); prices and questions alternate after it
   const greyBefore = pack.children_promise ? true : !pack.calculator;
   return (
@@ -60,7 +63,7 @@ export function PackPage({ pack, t, lang, actions }: { pack: SitePack; t: SiteT;
               </Link>
             </div>
             <p className="mt-5 text-[14.5px] text-muted">{websiteOnly() ? t("demo.note") : t("hero.note")}</p>
-            {!pack.validated ? (
+            {!pack.validated && !launched ? (
               // the owner's wording, 7 Dec 2026: honest, and the second sentence is a way to reach us (the contact page; the Talk to us form is there once it is open)
               <p className="mt-2 text-sm font-medium text-pack-text" data-accent={pack.accent} data-part="not-checked">
                 {t("packs.notValidated")}{" "}
@@ -154,8 +157,8 @@ export function PackPage({ pack, t, lang, actions }: { pack: SitePack; t: SiteT;
       <V3Section id="faq" title={t("faq.title")} tone={greyBefore ? "mist" : undefined}>
         <V3Faq items={faq} />
       </V3Section>
-      <WaitlistSection t={t} lang={lang} action={actions.waitlist} />
-      <CloseBand t={t} lang={lang} />
+      {launched ? null : <WaitlistSection t={t} lang={lang} action={actions.waitlist} />}
+      <CloseBand t={t} lang={lang} signup={signup} />
       <JsonLd data={faqLd(faq.map((f) => ({ q: fillPlain(f.q), a: fillPlain(f.a) })))} />
     </>
   );

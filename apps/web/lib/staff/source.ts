@@ -1,7 +1,7 @@
 import { ApiAuthError, ApiContractError, ApiRequestError } from "@/lib/api/client";
 import type { ScreenMode } from "@/lib/screens/flag";
 
-import { type InvoiceQuery, apiByEmail, apiCreditNote, apiInvoices, apiContacts, apiEarlyAccess, apiPaymentsCheck, apiAccess, apiAssign, apiBusinesses, apiBusinessView, apiGoodwill, apiMe, apiOverview, apiPause, apiReply, apiResume, apiSearch, apiThread, apiTicketStatus, apiTickets, apiUnmask } from "./api";
+import { type InvoiceQuery, apiByEmail, apiCreditNote, apiInvoices, apiContacts, apiEarlyAccess, apiPaymentsCheck, apiAccess, apiAccessRequest, apiAssign, apiBusinesses, apiBusinessView, apiGoodwill, apiMe, apiOverview, apiPause, apiReply, apiResume, apiSearch, apiThread, apiTicketStatus, apiTickets, apiUnmask } from "./api";
 import { SAMPLE_CONTACTS_JSON, parseContacts, type ContactRequest } from "./contacts";
 import { SAMPLE_EARLY_ACCESS_JSON, parseEarlyAccess, type EarlyAccessPage } from "./early-access";
 import { type CreditNoteDone, type PaymentsChecked, type Register, parseCreditNote, parsePaymentsChecked, parseRegister } from "./invoices";
@@ -9,13 +9,19 @@ import { registerJson, sampleInvoice } from "./invoice-fixtures";
 import { type MockJar, cookieJar, mockBody } from "./mock-state";
 import { REASONS } from "./reasons";
 import { type MockState, accessJson, businessById, businessesJson, businessWith, meJson, overviewJson, searchJson, supportViewJson, threadJson, ticketIndex, ticketsJson, unmaskedJson } from "./staff-fixtures";
-import { type AccessGrant, type BusinessList, type BusinessRow, type GoodwillResult, type Overview, type SearchResults, type StaffMe, type StaffRole, type SupportView, type TicketList, type TicketStatus, type TicketThread, type Unmasked, STAFF_ROLES, parseAccess, parseBusinessList, parseBusinessRow, parseGoodwill, parseMe, parseOverview, parseSearch, parseSupportView, parseThread, parseTicketList, parseUnmasked } from "./types";
+import { type AccessAsk, type AccessGrant, type BusinessList, type BusinessRow, type GoodwillResult, type Overview, type SearchResults, type StaffMe, type StaffRole, type SupportView, type TicketList, type TicketStatus, type TicketThread, type Unmasked, STAFF_ROLES, parseAccess, parseAccessAsk, parseBusinessList, parseBusinessRow, parseGoodwill, parseMe, parseOverview, parseSearch, parseSupportView, parseThread, parseTicketList, parseUnmasked } from "./types";
 
 /**
  * Where the staff console's data comes from: C1's admin API (`STAFF_CONSOLE=1`) or a fixed made-up sample (`mock`, role from `?role=`). One door for the layout, the pages and the actions, with ONE way to say what went wrong, so every screen
  * draws the same plain words and never a detail. SERVER ONLY.
  */
 export type Failure =
+  // a top-up refund (C1's admin-topups-refund.md, 16 Dec 2026; at the top of the list so it merges cleanly with the other console additions at its end)
+  | "refund_declined"
+  | "refund_unconfirmed"
+  | "refund_nothing_unused"
+  | "refund_already_done"
+  | "refund_not_a_topup"
   | "signed_out"
   | "no_access"
   | "unavailable"
@@ -38,7 +44,9 @@ export type Failure =
   | "demo_workspace"
   | "not_allowed_target"
   | "children_review_needed"
-  | "erasure_not_installed";
+  | "erasure_not_installed"
+  // a staff member whose sign-in has no second factor (16 Dec 2026): the console's own reads say how to turn two-step on, never "no access"
+  | "second_factor_required";
 /** `ref` = a short reference of an "unavailable" failure: it is in the server log with the reason, and the person can read it to support (the shop app's error page does the same). */
 /** `part` = for an answer the page could not read, the reader's sentence naming the field (never a value), so a page can say which part. */
 export type Result<T> = { ok: true; data: T } | { ok: false; failure: Failure; ref?: string; part?: string };
@@ -49,7 +57,9 @@ export function failureOf(error: unknown): Failure {
   if (error instanceof ApiRequestError) {
     if (error.status === 401) return "signed_out";
     if (error.status === 403) return error.code === "access_required" ? "access_required" : error.code === "second_confirm_required" ? "second_confirm_required" : "no_access";
-    if (error.status === 404) return "not_found";
+    if (error.status === 502 && (error.code === "refund_declined" || error.code === "refund_unconfirmed")) return error.code;
+    if (error.status === 409 && (error.code === "refund_nothing_unused" || error.code === "refund_already_done")) return error.code;
+    if (error.status === 404) return error.code === "refund_not_a_topup" ? "refund_not_a_topup" : "not_found";
     if (error.status === 409 && error.code === "owner_ok_required") return "owner_ok_required";
     if (error.status === 409 && error.code === "goodwill_limit") return "goodwill_limit";
     if (error.status === 409 && error.code === "ticket_closed") return "ticket_closed";
@@ -75,11 +85,19 @@ export function describeFailure(error: unknown): { kind: "api" | "read" | "other
   return { kind: "other", message: "unknown" };
 }
 
-export async function attempt<T>(run: () => Promise<T>, where = "staff"): Promise<Result<T>> {
+/**
+ * The console's own two reads (who is signed in, the Overview) tell a staff member without two-step sign-in apart: 403 second_factor_required is answered only for a staff row (C1, 15 Dec 2026; lib/staff/is-staff.ts), so saying
+ * "turn on two-step" tells nothing to anyone who is not staff. Every other read keeps it as "no access".
+ */
+export function frameFailureOf(error: unknown): Failure {
+  return error instanceof ApiRequestError && error.status === 403 && error.code === "second_factor_required" ? "second_factor_required" : failureOf(error);
+}
+
+export async function attempt<T>(run: () => Promise<T>, where = "staff", classify: (error: unknown) => Failure = failureOf): Promise<Result<T>> {
   try {
     return { ok: true, data: await run() };
   } catch (error) {
-    const failure = failureOf(error);
+    const failure = classify(error);
     if (failure !== "unavailable") return { ok: false, failure };
     const ref = newRef();
     const said = describeFailure(error);
@@ -109,6 +127,8 @@ export interface Source {
   search(q: string): Promise<Result<SearchResults>>;
   access(tenantId: string, reasonCode: string, reasonText: string | null): Promise<Result<AccessGrant>>;
   view(tenantId: string, accessId: string): Promise<Result<SupportView>>;
+  /** Ask the business's Owner for a support visit (docs/contracts/support-visit-requests.md). */
+  askOwner(tenantId: string, reasonText: string): Promise<Result<AccessAsk>>;
   tickets(status: TicketStatus | "active"): Promise<Result<TicketList>>;
   thread(id: string): Promise<Result<TicketThread>>;
   reply(id: string, body: string, kind: "reply" | "note"): Promise<Result<TicketThread>>;
@@ -131,12 +151,13 @@ export interface Source {
 export function makeSource(mode: Exclude<ScreenMode, "off">, token: string, role: StaffRole, now: () => Date = () => new Date(), jar: MockJar = cookieJar, staffId = ""): Source {
   if (mode === "on") {
     return {
-      me: () => attempt(() => apiMe(token)),
-      overview: () => attempt(() => apiOverview(token)),
+      me: () => attempt(() => apiMe(token), "staff", frameFailureOf),
+      overview: () => attempt(() => apiOverview(token), "staff", frameFailureOf),
       // an e-mail (or its start) also asks GET /businesses/by-email (the search itself does not match e-mails)
       search: (q) => attempt(async () => withByEmail(await apiSearch(token, q), q.includes("@") ? await apiByEmail(token, q).catch(() => []) : [])),
       access: (tenantId, code, text) => attempt(() => apiAccess(token, tenantId, code, text)),
       view: (tenantId, accessId) => attempt(() => apiBusinessView(token, tenantId, accessId)),
+      askOwner: (tenantId, text) => attempt(() => apiAccessRequest(token, tenantId, text)),
       tickets: (status) => attempt(() => apiTickets(token, status)),
       thread: (id) => attempt(() => apiThread(token, id)),
       reply: (id, body, kind) => attempt(() => apiReply(token, id, body, kind)),
@@ -190,6 +211,14 @@ export function makeSource(mode: Exclude<ScreenMode, "off">, token: string, role
         const json = accessId.startsWith("mock-access-") ? supportViewJson(tenantId, now(), await jar.read()) : null;
         if (!json) throw new ApiRequestError(403, "access_required", "Open the business first.");
         return parseSupportView(json);
+      }),
+    askOwner: (tenantId, text) =>
+      attempt(async () => {
+        supportish();
+        businessOrThrow(tenantId);
+        if (text.trim().length < 3 || text.trim().length > 300) throw new ApiRequestError(422, "reason_required", "A reason is required.");
+        const at = now();
+        return parseAccessAsk({ requested: true, reason: null, id: `mock-ask-${tenantId}`, state: "open", created_at: at.toISOString(), expires_at: new Date(at.getTime() + 86_400_000).toISOString() });
       }),
     tickets: (status) =>
       attempt(async () => {
