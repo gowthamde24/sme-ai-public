@@ -760,6 +760,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
             ),
             billing_provider,
             payg_only=settings.pay_per_use_only,
+            require_seller_details=settings.billing_needs_seller_details,
         )
         if settings.pricing_v2
         else None
