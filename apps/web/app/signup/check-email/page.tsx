@@ -8,7 +8,7 @@ import { getLang } from "@/i18n/get-lang";
 import { signupT } from "@/i18n/signup";
 import { BRAND_NAME } from "@/design/brand";
 import { readEmailDelivery } from "@/lib/api/signup-delivery";
-import { maskedAddress, readSignupMail, SIGNUP_MAIL_COOKIE } from "@/lib/auth/signup-mail";
+import { maskedAddress, openSignupMail, SIGNUP_MAIL_COOKIE } from "@/lib/auth/signup-mail";
 import { signupBouncesScreens } from "@/lib/screens/flag";
 
 import { authCaptcha } from "@/lib/security/auth-captcha";
@@ -28,13 +28,13 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function CheckEmailPage() {
   const lang = await getLang();
   const t = signupT(lang);
-  const email = signupBouncesScreens() === "on" ? readSignupMail((await cookies()).get(SIGNUP_MAIL_COOKIE)?.value) : null;
+  const email = signupBouncesScreens() === "on" ? openSignupMail((await cookies()).get(SIGNUP_MAIL_COOKIE)?.value) : null;
   const delivery = email ? await readEmailDelivery(email) : "unknown";
   const failed = delivery === "bounced" || delivery === "blocked";
   return (
     <main id="main" className={authMain} lang={lang}>
       <h1 className={authH1}>{t("checkemail.title")}</h1>
-      <p className={authLead}>{t("checkemail.body")}</p>
+      <p className={authLead}>{t(failed ? "checkemail.body.bounced" : "checkemail.body")}</p>
       {email ? (
         <p data-part="sent-to" className={authParagraph}>
           {t("checkemail.sentto", { address: maskedAddress(email) })}

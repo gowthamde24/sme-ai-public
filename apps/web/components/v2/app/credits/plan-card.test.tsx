@@ -45,7 +45,7 @@ describe("Your plan on the Billing page", () => {
     const payg = document.querySelector('[data-plan="payg"]') as HTMLElement;
     expect(within(payg).getByText("Current plan")).toBeInTheDocument();
     expect(within(payg).queryByRole("button")).toBeNull();
-    expect(within(payg).getByText("+ ₹499 a month for your business number, once paid plans start")).toBeInTheDocument();
+    expect(within(payg).getByText("+ ₹499 a month for your business number, taken from your credits")).toBeInTheDocument();
     for (const [id, price] of [["payg", "No monthly fee"], ["sales_assistant", "₹1,999 a month"], ["sales_lead_finder", "₹5,999 a month"]]) expect(within(document.querySelector(`[data-plan="${id}"]`) as HTMLElement).getByText(price)).toBeInTheDocument();
     for (const id of ["sales_assistant", "sales_lead_finder"]) expect(within(document.querySelector(`[data-plan="${id}"]`) as HTMLElement).getByRole("button", { name: "Choose plan" })).toBeEnabled();
     // the GST note once under the cards, in the API's own words (the website's line only when the API gives none); paid plans are offered, so no High volume card

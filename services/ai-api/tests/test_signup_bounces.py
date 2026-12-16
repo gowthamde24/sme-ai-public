@@ -59,7 +59,7 @@ class Repo:
 
 def service(repo: Repo | None = None) -> tuple[BounceService, Repo]:
     repo = repo or Repo()
-    return BounceService(repo, KEY, SECRET, clock=lambda: NOW), repo
+    return BounceService(repo, KEY, SECRET, clock=lambda: NOW, account=lambda: "tok"), repo
 
 
 def test_a_correct_signature_gives_the_event_id_and_anything_else_is_refused() -> None:
@@ -186,10 +186,9 @@ def test_a_sender_skips_an_address_on_the_block_list_and_sends_to_the_others() -
 def test_the_public_delivery_word_route_is_404_while_off_validates_and_limits_per_address() -> None:
     client, _ = make_client()
     assert client.post("/v1/signup/email-delivery", json={"email": "asha@example.com"}).status_code == 404
-    from types import SimpleNamespace
 
     svc, repo = service()
-    client, _ = make_client(signup_bounces=svc, connectors=SimpleNamespace(receiver=SimpleNamespace(token=lambda: "tok")))
+    client, _ = make_client(signup_bounces=svc)
     assert client.post("/v1/signup/email-delivery", json={"email": "not an address"}).status_code == 422
     assert client.post("/v1/signup/email-delivery", json={"email": "a@b.co", "extra": 1}).status_code == 422
     from app.signup_bounces import routes
@@ -271,10 +270,9 @@ def test_the_secret_may_end_in_a_newline_or_miss_its_padding() -> None:
 
 
 def test_the_route_answers_401_for_a_non_ascii_signature() -> None:
-    from types import SimpleNamespace
 
     svc, _ = service()
-    client, _ = make_client(signup_bounces=svc, connectors=SimpleNamespace(receiver=SimpleNamespace(token=lambda: "tok")))
+    client, _ = make_client(signup_bounces=svc)
     headers, raw = signed(event())
     r = client.post("/v1/webhooks/resend", content=raw, headers={**headers, "svix-signature": "v1,abc"})
     assert r.status_code == 401
@@ -283,12 +281,11 @@ def test_the_route_answers_401_for_a_non_ascii_signature() -> None:
 
 
 def test_the_public_route_limits_per_ip_too_and_says_bounced_for_a_block() -> None:
-    from types import SimpleNamespace
 
     from app.signup_bounces import routes
 
     svc, repo = service()
-    client, _ = make_client(signup_bounces=svc, connectors=SimpleNamespace(receiver=SimpleNamespace(token=lambda: "tok")))
+    client, _ = make_client(signup_bounces=svc)
     routes._PER_ADDRESS._hits.clear()  # noqa: SLF001
     routes._PER_IP._hits.clear()  # noqa: SLF001
     repo.state = "blocked"
@@ -297,3 +294,39 @@ def test_the_public_route_limits_per_ip_too_and_says_bounced_for_a_block() -> No
     assert codes.count(200) == 19 and codes.count(429) == 5, "20 an hour per caller address in all (one was used above)"
     routes._PER_ADDRESS._hits.clear()  # noqa: SLF001
     routes._PER_IP._hits.clear()  # noqa: SLF001
+
+
+def test_the_receiver_and_the_status_route_work_with_no_connectors_at_all() -> None:
+    """16 Dec 2026, found on staging: the receiver borrowed the CONNECTORS' account, which exists only when a connector provider is on, so every real event answered 404 while a bad signature still answered 401."""
+    svc, repo = service()
+    client, _ = make_client(signup_bounces=svc)   # no connectors
+    headers, raw = signed(event(to=["asha@example.com"]))
+    assert client.post("/v1/webhooks/resend", content=raw, headers=headers).status_code == 200 and len(repo.rows) == 1
+    assert client.post("/v1/signup/email-delivery", json={"email": "asha@example.com"}).status_code == 200
+
+
+def test_without_an_account_or_when_it_cannot_sign_in_the_answer_is_503_so_the_provider_sends_again() -> None:
+    def broken() -> str:
+        raise RuntimeError("down")
+
+    for account in (None, broken):
+        repo = Repo()
+        svc = BounceService(repo, KEY, SECRET, clock=lambda: NOW, account=account)
+        client, _ = make_client(signup_bounces=svc)
+        headers, raw = signed(event(to=["asha@example.com"]))
+        got = client.post("/v1/webhooks/resend", content=raw, headers=headers)
+        assert got.status_code == 503 and got.json()["error"]["code"] == "webhooks_unavailable" and not repo.rows
+        assert client.post("/v1/signup/email-delivery", json={"email": "asha@example.com"}).status_code == 503
+
+
+def test_a_bad_signature_is_still_401_before_the_account_is_touched() -> None:
+    touched: list[int] = []
+
+    def account() -> str:
+        touched.append(1)
+        return "tok"
+
+    svc = BounceService(Repo(), KEY, SECRET, clock=lambda: NOW, account=account)
+    client, _ = make_client(signup_bounces=svc)
+    headers, raw = signed(event())
+    assert client.post("/v1/webhooks/resend", content=raw, headers={**headers, "svix-signature": "v1,AAAA"}).status_code == 401 and touched == []

@@ -342,5 +342,9 @@ export const kycPerClient = (value: string | undefined = process.env.KYC_PER_CLI
 export const employeeScreens = (value: string | undefined = process.env.EMPLOYEES): ScreenMode => screenMode(value);
 /** "Connect your tools" (docs/contracts/connectors-v2.md): ONE simple page over the lead sources, the results connectors and the calendars. `1` = the page `/connect` and its step screens, and the old Sources and Connectors pages lead to it (they stay reachable with `?classic=1`); unset = nothing changes. It reads the same APIs as the old pages (SOURCE_CARDS_SCREENS, CRM_PUSH_SCREENS), so a group whose own switch is off is simply not drawn. */
 export const connectV2Screens = (value: string | undefined = process.env.CONNECT_V2_SCREENS): boolean => value === "1";
+/** The notice board (owner, 15 Dec 2026; C1's Release C): the slim bar at the top of the app and the sign-in pages, and the console's Notices page. `mock` = one sample notice (nothing is asked), `1` = the API, unset = nothing. */
+export const noticesScreens = (value: string | undefined = process.env.NOTICES_SCREENS): ScreenMode => screenMode(value);
+/** The sign-up ticket (planner + C1, 15 Dec 2026): with AUTH_CAPTCHA, e-mail sign-up first asks our API for a one-time ticket (it checks the Turnstile token itself) and passes it to Supabase, whose "before user created" hook refuses an e-mail sign-up without one. `1` = on (only once C1's route and hook are live there); unset = the plain check. */
+export const signupTicket = (value: string | undefined = process.env.SIGNUP_TICKET): boolean => value === "1";
 /** "Get help": the shop writes to Stack19 from inside the app and reads our answers (docs/contracts/help-tickets.md, C1's #1398). `1` = the screens, shown only while the API's list does not answer 404 (its own switch is HELP_TICKETS). Unset = not there. */
 export const helpScreens = (value: string | undefined = process.env.HELP_SCREENS): ScreenMode => (value === "1" ? "on" : "off");
