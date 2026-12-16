@@ -10,7 +10,16 @@ import { isCanonicalUuid } from "./crm";
  *   POST /v1/signup/phone/verify {code}
  *   POST /v1/tenants/{t}/billing/trial-claim   the free credits, once per person (always 200)
  */
-export type SignupStatus = { open: boolean; termsVersion: string; privacyVersion: string; aupVersion: string; emailConfirmed: boolean; emailBlocked: boolean; consentDone: boolean; phoneVerified: boolean; trialClaimed: boolean; /** C1's `phone_required` (signup.md, e-mail-only mode): false = the phone step is optional. An API that does not send it, or any other value, means required. */ phoneRequired: boolean };
+
+/** The claim's closed words when the free start is NOT granted (signup.md; the same for `POST /billing/free-start`). Each has ONE plain sentence (`su.claim.<word>` in signup.json), never the word itself. */
+export const CLAIM_REASONS = ["closed", "email_unconfirmed", "email_blocked", "phone_not_verified", "consent_missing", "email_used", "daily_cap", "rate", "already_granted", "phone_used"] as const;
+export type ClaimReason = (typeof CLAIM_REASONS)[number];
+/** The key of the sentence for a claim's reason, or null for a word the web does not know (then nothing specific is said). */
+export const claimReasonKey = (reason: string | null | undefined): `su.claim.${ClaimReason}` | null => (reason && (CLAIM_REASONS as readonly string[]).includes(reason) ? (`su.claim.${reason}` as `su.claim.${ClaimReason}`) : null);
+export type SignupStatus = { open: boolean; termsVersion: string; privacyVersion: string; aupVersion: string; emailConfirmed: boolean; emailBlocked: boolean; consentDone: boolean; phoneVerified: boolean; trialClaimed: boolean; /** C1's `phone_required` (signup.md, e-mail-only mode): false = the phone step is optional. An API that does not send it, or any other value, means required. */ phoneRequired: boolean;
+  /** C1's `free_start_paise` (#1528, migration 998250): what THIS person would get on the claim (₹30 e-mail-only while no phone is required, the full amount with a verified phone), null while a phone is required and missing, or
+   * an API that does not send it. The screens say this amount, never the pricing catalogue's (which holds the phone-checked one). */
+  freeStartPaise: number | null };
 const isRec = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const VERSION = /^[a-z0-9][a-z0-9.-]{0,29}$/;
 export const isPolicyVersion = (v: unknown): v is string => typeof v === "string" && VERSION.test(v);
@@ -18,8 +27,9 @@ export const isPolicyVersion = (v: unknown): v is string => typeof v === "string
 export function parseSignupStatus(json: unknown): SignupStatus {
   if (!isRec(json)) throw new ApiContractError("signup status");
   const v = (k: string): string => (typeof json[k] === "string" && VERSION.test(json[k] as string) ? (json[k] as string) : (() => { throw new ApiContractError(k); })());
-  return { open: json.open === true, termsVersion: v("terms_version"), privacyVersion: v("privacy_version"), aupVersion: v("aup_version"), emailConfirmed: json.email_confirmed === true, emailBlocked: json.email_blocked === true, consentDone: json.consent_done === true, phoneVerified: json.phone_verified === true, trialClaimed: json.trial_claimed === true, phoneRequired: json.phone_required !== false };
+  return { open: json.open === true, termsVersion: v("terms_version"), privacyVersion: v("privacy_version"), aupVersion: v("aup_version"), emailConfirmed: json.email_confirmed === true, emailBlocked: json.email_blocked === true, consentDone: json.consent_done === true, phoneVerified: json.phone_verified === true, trialClaimed: json.trial_claimed === true, phoneRequired: json.phone_required !== false, freeStartPaise: paiseOrNull(json.free_start_paise) };
 }
+const paiseOrNull = (v: unknown): number | null => (typeof v === "number" && Number.isSafeInteger(v) && v >= 0 && v <= 10_000_000 ? v : null);
 
 /**
  * `closed` = the API says sign-up is off (404). `unreadable` = anything else went wrong (no answer, a 5xx, an answer without what the contract names): it is NOT known whether the checks are needed, so whoever must enforce them

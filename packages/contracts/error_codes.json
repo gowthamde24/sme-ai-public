@@ -5964,7 +5964,7 @@
       "areas": [
         "credits"
       ],
-      "default_message": "The payment provider did not refund. Nothing changed: the balance is back.",
+      "default_message": "",
       "wait": false,
       "extras": []
     },
@@ -5981,6 +5981,18 @@
       "extras": []
     },
     {
+      "code": "refund_known_at_provider",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "credits"
+      ],
+      "default_message": "",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "refund_not_a_topup",
       "statuses": [
         404
@@ -5989,6 +6001,18 @@
         "credits"
       ],
       "default_message": "That is not a paid top-up of this business.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "refund_not_pending",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "credits"
+      ],
+      "default_message": "This top-up has no pending refund to release.",
       "wait": false,
       "extras": []
     },
@@ -6005,6 +6029,18 @@
       "extras": []
     },
     {
+      "code": "refund_too_new",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "credits"
+      ],
+      "default_message": "This refund is less than an hour old. Wait: the payment provider may just not show it yet.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "refund_unconfirmed",
       "statuses": [
         502
@@ -6012,7 +6048,7 @@
       "areas": [
         "credits"
       ],
-      "default_message": "The refund was asked for but not confirmed. Do not repeat it: check the payment at Razorpay first. The unused balance stays taken out until you do.",
+      "default_message": "",
       "wait": false,
       "extras": []
     },
@@ -6708,6 +6744,18 @@
       "extras": []
     },
     {
+      "code": "step_not_possible",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "privacy_requests"
+      ],
+      "default_message": "That step cannot follow the current one. A closed request stays closed.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "stopped_by_customer",
       "statuses": [
         409
@@ -7288,6 +7336,7 @@
         "instant_leads",
         "integrations",
         "jobs",
+        "launch",
         "lead_profile",
         "lead_sources",
         "main",

@@ -41,6 +41,17 @@ const MORE: Record<string, ReactNode> = {
       <path d="M9 9v3M12 8v4M15 10v2" />
     </>
   ),
+  numbers: (
+    <>
+      <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z" />
+    </>
+  ),
+  privacy: (
+    <>
+      <path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z" />
+      <path d="M9.5 12l2 2 3.5-4" />
+    </>
+  ),
   team: (
     <>
       <circle cx="9" cy="8" r="3.5" />

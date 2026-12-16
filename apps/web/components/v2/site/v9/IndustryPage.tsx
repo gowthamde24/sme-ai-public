@@ -16,13 +16,13 @@ import { V9Cta, V9Ftr, V9Hdr } from "./generated";
  * ONE call to action, three plain sections, a made-up example call (said so), the pricing line and the home page's closing card (the same action). No customer claims, no numbers that are not the plans'.
  * The in-page links of the header and footer go to the home page's sections.
  */
-export function IndustryPage({ industry, t, lang = "en", ui = INDUSTRY_UI_EN }: { industry: IndustryPageSpec; t: SiteT; lang?: IndustryLang; ui?: IndustryUi }) {
+export function IndustryPage({ industry, t, lang = "en", ui = INDUSTRY_UI_EN, start }: { industry: IndustryPageSpec; t: SiteT; lang?: IndustryLang; ui?: IndustryUi; /** after LAUNCH: the sign-up address every join button goes to */ start?: string }) {
   const call = industry.call;
   const home = lang === "en" ? "/" : `/${lang}`;
   const hrefs = Object.fromEntries(INDUSTRY_LANGS.map((l) => [l, industryPath(l, industry.slug)]));
   return (
     <div className="v9 ind" data-part="industry-page" data-industry={industry.slug}>
-      <V9Hdr t={t} lang={lang} hrefs={hrefs} home={home} />
+      <V9Hdr t={t} lang={lang} hrefs={hrefs} home={home} start={start} />
       <main id="main">
         <section className="hero ind-hero" id="hero">
           <div className="wrap">
@@ -33,7 +33,7 @@ export function IndustryPage({ industry, t, lang = "en", ui = INDUSTRY_UI_EN }: 
               <h1>{industry.headline}</h1>
               <p className="hero-sub">{industry.sub}</p>
               <div className="hero-acts">
-                <a href="#early-access" className="btn-primary" data-part="hero-cta">
+                <a href={start ?? "#early-access"} className="btn-primary" data-part="hero-cta">
                   {t("v9.hero.5")}
                 </a>
               </div>
@@ -95,7 +95,7 @@ export function IndustryPage({ industry, t, lang = "en", ui = INDUSTRY_UI_EN }: 
           </div>
         </nav>
 
-        <V9Cta t={t} lang={lang} />
+        <V9Cta t={t} lang={lang} start={start} />
       </main>
       <V9Ftr t={t} lang={lang} home={home} />
       <JsonLd

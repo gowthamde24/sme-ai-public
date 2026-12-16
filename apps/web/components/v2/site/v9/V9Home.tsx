@@ -13,7 +13,7 @@ import { turnstileSiteKey } from "@/lib/security/turnstile";
 import { landingSamples } from "@/lib/site/landing-samples";
 import { SITE_PACKS, textIn } from "@/lib/site/packs";
 import { sitePath } from "@/lib/site/paths";
-import { WAITLIST_LANGS, WAITLIST_LANG_NAMES } from "@/lib/waitlist/types";
+import { WAITLIST_FORM_LANGS, WAITLIST_LANG_NAMES } from "@/lib/waitlist/types";
 
 /**
  * The home page of the public site (redesigned 11 Dec 2026 to the planner's brief, for visitors from an ad): phone first, one button label everywhere, and no input field until the button is pressed. Light only; its CSS
@@ -52,7 +52,7 @@ export function V9Home({ t, lang, waitlist, start }: { t: SiteT; lang: SiteLang;
           form={{
             lang,
             types: SITE_PACKS.map((p) => ({ slug: p.slug, name: textIn(p.names, lang) })).concat([{ slug: "other", name: t("contact.type.other") }]),
-            langs: WAITLIST_LANGS.map((code) => ({ code, name: WAITLIST_LANG_NAMES[code] })),
+            langs: WAITLIST_FORM_LANGS.map((code) => ({ code, name: WAITLIST_LANG_NAMES[code] })),
             words: waitlistWords(t),
             turnstile: turnstileSiteKey(),
             action: waitlist,
