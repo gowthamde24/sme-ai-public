@@ -18,7 +18,7 @@ import { doorBox } from "@/components/v2/app/door/DoorSlot";
 import { getLang } from "@/i18n/get-lang";
 import { BRAND_NAME } from "@/design/brand";
 
-export const metadata = { title: `Lead Review Queue · ${BRAND_NAME}` };
+export const metadata = { title: `Leads · ${BRAND_NAME}` }; // the menu's word (nav.ts MENU_V6 "Leads"), as the page's H1
 export const dynamic = "force-dynamic";
 
 const WRITE_ROLES = ["owner", "admin", "sales"];

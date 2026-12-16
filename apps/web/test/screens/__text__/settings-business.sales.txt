@@ -4,7 +4,7 @@
 Business
 Demo Silks (synthetic)
 Plan
-Getting started plan
+Pay per use
 URL name
 demo-silks
 {label="Our GSTIN"}

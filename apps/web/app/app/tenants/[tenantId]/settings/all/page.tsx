@@ -11,6 +11,7 @@ import { cookies } from "next/headers";
 import { LangSelect } from "@/components/v2/controls/LangSelect";
 import { ThemeChoice, type ThemePick } from "@/components/v2/controls/ThemeChoice";
 import { UsageCard, planText } from "@/components/v2/app/frame-parts";
+import type { PlanWallet } from "@/components/v2/app/contract";
 import { helpTipFor } from "@/components/v2/app/help/help-tip";
 import { menuTitle } from "../../menu-title";
 import { ApiDownV2, PageTop, Pill, SectionTabs } from "@/components/v2/app/parts";
@@ -33,7 +34,7 @@ import { type Plan } from "@/lib/api/plan";
 import { type AiUsage } from "@/lib/api/ai-usage";
 import { requireUser } from "@/lib/auth/session";
 
-import { readFinderAccessCached, readPlanCached, readUsageCached } from "../../../../frame-data";
+import { planWallet, readBalanceCached, readFinderAccessCached, readPlanCached, readUsageCached } from "../../../../frame-data";
 import { TierCard } from "@/components/v2/app/plan/TierCard";
 import type { Included } from "@/lib/plan/tier";
 import { audienceModules } from "@/lib/lead-finder/types";
@@ -292,9 +293,11 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
   let plan: Plan | null = null;
   let usage: AiUsage | null = null;
   let profile: Part<Awaited<ReturnType<typeof getBusinessProfile>>> | null = null;
+  // the wallet says "Free start" or "Pay per use" under Plan, as the menu's business card does (the same read of this request; null = not known)
+  let wallet: PlanWallet | null = null;
   if (section === "business") {
     try {
-      [plan, usage, profile] = await Promise.all([readPlanCached(user.accessToken, tenantId).catch(rethrowAuth), admin && !hasPlan ? readUsageCached(user.accessToken, tenantId).catch(rethrowAuth) : null, settle(() => getBusinessProfile(user.accessToken, tenantId))]);
+      [plan, usage, profile, wallet] = await Promise.all([readPlanCached(user.accessToken, tenantId).catch(rethrowAuth), admin && !hasPlan ? readUsageCached(user.accessToken, tenantId).catch(rethrowAuth) : null, settle(() => getBusinessProfile(user.accessToken, tenantId)), readBalanceCached(user.accessToken, tenantId).then(planWallet)]);
     } catch (error) {
       if (error instanceof ApiAuthError) redirect("/login");
       escalate(error);
@@ -594,7 +597,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
                 )}
                 <div>
                   <dt className="text-sm text-muted">{t("settings.business.plan")}</dt>
-                  <dd data-part="business-plan" className="font-display text-xl font-semibold">{earlyAccess() ? t("frame.early") : (planText(plan, labels) ?? t("frame.notyet"))}</dd>
+                  <dd data-part="business-plan" className="font-display text-xl font-semibold">{earlyAccess() ? t("frame.early") : (planText(plan, labels, wallet) ?? t("frame.notyet"))}</dd>
                 </div>
                 <div>
                   <dt className="text-sm text-muted">{t("settings.business.url")}</dt>

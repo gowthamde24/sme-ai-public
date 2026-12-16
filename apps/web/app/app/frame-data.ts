@@ -1,6 +1,6 @@
 import { cache } from "react";
 
-import type { FrameData } from "@/components/v2/app/contract";
+import type { FrameData, PlanWallet } from "@/components/v2/app/contract";
 import { ApiRequestError } from "@/lib/api/client";
 import { getPlan } from "@/lib/api/plan";
 import { getAiUsage } from "@/lib/api/ai-usage";
@@ -16,7 +16,7 @@ import { LEAD_DESK, type Entitlements } from "@/lib/plan/tier";
 import { readPackCached } from "@/lib/packs/read";
 import { packFrame } from "@/lib/packs/resolve";
 import { readAssistantStatus } from "@/lib/assistant-status/source";
-import { readBalance } from "@/lib/balance/source";
+import { readBalance, type Balance } from "@/lib/balance/source";
 import { activityScreens, appV4, connectV2Screens, designV6, earlyAccess, settingsOpen } from "@/lib/screens/flag";
 
 import { readTodayCached } from "./tenants/[tenantId]/today-read";
@@ -29,6 +29,8 @@ export const readPlanCached = cache((accessToken: string, tenantId: string) => g
 /** The business profile (its logo) once per request: the menu draws the logo; any member may read it. */
 export const readProfileCached = cache((accessToken: string, tenantId: string) => getWorkspaceProfile(accessToken, tenantId));
 export const readUsageCached = cache((accessToken: string, tenantId: string) => getAiUsage(accessToken, tenantId));
+/** The rupee balance once per request: the menu's business card and Settings > Business both say what it shows ("Free start" / "Pay per use"). Null = not known; never throws. */
+export const readBalanceCached = cache((accessToken: string, tenantId: string) => readBalance(accessToken, tenantId));
 /** Whether the Lead Finder is here at all (`GET /lead-finder/availability`), once per request: the frame, Today and Settings all ask. Null = cannot tell (hidden). */
 export const readFinderCached = cache((accessToken: string, tenantId: string) => readAvailability(accessToken, tenantId));
 /** The workspace's plan tier (AI Workforce or Lead Desk, lib/plan/tier-source.ts), once per request. Never fails except for a rejected session: a tier that cannot be told is AI Workforce. */
@@ -51,7 +53,7 @@ export const readFinderAccessCached = cache(async (accessToken: string, tenantId
 export async function readFrameData(accessToken: string, tenantId: string, lang = "en"): Promise<FrameData> {
   // design system v6: the rupee balance and the assistant's state need nothing of the six reads below, so they are asked WITH them (they were asked after the slowest of the six had answered: one more round trip in every workspace layout; C2, 19 Nov 2026). Both
   // readers turn a failure into null, so a rejection here (a cookie that cannot be read) is only held back until the answer below.
-  const extrasAsked = designV6() ? Promise.all([readBalance(accessToken, tenantId), readAssistantStatus(accessToken, tenantId)]) : null;
+  const extrasAsked = designV6() ? Promise.all([readBalanceCached(accessToken, tenantId), readAssistantStatus(accessToken, tenantId)]) : null;
   void extrasAsked?.catch(() => undefined);
   const [plan, usage, today, pack, profile, finder] = await Promise.allSettled([readPlanCached(accessToken, tenantId), readUsageCached(accessToken, tenantId), readTodayCached(accessToken, tenantId), readPackCached(accessToken, tenantId), readProfileCached(accessToken, tenantId), readFinderAccessCached(accessToken, tenantId)]);
   // the Lead Finder (its Prospects tab) only where the API says it is available, or where only the plan keeps it away (Lead Desk: the tab opens the "part of AI Workforce" card); a business type without it, a switched-off one
@@ -75,8 +77,13 @@ export async function readFrameData(accessToken: string, tenantId: string, lang 
     ...(earlyAccess() ? { earlyAccess: true } : {}),
     ...(settingsOpen() ? { settingsOpen: true } : {}),
     ...(connectV2Screens() ? { connect: connectTabWord(lang) } : {}),
-    ...(designV6() ? { ds: true, balance: balance && !balance.exempt ? { text: balance.text, low: balance.low, minutes: balance.minutesEstimate } : null, assistant: assistant ? assistant.state : null } : {}),
+    ...(designV6() ? { ds: true, balance: balance && !balance.exempt ? { text: balance.text, low: balance.low, minutes: balance.minutesEstimate } : null, wallet: planWallet(balance), assistant: assistant ? assistant.state : null } : {}),
   };
+}
+
+/** What the business card's line under the name needs of the balance (frame-parts.tsx `planText`): null when it is not known or for a billing-exempt workspace (it never pays). */
+export function planWallet(balance: Balance | null): PlanWallet | null {
+  return balance && !balance.exempt ? { paise: balance.paise, freeStartLeftPaise: balance.freeStartLeftPaise, planName: balance.planName } : null;
 }
 
 /** The frame with the Lead Finder's tab: its module on (the API said it is here), and the tab's own word whatever the pack calls it: "Find customers", and "Find organisations" for an organisations Lead Finder (`nav.item.retailers@organisations`). */

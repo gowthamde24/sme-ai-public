@@ -516,17 +516,6 @@
    "kn": "reviewed"
   }
  },
- "frame.plan": {
-  "en": "{plan} plan",
-  "te": "{plan} ప్లాన్",
-  "hi": "{plan} प्लान",
-  "kn": "{plan} ಪ್ಲಾನ್",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
  "today.greeting.morning": {
   "en": "Good morning",
   "te": "శుభోదయం",
@@ -1236,15 +1225,26 @@
    "kn": "reviewed"
   }
  },
- "frame.plan.free_trial": {
-  "en": "Getting started",
-  "te": "ఫ్రీ ట్రయల్",
-  "hi": "शुरुआती दौर",
-  "kn": "ಆರಂಭದ ಹಂತ",
+ "frame.plan.free_start": {
+  "en": "Free start",
+  "te": "ఫ్రీ స్టార్ట్",
+  "hi": "फ़्री स्टार्ट",
+  "kn": "ಫ್ರೀ ಸ್ಟಾರ್ಟ್",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "frame.plan.payg": {
+  "en": "Pay per use",
+  "te": "పే పర్ యూజ్",
+  "hi": "पे पर यूज़",
+  "kn": "ಪೇ ಪರ್ ಯೂಸ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "agent.main": {

@@ -15,6 +15,8 @@ vi.mock("./LazyNavMeters", async () => ({ NavMeters: (await import("./NavMeters"
 // the install hint is a lazy chunk this file never looks at: left to load by itself it could finish after the test environment had closed (EnvironmentTeardownError, an unhandled rejection that failed the whole run on 6 Dec 2026)
 vi.mock("../pwa/LazyInstallHint", () => ({ InstallHint: () => null }));
 
+import { frameLabels } from "@/i18n/app";
+import type { Lang } from "@/i18n/lang";
 import { defaultWorkspacePack, otherPackIds, workspacePack } from "@/lib/packs/pack-test-kit";
 import { packFrame } from "@/lib/packs/resolve";
 
@@ -130,9 +132,9 @@ describe("SideNav", () => {
   it("shows what the workspace's layout brought in (the slot) over what the frame was given, and goes back when the slot goes", () => {
     side(only("owner"), FRAME_LOADING);
     const slot = render(<FrameDataSlot data={loaded} />);
-    expect(screen.getByText("Free trial plan")).toBeInTheDocument();
+    expect(screen.getByText("Pay per use")).toBeInTheDocument();
     slot.unmount();
-    expect(screen.queryByText("Free trial plan")).toBeNull();
+    expect(screen.queryByText("Pay per use")).toBeNull();
   });
   it("shows the business's own logo (or its letters) instead of the product's mark, and 'Powered by' at the bottom", () => {
     side(only("owner"), { ...loaded, logoUrl: "https://s.example/logo.png?sig=1" });
@@ -143,10 +145,10 @@ describe("SideNav", () => {
     expect(document.querySelector('aside [data-business-logo="letters"]')).toHaveTextContent("AS"); // Acme Silks
     expect(document.querySelector('aside [data-business-logo="image"]')).toBeNull();
   });
-  it("shows the business and its plan on top, and no list of workspaces for one business", () => {
+  it("shows the business and how it pays on top (never the word plan), and no list of workspaces for one business", () => {
     side(only("owner"), loaded);
     expect(screen.getByText("Acme Silks")).toBeInTheDocument();
-    expect(screen.getByText("Free trial plan")).toBeInTheDocument();
+    expect(screen.getByText("Pay per use")).toBeInTheDocument();
     expect(screen.queryByRole("list", { name: "Your workspaces" })).toBeNull();
     expect(screen.queryByText("Switch workspace")).toBeNull();
   });
@@ -221,8 +223,28 @@ describe("WorkspaceSwitcher", () => {
   it("one business: its name and plan, a plain link home, no switcher and no list", () => {
     render(<WorkspaceSwitcher memberships={only("owner")} plan={loaded.plan} />);
     expect(screen.getByRole("link")).toHaveAttribute("href", `/app/tenants/${A}`);
-    expect(screen.getByRole("link")).toHaveTextContent("Acme SilksFree trial plan");
+    expect(screen.getByRole("link")).toHaveTextContent("Acme SilksPay per use");
     expect(screen.queryByText("Switch workspace")).toBeNull();
+  });
+  it("says 'Free start' while the only money is the free start and 'Pay per use' once credits were added, never the word plan, in every language (owner, 16 Dec 2026: no plans are sold)", () => {
+    const freeOnly = { paise: 3000, freeStartLeftPaise: 3000, planName: "Pay per use" };
+    const paid = { paise: 13000, freeStartLeftPaise: 3000, planName: "Pay per use" };
+    const spent = { paise: 0, freeStartLeftPaise: 0, planName: "Pay per use" };
+    const lines = (wallet: typeof paid | null, lang: Lang) => {
+      cleanup();
+      render(<WorkspaceSwitcher memberships={only("owner")} plan={loaded.plan} wallet={wallet} labels={frameLabels(lang)} />);
+      return screen.getByRole("link").textContent?.replace("AS", "").replace("Acme Silks", "") ?? ""; // the letters of the logo, then the name: what is left is the line under it
+    };
+    expect(lines(freeOnly, "en")).toBe("Free start");
+    expect(lines(paid, "en")).toBe("Pay per use");
+    expect(lines(spent, "en")).toBe("Pay per use");
+    expect(lines(null, "en")).toBe("Pay per use");
+    expect(lines({ ...paid, planName: "Pro" }, "en")).toBe("Pro"); // a business still on a retired plan keeps its name
+    for (const lang of ["en", "te", "hi", "kn"] as const) {
+      for (const wallet of [freeOnly, paid, null]) expect(lines(wallet, lang)).not.toMatch(/plan|ప్లాన్|प्लान|ಪ್ಲಾನ್/i);
+    }
+    expect(lines(freeOnly, "te")).toBe("ఫ్రీ స్టార్ట్");
+    expect(lines(paid, "kn")).toBe("ಪೇ ಪರ್ ಯೂಸ್");
   });
   it("under free early access the grey line says so instead of the plan (one name line + one grey line)", () => {
     render(<WorkspaceSwitcher memberships={only("owner")} plan={loaded.plan} early />);
@@ -238,13 +260,13 @@ describe("WorkspaceSwitcher", () => {
   it("in the demo video (still) it names the business alone: no plan line on camera", () => {
     render(<WorkspaceSwitcher memberships={only("owner")} plan={loaded.plan} still />);
     expect(screen.getByRole("link")).toHaveTextContent(/Acme Silks$/);
-    expect(screen.queryByText("Free trial plan")).toBeNull();
+    expect(screen.queryByText("Pay per use")).toBeNull();
   });
   it("outside a workspace it names the product and has no plan line", () => {
     nav.pathname = "/app";
     render(<WorkspaceSwitcher memberships={only("owner")} plan={loaded.plan} />);
     expect(screen.getByRole("link")).toHaveAttribute("href", "/app");
-    expect(screen.queryByText("Free trial plan")).toBeNull();
+    expect(screen.queryByText("Pay per use")).toBeNull();
   });
 });
 

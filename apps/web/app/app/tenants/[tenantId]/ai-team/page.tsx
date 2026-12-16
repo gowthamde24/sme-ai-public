@@ -26,7 +26,7 @@ import { aiTeamScreens } from "@/lib/screens/flag";
 import { teamContext } from "./ai-team-data";
 import { AiTeamV2Page } from "./v2-page";
 
-export const metadata = { title: `Office · ${BRAND_NAME}` };
+export const metadata = { title: `My assistant · ${BRAND_NAME}` }; // the menu row that holds this page (nav.ts MENU_V6), as its H1 (v2-page.tsx)
 // Per-user data from the API: never statically rendered or cached.
 export const dynamic = "force-dynamic";
 

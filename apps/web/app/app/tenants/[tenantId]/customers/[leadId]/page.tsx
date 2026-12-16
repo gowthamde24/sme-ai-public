@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { CustomerView, type CustomerFilter } from "@/components/v2/app/customer/CustomerView";
 import { ApiDownV2 } from "@/components/v2/app/parts";
 import { pageMain } from "@/components/v2/app/ui";
+import { BRAND_NAME } from "@/design/brand";
 import { partsWords, wordsFor } from "@/i18n/app-words";
 import { getLang } from "@/i18n/get-lang";
 import { ApiAuthError, ApiRequestError, fetchTenant } from "@/lib/api/client";
@@ -16,6 +17,8 @@ import { appV4, offerScreens } from "@/lib/screens/flag";
 
 import { previewConsentAskAction, sendConsentAskAction } from "./consent-ask-actions";
 import { asFilter, businessName, consentView, customerStatus, customerWants, mainAction, sourceWords, timelineHref, waitingQuote } from "./customer-logic";
+
+export const metadata = { title: `Customer · ${BRAND_NAME}` };
 
 const pick = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 const clock = (): number => Date.now();
