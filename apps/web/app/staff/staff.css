@@ -216,6 +216,7 @@
 .sc-plain h1 { font-size: 22px; }
 .sc-plain p { margin: 0; color: var(--sc-mut); }
 .sc-plain .sc-btn { align-self: flex-start; min-height: 40px; }
+.sc-plain .sc-plain-actions { justify-content: flex-start; align-items: center; }
 
 @media (prefers-reduced-motion: no-preference) {
   .sc-dialog { animation: sc-in 0.16s ease-out; }

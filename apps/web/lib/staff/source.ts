@@ -38,7 +38,9 @@ export type Failure =
   | "demo_workspace"
   | "not_allowed_target"
   | "children_review_needed"
-  | "erasure_not_installed";
+  | "erasure_not_installed"
+  // a staff member whose sign-in has no second factor (16 Dec 2026): the console's own reads say how to turn two-step on, never "no access"
+  | "second_factor_required";
 /** `ref` = a short reference of an "unavailable" failure: it is in the server log with the reason, and the person can read it to support (the shop app's error page does the same). */
 /** `part` = for an answer the page could not read, the reader's sentence naming the field (never a value), so a page can say which part. */
 export type Result<T> = { ok: true; data: T } | { ok: false; failure: Failure; ref?: string; part?: string };
@@ -75,11 +77,19 @@ export function describeFailure(error: unknown): { kind: "api" | "read" | "other
   return { kind: "other", message: "unknown" };
 }
 
-export async function attempt<T>(run: () => Promise<T>, where = "staff"): Promise<Result<T>> {
+/**
+ * The console's own two reads (who is signed in, the Overview) tell a staff member without two-step sign-in apart: 403 second_factor_required is answered only for a staff row (C1, 15 Dec 2026; lib/staff/is-staff.ts), so saying
+ * "turn on two-step" tells nothing to anyone who is not staff. Every other read keeps it as "no access".
+ */
+export function frameFailureOf(error: unknown): Failure {
+  return error instanceof ApiRequestError && error.status === 403 && error.code === "second_factor_required" ? "second_factor_required" : failureOf(error);
+}
+
+export async function attempt<T>(run: () => Promise<T>, where = "staff", classify: (error: unknown) => Failure = failureOf): Promise<Result<T>> {
   try {
     return { ok: true, data: await run() };
   } catch (error) {
-    const failure = failureOf(error);
+    const failure = classify(error);
     if (failure !== "unavailable") return { ok: false, failure };
     const ref = newRef();
     const said = describeFailure(error);
@@ -131,8 +141,8 @@ export interface Source {
 export function makeSource(mode: Exclude<ScreenMode, "off">, token: string, role: StaffRole, now: () => Date = () => new Date(), jar: MockJar = cookieJar, staffId = ""): Source {
   if (mode === "on") {
     return {
-      me: () => attempt(() => apiMe(token)),
-      overview: () => attempt(() => apiOverview(token)),
+      me: () => attempt(() => apiMe(token), "staff", frameFailureOf),
+      overview: () => attempt(() => apiOverview(token), "staff", frameFailureOf),
       // an e-mail (or its start) also asks GET /businesses/by-email (the search itself does not match e-mails)
       search: (q) => attempt(async () => withByEmail(await apiSearch(token, q), q.includes("@") ? await apiByEmail(token, q).catch(() => []) : [])),
       access: (tenantId, code, text) => attempt(() => apiAccess(token, tenantId, code, text)),
