@@ -32,6 +32,8 @@ from app.credits.models import (
     InvoiceMailOut,
     RefundIn,
     RefundOut,
+    ReleaseIn,
+    ReleaseOut,
     StatementOut,
     TopupConfirmIn,
     TopupConfirmOut,
@@ -47,6 +49,9 @@ from app.credits.receipt_mail import send_invoice
 from app.credits.service import (
     CreditsService,
     RefundDeclinedError,
+    RefundKnownError,
+    RefundNotPendingError,
+    RefundTooNewError,
     RefundUnconfirmedError,
     TopupAmountInvalidError,
     TopupNotVerifiedError,
@@ -169,6 +174,28 @@ def admin_topups(tenant_id: uuid.UUID, principal: PrincipalDep, runtime: Runtime
     service = _service(runtime)
     try:
         return _guard(lambda: service.topups(principal.token, tenant_id, limit))
+    except NotSupportedError:
+        raise _unavailable() from None
+
+
+@admin_router.post("/businesses/{tenant_id}/topups/{order_id}/refund/release", response_model=ReleaseOut)
+def release_refund(tenant_id: uuid.UUID, order_id: OrderId, body: ReleaseIn, principal: PrincipalDep, runtime: RuntimeDep) -> ReleaseOut:
+    """Owner and finance staff only (the database checks the role). The way out of a refund the provider NEVER SAW (the unused balance is out, the provider has no such refund): after an hour, and only when the
+    provider itself answers that it does not know the refund, the balance goes back and the refund is closed as failed so it can be made again. 409 `refund_not_pending`, 409 `refund_too_new` (wait an hour), 409
+    `refund_known_at_provider` (the provider has it: settle it by opening the top-ups list), 502 `refund_unconfirmed` (the provider cannot be asked right now)."""
+    if runtime.admin is None:
+        raise not_found()
+    service = _service(runtime)
+    try:
+        return _guard(lambda: service.release_refund(principal.token, tenant_id, order_id))
+    except RefundNotPendingError:
+        raise ApiError(409, "refund_not_pending", "This top-up has no pending refund to release.") from None
+    except RefundTooNewError:
+        raise ApiError(409, "refund_too_new", "This refund is less than an hour old. Wait: the payment provider may just not show it yet.") from None
+    except RefundKnownError:
+        raise ApiError(409, "refund_known_at_provider", f"{service.provider_label()} knows this refund, so it is not released by hand. Open the top-ups list to settle it.") from None
+    except RefundUnconfirmedError:
+        raise ApiError(502, "refund_unconfirmed", f"{service.provider_label()} cannot be asked right now, so nothing was changed. Try again shortly.") from None
     except NotSupportedError:
         raise _unavailable() from None
 

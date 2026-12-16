@@ -13,7 +13,7 @@ from typing import Any
 import httpx
 import pytest
 
-from app.billing.cashfree import CashfreeBilling, _paise, _rupees
+from app.billing.cashfree import CashfreeBilling, _paise, _refund_id, _rupees
 from app.billing.errors import NotSupportedError, RefundPendingError
 from app.billing.provider import OrderRequest, build_provider
 from app.billing.razorpay import WebhookRejected
@@ -137,13 +137,13 @@ def test_signed_but_not_ours_is_quietly_ignored() -> None:
     assert p.verify_webhook(*signed({"hello": "world"})) == []
 
 
-def test_a_refund_is_made_on_the_order_with_our_key_as_its_id() -> None:
+def test_a_refund_is_made_on_the_order_with_an_id_made_from_our_whole_key() -> None:
     p, cf = provider()
     with pytest.raises(RefundPendingError) as pending:   # Cashfree answers PENDING to a new standard refund: accepted, not final (16 Dec 2026: no longer booked as done)
         p.refund_payment("cf_order1234.5551234", 15000, "idem:key/1")
     assert pending.value.provider_ref == "7771"
     method, path, body = cf.calls[-1]
-    assert (method, path) == ("POST", "/pg/orders/cf_order1234/refunds") and body["refund_amount"] == "150.00" and body["refund_id"] == "idemkey1"
+    assert (method, path) == ("POST", "/pg/orders/cf_order1234/refunds") and body["refund_amount"] == "150.00" and body["refund_id"] == _refund_id("idem:key/1") and 3 <= len(body["refund_id"]) <= 40
     for bad in ("nodot", "cf_order1234.abc", "a.b.c"):
         with pytest.raises(NotSupportedError):
             p.refund_payment(bad, 100, "k")

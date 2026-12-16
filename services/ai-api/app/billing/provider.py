@@ -144,6 +144,10 @@ class BillingProvider(Protocol):
         """What the provider says about the refund made with this idempotency key, or None when it cannot be read (no such refund, the provider did not answer, a provider that cannot be asked)."""
         ...
 
+    def refund_exists(self, payment_id: str, idempotency_key: str) -> bool | None:
+        """Does the provider know the refund made with this key: True, False (it never saw it: no money went) or None (cannot be told). Only a provider that can answer False lets staff release a refund it never saw."""
+        ...
+
     def change_plan(self, reference: str, price_paise: int | None) -> None:
         """From the next charge on, the subscription costs `price_paise` a month (an upgrade). Unknown reference: nothing happens."""
         ...
@@ -186,6 +190,9 @@ class ClosedBilling:
         raise NotSupportedError("payments are not open")
 
     def refund_status(self, payment_id: str, idempotency_key: str) -> RefundState | None:
+        return None
+
+    def refund_exists(self, payment_id: str, idempotency_key: str) -> bool | None:
         return None
 
     def change_plan(self, reference: str, price_paise: int | None) -> None:

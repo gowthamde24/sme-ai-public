@@ -2,7 +2,7 @@
 -- provider still has "pending" (Cashfree answers PENDING for a standard refund) without a credit note before the money went.
 --   * public.admin_topups_list(tenant, limit): staff owner and finance; logged as a read. Newest first. Per paid top-up: order id, state, paid_at, total, credits added, invoice number, whether a refund is done, the
 --     refund's state (pending | done | failed | null), the credits still unused, `refundable_paise` (what a refund would send back NOW: the unused credits plus their share of the GST, the same sum admin_topup_refund_begin
---     uses; 0 when nothing is unused or a refund is pending or done) and the credit note number. A pending refund also carries `settle` {refund_id, payment_ref, key} for the API only (the API strips it).
+--     uses; 0 when nothing is unused or a refund is pending or done) and the credit note number. A pending refund also carries `settle` {refund_id, payment_ref, key, created_at} for the API only (the API strips it).
 --   * public.admin_topup_refund_pending(refund, provider_ref): records the provider's refund id on a refund that is still pending (so a refund that shows up in the provider's own report is known and raises no
 --     "refund without a credit note" alert); idempotent; changes nothing else.
 -- Additive. Way back: drop the two functions.
@@ -32,7 +32,7 @@ begin
                                      from pricing.wallet_lots l where l.tenant_id = x.tenant_id and l.source = 'topup' and l.ref = x.payment_ref), 0)
                     else 0 end as refundable_paise,
                (select r.credit_note_number from pricing.refunds r where r.order_id = x.order_id and r.status = 'done' limit 1) as credit_note_number,
-               (select jsonb_build_object('refund_id', r.id, 'payment_ref', r.payment_ref, 'key', r.idem_key)
+               (select jsonb_build_object('refund_id', r.id, 'payment_ref', r.payment_ref, 'key', r.idem_key, 'created_at', r.created_at)
                   from pricing.refunds r where r.order_id = x.order_id and r.status = 'pending' limit 1) as settle
           from pricing.orders x
          where x.tenant_id = p_tenant_id and x.purpose = 'topup'

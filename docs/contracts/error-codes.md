@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (619)
+## Codes (622)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -496,8 +496,11 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `refund_already_done` | 409 | credits |  |  | That top-up already has a refund. |
 | `refund_declined` | 502 | credits |  |  | (the sentence varies: show `message`) |
 | `refund_in_progress` | 409 | admin |  |  | A refund of this payment is in progress. It makes its own credit note. |
+| `refund_known_at_provider` | 409 | credits |  |  | (the sentence varies: show `message`) |
 | `refund_not_a_topup` | 404 | credits |  |  | That is not a paid top-up of this business. |
+| `refund_not_pending` | 409 | credits |  |  | This top-up has no pending refund to release. |
 | `refund_nothing_unused` | 409 | credits |  |  | Nothing is left to refund: the balance from that top-up was used. |
+| `refund_too_new` | 409 | credits |  |  | This refund is less than an hour old. Wait: the payment provider may just not show it yet. |
 | `refund_unconfirmed` | 502 | credits |  |  | (the sentence varies: show `message`) |
 | `reminder_not_ready` | 422 | recurring |  | reason | The reminder is not ready to be made. |
 | `reminder_state` | 409 | recurring |  |  | The reminder is not in a state that allows this. |

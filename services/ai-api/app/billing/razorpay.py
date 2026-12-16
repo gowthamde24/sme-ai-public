@@ -162,6 +162,9 @@ class RazorpayBilling:
     def refund_status(self, payment_id: str, idempotency_key: str) -> RefundState | None:
         return None   # not built for Razorpay (production runs Cashfree)
 
+    def refund_exists(self, payment_id: str, idempotency_key: str) -> bool | None:
+        return None   # not built for Razorpay
+
     def create_subscription(self, request: CreateSubscription) -> ProviderSubscription:
         """Step 2: the browser returned "<subscription_id>.<payment_id>.<signature>". A wrong signature is a payment method that could not be authorised. Charges nothing."""
         parts = request.checkout_ref.split(".")

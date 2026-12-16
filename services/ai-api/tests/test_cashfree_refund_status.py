@@ -13,7 +13,7 @@ from typing import Any, cast
 import httpx
 import pytest
 
-from app.billing.cashfree import CashfreeBilling
+from app.billing.cashfree import CashfreeBilling, _refund_id
 from app.credits.models import RefundIn
 from app.credits.service import CreditsService, RefundDeclinedError, RefundUnconfirmedError
 from tests.fakes import TENANT_A, auth
@@ -71,8 +71,8 @@ def test_success_is_done_with_the_credit_note() -> None:
     assert out.status == "done" and out.credit_note_number == "C19-2627-000001" and out.refund_paise == 118000 and ledger.refund_calls == ["finish:True"] and ledger.b["balance_paise"] == 0
 
 
-@pytest.mark.parametrize("word", ["PENDING", "ONHOLD", "SOMETHING_NEW", ""])
-def test_pending_onhold_and_unknown_leave_the_balance_out_and_make_no_credit_note(word: str) -> None:
+@pytest.mark.parametrize("word", ["PENDING", "ONHOLD", "PENDING_APPROVAL"])
+def test_pending_onhold_and_pending_approval_leave_the_balance_out_and_make_no_credit_note(word: str) -> None:
     cf = Cf(post=(200, {"cf_refund_id": 7771, "refund_status": word}))
     svc, ledger = service(cf)
     out = refund(svc)
@@ -81,8 +81,8 @@ def test_pending_onhold_and_unknown_leave_the_balance_out_and_make_no_credit_not
     assert ledger.refunds[KEY].get("provider_ref") == "7771", "the provider's refund id is kept on the pending refund"
 
 
-@pytest.mark.parametrize("word", ["FAILED", "CANCELLED"])
-def test_failed_and_cancelled_are_declined_and_give_the_balance_back(word: str) -> None:
+@pytest.mark.parametrize("word", ["FAILED", "CANCELLED", "REJECTED"])
+def test_failed_cancelled_and_rejected_are_declined_and_give_the_balance_back(word: str) -> None:
     svc, ledger = service(Cf(post=(200, {"cf_refund_id": 7771, "refund_status": word})))
     with pytest.raises(RefundDeclinedError):
         refund(svc)
@@ -94,7 +94,7 @@ def test_a_409_is_read_back_and_settled_by_what_cashfree_says() -> None:
         cf = Cf(post=(409, {"code": "refund_already_exists"}), get=(200, {"cf_refund_id": 7771, "refund_status": word}))
         svc, ledger = service(cf)
         assert refund(svc).status == expect, word
-        assert cf.posts == 1 and ("GET", f"/pg/orders/{ORDER}/refunds/{KEY.replace('-', '-')}") in cf.calls, "asked once, then read by our own refund id"
+        assert cf.posts == 1 and ("GET", f"/pg/orders/{ORDER}/refunds/{_refund_id(KEY)}") in cf.calls, "asked once, then read by our own refund id"
     cf = Cf(post=(409, {}), get=(200, {"cf_refund_id": 7771, "refund_status": "FAILED"}))
     svc, ledger = service(cf)
     with pytest.raises(RefundDeclinedError):
@@ -177,3 +177,61 @@ def test_the_list_says_what_a_refund_would_send_back_and_the_route_is_staff_only
     assert "settle" not in item and "payment_ref" not in json.dumps(item) and PAY not in r.text, "no provider id leaves the API"
     assert client.get(url + "?limit=0", headers=auth("a_owner")).status_code == 422
     assert uuid.UUID(str(TENANT_A.id))
+
+
+@pytest.mark.parametrize("word", ["SOMETHING_NEW", ""])
+def test_a_status_word_nobody_knows_is_not_guessed_it_is_unconfirmed_and_the_balance_stays_out(word: str) -> None:
+    svc, ledger = service(Cf(post=(200, {"cf_refund_id": 7771, "refund_status": word})))
+    with pytest.raises(RefundUnconfirmedError):
+        refund(svc)
+    assert ledger.refund_calls == [] and ledger.b["balance_paise"] == 0
+
+
+def test_a_rejected_refund_found_when_the_list_is_opened_gives_the_balance_back() -> None:
+    svc, ledger = service(Cf(post=(200, {"cf_refund_id": 7771, "refund_status": "PENDING_APPROVAL"})))
+    refund(svc)
+    cast(Any, svc)._pricing.provider = provider(Cf(get=(200, {"cf_refund_id": 7771, "refund_status": "REJECTED"})))
+    row = svc.topups("tok", TENANT_A.id, 20).items[0]
+    assert row.refund_status == "failed" and ledger.b["balance_paise"] == 100000 and row.refundable_paise == 118000
+
+
+def test_the_refund_id_comes_from_the_whole_key_so_two_long_keys_with_one_start_never_share_it() -> None:
+    from app.billing.cashfree import _refund_id
+
+    one, two = "refund-" + "a" * 50 + "-1", "refund-" + "a" * 50 + "-2"
+    assert one[:40] == two[:40] and one != two
+    assert _refund_id(one) != _refund_id(two) and _refund_id(one) == _refund_id(one)
+    for key in (one, two, "k" * 8, "key with spaces and ünïcode"):
+        rid = _refund_id(key)
+        assert 3 <= len(rid) <= 40 and rid.isalnum(), rid
+
+
+def test_cashfree_says_whether_it_knows_a_refund() -> None:
+    assert provider(Cf(get=(200, {"cf_refund_id": 7771, "refund_status": "PENDING"}))).refund_exists(PAY, KEY) is True
+    assert provider(Cf(get=(404, {}))).refund_exists(PAY, KEY) is False
+    assert provider(Cf(get=(502, {}))).refund_exists(PAY, KEY) is None
+    assert provider(Cf()).refund_exists("not-a-payment-ref", KEY) is None
+
+
+def test_staff_can_release_a_refund_cashfree_never_saw_but_never_one_it_knows_or_cannot_be_asked() -> None:
+    from app.credits.service import RefundKnownError, RefundNotPendingError, RefundTooNewError
+
+    cf = Cf(post=(200, {"cf_refund_id": 7771, "refund_status": "PENDING"}))
+    svc, ledger = service(cf)
+    with pytest.raises(RefundNotPendingError):
+        svc.release_refund("tok", TENANT_A.id, "order_x")   # nothing pending yet
+    refund(svc)
+    cf.get = (200, {"cf_refund_id": 7771, "refund_status": "PENDING"})
+    with pytest.raises(RefundKnownError):
+        svc.release_refund("tok", TENANT_A.id, "order_x")
+    cf.get = (502, {})
+    with pytest.raises(RefundUnconfirmedError):
+        svc.release_refund("tok", TENANT_A.id, "order_x")
+    assert ledger.b["balance_paise"] == 0, "nothing was handed back while Cashfree knows it or cannot be asked"
+    ledger.settle_created = "2999-01-01T00:00:00+00:00"   # type: ignore[attr-defined]
+    cf.get = (404, {})
+    with pytest.raises(RefundTooNewError):
+        svc.release_refund("tok", TENANT_A.id, "order_x")
+    del ledger.settle_created   # type: ignore[attr-defined]
+    out = svc.release_refund("tok", TENANT_A.id, "order_x")
+    assert out.released is True and ledger.refund_calls[-1] == "finish:False" and ledger.b["balance_paise"] == 100000, "Cashfree never saw it: the balance is back and the top-up can be refunded again"
