@@ -1,12 +1,14 @@
 # ruff: noqa: E501
 """The number picker (28 Nov 2026; contract: reports/number-picker-contract-note.md). Numbers are shown as +91 XXXXX XXXXX with their type and NEVER a price.
   GET  /v1/tenants/{t}/numbers             the workspace's VoiceLink numbers and any claim in progress (any member)
+  GET  /v1/tenants/{t}/numbers/{number_id}/history   one number: when it was bought, its rent and until when it is paid, the calls it handled (any member; counts and dates only)
   GET  /v1/tenants/{t}/numbers/available   numbers for sale: ?type=mobile|landline&prefix=98&page=1 (Owner or Admin); 409 numbers_unavailable with a `reason` when the picker is off for this workspace
   POST /v1/tenants/{t}/numbers/claim       {number}: buys it (OUR money), connects it, attaches it with calls OFF (Owner + second factor)
 NOTE: no `from __future__ import annotations` here (request objects are attached at registration time)."""
 
 import re
 import uuid
+from datetime import datetime
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query
@@ -88,6 +90,41 @@ def my_numbers(ctx: AnyMember, runtime: RuntimeDep) -> NumbersOut:
     # reading the workspace's own numbers needs no VoiceLink login and no picker: it has its own reader (buying, /available and /claim, still needs the service)
     reader = getattr(runtime, "number_listing", None) or _service(runtime)
     return NumbersOut(numbers=[NumberOut(**n) for n in reader.numbers(ctx.principal.token, ctx.tenant.id)])
+
+
+class RentOut(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    status: Literal["active", "grace", "held"]
+    price_paise: int
+    paid_until: datetime
+    grace_until: datetime | None = None
+
+
+class CallsOut(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    total: int
+    answered: int
+    last_30_days: int
+    inbound: int
+    outbound: int
+    last_at: datetime | None = None
+
+
+class NumberHistoryOut(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: uuid.UUID
+    number: str
+    display: str
+    bought_on: datetime
+    rent: RentOut | None = None
+    calls: CallsOut
+
+
+@router.get("/{number_id}/history", response_model=NumberHistoryOut)
+def number_history(number_id: uuid.UUID, ctx: AnyMember, runtime: RuntimeDep) -> NumberHistoryOut:
+    reader = getattr(runtime, "number_listing", None) or _service(runtime)
+    got = reader.history(ctx.principal.token, ctx.tenant.id, number_id)
+    return NumberHistoryOut(**{**got, "display": display(str(got["number"])), "calls": got.get("calls") or {"total": 0, "answered": 0, "last_30_days": 0, "inbound": 0, "outbound": 0}})
 
 
 @router.get("/available", response_model=AvailableOut)

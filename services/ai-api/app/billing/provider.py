@@ -69,6 +69,8 @@ class OrderRequest:
     purpose: str
     amount_paise: int
     receipt: str
+    customer_email: str | None = None   # the payer's own address and mobile, passed on to the provider's page only (never stored, never logged); none = the provider's neutral placeholder
+    customer_phone: str | None = None
 
 
 @dataclass(frozen=True)
