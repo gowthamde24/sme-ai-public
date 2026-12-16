@@ -59,8 +59,8 @@ export function SupportViewBody({ view, keep, tenantId, accessId, role }: { view
         <section className="sc-card" aria-labelledby="sc-setup-h">
           <div className="sc-ch"><h3 id="sc-setup-h">Setup</h3></div>
           <ul className="sc-list">
-            <li className="sc-li"><span>Business name</span><b>{view.setup.businessName}</b></li>
-            <li className="sc-li"><span>Phone number</span><b>{orDash(view.setup.phoneNumber)}</b></li>
+            <li className="sc-li"><span>Business name saved</span><b>{yes(view.setup.nameSaved)}</b></li>
+            <li className="sc-li"><span>Phone number saved</span><b>{yes(view.setup.phoneSaved)}</b></li>
             <li className="sc-li"><span>Voice saved</span><b>{yes(view.setup.voiceSaved)}</b></li>
             <li className="sc-li"><span>Rules saved</span><b>{yes(view.setup.rulesSaved)}</b></li>
             <li className="sc-li"><span>WhatsApp</span><b>{view.whatsapp.connected ? `Connected${view.whatsapp.displayPhone ? ` · ${view.whatsapp.displayPhone}` : ""}` : "Not connected"}</b></li>
