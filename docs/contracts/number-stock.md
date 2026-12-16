@@ -1,0 +1,7 @@
+# Contract: number stock and "tell me when mobile numbers are available" (C1 -> C2, 16 Dec 2026; migration 998220)
+
+* `GET /v1/tenants/{t}/numbers/available?type=mobile|landline&prefix=&page=` (Owner or Admin). No number for sale is **200** with `numbers: []`, `more: false` and `reason: "none_in_stock"` on the FIRST page; later pages and any page with numbers carry no `reason`. It is the calm normal case ("numbers come and go during the day"): show the calm line, never an error. A VoiceLink that cannot be reached stays `409 numbers_unavailable` (that is not "no stock").
+* `GET /v1/tenants/{t}/numbers` (any member) now also answers `stock_alerts: {mobile: true|false}`, or `null` when it could not be read (show no tick).
+* `PUT /v1/tenants/{t}/numbers/stock-alert` `{type: "mobile", enabled: true|false}` (Owner or Admin) -> `{mobile: bool}`. Sales and Viewer `403`; another type `422`.
+* "Told once, then it turns itself off": `public.scheduler_number_stock_alert_take('mobile')` (the worker's account only) switches every ON tick off, stamps when, and answers the workspace ids to tell. **The worker's poll of VoiceLink stock that calls it is not built yet**: until it is, a tick is stored and shown but nobody is told; the web keeps the tick behind NUMBER_RENEWAL (off).
+* The automatic buying of channels (`VOICELINK_CHANNEL_BUY`) stays a skeleton, off everywhere; it is never switched on without the Owner's own sentence and buys nothing in any test.

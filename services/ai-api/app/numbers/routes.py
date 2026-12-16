@@ -3,9 +3,11 @@
   GET  /v1/tenants/{t}/numbers             the workspace's VoiceLink numbers and any claim in progress (any member)
   GET  /v1/tenants/{t}/numbers/{number_id}/history   one number: when it was bought, its rent and until when it is paid, the calls it handled (any member; counts and dates only)
   GET  /v1/tenants/{t}/numbers/available   numbers for sale: ?type=mobile|landline&prefix=98&page=1 (Owner or Admin); 409 numbers_unavailable with a `reason` when the picker is off for this workspace
+  PUT  /v1/tenants/{t}/numbers/stock-alert   {type: "mobile", enabled}: "tell me when mobile numbers are available" (Owner or Admin); GET /numbers carries `stock_alerts: {mobile}`
   POST /v1/tenants/{t}/numbers/claim       {number}: buys it (OUR money), connects it, attaches it with calls OFF (Owner + second factor)
 NOTE: no `from __future__ import annotations` here (request objects are attached at registration time)."""
 
+import logging
 import re
 import uuid
 from datetime import datetime
@@ -19,6 +21,7 @@ from app.errors import ApiError
 from app.numbers.service import NumberService, PickerBlocked, display
 from app.tenancy.models import Role
 
+log = logging.getLogger(__name__)
 router = APIRouter(prefix="/v1/tenants/{tenant_id}/numbers", tags=["numbers"])
 RuntimeDep = Annotated[Runtime, Depends(get_runtime)]
 AnyMember = Annotated[TenantContext, Depends(require_tenant_role(Role.OWNER, Role.ADMIN, Role.SALES, Role.VIEWER))]
@@ -41,9 +44,15 @@ class NumberOut(BaseModel):
     label: str | None = None
 
 
+class StockAlertsOut(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    mobile: bool = False
+
+
 class NumbersOut(BaseModel):
     model_config = ConfigDict(extra="forbid")
     numbers: list[NumberOut]
+    stock_alerts: StockAlertsOut | None = None   # null when it cannot be read: the screen then shows no tick
 
 
 class OfferOut(BaseModel):
@@ -58,6 +67,7 @@ class AvailableOut(BaseModel):
     numbers: list[OfferOut]
     page: int
     more: bool
+    reason: Literal["none_in_stock"] | None = None   # an empty first page is the calm normal case ("numbers come and go"), never an error
 
 
 class ClaimIn(BaseModel):
@@ -89,7 +99,26 @@ def _blocked(exc: PickerBlocked) -> ApiError:
 def my_numbers(ctx: AnyMember, runtime: RuntimeDep) -> NumbersOut:
     # reading the workspace's own numbers needs no VoiceLink login and no picker: it has its own reader (buying, /available and /claim, still needs the service)
     reader = getattr(runtime, "number_listing", None) or _service(runtime)
-    return NumbersOut(numbers=[NumberOut(**n) for n in reader.numbers(ctx.principal.token, ctx.tenant.id)])
+    alerts: StockAlertsOut | None
+    try:
+        alerts = StockAlertsOut(mobile=bool(reader.stock_alerts(ctx.principal.token, ctx.tenant.id).get("mobile")))
+    except Exception as exc:  # noqa: BLE001 - the list of numbers never fails for the tick; only the class is logged
+        log.warning("numbers: the stock tick could not be read (%s)", exc.__class__.__name__)
+        alerts = None
+    return NumbersOut(numbers=[NumberOut(**n) for n in reader.numbers(ctx.principal.token, ctx.tenant.id)], stock_alerts=alerts)
+
+
+class StockAlertIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    type: Literal["mobile"] = "mobile"
+    enabled: bool
+
+
+@router.put("/stock-alert", response_model=StockAlertsOut)
+def set_stock_alert(ctx: OwnerOrAdmin, runtime: RuntimeDep, body: StockAlertIn) -> StockAlertsOut:
+    reader = getattr(runtime, "number_listing", None) or _service(runtime)
+    done = reader.stock_alert_set(ctx.principal.token, ctx.tenant.id, body.type, body.enabled)
+    return StockAlertsOut(mobile=bool(done.get("mobile")))
 
 
 class RentOut(BaseModel):
@@ -127,7 +156,7 @@ def number_history(number_id: uuid.UUID, ctx: AnyMember, runtime: RuntimeDep) ->
     return NumberHistoryOut(**{**got, "display": display(str(got["number"])), "calls": got.get("calls") or {"total": 0, "answered": 0, "last_30_days": 0, "inbound": 0, "outbound": 0}})
 
 
-@router.get("/available", response_model=AvailableOut)
+@router.get("/available", response_model=AvailableOut, response_model_exclude_none=True)   # `reason` is left out unless set: the answer keeps its old shape
 def available(ctx: OwnerOrAdmin, runtime: RuntimeDep, type: Kind = "mobile", prefix: Annotated[str, Query(max_length=6)] = "", page: Annotated[int, Query(ge=1, le=50)] = 1) -> AvailableOut:
     if prefix and not re.fullmatch(r"[0-9]{1,6}", prefix):
         raise ApiError(422, "validation_error", "Use digits only.", extra={"fields": ["prefix"]})
@@ -135,7 +164,7 @@ def available(ctx: OwnerOrAdmin, runtime: RuntimeDep, type: Kind = "mobile", pre
         offers, more = _service(runtime).available(ctx.principal.token, ctx.tenant.id, type, prefix, page)
     except PickerBlocked as exc:
         raise _blocked(exc) from None
-    return AvailableOut(numbers=[OfferOut(number=o.number, display=o.display, type=o.type) for o in offers], page=page, more=more)
+    return AvailableOut(numbers=[OfferOut(number=o.number, display=o.display, type=o.type) for o in offers], page=page, more=more, reason="none_in_stock" if page == 1 and not offers else None)
 
 
 @router.post("/claim", response_model=ClaimedOut, status_code=201)

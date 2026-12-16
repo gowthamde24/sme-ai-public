@@ -29,6 +29,16 @@ class Repo:
         self.calls: list[tuple[str, Any]] = []
         self.rows: list[dict[str, Any]] = []
         self.histories: dict[str, dict[str, Any]] = {}
+        self.ticks: dict[str, bool] = {}
+
+    def stock_alerts(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        self.calls.append(("stock_alerts", None))
+        return {"mobile": self.ticks.get("mobile", False)}
+
+    def stock_alert_set(self, token: str, tenant_id: uuid.UUID, kind: str, enabled: bool) -> dict[str, Any]:
+        self.calls.append(("stock_alert_set", (kind, enabled)))
+        self.ticks[kind] = enabled
+        return {"mobile": self.ticks.get("mobile", False)}
 
     def check(self, token: str, tenant_id: uuid.UUID) -> str | None:
         return self.reason

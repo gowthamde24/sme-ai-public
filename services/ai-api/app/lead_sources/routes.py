@@ -565,7 +565,7 @@ def intake_form_page(token: str, runtime: RuntimeDep) -> Response:
 async def intake_form(token: str, request: Request, runtime: RuntimeDep) -> Response:
     _no_replay(request)
     raw = await _body(request)
-    handled = _service(runtime).receive_form(token, _form_data(request, raw))
+    handled = _service(runtime).receive_form(token, _form_data(request, raw), request.headers.get("referer"))
     headers = {"Access-Control-Allow-Origin": "*", "Cache-Control": "no-store"}
     if handled == "indiamart_push":
         return JSONResponse(ReceivedOut().model_dump(), status_code=200, headers=headers)   # IndiaMART's Push API counts only an HTTP 200 as "received"
