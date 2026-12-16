@@ -38,7 +38,13 @@ export type Failure =
   | "demo_workspace"
   | "not_allowed_target"
   | "children_review_needed"
-  | "erasure_not_installed";
+  | "erasure_not_installed"
+  // a top-up refund (C1's admin-topups-refund.md, 16 Dec 2026)
+  | "refund_declined"
+  | "refund_unconfirmed"
+  | "refund_nothing_unused"
+  | "refund_already_done"
+  | "refund_not_a_topup";
 /** `ref` = a short reference of an "unavailable" failure: it is in the server log with the reason, and the person can read it to support (the shop app's error page does the same). */
 /** `part` = for an answer the page could not read, the reader's sentence naming the field (never a value), so a page can say which part. */
 export type Result<T> = { ok: true; data: T } | { ok: false; failure: Failure; ref?: string; part?: string };
@@ -49,7 +55,9 @@ export function failureOf(error: unknown): Failure {
   if (error instanceof ApiRequestError) {
     if (error.status === 401) return "signed_out";
     if (error.status === 403) return error.code === "access_required" ? "access_required" : error.code === "second_confirm_required" ? "second_confirm_required" : "no_access";
-    if (error.status === 404) return "not_found";
+    if (error.status === 502 && (error.code === "refund_declined" || error.code === "refund_unconfirmed")) return error.code;
+    if (error.status === 409 && (error.code === "refund_nothing_unused" || error.code === "refund_already_done")) return error.code;
+    if (error.status === 404) return error.code === "refund_not_a_topup" ? "refund_not_a_topup" : "not_found";
     if (error.status === 409 && error.code === "owner_ok_required") return "owner_ok_required";
     if (error.status === 409 && error.code === "goodwill_limit") return "goodwill_limit";
     if (error.status === 409 && error.code === "ticket_closed") return "ticket_closed";
