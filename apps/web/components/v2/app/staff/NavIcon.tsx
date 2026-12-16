@@ -35,6 +35,12 @@ const MORE: Record<string, ReactNode> = {
       <path d="M9.5 16l-2.5 4M14.5 16l2.5 4M12 9v2" />
     </>
   ),
+  outbound: (
+    <>
+      <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" />
+      <path d="M15 3h6v6M21 3l-6 6" />
+    </>
+  ),
   "support-numbers": (
     <>
       <path d="M4 5h16v11H8l-4 4z" />

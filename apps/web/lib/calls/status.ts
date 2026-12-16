@@ -1,3 +1,4 @@
+import { BRAND_NAME } from "@/design/brand";
 import type { CallRow, CallStatusWord } from "@/lib/api/calls";
 
 /**
@@ -73,14 +74,14 @@ export function sentenceText(s: Sentence, w: W, why: (reason: string | null) => 
     case "api": {
       // the API's sentence is English. Its `outcome_code` (always sent since 26 Nov) is worded here in the person's language (`oc.<code>`); an API without the code falls back to the page's words for the category or state, and the English sentence is the last resort
       const coded = s.code ? w[`oc.${s.code}`] : undefined;
-      if (coded) return coded;
+      if (coded) return coded.replaceAll("{brand}", BRAND_NAME); // oc.refused_outbound_paused_by_staff names the product
       const own = (s.category && (w[`outcome.cat.${s.category}`] ?? w[`ph.cat.${s.category}`])) || (s.state && w[`ph.state.${s.state}`]) || "";
       return own && /^[\x20-\x7E₹…]+$/.test(s.text) && /[^\x00-\x7F]/.test(own) ? own : s.text;
     }
     case "summary":
       return s.text;
     case "refused":
-      return (w["ph.refused"] ?? "{why}").replace("{why}", why(s.reason));
+      return (w["ph.refused"] ?? "{why}").replace("{why}", why(s.reason).replaceAll("{brand}", BRAND_NAME));
     case "category":
       return w[`outcome.cat.${s.category}`] ?? w[`ph.cat.${s.category}`] ?? "";
     case "result":

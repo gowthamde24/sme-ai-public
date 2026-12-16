@@ -92524,6 +92524,17 @@
   },
   "humanOnly": true
  },
+ "ph.why.paused": {
+  "en": "{brand} has paused outgoing calls for now",
+  "te": "{brand} ప్రస్తుతానికి అవుట్‌గోయింగ్ కాల్స్‌ని ఆపింది",
+  "hi": "{brand} ने अभी के लिए आउटगोइंग कॉल रोक दी हैं",
+  "kn": "{brand} ಸದ್ಯಕ್ಕೆ ಔಟ್‌ಗೋಯಿಂಗ್ ಕಾಲ್ಸ್ ನಿಲ್ಲಿಸಿದೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "ld.source.phone_call": {
   "en": "Phone call",
   "te": "ఫోన్ కాల్",
@@ -139673,6 +139684,17 @@
    "kn": "reviewed"
   }
  },
+ "tc.no.outbound_paused_by_staff": {
+  "en": "{brand} has paused outgoing calls for now. No call was made. Try again later.",
+  "te": "{brand} ప్రస్తుతానికి అవుట్‌గోయింగ్ కాల్స్‌ని ఆపింది. కాల్ వెళ్ళలేదు. కాసేపటి తర్వాత మళ్ళీ ప్రయత్నించండి.",
+  "hi": "{brand} ने अभी के लिए आउटगोइंग कॉल रोक दी हैं। कोई कॉल नहीं लगी। बाद में दोबारा कोशिश करें।",
+  "kn": "{brand} ಸದ್ಯಕ್ಕೆ ಔಟ್‌ಗೋಯಿಂಗ್ ಕಾಲ್ಸ್ ನಿಲ್ಲಿಸಿದೆ. ಕಾಲ್ ಹೋಗಿಲ್ಲ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "apierr.code.ai_undertaking_required": {
   "en": "To switch the AI greeting off, accept the written undertaking first. Nothing was changed.",
   "te": "AI గ్రీటింగ్ ఆఫ్ చేయడానికి ముందు రాతపూర్వక హామీని అంగీకరించండి. ఏదీ మారలేదు.",
@@ -141244,6 +141266,28 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "oc.refused_outbound_paused_by_staff": {
+  "en": "Not called: {brand} has paused outgoing calls for now",
+  "te": "కాల్ చేయలేదు: {brand} ప్రస్తుతానికి అవుట్‌గోయింగ్ కాల్స్‌ని ఆపింది",
+  "hi": "कॉल नहीं की गई: {brand} ने अभी के लिए आउटगोइंग कॉल रोक दी हैं",
+  "kn": "ಕಾಲ್ ಮಾಡಲಿಲ್ಲ: {brand} ಸದ್ಯಕ್ಕೆ ಔಟ್‌ಗೋಯಿಂಗ್ ಕಾಲ್ಸ್ ನಿಲ್ಲಿಸಿದೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "oc.refused_daily_cap": {
+  "en": "Not called: this workspace has reached its limit of calls for today",
+  "te": "కాల్ చేయలేదు: ఈ వర్క్‌స్పేస్‌కి ఈరోజు కాల్స్ లిమిట్ అయిపోయింది",
+  "hi": "कॉल नहीं की गई: इस वर्कस्पेस की आज की कॉल सीमा पूरी हो गई है",
+  "kn": "ಕಾಲ್ ಮಾಡಲಿಲ್ಲ: ಈ ವರ್ಕ್‌ಸ್ಪೇಸ್‌ನ ಇಂದಿನ ಕಾಲ್ಸ್ ಮಿತಿ ಮುಗಿದಿದೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "oc.state_no_answer": {
