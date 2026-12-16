@@ -56,7 +56,7 @@ describe("Add credits", () => {
     render(<AddCredits options={OPTIONS} words={words} actions={{ create, confirm, fail: vi.fn() }} />);
     fireEvent.click(screen.getByRole("button", { name: "Add credits" }));
     fireEvent.click(screen.getByRole("button", { name: "Pay ₹1,180" }));
-    await waitFor(() => expect(create).toHaveBeenCalledWith(1000));
+    await waitFor(() => expect(create).toHaveBeenCalledWith(1000, ""));
     await waitFor(() => expect(confirm).toHaveBeenCalledTimes(1));
     const [order, pay, sig] = confirm.mock.calls[0] as unknown as [string, string, string];
     expect(order).toBe("order_1");
@@ -64,6 +64,30 @@ describe("Add credits", () => {
     expect(sig).toBe("sig_fake_ok");
     expect(await screen.findByText("Done. ₹1,000 added to your balance.")).toBeInTheDocument();
     expect(refresh).toHaveBeenCalled();
+  });
+  it("the optional mobile for the payment page: says why it is asked, is sent as 10 digits, and leaves the credits, GST and Pay lines as they were", async () => {
+    const create = vi.fn(async () => ({ ok: true as const, order: ORDER }));
+    render(<AddCredits options={OPTIONS} words={words} actions={{ create, confirm: vi.fn(async () => ({ ok: true as const, addedText: "₹1,000" })), fail: vi.fn() }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add credits" }));
+    const field = screen.getByLabelText("Mobile for the payment page (optional)");
+    expect(field).not.toBeRequired();
+    expect(field).toHaveAccessibleDescription("So the payment page can pre-fill your number. We don't save it.");
+    fireEvent.change(field, { target: { value: "+91 98480-22338" } });
+    const sum = screen.getByRole("dialog").querySelector('[data-part="topup-sum"]') as HTMLElement;
+    expect(within(sum).getByText("₹1,000")).toBeInTheDocument();
+    expect(within(sum).getByText("₹180")).toBeInTheDocument();
+    expect(within(sum).getByText("₹1,180")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Pay ₹1,180" }));
+    await waitFor(() => expect(create).toHaveBeenCalledWith(1000, "9848022338"));
+  });
+  it("a mobile that is not an Indian mobile stops before any order is made, with one plain sentence", () => {
+    const create = vi.fn();
+    render(<AddCredits options={OPTIONS} words={words} actions={{ create, confirm: vi.fn(), fail: vi.fn() }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add credits" }));
+    fireEvent.change(screen.getByLabelText("Mobile for the payment page (optional)"), { target: { value: "12345" } });
+    fireEvent.click(screen.getByRole("button", { name: "Pay ₹1,180" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("That mobile number does not look right. Use a 10-digit Indian mobile, or leave it empty.");
+    expect(create).not.toHaveBeenCalled();
   });
   it("Cashfree's popup closes with an error but the order is paid: the server's check wins and the page says it was added", async () => {
     payOrder.mockResolvedValueOnce({ ok: false, reason: "failed" });

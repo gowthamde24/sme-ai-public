@@ -132137,6 +132137,39 @@
    "kn": "reviewed"
   }
  },
+ "cr.err.phone": {
+  "en": "That mobile number does not look right. Use a 10-digit Indian mobile, or leave it empty.",
+  "te": "ఆ మొబైల్ నంబర్ సరిగా లేదు. 10 అంకెల ఇండియన్ మొబైల్ ఇవ్వండి, లేదా ఖాళీగా వదిలేయండి.",
+  "hi": "यह मोबाइल नंबर सही नहीं लगता। 10 अंकों का भारतीय मोबाइल दें, या खाली छोड़ दें।",
+  "kn": "ಆ ಮೊಬೈಲ್ ನಂಬರ್ ಸರಿಯಾಗಿಲ್ಲ. 10 ಅಂಕಿಯ ಭಾರತೀಯ ಮೊಬೈಲ್ ಕೊಡಿ, ಅಥವಾ ಖಾಲಿ ಬಿಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.sheet.phone": {
+  "en": "Mobile for the payment page (optional)",
+  "te": "పేమెంట్ పేజీ కోసం మొబైల్ నంబర్ (కావాలంటే)",
+  "hi": "पेमेंट पेज के लिए मोबाइल (ज़रूरी नहीं)",
+  "kn": "ಪೇಮೆಂಟ್ ಪೇಜ್‌ಗಾಗಿ ಮೊಬೈಲ್ (ಬೇಕಿದ್ದರೆ)",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.sheet.phone.why": {
+  "en": "So the payment page can pre-fill your number. We don't save it.",
+  "te": "పేమెంట్ పేజీలో మీ నంబర్ ముందే నింపడానికి. మేము దాన్ని సేవ్ చేయం.",
+  "hi": "ताकि पेमेंट पेज पर आपका नंबर पहले से भरा रहे। हम इसे सेव नहीं करते।",
+  "kn": "ಪೇಮೆಂಟ್ ಪೇಜ್‌ನಲ್ಲಿ ನಿಮ್ಮ ನಂಬರ್ ಮೊದಲೇ ತುಂಬಲು. ನಾವು ಅದನ್ನು ಸೇವ್ ಮಾಡುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "cr.err.amount": {
   "en": "Choose an amount from ₹100 to ₹1,00,000, in whole rupees.",
   "te": "₹100 నుంచి ₹1,00,000 మధ్య ఒక మొత్తం ఎంచుకోండి, పూర్తి రూపాయల్లో.",
