@@ -259,7 +259,7 @@ describe("the side menu", () => {
     expect(nav.getByText("Compliance").closest("a, .sc-item")).toHaveTextContent("3"); // a real page since 14 Dec 2026
     expect(nav.getByText("Businesses").closest("a, .sc-item")).toHaveTextContent("128");
     expect(nav.getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "page");
-    expect(nav.getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/staff", "/staff/businesses", "/staff/support", "/staff/invoices", "/staff/promo-codes", "/staff/contacts", "/staff/early-access", "/staff/signups", "/staff/funnel", "/staff/usage", "/staff/ai-watch", "/staff/health", "/staff/support-numbers", "/staff/launch", "/staff/alerts", "/staff/numbers", "/staff/notices", "/staff/team", "/staff/compliance", "/staff/privacy", "/staff/audit"]); // only the areas that exist are links
+    expect(nav.getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/staff", "/staff/businesses", "/staff/support", "/staff/invoices", "/staff/promo-codes", "/staff/contacts", "/staff/early-access", "/staff/signups", "/staff/funnel", "/staff/usage", "/staff/ai-watch", "/staff/health", "/staff/support-numbers", "/staff/launch", "/staff/outbound", "/staff/alerts", "/staff/numbers", "/staff/notices", "/staff/team", "/staff/compliance", "/staff/privacy", "/staff/audit"]); // only the areas that exist are links
     expect(screen.getByText("OWNER")).toBeInTheDocument();
     expect(screen.getByText("2FA on")).toBeInTheDocument();
     expect(screen.getByText("Gowtham")).toBeInTheDocument();
