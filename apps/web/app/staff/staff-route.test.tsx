@@ -166,7 +166,6 @@ describe("Overview, real API source: what each refusal draws", () => {
   });
   it.each([
     [403, "not_staff"],
-    [403, "second_factor_required"],
     [403, "forbidden"],
   ])("%s %s is one plain 'staff access is required' screen that leaks nothing", async (status, code) => {
     refuse(status, code);
@@ -174,6 +173,21 @@ describe("Overview, real API source: what each refusal draws", () => {
     expect(screen.getByRole("heading", { name: "Staff access is required" })).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/Some detail|not_staff|second_factor|forbidden|Overview|MRR/);
     expect(screen.queryByText("Staff console")).toBeNull(); // no menu either
+  });
+  it("403 second_factor_required (a staff row without two-step sign-in) says to turn it on, with Security and sign in again; nothing else leaks (16 Dec 2026)", async () => {
+    for (const refuseWho of [() => refuse(403, "second_factor_required"), () => apiMe.mockRejectedValue(new ApiRequestError(403, "second_factor_required", "Some detail the screen must not show."))]) {
+      apiOverview.mockReset();
+      apiOverview.mockResolvedValue(parseOverview(overviewJson("owner")));
+      refuseWho();
+      await draw(OverviewPage);
+      expect(screen.getByRole("heading", { name: "Turn on two-step sign-in to use the staff console" })).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Open Security" })).toHaveAttribute("href", "/app/security");
+      expect(screen.getByRole("button", { name: "Sign in again" })).toBeInTheDocument();
+      expect(screen.queryByRole("heading", { name: "Staff access is required" })).toBeNull();
+      expect(document.body.textContent).not.toMatch(/Some detail|second_factor|MRR/);
+      expect(screen.queryByText("Staff console")).toBeNull(); // no menu
+      cleanup();
+    }
   });
   it("any other failure is 'could not load', plain", async () => {
     refuse(500, "boom");

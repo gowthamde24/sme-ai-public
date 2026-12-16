@@ -39,6 +39,20 @@ export function SignedOutScreen() {
 
 export const NoAccessScreen = () => <PlainScreen title={TEXT.noAccessTitle} body={TEXT.noAccessBody} />;
 
+/** A staff member whose sign-in has no second factor (403 second_factor_required): where to turn it on (/app/security, open on the ops host too), and "Sign in again" for an authenticator that is already on. */
+export function TwoStepScreen() {
+  return (
+    <PlainScreen title={TEXT.twoStepTitle} body={TEXT.twoStepBody}>
+      <div className="sc-actions sc-plain-actions">
+        <Link className="sc-btn sc-primary" href="/app/security" data-part="two-step-security">{TEXT.twoStepOpen}</Link>
+        <form action={staffSignOutAction}>
+          <button type="submit" className="sc-btn">{TEXT.signedOutButton}</button>
+        </form>
+      </div>
+    </PlainScreen>
+  );
+}
+
 export function UnavailableScreen({ reference }: { reference?: string }) {
   return (
     <PlainScreen title={TEXT.unavailableTitle} body={TEXT.unavailableBody}>
