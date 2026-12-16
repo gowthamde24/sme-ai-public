@@ -250,7 +250,7 @@ describe("the side menu", () => {
     render(<StaffSidebar me={ME} overview={overview()} keep="" active="overview" />);
     expect(screen.getByText("Staff console")).toBeInTheDocument();
     const nav = within(screen.getByRole("navigation", { name: "Staff areas" }));
-    for (const label of ["Overview", "Businesses", "Support", "Money", "Promo codes", "Contact requests", "Waitlist", "Sign-ups", "Funnel", "Usage & cost", "Customer health", "Support numbers", "Alerts", "Team", "Compliance", "Audit log"]) expect(nav.getByText(label)).toBeInTheDocument();
+    for (const label of ["Overview", "Businesses", "Support", "Money", "Promo codes", "Contact requests", "Waitlist", "Sign-ups", "Funnel", "Usage & cost", "Customer health", "Support stats", "Alerts", "Team", "Compliance", "Audit log"]) expect(nav.getByText(label)).toBeInTheDocument();
     expect(nav.getByText("Support").closest("a, .sc-item")).toHaveTextContent("7");
     // the system-checks count sits on Alerts, not on Customer health (13 Dec 2026)
     expect(nav.getByText("Alerts").closest("a, .sc-item")).toHaveTextContent("1");
