@@ -9,7 +9,7 @@ import uuid
 from typing import Any, Literal, Protocol
 
 from app.admin.service import ERRORS as ADMIN_ERRORS
-from app.billing.errors import NotSupportedError
+from app.billing.errors import NotSupportedError, RefundPendingError
 from app.billing.provider import BillingProvider
 from app.credits.errors import AlreadyRefundedError, NotAPaidTopupError, NothingUnusedError
 from app.credits.invoice_layout import layout
@@ -17,6 +17,8 @@ from app.credits.models import (
     MAX_RUPEES,
     MIN_RUPEES,
     PRESET_RUPEES,
+    AdminTopupRowOut,
+    AdminTopupsOut,
     AmountOut,
     InvoiceDetailOut,
     RefundIn,
@@ -77,6 +79,8 @@ class CreditsRepository(Protocol):
     def resend_take(self, token: str, tenant_id: uuid.UUID, number: str) -> dict[str, Any]: ...
     def refund_begin(self, token: str, tenant_id: uuid.UUID, order_id: str, reason_code: str, reason_text: str, key: str) -> dict[str, Any]: ...
     def refund_finish(self, token: str, refund_id: str, ok: bool, provider_ref: str | None) -> dict[str, Any]: ...
+    def refund_pending(self, token: str, refund_id: str, provider_ref: str) -> dict[str, Any]: ...
+    def topups_list(self, token: str, tenant_id: uuid.UUID, limit: int) -> list[dict[str, Any]]: ...
 
 
 class PostgrestCreditsRepository:
@@ -106,6 +110,12 @@ class PostgrestCreditsRepository:
 
     def refund_finish(self, token: str, refund_id: str, ok: bool, provider_ref: str | None) -> dict[str, Any]:
         return self._rpc.object(token, "admin_topup_refund_finish", {"p_refund_id": refund_id, "p_ok": ok, "p_provider_ref": provider_ref})
+
+    def refund_pending(self, token: str, refund_id: str, provider_ref: str) -> dict[str, Any]:
+        return self._rpc.object(token, "admin_topup_refund_pending", {"p_refund_id": refund_id, "p_provider_ref": provider_ref})
+
+    def topups_list(self, token: str, tenant_id: uuid.UUID, limit: int) -> list[dict[str, Any]]:
+        return list(self._rpc.array(token, "admin_topups_list", {"p_tenant_id": str(tenant_id), "p_limit": limit}))
 
 
 def gst_of(paise: int, gst_bps: int = 1800) -> int:
@@ -236,8 +246,9 @@ class CreditsService:
 
     # ------------------------------------------------------------------------------------------------ the refund (staff)
     def refund(self, token: str, tenant_id: uuid.UUID, order_id: str, body: RefundIn) -> RefundOut:
-        """Step 1 takes the unused balance out and records a pending refund; then the provider is asked; step 2 records the answer. The unused balance is never given back while a refund may be on its way, and the
-        provider is never asked twice for one refund (a retry that finds the refund still pending stops and tells a person)."""
+        """Step 1 takes the unused balance out and records a pending refund; then the provider is asked; step 2 records the answer. The unused balance is never given back while money may have left, and the provider is
+        never asked twice for one refund. The provider's answer has four meanings: SUCCESS (done: the credit note is made), PENDING (the bank has not finished: the balance stays out, NO credit note yet, the refund is
+        settled when staff open the top-ups list), FAILED or CANCELLED (declined: the balance comes back, a retry is safe), and no clear answer (unconfirmed: a person checks the payment at the provider)."""
         begun = self._repo.refund_begin(token, tenant_id, order_id, body.reason_code, body.reason_text, body.idempotency_key)
         refund_id = str(begun["refund_id"])
         status = begun.get("status")
@@ -246,20 +257,82 @@ class CreditsService:
             return self._refund_out(begun, done, replayed=True)
         if status == "failed":
             raise RefundDeclinedError(refund_id)
-        if begun.get("replayed"):   # pending from an earlier try: we do not know whether the provider paid it out
-            raise RefundUnconfirmedError(refund_id)
+        if begun.get("replayed"):   # pending from an earlier try: ask the provider what became of it (by our own refund id) instead of guessing
+            return self._settle_replay(token, begun, body.idempotency_key)
         try:
             provider_ref = self._provider().refund_payment(str(begun["payment_ref"]), int(begun["refund_paise"]), body.idempotency_key)
+        except RefundPendingError as pending:
+            self._note_pending(token, refund_id, pending.provider_ref)
+            return self._refund_pending_out(begun, replayed=False)
         except NotSupportedError as exc:
-            if str(exc) in {"unreachable", "not json"} or str(exc).startswith("status 5"):   # no clear answer: it may have been done
+            if str(exc) in {"unreachable", "not json", "unclear answer"} or str(exc).startswith("status 5"):   # no clear answer: it may have been done
                 raise RefundUnconfirmedError(refund_id) from None
             self._repo.refund_finish(token, refund_id, False, None)
             raise RefundDeclinedError(refund_id) from None
-        except RepositoryError:   # a 400 from the provider: refused, nothing refunded
+        except RepositoryError:   # the provider refused (or says the refund failed or was cancelled): nothing was refunded
             self._repo.refund_finish(token, refund_id, False, None)
             raise RefundDeclinedError(refund_id) from None
         done = self._repo.refund_finish(token, refund_id, True, provider_ref)
         return self._refund_out(begun, done, replayed=False)
+
+    def _note_pending(self, token: str, refund_id: str, provider_ref: str) -> None:
+        """Keep the provider's refund id on a pending refund (so the provider's own report matches it); a failure here changes nothing about the refund."""
+        if provider_ref:
+            try:
+                self._repo.refund_pending(token, refund_id, provider_ref)
+            except RepositoryError:
+                logger.warning("the pending refund's provider id could not be kept")
+
+    def _settle_replay(self, token: str, begun: dict[str, Any], key: str) -> RefundOut:
+        refund_id = str(begun["refund_id"])
+        state = self._provider().refund_status(str(begun["payment_ref"]), key)
+        if state is None:
+            raise RefundUnconfirmedError(refund_id)
+        if state.state == "done":
+            done = self._repo.refund_finish(token, refund_id, True, state.provider_ref or key)
+            return self._refund_out(begun, done, replayed=True)
+        if state.state == "failed":
+            self._repo.refund_finish(token, refund_id, False, None)
+            raise RefundDeclinedError(refund_id)
+        self._note_pending(token, refund_id, state.provider_ref or "")
+        return self._refund_pending_out(begun, replayed=True)
+
+    @staticmethod
+    def _refund_pending_out(begun: dict[str, Any], *, replayed: bool) -> RefundOut:
+        return RefundOut(
+            refund_id=str(begun["refund_id"]), status="pending", refund_paise=int(begun["refund_paise"]), refund_text=inr(int(begun["refund_paise"])), unused_paise=int(begun["credits_reversed_paise"]),
+            gst_paise=int(begun["gst_refund_paise"]), credit_note_number=None, replayed=replayed,
+        )
+
+    def topups(self, token: str, tenant_id: uuid.UUID, limit: int) -> AdminTopupsOut:
+        """A business's top-ups for the staff refund screen. A refund the provider has not finished is asked about first (by our own refund id) and settled when it is SUCCESS (credit note) or FAILED/CANCELLED
+        (the balance comes back); the list is read again after any change so it shows the truth."""
+        rows = self._repo.topups_list(token, tenant_id, limit)
+        changed = False
+        for row in rows:
+            settle = row.get("settle")
+            if not isinstance(settle, dict):
+                continue
+            try:
+                state = self._provider().refund_status(str(settle["payment_ref"]), str(settle["key"]))
+            except (NotSupportedError, KeyError):
+                continue
+            if state is None or state.state == "pending":
+                continue
+            try:
+                self._repo.refund_finish(token, str(settle["refund_id"]), state.state == "done", (state.provider_ref or str(settle["key"])) if state.state == "done" else None)
+                changed = True
+            except RepositoryError:
+                logger.warning("a pending refund could not be settled")
+        if changed:
+            rows = self._repo.topups_list(token, tenant_id, limit)
+        return AdminTopupsOut(items=[
+            AdminTopupRowOut(
+                order_id=str(r["order_id"]), state=r["state"], created_at=r["created_at"], paid_at=r.get("paid_at"), total_paise=int(r["total_paise"]), total_text=inr(int(r["total_paise"])),
+                added_paise=int(r["added_paise"]), invoice_number=r.get("invoice_number"), refunded=bool(r.get("refunded")), refund_status=r.get("refund_status"), unused_paise=int(r.get("unused_paise") or 0),
+                refundable_paise=int(r.get("refundable_paise") or 0), refundable_text=inr(int(r.get("refundable_paise") or 0)), credit_note_number=r.get("credit_note_number"),
+            ) for r in rows
+        ])
 
     @staticmethod
     def _refund_out(begun: dict[str, Any], done: dict[str, Any], *, replayed: bool) -> RefundOut:

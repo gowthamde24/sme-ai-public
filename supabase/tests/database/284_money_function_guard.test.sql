@@ -15,7 +15,7 @@ insert into allowed (fn, guard) values
   ('scheduler_billing_topup_tick', 'worker'), ('scheduler_billing_trial_clock_mark', 'worker'), ('scheduler_billing_trial_mark', 'worker'), ('scheduler_phone_line_removed', 'worker'),
   ('scheduler_receipt_mark', 'worker'), ('scheduler_usage_alert_mark', 'worker'), ('ops_signup_set', 'system accounts'), ('signup_ticket_issue', 'the scheduler account only: writes a one-time sign-up ticket (hashes), sets no plan, balance or limit'),
   -- Stack19 staff
-  ('admin_goodwill_credit', 'staff role and fresh second factor'), ('admin_topup_refund_begin', 'staff role and fresh second factor'), ('admin_topup_refund_finish', 'staff role'),
+  ('admin_goodwill_credit', 'staff role and fresh second factor'), ('admin_topup_refund_begin', 'staff role and fresh second factor'), ('admin_topup_refund_pending', 'staff role: records the provider''s refund id on a pending refund, moves no money'), ('admin_topup_refund_finish', 'staff role'),
   ('admin_invoice_credit_note', 'staff role and fresh second factor'), ('pricing_plan_order_record', 'the billing server account only'), ('scheduler_billing_paid_unmatched', 'the billing server account only'), ('scheduler_billing_refund_seen', 'the billing server account only'),
   ('admin_wallet_debit', 'staff role and fresh second factor'),
   -- promo codes (migration 20261231998060): the Owner of the business redeems a code (once per business and person, tries limited, the credit is the code's own amount); staff owner or support make and pause codes (a reason, one audit row)

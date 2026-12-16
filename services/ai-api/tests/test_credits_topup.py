@@ -138,6 +138,31 @@ class Ledger(FakeRepo):
             self.refunds[key] = {"doc": doc, "order": order_id, "status": "pending", "unused": unused}
             return doc
 
+    def refund_pending(self, token: str, refund_id: str, provider_ref: str) -> dict[str, Any]:
+        for r in self.refunds.values():
+            if r["doc"]["refund_id"] == refund_id:
+                if r["status"] == "pending" and not r.get("provider_ref"):
+                    r["provider_ref"] = provider_ref
+                return {"refund_id": refund_id, "status": r["status"]}
+        raise NotFoundError("23503")
+
+    def topups_list(self, token: str, tenant_id: uuid.UUID, limit: int) -> list[dict[str, Any]]:
+        out = []
+        for oid, o in self.orders.items():
+            if o["tenant"] != tenant_id:
+                continue
+            mine = [(k, r) for k, r in self.refunds.items() if r["order"] == oid]
+            best = next((r for _, r in mine if r["status"] == "done"), None) or next((r for _, r in mine if r["status"] == "pending"), None) or (mine[-1][1] if mine else None)
+            pending = next(((k, r) for k, r in mine if r["status"] == "pending"), None)
+            blocked = any(r["status"] in ("pending", "done") for _, r in mine)
+            unused = self.b["balance_paise"] if o["status"] == "paid" else 0
+            out.append({"order_id": oid, "created_at": "2026-11-24T10:00:00+00:00", "state": "paid" if o["status"] == "paid" else "pending", "paid_at": "2026-11-24T10:01:00+00:00" if o["status"] == "paid" else None,
+                        "total_paise": o["total"], "added_paise": o["base"], "invoice_number": o["invoice"], "refunded": any(r["status"] == "done" for _, r in mine), "refund_status": best["status"] if best else None,
+                        "unused_paise": unused, "refundable_paise": 0 if blocked or unused <= 0 else (o["total"] * unused + o["base"] // 2) // o["base"],
+                        "credit_note_number": "C19-2627-000001" if best and best["status"] == "done" else None,
+                        "settle": {"refund_id": pending[1]["doc"]["refund_id"], "payment_ref": pending[1]["doc"]["payment_ref"], "key": pending[0]} if pending else None})
+        return out[:limit]
+
     def refund_finish(self, token: str, refund_id: str, ok: bool, provider_ref: str | None) -> dict[str, Any]:
         for r in self.refunds.values():
             if r["doc"]["refund_id"] == refund_id:

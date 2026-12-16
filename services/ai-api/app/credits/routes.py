@@ -9,7 +9,8 @@
   GET  /v1/tenants/{t}/billing/credits/statement                  every addition and deduction with the balance after each (Owner, Admin)
   GET  /v1/tenants/{t}/billing/gst-invoices/{number}              one GST invoice or credit note in full (a number like S19-2627-000001: 26-27 is the financial year) (Owner, Admin)
   POST /v1/tenants/{t}/billing/gst-invoices/{number}/email        mails that invoice to the signed-in person's own address -> {sent}; 503 mail_unavailable when no sender is set (Owner, Admin)
-  POST /v1/admin/businesses/{t}/topups/{order}/refund             Stack19 staff (owner, finance): refund the UNUSED part of a top-up; needs a reason, a fresh authenticator code and an idempotency key
+  POST /v1/admin/businesses/{t}/topups/{order}/refund             Stack19 staff (owner, finance): refund the UNUSED part of a top-up; needs a reason and an idempotency key (the per-action authenticator code is off since 14 Dec). Answers done, pending (the bank has not finished: no credit note yet), or 502 declined / unconfirmed
+  GET  /v1/admin/businesses/{t}/topups?limit=20                   Stack19 staff (owner, finance; logged): the business's top-ups with what a refund would send back and the state of any refund; a refund the provider has not finished is asked about and settled first (docs/contracts/admin-topups-refund.md)
 NOTE: no `from __future__ import annotations` here (request models are attached at registration time)."""
 
 import logging
@@ -26,6 +27,7 @@ from app.businessprofile.routes import require_billing_state
 from app.credits import invoice_pdf
 from app.credits.errors import AlreadyRefundedError, NotAPaidTopupError, NothingUnusedError
 from app.credits.models import (
+    AdminTopupsOut,
     InvoiceDetailOut,
     InvoiceMailOut,
     RefundIn,
@@ -157,6 +159,18 @@ def email_invoice(number: Annotated[str, Path(pattern=r"^(S19|C19)-[0-9]{4}-[0-9
     except Exception:  # noqa: BLE001 - a sender's failure is logged by the sender
         logger.warning("the invoice e-mail was not sent")
         return InvoiceMailOut(sent=False)
+
+
+@admin_router.get("/businesses/{tenant_id}/topups", response_model=AdminTopupsOut)
+def admin_topups(tenant_id: uuid.UUID, principal: PrincipalDep, runtime: RuntimeDep, limit: Annotated[int, Query(ge=1, le=100)] = 20) -> AdminTopupsOut:
+    """Owner and finance staff only; each look is in the staff log. Newest first. `refundable_paise` is what the refund would send back now (the same sum the refund uses)."""
+    if runtime.admin is None:
+        raise not_found()
+    service = _service(runtime)
+    try:
+        return _guard(lambda: service.topups(principal.token, tenant_id, limit))
+    except NotSupportedError:
+        raise _unavailable() from None
 
 
 @admin_router.post("/businesses/{tenant_id}/topups/{order_id}/refund", response_model=RefundOut)
