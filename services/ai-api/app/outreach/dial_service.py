@@ -27,19 +27,44 @@ class OutreachDialService:
         self._make_dialer = make_dialer   # tests only: a dialer on a fake clock
 
     def check(self, token: str) -> None:
+        """Raises NotSchedulerError only when the database SAID no (not the scheduler, or a token it rejects); a database that could not be asked is `ApiError 503` (the worker retries; it is not a verdict)."""
+        from app.errors import ApiError
+        from app.tenancy.repository import Forbidden, TokenRejected
+
         try:
             self._rpc.object(token, "scheduler_check", {})
-        except Exception as exc:  # noqa: BLE001 - any refusal of the database, or its absence, means: not allowed
+        except (Forbidden, TokenRejected, PermissionError) as exc:
             log.info("outreach dial: caller is not the scheduler (%s)", exc.__class__.__name__)
             raise NotSchedulerError from None
+        except Exception as exc:  # noqa: BLE001 - only the class is logged: the database could not be asked
+            log.error("outreach dial: the scheduler check could not be made (%s)", exc.__class__.__name__)
+            raise ApiError(503, "unavailable", "Try again shortly.") from None
 
     def dial(self, token: str, call: dict[str, Any]) -> dict[str, Any]:
-        """Blocks for the length of the call (the dialer polls the call's row), at most `max_wait_s`. A refusal, a provider failure or a call still going at the limit is the plain result `failed`; the refused call's
-        row holds the closed reason, and the database counts the attempt (its own limits stop a retry storm)."""
-        from app.telephony.plivo_outbound import PlivoDialer
+        """Starts ONE call and returns AT ONCE (the worker never waits for a call: a call can last minutes and the worker job has a short task timeout). The call's row carries the contact and the item; the worker's own
+        sweep (scheduler_outreach_collect) writes the item's result when the row has ended. Answers: `accepted` (a call was placed or is ringing), `refused` (the gate said no: the closed word is in `reason`; the row is
+        written), `already_called` (this item has a call that is not finished or not collected yet: never a second call), `unknown` (something failed after the provider may have taken the call: nothing is redialled,
+        the row and the item's claim decide)."""
+        from app.telephony.plivo_api import PlivoError
+        from app.telephony.plivo_outbound import OutboundRefused, PlivoDialer
 
         if self._placer is None or self._repo is None:
-            return {"result": "failed", "minutes": 0.0, "outcome": None, "stop": False, "reason": "outbound_not_available"}
+            return {"result": "refused", "call_id": None, "reason": "outbound_not_available"}
+        try:
+            if self._rpc.call(token, "scheduler_outreach_call_open", {"p_item_id": str(call["item_id"])}) is not False:
+                return {"result": "already_called", "call_id": None, "reason": "already_called"}   # a doubt counts as a call: nothing is dialled twice
+        except Exception as exc:  # noqa: BLE001 - only the class is logged; unreadable means: do not place
+            log.error("outreach dial: the call guard could not be read (%s)", exc.__class__.__name__)
+            return {"result": "unknown", "call_id": None, "reason": "guard_unreadable"}
         dialer = self._make_dialer(token) if self._make_dialer else PlivoDialer(self._placer, self._repo, lambda: token, max_wait_s=self._max_wait, say_ai_for=self._say_ai_for)
-        got = dialer.dial(call)
-        return {"result": got.result, "minutes": float(got.minutes), "outcome": got.outcome, "stop": bool(got.stop), "reason": None}
+        try:
+            placed = dialer.start(call)
+        except OutboundRefused as refused:
+            return {"result": "refused", "call_id": None, "reason": str(refused.reason)}
+        except PlivoError as exc:
+            log.warning("outreach dial: the provider did not take the call (%s)", exc.__class__.__name__)
+            return {"result": "unknown", "call_id": None, "reason": "provider"}
+        except Exception as exc:  # noqa: BLE001 - after the provider may have taken the call: never a redial
+            log.error("outreach dial: failed after the placing step (%s)", exc.__class__.__name__)
+            return {"result": "unknown", "call_id": None, "reason": "error"}
+        return {"result": "accepted", "call_id": str(placed.call_id), "reason": None}

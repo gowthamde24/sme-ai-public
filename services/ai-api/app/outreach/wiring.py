@@ -35,7 +35,7 @@ def build_dialer(settings: Settings) -> Dialer | None:
             return None
         from app.outreach.remote_dialer import RemoteDialer
 
-        return RemoteDialer(url, wait_s=float(max(30, min(int(settings.telephony_max_call_s), 300)) + 50))
+        return RemoteDialer(url)
     raise ConfigurationError("OUTREACH_DIALER must be empty, 'fake' or 'voicelink'")
 
 

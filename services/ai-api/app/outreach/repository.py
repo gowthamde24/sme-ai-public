@@ -39,6 +39,7 @@ class OutreachRepository(Protocol):
     def scan(self, token: str, limit: int) -> dict[str, Any]: ...
     def run(self, token: str, limit: int) -> dict[str, Any]: ...
     def reminders(self, token: str, limit: int) -> list[dict[str, Any]]: ...
+    # `collect` (the sweep of ended calls) is only on the Postgrest repository; the runner asks for it only for the real dialer
 
 
 class PostgrestOutreachRepository:
@@ -116,3 +117,7 @@ class PostgrestOutreachRepository:
 
     def reminders(self, token: str, limit: int) -> list[dict[str, Any]]:
         return self._rpc.array(token, "scheduler_outreach_reminders", {"p_limit": limit})
+
+    def collect(self, token: str, limit: int) -> dict[str, Any]:
+        """The calls the API placed for items (OUTREACH_DIALER=voicelink) that have ended: the database writes each item's result from the call's row (migration 998330)."""
+        return self._rpc.object(token, "scheduler_outreach_collect", {"p_limit": limit})

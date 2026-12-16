@@ -183,7 +183,7 @@ class OutboundRefused(Exception):
 
 class OutboundRepo(Protocol):
     def line_for_tenant(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any] | None: ...
-    def begin(self, token: str, tenant_id: uuid.UUID, purpose: str, language: str, refuse_reason: str | None = None, ai_disclosed: bool = True) -> uuid.UUID: ...
+    def begin(self, token: str, tenant_id: uuid.UUID, purpose: str, language: str, refuse_reason: str | None = None, ai_disclosed: bool = True, **link: Any) -> uuid.UUID: ...
     def ringing(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, provider_call_id: str) -> None: ...
     def finish_unanswered(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, state: str, end_reason: str) -> None: ...
     def state(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID) -> dict[str, Any] | None: ...
@@ -214,9 +214,16 @@ class PostgrestOutboundRepo:
             out = {**out, "billing_blocked": True, "wallet_low": True}
         return out
 
-    def begin(self, token: str, tenant_id: uuid.UUID, purpose: str, language: str, refuse_reason: str | None = None, ai_disclosed: bool = True) -> uuid.UUID:
-        out = self._rpc.object(token, "phone_call_begin", {"p_tenant_id": str(tenant_id), "p_direction": "outbound", "p_provider": self._provider, "p_sandbox": True, "p_purpose": purpose, "p_language": language,
-                                                           "p_ai_disclosed": bool(ai_disclosed), "p_refuse_reason": refuse_reason})
+    def begin(self, token: str, tenant_id: uuid.UUID, purpose: str, language: str, refuse_reason: str | None = None, ai_disclosed: bool = True, **link: Any) -> uuid.UUID:
+        """`link`: what ties the row to the world (16 Dec 2026): `contact_id` (so the weekly limit and `already_calling` can count it), `outreach_item_id` (the speed-to-lead item it answers: so the plan minutes are metered once and
+        the worker's sweep finds it) and `sandbox` (False for a REAL call in live mode: the wallet is charged and the abandoned-call alarm counts it; every test and sandbox call stays True)."""
+        body: dict[str, Any] = {"p_tenant_id": str(tenant_id), "p_direction": "outbound", "p_provider": self._provider, "p_sandbox": bool(link.get("sandbox", True)), "p_purpose": purpose, "p_language": language,
+                                "p_ai_disclosed": bool(ai_disclosed), "p_refuse_reason": refuse_reason}
+        if link.get("contact_id") is not None:
+            body["p_contact_id"] = str(link["contact_id"])
+        if link.get("outreach_item_id") is not None:
+            body["p_outreach_item_id"] = str(link["outreach_item_id"])
+        out = self._rpc.object(token, "phone_call_begin", body)
         return uuid.UUID(str(out["id"]))
 
     def ringing(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, provider_call_id: str) -> None:
@@ -304,13 +311,21 @@ class PlivoOutbound:
                 return number
         return None
 
-    def place(self, token: str, tenant_id: uuid.UUID, to_number: str, *, lead_id: uuid.UUID | None = None, approval_kind: gate.Approval | None = None, approval_ref: uuid.UUID | None = None, language: str = "en", purpose: str = TEST_PURPOSE, kind: str = "test", business: str = "the business", goal: str | None = None, tone: str | None = None, owner_test: bool = False, introduce: tuple[str, str | None] | None = None, person_name: str | None = None, person_gender: str | None = None, questions: tuple[dict[str, str], ...] = (), say_ai: bool = True, job: str | None = None, employee_id: uuid.UUID | None = None) -> PlacedCall:
+    def place(self, token: str, tenant_id: uuid.UUID, to_number: str, *, lead_id: uuid.UUID | None = None, approval_kind: gate.Approval | None = None, approval_ref: uuid.UUID | None = None, language: str = "en", purpose: str = TEST_PURPOSE, kind: str = "test", business: str = "the business", goal: str | None = None, tone: str | None = None, owner_test: bool = False, introduce: tuple[str, str | None] | None = None, person_name: str | None = None, person_gender: str | None = None, questions: tuple[dict[str, str], ...] = (), say_ai: bool = True, job: str | None = None, employee_id: uuid.UUID | None = None, contact_id: uuid.UUID | None = None, outreach_item_id: uuid.UUID | None = None) -> PlacedCall:
         language = language if language in LANGUAGES else "en"
         if goal and kind == "test":
             kind = "goal"   # the owner typed what the call is for: not the plain line-check
         if kind == "test":
             language = "en"   # the line-check is English
         number = normalise(to_number)
+        # what ties the call's row to the person and to the speed-to-lead item it answers; a REAL call in live mode is not a sandbox row (the wallet is charged, the abandoned-call alarm counts it); the Owner's own test call stays one
+        link: dict[str, Any] = {}
+        if contact_id is not None:
+            link["contact_id"] = contact_id
+        if outreach_item_id is not None:
+            link["outreach_item_id"] = outreach_item_id
+        if self._gate.mode == "live" and approval_kind != "owner_test":
+            link["sandbox"] = False
         line = self._repo.line_for_tenant(token, tenant_id)
         # casual is selectable ONLY on the Owner's own test call (`owner_test`, set by the Owner-only route); a Lead Desk task call to a customer is respectful or friendly, whatever is asked
         use_tone = (tone if tone in tone_mod.TONES else tone_mod.DEFAULT_TONE) if owner_test else tone_mod.for_task_call(tone)
@@ -360,11 +375,11 @@ class PlivoOutbound:
         if reason is None and listed != "clear":
             reason = "dnd_unknown"   # we could not ask the list: no call (the closed word for "could not check do-not-disturb")
         if reason is not None:
-            self._repo.begin(token, tenant_id, purpose, language, refuse_reason=reason, ai_disclosed=disclosed)   # the refusal is recorded, with its closed word
+            self._repo.begin(token, tenant_id, purpose, language, refuse_reason=reason, ai_disclosed=disclosed, **link)   # the refusal is recorded, with its closed word (and the item it was for)
             free = (line or {}).get("free_minutes")
             raise OutboundRefused(reason, free if reason == "billing_blocked" and isinstance(free, dict) else None, wallet_low=reason == "billing_blocked" and bool((line or {}).get("wallet_low")), kyc_pending=reason == "billing_blocked" and bool((line or {}).get("kyc_blocked")))
         assert number is not None and line is not None  # noqa: S101 - _decide refused otherwise
-        call_id = self._repo.begin(token, tenant_id, purpose, language, ai_disclosed=disclosed)
+        call_id = self._repo.begin(token, tenant_id, purpose, language, ai_disclosed=disclosed, **link)
         if self._gate.mode == "live":
             self._repo.set_proof(token, tenant_id, call_id)   # the row keeps which request this call answers (the database finds it again)
         if goal:
@@ -467,6 +482,21 @@ class PlivoDialer:
                  clock: Callable[[], float] = time.monotonic, say_ai_for: Callable[[str, uuid.UUID, str | None], bool] | None = None) -> None:
         self._outbound, self._repo, self._token, self._max_wait, self._poll, self._sleep, self._clock = outbound, repo, token, max_wait_s, poll_s, sleep, clock
         self._say_ai_for = say_ai_for   # the resolved "Say 'AI assistant' when greeting" for the job; without it the call says it (the strict side)
+
+    def start(self, call: dict[str, Any]) -> PlacedCall:
+        """Place the call and return at once (no waiting): the row carries the contact and the item, and the worker's sweep writes the item's result when the call has ended (scheduler_outreach_collect).
+        Raises OutboundRefused (the gate said no: its row is already written with the closed word) or PlivoError (the provider did not take it)."""
+        tenant = uuid.UUID(str(call["tenant_id"]))
+        token = self._token()
+        job = "speed_to_lead" if call.get("owner_kind") == "rule" else None
+        say_ai = True
+        if self._say_ai_for is not None:
+            try:
+                say_ai = bool(self._say_ai_for(token, tenant, job))
+            except Exception as exc:  # noqa: BLE001 - only the class is logged; an unreadable setting says it is an AI, as everywhere
+                log.warning("plivo_dialer greeting setting lookup failed %s", exc.__class__.__name__)
+        return self._outbound.place(token, tenant, str(call.get("phone") or ""), lead_id=_uuid_or_none(call.get("lead_id")), approval_kind=_APPROVAL_OF.get(str(call.get("owner_kind"))), approval_ref=_uuid_or_none(call.get("item_id")),
+                                    language=str(call.get("language") or "en"), purpose="sales_followup", kind="task", say_ai=say_ai, job=job, contact_id=_uuid_or_none(call.get("contact_id")), outreach_item_id=_uuid_or_none(call.get("item_id")))
 
     def dial(self, call: dict[str, Any]) -> Any:
         from app.outreach.runner import DialResult

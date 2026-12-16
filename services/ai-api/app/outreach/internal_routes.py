@@ -4,7 +4,7 @@ may call it (403 otherwise); the gate of every call is the one of PlivoOutbound.
 # ruff: noqa: E501
 
 import uuid
-from typing import Annotated, Any
+from typing import Annotated
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field
@@ -24,15 +24,14 @@ class DialIn(BaseModel):
     phone: str = Field(min_length=5, max_length=32)
     language: str = Field(default="en", max_length=8)
     lead_id: uuid.UUID | None = None
+    contact_id: uuid.UUID | None = None
     owner_kind: str | None = Field(default=None, max_length=16)
 
 
 class DialOut(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    result: str   # no_answer | busy | voicemail | connected | failed
-    minutes: float = 0.0
-    outcome: dict[str, Any] | None = None
-    stop: bool = False
+    result: str   # accepted | refused | already_called | unknown (the call's result is written later, by the worker's sweep)
+    call_id: str | None = None
     reason: str | None = None
 
 

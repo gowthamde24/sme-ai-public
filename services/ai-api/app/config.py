@@ -347,11 +347,13 @@ class Settings(BaseSettings):
     outreach_test_dialer: str = ""
     # 16 Dec 2026 (owner: outbound calls at launch): OUTREACH_DIALER=voicelink makes the worker ask
     # the API to place each speed-to-lead call (the API runs the same gate as every call). The
-    # worker needs the API's own https address (OUTREACH_API_URL) and places at most
-    # OUTREACH_CALLS_PER_RUN calls per pass (each call blocks the pass until it ends). The API
-    # answers only with OUTREACH_DIAL_ROUTE=true.
+    # worker needs the API's own https address (OUTREACH_API_URL) and STARTS at most
+    # OUTREACH_CALLS_PER_RUN calls per pass (the worker never waits for a call: the database writes
+    # each result from the call's row). The API answers only with OUTREACH_DIAL_ROUTE=true, and the
+    # opening of a call lives in the API process's memory, so it needs exactly ONE API instance
+    # (production and staging run max_instances=1; do not raise it with this route on).
     outreach_api_url: str = ""
-    outreach_calls_per_run: int = 2
+    outreach_calls_per_run: int = 5
     outreach_dial_route: bool = False
     # Job 3 step 3 (10 Nov 2026): who places the calls of an APPROVED Lead Desk task.
     # "" or "fake" = a fake that dials nobody; "plivo" = real calls through Plivo to sandbox
