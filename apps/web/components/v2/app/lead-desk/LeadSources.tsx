@@ -4,6 +4,7 @@ import Link from "next/link";
 import * as React from "react";
 
 import { consentOf, emptyConsent, type ConsentState } from "@/lib/lead-desk/imports/consent";
+import { ConsentLine, type ConsentLineWords } from "@/components/v2/app/consent/ConsentLine";
 import { PORTALS, rupeesToPaise, type Consent, type Failure, type Out, type Portal } from "@/lib/lead-desk/imports/types";
 import type { LiveSource, PullResult, Secret, SourceKind, SourceWithSecret, Unparsed } from "@/lib/lead-desk/sources/types";
 import { formatRupeesShort } from "@/lib/money";
@@ -23,7 +24,7 @@ export type LeadSourcesActions = {
   pull: () => Promise<Out<PullResult>>;
   discard: (id: string) => Promise<Out<null>>;
 };
-export type LeadSourcesProps = { words: Words; base: string; test: boolean; sources: LiveSource[]; unparsed: Unparsed[]; actions: LeadSourcesActions; /** META_CONNECT_SCREENS on: Meta's callback address and verify token are not shown */ metaConnect?: boolean };
+export type LeadSourcesProps = { /** CONSENT_LINE_SCREENS: the line for the business's own form (website form and webhook cards) */ consentLine?: { lines: { lang: string; text: string }[]; words: ConsentLineWords } | null; words: Words; base: string; test: boolean; sources: LiveSource[]; unparsed: Unparsed[]; actions: LeadSourcesActions; /** META_CONNECT_SCREENS on: Meta's callback address and verify token are not shown */ metaConnect?: boolean };
 
 type CardId = "meta" | "indiamart" | "portals" | "website" | "sheets" | "webhook";
 const CARDS: readonly { id: CardId; kind: SourceKind | null; single: boolean }[] = [
@@ -43,7 +44,7 @@ const DOWN: Failure = { ok: false, error: "down" };
  * at once: it asks first). The SECRET (the address, the e-mail address, the form snippet, Meta's callback and verify token) is shown ONCE, when the source is made and after a new address: it lives only in this
  * component's state, with a Copy button and "Copy it now: it is not shown again"; it is never written to the page's address, to storage or to a log. Below: the mails no parser could read, to discard.
  */
-export function LeadSources({ words, base, test, sources: initial, unparsed: initialMail, actions, metaConnect = false }: LeadSourcesProps) {
+export function LeadSources({ consentLine = null, words, base, test, sources: initial, unparsed: initialMail, actions, metaConnect = false }: LeadSourcesProps) {
   const t = makeT(words);
   const [sources, setSources] = React.useState<LiveSource[]>(initial);
   const [mail, setMail] = React.useState<Unparsed[]>(initialMail);
@@ -297,6 +298,7 @@ export function LeadSources({ words, base, test, sources: initial, unparsed: ini
                         <input id={`lsrc-${card.id}-cost`} inputMode="decimal" className={fieldInput} value={cost} aria-invalid={costPaise === null} onChange={(e) => setCost(e.target.value)} />
                         <p className={fieldHelp}>{costPaise === null ? t("li.cost.bad") : t("li.cost.hint")}</p>
                       </div>
+                      {consentLine && (card.id === "website" || card.id === "webhook") ? <ConsentLine lines={consentLine.lines} words={consentLine.words} /> : null}
                       <ConsentFacts words={words} state={consent} onChange={setConsent} canConfirm idPrefix={`lsrc-${card.id}-consent`} hint={t("lsrc.consent.hint")} />
                       <div>
                         <button type="submit" className={btnMain} disabled={!formOk || busy === card.id}>

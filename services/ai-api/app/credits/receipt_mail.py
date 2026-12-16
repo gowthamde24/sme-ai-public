@@ -11,6 +11,7 @@ from __future__ import annotations
 import logging
 
 from app.billing.mail import Email, EmailSender, to_html
+from app.credits.india_time import india_day
 from app.credits.models import InvoiceDetailOut
 
 logger = logging.getLogger("app.credits.receipt_mail")
@@ -19,7 +20,7 @@ KIND_SUBJECT = {"topup": "Your Stack19 receipt", "credit_note": "Your Stack19 cr
 
 
 def compose_invoice_email(inv: InvoiceDetailOut, to: str) -> Email:
-    lines = [f"{KIND_SUBJECT.get(inv.kind, 'Your Stack19 invoice')} {inv.number}, dated {inv.issued_at.date().isoformat()}.", inv.description + ".", f"Amount before GST: {inv.subtotal_text}. GST ({inv.gst_percent:g}%): {inv.gst_text}. Total: {inv.total_text}."]
+    lines = [f"{KIND_SUBJECT.get(inv.kind, 'Your Stack19 invoice')} {inv.number}, dated {india_day(inv.issued_at).isoformat()}.", inv.description + ".", f"Amount before GST: {inv.subtotal_text}. GST ({inv.gst_percent:g}%): {inv.gst_text}. Total: {inv.total_text}."]
     if inv.tax_split == "cgst_sgst":
         lines.append(f"GST is split into CGST and SGST of equal parts ({inv.gst_text} in all).")
     if inv.against_number:

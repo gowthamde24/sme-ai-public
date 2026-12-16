@@ -28,6 +28,17 @@ describe("the public site before and after the LAUNCH button (owner, 14 Dec 2026
     expect(html).toMatch(/class="hdr-cta"/);
     expect(html).toMatch(/href="\/signup"[^>]*class="hdr-cta"|class="hdr-cta"[^>]*href="\/signup"/);
   });
+  it("the pricing page (15 Dec 2026): before LAUNCH the early-access line and question; after it pay per use, GST when buying credits, and \"How do I pay?\"", () => {
+    const pricing = (launched: boolean) => renderToStaticMarkup(<SitePage lang="en" target={{ kind: "page", page: "pricing" }} actions={actions} launched={launched} />);
+    const before = pricing(false);
+    expect(before).toContain("Early access is free");
+    expect(before).toContain("What happens when free early access ends?");
+    const after = pricing(true);
+    expect(after).not.toMatch(/early access/i);
+    expect(after).toContain("GST is added when you buy credits");
+    expect(after).toContain("How do I pay?");
+    expect(after).toContain("https://schema.org/InStock");
+  });
   it("website mode: Start free goes to the app's own sign-up address", () => {
     vi.stubEnv("SITE_MODE", "website");
     expect(home(true)).toContain('href="https://app.stack19.com/signup"');

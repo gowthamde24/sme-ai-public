@@ -54,7 +54,7 @@ export default async function SupportViewPage({ params, searchParams }: PageProp
   const callHref = (id: string) => `/staff/businesses/${tenantId}/calls/${encodeURIComponent(id)}?${new URLSearchParams({ access: accessId, ...(mockRole ? { role: mockRole } : {}) }).toString()}`;
   return (
     <>
-      <Topbar title={view.data.business?.name ?? view.data.setup.businessName} envLabel={overview.environment.label} generatedAt={overview.generatedAt} />
+      <Topbar title={view.data.business?.name ?? "Business"} envLabel={overview.environment.label} generatedAt={overview.generatedAt} />
       {p360?.ok ? <HealthStrip p={p360.data} /> : null}
       {diag?.ok ? <WhyNotAnswering d={diag.data} callHref={callHref} /> : null}
       <SupportViewBody view={view.data} keep={keep} tenantId={tenantId} accessId={accessId} role={role} />

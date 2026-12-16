@@ -23,6 +23,7 @@ ROUTE_WORDS = frozenset(
         "fetch-recent",   # POST /lead-sources/meta/fetch-recent (1 Dec)
         "real-data-door",   # GET/POST /tenants/{t}/real-data-door (14 Dec, real-data-door.md)
         "ad-measurement",   # POST /signup/ad-measurement (14 Dec, signup-ad-measurement)
+        "signup-ticket",   # POST /public/signup-ticket (15 Dec)
         "ai-watch",   # GET /admin/ai-watch (15 Dec, the staff console AI watch)
         "ai-limit",   # PUT /admin/businesses/{t}/ai-limit (15 Dec)
         # staff console buttons and analysis pages (13 Dec, admin-console-plus.md)
@@ -246,7 +247,13 @@ ROUTE_WORDS = frozenset(
         "webhooks", "whatsapp", "activate", "disable", "submit", "read",
         # job BY: the team, the shop's basics, the report, notifications and push
         "team", "invitations", "accept", "role", "reports", "weekly", "profile",
-        "notifications", "seen", "enquiry-done", "consent-ask", "push",
+        "notifications", "notices", "seen", "enquiry-done", "consent-ask", "push",
+        # one number's history (16 Dec 2026)
+        "history",
+        # "tell me when mobile numbers are available" (16 Dec 2026)
+        "stock-alert",
+        # support asks to look (16 Dec 2026)
+        "access-request", "allow", "decline",
         # the Chats composer queue (19 Nov 2026)
         "queued-message", "queued-messages", "attention",
         # JOBS S1 (20 Nov 2026): the do-not-call list and the FAQs of a job

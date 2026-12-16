@@ -7,6 +7,9 @@ import { LangSelect } from "@/components/v2/controls/LangSelect";
 import { ThemeButton } from "@/components/v2/controls/ThemeButton";
 import { container } from "@/components/v2/landing/ui";
 import { LegalLinks } from "@/components/v2/legal/LegalLinks";
+import { NoticeBar } from "@/components/v2/notices/NoticeBar";
+import { noticeProps } from "@/components/v2/notices/NoticeSlot";
+import { readPublicNotices } from "@/lib/notices/notices";
 import { V2Root } from "@/components/v2/V2Root";
 import { Wordmark } from "@/components/v2/Wordmark";
 import { BRAND_NAME } from "@/design/brand";
@@ -31,6 +34,7 @@ export async function AuthFrame({ children }: { children: ReactNode }) {
   const theme = readTheme(jar.get(THEME_COOKIE)?.value);
   const t = authT(lang);
   const back = homeHref(requestHost(await headers()));
+  const notices = await readPublicNotices();
   return (
     <V2Root theme={theme} lang={lang} className="min-h-dvh">
       <div data-screen="auth" className="flex min-h-dvh flex-col">
@@ -51,6 +55,8 @@ export async function AuthFrame({ children }: { children: ReactNode }) {
             </div>
           </div>
         </header>
+        {/* the notice board (NOTICES_SCREENS): the notices for everyone (no sign-in) */}
+        {notices.length > 0 ? <NoticeBar {...noticeProps(notices, lang)} /> : null}
         <div className={`${container} grid flex-1 items-center gap-10 py-8 md:grid-cols-2 md:py-14`}>
           <aside className="hidden md:block">
             <p className="text-balance font-display text-4xl font-bold leading-tight">{t("side.title")}</p>

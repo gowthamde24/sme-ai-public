@@ -316,3 +316,25 @@ def test_when_cashfree_answers_the_strict_check_says_paid_or_not_paid_as_before(
     cf.order_status, cf.payments = "PAID", [{"cf_payment_id": 1234, "payment_status": "FAILED"}]
     assert p.paid_payment_id_strict("cf_order1234") is None, "paid in name only: Cashfree answered, so it is 'not paid'"
     assert p.paid_payment_id_strict("not valid!") is None
+
+
+def test_the_payer_is_on_the_payment_page_with_their_own_mobile_and_mail_or_the_neutral_placeholder() -> None:
+    p, cf = provider()
+    p.create_order(OrderRequest(tenant_id=TENANT, purpose="topup", amount_paise=11800, receipt="r1", customer_email="owner@example.test", customer_phone="+91 98480 12345".replace(" ", "")))
+    who = cf.calls[0][2]["customer_details"]
+    assert who["customer_phone"] == "9848012345" and who["customer_email"] == "owner@example.test"
+    for given, shown in (("98480-12345", "9848012345"), ("919848012345", "9848012345"), ("09848012345", "9848012345"), ("12345", "9999999999"), ("5848012345", "9999999999"), (None, "9999999999"), ("not a number", "9999999999")):
+        p2, cf2 = provider()
+        p2.create_order(OrderRequest(tenant_id=TENANT, purpose="topup", amount_paise=11800, receipt="r2", customer_phone=given))
+        assert cf2.calls[0][2]["customer_details"]["customer_phone"] == shown, given
+        assert "customer_email" not in cf2.calls[0][2]["customer_details"]
+    p3, cf3 = provider()
+    p3.create_order(OrderRequest(tenant_id=TENANT, purpose="topup", amount_paise=11800, receipt="r3", customer_email="not-an-address"))
+    assert "customer_email" not in cf3.calls[0][2]["customer_details"], "a malformed address is left out, never sent"
+
+
+def test_the_payers_mobile_and_mail_are_never_in_the_providers_logs_or_the_orders_repr(caplog: pytest.LogCaptureFixture) -> None:
+    p, _ = provider()
+    with caplog.at_level("DEBUG"):
+        p.create_order(OrderRequest(tenant_id=TENANT, purpose="topup", amount_paise=11800, receipt="r4", customer_email="owner@example.test", customer_phone="9848012345"))
+    assert "9848012345" not in caplog.text and "owner@example.test" not in caplog.text

@@ -1,4 +1,8 @@
-# Get a phone number
+# Phone numbers
+Your number is the one your customers see.
+## No number yet
+You need a number to take real calls and to place a test call to your phone. Until then you can talk to your assistant here in the app.
+## Get a phone number
 Four short steps. You can stop and come back: nothing is bought until the last one.
 {label="Calls at once"}
 summary:
