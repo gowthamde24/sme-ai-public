@@ -31,7 +31,8 @@ export function parseOwn(row: unknown): OwnNumber {
   // a line the workspace has is shown whatever its number looks like (10 Dec: a line that was not +91 and ten digits was dropped, and the page said "No phone number yet")
   const number = str(x.number, "number", 20);
   if (!isLine(number)) bad("number");
-  return { number, display: displayNumber(number), type: oneOf(x.type, NUMBER_TYPES, "type"), state: oneOf(x.state, NUMBER_STATES, "state"), label: optStr(x.label, "label", 80) };
+  const id = typeof x.id === "string" && isCanonicalUuid(x.id) ? x.id : null;
+  return { number, display: displayNumber(number), type: oneOf(x.type, NUMBER_TYPES, "type"), state: oneOf(x.state, NUMBER_STATES, "state"), label: optStr(x.label, "label", 80), ...(id ? { id } : {}) };
 }
 export function parseOwnList(json: unknown): OwnNumber[] {
   return readRows(rec(json, "numbers").numbers, "numbers", parseOwn, 20);
@@ -61,6 +62,12 @@ export async function claimNumber(accessToken: string, tenantId: string, number:
 export const USAGE_VERSION = "2026-11-30";
 export async function acceptUsage(accessToken: string, tenantId: string): Promise<void> {
   await apiRequest(`${base(tenantId)}/usage-ack`, accessToken, { method: "POST", body: JSON.stringify({ version: USAGE_VERSION }) });
+}
+/** "Release this number" (C1's Release D): Owner + second factor; `{confirm: true}`. The answer's state: `released`, or `release_pending` when we finish it by hand. */
+export async function releaseOwn(accessToken: string, tenantId: string, id: string): Promise<"released" | "release_pending"> {
+  if (!isCanonicalUuid(id)) throw new ApiContractError("id");
+  const x = rec(await apiRequest(`${base(tenantId)}/${id}/release`, accessToken, { method: "POST", body: JSON.stringify({ confirm: true }) }), "release");
+  return x.state === "release_pending" ? "release_pending" : x.state === "released" ? "released" : bad("state");
 }
 export async function listOwn(accessToken: string, tenantId: string): Promise<OwnNumber[]> {
   return parseOwnList(await apiRequest(base(tenantId), accessToken));

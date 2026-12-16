@@ -15,7 +15,8 @@ export type UnavailableReason = (typeof UNAVAILABLE_REASONS)[number];
 /** A number for sale: `number` is +91 and ten digits, `display` is how it is drawn. */
 export type PickNumber = { number: string; display: string; type: NumberType };
 /** A number of the workspace and where it stands. */
-export type OwnNumber = PickNumber & { state: NumberState; label: string | null };
+/** `id`: the line's own id from the API (null while the number is still getting ready); "Release this number" needs it. */
+export type OwnNumber = PickNumber & { state: NumberState; label: string | null; id?: string | null };
 
 /** Why a move did not happen: closed words, drawn in plain language by the screen (never the server's own text). */
 export type Refusal = { ok: false; error: "invalid" | "forbidden" | "step_up" | "taken" | "unavailable" | "down"; reason?: UnavailableReason };
