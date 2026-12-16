@@ -17,6 +17,36 @@
    {
     "text": "Just a moment.",
     "file": "en-janvi-4.pcm"
+   },
+   {
+    "text": "Sure.",
+    "file": "en-janvi-ack-1.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "Okay, on it.",
+    "file": "en-janvi-ack-2.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "Alright.",
+    "file": "en-janvi-ack-3.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "Let me check.",
+    "file": "en-janvi-look-1.pcm",
+    "group": "look"
+   },
+   {
+    "text": "Let me have a look.",
+    "file": "en-janvi-look-2.pcm",
+    "group": "look"
+   },
+   {
+    "text": "One moment, checking.",
+    "file": "en-janvi-look-3.pcm",
+    "group": "look"
    }
   ]
  },
@@ -34,6 +64,36 @@
    {
     "text": "ఒక్క క్షణం అండీ, చూస్తాను.",
     "file": "te-ramya-3.pcm"
+   },
+   {
+    "text": "సరే అండీ.",
+    "file": "te-ramya-ack-1.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "అలాగే అండీ.",
+    "file": "te-ramya-ack-2.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "సరేనండీ, చేస్తాను.",
+    "file": "te-ramya-ack-3.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "చూస్తాను అండీ.",
+    "file": "te-ramya-look-1.pcm",
+    "group": "look"
+   },
+   {
+    "text": "ఒక్క నిమిషం అండీ, చూస్తాను.",
+    "file": "te-ramya-look-2.pcm",
+    "group": "look"
+   },
+   {
+    "text": "చూసి చెప్తాను అండీ.",
+    "file": "te-ramya-look-3.pcm",
+    "group": "look"
    }
   ]
  },
@@ -51,6 +111,36 @@
    {
     "text": "ఒక్క క్షణం అండీ, చూస్తాను.",
     "file": "te-sindhu-3.pcm"
+   },
+   {
+    "text": "సరే అండీ.",
+    "file": "te-sindhu-ack-1.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "అలాగే అండీ.",
+    "file": "te-sindhu-ack-2.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "సరేనండీ, చేస్తాను.",
+    "file": "te-sindhu-ack-3.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "చూస్తాను అండీ.",
+    "file": "te-sindhu-look-1.pcm",
+    "group": "look"
+   },
+   {
+    "text": "ఒక్క నిమిషం అండీ, చూస్తాను.",
+    "file": "te-sindhu-look-2.pcm",
+    "group": "look"
+   },
+   {
+    "text": "చూసి చెప్తాను అండీ.",
+    "file": "te-sindhu-look-3.pcm",
+    "group": "look"
    }
   ]
  },
@@ -68,6 +158,36 @@
    {
     "text": "हाँ जी, अभी देखती हूँ।",
     "file": "hi-sanya-3.pcm"
+   },
+   {
+    "text": "ठीक है जी।",
+    "file": "hi-sanya-ack-1.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "जी, ज़रूर।",
+    "file": "hi-sanya-ack-2.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "जी, बिल्कुल।",
+    "file": "hi-sanya-ack-3.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "एक मिनट जी, देखते हैं।",
+    "file": "hi-sanya-look-1.pcm",
+    "group": "look"
+   },
+   {
+    "text": "ज़रा देखते हैं जी।",
+    "file": "hi-sanya-look-2.pcm",
+    "group": "look"
+   },
+   {
+    "text": "एक सेकंड, चेक करते हैं।",
+    "file": "hi-sanya-look-3.pcm",
+    "group": "look"
    }
   ]
  },
@@ -85,6 +205,36 @@
    {
     "text": "हाँ जी, अभी देखती हूँ।",
     "file": "hi-esha-3.pcm"
+   },
+   {
+    "text": "ठीक है जी।",
+    "file": "hi-esha-ack-1.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "जी, ज़रूर।",
+    "file": "hi-esha-ack-2.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "जी, बिल्कुल।",
+    "file": "hi-esha-ack-3.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "एक मिनट जी, देखते हैं।",
+    "file": "hi-esha-look-1.pcm",
+    "group": "look"
+   },
+   {
+    "text": "ज़रा देखते हैं जी।",
+    "file": "hi-esha-look-2.pcm",
+    "group": "look"
+   },
+   {
+    "text": "एक सेकंड, चेक करते हैं।",
+    "file": "hi-esha-look-3.pcm",
+    "group": "look"
    }
   ]
  },
@@ -102,6 +252,36 @@
    {
     "text": "हाँ जी, अभी देखती हूँ।",
     "file": "hi-meera-3.pcm"
+   },
+   {
+    "text": "ठीक है जी।",
+    "file": "hi-meera-ack-1.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "जी, ज़रूर।",
+    "file": "hi-meera-ack-2.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "जी, बिल्कुल।",
+    "file": "hi-meera-ack-3.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "एक मिनट जी, देखते हैं।",
+    "file": "hi-meera-look-1.pcm",
+    "group": "look"
+   },
+   {
+    "text": "ज़रा देखते हैं जी।",
+    "file": "hi-meera-look-2.pcm",
+    "group": "look"
+   },
+   {
+    "text": "एक सेकंड, चेक करते हैं।",
+    "file": "hi-meera-look-3.pcm",
+    "group": "look"
    }
   ]
  },
@@ -109,16 +289,42 @@
   "language": "kn",
   "lines": [
    {
-    "text": "ಒಂದು ನಿಮಿಷ, ನೋಡ್ತೀನಿ.",
-    "file": "kn-disha-1.pcm"
-   },
-   {
     "text": "ಹೂಂ, ಸ್ವಲ್ಪ ಇರಿ.",
     "file": "kn-disha-2.pcm"
    },
    {
     "text": "ಒಂದು ಸೆಕೆಂಡ್, check ಮಾಡ್ತೀನಿ.",
     "file": "kn-disha-3.pcm"
+   },
+   {
+    "text": "ಸರಿ.",
+    "file": "kn-disha-ack-1.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "ಆಯ್ತು.",
+    "file": "kn-disha-ack-2.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "ಆಯ್ತು, ಮಾಡ್ತೀನಿ.",
+    "file": "kn-disha-ack-3.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "ನೋಡ್ತೀನಿ.",
+    "file": "kn-disha-look-1.pcm",
+    "group": "look"
+   },
+   {
+    "text": "ಒಂದು ನಿಮಿಷ, ನೋಡ್ತೀನಿ.",
+    "file": "kn-disha-look-2.pcm",
+    "group": "look"
+   },
+   {
+    "text": "ಸ್ವಲ್ಪ ಇರಿ, ನೋಡ್ತೀನಿ.",
+    "file": "kn-disha-look-3.pcm",
+    "group": "look"
    }
   ]
  },
@@ -126,16 +332,42 @@
   "language": "kn",
   "lines": [
    {
-    "text": "ಒಂದು ನಿಮಿಷ, ನೋಡ್ತೀನಿ.",
-    "file": "kn-divya-1.pcm"
-   },
-   {
     "text": "ಹೂಂ, ಸ್ವಲ್ಪ ಇರಿ.",
     "file": "kn-divya-2.pcm"
    },
    {
     "text": "ಒಂದು ಸೆಕೆಂಡ್, check ಮಾಡ್ತೀನಿ.",
     "file": "kn-divya-3.pcm"
+   },
+   {
+    "text": "ಸರಿ.",
+    "file": "kn-divya-ack-1.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "ಆಯ್ತು.",
+    "file": "kn-divya-ack-2.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "ಆಯ್ತು, ಮಾಡ್ತೀನಿ.",
+    "file": "kn-divya-ack-3.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "ನೋಡ್ತೀನಿ.",
+    "file": "kn-divya-look-1.pcm",
+    "group": "look"
+   },
+   {
+    "text": "ಒಂದು ನಿಮಿಷ, ನೋಡ್ತೀನಿ.",
+    "file": "kn-divya-look-2.pcm",
+    "group": "look"
+   },
+   {
+    "text": "ಸ್ವಲ್ಪ ಇರಿ, ನೋಡ್ತೀನಿ.",
+    "file": "kn-divya-look-3.pcm",
+    "group": "look"
    }
   ]
  },
@@ -143,16 +375,42 @@
   "language": "kn",
   "lines": [
    {
-    "text": "ಒಂದು ನಿಮಿಷ, ನೋಡ್ತೀನಿ.",
-    "file": "kn-prakash-1.pcm"
-   },
-   {
     "text": "ಹೂಂ, ಸ್ವಲ್ಪ ಇರಿ.",
     "file": "kn-prakash-2.pcm"
    },
    {
     "text": "ಒಂದು ಸೆಕೆಂಡ್, check ಮಾಡ್ತೀನಿ.",
     "file": "kn-prakash-3.pcm"
+   },
+   {
+    "text": "ಸರಿ.",
+    "file": "kn-prakash-ack-1.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "ಆಯ್ತು.",
+    "file": "kn-prakash-ack-2.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "ಆಯ್ತು, ಮಾಡ್ತೀನಿ.",
+    "file": "kn-prakash-ack-3.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "ನೋಡ್ತೀನಿ.",
+    "file": "kn-prakash-look-1.pcm",
+    "group": "look"
+   },
+   {
+    "text": "ಒಂದು ನಿಮಿಷ, ನೋಡ್ತೀನಿ.",
+    "file": "kn-prakash-look-2.pcm",
+    "group": "look"
+   },
+   {
+    "text": "ಸ್ವಲ್ಪ ಇರಿ, ನೋಡ್ತೀನಿ.",
+    "file": "kn-prakash-look-3.pcm",
+    "group": "look"
    }
   ]
  },
@@ -170,6 +428,36 @@
    {
     "text": "ఒక్క క్షణం అండీ, చూస్తాను.",
     "file": "te-deepthi-3.pcm"
+   },
+   {
+    "text": "సరే అండీ.",
+    "file": "te-deepthi-ack-1.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "అలాగే అండీ.",
+    "file": "te-deepthi-ack-2.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "సరేనండీ, చేస్తాను.",
+    "file": "te-deepthi-ack-3.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "చూస్తాను అండీ.",
+    "file": "te-deepthi-look-1.pcm",
+    "group": "look"
+   },
+   {
+    "text": "ఒక్క నిమిషం అండీ, చూస్తాను.",
+    "file": "te-deepthi-look-2.pcm",
+    "group": "look"
+   },
+   {
+    "text": "చూసి చెప్తాను అండీ.",
+    "file": "te-deepthi-look-3.pcm",
+    "group": "look"
    }
   ]
  },
@@ -187,6 +475,36 @@
    {
     "text": "ఒక్క క్షణం అండీ, చూస్తాను.",
     "file": "te-bhavani-3.pcm"
+   },
+   {
+    "text": "సరే అండీ.",
+    "file": "te-bhavani-ack-1.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "అలాగే అండీ.",
+    "file": "te-bhavani-ack-2.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "సరేనండీ, చేస్తాను.",
+    "file": "te-bhavani-ack-3.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "చూస్తాను అండీ.",
+    "file": "te-bhavani-look-1.pcm",
+    "group": "look"
+   },
+   {
+    "text": "ఒక్క నిమిషం అండీ, చూస్తాను.",
+    "file": "te-bhavani-look-2.pcm",
+    "group": "look"
+   },
+   {
+    "text": "చూసి చెప్తాను అండీ.",
+    "file": "te-bhavani-look-3.pcm",
+    "group": "look"
    }
   ]
  },
@@ -204,6 +522,36 @@
    {
     "text": "ఒక్క క్షణం అండీ, చూస్తాను.",
     "file": "te-divya-3.pcm"
+   },
+   {
+    "text": "సరే అండీ.",
+    "file": "te-divya-ack-1.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "అలాగే అండీ.",
+    "file": "te-divya-ack-2.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "సరేనండీ, చేస్తాను.",
+    "file": "te-divya-ack-3.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "చూస్తాను అండీ.",
+    "file": "te-divya-look-1.pcm",
+    "group": "look"
+   },
+   {
+    "text": "ఒక్క నిమిషం అండీ, చూస్తాను.",
+    "file": "te-divya-look-2.pcm",
+    "group": "look"
+   },
+   {
+    "text": "చూసి చెప్తాను అండీ.",
+    "file": "te-divya-look-3.pcm",
+    "group": "look"
    }
   ]
  },
@@ -221,6 +569,36 @@
    {
     "text": "ఒక్క క్షణం అండీ, చూస్తాను.",
     "file": "te-sarika-3.pcm"
+   },
+   {
+    "text": "సరే అండీ.",
+    "file": "te-sarika-ack-1.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "అలాగే అండీ.",
+    "file": "te-sarika-ack-2.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "సరేనండీ, చేస్తాను.",
+    "file": "te-sarika-ack-3.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "చూస్తాను అండీ.",
+    "file": "te-sarika-look-1.pcm",
+    "group": "look"
+   },
+   {
+    "text": "ఒక్క నిమిషం అండీ, చూస్తాను.",
+    "file": "te-sarika-look-2.pcm",
+    "group": "look"
+   },
+   {
+    "text": "చూసి చెప్తాను అండీ.",
+    "file": "te-sarika-look-3.pcm",
+    "group": "look"
    }
   ]
  },
@@ -238,6 +616,36 @@
    {
     "text": "ఒక్క క్షణం అండీ, చూస్తాను.",
     "file": "te-shanti-3.pcm"
+   },
+   {
+    "text": "సరే అండీ.",
+    "file": "te-shanti-ack-1.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "అలాగే అండీ.",
+    "file": "te-shanti-ack-2.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "సరేనండీ, చేస్తాను.",
+    "file": "te-shanti-ack-3.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "చూస్తాను అండీ.",
+    "file": "te-shanti-look-1.pcm",
+    "group": "look"
+   },
+   {
+    "text": "ఒక్క నిమిషం అండీ, చూస్తాను.",
+    "file": "te-shanti-look-2.pcm",
+    "group": "look"
+   },
+   {
+    "text": "చూసి చెప్తాను అండీ.",
+    "file": "te-shanti-look-3.pcm",
+    "group": "look"
    }
   ]
  },
@@ -255,6 +663,36 @@
    {
     "text": "ఒక్క క్షణం అండీ, చూస్తాను.",
     "file": "te-charan-3.pcm"
+   },
+   {
+    "text": "సరే అండీ.",
+    "file": "te-charan-ack-1.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "అలాగే అండీ.",
+    "file": "te-charan-ack-2.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "సరేనండీ, చేస్తాను.",
+    "file": "te-charan-ack-3.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "చూస్తాను అండీ.",
+    "file": "te-charan-look-1.pcm",
+    "group": "look"
+   },
+   {
+    "text": "ఒక్క నిమిషం అండీ, చూస్తాను.",
+    "file": "te-charan-look-2.pcm",
+    "group": "look"
+   },
+   {
+    "text": "చూసి చెప్తాను అండీ.",
+    "file": "te-charan-look-3.pcm",
+    "group": "look"
    }
   ]
  },
@@ -272,6 +710,36 @@
    {
     "text": "ఒక్క క్షణం అండీ, చూస్తాను.",
     "file": "te-pavan-3.pcm"
+   },
+   {
+    "text": "సరే అండీ.",
+    "file": "te-pavan-ack-1.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "అలాగే అండీ.",
+    "file": "te-pavan-ack-2.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "సరేనండీ, చేస్తాను.",
+    "file": "te-pavan-ack-3.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "చూస్తాను అండీ.",
+    "file": "te-pavan-look-1.pcm",
+    "group": "look"
+   },
+   {
+    "text": "ఒక్క నిమిషం అండీ, చూస్తాను.",
+    "file": "te-pavan-look-2.pcm",
+    "group": "look"
+   },
+   {
+    "text": "చూసి చెప్తాను అండీ.",
+    "file": "te-pavan-look-3.pcm",
+    "group": "look"
    }
   ]
  },
@@ -289,6 +757,36 @@
    {
     "text": "ఒక్క క్షణం అండీ, చూస్తాను.",
     "file": "te-vikram-3.pcm"
+   },
+   {
+    "text": "సరే అండీ.",
+    "file": "te-vikram-ack-1.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "అలాగే అండీ.",
+    "file": "te-vikram-ack-2.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "సరేనండీ, చేస్తాను.",
+    "file": "te-vikram-ack-3.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "చూస్తాను అండీ.",
+    "file": "te-vikram-look-1.pcm",
+    "group": "look"
+   },
+   {
+    "text": "ఒక్క నిమిషం అండీ, చూస్తాను.",
+    "file": "te-vikram-look-2.pcm",
+    "group": "look"
+   },
+   {
+    "text": "చూసి చెప్తాను అండీ.",
+    "file": "te-vikram-look-3.pcm",
+    "group": "look"
    }
   ]
  },
@@ -310,6 +808,36 @@
    {
     "text": "Just a moment.",
     "file": "en-skylar-4.pcm"
+   },
+   {
+    "text": "Sure.",
+    "file": "en-skylar-ack-1.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "Okay, on it.",
+    "file": "en-skylar-ack-2.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "Alright.",
+    "file": "en-skylar-ack-3.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "Let me check.",
+    "file": "en-skylar-look-1.pcm",
+    "group": "look"
+   },
+   {
+    "text": "Let me have a look.",
+    "file": "en-skylar-look-2.pcm",
+    "group": "look"
+   },
+   {
+    "text": "One moment, checking.",
+    "file": "en-skylar-look-3.pcm",
+    "group": "look"
    }
   ]
  },
@@ -331,6 +859,36 @@
    {
     "text": "Just a moment.",
     "file": "en-gemma-4.pcm"
+   },
+   {
+    "text": "Sure.",
+    "file": "en-gemma-ack-1.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "Okay, on it.",
+    "file": "en-gemma-ack-2.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "Alright.",
+    "file": "en-gemma-ack-3.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "Let me check.",
+    "file": "en-gemma-look-1.pcm",
+    "group": "look"
+   },
+   {
+    "text": "Let me have a look.",
+    "file": "en-gemma-look-2.pcm",
+    "group": "look"
+   },
+   {
+    "text": "One moment, checking.",
+    "file": "en-gemma-look-3.pcm",
+    "group": "look"
    }
   ]
  },
@@ -352,6 +910,36 @@
    {
     "text": "Just a moment.",
     "file": "en-jacqueline-4.pcm"
+   },
+   {
+    "text": "Sure.",
+    "file": "en-jacqueline-ack-1.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "Okay, on it.",
+    "file": "en-jacqueline-ack-2.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "Alright.",
+    "file": "en-jacqueline-ack-3.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "Let me check.",
+    "file": "en-jacqueline-look-1.pcm",
+    "group": "look"
+   },
+   {
+    "text": "Let me have a look.",
+    "file": "en-jacqueline-look-2.pcm",
+    "group": "look"
+   },
+   {
+    "text": "One moment, checking.",
+    "file": "en-jacqueline-look-3.pcm",
+    "group": "look"
    }
   ]
  },
@@ -373,6 +961,36 @@
    {
     "text": "Just a moment.",
     "file": "en-katie-4.pcm"
+   },
+   {
+    "text": "Sure.",
+    "file": "en-katie-ack-1.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "Okay, on it.",
+    "file": "en-katie-ack-2.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "Alright.",
+    "file": "en-katie-ack-3.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "Let me check.",
+    "file": "en-katie-look-1.pcm",
+    "group": "look"
+   },
+   {
+    "text": "Let me have a look.",
+    "file": "en-katie-look-2.pcm",
+    "group": "look"
+   },
+   {
+    "text": "One moment, checking.",
+    "file": "en-katie-look-3.pcm",
+    "group": "look"
    }
   ]
  },
@@ -394,6 +1012,36 @@
    {
     "text": "Just a moment.",
     "file": "en-daniel-4.pcm"
+   },
+   {
+    "text": "Sure.",
+    "file": "en-daniel-ack-1.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "Okay, on it.",
+    "file": "en-daniel-ack-2.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "Alright.",
+    "file": "en-daniel-ack-3.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "Let me check.",
+    "file": "en-daniel-look-1.pcm",
+    "group": "look"
+   },
+   {
+    "text": "Let me have a look.",
+    "file": "en-daniel-look-2.pcm",
+    "group": "look"
+   },
+   {
+    "text": "One moment, checking.",
+    "file": "en-daniel-look-3.pcm",
+    "group": "look"
    }
   ]
  },
@@ -415,6 +1063,36 @@
    {
     "text": "Just a moment.",
     "file": "en-parker-4.pcm"
+   },
+   {
+    "text": "Sure.",
+    "file": "en-parker-ack-1.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "Okay, on it.",
+    "file": "en-parker-ack-2.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "Alright.",
+    "file": "en-parker-ack-3.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "Let me check.",
+    "file": "en-parker-look-1.pcm",
+    "group": "look"
+   },
+   {
+    "text": "Let me have a look.",
+    "file": "en-parker-look-2.pcm",
+    "group": "look"
+   },
+   {
+    "text": "One moment, checking.",
+    "file": "en-parker-look-3.pcm",
+    "group": "look"
    }
   ]
  },
@@ -436,6 +1114,36 @@
    {
     "text": "Just a moment.",
     "file": "en-archie-4.pcm"
+   },
+   {
+    "text": "Sure.",
+    "file": "en-archie-ack-1.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "Okay, on it.",
+    "file": "en-archie-ack-2.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "Alright.",
+    "file": "en-archie-ack-3.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "Let me check.",
+    "file": "en-archie-look-1.pcm",
+    "group": "look"
+   },
+   {
+    "text": "Let me have a look.",
+    "file": "en-archie-look-2.pcm",
+    "group": "look"
+   },
+   {
+    "text": "One moment, checking.",
+    "file": "en-archie-look-3.pcm",
+    "group": "look"
    }
   ]
  },
@@ -457,6 +1165,36 @@
    {
     "text": "Just a moment.",
     "file": "en-jameson-4.pcm"
+   },
+   {
+    "text": "Sure.",
+    "file": "en-jameson-ack-1.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "Okay, on it.",
+    "file": "en-jameson-ack-2.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "Alright.",
+    "file": "en-jameson-ack-3.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "Let me check.",
+    "file": "en-jameson-look-1.pcm",
+    "group": "look"
+   },
+   {
+    "text": "Let me have a look.",
+    "file": "en-jameson-look-2.pcm",
+    "group": "look"
+   },
+   {
+    "text": "One moment, checking.",
+    "file": "en-jameson-look-3.pcm",
+    "group": "look"
    }
   ]
  },
@@ -478,6 +1216,36 @@
    {
     "text": "Just a moment.",
     "file": "en-carson-4.pcm"
+   },
+   {
+    "text": "Sure.",
+    "file": "en-carson-ack-1.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "Okay, on it.",
+    "file": "en-carson-ack-2.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "Alright.",
+    "file": "en-carson-ack-3.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "Let me check.",
+    "file": "en-carson-look-1.pcm",
+    "group": "look"
+   },
+   {
+    "text": "Let me have a look.",
+    "file": "en-carson-look-2.pcm",
+    "group": "look"
+   },
+   {
+    "text": "One moment, checking.",
+    "file": "en-carson-look-3.pcm",
+    "group": "look"
    }
   ]
  },
@@ -495,6 +1263,36 @@
    {
     "text": "हाँ जी, अभी देखती हूँ।",
     "file": "hi-riva-3.pcm"
+   },
+   {
+    "text": "ठीक है जी।",
+    "file": "hi-riva-ack-1.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "जी, ज़रूर।",
+    "file": "hi-riva-ack-2.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "जी, बिल्कुल।",
+    "file": "hi-riva-ack-3.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "एक मिनट जी, देखते हैं।",
+    "file": "hi-riva-look-1.pcm",
+    "group": "look"
+   },
+   {
+    "text": "ज़रा देखते हैं जी।",
+    "file": "hi-riva-look-2.pcm",
+    "group": "look"
+   },
+   {
+    "text": "एक सेकंड, चेक करते हैं।",
+    "file": "hi-riva-look-3.pcm",
+    "group": "look"
    }
   ]
  },
@@ -512,6 +1310,36 @@
    {
     "text": "हाँ जी, अभी देखती हूँ।",
     "file": "hi-siya-3.pcm"
+   },
+   {
+    "text": "ठीक है जी।",
+    "file": "hi-siya-ack-1.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "जी, ज़रूर।",
+    "file": "hi-siya-ack-2.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "जी, बिल्कुल।",
+    "file": "hi-siya-ack-3.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "एक मिनट जी, देखते हैं।",
+    "file": "hi-siya-look-1.pcm",
+    "group": "look"
+   },
+   {
+    "text": "ज़रा देखते हैं जी।",
+    "file": "hi-siya-look-2.pcm",
+    "group": "look"
+   },
+   {
+    "text": "एक सेकंड, चेक करते हैं।",
+    "file": "hi-siya-look-3.pcm",
+    "group": "look"
    }
   ]
  },
@@ -529,6 +1357,36 @@
    {
     "text": "हाँ जी, अभी देखती हूँ।",
     "file": "hi-sana-3.pcm"
+   },
+   {
+    "text": "ठीक है जी।",
+    "file": "hi-sana-ack-1.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "जी, ज़रूर।",
+    "file": "hi-sana-ack-2.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "जी, बिल्कुल।",
+    "file": "hi-sana-ack-3.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "एक मिनट जी, देखते हैं।",
+    "file": "hi-sana-look-1.pcm",
+    "group": "look"
+   },
+   {
+    "text": "ज़रा देखते हैं जी।",
+    "file": "hi-sana-look-2.pcm",
+    "group": "look"
+   },
+   {
+    "text": "एक सेकंड, चेक करते हैं।",
+    "file": "hi-sana-look-3.pcm",
+    "group": "look"
    }
   ]
  },
@@ -546,6 +1404,36 @@
    {
     "text": "हाँ जी, अभी देखता हूँ।",
     "file": "hi-rohan-3.pcm"
+   },
+   {
+    "text": "ठीक है जी।",
+    "file": "hi-rohan-ack-1.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "जी, ज़रूर।",
+    "file": "hi-rohan-ack-2.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "जी, बिल्कुल।",
+    "file": "hi-rohan-ack-3.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "एक मिनट जी, देखते हैं।",
+    "file": "hi-rohan-look-1.pcm",
+    "group": "look"
+   },
+   {
+    "text": "ज़रा देखते हैं जी।",
+    "file": "hi-rohan-look-2.pcm",
+    "group": "look"
+   },
+   {
+    "text": "एक सेकंड, चेक करते हैं।",
+    "file": "hi-rohan-look-3.pcm",
+    "group": "look"
    }
   ]
  },
@@ -563,6 +1451,36 @@
    {
     "text": "हाँ जी, अभी देखता हूँ।",
     "file": "hi-anuj-3.pcm"
+   },
+   {
+    "text": "ठीक है जी।",
+    "file": "hi-anuj-ack-1.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "जी, ज़रूर।",
+    "file": "hi-anuj-ack-2.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "जी, बिल्कुल।",
+    "file": "hi-anuj-ack-3.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "एक मिनट जी, देखते हैं।",
+    "file": "hi-anuj-look-1.pcm",
+    "group": "look"
+   },
+   {
+    "text": "ज़रा देखते हैं जी।",
+    "file": "hi-anuj-look-2.pcm",
+    "group": "look"
+   },
+   {
+    "text": "एक सेकंड, चेक करते हैं।",
+    "file": "hi-anuj-look-3.pcm",
+    "group": "look"
    }
   ]
  },
@@ -580,6 +1498,36 @@
    {
     "text": "हाँ जी, अभी देखता हूँ।",
     "file": "hi-sagar-3.pcm"
+   },
+   {
+    "text": "ठीक है जी।",
+    "file": "hi-sagar-ack-1.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "जी, ज़रूर।",
+    "file": "hi-sagar-ack-2.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "जी, बिल्कुल।",
+    "file": "hi-sagar-ack-3.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "एक मिनट जी, देखते हैं।",
+    "file": "hi-sagar-look-1.pcm",
+    "group": "look"
+   },
+   {
+    "text": "ज़रा देखते हैं जी।",
+    "file": "hi-sagar-look-2.pcm",
+    "group": "look"
+   },
+   {
+    "text": "एक सेकंड, चेक करते हैं।",
+    "file": "hi-sagar-look-3.pcm",
+    "group": "look"
    }
   ]
  },
@@ -597,6 +1545,36 @@
    {
     "text": "हाँ जी, अभी देखता हूँ।",
     "file": "hi-atharv-3.pcm"
+   },
+   {
+    "text": "ठीक है जी।",
+    "file": "hi-atharv-ack-1.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "जी, ज़रूर।",
+    "file": "hi-atharv-ack-2.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "जी, बिल्कुल।",
+    "file": "hi-atharv-ack-3.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "एक मिनट जी, देखते हैं।",
+    "file": "hi-atharv-look-1.pcm",
+    "group": "look"
+   },
+   {
+    "text": "ज़रा देखते हैं जी।",
+    "file": "hi-atharv-look-2.pcm",
+    "group": "look"
+   },
+   {
+    "text": "एक सेकंड, चेक करते हैं।",
+    "file": "hi-atharv-look-3.pcm",
+    "group": "look"
    }
   ]
  },
@@ -614,6 +1592,36 @@
    {
     "text": "हाँ जी, अभी देखता हूँ।",
     "file": "hi-dev-3.pcm"
+   },
+   {
+    "text": "ठीक है जी।",
+    "file": "hi-dev-ack-1.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "जी, ज़रूर।",
+    "file": "hi-dev-ack-2.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "जी, बिल्कुल।",
+    "file": "hi-dev-ack-3.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "एक मिनट जी, देखते हैं।",
+    "file": "hi-dev-look-1.pcm",
+    "group": "look"
+   },
+   {
+    "text": "ज़रा देखते हैं जी।",
+    "file": "hi-dev-look-2.pcm",
+    "group": "look"
+   },
+   {
+    "text": "एक सेकंड, चेक करते हैं।",
+    "file": "hi-dev-look-3.pcm",
+    "group": "look"
    }
   ]
  },
@@ -631,6 +1639,36 @@
    {
     "text": "हाँ जी, अभी देखता हूँ।",
     "file": "hi-rehan-3.pcm"
+   },
+   {
+    "text": "ठीक है जी।",
+    "file": "hi-rehan-ack-1.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "जी, ज़रूर।",
+    "file": "hi-rehan-ack-2.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "जी, बिल्कुल।",
+    "file": "hi-rehan-ack-3.pcm",
+    "group": "ack"
+   },
+   {
+    "text": "एक मिनट जी, देखते हैं।",
+    "file": "hi-rehan-look-1.pcm",
+    "group": "look"
+   },
+   {
+    "text": "ज़रा देखते हैं जी।",
+    "file": "hi-rehan-look-2.pcm",
+    "group": "look"
+   },
+   {
+    "text": "एक सेकंड, चेक करते हैं।",
+    "file": "hi-rehan-look-3.pcm",
+    "group": "look"
    }
   ]
  },

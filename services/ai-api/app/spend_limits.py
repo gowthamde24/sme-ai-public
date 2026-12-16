@@ -1,5 +1,6 @@
 """What one free workspace may spend on paid speech in a day (9 Dec 2026, for the opening of sign-up). Claude has its own allowance in the database; speech has these two daily limits:
 
+  BROWSER_VOICE_PAYER_DAY_SECONDS  Live talk and voice typing for a workspace that has topped up and has money left (0: the free day). Needs BROWSER_VOICE_FREE_DAY_SECONDS.
   BROWSER_VOICE_FREE_DAY_SECONDS   Live talk and voice typing: a shorter talking day for a workspace on a free plan (0: the same day as everyone, BROWSER_VOICE_DAY_SECONDS)
   SPEND_LIMIT_PLANS                the plan ids that count as free (comma separated; empty: every plan). Plan names are data, never in the code (scripts/plans_check.py)
   VOICE_PREVIEW_DAY_RENDERS        "Hear it" beside each voice: new renders a day per workspace (0: no daily limit)
@@ -38,4 +39,11 @@ def apply_talk_day(runtime: Any, ctx: Any) -> None:
             free = runtime.repository.get_plan(ctx.principal.token, ctx.tenant.id).plan in bv.limited_plans
         except Exception as err:  # noqa: BLE001
             log.warning("talk_day_plan_unread tenant=%s error=%s", ctx.tenant.id, err.__class__.__name__)
-    bv.ledger.set_day_seconds(ctx.tenant.id, bv.free_day_seconds if free else None)
+    day = bv.free_day_seconds if free else None
+    if free and bv.payer_day_seconds:
+        try:
+            if runtime.today.is_payer(ctx.principal.token, ctx.tenant.id):
+                day = bv.payer_day_seconds   # a workspace with a top-up and money left talks longer (14 Dec 2026)
+        except Exception as err:  # noqa: BLE001
+            log.warning("talk_day_payer_unread tenant=%s error=%s", ctx.tenant.id, err.__class__.__name__)
+    bv.ledger.set_day_seconds(ctx.tenant.id, day)

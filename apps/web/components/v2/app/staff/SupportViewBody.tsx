@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { BackLink } from "./OverviewParts";
 import { GoodwillCredit } from "./GoodwillCredit";
 import { PauseResume } from "./PauseResume";
@@ -42,6 +43,8 @@ export function SupportViewBody({ view, keep, tenantId, accessId, role }: { view
           {view.business.status === "paused" ? <span className="sc-note-inline">{SUP.supportViewPaused}</span> : null}
           <PauseResume tenantId={tenantId} name={view.business.name} paused={view.business.status === "paused"} />
           {role === "owner" ? <GoodwillCredit tenantId={tenantId} name={view.business.name} /> : null}
+          {/* the Money panel (statement, invoices, take back credits; 13 Dec 2026) */}
+          <Link className="sc-btn" href={`/staff/businesses/${tenantId}/money?name=${encodeURIComponent(view.business.name)}`} prefetch={false} data-part="money-link">Money</Link>
         </div>
       ) : null}
       <div className="sc-kps sc-tiles" data-part="numbers">
@@ -56,8 +59,8 @@ export function SupportViewBody({ view, keep, tenantId, accessId, role }: { view
         <section className="sc-card" aria-labelledby="sc-setup-h">
           <div className="sc-ch"><h3 id="sc-setup-h">Setup</h3></div>
           <ul className="sc-list">
-            <li className="sc-li"><span>Business name</span><b>{view.setup.businessName}</b></li>
-            <li className="sc-li"><span>Phone number</span><b>{orDash(view.setup.phoneNumber)}</b></li>
+            <li className="sc-li"><span>Business name saved</span><b>{yes(view.setup.nameSaved)}</b></li>
+            <li className="sc-li"><span>Phone number saved</span><b>{yes(view.setup.phoneSaved)}</b></li>
             <li className="sc-li"><span>Voice saved</span><b>{yes(view.setup.voiceSaved)}</b></li>
             <li className="sc-li"><span>Rules saved</span><b>{yes(view.setup.rulesSaved)}</b></li>
             <li className="sc-li"><span>WhatsApp</span><b>{view.whatsapp.connected ? `Connected${view.whatsapp.displayPhone ? ` · ${view.whatsapp.displayPhone}` : ""}` : "Not connected"}</b></li>

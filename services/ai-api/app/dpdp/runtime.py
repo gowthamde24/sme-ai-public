@@ -5,6 +5,7 @@ from __future__ import annotations
 import uuid
 from dataclasses import dataclass, field
 
+from app.dpdp.ad_lead import AdLeadSender
 from app.dpdp.captcha import CaptchaVerifier, NoCaptcha
 from app.dpdp.repository import DpdpRepository
 from app.errors import ApiError
@@ -28,6 +29,7 @@ class DpdpRuntime:
     # the check behind `POST /v1/public/turnstile/verify` (the web's sign-in after failures). A Turnstile token is single use, so one token goes to ONE place: a form's token goes to the form's own route (`captcha` above),
     # which is the only check a direct post cannot skip.
     checker: CaptchaVerifier = field(default_factory=NoCaptcha)
+    ad_lead: AdLeadSender | None = None   # META_CAPI_LEAD (off): the early-access form's "Lead" event, only for a visitor who agreed
     by_check: SlidingWindow = field(default_factory=lambda: SlidingWindow(CHECKS_PER_MINUTE, 60.0))
     by_address: SlidingWindow = field(default_factory=lambda: SlidingWindow(PER_ADDRESS_PER_HOUR, 3600.0))
     by_contact: SlidingWindow = field(default_factory=lambda: SlidingWindow(PER_CONTACT_PER_HOUR, 3600.0))

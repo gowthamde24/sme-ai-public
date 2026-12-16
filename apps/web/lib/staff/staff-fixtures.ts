@@ -8,7 +8,7 @@ const MIN = 60_000;
 const at = (now: Date, minutesAgo: number): string => new Date(now.getTime() - minutesAgo * MIN).toISOString();
 const paise = (rupees: number): number => rupees * 100;
 
-export const MOCK_NAMES: Record<StaffRole, string> = { owner: "Gowtham", support: "Anu S.", finance: "Priya R." };
+export const MOCK_NAMES: Record<StaffRole, string> = { owner: "Gowtham", support: "Anu S.", finance: "Priya R.", viewer: "Ravi K." };
 
 const ID = (n: number): string => `00000000-0000-4000-8000-00000000000${n}`;
 export const MOCK_BUSINESSES = [
@@ -53,7 +53,7 @@ const PROVIDERS = [
 ] as const;
 
 export function overviewJson(role: StaffRole, now: Date = new Date()): Record<string, unknown> {
-  const money = role !== "support";
+  const money = role !== "support" && role !== "viewer";
   return {
     generated_at: now.toISOString(),
     role,
@@ -116,7 +116,7 @@ export function supportViewJson(tenantId: string, now: Date = new Date(), st: Mo
   if (!b) return null;
   return {
     business: businessWith(b, now, st),
-    setup: { business_name: b.name, phone_number: "+•• ••••• ••210", voice_saved: b.status !== "not_live", rules_saved: b.status === "live" || b.status === "paused" },
+    setup: { business_name: true, phone_number: true, voice_saved: b.status !== "not_live", rules_saved: b.status === "live" || b.status === "paused" },
     phone_numbers: [{ number: "+•• ••••• ••210", label: "Shop line", inbound_on: b.status === "live" }],
     whatsapp: { connected: b.status !== "not_live", status: b.status === "not_live" ? "not_connected" : "connected", display_phone: b.status === "not_live" ? null : "+•• ••••• ••514", connected_at: b.status === "not_live" ? null : at(now, 60 * 24 * 20) },
     numbers_30d: { calls: 412, call_minutes: 1180, messages_sent: 960, leads: 87, quotes: 31, visits: 12 },
@@ -143,10 +143,8 @@ export interface MockState {
   paused: string[];
   /** Paise credited per tenant in this mock session (the 30-day limit). */
   credited: Record<string, number>;
-  /** Until this time (ms) a fresh authenticator code counts. */
-  fresh: number;
 }
-export const EMPTY_MOCK: MockState = { tickets: {}, paused: [], credited: {}, fresh: 0 };
+export const EMPTY_MOCK: MockState = { tickets: {}, paused: [], credited: {} };
 
 export const ticketId = (i: number): string => `10000000-0000-4000-8000-00000000000${i}`;
 export const ticketIndex = (id: string): number | null => {

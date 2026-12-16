@@ -49,13 +49,13 @@ export function ReportView({ title = null, data, labels, lang, catalogue = true,
       <header>
         <h1 className={pageH1}>{title ?? word(labels, "report.title", "This week")}</h1>
         <p className="text-lg font-semibold">{rangeText}</p>
-        <p className={mutedText}>{word(labels, "report.intro", "What happened in your shop this week, Monday to Sunday, from the records you and {assistant} keep.")}</p>
+        <p className={mutedText}>{word(labels, "report.intro", "What happened in your business this week, Monday to Sunday, from the records you and {assistant} keep.")}</p>
       </header>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <section aria-labelledby="rp-visits" className={surface}>
           <h2 id="rp-visits" className={h2}>
-            {word(labels, "report.visits.title", "Store visits")}
+            {word(labels, "report.visits.title", "Visits")}
           </h2>
           {data.visits === "error" ? (
             <Unreadable labels={labels} />
@@ -65,7 +65,7 @@ export function ReportView({ title = null, data, labels, lang, catalogue = true,
             <>
               <ul className="mt-4 flex flex-col gap-4">
                 <BarRow label={word(labels, "report.visits.booked", "Booked")} value={data.visits.booked} max={data.visits.booked} />
-                <BarRow label={word(labels, "report.visits.arrived", "Came to the shop")} value={data.visits.arrived} max={data.visits.booked} tone="green" />
+                <BarRow label={word(labels, "report.visits.arrived", "Came in")} value={data.visits.arrived} max={data.visits.booked} tone="green" />
                 <BarRow label={word(labels, "report.visits.bought", "Bought")} value={data.visits.bought} max={data.visits.booked} tone="green" />
                 <BarRow label={word(labels, "report.visits.noshow", "Did not come")} value={data.visits.noShow} max={data.visits.booked} tone="amber" />
                 <BarRow label={word(labels, "report.visits.cancelled", "Cancelled")} value={data.visits.cancelled} max={data.visits.booked + data.visits.cancelled} tone="muted" />

@@ -177,6 +177,14 @@ class Runtime:
     credits: Any = None
     # admin console (Stack19 staff only, 13 Nov 2026): None unless ADMIN_CONSOLE is on
     admin: Any = None
+    # the console's buttons and analysis (app/admin/plus.py; ADMIN_ACTIONS, ADMIN_ANALYSIS)
+    admin_plus: Any = None
+    admin_actions: bool = False
+    # the launch switch (14 Dec 2026): the public read, the owner's status and button (app/launch)
+    launch: Any = None
+    # the sign-up ticket (15 Dec 2026): what a sign-up hook asks for
+    signup_ticket: Any = None
+    admin_analysis: bool = False
     # the billing webhook's own sign-in (PrincipalSession); None unless configured
     billing_webhook: Any = None
     # the per-provider usage ledger (admin console, 13 Nov 2026): app.ops.usage.UsageRecorder;
@@ -185,6 +193,7 @@ class Runtime:
     # "My assistant": Not live / In training / Live and the Go live / Pause button
     assistant_status: Any = None
     numbers: Any = None   # the number picker's service; None: its routes answer 503
+    number_listing: Any = None   # reads a workspace's own numbers: no picker, no VoiceLink login
     sell_lists: Any = None   # WHAT_YOU_SELL_LISTS: the lists' repository; None: 404
     employees: Any = None   # EMPLOYEES: the repository; None: 404
     send_on_request: Any = None   # SEND_ON_REQUEST: the repository; None: 404
@@ -193,6 +202,8 @@ class Runtime:
     outgoing: Any = None   # EMPLOYEES: the call-list service; None = off
     wa_providers: Any = None   # WA_PROVIDERS: the ProviderService; None = off
     signup_bounces: Any = None   # SIGNUP_BOUNCES: the BounceService; None = off
+    notices: Any = None   # the notice board: staff-written banners (always built)
+    support_visits: Any = None   # support asks the Owner for a visit (always built)
     # job DM: outcomes of calls and WhatsApp follow-ups (positive, negative, unclear)
     outcomes: OutcomesRepository | None = None
     # job DM: the AI assistant's settings per workspace (Settings > AI assistant)
@@ -264,6 +275,8 @@ class Runtime:
     # "Have us set it up" (app/support_requests.SupportRequests)
     # None: SUPPORT_REQUESTS=off, every route answers 404
     support_requests: Any = None
+    # "Get help" (app/support_requests/help.py); None: HELP_TICKETS=off, every route answers 404
+    help_tickets: Any = None
     # Google Contacts, one read for the Files import (app/google_contacts.GoogleContactsService)
     # None: GOOGLE_CONTACTS_IMPORT=off or something it needs is missing, every route answers 404
     google_contacts: Any = None

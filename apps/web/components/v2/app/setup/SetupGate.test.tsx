@@ -72,7 +72,7 @@ describe("the order of the steps and what each saves", () => {
     const act = actions();
     gate(fresh(), act);
     next();
-    expect(title()).toBe("When is the shop open?");
+    expect(title()).toBe("When are you open?");
     expect(screen.getAllByText("Step 2 of 4").length).toBeGreaterThan(0);
     // the usual saree-shop hours are filled in: Monday to Saturday, 10:00 to 20:30, 30 minutes, 2 at once; Sunday is off
     for (const d of ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]) expect(screen.getByRole("checkbox", { name: new RegExp(d) })).toBeChecked();
@@ -104,7 +104,7 @@ describe("the order of the steps and what each saves", () => {
     const card = document.querySelector('[data-setup="checklist"]') as HTMLElement;
     expect(card).toHaveTextContent("2 of 3 done");
     expect(within(card).getByRole("button", { name: /Add your first saree/ })).toHaveTextContent("To do");
-    expect(within(card).getByRole("button", { name: /Set the shop hours/ })).toHaveTextContent("Done");
+    expect(within(card).getByRole("button", { name: /Set your opening hours/ })).toHaveTextContent("Done");
   });
   it("Back goes to the step before, and the first step has no Back", () => {
     gate(fresh());

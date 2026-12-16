@@ -18,7 +18,7 @@ const KIND_WORD: Readonly<Record<string, string>> = { quote: "today.kind.quote",
 const PROBLEM_WORD: Readonly<Record<RecorderProblem, string>> = { denied: "ask.mic.denied", nomic: "ask.voice.nomic", short: "ask.voice.short", unsupported: "ask.mic.failed", failed: "ask.mic.failed" };
 /** What a failed answer says, by the code the route gave (typed and spoken questions share the first six). */
 export const ERROR_WORD: Readonly<Record<string, string>> = {
-  ai_paused_until: "ask.err.cost", run_limit_reached: "ask.err.limit", forbidden: "ask.err.role", agents_disabled: "office.switchedoff", model_busy: "ask.err.busy", model_not_configured: "ask.err.notset",
+  ai_paused_until: "ask.err.cost", ai_paused_payer: "ask.err.payer", run_limit_reached: "ask.err.limit", forbidden: "ask.err.role", agents_disabled: "office.switchedoff", model_busy: "ask.err.busy", model_not_configured: "ask.err.notset",
   voice_too_long: "ask.voice.toolong", voice_too_short: "ask.voice.short", voice_no_speech: "ask.mic.silent", voice_unavailable: "ask.voice.err.unavailable", voice_failed: "ask.voice.err.failed", network: "ask.voice.err.network",
 };
 

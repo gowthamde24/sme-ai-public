@@ -29,9 +29,9 @@ afterEach(cleanup);
 describe("the Visits page: a day", () => {
   it("has the title, the two tabs, and the day with its weekday and date", async () => {
     await show();
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Store visits");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Visits");
     expect(screen.getByRole("link", { name: "Day" })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("link", { name: "Store hours" })).toHaveAttribute("href", `${BASE}/visits?view=hours`);
+    expect(screen.getByRole("link", { name: "Opening hours" })).toHaveAttribute("href", `${BASE}/visits?view=hours`);
     expect(screen.getByRole("heading", { name: "Wednesday, 14 October 2026" })).toBeInTheDocument();
   });
   it("moves to the previous and the next day, and back to today", async () => {
@@ -90,7 +90,7 @@ describe("the Visits page: free times", () => {
   });
   it("a closed day says why; a day with every time taken says so", async () => {
     await show({ slots: { ...slotsJson(TODAY), open: false, reason: "closed_date", slots: [] } });
-    expect(within(document.querySelector('[data-part="free-times"]') as HTMLElement).getByText("The shop is closed on this date.")).toBeInTheDocument();
+    expect(within(document.querySelector('[data-part="free-times"]') as HTMLElement).getByText("Closed on this date.")).toBeInTheDocument();
     cleanup();
     await show({ slots: { ...slotsJson(TODAY), slots: slotsJson(TODAY).slots.map((s) => ({ ...s, free: 0 })) } });
     expect(within(document.querySelector('[data-part="free-times"]') as HTMLElement).getByText("Every time left on this day is taken.")).toBeInTheDocument();
@@ -133,8 +133,8 @@ describe("the Visits page: who sees what", () => {
 describe("the Visits page: the store hours tab", () => {
   it("shows the hours for the Owner to change", async () => {
     await show({ view: "hours" });
-    expect(screen.getByRole("link", { name: "Store hours" })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("heading", { name: "Shop opening hours" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Opening hours" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("heading", { name: "Opening hours" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save the hours" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Book a visit" })).toBeNull();
   });
@@ -163,11 +163,11 @@ describe("the Visits page: the phone", () => {
   });
 });
 
-describe("app v4: Store visits (owner, 6 Nov 2026)", () => {
-  it("has no second row of tabs: Store hours is a small link at the top right, and the day opens when it is picked (no Show button)", async () => {
+describe("app v4: Visits (owner, 6 Nov 2026)", () => {
+  it("has no second row of tabs: Opening hours is a small link at the top right, and the day opens when it is picked (no Show button)", async () => {
     await show({ v4: true });
-    expect(screen.queryByRole("navigation", { name: "Store visits" })).toBeNull();
-    expect(screen.getByRole("link", { name: "Store hours" })).toHaveAttribute("href", `${BASE}/visits?view=hours`);
+    expect(screen.queryByRole("navigation", { name: "Visits" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Opening hours" })).toHaveAttribute("href", `${BASE}/visits?view=hours`);
     expect(screen.queryByRole("button", { name: "Show" })).toBeNull();
     expect(document.querySelector("input#visits-date")).toHaveAttribute("type", "date");
   });

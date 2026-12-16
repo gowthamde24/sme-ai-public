@@ -5,6 +5,7 @@
   POST /v1/admin/access                                 ask to look at ONE business with a REASON (15 minutes); the shop owner sees it in their activity log
   GET  /v1/admin/businesses/{tenant_id}?access_id=      the support view (read-only, end-customer names and numbers masked)
   GET  /v1/admin/audit?tenant_id=&staff_id=&limit=&cursor=   the audit trail (owner only)
+  GET  /v1/admin/early-access-requests?limit=&cursor=   who asked for early access (owner, support; read only, no phone or e-mail; every read logged)
   GET/PUT /v1/tenants/{t}/support-access, POST .../approve   the SHOP OWNER's "Require my OK before support views my account" (default off)
 Refusals: 403 not_staff / second_factor_required / forbidden, 401 session_ended (sign in again), 403 access_required, 409 owner_ok_required, 422 reason_required.
 NOTE: no `from __future__ import annotations` here (request objects are attached at registration time)."""
@@ -22,6 +23,9 @@ from app.admin.service import (
     AccessOut,
     AccessRequiredError,
     AdminService,
+    AiLimitIn,
+    AiLimitOut,
+    AiWatchOut,
     AlertAckOut,
     AlertsOut,
     AssistantHoldIn,
@@ -36,6 +40,7 @@ from app.admin.service import (
     CreditNoteIn,
     CreditNoteOut,
     CreditNoteTooLargeError,
+    EarlyAccessOut,
     FailedPaymentsOut,
     GoodwillIn,
     GoodwillLimitError,
@@ -209,6 +214,18 @@ def assistant_resume(tenant_id: uuid.UUID, body: AssistantHoldIn, principal: Pri
     return _guard(lambda: _service(runtime).assistant_resume(principal.token, tenant_id, body))
 
 
+@router.get("/ai-watch", response_model=AiWatchOut)
+def ai_watch(principal: PrincipalDep, runtime: RuntimeDep) -> AiWatchOut:
+    """Owner and support. The workspaces that have used 80 percent or more of today's AI pause level, worst first (money and counts only)."""
+    return _guard(lambda: _service(runtime).ai_watch(principal.token))
+
+
+@router.put("/businesses/{tenant_id}/ai-limit", response_model=AiLimitOut)
+def ai_limit(tenant_id: uuid.UUID, body: AiLimitIn, principal: PrincipalDep, runtime: RuntimeDep) -> AiLimitOut:
+    """Owner and support. Sets this workspace's own AI day limit (whole rupees 0 to 500) or, with null, takes the override away. A reason in words is needed and the change is written to the staff log."""
+    return _guard(lambda: _service(runtime).ai_limit(principal.token, tenant_id, body))
+
+
 @router.post("/businesses/{tenant_id}/goodwill-credit", response_model=GoodwillOut, status_code=201)
 def goodwill_credit(tenant_id: uuid.UUID, body: GoodwillIn, principal: PrincipalDep, runtime: RuntimeDep) -> GoodwillOut:
     """Owner and finance only. Adds ₹1 to ₹1,000 (₹3,000 per business per 30 days) to the business's balance as a gesture. Needs: the amount typed twice (`confirm_paise`), a reason in words, a fresh authenticator code (403 `second_confirm_required`: ask for the code, refresh the session, send again), and an `idempotency_key` per click (a retry answers `replayed: true`). The shop owner sees "Stack19 added a goodwill credit to your balance" in their activity log."""
@@ -354,9 +371,22 @@ def webhook_failures(principal: PrincipalDep, runtime: RuntimeDep, limit: int = 
 
 
 @router.get("/contact-requests")
-def contact_requests(principal: PrincipalDep, runtime: RuntimeDep, limit: int = 50) -> dict[str, Any]:
-    """The "Talk to us" messages (owner and support staff; the read is written to the staff log)."""
+def contact_requests(principal: PrincipalDep, runtime: RuntimeDep, limit: int = 50, status: Annotated[Literal["all", "new", "replied", "closed"], Query()] = "all",
+                     before_at: Annotated[str | None, Query(max_length=40)] = None, before_id: Annotated[uuid.UUID | None, Query()] = None) -> dict[str, Any]:
+    """The "Talk to us" messages (owner and support staff; the read is written to the staff log). While ADMIN_ACTIONS is on: with id, status, preview, counts and the person who handled it (docs/contracts/admin-console-inbox.md)."""
+    if getattr(runtime, "admin_actions", False) and getattr(runtime, "admin_plus", None) is not None:
+        from app.admin.plus import page_marker
+
+        before = page_marker(before_at, str(before_id) if before_id else None)
+        return _guard(lambda: runtime.admin_plus.contact_inbox(principal.token, status, min(max(limit, 1), 200), before))
     return _guard(lambda: _service(runtime).contact_requests(principal.token, min(max(limit, 1), 200)))
+
+
+@router.get("/early-access-requests", response_model=EarlyAccessOut)
+def early_access_requests(principal: PrincipalDep, runtime: RuntimeDep, limit: Annotated[int, Query(ge=1, le=50)] = 50, cursor: Annotated[str | None, Query(max_length=400)] = None) -> EarlyAccessOut:
+    """The people who asked for early access on the public site (owner and support staff, second factor; every read is written to the staff log). Read only, newest first, 50 a page (`limit` 1 to 50, `cursor` from the last answer). Each entry: name, business type, town, language, date and whether
+    the hello e-mail went; counters by business type and by language over all entries. NEVER a phone number or e-mail address (they are in the hello inbox); no search on personal fields."""
+    return _guard(lambda: _service(runtime).early_access_requests(principal.token, limit, cursor))
 
 
 @router.get("/alerts", response_model=AlertsOut)

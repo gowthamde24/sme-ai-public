@@ -77,7 +77,13 @@ export interface AgentStatus {
   job: string;
   /** `target` is always on the wire (null when the event has no screen); optional here so screens written before it existed still compile. */
   last_event: { text: string; at: string; target?: Target | null } | null;
+  /** WHY a helper is off (C1's agents-switches.md, 14 Dec 2026): null when it is on, has no switch, or the API does not say yet */
+  why_off?: WhyOff;
 }
+/** `platform_off` the system's own switch; `not_open_for_workspace` the helper is not open for this workspace yet (turning the workspace switch on does not open it); `workspace_off` the workspace's own switch (first run); `helper_off` the Owner switched this helper off. */
+export const WHY_OFF = ["platform_off", "not_open_for_workspace", "workspace_off", "helper_off"] as const;
+export type WhyOff = (typeof WHY_OFF)[number] | null;
+export const whyOffOf = (v: unknown): WhyOff => ((WHY_OFF as readonly unknown[]).includes(v) ? (v as WhyOff) : null);
 
 type Rec = Record<string, unknown>;
 const isRecord = (v: unknown): v is Rec => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -248,7 +254,7 @@ export function parseAgentsStatus(json: unknown): AgentStatus[] {
         target: row.last_event.target === null || row.last_event.target === undefined ? null : parseTarget(row.last_event.target),
       };
     }
-    return { agent: AGENT_KEYS[i], state: row.state, job: text(row.job, "job"), last_event: last };
+    return { agent: AGENT_KEYS[i], state: row.state, job: text(row.job, "job"), last_event: last, why_off: whyOffOf(row.why_off) };
   });
 }
 

@@ -149,6 +149,9 @@ class Settings(BaseSettings):
     # Billing v2: the owner's final pricing of 13 Nov 2026
     # (docs-private/plans/billing-v2-final-pricing.md). On in staging, off in production.
     pricing_v2: bool = False
+    # Only pay per use is offered (owner, 11 Dec 2026): the other plans are left out of
+    # GET /v1/pricing and nobody new can take one. Existing plan rows keep working. Off by default.
+    pay_per_use_only: bool = False
     # opening sign-up (24 Nov 2026; docs/contracts/signup.md): the routes exist only when
     # SIGNUP_OPEN is on (off in production until the planner and the owner's gate). The
     # database's own switch (signup.settings.open) decides whether a credit is granted.
@@ -179,6 +182,19 @@ class Settings(BaseSettings):
     # staging proof only: the start answer carries the code; refused in production
     signup_fake_code_echo: bool = False
     admin_console: bool = False   # the staff console API (/v1/admin); staging only
+    # ADMIN_ACTIONS: the console's buttons (billing exempt, limits, archive, real-data door,
+    # two-step reset, early-access delete, staff); needs ADMIN_CONSOLE; off = 404
+    admin_actions: bool = False
+    # ADMIN_ANALYSIS: the console's analysis pages (sign-ups, funnel, usage per day, health,
+    # support numbers); needs ADMIN_CONSOLE; off = 404
+    admin_analysis: bool = False
+    # STAFF_NOTICES (worker): e-mail the staff owner(s) a count-only notice when a support
+    # request arrives or is close to its answer-by time (app/ops/staff_notices.py)
+    staff_notices: bool = False
+    # WELCOME_MAIL (worker): the founder welcome mail, once per person after the account
+    # setup is finished (English only; app/ops/welcome_mail.py). Off by default; the owner
+    # turns it on at launch.
+    welcome_mail: bool = False
     admin_environment: str = "production"   # "staging" or "production" (Overview tag)
     # C12: Razorpay Subscriptions in TEST mode only (rzp_test_ keys). The secrets come only from the
     # environment / Secret Manager.
@@ -204,6 +220,9 @@ class Settings(BaseSettings):
     billing_email_sender: str = "fake"
     # RECEIPT_EMAIL: the worker e-mails a receipt after each payment (off until go-live)
     receipt_email: bool = False
+    # SUPPORT_ASK_EMAIL: the worker e-mails the Owner once when support asks to look at the account
+    # (only a workspace that turned Require my OK on; off until the Owner switches it on)
+    support_ask_email: bool = False
     resend_api_key: SecretStr | None = None
     # The address app e-mails are sent from, and where a reply goes (addresses live in the
     # environment, never in code). Needed when the sender is "resend".
@@ -213,8 +232,23 @@ class Settings(BaseSettings):
     # the environment, never in code), and the captcha of the two public doors (none | turnstile)
     privacy_email: str | None = None
     hello_email: str | None = None
+    # STAFF_INBOX_EMAIL (worker): where the worker e-mails "a website message / a sign-up arrived"
+    # (a reference and kind only). Unset: HELLO_EMAIL. The public address on the site stays
+    # HELLO_EMAIL.
+    staff_inbox_email: str | None = None
     captcha_provider: str = "none"
     captcha_secret: SecretStr | None = None
+    # CAPTCHA_ALLOWED_HOSTS: the hostnames Cloudflare may report for a good token (the site
+    # the widget was shown on); a token from any other site is refused. Empty = no check.
+    captcha_allowed_hosts: str = ""
+    # The "Lead" event for Meta ads (docs/contracts/ad-measurement.md): off unless the switch, the
+    # dataset (pixel) id and the access token are all set. The test code sends the events to Events
+    # Manager's test view.
+    meta_capi_lead: bool = False
+    meta_capi_dataset_id: str | None = None
+    meta_capi_access_token: SecretStr | None = None
+    meta_capi_test_event_code: str | None = None
+    meta_capi_site_hosts: str = "stack19.com,www.stack19.com"   # the public site's names
     # Job AW (ADR 0068): the scheduler worker (`make dev-worker-local`). It signs in as ITS OWN
     # account, which the operator registered in the database (no workspace, no key of any kind).
     # The address and the password come from the environment only, are never logged, and are
@@ -437,6 +471,10 @@ class Settings(BaseSettings):
     whatsapp_embedded_version: str = "v5"
     # After "Connect WhatsApp" worked: our templates go to that account for review. False: off.
     whatsapp_auto_templates: bool = True
+    # A shop keeps the WhatsApp Business app on the same number
+    # (docs/contracts/whatsapp-coexistence.md).
+    # Off: Connect does not offer it, and Meta's echoes and account events are ignored.
+    whatsapp_coexistence: bool = False
     # CONFIRM_WITHOUT_AUTHENTICATOR (owner, 21 Nov 2026: no 2FA by default): a person without the
     # authenticator sends templates to WhatsApp only with confirm=true; off until the web sends it
     confirm_without_authenticator: bool = False
@@ -479,7 +517,9 @@ class Settings(BaseSettings):
     browser_voice_speculative: bool = True
     # Fillers only when the wait is real: after this many ms without answer audio;
     # never on small talk.
-    browser_voice_filler_after_ms: int = 800
+    # (owner, 14 Dec 2026: 1000, was 800; the same number is in browser_voice/limits.py
+    # and conversation/fillers.py)
+    browser_voice_filler_after_ms: int = 1000
     browser_voice_filler_on_casual: bool = False
     # The audio turn model (Indic Smart Turn, ONNX, BSD-2): off | shadow (measured and
     # recorded, changes nothing) | on (moves the text reading of "finished" by one step).
@@ -566,6 +606,8 @@ class Settings(BaseSettings):
     # docs/contracts/support-requests.md): off (default; the routes answer 404) | on.
     # Nothing is sent: it makes a ticket in the admin queue.
     support_requests: Literal["off", "on"] = "off"
+    # "Get help" (docs/contracts/help-tickets.md): off (default; the routes answer 404) | on
+    help_tickets: Literal["off", "on"] = "off"
     # The worker pulls IndiaMART leads by itself for every business that saved its OWN key
     # (app/lead_sources/indiamart_pull.py). Off by default: nothing is asked of IndiaMART and
     # nothing is read from Secret Manager.
@@ -596,6 +638,11 @@ class Settings(BaseSettings):
     # JOBS_GET_PAID: off (default) hides the "get paid" job templates (Get paid ships in v1.1).
     jobs: Literal["off", "on"] = "off"
     jobs_get_paid: Literal["off", "on"] = "off"
+    # Qualification (docs/contracts/qualification.md): a job's own questions (at most 8) and a
+    # rule that decides qualified, rejected or unclear BY CODE. False (default): the job page
+    # shows no questions and refuses them, a call asks nothing extra and stores no result.
+    # Needs JOBS. Production stays off until the planner turns it on.
+    qualification: bool = False
     # Commerce and notifications (docs/contracts/commerce-notify.md). Each switch is off by
     # default; production stays off until the owner's gate.
     #   COMMERCE      Shopify and WooCommerce orders, abandoned carts, catalogue (app/commerce)
@@ -660,6 +707,9 @@ class Settings(BaseSettings):
     # NUMBER_RENT (9 Dec 2026): the worker's monthly pass that takes the rent of a phone number
     # from the credits (the database has its own platform switch too). Off by default.
     number_rent: bool = False
+    # NUMBER_RENEWAL (16 Dec 2026): the worker tells an Owner once when mobile numbers are for
+    # sale again (the "Tell me" tick, app/numbers/stock_poll.py). Off by default.
+    number_renewal: bool = False
     # Buying the channel at VoiceLink for an extra line. OFF = the fake provider (nothing is
     # bought, nothing is called); ON needs the VoiceLink login, never without the planner.
     voicelink_channel_buy: bool = False
@@ -755,6 +805,8 @@ class Settings(BaseSettings):
     browser_voice_day_tts_chars: int = 12000
     # spend limits for free workspaces (app/spend_limits.py): 0 = none; opening sign-up needs both
     browser_voice_free_day_seconds: int = Field(default=0, ge=0)
+    # talking day of a workspace with a top-up and money left (14 Dec 2026); 0: the free day
+    browser_voice_payer_day_seconds: int = Field(default=0, ge=0)
     voice_preview_day_renders: int = Field(default=0, ge=0)
     spend_limit_exempt_tenants: str = ""
     # PUT /whatsapp/account (ids typed by hand): off; connecting asks Meta whose number it is

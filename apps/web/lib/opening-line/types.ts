@@ -97,4 +97,4 @@ export const MOCK_DEFAULTS: Record<CallLang, string> = {
 };
 
 /** What the assistant is, in each language, for {agent_role} in the preview (the call says it in the language it speaks). */
-export const SAMPLE_ROLE: Record<CallLang, string> = { en: "AI assistant", te: "AI అసిస్టెంట్", hi: "AI असिस्टेंट", kn: "AI ಅಸಿಸ್ಟೆಂಟ್", ta: "AI உதவியாளர்", ml: "AI അസിസ്റ്റന്റ്", mr: "AI असिस्टंट" };
+export const SAMPLE_ROLE: Record<CallLang, string> = { en: "AI assistant", te: "AI అసిస్టెంట్", hi: "AI असिस्टेंट", kn: "ಎಐ ಅಸಿಸ್ಟೆಂಟ್", ta: "AI உதவியாளர்", ml: "AI അസിസ്റ്റന്റ്", mr: "AI असिस्टंट" };

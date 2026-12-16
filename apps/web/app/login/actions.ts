@@ -7,6 +7,7 @@ import { authLang, formWords } from "@/i18n/auth";
 import { safeRedirectPath } from "@/lib/auth/redirect";
 import { clientIp } from "@/lib/auth/signup-limit";
 import { CHECK_AFTER, FAILS_COOKIE, FAILS_SECONDS } from "@/lib/auth/signin-fails";
+import { TOKEN_FIELD, authAllowed, authCaptcha, checkAuthToken } from "@/lib/security/auth-captcha";
 import { passesTurnstile, turnstileSiteKey } from "@/lib/security/turnstile";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -46,9 +47,13 @@ export async function signIn(
 
   const jar = await cookies();
   const fails = Math.min(Number.parseInt(jar.get(FAILS_COOKIE)?.value ?? "0", 10) || 0, 99);
-  const checking = turnstileSiteKey() !== null && fails >= CHECK_AFTER;
+  // AUTH_CAPTCHA: the box is on the form from the start and WE check its token (checkAuthToken); the check after failed tries is then not needed
+  const authKey = authCaptcha();
+  const checking = authKey === null && turnstileSiteKey() !== null && fails >= CHECK_AFTER;
   if (checking && !(await passesTurnstile(field(formData, "cf-turnstile-response"), clientIp(await headers())))) return { error: w["form.err.check"], check: true };
 
+  // the box did not pass (the widget did not load, or its token was bad or used): not a wrong password, so no failed try is counted
+  if (authKey && !authAllowed(await checkAuthToken(field(formData, TOKEN_FIELD), clientIp(await headers())), "login")) return { error: w["form.err.captcha"], check: true };
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.auth.signInWithPassword(creds);
   const failed = () => jar.set(FAILS_COOKIE, String(fails + 1), { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: FAILS_SECONDS });

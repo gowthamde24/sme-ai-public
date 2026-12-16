@@ -107,8 +107,20 @@ RENAMED_ON_15_NOV = {
     "agent.quote_writer": {"en": "", "te": "కోట్ రైటర్"},
     # 9 Dec: the owner's one name for these two pages is Conversations and Performance (the web dictionary); the synced pack file keeps its old words until the pack is re-versioned (a synced version is never edited; the web ignores the old words: resolve.ts RENAMED_BEFORE)
     "nav.item.chats": {"en": "Customer chats", "te": "కస్టమర్ చాట్‌లు", "hi": "कस्टमर चैट", "kn": "ಕಸ್ಟಮರ್ ಚಾಟ್‌ಗಳು"},
+    "nav.item.visits": {"en": "Store visits", "te": "షాప్ విజిట్లు", "hi": "दुकान की विज़िट", "kn": "ಅಂಗಡಿ ಭೇಟಿಗಳು"},
     "nav.item.report": {"en": "This week", "te": "ఈ వారం", "hi": "इस हफ़्ते", "kn": "ಈ ವಾರ"},
+    # 14 Dec: the Kannada rule (English business words in Kannada letters): the web says ಲೀಡ್ಸ್; the synced pack file keeps ಲೀಡ್‌ಗಳು until the pack is re-versioned
+    "nav.item.leads": {"kn": "ಲೀಡ್‌ಗಳು"},
+    "nav.item.quotes": {"kn": "ಕೊಟೇಶನ್‌ಗಳು"},
+    "nav.item.orders": {"kn": "ಆರ್ಡರ್‌ಗಳು"},
+    "nav.item.retailers": {"kn": "ರಿಟೇಲರ್‌ಗಳನ್ನು ಹುಡುಕಿ"},
+    "nav.item.integrations": {"kn": "ಇಂಟಿಗ್ರೇಷನ್‌ಗಳು"},
 }
+
+
+# 10 Dec: the web dictionary's word for the visits page is now the neutral "Visits" (and its Telugu, Hindi and Kannada words); the textile pack keeps its own "Store visits" in all four languages on purpose (the saree shop must look as it did; a
+# synced pack file is never edited; apps/web/lib/packs/packs.test.ts carves out the same key). Delete this when a pack version carries the new words.
+KEPT_BY_THE_TEXTILE_PACK = {"nav.item.visits"}
 
 
 def test_the_default_packs_words_are_the_web_apps_own_dictionary() -> None:
@@ -121,6 +133,10 @@ def test_the_default_packs_words_are_the_web_apps_own_dictionary() -> None:
             if key.startswith(("nav.", "agent.")):
                 if RENAMED_ON_15_NOV.get(key, {}).get(lang) == word:
                     assert web[key][lang] != word, f"{key} [{lang}]: the web dictionary has not been renamed, drop the allowance"
+                    checked += 1
+                    continue
+                if key in KEPT_BY_THE_TEXTILE_PACK:
+                    assert web[key][lang] != word, f"{key} [{lang}]: the web dictionary says the same now, drop the allowance"
                     checked += 1
                     continue
                 assert web[key][lang] == word, f"{key} [{lang}] differs from the web dictionary"

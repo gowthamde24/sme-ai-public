@@ -49,9 +49,9 @@ describe("/privacy and /terms (job BH)", () => {
     expect(screen.getByRole("heading", { level: 1, name: title })).toHaveAttribute("lang", "en");
     expect(screen.queryByRole("note")).toBeNull();
     // a page that changed on its own carries its own revision (data-deletion, 7 Dec); the others carry the version accepted at sign-up
-    expect(LEGAL_UPDATED).toBe("2026-12-02");
+    expect(LEGAL_UPDATED).toBe("2026-12-14");
     expect(document.body.textContent).toContain(`Version ${_n === "data-deletion" ? "2026-12-07" : LEGAL_VERSION}`);
-    expect(document.body.textContent).toContain(`Last updated: ${_n === "data-deletion" ? "7" : "2"} December 2026`);
+    expect(document.body.textContent).toContain(`Last updated: ${_n === "data-deletion" ? "7" : "14"} December 2026`);
     expect(document.body.textContent).not.toMatch(/pending legal review|\[EFFECTIVE DATE\]|\[CONFIRM|\[LEGAL REVIEW/);
   });
   it("the draft banner comes back, in English, when the flag is switched on again, and nothing else changes", async () => {
@@ -102,7 +102,7 @@ describe("/privacy and /terms (job BH)", () => {
   });
   it("it names what we really keep and who handles it: the groups of data, the AI, calls not recorded, cookies, the processors list from our service", () => {
     const all = textOf(PRIVACY);
-    for (const word of ["phone numbers", "e-mail", "Messages and chats", "We do not store the sound of calls", "AI assistant", "Phone number documents", "Website visitors", "no analytics", "read from our service"]) expect(all, word).toContain(word);
+    for (const word of ["phone numbers", "e-mail", "Messages and chats", "We do not store the sound of calls", "AI assistant", "Phone number documents", "Website visitors", "Inside the app we use no advertising, tracking or analytics", "Measuring our adverts", "read from our service"]) expect(all, word).toContain(word);
   });
   it("it says the assistant is an AI and that messages to customers may be written by AI and are labelled, in both texts", () => {
     for (const doc of [PRIVACY, TERMS]) {
@@ -116,9 +116,10 @@ describe("/privacy and /terms (job BH)", () => {
     expect(all).not.toMatch(/\bcompliant\b|\bcertified\b|military|bank-grade|100%|never be (hacked|breached)/i);
     expect(all).toContain("No service can promise perfect security");
   });
-  it("the terms are the plain free-early-access terms: what you get each month, who you may call, your data, stopping", () => {
+  it("the terms are the plain launch terms (14 Dec 2026): what you pay for, who you may call, your data, stopping", () => {
     const all = textOf(TERMS);
-    for (const word of ["Free Early Access", "60 minutes of AI calls", "300 WhatsApp messages", "no Lead Finder prospects", "We do not sell it", "We can end Free Early Access"]) expect(all, word).toContain(word);
+    for (const word of ["You pay per use", "What you pay for", "no Lead Finder prospects", "We do not sell it", "We can stop the service with {service_end_days} days' notice"]) expect(all, word).toContain(word);
+    expect(all).not.toMatch(/early access/i);
     expect(all.length).toBeLessThan(6500); // about one page
   });
   it("the pages are public, have a stable address as their canonical link and the share picture, and are not for search engines until launch", async () => {
@@ -222,12 +223,12 @@ describe("the legal pages' frame and the legal links", () => {
     expect(out).toContain('data-screen="legal"');
     expect(out).toContain("Back to the home page");
   });
-  it("is in the visitor's language and theme", async () => {
+  it("is in the visitor's language, and light like the rest of the website", async () => {
     jarValues.sme_lang = "te";
     jarValues.sme_theme = "dark";
     const out = await html();
     expect(out).toContain(legalDict("te")["legal.privacy.name"]);
-    expect(out).toContain('data-theme="dark"');
+    expect(out).toContain('data-theme="light"'); // the public website is light whatever the theme cookie says (11 Dec 2026)
     expect(out).toMatch(/lang="te"/);
   });
   it("LegalLinks: Privacy and Terms are links to the pages, Cookie settings is a button, each 44 px", () => {

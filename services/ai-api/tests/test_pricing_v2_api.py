@@ -30,6 +30,7 @@ class FakeRepo:
         self.b: dict[str, Any] = {"balance_paise": 155000, "plan_id": "payg", "plan_name": "Pay as you go", "rate_paise_per_minute": 500, "minutes_estimate": 310, "included_minutes": 0, "included_half_used": 0,
                                   "free_start_granted": True, "free_start_left_paise": 0, "subscription": None, **balance}
         self.granted = False
+        self.promo_calls: list[str] = []
 
     def catalogue(self, token: str) -> dict[str, Any]:
         return CATALOGUE
@@ -41,6 +42,21 @@ class FakeRepo:
         first = not self.granted
         self.granted = True
         return {"granted": first, "reason": None if first else "already_granted", "balance_paise": 5000}
+
+
+def _promo(self: FakeRepo, token: str, tenant_id: uuid.UUID, code: str) -> dict[str, Any]:
+    self.promo_calls.append(code)
+    answers: dict[str, dict[str, Any]] = {
+        "GOOD1": {"redeemed": True, "replayed": False, "credit_paise": 5000, "balance_paise": 160000},
+        "AGAIN": {"redeemed": True, "replayed": True, "credit_paise": 5000, "balance_paise": 160000},
+        "OLD1": {"redeemed": False, "reason": "expired"},
+        "WEIRD": {"redeemed": False, "reason": "a word nobody knows"},
+        "SPAM": {"redeemed": False, "reason": "too_many_tries"},
+    }
+    return answers.get(code, {"redeemed": False, "reason": "unknown_code"})
+
+
+FakeRepo.promo_redeem = _promo  # type: ignore[attr-defined]
 
 
 def world(**balance: Any) -> Any:
@@ -125,3 +141,19 @@ def test_the_balance_says_how_much_is_owed_after_a_call_ran_past_an_empty_wallet
     owed = world(balance_paise=0, minutes_estimate=0, owed_paise=750).get(f"{URL}/balance", headers=auth("a_owner")).json()
     assert owed["owed_paise"] == 750 and owed["balance_paise"] == 0
     assert world().get(f"{URL}/balance", headers=auth("a_owner")).json()["owed_paise"] == 0
+
+
+def test_a_promo_code_is_redeemed_by_the_owner_and_every_answer_is_plain_words() -> None:
+    """14 Dec 2026: "Have a code?". The database decides; the API turns its closed answer into rupees and one plain sentence, and never an error for a wrong code."""
+    client = world()
+    url = f"{URL}/promo"
+    ok = client.post(url, json={"code": "GOOD1"}, headers=auth("a_owner"))
+    assert ok.status_code == 200 and ok.json() == {"redeemed": True, "replayed": False, "reason": None, "credit_paise": 5000, "credit_text": "₹50", "balance_paise": 160000, "balance_text": "₹1,600", "text": "₹50 of free credit is in your balance."}
+    again = client.post(url, json={"code": "AGAIN"}, headers=auth("a_owner")).json()
+    assert again["redeemed"] is True and again["replayed"] is True and "already used" in again["text"]
+    for code, reason, words in (("OLD1", "expired", "has ended"), ("SPAM", "too_many_tries", "wait an hour"), ("NOPE", "unknown_code", "not right"), ("WEIRD", "unknown_code", "not right")):
+        r = client.post(url, json={"code": code}, headers=auth("a_owner"))
+        assert r.status_code == 200 and r.json()["redeemed"] is False and r.json()["reason"] == reason and words in r.json()["text"], code
+    assert client.post(url, json={"code": "GOOD1"}, headers=auth("a_viewer")).status_code == 403, "only the Owner"
+    assert client.post(url, json={"code": ""}, headers=auth("a_owner")).status_code == 422
+    assert client.post(url, json={"code": "GOOD1", "extra": 1}, headers=auth("a_owner")).status_code == 422

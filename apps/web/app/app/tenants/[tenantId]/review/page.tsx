@@ -11,10 +11,10 @@ import { take } from "@/lib/api/settled";
 import { requireUser } from "@/lib/auth/session";
 
 import { FactorBreakdown } from "./factor-breakdown";
-import { ImportLeadsForm } from "./import-leads-form";
 import { LeadLabelForm } from "./lead-label-form";
 import { makeT, type Words } from "@/components/v2/app/words";
 import { wordsFor } from "@/i18n/app-words";
+import { doorBox } from "@/components/v2/app/door/DoorSlot";
 import { getLang } from "@/i18n/get-lang";
 import { BRAND_NAME } from "@/design/brand";
 
@@ -122,6 +122,8 @@ export default async function ReviewQueuePage({
 
   const canWrite = WRITE_ROLES.includes(tenant.role);
   const canExport = ADMIN_ROLES.includes(tenant.role);
+  // the real-data door: the Owner's four ticks before real customers (owner, 14 Dec 2026)
+  const door = await doorBox({ token: user.accessToken, tenantId, role: tenant.role, lang, back: "/review", answer: query.door });
 
   return (
     <main className={pageMain} lang={lang}>
@@ -133,6 +135,7 @@ export default async function ReviewQueuePage({
         }
       />
       <LeadsTabs tenantId={tenantId} role={tenant.role} current="review" />
+      {door}
 
       {/* ICP Profile Status Banner */}
       <div className={`mt-4 ${surfaceFlat}`}>
@@ -197,7 +200,15 @@ export default async function ReviewQueuePage({
       </div>
 
       {/* Import Section (for Owner/Admin/Sales) */}
-      {canWrite && <ImportLeadsForm words={words} tenantId={tenantId} />}
+      {/* people are added with Add leads (a name and a phone); the list-as-JSON box is gone from here (owner, 14 Dec 2026: "Customer can't do all this") */}
+      {canWrite ? (
+        <p className={mutedText} data-part="add-people">
+          {t("rev.add_people")}{" "}
+          <Link href={`/app/tenants/${tenantId}/import`} className={link}>
+            {t("rev.add_people.go")}
+          </Link>
+        </p>
+      ) : null}
 
       {/* Queue items */}
       <section aria-labelledby="queue-heading" className={sectionBlock}>

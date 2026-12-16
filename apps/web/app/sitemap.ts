@@ -1,7 +1,9 @@
 import type { MetadataRoute } from "next";
 
-import { industryPages } from "@/lib/screens/flag";
+import { developerDocs, industryPages, questionsPages } from "@/lib/screens/flag";
+import { QUESTIONS, questionPath } from "@/lib/questions/questions";
 import { requestIndexable } from "@/lib/seo/index-rule";
+import { devDocsPath } from "@/lib/site/dev-docs";
 import { DEV_GUIDE_SLUG, industryPath, INDUSTRY_LANGS, INDUSTRY_PAGES } from "@/lib/site/industries";
 import { PUBLIC_LANGS, PUBLIC_URL } from "@/lib/seo/site";
 import { isServed } from "@/lib/site/mode";
@@ -22,5 +24,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const languages = Object.fromEntries(INDUSTRY_LANGS.map((l) => [`${l}-IN`, PUBLIC_URL + industryPath(l, slug)]));
     return INDUSTRY_LANGS.map((l) => ({ url: PUBLIC_URL + industryPath(l, slug), changeFrequency: "monthly" as const, priority: l === "en" ? 0.6 : 0.4, alternates: { languages } }));
   }) : [];
-  return [...pages, ...industries, ...legal];
+  const docs = developerDocs() ? INDUSTRY_LANGS.map((l) => ({ url: PUBLIC_URL + devDocsPath(l), changeFrequency: "monthly" as const, priority: l === "en" ? 0.6 : 0.4, alternates: { languages: Object.fromEntries(INDUSTRY_LANGS.map((x) => [`${x}-IN`, PUBLIC_URL + devDocsPath(x)])) } })) : [];
+  // the questions and answers (QUESTIONS_PAGES; English only for now)
+  const questions = questionsPages() ? [{ url: `${PUBLIC_URL}/questions`, changeFrequency: "weekly" as const, priority: 0.6 }, ...QUESTIONS.questions.map((q) => ({ url: PUBLIC_URL + questionPath(q.slug), changeFrequency: "monthly" as const, priority: 0.5 }))] : [];
+  return [...pages, ...industries, ...docs, ...questions, ...legal];
 }

@@ -1,0 +1,60 @@
+# Admin console: the buttons and the analysis pages (C1, 13 Dec 2026)
+
+Base `/v1/admin`. Two switches, both OFF by default (an off switch answers `404`) and both inside `ADMIN_CONSOLE`:
+`ADMIN_ACTIONS` (the buttons) and `ADMIN_ANALYSIS` (the analysis pages). Migrations `20261231998000` (buttons, `viewer` role, early-access status) and `20261231998010` (analysis) must be applied before the API switch is turned on.
+
+Every call proves in the DATABASE, first: a signed-in active staff row, the role, a second factor (`aal2`), a live session (30 minutes idle ends it). Dangerous actions also need a **fresh authenticator code** (entered in the last 5 minutes): `403 second_confirm_required`, then ask for the code, refresh the session and send again (exactly like the goodwill credit). Every success writes one `admin.audit` row (never a customer's words).
+
+## Roles
+`owner` (one), `support`, `finance`, and the new **`viewer`**: read-only, analysis pages only (sign-up and funnel COUNTS, no names). A viewer's `GET /me` works; `GET /overview` answers only the frame (`role`, `environment`, `generated_at`, `badges` all 0, and `kpis`, `health`, `support_queue`, `costs_this_month` null, `businesses` empty). A viewer is refused (`403 forbidden`) everywhere else. `owner` can only be set in the terminal.
+
+## The one body
+Actions take `{reason_code, reason_text (3 to 300 characters, always), confirm?}`; `reason_code` is one of `support_ticket, customer_asked, privacy_request, incident, billing_dispute, other`. `confirm` is the typed confirmation: the business's exact name, or the word shown on the screen.
+
+Errors: `403 forbidden` (role), `403 second_confirm_required`, `422 reason_required`, `422 confirm_mismatch`, `409 already` (nothing to change), `409 last_owner`, `409 no_login_yet`, `409 real_data_open`, `409 demo_workspace`, `409 not_allowed_target`, `409 children_review_needed`, `409 erasure_not_installed`, `404 not_found`.
+
+## The buttons (`ADMIN_ACTIONS`)
+| Route | Who | Confirm | Answer |
+|---|---|---|---|
+| `GET /businesses/{t}/controls` | owner, support | | `{controls, people}` |
+| `POST /businesses/{t}/billing-exempt` `{exempt, ...}` | owner | the business's name | `controls` |
+| `PUT /businesses/{t}/limits` `{call_minutes?, lines?, lead_finder_per_month?, ...}` (only the keys sent change; `null` = back to the plan's number) | owner | none | `controls` |
+| `POST /settings/number-rent` `{on, ...}` (the WHOLE platform: there is no per-business flag) | owner | `RENT` | `{number_rent_platform_on}` |
+| `POST /businesses/{t}/archive` (reason of 20 characters or more) | owner | the business's name | `controls` |
+| `POST /businesses/{t}/restore` | owner | none | `controls` |
+| `POST /businesses/{t}/real-data` `{on, erasure_ref, hosting_ref, dpdp_review_ref, restore_drill_ref, ...}` (the four references are needed only for `on: true`, each like `adr:0014`) | owner | the business's name (on) | `controls` |
+| `POST /businesses/{t}/people/{user_id}/reset-two-step` (a member of that business; never a staff login) | owner | `RESET` | `{user_id, two_step_on: false}` |
+| `POST /early-access-requests/{id}/delete` | owner | `DELETE` | `204` |
+| `POST /early-access-requests/{id}/status` `{status: new|reached|set_up|closed}` (no reason needed) | owner, support | | `{id, status}` |
+| `GET /staff` | owner | | `{items:[{staff_id, name, role, email_masked, active, two_step_on, last_seen_at}]}` |
+| `POST /staff/invite` `{email, name, role: support|finance|viewer, ...}` registers a login that ALREADY exists (the API cannot make one) | owner | none (fresh code) | `{staff_id, name, role, active}` |
+| `POST /staff/{id}/remove` | owner | the person's name | `204` (never yourself, never the owner) |
+
+`controls`:
+```
+{ tenant_id, name, demo, billing_exempt,
+  limits:    { call_minutes (a month) | null, lines | null, lead_finder_per_month | null },   // null = the plan's own number
+  effective: { call_minutes, lines, lead_finder_per_month | null },                          // what applies now (null = no limit)
+  number_rent_platform_on, archived, archived_at, real_data_on }
+people: [ { user_id, name, role, email_masked, two_step_on } ]    // at most 50
+```
+
+Stays terminal-only: setting the `owner` staff row, creating a login (no key for it in the API), what new sign-ups get (`operator_set_new_tenant_plan`), the platform billing switches, and anything that edits payments or invoices (those have their own audited buttons).
+
+## The analysis pages (`ADMIN_ANALYSIS`), numbers only
+Periods are India days, `from` and `to` inclusive, default the last 30 days, at most 366 days.
+
+| Route | Who | Answer |
+|---|---|---|
+| `GET /analysis/signups?from=&to=` | owner, viewer (viewer: counts, `items: []`) | `{period_from, period_to, total, days:[{day,count}], by_language:[{key,count}], by_business_type:[{key,count}], by_source: [] (nothing is stored), ad_tick:{yes,no}, reached:{yes,no,unknown}, set_up:{yes,no}, items:[{id, created_at, name, business_type, city, language, source: null, ad_tick, status, reached, set_up}] (newest first, 500)}`. Never a phone or e-mail. `ad_tick` counts exist once the ad-measurement change is released; before that every entry is "no". |
+| `GET /analysis/signups.csv?from=&to=` | owner | the rows as CSV, no contact fields, formula characters defused, audited |
+| `GET /analysis/funnel?from=&to=` | owner, viewer | `{days:[{day, signups, signups_with_tick}], totals:{signups, signups_with_tick}}`: counts only, nobody is followed |
+| `GET /usage/daily?from=&to=` | owner, finance | `{by_day:[{day, calls, minutes, cost_paise, cost_text, providers:[{provider, cost_paise, cost_text}]}], per_minute:{rate_paise: 500, rate_text, minutes, cost_paise, cost_text, margin_paise, margin_text} (cost and margin null with no minutes), calls_by_business:[{tenant_id, name, calls, minutes}] (top 100), costs_recorded_since}` |
+| `GET /analysis/health` | owner, support | `{quiet_7d:[Row], low_credit:[Row], paused:[Row], failed_payments:[Row]}`, `Row = {tenant_id, name, kind, value, since, detail_text}` ("No calls since 2 Dec", "₹40 left", "Paused by support since 5 Dec", "2 failed charges in 30 days") |
+| `GET /analysis/support?from=&to=` | owner, support | `{open, waiting, closed, first_reply_minutes:{median, p90}\|null, days:[{day, opened, closed}], by_business:[{tenant_id, name, tickets, open}] (top 20)}` |
+
+No call audio, no message text and no customer phone number is ever in these answers.
+
+
+## The authenticator code is asked at sign-in only (14 Dec 2026, migration 20261231998055)
+The owner's decision: the second factor is asked when staff sign in (aal2) and nothing more per action. `admin.second_confirm()`, which every staff function called to ask for a code entered in the last five minutes, reads one setting, `admin.step_up_settings.required`, **false** by default: it then does nothing. KEPT on every action: the staff row and role, the aal2 session, the 30-minute idle end, the typed confirmation word on irreversible or public-facing actions (archive, take back credits, LAUNCH, Close sign-ups), the reason, and the audit row. The API's `SM948` ("enter your second factor again") therefore does not occur while the setting is false; the mapping and the screens may stay. To bring the old behaviour back with no deploy: `select app.operator_set_staff_step_up(true);`. Nothing is dropped; the table, the function and the error code stay.

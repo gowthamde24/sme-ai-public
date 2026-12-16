@@ -22,7 +22,7 @@ from app.agents.llm.routing import as_router
 from app.agents.prompts import escape_value
 from app.agents.runtime import NOT_BILLED, input_token_bound
 from app.assistant.db import bound
-from app.jobs.catalogue import CATALOGUE
+from app.jobs.catalogue import CATALOGUE, options_of
 
 if TYPE_CHECKING:
     from app.auth.deps import Runtime
@@ -53,13 +53,13 @@ SYSTEM = (
 )
 
 
-def catalogue_facts(templates: list[Any]) -> tuple[list[dict[str, str]], dict[str, dict[str, Any]]]:
+def catalogue_facts(templates: list[Any], *, later: bool = False) -> tuple[list[dict[str, str]], dict[str, dict[str, Any]]]:
     """(the templates as id/kind/goal/title, the settings of each kind present: key -> options or 'toggle')."""
     items = [{"id": t.id, "kind": t.kind, "goal": t.goal, "title": t.title.get("en", "")} for t in templates]
     kinds: dict[str, dict[str, Any]] = {}
     for item in items:
         specs = CATALOGUE.get(item["kind"], ())
-        kinds.setdefault(item["kind"], {s.key: (list(s.options) if s.type == "choice" else "toggle") for s in specs if not s.key.startswith("follow_up")})
+        kinds.setdefault(item["kind"], {s.key: (list(options_of(s, later)) if s.type == "choice" else "toggle") for s in specs if not s.key.startswith("follow_up")})
     return items, kinds
 
 
@@ -83,7 +83,7 @@ def nearest(text: str, items: list[dict[str, str]], n: int = 3) -> list[str]:
     return [i["id"] for i in ranked[:n]]
 
 
-def check(structured: dict[str, Any] | None, items: list[dict[str, str]], text: str) -> dict[str, Any]:
+def check(structured: dict[str, Any] | None, items: list[dict[str, str]], text: str, *, later: bool = False) -> dict[str, Any]:
     """The model's answer against the real catalogue. Returns the draft: {understood, template_id, kind, goal, fields:[{key,value}], unclear:[key], nearest:[id]}."""
     by_id = {i["id"]: i for i in items}
     raw = structured or {}
@@ -106,7 +106,7 @@ def check(structured: dict[str, Any] | None, items: list[dict[str, str]], text: 
                 word = {"on": True, "off": False, "true": True, "false": False}.get(value.lower()) if isinstance(value, str) else value
                 if isinstance(word, bool):
                     value, ok = word, True
-            elif isinstance(value, str) and value in spec.options:
+            elif isinstance(value, str) and value in options_of(spec, later):
                 ok = True
         if ok:
             fields.append({"key": key, "value": value})
@@ -144,7 +144,7 @@ class Describer:
     def __init__(self, runtime: Runtime, cap: Any, refusal: Any) -> None:
         self._runtime, self._cap, self._refusal = runtime, cap, refusal   # cap: (token, tenant_id) -> bool; refusal: AgentDbError -> ApiError
 
-    def describe(self, token: str, tenant_id: uuid.UUID, text: str, items: list[dict[str, str]], kinds: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    def describe(self, token: str, tenant_id: uuid.UUID, text: str, items: list[dict[str, str]], kinds: dict[str, dict[str, Any]], *, later: bool = False) -> dict[str, Any]:
         agents = self._runtime.agents
         llm_factory = agents.llm_for("ask") if agents is not None else None
         if agents is None or agents.assistant_db is None or llm_factory is None:
@@ -178,7 +178,7 @@ class Describer:
                     status, code = "failed", "model_failed"
                     raise DescribeRefused("unavailable") from None
                 db.record_usage("usage-1", response.usage)
-                draft = check(response.structured, items, text)
+                draft = check(response.structured, items, text, later=later)
                 status, code = "succeeded", ""
                 db.save_reply(message_id=uuid.uuid4(), text="A job was drafted", language="en", sources=[], drafts=[])
             except AgentDbError as exc:

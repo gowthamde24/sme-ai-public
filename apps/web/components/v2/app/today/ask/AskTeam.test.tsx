@@ -236,7 +236,7 @@ describe("AskTeam: the real your assistant's shapes (Job AG)", () => {
     box(playing([{ type: "draft", id: "v", kind: "store_visit", title: "Proposed visit on 2026-10-14 at 11:30", summary: "A store visit I proposed. It is booked but not confirmed. Nothing has been sent.", href: `${B}/visits?visit=V` }, { type: "done" }]));
     ask("x");
     const v = await screen.findByRole("article", { name: "Proposed visit on 2026-10-14 at 11:30" });
-    expect(within(v).getByText("Store visit")).toBeInTheDocument();
+    expect(within(v).getByText("Visit")).toBeInTheDocument();
     expect(within(v).getByRole("link", { name: /Approve/ })).toHaveAttribute("href", `${B}/visits?visit=V`);
   });
   it.each([

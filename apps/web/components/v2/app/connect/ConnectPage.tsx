@@ -109,7 +109,7 @@ export async function ConnectPage({ tenantId, tool }: { tenantId: string; /** `?
         </>
       );
     } else if (leadCard) {
-      inSlot = <LazySourceCards words={wordsFor(lang, PANEL_CARD_WORDS)} initial={[leadCard]} endpoint={`${panelBase}/lead-sources/cards`} base={panelBase} metaReturn={false} openCard={inTool.kind} consentTick={jobsScreens() !== "off"} metaConnect="off" />;
+      inSlot = <LazySourceCards words={wordsFor(lang, PANEL_CARD_WORDS)} initial={[leadCard]} endpoint={`${panelBase}/lead-sources/cards`} base={panelBase} metaReturn={false} inPanel openCard={inTool.kind} consentTick={jobsScreens() !== "off"} metaConnect="off" />;
     }
   }
   // a calendar's settings (status, Connect, the two switches, Sync now, Disconnect) are its whole job: the same content the calendar's own page shows

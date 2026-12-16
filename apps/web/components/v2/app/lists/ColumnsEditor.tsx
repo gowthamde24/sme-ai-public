@@ -28,7 +28,7 @@ export function ColumnsEditor({ list, words, back, save }: { list: SellList; wor
   const set = (uid: string, patch: Partial<Draft>) => setCols((cur) => cur.map((c) => (c.uid === uid ? { ...c, ...patch } : c)));
   const move = (i: number, by: number) => {
     const j = i + by;
-    if (j < 1 || j >= cols.length || i < 1) return;
+    if (j < 0 || j >= cols.length) return;
     setCols((cur) => {
       const next = [...cur];
       [next[i], next[j]] = [next[j], next[i]];
@@ -55,10 +55,10 @@ export function ColumnsEditor({ list, words, back, save }: { list: SellList; wor
         {cols.map((c, i) => (
           <li key={c.uid} data-column={c.key ?? "new"} className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-3 border-b border-line py-4 md:grid-cols-[auto_minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1.2fr)_auto] md:items-end">
             <div className="flex gap-1 md:flex-col">
-              <button type="button" disabled={i < 2} aria-label={t("wls.col.up")} onClick={() => move(i, -1)} className="grid size-10 place-items-center rounded-lg border border-edge disabled:opacity-40">
+              <button type="button" disabled={i === 0} aria-label={t("wls.col.up")} onClick={() => move(i, -1)} className="grid size-10 place-items-center rounded-lg border border-edge disabled:opacity-40">
                 ↑
               </button>
-              <button type="button" disabled={i === 0 || i === cols.length - 1} aria-label={t("wls.col.down")} onClick={() => move(i, 1)} className="grid size-10 place-items-center rounded-lg border border-edge disabled:opacity-40">
+              <button type="button" disabled={i === cols.length - 1} aria-label={t("wls.col.down")} onClick={() => move(i, 1)} className="grid size-10 place-items-center rounded-lg border border-edge disabled:opacity-40">
                 ↓
               </button>
             </div>
@@ -66,13 +66,13 @@ export function ColumnsEditor({ list, words, back, save }: { list: SellList; wor
               <label htmlFor={id(c, "l")} className={fieldLabel}>
                 {t("wls.col.name")}
               </label>
-              <input id={id(c, "l")} value={c.label} maxLength={40} disabled={i === 0} onChange={(e) => set(c.uid, { label: e.target.value })} className={fieldInput} />
+              <input id={id(c, "l")} value={c.label} maxLength={40} onChange={(e) => set(c.uid, { label: e.target.value })} className={fieldInput} />
             </div>
             <div className="col-start-2 flex min-w-0 flex-col md:col-start-auto">
               <label htmlFor={id(c, "t")} className={fieldLabel}>
                 {t("wls.col.type")}
               </label>
-              <select id={id(c, "t")} value={c.type} disabled={i === 0 || c.key !== null} onChange={(e) => set(c.uid, { type: e.target.value, role: e.target.value === "rupees" ? c.role : c.role === "price" ? "" : c.role })} className={fieldInput}>
+              <select id={id(c, "t")} value={c.type} disabled={c.key !== null} onChange={(e) => set(c.uid, { type: e.target.value, role: e.target.value === "rupees" ? c.role : c.role === "price" ? "" : c.role })} className={fieldInput}>
                 {COLUMN_TYPES.map((x) => (
                   <option key={x} value={x}>
                     {t(`wls.type.${x}` as "wls.type.text")}
@@ -84,7 +84,7 @@ export function ColumnsEditor({ list, words, back, save }: { list: SellList; wor
               <label htmlFor={id(c, "r")} className={fieldLabel}>
                 {t("wls.col.meaning")}
               </label>
-              <select id={id(c, "r")} value={c.role} disabled={i === 0} onChange={(e) => set(c.uid, { role: e.target.value as ColumnRole | "" })} className={fieldInput}>
+              <select id={id(c, "r")} value={c.role} onChange={(e) => set(c.uid, { role: e.target.value as ColumnRole | "" })} className={fieldInput}>
                 <option value="">{t("wls.role.none")}</option>
                 {COLUMN_ROLES.filter((x) => (x !== "price" || c.type === "rupees") && (x !== "category" || c.type === "choice")).map((x) => (
                   <option key={x} value={x}>
@@ -93,12 +93,12 @@ export function ColumnsEditor({ list, words, back, save }: { list: SellList; wor
                 ))}
               </select>
             </div>
-            {i > 0 ? (
+            {cols.length > 1 ? (
               <button type="button" onClick={() => setCols((cur) => cur.filter((x) => x.uid !== c.uid))} className="col-start-2 min-h-11 justify-self-start text-sm text-muted underline underline-offset-4 hover:text-ink md:col-start-auto">
                 {t("wls.col.remove")}
               </button>
             ) : (
-              <span />
+              <span /> // (a list keeps at least one column; the name is not one of them and cannot be removed)
             )}
             {c.role === "price" || c.type === "choice" ? (
               <>

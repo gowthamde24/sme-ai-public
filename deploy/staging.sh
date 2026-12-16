@@ -117,7 +117,8 @@ fi
 if [ "$what" = "web" ] || [ "$what" = "all" ]; then
   # the staging web's feature flags live in the repo (owner, 9 Nov 2026): every deploy sets them again, so none can be lost
   WEB_FLAGS="^|^$(grep -v -e '^#' -e '^$' deploy/staging-web-flags.env | paste -sd'|' -)"
-  WEB_FLAGS="$WEB_FLAGS" WEB_RUN_SA="sme-web-run@$PROJECT_ID.iam.gserviceaccount.com" ./deploy/cloudrun.sh web $execute
+  # SIGNUP_MAIL_KEY (15 Dec 2026): the key that seals the check-your-e-mail cookie (web only, one per environment, never shared with the API); Secret Manager sme-signup-mail-key
+  WEB_FLAGS="$WEB_FLAGS" WEB_SECRETS="SIGNUP_MAIL_KEY=sme-signup-mail-key:latest" WEB_RUN_SA="sme-web-run@$PROJECT_ID.iam.gserviceaccount.com" ./deploy/cloudrun.sh web $execute
 fi
 if [ "$what" = "worker" ] || [ "$what" = "all" ]; then
   # Automatic WhatsApp replies (job DY): the worker needs the model key, and its service account needs secretAccessor on sme-anthropic-api-key (an owner IAM step, docs/runbooks/whatsapp-staging.md).
@@ -171,7 +172,7 @@ if [ "$what" = "worker" ] || [ "$what" = "all" ]; then
   # the worker has its own image (the API's code plus ffmpeg, job DJ), built here with the same TAG. TELEPHONY_MAX_CALL_S: the worker closes a call that said nothing for the call cap + 60 s (the live bar never lies), so it must know the cap
   RUN_SA="sme-worker-run@$PROJECT_ID.iam.gserviceaccount.com" SCHEDULER_SA="sme-tick@$PROJECT_ID.iam.gserviceaccount.com" SCHEDULER_EMAIL="scheduler@demo.example.test" \
     WORKER_EVERY_MINUTES=1 WORKER_OUTBOX_ADAPTER=whatsapp \
-    WORKER_EXTRA_ENV="RECEIPT_EMAIL=true,PUBLIC_WEB_BASE_URL=${WEB_ORIGIN},BILLING_EMAIL_SENDER=resend,MAIL_FROM=noreply@${MAIL_DOMAIN},MAIL_REPLY_TO=support@${MAIL_DOMAIN},SPEECH_PROVIDER=sarvam,OUTREACH_DIALER=,TELEPHONY_MAX_CALL_S=${TELEPHONY_MAX_CALL_S:-300},WHATSAPP_GRAPH_VERSION=v25.0,WHATSAPP_ALLOWED_RECIPIENTS=${WHATSAPP_ALLOWED_RECIPIENTS}${WORKER_AR_ENV}" \
+    WORKER_EXTRA_ENV="RECEIPT_EMAIL=true,PUBLIC_WEB_BASE_URL=${WEB_ORIGIN},BILLING_EMAIL_SENDER=resend,MAIL_FROM=noreply@${MAIL_DOMAIN},MAIL_REPLY_TO=support@${MAIL_DOMAIN},SPEECH_PROVIDER=sarvam,OUTREACH_DIALER=,TELEPHONY_MAX_CALL_S=${TELEPHONY_MAX_CALL_S:-300},WHATSAPP_GRAPH_VERSION=v25.0,WHATSAPP_ALLOWED_RECIPIENTS=${WHATSAPP_ALLOWED_RECIPIENTS},STAFF_NOTICES=true${WORKER_AR_ENV}" \
     WORKER_EXTRA_SECRETS="RESEND_API_KEY=sme-resend-api-key:latest,SARVAM_API_KEY=sme-sarvam-api-key:latest,WHATSAPP_ACCESS_TOKEN=sme-whatsapp-token:latest${WORKER_AR_SECRETS}" \
     ./deploy/cloudrun.sh worker $execute
 fi

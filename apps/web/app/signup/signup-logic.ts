@@ -5,6 +5,8 @@ import type { SignupLimiter } from "@/lib/auth/signup-limit";
 import { POLICY_VERSION } from "@/lib/api/policy";
 import { TERMS_VERSION } from "@/lib/auth/terms";
 import { parseSignupPack } from "@/lib/packs/signup";
+import { readUtm, sourceLine } from "@/lib/site/utm";
+import { isTicketRefusal } from "@/lib/security/signup-ticket";
 
 // The input, error and result types live in lib/api/signup.ts so the screens import them from there.
 export type { SignUpError, SignUpInput, SignUpResult } from "@/lib/api/signup";
@@ -14,10 +16,10 @@ export interface SignUpAuth {
   signUp(args: {
     email: string;
     password: string;
-    options: { data: Record<string, string> };
+    options: { data: Record<string, string>; captchaToken?: string };
   }): Promise<{
     data: { user?: { identities?: unknown[] | null } | null } | null;
-    error: { code?: string; status?: number } | null;
+    error: { code?: string; status?: number; message?: string } | null;
   }>;
 }
 
@@ -51,6 +53,9 @@ export async function runSignUp(
   const email = text(raw.email).toLowerCase();
   const businessName = text(raw.businessName);
   const password = typeof raw.password === "string" ? raw.password : "";
+  // where the person came from (the caller passes the tags only while SIGNUP_SOURCE is on): the console's one line and the five tags, as sign-up details of the account
+  const utm = readUtm(typeof raw.utm === "object" && raw.utm !== null ? (raw.utm as Record<string, unknown>) : null);
+  const source: Record<string, string> = utm ? { signup_source: sourceLine(utm) ?? "", ...utm } : {};
   // the kind of business chosen on the first step (job CL): only a pack a person may pick is kept; the first-login setup reads it from the account
   const businessType = parseSignupPack(raw.businessType);
 
@@ -80,7 +85,7 @@ export async function runSignUp(
       email,
       password,
       options: {
-        data: { display_name: name, business_name: businessName, ...(businessType ? { business_type: businessType } : {}), terms_version: TERMS_VERSION, ...(raw.marketingOptIn === true ? { signup_marketing_opt_in: "1" } : {}), ...(versions ? { accepted_terms_version: versions.terms, accepted_privacy_version: versions.privacy } : {}) },
+        data: { display_name: name, business_name: businessName, ...(businessType ? { business_type: businessType } : {}), terms_version: TERMS_VERSION, ...(raw.marketingOptIn === true ? { signup_marketing_opt_in: "1" } : {}), ...(versions ? { accepted_terms_version: versions.terms, accepted_privacy_version: versions.privacy } : {}), ...source, ...(typeof raw.signupTicket === "string" && raw.signupTicket ? { signup_ticket: raw.signupTicket } : {}) },
       },
     });
   } catch {
@@ -88,6 +93,8 @@ export async function runSignUp(
   }
 
   const { error } = result;
+  // C1's sign-up hook refused the ticket (none, used, unknown, another address, expired): the same calm "reload and try again, or continue with Google"
+  if (error && isTicketRefusal(error)) return { ok: false, error: "check" };
   if (error) {
     switch (error.code) {
       case "user_already_exists":
@@ -98,6 +105,13 @@ export async function runSignUp(
       case "over_email_send_rate_limit":
       case "over_request_rate_limit":
         return { ok: false, error: "too_many_signups" };
+      // the Auth server takes no new accounts (its own switch, or e-mail sign-up off): say that sign-up is not open, not "check your details" (sign-up walk, 14 Dec 2026)
+      case "signup_disabled":
+      case "email_provider_disabled":
+        return { ok: false, error: "closed" };
+      // the captcha did not pass (AUTH_CAPTCHA and the owner's Supabase switch): "reload and try again, or continue with Google"
+      case "captcha_failed":
+        return { ok: false, error: "check" };
       default:
         return error.status === 429
           ? { ok: false, error: "too_many_signups" }

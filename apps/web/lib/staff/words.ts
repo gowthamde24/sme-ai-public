@@ -2,18 +2,8 @@
  * The words of the staff console. English only, on purpose: it is Stack19's own internal screen (owner, 13 Nov 2026), not the shop app, so it has no entries in i18n/strings and no Telugu, Kannada or Hindi. Internal screens MAY name providers and show our costs; the shop
  * app never does. Client-safe: no request API, nothing imported.
  */
-export const NAV = [
-  { key: "overview", label: "Overview", href: "/staff" },
-  { key: "businesses", label: "Businesses", href: "/staff/businesses" },
-  { key: "support", label: "Support", href: "/staff/support" },
-  { key: "money", label: "Money", href: "/staff/invoices" },
-  { key: "contacts", label: "Contact requests", href: "/staff/contacts" },
-  { key: "usage", label: "Usage & cost" },
-  { key: "health", label: "Health" },
-  { key: "compliance", label: "Compliance" },
-  { key: "audit", label: "Audit log" },
-] as const;
-export type NavKey = (typeof NAV)[number]["key"];
+// the menu (NAV, NavKey, navOpen) lives in ./nav.ts since 13 Dec 2026: this file is loaded in the browser by the dialogs, the menu is server markup
+export type { NavKey } from "./nav";
 
 export const CONTACTS = {
   title: "Contact requests",
@@ -27,7 +17,7 @@ export const CONTACTS = {
   notRole: "Contact requests are read by the owner and support staff.",
 };
 
-export const ROLE_BADGE: Record<string, string> = { owner: "OWNER", support: "SUPPORT", finance: "FINANCE" };
+export const ROLE_BADGE: Record<string, string> = { owner: "OWNER", support: "SUPPORT", finance: "FINANCE", viewer: "VIEWER" };
 
 export const CHANNEL: Record<string, string> = { phone: "Phone", whatsapp: "WhatsApp", chat: "Chat", email: "Email" };
 export const PRIORITY: Record<string, string> = { urgent: "Urgent", high: "High", normal: "Normal" };
@@ -61,12 +51,13 @@ export const SUP = {
   savedNotSent: "Saved on the ticket, not sent yet",
   noteTag: "Internal note",
   replyTag: "Reply",
+  requestTag: "From the business",
   replyLabel: "Write a reply or a note",
   sendReply: "Save reply",
   sendNote: "Save internal note",
   kindReply: "Reply to the shop",
   kindNote: "Internal note (staff only)",
-  replyHelp: "Replies are saved on the ticket. Sending them to the shop is not built yet.",
+  replyHelp: "On a question from the app's Get help, the shop reads your reply there. On other tickets a reply is saved here only.",
   replyEmpty: "Write something first (up to 4,000 characters).",
   replyClosed: "This ticket is closed. Reopen it first.",
   replyFailed: "Could not save. Try again.",
@@ -116,11 +107,7 @@ export const SUP = {
   creditFailed: "Could not add the credit. Nothing was added. Try again.",
   creditDone: (credited: string, balance: string) => `Added ${credited}. The balance is now ${balance}.`,
   creditReplayed: "This credit was already added. Nothing more was added.",
-  codeTitle: "Enter your authenticator code again",
-  codeIntro: "Money needs a fresh code. Enter the 6 digits from your authenticator app.",
-  codeLabel: "6-digit code",
-  codeGo: "Confirm and add credit",
-  codeWrong: "That code did not work. Check it and try again.",
+  signInAgain: "Sign in to the console again, then try once more.",
   unmask: "Show real names and numbers",
   unmaskTitle: "Why do you need the real names and numbers?",
   unmaskIntro: "This is a second reason. One look, one log entry; nothing is remembered, so every look asks again. The shop owner sees that support looked at their customers' contact details.",
@@ -173,7 +160,6 @@ export const MONEY = {
   refund: "Cashfree refund id (only if the money was already refunded there)",
   reason: "What happened (3 to 300 characters)",
   go: "Raise credit note",
-  codeGo: "Confirm and raise credit note",
   done: (n: string, amount: string, against: string) => `Credit note ${n} for ${amount} was raised against ${against}. It moves no money: make the refund separately.`,
   replayed: (n: string) => `This credit note was already raised: ${n}. Nothing new was made.`,
   errAmount: "Enter an amount above zero, with at most two decimal places.",

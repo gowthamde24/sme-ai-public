@@ -3,6 +3,7 @@
 -- expires, the statement adds up, the staff refund of what is unused (reason, second factor, idempotent, restores on a provider refusal), and the low-balance item on Today.
 begin;
 select no_plan();
+update admin.step_up_settings set required = true;   -- (14 Dec 2026) these tests prove the step-up itself: it is off by default, on here
 select tests.seed_two_tenants();
 insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, raw_user_meta_data, created_at, updated_at)
 select tests.uid(n), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', n || '@system.test', now(), jsonb_build_object('display_name', n), now(), now()
@@ -134,10 +135,10 @@ select is(pg_temp.sc('a_sales', format($q$select public.pricing_invoice_detail(%
 select is(pg_temp.sc('b_owner', format($q$select public.pricing_invoice_detail(%L, 'S19-%s-000001')::text$q$, tests.tid('b'), pricing.fy_of(now()))), 'ERR:23503', 'E20: another business''s invoice is not found');
 select is(pg_temp.sc('a_owner', format($q$select public.pricing_invoice_detail(%L, 'x')::text$q$, tests.tid('a'))), 'ERR:22023', 'E21: a malformed number is refused');
 
--- F. top-up balance never expires; the free start still carries its days
+-- F. top-up balance never expires; since 997931 (10 Dec 2026) the free start never expires either
 select is((select min(expires_at) > now() + interval '30000 days' from pricing.wallet_lots where tenant_id = tests.tid('a') and source = 'topup'), true, 'F1: a top-up never expires');
 select pricing.credit(tests.tid('b'), 'free_start', 'free_start', 5000);
-select is((select expires_at < now() + interval '100 days' from pricing.wallet_lots where tenant_id = tests.tid('b') and source = 'free_start'), true, 'F2: the free start still expires');
+select is((select expires_at > now() + interval '30000 days' from pricing.wallet_lots where tenant_id = tests.tid('b') and source = 'free_start'), true, 'F2: the free start never expires either (997931)');
 
 -- G. the statement adds up
 update pricing.wallet_lots set expires_at = now() + interval '36000 days' where tenant_id = tests.tid('a') and ref = 'pay_RZP0000001';   -- drawn first
@@ -203,6 +204,11 @@ update pricing.wallet_lots set remaining_paise = 2000 where tenant_id = tests.ti
 select is(pg_temp.low('b_owner', 'b'), 'false', 'I5: exactly 4 minutes is not low');
 update pricing.wallet_lots set remaining_paise = 1000 where tenant_id = tests.tid('b') and source = 'free_start';
 select is(pg_temp.low('b_owner', 'b'), 'true', 'I6: low again');
+update public.tenants set billing_exempt = true where id = tests.tid('b');
+select is(pg_temp.low('b_owner', 'b'), 'false', 'I6b: a billing-exempt workspace is never low (migration 20261231998170)');
+select is(pricing.is_low(tests.tid('b')), false, 'I6c: and the balance flag agrees');
+update public.tenants set billing_exempt = false where id = tests.tid('b');
+select is(pg_temp.low('b_owner', 'b'), 'true', 'I6d: switched off again, it is low again');
 select pricing.credit(tests.tid('b'), 'topup', 'pay_LOW0000001', 50000);
 select is(pg_temp.low('b_owner', 'b'), 'false', 'I7: a top-up makes it go by itself');
 update pricing.wallet_lots set remaining_paise = 0 where tenant_id = tests.tid('b');

@@ -1,11 +1,13 @@
+import Link from "next/link";
+
 import "@/design/v9.css";
 
 import { JsonLd } from "@/components/v2/site/JsonLd";
 import type { SiteT } from "@/i18n/site";
 import { BRAND_NAME } from "@/design/brand";
 import { PUBLIC_URL } from "@/lib/seo/site";
-import { industryPath, INDUSTRY_LANGS, type IndustryLang, type IndustryPageSpec } from "@/lib/site/industries";
-import { INDUSTRY_UI_EN, type IndustryUi } from "@/lib/site/industry-words";
+import { industryPath, INDUSTRY_LANGS, INDUSTRY_PAGES, type IndustryLang, type IndustryPageSpec } from "@/lib/site/industries";
+import { industryIn, INDUSTRY_UI_EN, type IndustryUi } from "@/lib/site/industry-words";
 
 import { V9Cta, V9Ftr, V9Hdr } from "./generated";
 
@@ -57,7 +59,7 @@ export function IndustryPage({ industry, t, lang = "en", ui = INDUSTRY_UI_EN }: 
           </div>
         </section>
 
-        <section className="sec" aria-labelledby="ind-call-h">
+        <section className="sec" id="example-call" aria-labelledby="ind-call-h">
           <div className="wrap">
             <div className="ind-call" data-part="sample-call">
               <h2 id="ind-call-h" className="ind-call-h">
@@ -78,6 +80,20 @@ export function IndustryPage({ industry, t, lang = "en", ui = INDUSTRY_UI_EN }: 
             </p>
           </div>
         </section>
+
+        {/* every kind of business can be reached from every one (site check, 11 Dec 2026: ten of the pages had no link anywhere) */}
+        <nav className="sec sec-white v2-pick" aria-labelledby="ind-all-h" data-part="all-industries">
+          <div className="wrap">
+            <h2 id="ind-all-h" className="ind-call-h">{t("v9.ftr.6")}</h2>
+            <ul className="v2-chips">
+              {INDUSTRY_PAGES.filter((p) => p.slug !== industry.slug).map((p) => (
+                <li key={p.slug}>
+                  <Link href={industryPath(lang, p.slug)} className="v2-chip">{industryIn(p.slug, lang)?.industry.label ?? p.label}</Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </nav>
 
         <V9Cta t={t} lang={lang} />
       </main>

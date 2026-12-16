@@ -12,6 +12,8 @@ import { packFrame, packWords, phoneBar, RENAMED_BEFORE, withPackT, withPackWord
 const WEB = path.resolve(import.meta.dirname, "..", "..");
 const ROLES: Role[] = ["owner", "admin", "sales", "viewer"];
 const dict = app as unknown as Record<string, Record<string, string>>;
+// words the default (textiles) pack keeps as its own on purpose: the app's neutral dictionary says "Visits", the saree shop keeps its own "Store visits" in every language (9 Dec 2026; the pack file is never edited)
+const KEPT_BY_DEFAULT_PACK: readonly string[] = ["nav.item.visits"];
 const ids = (f: PackFrame | null, role: Role = "owner") => visibleGroups(role, f).flatMap((g) => g.items.map((i) => i.id));
 
 describe("the web reads the business types from packages/packs through the API's shapes (one source of truth)", () => {
@@ -28,7 +30,7 @@ describe("the web reads the business types from packages/packs through the API's
   it("the default pack says in every language exactly the words the app dictionary already says for the same keys (textiles must look as today)", () => {
     const base = packFiles()[defaultPackId()];
     for (const lang of ["en", "te", "hi", "kn"]) {
-      for (const [key, text] of Object.entries(base.labels[lang] ?? {})) if (key in dict && !key.startsWith("word.") && !key.startsWith("pack.")) expect(text, `${lang}:${key}`).toBe(RENAMED_BEFORE[key]?.[lang] === text ? text : dict[key][lang]); // the two tabs renamed on 15 Nov (J38/J39): the pack data still has the old English and Telugu until its next version
+      for (const [key, text] of Object.entries(base.labels[lang] ?? {})) if (key in dict && !key.startsWith("word.") && !key.startsWith("pack.")) expect(text, `${lang}:${key}`).toBe(RENAMED_BEFORE[key]?.[lang] === text || KEPT_BY_DEFAULT_PACK.includes(key) ? text : dict[key][lang]); // the two tabs renamed on 15 Nov (J38/J39): the pack data still has the old English and Telugu until its next version
     }
   });
 });
@@ -43,7 +45,7 @@ describe("the default pack is the product as it was (equivalence: textiles must 
     for (const lang of ["en", "te", "hi", "kn"]) {
       const words = Object.fromEntries(Object.entries(dict).map(([k, v]) => [k, v[lang]]));
       const out = withPackWords(words, pack, lang);
-      expect(Object.keys(out).filter((k) => out[k] !== words[k]), lang).toEqual([]);
+      expect(Object.keys(out).filter((k) => out[k] !== words[k]), lang).toEqual(KEPT_BY_DEFAULT_PACK.filter((k) => pack.labels[lang]?.[k] !== undefined && pack.labels[lang][k] !== words[k]));
     }
     const t = ((k: string) => dict[k]?.en ?? k) as never;
     const wrapped = withPackT(t, pack, "en") as unknown as (k: string) => string;

@@ -16,7 +16,7 @@ from typing import Any, Protocol
 from app.numbers.buyer import TYPES, BuyerSettings, PickerRefused, buy
 from app.rpc_base import RpcClient
 from app.telephony.voicelink_api import VoicelinkApi, VoicelinkError
-from app.tenancy.repository import RepositoryError
+from app.tenancy.repository import Forbidden, RepositoryError
 
 log = logging.getLogger("app.numbers.service")
 PAGE = 20
@@ -59,6 +59,9 @@ class NumberRepository(Protocol):
     def finish(self, token: str, claim_id: uuid.UUID, state: str, reason: str | None = None, cost_paise: int | None = None, order_number: str | None = None) -> None: ...
     def attach(self, token: str, claim_id: uuid.UUID) -> dict[str, Any]: ...
     def listing(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]: ...
+    def history(self, token: str, tenant_id: uuid.UUID, number_id: uuid.UUID) -> dict[str, Any]: ...
+    def stock_alerts(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]: ...
+    def stock_alert_set(self, token: str, tenant_id: uuid.UUID, kind: str, enabled: bool) -> dict[str, Any]: ...
 
 
 class PostgrestNumberRepository:
@@ -86,6 +89,15 @@ class PostgrestNumberRepository:
     def attach(self, token: str, claim_id: uuid.UUID) -> dict[str, Any]:
         return self._rpc.object(token, "number_claim_attach", {"p_id": str(claim_id)})
 
+    def history(self, token: str, tenant_id: uuid.UUID, number_id: uuid.UUID) -> dict[str, Any]:
+        return self._rpc.object(token, "number_history", {"p_tenant_id": str(tenant_id), "p_number_id": str(number_id)})
+
+    def stock_alerts(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        return self._rpc.object(token, "number_stock_alerts_get", {"p_tenant_id": str(tenant_id)})
+
+    def stock_alert_set(self, token: str, tenant_id: uuid.UUID, kind: str, enabled: bool) -> dict[str, Any]:
+        return self._rpc.object(token, "number_stock_alert_set", {"p_tenant_id": str(tenant_id), "p_kind": kind, "p_enabled": enabled})
+
     def listing(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
         out = self._rpc.call(token, "numbers_list", {"p_tenant_id": str(tenant_id)})
         return [r for r in out if isinstance(r, dict)] if isinstance(out, list) else []
@@ -95,6 +107,36 @@ def display(number: str) -> str:
     """+919876543210 -> +91 98765 43210 (never anything else of the number is hidden: it is the business's own line)."""
     digits = number[3:] if number.startswith("+91") else number.lstrip("+")
     return f"+91 {digits[:5]} {digits[5:]}" if len(digits) == 10 else number
+
+
+def list_numbers(repo: NumberRepository, kyc: Any, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
+    """The workspace's own numbers (the `numbers_list` RPC, a member's token). No VoiceLink login is needed to read them: it is a database read."""
+    rows = repo.listing(token, tenant_id)   # (first: who may see the numbers is the database's own rule)
+    try:
+        pending = kyc is not None and not kyc.verified(token, tenant_id) and kyc.has_client(token, tenant_id)
+    except Forbidden:   # only an Owner or Admin may read the business's verification (business_client_get): a Sales or Viewer member still sees the numbers, with the state the database holds
+        pending = False
+    return [{"id": r.get("id"), "number": r["number"], "display": display(str(r["number"])), "type": r.get("kind") or "mobile", "state": "kyc_pending" if pending else r.get("state"), "label": r.get("label")} for r in rows]
+
+
+class NumberListing:
+    """Reads a workspace's numbers and nothing else. It exists apart from `NumberService` (which buys numbers and needs the VoiceLink login, the picker's settings and PHONE_PICKER on): the page that shows a
+    business its own number must not depend on any of that (a workspace whose number was set up by hand has the number but no picker)."""
+
+    def __init__(self, repo: NumberRepository, kyc: Any = None) -> None:
+        self._repo, self._kyc = repo, kyc
+
+    def numbers(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
+        return list_numbers(self._repo, self._kyc, token, tenant_id)
+
+    def history(self, token: str, tenant_id: uuid.UUID, number_id: uuid.UUID) -> dict[str, Any]:
+        return self._repo.history(token, tenant_id, number_id)
+
+    def stock_alerts(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        return self._repo.stock_alerts(token, tenant_id)
+
+    def stock_alert_set(self, token: str, tenant_id: uuid.UUID, kind: str, enabled: bool) -> dict[str, Any]:
+        return self._repo.stock_alert_set(token, tenant_id, kind, enabled)
 
 
 @dataclass(frozen=True)
@@ -126,9 +168,16 @@ class NumberService:
         self._kyc = kyc   # KYC_PER_CLIENT (app/business_kyc): the workspace's own VoiceLink client; buy first, verify after
 
     def numbers(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
-        pending = self._kyc is not None and not self._kyc.verified(token, tenant_id) and self._kyc.has_client(token, tenant_id)
-        rows = self._repo.listing(token, tenant_id)
-        return [{"id": r.get("id"), "number": r["number"], "display": display(str(r["number"])), "type": r.get("kind") or "mobile", "state": "kyc_pending" if pending else r.get("state"), "label": r.get("label")} for r in rows]
+        return list_numbers(self._repo, self._kyc, token, tenant_id)
+
+    def history(self, token: str, tenant_id: uuid.UUID, number_id: uuid.UUID) -> dict[str, Any]:
+        return self._repo.history(token, tenant_id, number_id)
+
+    def stock_alerts(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        return self._repo.stock_alerts(token, tenant_id)
+
+    def stock_alert_set(self, token: str, tenant_id: uuid.UUID, kind: str, enabled: bool) -> dict[str, Any]:
+        return self._repo.stock_alert_set(token, tenant_id, kind, enabled)
 
     def available(self, token: str, tenant_id: uuid.UUID, kind: str, prefix: str, page: int = 1) -> tuple[list[Offer], bool]:
         reason = self._repo.check(token, tenant_id)

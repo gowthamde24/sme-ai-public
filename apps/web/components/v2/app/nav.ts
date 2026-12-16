@@ -30,7 +30,7 @@ export type NavItem = {
   bar?: boolean;
   /** The bar tab that holds the business type's core work (job CL, blueprint 2): in a workspace whose core tab is another item's module, that item takes this tab's place; without a business type it is itself. */
   core?: boolean;
-  /** The shorter word the phone's bottom bar uses for the item ("Visits" for "Store visits"); without it the bar uses `label`. */
+  /** The shorter word the phone's bottom bar uses for the item ("Visits" for "Visits"); without it the bar uses `label`. */
   short?: string;
   roles: readonly Role[];
   /**
@@ -86,7 +86,7 @@ export const NAV: readonly NavGroup[] = [
       // job DQ part 0: the follow-ups were reached from Leads; they are the first part of Calls now
       { id: "followups", label: "Follow-ups", icon: "calls", path: "/followups", module: "enquiries", roles: ALL_ROLES },
       { id: "quotes", label: "Quotes", icon: "quotes", path: "/quotes", also: ["/enquiries"], bar: true, core: true, module: "quotes", roles: WRITERS },
-      { id: "visits", label: "Store visits", short: "Visits", icon: "visits", path: "/visits", bar: true, module: "visits", roles: ALL_ROLES },
+      { id: "visits", label: "Visits", short: "Visits", icon: "visits", path: "/visits", bar: true, module: "visits", roles: ALL_ROLES },
       // job CL: the fee page of the education business type (blueprint 2, the phone's core tab); only a pack whose modules include "fees" offers it
       { id: "fees", label: "Fees", icon: "fees", path: "/fees", module: "fees", packOnly: true, roles: WRITERS },
       // job CS: the school's own pages (module `programmes`): the students (the minimum record), the admissions board and the messages to parents
@@ -214,7 +214,7 @@ export const MENU: readonly MenuEntry[] = [
   { id: "calls", group: "sell", label: "Calls", icon: "calls", members: ["phonecalls", "outreach", "outreachall", "outreachrules", "offerconsent", "calllist", "campaigns", "tasks", "live"], bar: true, count: "calls" },
   { id: "chats", group: "sell", label: "Chats", icon: "chats", members: ["chats", "outbox", "templates"], bar: true, count: "chats" },
   { id: "followups", group: "sell", label: "Follow-ups", icon: "followups", members: ["followups"], count: "followups" },
-  { id: "visits", group: "sell", label: "Store visits", icon: "visits", members: ["visits"], count: "visits", labelOf: "visits" },
+  { id: "visits", group: "sell", label: "Visits", icon: "visits", members: ["visits"], count: "visits", labelOf: "visits" },
   { id: "map", group: "sell", label: "Map", icon: "customers", members: ["map"] },
   { id: "catalogue", group: "business", label: "Catalogue", icon: "catalogue", members: ["sarees", "catalogue", "programmes"], labelOf: "sarees" },
   { id: "quotes", group: "business", label: "Quotes", icon: "quotes", members: ["quotes"], count: "quotes" },

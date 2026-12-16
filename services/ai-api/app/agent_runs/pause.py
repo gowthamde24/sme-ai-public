@@ -76,10 +76,22 @@ def runs_reopen_at(today_repo: Any, token: str, tenant_id: uuid.UUID | None) -> 
     return at if at is not None and at > datetime.now(UTC) else None
 
 
-def paused_error(until: datetime) -> ApiError:
-    return ApiError(
-        429,
-        CODE,
-        MESSAGE,
-        extra={"until": until.astimezone(UTC).isoformat().replace("+00:00", "Z")},
-    )
+PAYER_MESSAGE = (
+    "Your assistant needs a short rest today. Your balance is safe. We have been told and will raise your limit."
+)  # a workspace that has topped up (14 Dec 2026): calm and true; the web shows its own te/hi/kn words for extra.payer
+
+
+def is_payer(today_repo: Any, token: str, tenant_id: uuid.UUID | None) -> bool:
+    """True when the workspace has a top-up with money left (the database decides). A read that fails is "not a payer": the plain refusal is still true."""
+    try:
+        return bool(today_repo.is_payer(token, tenant_id)) if today_repo and tenant_id else False
+    except Exception as exc:
+        logger.warning("is_payer read failed: %s", exc.__class__.__name__)
+        return False
+
+
+def paused_error(until: datetime, payer: bool = False) -> ApiError:
+    extra: dict[str, Any] = {"until": until.astimezone(UTC).isoformat().replace("+00:00", "Z")}
+    if payer:
+        extra["payer"] = True
+    return ApiError(429, CODE, PAYER_MESSAGE if payer else MESSAGE, extra=extra)

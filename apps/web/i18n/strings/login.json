@@ -454,7 +454,7 @@
   "en": "Continue with Google",
   "te": "Google తో కొనసాగండి",
   "hi": "Google से जारी रखें",
-  "kn": "Google ಜೊತೆ ಮುಂದುವರಿಯಿರಿ",
+  "kn": "ಗೂಗಲ್ ಜೊತೆ ಮುಂದುವರಿಯಿರಿ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -509,7 +509,7 @@
   "en": "There is no account for that Google address, and sign-up is closed for now. Use the e-mail address your account was made with.",
   "te": "ఆ Google చిరునామాకు అకౌంట్ లేదు, ప్రస్తుతం సైన్ అప్ మూసి ఉంది. మీ అకౌంట్ చేసిన ఈమెయిల్ వాడండి.",
   "hi": "उस Google पते का कोई खाता नहीं है, और अभी साइन-अप बंद है। जिस ईमेल से खाता बना था, वही इस्तेमाल करें।",
-  "kn": "ಆ Google ವಿಳಾಸಕ್ಕೆ ಖಾತೆ ಇಲ್ಲ, ಮತ್ತು ಸದ್ಯ ಸೈನ್ ಅಪ್ ಮುಚ್ಚಿದೆ. ನಿಮ್ಮ ಖಾತೆ ಮಾಡಿದ ಇಮೇಲ್ ಬಳಸಿ.",
+  "kn": "ಆ ಗೂಗಲ್ ವಿಳಾಸಕ್ಕೆ ಖಾತೆ ಇಲ್ಲ, ಮತ್ತು ಸದ್ಯ ಸೈನ್ ಅಪ್ ಮುಚ್ಚಿದೆ. ನಿಮ್ಮ ಖಾತೆ ಮಾಡಿದ ಇಮೇಲ್ ಬಳಸಿ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -745,6 +745,17 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "form.err.captcha": {
+  "en": "The check that you are a person did not work. Reload the page and try again, or continue with Google.",
+  "te": "మీరు మనిషి అని చెక్ చేయడం పని చేయలేదు. పేజీని రీలోడ్ చేసి మళ్ళీ ప్రయత్నించండి, లేదా Google తో కొనసాగండి.",
+  "hi": "आप इंसान हैं, यह जाँच नहीं हो पाई। पेज रीलोड करके फिर कोशिश करें, या Google से आगे बढ़ें।",
+  "kn": "ನೀವು ಮನುಷ್ಯರೇ ಎಂಬ ಚೆಕ್ ಆಗಲಿಲ್ಲ. ಪೇಜ್ ರೀಲೋಡ್ ಮಾಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ ಗೂಗಲ್ ಜೊತೆ ಮುಂದುವರಿಯಿರಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
   }
  }
 }

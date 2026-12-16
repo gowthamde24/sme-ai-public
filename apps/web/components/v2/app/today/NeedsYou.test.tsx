@@ -91,7 +91,7 @@ describe("Needs you: each kind of card", () => {
     expect(within(a).getByText("Call · needs your OK")).toBeInTheDocument();
     expect(within(a).getByText("Wedding order, about 12 sarees. Prefers after 6 pm.")).toBeInTheDocument();
     expect(within(a).getByRole("button", { name: "Approve call" })).toBeInTheDocument();
-    expect(within(a).getByRole("button", { name: "Offer a store visit" })).toBeInTheDocument();
+    expect(within(a).getByRole("button", { name: "Offer a visit" })).toBeInTheDocument();
   });
   it("the older kinds are cards that open the page that decides, and send nothing", () => {
     board([classic(), classic({ kind: "order_money_held", id: "o1", agent: "order_desk", href: "/app/tenants/T/orders/O" })].map((c, i) => (i === 1 ? { ...c, key: "order_money_held-o1" } : c)));
@@ -123,7 +123,7 @@ describe("Needs you: the decisions call the right endpoint, and the card leaves 
     await act(async () => finish({ ok: true, message: "Sent to Lakshmi R." }));
     expect(screen.getByRole("status")).toHaveTextContent("Sent to Lakshmi R.");
   });
-  it("Not now, Approve call and Offer a store visit each call their own action with the id", async () => {
+  it("Not now, Approve call and Offer a visit each call their own action with the id", async () => {
     const actions = fakeActions();
     board([outbox(), call()], { actions });
     await act(async () => fireEvent.click(within(cardOf(/Reply to/)).getByRole("button", { name: "Not now" })));
@@ -134,10 +134,10 @@ describe("Needs you: the decisions call the right endpoint, and the card leaves 
     expect(actions.approveMessage).not.toHaveBeenCalled();
     expect(actions.offerVisit).not.toHaveBeenCalled();
   });
-  it("Offer a store visit calls offerVisit with the language of the request, and the toast says the offer is queued in the outbox", async () => {
+  it("Offer a visit calls offerVisit with the language of the request, and the toast says the offer is queued in the outbox", async () => {
     const actions = fakeActions();
     board([call()], { actions });
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Offer a store visit" })));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Offer a visit" })));
     expect(actions.offerVisit).toHaveBeenCalledWith(CALL_ID, "hi");
     expect(screen.getByRole("status")).toHaveTextContent("The call is declined and the visit offer is queued in the outbox.");
     expect(screen.queryByRole("article")).toBeNull(); // the call leaves the list
@@ -145,7 +145,7 @@ describe("Needs you: the decisions call the right endpoint, and the card leaves 
   it("a call whose reason could not be read offers the visit in English", async () => {
     const actions = fakeActions();
     board([call({ request: null })], { actions });
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Offer a store visit" })));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Offer a visit" })));
     expect(actions.offerVisit).toHaveBeenCalledWith(CALL_ID, "en");
   });
   it("a refusal puts the card back where it was, with the reason; a missing second factor shows the way to Security", async () => {
@@ -212,7 +212,7 @@ describe("Needs you: editing the words", () => {
 describe("Needs you: who sees which buttons", () => {
   it("the Owner decides messages and calls", () => {
     board([outbox(), call()], { role: "owner" });
-    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Approve and send", "Edit", "Not now", "Approve call", "Offer a store visit"]);
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Approve and send", "Edit", "Not now", "Approve call", "Offer a visit"]);
   });
   it("an Admin decides messages, and a call says only the owner decides it", () => {
     board([outbox(), call()], { role: "admin" });
@@ -493,14 +493,14 @@ describe("the call row on a desktop, as the owner's target draws it", () => {
     compactNext = true;
   };
   const asked = call({ customer: "Ramesh", request: { reason: "Follow up on the question about the price and a visit.", language: "en" } } as never);
-  it("a short badge, 'Name asked for a call · price and visit' on one line, then Approve and Store visit", () => {
+  it("a short badge, 'Name asked for a call · price and visit' on one line, then Approve and Visit", () => {
     desktop();
     board([asked]);
     const row = document.querySelector("[data-needs-row]") as HTMLElement;
     expect(within(row).getByText("Call")).toBeInTheDocument();
     expect(row).toHaveTextContent("Ramesh asked for a call · price and visit");
     expect(within(row).getByRole("button", { name: "Approve call" })).toHaveTextContent(/^Approve$/);
-    expect(within(row).getByRole("button", { name: "Offer a store visit" })).toHaveTextContent(/^Store visit$/);
+    expect(within(row).getByRole("button", { name: "Offer a visit" })).toHaveTextContent(/^Visit$/);
     expect(row).not.toHaveTextContent("needs your OK");
   });
   it("in Telugu every part of the row is Telugu, except the name (the reason comes from the translations, not from the English sentence)", () => {
@@ -782,7 +782,7 @@ describe("Needs you: a price question or a promise (C1, 15-16 Nov)", () => {
     const { actions } = board([ask()]);
     const a = cardOf("Price asked: Semi silk tissue");
     expect(within(a).getByText(/^Kavitha Gowda · by .*18 Oct/)).toBeInTheDocument();
-    expect(within(a).getByText("The shop told Kavitha Gowda it would confirm the exact price. Answer them, then press Done.")).toBeInTheDocument();
+    expect(within(a).getByText("We told Kavitha Gowda we would confirm the exact price. Answer them, then press Done.")).toBeInTheDocument();
     expect(within(a).getByRole("link", { name: "Open chat" })).toHaveAttribute("href", CHAT);
     await act(async () => fireEvent.click(within(a).getByRole("button", { name: "Done, I answered" })));
     expect(actions.priceAskAnswered).toHaveBeenCalledWith(ASK);
@@ -791,7 +791,7 @@ describe("Needs you: a price question or a promise (C1, 15-16 Nov)", () => {
   it("'Promised: X' (a follow-up) has its own title and hint; no deadline = no 'by'", () => {
     board([ask({ kind: "follow_up", item: "send the lookbook", neededBy: null })]);
     const a = cardOf("Promised: send the lookbook");
-    expect(within(a).getByText("The shop told Kavitha Gowda it would get back to them. Do it, then press Done.")).toBeInTheDocument();
+    expect(within(a).getByText("We told Kavitha Gowda we would get back to them. Do it, then press Done.")).toBeInTheDocument();
     expect(a).not.toHaveTextContent(/ by /);
   });
   it("as a row: the short badge, the title, Chat and Done; a deadline of today or past is red", () => {

@@ -12,6 +12,7 @@ from typing import Any, Protocol, cast
 from app.billing.errors import NotSupportedError
 from app.billing.provider import BillingProvider, CreateSubscription, OrderRequest, ProviderEvent
 from app.crm.repository import NotFoundError
+from app.errors import ApiError
 from app.pricing.inr import inr, minutes_text
 from app.pricing.models import (
     BalanceOut,
@@ -25,6 +26,7 @@ from app.pricing.models import (
     OrderIn,
     OrderOut,
     PlanOut,
+    PromoRedeemOut,
     SubscriptionCheckoutOut,
     SubscriptionOut,
 )
@@ -36,6 +38,9 @@ LOW_MINUTES = 4   # a balance under about 4 minutes of calling (and no included 
 
 
 logger = logging.getLogger("app.pricing")
+
+PAYG = "payg"   # pay per use: the plan with no monthly fee
+
 
 class FairUseError(RepositoryError):
     """SM992: a plan with Lead Finder is unlimited up to a fair-use number of searches a month."""
@@ -55,6 +60,18 @@ class SellerDetailsMissingError(Exception):
 
 class PaymentNotVerifiedError(Exception):
     """The provider's signature on a payment did not check: nothing was credited."""
+
+
+PROMO_WORDS = {
+    "unknown_code": "That code is not right. Check it and try again.",
+    "paused": "That code is not active right now.",
+    "not_started": "That code cannot be used yet.",
+    "expired": "That code has ended.",
+    "used_up": "That code has been used up.",
+    "already_used": "You have already used that code.",
+    "not_for_this_business": "That code is not for this business.",
+    "too_many_tries": "Too many tries. Please wait an hour and try again.",
+}
 
 
 class PricingRepository(Protocol):
@@ -111,6 +128,9 @@ class PostgrestPricingRepository:
 
     def free_start(self, token: str, tenant_id: uuid.UUID, phone_hash: str | None) -> dict[str, Any]:
         return self._rpc.object(self._server(), "pricing_free_start_grant", {"p_tenant_id": str(tenant_id), "p_phone_hash": phone_hash})
+
+    def promo_redeem(self, token: str, tenant_id: uuid.UUID, code: str) -> dict[str, Any]:
+        return self._rpc.object(token, "promo_redeem", {"p_tenant_id": str(tenant_id), "p_code": code})
 
     def subscribe(self, token: str, tenant_id: uuid.UUID, plan_id: str, interval: str, provider: str, provider_ref: str | None, payment_ref: str) -> dict[str, Any]:
         return self._rpc.object(self._server(), "pricing_subscribe", {"p_tenant_id": str(tenant_id), "p_plan_id": plan_id, "p_interval": interval, "p_provider": provider, "p_provider_ref": provider_ref, "p_payment_ref": payment_ref})
@@ -206,9 +226,10 @@ def balance_out(doc: dict[str, Any], rate: int | None = None) -> BalanceOut:
 
 
 class PricingService:
-    def __init__(self, repository: PricingRepository, provider: BillingProvider | None = None, *, require_seller_details: bool = False) -> None:
+    def __init__(self, repository: PricingRepository, provider: BillingProvider | None = None, *, payg_only: bool = False, require_seller_details: bool = False) -> None:
         self._repo = repository
         self._provider = provider
+        self._payg_only = payg_only   # PAY_PER_USE_ONLY: the other plans are not shown and nobody new can take one
         self._require_seller = require_seller_details   # BILLING_NEEDS_SELLER_DETAILS
 
     def _seller_ready(self, token: str, tenant_id: uuid.UUID) -> None:
@@ -220,7 +241,15 @@ class PricingService:
             raise SellerDetailsMissingError([str(m) for m in missing] if isinstance(missing, list) else [])
 
     def catalogue(self, token: str) -> CatalogueOut:
-        return catalogue_out(self._repo.catalogue(token))
+        doc = self._repo.catalogue(token)
+        if self._payg_only:
+            doc = {**doc, "plans": [p for p in doc["plans"] if p["id"] == PAYG]}
+        return catalogue_out(doc)
+
+    def _refuse_new(self, token: str, tenant_id: uuid.UUID, plan_id: str) -> None:
+        """With PAY_PER_USE_ONLY the only plan anyone can move to is pay per use. A business may still pay again for the plan it is ON (a plan is bought month by month), so nothing that exists stops working."""
+        if self._payg_only and plan_id != PAYG and self._repo.balance(token, tenant_id).get("plan_id") != plan_id:
+            raise ApiError(422, "plan_not_offered", "That plan is not offered any more.")
 
     def balance(self, token: str, tenant_id: uuid.UUID) -> BalanceOut:
         return balance_out(self._repo.balance(token, tenant_id))
@@ -229,6 +258,19 @@ class PricingService:
         got = self._repo.free_start(token, tenant_id, phone_hash)
         paise = int(got["balance_paise"])
         return FreeStartOut(granted=bool(got["granted"]), reason=got.get("reason"), balance_paise=paise, balance_text=inr(paise))
+
+    def promo_redeem(self, token: str, tenant_id: uuid.UUID, code: str) -> PromoRedeemOut:
+        """The Owner types a code. The database does everything (once per business and per person, dates, limit, tries an hour); this only turns its closed answer into plain words and rupees."""
+        repo: Any = self._repo   # (kept off the Protocol so the older fakes of the tests need no change; the real repository has it)
+        got = repo.promo_redeem(token, tenant_id, code)
+        if got.get("redeemed") is True:
+            credit, balance = int(got["credit_paise"]), int(got["balance_paise"])
+            return PromoRedeemOut(redeemed=True, replayed=bool(got.get("replayed")), credit_paise=credit, credit_text=inr(credit), balance_paise=balance, balance_text=inr(balance),
+                                  text=f"{inr(credit)} of free credit is in your balance." if not got.get("replayed") else "This code was already used for this business. Nothing more was added.")
+        reason = str(got.get("reason"))
+        if reason not in PROMO_WORDS:
+            reason = "unknown_code"
+        return PromoRedeemOut(redeemed=False, reason=reason, text=PROMO_WORDS[reason])  # type: ignore[arg-type]
 
     def estimate(self, token: str, tenant_id: uuid.UUID, body: EstimateIn) -> EstimateOut:
         """Time and rupees for a planned job: calls x average minutes x the rate of THIS business's plan, each call rounded up to the next half minute (billed per 30 seconds), the plan's included minutes used first."""
@@ -268,6 +310,7 @@ class PricingService:
         """Step 1 of subscribing: the subscription the provider's checkout will authorise (nothing is charged yet). The fake provider has no such step."""
         from datetime import UTC, datetime
 
+        self._refuse_new(token, tenant_id, plan_id)
         base, provider = self._base(token, plan_id, interval), self._need_provider()
         if provider.name == "closed":   # the production guard (no live account): the door is closed, not an error of ours
             raise NotSupportedError("closed")
@@ -296,6 +339,9 @@ class PricingService:
 
         base, provider = self._base(token, plan_id, interval), self._need_provider()
         verify_plan = getattr(provider, "verify_plan_payment", None)
+        # a provider with a checkout step ties the payment below to this plan, and step 1 refuses a new one: what is proven here was started before the switch, and money already taken is honoured
+        if verify_plan is None and not hasattr(provider, "begin_checkout"):
+            self._refuse_new(token, tenant_id, plan_id)
         if verify_plan is not None:   # Cashfree: `cf:<order_id>`; the ORDER is looked up at Cashfree and must be PAID, for THIS workspace, THIS plan and the exact total: a top-up's or another plan's paid order never starts a plan
             if not checkout_ref.startswith("cf:"):
                 raise PaymentNotVerifiedError(checkout_ref)
@@ -335,6 +381,7 @@ class PricingService:
         return counts
 
     def change_quote(self, token: str, tenant_id: uuid.UUID, plan_id: str, interval: str) -> ChangeQuoteOut:
+        self._refuse_new(token, tenant_id, plan_id)
         q = self._repo.change_quote(token, tenant_id, plan_id, interval)
         due, gst, total, credit = int(q["amount_due_paise"]), int(q["gst_paise"]), int(q["total_due_paise"]), int(q["credit_paise"])
         return ChangeQuoteOut(from_plan=q["from_plan"], to_plan=q["to_plan"], days_left=int(q["days_left"]), days_in_period=int(q["days_in_period"]), amount_text=inr(due), gst_text=inr(gst), total_text=inr(total),
@@ -344,6 +391,7 @@ class PricingService:
         """A change with nothing to pay: the plan changes now and the unused share is credited to the balance. Refused (OrderRefusedError) when something is due: that goes through an order."""
         import hashlib
 
+        self._refuse_new(token, tenant_id, plan_id)
         quote = self._repo.change_quote(token, tenant_id, plan_id, interval)
         if int(quote["amount_due_paise"]) > 0:
             raise OrderRefusedError("22023")
@@ -362,7 +410,7 @@ class PricingService:
             self._provider.cancel_subscription(str(ref), at_period_end=True, now=datetime.now(UTC))
         return balance_out(got)
 
-    def create_order(self, token: str, tenant_id: uuid.UUID, body: OrderIn) -> OrderOut:
+    def create_order(self, token: str, tenant_id: uuid.UUID, body: OrderIn, *, payer_email: str | None = None, payer_phone: str | None = None) -> OrderOut:
         import uuid as _uuid
 
         provider = self._need_provider()
@@ -378,10 +426,16 @@ class PricingService:
         else:
             if body.plan_id is None or body.interval is None:
                 raise OrderRefusedError("22023")
+            self._refuse_new(token, tenant_id, body.plan_id)
             base = int(self._repo.change_quote(token, tenant_id, body.plan_id, body.interval)["amount_due_paise"])
         gst = _gst(base, self._repo.catalogue(token))
-        made = provider.create_order(OrderRequest(tenant_id=str(tenant_id), purpose=body.purpose, amount_paise=base + gst, receipt=_uuid.uuid4().hex[:30]))
-        stored = self._repo.order_create(token, tenant_id, made.order_id, body.purpose, body.amount_paise, body.plan_id, body.interval)
+        made = provider.create_order(OrderRequest(tenant_id=str(tenant_id), purpose=body.purpose, amount_paise=base + gst, receipt=_uuid.uuid4().hex[:30], customer_email=payer_email, customer_phone=payer_phone))
+        try:
+            stored = self._repo.order_create(token, tenant_id, made.order_id, body.purpose, body.amount_paise, body.plan_id, body.interval)
+        except Exception as exc:
+            # the provider's order exists but ours was not written (15 Dec 2026: three such orders were left at Cashfree by a missing server account): one line names it, so an orphan can be traced and left to expire
+            logger.error("billing order made at %s but not stored: %s (%s)", made.provider, made.order_id, exc.__class__.__name__)
+            raise
         if int(stored["total_paise"]) != base + gst:   # the database's own sum differs from what the provider was asked: never let the customer pay a different amount
             raise OrderRefusedError("22023")
         return OrderOut(provider=made.provider, order_id=made.order_id, key_id=made.key_id, payment_session_id=made.payment_session_id, mode=getattr(provider, "mode", None), purpose=body.purpose, amount_text=inr(base), gst_text=inr(gst), total_paise=base + gst, total_text=inr(base + gst))  # type: ignore[arg-type]

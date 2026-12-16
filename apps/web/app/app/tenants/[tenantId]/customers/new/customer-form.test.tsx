@@ -47,14 +47,14 @@ describe("CustomerForm", () => {
     fireEvent.change(screen.getByLabelText("Customer's name"), { target: { value: "Synthetic Asha" } });
     fireEvent.change(screen.getByLabelText("WhatsApp or phone number"), { target: { value: "+00 90000 20001" } });
     fireEvent.change(screen.getByLabelText("E-mail (optional)"), { target: { value: "dup@x.example.test" } });
-    fireEvent.change(screen.getByLabelText("Shop or business name (optional)"), { target: { value: "Asha Silks" } });
+    fireEvent.change(screen.getByLabelText("Business name (optional)"), { target: { value: "Asha Silks" } });
     fireEvent.change(screen.getByLabelText("How did the enquiry come?"), { target: { value: "whatsapp" } });
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Add this customer" })));
     expect(await screen.findByRole("alert")).toHaveTextContent("Another person already has that e-mail.");
     // what was typed is all still there; the person only has to fix the e-mail
     expect(screen.getByLabelText("Customer's name")).toHaveValue("Synthetic Asha");
     expect(screen.getByLabelText("E-mail (optional)")).toHaveValue("dup@x.example.test");
-    expect(screen.getByLabelText("Shop or business name (optional)")).toHaveValue("Asha Silks");
+    expect(screen.getByLabelText("Business name (optional)")).toHaveValue("Asha Silks");
     expect(screen.getByLabelText("How did the enquiry come?")).toHaveValue("whatsapp");
     expect(container.querySelector('input[name="contact_id"]')).toHaveValue(FRESH);
     expect(container.querySelector('input[name="company_id"]')).toHaveValue(IDS.company);
@@ -77,7 +77,7 @@ describe("CustomerForm", () => {
       fireEvent.change(screen.getByLabelText("Customer's name"), { target: { value: "Synthetic Asha" } });
       fireEvent.change(screen.getByLabelText("WhatsApp or phone number"), { target: { value: "+00 90000 20001" } });
       fireEvent.change(screen.getByLabelText("E-mail (optional)"), { target: { value: "asha@x.example.test" } });
-      fireEvent.change(screen.getByLabelText("Shop or business name (optional)"), { target: { value: "Asha Silks" } });
+      fireEvent.change(screen.getByLabelText("Business name (optional)"), { target: { value: "Asha Silks" } });
     };
     it("after a save, new ids from the page give an empty form with the NEW ids (rerender)", async () => {
       const action = vi.fn<(prev: CustomerFormState, data: FormData) => Promise<CustomerFormState>>(async () => ({ ok: true, leadId: IDS.lead, contactId: IDS.contact, name: "Synthetic Asha" }));
@@ -91,7 +91,7 @@ describe("CustomerForm", () => {
       expect(screen.getByLabelText("Customer's name")).toHaveValue("");
       expect(screen.getByLabelText("WhatsApp or phone number")).toHaveValue("");
       expect(screen.getByLabelText("E-mail (optional)")).toHaveValue("");
-      expect(screen.getByLabelText("Shop or business name (optional)")).toHaveValue("");
+      expect(screen.getByLabelText("Business name (optional)")).toHaveValue("");
       expect(screen.getByLabelText("How did the enquiry come?")).toHaveValue("phone_call");
     });
     it("after a duplicate e-mail swapped the contact id, new page ids still win (the swapped id is not carried over)", async () => {

@@ -54,7 +54,7 @@ const hours = (from: number, last: string): string[] => {
 const CALLING_HOURS = hours(9, "21:00");
 const SHOP_HOURS = hours(6, "23:30");
 /** The choices of a setting (closed, the same words as the API's catalogue); `toggle` = yes or no. The calling hours of a call job run 9:00 to 21:00, a shop's own hours 6:00 to 23:30. */
-export function optionsOf(kind: JobKind, key: string): readonly string[] | "toggle" | null {
+export function optionsOf(kind: JobKind, key: string, held?: string | boolean): readonly string[] | "toggle" | null {
   if (key === "thank_you_whatsapp") return "toggle";
   if (key === "from_hour" || key === "to_hour") return kind === "store_visits" ? SHOP_HOURS : CALLING_HOURS;
   const table: Record<string, readonly string[]> = {
@@ -68,8 +68,11 @@ export function optionsOf(kind: JobKind, key: string): readonly string[] | "togg
     results_per_search: ["results_5", "results_10", "results_20"],
     fit_bar: ["fit_60", "fit_70", "fit_80", "fit_90"],
   };
+  // choices the API offers only behind a switch of its own (QUALIFICATION: 1 and 5 minutes): listed when the value in hand is one of them, never offered otherwise
+  if (key === "when" && typeof held === "string" && LATER_WHEN.includes(held)) return ["right_away", ...LATER_WHEN, "after_10_min"];
   return table[key] ?? null;
 }
+const LATER_WHEN: readonly string[] = ["after_1_min", "after_5_min"];
 
 /** The kinds a described job may start as (the API's catalogue has no `payment_reminders` in v1 and `custom` has no template to start from). */
 export const TELL_KINDS: readonly JobKind[] = JOB_KINDS.filter((k) => k !== "payment_reminders" && k !== "custom");
@@ -92,7 +95,7 @@ export function settingsPatch(kind: JobKind, values: Readonly<Record<string, str
   const out: Record<string, string | boolean> = {};
   for (const key of KIND_KEYS[kind]) {
     const v = values[key] ?? "";
-    const options = optionsOf(kind, key);
+    const options = optionsOf(kind, key, v);
     if (v === "" || options === null) continue;
     if (options === "toggle") {
       if (v === "on" || v === "off") out[key] = v === "on";

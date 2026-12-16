@@ -20,6 +20,7 @@ import { getExampleStatus } from "@/lib/api/example-data";
 import { readPackCached } from "@/lib/packs/read";
 import { readIsDemo } from "./today-read";
 import { readPackCards } from "@/lib/packs/pack-cards";
+import { hasModule } from "@/lib/packs/has";
 import { LiveNowCard } from "@/components/v2/app/call/LiveNowCard";
 import { MOCK_CALL } from "@/lib/calls/mock";
 import { LANGUAGE_NAMES } from "@/i18n/lang";
@@ -142,7 +143,7 @@ export async function TodayScreen({ briefing: briefingGiven, accessToken, userId
     ]);
     // the Lead Finder is named in "Your team" exactly where its own API says it is available and the plan has it (C1, 4 Nov): the helpers' status may still say "not built" for it
     const finderAccess = (await readFinderAccessCached(accessToken, tenantId).catch(() => null))?.access ?? "hidden";
-    chipKeys = todayChips({ finder: finderAccess === "on" && role !== "viewer", files: assistantWorkScreens(tenantId) !== "off" && role !== "viewer" });
+    chipKeys = todayChips({ finder: finderAccess === "on" && role !== "viewer", files: assistantWorkScreens(tenantId) !== "off" && role !== "viewer", quotes: pack === null || hasModule(pack, "quotes") });
     // Lead Desk's items and workers, the Lead Finder's businesses, the menu's number and the plan's one upsell row join what the API said (ONE function, the one the page that draws in parts uses too)
     const composed = composeToday(data, { desk, finder, deskPack, counts, campus: packCards.some((c) => c.id === "campus"), finderState: finderAccess, role, base, tt, now });
     data = composed.data;

@@ -25,7 +25,7 @@ describe('the developer guide "Send us a lead, get the call" (/for/developers)',
       expect((page.match(/<h1/g) ?? []).length, lang).toBe(1);
       expect(page, lang).toContain(g.headline);
       expect([...page.matchAll(/data-section="([a-z]+)"/g)].map((m) => m[1]), lang).toEqual(IDS);
-      for (const s of g.sections) expect(s.text.length, `${lang} ${s.id}`).toBeGreaterThan(40);
+      for (const s of g.sections) expect([s.text, ...(s.steps ?? [])].join(" ").length, `${lang} ${s.id}`).toBeGreaterThan(40);
       expect(page, lang).toContain('data-part="code-send"');
       expect(page, lang).toContain('data-part="code-events"');
       expect(page, lang).toContain(lang === "en" ? 'href="/talk-to-us"' : `href="/${lang}/talk-to-us"`);
@@ -34,8 +34,10 @@ describe('the developer guide "Send us a lead, get the call" (/for/developers)',
 
   it("says only what the developer API contract says (test mode): the routes, the headers, the events, the limits; never a live key or a real call", () => {
     for (const lang of INDUSTRY_LANGS) {
-      const text = devGuideIn(lang).sections.map((s) => s.text).join(" ");
-      for (const fact of ["POST /api/v1/leads", "Idempotency-Key", "Authorization: Bearer", "Stack19-Signature", "lead.created", "lead.updated", "call.completed", "visit.booked", "quote.approved", "HMAC-SHA256", "429", "Retry-After", "60", "sk_test_"]) expect(text, `${lang} ${fact}`).toContain(fact);
+      const text = devGuideIn(lang).sections.map((s) => [s.text, ...(s.steps ?? [])].join(" ")).join(" ");
+      for (const fact of ["POST /api/v1/leads", "Idempotency-Key", "Authorization: Bearer", "Stack19-Signature", "lead.created", "lead.updated", "call.completed", "call.missed", "job.outcome", "HMAC-SHA256", "429", "Retry-After", "60", "sk_test_"]) expect(text, `${lang} ${fact}`).toContain(fact);
+      expect(text, lang).not.toMatch(/visit\.booked|quote\.approved/); // events the code does not send (services/ai-api/app/webhooks_out/service.py)
+      expect(devGuideIn(lang).sections[0].steps, lang).toHaveLength(3);
       expect(text, lang).not.toMatch(/sk_live_[A-Za-z0-9]|whsec_[A-Za-z0-9]/);
     }
   });

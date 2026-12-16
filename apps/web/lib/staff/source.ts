@@ -1,8 +1,9 @@
 import { ApiAuthError, ApiContractError, ApiRequestError } from "@/lib/api/client";
 import type { ScreenMode } from "@/lib/screens/flag";
 
-import { type InvoiceQuery, apiCreditNote, apiInvoices, apiContacts, apiPaymentsCheck, apiAccess, apiAssign, apiBusinesses, apiBusinessView, apiGoodwill, apiMe, apiOverview, apiPause, apiReply, apiResume, apiSearch, apiThread, apiTicketStatus, apiTickets, apiUnmask } from "./api";
+import { type InvoiceQuery, apiByEmail, apiCreditNote, apiInvoices, apiContacts, apiEarlyAccess, apiPaymentsCheck, apiAccess, apiAssign, apiBusinesses, apiBusinessView, apiGoodwill, apiMe, apiOverview, apiPause, apiReply, apiResume, apiSearch, apiThread, apiTicketStatus, apiTickets, apiUnmask } from "./api";
 import { SAMPLE_CONTACTS_JSON, parseContacts, type ContactRequest } from "./contacts";
+import { SAMPLE_EARLY_ACCESS_JSON, parseEarlyAccess, type EarlyAccessPage } from "./early-access";
 import { type CreditNoteDone, type PaymentsChecked, type Register, parseCreditNote, parsePaymentsChecked, parseRegister } from "./invoices";
 import { registerJson, sampleInvoice } from "./invoice-fixtures";
 import { type MockJar, cookieJar, mockBody } from "./mock-state";
@@ -27,11 +28,22 @@ export type Failure =
   | "credit_note_too_large"
   | "refund_in_progress"
   | "not_found"
-  | "invalid";
+  | "invalid"
+  // the buttons of work order item 2 (13 Dec 2026, C1's admin-console-plus.md)
+  | "confirm_mismatch"
+  | "already"
+  | "no_login_yet"
+  | "last_owner"
+  | "real_data_open"
+  | "demo_workspace"
+  | "not_allowed_target"
+  | "children_review_needed"
+  | "erasure_not_installed";
 /** `ref` = a short reference of an "unavailable" failure: it is in the server log with the reason, and the person can read it to support (the shop app's error page does the same). */
-export type Result<T> = { ok: true; data: T } | { ok: false; failure: Failure; ref?: string };
+/** `part` = for an answer the page could not read, the reader's sentence naming the field (never a value), so a page can say which part. */
+export type Result<T> = { ok: true; data: T } | { ok: false; failure: Failure; ref?: string; part?: string };
 
-/** What a refused or failed call means for the person. 401 = the staff session ended; 403 = no staff access (not_staff, second_factor_required, forbidden: never told apart on screen) except access_required and second_confirm_required (a fresh code is asked); 404 not found; 409 owner_ok_required / goodwill_limit / ticket_closed; 422 reason_required, else "invalid". */
+/** What a refused or failed call means for the person. 401 = the staff session ended; 403 = no staff access (not_staff, second_factor_required, forbidden: never told apart on screen) except access_required and second_confirm_required (no longer sent: no authenticator code per action, asked at sign-in only, owner 14 Dec 2026; the dialogs say to sign in again); 404 not found; 409 owner_ok_required / goodwill_limit / ticket_closed; 422 reason_required, else "invalid". */
 export function failureOf(error: unknown): Failure {
   if (error instanceof ApiAuthError) return "signed_out";
   if (error instanceof ApiRequestError) {
@@ -43,6 +55,8 @@ export function failureOf(error: unknown): Failure {
     if (error.status === 409 && error.code === "ticket_closed") return "ticket_closed";
     if (error.status === 409 && error.code === "refund_in_progress") return "refund_in_progress";
     if (error.status === 422 && error.code === "credit_note_too_large") return "credit_note_too_large";
+    if (error.status === 422 && error.code === "confirm_mismatch") return "confirm_mismatch";
+    if (error.status === 409 && (error.code === "already" || error.code === "no_login_yet" || error.code === "last_owner" || error.code === "real_data_open" || error.code === "demo_workspace" || error.code === "not_allowed_target" || error.code === "children_review_needed" || error.code === "erasure_not_installed")) return error.code;
     if (error.status === 422) return error.code === "reason_required" ? "reason_required" : "invalid";
   }
   return "unavailable";
@@ -61,15 +75,16 @@ export function describeFailure(error: unknown): { kind: "api" | "read" | "other
   return { kind: "other", message: "unknown" };
 }
 
-async function attempt<T>(run: () => Promise<T>, where = "staff"): Promise<Result<T>> {
+export async function attempt<T>(run: () => Promise<T>, where = "staff"): Promise<Result<T>> {
   try {
     return { ok: true, data: await run() };
   } catch (error) {
     const failure = failureOf(error);
     if (failure !== "unavailable") return { ok: false, failure };
     const ref = newRef();
-    console.error(JSON.stringify({ event: "staff_unavailable", ref, where, ...describeFailure(error) }));
-    return { ok: false, failure, ref };
+    const said = describeFailure(error);
+    console.error(JSON.stringify({ event: "staff_unavailable", ref, where, ...said }));
+    return { ok: false, failure, ref, ...(said.kind === "read" ? { part: said.message.replace(/^Unexpected /, "").replace(/ in an API response\.?$/, "").slice(0, 80) } : {}) };
   }
 }
 
@@ -105,22 +120,21 @@ export interface Source {
   resume(tenantId: string, code: string, text: string | null): Promise<Result<BusinessRow>>;
   credit(tenantId: string, input: GoodwillInput): Promise<Result<GoodwillResult>>;
   contacts(): Promise<Result<ContactRequest[]>>;
+  /** Who asked for early access, 50 a page (owner and support; the API writes the read to the staff log). */
+  earlyAccess(cursor: string | null): Promise<Result<EarlyAccessPage>>;
   invoices(query: InvoiceQuery): Promise<Result<Register>>;
   creditNote(tenantId: string, number: string, input: { totalPaise: number; code: string; text: string; key: string }): Promise<Result<CreditNoteDone>>;
   paymentsCheck(): Promise<Result<PaymentsChecked>>;
-  /** A fresh authenticator code was just entered (mock only: with the real API the sign-in session itself carries it; see actions.ts). */
-  freshCode(): Promise<void>;
   unmask(tenantId: string, accessId: string, reasonCode: string, reasonText: string): Promise<Result<Unmasked>>;
 }
-
-const MINUTE = 60_000;
 
 export function makeSource(mode: Exclude<ScreenMode, "off">, token: string, role: StaffRole, now: () => Date = () => new Date(), jar: MockJar = cookieJar, staffId = ""): Source {
   if (mode === "on") {
     return {
       me: () => attempt(() => apiMe(token)),
       overview: () => attempt(() => apiOverview(token)),
-      search: (q) => attempt(() => apiSearch(token, q)),
+      // an e-mail (or its start) also asks GET /businesses/by-email (the search itself does not match e-mails)
+      search: (q) => attempt(async () => withByEmail(await apiSearch(token, q), q.includes("@") ? await apiByEmail(token, q).catch(() => []) : [])),
       access: (tenantId, code, text) => attempt(() => apiAccess(token, tenantId, code, text)),
       view: (tenantId, accessId) => attempt(() => apiBusinessView(token, tenantId, accessId)),
       tickets: (status) => attempt(() => apiTickets(token, status)),
@@ -133,10 +147,10 @@ export function makeSource(mode: Exclude<ScreenMode, "off">, token: string, role
       resume: (tenantId, code, text) => attempt(() => apiResume(token, tenantId, code, text)),
       credit: (tenantId, input) => attempt(() => apiGoodwill(token, tenantId, input)),
       contacts: () => attempt(() => apiContacts(token)),
+      earlyAccess: (cursor) => attempt(() => apiEarlyAccess(token, cursor)),
       invoices: (query) => attempt(() => apiInvoices(token, query)),
       creditNote: (tenantId, number, input) => attempt(() => apiCreditNote(token, tenantId, number, input)),
       paymentsCheck: () => attempt(() => apiPaymentsCheck(token)),
-      freshCode: async () => undefined,
       unmask: (tenantId, accessId, code, text) => attempt(() => apiUnmask(token, tenantId, accessId, code, text)),
     };
   }
@@ -235,7 +249,6 @@ export function makeSource(mode: Exclude<ScreenMode, "off">, token: string, role
         if (input.amountPaise < 10_000 || input.amountPaise > 100_000 || input.amountPaise !== input.confirmPaise || input.text.trim().length < 3) throw new ApiRequestError(422, "validation_error", "Check the amount and the reason.");
         needReason(input.code, input.text);
         const st = await jar.read();
-        if (st.fresh < now().getTime()) throw new ApiRequestError(403, "second_confirm_required", "Enter your authenticator code again to do this.");
         const so = st.credited[tenantId] ?? 0;
         if (so + input.amountPaise > 300_000) throw new ApiRequestError(409, "goodwill_limit", "Limit reached.");
         const next = { ...st, credited: { ...st.credited, [tenantId]: so + input.amountPaise } };
@@ -249,6 +262,11 @@ export function makeSource(mode: Exclude<ScreenMode, "off">, token: string, role
         supportish();
         return parseContacts(SAMPLE_CONTACTS_JSON);
       }),
+    earlyAccess: () =>
+      attempt(async () => {
+        supportish();
+        return parseEarlyAccess(SAMPLE_EARLY_ACCESS_JSON);
+      }),
     invoices: (query) =>
       attempt(async () => {
         moneyish();
@@ -260,7 +278,6 @@ export function makeSource(mode: Exclude<ScreenMode, "off">, token: string, role
         needReason(input.code, input.text);
         const invoice = sampleInvoice(number) ?? ((): never => { throw new ApiRequestError(404, "not_found", "Not found."); })();
         if (input.totalPaise > invoice.creditable_paise) throw new ApiRequestError(422, "credit_note_too_large", "More than is left on this invoice.");
-        if ((await jar.read()).fresh < now().getTime()) throw new ApiRequestError(403, "second_confirm_required", "Enter your authenticator code again to do this.");
         return parseCreditNote({ number: "C19-2627-000002", total_paise: input.totalPaise, gst_paise: Math.round((input.totalPaise * 18) / 118), against_number: number, replayed: false });
       }),
     paymentsCheck: () =>
@@ -268,10 +285,6 @@ export function makeSource(mode: Exclude<ScreenMode, "off">, token: string, role
         moneyish();
         return parsePaymentsChecked({ checked: 0, settled: 0, failed: 0 });
       }),
-    freshCode: async () => {
-      const st = await jar.read();
-      await save({ ...st, fresh: now().getTime() + 5 * MINUTE });
-    },
     unmask: (tenantId, accessId, code, text) =>
       attempt(async () => {
         supportish();
@@ -282,6 +295,12 @@ export function makeSource(mode: Exclude<ScreenMode, "off">, token: string, role
         return parseUnmasked(unmaskedJson());
       }),
   };
+}
+
+/** The search's businesses with the ones found by the owner's e-mail first, each once. */
+function withByEmail(r: SearchResults, byEmail: BusinessRow[]): SearchResults {
+  const seen = new Set(byEmail.map((b) => b.tenantId));
+  return { ...r, businesses: [...byEmail, ...r.businesses.filter((b) => !seen.has(b.tenantId))].slice(0, 8) };
 }
 
 /** The signed-in person's staff id (for "assign to me"): the one the page already read, else asked once. */

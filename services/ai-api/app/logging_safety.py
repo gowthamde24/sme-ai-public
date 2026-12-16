@@ -21,6 +21,29 @@ from typing import Any
 ROUTE_WORDS = frozenset(
     {
         "fetch-recent",   # POST /lead-sources/meta/fetch-recent (1 Dec)
+        "real-data-door",   # GET/POST /tenants/{t}/real-data-door (14 Dec, real-data-door.md)
+        "ad-measurement",   # POST /signup/ad-measurement (14 Dec, signup-ad-measurement)
+        "signup-ticket",   # POST /public/signup-ticket (15 Dec)
+        "ai-watch",   # GET /admin/ai-watch (15 Dec, the staff console AI watch)
+        "ai-limit",   # PUT /admin/businesses/{t}/ai-limit (15 Dec)
+        # staff console buttons and analysis pages (13 Dec, admin-console-plus.md)
+        "analysis",
+        "diagnosis",
+        "profile360",
+        "close",   # staff console inbox (13 Dec, admin-console-inbox.md)
+        "early-access-inbox",
+        "reopen",
+        "ticket",
+        "billing-exempt",
+        "controls",
+        "daily",
+        "funnel",
+        "invite",
+        "number-rent",
+        "real-data",
+        "reset-two-step",
+        "signups",
+        "signups.csv",
         "away-reply",   # GET and PUT /ai-assistant/away-reply (9 Dec)
         "morning",   # GET /today/morning (9 Dec)
         "recurring-reminders",   # /recurring-reminders[/{id}[/pause|/resume]] (9 Dec)
@@ -71,6 +94,7 @@ ROUTE_WORDS = frozenset(
         "form-templates", "jotform",   # lead-form templates (25 Nov)
         "commerce", "shopify", "woocommerce", "connections",   # Shopify, WooCommerce (B)
         "contact", "contact-requests",   # the Talk-to-us form and its staff read (25 Nov)
+        "early-access-requests",   # staff list of early-access requests (9 Dec)
         "by-email", "wallet-debit", "webhook-failures",   # staff support routes (25 Nov)
         "credits", "topup-options", "refund", "failed",   # credits top-up routes
         "phone-line", "available", "release",   # /phone-line (18 Nov)
@@ -78,11 +102,14 @@ ROUTE_WORDS = frozenset(
         "demo", "start", "end",   # POST /calls/demo/start and /end (13 Nov)
         "corrections",   # POST /knowledge/corrections and /corrections/{id}/undo (13 Nov)
         "done",   # POST /conversations/{lead}/done (13 Nov)
+        "launch", "open",   # GET /public/launch and /admin/launch/{open,close} (14 Dec)
         "pricing", "balance", "estimate", "free-start",   # billing v2 (13 Nov)
+        "promo", "promo-codes", "redemptions",   # promo codes (14 Dec); a code itself is redacted
         "subscription-checkout", "subscribe", "change-quote", "gst-invoices",   # billing v2 pay
         "go-live",   # POST /assistant/go-live (13 Nov)
         "admin", "audit", "businesses", "support-access",   # admin console (13 Nov)
         "overview", "search", "tickets", "support",
+        "help",   # /support/help (11 Dec 2026)
         "config", "disconnect",   # GET /whatsapp/connect/config, POST /whatsapp/disconnect (W3)
         "meta-leads", "pages", "select",
         "meta-connect", "sweep",   # Connect with Facebook (callback, Pages)
@@ -220,7 +247,13 @@ ROUTE_WORDS = frozenset(
         "webhooks", "whatsapp", "activate", "disable", "submit", "read",
         # job BY: the team, the shop's basics, the report, notifications and push
         "team", "invitations", "accept", "role", "reports", "weekly", "profile",
-        "notifications", "seen", "enquiry-done", "consent-ask", "push",
+        "notifications", "notices", "seen", "enquiry-done", "consent-ask", "push",
+        # one number's history (16 Dec 2026)
+        "history",
+        # "tell me when mobile numbers are available" (16 Dec 2026)
+        "stock-alert",
+        # support asks to look (16 Dec 2026)
+        "access-request", "allow", "decline",
         # the Chats composer queue (19 Nov 2026)
         "queued-message", "queued-messages", "attention",
         # JOBS S1 (20 Nov 2026): the do-not-call list and the FAQs of a job

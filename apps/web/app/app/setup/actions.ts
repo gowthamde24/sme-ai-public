@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 
+import { sendSignupAd } from "@/lib/ads/signup-ad-send";
 import { submitAccountSetup } from "@/lib/api/account";
 import { fetchAccountSetup } from "@/lib/api/account";
 import { saveProfile } from "@/lib/api/profile";
@@ -34,6 +35,8 @@ export async function completeSetup(input: CompleteSetupInput): Promise<Complete
   if (result.ok) {
     await claimTrialCredits(user.accessToken);
     await recordSignupMarketing(user.accessToken, user.signupMarketing === true);
+    // "Tell Meta that I signed up", ticked on the sign-up form: the same event id as the browser's pixel, once (owner, 14 Dec 2026; never blocks the set-up)
+    await sendSignupAd(user.accessToken);
     revalidatePath("/app");
   }
   return result;

@@ -4,7 +4,7 @@ Your wallet, what you used this month and your plan.
 {role=note} Preview This is how billing will look when paid plans start. The numbers are made up and nothing is charged.
 {label="Wallet"}
 ## Wallet
-1,550 credits About 310 call minutes Money you add can be used for 90 days.
+1,550 credits About 310 call minutes Credits you add never expire.
 {label="This month"}
 ## This month
 Pro · Month ends December 13
@@ -41,6 +41,15 @@ Every plan gets every feature.
 All prices are plus 18 percent GST. [Change plan](/app/tenants/22222222-2222-2222-2222-222222222222/plans)
 - Calls are billed every 30 seconds. Calls nobody answers are free.
 - Nothing is charged for the assistant's actions or answers.
-- Money you add can be used for 90 days.
+- Credits you add never expire.
 - If a payment is missed at the end, your account becomes read-only and your data is kept for 90 days.
-- New businesses get 100 credits free to start, about 20 minutes of calls.
+- New businesses get a free start: 30 credits with an e-mail, 50 once the phone is verified (about 10 minutes of calls).
+{label="How paying works"}
+## How paying works
+- Payments open soon: nothing can be charged yet. Until then you use your free credit.
+- Free credit (the free start or a code) is used first. It is never refunded and does not pay an earlier balance below zero.
+summary: Have a code?
+form:
+Code
+<text name=code label="Code" required maxlength=24 autocomplete=off>
+[button type=submit: Add the credit]

@@ -4,7 +4,7 @@ Your business, your team and how it all connects. Press Edit on a card to change
 ## Business
 My business is called Demo Silks (synthetic) . It is in Not set yet .
 summary: More choices Shop timings, GST number and logo
-Shop timings
+Opening hours
 - Mon 10:00-20:30
 - Tue 10:00-20:30
 - Wed 10:00-20:30
@@ -12,7 +12,7 @@ Shop timings
 - Fri 10:00-20:30
 - Sat 10:00-20:30
 - Sun Closed
-These hours decide when customers can book a visit. Closed on 1 extra dates [Edit](/app/tenants/22222222-2222-2222-2222-222222222222/visits?view=hours label="Edit Shop timings")
+These hours decide when customers can book a visit. Closed on 1 extra dates [Edit](/app/tenants/22222222-2222-2222-2222-222222222222/visits?view=hours label="Edit Opening hours")
 GST number
 Not set yet [Edit](/app/tenants/22222222-2222-2222-2222-222222222222/settings?section=business label="Edit GST number")
 Logo

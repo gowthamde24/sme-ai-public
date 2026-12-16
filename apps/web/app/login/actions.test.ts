@@ -1,3 +1,4 @@
+import { ApiRequestError } from "@/lib/api/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fakeSupabase, redirectMock, redirectTarget } from "@/test/helpers";
@@ -240,5 +241,29 @@ describe("signIn: the check box after three failures in a row (Turnstile)", () =
     createClient.mockResolvedValue(fakeSupabase({ signInWithPassword: vi.fn(async () => ({ data: {}, error: null })) }));
     expect(await redirectTarget(() => signIn(undefined, form({ ...OK, "cf-turnstile-response": "a-good-token-123" })))).toBe("/app");
     expect(publicRequest).toHaveBeenCalledWith("/v1/public/turnstile/verify", { method: "POST", body: { token: "a-good-token-123", ip: "203.0.113.7" } });
+  });
+
+  it("AUTH_CAPTCHA on (15 Dec 2026): WE check the box's token at the API, never pass it to Supabase; a refused token says reload or use Google and counts no failed try; a checker that cannot answer lets sign-in go ahead (logged)", async () => {
+    vi.stubEnv("AUTH_CAPTCHA", "on");
+    vi.stubEnv("TURNSTILE_SITE_KEY", "0x4AAAAAAGSTVtE7D8SGjLEZ");
+    jar.set("s19_signin_fails", "9");
+    const signInWithPassword = vi.fn(async () => ({ data: {}, error: null }));
+    createClient.mockResolvedValue(fakeSupabase({ signInWithPassword }));
+    publicRequest.mockResolvedValueOnce({ ok: false }); // a bad, used or wrong-host token
+    const refused = await signIn(undefined, form({ ...OK, "cf-turnstile-response": "0.token-from-widget" }));
+    expect(publicRequest).toHaveBeenCalledWith("/v1/public/turnstile/verify", { method: "POST", body: expect.objectContaining({ token: "0.token-from-widget" }) });
+    expect(signInWithPassword).not.toHaveBeenCalled();
+    expect(refused?.error).toMatch(/Reload the page and try again, or continue with Google/);
+    expect(refused?.check).toBe(true);
+    expect(setCookie).not.toHaveBeenCalled();
+    const none = await signIn(undefined, form(OK)); // the widget never loaded (blocked)
+    expect(none?.error).toMatch(/Reload the page and try again, or continue with Google/);
+    expect(signInWithPassword).not.toHaveBeenCalled();
+    publicRequest.mockRejectedValueOnce(new ApiRequestError(503, "api_unreachable", "x")); // the checker cannot answer: sign-in goes ahead
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    await signIn(undefined, form({ ...OK, "cf-turnstile-response": "0.token-from-widget" })).catch(() => undefined);
+    expect(signInWithPassword).toHaveBeenCalledWith(OK); // no captchaToken: Supabase never sees it
+    expect(warn.mock.calls.map((c) => String(c[0])).join(" ")).toContain("auth_captcha_unreachable");
+    warn.mockRestore();
   });
 });

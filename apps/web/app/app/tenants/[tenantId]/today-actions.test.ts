@@ -120,7 +120,7 @@ describe("calls", () => {
     expect(r).toEqual({ ok: true, message: "Call approved for DEMO Lakshmi Textiles. Nothing is dialled by this app." });
     expect(approveCallRequest).toHaveBeenCalledWith("tok", T, CALL_ID);
   });
-  it("Offer a store visit is ONE call to the offer-visit endpoint, in the language of the request, and says the offer is queued in the outbox", async () => {
+  it("Offer a visit is ONE call to the offer-visit endpoint, in the language of the request, and says the offer is queued in the outbox", async () => {
     offerStoreVisit.mockResolvedValue({ callRequestId: CALL_ID, messageStatus: "queued", scheduledFor: null });
     const r = await offerVisitAction(T, CALL_ID, "hi");
     expect(offerStoreVisit).toHaveBeenCalledWith("tok", T, CALL_ID, "hi");

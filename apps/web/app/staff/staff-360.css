@@ -1,0 +1,18 @@
+/*
+ * The staff console's business views (13 Dec 2026): the health strip and the check lists. Tokens only (the colours live in staff.css's one block); everything scoped to [data-staff].
+ * The timeline, facts and message styles are staff.css's (the inbox, #1423).
+ */
+[data-staff] .sc-strip { list-style: none; margin: 0; padding: 0; }
+[data-staff] .sc-checks { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
+[data-staff] .sc-checks li { display: flex; gap: 8px; align-items: baseline; }
+[data-staff] .sc-checks li span { width: 16px; flex: none; font-weight: 800; color: var(--sc-ok-text); }
+[data-staff] .sc-checks li[data-done="false"] span,
+[data-staff] .sc-checks li[data-ok="false"] span { color: var(--sc-bad-text); }
+[data-staff] .sc-checks li[data-done="false"],
+[data-staff] .sc-checks li[data-ok="false"] { font-weight: 600; }
+
+/* Launch (14 Dec 2026): the one button the owner presses, and its two fields */
+[data-staff] .sc-launch-label { font-size: 13px; font-weight: 700; color: var(--sc-ink); }
+[data-staff] .sc-launch-btn { min-height: 52px; font-size: 16px; padding: 10px 22px; }
+[data-staff] .sc-inline-form { display: inline-flex; gap: 6px; align-items: center; }
+[data-staff] .sc-reason-mini { width: 150px; min-height: 30px; }

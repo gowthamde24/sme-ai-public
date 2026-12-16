@@ -35,7 +35,7 @@ const SOURCE_ICON: Record<CardKind, { Icon: LucideIcon; k: "call" | "chat" | "fi
  * copy the address to forward JustDial / Sulekha mails to, with a short Gmail guide; copy a snippet or form link for the website; add a file (the existing import); WhatsApp and missed calls say what they do. A card that has a problem says so in plain words with one tap to fix it:
  * never silent. The card's own sentences come from the API as they are; the titles, buttons and answers are this app's words. Calls go to this app's own route (`endpoint`), never the API.
  */
-export function SourceCards({ words, initial, endpoint, base, metaReturn, openCard = null, post: given, consentTick = false, metaConnect = "on", metaResult = null, syncSheets }: { /** META_CONNECT_SCREENS: off = the Facebook card has no Connect (nothing behind it yet) */ metaConnect?: "off" | "mock" | "on"; /** how the way back from Facebook ended (`?meta=`), when it did not just connect */ metaResult?: MetaReturn | null; /** JOBS: Connect (Facebook, the website form) waits for the round consent tick and sends `consentConfirmed`. */ consentTick?: boolean; words?: Words; initial: Card[]; endpoint: string; base: string; metaReturn: boolean; /** a card to open at once (the assistant's "connect my IndiaMART": `?card=indiamart`) */ openCard?: CardKind | null; post?: CardsPost; /** Sync now for the linked sheets (Owner, Admin); absent = the card only links to the Add leads page */ syncSheets?: SyncSheets }) {
+export function SourceCards({ words, initial, endpoint, base, metaReturn, openCard = null, post: given, consentTick = false, metaConnect = "on", metaResult = null, syncSheets, inPanel = false }: { /** the cards sit in the Connectors side panel (one column, whatever the screen: the breakpoints below read the SCREEN, and the panel is only 560px wide) */ inPanel?: boolean; /** META_CONNECT_SCREENS: off = the Facebook card has no Connect (nothing behind it yet) */ metaConnect?: "off" | "mock" | "on"; /** how the way back from Facebook ended (`?meta=`), when it did not just connect */ metaResult?: MetaReturn | null; /** JOBS: Connect (Facebook, the website form) waits for the round consent tick and sends `consentConfirmed`. */ consentTick?: boolean; words?: Words; initial: Card[]; endpoint: string; base: string; metaReturn: boolean; /** a card to open at once (the assistant's "connect my IndiaMART": `?card=indiamart`) */ openCard?: CardKind | null; post?: CardsPost; /** Sync now for the linked sheets (Owner, Admin); absent = the card only links to the Add leads page */ syncSheets?: SyncSheets }) {
   const t = makeT(words);
   const post = React.useMemo(() => given ?? makeCardsPost(endpoint), [given, endpoint]);
   const [cards, setCards] = React.useState(initial);
@@ -59,7 +59,7 @@ export function SourceCards({ words, initial, endpoint, base, metaReturn, openCa
     <section className="mt-5 flex flex-col gap-3" aria-labelledby="cards-h" data-part="source-cards">
       {/* one heading on the page (owner, 17 Nov: "Lead sources" and "Where your leads come from" said the same twice): the page's title and sub line carry it, this one is for screen readers */}
       <h2 id="cards-h" className="sr-only">{t("sc.title")}</h2>
-      <ul className="grid grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-3" data-part="source-grid">
+      <ul className={inPanel ? "grid grid-cols-1 gap-3.5" : "grid grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-3"} data-part="source-grid">
         {rows.map((row) => {
           if ("head" in row)
             return (
@@ -468,7 +468,7 @@ function Panel({ card, action, t, words, post, onChanged, consentTick }: { conse
             <p className={fieldHelp}>{t("sc.im.hint")}</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button type="button" className={btnMain} disabled={busy || key.trim().length < 4} onClick={() => void run<{ status: string; hint: string }>({ op: "indiamart_key", key }, async (d) => { setKey(""); setNote(d.status !== "connected" ? t("sc.err.badkey") : d.hint ? t("sc.im.saved", { hint: d.hint }) : t("sc.im.saved.plain")); await onChanged(); })}>{t("sc.im.save")}</button>
+            <button type="button" className={`${btnMain} w-full`} disabled={busy || key.trim().length < 4} onClick={() => void run<{ status: string; hint: string }>({ op: "indiamart_key", key }, async (d) => { setKey(""); setNote(d.status !== "connected" ? t("sc.err.badkey") : d.hint ? t("sc.im.saved", { hint: d.hint }) : t("sc.im.saved.plain")); await onChanged(); })}>{t("sc.im.save")}</button>
           </div>
         </>
       ) : null}

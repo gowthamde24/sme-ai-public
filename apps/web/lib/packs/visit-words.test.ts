@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { withVisitWords } from "./visit-words";
 
 const base = (key: string, vars?: Record<string, string>) =>
-  ({ "today.visits.title": "At the store today", "today.act.visit": "Offer a store visit", "today.act.visit.row": "Store visit", "today.visits.title.pack": `${vars?.visits} today`, "today.act.visit.pack": `${vars?.visit} instead`, "x": "x" })[key] ?? key;
+  ({ "today.visits.title": "Coming today", "today.act.visit": "Offer a visit", "today.act.visit.row": "Visit", "today.visits.title.pack": `${vars?.visits} today`, "today.act.visit.pack": `${vars?.visit} instead`, "x": "x" })[key] ?? key;
 const pack = (labels: Record<string, Record<string, string>>) => ({ labels });
 
 describe("a business's own word for a visit (C1 #308)", () => {
@@ -13,11 +13,11 @@ describe("a business's own word for a visit (C1 #308)", () => {
   });
   it("a shop whose word is the plain 'Visit' keeps its store words", () => {
     const t = withVisitWords(base, pack({ en: { "word.visit": "Visit", "word.visits": "Visits" } }), "en");
-    expect(t("today.visits.title")).toBe("At the store today");
+    expect(t("today.visits.title")).toBe("Coming today");
   });
   it("no word in this language: the app's own words (never an English word on a Telugu screen); no pack: unchanged", () => {
-    expect(withVisitWords(base, pack({ en: { "word.visit": "Test drive" } }), "te")("today.act.visit.row")).toBe("Store visit");
+    expect(withVisitWords(base, pack({ en: { "word.visit": "Test drive" } }), "te")("today.act.visit.row")).toBe("Visit");
     expect(withVisitWords(base, pack({ en: { "word.visit": "Campus visit" }, te: { "word.visit": "క్యాంపస్ సందర్శన" } }), "te")("today.act.visit.row")).toBe("క్యాంపస్ సందర్శన");
-    expect(withVisitWords(base, null, "en")("today.act.visit")).toBe("Offer a store visit");
+    expect(withVisitWords(base, null, "en")("today.act.visit")).toBe("Offer a visit");
   });
 });

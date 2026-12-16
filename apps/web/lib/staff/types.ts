@@ -4,8 +4,9 @@ import { ApiContractError } from "@/lib/api/client";
  * The shapes of C1's staff console API (`GET /v1/admin/me`, `/overview`, `/search`, `POST /access`, `GET /businesses/{id}?access_id=`; docs/contracts/admin-console.md, "C1: PHASE 1 IS BUILT") as the web keeps them, and the readers that
  * check an answer. An answer that does not match is an error, never drawn. Money is text the API already formatted (never worked out here); times are ISO. Pure: no request API, no network.
  */
-export type StaffRole = "owner" | "support" | "finance";
-export const STAFF_ROLES: readonly StaffRole[] = ["owner", "support", "finance"];
+/** `viewer` (13 Dec 2026, C1): the analysis pages only, read only; no businesses, tickets or money. */
+export type StaffRole = "owner" | "support" | "finance" | "viewer";
+export const STAFF_ROLES: readonly StaffRole[] = ["owner", "support", "finance", "viewer"];
 
 export type HealthState = "healthy" | "degraded" | "down" | "unknown";
 export type Priority = "urgent" | "high" | "normal";
@@ -31,14 +32,18 @@ export interface Ticket {
   assignee: string | null;
   businessName: string;
   subject: string;
+  /** minutes left to answer (negative = late); null unless the ticket waits for OUR answer (C1's business views, 13 Dec 2026) */
+  respondInMinutes?: number | null;
 }
 export interface TicketMessage {
   id: string;
-  kind: "reply" | "note";
+  /** `request`: the shop's own words, written in the app's "Get help" (docs/contracts/help-tickets.md; `staff` is null); `reply`: ours, read by the shop; `note`: ours, internal. */
+  kind: "reply" | "note" | "request";
   at: string | null;
+  /** who of us wrote it ("Staff" when the API does not say); empty for the shop's own words */
   staffName: string;
   body: string;
-  /** false = saved on the ticket, not sent to the shop yet (their Help form and delivery are not built). */
+  /** false = saved on the ticket, not sent to the shop (a reply on a ticket the shop cannot read in the app). A reply on a "Get help" ticket is read there: true. */
   delivered: boolean;
 }
 export interface TicketThread extends Ticket {
@@ -46,6 +51,8 @@ export interface TicketThread extends Ticket {
   createdAt: string | null;
   lastMessageAt: string | null;
   messages: TicketMessage[];
+  /** "Open the business" starts with this reason (staff may change the words) */
+  reasonPrefill?: { code: string; text: string } | null;
 }
 export interface TicketList {
   items: Ticket[];
@@ -90,7 +97,7 @@ export interface Overview {
   generatedAt: string;
   role: StaffRole;
   environment: { key: string; label: string };
-  badges: { businesses: number; supportOpen: number; healthIssues: number; complianceOpen: number };
+  badges: { businesses: number; supportOpen: number; healthIssues: number; complianceOpen: number; alertsOpen?: number };
   kpis: {
     mrr: { text: string; changePercent: number | null } | null;
     active: { count: number; addedThisWeek: number; onFreeStart: number };
@@ -129,7 +136,8 @@ export interface AccessGrant {
 }
 export interface SupportView {
   business: BusinessRow | null;
-  setup: { businessName: string; phoneNumber: string; voiceSaved: boolean; rulesSaved: boolean };
+  /** The API says only whether each part is saved (SetupOut: four booleans), never the name or number itself. */
+  setup: { nameSaved: boolean; phoneSaved: boolean; voiceSaved: boolean; rulesSaved: boolean };
   phoneNumbers: { number: string; label: string; inboundOn: boolean }[];
   whatsapp: { connected: boolean; status: string; displayPhone: string | null; connectedAt: string | null };
   numbers30d: { calls: number; callMinutes: number; messagesSent: number; leads: number; quotes: number; visits: number };
@@ -177,6 +185,7 @@ export function parseTicket(json: unknown): Ticket {
     assignee,
     businessName: str(o.business_name, "business_name", 200),
     subject: str(o.subject, "subject", 300),
+    ...(o.respond_in_minutes === undefined ? {} : { respondInMinutes: typeof o.respond_in_minutes === "number" && Number.isFinite(o.respond_in_minutes) ? Math.round(o.respond_in_minutes) : null }),
   };
 }
 
@@ -193,6 +202,9 @@ export function parseThread(json: unknown): TicketThread {
   const assignee = isRecord(o.assignee) ? o.assignee : null;
   return {
     ...base,
+    ...(isRecord(o.reason_prefill) && typeof o.reason_prefill.reason_code === "string" && typeof o.reason_prefill.reason_text === "string"
+      ? { reasonPrefill: { code: o.reason_prefill.reason_code.slice(0, 40), text: o.reason_prefill.reason_text.slice(0, 300) } }
+      : {}),
     assigneeId: assignee && typeof assignee.id === "string" ? assignee.id : null,
     createdAt: maybe(o.created_at, (d) => iso(d, "created_at")),
     lastMessageAt: maybe(o.last_message_at, (d) => iso(d, "last_message_at")),
@@ -201,9 +213,9 @@ export function parseThread(json: unknown): TicketThread {
       const staff = isRecord(r.staff) ? r.staff : null;
       return {
         id: str(r.id, "message id", 64),
-        kind: oneOf(r.kind, ["reply", "note"] as const, "message kind"),
+        kind: oneOf(r.kind, ["reply", "note", "request"] as const, "message kind"),
         at: maybe(r.at, (d) => iso(d, "at")),
-        staffName: staff && typeof staff.name === "string" ? str(staff.name, "staff name", 200) : "Staff",
+        staffName: r.kind === "request" ? "" : staff && typeof staff.name === "string" ? str(staff.name, "staff name", 200) : "Staff",
         body: str(r.body, "body", 4100),
         delivered: r.delivered === true,
       };
@@ -260,7 +272,7 @@ export function parseOverview(json: unknown): Overview {
     generatedAt: iso(o.generated_at, "generated_at"),
     role: oneOf(o.role, STAFF_ROLES, "role"),
     environment: { key: str(env.key, "environment key", 20), label: typeof env.label === "string" ? str(env.label, "environment label", 60) : "" },
-    badges: { businesses: num(badges.businesses, "badge"), supportOpen: num(badges.support_open, "badge"), healthIssues: num(badges.health_issues, "badge"), complianceOpen: num(badges.compliance_open, "badge") },
+    badges: { businesses: num(badges.businesses, "badge"), supportOpen: num(badges.support_open, "badge"), healthIssues: num(badges.health_issues, "badge"), complianceOpen: num(badges.compliance_open, "badge"), ...(typeof badges.alerts_open === "number" ? { alertsOpen: badges.alerts_open } : {}) },
     kpis: {
       mrr: maybe(kpis.mrr, (v) => {
         const m = rec(v, "mrr");
@@ -330,7 +342,7 @@ export function parseSupportView(json: unknown): SupportView {
   const n = rec(o.numbers_30d, "numbers_30d");
   return {
     business: isRecord(o.business) ? parseBusinessRow(o.business) : null,
-    setup: { businessName: str(setup.business_name, "business_name", 200), phoneNumber: typeof setup.phone_number === "string" ? setup.phone_number : "", voiceSaved: setup.voice_saved === true, rulesSaved: setup.rules_saved === true },
+    setup: { nameSaved: bool(setup.business_name, "business_name"), phoneSaved: bool(setup.phone_number, "phone_number"), voiceSaved: setup.voice_saved === true, rulesSaved: setup.rules_saved === true },
     phoneNumbers: arr(o.phone_numbers, "phone_numbers").map((p) => {
       const r = rec(p, "phone number");
       return { number: str(r.number, "number", 40), label: typeof r.label === "string" ? r.label : "", inboundOn: r.inbound_on === true };

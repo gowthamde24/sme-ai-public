@@ -41,7 +41,7 @@ class FinalReply(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     # answer: an answer drawn from the tool results; refusal: it will not (or cannot) do what was asked; clarify: it needs one more thing from the owner
-    kind: Literal["answer", "refusal", "clarify"]
+    # (14 Dec 2026: `answer` is FIRST. The model writes the fields in this order, and a reply cut off by the output cap used to lose the answer and keep only `kind`: the owner's Telugu list was lost that way.)
     answer: str = Field(min_length=1, max_length=6000)
 
     @field_validator("answer")
@@ -50,6 +50,7 @@ class FinalReply(BaseModel):
         if not value.strip():   # only spaces / new lines: the same as no answer (an empty bubble, owner 1 Nov 2026)
             raise ValueError("blank answer")
         return value
+    kind: Literal["answer", "refusal", "clarify"]
     language: Literal["en", "te", "hi", "kn", "ta", "ml", "mr"]
     # the handles (s1, s2, ...) of the tool results the answer rests on
     sources: list[str] = Field(default_factory=list, max_length=20)
@@ -221,6 +222,7 @@ def build_chat_request(
     max_output_tokens: int | None = None,
     address_as: str = "",
     region: str = "neutral",
+    force_final: bool = False,
 ) -> LlmRequest:
     """One tool-free request (job EA). Our policy is the SYSTEM block; the person's message a TRUSTED line; the earlier lines of the chat and the owner's own notes DATA between the random delimiter."""
     if not re.fullmatch(r"[0-9a-f]{6,64}", delimiter):
@@ -245,7 +247,7 @@ def build_chat_request(
     # Telugu and the other Indian scripts cost several times the tokens of English for the same sentences: a short paragraph in Telugu ran into 900 tokens, the reply tool call was cut off and the owner got the fixed
     # "could not put that into clear words" sentence (a staging check, 30 Oct 2026). So those languages get a larger budget; the prompt still asks for a short answer.
     budget = max_output_tokens if max_output_tokens is not None else (CHAT_TOKENS_EN if language == "en" else CHAT_TOKENS_INDIAN)
-    return LlmRequest(blocks=tuple(blocks), tools=(), max_output_tokens=budget, task_class=CHAT_TASK_CLASS, final_result=CHAT_REPLY)
+    return LlmRequest(blocks=tuple(blocks), tools=(), max_output_tokens=budget, task_class=CHAT_TASK_CLASS, final_result=CHAT_REPLY, force_final=force_final)
 
 
 NOTES_CLAUSE = (
@@ -275,6 +277,11 @@ def tool_specs(offered: frozenset[str] | None) -> tuple[ToolSpec, ...]:
     return TOOL_SPECS if offered is None else tuple(t for t in TOOL_SPECS if t.name in offered)
 
 
+# 14 Dec 2026 (the owner's Telugu question "show me some contacts" was cut off by the output cap): Indian scripts cost several times the tokens of English, so a list is kept to five short lines, answer field first.
+LENGTH_RULE = {
+    True: "Write the `answer` field first. A list of people or records is at most five items, one short line each (name and status), then one short line saying there are more.",
+    False: "Write the `answer` field first. Indian scripts are long, so keep the whole answer under about 400 characters: a list of people or records is at most FIVE items, one short line each (name and status), then ONE short line saying there are more and that they can ask for the rest. Never a long paragraph.",
+}
 TURN_HINTS = (
     "Decide what to look up. Call the read tools you need (several in one reply is fine). If the question needs no lookup (a greeting, or something you must refuse), reply now.",
     "If you still need information, call the tools now; if you have what you need, give your answer with the `reply` tool.",
@@ -285,6 +292,8 @@ NOTE_REPAIR_LANGUAGE = "Your last reply was not written in the language of the o
 NOTE_REPAIR_SOURCES = "Your last answer cited no tool result. Cite the handles it rests on, or say you could not find it."
 NOTE_REPAIR_MONEY = "Your last answer contained an amount no tool returned. Use only amounts exactly as the tools gave them."
 NOTE_REPAIR_SHAPE = "Your last reply was cut off or was not in the required shape. Use the `reply` tool again, and keep the answer to three short sentences."
+NOTE_REPAIR_CUT_OFF = "Your last reply was cut off before it was finished. Use the `reply` tool again, write the `answer` field first, and keep it very short: three lines at most, then say there is more."
+NOTE_REPAIR_NO_TOOL = "Your last message was plain text, so it was not delivered. Put the whole answer in the `reply` tool, in two or three short sentences, and say plainly what you could not do."
 NOTE_REPAIR_COMPLETE = "Your last answer left out some of the things that are waiting for the owner. Name every one of them and cite each."
 NOTE_MORE_TOOLS = "More tools are available now (the catalogue and the store visits). If one of them can do what was asked, use it; otherwise answer as before."
 NOTE_TOOL_REFUSED = "A tool call was refused (an unknown tool, or arguments that are not allowed). Do not retry it; tell the owner you cannot do that."
@@ -294,6 +303,8 @@ FIXED_NOTES = frozenset(
         NOTE_REPAIR_SOURCES,
         NOTE_REPAIR_MONEY,
         NOTE_REPAIR_SHAPE,
+        NOTE_REPAIR_CUT_OFF,
+        NOTE_REPAIR_NO_TOOL,
         NOTE_REPAIR_COMPLETE,
         NOTE_TOOL_REFUSED,
         NOTE_MORE_TOOLS,
@@ -348,8 +359,9 @@ def build_request(
     notes_handle: str | None = None,
     address_as: str = "",
     region: str = "neutral",
+    force_final: bool = False,
 ) -> LlmRequest:
-    """`offered`: the names of the tools to describe to the model (job BB: the router decides once per question; None = every tool, for tests). `widened`: the safety net (job BD) has offered every tool."""
+    """`force_final`: the repair of a reply that was not in shape: the model must answer with the `reply` tool (no plain text, no other tool). `offered`: the names of the tools to describe to the model (job BB: the router decides once per question; None = every tool, for tests). `widened`: the safety net (job BD) has offered every tool."""
     if not re.fullmatch(r"[0-9a-f]{6,64}", delimiter):
         raise ValueError("the delimiter must be a random hex string")
     for note in notes:
@@ -367,7 +379,7 @@ def build_request(
         Block(Trust.TRUSTED, owner_voice(language, region, compact=True)),
         Block(
             Trust.TRUSTED,
-            f"Turn {turn}. {hint} Today (India) is {today.date().isoformat()}. Reply in {LANGUAGE_NAMES[language]} ({language}). {address_clause(language, address_as, rule=False)}",
+            f"Turn {turn}. {hint} Today (India) is {today.date().isoformat()}. Reply in {LANGUAGE_NAMES[language]} ({language}). {LENGTH_RULE[language == 'en']} {address_clause(language, address_as, rule=False)}",
         ),
     ]
     if notes:
@@ -387,6 +399,7 @@ def build_request(
         max_output_tokens=max_output_tokens,
         task_class=TASK_CLASS,
         final_result=FINAL_REPLY,
+        force_final=force_final,
     )
 
 

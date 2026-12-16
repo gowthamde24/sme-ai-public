@@ -40,7 +40,7 @@ describe("Contact this lead: what is offered", () => {
     expect(screen.getByRole("heading", { name: "Contact this lead" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Contact on WhatsApp" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Request a call" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Book a store visit" })).toHaveAttribute("href", BOOK);
+    expect(screen.getByRole("link", { name: "Book a visit" })).toHaveAttribute("href", BOOK);
     expect(screen.getByRole("checkbox", { name: /Keep a record of this/ })).toBeChecked();
   });
   it("says it never shows the number, and opens nothing outside the shop's own rules", async () => {
@@ -55,11 +55,11 @@ describe("Contact this lead: what is offered", () => {
     expect(screen.getByRole("link", { name: "Add the customer" })).toHaveAttribute("href", "/app/tenants/T/customers/new");
     expect(screen.queryByRole("button", { name: "Contact on WhatsApp" })).toBeNull();
     expect(screen.queryByRole("checkbox")).toBeNull();
-    expect(screen.getByRole("link", { name: "Book a store visit" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Book a visit" })).toBeInTheDocument();
   });
   it("all the buttons are at least 44 px high", async () => {
     await show();
-    for (const el of [screen.getByRole("button", { name: "Contact on WhatsApp" }), screen.getByRole("button", { name: "Request a call" }), screen.getByRole("link", { name: "Book a store visit" })]) expect(el.className).toContain("min-h-11");
+    for (const el of [screen.getByRole("button", { name: "Contact on WhatsApp" }), screen.getByRole("button", { name: "Request a call" }), screen.getByRole("link", { name: "Book a visit" })]) expect(el.className).toContain("min-h-11");
   });
 });
 

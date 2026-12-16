@@ -12,9 +12,11 @@ NOTE: no `from __future__ import annotations` here (request models are attached 
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.auth.deps import PrincipalDep, Runtime, TenantContext, get_runtime, require_tenant_role
+from app.dpdp.ad_lead import NOTICE_VERSION_WITH_ADS, parse_ad
 from app.errors import not_found
 from app.hardening.clientip import client_ip
 from app.signup.models import (
@@ -48,6 +50,41 @@ def status(principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
     bounces = getattr(runtime, "signup_bounces", None)
     out["email_delivery"] = bounces.delivery_state(principal.token, principal.email) if bounces is not None and not out.get("email_confirmed") else "unknown"
     return out
+
+
+class AdTickIn(BaseModel):
+    """The optional unticked box at sign-up, sent only when ticked (docs/contracts/ad-measurement.md)."""
+
+    model_config = ConfigDict(extra="forbid")
+    event_id: str = Field(min_length=8, max_length=64)
+    page_url: str = Field(min_length=8, max_length=2000)
+    fbc: str | None = Field(default=None, max_length=600)
+    fbp: str | None = Field(default=None, max_length=600)
+
+
+@router.post("/ad-measurement", status_code=204)
+def ad_measurement(body: AdTickIn, request: Request, principal: PrincipalDep, runtime: RuntimeDep, after: BackgroundTasks) -> Response:
+    """The person ticked "Tell Meta that I signed up": the tick is stored as proof, then the "Lead" event is sent once (after the answer, never fails the sign-up). 204 whatever the outcome of the send;
+    a repeat of the same person is stored once and sent once. Nothing is stored or sent when the event is off, the notice in force does not describe it, or the values are not ours."""
+    _service(runtime)
+    dpdp = getattr(runtime, "dpdp", None)
+    sender = getattr(dpdp, "ad_lead", None)
+    policies = getattr(runtime, "policies", None)
+    privacy = str(policies.current()["privacy"]["version"]) if policies is not None else ""
+    today = getattr(runtime, "today", None)
+    if sender is None or today is None or privacy < NOTICE_VERSION_WITH_ADS:
+        return Response(status_code=204)
+    ad = parse_ad({"consent": True, "event_id": body.event_id, "page_url": body.page_url, "user_agent": request.headers.get("user-agent", ""), "fbc": body.fbc, "fbp": body.fbp}, sender.site_hosts)
+    if ad is None:
+        return Response(status_code=204)
+    stamp = sender.stamp()
+    try:
+        fresh = bool((today.ad_tick(principal.token, ad.event_id, privacy) or {}).get("fresh"))
+    except Exception:  # noqa: BLE001 - measurement never fails a sign-up
+        fresh = False
+    if fresh:
+        after.add_task(sender.send, ad, principal.email, None, stamp)
+    return Response(status_code=204)
 
 
 @router.post("/consent", response_model=ConsentOut)

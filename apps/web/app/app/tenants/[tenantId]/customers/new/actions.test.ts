@@ -90,7 +90,7 @@ describe("addCustomerAction", () => {
   it.each([
     [{ full_name: "  " }, /customer's name/],
     [{ full_name: "x".repeat(201) }, /customer's name/],
-    [{ company_name: "x".repeat(201) }, /shop name is too long/],
+    [{ company_name: "x".repeat(201) }, /business name is too long/],
     [{ phone: "12" }, /number/],
     [{ phone: "1".repeat(33) }, /number/],
     [{ email: "x".repeat(255) }, /e-mail is too long/],

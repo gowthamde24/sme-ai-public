@@ -48,7 +48,7 @@ fi
 if [ "$slice" = waitlist ]; then
   REQUIRED_SECRETS=(sme-suppression-hmac-key sme-turnstile-secret sme-scheduler-password sme-resend-api-key)
 else
-  REQUIRED_SECRETS=(sme-suppression-hmac-key sme-scheduler-password sme-resend-api-key sme-anthropic-api-key sme-sarvam-api-key sme-cartesia-api-key sme-plivo-auth-id sme-plivo-auth-token sme-exotel-stream-secret sme-telephony-sandbox-numbers)
+  REQUIRED_SECRETS=(sme-suppression-hmac-key sme-scheduler-password sme-resend-api-key sme-meta-capi-token sme-anthropic-api-key sme-sarvam-api-key sme-cartesia-api-key sme-plivo-auth-id sme-plivo-auth-token sme-exotel-stream-secret sme-telephony-sandbox-numbers)
 fi
 
 short="$(git rev-parse --short HEAD)"
@@ -115,6 +115,7 @@ export API_URL="https://sme-api-$PROJECT_NUMBER.$REGION.run.app"
 export PRIVACY_EMAIL="privacy@${PROD_MAIL_DOMAIN}" HELLO_EMAIL="hello@${PROD_MAIL_DOMAIN}"
 unset OUTREACH_TEST_DIALER   # production never has the test dialer, whatever the operator's shell holds
 export MAIL_FROM="noreply@${PROD_MAIL_DOMAIN}" MAIL_REPLY_TO="support@${PROD_MAIL_DOMAIN}" SCHEDULER_EMAIL="${PROD_SCHEDULER_EMAIL:-}"
+export BILLING_WEBHOOK_EMAIL="${PROD_BILLING_WEBHOOK_EMAIL:-billing-webhook@system.example.test}"   # the billing server account (15 Dec 2026): a fixed system address, no mailbox, no workspace; scripts/billing_webhook_account_production.py makes it
 export BUILD_SA="sme-build@$PROJECT_ID.iam.gserviceaccount.com"
 export TAG="${TAG:-$short}"
 
@@ -125,6 +126,10 @@ done
 if [ "${PROD_WORKER_CRM_PUSH:-0}" != 1 ] && { [ "${PROD_WORKER_CRM_PULL:-0}" = 1 ] || [ -n "${PROD_WORKER_CRM_OAUTH:-}" ]; }; then
   echo "REFUSED: PROD_WORKER_CRM_PULL and PROD_WORKER_CRM_OAUTH need PROD_WORKER_CRM_PUSH=1" >&2; exit 2
 fi
+if [ "${PROD_WORKER_META_LEADS:-0}" = 1 ]; then
+  [[ "${PROD_META_LEADS_APP_ID:-}" =~ ^[0-9]+$ ]] || { echo "REFUSED: PROD_WORKER_META_LEADS needs PROD_META_LEADS_APP_ID (the app's id: digits)" >&2; exit 2; }
+  [[ "${PROD_META_CONNECT_TENANTS:-none}" =~ ^(none|all|[0-9a-f-]{36}(\;[0-9a-f-]{36})*)$ ]] || { echo "REFUSED: PROD_META_CONNECT_TENANTS is none, all, or workspace ids separated by ;" >&2; exit 2; }
+fi
 
 # THE DECLARED SETTINGS of the API: deploy/settings/production-waitlist/ for the slice, deploy/settings/production/ for the full stack (api.env, api.secrets, api.scale). Nothing else is added to the service.
 if [ "$slice" = waitlist ]; then API_SETTINGS_DIR="deploy/settings/production-waitlist"; else API_SETTINGS_DIR="deploy/settings/production"; fi
@@ -134,7 +139,7 @@ if $do_api; then
     : "${PRIVACY_VERSION:?REFUSED: set PRIVACY_VERSION to the version string of the owner-approved privacy text (a stale or unapproved value would make the form accept consent to the wrong text)}"
   else
     : "${PROD_SCHEDULER_EMAIL:?set PROD_SCHEDULER_EMAIL (the scheduler account of the production project)}"
-    PRIVACY_VERSION="${PRIVACY_VERSION:-2026-12-02}"   # the text of this release (2 Dec 2026: the notice describes incoming calls and the caller's number kept for a call-back; owner YES 5 Dec 2026; before it 30 Nov: refund and acceptable-use pages, the AI mention in the opening line); a new version string comes with the owner's approval and the same string is declared in deploy/settings/production/api.env
+    PRIVACY_VERSION="${PRIVACY_VERSION:-2026-12-14}"   # the text of this release (2 Dec 2026: the notice describes incoming calls and the caller's number kept for a call-back; owner YES 5 Dec 2026; before it 30 Nov: refund and acceptable-use pages, the AI mention in the opening line); a new version string comes with the owner's approval and the same string is declared in deploy/settings/production/api.env
     # TELEPHONY: `live` is the owner's written go-live (docs-private/runbooks/customer-zero-go-live-checklist.md): the declared file may only say it when PROD_LIVE_OK=yes, and the deploy names the change (ALLOW_FLAG_CHANGE=TELEPHONY_MODE).
     if grep -q '^TELEPHONY_MODE=live' "$API_SETTINGS_DIR/api.env" && [ "${PROD_LIVE_OK:-}" != yes ]; then echo "REFUSED: $API_SETTINGS_DIR/api.env says TELEPHONY_MODE=live: that needs PROD_LIVE_OK=yes (the owner's written go-live)" >&2; exit 2; fi
   fi
@@ -165,7 +170,7 @@ if $do_worker; then
   # OUTREACH_DIALER is EMPTY in production (1 Dec 2026): the only dialer in the code is the staging test double, which writes made-up call results. With no dialer the calls wait in the queue (and a standing rule's own WhatsApp step waits with them).
   # the slice's worker sends the "new entry" e-mail and does the 12-month purge: the resend key only (no speech key, no dialer)
   if [ "$slice" = waitlist ]; then W_ENV="BILLING_EMAIL_SENDER=resend,MAIL_FROM=noreply@${PROD_MAIL_DOMAIN},MAIL_REPLY_TO=support@${PROD_MAIL_DOMAIN},OUTREACH_DIALER="; W_SECRETS="RESEND_API_KEY=sme-resend-api-key:latest"
-  else W_ENV="BILLING_EMAIL_SENDER=resend,MAIL_FROM=noreply@${PROD_MAIL_DOMAIN},MAIL_REPLY_TO=support@${PROD_MAIL_DOMAIN},SPEECH_PROVIDER=sarvam,OUTREACH_DIALER=,TELEPHONY_MAX_CALL_S=${TELEPHONY_MAX_CALL_S:-300},EMPLOYEES=true"; W_SECRETS="RESEND_API_KEY=sme-resend-api-key:latest,SARVAM_API_KEY=sme-sarvam-api-key:latest"; fi
+  else W_ENV="BILLING_EMAIL_SENDER=resend,MAIL_FROM=noreply@${PROD_MAIL_DOMAIN},MAIL_REPLY_TO=support@${PROD_MAIL_DOMAIN},SPEECH_PROVIDER=sarvam,OUTREACH_DIALER=,TELEPHONY_MAX_CALL_S=${TELEPHONY_MAX_CALL_S:-300},EMPLOYEES=true,RECEIPT_EMAIL=true,PUBLIC_WEB_BASE_URL=${PROD_WEB_ORIGIN}"; W_SECRETS="RESEND_API_KEY=sme-resend-api-key:latest,SARVAM_API_KEY=sme-sarvam-api-key:latest"; fi
   # WhatsApp in production (prod-bringup-runbook.md, section 5): OFF unless PROD_WHATSAPP=1 (the owner's production Meta app and the three WhatsApp secrets exist). Then the worker sends through the WhatsApp adapter, FENCED by WHATSAPP_ALLOWED_RECIPIENTS (unset = an empty fence: nothing is sent).
   # The three worker features below are separate explicit switches, as on staging: PROD_WORKER_AUTO_REPLY, PROD_WORKER_TOKEN_EXPIRY, PROD_WORKER_TEMPLATE_SYNC (each =1).
   OUTBOX_FOR_WORKER=fake
@@ -197,11 +202,23 @@ if $do_worker; then
     w_store=""; w_read=""
     if [ "${PROD_WORKER_CRM_PUSH:-0}" = 1 ]; then W_ENV="$W_ENV,CRM_PUSH=on"; w_store=1; fi
     if [ "${PROD_WORKER_CRM_PULL:-0}" = 1 ]; then W_ENV="$W_ENV,CRM_PULL=on"; fi
+    # Leads in (11 Dec 2026): IndiaMART's scheduled pull with each shop's own key, and reading the leads Facebook announces. Off unless set; the API's lines go into deploy/settings/production/ in the same change.
+    if [ "${PROD_WORKER_INDIAMART_PULL:-0}" = 1 ]; then W_ENV="$W_ENV,INDIAMART_PULL=on"; w_store=1; fi
+    if [ "${PROD_WORKER_META_LEADS:-0}" = 1 ]; then
+      W_ENV="$W_ENV,META_LEADS_CONNECT=on,META_LEAD_PROVIDER=graph,META_LEADS_APP_ID=$PROD_META_LEADS_APP_ID,META_CONNECT_TENANTS=${PROD_META_CONNECT_TENANTS:-none}"; w_store=1
+      W_SECRETS="$W_SECRETS,META_LEADS_APP_SECRET=sme-meta-leads-app-secret:latest"
+      w_read="$w_read sme-meta-leads-app-secret"
+    fi
+    if [ "${PROD_WORKER_STAFF_INBOX:-0}" = 1 ]; then W_ENV="$W_ENV,STAFF_INBOX_EMAIL=support@${PROD_MAIL_DOMAIN}"; fi   # the worker's "a message arrived" e-mails go to support@ (the public hello@ stays on the site)
     for tool in $(echo "${PROD_WORKER_CRM_OAUTH:-}" | tr ',' ' '); do
       upper="$(echo "$tool" | tr '[:lower:]' '[:upper:]')"
       W_SECRETS="$W_SECRETS,CRM_PUSH_${upper}_CLIENT_ID=sme-$tool-oauth-client-id:latest,CRM_PUSH_${upper}_CLIENT_SECRET=sme-$tool-oauth-client-secret:latest"
       w_read="$w_read sme-$tool-oauth-client-id sme-$tool-oauth-client-secret"
     done
+    if [ "${PROD_WORKER_STAFF_NOTICES:-0}" = 1 ]; then W_ENV="$W_ENV,STAFF_NOTICES=true"; fi   # the staff e-mail "a request arrived / is close to its answer-by time" (needs migration 998023)
+    if [ "${PROD_WORKER_NUMBER_RENT:-0}" = 1 ]; then W_ENV="$W_ENV,NUMBER_RENT=true"; fi   # the monthly phone-number rent (14 Dec 2026): needs migration 997904 and the operator switch select app.operator_set_number_rent(true); billing-exempt workspaces are never charged
+    if [ "${PROD_WORKER_CHARGE_CALLS:-0}" = 1 ]; then W_ENV="$W_ENV,BILLING_CHARGE_CALLS=true"; fi   # release B (15 Dec 2026): answered calls are charged to the wallet by the worker's reconcile pass (the API has the same setting in api.env)
+    if [ "${PROD_WORKER_WELCOME_MAIL:-0}" = 1 ]; then W_ENV="$W_ENV,WELCOME_MAIL=true"; fi   # the founder welcome mail (15 Dec 2026): needs migration 998130; the owner turns it on at launch
     if [ "${PROD_WORKER_GOOGLE_CALENDAR:-0}" = 1 ]; then
       W_ENV="$W_ENV,GOOGLE_CALENDAR=on"; w_store=1
       W_SECRETS="$W_SECRETS,GOOGLE_OAUTH_CLIENT_ID=sme-google-oauth-client-id:latest,GOOGLE_OAUTH_CLIENT_SECRET=sme-google-oauth-client-secret:latest"

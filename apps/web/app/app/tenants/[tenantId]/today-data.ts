@@ -17,6 +17,8 @@ import { readAgentsCached, readTodayCached } from "./today-read";
 import { indiaClock, indiaDay } from "@/components/v2/app/today/time";
 import type { LeadDeskToday } from "./lead-desk-today";
 
+/** The cards that ask for money (top up, renew a line): hidden for a billing-exempt workspace. */
+const MONEY_KINDS: readonly string[] = ["voice_credits", "credits_low", "line_renewal"];
 const CLASSIC: readonly string[] = ["quote_approval", "followup_due", "order_money_held", "material_quote_approval", "campaign_approval", "fees_overdue", "voice_credits", "credits_low", "line_renewal", "enquired_again", "crm_push_failing", "indiamart_key_expired", "two_step_off", "unknown_item"];
 const isClassic = (i: ApiItem): i is ApiItem & { kind: ClassicKind } => CLASSIC.includes(i.kind);
 
@@ -62,7 +64,7 @@ export async function readToday(accessToken: string, tenantId: string, role: Rol
     // a caller who asked for a person: the call says which lead to call back from (at most ten are read; one that cannot be read keeps its card, without Call back)
     const asked = t.needs_you.filter((i) => i.kind === "person_requested" || i.kind === "visit_requested" || i.kind === "follow_up_owed").slice(0, 10);
     // the balance row says the amount (owner, 14 Nov: "₹1,050 left · about 233 call minutes · Add credits", not only "balance is low"); where the balance cannot be read the API-side sentence stays
-    const wantsBalance = t.needs_you.some((i) => i.kind === "voice_credits" || i.kind === "credits_low");
+    const wantsBalance = t.needs_you.some((i) => MONEY_KINDS.includes(i.kind));
     const balance = wantsBalance ? await readBalance(accessToken, tenantId).catch(() => null) : null;
     const [where, messages, calls, briefs] = await Promise.all([
       targetPaths(accessToken, tenantId, [...t.needs_you.filter((i) => isClassic(i) && !i.noTarget).map((i) => i.target), ...t.recent.map((r) => r.target)]),
@@ -72,7 +74,8 @@ export async function readToday(accessToken: string, tenantId: string, role: Rol
     ]);
     if (t.sentOnRequest) data.sentOnRequest = t.sentOnRequest;
     data.cards = { waiting: Math.max(0, t.cards.waiting - (t.skipped ?? 0)), money_held_paise: t.cards.money_held_paise, orders_open: t.cards.orders_open };
-    data.needs = t.needs_you.map((i): NeedsCard => {
+    // a billing-exempt workspace (plan early_access; Release 2) is never asked to pay: no balance or line-renewal card (C1's rule does not know billing_exempt yet; server fix in 1c)
+    data.needs = t.needs_you.filter((i) => !(balance?.exempt && MONEY_KINDS.includes(i.kind))).map((i): NeedsCard => {
       const key = `${i.kind}-${i.id}`;
       if (isClassic(i)) return { type: "item", key, at: i.at, item: { ...i, ...((i.kind === "voice_credits" || i.kind === "credits_low") && balance ? { summary: balanceLine(balance) } : {}), href: i.noTarget ? "" : i.kind === "enquired_again" ? `/app/tenants/${tenantId}/chats/${i.target.id}` : where(i.target) } satisfies NeedsYouItem };
       const customer = i.customer === "" ? null : i.customer;
@@ -162,19 +165,23 @@ function rethrowAuth(error: unknown): null {
 /** The first word of a full name ("Ada Test Lovelace" -> "Ada"); "" when there is none. */
 export const firstName = (full: string | null | undefined): string => (full ?? "").trim().split(/\s+/)[0] ?? "";
 
+/** A name the sign-up made from the e-mail address ("stranger.one", "ravi_k92"): one lower-case word with a dot, a mark or a digit. Nobody is greeted by it. */
+const fromAddress = (name: string): boolean => /^[a-z]*[a-z0-9]*[._+0-9-][a-z0-9._+-]*$/.test(name);
+const asName = (full: string | null | undefined): string => (fromAddress((full ?? "").trim()) ? "" : firstName(full));
+
 /** The name for the greeting: what the person asked to be called (My profile, "How should I address you?"), else their name there (`GET /me/profile`), else the one the members list has for them (it is null for most). Never throws except for a rejected session. */
 export async function readDisplayName(accessToken: string, tenantId: string, userId: string): Promise<string | null> {
   try {
     const mine = await readMyProfileCached(accessToken, tenantId);
     // what the person asked to be called is used as typed; their full name is cut to the first name ("Good afternoon, Gowtham", not the whole name)
-    const own = mine.addressAs?.trim() || firstName(mine.displayName);
+    const own = mine.addressAs?.trim() || asName(mine.displayName);
     if (own) return own;
   } catch (error) {
     if (error instanceof ApiAuthError) throw error;
     // (a profile that cannot be read: the members list may still know the name)
   }
   try {
-    return firstName((await fetchMembers(accessToken, tenantId)).find((m) => m.user_id === userId)?.display_name) || null;
+    return asName((await fetchMembers(accessToken, tenantId)).find((m) => m.user_id === userId)?.display_name) || null;
   } catch (error) {
     if (error instanceof ApiAuthError) throw error;
     return null;

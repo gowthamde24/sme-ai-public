@@ -29,18 +29,29 @@ describe("First day, the open layout (FIRST_DAY_OPEN)", () => {
     expect(container.querySelectorAll('[data-part="steps"] > li')).toHaveLength(7);
     expect(container.innerHTML).not.toMatch(/rounded-\[2|shadow-|gradient|ds-do/);
   });
-  it("the CURRENT step is the only one with the orange Start button; the others show a grey time; a done step is grey with a tick", () => {
+  it("only the NEXT step is drawn big, with the one orange Start button; the seven rows are folded under 'All 7 steps' (owner, 14 Dec 2026)", () => {
     const { container } = render(view({ shop: true }));
+    const next = container.querySelector('[data-part="next-step"]') as HTMLElement;
+    expect(next).toHaveAttribute("data-step", "catalogue");
+    expect(within(next).getByText("Add what you sell")).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "Start →" })).toHaveLength(1);
+    expect(within(next).getByRole("link", { name: "Start →" })).toBeInTheDocument();
+    const fold = container.querySelector('details[data-part="all-steps"]') as HTMLDetailsElement;
+    expect(fold.open).toBe(false);
+    expect(within(fold).getByText("All 7 steps")).toBeInTheDocument();
     const rows = [...container.querySelectorAll('[data-part="steps"] > li')] as HTMLElement[];
     expect(rows[0]).toHaveAttribute("data-state", "done");
     expect(rows[1]).toHaveAttribute("data-state", "current");
-    expect(screen.getAllByRole("link", { name: "Start →" })).toHaveLength(1);
-    expect(within(rows[1]).getByRole("link", { name: "Start →" })).toBeInTheDocument();
     expect(within(rows[2]).getByText("2 min")).toBeInTheDocument();
+  });
+  it("with every step done there is no next step and the list is open", () => {
+    const { container } = render(view({ shop: true, catalogue: true, speaks: true, rules: true, practise: true, phone: true, sources: true }, true));
+    expect(container.querySelector('[data-part="next-step"]')).toBeNull();
+    expect((container.querySelector('details[data-part="all-steps"]') as HTMLDetailsElement).open).toBe(true);
   });
   it("names the second step 'Add what you sell'", () => {
     render(view({ shop: true }));
-    expect(screen.getByRole("link", { name: "Add what you sell" })).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "Add what you sell" }).length).toBeGreaterThan(0);
   });
   it("shows 'Go live' only when the last step is done (not before, even if it could go live)", () => {
     const { container, rerender } = render(view({ shop: true }, true));

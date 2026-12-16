@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync, existsSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync, existsSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -11,8 +11,8 @@ function setup(files = ["clinic-te.mp3"], extra: Record<string, string> = {}) {
   const root = mkdtempSync(join(tmpdir(), "bake-"));
   const tree = join(root, "tree");
   const folder = join(root, "release-folder");
-  mkdirSync(join(tree, "apps", "web", "public", "samples"), { recursive: true });
-  writeFileSync(join(tree, "apps", "web", "public", "samples", ".gitignore"), "*.mp3\nmanifest.json\n");
+  mkdirSync(join(tree, "apps", "web", "sample-audio"), { recursive: true });
+  writeFileSync(join(tree, "apps", "web", "sample-audio", ".gitignore"), "*\n!.gitignore\n");
   mkdirSync(folder);
   for (const f of files) writeFileSync(join(folder, f), "mp3-bytes");
   writeFileSync(join(folder, "manifest.json"), manifest(files));
@@ -21,18 +21,20 @@ function setup(files = ["clinic-te.mp3"], extra: Record<string, string> = {}) {
 }
 
 describe("baking the sample calls into a release build tree", () => {
-  it("copies the manifest and the sound files it names into apps/web/public/samples of the tree, and removes the tree's own .gitignore there", () => {
+  it("copies the manifest and the sound files it names into apps/web/sample-audio of the tree (never under public/), writes the image's signing key, and removes the tree's own .gitignore there", () => {
     const { tree, folder } = setup(["a-te.mp3", "b-en.mp3"]);
     const out = bake(tree, folder);
     expect(out.ok).toBe(true);
-    expect(readdirSync(join(tree, "apps", "web", "public", "samples")).sort()).toEqual(["a-te.mp3", "b-en.mp3", "manifest.json"]);
+    expect(readdirSync(join(tree, "apps", "web", "sample-audio")).sort()).toEqual(["a-te.mp3", "b-en.mp3", "manifest.json", "play.seed"]);
+    expect(readFileSync(join(tree, "apps", "web", "sample-audio", "play.seed"), "utf8")).toMatch(/^[0-9a-f]{64}\n$/);
+    expect(existsSync(join(tree, "apps", "web", "public"))).toBe(false);
     expect(existsSync(join(folder, "a-te.mp3"))).toBe(true); // the source stays
   });
   it("refuses a working copy: a tree with a .git is never a build tree (nothing could be committed from it)", () => {
     const { tree, folder } = setup();
     mkdirSync(join(tree, ".git"));
     expect(bake(tree, folder)).toMatchObject({ ok: false, reason: expect.stringContaining(".git") });
-    expect(readdirSync(join(tree, "apps", "web", "public", "samples"))).toEqual([".gitignore"]);
+    expect(readdirSync(join(tree, "apps", "web", "sample-audio"))).toEqual([".gitignore"]);
   });
   it("refuses a samples folder that is inside git, inside the tree, or missing", () => {
     const a = setup();
@@ -74,7 +76,7 @@ describe("the command line (the way the release runs it)", () => {
     const run = spawnSync(process.execPath, [script, tree, folder], { encoding: "utf8" });
     expect(run.status, run.stderr).toBe(0);
     expect(run.stdout).toMatch(/Baked 1 sound files and manifest\.json/);
-    expect(readdirSync(join(tree, "apps", "web", "public", "samples")).sort()).toEqual(["a-te.mp3", "manifest.json"]);
+    expect(readdirSync(join(tree, "apps", "web", "sample-audio")).sort()).toEqual(["a-te.mp3", "manifest.json", "play.seed"]);
   });
   it("a refusal prints STOP and exits 1 (never silent)", () => {
     const { tree, folder } = setup(["a-te.mp3"], { "notes.txt": "x" });
@@ -117,7 +119,7 @@ describe("the release's own numbers (--expect), so the right samples and no othe
     const refused = spawnSync(process.execPath, [script, bad.tree, bad.folder, "--expect=te:1,en:1"], { encoding: "utf8" });
     expect(refused.status).toBe(1);
     expect(refused.stderr).toMatch(/^STOP: the release must hold/);
-    expect(readdirSync(join(bad.tree, "apps", "web", "public", "samples")).filter((n) => n.endsWith(".mp3"))).toEqual([]);
+    expect(readdirSync(join(bad.tree, "apps", "web", "sample-audio")).filter((n) => n.endsWith(".mp3"))).toEqual([]);
     const ok = spawnSync(process.execPath, [script, bad.tree, bad.folder, "--expect=te:1,hi:1"], { encoding: "utf8" });
     expect(ok.status, ok.stderr).toBe(0);
   });

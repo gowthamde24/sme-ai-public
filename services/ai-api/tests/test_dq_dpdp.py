@@ -484,7 +484,7 @@ def test_the_sarvam_entry_says_it_also_writes_the_replies_on_calls() -> None:
     body = client.get("/v1/privacy/subprocessors").json()
     sarvam = next(s for s in body["subprocessors"] if s["id"] == "sarvam")
     assert "writes the assistant's replies on calls" in sarvam["purpose"] and "the words of the call so far" in sarvam["data"]
-    assert body["version"] == "2026-11-29"
+    assert body["version"] == "2026-12-11"
 
 
 def test_the_voicelink_entry_says_what_is_true_about_recording() -> None:
@@ -552,3 +552,21 @@ def test_the_purge_takes_the_contact_count_and_the_older_answer_without_it(count
     with caplog.at_level(logging.INFO):
         DpdpJobs(None, None, repo).run("tok")
     assert f"contact_requests={counts.get('contact_requests')}" in caplog.text and "dpdp jobs crashed" not in caplog.text
+
+
+def test_the_workers_message_notices_go_to_the_staff_inbox_when_it_is_set_and_to_hello_otherwise() -> None:
+    from app.config import Settings
+    from app.dpdp.wiring import build_dpdp_jobs
+
+    class Sender:
+        name = "fake"
+
+        def send(self, message: object) -> bool:
+            return True
+
+    def inbox(staff: str | None) -> object:
+        settings = Settings(hello_email="hello@example.test", privacy_email="privacy@example.test", staff_inbox_email=staff)
+        return build_dpdp_jobs(settings, "http://rest", "anon", Sender())._intake._hello  # type: ignore[union-attr]
+
+    assert inbox(None) == "hello@example.test"
+    assert inbox("support@example.test") == "support@example.test"

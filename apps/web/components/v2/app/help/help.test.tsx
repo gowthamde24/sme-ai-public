@@ -56,9 +56,9 @@ describe("the Help screens", () => {
   });
   it("a guide has numbered steps, a button to its screen for a role that has it, and the next guide", () => {
     render(<HelpGuide id="visits" t={appT("en")} base={BASE} lang="en" role="sales" />);
-    expect(screen.getByRole("heading", { level: 1, name: "Store visits" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Visits" })).toBeInTheDocument();
     expect(screen.getAllByRole("listitem")).toHaveLength(4);
-    expect(screen.getByRole("link", { name: /Open Store visits/ })).toHaveAttribute("href", `${BASE}/visits`);
+    expect(screen.getByRole("link", { name: /Open Visits/ })).toHaveAttribute("href", `${BASE}/visits`);
     expect(screen.getByRole("link", { name: /Next guide: Your saree catalogue/ })).toHaveAttribute("href", `${BASE}/help/catalogue`);
     expect(screen.getByRole("link", { name: /All guides/ })).toHaveAttribute("href", `${BASE}/help`);
   });

@@ -136,7 +136,7 @@ class PlivoTaskDialer:
             return CallResult("no_answer", None, {}, [], 0, simulated=False)
         if end in ("failed", "refused", "cancelled"):
             return _failed()
-        opening = persona.opening_line(language, business=business, assistant=None, customer=None, owner_line=opening_for("goal", language, say_ai=say_ai), inbound=False, mention_ai=say_ai)
+        opening = persona.opening_line(language, business=business, assistant=None, customer=None, owner_line=opening_for("goal", language, say_ai=say_ai, source_tag=placed.source_tag), inbound=False, mention_ai=say_ai)
         minutes = max(1, math.ceil(seconds / 60))
         learned = FINISHED.take(placed.call_id) if end == "completed" else None
         if learned is None or not any(t.get("who") == "caller" for t in learned.transcript):

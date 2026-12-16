@@ -1,0 +1,20 @@
+/* The public developer reference (/developers): only this page loads this file, so the home page and the other pages carry none of it. Colours are the v9 tokens. */
+.v9 .dd-guide { margin: 14px 0 0; font-size: 15px; }
+.v9 .dd-guide a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.v9 .dd-toc { max-width: 760px; margin: 0 auto 36px; padding: 16px 20px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg-alt); }
+.v9 .dd-toc-h { margin: 0 0 8px; font-size: 15px; font-weight: 800; color: var(--ink); }
+.v9 .dd-toc ol { margin: 0; padding-left: 22px; columns: 2; column-gap: 32px; font-size: 15px; line-height: 1.8; }
+.v9 .dd-toc a { color: var(--body); text-decoration: underline; text-underline-offset: 3px; }
+.v9 .dd-sec { min-width: 0; scroll-margin-top: 88px; }
+.v9 .dd-points { list-style: disc; padding-left: 22px; margin-top: 10px; }
+.v9 .dd-points li + li { margin-top: 6px; }
+.v9 .dd-scroll { margin-top: 14px; overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+.v9 .dd-scroll:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.v9 .dd-table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.5; color: var(--body); }
+.v9 .dd-narrow { width: auto; min-width: 280px; margin-top: 14px; border: 1px solid var(--line); }
+.v9 .dd-table th { text-align: left; padding: 8px 12px; font-weight: 700; color: var(--ink); background: var(--bg-alt); border-bottom: 1px solid var(--line); white-space: nowrap; }
+.v9 .dd-table td { padding: 8px 12px; border-top: 1px solid var(--line); vertical-align: top; }
+.v9 .dd-table code, .v9 .dd-sec .ind-p code { font-size: 13px; color: var(--ink); white-space: nowrap; }
+.v9 .dd-downloads { margin-top: 12px; font-size: 15px; }
+.v9 .dd-downloads a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 767px) { .v9 .dd-toc ol { columns: 1; } }

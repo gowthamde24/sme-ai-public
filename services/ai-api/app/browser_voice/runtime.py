@@ -14,8 +14,12 @@ from app.browser_voice.llm import ASK_MODEL
 from app.conversation.fallback import EngineFactory
 from app.conversation.fillers import FillerBank
 from app.conversation.parts import StreamingLlm
-from app.conversation.providers import REPLY_MAX_TOKENS, AnthropicStream, SarvamChatStream
+from app.conversation.providers import AnthropicStream, SarvamChatStream
 from app.conversation.voices import VoiceConfig
+
+# 14 Dec 2026 (owner's decision): the live talk's quick spoken reply may use up to 700 tokens (was 400, shared with the phone, which keeps 400): Telugu costs several tokens a word and a long spoken answer ended
+# mid-sentence. Cost: only the tokens the model writes are paid (the spoken limit is still 420 characters): at most 300 more output tokens a turn, about Rs 0.014 at Rs 45 a million.
+LIVE_TALK_REPLY_MAX_TOKENS = 700
 
 
 @dataclass
@@ -40,14 +44,15 @@ class BrowserVoice:
     output_micros_per_mtok: int = 0
     # owner, 6 Nov 2026: "Don't spend Cartesia credits on anything except real test calls until I say so". Live talk speaks with the fallback (Sarvam Bulbul) unless VOICE_TALK_PRIMARY is on.
     talk_primary: bool = False
+    payer_day_seconds: int = 0   # a longer talking day for a workspace that has topped up (app/spend_limits.py); 0: the free day
     free_day_seconds: int = 0   # a shorter talking day for a free workspace (app/spend_limits.py); 0: none
     exempt_tenants: frozenset[uuid.UUID] = frozenset()
     limited_plans: frozenset[str] = frozenset()   # SPEND_LIMIT_PLANS; empty: every plan
 
     def fast_llm(self) -> StreamingLlm:
         if self.turn_model == "sarvam":
-            return SarvamChatStream(self.sarvam_key, max_tokens=REPLY_MAX_TOKENS, client=self.client)
-        return AnthropicStream(self.anthropic_key or "", max_tokens=REPLY_MAX_TOKENS, client=self.client)
+            return SarvamChatStream(self.sarvam_key, max_tokens=LIVE_TALK_REPLY_MAX_TOKENS, client=self.client)
+        return AnthropicStream(self.anthropic_key or "", max_tokens=LIVE_TALK_REPLY_MAX_TOKENS, client=self.client)
 
     def model_ids(self) -> dict[str, str]:
         return {"fast": "sarvam-105b" if self.turn_model == "sarvam" else self.fast_model, "strong": ASK_MODEL}

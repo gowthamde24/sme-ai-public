@@ -43,6 +43,9 @@ export function knownCode(code: string): string | undefined {
   return (ERROR_CODES as readonly string[]).includes(code) ? code : undefined;
 }
 
+/** The same, telling a paying workspace's daily AI cap apart (C1, 14 Dec 2026: `payer: true` on `ai_paused_until`): the calm payer sentence. */
+export const refusalCode = (code: string, payer: boolean): string | undefined => (code === "ai_paused_until" && payer ? "ai_paused_payer" : knownCode(code));
+
 /** The API's refusal of a RECORDING as a code the box has a sentence for (job BF). The API's own sentences are English and are never passed on. */
 export function voiceErrorCode(error: ApiRequestError): string | undefined {
   if (error.status === 403) return "forbidden";
@@ -67,7 +70,7 @@ export function voiceErrorCode(error: ApiRequestError): string | undefined {
     case "validation_error":
       return "voice_failed";
     default:
-      return knownCode(error.code);
+      return refusalCode(error.code, error.extra?.payer === true);
   }
 }
 
@@ -170,7 +173,7 @@ async function* readAskEvents(events: AsyncIterable<VoiceAssistantEvent | TurnEv
           yield { type: "done" };
           return;
         }
-        yield { type: "error", code: knownCode(e.code) };
+        yield { type: "error", code: refusalCode(e.code, e.payer === true) };
         return;
       case "done":
         yield { type: "done", conversationId: e.conversation_id, ...(e.kind === "answer" || e.kind === "confirm_action" || e.kind === "clarify" ? { kind: e.kind } : {}) };

@@ -4,6 +4,7 @@ import { ApiAuthError, ApiRequestError } from "@/lib/api/client";
 import { parseCallRequestPage, parseOutboxPage } from "@/lib/api/outbox";
 import { CALL_JSON, PRICE_JSON, page } from "@/lib/api/outbox-fixtures";
 import { agentsStatus, todayFor } from "@/test/screens/today-fixtures";
+import { parseNeedsYouItem } from "@/lib/api/today";
 import { TODAY_VISITS, parseVisitFixture, slotsJson, visitJson } from "@/lib/api/visits-fixtures";
 
 const getToday = vi.fn();
@@ -41,6 +42,8 @@ vi.mock("@/lib/api/calls", () => ({ getCallBrief: (...a: unknown[]) => getCallBr
 
 const readMyProfileCached = vi.fn();
 const fetchMembers = vi.fn();
+const readBalance = vi.fn(async (..._a: unknown[]): Promise<unknown> => null);
+vi.mock("@/lib/balance/source", () => ({ readBalance: (...a: unknown[]) => readBalance(...a) }));
 vi.mock("../../me-read", () => ({ readMyProfileCached: (...a: unknown[]) => readMyProfileCached(...a) }));
 vi.mock("@/lib/api/orders", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/api/orders")>()), fetchMembers: (...a: unknown[]) => fetchMembers(...a) }));
 
@@ -72,6 +75,17 @@ describe("readToday: the cards", () => {
     expect(message).toMatchObject({ type: "outbox", id: PRICE_JSON.id, customer: "Synthetic Buyer", message: { language: "te", flags: ["money"], category: "reply_to_inbound" } });
     expect(request).toMatchObject({ type: "call", request: { reason: CALL_JSON.reason, language: CALL_JSON.language } });
     expect(data.cards.waiting).toBe(5);
+  });
+  it("a billing-exempt workspace (plan early_access, Release 2) gets no card asking for money; a paying one keeps it", async () => {
+    const money = (kind: string) => ({ kind, id: `00000000-0000-4000-8000-00000000000${kind.length % 10}`, customer: "x", city: null, agent: "followup_desk", summary: "₹ balance is low · Top up", at: "2026-10-11T03:12:00Z", amount_paise: null, target: { type: "billing", id: "00000000-0000-4000-8000-000000000001" } });
+    const base = todayFor("owner");
+    const items = ["credits_low", "line_renewal", "voice_credits"].map((k) => parseNeedsYouItem(money(k)));
+    getToday.mockResolvedValue({ ...base, needs_you: [...items, ...base.needs_you] });
+    readBalance.mockResolvedValueOnce({ paise: 0, text: "₹0", low: false, minutesEstimate: 0, planName: null, topupAvailable: false, freeStartLeftPaise: null, exempt: true });
+    const kinds = (d: Awaited<ReturnType<typeof readToday>>) => (d.needs ?? []).map((n) => ("item" in n && typeof n.item === "object" ? n.item.kind : n.type));
+    expect(kinds(await readToday("tok", T, "owner"))).not.toEqual(expect.arrayContaining(["credits_low"]));
+    expect(kinds(await readToday("tok", T, "owner")).filter((k) => ["credits_low", "line_renewal", "voice_credits"].includes(k))).toHaveLength(3); // the next read: not exempt (null balance)
+    readBalance.mockReset().mockResolvedValue(null);
   });
   it("a card whose words are not in the queue still appears, without them", async () => {
     listOutboxApprovals.mockResolvedValue(parseOutboxPage(page([])));
@@ -289,6 +303,19 @@ describe("readDisplayName: the greeting's name", () => {
     expect(await readDisplayName("tok", T, "u1")).toBe("Lakshmi");
     readMyProfileCached.mockResolvedValue({ displayName: "Lakshmi Prasad", addressAs: "Lakshmi garu" });
     expect(await readDisplayName("tok", T, "u1")).toBe("Lakshmi garu"); // what they asked to be called is used as typed
+  });
+  it("is never the start of an e-mail address (a name the sign-up made: stranger.one, ravi_k92)", async () => {
+    fetchMembers.mockResolvedValue([{ user_id: "u1", display_name: "stranger.one" }]);
+    for (const made of ["stranger.one", "ravi_k92", "asha2001", "k-r.mills"]) {
+      readMyProfileCached.mockResolvedValue({ displayName: made });
+      expect(await readDisplayName("tok", T, "u1"), made).toBeNull();
+    }
+    for (const typed of ["ravi", "Ravi.K", "లక్ష్మి"]) {
+      readMyProfileCached.mockResolvedValue({ displayName: typed });
+      expect(await readDisplayName("tok", T, "u1"), typed).toBe(typed);
+    }
+    readMyProfileCached.mockResolvedValue({ displayName: "stranger.one", addressAs: "stranger.one" });
+    expect(await readDisplayName("tok", T, "u1")).toBe("stranger.one"); // typed on purpose as how to be called
   });
   it("falls back to the members list when My profile has no name or cannot be read", async () => {
     fetchMembers.mockResolvedValue([{ user_id: "u1", display_name: "Asha" }]);

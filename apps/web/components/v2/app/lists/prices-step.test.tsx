@@ -12,7 +12,7 @@ afterEach(cleanup);
 
 const words = appDict("en");
 const col = (key: string, label: string, type: Column["type"], extra: Partial<Column> = {}): Column => ({ key, label, type, choices: [], role: null, billingPeriod: null, quoteDefault: false, ...extra });
-const TWO = [col("name", "Name", "text"), col("from", "Price", "rupees", { role: "price", billingPeriod: "one_time", quoteDefault: true }), col("up", "Up to (₹)", "rupees", { role: "price", billingPeriod: "one_time" }), col("note", "Note", "text")];
+const TWO = [col("from", "Price", "rupees", { role: "price", billingPeriod: "one_time", quoteDefault: true }), col("up", "Up to (₹)", "rupees", { role: "price", billingPeriod: "one_time" }), col("note", "Note", "text")];
 const list = (columns: Column[]): SellList => ({ id: "11111111-1111-4111-8111-111111111111", name: "Sarees", kind: "products", isMain: true, rowCount: 2, columns });
 const ROWS: Row[] = [
   { id: "r1", name: "Pure silk self design sarees", cells: { from: 500000, up: 1500000, note: "x" }, active: true },
@@ -62,8 +62,8 @@ describe("Prices: From ₹ up to ₹ for each item", () => {
     fireEvent.click(screen.getByRole("button", { name: /Add the .up to. price/ }));
     await waitFor(() => expect(a.saveColumns).toHaveBeenCalledTimes(1));
     const sent = (a.saveColumns.mock.calls[0] as unknown[])[0] as { label: string; role?: string | null }[];
-    expect(sent.map((c) => c.label)).toEqual(["Name", "Price", "Note", "Up to (₹)"]);
-    expect(sent[3].role).toBe("price");
+    expect(sent.map((c) => c.label)).toEqual(["Price", "Note", "Up to (₹)"]);
+    expect(sent[2].role).toBe("price");
     cleanup();
     draw({ owner: false });
     expect(screen.getByLabelText("Pure handloom sarees: From ₹")).toBeDisabled();
@@ -71,7 +71,7 @@ describe("Prices: From ₹ up to ₹ for each item", () => {
     expect(screen.getByText("Only the Owner can change prices.")).toBeInTheDocument();
   });
   it("a list with no price column and a list with no items each say so in words", () => {
-    draw({ columns: [col("name", "Name", "text")] });
+    draw({ columns: [col("note", "Note", "text")] });
     expect(screen.getByText(/This list has no price yet/)).toBeInTheDocument();
     cleanup();
     draw({ rows: { items: [], nextCursor: null } });

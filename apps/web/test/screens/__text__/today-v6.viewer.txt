@@ -5,8 +5,8 @@
 ## Needs you
 0 0 waiting for you All clear. I will tell you the moment something needs you.
 {role=status}
-{label="At the store today"}
-## At the store today
+{label="Coming today"}
+## Coming today
 3 visits · 10:30 Anita R. [Open the visit calendar](/app/tenants/22222222-2222-2222-2222-222222222222/visits)
 {label="Office"}
 ## Office

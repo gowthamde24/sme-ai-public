@@ -33,6 +33,7 @@ import { timed } from "@/lib/observe/server-timing";
 import { getNavCounts, todayCount, type NavCounts } from "@/lib/api/nav-counts";
 import { mayHaveCampusCard, readPackCards, type PackCard } from "@/lib/packs/pack-cards";
 import { usesChecklist } from "@/lib/packs/activation";
+import { hasModule } from "@/lib/packs/has";
 import type { WorkspacePack } from "@/lib/packs/types";
 import { formatRupeesShort } from "@/lib/money";
 
@@ -178,6 +179,7 @@ export function streamedToday(i: StreamIn): ReactElement {
           chips={chips}
           language={b.language}
           businessLang={b.businessLang}
+          can={pack ? { quotes: hasModule(pack, "quotes"), finder: hasModule(pack, "lead_finder") } : undefined}
           briefing={<Part of={briefNode} fallback={<BriefingPlaceholder lines={(campusMay ? 0 : (fastEarly?.quotesWaiting ?? 1)) > 0 ? 4 : 2} />} />}
         />
         {b.started}

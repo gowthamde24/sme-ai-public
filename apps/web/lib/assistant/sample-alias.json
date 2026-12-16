@@ -1,0 +1,12 @@
+{
+  "coaching": "education",
+  "online_courses": "education",
+  "preschool": "education",
+  "skills_training": "education",
+  "sports_academy": "education",
+  "arts_music": "education",
+  "dental": "clinic",
+  "physio_rehab": "clinic",
+  "diagnostics_lab": "clinic",
+  "vet_pet": "clinic"
+}

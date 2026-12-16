@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import appStrings from "@/i18n/strings/app.json";
 import { checkDescribeInput, parseDraft } from "@/lib/api/jobs-describe";
 
 import { JOB_NAME_MAX, KIND_KEYS, TELL_KINDS, TELL_TEXT_MAX, mockDraft, optionsOf, settingsPatch, startValues, stillUnclear, withMode, type TellDraft } from "./tell";
@@ -80,5 +81,15 @@ describe("the API's draft is read strictly", () => {
     expect(() => checkDescribeInput({ text: "x".repeat(1001), language: "en", source: "typed" })).toThrow();
     expect(() => checkDescribeInput({ text: "hello", language: "ta", source: "typed" })).toThrow();
     expect(() => checkDescribeInput({ text: "hello", language: "en", source: "paste" })).toThrow();
+  });
+});
+
+describe("the 1 and 5 minute choices the API offers only with its qualification switch on", () => {
+  it("are not offered on their own, are kept when the reading holds one, and have words in the app", () => {
+    expect(optionsOf("speed_to_lead", "when")).toEqual(["right_away", "after_10_min"]);
+    expect(optionsOf("speed_to_lead", "when", "after_5_min")).toEqual(["right_away", "after_1_min", "after_5_min", "after_10_min"]);
+    expect(settingsPatch("speed_to_lead", { when: "after_5_min" })).toEqual({ when: "after_5_min" });
+    expect(settingsPatch("speed_to_lead", { when: "after_2_min" })).toEqual({});
+    for (const value of ["after_1_min", "after_5_min"]) expect(appStrings).toHaveProperty([`jobs.opt.when.${value}`]);
   });
 });

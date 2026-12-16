@@ -9,10 +9,10 @@ import io
 import json
 import uuid
 import zipfile
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from typing import Any, Literal, Protocol
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator
 
 from app.credits import invoice_pdf
 from app.pricing.inr import inr
@@ -65,7 +65,7 @@ class RefundInProgressError(RepositoryError):
     """SM937: this payment's refund is still in progress."""
 
 
-ERRORS = {"SM941": NotStaffError, "SM942": SecondFactorRequiredError, "SM943": SessionEndedError, "SM944": AccessRequiredError, "SM945": OwnerOkRequiredError, "SM946": ReasonRequiredError, "SM947": TicketClosedError, "SM963": CreditNoteTooLargeError, "SM937": RefundInProgressError}
+ERRORS = {"SM941": NotStaffError, "SM942": SecondFactorRequiredError, "SM943": SessionEndedError, "SM944": AccessRequiredError, "SM945": OwnerOkRequiredError, "SM946": ReasonRequiredError, "SM947": TicketClosedError, "SM948": SecondConfirmRequiredError, "SM949": GoodwillLimitError, "SM963": CreditNoteTooLargeError, "SM937": RefundInProgressError}
 
 
 class TooManyInvoicesError(Exception):
@@ -106,6 +106,8 @@ class AdminRepository(Protocol):
     def ticket_create(self, token: str, tenant_id: uuid.UUID, subject: str, channel: str, priority: str, assignee_id: uuid.UUID | None) -> dict[str, Any]: ...
     def assistant_pause(self, token: str, tenant_id: uuid.UUID, reason_code: str, reason_text: str | None) -> dict[str, Any]: ...
     def assistant_resume(self, token: str, tenant_id: uuid.UUID, reason_code: str, reason_text: str | None) -> dict[str, Any]: ...
+    def ai_watch(self, token: str) -> list[dict[str, Any]]: ...
+    def ai_limit(self, token: str, tenant_id: uuid.UUID, cap_paise: int | None, reason_code: str, reason_text: str) -> dict[str, Any]: ...
     def goodwill_credit(self, token: str, tenant_id: uuid.UUID, amount_paise: int, confirm_paise: int, reason_code: str, reason_text: str, key: str) -> dict[str, Any]: ...
     def unmask(self, token: str, tenant_id: uuid.UUID, access_id: uuid.UUID, reason_code: str, reason_text: str) -> dict[str, Any]: ...
     def ticket_get(self, token: str, ticket_id: uuid.UUID) -> dict[str, Any]: ...
@@ -126,6 +128,7 @@ class AdminRepository(Protocol):
     def usage_summary(self, token: str, start: str, end: str, limit: int) -> dict[str, Any]: ...
     def alerts_list(self, token: str, include_acknowledged: bool) -> dict[str, Any]: ...
     def contact_requests(self, token: str, limit: int) -> dict[str, Any]: ...
+    def early_access_requests(self, token: str, limit: int, after: tuple[str, uuid.UUID] | None) -> dict[str, Any]: ...
     def find_by_email(self, token: str, email: str) -> dict[str, Any]: ...
     def statement(self, token: str, tenant_id: uuid.UUID, start: str | None, end: str | None, limit: int, before: str | None) -> dict[str, Any]: ...
     def wallet_debit(self, token: str, tenant_id: uuid.UUID, amount_paise: int, confirm_paise: int, reason_code: str, reason_text: str, key: str) -> dict[str, Any]: ...
@@ -168,6 +171,12 @@ class PostgrestAdminRepository:
 
     def assistant_resume(self, token: str, tenant_id: uuid.UUID, reason_code: str, reason_text: str | None) -> dict[str, Any]:
         return self._rpc.object(token, "admin_assistant_resume", {"p_tenant_id": str(tenant_id), "p_reason_code": reason_code, "p_reason_text": reason_text})
+
+    def ai_watch(self, token: str) -> list[dict[str, Any]]:
+        return self._rpc.array(token, "admin_ai_watch", {})
+
+    def ai_limit(self, token: str, tenant_id: uuid.UUID, cap_paise: int | None, reason_code: str, reason_text: str) -> dict[str, Any]:
+        return self._rpc.object(token, "admin_ai_cap_raise", {"p_tenant_id": str(tenant_id), "p_cap_paise": cap_paise, "p_reason_code": reason_code, "p_reason_text": reason_text})
 
     def goodwill_credit(self, token: str, tenant_id: uuid.UUID, amount_paise: int, confirm_paise: int, reason_code: str, reason_text: str, key: str) -> dict[str, Any]:
         return self._rpc.object(token, "admin_goodwill_credit", {"p_tenant_id": str(tenant_id), "p_amount_paise": amount_paise, "p_confirm_paise": confirm_paise, "p_reason_code": reason_code, "p_reason_text": reason_text, "p_key": key})
@@ -218,6 +227,9 @@ class PostgrestAdminRepository:
 
     def contact_requests(self, token: str, limit: int) -> dict[str, Any]:
         return self._rpc.object(token, "admin_contact_requests", {"p_limit": limit})
+
+    def early_access_requests(self, token: str, limit: int, after: tuple[str, uuid.UUID] | None) -> dict[str, Any]:
+        return self._rpc.object(token, "admin_early_access_requests", {"p_limit": limit, "p_after_at": after[0] if after else None, "p_after_id": str(after[1]) if after else None})
 
     def find_by_email(self, token: str, email: str) -> dict[str, Any]:
         return self._rpc.object(token, "admin_find_by_email", {"p_email": email})
@@ -273,7 +285,7 @@ class _Out(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-Role = Literal["owner", "support", "finance"]
+Role = Literal["owner", "support", "finance", "viewer"]
 BusinessStatus = Literal["not_live", "in_training", "live", "paused"]
 ReasonCode = Literal["support_ticket", "customer_asked", "privacy_request", "incident", "billing_dispute", "other"]
 
@@ -307,7 +319,8 @@ class BusinessesOut(_Out):
     next_cursor: str | None
 
 
-TicketChannel = Literal["phone", "whatsapp", "chat", "email"]
+TicketChannel = Literal["phone", "whatsapp", "chat", "email", "app"]   # `app`: the shop asked from inside the app (support_request_create)
+StaffChannel = Literal["phone", "whatsapp", "chat", "email"]            # what staff may log by hand: `app` is only the shop's own
 TicketPriority = Literal["urgent", "high", "normal"]
 TicketStatus = Literal["open", "waiting", "closed"]
 HealthState = Literal["healthy", "degraded", "down", "unknown"]
@@ -331,11 +344,40 @@ class TicketOut(_Out):
     last_message_at: datetime
     waiting_minutes: int           # since the last message: the screen draws "12 min", "1 h"
     assignee: AssigneeOut | None
+    respond_by: datetime | None = None   # urgent 1 h, high 4 h, normal 24 h from the ticket's creation (migration 998022)
+    respond_in_minutes: int | None = None   # negative = late; null for a closed ticket
 
 
 class AssistantHoldIn(_Out):
     reason_code: ReasonCode
     reason_text: str | None = Field(default=None, min_length=3, max_length=300)
+
+
+class AiWatchItemOut(_Out):
+    tenant_id: uuid.UUID
+    name: str
+    payer: bool
+    day_spend_paise: int
+    day_pause_paise: int
+    day_percent: int | None = None
+    paused: bool
+    has_override: bool
+
+
+class AiWatchOut(_Out):
+    items: list[AiWatchItemOut]
+
+
+class AiLimitIn(_Out):
+    """The workspace's own AI day limit in whole rupees (0 to 500), or null to go back to the plan's level; a reason in words is always needed."""
+    day_rupees: int | None = Field(default=None, ge=0, le=500)
+    reason_code: ReasonCode
+    reason_text: str = Field(min_length=3, max_length=300)
+
+
+class AiLimitOut(_Out):
+    tenant_id: uuid.UUID
+    day_pause_paise: int
 
 
 class CannedIn(_Out):
@@ -543,7 +585,7 @@ class UsageSummaryOut(_Out):
 
 class AlertOut(_Out):
     id: uuid.UUID
-    kind: Literal["google_cap", "credential_expiry", "plivo_balance", "worker_stale", "quiet_line", "wallet_low", "webhook_failing", "kyc_pending", "abandoned_calls", "complaints_paused", "no_free_channels", "webhooks_failing", "refund_without_credit_note", "paid_nothing_granted"]
+    kind: Literal["google_cap", "credential_expiry", "plivo_balance", "worker_stale", "quiet_line", "wallet_low", "webhook_failing", "kyc_pending", "abandoned_calls", "complaints_paused", "no_free_channels", "webhooks_failing", "refund_without_credit_note", "paid_nothing_granted", "provider_expiring"]
     severity: Literal["warn", "over"]
     title: str
     detail: str | None
@@ -621,15 +663,32 @@ class GoodwillOut(_Out):
 
 class TicketMessageOut(_Out):
     id: uuid.UUID
-    kind: Literal["reply", "note"]
+    kind: Literal["reply", "note", "request"]   # `request`: the shop's own words, with no staff behind them
     at: datetime
-    staff: AssigneeOut
+    staff: AssigneeOut | None
     body: str
     delivered: bool   # False until the shop-facing Help / e-mail delivery exists (E15): said honestly; a note is never delivered
+
+    @field_validator("staff", mode="before")
+    @classmethod
+    def _nobody(cls, value: Any) -> Any:
+        """The database sends {id: null, name: null, role: null} for a message no staff member wrote."""
+        return None if isinstance(value, dict) and value.get("id") is None else value
+
+
+class ReasonPrefillOut(_Out):
+    reason_code: Literal["support_ticket"]
+    reason_text: str
 
 
 class TicketThreadOut(TicketOut):
     messages: list[TicketMessageOut]
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def reason_prefill(self) -> ReasonPrefillOut:
+        """What "Open business" asks as its reason, filled in from the ticket (the staff may change it)."""
+        return ReasonPrefillOut(reason_code="support_ticket", reason_text=f"Ticket: {self.subject}"[:300])
 
 
 class TicketReplyIn(_Out):
@@ -653,7 +712,7 @@ class TicketsOut(_Out):
 class TicketIn(_Out):
     tenant_id: uuid.UUID
     subject: str = Field(min_length=3, max_length=140)
-    channel: TicketChannel
+    channel: StaffChannel
     priority: TicketPriority = "normal"
     assignee_id: uuid.UUID | None = None
 
@@ -663,6 +722,8 @@ class BadgesOut(_Out):
     support_open: int
     health_issues: int
     compliance_open: int
+    alerts_open: int = 0   # alerts nobody has acknowledged (the menu's Alerts count)
+    worker_stopped: bool = False   # the background worker has not reported for a while (the top bar shows it whether or not the alert was acknowledged; only the roles that may see that alert get true)
 
 
 class MrrOut(_Out):
@@ -704,7 +765,7 @@ class SupportQueueOut(_Out):
 
 
 class HealthComponentOut(_Out):
-    key: Literal["api", "phone_calls", "whatsapp", "voice", "database", "payments"]
+    key: Literal["api", "phone_calls", "whatsapp", "voice", "database", "payments", "worker"]
     label: str
     state: HealthState             # "unknown" = not measured yet (never guessed)
     note: str | None
@@ -746,9 +807,9 @@ class OverviewOut(_Out):
     role: Role
     environment: EnvironmentOut
     badges: BadgesOut
-    kpis: KpisOut
+    kpis: KpisOut | None   # a viewer gets only the frame (role, environment, time): the pages they may open are the analysis ones
     support_queue: SupportQueueOut | None   # owner and support only
-    health: HealthOut
+    health: HealthOut | None
     businesses: list[BusinessRowOut]
     costs_this_month: CostsOut | None       # owner and finance only
 
@@ -874,6 +935,32 @@ class SupportAccessIn(_Out):
     require_ok: bool
 
 
+class EarlyAccessRowOut(_Out):
+    """One person who asked for early access. By design there is NO phone number, e-mail address or contact key here (the database function never selects them)."""
+    id: uuid.UUID
+    name: str
+    business_type: str
+    city: str
+    language: str
+    created_at: datetime
+    hello_sent: bool               # the hello e-mail to our own inbox went out for this entry
+    status: Literal["new", "reached", "set_up", "closed"] = "new"   # the staff status (migration 20261231998020; "new" from an older database)
+
+
+class EarlyAccessCountOut(_Out):
+    key: str
+    count: int
+
+
+class EarlyAccessOut(_Out):
+    items: list[EarlyAccessRowOut]
+    next_cursor: str | None
+    total: int
+    hello_pending: int
+    by_business_type: list[EarlyAccessCountOut]
+    by_language: list[EarlyAccessCountOut]
+
+
 def _enc(d: dict[str, Any]) -> str:
     return base64.urlsafe_b64encode(json.dumps(d, separators=(",", ":")).encode()).decode().rstrip("=")
 
@@ -947,22 +1034,41 @@ class AdminService:
     def support_approve(self, token: str, tenant_id: uuid.UUID) -> SupportAccessOut:
         return SupportAccessOut.model_validate(self._repo.support_approve(token, tenant_id))
 
+    def _alerts_read(self, token: str) -> tuple[int, dict[str, Any] | None]:
+        """One read for the Overview's two alert facts: how many alerts nobody has acknowledged, and the worker-stopped alert if there is one (acknowledged or not: a stopped worker stays on the top bar).
+        A failure counts as none: the Overview never fails for a badge."""
+        try:
+            items = list(self._repo.alerts_list(token, True).get("items") or [])
+        except RepositoryError:
+            return 0, None
+        return len([a for a in items if not a.get("acknowledged")]), next((a for a in items if a.get("kind") == "worker_stale"), None)
+
     def overview(self, token: str) -> OverviewOut:
+        if self._repo.me(token)["role"] == "viewer":
+            return OverviewOut(generated_at=datetime.now(UTC), role="viewer", environment=EnvironmentOut(key=self._environment, label=ENVIRONMENT_LABELS[self._environment]),
+                               badges=BadgesOut(businesses=0, support_open=0, health_issues=0, compliance_open=0), kpis=None, support_queue=None, health=None, businesses=[], costs_this_month=None)
         d = self._repo.overview(token)
         k = d["kpis"]
         mrr = k.get("mrr")
         gm = k.get("gross_margin")
         q = d.get("support_queue")
         c = d.get("costs_this_month")
+        alerts_open, stale = self._alerts_read(token)
+        components = [HealthComponentOut.model_validate(x) for x in d["health"]["components"]]
+        issues = int(d["health"]["issues"])
+        if stale is not None:
+            # the worker cannot warn about its own death, so the top bar says it (the same words as the alert's detail)
+            components.append(HealthComponentOut(key="worker", label="Background worker", state="down", note=str(stale.get("detail") or "The background worker has stopped")))
+            issues += 1
         return OverviewOut(
-            generated_at=d["generated_at"], role=d["role"], environment=EnvironmentOut(key=self._environment, label=ENVIRONMENT_LABELS[self._environment]), badges=BadgesOut.model_validate(d["badges"]),
+            generated_at=d["generated_at"], role=d["role"], environment=EnvironmentOut(key=self._environment, label=ENVIRONMENT_LABELS[self._environment]), badges=BadgesOut.model_validate({**d["badges"], "alerts_open": alerts_open, "worker_stopped": stale is not None}),
             kpis=KpisOut(
                 mrr=MrrOut(paise=int(mrr["paise"]), text=inr(int(mrr["paise"])), change_percent=mrr.get("change_percent")) if mrr else None,
                 active_businesses=ActiveBusinessesOut.model_validate(k["active_businesses"]), calls_today=CallsTodayOut.model_validate(k["calls_today"]),
                 gross_margin=GrossMarginOut(percent=gm.get("percent"), revenue_paise=int(gm["revenue_paise"]), revenue_text=inr(int(gm["revenue_paise"])), cost_paise=int(gm["cost_paise"]),
                                             cost_text=inr(int(gm["cost_paise"])), costs_recorded_since=gm.get("costs_recorded_since")) if gm else None),
             support_queue=SupportQueueOut(total_open=int(q["total_open"]), items=[TicketOut.model_validate(x) for x in q["items"]]) if q else None,
-            health=HealthOut(components=[HealthComponentOut.model_validate(x) for x in d["health"]["components"]], issues=int(d["health"]["issues"])),
+            health=HealthOut(components=components, issues=issues),
             businesses=[_row(r) for r in d["businesses"]],
             costs_this_month=CostsOut(
                 period_start=c["period_start"], revenue_paise=int(c["revenue_paise"]), revenue_text=inr(int(c["revenue_paise"])), cost_paise=int(c["cost_paise"]), cost_text=inr(int(c["cost_paise"])),
@@ -988,6 +1094,13 @@ class AdminService:
 
     def assistant_resume(self, token: str, tenant_id: uuid.UUID, body: AssistantHoldIn) -> BusinessRowOut:
         return _row(self._repo.assistant_resume(token, tenant_id, body.reason_code, body.reason_text))
+
+    def ai_watch(self, token: str) -> AiWatchOut:
+        return AiWatchOut(items=[AiWatchItemOut.model_validate(x) for x in self._repo.ai_watch(token)])
+
+    def ai_limit(self, token: str, tenant_id: uuid.UUID, body: AiLimitIn) -> AiLimitOut:
+        cap = None if body.day_rupees is None else body.day_rupees * 100
+        return AiLimitOut.model_validate(self._repo.ai_limit(token, tenant_id, cap, body.reason_code, body.reason_text))
 
     def goodwill_credit(self, token: str, tenant_id: uuid.UUID, body: GoodwillIn) -> GoodwillOut:
         d = self._repo.goodwill_credit(token, tenant_id, body.amount_paise, body.confirm_paise, body.reason_code, body.reason_text, body.idempotency_key)
@@ -1100,6 +1213,19 @@ class AdminService:
 
     def contact_requests(self, token: str, limit: int) -> dict[str, Any]:
         return self._repo.contact_requests(token, limit)
+
+    def early_access_requests(self, token: str, limit: int, cursor: str | None) -> EarlyAccessOut:
+        after: tuple[str, uuid.UUID] | None = None
+        if cursor:
+            d = _dec(cursor)
+            try:
+                after = (datetime.fromisoformat(str(d["t"])).isoformat(), uuid.UUID(str(d["i"])))
+            except (KeyError, ValueError):
+                raise BadCursorError(cursor) from None
+        got = self._repo.early_access_requests(token, limit, after)
+        nxt = got.get("next")
+        return EarlyAccessOut(items=[EarlyAccessRowOut.model_validate(x) for x in got["items"]], next_cursor=_enc({"t": nxt["after_at"], "i": nxt["after_id"]}) if nxt else None, total=int(got["total"]), hello_pending=int(got["hello_pending"]),
+                              by_business_type=[EarlyAccessCountOut.model_validate(x) for x in got["by_business_type"]], by_language=[EarlyAccessCountOut.model_validate(x) for x in got["by_language"]])
 
     def find_by_email(self, token: str, email: str) -> dict[str, Any]:
         return self._repo.find_by_email(token, email)

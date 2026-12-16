@@ -9,7 +9,7 @@ import { DEV_GUIDE_SLUG, type IndustryLang } from "./industries";
 
 export { DEV_GUIDE_SLUG };
 
-export type DevGuideSection = { id: "how" | "address" | "send" | "answer" | "events" | "limits"; title: string; text: string };
+export type DevGuideSection = { id: "how" | "address" | "send" | "answer" | "events" | "limits"; title: string; text: string; /** said as a numbered list under the heading, in place of `text` */ steps?: readonly string[] };
 export type DevGuide = {
   label: string;
   headline: string;

@@ -64,7 +64,7 @@ export type AssistantEvent =
   | { type: "text"; delta: string }
   | ({ type: "source" } & AssistantSource)
   | ({ type: "draft" } & DraftCard)
-  | { type: "error"; code: string; message: string; until?: string }
+  | { type: "error"; code: string; message: string; until?: string; /** `ai_paused_until` of a paying workspace (C1, 14 Dec 2026). */ payer?: true }
   | { type: "done"; conversation_id: string; message_id: string; language: AssistantLanguage | null; kind: "answer" | "refusal" | "clarify" | "replayed" | "confirm_action" };
 
 export interface AssistantMessage {
@@ -161,6 +161,7 @@ export function parseAssistantEvent(name: string, data: unknown): AssistantEvent
         code: str(data.code, "code", 60),
         message: str(data.message, "message", 400),
         ...(typeof data.until === "string" && !Number.isNaN(Date.parse(data.until)) ? { until: data.until } : {}),
+        ...(data.payer === true ? { payer: true as const } : {}),
       };
     case "done":
       return {

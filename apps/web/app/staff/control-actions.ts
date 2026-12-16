@@ -1,0 +1,79 @@
+"use server";
+
+import { requireUser } from "@/lib/auth/session";
+import { staffConsole } from "@/lib/screens/flag";
+import { type ControlDone, type ControlRequest, EARLY_STATUSES, INVITE_ROLES, REF, apiControl, sampleControl } from "@/lib/staff/controls";
+import { staffSource } from "@/lib/staff/load";
+import { REASONS, wordsProblem } from "@/lib/staff/reasons";
+import { type Failure, attempt } from "@/lib/staff/source";
+import { businessById } from "@/lib/staff/staff-fixtures";
+
+/**
+ * The buttons of work order item 2 (13 Dec 2026) as ONE server action, so the browser talks only to this app and the API sees the signed-in person's own token. Every input is checked here again (the API checks it a third time):
+ * the ids, the reason (a code from the list and ALWAYS typed words), the typed confirmation is passed as typed (the API compares it). A refusal comes back as a closed word, never as the API's message.
+ * No authenticator code per action (asked at sign-in only, owner 14 Dec 2026).
+ */
+export type ControlOutcome = { ok: true; data: ControlDone } | { ok: false; failure: Failure };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[A-Za-z]{2,24}$/;
+const id = (v: unknown): v is string => typeof v === "string" && UUID.test(v);
+const limit = (v: unknown, max: number): v is number | null => v === null || (typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= max);
+
+/** The request as sent, or null when any part of it is not what the screen could have made. */
+export async function checkRequest(r: unknown): Promise<ControlRequest | null> {
+  if (typeof r !== "object" || r === null) return null;
+  const x = r as Record<string, unknown>;
+  switch (x.kind) {
+    case "billing_exempt":
+      return id(x.tenantId) && typeof x.exempt === "boolean" ? { kind: x.kind, tenantId: x.tenantId, exempt: x.exempt } : null;
+    case "limits": {
+      const l = (x.limits ?? {}) as Record<string, unknown>;
+      return id(x.tenantId) && limit(l.callMinutes, 1_000_000) && limit(l.lines, 50) && limit(l.leadFinderPerMonth, 100_000) ? { kind: x.kind, tenantId: x.tenantId, limits: { callMinutes: l.callMinutes, lines: l.lines, leadFinderPerMonth: l.leadFinderPerMonth } } : null;
+    }
+    case "archive":
+    case "restore":
+      return id(x.tenantId) ? { kind: x.kind, tenantId: x.tenantId } : null;
+    case "real_data": {
+      if (!id(x.tenantId) || typeof x.on !== "boolean") return null;
+      if (!x.on) return { kind: x.kind, tenantId: x.tenantId, on: false };
+      const f = (x.refs ?? {}) as Record<string, unknown>;
+      const refs = { erasure: f.erasure, hosting: f.hosting, dpdpReview: f.dpdpReview, restoreDrill: f.restoreDrill };
+      return Object.values(refs).every((v) => typeof v === "string" && REF.test(v)) ? { kind: x.kind, tenantId: x.tenantId, on: true, refs: refs as Record<keyof typeof refs, string> } : null;
+    }
+    case "reset_two_step":
+      return id(x.tenantId) && id(x.userId) ? { kind: x.kind, tenantId: x.tenantId, userId: x.userId } : null;
+    case "early_delete":
+      return id(x.id) ? { kind: x.kind, id: x.id } : null;
+    case "early_status":
+      return id(x.id) && EARLY_STATUSES.includes(x.status as never) ? { kind: x.kind, id: x.id, status: x.status as (typeof EARLY_STATUSES)[number] } : null;
+    case "staff_invite":
+      return typeof x.email === "string" && EMAIL.test(x.email.trim()) && typeof x.name === "string" && x.name.trim().length >= 1 && x.name.trim().length <= 100 && INVITE_ROLES.includes(x.role as never)
+        ? { kind: x.kind, email: x.email.trim(), name: x.name.trim(), role: x.role as (typeof INVITE_ROLES)[number] }
+        : null;
+    case "staff_remove":
+      return id(x.staffId) ? { kind: x.kind, staffId: x.staffId } : null;
+    case "number_rent":
+      return typeof x.on === "boolean" ? { kind: x.kind, on: x.on } : null;
+    default:
+      return null;
+  }
+}
+
+export async function controlAction(request: unknown, reasonCode: string, reasonText: string, confirm: string | null): Promise<ControlOutcome> {
+  const { mock, role } = await staffSource();
+  const r = await checkRequest(request);
+  if (!r) return { ok: false, failure: "invalid" };
+  const text = typeof reasonText === "string" ? reasonText.trim().slice(0, 300) : "";
+  // a status needs no reason (C1's doc); archiving needs 20 characters of words
+  const reasoned = r.kind !== "early_status";
+  if (reasoned && (typeof reasonCode !== "string" || !REASONS.some((x) => x.code === reasonCode) || wordsProblem(reasonCode, text) !== null || text.length < (r.kind === "archive" ? 20 : 3))) return { ok: false, failure: "reason_required" };
+  const reason = { code: reasoned ? reasonCode : "", text, ...(typeof confirm === "string" ? { confirm: confirm.slice(0, 200) } : {}) };
+  if (mock || staffConsole() !== "on") {
+    const got = await attempt(async () => sampleControl(r, reason, role, (t) => businessById(t)?.name ?? null), "controls");
+    return got.ok ? { ok: true, data: got.data } : { ok: false, failure: got.failure };
+  }
+  const user = await requireUser();
+  const got = await attempt(() => apiControl(user.accessToken, r, reason), "controls");
+  return got.ok ? { ok: true, data: got.data } : { ok: false, failure: got.failure };
+}

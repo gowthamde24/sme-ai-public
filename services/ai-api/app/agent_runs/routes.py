@@ -171,7 +171,8 @@ def start_run(body: RunStart, ctx: SalesPlus, runtime: RuntimeDep, response: Res
     except runs_repo.CostCapError:
         # the AI allowance (today's or this month's) is used up: say when it is back
         raise pause.paused_error(
-            pause.resolve_until(runtime.today, ctx.principal.token, ctx.tenant.id)
+            pause.resolve_until(runtime.today, ctx.principal.token, ctx.tenant.id),
+            payer=pause.is_payer(runtime.today, ctx.principal.token, ctx.tenant.id),
         ) from None
     if not started.replayed:
         try:

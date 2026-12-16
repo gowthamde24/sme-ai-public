@@ -207,6 +207,23 @@
           },
           "title": "Captured",
           "type": "object"
+        },
+        "qualification": {
+          "anyOf": [
+            {
+              "enum": [
+                "qualified",
+                "rejected",
+                "unclear"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Qualification"
         }
       },
       "required": [
@@ -621,6 +638,23 @@
           },
           "title": "Captured",
           "type": "object"
+        },
+        "qualification": {
+          "anyOf": [
+            {
+              "enum": [
+                "qualified",
+                "rejected",
+                "unclear"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Qualification"
         }
       },
       "required": [
@@ -825,6 +859,23 @@
           },
           "title": "Captured",
           "type": "object"
+        },
+        "qualification": {
+          "anyOf": [
+            {
+              "enum": [
+                "qualified",
+                "rejected",
+                "unclear"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Qualification"
         },
         "replayed": {
           "title": "Replayed",

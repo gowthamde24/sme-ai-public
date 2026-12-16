@@ -309,7 +309,7 @@ describe("the new AI employee wizard", () => {
     await toStep(5);
     expect(screen.getByRole("checkbox", { name: "Reply to new enquiries" })).toBeChecked();
     expect(screen.getByRole("checkbox", { name: "Answer common questions" })).toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "Book store visits" })).not.toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Book visits" })).not.toBeChecked();
     fireEvent.click(screen.getByRole("checkbox", { name: "Reply to new enquiries" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Answer common questions" }));
     await next();
@@ -318,7 +318,7 @@ describe("the new AI employee wizard", () => {
     await next();
     expect(alert()).toHaveTextContent("The role title needs 3 to 60 letters.");
     fireEvent.change(screen.getByLabelText("Role title"), { target: { value: "Showroom helper" } });
-    fireEvent.click(screen.getByRole("checkbox", { name: "Book store visits" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Book visits" }));
     await next();
     await toStep(6);
     expect(a.patch).toHaveBeenLastCalledWith(UUID, { responsibilities: ["visit_booking"], roleTitle: "Showroom helper" });

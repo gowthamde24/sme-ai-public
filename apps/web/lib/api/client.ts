@@ -25,7 +25,7 @@ export class ApiRequestError extends Error {
   }
 }
 
-export type RefusalExtra = { approval?: { id: string; kind: string }; fields?: string[]; /** A `422 kyc_fields_invalid`: each bad field with ONE closed word (never the value). */ reasons?: Record<string, string>; /** A `402 credits_needed` (the money step of the phone account): what is missing from the credits, as the API says it (paise and a ready sentence part such as "₹499"). */ needed?: { paise: number | null; text: string }; /** `409 free_minutes_used_up` (read by ./free-minutes, server only): the free minutes of the month and the day they restart (YYYY-MM-DD). */ free?: { minutes: number; restartsOn: string } };
+export type RefusalExtra = { approval?: { id: string; kind: string }; fields?: string[]; /** A `422 kyc_fields_invalid`: each bad field with ONE closed word (never the value). */ reasons?: Record<string, string>; /** A `402 credits_needed` (the money step of the phone account): what is missing from the credits, as the API says it (paise and a ready sentence part such as "₹499"). */ needed?: { paise: number | null; text: string }; /** `409 free_minutes_used_up` (read by ./free-minutes, server only): the free minutes of the month and the day they restart (YYYY-MM-DD). */ free?: { minutes: number; restartsOn: string }; /** `429 ai_paused_until` of a PAYING workspace (C1, 14 Dec 2026): its daily AI cap was reached; the web says the calm payer sentence. */ payer?: true };
 const CLOSED = /^[A-Za-z0-9_.:-]{1,80}$/;
 /** The closed extras of a refusal body: `approval` (top level of the body, or inside `error`) and `fields` (the same); anything that is not a short closed word is dropped. */
 function extraOf(body: unknown, err: ApiError["error"] | null): RefusalExtra | undefined {
@@ -48,7 +48,8 @@ function extraOf(body: unknown, err: ApiError["error"] | null): RefusalExtra | u
   const text = typeof inner.needed_text === "string" && inner.needed_text.length <= 40 ? inner.needed_text : typeof top.needed_text === "string" && top.needed_text.length <= 40 ? top.needed_text : null;
   const paiseRaw = typeof inner.needed_paise === "number" ? inner.needed_paise : typeof top.needed_paise === "number" ? top.needed_paise : null;
   if (text) out.needed = { paise: paiseRaw !== null && Number.isInteger(paiseRaw) && paiseRaw >= 0 ? paiseRaw : null, text };
-  return out.approval || out.fields || out.reasons || out.needed ? out : undefined;
+  if (inner.payer === true || top.payer === true) out.payer = true;
+  return out.approval || out.fields || out.reasons || out.needed || out.payer ? out : undefined;
 }
 
 export class ApiContractError extends Error {}

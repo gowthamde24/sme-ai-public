@@ -74,11 +74,11 @@ build_web() {
   if [ "${BUILD:-cloudbuild}" = "docker" ]; then
     run docker build --platform linux/amd64 -f deploy/Dockerfile.web -t "$1" \
       --build-arg "NEXT_PUBLIC_API_BASE_URL=$API_URL" --build-arg "NEXT_PUBLIC_SUPABASE_URL=$SUPABASE_URL" \
-      --build-arg "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$PUBLIC_KEY" --build-arg "NEXT_PUBLIC_SITE_URL=$WEB_ORIGIN" --build-arg "NEXT_PUBLIC_SITE_LIVE=${SITE_LIVE:-0}" --build-arg "NEXT_PUBLIC_SIGNUP_OPEN=${SIGNUP_OPEN:-0}" .
+      --build-arg "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$PUBLIC_KEY" --build-arg "NEXT_PUBLIC_SITE_URL=$WEB_ORIGIN" --build-arg "NEXT_PUBLIC_SITE_LIVE=${SITE_LIVE:-0}" --build-arg "NEXT_PUBLIC_SIGNUP_OPEN=${SIGNUP_OPEN:-auto}" .
     run docker push "$1"
   else
     run gcloud builds submit --project "$PROJECT_ID" --region "$REGION" ${BUILD_SA:+--service-account "projects/$PROJECT_ID/serviceAccounts/$BUILD_SA"} --suppress-logs \
-      --config deploy/cloudbuild-web.yaml --substitutions "_IMAGE=$1,_API_URL=$API_URL,_SUPABASE_URL=$SUPABASE_URL,_PUBLISHABLE_KEY=$PUBLIC_KEY,_SITE_URL=$WEB_ORIGIN,_SIGNUP_OPEN=${SIGNUP_OPEN:-0}" .
+      --config deploy/cloudbuild-web.yaml --substitutions "_IMAGE=$1,_API_URL=$API_URL,_SUPABASE_URL=$SUPABASE_URL,_PUBLISHABLE_KEY=$PUBLIC_KEY,_SITE_URL=$WEB_ORIGIN,_SIGNUP_OPEN=${SIGNUP_OPEN:-auto}" .
   fi
 }
 
@@ -199,6 +199,6 @@ else
     --cpu 1 --memory 512Mi --min-instances "${WEB_MIN_INSTANCES:-0}" --max-instances 3 --concurrency 40 --timeout 300 --port 8080 \
     --startup-probe=httpGet.path=/login,httpGet.port=8080,timeoutSeconds=1,periodSeconds=2,failureThreshold=30 \
     --allow-unauthenticated ${WEB_RUN_SA:+--service-account "$WEB_RUN_SA"} \
-    ${WEB_FLAGS:+--update-env-vars "$WEB_FLAGS"}   # (staging.sh: the flags of deploy/staging-web-flags.env, "^|^KEY=VALUE|KEY=VALUE")
+    ${WEB_FLAGS:+--update-env-vars "$WEB_FLAGS"} ${WEB_SECRETS:+--update-secrets "$WEB_SECRETS"}   # (staging.sh: the flags of deploy/staging-web-flags.env, "^|^KEY=VALUE|KEY=VALUE"; WEB_SECRETS: NAME=secret:version pairs, e.g. SIGNUP_MAIL_KEY)
 fi
 $execute || echo "(dry run: nothing was run. Add --execute to run the commands above.)"

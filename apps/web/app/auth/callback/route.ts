@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { SITE_URL } from "@/lib/seo/site";
+import { hostOf, isOpsHost, opsOrigin } from "@/lib/staff/ops-host";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 /**
@@ -13,10 +14,13 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
   const noAccount = request.nextUrl.searchParams.get("error_code") === "signup_disabled";
-  const failed = NextResponse.redirect(new URL(`/login?notice=${noAccount ? "nosignup" : "provider"}`, SITE_URL));
+  // on the staff console's own host (OPS_HOST) the person stays on that host and lands on the console; the address is still never taken from the request
+  const ops = isOpsHost(hostOf(request.headers)) ? opsOrigin() : null;
+  const base = ops ?? SITE_URL;
+  const failed = NextResponse.redirect(new URL(`/login?notice=${noAccount ? "nosignup" : "provider"}`, base));
   if (!code || code.length > 512) return failed;
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.auth.exchangeCodeForSession(code);
   if (error) return failed;
-  return NextResponse.redirect(new URL("/app", SITE_URL));
+  return NextResponse.redirect(new URL(ops ? "/staff" : "/app", base));
 }

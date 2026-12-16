@@ -31,6 +31,29 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+describe("the cards in the Connectors side panel (owner, 10 Dec 2026: the IndiaMART card was squeezed to a third of the panel)", () => {
+  it("in the panel the grid is one column at every screen width (the 2- and 3-column breakpoints read the screen, not the 560px panel)", () => {
+    show({ initial: [CARDS[1]], inPanel: true });
+    const grid = document.querySelector('[data-part="source-grid"]') as HTMLElement;
+    expect(grid.className).toContain("grid-cols-1");
+    expect(grid.className).not.toMatch(/md:grid-cols|xl:grid-cols/);
+  });
+  it("on the page itself the grid keeps its 2 and 3 columns", () => {
+    show();
+    expect((document.querySelector('[data-part="source-grid"]') as HTMLElement).className).toMatch(/md:grid-cols-2.*xl:grid-cols-3/);
+  });
+  it.each([1, 2, 3, 5])("every lead-source card that opens in the panel (IndiaMART, the portals' e-mail address, the website form, Google Ads...) shares that one-column grid: card %i", (i) => {
+    show({ initial: [CARDS[i]], inPanel: true });
+    const grid = document.querySelector('[data-part="source-grid"]') as HTMLElement;
+    expect(grid.querySelectorAll("[data-card]")).toHaveLength(1);
+    expect(grid.className).not.toMatch(/md:grid-cols|xl:grid-cols/);
+  });
+  it("the Save key button fills the card", () => {
+    show({ initial: [CARDS[1]], inPanel: true, openCard: "indiamart" });
+    expect(screen.getByRole("button", { name: /save key/i }).className).toContain("w-full");
+  });
+});
+
 describe("the Facebook card behind META_CONNECT_SCREENS (C1's meta-lead-ads contract)", () => {
   const only = (over: Partial<Card>) => [{ ...base, kind: "meta", status: "not_connected", headline: "Not connected", action: "oauth", ...over }] as Card[];
   it("off: it says it is not switched on and has NO button (nothing is behind Facebook's button yet), whatever the API answers", () => {

@@ -27,7 +27,7 @@ from app import speakable
 from app.assistant.language import reply_matches
 from app.conversation.chunker import ClauseBuffer
 from app.conversation.endpointing import EnergyEndpointer, endpoint_ms
-from app.conversation.fillers import FILLER_AFTER_MS, FillerBank
+from app.conversation.fillers import FILLER_AFTER_MS, FillerBank, situation
 from app.conversation.parts import (
     AudioSource,
     Playout,
@@ -121,6 +121,8 @@ class Conversation:
         self.filler_never_twice = False
         self.filler_wanted: Callable[[str], bool] | None = None
         self.filler_line_ok: Callable[[str], bool] | None = None
+        # the live talk's own rule (14 Dec 2026): the line is chosen by the situation (a request, a question, or neither), read from what the owner said. Off for the phone, which keeps its neutral lines.
+        self.filler_by_situation = False
         # called right before each reply is requested from the model (2 Dec 2026: the owner's whisper typed during a reply must be in the very next reply, not wait for the caller's next turn)
         self.whisper_notes: list[str] = []   # the notes of the reply being requested (set by before_reply): its FIRST sentence is checked against them, and said again once if it does not do them
         self.before_reply: Callable[[], str | None] | None = None   # runs right before the model is asked; a text it returns is added to the LAST user message of THIS request only (3 Dec 2026: the phone's whisper)
@@ -708,7 +710,8 @@ class Conversation:
         if self.filler_wanted is not None and not self.filler_wanted(self._said_to_us):
             return
         voice = self.voice(self.session.language) if callable(self.voice) else self.voice  # the browser voice has a different catalogue voice per language
-        picked = self.fillers.pick(self.session.language, voice, self.filler_line_ok) if self.filler_line_ok is not None else self.fillers.pick(self.session.language, voice)
+        group = situation(self._said_to_us) if self.filler_by_situation else None
+        picked = self.fillers.pick(self.session.language, voice, self.filler_line_ok, group)
         if picked is None:
             return
         async with self._write_lock:

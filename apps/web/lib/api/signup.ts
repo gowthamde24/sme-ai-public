@@ -15,7 +15,7 @@ export { SETUP_LANGUAGES } from "./account";
 export const SIGNUP_ERRORS = ["weak_password", "terms_required", "too_many_signups", "invalid"] as const;
 export type SignUpError = (typeof SIGNUP_ERRORS)[number];
 /** What the web itself can answer besides the API's four: "closed" (job DH: public sign-up is switched off, lib/auth/signup-open.ts). Not an API code, so it is not in SIGNUP_ERRORS (the contract's list). */
-export const WEB_SIGNUP_ERRORS = [...SIGNUP_ERRORS, "closed"] as const;
+export const WEB_SIGNUP_ERRORS = [...SIGNUP_ERRORS, "closed", "check"] as const; // "check": the captcha did not pass (AUTH_CAPTCHA, lib/security/auth-captcha.ts)
 export type WebSignUpError = (typeof WEB_SIGNUP_ERRORS)[number];
 
 export type SignUpInput = {
@@ -32,6 +32,12 @@ export type SignUpInput = {
   policyVersions?: { terms: string; privacy: string };
   /** The person ticked the separate, UNTICKED box for news and offers (job DQ part 2). Only `true` counts; kept in the account's metadata until the first sign-in records it with the API (PUT /v1/me/consents/marketing, via "signup"). */
   marketingOptIn?: boolean;
+  /** the `utm_*` tags the person arrived with (lib/site/utm.ts); kept with the account only while SIGNUP_SOURCE is on */
+  utm?: Record<string, string> | null;
+  /** The Turnstile token of the form (AUTH_CAPTCHA on): checked by our server, never passed to the Auth server (15 Dec 2026). */
+  captchaToken?: string;
+  /** SIGNUP_TICKET: the one-time sign-up ticket our API gave for this address after its Turnstile check (C1's "before user created" hook refuses an e-mail sign-up without it). Set by the server action only. */
+  signupTicket?: string;
 };
 
 export type SignUpResult = { ok: true; next: "check-email" } | { ok: false; error: WebSignUpError };

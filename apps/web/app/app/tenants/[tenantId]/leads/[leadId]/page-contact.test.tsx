@@ -50,7 +50,7 @@ describe("the lead page: Contact this lead", () => {
     expect(headings[0]).toBe("Contact this lead");
     expect(screen.getByRole("button", { name: "Contact on WhatsApp" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Request a call" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Book a store visit" })).toHaveAttribute("href", `/app/tenants/${T}/visits?lead=${L}#book`);
+    expect(screen.getByRole("link", { name: "Book a visit" })).toHaveAttribute("href", `/app/tenants/${T}/visits?lead=${L}#book`);
     expect(screen.getByRole("checkbox", { name: /Keep a record of this/ })).toBeChecked();
   });
   it("a Viewer gets none of it", async () => {
@@ -64,7 +64,7 @@ describe("the lead page: Contact this lead", () => {
     render(await LeadPage(props()));
     expect(screen.getByRole("heading", { name: "Contact this lead" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Contact on WhatsApp" })).toBeNull();
-    expect(screen.getByRole("link", { name: "Book a store visit" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Book a visit" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Add the customer" })).toBeInTheDocument();
   });
   it("a contact that could not be read still offers the buttons (the database decides)", async () => {

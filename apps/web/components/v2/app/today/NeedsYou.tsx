@@ -256,7 +256,7 @@ function Head({ tone, label, at, ctx, onCollapse }: { tone: string; label: strin
       <span className="flex items-center gap-2 text-sm text-muted">
         {whenLabel(at, ctx.now)}
         {onCollapse ? (
-          <button type="button" data-needs="less" aria-expanded="true" onClick={onCollapse} className="inline-flex min-h-9 items-center rounded-md px-2.5 text-sm font-semibold text-brand-text hover:bg-surface-2">
+          <button type="button" data-needs="less" aria-expanded="true" onClick={onCollapse} className="inline-flex min-h-9 max-md:min-h-11 items-center rounded-md px-2.5 text-sm font-semibold text-brand-text hover:bg-surface-2">
             {say(ctx.words, "today.row.less")}
           </button>
         ) : null}

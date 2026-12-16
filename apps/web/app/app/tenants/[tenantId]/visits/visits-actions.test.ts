@@ -69,7 +69,7 @@ describe("book", () => {
   });
   it.each([
     [409, "slot_full", "Every place at that time is taken. Choose another time."],
-    [409, "shop_closed", "The shop is closed that day. Choose another day."],
+    [409, "shop_closed", "Closed that day. Choose another day."],
     [409, "date_past", "That date has already passed."],
     [403, "forbidden", "Your role does not allow this. Nothing was changed."],
   ])("a %s %s is OUR sentence, never the API's", async (status, code, sentence) => {

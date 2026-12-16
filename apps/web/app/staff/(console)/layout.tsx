@@ -6,6 +6,8 @@ import { NoAccessScreen, UnavailableScreen } from "@/components/v2/app/staff/Pla
 import { StaffFrame } from "@/components/v2/app/staff/StaffFrame";
 import { StaffSidebar } from "@/components/v2/app/staff/StaffSidebar";
 import { loadStaff } from "@/lib/staff/load";
+import { activeNav } from "@/lib/staff/nav-active";
+import type { NavKey } from "@/lib/staff/nav";
 
 /**
  * The console's menu and frame around every screen (everything but the "session ended" page). It reads who the staff member is and the Overview's role, environment label and badges ONCE per request (the page shares that read). A staff session that ended goes to
@@ -22,7 +24,7 @@ export default async function ConsoleLayout({ children }: { children: ReactNode 
   }
   const { me, overview, keep } = state.data;
   return (
-    <StaffFrame menu={<StaffSidebar me={me} overview={overview} keep={keep} active={path.startsWith("/staff/businesses") ? "businesses" : path.startsWith("/staff/support") ? "support" : path.startsWith("/staff/invoices") ? "money" : path.startsWith("/staff/contacts") ? "contacts" : "overview"} />}>
+    <StaffFrame menu={<StaffSidebar me={me} overview={overview} keep={keep} active={activeNav(path) as NavKey} />}>
       {children}
     </StaffFrame>
   );

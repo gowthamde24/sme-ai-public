@@ -29,8 +29,8 @@ Your calls are at 80% of this month's minutes. Add credits to keep calling witho
 [button type=button: Confirm the visit]
 [button type=button: Details]
 {role=status}
-{label="At the store today"}
-## At the store today
+{label="Coming today"}
+## Coming today
 3 visits · 10:30 Anita R. [Open the visit calendar](/app/tenants/22222222-2222-2222-2222-222222222222/visits)
 {label="Done while you slept"}
 ## Done while you slept

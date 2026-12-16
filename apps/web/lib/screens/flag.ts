@@ -20,6 +20,8 @@ export const assistantScreens = (value: string | undefined = process.env.ASSISTA
 /** Job DP: the three screens of the night run of 26 Oct, each behind its own flag because C1's APIs ship separately. `mock` = fake data kept in a cookie (nothing is sent), `1` = the API. */
 export const callSettingsScreens = (value: string | undefined = process.env.CALL_SETTINGS_SCREENS): ScreenMode => screenMode(value);
 export const ownVoiceScreens = (value: string | undefined = process.env.OWN_VOICE_SCREENS): ScreenMode => screenMode(value);
+/** Ready-made voice styles, loudness and the phone-line preview on Voice and tone (C1's voice-styles-ui.md, 10 Dec). `1` = draw them when the voice list carries `voice_styles` (the API's own switch is VOICE_STYLES); unset = the "Adjust" panel as before. */
+export const voiceStyleScreens = (value: string | undefined = process.env.VOICE_STYLES_SCREENS): ScreenMode => screenMode(value);
 export const marksScreens = (value: string | undefined = process.env.MARKS_SCREENS): ScreenMode => screenMode(value);
 
 /** Job DQ part 2 (DPDP): the settings that need C1's consent and grievance API (the marketing switch, "Raise a grievance", the marketing box of sign-up). `mock` = fake data kept in a cookie (nothing is sent), `1` = the API (contract-dpdp.md). The Privacy notice and its processor list do not depend on it: they are always there. */
@@ -255,6 +257,9 @@ export const ownerTalkPrefs = (value: string | undefined = process.env.OWNER_TAL
  */
 export const earlyAccess = (value: string | undefined = process.env.EARLY_ACCESS): boolean => value === "1";
 
+/** Where a sign-up came from (planner work order 14 Dec 2026, item 3: reels and ads): the `utm_*` tags of the address go with the waitlist entry (`source`, `utm`) and into the new account's sign-up details (`signup_source`). `1` = sent; anything else = nothing is sent (the API takes the fields only after C1's change: docs/contracts proposal reports/reel-utm-contract-c2-proposal-14dec.md). */
+export const signupSource = (value: string | undefined = process.env.SIGNUP_SOURCE): boolean => value === "1";
+
 /**
  * The Chats composer queue (owner, 19 Nov 2026): the text box is always there; when the 24 hour WhatsApp window is closed the message is QUEUED, the approved hello (`continue_chat`) goes first and the message goes the moment the customer replies (C1's `/conversations/{lead}/queued-message`,
  * contracts/composer-queue-DRAFT.md). `1` = C1's routes, `mock` = made-up answers kept in a cookie of the browser (nothing is sent; texts with a `#` word walk through every state, see lib/api/chat-queue.ts), unset = the old behaviour (the template picker), unchanged. Only with DESIGN_V6.
@@ -292,6 +297,9 @@ export const reportsOpen = (value: string | undefined = process.env.REPORTS_OPEN
 
 /** The industry pages (/for/<industry>: textiles, clinics, coaching centres, real estate, car dealers, wholesale), English only. Off = the address is a 404 and the sitemap does not list it. `1` = on. */
 export const industryPages = (value: string | undefined = process.env.INDUSTRY_PAGES): boolean => value === "1";
+
+/** The public developer reference (/developers in four languages; /docs leads there; planner work order 14 Dec 2026): what the developer API and the outgoing webhooks do as built. Off = the addresses are a 404, the sitemap and the footer leave it out. `1` = on. */
+export const developerDocs = (value: string | undefined = process.env.DEVELOPER_DOCS): boolean => value === "1";
 
 /** The call rules, outreach rules, assistant name and developer keys as plain labelled fields (owner, 25 Nov / 29 Nov 2026: no fill-in-the-blank sentences): the JOBS sentence look draws only when SETTINGS_OPEN is off. */
 export const sentenceForms = (): boolean => jobsScreens() !== "off" && !settingsOpen();
@@ -334,3 +342,19 @@ export const kycPerClient = (value: string | undefined = process.env.KYC_PER_CLI
 export const employeeScreens = (value: string | undefined = process.env.EMPLOYEES): ScreenMode => screenMode(value);
 /** "Connect your tools" (docs/contracts/connectors-v2.md): ONE simple page over the lead sources, the results connectors and the calendars. `1` = the page `/connect` and its step screens, and the old Sources and Connectors pages lead to it (they stay reachable with `?classic=1`); unset = nothing changes. It reads the same APIs as the old pages (SOURCE_CARDS_SCREENS, CRM_PUSH_SCREENS), so a group whose own switch is off is simply not drawn. */
 export const connectV2Screens = (value: string | undefined = process.env.CONNECT_V2_SCREENS): boolean => value === "1";
+/** The notice board (owner, 15 Dec 2026; C1's Release C): the slim bar at the top of the app and the sign-in pages, and the console's Notices page. `mock` = one sample notice (nothing is asked), `1` = the API, unset = nothing. */
+export const noticesScreens = (value: string | undefined = process.env.NOTICES_SCREENS): ScreenMode => screenMode(value);
+/** The sign-up ticket (planner + C1, 15 Dec 2026): with AUTH_CAPTCHA, e-mail sign-up first asks our API for a one-time ticket (it checks the Turnstile token itself) and passes it to Supabase, whose "before user created" hook refuses an e-mail sign-up without one. `1` = on (only once C1's route and hook are live there); unset = the plain check. */
+export const signupTicket = (value: string | undefined = process.env.SIGNUP_TICKET): boolean => value === "1";
+/** The consent line for a business's own form and the Add-lead proof note (owner, 15 Dec 2026; C1's Release C): `1` = shown; unset = not shown (until the owner approves the words). */
+export const consentLineScreens = (value: string | undefined = process.env.CONSENT_LINE_SCREENS): boolean => value === "1";
+/** The public questions and answers (owner, 15 Dec 2026): /questions and /questions/<slug>, read from packages/contracts/questions/en.json. `1` = served (and in the sitemap); unset = a plain 404 until the owner approves the answers. */
+export const questionsPages = (value: string | undefined = process.env.QUESTIONS_PAGES): boolean => value === "1";
+/** "Get help": the shop writes to Stack19 from inside the app and reads our answers (docs/contracts/help-tickets.md, C1's #1398). `1` = the screens, shown only while the API's list does not answer 404 (its own switch is HELP_TICKETS). Unset = not there. */
+/** "Release this number" on Phone numbers (owner, 15 Dec 2026; C1's Release D: POST /v1/tenants/{t}/numbers/{id}/release). `mock` = the test screen gives the made-up number back; `1` = the API; unset = no release section. */
+export const numberRelease = (value: string | undefined = process.env.NUMBER_RELEASE): ScreenMode => screenMode(value);
+/** Renewing numbers (owner, 15 Dec 2026; C1's Release D): per number "Renews on" / "Stop renewing", "Ends on" / "Keep this number", "Get another number" during the overlap, and "Tell me when mobile numbers are available". `mock` = a made-up answer; `1` = the API; unset = the page as it was. */
+export const numberRenewal = (value: string | undefined = process.env.NUMBER_RENEWAL): ScreenMode => screenMode(value);
+/** Each number's history on Phone numbers (C1's #1499, 16 Dec 2026): bought on, rent paid until, and its calls (counts only). `mock` = a made-up history; `1` = the API; unset = not shown. */
+export const numberHistory = (value: string | undefined = process.env.NUMBER_HISTORY): ScreenMode => screenMode(value);
+export const helpScreens = (value: string | undefined = process.env.HELP_SCREENS): ScreenMode => (value === "1" ? "on" : "off");

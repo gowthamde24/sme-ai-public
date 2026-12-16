@@ -48,7 +48,7 @@ class Target(_Out):
     """Where "Open" goes for an item: a quote, a lead (its follow-ups), an enquiry, an order, a message held for approval or a call request."""
 
     # material_quote: the building-materials quote; campaign: a message campaign; fees: the school's fee list (the id is the workspace's)
-    type: Literal["quote", "lead", "enquiry", "order", "outbox_message", "call_request", "outreach_batch", "billing", "material_quote", "campaign", "fees", "phone_call", "message", "calls", "price_list", "lead_sources", "connectors"]
+    type: Literal["quote", "lead", "enquiry", "order", "outbox_message", "call_request", "outreach_batch", "billing", "support_access", "material_quote", "campaign", "fees", "phone_call", "message", "calls", "price_list", "lead_sources", "connectors"]
     id: uuid.UUID
 
 
@@ -89,6 +89,8 @@ class NeedsYouItem(_Out):
         "line_renewal",
         # 1 Dec 2026 (migration 20261231994000): an incoming call after which a person owes the caller a call or an answer; cleared by marking the call handled
         "follow_up_owed",
+        # 16 Dec 2026 (migration 20261231998200): the workspace turned Require my OK on and support asked to look; the Owner allows or declines (target support_access: Settings, Privacy, Support visits)
+        "support_asks",
     ]
     id: uuid.UUID
     customer: str
@@ -159,6 +161,9 @@ class AgentStatusOut(_Out):
     state: Literal["idle", "working", "not_available", "switched_off"]
     job: str
     last_event: LastEvent | None
+    # why a helper that exists is off, in closed words (null when it is on, and for the helpers that have no switch of their own): platform_off = the system's switch; not_open_for_workspace = the helper is
+    # allow-listed per workspace and this one is not on the list yet; workspace_off = the workspace's own switch (first run); helper_off = the Owner switched this helper off
+    why_off: Literal["platform_off", "not_open_for_workspace", "workspace_off", "helper_off"] | None = None
 
 
 class CallMinutes(_Out):

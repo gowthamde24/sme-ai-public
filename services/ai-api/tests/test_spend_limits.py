@@ -120,3 +120,20 @@ def test_opening_sign_up_in_production_needs_both_limits() -> None:
     opened = api.get("SIGNUP_OPEN", "").lower() in ("true", "1", "on") or "1" in (web.get("SIGNUP_OPEN"), web.get("NEXT_PUBLIC_SIGNUP_OPEN"))
     if opened:
         assert int(api.get("BROWSER_VOICE_FREE_DAY_SECONDS", "0")) > 0 and int(api.get("VOICE_PREVIEW_DAY_RENDERS", "0")) > 0, "set both limits in api.env before sign-up opens (app/spend_limits.py)"
+
+
+def test_a_workspace_with_a_top_up_talks_the_payer_day_and_others_the_free_day() -> None:
+    from types import SimpleNamespace
+
+    def run(payer: object, payer_day: int = 1800) -> int | None:
+        ledger = Ledger(Limits(day_seconds=7200))
+        bv = SimpleNamespace(free_day_seconds=300, payer_day_seconds=payer_day, exempt_tenants=frozenset(), limited_plans=frozenset(), ledger=ledger)
+        today = SimpleNamespace(is_payer=(lambda token, tenant: (_ for _ in ()).throw(RuntimeError("x"))) if payer == "boom" else (lambda token, tenant: payer))
+        ctx = SimpleNamespace(tenant=SimpleNamespace(id=TENANT_A.id), principal=SimpleNamespace(token="t"))
+        spend_limits.apply_talk_day(SimpleNamespace(browser_voice=bv, today=today, repository=None), ctx)
+        return ledger.day_limit(TENANT_A.id)
+
+    assert run(True) == 1800            # a top-up with money left
+    assert run(False) == 300            # no top-up: the free day
+    assert run("boom") == 300           # a read that fails: the shorter day, asked again next time
+    assert run(True, payer_day=0) == 300  # no payer setting: everyone gets the free day

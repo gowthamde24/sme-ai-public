@@ -1,0 +1,167 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
+
+import { controlAction } from "@/app/staff/control-actions";
+import { CTL } from "@/lib/staff/control-words";
+import { INVITE_ROLES, REF } from "@/lib/staff/controls";
+import { NOTE_MAX, REASONS } from "@/lib/staff/reasons";
+
+import type { ControlButtonProps } from "./ControlButton";
+import { leaveIfSignedOut } from "./outcome";
+
+/** The dialog of a ControlButton, in a chunk of its own (13 Dec 2026): it loads when the button is pressed, so no page carries it in its first JavaScript. */
+const numOrNull = (v: string): number | null | "bad" => {
+  const t = v.trim().replace(/,/g, "");
+  if (t === "") return null;
+  return /^\d{1,7}$/.test(t) ? Number(t) : "bad";
+};
+
+export function ControlDialog({ title, intro, request, confirm, fields = null, limitsNow, reasoned = true, minWords = 3, danger, onClose }: ControlButtonProps & { onClose: () => void }) {
+  const id = useId();
+  const router = useRouter();
+  const [code, setCode] = useState("");
+  const [note, setNote] = useState("");
+  const [typed, setTyped] = useState("");
+  const [lim, setLim] = useState({ callMinutes: limitsNow?.callMinutes?.toString() ?? "", lines: limitsNow?.lines?.toString() ?? "", leadFinderPerMonth: limitsNow?.leadFinderPerMonth?.toString() ?? "" });
+  const [refs, setRefs] = useState({ erasure: "", hosting: "", dpdpReview: "", restoreDrill: "" });
+  const [invite, setInvite] = useState({ email: "", name: "", role: "support" as string });
+  const [step, setStep] = useState<"form" | "done">("form");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const box = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    box.current?.querySelector<HTMLElement>("input, textarea, select")?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const edit = <T,>(set: (f: (v: T) => T) => void, key: keyof T) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const value = e.target.value;
+    set((v) => ({ ...v, [key]: value }));
+    setError(null);
+  };
+
+  /** The whole request, or a sentence saying what to fix. */
+  function build(): Record<string, unknown> | string {
+    if (fields === "limits") {
+      const l = { callMinutes: numOrNull(lim.callMinutes), lines: numOrNull(lim.lines), leadFinderPerMonth: numOrNull(lim.leadFinderPerMonth) };
+      if (Object.values(l).includes("bad")) return CTL.fail.invalid!;
+      return { ...request, limits: l };
+    }
+    if (fields === "refs") {
+      if (!Object.values(refs).every((v) => REF.test(v.trim()))) return CTL.fail.invalid!;
+      return { ...request, refs: Object.fromEntries(Object.entries(refs).map(([k, v]) => [k, v.trim()])) };
+    }
+    if (fields === "invite") {
+      if (!/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(invite.email.trim()) || invite.name.trim() === "") return CTL.fail.invalid!;
+      return { ...request, email: invite.email.trim(), name: invite.name.trim(), role: invite.role };
+    }
+    return request;
+  }
+
+  async function send(): Promise<void> {
+    const r = build();
+    if (typeof r === "string") return void setError(r);
+    if (reasoned && (!REASONS.some((x) => x.code === code) || note.trim().length < minWords)) return void setError(minWords > 3 ? CTL.archiveHint : CTL.fail.reason_required!);
+    if (confirm && typed !== confirm) return void setError(CTL.fail.confirm_mismatch!);
+    setError(null);
+    const out = await controlAction(r, reasoned ? code : "", reasoned ? note.trim() : "", confirm ? typed : null);
+    if (out.ok) {
+      setStep("done");
+      router.refresh();
+      return;
+    }
+    if (leaveIfSignedOut(out.failure)) return;
+    setError(CTL.fail[out.failure] ?? CTL.fail.unavailable!);
+  }
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    start(send);
+  }
+
+  return (
+    <div className="sc-veil" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      {step === "done" ? (
+        <div className="sc-dialog" role="dialog" aria-modal="true" aria-labelledby={`${id}-t`} data-part="control-done">
+          <h2 id={`${id}-t`}>{title}</h2>
+          <p role="status">{CTL.done}</p>
+          <div className="sc-actions">
+            <button type="button" className="sc-btn sc-primary" onClick={onClose}>{CTL.ok}</button>
+          </div>
+        </div>
+      ) : (
+        <div ref={box} className="sc-dialog" role="dialog" aria-modal="true" aria-labelledby={`${id}-t`}>
+          <form onSubmit={submit} noValidate data-part="control-form">
+            <h2 id={`${id}-t`}>{title}</h2>
+            {intro ? <p>{intro}</p> : null}
+            {fields === "limits" ? (
+              <>
+                <p className="sc-hint">{CTL.limitsHint}</p>
+                <label className="sc-field">{CTL.callMinutes("month")}<input className="sc-input" inputMode="numeric" value={lim.callMinutes} onChange={edit(setLim, "callMinutes")} /></label>
+                <label className="sc-field">{CTL.lines}<input className="sc-input" inputMode="numeric" value={lim.lines} onChange={edit(setLim, "lines")} /></label>
+                <label className="sc-field">{CTL.leadFinder}<input className="sc-input" inputMode="numeric" value={lim.leadFinderPerMonth} onChange={edit(setLim, "leadFinderPerMonth")} /></label>
+              </>
+            ) : null}
+            {fields === "refs" ? (
+              <fieldset>
+                <legend>{CTL.realRefs}</legend>
+                <label className="sc-field">{CTL.refErasure}<input className="sc-input" value={refs.erasure} placeholder="adr:0014" onChange={edit(setRefs, "erasure")} /></label>
+                <label className="sc-field">{CTL.refHosting}<input className="sc-input" value={refs.hosting} onChange={edit(setRefs, "hosting")} /></label>
+                <label className="sc-field">{CTL.refDpdp}<input className="sc-input" value={refs.dpdpReview} onChange={edit(setRefs, "dpdpReview")} /></label>
+                <label className="sc-field">{CTL.refRestore}<input className="sc-input" value={refs.restoreDrill} onChange={edit(setRefs, "restoreDrill")} /></label>
+              </fieldset>
+            ) : null}
+            {fields === "invite" ? (
+              <>
+                <label className="sc-field">{CTL.inviteName}<input className="sc-input" autoComplete="off" value={invite.name} onChange={edit(setInvite, "name")} /></label>
+                <label className="sc-field">{CTL.inviteEmail}<input className="sc-input" type="email" autoComplete="off" value={invite.email} onChange={edit(setInvite, "email")} /></label>
+                <label className="sc-field">
+                  {CTL.inviteRole}
+                  <select className="sc-input" value={invite.role} onChange={edit(setInvite, "role")}>
+                    {INVITE_ROLES.map((r) => <option key={r} value={r}>{CTL.roleNames[r] ?? r}</option>)}
+                  </select>
+                </label>
+              </>
+            ) : null}
+            {reasoned ? (
+              <>
+                <fieldset>
+                  <legend>{CTL.reasonLegend}</legend>
+                  {REASONS.map((r) => (
+                    <label key={r.code} className="sc-radio">
+                      <input type="radio" name={`${id}-reason`} value={r.code} checked={code === r.code} onChange={() => { setCode(r.code); setError(null); }} />
+                      <span>{r.label}</span>
+                    </label>
+                  ))}
+                </fieldset>
+                <label className="sc-field">
+                  {CTL.reasonWords}
+                  <textarea value={note} maxLength={NOTE_MAX} onChange={(e) => { setNote(e.target.value); setError(null); }} />
+                </label>
+                {minWords > 3 ? <p className="sc-hint">{CTL.archiveHint}</p> : null}
+              </>
+            ) : null}
+            {confirm ? (
+              <label className="sc-field">
+                {CTL.typeToConfirm(confirm)}
+                <input className="sc-input" autoComplete="off" spellCheck={false} value={typed} onChange={(e) => { setTyped(e.target.value); setError(null); }} data-part="confirm" />
+              </label>
+            ) : null}
+            {error ? <p role="alert" className="sc-err">{error}</p> : null}
+            <div className="sc-actions">
+              <button type="button" className="sc-btn" onClick={onClose}>{CTL.cancel}</button>
+              <button type="submit" className={`sc-btn sc-primary${danger ? " sc-danger" : ""}`} disabled={pending}>{title}</button>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}

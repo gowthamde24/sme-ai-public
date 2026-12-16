@@ -131,14 +131,14 @@ describe("Today: the order of the page (owner review, 1 Nov)", () => {
 });
 
 describe("Today: the side sections", () => {
-  it("'At the store today' is not drawn when it was not asked, nor when it could not be read (Today never says 'Not available yet')", async () => {
+  it("'Coming today' is not drawn when it was not asked, nor when it could not be read (Today never says 'Not available yet')", async () => {
     await view(data({ store: null }));
     expect(document.querySelector('[data-part="visits"]')).toBeNull();
     cleanup();
     await view(data({ store: { state: "error" } }));
     expect(document.querySelector('[data-part="visits"]')).toBeNull();
   });
-  it("'At the store today' is the title, ONE line (how many and the next one, in time order) and ONE link: the calendar", async () => {
+  it("'Coming today' is the title, ONE line (how many and the next one, in time order) and ONE link: the calendar", async () => {
     await view(
       data({ store: ready([
         { id: "b", starts_at: "2026-10-11T10:00:00Z", who: "Mahesh, Hindupur", extra: 0, topic: "Shop restock, about 40 pieces", status: "reminder_sent", here: false },
@@ -146,7 +146,7 @@ describe("Today: the side sections", () => {
         { id: "c", starts_at: "2026-10-11T04:30:00Z", who: "Anita R.", extra: 0, topic: null, status: "requested", here: false },
       ]) }),
     );
-    const s = screen.getByRole("heading", { name: "At the store today" }).closest("section")!;
+    const s = screen.getByRole("heading", { name: "Coming today" }).closest("section")!;
     expect(s.querySelector('[data-line="visits"]')).toHaveTextContent("3 visits · 10:00 Anita R.");
     expect(within(s).getAllByRole("link")).toHaveLength(1);
     expect(within(s).getByRole("link", { name: "Open the visit calendar" })).toHaveAttribute("href", "/app/tenants/T/visits");

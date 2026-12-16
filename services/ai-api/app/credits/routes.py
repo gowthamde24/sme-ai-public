@@ -83,7 +83,7 @@ def create_topup(body: TopupOrderIn, ctx: Owner, runtime: RuntimeDep) -> TopupOr
     """The order the browser's checkout pays. The amount added to the balance is the amount before GST; 18% GST is added on top and is shown separately. The amount is fixed by the stored order: a later call cannot change it."""
     require_billing_state(runtime, ctx.principal.token, ctx.tenant.id)
     try:
-        return _service(runtime).create_topup(ctx.principal.token, ctx.tenant.id, body.amount_rupees)
+        return _service(runtime).create_topup(ctx.principal.token, ctx.tenant.id, body.amount_rupees, payer_email=ctx.principal.email, payer_phone=body.payer_phone)
     except TopupAmountInvalidError:
         raise ApiError(422, "topup_amount_invalid", "Choose a whole number of rupees from ₹100 to ₹1,00,000.") from None
     except SellerDetailsMissingError:

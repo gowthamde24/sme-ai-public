@@ -288,14 +288,14 @@
   }
  },
  "signup.err.invalid": {
-  "en": "Check your name, email address and business name, then try again.",
-  "te": "మీ పేరు, ఈమెయిల్ చిరునామా, వ్యాపారం పేరు సరిచూసి మళ్లీ ప్రయత్నించండి.",
-  "hi": "अपना नाम, ईमेल पता और व्यवसाय का नाम जाँचें, फिर दोबारा कोशिश करें।",
-  "kn": "ನಿಮ್ಮ ಹೆಸರು, ಇಮೇಲ್ ವಿಳಾಸ ಮತ್ತು ವ್ಯವಹಾರದ ಹೆಸರನ್ನು ಪರಿಶೀಲಿಸಿ, ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "en": "Check your e-mail address, then try again.",
+  "te": "మీ ఇ-మెయిల్ అడ్రస్ చూసి మళ్ళీ ట్రై చేయండి.",
+  "hi": "अपना ई-मेल पता देखकर फिर से कोशिश करें।",
+  "kn": "ನಿಮ್ಮ ಇ-ಮೇಲ್ ಅಡ್ರೆಸ್ ನೋಡಿ ಮತ್ತೆ ಟ್ರೈ ಮಾಡಿ.",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "setup.type.textiles": {
@@ -370,7 +370,7 @@
   "en": "Choose the closest one. We set up the screens and words to match.",
   "te": "దగ్గరగా ఉన్నది ఎంచుకోండి. స్క్రీన్లు, పదాలు దానికి తగ్గట్టు సెట్ చేస్తాం.",
   "hi": "सबसे करीबी चुनिए। स्क्रीन और शब्द उसी के हिसाब से सेट कर देंगे।",
-  "kn": "ಹತ್ತಿರದ್ದನ್ನು ಆರಿಸಿ. ಸ್ಕ್ರೀನ್‌ಗಳು, ಪದಗಳನ್ನು ಅದಕ್ಕೆ ತಕ್ಕಂತೆ ಹೊಂದಿಸುತ್ತೇವೆ.",
+  "kn": "ಹತ್ತಿರದ್ದನ್ನು ಆರಿಸಿ. ಸ್ಕ್ರೀನ್ಸ್, ಪದಗಳನ್ನು ಅದಕ್ಕೆ ತಕ್ಕಂತೆ ಹೊಂದಿಸುತ್ತೇವೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -425,7 +425,7 @@
   "en": "Continue with Google",
   "te": "Google తో కొనసాగండి",
   "hi": "Google से आगे बढ़िए",
-  "kn": "Google ಮೂಲಕ ಮುಂದುವರಿಸಿ",
+  "kn": "ಗೂಗಲ್ ಮೂಲಕ ಮುಂದುವರಿಸಿ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -436,7 +436,7 @@
   "en": "Continue with Facebook",
   "te": "Facebook తో కొనసాగండి",
   "hi": "Facebook से आगे बढ़िए",
-  "kn": "Facebook ಮೂಲಕ ಮುಂದುವರಿಸಿ",
+  "kn": "ಫೇಸ್‌ಬುಕ್ ಮೂಲಕ ಮುಂದುವರಿಸಿ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -536,7 +536,7 @@
   "en": "New sign-ups are not open yet. If you would like to be one of the first, ask for early access.",
   "te": "కొత్త సైన్-అప్‌లు ఇంకా తెరవలేదు. మొదటి వారిలో ఒకరు కావాలంటే, ముందస్తు యాక్సెస్ అడగండి.",
   "hi": "नए साइन-अप अभी शुरू नहीं हुए हैं। अगर आप पहले बिज़नेस में से एक बनना चाहते हैं, तो अर्ली एक्सेस माँगें।",
-  "kn": "ಹೊಸ ಸೈನ್-ಅಪ್‌ಗಳು ಇನ್ನೂ ತೆರೆದಿಲ್ಲ. ಮೊದಲಿಗರಲ್ಲಿ ಒಬ್ಬರಾಗಬೇಕಾದರೆ, ಮುಂಚಿತ ಪ್ರವೇಶ ಕೇಳಿ.",
+  "kn": "ಹೊಸ ಸೈನ್-ಅಪ್ಸ್ ಇನ್ನೂ ತೆರೆದಿಲ್ಲ. ಮೊದಲಿಗರಲ್ಲಿ ಒಬ್ಬರಾಗಬೇಕಾದರೆ, ಮುಂಚಿತ ಪ್ರವೇಶ ಕೇಳಿ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -580,7 +580,7 @@
   "en": "Also send me news and offers about {brand} (optional).",
   "te": "{brand} గురించి వార్తలు, ఆఫర్లు కూడా పంపండి (ఆప్షనల్).",
   "hi": "{brand} की खबरें और ऑफ़र भी भेजें (वैकल्पिक)।",
-  "kn": "{brand} ಬಗ್ಗೆ ಸುದ್ದಿ, ಆಫರ್‌ಗಳನ್ನೂ ಕಳುಹಿಸಿ (ಐಚ್ಛಿಕ).",
+  "kn": "{brand} ಬಗ್ಗೆ ಸುದ್ದಿ, ಆಫರ್ಸ್ ಅನ್ನೂ ಕಳುಹಿಸಿ (ಐಚ್ಛಿಕ).",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -591,7 +591,7 @@
   "en": "Any business with leads",
   "te": "లీడ్‌లు వచ్చే ఏ వ్యాపారమైనా",
   "hi": "लीड वाला कोई भी बिज़नेस",
-  "kn": "ಲೀಡ್‌ಗಳು ಬರುವ ಯಾವುದೇ ಬಿಸಿನೆಸ್",
+  "kn": "ಲೀಡ್ಸ್ ಬರುವ ಯಾವುದೇ ಬಿಸಿನೆಸ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -624,7 +624,7 @@
   "en": "Pick the closest one. {assistant} starts with questions and follow-ups made for it, and you can change them.",
   "te": "దగ్గరగా ఉన్నది ఎంచుకోండి. దానికి తగిన ప్రశ్నలు, ఫాలో-అప్‌లతో {assistant} మొదలుపెడుతుంది; మీరు వాటిని మార్చవచ్చు.",
   "hi": "सबसे करीब वाला चुनें। {assistant} उसी के सवालों और फॉलो-अप से शुरू करती है, और आप उन्हें बदल सकते हैं।",
-  "kn": "ಹತ್ತಿರದದನ್ನು ಆರಿಸಿ. {assistant} ಅದಕ್ಕೆ ತಕ್ಕ ಪ್ರಶ್ನೆ, ಫಾಲೋ-ಅಪ್‌ಗಳಿಂದ ಶುರುಮಾಡುತ್ತಾರೆ; ನೀವು ಅವನ್ನು ಬದಲಿಸಬಹುದು.",
+  "kn": "ಹತ್ತಿರದದನ್ನು ಆರಿಸಿ. {assistant} ಅದಕ್ಕೆ ತಕ್ಕ ಪ್ರಶ್ನೆ, ಫಾಲೋ-ಅಪ್ಸ್‌ನಿಂದ ಶುರುಮಾಡುತ್ತಾರೆ; ನೀವು ಅವನ್ನು ಬದಲಿಸಬಹುದು.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -690,7 +690,7 @@
   "en": "Businesses with enquiries",
   "te": "ఎంక్వైరీలు వచ్చే బిజినెస్‌లు",
   "hi": "एंक्वायरी वाले बिज़नेस",
-  "kn": "ವಿಚಾರಣೆಗಳು ಬರುವ ಬಿಸಿನೆಸ್‌ಗಳು",
+  "kn": "ವಿಚಾರಣೆಗಳು ಬರುವ ಬಿಸಿನೆಸಸ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -899,7 +899,7 @@
   "en": "I agree to the Acceptable Use Policy (version {v}).",
   "te": "నేను Acceptable Use Policy (వెర్షన్ {v})కి అంగీకరిస్తున్నాను.",
   "hi": "मैं Acceptable Use Policy (वर्ज़न {v}) से सहमत हूँ।",
-  "kn": "ನಾನು Acceptable Use Policy (ವರ್ಷನ್ {v}) ಗೆ ಒಪ್ಪುತ್ತೇನೆ.",
+  "kn": "ನಾನು ಅಕ್ಸೆಪ್ಟಬಲ್ ಯೂಸ್ ಪಾಲಿಸಿ (ವರ್ಷನ್ {v}) ಗೆ ಒಪ್ಪುತ್ತೇನೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -1280,6 +1280,17 @@
    "kn": "draft"
   }
  },
+ "checkemail.body.bounced": {
+  "en": "We tried to send you a link to finish creating your account.",
+  "te": "అకౌంట్ సృష్టి పూర్తి చేయడానికి మీకు ఒక లింక్ పంపడానికి ప్రయత్నించాం.",
+  "hi": "हमने अकाउंट बनाना पूरा करने के लिए आपको एक लिंक भेजने की कोशिश की।",
+  "kn": "ಅಕೌಂಟ್ ರಚನೆ ಮುಗಿಸಲು ನಿಮಗೆ ಒಂದು ಲಿಂಕ್ ಕಳುಹಿಸಲು ಪ್ರಯತ್ನಿಸಿದೆವು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "checkemail.delayed": {
   "en": "The email is taking longer than usual. You can ask for it again.",
   "te": "ఈమెయిల్ రావడానికి మామూలు కంటే ఎక్కువ సమయం పడుతోంది. మళ్లీ అడగవచ్చు.",
@@ -1322,6 +1333,105 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "setup.q.what": {
+  "en": "What does your business do?",
+  "te": "మీ బిజినెస్ ఏం చేస్తుంది?",
+  "hi": "आपका बिज़नेस क्या करता है?",
+  "kn": "ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಏನು ಮಾಡುತ್ತದೆ?",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "setup.q.hint": {
+  "en": "A few words, in any language. We pick the type for you.",
+  "te": "మీ భాషలో రెండు మూడు మాటలు చాలు. టైప్‌ని మేమే ఎంచుకుంటాం.",
+  "hi": "अपनी भाषा में दो-तीन शब्द काफ़ी हैं। टाइप हम चुन लेंगे।",
+  "kn": "ನಿಮ್ಮ ಭಾಷೆಯಲ್ಲಿ ಎರಡು ಮೂರು ಪದಗಳು ಸಾಕು. ಟೈಪ್ ಅನ್ನು ನಾವೇ ಆರಿಸುತ್ತೇವೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "setup.q.picked": {
+  "en": "We picked: {name}",
+  "te": "మేము ఎంచుకున్నది: {name}",
+  "hi": "हमने चुना: {name}",
+  "kn": "ನಾವು ಆರಿಸಿದ್ದು: {name}",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "setup.q.picks": {
+  "en": "Or pick one",
+  "te": "లేదా ఒకటి ఎంచుకోండి",
+  "hi": "या एक चुनें",
+  "kn": "ಅಥವಾ ಒಂದನ್ನು ಆರಿಸಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "setup.q.more": {
+  "en": "More types",
+  "te": "ఇంకా టైప్స్",
+  "hi": "और टाइप",
+  "kn": "ಇನ್ನಷ್ಟು ಟೈಪ್ಸ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "setup.q.fewer": {
+  "en": "Hide the list",
+  "te": "లిస్ట్ దాచండి",
+  "hi": "लिस्ट छिपाएँ",
+  "kn": "ಲಿಸ್ಟ್ ಮರೆಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "signup.err.check": {
+  "en": "The check that you are a person did not work. Reload the page and try again, or continue with Google.",
+  "te": "మీరు మనిషి అని చెక్ చేయడం పని చేయలేదు. పేజీని రీలోడ్ చేసి మళ్ళీ ప్రయత్నించండి, లేదా Google తో కొనసాగండి.",
+  "hi": "आप इंसान हैं, यह जाँच नहीं हो पाई। पेज रीलोड करके फिर कोशिश करें, या Google से आगे बढ़ें।",
+  "kn": "ನೀವು ಮನುಷ್ಯರೇ ಎಂಬ ಚೆಕ್ ಆಗಲಿಲ್ಲ. ಪೇಜ್ ರೀಲೋಡ್ ಮಾಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ ಗೂಗಲ್ ಜೊತೆ ಮುಂದುವರಿಯಿರಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "checkemail.again.check": {
+  "en": "The check that you are a person did not work. Reload the page and press again.",
+  "te": "మీరు మనిషి అని చెక్ చేయడం పని చేయలేదు. పేజీని రీలోడ్ చేసి మళ్ళీ నొక్కండి.",
+  "hi": "आप इंसान हैं, यह जाँच नहीं हो पाई। पेज रीलोड करके फिर दबाएँ।",
+  "kn": "ನೀವು ಮನುಷ್ಯರೇ ಎಂಬ ಚೆಕ್ ಆಗಲಿಲ್ಲ. ಪೇಜ್ ರೀಲೋಡ್ ಮಾಡಿ ಮತ್ತೆ ಒತ್ತಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "signup.ads": {
+  "en": "Tell Meta that I signed up (optional). Meta uses this to measure our ads. Not needed to sign up.",
+  "te": "నేను సైన్ అప్ చేశానని Metaకి చెప్పండి (ఐచ్ఛికం). మా ప్రకటనలను కొలవడానికి Meta దీన్ని వాడుతుంది. సైన్ అప్‌కి ఇది అవసరం లేదు.",
+  "hi": "Meta को बताएँ कि मैंने साइन अप किया (वैकल्पिक)। Meta इससे हमारे विज्ञापन मापता है। साइन अप के लिए ज़रूरी नहीं।",
+  "kn": "ನಾನು ಸೈನ್ ಅಪ್ ಮಾಡಿದೆ ಎಂದು ಮೆಟಾಗೆ ತಿಳಿಸಿ (ಐಚ್ಛಿಕ). ನಮ್ಮ ಜಾಹೀರಾತುಗಳನ್ನು ಅಳೆಯಲು ಮೆಟಾ ಇದನ್ನು ಬಳಸುತ್ತದೆ. ಸೈನ್ ಅಪ್‌ಗೆ ಇದು ಬೇಕಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
   }
  }
 }

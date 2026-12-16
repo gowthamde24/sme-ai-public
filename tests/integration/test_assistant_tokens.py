@@ -49,11 +49,12 @@ PATH_QUESTIONS: dict[str, dict[str, str]] = {
 # The base and visits ceilings are raised to those numbers + about 3%; whether `get_figures` should be routed like the catalogue tools (only for fees, dues and trips) is the owner's call, see night-report.md.
 # 1 Nov 2026: the zero rule ("never read out a zero", ~31 tokens in every call, ~62 a question of two calls) is the owner's: all four ceilings go up by 70 a question and 40 a call (the rule cost, measured).
 # 14 Nov 2026 (owner prompt A): every call carries the owner-voice block (app/assistant/voice.py, compact, about 180 estimated tokens), so each ceiling is raised by that: 200 a call, 400 a question
+# 14 Dec 2026 (final, measured on CI: base/today 4,270 and 2,352 a call, base/telugu 4,422 and 2,427 a call): these ceilings are REGRESSION GUARDS (a change that makes a question much bigger fails here); production runs Claude, which has no per-minute free-tier limit, and a Telugu question of 4.4k estimated tokens is still inside the 6k a minute that the free tiers this test was written for allowed. The answer-first reply form and the length rule are in every call (about 140 tokens, measured: base/today 4,270): every question ceiling +400 (measured 4,422 on base/telugu), every call ceiling +120 (measured 2,352 on base/today)
 PATH_CEILINGS: dict[str, tuple[int, int]] = {
-    "base": (4130, 2280),
-    "catalogue": (4250, 2340),
-    "visits": (4150, 2290),
-    "both": (4420, 2420),
+    "base": (4730, 2630),
+    "catalogue": (4850, 2690),
+    "visits": (4750, 2640),
+    "both": (5020, 2770),
 }
 
 

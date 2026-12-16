@@ -59,8 +59,8 @@ def test_every_variable_the_web_reads_at_build_or_run_time_is_in_the_list() -> N
     web = doc_rows("## The web (Cloud Run or Vercel)")
     assert names - {"UPDATE_GOLDEN"} <= set(web), sorted(names - set(web))
     assert set(web) - names <= {"PUBLIC_LAUNCH_REQUIRES_REVIEWED", "NEXT_PUBLIC_SUPABASE_ANON_KEY", "TZ"}  # read by a build script, by name in a loop, and the optional zone
-    # the one exception (job DT, origin lock): the shared secret that proves a request came through our Worker
-    assert all(kind == "plain" for name, kind in web.items() if name != "ORIGIN_LOCK_SECRET"), "the web has no server secret but the origin lock's"
+    # the exceptions: the origin lock's shared secret (job DT, proves a request came through our Worker) and the key the check-your-e-mail cookie is sealed with (15 Dec 2026)
+    assert all(kind == "plain" for name, kind in web.items() if name not in {"ORIGIN_LOCK_SECRET", "SIGNUP_MAIL_KEY"}), "the web has no server secret but the origin lock's and the sign-up cookie key"
 
 
 def test_the_list_holds_no_value_that_looks_like_a_key() -> None:
@@ -182,7 +182,7 @@ def test_the_web_build_gets_the_public_values_and_the_site_address() -> None:
     for arg in ("NEXT_PUBLIC_API_BASE_URL=${_API_URL}", "NEXT_PUBLIC_SUPABASE_URL=${_SUPABASE_URL}", "NEXT_PUBLIC_SITE_URL=${_SITE_URL}", "NEXT_PUBLIC_SITE_LIVE=0", "NEXT_PUBLIC_SIGNUP_OPEN=${_SIGNUP_OPEN}"):
         assert arg in built, arg
     local = flat(dry("web", BUILD="docker").stdout)
-    for needed in ("NEXT_PUBLIC_API_BASE_URL=https://api.example.test", "NEXT_PUBLIC_SUPABASE_URL=https://abc.supabase.co", "NEXT_PUBLIC_SITE_URL=https://app.example.test", "NEXT_PUBLIC_SITE_LIVE=0", "NEXT_PUBLIC_SIGNUP_OPEN=0"):
+    for needed in ("NEXT_PUBLIC_API_BASE_URL=https://api.example.test", "NEXT_PUBLIC_SUPABASE_URL=https://abc.supabase.co", "NEXT_PUBLIC_SITE_URL=https://app.example.test", "NEXT_PUBLIC_SITE_LIVE=0", "NEXT_PUBLIC_SIGNUP_OPEN=auto"):
         assert needed in local, needed
 
 

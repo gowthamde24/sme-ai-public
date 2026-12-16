@@ -96,3 +96,13 @@ describe("GET /job-samples/{pack}/{id}.{lang}.mp3 (the template sample voices, s
     expect((fake.mock.calls[0][1] as RequestInit).headers).toEqual({ "X-Stack19-Origin": "lock-1" });
   });
 });
+
+describe("on the public website", () => {
+  it("serves no sample at all and does not ask the API", async () => {
+    vi.stubEnv("SITE_MODE", "website");
+    const res = await get("textiles", "enquiry_call_right_away.te.mp3");
+    expect(res.status).toBe(404);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(fake).not.toHaveBeenCalled();
+  });
+});

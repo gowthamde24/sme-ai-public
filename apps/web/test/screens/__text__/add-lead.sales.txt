@@ -10,5 +10,5 @@ With or without +91 and spaces. A WhatsApp number is best. Name (optional)
 <text label="Name (optional)" maxlength=80 autocomplete=off>
 A short note (optional)
 <text label="A short note (optional)" maxlength=200 autocomplete=off>
-One line, for example: asked about wedding sarees.
+One line, for example: asked about a price.
 [button type=submit disabled: Check this lead]

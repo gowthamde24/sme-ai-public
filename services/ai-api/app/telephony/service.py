@@ -15,6 +15,7 @@ from app.display_name import lead_title, real_name
 from app.errors import ApiError
 from app.telephony import call_words, caller_guard
 from app.telephony.models import (
+    AnswerLabelledOut,
     CallBackOut,
     CallDetailOut,
     CallOut,
@@ -83,6 +84,7 @@ def shape(row: dict[str, Any], now: datetime) -> dict[str, Any]:
         "lead_id": str(row["lead_id"]) if row.get("lead_id") else None, "task_id": str(row["task_id"]) if row.get("task_id") else None,
         "sandbox": bool(row.get("sandbox")), "simulated": bool(row.get("simulated")), "ai_disclosed": bool(row.get("ai_disclosed")), "recorded": False, "cost_paise": int(row.get("cost_paise") or 0),
         "callback_at": _parse(row.get("callback_at")),
+        "qualification": row.get("qualification") if row.get("qualification") in ("qualified", "rejected", "unclear") else None,
         "status": call_words.status_of(row, live), "outcome_sentence": call_words.sentence_of(row, live), "outcome_code": call_words.code_of(row, live),
     }
 
@@ -179,7 +181,11 @@ class CallsService:
         base = shape(row, self._clock())
         transcript = row.get("transcript")
         captured = row.get("captured")
+        answers = row.get("answers")
+        snapshot = row.get("answers_labelled")
         fixed = row.get("correction")
         return CallDetailOut(**base, summary=row.get("summary"), end_reason=row.get("end_reason"), correction=CorrectionOut.model_validate(fixed) if isinstance(fixed, dict) else None,
                              captured={str(k): str(v) for k, v in captured.items() if k != "caller_ending"} if isinstance(captured, dict) else None,
+                             answers={str(k): v for k, v in answers.items() if isinstance(v, str | int | float | bool)} if isinstance(answers, dict) else None,
+                             answers_labelled=[AnswerLabelledOut.model_validate(a) for a in snapshot if isinstance(a, dict)] if isinstance(snapshot, list) else None,
                              transcript=[t for t in transcript if isinstance(t, dict)] if isinstance(transcript, list) else None)  # type: ignore[misc]

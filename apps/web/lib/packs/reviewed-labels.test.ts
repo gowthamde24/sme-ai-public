@@ -6,7 +6,7 @@ import { withVisitWords } from "./visit-words";
 
 const pack = {
   labels: {
-    en: { "nav.item.retailers": "Find retailers", "word.visit": "Store visit" },
+    en: { "nav.item.retailers": "Find retailers", "word.visit": "Visit" },
     te: { "nav.item.retailers": "రిటైలర్లను వెతకండి", "word.visit": "షాప్ విజిట్" },
     hi: {},
     kn: {},

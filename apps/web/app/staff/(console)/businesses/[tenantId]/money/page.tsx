@@ -1,0 +1,113 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+
+import { CreditNote } from "@/components/v2/app/staff/CreditNote";
+import { MoneyButton } from "@/components/v2/app/staff/MoneyButton";
+import { InlineScreen } from "@/components/v2/app/staff/PlainScreens";
+import { Topbar } from "@/components/v2/app/staff/Topbar";
+import { indiaDay } from "@/lib/staff/analysis";
+import { loadStaff } from "@/lib/staff/load";
+import { readBusinessInvoices, readStatement } from "@/lib/staff/money";
+import { TEXT } from "@/lib/staff/words";
+
+export const metadata: Metadata = { title: "Money · Staff console · Stack19", robots: { index: false, follow: false, nocache: true } };
+export const dynamic = "force-dynamic";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const when = (iso: string) => new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
+const rupees = (p: number) => `₹${(p / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+
+/**
+ * Staff console, the Money panel of one business (planner's P0 item 2): the wallet statement (owner, support, finance), this year's invoices with Resend and Credit note (owner, finance; support may resend from a
+ * ticket later), and Take back credits (owner, finance). Every money step needs a reason; the API logs every read. No authenticator code per action (asked at sign-in only, owner 14 Dec 2026). Refunds of a payment are made at the payment provider: the credit note
+ * for one is raised here.
+ */
+export default async function MoneyPage({ params, searchParams }: PageProps<"/staff/businesses/[tenantId]/money">) {
+  const state = await loadStaff();
+  if (!state.ok) return null; // the layout drew the reason
+  const { overview, keep } = state.data;
+  const role = overview.role;
+  if (role === "viewer") return <InlineScreen title={TEXT.noAccessTitle} body={TEXT.noAccessBody} keep={keep} />;
+  const { tenantId } = await params;
+  const q = await searchParams;
+  if (!UUID.test(tenantId)) return <InlineScreen title={TEXT.unavailableTitle} body={TEXT.unavailableBody} keep={keep} />;
+  const name = typeof q.name === "string" && q.name.trim() ? q.name.slice(0, 200) : "This business";
+  const before = typeof q.before === "string" && q.before.length <= 80 ? q.before : null;
+  const money = role === "owner" || role === "finance";
+  const [statement, invoices] = await Promise.all([readStatement(role, tenantId, before), money ? readBusinessInvoices(role, tenantId, name, indiaDay(new Date())) : Promise.resolve(null)]);
+  if (!statement.ok && statement.failure === "signed_out") redirect("/staff/signed-out");
+  const mockRole = new URLSearchParams(keep.replace(/^\?/, "")).get("role");
+  const here = (extra: Record<string, string>) => `/staff/businesses/${tenantId}/money?${new URLSearchParams({ name, ...(mockRole ? { role: mockRole } : {}), ...extra }).toString()}`;
+  return (
+    <>
+      <Topbar title={`Money · ${name}`} envLabel={overview.environment.label} generatedAt={overview.generatedAt} />
+      <div className="sc-analysis" data-part="money-panel">
+        {money ? (
+          <section className="sc-card sc-pad" aria-label="Actions">
+            <div className="sc-cardhead">
+              <h2 className="sc-h2">Balance {statement.ok ? statement.data.balanceText : "–"}</h2>
+              <MoneyButton kind="debit" tenantId={tenantId} name={name} label="Take back credits" />
+            </div>
+            <p className="sc-note">A refund of a payment is made at the payment provider; raise its credit note on the invoice below. Goodwill credit is on the business page.</p>
+          </section>
+        ) : null}
+        <section className="sc-card sc-pad" aria-label="Statement" data-part="statement">
+          <h2 className="sc-h2">Statement</h2>
+          {!statement.ok ? (
+            <p className="sc-mut sc-quiet">{TEXT.unavailableBody}</p>
+          ) : statement.data.items.length === 0 ? (
+            <p className="sc-mut sc-quiet">Nothing yet.</p>
+          ) : (
+            <ul className="sc-rows">
+              {statement.data.items.map((i, n) => (
+                <li key={`${i.at}-${n}`}>
+                  <div>
+                    <b>{i.label}</b>
+                    <small className="sc-mut">{[when(i.at), i.invoiceNumber].filter(Boolean).join(" · ")}</small>
+                  </div>
+                  <div className="sc-rowtags">
+                    <span className={`sc-pill ${i.amountPaise < 0 ? "" : "ok"}`}>{i.amountText}</span>
+                    <span className="sc-mut">→ {i.balanceAfterText}</span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          {statement.ok && (statement.data.nextBefore || before) ? (
+            <p className="sc-money-pages">
+              {before ? <Link href={here({})} prefetch={false}>← Newest</Link> : null}
+              {statement.data.nextBefore ? <Link href={here({ before: statement.data.nextBefore })} prefetch={false}>Older</Link> : null}
+            </p>
+          ) : null}
+        </section>
+        {invoices ? (
+          <section className="sc-card sc-pad" aria-label="Invoices" data-part="business-invoices">
+            <h2 className="sc-h2">Invoices this year</h2>
+            {!invoices.ok ? (
+              <p className="sc-mut sc-quiet">{TEXT.unavailableBody}</p>
+            ) : invoices.data.length === 0 ? (
+              <p className="sc-mut sc-quiet">No invoices this year.</p>
+            ) : (
+              <ul className="sc-rows">
+                {invoices.data.map((r) => (
+                  <li key={r.id} data-number={r.number}>
+                    <div>
+                      <b>{r.number}</b>
+                      <small className="sc-mut">{[r.kind.replace(/_/g, " "), when(r.issuedAt), r.againstNumber ? `against ${r.againstNumber}` : null].filter(Boolean).join(" · ")}</small>
+                    </div>
+                    <div className="sc-rowtags">
+                      <span className="sc-pill">{rupees(r.totalPaise)}</span>
+                      <MoneyButton kind="resend" tenantId={tenantId} number={r.number} name={name} label="Resend" />
+                      {r.kind !== "credit_note" && r.creditablePaise > 0 ? <CreditNote tenantId={tenantId} number={r.number} business={name} creditablePaise={r.creditablePaise} /> : null}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        ) : null}
+      </div>
+    </>
+  );
+}

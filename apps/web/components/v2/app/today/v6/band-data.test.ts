@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { NeedsCard } from "../types";
-import { CHIPS, PLACEHOLDER_KEYS, ghostOf, linePieces, topDecision } from "./band-data";
+import { CHIPS, PLACEHOLDER_KEYS, chipsFor, ghostOf, linePieces, placeholderKeys, topDecision } from "./band-data";
 
 const item = (kind: string, over: Record<string, unknown> = {}): NeedsCard =>
   ({ type: "item", key: `${kind}-${Math.random()}`, at: "2026-11-13T05:00:00Z", item: { kind, id: "x", customer: "Kavya", city: null, agent: "quote_writer", summary: "s", at: "2026-11-13T05:00:00Z", amount_paise: null, target: { type: "quote", id: "y" }, href: "/app/tenants/T/enquiries/E", ...over } }) as unknown as NeedsCard;
@@ -44,5 +44,14 @@ describe("the examples and the chips", () => {
   it("has four examples and three chips (Call people, WhatsApp, Quote)", () => {
     expect(PLACEHOLDER_KEYS).toHaveLength(4);
     expect(CHIPS.map((c) => c.id)).toEqual(["call", "whatsapp", "quote"]);
+  });
+  it("the Quote chip and the quote and find-businesses examples follow the business type's modules (a clinic, a school or a real estate agent has neither)", () => {
+    expect(chipsFor().map((c) => c.id)).toEqual(["call", "whatsapp", "quote"]); // nothing known: everything, as before
+    expect(chipsFor({ quotes: true, finder: true }).map((c) => c.id)).toEqual(["call", "whatsapp", "quote"]);
+    expect(chipsFor({ quotes: false }).map((c) => c.id)).toEqual(["call", "whatsapp"]);
+    expect(placeholderKeys()).toEqual(PLACEHOLDER_KEYS);
+    expect(placeholderKeys({ quotes: false })).toEqual(["tv6.ph.1", "tv6.ph.2", "tv6.ph.4"]);
+    expect(placeholderKeys({ finder: false })).toEqual(["tv6.ph.1", "tv6.ph.2", "tv6.ph.3"]);
+    expect(placeholderKeys({ quotes: false, finder: false })).toEqual(["tv6.ph.1", "tv6.ph.2"]);
   });
 });

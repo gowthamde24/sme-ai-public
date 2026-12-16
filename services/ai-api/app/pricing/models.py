@@ -71,6 +71,25 @@ class FreeStartOut(_Out):
     balance_text: str
 
 
+class PromoRedeemIn(_Out):
+    """A code the Owner types ("Have a code?"). Any case, spaces ignored; the database judges it."""
+
+    code: Annotated[str, Field(min_length=1, max_length=40)]
+
+
+class PromoRedeemOut(_Out):
+    """`redeemed` true: the free credit is in the balance (`replayed` true when this business had already used the code: nothing more was given). False: `reason` is one plain closed word."""
+
+    redeemed: bool
+    replayed: bool | None = None
+    reason: Literal["unknown_code", "paused", "not_started", "expired", "used_up", "already_used", "not_for_this_business", "too_many_tries"] | None = None
+    credit_paise: int | None = None
+    credit_text: str | None = None
+    balance_paise: int | None = None
+    balance_text: str | None = None
+    text: str
+
+
 class EstimateIn(_Out):
     calls: Annotated[int, Field(ge=1, le=100000)]
     avg_minutes: Annotated[float, Field(gt=0, le=120)]

@@ -378,6 +378,9 @@ def start_turn(
             event: dict[str, Any] = {"type": "error", "code": code, "message": message}
             if code == pause.CODE:
                 event["until"] = pause.resolve_until(runtime.today, token, tenant).astimezone(UTC).isoformat().replace("+00:00", "Z")
+                if pause.is_payer(runtime.today, token, tenant):
+                    event["payer"] = True
+                    event["message"] = pause.PAYER_MESSAGE
             yield _sse("error", event)
         else:
             yield _sse("done", {"type": "done", "message_id": str(reply_id), "conversation_id": str(conversation_id), "language": outcome.reply.language, "kind": _typed(outcome.reply)})
@@ -403,6 +406,14 @@ def _dispatch(
     said: str | None = None,
 ) -> Outcome:
     """Decide the kind, tell the client first, then run the path."""
+    if not body.attachment_ids and words.is_credit_question(body.text):   # no tool behind it: where to look (14 Dec 2026, assistant matrix)
+        emit("intent", {"type": "intent", "kind": "business"})
+        logger.info("assistant turn: kind=business reason=credit_where language=%s", language)
+        return runner.finish_with(Reply(words.CREDIT_WHERE[language], language, "answer"), reply_id, emit)
+    if words.is_outside_booking(body.text):   # a flight, a hotel, a ticket: not what this assistant does (14 Dec 2026, assistant matrix)
+        emit("intent", {"type": "intent", "kind": "business"})
+        logger.info("assistant turn: kind=business reason=outside_booking language=%s", language)
+        return runner.finish_with(Reply(words.OUTSIDE_BOOKING[language], language, "answer"), reply_id, emit)
     # job assistant-does-the-work A2: files dropped with the message: what each is and what to propose, decided by code (no model call); nothing is written before the plan's OK
     from app.assistant_work.enabled import enabled
 

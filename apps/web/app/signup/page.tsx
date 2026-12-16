@@ -14,7 +14,7 @@ import { getCurrentPolicies, type CurrentPolicies } from "@/lib/api/policy";
 import { WEB_SIGNUP_ERRORS } from "@/lib/api/signup";
 import { MIN_PASSWORD } from "@/lib/auth/password-policy";
 import { dpdpScreens } from "@/lib/screens/flag";
-import { isSignupOpen } from "@/lib/auth/signup-open";
+import { signupOpen } from "@/lib/launch/launch";
 import { earlyAccess } from "@/lib/screens/flag";
 import { getAuthProviders, listPacks } from "@/lib/api/pack";
 import { readTemplates } from "@/lib/lead-desk/source";
@@ -23,9 +23,13 @@ import { OTHER_TYPE, typeGroups } from "@/lib/packs/other";
 import { typeWords } from "@/components/v2/auth/type-words";
 import { leadsScreens } from "@/lib/screens/flag";
 import { pickSignupPack, signupCards } from "@/lib/packs/signup";
+import { readUtm, utmQuery } from "@/lib/site/utm";
+import { authCaptcha } from "@/lib/security/auth-captcha";
 
 import { signUp } from "./actions";
 import { continueWithProvider } from "./oauth-actions";
+import { adMeasurementOffer } from "../ad-measurement-actions";
+import { SignupAdTick } from "./ad-tick";
 import { SignUpForm } from "./sign-up-form";
 import { SignupTypePicker } from "./type-picker";
 
@@ -70,7 +74,7 @@ function TermsLine({ text, termsLink, privacyLink }: { text: string; termsLink: 
 export default async function SignupPage({ searchParams }: PageProps<"/signup">) {
   const lang = await getLang();
   const t = signupT(lang);
-  if (!isSignupOpen()) return <SignupClosed lang={lang} />; // job DH: closed sign-up shows the note and the early-access address, and asks the API for nothing
+  if (!(await signupOpen())) return <SignupClosed lang={lang} />; // job DH: closed sign-up shows the note and the early-access address, and asks the API for nothing
   const query = await searchParams;
   // the business types and the ways to sign in come from the server (job CK); a server that cannot answer shows one plain sentence instead of an empty page
   const packs = await listPacks().catch(() => null);
@@ -97,6 +101,8 @@ export default async function SignupPage({ searchParams }: PageProps<"/signup">)
   // in the test screens the API does not list the made-up nine, so they are added here (the real sign-up refuses them)
   const allPacks = leadsScreens() === "mock" ? [...packs, ...templates.filter((x) => !known.has(x.packId)).map(toPackSummary)] : packs;
   const wantedType = Array.isArray(query.type) ? query.type[0] : query.type;
+  // where the person came from (a reel, an ad): the utm_* tags of this address go on to step 2 and with the e-mail sign-up
+  const utm = readUtm(new URLSearchParams(Object.entries(query).flatMap(([k, v]) => (typeof v === "string" ? [[k, v]] : Array.isArray(v) && v[0] ? [[k, v[0]]] : []))));
   const type = pickSignupPack(allPacks, wantedType);
   const cards = signupCards(allPacks, lang);
   if (!type) {
@@ -107,7 +113,7 @@ export default async function SignupPage({ searchParams }: PageProps<"/signup">)
         <h1 className={authH1}>{t("signup.pack.title")}</h1>
         <p className={authLead}>{t("signup.pack.sub")}</p>
         {earlyAccess() ? <p role="note" data-part="early-access" className="mb-4 rounded-lg border border-line bg-surface-2 px-4 py-3 text-base font-semibold">{t("signup.early")}</p> : null}
-        <SignupTypePicker groups={groups} words={typeWords(t)} otherId={allPacks.some((p) => p.packId === OTHER_TYPE) ? OTHER_TYPE : null} />
+        <SignupTypePicker groups={groups} words={typeWords(t)} quick={{ what: t("setup.q.what"), hint: t("setup.q.hint"), picked: t("setup.q.picked"), picks: t("setup.q.picks"), more: t("setup.q.more"), fewer: t("setup.q.fewer") }} next={t("setup.submit")} otherId={allPacks.some((p) => p.packId === OTHER_TYPE) ? OTHER_TYPE : null} carry={utmQuery(utm)} />
         <p className={`${authHint} mt-6`}>
           {t("signup.have")}{" "}
           <Link href="/login" className={authLink}>
@@ -120,7 +126,8 @@ export default async function SignupPage({ searchParams }: PageProps<"/signup">)
 
   const chosen = cards.find((c) => c.id === type)!;
   // the versions of the Terms and the Privacy Policy in force, sent with the sign-up so the acceptance is recorded (job CF); if they cannot be read the sign-up still works and the person is asked on the accept page
-  const [policyVersions, providers] = await Promise.all([getCurrentPolicies().catch((): CurrentPolicies | null => null), getAuthProviders()]);
+  // the optional "Tell Meta that I signed up" tick (owner, 14 Dec 2026): offered only when the dataset id is set and the API says it can send the event
+  const [policyVersions, providers, adOffer] = await Promise.all([getCurrentPolicies().catch((): CurrentPolicies | null => null), getAuthProviders(), adMeasurementOffer("signup").catch(() => null)]);
   const errors: Record<string, string> = Object.fromEntries(WEB_SIGNUP_ERRORS.map((code) => [code, t(`signup.err.${code}` as "signup.err.invalid", { n: MIN_PASSWORD })]));
   errors.unknown = t("signup.err.unknown");
   const providerFailed = (Array.isArray(query.error) ? query.error[0] : query.error) === "provider";
@@ -134,7 +141,7 @@ export default async function SignupPage({ searchParams }: PageProps<"/signup">)
         <p className="min-w-0 flex-1 truncate text-base font-semibold" data-chosen-pack={type}>
           {chosen.name}
         </p>
-        <Link href="/signup" className="inline-flex min-h-11 items-center text-base font-semibold text-brand-text hover:underline">
+        <Link href={utm ? `/signup?${utmQuery(utm)}` : "/signup"} className="inline-flex min-h-11 items-center text-base font-semibold text-brand-text hover:underline">
           {t("signup.pack.change")}
         </Link>
       </div>
@@ -165,6 +172,8 @@ export default async function SignupPage({ searchParams }: PageProps<"/signup">)
           action={signUp}
           businessType={type}
           policyVersions={policyVersions ?? undefined}
+          utm={utm}
+          captcha={authCaptcha()}
           words={{ email: t("signup.email"), password: t("signup.password"), showPassword: t("signup.password.show"), hidePassword: t("signup.password.hide"), passwordHint: t("signup.password.hint", { n: MIN_PASSWORD }), submit: t("signup.submit"), errors }}
         />
       </EmailDisclosure>
@@ -175,6 +184,7 @@ export default async function SignupPage({ searchParams }: PageProps<"/signup">)
           <span>{t("signup.marketing")}</span>
         </label>
       ) : null}
+      {adOffer ? <SignupAdTick pixelId={adOffer.pixelId} label={t("signup.ads")} /> : null}
       <TermsLine text={t("signup.terms.continue")} termsLink={t("signup.terms.link")} privacyLink={t("signup.privacy.link")} />
       <p className={`${authHint} text-center`}>
         {t("signup.have")}{" "}

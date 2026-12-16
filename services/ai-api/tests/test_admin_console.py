@@ -8,6 +8,8 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 
+import pytest
+
 from app.admin.service import (
     AccessRequiredError,
     AdminService,
@@ -105,6 +107,14 @@ class FakeAdmin:
     def assistant_resume(self, token: str, tenant_id: uuid.UUID, reason_code: str, reason_text: str | None) -> dict[str, Any]:
         self._go("assistant_resume", (tenant_id, reason_code, reason_text))
         return row(tenant_id, "Sri Lakshmi Silks")
+
+    def ai_watch(self, token: str) -> list[dict[str, Any]]:
+        self._go("ai_watch")
+        return [{"tenant_id": str(T1), "name": "Sri Lakshmi Silks", "payer": True, "day_spend_paise": 410, "day_pause_paise": 500, "day_percent": 82, "paused": False, "has_override": False}]
+
+    def ai_limit(self, token: str, tenant_id: uuid.UUID, cap_paise: int | None, reason_code: str, reason_text: str) -> dict[str, Any]:
+        self._go("ai_limit", (tenant_id, cap_paise, reason_code, reason_text))
+        return {"tenant_id": str(tenant_id), "day_pause_paise": 500 if cap_paise is None else cap_paise}
 
     def goodwill_credit(self, token: str, tenant_id: uuid.UUID, amount_paise: int, confirm_paise: int, reason_code: str, reason_text: str, key: str) -> dict[str, Any]:
         self._go("goodwill_credit", (tenant_id, amount_paise, confirm_paise, reason_code, reason_text, key))
@@ -303,12 +313,31 @@ def test_the_shop_owners_switch_is_the_owners_alone() -> None:
     assert ("support_set", True) in repo.calls
 
 
+def test_the_overview_shows_a_stopped_worker_on_the_top_bar_even_when_its_alert_was_acknowledged() -> None:
+    repo = FakeAdmin()
+    stale = {"id": str(uuid.UUID(int=78)), "kind": "worker_stale", "severity": "warn", "title": "The background worker has stopped", "detail": "The worker last reported 42 minutes ago.",
+             "created_at": NOW.isoformat(), "acknowledged": True}
+    base = repo.alerts_list
+
+    def alerts(token: str, include_acknowledged: bool) -> dict[str, Any]:
+        out = base(token, include_acknowledged)
+        return {"items": [*out["items"], stale]}
+
+    repo.alerts_list = alerts  # type: ignore[method-assign]
+    client, _ = make_client(admin=AdminService(repo, "staging"))  # type: ignore[arg-type]
+    o = client.get("/v1/admin/overview", headers=auth("a_owner")).json()
+    assert o["badges"]["worker_stopped"] is True and o["badges"]["alerts_open"] == 1
+    worker = [c for c in o["health"]["components"] if c["key"] == "worker"]
+    assert worker == [{"key": "worker", "label": "Background worker", "state": "down", "note": "The worker last reported 42 minutes ago."}]
+    assert o["health"]["issues"] == 1   # the fake database counts none; the stopped worker is one
+
+
 def test_the_overview_is_one_call_with_rupee_text_and_the_environment_tag() -> None:
     repo = FakeAdmin()
     client, _ = make_client(admin=AdminService(repo, "staging"))  # type: ignore[arg-type]
     o = client.get("/v1/admin/overview", headers=auth("a_owner")).json()
     assert o["environment"] == {"key": "staging", "label": "Staging · test data"} and o["role"] == "owner"
-    assert o["badges"] == {"businesses": 128, "support_open": 7, "health_issues": 2, "compliance_open": 3}
+    assert o["badges"] == {"businesses": 128, "support_open": 7, "health_issues": 2, "compliance_open": 3, "alerts_open": 1, "worker_stopped": False}
     assert o["kpis"]["mrr"] == {"paise": 24180000, "text": "₹2,41,800", "change_percent": None}
     assert o["kpis"]["active_businesses"] == {"count": 128, "added_this_week": 9, "on_free_start": 14} and o["kpis"]["calls_today"] == {"count": 3412, "connected_percent": 98.6}
     assert o["kpis"]["gross_margin"]["percent"] == 41.0 and o["kpis"]["gross_margin"]["cost_text"] == "₹83,900"
@@ -349,6 +378,24 @@ def test_search_and_the_ticket_routes() -> None:
     client2, _ = world(NotStaffError("SM941"))
     for method, path in (("GET", "/v1/admin/overview"), ("GET", "/v1/admin/search?q=ab"), ("GET", "/v1/admin/support/tickets")):
         assert client2.request(method, path, headers=auth("a_owner")).json()["error"]["code"] == "not_staff", path
+
+
+def test_ai_watch_lists_and_the_day_limit_is_set_in_rupees_with_a_reason() -> None:
+    client, fake = world()
+    repo: Any = fake
+    h = auth("a_owner")
+    watch = client.get("/v1/admin/ai-watch", headers=h)
+    assert watch.status_code == 200 and watch.json()["items"][0]["day_percent"] == 82 and repo.calls[-1] == ("ai_watch", None)
+    raised = client.put(f"/v1/admin/businesses/{T1}/ai-limit", json={"day_rupees": 20, "reason_code": "other", "reason_text": "Busy launch day"}, headers=h)
+    assert raised.status_code == 200 and raised.json() == {"tenant_id": str(T1), "day_pause_paise": 2000} and repo.calls[-1] == ("ai_limit", (T1, 2000, "other", "Busy launch day"))
+    reset = client.put(f"/v1/admin/businesses/{T1}/ai-limit", json={"day_rupees": None, "reason_code": "other", "reason_text": "Back to normal"}, headers=h)
+    assert reset.status_code == 200 and repo.calls[-1] == ("ai_limit", (T1, None, "other", "Back to normal"))
+    for bad in ({}, {"day_rupees": 501, "reason_code": "other", "reason_text": "too much"}, {"day_rupees": -1, "reason_code": "other", "reason_text": "negative"},
+                {"day_rupees": 10, "reason_code": "other"}, {"day_rupees": 10, "reason_code": "other", "reason_text": "ab"}, {"day_rupees": 10, "reason_code": "whim", "reason_text": "abc"}):
+        assert client.put(f"/v1/admin/businesses/{T1}/ai-limit", json=bad, headers=h).status_code == 422
+    client2, _ = world(NotStaffError("SM941"))
+    assert client2.get("/v1/admin/ai-watch", headers=h).json()["error"]["code"] == "not_staff"
+    assert client2.put(f"/v1/admin/businesses/{T1}/ai-limit", json={"day_rupees": 5, "reason_code": "other", "reason_text": "abc"}, headers=h).json()["error"]["code"] == "not_staff"
 
 
 def test_support_pauses_and_resumes_an_assistant_with_a_reason() -> None:
@@ -527,3 +574,18 @@ def test_staff_resend_an_invoice_to_the_owner_of_that_business() -> None:
     assert client.post(f"/v1/admin/businesses/{T1}/invoices/not-a-number/resend", json=body, headers=auth("a_owner")).status_code == 422
     no_mail, _ = make_client(admin=AdminService(repo))
     assert no_mail.post(f"/v1/admin/businesses/{T1}/invoices/S19-2627-000001/resend", json=body, headers=auth("a_owner")).json()["error"]["code"] == "mail_unavailable"
+
+
+def test_a_ticket_a_shop_made_in_the_app_is_listed_and_read(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Channel `app`, and a first message of kind `request` that no staff member wrote (the database sends a staff object of nulls)."""
+    client, repo = world()
+    thread = {**repo._thread(uuid.UUID(int=21)), "channel": "app", "subject": "Set up hubspot",
+              "messages": [{"id": str(uuid.UUID(int=31)), "kind": "request", "at": NOW.isoformat(), "staff": {"id": None, "name": None, "role": None}, "body": "Please connect it", "delivered": False}]}
+    row = {k: v for k, v in thread.items() if k != "messages"}
+    monkeypatch.setattr(repo, "tickets", lambda token, status, limit: {"items": [row], "total": 1})
+    monkeypatch.setattr(repo, "ticket_get", lambda token, ticket_id: thread)
+    listed = client.get("/v1/admin/support/tickets", headers=auth("a_owner"))
+    assert listed.status_code == 200 and listed.json()["items"][0]["channel"] == "app"
+    got = client.get(f"/v1/admin/support/tickets/{uuid.UUID(int=21)}", headers=auth("a_owner"))
+    assert got.status_code == 200 and got.json()["messages"][0]["kind"] == "request" and got.json()["messages"][0]["staff"] is None
+    assert client.post("/v1/admin/support/tickets", json={"tenant_id": str(T1), "subject": "By hand", "channel": "app"}, headers=auth("a_owner")).status_code == 422

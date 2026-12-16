@@ -17,7 +17,7 @@ describe("Responsibilities", () => {
     expect(within(c).getAllByRole("checkbox")).toHaveLength(12); // three channels and the nine jobs
     expect(within(c).getByRole("checkbox", { name: "Answer common questions" })).toBeChecked();
     expect(within(c).getByRole("button", { name: "Save" })).toBeDisabled();
-    fireEvent.click(within(c).getByRole("checkbox", { name: "Book store visits" }));
+    fireEvent.click(within(c).getByRole("checkbox", { name: "Book visits" }));
     fireEvent.click(within(c).getByRole("checkbox", { name: "Answer common questions" }));
     fireEvent.click(within(c).getByRole("checkbox", { name: "Reply to new enquiries" }));
     fireEvent.click(within(c).getByRole("button", { name: "Save" }));
@@ -41,7 +41,7 @@ describe("Responsibilities", () => {
   it("is editable for the main assistant too, and read-only for a reader", async () => {
     const { a } = show({ initialTab: "responsibilities", employee: defaultEmployee({ responsibilities: [] }) });
     const c = await card("What it takes care of");
-    fireEvent.click(within(c).getByRole("checkbox", { name: "Book store visits" }));
+    fireEvent.click(within(c).getByRole("checkbox", { name: "Book visits" }));
     fireEvent.click(within(c).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(a.patch).toHaveBeenCalledWith({ responsibilities: ["visit_booking"] }));
   });

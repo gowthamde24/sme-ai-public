@@ -25,7 +25,13 @@ export function siteDict(lang: SiteLang): SiteDict {
   return namedDict<SiteDict>(cache, lang, () => Object.fromEntries(Object.entries(dictFor(site, lang)).map(([k, v]) => [k, withSiteAssistant(v as string, lang)])) as SiteDict);
 }
 
-export function siteT(lang: SiteLang): SiteT {
+/**
+ * `launched` (the LAUNCH switch, 14 Dec 2026): after the owner presses the button, a key `K` reads its after-launch words `post.K` when the store has them (no early access, no waiting list, "Start free"); every other key
+ * reads as before. Before the button, nothing changes, and the after-launch words are never on the page.
+ */
+export function siteT(lang: SiteLang, launched = false): SiteT {
   const dict = siteDict(lang);
-  return (key, vars) => fill(dict[key], vars);
+  if (!launched) return (key, vars) => fill(dict[key], vars);
+  const all = dict as Record<string, string>;
+  return (key, vars) => fill(all[`post.${key}`] ?? dict[key], vars);
 }

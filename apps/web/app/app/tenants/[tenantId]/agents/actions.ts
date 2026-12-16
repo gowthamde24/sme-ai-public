@@ -41,7 +41,7 @@ function explain(error: unknown, whatFor: string, t: Say = makeT()): string {
     if (error.status === 409)
       return t("ag.this_form_is_out_of_date");
     if (error.status === 429 && error.code === "ai_paused_until")
-      return t("ag.ai_help_is_paused_because_this");
+      return t(error.extra?.payer ? "ag.ai_help_payer_rest" : "ag.ai_help_is_paused_because_this");
     if (error.status === 429) return t("ag.too_many_agent_runs_right_now");
     if (error.status === 503)
       return t("ag.agents_are_not_available_right_now");

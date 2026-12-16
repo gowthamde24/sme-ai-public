@@ -1,4 +1,5 @@
 import { parseContacts, type ContactRequest } from "./contacts";
+import { parseEarlyAccess, type EarlyAccessPage } from "./early-access";
 import { apiRequest } from "@/lib/api/client";
 import { type CreditNoteDone, type InvoiceKind, type PaymentsChecked, type Register, parseCreditNote, parsePaymentsChecked, parseRegister } from "./invoices";
 
@@ -63,6 +64,13 @@ export async function apiContacts(token: string): Promise<ContactRequest[]> {
   return parseContacts(await apiRequest("/v1/admin/contact-requests?limit=100", token));
 }
 
+// Who asked for early access (owner and support staff; each read is written to the staff log; never a phone or e-mail)
+export async function apiEarlyAccess(token: string, cursor: string | null): Promise<EarlyAccessPage> {
+  const p = new URLSearchParams({ limit: "50" });
+  if (cursor) p.set("cursor", cursor);
+  return parseEarlyAccess(await apiRequest(`/v1/admin/early-access-requests?${p.toString()}`, token));
+}
+
 // The invoice register and credit notes (30 Nov 2026; owner and finance)
 export type InvoiceQuery = { from: string; to: string; kind: InvoiceKind | null; q: string; cursor: string | null };
 export async function apiInvoices(token: string, query: InvoiceQuery): Promise<Register> {
@@ -83,4 +91,11 @@ export async function apiGoodwill(token: string, tenantId: string, input: { amou
 }
 export async function apiUnmask(token: string, tenantId: string, accessId: string, code: string, text: string): Promise<Unmasked> {
   return parseUnmasked(await post(token, `/v1/admin/businesses/${enc(tenantId)}/unmask`, { access_id: accessId, ...reasonBody(code, text) }));
+}
+
+/** Businesses whose Owner has this e-mail (or one starting with it; owner, support, finance; logged): `GET /v1/admin/businesses/by-email`. */
+export async function apiByEmail(token: string, email: string): Promise<BusinessRow[]> {
+  const o = await apiRequest(`/v1/admin/businesses/by-email?email=${enc(email.trim().slice(0, 120))}`, token);
+  const list = o && typeof o === "object" && Array.isArray((o as { businesses?: unknown }).businesses) ? (o as { businesses: unknown[] }).businesses : [];
+  return list.map(parseBusinessRow);
 }

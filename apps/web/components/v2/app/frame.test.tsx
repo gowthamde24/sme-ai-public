@@ -66,7 +66,7 @@ describe("SideNav", () => {
     expect(within(menu).getByRole("link", { name: "Orders" })).toHaveAttribute("aria-current", "page");
     expect(within(menu).getByRole("link", { name: "Orders" })).toHaveAttribute("href", `/app/tenants/${A}/orders`);
     expect(within(menu).getAllByRole("group").map((g) => g.getAttribute("aria-label"))).toEqual(["Overview", "Sell", "Business", "AI team", "Setup"]);
-    expect(within(menu).getAllByRole("link").map((a) => a.textContent)).toEqual(["Today", "Performance", "Talk to assistant", "Leads", "Find customers", "Calls", "Chats", "Follow-ups", "Store visits", "Catalogue", "Quotes", "Orders", "My AI team", "Train how it talks", "Phone numbers", "Settings"]);
+    expect(within(menu).getAllByRole("link").map((a) => a.textContent)).toEqual(["Today", "Performance", "Talk to assistant", "Leads", "Find customers", "Calls", "Chats", "Follow-ups", "Visits", "Catalogue", "Quotes", "Orders", "My AI team", "Train how it talks", "Phone numbers", "Settings"]);
   });
   it("the foot holds Add credits · Plan & usage · Help, the user card and Collapse menu; no meter until the numbers are known; Today shows the frame's count meanwhile", () => {
     side(owner, loaded);
@@ -207,7 +207,7 @@ describe("TabBar", () => {
     expect(within(quick).getAllByRole("link").map((a) => a.textContent)).toEqual(["Today", "Leads"]);
     fireEvent.click(within(quick).getByRole("button", { name: "More" }));
     const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getAllByRole("link").map((a) => a.textContent)).toEqual(["Talk to assistant", "Follow-ups", "Store visits", "Catalogue", "My AI team", "Settings", "Help"]);
+    expect(within(dialog).getAllByRole("link").map((a) => a.textContent)).toEqual(["Talk to assistant", "Follow-ups", "Visits", "Catalogue", "My AI team", "Settings", "Help"]);
     expect(within(dialog).queryByText("Your workspaces")).toBeNull();
   });
   it("draws nothing outside a workspace", () => {
@@ -367,7 +367,8 @@ describe("the menu of a business type (job CL)", () => {
     const plain = names();
     first.unmount();
     side(owner, defaultView);
-    expect(names()).toEqual(plain);
+    // the default (textiles) pack keeps its own word "Store visits"; a workspace with no pack hears the neutral "Visits" (10 Dec 2026)
+    expect(names()).toEqual(plain.map((n) => (n === "Visits" ? "Store visits" : n)));
     cleanup();
     bar(owner, defaultView);
     expect(within(screen.getByRole("navigation", { name: "Quick menu" })).getAllByRole("link").map((a) => a.textContent)).toEqual(["Today", "Leads", "Chats", "Calls"]);
