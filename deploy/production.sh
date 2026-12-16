@@ -164,7 +164,8 @@ fi
 if $do_web; then
   WEB_FLAGS="^|^$(grep -v -e '^#' -e '^$' deploy/production-web-flags.env | paste -sd'|' - || true)"
   # one warm instance (owner, 9 Dec 2026): the first visitor after a quiet spell no longer waits for a cold start (about 13 s). CPU stays throttled while idle, so the idle cost is small; set WEB_MIN_INSTANCES=0 to go back.
-  WEB_MIN_INSTANCES="${WEB_MIN_INSTANCES:-1}" WEB_FLAGS="$WEB_FLAGS" WEB_RUN_SA="sme-web-run@$PROJECT_ID.iam.gserviceaccount.com" ./deploy/cloudrun.sh web $execute
+  # SIGNUP_MAIL_KEY (16 Dec 2026, the twin of staging's): the key that seals the check-your-e-mail cookie (web only, one per environment, never shared with the API); Secret Manager sme-signup-mail-key in THIS project
+  WEB_MIN_INSTANCES="${WEB_MIN_INSTANCES:-1}" WEB_FLAGS="$WEB_FLAGS" WEB_SECRETS="SIGNUP_MAIL_KEY=sme-signup-mail-key:latest" WEB_RUN_SA="sme-web-run@$PROJECT_ID.iam.gserviceaccount.com" ./deploy/cloudrun.sh web $execute
 fi
 if $do_worker; then
   # OUTREACH_DIALER is EMPTY in production (1 Dec 2026): the only dialer in the code is the staging test double, which writes made-up call results. With no dialer the calls wait in the queue (and a standing rule's own WhatsApp step waits with them).
