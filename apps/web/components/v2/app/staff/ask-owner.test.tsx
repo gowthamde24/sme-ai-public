@@ -57,9 +57,11 @@ describe("Ask the owner", () => {
     expect(askOwnerAction).toHaveBeenCalledWith(ID, "A support ticket");
     expect(status).toHaveTextContent("Asked. The owner sees it on Today and in Settings > Privacy. It ends by itself at 17 Dec, 2:45 pm India time. After they allow, open the business again (30 minutes).");
     expect(status).not.toHaveTextContent("same request");
-    // pressing again answers the same open request: it says so
+    // pressing again answers the same open request: it says so. Wait until the first ask has finished (the button is enabled again): on a busy CI runner the second press
+    // used to land while the first was still pending, was ignored, and the 1 s wait ran out (16 Dec 2026, after 20:00 UTC).
+    await waitFor(() => expect(screen.getByRole("button", { name: "Ask the owner" })).toBeEnabled(), { timeout: 5000 });
     fireEvent.click(screen.getByRole("button", { name: "Ask the owner" }));
-    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("You already asked: this is the same open request (asked 16 Dec, 2:45 pm India time)."));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("You already asked: this is the same open request (asked 16 Dec, 2:45 pm India time)."), { timeout: 5000 });
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     vi.restoreAllMocks();
   });
