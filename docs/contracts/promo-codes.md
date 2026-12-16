@@ -8,7 +8,7 @@ A business that writes to us, a reel, a friend: a code gives **free credit** in 
 - Shown on the statement as **"Free credit"** (was "Refund to your balance" for any unknown source). **No invoice** (invoices are made for top-ups only).
 - Never ends unless the code says `credit_days` (credits never expire since 10 Dec; a code may give a credit that ends after 1 to 3,650 days).
 - For the CA to confirm: no GST invoice at the grant; calls paid from free credit are not billed on a tax invoice either (usage is not invoiced today). The grant is a gift, not a supply for consideration.
-- Not the same as: the **free start** (Rs 50 per business, verified phone and e-mail, `signup_trial_claim`) and the staff **goodwill credit** (`admin_goodwill_credit`, a lot with source `adjustment`, small limits, a reason).
+- Not the same as: the **free start** (Rs 100 per business with a verified phone, Rs 30 e-mail-only, `signup_trial_claim`) and the staff **goodwill credit** (`admin_goodwill_credit`, a lot with source `adjustment`, small limits, a reason).
 
 ## A code
 `code` 4 to 20 characters `A-Z0-9` (upper case; any case and spaces are accepted when redeeming); random codes are ten characters from `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`. `credit_paise` 100 to 5,000,000 (Rs 1 to Rs 50,000). `valid_from` / `valid_until` (optional), `max_redemptions` 1 to 1,000,000, optional lock to one business (`lock_tenant_id`) or one e-mail (kept as the sign-up's keyed hash, never the address), `note` (staff words, 3 to 300 characters), `status` active | paused.

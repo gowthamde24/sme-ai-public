@@ -8,8 +8,8 @@ import { startEntry } from "@/lib/site/entry";
 import { waitlistMode } from "@/lib/waitlist/mode";
 
 /** The closing band of a business type's page and the security page: the assistant's orb, the last line, one button. (The home page has its own closing section, components/v2/site/home/HomeMain.tsx.) */
-export function CloseBand({ t, lang }: { t: SiteT; lang: SiteLang }) {
-  const start = startEntry(t, lang, t("cta.start"), { hasForm: waitlistMode() !== "off" });
+export function CloseBand({ t, lang, signup }: { t: SiteT; lang: SiteLang; /** after LAUNCH: the sign-up address */ signup?: string }) {
+  const start = startEntry(t, lang, t("cta.start"), { hasForm: waitlistMode() !== "off", start: signup });
   return (
     <section id="start" aria-labelledby="start-h" className="scroll-mt-20 bg-surface py-[84px] sm:py-[120px]">
       <div className={wrapHome}>

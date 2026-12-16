@@ -4,11 +4,13 @@ import { redirect } from "next/navigation";
 
 import { CreditNote } from "@/components/v2/app/staff/CreditNote";
 import { MoneyButton } from "@/components/v2/app/staff/MoneyButton";
+import { RefundButton } from "@/components/v2/app/staff/RefundButton";
 import { InlineScreen } from "@/components/v2/app/staff/PlainScreens";
 import { Topbar } from "@/components/v2/app/staff/Topbar";
 import { indiaDay } from "@/lib/staff/analysis";
 import { loadStaff } from "@/lib/staff/load";
 import { readBusinessInvoices, readStatement } from "@/lib/staff/money";
+import { type Topup, canRefund, readTopups } from "@/lib/staff/topups";
 import { TEXT } from "@/lib/staff/words";
 
 export const metadata: Metadata = { title: "Money · Staff console · Stack19", robots: { index: false, follow: false, nocache: true } };
@@ -35,7 +37,7 @@ export default async function MoneyPage({ params, searchParams }: PageProps<"/st
   const name = typeof q.name === "string" && q.name.trim() ? q.name.slice(0, 200) : "This business";
   const before = typeof q.before === "string" && q.before.length <= 80 ? q.before : null;
   const money = role === "owner" || role === "finance";
-  const [statement, invoices] = await Promise.all([readStatement(role, tenantId, before), money ? readBusinessInvoices(role, tenantId, name, indiaDay(new Date())) : Promise.resolve(null)]);
+  const [statement, invoices, topups] = await Promise.all([readStatement(role, tenantId, before), money ? readBusinessInvoices(role, tenantId, name, indiaDay(new Date())) : Promise.resolve(null), money ? readTopups(role, tenantId) : Promise.resolve(null)]);
   if (!statement.ok && statement.failure === "signed_out") redirect("/staff/signed-out");
   const mockRole = new URLSearchParams(keep.replace(/^\?/, "")).get("role");
   const here = (extra: Record<string, string>) => `/staff/businesses/${tenantId}/money?${new URLSearchParams({ name, ...(mockRole ? { role: mockRole } : {}), ...extra }).toString()}`;
@@ -49,7 +51,7 @@ export default async function MoneyPage({ params, searchParams }: PageProps<"/st
               <h2 className="sc-h2">Balance {statement.ok ? statement.data.balanceText : "–"}</h2>
               <MoneyButton kind="debit" tenantId={tenantId} name={name} label="Take back credits" />
             </div>
-            <p className="sc-note">A refund of a payment is made at the payment provider; raise its credit note on the invoice below. Goodwill credit is on the business page.</p>
+            <p className="sc-note">Refund a top-up below: it sends the unused credits of that top-up back through Cashfree and makes its credit note. Goodwill credit is on the business page.</p>
           </section>
         ) : null}
         <section className="sc-card sc-pad" aria-label="Statement" data-part="statement">
@@ -81,6 +83,31 @@ export default async function MoneyPage({ params, searchParams }: PageProps<"/st
             </p>
           ) : null}
         </section>
+        {topups ? (
+          <section className="sc-card sc-pad" aria-label="Top-ups" data-part="topups">
+            <h2 className="sc-h2">Top-ups</h2>
+            {!topups.ok ? (
+              <p className="sc-mut sc-quiet">{TEXT.unavailableBody}</p>
+            ) : topups.data.length === 0 ? (
+              <p className="sc-mut sc-quiet">No top-ups yet.</p>
+            ) : (
+              <ul className="sc-rows">
+                {topups.data.map((t) => (
+                  <li key={t.orderId} data-order={t.orderId}>
+                    <div>
+                      <b>{t.totalText}</b>
+                      <small className="sc-mut">{[when(t.paidAt ?? t.createdAt), t.invoiceNumber, t.state === "paid" ? null : t.state].filter(Boolean).join(" · ")}</small>
+                    </div>
+                    <div className="sc-rowtags">
+                      <TopupRefundState t={t} />
+                      {canRefund(t) ? <RefundButton tenantId={tenantId} orderId={t.orderId} amountText={t.refundableText} invoice={t.invoiceNumber} name={name} /> : null}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        ) : null}
         {invoices ? (
           <section className="sc-card sc-pad" aria-label="Invoices" data-part="business-invoices">
             <h2 className="sc-h2">Invoices this year</h2>
@@ -110,4 +137,13 @@ export default async function MoneyPage({ params, searchParams }: PageProps<"/st
       </div>
     </>
   );
+}
+
+/** Where a top-up's refund stands, in words: with the bank, refunded with its credit note, failed (the credits came back; it may be tried again), or nothing left to refund. */
+function TopupRefundState({ t }: { t: Topup }) {
+  if (t.refundStatus === "pending") return <span className="sc-pill" data-refund="pending">Refund started, waiting for the bank</span>;
+  if (t.refundStatus === "done" || t.refunded) return <span className="sc-pill ok" data-refund="done">Refunded{t.creditNoteNumber ? ` · ${t.creditNoteNumber}` : ""}</span>;
+  if (t.refundStatus === "failed") return <span className="sc-pill" data-refund="failed">Last refund failed; the credits came back</span>;
+  if (t.state === "paid" && t.refundablePaise === 0) return <span className="sc-mut" data-refund="none">All used, nothing to refund</span>;
+  return null;
 }

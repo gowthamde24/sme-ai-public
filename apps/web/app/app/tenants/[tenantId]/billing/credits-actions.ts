@@ -7,6 +7,7 @@ import { ApiAuthError, ApiRequestError, fetchTenant } from "@/lib/api/client";
 import { cancelPlan, confirmOrder, confirmPlanOrder, createFirstPlanOrder, createOrder, createPlanOrder, failOrder, failOf, getStatement, checkPayments, rangeOf, startPlan, type CreditsFail, type Order, type StartFail, type Statement } from "@/lib/api/credits";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { requireUser } from "@/lib/auth/session";
+import { payerPhone } from "@/lib/credits/payer-phone";
 
 /**
  * The moves of the credits screens (flag CREDITS_SCREENS; C1's docs/contracts/credits-topup.md): make a top-up order (Owner; whole rupees 100 to 1,00,000), confirm it with Razorpay's payment id and signature (the server checks the signature; safe to repeat), record
@@ -25,12 +26,15 @@ async function owner(tenantId: string): Promise<{ token: string } | CreditsFail>
 }
 const isFail = (v: { token: string } | CreditsFail): v is CreditsFail => "ok" in v;
 
-export async function createTopupAction(tenantId: string, amountRupees: unknown): Promise<{ ok: true; order: Order } | CreditsFail> {
+/** `phone`: the optional "Mobile for the payment page" (lib/credits/payer-phone.ts); passed on to the payment page, never kept here. */
+export async function createTopupAction(tenantId: string, amountRupees: unknown, phone?: unknown): Promise<{ ok: true; order: Order } | CreditsFail> {
   const who = await owner(tenantId);
   if (isFail(who)) return who;
   if (typeof amountRupees !== "number" || !Number.isInteger(amountRupees) || amountRupees < 100 || amountRupees > 100_000) return { ok: false, error: "amount" };
+  const mobile = payerPhone(phone);
+  if (mobile === null) return { ok: false, error: "phone" };
   try {
-    return { ok: true, order: await createOrder(who.token, tenantId, amountRupees) };
+    return { ok: true, order: await createOrder(who.token, tenantId, amountRupees, mobile) };
   } catch (error) {
     return failOf(error);
   }

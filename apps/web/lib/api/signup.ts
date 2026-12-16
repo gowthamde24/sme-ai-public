@@ -44,5 +44,5 @@ export type SignUpResult = { ok: true; next: "check-email" } | { ok: false; erro
 
 /** `businessName` (1 to 120): the name the Owner typed at first login, saved right after the business is made. `businessLabel` (2 to 60): what an "Other" business is, in the Owner's words (only for the type that asks it). */
 export type CompleteSetupInput = { businessType: BusinessType; language: SetupLanguage; businessName?: string; businessLabel?: string };
-/** `reload`: the page itself must be drawn again (a sign-up check comes first, or could not be read). */
-export type CompleteSetupResult = { ok: true } | { ok: false; error: string; reload?: true };
+/** `reload`: the page itself must be drawn again (a sign-up check comes first, or could not be read). `notice`: the business was made but the free start was NOT given, said as ONE plain sentence in the person's language (never the claim's word). */
+export type CompleteSetupResult = { ok: true; notice?: string } | { ok: false; error: string; reload?: true };

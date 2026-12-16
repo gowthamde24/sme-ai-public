@@ -92,7 +92,7 @@ export function parseInvoice(json: unknown): Invoice {
 }
 
 export const REASONS = ["topup_amount_invalid", "forbidden", "mfa_required", "unavailable"] as const;
-export type CreditsFail = { ok: false; error: "amount" | "forbidden" | "mfa" | "billing_state" | "not_open" | "plan_not_offered" | "unavailable" };
+export type CreditsFail = { ok: false; error: "amount" | "phone" | "forbidden" | "mfa" | "billing_state" | "not_open" | "plan_not_offered" | "unavailable" };
 export function failOf(error: unknown): CreditsFail {
   if (error instanceof ApiAuthError) throw error;
   if (error instanceof ApiRequestError) {
@@ -109,7 +109,8 @@ export function failOf(error: unknown): CreditsFail {
 }
 
 export const getOptions = async (token: string, t: string): Promise<TopupOptions> => parseOptions(await apiRequest(`${base(t)}/credits/topup-options`, token));
-export const createOrder = async (token: string, t: string, amountRupees: number): Promise<Order> => parseOrder(await apiRequest(`${base(t)}/credits/topups`, token, { method: "POST", body: JSON.stringify({ amount_rupees: amountRupees }) }));
+/** `payerPhone`: the payer's own mobile for the payment page (10 digits, optional; C1's #1494 passes it on and stores nothing). */
+export const createOrder = async (token: string, t: string, amountRupees: number, payerPhone = ""): Promise<Order> => parseOrder(await apiRequest(`${base(t)}/credits/topups`, token, { method: "POST", body: JSON.stringify({ amount_rupees: amountRupees, ...(payerPhone ? { payer_phone: payerPhone } : {}) }) }));
 export async function confirmOrder(token: string, t: string, orderId: string, paymentId: string, signature: string): Promise<{ addedText: string }> {
   const x = rec(await apiRequest(`${base(t)}/credits/topups/${encodeURIComponent(orderId)}/confirm`, token, { method: "POST", body: JSON.stringify({ payment_id: paymentId, signature }) }), "confirm");
   return { addedText: typeof x.added_text === "string" ? x.added_text.slice(0, 60) : "" };

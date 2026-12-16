@@ -89,6 +89,8 @@
 .sc-main { padding: 18px 26px 30px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 .sc-top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .sc-top h1 { font-size: 26px; letter-spacing: -0.6px; }
+.sc-stop { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 12px; padding: 10px 14px; border-radius: 10px; color: var(--sc-bad-text); background: var(--sc-bad-bg); border: 1px solid var(--sc-bad); font-size: 13.5px; font-weight: 600; }
+.sc-stop a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .sc-env { font-size: 11.5px; font-weight: 800; color: var(--sc-warn-text); background: var(--sc-warn-bg); border-radius: 99px; padding: 3px 9px; }
 .sc-asof { font-size: 12px; color: var(--sc-mut); }
 .sc-search { margin-left: auto; position: relative; width: 420px; max-width: 100%; }
@@ -200,6 +202,10 @@
 .sc-field { font-size: 12px; font-weight: 700; color: var(--sc-mut); display: flex; flex-direction: column; gap: 4px; }
 .sc-err { color: var(--sc-bad); font-size: 12.5px; font-weight: 600; margin: 0; }
 .sc-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+/* "Ask the owner" (409 owner_ok_required): in the reason box and on the business page */
+.sc-ask { display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--sc-line); border-radius: 10px; padding: 10px 12px; background: var(--sc-warn-bg); }
+.sc-ask textarea { width: 100%; min-height: 70px; border: 1px solid var(--sc-line); border-radius: 10px; padding: 8px 10px; background: var(--sc-card); resize: vertical; }
+.sc-ask .sc-ok { font-size: 12.5px; }
 
 /* the support view and the plain screens */
 .sc-banner { display: flex; gap: 12px; align-items: flex-start; background: var(--sc-info-bg); color: var(--sc-info-text); border: 1px solid var(--sc-info-text); border-radius: 12px; padding: 12px 14px; }
@@ -216,12 +222,23 @@
 .sc-plain h1 { font-size: 22px; }
 .sc-plain p { margin: 0; color: var(--sc-mut); }
 .sc-plain .sc-btn { align-self: flex-start; min-height: 40px; }
+/* the console's loading screen (app/staff/(console)/loading.tsx): grey bars in the shape of a page */
+.sc-loading { display: flex; flex-direction: column; gap: 12px; }
+.sc-skel { display: block; height: 12px; border-radius: 6px; background: var(--sc-line); }
+.sc-skel-title { width: 220px; max-width: 60%; height: 22px; }
+.sc-skel-card { display: flex; flex-direction: column; gap: 10px; padding: 16px; }
+.sc-skel-card .sc-skel:nth-child(1) { width: 45%; height: 16px; }
+.sc-skel-card .sc-skel:nth-child(2) { width: 90%; }
+.sc-skel-card .sc-skel:nth-child(3) { width: 70%; }
+.sc-plain .sc-plain-actions { justify-content: flex-start; align-items: center; }
 
 @media (prefers-reduced-motion: no-preference) {
   .sc-dialog { animation: sc-in 0.16s ease-out; }
   .sc-btn { transition: background-color 0.12s; }
+  .sc-skel { animation: sc-pulse 1.2s ease-in-out infinite alternate; }
 }
 @keyframes sc-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes sc-pulse { from { opacity: 1; } to { opacity: 0.45; } }
 
 /* a laptop that is not wide: the businesses table gets the full row until the two cards can sit side by side */
 @media (max-width: 1439px) {
@@ -420,3 +437,12 @@ a.sc-tklink:hover { background: var(--sc-foot); }
 .sc-launch-label { display: block; margin-top: 8px; font-size: 13px; font-weight: 700; color: var(--sc-ink); }
 .sc-inline-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .sc-input.sc-reason-mini { width: 170px; max-width: 100%; }
+/* the Launch page's "Sign-up settings" card (components/v2/app/staff/SignupSettings.tsx) */
+.sc-settings-done { margin: 0 0 8px; }
+.sc-settings-change { margin-top: 12px; }
+.sc-settings-change > summary { list-style: none; display: inline-flex; cursor: pointer; }
+.sc-settings-change > summary::-webkit-details-marker { display: none; }
+.sc-settings-change[open] > summary { margin-bottom: 10px; }
+.sc-settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px 14px; }
+.sc-settings-grid .sc-launch-label { margin-top: 0; display: grid; gap: 4px; align-content: end; }
+@media (max-width: 860px) { .sc-settings-change > summary { min-height: 44px; } }

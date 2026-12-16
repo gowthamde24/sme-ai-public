@@ -23,6 +23,7 @@ import { completeSetup } from "../app/setup/actions";
 import { acceptConsentAction, startPhoneAction, verifyPhoneAction } from "./signup-actions";
 import { SetupForm } from "./setup-form";
 import { BRAND_NAME } from "@/design/brand";
+import { formatRupeesShort } from "@/lib/money";
 
 /** The cookie the browser kept while it was away at Google or Facebook; nothing outside a request. */
 async function packCookie(): Promise<string | undefined> {
@@ -76,6 +77,7 @@ export default async function SetupPage() {
       </main>
     );
   const status = signup.kind === "status" ? signup.status : null;
+  // phone_required false (the launch: e-mail-only free start, no SMS sender) = NEVER the phone screen; only the three ticks come before the business
   const pending = status && status.open ? (!status.consentDone ? "consent" : !status.phoneVerified && status.phoneRequired ? "phone" : null) : null;
   if (status && pending) {
     const words: Record<string, string> = {};
@@ -88,6 +90,7 @@ export default async function SetupPage() {
       </main>
     );
   }
+  const free = status && status.open && !status.trialClaimed && status.freeStartPaise !== null && status.freeStartPaise > 0 ? status.freeStartPaise : null;
   // the kind of business chosen on the first sign-up step (job CL): in the account's metadata (e-mail way) or the cookie of the browser that went to Google or Facebook; checked against what `GET /v1/packs` offers (and again by the database)
   const packs = await listPacks().catch(() => []);
   const templates = await readTemplates();
@@ -99,13 +102,19 @@ export default async function SetupPage() {
       <h1 className={authH1}>{t("setup.title")}</h1>
       {/* "Two questions" is true only when the kind of business is asked here; when sign-up knows it, one question is left */}
       <p className={authLead}>{t(chosen !== null && groups.some((g) => g.options.some((o) => o.id === chosen)) ? "setup.sub.one" : "setup.sub")}</p>
+      {/* the free start THIS person would get (C1's status.free_start_paise: ₹30 e-mail-only at launch), never the pricing catalogue's phone-checked amount; none while it is unknown or already claimed */}
+      {free !== null ? (
+        <p className={authLead} data-part="setup-free-start">
+          {t("setup.free", { amount: formatRupeesShort(free) })}
+        </p>
+      ) : null}
       <SetupForm
         action={completeSetup}
         lang={lang}
         groups={groups}
         remembered={chosen}
         otherId={packs.some((p) => p.packId === OTHER_TYPE) ? OTHER_TYPE : null}
-        words={{ type: typeWords(t), known: t("setup.type.known"), change: t("setup.type.change"), name: t("setup.name.label"), nameHelp: t("setup.name.help"), language: t("setup.language"), submit: t("setup.submit"), error: t("setup.err.unknown"), quick: { what: t("setup.q.what"), hint: t("setup.q.hint"), picked: t("setup.q.picked"), picks: t("setup.q.picks"), more: t("setup.q.more"), fewer: t("setup.q.fewer") } }}
+        words={{ made: t("setup.made"), type: typeWords(t), known: t("setup.type.known"), change: t("setup.type.change"), name: t("setup.name.label"), nameHelp: t("setup.name.help"), language: t("setup.language"), submit: t("setup.submit"), error: t("setup.err.unknown"), quick: { what: t("setup.q.what"), hint: t("setup.q.hint"), picked: t("setup.q.picked"), picks: t("setup.q.picks"), more: t("setup.q.more"), fewer: t("setup.q.fewer") } }}
       />
     </main>
   );

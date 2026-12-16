@@ -19,8 +19,8 @@ describe("ops.stack19.com serves only the staff console (reports/ops-console-gol
     // every sign-in step that ends at the app's front door lands a staff member on the console, not on a 404 (review, 12 Dec 2026)
     expect(opsVerdict("ops.stack19.com", "/app", ops)).toBe("to-console");
     expect(opsVerdict("ops.stack19.com", "/app/", ops)).toBe("to-console");
-    for (const p of ["/staff", "/staff/tickets/abc", "/login", "/auth/callback", "/auth/mfa", "/app/security", "/app/security/mfa", "/app/session", "/robots.txt", "/sw.js"]) expect(opsVerdict("ops.stack19.com", p, ops), p).toBe("pass");
-    for (const p of ["/app/tenants/x", "/app/tenants/x/billing", "/pricing", "/te", "/signup", "/app/sessions"]) expect(opsVerdict("ops.stack19.com", p, ops), p).toBe("missing");
+    for (const p of ["/staff", "/staff/tickets/abc", "/login", "/auth/callback", "/auth/mfa", "/app/security", "/app/security/mfa", "/app/session", "/robots.txt", "/sw.js", "/offline/en.html", "/offline/offline.css", "/icons/icon-144.png", "/icons/mark.svg", "/privacy", "/terms"]) expect(opsVerdict("ops.stack19.com", p, ops), p).toBe("pass");
+    for (const p of ["/app/tenants/x", "/app/tenants/x/billing", "/pricing", "/te", "/signup", "/app/sessions", "/offline", "/offline/x/y.html", "/icons/../app/tenants/x", "/privacy/x", "/terms-of-sale"]) expect(opsVerdict("ops.stack19.com", p, ops), p).toBe("missing");
     expect(opsVerdict("OPS.stack19.com:443", "/staff", ops)).toBe("pass");
   });
   it("on every other host /staff is a 404 and everything else is as before", () => {

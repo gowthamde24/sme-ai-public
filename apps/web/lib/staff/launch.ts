@@ -3,6 +3,7 @@ import { bool, int, list, oneOf, optIso, optStr, rec, str, word } from "@/lib/ap
 import { requireUser } from "@/lib/auth/session";
 import { staffConsole } from "@/lib/screens/flag";
 
+import { type SignupSettings, readSignup } from "./launch-settings";
 import { type Result, attempt } from "./source";
 import type { StaffRole } from "./types";
 
@@ -14,7 +15,7 @@ import type { StaffRole } from "./types";
 export const PREFLIGHT_STATUSES = ["green", "amber", "red", "info"] as const;
 export type PreflightStatus = (typeof PREFLIGHT_STATUSES)[number];
 export type PreflightItem = { key: string; label: string; status: PreflightStatus; ok: boolean; detail: string | null };
-export type LaunchState = { open: boolean; since: string | null; by: string | null; closedAt: string | null; waitlistCount: number; preflight: PreflightItem[] };
+export type LaunchState = { open: boolean; since: string | null; by: string | null; closedAt: string | null; waitlistCount: number; preflight: PreflightItem[]; signup: SignupSettings | null };
 export const CONFIRM_WORD = { open: "LAUNCH", close: "CLOSE" } as const;
 export type LaunchKind = keyof typeof CONFIRM_WORD;
 
@@ -30,6 +31,7 @@ export function parseLaunchState(raw: unknown): LaunchState {
       const x = rec(r, "preflight item");
       return { key: word(x.key, "preflight key", 60), label: str(x.label, "preflight label", 200), status: oneOf(x.status, PREFLIGHT_STATUSES, "preflight status"), ok: bool(x.ok, "preflight ok"), detail: optStr(x.detail, "preflight detail", 500) };
     }),
+    signup: readSignup(o.signup), // C1's #1518: optional (today's production has none); a broken one is no card, never a broken page
   };
 }
 
@@ -47,6 +49,7 @@ export function sampleLaunchJson() {
       { key: "phone_code", label: "Phone codes", status: "amber", ok: true, detail: "Test sender: codes are not really sent." },
       { key: "waitlist", label: "Waiting list", status: "info", ok: true, detail: "42 people are waiting." },
     ],
+    signup: { phone_required: true, free_start_paise: 10000, email_only_paise: 3000, free_start_daily_cap: 100, email_only_daily_cap: 50, free_starts_today: 7 },
   };
 }
 

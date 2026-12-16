@@ -4,6 +4,7 @@ import { useId, useState, useTransition } from "react";
 
 import { assignAction, replyAction, statusAction } from "@/app/staff/actions";
 import { dateTime, waiting } from "@/lib/staff/format";
+import type { Canned } from "@/lib/staff/inbox-source";
 import type { TicketStatus, TicketThread } from "@/lib/staff/types";
 import { TICKET_STATUSES } from "@/lib/staff/types";
 import type { Failure } from "@/lib/staff/source";
@@ -14,9 +15,9 @@ import { leaveIfSignedOut } from "./outcome";
 /**
  * One support ticket (owner and support): who and what it is about, the messages oldest first (a reply or an internal note, each marked "Saved on the ticket, not sent yet" because delivery to the shop is not built), a box to write a
  * reply or a note, the status and the assignee (to me / nobody: the contract has no list of staff to pick from). Every change is a server action; the answer is the whole thread, drawn as it comes. A closed ticket refuses a reply with
- * the plain sentence "reopen it first".
+ * the plain sentence "reopen it first". Saved replies (GET /v1/admin/support/canned, archived ones left out by the reader) are picked from a list that puts the words in the box, after what is there; nothing is sent until Save.
  */
-export function TicketThreadView({ initial, myStaffId }: { initial: TicketThread; myStaffId: string }) {
+export function TicketThreadView({ initial, myStaffId, canned = [] }: { initial: TicketThread; myStaffId: string; canned?: Canned[] }) {
   const id = useId();
   const [thread, setThread] = useState(initial);
   const [kind, setKind] = useState<"reply" | "note">("reply");
@@ -116,6 +117,15 @@ export function TicketThreadView({ initial, myStaffId }: { initial: TicketThread
           <label className="sc-radio"><input type="radio" name={`${id}-kind`} checked={kind === "reply"} onChange={() => setKind("reply")} /><span>{SUP.kindReply}</span></label>
           <label className="sc-radio"><input type="radio" name={`${id}-kind`} checked={kind === "note"} onChange={() => setKind("note")} /><span>{SUP.kindNote}</span></label>
         </fieldset>
+        {canned.length > 0 ? (
+          <label className="sc-field">
+            {SUP.savedReplies}
+            <select className="sc-input" value="" onChange={(e) => { const c = canned.find((x) => x.id === e.target.value); if (c) { setBody((b) => (b.trim() ? `${b.trimEnd()}\n\n${c.body}` : c.body).slice(0, 4000)); setError(null); } }} data-part="canned">
+              <option value="">{SUP.insertSaved}…</option>
+              {canned.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+            </select>
+          </label>
+        ) : null}
         <label className="sc-field">
           <span className="sc-sr">{SUP.replyLabel}</span>
           <textarea className="sc-textarea" value={body} maxLength={4000} onChange={(e) => { setBody(e.target.value); setError(null); }} />

@@ -10,6 +10,7 @@ import { CARD_KINDS, type CardKind } from "@/lib/sources/types";
 import { SourceCards } from "@/components/v2/app/lead-desk/LazySourceCards";
 import { META_RETURNS } from "@/lib/lead-desk/meta-return";
 import { PageTop } from "@/components/v2/app/parts";
+import { ConnectHelpLinks } from "@/components/v2/app/help/ConnectHelpLinks";
 import { mutedText, pageMain } from "@/components/v2/app/ui";
 import { BRAND_NAME } from "@/design/brand";
 import { wordsFor } from "@/i18n/app-words";
@@ -115,6 +116,7 @@ export default async function LeadSourcesRoute({
         title={words["nav.item.lead-sources"] ?? (await menuTitle("sources", lang, got.ctx.accessToken, tenantId))}
         sub={cards?.ok ? words["sc.page.sub"] : words["lsrc.sub"]}
       />
+      <ConnectHelpLinks lang={lang} base={`/app/tenants/${tenantId}`} />
       <div className="mt-4">
         <CallingRules words={words} open={false} />
       </div>

@@ -270,10 +270,43 @@ class RefundIn(_Out):
 
 class RefundOut(_Out):
     refund_id: str
-    status: Literal["done"]
+    status: Literal["done", "pending"]   # pending: the bank has not finished (Cashfree PENDING/ONHOLD): the unused balance is out, NO credit note yet; it settles itself when staff open the top-ups list
     refund_paise: int
     refund_text: str
     unused_paise: int           # the unused balance taken back
     gst_paise: int
     credit_note_number: str | None
     replayed: bool
+
+
+class AdminTopupRowOut(_Out):
+    """One paid top-up of a business, for the staff refund screen (GET /v1/admin/businesses/{t}/topups)."""
+
+    order_id: str
+    state: Literal["paid", "pending", "abandoned"]
+    created_at: datetime
+    paid_at: datetime | None
+    total_paise: int
+    total_text: str
+    added_paise: int            # the credits added (before GST)
+    invoice_number: str | None
+    refunded: bool              # a refund is DONE
+    refund_status: Literal["pending", "done", "failed"] | None
+    unused_paise: int           # credits of this top-up still in the wallet
+    refundable_paise: int       # what a refund would send back now (unused credits + their GST share); 0 when nothing is unused or a refund is pending or done
+    refundable_text: str
+    credit_note_number: str | None
+
+
+class AdminTopupsOut(_Out):
+    items: list[AdminTopupRowOut]
+
+
+class ReleaseIn(_Out):
+    reason_code: ReasonCode
+    reason_text: str = Field(min_length=3, max_length=300)
+
+
+class ReleaseOut(_Out):
+    released: bool
+    order_id: str
