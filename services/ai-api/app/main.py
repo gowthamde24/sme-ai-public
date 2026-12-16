@@ -90,7 +90,7 @@ from app.commerce.routes import router as commerce_router
 from app.commerce.wiring import build_commerce
 from app.compliance.routes import admin_router as compliance_admin_router
 from app.compliance.routes import router as compliance_router
-from app.compliance.service import ComplianceService
+from app.compliance.service import build_compliance_service
 from app.config import AuthConfig, ConfigurationError, Settings, build_auth_config, get_settings
 from app.connectors.repository import PostgrestConnectorsRepository
 from app.connectors.routes import router as connectors_router
@@ -915,7 +915,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
             business_kyc,
             server_token=billing_webhook.token if billing_webhook is not None else None,
         ),
-        compliance=ComplianceService(RpcClient(config.rest_url, config.anon_key)),
+        compliance=build_compliance_service(config.rest_url, config.anon_key),
         extra_lines=build_extra_lines(
             settings,
             config.rest_url,
