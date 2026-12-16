@@ -24,7 +24,7 @@ import { joinWaitlist } from "./waitlist-actions";
  */
 export async function siteMetadataFor(segments: string[]): Promise<Metadata> {
   const hit = resolveSite(segments);
-  return hit && isServed(hit.target) ? siteMetadata(hit.lang, hit.target, undefined, await requestIndexable()) : {};
+  return hit && isServed(hit.target) ? siteMetadata(hit.lang, hit.target, undefined, await requestIndexable(), await siteLaunched()) : {};
 }
 
 export async function SiteRoute({ segments }: { segments: string[] }) {

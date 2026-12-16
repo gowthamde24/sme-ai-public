@@ -12,6 +12,7 @@ from app.auth.deps import PrincipalDep, Runtime, TenantContext, get_runtime, req
 from app.billing.errors import NotSupportedError
 from app.businessprofile.routes import require_billing_state
 from app.errors import ApiError, not_found
+from app.pricing.inr import inr
 from app.pricing.models import (
     BalanceOut,
     CatalogueOut,
@@ -61,11 +62,20 @@ def balance(ctx: AnyMember, runtime: RuntimeDep) -> BalanceOut:
 
 @router.post("/free-start", response_model=FreeStartOut)
 def free_start(ctx: Owner, runtime: RuntimeDep) -> FreeStartOut:
-    """The free start (₹50 of usage, no card): once per business. The "once per verified phone" check runs when the sign-up passes the verified phone's keyed hash (the web's phone step)."""
-    try:
-        return _service(runtime).free_start(ctx.principal.token, ctx.tenant.id)
-    except NotSupportedError:
-        raise _unavailable() from None
+    """The free start, only through the SAME checks as the sign-up claim (16 Dec 2026): the confirmed e-mail, the terms, privacy and acceptable-use ticks, the blocked domains, once per person, the phone (or the smaller
+    e-mail-only credit while no phone is required) and the daily caps. This route used to call the grant as the server account with no phone at all, which gave any Owner the full amount and skipped every one of those
+    checks. It answers like the claim (`POST /billing/trial-claim`); nothing here can grant money on its own."""
+    signup = getattr(runtime, "signup", None)
+    if signup is None:
+        raise not_found()   # no sign-up claim on this system: nothing is granted
+    got = signup.claim(ctx.principal.token, ctx.tenant.id, None)
+    paise = got.get("balance_paise")
+    if paise is None:
+        try:
+            paise = _service(runtime).balance(ctx.principal.token, ctx.tenant.id).balance_paise
+        except NotSupportedError:
+            paise = 0
+    return FreeStartOut(granted=bool(got.get("granted")), reason=got.get("reason"), balance_paise=int(paise), balance_text=inr(int(paise)))
 
 
 @router.post("/promo", response_model=PromoRedeemOut)

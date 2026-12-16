@@ -16,6 +16,12 @@ import { type AccessGrant, type BusinessList, type BusinessRow, type GoodwillRes
  * draws the same plain words and never a detail. SERVER ONLY.
  */
 export type Failure =
+  // a top-up refund (C1's admin-topups-refund.md, 16 Dec 2026; at the top of the list so it merges cleanly with the other console additions at its end)
+  | "refund_declined"
+  | "refund_unconfirmed"
+  | "refund_nothing_unused"
+  | "refund_already_done"
+  | "refund_not_a_topup"
   | "signed_out"
   | "no_access"
   | "unavailable"
@@ -49,7 +55,9 @@ export function failureOf(error: unknown): Failure {
   if (error instanceof ApiRequestError) {
     if (error.status === 401) return "signed_out";
     if (error.status === 403) return error.code === "access_required" ? "access_required" : error.code === "second_confirm_required" ? "second_confirm_required" : "no_access";
-    if (error.status === 404) return "not_found";
+    if (error.status === 502 && (error.code === "refund_declined" || error.code === "refund_unconfirmed")) return error.code;
+    if (error.status === 409 && (error.code === "refund_nothing_unused" || error.code === "refund_already_done")) return error.code;
+    if (error.status === 404) return error.code === "refund_not_a_topup" ? "refund_not_a_topup" : "not_found";
     if (error.status === 409 && error.code === "owner_ok_required") return "owner_ok_required";
     if (error.status === 409 && error.code === "goodwill_limit") return "goodwill_limit";
     if (error.status === 409 && error.code === "ticket_closed") return "ticket_closed";

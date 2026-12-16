@@ -346,5 +346,15 @@ export const connectV2Screens = (value: string | undefined = process.env.CONNECT
 export const noticesScreens = (value: string | undefined = process.env.NOTICES_SCREENS): ScreenMode => screenMode(value);
 /** The sign-up ticket (planner + C1, 15 Dec 2026): with AUTH_CAPTCHA, e-mail sign-up first asks our API for a one-time ticket (it checks the Turnstile token itself) and passes it to Supabase, whose "before user created" hook refuses an e-mail sign-up without one. `1` = on (only once C1's route and hook are live there); unset = the plain check. */
 export const signupTicket = (value: string | undefined = process.env.SIGNUP_TICKET): boolean => value === "1";
+/** The consent line for a business's own form and the Add-lead proof note (owner, 15 Dec 2026; C1's Release C): `1` = shown; unset = not shown (until the owner approves the words). */
+export const consentLineScreens = (value: string | undefined = process.env.CONSENT_LINE_SCREENS): boolean => value === "1";
+/** The public questions and answers (owner, 15 Dec 2026): /questions and /questions/<slug>, read from packages/contracts/questions/en.json. `1` = served (and in the sitemap); unset = a plain 404 until the owner approves the answers. */
+export const questionsPages = (value: string | undefined = process.env.QUESTIONS_PAGES): boolean => value === "1";
 /** "Get help": the shop writes to Stack19 from inside the app and reads our answers (docs/contracts/help-tickets.md, C1's #1398). `1` = the screens, shown only while the API's list does not answer 404 (its own switch is HELP_TICKETS). Unset = not there. */
+/** "Release this number" on Phone numbers (owner, 15 Dec 2026; C1's Release D: POST /v1/tenants/{t}/numbers/{id}/release). `mock` = the test screen gives the made-up number back; `1` = the API; unset = no release section. */
+export const numberRelease = (value: string | undefined = process.env.NUMBER_RELEASE): ScreenMode => screenMode(value);
+/** Renewing numbers (owner, 15 Dec 2026; C1's Release D): per number "Renews on" / "Stop renewing", "Ends on" / "Keep this number", "Get another number" during the overlap, and "Tell me when mobile numbers are available". `mock` = a made-up answer; `1` = the API; unset = the page as it was. */
+export const numberRenewal = (value: string | undefined = process.env.NUMBER_RENEWAL): ScreenMode => screenMode(value);
+/** Each number's history on Phone numbers (C1's #1499, 16 Dec 2026): bought on, rent paid until, and its calls (counts only). `mock` = a made-up history; `1` = the API; unset = not shown. */
+export const numberHistory = (value: string | undefined = process.env.NUMBER_HISTORY): ScreenMode => screenMode(value);
 export const helpScreens = (value: string | undefined = process.env.HELP_SCREENS): ScreenMode => (value === "1" ? "on" : "off");

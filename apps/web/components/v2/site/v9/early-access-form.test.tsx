@@ -18,8 +18,8 @@ describe("the early-access section at the foot of the home page (9 Dec 2026)", (
       const html = renderToStaticMarkup(<V9Cta t={siteT(lang)} lang={lang} waitlist={action as never} />);
       expect(html, lang).toContain('data-part="waitlist-form"');
       expect(html, lang).toContain('data-privacy="/privacy"');
-      expect(html, lang).toContain("hello@");
-      expect(html, lang).not.toContain("mailto:hello@stack19.com?subject=Early%20access");
+      expect(html, lang).toContain("support@");
+      expect(html, lang).not.toContain("mailto:support@stack19.com?subject=Early%20access");
     }
   });
   it("is the e-mail button as before while the waitlist is off (nothing is switched on by this change)", () => {

@@ -13,16 +13,16 @@ insert into allowed (fn, guard) values
   ('billing_apply_event', 'channel agent'), ('billing_record_usage', 'channel agent'), ('extra_lines_renew', 'worker'), ('extra_line_released', 'worker'),
   ('extra_line_channel_result', 'worker or billing account'), ('number_claim_finish', 'worker or billing account'), ('scheduler_billing_pending_mark', 'worker'), ('scheduler_billing_reminder_mark', 'worker'),
   ('scheduler_billing_topup_tick', 'worker'), ('scheduler_billing_trial_clock_mark', 'worker'), ('scheduler_billing_trial_mark', 'worker'), ('scheduler_phone_line_removed', 'worker'),
-  ('scheduler_receipt_mark', 'worker'), ('scheduler_usage_alert_mark', 'worker'), ('ops_signup_set', 'system accounts'),
+  ('scheduler_receipt_mark', 'worker'), ('scheduler_usage_alert_mark', 'worker'), ('ops_signup_set', 'system accounts'), ('signup_ticket_issue', 'the scheduler account only: writes a one-time sign-up ticket (hashes), sets no plan, balance or limit'),
   -- Stack19 staff
-  ('admin_goodwill_credit', 'staff role and fresh second factor'), ('admin_topup_refund_begin', 'staff role and fresh second factor'), ('admin_topup_refund_finish', 'staff role'),
+  ('admin_goodwill_credit', 'staff role and fresh second factor'), ('admin_topup_refund_begin', 'staff role and fresh second factor'), ('admin_topup_refund_pending', 'staff role: records the provider''s refund id on a pending refund, moves no money'), ('admin_topup_refund_finish', 'staff role'),
   ('admin_invoice_credit_note', 'staff role and fresh second factor'), ('pricing_plan_order_record', 'the billing server account only'), ('scheduler_billing_paid_unmatched', 'the billing server account only'), ('scheduler_billing_refund_seen', 'the billing server account only'),
   ('admin_wallet_debit', 'staff role and fresh second factor'),
   -- promo codes (migration 20261231998060): the Owner of the business redeems a code (once per business and person, tries limited, the credit is the code's own amount); staff owner or support make and pause codes (a reason, one audit row)
   -- the launch switch (migration 20261231998070): the OWNER staff account only, typed word LAUNCH or CLOSE and a reason; it opens or closes sign-up (signup.settings) and the assistant's allow-list, never a balance
   ('real_data_door_accept', 'Owner: ticks four statements for the current version; opens a door, never sets a plan, balance or limit'),
   ('signup_ad_measurement', 'the person: records an ad consent for a sign-up event; no plan, balance or limit is set'),
-  ('admin_launch_set', 'staff owner, typed word LAUNCH or CLOSE, a reason, one audit row'),
+  ('admin_launch_set', 'staff owner, typed word LAUNCH or CLOSE, a reason, one audit row'), ('admin_launch_settings_set', 'staff owner, a reason and the owner step-up; sets the free-start amount and the sign-up limits, one audit row, never a balance'),
   ('promo_redeem', 'Owner: a staff-made code, once per business and per person, ten tries an hour'), ('admin_promo_create', 'staff owner or support, a reason'), ('admin_promo_set_status', 'staff owner or support, a reason'),
   -- console buttons (migration 20261231998000): owner only, typed confirmation and a fresh authenticator code; they set an exemption, a limit, the platform number-rent switch and the archive state of a business, never a balance
   ('admin_business_billing_exempt', 'owner, typed name and fresh second factor'), ('admin_business_limits_set', 'owner and fresh second factor'), ('admin_number_rent_set', 'owner, typed word and fresh second factor'), ('admin_business_archive', 'owner, typed name and fresh second factor'),

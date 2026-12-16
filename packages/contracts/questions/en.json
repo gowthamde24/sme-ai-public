@@ -1,0 +1,185 @@
+{
+  "_about": "Stack19 questions and answers, ONE source for the public /questions pages, the in-app Help and the assistant (owner, 15 Dec 2026). English first; te/hi/kn files sit beside this one later. 'short' is at most two sentences and answers the question on its own; 'details' explain. 'checked' is never shown: who checked each fact and when. A fact that is not sure stays out.",
+  "version": "2026-12-15",
+  "groups": [
+    {
+      "id": "pricing",
+      "title": "Pricing and cost",
+      "line": "What Stack19 costs, and how you pay."
+    },
+    {
+      "id": "billing",
+      "title": "Credits and billing",
+      "line": "Invoices, GST, refunds and top-ups."
+    },
+    {
+      "id": "numbers",
+      "title": "Phone numbers and calls",
+      "line": "Getting a number, verification, mobile and landline."
+    },
+    {
+      "id": "how",
+      "title": "How it works",
+      "line": "The assistant, your approval, languages and voice."
+    },
+    {
+      "id": "rules",
+      "title": "Calling rules and the law",
+      "line": "Who may be called, when, and what the assistant says."
+    },
+    {
+      "id": "data",
+      "title": "Data and privacy",
+      "line": "Where your data is kept, who sees it, and how to delete it."
+    },
+    {
+      "id": "setup",
+      "title": "Setup and connected tools",
+      "line": "Sheets, CRMs, forms, webhooks and WhatsApp."
+    },
+    {
+      "id": "calls",
+      "title": "Calls and follow-ups",
+      "line": "Hours, who is called, and how to stop."
+    },
+    {
+      "id": "help",
+      "title": "Getting help",
+      "line": "How to reach us, and notices about the service."
+    },
+    {
+      "id": "about",
+      "title": "About Stack19",
+      "line": "Who we are and where we work."
+    }
+  ],
+  "questions": [
+    {
+      "slug": "how-much-does-stack19-cost",
+      "group": "pricing",
+      "q": "How much does Stack19 cost?",
+      "short": "You pay only for what you use: calls are ₹5 a minute from your credits, in 30-second steps, and a phone number is ₹499 a month from your credits. GST is added when you buy credits, not on each call.",
+      "details": [
+        "There is no setup fee and no monthly plan to sign.",
+        "You start with a small free credit (the amount is shown when you sign up). After that you add credits when you want, from ₹100. Credits you add never expire.",
+        "Calls nobody answers are free."
+      ],
+      "related": [
+        "is-there-a-free-trial",
+        "where-is-my-data-kept"
+      ],
+      "link": {
+        "label": "See the prices",
+        "href": "/pricing"
+      },
+      "checked": "C2+C1 15 Dec 2026: PLAN_FACTS (extraMinute 5, extraNumber 499, billingSeconds 30), docs/contracts/call-billing.md (GST on buying credits), top-up from Rs 100, 'Credits you add never expire' (app copy). 'Calls nobody answers are free': site copy; C1 to confirm in the call charge."
+    },
+    {
+      "slug": "is-there-a-free-trial",
+      "group": "pricing",
+      "q": "Is there a free trial?",
+      "short": "There is no time-limited trial. New businesses get a small free credit to try the assistant before paying anything.",
+      "details": [
+        "The amount is shown when you sign up, and you use it at your own pace.",
+        "When it runs low, you can add credits from ₹100."
+      ],
+      "related": [
+        "how-much-does-stack19-cost"
+      ],
+      "link": {
+        "label": "See the prices",
+        "href": "/pricing"
+      },
+      "checked": "C1 15 Dec 2026: Rs 30 with e-mail only, Rs 50 with a verified phone; launch is e-mail only at first, so the amount is not written here."
+    },
+    {
+      "slug": "where-is-my-data-kept",
+      "group": "data",
+      "q": "Where is my data kept?",
+      "short": "In India, in Mumbai: the database, sign-in and files are at Supabase in Mumbai, and the app servers are at Google Cloud in Mumbai. To understand and answer a conversation, parts of it go to our AI and speech providers, and some of them handle a request outside India.",
+      "details": [
+        "The privacy notice lists each provider, what it does and where it works."
+      ],
+      "related": [
+        "can-i-delete-my-data",
+        "who-can-see-my-data"
+      ],
+      "link": {
+        "label": "Read the privacy notice",
+        "href": "/privacy"
+      },
+      "checked": "C2 15 Dec 2026: privacy notice section 4 (lib/legal/privacy-text.ts, 2026-12-14)."
+    },
+    {
+      "slug": "can-i-delete-my-data",
+      "group": "data",
+      "q": "Can I delete my data?",
+      "short": "Yes, at any time. The Delete your data page says how, and you can open it without signing in.",
+      "details": [
+        "We keep only what the law makes us keep, such as issued invoices.",
+        "Before that, you can download a copy of your own data from Settings > Privacy > Download my data. The Owner can also download the whole workspace's data there."
+      ],
+      "related": [
+        "where-is-my-data-kept"
+      ],
+      "link": {
+        "label": "Delete your data",
+        "href": "/data-deletion"
+      },
+      "checked": "C2 15 Dec 2026: https://app.stack19.com/data-deletion answers 200 without sign-in; Settings > Privacy > Download my data (components/v2/app/privacy/ExportMyData.tsx, DPDP_SCREENS=1 in production): the person's own file; the Owner can ask for the whole workspace (second factor)."
+    },
+    {
+      "slug": "who-can-see-my-data",
+      "group": "data",
+      "q": "Who at Stack19 can see my business's data?",
+      "short": "Only people at Stack19 who run support or the service, and only when they need to help you. Every look through our support console is recorded with its reason.",
+      "details": [
+        "Your customers' names and phone numbers are hidden by default; showing them needs a second reason, which is also recorded.",
+        "The normal support view shows no message text and no call transcript and changes nothing."
+      ],
+      "related": [
+        "where-is-my-data-kept",
+        "can-i-delete-my-data"
+      ],
+      "link": {
+        "label": "Read the privacy notice",
+        "href": "/privacy"
+      },
+      "checked": "C2 15 Dec 2026: docs/contracts/admin-console.md (support view: masked customer and phone, no message text, no transcript, no edit control; each access with a reason, audited). NOT claimed: the activity-log line (the web's log does not show kind 'support' yet) and 'Require my OK' (no web screen yet)."
+    },
+    {
+      "slug": "how-do-i-get-help",
+      "group": "help",
+      "q": "How do I get help?",
+      "short": "Write to us from Get help inside the app, or reply to any email from us. Both reach the person who runs Stack19.",
+      "details": [
+        "You can also write to support@stack19.com."
+      ],
+      "related": [
+        "where-do-i-see-service-notices"
+      ],
+      "link": {
+        "label": "Sign in to get help",
+        "href": "/login"
+      },
+      "checked": "C2 15 Dec 2026: HELP_SCREENS in production from the Release 2 web deploy (#1474); MAIL_REPLY_TO=support@ (deploy/production.sh). Publish only after #1474 is live."
+    },
+    {
+      "slug": "where-do-i-see-service-notices",
+      "group": "help",
+      "q": "How will I know about maintenance or a problem with the service?",
+      "short": "We show a short notice at the top of the app and of the sign-in page, for example before planned maintenance or while something is not working.",
+      "details": [
+        "A notice about a problem cannot be hidden and shows until we end it. Other notices can be hidden."
+      ],
+      "related": [
+        "how-do-i-get-help"
+      ],
+      "link": {
+        "label": "Sign in",
+        "href": "/login"
+      },
+      "checked": "C2 15 Dec 2026: the notice board (#1477, C1 Release C): incident has no Hide; it shows until its end time or until staff end it. Publish only after both are live."
+    }
+  ]
+}

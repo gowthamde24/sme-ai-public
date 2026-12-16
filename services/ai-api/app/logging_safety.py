@@ -23,6 +23,7 @@ ROUTE_WORDS = frozenset(
         "fetch-recent",   # POST /lead-sources/meta/fetch-recent (1 Dec)
         "real-data-door",   # GET/POST /tenants/{t}/real-data-door (14 Dec, real-data-door.md)
         "ad-measurement",   # POST /signup/ad-measurement (14 Dec, signup-ad-measurement)
+        "signup-ticket",   # POST /public/signup-ticket (15 Dec)
         "ai-watch",   # GET /admin/ai-watch (15 Dec, the staff console AI watch)
         "ai-limit",   # PUT /admin/businesses/{t}/ai-limit (15 Dec)
         # staff console buttons and analysis pages (13 Dec, admin-console-plus.md)
@@ -249,8 +250,12 @@ ROUTE_WORDS = frozenset(
         "notifications", "notices", "seen", "enquiry-done", "consent-ask", "push",
         # one number's history (16 Dec 2026)
         "history",
+        # the sign-up settings in the staff console (16 Dec 2026)
+        "signup-settings",
         # "tell me when mobile numbers are available" (16 Dec 2026)
         "stock-alert",
+        "provider-expiries",
+        "stock",
         # support asks to look (16 Dec 2026)
         "access-request", "allow", "decline",
         # the Chats composer queue (19 Nov 2026)
