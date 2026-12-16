@@ -278,6 +278,7 @@ describe("the briefing painted from C1's small read", () => {
     await show();
     await waitFor(() => expect(document.querySelector(".ds-hero[data-placeholder]")).not.toBeNull());
     expect((document.querySelector(".ds-hero[data-placeholder]") as HTMLElement).className).toContain("min-h-[167px]");
+    expect(document.querySelectorAll('.ds-hero[data-placeholder] [data-part="band-bars"] span')).toHaveLength(3); // pulsing bars, not an empty black box (16 Dec 2026)
   });
 
   it("holds four lines for the briefing while the small read has not answered (a cold start), so a quote sentence arriving later moves nothing", async () => {
