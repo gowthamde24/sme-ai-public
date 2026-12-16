@@ -23,6 +23,7 @@ comment on column ops.provider_expiries.kind is 'SAFE: a closed word. CLEAN-EXEM
 comment on column ops.provider_expiries.label is 'SAFE: our own number or the provider client name, typed by the operator. CLEAN-EXEMPT: length CHECK';
 comment on column ops.provider_expiries.expires_on is 'SAFE: a date. CLEAN-EXEMPT: a date';
 alter table ops.provider_expiries enable row level security;
+alter table ops.provider_expiries force row level security;
 revoke all on table ops.provider_expiries from public, anon, authenticated, service_role;
 
 create function app.operator_provider_expiry_set(p_provider text, p_kind text, p_label text, p_expires_on date) returns uuid
@@ -94,6 +95,7 @@ comment on column admin.alert_acks.alert_id is 'SAFE: the alert id (a hash of it
 comment on column admin.alert_acks.acked_by is 'SAFE: the staff user. CLEAN-EXEMPT: a uuid';
 comment on column admin.alert_acks.acked_at is 'SAFE: a time. CLEAN-EXEMPT: a timestamp';
 alter table admin.alert_acks enable row level security;
+alter table admin.alert_acks force row level security;
 revoke all on table admin.alert_acks from public, anon, authenticated, service_role;
 
 -- items of a computed list: acknowledged within the last 24 hours = marked acknowledged, and left out unless the caller asked for those too
