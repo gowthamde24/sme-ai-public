@@ -26,6 +26,8 @@ class OutboundLike(Protocol):
     def kind(self) -> str: ...
     @property
     def tone(self) -> str: ...
+    @property
+    def source_tag(self) -> str | None: ...
 
 
 def call_opening(language: str, *, business: str, assistant: str | None, training: dict[str, Any] | None, say_ai: bool, outbound: OutboundLike | None = None, introduction: Any = None, recording_notice: bool = False, monitor_notice: bool = False) -> str:
@@ -39,7 +41,7 @@ def call_opening(language: str, *, business: str, assistant: str | None, trainin
     if outbound is not None:   # we rang them: no "you rang us" greeting
         owner_line = tone_mod.opener(language, outbound.tone, introduction, say_ai) if outbound.goal and outbound.owner_test else None
         # ONE greeting (owner decision 13 Nov 2026, decided by C1): a call to a customer opens with the Owner's Talk training greeting when there is one
-        standard = outbound.opening_line if say_ai else plivo_outbound.opening_for(outbound.kind, language, outbound.tone, None, False)
+        standard = outbound.opening_line if say_ai else plivo_outbound.opening_for(outbound.kind, language, outbound.tone, None, False, source_tag=outbound.source_tag)
         placed = persona.opening_line(language, business=business, assistant=assistant, customer=None, owner_line=owner_line or trained_greeting(training, language) or standard, inbound=False, mention_ai=say_ai)
         placed = address_mod.with_title(placed, title)   # a fixed title is used from the first line
         return persona.with_monitoring_notice(language, placed) if monitor_notice else placed
