@@ -165470,6 +165470,72 @@
    "kn": "draft"
   }
  },
+ "cln.title": {
+  "en": "The line for your form",
+  "te": "మీ ఫారమ్ కోసం లైన్",
+  "hi": "आपके फ़ॉर्म के लिए लाइन",
+  "kn": "ನಿಮ್ಮ ಫಾರ್ಮ್‌ಗಾಗಿ ಲೈನ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cln.hint": {
+  "en": "Put this sentence next to the tick box on your form. The box must never be ticked for the person.",
+  "te": "ఈ వాక్యాన్ని మీ ఫారమ్‌లోని టిక్ బాక్స్ పక్కన పెట్టండి. ఆ బాక్స్ ఎప్పుడూ ముందే టిక్ చేసి ఉండకూడదు.",
+  "hi": "यह वाक्य अपने फ़ॉर्म के टिक बॉक्स के पास लगाइए। बॉक्स पहले से कभी टिक न हो।",
+  "kn": "ಈ ವಾಕ್ಯವನ್ನು ನಿಮ್ಮ ಫಾರ್ಮ್‌ನ ಟಿಕ್ ಬಾಕ್ಸ್ ಪಕ್ಕದಲ್ಲಿ ಇಡಿ. ಆ ಬಾಕ್ಸ್ ಎಂದಿಗೂ ಮೊದಲೇ ಟಿಕ್ ಆಗಿರಬಾರದು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cln.copy": {
+  "en": "Copy the line",
+  "te": "లైన్ కాపీ చేయండి",
+  "hi": "लाइन कॉपी कीजिए",
+  "kn": "ಲೈನ್ ಕಾಪಿ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cln.copied": {
+  "en": "Copied",
+  "te": "కాపీ అయింది",
+  "hi": "कॉपी हो गया",
+  "kn": "ಕಾಪಿ ಆಯಿತು",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "li.proof.title": {
+  "en": "Only add people who asked you for this in writing.",
+  "te": "మిమ్మల్ని రాతపూర్వకంగా అడిగిన వాళ్ళనే యాడ్ చేయండి.",
+  "hi": "सिर्फ़ उन्हीं लोगों को जोड़िए जिन्होंने आपसे लिखकर पूछा है।",
+  "kn": "ನಿಮ್ಮನ್ನು ಬರಹದಲ್ಲಿ ಕೇಳಿದವರನ್ನು ಮಾತ್ರ ಸೇರಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "li.proof.body": {
+  "en": "A phone call, a missed call or a name you type in is not written proof, so the assistant will not call such a person back on its own. You can still call them yourself, and the assistant can send them a WhatsApp message.",
+  "te": "ఫోన్ కాల్, మిస్డ్ కాల్ లేదా మీరు టైప్ చేసిన పేరు రాతపూర్వక రుజువు కాదు, కాబట్టి అసిస్టెంట్ వాళ్ళకి తనంతట తానే తిరిగి కాల్ చేయదు. మీరు మాత్రం స్వయంగా కాల్ చేయవచ్చు, అసిస్టెంట్ వాళ్ళకి వాట్సాప్ మెసేజ్ పంపవచ్చు.",
+  "hi": "फ़ोन कॉल, मिस्ड कॉल या आपका टाइप किया नाम लिखित सबूत नहीं है, इसलिए असिस्टेंट ऐसे व्यक्ति को अपने आप वापस कॉल नहीं करेगा। आप ख़ुद कॉल कर सकते हैं, और असिस्टेंट उन्हें व्हाट्सऐप मैसेज भेज सकता है।",
+  "kn": "ಫೋನ್ ಕಾಲ್, ಮಿಸ್ಡ್ ಕಾಲ್ ಅಥವಾ ನೀವು ಟೈಪ್ ಮಾಡಿದ ಹೆಸರು ಬರಹದ ಪುರಾವೆ ಅಲ್ಲ, ಹಾಗಾಗಿ ಅಸಿಸ್ಟೆಂಟ್ ಅಂಥವರಿಗೆ ತಾನಾಗಿಯೇ ವಾಪಸ್ ಕಾಲ್ ಮಾಡುವುದಿಲ್ಲ. ನೀವೇ ಕಾಲ್ ಮಾಡಬಹುದು, ಮತ್ತು ಅಸಿಸ್ಟೆಂಟ್ ಅವರಿಗೆ ವಾಟ್ಸಾಪ್ ಮೆಸೇಜ್ ಕಳುಹಿಸಬಹುದು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "notice.kind.info": {
   "en": "Notice",
   "te": "సమాచారం",

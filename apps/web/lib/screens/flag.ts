@@ -346,7 +346,9 @@ export const connectV2Screens = (value: string | undefined = process.env.CONNECT
 export const noticesScreens = (value: string | undefined = process.env.NOTICES_SCREENS): ScreenMode => screenMode(value);
 /** The sign-up ticket (planner + C1, 15 Dec 2026): with AUTH_CAPTCHA, e-mail sign-up first asks our API for a one-time ticket (it checks the Turnstile token itself) and passes it to Supabase, whose "before user created" hook refuses an e-mail sign-up without one. `1` = on (only once C1's route and hook are live there); unset = the plain check. */
 export const signupTicket = (value: string | undefined = process.env.SIGNUP_TICKET): boolean => value === "1";
-/** "Get help": the shop writes to Stack19 from inside the app and reads our answers (docs/contracts/help-tickets.md, C1's #1398). `1` = the screens, shown only while the API's list does not answer 404 (its own switch is HELP_TICKETS). Unset = not there. */
+/** The consent line for a business's own form and the Add-lead proof note (owner, 15 Dec 2026; C1's Release C): `1` = shown; unset = not shown (until the owner approves the words). */
+export const consentLineScreens = (value: string | undefined = process.env.CONSENT_LINE_SCREENS): boolean => value === "1";
 /** The public questions and answers (owner, 15 Dec 2026): /questions and /questions/<slug>, read from packages/contracts/questions/en.json. `1` = served (and in the sitemap); unset = a plain 404 until the owner approves the answers. */
 export const questionsPages = (value: string | undefined = process.env.QUESTIONS_PAGES): boolean => value === "1";
+/** "Get help": the shop writes to Stack19 from inside the app and reads our answers (docs/contracts/help-tickets.md, C1's #1398). `1` = the screens, shown only while the API's list does not answer 404 (its own switch is HELP_TICKETS). Unset = not there. */
 export const helpScreens = (value: string | undefined = process.env.HELP_SCREENS): ScreenMode => (value === "1" ? "on" : "off");
