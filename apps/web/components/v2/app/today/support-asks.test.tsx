@@ -15,7 +15,7 @@ import { NOW, U, WORDS, classic, fakeActions } from "./today-test-kit";
 // C1's docs/contracts/support-visit-requests.md: kind support_asks, customer "Stack19 support", ref "", target {type: "support_access", id: the workspace}
 const SUMMARY = "Stack19 support asks to look at your account to help you. Open Settings, Privacy, Support visits to allow it (for 30 minutes) or say not now.";
 const API_ITEM = { kind: "support_asks", id: U, customer: "Stack19 support", city: null, agent: "followup_desk", summary: SUMMARY, at: "2026-12-16T03:12:00Z", amount_paise: null, ref: "", target: { type: "support_access", id: U } };
-const HREF = `/app/tenants/${U}/settings/all#support-visits`;
+const HREF = `/app/tenants/${U}/settings/all?section=privacy#support-visits`; // the card is drawn only in the Privacy section
 afterEach(cleanup);
 
 describe("Needs you: support asks to look at the account (C1's support-visit-requests)", () => {
