@@ -6,6 +6,7 @@ import { btnMainLink } from "../../ui";
 import { makeT, type Words } from "../../words";
 import { ExtraLines } from "./ExtraLines";
 import { cardBox } from "../../Card";
+import { PLAN_FACTS, rupees } from "@/lib/site/plans";
 
 /** EXTRA_LINES: what the Owner needs to add and cancel lines. Absent = the switch is off: "Add a line" is the mail to us, as it was. */
 export type ExtraProps = { overview: ExtraOverview; actions: LineActions; creditsHref: string; locale: string; test: boolean };
@@ -53,7 +54,7 @@ export function CallsAtOnce({ words, lines, owner, test = false, extra = null, b
           </>
         ) : (
           <>
-            <p className="m-0 mt-1 text-[15px] text-muted">{t("cpn.once.shared")}</p>
+            <p className="m-0 mt-1 text-[15px] text-muted">{t("cpn.once.shared", { total: lines.total })}</p>
             <ul role="list" data-part="once-lines" className="m-0 mt-3 grid list-none grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-2.5 p-0">
               {lines.lines.map((l) => (
                 <li key={l.n} data-line={l.n} data-state={l.state} className={`flex min-h-14 min-w-0 flex-col justify-center rounded-md border px-3.5 py-2 font-semibold text-ink ${l.state === "open" ? "border-dashed border-line bg-transparent" : "border-ink bg-surface"}`}>
@@ -78,7 +79,7 @@ export function CallsAtOnce({ words, lines, owner, test = false, extra = null, b
         {extra !== null && owner && lines !== null && lines.total > 0 ? <ExtraLines words={words} overview={extra.overview} actions={extra.actions} creditsHref={extra.creditsHref} locale={extra.locale} test={extra.test} primary={full} /> : null}
         {extra === null && owner && lines !== null && lines.total > 0 ? (
           <a data-part="add-line" href={`mailto:${ADDRESSES.support}?subject=${subject}`} className={`mt-3 ${full ? btn : "inline-flex min-h-11 items-center text-base font-semibold text-ink underline underline-offset-4"}`}>
-            {t("cpn.once.add")}
+            {t("cpn.once.add.price", { price: rupees(PLAN_FACTS.extraLine) })}
           </a>
         ) : null}
       </details>

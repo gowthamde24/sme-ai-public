@@ -15,7 +15,7 @@ import { STEP_IDS, TOTAL_MINUTES, type StepView } from "./steps";
 /**
  * First day, the OPEN layout (owner, 25 Nov 2026; mock "First day"): one title and one sentence, "Skip for now" as a plain link, a thin one-line progress ("1 of 7 done"), the seven steps as hairline rows (a
  * grey tick when done, the CURRENT step bold with the ONE orange Start button, the others a grey time), a plain line with the small orb ("Not sure? Tap the orb ...") and a grey help line. No ring, no card, no
- * gradient, no second button for the same thing; "Go live with defaults" appears only when the last step is done. Since 14 Dec 2026 (owner: "show only the next step big and the rest collapsed"): the next
+ * gradient, no second button for the same thing; "Go live with defaults" appears once every step that is not optional is done. Since 14 Dec 2026 (owner: "show only the next step big and the rest collapsed"): the next
  * step is drawn big with the ONE Start button, and the seven rows are folded under "All 7 steps". The words are the day-one words (`tv6.d1.*`); the actions are the boxed page's.
  */
 export function DayOneOpen({ name, steps, canGoLive, actions, words, language, helpHref }: { name: string; steps: readonly StepView[]; canGoLive: boolean; missing: readonly ("business_name" | "phone_number")[]; actions: DayOneActions; words: Words; language: string; helpHref: string; testCallHref: string }) {
@@ -93,7 +93,8 @@ export function DayOneOpen({ name, steps, canGoLive, actions, words, language, h
           ))}
         </ol>
       </details>
-      {done === total && canGoLive ? (
+      {/* every step that is not optional is done (the optional three have working defaults, and "Practise" has no fact to read yet, so it is never done: with all seven required, Today never offered Go live; audit 17 Dec 2026) */}
+      {steps.every((s) => s.done || s.optional) && canGoLive ? (
         <div className="mt-5">
           <button type="button" data-part="go-live" disabled={busy} onClick={() => void goLive()} className="inline-flex min-h-11 items-center rounded-lg border border-brand-edge bg-brand px-5 text-[15px] font-semibold text-on-brand disabled:opacity-60">
             {t("tv6.d1.golive")}

@@ -85,7 +85,7 @@ export default async function SetupPage() {
     return (
       <main id="main" className={authMain} lang={lang}>
         <h1 className={authH1}>{t("su.title")}</h1>
-        <p className={authLead}>{t("su.sub")}</p>
+        <p className={authLead}>{t(status && !status.phoneRequired ? "su.sub.nophone" : "su.sub")}</p>
         <SignupSteps words={words} step={pending} versions={{ terms: status.termsVersion, privacy: status.privacyVersion, aup: status.aupVersion }} links={{ terms: "/terms", privacy: "/privacy", aup: "/acceptable-use/policy" }} actions={{ consent: acceptConsentAction, start: startPhoneAction, verify: verifyPhoneAction }} />
       </main>
     );

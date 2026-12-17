@@ -14,14 +14,14 @@ describe("PhoneNumberSimple", () => {
     expect(container.querySelector('[data-part="calls-state"]')?.getAttribute("data-calls")).toBe("on");
   });
 
-  it("says 'No phone number yet' only when there is none", () => {
+  it("says 'No phone number for calls yet' only when there is none", () => {
     render(<PhoneNumberSimple words={words} own={null} />);
-    expect(screen.getByText("No phone number yet")).toBeTruthy();
+    expect(screen.getByText("No phone number for calls yet")).toBeTruthy();
   });
 
-  it("does NOT say 'No phone number yet' when the number could not be read", () => {
+  it("does NOT say 'No phone number for calls yet' when the number could not be read", () => {
     const { container } = render(<PhoneNumberSimple words={words} own={null} unread />);
-    expect(screen.queryByText("No phone number yet")).toBeNull();
+    expect(screen.queryByText("No phone number for calls yet")).toBeNull();
     expect(container.querySelector('[data-part="phone-unread"]')?.textContent).toContain("could not read your number");
   });
 });

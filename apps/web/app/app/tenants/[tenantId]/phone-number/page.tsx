@@ -19,6 +19,9 @@ import { tiles } from "@/lib/phone-lines/types";
 import { callsPanel, extraLines, kycPerClient, phonePicker, numberRelease } from "@/lib/screens/flag";
 import { requireUser } from "@/lib/auth/session";
 import { PhoneNumberSimple } from "@/components/v2/app/phone/PhoneNumberSimple";
+import { WhatsappNumberRow } from "@/components/v2/app/phone/WhatsappNumberRow";
+import { RefreshNow } from "@/components/v2/app/phone/RefreshNow";
+import { getWhatsappAccount } from "@/lib/api/whatsapp";
 import { PhonePicker } from "@/components/v2/app/phone/LazyPhonePicker";
 import { PhoneBuy } from "@/components/v2/app/phone/LazyPhoneBuy";
 import { VerifyBusiness } from "@/components/v2/app/phone/LazyVerifyBusiness";
@@ -40,7 +43,7 @@ const LOCALE: Record<string, string> = { en: "en-IN", te: "te-IN", hi: "hi-IN", 
 
 /**
  * /app/tenants/[tenantId]/phone-number (sidebar v2, AI team > Phone number; Owner and Admin): the number the assistant calls customers from. There is no telephony yet (real calls stay off until the lawyer review and a registered
- * number), so the page says so honestly: "Not set up yet · coming soon". It shows no number, takes no input and connects nothing. The WhatsApp number is a different thing (Integrations > WhatsApp).
+ * number), so the page says so honestly: "Not set up yet · coming soon". It shows no number, takes no input and connects nothing. The WhatsApp number is a different thing (Integrations > WhatsApp): its state is one row here, under the numbers for calls.
  */
 export default async function PhoneNumberPage({ params, searchParams }: PageProps<"/app/tenants/[tenantId]/phone-number">) {
   const user = await requireUser();
@@ -58,6 +61,9 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
   const lang = await getLang();
   const t = appT(lang);
   if (!(ADMINS as readonly string[]).includes(tenant.role)) return <NotShownV2 tenantId={tenantId} tenantName={tenant.name} title={t("phone.title")} message={t("int.admins_only")} />;
+  // the WhatsApp number too (owner, 17 Dec 2026: the page said "No phone number yet" next to a connected WhatsApp number); started now, drawn under the numbers for calls; one that cannot be read is no row
+  const waAsked = getWhatsappAccount(user.accessToken, tenantId).catch((error) => (error instanceof ApiAuthError ? redirect("/login") : null));
+  waAsked.catch(() => undefined); // (a sign-in redirect that lands while the page is still reading the rest is not lost: the same promise is awaited below)
   // CALLS_PANEL + PHONE_LINES_SCREENS: "Calls at once" under the number (C1's GET /phone-lines); the card is not there when the flag is off
   const read = callsPanel() ? await readPhoneLines(user.accessToken, tenantId).catch((error) => (error instanceof ApiAuthError ? redirect("/login") : ({ mode: "unread" } as const))) : ({ mode: "off" } as const);
   // EXTRA_LINES (26 Nov 2026): the Owner adds a line (the price shown first, paid from the credits) and cancels it; the total is the workspace's own (from the API; the test screen counts the lines it made up)
@@ -79,6 +85,11 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
     read.mode === "off" ? null : (
       <CallsAtOnce words={wordsFor(lang, ["cpn.once.", "ln."])} lines={shown} owner={tenant.role === "owner"} test={read.mode === "ok" && read.mock} extra={extra} />
     );
+  const wa = <WhatsappNumberRow account={await waAsked} words={wordsFor(lang, ["phn.wa.", "wa.state."])} href={`/app/tenants/${tenantId}/integrations/whatsapp`} />;
+  // the monthly rent of a number beside EVERY number offered, the first one too (owner, 17 Dec 2026: "it says included in your plan, but it is not included until they buy"): ONE price, PLAN_FACTS.extraNumber (lib/site/plans.ts, the public pricing page reads the same), taken from the credits
+  const numberPrice = rupees(PLAN_FACTS.extraNumber);
+  // "Refresh" (owner, 17 Dec 2026): the numbers, the business check and the lines read again without a full reload, then "Updated just now"
+  const refresh = <RefreshNow label={t("phn.refresh")} working={t("phn.refresh.working")} done={t("phn.refresh.done")} />;
   // PHONE_PICKER (owner, 28 Nov 2026): the owner picks their own number from a list; the registration steps below stay for workspaces that are not on the picker
   if (phonePicker() !== "off") {
     const own = await readOwn(user.accessToken, tenantId);
@@ -100,7 +111,7 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
         return (
           <main className={pageMain} lang={lang}>
             {/* the page's name is the menu's ("Phone numbers"), with one line on what the number is (owner, 15 Dec 2026) */}
-            <PageTop title={await menuTitle("phone", lang, user.accessToken, tenantId)} sub={t("phone.sub.see")} />
+            <PageTop title={await menuTitle("phone", lang, user.accessToken, tenantId)} sub={t("phone.sub.see")} action={refresh} />
             {/* no number yet: what it is needed for, and what works without one (C1, 15 Dec 2026: there is no shared line for test calls) */}
             <section data-part="no-number" className="mt-4 border-y border-line py-4">
               <h2 className="m-0 text-base font-semibold text-ink">{t("phone.none.title")}</h2>
@@ -118,6 +129,7 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
                 stockAlert={stockAlert}
                 actions={{ search: searchAvailableAction.bind(null, tenantId), buy: buyNumberAction.bind(null, tenantId) }}
                 kycFirst
+                price={numberPrice}
                 kyc={{
                   status,
                   actions: {
@@ -136,6 +148,7 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
                 }}
               />
             </div>
+            {wa}
             <div className="mt-6 flex min-w-0 flex-col gap-4">
               {once}
               {rules}
@@ -145,7 +158,7 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
       }
       return (
         <main className={pageMain} lang={lang}>
-          <PageTop title={t("pick.kyc.title")} sub={own ? `${own.display} · ${t(`pick.type.short.${own.type}` as "pick.type.short.mobile")}` : t("pick.kyc.sub.none")} />
+          <PageTop title={t("pick.kyc.title")} sub={own ? `${own.display} · ${t(`pick.type.short.${own.type}` as "pick.type.short.mobile")}` : t("pick.kyc.sub.none")} action={refresh} />
           <div className="mt-4">
             <VerifyBusiness
               words={wordsFor(lang, ["pick."])}
@@ -169,6 +182,7 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
               }}
             />
           </div>
+          {wa}
           <div className="mt-6 flex min-w-0 flex-col gap-4">
             {once}
             {rules}
@@ -178,7 +192,7 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
     }
     return (
       <main className={pageMain} lang={lang}>
-        <PageTop title={await menuTitle("phone", lang, user.accessToken, tenantId)} sub={t("pick.sub")} />
+        <PageTop title={await menuTitle("phone", lang, user.accessToken, tenantId)} sub={t("pick.sub")} action={refresh} />
         <div className="mt-4">
           <PhonePicker
             words={wordsFor(lang, ["pick.", "phn.kyc."])}
@@ -186,11 +200,12 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
             own={own}
             canEdit={tenant.role === "owner"}
             mock={phonePicker() === "mock"}
-            price={own ? rupees(PLAN_FACTS.extraNumber) : null}
+            price={numberPrice}
             actions={{ search: searchNumbersAction.bind(null, tenantId), claim: claimNumberAction.bind(null, tenantId), poll: ownNumberAction.bind(null, tenantId) }}
           />
         </div>
         {myNumbers}
+        {wa}
         {once}
         <div className="mt-4">{rules}</div>
         {/* NUMBER_RELEASE (owner, 15 Dec 2026; C1's Release D): the Owner can give the number back, at the bottom of the page */}
@@ -202,8 +217,9 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
   const numberRead = await readNumber(user.accessToken, tenantId);
   return (
     <main className={pageMain} lang={lang}>
-      <PageTop title={await menuTitle("phone", lang, user.accessToken, tenantId)} sub={t("phn.sub")} />
+      <PageTop title={await menuTitle("phone", lang, user.accessToken, tenantId)} sub={t("phn.sub")} action={refresh} />
       <PhoneNumberSimple words={wordsFor(lang, ["phn.", "pick.type.short."])} own={numberRead.mode === "ok" ? numberRead.own : null} unread={numberRead.mode === "unread"} />
+      {wa}
       {once}
       <div className="mt-4">{rules}</div>
     </main>

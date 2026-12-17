@@ -1,14 +1,16 @@
 # Verify your business
 Verify before you get a number.
-{label="Calls at once"}
+[button type=button: Refresh]
+{role=status}
+{label="How many calls at the same time"}
 summary:
-## Calls at once
-1 of 2 in use
-Shared by all your numbers.
+## How many calls at the same time
+1 talking now, up to 2
+Your assistant can talk to 2 callers at the same time, on all your numbers together.
 {role=list}
-- Line 1 In use
-- Line 2 Open
-When all lines are busy, a new caller hears a busy tone. Simulated: no line is read. [Add a line](mailto:support@stack19.com?subject=Add%20a%20line)
+- Call 1 Talking
+- Call 2 Free
+If one more person calls while all are talking, they hear a busy tone. Simulated: no line is read. [Add one more line (₹149 a month)](mailto:support@stack19.com?subject=Add%20one%20more%20line)
 summary:
 ## Before you start calling
 Read the six rules Hide the six rules

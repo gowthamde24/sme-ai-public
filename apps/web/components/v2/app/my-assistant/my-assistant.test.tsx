@@ -84,7 +84,7 @@ describe("Go live and Pause", () => {
     fireEvent.click(button);
     expect(act).not.toHaveBeenCalled();
     const box = document.querySelector('[data-part="mya-missing"]') as HTMLElement;
-    expect(box).toHaveTextContent("To go live we still need a phone number.");
+    expect(box).toHaveTextContent("To go live we still need a phone number for calls.");
     expect(button).toHaveAttribute("aria-describedby", box.id);
     expect(within(box).getByRole("link", { name: "Open Phone numbers" })).toHaveAttribute("href", `${BASE}/phone-number`);
     expect(within(box).queryByRole("link", { name: "Add your business name" })).toBeNull();

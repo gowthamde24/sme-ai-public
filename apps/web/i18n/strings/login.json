@@ -406,6 +406,39 @@
    "kn": "reviewed"
   }
  },
+ "form.signin.lead": {
+  "en": "For people who already have an account.",
+  "te": "ఇప్పటికే account ఉన్నవాళ్ల కోసం.",
+  "hi": "जिनका अकाउंट पहले से है, उनके लिए।",
+  "kn": "ಈಗಾಗಲೇ ಅಕೌಂಟ್ ಇರುವವರಿಗೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "form.signin.new": {
+  "en": "New here?",
+  "te": "కొత్తగా వచ్చారా?",
+  "hi": "नए हैं?",
+  "kn": "ಹೊಸಬರೇ?",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "form.signin.create": {
+  "en": "Create an account",
+  "te": "Account క్రియేట్ చేయండి",
+  "hi": "अकाउंट बनाएँ",
+  "kn": "ಅಕೌಂಟ್ ಕ್ರಿಯೇಟ್ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "form.email": {
   "en": "Email",
   "te": "ఈమెయిల్",

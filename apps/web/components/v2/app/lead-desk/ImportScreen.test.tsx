@@ -61,7 +61,7 @@ describe("the import screen (night 4, item 3)", () => {
     expect(screen.getByText("412 ready · 23 duplicates merged · 9 invalid · 31 on the Do-Not-Disturb list (WhatsApp only)")).toBeInTheDocument();
     expect(screen.getByText(/About 240 minutes of calls, 96 messages, ₹12/)).toBeInTheDocument();
     expect(screen.getByText(/Not a valid phone number/)).toBeInTheDocument();
-    expect(screen.getAllByText(/This workspace takes made-up data only for now/).length).toBeGreaterThan(1);
+    expect(screen.getAllByText(/test people only|only made-up test people/i).length).toBeGreaterThan(1);
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Add these leads" })));
     expect(a.import).toHaveBeenCalledWith(expect.objectContaining({ import_id: "77777777-7777-4777-8777-777777777777", cost_per_lead_paise: 1250, consent: { confirmed: true, list_name: "Open day", purpose: "The new flats", basis: "legitimate_use", how_collected: "Form at the stall" } }));
     expect(screen.getByRole("link", { name: "Start a campaign" })).toHaveAttribute("href", "/app/tenants/T/outreach/new?source=pasted_list");

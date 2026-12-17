@@ -52,10 +52,13 @@ describe("Connect WhatsApp: the four states", () => {
     expect(screen.getByText(/does not have the access key named SHOP_TOKEN/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Switch on" })).toBeDisabled(); // nothing to switch on without the key
   });
-  it("says the number is connected, and that a test system never reaches customers", () => {
-    render(<ConnectWhatsapp words={WORDS} account={parseAccount(ACCOUNT)} canEdit actions={acts()} />);
+  it("says the number is connected; the Meta test-number note only for a Meta test number (+1 555), never for a real number (audit, 17 Dec 2026)", () => {
+    const { unmount } = render(<ConnectWhatsapp words={WORDS} account={parseAccount(ACCOUNT)} canEdit actions={acts()} />);
     expect(screen.getByText(/Your number \+91 98765 43210 is connected/)).toBeInTheDocument();
-    expect(screen.getByText(/This is a test or demo account: messages stay inside the system/)).toBeInTheDocument();
+    expect(document.querySelector('[data-part="meta-test-note"]')).toBeNull();
+    unmount();
+    render(<ConnectWhatsapp words={WORDS} account={parseAccount({ ...ACCOUNT, display_phone: "+1 555 188 6186" })} canEdit actions={acts()} />);
+    expect(screen.getByText(/This is a Meta test number/)).toBeInTheDocument();
   });
   it("saves the typed details (and only the NAME of the key), then shows the state the server reports", async () => {
     const a = acts();

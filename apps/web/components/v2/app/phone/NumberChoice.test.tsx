@@ -68,16 +68,16 @@ describe("Choose a number", () => {
     expect(tabs[0]).toHaveAttribute("aria-selected", "true");
     expect(s).toHaveBeenCalledWith("mobile", "", 1);
     expect(screen.getByRole("searchbox", { name: "Search digits, e.g. 786" })).toHaveAttribute("placeholder", "Search digits, e.g. 786");
-    expect(screen.getAllByText("Mobile · ₹499/mo")).toHaveLength(4);
+    expect(screen.getAllByText("Mobile · ₹499 a month, from your credits")).toHaveLength(4);
     expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
     expect(container.innerHTML).not.toMatch(/rounded-(full|xl|2xl)/); // sharp corners, no pills
     expectNoSentenceForm(container);
   });
 
-  it("a price that is null says the number comes with the plan; the Landline tab is not drawn when only Mobile is offered", async () => {
+  it("a price that is null still says the rent comes from the credits (never 'included in your plan'); the Landline tab is not drawn when only Mobile is offered", async () => {
     render(<Host search={search()} price={null} types={["mobile"]} />);
     await screen.findByText("+91 94786 12345");
-    expect(screen.getAllByText("Mobile · Included in your plan")).toHaveLength(4);
+    expect(screen.getAllByText("Mobile · monthly rent from your credits")).toHaveLength(4);
     expect(screen.queryByRole("tab")).toBeNull();
   });
 
@@ -89,7 +89,7 @@ describe("Choose a number", () => {
     await waitFor(() => expect(s).toHaveBeenCalledWith("landline", "", 1));
     await screen.findByText("+91 40123 45678");
     expect(screen.getByRole("tab", { name: "Landline" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getAllByText("Landline · ₹499/mo")).toHaveLength(2);
+    expect(screen.getAllByText("Landline · ₹499 a month, from your credits")).toHaveLength(2);
     expect(screen.queryByText("+91 94786 12345")).toBeNull();
   });
 
@@ -179,7 +179,7 @@ describe("the words", () => {
       render(<NumberChoice t={makeT(w)} search={search()} price="₹499" picked={null} onPick={() => undefined} nextLabel={w["pick.next"]} onNext={() => undefined} idPrefix={lang} />);
       await screen.findByText("+91 94786 12345");
       expect(screen.getByRole("searchbox")).toHaveAttribute("placeholder", w["pick.q"]);
-      expect(screen.getAllByText(new RegExp(`${w["pick.type.short.mobile"]} · ₹499/`)).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(w["pick.row"].replace("{type}", w["pick.type.short.mobile"]).replace("{price}", "₹499")).length).toBeGreaterThan(0);
       cleanup();
     }
   });
