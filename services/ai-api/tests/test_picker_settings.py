@@ -46,6 +46,4 @@ def test_staging_declares_the_picker_with_real_looking_values() -> None:
         "https://staging.stack19.com/"
     )  # the API refuses a return address that is not https
     assert declared["PICKER_CLIENT_ID"] == "5879"
-    assert declared[
-        "PICKER_BOT_ID"
-    ].isdigit()  # 0 = not set yet (the picker stays off); a real bot id once the staging bot exists
+    assert declared["PICKER_BOT_ID"] == "1625"  # the staging bot "Stack19 Staging" (VoiceLink portal, 17 Dec); production's own bot is 1362, never used on staging
