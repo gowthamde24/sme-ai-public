@@ -64,5 +64,19 @@ select is(pg_temp.stats('a_sales', 'a'), 'ERR:42501', 'DENY: Sales');
 select is(pg_temp.stats('b_owner', 'a'), 'ERR:42501', 'DENY: another business reads nothing of mine');
 select is(pg_temp.stats('anon', 'a'), 'ERR:42501', 'DENY: no identity');
 
+-- ---- WhatsApp chats are enquiries, not arrivals (20261231998340): the card counts the lead once
+insert into public.enquiries (id, tenant_id, lead_id, channel, received_at, body, created_via) values
+  (tests.rid('wa_enq1'), tests.tid('a'), tests.rid('a_lead'), 'whatsapp', now() - interval '1 day', 'Hello', 'agent'),
+  (tests.rid('wa_enq2'), tests.tid('a'), tests.rid('a_lead'), 'whatsapp', now() - interval '2 hours', 'Price?', 'agent');
+select is(((pg_temp.stats('a_owner', 'a')::jsonb) -> 'by_tag' -> 'whatsapp' ->> 'received_7d')::int, 1, 'two WhatsApp messages of ONE lead count that lead once this week');
+select is(((pg_temp.stats('a_owner', 'a')::jsonb) -> 'by_tag' -> 'whatsapp' ->> 'total')::int, 1, '...and once in the total');
+select isnt((pg_temp.stats('a_owner', 'a')::jsonb) -> 'by_tag' -> 'whatsapp' ->> 'last_at', null, '...with the time of the last message');
+insert into public.lead_arrivals (tenant_id, lead_id, contact_id, source_tag, kind, received_at) values (tests.tid('a'), tests.rid('a_lead'), tests.rid('a_contact'), 'whatsapp', 'first', now() - interval '3 hours');
+select is(((pg_temp.stats('a_owner', 'a')::jsonb) -> 'by_tag' -> 'whatsapp' ->> 'total')::int, 1, 'a click-to-WhatsApp arrival and chat messages of the same lead are still ONE lead');
+select is(((pg_temp.stats('a_owner', 'a')::jsonb) -> 'by_tag' -> 'website_form' ->> 'received_7d')::int, 3, 'other tags are unchanged');
+select is((pg_temp.stats('b_owner', 'b')::jsonb) -> 'by_tag' -> 'whatsapp', null, 'another business sees none of it');
+update public.leads set is_test = true where id = tests.rid('a_lead');
+select is((pg_temp.stats('a_owner', 'a')::jsonb) -> 'by_tag' -> 'whatsapp', null, 'a test lead is left out');
+
 select * from finish();
 rollback;
