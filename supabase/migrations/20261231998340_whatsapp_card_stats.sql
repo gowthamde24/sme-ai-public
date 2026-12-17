@@ -1,6 +1,6 @@
 -- The Connectors card for WhatsApp counted only lead_arrivals (forms, e-mail, imports, click-to-WhatsApp). An ordinary inbound WhatsApp chat makes a lead and an ENQUIRY (channel whatsapp), never an arrival
 -- (20261224130000: "a WhatsApp customer's messages are enquiries, never arrivals"), so the card said "Connected, no leads yet" while Leads showed the lead. The stats now count a WhatsApp lead once if it has
--- either an arrival tagged whatsapp or a WhatsApp enquiry; test leads stay out as before. Full copy of the live function with ONE change (the 'whatsapp' entry of by_tag). Additive: no table changes.
+-- a WhatsApp enquiry (by_tag.whatsapp, which no arrival ever filled); test leads stay out as before. Full copy of the live function with ONE change (the 'whatsapp' entry of by_tag). Additive: no table changes.
 create or replace function public.lead_source_cards_stats(p_tenant_id uuid) returns jsonb
 language plpgsql
 stable
@@ -18,12 +18,10 @@ begin
       select jsonb_object_agg(t.source_tag, jsonb_build_object('received_7d', t.n7, 'last_at', t.last_at, 'total', t.total))
         from (select a.source_tag, count(*) filter (where a.received_at > now() - interval '7 days')::int as n7, max(a.received_at) as last_at, count(*)::int as total
                 from public.lead_arrivals a where a.tenant_id = p_tenant_id and not exists (select 1 from public.leads tl where tl.tenant_id = a.tenant_id and tl.id = a.lead_id and tl.is_test) group by a.source_tag) t), '{}'::jsonb);
-  -- WhatsApp: the leads that arrived by the tag OR wrote on WhatsApp (an enquiry), each lead counted once
+  -- WhatsApp: the leads that wrote on WhatsApp (an enquiry), each lead counted once (a click-to-WhatsApp ad lead writes too; its ad arrival keeps its own tag, click_to_whatsapp)
   select jsonb_build_object('received_7d', count(distinct x.lead_id) filter (where x.at > now() - interval '7 days')::int, 'last_at', max(x.at), 'total', count(distinct x.lead_id)::int)
     into v_wa
-    from (select a.lead_id, a.received_at as at from public.lead_arrivals a where a.tenant_id = p_tenant_id and a.source_tag = 'whatsapp'
-          union all
-          select e.lead_id, e.received_at as at from public.enquiries e where e.tenant_id = p_tenant_id and e.channel = 'whatsapp' and e.lead_id is not null) x
+    from (select e.lead_id, e.received_at as at from public.enquiries e where e.tenant_id = p_tenant_id and e.channel = 'whatsapp' and e.lead_id is not null) x
    where not exists (select 1 from public.leads tl where tl.tenant_id = p_tenant_id and tl.id = x.lead_id and tl.is_test);
   if coalesce((v_wa ->> 'total')::int, 0) > 0 then
     v_by_tag := v_by_tag || jsonb_build_object('whatsapp', v_wa);
