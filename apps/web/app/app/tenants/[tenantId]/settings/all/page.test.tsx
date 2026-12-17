@@ -34,6 +34,8 @@ vi.mock("@/lib/api/plan", () => ({ getPlan: (...a: unknown[]) => getPlan(...a) }
 vi.mock("@/lib/api/outbox", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/api/outbox")>()), getOutboxSettings: (...a: unknown[]) => getOutboxSettings(...a) }));
 vi.mock("@/lib/api/scheduler", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/api/scheduler")>()), getSchedulerSettings: (...a: unknown[]) => getSchedulerSettings(...a), getSchedulerStatus: (...a: unknown[]) => getSchedulerStatus(...a) }));
 vi.mock("@/lib/api/ai-usage", () => ({ getAiUsage: (...a: unknown[]) => getAiUsage(...a) }));
+const readBalance = vi.fn();
+vi.mock("@/lib/balance/source", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/balance/source")>()), readBalance: (...a: unknown[]) => readBalance(...a) }));
 vi.mock("@/lib/api/data", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/api/data")>()), getCalendarFeed: (...a: unknown[]) => getCalendarFeed(...a), getExportFormats: (...a: unknown[]) => getExportFormats(...a), listImportJobs: (...a: unknown[]) => listImportJobs(...a) }));
 
 vi.mock("@/lib/api/privacy", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/api/privacy")>()), listMyExports: (...a: unknown[]) => listMyExports(...a), listMyDeletions: (...a: unknown[]) => listMyDeletions(...a), listWorkspaceDeletions: (...a: unknown[]) => listWorkspaceDeletions(...a) }));
@@ -78,6 +80,7 @@ beforeEach(() => {
   listMyDeletions.mockResolvedValue([]);
   listWorkspaceDeletions.mockResolvedValue([]);
   readConsentList.mockResolvedValue({ checked: 0, truncated: false, stopped: [], counts: { whatsapp: { unknown: 0, granted: 0, withdrawn: 0 }, phone: { unknown: 0, granted: 0, withdrawn: 0 }, email: { unknown: 0, granted: 0, withdrawn: 0 } } });
+  readBalance.mockResolvedValue(null);
   getAiUsage.mockResolvedValue({ today_percent: 7, month_percent: 3, resets_at_today: "2026-10-10T18:30:00Z", resets_at_month: "2026-10-31T18:30:00Z", state: "ok" });
 });
 
@@ -88,7 +91,7 @@ describe("Settings, one part at a time", () => {
     expect(tabs().getByRole("link", { name: "Business and plan" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByText("Acme Silks")).toBeInTheDocument();
     expect(screen.getByText("acme-silks")).toBeInTheDocument();
-    expect(screen.getByText("Getting started plan")).toBeInTheDocument();
+    expect(document.querySelector('[data-part="business-plan"]')).toHaveTextContent(/^Pay per use$/);
     expect(getPlan).toHaveBeenCalledWith("tok", TENANT);
     expect(getAiUsage).toHaveBeenCalledWith("tok", TENANT);
     expect(screen.getByRole("meter", { name: "AI usage today" })).toHaveAttribute("aria-valuenow", "7");
@@ -101,7 +104,7 @@ describe("Settings, one part at a time", () => {
     try {
       render(await SettingsPage(props({})));
       expect(document.querySelector('[data-part="business-plan"]')).toHaveTextContent("Pay per use");
-      expect(screen.queryByText("Getting started plan")).toBeNull();
+      expect(document.querySelector('[data-part="business-plan"]')).not.toHaveTextContent(/plan/i);
     } finally {
       vi.unstubAllEnvs();
     }
@@ -119,7 +122,18 @@ describe("Settings, one part at a time", () => {
     render(await SettingsPage(props()));
     expect(screen.queryByText("AI usage today")).toBeNull();
     expect(getAiUsage).not.toHaveBeenCalled();
-    expect(screen.getByText("Getting started plan")).toBeInTheDocument();
+    expect(document.querySelector('[data-part="business-plan"]')).toHaveTextContent(/^Pay per use$/);
+  });
+  it("says 'Free start' while the only money is the free start and 'Pay per use' once credits were added, never the word plan (owner, 16 Dec 2026: no plans are sold)", async () => {
+    const wallet = (paise: number, free: number) => ({ paise, text: "", low: false, minutesEstimate: null, planName: "Pay per use", topupAvailable: true, freeStartLeftPaise: free });
+    readBalance.mockResolvedValue(wallet(3000, 3000));
+    render(await SettingsPage(props()));
+    expect(document.querySelector('[data-part="business-plan"]')).toHaveTextContent(/^Free start$/);
+    expect(readBalance).toHaveBeenCalledWith("tok", TENANT);
+    cleanup();
+    readBalance.mockResolvedValue(wallet(13000, 3000));
+    render(await SettingsPage(props()));
+    expect(document.querySelector('[data-part="business-plan"]')).toHaveTextContent(/^Pay per use$/);
   });
   it("an unknown section word is the business part", async () => {
     render(await SettingsPage(props({ section: "<script>" })));

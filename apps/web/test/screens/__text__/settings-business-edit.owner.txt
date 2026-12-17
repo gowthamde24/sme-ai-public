@@ -29,7 +29,7 @@ English
 - How your assistant greets you and introduces your business
 {label="Business and plan"}
 Plan
-Getting started plan
+Pay per use
 URL name
 demo-silks
 ## Our GSTIN

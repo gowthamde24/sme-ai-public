@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
@@ -28,7 +29,11 @@ import { wordsFor } from "@/i18n/app-words";
 import { getLang } from "@/i18n/get-lang";
 import { BRAND_NAME } from "@/design/brand";
 
-export const metadata = { title: `Workspace · ${BRAND_NAME}` };
+/** The tab's title, as the menu names the page (nav.ts): no ?tab= is Today; the records tables are Leads (?tab=leads) and Customers (companies, contacts). */
+export async function generateMetadata({ searchParams }: PageProps<"/app/tenants/[tenantId]">): Promise<Metadata> {
+  const tab = pick((await searchParams).tab);
+  return { title: `${tab === undefined ? "Today" : tab === "leads" ? "Leads" : "Customers"} · ${BRAND_NAME}` };
+}
 // Per-user data from the API: never statically rendered or cached.
 export const dynamic = "force-dynamic";
 

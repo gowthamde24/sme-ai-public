@@ -35,7 +35,7 @@ import { addSweepAction, changeSweepAction, previewSweepAction, removeSweepActio
 import { approveSearchAction, cancelSearchAction, makeQuoteDraftAction, markContactedAction, planLikeThisAction, planSearchAction, practiceCallAction, prospectActionsAction, quoteDraftAction } from "./actions";
 import { menuTitle } from "../menu-title";
 
-export const metadata = { title: `Prospects · ${BRAND_NAME}` };
+export const metadata = { title: `Find customers · ${BRAND_NAME}` }; // the menu's word (nav.ts MENU_V6 "Find customers"), as the page's H1
 // Per-user data from the API: never statically rendered or cached.
 export const dynamic = "force-dynamic";
 
