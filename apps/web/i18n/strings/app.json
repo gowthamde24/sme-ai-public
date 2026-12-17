@@ -23037,14 +23037,14 @@
   }
  },
  "ws.synthetic_data_only": {
-  "en": "Synthetic data only.",
-  "te": "టెస్ట్ కోసం తయారు చేసిన డేటా మాత్రమే.",
-  "hi": "सिर्फ़ नकली डेटा।",
-  "kn": "ನಕಲಿ ಡೇಟಾ ಮಾತ್ರ.",
+  "en": "Made-up test people only.",
+  "te": "టెస్ట్ కోసం తయారు చేసిన people మాత్రమే.",
+  "hi": "सिर्फ़ बनावटी टेस्ट वाले लोग।",
+  "kn": "ಕಲ್ಪಿತ ಟೆಸ್ಟ್ ಜನರು ಮಾತ್ರ.",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "ws.records": {
@@ -27411,14 +27411,14 @@
   "humanOnly": true
  },
  "ws.synthetic_body": {
-  "en": "This workspace does not accept real contact details yet. Use an e-mail address on a reserved domain (such as {domain}) and a phone number that starts with {prefix}. Our team opens this once the privacy checks are done.",
-  "te": "ఈ వర్క్‌స్పేస్ ఇంకా నిజమైన కాంటాక్ట్ వివరాలు తీసుకోదు. రిజర్వ్ చేసిన డొమైన్‌లోని ఈమెయిల్ ({domain} లాంటిది), {prefix}తో మొదలయ్యే ఫోన్ నంబర్ వాడండి. ప్రైవసీ చెక్‌లు పూర్తయ్యాక మా టీమ్ దీన్ని ఓపెన్ చేస్తుంది.",
-  "hi": "इस वर्कस्पेस में अभी असली कॉन्टैक्ट डिटेल्स नहीं चलतीं। रिज़र्व्ड डोमेन वाला ईमेल पता (जैसे {domain}) और {prefix} से शुरू होने वाला फ़ोन नंबर इस्तेमाल करें। प्राइवेसी जाँच पूरी होने पर हमारी टीम इसे खोलेगी।",
-  "kn": "ಈ ವರ್ಕ್‌ಸ್ಪೇಸ್ ಇನ್ನೂ ನಿಜವಾದ ಸಂಪರ್ಕ ವಿವರಗಳನ್ನು ಸ್ವೀಕರಿಸುವುದಿಲ್ಲ. ಮೀಸಲಾದ ಡೊಮೇನ್‌ನ ಇಮೇಲ್ ವಿಳಾಸ ({domain} ಥರದ್ದು) ಮತ್ತು {prefix} ಇಂದ ಶುರುವಾಗುವ ಫೋನ್ ನಂಬರ್ ಬಳಸಿ. ಪ್ರೈವೆಸಿ ಚೆಕ್ಸ್ ಮುಗಿದ ಮೇಲೆ ನಮ್ಮ ಟೀಮ್ ಇದನ್ನು ತೆರೆಯುತ್ತದೆ.",
+  "en": "Until the Owner opens this workspace for real customers, it takes only made-up people: an e-mail address on a reserved domain (such as {domain}) and a phone number that starts with {prefix}. The Owner opens it in Leads, Add one person, by ticking four statements.",
+  "te": "ఓనర్ ఈ వర్క్‌స్పేస్‌ని నిజమైన customers కోసం ఓపెన్ చేసే వరకు, తయారు చేసిన people మాత్రమే తీసుకుంటుంది: రిజర్వ్ చేసిన డొమైన్‌లోని ఈమెయిల్ ({domain} లాంటిది), {prefix}తో మొదలయ్యే ఫోన్ నంబర్. ఓనర్ Leads లో Add one person దగ్గర నాలుగు టిక్‌లు పెట్టి ఓపెన్ చేస్తారు.",
+  "hi": "Until the Owner opens this workspace for real customers, it takes only made-up people: an e-mail address on a reserved domain (such as {domain}) and a phone number that starts with {prefix}. The Owner opens it in Leads, Add one person, by ticking four statements.",
+  "kn": "Until the Owner opens this workspace for real customers, it takes only made-up people: an e-mail address on a reserved domain (such as {domain}) and a phone number that starts with {prefix}. The Owner opens it in Leads, Add one person, by ticking four statements.",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
   },
   "humanOnly": true
  },
@@ -36803,14 +36803,14 @@
   }
  },
  "wa.fake_note": {
-  "en": "This is a test or demo account: messages stay inside the system and never reach customers. If you are not sure it is a test, write to us.",
-  "te": "ఇది టెస్ట్ లేదా డెమో అకౌంట్: మెసేజ్‌లు సిస్టమ్ లోపలే ఉంటాయి, కస్టమర్లకు ఎప్పుడూ చేరవు. ఇది టెస్ట్ అవునో కాదో తెలియకపోతే మాకు రాయండి.",
-  "hi": "यह टेस्ट या डेमो अकाउंट है: मैसेज सिस्टम के अंदर ही रहते हैं और ग्राहकों तक कभी नहीं पहुँचते। पक्का न हो कि यह टेस्ट है, तो हमें लिखें।",
-  "kn": "ಇದು ಟೆಸ್ಟ್ ಅಥವಾ ಡೆಮೊ ಅಕೌಂಟ್: ಮೆಸೇಜಸ್ ಸಿಸ್ಟಮ್ ಒಳಗೇ ಇರುತ್ತವೆ, ಗ್ರಾಹಕರಿಗೆ ಎಂದಿಗೂ ತಲುಪುವುದಿಲ್ಲ. ಇದು ಟೆಸ್ಟ್ ಹೌದೋ ಅಲ್ಲವೋ ಖಚಿತವಿಲ್ಲದಿದ್ದರೆ ನಮಗೆ ಬರೆಯಿರಿ.",
+  "en": "This is a Meta test number: Meta lets it reach only the phone numbers added as testers. Connect your business number to reach your customers.",
+  "te": "ఇది Meta test నంబర్: Meta లో testers గా యాడ్ చేసిన ఫోన్ నంబర్లకు మాత్రమే ఇది చేరుతుంది. మీ customers కి చేరాలంటే మీ బిజినెస్ నంబర్ కనెక్ట్ చేయండి.",
+  "hi": "This is a Meta test number: Meta lets it reach only the phone numbers added as testers. Connect your business number to reach your customers.",
+  "kn": "This is a Meta test number: Meta lets it reach only the phone numbers added as testers. Connect your business number to reach your customers.",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
   },
   "humanOnly": true
  },
@@ -66631,14 +66631,14 @@
   }
  },
  "li.problem.real_data_gate": {
-  "en": "This workspace takes made-up data only for now",
-  "te": "ఈ వర్క్‌స్పేస్ ప్రస్తుతానికి డమ్మీ డేటా మాత్రమే తీసుకుంటుంది",
-  "hi": "यह वर्कस्पेस अभी सिर्फ़ बनावटी डेटा लेता है",
-  "kn": "ಈ ವರ್ಕ್‌ಸ್ಪೇಸ್ ಸದ್ಯಕ್ಕೆ ಕಲ್ಪಿತ ಡೇಟಾ ಮಾತ್ರ ತೆಗೆದುಕೊಳ್ಳುತ್ತದೆ",
+  "en": "Test people only until the Owner opens this workspace for real customers",
+  "te": "ఓనర్ నిజమైన customers కోసం ఓపెన్ చేసే వరకు టెస్ట్ people మాత్రమే",
+  "hi": "ओनर के असली ग्राहकों के लिए खोलने तक सिर्फ़ टेस्ट वाले लोग",
+  "kn": "ಓನರ್ ನಿಜವಾದ ಗ್ರಾಹಕರಿಗಾಗಿ ತೆರೆಯುವವರೆಗೆ ಟೆಸ್ಟ್ ಜನರು ಮಾತ್ರ",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "li.problem.opted_out": {
@@ -66917,14 +66917,14 @@
   }
  },
  "li.err.real_data_gate": {
-  "en": "This workspace takes made-up data only for now. Real numbers and e-mails are not accepted yet.",
-  "te": "ఈ వర్క్‌స్పేస్ ప్రస్తుతానికి డమ్మీ డేటా మాత్రమే తీసుకుంటుంది. నిజమైన నంబర్లు, ఈమెయిల్స్ ఇంకా తీసుకోం.",
-  "hi": "यह वर्कस्पेस अभी सिर्फ़ बनावटी डेटा लेता है। असली नंबर और ईमेल अभी नहीं लिए जाते।",
-  "kn": "ಈ ವರ್ಕ್‌ಸ್ಪೇಸ್ ಸದ್ಯಕ್ಕೆ ಕಲ್ಪಿತ ಡೇಟಾ ಮಾತ್ರ ತೆಗೆದುಕೊಳ್ಳುತ್ತದೆ. ನಿಜವಾದ ನಂಬರ್, ಇಮೇಲ್ ಇನ್ನೂ ಸ್ವೀಕರಿಸುವುದಿಲ್ಲ.",
+  "en": "This workspace takes only made-up test people until the Owner opens it for real customers: the four ticks under \"Before you add your real customers\" in Leads, Add one person.",
+  "te": "ఓనర్ నిజమైన customers కోసం ఓపెన్ చేసే వరకు ఈ వర్క్‌స్పేస్ టెస్ట్ people ని మాత్రమే తీసుకుంటుంది: Leads లో Add one person దగ్గర \"మీ నిజమైన customers ని add చేసే ముందు\" కింద నాలుగు టిక్‌లు.",
+  "hi": "जब तक ओनर इसे असली ग्राहकों के लिए नहीं खोलता, यह वर्कस्पेस सिर्फ़ बनावटी टेस्ट वाले लोग लेता है: लीड्स में 'एक व्यक्ति जोड़ें' पर \"अपने असली ग्राहक जोड़ने से पहले\" के नीचे चार टिक।",
+  "kn": "ಓನರ್ ನಿಜವಾದ ಗ್ರಾಹಕರಿಗಾಗಿ ತೆರೆಯುವವರೆಗೆ ಈ ವರ್ಕ್‌ಸ್ಪೇಸ್ ಕಲ್ಪಿತ ಟೆಸ್ಟ್ ಜನರನ್ನು ಮಾತ್ರ ಸ್ವೀಕರಿಸುತ್ತದೆ: ಲೀಡ್ಸ್‌ನಲ್ಲಿ 'ಒಬ್ಬ ವ್ಯಕ್ತಿಯನ್ನು ಸೇರಿಸಿ' ಕಡೆ \"ನಿಮ್ಮ ನಿಜವಾದ ಗ್ರಾಹಕರನ್ನು ಸೇರಿಸುವ ಮೊದಲು\" ಕೆಳಗೆ ನಾಲ್ಕು ಟಿಕ್ಸ್.",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "li.err.rate_limited": {
@@ -96361,12 +96361,12 @@
   }
  },
  "mya.missing.line.both": {
-  "en": "To go live we still need a business name and a phone number.",
-  "te": "లైవ్‌లోకి రావడానికి మనకు ఇంకా బిజినెస్ పేరు, ఫోన్ నంబర్ కావాలి.",
-  "hi": "लाइव होने के लिए हमें अभी बिज़नेस का नाम और फ़ोन नंबर चाहिए।",
-  "kn": "ಲೈವ್ ಆಗಲು ನಮಗೆ ಇನ್ನೂ ಬಿಸಿನೆಸ್ ಹೆಸರು ಮತ್ತು ಫೋನ್ ನಂಬರ್ ಬೇಕು.",
+  "en": "To go live on calls we still need a business name and a phone number for calls.",
+  "te": "కాల్స్‌లో లైవ్‌లోకి రావడానికి మనకు ఇంకా బిజినెస్ పేరు, కాల్స్ కోసం ఫోన్ నంబర్ కావాలి.",
+  "hi": "कॉल्स पर लाइव होने के लिए हमें अभी बिज़नेस का नाम और कॉल्स के लिए फ़ोन नंबर चाहिए।",
+  "kn": "ಕಾಲ್ಸ್‌ನಲ್ಲಿ ಲೈವ್ ಆಗಲು ನಮಗೆ ಇನ್ನೂ ಬಿಸಿನೆಸ್ ಹೆಸರು ಮತ್ತು ಕಾಲ್ಸ್‌ಗಾಗಿ ಫೋನ್ ನಂಬರ್ ಬೇಕು.",
   "status": {
-   "te": "draft",
+   "te": "reviewed",
    "hi": "draft",
    "kn": "draft"
   }
@@ -96383,12 +96383,12 @@
   }
  },
  "mya.missing.what.phone_number": {
-  "en": "a phone number",
-  "te": "ఫోన్ నంబర్",
-  "hi": "फ़ोन नंबर",
-  "kn": "ಫೋನ್ ನಂಬರ್",
+  "en": "a phone number for calls",
+  "te": "కాల్స్ కోసం ఫోన్ నంబర్",
+  "hi": "कॉल्स के लिए फ़ोन नंबर",
+  "kn": "ಕಾಲ್ಸ್‌ಗಾಗಿ ಫೋನ್ ನಂಬರ್",
   "status": {
-   "te": "draft",
+   "te": "reviewed",
    "hi": "draft",
    "kn": "draft"
   }
@@ -96405,14 +96405,14 @@
   }
  },
  "mya.missing.phone_number": {
-  "en": "A connected phone number",
-  "te": "కనెక్ట్ అయిన ఫోన్ నంబర్",
-  "hi": "जुड़ा हुआ फ़ोन नंबर",
-  "kn": "ಸಂಪರ್ಕಗೊಂಡ ಫೋನ್ ನಂಬರ್",
+  "en": "A phone number for calls",
+  "te": "కాల్స్ కోసం ఫోన్ నంబర్",
+  "hi": "कॉल्स के लिए फ़ोन नंबर",
+  "kn": "ಕಾಲ್ಸ್‌ಗಾಗಿ ಫೋನ್ ನಂಬರ್",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "mya.missing.fix.business_name": {
@@ -99011,14 +99011,14 @@
   }
  },
  "tv6.st.nonumber": {
-  "en": "No phone number yet",
-  "te": "ఇంకా ఫోన్ నంబర్ లేదు",
-  "hi": "अभी फ़ोन नंबर नहीं है",
-  "kn": "ಇನ್ನೂ ಫೋನ್ ನಂಬರ್ ಇಲ್ಲ",
+  "en": "No phone number for calls yet",
+  "te": "కాల్స్ కోసం ఇంకా ఫోన్ నంబర్ లేదు",
+  "hi": "कॉल्स के लिए अभी फ़ोन नंबर नहीं है",
+  "kn": "ಕಾಲ್ಸ್‌ಗಾಗಿ ಇನ್ನೂ ಫೋನ್ ನಂಬರ್ ಇಲ್ಲ",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "tv6.st.nolast": {
@@ -103849,14 +103849,14 @@
   }
  },
  "bv.work.imp.err.real_data": {
-  "en": "This workspace is still on example data, so real phone numbers cannot be added yet. Use example numbers that start with +00, or ask us to open the workspace for real data.",
-  "te": "ఈ వర్క్‌స్పేస్ ఇంకా ఉదాహరణ డేటా మీదే ఉంది, అందుకే నిజమైన ఫోన్ నంబర్లు ఇంకా యాడ్ చేయలేరు. +00తో మొదలయ్యే ఉదాహరణ నంబర్లు వాడండి, లేదా నిజమైన డేటా కోసం వర్క్‌స్పేస్ ఓపెన్ చేయమని మమ్మల్ని అడగండి.",
-  "hi": "इस वर्कस्पेस में अभी उदाहरण वाला डेटा है, इसलिए असली फ़ोन नंबर अभी नहीं जोड़े जा सकते। +00 से शुरू होने वाले उदाहरण नंबर इस्तेमाल करें, या हमसे कहें कि वर्कस्पेस को असली डेटा के लिए खोल दें।",
-  "kn": "ಈ ವರ್ಕ್‌ಸ್ಪೇಸ್ ಇನ್ನೂ ಉದಾಹರಣೆ ಡೇಟಾದಲ್ಲಿ ಇದೆ, ಹಾಗಾಗಿ ನಿಜವಾದ ಫೋನ್ ನಂಬರ್ಸ್ ಅನ್ನು ಇನ್ನೂ ಸೇರಿಸಲು ಆಗುವುದಿಲ್ಲ. +00 ರಿಂದ ಶುರುವಾಗುವ ಉದಾಹರಣೆ ನಂಬರ್ಸ್ ಅನ್ನು ಬಳಸಿ, ಅಥವಾ ನಿಜವಾದ ಡೇಟಾಗಾಗಿ ವರ್ಕ್‌ಸ್ಪೇಸ್ ತೆರೆಯಲು ನಮ್ಮನ್ನು ಕೇಳಿ.",
+  "en": "This workspace takes only made-up test people until the Owner opens it for real customers, so real phone numbers cannot be added yet. Use example numbers that start with +00, or open it: Leads, Add one person, four ticks.",
+  "te": "ఓనర్ నిజమైన customers కోసం ఓపెన్ చేసే వరకు ఈ వర్క్‌స్పేస్ టెస్ట్ people ని మాత్రమే తీసుకుంటుంది, అందుకే నిజమైన ఫోన్ నంబర్లు ఇంకా యాడ్ చేయలేరు. +00తో మొదలయ్యే ఉదాహరణ నంబర్లు వాడండి, లేదా ఓపెన్ చేయండి: Leads, Add one person, నాలుగు టిక్‌లు.",
+  "hi": "This workspace takes only made-up test people until the Owner opens it for real customers, so real phone numbers cannot be added yet. Use example numbers that start with +00, or open it: Leads, Add one person, four ticks.",
+  "kn": "This workspace takes only made-up test people until the Owner opens it for real customers, so real phone numbers cannot be added yet. Use example numbers that start with +00, or open it: Leads, Add one person, four ticks.",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
   },
   "humanOnly": true
  },
@@ -128739,14 +128739,91 @@
   }
  },
  "phn.setup": {
-  "en": "Our team helps you get your number, on WhatsApp or by phone. Once it is on, your assistant starts answering it.",
-  "te": "మీ నంబర్ తీసుకోవడంలో మా టీమ్ WhatsAppలో లేదా ఫోన్‌లో హెల్ప్ చేస్తుంది. అది ఆన్ అయ్యాక మీ అసిస్టెంట్ దానికి జవాబు ఇవ్వడం మొదలుపెడుతుంది.",
-  "hi": "आपका नंबर लेने में हमारी टीम WhatsApp या फ़ोन पर मदद करती है। चालू होते ही आपका असिस्टेंट उसका जवाब देना शुरू करता है।",
-  "kn": "ನಿಮ್ಮ ನಂಬರ್ ಪಡೆಯಲು ನಮ್ಮ ತಂಡ ವಾಟ್ಸಾಪ್ ಅಥವಾ ಫೋನ್‌ನಲ್ಲಿ ಸಹಾಯ ಮಾಡುತ್ತದೆ. ಅದು ಆನ್ ಆದ ಮೇಲೆ ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಅದಕ್ಕೆ ಉತ್ತರ ಕೊಡಲು ಶುರು ಮಾಡುತ್ತದೆ.",
+  "en": "Our team helps you get a phone number for calls; ask us by e-mail, on WhatsApp or by phone. Once it is on, your assistant starts answering it.",
+  "te": "కాల్స్ కోసం ఫోన్ నంబర్ తీసుకోవడంలో మా టీమ్ హెల్ప్ చేస్తుంది; ఈమెయిల్, WhatsApp లేదా ఫోన్‌లో అడగండి. అది ఆన్ అయ్యాక మీ అసిస్టెంట్ దానికి జవాబు ఇవ్వడం మొదలుపెడుతుంది.",
+  "hi": "कॉल्स के लिए फ़ोन नंबर लेने में हमारी टीम मदद करती है; हमसे ईमेल, WhatsApp या फ़ोन पर पूछें। चालू होते ही आपका असिस्टेंट उसका जवाब देना शुरू करता है।",
+  "kn": "ಕಾಲ್ಸ್‌ಗಾಗಿ ಫೋನ್ ನಂಬರ್ ಪಡೆಯಲು ನಮ್ಮ ತಂಡ ಸಹಾಯ ಮಾಡುತ್ತದೆ; ಇಮೇಲ್, ವಾಟ್ಸಾಪ್ ಅಥವಾ ಫೋನ್‌ನಲ್ಲಿ ಕೇಳಿ. ಅದು ಆನ್ ಆದ ಮೇಲೆ ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಅದಕ್ಕೆ ಉತ್ತರ ಕೊಡಲು ಶುರು ಮಾಡುತ್ತದೆ.",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "phn.refresh": {
+  "en": "Refresh",
+  "te": "రిఫ్రెష్",
+  "hi": "रिफ़्रेश करें",
+  "kn": "ರಿಫ್ರೆಶ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "phn.refresh.working": {
+  "en": "Refreshing…",
+  "te": "రిఫ్రెష్ అవుతోంది…",
+  "hi": "रिफ़्रेश हो रहा है…",
+  "kn": "ರಿಫ್ರೆಶ್ ಆಗುತ್ತಿದೆ…",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "phn.refresh.done": {
+  "en": "Updated just now",
+  "te": "ఇప్పుడే అప్‌డేట్ అయింది",
+  "hi": "अभी अपडेट हुआ",
+  "kn": "ಈಗಷ್ಟೇ ಅಪ್‌ಡೇಟ್ ಆಯಿತು",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "phn.wa.title": {
+  "en": "WhatsApp number",
+  "te": "WhatsApp నంబర్",
+  "hi": "WhatsApp नंबर",
+  "kn": "ವಾಟ್ಸಾಪ್ ನಂಬರ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "phn.wa.body": {
+  "en": "Customers' WhatsApp messages come in on this number. It is separate from the number for calls.",
+  "te": "Customers WhatsApp మెసేజ్‌లు ఈ నంబర్‌కి వస్తాయి. ఇది కాల్స్ నంబర్ కాదు, వేరు.",
+  "hi": "ग्राहकों के WhatsApp मैसेज इस नंबर पर आते हैं। यह कॉल्स वाले नंबर से अलग है।",
+  "kn": "ಗ್ರಾಹಕರ ವಾಟ್ಸಾಪ್ ಮೆಸೇಜಸ್ ಈ ನಂಬರ್‌ಗೆ ಬರುತ್ತವೆ. ಇದು ಕಾಲ್ಸ್ ನಂಬರ್‌ಗಿಂತ ಬೇರೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "phn.wa.open": {
+  "en": "Open WhatsApp settings",
+  "te": "WhatsApp సెట్టింగ్స్ ఓపెన్ చేయండి",
+  "hi": "WhatsApp सेटिंग्स खोलें",
+  "kn": "ವಾಟ್ಸಾಪ್ ಸೆಟ್ಟಿಂಗ್ಸ್ ತೆರೆಯಿರಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "phn.wa.connect": {
+  "en": "Connect WhatsApp",
+  "te": "WhatsApp కనెక్ట్ చేయండి",
+  "hi": "WhatsApp कनेक्ट करें",
+  "kn": "ವಾಟ್ಸಾಪ್ ಕನೆಕ್ಟ್ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "phn.number": {
@@ -133447,21 +133524,21 @@
   }
  },
  "cpn.once.title": {
-  "en": "Calls at once",
-  "te": "ఒకేసారి కాల్స్",
-  "hi": "एक साथ कॉल",
-  "kn": "ಒಂದೇ ಸಮಯದ ಕಾಲ್ಸ್",
+  "en": "How many calls at the same time",
+  "te": "ఒకేసారి ఎన్ని కాల్స్",
+  "hi": "एक साथ कितनी कॉल्स",
+  "kn": "ಒಂದೇ ಸಮಯದಲ್ಲಿ ಎಷ್ಟು ಕಾಲ್ಸ್",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "cpn.once.count": {
-  "en": "{used} of {total} in use",
-  "te": "{total}లో {used} వాడుకలో ఉన్నాయి",
-  "hi": "{total} में से {used} चालू",
-  "kn": "{total}ರಲ್ಲಿ {used} ಬಳಕೆಯಲ್ಲಿ",
+  "en": "{used} talking now, up to {total}",
+  "te": "ఇప్పుడు {used} మాట్లాడుతున్నారు, {total} వరకు",
+  "hi": "अभी {used} बात कर रहे हैं, {total} तक",
+  "kn": "ಈಗ {used} ಮಾತಾಡುತ್ತಿದ್ದಾರೆ, {total} ವರೆಗೆ",
   "status": {
    "te": "reviewed",
    "hi": "draft",
@@ -133469,69 +133546,80 @@
   }
  },
  "cpn.once.shared": {
-  "en": "Shared by all your numbers.",
-  "te": "మీ నంబర్లన్నింటికీ కలిపి.",
-  "hi": "आपके सभी नंबरों के लिए साझा।",
-  "kn": "ನಿಮ್ಮ ಎಲ್ಲಾ ನಂಬರ್ಸ್‌ಗೆ ಸೇರಿ.",
+  "en": "Your assistant can talk to {total} callers at the same time, on all your numbers together.",
+  "te": "మీ అసిస్టెంట్ ఒకేసారి {total} మందితో మాట్లాడగలదు, మీ అన్ని నంబర్లు కలిపి.",
+  "hi": "आपका असिस्टेंट एक साथ {total} कॉल करने वालों से बात कर सकता है, आपके सभी नंबर मिलाकर।",
+  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಒಂದೇ ಸಮಯದಲ್ಲಿ {total} ಜನರ ಜೊತೆ ಮಾತಾಡಬಹುದು, ನಿಮ್ಮ ಎಲ್ಲಾ ನಂಬರ್ಸ್ ಸೇರಿ.",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "cpn.once.line": {
-  "en": "Line {n}",
-  "te": "లైన్ {n}",
-  "hi": "लाइन {n}",
-  "kn": "ಲೈನ್ {n}",
+  "en": "Call {n}",
+  "te": "కాల్ {n}",
+  "hi": "कॉल {n}",
+  "kn": "ಕಾಲ್ {n}",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "cpn.once.open": {
-  "en": "Open",
+  "en": "Free",
   "te": "ఖాళీ",
   "hi": "खाली",
   "kn": "ಖಾಲಿ",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "cpn.once.busy": {
-  "en": "In use",
-  "te": "వాడుకలో ఉంది",
-  "hi": "इस्तेमाल में",
-  "kn": "ಬಳಕೆಯಲ್ಲಿದೆ",
+  "en": "Talking",
+  "te": "మాట్లాడుతోంది",
+  "hi": "बात हो रही है",
+  "kn": "ಮಾತಾಡುತ್ತಿದೆ",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "cpn.once.note": {
-  "en": "When all lines are busy, a new caller hears a busy tone.",
-  "te": "అన్ని లైన్లు బిజీగా ఉంటే, కొత్తగా చేసినవాళ్లకి బిజీ టోన్ వినిపిస్తుంది.",
-  "hi": "जब सभी लाइनें व्यस्त हों, नया कॉल करने वाले को व्यस्त टोन सुनाई देती है।",
-  "kn": "ಎಲ್ಲಾ ಲೈನ್ಸ್ ಬ್ಯುಸಿ ಇದ್ದರೆ, ಹೊಸದಾಗಿ ಕರೆ ಮಾಡಿದವರಿಗೆ ಬ್ಯುಸಿ ಟೋನ್ ಕೇಳಿಸುತ್ತದೆ.",
+  "en": "If one more person calls while all are talking, they hear a busy tone.",
+  "te": "అందరూ మాట్లాడుతున్నప్పుడు ఇంకొకరు కాల్ చేస్తే, వాళ్లకు busy టోన్ వినిపిస్తుంది.",
+  "hi": "जब सब बात कर रहे हों और कोई और कॉल करे, तो उसे बिज़ी टोन सुनाई देती है।",
+  "kn": "ಎಲ್ಲರೂ ಮಾತಾಡುತ್ತಿರುವಾಗ ಇನ್ನೊಬ್ಬರು ಕಾಲ್ ಮಾಡಿದರೆ, ಅವರಿಗೆ ಬ್ಯುಸಿ ಟೋನ್ ಕೇಳುತ್ತದೆ.",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "cpn.once.add": {
-  "en": "Add a line",
-  "te": "లైన్ జోడించండి",
-  "hi": "लाइन जोड़ें",
-  "kn": "ಲೈನ್ ಸೇರಿಸಿ",
+  "en": "Add one more line",
+  "te": "ఇంకో line యాడ్ చేయండి",
+  "hi": "एक और लाइन जोड़ें",
+  "kn": "ಇನ್ನೊಂದು ಲೈನ್ ಸೇರಿಸಿ",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cpn.once.add.price": {
+  "en": "Add one more line ({price} a month)",
+  "te": "ఇంకో line యాడ్ చేయండి (నెలకు {price})",
+  "hi": "एक और लाइन जोड़ें ({price} महीना)",
+  "kn": "ಇನ್ನೊಂದು ಲೈನ್ ಸೇರಿಸಿ (ತಿಂಗಳಿಗೆ {price})",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "cpn.once.none": {
@@ -136659,14 +136747,14 @@
   }
  },
  "ln.add.title": {
-  "en": "Add a line",
-  "te": "లైన్ జోడించండి",
-  "hi": "लाइन जोड़ें",
-  "kn": "ಲೈನ್ ಸೇರಿಸಿ",
+  "en": "Add one more line",
+  "te": "ఇంకో line యాడ్ చేయండి",
+  "hi": "एक और लाइन जोड़ें",
+  "kn": "ಇನ್ನೊಂದು ಲೈನ್ ಸೇರಿಸಿ",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "ln.price": {
@@ -146494,14 +146582,14 @@
   }
  },
  "cpn.once.full": {
-  "en": "All your lines are in use. Add a line to make more calls at once.",
-  "te": "మీ లైన్లన్నీ వాడుకలో ఉన్నాయి. ఒకేసారి ఎక్కువ కాల్స్ కోసం లైన్ జోడించండి.",
-  "hi": "आपकी सभी लाइनें इस्तेमाल में हैं। एक साथ ज़्यादा कॉल के लिए लाइन जोड़ें।",
-  "kn": "ನಿಮ್ಮ ಎಲ್ಲಾ ಲೈನ್ಸ್ ಬಳಕೆಯಲ್ಲಿವೆ. ಒಂದೇ ಸಮಯದಲ್ಲಿ ಹೆಚ್ಚು ಕಾಲ್ಸ್‌ಗೆ ಲೈನ್ ಸೇರಿಸಿ.",
+  "en": "All are talking now. Add one more line so one more caller can be answered at the same time.",
+  "te": "ఇప్పుడు అందరూ మాట్లాడుతున్నారు. ఒకేసారి ఇంకొకరికి జవాబు ఇవ్వడానికి ఇంకో line యాడ్ చేయండి.",
+  "hi": "अभी सब बात कर रहे हैं। एक साथ एक और कॉल का जवाब देने के लिए एक और लाइन जोड़ें।",
+  "kn": "ಈಗ ಎಲ್ಲರೂ ಮಾತಾಡುತ್ತಿದ್ದಾರೆ. ಒಂದೇ ಸಮಯದಲ್ಲಿ ಇನ್ನೊಬ್ಬರಿಗೆ ಉತ್ತರಿಸಲು ಇನ್ನೊಂದು ಲೈನ್ ಸೇರಿಸಿ.",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "cpn.once.buy": {
@@ -146560,25 +146648,25 @@
   }
  },
  "pick.row": {
-  "en": "{type} · {price}/mo",
-  "te": "{type} · {price}/నెల",
-  "hi": "{type} · {price}/महीना",
-  "kn": "{type} · {price}/ತಿಂಗಳು",
+  "en": "{type} · {price} a month, from your credits",
+  "te": "{type} · నెలకు {price}, మీ credits నుంచి",
+  "hi": "{type} · {price} महीना, आपके क्रेडिट्स से",
+  "kn": "{type} · ತಿಂಗಳಿಗೆ {price}, ನಿಮ್ಮ ಕ್ರೆಡಿಟ್ಸ್‌ನಿಂದ",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "pick.row.inc": {
-  "en": "{type} · Included in your plan",
-  "te": "{type} · మీ ప్లాన్‌లో ఉంది",
-  "hi": "{type} · आपके प्लान में शामिल",
-  "kn": "{type} · ನಿಮ್ಮ ಪ್ಲಾನ್‌ನಲ್ಲಿ ಸೇರಿದೆ",
+  "en": "{type} · monthly rent from your credits",
+  "te": "{type} · నెల అద్దె మీ credits నుంచి",
+  "hi": "{type} · महीने का किराया आपके क्रेडिट्स से",
+  "kn": "{type} · ತಿಂಗಳ ಬಾಡಿಗೆ ನಿಮ್ಮ ಕ್ರೆಡಿಟ್ಸ್‌ನಿಂದ",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "nav.item.outreachall": {
@@ -163779,13 +163867,13 @@
  "phn.none.title": {
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
   },
-  "en": "No phone number yet",
-  "te": "ఇంకా ఫోన్ నంబర్ లేదు",
-  "hi": "अभी फ़ोन नंबर नहीं है",
-  "kn": "ಇನ್ನೂ ಫೋನ್ ನಂಬರ್ ಇಲ್ಲ"
+  "en": "No phone number for calls yet",
+  "te": "కాల్స్ కోసం ఇంకా ఫోన్ నంబర్ లేదు",
+  "hi": "कॉल्स के लिए अभी फ़ोन नंबर नहीं है",
+  "kn": "ಕಾಲ್ಸ್‌ಗಾಗಿ ಇನ್ನೂ ಫೋನ್ ನಂಬರ್ ಇಲ್ಲ"
  },
  "phn.ask": {
   "status": {
@@ -164195,12 +164283,12 @@
   }
  },
  "tm.b.needs_phone_number": {
-  "en": "You do not have a phone number yet.",
-  "te": "మీకు ఇంకా ఫోన్ నంబర్ లేదు.",
-  "hi": "आपके पास अभी फ़ोन नंबर नहीं है।",
-  "kn": "ನಿಮಗೆ ಇನ್ನೂ ಫೋನ್ ನಂಬರ್ ಇಲ್ಲ.",
+  "en": "You do not have a phone number for calls yet.",
+  "te": "మీకు కాల్స్ కోసం ఇంకా ఫోన్ నంబర్ లేదు.",
+  "hi": "आपके पास कॉल्स के लिए अभी फ़ोन नंबर नहीं है।",
+  "kn": "ನಿಮಗೆ ಕಾಲ್ಸ್‌ಗಾಗಿ ಇನ್ನೂ ಫೋನ್ ನಂಬರ್ ಇಲ್ಲ.",
   "status": {
-   "te": "draft",
+   "te": "reviewed",
    "hi": "draft",
    "kn": "draft"
   }
@@ -165053,10 +165141,10 @@
   }
  },
  "dta.reason.real_data_gate": {
-  "en": "This workspace is not open for real people yet: use a +00 phone number and an example.test e-mail.",
-  "te": "ఈ వర్క్‌స్పేస్ ఇంకా నిజమైన వ్యక్తుల కోసం ఓపెన్ కాలేదు: +00 ఫోన్ నంబర్, example.test ఇ-మెయిల్ వాడండి.",
-  "hi": "यह वर्कस्पेस अभी असली लोगों के लिए खुला नहीं है: +00 फ़ोन नंबर और example.test ई-मेल इस्तेमाल करें।",
-  "kn": "ಈ ವರ್ಕ್‌ಸ್ಪೇಸ್ ಇನ್ನೂ ನಿಜವಾದ ಜನರಿಗೆ ಓಪನ್ ಆಗಿಲ್ಲ: +00 ಫೋನ್ ನಂಬರ್ ಮತ್ತು example.test ಇ-ಮೇಲ್ ಬಳಸಿ.",
+  "en": "This workspace is not open for real people yet: use a +00 phone number and an example.test e-mail, or the Owner opens it in Leads, Add one person.",
+  "te": "ఈ వర్క్‌స్పేస్ ఇంకా నిజమైన వ్యక్తుల కోసం ఓపెన్ కాలేదు: +00 ఫోన్ నంబర్, example.test ఇ-మెయిల్ వాడండి, లేదా ఓనర్ Leads లో Add one person దగ్గర ఓపెన్ చేస్తారు.",
+  "hi": "यह वर्कस्पेस अभी असली लोगों के लिए खुला नहीं है: +00 फ़ोन नंबर और example.test ई-मेल इस्तेमाल करें, या ओनर इसे लीड्स में 'एक व्यक्ति जोड़ें' पर खोलता है।",
+  "kn": "ಈ ವರ್ಕ್‌ಸ್ಪೇಸ್ ಇನ್ನೂ ನಿಜವಾದ ಜನರಿಗೆ ಓಪನ್ ಆಗಿಲ್ಲ: +00 ಫೋನ್ ನಂಬರ್ ಮತ್ತು example.test ಇ-ಮೇಲ್ ಬಳಸಿ, ಅಥವಾ ಓನರ್ ಇದನ್ನು ಲೀಡ್ಸ್‌ನಲ್ಲಿ 'ಒಬ್ಬ ವ್ಯಕ್ತಿಯನ್ನು ಸೇರಿಸಿ' ಕಡೆ ತೆರೆಯುತ್ತಾರೆ.",
   "status": {
    "te": "reviewed",
    "hi": "draft",
@@ -165558,6 +165646,39 @@
    "kn": "draft"
   }
  },
+ "door.note.title": {
+  "en": "Test people only for now.",
+  "te": "ఇప్పుడు test people మాత్రమే.",
+  "hi": "अभी सिर्फ़ टेस्ट वाले लोग।",
+  "kn": "ಸದ್ಯಕ್ಕೆ ಟೆಸ್ಟ್ ಜನರು ಮಾತ್ರ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "door.note.body": {
+  "en": "Real customers' numbers, e-mails and WhatsApp messages are ignored until you open this workspace for them. It takes four ticks.",
+  "te": "మీరు ఈ workspace ని నిజమైన customers కోసం ఓపెన్ చేసే వరకు, వాళ్ల నంబర్లు, ఈమెయిల్స్, WhatsApp మెసేజ్‌లు తీసుకోదు. నాలుగు టిక్‌లు చాలు.",
+  "hi": "जब तक आप इस वर्कस्पेस को असली ग्राहकों के लिए नहीं खोलते, उनके नंबर, ईमेल और WhatsApp मैसेज नहीं लिए जाते। बस चार टिक लगाने हैं।",
+  "kn": "ನೀವು ಈ ವರ್ಕ್‌ಸ್ಪೇಸ್ ಅನ್ನು ನಿಜವಾದ ಗ್ರಾಹಕರಿಗಾಗಿ ತೆರೆಯುವವರೆಗೆ, ಅವರ ನಂಬರ್ಸ್, ಇಮೇಲ್ಸ್ ಮತ್ತು ವಾಟ್ಸಾಪ್ ಮೆಸೇಜಸ್ ಸ್ವೀಕರಿಸುವುದಿಲ್ಲ. ನಾಲ್ಕು ಟಿಕ್ಸ್ ಸಾಕು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "door.note.link": {
+  "en": "Open it for my real customers",
+  "te": "నా నిజమైన customers కోసం ఓపెన్ చేయండి",
+  "hi": "इसे मेरे असली ग्राहकों के लिए खोलें",
+  "kn": "ನನ್ನ ನಿಜವಾದ ಗ್ರಾಹಕರಿಗಾಗಿ ತೆರೆಯಿರಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "ask.err.payer": {
   "en": "Your assistant needs a short rest today. Your balance is safe; we have been told and will raise your limit.",
   "te": "ఈరోజు మీ assistant కి కొంచెం రెస్ట్ కావాలి. మీ బ్యాలెన్స్ సురక్షితంగా ఉంది; మాకు తెలిసింది, మీ లిమిట్ పెంచుతాం.",
@@ -165845,10 +165966,10 @@
   }
  },
  "phone.none.title": {
-  "en": "No number yet",
-  "te": "ఇంకా నంబర్ లేదు",
-  "hi": "अभी कोई नंबर नहीं",
-  "kn": "ಇನ್ನೂ ನಂಬರ್ ಇಲ್ಲ",
+  "en": "No number for calls yet",
+  "te": "కాల్స్ కోసం ఇంకా నంబర్ లేదు",
+  "hi": "कॉल्स के लिए अभी कोई नंबर नहीं",
+  "kn": "ಕಾಲ್ಸ್‌ಗಾಗಿ ಇನ್ನೂ ನಂಬರ್ ಇಲ್ಲ",
   "status": {
    "te": "reviewed",
    "hi": "draft",

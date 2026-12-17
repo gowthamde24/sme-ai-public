@@ -873,6 +873,17 @@
    "kn": "reviewed"
   }
  },
+ "su.sub.nophone": {
+  "en": "One thing before your business is made: you agree to our terms.",
+  "te": "మీ బిజినెస్ తయారు చేసే ముందు ఒకటే పని: మా టర్మ్స్‌కి అంగీకరించాలి.",
+  "hi": "आपका बिज़नेस बनाने से पहले एक काम: हमारी शर्तें मानें।",
+  "kn": "ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಮಾಡುವ ಮೊದಲು ಒಂದೇ ಕೆಲಸ: ನಮ್ಮ ಟರ್ಮ್ಸ್‌ಗೆ ನೀವು ಒಪ್ಪಬೇಕು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "su.terms": {
   "en": "I agree to the Terms of Use (version {v}).",
   "te": "నేను టర్మ్స్ ఆఫ్ యూజ్ (వెర్షన్ {v})కి అంగీకరిస్తున్నాను.",

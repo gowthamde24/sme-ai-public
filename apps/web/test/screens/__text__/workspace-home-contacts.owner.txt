@@ -1,6 +1,6 @@
 # Customers
 The records of Demo Silks (synthetic), as saved.
-{role=note} Synthetic data only. This workspace does not accept real contact details yet. Use an e-mail address on a reserved domain (such as example.test ) and a phone number that starts with +00 . Our team opens this once the privacy checks are done.
+{role=note} Made-up test people only. Until the Owner opens this workspace for real customers, it takes only made-up people: an e-mail address on a reserved domain (such as example.test ) and a phone number that starts with +00 . The Owner opens it in Leads, Add one person, by ticking four statements.
 {label="Records"} [Companies](/app/tenants/22222222-2222-2222-2222-222222222222?tab=companies) [Contacts](/app/tenants/22222222-2222-2222-2222-222222222222?tab=contacts current=page) [Products](/app/tenants/22222222-2222-2222-2222-222222222222?tab=products) [Leads](/app/tenants/22222222-2222-2222-2222-222222222222?tab=leads) [Opportunities](/app/tenants/22222222-2222-2222-2222-222222222222?tab=opportunities)
 {label="Add a company"} [Add a customer](/app/tenants/22222222-2222-2222-2222-222222222222/customers/new)
 [button type=button: Add a company]

@@ -3,14 +3,13 @@ import { redirect } from "next/navigation";
 import type { ComponentType } from "react";
 
 import { PartProblem } from "@/components/v2/app/cc/PartProblem";
-import { SecondStepNotice } from "@/components/v2/app/security/SecondStepNotice";
+import { doorNote } from "@/components/v2/app/door/DoorNote";
 import type { ConnectWhatsapp } from "@/components/v2/app/whatsapp/ConnectWhatsapp";
 import { appT } from "@/i18n/app";
 import { wordsFor } from "@/i18n/app-words";
 import type { Lang } from "@/i18n/lang";
 import { ApiAuthError } from "@/lib/api/client";
 import { escalate } from "@/lib/api/failure";
-import { getAccountSecurity } from "@/lib/api/pack";
 import { settle } from "@/lib/api/part";
 import { getConnectConfig, getWhatsappAccount } from "@/lib/api/whatsapp";
 import { sendOnRequestScreens, waProviderScreens } from "@/lib/screens/flag";
@@ -23,9 +22,11 @@ import { activateWhatsappAction, connectWithFacebookAction, disableWhatsappActio
  */
 export async function whatsappContent({ tenantId, token, role, lang, Form }: { tenantId: string; token: string; role: string; lang: Lang; Form: ComponentType<React.ComponentProps<typeof ConnectWhatsapp>> }) {
   const t = appT(lang);
-  let account, security, config;
+  let account, config, door;
   try {
-    [account, security, config] = await Promise.all([settle(() => getWhatsappAccount(token, tenantId)), getAccountSecurity(token).catch(() => null), role === "owner" ? getConnectConfig(token, tenantId) : Promise.resolve(null)]);
+    // the real-data door's one line (the Owner only): a new workspace ignores real customers' WhatsApp messages until its Owner opens it (the owner's own test, 17 Dec 2026)
+    // (no "needs your second step first" line any more: the API asks for the second code only from people who turned it on, and the sign-in asks them; audit, 17 Dec 2026)
+    [account, config, door] = await Promise.all([settle(() => getWhatsappAccount(token, tenantId)), role === "owner" ? getConnectConfig(token, tenantId) : Promise.resolve(null), doorNote({ token, tenantId, role, lang })]);
   } catch (error) {
     if (error instanceof ApiAuthError) redirect("/login");
     escalate(error);
@@ -34,7 +35,7 @@ export async function whatsappContent({ tenantId, token, role, lang, Form }: { t
   const words = wordsFor(lang, ["wa.", "apierr.", "problem.", "today.lang."], ["dta.btn.working"]);
   return (
     <>
-      {security?.level === "aal1" && security.neededFor.includes("whatsapp_connect") && role === "owner" ? <SecondStepNotice message={t("sec.notice.whatsapp")} t={t} /> : null}
+      {door}
       {account.ok ? (
         <Form
           words={words}

@@ -29,24 +29,24 @@ function draw(o: Overview, actions: Partial<LineActions> = {}, owner = true) {
   return { ...view, actions: all };
 }
 
-describe("Add a line (EXTRA_LINES on)", () => {
+describe("Add one more line (EXTRA_LINES on)", () => {
   it("is a button, not a mail to us; the price is plain text first, then one confirm; no card, no sentence with blanks", () => {
     const { container } = draw(overview());
-    expect(screen.queryByRole("link", { name: "Add a line" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Add a line" }));
-    const group = screen.getByRole("group", { name: "Add a line" });
+    expect(screen.queryByRole("link", { name: "Add one more line" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Add one more line" }));
+    const group = screen.getByRole("group", { name: "Add one more line" });
     expect(within(group).getByText("₹149 a month for each extra line.")).toBeInTheDocument();
     expect(within(group).getByText(/Taken from your credits each month\. GST was already added/)).toBeInTheDocument();
     expect(within(group).getByRole("button", { name: "Add the line" })).toBeInTheDocument();
     expect(group.className).not.toMatch(/rounded|shadow|bg-/);
     expectNoSentenceForm(container);
     fireEvent.click(within(group).getByRole("button", { name: "Not now" }));
-    expect(screen.queryByRole("group", { name: "Add a line" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Add one more line" })).toBeNull();
   });
   it("confirming asks for the line once, says it is done and refreshes the page", async () => {
     const add = vi.fn(async (_key: string): Promise<LineResult> => OK);
     draw(overview(), { add });
-    fireEvent.click(screen.getByRole("button", { name: "Add a line" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add one more line" }));
     fireEvent.click(screen.getByRole("button", { name: "Add the line" }));
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Done. One more call can run at a time."));
     expect(add).toHaveBeenCalledTimes(1);
@@ -56,7 +56,7 @@ describe("Add a line (EXTRA_LINES on)", () => {
   it("a press that failed and is pressed again keeps its key: one line, one charge", async () => {
     const add = vi.fn<(key: string) => Promise<LineResult>>().mockResolvedValueOnce({ ok: false, error: "down" }).mockResolvedValueOnce(OK);
     draw(overview(), { add });
-    fireEvent.click(screen.getByRole("button", { name: "Add a line" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add one more line" }));
     fireEvent.click(screen.getByRole("button", { name: "Add the line" }));
     await screen.findByRole("alert");
     fireEvent.click(screen.getByRole("button", { name: "Add the line" }));
@@ -65,7 +65,7 @@ describe("Add a line (EXTRA_LINES on)", () => {
   });
   it("without enough credits: one plain sentence and a link to add credits; nothing says how much is missing", async () => {
     draw(overview(), { add: vi.fn(async () => ({ ok: false, error: "unavailable", reason: "not_enough_credits" }) as LineResult) });
-    fireEvent.click(screen.getByRole("button", { name: "Add a line" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add one more line" }));
     fireEvent.click(screen.getByRole("button", { name: "Add the line" }));
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("There are not enough credits for a line.");
@@ -80,22 +80,21 @@ describe("Add a line (EXTRA_LINES on)", () => {
     [{ ok: false, error: "step_up" }, "Sign in again with your second code"],
   ])("a refusal (%#) is said in plain words", async (result, sentence) => {
     draw(overview(), { add: vi.fn(async () => result as LineResult) });
-    fireEvent.click(screen.getByRole("button", { name: "Add a line" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add one more line" }));
     fireEvent.click(screen.getByRole("button", { name: "Add the line" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(sentence);
   });
   it("is for the Owner only, and not offered when no more can be added", () => {
     draw(overview(), {}, false);
-    expect(screen.queryByRole("button", { name: "Add a line" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add one more line" })).toBeNull();
     cleanup();
     draw(overview({ canAdd: false, total: 20, cap: 20 }));
-    expect(screen.queryByRole("button", { name: "Add a line" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add one more line" })).toBeNull();
     expect(screen.getByText(/most lines a workspace can have/)).toBeInTheDocument();
   });
-  it("without the switch the card is as it was: a mail to us, no price", () => {
+  it("without the switch the card is a mail to us, with the price of one more line", () => {
     const { container } = render(<CallsAtOnce words={W} lines={MOCK_LINES} owner />);
-    expect(screen.getByRole("link", { name: "Add a line" }).getAttribute("href")).toMatch(/^mailto:/);
-    expect(container.textContent).not.toMatch(/₹/);
+    expect(screen.getByRole("link", { name: "Add one more line (₹149 a month)" }).getAttribute("href")).toMatch(/^mailto:/); // the mail to us now says the price of a line (owner, 17 Dec 2026: PLAN_FACTS.extraLine)
   });
 });
 

@@ -47,7 +47,7 @@ describe("Get a phone number: four steps in one page", () => {
     expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
     // the workspace's first number comes with the plan: no price is invented for it
     expect(container.textContent).not.toMatch(/₹|Rs\.?\s?\d|per month/i);
-    expect(screen.getAllByText("Mobile · Included in your plan")).toHaveLength(2);
+    expect(screen.getAllByText("Mobile · monthly rent from your credits")).toHaveLength(2);
     expectNoSentenceForm(container);
   });
 

@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 
 import { todayChips, type ChipKey } from "@/components/v2/app/today/ask/ask-chips";
 import { TodayView } from "@/components/v2/app/today/TodayView";
+import { doorNote } from "@/components/v2/app/door/DoorNote";
 import type { TodayActions } from "@/components/v2/app/today/actions-types";
 import type { Role, T } from "@/components/v2/app/today/types";
 import { appDict, appT } from "@/i18n/app";
@@ -121,6 +122,7 @@ export async function TodayScreen({ briefing: briefingGiven, accessToken, userId
   const topupsAsked = early(manages ? topupsToday({ token: accessToken, tenantId, lang, owner: role === "owner" }) : Promise.resolve(null));
   const demoAsked = early(readIsDemo(accessToken, tenantId, shop));
   const offersAsked = early(readOffersWaiting(accessToken, tenantId, role, base)); // the Owner's "offers waiting for your approval" line (OFFER_SCREENS); nothing for anyone else
+  const doorAsked = early(doorNote({ token: accessToken, tenantId, role, lang })); // the real-data door's one line (the Owner only, while the workspace takes only made-up test people)
   // the setup checklist's facts: started with the other reads, drawn under the cards AFTER the first paint (activation-intro.tsx); the steps the person put away from Today (a cookie of this browser) are not drawn, they stay in Settings
   const activationAsked = early(ownSteps && pack ? readActivation(accessToken, tenantId, pack, t, leadSteps).then(async (a) => withoutHidden(a, await readHidden(tenantId))).catch((): Activation | null => null) : Promise.resolve<Activation | null>(null));
   try {
@@ -164,7 +166,7 @@ export async function TodayScreen({ briefing: briefingGiven, accessToken, userId
   // the daily stand-up (job ai-team-v2): Owner and Admin, with My AI team v2 on; one that cannot be read is simply not drawn
   // the design system v6 (DESIGN_V6) has its own band for Owner, Admin and Sales and is drawn in parts (today-stream.tsx, above); the older looks, and a Viewer (who has no assistant to command), get Today as it was
   const v6: V6In | null = null;
-  const [standup, topups, demo, offersWaiting] = await Promise.all([standupAsked, topupsAsked, demoAsked, offersAsked]);
+  const [standup, topups, demo, offersWaiting, door] = await Promise.all([standupAsked, topupsAsked, demoAsked, offersAsked, doorAsked]);
   const offers = offersWaiting ? { line: offersWaiting.count === 1 ? t("today.offers.one") : t("today.offers.other", { n: offersWaiting.count }), open: t("today.offers.open"), href: offersWaiting.href } : null;
   // app v4 (APP_V4): the hero above the composer (part 2), from the real data read above (the design system v6 has its own band instead)
   const hero = appV4() && !v6 ? await todayHero({ token: accessToken, tenantId, lang, data, totals, role }) : null;
@@ -182,6 +184,7 @@ export async function TodayScreen({ briefing: briefingGiven, accessToken, userId
   return (
     <main className={v6 ? pageMainToday : pageMain} lang={lang}>
       {topups}
+      {door}
       {setup && !v6 ? (
         <SetupGate tenantId={tenantId} base={`/app/tenants/${tenantId}`} lang={lang} facts={setup} words={setupWords(lang)} actions={setupActions} slim={appV4()}>
           {view}

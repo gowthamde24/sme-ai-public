@@ -4,7 +4,7 @@ Not live What your assistant knows, how it sounds and its rules. Everything alre
 ## Go live
 Not answering customers now. Practise first, or go live with the defaults. What is needed
 - ✓ Your business name Done
-- ✓ A connected phone number Done
+- ✓ A phone number for calls Done
 Only these two are needed. Everything else has a working default. Still on defaults
 - [Knowledge](/app/tenants/22222222-2222-2222-2222-222222222222/ai-team/training?section=knowledge)
 - [Voice & tone](/app/tenants/22222222-2222-2222-2222-222222222222/ai-team/training?section=voice)
