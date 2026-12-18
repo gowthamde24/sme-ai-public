@@ -175,6 +175,7 @@ export function streamedToday(i: StreamIn): ReactElement {
           mockLive={b.mockLive}
           demoCall={b.demoCall}
           liveCalls={b.liveCalls}
+          answer={b.answer}
           chip={b.chip}
           words={b.words}
           askWords={askWords}
