@@ -363,6 +363,7 @@ export const API_ERROR_CODES = [
   "notifications_unavailable",
   "notify_out_unavailable",
   "number_not_available",
+  "number_not_found",
   "number_on_dnd",
   "number_provider_unavailable",
   "numbers_unavailable",
