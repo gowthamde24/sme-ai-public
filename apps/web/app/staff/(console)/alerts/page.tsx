@@ -7,7 +7,7 @@ import { SystemHealth } from "@/components/v2/app/staff/OverviewParts";
 import { InlineScreen } from "@/components/v2/app/staff/PlainScreens";
 import { Topbar } from "@/components/v2/app/staff/Topbar";
 import { loadStaff } from "@/lib/staff/load";
-import { ALERT_ACK, ALERT_READ, HOOKS_READ, readAlerts, readHookFailures } from "@/lib/staff/ops-source";
+import { ALERT_READ, HOOKS_READ, readAlerts, readHookFailures } from "@/lib/staff/ops-source";
 import { OPS } from "@/lib/staff/ops-words";
 import { TEXT } from "@/lib/staff/words";
 
@@ -16,13 +16,12 @@ export const dynamic = "force-dynamic";
 
 const day = (iso: string) => new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
 
-/** Staff console, "Alerts" (planner's P0, 13 Dec 2026): the system checks of the Overview, the API's alerts with Acknowledge (a plain form, no script), and the businesses whose webhooks keep failing. Owner, Support and Finance open it (the database's alert list); Acknowledge is for the Owner and Finance only (admin_alert_ack), the failing webhooks for the Owner and Support only (18 Dec 2026). */
+/** Staff console, "Alerts" (planner's P0, 13 Dec 2026): the system checks of the Overview, the API's alerts with Acknowledge (a plain form, no script), and the businesses whose webhooks keep failing. Owner, Support and Finance open it and acknowledge (admin_alert_ack with C1's migration 998390, which must be live before this web); the failing webhooks are for the Owner and Support only (18 Dec 2026). */
 export default async function AlertsPage({ searchParams }: PageProps<"/staff/alerts">) {
   const state = await loadStaff();
   if (!state.ok) return null; // the layout drew the reason
   const { overview, keep } = state.data;
   if (!ALERT_READ.includes(overview.role)) return <InlineScreen title={TEXT.noAccessTitle} body={TEXT.noAccessBody} keep={keep} />;
-  const canAck = ALERT_ACK.includes(overview.role);
   const seesHooks = HOOKS_READ.includes(overview.role);
   const q = await searchParams;
   const all = q.all === "1";
@@ -59,8 +58,6 @@ export default async function AlertsPage({ searchParams }: PageProps<"/staff/ale
                     <span className={`sc-pill ${a.severity === "over" ? "bad" : "warn"}`}>{a.severity === "over" ? OPS.over : OPS.warn}</span>
                     {a.acknowledged ? (
                       <span className="sc-pill">{OPS.acked}</span>
-                    ) : !canAck ? (
-                      <small className="sc-mut" data-part="ack-not-yours">{OPS.ackNotYours}</small>
                     ) : (
                       <form action={ackAlertAction.bind(null, a.id, role)}>
                         <button type="submit" className="sc-btn" data-part="ack">{OPS.ack}</button>
