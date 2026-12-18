@@ -23,7 +23,7 @@ PAGE = 20
 
 
 class PickerBlocked(RepositoryError):
-    """The picker will not do this now. `reason` is a closed word: not_on_plan, already_has_number, paused, daily_limit, number_taken, wallet_low, unavailable."""
+    """The picker will not do this now. `reason` is a closed word: not_on_plan (the workspace's number limit), paused, daily_limit, number_taken, credits_needed, wallet_low, unavailable."""
 
     reason = "unavailable"
 
@@ -53,6 +53,10 @@ class NumberTaken(PickerBlocked):
     reason = "number_taken"
 
 
+class CreditsNeeded(PickerBlocked):
+    reason = "credits_needed"
+
+
 class NumberRepository(Protocol):
     def check(self, token: str, tenant_id: uuid.UUID) -> str | None: ...
     def begin(self, token: str, tenant_id: uuid.UUID, number: str, kind: str) -> uuid.UUID: ...
@@ -68,7 +72,7 @@ class PostgrestNumberRepository:
     def __init__(self, rest_url: str, anon_key: str, *, client: Any = None, server_token: Callable[[], str] | None = None, from_request: bool = False) -> None:
         self._server_token = server_token
         self._from_request = from_request
-        self._rpc = RpcClient(rest_url, anon_key, {"SM931": NotOnPlan, "SM932": AlreadyHasNumber, "SM933": Paused, "SM934": DailyLimit, "SM935": NumberTaken}, client=client)
+        self._rpc = RpcClient(rest_url, anon_key, {"SM931": NotOnPlan, "SM932": AlreadyHasNumber, "SM933": Paused, "SM934": DailyLimit, "SM935": NumberTaken, "SM936": CreditsNeeded}, client=client)
 
     def check(self, token: str, tenant_id: uuid.UUID) -> str | None:
         out = self._rpc.call(token, "number_claim_check", {"p_tenant_id": str(tenant_id)})
@@ -116,7 +120,7 @@ def list_numbers(repo: NumberRepository, kyc: Any, token: str, tenant_id: uuid.U
         pending = kyc is not None and not kyc.verified(token, tenant_id) and kyc.has_client(token, tenant_id)
     except Forbidden:   # only an Owner or Admin may read the business's verification (business_client_get): a Sales or Viewer member still sees the numbers, with the state the database holds
         pending = False
-    return [{"id": r.get("id"), "number": r["number"], "display": display(str(r["number"])), "type": r.get("kind") or "mobile", "state": "kyc_pending" if pending else r.get("state"), "ready_hint": r.get("ready_hint"), "label": r.get("label")} for r in rows]
+    return [{"id": r.get("id"), "number": r["number"], "display": display(str(r["number"])), "type": r.get("kind") or "mobile", "state": "kyc_pending" if pending else r.get("state"), "ready_hint": r.get("ready_hint"), "monthly_price_paise": r.get("monthly_price_paise"), "paid_until": r.get("paid_until"), "label": r.get("label")} for r in rows]
 
 
 class NumberListing:
@@ -151,7 +155,7 @@ class Claimed:
     number: str
     display: str
     type: str
-    state: str   # "ready" (set up and attached, calls OFF) or "getting_ready" (bought; the team is finishing the set-up)
+    state: str   # "getting_ready" (bought and set up; the phone network is switching it on, a working call makes it ready) or "kyc_pending"
 
 
 class NumberService:
@@ -219,7 +223,7 @@ class NumberService:
             self._kyc.reserve_applied(token, tenant_id)   # the first month held at the calling-account step is now the number fee
         if bought.complete:
             self._repo.attach(token, claim_id)
-            return Claimed(bought.number, display(bought.number), kind, "kyc_pending" if pending else "ready")
+            return Claimed(bought.number, display(bought.number), kind, "kyc_pending" if pending else "getting_ready")   # "ready" only after a working call proves the number (numbers_list says so)
         if pending and bought.kyc_refused:   # paid, but VoiceLink wants the client's KYC before it maps the number: the number is ours; the team finishes the set-up once the business is verified
             self._tell("Number picker: a number was bought for a business whose KYC is not complete and VoiceLink would not map it yet. Map it to the client and point it at the bot after approval.")
             return Claimed(bought.number, display(bought.number), kind, "kyc_pending")

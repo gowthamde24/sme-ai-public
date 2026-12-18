@@ -117,7 +117,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `correction_invalid` | 422 | telephony |  |  | A note can't hold a phone number or an e-mail address. |
 | `credentials_invalid` | 422 | crm_push |  |  | Fill in every key. A key has no spaces. |
 | `credit_note_too_large` | 422 | admin |  |  | That is more than is left on this invoice after its earlier credit notes. |
-| `credits_needed` | 402 | business_kyc |  | balance_paise, needed_paise, needed_text | (the sentence varies: show `message`) |
+| `credits_needed` | 402 | business_kyc, numbers |  | balance_paise, fields, needed, needed_paise, needed_text, reason | (the sentence varies: show `message`) |
 | `crm_push_unavailable` | 503 | crm_push | yes |  | (the sentence varies: show `message`) |
 | `custom_field_limit` | 409 | main |  |  | This business has the most fields it can have for that. |
 | `custom_fields_unavailable` | 503 | customfields |  |  | Custom fields are not available on this system. |
