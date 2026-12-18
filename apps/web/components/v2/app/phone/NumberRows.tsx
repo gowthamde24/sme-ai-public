@@ -36,10 +36,17 @@ export function NumberRows({ words, numbers, addHref, locale, fallbackPrice }: {
               <p className="m-0 mt-1 text-[15px] text-ink" data-part="row-state">
                 {t(stateKey as "phn.calls.on")}
               </p>
-              <p className="m-0 mt-1 text-[15px] text-muted" data-part="row-rent">
-                {t("nrow.price", { price })}
-                {n.paidUntil ? ` · ${t("nrow.renews", { date: day(n.paidUntil, locale) })}` : ""}
-              </p>
+              {/* a number Stack19 stopped renewing (C1's PR-3) is not charged again: no "a month from your credits", no "Renews on"; it says until when it stays on */}
+              {n.renews === false ? (
+                <p className="m-0 mt-1 text-[15px] text-ink" data-part="row-renew-stopped">
+                  {n.paidUntil ? t("nrow.renew_stopped", { date: day(n.paidUntil, locale) }) : t("nrow.renew_stopped.short")}
+                </p>
+              ) : (
+                <p className="m-0 mt-1 text-[15px] text-muted" data-part="row-rent">
+                  {t("nrow.price", { price })}
+                  {n.paidUntil ? ` · ${t("nrow.renews", { date: day(n.paidUntil, locale) })}` : ""}
+                </p>
+              )}
             </li>
           );
         })}

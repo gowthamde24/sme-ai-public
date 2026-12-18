@@ -24,6 +24,17 @@ describe("Your numbers: one row per number (C1's PR 1b, 18 Dec 2026)", () => {
     expect(container.querySelector('[data-part="add-number"]')?.getAttribute("href")).toBe("/p?add=1");
   });
 
+  it("a number Stack19 stopped renewing says until when it stays on, and never 'a month from your credits' or 'Renews on' (C1's PR-3)", () => {
+    const { container } = render(
+      <NumberRows words={words} locale="en-IN" fallbackPrice="₹499" addHref={null} numbers={[row("+919429492465", { monthlyPricePaise: 49900, paidUntil: "2027-01-18T00:00:00+05:30", renews: false }), row("+919429492466", { renews: false })]} />,
+    );
+    const rows = [...container.querySelectorAll("li")];
+    expect(rows[0].querySelector('[data-part="row-renew-stopped"]')?.textContent).toBe("Renewal stopped. It stays on until 18 January 2027 and is not charged again.");
+    expect(rows[0].querySelector('[data-part="row-rent"]')).toBeNull();
+    expect(rows[0].textContent).not.toMatch(/Renews on|a month from your credits/);
+    expect(rows[1].querySelector('[data-part="row-renew-stopped"]')?.textContent).toBe("Renewal stopped. It is not charged again.");
+  });
+
   it("never says ready for a number that is getting ready", () => {
     const { container } = render(<NumberRows words={words} locale="en-IN" fallbackPrice="₹499" addHref={null} numbers={[row("+919429492465", { state: "getting_ready" })]} />);
     expect(container.textContent).not.toMatch(/is ready|Your assistant answers/);

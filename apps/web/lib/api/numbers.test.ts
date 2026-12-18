@@ -78,3 +78,18 @@ describe("Each number's rent and paid-until day (C1's PR 1b)", () => {
     expect(n).not.toHaveProperty("paidUntil");
   });
 });
+
+describe("A number Stack19 stopped renewing (C1's PR-3, 18 Dec 2026)", () => {
+  const row = (over: Record<string, unknown>) => ({ id: null, number: "+919876543210", display: "x", type: "mobile", state: "calls_on", label: null, paid_until: "2027-01-18T00:00:00+05:30", ...over });
+
+  it("renews: false, or the hint renewal_stopped, reads as stopped; the number stays on the page with its state", () => {
+    expect(parseOwnList({ numbers: [row({ renews: false })] })[0]).toMatchObject({ renews: false, state: "calls_on", paidUntil: "2027-01-18T00:00:00+05:30" });
+    expect(parseOwnList({ numbers: [row({ ready_hint: "renewal_stopped" })] })[0]).toMatchObject({ renews: false, state: "calls_on" });
+    // a getting-ready number with the new hint: still getting ready (no hint words we do not know), and stopped
+    expect(parseOwnList({ numbers: [row({ state: "getting_ready", ready_hint: "renewal_stopped" })] })[0]).toMatchObject({ state: "getting_ready", readyHint: null, renews: false });
+  });
+
+  it("only an explicit stop counts: true, absent or an odd value renews as before (no renews key)", () => {
+    for (const over of [{ renews: true }, {}, { renews: "no" }, { renews: null }]) expect(parseOwnList({ numbers: [row(over)] })[0]).not.toHaveProperty("renews");
+  });
+});

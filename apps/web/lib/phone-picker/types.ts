@@ -35,6 +35,8 @@ export type OwnNumber = PickNumber & {
   monthlyPricePaise?: number | null;
   /** C1's PR 1b: paid until (ISO time), filled by the monthly rent job; null = not known yet, so no "renews on" line */
   paidUntil?: string | null;
+  /** false = Stack19 stopped renewing this number (C1's PR-3, `renews: false`, or the hint `renewal_stopped`): it stays on until `paidUntil` and is not charged again. Absent = renews (an older API says nothing). */
+  renews?: boolean;
 };
 
 /** Why a move did not happen: closed words, drawn in plain language by the screen (never the server's own text). `credits`: a further number's first month is taken from the credits and there are too few (C1's 402 `credits_needed`). */
