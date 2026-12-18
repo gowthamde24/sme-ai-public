@@ -41,6 +41,8 @@ class NumberOut(BaseModel):
     display: str
     type: str
     state: str | None = None
+    monthly_price_paise: int | None = None   # what the number costs a month before GST (Rs 499 = 49900), from the credits
+    paid_until: str | None = None   # until when the rent is paid (set by the monthly rent job once NUMBER_RENT is on), else null
     ready_hint: str | None = None   # why a number is not ready yet: activation_pending (bought, the phone network is switching it on), setting_up, we_are_on_it (the team is looking at it)
     label: str | None = None
 
