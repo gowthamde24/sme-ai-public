@@ -86,6 +86,10 @@ export type ControlRequest =
   | { kind: "staff_invite"; email: string; name: string; role: (typeof INVITE_ROLES)[number] }
   | { kind: "staff_remove"; staffId: string }
   | { kind: "number_rent"; on: boolean }
+  /** the number picker for the whole platform and its daily cap (C1's PR-2: was SQL only); confirm PICKER */
+  | { kind: "picker"; enabled: boolean; dailyCap: number }
+  /** ALL WhatsApp sending (C1's PR-2: was SQL only); confirm WHATSAPP-OFF to stop, WHATSAPP-ON to start again */
+  | { kind: "outbox"; enabled: boolean }
   /** the number tools (C1's #1574 + PR-5): by row id; ready = the staff Owner and READY, the others owner and support */
   | { kind: "number_state"; tenantId: string; id: string; state: "needs_team" | "retry" | "ready" }
   | { kind: "number_renewal"; tenantId: string; id: string; renew: boolean }
@@ -138,6 +142,12 @@ export async function apiControl(token: string, r: ControlRequest, reason: Reaso
       return { controls: null };
     case "number_rent":
       await post(token, "/v1/admin/settings/number-rent", body(reason, { on: r.on }));
+      return { controls: null };
+    case "picker":
+      await post(token, "/v1/admin/settings/picker", body(reason, { enabled: r.enabled, daily_cap: r.dailyCap }));
+      return { controls: null };
+    case "outbox":
+      await post(token, "/v1/admin/settings/whatsapp-outbox", body(reason, { enabled: r.enabled }));
       return { controls: null };
     case "number_state":
       await post(token, `${b(r.tenantId)}/numbers/state`, body(reason, { id: r.id, state: r.state }));
@@ -198,6 +208,9 @@ export function sampleControl(r: ControlRequest, reason: Reason, role: string, b
   if (r.kind === "reset_two_step") need("RESET");
   if (r.kind === "early_delete") need("DELETE");
   if (r.kind === "number_rent") need("RENT");
+  if (r.kind === "picker") need("PICKER");
+  if (r.kind === "outbox") need(r.enabled ? "WHATSAPP-ON" : "WHATSAPP-OFF");
+  if (r.kind === "picker" && (!Number.isInteger(r.dailyCap) || r.dailyCap < 1 || r.dailyCap > 50)) refuse(422, "validation_error");
   if (r.kind === "number_state" && r.state === "ready") need("READY");
   if (r.kind === "number_renewal") need(r.renew ? "RENEW" : "STOP");
   if (r.kind === "real_data" && r.on && (!r.refs || !Object.values(r.refs).every((v) => REF.test(v)))) refuse(422, "validation_error");

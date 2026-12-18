@@ -18,7 +18,7 @@ const numOrNull = (v: string): number | null | "bad" => {
   return /^\d{1,7}$/.test(t) ? Number(t) : "bad";
 };
 
-export function ControlDialog({ title, intro, request, confirm, fields = null, limitsNow, reasoned = true, minWords = 3, danger, onClose }: ControlButtonProps & { onClose: () => void }) {
+export function ControlDialog({ title, intro, request, confirm, fields = null, limitsNow, capNow, reasoned = true, minWords = 3, danger, onClose }: ControlButtonProps & { onClose: () => void }) {
   const id = useId();
   const router = useRouter();
   const [code, setCode] = useState("");
@@ -27,6 +27,7 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
   const [lim, setLim] = useState({ callMinutes: limitsNow?.callMinutes?.toString() ?? "", lines: limitsNow?.lines?.toString() ?? "", leadFinderPerMonth: limitsNow?.leadFinderPerMonth?.toString() ?? "" });
   const [refs, setRefs] = useState({ erasure: "", hosting: "", dpdpReview: "", restoreDrill: "" });
   const [invite, setInvite] = useState({ email: "", name: "", role: "support" as string });
+  const [cap, setCap] = useState(capNow?.toString() ?? "");
   const [step, setStep] = useState<"form" | "done">("form");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -57,6 +58,11 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
     if (fields === "refs") {
       if (!Object.values(refs).every((v) => REF.test(v.trim()))) return CTL.fail.invalid!;
       return { ...request, refs: Object.fromEntries(Object.entries(refs).map(([k, v]) => [k, v.trim()])) };
+    }
+    if (fields === "cap") {
+      const n = numOrNull(cap);
+      if (typeof n !== "number" || n < 1 || n > 50) return CTL.capHint;
+      return { ...request, dailyCap: n };
     }
     if (fields === "invite") {
       if (!/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(invite.email.trim()) || invite.name.trim() === "") return CTL.fail.invalid!;
@@ -107,6 +113,12 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
                 <label className="sc-field">{CTL.callMinutes("month")}<input className="sc-input" inputMode="numeric" value={lim.callMinutes} onChange={edit(setLim, "callMinutes")} /></label>
                 <label className="sc-field">{CTL.lines}<input className="sc-input" inputMode="numeric" value={lim.lines} onChange={edit(setLim, "lines")} /></label>
                 <label className="sc-field">{CTL.leadFinder}<input className="sc-input" inputMode="numeric" value={lim.leadFinderPerMonth} onChange={edit(setLim, "leadFinderPerMonth")} /></label>
+              </>
+            ) : null}
+            {fields === "cap" ? (
+              <>
+                <label className="sc-field">{CTL.capLabel}<input className="sc-input" inputMode="numeric" value={cap} onChange={(e) => { setCap(e.target.value); setError(null); }} data-part="cap" /></label>
+                <p className="sc-hint">{CTL.capHint}</p>
               </>
             ) : null}
             {fields === "refs" ? (
