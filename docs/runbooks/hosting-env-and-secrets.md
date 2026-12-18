@@ -421,6 +421,12 @@ Change only when the published terms or privacy notice change.
 | `SMS_PROVIDER` | plain | api | `off` (default). `fake` (local runs and tests only): a text message is recorded, nothing is sent. No real SMS gateway is built (sign-up codes go by WhatsApp). |
 | `VOICELINK_CHANNEL_BUY_MAX_INR` | plain | api | `200` (default). A hard cap in rupees on one channel purchase from VoiceLink (the guarded buy of a line, `VOICELINK_CHANNEL_BUY`): a dearer price stops the purchase and alerts staff. |
 | `VOICELINK_CHANNEL_WALLET_FLOOR_INR` | plain | api | `500` (default). Never buy a channel with less than this left in our VoiceLink wallet afterwards: the purchase waits and staff are alerted. |
+| `VOICELINK_RENEWALS` | plain | worker | `off` (default). `alert`: once a day the worker reads VoiceLink's renewal list and our wallet and tells the team (a staff alert and an e-mail, closed words and counts only) when a number or channel expires within 10 days without being set to renew, and when the VoiceLink wallet would not cover what is coming. `renew`: also pays the renewal of what expires within 3 days and is not set to renew, only when the summary prices exactly what was asked, within `VOICELINK_RENEW_MAX_INR`, and the wallet keeps `VOICELINK_RENEW_WALLET_FLOOR_INR`. Anything else stops the start. Topping up the VoiceLink wallet stays the owner's payment. |
+| `VOICELINK_RENEW_MAX_INR` | plain | worker | `1000` (default). The most one renewal payment may cost in all, in rupees; a dearer one is not paid and the team is told. |
+| `VOICELINK_RENEW_WALLET_FLOOR_INR` | plain | worker | `500` (default). A renewal must leave at least this in our VoiceLink wallet; else it is not paid and the team is told. |
+| `VOICELINK_CHANNEL_SUPPLY` | plain | worker | `false` (default). `true`: the worker watches the free VoiceLink channels (and the businesses waiting for one) and, only when `VOICELINK_CHANNEL_BUY` is also `true`, buys 1 to 3 channels, one purchase a day, within `VOICELINK_CHANNEL_MONTHLY_MAX` a month (counted in the database), under the buy's own price cap and wallet floor; the team is told of every purchase. |
+| `VOICELINK_CHANNEL_MIN_FREE` | plain | worker | `2` (default). Buy when fewer free channels than this are left. |
+| `VOICELINK_CHANNEL_MONTHLY_MAX` | plain | worker | `3` (default). The most channels the worker may buy in one calendar month. |
 
 ## The web (Cloud Run or Vercel)
 

@@ -97,6 +97,7 @@ from app.suppression.wiring import build_key_ring
 from app.telephony.housekeeping import NumberPurge, OrphanCalls
 from app.tenancy.repository import TokenRejected
 from app.voice.factory import build_note_voice
+from app.voicelink_supply import build_voicelink_supply
 from app.webhooks_out.runner import WebhookRunner
 from app.webhooks_out.wiring import build_webhook_runner
 from app.whatsapp.metered import metered
@@ -144,6 +145,7 @@ class Worker:
         number_rent: Callable[[str], int] | None = None,
         number_finisher: Callable[[str], Any] | None = None,
         number_stock: StockPoll | None = None,
+        voicelink_supply: Callable[[str], int] | None = None,
         kyc_refresh: Callable[[str], int] | None = None,
         google_alerts: GoogleCapAlerts | None = None,
         staff_notices: StaffNotices | None = None,
@@ -205,6 +207,7 @@ class Worker:
         # job DS part E2: the 80 and 100 percent alerts (e-mail and a FAKE WhatsApp message to the owner) and the close of a period (one overage invoice); only while the platform's billing switch is on
         self._usage_alerts = usage_alerts
         self._kyc_refresh = kyc_refresh   # KYC_PER_CLIENT: businesses VoiceLink has approved since the last tick are marked verified (their number goes live)
+        self._voicelink_supply = voicelink_supply   # VOICELINK_RENEWALS / VOICELINK_CHANNEL_SUPPLY (app/voicelink_supply.py): renewal alerts and channel supply, both off by default
         self._number_stock = number_stock   # NUMBER_RENEWAL: the "Tell me when mobile numbers are available" mail (app/numbers/stock_poll)
         self._number_rent = number_rent   # NUMBER_RENT: the monthly rent of a phone number (app/number_rent)
         self._number_finisher = number_finisher   # NUMBER_FINISHER: carries a bought number that did not finish its set-up to the end (app/numbers/finisher)
@@ -298,6 +301,7 @@ class Worker:
             self._number_rent_pass(token)
             self._number_finisher_pass(token)
             self._number_stock_pass(token)
+            self._voicelink_supply_pass(token)
             self._kyc_refresh_pass(token)
             self._google_alerts_pass(token)
             self._staff_notices_pass(token)
@@ -637,6 +641,16 @@ class Worker:
         except Exception as exc:
             logger.error("number stock pass crashed: %s", exc.__class__.__name__)
 
+    def _voicelink_supply_pass(self, token: str) -> None:
+        if self._voicelink_supply is None:
+            return
+        try:
+            self._voicelink_supply(token)
+        except TokenRejected:
+            raise
+        except Exception as exc:
+            logger.error("voicelink supply pass crashed: %s", exc.__class__.__name__)
+
     def _number_rent_pass(self, token: str) -> None:
         if self._number_rent is None:
             return
@@ -834,6 +848,7 @@ def build_worker(settings: Settings) -> Worker:
         number_rent=build_number_rent_pass(settings, config.rest_url, config.anon_key),
         number_finisher=build_number_finisher(settings, config.rest_url, config.anon_key),
         number_stock=build_stock_poll(settings, config.rest_url, config.anon_key, _billing_sender(settings, block_check)),
+        voicelink_supply=build_voicelink_supply(settings, config.rest_url, config.anon_key, _billing_sender(settings, block_check)),
         google_alerts=GoogleCapAlerts(RpcClient(config.rest_url, config.anon_key), _billing_sender(settings, block_check)),
         support_ask_mail=SupportAskMails(PostgrestSupportAskRepository(config.rest_url, config.anon_key), _billing_sender(settings, block_check), settings.public_web_base_url) if settings.support_ask_email else None,
         staff_notices=StaffNotices(RpcClient(config.rest_url, config.anon_key), _billing_sender(settings, block_check)) if settings.staff_notices else None,
