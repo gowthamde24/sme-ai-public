@@ -49,6 +49,8 @@ def test_reuse_still_needs_the_credits_for_the_first_month() -> None:
     client = build(repo, FakeVoiceLink().handler)
     r = client.post(f"{T}/start", headers=auth("a_owner"))
     assert r.status_code == 402 and repo.row is None
+    extra = r.json()["error"]
+    assert extra["needed"] == {"text": "₹499", "paise": 49900} and extra["needed_text"] == "₹499" and extra["needed_paise"] == 49900, "the amount is under every key the web may read"
 
 
 def test_without_another_verified_workspace_a_new_client_is_made_as_before() -> None:

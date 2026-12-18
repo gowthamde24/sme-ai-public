@@ -240,7 +240,7 @@ class BusinessKycService:
         out = place(token, tenant_id)
         if out.get("placed") is not True:
             needed = int(out.get("needed_paise") or 0)
-            raise ApiError(402, "credits_needed", WORDS["credits_needed"], extra={"needed_paise": needed, "needed_text": _inr(needed), "balance_paise": int(out.get("balance_paise") or 0)})
+            raise ApiError(402, "credits_needed", WORDS["credits_needed"], extra={"needed_paise": needed, "needed_text": _inr(needed), "needed": {"text": _inr(needed), "paise": needed}, "balance_paise": int(out.get("balance_paise") or 0)})
         return out.get("replayed") is not True and int(out.get("amount_paise") or 0) > 0
 
     def _repo_close(self, token: str, tenant_id: uuid.UUID, outcome: str) -> bool:
