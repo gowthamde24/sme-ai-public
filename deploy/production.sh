@@ -192,6 +192,25 @@ if $do_worker; then
     W_ENV="$W_ENV,TELEPHONY_PROVIDER=voicelink,PLIVO_BALANCE_CHECK=true,PLIVO_BALANCE_CURRENCY=INR,PLIVO_BALANCE_MIN_INR=${PROD_VOICELINK_MIN_INR:-500}"
     W_SECRETS="$W_SECRETS,VOICELINK_USERNAME=sme-voicelink-username:latest,VOICELINK_PASSWORD=sme-voicelink-password:latest"
   fi
+  # Numbers finish by themselves (18 Dec 2026; reports/number-routing-auto-spec-18dec.md): OFF unless set, one reviewed release per switch, each deployed with ALLOW_FLAG_CHANGE naming exactly the new names (and the same lines then go into deploy/settings/production/worker.env).
+  #   PROD_WORKER_NUMBERS=1       the finisher (NUMBER_FINISHER): carries a bought number that did not finish to the end; never buys. Needs our client and bot ids (read from the API's declared settings, so the two cannot differ) and the bot's secret token.
+  #   PROD_WORKER_VL_RENEWALS=alert|renew   once a day reads VoiceLink's renewal list and tells the team; `renew` also pays what expires within 3 days and is not set to renew (never turned on without the owner's yes)
+  #   PROD_WORKER_VL_CHANNELS=1   buys free channels when the pool runs low or a business waits (one purchase a day, 3 channels a month; the buyer's own price cap and wallet floor)
+  if [ "$slice" != waitlist ] && [ "${PROD_WORKER_NUMBERS:-0}" = 1 ]; then
+    picker_value() { grep -E "^$1=" "deploy/settings/production/api.env" | head -1 | cut -d= -f2-; }
+    pc="$(picker_value PICKER_CLIENT_ID)"; pb="$(picker_value PICKER_BOT_ID)"
+    { [ -n "$pc" ] && [ -n "$pb" ]; } || { echo "STOP: PICKER_CLIENT_ID and PICKER_BOT_ID are not declared in deploy/settings/production/api.env"; exit 1; }
+    W_ENV="$W_ENV,NUMBER_FINISHER=true,PICKER_CLIENT_ID=$pc,PICKER_BOT_ID=$pb"
+    W_SECRETS="$W_SECRETS,VOICELINK_WS_TOKEN=sme-voicelink-ws-token:latest"
+  fi
+  case "${PROD_WORKER_VL_RENEWALS:-off}" in
+    off) ;;
+    alert|renew) [ "$slice" = waitlist ] || W_ENV="$W_ENV,VOICELINK_RENEWALS=${PROD_WORKER_VL_RENEWALS}" ;;
+    *) echo "STOP: PROD_WORKER_VL_RENEWALS is off, alert or renew"; exit 1 ;;
+  esac
+  if [ "$slice" != waitlist ] && [ "${PROD_WORKER_VL_CHANNELS:-0}" = 1 ]; then
+    W_ENV="$W_ENV,VOICELINK_CHANNEL_SUPPLY=true,VOICELINK_CHANNEL_BUY=true"
+  fi
   # Outbound webhooks (connectors v2, 5 Dec 2026; docs/contracts/webhooks-out.md): OFF unless PROD_WORKER_WEBHOOKS_OUT=1. They send real lead and call data to an address the customer chose, so this is NOT switched on for any release without the owner's explicit yes.
   # The switch gives the worker WEBHOOKS_OUT plus its workspace secret store (the signing secrets live there): WORKSPACE_SECRETS=gcp and the project. Enabling later is ONE reviewed change: the API's WEBHOOKS_OUT=on in deploy/settings/production/api.env, and this switch on the worker deploy
   # with ALLOW_FLAG_CHANGE=WEBHOOKS_OUT,WORKSPACE_SECRETS,WORKSPACE_SECRETS_PROJECT (the drift guard stops on any other difference). The worker's service account must also read the sme-ws-* secrets: an IAM step, PRINTED below for the owner's exact OK, never run here.
