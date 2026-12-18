@@ -34,7 +34,7 @@ exception when others then return jsonb_build_object('error', sqlstate); end $$;
 update public.contacts set phone = '+91 98765 43210' where id = tests.rid('a_contact');
 
 -- A. what exists, and the table is closed to clients
-select is((select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('admin_outbound_state', 'admin_outbound_pause', 'admin_outbound_limits_set')), 3::bigint, 'A1 the three functions exist');
+select is((select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('admin_outbound_state', 'admin_outbound_pause', 'admin_outbound_limits_set')), 4::bigint, 'A1 the three functions exist (18 Dec: the pause also has its three-argument form with the typed word, for one release beside the old one)');
 select is(has_table_privilege('authenticated', 'ops.outbound_controls', 'select'), false, 'A2 the table is closed to clients');
 select is((select count(*) from ops.outbound_controls), 1::bigint, 'A3 one row of controls');
 select is((select daily_cap_default from ops.outbound_controls), 20, 'A4 launch week starts at 20 outbound calls per workspace a day');
