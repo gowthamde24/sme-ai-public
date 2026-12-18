@@ -424,3 +424,34 @@ def test_promo_codes_staff_routes_pass_the_words_and_turn_the_database_refusals_
     assert r.status_code == 409 and r.json()["error"]["code"] == "promo_exists"
     off, _ = world(actions=False)
     assert off.get("/v1/admin/promo-codes", headers=h).status_code == 404, "ADMIN_ACTIONS off: the routes do not exist"
+
+
+def test_the_business_settings_page_needs_the_access_and_passes_it() -> None:
+    client, repo = world()
+    h = auth("a_owner")
+    acc = uuid.UUID(int=98)
+    repo.answer = {"account": {}, "privacy": {}, "assistant": {}, "calling": {}, "whatsapp": {}, "team": {}, "numbers": {}, "verification": None, "billing": {}, "sources": {}}
+    got = client.get(f"/v1/admin/businesses/{T1}/settings?access_id={acc}", headers=h)
+    assert got.status_code == 200 and set(got.json()) >= {"account", "numbers", "verification"}
+    assert repo.calls[-1] == ("admin_business_settings", {"p_tenant_id": str(T1), "p_access_id": str(acc)})
+    assert client.get(f"/v1/admin/businesses/{T1}/settings", headers=h).status_code == 422   # an access is needed
+    off, _ = world(actions=False)
+    assert off.get(f"/v1/admin/businesses/{T1}/settings?access_id={acc}", headers=h).status_code == 404
+
+
+def test_the_platform_settings_show_only_allow_listed_api_switches_and_the_version_check() -> None:
+    from types import SimpleNamespace
+
+    from app.admin.plus import api_flags
+    settings = SimpleNamespace(telephony_mode="live", phone_picker=True, number_finisher=False, outreach_dialer="https://dialer.example/secret-token",
+                               whatsapp_access_token="EAAGsecret", voicelink_password="pw", speech_provider="https://not-a-word.example", crm_push="on")
+    flags = api_flags(settings)
+    assert flags == {"telephony_mode": "live", "phone_picker": True, "number_finisher": False, "crm_push": "on"}, "only names on the list, strings only as closed words"
+    repo = FakePlus(None)
+    client, _ = make_client(admin_plus=AdminPlusService(repo, flags=flags, versions={"terms": "2026-10-01", "privacy": "2026-12-02"}), admin_actions=True, admin_analysis=True)  # type: ignore[arg-type]
+    repo.answer = {"flags": {"outbox_enabled": True}, "signup": {"terms_version": "2026-10-01", "privacy_version": "2026-11-01"}, "prices": {"plans": []}}
+    d = client.get("/v1/admin/platform/settings", headers=auth("a_owner")).json()
+    assert d["api_flags"] == flags and "EAAG" not in str(d) and "secret-token" not in str(d)
+    assert d["versions"]["terms"] == {"api": "2026-10-01", "database": "2026-10-01", "mismatch": False}
+    assert d["versions"]["privacy"]["mismatch"] is True
+    assert repo.calls[-1] == ("admin_platform_settings", {})

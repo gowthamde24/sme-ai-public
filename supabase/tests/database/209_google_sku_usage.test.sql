@@ -94,7 +94,7 @@ select is(jsonb_array_length(pg_temp.sup('s_finance', $q$select (public.admin_al
 select is(jsonb_array_length(pg_temp.sup('s_support', $q$select (public.admin_alerts_list() -> 'items')::text$q$)::jsonb), 0, 'E7: support does not see provider alerts');
 select is(pg_temp.j(pg_temp.sup('s_finance', format($q$select public.admin_alert_ack(%L)::text$q$, (select id from admin.alerts order by created_at limit 1))), array['acknowledged']), 'true', 'E8: finance acknowledges one');
 select is(jsonb_array_length(pg_temp.sup('s_finance', $q$select (public.admin_alerts_list() -> 'items')::text$q$)::jsonb), 1, 'E9: it leaves the list');
-select is(pg_temp.sup('s_support', format($q$select public.admin_alert_ack(%L)::text$q$, (select id from admin.alerts order by created_at limit 1))), 'ERR:42501', 'E10: support cannot');
+select is(pg_temp.sup('s_support', format($q$select public.admin_alert_ack(%L)::text$q$, (select id from admin.alerts order by created_at limit 1))), 'ERR:23503', 'E10: support cannot acknowledge an alert its own list does not show (18 Dec: support may acknowledge, but only what it sees)');
 
 -- F. Usage & cost
 select pg_temp.w(format($q$select public.ops_record_usage(%L, 'cartesia', 'character', 2000, 'assistant_turn', 'sku-turn-1')::text$q$, tests.tid('a')));
