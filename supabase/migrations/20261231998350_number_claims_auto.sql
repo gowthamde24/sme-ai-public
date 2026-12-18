@@ -187,7 +187,7 @@ end $$;
 revoke all on function public.number_audio_refused(text) from public, anon;
 grant execute on function public.number_audio_refused(text) to authenticated;
 
--- the list: "getting ready" (with the reason) until a working call proves the number, "needs help" for a purchase the team must look at; every other row is as before
+-- the list: "getting ready" (with the reason: activation_pending, setting_up, or we_are_on_it for a purchase the team looks at) until a working call proves the number; the state word stays one the web already knows; every other row is as before
 create or replace function public.numbers_list(p_tenant_id uuid) returns jsonb language plpgsql stable security definer set search_path = '' as
 $$
 begin
@@ -202,7 +202,7 @@ begin
       from public.phone_numbers n left join ops.number_purchases x on x.number = n.number and x.state = 'attached'
      where n.tenant_id = p_tenant_id and n.provider = 'voicelink'
     union all
-    select null::uuid, x.number, x.kind, case when x.state = 'needs_team' then 'needs_help' else 'getting_ready' end,
+    select null::uuid, x.number, x.kind, 'getting_ready',
            case when x.state = 'needs_team' then 'we_are_on_it' else 'setting_up' end, 'VoiceLink', x.created_at
       from ops.number_purchases x where x.tenant_id = p_tenant_id and x.state in ('started', 'bought', 'mapped', 'routed', 'needs_team')) t), '[]'::jsonb);
 end $$;
