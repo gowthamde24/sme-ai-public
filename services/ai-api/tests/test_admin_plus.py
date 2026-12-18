@@ -424,3 +424,20 @@ def test_promo_codes_staff_routes_pass_the_words_and_turn_the_database_refusals_
     assert r.status_code == 409 and r.json()["error"]["code"] == "promo_exists"
     off, _ = world(actions=False)
     assert off.get("/v1/admin/promo-codes", headers=h).status_code == 404, "ADMIN_ACTIONS off: the routes do not exist"
+
+
+def test_the_picker_and_the_whatsapp_brake_pass_their_word_and_reason() -> None:
+    client, repo = world()
+    h = auth("a_owner")
+    repo.answer = {"enabled": True, "daily_cap": 5, "today": 1}
+    body = {"enabled": True, "daily_cap": 5, "reason_code": "other", "reason_text": "Opening the picker for launch day", "confirm": "PICKER"}
+    assert client.post("/v1/admin/settings/picker", json=body, headers=h).json()["today"] == 1
+    assert repo.calls[-1] == ("admin_picker_set", {"p_enabled": True, "p_daily_cap": 5, "p_reason_code": "other", "p_reason_text": "Opening the picker for launch day", "p_confirm": "PICKER"})
+    for bad in ({"daily_cap": 0}, {"daily_cap": 51}, {"reason_text": "x"}, {"extra": 1}):
+        assert client.post("/v1/admin/settings/picker", json={**body, **bad}, headers=h).status_code == 422, bad
+    repo.answer = {"enabled": False}
+    stop = {"enabled": False, "reason_code": "incident", "reason_text": "Meta quality warning on the platform number", "confirm": "WHATSAPP-OFF"}
+    assert client.post("/v1/admin/settings/whatsapp-outbox", json=stop, headers=h).json() == {"enabled": False}
+    assert repo.calls[-1] == ("admin_outbox_set", {"p_enabled": False, "p_reason_code": "incident", "p_reason_text": "Meta quality warning on the platform number", "p_confirm": "WHATSAPP-OFF"})
+    off, _ = world(actions=False)
+    assert off.post("/v1/admin/settings/picker", json=body, headers=h).status_code == 404

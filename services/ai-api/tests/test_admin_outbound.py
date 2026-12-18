@@ -32,9 +32,9 @@ class Repo:
         self._need_staff()
         return dict(self.row)
 
-    def pause(self, token: str, paused: bool, reason: str) -> dict[str, Any]:
+    def pause(self, token: str, paused: bool, reason: str, confirm: str) -> dict[str, Any]:
         self._need_staff()
-        self.calls.append(("pause", (paused, reason)))
+        self.calls.append(("pause", (paused, reason, confirm)))
         self.row["paused"] = paused
         return {"paused": paused}
 
@@ -91,18 +91,23 @@ def test_the_daily_cap_of_the_facts_is_a_number_an_explicit_null_or_the_built_in
 
 def test_pause_and_the_cap_need_a_reason_and_are_staff_only() -> None:
     client, repo = world()
-    ok = client.post("/v1/admin/telephony/outbound/pause", json={"paused": True, "reason": "A complaint came in; looking at it"}, headers=auth("a_owner"))
-    assert ok.status_code == 200 and ok.json() == {"paused": True} and repo.calls[-1] == ("pause", (True, "A complaint came in; looking at it"))
-    assert client.post("/v1/admin/telephony/outbound/pause", json={"paused": True, "reason": "x"}, headers=auth("a_owner")).status_code == 422
-    assert client.post("/v1/admin/telephony/outbound/pause", json={"paused": "maybe", "reason": "valid reason"}, headers=auth("a_owner")).status_code == 422
+    ok = client.post("/v1/admin/telephony/outbound/pause", json={"paused": True, "reason": "A complaint came in; looking at it", "confirm": "PAUSE"}, headers=auth("a_owner"))
+    assert ok.status_code == 200 and ok.json() == {"paused": True} and repo.calls[-1] == ("pause", (True, "A complaint came in; looking at it", "PAUSE"))
+    # 18 Dec 2026 (S14): the typed word is part of the request and must fit the direction
+    for word in (None, "pause", "RESUME", "STOP"):
+        body = {"paused": True, "reason": "valid reason", **({"confirm": word} if word is not None else {})}
+        assert client.post("/v1/admin/telephony/outbound/pause", json=body, headers=auth("a_owner")).status_code == 422, word
+    assert client.post("/v1/admin/telephony/outbound/pause", json={"paused": False, "reason": "all clear now", "confirm": "RESUME"}, headers=auth("a_owner")).json() == {"paused": False}
+    assert client.post("/v1/admin/telephony/outbound/pause", json={"paused": True, "reason": "x", "confirm": "PAUSE"}, headers=auth("a_owner")).status_code == 422
+    assert client.post("/v1/admin/telephony/outbound/pause", json={"paused": "maybe", "reason": "valid reason", "confirm": "PAUSE"}, headers=auth("a_owner")).status_code == 422
     assert client.put("/v1/admin/telephony/outbound/limits", json={"daily_cap_default": 5, "reason": "launch week"}, headers=auth("a_owner")).json() == {"daily_cap_default": 5}
     assert client.put("/v1/admin/telephony/outbound/limits", json={"daily_cap_default": None, "reason": "launch week over"}, headers=auth("a_owner")).json() == {"daily_cap_default": None}
     for bad in (0, -1, 10001):
         assert client.put("/v1/admin/telephony/outbound/limits", json={"daily_cap_default": bad, "reason": "valid reason"}, headers=auth("a_owner")).status_code == 422, bad
     repo.staff = False
     assert client.get("/v1/admin/telephony/outbound", headers=auth("a_owner")).status_code == 403
-    assert client.post("/v1/admin/telephony/outbound/pause", json={"paused": False, "reason": "valid reason"}, headers=auth("a_owner")).status_code == 403
-    assert client.post("/v1/admin/telephony/outbound/pause", json={"paused": True, "reason": "valid reason"}).status_code == 401
+    assert client.post("/v1/admin/telephony/outbound/pause", json={"paused": False, "reason": "valid reason", "confirm": "RESUME"}, headers=auth("a_owner")).status_code == 403
+    assert client.post("/v1/admin/telephony/outbound/pause", json={"paused": True, "reason": "valid reason", "confirm": "PAUSE"}).status_code == 401
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------- the gate

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Annotated, Any, Literal, Protocol
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from app.admin.service import ERRORS as ADMIN_ERRORS
 from app.rpc_base import RpcClient
@@ -44,6 +44,13 @@ class OutboundStateOut(_Out):
 class PauseIn(_Out):
     paused: bool
     reason: Reason
+    confirm: Literal["PAUSE", "RESUME"]   # 18 Dec 2026 (S14): the typed word, checked here AND in the database
+
+    @model_validator(mode="after")
+    def _word_matches(self) -> PauseIn:
+        if self.confirm != ("PAUSE" if self.paused else "RESUME"):
+            raise ValueError("type PAUSE to pause and RESUME to resume")
+        return self
 
 
 class PauseOut(_Out):
@@ -61,7 +68,7 @@ class LimitsOut(_Out):
 
 class OutboundRepository(Protocol):
     def state(self, token: str) -> dict[str, Any]: ...
-    def pause(self, token: str, paused: bool, reason: str) -> dict[str, Any]: ...
+    def pause(self, token: str, paused: bool, reason: str, confirm: str) -> dict[str, Any]: ...
     def limits(self, token: str, daily_cap_default: int | None, reason: str) -> dict[str, Any]: ...
 
 
@@ -72,8 +79,8 @@ class PostgrestOutboundRepository:
     def state(self, token: str) -> dict[str, Any]:
         return self._rpc.object(token, "admin_outbound_state", {})
 
-    def pause(self, token: str, paused: bool, reason: str) -> dict[str, Any]:
-        return self._rpc.object(token, "admin_outbound_pause", {"p_paused": paused, "p_reason": reason})
+    def pause(self, token: str, paused: bool, reason: str, confirm: str) -> dict[str, Any]:
+        return self._rpc.object(token, "admin_outbound_pause", {"p_paused": paused, "p_reason": reason, "p_confirm": confirm})
 
     def limits(self, token: str, daily_cap_default: int | None, reason: str) -> dict[str, Any]:
         return self._rpc.object(token, "admin_outbound_limits_set", {"p_daily_cap_default": daily_cap_default, "p_reason": reason})
@@ -96,7 +103,7 @@ class OutboundService:
         return OutboundStateOut.model_validate(d)
 
     def pause(self, token: str, body: PauseIn) -> PauseOut:
-        return PauseOut.model_validate(self._repo.pause(token, body.paused, body.reason))
+        return PauseOut.model_validate(self._repo.pause(token, body.paused, body.reason, body.confirm))
 
     def limits(self, token: str, body: LimitsIn) -> LimitsOut:
         return LimitsOut.model_validate(self._repo.limits(token, body.daily_cap_default, body.reason))
