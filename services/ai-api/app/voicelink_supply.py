@@ -109,8 +109,8 @@ class RenewalSettings:
 
 
 class Renewals:
-    def __init__(self, api: VoicelinkApi, settings: RenewalSettings, team: Team, now: Callable[[], datetime] = _utc_now) -> None:
-        self._api, self._s, self._team, self._now = api, settings, team, now
+    def __init__(self, api: VoicelinkApi, settings: RenewalSettings, team: Team, now: Callable[[], datetime] = _utc_now, rpc: SupplyRpc | None = None) -> None:
+        self._api, self._s, self._team, self._now, self._rpc = api, settings, team, now, rpc
         self._done: date | None = None
 
     def run(self, token: str) -> int:
@@ -120,6 +120,8 @@ class Renewals:
         if self._done == today:
             return 0   # one pass a day; a second call changes nothing
         self._done = today
+        if self._rpc is not None and not self._claimed_today(token):
+            return 0   # another start of the worker already did today's pass (the worker is a job started every minute, so the mark above is lost between starts)
         try:
             wallet = self._api.wallet().balance
             items = vr.renewable_items(self._api)
@@ -132,6 +134,17 @@ class Renewals:
         if self._s.mode == "renew":
             told += self._renew(token, items, today)
         return told
+
+    def _claimed_today(self, token: str) -> bool:
+        """The database hands today's pass to exactly one start; a database that cannot be asked means no pass (never a read of VoiceLink every minute)."""
+        rpc = self._rpc
+        if rpc is None:
+            return True
+        try:
+            return rpc.call(token, "scheduler_voicelink_pass_claim", {"p_kind": "renewals"}) is True
+        except Exception as exc:  # noqa: BLE001 - fail closed: no claim, no pass
+            log.warning("voicelink_renewals claim_failed %s", exc.__class__.__name__)
+            return False
 
     def _renew(self, token: str, items: list[vr.Renewable], today: date) -> int:
         horizon = today + timedelta(days=vr.FALLBACK_DAYS)
@@ -232,7 +245,7 @@ def build_voicelink_supply(settings: Settings, rest_url: str, anon_key: str, sen
         api = VoicelinkApi(user, password, base_url=settings.voicelink_api_base)
     client: SupplyRpc = rpc if rpc is not None else RpcClient(rest_url, anon_key)
     team = Team(client, sender, now)
-    renewals = Renewals(api, RenewalSettings(mode=mode, max_inr=float(settings.voicelink_renew_max_inr), wallet_floor_inr=float(settings.voicelink_renew_wallet_floor_inr)), team, now) if mode != "off" else None
+    renewals = Renewals(api, RenewalSettings(mode=mode, max_inr=float(settings.voicelink_renew_max_inr), wallet_floor_inr=float(settings.voicelink_renew_wallet_floor_inr)), team, now, client) if mode != "off" else None
     channels = ChannelSupply(api, client, ChannelSupplySettings(
         buy=ChannelBuySettings(enabled=bool(settings.voicelink_channel_buy), max_total_inr=float(settings.voicelink_channel_buy_max_inr), wallet_floor_inr=float(settings.voicelink_channel_wallet_floor_inr)),
         min_free=int(settings.voicelink_channel_min_free), monthly_max=int(settings.voicelink_channel_monthly_max)), team, now) if supply else None
