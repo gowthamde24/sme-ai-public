@@ -38,7 +38,9 @@ class Fake:
         body = json.loads(request.content) if request.content else {}
         path = request.url.path.split("/api/v1")[-1]
         self.calls.append((request.method, path, body))
-        ok = lambda data: httpx.Response(200, json={"data": data, "status": True})  # noqa: E731
+        def ok(data: Any) -> httpx.Response:
+            return httpx.Response(200, json={"data": data, "status": True})
+
         if path == "/auth/login":
             return ok({"access_token": "t"})
         if path == "/reseller/profile":
