@@ -18,6 +18,7 @@ from app import spend_limits
 from app.activity.repository import PostgrestActivityRepository
 from app.activity.routes import router as activity_log_router
 from app.admin.plus import AdminPlusRepository, AdminPlusService
+from app.admin.plus import api_flags as admin_api_flags
 from app.admin.plus import router as admin_plus_router
 from app.admin.routes import router as admin_router
 from app.admin.routes import tenant_router as admin_tenant_router
@@ -959,6 +960,8 @@ def build_runtime(settings: Settings) -> Runtime | None:
             AdminPlusService(
                 AdminPlusRepository(config.rest_url, config.anon_key),
                 _support_sender(settings, block_check),
+                flags=admin_api_flags(settings),
+                versions={"terms": settings.terms_version, "privacy": settings.privacy_version},
             )
             if settings.admin_console and (settings.admin_actions or settings.admin_analysis)
             else None
