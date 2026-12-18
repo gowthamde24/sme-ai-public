@@ -13,7 +13,7 @@ import { cardBox } from "../Card";
 
 /**
  * The number picker (owner, 28 Nov 2026; mock "Phone numbers"): three plain steps on the page, no card, hairlines between them. 1 Pick your number (NumberChoice: Mobile | Landline tabs, a digits box, the numbers as radio rows with "Mobile · ₹499/mo" or "Included in your plan", ONE
- * "Use this number"); 2 "It is ready in a minute" (no document for a normal business number); 3 "Keep your shop number too" (the forwarding code for the phone company). A number is always `+91 XXXXX XXXXX`; its price is ours (`price`: null = it comes with the plan). A refusal is one plain sentence under the list. The server decides; the screen only explains.
+ * "Use this number"); 2 "We switch it on for you" (no document for a normal business number; while the phone network switches it on, which can take hours, it says so: never "ready" before a working call proved it); 3 "Keep your shop number too" (the forwarding code for the phone company). A number is always `+91 XXXXX XXXXX`; its price is ours (`price`: null = it comes with the plan). A refusal is one plain sentence under the list. The server decides; the screen only explains.
  */
 export type PickerActions = { search: (type: NumberType, prefix: string, page: number) => Promise<SearchResult>; claim: (number: string, type: NumberType) => Promise<ClaimResult>; poll: () => Promise<OwnNumber | null> };
 
@@ -43,12 +43,14 @@ export function PhonePicker({ words, actions, own, canEdit, mock = false, verify
   const [mine, setMine] = React.useState<OwnNumber | null>(own);
   const [company, setCompany] = React.useState<Company>("airtel");
 
-  // after a claim the number is "getting ready", and not active until the business is verified: ask again every 3 seconds (every 10 while it waits for the verification, which the worker marks within minutes)
+  // after a claim the number is "getting ready", and not active until the business is verified: ask again every 3 seconds (every 10 while it waits for the verification, which the worker marks within minutes;
+  // every 30 while the phone network switches it on or our team looks at it, which can take hours: C1, 18 Dec 2026)
+  const slow = mine?.state === "getting_ready" && (mine.readyHint === "activation_pending" || mine.readyHint === "we_are_on_it");
   React.useEffect(() => {
     if (!mine || (mine.state !== "getting_ready" && mine.state !== "kyc_pending")) return;
-    const id = setInterval(() => void actions.poll().then((n) => n && setMine(n)), mine.state === "kyc_pending" ? 10_000 : 3000);
+    const id = setInterval(() => void actions.poll().then((n) => n && setMine(n)), slow ? 30_000 : mine.state === "kyc_pending" ? 10_000 : 3000);
     return () => clearInterval(id);
-  }, [mine, actions]);
+  }, [mine, actions, slow]);
 
   const use = async () => {
     if (!picked) return;
@@ -118,7 +120,13 @@ export function PhonePicker({ words, actions, own, canEdit, mock = false, verify
         </Step>
         <Step n={2} title={t("pick.s2.title")} state={!mine ? "off" : mine.state === "getting_ready" ? "now" : "done"}>
           <p className="m-0 mt-1 text-[15px] text-muted" data-part="ready-line">
-            {!mine ? t("pick.s2.body") : mine.state === "getting_ready" ? t("pick.s2.getting", { number: mine.display }) : t("pick.s2.ready", { number: mine.display })}
+            {!mine
+              ? t("pick.s2.body")
+              : mine.state === "getting_ready"
+                ? t((mine.readyHint === "activation_pending" || mine.readyHint === "we_are_on_it" ? `pick.s2.getting.${mine.readyHint}` : "pick.s2.getting") as "pick.s2.getting", { number: mine.display })
+                : mine.state === "kyc_pending"
+                  ? t("pick.s2.kyc", { number: mine.display })
+                  : t("pick.s2.ready", { number: mine.display })}
           </p>
         </Step>
         <Step n={3} title={t("pick.s3.title")} state={mine && mine.state !== "getting_ready" && mine.state !== "kyc_pending" ? "now" : "off"}>

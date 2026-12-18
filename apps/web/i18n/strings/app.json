@@ -128244,14 +128244,14 @@
   }
  },
  "pick.s2.title": {
-  "en": "It is ready in a minute",
-  "te": "ఒక నిమిషంలో రెడీ అవుతుంది",
-  "hi": "एक मिनट में तैयार",
-  "kn": "ಒಂದು ನಿಮಿಷದಲ್ಲಿ ರೆಡಿ",
+  "en": "We switch it on for you",
+  "te": "మేమే దాన్ని ఆన్ చేస్తాం",
+  "hi": "हम इसे आपके लिए चालू करते हैं",
+  "kn": "ನಾವೇ ಅದನ್ನು ಆನ್ ಮಾಡುತ್ತೇವೆ",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "pick.s2.body": {
@@ -128266,14 +128266,36 @@
   }
  },
  "pick.s2.getting": {
-  "en": "We are connecting {number} to your assistant. This takes about a minute.",
-  "te": "{number} ని మీ అసిస్టెంట్‌కి కలుపుతున్నాం. ఒక నిమిషం పడుతుంది.",
-  "hi": "हम {number} को आपके असिस्टेंट से जोड़ रहे हैं। करीब एक मिनट लगेगा।",
-  "kn": "{number} ಅನ್ನು ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್‌ಗೆ ಜೋಡಿಸುತ್ತಿದ್ದೇವೆ. ಸುಮಾರು ಒಂದು ನಿಮಿಷ ಬೇಕು.",
+  "en": "We are setting up {number}. We tell you when it works.",
+  "te": "{number} ని సెటప్ చేస్తున్నాం. పని చేయడం మొదలవగానే మీకు చెప్తాం.",
+  "hi": "हम {number} सेट अप कर रहे हैं। चालू होते ही हम आपको बताएँगे।",
+  "kn": "{number} ಅನ್ನು ಸೆಟಪ್ ಮಾಡುತ್ತಿದ್ದೇವೆ. ಕೆಲಸ ಶುರುವಾದ ತಕ್ಷಣ ನಿಮಗೆ ತಿಳಿಸುತ್ತೇವೆ.",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.s2.getting.activation_pending": {
+  "en": "{number} is bought. The phone network is switching it on, which can take a few hours. We tell you when it works. You can test it by calling it from your own phone.",
+  "te": "{number} కొన్నారు. ఫోన్ నెట్‌వర్క్ దాన్ని ఆన్ చేస్తోంది, దీనికి కొన్ని గంటలు పట్టొచ్చు. పని చేయడం మొదలవగానే మీకు చెప్తాం. మీ సొంత ఫోన్ నుంచి కాల్ చేసి టెస్ట్ చేయొచ్చు.",
+  "hi": "{number} खरीद लिया गया है। फ़ोन नेटवर्क इसे चालू कर रहा है, इसमें कुछ घंटे लग सकते हैं। चालू होते ही हम आपको बताएँगे। आप अपने फ़ोन से कॉल करके इसे टेस्ट कर सकते हैं।",
+  "kn": "{number} ಖರೀದಿಯಾಗಿದೆ. ಫೋನ್ ನೆಟ್‌ವರ್ಕ್ ಅದನ್ನು ಆನ್ ಮಾಡುತ್ತಿದೆ, ಇದಕ್ಕೆ ಕೆಲವು ಗಂಟೆಗಳು ಬೇಕಾಗಬಹುದು. ಕೆಲಸ ಶುರುವಾದ ತಕ್ಷಣ ನಿಮಗೆ ತಿಳಿಸುತ್ತೇವೆ. ನಿಮ್ಮ ಸ್ವಂತ ಫೋನ್‌ನಿಂದ ಕಾಲ್ ಮಾಡಿ ಟೆಸ್ಟ್ ಮಾಡಬಹುದು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.s2.getting.we_are_on_it": {
+  "en": "We are looking at {number}. You do not need to do anything.",
+  "te": "{number} ని మా టీమ్ చూస్తోంది. మీరు ఏమీ చేయక్కర్లేదు.",
+  "hi": "हमारी टीम {number} देख रही है। आपको कुछ नहीं करना है।",
+  "kn": "ನಮ್ಮ ಟೀಮ್ {number} ನೋಡುತ್ತಿದೆ. ನೀವು ಏನೂ ಮಾಡಬೇಕಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "pick.s2.ready": {
@@ -128285,6 +128307,17 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "pick.s2.kyc": {
+  "en": "{number} is yours. It starts working after your business is verified.",
+  "te": "{number} మీదే. మీ బిజినెస్ వెరిఫై అయ్యాక పని చేయడం మొదలవుతుంది.",
+  "hi": "{number} आपका है। बिज़नेस वेरिफ़ाई होने के बाद यह चालू होगा।",
+  "kn": "{number} ನಿಮ್ಮದೇ. ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ವೆರಿಫೈ ಆದ ಮೇಲೆ ಕೆಲಸ ಶುರುವಾಗುತ್ತದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "pick.s3.title": {
@@ -128882,14 +128915,47 @@
   }
  },
  "phn.calls.getting": {
-  "en": "Getting ready. About a minute.",
-  "te": "రెడీ అవుతోంది. ఒక నిమిషం.",
-  "hi": "तैयार हो रहा है। करीब एक मिनट।",
-  "kn": "ಸಿದ್ಧವಾಗುತ್ತಿದೆ. ಸುಮಾರು ಒಂದು ನಿಮಿಷ.",
+  "en": "Getting ready. We tell you when it works.",
+  "te": "రెడీ అవుతోంది. పని చేయడం మొదలవగానే మీకు చెప్తాం.",
+  "hi": "तैयार हो रहा है। चालू होते ही हम आपको बताएँगे।",
+  "kn": "ಸಿದ್ಧವಾಗುತ್ತಿದೆ. ಕೆಲಸ ಶುರುವಾದ ತಕ್ಷಣ ನಿಮಗೆ ತಿಳಿಸುತ್ತೇವೆ.",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "phn.calls.getting.activation_pending": {
+  "en": "Getting ready. The phone network is switching it on, this can take a few hours. We tell you when it works.",
+  "te": "రెడీ అవుతోంది. ఫోన్ నెట్‌వర్క్ దాన్ని ఆన్ చేస్తోంది, దీనికి కొన్ని గంటలు పట్టొచ్చు. పని చేయడం మొదలవగానే మీకు చెప్తాం.",
+  "hi": "तैयार हो रहा है। फ़ोन नेटवर्क इसे चालू कर रहा है, इसमें कुछ घंटे लग सकते हैं। चालू होते ही हम आपको बताएँगे।",
+  "kn": "ಸಿದ್ಧವಾಗುತ್ತಿದೆ. ಫೋನ್ ನೆಟ್‌ವರ್ಕ್ ಅದನ್ನು ಆನ್ ಮಾಡುತ್ತಿದೆ, ಇದಕ್ಕೆ ಕೆಲವು ಗಂಟೆಗಳು ಬೇಕಾಗಬಹುದು. ಕೆಲಸ ಶುರುವಾದ ತಕ್ಷಣ ನಿಮಗೆ ತಿಳಿಸುತ್ತೇವೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "phn.calls.getting.setting_up": {
+  "en": "Getting ready. We are setting up your number.",
+  "te": "రెడీ అవుతోంది. మీ నంబర్‌ని సెటప్ చేస్తున్నాం.",
+  "hi": "तैयार हो रहा है। हम आपका नंबर सेट अप कर रहे हैं।",
+  "kn": "ಸಿದ್ಧವಾಗುತ್ತಿದೆ. ನಿಮ್ಮ ನಂಬರ್ ಸೆಟಪ್ ಮಾಡುತ್ತಿದ್ದೇವೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "phn.calls.getting.we_are_on_it": {
+  "en": "We are looking at your number. You do not need to do anything.",
+  "te": "మీ నంబర్‌ని మా టీమ్ చూస్తోంది. మీరు ఏమీ చేయక్కర్లేదు.",
+  "hi": "हमारी टीम आपका नंबर देख रही है। आपको कुछ नहीं करना है।",
+  "kn": "ನಮ್ಮ ಟೀಮ್ ನಿಮ್ಮ ನಂಬರ್ ನೋಡುತ್ತಿದೆ. ನೀವು ಏನೂ ಮಾಡಬೇಕಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "jobs.today.others": {
