@@ -1,13 +1,8 @@
-import { ApiRequestError, apiRequest } from "@/lib/api/client";
-import { requireUser } from "@/lib/auth/session";
 import { isCanonicalUuid } from "@/lib/api/crm";
-import { staffConsole } from "@/lib/screens/flag";
-
-import { type Result, attempt } from "./source";
 import type { StaffRole } from "./types";
 
 /**
- * The number tools of one business (staff console P0, 18 Dec 2026; C1's #1574 and PR-5): read from the business settings (`GET /v1/admin/businesses/{t}/settings?access_id=`, owner and support, under the grant):
+ * The number tools of one business (staff console P0, 18 Dec 2026; C1's #1574 and PR-5): drawn from the business settings answer (`readSettingsJson` in business-settings.ts: ONE read per look, owner and support, under the grant):
  * its numbers and the ones being set up, each with its row `id` (PR-5), and its verification. The tools act by that id (never the full number, which the read does not give):
  * - a number being set up: "Send to our team" (`needs_team`), or with the team: "Try again" (`retry`): owner and support;
  * - a number waiting for proof: "Mark working" (`ready`, the word READY): the staff Owner, and only with a real answered call of 10 s or more in the last 14 days (409 no_call_evidence);
@@ -57,16 +52,4 @@ export function sampleNumberToolsJson() {
     },
     verification: { state: "stuck", reason: "pan_mismatch" },
   };
-}
-
-export async function readNumberTools(role: StaffRole, tenantId: string, access: string): Promise<Result<NumberTools>> {
-  if (staffConsole() === "on") {
-    const t = (await requireUser()).accessToken;
-    return attempt(async () => parseNumberTools(await apiRequest(`/v1/admin/businesses/${encodeURIComponent(tenantId)}/settings?access_id=${encodeURIComponent(access)}`, t)), "number tools");
-  }
-  return attempt(async () => {
-    if (!canSeeNumberTools(role)) throw new ApiRequestError(403, "forbidden", "Not allowed for this role.");
-    if (!access.startsWith("mock-access-")) throw new ApiRequestError(403, "access_required", "Open the business first.");
-    return parseNumberTools(sampleNumberToolsJson());
-  }, "number tools");
 }
