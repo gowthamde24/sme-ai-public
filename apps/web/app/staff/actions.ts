@@ -30,8 +30,9 @@ export async function openAccessAction(tenantId: string, reasonCode: string, rea
   const { source, mock, role } = await staffSource();
   const note = typeof reasonText === "string" ? reasonText.trim().slice(0, 300) : "";
   if (typeof tenantId !== "string" || !UUID.test(tenantId)) return { ok: false, failure: "unavailable" };
-  if (!REASONS.some((r) => r.code === reasonCode)) return { ok: false, failure: "reason_required" };
-  const granted = await source.access(tenantId, reasonCode, note === "" ? null : note);
+  // every reason says what, 3 to 300 characters (C1's migration 998390: the API refuses a look the shop can see without words)
+  if (wordsProblem(reasonCode, note) !== null) return { ok: false, failure: "reason_required" };
+  const granted = await source.access(tenantId, reasonCode, note);
   if (!granted.ok) return { ok: false, failure: granted.failure };
   const query = new URLSearchParams({ access: granted.data.accessId });
   if (mock && role !== "owner") query.set("role", role);

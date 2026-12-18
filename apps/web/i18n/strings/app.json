@@ -116752,6 +116752,17 @@
    "kn": "reviewed"
   }
  },
+ "jobs.dnc.reason.support_complaint": {
+  "en": "Added after a complaint to {brand}",
+  "te": "{brand}కి వచ్చిన ఫిర్యాదు తర్వాత చేర్చాం",
+  "hi": "{brand} को मिली शिकायत के बाद जोड़ा गया",
+  "kn": "{brand}ಗೆ ಬಂದ ದೂರಿನ ನಂತರ ಸೇರಿಸಲಾಗಿದೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "jobs.dnc.kept": {
   "en": "Kept by a legal or complaint rule",
   "te": "చట్టపరమైన లేదా ఫిర్యాదు నియమం వల్ల ఉంచారు",
@@ -129040,6 +129051,28 @@
   "te": "{date} న రెన్యూ అవుతుంది",
   "hi": "{date} को रिन्यू होगा",
   "kn": "{date} ರಂದು ರಿನ್ಯೂ ಆಗುತ್ತದೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nrow.renew_stopped": {
+  "en": "Renewal stopped. It stays on until {date} and is not charged again.",
+  "te": "రెన్యూ ఆపేశాం. {date} వరకు ఆన్‌లో ఉంటుంది, మళ్లీ డబ్బు తీసుకోం.",
+  "hi": "रिन्यू रोक दिया गया है। यह {date} तक चालू रहेगा और फिर से पैसे नहीं लिए जाएँगे।",
+  "kn": "ರಿನ್ಯೂ ನಿಲ್ಲಿಸಲಾಗಿದೆ. {date} ವರೆಗೆ ಆನ್ ಆಗಿರುತ್ತದೆ, ಮತ್ತೆ ಹಣ ತೆಗೆದುಕೊಳ್ಳುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nrow.renew_stopped.short": {
+  "en": "Renewal stopped. It is not charged again.",
+  "te": "రెన్యూ ఆపేశాం. మళ్లీ డబ్బు తీసుకోం.",
+  "hi": "रिन्यू रोक दिया गया है। फिर से पैसे नहीं लिए जाएँगे।",
+  "kn": "ರಿನ್ಯೂ ನಿಲ್ಲಿಸಲಾಗಿದೆ. ಮತ್ತೆ ಹಣ ತೆಗೆದುಕೊಳ್ಳುವುದಿಲ್ಲ.",
   "status": {
    "te": "reviewed",
    "hi": "draft",
