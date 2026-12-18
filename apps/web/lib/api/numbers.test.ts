@@ -79,7 +79,7 @@ describe("Each number's rent and paid-until day (C1's PR 1b)", () => {
   });
 });
 
-describe("A number Stack19 stopped renewing (C1's PR-3, 18 Dec 2026)", () => {
+describe("A number our support stopped renewing (C1's PR-3, 18 Dec 2026)", () => {
   const row = (over: Record<string, unknown>) => ({ id: null, number: "+919876543210", display: "x", type: "mobile", state: "calls_on", label: null, paid_until: "2027-01-18T00:00:00+05:30", ...over });
 
   it("renews: false, or the hint renewal_stopped, reads as stopped; the number stays on the page with its state", () => {
