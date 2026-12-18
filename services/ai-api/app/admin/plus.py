@@ -48,6 +48,10 @@ class NothingToChangeError(RepositoryError):
     """SM904: the state is already what was asked."""
 
 
+class NoCallEvidenceError(RepositoryError):
+    """SM964: a number is marked working only when the database finds an answered call of at least 10 seconds on it in the last 14 days."""
+
+
 class RealDataOpenError(RepositoryError):
     """SM905: the real-data door is open: the business is not archived this way."""
 
@@ -81,7 +85,7 @@ PLUS_ERRORS: dict[str, type[RepositoryError]] = {
     "SM948": SecondConfirmRequiredError, "SM949": GoodwillLimitError,
     "SM901": ConfirmMismatchError, "SM902": LastOwnerError, "SM903": NoLoginYetError, "SM904": NothingToChangeError, "SM905": RealDataOpenError,
     "SM906": DemoWorkspaceError, "SM907": NotAllowedTargetError, "SM908": NoEmailError, "SM816": ChildrenReviewError, "SM402": ErasureMissingError,
-    "SM909": PromoExistsError,
+    "SM909": PromoExistsError, "SM964": NoCallEvidenceError,
 }
 
 
@@ -110,6 +114,26 @@ class LimitsIn(_In):
 
 class NumberRentIn(ActionIn):
     on: bool
+
+
+E164 = Annotated[str, Field(pattern=r"^\+[1-9][0-9]{7,14}$")]
+
+
+class NumberStateIn(ActionIn):
+    """needs_team / retry (owner, support); ready (owner, confirm = READY, only with a real answered call on the number). Never a VoiceLink call."""
+    number: E164
+    state: Literal["needs_team", "retry", "ready"]
+
+
+class KycResetIn(ActionIn):
+    """A stuck or submitted verification back to in_progress, or a stuck one to created. Never a document, never a verified one."""
+    to: Literal["in_progress", "created"]
+
+
+class NumberRenewalIn(ActionIn):
+    """Stop (confirm = STOP) or keep (confirm = RENEW) renewing one number. Owner or finance; fresh code."""
+    number: E164
+    renew: bool
 
 
 class RealDataIn(ActionIn):
@@ -204,6 +228,15 @@ class AdminPlusService:
 
     def number_rent(self, token: str, b: NumberRentIn) -> dict[str, Any]:
         return self._repo.call(token, "admin_number_rent_set", {"p_on": b.on, **_reason(b), "p_confirm": b.confirm})
+
+    def number_state(self, token: str, tenant_id: uuid.UUID, b: NumberStateIn) -> dict[str, Any]:
+        return self._repo.call(token, "admin_number_state_set", {"p_tenant_id": str(tenant_id), "p_number": b.number, "p_state": b.state, **_reason(b), "p_confirm": b.confirm})
+
+    def kyc_reset(self, token: str, tenant_id: uuid.UUID, b: KycResetIn) -> dict[str, Any]:
+        return self._repo.call(token, "admin_kyc_reset", {"p_tenant_id": str(tenant_id), "p_to": b.to, **_reason(b)})
+
+    def number_renewal(self, token: str, tenant_id: uuid.UUID, b: NumberRenewalIn) -> dict[str, Any]:
+        return self._repo.call(token, "admin_number_renewal_set", {"p_tenant_id": str(tenant_id), "p_number": b.number, "p_renew": b.renew, **_reason(b), "p_confirm": b.confirm})
 
     def archive(self, token: str, tenant_id: uuid.UUID, archive: bool, b: ActionIn) -> dict[str, Any]:
         return self._repo.call(token, "admin_business_archive", {"p_tenant_id": str(tenant_id), "p_archive": archive, **_reason(b), "p_confirm": b.confirm})
@@ -404,6 +437,8 @@ def _guard(call: Callable[[], T]) -> T:
         raise ApiError(409, "no_login_yet", "There is no login with that address yet. Create it in Supabase first, then add it here.") from None
     except NothingToChangeError:
         raise ApiError(409, "already", "That is already how it is.") from None
+    except NoCallEvidenceError:
+        raise ApiError(409, "no_call_evidence", "No answered call of at least 10 seconds on this number in the last 14 days. Make a real test call first.") from None
     except RealDataOpenError:
         raise ApiError(409, "real_data_open", "The real-data door of this business is open: close it first.") from None
     except DemoWorkspaceError:
@@ -464,6 +499,24 @@ def limits(tenant_id: Tenant, body: LimitsIn, principal: PrincipalDep, runtime: 
 def number_rent(body: NumberRentIn, principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
     """Number rent for the WHOLE platform (there is no per-business flag). Owner; confirm = RENT; fresh code."""
     return _guard(lambda: _actions(runtime).number_rent(principal.token, body))
+
+
+@router.post("/businesses/{tenant_id}/numbers/state")
+def number_state(tenant_id: Tenant, body: NumberStateIn, principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
+    """A number being set up goes to the team or is retried; an attached one is marked working only with a real answered call (owner, READY). The shop sees it."""
+    return _guard(lambda: _actions(runtime).number_state(principal.token, tenant_id, body))
+
+
+@router.post("/businesses/{tenant_id}/verification/reset")
+def kyc_reset(tenant_id: Tenant, body: KycResetIn, principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
+    """A stuck verification goes back a step so the shop can continue (never a document, never a verified one). The shop sees it."""
+    return _guard(lambda: _actions(runtime).kyc_reset(principal.token, tenant_id, body))
+
+
+@router.post("/businesses/{tenant_id}/numbers/renewal")
+def number_renewal(tenant_id: Tenant, body: NumberRenewalIn, principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
+    """Stop or keep renewing one number (owner or finance, STOP / RENEW, fresh code). VoiceLink's own auto-renew is not changed. The shop sees it."""
+    return _guard(lambda: _actions(runtime).number_renewal(principal.token, tenant_id, body))
 
 
 @router.post("/businesses/{tenant_id}/archive")
