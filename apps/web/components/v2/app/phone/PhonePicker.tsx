@@ -15,9 +15,9 @@ import { cardBox } from "../Card";
  * The number picker (owner, 28 Nov 2026; mock "Phone numbers"): three plain steps on the page, no card, hairlines between them. 1 Pick your number (NumberChoice: Mobile | Landline tabs, a digits box, the numbers as radio rows with "Mobile · ₹499/mo" or "Included in your plan", ONE
  * "Use this number"); 2 "We switch it on for you" (no document for a normal business number; while the phone network switches it on, which can take hours, it says so: never "ready" before a working call proved it); 3 "Keep your shop number too" (the forwarding code for the phone company). A number is always `+91 XXXXX XXXXX`; its price is ours (`price`: null = it comes with the plan). A refusal is one plain sentence under the list. The server decides; the screen only explains.
  */
-export type PickerActions = { search: (type: NumberType, prefix: string, page: number) => Promise<SearchResult>; claim: (number: string, type: NumberType) => Promise<ClaimResult>; poll: () => Promise<OwnNumber | null> };
+export type PickerActions = { search: (type: NumberType, prefix: string, page: number) => Promise<SearchResult>; claim: (number: string, type: NumberType) => Promise<ClaimResult>; /** the number with these digits (a business may hold several) */ poll: (number?: string) => Promise<OwnNumber | null> };
 
-const ERR: Record<Refusal["error"], string> = { invalid: "pick.err.prefix", forbidden: "pick.err.forbidden", step_up: "pick.err.stepup", taken: "pick.err.taken", unavailable: "pick.err.now", down: "pick.err.down" };
+const ERR: Record<Refusal["error"], string> = { invalid: "pick.err.prefix", forbidden: "pick.err.forbidden", step_up: "pick.err.stepup", taken: "pick.err.taken", unavailable: "pick.err.now", down: "pick.err.down", credits: "pick.err.credits" };
 
 function Step({ n, title, state, children }: { n: number; title: string; state: "now" | "done" | "off"; children?: React.ReactNode }) {
   return (
@@ -33,7 +33,31 @@ function Step({ n, title, state, children }: { n: number; title: string; state: 
   );
 }
 
-export function PhonePicker({ words, actions, own, canEdit, mock = false, verifyHref, types = NUMBER_TYPES, price = null }: { words: Words; actions: PickerActions; own: OwnNumber | null; canEdit: boolean; mock?: boolean; verifyHref?: string; types?: readonly NumberType[]; price?: string | null }) {
+export function PhonePicker({
+  words,
+  actions,
+  own,
+  canEdit,
+  mock = false,
+  verifyHref,
+  types = NUMBER_TYPES,
+  price = null,
+  charge = null,
+  creditsHref,
+}: {
+  words: Words;
+  actions: PickerActions;
+  own: OwnNumber | null;
+  canEdit: boolean;
+  mock?: boolean;
+  verifyHref?: string;
+  types?: readonly NumberType[];
+  price?: string | null;
+  /** "Add another number" (C1's PR 1b): the plain order line before the button (the API takes the first month when the claim starts, with no confirm step of its own) */
+  charge?: string | null;
+  /** where "Add credits" goes when a further number needs more credits */
+  creditsHref?: string;
+}) {
   const t = makeT(words);
   const [reload, setReload] = React.useState(0);
   const [picked, setPicked] = React.useState<PickNumber | null>(null);
@@ -48,7 +72,7 @@ export function PhonePicker({ words, actions, own, canEdit, mock = false, verify
   const slow = mine?.state === "getting_ready" && (mine.readyHint === "activation_pending" || mine.readyHint === "we_are_on_it");
   React.useEffect(() => {
     if (!mine || (mine.state !== "getting_ready" && mine.state !== "kyc_pending")) return;
-    const id = setInterval(() => void actions.poll().then((n) => n && setMine(n)), slow ? 30_000 : mine.state === "kyc_pending" ? 10_000 : 3000);
+    const id = setInterval(() => void actions.poll(mine.number).then((n) => n && setMine(n)), slow ? 30_000 : mine.state === "kyc_pending" ? 10_000 : 3000);
     return () => clearInterval(id);
   }, [mine, actions, slow]);
 
@@ -91,6 +115,11 @@ export function PhonePicker({ words, actions, own, canEdit, mock = false, verify
           ) : (
             <>
               <p className="m-0 mt-1 text-[15px] text-muted">{t("pick.s1.body")}</p>
+              {charge ? (
+                <p className="m-0 mt-2 text-[15px] font-medium text-ink" data-part="add-charge">
+                  {charge}
+                </p>
+              ) : null}
               <div className="mt-4">
                 <NumberChoice
                   t={t}
@@ -110,6 +139,14 @@ export function PhonePicker({ words, actions, own, canEdit, mock = false, verify
                     shownFail ? (
                       <p role="alert" className="m-0 text-[15px] text-ink" data-part="pick-error" data-error={shownFail.error}>
                         {sentence(shownFail)}
+                        {shownFail.error === "credits" && creditsHref ? (
+                          <>
+                            {" "}
+                            <a href={creditsHref} data-part="add-credits" className="font-semibold text-ink underline underline-offset-4">
+                              {t("pick.kyc.credits.add")}
+                            </a>
+                          </>
+                        ) : null}
                       </p>
                     ) : null
                   }

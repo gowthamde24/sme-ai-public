@@ -149,7 +149,7 @@ describe("Get a phone number: four steps in one page", () => {
 
   it("the other refusals each have a sentence of ours (plan, paused, second step, email already used, down)", async () => {
     for (const [out, text] of [
-      [{ ok: false, error: "unavailable", reason: "not_on_plan" }, "An extra number is on paid plans. Your first number is included in every plan."],
+      [{ ok: false, error: "unavailable", reason: "not_on_plan" }, "You have reached the number limit for this business. Write to us if you need more."],
       [{ ok: false, error: "step_up" }, "Sign in again with your second code, then pick the number."],
       [{ ok: false, error: "refused", reason: "email_in_use" }, "That e-mail address is already used for another phone-service account. Please contact us."],
       [{ ok: false, error: "down" }, "We could not look up numbers just now. Try again in a minute."],
@@ -589,5 +589,53 @@ describe("the verification prefill stays in its workspace", () => {
     const B = "/app/tenants/22222222-2222-4222-8222-222222222222/phone-number";
     expect(prefillKey(A)).not.toBe(prefillKey(B));
     expect(prefillKey(A)).toBe(prefillKey(`${A.replace("/phone-number", "")}/phone-number/verify`));
+  });
+});
+
+describe("Verify your business follows the server, never an old form (owner, 18 Dec 2026)", () => {
+  it("the empty Calling account step goes away by itself when our team has set the account up", async () => {
+    vi.useFakeTimers();
+    const a = verifyActions({ status: vi.fn(async () => STATUS({ state: "waiting_for_line" })) });
+    drawVerify(STATUS({ state: "not_started", accountType: null }), a);
+    expect(document.querySelector('[data-part="start-account"]')).not.toBeNull();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30_000);
+    });
+    expect(a.status).toHaveBeenCalled();
+    expect(document.querySelector('[data-part="start-account"]')).toBeNull();
+    expect(document.querySelector('[data-part="waiting-line"]')).not.toBeNull();
+    vi.useRealTimers();
+  });
+
+  it("asks again at once when the person comes back to the tab", async () => {
+    const a = verifyActions({ status: vi.fn(async () => STATUS({ state: "submitted" })) });
+    drawVerify(STATUS({ state: "not_started", accountType: null }), a);
+    await act(async () => {
+      window.dispatchEvent(new Event("focus"));
+    });
+    await waitFor(() => expect(document.querySelector('[data-part="verify"]')?.getAttribute("data-state")).toBe("submitted"));
+  });
+
+  it("a verified business asks nothing more", async () => {
+    vi.useFakeTimers();
+    const a = verifyActions();
+    drawVerify(STATUS({ state: "verified" }), a);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60_000);
+    });
+    expect(a.status).not.toHaveBeenCalled();
+    vi.useRealTimers();
+  });
+
+  it("the same person's verification from another business: one plain line, nothing to do again", () => {
+    drawVerify(STATUS({ state: "verified", reason: "pan_reused" }));
+    expect(document.querySelector('[data-part="verify-reused"]')?.textContent).toContain("We use the verification you already did for your other business.");
+  });
+
+  it("a PAN already registered for another account: who does what next, not 'not valid'", async () => {
+    const { refusalSentence } = await import("./kyc-shared");
+    expect(refusalSentence((k: string) => WORDS[k] ?? k, "refused", "pan_already_used")).toBe(
+      "This PAN is already registered with the phone service for another account. Our team has been told and will get back to you. If that account is yours, sign in to it and add the number there.",
+    );
   });
 });

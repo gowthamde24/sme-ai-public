@@ -55,12 +55,34 @@ export function VerifyBusiness({ words, status: first, own, canEdit, actions, bu
     return r.data;
   };
 
-  // while the check runs, ask again every ten seconds; when it is done the page draws the finished state
+  // The page follows the server, never an old form (owner, 18 Dec 2026: our team fixed the business's account and the page kept the empty "Calling account" step until Refresh). Until it is verified it asks
+  // again: every 10 s while the check runs, 15 s while we set up the line at the phone service (C1's `waiting_for_line`), 30 s otherwise; and at once when the person comes back to the tab. A new answer is
+  // drawn only when the server's state or step moved (a repeat of the same answer changes nothing on the screen), and never while a step is being sent.
+  const busyRef = React.useRef(busy);
   React.useEffect(() => {
-    // while the check runs (10 s) or while we set up the business's line at the phone service (15 s: C1's `waiting_for_line`), ask again
-    if (status.state !== "submitted" && status.state !== "waiting_for_line") return;
-    const id = setInterval(() => void actions.status().then((s) => (s ? (setStatus(s), s.state === "verified" ? router.refresh() : undefined) : undefined)), status.state === "submitted" ? 10_000 : 15_000);
-    return () => clearInterval(id);
+    busyRef.current = busy;
+  }, [busy]);
+  React.useEffect(() => {
+    if (status.state === "verified") return;
+    let live = true;
+    const ask = () => {
+      if (busyRef.current) return;
+      void actions.status().then((s) => {
+        if (!live || !s || busyRef.current) return;
+        setStatus((was) => (was.state === s.state && was.step === s.step && JSON.stringify(was.steps) === JSON.stringify(s.steps) && was.accountType === s.accountType ? was : s));
+        if (s.state === "verified") router.refresh();
+      });
+    };
+    const id = setInterval(ask, status.state === "submitted" ? 10_000 : status.state === "waiting_for_line" ? 15_000 : 30_000);
+    const back = () => (document.visibilityState === "visible" ? ask() : undefined);
+    document.addEventListener("visibilitychange", back);
+    window.addEventListener("focus", back);
+    return () => {
+      live = false;
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", back);
+      window.removeEventListener("focus", back);
+    };
   }, [status.state, actions, router]);
 
   const started = status.state !== "not_started";
@@ -78,6 +100,8 @@ export function VerifyBusiness({ words, status: first, own, canEdit, actions, bu
           {t("pick.kyc.test")}
         </p>
       ) : null}
+      {/* the same person's verification from their other business is used again (C1's `pan_reused`): nothing to do again */}
+      {status.reason === "pan_reused" ? <Notice part="verify-reused">{t("pick.kyc.reused")}</Notice> : null}
       {verified ? <Notice part="verify-note">{t("pick.kyc.verified")}</Notice> : own ? <Notice warn part="verify-note">{t("pick.kyc.blocked")}</Notice> : <Notice part="verify-note">{t("pick.kyc.nonumber")}</Notice>}
       <ol className={`${cardBox} m-0 flex list-none flex-col`}>
         <Step n={1} title={own ? t("pick.kyc.s1.t") : t("pick.kyc.s1.todo")} state={own ? "done" : "now"} summary={own ? t("pick.kyc.s1.body", { number: own.display }) : undefined}>
