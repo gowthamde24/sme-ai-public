@@ -32,14 +32,20 @@ describe("Do-Not-Call: what the API sends", () => {
     expect(e.history).toEqual([{ at: "2026-11-20T09:00:00Z", how: "customer_message" }, { at: "2026-11-21T09:00:00Z", how: "owner_recorded_yes" }, { at: "2026-11-22T09:00:00Z", how: "form_tick" }]);
     expect(parseDncEntry({ ...wire, added_by: "  " }).addedBy).toBeNull();
     expect(parseDncEntry({ id: E, phone_masked: wire.phone_masked, reason: "other", added_at: wire.added_at }).history).toEqual([]);
-    expect(() => parseDncEntry({ ...wire, history: [{ at: "2026-11-20T09:00:00Z", how: "new_message", by: "customer" }] })).toThrow();
+    // a `how` from a newer API leaves that one history line out, never the entry (18 Dec 2026)
+    expect(parseDncEntry({ ...wire, history: [{ at: "2026-11-20T09:00:00Z", how: "new_message", by: "customer" }, { at: "2026-11-22T09:00:00Z", how: "form_tick" }] }).history).toEqual([{ at: "2026-11-22T09:00:00Z", how: "form_tick" }]);
     expect(() => parseDncEntry({ ...wire, history: [{ at: "later", how: "form_tick" }] })).toThrow();
     expect(() => parseDncEntry({ ...wire, state: "gone" })).toThrow();
     // an entry with no `state` is on the list
     expect(parseDncEntry({ id: E, phone_masked: wire.phone_masked, reason: "other", added_at: wire.added_at }).state).toBe("active");
   });
-  it("refuses a reason it does not know, a number that is not masked-looking and a bad date", () => {
-    expect(() => parseDncEntry({ ...wire, reason: "because" })).toThrow();
+  it("stack19_complaint (C1's PR-4): our support added it after a complaint (support_complaint here); a reason from a newer API reads as 'other' (kept, never removable), never a list that fails", () => {
+    expect(parseDncEntry({ ...wire, reason: "stack19_complaint" }).reason).toBe("support_complaint");
+    expect(parseDncEntry({ ...wire, reason: "support_complaint" }).reason).toBe("other"); // only the API's own word counts
+    expect(parseDncEntry({ ...wire, reason: "because" }).reason).toBe("other");
+    expect(parseDncPage({ items: [wire, { ...wire, id: "00000000-0000-4000-8000-0000000000e2", reason: "regulator_order" }], count: 2 }).items.map((e) => e.reason)).toEqual(["stop_whatsapp", "other"]);
+  });
+  it("refuses a number that is not masked-looking and a bad date", () => {
     expect(() => parseDncEntry({ ...wire, phone_masked: "<script>" })).toThrow();
     expect(() => parseDncEntry({ ...wire, phone_masked: null })).toThrow();
     expect(() => parseDncEntry({ ...wire, added_at: "yesterday" })).toThrow();
