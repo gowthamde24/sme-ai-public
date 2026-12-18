@@ -45,6 +45,8 @@ class Fake:
             return httpx.Response(500) if self.confirm_fails else httpx.Response(200, json={"data": {"order_number": "ORD-1", "total": self.rate}, "status": True})
         if path.endswith("/reseller/client/map-did"):
             return httpx.Response(422, json={"status": False}) if self.map_fails else httpx.Response(200, json={"data": {"did_id": 31}, "status": True})
+        if path.endswith("/call-routing/list"):
+            return httpx.Response(200, json={"data": [], "status": True})
         if path.endswith("/call-routing/create"):
             return httpx.Response(422, json={"status": False}) if self.route_fails else httpx.Response(200, json={"data": {"id": 9}, "status": True})
         return httpx.Response(404)
@@ -61,7 +63,7 @@ def test_a_good_purchase_runs_in_order_and_maps_the_number_with_recording_off_to
     bought = buy(fake.api(), SETTINGS, NUMBER, "mobile")
     assert bought.complete and bought.number == NUMBER and bought.order_number == "ORD-1" and bought.cost_inr == 299
     order = [p for p in fake.paths() if "purchase" in p or "map-did" in p or "routing" in p]
-    assert order == ["/reseller/purchase/dids", "/reseller/purchase/lock-did", "/reseller/purchase/summary/5", "/reseller/purchase/confirm", "/reseller/client/map-did", "/call-routing/create"]
+    assert order == ["/reseller/purchase/dids", "/reseller/purchase/lock-did", "/reseller/purchase/summary/5", "/reseller/purchase/confirm", "/reseller/client/map-did", "/call-routing/list", "/call-routing/create"]
     mapped = next(b for _, p, b in fake.calls if p.endswith("map-did"))
     assert mapped == {"did_id": 31, "client_id": 5879, "user_status": 2, "call_recording": 0, "description": "Stack19 customer number"}, "recording OFF, assigned to our client"
     routed = next(b for _, p, b in fake.calls if p.endswith("call-routing/create"))

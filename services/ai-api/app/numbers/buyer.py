@@ -21,9 +21,11 @@ from __future__ import annotations
 
 import json
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Literal
 
+from app.numbers.routing import BotAddress, RoutingRefused, ensure_routed
 from app.telephony.voicelink_api import (
     AvailableDid,
     VoicelinkApi,
@@ -51,6 +53,8 @@ class BuyerSettings:
     max_total_inr: float = 500.0   # for ONE number, excluding GST: a limit, not a price (a mobile number is about Rs 300 a month)
     months: int = 1
     recording: bool = False   # VOICELINK_RECORDING_EXPECTED: a number is given over with recording ON, as the expectation says; else OFF
+    shared_client_id: int | None = None   # OUR own client (PICKER_CLIENT_ID): its numbers use the shared bot; any other client gets a bot of its own (VoiceLink routes only to a bot of the number's own client)
+    address_for: Callable[[], BotAddress] | None = None   # builds the two addresses of our bot (they hold the secret token); None: only the shared bot is tried
 
 
 @dataclass(frozen=True)
@@ -73,6 +77,27 @@ def _about_kyc(exc: VoicelinkError) -> bool:
         return "kyc" in json.dumps(exc.data).lower()
     except (TypeError, ValueError):
         return False
+
+
+def finish_setup(api: VoicelinkApi, settings: BuyerSettings, number: str) -> Literal["bought", "mapped", "routed"]:
+    """Finishes a number that was bought but not set up (the worker's retry; safe to repeat): finds it at VoiceLink by its digits, gives it to the business's client if it is not already there, then bot and routing, each read first.
+    Never buys. Returns how far it got ("routed" = done). A closed refusal is raised as PickerRefused so the caller can record the word."""
+    try:
+        did = api.did_by_number(number)
+        if did is None:
+            raise PickerRefused("vendor_unavailable")
+        try:
+            did_id = int(did["id"])
+        except (KeyError, TypeError, ValueError):
+            raise PickerRefused("vendor_unavailable") from None
+        if str(did.get("client_id") or "") != str(settings.client_id):
+            api.map_did(client_id=settings.client_id, did_id=did_id, description="Stack19 customer number", recording=settings.recording)
+        ensure_routed(api, client_id=settings.client_id, did_id=did_id, shared_client_id=settings.shared_client_id, shared_bot_id=settings.bot_id, address_for=settings.address_for)
+        return "routed"
+    except RoutingRefused as exc:
+        raise PickerRefused(exc.reason) from None
+    except VoicelinkError as exc:
+        raise PickerRefused("kyc_required" if _about_kyc(exc) else "vendor_unavailable") from None
 
 
 def find(api: VoicelinkApi, number: str, did_type: int) -> AvailableDid | None:
@@ -116,8 +141,10 @@ def buy(api: VoicelinkApi, settings: BuyerSettings, number: str, kind: str) -> B
     try:
         api.map_did(client_id=settings.client_id, did_id=did.did_id, description="Stack19 customer number", recording=settings.recording)
         stage = "mapped"
-        api.create_routing(did_id=did.did_id, bot_id=settings.bot_id)
+        ensure_routed(api, client_id=settings.client_id, did_id=did.did_id, shared_client_id=settings.shared_client_id, shared_bot_id=settings.bot_id, address_for=settings.address_for)
         stage = "routed"
+    except RoutingRefused as exc:   # the number is bought and mapped; the bot or the routing is not done: the worker finishes it
+        log.warning("number_picker setup_incomplete stage=%s reason=%s", stage, exc.reason)
     except VoicelinkError as exc:   # the number is bought and ours: say how far it got; never raise (the caller records it and tells the team)
         log.warning("number_picker setup_incomplete stage=%s reason=%s", stage, exc.reason)
         kyc_refused = _about_kyc(exc)

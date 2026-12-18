@@ -41,6 +41,7 @@ class NumberOut(BaseModel):
     display: str
     type: str
     state: str | None = None
+    ready_hint: str | None = None   # why a number is not ready yet: activation_pending (bought, the phone network is switching it on), setting_up, we_are_on_it (the team is looking at it)
     label: str | None = None
 
 
