@@ -1,5 +1,5 @@
 /**
- * Why a staff member opens a business (C1's `reason_code`s of `POST /v1/admin/access`). The reason is chosen BEFORE any data is shown; "Something else" needs words (3 to 300 characters). The shop owner sees it in their activity log. Client-safe: no request API, nothing imported.
+ * Why a staff member opens a business (C1's `reason_code`s of `POST /v1/admin/access`). The reason is chosen BEFORE any data is shown, and EVERY reason needs words (3 to 300 characters): C1's migration 998390 refuses a look the shop can see without them (422 reason_required; it was "Something else" only before). The shop owner sees it in their activity log. Client-safe: no request API, nothing imported.
  */
 export const REASONS = [
   { code: "support_ticket", label: "A support ticket" },
@@ -13,11 +13,9 @@ export type ReasonCode = (typeof REASONS)[number]["code"];
 export const NOTE_MIN = 3;
 export const NOTE_MAX = 300;
 
-/** The refusal to show inline before anything is sent: a reason is chosen, and "something else" says what. null = good to send. */
+/** The refusal to show inline before anything is sent: a reason is chosen, and it says what in 3 to 300 characters, whatever the code (C1's migration 998390). null = good to send. */
 export function reasonProblem(code: string, note: string): "choose" | "say_what" | null {
-  if (!REASONS.some((r) => r.code === code)) return "choose";
-  if (code === "other" && (note.trim().length < NOTE_MIN || note.trim().length > NOTE_MAX)) return "say_what";
-  return null;
+  return wordsProblem(code, note);
 }
 
 /** The words "Ask the owner" sends (the Owner reads them): the chosen reason and the note, or for "something else" the note alone; "" for no reason. */

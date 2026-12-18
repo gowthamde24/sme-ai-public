@@ -289,10 +289,13 @@ describe("the actions", () => {
     expect(await openAccessAction("not-an-id", "support_ticket", "")).toEqual({ ok: false, failure: "unavailable" });
     expect(await openAccessAction(ID, "whim", "")).toEqual({ ok: false, failure: "reason_required" });
     expect(await openAccessAction(ID, "other", "ab")).toEqual({ ok: false, failure: "reason_required" });
+    // every reason says what (C1's migration 998390), not only "something else"
+    expect(await openAccessAction(ID, "support_ticket", "")).toEqual({ ok: false, failure: "reason_required" });
+    expect(await openAccessAction(ID, "billing_dispute", "  a ")).toEqual({ ok: false, failure: "reason_required" });
     const done = await openAccessAction(ID, "customer_asked", " they rang ");
     expect(done).toEqual({ ok: true, href: `/staff/businesses/${ID}?access=mock-access-${ID}` });
     path = "/staff?role=support";
-    expect(await openAccessAction(ID, "incident", "")).toEqual({ ok: true, href: `/staff/businesses/${ID}?access=mock-access-${ID}&role=support` });
+    expect(await openAccessAction(ID, "incident", "calls drop at the greeting")).toEqual({ ok: true, href: `/staff/businesses/${ID}?access=mock-access-${ID}&role=support` });
   });
   it("the real API gets the reason code and text, and a refusal comes back as a closed word", async () => {
     process.env.STAFF_CONSOLE = "1";
@@ -300,10 +303,11 @@ describe("the actions", () => {
     expect(await openAccessAction(ID, "other", "  a customer rang  ")).toEqual({ ok: true, href: `/staff/businesses/${ID}?access=acc+1` });
     expect(apiAccess).toHaveBeenCalledWith("tok", ID, "other", "a customer rang");
     apiAccess.mockRejectedValueOnce(new ApiRequestError(409, "owner_ok_required", "detail"));
-    expect(await openAccessAction(ID, "support_ticket", "")).toEqual({ ok: false, failure: "owner_ok_required" });
+    expect(await openAccessAction(ID, "support_ticket", "ticket 1042")).toEqual({ ok: false, failure: "owner_ok_required" });
     apiAccess.mockRejectedValueOnce(new ApiRequestError(422, "reason_required", "detail"));
-    expect(await openAccessAction(ID, "support_ticket", "")).toEqual({ ok: false, failure: "reason_required" });
+    expect(await openAccessAction(ID, "support_ticket", "ticket 1042")).toEqual({ ok: false, failure: "reason_required" });
     apiAccess.mockRejectedValueOnce(new ApiAuthError("x"));
-    expect(await openAccessAction(ID, "support_ticket", "")).toEqual({ ok: false, failure: "signed_out" });
+    expect(await openAccessAction(ID, "support_ticket", "ticket 1042")).toEqual({ ok: false, failure: "signed_out" });
+    expect(apiAccess).toHaveBeenCalledTimes(4); // a look without words is never sent
   });
 });
