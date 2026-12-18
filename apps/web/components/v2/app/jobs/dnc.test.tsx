@@ -107,8 +107,8 @@ describe("the Do-Not-Call list", () => {
     expect(within(row).queryByRole("button", { name: /^Remove/ })).toBeNull();
     expect(within(row).queryByText("Stopped by the customer")).toBeNull();
   });
-  it("added after a complaint to Stack19 (C1's PR-4): says so, no Remove for anyone (the API refuses it), kept by a rule", () => {
-    const entry = { ...MOCK_DNC[0], id: "00000000-0000-4000-8000-0000000000c9", reason: "stack19_complaint" as const };
+  it("added after a complaint to us (C1's PR-4): says so, no Remove for anyone (the API refuses it), kept by a rule", () => {
+    const entry = { ...MOCK_DNC[0], id: "00000000-0000-4000-8000-0000000000c9", reason: "support_complaint" as const };
     show(acts(), { page: { items: [entry], count: 1, nextCursor: null } });
     const row = document.querySelector(`[data-dnc="${entry.id}"]`) as HTMLElement;
     expect(row.querySelector('[data-part="dnc-reason"]')?.textContent).toMatch(/^Added after a complaint to Stack.?19$/);

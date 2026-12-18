@@ -39,8 +39,9 @@ describe("Do-Not-Call: what the API sends", () => {
     // an entry with no `state` is on the list
     expect(parseDncEntry({ id: E, phone_masked: wire.phone_masked, reason: "other", added_at: wire.added_at }).state).toBe("active");
   });
-  it("stack19_complaint (C1's PR-4): Stack19 support added it after a complaint; a reason from a newer API reads as 'other' (kept, never removable), never a list that fails", () => {
-    expect(parseDncEntry({ ...wire, reason: "stack19_complaint" }).reason).toBe("stack19_complaint");
+  it("stack19_complaint (C1's PR-4): our support added it after a complaint (support_complaint here); a reason from a newer API reads as 'other' (kept, never removable), never a list that fails", () => {
+    expect(parseDncEntry({ ...wire, reason: "stack19_complaint" }).reason).toBe("support_complaint");
+    expect(parseDncEntry({ ...wire, reason: "support_complaint" }).reason).toBe("other"); // only the API's own word counts
     expect(parseDncEntry({ ...wire, reason: "because" }).reason).toBe("other");
     expect(parseDncPage({ items: [wire, { ...wire, id: "00000000-0000-4000-8000-0000000000e2", reason: "regulator_order" }], count: 2 }).items.map((e) => e.reason)).toEqual(["stop_whatsapp", "other"]);
   });

@@ -14,7 +14,8 @@ export function parseDncEntry(json: unknown): DncEntry {
     id: uuid(x.id, "id"),
     phoneMasked: masked,
     // a reason word from a newer API reads as "other" (kept by a rule, never removable), never a list that fails: one new word must not empty the whole page (18 Dec 2026)
-    reason: (DNC_REASONS as readonly unknown[]).includes(x.reason) ? (x.reason as DncEntry["reason"]) : "other",
+    // the API's `stack19_complaint` (C1's PR-4) is `support_complaint` here (no brand name in v2 source or the string store)
+    reason: x.reason === "stack19_complaint" ? "support_complaint" : (DNC_REASONS as readonly unknown[]).includes(x.reason) && x.reason !== "support_complaint" ? (x.reason as DncEntry["reason"]) : "other",
     // the API's name for it is `added_at` (reading `at` here failed every list that had a number in it)
     at: iso(x.added_at, "added_at"),
     // a number the owner took off comes back as `removed`: for the screen it is the same as lifted (it is not on the list)
