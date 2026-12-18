@@ -4526,6 +4526,18 @@
       "extras": []
     },
     {
+      "code": "number_not_found",
+      "statuses": [
+        404
+      ],
+      "areas": [
+        "admin"
+      ],
+      "default_message": "That number is not one of this business's numbers.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "number_on_dnd",
       "statuses": [
         422

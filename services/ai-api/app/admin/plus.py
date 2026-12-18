@@ -15,7 +15,7 @@ from typing import Annotated, Any, Literal, TypeVar
 
 from fastapi import APIRouter, Depends, Path, Query
 from fastapi.responses import PlainTextResponse, Response
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.admin.routes import _guard as _base_guard
 from app.admin.service import ERRORS as BASE_ERRORS
@@ -48,6 +48,10 @@ class NoLoginYetError(RepositoryError):
 
 class NothingToChangeError(RepositoryError):
     """SM904: the state is already what was asked."""
+
+
+class NumberNotFoundError(RepositoryError):
+    """A row id that is not a phone line or a purchase of this business (18 Dec 2026, PR-5)."""
 
 
 class NoCallEvidenceError(RepositoryError):
@@ -132,9 +136,20 @@ class OutboxIn(ActionIn):
 E164 = Annotated[str, Field(pattern=r"^\+[1-9][0-9]{7,14}$")]
 
 
-class NumberStateIn(ActionIn):
+class _NumberRef(ActionIn):
+    """One number, given EITHER as its full E.164 number OR as the row id the support view shows (18 Dec 2026, PR-5): exactly one of the two."""
+    number: E164 | None = None
+    id: uuid.UUID | None = None
+
+    @model_validator(mode="after")
+    def _exactly_one(self) -> "_NumberRef":
+        if (self.number is None) == (self.id is None):
+            raise ValueError("give exactly one of number or id")
+        return self
+
+
+class NumberStateIn(_NumberRef):
     """needs_team / retry (owner, support); ready (owner, confirm = READY, only with a real answered call on the number). Never a VoiceLink call."""
-    number: E164
     state: Literal["needs_team", "retry", "ready"]
 
 
@@ -143,9 +158,8 @@ class KycResetIn(ActionIn):
     to: Literal["in_progress", "created"]
 
 
-class NumberRenewalIn(ActionIn):
+class NumberRenewalIn(_NumberRef):
     """Stop (confirm = STOP) or keep (confirm = RENEW) renewing one number. Owner or finance; fresh code."""
-    number: E164
     renew: bool
 
 
@@ -293,14 +307,25 @@ class AdminPlusService:
     def outbox(self, token: str, b: OutboxIn) -> dict[str, Any]:
         return self._repo.call(token, "admin_outbox_set", {"p_enabled": b.enabled, **_reason(b), "p_confirm": b.confirm})
 
+    def _number_of(self, token: str, tenant_id: uuid.UUID, b: _NumberRef) -> str:
+        """The full number: as given, or the number of the row id when that row belongs to THIS business (else 404)."""
+        if b.number is not None:
+            return b.number
+        found = self._repo.call(token, "admin_number_of", {"p_tenant_id": str(tenant_id), "p_id": str(b.id)}).get("number")
+        if not isinstance(found, str) or not found:
+            raise NumberNotFoundError("number_not_found")
+        return found
+
     def number_state(self, token: str, tenant_id: uuid.UUID, b: NumberStateIn) -> dict[str, Any]:
-        return self._repo.call(token, "admin_number_state_set", {"p_tenant_id": str(tenant_id), "p_number": b.number, "p_state": b.state, **_reason(b), "p_confirm": b.confirm})
+        number = self._number_of(token, tenant_id, b)
+        return self._repo.call(token, "admin_number_state_set", {"p_tenant_id": str(tenant_id), "p_number": number, "p_state": b.state, **_reason(b), "p_confirm": b.confirm})
 
     def kyc_reset(self, token: str, tenant_id: uuid.UUID, b: KycResetIn) -> dict[str, Any]:
         return self._repo.call(token, "admin_kyc_reset", {"p_tenant_id": str(tenant_id), "p_to": b.to, **_reason(b)})
 
     def number_renewal(self, token: str, tenant_id: uuid.UUID, b: NumberRenewalIn) -> dict[str, Any]:
-        return self._repo.call(token, "admin_number_renewal_set", {"p_tenant_id": str(tenant_id), "p_number": b.number, "p_renew": b.renew, **_reason(b), "p_confirm": b.confirm})
+        number = self._number_of(token, tenant_id, b)
+        return self._repo.call(token, "admin_number_renewal_set", {"p_tenant_id": str(tenant_id), "p_number": number, "p_renew": b.renew, **_reason(b), "p_confirm": b.confirm})
 
     def archive(self, token: str, tenant_id: uuid.UUID, archive: bool, b: ActionIn) -> dict[str, Any]:
         return self._repo.call(token, "admin_business_archive", {"p_tenant_id": str(tenant_id), "p_archive": archive, **_reason(b), "p_confirm": b.confirm})
@@ -501,6 +526,8 @@ def _guard(call: Callable[[], T]) -> T:
         raise ApiError(409, "no_login_yet", "There is no login with that address yet. Create it in Supabase first, then add it here.") from None
     except NothingToChangeError:
         raise ApiError(409, "already", "That is already how it is.") from None
+    except NumberNotFoundError:
+        raise ApiError(404, "number_not_found", "That number is not one of this business's numbers.") from None
     except NoCallEvidenceError:
         raise ApiError(409, "no_call_evidence", "No answered call of at least 10 seconds on this number in the last 14 days. Make a real test call first.") from None
     except RealDataOpenError:
