@@ -13,8 +13,10 @@ const allow = (role: StaffRole, who: readonly StaffRole[]) => {
   if (!who.includes(role)) throw new ApiRequestError(403, "forbidden", "Not allowed for this role.");
 };
 const OS: readonly StaffRole[] = ["owner", "support"];
-/** The alert list (public.admin_alerts_list) and Acknowledge (public.admin_alert_ack, C1's migration 998390: owner, support and finance; it was owner and finance). */
+/** The alert list (public.admin_alerts_list): owner, support and finance. Acknowledging is narrower: `ALERT_ACK`. */
 export const ALERT_READ: readonly StaffRole[] = ["owner", "support", "finance"];
+/** Who may acknowledge an alert (public.admin_alert_ack today: owner and finance); everyone else sees the list without the button. Support is added in the web release AFTER C1's migration 998390 is live (planner, 18 Dec 2026: no button in production that is known to fail). */
+export const ALERT_ACK: readonly StaffRole[] = ["owner", "finance"];
 /** The failing webhooks (public.admin_webhook_failures): owner and support. */
 export const HOOKS_READ: readonly StaffRole[] = OS;
 

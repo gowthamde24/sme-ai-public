@@ -54,7 +54,7 @@ afterEach(() => {
   process.env = { ...keep };
 });
 
-describe("Alerts: Owner, Support and Finance open it and acknowledge (staff console parity P0, 18 Dec 2026; C1's migration 998390)", () => {
+describe("Alerts: who opens it and who acknowledges (staff console parity P0, 18 Dec 2026)", () => {
   it("the menu opens Alerts to the Owner, Support and Finance (the database's alert list), never a viewer", () => {
     expect(["owner", "support", "finance", "viewer"].map((r) => navOpen("alerts", r))).toEqual([true, true, true, false]);
     expect(["owner", "support", "finance", "viewer"].map((r) => navOpen("launch", r))).toEqual([true, true, false, false]);
@@ -65,15 +65,18 @@ describe("Alerts: Owner, Support and Finance open it and acknowledge (staff cons
     answer();
     await draw();
     expect(document.querySelectorAll('[data-part="alerts"] [data-part="ack"]')).toHaveLength(2);
+    expect(document.querySelector('[data-part="ack-not-yours"]')).toBeNull();
     expect(document.querySelector('[data-part="webhook-failures"]')).toHaveTextContent("Sample Bricks");
   });
 
-  it("support: the alerts with Acknowledge (C1's migration 998390 lets support acknowledge) and the failing webhooks", async () => {
+  it("support: the alerts and the failing webhooks, but no Acknowledge button (the database refuses it); a line says who acknowledges", async () => {
     asRole("support");
     answer();
     await draw();
     expect(document.querySelector('[data-part="alerts"]')).toHaveTextContent("A business is running low on credits");
-    expect(document.querySelectorAll('[data-part="alerts"] [data-part="ack"]')).toHaveLength(2);
+    expect(document.querySelector('[data-part="ack"]')).toBeNull();
+    expect(document.querySelectorAll('[data-part="ack-not-yours"]')).toHaveLength(2);
+    expect(screen.getAllByText("The Owner or Finance acknowledges alerts.")).toHaveLength(2);
     expect(document.querySelector('[data-part="webhook-failures"]')).not.toBeNull();
   });
 

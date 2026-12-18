@@ -7,6 +7,7 @@ export const OPS = {
   showOpen: "Show open only",
   ack: "Acknowledge",
   acked: "Acknowledged",
+  ackNotYours: "The Owner or Finance acknowledges alerts.",
   over: "Over the limit",
   warn: "Warning",
   ackDone: "Acknowledged.",
