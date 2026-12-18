@@ -639,3 +639,25 @@ describe("Verify your business follows the server, never an old form (owner, 18 
     );
   });
 });
+
+describe("Get a phone number: too few credits for the first month's hold (18 Dec 2026)", () => {
+  it("says what is missing and links Add credits, the same words as the Verify page, never the generic 'try again'", async () => {
+    const a = { ...buyActions({ buy: { ok: false, error: "credits_needed", needed: "₹212" } }), creditsHref: "/billing" };
+    await drawBuy(a);
+    fireEvent.click(screen.getAllByRole("radio")[1]);
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.change(screen.getByLabelText("Full name"), { target: { value: "Asha Rao" } });
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm and get this number" }));
+    const box = await waitFor(() => {
+      const e = document.querySelector('[data-part="buy-error"][data-error="credits_needed"]');
+      expect(e).not.toBeNull();
+      return e as HTMLElement;
+    });
+    expect(box.textContent).toContain("You need ₹212 more in your credits to start.");
+    expect(within(box).getByRole("link", { name: "Add credits" })).toHaveAttribute("href", "/billing");
+    expect(box.textContent).not.toMatch(/try again/i);
+  });
+});

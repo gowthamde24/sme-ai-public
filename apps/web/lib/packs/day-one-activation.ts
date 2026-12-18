@@ -16,9 +16,18 @@ export async function readDone(token: string, tenantId: string, shop: string, mo
     speaks: !status.usingDefaults.includes("voice"),
     rules: !status.usingDefaults.includes("rules"),
     practise: false,
-    phone: !missing.includes("phone_number"),
+    phone: phoneDone(status, missing),
     sources: facts.lead_source_added === true,
   };
+}
+
+/** The phone step is done only when a working call proved the number (C1's `phone_number_state: ready`); an older API without the key keeps the old rule (no phone number missing). Never done while it is getting ready. */
+export function phoneDone(status: { phoneNumberState?: string }, missing: readonly string[]): boolean {
+  return status.phoneNumberState === undefined ? !missing.includes("phone_number") : status.phoneNumberState === "ready";
+}
+/** The phone step is waiting for the phone network (or our team): not done, but it does not hold up "Go live" when the API allows it. */
+export function phoneWaiting(status: { phoneNumberState?: string } | null): boolean {
+  return status?.phoneNumberState === "getting_ready";
 }
 
 /**
