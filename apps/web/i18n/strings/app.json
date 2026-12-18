@@ -94326,6 +94326,17 @@
    "kn": "reviewed"
   }
  },
+ "tv6.d1.waiting.phone": {
+  "en": "Being set up. We tell you when it works.",
+  "te": "సెటప్ అవుతోంది. పని చేయడం మొదలవగానే మీకు చెప్తాం.",
+  "hi": "सेट अप हो रहा है। चालू होते ही हम आपको बताएँगे।",
+  "kn": "ಸೆಟಪ್ ಆಗುತ್ತಿದೆ. ಕೆಲಸ ಶುರುವಾದ ತಕ್ಷಣ ನಿಮಗೆ ತಿಳಿಸುತ್ತೇವೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "tv6.d1.optional": {
   "en": "Optional · defaults are set",
   "te": "ఆప్షనల్ · డిఫాల్ట్‌లు సెట్ చేసి ఉన్నాయి",
@@ -94390,6 +94401,17 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "tv6.d1.golive.phone_waiting": {
+  "en": "Your number is being switched on. You can already go live: it starts ringing once the phone network has switched it on.",
+  "te": "మీ నంబర్ ఆన్ అవుతోంది. మీరు ఇప్పుడే లైవ్‌కి వెళ్లొచ్చు: ఫోన్ నెట్‌వర్క్ ఆన్ చేయగానే అది రింగ్ అవ్వడం మొదలవుతుంది.",
+  "hi": "आपका नंबर चालू हो रहा है। आप अभी लाइव जा सकते हैं: फ़ोन नेटवर्क के चालू करते ही इस पर घंटी बजने लगेगी।",
+  "kn": "ನಿಮ್ಮ ನಂಬರ್ ಆನ್ ಆಗುತ್ತಿದೆ. ನೀವು ಈಗಲೇ ಲೈವ್‌ಗೆ ಹೋಗಬಹುದು: ಫೋನ್ ನೆಟ್‌ವರ್ಕ್ ಆನ್ ಮಾಡಿದ ತಕ್ಷಣ ಅದು ರಿಂಗ್ ಆಗಲು ಶುರುವಾಗುತ್ತದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "tv6.d1.golive.short": {

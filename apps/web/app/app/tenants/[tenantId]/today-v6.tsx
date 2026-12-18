@@ -30,7 +30,7 @@ import { readTasks } from "@/lib/tasks/source";
 import { sourceNameOf } from "./lead-desk-today";
 import { MOCK_CALL } from "@/lib/calls/mock";
 import { missingFor } from "@/lib/assistant-status/go-live";
-import { readDone } from "@/lib/packs/day-one-activation";
+import { phoneWaiting, readDone } from "@/lib/packs/day-one-activation";
 import { readAssistantStatus } from "@/lib/assistant-status/source";
 import { readChoice } from "@/lib/assistant-status/setup-choice";
 import { assistantStatusScreens, callScreens, demoCall, designV6, outreachScreens, taskScreens, firstDayOpen } from "@/lib/screens/flag";
@@ -119,7 +119,8 @@ export function startV6({ token, tenantId, userId = "", role, lang, shop, userNa
       const checklist = showChecklist({ live: isLive, choice, reopen: setup === "1", manages });
       const wantDone = status !== null && manages && (checklist || choice !== "dismissed");
       const done = wantDone && status ? await readDone(token, tenantId, shop, modules, status, missing) : null;
-      const steps = done ? stepViews(done, base, modules.includes("catalogue")) : null;
+      // the phone step while the number is being set up or switched on (C1's `phone_number_state`): waiting, never done (18 Dec 2026)
+      const steps = done ? stepViews(done, base, modules.includes("catalogue"), { phone: phoneWaiting(status) }) : null;
       const count = steps ? doneCount(steps) : 0;
       const dayOne: DayOneIn | null =
         checklist && steps

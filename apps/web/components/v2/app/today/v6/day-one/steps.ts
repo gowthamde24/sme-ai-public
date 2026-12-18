@@ -10,7 +10,8 @@ export const STEP_MINUTES: Readonly<Record<StepId, number>> = { shop: 2, catalog
 export const OPTIONAL_STEPS: ReadonlySet<StepId> = new Set<StepId>(["speaks", "rules", "practise"]);
 export const TOTAL_MINUTES = STEP_IDS.reduce((sum, id) => sum + STEP_MINUTES[id], 0);
 
-export type StepView = { id: StepId; minutes: number; optional: boolean; done: boolean; current: boolean; href: string };
+/** `waiting`: the step is under way but not finished by us or the owner (the phone number while the phone network switches it on, C1 18 Dec 2026): never drawn as done, never the next step, and it does not hold up "Go live". */
+export type StepView = { id: StepId; minutes: number; optional: boolean; done: boolean; current: boolean; href: string; waiting?: boolean };
 
 /**
  * Where each step opens (existing pages; the My assistant tabs are the assistant slice's). "Add your catalogue & prices" opens the catalogue only for a business type that HAS one (the `catalogue` module: the
@@ -36,10 +37,11 @@ export function stepHref(id: StepId, base: string, hasCatalogue = true): string 
   }
 }
 
-/** The seven steps with the first one not done marked as the current one. */
-export function stepViews(done: Readonly<Partial<Record<StepId, boolean>>>, base: string, hasCatalogue = true): StepView[] {
-  const first = STEP_IDS.find((id) => !done[id]) ?? null;
-  return STEP_IDS.map((id) => ({ id, minutes: STEP_MINUTES[id], optional: OPTIONAL_STEPS.has(id), done: done[id] === true, current: id === first, href: stepHref(id, base, hasCatalogue) }));
+/** The seven steps with the first one not done (and not waiting) marked as the current one. */
+export function stepViews(done: Readonly<Partial<Record<StepId, boolean>>>, base: string, hasCatalogue = true, waiting: Readonly<Partial<Record<StepId, boolean>>> = {}): StepView[] {
+  const isWaiting = (id: StepId) => !done[id] && waiting[id] === true;
+  const first = STEP_IDS.find((id) => !done[id] && !isWaiting(id)) ?? null;
+  return STEP_IDS.map((id) => ({ id, minutes: STEP_MINUTES[id], optional: OPTIONAL_STEPS.has(id), done: done[id] === true, current: id === first, href: stepHref(id, base, hasCatalogue), ...(isWaiting(id) ? { waiting: true } : {}) }));
 }
 export const doneCount = (steps: readonly { done: boolean }[]): number => steps.filter((s) => s.done).length;
 

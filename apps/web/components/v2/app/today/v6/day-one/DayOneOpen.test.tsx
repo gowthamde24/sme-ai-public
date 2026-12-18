@@ -68,3 +68,25 @@ describe("First day, the open layout (FIRST_DAY_OPEN)", () => {
     expect(container.querySelector('[data-part="go-live"]')).toBeNull();
   });
 });
+
+describe("The phone step while the number is being set up or switched on (C1, 18 Dec 2026)", () => {
+  const DONE = { shop: true, catalogue: true, sources: true } as const;
+  const waitingView = (canGoLive: boolean) => (
+    <DayOne open name="Gowtham" steps={stepViews(DONE, BASE, true, { phone: true })} canGoLive={canGoLive} missing={[]} actions={actions()} words={WORDS} language="English" helpHref="/help" testCallHref={`${BASE}/calls`} />
+  );
+
+  it("is never drawn as done, and is not the next step", () => {
+    render(waitingView(false));
+    const row = document.querySelector('[data-step="phone"]') as HTMLElement;
+    expect(row.getAttribute("data-state")).toBe("waiting");
+    expect(row.querySelector('[data-part="step-waiting"]')?.textContent).toBe("Being set up. We tell you when it works.");
+    expect(document.querySelector('[data-part="next-step"]')?.getAttribute("data-step")).not.toBe("phone");
+    expect(screen.getByText("3 of 7 done")).toBeInTheDocument();
+  });
+
+  it("does not hold up Go live when the API allows it, and says plainly that the number rings once it is switched on", () => {
+    render(waitingView(true));
+    expect(screen.getByRole("button", { name: "Go live with defaults" })).toBeInTheDocument();
+    expect(document.querySelector('[data-part="go-live-phone-waiting"]')?.textContent).toBe("Your number is being switched on. You can already go live: it starts ringing once the phone network has switched it on.");
+  });
+});

@@ -122,3 +122,23 @@ describe("what the person chose about the checklist (a cookie, per workspace)", 
     expect(Object.keys(JSON.parse(jar.get(CHOICE_COOKIE) ?? "{}"))).toHaveLength(8);
   });
 });
+
+describe("phone_number_state (C1, 18 Dec 2026): the phone step is done only after a working call", () => {
+  it("reads the state; a word we do not know is getting ready; an older API without it has none", async () => {
+    const { parseStatus } = await import("./types");
+    const base = { state: "not_live", can_go_live: true, missing: [], using_defaults: [] };
+    expect(parseStatus({ ...base, phone_number_state: "ready" })?.phoneNumberState).toBe("ready");
+    expect(parseStatus({ ...base, phone_number_state: "teleporting" })?.phoneNumberState).toBe("getting_ready");
+    expect(parseStatus(base)).not.toHaveProperty("phoneNumberState");
+  });
+
+  it("done only when ready; while getting ready it is waiting even with nothing missing; an older API keeps the old rule", async () => {
+    const { phoneDone, phoneWaiting } = await import("@/lib/packs/day-one-activation");
+    expect(phoneDone({ phoneNumberState: "getting_ready" }, [])).toBe(false);
+    expect(phoneWaiting({ phoneNumberState: "getting_ready" })).toBe(true);
+    expect(phoneDone({ phoneNumberState: "ready" }, [])).toBe(true);
+    expect(phoneDone({ phoneNumberState: "none" }, ["phone_number"])).toBe(false);
+    expect(phoneDone({}, [])).toBe(true);
+    expect(phoneDone({}, ["phone_number"])).toBe(false);
+  });
+});
