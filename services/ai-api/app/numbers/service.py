@@ -116,7 +116,7 @@ def list_numbers(repo: NumberRepository, kyc: Any, token: str, tenant_id: uuid.U
         pending = kyc is not None and not kyc.verified(token, tenant_id) and kyc.has_client(token, tenant_id)
     except Forbidden:   # only an Owner or Admin may read the business's verification (business_client_get): a Sales or Viewer member still sees the numbers, with the state the database holds
         pending = False
-    return [{"id": r.get("id"), "number": r["number"], "display": display(str(r["number"])), "type": r.get("kind") or "mobile", "state": "kyc_pending" if pending else r.get("state"), "label": r.get("label")} for r in rows]
+    return [{"id": r.get("id"), "number": r["number"], "display": display(str(r["number"])), "type": r.get("kind") or "mobile", "state": "kyc_pending" if pending else r.get("state"), "ready_hint": r.get("ready_hint"), "label": r.get("label")} for r in rows]
 
 
 class NumberListing:

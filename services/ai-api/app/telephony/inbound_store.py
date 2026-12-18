@@ -39,6 +39,14 @@ class InboundStore:
     def _call(self, function: str, args: dict[str, Any]) -> Any:
         return self._rpc.call(self._principal.token(), function, args)
 
+    def number_activated(self, number: str) -> None:
+        """A working call leg used this number: the database records it once (the proof the phone network switched the number on)."""
+        self._call("number_activated", {"p_number": number})
+
+    def number_audio_refused(self, number: str) -> None:
+        """A call arrived on this number with audio that is not A-law: it takes no calls until the team looks at it."""
+        self._call("number_audio_refused", {"p_number": number})
+
     def line_find(self, number: str) -> dict[str, Any] | None:
         """The line's row (its workspace, whether it answers, the names a call says), with `lines` (how many calls the workspace may have at once) when EXTRA_LINES is on and it could be read. The lines
         come from their own, shorter memory (line_limits.py), so a line bought or paused applies within seconds, not within the minutes the row is kept."""

@@ -204,16 +204,31 @@ class VoicelinkApi:
                 continue
         return [d for d in found if d.number]
 
-    def websocket_bots(self) -> list[dict[str, Any]]:
-        """Our WebSocket bots as VoiceLink holds them: [{id, bot_name, status (1 active), websocket_url, webhook_url, ...}] (`GET /websocket-bot/list`; a read, for the diagnosis script)."""
-        data = self._request("GET", "/websocket-bot/list", params={"per_page": 100})
+    def websocket_bots(self, client_id: int | None = None) -> list[dict[str, Any]]:
+        """Our WebSocket bots as VoiceLink holds them: [{id, bot_name, client_id, status (1 active), websocket_url, webhook_url, ...}] (`GET /websocket-bot/list`; a read). With `client_id` only that client's bots (reseller only)."""
+        params: dict[str, Any] = {"per_page": 100}
+        if client_id is not None:
+            params["client_id"] = int(client_id)
+        data = self._request("GET", "/websocket-bot/list", params=params)
         rows = data.get("data") if isinstance(data, dict) else None
         return [r for r in rows if isinstance(r, dict)] if isinstance(rows, list) else []
 
-    def call_routings(self) -> list[dict[str, Any]]:
-        """The routing of each of our numbers: [{did_number, status, for_inbound_call (3 = WebSocket bot), for_outbound_call, ...}] (`GET /call-routing/list`; a read)."""
-        data = self._request("GET", "/call-routing/list")
+    def call_routings(self, client_id: int | None = None) -> list[dict[str, Any]]:
+        """The routing of each of our numbers: [{id, did_id, did_number, status, for_inbound_call (3 = WebSocket bot), inbound_websocket_bot_id, for_outbound_call, outbound_websocket_bot_id, ...}] (`GET /call-routing/list`; a read; one record per number)."""
+        data = self._request("GET", "/call-routing/list", params={"client_id": int(client_id)} if client_id is not None else None)
         return [r for r in data if isinstance(r, dict)] if isinstance(data, list) else []
+
+    def did_by_number(self, number: str) -> dict[str, Any] | None:
+        """One of our purchased numbers by its digits: {id, client_id, status, ...} or None (`GET /reseller/did/purchased`, searched by the last digits; a read)."""
+        digits = digits_with_country(number)
+        if digits is None:
+            return None
+        data = self._request("GET", "/reseller/did/purchased", params={"per_page": 100, "search": digits[-10:]})
+        rows = data.get("data") if isinstance(data, dict) else None
+        for row in rows if isinstance(rows, list) else []:
+            if isinstance(row, dict) and digits_with_country(str(row.get("did_number") or "")) == digits:
+                return row
+        return None
 
     # ------------------------------------------------------------------------------------------------ the number picker's WRITES (28 Nov 2026): these move money and change the account; only app/numbers/buyer.py calls them
     def lock_did(self, did_id: int, months: int = 1) -> LockedOrder:
@@ -298,6 +313,32 @@ class VoicelinkApi:
         """`POST /reseller/kyc/final-submit` with {client_id}: proven on the real account with no number bought (client 5911): it answered kyc_status 1, is_complete true, current_step complete. Whatever VoiceLink answers on a refusal is shown in plain words."""
         data = self._request("POST", "/reseller/kyc/final-submit", json_body={"client_id": int(client_id)})
         return data if isinstance(data, dict) else {}
+
+    def release_did(self, number: str) -> bool:
+        """`POST /reseller/did/release`: give a number back to VoiceLink (it removes the routing and turns the renewal off). Only the finisher calls it, for a purchase that could not be set up for 3 days. True when VoiceLink says it released it."""
+        digits = digits_with_country(number)
+        if digits is None:
+            raise VoicelinkError("no_did")
+        data = self._request("POST", "/reseller/did/release", json_body={"did_number": digits})
+        released = data.get("released_did_numbers") if isinstance(data, dict) else None
+        return isinstance(released, list) and digits in {str(x) for x in released}
+
+    def create_websocket_bot(self, *, client_id: int, bot_name: str, websocket_url: str, webhook_url: str) -> int:
+        """`POST /websocket-bot/create`: a bot OWNED BY the business's client (VoiceLink only routes a number to a bot of the client the number is assigned to). The addresses carry our secret token and are never logged. Returns the bot id.
+        VoiceLink's API has no audio-format field: the bot takes VoiceLink's default, which the first real call must show to be A-law (`voicelink_start_shape encoding=audio/alaw`)."""
+        data = self._request("POST", "/websocket-bot/create", json_body={"client_id": int(client_id), "bot_name": bot_name[:100], "websocket_url": websocket_url, "webhook_url": webhook_url, "status": 1})
+        try:
+            return int(data["id"])
+        except (KeyError, TypeError, ValueError):
+            raise VoicelinkError("server") from None
+
+    def update_websocket_bot(self, bot_id: int, *, bot_name: str, websocket_url: str, webhook_url: str) -> None:
+        """`POST /websocket-bot/update/{id}`: the same bot with the current addresses (the secret in them was changed)."""
+        self._request("POST", f"/websocket-bot/update/{int(bot_id)}", json_body={"bot_name": bot_name[:100], "websocket_url": websocket_url, "webhook_url": webhook_url, "status": 1})
+
+    def update_routing(self, routing_id: int, *, bot_id: int) -> None:
+        """`POST /call-routing/update/{id}`: point an existing routing record at the bot, both ways (one record per number, so a retry changes it instead of creating a second)."""
+        self._request("POST", f"/call-routing/update/{int(routing_id)}", json_body={"status": 1, "for_inbound_call": 3, "for_outbound_call": 3, "inbound_websocket_bot_id": int(bot_id), "outbound_websocket_bot_id": int(bot_id)})
 
     def create_routing(self, *, did_id: int, bot_id: int) -> int:
         """Point a number at our WebSocket bot for inbound and outbound (`POST /call-routing/create`: 3 = WebSocket bot both ways). Returns the routing id."""

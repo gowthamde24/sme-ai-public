@@ -11,7 +11,7 @@ insert into allowed (fn, guard) values
   -- other server identities (worker, channel agent, billing account)
   ('pricing_charge_call', 'worker or channel agent'), ('pricing_charge_search', 'worker or channel agent'), ('pricing_provider_event', 'worker, channel agent or billing account'),
   ('billing_apply_event', 'channel agent'), ('billing_record_usage', 'channel agent'), ('extra_lines_renew', 'worker'), ('extra_line_released', 'worker'),
-  ('extra_line_channel_result', 'worker or billing account'), ('number_claim_finish', 'worker or billing account'), ('scheduler_billing_pending_mark', 'worker'), ('scheduler_billing_reminder_mark', 'worker'),
+  ('extra_line_channel_result', 'worker or billing account'), ('number_claim_finish', 'worker or billing account'), ('number_claim_release_system', 'worker: gives the first month back once for a number that could not be set up in 3 days'), ('scheduler_billing_pending_mark', 'worker'), ('scheduler_billing_reminder_mark', 'worker'),
   ('scheduler_billing_topup_tick', 'worker'), ('scheduler_billing_trial_clock_mark', 'worker'), ('scheduler_billing_trial_mark', 'worker'), ('scheduler_phone_line_removed', 'worker'),
   ('scheduler_receipt_mark', 'worker'), ('scheduler_usage_alert_mark', 'worker'), ('ops_signup_set', 'system accounts'), ('signup_ticket_issue', 'the scheduler account only: writes a one-time sign-up ticket (hashes), sets no plan, balance or limit'),
   -- Stack19 staff
