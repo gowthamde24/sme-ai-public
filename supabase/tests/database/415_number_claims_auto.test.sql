@@ -25,10 +25,8 @@ select is(pg_temp.val('a_owner', $q$select public.number_claim_release_system('1
 select is(pg_temp.val('a_owner', $q$select public.number_audio_refused('+919000000051')::text$q$), 'ERR:42501', 'B8 an Owner cannot switch a number off through the audio guard');
 
 -- listed once it is older than 2 minutes, with the client and the age
-select is(pg_temp.val('outsider', $q$select (public.number_claims_stuck(10)::jsonb -> 0 ->> 'state')$q$), 'mapped', 'C1 the worker sees the stuck purchase');
-select is(pg_temp.val('outsider', $q$select jsonb_array_length(public.number_claims_stuck(10)::jsonb)::text$q$), '1', 'C2 only that one');
-update ops.number_purchases set last_attempt_at = now() where id = '11111111-1111-1111-1111-111111111111';
-select is(pg_temp.val('outsider', $q$select jsonb_array_length(public.number_claims_stuck(10)::jsonb)::text$q$), '0', 'C3 a try a moment ago is not repeated at once (back-off)');
+select is(pg_temp.val('outsider', $q$select (public.number_claims_stuck(10)::jsonb -> 0 ->> 'state') || ':' || jsonb_array_length(public.number_claims_stuck(10)::jsonb)::text$q$), 'mapped:0', 'C1 the worker sees the stuck purchase; the second call inside the same statement finds it already claimed');
+select is(pg_temp.val('outsider', $q$select jsonb_array_length(public.number_claims_stuck(10)::jsonb)::text$q$), '0', 'C3 the list is a lease: what one runner got, a second runner right after does not get (no two runners on one purchase)');
 update ops.number_purchases set last_attempt_at = now() - interval '3 minutes' where id = '11111111-1111-1111-1111-111111111111';
 select is(pg_temp.val('outsider', $q$select jsonb_array_length(public.number_claims_stuck(10)::jsonb)::text$q$), '1', 'C4 after the waiting time it is listed again');
 
@@ -59,17 +57,26 @@ select is(pg_temp.val('outsider', $q$select public.number_audio_refused('+919000
 select is((select state || ':' || reason from ops.number_purchases where id = '11111111-1111-1111-1111-111111111111'), 'needs_team:bad_audio', 'H2 and the purchase needs the team');
 select is(pg_temp.val('outsider', $q$select public.number_audio_refused('+919000000051')::text$q$), 'false', 'H3 once');
 
--- 3 days without a working number: the first month goes back once
+-- 3 days without a working number: the first month goes back once (only for a purchase that never became a working line, counted from when it first needed the team)
 insert into ops.number_purchases (id, tenant_id, requested_by, number, kind, state, created_at, updated_at)
 values ('22222222-2222-2222-2222-222222222222', tests.tid('b'), tests.uid('b_owner'), '+919000000052', 'mobile', 'needs_team', now() - interval '4 days', now() - interval '4 days');
+update ops.number_purchases set needs_team_since = now() - interval '1 day' where id = '22222222-2222-2222-2222-222222222222';
 create temp table t_bal as select pricing.balance_of(tests.tid('b')) as before;
 insert into telephony.line_reserves (tenant_id, amount_paise, state, ref) values (tests.tid('b'), 49900, 'applied', gen_random_uuid());
 select is(pg_temp.val('outsider', $q$select public.number_claim_release_system('11111111-1111-1111-1111-111111111111')::text$q$), 'ERR:SM961', 'I1 a purchase younger than 3 days is not released');
+select is(pg_temp.val('outsider', $q$select public.number_claim_release_system('22222222-2222-2222-2222-222222222222')::text$q$), 'ERR:SM961', 'I1b only 1 day with the team: not released yet (3 days count from when it first needed the team)');
+update ops.number_purchases set needs_team_since = now() - interval '4 days' where id = '22222222-2222-2222-2222-222222222222';
 select is(pg_temp.val('outsider', $q$select (public.number_claim_release_system('22222222-2222-2222-2222-222222222222')::jsonb) ->> 'refunded_paise'$q$), '49900', 'I2 the first month goes back');
 select is((select state from ops.number_purchases where id = '22222222-2222-2222-2222-222222222222'), 'released', 'I3 the purchase is released');
 select is(pricing.balance_of(tests.tid('b')), (select before from t_bal) + 49900, 'I4 the customer holds the money again');
 select is(pg_temp.val('outsider', $q$select (public.number_claim_release_system('22222222-2222-2222-2222-222222222222')::jsonb) ->> 'replayed'$q$), 'true', 'I5 a second call refunds nothing more');
 select is(pricing.balance_of(tests.tid('b')), (select before from t_bal) + 49900, 'I6 still one refund only');
+
+-- a number that was attached and later flagged bad_audio is never released or refunded, however old
+select is(pg_temp.val('outsider', $q$select public.number_claim_release_system('11111111-1111-1111-1111-111111111111')::text$q$), 'ERR:SM961', 'K1 an attached number flagged bad_audio is never auto-released');
+update ops.number_purchases set needs_team_since = now() - interval '9 days', created_at = now() - interval '9 days' where id = '11111111-1111-1111-1111-111111111111';
+select is(pg_temp.val('outsider', $q$select public.number_claim_release_system('11111111-1111-1111-1111-111111111111')::text$q$), 'ERR:SM961', 'K2 not even after many days (the line is in use: the team decides)');
+select is(pg_temp.val('outsider', $q$select jsonb_array_length(public.number_claims_stuck(10)::jsonb)::text$q$), '0', 'K3 a bad_audio purchase is never listed for a retry');
 
 select * from finish();
 rollback;

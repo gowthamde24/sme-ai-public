@@ -205,13 +205,19 @@ class VoicelinkApi:
         return [d for d in found if d.number]
 
     def websocket_bots(self, client_id: int | None = None) -> list[dict[str, Any]]:
-        """Our WebSocket bots as VoiceLink holds them: [{id, bot_name, client_id, status (1 active), websocket_url, webhook_url, ...}] (`GET /websocket-bot/list`; a read). With `client_id` only that client's bots (reseller only)."""
-        params: dict[str, Any] = {"per_page": 100}
-        if client_id is not None:
-            params["client_id"] = int(client_id)
-        data = self._request("GET", "/websocket-bot/list", params=params)
-        rows = data.get("data") if isinstance(data, dict) else None
-        return [r for r in rows if isinstance(r, dict)] if isinstance(rows, list) else []
+        """Our WebSocket bots as VoiceLink holds them: [{id, bot_name, client_id, status (1 active), websocket_url, webhook_url, ...}] (`GET /websocket-bot/list`; a read), every page until a short one. With `client_id` only that client's bots (reseller only)."""
+        found: list[dict[str, Any]] = []
+        for page in range(1, 21):
+            params: dict[str, Any] = {"per_page": 100, "page": page}
+            if client_id is not None:
+                params["client_id"] = int(client_id)
+            data = self._request("GET", "/websocket-bot/list", params=params)
+            rows = data.get("data") if isinstance(data, dict) else None
+            batch = [r for r in rows if isinstance(r, dict)] if isinstance(rows, list) else []
+            found.extend(batch)
+            if len(batch) < 100:
+                break
+        return found
 
     def call_routings(self, client_id: int | None = None) -> list[dict[str, Any]]:
         """The routing of each of our numbers: [{id, did_id, did_number, status, for_inbound_call (3 = WebSocket bot), inbound_websocket_bot_id, for_outbound_call, outbound_websocket_bot_id, ...}] (`GET /call-routing/list`; a read; one record per number)."""

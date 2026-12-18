@@ -10,8 +10,10 @@ alter table ops.number_purchases drop constraint number_purchases_state_check;
 alter table ops.number_purchases add constraint number_purchases_state_check check (state in ('started', 'bought', 'mapped', 'routed', 'attached', 'failed', 'needs_team', 'released'));
 alter table ops.number_purchases add column attempts integer not null default 0 check (attempts >= 0);
 alter table ops.number_purchases add column last_attempt_at timestamptz;
+alter table ops.number_purchases add column needs_team_since timestamptz;
 comment on column ops.number_purchases.attempts is 'SAFE: how many times the worker tried to finish the set-up. CLEAN-EXEMPT: counter';
-comment on column ops.number_purchases.last_attempt_at is 'SAFE: when the worker last tried. CLEAN-EXEMPT: timestamp';
+comment on column ops.number_purchases.last_attempt_at is 'SAFE: when the worker last tried (also the lease: one runner owns a purchase per waiting window). CLEAN-EXEMPT: timestamp';
+comment on column ops.number_purchases.needs_team_since is 'SAFE: when the purchase first needed the team (the 3 days before a refund and release are counted from here). CLEAN-EXEMPT: timestamp';
 
 alter table public.phone_numbers add column activated_at timestamptz;
 comment on column public.phone_numbers.activated_at is 'SAFE: when a working call leg first used this number (proof the phone network switched it on); null until then. CLEAN-EXEMPT: timestamp';
@@ -22,26 +24,39 @@ update public.phone_numbers n set activated_at = coalesce((select min(c.created_
 update public.phone_numbers n set activated_at = (select min(c.created_at) from public.phone_calls c where c.line_id = n.id)
  where n.activated_at is null and exists (select 1 from ops.number_purchases x where x.number = n.number);
 
--- the worker's list: purchases that did not finish, due for another try (every 2 minutes in the first hour, 15 minutes up to a day, then hourly; a needs_team one once a day, for 7 days)
-create or replace function public.number_claims_stuck(p_limit integer default 20) returns jsonb language plpgsql stable security definer set search_path = '' as
+-- the worker's list, and its LEASE: what it returns it also claims (the try is stamped in the same statement, rows another runner holds are skipped), so two runners never work on the same purchase in the same waiting window.
+-- Due: every 2 minutes in the first hour, 15 minutes up to a day, then hourly; a needs_team one once a day, for 7 days. A line the audio guard switched off (`bad_audio`) is never listed: the team looks at it.
+create or replace function public.number_claims_stuck(p_limit integer default 20) returns jsonb language plpgsql volatile security definer set search_path = '' as
 $$
+declare
+  v_out jsonb;
 begin
   if auth.uid() is null or not app.is_scheduler() then
     perform app.phone_error('deny');
   end if;
-  return coalesce((select jsonb_agg(jsonb_build_object('id', t.id, 'tenant_id', t.tenant_id, 'number', t.number, 'kind', t.kind, 'state', t.state, 'age_minutes', t.age_minutes, 'attempts', t.attempts, 'client_id', t.client_id) order by t.created_at)
-                     from (select x.id, x.tenant_id, x.number, x.kind, x.state, x.attempts, x.created_at, (extract(epoch from now() - x.created_at) / 60)::integer as age_minutes,
-                                  (select b.client_id from telephony.business_clients b where b.tenant_id = x.tenant_id) as client_id
-                             from ops.number_purchases x
-                            where x.state in ('bought', 'mapped', 'routed', 'needs_team')
-                              and x.created_at > now() - interval '8 days'
-                              and x.updated_at <= now() - interval '2 minutes'
-                              and (x.last_attempt_at is null
-                                   or now() - x.last_attempt_at >= case when x.state = 'needs_team' then interval '1 day'
-                                                                        when now() - x.created_at < interval '1 hour' then interval '2 minutes'
-                                                                        when now() - x.created_at < interval '24 hours' then interval '15 minutes'
-                                                                        else interval '1 hour' end)
-                            order by x.created_at limit least(greatest(coalesce(p_limit, 20), 1), 100)) t), '[]'::jsonb);
+  with due as (
+    select x.id from ops.number_purchases x
+     where x.state in ('bought', 'mapped', 'routed', 'needs_team')
+       and x.reason is distinct from 'bad_audio'
+       and x.created_at > now() - interval '8 days'
+       and x.updated_at <= now() - interval '2 minutes'
+       and (x.last_attempt_at is null
+            or now() - x.last_attempt_at >= case when x.state = 'needs_team' then interval '1 day'
+                                                 when now() - x.created_at < interval '1 hour' then interval '2 minutes'
+                                                 when now() - x.created_at < interval '24 hours' then interval '15 minutes'
+                                                 else interval '1 hour' end)
+     order by x.created_at limit least(greatest(coalesce(p_limit, 20), 1), 100)
+       for update skip locked
+  ), claimed as (
+    update ops.number_purchases x set last_attempt_at = now() from due where x.id = due.id
+    returning x.id, x.tenant_id, x.number, x.kind, x.state, x.attempts, x.created_at, x.needs_team_since
+  )
+  select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'tenant_id', c.tenant_id, 'number', c.number, 'kind', c.kind, 'state', c.state, 'attempts', c.attempts,
+                                               'age_minutes', (extract(epoch from now() - c.created_at) / 60)::integer,
+                                               'needs_team_minutes', case when c.needs_team_since is null then null else (extract(epoch from now() - c.needs_team_since) / 60)::integer end,
+                                               'client_id', (select b.client_id from telephony.business_clients b where b.tenant_id = c.tenant_id)) order by c.created_at), '[]'::jsonb)
+    into v_out from claimed c;
+  return v_out;
 end $$;
 revoke all on function public.number_claims_stuck(integer) from public, anon;
 grant execute on function public.number_claims_stuck(integer) to authenticated;
@@ -62,7 +77,8 @@ begin
   if p_reason is not null and p_reason !~ '^[a-z_]{1,40}$' then
     perform app.phone_error('invalid');
   end if;
-  update ops.number_purchases set state = p_state, reason = coalesce(p_reason, reason), attempts = attempts + 1, last_attempt_at = now(), updated_at = now() where id = p_id;
+  update ops.number_purchases set state = p_state, reason = coalesce(p_reason, reason), attempts = attempts + 1, last_attempt_at = now(), updated_at = now(),
+         needs_team_since = case when p_state = 'needs_team' then coalesce(needs_team_since, now()) else null end where id = p_id;
   if p_state = 'needs_team' and r.state <> 'needs_team' then
     perform app.write_audit_event(r.tenant_id, 'number.needs_team', 'workspace', r.tenant_id, null, jsonb_build_object('reason', coalesce(p_reason, 'unknown')));
   end if;
@@ -116,7 +132,8 @@ begin
   if r.state = 'released' then
     return jsonb_build_object('released', true, 'replayed', true);
   end if;
-  if r.created_at > now() - interval '3 days' then
+  -- only a purchase that never became a working line: not one that was attached (a bad_audio number is in use and stays with the team), and 3 days after it first needed the team
+  if r.reason = 'bad_audio' or exists (select 1 from public.phone_numbers n where n.number = r.number) or coalesce(r.needs_team_since, r.updated_at) > now() - interval '3 days' then
     perform app.phone_error('state');
   end if;
   select l.amount_paise into v_amount from telephony.line_reserves l where l.tenant_id = r.tenant_id and l.state = 'applied' and l.amount_paise > 0 for update;
@@ -163,7 +180,7 @@ begin
   if v_tenant is null then
     return false;
   end if;
-  update ops.number_purchases set state = 'needs_team', reason = 'bad_audio', updated_at = now() where number = p_number and state = 'attached';
+  update ops.number_purchases set state = 'needs_team', reason = 'bad_audio', needs_team_since = coalesce(needs_team_since, now()), updated_at = now() where number = p_number and state = 'attached';
   perform app.write_audit_event(v_tenant, 'number.needs_team', 'workspace', v_tenant, null, jsonb_build_object('reason', 'bad_audio'));
   return true;
 end $$;

@@ -53,7 +53,8 @@ class NumberFinisher:
     def _one(self, token: str, item: dict[str, Any]) -> str:
         purchase_id, number, state = str(item["id"]), str(item["number"]), str(item.get("state") or "")
         age = int(item.get("age_minutes") or 0)
-        if state == "needs_team" and age >= RELEASE_AFTER_MIN:
+        waiting_for_team = int(item.get("needs_team_minutes") or 0)
+        if state == "needs_team" and waiting_for_team >= RELEASE_AFTER_MIN:
             return self._release(token, purchase_id, number)
         client = item.get("client_id")
         reason: str | None = None
@@ -77,12 +78,15 @@ class NumberFinisher:
         return "waiting"
 
     def _release(self, token: str, purchase_id: str, number: str) -> str:
-        """3 days without a working number: the customer's first month goes back (the database does it, once) and the number is given back to VoiceLink."""
-        self._rpc.call(token, "number_claim_release_system", {"p_id": purchase_id})
+        """3 days with the team and still no working number: the number is given back to VoiceLink FIRST, and only when that worked (or VoiceLink does not know it any more) the first month goes back to the customer (the database does it, once) and the purchase is marked released.
+        If VoiceLink cannot be reached the purchase stays with the team (the staff alert stays) and the next daily pass tries again."""
         try:
             self._api.release_did(number)
-        except VoicelinkError as exc:   # the money is already back; the team is alerted by the purchase's state and gives the number back in the portal
+        except VoicelinkError as exc:
             log.warning("number_claim release_failed reason=%s", exc.reason)
+            self._rpc.call(token, "number_claim_progress", {"p_id": purchase_id, "p_state": "needs_team", "p_reason": "release_failed"})
+            return "needs_team"
+        self._rpc.call(token, "number_claim_release_system", {"p_id": purchase_id})
         log.warning("number_claim released")
         return "released"
 

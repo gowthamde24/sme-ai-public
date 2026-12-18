@@ -22,8 +22,8 @@ class FakeRpc:
         return [f for f, _ in self.calls]
 
 
-def item(state: str = "mapped", age: int = 5, client: int | None = 6488) -> dict[str, Any]:
-    return {"id": "11111111-1111-1111-1111-111111111111", "tenant_id": "22222222-2222-2222-2222-222222222222", "number": NUMBER, "kind": "mobile", "state": state, "age_minutes": age, "attempts": 1, "client_id": client}
+def item(state: str = "mapped", age: int = 5, client: int | None = 6488, team: int | None = None) -> dict[str, Any]:
+    return {"id": "11111111-1111-1111-1111-111111111111", "tenant_id": "22222222-2222-2222-2222-222222222222", "number": NUMBER, "kind": "mobile", "state": state, "age_minutes": age, "needs_team_minutes": team, "attempts": 1, "client_id": client}
 
 
 def buyer() -> BuyerSettings:
@@ -68,7 +68,7 @@ def test_a_purchase_without_a_business_client_goes_to_the_team_not_to_a_guess() 
 
 
 def test_after_3_days_the_money_goes_back_and_the_number_is_released() -> None:
-    fake, rpc = Fake(), FakeRpc([item(state="needs_team", age=RELEASE_AFTER_MIN)])
+    fake, rpc = Fake(), FakeRpc([item(state="needs_team", age=RELEASE_AFTER_MIN + 600, team=RELEASE_AFTER_MIN)])
     fake_release_calls: list[Any] = []
     inner = fake.handler
 
@@ -90,3 +90,29 @@ def test_one_bad_purchase_does_not_stop_the_next() -> None:
     bad = {"state": "mapped"}   # no id: unreadable
     rpc = FakeRpc([bad, item()])
     assert NumberFinisher(Fake(did_client=6488).api(), buyer(), rpc).run("t").attached == 1
+
+
+def test_a_purchase_with_the_team_for_less_than_3_days_is_tried_again_not_released() -> None:
+    rpc = FakeRpc([item(state="needs_team", age=RELEASE_AFTER_MIN + 600, team=60, client=None)])
+    result = NumberFinisher(Fake().api(), buyer(), rpc).run("t")
+    assert result.released == 0 and "number_claim_release_system" not in rpc.names()
+
+
+def test_if_voicelink_cannot_be_reached_the_money_is_not_given_back_and_the_purchase_stays_with_the_team() -> None:
+    import httpx
+
+    fake = Fake()
+    inner = fake.handler
+
+    def handler(request: Any) -> Any:
+        if request.url.path.endswith("/reseller/did/release"):
+            return httpx.Response(500)
+        return inner(request)
+
+    fake.handler = handler   # type: ignore[method-assign]
+    rpc = FakeRpc([item(state="needs_team", age=RELEASE_AFTER_MIN + 600, team=RELEASE_AFTER_MIN)])
+    result = NumberFinisher(fake.api(), buyer(), rpc).run("t")
+    assert result.released == 0 and result.needs_team == 1
+    assert "number_claim_release_system" not in rpc.names()
+    progress = next(a for f, a in rpc.calls if f == "number_claim_progress")
+    assert progress["p_state"] == "needs_team" and progress["p_reason"] == "release_failed"
