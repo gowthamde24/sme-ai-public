@@ -1,5 +1,5 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiRequestError } from "@/lib/api/client";
 import { parseMembers } from "@/lib/api/orders";
@@ -57,6 +57,42 @@ const getWorkspaceProfile = vi.fn<(...a: unknown[]) => Promise<unknown>>();
 vi.mock("@/lib/api/workspace", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/api/workspace")>()), getWorkspaceProfile: (...a: unknown[]) => getWorkspaceProfile(...a) }));
 
 import SettingsPage from "./page";
+
+// The page's parts are next/dynamic chunks: a first draw shows their placeholder and starts loading the chunk in the BACKGROUND, so its cold compile landed inside whichever test ran next
+// (one random test took 5 s on busy CI runners and tripped the 3 s slow-test gate, 18 Dec 2026). Load every chunk the page can draw once, before the tests: a hook's time is not a test's time.
+beforeAll(async () => {
+  await Promise.all([
+    import("@/components/v2/app/agent-settings/AgentSettingsForms"),
+    import("@/components/v2/app/agent-settings/AutomationSimple"),
+    import("@/components/v2/app/assistant/AboutBusiness"),
+    import("@/components/v2/app/assistant/AssistantSettings"),
+    import("@/components/v2/app/assistant/AutoReply"),
+    import("@/components/v2/app/assistant/CallSettingsAdvanced"),
+    import("@/components/v2/app/assistant/OwnVoice"),
+    import("@/components/v2/app/assistant/Pronunciation"),
+    import("@/components/v2/app/assistant/VoicePicker"),
+    import("@/components/v2/app/data/CalendarFeed"),
+    import("@/components/v2/app/data/DataExport"),
+    import("@/components/v2/app/data/DataImport"),
+    import("@/components/v2/app/gstin/GstinForm"),
+    import("@/components/v2/app/limits/LimitsControls"),
+    import("@/components/v2/app/plan/PlanMoves"),
+    import("@/components/v2/app/privacy/DeleteData"),
+    import("@/components/v2/app/privacy/ExportMyData"),
+    import("@/components/v2/app/privacy/GrievanceForm"),
+    import("@/components/v2/app/privacy/MarketingSwitch"),
+    import("@/components/v2/app/prospects/FinderSettingsForm"),
+    import("@/components/v2/app/settings/AssistantActivity"),
+    import("@/components/v2/app/settings/BusinessTypeCard"),
+    import("@/components/v2/app/settings/MyProfile"),
+    import("@/components/v2/app/settings/NotificationsSettings"),
+    import("@/components/v2/app/settings/SettingsSections"),
+    import("@/components/v2/app/settings/simple/BusinessSimple"),
+    import("@/components/v2/app/settings/simple/LanguageSimple"),
+    import("@/components/v2/app/settings/simple/NotificationsSimple"),
+    import("@/components/v2/app/settings/simple/TeamSimple"),
+  ]);
+}, 60_000);
 
 const props = (query: Record<string, string> = {}) => ({ params: Promise.resolve({ tenantId: TENANT }), searchParams: Promise.resolve(query) }) as unknown as Parameters<typeof SettingsPage>[0];
 const tenant = (role: string) => ({ id: TENANT, name: "Acme Silks", slug: "acme-silks", role });
