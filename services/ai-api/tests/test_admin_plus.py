@@ -516,3 +516,25 @@ def test_support_adds_a_do_not_call_number_with_the_key_made_like_the_shops_own(
     assert client.post(f"/v1/admin/businesses/{T1}/do-not-call", json={**body, "phone": "call me"}, headers=h).status_code == 422
     no_ring, _ = make_client(admin_plus=AdminPlusService(FakePlus(None)), admin_actions=True, admin_analysis=True)  # type: ignore[arg-type]
     assert no_ring.post(f"/v1/admin/businesses/{T1}/do-not-call", json=body, headers=h).status_code == 503
+
+
+def test_the_number_tools_take_the_row_id_or_the_number_never_both() -> None:
+    """PR-5 (18 Dec 2026): the support view shows only the last four digits, so a tool may be given the row id instead; the database says whose row it is."""
+    client, repo = world()
+    h = auth("a_owner")
+    rid = uuid.UUID(int=4242)
+    base = {"state": "retry", "reason_code": "support_ticket", "reason_text": "Set-up stuck after the shop wrote in"}
+    for bad in ({}, {"number": "+919429390517", "id": str(rid)}, {"id": "not-a-uuid"}):
+        assert client.post(f"/v1/admin/businesses/{T1}/numbers/state", json={**base, **bad}, headers=h).status_code == 422, bad
+    repo.answer = {"number": "+919429390517", "last4": "0517", "state": "retry"}
+    assert client.post(f"/v1/admin/businesses/{T1}/numbers/state", json={**base, "id": str(rid)}, headers=h).status_code == 200
+    assert [c[0] for c in repo.calls[-2:]] == ["admin_number_of", "admin_number_state_set"]
+    assert repo.calls[-2][1] == {"p_tenant_id": str(T1), "p_id": str(rid)} and repo.calls[-1][1]["p_number"] == "+919429390517"
+    repo.answer = {"number": None}
+    r = client.post(f"/v1/admin/businesses/{T1}/numbers/state", json={**base, "id": str(rid)}, headers=h)
+    assert r.status_code == 404 and r.json()["error"]["code"] == "number_not_found", "another business's (or an unknown) id"
+    assert repo.calls[-1][0] == "admin_number_of", "nothing is changed for an id that is not this business's"
+    repo.answer = {"number": "+919429390517", "last4": "0517", "renews": False}
+    stop = {"id": str(rid), "renew": False, "reason_code": "billing_dispute", "reason_text": "The shop disputes the second month", "confirm": "STOP"}
+    assert client.post(f"/v1/admin/businesses/{T1}/numbers/renewal", json=stop, headers=h).status_code == 200
+    assert repo.calls[-1][0] == "admin_number_renewal_set" and repo.calls[-1][1]["p_number"] == "+919429390517"
