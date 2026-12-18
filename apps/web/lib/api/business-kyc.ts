@@ -61,7 +61,8 @@ export function parseStatus(json: unknown): KycStatus {
   const step = optStr(x.step, "step", 20);
   return {
     state: kycState(x.state),
-    accountType: x.account_type === null || x.account_type === undefined ? null : oneOf(x.account_type, ACCOUNT_TYPES, "account_type"),
+    // an account type from a newer API is "not known" (null), never a verify page that fails to load (18 Dec 2026)
+    accountType: (ACCOUNT_TYPES as readonly unknown[]).includes(x.account_type) ? (x.account_type as (typeof ACCOUNT_TYPES)[number]) : null,
     step: step !== null && /^[a-z]+$/.test(step) ? step : null,
     steps,
     missing,

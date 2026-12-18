@@ -124,7 +124,8 @@ describe("the mock source", () => {
   it("opens a business only with the access that the reason box gave, and never one the sample does not have", async () => {
     const s = source();
     const id = "00000000-0000-4000-8000-000000000002";
-    const granted = await s.access(id, "support_ticket", null);
+    expect(await s.access(id, "support_ticket", null)).toEqual({ ok: false, failure: "reason_required" }); // like the API from migration 998390
+    const granted = await s.access(id, "support_ticket", "ticket 1042");
     expect(granted.ok).toBe(true);
     if (!granted.ok) return;
     expect(granted.data.accessId).toBe(accessJson(id, NOW).access_id);
@@ -136,11 +137,13 @@ describe("the mock source", () => {
 });
 
 describe("the reason", () => {
-  it("must be one of the list; 'something else' must say what in 3 to 300 characters", () => {
+  it("must be one of the list, and EVERY reason says what in 3 to 300 characters (C1's migration 998390)", () => {
     expect(REASONS.map((r) => r.code)).toEqual(["support_ticket", "customer_asked", "privacy_request", "incident", "billing_dispute", "other"]);
     expect(reasonProblem("", "")).toBe("choose");
     expect(reasonProblem("because", "")).toBe("choose");
-    expect(reasonProblem("support_ticket", "")).toBeNull();
+    expect(reasonProblem("support_ticket", "")).toBe("say_what");
+    expect(reasonProblem("billing_dispute", "ab")).toBe("say_what");
+    expect(reasonProblem("billing_dispute", "refund asked")).toBeNull();
     expect(reasonProblem("other", "ab")).toBe("say_what");
     expect(reasonProblem("other", "x".repeat(301))).toBe("say_what");
     expect(reasonProblem("other", "  a customer rang  ")).toBeNull();

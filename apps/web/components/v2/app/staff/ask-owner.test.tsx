@@ -50,11 +50,12 @@ describe("Ask the owner", () => {
     render(<ReasonDialog tenantId={ID} name="Meenakshi Silks" onClose={vi.fn()} />);
     expect(screen.queryByRole("button", { name: "Ask the owner" })).toBeNull();
     fireEvent.click(screen.getByRole("radio", { name: "A support ticket" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "What for?" }), { target: { value: "ticket 1042" } });
     fireEvent.click(screen.getByRole("button", { name: "Open read-only view" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("The business owner must approve support access first.");
     fireEvent.click(screen.getByRole("button", { name: "Ask the owner" }));
     const status = await screen.findByRole("status");
-    expect(askOwnerAction).toHaveBeenCalledWith(ID, "A support ticket");
+    expect(askOwnerAction).toHaveBeenCalledWith(ID, "A support ticket: ticket 1042");
     expect(status).toHaveTextContent("Asked. The owner sees it on Today and in Settings > Privacy. It ends by itself at 17 Dec, 2:45 pm India time. After they allow, open the business again (30 minutes).");
     expect(status).not.toHaveTextContent("same request");
     // pressing again answers the same open request: it says so. Wait until the first ask has finished (the button is enabled again): on a busy CI runner the second press

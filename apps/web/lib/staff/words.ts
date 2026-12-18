@@ -207,7 +207,6 @@ export const TEXT = {
   reasonLegend: "Reason",
   reasonPick: "Choose a reason",
   reasonNote: "What for?",
-  reasonNoteMore: "Add a note (optional)",
   reasonChoose: "Choose a reason before you continue.",
   reasonSayWhat: "Say what for, in 3 to 300 characters.",
   reasonOwnerOk: "The business owner must approve support access first.",
