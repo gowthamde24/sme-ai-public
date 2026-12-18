@@ -498,3 +498,21 @@ def test_the_number_tools_pass_number_state_and_word_and_map_no_evidence() -> No
     assert client.post(f"/v1/admin/businesses/{T1}/numbers/renewal", json=stop, headers=h).json()["renews"] is False
     name, args = repo.calls[-1]
     assert str(name) == "admin_number_renewal_set" and str(args["p_renew"]) == "False" and args["p_confirm"] == "STOP"
+
+
+def test_support_adds_a_do_not_call_number_with_the_key_made_like_the_shops_own() -> None:
+    from app.suppression import keys as suppression_keys
+    from tests.suppression_fakes import RING
+    repo = FakePlus(None)
+    client, _ = make_client(admin_plus=AdminPlusService(repo), admin_actions=True, admin_analysis=True, key_ring=RING)  # type: ignore[arg-type]
+    h = auth("a_owner")
+    repo.answer = {"id": str(U1), "state": "active", "reason": "stack19_complaint"}
+    body = {"phone": "+91 98765 43210", "reason_code": "support_ticket", "reason_text": "The person complained to us about calls", "confirm": "DO-NOT-CALL"}
+    got = client.post(f"/v1/admin/businesses/{T1}/do-not-call", json=body, headers=h)
+    assert got.status_code == 200 and got.json()["reason"] == "stack19_complaint"
+    name, args = repo.calls[-1]
+    assert str(name) == "admin_do_not_call_add" and args["p_confirm"] == "DO-NOT-CALL"
+    assert args["p_keys"] == {"version": RING.current.version, "phone": RING.key_for(suppression_keys.PHONE, "+91 98765 43210")}, "the same key as the shop's own add"
+    assert client.post(f"/v1/admin/businesses/{T1}/do-not-call", json={**body, "phone": "call me"}, headers=h).status_code == 422
+    no_ring, _ = make_client(admin_plus=AdminPlusService(FakePlus(None)), admin_actions=True, admin_analysis=True)  # type: ignore[arg-type]
+    assert no_ring.post(f"/v1/admin/businesses/{T1}/do-not-call", json=body, headers=h).status_code == 503
