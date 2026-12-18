@@ -34,7 +34,7 @@ const owner = async (tenantId: string) => {
 const off = (): boolean => phonePicker() === "off" || kycPerClient() === "off";
 const forbidden: KycResult<never> = { ok: false, error: "forbidden" };
 
-export type BuyResult = { ok: true; number: OwnNumber; status: KycStatus | null } | { ok: false; error: KycError | "taken" | "unavailable"; reason?: UnavailableReason | KycReason };
+export type BuyResult = { ok: true; number: OwnNumber; status: KycStatus | null } | { ok: false; error: KycError | "taken" | "unavailable"; reason?: UnavailableReason | KycReason; /** `credits_needed`: what is missing, as the API says it */ needed?: string };
 
 export async function searchAvailableAction(tenantId: string, type: unknown, prefix: unknown, page: unknown): Promise<SearchResult> {
   const who = await role(tenantId);
@@ -51,7 +51,7 @@ export async function buyNumberAction(tenantId: string, input: { number: unknown
   if (off() || !who) return { ok: false, error: "forbidden" };
   if (input?.agree !== true) return { ok: false, error: "invalid" };
   const started = await startAccount(who.token, tenantId, input.accountType);
-  if (!started.ok) return { ok: false, error: started.error, reason: started.reason };
+  if (!started.ok) return { ok: false, error: started.error, reason: started.reason, ...(started.needed ? { needed: started.needed } : {}) };
   // the tick of step 4 is stored first (C1: a real outbound call is refused until it is)
   const accepted = await acceptUsageStep(who.token, tenantId);
   if (!accepted.ok) return { ok: false, error: buyError(accepted.error), reason: "reason" in accepted ? accepted.reason : undefined };

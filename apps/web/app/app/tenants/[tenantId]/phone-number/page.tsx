@@ -131,7 +131,7 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
                 mock={mock}
                 verifyHref={`${here}?verify=1`}
                 stockAlert={stockAlert}
-                actions={{ search: searchAvailableAction.bind(null, tenantId), buy: buyNumberAction.bind(null, tenantId) }}
+                actions={{ search: searchAvailableAction.bind(null, tenantId), buy: buyNumberAction.bind(null, tenantId), creditsHref: `/app/tenants/${tenantId}/billing` }}
                 kycFirst
                 price={numberPrice}
                 kyc={{

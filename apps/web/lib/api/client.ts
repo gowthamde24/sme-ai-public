@@ -45,8 +45,11 @@ function extraOf(body: unknown, err: ApiError["error"] | null): RefusalExtra | u
     for (const [k, w] of Object.entries(reasonsRaw).slice(0, 20)) if (CLOSED.test(k) && typeof w === "string" && CLOSED.test(w)) reasons[k] = w;
     if (Object.keys(reasons).length > 0) out.reasons = reasons;
   }
-  const text = typeof inner.needed_text === "string" && inner.needed_text.length <= 40 ? inner.needed_text : typeof top.needed_text === "string" && top.needed_text.length <= 40 ? top.needed_text : null;
-  const paiseRaw = typeof inner.needed_paise === "number" ? inner.needed_paise : typeof top.needed_paise === "number" ? top.needed_paise : null;
+  // `402 credits_needed`: `needed_text` / `needed_paise` on the error, at the top, inside an `extra`, or as `extra.needed {text, paise}` (C1, 18 Dec 2026: the KYC 402 sends them under `extra`)
+  const extras = [inner, top, isRecord(inner.extra) ? inner.extra : {}, isRecord(top.extra) ? top.extra : {}];
+  const nested = extras.map((x) => (isRecord(x.needed) ? x.needed : {}));
+  const text = [...extras.map((x) => x.needed_text), ...nested.map((x) => x.text)].find((v): v is string => typeof v === "string" && v.length > 0 && v.length <= 40) ?? null;
+  const paiseRaw = [...extras.map((x) => x.needed_paise), ...nested.map((x) => x.paise)].find((v): v is number => typeof v === "number") ?? null;
   if (text) out.needed = { paise: paiseRaw !== null && Number.isInteger(paiseRaw) && paiseRaw >= 0 ? paiseRaw : null, text };
   if (inner.payer === true || top.payer === true) out.payer = true;
   return out.approval || out.fields || out.reasons || out.needed || out.payer ? out : undefined;

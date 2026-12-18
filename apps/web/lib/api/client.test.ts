@@ -318,3 +318,19 @@ describe("the API says it is busy (C1's Phase 1: 503 busy with Retry-After)", ()
     expect(g).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("402 credits_needed: what is missing, wherever the API puts it (C1, 18 Dec 2026)", () => {
+  it("reads needed_text and needed_paise inside error.extra", () => {
+    const e = refusal(402, { error: { code: "credits_needed", message: "x", extra: { needed_text: "₹212", needed_paise: 21200 } } });
+    expect(e.extra?.needed).toEqual({ text: "₹212", paise: 21200 });
+  });
+
+  it("reads the additive extra.needed {text, paise}", () => {
+    const e = refusal(402, { error: { code: "credits_needed", message: "x", extra: { needed: { text: "₹499", paise: 49900 } } } });
+    expect(e.extra?.needed).toEqual({ text: "₹499", paise: 49900 });
+  });
+
+  it("still reads needed_text on the error itself", () => {
+    expect(refusal(402, { error: { code: "credits_needed", message: "x", needed_text: "₹100" } }).extra?.needed).toEqual({ text: "₹100", paise: null });
+  });
+});

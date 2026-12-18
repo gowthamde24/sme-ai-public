@@ -70,7 +70,7 @@ export function DayOneOpen({ name, steps, canGoLive, actions, words, language, h
         <summary className="flex min-h-11 cursor-pointer items-center py-2 text-[15px] font-semibold text-ink">{t("tv6.d1.all", { n: total })}</summary>
         <ol data-part="steps" className="m-0 flex list-none flex-col p-0">
           {steps.map((s, i) => (
-            <li key={s.id} data-step={s.id} data-state={s.done ? "done" : s.current ? "current" : "todo"} aria-current={s.current ? "step" : undefined} className="flex items-center gap-4 border-t border-line py-3">
+            <li key={s.id} data-step={s.id} data-state={s.done ? "done" : s.waiting ? "waiting" : s.current ? "current" : "todo"} aria-current={s.current ? "step" : undefined} className="flex items-center gap-4 border-t border-line py-3">
               <span aria-hidden="true" className={`grid size-7 shrink-0 place-items-center text-[15px] ${s.done ? "text-muted" : s.current ? "font-bold text-ink" : "text-muted"}`}>
                 {s.done ? <Check className="size-5" /> : i + 1}
               </span>
@@ -88,17 +88,29 @@ export function DayOneOpen({ name, steps, canGoLive, actions, words, language, h
                   )}
                 </p>
               </div>
-              {s.done ? null : <span className="shrink-0 text-[15px] text-muted">{t("tv6.d1.min", { n: s.minutes })}</span>}
+              {s.done ? null : s.waiting ? (
+                <span className="shrink-0 text-[15px] text-muted" data-part="step-waiting">
+                  {t(`tv6.d1.waiting.${s.id}` as "tv6.d1.waiting.phone")}
+                </span>
+              ) : (
+                <span className="shrink-0 text-[15px] text-muted">{t("tv6.d1.min", { n: s.minutes })}</span>
+              )}
             </li>
           ))}
         </ol>
       </details>
       {/* every step that is not optional is done (the optional three have working defaults, and "Practise" has no fact to read yet, so it is never done: with all seven required, Today never offered Go live; audit 17 Dec 2026) */}
-      {steps.every((s) => s.done || s.optional) && canGoLive ? (
+      {/* a number that is being switched on does not hold up Go live when the API allows it (C1, 18 Dec 2026): say plainly that it rings once the phone network has switched it on */}
+      {steps.every((s) => s.done || s.optional || s.waiting) && canGoLive ? (
         <div className="mt-5">
           <button type="button" data-part="go-live" disabled={busy} onClick={() => void goLive()} className="inline-flex min-h-11 items-center rounded-lg border border-brand-edge bg-brand px-5 text-[15px] font-semibold text-on-brand disabled:opacity-60">
             {t("tv6.d1.golive")}
           </button>
+          {steps.some((s) => s.id === "phone" && s.waiting) ? (
+            <p data-part="go-live-phone-waiting" className="m-0 mt-2 text-[15px] text-muted">
+              {t("tv6.d1.golive.phone_waiting")}
+            </p>
+          ) : null}
           {still && still.length > 0 ? (
             <p role="status" className="m-0 mt-2 text-[15px] text-muted">
               {t("tv6.d1.golive.missing", { what: still.map((m) => t(`tv6.d1.missing.${m}`)).join(` ${t("tv6.d1.and")} `) })}
