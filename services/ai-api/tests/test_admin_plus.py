@@ -472,3 +472,29 @@ def test_the_picker_and_the_whatsapp_brake_pass_their_word_and_reason() -> None:
     assert repo.calls[-1] == ("admin_outbox_set", {"p_enabled": False, "p_reason_code": "incident", "p_reason_text": "Meta quality warning on the platform number", "p_confirm": "WHATSAPP-OFF"})
     off, _ = world(actions=False)
     assert off.post("/v1/admin/settings/picker", json=body, headers=h).status_code == 404
+
+
+def test_the_number_tools_pass_number_state_and_word_and_map_no_evidence() -> None:
+    from app.admin.plus import NoCallEvidenceError
+    client, repo = world()
+    h = auth("a_owner")
+    repo.answer = {"last4": "0517", "state": "retry"}
+    body = {"number": "+919429390517", "state": "retry", "reason_code": "support_ticket", "reason_text": "Set-up stuck after the shop wrote in"}
+    assert client.post(f"/v1/admin/businesses/{T1}/numbers/state", json=body, headers=h).json()["state"] == "retry"
+    assert repo.calls[-1] == ("admin_number_state_set", {"p_tenant_id": str(T1), "p_number": "+919429390517", "p_state": "retry", "p_reason_code": "support_ticket",
+                                                         "p_reason_text": "Set-up stuck after the shop wrote in", "p_confirm": None})
+    for bad in ({"number": "9429390517"}, {"state": "attach"}, {"reason_text": "x"}):
+        assert client.post(f"/v1/admin/businesses/{T1}/numbers/state", json={**body, **bad}, headers=h).status_code == 422, bad
+    refused, _ = world(NoCallEvidenceError("SM964"))
+    r = refused.post(f"/v1/admin/businesses/{T1}/numbers/state", json={**body, "state": "ready", "confirm": "READY"}, headers=h)
+    assert r.status_code == 409 and r.json()["error"]["code"] == "no_call_evidence"
+    repo.answer = {"state": "in_progress"}
+    assert client.post(f"/v1/admin/businesses/{T1}/verification/reset", json={"to": "in_progress", "reason_code": "customer_asked", "reason_text": "PAN step stuck, shop asked"}, headers=h).status_code == 200
+    name, args = repo.calls[-1]
+    assert str(name) == "admin_kyc_reset" and args["p_to"] == "in_progress"
+    assert client.post(f"/v1/admin/businesses/{T1}/verification/reset", json={"to": "verified", "reason_code": "customer_asked", "reason_text": "no such move"}, headers=h).status_code == 422
+    repo.answer = {"last4": "0517", "renews": False}
+    stop = {"number": "+919429390517", "renew": False, "reason_code": "billing_dispute", "reason_text": "The shop disputes the second month", "confirm": "STOP"}
+    assert client.post(f"/v1/admin/businesses/{T1}/numbers/renewal", json=stop, headers=h).json()["renews"] is False
+    name, args = repo.calls[-1]
+    assert str(name) == "admin_number_renewal_set" and str(args["p_renew"]) == "False" and args["p_confirm"] == "STOP"

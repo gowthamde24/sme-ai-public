@@ -185,3 +185,16 @@ def test_without_an_address_supplier_only_the_shared_bot_is_tried() -> None:
     fake = Fake()
     assert buy(fake.api(), settings(with_address=False), NUMBER, "mobile").complete
     assert fake.writes("/websocket-bot/create") == 0
+
+
+def test_a_staff_retry_after_a_finished_route_writes_nothing_at_voicelink() -> None:
+    """Staff console 'retry' (18 Dec 2026, PR-3) puts a purchase back to `bought`; the finisher then runs finish_setup again. On a number that is already mapped
+    and routed, that run must not make a second bot, a second routing or a second assignment: only reads."""
+    fake = Fake()
+    buy(fake.api(), settings(), NUMBER, "mobile")
+    assert finish_setup(fake.api(), settings(), NUMBER) == "routed"
+    writes_before = [(m, p) for m, p, _ in fake.calls if m != "GET" and p != "/auth/login"]   # a fresh client signs in each run: that is not a change
+    assert finish_setup(fake.api(), settings(), NUMBER) == "routed"   # the retry
+    writes_after = [(m, p) for m, p, _ in fake.calls if m != "GET" and p != "/auth/login"]
+    assert writes_after == writes_before, "the retry only read"
+    assert len(fake.bots) == 1 and len(fake.routings) == 1
