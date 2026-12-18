@@ -187,26 +187,18 @@ describe("Numbers and channels (read: owner, support, finance; write: owner)", (
     expect(document.querySelector('[data-part="voicelink-reason"]')).toHaveTextContent("VoiceLink did not answer");
     expect(document.querySelector('[data-part="wallet"]')).toHaveTextContent("Not read yet");
     expect(document.querySelector('[data-part="vl-wallet"]')).toHaveTextContent("Not read yet");
-    expect(document.querySelectorAll('[data-part="not-on"]')).toHaveLength(2); // the expiry dates and the platform switches: 404
+    expect(document.querySelectorAll('[data-part="not-on"]')).toHaveLength(1); // the expiry dates: 404
     cleanup();
     real("owner", {});
     await draw(() => NumbersPage());
-    expect(document.querySelectorAll('[data-part="not-on"]')).toHaveLength(3);
+    expect(document.querySelectorAll('[data-part="not-on"]')).toHaveLength(2);
   });
-  it("the platform switches (C1's PR-1/PR-2, 18 Dec 2026): everyone sees the picker and WhatsApp sending; only the staff Owner gets the buttons", async () => {
-    const platform = { flags: { outbox_enabled: false }, picker: { enabled: true, daily_cap: 10, max_per_workspace: 1, today: 4 } };
-    real("support", { "/v1/admin/telephony/stock": sampleStockJson(), "/v1/admin/platform/settings": platform });
+  it("the platform switches moved to the Platform page (18 Dec 2026): Numbers and channels links there and reads no platform settings", async () => {
+    real("owner", { "/v1/admin/telephony/stock": sampleStockJson() });
     await draw(() => NumbersPage());
-    const card = document.querySelector('[data-part="platform-switches"]') as HTMLElement;
-    expect(card).toHaveTextContent("4 of 10 picked today (India day)");
-    expect(card).toHaveTextContent("STOPPED: no WhatsApp message goes out");
-    expect(card.querySelector("button")).toBeNull();
-    cleanup();
-    real("owner", { "/v1/admin/telephony/stock": sampleStockJson(), "/v1/admin/platform/settings": platform });
-    await draw(() => NumbersPage());
-    const mine = document.querySelector('[data-part="platform-switches"]') as HTMLElement;
-    expect(mine.querySelector('[data-part="picker-switch"]')).toHaveTextContent("Turn the picker off");
-    expect(mine.querySelector('[data-part="outbox-switch"]')).toHaveTextContent("Start WhatsApp sending again");
+    expect(document.querySelector('[data-part="platform-switches"]')).toBeNull();
+    expect(document.querySelector('[data-part="switches-moved"] a')).toHaveAttribute("href", expect.stringMatching(/^\/staff\/platform/));
+    expect(apiRequest.mock.calls.some(([url]) => url === "/v1/admin/platform/settings")).toBe(false);
   });
   it("set and remove: owner only, checked first, the API's refusals as closed words", async () => {
     const form = { provider: "voicelink", kind: "did", label: "+919429492464", expiresOn: "2026-12-31", reason: "Renewed for a month" };

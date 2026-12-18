@@ -1,11 +1,11 @@
 import { CTL } from "@/lib/staff/control-words";
-import type { PlatformSwitches as Switches } from "@/lib/staff/platform";
+import type { PlatformSwitches as Switches } from "@/lib/staff/platform-settings";
 
 import { ControlButton } from "./ControlButton";
 
 /**
- * The number picker and the WhatsApp brake (staff console P0, 18 Dec 2026; C1's PR-2): the two platform switches that were SQL only, with no staff name and no Audit row. Everyone who opens
- * Numbers and channels sees their state; only the staff Owner gets the buttons (a reason, the typed word PICKER / WHATSAPP-OFF / WHATSAPP-ON, one Audit row). Server markup; the buttons load their dialog on the first press.
+ * The number picker and the WhatsApp brake (staff console P0, 18 Dec 2026; C1's PR-2): the two platform switches that were SQL only, with no staff name and no Audit row. On the Platform page (one place for
+ * every switch). Everyone who opens it sees their state; only the staff Owner gets the buttons (a reason, the typed word PICKER / WHATSAPP-OFF / WHATSAPP-ON, one Audit row). Server markup; the buttons load their dialog on the first press.
  */
 export function PlatformSwitches({ s, owner }: { s: Switches; owner: boolean }) {
   const p = s.picker;
