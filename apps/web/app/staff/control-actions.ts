@@ -59,6 +59,12 @@ export async function checkRequest(r: unknown): Promise<ControlRequest | null> {
       return typeof x.enabled === "boolean" && typeof x.dailyCap === "number" && Number.isInteger(x.dailyCap) && x.dailyCap >= 1 && x.dailyCap <= 50 ? { kind: x.kind, enabled: x.enabled, dailyCap: x.dailyCap } : null;
     case "outbox":
       return typeof x.enabled === "boolean" ? { kind: x.kind, enabled: x.enabled } : null;
+    case "number_state":
+      return id(x.tenantId) && id(x.id) && (x.state === "needs_team" || x.state === "retry" || x.state === "ready") ? { kind: x.kind, tenantId: x.tenantId, id: x.id, state: x.state } : null;
+    case "number_renewal":
+      return id(x.tenantId) && id(x.id) && typeof x.renew === "boolean" ? { kind: x.kind, tenantId: x.tenantId, id: x.id, renew: x.renew } : null;
+    case "kyc_reset":
+      return id(x.tenantId) && (x.to === "in_progress" || x.to === "created") ? { kind: x.kind, tenantId: x.tenantId, to: x.to } : null;
     case "dnc_add":
       return id(x.tenantId) && typeof x.phone === "string" && DNC_PHONE.test(x.phone.trim()) ? { kind: x.kind, tenantId: x.tenantId, phone: x.phone.trim() } : null;
     default:

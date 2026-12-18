@@ -160,7 +160,11 @@ export function sampleBusinessSettingsJson(now: Date = new Date()) {
     calling: { days: ["mon", "tue", "wed", "thu", "fri", "sat"], from_minute: 600, to_minute: 1260, main_language: "te", shop_daily_call_limit: 20, platform_daily_cap: 20, platform_paused: false },
     whatsapp: { auto_reply: true, away_reply: false, account: { status: "connected", display_phone: "+91 98••• ••210", connected_at: ago(10), disconnect_reason: null }, templates: [{ name: "visit_reminder", language: "te", category: "utility", status: "approved", reject_code: null, checked_at: ago(2) }] },
     team: { members: [{ role: "owner", email: "sh•••@gmail.com", two_step_on: true, last_sign_in_at: ago(0) }], invitations_open: [] },
-    numbers: { items: [{ last4: "2464", provider: "voicelink", inbound_on: true, bought_at: ago(9), state: "calls_on", activated_at: ago(8), rent_status: "active", paid_until: ago(-21), price_paise: 49900 }], setting_up: [], lines: [] },
+    numbers: {
+      items: [{ id: "7a7a7a7a-0000-4000-8000-000000000001", last4: "2464", provider: "voicelink", inbound_on: true, bought_at: ago(9), state: "calls_on", activated_at: ago(8), rent_status: "active", paid_until: ago(-21), price_paise: 49900, renews: true }],
+      setting_up: [{ id: "8b8b8b8b-0000-4000-8000-000000000001", last4: "7781", state: "mapped", reason: null, attempts: 2, started_at: ago(0) }],
+      lines: [],
+    },
     verification: { state: "verified", reason: null, account_type: "business", updated_at: ago(9), client_reused: false },
     billing: { subscription: null, last_payment_failure_at: null, free_start_used_at: ago(12), ai_daily_cap_micros: 50_000_000 },
     sources: { lead_sources: [{ kind: "website_form", status: "active", last_lead_at: ago(1), leads: 14 }], meta_lead_ads: [], sheets: [] },
@@ -169,14 +173,20 @@ export function sampleBusinessSettingsJson(now: Date = new Date()) {
 
 export const canSeeBusinessSettings = (role: StaffRole) => role === "owner" || role === "support";
 
-export async function readBusinessSettings(role: StaffRole, tenantId: string, access: string): Promise<Result<SettingGroup[]>> {
+/** The ONE read of a business's settings (raw answer): the Settings card and the number tools are both drawn from it, so a look writes one read row in the Audit log. */
+export async function readSettingsJson(role: StaffRole, tenantId: string, access: string): Promise<Result<unknown>> {
   if (staffConsole() === "on") {
     const t = (await requireUser()).accessToken;
-    return attempt(async () => parseBusinessSettings(await apiRequest(`/v1/admin/businesses/${encodeURIComponent(tenantId)}/settings?access_id=${encodeURIComponent(access)}`, t)), "settings");
+    return attempt(async () => apiRequest(`/v1/admin/businesses/${encodeURIComponent(tenantId)}/settings?access_id=${encodeURIComponent(access)}`, t), "settings");
   }
   return attempt(async () => {
     if (!canSeeBusinessSettings(role)) throw new ApiRequestError(403, "forbidden", "Not allowed for this role.");
     if (!access.startsWith("mock-access-")) throw new ApiRequestError(403, "access_required", "Open the business first.");
-    return parseBusinessSettings(sampleBusinessSettingsJson());
+    return sampleBusinessSettingsJson();
   }, "settings");
+}
+
+export async function readBusinessSettings(role: StaffRole, tenantId: string, access: string): Promise<Result<SettingGroup[]>> {
+  const got = await readSettingsJson(role, tenantId, access);
+  return got.ok ? { ok: true, data: parseBusinessSettings(got.data) } : got;
 }
