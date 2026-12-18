@@ -83,6 +83,13 @@ export const CTL = {
   numberRentOff: "Not charged",
   rentOff: "Stop charging",
   rentOn: "Charge again",
+  // the do-not-call add (staff console P0, C1's #1576; 18 Dec 2026)
+  dncTitle: "Do-not-call",
+  dncNote: "When someone complains to us that this business calls or messages them, add their number here. The assistant then never calls or messages it. Staff can only add, never remove; the business sees the entry as \"Added after a complaint\" with your reason, and cannot remove it.",
+  dncAdd: "Add a number after a complaint",
+  dncIntro: "The business sees this entry and your reason in its Do-not-call list and its activity. Write the reason for them to read.",
+  phoneLabel: "The phone number of the person who complained",
+  phoneHint: "Digits, with or without +91 (6 to 20 characters).",
   terminalOnly: "Terminal only, on purpose: giving or taking the owner role, and anything that edits payments.",
   // early access
   statusLabel: "Status",

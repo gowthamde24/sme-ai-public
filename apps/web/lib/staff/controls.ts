@@ -73,6 +73,8 @@ export type EarlyStatus = (typeof EARLY_STATUSES)[number];
 export const INVITE_ROLES = ["support", "finance", "viewer"] as const;
 export type RealDataRefs = { erasure: string; hosting: string; dpdpReview: string; restoreDrill: string };
 /** A reference to a decision record, like `adr:0014` (C1). */
+/** The do-not-call add's phone as the API takes it (DoNotCallIn: `^\+?[0-9 ()-]{6,20}$`); the API checks the digits again. */
+export const DNC_PHONE = /^\+?[0-9 ()-]{6,20}$/;
 export const REF = /^[a-z]{2,10}:[A-Za-z0-9._-]{1,40}$/;
 
 export type ControlRequest =
@@ -85,7 +87,9 @@ export type ControlRequest =
   | { kind: "early_status"; id: string; status: EarlyStatus }
   | { kind: "staff_invite"; email: string; name: string; role: (typeof INVITE_ROLES)[number] }
   | { kind: "staff_remove"; staffId: string }
-  | { kind: "number_rent"; on: boolean };
+  | { kind: "number_rent"; on: boolean }
+  /** add one number to a business's do-not-call list after a complaint to us (C1's #1576): owner or support, confirm DO-NOT-CALL, add only (staff never remove); the shop sees the entry */
+  | { kind: "dnc_add"; tenantId: string; phone: string };
 
 /** What an action gives back for the page: the new controls, or nothing (the page re-reads). */
 export type ControlDone = { controls: Controls | null };
@@ -135,6 +139,9 @@ export async function apiControl(token: string, r: ControlRequest, reason: Reaso
     case "number_rent":
       await post(token, "/v1/admin/settings/number-rent", body(reason, { on: r.on }));
       return { controls: null };
+    case "dnc_add":
+      await post(token, `${b(r.tenantId)}/do-not-call`, body(reason, { phone: r.phone }));
+      return { controls: null };
   }
 }
 
@@ -175,7 +182,8 @@ export function sampleControl(r: ControlRequest, reason: Reason, role: string, b
     throw new ApiRequestError(status, code, code);
   };
   if (r.kind !== "early_status" && reason.text.trim().length < (r.kind === "archive" ? 20 : 3)) refuse(422, "reason_required");
-  const ownerOnly = r.kind !== "early_status";
+  // a status (owner and support) and a do-not-call add (owner and support, C1's #1576) are not the owner's alone
+  const ownerOnly = r.kind !== "early_status" && r.kind !== "dnc_add";
   if (role === "viewer" || role === "finance" || (ownerOnly && role !== "owner")) refuse(403, "forbidden");
   const name = "tenantId" in r ? businessName(r.tenantId) : null;
   const need = (word: string) => (reason.confirm === word ? undefined : refuse(422, "confirm_mismatch"));
@@ -183,6 +191,8 @@ export function sampleControl(r: ControlRequest, reason: Reason, role: string, b
   if (r.kind === "reset_two_step") need("RESET");
   if (r.kind === "early_delete") need("DELETE");
   if (r.kind === "number_rent") need("RENT");
+  if (r.kind === "dnc_add") need("DO-NOT-CALL");
+  if (r.kind === "dnc_add" && !DNC_PHONE.test(r.phone)) refuse(422, "phone_invalid");
   if (r.kind === "real_data" && r.on && (!r.refs || !Object.values(r.refs).every((v) => REF.test(v)))) refuse(422, "validation_error");
   if (!("tenantId" in r)) return { controls: null };
   const now = parseControls(sampleControlsJson(r.tenantId, name ?? "Sample business"));

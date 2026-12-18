@@ -5,6 +5,7 @@ import { AskOwner } from "@/components/v2/app/staff/AskOwner";
 import { BusinessControls } from "@/components/v2/app/staff/BusinessControls";
 import { HealthStrip, Timeline, WhyNotAnswering } from "@/components/v2/app/staff/Business360";
 import { BusinessNotes } from "@/components/v2/app/staff/BusinessNotes";
+import { DncAddCard } from "@/components/v2/app/staff/DncAddCard";
 import { InlineScreen } from "@/components/v2/app/staff/PlainScreens";
 import { SupportViewBody } from "@/components/v2/app/staff/SupportViewBody";
 import { Topbar } from "@/components/v2/app/staff/Topbar";
@@ -67,6 +68,8 @@ export default async function SupportViewPage({ params, searchParams }: PageProp
       <SupportViewBody view={view.data} keep={keep} tenantId={tenantId} accessId={accessId} role={role} />
       {tl?.ok ? <Timeline items={tl.data.items} older={tl.data.next ? `${here()}&${tl.data.next}#timeline` : null} newest={marker ? `${here()}#timeline` : null} callsHref={callsHref} /> : null}
       {notes?.ok ? <BusinessNotes notes={notes.data} tenantId={tenantId} access={accessId} done={query.done === "note"} failed={query.failed === "note"} /> : null}
+      {/* add a number to the business's do-not-call list after a complaint to us (owner and support; C1's #1576) */}
+      {staffRole ? <DncAddCard tenantId={tenantId} /> : null}
       {controls?.ok ? <BusinessControls c={controls.data} owner={role === "owner"} /> : controls && !controls.ok && controls.failure === "not_found" ? <p className="sc-note" data-part="controls-off">{CTL.notOnTitle}.</p> : null}
     </>
   );

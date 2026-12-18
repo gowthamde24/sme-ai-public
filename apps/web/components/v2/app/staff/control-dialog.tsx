@@ -5,7 +5,7 @@ import { useEffect, useId, useRef, useState, useTransition } from "react";
 
 import { controlAction } from "@/app/staff/control-actions";
 import { CTL } from "@/lib/staff/control-words";
-import { INVITE_ROLES, REF } from "@/lib/staff/controls";
+import { DNC_PHONE, INVITE_ROLES, REF } from "@/lib/staff/controls";
 import { NOTE_MAX, REASONS } from "@/lib/staff/reasons";
 
 import type { ControlButtonProps } from "./ControlButton";
@@ -27,6 +27,7 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
   const [lim, setLim] = useState({ callMinutes: limitsNow?.callMinutes?.toString() ?? "", lines: limitsNow?.lines?.toString() ?? "", leadFinderPerMonth: limitsNow?.leadFinderPerMonth?.toString() ?? "" });
   const [refs, setRefs] = useState({ erasure: "", hosting: "", dpdpReview: "", restoreDrill: "" });
   const [invite, setInvite] = useState({ email: "", name: "", role: "support" as string });
+  const [phone, setPhone] = useState("");
   const [step, setStep] = useState<"form" | "done">("form");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -57,6 +58,10 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
     if (fields === "refs") {
       if (!Object.values(refs).every((v) => REF.test(v.trim()))) return CTL.fail.invalid!;
       return { ...request, refs: Object.fromEntries(Object.entries(refs).map(([k, v]) => [k, v.trim()])) };
+    }
+    if (fields === "phone") {
+      if (!DNC_PHONE.test(phone.trim())) return CTL.phoneHint;
+      return { ...request, phone: phone.trim() };
     }
     if (fields === "invite") {
       if (!/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(invite.email.trim()) || invite.name.trim() === "") return CTL.fail.invalid!;
@@ -117,6 +122,12 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
                 <label className="sc-field">{CTL.refDpdp}<input className="sc-input" value={refs.dpdpReview} onChange={edit(setRefs, "dpdpReview")} /></label>
                 <label className="sc-field">{CTL.refRestore}<input className="sc-input" value={refs.restoreDrill} onChange={edit(setRefs, "restoreDrill")} /></label>
               </fieldset>
+            ) : null}
+            {fields === "phone" ? (
+              <>
+                <label className="sc-field">{CTL.phoneLabel}<input className="sc-input" type="tel" inputMode="tel" autoComplete="off" value={phone} onChange={(e) => { setPhone(e.target.value); setError(null); }} data-part="dnc-phone" /></label>
+                <p className="sc-hint">{CTL.phoneHint}</p>
+              </>
             ) : null}
             {fields === "invite" ? (
               <>
