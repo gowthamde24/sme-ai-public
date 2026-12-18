@@ -29,7 +29,7 @@ OwnerOrAdmin = Annotated[TenantContext, Depends(require_tenant_role(Role.OWNER, 
 OwnerStrong = Annotated[TenantContext, Depends(require_tenant_role(Role.OWNER, strong=True))]
 Kind = Literal["mobile", "landline"]
 WORDS = {
-    "paused": "We cannot add numbers right now.", "not_on_plan": "Your plan does not include another number.", "already_has_number": "Your plan includes one number, and you have it.",
+    "paused": "We cannot add numbers right now.", "not_on_plan": "This workspace has reached its number limit. Tell us if you need more.", "credits_needed": "Add credits to get another number: the first month is taken from your credits now.", "already_has_number": "Your plan includes one number, and you have it.",
     "kyc_required": "Verify your business first to get a number in its name.", "daily_limit": "We cannot add numbers right now, we have told our team.", "wallet_low": "We cannot add numbers right now, we have told our team.", "number_taken": "That number was just taken. Please pick another.", "unavailable": "We cannot add numbers right now.",
 }
 
@@ -93,6 +93,8 @@ def _service(runtime: Runtime) -> NumberService:
 
 def _blocked(exc: PickerBlocked) -> ApiError:
     code = "number_taken" if exc.reason == "number_taken" else "numbers_unavailable"
+    if exc.reason == "credits_needed":
+        return ApiError(402, "credits_needed", WORDS["credits_needed"], extra={"reason": exc.reason, "fields": [exc.reason]})
     return ApiError(409, code, WORDS.get(exc.reason, WORDS["unavailable"]), extra={"reason": exc.reason, "fields": [exc.reason]})
 
 
