@@ -1,4 +1,4 @@
-import { NUMBER_STATES, NUMBER_TYPES, UNAVAILABLE_REASONS, displayNumber, isLine, isNumber, type NumberType, type OwnNumber, type PickNumber, type UnavailableReason } from "@/lib/phone-picker/types";
+import { NUMBER_TYPES, UNAVAILABLE_REASONS, displayNumber, isLine, isNumber, numberState, readyHint, type NumberType, type OwnNumber, type PickNumber, type UnavailableReason } from "@/lib/phone-picker/types";
 
 import { ApiContractError, apiRequest } from "./client";
 import { isCanonicalUuid } from "./crm";
@@ -32,7 +32,22 @@ export function parseOwn(row: unknown): OwnNumber {
   const number = str(x.number, "number", 20);
   if (!isLine(number)) bad("number");
   const id = typeof x.id === "string" && isCanonicalUuid(x.id) ? x.id : null;
-  return { number, display: displayNumber(number), type: oneOf(x.type, NUMBER_TYPES, "type"), state: oneOf(x.state, NUMBER_STATES, "state"), label: optStr(x.label, "label", 80), ...(id ? { id } : {}) };
+  const state = numberState(x.state);
+  // a state word from a newer API is "getting ready", never a row left out: one new word must not make the page say "No phone number yet" (18 Dec 2026)
+  // C1's PR 1b: the monthly rent and until when it is paid; a value that is not a sane amount or time is "not known" (no price, no date), never a row left out
+  const price = typeof x.monthly_price_paise === "number" && Number.isInteger(x.monthly_price_paise) && x.monthly_price_paise >= 0 && x.monthly_price_paise <= 10_000_00 ? x.monthly_price_paise : null;
+  const paid = typeof x.paid_until === "string" && x.paid_until.length <= 40 && !Number.isNaN(Date.parse(x.paid_until)) ? x.paid_until : null;
+  return {
+    number,
+    display: displayNumber(number),
+    type: oneOf(x.type, NUMBER_TYPES, "type"),
+    state,
+    label: optStr(x.label, "label", 80),
+    ...(id ? { id } : {}),
+    ...(state === "getting_ready" ? { readyHint: readyHint(x.ready_hint) } : {}),
+    ...(price !== null ? { monthlyPricePaise: price } : {}),
+    ...(paid !== null ? { paidUntil: paid } : {}),
+  };
 }
 export function parseOwnList(json: unknown): OwnNumber[] {
   return readRows(rec(json, "numbers").numbers, "numbers", parseOwn, 20);
@@ -53,7 +68,8 @@ export function parseClaimed(json: unknown, type: NumberType): OwnNumber {
   const x = rec(json, "number");
   const number = str(x.number, "number", 20);
   if (!isNumber(number)) bad("number");
-  return { number, display: displayNumber(number), type: x.type === undefined ? type : oneOf(x.type, NUMBER_TYPES, "type"), state: oneOf(x.state, NUMBER_STATES, "state"), label: null };
+  const state = numberState(x.state);
+  return { number, display: displayNumber(number), type: x.type === undefined ? type : oneOf(x.type, NUMBER_TYPES, "type"), state, label: null, ...(state === "getting_ready" ? { readyHint: readyHint(x.ready_hint) } : {}) };
 }
 export async function claimNumber(accessToken: string, tenantId: string, number: string, type: NumberType): Promise<OwnNumber> {
   return parseClaimed(await apiRequest(`${base(tenantId)}/claim`, accessToken, { method: "POST", body: JSON.stringify({ number }) }), type);

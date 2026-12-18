@@ -148,7 +148,7 @@ def test_a_workspace_reads_its_own_numbers_with_the_picker_off() -> None:
     client, _ = make_client(number_listing=NumberListing(repo))
     r = client.get(URL, headers=auth("a_viewer"))
     assert r.status_code == 200
-    assert r.json()["numbers"] == [{"id": str(uuid.UUID(int=9)), "number": NUMBER, "display": "+91 98765 43210", "type": "mobile", "state": "calls_on", "label": None}]
+    assert r.json()["numbers"] == [{"id": str(uuid.UUID(int=9)), "number": NUMBER, "display": "+91 98765 43210", "type": "mobile", "state": "calls_on", "ready_hint": None, "label": None}]
     # buying stays closed while the picker is off: the same closed 503 word as before
     for call in (client.get(f"{URL}/available", headers=auth("a_owner")), client.post(f"{URL}/claim", json={"number": NUMBER}, headers=auth("a_owner"))):
         assert call.status_code == 503 and call.json()["error"]["code"] == "numbers_unavailable"

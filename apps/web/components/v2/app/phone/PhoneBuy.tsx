@@ -10,7 +10,7 @@ import { NUMBER_TYPES, type NumberType, type PickNumber, type SearchResult } fro
 import { Tick } from "../ds/Tick";
 import { btnMain, btnQuiet, fieldHelp, fieldInput } from "../ui";
 import { makeT, type Words } from "../words";
-import { KycInline, type VerifyActions } from "./KycFlow";
+import { CreditsNeeded, KycInline, type VerifyActions } from "./KycFlow";
 import { RequiredField, describedBy } from "./kyc-field";
 import { emailProblem, nameProblem } from "@/lib/phone-kyc/rules";
 import { NumberChoice, type StockAlert } from "./NumberChoice";
@@ -26,8 +26,8 @@ export { prefillKey, refusalSentence };
  * number cannot make calls); 4 How you will use this number (a required tick; the last button stays off until it is ticked). Nothing is bought before step 4's button. Every refusal is one plain sentence; the server decides, the screen only explains.
  */
 export type BuyInput = { number: string; type: NumberType; accountType: AccountType; agree: true };
-export type BuyAnswer = { ok: true; number: { number: string; display: string } } | { ok: false; error: string; reason?: string };
-export type BuyActions = { search: (type: NumberType, prefix: string, page: number) => Promise<SearchResult>; buy: (input: BuyInput) => Promise<BuyAnswer> };
+export type BuyAnswer = { ok: true; number: { number: string; display: string } } | { ok: false; error: string; reason?: string; /** `credits_needed`: what is missing, as the API says it ("₹499") */ needed?: string };
+export type BuyActions = { search: (type: NumberType, prefix: string, page: number) => Promise<SearchResult>; buy: (input: BuyInput) => Promise<BuyAnswer>; /** where "Add credits" goes */ creditsHref?: string };
 
 
 
@@ -45,7 +45,7 @@ export function PhoneBuy({ words, actions, canEdit, email, mock = false, verifyH
   const [name, setName] = React.useState("");
   const [agree, setAgree] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
-  const [fail, setFail] = React.useState<{ error: string; reason?: string } | null>(null);
+  const [fail, setFail] = React.useState<{ error: string; reason?: string; needed?: string } | null>(null);
   const [searchFail, setSearchFail] = React.useState<{ error: string; reason?: string } | null>(null);
   const [nameError, setNameError] = React.useState(false);
   const first = kyc !== null && kycFirst;
@@ -66,7 +66,7 @@ export function PhoneBuy({ words, actions, canEdit, email, mock = false, verifyH
         setNow(1);
         setReload((n) => n + 1);
       }
-      setFail({ error: r.error, reason: r.reason });
+      setFail({ error: r.error, reason: r.reason, needed: r.needed });
       return;
     }
     try {
@@ -79,7 +79,12 @@ export function PhoneBuy({ words, actions, canEdit, email, mock = false, verifyH
 
   const state = (n: number) => (now === n ? "now" : now > n ? "done" : "off");
   const shownFail = fail ?? searchFail;
-  const error = shownFail ? (
+  // too few credits for the first month's hold: the same sentence and "Add credits" as the Verify page (18 Dec 2026: this page said the generic "try again")
+  const error = fail?.error === "credits_needed" ? (
+    <div data-part="buy-error" data-error="credits_needed" className="mt-3">
+      <CreditsNeeded t={t} needed={fail.needed} href={actions.creditsHref} />
+    </div>
+  ) : shownFail ? (
     <p role="alert" data-part="buy-error" data-error={shownFail.error} className="m-0 mt-3 text-[15px] text-ink">
       {refusalSentence(t, shownFail.error, shownFail.reason)}
       {shownFail.reason === "kyc_required" ? (

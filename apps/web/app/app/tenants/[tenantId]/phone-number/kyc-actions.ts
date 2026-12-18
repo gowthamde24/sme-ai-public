@@ -34,7 +34,7 @@ const owner = async (tenantId: string) => {
 const off = (): boolean => phonePicker() === "off" || kycPerClient() === "off";
 const forbidden: KycResult<never> = { ok: false, error: "forbidden" };
 
-export type BuyResult = { ok: true; number: OwnNumber; status: KycStatus | null } | { ok: false; error: KycError | "taken" | "unavailable"; reason?: UnavailableReason | KycReason };
+export type BuyResult = { ok: true; number: OwnNumber; status: KycStatus | null } | { ok: false; error: KycError | "taken" | "unavailable"; reason?: UnavailableReason | KycReason; /** `credits_needed`: what is missing, as the API says it */ needed?: string };
 
 export async function searchAvailableAction(tenantId: string, type: unknown, prefix: unknown, page: unknown): Promise<SearchResult> {
   const who = await role(tenantId);
@@ -42,19 +42,22 @@ export async function searchAvailableAction(tenantId: string, type: unknown, pre
   return searchNumbers(who.token, tenantId, type, prefix, page);
 }
 
+/** The picker's "too few credits" (C1's 402 on the claim) is the buy page's `credits_needed`, which already has its sentence and its "Add credits". */
+const buyError = <E extends string>(e: E): Exclude<E, "credits"> | "credits_needed" => (e === "credits" ? "credits_needed" : (e as Exclude<E, "credits">));
+
 /** The last step: the business's own account is made (once), then the number is bought. `kyc_required` (the API wants the verification first) is an answer with its own sentence, not a failure to hide. */
 export async function buyNumberAction(tenantId: string, input: { number: unknown; type: unknown; accountType: unknown; agree: unknown }): Promise<BuyResult> {
   const who = await owner(tenantId);
   if (off() || !who) return { ok: false, error: "forbidden" };
   if (input?.agree !== true) return { ok: false, error: "invalid" };
   const started = await startAccount(who.token, tenantId, input.accountType);
-  if (!started.ok) return { ok: false, error: started.error, reason: started.reason };
+  if (!started.ok) return { ok: false, error: started.error, reason: started.reason, ...(started.needed ? { needed: started.needed } : {}) };
   // the tick of step 4 is stored first (C1: a real outbound call is refused until it is)
   const accepted = await acceptUsageStep(who.token, tenantId);
-  if (!accepted.ok) return { ok: false, error: accepted.error, reason: "reason" in accepted ? accepted.reason : undefined };
+  if (!accepted.ok) return { ok: false, error: buyError(accepted.error), reason: "reason" in accepted ? accepted.reason : undefined };
   const claimed = await claimNumber(who.token, tenantId, input.number, input.type);
   revalidatePath(`/app/tenants/${tenantId}/phone-number`);
-  if (!claimed.ok) return { ok: false, error: claimed.error, reason: claimed.reason };
+  if (!claimed.ok) return { ok: false, error: buyError(claimed.error), reason: claimed.reason };
   return { ok: true, number: claimed.number, status: started.data };
 }
 

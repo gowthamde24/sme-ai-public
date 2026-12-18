@@ -11,7 +11,23 @@ export type Missing = (typeof MISSING)[number];
 export const PARTS = ["knowledge", "voice", "rules"] as const;
 export type Part = (typeof PARTS)[number];
 
-export type AssistantStatus = { state: AssistantState; canGoLive: boolean; missing: Missing[]; usingDefaults: Part[]; /** Stack19 support paused it: the owner cannot switch it on from here. */ heldBySupport?: boolean };
+/**
+ * Where the business's phone number stands (C1's PR 1b, 18 Dec 2026, `phone_number_state`): `none` = no number and nothing being bought; `getting_ready` = being bought or set up, or not proven by a working call
+ * yet; `ready` = a working call proved it (or the shop's own older number, or an active WhatsApp account). The phone step of day one is done only when it is `ready`.
+ */
+export const PHONE_STATES = ["none", "getting_ready", "ready"] as const;
+export type PhoneNumberState = (typeof PHONE_STATES)[number];
+
+export type AssistantStatus = {
+  state: AssistantState;
+  canGoLive: boolean;
+  missing: Missing[];
+  usingDefaults: Part[];
+  /** Stack19 support paused it: the owner cannot switch it on from here. */
+  heldBySupport?: boolean;
+  /** absent from an older API (then the phone step follows `missing` as before); a word we do not know reads as `getting_ready` (never done on a guess) */
+  phoneNumberState?: PhoneNumberState;
+};
 
 const isRec = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 export const isState = (v: unknown): v is AssistantState => typeof v === "string" && (STATES as readonly string[]).includes(v);
@@ -22,5 +38,6 @@ export function parseStatus(json: unknown): AssistantStatus | null {
   const missing = json.missing.filter((m): m is Missing => (MISSING as readonly unknown[]).includes(m));
   if (missing.length !== json.missing.length) return null;
   const using = Array.isArray(json.using_defaults) ? json.using_defaults.filter((p): p is Part => (PARTS as readonly unknown[]).includes(p)) : [];
-  return { state: json.state, canGoLive: json.can_go_live, missing, usingDefaults: using, ...(json.held_by_support === true ? { heldBySupport: true } : {}) };
+  const phone = json.phone_number_state === undefined ? undefined : (PHONE_STATES as readonly unknown[]).includes(json.phone_number_state) ? (json.phone_number_state as PhoneNumberState) : "getting_ready";
+  return { state: json.state, canGoLive: json.can_go_live, missing, usingDefaults: using, ...(json.held_by_support === true ? { heldBySupport: true } : {}), ...(phone ? { phoneNumberState: phone } : {}) };
 }

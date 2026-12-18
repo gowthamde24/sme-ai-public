@@ -94326,6 +94326,17 @@
    "kn": "reviewed"
   }
  },
+ "tv6.d1.waiting.phone": {
+  "en": "Being set up. We tell you when it works.",
+  "te": "సెటప్ అవుతోంది. పని చేయడం మొదలవగానే మీకు చెప్తాం.",
+  "hi": "सेट अप हो रहा है। चालू होते ही हम आपको बताएँगे।",
+  "kn": "ಸೆಟಪ್ ಆಗುತ್ತಿದೆ. ಕೆಲಸ ಶುರುವಾದ ತಕ್ಷಣ ನಿಮಗೆ ತಿಳಿಸುತ್ತೇವೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "tv6.d1.optional": {
   "en": "Optional · defaults are set",
   "te": "ఆప్షనల్ · డిఫాల్ట్‌లు సెట్ చేసి ఉన్నాయి",
@@ -94390,6 +94401,17 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "tv6.d1.golive.phone_waiting": {
+  "en": "Your number is being switched on. You can already go live: it starts ringing once the phone network has switched it on.",
+  "te": "మీ నంబర్ ఆన్ అవుతోంది. మీరు ఇప్పుడే లైవ్‌కి వెళ్లొచ్చు: ఫోన్ నెట్‌వర్క్ ఆన్ చేయగానే అది రింగ్ అవ్వడం మొదలవుతుంది.",
+  "hi": "आपका नंबर चालू हो रहा है। आप अभी लाइव जा सकते हैं: फ़ोन नेटवर्क के चालू करते ही इस पर घंटी बजने लगेगी।",
+  "kn": "ನಿಮ್ಮ ನಂಬರ್ ಆನ್ ಆಗುತ್ತಿದೆ. ನೀವು ಈಗಲೇ ಲೈವ್‌ಗೆ ಹೋಗಬಹುದು: ಫೋನ್ ನೆಟ್‌ವರ್ಕ್ ಆನ್ ಮಾಡಿದ ತಕ್ಷಣ ಅದು ರಿಂಗ್ ಆಗಲು ಶುರುವಾಗುತ್ತದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "tv6.d1.golive.short": {
@@ -128166,6 +128188,17 @@
    "kn": "reviewed"
   }
  },
+ "pick.err.credits": {
+  "en": "There are not enough credits for another number: its first month is taken from your credits.",
+  "te": "ఇంకో నంబర్‌కి సరిపడా క్రెడిట్స్ లేవు: దాని మొదటి నెల మీ క్రెడిట్స్ నుంచి తీసుకుంటాం.",
+  "hi": "एक और नंबर के लिए क्रेडिट्स काफ़ी नहीं हैं: उसका पहला महीना आपके क्रेडिट्स से लिया जाता है।",
+  "kn": "ಇನ್ನೊಂದು ನಂಬರ್‌ಗೆ ಸಾಕಷ್ಟು ಕ್ರೆಡಿಟ್ಸ್ ಇಲ್ಲ: ಅದರ ಮೊದಲ ತಿಂಗಳನ್ನು ನಿಮ್ಮ ಕ್ರೆಡಿಟ್ಸ್‌ನಿಂದ ತೆಗೆದುಕೊಳ್ಳುತ್ತೇವೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "pick.err.taken": {
   "en": "Someone just took that number. Pick another one from the list.",
   "te": "ఆ నంబర్ ఇప్పుడే ఎవరో తీసుకున్నారు. లిస్ట్ నుంచి వేరొకటి ఎంచుకోండి.",
@@ -128211,14 +128244,14 @@
   }
  },
  "pick.why.not_on_plan": {
-  "en": "An extra number is on paid plans. Your first number is included in every plan.",
-  "te": "ఎక్స్‌ట్రా నంబర్ పెయిడ్ ప్లాన్లలో ఉంటుంది. మీ మొదటి నంబర్ ప్రతి ప్లాన్‌లో ఉంటుంది.",
-  "hi": "अतिरिक्त नंबर पेड प्लान में मिलता है। पहला नंबर हर प्लान में शामिल है।",
-  "kn": "ಹೆಚ್ಚುವರಿ ನಂಬರ್ ಪೇಯ್ಡ್ ಪ್ಲಾನ್ಸ್‌ನಲ್ಲಿ ಇದೆ. ಮೊದಲ ನಂಬರ್ ಪ್ರತಿ ಪ್ಲಾನ್‌ನಲ್ಲಿ ಸೇರಿದೆ.",
+  "en": "You have reached the number limit for this business. Write to us if you need more.",
+  "te": "ఈ బిజినెస్‌కి నంబర్స్ లిమిట్ పూర్తయింది. ఇంకా కావాలంటే మాకు రాయండి.",
+  "hi": "इस बिज़नेस के नंबरों की लिमिट पूरी हो गई है। और चाहिए तो हमें लिखिए।",
+  "kn": "ಈ ಬಿಸಿನೆಸ್‌ಗೆ ನಂಬರ್ಸ್ ಲಿಮಿಟ್ ಮುಗಿದಿದೆ. ಇನ್ನೂ ಬೇಕಿದ್ದರೆ ನಮಗೆ ಬರೆಯಿರಿ.",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "pick.why.already_has_number": {
@@ -128244,14 +128277,14 @@
   }
  },
  "pick.s2.title": {
-  "en": "It is ready in a minute",
-  "te": "ఒక నిమిషంలో రెడీ అవుతుంది",
-  "hi": "एक मिनट में तैयार",
-  "kn": "ಒಂದು ನಿಮಿಷದಲ್ಲಿ ರೆಡಿ",
+  "en": "We switch it on for you",
+  "te": "మేమే దాన్ని ఆన్ చేస్తాం",
+  "hi": "हम इसे आपके लिए चालू करते हैं",
+  "kn": "ನಾವೇ ಅದನ್ನು ಆನ್ ಮಾಡುತ್ತೇವೆ",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "pick.s2.body": {
@@ -128266,14 +128299,36 @@
   }
  },
  "pick.s2.getting": {
-  "en": "We are connecting {number} to your assistant. This takes about a minute.",
-  "te": "{number} ని మీ అసిస్టెంట్‌కి కలుపుతున్నాం. ఒక నిమిషం పడుతుంది.",
-  "hi": "हम {number} को आपके असिस्टेंट से जोड़ रहे हैं। करीब एक मिनट लगेगा।",
-  "kn": "{number} ಅನ್ನು ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್‌ಗೆ ಜೋಡಿಸುತ್ತಿದ್ದೇವೆ. ಸುಮಾರು ಒಂದು ನಿಮಿಷ ಬೇಕು.",
+  "en": "We are setting up {number}. We tell you when it works.",
+  "te": "{number} ని సెటప్ చేస్తున్నాం. పని చేయడం మొదలవగానే మీకు చెప్తాం.",
+  "hi": "हम {number} सेट अप कर रहे हैं। चालू होते ही हम आपको बताएँगे।",
+  "kn": "{number} ಅನ್ನು ಸೆಟಪ್ ಮಾಡುತ್ತಿದ್ದೇವೆ. ಕೆಲಸ ಶುರುವಾದ ತಕ್ಷಣ ನಿಮಗೆ ತಿಳಿಸುತ್ತೇವೆ.",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.s2.getting.activation_pending": {
+  "en": "{number} is bought. The phone network is switching it on, which can take a few hours. We tell you when it works. You can test it by calling it from your own phone.",
+  "te": "{number} కొన్నారు. ఫోన్ నెట్‌వర్క్ దాన్ని ఆన్ చేస్తోంది, దీనికి కొన్ని గంటలు పట్టొచ్చు. పని చేయడం మొదలవగానే మీకు చెప్తాం. మీ సొంత ఫోన్ నుంచి కాల్ చేసి టెస్ట్ చేయొచ్చు.",
+  "hi": "{number} खरीद लिया गया है। फ़ोन नेटवर्क इसे चालू कर रहा है, इसमें कुछ घंटे लग सकते हैं। चालू होते ही हम आपको बताएँगे। आप अपने फ़ोन से कॉल करके इसे टेस्ट कर सकते हैं।",
+  "kn": "{number} ಖರೀದಿಯಾಗಿದೆ. ಫೋನ್ ನೆಟ್‌ವರ್ಕ್ ಅದನ್ನು ಆನ್ ಮಾಡುತ್ತಿದೆ, ಇದಕ್ಕೆ ಕೆಲವು ಗಂಟೆಗಳು ಬೇಕಾಗಬಹುದು. ಕೆಲಸ ಶುರುವಾದ ತಕ್ಷಣ ನಿಮಗೆ ತಿಳಿಸುತ್ತೇವೆ. ನಿಮ್ಮ ಸ್ವಂತ ಫೋನ್‌ನಿಂದ ಕಾಲ್ ಮಾಡಿ ಟೆಸ್ಟ್ ಮಾಡಬಹುದು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.s2.getting.we_are_on_it": {
+  "en": "We are looking at {number}. You do not need to do anything.",
+  "te": "{number} ని మా టీమ్ చూస్తోంది. మీరు ఏమీ చేయక్కర్లేదు.",
+  "hi": "हमारी टीम {number} देख रही है। आपको कुछ नहीं करना है।",
+  "kn": "ನಮ್ಮ ಟೀಮ್ {number} ನೋಡುತ್ತಿದೆ. ನೀವು ಏನೂ ಮಾಡಬೇಕಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "pick.s2.ready": {
@@ -128285,6 +128340,17 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "pick.s2.kyc": {
+  "en": "{number} is yours. It starts working after your business is verified.",
+  "te": "{number} మీదే. మీ బిజినెస్ వెరిఫై అయ్యాక పని చేయడం మొదలవుతుంది.",
+  "hi": "{number} आपका है। बिज़नेस वेरिफ़ाई होने के बाद यह चालू होगा।",
+  "kn": "{number} ನಿಮ್ಮದೇ. ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ವೆರಿಫೈ ಆದ ಮೇಲೆ ಕೆಲಸ ಶುರುವಾಗುತ್ತದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "pick.s3.title": {
@@ -128882,14 +128948,135 @@
   }
  },
  "phn.calls.getting": {
-  "en": "Getting ready. About a minute.",
-  "te": "రెడీ అవుతోంది. ఒక నిమిషం.",
-  "hi": "तैयार हो रहा है। करीब एक मिनट।",
-  "kn": "ಸಿದ್ಧವಾಗುತ್ತಿದೆ. ಸುಮಾರು ಒಂದು ನಿಮಿಷ.",
+  "en": "Getting ready. We tell you when it works.",
+  "te": "రెడీ అవుతోంది. పని చేయడం మొదలవగానే మీకు చెప్తాం.",
+  "hi": "तैयार हो रहा है। चालू होते ही हम आपको बताएँगे।",
+  "kn": "ಸಿದ್ಧವಾಗುತ್ತಿದೆ. ಕೆಲಸ ಶುರುವಾದ ತಕ್ಷಣ ನಿಮಗೆ ತಿಳಿಸುತ್ತೇವೆ.",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "phn.calls.getting.activation_pending": {
+  "en": "Getting ready. The phone network is switching it on, this can take a few hours. We tell you when it works.",
+  "te": "రెడీ అవుతోంది. ఫోన్ నెట్‌వర్క్ దాన్ని ఆన్ చేస్తోంది, దీనికి కొన్ని గంటలు పట్టొచ్చు. పని చేయడం మొదలవగానే మీకు చెప్తాం.",
+  "hi": "तैयार हो रहा है। फ़ोन नेटवर्क इसे चालू कर रहा है, इसमें कुछ घंटे लग सकते हैं। चालू होते ही हम आपको बताएँगे।",
+  "kn": "ಸಿದ್ಧವಾಗುತ್ತಿದೆ. ಫೋನ್ ನೆಟ್‌ವರ್ಕ್ ಅದನ್ನು ಆನ್ ಮಾಡುತ್ತಿದೆ, ಇದಕ್ಕೆ ಕೆಲವು ಗಂಟೆಗಳು ಬೇಕಾಗಬಹುದು. ಕೆಲಸ ಶುರುವಾದ ತಕ್ಷಣ ನಿಮಗೆ ತಿಳಿಸುತ್ತೇವೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "phn.calls.getting.setting_up": {
+  "en": "Getting ready. We are setting up your number.",
+  "te": "రెడీ అవుతోంది. మీ నంబర్‌ని సెటప్ చేస్తున్నాం.",
+  "hi": "तैयार हो रहा है। हम आपका नंबर सेट अप कर रहे हैं।",
+  "kn": "ಸಿದ್ಧವಾಗುತ್ತಿದೆ. ನಿಮ್ಮ ನಂಬರ್ ಸೆಟಪ್ ಮಾಡುತ್ತಿದ್ದೇವೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "phn.calls.getting.we_are_on_it": {
+  "en": "We are looking at your number. You do not need to do anything.",
+  "te": "మీ నంబర్‌ని మా టీమ్ చూస్తోంది. మీరు ఏమీ చేయక్కర్లేదు.",
+  "hi": "हमारी टीम आपका नंबर देख रही है। आपको कुछ नहीं करना है।",
+  "kn": "ನಮ್ಮ ಟೀಮ್ ನಿಮ್ಮ ನಂಬರ್ ನೋಡುತ್ತಿದೆ. ನೀವು ಏನೂ ಮಾಡಬೇಕಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nrow.title": {
+  "en": "Your numbers",
+  "te": "మీ నంబర్స్",
+  "hi": "आपके नंबर",
+  "kn": "ನಿಮ್ಮ ನಂಬರ್ಸ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nrow.price": {
+  "en": "{price} a month from your credits",
+  "te": "నెలకు {price}, మీ క్రెడిట్స్ నుంచి",
+  "hi": "{price} महीना, आपके क्रेडिट्स से",
+  "kn": "ತಿಂಗಳಿಗೆ {price}, ನಿಮ್ಮ ಕ್ರೆಡಿಟ್ಸ್‌ನಿಂದ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nrow.renews": {
+  "en": "Renews on {date}",
+  "te": "{date} న రెన్యూ అవుతుంది",
+  "hi": "{date} को रिन्यू होगा",
+  "kn": "{date} ರಂದು ರಿನ್ಯೂ ಆಗುತ್ತದೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nrow.add": {
+  "en": "Add another number",
+  "te": "ఇంకో నంబర్ తీసుకోండి",
+  "hi": "एक और नंबर लीजिए",
+  "kn": "ಇನ್ನೊಂದು ನಂಬರ್ ತೆಗೆದುಕೊಳ್ಳಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nrow.add.title": {
+  "en": "Add another number",
+  "te": "ఇంకో నంబర్ తీసుకోండి",
+  "hi": "एक और नंबर लीजिए",
+  "kn": "ಇನ್ನೊಂದು ನಂಬರ್ ತೆಗೆದುಕೊಳ್ಳಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nrow.add.sub": {
+  "en": "Your business is already verified. Choose a number and take it.",
+  "te": "మీ బిజినెస్ ఇప్పటికే వెరిఫై అయింది. ఒక నంబర్ ఎంచుకుని తీసుకోండి.",
+  "hi": "आपका बिज़नेस पहले से वेरिफ़ाई है। एक नंबर चुनिए और ले लीजिए।",
+  "kn": "ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಈಗಾಗಲೇ ವೆರಿಫೈ ಆಗಿದೆ. ಒಂದು ನಂಬರ್ ಆರಿಸಿ ತೆಗೆದುಕೊಳ್ಳಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nrow.add.charge": {
+  "en": "{price} a month from your credits. The first month is taken as soon as you take the number.",
+  "te": "నెలకు {price}, మీ క్రెడిట్స్ నుంచి. నంబర్ తీసుకోగానే మొదటి నెల డబ్బు క్రెడిట్స్ నుంచి తీసుకుంటాం.",
+  "hi": "{price} महीना, आपके क्रेडिट्स से। नंबर लेते ही पहले महीने का पैसा क्रेडिट्स से लिया जाएगा।",
+  "kn": "ತಿಂಗಳಿಗೆ {price}, ನಿಮ್ಮ ಕ್ರೆಡಿಟ್ಸ್‌ನಿಂದ. ನಂಬರ್ ತೆಗೆದುಕೊಂಡ ತಕ್ಷಣ ಮೊದಲ ತಿಂಗಳ ಹಣವನ್ನು ಕ್ರೆಡಿಟ್ಸ್‌ನಿಂದ ತೆಗೆದುಕೊಳ್ಳುತ್ತೇವೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nrow.back": {
+  "en": "Back to your numbers",
+  "te": "మీ నంబర్స్‌కి వెనక్కి",
+  "hi": "अपने नंबरों पर वापस",
+  "kn": "ನಿಮ್ಮ ನಂಬರ್ಸ್‌ಗೆ ಹಿಂದಕ್ಕೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "jobs.today.others": {
@@ -134788,6 +134975,17 @@
    "kn": "reviewed"
   }
  },
+ "pick.kyc.reused": {
+  "en": "We use the verification you already did for your other business. You do not need to do it again.",
+  "te": "మీ ఇంకో బిజినెస్‌కి మీరు ఇప్పటికే చేసిన వెరిఫికేషన్‌నే వాడుతున్నాం. మళ్లీ చేయక్కర్లేదు.",
+  "hi": "आपके दूसरे बिज़नेस के लिए किया गया वेरिफ़िकेशन ही इस्तेमाल हो रहा है। दोबारा करने की ज़रूरत नहीं।",
+  "kn": "ನಿಮ್ಮ ಇನ್ನೊಂದು ಬಿಸಿನೆಸ್‌ಗೆ ನೀವು ಈಗಾಗಲೇ ಮಾಡಿದ ವೆರಿಫಿಕೇಶನ್ ಅನ್ನೇ ಬಳಸುತ್ತಿದ್ದೇವೆ. ಮತ್ತೆ ಮಾಡಬೇಕಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "pick.kyc.s1.t": {
   "en": "Number chosen",
   "te": "నంబర్ ఎంచుకున్నారు",
@@ -135336,6 +135534,28 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "pick.kyc.err.pan_already_used": {
+  "en": "This PAN is already registered with the phone service for another account. Our team has been told and will get back to you. If that account is yours, sign in to it and add the number there.",
+  "te": "ఈ PAN ఇప్పటికే ఫోన్ సర్వీస్‌లో వేరే అకౌంట్‌కి రిజిస్టర్ అయి ఉంది. మా టీమ్‌కి చెప్పాం, వాళ్లు మీకు తిరిగి చెప్తారు. ఆ అకౌంట్ మీదే అయితే, దాంట్లో సైన్ ఇన్ చేసి అక్కడే నంబర్ తీసుకోండి.",
+  "hi": "यह PAN फ़ोन सर्विस में पहले से किसी दूसरे अकाउंट के लिए रजिस्टर है। हमने अपनी टीम को बता दिया है, वे आपसे संपर्क करेंगे। अगर वह अकाउंट आपका है, तो उसमें साइन इन करके वहीं नंबर लीजिए।",
+  "kn": "ಈ ಪ್ಯಾನ್ ಈಗಾಗಲೇ ಫೋನ್ ಸರ್ವಿಸ್‌ನಲ್ಲಿ ಬೇರೆ ಅಕೌಂಟ್‌ಗೆ ರಿಜಿಸ್ಟರ್ ಆಗಿದೆ. ನಮ್ಮ ಟೀಮ್‌ಗೆ ತಿಳಿಸಿದ್ದೇವೆ, ಅವರು ನಿಮಗೆ ಮರಳಿ ತಿಳಿಸುತ್ತಾರೆ. ಆ ಅಕೌಂಟ್ ನಿಮ್ಮದಾಗಿದ್ದರೆ, ಅದರಲ್ಲಿ ಸೈನ್ ಇನ್ ಮಾಡಿ ಅಲ್ಲೇ ನಂಬರ್ ತೆಗೆದುಕೊಳ್ಳಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.err.pan_reused": {
+  "en": "We use the verification you already did for your other business. You do not need to do it again.",
+  "te": "మీ ఇంకో బిజినెస్‌కి మీరు ఇప్పటికే చేసిన వెరిఫికేషన్‌నే వాడుతున్నాం. మళ్లీ చేయక్కర్లేదు.",
+  "hi": "आपके दूसरे बिज़नेस के लिए किया गया वेरिफ़िकेशन ही इस्तेमाल हो रहा है। दोबारा करने की ज़रूरत नहीं।",
+  "kn": "ನಿಮ್ಮ ಇನ್ನೊಂದು ಬಿಸಿನೆಸ್‌ಗೆ ನೀವು ಈಗಾಗಲೇ ಮಾಡಿದ ವೆರಿಫಿಕೇಶನ್ ಅನ್ನೇ ಬಳಸುತ್ತಿದ್ದೇವೆ. ಮತ್ತೆ ಮಾಡಬೇಕಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "pick.kyc.err.gst_invalid": {

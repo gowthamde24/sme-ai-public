@@ -12,7 +12,7 @@ import { doneCount, type StartedStep } from "./steps";
 export function GetStartedCard({ steps, words, dismiss }: { steps: readonly StartedStep[]; words: Words; dismiss: () => Promise<void> }) {
   const t = makeT(words);
   const done = doneCount(steps);
-  const next = steps.find((s) => !s.done);
+  const next = steps.find((s) => !s.done && !(s.waiting));
   return (
     <section data-part="get-started" aria-labelledby="get-started-h" className={`${cardBox} order-1 mt-4 flex min-w-0 flex-col gap-4`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -32,7 +32,9 @@ export function GetStartedCard({ steps, words, dismiss }: { steps: readonly Star
               <span aria-hidden="true" className={`mt-0.5 inline-flex size-7 shrink-0 items-center justify-center rounded-full text-[14px] font-bold ${s.done ? "bg-green-bg text-green-text" : "border border-line text-muted"}`}>{s.done ? "✓" : i + 1}</span>
               <div className="min-w-0">
                 <p className="m-0 text-[17px] font-semibold text-ink">{t(`tv6.d1.step.${s.id}`)}</p>
-                <p className="m-0 text-[14px] text-muted">{t(`tv6.d1.desc.${s.id}`)} · {t("tv6.d1.min", { n: String(s.minutes) })}{s.optional ? ` · ${t("tv6.d1.optional")}` : ""}</p>
+                <p className="m-0 text-[14px] text-muted">
+                  {s.waiting ? <span data-part="step-waiting">{t(`tv6.d1.waiting.${s.id}` as "tv6.d1.waiting.phone")}</span> : <>{t(`tv6.d1.desc.${s.id}`)} · {t("tv6.d1.min", { n: String(s.minutes) })}{s.optional ? ` · ${t("tv6.d1.optional")}` : ""}</>}
+                </p>
               </div>
             </div>
             {s.done ? (

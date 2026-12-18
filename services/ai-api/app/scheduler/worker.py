@@ -67,6 +67,7 @@ from app.notify_out.runner import NotifyRunner
 from app.notify_out.wiring import build_notify_runner
 from app.number_rent import build_number_rent_pass
 from app.numbers.stock_poll import StockPoll, build_stock_poll
+from app.numbers.wiring import build_number_finisher
 from app.observability.sentry import capture as sentry_capture
 from app.observability.sentry import init_sentry
 from app.ops.alerts import GoogleCapAlerts
@@ -142,6 +143,7 @@ class Worker:
         call_reconcile: Callable[[str], int] | None = None,
         extra_lines: Callable[[str], int] | None = None,
         number_rent: Callable[[str], int] | None = None,
+        number_finisher: Callable[[str], Any] | None = None,
         number_stock: StockPoll | None = None,
         voicelink_supply: Callable[[str], int] | None = None,
         kyc_refresh: Callable[[str], int] | None = None,
@@ -208,6 +210,7 @@ class Worker:
         self._voicelink_supply = voicelink_supply   # VOICELINK_RENEWALS / VOICELINK_CHANNEL_SUPPLY (app/voicelink_supply.py): renewal alerts and channel supply, both off by default
         self._number_stock = number_stock   # NUMBER_RENEWAL: the "Tell me when mobile numbers are available" mail (app/numbers/stock_poll)
         self._number_rent = number_rent   # NUMBER_RENT: the monthly rent of a phone number (app/number_rent)
+        self._number_finisher = number_finisher   # NUMBER_FINISHER: carries a bought number that did not finish its set-up to the end (app/numbers/finisher)
         self._extra_lines = extra_lines   # EXTRA_LINES: the monthly pass of the extra lines (app/extra_lines): renew, grace, pause, end
         self._call_reconcile = call_reconcile   # BILLING_CHARGE_CALLS: charges answered calls that ended without a charge row (app/billing/call_charge.py)
         # admin console (14 Nov 2026): the e-mail to the owner at 80 percent of a Google Maps free monthly cap
@@ -296,6 +299,7 @@ class Worker:
             self._call_reconcile_pass(token)
             self._extra_lines_pass(token)
             self._number_rent_pass(token)
+            self._number_finisher_pass(token)
             self._number_stock_pass(token)
             self._voicelink_supply_pass(token)
             self._kyc_refresh_pass(token)
@@ -657,6 +661,16 @@ class Worker:
         except Exception as exc:
             logger.error("number rent pass crashed: %s", exc.__class__.__name__)
 
+    def _number_finisher_pass(self, token: str) -> None:
+        if self._number_finisher is None:
+            return
+        try:
+            self._number_finisher(token)
+        except TokenRejected:
+            raise
+        except Exception as exc:
+            logger.error("number finisher pass crashed: %s", exc.__class__.__name__)
+
     def _kyc_refresh_pass(self, token: str) -> None:
         if self._kyc_refresh is None:
             return
@@ -832,6 +846,7 @@ def build_worker(settings: Settings) -> Worker:
         call_reconcile=(lambda tok: CallCharger(RpcClient(config.rest_url, config.anon_key), lambda: tok).reconcile()) if settings.billing_charge_calls else None,
         extra_lines=build_extra_lines_pass(settings, config.rest_url, config.anon_key),
         number_rent=build_number_rent_pass(settings, config.rest_url, config.anon_key),
+        number_finisher=build_number_finisher(settings, config.rest_url, config.anon_key),
         number_stock=build_stock_poll(settings, config.rest_url, config.anon_key, _billing_sender(settings, block_check)),
         voicelink_supply=build_voicelink_supply(settings, config.rest_url, config.anon_key, _billing_sender(settings, block_check)),
         google_alerts=GoogleCapAlerts(RpcClient(config.rest_url, config.anon_key), _billing_sender(settings, block_check)),
