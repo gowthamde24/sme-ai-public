@@ -129046,6 +129046,28 @@
    "kn": "draft"
   }
  },
+ "nrow.renew_stopped": {
+  "en": "Renewal stopped. It stays on until {date} and is not charged again.",
+  "te": "రెన్యూ ఆపేశాం. {date} వరకు ఆన్‌లో ఉంటుంది, మళ్లీ డబ్బు తీసుకోం.",
+  "hi": "रिन्यू रोक दिया गया है। यह {date} तक चालू रहेगा और फिर से पैसे नहीं लिए जाएँगे।",
+  "kn": "ರಿನ್ಯೂ ನಿಲ್ಲಿಸಲಾಗಿದೆ. {date} ವರೆಗೆ ಆನ್ ಆಗಿರುತ್ತದೆ, ಮತ್ತೆ ಹಣ ತೆಗೆದುಕೊಳ್ಳುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nrow.renew_stopped.short": {
+  "en": "Renewal stopped. It is not charged again.",
+  "te": "రెన్యూ ఆపేశాం. మళ్లీ డబ్బు తీసుకోం.",
+  "hi": "रिन्यू रोक दिया गया है। फिर से पैसे नहीं लिए जाएँगे।",
+  "kn": "ರಿನ್ಯೂ ನಿಲ್ಲಿಸಲಾಗಿದೆ. ಮತ್ತೆ ಹಣ ತೆಗೆದುಕೊಳ್ಳುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "nrow.add": {
   "en": "Add another number",
   "te": "ఇంకో నంబర్ తీసుకోండి",
