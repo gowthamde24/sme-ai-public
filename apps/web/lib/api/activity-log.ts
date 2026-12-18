@@ -7,6 +7,9 @@ import { isCanonicalUuid } from "./crm";
  * page draws are kept; a row that does not match is left out, never drawn wrong. No message text comes back (a message says its category, status and who it went to). An Undo is real only where `undo.state` is "available".
  */
 export type LogKind = "call" | "message" | "action" | "support";
+/** What staff did on a "support" row (C1's #1572, 18 Dec 2026: a closed word); anything else the API sends reads as "change". Absent (an older API) = today's wording ("viewed your account"). */
+export const SUPPORT_ACTIONS = ["view", "pause", "resume", "credit", "debit", "credit_note", "resend_invoice", "unmask", "number_state", "kyc_reset", "number_renewal", "dnc_add", "change"] as const;
+export type SupportAction = (typeof SUPPORT_ACTIONS)[number];
 export type LogItem = {
   key: string;
   kind: LogKind;
@@ -24,6 +27,8 @@ export type LogItem = {
   refused: boolean;
   /** a "support" row: the reason staff gave ("your support request" or their own words); null otherwise */
   reason?: string | null;
+  /** a "support" row: what staff did; absent from an older API */
+  action?: SupportAction;
 };
 export type LogPage = { items: LogItem[]; nextCursor: string | null };
 
@@ -56,6 +61,7 @@ export function parseLogItem(raw: unknown): LogItem | null {
     sandbox: raw.sandbox === true,
     reason: str(raw.reason, 300),
     refused: kind === "call" && raw.state === "refused",
+    ...(kind === "support" && typeof raw.action === "string" ? { action: (SUPPORT_ACTIONS as readonly string[]).includes(raw.action) ? (raw.action as SupportAction) : "change" } : {}),
   };
 }
 export function parseLogPage(json: unknown): LogPage {
