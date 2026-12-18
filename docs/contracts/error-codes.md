@@ -419,7 +419,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `payment_required` | 422 | pricing |  |  | This change has an amount to pay. Pay it first. |
 | `pdf_unavailable` | 503 | admin, credits |  |  | The PDFs cannot be made right now. The CSV download still works. |
 | `phone_code_unavailable` | 503 | signup |  |  | We cannot send a code right now. Please try again later. |
-| `phone_invalid` | 422 | jobs |  |  | That is not a phone number we can use. Check the digits. |
+| `phone_invalid` | 422 | admin, jobs |  |  | That is not a phone number we can use. Check the digits. |
 | `phone_kyc_required` | 409 | phone_numbers |  |  | The phone provider has not accepted your business registration. A number can be taken once it has. |
 | `phone_taken` | 409 | signup |  |  | That phone number is already used by another account. |
 | `photo_animated` | 422 | catalogue |  |  | Use a still photo, not an animation. |
@@ -564,7 +564,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `student_not_active` | 409 | main |  |  | The student left or was erased, so this cannot be done. |
 | `suggestion_changed` | 422 | quotes |  |  | The suggestion is no longer available. |
 | `support_requests_unavailable` | 503 | support_requests | yes |  | We could not take your request just now. Please try again in a minute. |
-| `suppression_key_not_configured` | 503 | jobs, suppression |  |  | The suppression key is not configured, so numbers cannot be added. |
+| `suppression_key_not_configured` | 503 | admin, jobs, suppression |  |  | The suppression key is not configured, so numbers cannot be added. |
 | `suppression_unavailable` | 503 | erasure, suppression |  |  | Suppression keys are not available. |
 | `sync_too_soon` | 429 | lead_sources | yes |  | This sheet was just asked to be read. Give it half a minute. |
 | `takeover_unavailable` | 409 | telephony |  |  | Listening in on a live call is not available yet. |
