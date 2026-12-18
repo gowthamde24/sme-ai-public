@@ -46,6 +46,10 @@ create temp table r as select pg_temp.st('s_support', format($q$select public.ad
 select is((select x ->> 'id' from r, jsonb_array_elements(j -> 'numbers' -> 'items') x where x ->> 'last4' = '0072'), '52222222-2222-2222-2222-222222222222', 'B1: a number row carries its line id');
 select is((select x ->> 'id' from r, jsonb_array_elements(j -> 'numbers' -> 'setting_up') x where x ->> 'last4' = '0071'), '51111111-1111-1111-1111-111111111111', 'B2: a setting-up row carries its purchase id');
 select is((select count(*) from r, jsonb_array_elements(j -> 'numbers' -> 'items') x where x ->> 'last4' = '0073'), 0::bigint, 'B3: another business''s number is not in the view');
+select is((select x ->> 'renews' from r, jsonb_array_elements(j -> 'numbers' -> 'items') x where x ->> 'last4' = '0072'), 'true', 'B4: a number with no rent row yet renews');
+insert into pricing.number_rent (phone_number_id, tenant_id, price_paise, paid_until, renew) values ('52222222-2222-2222-2222-222222222222', tests.tid('a'), 49900, now() + interval '20 days', false);
+select is((select x ->> 'renews' from jsonb_array_elements(pg_temp.st('s_support', format($q$select public.admin_business_settings(%L, %L)::text$q$, tests.tid('a'), (select id from g)))::jsonb -> 'numbers' -> 'items') x
+            where x ->> 'last4' = '0072'), 'false', 'B5: a stopped number says so (the card shows Renew again)');
 
 select * from finish();
 rollback;
