@@ -1259,14 +1259,18 @@
         402
       ],
       "areas": [
-        "business_kyc"
+        "business_kyc",
+        "numbers"
       ],
       "default_message": "",
       "wait": false,
       "extras": [
         "balance_paise",
+        "fields",
+        "needed",
         "needed_paise",
-        "needed_text"
+        "needed_text",
+        "reason"
       ]
     },
     {

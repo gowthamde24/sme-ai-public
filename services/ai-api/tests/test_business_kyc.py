@@ -289,7 +289,7 @@ def test_a_new_number_is_bought_only_after_the_kyc_is_verified() -> None:
             service.claim("t", TENANT_A.id, "+919876543210", "mobile")
         assert again.value.reason == "kyc_required" and bought == []
         vl.status_doc = {"documents": {}, "kyc_status": 1, "is_complete": True}
-        assert service.claim("t", TENANT_A.id, "+919876543211", "mobile").state == "ready" and bought == [101]   # verified: bought for that client
+        assert service.claim("t", TENANT_A.id, "+919876543211", "mobile").state == "getting_ready" and bought == [101]   # verified: bought for that client
         assert len([c for c in vl.calls if c[1] == "/reseller/client/create"]) == 1, "one client per business"
         assert repo.row is not None and repo.row["state"] == "verified"
     finally:
@@ -513,7 +513,7 @@ def test_a_purchase_applies_the_held_first_month() -> None:
     import app.numbers.service as svc
 
     try:
-        assert service.claim("t", TENANT_A.id, "+919876543211", "mobile").state == "ready"
+        assert service.claim("t", TENANT_A.id, "+919876543211", "mobile").state == "getting_ready"
         assert repo.reserve is not None and repo.reserve["state"] == "applied" and repo.balance == 100000 - 49900
     finally:
         svc.buy = restore[0]  # type: ignore[attr-defined]
