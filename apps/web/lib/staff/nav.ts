@@ -15,6 +15,7 @@ export const NAV = [
   { key: "health", label: "Customer health", href: "/staff/health" },
   { key: "support-numbers", label: "Support stats", href: "/staff/support-numbers" },
   { key: "launch", label: "Launch", href: "/staff/launch", group: "Admin" },
+  { key: "platform", label: "Platform", href: "/staff/platform" },
   { key: "outbound", label: "Outgoing calls", href: "/staff/outbound" },
   { key: "alerts", label: "Alerts", href: "/staff/alerts" },
   { key: "numbers", label: "Numbers and channels", href: "/staff/numbers" },
@@ -44,6 +45,8 @@ export function navOpen(key: NavKey, role: string): boolean {
   // 18 Dec 2026 (staff console parity, P0): Alerts opens to everyone the database lets read and acknowledge the list (owner, support, finance; acknowledge for support from C1's migration 998390)
   if (key === "alerts") return role === "owner" || role === "support" || role === "finance";
   if (key === "launch") return role === "owner" || role === "support";
+  // 18 Dec 2026 (staff console P0, C1's #1572): the Platform page is read by owner, support and finance
+  if (key === "platform") return role === "owner" || role === "support" || role === "finance";
   if (key === "outbound") return role === "owner" || role === "support" || role === "finance";
   return true;
 }
