@@ -25,7 +25,11 @@ insert into allowed (fn, guard) values
   ('admin_launch_set', 'staff owner, typed word LAUNCH or CLOSE, a reason, one audit row'), ('admin_launch_settings_set', 'staff owner, a reason and the owner step-up; sets the free-start amount and the sign-up limits, one audit row, never a balance'),
   ('promo_redeem', 'Owner: a staff-made code, once per business and per person, ten tries an hour'), ('admin_promo_create', 'staff owner or support, a reason'), ('admin_promo_set_status', 'staff owner or support, a reason'),
   -- console buttons (migration 20261231998000): owner only, typed confirmation and a fresh authenticator code; they set an exemption, a limit, the platform number-rent switch and the archive state of a business, never a balance
-  ('admin_business_billing_exempt', 'owner, typed name and fresh second factor'), ('admin_business_limits_set', 'owner and fresh second factor'), ('admin_number_rent_set', 'owner, typed word and fresh second factor'), ('admin_business_archive', 'owner, typed name and fresh second factor'),
+  ('admin_business_billing_exempt', 'owner, typed name and fresh second factor'), ('admin_business_limits_set', 'owner and fresh second factor'), ('admin_number_rent_set', 'owner, typed word and fresh second factor'),
+  -- staff console switches (migration 20261231998400): the platform WhatsApp outbox flag (owner, WHATSAPP-OFF/ON, fresh code); sets no plan, balance or limit
+  ('admin_outbox_set', 'owner, typed word and fresh second factor'),
+  -- staff console number tools (migration 20261231998410): never a VoiceLink call; the purchase state and a proven number's activation (owner READY only with a real answered call), and one number's renewal (owner or finance, STOP/RENEW, fresh code)
+  ('admin_number_state_set', 'owner or support with a reason; ready = owner, READY and a real answered call'), ('admin_number_renewal_set', 'owner or finance, typed word and fresh second factor'), ('admin_business_archive', 'owner, typed name and fresh second factor'),
   -- the older billing system: Owner, second factor, AND the operator's switch (off)
   ('billing_start_trial', 'operator switch legacy_billing_selfserve'), ('billing_resume', 'operator switch legacy_billing_selfserve'), ('billing_upgrade', 'operator switch legacy_billing_selfserve'),
   ('billing_topup_buy', 'operator switch legacy_billing_selfserve'), ('billing_topup_settings_set', 'operator switch legacy_billing_selfserve'),

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Annotated, Any, Literal, Protocol
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from app.admin.service import ERRORS as ADMIN_ERRORS
 from app.rpc_base import RpcClient
@@ -44,6 +44,15 @@ class OutboundStateOut(_Out):
 class PauseIn(_Out):
     paused: bool
     reason: Reason
+    # 18 Dec 2026 (S14): the typed word, checked here AND in the database. OPTIONAL for one release so the emergency brake is never down while web and
+    # API are released one after the other (absent = the call as before); a later release makes it required.
+    confirm: Literal["PAUSE", "RESUME"] | None = None
+
+    @model_validator(mode="after")
+    def _word_matches(self) -> PauseIn:
+        if self.confirm is not None and self.confirm != ("PAUSE" if self.paused else "RESUME"):
+            raise ValueError("type PAUSE to pause and RESUME to resume")
+        return self
 
 
 class PauseOut(_Out):
@@ -61,7 +70,7 @@ class LimitsOut(_Out):
 
 class OutboundRepository(Protocol):
     def state(self, token: str) -> dict[str, Any]: ...
-    def pause(self, token: str, paused: bool, reason: str) -> dict[str, Any]: ...
+    def pause(self, token: str, paused: bool, reason: str, confirm: str | None) -> dict[str, Any]: ...
     def limits(self, token: str, daily_cap_default: int | None, reason: str) -> dict[str, Any]: ...
 
 
@@ -72,8 +81,11 @@ class PostgrestOutboundRepository:
     def state(self, token: str) -> dict[str, Any]:
         return self._rpc.object(token, "admin_outbound_state", {})
 
-    def pause(self, token: str, paused: bool, reason: str) -> dict[str, Any]:
-        return self._rpc.object(token, "admin_outbound_pause", {"p_paused": paused, "p_reason": reason})
+    def pause(self, token: str, paused: bool, reason: str, confirm: str | None) -> dict[str, Any]:
+        args: dict[str, Any] = {"p_paused": paused, "p_reason": reason}
+        if confirm is not None:
+            args["p_confirm"] = confirm   # the three-argument function checks the word in the database too; without it, the two-argument one as before
+        return self._rpc.object(token, "admin_outbound_pause", args)
 
     def limits(self, token: str, daily_cap_default: int | None, reason: str) -> dict[str, Any]:
         return self._rpc.object(token, "admin_outbound_limits_set", {"p_daily_cap_default": daily_cap_default, "p_reason": reason})
@@ -96,7 +108,7 @@ class OutboundService:
         return OutboundStateOut.model_validate(d)
 
     def pause(self, token: str, body: PauseIn) -> PauseOut:
-        return PauseOut.model_validate(self._repo.pause(token, body.paused, body.reason))
+        return PauseOut.model_validate(self._repo.pause(token, body.paused, body.reason, body.confirm))
 
     def limits(self, token: str, body: LimitsIn) -> LimitsOut:
         return LimitsOut.model_validate(self._repo.limits(token, body.daily_cap_default, body.reason))

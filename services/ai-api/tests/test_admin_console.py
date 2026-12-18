@@ -272,6 +272,8 @@ def test_looking_at_a_business_needs_an_access_with_a_reason() -> None:
     assert client.post("/v1/admin/access", json={**body, "reason_text": "ab"}, headers=auth("a_owner")).status_code == 422
     assert client.post("/v1/admin/access", json={**body, "scope": "calls"}, headers=auth("a_owner")).status_code == 422
     assert client.post("/v1/admin/access", json={**body, "extra": 1}, headers=auth("a_owner")).status_code == 422
+    without = {k: v for k, v in body.items() if k != "reason_text"}
+    assert client.post("/v1/admin/access", json=without, headers=auth("a_owner")).status_code == 422, "the shop sees every look: a typed reason is always required (18 Dec)"
     assert client.get(f"/v1/admin/businesses/{T1}", headers=auth("a_owner")).status_code == 422   # no access id at all
     d = client.get(f"/v1/admin/businesses/{T1}?access_id={uuid.UUID(int=77)}", headers=auth("a_owner")).json()
     assert d["support_view"] is True and d["business"]["name"] == "Neelambari Silks (demo)" and d["numbers_30d"]["calls"] == 9
@@ -284,7 +286,7 @@ def test_the_databases_refusals_become_clear_api_errors() -> None:
              (AccessRequiredError("SM944"), 403, "access_required"), (OwnerOkRequiredError("SM945"), 409, "owner_ok_required"), (ReasonRequiredError("SM946"), 422, "reason_required")]
     for exc, status, code in cases:
         client, _ = world(exc)
-        for method, path, body in (("get", "/v1/admin/me", None), ("get", "/v1/admin/businesses", None), ("post", "/v1/admin/access", {"tenant_id": str(T1), "reason_code": "incident"}),
+        for method, path, body in (("get", "/v1/admin/me", None), ("get", "/v1/admin/businesses", None), ("post", "/v1/admin/access", {"tenant_id": str(T1), "reason_code": "incident", "reason_text": "Calls drop after a minute"}),
                                    ("get", f"/v1/admin/businesses/{T1}?access_id={uuid.UUID(int=1)}", None), ("get", "/v1/admin/audit", None)):
             r = client.request(method.upper(), path, json=body, headers=auth("a_owner"))
             assert r.status_code == status and r.json()["error"]["code"] == code, (code, path, r.status_code, r.text)

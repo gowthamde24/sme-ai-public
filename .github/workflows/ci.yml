@@ -140,8 +140,9 @@ jobs:
           cache-dependency-path: apps/web/package-lock.json
       - run: npm ci
       - run: npx vitest run --shard=${{ matrix.part }}/2 --reporter=default --reporter=json --outputFile=vitest-report.json
-      # no single web test may take over 3 s on CI (a slow UI test must not hide behind the 8 s wait); today's slow ones are in scripts/slow-tests-baseline.json and the list only shrinks
-      - run: node scripts/check-slow-tests.mjs vitest-report.json
+      # no single web test may take over 3 s on CI (a slow UI test must not hide behind the 8 s wait); today's slow ones are in scripts/slow-tests-baseline.json and the list only shrinks.
+      # --confirm (18 Dec 2026): a test over the limit fails only if it is slow AGAIN when its file runs once more on its own (a busy runner made random tests take 5 s)
+      - run: node scripts/check-slow-tests.mjs vitest-report.json --confirm
 
   web:
     needs: [changes, web-static, web-tests]

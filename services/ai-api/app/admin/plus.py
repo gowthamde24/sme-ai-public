@@ -7,6 +7,7 @@ The DATABASE proves everything (staff row, role, second factor, live session, fr
 NOTE: no `from __future__ import annotations` (request objects are attached at registration time)."""
 
 import logging
+import re
 import uuid
 from collections.abc import Callable
 from datetime import date, datetime, timedelta, timezone
@@ -48,6 +49,10 @@ class NothingToChangeError(RepositoryError):
     """SM904: the state is already what was asked."""
 
 
+class NoCallEvidenceError(RepositoryError):
+    """SM964: a number is marked working only when the database finds an answered call of at least 10 seconds on it in the last 14 days."""
+
+
 class RealDataOpenError(RepositoryError):
     """SM905: the real-data door is open: the business is not archived this way."""
 
@@ -81,7 +86,7 @@ PLUS_ERRORS: dict[str, type[RepositoryError]] = {
     "SM948": SecondConfirmRequiredError, "SM949": GoodwillLimitError,
     "SM901": ConfirmMismatchError, "SM902": LastOwnerError, "SM903": NoLoginYetError, "SM904": NothingToChangeError, "SM905": RealDataOpenError,
     "SM906": DemoWorkspaceError, "SM907": NotAllowedTargetError, "SM908": NoEmailError, "SM816": ChildrenReviewError, "SM402": ErasureMissingError,
-    "SM909": PromoExistsError,
+    "SM909": PromoExistsError, "SM964": NoCallEvidenceError,
 }
 
 
@@ -110,6 +115,37 @@ class LimitsIn(_In):
 
 class NumberRentIn(ActionIn):
     on: bool
+
+
+class PickerIn(ActionIn):
+    """The number picker for the whole platform (18 Dec 2026). Owner; confirm = PICKER; fresh code."""
+    enabled: bool
+    daily_cap: int = Field(ge=1, le=50)
+
+
+class OutboxIn(ActionIn):
+    """All WhatsApp sending for the whole platform (18 Dec 2026). Owner; confirm = WHATSAPP-OFF to stop, WHATSAPP-ON to restart; fresh code."""
+    enabled: bool
+
+
+E164 = Annotated[str, Field(pattern=r"^\+[1-9][0-9]{7,14}$")]
+
+
+class NumberStateIn(ActionIn):
+    """needs_team / retry (owner, support); ready (owner, confirm = READY, only with a real answered call on the number). Never a VoiceLink call."""
+    number: E164
+    state: Literal["needs_team", "retry", "ready"]
+
+
+class KycResetIn(ActionIn):
+    """A stuck or submitted verification back to in_progress, or a stuck one to created. Never a document, never a verified one."""
+    to: Literal["in_progress", "created"]
+
+
+class NumberRenewalIn(ActionIn):
+    """Stop (confirm = STOP) or keep (confirm = RENEW) renewing one number. Owner or finance; fresh code."""
+    number: E164
+    renew: bool
 
 
 class RealDataIn(ActionIn):
@@ -186,10 +222,47 @@ def _reason(b: Any) -> dict[str, Any]:
     return {"p_reason_code": b.reason_code, "p_reason_text": b.reason_text}
 
 
+# The API's own switches staff may see on the platform settings page (18 Dec 2026): names with on/off or a closed word ONLY. A name that is not on this
+# list is never shown, so a later secret, key or address can never leak through this page.
+API_FLAG_NAMES = (
+    "admin_actions", "admin_analysis", "admin_console", "billing_charge_calls", "crm_pull", "crm_push", "employees", "kyc_per_client", "lead_dnd_provider",
+    "number_finisher", "number_rent", "outbound_real", "outbox_adapter", "pay_per_use_only", "phone_picker", "receipt_email", "signup_bounces", "speech_provider",
+    "staff_notices", "telephony_live_confirmed", "telephony_mode", "telephony_outbound", "telephony_provider", "voicelink_renewals", "welcome_mail",
+    "whatsapp_graph_version",
+)
+_CLOSED_WORD = re.compile(r"^[a-z0-9_.-]{0,40}$")
+
+
+def api_flags(settings: Any) -> dict[str, bool | str]:
+    """The allow-listed switches of this API process: booleans as they are, strings only when they are a short closed word (never a URL or a secret)."""
+    out: dict[str, bool | str] = {}
+    for name in API_FLAG_NAMES:
+        value = getattr(settings, name, None)
+        if isinstance(value, bool) or (isinstance(value, str) and _CLOSED_WORD.match(value)):
+            out[name] = value
+    return out
+
+
 class AdminPlusService:
-    def __init__(self, repo: AdminPlusRepository, sender: EmailSender | None = None) -> None:
+    def __init__(self, repo: AdminPlusRepository, sender: EmailSender | None = None, *, flags: dict[str, bool | str] | None = None,
+                 versions: dict[str, str] | None = None) -> None:
         self._repo = repo
         self._sender = sender   # sends as support@ (MAIL_REPLY_TO); None = replies are saved and not sent
+        self._flags = dict(flags or {})          # api_flags(settings), computed once at start
+        self._versions = dict(versions or {})    # the policy versions this API serves: {"terms": ..., "privacy": ...}
+
+    # ----------------------------------------------------------------------------------------------- the settings pages (P0 reads, 18 Dec 2026)
+    def business_settings(self, token: str, tenant_id: uuid.UUID, access_id: uuid.UUID) -> dict[str, Any]:
+        return self._repo.call(token, "admin_business_settings", {"p_tenant_id": str(tenant_id), "p_access_id": str(access_id)})
+
+    def platform_settings(self, token: str) -> dict[str, Any]:
+        d = self._repo.call(token, "admin_platform_settings", {})
+        signup = d.get("signup") or {}
+        d["api_flags"] = dict(self._flags)
+        d["versions"] = {kind: {"api": self._versions.get(kind), "database": signup.get(f"{kind}_version"),
+                                "mismatch": self._versions.get(kind) is not None and signup.get(f"{kind}_version") is not None and self._versions.get(kind) != signup.get(f"{kind}_version")}
+                         for kind in ("terms", "privacy")}
+        return d
 
     # ----------------------------------------------------------------------------------------------- the buttons
     def controls(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
@@ -204,6 +277,21 @@ class AdminPlusService:
 
     def number_rent(self, token: str, b: NumberRentIn) -> dict[str, Any]:
         return self._repo.call(token, "admin_number_rent_set", {"p_on": b.on, **_reason(b), "p_confirm": b.confirm})
+
+    def picker(self, token: str, b: PickerIn) -> dict[str, Any]:
+        return self._repo.call(token, "admin_picker_set", {"p_enabled": b.enabled, "p_daily_cap": b.daily_cap, **_reason(b), "p_confirm": b.confirm})
+
+    def outbox(self, token: str, b: OutboxIn) -> dict[str, Any]:
+        return self._repo.call(token, "admin_outbox_set", {"p_enabled": b.enabled, **_reason(b), "p_confirm": b.confirm})
+
+    def number_state(self, token: str, tenant_id: uuid.UUID, b: NumberStateIn) -> dict[str, Any]:
+        return self._repo.call(token, "admin_number_state_set", {"p_tenant_id": str(tenant_id), "p_number": b.number, "p_state": b.state, **_reason(b), "p_confirm": b.confirm})
+
+    def kyc_reset(self, token: str, tenant_id: uuid.UUID, b: KycResetIn) -> dict[str, Any]:
+        return self._repo.call(token, "admin_kyc_reset", {"p_tenant_id": str(tenant_id), "p_to": b.to, **_reason(b)})
+
+    def number_renewal(self, token: str, tenant_id: uuid.UUID, b: NumberRenewalIn) -> dict[str, Any]:
+        return self._repo.call(token, "admin_number_renewal_set", {"p_tenant_id": str(tenant_id), "p_number": b.number, "p_renew": b.renew, **_reason(b), "p_confirm": b.confirm})
 
     def archive(self, token: str, tenant_id: uuid.UUID, archive: bool, b: ActionIn) -> dict[str, Any]:
         return self._repo.call(token, "admin_business_archive", {"p_tenant_id": str(tenant_id), "p_archive": archive, **_reason(b), "p_confirm": b.confirm})
@@ -404,6 +492,8 @@ def _guard(call: Callable[[], T]) -> T:
         raise ApiError(409, "no_login_yet", "There is no login with that address yet. Create it in Supabase first, then add it here.") from None
     except NothingToChangeError:
         raise ApiError(409, "already", "That is already how it is.") from None
+    except NoCallEvidenceError:
+        raise ApiError(409, "no_call_evidence", "No answered call of at least 10 seconds on this number in the last 14 days. Make a real test call first.") from None
     except RealDataOpenError:
         raise ApiError(409, "real_data_open", "The real-data door of this business is open: close it first.") from None
     except DemoWorkspaceError:
@@ -464,6 +554,36 @@ def limits(tenant_id: Tenant, body: LimitsIn, principal: PrincipalDep, runtime: 
 def number_rent(body: NumberRentIn, principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
     """Number rent for the WHOLE platform (there is no per-business flag). Owner; confirm = RENT; fresh code."""
     return _guard(lambda: _actions(runtime).number_rent(principal.token, body))
+
+
+@router.post("/settings/picker")
+def picker(body: PickerIn, principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
+    """The number picker for the WHOLE platform and its daily cap (was SQL only). Owner; confirm = PICKER; fresh code; one staff-log row."""
+    return _guard(lambda: _actions(runtime).picker(principal.token, body))
+
+
+@router.post("/settings/whatsapp-outbox")
+def whatsapp_outbox(body: OutboxIn, principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
+    """Stop or restart ALL WhatsApp sending (was SQL only). Owner; confirm = WHATSAPP-OFF / WHATSAPP-ON; fresh code; one staff-log row."""
+    return _guard(lambda: _actions(runtime).outbox(principal.token, body))
+
+
+@router.post("/businesses/{tenant_id}/numbers/state")
+def number_state(tenant_id: Tenant, body: NumberStateIn, principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
+    """A number being set up goes to the team or is retried; an attached one is marked working only with a real answered call (owner, READY). The shop sees it."""
+    return _guard(lambda: _actions(runtime).number_state(principal.token, tenant_id, body))
+
+
+@router.post("/businesses/{tenant_id}/verification/reset")
+def kyc_reset(tenant_id: Tenant, body: KycResetIn, principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
+    """A stuck verification goes back a step so the shop can continue (never a document, never a verified one). The shop sees it."""
+    return _guard(lambda: _actions(runtime).kyc_reset(principal.token, tenant_id, body))
+
+
+@router.post("/businesses/{tenant_id}/numbers/renewal")
+def number_renewal(tenant_id: Tenant, body: NumberRenewalIn, principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
+    """Stop or keep renewing one number (owner or finance, STOP / RENEW, fresh code). VoiceLink's own auto-renew is not changed. The shop sees it."""
+    return _guard(lambda: _actions(runtime).number_renewal(principal.token, tenant_id, body))
 
 
 @router.post("/businesses/{tenant_id}/archive")
@@ -572,6 +692,18 @@ def business_call(tenant_id: Tenant, call_id: Annotated[uuid.UUID, Path()], acce
 def business_diagnosis(tenant_id: Tenant, access_id: Access, principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
     """"Why is it not answering?": the checks in order, one sentence for the person, and the last failed or refused calls."""
     return _guard(lambda: _actions(runtime).diagnosis(principal.token, tenant_id, access_id))
+
+
+@router.get("/businesses/{tenant_id}/settings")
+def business_settings(tenant_id: Tenant, access_id: Access, principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
+    """Every setting of one business the support view needs (masked, closed words and dates; never a document, key, token or message text), under the reason grant; one read row per look."""
+    return _guard(lambda: _actions(runtime).business_settings(principal.token, tenant_id, access_id))
+
+
+@router.get("/platform/settings")
+def platform_settings(principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
+    """The platform's switches, policy versions (with a mismatch flag) and charged prices, read-only, plus this API's allow-listed switches (names and on/off only)."""
+    return _guard(lambda: _actions(runtime).platform_settings(principal.token))
 
 
 @router.get("/businesses/{tenant_id}/profile360")

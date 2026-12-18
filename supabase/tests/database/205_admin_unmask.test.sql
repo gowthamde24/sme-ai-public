@@ -36,7 +36,7 @@ insert into public.phone_calls (tenant_id, direction, provider, state, contact_i
 select tests.tid('a'), 'inbound', 'plivo', 'completed', c.id, now(), now() from public.contacts c where c.tenant_id = tests.tid('a') and c.full_name = 'Priya Narayanan';
 create temp table t_ids (k text primary key, v uuid);
 grant all on t_ids to public;
-insert into t_ids select 'acc', (pg_temp.sup('s_support', $q$select public.admin_access_open(%L, 'profile', 'support_ticket')::jsonb ->> 'access_id'$q$, tests.tid('a')::text))::uuid;
+insert into t_ids select 'acc', (pg_temp.sup('s_support', $q$select public.admin_access_open(%L, 'profile', 'support_ticket', 'Checking a call the shop asked about')::jsonb ->> 'access_id'$q$, tests.tid('a')::text))::uuid;
 create function pg_temp.acc() returns text language sql as $$ select v::text from t_ids where k = 'acc' $$;
 
 -- A. who may
