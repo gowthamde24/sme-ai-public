@@ -84,20 +84,25 @@ export async function acceptUsageStep(token: string, tenantId: string): Promise<
 
 /** The workspace's number (the first one), or null. In the test screen it is "getting ready" for a minute, then ready. */
 export async function readOwn(token: string, tenantId: string): Promise<OwnNumber | null> {
+  return (await readOwnAll(token, tenantId))[0] ?? null;
+}
+
+/** ALL the workspace's numbers (C1's PR 1b: a business may hold many; the API always listed all, the page read the first). Empty when there is none or the API could not answer. */
+export async function readOwnAll(token: string, tenantId: string): Promise<OwnNumber[]> {
   const mode = phonePicker();
-  if (mode === "off") return null;
+  if (mode === "off") return [];
   if (mode === "mock") {
     const kept = await readJar(COOKIE, parseKept, null);
-    if (!kept) return null;
+    if (!kept) return [];
     // with the business's own account (KYC_PER_CLIENT) a bought number is not active until the business is verified (C1: buy first, verify after)
     const verified = kycPerClient() === "off" || (await (await import("@/lib/phone-kyc/source")).readStatus(token, tenantId))?.state === "verified";
-    return { number: kept.number, display: displayNumber(kept.number), type: kept.type, state: Date.now() - kept.at < 60_000 ? "getting_ready" : verified ? "ready" : "kyc_pending", label: null };
+    return [{ number: kept.number, display: displayNumber(kept.number), type: kept.type, state: Date.now() - kept.at < 60_000 ? "getting_ready" : verified ? "ready" : "kyc_pending", label: null }];
   }
   try {
-    return (await listOwn(token, tenantId))[0] ?? null;
+    return await listOwn(token, tenantId);
   } catch (error) {
     if (error instanceof ApiAuthError) throw error;
-    return null;
+    return [];
   }
 }
 
@@ -147,6 +152,8 @@ function refused(error: unknown): Refusal {
   if (error instanceof ApiRequestError) {
     if (error.status === 403) return { ok: false, error: error.code === "step_up_required" ? "step_up" : "forbidden" };
     if (error.status === 422) return { ok: false, error: "invalid" };
+    // a further number's first month is taken from the credits when the claim starts (C1's PR 1b): too few = nothing bought, "Add credits"
+    if (error.status === 402 && (error.code === "credits_needed" || error.reason === "credits_needed")) return { ok: false, error: "credits" };
     if (error.status === 409) return error.code === "number_taken" ? { ok: false, error: "taken" } : { ok: false, error: "unavailable", reason: reasonOf(error) };
   }
   return { ok: false, error: "down" };

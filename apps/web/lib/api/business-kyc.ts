@@ -14,7 +14,8 @@ export type KycState = (typeof KYC_STATES)[number];
 export const ACCOUNT_TYPES = ["individual", "business"] as const;
 export type AccountType = (typeof ACCOUNT_TYPES)[number];
 /** The closed reasons of a refusal (`kyc_refused` / `kyc_unavailable`), each with a sentence of ours; a word outside the list reads as `refused`. */
-export const KYC_REASONS = ["unavailable", "email_in_use", "pan_mismatch", "pan_invalid", "gst_invalid", "step_order", "file_unreadable", "file_too_big", "missing_documents", "refused", "not_started", "stuck"] as const;
+/** (18 Dec 2026, C1) `pan_already_used`: the PAN is registered with the phone service for another account (a 422 at the PAN step); `pan_reused`: the same person's verification from another workspace is used again (a reason on the status, never a refusal). */
+export const KYC_REASONS = ["unavailable", "email_in_use", "pan_mismatch", "pan_invalid", "pan_already_used", "pan_reused", "gst_invalid", "step_order", "file_unreadable", "file_too_big", "missing_documents", "refused", "not_started", "stuck"] as const;
 export type KycReason = (typeof KYC_REASONS)[number];
 export const DOC_TYPES = ["pan", "aadhaar", "gst"] as const;
 export type DocType = (typeof DOC_TYPES)[number];
