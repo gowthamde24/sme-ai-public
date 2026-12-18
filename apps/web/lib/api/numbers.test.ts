@@ -37,3 +37,29 @@ describe("The workspace's own lines: a line the API lists is a line the page sho
     expect((await listOwn("tok", T)).map((n) => n.number)).toEqual(["+15550001234"]);
   });
 });
+
+describe("Numbers that finish by themselves (C1, 18 Dec 2026): a new word never hides a number, and never reads as ready", () => {
+  const row = (number: string, state: unknown, ready_hint?: unknown) => ({ id: "66666666-6666-4666-8666-666666666666", number, display: number, type: "mobile", state, label: null, ...(ready_hint === undefined ? {} : { ready_hint }) });
+
+  it("an unknown state reads as getting ready, and the other numbers stay on the page", () => {
+    const list = parseOwnList({ numbers: [row("+919876543210", "needs_help"), row("+919876543211", "calls_on"), row("+919876543212", "something_new")] });
+    expect(list.map((n) => [n.display, n.state])).toEqual([
+      ["+91 98765 43210", "getting_ready"],
+      ["+91 98765 43211", "calls_on"],
+      ["+91 98765 43212", "getting_ready"],
+    ]);
+  });
+
+  it("a missing state is getting ready too, never ready", () => {
+    expect(parseOwnList({ numbers: [row("+919876543210", undefined)] })[0].state).toBe("getting_ready");
+  });
+
+  it("reads why a number is getting ready; an unknown hint is no hint", () => {
+    const list = parseOwnList({ numbers: [row("+919876543210", "getting_ready", "activation_pending"), row("+919876543211", "getting_ready", "we_are_on_it"), row("+919876543212", "getting_ready", "teleport")] });
+    expect(list.map((n) => n.readyHint)).toEqual(["activation_pending", "we_are_on_it", null]);
+  });
+
+  it("a number that is on carries no getting-ready hint", () => {
+    expect(parseOwnList({ numbers: [row("+919876543210", "calls_on", "activation_pending")] })[0]).not.toHaveProperty("readyHint");
+  });
+});

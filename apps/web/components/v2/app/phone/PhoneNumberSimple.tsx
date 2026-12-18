@@ -35,6 +35,8 @@ export function PhoneNumberSimple({ words, own, verifyHref, unread = false }: { 
     );
   }
   const calls = own.state === "getting_ready" ? "getting" : own.state === "kyc_pending" ? "pending" : own.state === "calls_on" ? "on" : "off";
+  // while it is getting ready, say why (C1, 18 Dec 2026): the phone network can take hours, so never "about a minute" and never "ready" before a working call proved it
+  const callsKey = calls === "getting" && own.readyHint ? `phn.calls.getting.${own.readyHint}` : `phn.calls.${calls}`;
   return (
     <>
     {own.state === "kyc_pending" && verifyHref ? (
@@ -57,8 +59,8 @@ export function PhoneNumberSimple({ words, own, verifyHref, unread = false }: { 
       </div>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 pt-4">
         <dt className="text-[15px] text-muted">{t("phn.calls")}</dt>
-        <dd className="m-0 text-[17px] font-semibold text-ink" data-part="calls-state" data-calls={calls}>
-          {t(`phn.calls.${calls}` as "phn.calls.on")}
+        <dd className="m-0 text-[17px] font-semibold text-ink" data-part="calls-state" data-calls={calls} data-hint={calls === "getting" ? (own.readyHint ?? undefined) : undefined}>
+          {t(callsKey as "phn.calls.on")}
         </dd>
       </div>
     </dl>
