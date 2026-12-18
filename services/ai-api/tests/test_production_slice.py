@@ -188,6 +188,16 @@ def test_each_connector_switch_adds_exactly_its_own_settings_and_prints_the_gran
     assert "gcloud secrets add-iam-policy-binding" not in "".join(x for x in done.stdout.splitlines() if not x.startswith("NEEDS")), "a grant is only ever printed"
 
 
+def test_the_finisher_switch_prints_the_one_secret_grant_the_worker_needs_and_runs_none(tmp_path: Path) -> None:
+    on = run(tmp_path, "deploy", "worker", PROD_WORKER_NUMBERS="1")
+    assert "VOICELINK_WS_TOKEN=sme-voicelink-ws-token:latest" in worker_line(on)
+    grants = [x for x in on.stdout.splitlines() if x.startswith("NEEDS (IAM") and "add-iam-policy-binding" in x]
+    assert len(grants) == 1 and "add-iam-policy-binding sme-voicelink-ws-token" in grants[0] and "serviceAccount:sme-worker-run@" in grants[0]
+    assert "gcloud secrets add-iam-policy-binding" not in "".join(x for x in on.stdout.splitlines() if not x.startswith("NEEDS")), "a grant is only ever printed"
+    off = run(tmp_path, "deploy", "worker")
+    assert "sme-voicelink-ws-token" not in off.stdout
+
+
 def test_one_switch_alone_and_webhooks_with_crm_keep_one_store_line(tmp_path: Path) -> None:
     only = worker_line(run(tmp_path, "deploy", "worker", PROD_WORKER_GOOGLE_SHEETS="1"))
     assert "GOOGLE_SHEETS_SERVICE_ACCOUNT_KEY" in only and "CRM_PUSH=on" not in only and "WORKSPACE_SECRETS" not in only
