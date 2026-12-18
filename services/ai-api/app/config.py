@@ -430,6 +430,15 @@ class Settings(BaseSettings):
                 )
         return self
 
+    @field_validator("voicelink_renewals", mode="before")
+    @classmethod
+    def _renewals_mode_is_closed(cls, value: Any) -> Any:
+        """off | alert | renew: anything else stops the start (a typo must not turn a payment on)."""  # noqa: E501
+        text = str(value or "off").strip().lower()
+        if text not in ("off", "alert", "renew"):
+            raise ValueError("VOICELINK_RENEWALS must be off, alert or renew")
+        return text
+
     @field_validator("voicelink_ws_token", mode="before")
     @classmethod
     def _ws_token_has_no_edge_whitespace(cls, value: Any) -> Any:
@@ -728,6 +737,15 @@ class Settings(BaseSettings):
     voicelink_channel_buy: bool = False
     voicelink_channel_buy_max_inr: float = 200.0           # the most one channel purchase may cost in all (a hard cap, rupees)  # noqa: E501
     voicelink_channel_wallet_floor_inr: float = 500.0      # never buy with less than this left in our VoiceLink wallet afterwards  # noqa: E501
+    # The worker's automatic VoiceLink supply (18 Dec 2026, app/voicelink_supply.py): ALL OFF by default.  # noqa: E501
+    #   VOICELINK_RENEWALS=off|alert|renew  alert = read the auto_renew flags and the wallet and tell the team; renew = also pay the renewal of what expires within 3 days and is not set to renew (guarded)  # noqa: E501
+    #   VOICELINK_CHANNEL_SUPPLY            buy channels (needs VOICELINK_CHANNEL_BUY too) when the free pool is low or a business waited more than 15 minutes for one  # noqa: E501
+    voicelink_renewals: str = "off"
+    voicelink_renew_max_inr: float = 1000.0                # the most one renewal payment may cost in all (rupees)  # noqa: E501
+    voicelink_renew_wallet_floor_inr: float = 500.0        # the renewal must leave at least this in our VoiceLink wallet  # noqa: E501
+    voicelink_channel_supply: bool = False
+    voicelink_channel_min_free: int = 2                    # buy when fewer free channels than this are left  # noqa: E501
+    voicelink_channel_monthly_max: int = 3                 # at most this many channels bought by the job in one calendar month  # noqa: E501
     # business KYC per VoiceLink client (Model B, 24 Nov 2026; docs/contracts/business-kyc.md):
     # off in production. ON: a number is bought under the workspace's OWN client once its KYC
     # is complete (else `kyc_required`); KYC_RETURN_URL is the page DigiLocker returns to.
