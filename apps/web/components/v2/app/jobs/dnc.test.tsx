@@ -107,6 +107,15 @@ describe("the Do-Not-Call list", () => {
     expect(within(row).queryByRole("button", { name: /^Remove/ })).toBeNull();
     expect(within(row).queryByText("Stopped by the customer")).toBeNull();
   });
+  it("added after a complaint to us (C1's PR-4): says so, no Remove for anyone (the API refuses it), kept by a rule", () => {
+    const entry = { ...MOCK_DNC[0], id: "00000000-0000-4000-8000-0000000000c9", reason: "support_complaint" as const };
+    show(acts(), { page: { items: [entry], count: 1, nextCursor: null } });
+    const row = document.querySelector(`[data-dnc="${entry.id}"]`) as HTMLElement;
+    expect(row.querySelector('[data-part="dnc-reason"]')?.textContent).toMatch(/^Added after a complaint to Stack.?19$/);
+    expect(within(row).getByText("Kept by a legal or complaint rule")).toBeInTheDocument();
+    expect(within(row).queryByRole("button", { name: /^Remove/ })).toBeNull();
+    expect(within(row).queryByText("Stopped by the customer")).toBeNull();
+  });
   it("a number that came off the list is NOT in the list: it leaves, and every entry still on it is active with no history", () => {
     show(acts());
     expect(MOCK_DNC.every((e) => e.state === "active" && e.history.length === 0)).toBe(true);

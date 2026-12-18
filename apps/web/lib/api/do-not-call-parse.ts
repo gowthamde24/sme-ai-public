@@ -13,16 +13,19 @@ export function parseDncEntry(json: unknown): DncEntry {
   return {
     id: uuid(x.id, "id"),
     phoneMasked: masked,
-    reason: oneOf(x.reason, DNC_REASONS, "reason"),
+    // a reason word from a newer API reads as "other" (kept by a rule, never removable), never a list that fails: one new word must not empty the whole page (18 Dec 2026)
+    // the API's `stack19_complaint` (C1's PR-4) is `support_complaint` here (no brand name in v2 source or the string store)
+    reason: x.reason === "stack19_complaint" ? "support_complaint" : (DNC_REASONS as readonly unknown[]).includes(x.reason) && x.reason !== "support_complaint" ? (x.reason as DncEntry["reason"]) : "other",
     // the API's name for it is `added_at` (reading `at` here failed every list that had a number in it)
     at: iso(x.added_at, "added_at"),
     // a number the owner took off comes back as `removed`: for the screen it is the same as lifted (it is not on the list)
     state: x.state === undefined || x.state === "active" ? "active" : oneOf(x.state, ["lifted", "removed"] as const, "state") && "lifted",
     addedBy: x.added_by === null || x.added_by === undefined ? null : str(x.added_by, "added_by", 60).trim() || null,
-    history: list(x.history ?? [], "history", 20).map((row) => {
+    // a history line with a `how` we do not know is left out, never the entry
+    history: list(x.history ?? [], "history", 20).flatMap((row) => {
       const r = rec(row, "history");
       // `by` (customer | owner_recorded) may still be sent: `how` says it all, so it is not read
-      return { at: iso(r.at, "history.at"), how: oneOf(r.how, DNC_HOWS, "history.how") };
+      return (DNC_HOWS as readonly unknown[]).includes(r.how) ? [{ at: iso(r.at, "history.at"), how: oneOf(r.how, DNC_HOWS, "history.how") }] : [];
     }),
   };
 }

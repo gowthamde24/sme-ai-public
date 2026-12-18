@@ -86,6 +86,8 @@ class FakeRpc:
         self.long_waits, self.today, self.month = long_waits or [], today, month
         self.raised: list[dict[str, Any]] = []
         self.notes: list[int] = []
+        self.claimed: set[str] = set()   # the day's passes the database has handed out (one row per kind and day)
+        self.claim_fails = False
 
     def object(self, token: str, function: str, args: dict[str, Any]) -> dict[str, Any]:
         if function == "scheduler_line_waits_long":
@@ -100,6 +102,12 @@ class FakeRpc:
         if function == "scheduler_voicelink_alert_raise":
             self.raised.append(args)
             return True
+        if function == "scheduler_voicelink_pass_claim":
+            if self.claim_fails:
+                raise RuntimeError("the database cannot be asked")
+            first = args["p_kind"] not in self.claimed
+            self.claimed.add(args["p_kind"])
+            return first
         if function == "scheduler_channel_buy_note":
             self.notes.append(args["p_channels"])
             self.today += 1
@@ -111,10 +119,10 @@ class FakeRpc:
         return [a["p_kind"] for a in self.raised]
 
 
-def renewals(fake: FakeVoiceLink, rpc: FakeRpc, mode: str = "alert", **kw: float) -> tuple[Renewals, FakeEmailSender]:
+def renewals(fake: FakeVoiceLink, rpc: FakeRpc, mode: str = "alert", *, claim: bool = False, **kw: float) -> tuple[Renewals, FakeEmailSender]:
     sender = FakeEmailSender()
     team = Team(rpc, sender, clock())
-    return Renewals(fake.api(), RenewalSettings(mode=mode, **kw), team, clock()), sender
+    return Renewals(fake.api(), RenewalSettings(mode=mode, **kw), team, clock(), rpc if claim else None), sender
 
 
 # ---------------------------------------------------------------------------------------------------------------- the reads
@@ -335,6 +343,27 @@ def test_a_typo_in_the_renewals_switch_stops_the_start() -> None:
 
     with pytest.raises(ValueError):
         settings(voicelink_renewals="yes")
+
+
+def test_two_starts_of_the_worker_in_one_day_make_exactly_one_pass() -> None:
+    """The production worker is a job started every minute: each start is a new process with an empty in-memory mark; the database hands the day's pass to one of them."""
+    fake, rpc = FakeVoiceLink(auto_renew=False), FakeRpc()
+    first, _ = renewals(fake, rpc, "alert", claim=True)
+    assert first.run("tok") == 2
+    reads = len(fake.calls)
+    assert reads > 0
+    for _ in range(5):   # five more minutes, five new processes
+        later, _ = renewals(fake, rpc, "alert", claim=True)
+        assert later.run("tok") == 0
+    assert len(fake.calls) == reads, "no later start asks VoiceLink anything"
+    assert len(rpc.raised) == 2 and rpc.claimed == {"renewals"}
+
+
+def test_a_database_that_cannot_be_asked_means_no_pass_never_a_read_every_minute() -> None:
+    fake, rpc = FakeVoiceLink(auto_renew=False), FakeRpc()
+    rpc.claim_fails = True
+    job, _ = renewals(fake, rpc, "renew", claim=True)
+    assert job.run("tok") == 0 and fake.calls == [] and rpc.raised == []
 
 
 def test_it_stays_off_without_the_voicelink_login() -> None:
