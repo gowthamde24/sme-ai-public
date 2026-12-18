@@ -426,6 +426,80 @@ def test_promo_codes_staff_routes_pass_the_words_and_turn_the_database_refusals_
     assert off.get("/v1/admin/promo-codes", headers=h).status_code == 404, "ADMIN_ACTIONS off: the routes do not exist"
 
 
+def test_the_business_settings_page_needs_the_access_and_passes_it() -> None:
+    client, repo = world()
+    h = auth("a_owner")
+    acc = uuid.UUID(int=98)
+    repo.answer = {"account": {}, "privacy": {}, "assistant": {}, "calling": {}, "whatsapp": {}, "team": {}, "numbers": {}, "verification": None, "billing": {}, "sources": {}}
+    got = client.get(f"/v1/admin/businesses/{T1}/settings?access_id={acc}", headers=h)
+    assert got.status_code == 200 and set(got.json()) >= {"account", "numbers", "verification"}
+    assert repo.calls[-1] == ("admin_business_settings", {"p_tenant_id": str(T1), "p_access_id": str(acc)})
+    assert client.get(f"/v1/admin/businesses/{T1}/settings", headers=h).status_code == 422   # an access is needed
+    off, _ = world(actions=False)
+    assert off.get(f"/v1/admin/businesses/{T1}/settings?access_id={acc}", headers=h).status_code == 404
+
+
+def test_the_platform_settings_show_only_allow_listed_api_switches_and_the_version_check() -> None:
+    from types import SimpleNamespace
+
+    from app.admin.plus import api_flags
+    settings = SimpleNamespace(telephony_mode="live", phone_picker=True, number_finisher=False, outreach_dialer="https://dialer.example/secret-token",
+                               whatsapp_access_token="EAAGsecret", voicelink_password="pw", speech_provider="https://not-a-word.example", crm_push="on")
+    flags = api_flags(settings)
+    assert flags == {"telephony_mode": "live", "phone_picker": True, "number_finisher": False, "crm_push": "on"}, "only names on the list, strings only as closed words"
+    repo = FakePlus(None)
+    client, _ = make_client(admin_plus=AdminPlusService(repo, flags=flags, versions={"terms": "2026-10-01", "privacy": "2026-12-02"}), admin_actions=True, admin_analysis=True)  # type: ignore[arg-type]
+    repo.answer = {"flags": {"outbox_enabled": True}, "signup": {"terms_version": "2026-10-01", "privacy_version": "2026-11-01"}, "prices": {"plans": []}}
+    d = client.get("/v1/admin/platform/settings", headers=auth("a_owner")).json()
+    assert d["api_flags"] == flags and "EAAG" not in str(d) and "secret-token" not in str(d)
+    assert d["versions"]["terms"] == {"api": "2026-10-01", "database": "2026-10-01", "mismatch": False}
+    assert d["versions"]["privacy"]["mismatch"] is True
+    assert repo.calls[-1] == ("admin_platform_settings", {})
+
+
+def test_the_picker_and_the_whatsapp_brake_pass_their_word_and_reason() -> None:
+    client, repo = world()
+    h = auth("a_owner")
+    repo.answer = {"enabled": True, "daily_cap": 5, "today": 1}
+    body = {"enabled": True, "daily_cap": 5, "reason_code": "other", "reason_text": "Opening the picker for launch day", "confirm": "PICKER"}
+    assert client.post("/v1/admin/settings/picker", json=body, headers=h).json()["today"] == 1
+    assert repo.calls[-1] == ("admin_picker_set", {"p_enabled": True, "p_daily_cap": 5, "p_reason_code": "other", "p_reason_text": "Opening the picker for launch day", "p_confirm": "PICKER"})
+    for bad in ({"daily_cap": 0}, {"daily_cap": 51}, {"reason_text": "x"}, {"extra": 1}):
+        assert client.post("/v1/admin/settings/picker", json={**body, **bad}, headers=h).status_code == 422, bad
+    repo.answer = {"enabled": False}
+    stop = {"enabled": False, "reason_code": "incident", "reason_text": "Meta quality warning on the platform number", "confirm": "WHATSAPP-OFF"}
+    assert client.post("/v1/admin/settings/whatsapp-outbox", json=stop, headers=h).json() == {"enabled": False}
+    assert repo.calls[-1] == ("admin_outbox_set", {"p_enabled": False, "p_reason_code": "incident", "p_reason_text": "Meta quality warning on the platform number", "p_confirm": "WHATSAPP-OFF"})
+    off, _ = world(actions=False)
+    assert off.post("/v1/admin/settings/picker", json=body, headers=h).status_code == 404
+
+
+def test_the_number_tools_pass_number_state_and_word_and_map_no_evidence() -> None:
+    from app.admin.plus import NoCallEvidenceError
+    client, repo = world()
+    h = auth("a_owner")
+    repo.answer = {"last4": "0517", "state": "retry"}
+    body = {"number": "+919429390517", "state": "retry", "reason_code": "support_ticket", "reason_text": "Set-up stuck after the shop wrote in"}
+    assert client.post(f"/v1/admin/businesses/{T1}/numbers/state", json=body, headers=h).json()["state"] == "retry"
+    assert repo.calls[-1] == ("admin_number_state_set", {"p_tenant_id": str(T1), "p_number": "+919429390517", "p_state": "retry", "p_reason_code": "support_ticket",
+                                                         "p_reason_text": "Set-up stuck after the shop wrote in", "p_confirm": None})
+    for bad in ({"number": "9429390517"}, {"state": "attach"}, {"reason_text": "x"}):
+        assert client.post(f"/v1/admin/businesses/{T1}/numbers/state", json={**body, **bad}, headers=h).status_code == 422, bad
+    refused, _ = world(NoCallEvidenceError("SM964"))
+    r = refused.post(f"/v1/admin/businesses/{T1}/numbers/state", json={**body, "state": "ready", "confirm": "READY"}, headers=h)
+    assert r.status_code == 409 and r.json()["error"]["code"] == "no_call_evidence"
+    repo.answer = {"state": "in_progress"}
+    assert client.post(f"/v1/admin/businesses/{T1}/verification/reset", json={"to": "in_progress", "reason_code": "customer_asked", "reason_text": "PAN step stuck, shop asked"}, headers=h).status_code == 200
+    name, args = repo.calls[-1]
+    assert str(name) == "admin_kyc_reset" and args["p_to"] == "in_progress"
+    assert client.post(f"/v1/admin/businesses/{T1}/verification/reset", json={"to": "verified", "reason_code": "customer_asked", "reason_text": "no such move"}, headers=h).status_code == 422
+    repo.answer = {"last4": "0517", "renews": False}
+    stop = {"number": "+919429390517", "renew": False, "reason_code": "billing_dispute", "reason_text": "The shop disputes the second month", "confirm": "STOP"}
+    assert client.post(f"/v1/admin/businesses/{T1}/numbers/renewal", json=stop, headers=h).json()["renews"] is False
+    name, args = repo.calls[-1]
+    assert str(name) == "admin_number_renewal_set" and str(args["p_renew"]) == "False" and args["p_confirm"] == "STOP"
+
+
 def test_support_adds_a_do_not_call_number_with_the_key_made_like_the_shops_own() -> None:
     from app.suppression import keys as suppression_keys
     from tests.suppression_fakes import RING

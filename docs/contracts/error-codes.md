@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (623)
+## Codes (624)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -325,6 +325,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `needs_photo` | 409 | main |  |  | An active item needs a photo. Add one, or make the item inactive first. |
 | `needs_setup_by_us` | 409 | crm_push |  |  | We still need to register Stack19 with this tool (one time, by us). Until then it cannot be connected. |
 | `no_approved_quote` | 409 | main |  |  | This customer has no approved quote without an order yet, so no order can be made. |
+| `no_call_evidence` | 409 | admin |  |  | No answered call of at least 10 seconds on this number in the last 14 days. Make a real test call first. |
 | `no_consent_template` | 409 | outbox |  |  | WhatsApp only allows an approved template after 24 hours of silence from the customer, and the consent_ask template is not approved yet. |
 | `no_email` | 409 | admin |  |  | This person gave only a phone number: there is no e-mail address to write to. |
 | `no_login_yet` | 409 | admin |  |  | There is no login with that address yet. Create it in Supabase first, then add it here. |

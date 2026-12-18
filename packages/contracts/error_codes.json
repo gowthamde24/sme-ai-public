@@ -3843,6 +3843,18 @@
       "extras": []
     },
     {
+      "code": "no_call_evidence",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "admin"
+      ],
+      "default_message": "No answered call of at least 10 seconds on this number in the last 14 days. Make a real test call first.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "no_consent_template",
       "statuses": [
         409
