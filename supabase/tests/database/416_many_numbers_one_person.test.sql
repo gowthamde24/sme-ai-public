@@ -51,7 +51,9 @@ select is(has_function_privilege('authenticated', 'app.operator_set_number_max(i
 
 -- the same Owner's other workspace: the verified client is found, nothing else is
 insert into telephony.business_clients (tenant_id, client_id, account_type, state, created_by) values (tests.tid('a'), 5911, 'individual', 'verified', tests.uid('a_owner'));
+set local session_replication_role = replica;   -- the plan's workspace-per-owner limit is its own rule; this test is about the client
 insert into public.memberships (tenant_id, user_id, role) values (tests.tid('b'), tests.uid('a_owner'), 'owner');
+set local session_replication_role = origin;
 select is(pg_temp.sc('a_owner', format($q$select coalesce(public.business_client_reusable(%L)::text, 'none')$q$, tests.tid('b'))), '5911', 'F1 the same login''s verified client is offered to its other workspace');
 select is(pg_temp.sc('a_owner', format($q$select coalesce(public.business_client_reusable(%L)::text, 'none')$q$, tests.tid('a'))), 'none', 'F2 a workspace is never offered its own client');
 select is(pg_temp.sc('b_owner', format($q$select coalesce(public.business_client_reusable(%L)::text, 'none')$q$, tests.tid('b'))), 'none', 'F3 another login sees nothing of it');
