@@ -24,7 +24,7 @@ describe("Do-Not-Call: the number a person types", () => {
     expect(DNC_REASONS.filter((reason) => dncRemovable({ reason }))).toEqual(["added_by_owner"]);
   });
   it("every reason has words, and the made-up list uses only known reasons", () => {
-    expect(DNC_REASONS.map(dncReasonKey)).toEqual(["jobs.dnc.reason.stop_whatsapp", "jobs.dnc.reason.asked_on_call", "jobs.dnc.reason.added_by_owner", "jobs.dnc.reason.other"]);
+    expect(DNC_REASONS.map(dncReasonKey)).toEqual(["jobs.dnc.reason.stop_whatsapp", "jobs.dnc.reason.asked_on_call", "jobs.dnc.reason.added_by_owner", "jobs.dnc.reason.other", "jobs.dnc.reason.stack19_complaint"]);
     for (const e of MOCK_DNC) expect(DNC_REASONS).toContain(e.reason);
   });
 });
