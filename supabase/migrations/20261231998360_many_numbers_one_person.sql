@@ -92,7 +92,7 @@ declare
   r ops.number_purchases;
 begin
   select * into r from ops.number_purchases x where x.id = p_id;
-  if not found or auth.uid() is null or not app.has_tenant_role(r.tenant_id, array['owner']::public.app_role[]) then
+  if not found or auth.uid() is null or not (app.is_scheduler() or app.is_billing_webhook()) then
     perform app.phone_error('deny');
   end if;
   if p_state is null or p_state not in ('bought', 'mapped', 'routed', 'failed') or r.state in ('attached', 'failed') then

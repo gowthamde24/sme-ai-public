@@ -30,8 +30,8 @@ select is(pg_temp.sc('a_owner', format($q$select public.number_claim_begin(%L, '
 -- the first number is included; one purchase per number; a trial has one number
 create temp table t_claim as select pg_temp.sc('a_owner', format($q$select public.number_claim_begin(%L, '+919000000011', 'mobile')::text$q$, tests.tid('a'))) as id;
 select is((select state from ops.number_purchases where id = (select id::uuid from t_claim)), 'started', 'C1: the first claim is recorded as started');
-select is(pg_temp.sc('a_owner', format($q$select public.number_claim_check(%L)$q$, tests.tid('a'))), 'already_has_number', 'C2a: the check says why: already_has_number');
-select is(pg_temp.sc('a_owner', format($q$select public.number_claim_begin(%L, '+919000000012', 'mobile')::text$q$, tests.tid('a'))), 'ERR:SM932', 'C2: a trial workspace has ONE number (the second is refused: already_has_number)');
+select is(pg_temp.sc('a_owner', format($q$select coalesce(public.number_claim_check(%L), 'ok')$q$, tests.tid('a'))), 'ok', 'C2a: a second number is no longer refused by the check (the one-number limit is gone, 18 Dec 2026)');
+select is(pg_temp.sc('a_owner', format($q$select public.number_claim_begin(%L, '+919000000012', 'mobile')::text$q$, tests.tid('a'))), 'ERR:SM936', 'C2: a second number needs the credits for its first month (credits needed) instead of the old one-number refusal');
 select is(pg_temp.sc('b_owner', format($q$select public.number_claim_begin(%L, '+919000000011', 'mobile')::text$q$, tests.tid('b'))), 'ERR:SM935', 'C3: the same number cannot be claimed twice (number_taken)');
 
 -- how far it got; attaching needs the number routed
