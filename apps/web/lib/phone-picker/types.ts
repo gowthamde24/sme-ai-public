@@ -25,10 +25,20 @@ export type UnavailableReason = (typeof UNAVAILABLE_REASONS)[number];
 export type PickNumber = { number: string; display: string; type: NumberType };
 /** A number of the workspace and where it stands. */
 /** `id`: the line's own id from the API (null while the number is still getting ready); "Release this number" needs it. */
-export type OwnNumber = PickNumber & { state: NumberState; label: string | null; id?: string | null; /** only while `getting_ready`: why (null or absent = no reason given) */ readyHint?: ReadyHint | null };
+export type OwnNumber = PickNumber & {
+  state: NumberState;
+  label: string | null;
+  id?: string | null;
+  /** only while `getting_ready`: why (null or absent = no reason given) */
+  readyHint?: ReadyHint | null;
+  /** C1's PR 1b: the monthly rent before GST in paise (49900 today); null or absent from an older API */
+  monthlyPricePaise?: number | null;
+  /** C1's PR 1b: paid until (ISO time), filled by the monthly rent job; null = not known yet, so no "renews on" line */
+  paidUntil?: string | null;
+};
 
-/** Why a move did not happen: closed words, drawn in plain language by the screen (never the server's own text). */
-export type Refusal = { ok: false; error: "invalid" | "forbidden" | "step_up" | "taken" | "unavailable" | "down"; reason?: UnavailableReason };
+/** Why a move did not happen: closed words, drawn in plain language by the screen (never the server's own text). `credits`: a further number's first month is taken from the credits and there are too few (C1's 402 `credits_needed`). */
+export type Refusal = { ok: false; error: "invalid" | "forbidden" | "step_up" | "taken" | "unavailable" | "down" | "credits"; reason?: UnavailableReason };
 export type SearchResult = { ok: true; numbers: PickNumber[]; page: number; more: boolean } | Refusal;
 export type ClaimResult = { ok: true; number: OwnNumber } | Refusal;
 

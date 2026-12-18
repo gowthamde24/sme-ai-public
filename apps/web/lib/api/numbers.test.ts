@@ -63,3 +63,18 @@ describe("Numbers that finish by themselves (C1, 18 Dec 2026): a new word never 
     expect(parseOwnList({ numbers: [row("+919876543210", "calls_on", "activation_pending")] })[0]).not.toHaveProperty("readyHint");
   });
 });
+
+describe("Each number's rent and paid-until day (C1's PR 1b)", () => {
+  const row = (over: Record<string, unknown>) => ({ id: null, number: "+919876543210", display: "x", type: "mobile", state: "calls_on", label: null, ...over });
+
+  it("reads the monthly price in paise and the paid-until time", () => {
+    expect(parseOwnList({ numbers: [row({ monthly_price_paise: 49900, paid_until: "2027-01-18T00:00:00+05:30" })] })[0]).toMatchObject({ monthlyPricePaise: 49900, paidUntil: "2027-01-18T00:00:00+05:30" });
+  });
+
+  it("a missing or odd price or date is 'not known', and the number stays on the page", () => {
+    const n = parseOwnList({ numbers: [row({ monthly_price_paise: "499", paid_until: "soon" })] })[0];
+    expect(n.display).toBe("+91 98765 43210");
+    expect(n).not.toHaveProperty("monthlyPricePaise");
+    expect(n).not.toHaveProperty("paidUntil");
+  });
+});
