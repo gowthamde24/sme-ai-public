@@ -61,5 +61,15 @@ select is((select jsonb_typeof(t::jsonb -> 'prices' -> 'plans') from p), 'array'
 select is((select position('seller' in t) from p), 0, 'C7: no seller identity in the read');
 select is((select count(*) from admin.audit a where a.staff_id = tests.uid('s_finance')), 0::bigint, 'C8: the polling screen writes no log row');
 
+-- D. the shop's activity log names what support did, as a closed word, on every row the shop sees
+select is((select jsonb_agg(x ->> 'action') from jsonb_array_elements(pg_temp.st('a_owner', format($q$select (public.activity_log(%L, 50, null, null, 'support') -> 'items')::text$q$, tests.tid('a')))::jsonb) x),
+          '["view"]'::jsonb, 'D1: the look support made above reads as the word view');
+-- every staff function that writes a row the shop sees uses an action that has its own word (a new one without a word fails here: give it one in app.support_action_word)
+select is((select coalesce(string_agg(distinct m[1], ', ' order by m[1]), '')
+             from pg_proc p, regexp_matches(p.prosrc, $r$admin\.log\(\s*[a-z_.]+\s*,\s*'([a-z_]+)'[^;]*?,\s*true\s*\)$r$, 'g') m
+            where p.pronamespace = 'public'::regnamespace and app.support_action_word(m[1]) = 'change'), '',
+          'D2: every customer-visible staff action maps to a closed word');
+select is(app.support_action_word('something_new'), 'change', 'D3: an unknown action reads as a change, never as a look');
+
 select * from finish();
 rollback;

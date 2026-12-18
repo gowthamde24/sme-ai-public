@@ -194,3 +194,35 @@ begin
 end $$;
 revoke all on function public.admin_platform_settings() from public, anon;
 grant execute on function public.admin_platform_settings() to authenticated;
+
+-- E. ------------------------------------------------------------------------------------------------------------------------------
+-- The shop's activity log names WHAT support did on every row the shop sees, as a closed word (`action`) next to the English summary: before, every row that was not a pause, a resume,
+-- a credit, an unmask, a debit or a resend read "Stack19 support viewed your account". The web turns the word into its four-language line; an unknown word reads "support made a change".
+create function app.support_action_word(p_action text) returns text language sql immutable set search_path = '' as
+$$
+  select case p_action
+           when 'access' then 'view' when 'read' then 'view'
+           when 'pause' then 'pause' when 'resume' then 'resume'
+           when 'credit' then 'credit' when 'debit' then 'debit' when 'credit_note' then 'credit_note' when 'resend_invoice' then 'resend_invoice'
+           when 'unmask' then 'unmask'
+           when 'number_state' then 'number_state' when 'kyc_reset' then 'kyc_reset' when 'number_renewal' then 'number_renewal' when 'dnc_add' then 'dnc_add'
+           else 'change' end
+$$;
+revoke all on function app.support_action_word(text) from public, anon, authenticated, service_role;
+
+do $patch$
+declare
+  v_def  text := pg_get_functiondef('public.activity_log(uuid,integer,timestamptz,text,text)'::regprocedure);
+  v_old1 text := $q$'reason', admin.reason_label(a.reason_code, a.reason_text), 'waiting', false$q$;
+  v_new1 text := $q$'action', app.support_action_word(a.action), 'reason', admin.reason_label(a.reason_code, a.reason_text), 'waiting', false$q$;
+  v_old2 text := $q$else 'Stack19 support viewed your account' end$q$;
+  v_new2 text := $q$when 'credit_note' then 'Stack19 issued a credit note on your invoice' when 'number_state' then 'Stack19 support changed how your phone number is being set up'$q$
+              || $q$ when 'kyc_reset' then 'Stack19 support moved your verification back a step so you can continue' when 'number_renewal' then 'Stack19 changed whether your phone number renews'$q$
+              || $q$ when 'dnc_add' then 'Stack19 support added a number to your do-not-call list after a complaint' when 'access' then 'Stack19 support viewed your account' when 'read' then 'Stack19 support viewed your account'$q$
+              || $q$ else 'Stack19 support made a change to your account' end$q$;
+begin
+  if (length(v_def) - length(replace(v_def, v_old1, ''))) / length(v_old1) <> 1 or (length(v_def) - length(replace(v_def, v_old2, ''))) / length(v_old2) <> 1 then
+    raise exception 'activity_log has changed: the support action word no longer fits';
+  end if;
+  execute replace(replace(v_def, v_old1, v_new1), v_old2, v_new2);
+end $patch$;
