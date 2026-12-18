@@ -45,5 +45,16 @@ update ops.voicelink_alerts set raised_at = now() - interval '3 days', raised_on
 select is((select count(*) from jsonb_array_elements(admin.computed_alerts('support')) x where x ->> 'kind' = 'voicelink_supply'), 0::bigint, 'D11: an alert older than two days is gone');
 select is(has_table_privilege('authenticated', 'ops.voicelink_alerts', 'select'), false, 'D12: the table is closed to every client role');
 
+-- E. the daily pass: handed to one start of the worker per kind and day (migration 20261231998380)
+select is(pg_temp.val('a_owner', $q$select public.scheduler_voicelink_pass_claim('renewals')::text$q$), 'ERR:42501', 'E1: a workspace Owner cannot claim the pass');
+select is(has_function_privilege('anon', 'public.scheduler_voicelink_pass_claim(text)', 'execute'), false, 'E2: nor a stranger');
+select is(pg_temp.val('outsider', $q$select public.scheduler_voicelink_pass_claim('renewals')::text$q$), 'true', 'E3: the first start of the day gets the pass');
+select is(pg_temp.val('outsider', $q$select public.scheduler_voicelink_pass_claim('renewals')::text$q$), 'false', 'E4: every later start the same day does not');
+select is((select count(*) from ops.voicelink_passes where kind = 'renewals'), 1::bigint, 'E5: one row');
+update ops.voicelink_passes set pass_on = pass_on - 1;
+select is(pg_temp.val('outsider', $q$select public.scheduler_voicelink_pass_claim('renewals')::text$q$), 'true', 'E6: the next day it is handed out again');
+select is(pg_temp.val('outsider', $q$select public.scheduler_voicelink_pass_claim('anything')::text$q$), 'ERR:22023', 'E7: only the known kind is accepted');
+select is(has_table_privilege('authenticated', 'ops.voicelink_passes', 'select'), false, 'E8: the table is closed to every client role');
+
 select * from finish();
 rollback;

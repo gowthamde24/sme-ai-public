@@ -116752,6 +116752,17 @@
    "kn": "reviewed"
   }
  },
+ "jobs.dnc.reason.support_complaint": {
+  "en": "Added after a complaint to {brand}",
+  "te": "{brand}కి వచ్చిన ఫిర్యాదు తర్వాత చేర్చాం",
+  "hi": "{brand} को मिली शिकायत के बाद जोड़ा गया",
+  "kn": "{brand}ಗೆ ಬಂದ ದೂರಿನ ನಂತರ ಸೇರಿಸಲಾಗಿದೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "jobs.dnc.kept": {
   "en": "Kept by a legal or complaint rule",
   "te": "చట్టపరమైన లేదా ఫిర్యాదు నియమం వల్ల ఉంచారు",
@@ -129040,6 +129051,28 @@
   "te": "{date} న రెన్యూ అవుతుంది",
   "hi": "{date} को रिन्यू होगा",
   "kn": "{date} ರಂದು ರಿನ್ಯೂ ಆಗುತ್ತದೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nrow.renew_stopped": {
+  "en": "Renewal stopped. It stays on until {date} and is not charged again.",
+  "te": "రెన్యూ ఆపేశాం. {date} వరకు ఆన్‌లో ఉంటుంది, మళ్లీ డబ్బు తీసుకోం.",
+  "hi": "रिन्यू रोक दिया गया है। यह {date} तक चालू रहेगा और फिर से पैसे नहीं लिए जाएँगे।",
+  "kn": "ರಿನ್ಯೂ ನಿಲ್ಲಿಸಲಾಗಿದೆ. {date} ವರೆಗೆ ಆನ್ ಆಗಿರುತ್ತದೆ, ಮತ್ತೆ ಹಣ ತೆಗೆದುಕೊಳ್ಳುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nrow.renew_stopped.short": {
+  "en": "Renewal stopped. It is not charged again.",
+  "te": "రెన్యూ ఆపేశాం. మళ్లీ డబ్బు తీసుకోం.",
+  "hi": "रिन्यू रोक दिया गया है। फिर से पैसे नहीं लिए जाएँगे।",
+  "kn": "ರಿನ್ಯೂ ನಿಲ್ಲಿಸಲಾಗಿದೆ. ಮತ್ತೆ ಹಣ ತೆಗೆದುಕೊಳ್ಳುವುದಿಲ್ಲ.",
   "status": {
    "te": "reviewed",
    "hi": "draft",
@@ -165959,6 +165992,138 @@
   "te": "{brand} సపోర్ట్ మీ అకౌంట్ చూసింది · కారణం: {reason}",
   "hi": "{brand} सपोर्ट ने आपका अकाउंट देखा · कारण: {reason}",
   "kn": "{brand} ಸಪೋರ್ಟ್ ನಿಮ್ಮ ಅಕೌಂಟ್ ನೋಡಿದೆ · ಕಾರಣ: {reason}",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ev.support.pause": {
+  "en": "{brand} support paused your assistant · reason: {reason}",
+  "te": "{brand} సపోర్ట్ మీ అసిస్టెంట్‌ని పాజ్ చేసింది · కారణం: {reason}",
+  "hi": "{brand} सपोर्ट ने आपका असिस्टेंट रोका · कारण: {reason}",
+  "kn": "{brand} ಸಪೋರ್ಟ್ ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಅನ್ನು ಪಾಜ್ ಮಾಡಿದೆ · ಕಾರಣ: {reason}",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ev.support.resume": {
+  "en": "{brand} support switched your assistant back on · reason: {reason}",
+  "te": "{brand} సపోర్ట్ మీ అసిస్టెంట్‌ని మళ్లీ ఆన్ చేసింది · కారణం: {reason}",
+  "hi": "{brand} सपोर्ट ने आपका असिस्टेंट फिर से चालू किया · कारण: {reason}",
+  "kn": "{brand} ಸಪೋರ್ಟ್ ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಅನ್ನು ಮತ್ತೆ ಆನ್ ಮಾಡಿದೆ · ಕಾರಣ: {reason}",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ev.support.credit": {
+  "en": "{brand} added a goodwill credit to your balance · reason: {reason}",
+  "te": "{brand} మీ బ్యాలెన్స్‌కి గుడ్‌విల్ క్రెడిట్ వేసింది · కారణం: {reason}",
+  "hi": "{brand} ने आपके बैलेंस में गुडविल क्रेडिट जोड़ा · कारण: {reason}",
+  "kn": "{brand} ನಿಮ್ಮ ಬ್ಯಾಲೆನ್ಸ್‌ಗೆ ಗುಡ್‌ವಿಲ್ ಕ್ರೆಡಿಟ್ ಸೇರಿಸಿದೆ · ಕಾರಣ: {reason}",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ev.support.debit": {
+  "en": "{brand} support took credits back from your balance · reason: {reason}",
+  "te": "{brand} సపోర్ట్ మీ బ్యాలెన్స్ నుంచి క్రెడిట్స్ వెనక్కి తీసుకుంది · కారణం: {reason}",
+  "hi": "{brand} सपोर्ट ने आपके बैलेंस से क्रेडिट्स वापस लिए · कारण: {reason}",
+  "kn": "{brand} ಸಪೋರ್ಟ್ ನಿಮ್ಮ ಬ್ಯಾಲೆನ್ಸ್‌ನಿಂದ ಕ್ರೆಡಿಟ್ಸ್ ವಾಪಸ್ ತೆಗೆದುಕೊಂಡಿದೆ · ಕಾರಣ: {reason}",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ev.support.credit_note": {
+  "en": "{brand} issued a credit note on one of your invoices · reason: {reason}",
+  "te": "{brand} మీ ఒక ఇన్‌వాయిస్‌కి క్రెడిట్ నోట్ ఇచ్చింది · కారణం: {reason}",
+  "hi": "{brand} ने आपके एक इनवॉइस पर क्रेडिट नोट जारी किया · कारण: {reason}",
+  "kn": "{brand} ನಿಮ್ಮ ಒಂದು ಇನ್‌ವಾಯ್ಸ್‌ಗೆ ಕ್ರೆಡಿಟ್ ನೋಟ್ ನೀಡಿದೆ · ಕಾರಣ: {reason}",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ev.support.resend_invoice": {
+  "en": "{brand} support sent one of your invoices again · reason: {reason}",
+  "te": "{brand} సపోర్ట్ మీ ఒక ఇన్‌వాయిస్‌ని మళ్లీ పంపింది · కారణం: {reason}",
+  "hi": "{brand} सपोर्ट ने आपका एक इनवॉइस फिर से भेजा · कारण: {reason}",
+  "kn": "{brand} ಸಪೋರ್ಟ್ ನಿಮ್ಮ ಒಂದು ಇನ್‌ವಾಯ್ಸ್ ಅನ್ನು ಮತ್ತೆ ಕಳುಹಿಸಿದೆ · ಕಾರಣ: {reason}",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ev.support.unmask": {
+  "en": "{brand} support looked at your customers' contact details · reason: {reason}",
+  "te": "{brand} సపోర్ట్ మీ కస్టమర్ల కాంటాక్ట్ వివరాలు చూసింది · కారణం: {reason}",
+  "hi": "{brand} सपोर्ट ने आपके ग्राहकों की संपर्क जानकारी देखी · कारण: {reason}",
+  "kn": "{brand} ಸಪೋರ್ಟ್ ನಿಮ್ಮ ಗ್ರಾಹಕರ ಕಾಂಟ್ಯಾಕ್ಟ್ ವಿವರಗಳನ್ನು ನೋಡಿದೆ · ಕಾರಣ: {reason}",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ev.support.number_state": {
+  "en": "{brand} support changed the set-up of one of your numbers · reason: {reason}",
+  "te": "{brand} సపోర్ట్ మీ ఒక నంబర్ సెటప్ మార్చింది · కారణం: {reason}",
+  "hi": "{brand} सपोर्ट ने आपके एक नंबर का सेटअप बदला · कारण: {reason}",
+  "kn": "{brand} ಸಪೋರ್ಟ್ ನಿಮ್ಮ ಒಂದು ನಂಬರ್‌ನ ಸೆಟಪ್ ಬದಲಾಯಿಸಿದೆ · ಕಾರಣ: {reason}",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ev.support.kyc_reset": {
+  "en": "{brand} support moved your business verification back a step · reason: {reason}",
+  "te": "{brand} సపోర్ట్ మీ బిజినెస్ వెరిఫికేషన్‌ని ఒక స్టెప్ వెనక్కి తీసుకెళ్లింది · కారణం: {reason}",
+  "hi": "{brand} सपोर्ट ने आपके बिज़नेस वेरिफ़िकेशन को एक स्टेप पीछे किया · कारण: {reason}",
+  "kn": "{brand} ಸಪೋರ್ಟ್ ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ವೆರಿಫಿಕೇಶನ್ ಅನ್ನು ಒಂದು ಸ್ಟೆಪ್ ಹಿಂದಕ್ಕೆ ಸರಿಸಿದೆ · ಕಾರಣ: {reason}",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ev.support.number_renewal": {
+  "en": "{brand} support changed whether one of your numbers renews · reason: {reason}",
+  "te": "{brand} సపోర్ట్ మీ ఒక నంబర్ రెన్యూవల్ మార్చింది · కారణం: {reason}",
+  "hi": "{brand} सपोर्ट ने आपके एक नंबर का रिन्यूअल बदला · कारण: {reason}",
+  "kn": "{brand} ಸಪೋರ್ಟ್ ನಿಮ್ಮ ಒಂದು ನಂಬರ್‌ನ ರಿನ್ಯೂವಲ್ ಬದಲಾಯಿಸಿದೆ · ಕಾರಣ: {reason}",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ev.support.dnc_add": {
+  "en": "{brand} support added a number to your Do-Not-Call list after a complaint · reason: {reason}",
+  "te": "ఫిర్యాదు వచ్చాక {brand} సపోర్ట్ ఒక నంబర్‌ని మీ డూ-నాట్-కాల్ లిస్ట్‌లో చేర్చింది · కారణం: {reason}",
+  "hi": "शिकायत के बाद {brand} सपोर्ट ने एक नंबर आपकी डू-नॉट-कॉल लिस्ट में जोड़ा · कारण: {reason}",
+  "kn": "ದೂರಿನ ನಂತರ {brand} ಸಪೋರ್ಟ್ ಒಂದು ನಂಬರ್ ಅನ್ನು ನಿಮ್ಮ ಡೂ-ನಾಟ್-ಕಾಲ್ ಲಿಸ್ಟ್‌ಗೆ ಸೇರಿಸಿದೆ · ಕಾರಣ: {reason}",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ev.support.change": {
+  "en": "{brand} support made a change to your account · reason: {reason}",
+  "te": "{brand} సపోర్ట్ మీ అకౌంట్‌లో ఒక మార్పు చేసింది · కారణం: {reason}",
+  "hi": "{brand} सपोर्ट ने आपके अकाउंट में एक बदलाव किया · कारण: {reason}",
+  "kn": "{brand} ಸಪೋರ್ಟ್ ನಿಮ್ಮ ಅಕೌಂಟ್‌ನಲ್ಲಿ ಒಂದು ಬದಲಾವಣೆ ಮಾಡಿದೆ · ಕಾರಣ: {reason}",
   "status": {
    "te": "reviewed",
    "hi": "draft",

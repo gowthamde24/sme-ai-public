@@ -238,6 +238,18 @@ def test_the_declared_worker_is_what_a_deploy_with_the_switches_on_passes(tmp_pa
     assert "GOOGLE_" not in line and "WEBHOOKS_OUT" not in line and "pipedrive" not in line.lower() and "salesforce" not in line.lower()
 
 
+def test_the_declared_finisher_lines_are_what_the_numbers_switch_passes(tmp_path: Path) -> None:
+    """18 Dec 2026 (RC-SET1): the four lines the live worker got are declared, with the values the switch passes, so the next worker deploy shows no drift."""
+    line = worker_line(run(tmp_path, "deploy", "worker", PROD_WORKER_NUMBERS="1"))
+    declared = dict(row.split("=", 1) for row in (ROOT / "deploy" / "settings" / "production" / "worker.env").read_text().splitlines() if "=" in row and not row.startswith("#"))  # noqa: E501
+    api = dict(row.split("=", 1) for row in (ROOT / "deploy" / "settings" / "production" / "api.env").read_text().splitlines() if "=" in row and not row.startswith("#"))  # noqa: E501
+    assert declared["NUMBER_FINISHER"] == "true" and "NUMBER_FINISHER=true" in line
+    for name in ("PICKER_CLIENT_ID", "PICKER_BOT_ID"):
+        assert declared[name] == api[name] and f"{name}={declared[name]}" in line, name
+    assert declared["VOICELINK_WS_TOKEN"] == "secret:sme-voicelink-ws-token:latest" and "VOICELINK_WS_TOKEN=sme-voicelink-ws-token:latest" in line
+    assert "VOICELINK_RENEWALS" not in declared and "VOICELINK_CHANNEL_BUY" not in declared
+
+
 def test_the_declared_live_mode_is_refused_without_the_owners_go_live_word(tmp_path: Path) -> None:
     done = run(tmp_path, "deploy", "api", PROD_SCHEDULER_EMAIL="scheduler@example.test")
     assert done.returncode != 0 and "PROD_LIVE_OK" in done.stderr

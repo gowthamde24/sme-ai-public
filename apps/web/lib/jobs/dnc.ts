@@ -2,7 +2,8 @@
  * The Do-Not-Call list (JOBS, mock 08 part 2; contract section 6, FINAL 1.0): the numbers the assistant never calls or messages. The API sends a MASKED number (the web never holds the whole number of a person who said STOP), a reason CODE and a date;
  * the sentences are ours (`jobs.dnc.*`). Pure: no request, safe in the browser.
  */
-export const DNC_REASONS = ["stop_whatsapp", "asked_on_call", "added_by_owner", "other"] as const;
+/** `support_complaint` (C1's PR-4, 18 Dec 2026; the API's word is `stack19_complaint`, renamed by the parser so no brand name sits in v2 source or the string store): our support added the number after a complaint to us; like every entry the owner did not add, the shop cannot remove it (SM986). */
+export const DNC_REASONS = ["stop_whatsapp", "asked_on_call", "added_by_owner", "other", "support_complaint"] as const;
 export type DncReason = (typeof DNC_REASONS)[number];
 
 /** How a stop was lifted (`history[].how`, the closed list of the contract): the customer wrote that they want contact, the owner recorded the customer's yes, or the customer ticked the box on a form. Each has its own sentence (`jobs.dnc.history.<how>`). */
