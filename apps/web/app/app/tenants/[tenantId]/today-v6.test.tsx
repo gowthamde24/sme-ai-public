@@ -117,6 +117,15 @@ describe("what the page gives Today for the design system v6", () => {
     expect(v?.dayOne).toBeNull();
     expect(v?.started).toBeNull();
     expect(readFacts).not.toHaveBeenCalled();
+    expect(v?.answer).toBe("ready");
+  });
+
+  it("the header's answering word follows the assistant's status: Ready to answer only while live (planner, 18 Dec 2026)", async () => {
+    expect((await readV6(args({ role: "sales" })))?.answer).toBe("not_live"); // not live, no number
+    jar.set(PHONE_COOKIE, MOCK_NUMBER);
+    expect((await readV6(args({ role: "sales" })))?.answer).toBe("line_on"); // not live, the number is on
+    jar.set(COOKIE, "live");
+    expect((await readV6(args({ role: "sales" })))?.answer).toBe("ready");
   });
 
   it("CALL_SCREENS=mock: made-up calls for the timeline; ?live=1 adds a made-up live call", async () => {

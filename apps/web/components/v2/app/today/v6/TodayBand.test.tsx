@@ -249,6 +249,38 @@ describe("Today's dark band on a desktop", () => {
   });
 });
 
+describe("the header says 'Ready to answer' only while the assistant is live (planner, 18 Dec 2026)", () => {
+  const MYA = { ...WORDS, "mya.g.state.not_live": dict["mya.g.state.not_live"] };
+
+  it("live (or not given): the green 'Ready to answer', no link", () => {
+    render(provider(<TodayBand {...props({ answer: "ready" })} />));
+    expect(document.querySelector('[data-part="ready"]')).toHaveTextContent("Ready to answer");
+    expect(document.querySelector('[data-part="not-answering"]')).toBeNull();
+  });
+
+  it.each([
+    ["paused", "Paused"],
+    ["line_on", "Phone line on · Not live yet"],
+    ["not_live", "Not live yet"],
+  ] as const)("%s: a grey '%s' that opens My assistant, never 'Ready to answer'", (answer, text) => {
+    render(provider(<TodayBand {...props({ answer, words: MYA })} />));
+    expect(document.querySelector('[data-part="ready"]')).toBeNull();
+    expect(document.body).not.toHaveTextContent("Ready to answer");
+    const eye = document.querySelector('[data-part="eyebrow"]') as HTMLElement;
+    const link = within(eye).getByRole("link", { name: text });
+    expect(link).toHaveAttribute("href", `${BASE}/my-assistant`);
+    expect(link).toHaveAttribute("data-answer", answer);
+    expect(link).toHaveClass("text-muted");
+    expect(link).not.toHaveClass("text-green-text");
+  });
+
+  it("a live call still turns the eyebrow red whatever the status", () => {
+    render(provider(<TodayBand {...props({ answer: "not_live", words: MYA, liveCalls: [{ id: "55555555-5555-4555-8555-555555555555", who: "Padmaja Naidu", elapsedS: 84 }] })} />));
+    expect(document.querySelector('[data-part="on-call"]')).not.toBeNull();
+    expect(document.querySelector('[data-part="not-answering"]')).toBeNull();
+  });
+});
+
 describe("Today on a phone (below 768 px)", () => {
   beforeEach(() => screenWidth(false));
   it("is a compact band: the greeting, the briefing and a small orb (tap = talk live)", async () => {

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import * as React from "react";
 
 import { Orb } from "@/components/v2/Orb";
+import type { AnswerWord } from "@/lib/assistant-status/answer-word";
 
 import { makeT, type Words } from "../../words";
 import { wakeAsk } from "../ask/ask-wake";
@@ -65,7 +66,12 @@ export type BandProps = {
   businessLang?: string | null;
   /** What the business type can do (quotes, Lead Finder): the composer's examples and chips follow it. Absent = everything. */
   can?: { quotes?: boolean; finder?: boolean };
+  /** What the header says about answering (the assistant's status, `answerWord`): "Ready to answer" only while it is live. Absent = `ready`. */
+  answer?: AnswerWord;
 };
+
+/** The grey header words while the assistant does not answer (planner, 18 Dec 2026). */
+const NOT_ANSWERING: Record<Exclude<AnswerWord, "ready">, string> = { paused: "tv6.st.paused", line_on: "tv6.st.line_on", not_live: "mya.g.state.not_live" };
 
 /** The demo's one button (owner, 13 Nov 2026): a labelled simulated live call, started or ended with C1's demo routes; the page is refreshed so the live screens follow. A failure is said in words, never silence. */
 function DemoCallButton({ demoCall, live, t, tenantId }: { demoCall: NonNullable<BandProps["demoCall"]>; live: boolean; t: ReturnType<typeof makeT>; tenantId: string }) {
@@ -100,10 +106,12 @@ function DemoCallButton({ demoCall, live, t, tenantId }: { demoCall: NonNullable
 /**
  * The band's first line: the date and the business, then "Ready to answer" with a green dot; while a call is live it is red, "On a call · <name> · 1:24 · Listen" (Listen opens the call's page). Owner, 13 Nov 2026: the line holds the date, the shop and the status only; "Finish setup N/7" is a small chip on its own line under it, and "Watching for leads" is gone (the status says it).
  * On a phone it is compact (mockI3): line 1 the date only, line 2 the status, line 3 one row of small chips.
+ * "Ready to answer" only while the assistant is live (planner, 18 Dec 2026); otherwise a grey "Paused", "Phone line on · Not live yet" or "Not live yet" that opens My assistant.
  */
 function Eyebrow({ p }: { p: BandProps }) {
   const t = makeT(p.words);
   const call = useLiveCall(p.tenantId, p.mockLive, p.liveCalls ?? []);
+  const answer = p.answer ?? "ready";
   return (
     <div className="flex min-w-0 flex-col items-start gap-2">
     <div data-part="eyebrow" className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 text-[11.5px] uppercase tracking-[0.12em] text-muted">
@@ -121,11 +129,16 @@ function Eyebrow({ p }: { p: BandProps }) {
             {t("tv6.st.listen")}
           </Link>
         </span>
-      ) : (
+      ) : answer === "ready" ? (
         <span data-part="ready" className="inline-flex items-center gap-[7px] border-l border-line pl-3 tracking-[0.04em] text-green-text">
           <i aria-hidden="true" className="size-[7px] rounded-full bg-green-text shadow-[0_0_0_4px_rgba(34,197,94,0.2)]" />
           {t("tv6.st.ready")}
         </span>
+      ) : (
+        <Link href={`${p.base}/my-assistant`} data-part="not-answering" data-answer={answer} className="inline-flex min-h-6 items-center gap-[7px] border-l border-line pl-3 tracking-[0.04em] text-muted underline-offset-2 hover:text-ink hover:underline">
+          <i aria-hidden="true" className="size-[7px] rounded-full bg-muted" />
+          {t(NOT_ANSWERING[answer])}
+        </Link>
       )}
     </div>
       {p.chip || p.demoCall ? (

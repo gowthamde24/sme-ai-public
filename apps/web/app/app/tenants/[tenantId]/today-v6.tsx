@@ -29,6 +29,7 @@ import { rangeOf } from "@/lib/reports-v6/results";
 import { readTasks } from "@/lib/tasks/source";
 import { sourceNameOf } from "./lead-desk-today";
 import { MOCK_CALL } from "@/lib/calls/mock";
+import { answerWord } from "@/lib/assistant-status/answer-word";
 import { missingFor } from "@/lib/assistant-status/go-live";
 import { phoneWaiting, readDone } from "@/lib/packs/day-one-activation";
 import { readAssistantStatus } from "@/lib/assistant-status/source";
@@ -69,7 +70,7 @@ async function readCalls(token: string, tenantId: string): Promise<{ times: stri
 }
 
 /** What the dark band (or the day-one checklist) needs besides Today's own data: the words, the language, the business, the checklist or the chip, the demo button and the calls that are live now. */
-export type V6Band = Pick<V6In, "words" | "language" | "businessLang" | "shop" | "mockLive" | "demoCall" | "dayOne" | "chip" | "started" | "morning" | "liveCalls">;
+export type V6Band = Pick<V6In, "words" | "language" | "businessLang" | "shop" | "mockLive" | "demoCall" | "dayOne" | "chip" | "started" | "morning" | "liveCalls" | "answer">;
 /** What the sections under the band need: the approved job, this week's results and today's calls (for "Your day"). */
 export type V6Lower = Pick<V6In, "working" | "results" | "dayCalls" | "dayTransferred">;
 
@@ -86,7 +87,7 @@ type V6Args = { token: string; tenantId: string; userId?: string; role: "owner" 
 export function startV6({ token, tenantId, userId = "", role, lang, shop, userName, modules, setup, live, base }: V6Args): { band: Promise<V6Band>; lower: Promise<V6Lower>; jobs: Promise<ReactNode> } | null {
   if (!designV6()) return null;
   const manages = role === "owner" || role === "admin";
-  const words = wordsFor(lang, ["tv6.", "tm.", ...TALK_WORDS], ["frame.ailight"]);
+  const words = wordsFor(lang, ["tv6.", "tm.", ...TALK_WORDS], ["frame.ailight", "mya.g.state.not_live"]);
   const callMode = callScreens();
   const callsAsked = early<{ times: string[]; live: LiveCallSeed[]; transferred: number | null } | null>(callMode === "mock" ? Promise.resolve({ times: mockCallTimes(Date.now()), live: [], transferred: null }) : callMode === "on" && (manages || role === "sales") ? readCalls(token, tenantId) : Promise.resolve(null));
   // the business's own language (its profile's first one) is where the command bar's language dropdown starts; a profile that cannot be read leaves it to the app's language
@@ -146,6 +147,8 @@ export function startV6({ token, tenantId, userId = "", role, lang, shop, userNa
         businessLang: businessLanguage(profile?.languages ?? []),
         shop,
         liveCalls: calls ? calls.live : [],
+        // the header says "Ready to answer" only while the assistant is live (planner, 18 Dec 2026); `missing` as the checklist reads it (the API's own list, or the mock's)
+        answer: answerWord(status && { ...status, missing }),
         mockLive: mockOn && live === "1" ? { caller: MOCK_CALL.callee } : null,
         demoCall: manages && demoCall() && (await readIsDemo(token, tenantId, shop)) ? { start: startDemoCallAction.bind(null, tenantId), end: endDemoCallAction.bind(null, tenantId) } : null,
         dayOne,

@@ -93930,6 +93930,28 @@
    "kn": "reviewed"
   }
  },
+ "tv6.st.paused": {
+  "en": "Paused",
+  "te": "ఆపి ఉంది",
+  "hi": "रुका हुआ है",
+  "kn": "ನಿಲ್ಲಿಸಲಾಗಿದೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tv6.st.line_on": {
+  "en": "Phone line on · Not live yet",
+  "te": "ఫోన్ లైన్ ఆన్‌లో ఉంది · ఇంకా లైవ్ కాలేదు",
+  "hi": "फ़ोन लाइन चालू है · अभी लाइव नहीं",
+  "kn": "ಫೋನ್ ಲೈನ್ ಆನ್ ಆಗಿದೆ · ಇನ್ನೂ ಲೈವ್ ಆಗಿಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "tv6.st.last": {
   "en": "LAST CONVERSATION",
   "te": "చివరి కాల్",
