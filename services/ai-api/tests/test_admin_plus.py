@@ -455,3 +455,20 @@ def test_the_platform_settings_show_only_allow_listed_api_switches_and_the_versi
     assert d["versions"]["terms"] == {"api": "2026-10-01", "database": "2026-10-01", "mismatch": False}
     assert d["versions"]["privacy"]["mismatch"] is True
     assert repo.calls[-1] == ("admin_platform_settings", {})
+
+
+def test_the_picker_and_the_whatsapp_brake_pass_their_word_and_reason() -> None:
+    client, repo = world()
+    h = auth("a_owner")
+    repo.answer = {"enabled": True, "daily_cap": 5, "today": 1}
+    body = {"enabled": True, "daily_cap": 5, "reason_code": "other", "reason_text": "Opening the picker for launch day", "confirm": "PICKER"}
+    assert client.post("/v1/admin/settings/picker", json=body, headers=h).json()["today"] == 1
+    assert repo.calls[-1] == ("admin_picker_set", {"p_enabled": True, "p_daily_cap": 5, "p_reason_code": "other", "p_reason_text": "Opening the picker for launch day", "p_confirm": "PICKER"})
+    for bad in ({"daily_cap": 0}, {"daily_cap": 51}, {"reason_text": "x"}, {"extra": 1}):
+        assert client.post("/v1/admin/settings/picker", json={**body, **bad}, headers=h).status_code == 422, bad
+    repo.answer = {"enabled": False}
+    stop = {"enabled": False, "reason_code": "incident", "reason_text": "Meta quality warning on the platform number", "confirm": "WHATSAPP-OFF"}
+    assert client.post("/v1/admin/settings/whatsapp-outbox", json=stop, headers=h).json() == {"enabled": False}
+    assert repo.calls[-1] == ("admin_outbox_set", {"p_enabled": False, "p_reason_code": "incident", "p_reason_text": "Meta quality warning on the platform number", "p_confirm": "WHATSAPP-OFF"})
+    off, _ = world(actions=False)
+    assert off.post("/v1/admin/settings/picker", json=body, headers=h).status_code == 404

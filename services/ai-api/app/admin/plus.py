@@ -113,6 +113,17 @@ class NumberRentIn(ActionIn):
     on: bool
 
 
+class PickerIn(ActionIn):
+    """The number picker for the whole platform (18 Dec 2026). Owner; confirm = PICKER; fresh code."""
+    enabled: bool
+    daily_cap: int = Field(ge=1, le=50)
+
+
+class OutboxIn(ActionIn):
+    """All WhatsApp sending for the whole platform (18 Dec 2026). Owner; confirm = WHATSAPP-OFF to stop, WHATSAPP-ON to restart; fresh code."""
+    enabled: bool
+
+
 class RealDataIn(ActionIn):
     on: bool
     erasure_ref: str | None = Field(default=None, max_length=120)
@@ -242,6 +253,12 @@ class AdminPlusService:
 
     def number_rent(self, token: str, b: NumberRentIn) -> dict[str, Any]:
         return self._repo.call(token, "admin_number_rent_set", {"p_on": b.on, **_reason(b), "p_confirm": b.confirm})
+
+    def picker(self, token: str, b: PickerIn) -> dict[str, Any]:
+        return self._repo.call(token, "admin_picker_set", {"p_enabled": b.enabled, "p_daily_cap": b.daily_cap, **_reason(b), "p_confirm": b.confirm})
+
+    def outbox(self, token: str, b: OutboxIn) -> dict[str, Any]:
+        return self._repo.call(token, "admin_outbox_set", {"p_enabled": b.enabled, **_reason(b), "p_confirm": b.confirm})
 
     def archive(self, token: str, tenant_id: uuid.UUID, archive: bool, b: ActionIn) -> dict[str, Any]:
         return self._repo.call(token, "admin_business_archive", {"p_tenant_id": str(tenant_id), "p_archive": archive, **_reason(b), "p_confirm": b.confirm})
@@ -502,6 +519,18 @@ def limits(tenant_id: Tenant, body: LimitsIn, principal: PrincipalDep, runtime: 
 def number_rent(body: NumberRentIn, principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
     """Number rent for the WHOLE platform (there is no per-business flag). Owner; confirm = RENT; fresh code."""
     return _guard(lambda: _actions(runtime).number_rent(principal.token, body))
+
+
+@router.post("/settings/picker")
+def picker(body: PickerIn, principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
+    """The number picker for the WHOLE platform and its daily cap (was SQL only). Owner; confirm = PICKER; fresh code; one staff-log row."""
+    return _guard(lambda: _actions(runtime).picker(principal.token, body))
+
+
+@router.post("/settings/whatsapp-outbox")
+def whatsapp_outbox(body: OutboxIn, principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
+    """Stop or restart ALL WhatsApp sending (was SQL only). Owner; confirm = WHATSAPP-OFF / WHATSAPP-ON; fresh code; one staff-log row."""
+    return _guard(lambda: _actions(runtime).outbox(principal.token, body))
 
 
 @router.post("/businesses/{tenant_id}/archive")
