@@ -23,6 +23,7 @@ const AREAS: [string, string][] = [
   ["/staff/audit", "audit"],
   ["/staff/compliance", "compliance"],
   ["/staff/launch", "launch"],
+  ["/staff/platform", "platform"],
   ["/staff/outbound", "outbound"],
 ];
 export function activeNav(path: string): string {

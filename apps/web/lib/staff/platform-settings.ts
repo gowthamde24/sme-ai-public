@@ -1,0 +1,102 @@
+import { ApiRequestError, apiRequest } from "@/lib/api/client";
+import { requireUser } from "@/lib/auth/session";
+import { LEGAL_VERSION } from "@/lib/legal/version";
+import { staffConsole } from "@/lib/screens/flag";
+import { PLAN_FACTS, PUBLIC_PLANS } from "@/lib/site/plans";
+
+import { type Result, attempt } from "./source";
+import type { StaffRole } from "./types";
+
+/**
+ * The Platform page (staff console P0 card 6, 18 Dec 2026; C1's #1572 `GET /v1/admin/platform/settings`, owner / support / finance, no log row): the platform's switches, the policy versions of the web, the API and the
+ * database side by side, the charged prices next to the prices the site SHOWS (`lib/site/plans.ts`, a code release) with a warning where they differ, and the API's own allow-listed switches (names and on/off only).
+ * Read-only; each part is read on its own and a part the API did not send is "not known", never a guess. SERVER ONLY.
+ */
+type Rec = Record<string, unknown>;
+const isRec = (v: unknown): v is Rec => typeof v === "object" && v !== null && !Array.isArray(v);
+const b = (v: unknown): boolean | null => (typeof v === "boolean" ? v : null);
+const n = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
+const s = (v: unknown, max = 60): string | null => (typeof v === "string" && v.trim() !== "" ? v.trim().slice(0, max) : null);
+
+export type PriceCheck = { label: string; charged: string; shown: string; same: boolean | null };
+export type VersionRow = { kind: string; web: string | null; api: string | null; database: string | null; same: boolean | null };
+export type PlatformView = {
+  switches: { label: string; value: string; warn?: boolean }[];
+  versions: VersionRow[];
+  doorVersion: string | null;
+  prices: PriceCheck[];
+  plans: { id: string; name: string; monthly: string; minutes: string }[];
+  apiFlags: { name: string; value: string }[];
+};
+
+const rupees = (paise: number | null): string => (paise === null ? "not known" : `₹${(paise / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`);
+const yesNo = (v: boolean | null, yes: string, no: string): string => (v === null ? "not known" : v ? yes : no);
+
+export function parsePlatform(json: unknown): PlatformView {
+  const o: Rec = isRec(json) ? json : {};
+  const flags: Rec = isRec(o.flags) ? o.flags : {};
+  const picker = isRec(o.picker) ? o.picker : null;
+  const outbound = isRec(o.outbound) ? o.outbound : null;
+  const signup = isRec(o.signup) ? o.signup : null;
+  const prices = isRec(o.prices) ? o.prices : {};
+  const ps = isRec(prices.settings) ? prices.settings : null;
+  const versions = isRec(o.versions) ? o.versions : {};
+  const switches: PlatformView["switches"] = [
+    { label: "Sign-ups", value: yesNo(signup ? b(signup.open) : null, "Open", "Closed") },
+    { label: "Phone needed to sign up", value: yesNo(signup ? b(signup.phone_required) : null, "Yes", "No") },
+    { label: "Number picker", value: picker ? `${yesNo(b(picker.enabled), "On", "Off")} · ${n(picker.today) ?? "?"} of ${n(picker.daily_cap) ?? "?"} picked today` : "not known" },
+    { label: "All WhatsApp sending", value: yesNo(b(flags.outbox_enabled), "On", "STOPPED"), warn: b(flags.outbox_enabled) === false },
+    { label: "Outgoing calls (staff pause)", value: outbound ? `${yesNo(b(outbound.paused), "PAUSED", "Not paused")} · ${n(outbound.daily_cap_default) ?? "no"} calls per business per day` : "not known", warn: outbound ? b(outbound.paused) === true : false },
+    { label: "Monthly number rent", value: yesNo(b(o.number_rent_on), "Charged", "Not charged") },
+  ];
+  const versionRows: VersionRow[] = ["terms", "privacy"].map((kind) => {
+    const v = isRec(versions[kind]) ? (versions[kind] as Rec) : {};
+    const api = s(v.api, 30);
+    const database = s(v.database, 30) ?? (signup ? s(signup[`${kind}_version`], 30) : null);
+    const all = [LEGAL_VERSION, api, database];
+    return { kind, web: LEGAL_VERSION, api, database, same: all.includes(null) ? null : all.every((x) => x === LEGAL_VERSION) };
+  });
+  const check = (label: string, chargedPaise: number | null, shownRupees: number): PriceCheck => ({ label, charged: rupees(chargedPaise), shown: rupees(shownRupees * 100), same: chargedPaise === null ? null : chargedPaise === shownRupees * 100 });
+  const priceChecks: PriceCheck[] = [
+    check("Extra number, a month", ps ? n(ps.extra_number_paise) : null, PLAN_FACTS.extraNumber),
+    check("Free start credit", ps ? n(ps.free_start_paise) : null, PLAN_FACTS.freeStart),
+    { label: "GST", charged: ps && n(ps.gst_bps) !== null ? `${(n(ps.gst_bps) as number) / 100}%` : "not known", shown: `${PLAN_FACTS.gstPercent}%`, same: ps && n(ps.gst_bps) !== null ? n(ps.gst_bps) === PLAN_FACTS.gstPercent * 100 : null },
+  ];
+  const plans = (Array.isArray(prices.plans) ? prices.plans.slice(0, 20) : []).filter(isRec).map((p) => {
+    const id = s(p.id, 40) ?? "?";
+    const monthly = n(p.monthly_paise);
+    const shown = PUBLIC_PLANS.find((x) => x.id === id);
+    if (shown) priceChecks.push(check(`Plan ${shown.name}, a month`, monthly, shown.monthly));
+    return { id, name: s(p.name, 60) ?? id, monthly: rupees(monthly), minutes: n(p.included_minutes) === null ? "none" : String(n(p.included_minutes)) };
+  });
+  const apiFlags = isRec(o.api_flags) ? Object.entries(o.api_flags).filter(([k]) => /^[a-z0-9_]{1,40}$/.test(k)).map(([name, v]) => ({ name, value: v === true ? "on" : v === false ? "off" : (s(v, 40) ?? "?") })).sort((x, y) => x.name.localeCompare(y.name)) : [];
+  const door = isRec(o.door) ? s(o.door.statements_version, 30) : null;
+  return { switches, versions: versionRows, doorVersion: door, prices: priceChecks, plans, apiFlags };
+}
+
+export function samplePlatformSettingsJson() {
+  return {
+    flags: { outbox_enabled: true },
+    picker: { enabled: true, daily_cap: 10, max_per_workspace: 1, today: 3 },
+    outbound: { paused: false, daily_cap_default: 20 },
+    number_rent_on: true,
+    signup: { open: true, phone_required: false, trial_daily_cap: 50, email_only_paise: 3000, email_only_daily_cap: 20, terms_version: LEGAL_VERSION, privacy_version: LEGAL_VERSION, aup_version: "2026-11-30" },
+    door: { statements_version: "2026-12-14", recorded_at: "2026-12-14T10:00:00Z" },
+    prices: { plans: [{ id: "payg", name: "Pay per use", monthly_paise: 0, yearly_paise: 0, included_minutes: null, rate_paise_per_minute: 500, numbers_included: 0 }], settings: { gst_bps: 1800, free_start_paise: 3000, extra_number_paise: 49900, inbound_floor_paise: 0, topup_min_paise: 10000, topup_max_paise: 1000000 } },
+    versions: { terms: { api: LEGAL_VERSION, database: LEGAL_VERSION, mismatch: false }, privacy: { api: LEGAL_VERSION, database: LEGAL_VERSION, mismatch: false } },
+    api_flags: { phone_picker: true, telephony_mode: "live", outbound_real: false },
+  };
+}
+
+export const canSeePlatformPage = (role: StaffRole) => role === "owner" || role === "support" || role === "finance";
+
+export async function readPlatform(role: StaffRole): Promise<Result<PlatformView>> {
+  if (staffConsole() === "on") {
+    const t = (await requireUser()).accessToken;
+    return attempt(async () => parsePlatform(await apiRequest("/v1/admin/platform/settings", t)), "platform");
+  }
+  return attempt(async () => {
+    if (!canSeePlatformPage(role)) throw new ApiRequestError(403, "forbidden", "Not allowed for this role.");
+    return parsePlatform(samplePlatformSettingsJson());
+  }, "platform");
+}
