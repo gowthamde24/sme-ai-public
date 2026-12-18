@@ -6,7 +6,7 @@
 --     (the action that follows writes its own). The API resolves an id with it and then calls the unchanged number tools with the number.
 -- Way back: drop admin_number_of; the read's two keys can stay (an added key).
 
-create function public.admin_number_of(p_tenant_id uuid, p_id uuid) returns jsonb language plpgsql stable security definer set search_path = '' as
+create function public.admin_number_of(p_tenant_id uuid, p_id uuid) returns jsonb language plpgsql security definer set search_path = '' as
 $$
 declare v_staff admin.staff;
 begin
