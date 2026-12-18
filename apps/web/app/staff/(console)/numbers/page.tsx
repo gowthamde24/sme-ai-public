@@ -3,12 +3,15 @@ import { redirect } from "next/navigation";
 
 import { MissingCard } from "@/components/v2/app/staff/MissingCard";
 import { ExpiryForm, ExpiryRemove } from "@/components/v2/app/staff/NumbersForms";
+import { PlatformSwitches } from "@/components/v2/app/staff/PlatformSwitches";
 import { InlineScreen } from "@/components/v2/app/staff/PlainScreens";
 import { Topbar } from "@/components/v2/app/staff/Topbar";
 import { dateTime, shortDate } from "@/lib/staff/format";
 import { loadStaff } from "@/lib/staff/load";
 import { type ProviderExpiry, type TelephonyStock, canChangeExpiries, canSeeNumbers, readExpiries, readStock } from "@/lib/staff/numbers";
 import { NUM, rupees } from "@/lib/staff/numbers-words";
+import { CTL } from "@/lib/staff/control-words";
+import { canChangeSwitches, readPlatformSwitches } from "@/lib/staff/platform";
 import { TEXT } from "@/lib/staff/words";
 
 export const metadata: Metadata = { title: "Numbers and channels · Staff console · Stack19", robots: { index: false, follow: false, nocache: true } };
@@ -95,7 +98,7 @@ function Expiries({ items, owner }: { items: ProviderExpiry[]; owner: boolean })
 
 /**
  * Staff console, "Numbers and channels" (C1's admin-numbers-channels.md, 16 Dec 2026): the free channels and the provider balance as the worker last recorded them (today the Plivo account), VoiceLink's live wallet, channels,
- * numbers for sale and our numbers with their dates (and in words why a live figure is empty), and the expiry dates. Read: owner, support, finance; the owner sets and removes dates. A read this server does not have yet says
+ * numbers for sale and our numbers with their dates (and in words why a live figure is empty), the expiry dates, and the platform switches (the number picker and all WhatsApp sending, 18 Dec 2026). Read: owner, support, finance; the owner sets and removes dates and changes the switches. A read this server does not have yet says
  * "Not available yet" in its place.
  */
 export default async function NumbersPage() {
@@ -104,8 +107,8 @@ export default async function NumbersPage() {
   const { overview, keep } = state.data;
   const role = overview.role;
   if (!canSeeNumbers(role)) return <InlineScreen title={TEXT.noAccessTitle} body={TEXT.noAccessBody} keep={keep} />;
-  const [stock, expiries] = await Promise.all([readStock(role), readExpiries(role)]);
-  if ((!stock.ok && stock.failure === "signed_out") || (!expiries.ok && expiries.failure === "signed_out")) redirect("/staff/signed-out");
+  const [stock, expiries, switches] = await Promise.all([readStock(role), readExpiries(role), readPlatformSwitches(role)]);
+  if ([stock, expiries, switches].some((r) => !r.ok && r.failure === "signed_out")) redirect("/staff/signed-out");
   return (
     <>
       <Topbar title={NUM.title} envLabel={overview.environment.label} generatedAt={overview.generatedAt} />
@@ -113,6 +116,7 @@ export default async function NumbersPage() {
         <p className="sc-note">{NUM.intro}</p>
         {stock.ok ? <Stock s={stock.data} /> : <MissingCard got={stock} title={NUM.stockTitle} />}
         {expiries.ok ? <Expiries items={expiries.data} owner={canChangeExpiries(role)} /> : <MissingCard got={expiries} title={NUM.expTitle} />}
+        {switches.ok ? <PlatformSwitches s={switches.data} owner={canChangeSwitches(role)} /> : <MissingCard got={switches} title={CTL.switchesTitle} />}
       </div>
     </>
   );

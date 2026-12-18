@@ -136,7 +136,7 @@ describe("the forms' actions", () => {
     asRole("owner");
     apiRequest.mockResolvedValueOnce({ paused: true });
     await outboundPauseAction(form({ kind: "pause", confirm: "PAUSE", reason: "Complaint check", keep: "" })).catch(() => undefined);
-    expect(apiRequest).toHaveBeenCalledWith("/v1/admin/telephony/outbound/pause", "tok", { method: "POST", body: JSON.stringify({ paused: true, reason: "Complaint check" }) });
+    expect(apiRequest).toHaveBeenCalledWith("/v1/admin/telephony/outbound/pause", "tok", { method: "POST", body: JSON.stringify({ paused: true, reason: "Complaint check", confirm: "PAUSE" }) });
     expect(redirectMock).toHaveBeenLastCalledWith("/staff/outbound?done=paused");
     await outboundPauseAction(form({ kind: "resume", confirm: "PAUSE", reason: "Done", keep: "" })).catch(() => undefined);
     expect(redirectMock).toHaveBeenLastCalledWith("/staff/outbound?done=confirm_mismatch");
