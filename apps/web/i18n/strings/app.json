@@ -116752,6 +116752,17 @@
    "kn": "reviewed"
   }
  },
+ "jobs.dnc.reason.support_complaint": {
+  "en": "Added after a complaint to {brand}",
+  "te": "{brand}కి వచ్చిన ఫిర్యాదు తర్వాత చేర్చాం",
+  "hi": "{brand} को मिली शिकायत के बाद जोड़ा गया",
+  "kn": "{brand}ಗೆ ಬಂದ ದೂರಿನ ನಂತರ ಸೇರಿಸಲಾಗಿದೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "jobs.dnc.kept": {
   "en": "Kept by a legal or complaint rule",
   "te": "చట్టపరమైన లేదా ఫిర్యాదు నియమం వల్ల ఉంచారు",
