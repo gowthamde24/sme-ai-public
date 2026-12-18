@@ -123,7 +123,7 @@ function refusal(error: unknown): OutOutcome {
   return "failed";
 }
 
-/** Pause or resume ALL real outbound calls (the owner): the typed word and the reason are checked here; the API checks the role and the reason again. */
+/** Pause or resume ALL real outbound calls (the owner): the typed word and the reason are checked here; the API checks the role, the reason AND the typed word again (C1's PR-2, 18 Dec 2026: `confirm` PAUSE or RESUME is required; an older API refuses the extra key, so this ships with that API). */
 export async function pressPause(role: StaffRole, kind: PauseKind, confirm: string, reason: string): Promise<OutOutcome> {
   if (role !== "owner") return "not_owner";
   if (confirm.trim() !== PAUSE_WORD[kind]) return "confirm_mismatch";
@@ -133,7 +133,7 @@ export async function pressPause(role: StaffRole, kind: PauseKind, confirm: stri
   if (staffConsole() !== "on") return want ? "paused" : "resumed"; // the made-up console: nothing is sent
   const t = (await requireUser()).accessToken;
   try {
-    const got = rec(await apiRequest("/v1/admin/telephony/outbound/pause", t, { method: "POST", body: JSON.stringify({ paused: want, reason: why }) }), "pause answer");
+    const got = rec(await apiRequest("/v1/admin/telephony/outbound/pause", t, { method: "POST", body: JSON.stringify({ paused: want, reason: why, confirm: PAUSE_WORD[kind] }) }), "pause answer");
     const now = bool(got.paused, "paused");
     if (now !== want) return "unclear";
     return now ? "paused" : "resumed";
