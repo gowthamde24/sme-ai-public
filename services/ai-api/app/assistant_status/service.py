@@ -62,6 +62,8 @@ class AssistantStatusOut(BaseModel):
     using_defaults: list[Literal["voice", "rules"]]
     # true while Stack19 support has paused the assistant (14 Nov): the Go live button waits for support to resume it
     held_by_support: bool = False
+    # none: no number and none being set up; getting_ready: a number was bought and is being set up or switched on by the phone network (Go live can already be pressed once its line exists); ready: a number has taken a working call (or it is a WhatsApp account)
+    phone_number_state: Literal["none", "getting_ready", "ready"] = "none"
 
 
 def status_of(facts: dict[str, Any]) -> AssistantStatusOut:
@@ -79,7 +81,9 @@ def status_of(facts: dict[str, Any]) -> AssistantStatusOut:
     trained = bool(facts.get("voice_saved") or facts.get("rules_saved"))
     paused = not live and facts.get("ever_changed") is True and facts.get("live") is False
     state: Literal["not_live", "in_training", "live", "paused"] = "live" if live else ("paused" if paused else ("in_training" if trained else "not_live"))
-    return AssistantStatusOut(state=state, can_go_live=not missing, missing=missing, using_defaults=defaults, held_by_support=facts.get("staff_hold") is True)
+    number = facts.get("phone_number_state")
+    number_state: Literal["none", "getting_ready", "ready"] = number if number in ("none", "getting_ready", "ready") else ("ready" if facts.get("phone_number_ok") else "none")
+    return AssistantStatusOut(state=state, can_go_live=not missing, missing=missing, using_defaults=defaults, held_by_support=facts.get("staff_hold") is True, phone_number_state=number_state)
 
 
 class PhoneKnowsOut(BaseModel):

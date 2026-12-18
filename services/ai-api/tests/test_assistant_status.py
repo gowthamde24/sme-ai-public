@@ -71,7 +71,7 @@ def test_any_member_reads_the_status() -> None:
     client, _ = world(voice_saved=True, phone_number_ok=False)
     for user in ("a_owner", "a_admin", "a_sales", "a_viewer"):
         r = client.get(f"{URL}/status", headers=auth(user))
-        assert r.status_code == 200 and r.json() == {"state": "in_training", "can_go_live": False, "missing": ["phone_number"], "using_defaults": ["rules"], "held_by_support": False}
+        assert r.status_code == 200 and r.json() == {"state": "in_training", "can_go_live": False, "missing": ["phone_number"], "using_defaults": ["rules"], "held_by_support": False, "phone_number_state": "none"}
     assert client.get(f"{URL}/status").status_code == 401
     assert client.get(f"{URL}/status", headers=auth("b_owner")).status_code == 404
 

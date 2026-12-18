@@ -22,6 +22,10 @@ create temp table t_c1 as select pg_temp.sc('a_owner', format($q$select public.n
 select is((select charged_paise from ops.number_purchases where id = (select id::uuid from t_c1)), 0::bigint, 'A1 the first number is not charged here');
 select is(pricing.balance_of(tests.tid('a')), (select b from t_bal0), 'A2 the balance is untouched');
 
+-- the assistant status says how the number stands
+select is(pg_temp.sc('a_owner', format($q$select public.assistant_status_get(%L)::jsonb ->> 'phone_number_state'$q$, tests.tid('a'))), 'getting_ready', 'A3 a purchase in progress: the number is getting ready');
+select is(pg_temp.sc('b_owner', format($q$select public.assistant_status_get(%L)::jsonb ->> 'phone_number_state'$q$, tests.tid('b'))), 'none', 'A4 a workspace with nothing: none');
+
 -- a further number on a trial workspace is allowed now, and needs the credits
 select is(pg_temp.sc('a_owner', format($q$select public.number_claim_begin(%L, '+919000000062', 'mobile')::text$q$, tests.tid('a'))), 'ERR:SM936', 'B1 a further number without credits is refused (credits needed), nothing is created');
 select is((select count(*) from ops.number_purchases where number = '+919000000062'), 0::bigint, 'B2 no purchase row was made');

@@ -185,3 +185,19 @@ begin
            (select s.extra_number_paise from pricing.settings s), null::timestamptz
       from ops.number_purchases x where x.tenant_id = p_tenant_id and x.state in ('started', 'bought', 'mapped', 'routed', 'needs_team')) t), '[]'::jsonb);
 end $$;
+
+-- the assistant status also says how the phone number stands: none, getting_ready (bought and being set up, or waiting for the phone network to switch it on) or ready (a working call proved it, or it is a WhatsApp account); `phone_number_ok` is unchanged
+do $patch$
+declare
+  v_def text := pg_get_functiondef('app.assistant_facts(uuid)'::regprocedure);
+  v_old text := E'\'voice_saved\',';
+  v_new text := E'\'phone_number_state\', (case'
+    || E' when exists (select 1 from public.phone_numbers n where n.tenant_id = p_tenant and n.activated_at is not null) or exists (select 1 from integrations.whatsapp_accounts a where a.tenant_id = p_tenant and a.status = \'active\') then \'ready\''
+    || E' when exists (select 1 from public.phone_numbers n where n.tenant_id = p_tenant) or exists (select 1 from ops.number_purchases x where x.tenant_id = p_tenant and x.state in (\'started\', \'bought\', \'mapped\', \'routed\', \'attached\', \'needs_team\')) then \'getting_ready\''
+    || E' else \'none\' end),\n    \'voice_saved\',';
+begin
+  if (length(v_def) - length(replace(v_def, v_old, ''))) / length(v_old) <> 1 then
+    raise exception 'assistant_facts has changed: the phone number state no longer fits';
+  end if;
+  execute replace(v_def, v_old, v_new);
+end $patch$;
