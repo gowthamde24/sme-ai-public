@@ -40,7 +40,12 @@ export type KycStatus = {
 
 const base = (tenantId: string): string => (isCanonicalUuid(tenantId) ? `/v1/tenants/${tenantId}/phone-kyc/business` : bad("tenant id"));
 
-const reasonOf = (v: unknown): KycReason | null => (typeof v === "string" ? ((KYC_REASONS as readonly string[]).includes(v) ? (v as KycReason) : "refused") : null);
+/**
+ * The status's own reason and state (18 Dec 2026, C1: `pan_reused` comes as a reason next to `created` / `verified`): a reason word this screen does not know is no reason (never "refused" on a status that
+ * may be verified), and a state word it does not know reads as `in_progress` (never verified, never a screen that cannot open). A refusal's reason (refusalReason) still reads an unknown word as `refused`.
+ */
+const statusReason = (v: unknown): KycReason | null => ((KYC_REASONS as readonly unknown[]).includes(v) ? (v as KycReason) : null);
+const kycState = (v: unknown): KycState => ((KYC_STATES as readonly unknown[]).includes(v) ? (v as KycState) : "in_progress");
 
 function parseReserve(v: unknown): Reserve | null {
   if (!isRec(v) || !(RESERVE_STATES as readonly unknown[]).includes(v.state)) return null;
@@ -54,12 +59,12 @@ export function parseStatus(json: unknown): KycStatus {
   const missing = Array.isArray(x.missing) ? x.missing.filter((m): m is string => typeof m === "string" && m.length > 0 && m.length <= 40).slice(0, 6) : [];
   const step = optStr(x.step, "step", 20);
   return {
-    state: oneOf(x.state, KYC_STATES, "state"),
+    state: kycState(x.state),
     accountType: x.account_type === null || x.account_type === undefined ? null : oneOf(x.account_type, ACCOUNT_TYPES, "account_type"),
     step: step !== null && /^[a-z]+$/.test(step) ? step : null,
     steps,
     missing,
-    reason: reasonOf(x.reason),
+    reason: statusReason(x.reason),
     reserve: parseReserve(x.reserve),
     aadhaarVerified: typeof x.aadhaar_verified === "boolean" ? x.aadhaar_verified : null,
   };
