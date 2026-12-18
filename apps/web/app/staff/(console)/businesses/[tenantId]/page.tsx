@@ -13,6 +13,9 @@ import { CTL } from "@/lib/staff/control-words";
 import { readControls } from "@/lib/staff/controls-source";
 import { pageMarker } from "@/lib/staff/biz360";
 import { readDiagnosis, readProfile360, readTimeline } from "@/lib/staff/biz360-source";
+import { readBusinessSettings } from "@/lib/staff/business-settings";
+import { BusinessSettings } from "@/components/v2/app/staff/BusinessSettings";
+import { MissingCard } from "@/components/v2/app/staff/MissingCard";
 import { readNotes } from "@/lib/staff/ops-source";
 import { loadStaff, staffSource } from "@/lib/staff/load";
 import { TEXT } from "@/lib/staff/words";
@@ -53,9 +56,10 @@ export default async function SupportViewPage({ params, searchParams }: PageProp
   const staffRole = role === "owner" || role === "support";
   // the whole business (C1's business views, ADMIN_ACTIONS): each part drawn only when its read answered
   const marker = pageMarker(query, "before_key");
-  const [controls, p360, diag, tl, notes] = staffRole
-    ? await Promise.all([readControls(tenantId, role), readProfile360(role, tenantId, accessId), readDiagnosis(role, tenantId, accessId), readTimeline(role, tenantId, accessId, marker), readNotes(role, tenantId)])
-    : [null, null, null, null, null];
+  // + every setting of the business, read-only (staff console P0 card 1, C1's #1572; 18 Dec 2026)
+  const [controls, p360, diag, tl, notes, settings] = staffRole
+    ? await Promise.all([readControls(tenantId, role), readProfile360(role, tenantId, accessId), readDiagnosis(role, tenantId, accessId), readTimeline(role, tenantId, accessId, marker), readNotes(role, tenantId), readBusinessSettings(role, tenantId, accessId)])
+    : [null, null, null, null, null, null];
   const mockRole = new URLSearchParams(keep.replace(/^\?/, "")).get("role");
   const here = (extra: Record<string, string> = {}) => `/staff/businesses/${tenantId}?${new URLSearchParams({ access: accessId, ...(mockRole ? { role: mockRole } : {}), ...extra }).toString()}`;
   const callsHref = `/staff/businesses/${tenantId}/calls?${new URLSearchParams({ access: accessId, ...(mockRole ? { role: mockRole } : {}) }).toString()}`;
@@ -66,6 +70,7 @@ export default async function SupportViewPage({ params, searchParams }: PageProp
       {p360?.ok ? <HealthStrip p={p360.data} /> : null}
       {diag?.ok ? <WhyNotAnswering d={diag.data} callHref={callHref} /> : null}
       <SupportViewBody view={view.data} keep={keep} tenantId={tenantId} accessId={accessId} role={role} />
+      {settings ? (settings.ok ? <BusinessSettings groups={settings.data} /> : <MissingCard got={settings} title="Settings" />) : null}
       {tl?.ok ? <Timeline items={tl.data.items} older={tl.data.next ? `${here()}&${tl.data.next}#timeline` : null} newest={marker ? `${here()}#timeline` : null} callsHref={callsHref} /> : null}
       {notes?.ok ? <BusinessNotes notes={notes.data} tenantId={tenantId} access={accessId} done={query.done === "note"} failed={query.failed === "note"} /> : null}
       {/* add a number to the business's do-not-call list after a complaint to us (owner and support; C1's #1576) */}
