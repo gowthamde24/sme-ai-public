@@ -85,7 +85,11 @@ export type ControlRequest =
   | { kind: "early_status"; id: string; status: EarlyStatus }
   | { kind: "staff_invite"; email: string; name: string; role: (typeof INVITE_ROLES)[number] }
   | { kind: "staff_remove"; staffId: string }
-  | { kind: "number_rent"; on: boolean };
+  | { kind: "number_rent"; on: boolean }
+  /** the number tools (C1's #1574 + PR-5): by row id; ready = the staff Owner and READY, the others owner and support */
+  | { kind: "number_state"; tenantId: string; id: string; state: "needs_team" | "retry" | "ready" }
+  | { kind: "number_renewal"; tenantId: string; id: string; renew: boolean }
+  | { kind: "kyc_reset"; tenantId: string; to: "in_progress" | "created" };
 
 /** What an action gives back for the page: the new controls, or nothing (the page re-reads). */
 export type ControlDone = { controls: Controls | null };
@@ -135,6 +139,15 @@ export async function apiControl(token: string, r: ControlRequest, reason: Reaso
     case "number_rent":
       await post(token, "/v1/admin/settings/number-rent", body(reason, { on: r.on }));
       return { controls: null };
+    case "number_state":
+      await post(token, `${b(r.tenantId)}/numbers/state`, body(reason, { id: r.id, state: r.state }));
+      return { controls: null };
+    case "number_renewal":
+      await post(token, `${b(r.tenantId)}/numbers/renewal`, body(reason, { id: r.id, renew: r.renew }));
+      return { controls: null };
+    case "kyc_reset":
+      await post(token, `${b(r.tenantId)}/verification/reset`, body(reason, { to: r.to }));
+      return { controls: null };
   }
 }
 
@@ -175,14 +188,18 @@ export function sampleControl(r: ControlRequest, reason: Reason, role: string, b
     throw new ApiRequestError(status, code, code);
   };
   if (r.kind !== "early_status" && reason.text.trim().length < (r.kind === "archive" ? 20 : 3)) refuse(422, "reason_required");
-  const ownerOnly = r.kind !== "early_status";
-  if (role === "viewer" || role === "finance" || (ownerOnly && role !== "owner")) refuse(403, "forbidden");
+  // owner and support: a status, the number set-up moves and the verification reset; owner and finance: a renewal; everything else the owner alone (the database's own roles)
+  const supportToo = r.kind === "early_status" || r.kind === "kyc_reset" || (r.kind === "number_state" && r.state !== "ready");
+  const financeToo = r.kind === "number_renewal";
+  if (role === "viewer" || (role === "finance" && !financeToo) || (role === "support" && !supportToo)) refuse(403, "forbidden");
   const name = "tenantId" in r ? businessName(r.tenantId) : null;
   const need = (word: string) => (reason.confirm === word ? undefined : refuse(422, "confirm_mismatch"));
   if (r.kind === "billing_exempt" || r.kind === "archive" || (r.kind === "real_data" && r.on)) need(name ?? "");
   if (r.kind === "reset_two_step") need("RESET");
   if (r.kind === "early_delete") need("DELETE");
   if (r.kind === "number_rent") need("RENT");
+  if (r.kind === "number_state" && r.state === "ready") need("READY");
+  if (r.kind === "number_renewal") need(r.renew ? "RENEW" : "STOP");
   if (r.kind === "real_data" && r.on && (!r.refs || !Object.values(r.refs).every((v) => REF.test(v)))) refuse(422, "validation_error");
   if (!("tenantId" in r)) return { controls: null };
   const now = parseControls(sampleControlsJson(r.tenantId, name ?? "Sample business"));

@@ -55,6 +55,12 @@ export async function checkRequest(r: unknown): Promise<ControlRequest | null> {
       return id(x.staffId) ? { kind: x.kind, staffId: x.staffId } : null;
     case "number_rent":
       return typeof x.on === "boolean" ? { kind: x.kind, on: x.on } : null;
+    case "number_state":
+      return id(x.tenantId) && id(x.id) && (x.state === "needs_team" || x.state === "retry" || x.state === "ready") ? { kind: x.kind, tenantId: x.tenantId, id: x.id, state: x.state } : null;
+    case "number_renewal":
+      return id(x.tenantId) && id(x.id) && typeof x.renew === "boolean" ? { kind: x.kind, tenantId: x.tenantId, id: x.id, renew: x.renew } : null;
+    case "kyc_reset":
+      return id(x.tenantId) && (x.to === "in_progress" || x.to === "created") ? { kind: x.kind, tenantId: x.tenantId, to: x.to } : null;
     default:
       return null;
   }

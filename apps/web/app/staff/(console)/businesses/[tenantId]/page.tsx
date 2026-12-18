@@ -5,6 +5,8 @@ import { AskOwner } from "@/components/v2/app/staff/AskOwner";
 import { BusinessControls } from "@/components/v2/app/staff/BusinessControls";
 import { HealthStrip, Timeline, WhyNotAnswering } from "@/components/v2/app/staff/Business360";
 import { BusinessNotes } from "@/components/v2/app/staff/BusinessNotes";
+import { NumberToolsCard } from "@/components/v2/app/staff/NumberToolsCard";
+import { readNumberTools } from "@/lib/staff/number-tools";
 import { InlineScreen } from "@/components/v2/app/staff/PlainScreens";
 import { SupportViewBody } from "@/components/v2/app/staff/SupportViewBody";
 import { Topbar } from "@/components/v2/app/staff/Topbar";
@@ -52,9 +54,10 @@ export default async function SupportViewPage({ params, searchParams }: PageProp
   const staffRole = role === "owner" || role === "support";
   // the whole business (C1's business views, ADMIN_ACTIONS): each part drawn only when its read answered
   const marker = pageMarker(query, "before_key");
-  const [controls, p360, diag, tl, notes] = staffRole
-    ? await Promise.all([readControls(tenantId, role), readProfile360(role, tenantId, accessId), readDiagnosis(role, tenantId, accessId), readTimeline(role, tenantId, accessId, marker), readNotes(role, tenantId)])
-    : [null, null, null, null, null];
+  // + the number tools (staff console P0, C1's #1574 + PR-5; 18 Dec 2026)
+  const [controls, p360, diag, tl, notes, numberTools] = staffRole
+    ? await Promise.all([readControls(tenantId, role), readProfile360(role, tenantId, accessId), readDiagnosis(role, tenantId, accessId), readTimeline(role, tenantId, accessId, marker), readNotes(role, tenantId), readNumberTools(role, tenantId, accessId)])
+    : [null, null, null, null, null, null];
   const mockRole = new URLSearchParams(keep.replace(/^\?/, "")).get("role");
   const here = (extra: Record<string, string> = {}) => `/staff/businesses/${tenantId}?${new URLSearchParams({ access: accessId, ...(mockRole ? { role: mockRole } : {}), ...extra }).toString()}`;
   const callsHref = `/staff/businesses/${tenantId}/calls?${new URLSearchParams({ access: accessId, ...(mockRole ? { role: mockRole } : {}) }).toString()}`;
@@ -67,6 +70,7 @@ export default async function SupportViewPage({ params, searchParams }: PageProp
       <SupportViewBody view={view.data} keep={keep} tenantId={tenantId} accessId={accessId} role={role} />
       {tl?.ok ? <Timeline items={tl.data.items} older={tl.data.next ? `${here()}&${tl.data.next}#timeline` : null} newest={marker ? `${here()}#timeline` : null} callsHref={callsHref} /> : null}
       {notes?.ok ? <BusinessNotes notes={notes.data} tenantId={tenantId} access={accessId} done={query.done === "note"} failed={query.failed === "note"} /> : null}
+      {numberTools?.ok ? <NumberToolsCard tools={numberTools.data} tenantId={tenantId} role={role} /> : null}
       {controls?.ok ? <BusinessControls c={controls.data} owner={role === "owner"} /> : controls && !controls.ok && controls.failure === "not_found" ? <p className="sc-note" data-part="controls-off">{CTL.notOnTitle}.</p> : null}
     </>
   );
