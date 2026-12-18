@@ -37,6 +37,8 @@ export function parseOwn(row: unknown): OwnNumber {
   // C1's PR 1b: the monthly rent and until when it is paid; a value that is not a sane amount or time is "not known" (no price, no date), never a row left out
   const price = typeof x.monthly_price_paise === "number" && Number.isInteger(x.monthly_price_paise) && x.monthly_price_paise >= 0 && x.monthly_price_paise <= 10_000_00 ? x.monthly_price_paise : null;
   const paid = typeof x.paid_until === "string" && x.paid_until.length <= 40 && !Number.isNaN(Date.parse(x.paid_until)) ? x.paid_until : null;
+  // C1's PR-3 (18 Dec 2026): staff can stop renewing one number; the list says `renews: false` (and may say the hint `renewal_stopped`). Only an explicit stop counts: anything else renews, as before
+  const stopped = x.renews === false || x.ready_hint === "renewal_stopped";
   return {
     number,
     display: displayNumber(number),
@@ -47,6 +49,7 @@ export function parseOwn(row: unknown): OwnNumber {
     ...(state === "getting_ready" ? { readyHint: readyHint(x.ready_hint) } : {}),
     ...(price !== null ? { monthlyPricePaise: price } : {}),
     ...(paid !== null ? { paidUntil: paid } : {}),
+    ...(stopped ? { renews: false } : {}),
   };
 }
 export function parseOwnList(json: unknown): OwnNumber[] {

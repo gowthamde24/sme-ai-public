@@ -203,7 +203,8 @@ export function makeSource(mode: Exclude<ScreenMode, "off">, token: string, role
     search: (q) => attempt(async () => parseSearch(searchJson(role, q, now()))),
     access: (tenantId, code, text) =>
       attempt(async () => {
-        if (code === "other" && (text ?? "").trim().length < 3) throw new ApiRequestError(422, "reason_required", "A reason is required.");
+        // like the API from migration 998390: every reason needs 3 to 300 characters of words
+        if (!REASONS.some((r) => r.code === code) || (text ?? "").trim().length < 3) throw new ApiRequestError(422, "reason_required", "A reason is required.");
         return parseAccess(accessJson(tenantId, now()));
       }),
     view: (tenantId, accessId) =>
