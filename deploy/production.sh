@@ -202,6 +202,7 @@ if $do_worker; then
     { [ -n "$pc" ] && [ -n "$pb" ]; } || { echo "STOP: PICKER_CLIENT_ID and PICKER_BOT_ID are not declared in deploy/settings/production/api.env"; exit 1; }
     W_ENV="$W_ENV,NUMBER_FINISHER=true,PICKER_CLIENT_ID=$pc,PICKER_BOT_ID=$pb"
     W_SECRETS="$W_SECRETS,VOICELINK_WS_TOKEN=sme-voicelink-ws-token:latest"
+    W_READ_NUMBERS="sme-voicelink-ws-token"   # the worker's service account must read this ONE secret: the dry run prints the exact grant below as a NEEDS line (first SET1 deploy, 18 Dec 2026, failed with "Permission denied on secret" because the API's service account alone had it)
   fi
   case "${PROD_WORKER_VL_RENEWALS:-off}" in
     off) ;;
@@ -223,7 +224,7 @@ if $do_worker; then
   # in the same change), deployed with PROD_CONFIRM and ALLOW_FLAG_CHANGE naming exactly the new names. A later worker deploy must repeat every switch already on (declare them in worker.env so the drift guard says so).
   # Only secret NAMES appear here; each secret is made by the owner, and every IAM grant is PRINTED for the owner's exact OK, never run.
   if [ "$slice" != waitlist ]; then
-    w_store=""; w_read=""
+    w_store=""; w_read="${W_READ_NUMBERS:-}"
     if [ "${PROD_WORKER_CRM_PUSH:-0}" = 1 ]; then W_ENV="$W_ENV,CRM_PUSH=on"; w_store=1; fi
     if [ "${PROD_WORKER_CRM_PULL:-0}" = 1 ]; then W_ENV="$W_ENV,CRM_PULL=on"; fi
     # Leads in (11 Dec 2026): IndiaMART's scheduled pull with each shop's own key, and reading the leads Facebook announces. Off unless set; the API's lines go into deploy/settings/production/ in the same change.
