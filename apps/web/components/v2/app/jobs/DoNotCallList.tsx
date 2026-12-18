@@ -167,7 +167,7 @@ export function DoNotCallList({ page, q, words, base, actions, moreHref, lifted 
                   ) : null}
                   {!dncRemovable(e) ? (
                     <span className="max-w-[11rem] text-right text-xs text-muted" data-part="dnc-stopped">
-                      {t(e.reason === "other" ? "jobs.dnc.kept" : "jobs.dnc.stopped")}
+                      {t(e.reason === "other" || e.reason === "support_complaint" ? "jobs.dnc.kept" : "jobs.dnc.stopped")}
                     </span>
                   ) : null}
                 </div>
