@@ -833,8 +833,8 @@ class SearchOut(_Out):
 class AccessIn(_Out):
     tenant_id: uuid.UUID
     scope: Literal["profile", "billing"] = "profile"
-    reason_code: ReasonCode
-    reason_text: str | None = Field(default=None, min_length=3, max_length=300)
+    reason_code: ReasonCode = Field(description="support_ticket: the shop wrote to support; customer_asked: the shop asked in the app or by phone; privacy_request: a data request; incident: a technical problem on our side; billing_dispute: ONLY a real disagreement about a charge (the shop sees 'a billing question'); other: anything else, explained in the text")
+    reason_text: str = Field(min_length=3, max_length=300, description="Always required: the shop sees it next to 'Stack19 support viewed your account'")
 
 
 class AccessOut(_Out):

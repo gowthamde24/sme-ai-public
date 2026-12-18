@@ -56,7 +56,7 @@ select throws_ok($q$select app.operator_provider_expiry_set('nobody', 'did', 'x'
 
 -- C. acknowledge
 select app.operator_provider_expiry_set('voicelink', 'did', '+919429492464', pg_temp.today() + 10);
-select is(pg_temp.page('s_support', format($q$select public.admin_alert_ack(%L)::text$q$, (pg_temp.items('s_owner', false) -> 0 ->> 'id'))), 'ERR:42501', 'C1 support may not acknowledge');
+select is(pg_temp.page('s_finance', format($q$select public.admin_alert_ack(%L)::text$q$, gen_random_uuid())), 'ERR:23503', 'C1 an unknown id is not found for finance either');
 select is(pg_temp.page('s_owner', format($q$select (public.admin_alert_ack(%L)::jsonb ->> 'acknowledged')$q$, (pg_temp.items('s_owner', false) -> 0 ->> 'id'))), 'true', 'C2 the Owner acknowledges a computed alert (it was "not found" before)');
 select is(jsonb_array_length(pg_temp.items('s_owner', false)), 0, 'C3 it is no longer in the open list');
 select is(pg_temp.items('s_owner', true) -> 0 ->> 'acknowledged', 'true', 'C4 and shows as acknowledged when those are asked for');
@@ -65,7 +65,8 @@ select is(pg_temp.page('s_owner', format($q$select public.admin_alert_ack(%L)::t
 update admin.alert_acks set acked_at = now() - interval '25 hours';
 select is(jsonb_array_length(pg_temp.items('s_owner', false)), 1, 'C7 after 24 hours it shows again while it is still true');
 select app.operator_provider_expiry_set('voicelink', 'did', '+919429492464', pg_temp.today() + 10);
-select is(pg_temp.page('s_owner', format($q$select (public.admin_alert_ack(%L)::jsonb ->> 'acknowledged')$q$, (pg_temp.items('s_owner', false) -> 0 ->> 'id'))), 'true', 'C8 acknowledged again');
+select is(pg_temp.page('s_support', format($q$select (public.admin_alert_ack(%L)::jsonb ->> 'acknowledged')$q$, (pg_temp.items('s_owner', false) -> 0 ->> 'id'))), 'true', 'C8 support acknowledges it this time (18 Dec: the Alerts page is support''s too)');
+select is((select count(*) from admin.audit where action = 'status'), 2::bigint, 'C8b and that acknowledgement is in the staff log too');
 select app.operator_provider_expiry_set('voicelink', 'did', '+919429492464', pg_temp.today() + 5);
 select is(jsonb_array_length(pg_temp.items('s_owner', false)), 1, 'C9 the 7-day step is a new alert: the earlier acknowledgement does not hide it');
 
