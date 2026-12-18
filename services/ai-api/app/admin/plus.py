@@ -25,6 +25,7 @@ from app.billing.mail import Email, EmailSender
 from app.errors import ApiError, not_found
 from app.pricing.inr import inr
 from app.rpc_base import RpcClient
+from app.suppression import keys as suppression_keys
 from app.tenancy.repository import RepositoryError
 
 ReasonCode = Literal["support_ticket", "customer_asked", "privacy_request", "incident", "billing_dispute", "other"]
@@ -146,6 +147,11 @@ class NumberRenewalIn(ActionIn):
     """Stop (confirm = STOP) or keep (confirm = RENEW) renewing one number. Owner or finance; fresh code."""
     number: E164
     renew: bool
+
+
+class DoNotCallIn(ActionIn):
+    """Add one number to a business's do-not-call list after the person complained to Stack19. Owner or support; confirm = DO-NOT-CALL. Add only: staff never remove."""
+    phone: str = Field(min_length=6, max_length=20, pattern=r"^\+?[0-9 ()-]{6,20}$")
 
 
 class RealDataIn(ActionIn):
@@ -274,6 +280,9 @@ class AdminPlusService:
     def limits(self, token: str, tenant_id: uuid.UUID, b: LimitsIn) -> dict[str, Any]:
         sent = {k: getattr(b, k) for k in ("call_minutes", "lines", "lead_finder_per_month") if k in b.model_fields_set}
         return self._repo.call(token, "admin_business_limits_set", {"p_tenant_id": str(tenant_id), "p_set": sent, **_reason(b)})
+
+    def do_not_call_add(self, token: str, tenant_id: uuid.UUID, b: DoNotCallIn, keys: dict[str, Any]) -> dict[str, Any]:
+        return self._repo.call(token, "admin_do_not_call_add", {"p_tenant_id": str(tenant_id), "p_phone": b.phone, "p_keys": keys, **_reason(b), "p_confirm": b.confirm})
 
     def number_rent(self, token: str, b: NumberRentIn) -> dict[str, Any]:
         return self._repo.call(token, "admin_number_rent_set", {"p_on": b.on, **_reason(b), "p_confirm": b.confirm})
@@ -584,6 +593,21 @@ def kyc_reset(tenant_id: Tenant, body: KycResetIn, principal: PrincipalDep, runt
 def number_renewal(tenant_id: Tenant, body: NumberRenewalIn, principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
     """Stop or keep renewing one number (owner or finance, STOP / RENEW, fresh code). VoiceLink's own auto-renew is not changed. The shop sees it."""
     return _guard(lambda: _actions(runtime).number_renewal(principal.token, tenant_id, body))
+
+
+@router.post("/businesses/{tenant_id}/do-not-call")
+def do_not_call_add(tenant_id: Tenant, body: DoNotCallIn, principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
+    """Add a number to this business's do-not-call list after a complaint to Stack19 (owner or support, DO-NOT-CALL, a reason). The key is made here exactly as the shop's own add makes it;
+    the shop sees the entry as `stack19_complaint` and cannot remove it. There is no staff remove."""
+    service = _actions(runtime)
+    ring = getattr(runtime, "key_ring", None)
+    if ring is None:
+        raise ApiError(503, "suppression_key_not_configured", "The suppression key is not configured, so numbers cannot be added.")
+    phone = suppression_keys.normalise_phone(body.phone)
+    key = ring.key_for(suppression_keys.PHONE, body.phone)
+    if phone is None or key is None:
+        raise ApiError(422, "phone_invalid", "That is not a phone number we can use. Check the digits.")
+    return _guard(lambda: service.do_not_call_add(principal.token, tenant_id, body, {"version": ring.current.version, "phone": key}))
 
 
 @router.post("/businesses/{tenant_id}/archive")

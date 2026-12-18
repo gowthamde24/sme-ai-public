@@ -40,7 +40,7 @@ RuntimeDep = Annotated[Runtime, Depends(get_runtime)]
 JobsDep = Annotated[JobsRuntime, Depends(jobs_on)]
 OwnerStrong = Annotated[TenantContext, Depends(require_tenant_role(Role.OWNER, strong=True))]
 
-Reason = Literal["stop_whatsapp", "asked_on_call", "added_by_owner", "other"]
+Reason = Literal["stop_whatsapp", "asked_on_call", "added_by_owner", "stack19_complaint", "other"]   # stack19_complaint (18 Dec 2026): Stack19 support added it after the person complained to us; the shop cannot remove it
 Text300 = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
 
 

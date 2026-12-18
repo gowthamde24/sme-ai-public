@@ -5036,6 +5036,7 @@
         422
       ],
       "areas": [
+        "admin",
         "jobs"
       ],
       "default_message": "That is not a phone number we can use. Check the digits.",
@@ -6840,6 +6841,7 @@
         503
       ],
       "areas": [
+        "admin",
         "jobs",
         "suppression"
       ],
