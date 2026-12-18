@@ -128166,6 +128166,17 @@
    "kn": "reviewed"
   }
  },
+ "pick.err.credits": {
+  "en": "There are not enough credits for another number: its first month is taken from your credits.",
+  "te": "ఇంకో నంబర్‌కి సరిపడా క్రెడిట్స్ లేవు: దాని మొదటి నెల మీ క్రెడిట్స్ నుంచి తీసుకుంటాం.",
+  "hi": "एक और नंबर के लिए क्रेडिट्स काफ़ी नहीं हैं: उसका पहला महीना आपके क्रेडिट्स से लिया जाता है।",
+  "kn": "ಇನ್ನೊಂದು ನಂಬರ್‌ಗೆ ಸಾಕಷ್ಟು ಕ್ರೆಡಿಟ್ಸ್ ಇಲ್ಲ: ಅದರ ಮೊದಲ ತಿಂಗಳನ್ನು ನಿಮ್ಮ ಕ್ರೆಡಿಟ್ಸ್‌ನಿಂದ ತೆಗೆದುಕೊಳ್ಳುತ್ತೇವೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "pick.err.taken": {
   "en": "Someone just took that number. Pick another one from the list.",
   "te": "ఆ నంబర్ ఇప్పుడే ఎవరో తీసుకున్నారు. లిస్ట్ నుంచి వేరొకటి ఎంచుకోండి.",
@@ -128211,14 +128222,14 @@
   }
  },
  "pick.why.not_on_plan": {
-  "en": "An extra number is on paid plans. Your first number is included in every plan.",
-  "te": "ఎక్స్‌ట్రా నంబర్ పెయిడ్ ప్లాన్లలో ఉంటుంది. మీ మొదటి నంబర్ ప్రతి ప్లాన్‌లో ఉంటుంది.",
-  "hi": "अतिरिक्त नंबर पेड प्लान में मिलता है। पहला नंबर हर प्लान में शामिल है।",
-  "kn": "ಹೆಚ್ಚುವರಿ ನಂಬರ್ ಪೇಯ್ಡ್ ಪ್ಲಾನ್ಸ್‌ನಲ್ಲಿ ಇದೆ. ಮೊದಲ ನಂಬರ್ ಪ್ರತಿ ಪ್ಲಾನ್‌ನಲ್ಲಿ ಸೇರಿದೆ.",
+  "en": "You have reached the number limit for this business. Write to us if you need more.",
+  "te": "ఈ బిజినెస్‌కి నంబర్స్ లిమిట్ పూర్తయింది. ఇంకా కావాలంటే మాకు రాయండి.",
+  "hi": "इस बिज़नेस के नंबरों की लिमिट पूरी हो गई है। और चाहिए तो हमें लिखिए।",
+  "kn": "ಈ ಬಿಸಿನೆಸ್‌ಗೆ ನಂಬರ್ಸ್ ಲಿಮಿಟ್ ಮುಗಿದಿದೆ. ಇನ್ನೂ ಬೇಕಿದ್ದರೆ ನಮಗೆ ಬರೆಯಿರಿ.",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "pick.why.already_has_number": {
@@ -128952,6 +128963,94 @@
   "te": "మీ నంబర్‌ని మా టీమ్ చూస్తోంది. మీరు ఏమీ చేయక్కర్లేదు.",
   "hi": "हमारी टीम आपका नंबर देख रही है। आपको कुछ नहीं करना है।",
   "kn": "ನಮ್ಮ ಟೀಮ್ ನಿಮ್ಮ ನಂಬರ್ ನೋಡುತ್ತಿದೆ. ನೀವು ಏನೂ ಮಾಡಬೇಕಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nrow.title": {
+  "en": "Your numbers",
+  "te": "మీ నంబర్స్",
+  "hi": "आपके नंबर",
+  "kn": "ನಿಮ್ಮ ನಂಬರ್ಸ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nrow.price": {
+  "en": "{price} a month from your credits",
+  "te": "నెలకు {price}, మీ క్రెడిట్స్ నుంచి",
+  "hi": "{price} महीना, आपके क्रेडिट्स से",
+  "kn": "ತಿಂಗಳಿಗೆ {price}, ನಿಮ್ಮ ಕ್ರೆಡಿಟ್ಸ್‌ನಿಂದ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nrow.renews": {
+  "en": "Renews on {date}",
+  "te": "{date} న రెన్యూ అవుతుంది",
+  "hi": "{date} को रिन्यू होगा",
+  "kn": "{date} ರಂದು ರಿನ್ಯೂ ಆಗುತ್ತದೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nrow.add": {
+  "en": "Add another number",
+  "te": "ఇంకో నంబర్ తీసుకోండి",
+  "hi": "एक और नंबर लीजिए",
+  "kn": "ಇನ್ನೊಂದು ನಂಬರ್ ತೆಗೆದುಕೊಳ್ಳಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nrow.add.title": {
+  "en": "Add another number",
+  "te": "ఇంకో నంబర్ తీసుకోండి",
+  "hi": "एक और नंबर लीजिए",
+  "kn": "ಇನ್ನೊಂದು ನಂಬರ್ ತೆಗೆದುಕೊಳ್ಳಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nrow.add.sub": {
+  "en": "Your business is already verified. Choose a number and take it.",
+  "te": "మీ బిజినెస్ ఇప్పటికే వెరిఫై అయింది. ఒక నంబర్ ఎంచుకుని తీసుకోండి.",
+  "hi": "आपका बिज़नेस पहले से वेरिफ़ाई है। एक नंबर चुनिए और ले लीजिए।",
+  "kn": "ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಈಗಾಗಲೇ ವೆರಿಫೈ ಆಗಿದೆ. ಒಂದು ನಂಬರ್ ಆರಿಸಿ ತೆಗೆದುಕೊಳ್ಳಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nrow.add.charge": {
+  "en": "{price} a month from your credits. The first month is taken as soon as you take the number.",
+  "te": "నెలకు {price}, మీ క్రెడిట్స్ నుంచి. నంబర్ తీసుకోగానే మొదటి నెల డబ్బు క్రెడిట్స్ నుంచి తీసుకుంటాం.",
+  "hi": "{price} महीना, आपके क्रेडिट्स से। नंबर लेते ही पहले महीने का पैसा क्रेडिट्स से लिया जाएगा।",
+  "kn": "ತಿಂಗಳಿಗೆ {price}, ನಿಮ್ಮ ಕ್ರೆಡಿಟ್ಸ್‌ನಿಂದ. ನಂಬರ್ ತೆಗೆದುಕೊಂಡ ತಕ್ಷಣ ಮೊದಲ ತಿಂಗಳ ಹಣವನ್ನು ಕ್ರೆಡಿಟ್ಸ್‌ನಿಂದ ತೆಗೆದುಕೊಳ್ಳುತ್ತೇವೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nrow.back": {
+  "en": "Back to your numbers",
+  "te": "మీ నంబర్స్‌కి వెనక్కి",
+  "hi": "अपने नंबरों पर वापस",
+  "kn": "ನಿಮ್ಮ ನಂಬರ್ಸ್‌ಗೆ ಹಿಂದಕ್ಕೆ",
   "status": {
    "te": "reviewed",
    "hi": "draft",
@@ -134854,6 +134953,17 @@
    "kn": "reviewed"
   }
  },
+ "pick.kyc.reused": {
+  "en": "We use the verification you already did for your other business. You do not need to do it again.",
+  "te": "మీ ఇంకో బిజినెస్‌కి మీరు ఇప్పటికే చేసిన వెరిఫికేషన్‌నే వాడుతున్నాం. మళ్లీ చేయక్కర్లేదు.",
+  "hi": "आपके दूसरे बिज़नेस के लिए किया गया वेरिफ़िकेशन ही इस्तेमाल हो रहा है। दोबारा करने की ज़रूरत नहीं।",
+  "kn": "ನಿಮ್ಮ ಇನ್ನೊಂದು ಬಿಸಿನೆಸ್‌ಗೆ ನೀವು ಈಗಾಗಲೇ ಮಾಡಿದ ವೆರಿಫಿಕೇಶನ್ ಅನ್ನೇ ಬಳಸುತ್ತಿದ್ದೇವೆ. ಮತ್ತೆ ಮಾಡಬೇಕಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "pick.kyc.s1.t": {
   "en": "Number chosen",
   "te": "నంబర్ ఎంచుకున్నారు",
@@ -135402,6 +135512,28 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "pick.kyc.err.pan_already_used": {
+  "en": "This PAN is already registered with the phone service for another account. Our team has been told and will get back to you. If that account is yours, sign in to it and add the number there.",
+  "te": "ఈ PAN ఇప్పటికే ఫోన్ సర్వీస్‌లో వేరే అకౌంట్‌కి రిజిస్టర్ అయి ఉంది. మా టీమ్‌కి చెప్పాం, వాళ్లు మీకు తిరిగి చెప్తారు. ఆ అకౌంట్ మీదే అయితే, దాంట్లో సైన్ ఇన్ చేసి అక్కడే నంబర్ తీసుకోండి.",
+  "hi": "यह PAN फ़ोन सर्विस में पहले से किसी दूसरे अकाउंट के लिए रजिस्टर है। हमने अपनी टीम को बता दिया है, वे आपसे संपर्क करेंगे। अगर वह अकाउंट आपका है, तो उसमें साइन इन करके वहीं नंबर लीजिए।",
+  "kn": "ಈ ಪ್ಯಾನ್ ಈಗಾಗಲೇ ಫೋನ್ ಸರ್ವಿಸ್‌ನಲ್ಲಿ ಬೇರೆ ಅಕೌಂಟ್‌ಗೆ ರಿಜಿಸ್ಟರ್ ಆಗಿದೆ. ನಮ್ಮ ಟೀಮ್‌ಗೆ ತಿಳಿಸಿದ್ದೇವೆ, ಅವರು ನಿಮಗೆ ಮರಳಿ ತಿಳಿಸುತ್ತಾರೆ. ಆ ಅಕೌಂಟ್ ನಿಮ್ಮದಾಗಿದ್ದರೆ, ಅದರಲ್ಲಿ ಸೈನ್ ಇನ್ ಮಾಡಿ ಅಲ್ಲೇ ನಂಬರ್ ತೆಗೆದುಕೊಳ್ಳಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.err.pan_reused": {
+  "en": "We use the verification you already did for your other business. You do not need to do it again.",
+  "te": "మీ ఇంకో బిజినెస్‌కి మీరు ఇప్పటికే చేసిన వెరిఫికేషన్‌నే వాడుతున్నాం. మళ్లీ చేయక్కర్లేదు.",
+  "hi": "आपके दूसरे बिज़नेस के लिए किया गया वेरिफ़िकेशन ही इस्तेमाल हो रहा है। दोबारा करने की ज़रूरत नहीं।",
+  "kn": "ನಿಮ್ಮ ಇನ್ನೊಂದು ಬಿಸಿನೆಸ್‌ಗೆ ನೀವು ಈಗಾಗಲೇ ಮಾಡಿದ ವೆರಿಫಿಕೇಶನ್ ಅನ್ನೇ ಬಳಸುತ್ತಿದ್ದೇವೆ. ಮತ್ತೆ ಮಾಡಬೇಕಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "pick.kyc.err.gst_invalid": {

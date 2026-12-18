@@ -26,10 +26,12 @@ import { PhonePicker } from "@/components/v2/app/phone/LazyPhonePicker";
 import { PhoneBuy } from "@/components/v2/app/phone/LazyPhoneBuy";
 import { VerifyBusiness } from "@/components/v2/app/phone/LazyVerifyBusiness";
 import { readStatus } from "@/lib/phone-kyc/source";
-import { readNumber, readOwn } from "@/lib/phone-picker/source";
+import { readNumber, readOwnAll } from "@/lib/phone-picker/source";
 import { menuTitle } from "../menu-title";
 import { ReleaseNumber } from "@/components/v2/app/phone/ReleaseNumber";
 import { MyNumbers } from "@/components/v2/app/phone/MyNumbers";
+import { NumberRows } from "@/components/v2/app/phone/NumberRows";
+import Link from "next/link";
 import { readHistories } from "@/lib/phone-picker/history";
 import { readPlan } from "@/lib/phone-picker/renewal";
 import { addLineAction, cancelLineAction, keepLineAction } from "./lines-actions";
@@ -92,7 +94,9 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
   const refresh = <RefreshNow label={t("phn.refresh")} working={t("phn.refresh.working")} done={t("phn.refresh.done")} />;
   // PHONE_PICKER (owner, 28 Nov 2026): the owner picks their own number from a list; the registration steps below stay for workspaces that are not on the picker
   if (phonePicker() !== "off") {
-    const own = await readOwn(user.accessToken, tenantId);
+    // ALL the business's numbers (C1's PR 1b: a business may hold many); the steps below follow the first, the rows list every one
+    const all = await readOwnAll(user.accessToken, tenantId);
+    const own = all[0] ?? null;
     // NUMBER_RENEWAL (owner, 15 Dec 2026; C1's Release D): each number's renewal, "Get another number" during the overlap, the mobile stock alert; null = the page as it was
     const plan = await readPlan(user.accessToken, tenantId);
     const stockAlert = plan && (tenant.role === "owner" || tenant.role === "admin") ? { on: plan.stockAlertMobile, set: stockAlertAction.bind(null, tenantId) } : null;
@@ -190,21 +194,42 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
         </main>
       );
     }
+    const pickerActions = { search: searchNumbersAction.bind(null, tenantId), claim: claimNumberAction.bind(null, tenantId), poll: ownNumberAction.bind(null, tenantId) };
+    const here = `/app/tenants/${tenantId}/phone-number`;
+    const creditsHref = `/app/tenants/${tenantId}/billing`;
+    // "Add another number" (C1's PR 1b): the Owner of a business that has a number and is verified chooses one more and confirms; no account or verification steps. The first month is taken from the credits when the claim starts, so the price is said before the button.
+    const canAdd = own !== null && tenant.role === "owner" && (!status || status.state === "verified");
+    if (canAdd && (await searchParams).add === "1") {
+      return (
+        <main className={pageMain} lang={lang}>
+          <PageTop title={t("nrow.add.title")} sub={t("nrow.add.sub")} action={refresh} />
+          <div className="mt-4">
+            <PhonePicker words={wordsFor(lang, ["pick.", "phn.kyc."])} own={null} canEdit mock={phonePicker() === "mock"} price={numberPrice} charge={t("nrow.add.charge", { price: numberPrice })} creditsHref={creditsHref} actions={pickerActions} />
+          </div>
+          <p className="m-0 mt-4">
+            <Link href={here} prefetch={false} data-part="back-to-numbers" className="inline-flex min-h-11 items-center text-[15px] font-semibold text-ink underline underline-offset-4">
+              {t("nrow.back")}
+            </Link>
+          </p>
+        </main>
+      );
+    }
     return (
       <main className={pageMain} lang={lang}>
         <PageTop title={await menuTitle("phone", lang, user.accessToken, tenantId)} sub={t("pick.sub")} action={refresh} />
         <div className="mt-4">
           <PhonePicker
             words={wordsFor(lang, ["pick.", "phn.kyc."])}
-            verifyHref={`/app/tenants/${tenantId}/phone-number?verify=1`}
+            verifyHref={`${here}?verify=1`}
             own={own}
             canEdit={tenant.role === "owner"}
             mock={phonePicker() === "mock"}
             price={numberPrice}
-            actions={{ search: searchNumbersAction.bind(null, tenantId), claim: claimNumberAction.bind(null, tenantId), poll: ownNumberAction.bind(null, tenantId) }}
+            creditsHref={creditsHref}
+            actions={pickerActions}
           />
         </div>
-        {myNumbers}
+        {myNumbers ?? <NumberRows words={wordsFor(lang, ["nrow.", "phn.calls", "pick.type.short."])} numbers={all} addHref={canAdd ? `${here}?add=1` : null} locale={LOCALE[lang] ?? "en-IN"} fallbackPrice={numberPrice} />}
         {wa}
         {once}
         <div className="mt-4">{rules}</div>
