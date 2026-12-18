@@ -73,6 +73,8 @@ export type EarlyStatus = (typeof EARLY_STATUSES)[number];
 export const INVITE_ROLES = ["support", "finance", "viewer"] as const;
 export type RealDataRefs = { erasure: string; hosting: string; dpdpReview: string; restoreDrill: string };
 /** A reference to a decision record, like `adr:0014` (C1). */
+/** The do-not-call add's phone as the API takes it (DoNotCallIn: `^\+?[0-9 ()-]{6,20}$`); the API checks the digits again. */
+export const DNC_PHONE = /^\+?[0-9 ()-]{6,20}$/;
 export const REF = /^[a-z]{2,10}:[A-Za-z0-9._-]{1,40}$/;
 
 export type ControlRequest =
@@ -89,7 +91,13 @@ export type ControlRequest =
   /** the number picker for the whole platform and its daily cap (C1's PR-2: was SQL only); confirm PICKER */
   | { kind: "picker"; enabled: boolean; dailyCap: number }
   /** ALL WhatsApp sending (C1's PR-2: was SQL only); confirm WHATSAPP-OFF to stop, WHATSAPP-ON to start again */
-  | { kind: "outbox"; enabled: boolean };
+  | { kind: "outbox"; enabled: boolean }
+  /** the number tools (C1's #1574 + PR-5): by row id; ready = the staff Owner and READY, the others owner and support */
+  | { kind: "number_state"; tenantId: string; id: string; state: "needs_team" | "retry" | "ready" }
+  | { kind: "number_renewal"; tenantId: string; id: string; renew: boolean }
+  | { kind: "kyc_reset"; tenantId: string; to: "in_progress" | "created" }
+  /** add one number to a business's do-not-call list after a complaint to us (C1's #1576): owner or support, confirm DO-NOT-CALL, add only (staff never remove); the shop sees the entry */
+  | { kind: "dnc_add"; tenantId: string; phone: string };
 
 /** What an action gives back for the page: the new controls, or nothing (the page re-reads). */
 export type ControlDone = { controls: Controls | null };
@@ -145,6 +153,18 @@ export async function apiControl(token: string, r: ControlRequest, reason: Reaso
     case "outbox":
       await post(token, "/v1/admin/settings/whatsapp-outbox", body(reason, { enabled: r.enabled }));
       return { controls: null };
+    case "number_state":
+      await post(token, `${b(r.tenantId)}/numbers/state`, body(reason, { id: r.id, state: r.state }));
+      return { controls: null };
+    case "number_renewal":
+      await post(token, `${b(r.tenantId)}/numbers/renewal`, body(reason, { id: r.id, renew: r.renew }));
+      return { controls: null };
+    case "kyc_reset":
+      await post(token, `${b(r.tenantId)}/verification/reset`, body(reason, { to: r.to }));
+      return { controls: null };
+    case "dnc_add":
+      await post(token, `${b(r.tenantId)}/do-not-call`, body(reason, { phone: r.phone }));
+      return { controls: null };
   }
 }
 
@@ -185,8 +205,10 @@ export function sampleControl(r: ControlRequest, reason: Reason, role: string, b
     throw new ApiRequestError(status, code, code);
   };
   if (r.kind !== "early_status" && reason.text.trim().length < (r.kind === "archive" ? 20 : 3)) refuse(422, "reason_required");
-  const ownerOnly = r.kind !== "early_status";
-  if (role === "viewer" || role === "finance" || (ownerOnly && role !== "owner")) refuse(403, "forbidden");
+  // owner and support: a status, the number set-up moves, the verification reset and a do-not-call add (C1's #1576); owner and finance: a renewal; everything else the owner alone (the database's own roles)
+  const supportToo = r.kind === "early_status" || r.kind === "kyc_reset" || r.kind === "dnc_add" || (r.kind === "number_state" && r.state !== "ready");
+  const financeToo = r.kind === "number_renewal";
+  if (role === "viewer" || (role === "finance" && !financeToo) || (role === "support" && !supportToo)) refuse(403, "forbidden");
   const name = "tenantId" in r ? businessName(r.tenantId) : null;
   const need = (word: string) => (reason.confirm === word ? undefined : refuse(422, "confirm_mismatch"));
   if (r.kind === "billing_exempt" || r.kind === "archive" || (r.kind === "real_data" && r.on)) need(name ?? "");
@@ -196,6 +218,10 @@ export function sampleControl(r: ControlRequest, reason: Reason, role: string, b
   if (r.kind === "picker") need("PICKER");
   if (r.kind === "outbox") need(r.enabled ? "WHATSAPP-ON" : "WHATSAPP-OFF");
   if (r.kind === "picker" && (!Number.isInteger(r.dailyCap) || r.dailyCap < 1 || r.dailyCap > 50)) refuse(422, "validation_error");
+  if (r.kind === "number_state" && r.state === "ready") need("READY");
+  if (r.kind === "number_renewal") need(r.renew ? "RENEW" : "STOP");
+  if (r.kind === "dnc_add") need("DO-NOT-CALL");
+  if (r.kind === "dnc_add" && !DNC_PHONE.test(r.phone)) refuse(422, "phone_invalid");
   if (r.kind === "real_data" && r.on && (!r.refs || !Object.values(r.refs).every((v) => REF.test(v)))) refuse(422, "validation_error");
   if (!("tenantId" in r)) return { controls: null };
   const now = parseControls(sampleControlsJson(r.tenantId, name ?? "Sample business"));

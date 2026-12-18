@@ -256,6 +256,10 @@ describe("the support view", () => {
     const settings = document.querySelector('[data-part="business-settings"]') as HTMLElement;
     expect(settings.querySelectorAll("[data-group]")).toHaveLength(10);
     expect(settings.querySelector("button, form, input")).toBeNull();
+    // the number tools come from the SAME settings answer (one read per look, one audit row): the sample's number and set-up are there with their moves
+    const tools = document.querySelector('[data-part="number-tools"]') as HTMLElement;
+    expect(tools).toHaveTextContent("ending 2464");
+    expect(tools.querySelector('[data-part="num-team"]')).not.toBeNull();
     const main = document.querySelector("main") as HTMLElement;
     for (const control of main.querySelectorAll("button, input:not([type=search]), select, textarea, form")) expect(control.closest('[data-part="support-banner"]')).toBeNull();
     // the one form is "Add a note" (staff only, never shown to the business; planner's P0, 13 Dec 2026)

@@ -46,7 +46,10 @@ export type Failure =
   | "children_review_needed"
   | "erasure_not_installed"
   // a staff member whose sign-in has no second factor (16 Dec 2026): the console's own reads say how to turn two-step on, never "no access"
-  | "second_factor_required";
+  | "second_factor_required"
+  // the number tools (C1's #1574 + PR-5, 18 Dec 2026): "mark working" needs a real answered call of 10 s or more in the last 14 days; a number id that is not this business's
+  | "no_call_evidence"
+  | "number_not_found";
 /** `ref` = a short reference of an "unavailable" failure: it is in the server log with the reason, and the person can read it to support (the shop app's error page does the same). */
 /** `part` = for an answer the page could not read, the reader's sentence naming the field (never a value), so a page can say which part. */
 export type Result<T> = { ok: true; data: T } | { ok: false; failure: Failure; ref?: string; part?: string };
@@ -59,7 +62,8 @@ export function failureOf(error: unknown): Failure {
     if (error.status === 403) return error.code === "access_required" ? "access_required" : error.code === "second_confirm_required" ? "second_confirm_required" : "no_access";
     if (error.status === 502 && (error.code === "refund_declined" || error.code === "refund_unconfirmed")) return error.code;
     if (error.status === 409 && (error.code === "refund_nothing_unused" || error.code === "refund_already_done")) return error.code;
-    if (error.status === 404) return error.code === "refund_not_a_topup" ? "refund_not_a_topup" : "not_found";
+    if (error.status === 404) return error.code === "refund_not_a_topup" ? "refund_not_a_topup" : error.code === "number_not_found" ? "number_not_found" : "not_found";
+    if (error.status === 409 && error.code === "no_call_evidence") return "no_call_evidence";
     if (error.status === 409 && error.code === "owner_ok_required") return "owner_ok_required";
     if (error.status === 409 && error.code === "goodwill_limit") return "goodwill_limit";
     if (error.status === 409 && error.code === "ticket_closed") return "ticket_closed";
