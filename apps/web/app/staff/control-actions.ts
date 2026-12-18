@@ -2,7 +2,7 @@
 
 import { requireUser } from "@/lib/auth/session";
 import { staffConsole } from "@/lib/screens/flag";
-import { type ControlDone, type ControlRequest, EARLY_STATUSES, INVITE_ROLES, REF, apiControl, sampleControl } from "@/lib/staff/controls";
+import { type ControlDone, type ControlRequest, DNC_PHONE, EARLY_STATUSES, INVITE_ROLES, REF, apiControl, sampleControl } from "@/lib/staff/controls";
 import { staffSource } from "@/lib/staff/load";
 import { REASONS, wordsProblem } from "@/lib/staff/reasons";
 import { type Failure, attempt } from "@/lib/staff/source";
@@ -59,6 +59,8 @@ export async function checkRequest(r: unknown): Promise<ControlRequest | null> {
       return typeof x.enabled === "boolean" && typeof x.dailyCap === "number" && Number.isInteger(x.dailyCap) && x.dailyCap >= 1 && x.dailyCap <= 50 ? { kind: x.kind, enabled: x.enabled, dailyCap: x.dailyCap } : null;
     case "outbox":
       return typeof x.enabled === "boolean" ? { kind: x.kind, enabled: x.enabled } : null;
+    case "dnc_add":
+      return id(x.tenantId) && typeof x.phone === "string" && DNC_PHONE.test(x.phone.trim()) ? { kind: x.kind, tenantId: x.tenantId, phone: x.phone.trim() } : null;
     default:
       return null;
   }
