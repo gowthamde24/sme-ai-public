@@ -12,7 +12,7 @@ vi.mock("@/lib/api/client", async (importOriginal) => ({ ...(await importOrigina
 import { PlatformSwitches } from "@/components/v2/app/staff/PlatformSwitches";
 
 import { apiControl, sampleControl } from "./controls";
-import { parsePlatformSwitches, samplePlatformJson } from "./platform";
+import { parsePlatformSwitches, samplePlatformSettingsJson as samplePlatformJson } from "./platform-settings";
 
 const reason = (confirm?: string) => ({ code: "incident", text: "Meta quality alarm on the shared number", ...(confirm !== undefined ? { confirm } : {}) });
 const errOf = (run: () => unknown) => {

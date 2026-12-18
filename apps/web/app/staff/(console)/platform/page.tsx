@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { MissingCard } from "@/components/v2/app/staff/MissingCard";
+import { PlatformSwitches } from "@/components/v2/app/staff/PlatformSwitches";
 import { InlineScreen } from "@/components/v2/app/staff/PlainScreens";
 import { Topbar } from "@/components/v2/app/staff/Topbar";
 import { loadStaff } from "@/lib/staff/load";
-import { canSeePlatformPage, readPlatform } from "@/lib/staff/platform-settings";
+import { canChangeSwitches, canSeePlatformPage, readPlatform } from "@/lib/staff/platform-settings";
 import { TEXT } from "@/lib/staff/words";
 
 export const metadata: Metadata = { title: "Platform · Staff console · Stack19", robots: { index: false, follow: false, nocache: true } };
@@ -15,7 +16,8 @@ const pill = (same: boolean | null) => (same === null ? <span className="sc-pill
 
 /**
  * Staff console, "Platform" (P0 card 6, 18 Dec 2026; C1's #1572): the platform's switches, the policy versions of the web, the API and the database side by side, the charged prices next to what the site shows, and the
- * API's own switches. Read-only: owner, support and finance. The switches that staff may change have their own buttons where they live (Outgoing calls, Numbers and channels, Launch).
+ * API's own switches: owner, support and finance read it. The number picker and all WhatsApp sending can be changed HERE by the staff Owner (a reason and a typed word each); the outgoing-call pause stays on
+ * Outgoing calls and sign-ups on Launch.
  */
 export default async function PlatformPage() {
   const state = await loadStaff();
@@ -28,13 +30,14 @@ export default async function PlatformPage() {
     <>
       <Topbar title="Platform" envLabel={overview.environment.label} generatedAt={overview.generatedAt} />
       <div className="sc-analysis" data-part="platform">
-        <p className="sc-note">The whole platform at a glance, read-only. A difference between what we charge and what the site shows, or between the policy versions, is marked DIFFERENT: fix it before it reaches a customer.</p>
+        <p className="sc-note">The whole platform at a glance. A difference between what we charge and what the site shows, or between the policy versions, is marked DIFFERENT: fix it before it reaches a customer.</p>
         {!got.ok ? (
           <MissingCard got={got} title="Platform" />
         ) : (
           <>
+            <PlatformSwitches s={got.data.controls} owner={canChangeSwitches(overview.role)} />
             <section className="sc-card sc-pad" aria-label="Switches" data-part="platform-switches-read">
-              <h2 className="sc-h2">Switches</h2>
+              <h2 className="sc-h2">Other switches</h2>
               <ul className="sc-list">
                 {got.data.switches.map((x) => (
                   <li key={x.label} className="sc-li">

@@ -1,4 +1,5 @@
 import { ApiRequestError, apiRequest } from "@/lib/api/client";
+import { bool, int, rec } from "@/lib/api/shape";
 import { requireUser } from "@/lib/auth/session";
 import { LEGAL_VERSION } from "@/lib/legal/version";
 import { staffConsole } from "@/lib/screens/flag";
@@ -10,8 +11,33 @@ import type { StaffRole } from "./types";
 /**
  * The Platform page (staff console P0 card 6, 18 Dec 2026; C1's #1572 `GET /v1/admin/platform/settings`, owner / support / finance, no log row): the platform's switches, the policy versions of the web, the API and the
  * database side by side, the charged prices next to the prices the site SHOWS (`lib/site/plans.ts`, a code release) with a warning where they differ, and the API's own allow-listed switches (names and on/off only).
- * Read-only; each part is read on its own and a part the API did not send is "not known", never a guess. SERVER ONLY.
+ * ONE reader for the whole page (18 Dec 2026): the read-only parts AND the two switches staff may change here (the number picker and all WhatsApp sending: the staff Owner, a reason, a typed word; C1's #1573),
+ * which used to sit on Numbers and channels with their own reader. Each part is read on its own and a part the API did not send is "not known", never a guess. SERVER ONLY.
  */
+export type PlatformSwitches = {
+  picker: { enabled: boolean; dailyCap: number; maxPerWorkspace: number | null; today: number | null } | null;
+  /** all WhatsApp sending (`flags.outbox_enabled`); null = the API did not say */
+  outboxOn: boolean | null;
+};
+
+export const PICKER_CAP_MIN = 1;
+export const PICKER_CAP_MAX = 50;
+export const canSeePlatform = (role: StaffRole) => role === "owner" || role === "support" || role === "finance";
+/** Both switches are the staff Owner's only (the database's admin_picker_set and admin_outbox_set). */
+export const canChangeSwitches = (role: StaffRole) => role === "owner";
+
+const optCount = (v: unknown, what: string): number | null => (v === null || v === undefined ? null : int(v, what));
+
+export function parsePlatformSwitches(json: unknown): PlatformSwitches {
+  const o = rec(json, "platform settings");
+  const p = o.picker === null || o.picker === undefined ? null : rec(o.picker, "picker");
+  const flags = o.flags === null || o.flags === undefined ? {} : rec(o.flags, "flags");
+  return {
+    picker: p ? { enabled: bool(p.enabled, "picker.enabled"), dailyCap: int(p.daily_cap, "picker.daily_cap"), maxPerWorkspace: optCount(p.max_per_workspace, "picker.max_per_workspace"), today: optCount(p.today, "picker.today") } : null,
+    outboxOn: typeof flags.outbox_enabled === "boolean" ? flags.outbox_enabled : null,
+  };
+}
+
 type Rec = Record<string, unknown>;
 const isRec = (v: unknown): v is Rec => typeof v === "object" && v !== null && !Array.isArray(v);
 const b = (v: unknown): boolean | null => (typeof v === "boolean" ? v : null);
@@ -27,6 +53,8 @@ export type PlatformView = {
   prices: PriceCheck[];
   plans: { id: string; name: string; monthly: string; minutes: string }[];
   apiFlags: { name: string; value: string }[];
+  /** the picker and all WhatsApp sending, for the switch buttons (PlatformSwitches) */
+  controls: PlatformSwitches;
 };
 
 const rupees = (paise: number | null): string => (paise === null ? "not known" : `₹${(paise / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`);
@@ -34,8 +62,6 @@ const yesNo = (v: boolean | null, yes: string, no: string): string => (v === nul
 
 export function parsePlatform(json: unknown): PlatformView {
   const o: Rec = isRec(json) ? json : {};
-  const flags: Rec = isRec(o.flags) ? o.flags : {};
-  const picker = isRec(o.picker) ? o.picker : null;
   const outbound = isRec(o.outbound) ? o.outbound : null;
   const signup = isRec(o.signup) ? o.signup : null;
   const prices = isRec(o.prices) ? o.prices : {};
@@ -44,8 +70,6 @@ export function parsePlatform(json: unknown): PlatformView {
   const switches: PlatformView["switches"] = [
     { label: "Sign-ups", value: yesNo(signup ? b(signup.open) : null, "Open", "Closed") },
     { label: "Phone needed to sign up", value: yesNo(signup ? b(signup.phone_required) : null, "Yes", "No") },
-    { label: "Number picker", value: picker ? `${yesNo(b(picker.enabled), "On", "Off")} · ${n(picker.today) ?? "?"} of ${n(picker.daily_cap) ?? "?"} picked today` : "not known" },
-    { label: "All WhatsApp sending", value: yesNo(b(flags.outbox_enabled), "On", "STOPPED"), warn: b(flags.outbox_enabled) === false },
     { label: "Outgoing calls (staff pause)", value: outbound ? `${yesNo(b(outbound.paused), "PAUSED", "Not paused")} · ${n(outbound.daily_cap_default) ?? "no"} calls per business per day` : "not known", warn: outbound ? b(outbound.paused) === true : false },
     { label: "Monthly number rent", value: yesNo(b(o.number_rent_on), "Charged", "Not charged") },
   ];
@@ -71,7 +95,13 @@ export function parsePlatform(json: unknown): PlatformView {
   });
   const apiFlags = isRec(o.api_flags) ? Object.entries(o.api_flags).filter(([k]) => /^[a-z0-9_]{1,40}$/.test(k)).map(([name, v]) => ({ name, value: v === true ? "on" : v === false ? "off" : (s(v, 40) ?? "?") })).sort((x, y) => x.name.localeCompare(y.name)) : [];
   const door = isRec(o.door) ? s(o.door.statements_version, 30) : null;
-  return { switches, versions: versionRows, doorVersion: door, prices: priceChecks, plans, apiFlags };
+  let controls: PlatformSwitches;
+  try {
+    controls = parsePlatformSwitches(json);
+  } catch {
+    controls = { picker: null, outboxOn: null }; // an odd picker part is "not known": no buttons, never a failed page
+  }
+  return { switches, versions: versionRows, doorVersion: door, prices: priceChecks, plans, apiFlags, controls };
 }
 
 export function samplePlatformSettingsJson() {
