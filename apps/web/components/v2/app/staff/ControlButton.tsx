@@ -8,7 +8,7 @@ import type { Limits } from "@/lib/staff/controls";
 // the dialog is its own chunk, loaded on the first press (control-dialog.tsx)
 const ControlDialog = dynamic(() => import("./control-dialog").then((m) => m.ControlDialog), { ssr: false });
 
-type Fields = "limits" | "refs" | "invite" | null;
+type Fields = "limits" | "refs" | "invite" | "cap" | null;
 export type ControlButtonProps = {
   label: string;
   title: string;
@@ -19,6 +19,8 @@ export type ControlButtonProps = {
   confirm?: string | null;
   fields?: Fields;
   limitsNow?: Limits;
+  /** the number picker's daily cap now (fields "cap": 1 to 50) */
+  capNow?: number;
   /** a reason (code + words) is asked for; a status change has none */
   reasoned?: boolean;
   /** the fewest characters of words (archive: 20) */

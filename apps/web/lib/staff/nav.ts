@@ -42,7 +42,7 @@ export function navOpen(key: NavKey, role: string): boolean {
   // 16 Dec 2026 (C1's admin-privacy-requests.md, admin-numbers-channels.md): privacy is owner and support; numbers and channels may be read by finance too (only the owner changes dates)
   if (key === "privacy") return role === "owner" || role === "support";
   if (key === "numbers") return role === "owner" || role === "support" || role === "finance";
-  // 18 Dec 2026 (staff console parity, P0): Alerts opens to everyone the database lets read the list (owner, support, finance); only owner and finance get Acknowledge
+  // 18 Dec 2026 (staff console parity, P0): Alerts opens to everyone the database lets read and acknowledge the list (owner, support, finance; acknowledge for support from C1's migration 998390)
   if (key === "alerts") return role === "owner" || role === "support" || role === "finance";
   if (key === "launch") return role === "owner" || role === "support";
   // 18 Dec 2026 (staff console P0, C1's #1572): the Platform page is read by owner, support and finance

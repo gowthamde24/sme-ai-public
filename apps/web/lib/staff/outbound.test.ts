@@ -88,9 +88,10 @@ describe("Pause / Resume (POST .../pause, owner only)", () => {
   it("sends {paused, reason} only (the API has no typed word) and reads {paused}", async () => {
     apiRequest.mockResolvedValueOnce({ paused: true });
     expect(await pressPause("owner", "pause", "PAUSE", " Complaint check ")).toBe("paused");
-    expect(apiRequest).toHaveBeenCalledWith("/v1/admin/telephony/outbound/pause", "tok", { method: "POST", body: JSON.stringify({ paused: true, reason: "Complaint check" }) });
+    expect(apiRequest).toHaveBeenCalledWith("/v1/admin/telephony/outbound/pause", "tok", { method: "POST", body: JSON.stringify({ paused: true, reason: "Complaint check", confirm: "PAUSE" }) });
     apiRequest.mockResolvedValueOnce({ paused: false });
     expect(await pressPause("owner", "resume", "RESUME", "Check done")).toBe("resumed");
+    expect(apiRequest).toHaveBeenLastCalledWith("/v1/admin/telephony/outbound/pause", "tok", { method: "POST", body: JSON.stringify({ paused: false, reason: "Check done", confirm: "RESUME" }) }); // C1's PR-2: the typed word goes to the API too
     apiRequest.mockResolvedValueOnce({ paused: true });
     expect(await pressPause("owner", "resume", "RESUME", "Check done")).toBe("unclear");
     apiRequest.mockResolvedValueOnce({ nope: 1 });
