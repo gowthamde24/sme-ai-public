@@ -71,3 +71,19 @@ Each takes the one body, writes one staff-log row **the shop sees** in its activ
 | `GET /businesses/{t}/access-items?access_id=` (the picker; needs the business access with a reason, `403 access_required`; one read row the shop does not see) | owner, support | | `{developer_keys: [{id, name, mode, prefix, last4, created_at, last_used_at, revoked_at}], calendar_links: [{user_id, email (masked), active, created_at, last_used_at}]}`: keys newest first (revoked last); every member (at most 200) with their newest link. Never a key, its hash, its scopes or a token. |
 
 Hang-up never whispers and never takes over. A call whose line this API process holds is ended here (after the log row); otherwise the instance that holds it is asked through the database (a hang-up command made by the staff member). Our own outgoing call that is still ringing is **not** cancelled by staff (the shop's route cancels it at the provider with the shop's own access): `409 call_not_here`. Signing out deletes the person's sign-in sessions, so they cannot refresh; an access token already issued stays valid until it expires (at most one hour).
+
+## More views of a business (staff console P2-A, 19 Dec 2026, migration 20261231998530; `ADMIN_ACTIONS`)
+`GET /businesses/{t}/more?access_id=`: read-only, owner or support, under the business access with a reason (none or expired: `403 access_required`); one read row the shop does **not** see per read. Closed words, ids, counts and dates only: never an e-mail address, a phone number, a person's name, a token, an endpoint or a message. Lists are newest first.
+
+| Group | Shape |
+|---|---|
+| `voices` | `{gender: "female"\|"male" (one switch for every language), languages: [code] (the business's languages), per_language: [{language, voice_id (null = that gender's default voice), gender}]}` (every language spoken or with a chosen voice) |
+| `pronunciations` | `{count, items: [{id, created_at, language (null = every language), source: "owner"\|"suggested", word}]}`: at most 50; `word` as the shop's own list shows it, **null** when it looks like a phone number or an address |
+| `jobs` | the database facts the AI Team jobs are computed from: `{outreach_rules: {active, paused, paused_reasons: {reason: n}}, campaigns: {status: n}, offers: {status: n}, tasks: {status: n}}` |
+| `employees` | `[{user_id, role, joined_at, active}]`: at most 200; `active` = the login exists and is neither deleted nor banned. No e-mail, no name |
+| `knowledge` | `{price_rows, catalogue_items, faq_answers, notes_lines, sell_list_rows}`: the shop's own readiness counts (`phone_assistant_knows`) plus the live sell list rows |
+| `imports` | `[{id, kind, status, rows, created_at}]`: the last 20; `kind` is `customers`, `stock`, `students` (file imports; `status` `previewed`, `completed` or `failed`), `leads_file`, `leads_paste`, `leads_vcard` (lead imports, one run per import) or `leads_csv` (the first lead import); the automatic Google Sheet and IndiaMART pulls are not imports |
+| `exports` | `[{id, status, created_at}]`: the last 20 exports of the business's data (`queued`, `running`, `ready`, `failed`, `expired`); a person's own export is not listed |
+| `marketing_consent` | `{granted, withdrawn, unknown}`: counts of the business's customers (erased customers not counted) |
+| `push` | `{subscriptions, last_at}`: the web-push devices of the business's members and the last push delivered (null: never) |
+| `live_takeover` | `{enabled, updated_at}`: the live take-over switch as the shop's settings read it (no row: off) |
