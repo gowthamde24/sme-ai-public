@@ -82,11 +82,18 @@ def flags_of(resource: dict[str, Any]) -> dict[str, str]:
 ALIASES = {"API_MIN_INSTANCES": "@minScale", "API_MAX_INSTANCES": "@maxScale"}   # the deploy script's names for the two instance limits
 
 
+def _same(name: str, a: str | None, b: str | None) -> bool:
+    """Equal settings. Cloud Run drops a minScale of 0 from the revision (19 Dec 2026), so a declared 0 and an empty or unset minScale are the same: no warm instance."""
+    if name == "@minScale":
+        return (a or "0") == (b or "0")
+    return a == b
+
+
 def differences(before: dict[str, str], after: dict[str, str], allow: set[str]) -> list[str]:
     allow = allow | {ALIASES[a] for a in allow if a in ALIASES}
     lines = []
     for name in sorted(set(before) | set(after)):
-        if before.get(name) != after.get(name) and name not in allow:
+        if not _same(name, before.get(name), after.get(name)) and name not in allow:
             lines.append(f"{name}: {before.get(name, '<unset>') or '<empty>'} -> {after.get(name, '<unset>') or '<empty>'}")
     return lines
 
