@@ -23,7 +23,7 @@ function Row({ label, state, tone, children, part }: { label: string; state: str
   );
 }
 
-export function BusinessControls({ c, owner, support = false, finance = false }: { c: Controls; owner: boolean; /** a support member: the people's "Sign out everywhere" (C1's PR-7); every other button stays the owner's */ support?: boolean; /** a finance member: "Cancel plan" (C1's PR-8); every other button stays the owner's */ finance?: boolean }) {
+export function BusinessControls({ c, owner, support = false, finance = false }: { c: Controls; owner: boolean; /** a support member: the people's "Sign out everywhere" (C1's PR-7); every other button stays the owner's / a support member: "Correct business details" (C1's PR-9); every other button stays the owner's */ support?: boolean; /** a finance member: "Cancel plan" (C1's PR-8); every other button stays the owner's */ finance?: boolean }) {
   const t = c.tenantId;
   const can = owner;
   // who may become the owner: a member who is not an owner already (C1's PR-8)
@@ -33,6 +33,7 @@ export function BusinessControls({ c, owner, support = false, finance = false }:
       <h2 className="sc-h2">{CTL.sectionTitle}</h2>
       <p className="sc-note">{owner ? CTL.sectionNote : CTL.ownerOnly}</p>
       {c.demo ? <p className="sc-note">{CTL.demo}</p> : null}
+      {(can || support) && !c.archived ? <p className="sc-back-row"><ControlButton label={CTL.profileFix} title={CTL.profileFix} intro={CTL.profileIntro} request={{ kind: "profile_fix", tenantId: t }} fields="profile" part="profile-fix" /></p> : null}
       <ul className="sc-rows">
         <Row label={CTL.billing} state={c.billingExempt ? CTL.billingExempt : CTL.billingNormal} tone={c.billingExempt ? "warn" : "ok"} part="billing">
           {can && !c.demo ? (

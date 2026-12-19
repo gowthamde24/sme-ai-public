@@ -2,7 +2,7 @@
 
 import { requireUser } from "@/lib/auth/session";
 import { staffConsole } from "@/lib/screens/flag";
-import { type ControlDone, type ControlRequest, DNC_PHONE, EARLY_STATUSES, INVITE_ROLES, REF, apiControl, sampleControl } from "@/lib/staff/controls";
+import { type ControlDone, type ControlRequest, DNC_PHONE, EARLY_STATUSES, INVITE_ROLES, REF, apiControl, checkPatch, sampleControl } from "@/lib/staff/controls";
 import { staffSource } from "@/lib/staff/load";
 import { PAUSE_KINDS } from "@/lib/staff/pausable";
 import { REASONS, wordsProblem } from "@/lib/staff/reasons";
@@ -87,6 +87,10 @@ export async function checkRequest(r: unknown): Promise<ControlRequest | null> {
         : null;
     case "staff_pause":
       return id(x.tenantId) && id(x.id) && PAUSE_KINDS.includes(x.what as never) ? { kind: x.kind, tenantId: x.tenantId, what: x.what as (typeof PAUSE_KINDS)[number], id: x.id } : null;
+    case "profile_fix": {
+      const patch = checkPatch(x.patch);
+      return id(x.tenantId) && patch ? { kind: x.kind, tenantId: x.tenantId, patch } : null;
+    }
     default:
       return null;
   }
