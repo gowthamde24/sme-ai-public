@@ -39,7 +39,9 @@ Errors: `403 forbidden` (role), `403 second_confirm_required`, `422 reason_requi
 people: [ { user_id, name, role, email_masked, two_step_on } ]    // at most 50
 ```
 
-Stays terminal-only: setting the `owner` staff row, creating a login (no key for it in the API), what new sign-ups get (`operator_set_new_tenant_plan`), the platform billing switches, and anything that edits payments or invoices (those have their own audited buttons).
+Stays terminal-only: setting the `owner` staff row, creating a login (no key for it in the API), the platform billing switches, and anything that edits payments or invoices (those have their own audited buttons).
+
+What new sign-ups get (19 Dec 2026, staff console P2-C, migration `20261231998550`): the plan a new workspace starts on is the settings row `signup.settings.new_tenant_plan` (the default of `public.tenants.plan` reads it). `GET /v1/admin/platform/signup-plan` (owner, support, finance) answers `{plan, offered}`; `POST` with `{plan, reason_code, reason_text, confirm: "PLAN"}` is the staff OWNER only, a fresh code, an existing offered plan only, one staff-log row. It never changes a price; `app.operator_set_new_tenant_plan` still works in the terminal and writes the same row.
 
 ## The analysis pages (`ADMIN_ANALYSIS`), numbers only
 Periods are India days, `from` and `to` inclusive, default the last 30 days, at most 366 days.
