@@ -81,7 +81,7 @@ begin
     raise exception 'already' using errcode = 'SM904';
   end if;
   v_out := app.pricing_cancel_as_staff(p_tenant_id, v_staff.user_id);
-  perform admin.log(v_staff.user_id, 'plan_cancel', p_tenant_id, null, p_reason_code, 'Plan cancelled at the end of the paid period, on the owner''s request (nothing refunded): ' || v_text, 'business', p_tenant_id::text, true);
+  perform admin.log(v_staff.user_id, 'plan_cancel', p_tenant_id, null, p_reason_code, left('Plan cancelled at the end of the paid period, on the owner''s request (nothing refunded): ' || v_text, 300), 'business', p_tenant_id::text, true);
   return v_out;
 end $$;
 
@@ -176,7 +176,7 @@ begin
   end if;
   v_out := app.deletion_cancel_as_staff(d.id, v_staff.user_id);
   perform admin.log(v_staff.user_id, 'deletion_cancel', p_tenant_id, null, p_reason_code,
-                    (case when d.kind = 'workspace' then 'Deletion of this workspace cancelled' else 'A member''s account deletion cancelled' end) || ', on the owner''s written request: ' || v_text, 'business', p_tenant_id::text, true);
+                    left((case when d.kind = 'workspace' then 'Deletion of this workspace cancelled' else 'A member''s account deletion cancelled' end) || ', on the owner''s written request: ' || v_text, 300), 'business', p_tenant_id::text, true);
   return v_out;
 end $$;
 
@@ -252,7 +252,7 @@ begin
   perform admin.act_confirm(p_confirm, v_masked);
   perform admin.second_confirm();
   v_out := app.remove_member_as_staff(p_tenant_id, p_user_id, case when p_reason_code = 'incident' then 'security_concern' else 'other' end, v_staff.user_id);
-  perform admin.log(v_staff.user_id, 'member_remove', p_tenant_id, null, p_reason_code, 'Removed a member (' || v_masked || '), on the owner''s request: ' || v_text, 'business', p_tenant_id::text, true);
+  perform admin.log(v_staff.user_id, 'member_remove', p_tenant_id, null, p_reason_code, left('Removed a member (' || v_masked || '), on the owner''s request: ' || v_text, 300), 'business', p_tenant_id::text, true);
   return v_out;
 end $$;
 
@@ -302,7 +302,7 @@ begin
     perform app.remove_member_as_staff(p_tenant_id, p_old_owner, 'other', v_staff.user_id);
   end if;
   perform admin.log(v_staff.user_id, 'owner_change', p_tenant_id, null, p_reason_code,
-                    'Owner changed after a verified ownership dispute' || case when p_remove_old then ' (the old owner was removed)' else ' (the old owner is now an admin)' end || ': ' || v_text,
+                    left('Owner changed after a verified ownership dispute' || case when p_remove_old then ' (the old owner was removed)' else ' (the old owner is now an admin)' end || ': ' || v_text, 300),
                     'business', p_tenant_id::text, true);
   return jsonb_build_object('new_owner', p_new_owner, 'old_owner', p_old_owner, 'old_owner_now', case when p_remove_old then 'removed' else 'admin' end);
 end $$;
