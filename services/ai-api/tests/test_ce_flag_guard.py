@@ -38,3 +38,11 @@ def test_a_setting_that_appears_or_disappears_and_the_instance_limits_are_change
     found = guard.differences(before, after, set())
     assert "A: 1 -> <unset>" in found and "B: <unset> -> 1" in found and "@minScale: 1 -> 0" in found
     assert guard.differences(before, after, {"A", "B", "API_MIN_INSTANCES"}) == []
+
+
+def test_a_declared_zero_min_scale_and_an_empty_one_are_the_same() -> None:
+    # 19 Dec 2026: Cloud Run drops a minScale of 0, so staging's declared 0 against its serving revision's empty value stopped every deploy
+    assert guard.differences({"@minScale": "0"}, {"@minScale": ""}, set()) == []
+    assert guard.differences({"@minScale": ""}, {}, set()) == []
+    assert guard.differences({"@minScale": "0"}, {"@minScale": "1"}, set()) == ["@minScale: 0 -> 1"]
+    assert guard.differences({"@maxScale": "0"}, {"@maxScale": ""}, set()) == ["@maxScale: 0 -> <empty>"]
