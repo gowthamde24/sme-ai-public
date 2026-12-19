@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth/session";
 import { staffConsole } from "@/lib/screens/flag";
 import { type ControlDone, type ControlRequest, DNC_PHONE, EARLY_STATUSES, INVITE_ROLES, REF, apiControl, sampleControl } from "@/lib/staff/controls";
 import { staffSource } from "@/lib/staff/load";
+import { PAUSE_KINDS } from "@/lib/staff/pausable";
 import { REASONS, wordsProblem } from "@/lib/staff/reasons";
 import { type Failure, attempt } from "@/lib/staff/source";
 import { businessById } from "@/lib/staff/staff-fixtures";
@@ -84,6 +85,8 @@ export async function checkRequest(r: unknown): Promise<ControlRequest | null> {
       return id(x.tenantId) && id(x.newOwner) && id(x.oldOwner) && x.newOwner !== x.oldOwner && typeof x.removeOld === "boolean" && typeof x.confirmWord === "string" && x.confirmWord.length <= 20
         ? { kind: x.kind, tenantId: x.tenantId, newOwner: x.newOwner, oldOwner: x.oldOwner, removeOld: x.removeOld, confirmWord: x.confirmWord }
         : null;
+    case "staff_pause":
+      return id(x.tenantId) && id(x.id) && PAUSE_KINDS.includes(x.what as never) ? { kind: x.kind, tenantId: x.tenantId, what: x.what as (typeof PAUSE_KINDS)[number], id: x.id } : null;
     default:
       return null;
   }

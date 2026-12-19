@@ -19,6 +19,8 @@ import { parseBusinessSettings, readSettingsJson } from "@/lib/staff/business-se
 import { BusinessSettings } from "@/components/v2/app/staff/BusinessSettings";
 import { AccessItemsCard } from "@/components/v2/app/staff/AccessItemsCard";
 import { readAccessItems } from "@/lib/staff/access-items";
+import { PausableCard } from "@/components/v2/app/staff/PausableCard";
+import { readPausable } from "@/lib/staff/pausable";
 import { MissingCard } from "@/components/v2/app/staff/MissingCard";
 import { readNotes } from "@/lib/staff/ops-source";
 import { loadStaff, staffSource } from "@/lib/staff/load";
@@ -61,9 +63,9 @@ export default async function SupportViewPage({ params, searchParams }: PageProp
   // the whole business (C1's business views, ADMIN_ACTIONS): each part drawn only when its read answered
   const marker = pageMarker(query, "before_key");
   // + every setting of the business in ONE read (staff console P0, C1's #1572 + #1574 + PR-5; 18 Dec 2026): the Settings card and the number tools are both drawn from it, so a look writes one read row
-  const [controls, p360, diag, tl, notes, settingsJson, accessItems] = staffRole
-    ? await Promise.all([readControls(tenantId, role), readProfile360(role, tenantId, accessId), readDiagnosis(role, tenantId, accessId), readTimeline(role, tenantId, accessId, marker), readNotes(role, tenantId), readSettingsJson(role, tenantId, accessId), readAccessItems(role, tenantId, accessId)])
-    : [null, null, null, null, null, null, null];
+  const [controls, p360, diag, tl, notes, settingsJson, accessItems, pausable] = staffRole
+    ? await Promise.all([readControls(tenantId, role), readProfile360(role, tenantId, accessId), readDiagnosis(role, tenantId, accessId), readTimeline(role, tenantId, accessId, marker), readNotes(role, tenantId), readSettingsJson(role, tenantId, accessId), readAccessItems(role, tenantId, accessId), readPausable(role, tenantId, accessId)])
+    : [null, null, null, null, null, null, null, null];
   const settings = settingsJson ? (settingsJson.ok ? { ok: true as const, data: parseBusinessSettings(settingsJson.data) } : settingsJson) : null;
   const numberTools = settingsJson?.ok ? parseNumberTools(settingsJson.data) : null;
   const mockRole = new URLSearchParams(keep.replace(/^\?/, "")).get("role");
@@ -84,6 +86,8 @@ export default async function SupportViewPage({ params, searchParams }: PageProp
       {staffRole ? <DncAddCard tenantId={tenantId} /> : null}
       {/* API keys and calendar links (C1's PR-7; owner and support see, the Owner revokes); a server without the read (404) shows nothing */}
       {accessItems ? (accessItems.ok ? <AccessItemsCard items={accessItems.data} tenantId={tenantId} owner={role === "owner"} /> : accessItems.failure === "not_found" ? null : <MissingCard got={accessItems} title={CTL.accessTitle} />) : null}
+      {/* pause what floods (C1's PR-6; owner and support); a server without the read (404) shows nothing */}
+      {pausable ? (pausable.ok ? <PausableCard p={pausable.data} tenantId={tenantId} can={staffRole} /> : pausable.failure === "not_found" ? null : <MissingCard got={pausable} title="Pause what floods" />) : null}
       {controls?.ok ? <BusinessControls c={controls.data} owner={role === "owner"} support={role === "support"} finance={role === "finance"} /> : controls && !controls.ok && controls.failure === "not_found" ? <p className="sc-note" data-part="controls-off">{CTL.notOnTitle}.</p> : null}
     </>
   );
