@@ -75,43 +75,43 @@ select is(has_function_privilege('anon', 'public.admin_pause(uuid, text, uuid, t
 
 -- B. every kind pauses (support and the staff owner), exactly as the shop's own pause does
 select is((pg_temp.p('s_support', 'lead_source', 'src1')::jsonb ->> 'paused'), 'true', 'B1: a lead source');
-select unlike(pg_temp.shop(format($q$select public.lead_source_set_status(%L, %L, 'paused')::text$q$, tests.tid('a'), tests.rid('src2'))), 'ERR:%', 'the shop pauses its own twin row (1)');
+select unalike(pg_temp.shop(format($q$select public.lead_source_set_status(%L, %L, 'paused')::text$q$, tests.tid('a'), tests.rid('src2'))), 'ERR:%', 'the shop pauses its own twin row (1)');
 select is((select array_agg(status order by id) from public.lead_sources where id in (tests.rid('src1'), tests.rid('src2'))), array['paused', 'paused'], 'B1b: ...the same status as the shop''s own pause');
 
 select is((pg_temp.p('s_support', 'sheet_link', 'sl1')::jsonb ->> 'kind'), 'sheet_link', 'B2: a Google Sheet link');
-select unlike(pg_temp.shop(format($q$select public.lead_sheet_link_action(%L, %L, 'pause')::text$q$, tests.tid('a'), tests.rid('sl2'))), 'ERR:%', 'the shop pauses its own twin row (2)');
+select unalike(pg_temp.shop(format($q$select public.lead_sheet_link_action(%L, %L, 'pause')::text$q$, tests.tid('a'), tests.rid('sl2'))), 'ERR:%', 'the shop pauses its own twin row (2)');
 select is((select array_agg(status order by id) from public.lead_sheet_links where id in (tests.rid('sl1'), tests.rid('sl2'))), array['paused', 'paused'], 'B2b: ...the same as the shop''s own pause');
 
 select is((pg_temp.p('s_owner', 'crm_push', 'crm1')::jsonb ->> 'paused'), 'true', 'B3: the leads sent to a CRM (the connection named by its id)');
-select unlike(pg_temp.shop(format($q$select public.crm_connection_update(%L, 'kylas', null, null, false)::text$q$, tests.tid('a'))), 'ERR:%', 'the shop pauses its own twin row (3)');
+select unalike(pg_temp.shop(format($q$select public.crm_connection_update(%L, 'kylas', null, null, false)::text$q$, tests.tid('a'))), 'ERR:%', 'the shop pauses its own twin row (3)');
 select is((select array_agg(active::text || ':' || (failing_since is null)::text order by id) from public.crm_connections where id in (tests.rid('crm1'), tests.rid('crm2'))),
           array['false:true', 'false:true'], 'B3b: ...the same as the shop''s own switch-off');
 
 select is((pg_temp.p('s_support', 'webhook', 'wh1')::jsonb ->> 'paused'), 'true', 'B4: a webhook');
-select unlike(pg_temp.shop(format($q$select public.webhook_endpoint_update(%L, %L, p_active => false)::text$q$, tests.tid('a'), tests.rid('wh2'))), 'ERR:%', 'the shop pauses its own twin row (4)');
+select unalike(pg_temp.shop(format($q$select public.webhook_endpoint_update(%L, %L, p_active => false)::text$q$, tests.tid('a'), tests.rid('wh2'))), 'ERR:%', 'the shop pauses its own twin row (4)');
 select is((select array_agg(active order by id) from public.webhook_endpoints where id in (tests.rid('wh1'), tests.rid('wh2'))), array[false, false], 'B4b: ...the same as the shop''s own switch-off');
 
 select is((pg_temp.p('s_support', 'campaign', 'cmp1')::jsonb ->> 'paused'), 'true', 'B5: a running campaign');
-select unlike(pg_temp.shop(format($q$select public.campaign_set_state(%L, %L, 'pause')::text$q$, tests.tid('a'), tests.rid('cmp2'))), 'ERR:%', 'the shop pauses its own twin row (5)');
+select unalike(pg_temp.shop(format($q$select public.campaign_set_state(%L, %L, 'pause')::text$q$, tests.tid('a'), tests.rid('cmp2'))), 'ERR:%', 'the shop pauses its own twin row (5)');
 select is((select array_agg(status || ':' || (paused_at is not null)::text order by id) from public.campaigns where id in (tests.rid('cmp1'), tests.rid('cmp2'))),
           array['paused:true', 'paused:true'], 'B5b: ...the same as the shop''s own pause');
 select is((select count(*) from public.audit_events where entity_id = tests.rid('cmp1') and action = 'campaign.pause' and new_values ->> 'status' = 'paused'), 1::bigint,
           'B5c: the shop''s audit row, like its own pause writes');
 
 select is((pg_temp.p('s_support', 'outreach_batch', 'ob1')::jsonb ->> 'paused'), 'true', 'B6: a calling list');
-select unlike(pg_temp.shop(format($q$select public.outreach_batch_state(%L, %L, 'pause')::text$q$, tests.tid('a'), tests.rid('ob2'))), 'ERR:%', 'the shop pauses its own twin row (6)');
+select unalike(pg_temp.shop(format($q$select public.outreach_batch_state(%L, %L, 'pause')::text$q$, tests.tid('a'), tests.rid('ob2'))), 'ERR:%', 'the shop pauses its own twin row (6)');
 select is((select array_agg(status || ':' || paused_reason || ':' || (paused_at is not null)::text order by id) from public.outreach_batches where id in (tests.rid('ob1'), tests.rid('ob2'))),
           (select array_agg(case id when tests.rid('ob1') then 'paused:staff:true' else 'paused:owner:true' end order by id) from public.outreach_batches where id in (tests.rid('ob1'), tests.rid('ob2'))),
           'B6b: ...the same as the shop''s own pause, with the word staff');
 
 select is((pg_temp.p('s_support', 'outreach_rule', 'or1')::jsonb ->> 'paused'), 'true', 'B7: a standing rule');
-select unlike(pg_temp.shop(format($q$select public.outreach_rule_state(%L, %L, 'pause')::text$q$, tests.tid('a'), tests.rid('or2'))), 'ERR:%', 'the shop pauses its own twin row (7)');
+select unalike(pg_temp.shop(format($q$select public.outreach_rule_state(%L, %L, 'pause')::text$q$, tests.tid('a'), tests.rid('or2'))), 'ERR:%', 'the shop pauses its own twin row (7)');
 select is((select array_agg(active::text || ':' || paused_reason || ':' || (paused_at is not null)::text order by id) from public.outreach_rules where id in (tests.rid('or1'), tests.rid('or2'))),
           (select array_agg(case id when tests.rid('or1') then 'false:staff:true' else 'false:owner:true' end order by id) from public.outreach_rules where id in (tests.rid('or1'), tests.rid('or2'))),
           'B7b: ...the same as the shop''s own pause, with the word staff');
 
 select is((pg_temp.p('s_support', 'task', 'tk1')::jsonb ->> 'paused'), 'true', 'B8: a plan');
-select unlike(pg_temp.shop(format($q$select public.task_set_state(%L, %L, 'pause')::text$q$, tests.tid('a'), tests.rid('tk2'))), 'ERR:%', 'the shop pauses its own twin row (8)');
+select unalike(pg_temp.shop(format($q$select public.task_set_state(%L, %L, 'pause')::text$q$, tests.tid('a'), tests.rid('tk2'))), 'ERR:%', 'the shop pauses its own twin row (8)');
 select is((select array_agg(status || ':' || pause_reason order by id) from public.tasks where id in (tests.rid('tk1'), tests.rid('tk2'))),
           (select array_agg(case id when tests.rid('tk1') then 'paused:staff' else 'paused:owner' end order by id) from public.tasks where id in (tests.rid('tk1'), tests.rid('tk2'))),
           'B8b: ...the same as the shop''s own pause, with the word staff');
@@ -138,13 +138,13 @@ select is(pg_temp.p('s_support', 'outreach_rule', 'or1'), 'ERR:22023', 'D9: a ru
 select is(pg_temp.logs(), 8::bigint, 'D10: no staff-log row for a refusal');
 
 -- E. the shop resumes a staff pause with its own button
-select unlike(pg_temp.shop(format($q$select public.lead_source_set_status(%L, %L, 'active')::text$q$, tests.tid('a'), tests.rid('src1'))), 'ERR:%', 'E1: the shop resumes the lead source');
+select unalike(pg_temp.shop(format($q$select public.lead_source_set_status(%L, %L, 'active')::text$q$, tests.tid('a'), tests.rid('src1'))), 'ERR:%', 'E1: the shop resumes the lead source');
 select is((select status from public.lead_sources where id = tests.rid('src1')), 'active', 'E1b: ...and it is on');
-select unlike(pg_temp.shop(format($q$select public.task_set_state(%L, %L, 'resume')::text$q$, tests.tid('a'), tests.rid('tk1'))), 'ERR:%', 'E2: the shop resumes the plan');
+select unalike(pg_temp.shop(format($q$select public.task_set_state(%L, %L, 'resume')::text$q$, tests.tid('a'), tests.rid('tk1'))), 'ERR:%', 'E2: the shop resumes the plan');
 select is((select status || ':' || coalesce(pause_reason, '-') from public.tasks where id = tests.rid('tk1')), 'running:-', 'E2b: ...and its pause word is gone');
-select unlike(pg_temp.shop(format($q$select public.outreach_batch_state(%L, %L, 'resume')::text$q$, tests.tid('a'), tests.rid('ob1'))), 'ERR:%', 'E3: the shop resumes the calling list');
+select unalike(pg_temp.shop(format($q$select public.outreach_batch_state(%L, %L, 'resume')::text$q$, tests.tid('a'), tests.rid('ob1'))), 'ERR:%', 'E3: the shop resumes the calling list');
 select is((select status || ':' || coalesce(paused_reason, '-') from public.outreach_batches where id = tests.rid('ob1')), 'running:-', 'E3b: ...and it is running again');
-select unlike(pg_temp.shop(format($q$select public.outreach_rule_state(%L, %L, 'resume')::text$q$, tests.tid('a'), tests.rid('or1'))), 'ERR:%', 'E4: the shop resumes the rule');
+select unalike(pg_temp.shop(format($q$select public.outreach_rule_state(%L, %L, 'resume')::text$q$, tests.tid('a'), tests.rid('or1'))), 'ERR:%', 'E4: the shop resumes the rule');
 select is((select active from public.outreach_rules where id = tests.rid('or1')), true, 'E4b: ...and it is on');
 
 -- F. the pause words: `staff` is allowed, the coupled CHECKs still hold
