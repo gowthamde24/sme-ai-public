@@ -61,8 +61,8 @@
   "kn": "ಅರ್ಲಿ ಆಕ್ಸೆಸ್‌ನಲ್ಲಿ ಉಚಿತ. ಪೇ ಪರ್ ಯೂಸ್: ನಿಮಿಷಕ್ಕೆ {minute} ಕ್ರೆಡಿಟ್, ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ನಂಬರ್‌ಗೆ ತಿಂಗಳಿಗೆ {number} ಕ್ರೆಡಿಟ್, ಜಿಎಸ್‌ಟಿ ಪ್ರತ್ಯೇಕ.",
   "status": {
    "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "pub.price.title": {
@@ -72,8 +72,8 @@
   "kn": "ಸರಳ ಬೆಲೆ",
   "status": {
    "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "pub.price.sub": {
@@ -83,8 +83,8 @@
   "kn": "ಪೇ ಪರ್ ಯೂಸ್. ಪೇಮೆಂಟ್ಸ್ ಇನ್ನೂ ಶುರುವಾಗಿಲ್ಲ.",
   "status": {
    "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "pub.price.early": {
@@ -127,8 +127,8 @@
   "kn": "ತಿಂಗಳ ಶುಲ್ಕ ಇಲ್ಲ",
   "status": {
    "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "pub.price.l.permin": {
@@ -358,8 +358,8 @@
   "kn": "ಪೇಮೆಂಟ್ಸ್ ತೆರೆದಾಗ ಕ್ರೆಡಿಟ್ ಸೇರಿಸಿ, ಬಳಸಿದಷ್ಟಕ್ಕೆ ಮಾತ್ರ ಹಣ ಕೊಡುತ್ತೀರಿ.",
   "status": {
    "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "pub.price.faq.2.q": {
@@ -380,8 +380,8 @@
   "kn": "ಹೌದು. ಯಾವಾಗ ಬೇಕಾದರೂ ನಿಲ್ಲಿಸಬಹುದು.",
   "status": {
    "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "pub.price.faq.3.q": {
@@ -1051,8 +1051,8 @@
   "kn": "ಅಥವಾ “ನಮ್ಮೊಂದಿಗೆ ಮಾತಾಡಿ” ಪೇಜ್ ಮೂಲಕ ನಮ್ಮನ್ನು ಸಂಪರ್ಕಿಸಿ.",
   "status": {
    "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "pub.help.contact.3": {
@@ -1469,8 +1469,8 @@
   "kn": "ಪೇಮೆಂಟ್ಸ್‌ಗೆ ರಿಫಂಡ್ ಇಲ್ಲ. ತಪ್ಪಾದರೆ ಹೇಗೆ ಸರಿಮಾಡುತ್ತೇವೆ, ಹೇಗೆ ಕೇಳಬೇಕು.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "pub.refund.title": {
@@ -1491,8 +1491,8 @@
   "kn": "ಪೇಮೆಂಟ್ಸ್‌ಗೆ ರಿಫಂಡ್ ಇಲ್ಲ: ಟಾಪ್-ಅಪ್ಸ್ ಮತ್ತು ನಿಮ್ಮ ವಾಲೆಟ್‌ನ ಕ್ರೆಡಿಟ್ಸ್ ವಾಪಸ್ ಕೊಡುವುದಿಲ್ಲ.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "pub.refund.noexpiry": {
@@ -1513,8 +1513,8 @@
   "kn": "ತಪ್ಪಾದಾಗ ಮಾತ್ರ ಸರಿಮಾಡುತ್ತೇವೆ, ನೀವು ಪೇ ಮಾಡಿದ ರೀತಿಗೇ ರಿಫಂಡ್ ಮಾಡಿ ಅಥವಾ ಕ್ರೆಡಿಟ್ಸ್ ಸೇರಿಸಿ:",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "pub.refund.when.1": {
@@ -1524,8 +1524,8 @@
   "kn": "ಒಂದೇ ಟಾಪ್-ಅಪ್‌ಗೆ ನಿಮಗೆ ಎರಡು ಬಾರಿ ಚಾರ್ಜ್ ಆಗಿದ್ದರೆ,",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "pub.refund.when.2": {
@@ -1535,8 +1535,8 @@
   "kn": "ಪೇಮೆಂಟ್ ಕಡಿತವಾದರೂ ಕ್ರೆಡಿಟ್ಸ್ ಸೇರದಿದ್ದರೆ, ಅಥವಾ",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "pub.refund.when.3": {
@@ -1546,8 +1546,8 @@
   "kn": "ನಾವು ನಿಮಗೆ ತಪ್ಪಾಗಿ ಚಾರ್ಜ್ ಮಾಡಿದ್ದರೆ.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "pub.refund.end": {
@@ -1557,8 +1557,8 @@
   "kn": "ಕೇಳಲು, ಆ್ಯಪ್‌ನಲ್ಲಿ ಸಹಾಯ ದಿಂದ ಅಥವಾ {mail} ಗೆ ಬರೆಯಿರಿ, ಪೇಮೆಂಟ್ ರೆಫರೆನ್ಸ್ ಅಥವಾ ಇನ್ವಾಯ್ಸ್ ನಂಬರ್ ಜೊತೆ.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "pub.refund.rights": {
@@ -2129,8 +2129,8 @@
   "kn": "ಕ್ರೆಡಿಟ್ ಅಂದರೆ ಏನು?",
   "status": {
    "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "pub.price.faq.4.a": {
@@ -2140,8 +2140,8 @@
   "kn": "1 ಕ್ರೆಡಿಟ್ = ₹1. ನೀವು ಸೇರಿಸಿದ ಕ್ರೆಡಿಟ್‌ನ ಅವಧಿ ಎಂದಿಗೂ ಮುಗಿಯುವುದಿಲ್ಲ.",
   "status": {
    "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "pub.price.faq.5.q": {
@@ -2151,8 +2151,8 @@
   "kn": "ಒಂದಕ್ಕಿಂತ ಹೆಚ್ಚು ನಂಬರ್ ಪಡೆಯಬಹುದೇ?",
   "status": {
    "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "pub.price.faq.5.a": {
@@ -2162,8 +2162,8 @@
   "kn": "ಹೌದು. ಪ್ರತಿ ಹೆಚ್ಚುವರಿ ನಂಬರ್‌ಗೆ ತಿಂಗಳಿಗೆ {number} ಕ್ರೆಡಿಟ್.",
   "status": {
    "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "post.pub.c.start": {
@@ -2228,8 +2228,8 @@
   "kn": "ಪೇ ಪರ್ ಯೂಸ್. ನಿಮ್ಮ ಈಮೇಲ್‌ನಿಂದ ಸೈನ್ ಅಪ್ ಮಾಡಿ 30 ಕ್ರೆಡಿಟ್ಸ್‌ನೊಂದಿಗೆ ಉಚಿತವಾಗಿ ಶುರು ಮಾಡಿ, ನಂತರ ಕ್ರೆಡಿಟ್ಸ್ ಸೇರಿಸಿ ಬಳಸಿದಷ್ಟಕ್ಕೆ ಮಾತ್ರ ಪೇ ಮಾಡಿ.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "post.pub.price.faq.1.a": {
@@ -2261,8 +2261,8 @@
   "kn": "ಬಳಸಿದಷ್ಟಕ್ಕೆ ಮಾತ್ರ ಪೇ ಮಾಡಿ. ಬೆಲೆಗಳು ಜಿಎಸ್‌ಟಿ ಇಲ್ಲದೆ; ಕ್ರೆಡಿಟ್ಸ್ ಖರೀದಿಸುವಾಗ ಜಿಎಸ್‌ಟಿ ಸೇರುತ್ತದೆ.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "pub.price.faq.1l.q": {
@@ -2272,8 +2272,8 @@
   "kn": "ಹೇಗೆ ಪೇ ಮಾಡುವುದು?",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "pub.price.faq.1l.a": {
@@ -2283,8 +2283,8 @@
   "kn": "ನೀವು ₹100 ರಿಂದ ಕ್ರೆಡಿಟ್ಸ್ ಸೇರಿಸುತ್ತೀರಿ, ಕಾಲ್ಸ್ ಮತ್ತು ನಿಮ್ಮ ನಂಬರ್ ಬಾಡಿಗೆ ಅವುಗಳಿಂದಲೇ ಕಡಿತವಾಗುತ್ತದೆ. ಕ್ರೆಡಿಟ್ಸ್ ಖರೀದಿಸುವಾಗ ಜಿಎಸ್‌ಟಿ ಸೇರುತ್ತದೆ, ನೀವು ಸೇರಿಸಿದ ಕ್ರೆಡಿಟ್ಸ್‌ನ ಅವಧಿ ಎಂದಿಗೂ ಮುಗಿಯುವುದಿಲ್ಲ.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "pub.refund.used": {
@@ -2294,8 +2294,8 @@
   "kn": "ಬಳಸಿದ ಕ್ರೆಡಿಟ್ಸ್ (ಕಾಲ್ಸ್, ನಂಬರ್ಸ್ ಅಥವಾ ಮೆಸೇಜಸ್‌ಗೆ) ಎಂದೂ ವಾಪಸ್ ಕೊಡುವುದಿಲ್ಲ, ಫ್ರೀ ಸ್ಟಾರ್ಟ್ ಅಥವಾ ಪ್ರೋಮೋ ಕ್ರೆಡಿಟ್ಸ್‌ಗೆ ಎಂದೂ ರಿಫಂಡ್ ಇಲ್ಲ.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "pub.refund.close": {
@@ -2305,8 +2305,8 @@
   "kn": "ಅಕೌಂಟ್ ಮುಚ್ಚಿದಾಗ ಉಳಿದ ಕ್ರೆಡಿಟ್ಸ್ ವಾಪಸ್ ಕೊಡುವುದಿಲ್ಲ.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "pub.refund.check": {
@@ -2316,8 +2316,8 @@
   "kn": "ಪ್ರತಿ ಕೇಸ್ ಅನ್ನು ಪೇಮೆಂಟ್ ರೆಕಾರ್ಡ್ ಜೊತೆ ಚೆಕ್ ಮಾಡುತ್ತೇವೆ.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "pub.refund.bank": {
@@ -2327,8 +2327,8 @@
   "kn": "ರಿಫಂಡ್ ನೀವು ಪೇ ಮಾಡಿದ ರೀತಿಗೆ ಬ್ಯಾಂಕ್ ಅನುಮತಿಸುವಷ್ಟು ಬೇಗ ತಲುಪುತ್ತದೆ, ಸಾಮಾನ್ಯವಾಗಿ 5 ರಿಂದ 7 ಕೆಲಸದ ದಿನಗಳಲ್ಲಿ.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "post.pub.help.sources.d": {
@@ -2338,8 +2338,8 @@
   "kn": "ವೆಬ್‌ಸೈಟ್ ಫಾರ್ಮ್ಸ್ ಮತ್ತು ಫೈಲ್ಸ್. ಫೇಸ್‌ಬುಕ್ ಮತ್ತು ಇನ್‌ಸ್ಟಾಗ್ರಾಮ್ ಲೀಡ್ ಆ್ಯಡ್ಸ್ ಕನೆಕ್ಟ್ ಮಾಡಲು ನಮ್ಮ ಟೀಮ್ ಸಹಾಯ ಮಾಡುತ್ತದೆ.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "post.pub.help.billing.2": {
@@ -2349,8 +2349,8 @@
   "kn": "ಬಿಲ್ಲಿಂಗ್‌ನಲ್ಲಿ ₹100 ರಿಂದ ಕ್ರೆಡಿಟ್ಸ್ ಸೇರಿಸುತ್ತೀರಿ. ಕಾಲ್ಸ್ ನಿಮಿಷದ ಲೆಕ್ಕದಲ್ಲಿ ಕ್ರೆಡಿಟ್ಸ್ ಬಳಸುತ್ತವೆ, ಪ್ರತಿ ಕಾಲ್‌ಗೆ ಎಷ್ಟಾಯಿತು ಎಂದು ಬಿಲ್ಲಿಂಗ್‌ನಲ್ಲಿ ಕಾಣುತ್ತದೆ.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "post.pub.help.billing.3": {
@@ -2360,8 +2360,8 @@
   "kn": "ಇನ್‌ವಾಯ್ಸಸ್ ಬಿಲ್ಲಿಂಗ್‌ನಲ್ಲಿವೆ. ಬೆಲೆಗಳು ಜಿಎಸ್‌ಟಿ ಇಲ್ಲದೆ; ನಿಮ್ಮ ಇನ್‌ವಾಯ್ಸ್‌ನಲ್ಲಿ ಜಿಎಸ್‌ಟಿ ಸೇರುತ್ತದೆ.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  }
 }

@@ -126,3 +126,14 @@ def test_the_readiness_line_says_what_the_phone_assistant_can_answer_with_and_th
     assert done["ready"] is True and done["missing"] == [] and done["message"] is None
     empty, _ = world(knows={"price_rows": 0, "catalogue_items": 0, "faq_answers": 0, "notes_lines": 0, "has_hours": False})
     assert empty.get(f"{URL}/phone-knows", headers=auth("a_owner")).json()["missing"] == ["price_list", "catalogue", "answers"]
+
+
+def test_priced_items_already_tell_what_you_sell() -> None:
+    """19 Dec 2026 (C2's finding on Stack19 practice: 2 price rows, 0 catalogue items, the page said "Add what you sell"): the catalogue is missing only when there are no prices either."""
+    from app.assistant_status.service import knows_of
+    prices_only = knows_of({"price_rows": 2, "catalogue_items": 0, "faq_answers": 1, "notes_lines": 0})
+    assert prices_only.missing == [] and prices_only.ready is True
+    catalogue_only = knows_of({"price_rows": 0, "catalogue_items": 3, "faq_answers": 1, "notes_lines": 0})
+    assert catalogue_only.missing == ["price_list"] and catalogue_only.ready is False
+    nothing = knows_of({"price_rows": 0, "catalogue_items": 0, "faq_answers": 0, "notes_lines": 0})
+    assert nothing.missing == ["price_list", "catalogue", "answers"]

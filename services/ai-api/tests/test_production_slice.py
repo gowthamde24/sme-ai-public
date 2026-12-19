@@ -247,9 +247,31 @@ def test_the_declared_finisher_lines_are_what_the_numbers_switch_passes(tmp_path
     for name in ("PICKER_CLIENT_ID", "PICKER_BOT_ID"):
         assert declared[name] == api[name] and f"{name}={declared[name]}" in line, name
     assert declared["VOICELINK_WS_TOKEN"] == "secret:sme-voicelink-ws-token:latest" and "VOICELINK_WS_TOKEN=sme-voicelink-ws-token:latest" in line
-    assert "VOICELINK_RENEWALS" not in declared and "VOICELINK_CHANNEL_BUY" not in declared
+    assert declared.get("VOICELINK_RENEWALS") == "alert" and "VOICELINK_CHANNEL_BUY" not in declared
 
 
 def test_the_declared_live_mode_is_refused_without_the_owners_go_live_word(tmp_path: Path) -> None:
     done = run(tmp_path, "deploy", "api", PROD_SCHEDULER_EMAIL="scheduler@example.test")
     assert done.returncode != 0 and "PROD_LIVE_OK" in done.stderr
+
+
+def test_the_outreach_dialer_switch_needs_the_owners_outbound_word(tmp_path: Path) -> None:
+    """19 Dec 2026 (RC-OUT1): the worker places real speed-to-lead calls only with PROD_WORKER_OUTREACH=1 AND PROD_OUTBOUND_OK=yes; without them OUTREACH_DIALER stays empty."""
+    off = worker_line(run(tmp_path, "deploy", "worker"))
+    assert "OUTREACH_DIALER=," in off and "OUTREACH_DIALER=voicelink" not in off and "OUTREACH_API_URL" not in off
+    refused = run(tmp_path, "deploy", "worker", PROD_WORKER_OUTREACH="1")
+    assert refused.returncode != 0 and "PROD_OUTBOUND_OK=yes" in refused.stdout + refused.stderr and "gcloud run jobs deploy" not in refused.stdout
+    on = worker_line(run(tmp_path, "deploy", "worker", PROD_WORKER_OUTREACH="1", PROD_OUTBOUND_OK="yes"))
+    assert "OUTREACH_DIALER=voicelink" in on and "OUTREACH_DIALER=," not in on
+    assert "OUTREACH_API_URL=https://sme-api-" in on and "OUTREACH_CALLS_PER_RUN=5" in on
+    assert "OUTREACH_CALLS_PER_RUN=1" in worker_line(run(tmp_path, "deploy", "worker", PROD_WORKER_OUTREACH="1", PROD_OUTBOUND_OK="yes", PROD_OUTREACH_CALLS_PER_RUN="1"))
+    bad = run(tmp_path, "deploy", "worker", PROD_WORKER_OUTREACH="1", PROD_OUTBOUND_OK="yes", PROD_OUTREACH_CALLS_PER_RUN="lots")
+    assert bad.returncode != 0
+
+
+def test_the_api_side_of_real_outbound_is_guarded_by_the_same_word() -> None:
+    """The declared API file may turn on OUTBOUND_REAL / OUTREACH_DIAL_ROUTE only with PROD_OUTBOUND_OK=yes (a routine code release can never switch real outbound on)."""
+    script = (ROOT / "deploy" / "production.sh").read_text()
+    assert "grep -qE '^(OUTBOUND_REAL|OUTREACH_DIAL_ROUTE)=true'" in script and '"${PROD_OUTBOUND_OK:-}" != yes' in script
+    declared = (ROOT / "deploy" / "settings" / "production" / "api.env").read_text()
+    assert "\nOUTBOUND_REAL=true" not in declared and "\nOUTREACH_DIAL_ROUTE=true" not in declared, "real outbound is not declared until RC-OUT1 runs"

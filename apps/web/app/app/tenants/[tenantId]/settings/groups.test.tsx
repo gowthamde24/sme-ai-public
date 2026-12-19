@@ -25,7 +25,7 @@ vi.mock("@/lib/api/how-speaks", () => ({ getHowSpeaks: (...a: unknown[]) => h.sp
 vi.mock("@/lib/api/orders", () => ({ fetchMembers: (...a: unknown[]) => h.members(...a) }));
 vi.mock("@/lib/packs/read", () => ({ readPackCached: (...a: unknown[]) => h.pack(...a) }));
 vi.mock("@/lib/api/workspace", () => ({ getWorkspaceProfile: (...a: unknown[]) => h.profile(...a) }));
-vi.mock("@/lib/assistant/source", () => ({ readAssistantName: (...a: unknown[]) => h.name(...a) }));
+vi.mock("@/lib/assistant/source", () => ({ readAssistantName: (...a: unknown[]) => h.name(...a), readAssistantNameForEdit: async (...a: unknown[]) => ({ name: await h.name(...a) }) }));
 vi.mock("@/lib/voice-picker/source", () => ({ readVoicePicker: (...a: unknown[]) => h.picker(...a) }));
 vi.mock("@/lib/auto-reply/source", () => ({ readAutoReply: (...a: unknown[]) => h.auto(...a) }));
 vi.mock("../assistant-actions", () => ({ renameAssistantAction: vi.fn() }));

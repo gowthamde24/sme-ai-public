@@ -186,7 +186,7 @@ export function TodayView({ v6 = null, v5 = false, hero = null, plan = null, chi
             }
             results={
               <ResultsBox>
-                <ResultsCard stages={v6.results.stages} costs={v6.results.costs} t={t} />
+                <ResultsCard stages={v6.results.stages} costs={v6.results.costs} unread={v6.results.unread === true} t={t} />
               </ResultsBox>
             }
           />

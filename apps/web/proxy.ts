@@ -106,9 +106,11 @@ export async function proxy(request: NextRequest) {
   // the staff console (STAFF_CONSOLE, owner 13 Nov 2026): /staff and below need a signed-in session like /app; with the flag off the area is a plain 404 (no sign-in redirect that would show it exists)
   const staffPath = plainPath(pathname); // an encoded /staff (/%73taff) is still the staff area
   const staffArea = (staffPath === "/staff" || staffPath.startsWith("/staff/")) && staffConsole() !== "off";
+  // /app and below, never a file that merely starts with the letters (launch walk, 19 Dec 2026: /apple-touch-icon.png, the icon an iPhone fetches for the home screen, was sent to /login)
+  const appArea = pathname === "/app" || pathname.startsWith("/app/");
   const connectDone = pathname === "/connect/done"; // the small page a sign-in at another tool comes back to (below): the person must be signed in, like in /app
   const needsSession =
-    pathname.startsWith("/app") ||
+    appArea ||
     connectDone ||
     staffArea ||
     pathname === "/login" ||
@@ -126,7 +128,7 @@ export async function proxy(request: NextRequest) {
   const { response, user, needsSecondFactor } = await refreshSession(request);
   const sessionMs = epochMs() - sessionFrom;
 
-  if (!user && (pathname.startsWith("/app") || connectDone || staffArea)) {
+  if (!user && (appArea || connectDone || staffArea)) {
     const login = new URL("/login", request.url);
     login.searchParams.set("next", pathname + search);
     return redirectWithCookies(login, response, csp);
@@ -134,7 +136,7 @@ export async function proxy(request: NextRequest) {
   if (user && pathname === "/login") {
     return redirectWithCookies(new URL("/app", request.url), response, csp);
   }
-  if (user && needsSecondFactor && (pathname.startsWith("/app") || connectDone || staffArea)) {
+  if (user && needsSecondFactor && (appArea || connectDone || staffArea)) {
     const challenge = new URL("/auth/mfa", request.url);
     challenge.searchParams.set("next", pathname + search);
     return redirectWithCookies(challenge, response, csp);
