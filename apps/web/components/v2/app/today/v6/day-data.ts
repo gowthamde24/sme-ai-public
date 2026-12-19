@@ -37,6 +37,8 @@ export type DayView = {
   next: { n: number; time: string } | null;
   /** The next visit that has not happened yet today (name and time), or null: one line of text, so the dots are not the only way to see it. */
   nextVisit: { name: string; time: string } | null;
+  /** false = today's calls could not be read (or were not asked): the card never says "No calls yet today" then (19 Dec 2026) */
+  callsKnown: boolean;
 };
 
 const MAX_PLANNED = 12;
@@ -75,6 +77,7 @@ export function buildDay({ now, calls, visits, sent, planned }: { now: number; c
   const hoursAll: number[] = [];
   for (let h = DAY_START / 60; h * 60 <= end; h += 1) hoursAll.push(h);
   return {
+    callsKnown: calls !== null,
     calls: dots,
     visits: pins.map((p) => ({ pct: pct(p.minute), name: p.who, time: clockText(p.minute) })),
     planned: plannedMinutes.map(pct),

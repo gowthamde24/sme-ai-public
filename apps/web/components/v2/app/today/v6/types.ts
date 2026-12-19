@@ -24,7 +24,8 @@ export type V6In = {
   /** The business's own language code (its profile's first language), or null. */
   businessLang: string | null;
   shop: string;
-  working: Working | null;
+  /** undefined = the tasks could not be read (never drawn as "Nothing is running"); null = nothing running */
+  working: Working | null | undefined;
   results: ResultsView;
   dayCalls: string[] | null;
   /** Calls today where the caller asked for a person (status asked_person); null = not known. */

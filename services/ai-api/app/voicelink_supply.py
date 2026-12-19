@@ -33,6 +33,7 @@ from app.telephony.voicelink_api import VoicelinkApi, VoicelinkError
 
 log = logging.getLogger("app.voicelink_supply")
 WAIT_MINUTES = 15
+CHANNEL_PASS_MINUTES = 15   # the channel pass runs at most once in this many minutes (19 Dec 2026; the database keeps the slot)
 
 WORDS = {
     "auto_renew_off": "{n} VoiceLink number(s) or channel(s) expire within 10 days and are not set to renew by themselves. Open VoiceLink and renew them, or switch auto-renew on.",
@@ -194,6 +195,8 @@ class ChannelSupply:
         self._api, self._rpc, self._s, self._team, self._now = api, rpc, settings, team, now
 
     def run(self, token: str) -> int:
+        if not self._slot_claimed(token):
+            return 0   # another start of the worker already ran this 15-minute slot (the worker is a job started every minute)
         waiting = self._rpc.object(token, "scheduler_line_waits_long", {"p_minutes": WAIT_MINUTES})
         long_ids = [str(i) for i in waiting.get("long") or []]
         try:
@@ -218,6 +221,14 @@ class ChannelSupply:
         self._rpc.call(token, "scheduler_channel_buy_note", {"p_channels": bought.count})
         told += int(self._team.tell(token, "channels_bought", "VoiceLink channels", _say("channels_bought", n=bought.count)))
         return told + self._after_purchase(token)
+
+    def _slot_claimed(self, token: str) -> bool:
+        """The database hands each 15-minute slot to exactly one start; a database that cannot be asked means no pass (never a VoiceLink read every minute)."""
+        try:
+            return self._rpc.call(token, "scheduler_voicelink_slot_claim", {"p_kind": "channels", "p_minutes": CHANNEL_PASS_MINUTES}) is True
+        except Exception as exc:  # noqa: BLE001 - fail closed: no claim, no pass
+            log.warning("voicelink_channels claim_failed %s", exc.__class__.__name__)
+            return False
 
     def _after_purchase(self, token: str) -> int:
         """After a purchase: would the wallet still cover another month of everything we hold at VoiceLink?"""

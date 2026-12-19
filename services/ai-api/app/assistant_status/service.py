@@ -113,7 +113,7 @@ def knows_of(raw: dict[str, Any]) -> PhoneKnowsOut:
     missing: list[Literal["price_list", "catalogue", "answers"]] = []
     if n("price_rows") == 0:
         missing.append("price_list")
-    if n("catalogue_items") == 0:
+    if n("catalogue_items") == 0 and n("price_rows") == 0:   # 19 Dec 2026: priced items already tell the assistant what you sell
         missing.append("catalogue")
     if n("faq_answers") == 0 and n("notes_lines") == 0:
         missing.append("answers")
