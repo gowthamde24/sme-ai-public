@@ -8,7 +8,7 @@ import { useStoredAsk } from "../ask/ask-store";
 import { hourText, percentDone, type Working } from "./lower-data";
 
 /** "Your assistant is working on" (the final design): the approved job, a progress bar and one line ("5 of 9 called · 2 will visit Saturday · calling hours till 8 pm"), then Pause / Resume and Undo last step. Pause and Resume are the task's own moves (the same actions as the plan card); Undo last step is a PREVIEW on staging (the step log it needs does not exist yet). */
-export default function WorkingOn({ working, words }: { working: Working | null; words: Words }) {
+export default function WorkingOn({ working, words }: { working: Working | null | undefined; words: Words }) {
   const t = makeT(words);
   const session = useStoredAsk();
   const actions = session?.doIt?.actions ?? null;
@@ -60,7 +60,7 @@ export default function WorkingOn({ working, words }: { working: Working | null;
           </>
         ) : (
           <p data-empty="working" className="text-sm text-muted">
-            {t("tv6.wk.none")}
+            {working === undefined ? t("tv6.unread") : t("tv6.wk.none")}
           </p>
         )}
       </div>
