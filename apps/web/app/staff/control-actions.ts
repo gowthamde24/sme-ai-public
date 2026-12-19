@@ -86,9 +86,9 @@ export async function checkRequest(r: unknown): Promise<ControlRequest | null> {
         ? { kind: x.kind, tenantId: x.tenantId, newOwner: x.newOwner, oldOwner: x.oldOwner, removeOld: x.removeOld, confirmWord: x.confirmWord }
         : null;
     case "pack_fix":
-      return id(x.tenantId) && typeof x.pack === "string" && /^[a-z][a-z0-9_]{1,40}$/.test(x.pack) ? { kind: x.kind, tenantId: x.tenantId, pack: x.pack } : null;
+      return id(x.tenantId) && typeof x.pack === "string" && /^[a-z][a-z0-9_]{1,30}$/.test(x.pack) ? { kind: x.kind, tenantId: x.tenantId, pack: x.pack } : null;
     case "signup_plan":
-      return typeof x.plan === "string" && /^[a-z][a-z0-9_]{1,40}$/.test(x.plan) ? { kind: x.kind, plan: x.plan } : null;
+      return typeof x.plan === "string" && /^[a-z][a-z0-9_]{1,30}$/.test(x.plan) ? { kind: x.kind, plan: x.plan } : null;
     case "staff_pause":
       return id(x.tenantId) && id(x.id) && PAUSE_KINDS.includes(x.what as never) ? { kind: x.kind, tenantId: x.tenantId, what: x.what as (typeof PAUSE_KINDS)[number], id: x.id } : null;
     case "profile_fix": {
