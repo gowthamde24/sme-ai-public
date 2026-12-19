@@ -33,12 +33,12 @@ export function VisitsCard({ rows, t }: { rows: readonly VisitRow[]; t: Say }) {
  * "This week's results" (the final design): the funnel (enquiries, called, visits booked, quotes sent, sales) as bars with the numbers on the right, and under it what a visit cost by source. A step that could not be read is left out; with nothing to show the card says so.
  * Each number appears once on the page.
  */
-export function ResultsCard({ stages, costs, t }: { stages: readonly ResultsStage[]; costs: readonly SourceCost[]; t: Say }) {
+export function ResultsCard({ stages, costs, t, unread = false }: { stages: readonly ResultsStage[]; costs: readonly SourceCost[]; t: Say; /** the results could not be read */ unread?: boolean }) {
   return (
     <Card data-part="results" aria-labelledby="results-h" title={t("tv6.res.title")} headingId="results-h">
       <div data-part={stages.length === 0 ? "empty-note" : undefined}>
         {stages.length === 0 ? (
-          <p className="text-sm text-muted">{t("tv6.res.none")}</p>
+          <p className="text-sm text-muted">{unread ? t("tv6.unread") : t("tv6.res.none")}</p>
         ) : (
           <ul data-part="funnel" className="flex flex-col gap-[7px]">
             {stages.map((s) => (

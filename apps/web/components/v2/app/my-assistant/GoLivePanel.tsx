@@ -6,6 +6,7 @@ import { StatusPill } from "../ds/StatusPill";
 import { surface } from "../ui";
 import { makeT, type Words } from "../words";
 import type { PhoneKnows } from "@/lib/assistant-status/knows";
+import { phoneDone } from "@/lib/packs/day-one-activation";
 import type { AssistantStatus, Missing } from "@/lib/assistant-status/types";
 import { fixHref, tabHref } from "./tabs";
 
@@ -38,15 +39,18 @@ export function GoLivePanel({ words, base, status, button, mock, knows = null }:
         <p className="m-0 text-base font-semibold">{t("mya.g.need")}</p>
         <ul className="m-0 mt-2 flex list-none flex-col gap-1 p-0" data-part="mya-requirements">
           {REQUIRED.map((m) => {
-            const missing = status.missing.includes(m);
+            // ONE phone rule (planner, 19 Dec 2026): the phone is ticked only when C1's phone_number_state is "ready"; while it is being set up or checked it waits (Go live is still allowed when the API says so)
+            const waiting = m === "phone_number" && !status.missing.includes(m) && !phoneDone(status, status.missing);
+            const missing = status.missing.includes(m) || waiting;
             return (
               <li key={m} data-done={missing ? "false" : "true"} className="flex flex-wrap items-center gap-2 text-base">
                 <span aria-hidden="true" className={missing ? "text-muted" : "text-green-text"}>
                   {missing ? "○" : "✓"}
                 </span>
                 <span>{t(`mya.missing.${m}` as "mya.missing.business_name")}</span>
+                {waiting ? <span className="text-sm text-muted" data-part="phone-waiting">{t("mya.g.phone.waiting")}</span> : null}
                 <span className="sr-only">{t(missing ? "mya.g.todo" : "mya.g.done")}</span>
-                {missing ? (
+                {missing && !waiting ? (
                   <Link href={fixHref(base, m)} className="inline-flex min-h-11 items-center font-semibold text-brand-text underline underline-offset-2">
                     {t(`mya.missing.fix.${m}` as "mya.missing.fix.business_name")}
                   </Link>
@@ -85,9 +89,12 @@ export function GoLivePanel({ words, base, status, button, mock, knows = null }:
   );
 }
 
+/** What is really missing (19 Dec 2026): items with prices already tell the assistant what the business sells, so "catalogue" is not asked for while price rows exist (an older API lists it whenever the catalogue is empty; C1 is changing that too). */
+export const knowsMissing = (k: Pick<PhoneKnows, "missing" | "priceRows">): PhoneKnows["missing"] => (k.priceRows > 0 ? k.missing.filter((m) => m !== "catalogue") : k.missing);
+
 /** ONE quiet line (the neutral notice: a dot and a grey sentence between hairlines): what the assistant can answer from, or the first thing to add, with a link to where to add it. */
 function KnowsLine({ knows, base, t }: { knows: PhoneKnows; base: string; t: ReturnType<typeof makeT> }) {
-  const first = knows.missing[0];
+  const first = knowsMissing(knows)[0];
   const href = first === "price_list" ? `${base}/what-you-sell` : first === "catalogue" ? `${base}/catalogue` : tabHref(base, "knowledge");
   return (
     <p data-part="mya-knows" data-ready={first ? "false" : "true"} className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 border-y border-line py-3 text-[15px] text-muted">

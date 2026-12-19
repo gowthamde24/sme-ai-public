@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiAuthError, ApiRequestError } from "@/lib/api/client";
 
-const reads = { listSources: vi.fn(), listLeadImports: vi.fn(), listRules: vi.fn(), listTasks: vi.fn(), getProfile: vi.fn(), listCatalogueItems: vi.fn(), fetchQuotePolicyVersions: vi.fn(), getWhatsappAccount: vi.fn(), fetchQuotes: vi.fn(), getAccountSecurity: vi.fn(), getInstitutionProfile: vi.fn(), listStudents: vi.fn(), listFeePlans: vi.fn(), listCampaigns: vi.fn(), getMaterialPolicy: vi.fn(), listMaterialItems: vi.fn(), listMaterialQuotes: vi.fn() };
+const reads = { listSources: vi.fn(), listLeadImports: vi.fn(), listRules: vi.fn(), listTasks: vi.fn(), getProfile: vi.fn(), listCatalogueItems: vi.fn(), fetchQuotePolicyVersions: vi.fn(), getWhatsappAccount: vi.fn(), fetchQuotes: vi.fn(), getAccountSecurity: vi.fn(), getInstitutionProfile: vi.fn(), listStudents: vi.fn(), listFeePlans: vi.fn(), listCampaigns: vi.fn(), getMaterialPolicy: vi.fn(), listMaterialItems: vi.fn(), listMaterialQuotes: vi.fn(), getLists: vi.fn<(...a: unknown[]) => Promise<{ rowCount: number }[]>>(async () => []) };
 vi.mock("@/lib/api/lead-sources", () => ({ listSources: (...a: unknown[]) => reads.listSources(...a) }));
 vi.mock("@/lib/api/lead-imports", () => ({ listLeadImports: (...a: unknown[]) => reads.listLeadImports(...a) }));
 vi.mock("@/lib/api/outreach", () => ({ listRules: (...a: unknown[]) => reads.listRules(...a) }));
@@ -14,6 +14,7 @@ vi.mock("@/lib/api/whatsapp", () => ({ getWhatsappAccount: (...a: unknown[]) => 
 vi.mock("@/lib/api/education", () => ({ getInstitutionProfile: (...a: unknown[]) => reads.getInstitutionProfile(...a), listStudents: (...a: unknown[]) => reads.listStudents(...a), listFeePlans: (...a: unknown[]) => reads.listFeePlans(...a) }));
 vi.mock("@/lib/api/campaigns", () => ({ listCampaigns: (...a: unknown[]) => reads.listCampaigns(...a) }));
 vi.mock("@/lib/api/materials", () => ({ getMaterialPolicy: (...a: unknown[]) => reads.getMaterialPolicy(...a), listMaterialItems: (...a: unknown[]) => reads.listMaterialItems(...a), listMaterialQuotes: (...a: unknown[]) => reads.listMaterialQuotes(...a) }));
+vi.mock("@/lib/api/lists", () => ({ getLists: (...a: unknown[]) => reads.getLists(...a) }));
 vi.mock("@/lib/api/quotes", () => ({ fetchQuotes: (...a: unknown[]) => reads.fetchQuotes(...a) }));
 vi.mock("@/lib/api/pack", async (orig) => ({ ...(await orig<typeof import("@/lib/api/pack")>()), getAccountSecurity: (...a: unknown[]) => reads.getAccountSecurity(...a) }));
 
@@ -68,6 +69,15 @@ describe("the activation facts", () => {
     reads.getWhatsappAccount.mockResolvedValue({ configured: true, status: "pending" });
     reads.fetchQuotes.mockResolvedValue([{ outcome: "draft" }, { outcome: "rejected" }]);
     expect(await readFacts("tok", T, ["business_profile", "whatsapp_connected", "first_quote_sent"])).toEqual({ business_profile: false, whatsapp_connected: false, first_quote_sent: false });
+  });
+  it("'Add what you sell' is done by rows in a What you sell list too (a price list), not only by catalogue items (19 Dec 2026)", async () => {
+    reads.listCatalogueItems.mockResolvedValue({ items: [] });
+    reads.getLists.mockResolvedValue([{ rowCount: 0 }, { rowCount: 2 }]);
+    expect(await readFacts("tok", T, ["catalogue_has_items"])).toEqual({ catalogue_has_items: true });
+    reads.getLists.mockResolvedValue([{ rowCount: 0 }]);
+    expect(await readFacts("tok", T, ["catalogue_has_items"])).toEqual({ catalogue_has_items: false });
+    reads.getLists.mockRejectedValue(new ApiRequestError(503, "api_unreachable", "x"));
+    expect(await readFacts("tok", T, ["catalogue_has_items"])).toEqual({ catalogue_has_items: false });
   });
   it("count a read that fails as not done (never as done), read only what was asked, and pass a rejected session on", async () => {
     reads.listCatalogueItems.mockRejectedValue(new ApiRequestError(503, "api_unreachable", "x"));

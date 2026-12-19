@@ -93,14 +93,14 @@ export function startV6({ token, tenantId, userId = "", role, lang, shop, userNa
   // the business's own language (its profile's first one) is where the command bar's language dropdown starts; a profile that cannot be read leaves it to the app's language
   const profileAsked = early(manages || role === "sales" ? getProfile(token, tenantId).catch((e) => (e instanceof ApiAuthError ? Promise.reject(e) : null)) : Promise.resolve(null));
   // the approved job (the tasks API) and this week's sources (the lead report): each on its own, a part that cannot be read is simply not drawn
-  const workingAsked = early<Working | null>(manages && taskScreens() !== "off" ? readTasks({ token, tenantId }).then((r) => (r.ok ? workingFrom(r.value) : null)).catch(() => null) : Promise.resolve(null));
+  const workingAsked = early<Working | null | undefined>(manages && taskScreens() !== "off" ? readTasks({ token, tenantId }).then((r) => (r.ok ? workingFrom(r.value) : undefined)).catch(() => undefined) : Promise.resolve(null));
   const resultsAsked = early<ResultsView>(
     manages && outreachScreens() !== "off"
       ? (async () => {
           const r = await readResultsV6({ token, tenantId, userId }, rangeOf("week", Date.now()));
           const tr = appT(lang);
           return resultsView(r.counts, r.sources, (tag) => sourceNameOf((k, v) => tr(k as "frame.notyet", v), tag));
-        })().catch((): ResultsView => ({ stages: [], costs: [] }))
+        })().catch((): ResultsView => ({ stages: [], costs: [], unread: true }))
       : Promise.resolve<ResultsView>({ stages: [], costs: [] }),
   );
   // the morning part of Today (C1's today-morning.md): read with the rest, drawn only when the API has it (an older API answers nothing: the page is as it was)
