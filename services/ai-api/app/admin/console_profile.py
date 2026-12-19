@@ -2,6 +2,7 @@
 """Staff console P1, PR-9 "Correct the profile" (19 Dec 2026; reports/staff-console-p1p2-spec-19dec.md): support corrects a business's name, town, GSTIN and billing details on the owner's request.
 Behind ADMIN_ACTIONS like every console button. The DATABASE proves everything (staff row and role, second factor, live session, the reason, the closed keys, the shop's own checks of each field) in
 public.admin_profile_fix (migration 20261231998480); this file only shapes the request. Only the fields SENT change. The business type (pack) is not here (P2).
+The prefill read (P1 follow-up, migration 20261231998520): GET .../billing-details gives the current GSTIN and the five billing fields, under the business access with a reason, so the form starts filled.
 NOTE: no `from __future__ import annotations` (request objects are attached at registration time)."""
 
 from typing import Any
@@ -9,7 +10,7 @@ from typing import Any
 from fastapi import APIRouter
 from pydantic import Field, model_validator
 
-from app.admin.plus import ReasonCode, RuntimeDep, Tenant, _actions, _guard, _In
+from app.admin.plus import Access, ReasonCode, RuntimeDep, Tenant, _actions, _guard, _In
 from app.auth.deps import PrincipalDep
 
 
@@ -64,3 +65,11 @@ def profile_fix(tenant_id: Tenant, body: ProfileFixIn, principal: PrincipalDep, 
     args = {"p_tenant_id": str(tenant_id), "p_patch": profile_patch(body), "p_reason_code": body.reason_code, "p_reason_text": body.reason_text}
     return _guard(lambda: service._repo.call(principal.token, "admin_profile_fix", args))
 
+
+
+@router.get("/businesses/{tenant_id}/billing-details")
+def billing_details(tenant_id: Tenant, access_id: Access, principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
+    """The business's current GSTIN and billing details, `{gstin, billing: {legal_name, address, city, state_code, pin}}` (null where not set), to prefill the profile fix. Owner or support, under the business
+    access with a reason (`403 access_required` without one); one staff-log read row the shop does not see."""
+    service = _actions(runtime)
+    return _guard(lambda: service._repo.call(principal.token, "admin_business_billing_details", {"p_tenant_id": str(tenant_id), "p_access_id": str(access_id)}))
