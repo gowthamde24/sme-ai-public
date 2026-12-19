@@ -19,6 +19,7 @@ from app.activity.repository import PostgrestActivityRepository
 from app.activity.routes import router as activity_log_router
 from app.admin.console_accounts import router as admin_console_accounts_router
 from app.admin.console_pauses import router as admin_pauses_router
+from app.admin.console_staff import router as admin_console_staff_router
 from app.admin.console_stop import router as admin_console_stop_router
 from app.admin.plus import AdminPlusRepository, AdminPlusService
 from app.admin.plus import api_flags as admin_api_flags
@@ -2153,6 +2154,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(admin_console_stop_router)
     app.include_router(admin_console_accounts_router)
     app.include_router(admin_pauses_router)
+    app.include_router(admin_console_staff_router)
     app.include_router(launch_public_router)
     app.include_router(signup_ticket_router)
     app.include_router(launch_router)

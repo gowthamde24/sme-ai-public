@@ -24,6 +24,7 @@ from app.credits.models import (
     InvoiceDetailOut,
     RefundIn,
     RefundOut,
+    ReleaseIn,
     ReleaseOut,
     StatementOut,
     StatementRowOut,
@@ -94,6 +95,7 @@ class CreditsRepository(Protocol):
     def refund_begin(self, token: str, tenant_id: uuid.UUID, order_id: str, reason_code: str, reason_text: str, key: str) -> dict[str, Any]: ...
     def refund_finish(self, token: str, refund_id: str, ok: bool, provider_ref: str | None) -> dict[str, Any]: ...
     def refund_pending(self, token: str, refund_id: str, provider_ref: str) -> dict[str, Any]: ...
+    def refund_release(self, token: str, refund_id: str, reason_code: str, reason_text: str) -> dict[str, Any]: ...
     def topups_list(self, token: str, tenant_id: uuid.UUID, limit: int) -> list[dict[str, Any]]: ...
 
 
@@ -127,6 +129,10 @@ class PostgrestCreditsRepository:
 
     def refund_pending(self, token: str, refund_id: str, provider_ref: str) -> dict[str, Any]:
         return self._rpc.object(token, "admin_topup_refund_pending", {"p_refund_id": refund_id, "p_provider_ref": provider_ref})
+
+    def refund_release(self, token: str, refund_id: str, reason_code: str, reason_text: str) -> dict[str, Any]:
+        """(19 Dec 2026, migration 20261231998500) the release of a refund the provider never saw, with the staff member's reason: the database writes the staff-log row in the same transaction."""
+        return self._rpc.object(token, "admin_topup_refund_release", {"p_refund_id": refund_id, "p_reason_code": reason_code, "p_reason_text": reason_text})
 
     def topups_list(self, token: str, tenant_id: uuid.UUID, limit: int) -> list[dict[str, Any]]:
         return list(self._rpc.array(token, "admin_topups_list", {"p_tenant_id": str(tenant_id), "p_limit": limit}))
@@ -318,7 +324,7 @@ class CreditsService:
             gst_paise=int(begun["gst_refund_paise"]), credit_note_number=None, replayed=replayed,
         )
 
-    def release_refund(self, token: str, tenant_id: uuid.UUID, order_id: str) -> ReleaseOut:
+    def release_refund(self, token: str, tenant_id: uuid.UUID, order_id: str, body: ReleaseIn) -> ReleaseOut:
         """The way out of a refund the provider NEVER SAW (the API died between taking the balance out and asking, or the request never arrived): after an hour, when the provider itself answers "I do not know this refund"
         (a 404 on our own refund id), the unused balance goes back and the refund is closed as failed, so the top-up can be refunded again. Never while the provider knows the refund (it may still pay out), never while
         it cannot be asked (then the answer is unconfirmed): money must not be handed back while it may have left."""
@@ -338,7 +344,7 @@ class CreditsService:
             raise RefundKnownError(order_id)
         if known is None:
             raise RefundUnconfirmedError(str(settle["refund_id"]))
-        self._repo.refund_finish(token, str(settle["refund_id"]), False, None)
+        self._repo.refund_release(token, str(settle["refund_id"]), body.reason_code, body.reason_text)   # the staff reason goes to the staff log (19 Dec 2026)
         logger.warning("a refund the provider never saw was released by staff")
         return ReleaseOut(released=True, order_id=order_id)
 
