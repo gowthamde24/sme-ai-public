@@ -19,7 +19,7 @@ const numOrNull = (v: string): number | null | "bad" => {
   return /^\d{1,7}$/.test(t) ? Number(t) : "bad";
 };
 
-export function ControlDialog({ title, intro, request, confirm, fields = null, limitsNow, capNow, reasoned = true, minWords = 3, danger, onClose }: ControlButtonProps & { onClose: () => void }) {
+export function ControlDialog({ title, intro, request, confirm, fields = null, limitsNow, capNow, roles = [], reasoned = true, minWords = 3, danger, onClose }: ControlButtonProps & { onClose: () => void }) {
   const id = useId();
   const router = useRouter();
   const [code, setCode] = useState("");
@@ -30,6 +30,7 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
   const [invite, setInvite] = useState({ email: "", name: "", role: "support" as string });
   const [cap, setCap] = useState(capNow?.toString() ?? "");
   const [phone, setPhone] = useState("");
+  const [newRole, setNewRole] = useState(roles[0] ?? "");
   const [step, setStep] = useState<"form" | "done">("form");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -69,6 +70,10 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
     if (fields === "phone") {
       if (!DNC_PHONE.test(phone.trim())) return CTL.phoneHint;
       return { ...request, phone: phone.trim() };
+    }
+    if (fields === "role") {
+      if (!roles.includes(newRole)) return CTL.fail.invalid!;
+      return { ...request, role: newRole };
     }
     if (fields === "invite") {
       if (!/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(invite.email.trim()) || invite.name.trim() === "") return CTL.fail.invalid!;
@@ -141,6 +146,14 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
                 <label className="sc-field">{CTL.phoneLabel}<input className="sc-input" type="tel" inputMode="tel" autoComplete="off" value={phone} onChange={(e) => { setPhone(e.target.value); setError(null); }} data-part="dnc-phone" /></label>
                 <p className="sc-hint">{CTL.phoneHint}</p>
               </>
+            ) : null}
+            {fields === "role" ? (
+              <label className="sc-field">
+                {CTL.roleNew}
+                <select className="sc-input" value={newRole} onChange={(e) => { setNewRole(e.target.value); setError(null); }} data-part="role-new">
+                  {roles.map((r) => <option key={r} value={r}>{CTL.roleNames[r] ?? r}</option>)}
+                </select>
+              </label>
             ) : null}
             {fields === "invite" ? (
               <>

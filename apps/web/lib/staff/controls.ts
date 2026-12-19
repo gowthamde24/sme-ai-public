@@ -97,7 +97,9 @@ export type ControlRequest =
   | { kind: "number_renewal"; tenantId: string; id: string; renew: boolean }
   | { kind: "kyc_reset"; tenantId: string; to: "in_progress" | "created" }
   /** add one number to a business's do-not-call list after a complaint to us (C1's #1576): owner or support, confirm DO-NOT-CALL, add only (staff never remove); the shop sees the entry */
-  | { kind: "dnc_add"; tenantId: string; phone: string };
+  | { kind: "dnc_add"; tenantId: string; phone: string }
+  /** change a staff member's role (C1's PR-11): the staff Owner, type their name; never the owner, never yourself; their console sessions end */
+  | { kind: "staff_role"; staffId: string; role: (typeof INVITE_ROLES)[number] };
 
 /** What an action gives back for the page: the new controls, or nothing (the page re-reads). */
 export type ControlDone = { controls: Controls | null };
@@ -165,6 +167,9 @@ export async function apiControl(token: string, r: ControlRequest, reason: Reaso
     case "dnc_add":
       await post(token, `${b(r.tenantId)}/do-not-call`, body(reason, { phone: r.phone }));
       return { controls: null };
+    case "staff_role":
+      await post(token, `/v1/admin/staff/${enc(r.staffId)}/role`, body(reason, { role: r.role }));
+      return { controls: null };
   }
 }
 
@@ -215,6 +220,12 @@ export function sampleControl(r: ControlRequest, reason: Reason, role: string, b
   if (r.kind === "reset_two_step") need("RESET");
   if (r.kind === "early_delete") need("DELETE");
   if (r.kind === "number_rent") need("RENT");
+  if (r.kind === "staff_role") {
+    const who = SAMPLE_STAFF_JSON.items.find((x) => x.staff_id === r.staffId);
+    if (who?.role === "owner") refuse(409, "last_owner");
+    if (who?.role === r.role) refuse(409, "already");
+    need(who?.name ?? "");
+  }
   if (r.kind === "picker") need("PICKER");
   if (r.kind === "outbox") need(r.enabled ? "WHATSAPP-ON" : "WHATSAPP-OFF");
   if (r.kind === "picker" && (!Number.isInteger(r.dailyCap) || r.dailyCap < 1 || r.dailyCap > 50)) refuse(422, "validation_error");

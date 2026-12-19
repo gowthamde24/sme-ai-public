@@ -1,6 +1,8 @@
 import { apiRequest } from "@/lib/api/client";
 import { bool, int, iso, list, rec, str, uuid } from "@/lib/api/shape";
 
+import { type AuditFilter, filterParams } from "./audit-filter";
+
 /**
  * Screens for staff APIs that had none (planner's P0 list from reports/console-design-benchmark-13dec.md, 13 Dec 2026): Alerts (with acknowledge), webhook failures, the Audit log, notes on a business, a ticket made by hand.
  * The routes exist (docs/contracts/admin-console.md, phase 2 and the support gaps of supabase 992300); nothing new is asked of the API. SERVER-SAFE except the `api*` calls.
@@ -82,8 +84,8 @@ const post = (token: string, path: string, body: unknown) => apiRequest(path, to
 export const apiAlerts = async (token: string, all: boolean) => parseAlerts(await apiRequest(`/v1/admin/alerts${all ? "?include_acknowledged=true" : ""}`, token));
 export const apiAckAlert = async (token: string, id: string) => void (await post(token, `/v1/admin/alerts/${enc(id)}/ack`, {}));
 export const apiHookFailures = async (token: string) => parseHookFailures(await apiRequest("/v1/admin/webhook-failures?limit=50", token));
-export async function apiAudit(token: string, f: { tenantId: string | null; staffId: string | null; cursor: string | null }): Promise<AuditPage> {
-  const q = new URLSearchParams({ limit: "50", ...(f.tenantId ? { tenant_id: f.tenantId } : {}), ...(f.staffId ? { staff_id: f.staffId } : {}), ...(f.cursor ? { cursor: f.cursor } : {}) });
+export async function apiAudit(token: string, f: { tenantId: string | null; staffId: string | null; cursor: string | null; filter?: AuditFilter }): Promise<AuditPage> {
+  const q = new URLSearchParams([["limit", "50"], ...(f.tenantId ? [["tenant_id", f.tenantId]] : []), ...(f.staffId ? [["staff_id", f.staffId]] : []), ...(f.cursor ? [["cursor", f.cursor]] : []), ...(f.filter ? filterParams(f.filter) : [])]);
   return parseAudit(await apiRequest(`/v1/admin/audit?${q.toString()}`, token));
 }
 export const apiNotes = async (token: string, tenantId: string) => parseNotes(await apiRequest(`/v1/admin/businesses/${enc(tenantId)}/notes?limit=50`, token));

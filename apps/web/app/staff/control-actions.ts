@@ -67,6 +67,8 @@ export async function checkRequest(r: unknown): Promise<ControlRequest | null> {
       return id(x.tenantId) && (x.to === "in_progress" || x.to === "created") ? { kind: x.kind, tenantId: x.tenantId, to: x.to } : null;
     case "dnc_add":
       return id(x.tenantId) && typeof x.phone === "string" && DNC_PHONE.test(x.phone.trim()) ? { kind: x.kind, tenantId: x.tenantId, phone: x.phone.trim() } : null;
+    case "staff_role":
+      return id(x.staffId) && INVITE_ROLES.includes(x.role as never) ? { kind: x.kind, staffId: x.staffId, role: x.role as (typeof INVITE_ROLES)[number] } : null;
     default:
       return null;
   }

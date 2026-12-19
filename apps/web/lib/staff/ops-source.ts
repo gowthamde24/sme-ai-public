@@ -2,6 +2,7 @@ import { ApiRequestError } from "@/lib/api/client";
 import { requireUser } from "@/lib/auth/session";
 import { staffConsole } from "@/lib/screens/flag";
 
+import type { AuditFilter } from "./audit-filter";
 import { type Alert, type AuditPage, type HookFailure, type Note, apiAlerts, apiAudit, apiHookFailures, apiNotes, parseAlerts, parseAudit, parseHookFailures, parseNotes, sampleAlertsJson, sampleAuditJson, sampleHookFailuresJson, sampleNotesJson } from "./ops";
 import { type Result, attempt } from "./source";
 import type { StaffRole } from "./types";
@@ -26,7 +27,7 @@ export async function readHookFailures(role: StaffRole): Promise<Result<HookFail
   if (on()) { const t = await token(); return attempt(() => apiHookFailures(t), "webhooks"); }
   return attempt(async () => (allow(role, HOOKS_READ), parseHookFailures(sampleHookFailuresJson(new Date()))), "webhooks");
 }
-export async function readAudit(role: StaffRole, f: { tenantId: string | null; staffId: string | null; cursor: string | null }): Promise<Result<AuditPage>> {
+export async function readAudit(role: StaffRole, f: { tenantId: string | null; staffId: string | null; cursor: string | null; filter?: AuditFilter }): Promise<Result<AuditPage>> {
   if (on()) { const t = await token(); return attempt(() => apiAudit(t, f), "audit"); }
   return attempt(async () => (allow(role, ["owner"]), parseAudit(sampleAuditJson(new Date()))), "audit");
 }
