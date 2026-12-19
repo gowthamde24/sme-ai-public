@@ -133,7 +133,7 @@ export function parseProgress(json: unknown): Progress {
 export function parseTask(json: unknown): TaskOut {
   const x = rec(json, "task");
   const status = oneOf(x.status, TASK_STATUSES, "status");
-  const pause = x.pause_reason === null || x.pause_reason === undefined ? null : oneOf(x.pause_reason, ["cap", "owner", "daily_limit"] as const, "pause_reason");
+  const pause = x.pause_reason === null || x.pause_reason === undefined ? null : oneOf(x.pause_reason, ["cap", "owner", "daily_limit", "staff"] as const, "pause_reason");
   const sha = optStr(x.plan_sha256, "plan_sha256", 64);
   if (sha !== null && !/^[0-9a-f]{8,64}$/i.test(sha)) bad("plan_sha256");
   return {

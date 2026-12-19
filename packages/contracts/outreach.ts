@@ -33,7 +33,7 @@ export interface BatchOut {
   id: string;
   name: string;
   status: "planned" | "running" | "paused" | "done" | "cancelled";
-  paused_reason: "owner" | "cap_calls" | "cap_minutes" | "billing" | null;
+  paused_reason: "owner" | "cap_calls" | "cap_minutes" | "billing" | "staff" | null;
   goal: "site_visit" | "counselling" | "appointment" | "qualify" | "test_drive" | "site_measurement" | "quote" | "trial" | "callback" | "general";
   channel: "call" | "whatsapp" | "both";
   language: "en" | "te" | "hi" | "kn" | "ta" | "ml" | "mr";
@@ -205,7 +205,7 @@ export interface RuleOut {
   max_calls_per_day: number | null;
   max_total_minutes: number | null;
   active: boolean;
-  paused_reason: "owner" | "cap_calls" | "cap_minutes" | "billing" | null;
+  paused_reason: "owner" | "cap_calls" | "cap_minutes" | "billing" | "staff" | null;
   paused_at: string | null;
   approved_at: string;
   usage: UsageOut;
