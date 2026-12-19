@@ -25,8 +25,11 @@ ROUTE_WORDS = frozenset(
         "picker",   # staff console P0 (18 Dec 2026)
         "whatsapp-outbox",   # staff console P0 (18 Dec 2026)
         "renewal",   # staff console P0 (18 Dec 2026)
+        "deletion", "owner",   # staff console P1 account requests (19 Dec 2026)
         "state",   # staff console P0 (18 Dec 2026)
         "verification",   # staff console P0 (18 Dec 2026)
+        "sign-out",   # POST /admin/businesses/{t}/people/{u}/sign-out (staff console P1, 19 Dec)
+        "access-items",   # GET /admin/businesses/{t}/access-items (staff console P1, 19 Dec)
         "real-data-door",   # GET/POST /tenants/{t}/real-data-door (14 Dec, real-data-door.md)
         "ad-measurement",   # POST /signup/ad-measurement (14 Dec, signup-ad-measurement)
         "signup-ticket",   # POST /public/signup-ticket (15 Dec)
@@ -198,7 +201,7 @@ ROUTE_WORDS = frozenset(
         "bootstrap",
         "sources", "facts", "draft-facts", "decide", "reset",
         # job DR / A2: lead imports, sheets kept in sync, live sources, the public intake doors
-        "lead-imports", "lead-sheet-links", "sync", "pause", "resume", "lead-sources",
+        "lead-imports", "lead-sheet-links", "sync", "pause", "pausable", "resume", "lead-sources",
         "rotate", "indiamart", "pull", "unparsed",
         "leads", "touches", "lead-intake", "email", "mail", "meta", "cards", "email-address",
         "resend", "activity",
