@@ -61,7 +61,7 @@ select is(pg_temp.sc('s_finance', 10, format($q$select public.admin_call_hangup_
 select is(pg_temp.sc('s_support', 10, format($q$select public.admin_call_hangup_prepare(%L, %L)::text$q$, tests.tid('a'), '41111111-1111-1111-1111-111111111112')), 'ERR:23503', 'A3: never another business''s call');
 create temp table prep as select pg_temp.sc('s_support', 10, format($q$select public.admin_call_hangup_prepare(%L, %L)::text$q$, tests.tid('a'), '41111111-1111-1111-1111-111111111111'))::jsonb as j;
 select is((select j ->> 'state' || ':' || (j ->> 'live') || ':' || (j ->> 'direction') from prep), 'in_progress:true:inbound', 'A4: support reads the call: live, in progress');
-select is((select array(select jsonb_object_keys(j) order by 1 collate "C") from prep), array['answered', 'call_id', 'direction', 'live', 'state'], 'A5: and nothing else (no number, no name, no provider id)');
+select is((select array(select k from jsonb_object_keys(j) k order by k collate "C") from prep), array['answered', 'call_id', 'direction', 'live', 'state'], 'A5: and nothing else (no number, no name, no provider id)');
 select is(pg_temp.sc('s_support', 10, format($q$select public.admin_call_command_push(%L, %L, 'support_ticket', 'x')::text$q$, tests.tid('a'), '41111111-1111-1111-1111-111111111111')), 'ERR:SM946', 'A6: a reason');
 select is(pg_temp.sc('s_support', 10, format($q$select (public.admin_call_command_push(%L, %L, 'incident', 'the call loops, the caller asked us to stop it') ->> 'queued')$q$, tests.tid('a'), '41111111-1111-1111-1111-111111111111')),
           'true', 'A7: support asks the holding instance to hang up');
@@ -123,13 +123,13 @@ select is(pg_temp.sc('s_finance', 10, format($q$select public.admin_business_acc
 create temp table eg as select (pg_temp.sc('s_support', 10, format($q$select public.admin_access_open(%L, 'profile', 'support_ticket', 'The shop asked us to revoke a leaked key')::text$q$, tests.tid('a')))::jsonb ->> 'access_id')::uuid as id;
 create temp table ei as select pg_temp.sc('s_support', 10, format($q$select public.admin_business_access_items(%L, %L)::text$q$, tests.tid('a'), (select id from eg))) as t;
 select is(left((select t from ei), 4) <> 'ERR:', true, 'E3: with the grant the items come back');
-select is((select array(select jsonb_object_keys(t::jsonb) order by 1 collate "C") from ei), array['calendar_links', 'developer_keys'], 'E4: two lists');
-select is((select array(select jsonb_object_keys(t::jsonb -> 'developer_keys' -> 0) order by 1 collate "C") from ei),
+select is((select array(select k from jsonb_object_keys(t::jsonb) k order by k collate "C") from ei), array['calendar_links', 'developer_keys'], 'E4: two lists');
+select is((select array(select k from jsonb_object_keys(t::jsonb -> 'developer_keys' -> 0) k order by k collate "C") from ei),
           array['created_at', 'id', 'last4', 'last_used_at', 'mode', 'name', 'prefix', 'revoked_at'], 'E5: a key''s display hints only');
 select is((select position('key_hash' in t) + position(encode(sha256(convert_to('k-423-a', 'UTF8')), 'hex') in t) + position('scopes' in t) from ei), 0, 'E6: never the key''s hash or scopes');
 select is((select jsonb_array_length(t::jsonb -> 'developer_keys') from ei), 1, 'E7: only this business''s keys');
 select is((select position('42222222-2222-2222-2222-222222222229' in t) from ei), 0, 'E8: another business''s key is absent');
-select is((select array(select jsonb_object_keys(t::jsonb -> 'calendar_links' -> 0) order by 1 collate "C") from ei), array['active', 'created_at', 'email', 'last_used_at', 'user_id'], 'E9: a member''s link');
+select is((select array(select k from jsonb_object_keys(t::jsonb -> 'calendar_links' -> 0) k order by k collate "C") from ei), array['active', 'created_at', 'email', 'last_used_at', 'user_id'], 'E9: a member''s link');
 select is((select count(*) from ei, jsonb_array_elements(t::jsonb -> 'calendar_links') x where (x ->> 'active')::boolean), 1::bigint, 'E10: the one active link (the shop owner''s; the admin''s was revoked above)');
 select is((select bool_and(x ->> 'email' like '%***@%') from ei, jsonb_array_elements(t::jsonb -> 'calendar_links') x), true, 'E11: e-mails masked');
 select is((select position('cal-423' in t) + position(encode(sha256(convert_to('cal-423-owner', 'UTF8')), 'hex') in t) from ei), 0, 'E12: never a calendar token or its hash');
