@@ -190,7 +190,7 @@ def release_refund(tenant_id: uuid.UUID, order_id: OrderId, body: ReleaseIn, pri
         raise not_found()
     service = _service(runtime)
     try:
-        return _guard(lambda: service.release_refund(principal.token, tenant_id, order_id))
+        return _guard(lambda: service.release_refund(principal.token, tenant_id, order_id, body))
     except RefundNotPendingError:
         raise ApiError(409, "refund_not_pending", "This top-up has no pending refund to release.") from None
     except RefundTooNewError:
