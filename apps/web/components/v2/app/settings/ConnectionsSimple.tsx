@@ -11,9 +11,9 @@ import { card, sectionTitle } from "../v6/ui";
 import type { Say } from "../words";
 
 const WA_TONE: Record<ConnectionState, JobTone> = { connected: "done", connecting: "wait", needs_attention: "fail", not_connected: "info" };
-const PHONE_TONE: Record<BizNumberState, JobTone> = { none: "info", getting_ready: "wait", kyc_pending: "wait", on: "done", off: "info" };
+const PHONE_TONE: Record<BizNumberState, JobTone> = { none: "info", getting_ready: "wait", kyc_pending: "wait", checking: "wait", on: "done", off: "info" };
 /** the chip words of each state (the Phone numbers page's states, 19 Dec 2026) */
-export const PHONE_WORD: Record<BizNumberState, string> = { none: "phv6.state.not_set_up", getting_ready: "phv6.state.getting_ready", kyc_pending: "phv6.state.kyc_pending", on: "phv6.state.active", off: "phv6.state.calls_off" };
+export const PHONE_WORD: Record<BizNumberState, string> = { none: "phv6.state.not_set_up", getting_ready: "phv6.state.getting_ready", kyc_pending: "phv6.state.kyc_pending", checking: "phv6.state.checking", on: "phv6.state.active", off: "phv6.state.calls_off" };
 
 /** One connection as one sentence, its state as the solid chip and ONE button that opens the screen that already does it (the same screens the Edit buttons of before opened). */
 function Line({ what, href, action, children, chip }: { what: string; href: string; action: string; children: ReactNode; chip?: ReactNode }) {
@@ -58,13 +58,13 @@ export function ConnectionsSimple({ t, base, settings, admin, data, bizPhone }: 
             <Line what={t("sv6.con.templates")} href={`${base}/chats/templates`} action={t("jobs.set.b.con.open")}>
               {data.templates ? t("jobs.set.b.con.templates.line", { approved: data.templates.approved, review: data.templates.review }) : t("jobs.set.b.con.templates.unknown")}
             </Line>
-            <Line what={t("sv6.con.sources")} href={`${base}/lead-sources`} action={sources && sources.active > 0 ? t("jobs.set.b.con.open") : t("jobs.set.b.con.connect")}>
-              {sources === null ? t("jobs.set.b.con.sources.unknown") : sources.active > 0 ? t("jobs.set.b.con.sources.line", { n: sources.active }) : t("jobs.set.b.con.sources.none")}
+            <Line what={t("sv6.con.sources")} href={`${base}/lead-sources`} action={sources && sources.total > 0 ? t("jobs.set.b.con.open") : t("jobs.set.b.con.connect")}>
+              {sources === null ? t("jobs.set.b.con.sources.unknown") : sources.active > 0 ? t("jobs.set.b.con.sources.line", { n: sources.active }) : sources.total > 0 ? t("jobs.set.b.con.sources.paused", { n: sources.total }) : t("jobs.set.b.con.sources.none")}
             </Line>
             <Line
               what={t("sv6.con.number")}
               href={`${base}/phone-number`}
-              action={phone?.state === "on" || phone?.state === "off" ? t("jobs.set.b.con.manage") : t("jobs.set.b.con.setup")}
+              action={phone?.state === "on" || phone?.state === "off" || phone?.state === "checking" ? t("jobs.set.b.con.manage") : t("jobs.set.b.con.setup")}
               chip={phone ? <JobChip tone={PHONE_TONE[phone.state]}>{t(PHONE_WORD[phone.state])}</JobChip> : null}
             >
               {phone === null ? t("jobs.set.b.con.number.unknown") : phone.number ? t("jobs.set.b.con.number.line", { number: phone.number }) : t("jobs.set.b.con.number.none")}

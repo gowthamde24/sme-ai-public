@@ -52,7 +52,7 @@ export type SettingsV6Props = {
   /** The actions of the Developer API keys card (data.developer is non-null only while DEVELOPER_KEYS_SCREENS is on and the person is an Owner or Admin). */
   developerActions?: DeveloperActions;
   /** The assistant's name field (Owner and Admin, ASSISTANT_SCREENS on): the saved name (null = none) and the action that changes it; null = the card is not drawn. */
-  assistant?: { name: string | null; rename: RenameFn } | null;
+  assistant?: { name: string | null; rename: RenameFn; /** the name could not be read: no box, no Save (19 Dec 2026) */ unread?: boolean } | null;
   /** JOBS: where the Do-Not-Call list is (a card under Connections, for everyone who may open Settings); null = JOBS is off, no card. */
   dncHref?: string | null;
   /** JOBS (the simplicity pass): Business, Team, Notifications and Language and theme as plain sentences with the choice inside; false = the cards as they were. */
@@ -67,7 +67,7 @@ export type SettingsV6Props = {
 };
 
 const WA_STATUS: Record<ConnectionState, Status> = { connected: "completed", connecting: "spam", needs_attention: "rejected", not_connected: "no_answer" };
-const PHONE_STATUS: Record<BizNumberState, Status> = { none: "no_answer", getting_ready: "spam", kyc_pending: "spam", on: "completed", off: "no_answer" };
+const PHONE_STATUS: Record<BizNumberState, Status> = { none: "no_answer", getting_ready: "spam", kyc_pending: "spam", checking: "spam", on: "completed", off: "no_answer" };
 
 /** One line of a card: what it is, its value (or "Not set yet"), and where its Edit goes (a screen that already does it). */
 function Row({ t, label, value, note, href, status, actionLabel }: { t: Say; label: string; value: ReactNode | null; note?: string; href?: string | null; status?: ReactNode; /** The button's word when it is not "Edit" (a row that only opens a page). */ actionLabel?: string }) {
@@ -220,7 +220,7 @@ export function SettingsV6({ words, lang, base, title, help, admin, data, tenant
 
         {admin && assistant ? (
           <Card id="assistant" title={t("sv6.asst.title")}>
-            <AssistantNameCard words={words} name={assistant.name} rename={assistant.rename} setupHref={`${settings}?section=assistant`} simple={jobs && !settingsOpen()} />
+            <AssistantNameCard words={words} name={assistant.name} unread={assistant.unread === true} rename={assistant.rename} setupHref={`${settings}?section=assistant`} simple={jobs && !settingsOpen()} />
           </Card>
         ) : null}
 
@@ -244,7 +244,7 @@ export function SettingsV6({ words, lang, base, title, help, admin, data, tenant
                 href={`${base}/integrations/whatsapp`}
               />
               <Row t={t} label={t("sv6.con.templates")} value={data.templates ? t("sv6.con.templates.n", { approved: data.templates.approved, review: data.templates.review }) : null} href={`${base}/chats/templates`} actionLabel={t("sv6.con.templates.open")} />
-              <Row t={t} label={t("sv6.con.sources")} value={data.sources ? (data.sources.active > 0 ? t("sv6.con.sources.n", { n: data.sources.active }) : null) : null} href={`${base}/lead-sources`} />
+              <Row t={t} label={t("sv6.con.sources")} value={data.sources ? (data.sources.active > 0 ? t("sv6.con.sources.n", { n: data.sources.active }) : data.sources.total > 0 ? t("jobs.set.b.con.sources.paused", { n: data.sources.total }) : null) : null} href={`${base}/lead-sources`} />
               <Row
                 t={t}
                 label={t("sv6.con.number")}

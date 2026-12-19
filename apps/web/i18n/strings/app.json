@@ -97100,6 +97100,17 @@
   },
   "humanOnly": true
  },
+ "mya.g.phone.waiting": {
+  "en": "Being set up or checked with a first call. You can still go live.",
+  "te": "సెటప్ అవుతోంది లేదా మొదటి కాల్‌తో చెక్ చేస్తున్నాం. మీరు ఇప్పటికీ లైవ్ చేయవచ్చు.",
+  "hi": "सेट हो रहा है या पहली कॉल से जाँचा जा रहा है। आप फिर भी लाइव कर सकते हैं।",
+  "kn": "ಸೆಟಪ್ ಆಗುತ್ತಿದೆ ಅಥವಾ ಮೊದಲ ಕಾಲ್‌ನಿಂದ ಚೆಕ್ ಮಾಡುತ್ತಿದ್ದೇವೆ. ನೀವು ಈಗಲೂ ಲೈವ್ ಮಾಡಬಹುದು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
  "mya.g.mock": {
   "en": "Test mode: going live here only changes the status shown. No phone line is switched on.",
   "te": "టెస్ట్ మోడ్: ఇక్కడ లైవ్ చేస్తే చూపించే స్టేటస్ మాత్రమే మారుతుంది. ఏ ఫోన్ లైన్‌నీ ఆన్ చేయం.",
@@ -99070,6 +99081,17 @@
   "te": "కాల్స్ ఆఫ్",
   "hi": "कॉल बंद",
   "kn": "ಕಾಲ್ಸ್ ಆಫ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "phv6.state.checking": {
+  "en": "Checking",
+  "te": "చెక్ చేస్తున్నాం",
+  "hi": "जाँच जारी",
+  "kn": "ಚೆಕ್ ಮಾಡುತ್ತಿದ್ದೇವೆ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -106240,6 +106262,17 @@
   "te": "ఇప్పుడు పేరు లేదు: “మీ అసిస్టెంట్” అని చెప్తుంది.",
   "hi": "अभी कोई नाम नहीं: यह “आपका असिस्टेंट” कहता है।",
   "kn": "ಈಗ ಹೆಸರಿಲ್ಲ: “ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್” ಎಂದು ಹೇಳುತ್ತದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "sv6.asst.unread": {
+  "en": "Your assistant's name could not be read just now. Open this page again to change it.",
+  "te": "మీ అసిస్టెంట్ పేరు ఇప్పుడు చూడలేకపోయాం. మార్చడానికి ఈ పేజీని మళ్లీ తెరవండి.",
+  "hi": "अभी आपके असिस्टेंट का नाम नहीं देख पाए। बदलने के लिए यह पेज फिर से खोलें।",
+  "kn": "ಈಗ ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಹೆಸರು ನೋಡಲು ಆಗಲಿಲ್ಲ. ಬದಲಾಯಿಸಲು ಈ ಪೇಜ್ ಅನ್ನು ಮತ್ತೆ ತೆರೆಯಿರಿ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -119447,6 +119480,17 @@
    "kn": "reviewed"
   }
  },
+ "jobs.set.b.con.sources.paused": {
+  "en": "Lead sources: {n}, none active.",
+  "te": "లీడ్ సోర్సెస్: {n}, ఏదీ యాక్టివ్‌గా లేదు.",
+  "hi": "लीड सोर्स: {n}, कोई भी चालू नहीं।",
+  "kn": "ಲೀಡ್ ಸೋರ್ಸ್‌ಗಳು: {n}, ಯಾವುದೂ ಆಕ್ಟಿವ್ ಆಗಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
  "jobs.set.b.con.sources.none": {
   "en": "No lead source is connected yet. A lead source brings customers in; where your results go is a different thing.",
   "te": "ఇంకా లీడ్ సోర్స్ కనెక్ట్ కాలేదు. లీడ్ సోర్స్ కస్టమర్లను తెస్తుంది; మీ రిజల్ట్స్ ఎక్కడికి వెళ్తాయన్నది వేరే విషయం.",
@@ -129007,6 +129051,17 @@
   "te": "ఆన్. మీ అసిస్టెంట్ జవాబిస్తుంది.",
   "hi": "चालू। आपका असिस्टेंट जवाब देता है।",
   "kn": "ಆನ್. ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಉತ್ತರಿಸುತ್ತದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "phn.calls.checking": {
+  "en": "On. Checking it with a first call.",
+  "te": "ఆన్‌లో ఉంది. మొదటి కాల్‌తో చెక్ చేస్తున్నాం.",
+  "hi": "चालू है। पहली कॉल से जाँच रहे हैं।",
+  "kn": "ಆನ್ ಆಗಿದೆ. ಮೊದಲ ಕಾಲ್‌ನಿಂದ ಚೆಕ್ ಮಾಡುತ್ತಿದ್ದೇವೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",

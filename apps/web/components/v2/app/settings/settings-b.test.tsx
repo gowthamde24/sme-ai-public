@@ -54,7 +54,7 @@ const DATA: SettingsV6Data = {
   team: [],
   whatsapp: { state: "connected", phone: "+91 90000 00000" },
   templates: { approved: 6, review: 4 },
-  sources: { active: 2 },
+  sources: { active: 2, total: 2 },
   phone: { state: "kyc_pending", number: "+91 80000 00000" },
   hours: null,
   developer: null,
@@ -81,7 +81,7 @@ describe("Settings > Connections under JOBS", () => {
     expect(card.querySelectorAll("a")).toHaveLength(6);
   });
   it("a connection that is not there says so and offers Connect; nothing is read for a person who is not an owner or admin", () => {
-    render(<SettingsV6 {...props({ data: { ...DATA, whatsapp: { state: "not_connected", phone: null }, sources: { active: 0 }, phone: { state: "none", number: null }, templates: null } })} />);
+    render(<SettingsV6 {...props({ data: { ...DATA, whatsapp: { state: "not_connected", phone: null }, sources: { active: 0, total: 0 }, phone: { state: "none", number: null }, templates: null } })} />);
     const card = document.querySelector('[data-part="settings-connections"]') as HTMLElement;
     expect(card).toHaveTextContent("WhatsApp is not connected yet.");
     expect(within(card).getByRole("link", { name: "Connect: WhatsApp number" })).toBeInTheDocument();
@@ -101,6 +101,18 @@ describe("Settings > Connections under JOBS", () => {
     expect(on).toHaveTextContent("Your business number for calls is +91 94293 90517.");
     expect(on).toHaveTextContent("Active");
     expect(on).not.toHaveTextContent("No business number");
+    cleanup();
+    // sources that exist but are all paused are not "no source" (planner, 19 Dec 2026); a number on but not proven is "Checking"
+    render(<SettingsV6 {...props({ data: { ...DATA, sources: { active: 0, total: 3 }, phone: { state: "checking", number: "+91 94293 90517" } } })} />);
+    const paused = document.querySelector('[data-part="settings-connections"]') as HTMLElement;
+    expect(paused).toHaveTextContent("Lead sources: 3, none active.");
+    expect(paused).not.toHaveTextContent("No lead source is connected yet");
+    expect(paused).toHaveTextContent("Checking");
+    cleanup();
+    // the assistant's name could not be read: no box and no Save, so nothing can wipe a saved name
+    render(<SettingsV6 {...props({ assistant: { name: null, unread: true, rename: vi.fn() } })} />);
+    expect(document.querySelector('[data-part="asst-unread"]')).toHaveTextContent("Your assistant's name could not be read just now.");
+    expect(document.querySelector('[data-part="assistant-name"] input, [data-part="assistant-name"] button[type="submit"]')).toBeNull();
     cleanup();
     render(<SettingsV6 {...props({ admin: false })} />);
     expect(document.querySelector('[data-part="settings-connections"]')).toHaveTextContent("Only the owner and admins see the connections.");

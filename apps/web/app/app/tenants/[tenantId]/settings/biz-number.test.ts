@@ -36,4 +36,11 @@ describe("Settings' business number comes from the numbers list, like the Phone 
     expect(await readBusinessNumber("tok", T)).toEqual({ state: "on", number: "+91 94293 90517" });
     expect(readNumber).not.toHaveBeenCalled();
   });
+  it("ONE phone rule: calls on without a proving call is 'checking'; proven (ready) or an older API (no state) is 'on'", async () => {
+    vi.stubEnv("PHONE_PICKER", "1");
+    readNumber.mockResolvedValue({ mode: "ok", own: own("calls_on") });
+    expect((await readBusinessNumber("tok", T, "getting_ready"))?.state).toBe("checking");
+    expect((await readBusinessNumber("tok", T, "ready"))?.state).toBe("on");
+    expect((await readBusinessNumber("tok", T, undefined))?.state).toBe("on");
+  });
 });

@@ -30,4 +30,16 @@ describe("My assistant's 'what it can answer from' line (19 Dec 2026)", () => {
     render(<GoLivePanel words={words} base="/app/tenants/t" status={STATUS} button={null} mock={false} knows={k({ missing: ["price_list", "catalogue"], ready: false })} />);
     expect(document.querySelector('[data-part="mya-knows"]')).toHaveTextContent("Add your price list so the assistant can answer prices.");
   });
+  it("ONE phone rule: the phone is ticked only when proven; while it is set up or checked it waits, with no 'connect' link (Go live stays allowed)", () => {
+    const panel = (phoneNumberState: AssistantStatus["phoneNumberState"]) => render(<GoLivePanel words={words} base="/app/tenants/t" status={{ state: "not_live", canGoLive: true, missing: [], usingDefaults: [], phoneNumberState }} button={null} mock={false} />);
+    panel("getting_ready");
+    const phone = () => document.querySelector('[data-part="mya-requirements"] li:nth-child(2)') as HTMLElement;
+    expect(phone()).toHaveAttribute("data-done", "false");
+    expect(phone().querySelector('[data-part="phone-waiting"]')).toHaveTextContent("Being set up or checked with a first call. You can still go live.");
+    expect(phone().querySelector("a")).toBeNull();
+    cleanup();
+    panel("ready");
+    expect(phone()).toHaveAttribute("data-done", "true");
+    expect(phone().querySelector('[data-part="phone-waiting"]')).toBeNull();
+  });
 });
