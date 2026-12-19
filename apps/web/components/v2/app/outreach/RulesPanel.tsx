@@ -66,7 +66,7 @@ function RulesPanelClassic({ words, rules, canAdd, canControl, sourceNames, goal
           <li key={r.id} data-rule={r.source} className={`${surface} flex flex-col gap-2`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="min-w-0 break-words font-display text-lg font-bold">{sentence(r)}</p>
-              <span className={r.active ? pillGreen : pillAmber}>{gone(r, "active") ? DASH : r.active ? t("ol.rule.on") : r.pausedReason === "cap_calls" ? t("ol.paused.cap_calls") : r.pausedReason === "cap_minutes" ? t("ol.paused.cap_minutes") : t("ol.rule.paused")}</span>
+              <span className={r.active ? pillGreen : pillAmber}>{gone(r, "active") ? DASH : r.active ? t("ol.rule.on") : r.pausedReason === "cap_calls" ? t("ol.paused.cap_calls") : r.pausedReason === "cap_minutes" ? t("ol.paused.cap_minutes") : r.pausedReason === "staff" ? t("ol.paused.staff") : t("ol.rule.paused")}</span>
             </div>
             <p className={`${mutedText} !mt-0`}>
               {gone(r, "goal") ? DASH : (goalNames[r.goal] ?? r.goal)} · {gone(r, "channel") ? DASH : t(r.channel === "call" ? "ol.rule.channel.call" : "ol.rule.channel.both")} · {gone(r, "language") ? DASH : r.language === "auto" ? t("ol.rule.lang.auto") : (languageNames[r.language] ?? r.language)}

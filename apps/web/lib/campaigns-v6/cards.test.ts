@@ -33,6 +33,8 @@ describe("campaign cards", () => {
     expect(cardFromBatch(batch("paused", null, { pausedReason: "owner" }), BASE).pausedBy).toBe("owner");
     expect(cardFromBatch(batch("paused", null, { pausedReason: null }), BASE).pausedBy).toBe("owner");
     expect(cardFromBatch(batch("paused", null, { pausedReason: "cap_minutes" }), BASE).pausedBy).toBe("limit");
+    // paused by our support (C1's PR-6): the business may continue it, so it is not a limit
+    expect(cardFromBatch(batch("paused", null, { pausedReason: "staff" }), BASE).pausedBy).toBe("support");
     expect(cardFromBatch(batch("running", null), BASE).pausedBy).toBeNull();
     expect(cardFromBatch(batch("cancelled", null), BASE).state).toBe("stopped");
   });
