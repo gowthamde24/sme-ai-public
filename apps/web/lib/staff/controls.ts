@@ -131,7 +131,11 @@ export type ControlRequest =
   /** give one of a business's numbers back at VoiceLink (C1's PR-12): the staff Owner, the number's last 4 digits, a reason of 20 characters; RELEASE-ACTIVE only for a line used in the last 14 days. The line closes and the rent stops (no refund) */
   | { kind: "number_release"; tenantId: string; id: string; forceWord: string | null }
   /** tell one waiting business that mobile numbers are back (C1's PR-12): owner or support, a reason; a DRY RUN unless the API's STAFF_STOCK_TELL_SEND is on (the owner's line) */
-  | { kind: "stock_tell"; tenantId: string };
+  | { kind: "stock_tell"; tenantId: string }
+  /** correct the business type (C1's P2-B #1621): owner or support, the screen id ("other" = the generic pack), type PACK; the shop's own refusals apply */
+  | { kind: "pack_fix"; tenantId: string; pack: string }
+  /** the plan new businesses start on (C1's P2-C #1623): the staff Owner, one of the plans offered, type PLAN; it never changes a price */
+  | { kind: "signup_plan"; plan: string };
 
 /** The patch as the API takes it, or null: at least one part, each within C1's limits; billing is all five, each filled. */
 export function checkPatch(v: unknown): ProfilePatch | null {
@@ -253,6 +257,12 @@ export async function apiControl(token: string, r: ControlRequest, reason: Reaso
       // two confirmations of their own (C1's OwnerChangeIn): the business's name and the word OWNER
       await post(token, `${b(r.tenantId)}/owner`, JSON.stringify({ reason_code: reason.code, reason_text: reason.text, new_owner: r.newOwner, old_owner: r.oldOwner, remove_old: r.removeOld, confirm_name: reason.confirm ?? "", confirm_word: r.confirmWord }));
       return { controls: null };
+    case "pack_fix":
+      await post(token, `${b(r.tenantId)}/pack`, body(reason, { pack: r.pack }));
+      return { controls: null };
+    case "signup_plan":
+      await post(token, "/v1/admin/platform/signup-plan", body(reason, { plan: r.plan }));
+      return { controls: null };
     case "staff_pause":
       await post(token, `${b(r.tenantId)}/pause`, body(reason, { kind: r.what, id: r.id }));
       return { controls: null };
@@ -317,7 +327,7 @@ export function sampleControl(r: ControlRequest, reason: Reason, role: string, b
   };
   if (r.kind !== "early_status" && reason.text.trim().length < (r.kind === "archive" || r.kind === "owner_change" || r.kind === "number_release" ? 20 : 3)) refuse(422, "reason_required");
   // owner and support: a status, the number set-up moves, the verification reset and a do-not-call add (C1's #1576); owner and finance: a renewal; everything else the owner alone (the database's own roles)
-  const supportToo = r.kind === "early_status" || r.kind === "kyc_reset" || r.kind === "dnc_add" || r.kind === "call_hangup" || r.kind === "sessions_end" || r.kind === "staff_pause" || r.kind === "profile_fix" || r.kind === "stock_tell" || (r.kind === "number_state" && r.state !== "ready");
+  const supportToo = r.kind === "early_status" || r.kind === "kyc_reset" || r.kind === "dnc_add" || r.kind === "call_hangup" || r.kind === "sessions_end" || r.kind === "staff_pause" || r.kind === "profile_fix" || r.kind === "pack_fix" || r.kind === "stock_tell" || (r.kind === "number_state" && r.state !== "ready");
   const financeToo = r.kind === "number_renewal" || r.kind === "plan_cancel";
   if (role === "viewer" || (role === "finance" && !financeToo) || (role === "support" && !supportToo)) refuse(403, "forbidden");
   const name = "tenantId" in r ? businessName(r.tenantId) : null;
@@ -327,6 +337,8 @@ export function sampleControl(r: ControlRequest, reason: Reason, role: string, b
   if (r.kind === "early_delete") need("DELETE");
   if (r.kind === "number_rent") need("RENT");
   if (r.kind === "terms_gate") need("TERMS");
+  if (r.kind === "pack_fix") need("PACK");
+  if (r.kind === "signup_plan") need("PLAN");
   if (r.kind === "billing_switch") need(r.key.toUpperCase());
   if (r.kind === "plan_allowance") need("ALLOWANCE");
   if (r.kind === "plan_allowance" && !(Number.isInteger(r.callMinutes) && r.callMinutes >= 0 && r.callMinutes <= 100_000 && Number.isInteger(r.messages) && r.messages >= 0 && r.messages <= 1_000_000)) refuse(422, "validation_error");

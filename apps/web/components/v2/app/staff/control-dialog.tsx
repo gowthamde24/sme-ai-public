@@ -19,7 +19,7 @@ const numOrNull = (v: string): number | null | "bad" => {
   return /^\d{1,7}$/.test(t) ? Number(t) : "bad";
 };
 
-export function ControlDialog({ title, intro, request, confirm, fields = null, limitsNow, capNow, candidates = [], minutesNow = null, roles = [], profileNow = null, reasoned = true, minWords = 3, danger, onClose }: ControlButtonProps & { onClose: () => void }) {
+export function ControlDialog({ title, intro, request, confirm, fields = null, limitsNow, capNow, candidates = [], minutesNow = null, roles = [], profileNow = null, pickKey = "", pickLabel = "", reasoned = true, minWords = 3, danger, onClose }: ControlButtonProps & { onClose: () => void }) {
   const id = useId();
   const router = useRouter();
   const [code, setCode] = useState("");
@@ -30,6 +30,7 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
   const [invite, setInvite] = useState({ email: "", name: "", role: "support" as string });
   const [cap, setCap] = useState(capNow?.toString() ?? "");
   const [phone, setPhone] = useState("");
+  const [picked, setPicked] = useState("");
   const [owner, setOwner] = useState({ newOwner: "", removeOld: false, word: "" });
   // the boxes start from what the business has now (C1's #1620): a box left as it was is not sent
   const was = { gstin: profileNow?.gstin ?? "", legal_name: profileNow?.billing.legal_name ?? "", address: profileNow?.billing.address ?? "", bcity: profileNow?.billing.city ?? "", state_code: profileNow?.billing.state_code ?? "", pin: profileNow?.billing.pin ?? "" };
@@ -106,6 +107,10 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
       const f = force.trim();
       if (f !== "" && f !== "RELEASE-ACTIVE") return CTL.fail.confirm_mismatch!;
       return { ...request, forceWord: f === "" ? null : f };
+    }
+    if (fields === "pick") {
+      if (!pickKey || !candidates.some((c) => c.id === picked)) return CTL.pickHint;
+      return { ...request, [pickKey]: picked };
     }
     if (fields === "invite") {
       if (!/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(invite.email.trim()) || invite.name.trim() === "") return CTL.fail.invalid!;
@@ -229,6 +234,15 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
                 {CTL.roleNew}
                 <select className="sc-input" value={newRole} onChange={(e) => { setNewRole(e.target.value); setError(null); }} data-part="role-new">
                   {roles.map((r) => <option key={r} value={r}>{CTL.roleNames[r] ?? r}</option>)}
+                </select>
+              </label>
+            ) : null}
+            {fields === "pick" ? (
+              <label className="sc-field">
+                {pickLabel}
+                <select className="sc-input" value={picked} onChange={(e) => { setPicked(e.target.value); setError(null); }} data-part="pick">
+                  <option value="">—</option>
+                  {candidates.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
                 </select>
               </label>
             ) : null}

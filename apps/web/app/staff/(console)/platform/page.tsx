@@ -3,10 +3,11 @@ import { redirect } from "next/navigation";
 
 import { MissingCard } from "@/components/v2/app/staff/MissingCard";
 import { PlatformSwitches } from "@/components/v2/app/staff/PlatformSwitches";
+import { SignupPlanCard } from "@/components/v2/app/staff/SignupPlanCard";
 import { InlineScreen } from "@/components/v2/app/staff/PlainScreens";
 import { Topbar } from "@/components/v2/app/staff/Topbar";
 import { loadStaff } from "@/lib/staff/load";
-import { canChangeSwitches, canSeePlatformPage, readPlatform } from "@/lib/staff/platform-settings";
+import { canChangeSwitches, canSeePlatformPage, readPlatform, readSignupPlan } from "@/lib/staff/platform-settings";
 import { TEXT } from "@/lib/staff/words";
 
 export const metadata: Metadata = { title: "Platform · Staff console · Stack19", robots: { index: false, follow: false, nocache: true } };
@@ -24,7 +25,7 @@ export default async function PlatformPage() {
   if (!state.ok) return null;
   const { overview, keep } = state.data;
   if (!canSeePlatformPage(overview.role)) return <InlineScreen title={TEXT.noAccessTitle} body={TEXT.noAccessBody} keep={keep} />;
-  const got = await readPlatform(overview.role);
+  const [got, signupPlan] = await Promise.all([readPlatform(overview.role), readSignupPlan(overview.role)]);
   if (!got.ok && got.failure === "signed_out") redirect("/staff/signed-out");
   return (
     <>
@@ -36,6 +37,8 @@ export default async function PlatformPage() {
         ) : (
           <>
             <PlatformSwitches s={got.data.controls} owner={canChangeSwitches(overview.role)} />
+            {/* the plan new businesses start on (C1's P2-C); a server without the read (404) shows nothing */}
+            {signupPlan.ok ? <SignupPlanCard p={signupPlan.data} owner={canChangeSwitches(overview.role)} names={Object.fromEntries(got.data.plans.map((x) => [x.id, x.name]))} /> : signupPlan.failure === "not_found" ? null : <MissingCard got={signupPlan} title="Plan new businesses start on" />}
             <section className="sc-card sc-pad" aria-label="Switches" data-part="platform-switches-read">
               <h2 className="sc-h2">Other switches</h2>
               <ul className="sc-list">

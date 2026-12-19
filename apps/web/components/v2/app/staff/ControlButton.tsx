@@ -9,7 +9,7 @@ import type { Limits } from "@/lib/staff/controls";
 // the dialog is its own chunk, loaded on the first press (control-dialog.tsx)
 const ControlDialog = dynamic(() => import("./control-dialog").then((m) => m.ControlDialog), { ssr: false });
 
-type Fields = "limits" | "refs" | "invite" | "cap" | "phone" | "owner" | "profile" | "allowance" | "role" | "release" | null;
+type Fields = "limits" | "refs" | "invite" | "cap" | "phone" | "owner" | "profile" | "allowance" | "role" | "release" | "pick" | null;
 export type ControlButtonProps = {
   label: string;
   title: string;
@@ -22,6 +22,9 @@ export type ControlButtonProps = {
   limitsNow?: Limits;
   /** fields "profile": the GSTIN and billing details as the business has them now (C1's #1620): the boxes start from them, and only a change is sent; null = not read, the boxes start empty */
   profileNow?: ProfileNow | null;
+  /** fields "pick": the request key the chosen candidate id goes into (pack_fix: "pack", signup_plan: "plan"), and the box's label */
+  pickKey?: string;
+  pickLabel?: string;
   /** fields "owner": the members who may become the owner (C1's PR-8: already a member, not an owner) */
   candidates?: { id: string; label: string }[];
   /** fields "allowance": the plan's included minutes now (prefilled; messages are typed) */
