@@ -25,6 +25,7 @@ ROUTE_WORDS = frozenset(
         "picker",   # staff console P0 (18 Dec 2026)
         "whatsapp-outbox",   # staff console P0 (18 Dec 2026)
         "renewal",   # staff console P0 (18 Dec 2026)
+        "deletion", "owner",   # staff console P1 account requests (19 Dec 2026)
         "state",   # staff console P0 (18 Dec 2026)
         "verification",   # staff console P0 (18 Dec 2026)
         "sign-out",   # POST /admin/businesses/{t}/people/{u}/sign-out (staff console P1, 19 Dec)
