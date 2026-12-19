@@ -20,7 +20,7 @@ export const isServed = (target: SiteTarget, mode: SiteMode = siteMode()): boole
 /** The addresses website mode answers with "Opening soon" (the app and everything that signs a person in). */
 const CLOSED = ["/app", "/staff", "/login", "/signup", "/setup", "/auth"] as const;
 // "/app" is matched like proxy.ts matches it (every address that starts with it), so no address of the app is left open by a spelling
-export const isClosedPath = (pathname: string): boolean => pathname.startsWith("/app") || CLOSED.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+export const isClosedPath = (pathname: string): boolean => pathname === "/app" || pathname.startsWith("/app/") || CLOSED.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
 /** The two hosts the public website is known by: only a response served from them may be indexed (a copy on another address, such as staging, never is). */
 export const PUBLIC_HOSTS: readonly string[] = ["stack19.com", "www.stack19.com"];
