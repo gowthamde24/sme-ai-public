@@ -5,9 +5,11 @@ import { MissingCard } from "@/components/v2/app/staff/MissingCard";
 import { ExpiryForm, ExpiryRemove } from "@/components/v2/app/staff/NumbersForms";
 import { InlineScreen } from "@/components/v2/app/staff/PlainScreens";
 import { Topbar } from "@/components/v2/app/staff/Topbar";
+import { WaitingForNumbers } from "@/components/v2/app/staff/WaitingForNumbers";
+import { CTL } from "@/lib/staff/control-words";
 import { dateTime, shortDate } from "@/lib/staff/format";
 import { loadStaff } from "@/lib/staff/load";
-import { type ProviderExpiry, type TelephonyStock, canChangeExpiries, canSeeNumbers, readExpiries, readStock } from "@/lib/staff/numbers";
+import { type ProviderExpiry, type TelephonyStock, canChangeExpiries, canSeeNumbers, canTellWaiting, readExpiries, readStock, readWaiting } from "@/lib/staff/numbers";
 import { NUM, rupees } from "@/lib/staff/numbers-words";
 import Link from "next/link";
 import { TEXT } from "@/lib/staff/words";
@@ -105,14 +107,16 @@ export default async function NumbersPage() {
   const { overview, keep } = state.data;
   const role = overview.role;
   if (!canSeeNumbers(role)) return <InlineScreen title={TEXT.noAccessTitle} body={TEXT.noAccessBody} keep={keep} />;
-  const [stock, expiries] = await Promise.all([readStock(role), readExpiries(role)]);
-  if ([stock, expiries].some((r) => !r.ok && r.failure === "signed_out")) redirect("/staff/signed-out");
+  const [stock, expiries, waiting] = await Promise.all([readStock(role), readExpiries(role), readWaiting(role)]);
+  if ([stock, expiries, waiting].some((r) => !r.ok && r.failure === "signed_out")) redirect("/staff/signed-out");
   return (
     <>
       <Topbar title={NUM.title} envLabel={overview.environment.label} generatedAt={overview.generatedAt} />
       <div className="sc-analysis" data-part="numbers">
         <p className="sc-note">{NUM.intro}</p>
         {stock.ok ? <Stock s={stock.data} /> : <MissingCard got={stock} title={NUM.stockTitle} />}
+        {/* the businesses waiting for mobile numbers (C1's PR-12); a server without the read (404) shows nothing */}
+        {waiting.ok ? <WaitingForNumbers items={waiting.data} can={canTellWaiting(role)} /> : waiting.failure === "not_found" ? null : <MissingCard got={waiting} title={CTL.waitingTitle} />}
         {expiries.ok ? <Expiries items={expiries.data} owner={canChangeExpiries(role)} /> : <MissingCard got={expiries} title={NUM.expTitle} />}
         <p className="sc-note" data-part="switches-moved">The number picker and the WhatsApp brake are on the <Link href={`/staff/platform${keep}`} prefetch={false}>Platform</Link> page, with the other platform switches.</p>
       </div>

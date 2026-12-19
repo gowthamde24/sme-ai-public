@@ -5,7 +5,7 @@ import { useEffect, useId, useRef, useState, useTransition } from "react";
 
 import { controlAction } from "@/app/staff/control-actions";
 import { CTL } from "@/lib/staff/control-words";
-import { DNC_PHONE, INVITE_ROLES, REF } from "@/lib/staff/controls";
+import { DNC_PHONE, INVITE_ROLES, REF, checkPatch } from "@/lib/staff/controls";
 import { NOTE_MAX, REASONS } from "@/lib/staff/reasons";
 import { TEXT } from "@/lib/staff/words";
 
@@ -19,7 +19,7 @@ const numOrNull = (v: string): number | null | "bad" => {
   return /^\d{1,7}$/.test(t) ? Number(t) : "bad";
 };
 
-export function ControlDialog({ title, intro, request, confirm, fields = null, limitsNow, capNow, reasoned = true, minWords = 3, danger, onClose }: ControlButtonProps & { onClose: () => void }) {
+export function ControlDialog({ title, intro, request, confirm, fields = null, limitsNow, capNow, candidates = [], minutesNow = null, roles = [], reasoned = true, minWords = 3, danger, onClose }: ControlButtonProps & { onClose: () => void }) {
   const id = useId();
   const router = useRouter();
   const [code, setCode] = useState("");
@@ -30,7 +30,13 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
   const [invite, setInvite] = useState({ email: "", name: "", role: "support" as string });
   const [cap, setCap] = useState(capNow?.toString() ?? "");
   const [phone, setPhone] = useState("");
+  const [owner, setOwner] = useState({ newOwner: "", removeOld: false, word: "" });
+  const [prof, setProf] = useState({ name: "", city: "", gstin: "", withBilling: false, legal_name: "", address: "", bcity: "", state_code: "", pin: "" });
+  const [allow, setAllow] = useState({ minutes: minutesNow?.toString() ?? "", messages: "" });
+  const [newRole, setNewRole] = useState(roles[0] ?? "");
+  const [force, setForce] = useState("");
   const [step, setStep] = useState<"form" | "done">("form");
+  const [doneNote, setDoneNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const box = useRef<HTMLDivElement>(null);
@@ -70,6 +76,32 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
       if (!DNC_PHONE.test(phone.trim())) return CTL.phoneHint;
       return { ...request, phone: phone.trim() };
     }
+    if (fields === "owner") {
+      if (!candidates.some((c) => c.id === owner.newOwner)) return CTL.fail.invalid!;
+      if (owner.word !== "OWNER") return CTL.fail.confirm_mismatch!;
+      return { ...request, newOwner: owner.newOwner, removeOld: owner.removeOld, confirmWord: owner.word };
+    }
+    if (fields === "profile") {
+      const typed = (v: string) => (v.trim() === "" ? undefined : v.trim());
+      const raw = { name: typed(prof.name), city: typed(prof.city), gstin: typed(prof.gstin)?.toUpperCase(), ...(prof.withBilling ? { billing: { legal_name: prof.legal_name, address: prof.address, city: prof.bcity, state_code: prof.state_code.trim(), pin: prof.pin } } : {}) };
+      const patch = checkPatch(Object.fromEntries(Object.entries(raw).filter(([, v]) => v !== undefined)));
+      return patch ? { ...request, patch } : CTL.profileHint;
+    }
+    if (fields === "allowance") {
+      const m = numOrNull(allow.minutes);
+      const g = numOrNull(allow.messages);
+      if (typeof m !== "number" || typeof g !== "number" || m > 100_000 || g > 1_000_000) return CTL.allowanceHint;
+      return { ...request, callMinutes: m, messages: g };
+    }
+    if (fields === "role") {
+      if (!roles.includes(newRole)) return CTL.fail.invalid!;
+      return { ...request, role: newRole };
+    }
+    if (fields === "release") {
+      const f = force.trim();
+      if (f !== "" && f !== "RELEASE-ACTIVE") return CTL.fail.confirm_mismatch!;
+      return { ...request, forceWord: f === "" ? null : f };
+    }
     if (fields === "invite") {
       if (!/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(invite.email.trim()) || invite.name.trim() === "") return CTL.fail.invalid!;
       return { ...request, email: invite.email.trim(), name: invite.name.trim(), role: invite.role };
@@ -80,11 +112,12 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
   async function send(): Promise<void> {
     const r = build();
     if (typeof r === "string") return void setError(r);
-    if (reasoned && (!REASONS.some((x) => x.code === code) || note.trim().length < minWords)) return void setError(minWords > 3 ? CTL.archiveHint : CTL.fail.reason_required!);
+    if (reasoned && (!REASONS.some((x) => x.code === code) || note.trim().length < minWords)) return void setError(fields === "owner" ? CTL.ownerHint : fields === "release" ? CTL.numReleaseHint : minWords > 3 ? CTL.archiveHint : CTL.fail.reason_required!);
     if (confirm && typed !== confirm) return void setError(CTL.fail.confirm_mismatch!);
     setError(null);
     const out = await controlAction(r, reasoned ? code : "", reasoned ? note.trim() : "", confirm ? typed : null);
     if (out.ok) {
+      setDoneNote(out.data.note ?? null);
       setStep("done");
       router.refresh();
       return;
@@ -104,6 +137,7 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
         <div className="sc-dialog" role="dialog" aria-modal="true" aria-labelledby={`${id}-t`} data-part="control-done">
           <h2 id={`${id}-t`}>{title}</h2>
           <p role="status">{CTL.done}</p>
+          {doneNote ? <p data-part="done-note">{doneNote}</p> : null}
           <div className="sc-actions">
             <button type="button" className="sc-btn sc-primary" onClick={onClose}>{CTL.ok}</button>
           </div>
@@ -142,6 +176,57 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
                 <p className="sc-hint">{CTL.phoneHint}</p>
               </>
             ) : null}
+            {fields === "owner" ? (
+              <>
+                <label className="sc-field">
+                  {CTL.ownerNew}
+                  <select className="sc-input" value={owner.newOwner} onChange={(e) => { setOwner((o) => ({ ...o, newOwner: e.target.value })); setError(null); }} data-part="owner-new">
+                    <option value="">—</option>
+                    {candidates.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+                  </select>
+                </label>
+                <label className="sc-radio">
+                  <input type="checkbox" checked={owner.removeOld} onChange={(e) => setOwner((o) => ({ ...o, removeOld: e.target.checked }))} data-part="owner-remove-old" />
+                  <span>{CTL.ownerRemoveOld}</span>
+                </label>
+              </>
+            ) : null}
+            {fields === "profile" ? (
+              <>
+                <label className="sc-field">{CTL.profileName}<input className="sc-input" autoComplete="off" maxLength={120} value={prof.name} onChange={edit(setProf, "name")} data-part="profile-name" /></label>
+                <label className="sc-field">{CTL.profileTown}<input className="sc-input" autoComplete="off" maxLength={80} value={prof.city} onChange={edit(setProf, "city")} data-part="profile-town" /></label>
+                <label className="sc-field">{CTL.profileGstin}<input className="sc-input" autoComplete="off" spellCheck={false} maxLength={15} value={prof.gstin} onChange={edit(setProf, "gstin")} data-part="profile-gstin" /></label>
+                <label className="sc-radio">
+                  <input type="checkbox" checked={prof.withBilling} onChange={(e) => { setProf((v) => ({ ...v, withBilling: e.target.checked })); setError(null); }} data-part="profile-with-billing" />
+                  <span>{CTL.profileBilling}</span>
+                </label>
+                {prof.withBilling ? (
+                  <fieldset data-part="profile-billing">
+                    <label className="sc-field">{CTL.billLegal}<input className="sc-input" autoComplete="off" maxLength={200} value={prof.legal_name} onChange={edit(setProf, "legal_name")} /></label>
+                    <label className="sc-field">{CTL.billAddress}<input className="sc-input" autoComplete="off" maxLength={300} value={prof.address} onChange={edit(setProf, "address")} /></label>
+                    <label className="sc-field">{CTL.billCity}<input className="sc-input" autoComplete="off" maxLength={80} value={prof.bcity} onChange={edit(setProf, "bcity")} /></label>
+                    <label className="sc-field">{CTL.billState}<input className="sc-input" inputMode="numeric" maxLength={2} value={prof.state_code} onChange={edit(setProf, "state_code")} /></label>
+                    <label className="sc-field">{CTL.billPin}<input className="sc-input" inputMode="numeric" maxLength={6} value={prof.pin} onChange={edit(setProf, "pin")} /></label>
+                  </fieldset>
+                ) : null}
+                <p className="sc-hint">{CTL.profileHint}</p>
+              </>
+            ) : null}
+            {fields === "allowance" ? (
+              <>
+                <label className="sc-field">{CTL.allowanceMinutes}<input className="sc-input" inputMode="numeric" value={allow.minutes} onChange={edit(setAllow, "minutes")} data-part="allowance-minutes" /></label>
+                <label className="sc-field">{CTL.allowanceMessages}<input className="sc-input" inputMode="numeric" value={allow.messages} onChange={edit(setAllow, "messages")} data-part="allowance-messages" /></label>
+                <p className="sc-hint">{CTL.allowanceHint}</p>
+              </>
+            ) : null}
+            {fields === "role" ? (
+              <label className="sc-field">
+                {CTL.roleNew}
+                <select className="sc-input" value={newRole} onChange={(e) => { setNewRole(e.target.value); setError(null); }} data-part="role-new">
+                  {roles.map((r) => <option key={r} value={r}>{CTL.roleNames[r] ?? r}</option>)}
+                </select>
+              </label>
+            ) : null}
             {fields === "invite" ? (
               <>
                 <label className="sc-field">{CTL.inviteName}<input className="sc-input" autoComplete="off" value={invite.name} onChange={edit(setInvite, "name")} /></label>
@@ -169,7 +254,7 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
                   {CTL.reasonWords}
                   <textarea value={note} maxLength={NOTE_MAX} onChange={(e) => { setNote(e.target.value); setError(null); }} />
                 </label>
-                {minWords > 3 ? <p className="sc-hint">{CTL.archiveHint}</p> : null}
+                {minWords > 3 ? <p className="sc-hint">{fields === "owner" ? CTL.ownerHint : fields === "release" ? CTL.numReleaseHint : CTL.archiveHint}</p> : null}
                 {/* a business's own action: the shop reads the reason (a platform switch belongs to no business, so it says nothing) */}
                 {"tenantId" in request ? <p className="sc-hint" data-part="reason-shown">{TEXT.reasonShown}</p> : null}
               </>
@@ -178,6 +263,18 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
               <label className="sc-field">
                 {CTL.typeToConfirm(confirm)}
                 <input className="sc-input" autoComplete="off" spellCheck={false} value={typed} onChange={(e) => { setTyped(e.target.value); setError(null); }} data-part="confirm" />
+              </label>
+            ) : null}
+            {fields === "owner" ? (
+              <label className="sc-field">
+                {CTL.ownerWord}
+                <input className="sc-input" autoComplete="off" spellCheck={false} value={owner.word} onChange={(e) => { setOwner((o) => ({ ...o, word: e.target.value })); setError(null); }} data-part="owner-word" />
+              </label>
+            ) : null}
+            {fields === "release" ? (
+              <label className="sc-field">
+                {CTL.numReleaseForce}
+                <input className="sc-input" autoComplete="off" spellCheck={false} value={force} onChange={(e) => { setForce(e.target.value); setError(null); }} data-part="release-force" />
               </label>
             ) : null}
             {error ? <p role="alert" className="sc-err">{error}</p> : null}

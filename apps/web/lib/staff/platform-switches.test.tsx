@@ -32,9 +32,9 @@ afterEach(() => {
 
 describe("the platform switches read (C1's GET /v1/admin/platform/settings)", () => {
   it("reads the picker and the WhatsApp switch; a missing part is 'not said', never a guess", () => {
-    expect(parsePlatformSwitches(samplePlatformJson())).toEqual({ picker: { enabled: true, dailyCap: 10, maxPerWorkspace: 1, today: 3 }, outboxOn: true });
-    expect(parsePlatformSwitches({ flags: {}, picker: null })).toEqual({ picker: null, outboxOn: null });
-    expect(parsePlatformSwitches({ flags: { outbox_enabled: false }, picker: { enabled: false, daily_cap: 5 } })).toEqual({ picker: { enabled: false, dailyCap: 5, maxPerWorkspace: null, today: null }, outboxOn: false });
+    expect(parsePlatformSwitches(samplePlatformJson())).toEqual({ picker: { enabled: true, dailyCap: 10, maxPerWorkspace: 1, today: 3 }, outboxOn: true, termsRequired: true, billingEnforced: false, lapseErasure: false, plans: [{ id: "payg", name: "Pay per use", minutes: null }] });
+    expect(parsePlatformSwitches({ flags: {}, picker: null })).toEqual({ picker: null, outboxOn: null, termsRequired: null, billingEnforced: null, lapseErasure: null, plans: [] });
+    expect(parsePlatformSwitches({ flags: { outbox_enabled: false }, picker: { enabled: false, daily_cap: 5 } })).toEqual({ picker: { enabled: false, dailyCap: 5, maxPerWorkspace: null, today: null }, outboxOn: false, termsRequired: null, billingEnforced: null, lapseErasure: null, plans: [] });
     expect(() => parsePlatformSwitches({ picker: { enabled: "yes", daily_cap: 5 } })).toThrow(/picker.enabled/);
   });
 });
@@ -84,17 +84,17 @@ describe("the card", () => {
     expect(support).toContain("Only the staff Owner changes this.");
   });
   it("stopped WhatsApp reads as STOPPED and offers 'Start again' with WHATSAPP-ON; an unknown state offers no button", () => {
-    const stopped = renderToStaticMarkup(<PlatformSwitches s={{ picker: null, outboxOn: false }} owner />);
+    const stopped = renderToStaticMarkup(<PlatformSwitches s={{ picker: null, outboxOn: false, termsRequired: null, billingEnforced: null, lapseErasure: null, plans: [] }} owner />);
     expect(stopped).toContain("STOPPED: no WhatsApp message goes out");
     expect(stopped).toContain("Start WhatsApp sending again");
     expect(stopped).not.toContain('data-part="picker-switch"');
-    const unknown = renderToStaticMarkup(<PlatformSwitches s={{ picker: null, outboxOn: null }} owner />);
+    const unknown = renderToStaticMarkup(<PlatformSwitches s={{ picker: null, outboxOn: null, termsRequired: null, billingEnforced: null, lapseErasure: null, plans: [] }} owner />);
     expect(unknown).not.toContain("<button");
     expect(unknown).toContain("The API did not say");
   });
   it("Stop all WhatsApp sending: the reason and the typed WHATSAPP-OFF, then the request", async () => {
     controlAction.mockResolvedValue({ ok: true, data: { controls: null } });
-    render(<PlatformSwitches s={{ picker: null, outboxOn: true }} owner />);
+    render(<PlatformSwitches s={{ picker: null, outboxOn: true, termsRequired: null, billingEnforced: null, lapseErasure: null, plans: [] }} owner />);
     fireEvent.click(screen.getByRole("button", { name: "Stop all WhatsApp sending" }));
     expect(screen.getByRole("dialog")).toHaveTextContent("a new message made while it is stopped is refused");
     fireEvent.click(screen.getByLabelText("An incident or outage"));
@@ -105,7 +105,7 @@ describe("the card", () => {
   });
   it("Change the daily cap: a whole number from 1 to 50, sent with the picker as it is", async () => {
     controlAction.mockResolvedValue({ ok: true, data: { controls: null } });
-    render(<PlatformSwitches s={{ picker: { enabled: true, dailyCap: 10, maxPerWorkspace: 1, today: 3 }, outboxOn: true }} owner />);
+    render(<PlatformSwitches s={{ picker: { enabled: true, dailyCap: 10, maxPerWorkspace: 1, today: 3 }, outboxOn: true, termsRequired: null, billingEnforced: null, lapseErasure: null, plans: [] }} owner />);
     fireEvent.click(screen.getByRole("button", { name: "Change the daily cap" }));
     const cap = screen.getByLabelText("Daily cap (numbers per day)");
     expect(cap).toHaveValue("10");

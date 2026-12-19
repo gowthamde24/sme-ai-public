@@ -2,8 +2,9 @@
 
 import { requireUser } from "@/lib/auth/session";
 import { staffConsole } from "@/lib/screens/flag";
-import { type ControlDone, type ControlRequest, DNC_PHONE, EARLY_STATUSES, INVITE_ROLES, REF, apiControl, sampleControl } from "@/lib/staff/controls";
+import { type ControlDone, type ControlRequest, DNC_PHONE, EARLY_STATUSES, INVITE_ROLES, REF, apiControl, checkPatch, sampleControl } from "@/lib/staff/controls";
 import { staffSource } from "@/lib/staff/load";
+import { PAUSE_KINDS } from "@/lib/staff/pausable";
 import { REASONS, wordsProblem } from "@/lib/staff/reasons";
 import { type Failure, attempt } from "@/lib/staff/source";
 import { businessById } from "@/lib/staff/staff-fixtures";
@@ -67,6 +68,41 @@ export async function checkRequest(r: unknown): Promise<ControlRequest | null> {
       return id(x.tenantId) && (x.to === "in_progress" || x.to === "created") ? { kind: x.kind, tenantId: x.tenantId, to: x.to } : null;
     case "dnc_add":
       return id(x.tenantId) && typeof x.phone === "string" && DNC_PHONE.test(x.phone.trim()) ? { kind: x.kind, tenantId: x.tenantId, phone: x.phone.trim() } : null;
+    case "call_hangup":
+      return id(x.tenantId) && id(x.callId) ? { kind: x.kind, tenantId: x.tenantId, callId: x.callId } : null;
+    case "key_revoke":
+      return id(x.tenantId) && id(x.keyId) ? { kind: x.kind, tenantId: x.tenantId, keyId: x.keyId } : null;
+    case "sessions_end":
+    case "calendar_revoke":
+      return id(x.tenantId) && id(x.userId) ? { kind: x.kind, tenantId: x.tenantId, userId: x.userId } : null;
+    case "plan_cancel":
+      return id(x.tenantId) ? { kind: x.kind, tenantId: x.tenantId } : null;
+    case "deletion_cancel":
+      return id(x.tenantId) && id(x.requestId) ? { kind: x.kind, tenantId: x.tenantId, requestId: x.requestId } : null;
+    case "member_remove":
+      return id(x.tenantId) && id(x.userId) ? { kind: x.kind, tenantId: x.tenantId, userId: x.userId } : null;
+    case "owner_change":
+      return id(x.tenantId) && id(x.newOwner) && id(x.oldOwner) && x.newOwner !== x.oldOwner && typeof x.removeOld === "boolean" && typeof x.confirmWord === "string" && x.confirmWord.length <= 20
+        ? { kind: x.kind, tenantId: x.tenantId, newOwner: x.newOwner, oldOwner: x.oldOwner, removeOld: x.removeOld, confirmWord: x.confirmWord }
+        : null;
+    case "staff_pause":
+      return id(x.tenantId) && id(x.id) && PAUSE_KINDS.includes(x.what as never) ? { kind: x.kind, tenantId: x.tenantId, what: x.what as (typeof PAUSE_KINDS)[number], id: x.id } : null;
+    case "profile_fix": {
+      const patch = checkPatch(x.patch);
+      return id(x.tenantId) && patch ? { kind: x.kind, tenantId: x.tenantId, patch } : null;
+    }
+    case "terms_gate":
+      return typeof x.enabled === "boolean" ? { kind: x.kind, enabled: x.enabled } : null;
+    case "billing_switch":
+      return (x.key === "billing_enforced" || x.key === "lapse_erasure") && typeof x.enabled === "boolean" ? { kind: x.kind, key: x.key, enabled: x.enabled } : null;
+    case "plan_allowance":
+      return typeof x.plan === "string" && /^[a-z][a-z0-9_]{1,40}$/.test(x.plan) && limit(x.callMinutes, 100_000) && x.callMinutes !== null && limit(x.messages, 1_000_000) && x.messages !== null ? { kind: x.kind, plan: x.plan, callMinutes: x.callMinutes, messages: x.messages } : null;
+    case "staff_role":
+      return id(x.staffId) && INVITE_ROLES.includes(x.role as never) ? { kind: x.kind, staffId: x.staffId, role: x.role as (typeof INVITE_ROLES)[number] } : null;
+    case "stock_tell":
+      return id(x.tenantId) ? { kind: x.kind, tenantId: x.tenantId } : null;
+    case "number_release":
+      return id(x.tenantId) && id(x.id) && (x.forceWord === null || x.forceWord === undefined || (typeof x.forceWord === "string" && x.forceWord.length <= 20)) ? { kind: x.kind, tenantId: x.tenantId, id: x.id, forceWord: typeof x.forceWord === "string" && x.forceWord.trim() !== "" ? x.forceWord.trim() : null } : null;
     default:
       return null;
   }
@@ -79,7 +115,7 @@ export async function controlAction(request: unknown, reasonCode: string, reason
   const text = typeof reasonText === "string" ? reasonText.trim().slice(0, 300) : "";
   // a status needs no reason (C1's doc); archiving needs 20 characters of words
   const reasoned = r.kind !== "early_status";
-  if (reasoned && (typeof reasonCode !== "string" || !REASONS.some((x) => x.code === reasonCode) || wordsProblem(reasonCode, text) !== null || text.length < (r.kind === "archive" ? 20 : 3))) return { ok: false, failure: "reason_required" };
+  if (reasoned && (typeof reasonCode !== "string" || !REASONS.some((x) => x.code === reasonCode) || wordsProblem(reasonCode, text) !== null || text.length < (r.kind === "archive" || r.kind === "owner_change" || r.kind === "number_release" ? 20 : 3))) return { ok: false, failure: "reason_required" };
   const reason = { code: reasoned ? reasonCode : "", text, ...(typeof confirm === "string" ? { confirm: confirm.slice(0, 200) } : {}) };
   if (mock || staffConsole() !== "on") {
     const got = await attempt(async () => sampleControl(r, reason, role, (t) => businessById(t)?.name ?? null), "controls");
