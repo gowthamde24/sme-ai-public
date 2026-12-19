@@ -7,6 +7,7 @@ import { controlAction } from "@/app/staff/control-actions";
 import { CTL } from "@/lib/staff/control-words";
 import { DNC_PHONE, INVITE_ROLES, REF } from "@/lib/staff/controls";
 import { NOTE_MAX, REASONS } from "@/lib/staff/reasons";
+import { TEXT } from "@/lib/staff/words";
 
 import type { ControlButtonProps } from "./ControlButton";
 import { leaveIfSignedOut } from "./outcome";
@@ -169,6 +170,8 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
                   <textarea value={note} maxLength={NOTE_MAX} onChange={(e) => { setNote(e.target.value); setError(null); }} />
                 </label>
                 {minWords > 3 ? <p className="sc-hint">{CTL.archiveHint}</p> : null}
+                {/* a business's own action: the shop reads the reason (a platform switch belongs to no business, so it says nothing) */}
+                {"tenantId" in request ? <p className="sc-hint" data-part="reason-shown">{TEXT.reasonShown}</p> : null}
               </>
             ) : null}
             {confirm ? (

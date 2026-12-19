@@ -73,6 +73,7 @@ export function ActionDialog({
           {noteLabel}
           <textarea value={note} maxLength={NOTE_MAX} onChange={(e) => { setNote(e.target.value); setError(null); }} aria-describedby={error ? `${id}-e` : undefined} />
         </label>
+        <p className="sc-hint" data-part="reason-shown">{TEXT.reasonShown}</p>
         {error ? <p id={`${id}-e`} role="alert" className="sc-err">{error}</p> : null}
         <div className="sc-actions">
           <button type="button" className="sc-btn" onClick={onClose}>{TEXT.reasonCancel}</button>

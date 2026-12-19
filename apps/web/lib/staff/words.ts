@@ -205,6 +205,8 @@ export const TEXT = {
   reasonTitle: (name: string) => `Why are you opening ${name}?`,
   reasonIntro: "This is a read-only support view. Your reason is logged, and the business can see that support looked.",
   reasonLegend: "Reason",
+  /** under every reason box of a business action (planner, 19 Dec 2026: with SUPPORT_ACCESS_SCREENS the shop reads the reason in Everything it did) */
+  reasonShown: "Every reason you type is shown to the business.",
   reasonPick: "Choose a reason",
   reasonNote: "What for?",
   reasonChoose: "Choose a reason before you continue.",

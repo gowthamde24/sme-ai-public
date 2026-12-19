@@ -71,6 +71,7 @@ export function ReasonDialog({ tenantId, name, onClose, prefill }: { tenantId: s
           {TEXT.reasonNote}
           <textarea value={note} maxLength={NOTE_MAX} required aria-required="true" onChange={(e) => { setNote(e.target.value); setError(null); }} aria-describedby={error ? `${id}-e` : undefined} />
         </label>
+        <p className="sc-hint" data-part="reason-shown">{TEXT.reasonShown}</p>
         {error ? <p id={`${id}-e`} role="alert" className="sc-err">{error}</p> : null}
         {needsOwner ? <AskOwner tenantId={tenantId} reason={askReasonOf(code, note)} /> : null}
         <div className="sc-actions">
