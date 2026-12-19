@@ -85,9 +85,12 @@ export function GoLivePanel({ words, base, status, button, mock, knows = null }:
   );
 }
 
+/** What is really missing (19 Dec 2026): items with prices already tell the assistant what the business sells, so "catalogue" is not asked for while price rows exist (an older API lists it whenever the catalogue is empty; C1 is changing that too). */
+export const knowsMissing = (k: Pick<PhoneKnows, "missing" | "priceRows">): PhoneKnows["missing"] => (k.priceRows > 0 ? k.missing.filter((m) => m !== "catalogue") : k.missing);
+
 /** ONE quiet line (the neutral notice: a dot and a grey sentence between hairlines): what the assistant can answer from, or the first thing to add, with a link to where to add it. */
 function KnowsLine({ knows, base, t }: { knows: PhoneKnows; base: string; t: ReturnType<typeof makeT> }) {
-  const first = knows.missing[0];
+  const first = knowsMissing(knows)[0];
   const href = first === "price_list" ? `${base}/what-you-sell` : first === "catalogue" ? `${base}/catalogue` : tabHref(base, "knowledge");
   return (
     <p data-part="mya-knows" data-ready={first ? "false" : "true"} className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 border-y border-line py-3 text-[15px] text-muted">

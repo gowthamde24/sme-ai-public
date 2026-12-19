@@ -81,13 +81,26 @@ describe("Settings > Connections under JOBS", () => {
     expect(card.querySelectorAll("a")).toHaveLength(6);
   });
   it("a connection that is not there says so and offers Connect; nothing is read for a person who is not an owner or admin", () => {
-    render(<SettingsV6 {...props({ data: { ...DATA, whatsapp: { state: "not_connected", phone: null }, sources: { active: 0 }, phone: { state: "not_set_up", number: null }, templates: null } })} />);
+    render(<SettingsV6 {...props({ data: { ...DATA, whatsapp: { state: "not_connected", phone: null }, sources: { active: 0 }, phone: { state: "none", number: null }, templates: null } })} />);
     const card = document.querySelector('[data-part="settings-connections"]') as HTMLElement;
     expect(card).toHaveTextContent("WhatsApp is not connected yet.");
     expect(within(card).getByRole("link", { name: "Connect: WhatsApp number" })).toBeInTheDocument();
     expect(card).toHaveTextContent("No lead source is connected yet.");
     expect(card).toHaveTextContent("No business number for calls yet. We set it up with you.");
     expect(card).toHaveTextContent("Message templates could not be read just now.");
+    cleanup();
+    // 19 Dec 2026: a number the list could not read says so; it never reads as "no number" (it did for every shop: the old phone module answered "unavailable")
+    render(<SettingsV6 {...props({ data: { ...DATA, phone: null } })} />);
+    const unread = document.querySelector('[data-part="settings-connections"]') as HTMLElement;
+    expect(unread).toHaveTextContent("We could not read your business number just now. Open Phone numbers to see it.");
+    expect(unread).not.toHaveTextContent("No business number for calls yet");
+    cleanup();
+    // a working number: its digits, the "Active" chip and Manage (not Set up)
+    render(<SettingsV6 {...props({ data: { ...DATA, phone: { state: "on", number: "+91 94293 90517" } } })} />);
+    const on = document.querySelector('[data-part="settings-connections"]') as HTMLElement;
+    expect(on).toHaveTextContent("Your business number for calls is +91 94293 90517.");
+    expect(on).toHaveTextContent("Active");
+    expect(on).not.toHaveTextContent("No business number");
     cleanup();
     render(<SettingsV6 {...props({ admin: false })} />);
     expect(document.querySelector('[data-part="settings-connections"]')).toHaveTextContent("Only the owner and admins see the connections.");

@@ -20,14 +20,14 @@ import { BusinessCardV6 } from "./BusinessCardV6";
 import { BusinessSimple, LanguageSimple, NotificationsSimple } from "./simple/Lazy";
 import { MoreStatic } from "./simple/More";
 import { TeamSummary } from "./simple/TeamSummary";
-import { ConnectionsSimple } from "./ConnectionsSimple";
+import { ConnectionsSimple, PHONE_WORD } from "./ConnectionsSimple";
 import { DeveloperKeysCard } from "./LazyDeveloperKeys";
 import { AssistantNameCard } from "./LazyAssistantNameCard";
 import type { RenameFn } from "./AssistantNameCard";
 import type { DeveloperActions } from "./DeveloperKeysCard";
 import { WEEKDAYS, type StoreSettings } from "@/lib/api/visits";
 import { BUSINESS_LANGUAGES } from "@/lib/api/profile";
-import type { SettingsV6Data } from "@/app/app/tenants/[tenantId]/settings/settings-v6-data";
+import type { BizNumberState, SettingsV6Data } from "@/app/app/tenants/[tenantId]/settings/settings-v6-data";
 
 type Result = { ok: true } | { ok: false; error: string } | undefined;
 export type SettingsV6Props = {
@@ -67,7 +67,7 @@ export type SettingsV6Props = {
 };
 
 const WA_STATUS: Record<ConnectionState, Status> = { connected: "completed", connecting: "spam", needs_attention: "rejected", not_connected: "no_answer" };
-const PHONE_STATUS: Record<"not_set_up" | "kyc_pending" | "active", Status> = { not_set_up: "no_answer", kyc_pending: "spam", active: "completed" };
+const PHONE_STATUS: Record<BizNumberState, Status> = { none: "no_answer", getting_ready: "spam", kyc_pending: "spam", on: "completed", off: "no_answer" };
 
 /** One line of a card: what it is, its value (or "Not set yet"), and where its Edit goes (a screen that already does it). */
 function Row({ t, label, value, note, href, status, actionLabel }: { t: Say; label: string; value: ReactNode | null; note?: string; href?: string | null; status?: ReactNode; /** The button's word when it is not "Edit" (a row that only opens a page). */ actionLabel?: string }) {
@@ -249,7 +249,7 @@ export function SettingsV6({ words, lang, base, title, help, admin, data, tenant
                 t={t}
                 label={t("sv6.con.number")}
                 value={data.phone?.number ?? null}
-                status={data.phone ? <StatusPill status={PHONE_STATUS[data.phone.state]}>{t(`phv6.state.${data.phone.state}`)}</StatusPill> : null}
+                status={data.phone ? <StatusPill status={PHONE_STATUS[data.phone.state]}>{t(PHONE_WORD[data.phone.state])}</StatusPill> : null}
                 href={`${base}/phone-number`}
               />
               <Row t={t} label={t("settings.biz.phone")} value={biz?.phone ?? null} href={`${settings}?section=business`} />

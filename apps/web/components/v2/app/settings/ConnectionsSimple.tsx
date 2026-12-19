@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import type { ConnectionState } from "@/lib/api/whatsapp";
-import type { SettingsV6Data } from "@/app/app/tenants/[tenantId]/settings/settings-v6-data";
+import type { BizNumberState, SettingsV6Data } from "@/app/app/tenants/[tenantId]/settings/settings-v6-data";
 
 import { JobChip, type JobTone } from "../ds/JobChip";
 import { btnQuiet } from "../ui";
@@ -11,7 +11,9 @@ import { card, sectionTitle } from "../v6/ui";
 import type { Say } from "../words";
 
 const WA_TONE: Record<ConnectionState, JobTone> = { connected: "done", connecting: "wait", needs_attention: "fail", not_connected: "info" };
-const PHONE_TONE: Record<"not_set_up" | "kyc_pending" | "active", JobTone> = { not_set_up: "info", kyc_pending: "wait", active: "done" };
+const PHONE_TONE: Record<BizNumberState, JobTone> = { none: "info", getting_ready: "wait", kyc_pending: "wait", on: "done", off: "info" };
+/** the chip words of each state (the Phone numbers page's states, 19 Dec 2026) */
+export const PHONE_WORD: Record<BizNumberState, string> = { none: "phv6.state.not_set_up", getting_ready: "phv6.state.getting_ready", kyc_pending: "phv6.state.kyc_pending", on: "phv6.state.active", off: "phv6.state.calls_off" };
 
 /** One connection as one sentence, its state as the solid chip and ONE button that opens the screen that already does it (the same screens the Edit buttons of before opened). */
 function Line({ what, href, action, children, chip }: { what: string; href: string; action: string; children: ReactNode; chip?: ReactNode }) {
@@ -62,8 +64,8 @@ export function ConnectionsSimple({ t, base, settings, admin, data, bizPhone }: 
             <Line
               what={t("sv6.con.number")}
               href={`${base}/phone-number`}
-              action={phone?.state === "active" ? t("jobs.set.b.con.manage") : t("jobs.set.b.con.setup")}
-              chip={phone ? <JobChip tone={PHONE_TONE[phone.state]}>{t(`phv6.state.${phone.state}`)}</JobChip> : null}
+              action={phone?.state === "on" || phone?.state === "off" ? t("jobs.set.b.con.manage") : t("jobs.set.b.con.setup")}
+              chip={phone ? <JobChip tone={PHONE_TONE[phone.state]}>{t(PHONE_WORD[phone.state])}</JobChip> : null}
             >
               {phone === null ? t("jobs.set.b.con.number.unknown") : phone.number ? t("jobs.set.b.con.number.line", { number: phone.number }) : t("jobs.set.b.con.number.none")}
             </Line>

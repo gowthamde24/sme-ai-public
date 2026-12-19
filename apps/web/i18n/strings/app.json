@@ -99054,6 +99054,28 @@
    "kn": "reviewed"
   }
  },
+ "phv6.state.getting_ready": {
+  "en": "Getting ready",
+  "te": "రెడీ అవుతోంది",
+  "hi": "तैयार हो रहा है",
+  "kn": "ಸಿದ್ಧವಾಗುತ್ತಿದೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "phv6.state.calls_off": {
+  "en": "Calls off",
+  "te": "కాల్స్ ఆఫ్",
+  "hi": "कॉल बंद",
+  "kn": "ಕಾಲ್ಸ್ ಆಫ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
  "tv6.st.nonumber": {
   "en": "No phone number for calls yet",
   "te": "కాల్స్ కోసం ఇంకా ఫోన్ నంబర్ లేదు",
@@ -119470,10 +119492,10 @@
   }
  },
  "jobs.set.b.con.number.unknown": {
-  "en": "No business number for calls yet. We set it up with you.",
-  "te": "కాల్స్ కోసం ఇంకా బిజినెస్ నంబర్ లేదు. మీతో కలిసి సెటప్ చేస్తాం.",
-  "hi": "कॉल के लिए अभी बिज़नेस नंबर नहीं है। हम आपके साथ सेटअप करते हैं।",
-  "kn": "ಕಾಲ್ಸ್‌ಗೆ ಇನ್ನೂ ಬಿಸಿನೆಸ್ ನಂಬರ್ ಇಲ್ಲ. ನಿಮ್ಮ ಜೊತೆ ಸೆಟಪ್ ಮಾಡುತ್ತೇವೆ.",
+  "en": "We could not read your business number just now. Open Phone numbers to see it.",
+  "te": "మీ బిజినెస్ నంబర్‌ని ఇప్పుడు చూడలేకపోయాం. చూడటానికి ఫోన్ నంబర్స్ తెరవండి.",
+  "hi": "अभी आपका बिज़नेस नंबर नहीं देख पाए। देखने के लिए फ़ोन नंबर खोलें।",
+  "kn": "ಈಗ ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ನಂಬರ್ ನೋಡಲು ಆಗಲಿಲ್ಲ. ನೋಡಲು ಫೋನ್ ನಂಬರ್ಸ್ ತೆರೆಯಿರಿ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -128006,6 +128028,28 @@
   "te": "ఈ రోజు ఇంకా కాల్స్ రాలేదు. వచ్చినప్పుడు ఇక్కడ కనిపిస్తాయి.",
   "hi": "आज अभी कोई कॉल नहीं आई। आते ही यहाँ दिखेंगी।",
   "kn": "ಇಂದು ಇನ್ನೂ ಕಾಲ್ಸ್ ಬಂದಿಲ್ಲ. ಬಂದಾಗ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "tv6.day.unknown": {
+  "en": "Today's calls could not be shown just now.",
+  "te": "ఈ రోజు కాల్స్‌ని ఇప్పుడు చూపించలేకపోయాం.",
+  "hi": "आज की कॉल अभी नहीं दिखा पाए।",
+  "kn": "ಇಂದಿನ ಕಾಲ್ಸ್ ಅನ್ನು ಈಗ ತೋರಿಸಲು ಆಗಲಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "tv6.unread": {
+  "en": "Could not be shown just now.",
+  "te": "ఇప్పుడు చూపించలేకపోయాం.",
+  "hi": "अभी नहीं दिखा पाए।",
+  "kn": "ಈಗ ತೋರಿಸಲು ಆಗಲಿಲ್ಲ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
