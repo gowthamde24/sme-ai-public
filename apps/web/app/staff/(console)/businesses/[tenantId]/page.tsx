@@ -15,7 +15,7 @@ import { CTL } from "@/lib/staff/control-words";
 import { readControls } from "@/lib/staff/controls-source";
 import { pageMarker } from "@/lib/staff/biz360";
 import { readDiagnosis, readProfile360, readTimeline } from "@/lib/staff/biz360-source";
-import { parseBusinessSettings, readSettingsJson } from "@/lib/staff/business-settings";
+import { parseBusinessSettings, readMore, readSettingsJson } from "@/lib/staff/business-settings";
 import { BusinessSettings } from "@/components/v2/app/staff/BusinessSettings";
 import { AccessItemsCard } from "@/components/v2/app/staff/AccessItemsCard";
 import { readAccessItems } from "@/lib/staff/access-items";
@@ -64,9 +64,9 @@ export default async function SupportViewPage({ params, searchParams }: PageProp
   // the whole business (C1's business views, ADMIN_ACTIONS): each part drawn only when its read answered
   const marker = pageMarker(query, "before_key");
   // + every setting of the business in ONE read (staff console P0, C1's #1572 + #1574 + PR-5; 18 Dec 2026): the Settings card and the number tools are both drawn from it, so a look writes one read row
-  const [controls, p360, diag, tl, notes, settingsJson, accessItems, pausable, profileNow] = staffRole
-    ? await Promise.all([readControls(tenantId, role), readProfile360(role, tenantId, accessId), readDiagnosis(role, tenantId, accessId), readTimeline(role, tenantId, accessId, marker), readNotes(role, tenantId), readSettingsJson(role, tenantId, accessId), readAccessItems(role, tenantId, accessId), readPausable(role, tenantId, accessId), readProfileNow(role, tenantId, accessId)])
-    : [null, null, null, null, null, null, null, null, null];
+  const [controls, p360, diag, tl, notes, settingsJson, accessItems, pausable, profileNow, more] = staffRole
+    ? await Promise.all([readControls(tenantId, role), readProfile360(role, tenantId, accessId), readDiagnosis(role, tenantId, accessId), readTimeline(role, tenantId, accessId, marker), readNotes(role, tenantId), readSettingsJson(role, tenantId, accessId), readAccessItems(role, tenantId, accessId), readPausable(role, tenantId, accessId), readProfileNow(role, tenantId, accessId), readMore(role, tenantId, accessId)])
+    : [null, null, null, null, null, null, null, null, null, null];
   const settings = settingsJson ? (settingsJson.ok ? { ok: true as const, data: parseBusinessSettings(settingsJson.data) } : settingsJson) : null;
   const numberTools = settingsJson?.ok ? parseNumberTools(settingsJson.data) : null;
   const mockRole = new URLSearchParams(keep.replace(/^\?/, "")).get("role");
@@ -80,6 +80,8 @@ export default async function SupportViewPage({ params, searchParams }: PageProp
       {diag?.ok ? <WhyNotAnswering d={diag.data} callHref={callHref} /> : null}
       <SupportViewBody view={view.data} keep={keep} tenantId={tenantId} accessId={accessId} role={role} />
       {settings ? (settings.ok ? <BusinessSettings groups={settings.data} /> : <MissingCard got={settings} title="Settings" />) : null}
+      {/* more about the business, view only (C1's P2-A): voices, pronunciations, jobs, team, knowledge, imports, exports, consent, notifications, take-over; a server without the read (404) shows nothing */}
+      {more ? (more.ok ? <BusinessSettings groups={more.data} title="More about this business" note="Voices, what it was taught, its jobs and campaigns, its team, what the assistant knows, imports and exports, marketing consent, notifications and live take-over. Read-only; no names, e-mails or numbers. This look is in the Audit log." part="business-more" /> : more.failure === "not_found" ? null : <MissingCard got={more} title="More about this business" />) : null}
       {tl?.ok ? <Timeline items={tl.data.items} older={tl.data.next ? `${here()}&${tl.data.next}#timeline` : null} newest={marker ? `${here()}#timeline` : null} callsHref={callsHref} /> : null}
       {notes?.ok ? <BusinessNotes notes={notes.data} tenantId={tenantId} access={accessId} done={query.done === "note"} failed={query.failed === "note"} /> : null}
       {numberTools ? <NumberToolsCard tools={numberTools} tenantId={tenantId} role={role} /> : null}

@@ -190,3 +190,91 @@ export async function readBusinessSettings(role: StaffRole, tenantId: string, ac
   const got = await readSettingsJson(role, tenantId, access);
   return got.ok ? { ok: true, data: parseBusinessSettings(got.data) } : got;
 }
+
+// ---- "More about this business" (C1's P2-A #1622, `GET /v1/admin/businesses/{t}/more?access_id=`; owner and support, behind the profile grant; view only) ----
+const n = (v: unknown): string => (typeof v === "number" && Number.isInteger(v) && v >= 0 ? v.toLocaleString("en-IN") : NOT_SET);
+const counts = (v: unknown): string => {
+  if (!isRec(v)) return NOT_SET;
+  const parts = Object.entries(v).filter(([k, c]) => /^[a-z0-9_]{1,40}$/.test(k) && typeof c === "number" && Number.isInteger(c) && c > 0).map(([k, c]) => `${k.replace(/_/g, " ")} ${(c as number).toLocaleString("en-IN")}`);
+  return parts.length ? parts.join(" · ") : "None";
+};
+
+/** The view-only extras, as groups of plain rows (a group the API did not send, or sent oddly, is "Not known" on its own). No e-mail, name or phone number is in the answer; a pronunciation word that looks like one comes as null. */
+export function parseMore(json: unknown): SettingGroup[] {
+  const o = isRec(json) ? json : {};
+  return [
+    group("voices", "Voices", o.voices, (v) => ({
+      rows: [
+        { label: "Voice", value: word(v.gender) },
+        { label: "Languages", value: words(v.languages) },
+      ],
+      lists: [list("Per language", v.per_language, (x) => line(word(x.language), x.voice_id === null || x.voice_id === undefined ? "default voice" : `voice ${txt(x.voice_id, 40)}`, word(x.gender)))],
+    })),
+    group("pronunciations", "Pronunciations", o.pronunciations, (p) => ({
+      rows: [{ label: "Words taught", value: n(p.count) }],
+      lists: [list("Newest", p.items, (x) => line(typeof x.word === "string" && x.word.trim() !== "" ? txt(x.word, 60) : "(hidden)", x.language === null || x.language === undefined ? "all languages" : word(x.language), word(x.source), day(x.created_at)))],
+    })),
+    group("jobs", "Jobs and campaigns", o.jobs, (j) => {
+      const r = isRec(j.outreach_rules) ? j.outreach_rules : {};
+      return {
+        rows: [
+          { label: "Standing rules", value: line(`${n(r.active)} on`, `${n(r.paused)} paused`, isRec(r.paused_reasons) ? `why: ${counts(r.paused_reasons)}` : "") },
+          { label: "Campaigns", value: counts(j.campaigns) },
+          { label: "Offers", value: counts(j.offers) },
+          { label: "Plans", value: counts(j.tasks) },
+        ],
+      };
+    }),
+    group("employees", "People on the team", { items: o.employees }, (e) => {
+      const rows = (Array.isArray(e.items) ? e.items.slice(0, 200) : []).filter(isRec); // up to 200 (C1), so the count is right for a big team; the list below shows the first 50
+      const byRole: Record<string, number> = {};
+      for (const x of rows) if (typeof x.role === "string") byRole[x.role] = (byRole[x.role] ?? 0) + 1;
+      return {
+        rows: [{ label: "Members", value: `${rows.length} (${rows.filter((x) => x.active === true).length} active)` }, { label: "By role", value: counts(byRole) }],
+        lists: [list("Joined", rows, (x) => line(word(x.role), x.active === false ? "inactive" : "", day(x.joined_at)))],
+      };
+    }),
+    group("knowledge", "What the assistant knows", o.knowledge, (k) => ({
+      rows: [
+        { label: "Price rows", value: n(k.price_rows) },
+        { label: "Catalogue items", value: n(k.catalogue_items) },
+        { label: "What-you-sell list rows", value: n(k.sell_list_rows) },
+        { label: "FAQ answers", value: n(k.faq_answers) },
+        { label: "Note lines", value: n(k.notes_lines) },
+      ],
+    })),
+    group("imports", "Imports (last 20)", { items: o.imports }, (i) => ({ lists: [list("Imports", i.items, (x) => line(word(x.kind), word(x.status), `${n(x.rows)} rows`, day(x.created_at)))] })),
+    group("exports", "Data exports (last 20)", { items: o.exports }, (x0) => ({ lists: [list("Exports", x0.items, (x) => line(word(x.status), day(x.created_at)))] })),
+    group("consent", "Marketing consent", o.marketing_consent, (c) => ({ rows: [{ label: "Granted", value: n(c.granted) }, { label: "Withdrawn", value: n(c.withdrawn) }, { label: "Not known", value: n(c.unknown) }] })),
+    group("push", "Phone notifications", o.push, (p) => ({ rows: [{ label: "Devices", value: n(p.subscriptions) }, { label: "Last sent", value: when(p.last_at) }] })),
+    group("takeover", "Live take-over", o.live_takeover, (t) => ({ rows: [{ label: "Owner may take over a live call", value: yes(t.enabled) }, { label: "Changed", value: when(t.updated_at) }] })),
+  ];
+}
+
+export function sampleMoreJson(now: Date = new Date()) {
+  const ago = (d: number) => new Date(now.getTime() - d * 86_400_000).toISOString();
+  return {
+    voices: { gender: "female", languages: ["te", "en"], per_language: [{ language: "te", voice_id: null, gender: "female" }, { language: "en", voice_id: "meera", gender: "female" }] },
+    pronunciations: { count: 2, items: [{ id: "p1", created_at: ago(2), language: "te", source: "owner", word: "Kothapet" }, { id: "p2", created_at: ago(5), language: null, source: "suggested", word: null }] },
+    jobs: { outreach_rules: { active: 1, paused: 1, paused_reasons: { owner: 1 } }, campaigns: { draft: 1, running: 1 }, offers: {}, tasks: { done: 3 } },
+    employees: [{ user_id: "u1", role: "owner", joined_at: ago(12), active: true }, { user_id: "u2", role: "staff", joined_at: ago(4), active: true }],
+    knowledge: { price_rows: 0, catalogue_items: 0, faq_answers: 6, notes_lines: 14, sell_list_rows: 24 },
+    imports: [{ id: "i1", kind: "customers", status: "done", rows: 120, created_at: ago(9) }],
+    exports: [],
+    marketing_consent: { granted: 40, withdrawn: 2, unknown: 78 },
+    push: { subscriptions: 1, last_at: ago(1) },
+    live_takeover: { enabled: true, updated_at: ago(10) },
+  };
+}
+
+export async function readMore(role: StaffRole, tenantId: string, access: string): Promise<Result<SettingGroup[]>> {
+  if (staffConsole() === "on") {
+    const t = (await requireUser()).accessToken;
+    return attempt(async () => parseMore(await apiRequest(`/v1/admin/businesses/${encodeURIComponent(tenantId)}/more?access_id=${encodeURIComponent(access)}`, t)), "more");
+  }
+  return attempt(async () => {
+    if (!canSeeBusinessSettings(role)) throw new ApiRequestError(403, "forbidden", "Not allowed for this role.");
+    if (!access.startsWith("mock-access-")) throw new ApiRequestError(403, "access_required", "Open the business first.");
+    return parseMore(sampleMoreJson());
+  }, "more");
+}
