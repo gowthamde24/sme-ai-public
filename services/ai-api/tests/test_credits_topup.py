@@ -175,6 +175,13 @@ class Ledger(FakeRepo):
                 return {"refund_id": refund_id, "status": r["status"], "credit_note_number": "C19-2627-000001" if ok else None, "replayed": False}
         raise NotFoundError("23503")
 
+    def refund_release(self, token: str, refund_id: str, reason_code: str, reason_text: str) -> dict[str, Any]:
+        """The database's release (migration 20261231998500): refund_finish(false) plus the staff-log row with the reason, in one transaction."""
+        out = self.refund_finish(token, refund_id, False, None)
+        if not out["replayed"]:
+            self.released_with = (reason_code, reason_text)
+        return out
+
 
 def razorpay(handler: Any = None, seen: list[httpx.Request] | None = None) -> RazorpayBilling:
     counter = {"n": 0}
