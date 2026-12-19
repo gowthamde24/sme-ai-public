@@ -32,6 +32,7 @@ ROUTE_WORDS = frozenset(
         "state",   # staff console P0 (18 Dec 2026)
         "verification",   # staff console P0 (18 Dec 2026)
         "sign-out",   # POST /admin/businesses/{t}/people/{u}/sign-out (staff console P1, 19 Dec)
+        "more",   # GET /admin/businesses/{t}/more (staff console P2-A, 19 Dec 2026)
         "access-items",   # GET /admin/businesses/{t}/access-items (staff console P1, 19 Dec)
         "billing-details",   # GET /admin/businesses/{t}/billing-details (P1 follow-up)
         "audit.csv",   # GET /admin/audit.csv (staff console P1, 19 Dec)
