@@ -7349,6 +7349,7 @@
         422
       ],
       "areas": [
+        "admin",
         "agent_runs",
         "assistant",
         "assistant_context",
