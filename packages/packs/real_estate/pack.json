@@ -1,7 +1,7 @@
 {
   "$schema": "../pack.schema.json",
   "id": "real_estate",
-  "version": 2,
+  "version": 3,
   "status": "preview",
   "default_for_existing_workspaces": false,
   "reviewed_by": null,
@@ -78,6 +78,24 @@
       "word.contacts": "Contacts",
       "pack.core_tab": "Campaigns",
       "pack.not_validated": "Not validated by a real owner yet"
+    },
+    "te": {
+      "nav.item.visits": "సైట్ విజిట్లు",
+      "nav.tab.visits": "సైట్ విజిట్లు",
+      "word.visit": "సైట్ విజిట్",
+      "word.visits": "సైట్ విజిట్లు"
+    },
+    "hi": {
+      "nav.item.visits": "साइट विज़िट",
+      "nav.tab.visits": "साइट विज़िट",
+      "word.visit": "साइट विज़िट",
+      "word.visits": "साइट विज़िट"
+    },
+    "kn": {
+      "nav.item.visits": "ಸೈಟ್ ಭೇಟಿಗಳು",
+      "nav.tab.visits": "ಸೈಟ್ ಭೇಟಿಗಳು",
+      "word.visit": "ಸೈಟ್ ಭೇಟಿ",
+      "word.visits": "ಸೈಟ್ ಭೇಟಿಗಳು"
     }
   },
   "language_review": {

@@ -125,7 +125,7 @@ describe("the other business types", () => {
         expect(barItems("owner", frame).map((i) => i.id)).toEqual(["today", "chats", core!.id, "customers"]);
       });
       it("speaks the person's language, English when a text is missing", () => {
-        expect(packFrame(pack, "te").name).toBe((m.names as Record<string, string>).te);
+        expect(packFrame(pack, "te").name).toBe((m.names as Record<string, string>).te ?? (m.names as Record<string, string>).en); // a pack that has no Telugu name yet (digital_products: only its visit words are Telugu so far) shows its English one
         expect(packFrame(pack, "ta").name).toBe((m.names as Record<string, string>).en);
         expect(packWords(pack, "ta")["nav.item.today"]).toBe(m.labels.en["nav.item.today"]);
       });

@@ -193,8 +193,8 @@
         "te": "ఓకే చెప్పిన కస్టమర్లకు పండుగ శుభాకాంక్షలు, వాళ్ళకి మీరు గుర్తుండేలా"
       },
       "ask": {
-        "en": "Send my customers a Diwali greeting from the shop",
-        "te": "షాప్ తరఫున నా కస్టమర్లకు దీపావళి శుభాకాంక్షలు పంపండి"
+        "en": "Send my customers a Diwali greeting from us",
+        "te": "మా తరఫున నా కస్టమర్లకు దీపావళి శుభాకాంక్షలు పంపండి"
       },
       "preview": {
         "whatsapp": {
@@ -291,8 +291,8 @@
           "name": "Bluebell Stationers (example)",
           "area": "Market Road",
           "why": {
-            "en": "A busy shop in your area that may need your products",
-            "te": "మీ ఏరియాలో బిజీగా ఉన్న షాప్, మీ ప్రొడక్ట్స్ కావాలేమో"
+            "en": "A busy business in your area that may need your products",
+            "te": "మీ ఏరియాలో బిజీగా ఉన్న బిజినెస్, మీ ప్రొడక్ట్స్ కావాలేమో"
           }
         },
         {

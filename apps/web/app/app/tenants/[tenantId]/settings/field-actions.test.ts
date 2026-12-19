@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiAuthError, ApiRequestError } from "@/lib/api/client";
+import { codeOf } from "@/lib/packs/field-codes";
 import { packFields, packWithFields } from "@/lib/packs/pack-test-kit";
 import { redirectMock } from "@/test/helpers";
 
@@ -126,7 +127,8 @@ describe("hiding and showing a field", () => {
 });
 
 describe("changing a field", () => {
-  const choice = () => PACK_FIELDS.find((f) => f.kind === "choice")!;
+  // a choice whose first choice has the code its own words make (the owner types words, the code is made from them): not every pack's choices do (the language choice has "en" for "English")
+  const choice = () => PACK_FIELDS.find((f) => f.kind === "choice" && f.choices?.[0] && codeOf(f.choices[0].label.en) === f.choices[0].code)!;
   it("sends the new words for the language the person reads (the others stay), 'required', and only the choices that are new", async () => {
     const f = choice();
     expect(await note(() => updateFieldAction(T, form({ field_id: f.id, label: " Kind of customer ", required: "on", choices: `${f.choices![0].label.en}\nA brand new one\n\nA brand new one` })))).toBe("updated");
