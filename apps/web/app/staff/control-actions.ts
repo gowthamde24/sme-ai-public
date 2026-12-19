@@ -67,6 +67,16 @@ export async function checkRequest(r: unknown): Promise<ControlRequest | null> {
       return id(x.tenantId) && (x.to === "in_progress" || x.to === "created") ? { kind: x.kind, tenantId: x.tenantId, to: x.to } : null;
     case "dnc_add":
       return id(x.tenantId) && typeof x.phone === "string" && DNC_PHONE.test(x.phone.trim()) ? { kind: x.kind, tenantId: x.tenantId, phone: x.phone.trim() } : null;
+    case "plan_cancel":
+      return id(x.tenantId) ? { kind: x.kind, tenantId: x.tenantId } : null;
+    case "deletion_cancel":
+      return id(x.tenantId) && id(x.requestId) ? { kind: x.kind, tenantId: x.tenantId, requestId: x.requestId } : null;
+    case "member_remove":
+      return id(x.tenantId) && id(x.userId) ? { kind: x.kind, tenantId: x.tenantId, userId: x.userId } : null;
+    case "owner_change":
+      return id(x.tenantId) && id(x.newOwner) && id(x.oldOwner) && x.newOwner !== x.oldOwner && typeof x.removeOld === "boolean" && typeof x.confirmWord === "string" && x.confirmWord.length <= 20
+        ? { kind: x.kind, tenantId: x.tenantId, newOwner: x.newOwner, oldOwner: x.oldOwner, removeOld: x.removeOld, confirmWord: x.confirmWord }
+        : null;
     default:
       return null;
   }
@@ -79,7 +89,7 @@ export async function controlAction(request: unknown, reasonCode: string, reason
   const text = typeof reasonText === "string" ? reasonText.trim().slice(0, 300) : "";
   // a status needs no reason (C1's doc); archiving needs 20 characters of words
   const reasoned = r.kind !== "early_status";
-  if (reasoned && (typeof reasonCode !== "string" || !REASONS.some((x) => x.code === reasonCode) || wordsProblem(reasonCode, text) !== null || text.length < (r.kind === "archive" ? 20 : 3))) return { ok: false, failure: "reason_required" };
+  if (reasoned && (typeof reasonCode !== "string" || !REASONS.some((x) => x.code === reasonCode) || wordsProblem(reasonCode, text) !== null || text.length < (r.kind === "archive" || r.kind === "owner_change" ? 20 : 3))) return { ok: false, failure: "reason_required" };
   const reason = { code: reasoned ? reasonCode : "", text, ...(typeof confirm === "string" ? { confirm: confirm.slice(0, 200) } : {}) };
   if (mock || staffConsole() !== "on") {
     const got = await attempt(async () => sampleControl(r, reason, role, (t) => businessById(t)?.name ?? null), "controls");

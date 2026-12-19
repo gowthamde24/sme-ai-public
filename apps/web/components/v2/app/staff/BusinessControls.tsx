@@ -23,9 +23,11 @@ function Row({ label, state, tone, children, part }: { label: string; state: str
   );
 }
 
-export function BusinessControls({ c, owner }: { c: Controls; owner: boolean }) {
+export function BusinessControls({ c, owner, finance = false }: { c: Controls; owner: boolean; /** a finance member: "Cancel plan" (C1's PR-8); every other button stays the owner's */ finance?: boolean }) {
   const t = c.tenantId;
   const can = owner;
+  // who may become the owner: a member who is not an owner already (C1's PR-8)
+  const candidates = c.people.filter((p) => p.role !== "owner").map((p) => ({ id: p.userId, label: [p.name, p.role, p.emailMasked || null].filter(Boolean).join(" · ") }));
   return (
     <section className="sc-card sc-pad sc-controls" aria-label={CTL.sectionTitle} data-part="controls">
       <h2 className="sc-h2">{CTL.sectionTitle}</h2>
@@ -43,6 +45,7 @@ export function BusinessControls({ c, owner }: { c: Controls; owner: boolean }) 
               part="billing-exempt"
             />
           ) : null}
+          {(can || finance) && !c.demo ? <ControlButton label={CTL.planCancel} title={CTL.planCancel} intro={CTL.planCancelIntro} request={{ kind: "plan_cancel", tenantId: t }} confirm="CANCEL" danger part="plan-cancel" /> : null}
         </Row>
         <Row label={CTL.limits} state={`${CTL.callMinutes("month")}: ${limitText(c.limits.callMinutes, c.effective.callMinutes)} · ${CTL.lines}: ${limitText(c.limits.lines, c.effective.lines)} · ${CTL.leadFinder}: ${limitText(c.limits.leadFinderPerMonth, c.effective.leadFinderPerMonth)}`} part="limits">
           {can ? <ControlButton label={CTL.limitsEdit} title={CTL.limitsEdit} request={{ kind: "limits", tenantId: t }} fields="limits" limitsNow={c.limits} part="limits-edit" /> : null}
@@ -82,6 +85,8 @@ export function BusinessControls({ c, owner }: { c: Controls; owner: boolean }) 
                 <div className="sc-rowtags">
                   <span className={`sc-pill ${p.twoStepOn ? "ok" : ""}`}>{p.twoStepOn ? CTL.twoStepOn : CTL.twoStepOff}</span>
                   {can && p.twoStepOn ? <ControlButton label={CTL.resetTwoStep} title={CTL.resetTwoStep} intro={CTL.resetIntro(p.name)} request={{ kind: "reset_two_step", tenantId: t, userId: p.userId }} confirm="RESET" danger part="reset-two-step" /> : null}
+                  {can && p.role !== "owner" && p.emailMasked ? <ControlButton label={CTL.memberRemove} title={CTL.memberRemove} intro={CTL.memberRemoveIntro(p.name)} request={{ kind: "member_remove", tenantId: t, userId: p.userId }} confirm={p.emailMasked} danger part="member-remove" /> : null}
+                  {can && p.role === "owner" && candidates.length > 0 ? <ControlButton label={CTL.ownerChange} title={CTL.ownerChange} intro={CTL.ownerChangeIntro(p.name)} request={{ kind: "owner_change", tenantId: t, oldOwner: p.userId }} fields="owner" candidates={candidates} confirm={c.name} minWords={20} danger part="owner-change" /> : null}
                 </div>
               </li>
             ))}
