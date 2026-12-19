@@ -74,7 +74,7 @@ export function RulesSimple({ words, rules, canAdd, canControl, sourceNames, goa
                 </div>
                 {canControl && !gone(r, "active") ? <RuleSwitch label={t(on ? "ol.rule.pause" : "ol.rule.resume")} on={on} busy={busy === r.id} onChange={(next) => void toggle(r, next)} /> : null}
               </div>
-              {!on && !gone(r, "active") ? <div><JobChip tone="wait">{r.pausedReason === "cap_calls" ? t("ol.paused.cap_calls") : r.pausedReason === "cap_minutes" ? t("ol.paused.cap_minutes") : t("ol.rule.paused")}</JobChip></div> : null}
+              {!on && !gone(r, "active") ? <div><JobChip tone="wait">{r.pausedReason === "cap_calls" ? t("ol.paused.cap_calls") : r.pausedReason === "cap_minutes" ? t("ol.paused.cap_minutes") : r.pausedReason === "staff" ? t("ol.paused.staff") : t("ol.rule.paused")}</JobChip></div> : null}
               <p className={`${mutedText} !mt-0`}>
                 <span className="block">{gone(r, "goal") ? DASH : t("jobs.rules.goal", { goal: goalNames[r.goal] ?? r.goal })}</span>
                 <span className="block">{gone(r, "language") ? DASH : t("jobs.rules.lang", { language: r.language === "auto" ? t("jobs.rules.lang.auto") : (languageNames[r.language] ?? r.language) })}</span>

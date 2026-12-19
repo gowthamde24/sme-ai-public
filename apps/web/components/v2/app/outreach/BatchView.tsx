@@ -110,7 +110,7 @@ export function BatchView({ words, initial, items, canApprove, canDecide, canCan
             {t("ol.progress.of", { done: pr.done, total: pr.total })}
           </p>
           <p className={`${mutedText} !mt-0`}>{t("ol.progress.detail", { calls: pr.callsMade, connected: pr.connected, interested: pr.interested, minutes: pr.minutesUsed })}</p>
-          {status === "paused" ? <p className={`${okBox} !mt-0`}>{t(ans.batch.pausedReason === "cap_calls" ? "ol.paused.cap_calls" : ans.batch.pausedReason === "cap_minutes" ? "ol.paused.cap_minutes" : ans.batch.pausedReason === "billing" ? "ol.paused.billing" : "ol.paused.owner")}</p> : null}
+          {status === "paused" ? <p className={`${okBox} !mt-0`}>{t(ans.batch.pausedReason === "cap_calls" ? "ol.paused.cap_calls" : ans.batch.pausedReason === "cap_minutes" ? "ol.paused.cap_minutes" : ans.batch.pausedReason === "billing" ? "ol.paused.billing" : ans.batch.pausedReason === "staff" ? "ol.paused.staff" : "ol.paused.owner")}</p> : null}
           {canDecide ? (
             <div className="flex flex-wrap gap-2">
               {status === "running" ? (
