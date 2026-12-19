@@ -10,7 +10,7 @@ import { btnMainLink } from "../ui";
  * The Phone numbers page where there is no picker (owner, 29 Nov 2026: the numbers come from VoiceLink only; no registration, no city to pick, no number to give back): the number the assistant answers, what type it is and
  * whether calls are on, as three open rows; or ONE line, "We set up your number for you." The words come from the string store (`phn.`); the number is shown as `+91 XXXXX XXXXX` and never with a price.
  */
-export function PhoneNumberSimple({ words, own, verifyHref, unread = false }: { words: Words; own: OwnNumber | null; verifyHref?: string; unread?: boolean }) {
+export function PhoneNumberSimple({ words, own, verifyHref, unread = false, proven }: { words: Words; own: OwnNumber | null; verifyHref?: string; unread?: boolean; /** phone_number_state is "ready"; false = on but not proven yet; undefined = an older API */ proven?: boolean }) {
   const t = makeT(words);
   // the number could not be read just now: say so, never "No phone number yet" (the line may be there)
   if (!own && unread) {
@@ -36,7 +36,7 @@ export function PhoneNumberSimple({ words, own, verifyHref, unread = false }: { 
   }
   const calls = own.state === "getting_ready" ? "getting" : own.state === "kyc_pending" ? "pending" : own.state === "calls_on" ? "on" : "off";
   // while it is getting ready, say why (C1, 18 Dec 2026): the phone network can take hours, so never "about a minute" and never "ready" before a working call proved it
-  const callsKey = calls === "getting" && own.readyHint ? `phn.calls.getting.${own.readyHint}` : `phn.calls.${calls}`;
+  const callsKey = calls === "getting" && own.readyHint ? `phn.calls.getting.${own.readyHint}` : calls === "on" && proven === false ? "phn.calls.checking" : `phn.calls.${calls}`;
   return (
     <>
     {own.state === "kyc_pending" && verifyHref ? (
