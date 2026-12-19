@@ -23,6 +23,7 @@ from app.admin.service import GoodwillLimitError, SecondConfirmRequiredError
 from app.auth.deps import PrincipalDep, Runtime, get_runtime
 from app.billing.mail import Email, EmailSender
 from app.errors import ApiError, not_found
+from app.packs.errors import PackUnavailableError
 from app.pricing.inr import inr
 from app.rpc_base import RpcClient
 from app.suppression import keys as suppression_keys
@@ -92,6 +93,7 @@ PLUS_ERRORS: dict[str, type[RepositoryError]] = {
     "SM901": ConfirmMismatchError, "SM902": LastOwnerError, "SM903": NoLoginYetError, "SM904": NothingToChangeError, "SM905": RealDataOpenError,
     "SM906": DemoWorkspaceError, "SM907": NotAllowedTargetError, "SM908": NoEmailError, "SM816": ChildrenReviewError, "SM402": ErasureMissingError,
     "SM909": PromoExistsError, "SM964": NoCallEvidenceError,
+    "SM702": PackUnavailableError,   # staff console P2-B: the business type is not one that can be chosen (422 on `pack`, as the shop's own PUT /pack)
 }
 
 
