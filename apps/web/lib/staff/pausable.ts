@@ -24,7 +24,7 @@ export type PausableItem = {
   staffPaused: boolean;
   /** a closed type word where the kind has one (lead source kind, CRM type) */
   type: string | null;
-  /** the latest sign of life or trouble: last lead, last sync, failing since */
+  /** the latest sign of life or trouble: last lead received, last sync, failing since */
   lastAt: string | null;
   failing: boolean;
 };
@@ -43,7 +43,7 @@ function item(kind: PauseKind, raw: unknown): PausableItem | null {
     switch (kind) {
       case "lead_source": {
         const state = statusOf(raw, w);
-        return { ...base, state, canPause: state === "active", type: raw.kind === undefined || raw.kind === null ? null : word(raw.kind, `${w}.kind`, 40), lastAt: optIso(raw.last_lead_at, `${w}.last_lead_at`) };
+        return { ...base, state, canPause: state === "active", type: raw.kind === undefined || raw.kind === null ? null : word(raw.kind, `${w}.kind`, 40), lastAt: optIso(raw.last_received_at, `${w}.last_received_at`) };
       }
       case "sheet_link": {
         const state = statusOf(raw, w);
@@ -90,8 +90,8 @@ export function parsePausable(raw: unknown): Pausable {
 export function samplePausableJson() {
   return {
     lead_source: [
-      { id: "8a000000-0000-4000-8000-000000000001", kind: "website_form", status: "active", last_lead_at: "2026-12-19T06:10:00Z" },
-      { id: "8a000000-0000-4000-8000-000000000002", kind: "meta_lead_ads", status: "paused", last_lead_at: null },
+      { id: "8a000000-0000-4000-8000-000000000001", kind: "website_form", status: "active", last_received_at: "2026-12-19T06:10:00Z" },
+      { id: "8a000000-0000-4000-8000-000000000002", kind: "meta_lead_ads", status: "paused", last_received_at: null },
     ],
     sheet_link: [{ id: "8b000000-0000-4000-8000-000000000001", status: "active", last_synced_at: "2026-12-19T07:00:00Z", last_error: null }],
     webhook: [{ id: "8c000000-0000-4000-8000-000000000001", active: true, failing_since: "2026-12-18T22:00:00Z" }],
