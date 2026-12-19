@@ -57,9 +57,10 @@ select is(pg_temp.val('outsider', $q$select public.phone_line_find('+91804444000
 
 -- 5. operator only, and the plan new workspaces start on
 select is(pg_temp.val('a_owner', $q$select app.operator_set_plan_allowance('early_access', 1, 1)::text$q$), 'ERR:42501', 'E18 a signed-in person cannot change the allowance');
-select is((select column_default from information_schema.columns where table_schema = 'public' and table_name = 'tenants' and column_name = 'plan'), '''free_trial''::text', 'E21 before the operator switch a new workspace starts as it always did (free_trial)');
+select is((select new_tenant_plan from signup.settings), 'free_trial', 'E21 before the operator switch a new workspace starts as it always did (free_trial; the settings row of 20261231998550)');
+select is((select column_default from information_schema.columns where table_schema = 'public' and table_name = 'tenants' and column_name = 'plan'), 'app.signup_default_plan()', 'E21b the column default reads that row');
 select app.operator_set_new_tenant_plan('early_access');
-select is((select column_default from information_schema.columns where table_schema = 'public' and table_name = 'tenants' and column_name = 'plan'), '''early_access''::text', 'E19 the operator makes new workspaces start on early_access');
+select is((select new_tenant_plan from signup.settings), 'early_access', 'E19 the operator makes new workspaces start on early_access (the settings row, no DDL)');
 select throws_ok($q$select app.operator_set_new_tenant_plan('nope')$q$, '23503', null, 'E20 an unknown plan is refused');
 
 -- 6. a business that signs up AFTER the operator's switch starts on early_access and never lapses; before it, nothing changes
