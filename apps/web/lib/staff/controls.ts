@@ -97,7 +97,9 @@ export type ControlRequest =
   | { kind: "number_renewal"; tenantId: string; id: string; renew: boolean }
   | { kind: "kyc_reset"; tenantId: string; to: "in_progress" | "created" }
   /** add one number to a business's do-not-call list after a complaint to us (C1's #1576): owner or support, confirm DO-NOT-CALL, add only (staff never remove); the shop sees the entry */
-  | { kind: "dnc_add"; tenantId: string; phone: string };
+  | { kind: "dnc_add"; tenantId: string; phone: string }
+  /** give one of a business's numbers back at VoiceLink (C1's PR-12): the staff Owner, the number's last 4 digits, a reason of 20 characters; RELEASE-ACTIVE only for a line used in the last 14 days. The line closes and the rent stops (no refund) */
+  | { kind: "number_release"; tenantId: string; id: string; forceWord: string | null };
 
 /** What an action gives back for the page: the new controls, or nothing (the page re-reads). */
 export type ControlDone = { controls: Controls | null };
@@ -165,6 +167,9 @@ export async function apiControl(token: string, r: ControlRequest, reason: Reaso
     case "dnc_add":
       await post(token, `${b(r.tenantId)}/do-not-call`, body(reason, { phone: r.phone }));
       return { controls: null };
+    case "number_release":
+      await post(token, `${b(r.tenantId)}/numbers/release`, body(reason, { id: r.id, ...(r.forceWord ? { force_word: r.forceWord } : {}) }));
+      return { controls: null };
   }
 }
 
@@ -204,7 +209,7 @@ export function sampleControl(r: ControlRequest, reason: Reason, role: string, b
   const refuse = (status: number, code: string): never => {
     throw new ApiRequestError(status, code, code);
   };
-  if (r.kind !== "early_status" && reason.text.trim().length < (r.kind === "archive" ? 20 : 3)) refuse(422, "reason_required");
+  if (r.kind !== "early_status" && reason.text.trim().length < (r.kind === "archive" || r.kind === "number_release" ? 20 : 3)) refuse(422, "reason_required");
   // owner and support: a status, the number set-up moves, the verification reset and a do-not-call add (C1's #1576); owner and finance: a renewal; everything else the owner alone (the database's own roles)
   const supportToo = r.kind === "early_status" || r.kind === "kyc_reset" || r.kind === "dnc_add" || (r.kind === "number_state" && r.state !== "ready");
   const financeToo = r.kind === "number_renewal";
@@ -215,6 +220,7 @@ export function sampleControl(r: ControlRequest, reason: Reason, role: string, b
   if (r.kind === "reset_two_step") need("RESET");
   if (r.kind === "early_delete") need("DELETE");
   if (r.kind === "number_rent") need("RENT");
+  if (r.kind === "number_release" && r.forceWord !== null && r.forceWord !== "RELEASE-ACTIVE") refuse(422, "number_release_refused");
   if (r.kind === "picker") need("PICKER");
   if (r.kind === "outbox") need(r.enabled ? "WHATSAPP-ON" : "WHATSAPP-OFF");
   if (r.kind === "picker" && (!Number.isInteger(r.dailyCap) || r.dailyCap < 1 || r.dailyCap > 50)) refuse(422, "validation_error");

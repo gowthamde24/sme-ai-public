@@ -67,6 +67,8 @@ export async function checkRequest(r: unknown): Promise<ControlRequest | null> {
       return id(x.tenantId) && (x.to === "in_progress" || x.to === "created") ? { kind: x.kind, tenantId: x.tenantId, to: x.to } : null;
     case "dnc_add":
       return id(x.tenantId) && typeof x.phone === "string" && DNC_PHONE.test(x.phone.trim()) ? { kind: x.kind, tenantId: x.tenantId, phone: x.phone.trim() } : null;
+    case "number_release":
+      return id(x.tenantId) && id(x.id) && (x.forceWord === null || x.forceWord === undefined || (typeof x.forceWord === "string" && x.forceWord.length <= 20)) ? { kind: x.kind, tenantId: x.tenantId, id: x.id, forceWord: typeof x.forceWord === "string" && x.forceWord.trim() !== "" ? x.forceWord.trim() : null } : null;
     default:
       return null;
   }
@@ -79,7 +81,7 @@ export async function controlAction(request: unknown, reasonCode: string, reason
   const text = typeof reasonText === "string" ? reasonText.trim().slice(0, 300) : "";
   // a status needs no reason (C1's doc); archiving needs 20 characters of words
   const reasoned = r.kind !== "early_status";
-  if (reasoned && (typeof reasonCode !== "string" || !REASONS.some((x) => x.code === reasonCode) || wordsProblem(reasonCode, text) !== null || text.length < (r.kind === "archive" ? 20 : 3))) return { ok: false, failure: "reason_required" };
+  if (reasoned && (typeof reasonCode !== "string" || !REASONS.some((x) => x.code === reasonCode) || wordsProblem(reasonCode, text) !== null || text.length < (r.kind === "archive" || r.kind === "number_release" ? 20 : 3))) return { ok: false, failure: "reason_required" };
   const reason = { code: reasoned ? reasonCode : "", text, ...(typeof confirm === "string" ? { confirm: confirm.slice(0, 200) } : {}) };
   if (mock || staffConsole() !== "on") {
     const got = await attempt(async () => sampleControl(r, reason, role, (t) => businessById(t)?.name ?? null), "controls");

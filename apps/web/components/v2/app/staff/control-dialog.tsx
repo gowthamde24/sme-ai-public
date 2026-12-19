@@ -30,6 +30,7 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
   const [invite, setInvite] = useState({ email: "", name: "", role: "support" as string });
   const [cap, setCap] = useState(capNow?.toString() ?? "");
   const [phone, setPhone] = useState("");
+  const [force, setForce] = useState("");
   const [step, setStep] = useState<"form" | "done">("form");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -70,6 +71,11 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
       if (!DNC_PHONE.test(phone.trim())) return CTL.phoneHint;
       return { ...request, phone: phone.trim() };
     }
+    if (fields === "release") {
+      const f = force.trim();
+      if (f !== "" && f !== "RELEASE-ACTIVE") return CTL.fail.confirm_mismatch!;
+      return { ...request, forceWord: f === "" ? null : f };
+    }
     if (fields === "invite") {
       if (!/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(invite.email.trim()) || invite.name.trim() === "") return CTL.fail.invalid!;
       return { ...request, email: invite.email.trim(), name: invite.name.trim(), role: invite.role };
@@ -80,7 +86,7 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
   async function send(): Promise<void> {
     const r = build();
     if (typeof r === "string") return void setError(r);
-    if (reasoned && (!REASONS.some((x) => x.code === code) || note.trim().length < minWords)) return void setError(minWords > 3 ? CTL.archiveHint : CTL.fail.reason_required!);
+    if (reasoned && (!REASONS.some((x) => x.code === code) || note.trim().length < minWords)) return void setError(fields === "release" ? CTL.numReleaseHint : minWords > 3 ? CTL.archiveHint : CTL.fail.reason_required!);
     if (confirm && typed !== confirm) return void setError(CTL.fail.confirm_mismatch!);
     setError(null);
     const out = await controlAction(r, reasoned ? code : "", reasoned ? note.trim() : "", confirm ? typed : null);
@@ -169,7 +175,7 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
                   {CTL.reasonWords}
                   <textarea value={note} maxLength={NOTE_MAX} onChange={(e) => { setNote(e.target.value); setError(null); }} />
                 </label>
-                {minWords > 3 ? <p className="sc-hint">{CTL.archiveHint}</p> : null}
+                {minWords > 3 ? <p className="sc-hint">{fields === "release" ? CTL.numReleaseHint : CTL.archiveHint}</p> : null}
                 {/* a business's own action: the shop reads the reason (a platform switch belongs to no business, so it says nothing) */}
                 {"tenantId" in request ? <p className="sc-hint" data-part="reason-shown">{TEXT.reasonShown}</p> : null}
               </>
@@ -178,6 +184,12 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
               <label className="sc-field">
                 {CTL.typeToConfirm(confirm)}
                 <input className="sc-input" autoComplete="off" spellCheck={false} value={typed} onChange={(e) => { setTyped(e.target.value); setError(null); }} data-part="confirm" />
+              </label>
+            ) : null}
+            {fields === "release" ? (
+              <label className="sc-field">
+                {CTL.numReleaseForce}
+                <input className="sc-input" autoComplete="off" spellCheck={false} value={force} onChange={(e) => { setForce(e.target.value); setError(null); }} data-part="release-force" />
               </label>
             ) : null}
             {error ? <p role="alert" className="sc-err">{error}</p> : null}

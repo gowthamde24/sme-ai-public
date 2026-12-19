@@ -62,6 +62,7 @@ export const CTL = {
     second_confirm_required: "Sign in to the console again, then try once more.",
     no_call_evidence: "No answered call of at least 10 seconds on this number in the last 14 days. Make a real test call first, then try again.",
     number_not_found: "That number is not this business's (or it is gone). Open the business again.",
+    number_release_refused: "Not released: this number is not an attached number of this business, or it had calls in the last 14 days (type RELEASE-ACTIVE in the last box to release it anyway). Nothing changed.",
   } as Record<string, string>,
   // team page
   teamTitle: "Team",
@@ -81,6 +82,11 @@ export const CTL = {
   platformWide: "whole platform",
   platformIntro: "This switch is for the WHOLE platform: every business with a number, not only this one.",
   resetIntro: (name: string) => `${name} will set up two-step again at their next sign-in.`,
+  // release one number (C1's PR-12)
+  numRelease: "Give number back",
+  numReleaseIntro: (last4: string) => `Gives the number ending ${last4} back to VoiceLink. Calls to it stop at once, and its rent stops; nothing is refunded. The business sees it in its activity. If VoiceLink refuses, nothing changes.`,
+  numReleaseForce: "Only if the line had calls in the last 14 days: type RELEASE-ACTIVE (otherwise leave empty)",
+  numReleaseHint: "Say why in at least 20 characters (who asked, and when).",
   numberRentOn: "Charged to every business with a number",
   numberRentOff: "Not charged",
   rentOff: "Stop charging",
