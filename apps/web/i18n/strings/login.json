@@ -413,8 +413,8 @@
   "kn": "ಈಗಾಗಲೇ ಅಕೌಂಟ್ ಇರುವವರಿಗೆ.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "form.signin.new": {
@@ -424,8 +424,8 @@
   "kn": "ಹೊಸಬರೇ?",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "form.signin.create": {
@@ -435,8 +435,8 @@
   "kn": "ಅಕೌಂಟ್ ಕ್ರಿಯೇಟ್ ಮಾಡಿ",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "form.email": {
@@ -787,8 +787,8 @@
   "kn": "ನೀವು ಮನುಷ್ಯರೇ ಎಂಬ ಚೆಕ್ ಆಗಲಿಲ್ಲ. ಪೇಜ್ ರೀಲೋಡ್ ಮಾಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ ಗೂಗಲ್ ಜೊತೆ ಮುಂದುವರಿಯಿರಿ.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  }
 }
