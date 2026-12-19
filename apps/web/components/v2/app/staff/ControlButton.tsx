@@ -8,7 +8,7 @@ import type { Limits } from "@/lib/staff/controls";
 // the dialog is its own chunk, loaded on the first press (control-dialog.tsx)
 const ControlDialog = dynamic(() => import("./control-dialog").then((m) => m.ControlDialog), { ssr: false });
 
-type Fields = "limits" | "refs" | "invite" | "cap" | "phone" | "owner" | "profile" | "allowance" | null;
+type Fields = "limits" | "refs" | "invite" | "cap" | "phone" | "owner" | "profile" | "allowance" | "role" | null;
 export type ControlButtonProps = {
   label: string;
   title: string;
@@ -23,6 +23,8 @@ export type ControlButtonProps = {
   candidates?: { id: string; label: string }[];
   /** fields "allowance": the plan's included minutes now (prefilled; messages are typed) */
   minutesNow?: number | null;
+  /** fields "role": the roles a staff member can be moved to (never their own role now) */
+  roles?: string[];
   /** the number picker's daily cap now (fields "cap": 1 to 50) */
   capNow?: number;
   /** a reason (code + words) is asked for; a status change has none */

@@ -125,7 +125,9 @@ export type ControlRequest =
   /** the platform settings that were SQL in the terminal (C1's PR-10): the staff Owner, a reason, a typed word. The two billing switches are tools only: changing either is the owner's own typed decision */
   | { kind: "terms_gate"; enabled: boolean }
   | { kind: "billing_switch"; key: "billing_enforced" | "lapse_erasure"; enabled: boolean }
-  | { kind: "plan_allowance"; plan: string; callMinutes: number; messages: number };
+  | { kind: "plan_allowance"; plan: string; callMinutes: number; messages: number }
+  /** change a staff member's role (C1's PR-11): the staff Owner, type their name; never the owner, never yourself; their console sessions end */
+  | { kind: "staff_role"; staffId: string; role: (typeof INVITE_ROLES)[number] };
 
 /** The patch as the API takes it, or null: at least one part, each within C1's limits; billing is all five, each filled. */
 export function checkPatch(v: unknown): ProfilePatch | null {
@@ -252,6 +254,9 @@ export async function apiControl(token: string, r: ControlRequest, reason: Reaso
     case "plan_allowance":
       await post(token, "/v1/admin/settings/plan-allowance", body(reason, { plan: r.plan, call_minutes: r.callMinutes, messages: r.messages }));
       return { controls: null };
+    case "staff_role":
+      await post(token, `/v1/admin/staff/${enc(r.staffId)}/role`, body(reason, { role: r.role }));
+      return { controls: null };
   }
 }
 
@@ -306,6 +311,12 @@ export function sampleControl(r: ControlRequest, reason: Reason, role: string, b
   if (r.kind === "billing_switch") need(r.key.toUpperCase());
   if (r.kind === "plan_allowance") need("ALLOWANCE");
   if (r.kind === "plan_allowance" && !(Number.isInteger(r.callMinutes) && r.callMinutes >= 0 && r.callMinutes <= 100_000 && Number.isInteger(r.messages) && r.messages >= 0 && r.messages <= 1_000_000)) refuse(422, "validation_error");
+  if (r.kind === "staff_role") {
+    const who = SAMPLE_STAFF_JSON.items.find((x) => x.staff_id === r.staffId);
+    if (who?.role === "owner") refuse(409, "last_owner");
+    if (who?.role === r.role) refuse(409, "already");
+    need(who?.name ?? "");
+  }
   if (r.kind === "picker") need("PICKER");
   if (r.kind === "outbox") need(r.enabled ? "WHATSAPP-ON" : "WHATSAPP-OFF");
   if (r.kind === "picker" && (!Number.isInteger(r.dailyCap) || r.dailyCap < 1 || r.dailyCap > 50)) refuse(422, "validation_error");

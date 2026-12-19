@@ -19,7 +19,7 @@ const numOrNull = (v: string): number | null | "bad" => {
   return /^\d{1,7}$/.test(t) ? Number(t) : "bad";
 };
 
-export function ControlDialog({ title, intro, request, confirm, fields = null, limitsNow, capNow, candidates = [], minutesNow = null, reasoned = true, minWords = 3, danger, onClose }: ControlButtonProps & { onClose: () => void }) {
+export function ControlDialog({ title, intro, request, confirm, fields = null, limitsNow, capNow, candidates = [], minutesNow = null, roles = [], reasoned = true, minWords = 3, danger, onClose }: ControlButtonProps & { onClose: () => void }) {
   const id = useId();
   const router = useRouter();
   const [code, setCode] = useState("");
@@ -33,6 +33,7 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
   const [owner, setOwner] = useState({ newOwner: "", removeOld: false, word: "" });
   const [prof, setProf] = useState({ name: "", city: "", gstin: "", withBilling: false, legal_name: "", address: "", bcity: "", state_code: "", pin: "" });
   const [allow, setAllow] = useState({ minutes: minutesNow?.toString() ?? "", messages: "" });
+  const [newRole, setNewRole] = useState(roles[0] ?? "");
   const [step, setStep] = useState<"form" | "done">("form");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -89,6 +90,10 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
       const g = numOrNull(allow.messages);
       if (typeof m !== "number" || typeof g !== "number" || m > 100_000 || g > 1_000_000) return CTL.allowanceHint;
       return { ...request, callMinutes: m, messages: g };
+    }
+    if (fields === "role") {
+      if (!roles.includes(newRole)) return CTL.fail.invalid!;
+      return { ...request, role: newRole };
     }
     if (fields === "invite") {
       if (!/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(invite.email.trim()) || invite.name.trim() === "") return CTL.fail.invalid!;
@@ -204,6 +209,14 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
                 <label className="sc-field">{CTL.allowanceMessages}<input className="sc-input" inputMode="numeric" value={allow.messages} onChange={edit(setAllow, "messages")} data-part="allowance-messages" /></label>
                 <p className="sc-hint">{CTL.allowanceHint}</p>
               </>
+            ) : null}
+            {fields === "role" ? (
+              <label className="sc-field">
+                {CTL.roleNew}
+                <select className="sc-input" value={newRole} onChange={(e) => { setNewRole(e.target.value); setError(null); }} data-part="role-new">
+                  {roles.map((r) => <option key={r} value={r}>{CTL.roleNames[r] ?? r}</option>)}
+                </select>
+              </label>
             ) : null}
             {fields === "invite" ? (
               <>
