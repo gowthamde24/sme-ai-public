@@ -83,7 +83,6 @@ export function BusinessControls({ c, owner, support = false }: { c: Controls; o
                   <span className={`sc-pill ${p.twoStepOn ? "ok" : ""}`}>{p.twoStepOn ? CTL.twoStepOn : CTL.twoStepOff}</span>
                   {can && p.twoStepOn ? <ControlButton label={CTL.resetTwoStep} title={CTL.resetTwoStep} intro={CTL.resetIntro(p.name)} request={{ kind: "reset_two_step", tenantId: t, userId: p.userId }} confirm="RESET" danger part="reset-two-step" /> : null}
                   {can || support ? <ControlButton label={CTL.signOut} title={CTL.signOut} intro={CTL.signOutIntro(p.name)} request={{ kind: "sessions_end", tenantId: t, userId: p.userId }} part="sign-out" /> : null}
-                  {can ? <ControlButton label={CTL.calendarRevoke} title={CTL.calendarRevoke} intro={CTL.calendarIntro(p.name)} request={{ kind: "calendar_revoke", tenantId: t, userId: p.userId }} confirm="REVOKE" danger part="calendar-revoke" /> : null}
                 </div>
               </li>
             ))}

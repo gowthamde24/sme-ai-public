@@ -69,6 +69,8 @@ export async function checkRequest(r: unknown): Promise<ControlRequest | null> {
       return id(x.tenantId) && typeof x.phone === "string" && DNC_PHONE.test(x.phone.trim()) ? { kind: x.kind, tenantId: x.tenantId, phone: x.phone.trim() } : null;
     case "call_hangup":
       return id(x.tenantId) && id(x.callId) ? { kind: x.kind, tenantId: x.tenantId, callId: x.callId } : null;
+    case "key_revoke":
+      return id(x.tenantId) && id(x.keyId) ? { kind: x.kind, tenantId: x.tenantId, keyId: x.keyId } : null;
     case "sessions_end":
     case "calendar_revoke":
       return id(x.tenantId) && id(x.userId) ? { kind: x.kind, tenantId: x.tenantId, userId: x.userId } : null;

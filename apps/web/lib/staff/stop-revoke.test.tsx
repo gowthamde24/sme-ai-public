@@ -89,7 +89,7 @@ describe("stop and revoke (C1's PR-7)", () => {
     expect(row("in_progress", "2026-12-19T10:00:00Z", "owner")).toBe(false);
   });
 
-  it("people: Support gets Sign out everywhere only; the Owner also the calendar link", () => {
+  it("people: Sign out everywhere for Support and the Owner (the calendar link moved to the keys-and-links card)", () => {
     const c = parseControls(sampleControlsJson(T));
     const parts = (owner: boolean, support: boolean) => {
       const { container } = render(<BusinessControls c={c} owner={owner} support={support} />);
@@ -98,8 +98,34 @@ describe("stop and revoke (C1's PR-7)", () => {
       cleanup();
       return got;
     };
-    expect(parts(true, false)).toEqual({ signOut: 2, calendar: 2 });
+    expect(parts(true, false)).toEqual({ signOut: 2, calendar: 0 });
     expect(parts(false, true)).toEqual({ signOut: 2, calendar: 0 });
     expect(parts(false, false)).toEqual({ signOut: 0, calendar: 0 });
+  });
+});
+
+describe("keys and calendar links (C1's PR-7 access-items)", () => {
+  it("reads keys and links (a bad row left out); Revoke only on an active key and Stop only on an active link, for the Owner", async () => {
+    const { parseAccessItems, sampleAccessItemsJson } = await import("./access-items");
+    const { AccessItemsCard } = await import("@/components/v2/app/staff/AccessItemsCard");
+    const raw = sampleAccessItemsJson();
+    const items = parseAccessItems({ ...raw, developer_keys: [...raw.developer_keys, { id: "bad" }] });
+    expect(items.keys).toHaveLength(2);
+    const { container } = render(<AccessItemsCard items={items} tenantId={T} owner />);
+    expect(container.querySelectorAll('[data-part="key-revoke"]')).toHaveLength(1);
+    expect(container.querySelectorAll('[data-part="calendar-revoke"]')).toHaveLength(1);
+    expect(container.textContent).not.toMatch(/sk_live_[0-9a-z]{6,}/);
+    cleanup();
+    const sup = render(<AccessItemsCard items={items} tenantId={T} owner={false} />);
+    expect(sup.container.querySelectorAll("[data-part='key-revoke'], [data-part='calendar-revoke']")).toHaveLength(0);
+  });
+
+  it("revoke a key: the route and REVOKE, the Owner only", async () => {
+    apiRequest.mockResolvedValue({});
+    const K = "9a000000-0000-4000-8000-000000000001";
+    await apiControl("tok", { kind: "key_revoke", tenantId: T, keyId: K }, reason("REVOKE"));
+    expect(apiRequest.mock.calls[0]![0]).toBe(`/v1/admin/businesses/${T}/developer/keys/${K}/revoke`);
+    expect(errOf(() => sampleControl({ kind: "key_revoke", tenantId: T, keyId: K }, reason("REVOKE"), "support", none))).toBe("forbidden");
+    expect(errOf(() => sampleControl({ kind: "key_revoke", tenantId: T, keyId: K }, reason("REVOKE"), "owner", none))).toBeNull();
   });
 });

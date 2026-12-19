@@ -101,7 +101,9 @@ export type ControlRequest =
   /** P1 "stop and revoke" (C1's PR-7, docs/contracts/admin-console-plus.md): end a live call (owner, support; never listens or takes over), sign a member out on every device (owner, support; their two-step stays), stop a member's calendar link (owner, REVOKE). The shop sees each in its activity. */
   | { kind: "call_hangup"; tenantId: string; callId: string }
   | { kind: "sessions_end"; tenantId: string; userId: string }
-  | { kind: "calendar_revoke"; tenantId: string; userId: string };
+  | { kind: "calendar_revoke"; tenantId: string; userId: string }
+  /** revoke one of the business's API keys (C1's PR-7): the staff Owner, REVOKE */
+  | { kind: "key_revoke"; tenantId: string; keyId: string };
 
 /** What an action gives back for the page: the new controls, or nothing (the page re-reads). */
 export type ControlDone = { controls: Controls | null };
@@ -178,6 +180,9 @@ export async function apiControl(token: string, r: ControlRequest, reason: Reaso
     case "calendar_revoke":
       await post(token, `${b(r.tenantId)}/calendar-feed/${enc(r.userId)}/revoke`, body(reason));
       return { controls: null };
+    case "key_revoke":
+      await post(token, `${b(r.tenantId)}/developer/keys/${enc(r.keyId)}/revoke`, body(reason));
+      return { controls: null };
   }
 }
 
@@ -234,7 +239,7 @@ export function sampleControl(r: ControlRequest, reason: Reason, role: string, b
   if (r.kind === "number_state" && r.state === "ready") need("READY");
   if (r.kind === "number_renewal") need(r.renew ? "RENEW" : "STOP");
   if (r.kind === "dnc_add") need("DO-NOT-CALL");
-  if (r.kind === "calendar_revoke") need("REVOKE");
+  if (r.kind === "calendar_revoke" || r.kind === "key_revoke") need("REVOKE");
   if (r.kind === "dnc_add" && !DNC_PHONE.test(r.phone)) refuse(422, "phone_invalid");
   if (r.kind === "real_data" && r.on && (!r.refs || !Object.values(r.refs).every((v) => REF.test(v)))) refuse(422, "validation_error");
   if (!("tenantId" in r)) return { controls: null };
