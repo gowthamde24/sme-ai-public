@@ -10,7 +10,7 @@ import { BRAND_NAME } from "@/design/brand";
 import { wordsFor } from "@/i18n/app-words";
 import { getWorkspaceProfile } from "@/lib/api/workspace";
 import { requireUser } from "@/lib/auth/session";
-import { readAssistantName } from "@/lib/assistant/source";
+import { readAssistantNameForEdit } from "@/lib/assistant/source";
 import { CALL_LANG_NAMES, type CallLang } from "@/lib/assistant/types";
 import { autonomyChoice } from "@/lib/assistant/autonomy";
 import { getAutonomy } from "@/lib/api/autonomy";
@@ -52,7 +52,7 @@ export default async function AssistantGroup({ params }: PageProps<"/app/tenants
   const tw = wordsFor(lang, ["vo.style.d."], ["vc.tone.friendly", "vc.tone.respectful", "vc.tone.quick", "otp.style.professional", "otp.style.calm_caring", "otp.style.cheerful", "otp.style.confident"]);
   const [profile, name, picker, auto, speaks, limits, autonomy] = await Promise.all([
     soft(() => getWorkspaceProfile(user.accessToken, tenantId)),
-    assistantScreens() === "on" ? soft(() => readAssistantName(ctx)) : Promise.resolve(null),
+    assistantScreens() === "on" ? soft(() => readAssistantNameForEdit(ctx)) : Promise.resolve(null),
     voicePickerScreens() !== "off" ? soft(() => readVoicePicker(ctx)) : Promise.resolve(null),
     soft(() => readAutoReply(ctx)),
     speaksPanelScreens() === "on" ? soft(() => getHowSpeaks(user.accessToken, tenantId)) : Promise.resolve(null),
@@ -85,7 +85,7 @@ export default async function AssistantGroup({ params }: PageProps<"/app/tenants
     <>
       {assistantScreens() === "on" ? (
         <section data-part="assistant-name" className={surface}>
-          <AssistantNameCard words={wordsFor(lang, ["sv6.asst.", "jobs.set.b."])} name={name} rename={renameAssistantAction.bind(null, tenantId)} setupHref={`${base}/settings/all?section=assistant`} />
+          <AssistantNameCard words={wordsFor(lang, ["sv6.asst.", "jobs.set.b."])} name={name?.name ?? null} unread={name === null} rename={renameAssistantAction.bind(null, tenantId)} setupHref={`${base}/settings/all?section=assistant`} />
         </section>
       ) : null}
       <ValueRows rows={rows} label={t("sg.v.values")} unread={t("sg.v.unread")} />

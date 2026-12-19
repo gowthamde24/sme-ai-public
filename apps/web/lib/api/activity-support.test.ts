@@ -26,6 +26,8 @@ describe("\"Stack19 support viewed your account\" in Everything it did (SUPPORT_
     expect(keyOf("view")).toBe("ev.support");
     expect(keyOf("number_renewal")).toBe("ev.support.number_renewal");
     expect(keyOf("dnc_add")).toBe("ev.support.dnc_add");
+    // the staff console P1 words (C1's PR-6..PR-12)
+    for (const w of ["staff_pause", "call_hangup", "key_revoke", "calendar_revoke", "sessions_end", "plan_cancel", "deletion_cancel", "member_remove", "owner_change", "profile_fix", "stock_told", "number_release"]) expect(keyOf(w), w).toBe(`ev.support.${w}`);
     expect(keyOf("picker_set")).toBe("ev.support.change");
     expect(keyOf(42)).toBe("ev.support");
     expect(parseLogItem({ ...ROW, kind: "action", action: "pause" })).not.toHaveProperty("action");

@@ -76,12 +76,12 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `calendar_unavailable` | 503 | calendar_in |  |  | Not available right now. |
 | `calendar_vendor_unavailable` | 502 | calendar_in |  |  | The calendar service did not answer. Try again in a moment. |
 | `call_not_allowed` | 409 | telephony |  | reason | That call is not allowed. |
-| `call_not_here` | 409 | telephony |  |  | That call is not on this server, or it has already ended. |
+| `call_not_here` | 409 | admin, telephony |  |  | That call is not on this server, or it has already ended. |
 | `call_provider_failed` | 502 | connectors, telephony |  | reason | The call could not be placed. |
 | `call_settings_unavailable` | 503 | callsettings |  |  | Call settings are not available right now. |
 | `call_state` | 409 | main |  |  | That cannot be done in the state the call is in now. Reload and look again. |
 | `calling_check_unavailable` | 503 | outgoing |  |  | The do-not-call check is not available right now, so nobody can be added. |
-| `calls_unavailable` | 503 | telephony |  |  | Calls are not available right now. |
+| `calls_unavailable` | 503 | admin, telephony |  |  | Calls are not available right now. |
 | `campaign_not_ready` | 409 | main |  |  | The campaign is not ready to approve. |
 | `campaign_state` | 409 | main |  |  | The campaign is not in a state that allows this. |
 | `campaigns_unavailable` | 503 | campaigns |  |  | Campaigns are not available right now. |
@@ -604,7 +604,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `unsupported_type` | 415 | knowledge, lead_sources |  |  | That kind of body is not accepted. |
 | `upstream_error` | 502 | agent_runs, assistant, catalogue, erasure, main, materials, today, voice_notes |  |  | The data layer failed. |
 | `upstream_unavailable` | 502 | lead_sources |  |  | Try again shortly. |
-| `validation_error` | 422 | agent_runs, assistant, assistant_context, assistant_work, campaigns, catalogue, connectors, conversation, crm, crm_push, dues, education, erasure, errors, evidence, followups, how_speaks, insights, instant_leads, integrations, jobs, launch, lead_profile, lead_sources, main, materials, numbers, opening, orders, outbox, outcomes, real_data_door, search, signup, signup_bounces, sites, telephony, tenancy, visits, voice, voice_notes, voicesample, websearch |  | fields, reason | Invalid input. |
+| `validation_error` | 422 | admin, agent_runs, assistant, assistant_context, assistant_work, campaigns, catalogue, connectors, conversation, crm, crm_push, dues, education, erasure, errors, evidence, followups, how_speaks, insights, instant_leads, integrations, jobs, launch, lead_profile, lead_sources, main, materials, numbers, opening, orders, outbox, outcomes, real_data_door, search, signup, signup_bounces, sites, telephony, tenancy, visits, voice, voice_notes, voicesample, websearch |  | fields, reason | Invalid input. |
 | `value_not_accepted` | 422 | enquiries |  |  | (the sentence varies: show `message`) |
 | `vision_unavailable` | 503 | assistant_context |  |  | Reading pictures and PDFs is not switched on for this system. Paste the text instead. |
 | `visit_state` | 409 | main |  |  | That cannot be done in the state the visit is in now. Reload and look again. |
