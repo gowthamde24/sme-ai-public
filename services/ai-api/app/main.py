@@ -18,6 +18,7 @@ from app import spend_limits
 from app.activity.repository import PostgrestActivityRepository
 from app.activity.routes import router as activity_log_router
 from app.admin.console_accounts import router as admin_console_accounts_router
+from app.admin.console_more import router as admin_console_more_router
 from app.admin.console_numbers import build_console_numbers
 from app.admin.console_numbers import router as admin_console_numbers_router
 from app.admin.console_pack import router as admin_pack_router
@@ -2168,6 +2169,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(admin_console_staff_router)
     app.include_router(admin_profile_router)   # staff console P1, PR-9 (19 Dec 2026)
     app.include_router(admin_platform_router)   # staff console P1, PR-10 (19 Dec 2026)
+    app.include_router(admin_console_more_router)   # staff console P2-A (19 Dec 2026)
     app.include_router(admin_pack_router)   # staff console P2-B (19 Dec 2026)
     app.include_router(launch_public_router)
     app.include_router(signup_ticket_router)
