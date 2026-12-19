@@ -1,6 +1,8 @@
 import { ApiRequestError, apiRequest } from "@/lib/api/client";
 import { bool, int, iso, list, optInt, rec, str, uuid, word } from "@/lib/api/shape";
 
+import type { PauseKind } from "./pausable";
+
 /**
  * The buttons for what was terminal-only (work order console-by-morning-13dec.md item 2; C1's docs/contracts/admin-console-plus.md, switch ADMIN_ACTIONS, off = 404 = "Not switched on yet"). Every action carries a reason (always
  * typed words), is an audit row, and the dangerous ones a typed confirmation. No authenticator code per action (asked at sign-in only, owner 14 Dec 2026). SERVER-SAFE except the `api*` calls.
@@ -97,7 +99,9 @@ export type ControlRequest =
   | { kind: "number_renewal"; tenantId: string; id: string; renew: boolean }
   | { kind: "kyc_reset"; tenantId: string; to: "in_progress" | "created" }
   /** add one number to a business's do-not-call list after a complaint to us (C1's #1576): owner or support, confirm DO-NOT-CALL, add only (staff never remove); the shop sees the entry */
-  | { kind: "dnc_add"; tenantId: string; phone: string };
+  | { kind: "dnc_add"; tenantId: string; phone: string }
+  /** pause what floods (C1's PR-6): owner or support, a reason; staff only pause, the shop switches it back on */
+  | { kind: "staff_pause"; tenantId: string; what: PauseKind; id: string };
 
 /** What an action gives back for the page: the new controls, or nothing (the page re-reads). */
 export type ControlDone = { controls: Controls | null };
@@ -165,6 +169,9 @@ export async function apiControl(token: string, r: ControlRequest, reason: Reaso
     case "dnc_add":
       await post(token, `${b(r.tenantId)}/do-not-call`, body(reason, { phone: r.phone }));
       return { controls: null };
+    case "staff_pause":
+      await post(token, `${b(r.tenantId)}/pause`, body(reason, { kind: r.what, id: r.id }));
+      return { controls: null };
   }
 }
 
@@ -206,7 +213,7 @@ export function sampleControl(r: ControlRequest, reason: Reason, role: string, b
   };
   if (r.kind !== "early_status" && reason.text.trim().length < (r.kind === "archive" ? 20 : 3)) refuse(422, "reason_required");
   // owner and support: a status, the number set-up moves, the verification reset and a do-not-call add (C1's #1576); owner and finance: a renewal; everything else the owner alone (the database's own roles)
-  const supportToo = r.kind === "early_status" || r.kind === "kyc_reset" || r.kind === "dnc_add" || (r.kind === "number_state" && r.state !== "ready");
+  const supportToo = r.kind === "early_status" || r.kind === "kyc_reset" || r.kind === "dnc_add" || r.kind === "staff_pause" || (r.kind === "number_state" && r.state !== "ready");
   const financeToo = r.kind === "number_renewal";
   if (role === "viewer" || (role === "finance" && !financeToo) || (role === "support" && !supportToo)) refuse(403, "forbidden");
   const name = "tenantId" in r ? businessName(r.tenantId) : null;
