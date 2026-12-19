@@ -97,7 +97,11 @@ export type ControlRequest =
   | { kind: "number_renewal"; tenantId: string; id: string; renew: boolean }
   | { kind: "kyc_reset"; tenantId: string; to: "in_progress" | "created" }
   /** add one number to a business's do-not-call list after a complaint to us (C1's #1576): owner or support, confirm DO-NOT-CALL, add only (staff never remove); the shop sees the entry */
-  | { kind: "dnc_add"; tenantId: string; phone: string };
+  | { kind: "dnc_add"; tenantId: string; phone: string }
+  /** the platform settings that were SQL in the terminal (C1's PR-10): the staff Owner, a reason, a typed word. The two billing switches are tools only: changing either is the owner's own typed decision */
+  | { kind: "terms_gate"; enabled: boolean }
+  | { kind: "billing_switch"; key: "billing_enforced" | "lapse_erasure"; enabled: boolean }
+  | { kind: "plan_allowance"; plan: string; callMinutes: number; messages: number };
 
 /** What an action gives back for the page: the new controls, or nothing (the page re-reads). */
 export type ControlDone = { controls: Controls | null };
@@ -165,6 +169,15 @@ export async function apiControl(token: string, r: ControlRequest, reason: Reaso
     case "dnc_add":
       await post(token, `${b(r.tenantId)}/do-not-call`, body(reason, { phone: r.phone }));
       return { controls: null };
+    case "terms_gate":
+      await post(token, "/v1/admin/settings/terms", body(reason, { enabled: r.enabled }));
+      return { controls: null };
+    case "billing_switch":
+      await post(token, "/v1/admin/settings/billing-switch", body(reason, { key: r.key, enabled: r.enabled }));
+      return { controls: null };
+    case "plan_allowance":
+      await post(token, "/v1/admin/settings/plan-allowance", body(reason, { plan: r.plan, call_minutes: r.callMinutes, messages: r.messages }));
+      return { controls: null };
   }
 }
 
@@ -215,6 +228,10 @@ export function sampleControl(r: ControlRequest, reason: Reason, role: string, b
   if (r.kind === "reset_two_step") need("RESET");
   if (r.kind === "early_delete") need("DELETE");
   if (r.kind === "number_rent") need("RENT");
+  if (r.kind === "terms_gate") need("TERMS");
+  if (r.kind === "billing_switch") need(r.key.toUpperCase());
+  if (r.kind === "plan_allowance") need("ALLOWANCE");
+  if (r.kind === "plan_allowance" && !(Number.isInteger(r.callMinutes) && r.callMinutes >= 0 && r.callMinutes <= 100_000 && Number.isInteger(r.messages) && r.messages >= 0 && r.messages <= 1_000_000)) refuse(422, "validation_error");
   if (r.kind === "picker") need("PICKER");
   if (r.kind === "outbox") need(r.enabled ? "WHATSAPP-ON" : "WHATSAPP-OFF");
   if (r.kind === "picker" && (!Number.isInteger(r.dailyCap) || r.dailyCap < 1 || r.dailyCap > 50)) refuse(422, "validation_error");

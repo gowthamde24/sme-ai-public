@@ -19,7 +19,7 @@ const numOrNull = (v: string): number | null | "bad" => {
   return /^\d{1,7}$/.test(t) ? Number(t) : "bad";
 };
 
-export function ControlDialog({ title, intro, request, confirm, fields = null, limitsNow, capNow, reasoned = true, minWords = 3, danger, onClose }: ControlButtonProps & { onClose: () => void }) {
+export function ControlDialog({ title, intro, request, confirm, fields = null, limitsNow, capNow, minutesNow = null, reasoned = true, minWords = 3, danger, onClose }: ControlButtonProps & { onClose: () => void }) {
   const id = useId();
   const router = useRouter();
   const [code, setCode] = useState("");
@@ -30,6 +30,7 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
   const [invite, setInvite] = useState({ email: "", name: "", role: "support" as string });
   const [cap, setCap] = useState(capNow?.toString() ?? "");
   const [phone, setPhone] = useState("");
+  const [allow, setAllow] = useState({ minutes: minutesNow?.toString() ?? "", messages: "" });
   const [step, setStep] = useState<"form" | "done">("form");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -69,6 +70,12 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
     if (fields === "phone") {
       if (!DNC_PHONE.test(phone.trim())) return CTL.phoneHint;
       return { ...request, phone: phone.trim() };
+    }
+    if (fields === "allowance") {
+      const m = numOrNull(allow.minutes);
+      const g = numOrNull(allow.messages);
+      if (typeof m !== "number" || typeof g !== "number" || m > 100_000 || g > 1_000_000) return CTL.allowanceHint;
+      return { ...request, callMinutes: m, messages: g };
     }
     if (fields === "invite") {
       if (!/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(invite.email.trim()) || invite.name.trim() === "") return CTL.fail.invalid!;
@@ -140,6 +147,13 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
               <>
                 <label className="sc-field">{CTL.phoneLabel}<input className="sc-input" type="tel" inputMode="tel" autoComplete="off" value={phone} onChange={(e) => { setPhone(e.target.value); setError(null); }} data-part="dnc-phone" /></label>
                 <p className="sc-hint">{CTL.phoneHint}</p>
+              </>
+            ) : null}
+            {fields === "allowance" ? (
+              <>
+                <label className="sc-field">{CTL.allowanceMinutes}<input className="sc-input" inputMode="numeric" value={allow.minutes} onChange={edit(setAllow, "minutes")} data-part="allowance-minutes" /></label>
+                <label className="sc-field">{CTL.allowanceMessages}<input className="sc-input" inputMode="numeric" value={allow.messages} onChange={edit(setAllow, "messages")} data-part="allowance-messages" /></label>
+                <p className="sc-hint">{CTL.allowanceHint}</p>
               </>
             ) : null}
             {fields === "invite" ? (

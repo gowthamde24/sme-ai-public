@@ -93,7 +93,7 @@ describe("Platform (staff console P0, C1's #1572 platform read)", () => {
 
   it("a part the API did not send is 'not known', never a guess; a server without the route says 'Not available yet'", async () => {
     const v = parsePlatform({});
-    expect(v.controls).toEqual({ picker: null, outboxOn: null }); // no switch buttons on a guess
+    expect(v.controls).toEqual({ picker: null, outboxOn: null, termsRequired: null, billingEnforced: null, lapseErasure: null, plans: [] }); // no switch buttons on a guess
     expect(v.switches.find((x) => x.label === "Sign-ups")?.value).toBe("not known");
     expect(v.prices.every((p) => p.same === null)).toBe(true);
     expect(v.versions.every((x) => x.same === null)).toBe(true);

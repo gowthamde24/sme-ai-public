@@ -26,6 +26,17 @@ export function PlatformSwitches({ s, owner }: { s: Switches; owner: boolean }) 
             <b className="sc-mut">{CTL.notSaid}</b>
           )}
         </li>
+        {/* C1's PR-10: the terms gate, the two switches that are the owner's own decision, the plan allowances */}
+        <li className="sc-li" data-switch="terms">
+          <span>{CTL.termsTitle}</span>
+          {s.termsRequired === null ? <b className="sc-mut">{CTL.notSaid}</b> : <b><span className={`sc-pill ${s.termsRequired ? "ok" : "warn"}`} data-part="terms-state">{s.termsRequired ? CTL.termsOn : CTL.termsOff}</span></b>}
+        </li>
+        {([["billing_enforced", CTL.billingEnforcedTitle, s.billingEnforced], ["lapse_erasure", CTL.lapseErasureTitle, s.lapseErasure]] as const).map(([key, label, on]) => (
+          <li className="sc-li" data-switch={key} key={key}>
+            <span>{label}</span>
+            {on === null ? <b className="sc-mut">{CTL.notSaid}</b> : <b><span className={`sc-pill ${on ? "warn" : ""}`} data-part={`${key}-state`}>{on ? CTL.switchOn : CTL.switchOff}</span><small>{CTL.ownerDecision}</small></b>}
+          </li>
+        ))}
         <li className="sc-li" data-switch="outbox">
           <span>{CTL.outboxTitle}</span>
           {s.outboxOn === null ? (
@@ -51,6 +62,14 @@ export function PlatformSwitches({ s, owner }: { s: Switches; owner: boolean }) 
               <ControlButton label={CTL.pickerChangeCap} title={CTL.pickerChangeCap} intro={CTL.pickerIntroCap} request={{ kind: "picker", enabled: p.enabled }} fields="cap" capNow={p.dailyCap} confirm="PICKER" part="picker-cap-change" />
             </>
           ) : null}
+          {s.termsRequired !== null ? (
+            <ControlButton label={s.termsRequired ? CTL.termsTurnOff : CTL.termsTurnOn} title={s.termsRequired ? CTL.termsTurnOff : CTL.termsTurnOn} intro={CTL.termsIntro} request={{ kind: "terms_gate", enabled: !s.termsRequired }} confirm="TERMS" danger={s.termsRequired} part="terms-switch" />
+          ) : null}
+          {([["billing_enforced", CTL.billingEnforcedTitle, s.billingEnforced], ["lapse_erasure", CTL.lapseErasureTitle, s.lapseErasure]] as const).map(([key, label, on]) =>
+            on === null ? null : (
+              <ControlButton key={key} label={`${label}: ${on ? CTL.turnOff : CTL.turnOn}`} title={`${label}: ${on ? CTL.turnOff : CTL.turnOn}`} intro={CTL.ownerDecision} request={{ kind: "billing_switch", key, enabled: !on }} confirm={key.toUpperCase()} danger part={`${key}-switch`} />
+            ),
+          )}
           {s.outboxOn !== null ? (
             <ControlButton
               label={s.outboxOn ? CTL.outboxStop : CTL.outboxStart}
@@ -66,6 +85,19 @@ export function PlatformSwitches({ s, owner }: { s: Switches; owner: boolean }) 
       ) : (
         <p className="sc-mut" data-part="owner-changes">{CTL.ownerChanges}</p>
       )}
+      {s.plans.length > 0 ? (
+        <>
+          <h3 className="sc-h3">{CTL.allowanceTitle}</h3>
+          <ul className="sc-rows" data-part="plan-allowances">
+            {s.plans.map((p) => (
+              <li key={p.id} data-plan={p.id}>
+                <div><b>{p.name}</b><small className="sc-mut">{CTL.minutesNow(p.minutes)}</small></div>
+                {owner ? <div className="sc-rowtags"><ControlButton label={CTL.allowanceChange} title={`${CTL.allowanceChange}: ${p.name}`} intro={CTL.allowanceIntro(p.name)} request={{ kind: "plan_allowance", plan: p.id }} fields="allowance" minutesNow={p.minutes} confirm="ALLOWANCE" part="allowance-change" /></div> : null}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
     </section>
   );
 }

@@ -67,6 +67,12 @@ export async function checkRequest(r: unknown): Promise<ControlRequest | null> {
       return id(x.tenantId) && (x.to === "in_progress" || x.to === "created") ? { kind: x.kind, tenantId: x.tenantId, to: x.to } : null;
     case "dnc_add":
       return id(x.tenantId) && typeof x.phone === "string" && DNC_PHONE.test(x.phone.trim()) ? { kind: x.kind, tenantId: x.tenantId, phone: x.phone.trim() } : null;
+    case "terms_gate":
+      return typeof x.enabled === "boolean" ? { kind: x.kind, enabled: x.enabled } : null;
+    case "billing_switch":
+      return (x.key === "billing_enforced" || x.key === "lapse_erasure") && typeof x.enabled === "boolean" ? { kind: x.kind, key: x.key, enabled: x.enabled } : null;
+    case "plan_allowance":
+      return typeof x.plan === "string" && /^[a-z][a-z0-9_]{1,40}$/.test(x.plan) && limit(x.callMinutes, 100_000) && x.callMinutes !== null && limit(x.messages, 1_000_000) && x.messages !== null ? { kind: x.kind, plan: x.plan, callMinutes: x.callMinutes, messages: x.messages } : null;
     default:
       return null;
   }
