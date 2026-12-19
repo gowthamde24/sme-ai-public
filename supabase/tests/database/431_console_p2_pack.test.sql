@@ -2,6 +2,7 @@
 --   A who may and the refusals     B the same rows as the shop's own change of a twin business     C the staff-log row and the shop's activity log     D the same pack again, an archived business
 begin;
 select no_plan();
+update admin.step_up_settings set required = true;   -- (14 Dec 2026) the step-up is off by default; these tests prove it is asked, so it is on here
 select tests.seed_two_tenants();
 -- twins: both on the same pack, nobody typed it (the first-run state of a real sign-up)
 select tests.cp_pack('a', 'textiles');
