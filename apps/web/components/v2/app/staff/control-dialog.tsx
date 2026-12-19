@@ -5,7 +5,7 @@ import { useEffect, useId, useRef, useState, useTransition } from "react";
 
 import { controlAction } from "@/app/staff/control-actions";
 import { CTL } from "@/lib/staff/control-words";
-import { DNC_PHONE, INVITE_ROLES, REF } from "@/lib/staff/controls";
+import { DNC_PHONE, INVITE_ROLES, REF, checkPatch } from "@/lib/staff/controls";
 import { NOTE_MAX, REASONS } from "@/lib/staff/reasons";
 import { TEXT } from "@/lib/staff/words";
 
@@ -30,6 +30,7 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
   const [invite, setInvite] = useState({ email: "", name: "", role: "support" as string });
   const [cap, setCap] = useState(capNow?.toString() ?? "");
   const [phone, setPhone] = useState("");
+  const [prof, setProf] = useState({ name: "", city: "", gstin: "", withBilling: false, legal_name: "", address: "", bcity: "", state_code: "", pin: "" });
   const [step, setStep] = useState<"form" | "done">("form");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -69,6 +70,12 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
     if (fields === "phone") {
       if (!DNC_PHONE.test(phone.trim())) return CTL.phoneHint;
       return { ...request, phone: phone.trim() };
+    }
+    if (fields === "profile") {
+      const typed = (v: string) => (v.trim() === "" ? undefined : v.trim());
+      const raw = { name: typed(prof.name), city: typed(prof.city), gstin: typed(prof.gstin)?.toUpperCase(), ...(prof.withBilling ? { billing: { legal_name: prof.legal_name, address: prof.address, city: prof.bcity, state_code: prof.state_code.trim(), pin: prof.pin } } : {}) };
+      const patch = checkPatch(Object.fromEntries(Object.entries(raw).filter(([, v]) => v !== undefined)));
+      return patch ? { ...request, patch } : CTL.profileHint;
     }
     if (fields === "invite") {
       if (!/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(invite.email.trim()) || invite.name.trim() === "") return CTL.fail.invalid!;
@@ -140,6 +147,27 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
               <>
                 <label className="sc-field">{CTL.phoneLabel}<input className="sc-input" type="tel" inputMode="tel" autoComplete="off" value={phone} onChange={(e) => { setPhone(e.target.value); setError(null); }} data-part="dnc-phone" /></label>
                 <p className="sc-hint">{CTL.phoneHint}</p>
+              </>
+            ) : null}
+            {fields === "profile" ? (
+              <>
+                <label className="sc-field">{CTL.profileName}<input className="sc-input" autoComplete="off" maxLength={120} value={prof.name} onChange={edit(setProf, "name")} data-part="profile-name" /></label>
+                <label className="sc-field">{CTL.profileTown}<input className="sc-input" autoComplete="off" maxLength={80} value={prof.city} onChange={edit(setProf, "city")} data-part="profile-town" /></label>
+                <label className="sc-field">{CTL.profileGstin}<input className="sc-input" autoComplete="off" spellCheck={false} maxLength={15} value={prof.gstin} onChange={edit(setProf, "gstin")} data-part="profile-gstin" /></label>
+                <label className="sc-radio">
+                  <input type="checkbox" checked={prof.withBilling} onChange={(e) => { setProf((v) => ({ ...v, withBilling: e.target.checked })); setError(null); }} data-part="profile-with-billing" />
+                  <span>{CTL.profileBilling}</span>
+                </label>
+                {prof.withBilling ? (
+                  <fieldset data-part="profile-billing">
+                    <label className="sc-field">{CTL.billLegal}<input className="sc-input" autoComplete="off" maxLength={200} value={prof.legal_name} onChange={edit(setProf, "legal_name")} /></label>
+                    <label className="sc-field">{CTL.billAddress}<input className="sc-input" autoComplete="off" maxLength={300} value={prof.address} onChange={edit(setProf, "address")} /></label>
+                    <label className="sc-field">{CTL.billCity}<input className="sc-input" autoComplete="off" maxLength={80} value={prof.bcity} onChange={edit(setProf, "bcity")} /></label>
+                    <label className="sc-field">{CTL.billState}<input className="sc-input" inputMode="numeric" maxLength={2} value={prof.state_code} onChange={edit(setProf, "state_code")} /></label>
+                    <label className="sc-field">{CTL.billPin}<input className="sc-input" inputMode="numeric" maxLength={6} value={prof.pin} onChange={edit(setProf, "pin")} /></label>
+                  </fieldset>
+                ) : null}
+                <p className="sc-hint">{CTL.profileHint}</p>
               </>
             ) : null}
             {fields === "invite" ? (

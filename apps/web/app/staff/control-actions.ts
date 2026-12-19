@@ -2,7 +2,7 @@
 
 import { requireUser } from "@/lib/auth/session";
 import { staffConsole } from "@/lib/screens/flag";
-import { type ControlDone, type ControlRequest, DNC_PHONE, EARLY_STATUSES, INVITE_ROLES, REF, apiControl, sampleControl } from "@/lib/staff/controls";
+import { type ControlDone, type ControlRequest, DNC_PHONE, EARLY_STATUSES, INVITE_ROLES, REF, apiControl, checkPatch, sampleControl } from "@/lib/staff/controls";
 import { staffSource } from "@/lib/staff/load";
 import { REASONS, wordsProblem } from "@/lib/staff/reasons";
 import { type Failure, attempt } from "@/lib/staff/source";
@@ -67,6 +67,10 @@ export async function checkRequest(r: unknown): Promise<ControlRequest | null> {
       return id(x.tenantId) && (x.to === "in_progress" || x.to === "created") ? { kind: x.kind, tenantId: x.tenantId, to: x.to } : null;
     case "dnc_add":
       return id(x.tenantId) && typeof x.phone === "string" && DNC_PHONE.test(x.phone.trim()) ? { kind: x.kind, tenantId: x.tenantId, phone: x.phone.trim() } : null;
+    case "profile_fix": {
+      const patch = checkPatch(x.patch);
+      return id(x.tenantId) && patch ? { kind: x.kind, tenantId: x.tenantId, patch } : null;
+    }
     default:
       return null;
   }

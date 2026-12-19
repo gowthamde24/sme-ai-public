@@ -76,6 +76,13 @@ export type RealDataRefs = { erasure: string; hosting: string; dpdpReview: strin
 /** The do-not-call add's phone as the API takes it (DoNotCallIn: `^\+?[0-9 ()-]{6,20}$`); the API checks the digits again. */
 export const DNC_PHONE = /^\+?[0-9 ()-]{6,20}$/;
 export const REF = /^[a-z]{2,10}:[A-Za-z0-9._-]{1,40}$/;
+/** C1's PR-9 profile fix: the GSTIN shape (the database checks it again with app.gstin_is_valid), the GST state code (BillingIn), an Indian PIN */
+export const GSTIN = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
+export const STATE_CODE = /^(0[1-9]|[12][0-9]|3[0-8]|97|99)$/;
+export const PIN = /^[1-9][0-9]{5}$/;
+export type BillingFix = { legal_name: string; address: string; city: string; state_code: string; pin: string };
+/** Only what the staff member typed: a blank box is never sent, so a correction can never clear a value by accident (C1's API would take null as "clear"). */
+export type ProfilePatch = { name?: string; city?: string; gstin?: string; billing?: BillingFix };
 
 export type ControlRequest =
   | { kind: "billing_exempt"; tenantId: string; exempt: boolean }
@@ -97,7 +104,28 @@ export type ControlRequest =
   | { kind: "number_renewal"; tenantId: string; id: string; renew: boolean }
   | { kind: "kyc_reset"; tenantId: string; to: "in_progress" | "created" }
   /** add one number to a business's do-not-call list after a complaint to us (C1's #1576): owner or support, confirm DO-NOT-CALL, add only (staff never remove); the shop sees the entry */
-  | { kind: "dnc_add"; tenantId: string; phone: string };
+  | { kind: "dnc_add"; tenantId: string; phone: string }
+  /** correct the business's name, town, GSTIN or billing details on the owner's request (C1's PR-9): owner or support, a reason; the shop's activity names the fields, never the values */
+  | { kind: "profile_fix"; tenantId: string; patch: ProfilePatch };
+
+/** The patch as the API takes it, or null: at least one part, each within C1's limits; billing is all five, each filled. */
+export function checkPatch(v: unknown): ProfilePatch | null {
+  if (typeof v !== "object" || v === null) return null;
+  const x = v as Record<string, unknown>;
+  const text = (s: unknown, max: number) => typeof s === "string" && s.trim().length >= 1 && s.trim().length <= max;
+  const out: ProfilePatch = {};
+  for (const k of Object.keys(x)) if (!["name", "city", "gstin", "billing"].includes(k)) return null;
+  if (x.name !== undefined) { if (!text(x.name, 120)) return null; out.name = (x.name as string).trim(); }
+  if (x.city !== undefined) { if (!text(x.city, 80)) return null; out.city = (x.city as string).trim(); }
+  if (x.gstin !== undefined) { if (typeof x.gstin !== "string" || !GSTIN.test(x.gstin.trim().toUpperCase())) return null; out.gstin = x.gstin.trim().toUpperCase(); }
+  if (x.billing !== undefined) {
+    const bl = x.billing as Record<string, unknown> | null;
+    if (typeof bl !== "object" || bl === null || Object.keys(bl).length !== 5) return null;
+    if (!text(bl.legal_name, 200) || !text(bl.address, 300) || !text(bl.city, 80) || typeof bl.state_code !== "string" || !STATE_CODE.test(bl.state_code) || typeof bl.pin !== "string" || !PIN.test(bl.pin.trim())) return null;
+    out.billing = { legal_name: (bl.legal_name as string).trim(), address: (bl.address as string).trim(), city: (bl.city as string).trim(), state_code: bl.state_code, pin: bl.pin.trim() };
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
 
 /** What an action gives back for the page: the new controls, or nothing (the page re-reads). */
 export type ControlDone = { controls: Controls | null };
@@ -165,6 +193,9 @@ export async function apiControl(token: string, r: ControlRequest, reason: Reaso
     case "dnc_add":
       await post(token, `${b(r.tenantId)}/do-not-call`, body(reason, { phone: r.phone }));
       return { controls: null };
+    case "profile_fix":
+      await post(token, `${b(r.tenantId)}/profile`, body(reason, r.patch));
+      return { controls: null };
   }
 }
 
@@ -206,7 +237,7 @@ export function sampleControl(r: ControlRequest, reason: Reason, role: string, b
   };
   if (r.kind !== "early_status" && reason.text.trim().length < (r.kind === "archive" ? 20 : 3)) refuse(422, "reason_required");
   // owner and support: a status, the number set-up moves, the verification reset and a do-not-call add (C1's #1576); owner and finance: a renewal; everything else the owner alone (the database's own roles)
-  const supportToo = r.kind === "early_status" || r.kind === "kyc_reset" || r.kind === "dnc_add" || (r.kind === "number_state" && r.state !== "ready");
+  const supportToo = r.kind === "early_status" || r.kind === "kyc_reset" || r.kind === "dnc_add" || r.kind === "profile_fix" || (r.kind === "number_state" && r.state !== "ready");
   const financeToo = r.kind === "number_renewal";
   if (role === "viewer" || (role === "finance" && !financeToo) || (role === "support" && !supportToo)) refuse(403, "forbidden");
   const name = "tenantId" in r ? businessName(r.tenantId) : null;
@@ -222,6 +253,7 @@ export function sampleControl(r: ControlRequest, reason: Reason, role: string, b
   if (r.kind === "number_renewal") need(r.renew ? "RENEW" : "STOP");
   if (r.kind === "dnc_add") need("DO-NOT-CALL");
   if (r.kind === "dnc_add" && !DNC_PHONE.test(r.phone)) refuse(422, "phone_invalid");
+  if (r.kind === "profile_fix" && checkPatch(r.patch) === null) refuse(422, "validation_error");
   if (r.kind === "real_data" && r.on && (!r.refs || !Object.values(r.refs).every((v) => REF.test(v)))) refuse(422, "validation_error");
   if (!("tenantId" in r)) return { controls: null };
   const now = parseControls(sampleControlsJson(r.tenantId, name ?? "Sample business"));
