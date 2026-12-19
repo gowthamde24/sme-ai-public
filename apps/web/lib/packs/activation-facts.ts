@@ -1,6 +1,7 @@
 import { ApiAuthError } from "@/lib/api/client";
 import { listCampaigns } from "@/lib/api/campaigns";
 import { listCatalogueItems } from "@/lib/api/catalogue";
+import { getLists } from "@/lib/api/lists";
 import { listLeadImports } from "@/lib/api/lead-imports";
 import { listSources } from "@/lib/api/lead-sources";
 import { listRules } from "@/lib/api/outreach";
@@ -48,8 +49,11 @@ export async function readFacts(accessToken: string, tenantId: string, checks: r
       const s = await getAccountSecurity(accessToken);
       return s?.secondFactorOn === true || s?.level === "aal2";
     },
+    // 19 Dec 2026: rows in a What you sell list (a price list, a course list…) are what the business sells too; the step links to /what-you-sell, which reads those lists, so they count
     catalogue_has_items: async () =>
-      (materials && (await listMaterialItems(accessToken, tenantId, { limit: 1, includeInactive: true })).items.length > 0) || (await listCatalogueItems(accessToken, tenantId, { limit: 1, includeInactive: true })).items.length > 0,
+      (materials && (await listMaterialItems(accessToken, tenantId, { limit: 1, includeInactive: true })).items.length > 0) ||
+      (await listCatalogueItems(accessToken, tenantId, { limit: 1, includeInactive: true })).items.length > 0 ||
+      (await getLists(accessToken, tenantId).catch((e) => (e instanceof ApiAuthError ? Promise.reject(e) : []))).some((l) => l.rowCount > 0),
     quote_rules_set: async () => (await fetchQuotePolicyVersions(accessToken, tenantId)).length > 0,
     whatsapp_connected: async () => {
       const a = await getWhatsappAccount(accessToken, tenantId);

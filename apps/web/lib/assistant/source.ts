@@ -55,6 +55,14 @@ export async function readAssistant(ctx: CtxAssistant, modules: readonly string[
   return { mode: "ok", settings: assistantProfile(modules).defaults, saved: false };
 }
 
+/** For a card that EDITS the name (19 Dec 2026): null when the read failed, so the card says so instead of offering an empty box whose Save would wipe a saved name; { name: null } = no name of its own (the default applies, or not set up yet). */
+export async function readAssistantNameForEdit(ctx: CtxAssistant): Promise<{ name: string | null } | null> {
+  if (assistantScreens() !== "on") return { name: await readAssistantName(ctx) };
+  const got = await readApiCached(ctx.token, ctx.tenantId);
+  if (!got) return null;
+  return { name: got.saved && got.settings.name.trim() !== "" ? got.settings.name : null };
+}
+
 /**
  * The assistant's name for the workspace being drawn, or null (the default applies): the owner's own saved choice, only when the screens are on. `mock`: the cookie (checked like every read). `on`: the API, when the person may read
  * it (Owner and Admin; for anyone else the default is said until the API gives the name to every member). Never throws: a name must not stop a page from drawing.
