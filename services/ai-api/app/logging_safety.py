@@ -202,7 +202,7 @@ ROUTE_WORDS = frozenset(
         "bootstrap",
         "sources", "facts", "draft-facts", "decide", "reset",
         # job DR / A2: lead imports, sheets kept in sync, live sources, the public intake doors
-        "lead-imports", "lead-sheet-links", "sync", "pause", "resume", "lead-sources",
+        "lead-imports", "lead-sheet-links", "sync", "pause", "pausable", "resume", "lead-sources",
         "rotate", "indiamart", "pull", "unparsed",
         "leads", "touches", "lead-intake", "email", "mail", "meta", "cards", "email-address",
         "resend", "activity",
