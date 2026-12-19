@@ -34,7 +34,9 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
   const [prof, setProf] = useState({ name: "", city: "", gstin: "", withBilling: false, legal_name: "", address: "", bcity: "", state_code: "", pin: "" });
   const [allow, setAllow] = useState({ minutes: minutesNow?.toString() ?? "", messages: "" });
   const [newRole, setNewRole] = useState(roles[0] ?? "");
+  const [force, setForce] = useState("");
   const [step, setStep] = useState<"form" | "done">("form");
+  const [doneNote, setDoneNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const box = useRef<HTMLDivElement>(null);
@@ -95,6 +97,11 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
       if (!roles.includes(newRole)) return CTL.fail.invalid!;
       return { ...request, role: newRole };
     }
+    if (fields === "release") {
+      const f = force.trim();
+      if (f !== "" && f !== "RELEASE-ACTIVE") return CTL.fail.confirm_mismatch!;
+      return { ...request, forceWord: f === "" ? null : f };
+    }
     if (fields === "invite") {
       if (!/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(invite.email.trim()) || invite.name.trim() === "") return CTL.fail.invalid!;
       return { ...request, email: invite.email.trim(), name: invite.name.trim(), role: invite.role };
@@ -105,11 +112,12 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
   async function send(): Promise<void> {
     const r = build();
     if (typeof r === "string") return void setError(r);
-    if (reasoned && (!REASONS.some((x) => x.code === code) || note.trim().length < minWords)) return void setError(fields === "owner" ? CTL.ownerHint : minWords > 3 ? CTL.archiveHint : CTL.fail.reason_required!);
+    if (reasoned && (!REASONS.some((x) => x.code === code) || note.trim().length < minWords)) return void setError(fields === "owner" ? CTL.ownerHint : fields === "release" ? CTL.numReleaseHint : minWords > 3 ? CTL.archiveHint : CTL.fail.reason_required!);
     if (confirm && typed !== confirm) return void setError(CTL.fail.confirm_mismatch!);
     setError(null);
     const out = await controlAction(r, reasoned ? code : "", reasoned ? note.trim() : "", confirm ? typed : null);
     if (out.ok) {
+      setDoneNote(out.data.note ?? null);
       setStep("done");
       router.refresh();
       return;
@@ -129,6 +137,7 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
         <div className="sc-dialog" role="dialog" aria-modal="true" aria-labelledby={`${id}-t`} data-part="control-done">
           <h2 id={`${id}-t`}>{title}</h2>
           <p role="status">{CTL.done}</p>
+          {doneNote ? <p data-part="done-note">{doneNote}</p> : null}
           <div className="sc-actions">
             <button type="button" className="sc-btn sc-primary" onClick={onClose}>{CTL.ok}</button>
           </div>
@@ -245,7 +254,7 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
                   {CTL.reasonWords}
                   <textarea value={note} maxLength={NOTE_MAX} onChange={(e) => { setNote(e.target.value); setError(null); }} />
                 </label>
-                {minWords > 3 ? <p className="sc-hint">{fields === "owner" ? CTL.ownerHint : CTL.archiveHint}</p> : null}
+                {minWords > 3 ? <p className="sc-hint">{fields === "owner" ? CTL.ownerHint : fields === "release" ? CTL.numReleaseHint : CTL.archiveHint}</p> : null}
                 {/* a business's own action: the shop reads the reason (a platform switch belongs to no business, so it says nothing) */}
                 {"tenantId" in request ? <p className="sc-hint" data-part="reason-shown">{TEXT.reasonShown}</p> : null}
               </>
@@ -260,6 +269,12 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
               <label className="sc-field">
                 {CTL.ownerWord}
                 <input className="sc-input" autoComplete="off" spellCheck={false} value={owner.word} onChange={(e) => { setOwner((o) => ({ ...o, word: e.target.value })); setError(null); }} data-part="owner-word" />
+              </label>
+            ) : null}
+            {fields === "release" ? (
+              <label className="sc-field">
+                {CTL.numReleaseForce}
+                <input className="sc-input" autoComplete="off" spellCheck={false} value={force} onChange={(e) => { setForce(e.target.value); setError(null); }} data-part="release-force" />
               </label>
             ) : null}
             {error ? <p role="alert" className="sc-err">{error}</p> : null}

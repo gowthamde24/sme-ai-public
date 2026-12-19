@@ -38,6 +38,8 @@ export function NumberToolsCard({ tools, tenantId, role }: { tools: NumberTools;
                         {x.renews !== true ? <ControlButton label={CTL.numRenew} title={CTL.numRenew} intro={CTL.numRenewIntro} request={{ kind: "number_renewal", tenantId, id: x.id, renew: true }} confirm="RENEW" part="num-renew" /> : null}
                       </>
                     ) : null}
+                    {/* give it back at VoiceLink (C1's PR-12): the staff Owner only; the API refuses a number that is not attached any more */}
+                    <ControlButton label={CTL.numRelease} title={`${CTL.numRelease}: ending ${x.last4}`} intro={CTL.numReleaseIntro(x.last4)} request={{ kind: "number_release", tenantId, id: x.id }} fields="release" confirm={x.last4} minWords={20} danger part="num-release" />
                   </>
                 ) : null}
               </div>

@@ -8,7 +8,7 @@ import type { Limits } from "@/lib/staff/controls";
 // the dialog is its own chunk, loaded on the first press (control-dialog.tsx)
 const ControlDialog = dynamic(() => import("./control-dialog").then((m) => m.ControlDialog), { ssr: false });
 
-type Fields = "limits" | "refs" | "invite" | "cap" | "phone" | "owner" | "profile" | "allowance" | "role" | null;
+type Fields = "limits" | "refs" | "invite" | "cap" | "phone" | "owner" | "profile" | "allowance" | "role" | "release" | null;
 export type ControlButtonProps = {
   label: string;
   title: string;

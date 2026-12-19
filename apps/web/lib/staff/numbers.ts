@@ -125,6 +125,34 @@ export async function readStock(role: StaffRole): Promise<Result<TelephonyStock>
   }, "numbers");
 }
 
+/** The businesses waiting for mobile numbers (C1's PR-12, `GET /v1/admin/telephony/stock/waiting`; owner, support, finance; no grant): newest first, at most 100; no e-mail or phone. A bad row is left out. */
+export type WaitingBusiness = { tenantId: string; name: string; askedAt: string | null };
+export function parseWaiting(raw: unknown): WaitingBusiness[] {
+  const o = rec(raw, "waiting");
+  return list(o.items, "waiting.items", 100).flatMap((r) => {
+    try {
+      const x = rec(r, "waiting item");
+      return [{ tenantId: uuid(x.tenant_id, "waiting.tenant_id"), name: str(x.business_name, "waiting.business_name", 200), askedAt: optIso(x.asked_at, "waiting.asked_at") }];
+    } catch {
+      return [];
+    }
+  });
+}
+export function sampleWaitingJson() {
+  return { items: [{ tenant_id: "22222222-2222-4222-8222-222222222222", business_name: "Sri Lakshmi Silks", asked_at: "2026-12-18T09:30:00Z" }] };
+}
+export const canTellWaiting = (role: StaffRole) => role === "owner" || role === "support";
+export async function readWaiting(role: StaffRole): Promise<Result<WaitingBusiness[]>> {
+  if (on()) {
+    const t = await token();
+    return attempt(async () => parseWaiting(await apiRequest("/v1/admin/telephony/stock/waiting", t)), "numbers");
+  }
+  return attempt(async () => {
+    if (!canSeeNumbers(role)) refuse();
+    return parseWaiting(sampleWaitingJson());
+  }, "numbers");
+}
+
 export async function readExpiries(role: StaffRole): Promise<Result<ProviderExpiry[]>> {
   if (on()) {
     const t = await token();
