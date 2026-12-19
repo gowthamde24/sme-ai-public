@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { CallLine, duration } from "@/components/v2/app/staff/Business360";
+import { HangUpCall } from "@/components/v2/app/staff/HangUpCall";
 import { InlineScreen } from "@/components/v2/app/staff/PlainScreens";
 import { Topbar } from "@/components/v2/app/staff/Topbar";
 import { pageMarker } from "@/lib/staff/biz360";
@@ -106,6 +107,7 @@ export async function CallScreen({ tenantId, callId, query, state }: { tenantId:
             ))}
           </dl>
           <p className="sc-note">{B360.callsNote}</p>
+          <HangUpCall tenantId={tenantId} callId={c.id} state={c.state} endedAt={c.endedAt} role={me.role} />
         </section>
       </div>
     </>

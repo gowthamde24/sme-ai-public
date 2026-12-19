@@ -23,7 +23,7 @@ function Row({ label, state, tone, children, part }: { label: string; state: str
   );
 }
 
-export function BusinessControls({ c, owner }: { c: Controls; owner: boolean }) {
+export function BusinessControls({ c, owner, support = false }: { c: Controls; owner: boolean; /** a support member: the people's "Sign out everywhere" (C1's PR-7); every other button stays the owner's */ support?: boolean }) {
   const t = c.tenantId;
   const can = owner;
   return (
@@ -82,6 +82,7 @@ export function BusinessControls({ c, owner }: { c: Controls; owner: boolean }) 
                 <div className="sc-rowtags">
                   <span className={`sc-pill ${p.twoStepOn ? "ok" : ""}`}>{p.twoStepOn ? CTL.twoStepOn : CTL.twoStepOff}</span>
                   {can && p.twoStepOn ? <ControlButton label={CTL.resetTwoStep} title={CTL.resetTwoStep} intro={CTL.resetIntro(p.name)} request={{ kind: "reset_two_step", tenantId: t, userId: p.userId }} confirm="RESET" danger part="reset-two-step" /> : null}
+                  {can || support ? <ControlButton label={CTL.signOut} title={CTL.signOut} intro={CTL.signOutIntro(p.name)} request={{ kind: "sessions_end", tenantId: t, userId: p.userId }} part="sign-out" /> : null}
                 </div>
               </li>
             ))}
