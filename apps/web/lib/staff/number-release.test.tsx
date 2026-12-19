@@ -41,6 +41,8 @@ describe("give one number back (C1's PR-12)", () => {
     expect(() => sampleControl(r, { ...reason("2464"), text: "asked" }, "owner", () => null)).toThrow();
     expect(() => sampleControl(r, reason("2464"), "owner", () => null)).not.toThrow();
     expect(failureOf(new ApiRequestError(422, "number_release_refused", "x"))).toBe("number_release_refused");
+    expect(failureOf(new ApiRequestError(502, "number_provider_unavailable", "x"))).toBe("number_provider_unavailable");
+    expect(failureOf(new ApiRequestError(503, "number_provider_unavailable", "x"))).toBe("number_provider_unavailable");
   });
 
   it("the button on each number for the staff Owner only; the dialog sends the force word as typed", async () => {

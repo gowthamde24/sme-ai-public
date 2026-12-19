@@ -65,7 +65,8 @@ export const CTL = {
     mail_unavailable: "Mail cannot be sent from here right now (no sender is set up). Nothing changed; the business still waits.",
     no_email: "This business has no confirmed owner e-mail address to write to. It still waits.",
     mail_failed: "The e-mail did not go out. The business still waits; try again in a few minutes.",
-    number_release_refused: "Not released: this number is not an attached number of this business, or it had calls in the last 14 days (type RELEASE-ACTIVE in the last box to release it anyway). Nothing changed.",
+    number_release_refused: "Not given back. Either this number took calls in the last 14 days (type RELEASE-ACTIVE in the last box to give it back anyway), or it cannot be given back from here (a number we did not buy, such as a demo's). Nothing changed.",
+    number_provider_unavailable: "VoiceLink did not give the number back (or is not set up here). Nothing changed; try again in a minute.",
   } as Record<string, string>,
   // team page
   teamTitle: "Team",
