@@ -46,10 +46,10 @@ insert into auth.sessions (id, user_id, created_at, updated_at, aal) values
 
 -- O. what the functions are
 select is((select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace
-            and p.proname in ('admin_call_hangup_prepare', 'admin_call_command_push', 'admin_call_command_status', 'admin_developer_key_revoke', 'admin_calendar_feed_revoke', 'admin_sessions_end')
+            and p.proname in ('admin_call_hangup_prepare', 'admin_call_command_push', 'admin_call_command_status', 'admin_developer_key_revoke', 'admin_calendar_feed_revoke', 'admin_sessions_end', 'admin_business_access_items')
             and p.prosecdef and p.proconfig @> array['search_path=""'] and p.provolatile = 'v'
-            and has_function_privilege('authenticated', p.oid, 'execute') and not has_function_privilege('anon', p.oid, 'execute')), 6::bigint,
-          'O1: six security-definer, volatile functions, signed-in callers only (the database proves the staff role)');
+            and has_function_privilege('authenticated', p.oid, 'execute') and not has_function_privilege('anon', p.oid, 'execute')), 7::bigint,
+          'O1: seven security-definer, volatile functions, signed-in callers only (the database proves the staff role)');
 select is(app.support_action_word('call_hangup') || app.support_action_word('key_revoke') || app.support_action_word('calendar_revoke') || app.support_action_word('sessions_end'),
           'call_hangupkey_revokecalendar_revokesessions_end', 'O2: each new word is named in the shop''s activity log');
 select is(app.support_action_word('dnc_add') || app.support_action_word('read') || app.support_action_word('staff_pause') || app.support_action_word('number_release'), 'dnc_addviewstaff_pausenumber_release',
@@ -114,6 +114,27 @@ select is((select count(*) from auth.sessions where user_id = tests.uid('a_owner
 select is((select count(*) from public.audit_events e where e.tenant_id = tests.tid('a') and e.action = 'member.signed_out_by_operator' and e.actor_type = 'system' and e.entity_id = tests.uid('a_admin')), 1::bigint, 'D8: the shop''s own trail names it');
 select is((select count(*) from admin.audit a where a.action = 'sessions_end' and a.customer_visible and a.tenant_id = tests.tid('a')), 1::bigint, 'D9: one row the shop sees');
 select is((select position('mfa_factors' in p.prosrc) from pg_proc p where p.oid = 'public.admin_sessions_end(uuid, uuid, text, text)'::regprocedure), 0, 'D10: the two-step sign-in is never touched');
+
+-- E. what there is to revoke (the screens' picker): owner or support, only under the 15-minute profile grant, display hints only, this business only, one read row the shop does not see
+insert into public.developer_api_keys (id, tenant_id, name, key_hash, prefix, last4, scopes, created_by) values
+  ('42222222-2222-2222-2222-222222222229', tests.tid('b'), 'B site', encode(sha256(convert_to('k-423-b', 'UTF8')), 'hex'), 'sk_test_bbbb', 'bbbb', array['leads:read'], tests.uid('b_owner'));
+select is(pg_temp.sc('s_support', 10, format($q$select public.admin_business_access_items(%L, %L)::text$q$, tests.tid('a'), gen_random_uuid())), 'ERR:SM944', 'E1: no grant, nothing shown');
+select is(pg_temp.sc('s_finance', 10, format($q$select public.admin_business_access_items(%L, %L)::text$q$, tests.tid('a'), gen_random_uuid())), 'ERR:42501', 'E2: finance may not');
+create temp table eg as select (pg_temp.sc('s_support', 10, format($q$select public.admin_access_open(%L, 'profile', 'support_ticket', 'The shop asked us to revoke a leaked key')::text$q$, tests.tid('a')))::jsonb ->> 'access_id')::uuid as id;
+create temp table ei as select pg_temp.sc('s_support', 10, format($q$select public.admin_business_access_items(%L, %L)::text$q$, tests.tid('a'), (select id from eg))) as t;
+select is(left((select t from ei), 4) <> 'ERR:', true, 'E3: with the grant the items come back');
+select is((select array(select jsonb_object_keys(t::jsonb) order by 1) from ei), array['calendar_links', 'developer_keys'], 'E4: two lists');
+select is((select array(select jsonb_object_keys(t::jsonb -> 'developer_keys' -> 0) order by 1) from ei),
+          array['created_at', 'id', 'last4', 'last_used_at', 'mode', 'name', 'prefix', 'revoked_at'], 'E5: a key''s display hints only');
+select is((select position('key_hash' in t) + position(encode(sha256(convert_to('k-423-a', 'UTF8')), 'hex') in t) + position('scopes' in t) from ei), 0, 'E6: never the key''s hash or scopes');
+select is((select jsonb_array_length(t::jsonb -> 'developer_keys') from ei), 1, 'E7: only this business''s keys');
+select is((select position('42222222-2222-2222-2222-222222222229' in t) from ei), 0, 'E8: another business''s key is absent');
+select is((select array(select jsonb_object_keys(t::jsonb -> 'calendar_links' -> 0) order by 1) from ei), array['active', 'created_at', 'email', 'last_used_at', 'user_id'], 'E9: a member''s link');
+select is((select count(*) from jsonb_array_elements(t::jsonb -> 'calendar_links') x where (x ->> 'active')::boolean from ei), 1::bigint, 'E10: the one active link (the shop owner''s; the admin''s was revoked above)');
+select is((select bool_and(x ->> 'email' like '%***@%') from ei, jsonb_array_elements(t::jsonb -> 'calendar_links') x), true, 'E11: e-mails masked');
+select is((select position('cal-423' in t) + position(encode(sha256(convert_to('cal-423-owner', 'UTF8')), 'hex') in t) from ei), 0, 'E12: never a calendar token or its hash');
+select is((select count(*) from admin.audit a where a.action = 'read' and a.tenant_id = tests.tid('a') and a.staff_id = tests.uid('s_support') and not a.customer_visible), 1::bigint, 'E13: one read row, not shown to the shop');
+select is(pg_temp.sc('s_support', 10, format($q$select public.admin_business_access_items(%L, %L)::text$q$, tests.tid('b'), (select id from eg))), 'ERR:SM944', 'E14: the grant is for that business only');
 
 select * from finish();
 rollback;

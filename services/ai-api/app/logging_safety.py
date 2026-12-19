@@ -28,6 +28,7 @@ ROUTE_WORDS = frozenset(
         "state",   # staff console P0 (18 Dec 2026)
         "verification",   # staff console P0 (18 Dec 2026)
         "sign-out",   # POST /admin/businesses/{t}/people/{u}/sign-out (staff console P1, 19 Dec)
+        "access-items",   # GET /admin/businesses/{t}/access-items (staff console P1, 19 Dec)
         "real-data-door",   # GET/POST /tenants/{t}/real-data-door (14 Dec, real-data-door.md)
         "ad-measurement",   # POST /signup/ad-measurement (14 Dec, signup-ad-measurement)
         "signup-ticket",   # POST /public/signup-ticket (15 Dec)

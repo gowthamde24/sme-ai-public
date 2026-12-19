@@ -6,7 +6,8 @@
 --   * revoke one member's calendar feed link (owner, the word REVOKE): public.admin_calendar_feed_revoke; the shop's own calendar_feed_revoke only revokes the caller's own link.
 --   * sign a person out everywhere (owner, support): public.admin_sessions_end, the body of admin_person_reset_mfa WITHOUT the two-step delete: a member of THAT business, never a staff login.
 -- The customer functions are NOT changed. Audit words call_hangup, key_revoke, calendar_revoke, sessions_end; app.support_action_word names every P1 word (PR-6 to PR-12 each re-create it with the full list).
--- Way back: drop the six functions; put back app.support_action_word of 20261231998390. The audit words stay (rows may use them).
+--   * the picker for the screens: public.admin_business_access_items (owner, support, under the 15-minute profile grant): the business's developer keys (display hints only) and each member's calendar link.
+-- Way back: drop the seven functions; put back app.support_action_word of 20261231998390. The audit words stay (rows may use them).
 
 do $do$
 declare v_def text; v_name text;
@@ -173,10 +174,39 @@ begin
   return jsonb_build_object('user_id', p_user_id, 'sessions_ended', v_n);
 end $$;
 
+-- ------------------------------------------------------------------------------------------------------------------------------ 5. what there is to revoke (the console's picker)
+-- under the 15-minute profile grant (as admin_business_settings); one read row the shop does not see. Display hints only: never a key, its hash, its scopes or its IP list, never a calendar token or its hash.
+create function public.admin_business_access_items(p_tenant_id uuid, p_access_id uuid) returns jsonb
+language plpgsql security definer set search_path = '' as
+$$
+declare v_staff admin.staff; v_keys jsonb; v_links jsonb;
+begin
+  v_staff := admin.staff_check(array['owner', 'support']);
+  perform admin.require_access(v_staff.user_id, p_tenant_id, p_access_id);
+  select coalesce(jsonb_agg(jsonb_build_object('id', k.id, 'name', k.name, 'mode', k.mode, 'prefix', k.prefix, 'last4', k.last4, 'created_at', k.created_at,
+                                               'last_used_at', (select max(u.minute) from integrations.developer_api_usage u where u.key_id = k.id), 'revoked_at', k.revoked_at)
+                            order by k.revoked_at is not null, k.created_at desc, k.id desc), '[]'::jsonb)
+    into v_keys
+    from public.developer_api_keys k where k.tenant_id = p_tenant_id;
+  -- every member, with their newest calendar link (active = a link that is not revoked); at most 200 members
+  select coalesce(jsonb_agg(jsonb_build_object('user_id', m.user_id, 'email', admin.mask_email(u.email),
+                                               'active', exists (select 1 from integrations.calendar_tokens c where c.tenant_id = p_tenant_id and c.user_id = m.user_id and c.revoked_at is null),
+                                               'created_at', t.created_at, 'last_used_at', t.last_used_at)
+                            order by m.created_at, m.user_id), '[]'::jsonb)
+    into v_links
+    from (select x.user_id, x.created_at from public.memberships x where x.tenant_id = p_tenant_id order by x.created_at, x.user_id limit 200) m
+    join auth.users u on u.id = m.user_id
+    left join lateral (select c.created_at, c.last_used_at from integrations.calendar_tokens c where c.tenant_id = p_tenant_id and c.user_id = m.user_id
+                        order by c.revoked_at is null desc, c.created_at desc limit 1) t on true;
+  perform admin.log(v_staff.user_id, 'read', p_tenant_id, 'profile', null, null, 'business', p_tenant_id::text, false);
+  return jsonb_build_object('developer_keys', v_keys, 'calendar_links', v_links);
+end $$;
+
 do $do$
 declare f text;
 begin
   for f in select unnest(array[
+    'public.admin_business_access_items(uuid, uuid)',
     'public.admin_call_hangup_prepare(uuid, uuid)',
     'public.admin_call_command_push(uuid, uuid, text, text, boolean)',
     'public.admin_call_command_status(uuid, uuid)',

@@ -5,6 +5,7 @@
   POST /v1/admin/businesses/{t}/developer/keys/{key_id}/revoke    owner, confirm = REVOKE, a fresh code
   POST /v1/admin/businesses/{t}/calendar-feed/{user_id}/revoke    owner, confirm = REVOKE: that member's calendar feed link
   POST /v1/admin/businesses/{t}/people/{user_id}/sign-out         owner, support, a reason: every session of a member of that business (never a staff login); the two-step stays
+  GET  /v1/admin/businesses/{t}/access-items?access_id=           owner, support, under the business access (a reason): the developer keys (display hints only) and each member's calendar link
 
 The DATABASE proves the staff row, role, second factor, session, reason, typed word and the business; each writes one staff-log row the shop sees. This file only shapes requests and answers.
 Hang-up: the call is read through a staff read first (404 for another business's call). If THIS process holds the call's line it ends it itself (after the log row); else the instance that holds it
@@ -17,7 +18,7 @@ import time
 import uuid
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Path
+from fastapi import APIRouter, Depends, Path, Query
 
 from app.admin.plus import ActionIn, AdminPlusService, _actions, _guard, _reason
 from app.auth.deps import PrincipalDep, Runtime, get_runtime
@@ -94,3 +95,11 @@ def sign_out_everywhere(tenant_id: Tenant, user_id: Id, body: ActionIn, principa
     """End every session of a member of this business (owner, support; a reason). Their two-step sign-in stays. Never a staff login (409 not_allowed_target)."""
     service = _actions(runtime)
     return _guard(lambda: _call(service, principal.token, "admin_sessions_end", {"p_tenant_id": str(tenant_id), "p_user_id": str(user_id), **_reason(body)}))
+
+
+@router.get("/businesses/{tenant_id}/access-items")
+def access_items(tenant_id: Tenant, access_id: Annotated[uuid.UUID, Query()], principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
+    """What there is to revoke, for the screens (owner, support; needs the business access with a reason: 403 access_required; one read row the shop does not see):
+    `{developer_keys: [{id, name, mode, prefix, last4, created_at, last_used_at, revoked_at}], calendar_links: [{user_id, email (masked), active, created_at, last_used_at}]}`. Never a key, its hash or a token."""
+    service = _actions(runtime)
+    return _guard(lambda: _call(service, principal.token, "admin_business_access_items", {"p_tenant_id": str(tenant_id), "p_access_id": str(access_id)}))

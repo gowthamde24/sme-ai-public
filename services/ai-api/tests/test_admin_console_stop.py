@@ -187,3 +187,22 @@ def test_a_hang_up_needs_a_reason() -> None:
     repo = FakePlus({"admin_call_hangup_prepare": LIVE})
     assert hang_up(world(repo), {"reason_code": "incident", "reason_text": ""}).status_code == 422
     assert repo.calls == []
+
+
+def test_the_access_items_need_the_business_access_and_pass_it_on() -> None:
+    from app.admin.service import AccessRequiredError
+
+    items = {"developer_keys": [{"id": str(KEY), "name": "Website", "mode": "test", "prefix": "sk_test_abcd", "last4": "wxyz", "created_at": "2026-12-01T10:00:00Z", "last_used_at": None, "revoked_at": None}],
+             "calendar_links": [{"user_id": str(U1), "email": "a***@shop.test", "active": True, "created_at": "2026-12-02T10:00:00Z", "last_used_at": None}]}
+    acc = uuid.UUID(int=77)
+    repo = FakePlus({"admin_business_access_items": items})
+    client = world(repo)
+    h = auth("a_owner")
+    r = client.get(f"/v1/admin/businesses/{T1}/access-items?access_id={acc}", headers=h)
+    assert r.status_code == 200 and r.json() == items
+    assert repo.calls[-1] == ("admin_business_access_items", {"p_tenant_id": str(T1), "p_access_id": str(acc)})
+    assert client.get(f"/v1/admin/businesses/{T1}/access-items", headers=h).status_code == 422   # the access is required
+    denied = world(FakePlus(fail={"admin_business_access_items": AccessRequiredError("SM944")}))
+    r = denied.get(f"/v1/admin/businesses/{T1}/access-items?access_id={acc}", headers=h)
+    assert (r.status_code, r.json()["error"]["code"]) == (403, "access_required")
+    assert world(FakePlus(), actions=False).get(f"/v1/admin/businesses/{T1}/access-items?access_id={acc}", headers=h).status_code == 404
