@@ -37,7 +37,7 @@ def _speed_to_lead(runtime: Any, token: str, tenant_id: uuid.UUID, enabled: bool
     for rule in service.rules(token, tenant_id):
         if not enabled and rule.active:
             service.rule_state(token, tenant_id, rule.id, "pause")
-        elif enabled and not rule.active and rule.paused_reason == "owner":
+        elif enabled and not rule.active and rule.paused_reason in ("owner", "staff"):
             service.rule_state(token, tenant_id, rule.id, "resume")
 
 
