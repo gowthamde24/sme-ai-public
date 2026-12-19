@@ -225,7 +225,7 @@ export function streamedToday(i: StreamIn): ReactElement {
     ),
   );
   const visitsNode = settle(rest.then((r): ReactNode => (r.ready ? <VisitsBox><VisitsCard rows={visitRowsOf(r.ready)} t={tt} /></VisitsBox> : null)));
-  const resultsNode = settle(rest.then((r): ReactNode => <ResultsBox><ResultsCard stages={r.lower.results.stages} costs={r.lower.results.costs} t={tt} /></ResultsBox>));
+  const resultsNode = settle(rest.then((r): ReactNode => <ResultsBox><ResultsCard stages={r.lower.results.stages} costs={r.lower.results.costs} unread={r.lower.results.unread === true} t={tt} /></ResultsBox>));
 
   // ---- the notices ----
   const sendingNode = settle(Promise.all([todayAsked, demoAsked]).then(([data, demo]): ReactNode => (data.sending?.stopped ? <SendingBanner words={words} demo={demo} /> : null)));

@@ -16,7 +16,7 @@ export type RenameFn = (name: string | null) => Promise<{ ok: true; name: string
  * The assistant's name on the Settings home (owner 15 Nov): the field itself, so nobody has to find "AI assistant" first. Save changes the name; "Use 'your assistant'" removes it (blank = no name). What was there before can be put back with Undo
  * (the same call with the earlier name). Nothing else about the assistant changes here. `rename` is the server action bound to the workspace.
  */
-export function AssistantNameCard({ words, name, rename, setupHref, simple = false }: { /** JOBS on: the name inside one sentence ("Your assistant is called [Priya]."), one Save, what customers will hear, and the way to the voice, language and what it may do. The same rename action. */ simple?: boolean; words: Words; name: string | null; rename: RenameFn; /** Settings > AI assistant: where a workspace whose assistant was never set up goes first (the API says so with 409 assistant_not_set_up). */ setupHref: string }) {
+export function AssistantNameCard({ words, name, rename, setupHref, simple = false, unread = false }: { /** the name could not be read (19 Dec 2026): the card says so and offers no box and no Save, so an empty box can never wipe a saved name */ unread?: boolean; /** JOBS on: the name inside one sentence ("Your assistant is called [Priya]."), one Save, what customers will hear, and the way to the voice, language and what it may do. The same rename action. */ simple?: boolean; words: Words; name: string | null; rename: RenameFn; /** Settings > AI assistant: where a workspace whose assistant was never set up goes first (the API says so with 409 assistant_not_set_up). */ setupHref: string }) {
   const t = makeT(words);
   const [current, setCurrent] = useState<string | null>(name);
   const [text, setText] = useState(name ?? "");
@@ -36,6 +36,13 @@ export function AssistantNameCard({ words, name, rename, setupHref, simple = fal
     setState(undo ? "undone" : "saved");
   };
 
+  if (unread) {
+    return (
+      <div data-part="assistant-name" className="mt-3 flex flex-col gap-3">
+        <p className="text-base text-muted" data-part="asst-unread">{t("sv6.asst.unread")}</p>
+      </div>
+    );
+  }
   const same = text.trim() === (current ?? "");
   return (
     <div data-part="assistant-name" className="mt-3 flex flex-col gap-3">

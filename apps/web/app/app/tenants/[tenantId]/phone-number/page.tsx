@@ -27,6 +27,7 @@ import { PhoneBuy } from "@/components/v2/app/phone/LazyPhoneBuy";
 import { VerifyBusiness } from "@/components/v2/app/phone/LazyVerifyBusiness";
 import { readStatus } from "@/lib/phone-kyc/source";
 import { readNumber, readOwnAll } from "@/lib/phone-picker/source";
+import { readAssistantStatus } from "@/lib/assistant-status/source";
 import { menuTitle } from "../menu-title";
 import { ReleaseNumber } from "@/components/v2/app/phone/ReleaseNumber";
 import { MyNumbers } from "@/components/v2/app/phone/MyNumbers";
@@ -92,6 +93,9 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
   const numberPrice = rupees(PLAN_FACTS.extraNumber);
   // "Refresh" (owner, 17 Dec 2026): the numbers, the business check and the lines read again without a full reload, then "Updated just now"
   const refresh = <RefreshNow label={t("phn.refresh")} working={t("phn.refresh.working")} done={t("phn.refresh.done")} />;
+  // ONE phone rule (planner, 19 Dec 2026): "On. Your assistant answers." only once C1's phone_number_state is "ready" (a working call proved it); an older API (no state) keeps the old words
+  const phoneState = (await readAssistantStatus(user.accessToken, tenantId).catch(() => null))?.phoneNumberState;
+  const proven = phoneState === undefined ? undefined : phoneState === "ready";
   // PHONE_PICKER (owner, 28 Nov 2026): the owner picks their own number from a list; the registration steps below stay for workspaces that are not on the picker
   if (phonePicker() !== "off") {
     // ALL the business's numbers (C1's PR 1b: a business may hold many); the steps below follow the first, the rows list every one
@@ -229,7 +233,7 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
             actions={pickerActions}
           />
         </div>
-        {myNumbers ?? <NumberRows words={wordsFor(lang, ["nrow.", "phn.calls", "pick.type.short."])} numbers={all} addHref={canAdd ? `${here}?add=1` : null} locale={LOCALE[lang] ?? "en-IN"} fallbackPrice={numberPrice} />}
+        {myNumbers ?? <NumberRows words={wordsFor(lang, ["nrow.", "phn.calls", "pick.type.short."])} numbers={all} addHref={canAdd ? `${here}?add=1` : null} locale={LOCALE[lang] ?? "en-IN"} fallbackPrice={numberPrice} proven={proven} />}
         {wa}
         {once}
         <div className="mt-4">{rules}</div>
@@ -243,7 +247,7 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
   return (
     <main className={pageMain} lang={lang}>
       <PageTop title={await menuTitle("phone", lang, user.accessToken, tenantId)} sub={t("phn.sub")} action={refresh} />
-      <PhoneNumberSimple words={wordsFor(lang, ["phn.", "pick.type.short."])} own={numberRead.mode === "ok" ? numberRead.own : null} unread={numberRead.mode === "unread"} />
+      <PhoneNumberSimple words={wordsFor(lang, ["phn.", "pick.type.short."])} own={numberRead.mode === "ok" ? numberRead.own : null} unread={numberRead.mode === "unread"} proven={proven} />
       {wa}
       {once}
       <div className="mt-4">{rules}</div>

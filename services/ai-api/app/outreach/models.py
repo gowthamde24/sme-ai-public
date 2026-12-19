@@ -233,7 +233,7 @@ class BatchOut(_Out):
     id: uuid.UUID
     name: str
     status: Literal["planned", "running", "paused", "done", "cancelled"]
-    paused_reason: Literal["owner", "cap_calls", "cap_minutes", "billing"] | None
+    paused_reason: Literal["owner", "cap_calls", "cap_minutes", "billing", "staff"] | None
     goal: Goal
     channel: Channel
     language: Language
@@ -334,7 +334,7 @@ class RuleOut(_Out):
     max_calls_per_day: int | None
     max_total_minutes: int | None
     active: bool
-    paused_reason: Literal["owner", "cap_calls", "cap_minutes", "billing"] | None
+    paused_reason: Literal["owner", "cap_calls", "cap_minutes", "billing", "staff"] | None
     paused_at: datetime | None
     approved_at: datetime
     usage: UsageOut
