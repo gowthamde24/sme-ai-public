@@ -245,7 +245,7 @@ class TaskOut(_Strict):
     estimate: Estimate | None
     cap_paise: int | None
     spent_paise: int
-    pause_reason: Literal["cap", "owner", "daily_limit"] | None
+    pause_reason: Literal["cap", "owner", "daily_limit", "staff"] | None
     progress: Progress
     origin: Literal["screen", "conversation"] = "screen"   # where it was made: a plan proposed in a conversation never waits in Needs you
     employee_id: uuid.UUID | None = None   # the AI employee that has this task now (null: the default employee); change it with POST /employees/assign
