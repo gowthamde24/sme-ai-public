@@ -7,7 +7,8 @@
 --     spending-cap pause that is still over its cap). The customer functions are NOT changed; staff hold no workspace role, so they could not call them.
 --   * A row of another business, or no such row: 23503. A row in a state the shop could not pause either: 22023. One staff-log row `staff_pause` that the shop sees.
 --   * The three pause-word CHECKs (outreach_batches.paused_reason, outreach_rules.paused_reason, tasks.pause_reason) also allow `staff`; the coupled CHECKs (status/active against the reason) stay.
--- Way back: drop public.admin_pause; set every `staff` pause word to `owner`; put the three CHECKs back without `staff`. The audit word stays (rows were written with it).
+--   * public.admin_business_pausable(tenant, access): what can be paused, ids and states only, under the 15-minute reason grant (for the console's buttons).
+-- Way back: drop public.admin_pause and public.admin_business_pausable; set every `staff` pause word to `owner`; put the three CHECKs back without `staff`. The audit word stays (rows were written with it).
 
 -- the staff log knows the new action
 do $do$
@@ -139,6 +140,41 @@ begin
 end $$;
 revoke all on function public.admin_pause(uuid, text, uuid, text, text) from public, anon;
 grant execute on function public.admin_pause(uuid, text, uuid, text, text) to authenticated;
+
+-- what can be paused in one business, for the console's pause buttons: ids and states only (never a name, a label, a URL, a secret, a body or a phone number), at most 50 of each, newest first.
+-- Under the 15-minute reason grant; one read row the shop does not see (a look, like the other support reads). lead_source.last_received_at is the time of its last lead.
+create function public.admin_business_pausable(p_tenant_id uuid, p_access_id uuid) returns jsonb
+language plpgsql security definer set search_path = '' as
+$$
+declare
+  v_staff admin.staff;
+  v_out   jsonb;
+begin
+  v_staff := admin.staff_check(array['owner', 'support']);
+  perform admin.require_access(v_staff.user_id, p_tenant_id, p_access_id);
+  select jsonb_build_object(
+    'lead_source', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'kind', x.kind, 'status', x.status, 'last_received_at', x.last_received_at) order by x.created_at desc, x.id)
+                              from (select * from public.lead_sources s where s.tenant_id = p_tenant_id order by s.created_at desc, s.id limit 50) x), '[]'::jsonb),
+    'sheet_link', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'status', x.status, 'last_synced_at', x.last_synced_at, 'last_error', x.last_error) order by x.created_at desc, x.id)
+                             from (select * from public.lead_sheet_links s where s.tenant_id = p_tenant_id order by s.created_at desc, s.id limit 50) x), '[]'::jsonb),
+    'crm_push', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'type', x.type, 'active', x.active, 'failing_since', x.failing_since) order by x.created_at desc, x.id)
+                           from (select * from public.crm_connections s where s.tenant_id = p_tenant_id order by s.created_at desc, s.id limit 50) x), '[]'::jsonb),
+    'webhook', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'active', x.active, 'failing_since', x.failing_since) order by x.created_at desc, x.id)
+                          from (select * from public.webhook_endpoints s where s.tenant_id = p_tenant_id order by s.created_at desc, s.id limit 50) x), '[]'::jsonb),
+    'campaign', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'status', x.status) order by x.created_at desc, x.id)
+                           from (select * from public.campaigns s where s.tenant_id = p_tenant_id order by s.created_at desc, s.id limit 50) x), '[]'::jsonb),
+    'outreach_batch', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'status', x.status, 'paused_reason', x.paused_reason) order by x.created_at desc, x.id)
+                                 from (select * from public.outreach_batches s where s.tenant_id = p_tenant_id order by s.created_at desc, s.id limit 50) x), '[]'::jsonb),
+    'outreach_rule', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'active', x.active, 'paused_reason', x.paused_reason) order by x.approved_at desc, x.id)
+                                from (select * from public.outreach_rules s where s.tenant_id = p_tenant_id order by s.approved_at desc, s.id limit 50) x), '[]'::jsonb),
+    'task', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'status', x.status, 'pause_reason', x.pause_reason) order by x.created_at desc, x.id)
+                       from (select * from public.tasks s where s.tenant_id = p_tenant_id order by s.created_at desc, s.id limit 50) x), '[]'::jsonb))
+    into v_out;
+  perform admin.log(v_staff.user_id, 'read', p_tenant_id, 'profile', null, null, 'business', p_tenant_id::text, false);
+  return v_out;
+end $$;
+revoke all on function public.admin_business_pausable(uuid, uuid) from public, anon;
+grant execute on function public.admin_business_pausable(uuid, uuid) to authenticated;
 
 -- the shop's activity log names every customer-visible staff action with its own word (all the P1 words, so each P1 migration may come in any order)
 create or replace function app.support_action_word(p_action text) returns text language sql immutable set search_path = '' as

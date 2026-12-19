@@ -9,7 +9,7 @@ import uuid
 from typing import Any
 
 from app.admin.plus import AdminPlusService
-from app.admin.service import NotStaffError
+from app.admin.service import AccessRequiredError, NotStaffError
 from app.crm.repository import NotFoundError
 from app.tenancy.repository import Forbidden, InvalidInput
 from tests.fakes import auth, make_client
@@ -29,6 +29,8 @@ class FakePlus:
         self.calls.append((function, args))
         if self.fail:
             raise self.fail
+        if function == "admin_business_pausable":
+            return {k: [] for k in KINDS}
         return {"kind": args["p_kind"], "id": args["p_id"], "paused": True}
 
 
@@ -68,3 +70,20 @@ def test_the_databases_refusals_are_api_errors() -> None:
     for exc, status in ((NotFoundError("23503"), 404), (InvalidInput("22023"), 422), (Forbidden("42501"), 403), (NotStaffError("SM941"), 403)):
         client, _ = world(exc)
         assert client.post(f"/v1/admin/businesses/{T1}/pause", json=BODY, headers=h).status_code == status, exc
+
+
+def test_the_list_of_what_can_be_paused_is_read_under_the_reason_grant() -> None:
+    client, repo = world()
+    h = auth("a_owner")
+    access = uuid.UUID(int=9)
+    r = client.get(f"/v1/admin/businesses/{T1}/pausable", params={"access_id": str(access)}, headers=h)
+    assert r.status_code == 200 and sorted(r.json()) == sorted(KINDS)
+    assert repo.calls[-1] == ("admin_business_pausable", {"p_tenant_id": str(T1), "p_access_id": str(access)})
+    assert client.get(f"/v1/admin/businesses/{T1}/pausable", headers=h).status_code == 422   # no grant id, no read
+    assert client.get(f"/v1/admin/businesses/{T1}/pausable", params={"access_id": "grant"}, headers=h).status_code == 422
+    assert len(repo.calls) == 1
+    no_grant, _ = world(AccessRequiredError("SM944"))
+    got = no_grant.get(f"/v1/admin/businesses/{T1}/pausable", params={"access_id": str(access)}, headers=h)
+    assert got.status_code == 403 and got.json()["error"]["code"] == "access_required"
+    off, off_repo = world(actions=False)
+    assert off.get(f"/v1/admin/businesses/{T1}/pausable", params={"access_id": str(access)}, headers=h).status_code == 404 and off_repo.calls == []

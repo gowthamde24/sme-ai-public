@@ -151,5 +151,24 @@ select is((select active from public.outreach_rules where id = tests.rid('or1'))
 select throws_ok(format($q$update public.tasks set pause_reason = 'staff' where id = %L$q$, tests.rid('tk1')), '23514', null, 'F1: a running plan cannot carry a pause word');
 select throws_ok(format($q$update public.outreach_batches set paused_reason = 'nobody' where id = %L$q$, tests.rid('ob2')), '23514', null, 'F2: the closed list is still closed');
 
+-- G. what can be paused (the console's list): under the reason grant, ids and states only, this business only
+select is(pg_temp.sc('s_support', 10, format($q$select public.admin_business_pausable(%L, %L)::text$q$, tests.tid('a'), gen_random_uuid())), 'ERR:SM944', 'G1: no reason grant, no list');
+select is(pg_temp.sc('s_finance', 10, format($q$select public.admin_business_pausable(%L, %L)::text$q$, tests.tid('a'), gen_random_uuid())), 'ERR:42501', 'G2: finance may not');
+create temp table g as select (pg_temp.sc('s_support', 10, format($q$select public.admin_access_open(%L, 'profile', 'support_ticket', 'The shop says the calls never stop')::text$q$, tests.tid('a')))::jsonb ->> 'access_id')::uuid as id;
+create temp table pl as select pg_temp.sc('s_support', 10, format($q$select public.admin_business_pausable(%L, %L)::text$q$, tests.tid('a'), (select id from g)))::jsonb as j;
+select is((select string_agg(k, ',' order by k) from pl, jsonb_object_keys(j) k), 'campaign,crm_push,lead_source,outreach_batch,outreach_rule,sheet_link,task,webhook', 'G3: the eight kinds');
+select is((select string_agg(distinct kind || '.' || k, ',' order by kind || '.' || k) from pl, jsonb_each(j) e(kind, arr), jsonb_array_elements(arr) el, jsonb_object_keys(el) k),
+          'campaign.id,campaign.status,crm_push.active,crm_push.failing_since,crm_push.id,crm_push.type,lead_source.id,lead_source.kind,lead_source.last_received_at,lead_source.status,'
+          || 'outreach_batch.id,outreach_batch.paused_reason,outreach_batch.status,outreach_rule.active,outreach_rule.id,outreach_rule.paused_reason,sheet_link.id,sheet_link.last_error,'
+          || 'sheet_link.last_synced_at,sheet_link.status,task.id,task.pause_reason,task.status,webhook.active,webhook.failing_since,webhook.id',
+          'G4: ids and states only: never a URL, a secret, a label or a name');
+select is((select position('hooks.example.com' in j::text) + position('Source ' in j::text) + position('Batch ' in j::text) from pl), 0, 'G5: no address and no label appears anywhere');
+select is((select jsonb_array_length(j -> 'lead_source') + jsonb_array_length(j -> 'sheet_link') + jsonb_array_length(j -> 'crm_push') + jsonb_array_length(j -> 'webhook')
+                + jsonb_array_length(j -> 'campaign') + jsonb_array_length(j -> 'outreach_batch') + jsonb_array_length(j -> 'outreach_rule') + jsonb_array_length(j -> 'task') from pl), 18,
+          'G6: every row of this business is listed');
+select is((select count(*) from pl, unnest(array['srcb', 'slb', 'crmb', 'whb', 'obb', 'orb']) n where position(tests.rid(n)::text in j::text) > 0), 0::bigint, 'G7: another business''s rows are absent');
+select is((select x ->> 'paused_reason' from pl, jsonb_array_elements(j -> 'outreach_batch') x where x ->> 'id' = tests.rid('ob2')::text), 'owner', 'G8: the pause word is shown');
+select is((select count(*) from admin.audit where action = 'read' and tenant_id = tests.tid('a') and staff_id = tests.uid('s_support') and not customer_visible), 1::bigint, 'G9: one read row the shop does not see');
+
 select * from finish();
 rollback;
