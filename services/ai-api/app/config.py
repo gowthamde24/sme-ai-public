@@ -733,6 +733,11 @@ class Settings(BaseSettings):
     # NUMBER_RENEWAL (16 Dec 2026): the worker tells an Owner once when mobile numbers are for
     # sale again (the "Tell me" tick, app/numbers/stock_poll.py). Off by default.
     number_renewal: bool = False
+    # STAFF_STOCK_TELL_SEND (19 Dec 2026, staff console P1 PR-12): the console's "Tell waiting
+    # businesses now" sends the stock e-mail ONLY when this is true. Off (default) = a dry run:
+    # the console sees who WOULD be told (counts, masked addresses); nothing is sent or changed.
+    # Not declared anywhere; real sends need the owner's typed line.
+    staff_stock_tell_send: bool = False
     # Buying the channel at VoiceLink for an extra line. OFF = the fake provider (nothing is
     # bought, nothing is called); ON needs the VoiceLink login, never without the planner.
     voicelink_channel_buy: bool = False
