@@ -1,5 +1,5 @@
 import { ApiRequestError, apiRequest } from "@/lib/api/client";
-import { bool, int, rec } from "@/lib/api/shape";
+import { bad, bool, int, rec } from "@/lib/api/shape";
 import { requireUser } from "@/lib/auth/session";
 import { LEGAL_VERSION } from "@/lib/legal/version";
 import { staffConsole } from "@/lib/screens/flag";
@@ -152,3 +152,24 @@ export async function readPlatform(role: StaffRole): Promise<Result<PlatformView
     return parsePlatform(samplePlatformSettingsJson());
   }, "platform");
 }
+
+/** The plan new businesses start on (C1's P2-C #1623, `GET /v1/admin/platform/signup-plan`; owner, support, finance): the plan id now and the plans offered. Odd ids are left out; null = not read. */
+export type SignupPlan = { plan: string; offered: string[] };
+const PLAN = /^[a-z][a-z0-9_]{1,40}$/;
+export function parseSignupPlan(raw: unknown): SignupPlan {
+  const o = rec(raw, "signup plan");
+  const plan = typeof o.plan === "string" && PLAN.test(o.plan) ? o.plan : bad("signup_plan.plan");
+  const offered = (Array.isArray(o.offered) ? o.offered : []).filter((x): x is string => typeof x === "string" && PLAN.test(x)).slice(0, 20);
+  return { plan, offered: offered.includes(plan) ? offered : [plan, ...offered] };
+}
+export async function readSignupPlan(role: StaffRole): Promise<Result<SignupPlan>> {
+  if (staffConsole() === "on") {
+    const t = (await requireUser()).accessToken;
+    return attempt(async () => parseSignupPlan(await apiRequest("/v1/admin/platform/signup-plan", t)), "signup-plan");
+  }
+  return attempt(async () => {
+    if (!canSeePlatform(role)) throw new ApiRequestError(403, "forbidden", "Not allowed for this role.");
+    return parseSignupPlan({ plan: "early_access", offered: ["early_access", "payg"] });
+  }, "signup-plan");
+}
+

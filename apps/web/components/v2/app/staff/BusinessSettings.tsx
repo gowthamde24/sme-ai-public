@@ -4,11 +4,11 @@ import type { SettingGroup } from "@/lib/staff/business-settings";
  * "Settings" on the support view of a business (staff console P0 card 1, 18 Dec 2026): every setting the shop has, read-only, one small box per group (closed words, dates, masked values). A group the API did not
  * answer says "Not known" on its own. Server markup, no script; staff change nothing here (the changes that are safe have their own buttons elsewhere, with a reason and a typed word).
  */
-export function BusinessSettings({ groups }: { groups: SettingGroup[] }) {
+export function BusinessSettings({ groups, title = "Settings", note = "Everything the business has set, read-only. Masked where it is personal. This look is in the Audit log.", part = "business-settings" }: { groups: SettingGroup[]; /** the same card for C1's P2-A "more" read */ title?: string; note?: string; part?: string }) {
   return (
-    <section className="sc-card sc-pad" aria-label="Settings" data-part="business-settings">
-      <h2 className="sc-h2">Settings</h2>
-      <p className="sc-note">Everything the business has set, read-only. Masked where it is personal. This look is in the Audit log.</p>
+    <section className="sc-card sc-pad" aria-label={title} data-part={part}>
+      <h2 className="sc-h2">{title}</h2>
+      <p className="sc-note">{note}</p>
       <div className="sc-analysis" data-part="settings-groups">
         {groups.map((g) => (
           <section key={g.key} className="sc-card sc-pad" aria-label={g.title} data-group={g.key}>

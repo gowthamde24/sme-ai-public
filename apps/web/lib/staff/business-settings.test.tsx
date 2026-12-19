@@ -61,3 +61,25 @@ describe("a business's settings, read-only (C1's #1572 admin_business_settings)"
     expect(await readBusinessSettings("owner", "t", "guess")).toMatchObject({ ok: false, failure: "access_required" });
   });
 });
+
+describe("more about this business (C1's P2-A /more, view only)", () => {
+  it("turns the answer into plain groups; a missing or odd part is 'Not known' alone; no button anywhere", async () => {
+    const { parseMore, sampleMoreJson } = await import("./business-settings");
+    const groups = parseMore(sampleMoreJson(new Date("2026-12-19T10:00:00Z")));
+    const byKey = Object.fromEntries(groups.map((g) => [g.key, g]));
+    expect(byKey.knowledge!.rows.find((r) => r.label === "What-you-sell list rows")!.value).toBe("24");
+    expect(byKey.jobs!.rows.find((r) => r.label === "Standing rules")!.value).toBe("1 on · 1 paused · why: owner 1");
+    expect(byKey.employees!.rows[0]!.value).toBe("2 (2 active)");
+    expect(byKey.pronunciations!.lists[0]!.items[1]).toContain("(hidden)");
+    expect(byKey.takeover!.rows[0]!.value).toBe("Yes");
+    const odd = parseMore({ ...sampleMoreJson(), voices: "oops", knowledge: null });
+    expect(odd.find((g) => g.key === "voices")!.unknown).toBe(true);
+    expect(odd.find((g) => g.key === "knowledge")!.unknown).toBe(true);
+    expect(odd.find((g) => g.key === "jobs")!.unknown).toBeUndefined();
+    const { BusinessSettings } = await import("@/components/v2/app/staff/BusinessSettings");
+    const { render } = await import("@testing-library/react");
+    const { container } = render(<BusinessSettings groups={groups} title="More about this business" note="Read-only" part="business-more" />);
+    expect(container.querySelector('[data-part="business-more"] h2')).toHaveTextContent("More about this business");
+    expect(container.querySelectorAll("button")).toHaveLength(0);
+  });
+});

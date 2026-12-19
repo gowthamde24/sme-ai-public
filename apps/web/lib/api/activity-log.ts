@@ -10,7 +10,9 @@ export type LogKind = "call" | "message" | "action" | "support";
 /** What staff did on a "support" row (C1's #1572, 18 Dec 2026: a closed word); anything else the API sends reads as "change". Absent (an older API) = today's wording ("viewed your account"). */
 export const SUPPORT_ACTIONS = ["view", "pause", "resume", "credit", "debit", "credit_note", "resend_invoice", "unmask", "number_state", "kyc_reset", "number_renewal", "dnc_add",
   // the staff console P1 words (C1's PR-6..PR-12, 19 Dec 2026)
-  "staff_pause", "call_hangup", "key_revoke", "calendar_revoke", "sessions_end", "plan_cancel", "deletion_cancel", "member_remove", "owner_change", "profile_fix", "stock_told", "number_release", "change"] as const;
+  "staff_pause", "call_hangup", "key_revoke", "calendar_revoke", "sessions_end", "plan_cancel", "deletion_cancel", "member_remove", "owner_change", "profile_fix", "stock_told", "number_release",
+  // C1's P2-B (#1621)
+  "pack_fix", "change"] as const;
 export type SupportAction = (typeof SUPPORT_ACTIONS)[number];
 export type LogItem = {
   key: string;

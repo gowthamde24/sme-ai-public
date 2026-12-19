@@ -166493,6 +166493,17 @@
    "kn": "reviewed"
   }
  },
+ "ev.support.pack_fix": {
+  "en": "{brand} support corrected your business type at your request · reason: {reason}",
+  "te": "మీరు అడిగినట్టు {brand} సపోర్ట్ మీ బిజినెస్ టైప్ సరిచేసింది · కారణం: {reason}",
+  "hi": "आपके कहने पर {brand} सपोर्ट ने आपका बिज़नेस टाइप ठीक किया · कारण: {reason}",
+  "kn": "ನೀವು ಕೇಳಿದಂತೆ {brand} ಸಪೋರ್ಟ್ ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಟೈಪ್ ಅನ್ನು ಸರಿಪಡಿಸಿದೆ · ಕಾರಣ: {reason}",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
  "ev.support.change": {
   "en": "{brand} support made a change to your account · reason: {reason}",
   "te": "{brand} సపోర్ట్ మీ అకౌంట్‌లో ఒక మార్పు చేసింది · కారణం: {reason}",

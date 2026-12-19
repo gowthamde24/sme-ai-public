@@ -19,7 +19,7 @@ const numOrNull = (v: string): number | null | "bad" => {
   return /^\d{1,7}$/.test(t) ? Number(t) : "bad";
 };
 
-export function ControlDialog({ title, intro, request, confirm, fields = null, limitsNow, capNow, candidates = [], minutesNow = null, roles = [], reasoned = true, minWords = 3, danger, onClose }: ControlButtonProps & { onClose: () => void }) {
+export function ControlDialog({ title, intro, request, confirm, fields = null, limitsNow, capNow, candidates = [], minutesNow = null, roles = [], profileNow = null, pickKey = "", pickLabel = "", reasoned = true, minWords = 3, danger, onClose }: ControlButtonProps & { onClose: () => void }) {
   const id = useId();
   const router = useRouter();
   const [code, setCode] = useState("");
@@ -30,8 +30,11 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
   const [invite, setInvite] = useState({ email: "", name: "", role: "support" as string });
   const [cap, setCap] = useState(capNow?.toString() ?? "");
   const [phone, setPhone] = useState("");
+  const [picked, setPicked] = useState("");
   const [owner, setOwner] = useState({ newOwner: "", removeOld: false, word: "" });
-  const [prof, setProf] = useState({ name: "", city: "", gstin: "", withBilling: false, legal_name: "", address: "", bcity: "", state_code: "", pin: "" });
+  // the boxes start from what the business has now (C1's #1620): a box left as it was is not sent
+  const was = { gstin: profileNow?.gstin ?? "", legal_name: profileNow?.billing.legal_name ?? "", address: profileNow?.billing.address ?? "", bcity: profileNow?.billing.city ?? "", state_code: profileNow?.billing.state_code ?? "", pin: profileNow?.billing.pin ?? "" };
+  const [prof, setProf] = useState({ name: "", city: "", withBilling: false, ...was });
   const [allow, setAllow] = useState({ minutes: minutesNow?.toString() ?? "", messages: "" });
   const [newRole, setNewRole] = useState(roles[0] ?? "");
   const [force, setForce] = useState("");
@@ -83,7 +86,10 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
     }
     if (fields === "profile") {
       const typed = (v: string) => (v.trim() === "" ? undefined : v.trim());
-      const raw = { name: typed(prof.name), city: typed(prof.city), gstin: typed(prof.gstin)?.toUpperCase(), ...(prof.withBilling ? { billing: { legal_name: prof.legal_name, address: prof.address, city: prof.bcity, state_code: prof.state_code.trim(), pin: prof.pin } } : {}) };
+      // only what changed: a GSTIN or billing details left as they were are not sent (so the business's activity names only real corrections)
+      const gstin = typed(prof.gstin)?.toUpperCase();
+      const billingChanged = (["legal_name", "address", "bcity", "state_code", "pin"] as const).some((k) => prof[k].trim() !== was[k].trim());
+      const raw = { name: typed(prof.name), city: typed(prof.city), gstin: gstin !== undefined && gstin !== was.gstin.toUpperCase() ? gstin : undefined, ...(prof.withBilling && billingChanged ? { billing: { legal_name: prof.legal_name, address: prof.address, city: prof.bcity, state_code: prof.state_code.trim(), pin: prof.pin } } : {}) };
       const patch = checkPatch(Object.fromEntries(Object.entries(raw).filter(([, v]) => v !== undefined)));
       return patch ? { ...request, patch } : CTL.profileHint;
     }
@@ -101,6 +107,10 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
       const f = force.trim();
       if (f !== "" && f !== "RELEASE-ACTIVE") return CTL.fail.confirm_mismatch!;
       return { ...request, forceWord: f === "" ? null : f };
+    }
+    if (fields === "pick") {
+      if (!pickKey || !candidates.some((c) => c.id === picked)) return CTL.pickHint;
+      return { ...request, [pickKey]: picked };
     }
     if (fields === "invite") {
       if (!/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(invite.email.trim()) || invite.name.trim() === "") return CTL.fail.invalid!;
@@ -224,6 +234,15 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
                 {CTL.roleNew}
                 <select className="sc-input" value={newRole} onChange={(e) => { setNewRole(e.target.value); setError(null); }} data-part="role-new">
                   {roles.map((r) => <option key={r} value={r}>{CTL.roleNames[r] ?? r}</option>)}
+                </select>
+              </label>
+            ) : null}
+            {fields === "pick" ? (
+              <label className="sc-field">
+                {pickLabel}
+                <select className="sc-input" value={picked} onChange={(e) => { setPicked(e.target.value); setError(null); }} data-part="pick">
+                  <option value="">—</option>
+                  {candidates.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
                 </select>
               </label>
             ) : null}
