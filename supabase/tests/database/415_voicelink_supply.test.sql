@@ -56,5 +56,19 @@ select is(pg_temp.val('outsider', $q$select public.scheduler_voicelink_pass_clai
 select is(pg_temp.val('outsider', $q$select public.scheduler_voicelink_pass_claim('anything')::text$q$), 'ERR:22023', 'E7: only the known kind is accepted');
 select is(has_table_privilege('authenticated', 'ops.voicelink_passes', 'select'), false, 'E8: the table is closed to every client role');
 
+-- F. the channel pass: handed to one start of the worker per kind and 15-minute slot (migration 20261231998440)
+select is(pg_temp.val('a_owner', $q$select public.scheduler_voicelink_slot_claim('channels', 15)::text$q$), 'ERR:42501', 'F1: a workspace Owner cannot claim the channel pass');
+select is(has_function_privilege('anon', 'public.scheduler_voicelink_slot_claim(text, integer)', 'execute'), false, 'F2: nor a stranger');
+select is(pg_temp.val('outsider', $q$select public.scheduler_voicelink_slot_claim('channels', 15)::text$q$), 'true', 'F3: the first start in the slot gets the pass');
+select is(pg_temp.val('outsider', $q$select public.scheduler_voicelink_slot_claim('channels', 15)::text$q$), 'false', 'F4: every later start in the same slot does not');
+update ops.voicelink_slots set slot_start = slot_start - interval '15 minutes';
+select is(pg_temp.val('outsider', $q$select public.scheduler_voicelink_slot_claim('channels', 15)::text$q$), 'true', 'F5: the next slot is handed out again');
+insert into ops.voicelink_slots (kind, slot_start) values ('channels', now() - interval '3 days');
+select pg_temp.val('outsider', $q$select public.scheduler_voicelink_slot_claim('channels', 15)::text$q$);
+select is((select count(*) from ops.voicelink_slots where slot_start < now() - interval '2 days'), 0::bigint, 'F6: rows older than two days are removed');
+select is(pg_temp.val('outsider', $q$select public.scheduler_voicelink_slot_claim('renewals', 15)::text$q$), 'ERR:22023', 'F7: only the known kind');
+select is(pg_temp.val('outsider', $q$select public.scheduler_voicelink_slot_claim('channels', 0)::text$q$), 'ERR:22023', 'F8: minutes 1 to 1440');
+select is(has_table_privilege('authenticated', 'ops.voicelink_slots', 'select'), false, 'F9: the table is closed to every client role');
+
 select * from finish();
 rollback;
