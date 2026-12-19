@@ -99,10 +99,22 @@ export type ControlRequest =
   /** add one number to a business's do-not-call list after a complaint to us (C1's #1576): owner or support, confirm DO-NOT-CALL, add only (staff never remove); the shop sees the entry */
   | { kind: "dnc_add"; tenantId: string; phone: string }
   /** give one of a business's numbers back at VoiceLink (C1's PR-12): the staff Owner, the number's last 4 digits, a reason of 20 characters; RELEASE-ACTIVE only for a line used in the last 14 days. The line closes and the rent stops (no refund) */
-  | { kind: "number_release"; tenantId: string; id: string; forceWord: string | null };
+  | { kind: "number_release"; tenantId: string; id: string; forceWord: string | null }
+  /** tell one waiting business that mobile numbers are back (C1's PR-12): owner or support, a reason; a DRY RUN unless the API's STAFF_STOCK_TELL_SEND is on (the owner's line) */
+  | { kind: "stock_tell"; tenantId: string };
 
-/** What an action gives back for the page: the new controls, or nothing (the page re-reads). */
-export type ControlDone = { controls: Controls | null };
+/** What an action gives back for the page: the new controls, or nothing (the page re-reads); `note` = a sentence the done step shows (the stock tell says whether it really sent). */
+export type ControlDone = { controls: Controls | null; note?: string };
+
+/** The stock tell's answer in one plain sentence (C1: `{dry_run, would_tell, emails, sent}`). */
+export function stockTellNote(raw: unknown): string {
+  const o = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
+  const n = (v: unknown) => (typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : 0);
+  const emails = Array.isArray(o.emails) ? o.emails.filter((e): e is string => typeof e === "string" && e.length <= 200).slice(0, 10) : [];
+  const to = emails.length > 0 ? ` (${emails.join(", ")})` : "";
+  if (o.dry_run === true) return `Not sent: sending is switched off. It would write to ${n(o.would_tell)} address${n(o.would_tell) === 1 ? "" : "es"}${to}. The business stays waiting.`;
+  return `Sent to ${n(o.sent)} address${n(o.sent) === 1 ? "" : "es"}${to}. The business is no longer waiting.`;
+}
 
 const enc = encodeURIComponent;
 const body = (reason: Reason, extra: Record<string, unknown> = {}) => JSON.stringify({ reason_code: reason.code, reason_text: reason.text, ...(reason.confirm !== undefined ? { confirm: reason.confirm } : {}), ...extra });
@@ -167,6 +179,8 @@ export async function apiControl(token: string, r: ControlRequest, reason: Reaso
     case "dnc_add":
       await post(token, `${b(r.tenantId)}/do-not-call`, body(reason, { phone: r.phone }));
       return { controls: null };
+    case "stock_tell":
+      return { controls: null, note: stockTellNote(await post(token, `${b(r.tenantId)}/numbers/stock-tell`, body(reason))) };
     case "number_release":
       await post(token, `${b(r.tenantId)}/numbers/release`, body(reason, { id: r.id, ...(r.forceWord ? { force_word: r.forceWord } : {}) }));
       return { controls: null };
@@ -211,7 +225,7 @@ export function sampleControl(r: ControlRequest, reason: Reason, role: string, b
   };
   if (r.kind !== "early_status" && reason.text.trim().length < (r.kind === "archive" || r.kind === "number_release" ? 20 : 3)) refuse(422, "reason_required");
   // owner and support: a status, the number set-up moves, the verification reset and a do-not-call add (C1's #1576); owner and finance: a renewal; everything else the owner alone (the database's own roles)
-  const supportToo = r.kind === "early_status" || r.kind === "kyc_reset" || r.kind === "dnc_add" || (r.kind === "number_state" && r.state !== "ready");
+  const supportToo = r.kind === "early_status" || r.kind === "kyc_reset" || r.kind === "dnc_add" || r.kind === "stock_tell" || (r.kind === "number_state" && r.state !== "ready");
   const financeToo = r.kind === "number_renewal";
   if (role === "viewer" || (role === "finance" && !financeToo) || (role === "support" && !supportToo)) refuse(403, "forbidden");
   const name = "tenantId" in r ? businessName(r.tenantId) : null;
@@ -229,6 +243,7 @@ export function sampleControl(r: ControlRequest, reason: Reason, role: string, b
   if (r.kind === "dnc_add") need("DO-NOT-CALL");
   if (r.kind === "dnc_add" && !DNC_PHONE.test(r.phone)) refuse(422, "phone_invalid");
   if (r.kind === "real_data" && r.on && (!r.refs || !Object.values(r.refs).every((v) => REF.test(v)))) refuse(422, "validation_error");
+  if (r.kind === "stock_tell") return { controls: null, note: stockTellNote({ dry_run: true, would_tell: 1, emails: ["s***@gmail.com"], sent: 0 }) };
   if (!("tenantId" in r)) return { controls: null };
   const now = parseControls(sampleControlsJson(r.tenantId, name ?? "Sample business"));
   if (r.kind === "billing_exempt") return { controls: { ...now, billingExempt: r.exempt } };

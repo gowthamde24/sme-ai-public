@@ -32,6 +32,7 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
   const [phone, setPhone] = useState("");
   const [force, setForce] = useState("");
   const [step, setStep] = useState<"form" | "done">("form");
+  const [doneNote, setDoneNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const box = useRef<HTMLDivElement>(null);
@@ -91,6 +92,7 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
     setError(null);
     const out = await controlAction(r, reasoned ? code : "", reasoned ? note.trim() : "", confirm ? typed : null);
     if (out.ok) {
+      setDoneNote(out.data.note ?? null);
       setStep("done");
       router.refresh();
       return;
@@ -110,6 +112,7 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
         <div className="sc-dialog" role="dialog" aria-modal="true" aria-labelledby={`${id}-t`} data-part="control-done">
           <h2 id={`${id}-t`}>{title}</h2>
           <p role="status">{CTL.done}</p>
+          {doneNote ? <p data-part="done-note">{doneNote}</p> : null}
           <div className="sc-actions">
             <button type="button" className="sc-btn sc-primary" onClick={onClose}>{CTL.ok}</button>
           </div>

@@ -51,7 +51,11 @@ export type Failure =
   | "no_call_evidence"
   | "number_not_found"
   /** a staff number release refused before VoiceLink (C1's PR-12): not an attached number of this business, or calls in the last 14 days without RELEASE-ACTIVE */
-  | "number_release_refused";
+  | "number_release_refused"
+  /** the stock tell (C1's PR-12): no real sender, no confirmed owner address, a failed send (the business stays waiting) */
+  | "mail_unavailable"
+  | "no_email"
+  | "mail_failed";
 /** `ref` = a short reference of an "unavailable" failure: it is in the server log with the reason, and the person can read it to support (the shop app's error page does the same). */
 /** `part` = for an answer the page could not read, the reader's sentence naming the field (never a value), so a page can say which part. */
 export type Result<T> = { ok: true; data: T } | { ok: false; failure: Failure; ref?: string; part?: string };
@@ -67,6 +71,7 @@ export function failureOf(error: unknown): Failure {
     if (error.status === 404) return error.code === "refund_not_a_topup" ? "refund_not_a_topup" : error.code === "number_not_found" ? "number_not_found" : "not_found";
     if (error.status === 409 && error.code === "no_call_evidence") return "no_call_evidence";
     if (error.status === 422 && error.code === "number_release_refused") return "number_release_refused";
+    if ((error.status === 503 && error.code === "mail_unavailable") || (error.status === 409 && error.code === "no_email") || (error.status === 502 && error.code === "mail_failed")) return error.code;
     if (error.status === 409 && error.code === "owner_ok_required") return "owner_ok_required";
     if (error.status === 409 && error.code === "goodwill_limit") return "goodwill_limit";
     if (error.status === 409 && error.code === "ticket_closed") return "ticket_closed";

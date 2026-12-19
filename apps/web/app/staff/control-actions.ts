@@ -67,6 +67,8 @@ export async function checkRequest(r: unknown): Promise<ControlRequest | null> {
       return id(x.tenantId) && (x.to === "in_progress" || x.to === "created") ? { kind: x.kind, tenantId: x.tenantId, to: x.to } : null;
     case "dnc_add":
       return id(x.tenantId) && typeof x.phone === "string" && DNC_PHONE.test(x.phone.trim()) ? { kind: x.kind, tenantId: x.tenantId, phone: x.phone.trim() } : null;
+    case "stock_tell":
+      return id(x.tenantId) ? { kind: x.kind, tenantId: x.tenantId } : null;
     case "number_release":
       return id(x.tenantId) && id(x.id) && (x.forceWord === null || x.forceWord === undefined || (typeof x.forceWord === "string" && x.forceWord.length <= 20)) ? { kind: x.kind, tenantId: x.tenantId, id: x.id, forceWord: typeof x.forceWord === "string" && x.forceWord.trim() !== "" ? x.forceWord.trim() : null } : null;
     default:
