@@ -247,7 +247,7 @@ def test_the_declared_finisher_lines_are_what_the_numbers_switch_passes(tmp_path
     for name in ("PICKER_CLIENT_ID", "PICKER_BOT_ID"):
         assert declared[name] == api[name] and f"{name}={declared[name]}" in line, name
     assert declared["VOICELINK_WS_TOKEN"] == "secret:sme-voicelink-ws-token:latest" and "VOICELINK_WS_TOKEN=sme-voicelink-ws-token:latest" in line
-    assert "VOICELINK_RENEWALS" not in declared and "VOICELINK_CHANNEL_BUY" not in declared
+    assert declared.get("VOICELINK_RENEWALS") == "alert" and "VOICELINK_CHANNEL_BUY" not in declared
 
 
 def test_the_declared_live_mode_is_refused_without_the_owners_go_live_word(tmp_path: Path) -> None:
