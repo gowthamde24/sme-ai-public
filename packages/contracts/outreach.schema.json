@@ -228,7 +228,8 @@
                 "owner",
                 "cap_calls",
                 "cap_minutes",
-                "billing"
+                "billing",
+                "staff"
               ],
               "type": "string"
             },
@@ -1520,7 +1521,8 @@
                 "owner",
                 "cap_calls",
                 "cap_minutes",
-                "billing"
+                "billing",
+                "staff"
               ],
               "type": "string"
             },

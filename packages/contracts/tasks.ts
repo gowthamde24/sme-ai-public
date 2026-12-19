@@ -168,7 +168,7 @@ export interface TaskOut {
   estimate: Estimate | null;
   cap_paise: number | null;
   spent_paise: number;
-  pause_reason: "cap" | "owner" | "daily_limit" | null;
+  pause_reason: "cap" | "owner" | "daily_limit" | "staff" | null;
   progress: Progress;
   origin?: "screen" | "conversation";
   employee_id?: string | null;
