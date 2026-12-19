@@ -166119,6 +166119,138 @@
    "kn": "draft"
   }
  },
+ "ev.support.staff_pause": {
+  "en": "{brand} support paused something that was sending too much (you can switch it back on) · reason: {reason}",
+  "te": "{brand} సపోర్ట్ ఎక్కువగా పంపుతున్న ఒకదాన్ని పాజ్ చేసింది (మీరు మళ్లీ ఆన్ చేయవచ్చు) · కారణం: {reason}",
+  "hi": "{brand} सपोर्ट ने बहुत ज़्यादा भेज रही एक चीज़ रोकी (आप इसे फिर चालू कर सकते हैं) · कारण: {reason}",
+  "kn": "{brand} ಸಪೋರ್ಟ್ ಹೆಚ್ಚು ಕಳುಹಿಸುತ್ತಿದ್ದ ಒಂದನ್ನು ಪಾಜ್ ಮಾಡಿದೆ (ನೀವು ಮತ್ತೆ ಆನ್ ಮಾಡಬಹುದು) · ಕಾರಣ: {reason}",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ev.support.call_hangup": {
+  "en": "{brand} support ended a live call · reason: {reason}",
+  "te": "{brand} సపోర్ట్ నడుస్తున్న ఒక కాల్‌ని ముగించింది · కారణం: {reason}",
+  "hi": "{brand} सपोर्ट ने चल रही एक कॉल खत्म की · कारण: {reason}",
+  "kn": "{brand} ಸಪೋರ್ಟ್ ನಡೆಯುತ್ತಿದ್ದ ಒಂದು ಕಾಲ್ ಅನ್ನು ಮುಗಿಸಿದೆ · ಕಾರಣ: {reason}",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ev.support.key_revoke": {
+  "en": "{brand} support stopped one of your API keys · reason: {reason}",
+  "te": "{brand} సపోర్ట్ మీ ఒక API కీని ఆపేసింది · కారణం: {reason}",
+  "hi": "{brand} सपोर्ट ने आपकी एक API की बंद की · कारण: {reason}",
+  "kn": "{brand} ಸಪೋರ್ಟ್ ನಿಮ್ಮ ಒಂದು ಎಪಿಐ ಕೀ ಅನ್ನು ನಿಲ್ಲಿಸಿದೆ · ಕಾರಣ: {reason}",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ev.support.calendar_revoke": {
+  "en": "{brand} support stopped a calendar link · reason: {reason}",
+  "te": "{brand} సపోర్ట్ ఒక క్యాలెండర్ లింక్‌ని ఆపేసింది · కారణం: {reason}",
+  "hi": "{brand} सपोर्ट ने एक कैलेंडर लिंक बंद किया · कारण: {reason}",
+  "kn": "{brand} ಸಪೋರ್ಟ್ ಒಂದು ಕ್ಯಾಲೆಂಡರ್ ಲಿಂಕ್ ಅನ್ನು ನಿಲ್ಲಿಸಿದೆ · ಕಾರಣ: {reason}",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ev.support.sessions_end": {
+  "en": "{brand} support signed a person out on every device · reason: {reason}",
+  "te": "{brand} సపోర్ట్ ఒకరిని అన్ని డివైస్‌ల నుంచి సైన్ అవుట్ చేసింది · కారణం: {reason}",
+  "hi": "{brand} सपोर्ट ने एक व्यक्ति को हर डिवाइस से साइन आउट किया · कारण: {reason}",
+  "kn": "{brand} ಸಪೋರ್ಟ್ ಒಬ್ಬರನ್ನು ಎಲ್ಲಾ ಡಿವೈಸ್‌ಗಳಿಂದ ಸೈನ್ ಔಟ್ ಮಾಡಿದೆ · ಕಾರಣ: {reason}",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ev.support.plan_cancel": {
+  "en": "{brand} support cancelled your plan at your request; it stops at the end of the paid period · reason: {reason}",
+  "te": "మీరు అడిగినట్టు {brand} సపోర్ట్ మీ ప్లాన్ క్యాన్సిల్ చేసింది; పే చేసిన పీరియడ్ అయ్యాక ఆగిపోతుంది · కారణం: {reason}",
+  "hi": "आपके कहने पर {brand} सपोर्ट ने आपका प्लान कैंसल किया; यह पे किए गए पीरियड के अंत में रुकेगा · कारण: {reason}",
+  "kn": "ನೀವು ಕೇಳಿದಂತೆ {brand} ಸಪೋರ್ಟ್ ನಿಮ್ಮ ಪ್ಲಾನ್ ಕ್ಯಾನ್ಸಲ್ ಮಾಡಿದೆ; ಪೇ ಮಾಡಿದ ಪೀರಿಯಡ್ ಮುಗಿದ ಮೇಲೆ ನಿಲ್ಲುತ್ತದೆ · ಕಾರಣ: {reason}",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ev.support.deletion_cancel": {
+  "en": "{brand} support cancelled a deletion request at your request · reason: {reason}",
+  "te": "మీరు అడిగినట్టు {brand} సపోర్ట్ ఒక డిలీట్ రిక్వెస్ట్‌ని క్యాన్సిల్ చేసింది · కారణం: {reason}",
+  "hi": "आपके कहने पर {brand} सपोर्ट ने एक डिलीट रिक्वेस्ट कैंसल की · कारण: {reason}",
+  "kn": "ನೀವು ಕೇಳಿದಂತೆ {brand} ಸಪೋರ್ಟ್ ಒಂದು ಡಿಲೀಟ್ ರಿಕ್ವೆಸ್ಟ್ ಅನ್ನು ಕ್ಯಾನ್ಸಲ್ ಮಾಡಿದೆ · ಕಾರಣ: {reason}",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ev.support.member_remove": {
+  "en": "{brand} support removed a member from your business at your request · reason: {reason}",
+  "te": "మీరు అడిగినట్టు {brand} సపోర్ట్ ఒక మెంబర్‌ని మీ బిజినెస్ నుంచి తీసేసింది · కారణం: {reason}",
+  "hi": "आपके कहने पर {brand} सपोर्ट ने एक मेंबर को आपके बिज़नेस से हटाया · कारण: {reason}",
+  "kn": "ನೀವು ಕೇಳಿದಂತೆ {brand} ಸಪೋರ್ಟ್ ಒಬ್ಬ ಮೆಂಬರ್ ಅನ್ನು ನಿಮ್ಮ ಬಿಸಿನೆಸ್‌ನಿಂದ ತೆಗೆದಿದೆ · ಕಾರಣ: {reason}",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ev.support.owner_change": {
+  "en": "{brand} support changed the owner of your business after a verified request · reason: {reason}",
+  "te": "వెరిఫై చేసిన రిక్వెస్ట్ తర్వాత {brand} సపోర్ట్ మీ బిజినెస్ ఓనర్‌ని మార్చింది · కారణం: {reason}",
+  "hi": "वेरिफ़ाई की गई रिक्वेस्ट के बाद {brand} सपोर्ट ने आपके बिज़नेस का ओनर बदला · कारण: {reason}",
+  "kn": "ವೆರಿಫೈ ಮಾಡಿದ ರಿಕ್ವೆಸ್ಟ್ ನಂತರ {brand} ಸಪೋರ್ಟ್ ನಿಮ್ಮ ಬಿಸಿನೆಸ್‌ನ ಓನರ್ ಅನ್ನು ಬದಲಾಯಿಸಿದೆ · ಕಾರಣ: {reason}",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ev.support.profile_fix": {
+  "en": "{brand} support corrected your business details · reason: {reason}",
+  "te": "{brand} సపోర్ట్ మీ బిజినెస్ వివరాలు సరిచేసింది · కారణం: {reason}",
+  "hi": "{brand} सपोर्ट ने आपके बिज़नेस की जानकारी ठीक की · कारण: {reason}",
+  "kn": "{brand} ಸಪೋರ್ಟ್ ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ವಿವರಗಳನ್ನು ಸರಿಪಡಿಸಿದೆ · ಕಾರಣ: {reason}",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ev.support.stock_told": {
+  "en": "{brand} support told you that numbers are available again · reason: {reason}",
+  "te": "నంబర్లు మళ్లీ దొరుకుతున్నాయని {brand} సపోర్ట్ మీకు చెప్పింది · కారణం: {reason}",
+  "hi": "{brand} सपोर्ट ने आपको बताया कि नंबर फिर से मिल रहे हैं · कारण: {reason}",
+  "kn": "ನಂಬರ್‌ಗಳು ಮತ್ತೆ ಸಿಗುತ್ತಿವೆ ಎಂದು {brand} ಸಪೋರ್ಟ್ ನಿಮಗೆ ತಿಳಿಸಿದೆ · ಕಾರಣ: {reason}",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ev.support.number_release": {
+  "en": "{brand} support gave back one of your numbers; calls to it stop · reason: {reason}",
+  "te": "{brand} సపోర్ట్ మీ ఒక నంబర్‌ని తిరిగి ఇచ్చేసింది; దానికి కాల్స్ ఆగిపోతాయి · కారణం: {reason}",
+  "hi": "{brand} सपोर्ट ने आपका एक नंबर वापस किया; उस पर कॉल्स रुक जाएँगी · कारण: {reason}",
+  "kn": "{brand} ಸಪೋರ್ಟ್ ನಿಮ್ಮ ಒಂದು ನಂಬರ್ ಅನ್ನು ವಾಪಸ್ ಕೊಟ್ಟಿದೆ; ಅದಕ್ಕೆ ಕಾಲ್ಸ್ ನಿಲ್ಲುತ್ತವೆ · ಕಾರಣ: {reason}",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
  "ev.support.change": {
   "en": "{brand} support made a change to your account · reason: {reason}",
   "te": "{brand} సపోర్ట్ మీ అకౌంట్‌లో ఒక మార్పు చేసింది · కారణం: {reason}",
