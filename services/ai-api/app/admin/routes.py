@@ -4,7 +4,7 @@
   GET  /v1/admin/businesses?q=&limit=&cursor=           the businesses: plan, rupee balance, status, signup date, last activity (no end-customer data, no reason needed)
   POST /v1/admin/access                                 ask to look at ONE business with a REASON (15 minutes); the shop owner sees it in their activity log
   GET  /v1/admin/businesses/{tenant_id}?access_id=      the support view (read-only, end-customer names and numbers masked)
-  GET  /v1/admin/audit?tenant_id=&staff_id=&limit=&cursor=   the audit trail (owner only)
+  GET  /v1/admin/audit?tenant_id=&staff_id=&limit=&cursor=&action=&from=&to=&target_kind=   the audit trail (owner only); /audit.csv the same rows as CSV
   GET  /v1/admin/early-access-requests?limit=&cursor=   who asked for early access (owner, support; read only, no phone or e-mail; every read logged)
   GET/PUT /v1/tenants/{t}/support-access, POST .../approve   the SHOP OWNER's "Require my OK before support views my account" (default off)
 Refusals: 403 not_staff / second_factor_required / forbidden, 401 session_ended (sign in again), 403 access_required, 409 owner_ok_required, 422 reason_required.
@@ -17,6 +17,7 @@ from typing import Annotated, Any, Literal, TypeVar
 
 from fastapi import APIRouter, Depends, Path, Query
 from fastapi.responses import PlainTextResponse, Response
+from pydantic import StringConstraints
 
 from app.admin.service import (
     AccessIn,
@@ -29,6 +30,7 @@ from app.admin.service import (
     AlertAckOut,
     AlertsOut,
     AssistantHoldIn,
+    AuditFilter,
     AuditOut,
     BadCursorError,
     BusinessDetailOut,
@@ -399,10 +401,36 @@ def alert_ack(alert_id: uuid.UUID, principal: PrincipalDep, runtime: RuntimeDep)
     return _guard(lambda: _service(runtime).alert_ack(principal.token, alert_id))
 
 
+AuditAction = Annotated[list[Annotated[str, StringConstraints(pattern=r"^[a-z_]{2,40}$")]] | None, Query(alias="action", max_length=40)]
+AuditFrom = Annotated[date | None, Query(alias="from")]
+AuditTo = Annotated[date | None, Query(alias="to")]
+AuditTarget = Annotated[str | None, Query(pattern=r"^[a-z_]{2,40}$")]
+
+
+def _audit_filter(action: list[str] | None, start: date | None, end: date | None, target_kind: str | None) -> AuditFilter:
+    """`action` may repeat (any of them); `from` and `to` are India days, both included."""
+    if start is not None and end is not None and start > end:
+        raise ApiError(422, "validation_error", "The start day is after the end day.", extra={"fields": ["from", "to"]})
+    return AuditFilter(actions=tuple(dict.fromkeys(action or ())), start=start, end=end, target_kind=target_kind)
+
+
 @router.get("/audit", response_model=AuditOut)
 def audit(principal: PrincipalDep, runtime: RuntimeDep, tenant_id: Annotated[uuid.UUID | None, Query()] = None, staff_id: Annotated[uuid.UUID | None, Query()] = None,
-          limit: Annotated[int, Query(ge=1, le=100)] = 50, cursor: Annotated[str | None, Query(max_length=400)] = None) -> AuditOut:
-    return _guard(lambda: _service(runtime).audit(principal.token, tenant_id, staff_id, limit, cursor))
+          limit: Annotated[int, Query(ge=1, le=100)] = 50, cursor: Annotated[str | None, Query(max_length=400)] = None,
+          action: AuditAction = None, start: AuditFrom = None, end: AuditTo = None, target_kind: AuditTarget = None) -> AuditOut:
+    """The staff log (owner), newest first. Filters (19 Dec 2026): `action` (repeatable: any of these words), `from` and `to` (India days, both included), `target_kind`."""
+    filters = _audit_filter(action, start, end, target_kind)
+    return _guard(lambda: _service(runtime).audit(principal.token, tenant_id, staff_id, limit, cursor, filters))
+
+
+@router.get("/audit.csv", response_class=PlainTextResponse)
+def audit_csv(principal: PrincipalDep, runtime: RuntimeDep, tenant_id: Annotated[uuid.UUID | None, Query()] = None, staff_id: Annotated[uuid.UUID | None, Query()] = None,
+              action: AuditAction = None, start: AuditFrom = None, end: AuditTo = None, target_kind: AuditTarget = None) -> PlainTextResponse:
+    """The same filtered staff log as CSV (owner): the list's fields only, newest first, at most 5,000 rows (`X-Truncated: true` when there were more). One staff-log row per export."""
+    filters = _audit_filter(action, start, end, target_kind)
+    text, truncated = _guard(lambda: _service(runtime).audit_csv(principal.token, tenant_id, staff_id, filters))
+    return PlainTextResponse(text, media_type="text/csv; charset=utf-8", headers={"Content-Disposition": 'attachment; filename="stack19-staff-log.csv"', "X-Truncated": "true" if truncated else "false",
+                                                                                  "Cache-Control": "no-store"})
 
 
 # ------------------------------------------------------------------------------------------------ the shop owner's side
