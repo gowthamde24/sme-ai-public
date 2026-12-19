@@ -366,6 +366,7 @@ export const API_ERROR_CODES = [
   "number_not_found",
   "number_on_dnd",
   "number_provider_unavailable",
+  "number_release_refused",
   "numbers_unavailable",
   "open_payment_link",
   "options_not_heard",

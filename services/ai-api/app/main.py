@@ -17,6 +17,8 @@ from pydantic import BaseModel
 from app import spend_limits
 from app.activity.repository import PostgrestActivityRepository
 from app.activity.routes import router as activity_log_router
+from app.admin.console_numbers import build_console_numbers
+from app.admin.console_numbers import router as admin_console_numbers_router
 from app.admin.plus import AdminPlusRepository, AdminPlusService
 from app.admin.plus import api_flags as admin_api_flags
 from app.admin.plus import router as admin_plus_router
@@ -1035,6 +1037,11 @@ def build_runtime(settings: Settings) -> Runtime | None:
         privacy_requests=_privacy_requests_service(config),
         support_visits=_support_visit_service(config),
         admin_numbers=_admin_numbers_service(config, settings),
+        console_numbers=(
+            build_console_numbers(settings, _support_sender(settings, block_check))
+            if settings.admin_console and settings.admin_actions
+            else None
+        ),
         wa_providers=_provider_service(settings, workspace_secrets),
         outgoing=_outgoing_service(settings, config, key_ring),
         setup_flow=_setup_flow_service(settings, config),
@@ -2140,6 +2147,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(admin_router)
     app.include_router(admin_outbound_router)
     app.include_router(admin_numbers_router)
+    app.include_router(admin_console_numbers_router)
     app.include_router(notices_admin_router)
     app.include_router(notices_public_router)
     app.include_router(notices_tenant_router)

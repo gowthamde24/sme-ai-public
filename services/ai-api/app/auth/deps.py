@@ -206,6 +206,8 @@ class Runtime:
     notices: Any = None   # the notice board: staff-written banners (always built)
     privacy_requests: Any = None   # the staff side of privacy requests (always built)
     admin_numbers: Any = None   # staff console: telephony stock and expiry dates
+    # staff console P1 numbers (app/admin/console_numbers.py): sender, VoiceLink, the send switch
+    console_numbers: Any = None
     support_visits: Any = None   # support asks the Owner for a visit (always built)
     # job DM: outcomes of calls and WhatsApp follow-ups (positive, negative, unclear)
     outcomes: OutcomesRepository | None = None
