@@ -30,6 +30,10 @@ insert into allowed (fn, guard) values
   ('admin_outbox_set', 'owner, typed word and fresh second factor'),
   -- staff console account requests (migration 20261231998470): the shop owner's own plan cancel, made by staff on the owner's request (app.pricing_cancel_as_staff = pricing_cancel without the Owner check); cancel at period end, nothing refunded
   ('admin_plan_cancel', 'staff owner or finance, typed word CANCEL, a reason and fresh second factor; cancel at period end only, never a refund'),
+  -- staff console platform settings (migration 20261231998490): the staff OWNER only, a typed word, a reason and the step-up; platform rows only (no business's balance), one staff-log row each
+  ('admin_terms_required_set', 'owner, typed word TERMS and fresh second factor: the terms gate for a new workspace (platform_flags), never a balance'),
+  ('admin_billing_switch_set', 'owner, typed word BILLING_ENFORCED or LAPSE_ERASURE and fresh second factor: the two billing switches (platform_flags); changing either is the owner''s typed decision'),
+  ('admin_plan_allowance_set', 'owner, typed word ALLOWANCE and fresh second factor: a plan''s call minutes and messages in billing.plan_overrides within the table''s bounds, never a balance'),
   -- staff console numbers (migration 20261231998510): after VoiceLink released the number (the API calls release_did first), the line is closed, the rent held and never renewed, the purchase released; no refund
   ('admin_number_release', 'staff owner, last 4 digits, a 20-character reason and fresh second factor; refused for a line used in 14 days unless RELEASE-ACTIVE; stops rent, never a refund'),
   -- staff console number tools (migration 20261231998410): never a VoiceLink call; the purchase state and a proven number's activation (owner READY only with a real answered call), and one number's renewal (owner or finance, STOP/RENEW, fresh code)
