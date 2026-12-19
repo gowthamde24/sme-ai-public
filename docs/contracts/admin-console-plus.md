@@ -71,3 +71,29 @@ Each takes the one body, writes one staff-log row **the shop sees** in its activ
 | `GET /businesses/{t}/access-items?access_id=` (the picker; needs the business access with a reason, `403 access_required`; one read row the shop does not see) | owner, support | | `{developer_keys: [{id, name, mode, prefix, last4, created_at, last_used_at, revoked_at}], calendar_links: [{user_id, email (masked), active, created_at, last_used_at}]}`: keys newest first (revoked last); every member (at most 200) with their newest link. Never a key, its hash, its scopes or a token. |
 
 Hang-up never whispers and never takes over. A call whose line this API process holds is ended here (after the log row); otherwise the instance that holds it is asked through the database (a hang-up command made by the staff member). Our own outgoing call that is still ringing is **not** cancelled by staff (the shop's route cancels it at the provider with the shop's own access): `409 call_not_here`. Signing out deletes the person's sign-in sessions, so they cannot refresh; an access token already issued stays valid until it expires (at most one hour).
+
+## Staff console P1 follow-up (19 Dec 2026, migration 20261231998520; `ADMIN_ACTIONS`)
+**Billing prefill for "Correct business details".** `POST /businesses/{t}/profile` replaces all five billing fields at once; this read gives the current values so the form starts filled.
+
+| Route | Who | Answer |
+|---|---|---|
+| `GET /businesses/{t}/billing-details?access_id=` (needs the business access with a reason, `403 access_required`; one read row the shop does not see) | owner, support (the roles of the profile fix) | `{gstin, billing: {legal_name, address, city, state_code, pin}}`: the values in clear, exactly the keys the profile fix takes; each is `null` when not set (a business with no details yet answers all nulls). Read from the same row as the shop's own billing details. |
+
+**The shop's activity log** (`GET /tenants/{t}/activity-log`, `kind: "support"` rows): the twelve P1 words now each have their own English `summary` (before: "Stack19 support made a change to your account"): `staff_pause` "Stack19 support paused something that was sending too much; you can switch it back on", `call_hangup` "...ended a live call", `key_revoke` "...stopped one of your API keys", `calendar_revoke` "...stopped a calendar link", `sessions_end` "...signed a person out on every device", `plan_cancel` "...cancelled your plan at your request; it stops at the end of the paid period", `deletion_cancel` "...cancelled a deletion request at your request", `member_remove` "...removed a member from your business at your request", `owner_change` "...changed the owner of your business after a verified request", `profile_fix` "...corrected your business details", `stock_told` "...told you that phone numbers are available again", `number_release` "...gave back one of your phone numbers; calls to it stop". The `action` word and the `reason` key are unchanged; the staff member's reason is never in the sentence.
+
+**Outbound calls never use a released number.** The line a business's outbound calls come from (`phone_line_for_tenant`) skips a number staff released at VoiceLink (its purchase is `released`). A business whose only line was released has no line: the call is refused as for any business without a line. A held rent alone (unpaid, or renewal stopped) does not stop a number.
+## More views of a business (staff console P2-A, 19 Dec 2026, migration 20261231998530; `ADMIN_ACTIONS`)
+`GET /businesses/{t}/more?access_id=`: read-only, owner or support, under the business access with a reason (none or expired: `403 access_required`); one read row the shop does **not** see per read. Closed words, ids, counts and dates only: never an e-mail address, a phone number, a person's name, a token, an endpoint or a message. Lists are newest first.
+
+| Group | Shape |
+|---|---|
+| `voices` | `{gender: "female"\|"male" (one switch for every language), languages: [code] (the business's languages), per_language: [{language, voice_id (null = that gender's default voice), gender}]}` (every language spoken or with a chosen voice) |
+| `pronunciations` | `{count, items: [{id, created_at, language (null = every language), source: "owner"\|"suggested", word}]}`: at most 50; `word` as the shop's own list shows it, **null** when it looks like a phone number or an address |
+| `jobs` | the database facts the AI Team jobs are computed from: `{outreach_rules: {active, paused, paused_reasons: {reason: n}}, campaigns: {status: n}, offers: {status: n}, tasks: {status: n}}` |
+| `employees` | `[{user_id, role, joined_at, active}]`: at most 200; `active` = the login exists and is neither deleted nor banned. No e-mail, no name |
+| `knowledge` | `{price_rows, catalogue_items, faq_answers, notes_lines, sell_list_rows}`: the shop's own readiness counts (`phone_assistant_knows`) plus the live sell list rows |
+| `imports` | `[{id, kind, status, rows, created_at}]`: the last 20; `kind` is `customers`, `stock`, `students` (file imports; `status` `previewed`, `completed` or `failed`), `leads_file`, `leads_paste`, `leads_vcard` (lead imports, one run per import) or `leads_csv` (the first lead import); the automatic Google Sheet and IndiaMART pulls are not imports |
+| `exports` | `[{id, status, created_at}]`: the last 20 exports of the business's data (`queued`, `running`, `ready`, `failed`, `expired`); a person's own export is not listed |
+| `marketing_consent` | `{granted, withdrawn, unknown}`: counts of the business's customers (erased customers not counted) |
+| `push` | `{subscriptions, last_at}`: the web-push devices of the business's members and the last push delivered (null: never) |
+| `live_takeover` | `{enabled, updated_at}`: the live take-over switch as the shop's settings read it (no row: off) |

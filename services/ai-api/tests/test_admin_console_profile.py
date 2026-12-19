@@ -11,7 +11,7 @@ from typing import Any
 import pytest
 
 from app.admin.plus import AdminPlusService
-from app.admin.service import ReasonRequiredError
+from app.admin.service import AccessRequiredError, ReasonRequiredError
 from app.crm.repository import NotFoundError
 from tests.fakes import auth, make_client
 
@@ -89,3 +89,30 @@ def test_the_databases_refusals_become_api_errors(err: Exception, status: int, c
     client, _ = world(err)
     got = client.post(PATH, json={**OK, "name": "Lakshmi Silks"}, headers=auth("a_owner"))
     assert (got.status_code, got.json()["error"]["code"]) == (status, code)
+
+
+# ---- the prefill read (P1 follow-up, migration 20261231998520): GET /v1/admin/businesses/{t}/billing-details?access_id=
+# The grant, the roles, another business and the one read row are proved by supabase/tests/database/429_console_p1_followup.test.sql.
+READ = f"/v1/admin/businesses/{T1}/billing-details"
+
+
+def test_the_billing_read_is_off_with_the_buttons() -> None:
+    client, repo = world(actions=False)
+    assert client.get(f"{READ}?access_id={uuid.uuid4()}", headers=auth("a_owner")).status_code == 404
+    assert repo.calls == []
+
+
+def test_the_billing_read_needs_the_business_access_and_passes_it_on() -> None:
+    client, repo = world()
+    acc = uuid.uuid4()
+    assert client.get(f"{READ}?access_id={acc}", headers=auth("a_owner")).status_code == 200
+    assert repo.calls[-1] == ("admin_business_billing_details", {"p_tenant_id": str(T1), "p_access_id": str(acc)})
+    assert client.get(READ, headers=auth("a_owner")).status_code == 422   # the access is required
+    assert client.get(f"{READ}?access_id=not-an-id", headers=auth("a_owner")).status_code == 422
+    assert len(repo.calls) == 1
+
+
+def test_the_billing_read_without_a_live_access_is_403() -> None:
+    client, _ = world(AccessRequiredError("SM944"))
+    got = client.get(f"{READ}?access_id={uuid.uuid4()}", headers=auth("a_owner"))
+    assert (got.status_code, got.json()["error"]["code"]) == (403, "access_required")
