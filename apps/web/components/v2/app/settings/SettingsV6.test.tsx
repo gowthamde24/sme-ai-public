@@ -23,8 +23,8 @@ const DATA: SettingsV6Data = {
   ],
   whatsapp: { state: "connected", phone: "+91 90000 00000" },
   templates: { approved: 6, review: 4 },
-  sources: { active: 2 },
-  phone: { state: "not_set_up", number: null },
+  sources: { active: 2, total: 2 },
+  phone: { state: "none", number: null },
   hours: { weekly_hours: { mon: { open: "10:00", close: "20:30" }, tue: { open: "10:00", close: "20:30" }, wed: { open: "10:00", close: "20:30" }, thu: { open: "10:00", close: "20:30" }, fri: { open: "10:00", close: "24:00" }, sat: { open: "09:00", close: "13:00" }, sun: null }, closed_dates: ["2026-12-25", "2026-12-31"], slot_minutes: 30, max_parallel: 2, is_default: false },
   developer: null,
 };

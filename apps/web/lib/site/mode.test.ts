@@ -27,8 +27,8 @@ describe("website mode (job DQ)", () => {
 
   it("closes the app and every sign-in address, and only those", () => {
     for (const p of ["/app", "/app/tenants/1/today", "/login", "/signup", "/signup/check-email", "/setup", "/auth", "/auth/mfa", "/staff", "/staff/businesses/x"]) expect(isClosedPath(p), p).toBe(true);
-    for (const p of ["/", "/te", "/pricing", "/contact", "/privacy", "/terms", "/data-deletion", "/opening-soon", "/loginx", "/construction"]) expect(isClosedPath(p), p).toBe(false);
-    expect(isClosedPath("/appendix")).toBe(true); // the proxy treats every "/app..." address as the app
+    for (const p of ["/", "/te", "/pricing", "/contact", "/privacy", "/terms", "/data-deletion", "/opening-soon", "/loginx", "/construction", "/apple-touch-icon.png", "/apple-icon.png"]) expect(isClosedPath(p), p).toBe(false);
+    expect(isClosedPath("/appendix")).toBe(false); // only /app and below are the app, like the proxy (19 Dec 2026: /apple-touch-icon.png was treated as the app)
   });
 
   it("only stack19.com and www.stack19.com are the public hosts", () => {

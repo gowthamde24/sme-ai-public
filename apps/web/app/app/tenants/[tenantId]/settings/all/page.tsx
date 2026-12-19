@@ -72,7 +72,7 @@ import { AssistantSettings } from "@/components/v2/app/assistant/LazyAssistantSe
 import { CallSettingsAdvanced } from "@/components/v2/app/assistant/LazyCallSettingsAdvanced";
 import { OwnVoice } from "@/components/v2/app/assistant/LazyOwnVoice";
 import { assistantProfile } from "@/lib/assistant/defaults";
-import { readAssistant, readAssistantName } from "@/lib/assistant/source";
+import { readAssistant, readAssistantName, readAssistantNameForEdit } from "@/lib/assistant/source";
 import { CALL_LANG_NAMES, CALL_LANGS, type CallLang } from "@/lib/assistant/types";
 import { readCallSettings } from "@/lib/call-settings/source";
 import { readOwnVoice } from "@/lib/own-voice/source";
@@ -218,14 +218,14 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
         businessType={businessTypeNode}
         signOut={signOut}
         email={user.email}
-        words={wordsFor(lang, ["sv6.", "bt.title", "settings.biz.", "settings.language.", "set.f.", "team.role.", ...(jobsScreens() !== "off" ? ["jobs.dnc.", "jobs.set.", "nset."] : [])], ["pc.err.read_only", "today.act.edit", "today.act.cancel", "catalogue.v6.publish", "settings.biz.name", "settings.biz.town", "settings.biz.phone", "settings.language.language", "settings.language.appearance", "settings.theme.system", "settings.theme.light", "settings.theme.dark", "wa.state.connected", "wa.state.connecting", "wa.state.needs_attention", "wa.state.not_connected", "phv6.state.not_set_up", "phv6.state.kyc_pending", "phv6.state.active", "apierr.generic"])}
+        words={wordsFor(lang, ["sv6.", "bt.title", "settings.biz.", "settings.language.", "set.f.", "team.role.", ...(jobsScreens() !== "off" ? ["jobs.dnc.", "jobs.set.", "nset."] : [])], ["pc.err.read_only", "today.act.edit", "today.act.cancel", "catalogue.v6.publish", "settings.biz.name", "settings.biz.town", "settings.biz.phone", "settings.language.language", "settings.language.appearance", "settings.theme.system", "settings.theme.light", "settings.theme.dark", "wa.state.connected", "wa.state.connecting", "wa.state.needs_attention", "wa.state.not_connected", "phv6.state.not_set_up", "phv6.state.kyc_pending", "phv6.state.active", "phv6.state.getting_ready", "phv6.state.calls_off", "phv6.state.checking", "jobs.set.b.con.sources.paused", "apierr.generic"])}
         lang={lang}
         base={base}
         title={await menuTitle("settings", lang, user.accessToken, tenantId)}
         help={helpTipFor(lang, base, "settings", true)}
         admin={admin}
         owner={tenant.role === "owner"}
-        assistant={admin && assistantScreens() === "on" ? { name: await readAssistantName({ token: user.accessToken, tenantId }), rename: renameAssistantAction.bind(null, tenantId) } : null}
+        assistant={admin && assistantScreens() === "on" ? await readAssistantNameForEdit({ token: user.accessToken, tenantId }).then((got) => ({ name: got?.name ?? null, unread: got === null, rename: renameAssistantAction.bind(null, tenantId) })) : null}
         data={await readSettingsV6(user.accessToken, tenantId, admin)}
         tenantName={tenant.name}
         theme={theme6}

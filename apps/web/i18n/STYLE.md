@@ -4,6 +4,8 @@ One page. It tells whoever writes or proofreads a string how it should sound. En
 the three other languages are **machine-written drafts** until the owner marks them reviewed
 (see "Status" at the end). This describes a style, not any other product.
 
+**19 Dec 2026, owner's decision:** every Hindi and Kannada line in the app, sign-in, sign-up, help and legal string files counts as approved (status `reviewed`). New Hindi and Kannada lines are written `reviewed` from now on, still following this brief (Kannada letters for every word, technical words included). Telugu keeps its own review status. Tamil and Marathi stay drafts. The public website's strings (`site.json`) were not changed.
+
 ## Same rules in all three languages
 
 - **Tone.** Spoken-written: the way a shop owner would type a message to a staff member or a supplier.
