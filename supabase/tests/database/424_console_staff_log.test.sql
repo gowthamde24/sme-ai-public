@@ -7,12 +7,13 @@ select tests.seed_two_tenants();
 
 insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, raw_user_meta_data, created_at, updated_at)
 select tests.uid(n), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', n || '@staff.test', now(), jsonb_build_object('display_name', n), now(), now()
-  from unnest(array['hook', 's_owner', 's_support', 's_finance', 's_viewer']) n;
+  from unnest(array['hook', 's_owner', 's_support', 's_finance', 's_viewer', 's_help']) n;
 select app.operator_register_billing_webhook('hook@staff.test');
 select app.operator_register_staff('s_owner@staff.test', 'Gowtham R', 'owner');
 select app.operator_register_staff('s_support@staff.test', 'Anu Support', 'support');
 select app.operator_register_staff('s_finance@staff.test', 'Fay Finance', 'finance');
 select app.operator_register_staff('s_viewer@staff.test', 'Vik Viewer', 'viewer');
+select app.operator_register_staff('s_help@staff.test', 'Hari Help', 'support');
 
 -- a member's or a server's call (as in 412)
 create function pg_temp.mc(p_user text, p_sql text) returns text language plpgsql as $$
@@ -100,7 +101,7 @@ select pg_temp.sc('s_finance', 10, format('select public.admin_topup_refund_begi
 select is((select status from pricing.refunds where idem_key = 'sl-refund-key-01'), 'pending', 'D0 (setup) a pending refund');
 create function pg_temp.rel(p_user text, p_text text) returns text language sql as $$
   select pg_temp.sc(p_user, 10, format('select public.admin_topup_refund_release(%L, %L, %L)::text', (select id from pricing.refunds where idem_key = 'sl-refund-key-01'), 'billing_dispute', p_text)) $$;
-select is(pg_temp.rel('s_support', 'the provider never saw it'), 'ERR:42501', 'D1: support may not');
+select is(pg_temp.rel('s_help', 'the provider never saw it'), 'ERR:42501', 'D1: support may not (s_support is finance since A9)');
 select is(pg_temp.rel('s_finance', ''), 'ERR:SM946', 'D2: a reason');
 select is((select status from pricing.refunds where idem_key = 'sl-refund-key-01'), 'pending', 'D3: no refusal released it');
 select is((pg_temp.rel('s_finance', 'Cashfree has no such refund after two hours')::jsonb ->> 'status'), 'failed', 'D4: finance releases it');
