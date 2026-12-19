@@ -5,6 +5,8 @@ P1 pull requests do not collide.
         DRY RUN unless STAFF_STOCK_TELL_SEND is true (default false): the answer says who WOULD be told (a count and masked addresses) and nothing is sent or changed. With the switch on, the
         worker's own stock e-mail (app.numbers.stock_poll.compose) goes from the support sender to each confirmed Owner address, and only when every send went is the tick cleared
         (public.admin_stock_alert_told, one staff-log row the shop sees). A failed send leaves the tick on.
+  GET  /v1/admin/telephony/stock/waiting            owner, support or finance (the platform Numbers page; no business grant): which businesses wait for mobile numbers,
+        {items: [{tenant_id, business_name, asked_at}]}, newest asked first, at most 100. Never an e-mail address or a phone number.
   POST /v1/admin/businesses/{t}/numbers/release      owner, confirm = the number's last 4 digits, a fresh code, a reason of 20 characters or more; force_word RELEASE-ACTIVE for a line used in the
         last 14 days. The database checks everything first (dry run); then VoiceLink's release_did; ONLY when VoiceLink released it, the database closes the line, holds the rent and marks the
         purchase released. A VoiceLink failure answers 502 and changes nothing. No refund (the refund policy is the owner's decision).
@@ -81,6 +83,13 @@ def mask(address: str) -> str:
     """x***@domain, as admin.mask_email shows it."""
     at = address.find("@")
     return address[:1] + "***" + address[at:] if at >= 1 else "***"
+
+
+@router.get("/telephony/stock/waiting")
+def stock_waiting(principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
+    """Which businesses wait for mobile numbers (owner, support, finance): business id, name and when they asked, newest first, at most 100. No e-mail, no phone number."""
+    service = _actions(runtime)
+    return _guard(lambda: _db(service).call(principal.token, "admin_stock_waiting", {}))
 
 
 @router.post("/businesses/{tenant_id}/numbers/stock-tell")

@@ -39,6 +39,8 @@ class Db:
             raise self.fail[function]
         if function == "admin_stock_alert_owners":
             return dict(OWNERS)
+        if function == "admin_stock_waiting":
+            return {"items": [{"tenant_id": str(T), "business_name": "Sri Lakshmi Sarees", "asked_at": "2026-12-18T09:00:00+00:00"}]}
         if function == "admin_number_of":
             return {"number": "+919000000072"}
         if function == "admin_number_release":
@@ -84,6 +86,16 @@ def test_switch_off_means_the_routes_do_not_exist() -> None:
     assert client.post(TELL, json=OK, headers=auth("a_owner")).status_code == 404
     assert client.post(RELEASE, json=REL, headers=auth("a_owner")).status_code == 404
     assert db.calls == []
+
+
+def test_the_waiting_list_names_businesses_only() -> None:
+    client, db = world()
+    r = client.get("/v1/admin/telephony/stock/waiting", headers=auth("a_owner"))
+    assert r.status_code == 200, r.text
+    assert r.json() == {"items": [{"tenant_id": str(T), "business_name": "Sri Lakshmi Sarees", "asked_at": "2026-12-18T09:00:00+00:00"}]}
+    assert db.calls == [("admin_stock_waiting", {})]
+    off, _ = world(actions=False)
+    assert off.get("/v1/admin/telephony/stock/waiting", headers=auth("a_owner")).status_code == 404
 
 
 def test_the_send_switch_is_off_by_default_and_never_declared() -> None:

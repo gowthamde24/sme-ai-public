@@ -25,7 +25,7 @@ ROUTE_WORDS = frozenset(
         "picker",   # staff console P0 (18 Dec 2026)
         "whatsapp-outbox",   # staff console P0 (18 Dec 2026)
         "renewal",   # staff console P0 (18 Dec 2026)
-        "stock-tell",   # staff console P1 numbers (19 Dec 2026)
+        "stock-tell", "waiting",   # staff console P1 numbers (19 Dec 2026)
         "state",   # staff console P0 (18 Dec 2026)
         "verification",   # staff console P0 (18 Dec 2026)
         "real-data-door",   # GET/POST /tenants/{t}/real-data-door (14 Dec, real-data-door.md)

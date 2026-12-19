@@ -4,6 +4,8 @@
 --        scheduler_number_stock_alerts_due gives one item). One staff `read` row (not shown to the shop). Changes nothing.
 --      * public.admin_stock_alert_told(tenant, reason): owner or support, a reason. Turns the tick off and stamps told_at exactly as the worker's scheduler_number_stock_alert_done does; one
 --        staff-log row the shop sees (`stock_told`). The API calls it ONLY after every e-mail of that business went (and sends nothing at all unless STAFF_STOCK_TELL_SEND is on).
+--      * public.admin_stock_waiting(): owner, support or finance (the platform Numbers page; no business grant). WHICH businesses wait for mobile numbers: {items: [{tenant_id, business_name,
+--        asked_at}]}, newest asked first, at most 100. Never an e-mail address or a phone number; no log row (a polling page, like the platform settings read).
 --   B. public.admin_number_release(tenant, number, reason, confirm, force_word, dry_run): owner, confirm = the number's last 4 digits, a fresh code, a reason of 20 characters or more.
 --      Only a number of THIS business that we bought and attached (ops.number_purchases state `attached`) and that still has its line row. Refused (22023, closed reason `recent_calls`) when the
 --      line had a call in the last 14 days, unless force_word = RELEASE-ACTIVE. With dry_run every check runs and nothing is written: the API asks first, then calls VoiceLink's release_did,
@@ -11,7 +13,7 @@
 --      and renew = false so the rent pass never charges it again; a row is made held when the number had none), marks the purchase `released` (reason `staff_released`), writes the shop's
 --      audit_events `number.released`, and one staff-log row the shop sees (`number_release`).
 --      NO REFUND: rent simply stops at release (the spec's default). The refund policy for a staff release is the owner's decision (an OWNER LINE); nothing here moves money.
--- Way back: drop the three functions; put back app.support_action_word of 20261231998390. Rows already written stay.
+-- Way back: drop the four functions; put back app.support_action_word of 20261231998390. Rows already written stay.
 
 -- the staff log knows the two new actions
 do $do$
@@ -65,6 +67,23 @@ begin
   end if;
   perform admin.log(v_staff.user_id, 'read', p_tenant_id, null, null, null, 'business', p_tenant_id::text, false);
   return v_out;
+end $$;
+
+create function public.admin_stock_waiting() returns jsonb
+language plpgsql security definer set search_path = '' as
+$$
+declare
+  v_staff admin.staff;
+begin
+  v_staff := admin.staff_check(array['owner', 'support', 'finance']);
+  return jsonb_build_object('items', coalesce((
+    select jsonb_agg(jsonb_build_object('tenant_id', w.tenant_id, 'business_name', w.name, 'asked_at', w.set_at) order by w.set_at desc, w.tenant_id)
+      from (select a.tenant_id, t.name, a.set_at
+              from admin.number_stock_alerts a
+              join public.tenants t on t.id = a.tenant_id
+             where a.kind = 'mobile' and a.enabled and t.archived_at is null
+             order by a.set_at desc, a.tenant_id
+             limit 100) w), '[]'::jsonb));
 end $$;
 
 create function public.admin_stock_alert_told(p_tenant_id uuid, p_reason_code text, p_reason_text text) returns jsonb
@@ -134,5 +153,5 @@ begin
   return jsonb_build_object('last4', right(p_number, 4), 'released', true, 'refunded_paise', 0);
 end $$;
 
-revoke all on function public.admin_stock_alert_owners(uuid), public.admin_stock_alert_told(uuid, text, text), public.admin_number_release(uuid, text, text, text, text, text, boolean) from public, anon;
-grant execute on function public.admin_stock_alert_owners(uuid), public.admin_stock_alert_told(uuid, text, text), public.admin_number_release(uuid, text, text, text, text, text, boolean) to authenticated;
+revoke all on function public.admin_stock_waiting(), public.admin_stock_alert_owners(uuid), public.admin_stock_alert_told(uuid, text, text), public.admin_number_release(uuid, text, text, text, text, text, boolean) from public, anon;
+grant execute on function public.admin_stock_waiting(), public.admin_stock_alert_owners(uuid), public.admin_stock_alert_told(uuid, text, text), public.admin_number_release(uuid, text, text, text, text, text, boolean) to authenticated;

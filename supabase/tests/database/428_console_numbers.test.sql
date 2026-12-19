@@ -75,6 +75,20 @@ select is((select count(*) from admin.audit where action = 'stock_told' and cust
 select is(app.support_action_word('stock_told') || ':' || app.support_action_word('number_release') || ':' || app.support_action_word('plan_cancel') || ':' || app.support_action_word('dnc_add'),
           'stock_told:number_release:plan_cancel:dnc_add', 'A15: the shop''s activity log names them (and keeps the other words)');
 
+-- A2. which businesses wait (the platform Numbers page): owner, support and finance, no grant, no e-mail, no phone number, newest asked first
+select is(pg_temp.sc('a_owner', 10, $q$select public.admin_stock_waiting()::text$q$), 'ERR:SM941', 'W1: never the shop itself');
+update admin.number_stock_alerts set enabled = true, told_at = null, set_at = now() - interval '2 days' where tenant_id = tests.tid('a');
+update admin.number_stock_alerts set enabled = true, told_at = null, set_at = now() - interval '1 day' where tenant_id = tests.tid('b');
+create temp table waiting as select pg_temp.sc('s_finance', 10, $q$select public.admin_stock_waiting()::text$q$) as t;
+select is((select array(select x ->> 'business_name' from jsonb_array_elements(t::jsonb -> 'items') x) from waiting), array['Tenant B', 'Tenant A'], 'W2: finance sees who waits, newest asked first');
+select is((select array(select distinct k from jsonb_array_elements(t::jsonb -> 'items') x, jsonb_object_keys(x) k order by 1) from waiting), array['asked_at', 'business_name', 'tenant_id'], 'W3: only the business, its id and when it asked');
+select is((select position('@' in t) + position('+91' in t) from waiting), 0, 'W4: no e-mail address, no phone number');
+update admin.number_stock_alerts set enabled = false where tenant_id = tests.tid('b');
+update public.tenants set archived_at = now() where id = tests.tid('a');
+select is((pg_temp.sc('s_support', 10, $q$select public.admin_stock_waiting()::text$q$))::jsonb -> 'items', '[]'::jsonb, 'W5: a tick that is off, or an archived business, is not listed');
+update public.tenants set archived_at = null where id = tests.tid('a');
+select is((select count(*) from admin.audit where staff_id = tests.uid('s_finance')), 0::bigint, 'W6: the polling page writes no log row');
+
 -- B. release one number --------------------------------------------------------------------------------------------------------
 insert into ops.number_purchases (id, tenant_id, requested_by, number, kind, state, created_at, updated_at) values
   ('41111111-1111-1111-1111-111111111111', tests.tid('a'), tests.uid('a_owner'), '+919000000071', 'mobile', 'attached', now() - interval '40 days', now() - interval '40 days'),
