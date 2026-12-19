@@ -18,7 +18,7 @@ PREVIEW_RMS = 2600.0   # about -22 dBFS: clearly heard, never loud
 def main() -> int:
     out_dir = ambience.DATA / "previews"
     out_dir.mkdir(parents=True, exist_ok=True)
-    for name in (b for b in ambience.BACKGROUNDS if b != "off"):
+    for name in (b for b in ambience.BACKGROUNDS if b != "off" and b not in ambience.RECORDED):   # the recorded beds' previews are scripts/make_real_beds.py --previews
         loop = ambience.make_loop(ambience.placeholder(name, seconds=6.2))   # 6.2 s minus the 0.2 s crossfade = a 6.0 s loop
         pcm = ambience.scale_to(loop, PREVIEW_RMS)
         path = out_dir / f"{name}.mp3"
