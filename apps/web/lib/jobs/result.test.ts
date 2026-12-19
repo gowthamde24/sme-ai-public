@@ -48,3 +48,18 @@ describe("a count of exactly one reads singular in English", () => {
     expect(singular("2 messages sent")).toBe("2 messages sent");
   });
 });
+
+describe("the phone assistant's job codes (C1's #1617: answer_calls follows phone_number_state)", () => {
+  it("each code has its own line in every language, never the generic 'Working on it'", async () => {
+    const { appDict } = await import("@/i18n/app");
+    for (const lang of ["en", "te", "hi", "kn"] as const) {
+      const d = appDict(lang) as Record<string, string>;
+      const say = (key: string) => d[key] ?? key;
+      for (const code of ["answering", "number_getting_ready", "line_not_switched_on", "paused_by_owner", "paused_by_support", "no_number"]) {
+        const line = resultSentence(say, { code, params: {} });
+        expect(line, `${lang} ${code}`).toBe(d[`jobs.res.${code}`]);
+        expect(line, `${lang} ${code}`).not.toBe(d["jobs.res.other"]);
+      }
+    }
+  });
+});
