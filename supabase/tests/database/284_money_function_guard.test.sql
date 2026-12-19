@@ -28,6 +28,10 @@ insert into allowed (fn, guard) values
   ('admin_business_billing_exempt', 'owner, typed name and fresh second factor'), ('admin_business_limits_set', 'owner and fresh second factor'), ('admin_number_rent_set', 'owner, typed word and fresh second factor'),
   -- staff console switches (migration 20261231998400): the platform WhatsApp outbox flag (owner, WHATSAPP-OFF/ON, fresh code); sets no plan, balance or limit
   ('admin_outbox_set', 'owner, typed word and fresh second factor'),
+  -- staff console platform settings (migration 20261231998490): the staff OWNER only, a typed word, a reason and the step-up; platform rows only (no business's balance), one staff-log row each
+  ('admin_terms_required_set', 'owner, typed word TERMS and fresh second factor: the terms gate for a new workspace (platform_flags), never a balance'),
+  ('admin_billing_switch_set', 'owner, typed word BILLING_ENFORCED or LAPSE_ERASURE and fresh second factor: the two billing switches (platform_flags); changing either is the owner''s typed decision'),
+  ('admin_plan_allowance_set', 'owner, typed word ALLOWANCE and fresh second factor: a plan''s call minutes and messages in billing.plan_overrides within the table''s bounds, never a balance'),
   -- staff console number tools (migration 20261231998410): never a VoiceLink call; the purchase state and a proven number's activation (owner READY only with a real answered call), and one number's renewal (owner or finance, STOP/RENEW, fresh code)
   ('admin_number_state_set', 'owner or support with a reason; ready = owner, READY and a real answered call'), ('admin_number_renewal_set', 'owner or finance, typed word and fresh second factor'), ('admin_business_archive', 'owner, typed name and fresh second factor'),
   -- the older billing system: Owner, second factor, AND the operator's switch (off)
