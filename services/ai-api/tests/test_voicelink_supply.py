@@ -88,6 +88,9 @@ class FakeRpc:
         self.notes: list[int] = []
         self.claimed: set[str] = set()   # the day's passes the database has handed out (one row per kind and day)
         self.claim_fails = False
+        self.slot_taken = False   # the channel pass's 15-minute slot already claimed by another start
+        self.slot_once = False    # True: the first claim takes the slot (later starts in the slot get False)
+        self.slot_fails = False
 
     def object(self, token: str, function: str, args: dict[str, Any]) -> dict[str, Any]:
         if function == "scheduler_line_waits_long":
@@ -102,6 +105,12 @@ class FakeRpc:
         if function == "scheduler_voicelink_alert_raise":
             self.raised.append(args)
             return True
+        if function == "scheduler_voicelink_slot_claim":
+            if self.slot_fails:
+                raise RuntimeError("the database cannot be asked")
+            taken = self.slot_taken
+            self.slot_taken = self.slot_taken or self.slot_once
+            return not taken
         if function == "scheduler_voicelink_pass_claim":
             if self.claim_fails:
                 raise RuntimeError("the database cannot be asked")
@@ -376,3 +385,24 @@ def test_the_built_pass_runs_both_jobs_and_survives_a_quiet_day() -> None:
     assert run is not None
     assert run("tok") == 1, "only the date alert: the flag is on, the wallet is rich, the pool is full"
     assert rpc.words() == ["expires_soon"]
+
+
+def test_the_channel_pass_runs_once_per_15_minute_slot_across_worker_starts() -> None:
+    """19 Dec 2026: the worker starts every minute; the channel pass may read VoiceLink only once per 15-minute slot (the database keeps the slot)."""
+    fake, rpc = FakeVoiceLink(auto_renew=True, free_channels=0), FakeRpc()
+    rpc.slot_once = True
+    first, _ = channels(fake, rpc)
+    first.run("tok")
+    reads = len(fake.calls)
+    assert reads > 0
+    for _ in range(14):   # the other 14 starts of the same slot
+        later, _ = channels(fake, rpc)
+        assert later.run("tok") == 0
+    assert len(fake.calls) == reads, "no later start in the slot asks VoiceLink anything"
+
+
+def test_a_channel_claim_that_cannot_be_made_means_no_pass() -> None:
+    fake, rpc = FakeVoiceLink(auto_renew=True, free_channels=0), FakeRpc()
+    rpc.slot_fails = True
+    job, _ = channels(fake, rpc)
+    assert job.run("tok") == 0 and fake.calls == [] and rpc.notes == []
