@@ -65,8 +65,8 @@ class FakeAdmin:
                 "recent_calls": [{"id": str(uuid.UUID(int=5)), "at": NOW.isoformat(), "direction": "inbound", "state": "completed", "duration_s": 84, "outcome": "answered", "customer": "P•••••• N••••", "customer_phone": "+•• ••••• ••210"}],
                 "recent_chats": []}
 
-    def audit(self, token: str, tenant_id: uuid.UUID | None, staff_id: uuid.UUID | None, limit: int, before: tuple[datetime, uuid.UUID] | None) -> dict[str, Any]:
-        self._go("audit", (tenant_id, staff_id, limit, before))
+    def audit(self, token: str, tenant_id: uuid.UUID | None, staff_id: uuid.UUID | None, limit: int, before: tuple[datetime, uuid.UUID] | None, filters: Any = None) -> dict[str, Any]:
+        self._go("audit", (tenant_id, staff_id, limit, before, filters))
         item = {"id": str(uuid.UUID(int=3)), "at": NOW.isoformat(), "staff": {"id": str(uuid.UUID(int=9)), "name": "Sia Support"}, "action": "access", "tenant_id": str(T1), "scope": "profile",
                 "reason_code": "support_ticket", "reason_text": None, "target_kind": "business", "target_id": str(T1), "customer_visible": True}
         return {"items": [item], "next": {"before_at": NOW.isoformat(), "before_id": str(uuid.UUID(int=3))} if limit == 1 else None}

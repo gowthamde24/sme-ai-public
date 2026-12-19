@@ -42,6 +42,14 @@ describe("proxy", () => {
     );
   });
 
+  it("a file whose name merely starts with app (the iPhone home-screen icon) is not the signed-in area", async () => {
+    for (const p of ["/apple-touch-icon.png", "/apple-touch-icon-precomposed.png", "/apple-icon.png", "/application"]) {
+      const response = await proxy(request(p));
+      expect(response.headers.get("location"), p).toBeNull();
+    }
+    expect(refreshSession).not.toHaveBeenCalled();
+  });
+
   it("lets signed-in users through /app", async () => {
     refreshSession.mockResolvedValue(signedIn());
     const response = await proxy(request("/app"));

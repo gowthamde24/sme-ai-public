@@ -753,6 +753,7 @@
         409
       ],
       "areas": [
+        "admin",
         "telephony"
       ],
       "default_message": "That call is not on this server, or it has already ended.",
@@ -816,6 +817,7 @@
         503
       ],
       "areas": [
+        "admin",
         "telephony"
       ],
       "default_message": "Calls are not available right now.",
@@ -7347,6 +7349,7 @@
         422
       ],
       "areas": [
+        "admin",
         "agent_runs",
         "assistant",
         "assistant_context",

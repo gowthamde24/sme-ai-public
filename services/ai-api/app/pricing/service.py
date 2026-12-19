@@ -402,13 +402,19 @@ class PricingService:
 
     def cancel(self, token: str, tenant_id: uuid.UUID) -> BalanceOut:
         """Cancel at the end of the paid period. The provider is told too (it stops charging); nothing is refunded; the data stays."""
+        got = self._repo.cancel(token, tenant_id)
+        self.tell_provider_cancel(got)
+        return balance_out(got)
+
+    def tell_provider_cancel(self, got: dict[str, Any]) -> None:
+        """The provider half of a cancel: takes `provider` and `provider_ref` OUT of the database's answer (no screen is given the reference) and, when the subscription is this API's provider's, stops
+        its schedule at the end of the paid period. The shop's own cancel and the staff console's cancel on the owner's request (app/admin/console_accounts.py) both come through here, so both make
+        exactly the same provider call."""
         from datetime import UTC, datetime
 
-        got = self._repo.cancel(token, tenant_id)
         ref, name = got.pop("provider_ref", None), got.pop("provider", None)
         if self._provider is not None and ref and name == self._provider.name:
             self._provider.cancel_subscription(str(ref), at_period_end=True, now=datetime.now(UTC))
-        return balance_out(got)
 
     def create_order(self, token: str, tenant_id: uuid.UUID, body: OrderIn, *, payer_email: str | None = None, payer_phone: str | None = None) -> OrderOut:
         import uuid as _uuid
