@@ -2047,8 +2047,8 @@
   "ta": "Pay per use: நிமிடத்துக்கு ₹5, உங்கள் business number-க்கு மாதம் ₹499, GST தனி. ஆரம்ப அணுகலில் இலவசம்.",
   "status": {
    "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   }
  },
@@ -9385,8 +9385,8 @@
   "ta": "வேறு மாதக் கட்டணம் இல்லை",
   "status": {
    "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   }
  },
@@ -9424,8 +9424,8 @@
   "ta": "உங்கள் தொலைபேசி எண்ணுக்கும் பயன்படுத்திய நிமிடங்களுக்கும் செலுத்துகிறீர்கள்.",
   "status": {
    "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   }
  },
@@ -9580,8 +9580,8 @@
   "ta": "Phone number: மாதம் ₹{number}, முதல் call line இதிலேயே",
   "status": {
    "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   }
  },
@@ -9645,8 +9645,8 @@
   "ta": "இலவச credit-உடன் ஆரம்பிக்கலாம்: e-mail-க்கு {trial_email} credits",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   }
  },
@@ -9723,8 +9723,8 @@
   "ta": "Early access இலவசம். Paid plans-இல் (2027 பிப்ரவரி முதல்), நீங்கள் சேரும்போது உங்கள் wallet-இல் இலவச credit சேர்க்கப்படும்: e-mail-க்கு {trial_email} credits. எதுவும் கட்டுவதற்கு முன்பே உங்கள் assistant-ஐ முயன்று பார்க்கலாம்.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   }
  },
@@ -9749,8 +9749,8 @@
   "ta": "பணம் செலுத்தும் திட்டங்களில் (பிப்ரவரி 2027 முதல்) phone number மாதம் ₹{number}, முதல் call line இதிலேயே. மேலும் எண்களைச் சேர்க்கலாம். எண்ணை விட்டால் 30 நாட்கள் வைத்திருப்போம்.",
   "status": {
    "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   }
  },
@@ -10969,8 +10969,8 @@
   "ta": "உங்கள் சொந்த business number.",
   "status": {
    "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   }
  },
@@ -11229,8 +11229,8 @@
   "ta": "+{gst} GST · பணம் செலுத்தும் திட்டங்கள் தொடங்கும் வரை ஆரம்ப அணுகல் இலவசம்.",
   "status": {
    "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   }
  },
@@ -15713,8 +15713,8 @@
   "kn": "ಏನೂ ಪೇ ಮಾಡುವ ಮೊದಲು ಟ್ರೈ ಮಾಡಬಹುದೇ?",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
   "ta": "Can I try it before paying anything?"
@@ -16181,8 +16181,8 @@
   "kn": "ಲೀಡ್ ಫೈಂಡರ್ ಸರ್ಚಸ್",
   "status": {
    "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
   "ta": "Find customers தேடல்கள் (விரைவில்)"
@@ -16247,8 +16247,8 @@
   "ta": "மாதம் ₹{number}",
   "status": {
    "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   }
  },
@@ -16273,8 +16273,8 @@
   "ta": "எண்ணுடன் சேர்த்து",
   "status": {
    "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   }
  },
@@ -16520,8 +16520,8 @@
   "ta": "உங்கள் பழைய கிரெடிட்கள் முதலில் பயன்படுத்தப்படும்.",
   "status": {
    "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   }
  },
@@ -17365,8 +17365,8 @@
   "ta": "அந்தப் பக்கம் கிடைக்கவில்லை",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   }
  },
@@ -17378,8 +17378,8 @@
   "ta": "முகவரி பழையதாக இருக்கலாம் அல்லது தவறாக டைப் ஆகியிருக்கலாம். ஹோம் பேஜிலிருந்து தொடங்குங்கள், அல்லது எங்களுக்கு எழுதுங்கள், உதவுகிறோம்.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   }
  },
@@ -17391,8 +17391,8 @@
   "ta": "ஹோம் பேஜுக்குச் செல்லுங்கள்",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   }
  },
@@ -17404,8 +17404,8 @@
   "ta": "எங்களைத் தொடர்புகொள்ளுங்கள்",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   }
  },
@@ -18015,8 +18015,8 @@
   "ta": "Developers send us leads with a webhook. Zapier, Make or n8n: we set them up with you.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   }
  },
@@ -19237,8 +19237,8 @@
   "ta": "“Works with” is tested on real accounts. “Set up with you”: our team connects it with you.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   }
  },
@@ -19315,8 +19315,8 @@
   "ta": "நான் பதிவு செய்தேன் என்று Meta-விடம் சொல்லுங்கள், {brand} விளம்பரங்களை அளக்க. என் e-mail, phone மறைக்கப்பட்ட வடிவில் மட்டுமே அனுப்பப்படும். (விருப்பம்)",
   "status": {
    "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   }
  },
@@ -19588,8 +19588,8 @@
   "ta": "Works with",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   }
  },
@@ -19601,8 +19601,8 @@
   "ta": "Set up with you",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   }
  },
@@ -19614,8 +19614,8 @@
   "ta": "set up with you",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   }
  },
@@ -19627,8 +19627,8 @@
   "ta": "Google Ads lead forms",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   }
  },
@@ -19640,8 +19640,8 @@
   "ta": "இலவசமாகத் தொடங்குங்கள்: உங்கள் மின்னஞ்சலுடன் பதிவு செய்தால் 30 இலவச கிரெடிட்கள் கிடைக்கும்.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   }
  },
@@ -19653,8 +19653,8 @@
   "ta": "Our team switches outgoing calls on with you. These examples show how they sound.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   }
  },
@@ -19666,8 +19666,8 @@
   "ta": "ஆதரவு",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   }
  },
@@ -19679,8 +19679,8 @@
   "ta": "ஆதரவு மின்னஞ்சல்",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   }
  },
@@ -19692,8 +19692,8 @@
   "ta": "நேரம்",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   }
  },
@@ -19705,8 +19705,8 @@
   "ta": "நாங்கள் பதிலளிப்பது",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   }
  },
@@ -19718,8 +19718,8 @@
   "ta": "ஜிஎஸ்டிஐஎன்",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   }
  },
@@ -19731,8 +19731,8 @@
   "ta": "குறைதீர்ப்பு அலுவலர்",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   }
  },
@@ -19744,8 +19744,8 @@
   "ta": "பெயர்",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   }
  },
@@ -19757,8 +19757,8 @@
   "ta": "மின்னஞ்சல்",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   }
  },
@@ -19770,8 +19770,8 @@
   "ta": "பதில் நேரம்",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   }
  },
@@ -19783,8 +19783,8 @@
   "ta": "ஆதரவு நேரம், பதில் நேரம், யாருக்கு எழுதுவது",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   }
  },
@@ -19796,8 +19796,8 @@
   "ta": "திங்கள் முதல் சனி வரை, காலை 10:00 முதல் மாலை 7:00 வரை (இந்திய நேரம்)",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   }
  },
@@ -19809,8 +19809,8 @@
   "ta": "{n} மணி நேரத்துக்குள்",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   }
  },
@@ -19822,8 +19822,8 @@
   "ta": "{n} நாட்களுக்குள்",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   }
  }

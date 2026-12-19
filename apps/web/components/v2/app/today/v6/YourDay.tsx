@@ -27,7 +27,7 @@ export default function YourDay({ view, words, tenantId, mockLive, liveCalls = [
       <section data-part="your-day" data-empty="1" aria-labelledby="your-day-h" className="min-w-0 px-1 text-[15px] text-muted">
         <h2 id="your-day-h" className="m-0 text-[15px] font-normal">
           <b className="mr-2.5 font-display font-semibold text-ink">{t("tv6.day.title")}</b>
-          <span data-part="day-summary">{t("tv6.day.empty")}</span>
+          <span data-part="day-summary">{view.callsKnown ? t("tv6.day.empty") : t("tv6.day.unknown")}</span>
         </h2>
       </section>
     );
