@@ -214,24 +214,28 @@ def test_cashfree_says_whether_it_knows_a_refund() -> None:
 
 
 def test_staff_can_release_a_refund_cashfree_never_saw_but_never_one_it_knows_or_cannot_be_asked() -> None:
+    from app.credits.models import ReleaseIn
     from app.credits.service import RefundKnownError, RefundNotPendingError, RefundTooNewError
+
+    RELEASE = ReleaseIn(reason_code="billing_dispute", reason_text="Cashfree has no such refund after two hours")
 
     cf = Cf(post=(200, {"cf_refund_id": 7771, "refund_status": "PENDING"}))
     svc, ledger = service(cf)
     with pytest.raises(RefundNotPendingError):
-        svc.release_refund("tok", TENANT_A.id, "order_x")   # nothing pending yet
+        svc.release_refund("tok", TENANT_A.id, "order_x", RELEASE)   # nothing pending yet
     refund(svc)
     cf.get = (200, {"cf_refund_id": 7771, "refund_status": "PENDING"})
     with pytest.raises(RefundKnownError):
-        svc.release_refund("tok", TENANT_A.id, "order_x")
+        svc.release_refund("tok", TENANT_A.id, "order_x", RELEASE)
     cf.get = (502, {})
     with pytest.raises(RefundUnconfirmedError):
-        svc.release_refund("tok", TENANT_A.id, "order_x")
+        svc.release_refund("tok", TENANT_A.id, "order_x", RELEASE)
     assert ledger.b["balance_paise"] == 0, "nothing was handed back while Cashfree knows it or cannot be asked"
     ledger.settle_created = "2999-01-01T00:00:00+00:00"   # type: ignore[attr-defined]
     cf.get = (404, {})
     with pytest.raises(RefundTooNewError):
-        svc.release_refund("tok", TENANT_A.id, "order_x")
+        svc.release_refund("tok", TENANT_A.id, "order_x", RELEASE)
     del ledger.settle_created   # type: ignore[attr-defined]
-    out = svc.release_refund("tok", TENANT_A.id, "order_x")
+    out = svc.release_refund("tok", TENANT_A.id, "order_x", RELEASE)
     assert out.released is True and ledger.refund_calls[-1] == "finish:False" and ledger.b["balance_paise"] == 100000, "Cashfree never saw it: the balance is back and the top-up can be refunded again"
+    assert ledger.released_with == ("billing_dispute", "Cashfree has no such refund after two hours"), "the staff reason reaches the database's release (its staff-log row)"

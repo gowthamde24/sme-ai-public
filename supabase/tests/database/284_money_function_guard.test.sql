@@ -28,6 +28,14 @@ insert into allowed (fn, guard) values
   ('admin_business_billing_exempt', 'owner, typed name and fresh second factor'), ('admin_business_limits_set', 'owner and fresh second factor'), ('admin_number_rent_set', 'owner, typed word and fresh second factor'),
   -- staff console switches (migration 20261231998400): the platform WhatsApp outbox flag (owner, WHATSAPP-OFF/ON, fresh code); sets no plan, balance or limit
   ('admin_outbox_set', 'owner, typed word and fresh second factor'),
+  -- staff console account requests (migration 20261231998470): the shop owner's own plan cancel, made by staff on the owner's request (app.pricing_cancel_as_staff = pricing_cancel without the Owner check); cancel at period end, nothing refunded
+  ('admin_plan_cancel', 'staff owner or finance, typed word CANCEL, a reason and fresh second factor; cancel at period end only, never a refund'),
+  -- staff console platform settings (migration 20261231998490): the staff OWNER only, a typed word, a reason and the step-up; platform rows only (no business's balance), one staff-log row each
+  ('admin_terms_required_set', 'owner, typed word TERMS and fresh second factor: the terms gate for a new workspace (platform_flags), never a balance'),
+  ('admin_billing_switch_set', 'owner, typed word BILLING_ENFORCED or LAPSE_ERASURE and fresh second factor: the two billing switches (platform_flags); changing either is the owner''s typed decision'),
+  ('admin_plan_allowance_set', 'owner, typed word ALLOWANCE and fresh second factor: a plan''s call minutes and messages in billing.plan_overrides within the table''s bounds, never a balance'),
+  -- staff console numbers (migration 20261231998510): after VoiceLink released the number (the API calls release_did first), the line is closed, the rent held and never renewed, the purchase released; no refund
+  ('admin_number_release', 'staff owner, last 4 digits, a 20-character reason and fresh second factor; refused for a line used in 14 days unless RELEASE-ACTIVE; stops rent, never a refund'),
   -- staff console number tools (migration 20261231998410): never a VoiceLink call; the purchase state and a proven number's activation (owner READY only with a real answered call), and one number's renewal (owner or finance, STOP/RENEW, fresh code)
   ('admin_number_state_set', 'owner or support with a reason; ready = owner, READY and a real answered call'), ('admin_number_renewal_set', 'owner or finance, typed word and fresh second factor'), ('admin_business_archive', 'owner, typed name and fresh second factor'),
   -- the older billing system: Owner, second factor, AND the operator's switch (off)
@@ -55,7 +63,7 @@ select distinct p.proname::text as fn
   from pg_proc p
  where p.pronamespace = 'public'::regnamespace and p.prosecdef and p.prokind = 'f' and has_function_privilege('authenticated', p.oid, 'execute')
    and (regexp_replace(p.prosrc, '--[^\n]*', '', 'g') ~* '\m(insert\s+into|update|delete\s+from)\s+(pricing\.[a-z_]+|billing\.[a-z_]+|public\.billing_[a-z_]+|public\.tenants\M|public\.phone_numbers\M|public\.platform_flags\M|signup\.[a-z_]+|ops\.(line|number|google|provider)[a-z_]*)'
-        or regexp_replace(p.prosrc, '--[^\n]*', '', 'g') ~* '\m(pricing\.(credit|spend|invoice|order_settle|apply_change|free_start_grant)|app\.(topup_buy|invoice_make|billing_edit|billing_apply|billing_record))\s*\(');
+        or regexp_replace(p.prosrc, '--[^\n]*', '', 'g') ~* '\m(pricing\.(credit|spend|invoice|order_settle|apply_change|free_start_grant)|app\.(topup_buy|invoice_make|billing_edit|billing_apply|billing_record|pricing_cancel_as_staff))\s*\(');
 
 select is((select coalesce(string_agg(m.fn, ', ' order by m.fn), '') from money_functions m where not exists (select 1 from allowed a where a.fn = m.fn)), '',
   'no money or entitlement function a signed-in user can execute is missing from the reviewed list');

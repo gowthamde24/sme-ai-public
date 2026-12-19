@@ -753,6 +753,7 @@
         409
       ],
       "areas": [
+        "admin",
         "telephony"
       ],
       "default_message": "That call is not on this server, or it has already ended.",
@@ -816,6 +817,7 @@
         503
       ],
       "areas": [
+        "admin",
         "telephony"
       ],
       "default_message": "Calls are not available right now.",
@@ -4552,12 +4554,26 @@
     {
       "code": "number_provider_unavailable",
       "statuses": [
-        502
+        502,
+        503
       ],
       "areas": [
+        "admin",
         "phone_numbers"
       ],
-      "default_message": "The phone provider did not answer. Try again in a minute.",
+      "default_message": "VoiceLink is not set up here. Nothing changed.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "number_release_refused",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "admin"
+      ],
+      "default_message": "This number cannot be released here: it is not an attached number of this business, or it had calls in the last 14 days (type RELEASE-ACTIVE to release it anyway). Nothing changed.",
       "wait": false,
       "extras": []
     },
@@ -7347,6 +7363,7 @@
         422
       ],
       "areas": [
+        "admin",
         "agent_runs",
         "assistant",
         "assistant_context",
