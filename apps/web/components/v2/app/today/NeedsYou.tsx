@@ -59,6 +59,8 @@ const KIND: Record<NeedsYouItem["kind"], { kind: string; step: string; tone: str
   indiamart_key_expired: { kind: "today.kind.key", step: "today.step.key", tone: "bg-amber-bg text-amber-text", who: "today.fact.what" },
   // the owner has not turned on two-step sign-in (C1 #1357, target {type: "security"}): "Turn on" opens Settings > Security, "Not now" hides it for 30 days
   two_step_off: { kind: "today.kind.twostep", step: "today.step.twostep", tone: "bg-amber-bg text-amber-text", who: "today.fact.what" },
+  // C1's "your phone assistant has no prices to say" (migration 989000; target {type: "price_list"}): opens the price list
+  phone_needs_prices: { kind: "today.kind.prices", step: "today.step.prices", tone: "bg-amber-bg text-amber-text", who: "today.fact.what" },
   // support asks to look at the account (C1's support-visit-requests, target {type: "support_access"}): "Open" goes to Settings > Privacy > Support visits (Allow for 30 minutes, or Not now)
   support_asks: { kind: "today.kind.support", step: "today.step.support", tone: "bg-amber-bg text-amber-text", who: "today.fact.what" },
   // a customer we already know enquired again (C1 #799): "Open chat", the hot-lead tone; the reason is OUR words in every language
@@ -297,7 +299,7 @@ function ClassicCard({ c, item, ctx }: { c: NeedsCard; item: NeedsYouItem; ctx: 
   const later = item.kind === "two_step_off" && ctx.role === "owner" && ctx.actions?.twoStepLater ? () => void decide(() => ctx.actions!.twoStepLater!(), { safe: true }) : null;
   const enquiryDone = leadId ? () => void decide(() => ctx.actions!.enquiryDone!(leadId), { safe: true }) : null;
   // the heads-up's "customer" is the account itself: said in the person's language (the API sends English)
-  const nm = item.kind === "two_step_off" ? say(words, "today.cust.account") : item.kind === "support_asks" ? say(words, "today.cust.support").replace("{brand}", BRAND_NAME) : customerName(item.customer, words);
+  const nm = item.kind === "two_step_off" ? say(words, "today.cust.account") : item.kind === "phone_needs_prices" ? say(words, "today.cust.phone") : item.kind === "support_asks" ? say(words, "today.cust.support").replace("{brand}", BRAND_NAME) : customerName(item.customer, words);
   const k = item.kind === "outreach_paused" && item.target?.type === "calls" ? CALLS_PAUSED : KIND[item.kind];
   const facts: [string, string][] = [[say(words, k.who), nm]];
   if (item.city) facts.push([say(words, "today.fact.city"), item.city]);

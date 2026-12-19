@@ -109603,6 +109603,28 @@
    "kn": "reviewed"
   }
  },
+ "today.kind.prices": {
+  "en": "Prices",
+  "te": "ధరలు",
+  "hi": "दाम",
+  "kn": "ಬೆಲೆಗಳು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.kind.prices.row": {
+  "en": "Prices",
+  "te": "ధరలు",
+  "hi": "दाम",
+  "kn": "ಬೆಲೆಗಳು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
  "today.kind.twostep.row": {
   "en": "Account safety",
   "te": "అకౌంట్ సేఫ్టీ",
@@ -109619,6 +109641,28 @@
   "te": "ఆన్ చేయండి",
   "hi": "चालू करें",
   "kn": "ಆನ್ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.step.prices": {
+  "en": "Add prices",
+  "te": "ధరలు యాడ్ చేయండి",
+  "hi": "दाम जोड़ें",
+  "kn": "ಬೆಲೆಗಳನ್ನು ಸೇರಿಸಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.step.prices.row": {
+  "en": "Add prices",
+  "te": "ధరలు యాడ్ చేయండి",
+  "hi": "दाम जोड़ें",
+  "kn": "ಬೆಲೆಗಳನ್ನು ಸೇರಿಸಿ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -109658,11 +109702,33 @@
    "kn": "reviewed"
   }
  },
+ "today.cust.phone": {
+  "en": "Phone assistant",
+  "te": "ఫోన్ అసిస్టెంట్",
+  "hi": "फ़ोन असिस्टेंट",
+  "kn": "ಫೋನ್ ಅಸಿಸ್ಟೆಂಟ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
  "today.ns.two_step": {
   "en": "Protect your account: turn on two-step sign-in. Right now only your password protects it.",
   "te": "మీ అకౌంట్‌ని కాపాడుకోండి: టూ-స్టెప్ సైన్-ఇన్ ఆన్ చేయండి. ఇప్పుడు మీ పాస్‌వర్డ్ ఒక్కటే దాన్ని కాపాడుతోంది.",
   "hi": "अपने अकाउंट को सुरक्षित रखिए: टू-स्टेप साइन-इन चालू करें। अभी सिर्फ़ आपका पासवर्ड इसे बचाता है।",
   "kn": "ನಿಮ್ಮ ಅಕೌಂಟ್ ಅನ್ನು ಕಾಪಾಡಿ: ಟು-ಸ್ಟೆಪ್ ಸೈನ್-ಇನ್ ಆನ್ ಮಾಡಿ. ಈಗ ನಿಮ್ಮ ಪಾಸ್‌ವರ್ಡ್ ಮಾತ್ರ ಅದನ್ನು ಕಾಪಾಡುತ್ತಿದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.ns.prices": {
+  "en": "Add your prices so the phone assistant can tell callers what things cost. Until then it says the team will call back.",
+  "te": "ఫోన్ అసిస్టెంట్ కాలర్లకు ధరలు చెప్పాలంటే మీ ధరలు యాడ్ చేయండి. అప్పటివరకు టీమ్ మళ్లీ కాల్ చేస్తుందని చెబుతుంది.",
+  "hi": "अपने दाम जोड़ें ताकि फ़ोन असिस्टेंट कॉल करने वालों को दाम बता सके। तब तक वह कहेगा कि टीम वापस कॉल करेगी।",
+  "kn": "ಫೋನ್ ಅಸಿಸ್ಟೆಂಟ್ ಕಾಲ್ ಮಾಡುವವರಿಗೆ ಬೆಲೆ ಹೇಳಲು ನಿಮ್ಮ ಬೆಲೆಗಳನ್ನು ಸೇರಿಸಿ. ಅಲ್ಲಿಯವರೆಗೆ ಟೀಮ್ ಮತ್ತೆ ಕಾಲ್ ಮಾಡುತ್ತದೆ ಎಂದು ಹೇಳುತ್ತದೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -116416,6 +116482,61 @@
   "te": "ఇంకా ఫోన్ నంబర్ లేదు",
   "hi": "अभी कोई फ़ोन नंबर नहीं है",
   "kn": "ಇನ್ನೂ ಫೋನ್ ನಂಬರ್ ಇಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "jobs.res.answering": {
+  "en": "Answering your calls",
+  "te": "మీ కాల్స్‌కి సమాధానం ఇస్తోంది",
+  "hi": "आपकी कॉल्स का जवाब दे रहा है",
+  "kn": "ನಿಮ್ಮ ಕಾಲ್ಸ್‌ಗೆ ಉತ್ತರ ಕೊಡುತ್ತಿದೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "jobs.res.number_getting_ready": {
+  "en": "Your number is being set up",
+  "te": "మీ నంబర్ సెటప్ అవుతోంది",
+  "hi": "आपका नंबर सेट हो रहा है",
+  "kn": "ನಿಮ್ಮ ನಂಬರ್ ಸೆಟಪ್ ಆಗುತ್ತಿದೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "jobs.res.line_not_switched_on": {
+  "en": "Calls to your number are switched off",
+  "te": "మీ నంబర్‌కి కాల్స్ ఆఫ్‌లో ఉన్నాయి",
+  "hi": "आपके नंबर पर कॉल्स बंद हैं",
+  "kn": "ನಿಮ್ಮ ನಂಬರ್‌ಗೆ ಕಾಲ್ಸ್ ಆಫ್ ಆಗಿವೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "jobs.res.paused_by_owner": {
+  "en": "You paused it",
+  "te": "మీరు ఆపారు",
+  "hi": "आपने इसे रोका है",
+  "kn": "ನೀವು ಇದನ್ನು ನಿಲ್ಲಿಸಿದ್ದೀರಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "jobs.res.paused_by_support": {
+  "en": "Our support paused it",
+  "te": "మా సపోర్ట్ దీన్ని ఆపింది",
+  "hi": "हमारे सपोर्ट ने इसे रोका है",
+  "kn": "ನಮ್ಮ ಸಪೋರ್ಟ್ ಇದನ್ನು ನಿಲ್ಲಿಸಿದೆ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
