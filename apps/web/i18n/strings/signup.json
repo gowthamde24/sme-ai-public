@@ -294,8 +294,8 @@
   "kn": "ನಿಮ್ಮ ಇ-ಮೇಲ್ ಅಡ್ರೆಸ್ ನೋಡಿ ಮತ್ತೆ ಟ್ರೈ ಮಾಡಿ.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "setup.type.textiles": {
@@ -880,8 +880,8 @@
   "kn": "ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಮಾಡುವ ಮೊದಲು ಒಂದೇ ಕೆಲಸ: ನಮ್ಮ ಟರ್ಮ್ಸ್‌ಗೆ ನೀವು ಒಪ್ಪಬೇಕು.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "su.terms": {
@@ -1188,8 +1188,8 @@
   "kn": "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
   "status": {
    "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "signup.password.show": {
@@ -1221,8 +1221,8 @@
   "kn": "{address} ಗೆ ಕಳುಹಿಸಿದ್ದೇವೆ.",
   "status": {
    "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "checkemail.again": {
@@ -1232,8 +1232,8 @@
   "kn": "ಮತ್ತೆ ಕಳುಹಿಸಿ",
   "status": {
    "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "checkemail.again.sent": {
@@ -1243,8 +1243,8 @@
   "kn": "ಮತ್ತೆ ಕಳುಹಿಸಿದ್ದೇವೆ. ಇನ್‌ಬಾಕ್ಸ್ ಮತ್ತು ಸ್ಪ್ಯಾಮ್ ಫೋಲ್ಡರ್ ನೋಡಿ.",
   "status": {
    "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "checkemail.again.wait": {
@@ -1254,8 +1254,8 @@
   "kn": "ಮತ್ತೆ ಕೇಳುವ ಮೊದಲು ಸ್ವಲ್ಪ ಕಾಯಿರಿ.",
   "status": {
    "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "checkemail.again.fail": {
@@ -1265,8 +1265,8 @@
   "kn": "ಈಗ ಕಳುಹಿಸಲು ಆಗಲಿಲ್ಲ. ಕೆಲವು ನಿಮಿಷಗಳ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
   "status": {
    "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "checkemail.different": {
@@ -1276,8 +1276,8 @@
   "kn": "ಬೇರೆ ಈಮೇಲ್ ಬಳಸಿ",
   "status": {
    "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "checkemail.bounced": {
@@ -1287,8 +1287,8 @@
   "kn": "ಆ ವಿಳಾಸಕ್ಕೆ ಈಮೇಲ್ ತಲುಪಿಸಲು ಆಗಲಿಲ್ಲ. ಕಾಗುಣಿತ ಸರಿಯಿದೆಯೇ ನೋಡಿ, ಅಥವಾ ಬೇರೆ ವಿಳಾಸ ಬಳಸಿ.",
   "status": {
    "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "checkemail.body.bounced": {
@@ -1298,8 +1298,8 @@
   "kn": "ಅಕೌಂಟ್ ರಚನೆ ಮುಗಿಸಲು ನಿಮಗೆ ಒಂದು ಲಿಂಕ್ ಕಳುಹಿಸಲು ಪ್ರಯತ್ನಿಸಿದೆವು.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "checkemail.delayed": {
@@ -1309,8 +1309,8 @@
   "kn": "ಈಮೇಲ್ ಬರಲು ಸಾಮಾನ್ಯಕ್ಕಿಂತ ಹೆಚ್ಚು ಸಮಯ ಹಿಡಿಯುತ್ತಿದೆ. ಮತ್ತೆ ಕೇಳಬಹುದು.",
   "status": {
    "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "setup.sub.one": {
@@ -1353,8 +1353,8 @@
   "kn": "ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಏನು ಮಾಡುತ್ತದೆ?",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "setup.q.hint": {
@@ -1364,8 +1364,8 @@
   "kn": "ನಿಮ್ಮ ಭಾಷೆಯಲ್ಲಿ ಎರಡು ಮೂರು ಪದಗಳು ಸಾಕು. ಟೈಪ್ ಅನ್ನು ನಾವೇ ಆರಿಸುತ್ತೇವೆ.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "setup.q.picked": {
@@ -1375,8 +1375,8 @@
   "kn": "ನಾವು ಆರಿಸಿದ್ದು: {name}",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "setup.q.picks": {
@@ -1386,8 +1386,8 @@
   "kn": "ಅಥವಾ ಒಂದನ್ನು ಆರಿಸಿ",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "setup.q.more": {
@@ -1397,8 +1397,8 @@
   "kn": "ಇನ್ನಷ್ಟು ಟೈಪ್ಸ್",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "setup.q.fewer": {
@@ -1408,8 +1408,8 @@
   "kn": "ಲಿಸ್ಟ್ ಮರೆಮಾಡಿ",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "signup.err.check": {
@@ -1419,8 +1419,8 @@
   "kn": "ನೀವು ಮನುಷ್ಯರೇ ಎಂಬ ಚೆಕ್ ಆಗಲಿಲ್ಲ. ಪೇಜ್ ರೀಲೋಡ್ ಮಾಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ ಗೂಗಲ್ ಜೊತೆ ಮುಂದುವರಿಯಿರಿ.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "checkemail.again.check": {
@@ -1430,8 +1430,8 @@
   "kn": "ನೀವು ಮನುಷ್ಯರೇ ಎಂಬ ಚೆಕ್ ಆಗಲಿಲ್ಲ. ಪೇಜ್ ರೀಲೋಡ್ ಮಾಡಿ ಮತ್ತೆ ಒತ್ತಿ.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "signup.ads": {
@@ -1441,8 +1441,8 @@
   "kn": "ನಾನು ಸೈನ್ ಅಪ್ ಮಾಡಿದೆ ಎಂದು ಮೆಟಾಗೆ ತಿಳಿಸಿ (ಐಚ್ಛಿಕ). ನಮ್ಮ ಜಾಹೀರಾತುಗಳನ್ನು ಅಳೆಯಲು ಮೆಟಾ ಇದನ್ನು ಬಳಸುತ್ತದೆ. ಸೈನ್ ಅಪ್‌ಗೆ ಇದು ಬೇಕಿಲ್ಲ.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "setup.free": {
@@ -1452,8 +1452,8 @@
   "kn": "ನಿಮ್ಮ ಫ್ರೀ ಸ್ಟಾರ್ಟ್: {amount} ಕ್ರೆಡಿಟ್, ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಕ್ರಿಯೇಟ್ ಆದಾಗ ಸೇರುತ್ತದೆ.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "setup.made": {
@@ -1463,8 +1463,8 @@
   "kn": "ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ರೆಡಿ.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "su.claim.closed": {
@@ -1474,8 +1474,8 @@
   "kn": "ಫ್ರೀ ಸ್ಟಾರ್ಟ್ ಈಗ ಓಪನ್ ಆಗಿಲ್ಲ.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "su.claim.email_unconfirmed": {
@@ -1485,8 +1485,8 @@
   "kn": "ಮೊದಲು ನಿಮ್ಮ ಇ-ಮೇಲ್ ಕನ್ಫರ್ಮ್ ಮಾಡಿ.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "su.claim.email_blocked": {
@@ -1496,8 +1496,8 @@
   "kn": "ಈ ರೀತಿಯ ಇ-ಮೇಲ್‌ಗೆ ಫ್ರೀ ಸ್ಟಾರ್ಟ್ ಸಿಗುವುದಿಲ್ಲ. ನಿಮ್ಮ ಸ್ವಂತ ಇ-ಮೇಲ್‌ನಿಂದ ಸೈನ್ ಅಪ್ ಮಾಡಿ.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "su.claim.phone_not_verified": {
@@ -1507,8 +1507,8 @@
   "kn": "ಮೊದಲು ನಿಮ್ಮ ಫೋನ್ ನಂಬರ್ ವೆರಿಫೈ ಮಾಡಿ.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "su.claim.consent_missing": {
@@ -1518,8 +1518,8 @@
   "kn": "ಮೊದಲು ಟರ್ಮ್ಸ್, ಪ್ರೈವಸಿ ನೋಟಿಸ್ ಮತ್ತು ಅಕ್ಸೆಪ್ಟಬಲ್ ಯೂಸ್ ಪಾಲಿಸಿಗೆ ಒಪ್ಪಿಗೆ ಕೊಡಿ.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "su.claim.email_used": {
@@ -1529,8 +1529,8 @@
   "kn": "ಈ ಇ-ಮೇಲ್‌ಗೆ ಈಗಾಗಲೇ ಫ್ರೀ ಸ್ಟಾರ್ಟ್ ಸಿಕ್ಕಿದೆ.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "su.claim.daily_cap": {
@@ -1540,8 +1540,8 @@
   "kn": "ಇಂದಿನ ಫ್ರೀ ಸ್ಟಾರ್ಟ್ಸ್ ಮುಗಿದಿವೆ. ನಾಳೆ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ ಕ್ರೆಡಿಟ್ಸ್ ಸೇರಿಸಿ.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "su.claim.rate": {
@@ -1551,8 +1551,8 @@
   "kn": "ಈಗಷ್ಟೇ ತುಂಬಾ ಸಲ ಪ್ರಯತ್ನಿಸಿದ್ದೀರಿ. ಸ್ವಲ್ಪ ಹೊತ್ತಿನ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "su.claim.already_granted": {
@@ -1562,8 +1562,8 @@
   "kn": "ಈ ಬಿಸಿನೆಸ್‌ಗೆ ಈಗಾಗಲೇ ಫ್ರೀ ಸ್ಟಾರ್ಟ್ ಸಿಕ್ಕಿದೆ.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "su.claim.phone_used": {
@@ -1573,8 +1573,8 @@
   "kn": "ಈ ಫೋನ್ ನಂಬರ್‌ಗೆ ಈಗಾಗಲೇ ಫ್ರೀ ಸ್ಟಾರ್ಟ್ ಸಿಕ್ಕಿದೆ.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  }
 }
