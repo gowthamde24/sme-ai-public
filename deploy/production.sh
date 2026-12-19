@@ -142,6 +142,9 @@ if $do_api; then
     : "${PROD_SCHEDULER_EMAIL:?set PROD_SCHEDULER_EMAIL (the scheduler account of the production project)}"
     PRIVACY_VERSION="${PRIVACY_VERSION:-2026-12-14}"   # the text of this release (2 Dec 2026: the notice describes incoming calls and the caller's number kept for a call-back; owner YES 5 Dec 2026; before it 30 Nov: refund and acceptable-use pages, the AI mention in the opening line); a new version string comes with the owner's approval and the same string is declared in deploy/settings/production/api.env
     # TELEPHONY: `live` is the owner's written go-live (docs-private/runbooks/customer-zero-go-live-checklist.md): the declared file may only say it when PROD_LIVE_OK=yes, and the deploy names the change (ALLOW_FLAG_CHANGE=TELEPHONY_MODE).
+    # REAL OUTBOUND (19 Dec 2026, owner's RC-OUT1): the declared file may say OUTBOUND_REAL=true (and OUTREACH_DIAL_ROUTE=true) only when PROD_OUTBOUND_OK=yes, the owner's typed line for
+    # real outbound calls; a routine code release can never turn real outbound on by accident.
+    if grep -qE '^(OUTBOUND_REAL|OUTREACH_DIAL_ROUTE)=true' "$API_SETTINGS_DIR/api.env" && [ "${PROD_OUTBOUND_OK:-}" != yes ]; then echo "REFUSED: $API_SETTINGS_DIR/api.env turns on real outbound calls (OUTBOUND_REAL / OUTREACH_DIAL_ROUTE): that needs PROD_OUTBOUND_OK=yes (the owner's typed line RC-OUT1)"; exit 1; fi
     if grep -q '^TELEPHONY_MODE=live' "$API_SETTINGS_DIR/api.env" && [ "${PROD_LIVE_OK:-}" != yes ]; then echo "REFUSED: $API_SETTINGS_DIR/api.env says TELEPHONY_MODE=live: that needs PROD_LIVE_OK=yes (the owner's written go-live)" >&2; exit 2; fi
   fi
   export PRIVACY_VERSION
@@ -173,6 +176,14 @@ if $do_worker; then
   # the slice's worker sends the "new entry" e-mail and does the 12-month purge: the resend key only (no speech key, no dialer)
   if [ "$slice" = waitlist ]; then W_ENV="BILLING_EMAIL_SENDER=resend,MAIL_FROM=noreply@${PROD_MAIL_DOMAIN},MAIL_REPLY_TO=support@${PROD_MAIL_DOMAIN},OUTREACH_DIALER="; W_SECRETS="RESEND_API_KEY=sme-resend-api-key:latest"
   else W_ENV="BILLING_EMAIL_SENDER=resend,MAIL_FROM=noreply@${PROD_MAIL_DOMAIN},MAIL_REPLY_TO=support@${PROD_MAIL_DOMAIN},SPEECH_PROVIDER=sarvam,OUTREACH_DIALER=,TELEPHONY_MAX_CALL_S=${TELEPHONY_MAX_CALL_S:-300},EMPLOYEES=true,RECEIPT_EMAIL=true,PUBLIC_WEB_BASE_URL=${PROD_WEB_ORIGIN},SIGNUP_BOUNCES=true"; W_SECRETS="RESEND_API_KEY=sme-resend-api-key:latest,SARVAM_API_KEY=sme-sarvam-api-key:latest"; fi
+  # REAL OUTBOUND (19 Dec 2026, owner's RC-OUT1): PROD_WORKER_OUTREACH=1 makes the worker ask the API to place each speed-to-lead call (OUTREACH_DIALER=voicelink; the API runs the same
+  # gate as every call and answers only with OUTREACH_DIAL_ROUTE=true). At most PROD_OUTREACH_CALLS_PER_RUN (default 5) calls are STARTED per worker pass. Off: OUTREACH_DIALER stays empty.
+  # It needs PROD_OUTBOUND_OK=yes too, the same word the API side needs.
+  if [ "$slice" != waitlist ] && [ "${PROD_WORKER_OUTREACH:-0}" = 1 ]; then
+    [ "${PROD_OUTBOUND_OK:-}" = yes ] || { echo "REFUSED: PROD_WORKER_OUTREACH=1 starts real outbound calls: that needs PROD_OUTBOUND_OK=yes (the owner's typed line RC-OUT1)"; exit 1; }
+    case "${PROD_OUTREACH_CALLS_PER_RUN:-5}" in ''|*[!0-9]*) echo "STOP: PROD_OUTREACH_CALLS_PER_RUN is a whole number"; exit 1 ;; esac
+    W_ENV="${W_ENV/OUTREACH_DIALER=,/OUTREACH_DIALER=voicelink,},OUTREACH_API_URL=$API_URL,OUTREACH_CALLS_PER_RUN=${PROD_OUTREACH_CALLS_PER_RUN:-5}"
+  fi
   # WhatsApp in production (prod-bringup-runbook.md, section 5): OFF unless PROD_WHATSAPP=1 (the owner's production Meta app and the three WhatsApp secrets exist). Then the worker sends through the WhatsApp adapter, FENCED by WHATSAPP_ALLOWED_RECIPIENTS when one is typed (unset = NO fence, empty = nothing is sent: app/whatsapp/adapter.py allow_list); the sending itself is the database switch app.operator_set_outbox(true), not a setting.
   # The three worker features below are separate explicit switches, as on staging: PROD_WORKER_AUTO_REPLY, PROD_WORKER_TOKEN_EXPIRY, PROD_WORKER_TEMPLATE_SYNC (each =1).
   OUTBOX_FOR_WORKER=fake
