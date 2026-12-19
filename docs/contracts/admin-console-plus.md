@@ -58,3 +58,15 @@ No call audio, no message text and no customer phone number is ever in these ans
 
 ## The authenticator code is asked at sign-in only (14 Dec 2026, migration 20261231998055)
 The owner's decision: the second factor is asked when staff sign in (aal2) and nothing more per action. `admin.second_confirm()`, which every staff function called to ask for a code entered in the last five minutes, reads one setting, `admin.step_up_settings.required`, **false** by default: it then does nothing. KEPT on every action: the staff row and role, the aal2 session, the 30-minute idle end, the typed confirmation word on irreversible or public-facing actions (archive, take back credits, LAUNCH, Close sign-ups), the reason, and the audit row. The API's `SM948` ("enter your second factor again") therefore does not occur while the setting is false; the mapping and the screens may stay. To bring the old behaviour back with no deploy: `select app.operator_set_staff_step_up(true);`. Nothing is dropped; the table, the function and the error code stay.
+
+## Stop and revoke (staff console P1 PR-7, 19 Dec 2026, migration 20261231998460; `ADMIN_ACTIONS`)
+Each takes the one body, writes one staff-log row **the shop sees** in its activity (`call_hangup`, `key_revoke`, `calendar_revoke`, `sessions_end`) and refuses another business's record (`404 not_found`).
+
+| Route | Who | Confirm | Answer |
+|---|---|---|---|
+| `POST /businesses/{t}/calls/{call_id}/hang-up` | owner, support | none | `202 {status: "ending"}`; `409 call_not_here` when the call is not live, is still ringing, or the instance that holds it did not end it within about 2.5 s; `503 calls_unavailable` |
+| `POST /businesses/{t}/developer/keys/{key_id}/revoke` | owner | `REVOKE` (fresh code) | the key as the shop's key list shows it (`revoked_at` set); `409 already` when it was revoked |
+| `POST /businesses/{t}/calendar-feed/{user_id}/revoke` | owner | `REVOKE` | `{user_id, active: false, revoked}`; `409 already` when that person has no active link |
+| `POST /businesses/{t}/people/{user_id}/sign-out` | owner, support | none | `{user_id, sessions_ended}`; a member of that business only, never a staff login (`409 not_allowed_target`); the two-step sign-in stays |
+
+Hang-up never whispers and never takes over. A call whose line this API process holds is ended here (after the log row); otherwise the instance that holds it is asked through the database (a hang-up command made by the staff member). Our own outgoing call that is still ringing is **not** cancelled by staff (the shop's route cancels it at the provider with the shop's own access): `409 call_not_here`. Signing out deletes the person's sign-in sessions, so they cannot refresh; an access token already issued stays valid until it expires (at most one hour).
