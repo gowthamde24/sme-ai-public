@@ -10,7 +10,7 @@ export const CHANNELS = ["call", "whatsapp", "both"] as const;
 export type Channel = (typeof CHANNELS)[number];
 export const BATCH_STATUSES = ["planned", "running", "paused", "done", "cancelled"] as const;
 export type BatchStatus = (typeof BATCH_STATUSES)[number];
-export const PAUSE_REASONS = ["owner", "cap_calls", "cap_minutes", "billing"] as const;
+export const PAUSE_REASONS = ["owner", "cap_calls", "cap_minutes", "billing", "staff"] as const;
 export type PauseReason = (typeof PAUSE_REASONS)[number];
 /**
  * Call first (owner decision 5 Nov 2026, docs/decisions/call-first-auto-send.md): a standing rule CALLS a new lead; WhatsApp-first rules are refused by the API and the database. A rule's channel is a call, or "both" = a call, and

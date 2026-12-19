@@ -641,6 +641,12 @@ def test_pause_stops_every_rule_that_is_on_and_resume_turns_on_only_what_the_own
     assert w.get("speed_to_lead").json()["status"] == "waiting"   # not all on: the job says so
 
 
+def test_resume_also_turns_on_a_rule_stack19_support_paused() -> None:
+    w = World(outreach=Outreach(rule(1, active=False, reason="staff")))   # staff pause only; the shop resumes it (staff console PR-6)
+    assert w.post("speed_to_lead", "resume").status_code == 200
+    assert w.outreach.calls == [("rule_state", (str(uuid.UUID(int=0x501)), "resume"))]
+
+
 def test_resume_never_creates_an_approval() -> None:
     w = World(outreach=Outreach())
     r = w.patch("speed_to_lead", {"enabled": True})
