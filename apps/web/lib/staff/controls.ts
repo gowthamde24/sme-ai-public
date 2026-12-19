@@ -103,7 +103,12 @@ export type ControlRequest =
   | { kind: "sessions_end"; tenantId: string; userId: string }
   | { kind: "calendar_revoke"; tenantId: string; userId: string }
   /** revoke one of the business's API keys (C1's PR-7): the staff Owner, REVOKE */
-  | { kind: "key_revoke"; tenantId: string; keyId: string };
+  | { kind: "key_revoke"; tenantId: string; keyId: string }
+  /** P1 "account requests" (C1's PR-8, docs/contracts/admin-console-plus.md), each on the shop owner's own request and seen in the shop's activity: the plan stops at the end of the paid period (owner or finance, CANCEL; the payment provider is told as when the owner cancels; no refund), a deletion request is cancelled (owner; the business's name for a workspace request, CANCEL-DELETION for a member's own account), a member is removed (owner; their masked e-mail), the ownership moves after a verified dispute (owner; the business's name AND OWNER, a reason of 20 characters naming the verification) */
+  | { kind: "plan_cancel"; tenantId: string }
+  | { kind: "deletion_cancel"; tenantId: string; requestId: string }
+  | { kind: "member_remove"; tenantId: string; userId: string }
+  | { kind: "owner_change"; tenantId: string; newOwner: string; oldOwner: string; removeOld: boolean; confirmWord: string };
 
 /** What an action gives back for the page: the new controls, or nothing (the page re-reads). */
 export type ControlDone = { controls: Controls | null };
@@ -183,6 +188,19 @@ export async function apiControl(token: string, r: ControlRequest, reason: Reaso
     case "key_revoke":
       await post(token, `${b(r.tenantId)}/developer/keys/${enc(r.keyId)}/revoke`, body(reason));
       return { controls: null };
+    case "plan_cancel":
+      await post(token, `${b(r.tenantId)}/plan/cancel`, body(reason));
+      return { controls: null };
+    case "deletion_cancel":
+      await post(token, `${b(r.tenantId)}/deletion/${enc(r.requestId)}/cancel`, body(reason));
+      return { controls: null };
+    case "member_remove":
+      await post(token, `${b(r.tenantId)}/people/${enc(r.userId)}/remove`, body(reason));
+      return { controls: null };
+    case "owner_change":
+      // two confirmations of their own (C1's OwnerChangeIn): the business's name and the word OWNER
+      await post(token, `${b(r.tenantId)}/owner`, JSON.stringify({ reason_code: reason.code, reason_text: reason.text, new_owner: r.newOwner, old_owner: r.oldOwner, remove_old: r.removeOld, confirm_name: reason.confirm ?? "", confirm_word: r.confirmWord }));
+      return { controls: null };
   }
 }
 
@@ -222,10 +240,10 @@ export function sampleControl(r: ControlRequest, reason: Reason, role: string, b
   const refuse = (status: number, code: string): never => {
     throw new ApiRequestError(status, code, code);
   };
-  if (r.kind !== "early_status" && reason.text.trim().length < (r.kind === "archive" ? 20 : 3)) refuse(422, "reason_required");
+  if (r.kind !== "early_status" && reason.text.trim().length < (r.kind === "archive" || r.kind === "owner_change" ? 20 : 3)) refuse(422, "reason_required");
   // owner and support: a status, the number set-up moves, the verification reset and a do-not-call add (C1's #1576); owner and finance: a renewal; everything else the owner alone (the database's own roles)
   const supportToo = r.kind === "early_status" || r.kind === "kyc_reset" || r.kind === "dnc_add" || r.kind === "call_hangup" || r.kind === "sessions_end" || (r.kind === "number_state" && r.state !== "ready");
-  const financeToo = r.kind === "number_renewal";
+  const financeToo = r.kind === "number_renewal" || r.kind === "plan_cancel";
   if (role === "viewer" || (role === "finance" && !financeToo) || (role === "support" && !supportToo)) refuse(403, "forbidden");
   const name = "tenantId" in r ? businessName(r.tenantId) : null;
   const need = (word: string) => (reason.confirm === word ? undefined : refuse(422, "confirm_mismatch"));
@@ -240,6 +258,12 @@ export function sampleControl(r: ControlRequest, reason: Reason, role: string, b
   if (r.kind === "number_renewal") need(r.renew ? "RENEW" : "STOP");
   if (r.kind === "dnc_add") need("DO-NOT-CALL");
   if (r.kind === "calendar_revoke" || r.kind === "key_revoke") need("REVOKE");
+  if (r.kind === "plan_cancel") need("CANCEL");
+  if (r.kind === "owner_change") {
+    need(name ?? "");
+    if (r.confirmWord !== "OWNER") refuse(422, "confirm_mismatch");
+    if (r.newOwner === r.oldOwner) refuse(422, "validation_error");
+  }
   if (r.kind === "dnc_add" && !DNC_PHONE.test(r.phone)) refuse(422, "phone_invalid");
   if (r.kind === "real_data" && r.on && (!r.refs || !Object.values(r.refs).every((v) => REF.test(v)))) refuse(422, "validation_error");
   if (!("tenantId" in r)) return { controls: null };

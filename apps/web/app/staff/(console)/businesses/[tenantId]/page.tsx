@@ -84,7 +84,7 @@ export default async function SupportViewPage({ params, searchParams }: PageProp
       {staffRole ? <DncAddCard tenantId={tenantId} /> : null}
       {/* API keys and calendar links (C1's PR-7; owner and support see, the Owner revokes); a server without the read (404) shows nothing */}
       {accessItems ? (accessItems.ok ? <AccessItemsCard items={accessItems.data} tenantId={tenantId} owner={role === "owner"} /> : accessItems.failure === "not_found" ? null : <MissingCard got={accessItems} title={CTL.accessTitle} />) : null}
-      {controls?.ok ? <BusinessControls c={controls.data} owner={role === "owner"} support={role === "support"} /> : controls && !controls.ok && controls.failure === "not_found" ? <p className="sc-note" data-part="controls-off">{CTL.notOnTitle}.</p> : null}
+      {controls?.ok ? <BusinessControls c={controls.data} owner={role === "owner"} support={role === "support"} finance={role === "finance"} /> : controls && !controls.ok && controls.failure === "not_found" ? <p className="sc-note" data-part="controls-off">{CTL.notOnTitle}.</p> : null}
     </>
   );
 }

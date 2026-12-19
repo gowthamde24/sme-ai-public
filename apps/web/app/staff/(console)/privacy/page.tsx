@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { ControlButton } from "@/components/v2/app/staff/ControlButton";
 import { MissingCard } from "@/components/v2/app/staff/MissingCard";
 import { InlineScreen } from "@/components/v2/app/staff/PlainScreens";
 import { WaitlistRemove } from "@/components/v2/app/staff/PrivacyForms";
 import { Topbar } from "@/components/v2/app/staff/Topbar";
+import { CTL } from "@/lib/staff/control-words";
 import { shortDate } from "@/lib/staff/format";
 import { loadStaff } from "@/lib/staff/load";
 import { GRIEVANCE_FILTERS, type GrievanceFilter, type PrivacyQueue, canRemoveFromWaitlist, canSeePrivacy, readGrievances, readPrivacyQueue } from "@/lib/staff/privacy";
@@ -14,7 +16,7 @@ import { PRIV, daysText, daysTone, isOpen } from "@/lib/staff/privacy-words";
 export const metadata: Metadata = { title: "Privacy · Staff console · Stack19", robots: { index: false, follow: false, nocache: true } };
 export const dynamic = "force-dynamic";
 
-function Queue({ q }: { q: PrivacyQueue }) {
+function Queue({ q, owner }: { q: PrivacyQueue; /** the staff Owner: "Cancel deletion" on the owner's written request (C1's PR-8) */ owner: boolean }) {
   const counts = Object.entries(q.counts).filter(([k]) => PRIV.counts[k]);
   return (
     <section className="sc-card sc-pad" aria-label={PRIV.queueTitle} data-part="privacy-queue">
@@ -30,6 +32,8 @@ function Queue({ q }: { q: PrivacyQueue }) {
             <li key={d.id}>
               <div><b>{PRIV.deletionKind[d.kind]}{d.businessName ? ` · ${d.businessName}` : ""}</b><small className="sc-mut">Asked {shortDate(d.requestedAt)}{d.blockedReason ? ` · blocked: ${PRIV.blocked[d.blockedReason] ?? d.blockedReason}` : ""}</small></div>
               <span className={`sc-pill ${d.status === "blocked" ? "warn" : ""}`}>{d.status === "blocked" ? PRIV.deletionStatus.blocked : PRIV.runsIn(d.daysLeft)}</span>
+              {/* the API needs the business (C1's PR-8): a workspace request is confirmed with its name, a member's own account request with CANCEL-DELETION */}
+              {owner && d.tenantId && (d.kind === "account" || d.businessName) ? <ControlButton label={CTL.deletionCancel} title={CTL.deletionCancel} intro={CTL.deletionCancelIntro} request={{ kind: "deletion_cancel", tenantId: d.tenantId, requestId: d.id }} confirm={d.kind === "workspace" ? d.businessName : "CANCEL-DELETION"} part="deletion-cancel" /> : null}
             </li>
           ))}
         </ul>
@@ -114,7 +118,7 @@ export default async function PrivacyPage({ searchParams }: PageProps<"/staff/pr
             {list.data.nextCursor ? <p><Link className="sc-back" href={href({ ...(filter === "open" ? {} : { status: filter }), cursor: list.data.nextCursor })}>{PRIV.older} →</Link></p> : null}
           </section>
         )}
-        {queue.ok ? <Queue q={queue.data} /> : <MissingCard got={queue} title={PRIV.queueTitle} />}
+        {queue.ok ? <Queue q={queue.data} owner={role === "owner"} /> : <MissingCard got={queue} title={PRIV.queueTitle} />}
         {canRemoveFromWaitlist(role) ? (
           <section className="sc-card sc-pad" aria-label={PRIV.wlTitle} data-part="waitlist">
             <h2 className="sc-h2">{PRIV.wlTitle}</h2>

@@ -19,7 +19,7 @@ const numOrNull = (v: string): number | null | "bad" => {
   return /^\d{1,7}$/.test(t) ? Number(t) : "bad";
 };
 
-export function ControlDialog({ title, intro, request, confirm, fields = null, limitsNow, capNow, reasoned = true, minWords = 3, danger, onClose }: ControlButtonProps & { onClose: () => void }) {
+export function ControlDialog({ title, intro, request, confirm, fields = null, limitsNow, capNow, candidates = [], reasoned = true, minWords = 3, danger, onClose }: ControlButtonProps & { onClose: () => void }) {
   const id = useId();
   const router = useRouter();
   const [code, setCode] = useState("");
@@ -30,6 +30,7 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
   const [invite, setInvite] = useState({ email: "", name: "", role: "support" as string });
   const [cap, setCap] = useState(capNow?.toString() ?? "");
   const [phone, setPhone] = useState("");
+  const [owner, setOwner] = useState({ newOwner: "", removeOld: false, word: "" });
   const [step, setStep] = useState<"form" | "done">("form");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -70,6 +71,11 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
       if (!DNC_PHONE.test(phone.trim())) return CTL.phoneHint;
       return { ...request, phone: phone.trim() };
     }
+    if (fields === "owner") {
+      if (!candidates.some((c) => c.id === owner.newOwner)) return CTL.fail.invalid!;
+      if (owner.word !== "OWNER") return CTL.fail.confirm_mismatch!;
+      return { ...request, newOwner: owner.newOwner, removeOld: owner.removeOld, confirmWord: owner.word };
+    }
     if (fields === "invite") {
       if (!/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(invite.email.trim()) || invite.name.trim() === "") return CTL.fail.invalid!;
       return { ...request, email: invite.email.trim(), name: invite.name.trim(), role: invite.role };
@@ -80,7 +86,7 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
   async function send(): Promise<void> {
     const r = build();
     if (typeof r === "string") return void setError(r);
-    if (reasoned && (!REASONS.some((x) => x.code === code) || note.trim().length < minWords)) return void setError(minWords > 3 ? CTL.archiveHint : CTL.fail.reason_required!);
+    if (reasoned && (!REASONS.some((x) => x.code === code) || note.trim().length < minWords)) return void setError(fields === "owner" ? CTL.ownerHint : minWords > 3 ? CTL.archiveHint : CTL.fail.reason_required!);
     if (confirm && typed !== confirm) return void setError(CTL.fail.confirm_mismatch!);
     setError(null);
     const out = await controlAction(r, reasoned ? code : "", reasoned ? note.trim() : "", confirm ? typed : null);
@@ -142,6 +148,21 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
                 <p className="sc-hint">{CTL.phoneHint}</p>
               </>
             ) : null}
+            {fields === "owner" ? (
+              <>
+                <label className="sc-field">
+                  {CTL.ownerNew}
+                  <select className="sc-input" value={owner.newOwner} onChange={(e) => { setOwner((o) => ({ ...o, newOwner: e.target.value })); setError(null); }} data-part="owner-new">
+                    <option value="">—</option>
+                    {candidates.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+                  </select>
+                </label>
+                <label className="sc-radio">
+                  <input type="checkbox" checked={owner.removeOld} onChange={(e) => setOwner((o) => ({ ...o, removeOld: e.target.checked }))} data-part="owner-remove-old" />
+                  <span>{CTL.ownerRemoveOld}</span>
+                </label>
+              </>
+            ) : null}
             {fields === "invite" ? (
               <>
                 <label className="sc-field">{CTL.inviteName}<input className="sc-input" autoComplete="off" value={invite.name} onChange={edit(setInvite, "name")} /></label>
@@ -169,7 +190,7 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
                   {CTL.reasonWords}
                   <textarea value={note} maxLength={NOTE_MAX} onChange={(e) => { setNote(e.target.value); setError(null); }} />
                 </label>
-                {minWords > 3 ? <p className="sc-hint">{CTL.archiveHint}</p> : null}
+                {minWords > 3 ? <p className="sc-hint">{fields === "owner" ? CTL.ownerHint : CTL.archiveHint}</p> : null}
                 {/* a business's own action: the shop reads the reason (a platform switch belongs to no business, so it says nothing) */}
                 {"tenantId" in request ? <p className="sc-hint" data-part="reason-shown">{TEXT.reasonShown}</p> : null}
               </>
@@ -178,6 +199,12 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
               <label className="sc-field">
                 {CTL.typeToConfirm(confirm)}
                 <input className="sc-input" autoComplete="off" spellCheck={false} value={typed} onChange={(e) => { setTyped(e.target.value); setError(null); }} data-part="confirm" />
+              </label>
+            ) : null}
+            {fields === "owner" ? (
+              <label className="sc-field">
+                {CTL.ownerWord}
+                <input className="sc-input" autoComplete="off" spellCheck={false} value={owner.word} onChange={(e) => { setOwner((o) => ({ ...o, word: e.target.value })); setError(null); }} data-part="owner-word" />
               </label>
             ) : null}
             {error ? <p role="alert" className="sc-err">{error}</p> : null}
