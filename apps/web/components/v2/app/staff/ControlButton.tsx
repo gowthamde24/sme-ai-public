@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useState } from "react";
 
+import type { ProfileNow } from "@/lib/staff/billing-details";
 import type { Limits } from "@/lib/staff/controls";
 
 // the dialog is its own chunk, loaded on the first press (control-dialog.tsx)
@@ -19,6 +20,8 @@ export type ControlButtonProps = {
   confirm?: string | null;
   fields?: Fields;
   limitsNow?: Limits;
+  /** fields "profile": the GSTIN and billing details as the business has them now (C1's #1620): the boxes start from them, and only a change is sent; null = not read, the boxes start empty */
+  profileNow?: ProfileNow | null;
   /** fields "owner": the members who may become the owner (C1's PR-8: already a member, not an owner) */
   candidates?: { id: string; label: string }[];
   /** fields "allowance": the plan's included minutes now (prefilled; messages are typed) */

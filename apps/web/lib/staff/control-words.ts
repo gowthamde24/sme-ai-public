@@ -125,7 +125,7 @@ export const CTL = {
   deletionCancelIntro: "Only when the business's owner asked us in writing. The deletion does not happen; the request is closed as cancelled by our team. The business sees it in its activity.",
   // correct the profile (C1's PR-9)
   profileFix: "Correct business details",
-  profileIntro: "Only what the business's owner asked us to correct. Leave a box empty to keep what is there now. The business's own checks apply, and its activity names the fields you corrected (never the values).",
+  profileIntro: "Only what the business's owner asked us to correct. The GSTIN and billing boxes show what the business has now; change only what is wrong (a box left as it was, or emptied, keeps what is there). The business's own checks apply, and its activity names the fields you corrected (never the values).",
   profileName: "Business name",
   profileTown: "Town",
   profileGstin: "GSTIN (15 characters)",
@@ -135,7 +135,7 @@ export const CTL = {
   billCity: "City",
   billState: "GST state code (2 digits, e.g. 36 for Telangana)",
   billPin: "PIN code",
-  profileHint: "Fill at least one box. A GSTIN has 15 characters; billing needs all five parts, a 2-digit state code and a 6-digit PIN.",
+  profileHint: "Change at least one box. A GSTIN has 15 characters; billing needs all five parts, a 2-digit state code and a 6-digit PIN.",
   // release one number (C1's PR-12)
   waitingTitle: "Waiting for mobile numbers",
   waitingNote: "Businesses that asked to be told when mobile numbers are for sale again. When VoiceLink has them, tell each one here.",
