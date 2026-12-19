@@ -91,6 +91,12 @@ export async function checkRequest(r: unknown): Promise<ControlRequest | null> {
       const patch = checkPatch(x.patch);
       return id(x.tenantId) && patch ? { kind: x.kind, tenantId: x.tenantId, patch } : null;
     }
+    case "terms_gate":
+      return typeof x.enabled === "boolean" ? { kind: x.kind, enabled: x.enabled } : null;
+    case "billing_switch":
+      return (x.key === "billing_enforced" || x.key === "lapse_erasure") && typeof x.enabled === "boolean" ? { kind: x.kind, key: x.key, enabled: x.enabled } : null;
+    case "plan_allowance":
+      return typeof x.plan === "string" && /^[a-z][a-z0-9_]{1,40}$/.test(x.plan) && limit(x.callMinutes, 100_000) && x.callMinutes !== null && limit(x.messages, 1_000_000) && x.messages !== null ? { kind: x.kind, plan: x.plan, callMinutes: x.callMinutes, messages: x.messages } : null;
     default:
       return null;
   }

@@ -121,7 +121,11 @@ export type ControlRequest =
   /** pause what floods (C1's PR-6): owner or support, a reason; staff only pause, the shop switches it back on */
   | { kind: "staff_pause"; tenantId: string; what: PauseKind; id: string }
   /** correct the business's name, town, GSTIN or billing details on the owner's request (C1's PR-9): owner or support, a reason; the shop's activity names the fields, never the values */
-  | { kind: "profile_fix"; tenantId: string; patch: ProfilePatch };
+  | { kind: "profile_fix"; tenantId: string; patch: ProfilePatch }
+  /** the platform settings that were SQL in the terminal (C1's PR-10): the staff Owner, a reason, a typed word. The two billing switches are tools only: changing either is the owner's own typed decision */
+  | { kind: "terms_gate"; enabled: boolean }
+  | { kind: "billing_switch"; key: "billing_enforced" | "lapse_erasure"; enabled: boolean }
+  | { kind: "plan_allowance"; plan: string; callMinutes: number; messages: number };
 
 /** The patch as the API takes it, or null: at least one part, each within C1's limits; billing is all five, each filled. */
 export function checkPatch(v: unknown): ProfilePatch | null {
@@ -239,6 +243,15 @@ export async function apiControl(token: string, r: ControlRequest, reason: Reaso
     case "profile_fix":
       await post(token, `${b(r.tenantId)}/profile`, body(reason, r.patch));
       return { controls: null };
+    case "terms_gate":
+      await post(token, "/v1/admin/settings/terms", body(reason, { enabled: r.enabled }));
+      return { controls: null };
+    case "billing_switch":
+      await post(token, "/v1/admin/settings/billing-switch", body(reason, { key: r.key, enabled: r.enabled }));
+      return { controls: null };
+    case "plan_allowance":
+      await post(token, "/v1/admin/settings/plan-allowance", body(reason, { plan: r.plan, call_minutes: r.callMinutes, messages: r.messages }));
+      return { controls: null };
   }
 }
 
@@ -289,6 +302,10 @@ export function sampleControl(r: ControlRequest, reason: Reason, role: string, b
   if (r.kind === "reset_two_step") need("RESET");
   if (r.kind === "early_delete") need("DELETE");
   if (r.kind === "number_rent") need("RENT");
+  if (r.kind === "terms_gate") need("TERMS");
+  if (r.kind === "billing_switch") need(r.key.toUpperCase());
+  if (r.kind === "plan_allowance") need("ALLOWANCE");
+  if (r.kind === "plan_allowance" && !(Number.isInteger(r.callMinutes) && r.callMinutes >= 0 && r.callMinutes <= 100_000 && Number.isInteger(r.messages) && r.messages >= 0 && r.messages <= 1_000_000)) refuse(422, "validation_error");
   if (r.kind === "picker") need("PICKER");
   if (r.kind === "outbox") need(r.enabled ? "WHATSAPP-ON" : "WHATSAPP-OFF");
   if (r.kind === "picker" && (!Number.isInteger(r.dailyCap) || r.dailyCap < 1 || r.dailyCap > 50)) refuse(422, "validation_error");

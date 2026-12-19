@@ -18,7 +18,14 @@ export type PlatformSwitches = {
   picker: { enabled: boolean; dailyCap: number; maxPerWorkspace: number | null; today: number | null } | null;
   /** all WhatsApp sending (`flags.outbox_enabled`); null = the API did not say */
   outboxOn: boolean | null;
+  /** C1's PR-10, from the same `flags`: the terms gate for a new workspace, and the two switches whose change is the owner's own decision (money; deleting data after a lapse). null = not said */
+  termsRequired: boolean | null;
+  billingEnforced: boolean | null;
+  lapseErasure: boolean | null;
+  /** the plans whose allowances the Owner may set (billing.plan_overrides): id, name, included minutes now (null = none or not said) */
+  plans: { id: string; name: string; minutes: number | null }[];
 };
+const PLAN_ID = /^[a-z][a-z0-9_]{1,40}$/;
 
 export const PICKER_CAP_MIN = 1;
 export const PICKER_CAP_MAX = 50;
@@ -28,6 +35,17 @@ export const canChangeSwitches = (role: StaffRole) => role === "owner";
 
 const optCount = (v: unknown, what: string): number | null => (v === null || v === undefined ? null : int(v, what));
 
+function plansOf(prices: unknown): PlatformSwitches["plans"] {
+  if (typeof prices !== "object" || prices === null || !Array.isArray((prices as Record<string, unknown>).plans)) return [];
+  return ((prices as Record<string, unknown>).plans as unknown[]).slice(0, 20).flatMap((p) => {
+    if (typeof p !== "object" || p === null) return [];
+    const x = p as Record<string, unknown>;
+    if (typeof x.id !== "string" || !PLAN_ID.test(x.id)) return [];
+    const minutes = typeof x.included_minutes === "number" && Number.isInteger(x.included_minutes) && x.included_minutes >= 0 ? x.included_minutes : null;
+    return [{ id: x.id, name: typeof x.name === "string" && x.name.trim() !== "" ? x.name.trim().slice(0, 60) : x.id, minutes }];
+  });
+}
+
 export function parsePlatformSwitches(json: unknown): PlatformSwitches {
   const o = rec(json, "platform settings");
   const p = o.picker === null || o.picker === undefined ? null : rec(o.picker, "picker");
@@ -35,6 +53,10 @@ export function parsePlatformSwitches(json: unknown): PlatformSwitches {
   return {
     picker: p ? { enabled: bool(p.enabled, "picker.enabled"), dailyCap: int(p.daily_cap, "picker.daily_cap"), maxPerWorkspace: optCount(p.max_per_workspace, "picker.max_per_workspace"), today: optCount(p.today, "picker.today") } : null,
     outboxOn: typeof flags.outbox_enabled === "boolean" ? flags.outbox_enabled : null,
+    termsRequired: typeof flags.terms_required_for_workspace === "boolean" ? flags.terms_required_for_workspace : null,
+    billingEnforced: typeof flags.billing_enforced === "boolean" ? flags.billing_enforced : null,
+    lapseErasure: typeof flags.lapse_erasure === "boolean" ? flags.lapse_erasure : null,
+    plans: plansOf(o.prices),
   };
 }
 
@@ -99,14 +121,14 @@ export function parsePlatform(json: unknown): PlatformView {
   try {
     controls = parsePlatformSwitches(json);
   } catch {
-    controls = { picker: null, outboxOn: null }; // an odd picker part is "not known": no buttons, never a failed page
+    controls = { picker: null, outboxOn: null, termsRequired: null, billingEnforced: null, lapseErasure: null, plans: [] }; // an odd picker part is "not known": no buttons, never a failed page
   }
   return { switches, versions: versionRows, doorVersion: door, prices: priceChecks, plans, apiFlags, controls };
 }
 
 export function samplePlatformSettingsJson() {
   return {
-    flags: { outbox_enabled: true },
+    flags: { outbox_enabled: true, terms_required_for_workspace: true, billing_enforced: false, lapse_erasure: false },
     picker: { enabled: true, daily_cap: 10, max_per_workspace: 1, today: 3 },
     outbound: { paused: false, daily_cap_default: 20 },
     number_rent_on: true,
