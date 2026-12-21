@@ -1090,6 +1090,13 @@ class LeadSourcesService:
         out["items"] = [{**item, "kind": "first" if item.get("kind") == "first" else "repeat"} for item in out.get("items") or []]
         return out
 
+    def lead_consent(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> dict[str, Any]:
+        """The lead page's "Permission to contact" row; 404 for a lead this person cannot see."""
+        found = self.repo.lead_consent(token, tenant_id, lead_id)
+        if found is None:
+            raise not_found()
+        return found
+
     def sheet_share_address(self) -> dict[str, Any]:
         """The address a shop shares its private sheet with (connectors v2). `available` is False until our service account has a key: the card is not drawn then. Nothing secret."""
         ready = self.private_sheets and self.sheets is not None and self.service_account_email is not None
