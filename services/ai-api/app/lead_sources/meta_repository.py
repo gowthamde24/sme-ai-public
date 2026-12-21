@@ -6,6 +6,7 @@ need carry the registered worker account's. No function takes or returns a Faceb
 from __future__ import annotations
 
 import uuid
+from datetime import UTC, datetime
 from typing import Any, Protocol
 
 import httpx
@@ -27,6 +28,7 @@ class MetaLeadsRepository(Protocol):
     def connect_start(self, token: str, tenant_id: uuid.UUID, consent_text_version: str | None) -> dict[str, Any]: ...
     def disconnect(self, token: str, tenant_id: uuid.UUID) -> None: ...
     def fetch_outcome(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]: ...
+    def fetch_outcome_since(self, token: str, tenant_id: uuid.UUID, since: datetime) -> dict[str, Any]: ...
     # the registered worker account
     def state_use(self, worker_token: str, nonce: uuid.UUID, tenant_id: uuid.UUID, member_id: uuid.UUID) -> None: ...
     def connection(self, worker_token: str, tenant_id: uuid.UUID) -> dict[str, Any]: ...
@@ -87,6 +89,10 @@ class PostgrestMetaLeadsRepository:
 
     def fetch_outcome(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
         return self._rpc.object(token, "meta_leads_fetch_outcome", {"p_tenant_id": str(tenant_id)})
+
+    def fetch_outcome_since(self, token: str, tenant_id: uuid.UUID, since: datetime) -> dict[str, Any]:
+        """The leads queued since `since` (migration 20261231998610): what ONE press brought, never the presses before it."""
+        return self._rpc.object(token, "meta_leads_fetch_outcome_since", {"p_tenant_id": str(tenant_id), "p_since": since.astimezone(UTC).isoformat()})
 
     def receive_fetched(self, worker_token: str, tenant_id: uuid.UUID, page_id: str, leads: list[dict[str, str | None]]) -> dict[str, Any]:
         return self._rpc.object(worker_token, "scheduler_meta_leads_receive_fetched", {"p_tenant_id": str(tenant_id), "p_page_id": page_id, "p_items": leads})

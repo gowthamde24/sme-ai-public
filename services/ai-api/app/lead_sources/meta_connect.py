@@ -20,7 +20,7 @@ import secrets
 import time
 import uuid
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any, Protocol, TypeVar
 
 from app.errors import ApiError, not_found
@@ -58,6 +58,7 @@ MAX_BY_ID = 25   # granted Pages that me/accounts did not list, read one by one
 FETCH_FORMS = 25   # "fetch recent leads": at most this many of the Page's forms,
 FETCH_PER_FORM = 50   # this many leads asked of each,
 FETCH_TOTAL = 50   # and this many handed on in one press (the newest)
+PRESS_SLACK = timedelta(seconds=5)   # the API's clock against the database's: a press is counted from a little before it
 SETTLE_S = 2.0     # after a press, wait up to this long for the worker's first pass so the answer already says what became of the leads (3 Dec 2026)
 _SKIP_TEXT = {"no_contact": "the form answers had no phone number or e-mail", "invalid": "the phone number or e-mail could not be read", "other": "Meta did not give the lead; try again"}
 
@@ -386,6 +387,7 @@ class MetaLeadsService:
         """The leads of the connected Page's forms made since the connection, through the SAME inbox as the webhook, for when Meta has not announced them. `{forms, found, added, already}`.
         No id comes from the caller. Only ids and creation times are read here; each lead is then fetched and stored like a webhook lead, except that the database never lets a fetched one start a
         call or a message (migration 20261231995100). Without that migration the database has no such function and nothing is stored."""
+        pressed = datetime.now(UTC) - PRESS_SLACK   # what this press brings is counted from here (21 Dec 2026: "Added 2 leads" after one, the lead of an earlier press counted too)
         status = self.repo.status(token, tenant_id)   # Owner or Admin of THIS business, before any secret is read
         page_id, since = str(status.get("page_id") or ""), _instant(status.get("connected_at"))
         if status.get("status") != "connected" or not page_id or since is None:
@@ -428,23 +430,27 @@ class MetaLeadsService:
         logger.info("meta fetch recent: forms=%d found=%d added=%d already=%d", totals["forms"], totals["found"], totals["added"], totals["already"])
         if totals["added"]:
             self.inbox.kick(self.scheduler.token, self.scheduler.invalidate)
-        totals["outcome"] = self._settled_outcome(token, tenant_id, wait=bool(totals["added"]))
+        totals["outcome"] = self._settled_outcome(token, tenant_id, wait=bool(totals["added"]), since=pressed)
         return totals
 
     def fetch_outcome(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any] | None:
-        """What became of the leads the last presses queued (the last 24 hours): None when the database cannot say."""
+        """What became of the leads of the latest press (within the last 24 hours): None when the database cannot say."""
         self.repo.status(token, tenant_id)   # Owner or Admin of THIS business first
         try:
             return outcome_view(self.repo.fetch_outcome(token, tenant_id))
         except RepositoryError:
             return None
 
-    def _settled_outcome(self, token: str, tenant_id: uuid.UUID, *, wait: bool) -> dict[str, Any] | None:
-        """The outcome, after giving the worker's first pass a moment (up to SETTLE_S) when something was just queued."""
+    def _settled_outcome(self, token: str, tenant_id: uuid.UUID, *, wait: bool, since: datetime) -> dict[str, Any] | None:
+        """The outcome of THIS press, after giving the worker's first pass a moment (up to SETTLE_S) when something was just queued."""
         end = time.monotonic() + SETTLE_S
         while True:
             try:
-                view = outcome_view(self.repo.fetch_outcome(token, tenant_id))
+                try:
+                    raw = self.repo.fetch_outcome_since(token, tenant_id, since)
+                except RepositoryError:
+                    raw = self.repo.fetch_outcome(token, tenant_id)   # a database before 20261231998610: the latest press, as before
+                view = outcome_view(raw)
             except RepositoryError:
                 return None   # without the migration the press still works and the answer has no outcome
             if not wait or view["pending"] == 0 or time.monotonic() >= end:
