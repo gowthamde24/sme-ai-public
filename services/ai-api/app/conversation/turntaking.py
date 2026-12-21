@@ -331,7 +331,7 @@ GOODBYE_QUIET: dict[str, str] = {
     "mr": "ठीक आहे, आता बंद करते. पुन्हा बोलायचं असेल तर Live दाबा.",
 }
 GOODBYE_REPLY: dict[str, str] = {
-    "en": "Bye, talk soon.",
+    "en": "Okay, talk soon.",
     "te": "సరే అండీ, మళ్ళీ మాట్లాడదాం.",
     "hi": "ठीक है जी, फिर बात करते हैं।",
     "kn": "ಸರಿ, ಮತ್ತೆ ಮಾತಾಡೋಣ.",
