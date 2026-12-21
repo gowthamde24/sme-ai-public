@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast
 
@@ -13,8 +14,9 @@ from app.jobs import packdata, plans
 from app.packs.registry import default_directory
 from app.whatsapp import first_templates
 
-ROOT = default_directory()
-assert ROOT is not None
+_FOUND = default_directory()
+assert _FOUND is not None
+ROOT: Path = _FOUND
 IDEAS = [(p.name, t) for p in sorted(ROOT.iterdir()) if (p / "jobs.json").is_file() for pack in [packdata.for_pack(p.name, ROOT)] if pack is not None for t in pack.templates if t.kind == "offers"]
 READY = {(d["name"], d["language"]) for d in first_templates.drafts()}
 

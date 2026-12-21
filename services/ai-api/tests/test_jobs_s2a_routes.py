@@ -135,7 +135,7 @@ def test_the_answer_has_the_workspaces_own_templates_and_every_other_type_sorted
     body = r.json()
     assert body["business_type"] == {"pack": "textiles", "name": {"en": "saree shops", "te": "చీరల షాపులు"}}
     assert body["own"]["pack"] == "textiles" and body["own"]["status"] == "draft" and body["own"]["version"] >= 1
-    assert len(body["own"]["templates"]) >= 6
+    assert len(body["own"]["templates"]) >= 7
     packs_with_jobs = sorted(p.parent.name for p in PACKS.glob("*/jobs.json"))
     assert len(packs_with_jobs) == 54
     others = [o["pack"] for o in body["others"]]
