@@ -28,6 +28,7 @@ from app.telephony.plivo_outbound import (
     PlivoDialer,
     PlivoOutbound,
     finish_after_hangup,
+    opening_for,
 )
 from app.telephony.plivo_routes import BOOK, Admission, PlivoConfig, handle
 from app.telephony.simulator import QueueWire, SimulatedPlivo
@@ -553,6 +554,30 @@ def test_the_sandbox_list_is_the_owners_own_phones_and_needs_no_facts_while_any_
     assert caught.value.reason == "not_on_sandbox_list" and api.placed == [], "a sandbox rings the owner's own phones only: a customer's number never"
     out.place("tok", TENANT, OWNER, lead_id=LEAD, approval_kind="owner_test")
     assert len(api.placed) == 1 and (LEAD, OWNER) not in repo.facts_asked, "a call to oneself: no facts needed"
+
+
+@pytest.mark.parametrize("language", ["en", "te", "hi", "kn", "ta", "ml", "mr"])
+def test_a_call_back_always_says_why_it_is_made_and_that_it_is_an_ai(language: str) -> None:
+    """21 Dec 2026: a real call-back opened with "Hello, this is Stack19. Is this a good time to talk?": no reason for the call. The website line is said when the source is known; without one it is "your enquiry"."""
+    from app.opening import render
+
+    known, unknown = opening_for("task", language, source_tag="website_form"), opening_for("task", language, source_tag="enquiry")
+    assert unknown == render.default_line(language, True), "a source with no phrase says `your enquiry`"
+    assert opening_for("task", language, source_tag="google_ads") == unknown
+    assert known == render.default_line(language, True, source_tag="website_form")
+    assert render.says_ai(known) and render.says_ai(unknown)
+    assert not render.says_ai(opening_for("task", language, say_ai=False, source_tag="enquiry") or ""), "only the Owner's written undertaking takes the mention out"
+
+
+def test_the_reason_for_a_call_back_is_kept_with_and_without_a_known_source() -> None:
+    out, _, _ = _live()
+    placed = out.place("tok", TENANT, PERSON, lead_id=LEAD, approval_kind="standing_rule", purpose="sales_followup", kind="task", job="speed_to_lead")
+    assert placed.source_tag == "website_form"
+    out, repo, _ = placer(mode="sandbox", numbers=frozenset({OWNER}))
+    placed = out.place("tok", TENANT, OWNER, lead_id=LEAD, approval_kind="standing_rule", purpose="sales_followup", kind="task", job="speed_to_lead")
+    assert placed.source_tag == "enquiry" and repo.facts_asked == [], "a sandbox call to an own phone reads no facts, and still says why"
+    placed = out.place("tok", TENANT, OWNER, lead_id=LEAD, approval_kind="standing_rule", purpose="sales_followup", kind="task", job="store_visits")
+    assert placed.source_tag is None, "another job is not about an enquiry"
 
 
 def test_a_person_who_asked_to_be_called_is_not_refused_for_an_unknown_do_not_disturb_status() -> None:

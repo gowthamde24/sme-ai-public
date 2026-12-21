@@ -87,7 +87,7 @@ def talk_training_doc(runtime: Runtime, ctx: TenantContext) -> dict[str, object]
 
 
 def say_ai_setting(runtime: Runtime, ctx: TenantContext, job_override: str | None = None) -> bool:
-    """Does the greeting say "I'm an AI assistant"? The business setting (default OFF) with the job's override: app/opening/greeting.py. Previews, the test call and "Hear it" read it here; a call reads the same document."""
+    """Does the greeting say "I'm an AI assistant"? The business setting (default ON) with the job's override: app/opening/greeting.py. Previews, the test call and "Hear it" read it here; a call reads the same document."""
     return greeting.resolved_from(talk_training_doc(runtime, ctx), job_override)
 
 
@@ -109,7 +109,7 @@ def resolve(
     database): a job's preview says it where the assistant's own name would be said."""
     state = row if row is not None else _repo(runtime).opening(ctx.principal.token, ctx.tenant.id)
     lines = state.get("lines", [])
-    mention = mention_ai if mention_ai is not None else say_ai_setting(runtime, ctx)   # 20 Nov 2026: the Talk training setting `say_ai_when_greeting` (default OFF), the same value a call reads
+    mention = mention_ai if mention_ai is not None else say_ai_setting(runtime, ctx)   # 20 Nov 2026: the Talk training setting `say_ai_when_greeting` (default ON), the same value a call reads
     rows = lines if isinstance(lines, list) else []
     stored = render.pick_line(rows, language, campaign_id)
     campaign = render.campaign_line(rows, language, campaign_id)

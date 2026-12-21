@@ -445,7 +445,7 @@ def test_without_a_message_text_the_fixed_sentence_is_used_and_it_holds_no_figur
     repo, runner, tid, outbox = run_world(plan)
     runner.run("tok", TENANT_A.id, "Demo Silks", tid)
     body = outbox.sent[0]["p_body"]
-    assert "Demo Silks" in body and "AI assistant" not in body and "Vijaya" not in body and not any(ch.isdigit() for ch in body)
+    assert "the AI assistant of Demo Silks" in body and "Vijaya" not in body and not any(ch.isdigit() for ch in body)   # the setting is ON when it cannot be read (owner, 30 Nov 2026)
 
 
 def test_a_pretend_call_with_a_whatsapp_summary_sends_nothing() -> None:

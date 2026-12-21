@@ -11,6 +11,7 @@ import uuid
 from types import SimpleNamespace
 from typing import Any
 
+from app.opening import render
 from app.telephony import call_opening, plivo_outbound
 from app.telephony.plivo_outbound import PENDING, answer_query, opening_for
 from tests.test_dv_browser_voice import arun, until
@@ -47,7 +48,10 @@ def test_the_opening_for_a_task_or_goal_call_with_a_source_says_where_the_enquir
     usual = opening_for("task", "en")
     for tag in (None, "google_sheet", "csv_import"):
         assert opening_for("task", "en", source_tag=tag) == usual, tag
-    assert opening_for("task", "ta", source_tag="website_form") == opening_for("task", "ta"), "a language with no phrase keeps its usual opening"
+    for lang in ("ta", "ml", "mr"):
+        assert opening_for("task", lang, source_tag="website_form") == render.default_line(lang, True), "a language with no phrase still says it is about the enquiry"
+    for tag in ("google_ads", "email_forward", "99acres", "whatsapp"):
+        assert opening_for("task", "en", source_tag=tag) == render.default_line("en", True), "the person wrote to the business; the place has no phrase"
     assert opening_for("test", "en", source_tag="website_form") == opening_for("test", "en"), "the line-check is never an enquiry call"
 
 
