@@ -168978,5 +168978,82 @@
    "hi": "reviewed",
    "kn": "reviewed"
   }
+ },
+ "cx.fb.off": {
+  "en": "Disconnect",
+  "te": "డిస్‌కనెక్ట్ చేయండి",
+  "hi": "डिसकनेक्ट करें",
+  "kn": "ಡಿಸ್‌ಕನೆಕ್ಟ್ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cx.fb.off.p": {
+  "en": "We delete the access key and stop receiving leads. Leads you already got stay.",
+  "te": "మేము ఆ యాక్సెస్ కీని తొలగించి, లీడ్స్ తీసుకోవడం ఆపేస్తాం. ఇప్పటికే వచ్చిన లీడ్స్ అలాగే ఉంటాయి.",
+  "hi": "हम एक्सेस की मिटा देते हैं और लीड लेना बंद कर देते हैं। जो लीड आपको मिल चुके हैं, वे बने रहते हैं।",
+  "kn": "ನಾವು ಆ ಆಕ್ಸೆಸ್ ಕೀ ಅಳಿಸಿ, ಲೀಡ್ಸ್ ಪಡೆಯುವುದನ್ನು ನಿಲ್ಲಿಸುತ್ತೇವೆ. ಈಗಾಗಲೇ ಬಂದ ಲೀಡ್ಸ್ ಹಾಗೆಯೇ ಇರುತ್ತವೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cx.fb.off.ask": {
+  "en": "Disconnect your Facebook Page? New leads from its forms will no longer come in.",
+  "te": "మీ Facebook పేజీని డిస్‌కనెక్ట్ చేయాలా? దాని ఫామ్స్ నుంచి కొత్త లీడ్స్ ఇక రావు.",
+  "hi": "अपना Facebook पेज डिसकनेक्ट करें? उसके फ़ॉर्म से नए लीड अब नहीं आएँगे।",
+  "kn": "ನಿಮ್ಮ ಫೇಸ್‌ಬುಕ್ ಪೇಜ್ ಡಿಸ್‌ಕನೆಕ್ಟ್ ಮಾಡಬೇಕೇ? ಅದರ ಫಾರ್ಮ್‌ಗಳಿಂದ ಹೊಸ ಲೀಡ್ಸ್ ಇನ್ನು ಬರುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cx.fb.off.yes": {
+  "en": "Yes, disconnect",
+  "te": "అవును, డిస్‌కనెక్ట్ చేయండి",
+  "hi": "हाँ, डिसकनेक्ट करें",
+  "kn": "ಹೌದು, ಡಿಸ್‌ಕನೆಕ್ಟ್ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cx.fb.off.no": {
+  "en": "Keep it connected",
+  "te": "కనెక్ట్ అయ్యే ఉంచండి",
+  "hi": "जुड़ा रहने दें",
+  "kn": "ಕನೆಕ್ಟ್ ಆಗಿಯೇ ಇರಲಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cx.fb.off.done": {
+  "en": "Disconnected. The access key is deleted; the leads you already got stay.",
+  "te": "డిస్‌కనెక్ట్ అయింది. యాక్సెస్ కీ తొలగించాం; ఇప్పటికే వచ్చిన లీడ్స్ అలాగే ఉన్నాయి.",
+  "hi": "डिसकनेक्ट हो गया। एक्सेस की मिटा दी गई है; जो लीड मिल चुके हैं, वे बने हुए हैं।",
+  "kn": "ಡಿಸ್‌ಕನೆಕ್ಟ್ ಆಯಿತು. ಆಕ್ಸೆಸ್ ಕೀ ಅಳಿಸಲಾಗಿದೆ; ಈಗಾಗಲೇ ಬಂದ ಲೀಡ್ಸ್ ಹಾಗೆಯೇ ಇವೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lead.origin.source": {
+  "en": "From {source}",
+  "te": "{source} నుంచి వచ్చింది",
+  "hi": "{source} से आया",
+  "kn": "{source} ನಿಂದ ಬಂದದ್ದು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
  }
 }

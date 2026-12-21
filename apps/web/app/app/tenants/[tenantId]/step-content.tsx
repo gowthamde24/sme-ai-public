@@ -65,7 +65,7 @@ export async function stepContent({ tenantId, tool, token, role, lang, meta }: {
     const facebook = (await metaConnectHere(token, tenantId).catch(() => redirect("/login"))).facebook;
     if (!card || !card.available || facebook === "off") return null;
     const returned = typeof meta === "string" ? (meta === "connected" ? "connected" : ((META_RETURNS as readonly string[]).includes(meta) ? (meta as (typeof META_RETURNS)[number]) : null)) : null;
-    body = <LazyFacebookSteps words={words} endpoint={endpoint} connected={card.status === "connected"} consentTick={consentTick} returned={returned} />;
+    body = <LazyFacebookSteps words={words} endpoint={endpoint} connected={card.status === "connected"} consentTick={consentTick} returned={returned} canDisconnect={role === "owner" || role === "admin"} />;
     aside = ["cx.fb.aside1", "cx.fb.aside2"];
   } else {
     // the number's own setup (it used to be a step that sent the person to Integrations); there for Owner and Admin whether or not WhatsApp is a lead source here
