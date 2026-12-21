@@ -344,6 +344,63 @@ def test_initiated_records_voicelinks_call_id_on_our_row_and_ended_unanswered_cl
     assert ("finish", ("busy", "busy")) in repo2.calls
 
 
+def refused_by_the_carrier(name: str, **call: Any) -> dict[str, Any]:
+    """What VoiceLink really sent on 19 Dec 2026 for a call its carrier refused: `no-answer`, although no phone rang, and never a call.ended."""
+    return {"event": name, "timestamp": "t", "call": {"id": "vl-9", "direction": "outbound", "from": "918065590140", "to": "9000000998", "callStatus": "no-answer", "status": "failed",
+                                                      "customParameters": {"call": str(ROW), "tenant": str(TENANT)}, **call}}
+
+
+def post(client: TestClient, *bodies: dict[str, Any]) -> None:
+    for body in bodies:
+        assert client.post(f"/v1/telephony/voicelink/webhook/{TOKEN}", json=body).status_code == 200
+
+
+def finishes(repo: OutRepo) -> list[Any]:
+    return [c[1] for c in repo.calls if c[0] == "finish"]
+
+
+CAUSE = "38 - Network out of order"
+DEAD_LEG = [{"legType": "A", "hangupReason": "Network out of order", "sipStatus": 503}]
+
+
+def test_a_call_the_carrier_refuses_is_closed_as_failed_and_not_left_ringing(caplog: pytest.LogCaptureFixture) -> None:
+    client, repo = hook_client()
+    with caplog.at_level(logging.INFO, logger="app.telephony.voicelink"):
+        post(client, event("call.initiated"), refused_by_the_carrier("call.failed"))
+        assert finishes(repo) == [], "call.failed with no reason decides nothing: call.completed follows and has it"
+        post(client, {**refused_by_the_carrier("call.completed", hangupCause=CAUSE, hangupReason=CAUSE), "legs": DEAD_LEG})
+    assert finishes(repo) == [("failed", "error")], "failed, never no_answer: nobody's phone rang"
+    assert any("voicelink_outbound ended" in r.getMessage() and "state=failed cause=38_-_Network_out_of_order" in r.getMessage() for r in caplog.records)
+
+
+@pytest.mark.parametrize("body", [
+    refused_by_the_carrier("call.failed", hangupCause=CAUSE),
+    refused_by_the_carrier("call.failed", sipStatus=503),
+    refused_by_the_carrier("call.completed", hangupCause=34),
+    {**refused_by_the_carrier("call.completed"), "legs": DEAD_LEG},
+    {**refused_by_the_carrier("call.completed"), "legs": {"a": DEAD_LEG[0]}},
+])
+def test_each_way_the_carrier_says_it_refused_the_call_ends_the_row_as_failed(body: dict[str, Any]) -> None:
+    client, repo = hook_client()
+    post(client, body)
+    assert finishes(repo) == [("failed", "error")]
+
+
+def test_a_person_who_did_not_answer_is_still_no_answer_when_only_call_completed_arrives() -> None:
+    client, repo = hook_client()
+    post(client, {**refused_by_the_carrier("call.completed", status="ended", hangupCause="16 - Normal Clearing"), "legs": [{"legType": "A", "sipStatus": 200}]})
+    assert finishes(repo) == [("no_answer", "no_answer")]
+    client, repo = hook_client()
+    post(client, refused_by_the_carrier("call.completed", callStatus="busy", hangupCause="17 - User busy", sipStatus=486))
+    assert finishes(repo) == [("busy", "busy")]
+
+
+def test_a_failed_or_completed_event_never_touches_a_call_its_session_has() -> None:
+    client, repo = hook_client(OutRepo(state="in_progress"))
+    post(client, refused_by_the_carrier("call.failed", hangupCause=CAUSE), {**refused_by_the_carrier("call.completed", hangupCause=CAUSE), "legs": DEAD_LEG})
+    assert finishes(repo) == []
+
+
 def test_an_answered_call_is_left_to_its_own_session_and_a_stranger_changes_nothing() -> None:
     client, repo = hook_client(OutRepo(state="in_progress"))
     client.post(f"/v1/telephony/voicelink/webhook/{TOKEN}", json=event("call.ended", "ANSWER", duration=42))

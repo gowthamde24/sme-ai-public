@@ -53,7 +53,7 @@ PROVIDER = "voicelink"
 MIN_TOKEN = 32
 PURPOSES = ("sales_followup", "payment_reminder", "admission_followup", "visit_reminder", "event_reminder")
 MAX_WEBHOOK_BYTES = 64_000
-END_EVENTS = ("call.ended", "call.completed")
+END_EVENTS = ("call.ended", "call.failed", "call.completed")
 END_FIELDS = ("hangupCause", "hangupReason", "sipStatus", "status", "durationSec", "ringDurationSec")   # the ONLY webhook values ever logged (1 Dec 2026): why and when a call ended
 MAX_LEGS = 4
 LEG_TIMES = ("ringTime", "answerTime", "endTime")   # with `legType`: which leg is which, and which one ended first. A leg's `targetNumber` is never read
@@ -233,6 +233,38 @@ def _status_word(value: Any) -> str:
     return _STATUS_WORDS.get(compact, str(value or "").strip().lower().replace("_", "-").replace(" ", "-")[:30])
 
 
+# The carrier's own reasons (Q.850) for a call that never reached a phone: no route, the far network out of order, no line free, network out of order, a temporary failure, congestion, no resource
+_CARRIER_CAUSES = frozenset({2, 3, 27, 34, 38, 41, 42, 44, 47})
+
+
+def _number_in_front(value: Any) -> int | None:
+    found = re.match(r"\s*(\d{1,3})(?!\d)", str(value if value is not None else "")[:40])
+    return int(found.group(1)) if found else None
+
+
+def carrier_failed(event: str, body: dict[str, Any]) -> bool:
+    """Did the CARRIER drop the call before it reached a phone? VoiceLink then says `no-answer`, but nobody's phone rang (18, 19 and 21 Dec 2026: cause "38 - Network out of order", SIP 503 on the leg)."""
+    if working_leg(event, body):
+        return False
+    legs = _pick(body, "legs")
+    if isinstance(legs, dict):
+        legs = [leg for leg in legs.values() if isinstance(leg, dict)] or [legs]
+    sources = [leg for leg in legs[:MAX_LEGS] if isinstance(leg, dict)] if isinstance(legs, list) else []
+    causes = [_pick(body, "hangupCause", "hangup_cause"), *(leg.get("hangupCause") or leg.get("hangup_cause") for leg in sources)]
+    sips = [_pick(body, "sipStatus", "sip_status"), *(leg.get("sipStatus") or leg.get("sip_status") for leg in sources)]
+    return any(_number_in_front(c) in _CARRIER_CAUSES for c in causes) or any(500 <= (_number_in_front(x) or 0) <= 599 for x in sips)
+
+
+def closing_word(event: str, body: dict[str, Any], status: str) -> str | None:
+    """How this event ends OUR row, as a word `finish_after_hangup` knows, or None when it does not end it. A call the carrier refuses never sends `call.ended`: only `call.failed` and, about 30 seconds later, `call.completed`
+    (19 Dec 2026: the row stayed `ringing` until the sweep). `call.failed` ends it only when it names a carrier reason; otherwise `call.completed`, which always carries one, decides."""
+    if event not in END_EVENTS:
+        return None
+    if carrier_failed(event, body):
+        return "failed"
+    return None if event == "call.failed" else status
+
+
 def _finish_unanswered(service: InboundService, tenant: uuid.UUID, row: uuid.UUID, call_status: str) -> str | None:
     repo, token = getattr(service, "outbound_repo", None), getattr(service.store, "scheduler_token", None)
     if repo is None or token is None:
@@ -311,8 +343,8 @@ def _activate_numbers(service: InboundService, *numbers: Any) -> None:
 
 @router.post("/webhook/{token}")
 async def webhook(request: Request, token: str) -> JSONResponse:
-    """VoiceLink's call events (call.initiated / answered / ended / completed; they sign nothing, so the secret token in the address is the credential). A call WE placed carries our row in `customParameters`:
-    `initiated` records VoiceLink's call id on it, `ended` closes it when nobody answered or our socket never took it. An answered call is finished by its own call session, never from here."""
+    """VoiceLink's call events (call.initiated / answered / ended / failed / completed; they sign nothing, so the secret token in the address is the credential). A call WE placed carries our row in `customParameters`:
+    `initiated` records VoiceLink's call id on it, the end events close it when nobody answered, our socket never took it or the carrier refused it (`closing_word`). An answered call is finished by its own call session, never from here."""
     service = _service(request.app)
     config = getattr(service, "voicelink", None) if service is not None else None
     if service is None or config is None or not config.accepts(token):
@@ -344,10 +376,10 @@ async def webhook(request: Request, token: str) -> JSONResponse:
     if row is not None and tenant is not None:
         if event == "call.initiated":
             await asyncio.to_thread(_mark_ringing, service, tenant, row, call_id)
-        elif event == "call.ended":
-            ended = await asyncio.to_thread(_finish_unanswered, service, tenant, row, status)
+        elif (word := closing_word(event, body, status)) is not None:
+            ended = await asyncio.to_thread(_finish_unanswered, service, tenant, row, word)
             if ended:
-                log.info("voicelink_outbound ended call_fp=%s state=%s", str(row)[:8], ended)
+                log.info("voicelink_outbound ended call_fp=%s state=%s cause=%s", str(row)[:8], ended, _one_line(_end_value(_pick(body, "hangupCause", "hangup_cause"))))
     return JSONResponse({"ok": True})
 
 
