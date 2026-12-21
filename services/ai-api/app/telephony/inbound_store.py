@@ -24,11 +24,12 @@ FACT_PACK_TTL_S = 60.0
 
 
 class InboundStore:
-    def __init__(self, rpc: RpcClient, principal: Principal, *, wallet_enforced: bool = False, kyc_enforced: bool = False, workspace_lines: WorkspaceLines | None = None) -> None:
+    def __init__(self, rpc: RpcClient, principal: Principal, *, wallet_enforced: bool = False, kyc_enforced: bool = False, workspace_lines: WorkspaceLines | None = None, live: bool = False) -> None:
         self._rpc, self._principal = rpc, principal
         self.workspace_lines = workspace_lines   # EXTRA_LINES: how many calls a workspace may have at once (None = only the deployment's limit)
         self._kyc = kyc_enforced   # KYC_PER_CLIENT: a number whose business is not verified yet takes no real call
         self._wallet = wallet_enforced   # BILLING_CHARGE_CALLS: an inbound call past the wallet's floor is refused (see app.wallet_gate)
+        self._live = live   # TELEPHONY_MODE=live: a caller is a real caller, so the call is charged and counted. A sandbox deployment's calls are tests: free, and marked as tests
         self._lines: dict[str, tuple[float, dict[str, Any]]] = {}
         self._packs: dict[uuid.UUID, tuple[float, dict[str, Any]]] = {}
 
@@ -86,7 +87,7 @@ class InboundStore:
         return found
 
     def begin(self, tenant_id: uuid.UUID, language: str, provider: str = "exotel", refuse_reason: str | None = None, ai_disclosed: bool = True) -> uuid.UUID:
-        out = self._call("phone_call_begin", {"p_tenant_id": str(tenant_id), "p_direction": "inbound", "p_provider": provider, "p_sandbox": True, "p_purpose": "inbound", "p_language": language,
+        out = self._call("phone_call_begin", {"p_tenant_id": str(tenant_id), "p_direction": "inbound", "p_provider": provider, "p_sandbox": not self._live, "p_purpose": "inbound", "p_language": language,
                                                "p_ai_disclosed": bool(ai_disclosed), "p_refuse_reason": refuse_reason})
         return uuid.UUID(str(out["id"]))
 
