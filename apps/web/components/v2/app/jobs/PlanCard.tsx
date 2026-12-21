@@ -134,7 +134,7 @@ export function PlanCard({ plan, words, base, state, onStart, onSwap, onChange, 
             </div>
             {plan.testAvailable && channel === "call" && !state.quiet && plan.cost.rupees === null ? (
               <p data-part="test-cost" className="m-0 text-[13px] leading-snug text-muted">
-                {t("jobs.new.test.cost")}
+                {t(plan.cost.minutesIncluded > 0 ? "jobs.new.test.cost" : "jobs.new.test.cost.paid")}
               </p>
             ) : null}
             {state.note ? (
@@ -150,7 +150,12 @@ export function PlanCard({ plan, words, base, state, onStart, onSwap, onChange, 
         </>
       ) : blocked ? (
         <p role="status" data-part="plan-blocked" className="m-0 text-[15px] text-ink">
-          {t(hasWord(words, `jobs.new.blocker.${plan.blockers[0]}`) ? `jobs.new.blocker.${plan.blockers[0]}` : "jobs.new.blocker.other")}
+          {t(hasWord(words, `jobs.new.blocker.${plan.blockers[0]}`) ? `jobs.new.blocker.${plan.blockers[0]}` : "jobs.new.blocker.other")}{" "}
+          {plan.blockers[0] === "no_lead_source" ? (
+            <Link href={`${base}/lead-sources`} prefetch={false} className="font-semibold text-brand-text underline underline-offset-4">
+              {t("jobs.new.blocker.no_lead_source.go")}
+            </Link>
+          ) : null}
         </p>
       ) : null}
     </article>

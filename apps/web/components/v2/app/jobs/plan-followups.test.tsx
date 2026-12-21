@@ -30,6 +30,24 @@ describe("the plan card promises only what the team member does (C1, 21 Dec 2026
     expect(text).toContain("reminds them before the visit. It never writes outside 9 am to 9 pm.");
     expect(text).not.toMatch(/195|Messages: included/);
   });
+  it("the cost of a team member that calls: what each call costs, never 'free minutes' where the plan has none, never '0 calls' (the owner's card, 21 Dec 2026)", () => {
+    const calls = (cost: Record<string, unknown>, eligible = 0) => {
+      cleanup();
+      render(<PlanCard plan={parsePlan({ ...wire, says: [{ language: "en", channel: "call", text: "Hello" }], who: { basis: { code: "enquired_calls", params: { days: 7 } }, total: eligible, eligible, excluded: [] }, cost: { ...wire.cost, messages: undefined, minutes_included: 0, ...cost } })} words={words} base="/app/tenants/t" state={IDLE} onStart={vi.fn()} onChange={vi.fn()} onSwap={vi.fn()} onTest={vi.fn()} onSearch={vi.fn()} />);
+      return document.body.textContent ?? "";
+    };
+    expect(calls({ rupees_per_minute: 5 })).toContain("Each call costs about ₹5 a minute, from your balance.");
+    expect(calls({})).toContain("Each call is paid from your balance, by the minute.");
+    for (const said of [calls({ rupees_per_minute: 5 }), calls({})]) expect(said).not.toMatch(/free (call )?minutes|0 calls/);
+    expect(calls({ minutes: 6, rupees: 30, rupees_per_minute: 5 }, 4)).toMatch(/Costs about 30 credits\. ?4 calls\. Each call costs about ₹5 a minute/);
+    expect(calls({ minutes_included: 60 })).toContain("Each call uses your free minutes first.");
+  });
+  it("no lead source is connected: the reason and the way to connect one, no Start", () => {
+    render(<PlanCard plan={parsePlan({ ...wire, kind: "speed_to_lead", blockers: [{ code: "no_lead_source" }] })} words={words} base="/app/tenants/t" state={IDLE} onStart={vi.fn()} onChange={vi.fn()} onSwap={vi.fn()} onTest={vi.fn()} onSearch={vi.fn()} />);
+    expect(document.querySelector('[data-part="plan-blocked"]')?.textContent).toContain("No enquiry can arrive yet");
+    expect(document.querySelector('[data-part="plan-blocked"] a')?.getAttribute("href")).toBe("/app/tenants/t/lead-sources");
+    expect(document.querySelector('[data-action="start"]')).toBeNull();
+  });
   it("a Test button only when the API says that a test can be placed; without the word there is none", () => {
     const draw = (said: Record<string, unknown>) => render(<PlanCard plan={parsePlan({ ...wire, test_available: undefined, ...said })} words={words} base="/app/tenants/t" state={IDLE} onStart={vi.fn()} onChange={vi.fn()} onSwap={vi.fn()} onTest={vi.fn()} onSearch={vi.fn()} />);
     draw({ test_available: true });

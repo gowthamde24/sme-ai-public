@@ -39,7 +39,7 @@ describe("a plan: what the API sends", () => {
     expect(p.who).toEqual({ basis: { code: "bought_calls", params: { days: 30, count: 42 } }, total: 42, eligible: 38, excluded: [{ code: "no_consent", count: 4 }] });
     expect(p.when).toEqual({ start: "tomorrow", fromMin: 600, toMin: 1080, days: ["mon", "tue", "wed", "thu", "fri", "sat"], pacePerHour: 7 });
     expect(p.findsOut).toEqual([{ key: "liked_it", text: "Did they like it" }]);
-    expect(p.cost).toEqual({ minutes: 34, minutesIncluded: 60, minutesUsed: 8, rupees: null });
+    expect(p.cost).toEqual({ minutes: 34, minutesIncluded: 60, minutesUsed: 8, rupees: null, rupeesPerMinute: null });
     expect(p.alternatives).toEqual([{ kind: "whatsapp", count: 3 }]);
     expect(planChannel(p)).toBe("call");
     expect(planBlocked(p)).toBe(false);

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { resultSentence } from "@/lib/jobs/result";
-import { CHIP_TONE, jobNameKey, jobStatusKey, type Job, type JobKind, type JobSpeaks, type JobSwitched } from "@/lib/jobs/types";
+import { CHIP_TONE, jobNameKey, jobStatusWords, type Job, type JobKind, type JobSpeaks, type JobSwitched } from "@/lib/jobs/types";
 
 import { JobChip } from "../ds/JobChip";
 import { StatusSwitch } from "../ds/StatusSwitch";
@@ -100,7 +100,7 @@ export function JobRow({ job, words, base, actions, chips = false }: { job: Job;
         {job.planGate ? <GateNote gate={job.planGate} t={t} className="mt-1" /> : null}
         {showChip || job.fix ? (
           <span className="mt-1.5 flex flex-wrap items-center gap-2">
-            {showChip ? <JobChip tone={now.status === job.status ? CHIP_TONE[job.status] : CHIP_TONE[now.status]}>{t(jobStatusKey(now.status), { n: job.needsYou })}</JobChip> : null}
+            {showChip ? <JobChip tone={now.status === job.status ? CHIP_TONE[job.status] : CHIP_TONE[now.status]}>{t(jobStatusWords({ ...now, kind: job.kind, needsYou: job.needsYou }), { n: job.needsYou })}</JobChip> : null}
             {job.fix ? <span className="text-sm font-semibold text-brand-text underline underline-offset-4">{t(`jobs.fix.${job.fix.code}`, { n: job.fix.count })}</span> : null}
           </span>
         ) : null}

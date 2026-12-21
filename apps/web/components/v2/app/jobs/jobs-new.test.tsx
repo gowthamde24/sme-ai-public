@@ -127,7 +127,7 @@ describe("the command box and the plan card", () => {
     fireEvent.click((await card()).getByRole("button", { name: "Send those 3 a WhatsApp instead" }));
     // the contract: {as: "whatsapp", plan_id} (the plan shown), never the sentence again
     await waitFor(() => expect(a.plan).toHaveBeenLastCalledWith({ as: "whatsapp", planId: "plan-silk-call" }));
-    const c = await screen.findByText("Uses none of your free call minutes.");
+    const c = await screen.findByText("Uses no call minutes.");
     expect(c).toBeInTheDocument();
     const art = within(screen.getByRole("article"));
     expect(art.getByRole("button", { name: "Test message to my phone" })).toBeInTheDocument();

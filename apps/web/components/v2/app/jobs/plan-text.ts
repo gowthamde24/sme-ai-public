@@ -67,15 +67,17 @@ export function findsText(t: Say, words: Words, p: JobPlan): string[] {
   return p.findsOut.flatMap((f) => (hasWord(words, `jobs.new.finds.${f.key}`) ? [t(`jobs.new.finds.${f.key}`)] : f.text ? [f.text] : []));
 }
 
-/** The cost: bold lead (free minutes, none, or rupees) and the quiet rest (how many calls or messages, and the early-access note). */
+/** The cost: bold lead and the quiet rest. Free minutes are named only where the plan has some; without them a call is paid from the balance, by the minute. */
 export function costText(t: Say, p: JobPlan): { lead: string; more: string } {
-  if (!countsMessages(p)) return { lead: t("jobs.new.cost.none"), more: "" };
-  const call = planChannel(p) === "call";
+  if (!countsMessages(p)) return { lead: t("jobs.new.cost.no_calls"), more: "" };
   const n = p.who.eligible;
-  const count = t(call ? "jobs.new.cost.calls" : "jobs.new.cost.messages", { n });
-  if (p.cost.rupees !== null) return { lead: t("jobs.new.cost.rupees", { rupees: groupIndian(p.cost.rupees) }), more: count };
-  if (p.cost.minutes === 0) return { lead: t("jobs.new.cost.none"), more: count };
-  return { lead: t("jobs.new.cost.minutes", { minutes: p.cost.minutes, included: p.cost.minutesIncluded }), more: `${count} ${t("jobs.new.cost.early")}` };
+  if (planChannel(p) !== "call") return { lead: p.cost.rupees !== null ? t("jobs.new.cost.rupees", { rupees: groupIndian(p.cost.rupees) }) : t("jobs.new.cost.no_calls"), more: t("jobs.new.cost.messages", { n }) };
+  // a team member that calls goes on calling: what EACH call costs is always said, and "0 calls" never (the next enquiry is called and paid for; the owner's card, 21 Dec 2026)
+  const each = p.cost.minutesIncluded > 0 ? t("jobs.new.cost.free_first") : p.cost.rupeesPerMinute ? t("jobs.new.cost.per_minute", { rupees: p.cost.rupeesPerMinute }) : t("jobs.new.cost.balance");
+  const count = n > 0 ? t("jobs.new.cost.calls", { n }) : "";
+  if (p.cost.rupees) return { lead: t("jobs.new.cost.rupees", { rupees: groupIndian(p.cost.rupees) }), more: `${count} ${each}`.trim() };
+  if (p.cost.minutes > 0 && p.cost.minutesIncluded > 0) return { lead: t("jobs.new.cost.minutes", { minutes: p.cost.minutes, included: p.cost.minutesIncluded }), more: count };
+  return { lead: each, more: count };
 }
 
 export const excludedTotal = (p: JobPlan): number => p.who.excluded.reduce((n, e) => n + e.count, 0);

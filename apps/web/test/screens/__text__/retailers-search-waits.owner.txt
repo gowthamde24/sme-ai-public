@@ -1,0 +1,37 @@
+# Lead Finder
+It finds shops that could buy from you. You contact them yourself. Businesses only, never families. You contact these businesses yourself. Your assistant only calls people who enquired.
+{role=note} Simulated: made-up businesses
+{label="Find new retailers in …"}
+form:
+Find new retailers in …
+<text label="Find new retailers in …" placeholder="find new retailers in Jayanagar" maxlength=300 described-by="Nothing is searched until you press OK.">
+[button type=submit: Plan the search]
+Nothing is searched until you press OK.
+### The search plan
+Simulated: made-up businesses
+What
+saree shops
+Where
+Jayanagar Bengaluru
+At most
+20 businesses
+Searches left today
+5
+[button type=button: OK]
+[button type=button: Cancel]
+{label="Shops it found. You decide."}
+## Shops it found. You decide.
+1 of 18
+{label="Show prospects by status"} [All (18)](/app/tenants/22222222-2222-2222-2222-222222222222/retailers current=page) [Needs you (11)](/app/tenants/22222222-2222-2222-2222-222222222222/retailers?status=needs_owner) [Good fit](/app/tenants/22222222-2222-2222-2222-222222222222/retailers?status=call_ready) [Waiting](/app/tenants/22222222-2222-2222-2222-222222222222/retailers?status=researching) [Contacted](/app/tenants/22222222-2222-2222-2222-222222222222/retailers?status=contacted) [Qualified](/app/tenants/22222222-2222-2222-2222-222222222222/retailers?status=qualified) [Skipped (7)](/app/tenants/22222222-2222-2222-2222-222222222222/retailers?status=skipped) [Not interested](/app/tenants/22222222-2222-2222-2222-222222222222/retailers?status=not_interested) [New](/app/tenants/22222222-2222-2222-2222-222222222222/retailers?status=new)
+In stock: Kanchi Pattu Bridal
+-
+### Sri Sai Constructions
+Hardware dealer · Basavanagudi · ★ 4.5 · 40 reviews fit 64 · low stock Ask you first [Call from your phone](tel:+0000051234567) [Plan a visit](/app/tenants/22222222-2222-2222-2222-222222222222/visits)
+[button type=button: Not now]
+[button type=button: Mark as contacted]
+[button type=button: Find more like this shop]
+summary: More
+[button type=button: Skip]
+[button type=button: Not interested]
+[button type=button: Do not call]
+Example search (made-up businesses) 'saree shops Jayanagar Bengaluru', 6 Oct

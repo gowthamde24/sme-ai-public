@@ -20,6 +20,9 @@ import { buildSteps, callPhrase, planLines } from "./plan-text";
  */
 export type RuleActions = { save: (input: unknown) => Promise<Done<Rule>>; control: (ruleId: string, action: "pause" | "resume") => Promise<Done<Rule>> };
 
+/** What the plan of a new team member fills in (lib/jobs/plan-rule.ts); without a plan only the lead source that is connected. null = left to the form's own default. */
+export type RuleStart = { source: SourceTag | null; withinMinutes?: number; goal?: Goal | null; channel?: Channel | null; language?: RuleLang | null; questions?: string[] };
+
 /** All the props of the panel; `simple` (JOBS on) draws the rules as plain sentences with the choice inside (components/v2/app/jobs/rules); `hours` is the policy's calling hours, for the "What it will do:" example. */
 export type RulesPanelProps = Parameters<typeof RulesPanelClassic>[0] & { simple?: boolean; hours?: RuleHours | null };
 export function RulesPanel(props: RulesPanelProps) {
@@ -30,10 +33,10 @@ export function RulesPanel(props: RulesPanelProps) {
 const DASH = "—";
 const gone = (r: Pick<Rule, "unreadable">, field: string): boolean => r.unreadable?.includes(field) === true;
 
-function RulesPanelClassic({ words, rules, canAdd, canControl, sourceNames, goalNames, languageNames, actions, securityHref, defaultLanguage, templates = null, retrySteps = null, templatesHref = null, goals = null }: { /** The goals this business type offers (its own goal, "Find out what they need", a callback, "Talk and find out their interest"); null = all of them. The rule being changed keeps its own goal in the list. */ goals?: readonly Goal[] | null; /** Where the message templates are managed (Chats, Templates), for the "Manage templates" link under the pickers; null = no link. */ templatesHref?: string | null; /** The WhatsApp messages a rule may name (an approved template per moment), or null = the list could not be read. */ templates?: readonly RuleTemplate[] | null; /** The policy's retry steps (10 minutes, 2 hours, next morning), or null = not sent. */ retrySteps?: readonly RetryStep[] | null; words: Words; rules: readonly Rule[]; canAdd: boolean; canControl: boolean; sourceNames: Readonly<Record<string, string>>; goalNames: Readonly<Record<string, string>>; languageNames: Readonly<Record<string, string>>; actions: RuleActions; securityHref: string; defaultLanguage: CallLang }) {
+function RulesPanelClassic({ words, rules, canAdd, canControl, sourceNames, goalNames, languageNames, actions, securityHref, defaultLanguage, templates = null, retrySteps = null, templatesHref = null, goals = null, start = null }: { /** Opened from a new team member's "give your OK": the form is open and filled in (the source that is connected, right away). */ start?: RuleStart | null; /** The goals this business type offers (its own goal, "Find out what they need", a callback, "Talk and find out their interest"); null = all of them. The rule being changed keeps its own goal in the list. */ goals?: readonly Goal[] | null; /** Where the message templates are managed (Chats, Templates), for the "Manage templates" link under the pickers; null = no link. */ templatesHref?: string | null; /** The WhatsApp messages a rule may name (an approved template per moment), or null = the list could not be read. */ templates?: readonly RuleTemplate[] | null; /** The policy's retry steps (10 minutes, 2 hours, next morning), or null = not sent. */ retrySteps?: readonly RetryStep[] | null; words: Words; rules: readonly Rule[]; canAdd: boolean; canControl: boolean; sourceNames: Readonly<Record<string, string>>; goalNames: Readonly<Record<string, string>>; languageNames: Readonly<Record<string, string>>; actions: RuleActions; securityHref: string; defaultLanguage: CallLang }) {
   const t = makeT(words);
   const router = useRouter();
-  const [open, setOpen] = React.useState(false);
+  const [open, setOpen] = React.useState(start !== null);
   /** The rule being changed (its own form, the same rule id: the API then updates it in place and asks the second step again), or null. */
   const [editing, setEditing] = React.useState<Rule | null>(null);
   const [busy, setBusy] = React.useState<string | null>(null);
@@ -60,7 +63,7 @@ function RulesPanelClassic({ words, rules, canAdd, canControl, sourceNames, goal
 
   return (
     <div data-part="rules" className="flex flex-col gap-3">
-      {rules.length === 0 ? <p className={`${mutedText} !mt-0`}>{t("ol.rules.none")}</p> : null}
+      {rules.length === 0 && !open ? <p className={`${mutedText} !mt-0`}>{t("ol.rules.none")}</p> : null}
       <ul className="flex flex-col gap-3">
         {rules.map((r) => (
           <li key={r.id} data-rule={r.source} className={`${surface} flex flex-col gap-2`}>
@@ -128,6 +131,7 @@ function RulesPanelClassic({ words, rules, canAdd, canControl, sourceNames, goal
       {canAdd && !editing ? (
         open ? (
           <RuleForm
+            start={start}
             goals={goals}
             words={words}
             sourceNames={sourceNames}
@@ -159,18 +163,18 @@ function RulesPanelClassic({ words, rules, canAdd, canControl, sourceNames, goal
   );
 }
 
-function RuleForm({ edit = null, goals = null, templates, templatesHref = null, retrySteps, words, sourceNames, goalNames, languageNames, defaultLanguage, sentence, save, securityHref, onDone, onCancel }: { goals?: readonly Goal[] | null; templates: readonly RuleTemplate[] | null; templatesHref?: string | null; retrySteps: readonly RetryStep[] | null; /** A rule being changed: its values fill the form, its id is kept (the API updates it in place) and its source stays. */ edit?: Rule | null; words: Words; sourceNames: Readonly<Record<string, string>>; goalNames: Readonly<Record<string, string>>; languageNames: Readonly<Record<string, string>>; defaultLanguage: CallLang; sentence: (r: { source: string; withinMinutes: number; channel: Channel }) => string; save: RuleActions["save"]; securityHref: string; onDone: () => void; onCancel: () => void }) {
+function RuleForm({ start = null, edit = null, goals = null, templates, templatesHref = null, retrySteps, words, sourceNames, goalNames, languageNames, defaultLanguage, sentence, save, securityHref, onDone, onCancel }: { start?: RuleStart | null;  goals?: readonly Goal[] | null; templates: readonly RuleTemplate[] | null; templatesHref?: string | null; retrySteps: readonly RetryStep[] | null; /** A rule being changed: its values fill the form, its id is kept (the API updates it in place) and its source stays. */ edit?: Rule | null; words: Words; sourceNames: Readonly<Record<string, string>>; goalNames: Readonly<Record<string, string>>; languageNames: Readonly<Record<string, string>>; defaultLanguage: CallLang; sentence: (r: { source: string; withinMinutes: number; channel: Channel }) => string; save: RuleActions["save"]; securityHref: string; onDone: () => void; onCancel: () => void }) {
   const t = makeT(words);
   const [id] = React.useState(() => edit?.id ?? crypto.randomUUID());
-  const [source, setSource] = React.useState<SourceTag>((edit?.source as SourceTag | undefined) ?? "meta_lead_ads");
+  const [source, setSource] = React.useState<SourceTag>((edit?.source as SourceTag | undefined) ?? start?.source ?? "meta_lead_ads");
   const action: RuleAction = "call_within_minutes";
-  const [minutes, setMinutes] = React.useState(edit?.withinMinutes ?? 2);
-  const [goal, setGoal] = React.useState<Goal>(edit?.goal ?? "general");
+  const [minutes, setMinutes] = React.useState(edit?.withinMinutes ?? (start ? (start.withinMinutes ?? 0) : 2));
+  const [goal, setGoal] = React.useState<Goal>(edit?.goal ?? start?.goal ?? "general");
   // only the goals this business type offers (its pack's), and always the one a rule being changed already has
   const goalsFor: readonly Goal[] = goals ? GOALS.filter((g) => goals.includes(g) || g === edit?.goal) : GOALS;
-  const [channel, setChannel] = React.useState<Channel>(edit?.channel === "both" ? "both" : "call");
-  const [language, setLanguage] = React.useState<RuleLang>(edit?.language ?? "auto");
-  const [questions, setQuestions] = React.useState(edit?.questions.join("\n") ?? "");
+  const [channel, setChannel] = React.useState<Channel>((edit?.channel ?? start?.channel) === "both" ? "both" : "call");
+  const [language, setLanguage] = React.useState<RuleLang>(edit?.language ?? start?.language ?? "auto");
+  const [questions, setQuestions] = React.useState((edit?.questions ?? start?.questions)?.join("\n") ?? "");
   const firstTpls = (templates ?? []).filter((x) => x.moment === "first");
   const missedTpls = (templates ?? []).filter((x) => x.moment === "missed");
   const [waFirst, setWaFirst] = React.useState<string | null>(edit?.waFirstTemplate ?? firstTpls.find((x) => x.key === "lead_ack")?.key ?? firstTpls[0]?.key ?? null);

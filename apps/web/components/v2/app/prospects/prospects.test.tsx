@@ -30,6 +30,14 @@ const type = (text: string) => {
 };
 
 describe("the plan card and the result card", () => {
+  it("a new team member's search that waits is there at once with its OK (it was shown nowhere: 21 Dec 2026)", async () => {
+    const actions: FinderActions = { plan: vi.fn(), approve: vi.fn(async () => ({ ok: true as const, data: parseSearch(SEARCH_DONE) })), cancel: vi.fn() };
+    render(<FinderBox words={words} canApprove base={BASE} actions={actions} waiting={parseSearch(SEARCH_PLANNED)} />);
+    fireEvent.click(screen.getByRole("button", { name: "OK" }));
+    expect(await screen.findByText("New businesses found: 18")).toBeInTheDocument();
+    expect(actions.approve).toHaveBeenCalledWith(SEARCH_PLANNED.id);
+    expect(actions.plan).not.toHaveBeenCalled();
+  });
   it("plans from the owner's words, shows what, where, how many, the cost (₹0 for made-up businesses) and the searches left; OK runs it and shows the result card", async () => {
     const a = box(true);
     type("  find new retailers in Jayanagar ");

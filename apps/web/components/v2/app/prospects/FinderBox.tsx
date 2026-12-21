@@ -21,7 +21,7 @@ export type FinderActions = {
  * The box on the Prospects tab (job lead-finder part D, contract sections 1 and 2): the owner's words ("find new retailers in Jayanagar") -> the PLAN CARD (what, where, at most how many, the cost, the searches left today) -> OK
  * (Owner, Admin) -> the RESULT CARD ("Found 18 · 0 call-ready · 11 need you · 7 skipped"). Nothing is searched before the OK; Cancel throws the plan away. A Sales member can plan and is told who can OK it.
  */
-export function FinderBox({ words, canApprove, base, actions, initialText = "", onApproved }: { words: Words; canApprove: boolean; base: string; actions: FinderActions; /** The words already in the box (the demo video: it does not wait for typing). */ initialText?: string; /** After an OK: the page is read again (the default), or this instead (the demo video, which has no page to read). */ onApproved?: () => void }) {
+export function FinderBox({ words, canApprove, base, actions, initialText = "", waiting = null, onApproved }: { /** A search that waits for the OK (a new team member's): its card is there at once. */ waiting?: Search | null; words: Words; canApprove: boolean; base: string; actions: FinderActions; /** The words already in the box (the demo video: it does not wait for typing). */ initialText?: string; /** After an OK: the page is read again (the default), or this instead (the demo video, which has no page to read). */ onApproved?: () => void }) {
   const t = makeT(words);
   const id = useId();
   const router = useRouter();
@@ -29,7 +29,7 @@ export function FinderBox({ words, canApprove, base, actions, initialText = "", 
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [failure, setFailure] = useState<Failed | null>(null);
-  const [search, setSearch] = useState<Search | null>(null);
+  const [search, setSearch] = useState<Search | null>(waiting);
 
   async function run(step: () => Promise<Reply<Search>>, after?: (s: Search) => void) {
     setBusy(true);

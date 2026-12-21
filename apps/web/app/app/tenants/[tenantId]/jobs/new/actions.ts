@@ -22,11 +22,11 @@ import { jobsRefusal } from "../refusal";
 const isPlanId = (v: unknown): v is string => typeof v === "string" && /^[A-Za-z0-9_.:-]{1,80}$/.test(v);
 
 /** A start that waits for the Owner's OK carries the page where that OK is given; for a "rule" the job's kind decides, and it is looked up when it is not known. */
-async function withPlace(token: string, tenantId: string, data: JobStarted, kind: JobKind | null = null): Promise<JobStarted> {
+async function withPlace(token: string, tenantId: string, data: JobStarted, kind: JobKind | null = null, planId: string | null = null): Promise<JobStarted> {
   if (!("approval" in data)) return data;
   const { approval } = data;
   const found = approval.kind === "rule" && kind === null ? ((await readJobs(token, tenantId).catch(() => null))?.find((j) => j.id === approval.id)?.kind ?? null) : kind;
-  return { approval: { ...approval, href: okPlace(`/app/tenants/${tenantId}`, approval, found) } };
+  return { approval: { ...approval, href: okPlace(`/app/tenants/${tenantId}`, approval, found, planId) } };
 }
 
 /** The plan card for a sentence (or for a suggested job's kind). Nothing starts. */
@@ -74,7 +74,7 @@ export async function startPlanAction(tenantId: string, planId: string): Promise
   if ("ok" in ctx) return ctx;
   if (!isPlanId(planId)) return invalid(ctx.t);
   try {
-    const data = await withPlace(ctx.token, tenantId, await startPlan(ctx.token, tenantId, planId));
+    const data = await withPlace(ctx.token, tenantId, await startPlan(ctx.token, tenantId, planId), null, planId);
     revalidatePath(`/app/tenants/${tenantId}/jobs`);
     revalidatePath(`/app/tenants/${tenantId}`);
     return { ok: true, data };

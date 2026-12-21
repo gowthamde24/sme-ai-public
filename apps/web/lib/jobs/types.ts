@@ -51,6 +51,11 @@ export const CHIP_TONE: Record<JobStatus, "done" | "wait" | "fail" | "info"> = {
 
 export const jobNameKey = (kind: JobKind): string => `jobs.kind.${kind}`;
 export const jobStatusKey = (status: JobStatus): string => `jobs.status.${status}`;
+/**
+ * The words of a status. The API says "waiting" for a job that is ON and has something for the owner to look at (a hot lead, say) as well as for one that needs the OK. A job that is on is never told as "Waiting for your OK": right after the
+ * owner gave that OK it read as if the OK had failed (seen on staging, 21 Dec 2026). The offer sender keeps the old words: what waits there IS an offer that needs the OK. Use with `{ n: needsYou }`.
+ */
+export const jobStatusWords = (j: { kind: JobKind; status: JobStatus; enabled: boolean; needsYou: number }): string => (j.status === "waiting" && j.enabled && j.kind !== "offers" && j.needsYou > 0 ? "jobs.status.on_waiting" : jobStatusKey(j.status));
 export const jobResultKey = (code: string): string => `jobs.res.${code}`;
 
 /** A switch that was just pressed: the result of `setJobEnabled`. */

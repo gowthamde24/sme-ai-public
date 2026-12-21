@@ -1,6 +1,7 @@
 import { bad, bool, int, iso, list, oneOf, optInt, optIso, optStr, rec, str, uuid, word } from "./shape";
 import { FAQ_A_MAX, FAQ_Q_MAX, OWN_SETTING, RESULT_STATUSES, minutesOf, type JobCost, type JobDetail, type JobFaq, type JobMessage, type JobSays, type JobSetting, type TestChannel } from "@/lib/jobs/detail";
 import type { ExcludedCode, JobPlan, PlanBasisCode, PlanCost, PlanSearch, Suggestion } from "@/lib/jobs/plan";
+import { parsePlanRule } from "@/lib/jobs/plan-rule";
 import { DAY_CODES, EXCLUDED_CODES, PLAN_BASES, WHEN_STARTS } from "@/lib/jobs/plan";
 import { SEARCH_AREA_MAX } from "@/lib/jobs/plan-const";
 import { parseQualification } from "@/lib/qualification/types";
@@ -282,6 +283,7 @@ function parsePlanCost(v: unknown): PlanCost {
   return {
     minutes: minutes("minutes"),
     minutesIncluded: minutes("minutes_included"),
+    rupeesPerMinute: optInt(cost.rupees_per_minute, "cost.rupees_per_minute", 0, 1000),
     minutesUsed: int(cost.minutes_used ?? 0, "cost.minutes_used", 0, 1_000_000),
     rupees: optInt(cost.rupees, "cost.rupees", 0, 100_000_000),
     // present only when the API sent them (a plan with neither is exactly the plan of 1.0)
@@ -305,6 +307,7 @@ export function parsePlan(json: unknown): JobPlan {
     planId: word(x.plan_id, "plan_id", 80),
     ...((JOB_KINDS as readonly unknown[]).includes(x.kind) ? { kind: x.kind as JobKind } : {}),
     testAvailable: x.test_available === true,
+    rule: parsePlanRule(x.rule),
     title: str(x.title ?? "", "title", 160),
     who: {
       basis: { code: oneOf<PlanBasisCode>(basis.code, PLAN_BASES, "who.basis.code"), params: params(basis.params) },
