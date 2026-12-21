@@ -169044,5 +169044,16 @@
    "hi": "reviewed",
    "kn": "reviewed"
   }
+ },
+ "lead.origin.source": {
+  "en": "From {source}",
+  "te": "{source} నుంచి వచ్చింది",
+  "hi": "{source} से आया",
+  "kn": "{source} ನಿಂದ ಬಂದದ್ದು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
  }
 }
