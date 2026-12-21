@@ -230,7 +230,7 @@ def test_a_practice_call_answers_like_a_real_call_and_can_try_an_unsaved_trainin
     assert out.status_code == 200 and out.json() == {"reply": "సరే, ఏ రంగు చీర కావాలి?", "ended": False, "handover": False, "simulated": True}
     assert 'say "pattu cheera"' in voice.systems[0] and "NEVER say" in voice.systems[0], "the draft training is what the practice call uses"
     bye = client.post(f"{URL}/practice", json={"language": "te", "turns": [{"who": "customer", "text": "ఓకే బాయ్"}]}, headers=auth("a_owner"))
-    assert bye.json()["ended"] is True and bye.json()["reply"] == "సరే అండీ, bye!", "a bye ends it with the natural closing line, as on a call"
+    assert bye.json()["ended"] is True and bye.json()["reply"] == "సరే అండి, thank you.", "a bye ends it with the natural closing line, as on a call"
     ended = FakeVoice(["సరే, Thank you, bye! [END]"])
     client2, _ = make_client(talk_training=FakeRepo(), packs=FakePacks(), browser_voice=ended)
     closing = client2.post(f"{URL}/practice", json={"language": "te", "turns": [{"who": "customer", "text": "ఏం లేదు, థాంక్స్."}]}, headers=auth("a_owner")).json()   # (a closing turn: after anything else a goodbye is cut out and the call goes on, 3 Dec 2026)

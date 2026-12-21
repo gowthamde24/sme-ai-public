@@ -231,6 +231,7 @@ class Runtime:
     outreach: OutreachService | None = None
     # OUTREACH_DIAL_ROUTE: the API side of the worker's speed-to-lead calls (None = 404)
     outreach_dial: Any = None
+    task_calls: Any = None  # the worker's step for call lists; None = 404 (TASKS_DIALER empty)
     # job DR B1: "Ask the assistant to do it" (plan, approve once, run, report)
     tasks: TasksService | None = None
     # Lead Finder (ADR 0119): find new businesses, decide, the simulated qualifying call

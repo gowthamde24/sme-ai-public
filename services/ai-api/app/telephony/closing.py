@@ -139,7 +139,7 @@ class InvitationFilter:
 
 # ---- "no, nothing, that's all" ------------------------------------------------------------------------------------------------------------------
 _POLITE = ("thank you so much", "thank you", "thanks", "okay", "ok", "sir", "madam", "ji", "andi", "మేడం", "మేడమ్", "సార్", "సర్", "మేడమ్ గారు", "सर", "मैडम", "मैम", "ಮೇಡಂ", "ಸರ್", "மேடம்", "சார்", "മാഡം", "സർ", "मॅडम", "అండీ", "అండి", "సరే", "ఓకే", "థాంక్స్", "థ్యాంక్స్", "థాంక్యూ", "ధన్యవాదాలు", "जी", "ठीक है", "धन्यवाद", "ರೀ", "ಸರಿ", "ಧನ್ಯವಾದ",
-           "ಥ್ಯಾಂಕ್ಸ್", "சரி", "ங்க", "நன்றி", "ശരി", "നന്ദി", "बरं", "ठीक आहे")
+           "ಥ್ಯಾಂಕ್ಸ್", "சரிங்க", "சரி", "ங்க", "நன்றி", "ശരി", "നന്ദി", "बरं", "ठीक आहे")
 _THANKS = re.compile(r"\bthank|థాంక్|థ్యాంక్|ధన్యవాద|धन्यवाद|ಧನ್ಯವಾದ|ಥ್ಯಾಂಕ್|நன்றி|നന്ദി", re.IGNORECASE)
 _NOTHING = (
     "no i am fine", "no i'm fine", "i am good", "i'm good", "no questions", "nothing else", "nothing more", "nothing", "that is all", "that's all", "thats all", "that is it", "that's it", "thats it", "all good", "not now", "no", "nope",
@@ -214,10 +214,29 @@ def _is_goodbye_sentence(sentence: str) -> bool:
     return "[END]" in text or _BYE_SENTENCE_END.search(text) is not None or (len(text.split()) <= 6 and _THANKS.search(text) is not None and _polite_only(text))
 
 
+def thanks_only(sentence: str) -> bool:
+    """A short thank-you with no goodbye word and no end mark: "సరే అండి, thank you." Said in the middle of a call as well as at its end, so by itself it never ends one."""
+    text = sentence.strip()
+    return "[END]" not in text and _BYE_SENTENCE_END.search(text) is None and len(text.split()) <= 6 and _THANKS.search(text) is not None and _polite_only(text)
+
+
+def ends_on_thanks(reply: str) -> bool:
+    """The last sentence of a reply is only a thank-you: how our own closing line reads (21 Dec 2026)."""
+    sentences = [s for s in _TERMINATOR.split((reply or "").strip()) if s.strip()]
+    return bool(sentences) and thanks_only(sentences[-1])
+
+
+def clearly_closed(text: str, *, asked_more: bool) -> bool:
+    """The caller closed the call beyond doubt: nothing else / that's all / bye, or a polite word right after "anything else?". A bare "thank you" in the middle of a call is NOT that (is_closing_signal lets the model close there with the
+    end mark, but its own thank-you alone must not hang up)."""
+    return is_closing_signal(text, asked_more=asked_more) and (asked_more or not _polite_only(text))
+
+
 class GoodbyeStripper:
     """The model's reply passed through with its goodbye taken out, for a caller turn that does not close (see is_closing_signal): the goodbye sentence ('సరే, thank you, bye!'), the end mark and everything after them. A sentence is
     held back only while it is short (a goodbye is) and its end is not yet seen; a long sentence flows at once, so the answer is not delayed. An invitation that has a goodbye glued to it keeps its invitation. After the stream
-    `stripped` says whether a goodbye was taken out."""
+    `stripped` says whether a goodbye was taken out. A sentence that is only a thank-you ("సరే అండి, thank you.") is a goodbye only at the END of an answer or before the end mark: when more follows ("... మీకు ఏ సైజు కావాలి?") or when it is the
+    whole reply it is spoken as it is (21 Dec 2026: it is also how one thanks a caller for a name)."""
 
     HOLD_CHARS = 60
 
@@ -233,6 +252,7 @@ class GoodbyeStripper:
 
     async def run(self, pieces: AsyncIterator[str]) -> AsyncIterator[str]:
         buf, passing = "", False   # `passing`: the sentence in progress is long, so it is content and flows through
+        thanks, spoke = "", False  # a thank-you held until it is known whether anything follows it; whether anything was passed on
         async for piece in pieces:
             if self.stripped:
                 continue   # the rest is read to the end (the model's usage is counted) and never spoken
@@ -243,28 +263,38 @@ class GoodbyeStripper:
                     if len(buf) > self.HOLD_CHARS and not passing:
                         passing = True
                     if passing and buf:
-                        yield buf
-                        buf = ""
+                        yield thanks + buf
+                        thanks, buf, spoke = "", "", True
                     break
                 sentence, buf = buf[: end.end()], buf[end.end():]
                 if passing:
                     passing = False
                     yield sentence
+                elif thanks_only(sentence):
+                    thanks += sentence
                 elif _is_goodbye_sentence(sentence):
-                    self.stripped = True
+                    self.stripped, thanks = True, ""
                     keep = self._keep_of(sentence)
                     if keep.strip():
                         yield keep
                 else:
-                    yield sentence
-        if buf and not self.stripped:
-            if not passing and _is_goodbye_sentence(buf):
-                self.stripped = True
-                keep = self._keep_of(buf)
-                if keep.strip():
-                    yield keep
-            else:
-                yield buf
+                    yield thanks + sentence
+                    thanks, spoke = "", True
+        if self.stripped:
+            return
+        if buf and not passing and thanks_only(buf):
+            thanks, buf = thanks + buf, ""
+        if buf and not passing and _is_goodbye_sentence(buf):
+            self.stripped = True
+            keep = self._keep_of(buf)
+            if keep.strip():
+                yield keep
+        elif buf:
+            yield thanks + buf
+        elif thanks and spoke:
+            self.stripped = True   # the answer was given; the thank-you behind it is the goodbye
+        elif thanks:
+            yield thanks
 
 
 # ---- an ALLOW-LIST for the goodbye (3 Dec 2026, the fourth Bhavani call): the model's goodbye / end mark is kept ONLY after a caller turn that closes ------------------------------------------------------

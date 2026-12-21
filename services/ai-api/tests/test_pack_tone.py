@@ -166,7 +166,7 @@ def test_the_respectful_lines_use_the_particle_at_natural_points_not_in_most_sen
         if name.startswith("tone.") and name.endswith(".respectful"):
             assert len(particle.findall(line)) <= 1, (name, line)
             assert "సరేనండీ" not in line and "అవునండీ" not in line, "no particle glued to every word"
-    assert "అండి" in tone.OPENERS_TE["respectful"] and "అండి" in tone.CLOSE_TE["respectful"]
+    assert "అండి" in tone.OPENERS_TE["respectful"] and "అండి" in tone.BYE_TE["respectful"]   # the greeting and the last line (owner, 21 Dec 2026: "సరే అండి, thank you."); the invitation before it says "చెప్పండి", already polite
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------- the tone in force: saved > the old address setting mapped > the business type

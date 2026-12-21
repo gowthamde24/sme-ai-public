@@ -55,6 +55,10 @@ def goal_text(goal: str, questions: list[dict[str, Any]]) -> str:
     return text[:MAX_GOAL].rsplit(" ", 1)[0]
 
 
+class EmployeeOffHours(Exception):
+    """The AI employee named by the task does not call now (their own hours): the person waits."""
+
+
 class PlivoTaskDialer:
     """`app.tasks.dialer.Dialer` on Plivo. Blocks for the length of the call (the task runs in the background, one person at a time); a call still running at `max_wait_s` is given up on here and ended by Plivo's own time limit."""
 
@@ -87,16 +91,28 @@ class PlivoTaskDialer:
             log.warning("plivo_task tone lookup failed %s", exc.__class__.__name__)
             return "friendly"
 
+    def person_reason(self, facts: dict[str, Any]) -> str | None:
+        check = getattr(self._outbound, "person_reason", None)
+        return None if check is None else check(PURPOSE, facts)
+
+    def workspace_reason(self, token: str, tenant_id: uuid.UUID) -> str | None:
+        check = getattr(self._outbound, "workspace_reason", None)
+        return None if check is None else check(token, tenant_id)
+
     def may_ring(self, phone: str) -> bool:
         check = getattr(self._outbound, "may_ring", None)
         return True if check is None else bool(check(phone))
 
-    def call(self, *, business: str, language: str, questions: list[dict[str, Any]], template: str, seed: str, phone: str = "", token: str = "", tenant_id: uuid.UUID | None = None, goal: str = "", person_name: str = "", task_id: uuid.UUID | None = None) -> CallResult:
-        if not phone or not token or tenant_id is None:
-            return _failed()
-        if task_id is None:   # a call with no task behind it has no approval: refused loudly (a caller that forgot the task id must be found, not hidden as an ordinary failed call)
-            log.error("plivo_task call refused: no task id was given")
-            return _failed()
+    def start(self, row: dict[str, Any], token: str) -> Any:
+        """The worker's way (21 Dec 2026): place the call of ONE person of an approved list and return at once. The person's lead and contact go to the gate, which reads the facts of the call (consent, the written request, the weekly
+        limit, the hours ...) and decides; the call's row carries the task and the contact, and scheduler_task_calls_collect writes the result when it ends. Raises EmployeeOffHours, OutboundRefused or PlivoError."""
+        placed, _ = self._place(language=str(row.get("language") or "en"), business=str(row.get("tenant_name") or "the business"), questions=list(row.get("questions") or []), template=str(row.get("template") or "custom"), phone=str(row["phone"]),
+                                token=token, tenant_id=uuid.UUID(str(row["tenant_id"])), goal=str(row.get("goal") or ""), person_name=str(row.get("name") or ""), task_id=uuid.UUID(str(row["task_id"])),
+                                lead_id=uuid.UUID(str(row["lead_id"])), contact_id=uuid.UUID(str(row["contact_id"])))
+        return placed
+
+    def _place(self, *, language: str, business: str, questions: list[dict[str, Any]], template: str, phone: str, token: str, tenant_id: uuid.UUID, goal: str, person_name: str, task_id: uuid.UUID,
+               lead_id: uuid.UUID | None, contact_id: uuid.UUID | None) -> tuple[Any, bool]:
         employee: dict[str, Any] | None = None
         if self._employee_for is not None:
             try:
@@ -109,12 +125,25 @@ class PlivoTaskDialer:
             now = self._ist_now()
             if not within_hours(employee, now.isoweekday(), now.hour * 60 + now.minute):
                 log.info("plivo_task call held reason=employee_hours")
-                return CallResult("unclear", "call_back_later", {}, [], 0, simulated=False)
+                raise EmployeeOffHours
         job = greeting_mod.JOB_OF_TASK_TEMPLATE.get(template)   # the job this task belongs to by its template: that job's own "say AI when greeting" applies
         say_ai = self._say_ai(token, tenant_id, job)
+        placed = self._outbound.place(token, tenant_id, phone, lead_id=lead_id, contact_id=contact_id, language=language, purpose=PURPOSE, kind="goal", business=business, goal=goal_text(goal or "Follow up with the person.", questions),
+                                      tone=self._tone(token, tenant_id), questions=ask_list(questions), person_name=person_name or None, person_gender=tone_mod.addressee_gender(goal), approval_kind="task", approval_ref=task_id, say_ai=say_ai, job=job,
+                                      employee_id=uuid.UUID(str(employee["id"])) if employee is not None and employee.get("id") else None)
+        return placed, say_ai
+
+    def call(self, *, business: str, language: str, questions: list[dict[str, Any]], template: str, seed: str, phone: str = "", token: str = "", tenant_id: uuid.UUID | None = None, goal: str = "", person_name: str = "", task_id: uuid.UUID | None = None,
+             lead_id: uuid.UUID | None = None, contact_id: uuid.UUID | None = None) -> CallResult:
+        if not phone or not token or tenant_id is None:
+            return _failed()
+        if task_id is None:   # a call with no task behind it has no approval: refused loudly (a caller that forgot the task id must be found, not hidden as an ordinary failed call)
+            log.error("plivo_task call refused: no task id was given")
+            return _failed()
         try:
-            placed = self._outbound.place(token, tenant_id, phone, language=language, purpose=PURPOSE, kind="goal", business=business, goal=goal_text(goal or "Follow up with the person.", questions), tone=self._tone(token, tenant_id), questions=ask_list(questions),
-                                         person_name=person_name or None, person_gender=tone_mod.addressee_gender(goal), approval_kind="task", approval_ref=task_id, say_ai=say_ai, job=job, employee_id=uuid.UUID(str(employee["id"])) if employee is not None and employee.get("id") else None)
+            placed, say_ai = self._place(language=language, business=business, questions=questions, template=template, phone=phone, token=token, tenant_id=tenant_id, goal=goal, person_name=person_name, task_id=task_id, lead_id=lead_id, contact_id=contact_id)
+        except EmployeeOffHours:
+            return CallResult("unclear", "call_back_later", {}, [], 0, simulated=False)
         except OutboundRefused as exc:
             log.info("plivo_task call refused reason=%s", exc.reason)   # a closed word; the refused call row holds it too
             return _failed()

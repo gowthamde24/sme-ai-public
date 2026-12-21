@@ -201,6 +201,7 @@ from app.integrations.routes_import import router as spreadsheet_import_router
 from app.integrations.routes_policy import router as policy_router
 from app.jobs.describe_routes import router as jobs_describe_router
 from app.jobs.detail_routes import router as job_detail_router
+from app.jobs.plan_routes import router as job_plan_router
 from app.jobs.routes import ops_router as job_samples_ops_router
 from app.jobs.routes import router as jobs_router
 from app.jobs.routes import samples_router as job_samples_router
@@ -355,6 +356,7 @@ from app.suppression.wiring import build_key_ring
 from app.talk_training.repository import PostgrestTalkTraining
 from app.talk_training.routes import router as talk_training_router
 from app.tasks import errors as task_errors
+from app.tasks.internal_routes import router as tasks_internal_router
 from app.tasks.repository import PostgrestTasksRepository
 from app.tasks.routes import router as tasks_router
 from app.tasks.service import TasksService
@@ -835,6 +837,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
         outreach=build_outreach(config.rest_url, config.anon_key),
         outreach_dial=_outreach_dial_service(settings, config, phone_inbound),
         tasks=_tasks_service(settings, config, phone_inbound, key_ring),
+        task_calls=_task_calls_step(settings, config, phone_inbound),
         assistant_work=PostgrestWorkStore(config.rest_url, config.anon_key),
         assistant_file_reader=FileReader(LocalTools()),
         assistant_import_v2=True,
@@ -1803,6 +1806,24 @@ def _outreach_dial_service(settings: Settings, config: AuthConfig, phone_inbound
     )
 
 
+def _task_calls_step(settings: Settings, config: AuthConfig, phone_inbound: Any) -> Any:
+    """The worker's step for approved call lists; None (404) while TASKS_DIALER is empty."""
+    from app.tasks.call_step import TaskCallsStep
+
+    dialer = build_tasks_dialer(
+        settings,
+        phone_inbound,
+        tone_for=call_tone_lookup(config.rest_url, config.anon_key, settings.packs_dir),
+        say_ai_for=call_greeting_lookup(config.rest_url, config.anon_key),
+        employee_for=task_employee_lookup(config.rest_url, config.anon_key)
+        if settings.employees
+        else None,
+    )
+    if not hasattr(dialer, "start"):
+        return None
+    return TaskCallsStep(RpcClient(config.rest_url, config.anon_key), dialer)
+
+
 def _tasks_service(
     settings: Settings, config: AuthConfig, phone_inbound: Any, key_ring: Any = None
 ) -> TasksService:
@@ -1833,7 +1854,17 @@ def _tasks_service(
             suppression_repo, key_ring, token, contact_id, None, phone
         )
 
-    return TasksService(repository, dialer, named_dialer=named, record_keys=record_keys)
+    # the gate's rules about a person, for the card while calling is off: it never dials
+    counter = None
+    placer = getattr(phone_inbound, "outbound", None)
+    calls = getattr(phone_inbound, "outbound_repo", None)
+    if placer is not None and calls is not None:
+        from app.telephony.plivo_tasks import PlivoTaskDialer
+
+        counter = PlivoTaskDialer(placer, calls)
+    return TasksService(
+        repository, dialer, named_dialer=named, record_keys=record_keys, counter=counter
+    )
 
 
 def _signed_in(app: FastAPI) -> Callable[[str], bool]:
@@ -2259,6 +2290,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(developer_v1_router)
     app.include_router(jobs_router)
     app.include_router(jobs_describe_router)
+    app.include_router(job_plan_router)
     app.include_router(do_not_call_router)
     app.include_router(job_faq_router)
     app.include_router(sell_router)
@@ -2270,6 +2302,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(lead_intake_router)
     app.include_router(outreach_router)
     app.include_router(outreach_internal_router)
+    app.include_router(tasks_internal_router)
     app.include_router(tasks_router)
     app.include_router(lead_finder_router)
     app.include_router(calls_router)
