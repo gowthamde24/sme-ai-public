@@ -167823,5 +167823,16 @@
    "hi": "reviewed",
    "kn": "reviewed"
   }
+ },
+ "cx.form.print.note": {
+  "en": "If you make a new address for this form, a printed code stops working. Print it again then.",
+  "te": "ఈ ఫారమ్‌కి కొత్త అడ్రస్ చేస్తే, ప్రింట్ చేసిన కోడ్ పనిచేయదు. అప్పుడు మళ్ళీ ప్రింట్ చేయండి.",
+  "hi": "इस फ़ॉर्म का नया पता बनाने पर छपा हुआ कोड काम नहीं करेगा। तब फिर से प्रिंट करें।",
+  "kn": "ಈ ಫಾರ್ಮ್‌ಗೆ ಹೊಸ ವಿಳಾಸ ಮಾಡಿದರೆ, ಪ್ರಿಂಟ್ ಮಾಡಿದ ಕೋಡ್ ಕೆಲಸ ಮಾಡುವುದಿಲ್ಲ. ಆಗ ಮತ್ತೆ ಪ್ರಿಂಟ್ ಮಾಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
  }
 }

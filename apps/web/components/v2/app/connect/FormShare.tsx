@@ -39,6 +39,7 @@ export function FormShare({ words, site }: { words?: Words; site: WebsiteForm })
             <button type="button" className={btnQuiet} onClick={() => window.print()}>
               {t("cx.form.print")}
             </button>
+            <p data-part="qr-note" className="m-0 mt-2 text-sm text-muted">{t("cx.form.print.note")}</p>
           </div>
           {createPortal(
             <div data-part="form-qr-sheet" className="hidden flex-col items-center gap-8 bg-white pt-16 text-center text-black print:flex">
