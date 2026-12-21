@@ -118,6 +118,8 @@ def test_the_preflight_is_computed_from_real_state_and_a_red_one_does_not_block(
     (LaunchFacts(**{**GOOD.__dict__, "signup_open": False}), DB, None, "api_signup", "red"),
     (LaunchFacts(**{**GOOD.__dict__, "phone_sender": "none"}), DB, None, "phone_code", "red"),
     (LaunchFacts(**{**GOOD.__dict__, "phone_sender": "fake"}), DB, None, "phone_code", "amber"),
+    (LaunchFacts(**{**GOOD.__dict__, "phone_sender": "none"}), {**DB, "phone_required": False}, None, "phone_code", "green"),   # no phone step: no sender is needed (21 Dec 2026)
+    (LaunchFacts(**{**GOOD.__dict__, "phone_sender": "none"}), {k: v for k, v in DB.items() if k != "phone_required"}, None, "phone_code", "red"),   # not known: never a green
     (LaunchFacts(**{**GOOD.__dict__, "pricing_v2": False}), DB, None, "pricing", "red"),
     (LaunchFacts(**{**GOOD.__dict__, "llm_key_present": False}), DB, None, "claude", "red"),
     (LaunchFacts(**{**GOOD.__dict__, "voice_key_present": False}), DB, None, "voice", "amber"),

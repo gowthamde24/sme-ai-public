@@ -443,10 +443,10 @@ def test_the_platform_settings_show_only_allow_listed_api_switches_and_the_versi
     from types import SimpleNamespace
 
     from app.admin.plus import api_flags
-    settings = SimpleNamespace(telephony_mode="live", phone_picker=True, number_finisher=False, outreach_dialer="https://dialer.example/secret-token",
+    settings = SimpleNamespace(telephony_mode="live", phone_picker=True, number_finisher=False, voicelink_renewals="off", outreach_dialer="https://dialer.example/secret-token",
                                whatsapp_access_token="EAAGsecret", voicelink_password="pw", speech_provider="https://not-a-word.example", crm_push="on")
     flags = api_flags(settings)
-    assert flags == {"telephony_mode": "live", "phone_picker": True, "number_finisher": False, "crm_push": "on"}, "only names on the list, strings only as closed words"
+    assert flags == {"telephony_mode": "live", "phone_picker": True, "crm_push": "on"}, "only names on the list, strings only as closed words; the worker's own switches are not shown from here"
     repo = FakePlus(None)
     client, _ = make_client(admin_plus=AdminPlusService(repo, flags=flags, versions={"terms": "2026-10-01", "privacy": "2026-12-02"}), admin_actions=True, admin_analysis=True)  # type: ignore[arg-type]
     repo.answer = {"flags": {"outbox_enabled": True}, "signup": {"terms_version": "2026-10-01", "privacy_version": "2026-11-01"}, "prices": {"plans": []}}

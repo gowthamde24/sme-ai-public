@@ -530,6 +530,7 @@ def _privacy_requests_service(config: AuthConfig) -> Any:
 def _admin_numbers_service(config: AuthConfig, settings: Settings) -> Any:
     """Staff console: telephony stock and expiry dates (VoiceLink is read only with its login)."""
     from app.admin_numbers.service import AdminNumbersService, PostgrestRepository
+    from app.ops.plivo_balance import voicelink_in_use
     from app.telephony.voicelink_api import VoicelinkApi
 
     user = settings.voicelink_username.get_secret_value() if settings.voicelink_username else ""
@@ -541,6 +542,7 @@ def _admin_numbers_service(config: AuthConfig, settings: Settings) -> Any:
         PostgrestRepository(config.rest_url, config.anon_key),
         api,
         low_limit_inr=int(settings.plivo_balance_min_inr),
+        wallet_provider="voicelink" if voicelink_in_use(settings) else "plivo",
     )
 
 
