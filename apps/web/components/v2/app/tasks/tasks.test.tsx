@@ -282,6 +282,13 @@ describe("the task page", () => {
     await waitFor(() => expect(document.querySelector('[data-part="plan-blocked"]')).toHaveTextContent("We have paused outgoing calls for now"));
     expect(screen.queryByRole("button", { name: /^Approve all/ })).toBeNull();
   });
+  it("a task that was closed because nobody can be called says why, and draws no empty report (21 Dec 2026)", () => {
+    const a = actions();
+    draw(task({ status: "cancelled", question: "I can't ring a group yet. Nothing was dialled or sent.", plan: null, estimate: null, cap_paise: null, plan_sha256: null, progress: { ...progressAt(0), total: 0, waiting: 0 } }), a);
+    expect(document.querySelector('[data-part="task-closed"]')).toHaveTextContent(/^This could not start\s*I can't ring a group yet\. Nothing was dialled or sent\.$/);
+    expect(document.querySelector('[data-part="plan-folded"]')).toBeNull();
+    expect(a.report).not.toHaveBeenCalled();
+  });
   it("a stale plan is re-read so the person looks again", async () => {
     const a = actions({ approve: vi.fn(() => Promise.resolve({ ok: false as const, error: "changed" as const })) });
     draw(task(), a);

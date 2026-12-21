@@ -168725,5 +168725,38 @@
    "hi": "reviewed",
    "kn": "reviewed"
   }
+ },
+ "tk.closed.title": {
+  "en": "This could not start",
+  "te": "ఇది మొదలు కాలేదు",
+  "hi": "यह शुरू नहीं हो सका",
+  "kn": "ಇದು ಶುರು ಆಗಲಿಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "jobs.new.safe.answer": {
+  "en": "It says it is an AI if someone asks. You can pause it from its page at any time.",
+  "te": "ఎవరైనా అడిగితే అది AI అని చెబుతుంది. దాని పేజీలో ఎప్పుడైనా పాజ్ చేయవచ్చు.",
+  "hi": "कोई पूछे तो बताता है कि वह AI है। उसके पेज से आप कभी भी रोक सकते हैं।",
+  "kn": "ಯಾರಾದರೂ ಕೇಳಿದರೆ ತಾನು AI ಎಂದು ಹೇಳುತ್ತದೆ. ಅದರ ಪೇಜ್‌ನಲ್ಲಿ ಯಾವಾಗ ಬೇಕಾದರೂ ನಿಲ್ಲಿಸಬಹುದು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "jobs.new.when.always": {
+  "en": "Any time, every day",
+  "te": "ఎప్పుడైనా, ప్రతి రోజూ",
+  "hi": "कभी भी, हर दिन",
+  "kn": "ಯಾವಾಗ ಬೇಕಾದರೂ, ಪ್ರತಿದಿನ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
  }
 }

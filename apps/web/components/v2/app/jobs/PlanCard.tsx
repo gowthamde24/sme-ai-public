@@ -9,7 +9,7 @@ import { makeT, type Words } from "../words";
 import { SearchPlan } from "./LazySearchPlan";
 import { SampleChip } from "./SampleChip";
 import { Part, primary, secondary } from "./PlanPart";
-import { costText, excludedTotal, findsText, hasWord, hourText, isSearchPlan, messagesCostText, waitingText, whenText, whoText } from "./plan-text";
+import { answersCalls, costText, excludedTotal, findsText, hasWord, hourText, isSearchPlan, messagesCostText, waitingText, whenText, whoText } from "./plan-text";
 
 /** `waiting`: what the Owner's OK was asked for first (`409 approval_needed`, its `approval.kind`), so the plan has no Start now. `quiet`: the test was refused for quiet hours (outside 9 am to 9 pm), so the test button is off. */
 export type PlanCardState = { starting: boolean; testing: boolean; swapping: boolean; /** a Lead Finder choice is being saved */ searching?: boolean; note: string | null; error: string | null; waiting: ApprovalKind | null; /** the page where that OK is given */ waitingHref?: string | null; quiet: boolean };
@@ -141,7 +141,7 @@ export function PlanCard({ plan, words, base, state, onStart, onSwap, onChange, 
               </p>
             ) : null}
             <p className="m-0 text-[13px] leading-snug text-muted">
-              {t(channel === "call" ? "jobs.new.safe.call" : "jobs.new.safe.whatsapp", { from, to })}
+              {t(answersCalls(plan) ? "jobs.new.safe.answer" : channel === "call" ? "jobs.new.safe.call" : "jobs.new.safe.whatsapp", { from, to })}
               {plan.expiresInMinutes ? ` ${t("jobs.new.expires", { n: plan.expiresInMinutes })}` : ""}
             </p>
           </div>
