@@ -112243,10 +112243,10 @@
   }
  },
  "jobs.new.unclear": {
-  "en": "I could not tell who you mean. Try saying who and what, like these:",
-  "te": "ఎవరి గురించో నాకు అర్థం కాలేదు. ఎవరు, ఏంటి అని ఇలా చెప్పండి:",
-  "hi": "मैं समझ नहीं पाया कि आप किसकी बात कर रहे हैं। किसे और क्या, ऐसे बताइए:",
-  "kn": "ನೀವು ಯಾರ ಬಗ್ಗೆ ಹೇಳುತ್ತಿದ್ದೀರಿ ಎಂದು ನನಗೆ ತಿಳಿಯಲಿಲ್ಲ. ಯಾರು, ಏನು ಎಂದು ಹೀಗೆ ಹೇಳಿ:",
+  "en": "I could not match this to a job yet. Say who it is for and what to do, or pick one of these ideas:",
+  "te": "దీన్ని ఇంకా ఒక పనికి జత చేయలేకపోయాను. ఎవరి కోసం, ఏం చేయాలో చెప్పండి, లేదా వీటిలో ఒకటి ఎంచుకోండి:",
+  "hi": "इसे अभी किसी काम से जोड़ नहीं पाया। किसके लिए और क्या करना है बताइए, या इनमें से एक चुनिए:",
+  "kn": "ಇದನ್ನು ಇನ್ನೂ ಒಂದು ಕೆಲಸಕ್ಕೆ ಹೊಂದಿಸಲು ಆಗಲಿಲ್ಲ. ಯಾರಿಗಾಗಿ, ಏನು ಮಾಡಬೇಕು ಹೇಳಿ, ಅಥವಾ ಇವುಗಳಲ್ಲಿ ಒಂದು ಆರಿಸಿ:",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -112980,10 +112980,10 @@
   }
  },
  "jobs.what.followups": {
-  "en": "When a customer asked a price or you promised to get back, your assistant follows up on WhatsApp so nobody is forgotten.",
-  "te": "కస్టమర్ ధర అడిగినప్పుడు లేదా మీరు తిరిగి చెబుతానని చెప్పినప్పుడు, మీ అసిస్టెంట్ WhatsApp లో ఫాలో-అప్ చేస్తుంది, ఎవరూ మిగిలిపోరు.",
-  "hi": "जब किसी ग्राहक ने दाम पूछा या आपने वापस बताने का वादा किया, तब आपका असिस्टेंट WhatsApp पर फ़ॉलो-अप करता है ताकि कोई छूटे नहीं।",
-  "kn": "ಗ್ರಾಹಕರು ಬೆಲೆ ಕೇಳಿದಾಗ ಅಥವಾ ನೀವು ವಾಪಸ್ ಹೇಳುತ್ತೇನೆ ಎಂದಾಗ, ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಫಾಲೋ-ಅಪ್ ಮಾಡುತ್ತದೆ, ಯಾರೂ ಬಿಟ್ಟುಹೋಗುವುದಿಲ್ಲ.",
+  "en": "When a customer asked a price or you promised to get back, your assistant prepares a WhatsApp message so nobody is forgotten. You read it and send it.",
+  "te": "కస్టమర్ ధర అడిగినప్పుడు లేదా మీరు తిరిగి చెబుతానని చెప్పినప్పుడు, ఎవరూ మిగిలిపోకుండా మీ అసిస్టెంట్ WhatsApp మెసేజ్ సిద్ధం చేస్తుంది. మీరు చదివి పంపాలి.",
+  "hi": "जब किसी ग्राहक ने दाम पूछा या आपने वापस बताने का वादा किया, तब आपका असिस्टेंट WhatsApp मैसेज तैयार करता है ताकि कोई छूटे नहीं। आप पढ़कर भेजते हैं।",
+  "kn": "ಗ್ರಾಹಕರು ಬೆಲೆ ಕೇಳಿದಾಗ ಅಥವಾ ನೀವು ವಾಪಸ್ ಹೇಳುತ್ತೇನೆ ಎಂದಾಗ, ಯಾರೂ ಬಿಟ್ಟುಹೋಗದಂತೆ ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ವಾಟ್ಸಾಪ್ ಮೆಸೇಜ್ ತಯಾರು ಮಾಡುತ್ತದೆ. ನೀವು ಓದಿ ಕಳುಹಿಸಬೇಕು.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -113420,10 +113420,10 @@
   }
  },
  "jobs.effect.followups": {
-  "en": "{who} asks a price at {t1} → follow-up WhatsApp at {t2} → call at {t3} if there is no reply.",
-  "te": "{who} {t1} కి ధర అడుగుతారు → {t2} కి ఫాలో-అప్ WhatsApp → జవాబు రాకపోతే {t3} కి కాల్.",
-  "hi": "{who} {t1} पर दाम पूछते हैं → {t2} पर फॉलो-अप WhatsApp → जवाब न आए तो {t3} पर कॉल।",
-  "kn": "{who} {t1} ಕ್ಕೆ ಬೆಲೆ ಕೇಳುತ್ತಾರೆ → {t2} ಕ್ಕೆ ಫಾಲೋ-ಅಪ್ ವಾಟ್ಸಾಪ್ → ಉತ್ತರ ಬರದಿದ್ದರೆ {t3} ಕ್ಕೆ ಕಾಲ್.",
+  "en": "{who} asks a price at {t1} → a message is ready for you at {t2} → you read it and send it.",
+  "te": "{who} {t1} కి ధర అడుగుతారు → {t2} కి మీకోసం మెసేజ్ సిద్ధం → మీరు చదివి పంపాలి.",
+  "hi": "{who} {t1} पर दाम पूछते हैं → {t2} पर आपके लिए मैसेज तैयार → आप पढ़कर भेजते हैं।",
+  "kn": "{who} {t1} ಕ್ಕೆ ಬೆಲೆ ಕೇಳುತ್ತಾರೆ → {t2} ಕ್ಕೆ ನಿಮಗಾಗಿ ಮೆಸೇಜ್ ತಯಾರು → ನೀವು ಓದಿ ಕಳುಹಿಸಬೇಕು.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -113486,10 +113486,10 @@
   }
  },
  "jobs.step.followup": {
-  "en": "WhatsApp",
-  "te": "WhatsApp మెసేజ్",
-  "hi": "WhatsApp मैसेज",
-  "kn": "ವಾಟ್ಸಾಪ್ ಮೆಸೇಜ್",
+  "en": "message ready",
+  "te": "మెసేజ్ సిద్ధం",
+  "hi": "मैसेज तैयार",
+  "kn": "ಮೆಸೇಜ್ ತಯಾರು",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -168753,6 +168753,61 @@
   "te": "ఎప్పుడైనా, ప్రతి రోజూ",
   "hi": "कभी भी, हर दिन",
   "kn": "ಯಾವಾಗ ಬೇಕಾದರೂ, ಪ್ರತಿದಿನ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "jobs.new.when.due": {
+  "en": "After your OK, each time a customer is due",
+  "te": "మీ ఓకే తర్వాత, కస్టమర్‌ని గుర్తు చేయాల్సిన ప్రతిసారీ",
+  "hi": "आपके OK के बाद, जब भी किसी ग्राहक की बारी आए",
+  "kn": "ನಿಮ್ಮ ಓಕೆ ನಂತರ, ಗ್ರಾಹಕರ ಸರದಿ ಬಂದಾಗಲೆಲ್ಲಾ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "jobs.new.safe.drafts": {
+  "en": "It prepares a message for each customer who is due. You read it and send it yourself. Nothing goes out by itself.",
+  "te": "ఫాలో-అప్ చేయాల్సిన ప్రతి కస్టమర్‌కి ఒక మెసేజ్ సిద్ధం చేస్తుంది. మీరు చదివి మీరే పంపాలి. ఏదీ తానంతట తాను వెళ్ళదు.",
+  "hi": "जिस ग्राहक की बारी है, उसके लिए मैसेज तैयार करता है। आप पढ़कर खुद भेजते हैं। अपने आप कुछ नहीं जाता।",
+  "kn": "ಸರದಿ ಬಂದ ಪ್ರತಿ ಗ್ರಾಹಕರಿಗೆ ಒಂದು ಮೆಸೇಜ್ ತಯಾರು ಮಾಡುತ್ತದೆ. ನೀವು ಓದಿ ನೀವೇ ಕಳುಹಿಸಬೇಕು. ತಾನಾಗಿ ಏನೂ ಹೋಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "jobs.new.who.visitors": {
+  "en": "Customers who ask for a visit.",
+  "te": "విజిట్ అడిగే కస్టమర్లు.",
+  "hi": "जो ग्राहक विज़िट माँगते हैं।",
+  "kn": "ವಿಸಿಟ್ ಕೇಳುವ ಗ್ರಾಹಕರು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "jobs.new.who.visitors.more": {
+  "en": "Anyone who said STOP gets no reminder.",
+  "te": "STOP అన్నవారికి రిమైండర్ వెళ్ళదు.",
+  "hi": "जिसने STOP कहा, उसे रिमाइंडर नहीं जाता।",
+  "kn": "STOP ಎಂದವರಿಗೆ ರಿಮೈಂಡರ್ ಹೋಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "jobs.new.safe.visits": {
+  "en": "It books the visits customers ask for and reminds them before the visit. It never writes outside {from} to {to}. You can pause it from its page.",
+  "te": "కస్టమర్లు అడిగిన విజిట్లు బుక్ చేసి, విజిట్‌కి ముందు గుర్తు చేస్తుంది. {from} నుంచి {to} బయట ఎప్పుడూ మెసేజ్ చేయదు. దాని పేజీలో పాజ్ చేయవచ్చు.",
+  "hi": "ग्राहक जो विज़िट माँगते हैं, उन्हें बुक करता है और विज़िट से पहले याद दिलाता है। {from} से {to} के बाहर कभी मैसेज नहीं करता। उसके पेज से आप रोक सकते हैं।",
+  "kn": "ಗ್ರಾಹಕರು ಕೇಳಿದ ವಿಸಿಟ್ ಬುಕ್ ಮಾಡಿ, ವಿಸಿಟ್‌ಗೆ ಮೊದಲು ನೆನಪಿಸುತ್ತದೆ. {from} ರಿಂದ {to} ಹೊರಗೆ ಎಂದಿಗೂ ಮೆಸೇಜ್ ಮಾಡುವುದಿಲ್ಲ. ಅದರ ಪೇಜ್‌ನಲ್ಲಿ ನಿಲ್ಲಿಸಬಹುದು.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",

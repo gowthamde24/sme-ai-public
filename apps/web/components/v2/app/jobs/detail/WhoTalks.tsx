@@ -59,7 +59,7 @@ export function WhoTalks(p: WhoTalksProps) {
   const who = (p.who ?? p.detail?.who) as JobWho;
   const business = p.business ?? p.detail?.business ?? "";
   const fx = p.fx ?? (p.detail && p.values ? effectOf(p.detail.job.kind, p.values, p.detail.effectInputs) : null);
-  const effectText = p.effect ?? (fx ? p.t(`jobs.effect.${p.fx?.kind ?? p.detail?.job.kind}`, { who: fx.who, t1: fmtMinutes(fx.steps[0].at), t2: fmtMinutes(fx.steps[1].at), t3: fmtMinutes(fx.steps[2].at) }) : null);
+  const effectText = p.effect ?? (fx ? p.t(`jobs.effect.${p.fx?.kind ?? p.detail?.job.kind}`, { who: fx.who, t1: fmtMinutes(fx.steps[0].at), t2: fmtMinutes(fx.steps[1].at), t3: fmtMinutes(fx.steps[fx.steps.length - 1].at) }) : null);
   async function saveSpeaks(patch: SpeaksPatch): Promise<{ ok: true } | { ok: false; error: string }> {
     const r = p.setSpeaks ? await p.setSpeaks(patch) : { ok: false as const, error: "" };
     if (!r.ok) return { ok: false, error: r.error };

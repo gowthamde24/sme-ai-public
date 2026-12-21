@@ -34,6 +34,7 @@ const wire = {
   faqs: [{ id: "f1", question: "Open on Sundays?", answer: "Yes." }],
   results: { days: 7, numbers: { called: 38, last_search_at: "2026-11-12T08:00:00Z", weekly: false }, items: [{ customer: "Ravi", status: "done", detail_code: "visit_booked", params: { visit_at: "2026-11-21T10:30:00Z" }, at: "2026-11-19T04:20:00Z" }] },
   failure: null,
+  test_available: true,
   test_channel: "call",
   cost: { minutes_used: 8, minutes_included: 60, rupees: null },
 };
@@ -118,6 +119,9 @@ describe("one job's page: what the API sends (the adapter)", () => {
     expect(parseJobDetail({ ...wire, test_channel: "fax" }).unavailable).toContain("test");
     expect(parseJobDetail({ ...wire, test_channel: "message" }).unavailable.length).toBeGreaterThan(0);
     expect(parseJobDetail({ ...wire, test_channel: "whatsapp" }).test).toBe("whatsapp");
+    // no card for a test that can never be placed: the API must say that it can (21 Dec 2026)
+    expect(parseJobDetail({ ...wire, test_available: undefined }).test).toBeNull();
+    expect(parseJobDetail({ ...wire, test_available: false }).test).toBeNull();
     expect(() => parseJobDetail({ ...wire, business_name: "x".repeat(81) })).toThrow();
   });
   it("a failed job carries its reason code and the people it could not reach", () => {
