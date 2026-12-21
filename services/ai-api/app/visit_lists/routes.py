@@ -17,7 +17,7 @@ from app.visit_lists.service import VisitLists
 
 RuntimeDep = Annotated[Runtime, Depends(get_runtime)]
 Uploader = Annotated[TenantContext, Depends(require_tenant_role(Role.OWNER, Role.ADMIN, Role.SALES))]
-Language = Literal["en", "te", "hi", "kn", "ta", "ml"]
+Language = Literal["en", "te", "hi", "kn", "ta", "ml", "mr"]
 
 
 def _on(runtime: RuntimeDep) -> VisitLists:
