@@ -148,6 +148,10 @@ class TasksService:
         return mine
 
     @property
+    def repository(self) -> TasksRepository:
+        return self._repo
+
+    @property
     def by_worker(self) -> bool:
         """Are the calls of an approved list started by the worker (a real dialer)? Then nothing is dialled from the owner's own request."""
         return hasattr(self._dialer, "start")

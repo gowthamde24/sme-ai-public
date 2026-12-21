@@ -35,6 +35,7 @@ TRANSACTIONAL: frozenset[str] = frozenset({"payment_reminder", "visit_reminder",
 
 # the lawyer's written opinion (25 Nov 2026): an enquiry supports contact for SEVEN days (an application, such as an admission, three months); a Consent Registrar id has no such age
 ENQUIRY_DAYS = 7
+VISIT_DAYS = 7   # the day of the visit is day 0; the last call day is the seventh day after it (India dates)
 APPLICATION_ENQUIRY_DAYS = 92
 APPLICATION_PURPOSES: frozenset[str] = frozenset({"admission_followup"})
 LOGGED_COMPLAINT_PAUSE_AT = 5   # complaints recorded for the workspace (to the business, via the telecom provider, to the regulator): 5 in 10 days pauses its outbound calls (Today warns at 3)
@@ -127,6 +128,7 @@ class OutboundFacts:
     workspace_lines: int | None = None    # EXTRA_LINES: the lines THIS workspace has (2 for each number + the extra lines it bought); None = not counted per workspace (the deployment's limit alone)
     active_calls_workspace: int = 0       # the calls this workspace has live now
     # the lawyer's opinion (25 Nov 2026): who the person is and what the workspace has accepted
+    visit_age_days: float | None = None   # RC-VISIT1 (21 Dec 2026): days since the visit the SHOP confirmed for this person, set only for a call of that upload's own list and only with VISIT_CALLS on; None = nothing of the kind
     enquiry_age_days: float | None = None  # age of the newest written/digital enquiry of this person (up to 92 days); None = none found
     registered_consent: bool = False      # a Consent Registrar id is recorded for this person's phone consent
     own_number_verified: bool = False     # the workspace has its OWN KYC-verified number (Model B)
@@ -139,6 +141,8 @@ def enquiry_refusal(f: OutboundFacts) -> Refused | None:
     """None when the person is a KNOWN lead: a Consent Registrar id (no age), or a written/digital enquiry within 7 days (3 months for an application, such as an admission). Otherwise the plain reason: the enquiry is too old, or there is none."""
     if f.registered_consent:
         return None
+    if f.visit_age_days is not None:   # the owner's line RC-VISIT1: the shop confirmed that this person visited or spoke to it and agreed to a call; 7 days, and only this list's call carries it
+        return None if 0 <= f.visit_age_days <= VISIT_DAYS else Refused("enquiry_too_old")
     if f.enquiry_age_days is not None:
         limit = APPLICATION_ENQUIRY_DAYS if f.purpose in APPLICATION_PURPOSES else ENQUIRY_DAYS
         if f.enquiry_age_days <= limit:
@@ -254,7 +258,7 @@ def check_outbound(settings: Settings, f: OutboundFacts) -> Allowed | Refused:
     promotional = is_promotional(f.purpose)
     if f.dnd == "yes":
         return Refused("dnd")   # DND blocks every purpose here; the lawyer may allow transactional calls to a DND number later
-    if f.dnd == "unknown" and promotional and f.proof_of_request is not True:   # a person who asked to be called is not a cold call: the do-not-disturb scrub is for numbers we reach without a request
+    if f.dnd == "unknown" and promotional and f.proof_of_request is not True and f.visit_age_days is None:   # a person who asked to be called is not a cold call: the do-not-disturb scrub is for numbers we reach without a request
         return Refused("dnd_unknown")
     if f.say_ai and not has_ai_disclosure(f.opening_line):   # (owner, 20 Nov 2026: required only when the greeting is set to say it; the honest answer when asked is not a gate, it is in every prompt and in code)
         return Refused("no_ai_disclosure")

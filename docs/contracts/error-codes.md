@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (634)
+## Codes (637)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -108,7 +108,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `connector_not_available` | 503 | connectors |  |  | This is not switched on. |
 | `consent_ask_not_needed` | 422 | outbox |  |  | There is no one to ask: they already agreed, stopped, or have no WhatsApp number. |
 | `consent_needs_owner` | 403 | lead_sources |  |  | Only the Owner or an Admin can confirm that these people asked to be contacted. You can keep them without that. |
-| `consent_required` | 409, 422 | developer_api, lead_sources, outbox |  | fields | This customer has not agreed to WhatsApp messages yet. |
+| `consent_required` | 409, 422 | developer_api, lead_sources, outbox, visit_lists |  | fields | This customer has not agreed to WhatsApp messages yet. |
 | `consent_sentence_mismatch` | 422 | main |  |  | The sentence does not match the one to read. Ask for it again. |
 | `consent_source_required` | 422 | assistant_work |  |  | Say how these people agreed to be contacted (they walked in, they asked us, or they are existing customers). |
 | `contact_stopped` | 409 | lead_sources |  |  | This person asked not to be contacted. |
@@ -348,6 +348,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `no_whatsapp` | 409 | outbox |  |  | WhatsApp is not connected for this business. |
 | `nobody_ready` | 409 | outgoing, setup_flow |  |  | Nobody on the list is ready: each person needs an agreement and a number that may be called. |
 | `nobody_to_ask` | 422 | turns |  |  | Nobody left out needs asking. |
+| `nobody_to_call` | 422 | visit_lists |  |  | Nobody on this list can be called. |
 | `not_a_search` | 422 | lead_finder |  |  | Say what to find and where, for example: find new retailers in Jayanagar. |
 | `not_allowed_target` | 409 | admin |  |  | That person or login cannot be changed this way. |
 | `not_an_answer` | 422 | knowledge |  |  | Only a line the assistant said can be corrected. |
@@ -437,6 +438,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `photo_unreadable` | 422 | catalogue |  |  | That file could not be read as a photo. |
 | `plan_changed` | 409 | main |  |  | The plan changed since you looked at it. Look at it again before approving. |
 | `plan_conflict` | 422 | setup_flow |  |  | Send either the people to keep or the people to take off, not both. |
+| `plan_exists` | 409 | visit_lists |  |  | This list already has a call plan. Open it again. |
 | `plan_expired` | 409 | assistant_work, jobs |  |  | This plan has expired. Ask again and I will make a new one. |
 | `plan_failed` | 502 | tasks |  |  | The assistant could not make a plan just now. Try again. |
 | `plan_has_no_price` | 409 | main |  |  | That plan has no price yet, so it cannot be started. |
@@ -565,6 +567,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `speaking_style_unavailable` | 503 | how_speaks, speaking |  |  | This is not available right now. |
 | `speech_unavailable` | 422 | voice |  |  | Spoken answers are not switched on for this system. |
 | `standup_limit` | 429 | ai_team | yes |  | You can make the stand-up again 3 times a day. Try again tomorrow morning. |
+| `statement_changed` | 409 | visit_lists |  |  | The statement has changed. Read it again and confirm. |
 | `statement_dates_invalid` | 422 | credits |  |  | The end date is before the start date. |
 | `step_not_possible` | 409 | privacy_requests |  |  | That step cannot follow the current one. A closed request stays closed. |
 | `stopped_by_customer` | 409 | jobs, main, outbox |  |  | This customer asked us to stop. Nothing can be sent until they write again. |
@@ -579,7 +582,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `talk_training_invalid` | 422 | conversation, talk_training |  | reason | Something in the settings can't be saved. |
 | `talk_training_unavailable` | 503 | talk_training |  |  | This is not available right now. |
 | `task_state` | 409 | main, tasks |  |  | That task is not waiting to run. |
-| `tasks_unavailable` | 503 | tasks, turns |  |  | Tasks are not available right now. |
+| `tasks_unavailable` | 503 | tasks, turns, visit_lists |  |  | Tasks are not available right now. |
 | `team_unavailable` | 503 | team |  |  | This is not available on this system. |
 | `telephony_off` | 403 | telephony |  |  | Phone calls are not answered here. |
 | `terms_required` | 403 | main |  |  | Accept the terms when you sign up to continue. |
