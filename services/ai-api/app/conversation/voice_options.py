@@ -195,11 +195,11 @@ _REACT = {
     "hi": {"friendly": "हाँ जी", "respectful": "जी बिल्कुल", "quick": "हाँ", "professional": "जी", "calm_caring": "कोई बात नहीं", "cheerful": "बहुत अच्छा", "confident": "जी"},
     "kn": {"friendly": "ಸರಿ", "respectful": "ಖಂಡಿತ", "quick": "ಹೌದು", "professional": "ಸರಿ", "calm_caring": "ಪರವಾಗಿಲ್ಲ", "cheerful": "ಒಳ್ಳೆಯದು", "confident": "ಸರಿ"},
 }
-_CLOSING = {
-    "te": {"friendly": "సరే{w}, thank you, bye!", "respectful": "Thank you{w}, నమస్కారం!", "quick": "సరే{w}, bye!", "professional": "Thank you{w}, have a good day!", "calm_caring": "ఏం పర్లేదు{w}, thank you, bye!", "cheerful": "సరే{w}, thank you, bye bye!", "confident": "సరే{w}, thank you, bye!"},
-    "en": {"friendly": "Okay, thank you, bye!", "respectful": "Thank you, have a good day!", "quick": "Okay, bye!", "professional": "Thank you, have a good day!", "calm_caring": "No problem, thank you, bye!", "cheerful": "Lovely, thank you, bye bye!", "confident": "Okay, thank you, bye!"},
-    "hi": {"friendly": "ठीक है जी, thank you, bye!", "respectful": "Thank you जी, नमस्ते!", "quick": "ठीक है, bye!", "professional": "Thank you, have a good day!", "calm_caring": "कोई बात नहीं, thank you, bye!", "cheerful": "बढ़िया, thank you, bye bye!", "confident": "ठीक है, thank you, bye!"},
-    "kn": {"friendly": "ಸರಿ, thank you, bye!", "respectful": "Thank you, ನಮಸ್ಕಾರ!", "quick": "ಸರಿ, bye!", "professional": "Thank you, have a good day!", "calm_caring": "ಪರವಾಗಿಲ್ಲ, thank you, bye!", "cheerful": "ಸರಿ, thank you, bye bye!", "confident": "ಸರಿ, thank you, bye!"},
+_CLOSING = {   # as a call ends (owner, 21 Dec 2026): a calm thank-you, no "bye", never sir or madam (also when the business chose such a title), no "!"; hi and kn are drafts for a native reader
+    "te": {"friendly": "సరే అండి, thank you.", "respectful": "సరే అండి, thank you.", "quick": "సరే, thank you.", "professional": "సరే అండి, thank you.", "calm_caring": "ఏం పర్లేదు అండి, thank you.", "cheerful": "సరే అండి, thank you.", "confident": "సరే అండి, thank you."},
+    "en": {"friendly": "Okay, thank you.", "respectful": "Okay, thank you.", "quick": "Okay, thank you.", "professional": "Okay, thank you.", "calm_caring": "No problem, thank you.", "cheerful": "Lovely, thank you.", "confident": "Okay, thank you."},
+    "hi": {"friendly": "ठीक है जी, thank you.", "respectful": "ठीक है जी, thank you.", "quick": "ठीक है, thank you.", "professional": "ठीक है जी, thank you.", "calm_caring": "कोई बात नहीं जी, thank you.", "cheerful": "बढ़िया, thank you.", "confident": "ठीक है जी, thank you."},
+    "kn": {"friendly": "ಸರಿ, thank you.", "respectful": "ಸರಿ, thank you.", "quick": "ಸರಿ, thank you.", "professional": "ಸರಿ, thank you.", "calm_caring": "ಪರವಾಗಿಲ್ಲ, thank you.", "cheerful": "ಸರಿ, thank you.", "confident": "ಸರಿ, thank you."},
 }
 _BODY = {   # (the caller's first line, the reply with the reaction, the caller's second line, the reply that asks about the visit and the time)
     "te": ("రేపు shop కి రావచ్చా?", "{r}, రేపు Monday సాయంత్రం shop కి రావచ్చు{w}. Two years warranty కూడా ఉంటుంది.", "ఏ time కి వస్తే బాగుంటుంది?", "Monday సాయంత్రం five కి రండి{w}. మీకు ఏ time కి వీలవుతుంది?"),
@@ -233,7 +233,7 @@ def script_for(language: str, style: str, address: str, opening: str) -> list[Sc
         ScriptLine("assistant", reply1.format(r=_REACT[lang][style], w=word), True, "reply_reaction"),
         ScriptLine("caller", caller2, False),
         ScriptLine("assistant", reply2.format(w=word), True, "reply_visit"),
-        ScriptLine("assistant", _CLOSING[lang][style].format(w=word), True, "closing"),
+        ScriptLine("assistant", _CLOSING[lang][style], True, "closing"),
     ]
 
 

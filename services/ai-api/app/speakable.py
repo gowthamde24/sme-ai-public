@@ -184,7 +184,7 @@ def without_labels(text: str, *, channel: str = "", curly_only: bool = False) ->
 # the owner, 21 Dec 2026: "bye" is said in a normal, calm voice. The voice reads "!" as excitement (the same Telugu line: top pitch 364 Hz with it, 276 Hz with a full stop), so a goodbye or a thank-you is SPOKEN with a full
 # stop, whoever wrote it (our fixed lines or the model). Only the sound: what is stored and shown keeps its own marks, and every other "!" stays.
 _GOODBYE = re.compile(
-    r"((?:\b(?:good)?bye\b|\bthank you\b|\bthanks\b|\bhave a (?:good|nice) day\b|బై|బాయ్|థాంక్స్|థ్యాంక్స్|థాంక్యూ|ధన్యవాదాలు|నమస్కారం|धन्यवाद|शुक्रिया|नमस्ते|बाय|ಧನ್ಯವಾದ|ಥ್ಯಾಂಕ್ಸ್|ನಮಸ್ಕಾರ|ಬೈ|நன்றி|பை|നന്ദി|ബൈ)[^.!?।]{0,25})!+",
+    r"((?:\b(?:good)?bye\b|\bthank you\b|\bthanks\b|\bhave a (?:good|nice) day\b|బై|బాయ్|థాంక్స్|థ్యాంక్స్|థాంక్యూ|ధన్యవాదాలు|धन्यवाद|शुक्रिया|बाय|ಧನ್ಯವಾದ|ಥ್ಯಾಂಕ್ಸ್|ಬೈ|நன்றி|பை|നന്ദി|ബൈ)[^.!?।]{0,25})!+",
     re.IGNORECASE)
 
 

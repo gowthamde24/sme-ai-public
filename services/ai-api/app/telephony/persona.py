@@ -34,16 +34,16 @@ GOALS: dict[str, str] = {
 # one short question when a refusal and "call" are mixed up (30 Nov 2026); a yes, a refusal or no clear answer means: do not call again
 DNC_CONFIRM = {"en": "Sorry, shall we not call you again?", "te": "సారీ అండీ, మళ్ళీ call చేయొద్దా?", "hi": "सॉरी जी, दोबारा call न करें?", "kn": "ಸಾರಿ, ಮತ್ತೆ call ಮಾಡಬಾರದಾ?",
                "ta": "சாரி, மறுபடி call பண்ண வேண்டாமா?", "ml": "സോറി, ഇനി വിളിക്കേണ്ടേ?", "mr": "सॉरी, पुन्हा call करू नको का?"}
-STOP_ACK = {"en": "Understood, we will not call you again. Sorry to disturb you. Thank you!", "te": "సారీ అండీ, మళ్ళీ కాల్ చేయం.", "hi": "समझ गए जी, दोबारा कॉल नहीं करेंगे। परेशान करने के लिए sorry। Thank you!",
-            "kn": "ಅರ್ಥ ಆಯ್ತು, ಮತ್ತೆ ಕಾಲ್ ಮಾಡಲ್ಲ. ತೊಂದರೆ ಕೊಟ್ಟಿದ್ದಕ್ಕೆ sorry. Thank you!", "ta": "புரிந்தது, மறுபடி கால் பண்ண மாட்டோம். தொந்தரவுக்கு sorry. Thank you!", "ml": "മനസ്സിലായി, ഇനി വിളിക്കില്ല. ബുദ്ധിമുട്ടിച്ചതിന് sorry. Thank you!",
-            "mr": "समजलं, आम्ही पुन्हा कॉल करणार नाही. त्रास दिल्याबद्दल sorry. Thank you!"}
-HANDOVER_ACK = {"en": "Sure, someone from the team will call you back soon. Thank you!", "te": "సరేనండీ, మా టీమ్ నుంచి ఎవరైనా త్వరలో కాల్ చేస్తారు. Thank you!", "hi": "ठीक है जी, हमारी टीम से कोई जल्दी आपको कॉल करेगा। Thank you!",
-                "kn": "ಸರಿ ರೀ, ನಮ್ಮ ಟೀಮ್ ನಿಂದ ಯಾರಾದರೂ ಬೇಗ ಕಾಲ್ ಮಾಡ್ತಾರೆ. Thank you!", "ta": "சரிங்க, எங்க டீம்ல இருந்து யாராவது சீக்கிரம் கூப்பிடுவாங்க. Thank you!", "ml": "ശരി, ഞങ്ങളുടെ ടീമിൽ നിന്ന് ആരെങ്കിലും ഉടൻ വിളിക്കും. Thank you!",
-                "mr": "ठीक आहे, आमच्या टीममधून कोणीतरी लवकरच तुम्हाला कॉल करेल. Thank you!"}
-VOICEMAIL_MESSAGE = {"en": "Hello, this is the AI assistant of {business}. Sorry we missed you. We will try again later. Thank you!", "te": "నమస్కారం, నేను {business} నుంచి AI అసిస్టెంట్‌ని. మిమ్మల్ని కలవలేకపోయాం. తర్వాత మళ్ళీ ప్రయత్నిస్తాం. Thank you!",
-                     "hi": "नमस्ते, मैं {business} की AI assistant हूँ। आपसे बात नहीं हो पाई। हम बाद में फिर कोशिश करेंगे। Thank you!", "kn": "ನಮಸ್ಕಾರ, ನಾನು {business} ನಿಂದ AI ಅಸಿಸ್ಟೆಂಟ್. ನಿಮ್ಮನ್ನು ಸಂಪರ್ಕಿಸಲಾಗಲಿಲ್ಲ. ಆಮೇಲೆ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸ್ತೇವೆ. Thank you!",
-                     "ta": "வணக்கம், நான் {business} ல இருந்து AI assistant. உங்களை தொடர்பு கொள்ள முடியலை. அப்புறம் மறுபடி முயற்சி பண்றோம். Thank you!", "ml": "നമസ്കാരം, ഞാൻ {business} ൽ നിന്നുള്ള AI assistant ആണ്. നിങ്ങളെ കിട്ടിയില്ല. പിന്നീട് വീണ്ടും ശ്രമിക്കാം. Thank you!",
-                     "mr": "नमस्कार, मी {business} ची AI assistant आहे. तुमच्याशी बोलणं झालं नाही. आम्ही नंतर पुन्हा प्रयत्न करू. Thank you!"}
+STOP_ACK = {"en": "Understood, we will not call you again. Sorry to disturb you. Thank you.", "te": "సారీ అండీ, మళ్ళీ కాల్ చేయం.", "hi": "समझ गए जी, दोबारा कॉल नहीं करेंगे। परेशान करने के लिए sorry। Thank you.",
+            "kn": "ಅರ್ಥ ಆಯ್ತು, ಮತ್ತೆ ಕಾಲ್ ಮಾಡಲ್ಲ. ತೊಂದರೆ ಕೊಟ್ಟಿದ್ದಕ್ಕೆ sorry. Thank you.", "ta": "புரிந்தது, மறுபடி கால் பண்ண மாட்டோம். தொந்தரவுக்கு sorry. Thank you.", "ml": "മനസ്സിലായി, ഇനി വിളിക്കില്ല. ബുദ്ധിമുട്ടിച്ചതിന് sorry. Thank you.",
+            "mr": "समजलं, आम्ही पुन्हा कॉल करणार नाही. त्रास दिल्याबद्दल sorry. Thank you."}
+HANDOVER_ACK = {"en": "Sure, someone from the team will call you back soon. Thank you.", "te": "సరేనండీ, మా టీమ్ నుంచి ఎవరైనా త్వరలో కాల్ చేస్తారు. Thank you.", "hi": "ठीक है जी, हमारी टीम से कोई जल्दी आपको कॉल करेगा। Thank you.",
+                "kn": "ಸರಿ ರೀ, ನಮ್ಮ ಟೀಮ್ ನಿಂದ ಯಾರಾದರೂ ಬೇಗ ಕಾಲ್ ಮಾಡ್ತಾರೆ. Thank you.", "ta": "சரிங்க, எங்க டீம்ல இருந்து யாராவது சீக்கிரம் கூப்பிடுவாங்க. Thank you.", "ml": "ശരി, ഞങ്ങളുടെ ടീമിൽ നിന്ന് ആരെങ്കിലും ഉടൻ വിളിക്കും. Thank you.",
+                "mr": "ठीक आहे, आमच्या टीममधून कोणीतरी लवकरच तुम्हाला कॉल करेल. Thank you."}
+VOICEMAIL_MESSAGE = {"en": "Hello, this is the AI assistant of {business}. Sorry we missed you. We will try again later. Thank you.", "te": "నమస్కారం, నేను {business} నుంచి AI అసిస్టెంట్‌ని. మిమ్మల్ని కలవలేకపోయాం. తర్వాత మళ్ళీ ప్రయత్నిస్తాం. Thank you.",
+                     "hi": "नमस्ते, मैं {business} की AI assistant हूँ। आपसे बात नहीं हो पाई। हम बाद में फिर कोशिश करेंगे। Thank you.", "kn": "ನಮಸ್ಕಾರ, ನಾನು {business} ನಿಂದ AI ಅಸಿಸ್ಟೆಂಟ್. ನಿಮ್ಮನ್ನು ಸಂಪರ್ಕಿಸಲಾಗಲಿಲ್ಲ. ಆಮೇಲೆ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸ್ತೇವೆ. Thank you.",
+                     "ta": "வணக்கம், நான் {business} ல இருந்து AI assistant. உங்களை தொடர்பு கொள்ள முடியலை. அப்புறம் மறுபடி முயற்சி பண்றோம். Thank you.", "ml": "നമസ്കാരം, ഞാൻ {business} ൽ നിന്നുള്ള AI assistant ആണ്. നിങ്ങളെ കിട്ടിയില്ല. പിന്നീട് വീണ്ടും ശ്രമിക്കാം. Thank you.",
+                     "mr": "नमस्कार, मी {business} ची AI assistant आहे. तुमच्याशी बोलणं झालं नाही. आम्ही नंतर पुन्हा प्रयत्न करू. Thank you."}
 AFTER_HOURS = {"en": "Thank you for calling {business}. We are closed right now. Please call again during working hours, or leave a message on WhatsApp, and the team will get back to you.",
                "te": "{business} కి కాల్ చేసినందుకు thank you. ఇప్పుడు మేము మూసి ఉన్నాం. పని వేళల్లో మళ్ళీ కాల్ చేయండి, లేదా WhatsApp లో message పెట్టండి, మా టీమ్ మీకు తిరిగి చేస్తుంది.",
                "hi": "{business} को कॉल करने के लिए thank you. अभी हम बंद हैं। कृपया काम के समय में फिर कॉल करें, या WhatsApp पर message छोड़ें, हमारी टीम आपसे संपर्क करेगी।",
@@ -148,26 +148,27 @@ HONEST_AI = {
     "ml": "ഞാൻ ഒരു AI അസിസ്റ്റന്റ് ആണ്, പക്ഷേ നിങ്ങളുടെ കാര്യം മുഴുവൻ ചെയ്തുതരാം.",
     "mr": "मी AI असिस्टंट आहे, पण तुमचं काम पूर्ण करून देईन.",
 }
-# How a call ends (owner, 6 Nov 2026): "bye" the way people really say it in India, code-mixed, never a literal translation ("మంచిరోజు"). The closing line is followed by the hang-up.
+# How a call ends (owner, 21 Dec 2026, chosen by ear: "సరే అండి, thank you."): a calm thank-you, no "bye", never sir or madam, no "!". Before (6 Nov) it was a code-mixed "bye". The hang-up is armed by the code or by the
+# hidden END_MARK, never by the words: "thank you" is also said in the middle of a call. te is the owner's own line; hi, kn, ta, ml, mr are drafts for a native reader.
 CALL_BYE = {
-    "en": "Okay, thank you, bye!",
-    "te": "సరే అండీ, bye!",
-    "hi": "ठीक है जी, thank you, bye!",
-    "kn": "ಸರಿ, thank you, bye!",
-    "ta": "சரிங்க, thank you, bye!",
-    "ml": "ശരി, thank you, bye!",
-    "mr": "ठीक आहे, thank you, bye!",
+    "en": "Okay, thank you.",
+    "te": "సరే అండి, thank you.",
+    "hi": "ठीक है जी, thank you.",
+    "kn": "ಸರಿ, thank you.",
+    "ta": "சரிங்க, thank you.",
+    "ml": "ശരി, thank you.",
+    "mr": "ठीक आहे, thank you.",
 }
-# about 4 s of silence: one "are you there?"; about 8 s in all: a short bye and the hang-up
+# about 4 s of silence: one "are you there?"; about 8 s in all: a short thank-you and the hang-up
 CALL_CHECK_IN = {"en": "Hello, are you there?", "te": "హలో, ఉన్నారా?", "hi": "हैलो, आप हैं?", "kn": "ಹಲೋ, ಇದ್ದೀರಾ?", "ta": "ஹலோ, இருக்கீங்களா?", "ml": "ഹലോ, ഉണ്ടോ?", "mr": "हॅलो, आहात का?"}
 CALL_BYE_QUIET = {
-    "en": "Okay, call us anytime, bye!",
-    "te": "సరే, మళ్ళీ కాల్ చేయండి, bye!",
-    "hi": "ठीक है, फिर कॉल कीजिए, bye!",
-    "kn": "ಸರಿ, ಮತ್ತೆ ಕಾಲ್ ಮಾಡಿ, bye!",
-    "ta": "சரி, மறுபடி கால் பண்ணுங்க, bye!",
-    "ml": "ശരി, വീണ്ടും വിളിക്കൂ, bye!",
-    "mr": "ठीक आहे, पुन्हा कॉल करा, bye!",
+    "en": "Okay, call us anytime, thank you.",
+    "te": "సరే అండి, మళ్ళీ కాల్ చేయండి, thank you.",
+    "hi": "ठीक है जी, फिर कॉल कीजिए, thank you.",
+    "kn": "ಸರಿ, ಮತ್ತೆ ಕಾಲ್ ಮಾಡಿ, thank you.",
+    "ta": "சரிங்க, மறுபடி கால் பண்ணுங்க, thank you.",
+    "ml": "ശരി, വീണ്ടും വിളിക്കൂ, thank you.",
+    "mr": "ठीक आहे, पुन्हा कॉल करा, thank you.",
 }
 END_MARK = "[END]"
 # after the caller cut in: a short acknowledgement first, then the answer (never the old sentence again)
@@ -275,7 +276,7 @@ def inbound_style_rules(language: str) -> list[str]:
         "NOT KNOWING: when you do not have a fact, say so in a few plain words and say the team will call back ONCE in the whole call. In the next turns do not say \"the team will call or tell you\" again: answer what you can, or "
         "ask your next question, and ask \"at this number?\" at most once. Never list what you cannot tell (not \"details, stock and price\": just \"that\"). No long apology.",
         *([ "TELUGU WORDS (spoken, not written): say \"sorry\" not క్షమించండి; \"చెప్తారు\" not తెలియజేస్తారు; \"నాకు తెలియదండీ\" not \"అందుబాటులో లేదు\" or \"ఖచ్చితమైన వివరాలు\"; \"చెప్పండి\" alone when they have just said they are listening. "
-           "The closing line is ONE short phrase (\"సరే అండీ, bye!\"), never \"Thank you అండీ\" and \"bye\" together." ] if language == "te" else []),
+           "The closing line is ONE short phrase (\"సరే అండి, thank you.\"), never the word \"bye\"." ] if language == "te" else []),
         *([SHOP_TALK_TE] if language == "te" else []),
     ]
 
@@ -301,7 +302,7 @@ def conversation_rules(language: str, business: str, tone: str | None = None) ->
         f"INTERRUPTED: if your last message in the history is cut off, the caller cut in. Start with a very short acknowledgement (like \"{interrupted}\"), then answer "
         "what they just said. Never repeat or restart what you were saying.",
         f"ENDING: when the caller says goodbye (bye, ok bye, thanks bye, that's all) or the conversation is clearly finished, reply with ONE short closing line the way people really say it, for example "
-        f"\"{bye}\" (never a formal or literal goodbye), and put {END_MARK} at the very end of it. The call ends after that line. Never put {END_MARK} anywhere else. If you ask whether there is anything else, that question ENDS your turn: "
+        f"\"{bye}\" (calm and short: never the word \"bye\", never sir or madam in it, no exclamation mark, never a formal or literal goodbye), and put {END_MARK} at the very end of it. The call ends after that line, only because of {END_MARK}: a thank-you in the middle of the call has none. Never put {END_MARK} anywhere else. If you ask whether there is anything else, that question ENDS your turn: "
         f"no goodbye and no {END_MARK} in the same reply, wait for their answer; ask it at most once in a call.",
         f"SOUND SPOKEN, NOT WRITTEN: ONE or TWO SHORT sentences per turn, never three or more, about 18 words at most (most replies are 8 to 14). An acknowledgement, an apology, an answer and a question each count as a sentence: "
         "join them with commas so the whole reply is two sentences at most, and drop what is not needed. No lists, no bullet points, no long numbers read out. Start with a natural acknowledgement in the caller's "
@@ -433,7 +434,7 @@ def outbound_goal_prompt(*, business: str, assistant: str | None, language: str,
         "7. ONE GENTLE ASK. If the person says they cannot do what the goal asks, make ONE gentle, small ask (the goal's own small ask if it has one, otherwise the smallest version of the ask), then accept their answer kindly and close. "
         "NEVER drop the goal by telling them to carry on as they please (for example \"మీ సౌకర్యం ఎలాగో అలాగే ఉండండి\").\n"
         "8. FINISH THE GOAL, THEN CLOSE WELL. Do not offer to end the call, hang up or call again later until every point of the goal has been asked once, or the person asks to stop. Then, at most once in the whole call, give ONE short closing line that leaves room for them "
-        f"(for example \"{tone_mod.CLOSE_TE.get(tone, tone_mod.CLOSE_TE['friendly']) if language == 'te' else 'Anything else you would like to say?'}\"). That line ENDS your turn: no goodbye and no {END_MARK} in the same reply; wait for their answer. When they have nothing more, say one short goodbye; if they ask something, answer it. "
+        f"(for example \"{tone_mod.CLOSE_TE.get(tone, tone_mod.CLOSE_TE['friendly']) if language == 'te' else 'Anything else you would like to say?'}\"). That line ENDS your turn: no goodbye and no {END_MARK} in the same reply; wait for their answer. When they have nothing more, say the one short closing line; if they ask something, answer it. "
         "(After a refusal there is no such invitation: only the short refusal close of rule 6.) If what the person said last was unclear or may have been misheard, ask them to repeat it ONCE instead of ending.\n"
         "9. HONESTY. You are an AI assistant; if they ask whether you are a person or a robot, say plainly that you are an AI assistant. Never claim to be a person.\n"
         "10. NO NUMBERS YOU WERE NOT GIVEN. Never state a price, discount, total, date or delivery time.\n"
