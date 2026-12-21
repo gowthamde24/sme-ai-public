@@ -1,0 +1,39 @@
+import { cleanup, render } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { appDict } from "@/i18n/app";
+import { parsePlan } from "@/lib/api/jobs-parse";
+import { WIRE_PLANS } from "@/lib/jobs/fixtures";
+
+import { PlanCard, type PlanCardState } from "./PlanCard";
+
+afterEach(cleanup);
+const words = appDict("en") as Record<string, string>;
+const IDLE: PlanCardState = { starting: false, testing: false, swapping: false, note: null, error: null, waiting: null, quiet: false };
+const wire = { ...Object.values(WIRE_PLANS)[0], who: { basis: { code: "consented_messages", params: {} }, total: 195, eligible: 195, excluded: [] }, says: [{ language: "en", channel: "whatsapp", text: "Hi Ravi! Are you still looking?" }], when: { start: "after_ok", from: "09:00", to: "21:00", days: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], pace_per_hour: 0 }, cost: { minutes: 0, minutes_included: 60, minutes_used: 0, rupees: null, messages: { count: 195, rupees: null, included: true } }, blockers: [] };
+const card = (kind?: string) => {
+  render(<PlanCard plan={parsePlan({ ...wire, ...(kind ? { kind } : {}) })} words={words} base="/app/tenants/t" state={IDLE} onStart={vi.fn()} onChange={vi.fn()} onSwap={vi.fn()} onTest={vi.fn()} onSearch={vi.fn()} />);
+  return document.body.textContent ?? "";
+};
+
+describe("the plan card promises only what the team member does (C1, 21 Dec 2026)", () => {
+  it("the follow-up helper only prepares messages: its card says that the shop sends them, with no number of messages and no sending hours", () => {
+    const text = card("followups");
+    expect(text).toContain("You read it and send it yourself. Nothing goes out by itself.");
+    expect(text).toContain("195 who said yes to messages.");
+    expect(text).toContain("each time a customer is due");
+    expect(text).not.toMatch(/195 messages|9 am|9 pm|Messages: included|never writes outside/);
+  });
+  it("the visit booker names no list and no number of messages: it reminds people who have booked", () => {
+    const text = card("store_visits");
+    expect(text).toContain("Customers who ask for a visit.");
+    expect(text).toContain("reminds them before the visit. It never writes outside 9 am to 9 pm.");
+    expect(text).not.toMatch(/195|Messages: included/);
+  });
+  it("an offer, which is really sent, and an API that does not say which one it is, keep the count", () => {
+    expect(card("offers")).toMatch(/195 messages/);
+    cleanup();
+    expect(card()).toMatch(/195 messages/);
+    expect(parsePlan({ ...wire, kind: "something_new" }).kind).toBeUndefined();
+  });
+});

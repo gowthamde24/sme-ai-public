@@ -212,7 +212,7 @@ export function JobPage({ detail, words, base, lang, ago, actions, allSettingsHr
           {effect ? (
             <div data-part="effect" className="mt-3 rounded-xl bg-[var(--jb-info-soft)] px-3.5 py-3 text-[14px] leading-snug text-ink">
               <p className="m-0">
-                <b>{t("jobs.job.effect")}</b> {t(`jobs.effect.${job.kind}`, { who: effect.who, t1: fmtMinutes(effect.steps[0].at), t2: fmtMinutes(effect.steps[1].at), t3: fmtMinutes(effect.steps[2].at) })}
+                <b>{t("jobs.job.effect")}</b> {t(`jobs.effect.${job.kind}`, { who: effect.who, t1: fmtMinutes(effect.steps[0].at), t2: fmtMinutes(effect.steps[1].at), t3: fmtMinutes(effect.steps[effect.steps.length - 1].at) })}
               </p>
               <ol className="m-0 mt-3 flex list-none items-start p-0">
                 {effect.steps.map((s, i) => (

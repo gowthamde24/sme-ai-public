@@ -9,7 +9,7 @@ import { makeT, type Words } from "../words";
 import { SearchPlan } from "./LazySearchPlan";
 import { SampleChip } from "./SampleChip";
 import { Part, primary, secondary } from "./PlanPart";
-import { answersCalls, costText, excludedTotal, findsText, hasWord, hourText, isSearchPlan, messagesCostText, waitingText, whenText, whoText } from "./plan-text";
+import { answersCalls, costText, countsMessages, draftsOnly, visitsOnly, excludedTotal, findsText, hasWord, hourText, isSearchPlan, messagesCostText, waitingText, whenText, whoText } from "./plan-text";
 
 /** `waiting`: what the Owner's OK was asked for first (`409 approval_needed`, its `approval.kind`), so the plan has no Start now. `quiet`: the test was refused for quiet hours (outside 9 am to 9 pm), so the test button is off. */
 export type PlanCardState = { starting: boolean; testing: boolean; swapping: boolean; /** a Lead Finder choice is being saved */ searching?: boolean; note: string | null; error: string | null; waiting: ApprovalKind | null; /** the page where that OK is given */ waitingHref?: string | null; quiet: boolean };
@@ -29,7 +29,7 @@ export function PlanCard({ plan, words, base, state, onStart, onSwap, onChange, 
   const searchPlan = isSearchPlan(plan);
   const blocked = plan.blockers.length > 0 && !searchPlan;
   const busy = state.starting || state.testing || state.swapping || state.searching === true;
-  const messages = messagesCostText(t, plan);
+  const messages = countsMessages(plan) ? messagesCostText(t, plan) : null;
   const swapFirst = plan.primary === "send_whatsapp" && alt !== null;
   const reasons = plan.who.excluded.filter((e) => e.count > 0).map((e) => ({ count: e.count, reason: t(`jobs.new.excl.${e.code}`) }));
   const Chan = channel === "call" ? Phone : MessageCircle;
@@ -141,7 +141,7 @@ export function PlanCard({ plan, words, base, state, onStart, onSwap, onChange, 
               </p>
             ) : null}
             <p className="m-0 text-[13px] leading-snug text-muted">
-              {t(answersCalls(plan) ? "jobs.new.safe.answer" : channel === "call" ? "jobs.new.safe.call" : "jobs.new.safe.whatsapp", { from, to })}
+              {t(draftsOnly(plan) ? "jobs.new.safe.drafts" : visitsOnly(plan) ? "jobs.new.safe.visits" : answersCalls(plan) ? "jobs.new.safe.answer" : channel === "call" ? "jobs.new.safe.call" : "jobs.new.safe.whatsapp", { from, to })}
               {plan.expiresInMinutes ? ` ${t("jobs.new.expires", { n: plan.expiresInMinutes })}` : ""}
             </p>
           </div>

@@ -5,7 +5,7 @@ import { DAY_CODES, EXCLUDED_CODES, PLAN_BASES, WHEN_STARTS } from "@/lib/jobs/p
 import { SEARCH_AREA_MAX } from "@/lib/jobs/plan-const";
 import { parseQualification } from "@/lib/qualification/types";
 import { WHO_LANGUAGES, WHO_NUMBERS, WHO_TONES, isWhoVoice, type JobWho, type WhoNumberInfo } from "@/lib/jobs/who";
-import { JOB_KINDS, JOB_STATUSES, NEEDS_TARGETS, PLAN_GATES, type Job, type JobParams, type JobSpeaks, type NeedsYouItem, type TodayJobs } from "@/lib/jobs/types";
+import { JOB_KINDS, JOB_STATUSES, NEEDS_TARGETS, PLAN_GATES, type Job, type JobKind, type JobParams, type JobSpeaks, type NeedsYouItem, type TodayJobs } from "@/lib/jobs/types";
 
 /**
  * THE ADAPTER: every parser of the Jobs contract (C1's FINAL 1.0, contracts/jobs-contract-DRAFT.md sections 1 to 8, 14 and 15) lives in this file, with no request and no mock in it, so the mock fixtures (lib/jobs/fixtures.ts) are parsed by
@@ -302,6 +302,7 @@ export function parsePlan(json: unknown): JobPlan {
   const primary = x.primary === undefined ? "start" : oneOf(x.primary, ["start", "send_whatsapp"] as const, "primary");
   return {
     planId: word(x.plan_id, "plan_id", 80),
+    ...((JOB_KINDS as readonly unknown[]).includes(x.kind) ? { kind: x.kind as JobKind } : {}),
     title: str(x.title ?? "", "title", 160),
     who: {
       basis: { code: oneOf<PlanBasisCode>(basis.code, PLAN_BASES, "who.basis.code"), params: params(basis.params) },

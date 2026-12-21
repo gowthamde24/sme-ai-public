@@ -47,6 +47,8 @@ export type PlanFinds = { key: string; text: string | null };
 
 export type JobPlan = {
   planId: string;
+  /** Which team member the plan is for (C1, 21 Dec 2026); null = the sentence was not understood, absent = an older API. */
+  kind?: JobKind | null;
   /** The staging preview ("my business") drew this plan from the sample planner because the API route is not there yet; never set otherwise. */
   sample?: true;
   /** What the assistant understood, in a few words (the planner's text, not a code). */

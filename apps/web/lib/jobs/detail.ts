@@ -117,7 +117,7 @@ export function effectOf(kind: string, values: Readonly<Record<string, string>>,
     if (inside) return { who, steps: [{ code: "form", at }, { code: "whatsapp", at }, { code: "call", at: at + delay }] };
     return { who, steps: [{ code: "form", at }, { code: "whatsapp", at: from - 30 }, { code: "call", at: from + delay }] };
   }
-  if (kind === "followups") return { who, steps: [{ code: "asked", at }, { code: "followup", at: from }, { code: "call", at: from + 30 }] };
+  if (kind === "followups") return { who, steps: [{ code: "asked", at }, { code: "followup", at: from }] }; // a message is ready for the shop to send: the helper sends nothing and calls nobody (C1, 21 Dec 2026)
   if (kind === "store_visits") {
     // the visit is at `event_at` (a made-up one); the booking came in earlier that day
     const booked = typeof inputs.booked_at === "string" ? (minutesOf(inputs.booked_at) ?? 11 * 60) : 11 * 60;
