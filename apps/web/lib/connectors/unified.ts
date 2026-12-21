@@ -29,6 +29,8 @@ export type Tool = {
   nameKey: string | null;
   label: string | null;
   state: ToolState;
+  /** a RESULT tool that is connected but paused (by the owner or our support): nothing is sent until it is resumed, so its row never says "Sending" (console walk, 21 Dec 2026) */
+  paused?: boolean;
   /** Leads in the last 7 days (lead sources only). */
   received7d: number | null;
   lastAt: string | null;
@@ -160,6 +162,7 @@ export function resultTools(page: ConnectorsPage | null): Tool[] {
         ...(c.type === "google_sheets" ? { job: "sheet.out" } : {}),
         type: c.type,
         state,
+        ...(state === "connected" && c.connection?.active === false ? { paused: true } : {}),
         received7d: null,
         lastAt: c.connection?.lastDeliveredAt ?? null,
         reason: reasonOfResult(c),

@@ -9,6 +9,7 @@ export const stateWord = (t: T, tool: Tool): string => (tool.state === "connecte
 /** The line of facts under a tool's state (the last lead, what it does, what stopped it). */
 export function factOf(t: T, tool: Tool, lang: string, now: number): string {
   if (tool.state === "needs_attention") return tool.problemText ?? t(`cx.r.${tool.reason ?? "other"}`);
+  if (tool.state === "connected" && tool.paused) return t("cx.f.out.paused"); // connected, but nothing goes out (console walk, 21 Dec 2026: it said "Sending your calls and leads")
   if (tool.state === "connected" && tool.pull) return tool.pull.on ? (tool.pull.lastAt ? t("cx.f.pull.on", { when: whenWords(tool.pull.lastAt, lang, now) }) : t("cx.f.pull.on.never")) : t("cx.f.pull.off");
   if (tool.state === "connected") {
     if (tool.received7d !== null) return tool.lastAt ? t("cx.f.last", { when: whenWords(tool.lastAt, lang, now), n: tool.received7d }) : t("cx.f.noleads");

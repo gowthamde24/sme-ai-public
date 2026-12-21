@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { removeExpiryAction, setExpiryAction } from "@/app/staff/numbers-actions";
-import { EXPIRY_KINDS, EXPIRY_PROVIDERS, NUM } from "@/lib/staff/numbers-words";
+import { EXPIRY_CHOICES, EXPIRY_KINDS, NUM } from "@/lib/staff/numbers-words";
 
 import { leaveIfSignedOut } from "./outcome";
 
@@ -44,7 +44,7 @@ export function ExpiryForm() {
       <label className="sc-field">
         {NUM.fProvider}
         <select className="sc-input" value={f.provider} onChange={put("provider")}>
-          {EXPIRY_PROVIDERS.map((p) => <option key={p} value={p}>{NUM.provider[p]}</option>)}
+          {EXPIRY_CHOICES.map((p) => <option key={p} value={p}>{NUM.provider[p]}</option>)}
         </select>
       </label>
       <label className="sc-field">

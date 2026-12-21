@@ -137252,11 +137252,33 @@
    "kn": "reviewed"
   }
  },
+ "today.kind.crm.row": {
+  "en": "Connector",
+  "te": "కనెక్టర్",
+  "hi": "कनेक्टर",
+  "kn": "ಕನೆಕ್ಟರ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
  "today.step.crm": {
   "en": "Open Connectors",
   "te": "కనెక్టర్లు తెరవండి",
   "hi": "कनेक्टर खोलें",
   "kn": "ಕನೆಕ್ಟರ್ಸ್ ಅನ್ನು ತೆರೆಯಿರಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.step.crm.row": {
+  "en": "Open",
+  "te": "తెరవండి",
+  "hi": "खोलें",
+  "kn": "ತೆರೆಯಿರಿ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -137560,11 +137582,33 @@
    "kn": "reviewed"
   }
  },
+ "today.kind.key.row": {
+  "en": "IndiaMART key",
+  "te": "ఇండియామార్ట్ కీ",
+  "hi": "इंडियामार्ट की",
+  "kn": "ಇಂಡಿಯಾಮಾರ್ಟ್ ಕೀ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
  "today.step.key": {
   "en": "Open Connectors",
   "te": "కనెక్టర్లు తెరవండి",
   "hi": "कनेक्टर खोलें",
   "kn": "ಕನೆಕ್ಟರ್ಸ್ ಅನ್ನು ತೆರೆಯಿರಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.step.key.row": {
+  "en": "Open",
+  "te": "తెరవండి",
+  "hi": "खोलें",
+  "kn": "ತೆರೆಯಿರಿ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -160923,6 +160967,17 @@
   "kn": "ನಿಮ್ಮ ಕಾಲ್ಸ್ ಮತ್ತು ಲೀಡ್ಸ್ ಅನ್ನು ಕಳುಹಿಸುತ್ತಿದೆ.",
   "status": {
    "te": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cx.f.out.paused": {
+  "en": "Paused. Nothing is sent until you resume.",
+  "te": "ఆపారు. మీరు మళ్ళీ మొదలుపెట్టేవరకు ఏమీ పంపరు.",
+  "hi": "रुका हुआ है। आप फिर शुरू करेंगे तब तक कुछ नहीं भेजा जाएगा।",
+  "kn": "ನಿಲ್ಲಿಸಿದೆ. ನೀವು ಮತ್ತೆ ಶುರುಮಾಡುವವರೆಗೆ ಏನೂ ಕಳುಹಿಸುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
   }

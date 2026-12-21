@@ -84,7 +84,7 @@ describe("the panel and the Team page", () => {
   it("the owner gets buttons, support the state only", () => {
     const c = parseControls(sampleControlsJson(T, "Sample Bricks"));
     const owner = renderToStaticMarkup(<BusinessControls c={c} owner />);
-    for (const part of ["billing-exempt", "limits-edit", "archive", "real-data-close", "number-rent-switch", "reset-two-step"]) expect(owner).toContain(`data-part="${part}"`);
+    for (const part of ["billing-exempt", "limits-edit", "archive", "real-data-close", "reset-two-step"]) expect(owner).toContain(`data-part="${part}"`);
     const support = renderToStaticMarkup(<BusinessControls c={c} owner={false} />);
     expect(support).not.toContain("<button");
     expect(support).toContain("Only the owner can change these.");

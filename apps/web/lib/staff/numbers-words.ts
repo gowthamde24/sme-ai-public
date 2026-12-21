@@ -2,6 +2,8 @@
  * The words of the staff console's "Numbers and channels" page (docs/contracts/admin-numbers-channels.md, 16 Dec 2026). English only, like the rest of the console. Client-safe: nothing imported (the owner's small forms load it).
  */
 export const EXPIRY_PROVIDERS = ["voicelink", "exotel", "plivo", "other"] as const;
+/** The providers a new date can be saved for: a row saved earlier for Plivo still reads. */
+export const EXPIRY_CHOICES = EXPIRY_PROVIDERS.filter((p) => p !== "plivo");
 export type ExpiryProvider = (typeof EXPIRY_PROVIDERS)[number];
 export const EXPIRY_KINDS = ["did", "client", "channel", "other"] as const;
 export type ExpiryKind = (typeof EXPIRY_KINDS)[number];
@@ -12,6 +14,8 @@ export const NUM = {
   intro: "Our phone lines at the providers: free channels, balances, numbers for sale and the dates things run out. Owner, support and finance can read; only the owner changes dates.",
   stockTitle: "Channels and balance",
   freeChannels: "Free channels (last seen by the worker)",
+  /** Plivo is not used any more (1 Dec 2026): its last recorded balance is said as that, never as a wallet to top up */
+  retiredWallet: "Old phone provider (Plivo, not in use): last recorded balance",
   plivoWallet: (provider: string) => `${provider} balance (recorded by the daily check)`,
   walletUnknownProvider: "Provider",
   lowLimit: (inr: string) => `The staff alert fires below ${inr}.`,

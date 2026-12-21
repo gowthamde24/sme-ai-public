@@ -26,6 +26,10 @@ export function PlatformSwitches({ s, owner }: { s: Switches; owner: boolean }) 
             <b className="sc-mut">{CTL.notSaid}</b>
           )}
         </li>
+        <li className="sc-li" data-switch="number-rent">
+          <span>{CTL.numberRent}</span>
+          {s.numberRentOn === null ? <b className="sc-mut">{CTL.notSaid}</b> : <b><span className={`sc-pill ${s.numberRentOn ? "ok" : "warn"}`} data-part="number-rent-state">{s.numberRentOn ? CTL.numberRentOn : CTL.numberRentOff}</span></b>}
+        </li>
         {/* C1's PR-10: the terms gate, the two switches that are the owner's own decision, the plan allowances */}
         <li className="sc-li" data-switch="terms">
           <span>{CTL.termsTitle}</span>
@@ -61,6 +65,9 @@ export function PlatformSwitches({ s, owner }: { s: Switches; owner: boolean }) 
               />
               <ControlButton label={CTL.pickerChangeCap} title={CTL.pickerChangeCap} intro={CTL.pickerIntroCap} request={{ kind: "picker", enabled: p.enabled }} fields="cap" capNow={p.dailyCap} confirm="PICKER" part="picker-cap-change" />
             </>
+          ) : null}
+          {s.numberRentOn !== null ? (
+            <ControlButton label={`${CTL.numberRent}: ${s.numberRentOn ? CTL.rentOff : CTL.rentOn}`} title={`${CTL.numberRent}: ${s.numberRentOn ? CTL.rentOff : CTL.rentOn}`} intro={CTL.platformIntro} request={{ kind: "number_rent", on: !s.numberRentOn }} confirm="RENT" danger part="number-rent-switch" />
           ) : null}
           {s.termsRequired !== null ? (
             <ControlButton label={s.termsRequired ? CTL.termsTurnOff : CTL.termsTurnOn} title={s.termsRequired ? CTL.termsTurnOff : CTL.termsTurnOn} intro={CTL.termsIntro} request={{ kind: "terms_gate", enabled: !s.termsRequired }} confirm="TERMS" danger={s.termsRequired} part="terms-switch" />
