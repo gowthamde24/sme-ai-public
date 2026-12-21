@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from typing import Any
 from urllib.parse import urlsplit
 
 from app.config import ConfigurationError, Settings
@@ -56,3 +57,13 @@ def build_outreach_runner(settings: Settings, rest_url: str, anon_key: str) -> O
     # the real dialer only STARTS each call (the API answers at once), but a pass should not start a burst: a few items per pass; the fake one keeps the whole batch
     limit = max(1, int(settings.outreach_calls_per_run)) if isinstance(dialer, RemoteDialer) else RUN_LIMIT
     return OutreachRunner(PostgrestOutreachRepository(rest_url, anon_key), dialer, run_limit=limit)
+
+
+def build_task_calls_pass(settings: Settings) -> Any:
+    """The worker's request for the approved call lists: only where this worker already asks the API to place calls (the real dialer with its checked address). None otherwise."""
+    from app.outreach.remote_dialer import RemoteDialer
+    from app.tasks.worker_calls import TaskCallsPass
+
+    if not isinstance(build_dialer(settings), RemoteDialer):
+        return None
+    return TaskCallsPass(settings.outreach_api_url.strip(), limit=min(5, max(1, int(settings.outreach_calls_per_run))))

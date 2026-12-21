@@ -25,6 +25,7 @@ from app.tasks.models import (
     Progress,
     ReportOut,
     SampleContact,
+    SkippedPerson,
     TaskContactOut,
     TaskContactsOut,
     TaskOut,
@@ -43,7 +44,8 @@ NOTES_TEXT = {
     "promotional_calls_off": "Promotional calls are off: WhatsApp only.",
     "unmatched_numbers": "Some numbers you gave are not among your contacts and will not be contacted.",
     "capped_at_500": "A task has at most 500 people; the first 500 are in.",
-    "some_skipped": "Some people are skipped (stopped, erased, no phone or no consent).",
+    "some_skipped": "Some people are skipped (stopped, erased, no phone, no consent, or they did not ask for a call in writing in time).",
+    "calls_only": "They are called; no WhatsApp message is sent after the call.",
     "nobody_found": "Nobody in your contacts fits this yet, so there is no one to contact. Say who, or give a list of numbers.",
 }
 
@@ -108,12 +110,12 @@ class TasksService:
             except Exception:
                 existing = None
             if existing is not None:   # the same id again is a replay: what is stored is the answer
-                return self._out(existing)
+                return self._for_the_card(token, tenant_id, self._out(existing))
         school = self._school(runtime, token, tenant_id)
         from app.tasks.planner import Planner
 
         planned = Planner(runtime, self._knowledge).plan(
-            token=token, tenant_id=tenant_id, tenant_name=tenant_name, instruction=body.instruction, language=body.language, provided=body.contacts, answer=None, question=None, school=school, refusal=refusal, save_person=self._saver(token, tenant_id), history=history, myself=self._myself(token, tenant_id), said=said, can_ring=self.can_ring,
+            token=token, tenant_id=tenant_id, tenant_name=tenant_name, instruction=body.instruction, language=body.language, provided=body.contacts, answer=None, question=None, school=school, refusal=refusal, save_person=self._saver(token, tenant_id), history=history, myself=self._myself(token, tenant_id), said=said, can_ring=self.can_ring, person_reasons=self._person_reasons(token, tenant_id),
         )
         return self._save(token, tenant_id, task_id, body.instruction, body.language, planned, answer=None)
 
@@ -126,7 +128,7 @@ class TasksService:
 
         planned = Planner(runtime, self._knowledge).plan(
             token=token, tenant_id=tenant_id, tenant_name=tenant_name, instruction=current["instruction"], language=current["language"], provided=None, answer=body.answer,
-            question=current.get("question"), school=school, refusal=refusal, save_person=self._saver(token, tenant_id), history=history, myself=self._myself(token, tenant_id), can_ring=self.can_ring,
+            question=current.get("question"), school=school, refusal=refusal, save_person=self._saver(token, tenant_id), history=history, myself=self._myself(token, tenant_id), can_ring=self.can_ring, person_reasons=self._person_reasons(token, tenant_id),
         )
         return self._save(token, tenant_id, task_id, current["instruction"], current["language"], planned, answer=body.answer)
 
@@ -144,7 +146,62 @@ class TasksService:
 
         return mine
 
+    @property
+    def by_worker(self) -> bool:
+        """Are the calls of an approved list started by the worker (a real dialer)? Then nothing is dialled from the owner's own request."""
+        return hasattr(self._dialer, "start")
+
+    def _person_reasons(self, token: str, tenant_id: uuid.UUID) -> Any:
+        """The gate's own rules about each person of a call plan, from the facts the gate reads at the call; None where no real call can be made. Facts that cannot be read fail the plan (the card must not promise)."""
+        ask = getattr(self._dialer, "person_reason", None)
+        if not self.by_worker or ask is None:
+            return None
+
+        def reasons(people: list[Any]) -> dict[uuid.UUID, str]:
+            if not people:
+                return {}
+            facts = self._repo.call_facts(token, tenant_id, [p.lead_id for p in people])
+            out: dict[uuid.UUID, str] = {}
+            for p in people:
+                row = facts.get(str(p.lead_id))
+                why = "no_proof_of_request" if row is None else ask(row)
+                if why is not None:
+                    out[p.contact_id] = why
+            return out
+
+        return reasons
+
+    def calls_blocked(self, token: str, tenant_id: uuid.UUID, owner_named: bool) -> str | None:
+        """Why an approved call list of this workspace could not dial now (a closed word); None: it can, inside the calling hours."""
+        if isinstance(self._dialer_for(owner_named), NoDialer):
+            return "calling_not_on"
+        if not self.by_worker:
+            return None   # a pretend setup, or the test phones of a sandbox
+        if self._repo.context(token, tenant_id).get("school"):
+            return "school_rule"   # every list call is a sales call to the gate, and a school makes none
+        ask = getattr(self._dialer, "workspace_reason", None)
+        return None if ask is None else ask(token, tenant_id)
+
+    def _for_the_card(self, token: str, tenant_id: uuid.UUID, out: TaskOut) -> TaskOut:
+        """A plan that waits for the Owner: a sample of who is left out and, for calls, whether calling is on. An answer we cannot read says calling is not available."""
+        if out.status != "planned" or out.plan is None:
+            return out
+        plan = out.plan
+        if plan.consent is not None and plan.consent.skipped:
+            rows = self._repo.contacts(token, tenant_id, out.id, "skipped", 10, None)
+            plan.skipped_sample = [SkippedPerson(name=r.get("name"), reason=str(r.get("skip_reason") or "")) for r in rows[:10]]
+        if plan.channel in ("call", "both"):
+            try:
+                why = self.calls_blocked(token, tenant_id, plan.consent is not None and plan.consent.owner_named)
+            except Exception as exc:  # noqa: BLE001 - only the class is logged; unreadable = not available
+                logger.warning("calling availability could not be read: %s", exc.__class__.__name__)
+                why = "telephony_off"
+            plan.calls_available, plan.calls_blocked_reason = why is None, why
+        return out
+
     def _dialer_for(self, owner_named: bool) -> Any:
+        if self.by_worker:
+            return self._dialer
         return self._named_dialer if owner_named and self._named_dialer is not None else self._dialer
 
     def can_ring(self, phone: str, owner_named: bool) -> bool:
@@ -190,11 +247,11 @@ class TasksService:
         self._repo.save(token, args)
         if planned.closed:   # nothing waits for a reply: the next message is a new one
             self._repo.set_state(token, tenant_id, task_id, "cancel")
-        return self._out(self._repo.get(token, tenant_id, task_id))
+        return self.get(token, tenant_id, task_id)
 
     # ------------------------------------------------------------------------------------------------ read and review
     def get(self, token: str, tenant_id: uuid.UUID, task_id: uuid.UUID) -> TaskOut:
-        return self._out(self._repo.get(token, tenant_id, task_id))
+        return self._for_the_card(token, tenant_id, self._out(self._repo.get(token, tenant_id, task_id)))
 
     def list_tasks(self, token: str, tenant_id: uuid.UUID, status: str | None, limit: int, before: datetime | None) -> list[TaskOut]:
         return [self._out({**raw, "contacts_sample": []}) for raw in self._repo.list_tasks(token, tenant_id, status, limit, before)]
@@ -213,11 +270,13 @@ class TasksService:
     def approve(self, token: str, tenant_id: uuid.UUID, task_id: uuid.UUID, plan_sha256: str, cap_paise: int | None) -> TaskOut:
         before = self.get(token, tenant_id, task_id)
         if before.plan is not None and before.plan.channel in ("call", "both"):
-            named = before.plan.consent is not None and before.plan.consent.owner_named
-            if isinstance(self._dialer_for(named), NoDialer):   # a plan made before, or copied: refused before anything is recorded
+            if before.status == "planned" and before.plan.calls_available is False:   # switched off since the card was drawn, or an old open page: refused before anything is recorded
                 from app.tasks.planner import cannot_ring
 
-                raise ApiError(409, "cannot_ring", cannot_ring(before.language, False))
+                said, why = cannot_ring(before.language, False), {"reason": before.plan.calls_blocked_reason}
+                if before.plan.calls_blocked_reason == "calling_not_on":
+                    raise ApiError(409, "cannot_ring", said, extra=why)   # no dialer at all: the published code of this situation stays
+                raise ApiError(409, "calls_not_available", said, extra=why)
         self._repo.approve(token, tenant_id, task_id, plan_sha256, cap_paise)
         if before.plan is not None and before.plan.consent is not None and before.plan.consent.owner_named:
             self._record_named_consent(token, tenant_id, before)
@@ -267,7 +326,7 @@ class TasksService:
         from app.tasks.planner import BIG_BATCH
 
         assert task.plan is not None   # noqa: S101
-        plan = task.plan.model_dump(mode="json", exclude={"contacts_sample", "unmatched", "notes", "note_codes", "audience", "consent", "needs_second_confirm"})
+        plan = task.plan.model_dump(mode="json", exclude={"contacts_sample", "unmatched", "notes", "note_codes", "audience", "consent", "needs_second_confirm", "skipped_sample", "calls_available", "calls_blocked_reason"})
         n = len(people)
         today = _dt.now(UTC).astimezone(planner_ist()).date().isoformat()
         plan["window"] = {**plan["window"], "date": today}
@@ -279,7 +338,7 @@ class TasksService:
             "p_question": None, "p_answer": None, "p_plan": plan, "p_estimate": estimate, "p_estimated_paise": int(estimate.get("cost_paise") or 0),
             "p_contacts": [{"contact_id": str(c), "lead_id": str(lead), "skip_reason": None} for c, lead in people],
         })
-        return self._out(self._repo.get(token, tenant_id, new_id))
+        return self.get(token, tenant_id, new_id)
 
     def set_cap(self, token: str, tenant_id: uuid.UUID, task_id: uuid.UUID, cap_paise: int) -> TaskOut:
         self._repo.set_cap(token, tenant_id, task_id, cap_paise)
@@ -291,7 +350,11 @@ class TasksService:
 
     # ------------------------------------------------------------------------------------------------ run and report
     def run(self, runtime: Runtime, token: str, tenant_id: uuid.UUID, tenant_name: str, task_id: uuid.UUID) -> None:
-        """Process what is waiting (called after the approval, in the background, and by POST /tasks/{id}/run)."""
+        """Process what is waiting (called after the approval, in the background, and by POST /tasks/{id}/run). With a real dialer the worker starts the calls of a list (app/tasks/call_step.py): nothing is dialled from here."""
+        if self.by_worker:
+            waiting = self.get(token, tenant_id, task_id).plan
+            if waiting is None or waiting.channel in ("call", "both"):
+                return
         dialer = self._dialer
         if self._named_dialer is not None:
             try:

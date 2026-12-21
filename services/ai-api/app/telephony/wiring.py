@@ -155,6 +155,8 @@ def build_named_dialer(settings: Any, phone: Any, fallback: Any, tone_for: Any =
     repo = getattr(phone, "outbound_repo", None)
     if placer is None or repo is None or not hasattr(placer, "on_sandbox"):
         return None
+    if str(getattr(settings, "telephony_mode", "") or "").strip().lower() == "live":
+        return None   # 21 Dec 2026: in the live mode ONE named person is called the same way as a list, only with TASKS_DIALER on (build_tasks_dialer): no second road to a real call
     from app.telephony.plivo_tasks import PlivoTaskDialer
 
     real = PlivoTaskDialer(placer, repo, max_wait_s=float(max(30, min(int(settings.telephony_max_call_s), 300)) + 50), tone_for=tone_for, say_ai_for=say_ai_for, employee_for=employee_for)

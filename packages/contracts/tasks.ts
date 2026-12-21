@@ -68,6 +68,9 @@ export interface PlanOut {
   audience?: AudienceOut | null;
   consent?: ConsentOut | null;
   person_notes?: string | null;
+  skipped_sample?: SkippedPerson[];
+  calls_available?: boolean | null;
+  calls_blocked_reason?: string | null;
   needs_second_confirm?: boolean;
 }
 
@@ -134,6 +137,11 @@ export interface SampleContact {
   contact_id: string;
   name: string | null;
   display_name: string;
+}
+
+export interface SkippedPerson {
+  name: string | null;
+  reason: string;
 }
 
 export interface TaskContactOut {

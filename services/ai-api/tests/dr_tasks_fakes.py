@@ -270,6 +270,11 @@ class FakeTasksRepository:
             raise TaskStateError("SM953")
         return self._json(task_id)
 
+    def call_facts(self, token: str, tenant_id: uuid.UUID, lead_ids: list[uuid.UUID]) -> dict[str, dict[str, Any]]:
+        return {str(x): dict(self.facts.get(str(x), {})) for x in lead_ids if str(x) in self.facts}
+
+    facts: dict[str, dict[str, Any]] = {}
+
     def call_limit(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
         done = sum(1 for rows in self.rows.values() for r in rows if r["status"] in ("done", "failed"))
         used = self.calls_today + done

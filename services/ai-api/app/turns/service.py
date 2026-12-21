@@ -115,6 +115,8 @@ def confirm_payload(task: TaskOut, language: Language, *, needs_second_factor: b
         "steps": [words.STEP_WHO[language].replace("{people}", people), words.STEP_HOW[language].replace("{how}", how), words.STEP_WHEN[language].replace("{when}", when), *notes[:3]],
         "when": {"date": plan.window.date, "from_minute": plan.window.from_minute, "to_minute": plan.window.to_minute},
         "count": plan.contacts_total,
+        "calls_available": plan.calls_available,   # true | false while a CALL plan waits for the yes; null otherwise (the card shows no yes for a call plan unless it is true)
+        "calls_blocked_reason": plan.calls_blocked_reason,
         "channel": plan.channel,
         "estimate": {"messages": estimate.messages, "call_minutes": estimate.minutes, "cost_paise": estimate.cost_paise} if estimate is not None else None,
         "audience": audience,
@@ -683,8 +685,19 @@ def _yes_now(runtime: Runtime, ctx: TenantContext, task_id: uuid.UUID, schedule:
     return ConfirmOut(action_id=task_id, status="confirmed", task=TaskRef(id=task.id, status=task.status))
 
 
+def _callable_now(window: Any, now: datetime) -> bool:
+    """Is this moment inside the plan's own window and 10:00 to 21:00 India time?"""
+    from app.telephony.gate import IST, WINDOW_FROM_MINUTE, WINDOW_TO_MINUTE
+
+    local = now.astimezone(IST)
+    minute = local.hour * 60 + local.minute
+    return str(window.date) <= local.date().isoformat() and max(window.from_minute, WINDOW_FROM_MINUTE) <= minute < min(window.to_minute, WINDOW_TO_MINUTE)
+
+
 def _act_now(runtime: Runtime, ctx: TenantContext, task: TaskOut, language: Language, runner: AssistantRunner, reply_id: uuid.UUID, emit: Callable[[str, dict[str, Any]], None]) -> Outcome | None:
     """Approve and carry out a plan the owner's words already approved; None (the usual card) when the yes itself is refused (the second factor, today's call limit ...)."""
+    if getattr(runtime.tasks, "by_worker", False) and task.plan is not None and task.plan.channel == "call" and not _callable_now(task.plan.window, datetime.now(UTC)):
+        return None   # the worker calls inside the hours only: the card says when, never "calling now" at night
     try:
         acted = act.carry_out(runtime, ctx, task, language, lambda tid, schedule: _yes_now(runtime, ctx, tid, schedule))
     except ApiError as exc:
