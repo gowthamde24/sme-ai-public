@@ -78,8 +78,8 @@
 .sc-nav em b { display: inline-block; min-width: 20px; text-align: center; border-radius: 99px; padding: 1px 6px; font-size: 11px; color: var(--sc-white); font-weight: 700; }
 .sc-nav em b.n { background: var(--sc-or-strong); }
 .sc-nav em b.w { background: var(--sc-warn-text); }
-/* stays in view while the menu scrolls: it holds Sign out */
-.sc-me { position: sticky; bottom: 0; flex: none; margin-top: auto; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 10px; border-radius: 12px; background: var(--sc-side-box); }
+/* stays in view while the menu scrolls (it holds Sign out); -18px = the menu's own bottom padding */
+.sc-me { position: sticky; bottom: -18px; flex: none; box-shadow: 0 0 0 12px var(--sc-side); margin-top: auto; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 10px; border-radius: 12px; background: var(--sc-side-box); }
 .sc-av { width: 32px; height: 32px; flex: none; border-radius: 9px; background: linear-gradient(135deg, var(--sc-or-soft), var(--sc-or-strong)); color: var(--sc-white); display: grid; place-items: center; font-weight: 800; font-size: 12px; }
 .sc-me b { display: block; color: var(--sc-white); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sc-me small { font-size: 11.5px; color: var(--sc-side-mut); }
@@ -285,7 +285,7 @@
   .sc-tag { margin: 0; }
   .sc-nav { order: 3; flex-direction: row; width: 100%; overflow-x: auto; gap: 4px; padding-bottom: 2px; }
   .sc-nav a, .sc-nav span.sc-item { flex: none; min-height: 44px; }
-  .sc-me { position: static; margin-top: 0; margin-left: auto; padding: 6px 10px; order: 2; }
+  .sc-me { position: static; box-shadow: none; margin-top: 0; margin-left: auto; padding: 6px 10px; order: 2; }
   .sc-me small { display: none; }
   .sc-out { width: auto; }
   .sc-out button { min-height: 44px; padding: 0 14px; }
