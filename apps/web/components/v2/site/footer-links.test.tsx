@@ -98,12 +98,12 @@ describe("the two Acceptable use pages (both approved by the owner, 30 Nov 2026)
   });
   it("the full policy is published like the other legal pages: its version, no draft banner or draft words, no adviser named, and no {placeholder} left", async () => {
     const { LegalDoc } = await import("@/components/v2/legal/LegalDoc");
-    const { LEGAL_VERSION, DRAFT_DOC_IDS } = await import("@/lib/legal/version");
+    const { LEGAL_VERSION, PAGE_REVISIONS, DRAFT_DOC_IDS } = await import("@/lib/legal/version");
     const { container } = render(<LegalDoc id="aup" lang="en" />);
     const text = container.textContent ?? "";
     expect(DRAFT_DOC_IDS).not.toContain("aup");
     expect(container.querySelector('[data-legal="draft-banner"]')).toBeNull();
-    expect(text).toContain(`Version ${LEGAL_VERSION}`);
+    expect(text).toContain(`Version ${PAGE_REVISIONS.aup ?? LEGAL_VERSION}`); // the policy did not change on 22 Dec 2026: it keeps the number the database holds
     expect(text).toContain("5. Your duties as the business that calls");
     expect(text).not.toMatch(/draft|advocate|lawyer|\{[a-z_]+\}/i);
   });
