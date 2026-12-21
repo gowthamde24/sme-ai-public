@@ -70,9 +70,6 @@ export function BusinessControls({ c, owner, profileNow = null, packs = [], supp
             )
           ) : null}
         </Row>
-        <Row label={`${CTL.numberRent} (${CTL.platformWide})`} state={c.numberRentPlatformOn ? CTL.numberRentOn : CTL.numberRentOff} part="number-rent">
-          {can ? <ControlButton label={c.numberRentPlatformOn ? CTL.rentOff : CTL.rentOn} title={c.numberRentPlatformOn ? CTL.rentOff : CTL.rentOn} intro={CTL.platformIntro} request={{ kind: "number_rent", on: !c.numberRentPlatformOn }} confirm="RENT" danger part="number-rent-switch" /> : null}
-        </Row>
       </ul>
       {c.people.length > 0 ? (
         <>

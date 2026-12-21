@@ -18,6 +18,8 @@ export type PlatformSwitches = {
   picker: { enabled: boolean; dailyCap: number; maxPerWorkspace: number | null; today: number | null } | null;
   /** all WhatsApp sending (`flags.outbox_enabled`); null = the API did not say */
   outboxOn: boolean | null;
+  /** the monthly number rent for every business (`number_rent_on`); null = the API did not say. Its switch is here only: it sat on each business's page, where it read as that business's own (console walk, 21 Dec 2026) */
+  numberRentOn: boolean | null;
   /** C1's PR-10, from the same `flags`: the terms gate for a new workspace, and the two switches whose change is the owner's own decision (money; deleting data after a lapse). null = not said */
   termsRequired: boolean | null;
   billingEnforced: boolean | null;
@@ -53,6 +55,7 @@ export function parsePlatformSwitches(json: unknown): PlatformSwitches {
   return {
     picker: p ? { enabled: bool(p.enabled, "picker.enabled"), dailyCap: int(p.daily_cap, "picker.daily_cap"), maxPerWorkspace: optCount(p.max_per_workspace, "picker.max_per_workspace"), today: optCount(p.today, "picker.today") } : null,
     outboxOn: typeof flags.outbox_enabled === "boolean" ? flags.outbox_enabled : null,
+    numberRentOn: typeof o.number_rent_on === "boolean" ? o.number_rent_on : null,
     termsRequired: typeof flags.terms_required_for_workspace === "boolean" ? flags.terms_required_for_workspace : null,
     billingEnforced: typeof flags.billing_enforced === "boolean" ? flags.billing_enforced : null,
     lapseErasure: typeof flags.lapse_erasure === "boolean" ? flags.lapse_erasure : null,
@@ -105,7 +108,8 @@ export function parsePlatform(json: unknown): PlatformView {
   const check = (label: string, chargedPaise: number | null, shownRupees: number): PriceCheck => ({ label, charged: rupees(chargedPaise), shown: rupees(shownRupees * 100), same: chargedPaise === null ? null : chargedPaise === shownRupees * 100 });
   const priceChecks: PriceCheck[] = [
     check("Extra number, a month", ps ? n(ps.extra_number_paise) : null, PLAN_FACTS.extraNumber),
-    check("Free start credit", ps ? n(ps.free_start_paise) : null, PLAN_FACTS.freeStart),
+    // what a new business really gets now: with the phone step off that is the e-mail-only amount, not the phone-step one (it showed a false "different", 21 Dec 2026)
+    check("Free start credit", signup && signup.phone_required === false ? n(signup.email_only_paise) : ps ? n(ps.free_start_paise) : null, PLAN_FACTS.freeStart),
     { label: "GST", charged: ps && n(ps.gst_bps) !== null ? `${(n(ps.gst_bps) as number) / 100}%` : "not known", shown: `${PLAN_FACTS.gstPercent}%`, same: ps && n(ps.gst_bps) !== null ? n(ps.gst_bps) === PLAN_FACTS.gstPercent * 100 : null },
   ];
   const plans = (Array.isArray(prices.plans) ? prices.plans.slice(0, 20) : []).filter(isRec).map((p) => {
@@ -121,7 +125,7 @@ export function parsePlatform(json: unknown): PlatformView {
   try {
     controls = parsePlatformSwitches(json);
   } catch {
-    controls = { picker: null, outboxOn: null, termsRequired: null, billingEnforced: null, lapseErasure: null, plans: [] }; // an odd picker part is "not known": no buttons, never a failed page
+    controls = { picker: null, outboxOn: null, numberRentOn: null, termsRequired: null, billingEnforced: null, lapseErasure: null, plans: [] }; // an odd picker part is "not known": no buttons, never a failed page
   }
   return { switches, versions: versionRows, doorVersion: door, prices: priceChecks, plans, apiFlags, controls };
 }

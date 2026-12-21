@@ -32,9 +32,9 @@ afterEach(() => {
 
 describe("the platform switches read (C1's GET /v1/admin/platform/settings)", () => {
   it("reads the picker and the WhatsApp switch; a missing part is 'not said', never a guess", () => {
-    expect(parsePlatformSwitches(samplePlatformJson())).toEqual({ picker: { enabled: true, dailyCap: 10, maxPerWorkspace: 1, today: 3 }, outboxOn: true, termsRequired: true, billingEnforced: false, lapseErasure: false, plans: [{ id: "payg", name: "Pay per use", minutes: null }] });
-    expect(parsePlatformSwitches({ flags: {}, picker: null })).toEqual({ picker: null, outboxOn: null, termsRequired: null, billingEnforced: null, lapseErasure: null, plans: [] });
-    expect(parsePlatformSwitches({ flags: { outbox_enabled: false }, picker: { enabled: false, daily_cap: 5 } })).toEqual({ picker: { enabled: false, dailyCap: 5, maxPerWorkspace: null, today: null }, outboxOn: false, termsRequired: null, billingEnforced: null, lapseErasure: null, plans: [] });
+    expect(parsePlatformSwitches(samplePlatformJson())).toEqual({ picker: { enabled: true, dailyCap: 10, maxPerWorkspace: 1, today: 3 }, outboxOn: true, numberRentOn: true, termsRequired: true, billingEnforced: false, lapseErasure: false, plans: [{ id: "payg", name: "Pay per use", minutes: null }] });
+    expect(parsePlatformSwitches({ flags: {}, picker: null })).toEqual({ picker: null, outboxOn: null, numberRentOn: null, termsRequired: null, billingEnforced: null, lapseErasure: null, plans: [] });
+    expect(parsePlatformSwitches({ flags: { outbox_enabled: false }, picker: { enabled: false, daily_cap: 5 } })).toEqual({ picker: { enabled: false, dailyCap: 5, maxPerWorkspace: null, today: null }, outboxOn: false, numberRentOn: null, termsRequired: null, billingEnforced: null, lapseErasure: null, plans: [] });
     expect(() => parsePlatformSwitches({ picker: { enabled: "yes", daily_cap: 5 } })).toThrow(/picker.enabled/);
   });
 });
@@ -84,17 +84,17 @@ describe("the card", () => {
     expect(support).toContain("Only the staff Owner changes this.");
   });
   it("stopped WhatsApp reads as STOPPED and offers 'Start again' with WHATSAPP-ON; an unknown state offers no button", () => {
-    const stopped = renderToStaticMarkup(<PlatformSwitches s={{ picker: null, outboxOn: false, termsRequired: null, billingEnforced: null, lapseErasure: null, plans: [] }} owner />);
+    const stopped = renderToStaticMarkup(<PlatformSwitches s={{ picker: null, outboxOn: false, numberRentOn: null, termsRequired: null, billingEnforced: null, lapseErasure: null, plans: [] }} owner />);
     expect(stopped).toContain("STOPPED: no WhatsApp message goes out");
     expect(stopped).toContain("Start WhatsApp sending again");
     expect(stopped).not.toContain('data-part="picker-switch"');
-    const unknown = renderToStaticMarkup(<PlatformSwitches s={{ picker: null, outboxOn: null, termsRequired: null, billingEnforced: null, lapseErasure: null, plans: [] }} owner />);
+    const unknown = renderToStaticMarkup(<PlatformSwitches s={{ picker: null, outboxOn: null, numberRentOn: null, termsRequired: null, billingEnforced: null, lapseErasure: null, plans: [] }} owner />);
     expect(unknown).not.toContain("<button");
     expect(unknown).toContain("The API did not say");
   });
   it("Stop all WhatsApp sending: the reason and the typed WHATSAPP-OFF, then the request", async () => {
     controlAction.mockResolvedValue({ ok: true, data: { controls: null } });
-    render(<PlatformSwitches s={{ picker: null, outboxOn: true, termsRequired: null, billingEnforced: null, lapseErasure: null, plans: [] }} owner />);
+    render(<PlatformSwitches s={{ picker: null, outboxOn: true, numberRentOn: null, termsRequired: null, billingEnforced: null, lapseErasure: null, plans: [] }} owner />);
     fireEvent.click(screen.getByRole("button", { name: "Stop all WhatsApp sending" }));
     expect(screen.getByRole("dialog")).toHaveTextContent("a new message made while it is stopped is refused");
     fireEvent.click(screen.getByLabelText("An incident or outage"));
@@ -105,7 +105,7 @@ describe("the card", () => {
   });
   it("Change the daily cap: a whole number from 1 to 50, sent with the picker as it is", async () => {
     controlAction.mockResolvedValue({ ok: true, data: { controls: null } });
-    render(<PlatformSwitches s={{ picker: { enabled: true, dailyCap: 10, maxPerWorkspace: 1, today: 3 }, outboxOn: true, termsRequired: null, billingEnforced: null, lapseErasure: null, plans: [] }} owner />);
+    render(<PlatformSwitches s={{ picker: { enabled: true, dailyCap: 10, maxPerWorkspace: 1, today: 3 }, outboxOn: true, numberRentOn: null, termsRequired: null, billingEnforced: null, lapseErasure: null, plans: [] }} owner />);
     fireEvent.click(screen.getByRole("button", { name: "Change the daily cap" }));
     const cap = screen.getByLabelText("Daily cap (numbers per day)");
     expect(cap).toHaveValue("10");
@@ -119,5 +119,30 @@ describe("the card", () => {
     fireEvent.change(cap, { target: { value: "20" } });
     fireEvent.submit(screen.getByRole("dialog").querySelector("form")!);
     await waitFor(() => expect(controlAction).toHaveBeenCalledWith({ kind: "picker", enabled: true, dailyCap: 20 }, "support_ticket", "More shops this week", "PICKER"));
+  });
+});
+
+describe("the monthly number rent switch (console walk, 21 Dec 2026)", () => {
+  it("is on the Platform page for the staff Owner, and nowhere on one business's page", async () => {
+    const { BusinessControls } = await import("@/components/v2/app/staff/BusinessControls");
+    const { parseControls, sampleControlsJson } = await import("./controls");
+    const s = parsePlatformSwitches(samplePlatformJson());
+    const owner = renderToStaticMarkup(<PlatformSwitches s={s} owner />);
+    expect(owner).toContain('data-part="number-rent-switch"');
+    expect(owner).toContain("Charged to every business with a number");
+    expect(renderToStaticMarkup(<PlatformSwitches s={s} owner={false} />)).not.toContain('data-part="number-rent-switch"');
+    const shop = renderToStaticMarkup(<BusinessControls c={parseControls(sampleControlsJson("00000000-0000-4000-8000-000000000001"))} owner />);
+    expect(shop).not.toMatch(/number-rent|whole platform/);
+  });
+});
+
+describe("the free start next to the site's (21 Dec 2026)", () => {
+  it("compares the e-mail-only amount while the phone step is off, the phone-step amount while it is on", async () => {
+    const { parsePlatform } = await import("./platform-settings");
+    const { PLAN_FACTS } = await import("@/lib/site/plans");
+    const raw = samplePlatformJson();
+    const at = (phone: boolean) => parsePlatform({ ...raw, signup: { ...raw.signup, phone_required: phone, email_only_paise: PLAN_FACTS.freeStart * 100 }, prices: { ...raw.prices, settings: { ...raw.prices.settings, free_start_paise: 10_000 } } }).prices.find((x) => x.label === "Free start credit")!;
+    expect(at(false)).toMatchObject({ same: true });
+    expect(at(true)).toMatchObject({ charged: "₹100", same: false });
   });
 });

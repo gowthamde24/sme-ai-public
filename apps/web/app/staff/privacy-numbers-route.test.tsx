@@ -162,7 +162,7 @@ describe("Numbers and channels (read: owner, support, finance; write: owner)", (
     path = "/staff/numbers?role=finance";
     await draw(() => NumbersPage());
     expect(screen.getByRole("heading", { level: 1, name: "Numbers and channels" })).toBeInTheDocument();
-    expect(document.querySelector('[data-part="stock"]')).toHaveTextContent("Plivo balance (recorded by the daily check)");
+    expect(document.querySelector('[data-part="stock"]')).toHaveTextContent("Old phone provider (Plivo, not in use): last recorded balance");
     expect(document.querySelector('[data-part="wallet"]')).toHaveTextContent("₹812.50");
     expect(document.querySelector('[data-part="vl-wallet"]')).toHaveTextContent("₹4,000");
     expect(document.querySelector('[data-part="for-sale"]')).toHaveTextContent("7 mobile, 100 or more landline");

@@ -78,3 +78,12 @@ describe("a new ticket's business comes from the address, never the form (test/w
     expect(redirects).toEqual(["/staff/support/f0f0f0f0-0000-4000-8000-000000000001"]);
   });
 });
+
+describe("the provider-expiry alert in plain words (console walk, 21 Dec 2026)", () => {
+  it("names the thing, not the database's word; any other title is kept", async () => {
+    const { plainAlertTitle } = await import("./ops");
+    expect(plainAlertTitle("A provider did expires in 5 days")).toBe("A phone number expires in 5 days");
+    expect(plainAlertTitle("A provider channel has expired")).toBe("A calling channel has expired");
+    expect(plainAlertTitle("A provider did something else")).toBe("A provider did something else");
+  });
+});

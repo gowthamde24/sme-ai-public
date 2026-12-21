@@ -190,7 +190,8 @@
 
 /* the reason box */
 .sc-veil { position: fixed; inset: 0; z-index: 50; background: var(--sc-shadow); display: grid; place-items: center; padding: 16px; overflow-y: auto; }
-.sc-dialog { width: 100%; max-width: 460px; background: var(--sc-card); border-radius: 16px; border: 1px solid var(--sc-line); padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+/* it opens inside a table cell too, and a cell never wraps its text (console walk, 21 Dec 2026): the box always does */
+.sc-dialog { white-space: normal; overflow-wrap: anywhere; text-align: left; width: 100%; max-width: 460px; background: var(--sc-card); border-radius: 16px; border: 1px solid var(--sc-line); padding: 20px; display: flex; flex-direction: column; gap: 12px; }
 .sc-dialog h2 { font-size: 18px; }
 .sc-dialog p { margin: 0; color: var(--sc-mut); font-size: 13px; }
 .sc-dialog fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
@@ -379,6 +380,11 @@ a.sc-tklink:hover { background: var(--sc-foot); }
 [data-staff] .sc-rows li:first-child { border-top: 0; }
 [data-staff] .sc-rows li > div:first-child { display: grid; gap: 2px; min-width: 0; }
 [data-staff] .sc-rows b { overflow-wrap: anywhere; }
+/* a call row opens its call wherever it is pressed, and looks like it */
+[data-staff] .sc-rows li.sc-openrow { position: relative; }
+[data-staff] .sc-rows li.sc-openrow a { text-decoration: underline; text-underline-offset: 3px; }
+[data-staff] .sc-rows li.sc-openrow a::after { content: ""; position: absolute; inset: 0; }
+[data-staff] .sc-rows li.sc-openrow:hover { background: var(--sc-high-bg); }
 [data-staff] .sc-rowtags { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; }
 [data-staff] .sc-pill { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--sc-track); color: var(--sc-ink); }
 [data-staff] .sc-pill.ok { background: var(--sc-ok-bg); color: var(--sc-ok-text); }

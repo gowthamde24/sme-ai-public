@@ -23,7 +23,8 @@ const left = (n: number) => (n < 0 ? `${-n} day${n === -1 ? "" : "s"} ago` : n =
 
 function Stock({ s }: { s: TelephonyStock }) {
   const provider = s.walletProvider ? (NUM.provider[s.walletProvider] ?? s.walletProvider) : NUM.walletUnknownProvider;
-  const low = s.walletInr !== null && s.walletInr < s.lowLimitInr;
+  const retired = s.walletProvider === "plivo";
+  const low = !retired && s.walletInr !== null && s.walletInr < s.lowLimitInr;
   const forSale = s.forSale ? NUM.forSaleText(s.forSale.mobile === null ? NUM.notRead : s.forSale.atLeast && s.forSale.mobile >= 100 ? NUM.orMore(s.forSale.mobile) : String(s.forSale.mobile), s.forSale.landline === null ? NUM.notRead : s.forSale.atLeast && s.forSale.landline >= 100 ? NUM.orMore(s.forSale.landline) : String(s.forSale.landline)) : null;
   return (
     <>
@@ -32,11 +33,11 @@ function Stock({ s }: { s: TelephonyStock }) {
         <ul className="sc-list">
           <li className="sc-li"><span>{NUM.freeChannels}</span><b data-part="free-channels">{s.freeChannels === null ? NUM.notRead : s.freeChannels}<small>{when(s.channelsSeenAt)}</small></b></li>
           <li className="sc-li">
-            <span>{NUM.plivoWallet(provider)}</span>
+            <span>{retired ? NUM.retiredWallet : NUM.plivoWallet(provider)}</span>
             <b data-part="wallet">{s.walletInr === null ? NUM.notRead : rupees(s.walletInr)} {low ? <span className="sc-pill bad">{NUM.belowLimit}</span> : null}<small>{when(s.walletSeenAt)}</small></b>
           </li>
         </ul>
-        <p className="sc-note">{NUM.lowLimit(rupees(s.lowLimitInr))}</p>
+        {retired ? null : <p className="sc-note">{NUM.lowLimit(rupees(s.lowLimitInr))}</p>}
       </section>
       <section className="sc-card sc-pad" aria-label={NUM.vlTitle} data-part="voicelink">
         <h2 className="sc-h2">{NUM.vlTitle}</h2>

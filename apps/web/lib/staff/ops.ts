@@ -10,13 +10,16 @@ import { type AuditFilter, filterParams } from "./audit-filter";
 const opt = (v: unknown, what: string, max = 400): string | null => (v === undefined || v === null || v === "" ? null : str(v, what, max));
 
 // ---- alerts (owner, support) ----
+/** The provider-expiry alert names the kind in the database's own word ("A provider did expires in 5 days"): said in plain words. Any other title is kept as sent. */
+const EXPIRY_WORDS: Record<string, string> = { did: "A phone number", channel: "A calling channel", client: "A provider account", other: "A provider service" };
+export const plainAlertTitle = (title: string): string => title.replace(/^A provider (did|channel|client|other) (?=has expired|expires)/, (_m, kind: string) => `${EXPIRY_WORDS[kind]} `);
 export type Alert = { id: string; kind: string; severity: "warn" | "over"; title: string; detail: string | null; at: string; acknowledged: boolean };
 /** One odd alert never hides the others (18 Dec 2026): a severity from a newer API reads as "warn", and a row that cannot be read at all is left out; the list itself must still be a list. */
 export function parseAlerts(raw: unknown): Alert[] {
   return list(rec(raw, "alerts").items, "alerts.items", 200).flatMap((r) => {
     try {
       const x = rec(r, "alert");
-      return [{ id: uuid(x.id, "alert.id"), kind: str(x.kind, "alert.kind", 60), severity: x.severity === "over" ? ("over" as const) : ("warn" as const), title: str(x.title, "alert.title", 300), detail: opt(x.detail, "alert.detail", 1000), at: iso(x.created_at, "alert.created_at"), acknowledged: bool(x.acknowledged, "alert.acknowledged") }];
+      return [{ id: uuid(x.id, "alert.id"), kind: str(x.kind, "alert.kind", 60), severity: x.severity === "over" ? ("over" as const) : ("warn" as const), title: plainAlertTitle(str(x.title, "alert.title", 300)), detail: opt(x.detail, "alert.detail", 1000), at: iso(x.created_at, "alert.created_at"), acknowledged: bool(x.acknowledged, "alert.acknowledged") }];
     } catch {
       return [];
     }
