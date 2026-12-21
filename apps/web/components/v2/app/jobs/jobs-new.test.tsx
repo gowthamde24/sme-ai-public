@@ -94,7 +94,7 @@ describe("the command box and the plan card", () => {
   it("something the planner cannot tell: a plain note, no plan card, no Start", async () => {
     draw(acts());
     say("do something nice for me");
-    expect(await screen.findByText(/I could not tell who you mean/)).toBeInTheDocument();
+    expect(await screen.findByText(/I could not match this to a job yet/)).toBeInTheDocument();
     expect(screen.queryByRole("article")).toBeNull();
     expect(screen.getAllByRole("button", { name: "Start" })).toHaveLength(4); // only the suggested jobs have a Start
     expect(document.querySelector('[data-part="plan"] [data-action="start"]')).toBeNull();

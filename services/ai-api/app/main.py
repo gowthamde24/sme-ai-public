@@ -1854,7 +1854,17 @@ def _tasks_service(
             suppression_repo, key_ring, token, contact_id, None, phone
         )
 
-    return TasksService(repository, dialer, named_dialer=named, record_keys=record_keys)
+    # the gate's rules about a person, for the card while calling is off: it never dials
+    counter = None
+    placer = getattr(phone_inbound, "outbound", None)
+    calls = getattr(phone_inbound, "outbound_repo", None)
+    if placer is not None and calls is not None:
+        from app.telephony.plivo_tasks import PlivoTaskDialer
+
+        counter = PlivoTaskDialer(placer, calls)
+    return TasksService(
+        repository, dialer, named_dialer=named, record_keys=record_keys, counter=counter
+    )
 
 
 def _signed_in(app: FastAPI) -> Callable[[str], bool]:

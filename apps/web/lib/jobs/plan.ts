@@ -47,6 +47,10 @@ export type PlanFinds = { key: string; text: string | null };
 
 export type JobPlan = {
   planId: string;
+  /** Which team member the plan is for (C1, 21 Dec 2026); null = the sentence was not understood, absent = an older API. */
+  kind?: JobKind | null;
+  /** true only when a test of this plan can really be placed for this person; absent or false = no Test button (a button that can never work is not drawn). */
+  testAvailable?: boolean;
   /** The staging preview ("my business") drew this plan from the sample planner because the API route is not there yet; never set otherwise. */
   sample?: true;
   /** What the assistant understood, in a few words (the planner's text, not a code). */
@@ -86,7 +90,7 @@ export const PLAN_TEXT_MAX = 500;
 export const APPROVAL_KINDS = ["task", "rule", "batch", "offer", "search"] as const;
 export type ApprovalKind = (typeof APPROVAL_KINDS)[number];
 /** What starting a job answers: the job that now exists (a 200 `{job_id}`), or `409 approval_needed`: the Owner's OK is asked first and the web says "Waiting for your OK: the offer" with a way to it on Today (`approval {id, kind}`). */
-export type JobApproval = { id: string; kind: ApprovalKind };
+export type JobApproval = { id: string; kind: ApprovalKind; /** The page where the OK is given (lib/jobs/ok-place.ts, filled by the server action). */ href?: string };
 export type JobStarted = { jobId: string } | { approval: JobApproval };
 /** `POST /jobs/plan/{id}/test-call` | `/test-message`: to the owner's OWN phone only. `minutesUsed` = the estimate counted against the free minutes (a call about 1, a message 0). `mock` = made-up answer, nothing was called or sent. */
 export type JobTested = { channel: PlanChannel; mock: boolean; minutesUsed: number };

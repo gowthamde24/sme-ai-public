@@ -6,7 +6,8 @@ import type { Reply } from "@/components/v2/app/cc/kit";
 import { appT } from "@/i18n/app";
 import { getLang } from "@/i18n/get-lang";
 import { ApiRequestError } from "@/lib/api/client";
-import { changeSearch, checkPlanInput, checkSearchPatch, planJob, startPlan, startSuggestion, testPlan } from "@/lib/api/jobs";
+import { changeSearch, checkPlanInput, checkSearchPatch, planJob, readJobs, startPlan, startSuggestion, testPlan } from "@/lib/api/jobs";
+import { okPlace } from "@/lib/jobs/ok-place";
 import { JOB_KINDS, type JobKind } from "@/lib/jobs/types";
 import type { JobPlan, JobStarted, JobTested, PlanChannel, PlanInput, SearchPatch } from "@/lib/jobs/plan";
 
@@ -19,6 +20,14 @@ import { jobsRefusal } from "../refusal";
  * only `startPlanAction` and `startSuggestionAction` begin a job, and each is its own button.
  */
 const isPlanId = (v: unknown): v is string => typeof v === "string" && /^[A-Za-z0-9_.:-]{1,80}$/.test(v);
+
+/** A start that waits for the Owner's OK carries the page where that OK is given; for a "rule" the job's kind decides, and it is looked up when it is not known. */
+async function withPlace(token: string, tenantId: string, data: JobStarted, kind: JobKind | null = null): Promise<JobStarted> {
+  if (!("approval" in data)) return data;
+  const { approval } = data;
+  const found = approval.kind === "rule" && kind === null ? ((await readJobs(token, tenantId).catch(() => null))?.find((j) => j.id === approval.id)?.kind ?? null) : kind;
+  return { approval: { ...approval, href: okPlace(`/app/tenants/${tenantId}`, approval, found) } };
+}
 
 /** The plan card for a sentence (or for a suggested job's kind). Nothing starts. */
 export async function planJobAction(tenantId: string, input: PlanInput): Promise<Reply<JobPlan>> {
@@ -65,7 +74,7 @@ export async function startPlanAction(tenantId: string, planId: string): Promise
   if ("ok" in ctx) return ctx;
   if (!isPlanId(planId)) return invalid(ctx.t);
   try {
-    const data = await startPlan(ctx.token, tenantId, planId);
+    const data = await withPlace(ctx.token, tenantId, await startPlan(ctx.token, tenantId, planId));
     revalidatePath(`/app/tenants/${tenantId}/jobs`);
     revalidatePath(`/app/tenants/${tenantId}`);
     return { ok: true, data };
@@ -80,7 +89,7 @@ export async function startSuggestionAction(tenantId: string, kind: JobKind): Pr
   if ("ok" in ctx) return ctx;
   if (typeof kind !== "string" || !(JOB_KINDS as readonly string[]).includes(kind)) return invalid(ctx.t);
   try {
-    const data = await startSuggestion(ctx.token, tenantId, kind);
+    const data = await withPlace(ctx.token, tenantId, await startSuggestion(ctx.token, tenantId, kind), kind);
     revalidatePath(`/app/tenants/${tenantId}/jobs`);
     revalidatePath(`/app/tenants/${tenantId}`);
     return { ok: true, data };

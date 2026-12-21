@@ -118,5 +118,11 @@ select is(pg_temp.val('a_sales', format($q$select (public.task_call_facts(%L, ar
 select is(pg_temp.val('a_viewer', format($q$select public.task_call_facts(%L, array[%L]::uuid[])::text$q$, tests.tid('a'), tests.rid('l1'))), 'ERR:42501', 'G4 not a Viewer');
 select is(pg_temp.val('b_owner', format($q$select public.task_call_facts(%L, array[%L]::uuid[])::text$q$, tests.tid('a'), tests.rid('l1'))), 'ERR:42501', 'G5 not another business');
 select is(pg_temp.val('b_owner', format($q$select public.task_call_facts(%L, array[%L]::uuid[])::text$q$, tests.tid('b'), tests.rid('l1'))), '[]', 'G6 a stranger''s lead is not found');
+
+-- ============================================================ H. the sample on the card holds only people the plan is for (migration 20261231998585)
+update public.contacts set phone_consent = 'granted' where tenant_id = tests.tid('a');
+select is(pg_temp.list('t3', array[1, 2]), 'approved', 'H1 a list of two');
+update public.task_contacts set status = 'skipped', skip_reason = 'no_consent' where task_id = tests.rid('t3') and contact_id = tests.rid('k1');
+select is(pg_temp.val('a_sales', format($q$select string_agg(x ->> 'name', ',') from jsonb_array_elements(public.task_get(%L, %L) -> 'contacts_sample') x$q$, tests.tid('a'), tests.rid('t3'))), 'Person Two', 'H2 a person who is left out is not in the sample');
 select * from finish();
 rollback;

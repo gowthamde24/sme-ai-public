@@ -221,7 +221,7 @@ export function wireJobDetail(id: string, now: number = Date.now()): Wire | null
     faqs: (FAQS[kind] ?? []).map(([question, answer], i) => ({ id: `faq-${kind}-${i + 1}`, question, answer })),
     results,
     failure: failed ? { code: fix.code, params: { count: fix.count }, items: results.items.filter((i) => i.status === "failed").map((i) => ({ customer: i.customer, detail_code: i.detail_code, params: i.params, at: i.at })) } : null,
-    test_channel: TEST[kind] ?? null,
+    test_available: true, test_channel: TEST[kind] ?? null,
     // the month so far (the plan card's `cost` is the per-plan estimate)
     cost: { minutes_used: 8, minutes_included: 60, rupees: null },
     // how the job sounds (the Who talks card): a job that talks to nobody (the researcher) has none
@@ -265,6 +265,7 @@ type PlanIn = {
 };
 const planWire = (p: PlanIn): Wire => ({
   plan_id: p.id,
+  test_available: true,
   expires_in_minutes: p.expires === undefined ? 30 : p.expires,
   title: p.title,
   who: { total: p.total, eligible: p.eligible, excluded: p.excluded ?? [], basis: { code: p.basis.code, params: p.basis.params ?? {} } },

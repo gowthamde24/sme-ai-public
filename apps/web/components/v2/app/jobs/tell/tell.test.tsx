@@ -12,7 +12,7 @@ import { TellAssistant, type TellActions } from "./TellAssistant";
 
 afterEach(cleanup);
 beforeEach(() => nav.push.mockClear());
-const words = Object.fromEntries(Object.entries(appDict("en") as Record<string, string>).filter(([k]) => /^(jobs\.(tell|kind|f|opt)\.)/.test(k)));
+const words = Object.fromEntries(Object.entries(appDict("en") as Record<string, string>).filter(([k]) => /^(jobs\.(tell|kind|f|opt|new)\.)/.test(k)));
 const BASE = "/app/tenants/t";
 const SAY = "Call everyone who asks about a saree and book a visit";
 
@@ -137,14 +137,15 @@ describe("step 2: the draft as plain labelled fields", () => {
     expect(a.turnOn).not.toHaveBeenCalled();
   });
   it("when the Owner's OK comes first: one neutral line, the button stays off, nothing opens", async () => {
-    const a = acts({ turnOn: vi.fn(async () => ({ ok: true as const, data: { jobId: null, waiting: true, saved: true } })) });
+    const a = acts({ turnOn: vi.fn(async () => ({ ok: true as const, data: { jobId: null, waiting: true, href: "/app/tenants/t/visits", saved: true } })) });
     render(<TellAssistant words={words} base={BASE} actions={a} />);
     type("answer my calls when I am busy");
     fireEvent.click(screen.getByRole("radio", { name: /Incoming calls/ }));
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     await screen.findByText("Here is what it understood");
     fireEvent.click(screen.getByRole("button", { name: "Looks right? Turn it on" }));
-    expect(await screen.findByText("It needs your OK first. You will find it in Needs you on Today.")).toBeInTheDocument();
+    expect(await screen.findByText(/^It needs your OK first\./)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open it and give your OK" })).toHaveAttribute("href", "/app/tenants/t/visits"); // where the OK is really given
     expect(screen.getByRole("button", { name: "Looks right? Turn it on" })).toBeDisabled();
     expect(nav.push).not.toHaveBeenCalled();
   });

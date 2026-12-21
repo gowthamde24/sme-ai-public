@@ -123,6 +123,7 @@ vi.mock("@/lib/api/activity-log", async (orig) => (await import("./state")).wrap
 vi.mock("@/lib/api/calls", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/calls")>(), ["listCalls", "getCall", "listTestNumbers", "getCallCounts"]));
 vi.mock("@/lib/api/customer-timeline", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/customer-timeline")>(), ["fetchCustomerHead", "fetchTimeline"]));
 vi.mock("@/lib/api/enquiries", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/enquiries")>(), ["fetchLeadEnquiries", "fetchEnquiry", "fetchRequirement"]));
+vi.mock("@/lib/api/visit-lists", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/visit-lists")>(), ["readVisitSettings", "addVisitList", "planVisitList"]));
 vi.mock("@/lib/api/real-data-door", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/real-data-door")>(), ["fetchDoor", "acceptDoor"]));
 vi.mock("@/lib/api/erasure", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/erasure")>(), ["fetchErasureRequests", "fetchDataPolicy", "confirmationPhrase"]));
 vi.mock("@/lib/api/evidence", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/evidence")>(), ["fetchEvidencePage"]));

@@ -6,7 +6,8 @@ import { getCards, getEmailAddress, getPortals, getWebsite, indiaMartDisconnect,
 import { readJar, writeJar } from "@/lib/mock/jar";
 import { sourceCardsScreens, type ScreenMode } from "@/lib/screens/flag";
 
-import { COST_SOURCE, type Card, type ConnectInfo, type Done, EmailAddress, MetaFetched, MetaOutcome, MetaPage, Portal, TestResult, WebsiteSnippet } from "./types";
+import { formQr } from "./form-qr";
+import { COST_SOURCE, type Card, type ConnectInfo, type Done, EmailAddress, MetaFetched, MetaOutcome, MetaPage, Portal, TestResult, type WebsiteForm, type WebsiteSnippet } from "./types";
 
 /** The one door the cards' route and the sources page go through: the API (`1`) or a stand-in in the memory of this server (`mock`, nothing leaves the process). Every call ends in `Done`: the data, or a closed word. */
 export type SourcesApi = {
@@ -25,7 +26,7 @@ export type SourcesApi = {
   /** "Pull now": ask IndiaMART for the enquiries since the last pull (the scheduled pull comes later). */
   pull(): Promise<Done<PullResult>>;
   email(rotate: boolean): Promise<Done<EmailAddress>>;
-  website(): Promise<Done<WebsiteSnippet>>;
+  website(): Promise<Done<WebsiteForm>>;
   /** The portals that have no connector of their own, each with the message to send their team (the e-mail card shows them). */
   portals(): Promise<Done<Portal[]>>;
   resume(card: string): Promise<Done<null>>;
@@ -49,6 +50,9 @@ async function wrap<T>(run: () => Promise<T>): Promise<Done<T>> {
   }
 }
 
+/** The form's answer with the QR code of its own page's link (none without an https link). */
+const withQr = (site: WebsiteSnippet): WebsiteForm => ({ ...site, qr: formQr(site.formLink) });
+
 export const liveApi = (token: string, tenantId: string): SourcesApi => ({
   cards: () => wrap(() => getCards(token, tenantId)),
   metaConnect: (consent) => wrap(() => metaConnect(token, tenantId, consent === true)),
@@ -61,7 +65,7 @@ export const liveApi = (token: string, tenantId: string): SourcesApi => ({
   indiaMartDisconnect: () => wrap(async () => (await indiaMartDisconnect(token, tenantId), null)),
   pull: () => wrap(() => pullIndiaMart(token, tenantId)),
   email: (rotate) => wrap(() => (rotate ? rotateEmailAddress(token, tenantId) : getEmailAddress(token, tenantId))),
-  website: () => wrap(() => getWebsite(token, tenantId)),
+  website: () => wrap(async () => withQr(await getWebsite(token, tenantId))),
   portals: () => wrap(async () => getPortals(token, tenantId, await authLang())),
   resume: (card) => wrap(async () => (await resumeCard(token, tenantId, card), null)),
   test: (card) => wrap(() => testCard(token, tenantId, card)),
@@ -176,7 +180,7 @@ export function mockApi(tenantId: string): SourcesApi {
     website: async () => {
       const x = await load();
       if (!x.on.includes("website")) return { ok: false, error: "notconnected" };
-      return ok({ snippet: `<form method="post" action="https://example.test/v1/lead-intake/mock${x.rotations}"><input name="name"><input name="phone"><button>Send</button></form>`, formLink: "https://example.test/f/mock", webhookUrl: `https://example.test/v1/lead-intake/mock${x.rotations}` });
+      return ok(withQr({ snippet: `<form method="post" action="https://example.test/v1/lead-intake/mock${x.rotations}"><input name="name"><input name="phone"><button>Send</button></form>`, formLink: "https://example.test/f/mock", webhookUrl: `https://example.test/v1/lead-intake/mock${x.rotations}` }));
     },
     test: async (card) => {
       const x = await load();

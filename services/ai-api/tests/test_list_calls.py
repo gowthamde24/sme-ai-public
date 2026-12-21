@@ -223,3 +223,43 @@ def test_the_chat_says_calling_now_only_when_a_call_may_go_out_now(hour: int, da
     from app.turns.service import _callable_now
 
     assert _callable_now(SimpleNamespace(date=date, from_minute=540, to_minute=1260), datetime(2026, 12, 22, hour, 5 if hour != 21 else 0, tzinfo=gate.IST)) is yes
+
+
+def test_with_calling_off_the_tasks_screen_still_shows_who_and_why_and_a_conversation_keeps_the_plain_sentence() -> None:
+    from tests.dr_tasks_fakes import FakeTasksRepository
+
+    repo = FakeTasksRepository()
+    a, b = person(1), person(2)
+    repo.facts = {str(a.lead_id): GOOD, str(b.lead_id): {**GOOD, "enquiry_age_days": 30}}
+    service = TasksService(repo, NoDialer(), counter=Real())
+    assert service._can_ring_for(True)("+919000000011", False) and not service._can_ring_for(False)("+919000000011", False)
+    assert not service._can_ring_for(True)("+919000000011", True)   # one named person: the plain sentence, as before
+    reasons = service._person_reasons("tok", T)
+    assert reasons([a, b]) == {b.contact_id: "enquiry_too_old"}   # the same count as after the switch
+    assert service.calls_blocked("tok", T, False) == "calling_not_on" and not service.by_worker
+    assert TasksService(repo, NoDialer())._person_reasons("tok", T) is None and TasksService(repo, FakeDialer(), counter=Real())._person_reasons("tok", T) is None
+
+
+@pytest.mark.parametrize(("clock", "day"), [("2026-12-21T18:12:00+00:00", "2026-12-22"), ("2026-12-21T13:29:00+00:00", "2026-12-21"), ("2026-12-21T13:30:00+00:00", "2026-12-22")])
+def test_a_plan_asked_for_after_its_hours_is_dated_tomorrow(clock: str, day: str) -> None:
+    from datetime import datetime
+
+    from app.tasks.models import PlanDraft
+    from app.tasks.planner import build_plan
+    from app.tasks.resolver import DbContactSource
+    from tests.dr_tasks_fakes import FakeDb, plan_answer
+
+    draft = PlanDraft.model_validate(plan_answer(window={"date": "today", "from_minute": 600, "to_minute": 1140}))   # 10:00 to 19:00 India time
+    planned = build_plan(draft, source=DbContactSource(FakeDb()), language="en", provided=None, school=False, now=datetime.fromisoformat(clock))
+    assert planned.plan is not None and planned.plan["window"]["date"] == day
+
+
+def test_the_largest_page_of_people_never_asks_the_database_for_more_than_it_gives() -> None:
+    asked: list[int] = []
+
+    def contacts(_t: str, _n: uuid.UUID, _i: uuid.UUID, _s: str | None, limit: int, _a: int | None) -> list[dict[str, Any]]:
+        asked.append(limit)
+        return []
+
+    TasksService(cast(Any, SimpleNamespace(contacts=contacts)), cast(Any, Real())).contacts("tok", T, TASK, None, 200, None)
+    assert asked == [200]

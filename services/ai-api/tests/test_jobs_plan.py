@@ -204,7 +204,7 @@ def test_a_message_card_shows_a_message_never_a_calls_opening() -> None:
 def test_a_plan_with_no_included_minutes_shows_the_price_of_the_business_own_plan() -> None:
     w = W(billing=False)
     w.put(pricing=SimpleNamespace(catalogue=lambda t: SimpleNamespace(plans=[SimpleNamespace(id="payg", rate_paise_per_minute=500)]), balance=lambda t, i: SimpleNamespace(plan_id="payg")))
-    assert w.card("speed_to_lead")["cost"] == {"minutes": 14, "minutes_included": 0, "minutes_used": 0, "rupees": 70}
+    assert w.card("speed_to_lead")["cost"] == {"minutes": 14, "minutes_included": 0, "minutes_used": 0, "rupees": 70, "rupees_per_minute": 5}
 
 
 def test_what_is_missing_is_a_blocker_the_web_has_words_for() -> None:
@@ -467,3 +467,11 @@ def test_the_live_mode_and_a_number_off_the_list_offer_no_test() -> None:
     assert outbound("sandbox", {"number": "x"}).can_test("tok", A, "+91 90000 00012") is False
     assert outbound("sandbox", None).can_test("tok", A, "+91 90000 00011") is False
     assert outbound("live", {"number": "x"}).can_test("tok", A, "+91 90000 00011") is False
+
+
+def test_every_plan_that_makes_or_answers_calls_says_what_a_minute_costs_and_the_others_do_not() -> None:
+    priced = W(billing=False)
+    priced.put(pricing=SimpleNamespace(catalogue=lambda t: SimpleNamespace(plans=[SimpleNamespace(id="payg", rate_paise_per_minute=500)]), balance=lambda t, i: SimpleNamespace(plan_id="payg")))
+    for kind in KINDS:
+        assert priced.card(kind)["cost"]["rupees_per_minute"] == (5 if kind in ("speed_to_lead", "answer_calls") else None), kind
+    assert W().card("speed_to_lead")["cost"]["rupees_per_minute"] is None   # a rate that cannot be read is not made up

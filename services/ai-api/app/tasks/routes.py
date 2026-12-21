@@ -114,7 +114,7 @@ def ask_consent_for_task(task_id: str, body: AskConsentIn, ctx: Owner, runtime: 
 
 @router.post("/plan", response_model=TaskOut, status_code=201)
 def plan(body: PlanIn, ctx: Planner, runtime: RuntimeDep) -> TaskOut:
-    return _service(runtime).plan(runtime, ctx.principal.token, ctx.tenant.id, ctx.tenant.name, body, _refusal(runtime, ctx))
+    return _service(runtime).plan(runtime, ctx.principal.token, ctx.tenant.id, ctx.tenant.name, body, _refusal(runtime, ctx), card=True)
 
 
 @router.get("", response_model=list[TaskOut])
@@ -129,7 +129,7 @@ def get_task(task_id: str, ctx: AnyMember, runtime: RuntimeDep) -> TaskOut:
 
 @router.post("/{task_id}/answer", response_model=TaskOut)
 def answer(task_id: str, body: AnswerIn, ctx: Planner, runtime: RuntimeDep) -> TaskOut:
-    return _service(runtime).answer(runtime, ctx.principal.token, ctx.tenant.id, ctx.tenant.name, _id(task_id), body, _refusal(runtime, ctx))
+    return _service(runtime).answer(runtime, ctx.principal.token, ctx.tenant.id, ctx.tenant.name, _id(task_id), body, _refusal(runtime, ctx), card=True)
 
 
 @router.get("/{task_id}/contacts", response_model=TaskContactsOut)

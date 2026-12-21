@@ -29,7 +29,7 @@ export function SuggestedJobs({ suggestions, words, base, actions, onLook, compa
   const [error, setError] = useState<{ kind: JobKind; text: string } | null>(null);
   const [started, setStarted] = useState(false);
   // jobs whose start answered `409 approval_needed`: the Owner's OK is asked first (it is in Needs you on Today)
-  const [waiting, setWaiting] = useState<readonly { kind: JobKind; approval: ApprovalKind }[]>([]);
+  const [waiting, setWaiting] = useState<readonly { kind: JobKind; approval: ApprovalKind; href: string | null }[]>([]);
 
   async function start(kind: JobKind) {
     if (!actions || busy) return;
@@ -42,9 +42,9 @@ export function SuggestedJobs({ suggestions, words, base, actions, onLook, compa
       return;
     }
     if ("approval" in r.data) {
-      const approval = r.data.approval.kind;
+      const { kind: approval, href = null } = r.data.approval;
       setBusy(null);
-      setWaiting((w) => [...w, { kind, approval }]);
+      setWaiting((w) => [...w, { kind, approval, href }]);
       return;
     }
     setStarted(true);
@@ -109,8 +109,8 @@ export function SuggestedJobs({ suggestions, words, base, actions, onLook, compa
                     {waitingFor ? waitingText(t, waitingFor.approval) : null}
                   </JobChip>
                   <p className="m-0 text-[14px] leading-snug text-ink">{t("jobs.new.waiting.sub")}</p>
-                  <Link href={`${base}#needs-you`} prefetch={false} data-action="see-needs-you" className="-mb-1 inline-flex min-h-11 items-center text-[15px] font-semibold text-brand-text underline underline-offset-4">
-                    {t("jobs.new.waiting.link")}
+                  <Link href={waitingFor?.href ?? `${base}#needs-you`} prefetch={false} data-action="see-needs-you" className="-mb-1 inline-flex min-h-11 items-center text-[15px] font-semibold text-brand-text underline underline-offset-4">
+                    {t(waitingFor?.href ? "jobs.new.waiting.open" : "jobs.new.waiting.link")}
                   </Link>
                 </div>
               ) : null}

@@ -33,6 +33,8 @@ export function daysText(t: Say, days: readonly DayCode[]): string {
 /** "Tomorrow, 10 am to 6 pm, Mon to Sat, about 7 calls an hour" (`after_ok` starts "After your OK"): built from `when {start, from, to, days, pace_per_hour}` only. */
 export function whenText(t: Say, p: JobPlan): string {
   const w = p.when;
+  if (draftsOnly(p)) return t("jobs.new.when.due");
+  if (w.fromMin === 0 && w.toMin >= 1439 && w.days.length === 7) return t("jobs.new.when.always");
   const parts = [t(`jobs.new.when.start.${w.start}`), t("jobs.new.when.hours", { from: hourText(t, w.fromMin), to: hourText(t, w.toMin) }), daysText(t, w.days)];
   if (w.pacePerHour > 0) parts.push(t(planChannel(p) === "call" ? "jobs.new.when.pace.call" : "jobs.new.when.pace.whatsapp", { pace: w.pacePerHour }));
   return parts.filter((x) => x !== "").join(", ");
@@ -40,8 +42,19 @@ export function whenText(t: Say, p: JobPlan): string {
 
 export { waitingText } from "./waiting-text";
 
+/** The follow-up helper prepares messages and never sends one: a person reads each and sends it (C1, 21 Dec 2026). So its card promises no number of messages and no sending hours. */
+export const draftsOnly = (p: JobPlan): boolean => p.kind === "followups";
+/** The visit booker reminds people who HAVE booked a visit; it writes to nobody on a list (C1, 21 Dec 2026). So its card names no list and no number of messages; the hours stay, a reminder keeps them. */
+export const visitsOnly = (p: JobPlan): boolean => p.kind === "store_visits";
+/** A card that counts messages: the number is really sent (an offer, a call list). */
+export const countsMessages = (p: JobPlan): boolean => !draftsOnly(p) && !visitsOnly(p);
+/** The one team member with nobody to count is the one that answers calls (a Lead Finder plan has its search, and a sentence that was not understood says so itself). */
+export const answersCalls = (p: JobPlan): boolean => p.who.basis.code === "none" && p.who.total === 0 && !p.search && !p.blockers.includes("unclear_who");
+
 /** The two parts of the Who line, built from the closed `who.basis.code` (enquired_calls, bought_calls, consented_messages, named_list, said_yes_offer, none) and its `{days, count}`: the bold lead and the quiet rest (a basis with no `.more` sentence has none). The plan's `title` is the planner's own text and is never part of it. */
 export function whoText(t: Say, words: Words, p: JobPlan): { lead: string; more: string | null } {
+  if (visitsOnly(p)) return { lead: t("jobs.new.who.visitors"), more: t("jobs.new.who.visitors.more") };
+  if (answersCalls(p)) return { lead: t("jobs.new.who.callers"), more: null };
   const code = hasWord(words, `jobs.new.who.${p.who.basis.code}`) ? p.who.basis.code : "generic";
   const vars = { ...p.who.basis.params, eligible: p.who.eligible, total: p.who.total };
   // everyone counts ("5 who said yes"), not "5 of the 5"
@@ -56,6 +69,7 @@ export function findsText(t: Say, words: Words, p: JobPlan): string[] {
 
 /** The cost: bold lead (free minutes, none, or rupees) and the quiet rest (how many calls or messages, and the early-access note). */
 export function costText(t: Say, p: JobPlan): { lead: string; more: string } {
+  if (!countsMessages(p)) return { lead: t("jobs.new.cost.none"), more: "" };
   const call = planChannel(p) === "call";
   const n = p.who.eligible;
   const count = t(call ? "jobs.new.cost.calls" : "jobs.new.cost.messages", { n });
