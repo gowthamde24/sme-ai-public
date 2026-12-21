@@ -35,8 +35,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   }
   if (!body) return new NextResponse(null, { status: 400, headers });
   let role: string;
+  let businessName: string;
   try {
-    role = (await fetchTenant(user.accessToken, tenantId)).role;
+    ({ role, name: businessName } = await fetchTenant(user.accessToken, tenantId));
   } catch (error) {
     return new NextResponse(null, { status: error instanceof ApiAuthError ? 401 : 404, headers });
   }
@@ -84,6 +85,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         break;
       case "website":
         done = await api.website();
+        if (done.ok) done.data.businessName = businessName; // for the printed QR sheet; read above with the role, so no call of its own
         break;
       case "portals":
         done = await api.portals();

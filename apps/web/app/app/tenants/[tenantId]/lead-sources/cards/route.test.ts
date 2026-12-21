@@ -8,6 +8,7 @@ vi.mock("@/lib/auth/session", () => ({ requireUser: () => h.user() }));
 vi.mock("@/lib/api/client", async (orig) => ({ ...(await orig<typeof import("@/lib/api/client")>()), fetchTenant: (...a: unknown[]) => h.tenant(...a) }));
 
 import { ApiAuthError } from "@/lib/api/client";
+import { formQr } from "@/lib/sources/form-qr";
 
 import { POST } from "./route";
 
@@ -65,6 +66,17 @@ describe("POST lead-sources/cards", () => {
     expect(await json(await post({ op: "meta_outcome" }, id))).toEqual({ ok: true, data: { queued: 1, pending: 0, stored: 1, skipped: { no_contact: 0, invalid: 0, other: 0 }, summary: "all_stored", reason: null } });
     h.tenant.mockResolvedValue({ role: "sales" });
     expect((await post({ op: "meta_fetch" }, id)).status).toBe(404);
+  });
+  it("the website form's answer carries the QR code of its own page's link and the workspace's name, read once with the role", async () => {
+    const id = "55555555-5555-4555-8555-555555555556";
+    h.tenant.mockResolvedValue({ role: "owner", name: "Sri Varnika Silks" });
+    await post({ op: "connect", card: "website" }, id);
+    h.tenant.mockClear();
+    const site = (await json(await post({ op: "website" }, id))).data as { formLink: string; qr: unknown; businessName: string };
+    expect(site.formLink).toMatch(/^https:/);
+    expect(site.qr).toEqual(formQr(site.formLink));
+    expect(site.businessName).toBe("Sri Varnika Silks");
+    expect(h.tenant).toHaveBeenCalledTimes(1);
   });
   it("the forwarding address can be made new; the website gives a snippet; an unknown op is a 400", async () => {
     const id = "55555555-5555-4555-8555-555555555554";
