@@ -66,6 +66,23 @@ def test_a_number_that_stays_in_the_phone_app_is_not_registered(w: World, extra:
     assert w.graph.pins == {} and w.secrets.secrets == {}
 
 
+def test_meta_saying_the_number_is_in_the_phone_app_is_enough(w: World) -> None:  # noqa: F811
+    """The browser may not have passed it on: registering such a number would fail, and taking it as an ordinary one would let the assistant answer over the shop."""
+    w.graph.phones[PNID] |= {"is_on_biz_app": True, "platform_type": "CLOUD_API"}
+    assert connect(w).status_code == 200
+    assert w.graph.pins == {} and w.repo.account is not None and w.repo.account["coexistence"] is True
+    w.repo.account = None
+    object.__setattr__(w.runtime, "coexistence", False)
+    assert connect(w).json()["error"]["code"] == "whatsapp_coexistence_off" and w.repo.account is None
+
+
+def test_an_unfinished_link_with_the_phone_app_is_not_connected(w: World) -> None:  # noqa: F811
+    w.repo.account = None
+    w.graph.phones[PNID] |= {"is_on_biz_app": True, "platform_type": "ON_PREMISE", "status": "DISCONNECTED"}
+    assert connect(w).json()["error"]["code"] == "whatsapp_no_access"
+    assert w.repo.account is None and w.graph.pins == {} and WABA not in w.graph.subscribed
+
+
 @pytest.mark.parametrize(
     ("status", "code", "answer", "word"),
     [

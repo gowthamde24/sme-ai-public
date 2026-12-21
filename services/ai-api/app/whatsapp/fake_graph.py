@@ -46,7 +46,7 @@ class FakeGraph:
         self.meta_has = set()
         self.media_uploaded: list[dict[str, Any]] = []  # {phone_number_id, content_type, size, id}: the bytes themselves are not kept
         self.approved_templates: set[tuple[str, str]] = set()
-        self.phones: dict[str, dict[str, str]] = {}   # phone_number_id -> {display_phone_number, verified_name}: the numbers this token can reach
+        self.phones: dict[str, dict[str, Any]] = {}   # phone_number_id -> {display_phone_number, verified_name}: the numbers this token can reach
         self.pins: dict[str, str] = {}   # phone_number_id -> its two-step PIN: a registered number
         self.register_answers: list[tuple[int, int]] = []   # queued refusals (status, code) for the next register calls
         self.subscribed: set[str] = set()   # WABA ids our app is subscribed to

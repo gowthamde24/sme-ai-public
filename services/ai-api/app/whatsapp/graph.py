@@ -142,7 +142,7 @@ class GraphClient:
 
     def phone_details(self, phone_number_id: str, token: str) -> GraphResult:
         """The number's display form and verified name: proof that OUR token can reach this number (Embedded Signup granted it). `body` carries display_phone_number and verified_name."""
-        return self._call("GET", phone_number_id, token, {"fields": "display_phone_number,verified_name,quality_rating,status,platform_type"})
+        return self._call("GET", phone_number_id, token, {"fields": "display_phone_number,verified_name,quality_rating,status,platform_type,is_on_biz_app"})
 
     def register_phone(self, phone_number_id: str, token: str, pin: str) -> GraphResult:
         """Switch the number on for the Cloud API. Until this is done Meta neither delivers nor accepts a message for it. `pin` becomes the number's two-step verification PIN, or must be the one it already

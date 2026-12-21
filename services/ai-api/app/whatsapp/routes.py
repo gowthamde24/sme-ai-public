@@ -183,7 +183,10 @@ def _launch_extras(version: str, coexistence: bool = True) -> dict[str, Any]:
     an opt-in (`featureType`) and the session info is version 3."""
     if version == "v4":
         return {"setup": {}, "featureType": "whatsapp_business_app_onboarding", "sessionInfoVersion": "3"} if coexistence else {"setup": {}, "sessionInfoVersion": "3"}
-    return {"setup": {}, "version": "v5"}   # v5 itself offers the phone app; while the switch is off POST /whatsapp/connect refuses such a connection
+    if coexistence:
+        return {"setup": {}, "version": "v5"}
+    # v5 offers the phone app by itself, and finishing that unlinks the shop's other devices: while the switch is off Meta's window must not offer it (POST /whatsapp/connect refuses such a connection as well)
+    return {"setup": {}, "version": "v5", "features": [{"name": "whatsapp_business_app_onboarding", "enabled": False}]}
 
 
 @router.get("/whatsapp/connect/config")
@@ -195,6 +198,10 @@ def connect_config(ctx: OwnerAdmin, runtime: RuntimeDep) -> dict[str, Any]:
             "embedded_version": wa.embedded_version, "launch_extras": _launch_extras(wa.embedded_version, wa.coexistence)}
 
 
+def _coexistence_off() -> ApiError:
+    return ApiError(409, "whatsapp_coexistence_off", "Keeping the WhatsApp Business app on this number is not supported yet. Disconnect it in the app (Settings, Account, Business Platform), then connect a number that is not in the app.")
+
+
 @router.post("/whatsapp/connect")
 def connect_whatsapp(body: ConnectIn, ctx: OwnerStrong, runtime: RuntimeDep, background: BackgroundTasks) -> dict[str, Any]:
     """"Connect WhatsApp": the shop finished Meta's Embedded Signup and the browser sends us the account and the number. We (1) check that the signup (the `code`, required) was made in OUR app and shared THIS account, (2) check that our
@@ -204,7 +211,7 @@ def connect_whatsapp(body: ConnectIn, ctx: OwnerStrong, runtime: RuntimeDep, bac
     if wa.graph is None or token is None or wa.app_secret is None or not (wa.app_id and wa.config_id):
         raise ApiError(409, "whatsapp_not_configured", "Connecting WhatsApp is not available right now.")
     if not wa.coexistence and (body.coexistence or body.is_on_biz_app is True):   # we would not see what the shop sends from its phone, and the assistant could answer on top of it
-        raise ApiError(409, "whatsapp_coexistence_off", "Keeping the WhatsApp Business app on this number is not supported yet. Disconnect it in the app (Settings, Account, Business Platform), then connect a number that is not in the app.")
+        raise _coexistence_off()
     # the signup must be OURS and must have shared THIS account (18 Nov 2026): without the code, or with an account the signup did not share, anyone could claim a number our platform token happens to reach
     exchanged = wa.graph.exchange_code(wa.app_id, wa.app_secret, body.code)
     business_token = exchanged.body.get("access_token") if exchanged.ok else None
@@ -235,7 +242,12 @@ def connect_whatsapp(body: ConnectIn, ctx: OwnerStrong, runtime: RuntimeDep, bac
     if held is None or phone_number_id not in held:
         raise ApiError(409, "whatsapp_no_access", "That number is not on the account you signed up with. Finish the sign-up in Meta's window and try again.")
     previous = wa.repository.account_get(ctx.principal.token, ctx.tenant.id)
-    if not (body.coexistence or body.is_on_biz_app is True or already_registered(phone.body)):   # before the subscription: a number Meta does not take is never shown as connected
+    on_app = body.coexistence or body.is_on_biz_app is True or phone.body.get("is_on_biz_app") is True   # Meta's own word counts too, not only what the browser passed on
+    if on_app and not wa.coexistence:
+        raise _coexistence_off()
+    if on_app and phone.body.get("platform_type") not in (None, "CLOUD_API"):   # the link with the phone app was not finished (Meta then says ON_PREMISE)
+        raise ApiError(409, "whatsapp_no_access", "We cannot reach that number yet. Finish the sign-up in Meta's window and try again.")
+    if not on_app and not already_registered(phone.body):   # before the subscription: a number Meta does not take is never shown as connected
         register_number(wa.graph, wa.vault, ctx.tenant.id, phone_number_id, token)
     already_subscribed = bool(previous.get("configured")) and str(previous.get("waba_id")) == waba
     if not wa.graph.subscribe_app(waba, token).ok:
@@ -245,7 +257,7 @@ def connect_whatsapp(body: ConnectIn, ctx: OwnerStrong, runtime: RuntimeDep, bac
         saved = wa.repository.account_save(
             ctx.principal.token,
             ctx.tenant.id,
-            {"p_waba_id": waba, "p_phone_number_id": phone_number_id, "p_display_phone": display[:24] if isinstance(display, str) and len(display) >= 5 else None, "p_coexistence": body.coexistence or body.is_on_biz_app is True, "p_token_ref": "default"},
+            {"p_waba_id": waba, "p_phone_number_id": phone_number_id, "p_display_phone": display[:24] if isinstance(display, str) and len(display) >= 5 else None, "p_coexistence": on_app, "p_token_ref": "default"},
         )
     except Exception:
         if not already_subscribed:   # a business that is already connected on this account keeps its live subscription
