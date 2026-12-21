@@ -16,8 +16,7 @@ import { ApiAuthError } from "@/lib/api/client";
 import { readPlan } from "@/lib/api/jobs";
 import { getCards } from "@/lib/api/source-cards";
 import { redirectToJob } from "@/lib/jobs/redirect";
-import { startSource } from "@/lib/outreach/start-source";
-import { WRITTEN_SOURCES } from "@/lib/outreach/types";
+import { WRITTEN_SOURCES, startSource } from "@/lib/outreach/start-source";
 import { jobsScreens, outreachScreens, sentenceForms } from "@/lib/screens/flag";
 import { PolicySentences } from "@/components/v2/app/jobs/rules/LazyPolicySentences";
 

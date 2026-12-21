@@ -27,8 +27,6 @@ export const SOURCE_TAGS = ["indiamart", "justdial", "99acres", "magicbricks", "
 export type SourceTag = (typeof SOURCE_TAGS)[number];
 /** The tags a standing rule is offered for: where leads ARRIVE by themselves (a file upload is a batch, not a rule). */
 export const RULE_SOURCES: readonly SourceTag[] = ["meta_lead_ads", "website_form", "indiamart", "justdial", "99acres", "magicbricks", "housing", "sulekha", "tradeindia", "google_ads", "email_forward", "click_to_whatsapp", "webhook", "google_sheet"];
-/** The sources where the person asked in WRITING: only their leads may be called by a rule (C1's call gate, 21 Dec 2026). A webhook or a sheet of the shop's own is not proof of that. */
-export const WRITTEN_SOURCES: readonly SourceTag[] = RULE_SOURCES.filter((s) => s !== "webhook" && s !== "google_sheet");
 
 export type SampleContact = { contactId: string; nameMasked: string; city: string | null };
 export type BatchPlan = {

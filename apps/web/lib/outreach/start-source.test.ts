@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { startSource } from "./start-source";
-import { RULE_SOURCES, WRITTEN_SOURCES } from "./types";
+import { WRITTEN_SOURCES, startSource } from "./start-source";
+import { RULE_SOURCES } from "./types";
 
 describe("the source a rule from a plan starts with", () => {
   it("the plan's own, else a connected one, else the website form", () => {
