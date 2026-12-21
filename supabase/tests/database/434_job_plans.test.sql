@@ -76,13 +76,13 @@ begin
   end if;
 end $$;
 create temp table before as select pg_temp.aud('enquired_calls') as calls, pg_temp.aud('consented_messages') as msgs;
-select pg_temp.person('jq_ok',      '+910000000101', 'granted', 'granted', 'website_form', interval '1 day');
-select pg_temp.person('jq_noyes',   '+910000000102', 'unknown', 'unknown', 'website_form', interval '1 day');
-select pg_temp.person('jq_stopped', '+910000000103', 'granted', 'granted', 'website_form', interval '1 day');
+select pg_temp.person('jq_ok',      '+000000000101', 'granted', 'granted', 'website_form', interval '1 day');
+select pg_temp.person('jq_noyes',   '+000000000102', 'unknown', 'unknown', 'website_form', interval '1 day');
+select pg_temp.person('jq_stopped', '+000000000103', 'granted', 'granted', 'website_form', interval '1 day');
 select pg_temp.person('jq_nophone', null,            'unknown', 'unknown', 'website_form', interval '1 day');
-select pg_temp.person('jq_called',  '+910000000105', 'granted', 'unknown', 'website_form', interval '1 day');
-select pg_temp.person('jq_old',     '+910000000106', 'granted', 'unknown', 'website_form', interval '9 days');
-select pg_temp.person('jq_import',  '+910000000107', 'granted', 'unknown', 'import',       interval '1 day');
+select pg_temp.person('jq_called',  '+000000000105', 'granted', 'unknown', 'website_form', interval '1 day');
+select pg_temp.person('jq_old',     '+000000000106', 'granted', 'unknown', 'website_form', interval '9 days');
+select pg_temp.person('jq_import',  '+000000000107', 'granted', 'unknown', 'import',       interval '1 day');
 update public.contacts set suppressed_at = now(), suppression_reason = 'manual' where id = tests.rid('jq_stopped');
 insert into public.phone_calls (id, tenant_id, direction, provider, state, contact_id, simulated, answered_at, ended_at, duration_s, created_at)
 values (tests.rid('jq_call'), tests.tid('a'), 'outbound', 'voicelink', 'completed', tests.rid('jq_called'), false, now() - interval '2 days', now() - interval '2 days', 45, now() - interval '2 days');
