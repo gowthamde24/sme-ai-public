@@ -13,6 +13,8 @@ import { previewMine, previewSample } from "@/lib/screens/preview";
  * SERVER ONLY, with the signed-in person's own token. What the web assumes beyond jobs.json is written in `~/Desktop/stack19-jobs/contracts/jobs-templates-web-needs.md` ("C2:" lines).
  */
 const MAX_TEXT = 1200;
+/** The most other business types one answer may carry. It was 20: with 54 types in packages/packs the whole answer was refused and no shop saw an idea (21 Dec 2026). */
+const MAX_OTHER_TYPES = 200;
 
 /** `{en, te?, hi?, kn?}`: English is always there; a language the web does not know is ignored (a newer API may add one). */
 export function parseTexts(v: unknown, what: string): Texts {
@@ -125,7 +127,7 @@ export function parseNewJobSheet(json: unknown, strictFit = false): NewJobSheetD
         const o = rec(row, "other");
         return { pack: word(o.pack, "other.pack", 40), name: parseTexts(o.name, "other.name"), jobs: parsePackJobs(o.jobs, strictFit) };
       },
-      20,
+      MAX_OTHER_TYPES,
     ),
   };
 }
