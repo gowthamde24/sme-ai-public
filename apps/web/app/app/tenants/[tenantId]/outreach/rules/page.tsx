@@ -16,6 +16,7 @@ import { ApiAuthError } from "@/lib/api/client";
 import { readPlan } from "@/lib/api/jobs";
 import { getCards } from "@/lib/api/source-cards";
 import { redirectToJob } from "@/lib/jobs/redirect";
+import { hoursPlace } from "@/lib/outreach/hours-place";
 import { WRITTEN_SOURCES, startSource } from "@/lib/outreach/start-source";
 import { jobsScreens, outreachScreens, sentenceForms } from "@/lib/screens/flag";
 import { PolicySentences } from "@/components/v2/app/jobs/rules/LazyPolicySentences";
@@ -91,7 +92,7 @@ export default async function OutreachRulesPage({ params, searchParams }: PagePr
                           {asked?.askedHours && asked.hours ? (
                             <p className="m-0" data-part="rule-hours">
                               {words["ol.rule.start.hours"]?.replace("{a}", clockText(asked.askedHours.fromMinute)).replace("{b}", clockText(asked.askedHours.toMinute)).replace("{from}", clockText(asked.hours.fromMinute)).replace("{to}", clockText(asked.hours.toMinute))}{" "}
-                              <Link href={`${base}/settings?section=assistant`} className="text-brand-text underline underline-offset-4">
+                              <Link href={hoursPlace(base, policy?.hours.from ?? "default")} className="text-brand-text underline underline-offset-4">
                                 {words["ol.policy.change"]}
                               </Link>
                             </p>
@@ -106,7 +107,7 @@ export default async function OutreachRulesPage({ params, searchParams }: PagePr
               {policy && simple ? (
                 <>
                   <h2 className={pageH2}>{words["cv6.rules.hours"]}</h2>
-                  <PolicySentences words={words} policy={policy} changeHref={`${base}/settings?section=assistant`} />
+                  <PolicySentences words={words} policy={policy} changeHref={hoursPlace(base, policy.hours.from)} />
                 </>
               ) : policy ? (
                 <>
@@ -118,7 +119,7 @@ export default async function OutreachRulesPage({ params, searchParams }: PagePr
                     <p>{words["ol.policy.handoff"]?.replace("{n}", String(policy.handoffReminderMinutes))}</p>
                     <p className={`${mutedText} !mt-0`}>{words["ol.policy.stop"]}</p>
                     <div>
-                      <Link href={`${base}/settings?section=assistant`} className={btnQuiet}>
+                      <Link href={hoursPlace(base, policy.hours.from)} className={btnQuiet}>
                         {words["ol.policy.change"]}
                       </Link>
                     </div>

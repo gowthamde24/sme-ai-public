@@ -13,6 +13,7 @@ import { wordsFor } from "@/i18n/app-words";
 import { getLang } from "@/i18n/get-lang";
 import { formatRupeesShort } from "@/lib/money";
 import { readBatches, readHandoffs, readPolicy, readRules } from "@/lib/outreach/source";
+import { hoursPlace } from "@/lib/outreach/hours-place";
 import { SOURCE_TAGS } from "@/lib/outreach/types";
 import { goalNames, languageNames, sourceNames, clockText } from "@/lib/outreach/words";
 import { buildSteps, retryPhrase } from "@/components/v2/app/outreach/plan-text";
@@ -222,7 +223,7 @@ export default async function OutreachPage({ params, searchParams }: PageProps<"
             <p>{words["ol.policy.handoff"]?.replace("{n}", String(policy.handoffReminderMinutes))}</p>
             <p className={`${mutedText} !mt-0`}>{words["ol.policy.stop"]}</p>
             <div>
-              <Link href={`${base}/settings?section=assistant`} className={btnQuiet}>
+              <Link href={hoursPlace(base, policy.hours.from)} className={btnQuiet}>
                 {words["ol.policy.change"]}
               </Link>
             </div>
