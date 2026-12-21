@@ -27,6 +27,7 @@ from app.errors import ApiError
 from app.jobs import catalogue, control, detail, listing, packdata, templates
 from app.jobs.trust import REFUSALS, JobsRefused
 from app.rpc_base import RpcClient
+from app.tenancy.models import Role
 
 logger = logging.getLogger("app.jobs.plans")
 _NAMESPACE = uuid.UUID("8f0b7a52-6d0e-4c39-9a57-2f5f2f8f4c11")
@@ -140,7 +141,7 @@ def pack_of(runtime: Any, jobs: Any, token: str, tenant_id: uuid.UUID) -> packda
 
 def shown(pack: packdata.PackJobs | None, jobs: Any) -> list[packdata.JobTemplate]:
     """The templates the owner is shown: the payment ones only while they are switched on."""
-    return [t for t in pack.templates if jobs.get_paid or t.goal != templates.GET_PAID] if pack is not None else []
+    return [t for t in pack.templates if templates.offered(t, jobs.get_paid)] if pack is not None else []
 
 
 def template_of_kind(pack: packdata.PackJobs | None, jobs: Any, kind: str) -> packdata.JobTemplate | None:
@@ -250,16 +251,15 @@ def cost_of(env: catalogue.Env, card: Card, eligible: int) -> dict[str, Any]:
     """The minutes of the people who can be called now (a call of about a minute and a half each), against the plan's own minutes, or in rupees at the plan's rate when it includes none."""
     if card.kind == "researcher":
         searches = _searches(env)
-        return {"minutes": 0, "minutes_included": 0, "minutes_used": 0, "rupees": None, **({"searches": searches} if searches is not None else {})}
+        return {"minutes": 0, "minutes_included": 0, "minutes_used": 0, "rupees": None, "rupees_per_minute": None, **({"searches": searches} if searches is not None else {})}
     minutes = math.ceil(eligible * CALL_MINUTES) if card.kind == "speed_to_lead" else 0
     seen = detail.cost_of(env)
     included = int(seen["minutes_included"] or 0)
-    rupees: int | None = None
     pricing = env.runtime.pricing
-    if minutes and not included and pricing is not None:
-        rate = _safe("price", lambda: next(p.rate_paise_per_minute for p in pricing.catalogue(env.token).plans if p.id == pricing.balance(env.token, env.tenant_id).plan_id), None)
-        rupees = math.ceil(minutes * int(rate) / 100) if rate is not None else None
-    return {"minutes": minutes, "minutes_included": included, "minutes_used": int(seen["minutes_used"]), "rupees": rupees}
+    rate = _safe("price", lambda: next(p.rate_paise_per_minute for p in pricing.catalogue(env.token).plans if p.id == pricing.balance(env.token, env.tenant_id).plan_id), None) if card.kind in CALL_KINDS and pricing is not None else None
+    rupees = math.ceil(minutes * int(rate) / 100) if rate is not None and minutes and not included else None
+    # what a minute costs, also with nobody to call yet: the calls of future enquiries are paid too (the owner saw "0 calls", 21 Dec 2026); null when the rate cannot be read or the helper makes no calls
+    return {"minutes": minutes, "minutes_included": included, "minutes_used": int(seen["minutes_used"]), "rupees": rupees, "rupees_per_minute": math.ceil(int(rate) / 100) if rate is not None else None}
 
 
 def waits_for_ok(env: catalogue.Env, kind: str) -> bool:
@@ -288,6 +288,7 @@ def build(env: catalogue.Env, jobs: Any, card: Card, *, item: str | None) -> dic
         "primary": "start",
         "alternatives": [],   # "send those a WhatsApp instead" has nothing behind it yet: it is never offered
         "blockers": [{"code": b} for b in blockers_of(env, card)],
+        "test_available": can_test(env, jobs, kind),
     }
     if kind == "researcher":
         out["search"] = {"area": card.area or "", "results": card.results or 10, "fit_bar": card.fit_bar or 70}
@@ -297,8 +298,8 @@ def build(env: catalogue.Env, jobs: Any, card: Card, *, item: str | None) -> dic
 def unclear() -> dict[str, Any]:
     """The sentence was not understood: a card that says so (200), with nothing kept and nothing to start."""
     return {"plan_id": f"unclear-{uuid.uuid4()}", "kind": None, "expires_in_minutes": None, "title": "", "who": {"basis": {"code": "none", "params": {}}, "total": 0, "eligible": 0, "excluded": []}, "says": [],
-            "when": {"start": "today", "from": "10:00", "to": "21:00", "days": [], "pace_per_hour": 0}, "finds_out": [], "cost": {"minutes": 0, "minutes_included": 0, "minutes_used": 0, "rupees": None},
-            "primary": "start", "alternatives": [], "blockers": [{"code": "unclear_who"}]}
+            "when": {"start": "today", "from": "10:00", "to": "21:00", "days": [], "pace_per_hour": 0}, "finds_out": [], "cost": {"minutes": 0, "minutes_included": 0, "minutes_used": 0, "rupees": None, "rupees_per_minute": None},
+            "primary": "start", "alternatives": [], "blockers": [{"code": "unclear_who"}], "test_available": False}
 
 
 def _nearest(value: int, options: tuple[int, ...]) -> int:
@@ -444,6 +445,19 @@ def in_quiet_hours(now: datetime) -> bool:
     local = (now if now.tzinfo else now.replace(tzinfo=UTC)).astimezone(catalogue.IST)
     minute = local.hour * 60 + local.minute
     return minute >= QUIET_FROM or minute < QUIET_TO
+
+
+def can_test(env: catalogue.Env, jobs: Any, kind: str) -> bool:
+    """May the card show a Test button to THIS person? Only when a test of the plan's channel could really be placed: a call, by the Owner, to the phone in their own profile, where the phone system allows it. There is no test
+    message yet. An answer we cannot read is no. The hour is not counted: at night the test says `quiet_hours`."""
+    if kind not in CALL_KINDS or env.ctx.role != Role.OWNER:
+        return False
+    placer = getattr(getattr(env.runtime, "phone_inbound", None), "outbound", None)
+    ask = getattr(placer, "can_test", None)
+    if ask is None:
+        return False
+    own = _safe("own phone", lambda: jobs.plans.my_phone(env.token, env.tenant_id), None)
+    return bool(own) and _safe("test available", lambda: bool(ask(env.token, env.tenant_id, own)), False)
 
 
 def test_call(env: catalogue.Env, jobs: Any, card: Card) -> int:

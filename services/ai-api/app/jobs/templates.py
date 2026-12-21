@@ -32,6 +32,14 @@ from app.lead_finder.models import ProspectOut
 logger = logging.getLogger("app.jobs.templates")
 
 GET_PAID = "get_paid"
+
+
+def offered(t: packdata.JobTemplate, get_paid: bool) -> bool:
+    """May this idea be shown and started? Payment ideas only while they are switched on. A store-visit idea only when it is the reminder: the helper reminds people who have a visit booked, it does not write to customers to ask
+    them to come, so the booking ideas ("Ask customers who enquired to visit ...") would promise what nobody does (C2 on staging, 21 Dec 2026). They come back with the invitation."""
+    if t.goal == GET_PAID and not get_paid:
+        return False
+    return t.kind != "store_visits" or "reminder" in t.id
 REAL_EXAMPLES = 3
 WELL_RATED_MIN = 4.2
 WELL_RATED_MIN_REVIEWS = 20
@@ -88,7 +96,7 @@ def template_out(t: packdata.JobTemplate, real: list[ExampleOut] | None = None) 
 def pack_jobs_out(jobs: packdata.PackJobs, *, get_paid: bool, real: list[ExampleOut] | None = None) -> PackJobsOut:
     return PackJobsOut(
         status=jobs.status, pack=jobs.pack_id, version=jobs.version,
-        templates=[template_out(t, real) for t in jobs.templates if get_paid or t.goal != GET_PAID],
+        templates=[template_out(t, real) for t in jobs.templates if offered(t, get_paid)],
     )  # fmt: skip
 
 

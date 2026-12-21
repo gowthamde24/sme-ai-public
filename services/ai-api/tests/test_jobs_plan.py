@@ -170,7 +170,7 @@ def error(r: Any) -> dict[str, Any]:
 def test_every_kind_has_a_card_in_the_webs_words_and_a_card_changes_nothing(kind: str) -> None:
     w = W()
     p = w.card(kind)
-    assert set(p) - {"search"} == {"plan_id", "kind", "expires_in_minutes", "title", "who", "says", "when", "finds_out", "cost", "primary", "alternatives", "blockers"}
+    assert set(p) - {"search"} == {"plan_id", "kind", "expires_in_minutes", "title", "who", "says", "when", "finds_out", "cost", "primary", "alternatives", "blockers", "test_available"}
     assert p["who"]["basis"]["code"] in words("PLAN_BASES") and p["when"]["start"] in words("WHEN_STARTS") and set(p["when"]["days"]) <= words("DAY_CODES")
     assert {e["code"] for e in p["who"]["excluded"]} <= words("EXCLUDED_CODES")
     assert p["who"]["total"] == p["who"]["eligible"] + sum(e["count"] for e in p["who"]["excluded"])   # everybody is counted once
@@ -204,7 +204,7 @@ def test_a_message_card_shows_a_message_never_a_calls_opening() -> None:
 def test_a_plan_with_no_included_minutes_shows_the_price_of_the_business_own_plan() -> None:
     w = W(billing=False)
     w.put(pricing=SimpleNamespace(catalogue=lambda t: SimpleNamespace(plans=[SimpleNamespace(id="payg", rate_paise_per_minute=500)]), balance=lambda t, i: SimpleNamespace(plan_id="payg")))
-    assert w.card("speed_to_lead")["cost"] == {"minutes": 14, "minutes_included": 0, "minutes_used": 0, "rupees": 70}
+    assert w.card("speed_to_lead")["cost"] == {"minutes": 14, "minutes_included": 0, "minutes_used": 0, "rupees": 70, "rupees_per_minute": 5}
 
 
 def test_what_is_missing_is_a_blocker_the_web_has_words_for() -> None:
@@ -244,7 +244,7 @@ def test_a_template_card_starts_from_its_own_id_and_an_idea_with_no_job_behind_i
     assert pack is not None
     for t in pack.templates:
         r = w.plan({"template_id": t.id, "language": "te"})
-        if t.kind == "custom" or t.goal == "get_paid":
+        if t.kind == "custom" or t.goal == "get_paid" or (t.kind == "store_visits" and "reminder" not in t.id):   # (nobody asks customers to visit yet: templates.offered)
             assert r.status_code == 422 and error(r)["code"] == "job_unknown_template", t.id
         else:
             assert r.status_code == 200 and r.json()["title"] == t.title["te"], t.id
@@ -431,3 +431,47 @@ def test_starting_and_testing_are_spending_and_the_assistant_must_ask_first() ->
         assert classify("POST", tail) == "spend", tail
         assert _sensitive(Op("POST", "/v1/tenants/{tenant_id}" + tail, "jobs.x", "", False)) == "sending", tail
     assert classify("GET", "/jobs") == "read" and classify("GET", "/jobs/suggestions") == "read" and classify("PATCH", "/jobs/plan/x") == "change" and classify("POST", "/jobs/describe") == "change"
+
+
+def test_the_test_button_is_offered_only_where_a_test_could_really_be_placed() -> None:
+    class Able(Placer):
+        def __init__(self, able: bool) -> None:
+            super().__init__()
+            self.able = able
+
+        def can_test(self, *_: Any) -> bool:
+            return self.able
+
+    assert W(placer=Able(True)).card("speed_to_lead")["test_available"] is True
+    assert W(placer=Able(True)).card("followups")["test_available"] is False   # a message: there is no test message
+    assert W(placer=Able(False)).card("speed_to_lead")["test_available"] is False
+    assert W().card("speed_to_lead")["test_available"] is False   # no phone system
+    nobody = W(placer=Able(True))
+    nobody.plans.phone = None
+    assert nobody.card("speed_to_lead")["test_available"] is False
+
+
+def test_the_live_mode_and_a_number_off_the_list_offer_no_test() -> None:
+    from types import SimpleNamespace
+
+    from app.telephony import gate
+    from app.telephony.plivo_outbound import PlivoOutbound
+
+    def outbound(mode: str, line: Any) -> PlivoOutbound:
+        out = PlivoOutbound.__new__(PlivoOutbound)
+        out._gate = gate.Settings(mode=mode, live_confirmed=True, outbound_real=True, sandbox_numbers=frozenset({"+919000000011"}))  # type: ignore[arg-type]
+        out._repo = SimpleNamespace(line_for_tenant=lambda *_: line)
+        return out
+
+    assert outbound("sandbox", {"number": "x"}).can_test("tok", A, "+91 90000 00011") is True
+    assert outbound("sandbox", {"number": "x"}).can_test("tok", A, "+91 90000 00012") is False
+    assert outbound("sandbox", None).can_test("tok", A, "+91 90000 00011") is False
+    assert outbound("live", {"number": "x"}).can_test("tok", A, "+91 90000 00011") is False
+
+
+def test_every_plan_that_makes_or_answers_calls_says_what_a_minute_costs_and_the_others_do_not() -> None:
+    priced = W(billing=False)
+    priced.put(pricing=SimpleNamespace(catalogue=lambda t: SimpleNamespace(plans=[SimpleNamespace(id="payg", rate_paise_per_minute=500)]), balance=lambda t, i: SimpleNamespace(plan_id="payg")))
+    for kind in KINDS:
+        assert priced.card(kind)["cost"]["rupees_per_minute"] == (5 if kind in ("speed_to_lead", "answer_calls") else None), kind
+    assert W().card("speed_to_lead")["cost"]["rupees_per_minute"] is None   # a rate that cannot be read is not made up

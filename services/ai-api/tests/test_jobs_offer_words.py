@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast
 
@@ -13,8 +14,9 @@ from app.jobs import packdata, plans
 from app.packs.registry import default_directory
 from app.whatsapp import first_templates
 
-ROOT = default_directory()
-assert ROOT is not None
+_FOUND = default_directory()
+assert _FOUND is not None
+ROOT: Path = _FOUND
 IDEAS = [(p.name, t) for p in sorted(ROOT.iterdir()) if (p / "jobs.json").is_file() for pack in [packdata.for_pack(p.name, ROOT)] if pack is not None for t in pack.templates if t.kind == "offers"]
 READY = {(d["name"], d["language"]) for d in first_templates.drafts()}
 
@@ -43,3 +45,17 @@ def test_a_plain_sentence_with_no_idea_behind_it_keeps_the_general_message() -> 
 
 def test_an_unclear_card_names_no_team_member() -> None:
     assert plans.unclear()["kind"] is None
+
+
+def test_no_idea_promises_to_ask_customers_to_visit_and_the_reminder_stays() -> None:
+    from app.jobs import templates
+
+    shown = 0
+    for p in sorted(ROOT.iterdir()):
+        pack = packdata.for_pack(p.name, ROOT) if (p / "jobs.json").is_file() else None
+        if pack is None:
+            continue
+        visits = [t for t in templates.pack_jobs_out(pack, get_paid=False).templates if t.kind == "store_visits"]
+        assert all(t.ask["en"].startswith("Remind ") for t in visits), p.name
+        shown += len(visits)
+    assert shown >= 50
