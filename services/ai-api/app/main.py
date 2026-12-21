@@ -1853,7 +1853,8 @@ def _tasks_service(
             suppression_repo, key_ring, token, contact_id, None, phone
         )
 
-    counter = None   # the gate's rules about a person, for the card while calling is off: never dials
+    # the gate's rules about a person, for the card while calling is off: it never dials
+    counter = None
     placer = getattr(phone_inbound, "outbound", None)
     calls = getattr(phone_inbound, "outbound_repo", None)
     if placer is not None and calls is not None:
