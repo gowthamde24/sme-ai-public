@@ -64,6 +64,7 @@ Only the workspace's own contacts or the provided list matched to them; suppress
 
 ## 7. Details fixed while building (nothing above changed)
 - `GET /tasks?status=&limit=&before=` answers a plain JSON **array** of Tasks (newest first); `contacts_sample` is only filled on `GET /tasks/{id}` and the plan responses (the list leaves `plan.contacts_sample` empty).
+- (21 Dec 2026) `plan.contacts_sample` holds only people the plan is for; who is left out is in `plan.skipped_sample`. A plan asked for after the end of its hours today is dated tomorrow. An approved list that is not finished goes on by itself on the next allowed day, in the same hours.
 - `plan.window.date` is always an ISO date in the answer (`today` and `tomorrow` are turned into dates in India time); minutes are 540 to 1260 in steps of 15.
 - The run starts in the background right after `approve` (and after `resume` / `run`); poll `GET /tasks/{id}`. A task that is `running` but whose server restarted is continued with `POST /tasks/{id}/run`.
 - Errors: `422 not_for_schools`, `409 plan_changed`, `409 task_state`, `502 plan_failed`, `503 model_busy | assistant_unavailable | tasks_unavailable`, `403` for the wrong role / no second factor / read-only workspace.

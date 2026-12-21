@@ -14,7 +14,7 @@ import type { TaskActions, TaskPowers } from "./task-actions";
 import { langName, noteText } from "./task-format";
 import { TaskLive } from "./TaskLive";
 import { TaskPlanCard } from "./TaskPlanCard";
-import { TaskReport } from "./TaskReport";
+import { TaskReport } from "./LazyTaskReport";
 
 /**
  * The interactive part of a task's page (night 4, job DR part B). It holds the ONE copy of the task (the progress poll, every button and the plan card hand their answer to it) and draws what the task's state needs: the one question

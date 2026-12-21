@@ -12,7 +12,7 @@ import { PracticeOutcome } from "../../practice/PracticeOutcome";
 import { btnMain, btnQuiet } from "../../ui";
 import { makeT, type Words } from "../../words";
 import { pieces, type TalkLine, type TalkPlan, type TalkState } from "./script";
-import { BigFigures, capVars, PlanExtraLines, SecondStep, usePlanStep } from "./PlanBig";
+import { BigFigures, capVars, planBlocked, PlanExtraLines, SecondStep, usePlanStep } from "./PlanBig";
 import { clock, type TalkLive as Live } from "./use-talk-live";
 import { NewPill, useStickyScroll } from "../sticky-scroll";
 import { useExpanded } from "./use-expanded";
@@ -277,15 +277,22 @@ export function TalkLiveBody({ live, words, language, onType, onAttach, mock = !
                   ))}
                 </dl>
               )}
-              {waiting(live) && step.confirming ? (
+              {waiting(live) && planBlocked(live.plan) ? (
+                <p data-part="plan-blocked" role="note" className="m-0 mt-2 basis-full text-sm font-semibold text-ink">
+                  {t(planBlocked(live.plan) ?? "pc.block.other")}
+                </p>
+              ) : null}
+              {waiting(live) && step.confirming && !planBlocked(live.plan) ? (
                 <div className="mt-3 flex flex-wrap gap-2">
                   <SecondStep plan={live.plan} t={t} step={step} busy={!!live.planBusy} />
                 </div>
               ) : waiting(live) ? (
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <button type="button" disabled={live.planBusy} onClick={step.onYes} className={btnMain}>
+                  {planBlocked(live.plan) ? null : (
+                    <button type="button" disabled={live.planBusy} onClick={step.onYes} className={btnMain}>
                     {t(yesKeyOf(live.plan))}
                   </button>
+                  )}
                   <button type="button" disabled={live.planBusy} onClick={() => live.decide("change")} className={btnQuiet}>
                     {t("dst.change")}
                   </button>
@@ -433,13 +440,20 @@ function BarBody({ live, t, language, onType, onAttach, mock, appLang, voiceHref
                   </p>
                 )}
               </div>
-              {waiting(live) && step.confirming ? (
+              {waiting(live) && planBlocked(live.plan) ? (
+                <p data-part="plan-blocked" role="note" className="m-0 mt-2 basis-full text-sm font-semibold text-ink">
+                  {t(planBlocked(live.plan) ?? "pc.block.other")}
+                </p>
+              ) : null}
+              {waiting(live) && step.confirming && !planBlocked(live.plan) ? (
                 <SecondStep plan={live.plan} t={t} step={step} busy={!!live.planBusy} mainClass="inline-flex min-h-11 items-center rounded-xl border border-brand-edge bg-brand px-3.5 text-[13.5px] font-bold text-on-brand hover:brightness-95 disabled:opacity-60" quietClass="inline-flex min-h-11 items-center rounded-xl border border-line bg-surface px-3.5 text-[13.5px] font-bold text-ink hover:bg-surface-2 disabled:opacity-60" />
               ) : waiting(live) ? (
                 <>
-                  <button type="button" disabled={live.planBusy} onClick={step.onYes} className="inline-flex min-h-11 items-center rounded-xl border border-brand-edge bg-brand px-3.5 text-[13.5px] font-bold text-on-brand hover:brightness-95 disabled:opacity-60">
+                  {planBlocked(live.plan) ? null : (
+                    <button type="button" disabled={live.planBusy} onClick={step.onYes} className="inline-flex min-h-11 items-center rounded-xl border border-brand-edge bg-brand px-3.5 text-[13.5px] font-bold text-on-brand hover:brightness-95 disabled:opacity-60">
                     {t(yesKeyOf(live.plan))}
                   </button>
+                  )}
                   <button type="button" disabled={live.planBusy} onClick={() => live.decide("change")} className="inline-flex min-h-11 items-center rounded-xl border border-line bg-surface px-3.5 text-[13.5px] font-bold text-ink hover:bg-surface-2 disabled:opacity-60">
                     {t("dst.change")}
                   </button>

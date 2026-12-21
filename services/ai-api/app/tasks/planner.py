@@ -106,6 +106,12 @@ def _today(now: datetime | None = None) -> date:
     return (now or datetime.now(IST)).astimezone(IST).date()
 
 
+def _minute(now: datetime | None = None) -> int:
+    """The minute of the day in India."""
+    local = (now or datetime.now(IST)).astimezone(IST)
+    return local.hour * 60 + local.minute
+
+
 def _digits_in(text: str) -> set[str]:
     return {m.group(0).replace(",", "") for m in _NUMBER.finditer(text)}
 
@@ -708,6 +714,8 @@ def build_plan(draft: PlanDraft, *, source: ContactSource, language: str, provid
         return Planned(question=cannot_ring(language, owner_named, (runnable[0].name or "") if owner_named else ""), closed=True)
     est = cost.estimate(len(runnable), channel, follow_up.kind)
     window = draft.window.model_copy()
+    if window.date == "today" and _minute(now) >= window.to_minute:   # asked after the hours: the next allowed time is tomorrow, and the card says so (the calls themselves wait for the hours in any case)
+        window = window.model_copy(update={"date": "tomorrow"})
     if window.date == "today":
         window = window.model_copy(update={"date": _today(now).isoformat()})
     elif window.date == "tomorrow":

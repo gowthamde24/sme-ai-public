@@ -238,3 +238,17 @@ def test_with_calling_off_the_tasks_screen_still_shows_who_and_why_and_a_convers
     assert reasons([a, b]) == {b.contact_id: "enquiry_too_old"}   # the same count as after the switch
     assert service.calls_blocked("tok", T, False) == "calling_not_on" and not service.by_worker
     assert TasksService(repo, NoDialer())._person_reasons("tok", T) is None and TasksService(repo, FakeDialer(), counter=Real())._person_reasons("tok", T) is None
+
+
+@pytest.mark.parametrize(("clock", "day"), [("2026-12-21T18:12:00+00:00", "2026-12-22"), ("2026-12-21T13:29:00+00:00", "2026-12-21"), ("2026-12-21T13:30:00+00:00", "2026-12-22")])
+def test_a_plan_asked_for_after_its_hours_is_dated_tomorrow(clock: str, day: str) -> None:
+    from datetime import datetime
+
+    from app.tasks.models import PlanDraft
+    from app.tasks.planner import build_plan
+    from app.tasks.resolver import DbContactSource
+    from tests.dr_tasks_fakes import FakeDb, plan_answer
+
+    draft = PlanDraft.model_validate(plan_answer(window={"date": "today", "from_minute": 600, "to_minute": 1140}))   # 10:00 to 19:00 India time
+    planned = build_plan(draft, source=DbContactSource(FakeDb()), language="en", provided=None, school=False, now=datetime.fromisoformat(clock))
+    assert planned.plan is not None and planned.plan["window"]["date"] == day

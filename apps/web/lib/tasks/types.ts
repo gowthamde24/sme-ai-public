@@ -1,3 +1,5 @@
+import type { SkippedCount, SkippedPerson } from "./call-plan";
+
 /**
  * "Ask Vijaya to do it" (night 4, job DR part B): the shapes of the tasks API (contract-tasks.md; the generated packages/contracts/tasks.ts), as the web holds them. Pure and client-safe: no request, no dictionary. Every result is
  * `simulated` until telephony exists, and the wording the API makes is `draft` (native review pending). Money is integer paise, counted by code, never by the model.
@@ -40,6 +42,11 @@ export type PlanOut = {
   notes: string[];
   /** Who the plan leaves out for want of consent (C1, 14 Nov): `no_consent` = people whose consent is unknown ("ask first", never called), `skipped` = everyone left out. Absent when the API sent none. */
   consent?: { skipped: number; no_consent: number } | null;
+  /** Who is left out and why (closed reasons with counts, and at most ten names); absent = nobody, or an older API. */
+  skipped?: SkippedCount[];
+  skipped_sample?: SkippedPerson[];
+  /** The key of the sentence that says why this plan cannot call anybody now, or null. */
+  blocked?: string | null;
 };
 export type Estimate = { contacts: number; calls: number; messages: number; minutes: number; cost_paise: number; basis: string };
 export type Progress = { total: number; excluded: number; waiting: number; in_progress: number; done: number; failed: number; skipped: number; reached: number; positive: number };
@@ -88,6 +95,8 @@ export type ReportRow = {
   phone_last4: string | null;
   outcome: string;
   category: string | null;
+  /** Why this person was not called (the key of the reason in our words); null or absent = they were. */
+  skip_reason?: string | null;
   captured: Record<string, string | number | boolean | null> | null;
   /** C1's `captured._how`: how each answer came about (said by the person, or implied: shown as "maybe"). */
   how?: Record<string, "said" | "implied"> | null;
@@ -124,7 +133,7 @@ export function templateOffered(t: Pick<TemplateOut, "needs_pack">, packId: stri
 }
 
 /** What went wrong with a task action, in a closed list the screens have a sentence for. */
-export type TaskError = "not_available" | "forbidden" | "invalid" | "changed" | "mfa" | "read_only" | "waiting_for_whatsapp" | "not_for_schools" | "nobody" | "state" | "not_found" | "busy" | "down";
+export type TaskError = "not_available" | "forbidden" | "invalid" | "changed" | "mfa" | "read_only" | "waiting_for_whatsapp" | "not_for_schools" | "nobody" | "state" | "not_found" | "busy" | "calls_off" | "down";
 export type Done<T> = { ok: true; value: T } | { ok: false; error: TaskError };
 
 /** Where a task is, 0 to 100, for the bar. */

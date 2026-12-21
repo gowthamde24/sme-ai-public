@@ -23,6 +23,7 @@ export function mapError(error: unknown): TaskError {
     if (error.code === "plan_changed") return "changed";
     if (error.code === "mfa_required") return "mfa";
     if (error.code === "workspace_read_only") return "read_only";
+    if (error.code === "calls_not_available" || error.code === "cannot_ring") return "calls_off"; // two codes of the API for the same thing: nobody can be called now
     if (error.code === "waiting_for_whatsapp") return "waiting_for_whatsapp";
     if (error.code === "not_for_schools") return "not_for_schools";
     if (error.code === "invalid_value") return "nobody";
