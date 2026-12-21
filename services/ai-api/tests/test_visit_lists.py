@@ -149,7 +149,7 @@ def test_the_plan_is_one_ordinary_task_that_waits_for_the_owner() -> None:
     repo = SimpleNamespace(call_facts=lambda _t, _n, ids: {str(i): NO_REQUEST for i in ids}, save=lambda _t, args: saved.append(args))
     tasks = SimpleNamespace(repository=repo, get=lambda *_: "the task", set_state=lambda *_: pytest.fail("cancelled"))
     dialer = SimpleNamespace(person_reason=lambda facts: outbound().person_reason("sales_followup", facts))
-    assert VisitLists(cast(Any, rpc), dialer).plan(tasks, "tok", T, uuid.uuid4(), "te") == "the task"
+    assert VisitLists(cast(Any, rpc), dialer).plan(tasks, "tok", T, uuid.uuid4(), "te") == cast(Any, "the task")
     args = saved[0]
     assert args["p_status"] == "planned" and args["p_template"] == "custom" and args["p_plan"]["audience"] == {"kind": "list", "count": 4} and args["p_plan"]["contacts_total"] == 1
     assert [c["skip_reason"] for c in args["p_contacts"]] == [None, "enquiry_too_old", "suppressed", "opted_out"]

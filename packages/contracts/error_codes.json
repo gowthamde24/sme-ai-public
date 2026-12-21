@@ -821,9 +821,7 @@
       ],
       "default_message": "",
       "wait": false,
-      "extras": [
-        "reason"
-      ]
+      "extras": []
     },
     {
       "code": "calls_unavailable",
@@ -871,6 +869,18 @@
         "campaigns"
       ],
       "default_message": "Campaigns are not available right now.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "cannot_ring",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "tasks"
+      ],
+      "default_message": "",
       "wait": false,
       "extras": []
     },

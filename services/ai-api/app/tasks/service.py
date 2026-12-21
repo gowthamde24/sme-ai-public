@@ -277,7 +277,10 @@ class TasksService:
             if before.status == "planned" and before.plan.calls_available is False:   # switched off since the card was drawn, or an old open page: refused before anything is recorded
                 from app.tasks.planner import cannot_ring
 
-                raise ApiError(409, "calls_not_available", cannot_ring(before.language, False), extra={"reason": before.plan.calls_blocked_reason})
+                said, why = cannot_ring(before.language, False), {"reason": before.plan.calls_blocked_reason}
+                if before.plan.calls_blocked_reason == "calling_not_on":
+                    raise ApiError(409, "cannot_ring", said, extra=why)   # no dialer at all: the published code of this situation stays
+                raise ApiError(409, "calls_not_available", said, extra=why)
         self._repo.approve(token, tenant_id, task_id, plan_sha256, cap_paise)
         if before.plan is not None and before.plan.consent is not None and before.plan.consent.owner_named:
             self._record_named_consent(token, tenant_id, before)
