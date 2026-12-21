@@ -170,7 +170,7 @@ def error(r: Any) -> dict[str, Any]:
 def test_every_kind_has_a_card_in_the_webs_words_and_a_card_changes_nothing(kind: str) -> None:
     w = W()
     p = w.card(kind)
-    assert set(p) - {"search"} == {"plan_id", "kind", "expires_in_minutes", "title", "who", "says", "when", "finds_out", "cost", "primary", "alternatives", "blockers"}
+    assert set(p) - {"search"} == {"plan_id", "kind", "expires_in_minutes", "title", "who", "says", "when", "finds_out", "cost", "primary", "alternatives", "blockers", "test_available"}
     assert p["who"]["basis"]["code"] in words("PLAN_BASES") and p["when"]["start"] in words("WHEN_STARTS") and set(p["when"]["days"]) <= words("DAY_CODES")
     assert {e["code"] for e in p["who"]["excluded"]} <= words("EXCLUDED_CODES")
     assert p["who"]["total"] == p["who"]["eligible"] + sum(e["count"] for e in p["who"]["excluded"])   # everybody is counted once
@@ -431,3 +431,39 @@ def test_starting_and_testing_are_spending_and_the_assistant_must_ask_first() ->
         assert classify("POST", tail) == "spend", tail
         assert _sensitive(Op("POST", "/v1/tenants/{tenant_id}" + tail, "jobs.x", "", False)) == "sending", tail
     assert classify("GET", "/jobs") == "read" and classify("GET", "/jobs/suggestions") == "read" and classify("PATCH", "/jobs/plan/x") == "change" and classify("POST", "/jobs/describe") == "change"
+
+
+def test_the_test_button_is_offered_only_where_a_test_could_really_be_placed() -> None:
+    class Able(Placer):
+        def __init__(self, able: bool) -> None:
+            super().__init__()
+            self.able = able
+
+        def can_test(self, *_: Any) -> bool:
+            return self.able
+
+    assert W(placer=Able(True)).card("speed_to_lead")["test_available"] is True
+    assert W(placer=Able(True)).card("followups")["test_available"] is False   # a message: there is no test message
+    assert W(placer=Able(False)).card("speed_to_lead")["test_available"] is False
+    assert W().card("speed_to_lead")["test_available"] is False   # no phone system
+    nobody = W(placer=Able(True))
+    nobody.plans.phone = None
+    assert nobody.card("speed_to_lead")["test_available"] is False
+
+
+def test_the_live_mode_and_a_number_off_the_list_offer_no_test() -> None:
+    from types import SimpleNamespace
+
+    from app.telephony import gate
+    from app.telephony.plivo_outbound import PlivoOutbound
+
+    def outbound(mode: str, line: Any) -> PlivoOutbound:
+        out = PlivoOutbound.__new__(PlivoOutbound)
+        out._gate = gate.Settings(mode=mode, live_confirmed=True, outbound_real=True, sandbox_numbers=frozenset({"+919000000011"}))  # type: ignore[arg-type]
+        out._repo = SimpleNamespace(line_for_tenant=lambda *_: line)
+        return out
+
+    assert outbound("sandbox", {"number": "x"}).can_test("tok", A, "+91 90000 00011") is True
+    assert outbound("sandbox", {"number": "x"}).can_test("tok", A, "+91 90000 00012") is False
+    assert outbound("sandbox", None).can_test("tok", A, "+91 90000 00011") is False
+    assert outbound("live", {"number": "x"}).can_test("tok", A, "+91 90000 00011") is False

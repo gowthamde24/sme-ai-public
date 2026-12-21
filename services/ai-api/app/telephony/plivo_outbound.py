@@ -341,6 +341,11 @@ class PlivoOutbound:
         refused = gate.workspace_refusal(self._gate, self._card_facts("sales_followup", facts, billing_ok=not line.get("billing_blocked")))
         return refused.reason if refused is not None else None
 
+    def can_test(self, token: str, tenant_id: uuid.UUID, number: str) -> bool:
+        """Could the Owner's test call to this phone of their own be placed here (the hour aside)? Only in the sandbox, to a number on its list, from a line of the workspace. In the live mode the gate refuses even a call to
+        oneself, because nobody asked for it in writing. It decides nothing: the gate still does."""
+        return self._gate.mode == "sandbox" and self._gate.outbound and self.on_sandbox(number) and self._repo.line_for_tenant(token, tenant_id) is not None
+
     def on_sandbox(self, number: str) -> bool:
         """Is this phone on the deployment's sandbox list (the only numbers a real call may ring while the line is in sandbox mode)?"""
         normal = normalise(number)
