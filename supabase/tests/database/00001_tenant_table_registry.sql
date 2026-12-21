@@ -663,8 +663,7 @@ insert into tests.tenant_table_registry (table_name, insert_sql, update_set, del
    'statement_version = statement_version', $$delete from public.visit_lists where id = %2$L$$, false),
   ('visit_list_people',
    $$with v as (insert into public.visit_lists (id, tenant_id, statement, statement_version, confirmed_by) values (gen_random_uuid(), %1$L, 'Synthetic statement', 'v1', %5$L) returning id),
-          c as (insert into public.contacts (tenant_id, full_name) values (%1$L, 'Synthetic Visitor') returning id),
-          l as (insert into public.leads (tenant_id, contact_id) select %1$L, c.id from c returning id, contact_id)
+          l as (insert into public.leads (id, tenant_id, company_id, contact_id) values (gen_random_uuid(), %1$L, %3$L, %4$L) returning id, contact_id)
      insert into public.visit_list_people (id, tenant_id, list_id, contact_id, lead_id, visited_on, asked_about) select %2$L, %1$L, v.id, l.contact_id, l.id, date '2026-11-20', 'Synthetic question' from v, l$$,
    'visited_on = visited_on', $$delete from public.visit_list_people where id = %2$L$$, false),
   ('call_complaints',

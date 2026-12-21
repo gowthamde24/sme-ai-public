@@ -42,6 +42,8 @@ create table public.visit_list_people (
 comment on table public.visit_list_people is 'A person of one visit upload: when they came and what they asked. Written only by visit_list_add.';
 comment on column public.visit_list_people.asked_about is 'PII: what the person asked about at the shop, typed by the shop. Erased with the workspace. Given to the call as data, never as an instruction.';
 create index visit_list_people_contact_idx on public.visit_list_people (tenant_id, contact_id);
+create index visit_list_people_list_idx on public.visit_list_people (tenant_id, list_id);
+create index visit_list_people_lead_idx on public.visit_list_people (tenant_id, lead_id);
 
 do $do$
 declare t text;
@@ -55,9 +57,11 @@ begin
     execute format('create trigger %I before update on public.%I for each row execute function app.forbid_tenant_id_change()', t || '_forbid_tenant_id_change', t);
   end loop;
 end $do$;
-create trigger audit_visit_lists after insert or update or delete on public.visit_lists for each row execute function app.audit_row_change('visit_list', 'result');
+create trigger audit_visit_lists after insert or update or delete on public.visit_lists for each row execute function app.audit_row_change('visit_list');
 create trigger audit_visit_list_people after insert or update or delete on public.visit_list_people for each row execute function app.audit_row_change('visit_list_person', 'asked_about');
-insert into erasure.registry (table_name, column_name, scope, strategy, replacement) values ('visit_list_people', 'asked_about', 'tenant', 'null', 'erased:1');
+insert into erasure.registry (table_name, column_name, scope, strategy, replacement) values 
+  ('visit_list_people', 'asked_about', 'tenant', 'null', 'erased:1'),
+  ('visit_list_people', 'asked_about', 'sweep', 'substring', 'erased:1');
 
 -- ------------------------------------------------------------------------------------------------------------------------------ the upload
 create function public.visit_list_add(p_tenant_id uuid, p_list_id uuid, p_statement text, p_statement_version text, p_people jsonb) returns jsonb
