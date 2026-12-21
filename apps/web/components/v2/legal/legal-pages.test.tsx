@@ -191,7 +191,7 @@ describe("in the visitor's language (job DB)", () => {
     const { container: a } = render(await PrivacyPage());
     for (const w of ["When you connect your Facebook Page.", "a scrambled form of your Facebook ID", "We never post and never change your ads.", "we remove the key and the connection"]) expect(a.textContent, w).toContain(w);
     const { container: b } = render(await DataDeletionPage());
-    for (const w of ["Facebook Page: press Disconnect in", "in your Facebook settings. We then delete the access key."]) expect(b.textContent, w).toContain(w);
+    for (const w of ["Facebook Page: press Disconnect in Connectors", "in your Facebook settings. We then delete the access key."]) expect(b.textContent, w).toContain(w);
   });
   it("the data-deletion page tells the two ways: in the app (Settings, Privacy, 7 days) and by e-mail to privacy@", async () => {
     render(await DataDeletionPage());
