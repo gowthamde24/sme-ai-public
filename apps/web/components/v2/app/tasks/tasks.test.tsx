@@ -274,6 +274,14 @@ describe("the task page", () => {
     expect(screen.getByText(/^Meena/)).toHaveTextContent("Meena: never asked in writing to be called");
     expect(a.approve).not.toHaveBeenCalled();
   });
+  it("calling was switched off after the page was opened: the plan is read again and says why, the approve button goes (21 Dec 2026)", async () => {
+    const off = task({ plan: { ...PLAN, calls_available: false, calls_blocked_reason: "outbound_paused_by_staff" } });
+    const a = actions({ approve: vi.fn(async () => ({ ok: false as const, error: "calls_off" as const })), progress: vi.fn(async () => ({ ok: true as const, task: off })) });
+    draw(task(), a);
+    fireEvent.click(screen.getByRole("button", { name: /^Approve all/ }));
+    await waitFor(() => expect(document.querySelector('[data-part="plan-blocked"]')).toHaveTextContent("We have paused outgoing calls for now"));
+    expect(screen.queryByRole("button", { name: /^Approve all/ })).toBeNull();
+  });
   it("a stale plan is re-read so the person looks again", async () => {
     const a = actions({ approve: vi.fn(() => Promise.resolve({ ok: false as const, error: "changed" as const })) });
     draw(task(), a);

@@ -69,7 +69,8 @@ export function TaskPlanCard({ task, words, lang, actions, powers, onTask, every
       onTask(got.task);
       return { ok: true };
     }
-    if (got.error === "changed") {
+    if (got.error === "changed" || got.error === "calls_off") {
+      // read the plan again: it changed, or it now says why nobody can be called
       const fresh = await actions.progress(current.id).catch(() => null);
       if (fresh?.ok) onTask(fresh.task);
     }
