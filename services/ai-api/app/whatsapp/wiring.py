@@ -8,6 +8,7 @@ from typing import Any
 import httpx
 
 from app.config import Settings
+from app.connector_vault import ConnectorVault
 from app.outcomes.recorder import OutcomeRecorder
 from app.outcomes.repository import PostgrestOutcomesRepository
 from app.scheduler.session import PrincipalSession
@@ -20,7 +21,7 @@ from app.whatsapp.repository import PostgrestWhatsAppRepository
 from app.whatsapp.runtime import WhatsAppRuntime
 
 
-def build_whatsapp(settings: Settings, config: Any, key_ring: KeyRing | None = None, server_token: Any = None) -> WhatsAppRuntime:
+def build_whatsapp(settings: Settings, config: Any, key_ring: KeyRing | None = None, server_token: Any = None, workspace_secrets: Any = None) -> WhatsAppRuntime:
     repository = PostgrestWhatsAppRepository(config.rest_url, config.anon_key, server_token=server_token)
     tokens = token_resolver(settings)
     ingest = None
@@ -41,6 +42,7 @@ def build_whatsapp(settings: Settings, config: Any, key_ring: KeyRing | None = N
         app_secrets=webhook.parse_app_secrets(settings.whatsapp_app_secrets.get_secret_value() if settings.whatsapp_app_secrets else None),
         graph=GraphClient(settings.whatsapp_api_base, settings.whatsapp_graph_version) if tokens.any() else None,
         tokens=tokens,
+        vault=ConnectorVault(workspace_secrets.store) if workspace_secrets is not None else None,
         app_id=settings.whatsapp_app_id,
         config_id=settings.whatsapp_embedded_config_id,
         embedded_version="v4" if settings.whatsapp_embedded_version == "v4" else "v5",

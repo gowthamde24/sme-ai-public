@@ -11,6 +11,7 @@ from typing import Any
 import httpx
 import pytest
 
+from app.connector_vault import ConnectorVault
 from app.integrations.ratelimit import SlidingWindow
 from app.suppression.keys import KeyRing, KeyVersion
 from app.whatsapp import payloads, routes, webhook
@@ -19,6 +20,7 @@ from app.whatsapp.graph import GraphClient
 from app.whatsapp.ingest import WhatsAppIngest
 from app.whatsapp.runtime import WhatsAppRuntime
 from app.whatsapp.tokens import TokenResolver
+from app.workspace_secrets import FakeSecretStore
 from tests.fakes import TENANT_A, auth, make_client
 from tests.test_whatsapp_units import PNI, SECRET, Session
 from tests.whatsapp_fakes import FakeWhatsAppRepo
@@ -45,8 +47,10 @@ class World:
         self.graph.phones.setdefault(PNI, {"display_phone_number": "+91 98765 43210", "verified_name": "Shop A"})
         self.graph.waba_phones.setdefault(str(ACCOUNT["waba_id"]), set()).add(PNI)
         ring = KeyRing(KeyVersion(1, b"k" * 32))
+        self.secrets = FakeSecretStore()
         self.runtime = WhatsAppRuntime(
             repository=self.repo,
+            vault=ConnectorVault(self.secrets),
             ingest=WhatsAppIngest(self.repo, Session(), ring) if configured else None,
             app_secret=SECRET if configured else None,
             verify_token=VERIFY if configured else None,

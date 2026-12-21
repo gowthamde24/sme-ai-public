@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (626)
+## Codes (628)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -631,6 +631,8 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `whatsapp_connect_refused` | 502 | whatsapp |  |  | WhatsApp did not accept the connection. Try again in a minute. |
 | `whatsapp_no_access` | 409 | whatsapp |  |  | That access name does not belong to this workspace. |
 | `whatsapp_not_configured` | 409 | whatsapp |  |  | Connecting WhatsApp is not available right now. |
+| `whatsapp_number_pin` | 409 | whatsapp |  |  | This number already has a two-step verification PIN. Turn two-step verification off for it in WhatsApp Manager, then connect again. |
+| `whatsapp_number_wait` | 409 | whatsapp |  |  | WhatsApp is not taking this number right now. Wait a while before you connect it again. |
 | `whatsapp_refused` | 502 | whatsapp |  |  | (the sentence varies: show `message`) |
 | `whatsapp_signup_invalid` | 409 | whatsapp |  |  | That sign-up could not be checked. Connect again. |
 | `whatsapp_state` | 409 | main |  |  | That cannot be done in the state it is in now. A template under review is not edited. |

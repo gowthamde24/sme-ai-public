@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
+from app.connector_vault import ConnectorVault
 from app.whatsapp.graph import GraphClient
 from app.whatsapp.ingest import WhatsAppIngest
 from app.whatsapp.repository import WhatsAppRepository
@@ -23,6 +24,7 @@ class WhatsAppRuntime:
     # None until a token is set: asking Meta to review a template then answers "not configured"
     graph: GraphClient | None = None
     tokens: TokenResolver = field(default_factory=TokenResolver, repr=False)
+    vault: ConnectorVault | None = field(default=None, repr=False)   # the workspace's own secrets: the PIN of a number we register; None = no store, and a new number cannot be connected
     # W3: Embedded Signup. Public ids (not secrets); with both set the "Connect WhatsApp" step is available.
     app_id: str | None = None
     config_id: str | None = None

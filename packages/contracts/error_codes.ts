@@ -615,6 +615,8 @@ export const API_ERROR_CODES = [
   "whatsapp_connect_refused",
   "whatsapp_no_access",
   "whatsapp_not_configured",
+  "whatsapp_number_pin",
+  "whatsapp_number_wait",
   "whatsapp_refused",
   "whatsapp_signup_invalid",
   "whatsapp_state",
