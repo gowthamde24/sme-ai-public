@@ -25,6 +25,7 @@ from typing import Any
 
 from app.errors import ApiError
 from app.jobs import catalogue, control, detail, listing, packdata, templates
+from app.jobs.plain_words import times_of
 from app.jobs.trust import REFUSALS, JobsRefused
 from app.rpc_base import RpcClient
 from app.tenancy.models import Role
@@ -87,6 +88,9 @@ class PlanStore:
     def search_set(self, token: str, tenant_id: uuid.UUID, plan_id: uuid.UUID, *, area: str | None, results: int | None, fit_bar: int | None) -> dict[str, Any]:
         return self._rpc.object(token, "job_plan_search_set", {"p_tenant_id": str(tenant_id), "p_id": str(plan_id), "p_area": area, "p_results": results, "p_fit_bar": fit_bar})
 
+    def said_set(self, token: str, tenant_id: uuid.UUID, plan_id: uuid.UUID, times: dict[str, int]) -> dict[str, Any]:
+        return self._rpc.object(token, "job_plan_said_set", {"p_tenant_id": str(tenant_id), "p_id": str(plan_id), "p_within": times.get("within_minutes"), "p_from": times.get("from_minute"), "p_to": times.get("to_minute")})
+
     def mark_started(self, token: str, tenant_id: uuid.UUID, plan_id: uuid.UUID) -> dict[str, Any]:
         return self._rpc.object(token, "job_plan_mark_started", {"p_tenant_id": str(tenant_id), "p_id": str(plan_id)})
 
@@ -131,6 +135,7 @@ class Card:
     area: str | None = None
     results: int | None = None
     fit_bar: int | None = None
+    said: dict[str, int] | None = None   # the times of the owner's sentence as minutes (never the sentence)
 
 
 def pack_of(runtime: Any, jobs: Any, token: str, tenant_id: uuid.UUID) -> packdata.PackJobs | None:
@@ -153,7 +158,7 @@ def card_of(row: dict[str, Any], pack: packdata.PackJobs | None) -> Card:
     if row.get("expired") is not False:
         raise expired()
     template = pack.get(str(row["template_id"])) if pack is not None and row.get("template_id") else None
-    return Card(uuid.UUID(str(row["id"])), str(row["kind"]), str(row["language"]), template, row.get("search_area"), row.get("search_results"), row.get("search_fit_bar"))
+    return Card(uuid.UUID(str(row["id"])), str(row["kind"]), str(row["language"]), template, row.get("search_area"), row.get("search_results"), row.get("search_fit_bar"), row.get("said"))
 
 
 def _safe(what: str, make: Any, default: Any) -> Any:
@@ -173,6 +178,8 @@ def blockers_of(env: catalogue.Env, card: Card) -> list[str]:
         phone = _safe("number", lambda: getattr(env.runtime.assistant_status.status(env.token, env.tenant_id), "phone_number_state", None), None)
         if phone in ("none", "getting_ready"):
             out.append("no_number")
+        if card.kind == "speed_to_lead" and sources_of(env) == []:   # nothing can bring an enquiry in yet: there would be nobody to call and no rule to approve
+            out.append("no_lead_source")
     elif "whatsapp" in needs:
         wa = env.runtime.whatsapp
         status = "none" if wa is None else _safe("whatsapp", lambda: str(wa.repository.account_get(env.token, env.tenant_id).get("status") or "none"), None)
@@ -202,6 +209,37 @@ def who_of(env: catalogue.Env, store: PlanStore, kind: str) -> dict[str, Any]:
 
 
 SAMPLE_CUSTOMER = "Ravi"   # the sample first name of our own message templates (app/whatsapp/first_templates.SAMPLES)
+
+
+# the sources whose enquiries the call gate takes as a written request (app.call_back_proof): any other (a missed call, a connection of the shop's own) would be offered here and then refused at every call
+WRITTEN_SOURCES = frozenset({"website_form", "meta_lead_ads", "google_ads", "indiamart", "justdial", "99acres", "magicbricks", "housing", "sulekha", "tradeindia", "email_forward", "click_to_whatsapp"})
+
+
+def sources_of(env: catalogue.Env) -> list[dict[str, str]] | None:
+    """[{source, label}] of the connected ones, each once; None when they cannot be read (nothing is blocked on a guess)."""
+    def read() -> list[dict[str, str]]:
+        out: dict[str, str] = {}
+        for row in env.runtime.lead_sources.sources(env.token, env.tenant_id):
+            if row.get("status") == "active" and str(row.get("tag")) in WRITTEN_SOURCES:
+                out.setdefault(str(row["tag"]), str(row.get("label") or row["tag"]))
+        return [{"source": k, "label": v} for k, v in out.items()]
+
+    return env.once("lead sources", lambda: _safe("lead sources", read, None))   # type: ignore[no-any-return]
+
+
+def rule_of(env: catalogue.Env, card: Card, waits: bool) -> dict[str, Any] | None:
+    """The calling rule as the Owner would save it, filled in from the card (null when one exists already): the body of POST /outreach/rules without its id, the business's calling hours (a rule has none of its own) and the hours the
+    sentence asked for. It saves nothing: the Owner's own save, with the second factor, is the approval."""
+    if not waits:
+        return None
+    sources = sources_of(env) or []
+    said = card.said or {}
+    hours = _safe("hours", lambda: env.runtime.outreach.policy(env.token, env.tenant_id).hours, None)
+    asked = {"from_minute": said["from_minute"], "to_minute": said["to_minute"], "days": None} if "from_minute" in said and "to_minute" in said else None
+    return {
+        "sources": sources, "source": sources[0]["source"] if len(sources) == 1 else None, "action": "call_within_minutes", "within_minutes": int(said.get("within_minutes", 0)), "goal": "callback", "channel": "call", "language": "auto",
+        "questions": [], "hours": {"days": list(hours.days), "from_minute": hours.from_minute, "to_minute": hours.to_minute, "from": hours.from_} if hours is not None else None, "asked_hours": asked,
+    }
 
 
 def says_of(env: catalogue.Env, card: Card, item: str | None) -> list[dict[str, str]]:
@@ -289,6 +327,7 @@ def build(env: catalogue.Env, jobs: Any, card: Card, *, item: str | None) -> dic
         "alternatives": [],   # "send those a WhatsApp instead" has nothing behind it yet: it is never offered
         "blockers": [{"code": b} for b in blockers_of(env, card)],
         "test_available": can_test(env, jobs, kind),
+        "rule": rule_of(env, card, waits_for_ok(env, kind)) if kind == "speed_to_lead" else None,
     }
     if kind == "researcher":
         out["search"] = {"area": card.area or "", "results": card.results or 10, "fit_bar": card.fit_bar or 70}
@@ -299,7 +338,7 @@ def unclear() -> dict[str, Any]:
     """The sentence was not understood: a card that says so (200), with nothing kept and nothing to start."""
     return {"plan_id": f"unclear-{uuid.uuid4()}", "kind": None, "expires_in_minutes": None, "title": "", "who": {"basis": {"code": "none", "params": {}}, "total": 0, "eligible": 0, "excluded": []}, "says": [],
             "when": {"start": "today", "from": "10:00", "to": "21:00", "days": [], "pace_per_hour": 0}, "finds_out": [], "cost": {"minutes": 0, "minutes_included": 0, "minutes_used": 0, "rupees": None, "rupees_per_minute": None},
-            "primary": "start", "alternatives": [], "blockers": [{"code": "unclear_who"}], "test_available": False}
+            "primary": "start", "alternatives": [], "blockers": [{"code": "unclear_who"}], "test_available": False, "rule": None}
 
 
 def _nearest(value: int, options: tuple[int, ...]) -> int:
@@ -326,7 +365,10 @@ def new_card(env: catalogue.Env, jobs: Any, *, kind: str, template: packdata.Job
         area = " ".join(str(area).split())[:AREA_MAX].strip() or None if area else None
         results, fit = _nearest(int(settings.results_per_search), RESULTS), _nearest(int(settings.fit_bar), FIT_BARS)
     row = jobs.plans.save(env.token, env.tenant_id, uuid.uuid4(), kind=kind, template_id=template.id if template is not None else None, language=language, area=area, results=results, fit_bar=fit)
-    return Card(uuid.UUID(str(row["id"])), kind, language, template, row.get("search_area"), row.get("search_results"), row.get("search_fit_bar"))
+    times = times_of(said) if said and kind == "speed_to_lead" else {}
+    if times:
+        row = jobs.plans.said_set(env.token, env.tenant_id, uuid.UUID(str(row["id"])), times)
+    return Card(uuid.UUID(str(row["id"])), kind, language, template, row.get("search_area"), row.get("search_results"), row.get("search_fit_bar"), row.get("said"))
 
 
 # ------------------------------------------------------------------------------------------------------------------ Start

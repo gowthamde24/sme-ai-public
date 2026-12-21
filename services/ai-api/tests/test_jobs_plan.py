@@ -65,6 +65,11 @@ class Plans:
         row.update({k: v for k, v in (("search_area", area), ("search_results", results), ("search_fit_bar", fit_bar)) if v is not None})
         return row
 
+    def said_set(self, token: str, tenant_id: uuid.UUID, plan_id: uuid.UUID, times: dict[str, int]) -> dict[str, Any]:
+        row = self.get(token, tenant_id, plan_id)
+        row["said"] = dict(times)
+        return row
+
     def mark_started(self, token: str, tenant_id: uuid.UUID, plan_id: uuid.UUID) -> dict[str, Any]:
         self.calls.append("started")
         return self.get(token, tenant_id, plan_id)
@@ -170,7 +175,7 @@ def error(r: Any) -> dict[str, Any]:
 def test_every_kind_has_a_card_in_the_webs_words_and_a_card_changes_nothing(kind: str) -> None:
     w = W()
     p = w.card(kind)
-    assert set(p) - {"search"} == {"plan_id", "kind", "expires_in_minutes", "title", "who", "says", "when", "finds_out", "cost", "primary", "alternatives", "blockers", "test_available"}
+    assert set(p) - {"search"} == {"plan_id", "kind", "expires_in_minutes", "title", "who", "says", "when", "finds_out", "cost", "primary", "alternatives", "blockers", "test_available", "rule"}
     assert p["who"]["basis"]["code"] in words("PLAN_BASES") and p["when"]["start"] in words("WHEN_STARTS") and set(p["when"]["days"]) <= words("DAY_CODES")
     assert {e["code"] for e in p["who"]["excluded"]} <= words("EXCLUDED_CODES")
     assert p["who"]["total"] == p["who"]["eligible"] + sum(e["count"] for e in p["who"]["excluded"])   # everybody is counted once
