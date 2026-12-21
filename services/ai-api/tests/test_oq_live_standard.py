@@ -301,7 +301,7 @@ async def test_saying_goodbye_ends_the_session_with_a_short_goodbye() -> None:
     run = asyncio.ensure_future(session.run())
     sock.feed_speech()
     assert await asyncio.wait_for(run, 10) == "goodbye"
-    assert {"type": "limit", "reason": "goodbye", "fatal": True} in sock.json and any(m["type"] == "caption" and m["who"] == "assistant" and "Bye" in m["text"] for m in sock.json)
+    assert {"type": "limit", "reason": "goodbye", "fatal": True} in sock.json and any(m["type"] == "caption" and m["who"] == "assistant" and m["text"] == "Okay, talk soon." for m in sock.json)
 
 
 @arun
