@@ -1,6 +1,8 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import app from "@/i18n/strings/app.json";
+import { formQr } from "@/lib/sources/form-qr";
 import type { MetaOutcome } from "@/lib/sources/types";
 
 import type { CardsBody, CardsPost } from "../lead-desk/cards-post";
@@ -76,6 +78,52 @@ describe("FormSteps", () => {
     const result = await screen.findByRole("status");
     expect(result).toHaveTextContent("Nothing arrived yet");
     expect(result).toHaveTextContent("They are slow right now. We will try again.");
+  });
+
+  const LINK = "https://api.example.test/v1/lead-intake/abcdefabcdefabcdefabcdef/form";
+  const open = async (over: Record<string, unknown>) => {
+    const { post } = sent(() => ({ ok: true, data: { snippet: "S", formLink: LINK, webhookUrl: null, qr: formQr(LINK), businessName: "Sri Varnika Silks", ...over } }));
+    render(<FormSteps endpoint="/e" connected consentTick={false} post={post} />);
+    await screen.findByDisplayValue("S");
+  };
+  const sheet = () => document.querySelector<HTMLElement>('[data-part="form-qr-sheet"]');
+  it("a connected form shows its own page's link, the QR code of that link and Print; the printed sheet has only the name, the code and one line", async () => {
+    const print = vi.fn();
+    vi.stubGlobal("print", print);
+    await open({});
+    const share = screen.getByRole("region", { name: "Share your form" });
+    expect(within(share).getByLabelText("Your form link")).toHaveValue(LINK);
+    const code = within(share).getByRole("img", { name: "QR code that opens your form" });
+    expect(code.querySelector("path")).toHaveAttribute("d", formQr(LINK)?.path);
+    expect(code.querySelector("path")).toHaveAttribute("fill", "#000000"); // black on white, whatever the theme
+    expect(code.querySelector("rect")).toHaveAttribute("fill", "#ffffff");
+    expect(share.contains(sheet())).toBe(false); // it sits at the top of the page, so the print rules can leave the rest out
+    expect(sheet()?.textContent).toBe("Sri Varnika SilksScan to send us your enquiry");
+    expect(sheet()?.querySelector("path")).toHaveAttribute("d", formQr(LINK)?.path);
+    expect(print).not.toHaveBeenCalled();
+    fireEvent.click(within(share).getByRole("button", { name: "Print" }));
+    expect(print).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+    cleanup();
+    expect(sheet()).toBeNull(); // nothing of it stays behind for the next page's print
+  });
+  it("no link: nothing new at all; a link without a code: the link only, nothing to print; no name: the sheet leaves it out", async () => {
+    await open({ formLink: null, qr: null });
+    expect(document.querySelector('[data-part="form-share"]')).toBeNull();
+    expect(sheet()).toBeNull();
+    cleanup();
+    await open({ formLink: "http://plain.example.test/form", qr: null });
+    expect(screen.getByLabelText("Your form link")).toHaveValue("http://plain.example.test/form");
+    expect(screen.queryByRole("img")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Print" })).toBeNull();
+    expect(sheet()).toBeNull();
+    cleanup();
+    await open({ businessName: undefined });
+    expect(sheet()?.textContent).toBe("Scan to send us your enquiry");
+  });
+  it("its words are there in the four languages", () => {
+    const dict = app as Record<string, { en: string; te: string; hi: string; kn: string }>;
+    for (const k of ["share", "share.p", "link", "qr", "print", "scan"]) for (const lang of ["en", "te", "hi", "kn"] as const) expect(dict[`cx.form.${k}`]?.[lang], `${k} ${lang}`).toBeTruthy();
   });
 });
 

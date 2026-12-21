@@ -168648,5 +168648,82 @@
    "hi": "reviewed",
    "kn": "reviewed"
   }
+ },
+ "cx.form.share": {
+  "en": "Share your form",
+  "te": "మీ ఫారమ్‌ని షేర్ చేయండి",
+  "hi": "अपना फ़ॉर्म शेयर करें",
+  "kn": "ನಿಮ್ಮ ಫಾರ್ಮ್ ಶೇರ್ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cx.form.share.p": {
+  "en": "This link opens the same form on its own page. You do not need a website.",
+  "te": "ఈ లింక్ ఇదే ఫారమ్‌ని ఒక పేజీలో ఓపెన్ చేస్తుంది. వెబ్‌సైట్ అవసరం లేదు.",
+  "hi": "यह लिंक यही फ़ॉर्म एक अलग पेज पर खोलता है। वेबसाइट की ज़रूरत नहीं।",
+  "kn": "ಈ ಲಿಂಕ್ ಇದೇ ಫಾರ್ಮ್ ಅನ್ನು ಒಂದು ಪೇಜ್‌ನಲ್ಲಿ ಓಪನ್ ಮಾಡುತ್ತದೆ. ವೆಬ್‌ಸೈಟ್ ಬೇಕಾಗಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cx.form.link": {
+  "en": "Your form link",
+  "te": "మీ ఫారమ్ లింక్",
+  "hi": "आपके फ़ॉर्म का लिंक",
+  "kn": "ನಿಮ್ಮ ಫಾರ್ಮ್ ಲಿಂಕ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cx.form.qr": {
+  "en": "QR code that opens your form",
+  "te": "మీ ఫారమ్‌ని ఓపెన్ చేసే QR కోడ్",
+  "hi": "आपका फ़ॉर्म खोलने वाला QR कोड",
+  "kn": "ನಿಮ್ಮ ಫಾರ್ಮ್ ಓಪನ್ ಮಾಡುವ ಕ್ಯೂಆರ್ ಕೋಡ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cx.form.print": {
+  "en": "Print",
+  "te": "ప్రింట్",
+  "hi": "प्रिंट",
+  "kn": "ಪ್ರಿಂಟ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cx.form.scan": {
+  "en": "Scan to send us your enquiry",
+  "te": "స్కాన్ చేసి మీ ఎంక్వైరీ మాకు పంపండి",
+  "hi": "स्कैन करके अपनी एंक्वायरी हमें भेजें",
+  "kn": "ಸ್ಕ್ಯಾನ್ ಮಾಡಿ ನಿಮ್ಮ ಎನ್‌ಕ್ವೈರಿ ನಮಗೆ ಕಳುಹಿಸಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cx.form.print.note": {
+  "en": "If you make a new address for this form, a printed code stops working. Print it again then.",
+  "te": "ఈ ఫారమ్‌కి కొత్త అడ్రస్ చేస్తే, ప్రింట్ చేసిన కోడ్ పనిచేయదు. అప్పుడు మళ్ళీ ప్రింట్ చేయండి.",
+  "hi": "इस फ़ॉर्म का नया पता बनाने पर छपा हुआ कोड काम नहीं करेगा। तब फिर से प्रिंट करें।",
+  "kn": "ಈ ಫಾರ್ಮ್‌ಗೆ ಹೊಸ ವಿಳಾಸ ಮಾಡಿದರೆ, ಪ್ರಿಂಟ್ ಮಾಡಿದ ಕೋಡ್ ಕೆಲಸ ಮಾಡುವುದಿಲ್ಲ. ಆಗ ಮತ್ತೆ ಪ್ರಿಂಟ್ ಮಾಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
  }
 }
