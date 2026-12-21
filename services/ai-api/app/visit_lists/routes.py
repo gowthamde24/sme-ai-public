@@ -1,4 +1,4 @@
-"""/v1/tenants/{tenant_id}/visit-lists (docs/contracts/visit-lists.md): 404 for everybody while VISIT_CALLS is off. NOTE: no `from __future__ import annotations` here (request models are attached at registration time)."""
+"""/v1/tenants/{tenant_id}/visit-lists (docs/contracts/visit-lists.md): 404 while VISIT_CALLS is off (after the workspace door: sign-in, role, read-only). NOTE: no `from __future__ import annotations` here (request models are attached at registration time)."""
 
 # ruff: noqa: E501
 
@@ -13,18 +13,22 @@ from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_ro
 from app.errors import ApiError, not_found
 from app.tasks.models import TaskOut
 from app.tenancy.models import Role
+from app.visit_lists.service import VisitLists
 
 RuntimeDep = Annotated[Runtime, Depends(get_runtime)]
 Uploader = Annotated[TenantContext, Depends(require_tenant_role(Role.OWNER, Role.ADMIN, Role.SALES))]
 Language = Literal["en", "te", "hi", "kn", "ta", "ml"]
 
 
-def _on(runtime: RuntimeDep) -> None:
-    if getattr(runtime, "visit_lists", None) is None:
+def _on(runtime: RuntimeDep) -> VisitLists:
+    lists = getattr(runtime, "visit_lists", None)
+    if lists is None:
         raise not_found()
+    return lists  # type: ignore[no-any-return]
 
 
-router = APIRouter(prefix="/v1/tenants/{tenant_id}/visit-lists", tags=["tasks"], dependencies=[Depends(_on)])
+Lists = Annotated[VisitLists, Depends(_on)]   # asked AFTER the workspace door (sign-in, role, read-only), as the job routes do: the parameter stands behind `ctx`
+router = APIRouter(prefix="/v1/tenants/{tenant_id}/visit-lists", tags=["tasks"])
 
 
 class PersonIn(BaseModel):
@@ -70,17 +74,17 @@ class PlanBody(BaseModel):
 
 
 @router.get("/settings", response_model=SettingsOut)
-def settings(ctx: Uploader, runtime: RuntimeDep, language: Annotated[Language, Query()] = "en") -> dict[str, Any]:
-    return runtime.visit_lists.settings()  # type: ignore[no-any-return]   # English for every language until the owner has approved the translations
+def settings(ctx: Uploader, lists: Lists, language: Annotated[Language, Query()] = "en") -> dict[str, Any]:
+    return lists.settings()   # English for every language until the owner has approved the translations
 
 
 @router.post("", response_model=ListOut, status_code=201)
-def add(body: ListIn, ctx: Uploader, runtime: RuntimeDep) -> dict[str, Any]:
-    return runtime.visit_lists.add(ctx.principal.token, ctx.tenant.id, body.list_id, body.statement_version, body.confirmed, [p.model_dump(mode="json") for p in body.people])  # type: ignore[no-any-return]
+def add(body: ListIn, ctx: Uploader, lists: Lists) -> dict[str, Any]:
+    return lists.add(ctx.principal.token, ctx.tenant.id, body.list_id, body.statement_version, body.confirmed, [p.model_dump(mode="json") for p in body.people])
 
 
 @router.post("/{list_id}/plan", response_model=TaskOut, status_code=201)
-def plan(list_id: uuid.UUID, body: PlanBody, ctx: Uploader, runtime: RuntimeDep) -> TaskOut:
+def plan(list_id: uuid.UUID, body: PlanBody, ctx: Uploader, runtime: RuntimeDep, lists: Lists) -> TaskOut:
     if runtime.tasks is None:
         raise ApiError(503, "tasks_unavailable", "Tasks are not available right now.")
-    return runtime.visit_lists.plan(runtime.tasks, ctx.principal.token, ctx.tenant.id, list_id, body.language)  # type: ignore[no-any-return]
+    return lists.plan(runtime.tasks, ctx.principal.token, ctx.tenant.id, list_id, body.language)
