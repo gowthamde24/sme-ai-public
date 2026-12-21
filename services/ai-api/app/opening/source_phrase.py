@@ -11,8 +11,12 @@ The Owner's own opening line is never changed: this only fills the DEFAULT line.
 
 from __future__ import annotations
 
-# the tag of an enquiry call whose place is not known (it has no phrase, so the line says "your enquiry"): a call-back always says why it is made
+# the tag of a sandbox call-back to the owner's own phone, which reads no lead facts: the line says "your enquiry"
 ANY_ENQUIRY = "enquiry"
+# the sources where the PERSON wrote to the business (the same closed list as the database's app.call_back_proof, and `webhook`, a website's own form): for these "your enquiry" is true when there is no phrase for the
+# place or the language. A sheet, a file or a typed-in lead is not here: we cannot say they enquired.
+WRITTEN_ENQUIRY = frozenset({ANY_ENQUIRY, "website_form", "webhook", "meta_lead_ads", "google_ads", "indiamart", "justdial", "99acres", "magicbricks", "housing", "sulekha", "tradeindia", "email_forward",
+                             "click_to_whatsapp", "whatsapp"})
 
 # source tags (lead_sources) -> the place the person sent the enquiry from
 PLACE_OF_TAG = {
