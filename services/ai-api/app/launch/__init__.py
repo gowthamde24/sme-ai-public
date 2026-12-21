@@ -66,7 +66,7 @@ class OpenIn(_In):
 SIGNUP_KEYS = ("phone_required", "free_start_paise", "email_only_paise", "free_start_daily_cap", "email_only_daily_cap", "free_starts_today")
 
 
-PAYING_START_PLAN = "free_trial"   # the plan id behind "Pay per use" for a new business: charged, with the sign-up credit and the smaller first AI allowance (migration 20261231998100)
+PAYING_START_PLAN = "free_trial"   # plan-id-ok: the settings value itself is checked here. The plan id behind "Pay per use" for a new business: charged, with the sign-up credit and the smaller first AI allowance (migration 20261231998100)
 
 
 def signup_settings(db: dict[str, Any]) -> dict[str, Any]:
