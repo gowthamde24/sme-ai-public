@@ -296,6 +296,7 @@ ROUTE_WORDS = frozenset(
         "due", "sent", "erasure-requests", "execute", "data-policy",
         "outbox", "approvals", "dispatch", "edit", "settings", "call-requests",
         "visits", "slots", "change", "arrive", "no-show", "complete", "offer-visit", "week",
+        "visit-lists",
         "scheduler", "draft-message",
         "voice", "research", "places", "business-profile", "ready", "metrics",
         # job BZ: connectors and webhooks (a secret in an address is never a word: always redacted)

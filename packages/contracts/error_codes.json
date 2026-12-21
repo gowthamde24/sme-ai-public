@@ -1153,7 +1153,8 @@
       "areas": [
         "developer_api",
         "lead_sources",
-        "outbox"
+        "outbox",
+        "visit_lists"
       ],
       "default_message": "This customer has not agreed to WhatsApp messages yet.",
       "wait": false,
@@ -4137,6 +4138,18 @@
       "extras": []
     },
     {
+      "code": "nobody_to_call",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "visit_lists"
+      ],
+      "default_message": "Nobody on this list can be called.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "not_a_search",
       "statuses": [
         422
@@ -5246,6 +5259,18 @@
         "setup_flow"
       ],
       "default_message": "Send either the people to keep or the people to take off, not both.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "plan_exists",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "visit_lists"
+      ],
+      "default_message": "This list already has a call plan. Open it again.",
       "wait": false,
       "extras": []
     },
@@ -6847,6 +6872,18 @@
       "extras": []
     },
     {
+      "code": "statement_changed",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "visit_lists"
+      ],
+      "default_message": "The statement has changed. Read it again and confirm.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "statement_dates_invalid",
       "statuses": [
         422
@@ -7030,7 +7067,8 @@
       ],
       "areas": [
         "tasks",
-        "turns"
+        "turns",
+        "visit_lists"
       ],
       "default_message": "Tasks are not available right now.",
       "wait": false,

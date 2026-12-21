@@ -666,6 +666,9 @@ begin
   insert into public.ai_employees (id, tenant_id, name, role_code, created_by) values (tests.rid(p || '_er_emp'), t, 'Rnbd Employee', 'custom', tests.uid(p || '_owner'));
   insert into public.employee_call_people (id, tenant_id, employee_id, name, phone, agreed_how, agreed_on, agreed_words, result_state, result_note)
   values (tests.rid(p || '_er_ecp'), t, tests.rid(p || '_er_emp'), 'Rnbd Caller', '+919845012396', 'phone', date '2026-11-20', 'Rnbd said yes, call him', 'called', 'Rnbd wants a callback');
+  -- a person who visited the shop (RC-VISIT1, 21 Dec 2026)
+  insert into public.visit_lists (id, tenant_id, statement, statement_version, confirmed_by) values (tests.rid(p || '_er_vl'), t, 'These people visited or spoke to us and agreed to a call.', 'v1', tests.uid(p || '_owner'));
+  insert into public.visit_list_people (tenant_id, list_id, contact_id, lead_id, visited_on, asked_about) select t, tests.rid(p || '_er_vl'), l.contact_id, l.id, date '2026-11-20', 'Rnbd asked about sarees' from public.leads l where l.tenant_id = t and l.contact_id is not null order by l.id limit 1;
 end $$;
 
 -- job CN: the generic registry tests (11, 12) and the erasure planter insert into tables guarded by modules that are OFF for the default pack the fixture tenants run (sites, dues, materials, deliveries).

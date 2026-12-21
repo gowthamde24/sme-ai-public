@@ -330,6 +330,7 @@ no_usable_contacts
 no_whatsapp
 nobody_ready
 nobody_to_ask
+nobody_to_call
 not_a_search
 not_allowed_target
 not_an_answer
@@ -419,6 +420,7 @@ photo_type_unsupported
 photo_unreadable
 plan_changed
 plan_conflict
+plan_exists
 plan_expired
 plan_failed
 plan_has_no_price
@@ -547,6 +549,7 @@ source_too_large
 speaking_style_unavailable
 speech_unavailable
 standup_limit
+statement_changed
 statement_dates_invalid
 step_not_possible
 stopped_by_customer
