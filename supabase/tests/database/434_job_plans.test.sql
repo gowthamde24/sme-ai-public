@@ -101,7 +101,7 @@ select ok(pg_temp.aud('enquired_calls')::text !~ '0000000|Person', 'D9 counts on
 create function pg_temp.said(p_user text, p_label text, p_rest text) returns text language sql as $$
   select pg_temp.sc(p_user, format('select public.job_plan_said_set(%L, %L, ', tests.tid('a'), tests.rid(p_label)) || p_rest || ')::text')
 $$;
-select is(pg_temp.save('a_owner', 'jp_said', 'speed_to_lead')::jsonb -> 'said', 'null'::jsonb, 'E1 a new card has no times');
+select ok(not (pg_temp.save('a_owner', 'jp_said', 'speed_to_lead')::jsonb ? 'said'), 'E1 a new card has no times and reads as before');
 select is(pg_temp.said('a_owner', 'jp_said', '0, 600, 1080')::jsonb -> 'said', '{"within_minutes": 0, "from_minute": 600, "to_minute": 1080}'::jsonb, 'E2 the times are kept');
 select is(pg_temp.fetch('a_owner', 'jp_said')::jsonb #>> '{said,to_minute}', '1080', 'E3 and read again with the card');
 select is(pg_temp.said('a_sales', 'jp_said', '0'), 'ERR:42501', 'E4 Sales cannot');
