@@ -61,9 +61,10 @@ PLAN_KEYS = ("channel", "goal", "window", "follow_up")
 
 class TasksService:
     def __init__(self, repository: TasksRepository, dialer: Dialer | None = None, knowledge: KnowledgeBase | None = None, named_dialer: Dialer | None = None,
-                 record_keys: Callable[[str, uuid.UUID, str], object] | None = None) -> None:
+                 record_keys: Callable[[str, uuid.UUID, str], object] | None = None, counter: Any = None) -> None:
         self._record_keys = record_keys   # the new person's do-not-contact keys (a listed number marks the person at once); the call itself asks the list again in any case
         self._repo = repository
+        self._counter = counter   # knows the call gate's rules about a person but never dials: the card of a list counts with them while calling is still switched off
         self._dialer: Dialer = dialer or FakeDialer()
         self._named_dialer = named_dialer   # for ONE person the Owner named: a real call on a sandbox-list number (app/telephony/wiring.py NamedCallDialer)
         self._knowledge: KnowledgeBase = knowledge or NoKnowledge()
@@ -102,7 +103,7 @@ class TasksService:
         """Job EA: does the database say this workspace is a school? (The conversational assistant keeps fees, marks and dues out of a chat with a model.)"""
         return self._school(runtime, token, tenant_id)
 
-    def plan(self, runtime: Runtime, token: str, tenant_id: uuid.UUID, tenant_name: str, body: PlanIn, refusal: Any, history: list[str] | None = None, said: str | None = None) -> TaskOut:
+    def plan(self, runtime: Runtime, token: str, tenant_id: uuid.UUID, tenant_name: str, body: PlanIn, refusal: Any, history: list[str] | None = None, said: str | None = None, card: bool = False) -> TaskOut:
         task_id = uuid.UUID(str(body.task_id)) if body.task_id else uuid.uuid4()
         if body.task_id:
             try:
@@ -115,11 +116,11 @@ class TasksService:
         from app.tasks.planner import Planner
 
         planned = Planner(runtime, self._knowledge).plan(
-            token=token, tenant_id=tenant_id, tenant_name=tenant_name, instruction=body.instruction, language=body.language, provided=body.contacts, answer=None, question=None, school=school, refusal=refusal, save_person=self._saver(token, tenant_id), history=history, myself=self._myself(token, tenant_id), said=said, can_ring=self.can_ring, person_reasons=self._person_reasons(token, tenant_id),
+            token=token, tenant_id=tenant_id, tenant_name=tenant_name, instruction=body.instruction, language=body.language, provided=body.contacts, answer=None, question=None, school=school, refusal=refusal, save_person=self._saver(token, tenant_id), history=history, myself=self._myself(token, tenant_id), said=said, can_ring=self._can_ring_for(card), person_reasons=self._person_reasons(token, tenant_id),
         )
         return self._save(token, tenant_id, task_id, body.instruction, body.language, planned, answer=None)
 
-    def answer(self, runtime: Runtime, token: str, tenant_id: uuid.UUID, tenant_name: str, task_id: uuid.UUID, body: AnswerIn, refusal: Any, history: list[str] | None = None) -> TaskOut:
+    def answer(self, runtime: Runtime, token: str, tenant_id: uuid.UUID, tenant_name: str, task_id: uuid.UUID, body: AnswerIn, refusal: Any, history: list[str] | None = None, card: bool = False) -> TaskOut:
         current = self._repo.get(token, tenant_id, task_id)
         if current["status"] != "needs_answer":
             raise ApiError(409, "task_state", "That task is not waiting for an answer.")
@@ -128,7 +129,7 @@ class TasksService:
 
         planned = Planner(runtime, self._knowledge).plan(
             token=token, tenant_id=tenant_id, tenant_name=tenant_name, instruction=current["instruction"], language=current["language"], provided=None, answer=body.answer,
-            question=current.get("question"), school=school, refusal=refusal, save_person=self._saver(token, tenant_id), history=history, myself=self._myself(token, tenant_id), can_ring=self.can_ring, person_reasons=self._person_reasons(token, tenant_id),
+            question=current.get("question"), school=school, refusal=refusal, save_person=self._saver(token, tenant_id), history=history, myself=self._myself(token, tenant_id), can_ring=self._can_ring_for(card), person_reasons=self._person_reasons(token, tenant_id),
         )
         return self._save(token, tenant_id, task_id, current["instruction"], current["language"], planned, answer=body.answer)
 
@@ -153,8 +154,9 @@ class TasksService:
 
     def _person_reasons(self, token: str, tenant_id: uuid.UUID) -> Any:
         """The gate's own rules about each person of a call plan, from the facts the gate reads at the call; None where no real call can be made. Facts that cannot be read fail the plan (the card must not promise)."""
-        ask = getattr(self._dialer, "person_reason", None)
-        if not self.by_worker or ask is None:
+        source = self._dialer if self.by_worker else self._counter if isinstance(self._dialer, NoDialer) else None
+        ask = getattr(source, "person_reason", None)
+        if ask is None:
             return None
 
         def reasons(people: list[Any]) -> dict[uuid.UUID, str]:
@@ -203,6 +205,13 @@ class TasksService:
         if self.by_worker:
             return self._dialer
         return self._named_dialer if owner_named and self._named_dialer is not None else self._dialer
+
+    def _can_ring_for(self, card: bool) -> Callable[[str, bool], bool]:
+        """`card`: the Tasks screen, which shows WHO would be called and says that calling is off (`calls_available`): a list is planned there even with no dialer. A conversation keeps the plain sentence instead of a card with no yes."""
+        def ring(phone: str, owner_named: bool) -> bool:
+            return (card and not owner_named and isinstance(self._dialer, NoDialer)) or self.can_ring(phone, owner_named)
+
+        return ring
 
     def can_ring(self, phone: str, owner_named: bool) -> bool:
         return may_ring(self._dialer_for(owner_named), phone)
