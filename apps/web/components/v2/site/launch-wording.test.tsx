@@ -9,7 +9,7 @@ import { siteT } from "@/i18n/site";
 import { BUSINESS_FACTS, type BusinessFacts } from "@/lib/site/business";
 import { INDUSTRY_LANGS, INDUSTRY_PAGES } from "@/lib/site/industries";
 import { industryIn } from "@/lib/site/industry-words";
-import { hasPrelaunchMarker, launchedData, launchedText } from "@/lib/site/launch-words";
+import { hasPrelaunchMarker, launchedData, launchedText, markNotLive, PRODUCT_CLAIMS } from "@/lib/site/launch-words";
 import { appHostFor } from "@/lib/site/login-url";
 import { SITE_PACKS } from "@/lib/site/packs";
 import { pageText } from "@/lib/seo/site-metadata";
@@ -64,20 +64,21 @@ describe("M3: the pre-launch markers go after the LAUNCH button, and stay before
     expect(before).toContain("calls are not on yet");
     expect(before).not.toMatch(/href="\/signup"/);
   });
-  it("a business type's page after LAUNCH: no (soon), no 'no owner has checked', no waiting-list form, Start free to the sign-up", () => {
+  it("a business type's page after LAUNCH: no (soon) but on what is not live yet, no 'no owner has checked', no waiting-list form, Start free to the sign-up", () => {
     vi.stubEnv("WAITLIST", "1");
     const before = page({ kind: "pack", slug: "construction" }, false);
     expect(before).toContain('data-part="not-checked"');
     const after = page({ kind: "pack", slug: "construction" }, true);
     expect(after).not.toContain('data-part="not-checked"');
-    expect(textOf(after)).not.toMatch(/\(soon\)|early access|No owner of this kind/i);
+    expect(textOf(after)).not.toMatch(/early access|No owner of this kind/i);
+    expect(hasPrelaunchMarker(textOf(after))).toBe(false);
     expect(after).toMatch(/href="\/signup"/);
-    for (const p of SITE_PACKS) expect(JSON.stringify(launchedData(p)), p.slug).not.toMatch(/\((soon|త్వరలో|जल्द|ಬೇಗ ಬರಲಿದೆ)\)/);
+    for (const p of SITE_PACKS) expect(hasPrelaunchMarker(JSON.stringify(launchedData(p))), p.slug).toBe(false);
   });
   it("the page titles follow the switch (a business type's title, the pricing description)", () => {
     const pack = SITE_PACKS.find((p) => JSON.stringify(p.meta.title).includes("(soon)"))!;
     expect(pageText("en", { kind: "pack", slug: pack.slug }).title).toContain("(soon)");
-    expect(pageText("en", { kind: "pack", slug: pack.slug }, true).title).not.toContain("(soon)");
+    expect(hasPrelaunchMarker(pageText("en", { kind: "pack", slug: pack.slug }, true).title)).toBe(false);
     expect(pageText("en", { kind: "page", page: "pricing" }).description).toMatch(/early access/i);
     expect(pageText("en", { kind: "page", page: "pricing" }, true).description).not.toMatch(/early access/i);
   });
@@ -88,7 +89,7 @@ describe("M3: the pre-launch markers go after the LAUNCH button, and stay before
     expect(after).not.toContain("When payments open");
     expect(after).toContain("from ₹100");
     expect(textOf(after)).not.toMatch(/\d+%/);
-    expect(page({ kind: "article", slug: "connect-lead-sources" }, true)).not.toContain("not open yet");
+    expect(page({ kind: "article", slug: "connect-lead-sources" }, true)).toContain("Facebook and Instagram lead ads are not open yet"); // still true at LAUNCH (21 Dec 2026)
   });
   it("the pricing page after LAUNCH names the 30-credit e-mail start, never a phone step", () => {
     const after = textOf(page({ kind: "page", page: "pricing" }, true));
@@ -165,5 +166,34 @@ describe("S9: the waiting-list form offers the four languages", () => {
       expect(src, f).toContain("WAITLIST_FORM_LANGS.map(");
       expect(src, f).not.toMatch(/\bWAITLIST_LANGS\b/);
     }
+  });
+});
+
+describe("what is not live at LAUNCH keeps '(soon)' (21 Dec 2026: a shop's own WhatsApp number, Meta lead ads)", () => {
+  it("the mark goes right after the name, in each language, once; a question of a customer and a text without the name stay as they are", () => {
+    expect(markNotLive("It will answer clinic calls and WhatsApp in Telugu.")).toBe("It will answer clinic calls and WhatsApp (soon) in Telugu.");
+    expect(markNotLive("Calls and WhatsApp messages will be answered.")).toBe("Calls and WhatsApp messages (soon) will be answered.");
+    expect(markNotLive("An enquiry arrives from a Meta lead ad or WhatsApp.")).toBe("An enquiry arrives from a Meta lead ad (soon) or WhatsApp (soon).");
+    expect(markNotLive("వివరాలు వాట్సాప్‌లో వెళ్తాయి")).toBe("వివరాలు వాట్సాప్‌లో (త్వరలో) వెళ్తాయి");
+    expect(markNotLive("कॉल और WhatsApp एक ही लिस्ट में")).toBe("कॉल और WhatsApp (जल्द) एक ही लिस्ट में");
+    expect(markNotLive("ಕಾಲ್, ವಾಟ್ಸಾಪ್ ಒಂದೇ ಪಟ್ಟಿಯಲ್ಲಿ")).toBe("ಕಾಲ್, ವಾಟ್ಸಾಪ್ (ಬೇಗ ಬರಲಿದೆ) ಒಂದೇ ಪಟ್ಟಿಯಲ್ಲಿ");
+    expect(markNotLive("Can I order on WhatsApp and pay on delivery? It will answer from your list.")).toBe("Can I order on WhatsApp and pay on delivery? It will answer from your list.");
+    expect(markNotLive("Your assistant answers every call.")).toBe("Your assistant answers every call.");
+  });
+  it("every trade page in the four languages marks WhatsApp after LAUNCH and never promises it as working", () => {
+    for (const lang of INDUSTRY_LANGS)
+      for (const p of INDUSTRY_PAGES) {
+        const { industry } = industryIn(p.slug, lang, true)!;
+        for (const text of [industry.headline, industry.sub, industry.metaDescription, ...industry.sections.map((x) => x.text)]) expect(markNotLive(text), `${lang} ${p.slug}`).toBe(text);
+      }
+  });
+  it("the site's own product claims are marked after LAUNCH and unchanged before it; how to reach us on WhatsApp has no mark", () => {
+    for (const lang of ["en", "te", "hi", "kn"] as const)
+      for (const key of PRODUCT_CLAIMS) {
+        if (key.startsWith("pub.")) continue;
+        expect(siteT(lang, true)(key as never), `${lang} ${key}`).toMatch(/\((soon|త్వరలో|जल्द|ಬೇಗ ಬರಲಿದೆ)\)/);
+      }
+    expect(siteT("en")("v9.strip.1")).toBe("Calls and WhatsApp in one list");
+    expect(siteT("en", true)("contact.title")).toBe("Talk to us on WhatsApp");
   });
 });

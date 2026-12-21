@@ -33,5 +33,5 @@ export function industryIn(slug: string, lang: IndustryLang, launched = false): 
   }
   if (!launched) return { industry, ui };
   const post = lang === "en" ? POST_EN : TRANSLATED[lang].post;
-  return { industry: { ...industry, metaTitle: launchedText(industry.metaTitle), metaDescription: launchedText(industry.metaDescription) }, ui: { ...ui, ...post } };
+  return { industry: { ...industry, headline: launchedText(industry.headline), sub: launchedText(industry.sub), sections: industry.sections.map((x) => ({ ...x, title: launchedText(x.title), text: launchedText(x.text) })), metaTitle: launchedText(industry.metaTitle), metaDescription: launchedText(industry.metaDescription) }, ui: { ...ui, ...post } };
 }
