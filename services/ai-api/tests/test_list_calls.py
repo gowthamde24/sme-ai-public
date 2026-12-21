@@ -213,3 +213,12 @@ def test_a_real_call_plan_never_promises_the_whatsapp_after_it_and_leaves_out_wh
     real = build_plan(draft, source=source, language="en", provided=None, school=False, person_reasons=lambda people: {first.contact_id: "enquiry_too_old"})
     assert real.plan is not None and real.plan["channel"] == "call" and real.plan["follow_up"]["kind"] == "none" and "calls_only" in real.plan["notes"]
     assert real.plan["contacts_total"] == callable_before - 1 and real.plan["consent"]["reason_counts"]["enquiry_too_old"] == 1 and real.skips[first.contact_id] == "enquiry_too_old"
+
+
+@pytest.mark.parametrize(("hour", "date", "yes"), [(9, "2026-12-22", False), (10, "2026-12-22", True), (20, "2026-12-22", True), (21, "2026-12-22", False), (12, "2026-12-23", False)])
+def test_the_chat_says_calling_now_only_when_a_call_may_go_out_now(hour: int, date: str, yes: bool) -> None:
+    from datetime import datetime
+
+    from app.turns.service import _callable_now
+
+    assert _callable_now(SimpleNamespace(date=date, from_minute=540, to_minute=1260), datetime(2026, 12, 22, hour, 5 if hour != 21 else 0, tzinfo=gate.IST)) is yes
