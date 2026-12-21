@@ -6,7 +6,7 @@ form:
 ### A new standing rule
 Where the leads come from
 <select label="Where the leads come from">
-  options: Meta lead ads=meta_lead_ads* | Your website form=website_form | IndiaMART=indiamart | JustDial=justdial | 99acres | MagicBricks=magicbricks | Housing.com=housing | Sulekha=sulekha | TradeIndia=tradeindia | Webhook (Zapier, n8n)=webhook | Google Sheet=google_sheet
+  options: Meta lead ads=meta_lead_ads | Your website form=website_form* | IndiaMART=indiamart | JustDial=justdial | 99acres | MagicBricks=magicbricks | Housing.com=housing | Sulekha=sulekha | TradeIndia=tradeindia | Webhook (Zapier, n8n)=webhook | Google Sheet=google_sheet
 What happens to a new lead Call immediately
 Minutes before the first call
 <number label="Minutes before the first call" min=0 max=120 inputmode=numeric value=0>
@@ -27,7 +27,7 @@ One question on each line, up to 8. Leave empty to use the standard questions of
 <number label="Most calls in a day (optional)" min=1 inputmode=numeric value=50>
 Most minutes in all (optional)
 <number label="Most minutes in all (optional)" min=1 inputmode=numeric>
-New leads from Meta lead ads: call immediately, in calling hours. You approve the rule once, with your second sign-in step. Nothing is called or sent before that.
+New leads from Your website form: call immediately, in calling hours. You approve the rule once, with your second sign-in step. Nothing is called or sent before that.
 [button type=submit: Approve this rule]
 [button type=button: Not now]
 ## Calling hours and tries
