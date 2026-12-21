@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { fmtDay, resultSentence } from "@/lib/jobs/result";
-import { jobGateKey, jobNameKey, jobState, type Job } from "@/lib/jobs/types";
+import { jobGateKey, jobNameKey, jobState, jobStatusWords, type Job } from "@/lib/jobs/types";
 
 import { ICON, SpeaksChips, type JobActions } from "./JobRow";
 import { makeT, type Words } from "../words";
@@ -67,7 +67,7 @@ export function JobLine({ job, words, base, actions }: { job: Job; words: Words;
           ? result
           : now.status === "failed"
             ? t("jobs.status.failed")
-            : t("jobs.status.waiting")
+            : t(jobStatusWords({ ...now, kind: job.kind, needsYou: job.needsYou }), { n: job.needsYou })
       : generic
         ? t("jobs.status.running")
         : result;

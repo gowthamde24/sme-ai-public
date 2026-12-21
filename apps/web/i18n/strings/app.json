@@ -168967,5 +168967,16 @@
    "hi": "reviewed",
    "kn": "reviewed"
   }
+ },
+ "jobs.status.on_waiting": {
+  "en": "On · {n} waiting for you",
+  "te": "ఆన్‌లో ఉంది · {n} మీ కోసం",
+  "hi": "चालू है · {n} आपके लिए",
+  "kn": "ಆನ್ ಇದೆ · {n} ನಿಮಗಾಗಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
  }
 }

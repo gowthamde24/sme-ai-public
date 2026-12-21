@@ -4,7 +4,7 @@ import { Gift, MessageCircle, Pencil, Phone, Search, Sparkles, Store, Wallet, Za
 import { useState } from "react";
 
 import type { Ago } from "@/lib/jobs/detail";
-import { CHIP_TONE, jobStatusKey, type JobKind, type JobStatus, type PlanGate } from "@/lib/jobs/types";
+import { CHIP_TONE, jobStatusWords, type JobKind, type JobStatus, type PlanGate } from "@/lib/jobs/types";
 
 import { JobChip } from "../../ds/JobChip";
 import type { Say } from "../../words";
@@ -91,7 +91,7 @@ export function JobHeader(p: HeaderProps) {
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
-          <JobChip tone={CHIP_TONE[p.status]}>{t(jobStatusKey(p.status), { n: p.needsYou })}</JobChip>
+          <JobChip tone={CHIP_TONE[p.status]}>{t(jobStatusWords(p), { n: p.needsYou })}</JobChip>
           <span data-part="last-run" className="text-sm text-muted">
             {lastRun(t, p.ago)}
           </span>
