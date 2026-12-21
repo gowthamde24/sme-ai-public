@@ -169,3 +169,11 @@ def test_a_list_has_one_plan_and_a_race_never_leaves_a_second() -> None:
 
 def test_the_switch_is_off_by_default() -> None:
     assert Settings.model_fields["visit_calls"].default is False and PlivoTaskDialer.visit_calls is False
+
+
+def test_the_in_app_assistant_can_never_confirm_the_statement_for_the_shop() -> None:
+    import app.main as main
+    from app.assistant_tools import catalog
+
+    found = [d for d in catalog.decide(catalog.operations(main.app.openapi())) if catalog.tail(d.op.path) == "/visit-lists" and d.op.method == "POST"]
+    assert [d.screen_only for d in found] == ["owner_says_so"] and not found[0].tool
