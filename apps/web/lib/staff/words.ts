@@ -185,6 +185,7 @@ export const TEXT = {
   signedOutBody: "A staff session ends after 30 minutes without activity. Sign in again to continue.",
   signedOutButton: "Sign in again",
   signOut: "Sign out",
+  myAccount: "My account",
   noAccessTitle: "Staff access is required",
   noAccessBody: "This area is for Stack19 staff. If you should have access, ask the owner.",
   twoStepTitle: "Turn on two-step sign-in to use the staff console",

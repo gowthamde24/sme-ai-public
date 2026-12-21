@@ -34,10 +34,11 @@ describe("a fresh sign-in code in the staff console (21 Dec 2026: there was no w
   it("every screen's words for that refusal are the ones the button knows", () => {
     for (const text of [CTL.fail.second_confirm_required, NUM.fail.second_confirm_required, PRIV.fail.second_confirm_required, SUP.signInAgain]) expect(text).toBe(SIGN_IN_AGAIN);
   });
-  it("the menu has Sign out for every role", () => {
+  it("the menu has Sign out and My account (the person's own two-step page) for every role", () => {
     for (const role of ["owner", "support", "viewer"] as const) {
       render(<StaffSidebar me={{ staffId: "s", name: "Anu", role, secondFactor: true } as never} overview={parseOverview(overviewJson(role))} keep="" />);
       expect(screen.getByRole("button", { name: "Sign out" })).toHaveAttribute("type", "submit");
+      expect(screen.getByRole("link", { name: "My account" })).toHaveAttribute("href", "/app/security");
       cleanup();
     }
   });
