@@ -2,6 +2,7 @@
 import { staffSignOutAction } from "@/app/staff/actions";
 import { NAV, navOpen, type NavKey } from "@/lib/staff/nav";
 import { ROLE_BADGE, TEXT } from "@/lib/staff/words";
+import Link from "next/link";
 import { Fragment } from "react";
 import { count } from "@/lib/staff/format";
 import type { Overview, StaffMe } from "@/lib/staff/types";
@@ -17,7 +18,7 @@ export function initialsOf(name: string): string {
 
 /**
  * The dark side menu of the staff console: the product mark with the "Staff console" tag, the eight areas (only Overview exists yet: the others are drawn quiet and are not links, so nothing leads to a page that is not there), the badge counts from the API (a zero is not
- * drawn), and who is signed in: name, "2FA on", the role badge and Sign out. A server component: no script.
+ * drawn), and who is signed in: name, "2FA on", the role badge, My account and Sign out. A server component: no script.
  */
 /** `active` is kept for the callers; the lit item comes from the address (NavLink), which follows every move between pages. */
 export function StaffSidebar({ me, overview, keep }: { me: StaffMe; overview: Overview; keep: string; active?: NavKey }) {
@@ -80,10 +81,14 @@ export function StaffSidebar({ me, overview, keep }: { me: StaffMe; overview: Ov
           <small>{me.secondFactor ? "2FA on" : "2FA off"}</small>
         </div>
         <span className="sc-role">{ROLE_BADGE[overview.role] ?? overview.role.toUpperCase()}</span>
-        {/* the only way to a fresh sign-in code (owner actions ask for one); a plain form, so it works without script */}
-        <form action={staffSignOutAction} className="sc-out">
-          <button type="submit" data-part="sign-out">{TEXT.signOut}</button>
-        </form>
+        <div className="sc-acts">
+          {/* the person's own two-step page; it answers on the console's host too (lib/staff/ops-host.ts) */}
+          <Link href="/app/security" prefetch={false} data-part="my-account">{TEXT.myAccount}</Link>
+          {/* the only way to a fresh sign-in code (owner actions ask for one); a plain form, so it works without script */}
+          <form action={staffSignOutAction}>
+            <button type="submit" data-part="sign-out">{TEXT.signOut}</button>
+          </form>
+        </div>
       </div>
     </aside>
   );

@@ -52,6 +52,7 @@ function PlanCard({ plan, c, base, onStatus, onSay }: { plan: ConfirmAction; c: 
   // a big plan (the API says so, or more than BIG_PLAN_PEOPLE people) asks a second time: the first Yes only opens the question, the second sends the yes marked as the second confirmation
   const [asking, setAsking] = React.useState(false);
   const big = needsSecondStep({ count: plan.count, needsSecondConfirm: plan.extras?.needsSecondConfirm });
+  const blocked = plan.extras?.blocked ?? null; // calling is not available: the sentence stands in place of Yes
   const decide = async (decision: "yes" | "no") => {
     if (decision === "yes" && big && !asking) return void setAsking(true);
     setBusy(true);
@@ -63,6 +64,7 @@ function PlanCard({ plan, c, base, onStatus, onSay }: { plan: ConfirmAction; c: 
     else if (out.error === "second") setAsking(true); // the API wants the second question first: not an error
     else setProblem(out.error === "mfa" ? "bv.chat.err.mfa" : out.error === "forbidden" ? "bv.chat.err.forbidden" : out.error === "state" ? "bv.chat.state.done" : "bv.chat.err.down");
   };
+  const skipped = plan.extras?.skipped ?? [];
   const facts = [plan.count !== null ? c("bv.chat.plan.people").replace("{n}", String(plan.count)) : null, plan.estimate ? c("bv.chat.plan.messages").replace("{n}", String(plan.estimate.messages)) : null, plan.estimate && plan.estimate.callMinutes > 0 ? c("bv.chat.plan.minutes").replace("{n}", String(plan.estimate.callMinutes)) : null, plan.channel ? c(`bv.chat.plan.${plan.channel}`) : null].filter((v): v is string => v !== null);
   return (
     <article data-chat="plan" aria-label={c("bv.chat.plan")} className="mt-2 rounded-xl border border-brand-edge bg-surface p-3">
@@ -77,12 +79,14 @@ function PlanCard({ plan, c, base, onStatus, onSay }: { plan: ConfirmAction; c: 
       ) : null}
       {plan.extras?.callPlan ? <CallPlanLines plan={plan.extras.callPlan} t={c} {...(onSay ? { onSay } : {})} locked={plan.status !== "proposed"} /> : null}
       {facts.length > 0 ? <p className="mt-2 text-sm text-muted">{facts.join(" · ")}</p> : null}
+      {skipped.length > 0 ? <p data-part="plan-skipped-why" className="mt-1 text-sm text-muted">{c("pc.skipped").replace("{list}", skipped.map((s) => `${c(s.word)} (${s.count})`).join(", "))}</p> : null}
+      {plan.status === "proposed" && blocked ? <p data-part="plan-blocked" role="note" className="mt-2 text-sm font-semibold">{c(blocked)}</p> : null}
       {plan.status === "proposed" && asking ? <p data-chat="plan-second" className="mt-2 text-base font-extrabold">{c("bv.chat.plan.second")}</p> : null}
       {plan.status === "proposed" ? (
         <div className="mt-3 flex gap-2">
-          <button type="button" data-chat="yes" data-write disabled={busy} onClick={() => void decide("yes")} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-md border border-brand-edge bg-brand px-4 text-base font-semibold text-on-brand disabled:opacity-60">
+          {blocked ? null : <button type="button" data-chat="yes" data-write disabled={busy} onClick={() => void decide("yes")} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-md border border-brand-edge bg-brand px-4 text-base font-semibold text-on-brand disabled:opacity-60">
             {c("bv.chat.yes")}
-          </button>
+          </button>}
           <button type="button" data-chat="no" data-write disabled={busy} onClick={() => void decide("no")} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-md border border-edge bg-surface px-4 text-base font-semibold text-ink disabled:opacity-60">
             {c("bv.chat.no")}
           </button>

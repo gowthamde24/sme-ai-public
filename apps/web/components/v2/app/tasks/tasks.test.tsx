@@ -25,7 +25,7 @@ const OWNER: TaskPowers = { plan: true, approve: true, move: true };
 const ADMIN: TaskPowers = { plan: true, approve: false, move: true };
 const READER: TaskPowers = { plan: false, approve: false, move: false };
 
-const PLAN = { channel: "call", goal: "Ask each supplier today's price.", questions: [{ key: "price_per_bag", text: "Price per bag?", type: "amount" }], script_notes: "", message_text: "Hello, what is your price?", window: { date: "2026-10-28", from_minute: 600, to_minute: 1140 }, follow_up: { kind: "none", after_hours: 24 }, contacts_total: 12, contacts_sample: [{ contact_id: CID, name: "Sri Venkateswara Traders" }, { contact_id: CID2, name: "Lakshmi Cement Depot" }], unmatched: [{ name: null, phone_last4: "3210" }], notes: ["Promotional calls are off: WhatsApp only."] };
+const PLAN = { calls_available: true, channel: "call", goal: "Ask each supplier today's price.", questions: [{ key: "price_per_bag", text: "Price per bag?", type: "amount" }], script_notes: "", message_text: "Hello, what is your price?", window: { date: "2026-10-28", from_minute: 600, to_minute: 1140 }, follow_up: { kind: "none", after_hours: 24 }, contacts_total: 12, contacts_sample: [{ contact_id: CID, name: "Sri Venkateswara Traders" }, { contact_id: CID2, name: "Lakshmi Cement Depot" }], unmatched: [{ name: null, phone_last4: "3210" }], notes: ["Promotional calls are off: WhatsApp only."] };
 const progressAt = (done: number, extra: Record<string, number> = {}) => ({ total: 12, excluded: 0, waiting: 12 - done, in_progress: done < 12 ? 1 : 0, done, failed: 0, skipped: 0, reached: done, positive: Math.floor(done / 2), ...extra });
 const task = (over: Record<string, unknown> = {}) =>
   parseTask({ id: ID, status: "planned", instruction: "Call my cement suppliers", language: "te", template: "supplier_price_enquiry", question: null, plan: PLAN, estimate: { contacts: 12, calls: 12, messages: 0, minutes: 24, cost_paise: 3000, basis: "fake rates" }, cap_paise: 3600, spent_paise: 0, pause_reason: null, progress: progressAt(0), plan_sha256: "ab".repeat(32), simulated: true, wording: "draft", created_at: "2026-10-28T05:00:00Z", approved_at: null, finished_at: null, ...over });
@@ -264,6 +264,23 @@ describe("the task page", () => {
     draw(task(), school);
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Approve all (12)" })));
     expect(screen.getAllByRole("alert").map((x) => x.textContent).join(" ")).toContain("fees, marks or dues");
+  });
+  it("a call plan while calling is not available: the reason, no approve button; who is left out is named with the reason (21 Dec 2026)", () => {
+    const a = actions();
+    draw(task({ plan: { ...PLAN, calls_available: false, calls_blocked_reason: "calling_not_on", consent: { callable: 12, skipped: 3, reason_counts: { no_proof_of_request: 2, weekly_limit: 1 } }, skipped_sample: [{ name: "Meena", reason: "no_proof_of_request" }] } }), a);
+    expect(document.querySelector('[data-part="plan-blocked"]')).toHaveTextContent("Calling a list of people is not switched on yet");
+    expect(screen.queryByRole("button", { name: /^Approve all/ })).toBeNull();
+    expect(screen.getByText("Left out already: never asked in writing to be called (2), already called enough this week (1)")).toBeInTheDocument();
+    expect(screen.getByText(/^Meena/)).toHaveTextContent("Meena: never asked in writing to be called");
+    expect(a.approve).not.toHaveBeenCalled();
+  });
+  it("calling was switched off after the page was opened: the plan is read again and says why, the approve button goes (21 Dec 2026)", async () => {
+    const off = task({ plan: { ...PLAN, calls_available: false, calls_blocked_reason: "outbound_paused_by_staff" } });
+    const a = actions({ approve: vi.fn(async () => ({ ok: false as const, error: "calls_off" as const })), progress: vi.fn(async () => ({ ok: true as const, task: off })) });
+    draw(task(), a);
+    fireEvent.click(screen.getByRole("button", { name: /^Approve all/ }));
+    await waitFor(() => expect(document.querySelector('[data-part="plan-blocked"]')).toHaveTextContent("We have paused outgoing calls for now"));
+    expect(screen.queryByRole("button", { name: /^Approve all/ })).toBeNull();
   });
   it("a stale plan is re-read so the person looks again", async () => {
     const a = actions({ approve: vi.fn(() => Promise.resolve({ ok: false as const, error: "changed" as const })) });
