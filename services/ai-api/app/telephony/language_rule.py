@@ -36,6 +36,8 @@ NAMES: dict[str, tuple[str, ...]] = {
 }
 # words that make a named language a REQUEST ("speak", "talk", "in", "lo", "matladandi", "बात करो", "ಮಾತನಾಡಿ", "பேசுங்க", "സംസാരിക്കൂ")
 ASK = re.compile(r"speak|talk|\bin\b|\blo\b|matlad|maatlad|మాట్లాడ|లో\b|baat|bolo|boliye|बात|बोल|में|maatan|ಮಾತನಾಡ|ನಲ್ಲಿ|pesu|பேசு|ல\b|samsar|സംസാര|ൽ\b|please|plz|can you", re.IGNORECASE)
+# words of address ("Telugu, ma'am", "తెలుగు మేడం", "हिंदी जी"): they do not make a named language less of a request, so they are not counted (21 Dec 2026: "Telugu Ma'am" was answered in English)
+_ADDRESS = re.compile(r"(?<!\w)(?:ma['’]?a?m|madam|medam|sir|saar|garu|andi|ji|మేడం|మేడమ్|మేడమ|మాడమ్|సార్|సర్|గారు|గారూ|అండి|అండీ|मैडम|मॅडम|सर|जी|ಮೇಡಂ|ಮೇಡಮ್|ಸರ್|ಸಾರ್|ರೀ|மேடம்|சார்|மாடம்|മാഡം|മേഡം|സാർ|സർ)(?!\w)", re.IGNORECASE)
 _WORD = re.compile(r"[^\W\d_]+(?:[ऀ-෿‌‍]*)", re.UNICODE)
 
 
@@ -60,7 +62,7 @@ def requested(text: str) -> str | None:
     named = [lang for lang, names in NAMES.items() if any(n in low for n in names)]
     if len(named) != 1:
         return None   # none, or two named ("not English, Telugu") is not a clear request: the sentence rule decides
-    words = content_words(text)
+    words = content_words(_ADDRESS.sub(" ", low))
     if ASK.search(low) or len(words) <= 2:
         return named[0]
     return None
