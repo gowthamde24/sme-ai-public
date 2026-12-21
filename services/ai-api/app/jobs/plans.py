@@ -52,6 +52,23 @@ FINDS: dict[str, dict[str, str]] = {
 }
 OFFER_LABEL = {"diwali": "Diwali", "wedding_season": "Wedding season", "new_year": "New Year"}
 OFFER_LABEL_PLAIN = "New arrivals"
+# which of our own offer messages says what an idea is about, with the word that stands in it until the owner changes it (21 Dec 2026: every idea used "new collection" or "our festive collection is ready", nonsense for a property
+# dealer or a gym). By the idea's id, the same in every business type; the draft shows the words and the owner approves them.
+OFFER_MESSAGE: dict[str, tuple[str, str]] = {
+    "new_listing_alert": ("new_listing_alert", "New property"), "open_house_invite": ("event_invite", "open house"), "event_invite": ("event_invite", "open house"), "new_batch_starting": ("new_batch_announcement", "classes"),
+    "new_batch_or_class": ("new_batch_announcement", "classes"), "admissions_open_message": ("admissions_open", "new classes"), "festival_collection": ("festival_offer", "Diwali"), "wedding_season_reminder": ("new_collection_offer", "Wedding collection"),
+}
+
+
+def offer_message(template: packdata.JobTemplate | None) -> tuple[str, str]:
+    """(our message, its short word). An idea with a season and no message of its own is a plain greeting: "our festive collection" is said only by a business type that has one."""
+    if template is None:
+        return "new_collection_offer", OFFER_LABEL_PLAIN
+    if template.id in OFFER_MESSAGE:
+        return OFFER_MESSAGE[template.id]
+    if template.season != "none":
+        return "festival_greeting", OFFER_LABEL[template.season]
+    return "new_collection_offer", OFFER_LABEL_PLAIN
 
 
 class PlanStore:
@@ -261,6 +278,7 @@ def build(env: catalogue.Env, jobs: Any, card: Card, *, item: str | None) -> dic
     who = who_of(env, jobs.plans, kind)
     out: dict[str, Any] = {
         "plan_id": str(card.id), "expires_in_minutes": 30,
+        "kind": kind,   # which team member the card is for (21 Dec 2026; null for an unclear sentence)
         "title": (packdata.text_in(card.template.title, card.language) if card.template is not None else TITLES[kind])[:160],
         "who": who,
         "says": says_of(env, card, item),
@@ -278,7 +296,7 @@ def build(env: catalogue.Env, jobs: Any, card: Card, *, item: str | None) -> dic
 
 def unclear() -> dict[str, Any]:
     """The sentence was not understood: a card that says so (200), with nothing kept and nothing to start."""
-    return {"plan_id": f"unclear-{uuid.uuid4()}", "expires_in_minutes": None, "title": "", "who": {"basis": {"code": "none", "params": {}}, "total": 0, "eligible": 0, "excluded": []}, "says": [],
+    return {"plan_id": f"unclear-{uuid.uuid4()}", "kind": None, "expires_in_minutes": None, "title": "", "who": {"basis": {"code": "none", "params": {}}, "total": 0, "eligible": 0, "excluded": []}, "says": [],
             "when": {"start": "today", "from": "10:00", "to": "21:00", "days": [], "pace_per_hour": 0}, "finds_out": [], "cost": {"minutes": 0, "minutes_included": 0, "minutes_used": 0, "rupees": None},
             "primary": "start", "alternatives": [], "blockers": [{"code": "unclear_who"}]}
 
@@ -352,12 +370,13 @@ def _start_search(env: catalogue.Env, card: Card) -> uuid.UUID:
 
 
 def _offer_label(card: Card) -> str:
+    """The short word of the message: the idea's own sample item where it fits ("Silk sarees"), else the message's own word."""
     from app.whatsapp.first_templates import offer_label_problem
 
-    template = card.template
-    item = " ".join((template.sample_item.get("en") or "").split()) if template is not None else ""
-    label = OFFER_LABEL.get(template.season if template is not None else "none") or (item[:1].upper() + item[1:] if item else "")
-    return label if label and offer_label_problem(label) is None else OFFER_LABEL_PLAIN
+    name, word = offer_message(card.template)
+    item = " ".join((card.template.sample_item.get("en") or "").split()) if card.template is not None else ""
+    label = item[:1].upper() + item[1:] if item and name == "new_collection_offer" and word == OFFER_LABEL_PLAIN else word
+    return label if offer_label_problem(label) is None else word
 
 
 def offer_words(env: catalogue.Env, card: Card) -> dict[str, str]:
@@ -365,7 +384,7 @@ def offer_words(env: catalogue.Env, card: Card) -> dict[str, str]:
     from app.whatsapp import first_templates
 
     main = str(_safe("language", lambda: catalogue._assistant(env).settings.main_language, "en"))
-    name = "festival_offer" if card.template is not None and card.template.season != "none" else "new_collection_offer"
+    name = offer_message(card.template)[0]
     ready = {d["language"]: d for d in first_templates.drafts() if d["name"] == name}
     language = main if main in ready else "en"
     return {"name": name, "language": language, "label": _offer_label(card), "text": ready[language]["body"].replace("{{1}}", "{{name}}").replace("{{2}}", "{{business}}").replace("{{3}}", "{{label}}")}
