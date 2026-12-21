@@ -54,7 +54,7 @@ describe("times and the effect line", () => {
     expect(inside.steps.map((x) => fmtMinutes(x.at))).toEqual(["8:15 pm", "8:15 pm", "8:20 pm"]);
   });
   it("followups and visits have their own three steps; a job without inputs, and jobs with no such line, have none", () => {
-    expect(effectOf("followups", { from_hour: "10:00" }, { who: "Padma", event_at: "16:00" })!.steps.map((x) => x.code)).toEqual(["asked", "followup", "call"]);
+    expect(effectOf("followups", { from_hour: "10:00" }, { who: "Padma", event_at: "16:00" })!.steps.map((x) => x.code)).toEqual(["asked", "followup"]); // no call: it only prepares a message
     expect(effectOf("store_visits", { remind_before: "hours_3", from_hour: "10:00" }, { who: "L", booked_at: "11:00", event_at: "16:00" })!.steps.map((x) => fmtMinutes(x.at))).toEqual(["11 am", "1 pm", "4 pm"]);
     expect(effectOf("speed_to_lead", {}, null)).toBeNull();
     expect(effectOf("researcher", {}, { who: "x" })).toBeNull();

@@ -5,17 +5,18 @@ import * as React from "react";
 import { makeCardsPost, type CardsPost } from "../lead-desk/cards-post";
 import { ConsentTick } from "../lead-desk/ConsentTick";
 import { CopyBox } from "../lead-desk/CopyBox";
-import type { Done, SourceError, TestResult, WebsiteSnippet } from "@/lib/sources/types";
+import type { Done, SourceError, TestResult, WebsiteForm } from "@/lib/sources/types";
 
 import { btnMain, btnQuiet } from "../ui";
 import { makeT, type Words } from "../words";
+import { FormShare } from "./FormShare";
 import { Result, Step, Steps, TechLine } from "./steps";
 
-/** Website form, two steps: put the snippet on the site (the address is made once, with the consent tick where JOBS is on), then Test it (one marked test lead). Calls only this app's own cards route. */
+/** Website form, two steps: put the snippet on the site (the address is made once, with the consent tick where JOBS is on), then Test it (one marked test lead). Under them, once it is connected: the form's own page as a link and a QR code to print. Calls only this app's own cards route. */
 export function FormSteps({ words, endpoint, connected, consentTick, post: given }: { words?: Words; endpoint: string; connected: boolean; consentTick: boolean; post?: CardsPost }) {
   const t = makeT(words);
   const post = React.useMemo(() => given ?? makeCardsPost(endpoint), [given, endpoint]);
-  const [site, setSite] = React.useState<WebsiteSnippet | null>(null);
+  const [site, setSite] = React.useState<WebsiteForm | null>(null);
   const [step, setStep] = React.useState<1 | 2>(1);
   const [agreed, setAgreed] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
@@ -26,7 +27,7 @@ export function FormSteps({ words, endpoint, connected, consentTick, post: given
     if (!connected) return;
     let live = true;
     void (async () => {
-      const r = (await post({ op: "website" })) as Done<WebsiteSnippet>;
+      const r = (await post({ op: "website" })) as Done<WebsiteForm>;
       if (!live) return;
       if (r.ok) setSite(r.data);
       else setError(r.error);
@@ -43,7 +44,7 @@ export function FormSteps({ words, endpoint, connected, consentTick, post: given
       setError(c.error);
       return setBusy(false);
     }
-    const r = (await post({ op: "website" })) as Done<WebsiteSnippet>;
+    const r = (await post({ op: "website" })) as Done<WebsiteForm>;
     if (r.ok) setSite(r.data);
     else setError(r.error);
     setBusy(false);
@@ -95,6 +96,7 @@ export function FormSteps({ words, endpoint, connected, consentTick, post: given
           </div>
         </Step>
       </Steps>
+      {site ? <FormShare words={words} site={site} /> : null}
       <TechLine words={words} text={t("cx.form.adv")} />
     </>
   );

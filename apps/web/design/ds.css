@@ -835,6 +835,17 @@
   body:has([data-part="invoice-sheet"]) [data-part="invoice-sheet"] { position: absolute; left: 0; top: 0; width: 100%; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 
+/* The website form's QR code (Connect > Website form): print only the sheet (components/v2/app/connect/FormShare.tsx), nothing of the app, on one page.
+   In the FIRST layer on purpose: the utilities are `important` inside a layer, which beats an unlayered `!important` (a part with `flex` would be printed); among layers the earlier one wins. */
+@layer theme {
+  @media print {
+    body:has([data-part="form-qr-sheet"]) > :not(:has([data-part="form-qr-sheet"])),
+    [data-ui="v2"]:has(> [data-part="form-qr-sheet"]) > :not([data-part="form-qr-sheet"]) { display: none !important; }
+    [data-ui="v2"]:has(> [data-part="form-qr-sheet"]) { display: contents !important; }
+    [data-ui="v2"] > [data-part="form-qr-sheet"] svg { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+}
+
 /* The pre-login screens (login, sign-up, forgot and reset password, verify, setup) use the app's page: the same very light cool tint with a faint glow toward the corners, the form in a white card (owner, 27 Nov 2026). Light only; dark keeps its own background. */
 [data-ui="v2"] [data-screen="auth"] {
   background-color: #eef2fa;

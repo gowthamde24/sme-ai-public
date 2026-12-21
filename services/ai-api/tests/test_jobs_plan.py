@@ -170,12 +170,12 @@ def error(r: Any) -> dict[str, Any]:
 def test_every_kind_has_a_card_in_the_webs_words_and_a_card_changes_nothing(kind: str) -> None:
     w = W()
     p = w.card(kind)
-    assert set(p) - {"search"} == {"plan_id", "expires_in_minutes", "title", "who", "says", "when", "finds_out", "cost", "primary", "alternatives", "blockers"}
+    assert set(p) - {"search"} == {"plan_id", "kind", "expires_in_minutes", "title", "who", "says", "when", "finds_out", "cost", "primary", "alternatives", "blockers"}
     assert p["who"]["basis"]["code"] in words("PLAN_BASES") and p["when"]["start"] in words("WHEN_STARTS") and set(p["when"]["days"]) <= words("DAY_CODES")
     assert {e["code"] for e in p["who"]["excluded"]} <= words("EXCLUDED_CODES")
     assert p["who"]["total"] == p["who"]["eligible"] + sum(e["count"] for e in p["who"]["excluded"])   # everybody is counted once
     assert re.fullmatch(r"\d\d:\d\d", p["when"]["from"]) and re.fullmatch(r"\d\d:\d\d", p["when"]["to"])
-    assert p["primary"] == "start" and p["alternatives"] == [] and p["blockers"] == [] and 1 <= len(p["title"]) <= 160 and p["expires_in_minutes"] == 30
+    assert p["kind"] in plans.BASIS and p["primary"] == "start" and p["alternatives"] == [] and p["blockers"] == [] and 1 <= len(p["title"]) <= 160 and p["expires_in_minutes"] == 30
     assert all(isinstance(p["cost"][k], int) for k in ("minutes", "minutes_included", "minutes_used")) and p["cost"]["rupees"] is None
     assert (p["search"]["area"], p["search"]["results"], p["search"]["fit_bar"], p["cost"]["searches"]) == ("Vijayawada", 10, 70, {"left": 2, "per_month": 3}) if kind == "researcher" else "search" not in p
     assert w.touched() == [], "a plan starts nothing and writes nothing but its own card"

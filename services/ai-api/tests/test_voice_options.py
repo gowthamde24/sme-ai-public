@@ -198,7 +198,7 @@ def test_the_preview_is_one_audio_file_of_a_short_call_with_every_option_applied
         assert w.getnchannels() == 1 and w.getframerate() == 24000 and w.getnframes() > 4 * 2400, "four lines and the pauses between them, in one file"
     assert body["audio"]["mime"] == "audio/wav" and body["audio"]["seconds"] > 0.4 and body["chars"] == sum(len(x["text"]) for x in body["script"] if x["spoken"])
     assert len(log) == 4 and all(e["pace"] == 1.1 and e["style"].get("volume") == 1.2 for e in log), "EVERY line is spoken with ALL the options, not one sound"
-    assert "మేడం" in log[1]["text"] and "మేడం" in log[3]["text"], "the address word reaches the voice (the call's guard lets it through for a preview of it)"
+    assert "మేడం" in log[1]["text"] and "మేడం" not in log[3]["text"], "the address word reaches the voice (the call's guard lets it through for a preview of it)"
 
 
 def test_the_same_combination_again_is_free_and_every_change_is_a_new_render() -> None:

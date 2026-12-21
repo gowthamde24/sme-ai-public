@@ -91,8 +91,9 @@ HONEST_TE = {   # "are you a robot / a person?": honest, and no promise in it (t
 }
 HONEST_EN = {"respectful": "Yes, I am an AI assistant.", "friendly": "Yes, I'm an AI assistant.", "casual": "Yes, I'm an AI assistant, not a person."}
 CHECK_IN_TE = {"respectful": "హలో, ఉన్నారా అండి?", "friendly": "హలో, ఉన్నారా?", "casual": "హలో, ఉన్నావా?"}
-BYE_TE = {"respectful": "సరే, thank you, bye!", "friendly": "సరే, thank you, bye!", "casual": "సరే, thanks, bye bye!"}
-BYE_EN = {"respectful": "Okay, thank you, bye!", "friendly": "Okay, thanks, bye!", "casual": "Okay, cool, bye!"}
+# (owner, 21 Dec 2026: a calm thank-you, no "bye", never sir or madam, no "!"; the casual and quick tones never use అండి)
+BYE_TE = {"respectful": "సరే అండి, thank you.", "friendly": "సరే అండి, thank you.", "casual": "సరే, thank you."}
+BYE_EN = {"respectful": "Okay, thank you.", "friendly": "Okay, thank you.", "casual": "Okay, thanks."}
 INTERRUPTED_TE = {"respectful": "చెప్పండి అండీ", "friendly": "చెప్పండి అండీ", "casual": "ఆ, చెప్పు"}
 ACKS_TE = {"respectful": "సరే / అలాగా / అవునా / అవును అండి", "friendly": "సరే / అలాగా / అవునా", "casual": "ఓహో / సరే / అవునా"}
 CANT_TE = {   # the true line said instead of any promise (promises.py), and a model example of "I can't arrange that"
@@ -112,12 +113,12 @@ ONLY_PARENTS_2_TE = {   # the SECOND refusal, in other words (12 Nov 2026: the f
     "friendly": "సారీ, ఇది parents కే చెప్పగలం.",
     "casual": "సారీ, ఇది parents కే చెప్తాం.",
 }
-REFUSED_CLOSE_TE = {"respectful": "సరే అండి, థాంక్స్ అండి, బై!", "friendly": "సరే, థాంక్స్ అండి, బై!", "casual": "సరే, థాంక్స్, బై!"}   # the close after the second refusal: no "anything else", nothing to answer
+REFUSED_CLOSE_TE = {"respectful": "సరే అండి, thank you.", "friendly": "సరే అండి, thank you.", "casual": "సరే, thank you."}   # the close after the second refusal: no "anything else", nothing to answer
 ONLY_PARENTS_EN = "I can only discuss this with the right person."
 ONLY_PARENTS_2_EN = "I'm sorry, I can't share this with anyone else."
-REFUSED_CLOSE_EN = "Okay, thank you, bye!"
+REFUSED_CLOSE_EN = "Okay, thank you."
 REFUSAL_LIMIT = 2   # a person who may not hear the subject is refused at most twice, in different words; then the short close and the hang-up
-CLOSE_TE = {"respectful": "సరే అండి, ఇంకేమైనా ఉంటే చెప్పండి.", "friendly": "సరే, ఇంకేమైనా ఉంటే చెప్పండి.", "casual": "సరే, ఇంకేమైనా ఉంటే చెప్పు."}   # the short closing line BEFORE the goodbye
+CLOSE_TE = {"respectful": "సరే, ఇంకేమైనా ఉంటే చెప్పండి.", "friendly": "సరే, ఇంకేమైనా ఉంటే చెప్పండి.", "casual": "సరే, ఇంకేమైనా ఉంటే చెప్పు."}   # the short closing line BEFORE the goodbye (respectful too without అండి: "చెప్పండి" is already polite, and the closing line that follows says "సరే అండి")
 AS_THE_SCHOOL_TE = {
     "respectful": "నా దగ్గర ఈ marks మాత్రమే ఉన్నాయి అండి; class teacher ఎక్కువ చెప్పగలరు.",
     "friendly": "నా దగ్గర ఈ marks మాత్రమే ఉన్నాయి; class teacher ఎక్కువ చెప్పగలరు.",
@@ -138,7 +139,7 @@ RULES = {
     "casual": (
         "TONE: casual, like talking to a close friend, warm and kind. Address the person with the informal 'నువ్వు / నీకు / నీ' and the informal verb endings (చూశావా, మాట్లాడతావా, చెప్పు, అడుగు). "
         "NEVER 'అండీ' or 'అండి', NEVER 'గారు', never a gendered word of address, NEVER 'మీరు / మీకు / మీ'. Do not use 'రా' or 'రే' (you do not know the person's gender). Never rude, no slang insults. "
-        "Everyday English words stay English (stock, price, OK, thanks, bye)."
+        "Everyday English words stay English (stock, price, OK, thanks)."
     ),
 }
 RULES_EN = {
@@ -152,15 +153,15 @@ OPENERS_EN[QUICK] = "Hi, AI assistant of {business}. A quick minute?"
 HONEST_TE[QUICK] = "అవును, AI assistant ని."
 HONEST_EN[QUICK] = "Yes, an AI assistant."
 CHECK_IN_TE[QUICK] = "హలో?"
-BYE_TE[QUICK] = "సరే, bye!"
-BYE_EN[QUICK] = "Okay, bye!"
+BYE_TE[QUICK] = "సరే, thank you."
+BYE_EN[QUICK] = "Okay, thank you."
 INTERRUPTED_TE[QUICK] = "చెప్పండి అండీ"
 ACKS_TE[QUICK] = "సరే / ఆ"
 CANT_TE[QUICK] = CANT_TE["friendly"]
 QUESTION_TE[QUICK] = "ఈ నెల stock చూశారా?"
 ONLY_PARENTS_TE[QUICK] = ONLY_PARENTS_TE["friendly"]
 ONLY_PARENTS_2_TE[QUICK] = ONLY_PARENTS_2_TE["friendly"]
-REFUSED_CLOSE_TE[QUICK] = "సరే, థాంక్స్, బై!"
+REFUSED_CLOSE_TE[QUICK] = "సరే, thank you."
 CLOSE_TE[QUICK] = "సరే, ఇంకేమైనా?"
 AS_THE_SCHOOL_TE[QUICK] = AS_THE_SCHOOL_TE["friendly"]
 ACK_LINE_TE[QUICK] = "సరే."

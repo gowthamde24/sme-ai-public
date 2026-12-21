@@ -31,3 +31,5 @@ Start also keeps the questions the card showed (`finds_out`) on the job. A job h
 `enquired_calls`: people with a written request of their own in the last **7 days** (the calling gate's own proof; imports and typed-in people are not counted). `consented_messages`: said yes to WhatsApp. `said_yes_offer`: said yes to offers. Each person is counted once, under the first reason that keeps them out: `stopped`, `no_phone`, `prospect`, `no_consent`, `already_contacted_recently`. The gate checks everything again at the moment of each call or message.
 
 A test call goes only to the phone in the caller's own profile and through the same gate as "Place a test call". On a live line the gate refuses it (no written request), so production answers `test_not_available`.
+
+**21 Dec 2026:** the `Plan` carries `kind` (which team member the card is for; null for an unclear sentence). Every offer idea has a message of its own (`plans.OFFER_MESSAGE`): a listing, a batch, admissions, an event, a festival greeting; "our festive collection" is said only where the idea is a collection. `followups` never sends: it prepares drafts, a person approves, sends and marks them.

@@ -32,7 +32,9 @@ export function TaskPlanCard({ task, words, lang, actions, powers, onTask, every
   });
   if (!plan) return null;
   const editable = task.status === "planned" && powers.plan;
-  const sample = (everyone && everyone.length > 0 ? everyone.slice(0, 5).map((c) => ({ id: c.contact_id, name: c.name })) : plan.contacts_sample.map((s) => ({ id: s.contact_id, name: s.name ?? "" }))).filter((s) => s.name !== "");
+  // only people who will be reached have a tick: somebody the plan leaves out is named under "left out" with the reason, never here (21 Dec 2026: "2 people" stood over five ticked names)
+  const reached = (everyone ?? []).filter((c) => c.status !== "skipped");
+  const sample = (reached.length > 0 ? reached.slice(0, 5).map((c) => ({ id: c.contact_id, name: c.name })) : plan.contacts_sample.slice(0, plan.contacts_total).map((s) => ({ id: s.contact_id, name: s.name ?? "" }))).filter((s) => s.name !== "");
   const exclude = (id: string, excluded: boolean) => {
     if (!editable) return;
     setLeft((was) => {
@@ -80,9 +82,10 @@ export function TaskPlanCard({ task, words, lang, actions, powers, onTask, every
   };
   const includedCount = plan.contacts_total - left.size;
   const unmatched = plan.unmatched.length > 0 ? t("tk.unmatched", { n: plan.unmatched.length, last: plan.unmatched.slice(0, 5).map((u) => `…${u.phone_last4}`).join(", ") }) : null;
-  const notes = [...plan.notes.map((n) => noteText(n, t)), ...(unmatched ? [unmatched] : [])];
+  // the reasons are listed one by one above: the general sentence about them would only contradict it
+  const notes = [...plan.notes.map((n) => noteText(n, t)).filter((n) => !(plan.skipped?.length && n === t("tk.note.skipped"))), ...(unmatched ? [unmatched] : [])];
   const template = task.template === "custom" ? null : t(`tk.t.${task.template}`);
-  const rows = task.status === "planned" ? (everyone ?? []) : [];
+  const rows = task.status === "planned" ? reached : [];
   return (
     <>
       <PlanCard

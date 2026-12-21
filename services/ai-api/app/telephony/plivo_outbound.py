@@ -38,12 +38,12 @@ log = logging.getLogger("app.telephony.plivo_outbound")
 PROVIDER = "plivo"
 ALL_DAYS = (1, 2, 3, 4, 5, 6, 7)
 TEST_PURPOSE = "visit_reminder"   # a transactional purpose: the test call is not a sales call
-TEST_GOAL = ("This is a TEST call placed by the owner of the business to check the phone line and the voice. Greet them, ask whether the voice is clear, answer briefly if they say something, and say a short goodbye "
+TEST_GOAL = ("This is a TEST call placed by the owner of the business to check the phone line and the voice. Greet them, ask whether the voice is clear, answer briefly if they say something, and say one short closing thank-you "
              "when they are done. Do not offer anything, do not ask for anything.")
 TEST_OPENING = {"en": "Hello, this is {assistant}, the AI assistant of {business}. This is a test call to check the phone line. Can you hear me clearly?"}
 TEST_OPENING_PLAIN = {"en": "Hello, this is {assistant} from {business}. This is a test call to check the phone line. Can you hear me clearly?"}
 GOAL_FRAME = ("This call was set up by the owner of the business to a person the owner named, as a rehearsal of a real call. The goal, in the owner's own words: {goal} "
-              "You cannot send, book, note, pass on or arrange anything on this call, nobody will call the person afterwards and no number or detail is shared with anyone; never promise otherwise. Never state a price. Say a short goodbye when you are done.")
+              "You cannot send, book, note, pass on or arrange anything on this call, nobody will call the person afterwards and no number or detail is shared with anyone; never promise otherwise. Never state a price. Say one short closing thank-you when you are done.")
 MAX_GOAL = 400
 
 

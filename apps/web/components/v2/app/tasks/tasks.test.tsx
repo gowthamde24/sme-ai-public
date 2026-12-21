@@ -12,6 +12,8 @@ import { TaskComposer } from "./TaskComposer";
 import { TaskDetail } from "./TaskDetail";
 import { TaskList } from "./TaskList";
 import { TaskLive } from "./TaskLive";
+import type { TaskContactOut } from "@/lib/tasks/types";
+
 import { TaskReport } from "./TaskReport";
 import { noteText } from "./task-format";
 import { makeT } from "../words";
@@ -281,6 +283,23 @@ describe("the task page", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Approve all/ }));
     await waitFor(() => expect(document.querySelector('[data-part="plan-blocked"]')).toHaveTextContent("We have paused outgoing calls for now"));
     expect(screen.queryByRole("button", { name: /^Approve all/ })).toBeNull();
+  });
+  it("a task that was closed because nobody can be called says why, and draws no empty report (21 Dec 2026)", () => {
+    const a = actions();
+    draw(task({ status: "cancelled", question: "I can't ring a group yet. Nothing was dialled or sent.", plan: null, estimate: null, cap_paise: null, plan_sha256: null, progress: { ...progressAt(0), total: 0, waiting: 0 } }), a);
+    expect(document.querySelector('[data-part="task-closed"]')).toHaveTextContent(/^This could not start\s*I can't ring a group yet\. Nothing was dialled or sent\.$/);
+    expect(document.querySelector('[data-part="plan-folded"]')).toBeNull();
+    expect(a.report).not.toHaveBeenCalled();
+  });
+  it("only people who will be reached have a tick; the ones left out are never among them, and no general sentence contradicts the reasons (21 Dec 2026)", () => {
+    const person = (n: number, name: string, status: string) => ({ id: `55555555-5555-4555-8555-55555555555${n}`, contact_id: `44444444-4444-4444-8444-44444444444${n}`, name, phone_last4: "1234", status, skip_reason: status === "skipped" ? "no_consent" : null, outcome: null, outcome_category: null, captured: null, simulated: true });
+    const everyone = [person(1, "Asha", "skipped"), person(2, "Ravi", "waiting"), person(3, "Meena", "skipped"), person(4, "Lakshmi", "waiting")] as unknown as TaskContactOut[];
+    draw(task({ plan: { ...PLAN, contacts_total: 2, contacts_sample: [], notes: ["Some people are skipped (stopped, erased, no phone, no consent)."], consent: { callable: 2, skipped: 2, reason_counts: { no_consent: 2 } } } }), actions(), OWNER, { everyone });
+    const ticks = [...document.querySelectorAll('[data-part="who"] input[type="checkbox"]')].map((x) => x.closest("label")?.textContent ?? "");
+    expect(ticks.join(" ")).toMatch(/Ravi.*Lakshmi/);
+    expect(ticks.join(" ")).not.toMatch(/Asha|Meena/);
+    expect(screen.getByText("Left out already: did not agree to calls yet (2)")).toBeInTheDocument();
+    expect(screen.queryByText(/they asked to stop, or their record was erased/)).toBeNull();
   });
   it("a stale plan is re-read so the person looks again", async () => {
     const a = actions({ approve: vi.fn(() => Promise.resolve({ ok: false as const, error: "changed" as const })) });

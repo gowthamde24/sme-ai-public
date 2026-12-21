@@ -206,10 +206,10 @@ def test_words_that_only_look_like_bye_do_not(said: str) -> None:
 
 
 @pytest.mark.parametrize("lang", ["te", "hi", "kn", "ta", "ml", "mr", "en"])
-def test_the_closing_words_are_a_natural_bye_never_a_literal_one(lang: str) -> None:
+def test_the_closing_words_are_a_natural_thank_you_never_a_literal_goodbye(lang: str) -> None:
     for line in (persona.CALL_BYE[lang], persona.CALL_BYE_QUIET[lang]):
-        assert "bye" in line.casefold() and "మంచిరోజు" not in line and "शुभ" not in line
-    assert persona.CALL_BYE["te"] == "సరే అండీ, bye!" and persona.CALL_CHECK_IN["te"] == "హలో, ఉన్నారా?"
+        assert line.endswith("thank you.") and "bye" not in line.casefold() and "మంచిరోజు" not in line and "शुभ" not in line
+    assert persona.CALL_BYE["te"] == "సరే అండి, thank you." and persona.CALL_CHECK_IN["te"] == "హలో, ఉన్నారా?"
     assert CallVoiceSession.PHONE_SILENCE_S == (4.0, 8.0), "about 4 s quiet: one check; about 8 s in all: bye and hang up"
 
 

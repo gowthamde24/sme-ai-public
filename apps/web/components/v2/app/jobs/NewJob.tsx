@@ -87,10 +87,10 @@ export function NewJob({ words, base, actions, suggestions, heading, initialPlan
       setCard((c) => ({ ...c, starting: false, error: r.error }));
       return;
     }
-    // `409 approval_needed`: nothing is wrong, the Owner's OK comes first (it is in Needs you on Today)
+    // `409 approval_needed`: nothing is wrong, the Owner's OK comes first (the box links to the page where it is given)
     if ("approval" in r.data) {
-      const waiting = r.data.approval.kind;
-      setCard((c) => ({ ...c, starting: false, waiting }));
+      const { kind: waiting, href: waitingHref = null } = r.data.approval;
+      setCard((c) => ({ ...c, starting: false, waiting, waitingHref }));
       return;
     }
     setStarted(true);

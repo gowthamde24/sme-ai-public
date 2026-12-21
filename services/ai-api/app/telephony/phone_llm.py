@@ -159,16 +159,17 @@ class PhoneLlm:
             self.invited = self.awaiting_more = True
             self._event("invited")
             return
-        if not may_close and invitation.dropped and mark not in said and not GOODBYE_AT_END.search(said) and len(said.split()) <= 3:
+        if not may_close and invitation.dropped and mark not in said and not GOODBYE_AT_END.search(said) and not closing.ends_on_thanks(said) and len(said.split()) <= 3:
             # a second "anything else?" and nothing else worth saying, after a turn that does not close: the call goes on; the quiet that follows gives the one short goodbye
             self.invited = self.awaiting_more = True
             self._event("invited")
             return
-        if may_close and invitation.dropped and mark not in said and not GOODBYE_AT_END.search(said) and len(said.split()) <= 3:
+        if may_close and invitation.dropped and mark not in said and not GOODBYE_AT_END.search(said) and not closing.ends_on_thanks(said) and len(said.split()) <= 3:
             # a second "anything else?" and nothing else worth saying: the call is over
             self._event("end")
             yield (" " if said and not said[-1].isspace() else "") + persona.CALL_BYE.get(language, persona.CALL_BYE["en"])
             return
-        if said and GOODBYE_AT_END.search(said) and mark not in said:
-            # the model said goodbye in its own words and forgot the end mark (owner, 11 Nov 2026: it said bye, the silence check fired and it said bye again): a goodbye is the end of the call
+        if said and mark not in said and (GOODBYE_AT_END.search(said) or (closing.clearly_closed(last, asked_more=asked_more) and closing.ends_on_thanks(said))):
+            # the model said goodbye in its own words and forgot the end mark (owner, 11 Nov 2026: it said bye, the silence check fired and it said bye again): a goodbye is the end of the call. Our closing line is a thank-you now
+            # (21 Dec 2026), and people thank each other in the middle of a call too: it counts only when the caller had clearly closed.
             self._event("end")
