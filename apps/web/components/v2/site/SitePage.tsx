@@ -34,7 +34,7 @@ export function SitePage({ lang, target, actions, launched = false }: { /** the 
     body = pack ? <PackPage pack={pack} t={t} lang={lang} signup={start} actions={{ quoteChat: actions.quoteChat, chatAvailable: actions.chatAvailable, waitlist: actions.waitlist }} /> : null;
   } else if (target.kind === "article") body = <HelpArticlePage t={t} p={p} lang={lang} slug={target.slug} />;
   else if (target.page === "pricing") body = <PricingPublic t={t} p={p} lang={lang} launched={launched} />;
-  else if (target.page === "how-it-works") body = <HowPage t={t} lang={lang} />;
+  else if (target.page === "how-it-works") body = <HowPage t={t} lang={lang} launched={launched} />;
   else if (target.page === "security") body = <SecurityPage t={t} lang={lang} />;
   else if (target.page === "contact") body = <ContactPage t={t} lang={lang} chatAvailable={actions.chatAvailable} action={actions.contactChat} waitlist={start ? undefined : actions.waitlist} />;
   else if (target.page === "status") body = <StatusPublic p={p} health={actions.health} />;
