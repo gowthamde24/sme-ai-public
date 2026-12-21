@@ -201,6 +201,7 @@ from app.integrations.routes_import import router as spreadsheet_import_router
 from app.integrations.routes_policy import router as policy_router
 from app.jobs.describe_routes import router as jobs_describe_router
 from app.jobs.detail_routes import router as job_detail_router
+from app.jobs.plan_routes import router as job_plan_router
 from app.jobs.routes import ops_router as job_samples_ops_router
 from app.jobs.routes import router as jobs_router
 from app.jobs.routes import samples_router as job_samples_router
@@ -2279,6 +2280,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(developer_v1_router)
     app.include_router(jobs_router)
     app.include_router(jobs_describe_router)
+    app.include_router(job_plan_router)
     app.include_router(do_not_call_router)
     app.include_router(job_faq_router)
     app.include_router(sell_router)

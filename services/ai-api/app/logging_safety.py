@@ -197,6 +197,8 @@ ROUTE_WORDS = frozenset(
         "call-settings",
         # job DM: outcomes of calls and follow-ups
         "outcomes", "totals", "correct", "ai-assistant", "preview", "test-call",
+        # "New team member" (21 Dec 2026): the plan card's test message, the suggested jobs
+        "test-message", "suggestions",
         # job DQ part 4 (DPDP): consent, profile, the public grievance and waitlist doors
         "consents", "marketing", "privacy", "notice", "subprocessors", "grievance", "public",
         "waitlist", "speaking-style", "lead-templates", "lead-playbook", "knowledge",
