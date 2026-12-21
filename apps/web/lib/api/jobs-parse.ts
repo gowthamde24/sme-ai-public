@@ -192,7 +192,8 @@ export function parseJobDetail(json: unknown): JobDetail {
       const failure = x.failure === null || x.failure === undefined ? null : rec(x.failure, "failure");
       return failure ? { code: word(failure.code, "failure.code"), params: params(failure.params), items: list(failure.items ?? [], "failure.items", 50).map(item) } : null;
     }),
-    test: part("test", null as JobDetail["test"], () => (x.test_channel === null || x.test_channel === undefined ? null : oneOf(x.test_channel, TEST_CHANNELS, "test_channel"))),
+    // "Try it" only where a test can really be placed: the API has no test route for a team member that exists (21 Dec 2026), so without `test_available: true` no card is drawn
+    test: part("test", null as JobDetail["test"], () => (x.test_available !== true || x.test_channel === null || x.test_channel === undefined ? null : oneOf(x.test_channel, TEST_CHANNELS, "test_channel"))),
     cost: part("cost", { minutesUsed: 0, minutesIncluded: null, rupees: null } as JobDetail["cost"], () => parseJobCost(x.cost)),
     who: part("who", null as JobDetail["who"], () => parseWho(x.speaks, x.numbers)),
     message: part("message", null as JobDetail["message"], () => parseJobMessage(x.message)),
@@ -303,6 +304,7 @@ export function parsePlan(json: unknown): JobPlan {
   return {
     planId: word(x.plan_id, "plan_id", 80),
     ...((JOB_KINDS as readonly unknown[]).includes(x.kind) ? { kind: x.kind as JobKind } : {}),
+    testAvailable: x.test_available === true,
     title: str(x.title ?? "", "title", 160),
     who: {
       basis: { code: oneOf<PlanBasisCode>(basis.code, PLAN_BASES, "who.basis.code"), params: params(basis.params) },

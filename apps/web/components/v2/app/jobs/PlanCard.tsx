@@ -125,12 +125,14 @@ export function PlanCard({ plan, words, base, state, onStart, onSwap, onChange, 
                 <Mic aria-hidden="true" className="size-[18px]" />
                 {t("jobs.new.change")}
               </button>
-              <button type="button" data-action="test" onClick={onTest} disabled={busy || state.quiet} className={secondary}>
-                <Chan aria-hidden="true" className="size-[18px]" />
-                {t(channel === "call" ? "jobs.new.test.call" : "jobs.new.test.message")}
-              </button>
+              {plan.testAvailable ? (
+                <button type="button" data-action="test" onClick={onTest} disabled={busy || state.quiet} className={secondary}>
+                  <Chan aria-hidden="true" className="size-[18px]" />
+                  {t(channel === "call" ? "jobs.new.test.call" : "jobs.new.test.message")}
+                </button>
+              ) : null}
             </div>
-            {channel === "call" && !state.quiet && plan.cost.rupees === null ? (
+            {plan.testAvailable && channel === "call" && !state.quiet && plan.cost.rupees === null ? (
               <p data-part="test-cost" className="m-0 text-[13px] leading-snug text-muted">
                 {t("jobs.new.test.cost")}
               </p>

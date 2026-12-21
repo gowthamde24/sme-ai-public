@@ -30,6 +30,17 @@ describe("the plan card promises only what the team member does (C1, 21 Dec 2026
     expect(text).toContain("reminds them before the visit. It never writes outside 9 am to 9 pm.");
     expect(text).not.toMatch(/195|Messages: included/);
   });
+  it("a Test button only when the API says that a test can be placed; without the word there is none", () => {
+    const draw = (said: Record<string, unknown>) => render(<PlanCard plan={parsePlan({ ...wire, test_available: undefined, ...said })} words={words} base="/app/tenants/t" state={IDLE} onStart={vi.fn()} onChange={vi.fn()} onSwap={vi.fn()} onTest={vi.fn()} onSearch={vi.fn()} />);
+    draw({ test_available: true });
+    expect(document.querySelector('[data-action="test"]')).not.toBeNull();
+    for (const said of [{}, { test_available: false }, { test_available: "yes" }]) {
+      cleanup();
+      draw(said);
+      expect(document.querySelector('[data-action="test"]')).toBeNull();
+      expect(document.querySelector('[data-action="start"]')).not.toBeNull();
+    }
+  });
   it("an offer, which is really sent, and an API that does not say which one it is, keep the count", () => {
     expect(card("offers")).toMatch(/195 messages/);
     cleanup();
