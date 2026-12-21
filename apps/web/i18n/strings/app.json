@@ -3911,6 +3911,17 @@
    "kn": "reviewed"
   }
  },
+ "today.customer.caller": {
+  "en": "a caller",
+  "te": "ఒక కాలర్",
+  "hi": "एक कॉलर",
+  "kn": "ಒಬ್ಬ ಕಾಲರ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
  "today.customer.new": {
   "en": "New enquiry",
   "te": "కొత్త ఎంక్వైరీ",

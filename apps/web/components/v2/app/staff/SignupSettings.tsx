@@ -1,6 +1,8 @@
 import { formatRupeesShort } from "@/lib/money";
 import { count } from "@/lib/staff/format";
+import { staffSignOutAction } from "@/app/staff/actions";
 import { type SettingKey, type SettingsOutcome, SETTINGS_DONE, SETTINGS_TEXT as T } from "@/lib/staff/launch-settings-words";
+import { SIGN_OUT_AND_IN } from "@/lib/staff/step-up";
 import { MAX, SETTING_KEYS, SETTINGS_WORD, type SignupSettings, formValues } from "@/lib/staff/launch-settings";
 
 import { scFieldLabel } from "./console-forms";
@@ -45,6 +47,11 @@ export function SignupSettingsCard({ settings, owner, action, keep, done }: { se
             </span>
           ) : null}
         </p>
+      ) : null}
+      {done?.outcome === "second_factor" ? (
+        <form action={staffSignOutAction} data-part="step-up-form">
+          <button type="submit" className="sc-btn">{SIGN_OUT_AND_IN}</button>
+        </form>
       ) : null}
       <ul className="sc-rows">
         {SETTING_KEYS.map((k) => (

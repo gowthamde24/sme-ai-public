@@ -9,6 +9,7 @@ import { NOTE_MAX, REASONS, wordsProblem } from "@/lib/staff/reasons";
 import { MONEY, SUP, TEXT } from "@/lib/staff/words";
 
 import { leaveIfSignedOut } from "./outcome";
+import { StepUp } from "./StepUp";
 
 /** The credit-note box, a chunk of its own (13 Dec 2026): loaded on the first press, so the invoices page stays under its JavaScript ceiling. */
 export function Box({ tenantId, number, business, creditablePaise, onClose }: { tenantId: string; number: string; business: string; creditablePaise: number; onClose: () => void }) {
@@ -93,7 +94,7 @@ export function Box({ tenantId, number, business, creditablePaise, onClose }: { 
             {MONEY.refund}
             <input className="sc-input" value={refund} maxLength={62} autoComplete="off" onChange={change(setRefund)} />
           </label>
-          {error ? <p role="alert" className="sc-err">{error}</p> : null}
+          {error ? <p role="alert" className="sc-err">{error}<StepUp text={error} /></p> : null}
           <div className="sc-actions">
             <button type="button" className="sc-btn" onClick={onClose}>{TEXT.reasonCancel}</button>
             <button type="submit" className="sc-btn sc-primary" disabled={pending}>{MONEY.go}</button>

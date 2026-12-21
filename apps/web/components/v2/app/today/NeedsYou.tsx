@@ -559,7 +559,7 @@ function CallCard({ c, ctx }: { c: Extract<NeedsCard, { type: "call" }>; ctx: Ct
   const [open, setOpen] = React.useState(false);
   if (ctx.compact && !open) {
     return (
-      <CompactRow cardKey={c.key} tone="bg-info-bg text-info-text" label={say(words, "today.badge.call.row")} title={say(words, "today.title.call", { customer })} reason={r ? callReason(words, r.reason, ctx.lang) : ""} at={c.at} ctx={ctx} onOpen={() => setOpen(true)}>
+      <CompactRow cardKey={c.key} tone="bg-info-bg text-info-text" label={say(words, "today.badge.call.row")} title={titled(say(words, "today.title.call", { customer }))} reason={r ? callReason(words, r.reason, ctx.lang) : ""} at={c.at} ctx={ctx} onOpen={() => setOpen(true)}>
         {owner ? (
           <>
             <button type="button" onClick={() => void decide(() => actions.approveCall(c.id))} className={rowPrimary} aria-label={say(words, "today.act.callok")}>
@@ -577,7 +577,7 @@ function CallCard({ c, ctx }: { c: Extract<NeedsCard, { type: "call" }>; ctx: Ct
     <article id={`needs-full-${c.key}`} aria-labelledby={`needs-${c.key}`} data-write className={card}>
       <Head tone="bg-info-bg text-info-text" label={say(words, "today.badge.call")} at={c.at} ctx={ctx} onCollapse={ctx.compact ? () => setOpen(false) : undefined} />
       <h3 id={`needs-${c.key}`} className="text-lg font-semibold leading-snug">
-        {say(words, "today.title.call", { customer })}
+        {titled(say(words, "today.title.call", { customer }))}
         {c.city ? <span className="font-normal text-muted"> · {c.city}</span> : null}
       </h3>
       {r ? <p lang="en" className="text-base text-muted [overflow-wrap:anywhere]">{r.reason}</p> : null}
@@ -613,7 +613,7 @@ function PersonCard({ c, ctx }: { c: Extract<NeedsCard, { type: "person" }>; ctx
   const tone = visit ? "bg-amber-bg text-amber-text" : "bg-red-bg text-red-text";
   const when = c.visitAt ? `${dayShort(indiaDayOf(c.visitAt), ctx.lang)}, ${indiaClock(c.visitAt)}` : null;
   const owed = c.followUp ?? null; // a call said somebody would follow up: the server's sentence says why
-  const title = owed ? say(words, "today.title.owed", { customer }) : visit ? (when ? say(words, "today.title.visitcall", { customer, when }) : say(words, "today.title.visitcall.notime", { customer })) : say(words, "today.title.person", { customer });
+  const title = titled(owed ? say(words, "today.title.owed", { customer }) : visit ? (when ? say(words, "today.title.visitcall", { customer, when }) : say(words, "today.title.visitcall.notime", { customer })) : say(words, "today.title.person", { customer }));
   const badge = owed ? "today.badge.owed" : visit ? "today.badge.visit" : "today.badge.person";
   const first = visit ? { href: c.bookHref as string, label: say(words, "today.act.book") } : c.leadHref ? { href: c.leadHref, label: say(words, "today.act.callback") } : owed ? { href: owed.callHref, label: say(words, "today.act.opencall") } : null;
   if (ctx.compact && !open) {
@@ -962,9 +962,13 @@ export function NeedsYou({ words, role, actions, now, lang = "en", compact = tru
   );
 }
 
-/** What a card calls the customer: their name; an internal placeholder ("Enquiry 92e730", an id) is never a name, it reads "New enquiry" (owner, 30 Oct and 4 Nov); none at all reads "a customer". */
+/** A title that starts with "a caller" or "a customer" starts with a capital; a real name is never touched. */
+export const titled = (text: string): string => text.replace(/^a (?=caller\b|customer\b)/, "A ");
+
+/** What a card calls the customer: their name; an internal placeholder ("Enquiry 92e730", an id) is never a name, it reads "New enquiry" (owner, 30 Oct and 4 Nov); none at all reads "a customer". An unnamed caller comes from the database as the English words "A caller": they are said in the reader's language. */
 export function customerName(raw: string | null | undefined, words: Parameters<typeof say>[0]): string {
   const n = (raw ?? "").trim();
   if (n === "") return say(words, "today.customer.unknown");
+  if (n === "A caller") return say(words, "today.customer.caller");
   return looksLikeId(n) ? say(words, "today.customer.new") : n;
 }

@@ -1,3 +1,5 @@
+import { SIGN_IN_AGAIN } from "./step-up";
+
 /**
  * The words of the staff console. English only, on purpose: it is Stack19's own internal screen (owner, 13 Nov 2026), not the shop app, so it has no entries in i18n/strings and no Telugu, Kannada or Hindi. Internal screens MAY name providers and show our costs; the shop
  * app never does. Client-safe: no request API, nothing imported.
@@ -109,7 +111,7 @@ export const SUP = {
   creditFailed: "Could not add the credit. Nothing was added. Try again.",
   creditDone: (credited: string, balance: string) => `Added ${credited}. The balance is now ${balance}.`,
   creditReplayed: "This credit was already added. Nothing more was added.",
-  signInAgain: "Sign in to the console again, then try once more.",
+  signInAgain: SIGN_IN_AGAIN,
   unmask: "Show real names and numbers",
   unmaskTitle: "Why do you need the real names and numbers?",
   unmaskIntro: "This is a second reason. One look, one log entry; nothing is remembered, so every look asks again. The shop owner sees that support looked at their customers' contact details.",
@@ -182,6 +184,7 @@ export const TEXT = {
   signedOutTitle: "Your staff session ended",
   signedOutBody: "A staff session ends after 30 minutes without activity. Sign in again to continue.",
   signedOutButton: "Sign in again",
+  signOut: "Sign out",
   noAccessTitle: "Staff access is required",
   noAccessBody: "This area is for Stack19 staff. If you should have access, ask the owner.",
   twoStepTitle: "Turn on two-step sign-in to use the staff console",

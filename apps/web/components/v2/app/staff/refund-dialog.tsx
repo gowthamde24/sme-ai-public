@@ -5,8 +5,10 @@ import { useEffect, useId, useRef, useState, useTransition } from "react";
 
 import { refundAction } from "@/app/staff/money-actions";
 import { NOTE_MAX, newCreditKey } from "@/lib/staff/reasons";
+import { SIGN_IN_AGAIN } from "@/lib/staff/step-up";
 
 import { leaveIfSignedOut } from "./outcome";
+import { StepUp } from "./StepUp";
 
 /**
  * Refund a top-up (owner, finance; C1's admin-topups-refund.md): the amount that goes back is shown before the press (the unused credits of this top-up, GST included), a reason and words are needed, one key per attempt.
@@ -30,7 +32,7 @@ const FAIL: Record<string, string> = {
   refund_already_done: "This top-up already has a refund (done or with the bank).",
   refund_not_a_topup: "This is not a paid top-up of this business.",
   invalid: "That could not be sent. Close this and open it again.",
-  second_confirm_required: "Sign in to the console again, then try once more.",
+  second_confirm_required: SIGN_IN_AGAIN,
   unavailable: "That did not go through. Nothing changed. Try again in a minute.",
 };
 
@@ -92,7 +94,7 @@ export function RefundDialog({ tenantId, orderId, amountText, invoice, name, onC
               ))}
             </fieldset>
             <label className="sc-field">Say what happened, with the payment reference (always needed)<textarea value={note} maxLength={NOTE_MAX - PREFIX_MAX} disabled={locked} onChange={(e) => { setNote(e.target.value); setError(null); }} /></label>
-            {error ? <p role="alert" className="sc-err">{error}</p> : null}
+            {error ? <p role="alert" className="sc-err">{error}<StepUp text={error} /></p> : null}
             <div className="sc-actions">
               <button type="button" className="sc-btn" onClick={onClose}>{locked ? "Close" : "Cancel"}</button>
               {locked ? null : <button type="submit" className="sc-btn sc-primary sc-danger" disabled={pending}>Refund {amountText}</button>}

@@ -8,6 +8,7 @@ import { NOTE_MAX, REASONS, newCreditKey, parseRupees, wordsProblem } from "@/li
 import { SUP, TEXT } from "@/lib/staff/words";
 
 import { leaveIfSignedOut } from "./outcome";
+import { StepUp } from "./StepUp";
 
 /**
  * Goodwill credit (owner and finance; C1 slice 3): an amount of whole rupees (₹100 to ₹1,000), typed AGAIN to confirm, a reason and words (always, for money), and ONE idempotency key per click. No authenticator code per action (asked at sign-in only, owner
@@ -109,7 +110,7 @@ function CreditDialog({ tenantId, name, onClose }: { tenantId: string; name: str
             {SUP.creditReason}
             <textarea value={note} maxLength={NOTE_MAX} onChange={(e) => { setNote(e.target.value); setError(null); }} />
           </label>
-          {error ? <p role="alert" className="sc-err">{error}</p> : null}
+          {error ? <p role="alert" className="sc-err">{error}<StepUp text={error} /></p> : null}
           <div className="sc-actions">
             <button type="button" className="sc-btn" onClick={onClose}>{TEXT.reasonCancel}</button>
             <button type="submit" className="sc-btn sc-primary" disabled={pending}>{SUP.creditGo}</button>
