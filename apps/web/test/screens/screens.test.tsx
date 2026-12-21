@@ -35,6 +35,7 @@ vi.mock("@/components/v2/app/employees/page/LazyTabs", async () => {
   const [o, v, r, re, a, p, c] = await Promise.all([import("@/components/v2/app/employees/page/OverviewTab"), import("@/components/v2/app/employees/page/VoiceTab"), import("@/components/v2/app/employees/page/RulesTab"), import("@/components/v2/app/employees/page/ResponsibilitiesTab"), import("@/components/v2/app/employees/page/ActivityTab"), import("@/components/v2/app/employees/page/PhoneTab"), import("@/components/v2/app/employees/page/CallsTab")]);
   return { OverviewTab: o.OverviewTab, VoiceTab: v.VoiceTab, RulesTab: r.RulesTab, ResponsibilitiesTab: re.ResponsibilitiesTab, ActivityTab: a.ActivityTab, PhoneTab: p.PhoneTab, CallsTab: c.CallsTab };
 });
+vi.mock("@/components/v2/app/tasks/LazyTaskReport", async () => ({ TaskReport: (await import("@/components/v2/app/tasks/TaskReport")).TaskReport }));
 vi.mock("@/components/v2/app/jobs/LazyJobRow", async () => ({ JobRow: (await import("@/components/v2/app/jobs/JobRow")).JobRow }));
 vi.mock("@/components/v2/app/jobs/detail/LazyJobLists", async () => ({
   ...(await import("@/components/v2/app/jobs/detail/JobLists")),

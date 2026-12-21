@@ -102752,17 +102752,6 @@
    "kn": "reviewed"
   }
  },
- "dst.plan.skipped_list": {
-  "en": "Who to ask first ({n})",
-  "te": "ముందు అడగాల్సిన వాళ్ళు ({n})",
-  "hi": "पहले किनसे पूछना है ({n})",
-  "kn": "ಮೊದಲು ಕೇಳಬೇಕಾದವರು ({n})",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
  "dst.plan.big_call": {
   "en": "Really call {n} people?",
   "te": "నిజంగానే {n} మందికి కాల్ చేయమంటారా?",
@@ -167752,6 +167741,259 @@
   "te": "పేమెంట్ పేజీలో మీ నంబర్ ముందే నింపడానికి. మేము దాన్ని సేవ్ చేయం.",
   "hi": "ताकि पेमेंट पेज पर आपका नंबर पहले से भरा रहे। हम इसे सेव नहीं करते।",
   "kn": "ಪೇಮೆಂಟ್ ಪೇಜ್‌ನಲ್ಲಿ ನಿಮ್ಮ ನಂಬರ್ ಮೊದಲೇ ತುಂಬಲು. ನಾವು ಅದನ್ನು ಸೇವ್ ಮಾಡುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "pc.skip.names": {
+  "en": "See who is left out",
+  "te": "వదిలినవారిని చూడండి",
+  "hi": "कौन छूटे हैं, देखें",
+  "kn": "ಯಾರನ್ನು ಬಿಟ್ಟಿದೆ ನೋಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "pc.skip.erased": {
+  "en": "their details were deleted",
+  "te": "వాళ్ళ వివరాలు తొలగించారు",
+  "hi": "उनकी जानकारी हटा दी गई है",
+  "kn": "ಅವರ ವಿವರ ಅಳಿಸಲಾಗಿದೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "pc.skip.archived": {
+  "en": "moved to the archive",
+  "te": "ఆర్కైవ్‌లో ఉన్నారు",
+  "hi": "आर्काइव में हैं",
+  "kn": "ಆರ್ಕೈವ್‌ನಲ್ಲಿದ್ದಾರೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "pc.skip.suppressed": {
+  "en": "on your do-not-contact list",
+  "te": "మీ డు-నాట్-కాంటాక్ట్ లిస్ట్‌లో ఉన్నారు",
+  "hi": "आपकी डू-नॉट-कॉन्टैक्ट लिस्ट में हैं",
+  "kn": "ನಿಮ್ಮ ಡು-ನಾಟ್-ಕಾಂಟ್ಯಾಕ್ಟ್ ಲಿಸ್ಟ್‌ನಲ್ಲಿದ್ದಾರೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "pc.skip.no_phone": {
+  "en": "no phone number",
+  "te": "ఫోన్ నంబర్ లేదు",
+  "hi": "फ़ोन नंबर नहीं है",
+  "kn": "ಫೋನ್ ನಂಬರ್ ಇಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "pc.skip.opted_out": {
+  "en": "asked not to be contacted",
+  "te": "కాంటాక్ట్ చేయవద్దని చెప్పారు",
+  "hi": "संपर्क न करने को कहा है",
+  "kn": "ಸಂಪರ್ಕಿಸಬೇಡಿ ಎಂದಿದ್ದಾರೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "pc.skip.no_consent": {
+  "en": "did not agree to calls yet",
+  "te": "కాల్స్‌కి ఇంకా అనుమతి ఇవ్వలేదు",
+  "hi": "कॉल के लिए अभी अनुमति नहीं दी",
+  "kn": "ಕಾಲ್‌ಗೆ ಇನ್ನೂ ಒಪ್ಪಿಗೆ ಕೊಟ್ಟಿಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "pc.skip.no_proof_of_request": {
+  "en": "never asked in writing to be called",
+  "te": "కాల్ చేయమని రాసి అడగలేదు",
+  "hi": "कॉल के लिए लिखकर नहीं कहा",
+  "kn": "ಕಾಲ್ ಮಾಡಿ ಎಂದು ಬರೆದು ಕೇಳಿಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "pc.skip.enquiry_too_old": {
+  "en": "asked too long ago",
+  "te": "అడిగి చాలా రోజులైంది",
+  "hi": "पूछे हुए बहुत दिन हो गए",
+  "kn": "ಕೇಳಿ ತುಂಬಾ ದಿನ ಆಗಿದೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "pc.skip.weekly_limit": {
+  "en": "already called enough this week",
+  "te": "ఈ వారం ఇప్పటికే సరిపడా కాల్స్ చేశాం",
+  "hi": "इस हफ़्ते काफ़ी कॉल हो चुके हैं",
+  "kn": "ಈ ವಾರ ಈಗಾಗಲೇ ಸಾಕಷ್ಟು ಕಾಲ್ ಆಗಿದೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "pc.skip.prospect_no_ai_call": {
+  "en": "found by searching: call them yourself",
+  "te": "సెర్చ్‌లో దొరికినవారు: మీరే కాల్ చేయండి",
+  "hi": "सर्च से मिले हैं: आप खुद कॉल करें",
+  "kn": "ಹುಡುಕಿ ಸಿಕ್ಕವರು: ನೀವೇ ಕಾಲ್ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "pc.skip.other": {
+  "en": "other reasons",
+  "te": "వేరే కారణాలు",
+  "hi": "दूसरे कारण",
+  "kn": "ಇತರ ಕಾರಣಗಳು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "pc.block.calling_not_on": {
+  "en": "Calling a list of people is not switched on yet, so this plan cannot start.",
+  "te": "ఒక లిస్ట్‌కి కాల్స్ చేయడం ఇంకా ఆన్ కాలేదు, కాబట్టి ఈ ప్లాన్ మొదలు కాదు.",
+  "hi": "लोगों की लिस्ट को कॉल करना अभी चालू नहीं है, इसलिए यह प्लान शुरू नहीं हो सकता।",
+  "kn": "ಲಿಸ್ಟ್‌ಗೆ ಕಾಲ್ ಮಾಡುವುದು ಇನ್ನೂ ಆನ್ ಆಗಿಲ್ಲ, ಹಾಗಾಗಿ ಈ ಪ್ಲಾನ್ ಶುರು ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "pc.block.telephony_off": {
+  "en": "Calls are not working right now, so this plan cannot start. Try again later.",
+  "te": "ఇప్పుడు కాల్స్ పనిచేయడం లేదు, కాబట్టి ఈ ప్లాన్ మొదలు కాదు. తర్వాత మళ్ళీ ప్రయత్నించండి.",
+  "hi": "अभी कॉल काम नहीं कर रहे, इसलिए यह प्लान शुरू नहीं हो सकता। बाद में फिर कोशिश करें।",
+  "kn": "ಈಗ ಕಾಲ್ ಕೆಲಸ ಮಾಡುತ್ತಿಲ್ಲ, ಹಾಗಾಗಿ ಈ ಪ್ಲಾನ್ ಶುರು ಆಗುವುದಿಲ್ಲ. ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "pc.block.outbound_paused_by_staff": {
+  "en": "We have paused outgoing calls for now, so this plan cannot start. Write to support to know more.",
+  "te": "ప్రస్తుతం అవుట్‌గోయింగ్ కాల్స్‌ని మేము ఆపాం, కాబట్టి ఈ ప్లాన్ మొదలు కాదు. వివరాలకు సపోర్ట్‌కి రాయండి.",
+  "hi": "हमने अभी बाहर जाने वाले कॉल रोक दिए हैं, इसलिए यह प्लान शुरू नहीं हो सकता। जानने के लिए सपोर्ट को लिखें।",
+  "kn": "ಸದ್ಯಕ್ಕೆ ಹೊರಹೋಗುವ ಕಾಲ್‌ಗಳನ್ನು ನಾವು ನಿಲ್ಲಿಸಿದ್ದೇವೆ, ಹಾಗಾಗಿ ಈ ಪ್ಲಾನ್ ಶುರು ಆಗುವುದಿಲ್ಲ. ತಿಳಿಯಲು ಸಪೋರ್ಟ್‌ಗೆ ಬರೆಯಿರಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "pc.block.no_own_number": {
+  "en": "Add your own phone number first. Calls go out from it.",
+  "te": "ముందు మీ సొంత ఫోన్ నంబర్ పెట్టండి. కాల్స్ దాని నుంచే వెళ్తాయి.",
+  "hi": "पहले अपना फ़ोन नंबर जोड़ें। कॉल उसी से जाते हैं।",
+  "kn": "ಮೊದಲು ನಿಮ್ಮ ಸ್ವಂತ ಫೋನ್ ನಂಬರ್ ಸೇರಿಸಿ. ಕಾಲ್ ಅದರಿಂದಲೇ ಹೋಗುತ್ತವೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "pc.block.usage_not_accepted": {
+  "en": "The Owner has to accept the rules for outgoing calls first.",
+  "te": "ముందు ఓనర్ అవుట్‌గోయింగ్ కాల్స్ రూల్స్ ఒప్పుకోవాలి.",
+  "hi": "पहले ओनर को बाहर जाने वाले कॉल के नियम मंज़ूर करने होंगे।",
+  "kn": "ಮೊದಲು ಓನರ್ ಹೊರಹೋಗುವ ಕಾಲ್‌ಗಳ ನಿಯಮ ಒಪ್ಪಿಕೊಳ್ಳಬೇಕು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "pc.block.billing_blocked": {
+  "en": "There is not enough balance for calls. Add money in Billing, then start this plan.",
+  "te": "కాల్స్‌కి సరిపడా బ్యాలెన్స్ లేదు. బిల్లింగ్‌లో డబ్బు యాడ్ చేసి, ఈ ప్లాన్ మొదలుపెట్టండి.",
+  "hi": "कॉल के लिए बैलेंस काफ़ी नहीं है। बिलिंग में पैसे जोड़ें, फिर यह प्लान शुरू करें।",
+  "kn": "ಕಾಲ್‌ಗೆ ಸಾಕಷ್ಟು ಬ್ಯಾಲೆನ್ಸ್ ಇಲ್ಲ. ಬಿಲ್ಲಿಂಗ್‌ನಲ್ಲಿ ಹಣ ಸೇರಿಸಿ, ನಂತರ ಈ ಪ್ಲಾನ್ ಶುರು ಮಾಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "pc.block.complaints_pause": {
+  "en": "Calls are paused because people complained about them. Write to support.",
+  "te": "కొందరు ఫిర్యాదు చేయడం వల్ల కాల్స్ ఆగాయి. సపోర్ట్‌కి రాయండి.",
+  "hi": "लोगों की शिकायत की वजह से कॉल रुके हुए हैं। सपोर्ट को लिखें।",
+  "kn": "ಜನರು ದೂರು ಕೊಟ್ಟಿದ್ದರಿಂದ ಕಾಲ್ ನಿಲ್ಲಿಸಲಾಗಿದೆ. ಸಪೋರ್ಟ್‌ಗೆ ಬರೆಯಿರಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "pc.block.school_rule": {
+  "en": "A school's plan cannot call people about this. Change what the call is about.",
+  "te": "స్కూల్ ప్లాన్‌లో ఈ విషయంపై కాల్స్ చేయలేం. కాల్ దేని గురించో మార్చండి.",
+  "hi": "स्कूल के प्लान में इस बारे में कॉल नहीं कर सकते। कॉल किस बारे में है, वह बदलें।",
+  "kn": "ಶಾಲೆಯ ಪ್ಲಾನ್‌ನಲ್ಲಿ ಈ ವಿಷಯಕ್ಕೆ ಕಾಲ್ ಮಾಡಲು ಆಗುವುದಿಲ್ಲ. ಕಾಲ್ ಯಾವುದರ ಬಗ್ಗೆ ಎಂದು ಬದಲಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "pc.block.other": {
+  "en": "Calls cannot be made right now, so this plan cannot start.",
+  "te": "ఇప్పుడు కాల్స్ చేయడం కుదరదు, కాబట్టి ఈ ప్లాన్ మొదలు కాదు.",
+  "hi": "अभी कॉल नहीं हो सकते, इसलिए यह प्लान शुरू नहीं हो सकता।",
+  "kn": "ಈಗ ಕಾಲ್ ಮಾಡಲು ಆಗುವುದಿಲ್ಲ, ಹಾಗಾಗಿ ಈ ಪ್ಲಾನ್ ಶುರು ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "tk.err.calls_off": {
+  "en": "Calls cannot be made right now, so nothing was started. Open the plan again to see why.",
+  "te": "ఇప్పుడు కాల్స్ చేయడం కుదరదు, కాబట్టి ఏదీ మొదలు కాలేదు. ఎందుకో చూడటానికి ప్లాన్ మళ్ళీ తెరవండి.",
+  "hi": "अभी कॉल नहीं हो सकते, इसलिए कुछ शुरू नहीं हुआ। वजह देखने के लिए प्लान फिर खोलें।",
+  "kn": "ಈಗ ಕಾಲ್ ಮಾಡಲು ಆಗುವುದಿಲ್ಲ, ಹಾಗಾಗಿ ಏನೂ ಶುರು ಆಗಿಲ್ಲ. ಯಾಕೆ ಎಂದು ನೋಡಲು ಪ್ಲಾನ್ ಮತ್ತೆ ತೆರೆಯಿರಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "jobs.err.test_not_available": {
+  "en": "A test call is not available here. Call your own business number to hear the assistant.",
+  "te": "ఇక్కడ టెస్ట్ కాల్ లేదు. అసిస్టెంట్‌ని వినడానికి మీ బిజినెస్ నంబర్‌కి మీరే కాల్ చేయండి.",
+  "hi": "यहाँ टेस्ट कॉल नहीं हो सकता। असिस्टेंट को सुनने के लिए अपने बिज़नेस नंबर पर खुद कॉल करें।",
+  "kn": "ಇಲ್ಲಿ ಟೆಸ್ಟ್ ಕಾಲ್ ಇಲ್ಲ. ಅಸಿಸ್ಟೆಂಟ್ ಕೇಳಲು ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ನಂಬರ್‌ಗೆ ನೀವೇ ಕಾಲ್ ಮಾಡಿ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
