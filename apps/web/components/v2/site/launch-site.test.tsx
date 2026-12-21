@@ -2,6 +2,9 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { siteT } from "@/i18n/site";
+import { hasPrelaunchMarker } from "@/lib/site/launch-words";
+
 import { SitePage } from "./SitePage";
 
 afterEach(() => vi.unstubAllEnvs());
@@ -47,5 +50,15 @@ describe("the public site before and after the LAUNCH button (owner, 14 Dec 2026
     expect(home(true, "te")).toContain("ఫ్రీగా మొదలుపెట్టండి");
     expect(home(true, "kn")).toContain("ಫ್ರೀ ಆಗಿ ಶುರು ಮಾಡಿ");
     expect(home(false, "kn")).not.toContain("ಫ್ರೀ ಆಗಿ ಶುರು ಮಾಡಿ");
+  });
+  it("how it works (21 Dec 2026): before LAUNCH the early-access mark and the (soon) steps; after it neither, in the four languages", () => {
+    const how = (lang: "en" | "te" | "hi" | "kn", launched: boolean) => renderToStaticMarkup(<SitePage lang={lang} target={{ kind: "page", page: "how-it-works" }} actions={actions} launched={launched} />);
+    expect(how("en", false)).toMatch(/Early access/);
+    expect(how("en", false)).toMatch(/\(soon\)/);
+    for (const lang of ["en", "te", "hi", "kn"] as const) {
+      const after = how(lang, true);
+      expect(hasPrelaunchMarker(after.replace(/<[^>]+>/g, " ")), lang).toBe(false);
+      expect(after, lang).not.toContain(siteT(lang)("hm.wf.early"));
+    }
   });
 });
