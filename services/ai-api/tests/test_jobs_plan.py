@@ -420,3 +420,14 @@ def test_suggestions_are_the_jobs_that_are_not_on_with_true_numbers() -> None:
     assert blocked["ready"] is False and blocked["why"] == {"code": "no_number", "params": {}}
     assert [i["kind"] for i in W().client.get(f"{JOBS}/suggestions", headers=auth("a_owner")).json()["items"]] == ["offers"], "a job that is on is not suggested"
     assert w.touched() == []
+
+
+def test_starting_and_testing_are_spending_and_the_assistant_must_ask_first() -> None:
+    from app.assistant_tools.catalog import Operation as Op
+    from app.assistant_tools.catalog import _sensitive
+    from app.billing.gate import classify
+
+    for tail in ("/jobs", "/jobs/plan", "/jobs/plan/x/start", "/jobs/plan/x/test-call", "/jobs/plan/x/test-message"):
+        assert classify("POST", tail) == "spend", tail
+        assert _sensitive(Op("POST", "/v1/tenants/{tenant_id}" + tail, "jobs.x", "", False)) == "sending", tail
+    assert classify("GET", "/jobs") == "read" and classify("GET", "/jobs/suggestions") == "read" and classify("PATCH", "/jobs/plan/x") == "change" and classify("POST", "/jobs/describe") == "change"
