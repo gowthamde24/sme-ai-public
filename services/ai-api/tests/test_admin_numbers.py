@@ -81,6 +81,11 @@ def world(api: Any = None, repo: Repo | None = None, clock: Any = None) -> tuple
     return client, repo
 
 
+def test_the_recorded_balance_is_named_after_the_provider_in_use() -> None:
+    client, _ = make_client(admin_numbers=AdminNumbersService(Repo(), None, wallet_provider="voicelink"))
+    assert client.get("/v1/admin/telephony/stock", headers=auth("a_owner")).json()["wallet_provider"] == "voicelink"   # 21 Dec 2026: VoiceLink's balance was shown as Plivo's
+
+
 def test_the_stock_answers_what_was_recorded_and_what_voicelink_says_now() -> None:
     client, repo = world(Api())
     r = client.get("/v1/admin/telephony/stock", headers=auth("a_owner"))

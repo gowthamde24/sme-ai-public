@@ -83,7 +83,7 @@ class TelephonyStockOut(_Out):
     channels_seen_at: datetime | None
     wallet_inr: float | None             # the provider balance the worker last recorded (the daily balance check), rupees
     wallet_seen_at: datetime | None
-    wallet_provider: Literal["plivo"] | None
+    wallet_provider: Literal["plivo", "voicelink"] | None
     low_limit_inr: int                   # below this the staff alert fires
     numbers_for_sale: ForSaleOut | None  # null when the VoiceLink login is missing or VoiceLink did not answer
     voicelink_wallet_inr: float | None   # our VoiceLink wallet, read live (rupees; null when not INR or not read)
@@ -172,7 +172,8 @@ def read_live(api: Any, today: str) -> Live:
 
 
 class AdminNumbersService:
-    def __init__(self, repo: Repository, voicelink: Any | None, *, low_limit_inr: int = 300, clock: Callable[[], float] = time.monotonic) -> None:
+    def __init__(self, repo: Repository, voicelink: Any | None, *, low_limit_inr: int = 300, clock: Callable[[], float] = time.monotonic, wallet_provider: Literal["plivo", "voicelink"] = "plivo") -> None:
+        self._wallet_provider = wallet_provider   # whose balance the daily check reads (its old name says Plivo; since 24 Nov it is VoiceLink's)
         self._repo, self._api, self._low, self._clock = repo, voicelink, low_limit_inr, clock
         self._cache: tuple[float, Live, datetime] | None = None
 
@@ -199,7 +200,7 @@ class AdminNumbersService:
         wallet = db.get("wallet_inr")
         return TelephonyStockOut(
             free_channels=db.get("free_channels"), channels_seen_at=db.get("channels_seen_at"),
-            wallet_inr=float(wallet) if wallet is not None else None, wallet_seen_at=db.get("wallet_seen_at"), wallet_provider="plivo" if wallet is not None else None,
+            wallet_inr=float(wallet) if wallet is not None else None, wallet_seen_at=db.get("wallet_seen_at"), wallet_provider=self._wallet_provider if wallet is not None else None,
             low_limit_inr=self._low,
             numbers_for_sale=ForSaleOut(mobile=live.mobile, landline=live.landline, at_least=live.at_least, seen_at=seen) if live is not None and seen is not None and (live.mobile is not None or live.landline is not None) else None,
             voicelink_wallet_inr=live.wallet_inr if live is not None else None, voicelink_free_channels=live.channels if live is not None else None,

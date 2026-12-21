@@ -184,6 +184,8 @@ class LaunchService:
             add("auth_signups", "Sign-ups at the login service", "green", "New users are allowed at the login service; our own switch decides.")
         add("api_signup", "Sign-up steps on the API", "green" if f.signup_open else "red", "The phone-code and free-credit steps are on." if f.signup_open else "SIGNUP_OPEN is off on the API: the phone code and the free credit do not exist yet.")
         sender = {"whatsapp": ("green", "Codes go by WhatsApp."), "sms": ("green", "Codes go by SMS."), "fake": ("amber", "Only a test sender: nobody real receives a code.")}.get(f.phone_sender, ("red", "No way to send the phone code: nobody can finish sign-up."))
+        if db.get("phone_required") is False:   # 21 Dec 2026: the check was red although no code is asked; the free start then goes by the confirmed e-mail alone
+            sender = ("green", "Not needed: signing up asks for no phone code. The e-mail-only free start is given.")
         add("phone_code", "The phone code sender", sender[0], sender[1])
         add("pricing", "Credits and the free start", "green" if f.pricing_v2 else "red", "On." if f.pricing_v2 else "PRICING_V2 is off: no balance, no free start.")
         if not db.get("agents_flag") or not db.get("assistant_flag"):

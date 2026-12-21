@@ -244,12 +244,13 @@ def _reason(b: Any) -> dict[str, Any]:
     return {"p_reason_code": b.reason_code, "p_reason_text": b.reason_text}
 
 
+# The WORKER's switches (NUMBER_FINISHER, VOICELINK_RENEWALS, ...) are not here: this process does not have them, and the page said "off" while the worker had them on (21 Dec 2026).
 # The API's own switches staff may see on the platform settings page (18 Dec 2026): names with on/off or a closed word ONLY. A name that is not on this
 # list is never shown, so a later secret, key or address can never leak through this page.
 API_FLAG_NAMES = (
     "admin_actions", "admin_analysis", "admin_console", "billing_charge_calls", "crm_pull", "crm_push", "employees", "kyc_per_client", "lead_dnd_provider",
-    "number_finisher", "number_rent", "outbound_real", "outbox_adapter", "pay_per_use_only", "phone_picker", "receipt_email", "signup_bounces", "speech_provider",
-    "staff_notices", "telephony_live_confirmed", "telephony_mode", "telephony_outbound", "telephony_provider", "voicelink_renewals", "welcome_mail",
+    "number_rent", "outbound_real", "outbox_adapter", "pay_per_use_only", "phone_picker", "receipt_email", "signup_bounces", "speech_provider",
+    "staff_notices", "telephony_live_confirmed", "telephony_mode", "telephony_outbound", "telephony_provider", "welcome_mail",
     "whatsapp_graph_version",
 )
 _CLOSED_WORD = re.compile(r"^[a-z0-9_.-]{0,40}$")

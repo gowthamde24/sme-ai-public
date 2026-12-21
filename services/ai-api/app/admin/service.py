@@ -820,7 +820,7 @@ class HealthOut(_Out):
 
 
 class ProviderCostOut(_Out):
-    provider: Literal["cartesia", "sarvam", "plivo", "anthropic", "meta", "google"]
+    provider: Literal["cartesia", "sarvam", "plivo", "voicelink", "anthropic", "meta", "google"]
     role: Literal["voice", "speech_to_text", "calls_and_numbers", "ai_model", "whatsapp", "lead_search"]
     cost_paise: int
     cost_text: str
