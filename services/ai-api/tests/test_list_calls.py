@@ -261,5 +261,5 @@ def test_the_largest_page_of_people_never_asks_the_database_for_more_than_it_giv
         asked.append(limit)
         return []
 
-    TasksService(cast(Any, SimpleNamespace(contacts=contacts)), Real()).contacts("tok", T, TASK, None, 200, None)
+    TasksService(cast(Any, SimpleNamespace(contacts=contacts)), cast(Any, Real())).contacts("tok", T, TASK, None, 200, None)
     assert asked == [200]
