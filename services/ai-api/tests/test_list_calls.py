@@ -252,3 +252,14 @@ def test_a_plan_asked_for_after_its_hours_is_dated_tomorrow(clock: str, day: str
     draft = PlanDraft.model_validate(plan_answer(window={"date": "today", "from_minute": 600, "to_minute": 1140}))   # 10:00 to 19:00 India time
     planned = build_plan(draft, source=DbContactSource(FakeDb()), language="en", provided=None, school=False, now=datetime.fromisoformat(clock))
     assert planned.plan is not None and planned.plan["window"]["date"] == day
+
+
+def test_the_largest_page_of_people_never_asks_the_database_for_more_than_it_gives() -> None:
+    asked: list[int] = []
+
+    def contacts(_t: str, _n: uuid.UUID, _i: uuid.UUID, _s: str | None, limit: int, _a: int | None) -> list[dict[str, Any]]:
+        asked.append(limit)
+        return []
+
+    TasksService(cast(Any, SimpleNamespace(contacts=contacts)), Real()).contacts("tok", T, TASK, None, 200, None)
+    assert asked == [200]

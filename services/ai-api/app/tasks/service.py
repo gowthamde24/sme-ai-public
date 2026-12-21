@@ -266,6 +266,7 @@ class TasksService:
         return [self._out({**raw, "contacts_sample": []}) for raw in self._repo.list_tasks(token, tenant_id, status, limit, before)]
 
     def contacts(self, token: str, tenant_id: uuid.UUID, task_id: uuid.UUID, status: str | None, limit: int, after_seq: int | None) -> TaskContactsOut:
+        limit = min(limit, 199)   # one more row is asked for, to know whether there is a next page, and the database gives at most 200: a page of 200 was always refused (C2, 21 Dec 2026)
         rows = self._repo.contacts(token, tenant_id, task_id, status, limit + 1, after_seq)
         more = len(rows) > limit
         rows = rows[:limit]
