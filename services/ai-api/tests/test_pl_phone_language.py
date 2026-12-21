@@ -252,3 +252,18 @@ def test_no_kannada_phone_line_uses_a_telugu_word_or_letter() -> None:
             assert not telugu.search(table["kn"]), name
     assert seen >= 8, "the persona tables were found"
     assert "ಅಂಡಿ" not in persona.system_prompt(business="Stack19", assistant="Priya", language="kn", purpose="inbound", facts=[], customer_first_name=None).replace("never 'ಅಂಡಿ'", "")
+
+
+@pytest.mark.parametrize(("current", "said", "wanted"), [
+    ("en", "P. Telugu Ma'am", "te"),   # heard on a real call, 21 Dec 2026: it was answered in English
+    ("en", "Telugu madam", "te"), ("en", "Telugu, sir", "te"), ("en", "Telugu andi, madam garu", "te"), ("en", "Hindi ji", "hi"),
+    ("en", "తెలుగు మేడం", "te"), ("en", "తెలుగు అండీ మేడం", "te"), ("te", "हिंदी सर जी", "hi"), ("te", "ಕನ್ನಡ ಮೇಡಂ", "kn"), ("te", "English sir please", "en"),
+])
+def test_a_word_of_address_does_not_hide_a_request_for_a_language(current: str, said: str, wanted: str) -> None:
+    decision = language_rule.decide(current, said)
+    assert decision.switch_to == wanted and decision.why == "request"
+
+
+@pytest.mark.parametrize("said", ["Do you sell Telugu books madam", "my Telugu teacher sir told me", "yes madam", "okay sir", "I want pure silk sarees madam"])
+def test_a_sentence_that_only_names_a_language_or_only_an_address_is_no_request(said: str) -> None:
+    assert language_rule.decide("en", said).switch_to is None
