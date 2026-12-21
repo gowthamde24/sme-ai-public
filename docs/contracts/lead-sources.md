@@ -127,3 +127,8 @@ Meta Lead Ads webhook: GET answers the `hub.challenge` when `hub.verify_token` i
 - The old spreadsheet import (customers/stock/students) and `POST /connectors/indiamart/pull` are unchanged.
 - `GET /v1/packs` and `GET /v1/lead-templates` are part A1's (see `contract-leads-pack.md`).
 - `leads.source` of imported leads is one of the tags in section 0; the Leads list can group by it.
+
+## Change, 21 Dec 2026: permission to contact on the lead page
+`GET /v1/tenants/{t}/leads/{lead_id}/consent`, every member who can see the lead (404 otherwise), nothing written:
+`{phone, whatsapp: "granted" | "withdrawn" | "unknown", changed_at: ISO | null, via: "facebook_form" | "website_form" | "call" | "written" | "import" | "email" | "other" | null, words: string | null}`.
+`via` is how the latest grant or withdrawal came; `words` are what the person agreed to on THIS lead's form, only while phone or WhatsApp is granted. An erased person answers "unknown" with nulls. Read with the caller's own rights (`public.lead_consent_read`, SECURITY INVOKER).

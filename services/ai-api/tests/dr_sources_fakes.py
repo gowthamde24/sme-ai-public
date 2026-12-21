@@ -202,6 +202,11 @@ class FakeLeadSourcesRepository:
                 return True
         raise NotFoundError("23503")
 
+    lead_consents: dict[str, dict[str, Any] | None] = {}   # noqa: RUF012 - lead id -> the database's answer (None: not visible to the caller)
+
+    def lead_consent(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> dict[str, Any] | None:
+        return self.lead_consents.get(str(lead_id))
+
     def arrivals(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> dict[str, Any]:
         return {"items": [{"at": "2026-10-27T10:00:00+00:00", "kind": kind, "source": "webhook", "message": "Need a flat"} for kind in ("first", "repeat", "again")], "flags": ["dnd"]}
 
