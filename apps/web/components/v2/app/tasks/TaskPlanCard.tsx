@@ -3,10 +3,12 @@
 import * as React from "react";
 
 import { formatRupeesShort } from "@/lib/money";
+import { blockedKeyOf, skipKey } from "@/lib/tasks/call-plan";
 import type { TaskContactOut, TaskOut } from "@/lib/tasks/types";
 
 import { AskFirstActions } from "../ask-first/AskFirstActions";
 import { PlanCard, type ApproveResult } from "../plan-card/PlanCard";
+import { SkippedNames } from "../plan-card/SkippedNames";
 import { checkBox, checkRow, mutedText, pillNeutral } from "../ui";
 import { makeT, type Words } from "../words";
 import type { TaskActions, TaskPowers } from "./task-actions";
@@ -86,7 +88,7 @@ export function TaskPlanCard({ task, words, lang, actions, powers, onTask, every
       <PlanCard
         words={words}
         title={template ? t("tk.plan.title", { what: template }) : t("tk.plan.title.custom")}
-        who={{ count: plan.contacts_total, sample, excluded: left }}
+        who={{ count: plan.contacts_total, sample, excluded: left, skipped: (plan.skipped ?? []).map((s) => `${t(skipKey(s.reason))} (${s.count})`) }}
         goal={plan.goal}
         questions={plan.questions.map((q) => q.text)}
         {...(conversational ? { approveKey: plan.channel === "call" ? "pc.approve.call" : plan.channel === "whatsapp" ? "pc.approve.send" : "pc.approve" } : {})}
@@ -98,6 +100,7 @@ export function TaskPlanCard({ task, words, lang, actions, powers, onTask, every
         simulated={task.simulated}
         state={task.status === "needs_answer" ? "planned" : task.status}
         canApprove={powers.approve && includedCount > 0}
+        blocked={blockedKeyOf(plan.calls)}
         onExclude={exclude}
         onApprove={approve}
         securityHref={securityHref}
@@ -110,6 +113,12 @@ export function TaskPlanCard({ task, words, lang, actions, powers, onTask, every
                   {plan.message_text}
                 </p>
               </div>
+            ) : null}
+            {(plan.skipped_sample ?? []).length > 0 ? (
+              <details data-part="skipped" className="mt-2">
+                <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-brand-text">{t("pc.skip.names")}</summary>
+                <SkippedNames people={plan.skipped_sample ?? []} t={t} />
+              </details>
             ) : null}
             {rows.length > 0 ? (
               <details data-part="everyone" className="mt-2">

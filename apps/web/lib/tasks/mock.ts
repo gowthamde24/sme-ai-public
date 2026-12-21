@@ -192,6 +192,7 @@ function planOf(m: MockTask): PlanOut | null {
     contacts_sample: people.slice(0, 5).map((p) => ({ contact_id: p.contactId, name: p.name })),
     unmatched: [],
     notes,
+    calls: r.channel === "whatsapp" ? null : { available: true, reason: null },
   };
 }
 

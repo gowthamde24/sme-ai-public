@@ -6,7 +6,10 @@ import { needsSecondStep } from "@/lib/api/plan-extras";
 
 import type { AskHow, AskOutcome } from "@/lib/api/ask-consent";
 
+import { blockedKeyOf, parseSkippedCounts, skipKey } from "@/lib/tasks/call-plan";
+
 import { AskFirstActions } from "../../ask-first/AskFirstActions";
+import { SkippedNames } from "../../plan-card/SkippedNames";
 import { btnMain, btnQuiet } from "../../ui";
 import { CallPlanLines } from "./CallPlanLines";
 import { makeT } from "../../words";
@@ -69,6 +72,8 @@ export function PlanExtraLines({ plan, t, onAskConsent }: { plan: TalkPlan; t: T
   if (!audience && !consent && !dailyCap && !callPlan) return null;
   // "ask first" = the people whose consent is UNKNOWN (reason `no_consent`); the others skipped (withdrawn, no phone, ...) are never asked
   const askN = consent ? (Object.keys(consent.reasonCounts).length > 0 ? (consent.reasonCounts.no_consent ?? 0) : consent.skipped) : 0;
+  // the people to ask first have their own line; the others are named with the reason
+  const reasons = parseSkippedCounts(consent?.reasonCounts).filter((s) => s.reason !== "no_consent");
   return (
     <div data-part="plan-extras" className="mt-2 grid gap-1 text-sm">
       {callPlan ? <CallPlanLines plan={callPlan} t={t} /> : null}
@@ -82,17 +87,20 @@ export function PlanExtraLines({ plan, t, onAskConsent }: { plan: TalkPlan; t: T
           <p className="m-0 text-muted">{consent.ownerNamed ? t("dst.plan.owner_named") : t("dst.plan.consent", { callable: consent.callable })}</p>
           {consent.skipped > 0 ? (
             <>
-              <p data-part="plan-ask-first" className="m-0 text-muted">
-                {t("dst.plan.ask_first", { skipped: askN > 0 ? askN : consent.skipped })}
-              </p>
+              {askN > 0 ? (
+                <p data-part="plan-ask-first" className="m-0 text-muted">
+                  {t("dst.plan.ask_first", { skipped: askN })}
+                </p>
+              ) : null}
+              {reasons.length > 0 ? (
+                <p data-part="plan-skipped-why" className="m-0 text-muted">
+                  {t("pc.skipped", { list: reasons.map((s) => `${t(skipKey(s.reason))} (${s.count})`).join(", ") })}
+                </p>
+              ) : null}
               {consent.skippedSample.length > 0 ? (
                 <details data-part="plan-skipped" className="mt-1">
-                  <summary className="cursor-pointer text-brand-text">{t("dst.plan.skipped_list", { n: consent.skipped })}</summary>
-                  <ul className="m-0 mt-1 list-disc pl-5 text-muted">
-                    {consent.skippedSample.map((n, i) => (
-                      <li key={i}>{n}</li>
-                    ))}
-                  </ul>
+                  <summary className="cursor-pointer text-brand-text">{t("pc.skip.names")}</summary>
+                  <SkippedNames people={consent.skippedSample} t={t} />
                 </details>
               ) : null}
               {onAskConsent && askN > 0 ? <AskFirstActions t={t} people={askN} channel={plan.channel ?? null} onAsk={onAskConsent} compact /> : null}
@@ -128,6 +136,9 @@ export function SecondStep({ plan, t, step, busy, mainClass = btnMain, quietClas
     </div>
   );
 }
+
+/** Why a plan that calls cannot run now, in place of its Yes button; null = it can (or it calls nobody). */
+export const planBlocked = (plan: TalkPlan | null | undefined): string | null => blockedKeyOf(plan?.extras?.calls);
 
 /** The numbers a sentence about today's call limit needs: how many calls this plan has, how many are left today and the limit (from the plan card; 0 when it has none). */
 export const capVars = (plan: TalkPlan | null | undefined): { count: number; remaining: number; limit: number } => ({ count: plan?.people ?? 0, remaining: plan?.extras?.dailyCap?.remaining ?? 0, limit: plan?.extras?.dailyCap?.limit ?? 0 });

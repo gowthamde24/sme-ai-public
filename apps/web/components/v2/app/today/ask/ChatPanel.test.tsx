@@ -80,7 +80,7 @@ async function* answer(text: string): AsyncGenerator<AskEvent> {
     return;
   }
   if (text === "PLANBIG") {
-    yield { type: "confirm_action", action: { ...PLAN, count: 255, extras: { audience: null, consent: null, dailyCap: null, needsSecondConfirm: false, callPlan: null } } };
+    yield { type: "confirm_action", action: { ...PLAN, count: 255, extras: { audience: null, consent: null, dailyCap: null, needsSecondConfirm: false, callPlan: null, calls: { available: true, reason: null } } } };
     yield { type: "done", conversationId: "55555555-5555-4555-8555-555555555555" };
     return;
   }
@@ -487,7 +487,7 @@ describe("the conversation panel", () => {
     await act(async () => void sock.say({ type: "caption", who: "user", text: "call the new leads", final: true, spoken: true }));
     await act(async () => void sock.say({ type: "state", state: "speaking" }));
     await act(async () => void sock.say({ type: "caption", who: "assistant", text: "I will call 12 new leads today. Shall I go ahead?", final: true, spoken: true }));
-    await act(async () => void sock.say({ type: "confirm_action", action_id: PLAN.actionId, title: PLAN.title, summary: PLAN.summary, steps: PLAN.steps, count: 12, channel: "call", estimate: { messages: 0, call_minutes: 30, cost_paise: 1200 }, needs_second_factor: false, expires_at: "2026-10-28T20:00:00Z", status: "proposed" }));
+    await act(async () => void sock.say({ type: "confirm_action", action_id: PLAN.actionId, title: PLAN.title, summary: PLAN.summary, steps: PLAN.steps, calls_available: true, count: 12, channel: "call", estimate: { messages: 0, call_minutes: 30, cost_paise: 1200 }, needs_second_factor: false, expires_at: "2026-10-28T20:00:00Z", status: "proposed" }));
     await act(async () => void sock.say({ type: "state", state: "listening" }));
     const card = document.querySelector('[data-chat="plan"]') as HTMLElement;
     expect(card).toHaveTextContent("Call 12 new leads");

@@ -36,6 +36,8 @@ export type PlanCardProps = {
   /** `planned`: can be approved; any other: it is shown as it stands. */
   state: "planned" | "approved" | "running" | "paused" | "done" | "cancelled";
   canApprove: boolean;
+  /** The key of the sentence that says why this plan cannot run now (calling is not available): it stands in place of the approve button. */
+  blocked?: string | null;
   /** "Everyone" list or other detail, drawn under the names. */
   detail?: React.ReactNode;
   onExclude: (id: string, excluded: boolean) => void;
@@ -155,7 +157,11 @@ export function PlanCard(p: PlanCardProps) {
           {e.costPaise ? <span>{formatRupeesShort(e.costPaise)}</span> : null}
         </p>
       ) : null}
-      {planned && bigPlan && asking && result?.ok !== true ? (
+      {planned && p.blocked ? (
+        <p data-part="plan-blocked" role="note" className={`${alertBox} !mt-0`}>
+          {t(p.blocked)}
+        </p>
+      ) : planned && bigPlan && asking && result?.ok !== true ? (
         <div data-part="plan-second-step" role="group" className="flex flex-col gap-2">
           <p className="m-0 text-base font-extrabold">{t(`pc.big.q${verb}` as "pc.big.q", { n: included })}</p>
           {e.costPaise ? <p className="m-0 text-sm font-semibold text-brand-text">{t("pc.big.money", { amount: formatRupeesShort(e.costPaise) })}</p> : null}
