@@ -6,8 +6,6 @@ import { needsSecondStep } from "@/lib/api/plan-extras";
 
 import type { AskHow, AskOutcome } from "@/lib/api/ask-consent";
 
-import { blockedKeyOf, parseSkippedCounts, skipKey } from "@/lib/tasks/call-plan";
-
 import { AskFirstActions } from "../../ask-first/AskFirstActions";
 import { SkippedNames } from "../../plan-card/SkippedNames";
 import { btnMain, btnQuiet } from "../../ui";
@@ -73,7 +71,7 @@ export function PlanExtraLines({ plan, t, onAskConsent }: { plan: TalkPlan; t: T
   // "ask first" = the people whose consent is UNKNOWN (reason `no_consent`); the others skipped (withdrawn, no phone, ...) are never asked
   const askN = consent ? (Object.keys(consent.reasonCounts).length > 0 ? (consent.reasonCounts.no_consent ?? 0) : consent.skipped) : 0;
   // the people to ask first have their own line; the others are named with the reason
-  const reasons = parseSkippedCounts(consent?.reasonCounts).filter((s) => s.reason !== "no_consent");
+  const reasons = x.skipped.filter((s) => s.word !== "pc.skip.no_consent");
   return (
     <div data-part="plan-extras" className="mt-2 grid gap-1 text-sm">
       {callPlan ? <CallPlanLines plan={callPlan} t={t} /> : null}
@@ -94,7 +92,7 @@ export function PlanExtraLines({ plan, t, onAskConsent }: { plan: TalkPlan; t: T
               ) : null}
               {reasons.length > 0 ? (
                 <p data-part="plan-skipped-why" className="m-0 text-muted">
-                  {t("pc.skipped", { list: reasons.map((s) => `${t(skipKey(s.reason))} (${s.count})`).join(", ") })}
+                  {t("pc.skipped", { list: reasons.map((s) => `${t(s.word)} (${s.count})`).join(", ") })}
                 </p>
               ) : null}
               {consent.skippedSample.length > 0 ? (
@@ -138,7 +136,7 @@ export function SecondStep({ plan, t, step, busy, mainClass = btnMain, quietClas
 }
 
 /** Why a plan that calls cannot run now, in place of its Yes button; null = it can (or it calls nobody). */
-export const planBlocked = (plan: TalkPlan | null | undefined): string | null => blockedKeyOf(plan?.extras?.calls);
+export const planBlocked = (plan: TalkPlan | null | undefined): string | null => plan?.extras?.blocked ?? null;
 
 /** The numbers a sentence about today's call limit needs: how many calls this plan has, how many are left today and the limit (from the plan card; 0 when it has none). */
 export const capVars = (plan: TalkPlan | null | undefined): { count: number; remaining: number; limit: number } => ({ count: plan?.people ?? 0, remaining: plan?.extras?.dailyCap?.remaining ?? 0, limit: plan?.extras?.dailyCap?.limit ?? 0 });

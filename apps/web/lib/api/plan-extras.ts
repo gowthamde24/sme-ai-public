@@ -1,4 +1,4 @@
-import { parseCallGate, parseSkippedSample, type CallGate, type SkippedPerson } from "@/lib/tasks/call-plan";
+import { callBlock, parseSkippedCounts, parseSkippedSample, type SkippedCount, type SkippedPerson } from "@/lib/tasks/call-plan";
 
 /**
  * What a BIG plan says about who it reaches, who it skips and how much it may do today (the owner's review of 14 Nov; C1's contract docs/contracts/conversation.md, "Plan card, 14 Nov"). In a file of their own like plan-when.ts: the browser voice reads them too, and turns.ts must not be pulled into the browser bundle.
@@ -23,7 +23,7 @@ export type CallPlan = {
   questions: { id: string; text: string }[];
   outcomes: { when: string; then: string }[];
 };
-export type PlanExtras = { audience: PlanAudience | null; consent: PlanConsent | null; dailyCap: PlanDailyCap | null; needsSecondConfirm: boolean; callPlan: CallPlan | null; /** A plan that calls: can it call now? null = it calls nobody. */ calls: CallGate | null };
+export type PlanExtras = { audience: PlanAudience | null; consent: PlanConsent | null; dailyCap: PlanDailyCap | null; needsSecondConfirm: boolean; callPlan: CallPlan | null; /** The key of the sentence that says why this plan cannot call anybody now, or null. */ blocked: string | null; /** Who is left out, by reason. */ skipped: SkippedCount[] };
 
 const rec = (v: unknown): Record<string, unknown> | null => (typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
 const whole = (v: unknown): number | null => (typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : null);
@@ -70,7 +70,7 @@ export function parsePlanExtras(json: Record<string, unknown>): PlanExtras {
       : null;
   const d = rec(json.daily_cap);
   const dailyCap: PlanDailyCap | null = d && whole(d.limit) !== null && whole(d.used) !== null && whole(d.remaining) !== null ? { limit: d.limit as number, used: d.used as number, remaining: d.remaining as number } : null;
-  return { audience, consent, dailyCap, needsSecondConfirm: json.needs_second_confirm === true, callPlan: parseCallPlan(json.call_plan), calls: parseCallGate(json, typeof json.channel === "string" ? json.channel : null) };
+  return { audience, consent, dailyCap, needsSecondConfirm: json.needs_second_confirm === true, callPlan: parseCallPlan(json.call_plan), blocked: callBlock(json, json.channel), skipped: parseSkippedCounts(c?.reason_counts) };
 }
 
 /** The second confirmation step: the API says so; only when it does not say (the field is absent) the plan reaching more than BIG_PLAN_PEOPLE people is the client's own fallback. */

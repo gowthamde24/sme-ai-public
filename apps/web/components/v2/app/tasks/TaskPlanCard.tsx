@@ -3,7 +3,6 @@
 import * as React from "react";
 
 import { formatRupeesShort } from "@/lib/money";
-import { blockedKeyOf, skipKey } from "@/lib/tasks/call-plan";
 import type { TaskContactOut, TaskOut } from "@/lib/tasks/types";
 
 import { AskFirstActions } from "../ask-first/AskFirstActions";
@@ -88,7 +87,7 @@ export function TaskPlanCard({ task, words, lang, actions, powers, onTask, every
       <PlanCard
         words={words}
         title={template ? t("tk.plan.title", { what: template }) : t("tk.plan.title.custom")}
-        who={{ count: plan.contacts_total, sample, excluded: left, skipped: (plan.skipped ?? []).map((s) => `${t(skipKey(s.reason))} (${s.count})`) }}
+        who={{ count: plan.contacts_total, sample, excluded: left, skipped: (plan.skipped ?? []).map((s) => `${t(s.word)} (${s.count})`) }}
         goal={plan.goal}
         questions={plan.questions.map((q) => q.text)}
         {...(conversational ? { approveKey: plan.channel === "call" ? "pc.approve.call" : plan.channel === "whatsapp" ? "pc.approve.send" : "pc.approve" } : {})}
@@ -100,7 +99,7 @@ export function TaskPlanCard({ task, words, lang, actions, powers, onTask, every
         simulated={task.simulated}
         state={task.status === "needs_answer" ? "planned" : task.status}
         canApprove={powers.approve && includedCount > 0}
-        blocked={blockedKeyOf(plan.calls)}
+        blocked={plan.blocked}
         onExclude={exclude}
         onApprove={approve}
         securityHref={securityHref}
@@ -114,10 +113,10 @@ export function TaskPlanCard({ task, words, lang, actions, powers, onTask, every
                 </p>
               </div>
             ) : null}
-            {(plan.skipped_sample ?? []).length > 0 ? (
+            {plan.skipped_sample?.length ? (
               <details data-part="skipped" className="mt-2">
                 <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-brand-text">{t("pc.skip.names")}</summary>
-                <SkippedNames people={plan.skipped_sample ?? []} t={t} />
+                <SkippedNames people={plan.skipped_sample} t={t} />
               </details>
             ) : null}
             {rows.length > 0 ? (

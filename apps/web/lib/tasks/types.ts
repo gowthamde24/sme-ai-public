@@ -1,4 +1,4 @@
-import type { CallGate, SkippedCount, SkippedPerson } from "./call-plan";
+import type { SkippedCount, SkippedPerson } from "./call-plan";
 
 /**
  * "Ask Vijaya to do it" (night 4, job DR part B): the shapes of the tasks API (contract-tasks.md; the generated packages/contracts/tasks.ts), as the web holds them. Pure and client-safe: no request, no dictionary. Every result is
@@ -45,8 +45,8 @@ export type PlanOut = {
   /** Who is left out and why (closed reasons with counts, and at most ten names); absent = nobody, or an older API. */
   skipped?: SkippedCount[];
   skipped_sample?: SkippedPerson[];
-  /** A plan that calls: can it call now? null = it calls nobody (WhatsApp only). */
-  calls?: CallGate | null;
+  /** The key of the sentence that says why this plan cannot call anybody now, or null. */
+  blocked?: string | null;
 };
 export type Estimate = { contacts: number; calls: number; messages: number; minutes: number; cost_paise: number; basis: string };
 export type Progress = { total: number; excluded: number; waiting: number; in_progress: number; done: number; failed: number; skipped: number; reached: number; positive: number };
@@ -95,7 +95,7 @@ export type ReportRow = {
   phone_last4: string | null;
   outcome: string;
   category: string | null;
-  /** Why this person was not called (the plan's own closed reasons); null or absent = they were. */
+  /** Why this person was not called (the key of the reason in our words); null or absent = they were. */
   skip_reason?: string | null;
   captured: Record<string, string | number | boolean | null> | null;
   /** C1's `captured._how`: how each answer came about (said by the person, or implied: shown as "maybe"). */

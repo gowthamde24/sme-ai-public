@@ -80,7 +80,7 @@ async function* answer(text: string): AsyncGenerator<AskEvent> {
     return;
   }
   if (text === "PLANBIG") {
-    yield { type: "confirm_action", action: { ...PLAN, count: 255, extras: { audience: null, consent: null, dailyCap: null, needsSecondConfirm: false, callPlan: null, calls: { available: true, reason: null } } } };
+    yield { type: "confirm_action", action: { ...PLAN, count: 255, extras: { audience: null, consent: null, dailyCap: null, needsSecondConfirm: false, callPlan: null, blocked: null, skipped: [] } } };
     yield { type: "done", conversationId: "55555555-5555-4555-8555-555555555555" };
     return;
   }

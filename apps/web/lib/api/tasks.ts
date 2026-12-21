@@ -1,4 +1,4 @@
-import { parseCallGate, parseSkippedCounts, parseSkippedSample } from "@/lib/tasks/call-plan";
+import { callBlock, parseSkippedCounts, parseSkippedSample, skipKey } from "@/lib/tasks/call-plan";
 import { ApiContractError, apiRequest } from "./client";
 import { isCanonicalUuid } from "./crm";
 import { bad, int, iso, list, nstr, oneOf, optInt, optIso, optStr, rec, str, uuid, word, type Rec } from "./shape";
@@ -110,7 +110,7 @@ export function parsePlan(json: unknown): PlanOut {
     consent: parseConsent(x.consent),
     skipped: parseSkippedCounts((x.consent as Record<string, unknown> | null | undefined)?.reason_counts),
     skipped_sample: parseSkippedSample(x.skipped_sample ?? (x.consent as Record<string, unknown> | null | undefined)?.skipped_sample),
-    calls: parseCallGate(x, typeof x.channel === "string" ? x.channel : null),
+    blocked: callBlock(x, x.channel),
   };
 }
 
@@ -220,7 +220,7 @@ export function parseReport(json: unknown): ReportOut {
         phone_last4: optStr(r.phone_last4, "phone_last4", 8),
         outcome: word(r.outcome, "outcome", 40),
         category: r.category === null || r.category === undefined ? null : word(r.category, "category", 60),
-        skip_reason: r.skip_reason === null || r.skip_reason === undefined ? null : word(r.skip_reason, "skip_reason", 40),
+        skip_reason: r.skip_reason === null || r.skip_reason === undefined ? null : skipKey(r.skip_reason),
         captured: captured(r.captured, "captured"),
         how: capturedHow(r.captured),
         summary: optStr(r.summary, "summary", 600),
