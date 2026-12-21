@@ -29,6 +29,7 @@ export function whenText(window: PlanOut["window"], t: Say, lang: string): strin
 
 /** The closed English sentences the API adds to a plan, matched to our own words. A sentence we do not know is shown as the API wrote it. */
 const NOTES: readonly (readonly [RegExp, string])[] = [
+  [/no whatsapp message is sent/i, "tk.note.calls_only"],
   [/promotional/i, "tk.note.promo"],
   [/unmatched|not in your contacts|did not match/i, "tk.note.unmatched"],
   [/capped|first 500|500/i, "tk.note.capped"],

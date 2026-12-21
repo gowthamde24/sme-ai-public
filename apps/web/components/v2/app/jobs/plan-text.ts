@@ -42,6 +42,8 @@ export { waitingText } from "./waiting-text";
 
 /** The two parts of the Who line, built from the closed `who.basis.code` (enquired_calls, bought_calls, consented_messages, named_list, said_yes_offer, none) and its `{days, count}`: the bold lead and the quiet rest (a basis with no `.more` sentence has none). The plan's `title` is the planner's own text and is never part of it. */
 export function whoText(t: Say, words: Words, p: JobPlan): { lead: string; more: string | null } {
+  // the one team member with nobody to count is the one that answers calls (a sentence that was not understood says so itself)
+  if (p.who.basis.code === "none" && p.who.total === 0 && !p.blockers.includes("unclear_who")) return { lead: t("jobs.new.who.callers"), more: null };
   const code = hasWord(words, `jobs.new.who.${p.who.basis.code}`) ? p.who.basis.code : "generic";
   const vars = { ...p.who.basis.params, eligible: p.who.eligible, total: p.who.total };
   // everyone counts ("5 who said yes"), not "5 of the 5"

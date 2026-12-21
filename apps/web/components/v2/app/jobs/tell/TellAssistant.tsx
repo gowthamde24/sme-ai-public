@@ -21,7 +21,7 @@ import { fmtHhmm, HOUR_KEYS } from "@/lib/jobs/detail";
  */
 export type TellActions = {
   describe: (input: { text: string; language: TellLang; mode: TellMode | null }) => Promise<Reply<TellDraft>>;
-  turnOn: (input: { kind: JobKind; name: string; settings: Record<string, string | boolean> }) => Promise<Reply<{ jobId: string | null; waiting: boolean; saved: boolean }>>;
+  turnOn: (input: { kind: JobKind; name: string; settings: Record<string, string | boolean> }) => Promise<Reply<{ jobId: string | null; waiting: boolean; /** the page where the OK is given */ href?: string | null; saved: boolean }>>;
 };
 
 const EXAMPLES = ["jobs.tell.ph.1", "jobs.tell.ph.2", "jobs.tell.ph.3"] as const;
@@ -95,6 +95,7 @@ export function TellAssistant({ words, base, actions }: { words: Words; base: st
   const [values, setValues] = React.useState<Record<string, string>>({});
   const [name, setName] = React.useState("");
   const [note, setNote] = React.useState<string | null>(null);
+  const [okHref, setOkHref] = React.useState<string | null>(null);
 
   // the example in the empty box changes every few seconds (English, English, Telugu); a box with words in it keeps still
   React.useEffect(() => {
@@ -142,6 +143,7 @@ export function TellAssistant({ words, base, actions }: { words: Words; base: st
     }
     if (r.data.waiting) {
       setNote(t("jobs.tell.waiting"));
+      setOkHref(r.data.href ?? null);
       return;
     }
     router.push(`${base}/jobs/${r.data.jobId}?started=1`);
@@ -201,7 +203,14 @@ export function TellAssistant({ words, base, actions }: { words: Words; base: st
         {note ? (
           <p role="status" data-part="tell-note" className="m-0 flex items-start gap-3 text-[15px] text-ink">
             <span aria-hidden="true" className="mt-2 size-2 shrink-0 rounded-full bg-brand-text" />
-            {note}
+            <span>
+              {note}
+              {okHref ? (
+                <Link href={okHref} prefetch={false} className="ml-1 font-semibold text-brand-text underline underline-offset-4">
+                  {t("jobs.new.waiting.open")}
+                </Link>
+              ) : null}
+            </span>
           </p>
         ) : null}
         {open.length > 0 ? <p className="m-0 text-sm text-muted">{t("jobs.tell.choose_first")}</p> : null}

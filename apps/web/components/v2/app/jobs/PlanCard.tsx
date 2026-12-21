@@ -12,7 +12,7 @@ import { Part, primary, secondary } from "./PlanPart";
 import { costText, excludedTotal, findsText, hasWord, hourText, isSearchPlan, messagesCostText, waitingText, whenText, whoText } from "./plan-text";
 
 /** `waiting`: what the Owner's OK was asked for first (`409 approval_needed`, its `approval.kind`), so the plan has no Start now. `quiet`: the test was refused for quiet hours (outside 9 am to 9 pm), so the test button is off. */
-export type PlanCardState = { starting: boolean; testing: boolean; swapping: boolean; /** a Lead Finder choice is being saved */ searching?: boolean; note: string | null; error: string | null; waiting: ApprovalKind | null; quiet: boolean };
+export type PlanCardState = { starting: boolean; testing: boolean; swapping: boolean; /** a Lead Finder choice is being saved */ searching?: boolean; note: string | null; error: string | null; waiting: ApprovalKind | null; /** the page where that OK is given */ waitingHref?: string | null; quiet: boolean };
 
 /**
  * The PLAN card (mock sheet 02): what the assistant understood, and nothing has started. Title and a Draft chip, who is left out and why (and the WhatsApp instead), then Who, What it says (with the AI line), When, What it finds out and Cost, and the buttons:
@@ -39,8 +39,8 @@ export function PlanCard({ plan, words, base, state, onStart, onSwap, onChange, 
         {waitingText(t, state.waiting)}
       </JobChip>
       <p className="m-0 text-[14px] leading-snug text-ink">{t("jobs.new.waiting.sub")}</p>
-      <Link href={`${base}#needs-you`} prefetch={false} data-action="see-needs-you" className="-mb-1 inline-flex min-h-11 items-center text-[15px] font-semibold text-brand-text underline underline-offset-4">
-        {t("jobs.new.waiting.link")}
+      <Link href={state.waitingHref ?? `${base}#needs-you`} prefetch={false} data-action="see-needs-you" className="-mb-1 inline-flex min-h-11 items-center text-[15px] font-semibold text-brand-text underline underline-offset-4">
+        {t(state.waitingHref ? "jobs.new.waiting.open" : "jobs.new.waiting.link")}
       </Link>
     </div>
   ) : null;

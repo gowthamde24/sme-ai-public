@@ -116764,10 +116764,10 @@
   }
  },
  "jobs.new.excl.no_proof_of_request": {
-  "en": "did not buy or ask in the last 30 days",
-  "te": "గత 30 రోజుల్లో కొనలేదు, అడగలేదు",
-  "hi": "पिछले 30 दिनों में न खरीदा, न पूछा",
-  "kn": "ಕಳೆದ 30 ದಿನಗಳಲ್ಲಿ ಕೊಂಡಿಲ್ಲ, ಕೇಳಿಲ್ಲ",
+  "en": "did not ask in writing in the last 7 days",
+  "te": "గత 7 రోజుల్లో రాసి అడగలేదు",
+  "hi": "पिछले 7 दिनों में लिखकर नहीं पूछा",
+  "kn": "ಕಳೆದ 7 ದಿನಗಳಲ್ಲಿ ಬರೆದು ಕೇಳಿಲ್ಲ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -134943,10 +134943,10 @@
   }
  },
  "jobs.tell.waiting": {
-  "en": "It needs your OK first. You will find it in Needs you on Today.",
-  "te": "ముందు మీ ఓకే కావాలి. అది ఈరోజు పేజీలో మీ నిర్ణయం కావాలి విభాగంలో ఉంటుంది.",
-  "hi": "पहले आपका OK चाहिए। यह आज पेज पर आपको देखना है वाले हिस्से में मिलेगा।",
-  "kn": "ಮೊದಲು ನಿಮ್ಮ ಓಕೆ ಬೇಕು. ಅದು ಇಂದು ಪುಟದ ನಿಮ್ಮ ಗಮನ ಬೇಕು ವಿಭಾಗದಲ್ಲಿ ಸಿಗುತ್ತದೆ.",
+  "en": "It needs your OK first.",
+  "te": "ముందు మీ ఓకే కావాలి.",
+  "hi": "पहले आपका OK चाहिए।",
+  "kn": "ಮೊದಲು ನಿಮ್ಮ ಓಕೆ ಬೇಕು.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -167994,6 +167994,50 @@
   "te": "ఇక్కడ టెస్ట్ కాల్ లేదు. అసిస్టెంట్‌ని వినడానికి మీ బిజినెస్ నంబర్‌కి మీరే కాల్ చేయండి.",
   "hi": "यहाँ टेस्ट कॉल नहीं हो सकता। असिस्टेंट को सुनने के लिए अपने बिज़नेस नंबर पर खुद कॉल करें।",
   "kn": "ಇಲ್ಲಿ ಟೆಸ್ಟ್ ಕಾಲ್ ಇಲ್ಲ. ಅಸಿಸ್ಟೆಂಟ್ ಕೇಳಲು ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ನಂಬರ್‌ಗೆ ನೀವೇ ಕಾಲ್ ಮಾಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "jobs.new.waiting.open": {
+  "en": "Open it and give your OK",
+  "te": "తెరిచి మీ ఓకే ఇవ్వండి",
+  "hi": "खोलकर अपना OK दें",
+  "kn": "ತೆರೆದು ನಿಮ್ಮ ಓಕೆ ಕೊಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "jobs.new.who.callers": {
+  "en": "Everyone who calls your number.",
+  "te": "మీ నంబర్‌కి కాల్ చేసే అందరూ.",
+  "hi": "आपके नंबर पर कॉल करने वाले सभी।",
+  "kn": "ನಿಮ್ಮ ನಂಬರ್‌ಗೆ ಕಾಲ್ ಮಾಡುವ ಎಲ್ಲರೂ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "jobs.err.job_not_set_up": {
+  "en": "This cannot start yet: something it needs is not set up. Look at the card again to see what.",
+  "te": "ఇది ఇంకా మొదలు కాదు: దీనికి కావాల్సింది ఒకటి సెట్ కాలేదు. ఏమిటో కార్డ్‌లో మళ్ళీ చూడండి.",
+  "hi": "यह अभी शुरू नहीं हो सकता: इसके लिए ज़रूरी कुछ सेट नहीं है। क्या, यह कार्ड में फिर देखें।",
+  "kn": "ಇದು ಇನ್ನೂ ಶುರು ಆಗುವುದಿಲ್ಲ: ಇದಕ್ಕೆ ಬೇಕಾದ ಒಂದು ಸೆಟ್ ಆಗಿಲ್ಲ. ಏನು ಎಂದು ಕಾರ್ಡ್‌ನಲ್ಲಿ ಮತ್ತೆ ನೋಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "tk.note.calls_only": {
+  "en": "They are called. No WhatsApp message is sent after the call.",
+  "te": "వాళ్ళకి కాల్ వెళ్తుంది. కాల్ తర్వాత WhatsApp మెసేజ్ వెళ్ళదు.",
+  "hi": "उन्हें कॉल जाता है। कॉल के बाद WhatsApp मैसेज नहीं जाता।",
+  "kn": "ಅವರಿಗೆ ಕಾಲ್ ಹೋಗುತ್ತದೆ. ಕಾಲ್ ನಂತರ WhatsApp ಮೆಸೇಜ್ ಹೋಗುವುದಿಲ್ಲ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",

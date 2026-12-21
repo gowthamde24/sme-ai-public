@@ -62,7 +62,7 @@ function PlanCard({ plan, c, base, onStatus, onSay }: { plan: ConfirmAction; c: 
     if (out.ok) onStatus(plan.actionId, out.status);
     else if (out.error === "expired") onStatus(plan.actionId, "expired");
     else if (out.error === "second") setAsking(true); // the API wants the second question first: not an error
-    else setProblem(out.error === "mfa" ? "bv.chat.err.mfa" : out.error === "forbidden" ? "bv.chat.err.forbidden" : out.error === "state" ? "bv.chat.state.done" : "bv.chat.err.down");
+    else setProblem(out.error === "calls" ? "pc.block.other" : out.error === "mfa" ? "bv.chat.err.mfa" : out.error === "forbidden" ? "bv.chat.err.forbidden" : out.error === "state" ? "bv.chat.state.done" : "bv.chat.err.down");
   };
   const skipped = plan.extras?.skipped ?? [];
   const facts = [plan.count !== null ? c("bv.chat.plan.people").replace("{n}", String(plan.count)) : null, plan.estimate ? c("bv.chat.plan.messages").replace("{n}", String(plan.estimate.messages)) : null, plan.estimate && plan.estimate.callMinutes > 0 ? c("bv.chat.plan.minutes").replace("{n}", String(plan.estimate.callMinutes)) : null, plan.channel ? c(`bv.chat.plan.${plan.channel}`) : null].filter((v): v is string => v !== null);
