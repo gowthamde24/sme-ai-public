@@ -118,7 +118,7 @@ ONLY_PARENTS_EN = "I can only discuss this with the right person."
 ONLY_PARENTS_2_EN = "I'm sorry, I can't share this with anyone else."
 REFUSED_CLOSE_EN = "Okay, thank you."
 REFUSAL_LIMIT = 2   # a person who may not hear the subject is refused at most twice, in different words; then the short close and the hang-up
-CLOSE_TE = {"respectful": "సరే అండి, ఇంకేమైనా ఉంటే చెప్పండి.", "friendly": "సరే, ఇంకేమైనా ఉంటే చెప్పండి.", "casual": "సరే, ఇంకేమైనా ఉంటే చెప్పు."}   # the short closing line BEFORE the goodbye
+CLOSE_TE = {"respectful": "సరే, ఇంకేమైనా ఉంటే చెప్పండి.", "friendly": "సరే, ఇంకేమైనా ఉంటే చెప్పండి.", "casual": "సరే, ఇంకేమైనా ఉంటే చెప్పు."}   # the short closing line BEFORE the goodbye (respectful too without అండి: "చెప్పండి" is already polite, and the closing line that follows says "సరే అండి")
 AS_THE_SCHOOL_TE = {
     "respectful": "నా దగ్గర ఈ marks మాత్రమే ఉన్నాయి అండి; class teacher ఎక్కువ చెప్పగలరు.",
     "friendly": "నా దగ్గర ఈ marks మాత్రమే ఉన్నాయి; class teacher ఎక్కువ చెప్పగలరు.",
