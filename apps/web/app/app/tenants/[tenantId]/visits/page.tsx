@@ -6,7 +6,9 @@ import { isDay, todayInIndia } from "@/components/v2/app/visits/dates";
 import type { VisitsActions } from "@/components/v2/app/visits/actions-types";
 import { VisitsView } from "@/components/v2/app/visits/VisitsView";
 import { helpTipFor } from "@/components/v2/app/help/help-tip";
-import { pageMain } from "@/components/v2/app/ui";
+import { noteBox, pageMain } from "@/components/v2/app/ui";
+import { makeT } from "@/components/v2/app/words";
+import { wordsFor } from "@/i18n/app-words";
 import { getLang } from "@/i18n/get-lang";
 import { ApiAuthError, ApiRequestError, fetchTenant } from "@/lib/api/client";
 import { escalate } from "@/lib/api/failure";
@@ -97,6 +99,7 @@ export default async function VisitsPage({ params, searchParams }: PageProps<"/a
   const time = pick(query.time);
   return (
     <main className={pageMain} lang={lang}>
+      {pick(query.ok) === "1" && view === "hours" ? <p role="note" data-part="ok-here" className={noteBox}>{makeT(wordsFor(lang, [], ["jobs.ok.visits", "visits.hours.save"]))("jobs.ok.visits", { button: makeT(wordsFor(lang, [], ["visits.hours.save"]))("visits.hours.save") })}</p> : null}
       <VisitsView
         v4={appV4()}
 title={await menuTitle("visits", lang, user.accessToken, tenantId)}
