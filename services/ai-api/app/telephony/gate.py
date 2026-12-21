@@ -148,6 +148,39 @@ def enquiry_refusal(f: OutboundFacts) -> Refused | None:
     return Refused("enquiry_too_old" if f.enquiry_age_days is not None else "no_proof_of_request")
 
 
+def person_refusal(f: OutboundFacts) -> Refused | None:
+    """The rules about the PERSON alone, in the live mode, in the order check_outbound asks them (21 Dec 2026): what the approve card of a call list counts with. It decides nothing: check_outbound still decides every call when it is placed."""
+    if f.prospect:
+        return Refused("prospect_no_ai_call")
+    refusal = enquiry_refusal(f)
+    if refusal is not None:
+        return refusal
+    if f.calls_to_contact_this_week >= f.weekly_limit:
+        return Refused("weekly_limit")
+    if f.suppressed:
+        return Refused("suppressed")
+    return None
+
+
+def workspace_refusal(settings: Settings, f: OutboundFacts) -> Refused | None:
+    """The live rules about the deployment and the WORKSPACE: why no person of any list could be called now (the hours and the day's limit are not here: they only make people wait)."""
+    if settings.mode == "off" or not settings.outbound or (settings.mode == "live" and not (settings.live_confirmed and settings.outbound_real)):
+        return Refused("telephony_off")
+    if settings.mode != "live":
+        return None
+    if f.platform_paused:
+        return Refused("outbound_paused_by_staff")
+    if not f.billing_ok:
+        return Refused("billing_blocked")
+    if f.recent_complaints >= COMPLAINT_PAUSE_AT or f.logged_complaints >= LOGGED_COMPLAINT_PAUSE_AT:
+        return Refused("complaints_pause")
+    if not f.own_number_verified:
+        return Refused("no_own_number")
+    if not f.usage_ack:
+        return Refused("usage_not_accepted")
+    return None
+
+
 def is_promotional(purpose: str) -> bool:
     """Anything not known to be transactional counts as promotional (the stricter class)."""
     return purpose not in TRANSACTIONAL

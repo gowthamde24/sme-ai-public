@@ -390,6 +390,37 @@
           "default": null,
           "title": "Person Notes"
         },
+        "skipped_sample": {
+          "items": {
+            "$ref": "#/$defs/SkippedPerson"
+          },
+          "title": "Skipped Sample",
+          "type": "array"
+        },
+        "calls_available": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Calls Available"
+        },
+        "calls_blocked_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Calls Blocked Reason"
+        },
         "needs_second_confirm": {
           "default": false,
           "title": "Needs Second Confirm",
@@ -789,6 +820,32 @@
         "display_name"
       ],
       "title": "SampleContact",
+      "type": "object"
+    },
+    "SkippedPerson": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Name"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "reason"
+      ],
+      "title": "SkippedPerson",
       "type": "object"
     },
     "TaskContactOut": {
