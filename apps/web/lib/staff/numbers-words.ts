@@ -1,3 +1,5 @@
+import { SIGN_IN_AGAIN } from "./step-up";
+
 /**
  * The words of the staff console's "Numbers and channels" page (docs/contracts/admin-numbers-channels.md, 16 Dec 2026). English only, like the rest of the console. Client-safe: nothing imported (the owner's small forms load it).
  */
@@ -66,7 +68,7 @@ export const NUM = {
     reason_required: "Write a reason of 3 to 300 characters.",
     no_access: "Only the owner can change expiry dates.",
     not_found: "That date is not there any more (or this part is not available yet).",
-    second_confirm_required: "Sign in again, then try once more.",
+    second_confirm_required: SIGN_IN_AGAIN,
     signed_out: "Your staff session ended. Sign in again.",
     unavailable: "That did not go through. Try again in a minute.",
   } as Partial<Record<string, string>> & { unavailable: string },

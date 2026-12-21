@@ -11,6 +11,7 @@ import { TEXT } from "@/lib/staff/words";
 
 import type { ControlButtonProps } from "./ControlButton";
 import { leaveIfSignedOut } from "./outcome";
+import { StepUp } from "./StepUp";
 
 /** The dialog of a ControlButton, in a chunk of its own (13 Dec 2026): it loads when the button is pressed, so no page carries it in its first JavaScript. */
 const numOrNull = (v: string): number | null | "bad" => {
@@ -296,7 +297,7 @@ export function ControlDialog({ title, intro, request, confirm, fields = null, l
                 <input className="sc-input" autoComplete="off" spellCheck={false} value={force} onChange={(e) => { setForce(e.target.value); setError(null); }} data-part="release-force" />
               </label>
             ) : null}
-            {error ? <p role="alert" className="sc-err">{error}</p> : null}
+            {error ? <p role="alert" className="sc-err">{error}<StepUp text={error} /></p> : null}
             <div className="sc-actions">
               <button type="button" className="sc-btn" onClick={onClose}>{CTL.cancel}</button>
               <button type="submit" className={`sc-btn sc-primary${danger ? " sc-danger" : ""}`} disabled={pending}>{title}</button>

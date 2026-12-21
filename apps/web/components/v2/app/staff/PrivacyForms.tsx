@@ -7,10 +7,11 @@ import { grievanceStepAction, showGrievanceContactAction, waitlistRemoveAction }
 import { type GrievanceStatus, PRIV, nextSteps } from "@/lib/staff/privacy-words";
 
 import { leaveIfSignedOut } from "./outcome";
+import { StepUp } from "./StepUp";
 
 type Said = { text: string; bad: boolean } | null;
 const failText = (failure: string) => PRIV.fail[failure] ?? PRIV.fail.unavailable;
-const Msg = ({ said }: { said: Said }) => (said ? <p role={said.bad ? "alert" : "status"} className={said.bad ? "sc-err" : "sc-ok"}>{said.text}</p> : null);
+const Msg = ({ said }: { said: Said }) => (said ? <p role={said.bad ? "alert" : "status"} className={said.bad ? "sc-err" : "sc-ok"}>{said.text}<StepUp text={said.text} /></p> : null);
 
 /** "Show contact": a reason (3 to 300 characters, in the staff log), then the person's name and contact in clear, for this staff member only, to write back from their own mailbox. Nothing is kept in the address. */
 export function ShowContact({ id }: { id: string }) {

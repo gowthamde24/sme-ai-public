@@ -1,3 +1,5 @@
+import { SIGN_IN_AGAIN } from "./step-up";
+
 /** The words of the item-2 buttons (staff console, English). */
 export const CTL = {
   sectionTitle: "Controls",
@@ -59,7 +61,7 @@ export const CTL = {
     not_found: "Not switched on yet, or not found.",
     invalid: "Something in the form is not right. Check each box.",
     unavailable: "That did not go through. Try again in a minute.",
-    second_confirm_required: "Sign in to the console again, then try once more.",
+    second_confirm_required: SIGN_IN_AGAIN,
     no_call_evidence: "No answered call of at least 10 seconds on this number in the last 14 days. Make a real test call first, then try again.",
     number_not_found: "That number is not this business's (or it is gone). Open the business again.",
     call_not_here: "This call could not be ended from here: it has ended already, is still ringing, or did not stop in time. Open the call again to see where it stands.",
@@ -201,6 +203,8 @@ export const CTL = {
   turnOff: "Turn off",
   allowanceTitle: "Plan allowances",
   allowanceChange: "Change allowance",
+  notOnSale: "Not on sale",
+  notOnSaleNote: "Not on sale: no new business can take it. A business already on it keeps it.",
   allowanceIntro: (plan: string) => `The call minutes and messages included in the plan "${plan}" each month, for every business on it. Changing it does not change any price.`,
   allowanceMinutes: "Call minutes a month (0 to 100,000)",
   allowanceMessages: "Messages a month (0 to 1,000,000)",

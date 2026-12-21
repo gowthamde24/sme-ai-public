@@ -25,8 +25,13 @@ export type PlatformSwitches = {
   billingEnforced: boolean | null;
   lapseErasure: boolean | null;
   /** the plans whose allowances the Owner may set (billing.plan_overrides): id, name, included minutes now (null = none or not said) */
-  plans: { id: string; name: string; minutes: number | null }[];
+  plans: { id: string; name: string; minutes: number | null; onSale: boolean | null }[];
 };
+/** Whether a new business can take the plan: while only pay per use is sold (`api_flags.pay_per_use_only`) the others are kept for the businesses already on them. null = the API did not say. */
+function onSaleOf(id: string, o: Record<string, unknown>): boolean | null {
+  const only = typeof o.api_flags === "object" && o.api_flags !== null ? (o.api_flags as Record<string, unknown>).pay_per_use_only : undefined;
+  return id === "payg" ? true : typeof only === "boolean" ? !only : null;
+}
 const PLAN_ID = /^[a-z][a-z0-9_]{1,40}$/;
 
 export const PICKER_CAP_MIN = 1;
@@ -37,14 +42,15 @@ export const canChangeSwitches = (role: StaffRole) => role === "owner";
 
 const optCount = (v: unknown, what: string): number | null => (v === null || v === undefined ? null : int(v, what));
 
-function plansOf(prices: unknown): PlatformSwitches["plans"] {
+function plansOf(o: Record<string, unknown>): PlatformSwitches["plans"] {
+  const prices = o.prices;
   if (typeof prices !== "object" || prices === null || !Array.isArray((prices as Record<string, unknown>).plans)) return [];
   return ((prices as Record<string, unknown>).plans as unknown[]).slice(0, 20).flatMap((p) => {
     if (typeof p !== "object" || p === null) return [];
     const x = p as Record<string, unknown>;
     if (typeof x.id !== "string" || !PLAN_ID.test(x.id)) return [];
     const minutes = typeof x.included_minutes === "number" && Number.isInteger(x.included_minutes) && x.included_minutes >= 0 ? x.included_minutes : null;
-    return [{ id: x.id, name: typeof x.name === "string" && x.name.trim() !== "" ? x.name.trim().slice(0, 60) : x.id, minutes }];
+    return [{ id: x.id, name: typeof x.name === "string" && x.name.trim() !== "" ? x.name.trim().slice(0, 60) : x.id, minutes, onSale: onSaleOf(x.id, o) }];
   });
 }
 
@@ -59,7 +65,7 @@ export function parsePlatformSwitches(json: unknown): PlatformSwitches {
     termsRequired: typeof flags.terms_required_for_workspace === "boolean" ? flags.terms_required_for_workspace : null,
     billingEnforced: typeof flags.billing_enforced === "boolean" ? flags.billing_enforced : null,
     lapseErasure: typeof flags.lapse_erasure === "boolean" ? flags.lapse_erasure : null,
-    plans: plansOf(o.prices),
+    plans: plansOf(o),
   };
 }
 
@@ -76,7 +82,7 @@ export type PlatformView = {
   versions: VersionRow[];
   doorVersion: string | null;
   prices: PriceCheck[];
-  plans: { id: string; name: string; monthly: string; minutes: string }[];
+  plans: { id: string; name: string; monthly: string; minutes: string; onSale: boolean | null }[];
   apiFlags: { name: string; value: string }[];
   /** the picker and all WhatsApp sending, for the switch buttons (PlatformSwitches) */
   controls: PlatformSwitches;
@@ -117,7 +123,7 @@ export function parsePlatform(json: unknown): PlatformView {
     const monthly = n(p.monthly_paise);
     const shown = PUBLIC_PLANS.find((x) => x.id === id);
     if (shown) priceChecks.push(check(`Plan ${shown.name}, a month`, monthly, shown.monthly));
-    return { id, name: s(p.name, 60) ?? id, monthly: rupees(monthly), minutes: n(p.included_minutes) === null ? "none" : String(n(p.included_minutes)) };
+    return { id, name: s(p.name, 60) ?? id, monthly: rupees(monthly), minutes: n(p.included_minutes) === null ? "none" : String(n(p.included_minutes)), onSale: onSaleOf(id, o) };
   });
   const apiFlags = isRec(o.api_flags) ? Object.entries(o.api_flags).filter(([k]) => /^[a-z0-9_]{1,40}$/.test(k)).map(([name, v]) => ({ name, value: v === true ? "on" : v === false ? "off" : (s(v, 40) ?? "?") })).sort((x, y) => x.name.localeCompare(y.name)) : [];
   const door = isRec(o.door) ? s(o.door.statements_version, 30) : null;

@@ -38,7 +38,7 @@ export default async function PlatformPage() {
           <>
             <PlatformSwitches s={got.data.controls} owner={canChangeSwitches(overview.role)} />
             {/* the plan new businesses start on (C1's P2-C); a server without the read (404) shows nothing */}
-            {signupPlan.ok ? <SignupPlanCard p={signupPlan.data} owner={canChangeSwitches(overview.role)} names={Object.fromEntries(got.data.plans.map((x) => [x.id, x.name]))} /> : signupPlan.failure === "not_found" ? null : <MissingCard got={signupPlan} title="Plan new businesses start on" />}
+            {signupPlan.ok ? <SignupPlanCard p={signupPlan.data} owner={canChangeSwitches(overview.role)} names={Object.fromEntries(got.data.plans.map((x) => [x.id, x.onSale === false ? `${x.name} (not on sale)` : x.name]))} /> : signupPlan.failure === "not_found" ? null : <MissingCard got={signupPlan} title="Plan new businesses start on" />}
             <section className="sc-card sc-pad" aria-label="Switches" data-part="platform-switches-read">
               <h2 className="sc-h2">Other switches</h2>
               <ul className="sc-list">
@@ -78,7 +78,7 @@ export default async function PlatformPage() {
                   </li>
                 ))}
               </ul>
-              <p className="sc-note">Plans in the price list: {got.data.plans.length === 0 ? "none" : got.data.plans.map((p) => `${p.name} (${p.monthly} a month, ${p.minutes} minutes included)`).join("; ")}.</p>
+              <p className="sc-note">Plans in the price list: {got.data.plans.length === 0 ? "none" : got.data.plans.map((p) => `${p.name} (${p.monthly} a month, ${p.minutes} minutes included${p.onSale === false ? ", not on sale" : ""})`).join("; ")}.</p>
             </section>
             <section className="sc-card sc-pad" aria-label="API switches" data-part="platform-api-flags">
               <h2 className="sc-h2">API switches</h2>

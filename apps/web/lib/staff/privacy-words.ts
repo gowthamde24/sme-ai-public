@@ -1,3 +1,5 @@
+import { SIGN_IN_AGAIN } from "./step-up";
+
 /**
  * The words of the staff console's Privacy page (docs/contracts/admin-privacy-requests.md, 16 Dec 2026). English only, like the rest of the console. Client-safe: nothing imported (the page's small forms load it in the browser).
  */
@@ -77,7 +79,7 @@ export const PRIV = {
     step_not_possible: "That step cannot follow the current one. A closed request stays closed.",
     no_access: "Your role cannot do that.",
     not_found: "This request was not found, or this part is not available yet.",
-    second_confirm_required: "Sign in again, then try once more.",
+    second_confirm_required: SIGN_IN_AGAIN,
     signed_out: "Your staff session ended. Sign in again.",
     unavailable: "That did not go through. Try again in a minute.",
   } as Partial<Record<string, string>> & { unavailable: string },

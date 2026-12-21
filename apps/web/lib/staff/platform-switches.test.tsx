@@ -32,7 +32,7 @@ afterEach(() => {
 
 describe("the platform switches read (C1's GET /v1/admin/platform/settings)", () => {
   it("reads the picker and the WhatsApp switch; a missing part is 'not said', never a guess", () => {
-    expect(parsePlatformSwitches(samplePlatformJson())).toEqual({ picker: { enabled: true, dailyCap: 10, maxPerWorkspace: 1, today: 3 }, outboxOn: true, numberRentOn: true, termsRequired: true, billingEnforced: false, lapseErasure: false, plans: [{ id: "payg", name: "Pay per use", minutes: null }] });
+    expect(parsePlatformSwitches(samplePlatformJson())).toEqual({ picker: { enabled: true, dailyCap: 10, maxPerWorkspace: 1, today: 3 }, outboxOn: true, numberRentOn: true, termsRequired: true, billingEnforced: false, lapseErasure: false, plans: [{ id: "payg", name: "Pay per use", minutes: null, onSale: true }] });
     expect(parsePlatformSwitches({ flags: {}, picker: null })).toEqual({ picker: null, outboxOn: null, numberRentOn: null, termsRequired: null, billingEnforced: null, lapseErasure: null, plans: [] });
     expect(parsePlatformSwitches({ flags: { outbox_enabled: false }, picker: { enabled: false, daily_cap: 5 } })).toEqual({ picker: { enabled: false, dailyCap: 5, maxPerWorkspace: null, today: null }, outboxOn: false, numberRentOn: null, termsRequired: null, billingEnforced: null, lapseErasure: null, plans: [] });
     expect(() => parsePlatformSwitches({ picker: { enabled: "yes", daily_cap: 5 } })).toThrow(/picker.enabled/);
@@ -144,5 +144,25 @@ describe("the free start next to the site's (21 Dec 2026)", () => {
     const at = (phone: boolean) => parsePlatform({ ...raw, signup: { ...raw.signup, phone_required: phone, email_only_paise: PLAN_FACTS.freeStart * 100 }, prices: { ...raw.prices, settings: { ...raw.prices.settings, free_start_paise: 10_000 } } }).prices.find((x) => x.label === "Free start credit")!;
     expect(at(false)).toMatchObject({ same: true });
     expect(at(true)).toMatchObject({ charged: "₹100", same: false });
+  });
+});
+
+describe("a plan that is not sold (21 Dec 2026: only pay per use is on sale)", () => {
+  const json = (only?: boolean) => ({ flags: {}, picker: null, prices: { plans: [{ id: "payg", name: "Pay per use" }, { id: "pro", name: "Pro", included_minutes: 300 }] }, ...(only === undefined ? {} : { api_flags: { pay_per_use_only: only } }) });
+  it("follows the API's pay_per_use_only; not said = no mark", () => {
+    const sale = (only?: boolean) => parsePlatformSwitches(json(only)).plans.map((p) => p.onSale);
+    expect(sale(true)).toEqual([true, false]);
+    expect(sale(false)).toEqual([true, true]);
+    expect(sale()).toEqual([true, null]);
+  });
+  it("Pro says Not on sale and keeps its change button (a business may still be on it); pay per use has no mark", () => {
+    render(<PlatformSwitches s={parsePlatformSwitches(json(true))} owner />);
+    const row = (id: string) => document.querySelector(`[data-plan="${id}"]`)!;
+    expect(row("pro")).toHaveTextContent("Not on sale");
+    expect(row("pro").querySelector("button")).toHaveTextContent("Change allowance");
+    expect(row("payg")).not.toHaveTextContent("Not on sale");
+    cleanup();
+    render(<PlatformSwitches s={parsePlatformSwitches(json())} owner />);
+    expect(document.querySelector('[data-part="not-on-sale"]')).toBeNull();
   });
 });

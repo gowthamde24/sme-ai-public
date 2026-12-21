@@ -7,10 +7,11 @@ import { removeExpiryAction, setExpiryAction } from "@/app/staff/numbers-actions
 import { EXPIRY_CHOICES, EXPIRY_KINDS, NUM } from "@/lib/staff/numbers-words";
 
 import { leaveIfSignedOut } from "./outcome";
+import { StepUp } from "./StepUp";
 
 type Said = { text: string; bad: boolean } | null;
 const failText = (failure: string) => NUM.fail[failure] ?? NUM.fail.unavailable;
-const Msg = ({ said }: { said: Said }) => (said ? <p role={said.bad ? "alert" : "status"} className={said.bad ? "sc-err" : "sc-ok"}>{said.text}</p> : null);
+const Msg = ({ said }: { said: Said }) => (said ? <p role={said.bad ? "alert" : "status"} className={said.bad ? "sc-err" : "sc-ok"}>{said.text}<StepUp text={said.text} /></p> : null);
 
 /** Owner only: set (or move) an expiry date, with a reason. After it saves, the page is read again so the list shows it. */
 export function ExpiryForm() {

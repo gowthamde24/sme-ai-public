@@ -98,11 +98,12 @@ export function PlatformSwitches({ s, owner }: { s: Switches; owner: boolean }) 
           <ul className="sc-rows" data-part="plan-allowances">
             {s.plans.map((p) => (
               <li key={p.id} data-plan={p.id}>
-                <div><b>{p.name}</b><small className="sc-mut">{CTL.minutesNow(p.minutes)}</small></div>
+                <div><b>{p.name}</b>{p.onSale === false ? <> <span className="sc-pill" data-part="not-on-sale">{CTL.notOnSale}</span></> : null}<small className="sc-mut">{CTL.minutesNow(p.minutes)}</small></div>
                 {owner ? <div className="sc-rowtags"><ControlButton label={CTL.allowanceChange} title={`${CTL.allowanceChange}: ${p.name}`} intro={CTL.allowanceIntro(p.name)} request={{ kind: "plan_allowance", plan: p.id }} fields="allowance" minutesNow={p.minutes} confirm="ALLOWANCE" part="allowance-change" /></div> : null}
               </li>
             ))}
           </ul>
+          {s.plans.some((p) => p.onSale === false) ? <p className="sc-note">{CTL.notOnSaleNote}</p> : null}
         </>
       ) : null}
     </section>
