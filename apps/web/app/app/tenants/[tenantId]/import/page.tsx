@@ -14,7 +14,8 @@ import { ApiAuthError } from "@/lib/api/client";
 import { importMode, recentImports, sheetState } from "@/lib/lead-desk/imports/source";
 import { startOf } from "@/lib/lead-desk/imports/start";
 import { AddLeadsChooser } from "@/components/v2/app/lead-desk/AddLeadsChooser";
-import { jobsScreens } from "@/lib/screens/flag";
+import { readVisitSettings } from "@/lib/api/visit-lists";
+import { jobsScreens, taskScreens } from "@/lib/screens/flag";
 
 import { createSheetLinkAction, importLeadsAction, previewLeadsAction, readLeadsAction, sheetLinkAction, sheetLinksAction } from "../import-actions";
 import { leadDeskContext } from "../lead-desk-prelude";
@@ -51,14 +52,17 @@ export default async function ImportRoute({ params, searchParams }: PageProps<"/
   // the real-data door: the Owner's four ticks before real customers (owner, 14 Dec 2026)
   const door = await doorBox({ token: accessToken, tenantId, role, lang, back: "/import", answer: query.door });
   // "Add leads" with no way chosen yet: the four ways first (owner, 14 Dec 2026), the import screen only once one is picked
-  if (source === undefined)
+  if (source === undefined) {
+    // people who visited and agreed to a call: only while the API has the part switched on (a read that fails draws no card), and only with the task screens, where the call plan is approved
+    const visits = taskScreens() !== "off" && (await readVisitSettings(accessToken, tenantId, lang).catch((e) => (e instanceof ApiAuthError ? redirect("/login") : null))) !== null;
     return (
       <main className={pageMain} lang={lang}>
         <PageTop title={words["li.list.heading"] ?? "Add leads"} sub={words["li.sub"]} />
         {door}
-        <AddLeadsChooser words={words} base={base} />
+        <AddLeadsChooser words={words} base={base} visits={visits} />
       </main>
     );
+  }
   return (
     <main className={pageMain} lang={lang}>
       <PageTop title={words["li.list.heading"] ?? "Add leads from a list"} sub={words["li.sub"]} action={<Link href={`${base}/import`} className={btnQuiet}>{words["li.choose.other"] ?? "Choose another way"}</Link>} />

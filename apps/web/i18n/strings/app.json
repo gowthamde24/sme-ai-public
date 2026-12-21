@@ -167757,5 +167757,610 @@
    "hi": "reviewed",
    "kn": "reviewed"
   }
+ },
+ "li.choose.visits.t": {
+  "en": "People who visited",
+  "te": "షాప్‌కి వచ్చినవారు",
+  "hi": "जो लोग आए थे",
+  "kn": "ಭೇಟಿ ಕೊಟ್ಟವರು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "li.choose.visits.d": {
+  "en": "They came or spoke to you, and agreed to a call.",
+  "te": "మీ దగ్గరికి వచ్చి లేదా మాట్లాడి, కాల్‌కి ఒప్పుకున్నవారు.",
+  "hi": "जो आए या बात की, और कॉल के लिए हाँ कहा।",
+  "kn": "ಬಂದವರು ಅಥವಾ ಮಾತಾಡಿದವರು, ಕಾಲ್‌ಗೆ ಒಪ್ಪಿದವರು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.title": {
+  "en": "People who visited",
+  "te": "షాప్‌కి వచ్చినవారు",
+  "hi": "जो लोग आए थे",
+  "kn": "ಭೇಟಿ ಕೊಟ್ಟವರು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.sub": {
+  "en": "Your assistant can call people who came or spoke to you, about what they asked.",
+  "te": "మీ దగ్గరికి వచ్చిన లేదా మాట్లాడిన వారికి, వాళ్ళు అడిగిన దాని గురించి మీ అసిస్టెంట్ కాల్ చేయగలదు.",
+  "hi": "जो लोग आए या जिन्होंने बात की, उन्हें आपका असिस्टेंट उसी बारे में कॉल कर सकता है जो उन्होंने पूछा था।",
+  "kn": "ಬಂದವರಿಗೆ ಅಥವಾ ಮಾತಾಡಿದವರಿಗೆ, ಅವರು ಕೇಳಿದ ವಿಷಯದ ಬಗ್ಗೆ ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಕಾಲ್ ಮಾಡಬಹುದು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.paste.title": {
+  "en": "Paste a list",
+  "te": "లిస్ట్ పేస్ట్ చేయండి",
+  "hi": "लिस्ट पेस्ट करें",
+  "kn": "ಲಿಸ್ಟ್ ಪೇಸ್ಟ್ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.paste.help": {
+  "en": "One person on each line: name, phone, day of the visit, what they asked. You can copy the rows from Excel.",
+  "te": "ఒక్కో లైన్‌లో ఒకరు: పేరు, ఫోన్, వచ్చిన రోజు, ఏం అడిగారు. Excel నుంచి కాపీ చేయవచ్చు.",
+  "hi": "हर लाइन में एक व्यक्ति: नाम, फ़ोन, आने का दिन, क्या पूछा। Excel से कॉपी कर सकते हैं।",
+  "kn": "ಒಂದೊಂದು ಲೈನ್‌ನಲ್ಲಿ ಒಬ್ಬರು: ಹೆಸರು, ಫೋನ್, ಬಂದ ದಿನ, ಏನು ಕೇಳಿದರು. Excel ನಿಂದ ಕಾಪಿ ಮಾಡಬಹುದು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.paste.ph": {
+  "en": "Name, phone, 21/12, bridal silk saree",
+  "te": "పేరు, ఫోన్, 21/12, పెళ్లి పట్టు చీర",
+  "hi": "नाम, फ़ोन, 21/12, शादी की सिल्क साड़ी",
+  "kn": "ಹೆಸರು, ಫೋನ್, 21/12, ಮದುವೆ ರೇಷ್ಮೆ ಸೀರೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.paste.use": {
+  "en": "Fill the list below",
+  "te": "కింది లిస్ట్‌లో నింపండి",
+  "hi": "नीचे की लिस्ट में भरें",
+  "kn": "ಕೆಳಗಿನ ಲಿಸ್ಟ್‌ಗೆ ತುಂಬಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.paste.read": {
+  "en": "{n} people read. Check each one below.",
+  "te": "{n} మందిని చదివాం. కింద ఒక్కొక్కరినీ చూసుకోండి.",
+  "hi": "{n} लोग पढ़े गए। नीचे हर एक को देख लें।",
+  "kn": "{n} ಜನರನ್ನು ಓದಿದ್ದೇವೆ. ಕೆಳಗೆ ಪ್ರತಿಯೊಬ್ಬರನ್ನೂ ನೋಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.paste.too_many": {
+  "en": "One list can have {max} people. The rest were left out.",
+  "te": "ఒక లిస్ట్‌లో {max} మంది వరకే. మిగతావారిని వదిలేశాం.",
+  "hi": "एक लिस्ट में {max} लोग हो सकते हैं। बाकी छोड़ दिए गए।",
+  "kn": "ಒಂದು ಲಿಸ್ಟ್‌ನಲ್ಲಿ {max} ಜನ ಮಾತ್ರ. ಉಳಿದವರನ್ನು ಬಿಡಲಾಗಿದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.people.title": {
+  "en": "People: {n}",
+  "te": "వ్యక్తులు: {n}",
+  "hi": "लोग: {n}",
+  "kn": "ಜನರು: {n}",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.f.name": {
+  "en": "Name",
+  "te": "పేరు",
+  "hi": "नाम",
+  "kn": "ಹೆಸರು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.f.phone": {
+  "en": "Phone number",
+  "te": "ఫోన్ నంబర్",
+  "hi": "फ़ोन नंबर",
+  "kn": "ಫೋನ್ ನಂಬರ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.f.day": {
+  "en": "Day they came or spoke to you",
+  "te": "వచ్చిన లేదా మాట్లాడిన రోజు",
+  "hi": "जिस दिन आए या बात की",
+  "kn": "ಬಂದ ಅಥವಾ ಮಾತಾಡಿದ ದಿನ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.f.asked": {
+  "en": "What they asked",
+  "te": "వాళ్ళు ఏం అడిగారు",
+  "hi": "उन्होंने क्या पूछा",
+  "kn": "ಅವರು ಏನು ಕೇಳಿದರು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.f.asked.ph": {
+  "en": "bridal silk saree",
+  "te": "పెళ్లి పట్టు చీర",
+  "hi": "शादी की सिल्क साड़ी",
+  "kn": "ಮದುವೆ ರೇಷ್ಮೆ ಸೀರೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.add": {
+  "en": "Add one more person",
+  "te": "ఇంకొకరిని యాడ్ చేయండి",
+  "hi": "एक और व्यक्ति जोड़ें",
+  "kn": "ಇನ್ನೊಬ್ಬರನ್ನು ಸೇರಿಸಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.remove": {
+  "en": "Remove",
+  "te": "తీసేయండి",
+  "hi": "हटाएँ",
+  "kn": "ತೆಗೆಯಿರಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.remove.who": {
+  "en": "Remove {name}",
+  "te": "{name}ని తీసేయండి",
+  "hi": "{name} को हटाएँ",
+  "kn": "{name} ತೆಗೆಯಿರಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.p.name": {
+  "en": "Write the name.",
+  "te": "పేరు రాయండి.",
+  "hi": "नाम लिखें।",
+  "kn": "ಹೆಸರು ಬರೆಯಿರಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.p.phone": {
+  "en": "Check the phone number: it needs 10 digits.",
+  "te": "ఫోన్ నంబర్ చూడండి: 10 అంకెలు ఉండాలి.",
+  "hi": "फ़ोन नंबर देखें: 10 अंक होने चाहिए।",
+  "kn": "ಫೋನ್ ನಂಬರ್ ನೋಡಿ: 10 ಅಂಕಿ ಇರಬೇಕು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.p.date": {
+  "en": "Choose the day.",
+  "te": "రోజు ఎంచుకోండి.",
+  "hi": "दिन चुनें।",
+  "kn": "ದಿನ ಆರಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.p.old": {
+  "en": "That is more than {days} days ago, so we cannot call this person.",
+  "te": "అది {days} రోజుల కంటే ముందు, కాబట్టి ఈ వ్యక్తికి కాల్ చేయలేం.",
+  "hi": "यह {days} दिन से पहले की बात है, इसलिए इन्हें कॉल नहीं कर सकते।",
+  "kn": "ಅದು {days} ದಿನಗಳಿಗಿಂತ ಹಿಂದೆ, ಹಾಗಾಗಿ ಇವರಿಗೆ ಕಾಲ್ ಮಾಡಲು ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.p.future": {
+  "en": "That day has not come yet.",
+  "te": "ఆ రోజు ఇంకా రాలేదు.",
+  "hi": "वह दिन अभी नहीं आया है।",
+  "kn": "ಆ ದಿನ ಇನ್ನೂ ಬಂದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.p.asked": {
+  "en": "Write what they asked.",
+  "te": "ఏం అడిగారో రాయండి.",
+  "hi": "क्या पूछा, लिखें।",
+  "kn": "ಏನು ಕೇಳಿದರು ಎಂದು ಬರೆಯಿರಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.agree.label": {
+  "en": "Please confirm",
+  "te": "దయచేసి నిర్ధారించండి",
+  "hi": "कृपया पुष्टि करें",
+  "kn": "ದಯವಿಟ್ಟು ಖಚಿತಪಡಿಸಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.agree.help": {
+  "en": "We keep this with your name and the time. They can be called for {days} days after the visit, only about what they asked.",
+  "te": "దీన్ని మీ పేరు, సమయంతో సేవ్ చేస్తాం. వచ్చిన రోజు నుంచి {days} రోజుల వరకు, వాళ్ళు అడిగిన దాని గురించి మాత్రమే కాల్ చేయవచ్చు.",
+  "hi": "हम इसे आपके नाम और समय के साथ रखते हैं। आने के {days} दिन बाद तक, सिर्फ़ उसी बारे में कॉल हो सकता है जो उन्होंने पूछा।",
+  "kn": "ಇದನ್ನು ನಿಮ್ಮ ಹೆಸರು ಮತ್ತು ಸಮಯದ ಜೊತೆ ಇಡುತ್ತೇವೆ. ಬಂದ ದಿನದಿಂದ {days} ದಿನಗಳವರೆಗೆ, ಅವರು ಕೇಳಿದ ವಿಷಯದ ಬಗ್ಗೆ ಮಾತ್ರ ಕಾಲ್ ಮಾಡಬಹುದು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.send": {
+  "en": "Save the list",
+  "te": "లిస్ట్ సేవ్ చేయండి",
+  "hi": "लिस्ट सेव करें",
+  "kn": "ಲಿಸ್ಟ್ ಸೇವ್ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.send.help": {
+  "en": "Nobody is called yet. The Owner sees a plan first and approves it.",
+  "te": "ఇంకా ఎవరికీ కాల్ వెళ్ళదు. ముందు ఓనర్ ప్లాన్ చూసి ఓకే చేయాలి.",
+  "hi": "अभी किसी को कॉल नहीं जाता। पहले ओनर प्लान देखकर मंज़ूर करते हैं।",
+  "kn": "ಇನ್ನೂ ಯಾರಿಗೂ ಕಾಲ್ ಹೋಗುವುದಿಲ್ಲ. ಮೊದಲು ಓನರ್ ಪ್ಲಾನ್ ನೋಡಿ ಒಪ್ಪಿಗೆ ಕೊಡುತ್ತಾರೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.busy": {
+  "en": "One moment…",
+  "te": "ఒక్క నిమిషం…",
+  "hi": "एक मिनट…",
+  "kn": "ಒಂದು ನಿಮಿಷ…",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.sent.one": {
+  "en": "1 person is on the list",
+  "te": "లిస్ట్‌లో 1 వ్యక్తి ఉన్నారు",
+  "hi": "लिस्ट में 1 व्यक्ति है",
+  "kn": "ಲಿಸ್ಟ್‌ನಲ್ಲಿ 1 ವ್ಯಕ್ತಿ ಇದ್ದಾರೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.sent.n": {
+  "en": "{n} people are on the list",
+  "te": "లిస్ట్‌లో {n} మంది ఉన్నారు",
+  "hi": "लिस्ट में {n} लोग हैं",
+  "kn": "ಲಿಸ್ಟ್‌ನಲ್ಲಿ {n} ಜನ ಇದ್ದಾರೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.sent.none": {
+  "en": "Nobody could be added",
+  "te": "ఎవరినీ యాడ్ చేయలేకపోయాం",
+  "hi": "किसी को जोड़ा नहीं जा सका",
+  "kn": "ಯಾರನ್ನೂ ಸೇರಿಸಲು ಆಗಲಿಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.sent.next": {
+  "en": "Nobody is called yet. Look at the call plan next.",
+  "te": "ఇంకా ఎవరికీ కాల్ వెళ్ళలేదు. తర్వాత కాల్ ప్లాన్ చూడండి.",
+  "hi": "अभी किसी को कॉल नहीं गया। आगे कॉल प्लान देखें।",
+  "kn": "ಇನ್ನೂ ಯಾರಿಗೂ ಕಾಲ್ ಹೋಗಿಲ್ಲ. ಮುಂದೆ ಕಾಲ್ ಪ್ಲಾನ್ ನೋಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.sent.until": {
+  "en": "The last day for these calls is {day}. For some people it is earlier.",
+  "te": "ఈ కాల్స్‌కి చివరి రోజు {day}. కొందరికి అంతకంటే ముందే.",
+  "hi": "इन कॉल का आखिरी दिन {day} है। कुछ लोगों के लिए इससे पहले।",
+  "kn": "ಈ ಕಾಲ್‌ಗಳಿಗೆ ಕೊನೆಯ ದಿನ {day}. ಕೆಲವರಿಗೆ ಅದಕ್ಕಿಂತ ಮೊದಲೇ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.plan": {
+  "en": "See the call plan",
+  "te": "కాల్ ప్లాన్ చూడండి",
+  "hi": "कॉल प्लान देखें",
+  "kn": "ಕಾಲ್ ಪ್ಲಾನ್ ನೋಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.left.title": {
+  "en": "Left out: {n}",
+  "te": "వదిలినవారు: {n}",
+  "hi": "छूटे हुए: {n}",
+  "kn": "ಬಿಟ್ಟವರು: {n}",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.left.row": {
+  "en": "Row {n}",
+  "te": "లైన్ {n}",
+  "hi": "लाइन {n}",
+  "kn": "ಸಾಲು {n}",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.left.fix": {
+  "en": "Correct these people",
+  "te": "వీళ్ళ వివరాలు సరిచేయండి",
+  "hi": "इन लोगों को ठीक करें",
+  "kn": "ಇವರ ವಿವರ ಸರಿಪಡಿಸಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.r.bad_phone": {
+  "en": "the phone number is not right",
+  "te": "ఫోన్ నంబర్ సరిగ్గా లేదు",
+  "hi": "फ़ोन नंबर सही नहीं है",
+  "kn": "ಫೋನ್ ನಂಬರ್ ಸರಿಯಿಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.r.visit_too_old": {
+  "en": "the visit was too long ago",
+  "te": "వచ్చి చాలా రోజులైంది",
+  "hi": "आए हुए बहुत दिन हो गए",
+  "kn": "ಬಂದು ತುಂಬಾ ದಿನ ಆಗಿದೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.r.visit_in_future": {
+  "en": "that day has not come yet",
+  "te": "ఆ రోజు ఇంకా రాలేదు",
+  "hi": "वह दिन अभी नहीं आया है",
+  "kn": "ಆ ದಿನ ಇನ್ನೂ ಬಂದಿಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.r.asked_about_missing": {
+  "en": "what they asked is missing",
+  "te": "ఏం అడిగారో రాయలేదు",
+  "hi": "क्या पूछा, यह नहीं लिखा है",
+  "kn": "ಏನು ಕೇಳಿದರು ಎಂದು ಬರೆದಿಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.r.asked_about_not_allowed": {
+  "en": "write only what they asked: no offer, price or link",
+  "te": "వాళ్ళు అడిగింది మాత్రమే రాయండి: ఆఫర్, ధర, లింక్ వద్దు",
+  "hi": "सिर्फ़ वही लिखें जो पूछा: ऑफ़र, दाम या लिंक नहीं",
+  "kn": "ಅವರು ಕೇಳಿದ್ದನ್ನು ಮಾತ್ರ ಬರೆಯಿರಿ: ಆಫರ್, ಬೆಲೆ, ಲಿಂಕ್ ಬೇಡ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.r.do_not_call": {
+  "en": "asked not to be called",
+  "te": "కాల్ చేయవద్దని చెప్పారు",
+  "hi": "कॉल न करने को कहा है",
+  "kn": "ಕಾಲ್ ಮಾಡಬೇಡಿ ಎಂದಿದ್ದಾರೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.r.duplicate": {
+  "en": "is on the list twice",
+  "te": "లిస్ట్‌లో రెండుసార్లు ఉన్నారు",
+  "hi": "लिस्ट में दो बार है",
+  "kn": "ಲಿಸ್ಟ್‌ನಲ್ಲಿ ಎರಡು ಬಾರಿ ಇದ್ದಾರೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.r.other": {
+  "en": "could not be added",
+  "te": "యాడ్ చేయలేకపోయాం",
+  "hi": "जोड़ा नहीं जा सका",
+  "kn": "ಸೇರಿಸಲು ಆಗಲಿಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.err.rows": {
+  "en": "Some people need a correction. Look at the red lines above.",
+  "te": "కొందరి వివరాలు సరిచేయాలి. పైన ఎరుపు లైన్లు చూడండి.",
+  "hi": "कुछ लोगों की जानकारी ठीक करनी है। ऊपर लाल लाइनें देखें।",
+  "kn": "ಕೆಲವರ ವಿವರ ಸರಿಪಡಿಸಬೇಕು. ಮೇಲಿನ ಕೆಂಪು ಸಾಲು ನೋಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.err.consent": {
+  "en": "Tick the sentence first. Without it nobody can be called.",
+  "te": "ముందు ఆ వాక్యానికి టిక్ పెట్టండి. అది లేకుండా ఎవరికీ కాల్ చేయలేం.",
+  "hi": "पहले उस वाक्य पर टिक करें। उसके बिना किसी को कॉल नहीं हो सकता।",
+  "kn": "ಮೊದಲು ಆ ವಾಕ್ಯಕ್ಕೆ ಟಿಕ್ ಮಾಡಿ. ಅದಿಲ್ಲದೆ ಯಾರಿಗೂ ಕಾಲ್ ಮಾಡಲು ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.err.changed": {
+  "en": "The sentence has changed. Read it again and tick it.",
+  "te": "ఆ వాక్యం మారింది. మళ్ళీ చదివి టిక్ పెట్టండి.",
+  "hi": "वाक्य बदल गया है। फिर से पढ़कर टिक करें।",
+  "kn": "ಆ ವಾಕ್ಯ ಬದಲಾಗಿದೆ. ಮತ್ತೆ ಓದಿ ಟಿಕ್ ಮಾಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.err.forbidden": {
+  "en": "Your role cannot do this.",
+  "te": "మీ రోల్‌తో ఇది చేయలేరు.",
+  "hi": "आपकी भूमिका में यह नहीं हो सकता।",
+  "kn": "ನಿಮ್ಮ ಪಾತ್ರದಲ್ಲಿ ಇದನ್ನು ಮಾಡಲು ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.err.read_only": {
+  "en": "This workspace is read-only, so nothing can be changed.",
+  "te": "ఈ వర్క్‌స్పేస్ చూడటానికి మాత్రమే, ఏదీ మార్చలేరు.",
+  "hi": "यह वर्कस्पेस सिर्फ़ देखने के लिए है, कुछ बदला नहीं जा सकता।",
+  "kn": "ಈ ವರ್ಕ್‌ಸ್ಪೇಸ್ ನೋಡಲು ಮಾತ್ರ, ಏನೂ ಬದಲಿಸಲು ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.err.invalid": {
+  "en": "Something in the list is not right. Check it and try again.",
+  "te": "లిస్ట్‌లో ఏదో సరిగ్గా లేదు. చూసి మళ్ళీ ప్రయత్నించండి.",
+  "hi": "लिस्ट में कुछ सही नहीं है। देखकर फिर कोशिश करें।",
+  "kn": "ಲಿಸ್ಟ್‌ನಲ್ಲಿ ಏನೋ ಸರಿಯಿಲ್ಲ. ನೋಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.err.not_available": {
+  "en": "This is not available right now.",
+  "te": "ఇది ఇప్పుడు అందుబాటులో లేదు.",
+  "hi": "यह अभी उपलब्ध नहीं है।",
+  "kn": "ಇದು ಈಗ ಲಭ್ಯವಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vl.err.down": {
+  "en": "That did not work. Your list is still here. Try again.",
+  "te": "అది పనిచేయలేదు. మీ లిస్ట్ ఇక్కడే ఉంది. మళ్ళీ ప్రయత్నించండి.",
+  "hi": "यह नहीं हुआ। आपकी लिस्ट यहीं है। फिर कोशिश करें।",
+  "kn": "ಅದು ಆಗಲಿಲ್ಲ. ನಿಮ್ಮ ಲಿಸ್ಟ್ ಇಲ್ಲೇ ಇದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
  }
 }
