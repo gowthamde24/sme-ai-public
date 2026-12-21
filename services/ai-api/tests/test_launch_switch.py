@@ -31,7 +31,7 @@ class Rpc:
 
     def __init__(self) -> None:
         self.calls: list[tuple[str, dict[str, Any]]] = []
-        self.answers: dict[str, Any] = {"launch_state": {"open": False}}
+        self.answers: dict[str, Any] = {"launch_state": {"open": False}, "admin_signup_default_plan_get": {"plan": "free_trial", "offered": ["free_trial"]}}
         self.fail: Exception | None = None
 
     def object(self, token: str, function: str, args: dict[str, Any]) -> dict[str, Any]:
@@ -135,6 +135,35 @@ def test_each_preflight_check_turns_red_amber_or_green_on_its_own_fact(facts: La
     rpc.answers["admin_launch_status"] = db
     got = by_key(svc.status("tok")["preflight"])[key]
     assert got["status"] == status and got["ok"] is (status != "red")
+
+
+@pytest.mark.parametrize(("answer", "status", "words"), [
+    ({"plan": "free_trial", "offered": []}, "green", "charged"),
+    ({"plan": "early_access", "offered": []}, "red", "NEVER be charged"),
+    ({"plan": "starter", "offered": []}, "red", "starter"),
+    ({"offered": []}, "red", "Could not be read"),
+])
+def test_a_starting_plan_that_is_never_charged_is_red(answer: dict[str, Any], status: str, words: str) -> None:
+    svc, rpc, _ = service()
+    rpc.answers["admin_launch_status"] = DB
+    rpc.answers["admin_signup_default_plan_get"] = answer
+    got = by_key(svc.status("tok")["preflight"])["starting_plan"]
+    assert got["status"] == status and got["ok"] is (status != "red") and words in got["detail"]
+
+
+def test_a_starting_plan_that_cannot_be_read_is_red_and_hides_no_other_check(monkeypatch: pytest.MonkeyPatch) -> None:
+    svc, rpc, _ = service()
+    rpc.answers["admin_launch_status"] = DB
+    real = rpc.object
+
+    def object_(token: str, function: str, args: dict[str, Any]) -> dict[str, Any]:
+        if function == "admin_signup_default_plan_get":
+            raise RuntimeError("down")
+        return real(token, function, args)
+
+    monkeypatch.setattr(rpc, "object", object_)
+    c = by_key(svc.status("tok")["preflight"])
+    assert c["starting_plan"]["status"] == "red" and c["api"]["status"] == "green" and c["waitlist"]["status"] == "info"
 
 
 def test_an_unreadable_login_service_is_amber_not_a_guess() -> None:
