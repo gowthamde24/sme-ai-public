@@ -193,7 +193,7 @@ def first_sentence(text: str) -> str:
 
 
 def mention_ai_applies(language: str, switch: bool) -> bool:
-    """Does the opening of a call in `language` say it is an AI? As the resolved setting says (owner, 20 Nov 2026: default OFF, the name only), in every language: `switch` is that resolved value."""
+    """Does the opening of a call in `language` say it is an AI? As the resolved setting says (default ON since the opinion of 25 Nov 2026), in every language: `switch` is that resolved value."""
     return switch
 
 
@@ -204,7 +204,7 @@ def _fill_greeting(greeting: str | None, business: str, assistant: str, customer
 
 def opening_line(language: str, *, business: str, assistant: str | None, customer: str | None, owner_line: str | None = None, inbound: bool = False, greeting: str | None = None,
                  mention_ai: bool = True) -> str:
-    """What the person hears first. `mention_ai` is the RESOLVED setting "Say 'AI assistant' when greeting" (default OFF, owner 20 Nov 2026; app/opening/greeting.py). ON: "AI assistant" in the FIRST sentence. On an inbound call: the
+    """What the person hears first. `mention_ai` is the RESOLVED setting "Say 'AI assistant' when greeting" (default ON; app/opening/greeting.py). ON: "AI assistant" in the FIRST sentence. On an inbound call: the
     standard opening (the assistant's name, the business, "AI assistant", one question); the Owner's trained greeting (talk training) is used when its first sentence says "AI"; otherwise the standard opening's first sentence goes
     BEFORE it. OFF: the name only ("Hello, this is Priya from Sri Sai Homes"): the trained greeting as the Owner wrote it, else the plain opening."""
     name = assistant or DEFAULT_ASSISTANT

@@ -25,6 +25,7 @@ from datetime import UTC, datetime
 from typing import Any, Protocol
 
 from app.connectors.phone import normalise
+from app.opening.source_phrase import ANY_ENQUIRY
 from app.rpc_base import RpcClient
 from app.suppression.exit_check import ExitCheck
 from app.talk_training import introduce as introduce_mod
@@ -68,11 +69,10 @@ def opening_for(kind: str, language: str, tone: str = tone_mod.DEFAULT_TONE, int
     """The words the call opens with (placeholders {assistant} {business}). `say_ai` is the RESOLVED setting "Say 'AI assistant' when greeting" (app/opening/greeting.py): true = "the AI assistant of {business}", false = the name only. A TEST call
     is English; a goal or task call opens in its language, in its tone, with the plain 'is this a good time' line."""
     from app.opening import greeting
-    from app.opening.source_phrase import phrase_for
     from app.tasks.dialer import OPENERS
 
-    if source_tag and kind in ("goal", "task") and introduce is None and phrase_for(language, source_tag) is not None:
-        # a call-back to an ENQUIRY (speed to lead) says where the enquiry was sent (owner, 15 Dec 2026): the default enquiry line of app/opening/render.py, which keeps the AI mention (or the name only) and the "good time" question; a source or a language with no phrase keeps the usual opening
+    if source_tag and kind in ("goal", "task") and introduce is None:
+        # a call-back to an ENQUIRY (speed to lead) says where the enquiry was sent (owner, 15 Dec 2026): the default enquiry line of app/opening/render.py, which keeps the AI mention (or the name only) and the "good time" question; a source or a language with no phrase says "your enquiry" (21 Dec 2026: it said no reason at all)
         from app.opening import render
 
         return render.default_line(language, say_ai, source_tag=source_tag)
@@ -378,7 +378,10 @@ class PlivoOutbound:
         # the call's row says truthfully whether its opening mentions the AI (a call placed with the mention off is marked)
         intro = introduce_mod.Introduce(introduce[0], introduce[1]) if owner_test and introduce else None   # (the opening that is really spoken: inbound_routes.call_opening reads the same choice, for the Owner's own test call only)
         # speed to lead only: "the enquiry you sent on our website" is true of a call-back to a lead, not of a reminder or a re-engagement; the source is the one of the person's own request (`proof_source` of the call facts: the form, lead ad or portal they used), the same the gate found
-        source_tag = str(facts["proof_source"]) if facts is not None and job == "speed_to_lead" and not owner_test and isinstance(facts.get("proof_source"), str) else None
+        source_tag = None
+        if job == "speed_to_lead" and not owner_test:   # no source to name (a sandbox call to an own number reads no facts): "your enquiry", never a call that does not say why
+            named = facts.get("proof_source") if facts is not None else None
+            source_tag = named if isinstance(named, str) and named else ANY_ENQUIRY
         disclosed = gate.has_ai_disclosure(self._opening(kind, language, use_tone, business, say_ai, intro, source_tag)) or (intro is not None and introduce_mod.phrase(language, intro) is not None)
         # the do-not-contact list, asked by the number itself: for every call, the Owner's own sandbox phone included (a listed number is never rung)
         listed = "clear"

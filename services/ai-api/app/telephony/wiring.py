@@ -188,7 +188,7 @@ def call_tone_lookup(rest_url: str, anon_key: str, packs_dir: str | None) -> Any
 
 
 def call_greeting_lookup(rest_url: str, anon_key: str) -> Any:
-    """For a Lead Desk call: does the greeting say "AI assistant"? The workspace's saved setting `say_ai_when_greeting` (default OFF: the name only) with the override of the JOB the call belongs to (`say_ai_by_job`), read as the member, else as the phone server's own account. An unreadable setting is OFF."""
+    """For a Lead Desk call: does the greeting say "AI assistant"? The workspace's saved setting `say_ai_when_greeting` (default ON) with the override of the JOB the call belongs to (`say_ai_by_job`), read as the member, else as the phone server's own account. An unreadable setting is OFF."""
     from app.opening import greeting
     from app.talk_training.repository import PostgrestTalkTraining
 

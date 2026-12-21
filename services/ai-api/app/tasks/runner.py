@@ -14,6 +14,7 @@ from collections.abc import Callable
 from typing import Any
 
 from app.display_name import real_name
+from app.opening import greeting
 from app.opening.greeting import JOB_OF_TASK_TEMPLATE
 from app.outbox.repository import OutboxRepository
 from app.tasks import compose, cost
@@ -35,7 +36,7 @@ def _goal_with_notes(plan: dict[str, Any]) -> str:
 class TaskRunner:
     def __init__(self, repository: TasksRepository, dialer: Dialer, outbox: OutboxRepository | None = None, say_ai_for: Callable[[str, uuid.UUID, str | None], bool] | None = None) -> None:
         self._repo, self._dialer, self._outbox = repository, dialer, outbox
-        self._say_ai_for = say_ai_for   # the workspace's setting "Say 'AI assistant' when greeting" (default OFF: the name only)
+        self._say_ai_for = say_ai_for   # the workspace's setting "Say 'AI assistant' when greeting" (default ON; the name only after the Owner's written undertaking)
 
     def run(self, token: str, tenant_id: uuid.UUID, tenant_name: str, task_id: uuid.UUID) -> dict[str, Any]:
         """Process until nothing is left to do, the task pauses (cap, owner) or ends. Returns the last state of the task."""
@@ -104,13 +105,13 @@ class TaskRunner:
         return result
 
     def _say_ai(self, token: str, tenant_id: uuid.UUID, task: dict[str, Any] | None = None) -> bool:
-        """The resolved setting "Say 'AI assistant' when greeting" for the job the task belongs to by its template (default OFF; an unreadable one is OFF)."""
+        """The resolved setting "Say 'AI assistant' when greeting" for the job the task belongs to by its template (default ON; an unreadable one is ON)."""
         if self._say_ai_for is None:
-            return False
+            return greeting.DEFAULT
         try:
             return bool(self._say_ai_for(token, tenant_id, JOB_OF_TASK_TEMPLATE.get(str((task or {}).get("template") or ""))))
         except Exception:   # noqa: BLE001 - the default
-            return False
+            return greeting.DEFAULT
 
     def _message(self, token: str, tenant_id: uuid.UUID, tenant_name: str, task: dict[str, Any], row: dict[str, Any], language: str, *, summary: bool) -> str:
         if self._outbox is None:

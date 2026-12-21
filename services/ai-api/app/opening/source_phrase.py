@@ -11,6 +11,9 @@ The Owner's own opening line is never changed: this only fills the DEFAULT line.
 
 from __future__ import annotations
 
+# the tag of an enquiry call whose place is not known (it has no phrase, so the line says "your enquiry"): a call-back always says why it is made
+ANY_ENQUIRY = "enquiry"
+
 # source tags (lead_sources) -> the place the person sent the enquiry from
 PLACE_OF_TAG = {
     "website_form": "website",

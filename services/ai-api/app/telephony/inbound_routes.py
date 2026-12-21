@@ -252,7 +252,7 @@ def phone_parts(bv: BrowserVoice, business: str, language: str, llm_choice: str,
             return introduce_mod.from_doc({"kind": outbound.introduce[0], "text": outbound.introduce[1]})
         return introduce_mod.from_doc((training or {}).get("introduce_as"))
 
-    # the RESOLVED setting "Say 'AI assistant' when greeting" for the job this call belongs to (default OFF; app/opening/greeting.py): an inbound call is the answer-my-calls job, a call we placed is the job that placed it (None: no job, the business
+    # the RESOLVED setting "Say 'AI assistant' when greeting" for the job this call belongs to (default ON; app/opening/greeting.py): an inbound call is the answer-my-calls job, a call we placed is the job that placed it (None: no job, the business
     # setting); `mention_ai` False only when a caller forces it
     job = outbound.job if outbound is not None else "answer_calls"
     say_ai = mention_ai if mention_ai is not None else greeting.resolved_for_job(training if isinstance(training, dict) else None, job)

@@ -14,6 +14,7 @@ import pytest
 from app.conversation.fakes import FakeLlm
 from app.opening import greeting
 from app.opening.honesty import claims_to_be_human, is_identity_question
+from app.tasks.runner import TaskRunner
 from app.telephony import persona
 from app.telephony.phone_llm import PhoneLlm
 from app.telephony.plivo_tasks import PlivoTaskDialer
@@ -125,6 +126,16 @@ def test_a_dialer_that_cannot_read_the_setting_keeps_the_mention(broken: str | N
     dialer = PlivoTaskDialer.__new__(PlivoTaskDialer)
     dialer._say_ai_for = lookup if broken else None  # noqa: SLF001
     assert dialer._say_ai("t", TENANT_A.id) is True  # noqa: SLF001
+
+
+@pytest.mark.parametrize("broken", [None, "raises"])
+def test_a_task_that_cannot_read_the_setting_keeps_the_mention(broken: str | None) -> None:
+    def lookup(*_: Any) -> bool:
+        raise RuntimeError("down")
+
+    runner = TaskRunner.__new__(TaskRunner)
+    runner._say_ai_for = lookup if broken else None  # noqa: SLF001
+    assert runner._say_ai("t", TENANT_A.id) is True  # noqa: SLF001
 
 
 def _client() -> tuple[Any, FakeRepo]:
