@@ -194,6 +194,11 @@ class ConsentOut(_Strict):
     owner_named: bool = False   # the Owner named this ONE person themselves: their yes on the card is their consent (recorded when they approve)
 
 
+class SkippedPerson(_Strict):
+    name: str | None
+    reason: str   # the closed word of the skip (erased, archived, suppressed, no_phone, opted_out, no_consent, no_proof_of_request, enquiry_too_old, weekly_limit, prospect_no_ai_call)
+
+
 class PlanOut(_Strict):
     channel: Channel
     goal: str
@@ -210,6 +215,9 @@ class PlanOut(_Strict):
     audience: AudienceOut | None = None
     consent: ConsentOut | None = None
     person_notes: str | None = None                       # the owner's note about the ONE person (context for the call; never read out)
+    skipped_sample: list[SkippedPerson] = Field(default_factory=list)   # at most ten of the people who are left out, while the plan waits for the Owner
+    calls_available: bool | None = None                   # can an approved call list of this workspace dial now? None: not a call plan, or not asked (the list of tasks, a plan already approved)
+    calls_blocked_reason: str | None = None               # calling_not_on | telephony_off | outbound_paused_by_staff | no_own_number | usage_not_accepted | billing_blocked | complaints_pause | school_rule
     needs_second_confirm: bool = False                    # more than 50 people: a yes needs a second yes (POST confirm with second_confirm true)
 
 

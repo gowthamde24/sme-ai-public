@@ -812,6 +812,18 @@
       "extras": []
     },
     {
+      "code": "calls_not_available",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "tasks"
+      ],
+      "default_message": "",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "calls_unavailable",
       "statuses": [
         503
@@ -2020,6 +2032,7 @@
         "lead_sources",
         "main",
         "outreach",
+        "tasks",
         "whatsapp"
       ],
       "default_message": "Not allowed.",
