@@ -107,7 +107,19 @@ export async function readContacts(ctx: Ctx, id: string, status?: string): Promi
     const m = (await readMock()).find((t) => t.id === id);
     return m ? ok({ contacts: deriveContacts(m, Date.now(), status ?? null), next_cursor: null }) : fail("not_found");
   }
-  return guarded(() => getTaskContacts(ctx.token, ctx.tenantId, id, { status, limit: 200 }));
+  // pages of 100: a page of 200 is refused (422; the API reads one row more to know whether there is another page, and the database takes at most 200), so "See everyone" had nobody (21 Dec 2026). A plan has at most 500 people
+  return guarded(async () => {
+    const all: TaskContactsOut = { contacts: [], next_cursor: null };
+    let cursor: string | undefined;
+    for (let page = 0; page < 6; page++) {
+      const got = await getTaskContacts(ctx.token, ctx.tenantId, id, { status, limit: 100, ...(cursor ? { cursor } : {}) });
+      all.contacts.push(...got.contacts);
+      all.next_cursor = got.next_cursor;
+      if (!got.next_cursor || got.next_cursor === cursor) break;
+      cursor = got.next_cursor;
+    }
+    return all;
+  });
 }
 
 export async function readReport(ctx: Ctx, id: string): Promise<Done<ReportOut>> {
