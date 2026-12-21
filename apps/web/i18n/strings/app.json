@@ -168945,5 +168945,27 @@
    "hi": "reviewed",
    "kn": "reviewed"
   }
+ },
+ "ld.source.google_ads": {
+  "en": "Google Ads form",
+  "te": "Google Ads ఫారమ్",
+  "hi": "Google Ads फ़ॉर्म",
+  "kn": "Google Ads ಫಾರ್ಮ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ld.source.click_to_whatsapp": {
+  "en": "WhatsApp ads",
+  "te": "WhatsApp యాడ్స్",
+  "hi": "WhatsApp विज्ञापन",
+  "kn": "WhatsApp ಜಾಹೀರಾತು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
  }
 }

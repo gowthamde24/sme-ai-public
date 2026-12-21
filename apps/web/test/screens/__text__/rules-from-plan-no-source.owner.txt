@@ -6,7 +6,7 @@ form:
 ### A new standing rule
 Where the leads come from
 <select label="Where the leads come from">
-  options: Meta lead ads=meta_lead_ads | Your website form=website_form* | IndiaMART=indiamart | JustDial=justdial | 99acres | MagicBricks=magicbricks | Housing.com=housing | Sulekha=sulekha | TradeIndia=tradeindia | Webhook (Zapier, n8n)=webhook | Google Sheet=google_sheet
+  options: Meta lead ads=meta_lead_ads | Your website form=website_form* | IndiaMART=indiamart | JustDial=justdial | 99acres | MagicBricks=magicbricks | Housing.com=housing | Sulekha=sulekha | TradeIndia=tradeindia | Google Ads form=google_ads | Portal e-mail=email_forward | WhatsApp ads=click_to_whatsapp | Webhook (Zapier, n8n)=webhook | Google Sheet=google_sheet
 What happens to a new lead Call immediately
 Minutes before the first call
 <number label="Minutes before the first call" min=0 max=120 inputmode=numeric value=0>

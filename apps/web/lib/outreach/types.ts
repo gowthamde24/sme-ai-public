@@ -23,10 +23,12 @@ export { CALL_LANGS };
 export type { CallLang };
 
 /** The lead source tags (exact strings, contract-lead-sources.md section 0): what the Lead Desk, the imports, the rules and the report all key on. */
-export const SOURCE_TAGS = ["indiamart", "justdial", "99acres", "magicbricks", "housing", "sulekha", "tradeindia", "meta_lead_ads", "website_form", "webhook", "email_forward", "excel_upload", "google_sheet", "pasted_list", "vcard"] as const;
+export const SOURCE_TAGS = ["indiamart", "justdial", "99acres", "magicbricks", "housing", "sulekha", "tradeindia", "meta_lead_ads", "website_form", "webhook", "email_forward", "excel_upload", "google_sheet", "pasted_list", "vcard", "google_ads", "click_to_whatsapp"] as const;
 export type SourceTag = (typeof SOURCE_TAGS)[number];
 /** The tags a standing rule is offered for: where leads ARRIVE by themselves (a file upload is a batch, not a rule). */
-export const RULE_SOURCES: readonly SourceTag[] = ["meta_lead_ads", "website_form", "indiamart", "justdial", "99acres", "magicbricks", "housing", "sulekha", "tradeindia", "webhook", "google_sheet"];
+export const RULE_SOURCES: readonly SourceTag[] = ["meta_lead_ads", "website_form", "indiamart", "justdial", "99acres", "magicbricks", "housing", "sulekha", "tradeindia", "google_ads", "email_forward", "click_to_whatsapp", "webhook", "google_sheet"];
+/** The sources where the person asked in WRITING: only their leads may be called by a rule (C1's call gate, 21 Dec 2026). A webhook or a sheet of the shop's own is not proof of that. */
+export const WRITTEN_SOURCES: readonly SourceTag[] = RULE_SOURCES.filter((s) => s !== "webhook" && s !== "google_sheet");
 
 export type SampleContact = { contactId: string; nameMasked: string; city: string | null };
 export type BatchPlan = {

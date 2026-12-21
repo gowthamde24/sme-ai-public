@@ -17,7 +17,7 @@ import { readPlan } from "@/lib/api/jobs";
 import { getCards } from "@/lib/api/source-cards";
 import { redirectToJob } from "@/lib/jobs/redirect";
 import { startSource } from "@/lib/outreach/start-source";
-import { RULE_SOURCES } from "@/lib/outreach/types";
+import { WRITTEN_SOURCES } from "@/lib/outreach/types";
 import { jobsScreens, outreachScreens, sentenceForms } from "@/lib/screens/flag";
 import { PolicySentences } from "@/components/v2/app/jobs/rules/LazyPolicySentences";
 
@@ -57,7 +57,7 @@ export default async function OutreachRulesPage({ params, searchParams }: PagePr
   ]);
   const asked = plan?.rule ?? null;
   // null = the sources could not be read: nothing is claimed about them
-  const connected = asked ? asked.sources : cards ? cards.filter((c) => c.state !== "off").flatMap((c) => RULE_SOURCES.filter((s) => s === c.costSource)) : null;
+  const connected = asked ? asked.sources : cards ? cards.filter((c) => c.state !== "off").flatMap((c) => WRITTEN_SOURCES.filter((s) => s === c.costSource)) : null;
   const start: RuleStart | null = adding && tenant.role === "owner" ? { source: startSource(asked?.source ?? null, connected ?? [], (rules ?? []).map((r) => r.source)), ...(asked ? { withinMinutes: asked.withinMinutes, goal: asked.goal, channel: asked.channel, language: asked.language, questions: asked.questions } : {}) } : null;
   const retryLine = policy ? (policy.retrySteps ? words["ol.policy.retry_steps"]?.replace("{steps}", retryPhrase(makeT(words), buildSteps(0, policy.retrySteps, null)) ?? "") : words["ol.policy.retry"]?.replace("{n}", String(policy.maxAttempts)).replace("{h}", String(policy.retryGapHours))) : null;
   const shown = templates ? templates.map((x) => ({ ...x, preview: withBusinessName(x.preview, tenant.name) })) : null;
