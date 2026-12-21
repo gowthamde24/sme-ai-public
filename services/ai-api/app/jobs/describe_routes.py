@@ -53,8 +53,8 @@ class DescribeOut(BaseModel):
     unclear_words: str | None = None   # one neutral line when the model left something open
 
 
-@router.post("/describe", response_model=DescribeOut)
-def describe(body: DescribeIn, ctx: OwnerOrAdmin, runtime: RuntimeDep, jobs: JobsDep) -> dict[str, Any]:
+def read_sentence(runtime: Runtime, ctx: Any, jobs: Any, text: str) -> dict[str, Any]:
+    """The owner's sentence as a draft (one model call, 30 a day, never stored): what POST /jobs/describe and POST /jobs/plan both ask."""
     if runtime.packs is None:
         raise ApiError(503, "packs_unavailable", "Business types are not available on this system.")
     token, tenant_id = ctx.principal.token, ctx.tenant.id
@@ -71,11 +71,16 @@ def describe(body: DescribeIn, ctx: OwnerOrAdmin, runtime: RuntimeDep, jobs: Job
         return bool(cap_rpc(tok, tid, FEATURE, DAILY_LIMIT))
 
     try:
-        draft = Describer(runtime, cap, _refusal).describe(token, tenant_id, body.text, items, kinds, later=later)
+        return Describer(runtime, cap, _refusal).describe(token, tenant_id, text, items, kinds, later=later)
     except DescribeRefused as refused:
         if refused.reason == "ai_limit":
             raise ApiError(429, "ai_limit", "That is enough describing for today. Try again tomorrow.", extra={"reason": "ai_limit"}) from None
         raise ApiError(503, "describe_unavailable", "We could not read that just now. Please try again.") from None
+
+
+@router.post("/describe", response_model=DescribeOut)
+def describe(body: DescribeIn, ctx: OwnerOrAdmin, runtime: RuntimeDep, jobs: JobsDep) -> dict[str, Any]:
+    draft = read_sentence(runtime, ctx, jobs, body.text)
     if draft["unclear"]:
         draft["unclear_words"] = "A few things were not clear from what you said: " + ", ".join(k.replace("_", " ") for k in draft["unclear"]) + ". Please choose them yourself."
     return draft
