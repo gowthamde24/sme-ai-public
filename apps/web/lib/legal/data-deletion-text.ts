@@ -19,6 +19,7 @@ export const DATA_DELETION: LegalText = {
             "Your account: sign in, open Settings, then Privacy, then delete my account. You type your e-mail address to confirm. The deletion happens after {cancel_days} days, so you can change your mind; you can cancel it in the same place during those days.",
             "Your business's records (Owners only, with the second factor): in Settings, Privacy, you can erase one customer, one company, or the whole workspace. A whole-workspace erasure has the same {cancel_days}-day cancel window. We delete your workspace within {workspace_delete_days} days of your request, except what the law makes us keep.",
             "Download first, if you want a copy: Settings, Privacy and data, download my data (a file with each table as JSON and CSV).",
+            "Facebook Page: press Disconnect in Connectors, or remove {brand} in your Facebook settings. We then delete the access key. To delete the leads themselves, erase them in the app or write to us.",
           ],
         },
       ],
