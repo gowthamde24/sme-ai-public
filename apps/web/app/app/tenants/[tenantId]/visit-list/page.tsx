@@ -10,6 +10,7 @@ import { BRAND_NAME } from "@/design/brand";
 import { wordsFor } from "@/i18n/app-words";
 import { getLang } from "@/i18n/get-lang";
 import { ApiAuthError } from "@/lib/api/client";
+import { escalate } from "@/lib/api/failure";
 import { getProfile } from "@/lib/api/profile";
 import { readVisitSettings } from "@/lib/api/visit-lists";
 import { businessLanguage } from "@/lib/assistant/business-language";
@@ -39,6 +40,7 @@ export default async function VisitListRoute({ params, searchParams }: PageProps
     [settings, profile] = await Promise.all([readVisitSettings(accessToken, tenantId, lang), getProfile(accessToken, tenantId).catch((e) => (e instanceof ApiAuthError ? Promise.reject(e) : null))]);
   } catch (error) {
     if (error instanceof ApiAuthError) redirect("/login");
+    escalate(error);
     throw error;
   }
   if (!settings) notFound();
