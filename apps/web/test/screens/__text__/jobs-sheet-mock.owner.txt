@@ -40,7 +40,7 @@ Phone call and WhatsApp D Demo Silks (synthetic) Business account Hi Lakshmi! Wo
 -
 [button type=button: Bring customers back4]
 -
-[button type=button: Fill your visits3]
+[button type=button: Fill your visits2]
 -
 [button type=button: Find new customers1]
 {label="Ideas from other businesses"}

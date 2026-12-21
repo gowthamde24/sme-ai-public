@@ -8,7 +8,7 @@ import { makeT, type Words } from "../words";
  * paste a list (one person per line, name and phone in any order), upload Excel or CSV (the columns are found for you), or a phone contacts file / a Google Sheet. Server markup, no script: each card is a link to the
  * import screen opened on that way (`?source=`), or to Add one person.
  */
-export function AddLeadsChooser({ words, base }: { words: Words; base: string }) {
+export function AddLeadsChooser({ words, base, visits = false }: { words: Words; base: string; /** People who visited the shop and agreed to a call: a card of its own while the API has that part switched on. */ visits?: boolean }) {
   const t = makeT(words);
   const card = `${surface} flex min-h-32 flex-col gap-1 no-underline hover:bg-surface-2`;
   return (
@@ -35,6 +35,14 @@ export function AddLeadsChooser({ words, base }: { words: Words; base: string })
             <span className={mutedText + " !mt-0"}>{t("li.choose.file.d")}</span>
           </Link>
         </li>
+        {visits ? (
+          <li>
+            <Link href={`${base}/visit-list`} className={card} data-way="visits">
+              <span className="text-lg font-semibold text-ink">{t("li.choose.visits.t")}</span>
+              <span className={mutedText + " !mt-0"}>{t("li.choose.visits.d")}</span>
+            </Link>
+          </li>
+        ) : null}
         <li>
           <div className={`${surface} flex min-h-32 flex-col gap-1`} data-way="more">
             <span className="text-lg font-semibold text-ink">{t("li.choose.more.t")}</span>

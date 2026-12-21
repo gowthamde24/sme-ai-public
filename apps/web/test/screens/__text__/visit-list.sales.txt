@@ -1,0 +1,23 @@
+# People who visited
+Your assistant can call people who came or spoke to you, about what they asked. [Choose another way](/app/tenants/22222222-2222-2222-2222-222222222222/import)
+{label="Paste a list"}
+## Paste a list
+One person on each line: name, phone, day of the visit, what they asked. You can copy the rows from Excel.
+<textarea label="One person on each line: name, phone, day of the visit, what they asked. You can copy the rows from Excel." placeholder="Name, phone, 21/12, bridal silk saree">
+[button type=button disabled: Fill the list below]
+{label="People: 0"}
+## People: 0
+- Name
+<text label="Name" maxlength=80 autocomplete=off>
+Phone number
+<tel label="Phone number" maxlength=20 inputmode=tel autocomplete=off>
+Day they came or spoke to you
+<date label="Day they came or spoke to you" max=2026-10-06>
+What they asked
+<text label="What they asked" placeholder="bridal silk saree" maxlength=120>
+[button type=button: Add one more person]
+{label="Please confirm"}
+<checkbox label="These people visited or spoke to us and agreed to a call.We keep this with your name and the time. They can be called for 7 days after the visit, only about what they asked.">
+These people visited or spoke to us and agreed to a call. We keep this with your name and the time. They can be called for 7 days after the visit, only about what they asked.
+[button type=button disabled: Save the list]
+Nobody is called yet. The Owner sees a plan first and approves it.

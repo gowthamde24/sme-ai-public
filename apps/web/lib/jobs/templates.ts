@@ -86,7 +86,9 @@ export type Festival = { season: Exclude<TemplateSeason, "none">; name: Texts; d
 
 /** Payment reminders are LATER (planner, 19 Nov: "Get paid stays later"): such a template is hidden everywhere, also when the data marks it popular. */
 export const isLater = (t: JobTemplate): boolean => t.goal === "get_paid";
-export const shown = (set: PackJobs): JobTemplate[] => set.templates.filter((t) => !isLater(t));
+/** Nothing behind it: the API starts no team member of the kind `custom` ("order ready"; C1, 21 Dec 2026), so such an idea is never offered. */
+const cannotStart = (t: JobTemplate): boolean => t.kind === "custom";
+export const shown = (set: PackJobs): JobTemplate[] => set.templates.filter((t) => !isLater(t) && !cannotStart(t));
 /** The popular cards of a business type, at most four, in the pack's order. */
 export const popularOf = (set: PackJobs): JobTemplate[] => shown(set).filter((t) => t.popular).slice(0, 4);
 /** "More ideas": every template (popular or not) grouped by goal, in the goals' order; a goal with none is not there. */

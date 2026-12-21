@@ -33,6 +33,7 @@ export function daysText(t: Say, days: readonly DayCode[]): string {
 /** "Tomorrow, 10 am to 6 pm, Mon to Sat, about 7 calls an hour" (`after_ok` starts "After your OK"): built from `when {start, from, to, days, pace_per_hour}` only. */
 export function whenText(t: Say, p: JobPlan): string {
   const w = p.when;
+  if (w.fromMin === 0 && w.toMin >= 1439 && w.days.length === 7) return t("jobs.new.when.always");
   const parts = [t(`jobs.new.when.start.${w.start}`), t("jobs.new.when.hours", { from: hourText(t, w.fromMin), to: hourText(t, w.toMin) }), daysText(t, w.days)];
   if (w.pacePerHour > 0) parts.push(t(planChannel(p) === "call" ? "jobs.new.when.pace.call" : "jobs.new.when.pace.whatsapp", { pace: w.pacePerHour }));
   return parts.filter((x) => x !== "").join(", ");
@@ -40,8 +41,12 @@ export function whenText(t: Say, p: JobPlan): string {
 
 export { waitingText } from "./waiting-text";
 
+/** The one team member with nobody to count is the one that answers calls (a Lead Finder plan has its search, and a sentence that was not understood says so itself). */
+export const answersCalls = (p: JobPlan): boolean => p.who.basis.code === "none" && p.who.total === 0 && !p.search && !p.blockers.includes("unclear_who");
+
 /** The two parts of the Who line, built from the closed `who.basis.code` (enquired_calls, bought_calls, consented_messages, named_list, said_yes_offer, none) and its `{days, count}`: the bold lead and the quiet rest (a basis with no `.more` sentence has none). The plan's `title` is the planner's own text and is never part of it. */
 export function whoText(t: Say, words: Words, p: JobPlan): { lead: string; more: string | null } {
+  if (answersCalls(p)) return { lead: t("jobs.new.who.callers"), more: null };
   const code = hasWord(words, `jobs.new.who.${p.who.basis.code}`) ? p.who.basis.code : "generic";
   const vars = { ...p.who.basis.params, eligible: p.who.eligible, total: p.who.total };
   // everyone counts ("5 who said yes"), not "5 of the 5"

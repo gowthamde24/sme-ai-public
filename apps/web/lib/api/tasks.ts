@@ -273,7 +273,7 @@ export async function listTasks(token: string, tenantId: string, query: { status
 export async function getTaskContacts(token: string, tenantId: string, taskId: string, query: { status?: string; limit?: number; cursor?: string } = {}): Promise<TaskContactsOut> {
   const q = new URLSearchParams();
   if (query.status && (CONTACT_STATUSES as readonly string[]).includes(query.status)) q.set("status", query.status);
-  if (query.limit) q.set("limit", String(Math.max(1, Math.min(200, Math.trunc(query.limit)))));
+  if (query.limit) q.set("limit", String(Math.max(1, Math.min(100, Math.trunc(query.limit)))));
   if (query.cursor && /^\d{1,12}$/.test(query.cursor)) q.set("cursor", query.cursor);
   const qs = q.toString();
   return parseTaskContacts(await apiRequest(taskPath(tenantId, taskId, `/contacts${qs ? `?${qs}` : ""}`), token));

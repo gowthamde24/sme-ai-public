@@ -98,6 +98,7 @@ export type Scenario = {
 export const tenantOf = (role: Role) => ({ id: TENANT, name: "Demo Silks (synthetic)", slug: "demo-silks", role });
 /** The answer every workspace screen needs first, and the two small reads a screen may add (the plan; the AI usage, which the API gives to Owner and Admin only). */
 export const base = (role: Role): Record<string, Handler> => ({
+  readVisitSettings: () => null, // people who visited (RC-VISIT1): switched off unless a scenario says otherwise
   fetchTenant: () => tenantOf(role),
   fetchDoor: () => null, // the real-data door: not told (no line, no box); the door's own tests draw it
   getPlan: () => parsePlan({ plan: "free_trial", workspace_limit: 1, trial_started_at: "2026-10-01T05:00:00Z" }),
@@ -1501,6 +1502,12 @@ const withLeadsFlag = (value: string | undefined, load: () => Promise<ReactEleme
   }
 };
 add({ id: "import-leads", render: withLeadsFlag("mock", async () => (await import("@/app/app/tenants/[tenantId]/import/page")).default(props({}))), handlers: base });
+// 21 Dec 2026, people who visited: the card among the ways to add leads, and the form (the sentence is the API's own, the tick empty, no day filled in); not there while the API has the part switched off
+const visitsOn = (role: Role): Record<string, Handler> => ({ ...base(role), getProfile: PROFILE_NEW, readVisitSettings: () => ({ statement: "These people visited or spoke to us and agreed to a call.", statementLanguage: "en", statementVersion: "2026-12-21", maxPeople: 200, days: 7 }) });
+const visitPage = withLeadsFlag("mock", withTasks("1", async () => (await import("@/app/app/tenants/[tenantId]/visit-list/page")).default(props({}))));
+add({ id: "import-leads-visits", roles: ["owner"], render: withLeadsFlag("mock", withTasks("1", async () => (await import("@/app/app/tenants/[tenantId]/import/page")).default(props({})))), handlers: visitsOn });
+add({ id: "visit-list", roles: ["owner", "sales"], render: visitPage, handlers: visitsOn });
+add({ id: "visit-list-off", roles: ["owner"], render: visitPage, handlers: (role) => ({ ...base(role), getProfile: PROFILE_NEW }) });
 add({ id: "add-lead", render: withLeadsFlag("mock", async () => (await import("@/app/app/tenants/[tenantId]/add-lead/page")).default(props({}))), handlers: base });
 add({ id: "import-leads-off", roles: ["owner"], render: withLeadsFlag(undefined, async () => (await import("@/app/app/tenants/[tenantId]/import/page")).default(props({}))), handlers: base });
 add({ id: "lead-sources", render: withLeadsFlag("mock", async () => (await import("@/app/app/tenants/[tenantId]/lead-sources/page")).default(props({}))), handlers: base });

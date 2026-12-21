@@ -120,7 +120,7 @@ export const NAV: readonly NavGroup[] = [
       // night 4 (jobs DR, DS): Lead Desk, the core for every business, and "Ask Vijaya to do it". Each exists only while its feature flag is on (lib/screens/features.ts); they are tabs of Customers, Calls and Reports
       { id: "leaddesk", label: "Leads", icon: "leads", path: "/lead-desk", feature: "leads", roles: ALL_ROLES },
       // ONE tab for both pages (the list page and the one-person form): a second tab entry costs about 30 bytes in a shared chunk of nine pages that have no room left; the pages tell themselves apart by their headings and a link to each other (owner, 2 Dec 2026)
-      { id: "import", label: "Add leads", icon: "customers", path: "/import", also: ["/add-lead"], feature: "leads", roles: WRITERS },
+      { id: "import", label: "Add leads", icon: "customers", path: "/import", also: ["/add-lead", "/visit-list"], feature: "leads", roles: WRITERS },
       { id: "outreach", label: "Campaigns", icon: "campaigns", path: "/outreach", feature: "outreach", unlessFeature: "jobs", roles: WRITERS },
       // JOBS on: the Campaigns page is reached with ?all=1 (the plain address opens the AI Team, where a campaign is a job): the Campaigns row of the side menu stays visible (owner, 27 Nov 2026)
       { id: "outreachall", label: "Campaigns", icon: "campaigns", path: "/outreach?all=1", also: ["/outreach", "/outreach/new", "/outreach/batches", "/campaigns"], feature: "campaigns_all", roles: WRITERS },

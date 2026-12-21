@@ -86,7 +86,7 @@ export const PLAN_TEXT_MAX = 500;
 export const APPROVAL_KINDS = ["task", "rule", "batch", "offer", "search"] as const;
 export type ApprovalKind = (typeof APPROVAL_KINDS)[number];
 /** What starting a job answers: the job that now exists (a 200 `{job_id}`), or `409 approval_needed`: the Owner's OK is asked first and the web says "Waiting for your OK: the offer" with a way to it on Today (`approval {id, kind}`). */
-export type JobApproval = { id: string; kind: ApprovalKind };
+export type JobApproval = { id: string; kind: ApprovalKind; /** The page where the OK is given (lib/jobs/ok-place.ts, filled by the server action). */ href?: string };
 export type JobStarted = { jobId: string } | { approval: JobApproval };
 /** `POST /jobs/plan/{id}/test-call` | `/test-message`: to the owner's OWN phone only. `minutesUsed` = the estimate counted against the free minutes (a call about 1, a message 0). `mock` = made-up answer, nothing was called or sent. */
 export type JobTested = { channel: PlanChannel; mock: boolean; minutesUsed: number };
