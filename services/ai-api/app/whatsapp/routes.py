@@ -47,6 +47,7 @@ from app.whatsapp.models import (
     TemplateIn,
     TemplateStatusIn,
 )
+from app.whatsapp.register import already_registered, register_number
 from app.whatsapp.runtime import WhatsAppRuntime
 
 logger = logging.getLogger("app.whatsapp.routes")
@@ -197,7 +198,7 @@ def connect_config(ctx: OwnerAdmin, runtime: RuntimeDep) -> dict[str, Any]:
 @router.post("/whatsapp/connect")
 def connect_whatsapp(body: ConnectIn, ctx: OwnerStrong, runtime: RuntimeDep, background: BackgroundTasks) -> dict[str, Any]:
     """"Connect WhatsApp": the shop finished Meta's Embedded Signup and the browser sends us the account and the number. We (1) check that the signup (the `code`, required) was made in OUR app and shared THIS account, (2) check that our
-    token can reach the number, (3) subscribe our app to the account's webhooks, (4) record the account for THIS business only and activate it. Nothing is recorded unless every step worked. Owner, second factor."""
+    token can reach the number, (3) register the number with Meta (register.py; not for a number that stays in the phone app, and not again), (4) subscribe our app to the account's webhooks, (5) record the account for THIS business only and activate it. Nothing is recorded unless every step worked. Owner, second factor."""
     wa = _wa(runtime)
     token = wa.tokens.get("default")
     if wa.graph is None or token is None or wa.app_secret is None or not (wa.app_id and wa.config_id):
@@ -234,6 +235,8 @@ def connect_whatsapp(body: ConnectIn, ctx: OwnerStrong, runtime: RuntimeDep, bac
     if held is None or phone_number_id not in held:
         raise ApiError(409, "whatsapp_no_access", "That number is not on the account you signed up with. Finish the sign-up in Meta's window and try again.")
     previous = wa.repository.account_get(ctx.principal.token, ctx.tenant.id)
+    if not (body.coexistence or body.is_on_biz_app is True or already_registered(phone.body)):   # before the subscription: a number Meta does not take is never shown as connected
+        register_number(wa.graph, wa.vault, ctx.tenant.id, phone_number_id, token)
     already_subscribed = bool(previous.get("configured")) and str(previous.get("waba_id")) == waba
     if not wa.graph.subscribe_app(waba, token).ok:
         raise ApiError(502, "whatsapp_connect_refused", "WhatsApp did not accept the connection. Try again in a minute.")

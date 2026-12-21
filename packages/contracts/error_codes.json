@@ -7726,6 +7726,30 @@
       "extras": []
     },
     {
+      "code": "whatsapp_number_pin",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "whatsapp"
+      ],
+      "default_message": "This number already has a two-step verification PIN. Turn two-step verification off for it in WhatsApp Manager, then connect again.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "whatsapp_number_wait",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "whatsapp"
+      ],
+      "default_message": "WhatsApp is not taking this number right now. Wait a while before you connect it again.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "whatsapp_refused",
       "statuses": [
         502

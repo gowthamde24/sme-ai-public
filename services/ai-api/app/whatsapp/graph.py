@@ -124,11 +124,11 @@ class GraphClient:
         return GraphResult(response.is_success, response.status_code, error_code=code if isinstance(code, int) else None, error_subcode=subcode if isinstance(subcode, int) else None,
                            detail=" ".join(shown.split())[:300] if isinstance(shown, str) else None, transient=response.status_code >= 500, body=body)
 
-    def _call(self, method: str, path: str, token: str | None, params: dict[str, Any] | None = None) -> GraphResult:
+    def _call(self, method: str, path: str, token: str | None, params: dict[str, Any] | None = None, payload: dict[str, Any] | None = None) -> GraphResult:
         url = f"{self._base}/{self._version}/{path}"
         headers = {"Authorization": f"Bearer {token}"} if token else {}
         try:
-            response = self._client.request(method, url, params=params, headers=headers)
+            response = self._client.request(method, url, params=params, headers=headers, json=payload)
         except httpx.HTTPError as exc:
             logger.error("whatsapp unreachable: %s", exc.__class__.__name__)
             return GraphResult(False, 0, transient=True)
@@ -142,7 +142,12 @@ class GraphClient:
 
     def phone_details(self, phone_number_id: str, token: str) -> GraphResult:
         """The number's display form and verified name: proof that OUR token can reach this number (Embedded Signup granted it). `body` carries display_phone_number and verified_name."""
-        return self._call("GET", phone_number_id, token, {"fields": "display_phone_number,verified_name,quality_rating"})
+        return self._call("GET", phone_number_id, token, {"fields": "display_phone_number,verified_name,quality_rating,status,platform_type"})
+
+    def register_phone(self, phone_number_id: str, token: str, pin: str) -> GraphResult:
+        """Switch the number on for the Cloud API. Until this is done Meta neither delivers nor accepts a message for it. `pin` becomes the number's two-step verification PIN, or must be the one it already
+        has. It travels in the body only and is never logged."""
+        return self._call("POST", f"{phone_number_id}/register", token, payload={"messaging_product": "whatsapp", "pin": pin})
 
     def subscribe_app(self, waba_id: str, token: str) -> GraphResult:
         """Subscribe OUR app to this account's webhooks (messages and statuses)."""
