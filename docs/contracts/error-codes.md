@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (628)
+## Codes (633)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -35,6 +35,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `already_queued` | 409 | outbox |  |  | A message is already waiting for this customer's reply. |
 | `already_sent` | 409 | outbox |  |  | This message was already sent. |
 | `already_voided` | 409 | main |  |  | That was already voided. |
+| `approval_needed` | 409 | jobs |  | approval | This needs the Owner's OK first. Nothing has started. |
 | `archived` | 409 | agent_runs, crm, enquiries, evidence |  |  | This record is archived; an admin must restore it first. |
 | `asked_too_soon` | 429 | connectors, notify_out | yes |  | Please wait a few minutes before asking again. |
 | `assistant_context_unavailable` | 503 | assistant_context |  |  | The assistant's notes are not available right now. |
@@ -77,14 +78,14 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `calendar_vendor_unavailable` | 502 | calendar_in |  |  | The calendar service did not answer. Try again in a moment. |
 | `call_not_allowed` | 409 | telephony |  | reason | That call is not allowed. |
 | `call_not_here` | 409 | admin, telephony |  |  | That call is not on this server, or it has already ended. |
-| `call_provider_failed` | 502 | connectors, telephony |  | reason | The call could not be placed. |
+| `call_provider_failed` | 502 | connectors, jobs, telephony |  | reason | The call could not be placed. |
 | `call_settings_unavailable` | 503 | callsettings |  |  | Call settings are not available right now. |
 | `call_state` | 409 | main |  |  | That cannot be done in the state the call is in now. Reload and look again. |
 | `calling_check_unavailable` | 503 | outgoing |  |  | The do-not-call check is not available right now, so nobody can be added. |
 | `calls_unavailable` | 503 | admin, telephony |  |  | Calls are not available right now. |
 | `campaign_not_ready` | 409 | main |  |  | The campaign is not ready to approve. |
 | `campaign_state` | 409 | main |  |  | The campaign is not in a state that allows this. |
-| `campaigns_unavailable` | 503 | campaigns |  |  | Campaigns are not available right now. |
+| `campaigns_unavailable` | 503 | campaigns, jobs |  |  | Campaigns are not available right now. |
 | `cannot_ring` | 409 | tasks |  |  | (the sentence varies: show `message`) |
 | `cap_required` | 422 | main |  |  | Set a monthly limit above zero for this. |
 | `captcha_failed` | 400 | dpdp |  |  | We could not check that you are a person. Please try again. |
@@ -248,8 +249,10 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `invoice_mail_limit` | 429 | credits | yes |  | This invoice was already e-mailed the most times allowed. Download it from the screen instead. |
 | `invoice_number_used` | 409 | main |  |  | That invoice number is already used. |
 | `job_locked` | 409 | jobs |  |  | This was approved or set up in another way, so it cannot be changed here. |
-| `job_not_set_up` | 409 | jobs |  |  | There is nothing to change here yet. Set the job up first. |
+| `job_not_set_up` | 409 | jobs |  | blockers | This cannot start yet: something it needs is missing. |
 | `job_not_switchable` | 409 | jobs |  |  | This job has no switch: it works as long as it is set up. Change its settings instead. |
+| `job_unknown_kind` | 422 | jobs |  |  | This kind of job does not exist. |
+| `job_unknown_template` | 422 | jobs |  |  | That idea is not available for this business. |
 | `jobs_unavailable` | 503 | jobs |  |  | Jobs are not available on this system. |
 | `keep_owner` | 409 | main |  |  | The workspace must keep an Owner. Add another Owner first. |
 | `key_rejected` | 422 | lead_sources |  |  | IndiaMART did not accept this key. Check it in Lead Manager > Import/Export Leads. |
@@ -268,7 +271,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `language_unsupported` | 422 | voice |  |  | That language is not supported for speech. |
 | `last_owner` | 409 | admin |  |  | The owner's own login is changed in the terminal, never here. |
 | `lead_finder_not_available` | 403 | lead_finder, main |  |  | Finding new customers is not available for this business. |
-| `lead_finder_off` | 409 | lead_finder |  |  | Finding new customers is switched off right now. |
+| `lead_finder_off` | 409 | jobs, lead_finder |  |  | Finding new customers is switched off right now. |
 | `lead_finder_unavailable` | 503 | lead_finder |  |  | Finding new customers is not available right now. |
 | `lead_has_no_company` | 409 | agent_runs |  |  | This lead has no company yet. Link a company first. |
 | `lead_has_no_number` | 422 | developer_api |  |  | This lead has no phone number, so it cannot be called. |
@@ -433,7 +436,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `photo_unreadable` | 422 | catalogue |  |  | That file could not be read as a photo. |
 | `plan_changed` | 409 | main |  |  | The plan changed since you looked at it. Look at it again before approving. |
 | `plan_conflict` | 422 | setup_flow |  |  | Send either the people to keep or the people to take off, not both. |
-| `plan_expired` | 409 | assistant_work |  |  | This plan has expired. Ask again and I will make a new one. |
+| `plan_expired` | 409 | assistant_work, jobs |  |  | This plan has expired. Ask again and I will make a new one. |
 | `plan_failed` | 502 | tasks |  |  | The assistant could not make a plan just now. Try again. |
 | `plan_has_no_price` | 409 | main |  |  | That plan has no price yet, so it cannot be started. |
 | `plan_limit_reached` | 409 | main |  |  | This plan's allowance for this is used up for now. It starts again with the next period. |
@@ -469,6 +472,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `purchase_id_used` | 409 | main |  |  | That purchase number was already used for a different pack. |
 | `qualification_invalid` | 422 | jobs |  | fields | These questions or this rule are not allowed. Check each question and each condition. |
 | `quantity_exceeds_order` | 409 | main |  |  | That is more than the order holds, counting the other trips. |
+| `quiet_hours` | 409 | jobs |  |  | Tests go out between 9 am and 9 pm India time. |
 | `quote_computation_failed` | 502 | quotes |  |  | The quote engine answered something unexpected. |
 | `quote_computation_unavailable` | 503 | quotes |  |  | Quotes are not available right now. |
 | `quote_depends` | 409 | main |  |  | A quote depends on this requirement. Reject the draft or withdraw the approved quote first. |
@@ -578,6 +582,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `team_unavailable` | 503 | team |  |  | This is not available on this system. |
 | `telephony_off` | 403 | telephony |  |  | Phone calls are not answered here. |
 | `terms_required` | 403 | main |  |  | Accept the terms when you sign up to continue. |
+| `test_not_available` | 409 | jobs |  |  | A test to your own phone is not available here. |
 | `ticket_closed` | 409 | admin |  |  | This ticket is closed. Reopen it to reply. |
 | `ticket_invalid` | 422 | crm_push, google_contacts |  |  | This connection attempt has run out of time or is not yours. Press Connect again. |
 | `timeline_unavailable` | 503 | timeline |  |  | The timeline is not available right now. |

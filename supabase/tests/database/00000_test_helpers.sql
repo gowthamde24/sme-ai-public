@@ -605,6 +605,8 @@ begin
   -- JOBS S1 (20 Nov 2026): the owner's own name for a helper and a question with its answer: the business's words, business canaries, erased with the workspace and swept
   insert into public.jobs_meta (id, tenant_id, kind, custom_name, created_by) values (tests.rid(p || '_er_jmeta'), t, 'custom', 'Jmq7 helper', tests.uid(p || '_owner'));
   insert into public.job_faqs (id, tenant_id, job_id, question, answer, created_by) values (tests.rid(p || '_er_jfaq'), t, tests.rid(p || '_er_jmeta'), 'Jfq7 do you open on Sunday', 'Jfq7 yes we are open', tests.uid(p || '_owner'));
+  -- JOBS, the plan card (21 Dec 2026): the area of a Lead Finder card is the owner's own words: a business canary, erased with the workspace and swept
+  insert into public.job_plans (id, tenant_id, kind, language, search_area, search_results, search_fit_bar, created_by) values (tests.rid(p || '_er_jplan'), t, 'researcher', 'en', 'Jplq7 Nagar', 10, 70, tests.uid(p || '_owner'));
   -- job EE: the normalised profile of that lead (what they want, where): the person's words, a business canary, erased with the workspace and swept
   insert into public.lead_profiles (id, tenant_id, lead_id, need, quantity, area, city, budget, timeline, campaign, notes, product) values (tests.rid(p || '_er_lprof'), t, l, 'Lpfq7 wants paver blocks', 'Lpfq7 500 pieces', 'Lpfq7 Gandhi Nagar', 'Lpfq7 Eluru', 'Lpfq7 5 lakh', 'Lpfq7 next week', 'Lpfq7 Diwali ad', 'Lpfq7 prefers evening calls', 'Lpfq7 paver blocks');
   insert into public.lead_sources (id, tenant_id, kind, tag, label, token_hash, token_hint, created_by)

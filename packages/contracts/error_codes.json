@@ -235,6 +235,20 @@
       "extras": []
     },
     {
+      "code": "approval_needed",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "jobs"
+      ],
+      "default_message": "This needs the Owner's OK first. Nothing has started.",
+      "wait": false,
+      "extras": [
+        "approval"
+      ]
+    },
+    {
       "code": "archived",
       "statuses": [
         409
@@ -767,6 +781,7 @@
       ],
       "areas": [
         "connectors",
+        "jobs",
         "telephony"
       ],
       "default_message": "The call could not be placed.",
@@ -854,7 +869,8 @@
         503
       ],
       "areas": [
-        "campaigns"
+        "campaigns",
+        "jobs"
       ],
       "default_message": "Campaigns are not available right now.",
       "wait": false,
@@ -2902,9 +2918,11 @@
       "areas": [
         "jobs"
       ],
-      "default_message": "There is nothing to change here yet. Set the job up first.",
+      "default_message": "This cannot start yet: something it needs is missing.",
       "wait": false,
-      "extras": []
+      "extras": [
+        "blockers"
+      ]
     },
     {
       "code": "job_not_switchable",
@@ -2915,6 +2933,30 @@
         "jobs"
       ],
       "default_message": "This job has no switch: it works as long as it is set up. Change its settings instead.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "job_unknown_kind",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "jobs"
+      ],
+      "default_message": "This kind of job does not exist.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "job_unknown_template",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "jobs"
+      ],
+      "default_message": "That idea is not available for this business.",
       "wait": false,
       "extras": []
     },
@@ -3148,6 +3190,7 @@
         409
       ],
       "areas": [
+        "jobs",
         "lead_finder"
       ],
       "default_message": "Finding new customers is switched off right now.",
@@ -5199,7 +5242,8 @@
         409
       ],
       "areas": [
-        "assistant_work"
+        "assistant_work",
+        "jobs"
       ],
       "default_message": "This plan has expired. Ask again and I will make a new one.",
       "wait": false,
@@ -5636,6 +5680,18 @@
         "main"
       ],
       "default_message": "That is more than the order holds, counting the other trips.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "quiet_hours",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "jobs"
+      ],
+      "default_message": "Tests go out between 9 am and 9 pm India time.",
       "wait": false,
       "extras": []
     },
@@ -7000,6 +7056,18 @@
         "main"
       ],
       "default_message": "Accept the terms when you sign up to continue.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "test_not_available",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "jobs"
+      ],
+      "default_message": "A test to your own phone is not available here.",
       "wait": false,
       "extras": []
     },
