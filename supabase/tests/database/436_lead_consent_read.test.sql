@@ -33,7 +33,10 @@ select is((pg_temp.consent('a_owner', 'a', (select lead_id from t_lead))) ->> 'w
 select is((pg_temp.consent('a_owner', 'a', (select lead_id from t_lead))) ->> 'phone', 'withdrawn', 'B2 and the state says so');
 
 -- erased: unknown and nothing else
+insert into public.erasure_requests (id, tenant_id, scope, status, requested_by, execute_after) values (tests.rid('lcr_erase'), tests.tid('a'), 'tenant', 'executing', tests.uid('a_owner'), now());
+select set_config('app.erasure_request', tests.rid('lcr_erase')::text, true);
 update public.contacts set erased_at = now() where id = (select contact_id from t_lead);
+select set_config('app.erasure_request', '', true);
 select is(pg_temp.consent('a_owner', 'a', (select lead_id from t_lead)), '{"phone": "unknown", "whatsapp": "unknown", "changed_at": null, "via": null, "words": null}'::jsonb, 'C1 an erased person: unknown only');
 
 -- the counter of one press
