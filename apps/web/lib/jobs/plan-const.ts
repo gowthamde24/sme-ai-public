@@ -6,4 +6,4 @@ export const SEARCH_RESULTS = [5, 10, 20] as const;
 export const SEARCH_FIT_BARS = [60, 70, 80, 90] as const;
 export const SEARCH_AREA_MAX = 60;
 export const TEMPLATE_ID = /^[a-z][a-z0-9_]{0,79}$/;
-export const PLAN_BLOCKERS = ["unclear_who", "no_number", "no_whatsapp", "minutes_used", "search_limit", "area_needed"] as const;
+export const PLAN_BLOCKERS = ["unclear_who", "no_number", "no_whatsapp", "minutes_used", "search_limit", "area_needed", "no_lead_source"] as const;

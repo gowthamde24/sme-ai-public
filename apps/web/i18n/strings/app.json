@@ -112055,17 +112055,6 @@
    "kn": "reviewed"
   }
  },
- "jobs.new.cost.none": {
-  "en": "Uses none of your free call minutes.",
-  "te": "మీ ఉచిత కాల్ నిమిషాలు వాడదు.",
-  "hi": "आपके मुफ़्त कॉल मिनट नहीं लगेंगे।",
-  "kn": "ನಿಮ್ಮ ಉಚಿತ ಕಾಲ್ ನಿಮಿಷಗಳು ಬಳಕೆಯಾಗುವುದಿಲ್ಲ.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
  "jobs.new.cost.rupees": {
   "en": "Costs about {rupees} credits.",
   "te": "సుమారు {rupees} క్రెడిట్స్ ఖర్చవుతుంది.",
@@ -112093,17 +112082,6 @@
   "te": "{n} మెసేజ్‌లు.",
   "hi": "{n} मैसेज।",
   "kn": "{n} ಮೆಸೇಜ್.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "jobs.new.cost.early": {
-  "en": "On a paid plan this shows rupees.",
-  "te": "పెయిడ్ ప్లాన్‌లో ఇది రూపాయల్లో చూపిస్తుంది.",
-  "hi": "पेड प्लान में यह रुपये में दिखेगा।",
-  "kn": "ಪೇಯ್ಡ್ ಪ್ಲಾನ್‌ನಲ್ಲಿ ಇದು ರೂಪಾಯಿಗಳಲ್ಲಿ ತೋರಿಸುತ್ತದೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -168808,6 +168786,270 @@
   "te": "కస్టమర్లు అడిగిన విజిట్లు బుక్ చేసి, విజిట్‌కి ముందు గుర్తు చేస్తుంది. {from} నుంచి {to} బయట ఎప్పుడూ మెసేజ్ చేయదు. దాని పేజీలో పాజ్ చేయవచ్చు.",
   "hi": "ग्राहक जो विज़िट माँगते हैं, उन्हें बुक करता है और विज़िट से पहले याद दिलाता है। {from} से {to} के बाहर कभी मैसेज नहीं करता। उसके पेज से आप रोक सकते हैं।",
   "kn": "ಗ್ರಾಹಕರು ಕೇಳಿದ ವಿಸಿಟ್ ಬುಕ್ ಮಾಡಿ, ವಿಸಿಟ್‌ಗೆ ಮೊದಲು ನೆನಪಿಸುತ್ತದೆ. {from} ರಿಂದ {to} ಹೊರಗೆ ಎಂದಿಗೂ ಮೆಸೇಜ್ ಮಾಡುವುದಿಲ್ಲ. ಅದರ ಪೇಜ್‌ನಲ್ಲಿ ನಿಲ್ಲಿಸಬಹುದು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "jobs.new.cost.no_calls": {
+  "en": "Uses no call minutes.",
+  "te": "కాల్ నిమిషాలు ఏవీ వాడదు.",
+  "hi": "कोई कॉल मिनट नहीं लगता।",
+  "kn": "ಯಾವ ಕಾಲ್ ನಿಮಿಷವೂ ಬಳಕೆಯಾಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "jobs.new.cost.per_minute": {
+  "en": "Each call costs about ₹{rupees} a minute, from your balance.",
+  "te": "ఒక్కో కాల్‌కి నిమిషానికి సుమారు ₹{rupees}, మీ బ్యాలెన్స్ నుంచి.",
+  "hi": "हर कॉल का लगभग ₹{rupees} प्रति मिनट लगता है, आपके बैलेंस से।",
+  "kn": "ಪ್ರತಿ ಕಾಲ್‌ಗೆ ನಿಮಿಷಕ್ಕೆ ಸುಮಾರು ₹{rupees}, ನಿಮ್ಮ ಬ್ಯಾಲೆನ್ಸ್‌ನಿಂದ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "jobs.new.cost.balance": {
+  "en": "Each call is paid from your balance, by the minute.",
+  "te": "ఒక్కో కాల్‌కి నిమిషాల లెక్కన మీ బ్యాలెన్స్ నుంచి డబ్బు పడుతుంది.",
+  "hi": "हर कॉल का पैसा मिनट के हिसाब से आपके बैलेंस से कटता है।",
+  "kn": "ಪ್ರತಿ ಕಾಲ್‌ಗೆ ನಿಮಿಷದ ಲೆಕ್ಕದಲ್ಲಿ ನಿಮ್ಮ ಬ್ಯಾಲೆನ್ಸ್‌ನಿಂದ ಹಣ ಹೋಗುತ್ತದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "jobs.new.cost.free_first": {
+  "en": "Each call uses your free minutes first.",
+  "te": "ఒక్కో కాల్ ముందు మీ ఉచిత నిమిషాలు వాడుతుంది.",
+  "hi": "हर कॉल पहले आपके मुफ़्त मिनट इस्तेमाल करता है।",
+  "kn": "ಪ್ರತಿ ಕಾಲ್ ಮೊದಲು ನಿಮ್ಮ ಉಚಿತ ನಿಮಿಷ ಬಳಸುತ್ತದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "jobs.new.blocker.no_lead_source": {
+  "en": "No enquiry can arrive yet: your website form, Facebook or another source is not connected.",
+  "te": "ఇంకా ఎంక్వైరీ రాదు: మీ వెబ్‌సైట్ ఫారమ్, Facebook లేదా ఇంకే సోర్స్ కనెక్ట్ కాలేదు.",
+  "hi": "अभी कोई एंक्वायरी नहीं आ सकती: आपका वेबसाइट फ़ॉर्म, Facebook या कोई और सोर्स जुड़ा नहीं है।",
+  "kn": "ಇನ್ನೂ ಎನ್‌ಕ್ವೈರಿ ಬರುವುದಿಲ್ಲ: ನಿಮ್ಮ ವೆಬ್‌ಸೈಟ್ ಫಾರ್ಮ್, Facebook ಅಥವಾ ಬೇರೆ ಸೋರ್ಸ್ ಕನೆಕ್ಟ್ ಆಗಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "jobs.new.blocker.no_lead_source.go": {
+  "en": "Connect one",
+  "te": "ఒకటి కనెక్ట్ చేయండి",
+  "hi": "एक जोड़ें",
+  "kn": "ಒಂದನ್ನು ಕನೆಕ್ಟ್ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "jobs.ok.visits": {
+  "en": "Check the hours when customers can visit and press “{button}”. That is your OK for the visit booker.",
+  "te": "కస్టమర్లు రావచ్చే సమయాలు చూసి “{button}” నొక్కండి. అదే విజిట్ బుకర్‌కి మీ ఓకే.",
+  "hi": "ग्राहक किस समय आ सकते हैं, देखकर “{button}” दबाएँ। विज़िट बुक करने वाले के लिए यही आपका OK है।",
+  "kn": "ಗ್ರಾಹಕರು ಯಾವ ಸಮಯದಲ್ಲಿ ಬರಬಹುದು ಎಂದು ನೋಡಿ “{button}” ಒತ್ತಿ. ವಿಸಿಟ್ ಬುಕ್ ಮಾಡುವವರಿಗೆ ಅದೇ ನಿಮ್ಮ ಓಕೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "jobs.ok.policy": {
+  "en": "Check the days below and publish the policy. That is your OK for the follow-up helper.",
+  "te": "కింద రోజులు చూసి పాలసీని పబ్లిష్ చేయండి. అదే ఫాలో-అప్ హెల్పర్‌కి మీ ఓకే.",
+  "hi": "नीचे दिन देखकर पॉलिसी पब्लिश करें। फ़ॉलो-अप करने वाले के लिए यही आपका OK है।",
+  "kn": "ಕೆಳಗಿನ ದಿನಗಳನ್ನು ನೋಡಿ ಪಾಲಿಸಿ ಪಬ್ಲಿಷ್ ಮಾಡಿ. ಫಾಲೋ-ಅಪ್ ಮಾಡುವವರಿಗೆ ಅದೇ ನಿಮ್ಮ ಓಕೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ol.rule.start.check": {
+  "en": "This is filled in from your plan. Check it and press “{button}”. That is your OK.",
+  "te": "ఇది మీ ప్లాన్ నుంచి నింపాం. చూసి “{button}” నొక్కండి. అదే మీ ఓకే.",
+  "hi": "यह आपके प्लान से भरा गया है। देखकर “{button}” दबाएँ। यही आपका OK है।",
+  "kn": "ಇದನ್ನು ನಿಮ್ಮ ಪ್ಲಾನ್‌ನಿಂದ ತುಂಬಿದ್ದೇವೆ. ನೋಡಿ “{button}” ಒತ್ತಿ. ಅದೇ ನಿಮ್ಮ ಓಕೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ol.rule.start.nosource": {
+  "en": "No lead source is connected yet, so nobody would be called. Connect your website form, Facebook or another source first.",
+  "te": "ఇంకా ఏ లీడ్ సోర్స్ కనెక్ట్ కాలేదు, కాబట్టి ఎవరికీ కాల్ వెళ్ళదు. ముందు వెబ్‌సైట్ ఫారమ్, Facebook లేదా ఇంకో సోర్స్ కనెక్ట్ చేయండి.",
+  "hi": "अभी कोई लीड सोर्स जुड़ा नहीं है, इसलिए किसी को कॉल नहीं जाएगा। पहले वेबसाइट फ़ॉर्म, Facebook या कोई और सोर्स जोड़ें।",
+  "kn": "ಇನ್ನೂ ಯಾವ ಲೀಡ್ ಸೋರ್ಸ್ ಕನೆಕ್ಟ್ ಆಗಿಲ್ಲ, ಹಾಗಾಗಿ ಯಾರಿಗೂ ಕಾಲ್ ಹೋಗುವುದಿಲ್ಲ. ಮೊದಲು ವೆಬ್‌ಸೈಟ್ ಫಾರ್ಮ್, Facebook ಅಥವಾ ಬೇರೆ ಸೋರ್ಸ್ ಕನೆಕ್ಟ್ ಮಾಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ol.rule.start.connect": {
+  "en": "Connect a lead source",
+  "te": "లీడ్ సోర్స్ కనెక్ట్ చేయండి",
+  "hi": "लीड सोर्स जोड़ें",
+  "kn": "ಲೀಡ್ ಸೋರ್ಸ್ ಕನೆಕ್ಟ್ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ol.rule.start.owner": {
+  "en": "Only the Owner can approve this rule.",
+  "te": "ఈ రూల్‌ని ఓనర్ మాత్రమే ఓకే చేయగలరు.",
+  "hi": "यह रूल सिर्फ़ ओनर मंज़ूर कर सकते हैं।",
+  "kn": "ಈ ರೂಲ್‌ಗೆ ಓನರ್ ಮಾತ್ರ ಒಪ್ಪಿಗೆ ಕೊಡಬಹುದು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ol.rule.start.hours": {
+  "en": "You asked for calls from {a} to {b}. Calls follow your business's calling hours, {from} to {to}.",
+  "te": "మీరు {a} నుంచి {b} వరకు కాల్స్ అడిగారు. కాల్స్ మీ బిజినెస్ కాలింగ్ సమయాల్లోనే వెళ్తాయి: {from} నుంచి {to}.",
+  "hi": "आपने {a} से {b} तक कॉल माँगे थे। कॉल आपके बिज़नेस के कॉल करने के समय में ही जाते हैं: {from} से {to}।",
+  "kn": "ನೀವು {a} ರಿಂದ {b} ವರೆಗೆ ಕಾಲ್ ಕೇಳಿದ್ದೀರಿ. ಕಾಲ್‌ಗಳು ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಕಾಲಿಂಗ್ ಸಮಯದಲ್ಲೇ ಹೋಗುತ್ತವೆ: {from} ರಿಂದ {to}.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "jobs.new.test.cost.paid": {
+  "en": "This calls YOUR phone, never a customer.",
+  "te": "ఇది మీ ఫోన్‌కే కాల్ చేస్తుంది, కస్టమర్‌కి కాదు.",
+  "hi": "यह आपके ही फ़ोन पर कॉल करेगा, किसी ग्राहक को नहीं।",
+  "kn": "ಇದು ನಿಮ್ಮ ಫೋನ್‌ಗೇ ಕಾಲ್ ಮಾಡುತ್ತದೆ, ಗ್ರಾಹಕರಿಗಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ld.source.google_ads": {
+  "en": "Google Ads form",
+  "te": "Google Ads ఫారమ్",
+  "hi": "Google Ads फ़ॉर्म",
+  "kn": "Google Ads ಫಾರ್ಮ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ld.source.click_to_whatsapp": {
+  "en": "WhatsApp ads",
+  "te": "WhatsApp యాడ్స్",
+  "hi": "WhatsApp विज्ञापन",
+  "kn": "WhatsApp ಜಾಹೀರಾತು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "jobs.status.on_waiting": {
+  "en": "On · {n} waiting for you",
+  "te": "ఆన్‌లో ఉంది · {n} మీ కోసం",
+  "hi": "चालू है · {n} आपके लिए",
+  "kn": "ಆನ್ ಇದೆ · {n} ನಿಮಗಾಗಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cx.fb.off": {
+  "en": "Disconnect",
+  "te": "డిస్‌కనెక్ట్ చేయండి",
+  "hi": "डिसकनेक्ट करें",
+  "kn": "ಡಿಸ್‌ಕನೆಕ್ಟ್ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cx.fb.off.p": {
+  "en": "We delete the access key and stop receiving leads. Leads you already got stay.",
+  "te": "మేము ఆ యాక్సెస్ కీని తొలగించి, లీడ్స్ తీసుకోవడం ఆపేస్తాం. ఇప్పటికే వచ్చిన లీడ్స్ అలాగే ఉంటాయి.",
+  "hi": "हम एक्सेस की मिटा देते हैं और लीड लेना बंद कर देते हैं। जो लीड आपको मिल चुके हैं, वे बने रहते हैं।",
+  "kn": "ನಾವು ಆ ಆಕ್ಸೆಸ್ ಕೀ ಅಳಿಸಿ, ಲೀಡ್ಸ್ ಪಡೆಯುವುದನ್ನು ನಿಲ್ಲಿಸುತ್ತೇವೆ. ಈಗಾಗಲೇ ಬಂದ ಲೀಡ್ಸ್ ಹಾಗೆಯೇ ಇರುತ್ತವೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cx.fb.off.ask": {
+  "en": "Disconnect your Facebook Page? New leads from its forms will no longer come in.",
+  "te": "మీ Facebook పేజీని డిస్‌కనెక్ట్ చేయాలా? దాని ఫామ్స్ నుంచి కొత్త లీడ్స్ ఇక రావు.",
+  "hi": "अपना Facebook पेज डिसकनेक्ट करें? उसके फ़ॉर्म से नए लीड अब नहीं आएँगे।",
+  "kn": "ನಿಮ್ಮ ಫೇಸ್‌ಬುಕ್ ಪೇಜ್ ಡಿಸ್‌ಕನೆಕ್ಟ್ ಮಾಡಬೇಕೇ? ಅದರ ಫಾರ್ಮ್‌ಗಳಿಂದ ಹೊಸ ಲೀಡ್ಸ್ ಇನ್ನು ಬರುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cx.fb.off.yes": {
+  "en": "Yes, disconnect",
+  "te": "అవును, డిస్‌కనెక్ట్ చేయండి",
+  "hi": "हाँ, डिसकनेक्ट करें",
+  "kn": "ಹೌದು, ಡಿಸ್‌ಕನೆಕ್ಟ್ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cx.fb.off.no": {
+  "en": "Keep it connected",
+  "te": "కనెక్ట్ అయ్యే ఉంచండి",
+  "hi": "जुड़ा रहने दें",
+  "kn": "ಕನೆಕ್ಟ್ ಆಗಿಯೇ ಇರಲಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cx.fb.off.done": {
+  "en": "Disconnected. The access key is deleted; the leads you already got stay.",
+  "te": "డిస్‌కనెక్ట్ అయింది. యాక్సెస్ కీ తొలగించాం; ఇప్పటికే వచ్చిన లీడ్స్ అలాగే ఉన్నాయి.",
+  "hi": "डिसकनेक्ट हो गया। एक्सेस की मिटा दी गई है; जो लीड मिल चुके हैं, वे बने हुए हैं।",
+  "kn": "ಡಿಸ್‌ಕನೆಕ್ಟ್ ಆಯಿತು. ಆಕ್ಸೆಸ್ ಕೀ ಅಳಿಸಲಾಗಿದೆ; ಈಗಾಗಲೇ ಬಂದ ಲೀಡ್ಸ್ ಹಾಗೆಯೇ ಇವೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lead.origin.source": {
+  "en": "From {source}",
+  "te": "{source} నుంచి వచ్చింది",
+  "hi": "{source} से आया",
+  "kn": "{source} ನಿಂದ ಬಂದದ್ದು",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",

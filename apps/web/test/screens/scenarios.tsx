@@ -98,6 +98,8 @@ export type Scenario = {
 export const tenantOf = (role: Role) => ({ id: TENANT, name: "Demo Silks (synthetic)", slug: "demo-silks", role });
 /** The answer every workspace screen needs first, and the two small reads a screen may add (the plan; the AI usage, which the API gives to Owner and Admin only). */
 export const base = (role: Role): Record<string, Handler> => ({
+  getCards: () => [],
+  readPlan: () => null,
   readVisitSettings: () => null, // people who visited (RC-VISIT1): switched off unless a scenario says otherwise
   fetchTenant: () => tenantOf(role),
   fetchDoor: () => null, // the real-data door: not told (no line, no box); the door's own tests draw it
@@ -1658,6 +1660,12 @@ add({ id: "campaigns-v6-lists", roles: ["owner", "admin", "sales"], render: outr
 add({ id: "campaigns-v6-lists-plan-numbers", roles: ["owner"], render: outreachV6(), handlers: outreachReads });
 add({ id: "campaigns-v6-rules", roles: ["owner", "admin", "sales"], render: () => withEnv({ ...V6_ENV, OUTREACH_SCREENS: "1" }, async () => (await import("@/app/app/tenants/[tenantId]/outreach/rules/page")).default(props({}))), handlers: outreachReads });
 // JOBS (the simplicity pass, owner 19 Nov): the same Rules page with JOBS on: each standing rule is one sentence with the choice inside and a switch, the calling hours and tries are sentences, the rest sits under More choices
+// 21 Dec 2026, "give your OK" of a new team member: the rule's form is open and filled in; it says when no lead source is connected, and who may approve
+const rulesFromPlan = (id: string, roles: Role[], query: Record<string, string>, over: Record<string, Handler>) =>
+  add({ id, roles, render: () => withEnv({ ...V6_ENV, OUTREACH_SCREENS: "1" }, async () => (await import("@/app/app/tenants/[tenantId]/outreach/rules/page")).default(props({}, { all: "1", add: "1", ...query }))), handlers: (role) => ({ ...outreachReads(role), listRules: () => [], ...over }) });
+rulesFromPlan("rules-from-plan", ["owner", "admin"], { plan: "p-1" }, { readPlan: () => ({ rule: { sources: ["website_form"], source: "website_form", withinMinutes: 0, goal: "quote", channel: "call", language: "te", questions: ["Which size do you need?"], hours: { fromMinute: 540, toMinute: 1140 }, askedHours: { fromMinute: 600, toMinute: 1260 } } }) });
+rulesFromPlan("rules-from-plan-no-source", ["owner"], {}, {});
+add({ id: "retailers-search-waits", roles: ["owner"], render: () => withEnv({ APP_V4: "1" }, async () => (await import("@/app/app/tenants/[tenantId]/retailers/page")).default(props({}, { search: LF.SEARCH_PLANNED.id }))), handlers: (role) => ({ ...finderHandlers(LF.AVAILABLE, [LF.PROSPECT_LOW])(role), listSearches: () => [], getSearch: async () => (await import("@/lib/api/lead-finder")).parseSearch(LF.SEARCH_PLANNED) }) });
 add({ id: "jobs-rules-simple", roles: ["owner", "admin", "sales"], render: () => withEnv({ ...V6_ENV, OUTREACH_SCREENS: "1", JOBS: "mock" }, async () => (await import("@/app/app/tenants/[tenantId]/outreach/rules/page")).default(props({}, { all: "1" }))), handlers: outreachReads });
 // JOBS (the simplicity pass): the call settings of Train how it talks > Rules as sentences with the choice inside, "What it will do:" and More choices
 add({ id: "jobs-rules-call-settings", roles: ["owner", "admin"], render: () => withEnv({ ...MYA_ENV, JOBS: "mock" }, async () => (await import("@/app/app/tenants/[tenantId]/ai-team/training/page")).default(props({}, { section: "rules" }))), handlers: (role) => myaHandlers(role) });

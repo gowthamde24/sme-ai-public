@@ -1,4 +1,5 @@
 import type { SEARCH_FIT_BARS, SEARCH_RESULTS } from "./plan-const";
+import type { PlanRule } from "./plan-rule";
 import type { JobKind } from "./types";
 
 /**
@@ -26,6 +27,8 @@ export type PlanCost = {
   minutesUsed: number;
   /** whole rupees on a paid plan, else null (early access: free minutes) */
   rupees: number | null;
+  /** What a call minute costs from the balance, whole rupees (C1, 21 Dec 2026); null/absent = not known, the card then says so without a number. */
+  rupeesPerMinute?: number | null;
   /** The WhatsApp part of the plan (contract 1.1 part 1, T12): `count` messages; `rupees` a whole-rupee amount (GST extra) or null; `included` = inside the plan's free messages. null/absent = the plan says nothing about messages. */
   messages?: PlanMessagesCost | null;
   /** A Lead Finder plan counts searches, not calls: the free searches left this month and how many the plan gives. null/absent = not a search plan. */
@@ -51,6 +54,8 @@ export type JobPlan = {
   kind?: JobKind | null;
   /** true only when a test of this plan can really be placed for this person; absent or false = no Test button (a button that can never work is not drawn). */
   testAvailable?: boolean;
+  /** "Call every new enquiry": the rule the Owner approves, filled in (lib/jobs/plan-rule.ts); null/absent for every other plan. */
+  rule?: PlanRule | null;
   /** The staging preview ("my business") drew this plan from the sample planner because the API route is not there yet; never set otherwise. */
   sample?: true;
   /** What the assistant understood, in a few words (the planner's text, not a code). */

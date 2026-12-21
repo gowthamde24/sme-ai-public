@@ -20,7 +20,7 @@ Tomorrow, 10 am to 6 pm, Mon to Sat, about 20 messages an hour
 ### What it finds out
 Are they still interested · Would they like to visit the store
 ### Cost
-Uses none of your free call minutes. 5 messages.
+Uses no call minutes. 5 messages.
 [button type=button: Start]
 [button type=button: Change by talking]
 [button type=button: Test message to my phone]

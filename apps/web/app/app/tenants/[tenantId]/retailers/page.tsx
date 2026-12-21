@@ -17,7 +17,7 @@ import { CALL_LANG_NAMES } from "@/lib/assistant/types";
 import { ApiAuthError, ApiRequestError, fetchTenant } from "@/lib/api/client";
 import { escalate } from "@/lib/api/failure";
 import { isCanonicalUuid } from "@/lib/api/crm";
-import { getProspect, getProspectStats, listProspects, listSearches, redecideProspects } from "@/lib/api/lead-finder";
+import { getProspect, getProspectStats, getSearch, listProspects, listSearches, redecideProspects } from "@/lib/api/lead-finder";
 import { appV4, jobsScreens, sweepScreens } from "@/lib/screens/flag";
 import { readSweeps } from "@/lib/lead-finder/sweeps-source";
 import { SweepPanel } from "@/components/v2/app/prospects/SweepPanel";
@@ -122,6 +122,9 @@ export default async function ProspectsPage({ params, searchParams }: PageProps<
   const cursorRaw = one(query.cursor);
   const cursor = cursorRaw && cursorRaw.length <= 80 ? cursorRaw : null;
 
+  // a new team member's search that waits for the OK (lib/jobs/ok-place.ts): its card with the OK is there at once; one that is over, or cannot be read, is simply not drawn
+  const searchRaw = one(query.search);
+  const waiting = finder && searchRaw && isCanonicalUuid(searchRaw) ? await getSearch(token, tenantId, searchRaw).then((s) => (s.state === "planned" ? s : null), orNull) : null;
   let page: ProspectPage | null = null;
   let stats: ProspectStats | null = null;
   let gone = false;
@@ -199,6 +202,7 @@ export default async function ProspectsPage({ params, searchParams }: PageProps<
         langNames={{ en: CALL_LANG_NAMES.en, te: CALL_LANG_NAMES.te }}
         finderActions={{ plan: planSearchAction.bind(null, tenantId), approve: approveSearchAction.bind(null, tenantId), cancel: cancelSearchAction.bind(null, tenantId) }}
         sweeps={sweeps}
+        waiting={waiting}
         quota={quota}
         title={designV6() ? (audience === "organisations" ? t("nav.item.retailers@organisations") : t("nav.finder.customers")) : undefined}
         cardActions={{

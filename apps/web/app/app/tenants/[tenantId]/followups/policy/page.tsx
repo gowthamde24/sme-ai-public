@@ -12,7 +12,7 @@ import { FOLLOWUP_ROLES, todayInIndia } from "../page-parts";
 import { ApiDownV2, NoticeV2, NotShownV2 } from "@/components/v2/app/parts";
 import { PolicyForm } from "../policy-form";
 import { PolicyView } from "../policy-view";
-import { backLink, mutedText, pageMain } from "@/components/v2/app/ui";
+import { backLink, mutedText, noteBox, pageMain } from "@/components/v2/app/ui";
 import { makeT } from "@/components/v2/app/words";
 import { wordsFor, partsWords } from "@/i18n/app-words";
 import { getLang } from "@/i18n/get-lang";
@@ -24,7 +24,7 @@ export const metadata = { title: `Follow-up policy · ${BRAND_NAME}` };
 export const dynamic = "force-dynamic";
 
 /** /app/tenants/[tenantId]/followups/policy: the policy versions; the Owner (with the authenticator app) publishes a new one. A Viewer sees nothing. */
-export default async function PolicyPage({ params }: PageProps<"/app/tenants/[tenantId]/followups/policy">) {
+export default async function PolicyPage({ params, searchParams }: PageProps<"/app/tenants/[tenantId]/followups/policy">) {
   const lang = await getLang();
   const words = wordsFor(lang, ["fu."]);
   const t = makeT(words);
@@ -63,6 +63,7 @@ export default async function PolicyPage({ params }: PageProps<"/app/tenants/[te
       <p>
         <Link href={`/app/tenants/${tenantId}/followups`} className={backLink}>{t("fu.follow_ups_due_2")}</Link>
       </p>
+      {(await searchParams).ok === "1" ? <p role="note" data-part="ok-here" className={noteBox}>{wordsFor(lang, [], ["jobs.ok.policy"])["jobs.ok.policy"]}</p> : null}
       <NoticeV2>{t("fu.nothing_sent")}</NoticeV2>
       <PolicyView words={words} versions={versions} today={today} form={form} />
     </main>

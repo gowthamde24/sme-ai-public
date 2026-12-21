@@ -129,6 +129,9 @@ def make_plan(body: PlanIn, ctx: OwnerOrAdmin, runtime: RuntimeDep, jobs: JobsDe
         if not draft["understood"]:
             return plans.unclear()
         said, template = body.text, next((t for t in plans.shown(pack, jobs) if t.id == draft["template_id"]), None)
+        if template is None and draft["kind"] in listing.KINDS:   # the helper is clear and this business type has no idea of it
+            card = plans.new_card(env, jobs, kind=draft["kind"], template=None, language=body.language, said=said)
+            return plans.build(env, jobs, card, item=_item(runtime, ctx))
     elif body.template_id is not None:
         template = next((t for t in plans.shown(pack, jobs) if t.id == body.template_id), None)
     else:
@@ -139,6 +142,12 @@ def make_plan(body: PlanIn, ctx: OwnerOrAdmin, runtime: RuntimeDep, jobs: JobsDe
         raise plans.unknown_template()
     card = plans.new_card(env, jobs, kind=template.kind, template=template, language=body.language, said=said)
     return plans.build(env, jobs, card, item=_item(runtime, ctx))
+
+
+@router.get("/plan/{plan_id}")
+def read_plan(plan_id: str, ctx: OwnerOrAdmin, runtime: RuntimeDep, jobs: JobsDep) -> dict[str, Any]:
+    """The same card again while it lasts (30 minutes): the page where the Owner gives the OK is filled in from it."""
+    return plans.build(_env(runtime, ctx), jobs, _card(plan_id, runtime, ctx, jobs), item=_item(runtime, ctx))
 
 
 @router.patch("/plan/{plan_id}")

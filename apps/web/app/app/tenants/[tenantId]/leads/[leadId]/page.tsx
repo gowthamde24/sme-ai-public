@@ -26,6 +26,7 @@ import { getLang } from "@/i18n/get-lang";
 import { hasModule } from "@/lib/packs/has";
 import { readPackCached } from "@/lib/packs/read";
 import { wordsFor } from "@/i18n/app-words";
+import { leadOrigin, sourceName } from "@/lib/outreach/lead-origin";
 
 import { EnquiriesPanel } from "../../enquiries/enquiries-panel";
 import { indiaNowLocal } from "../../followups/followup-logic";
@@ -156,9 +157,8 @@ export default async function LeadPage({
     if (error instanceof ApiAuthError) redirect("/login");
   }
   const statusKey = `lead.status.${lead.status}` as "lead.status.new";
-  const originKey = `lead.origin.${lead.created_via}` as "lead.origin.manual";
   const statusText = lead.status in { new: 1, in_review: 1, qualified: 1, disqualified: 1 } ? t(statusKey) : lead.status;
-  const originText = lead.created_via in { manual: 1, import: 1, agent: 1 } ? t(originKey) : lead.created_via;
+  const originText = leadOrigin(t as (k: string, v?: Record<string, string | number>) => string, lead.created_via, lead.source);
   // what happened after each call and follow-up (job DM): drawn only when the flag is on (OUTCOME_SCREENS); the owner and an Admin may correct a result
   const outcomesRead = await readCustomerOutcomes({ token: user.accessToken, tenantId }, leadId);
   // night 4 (Lead Desk): every time this person arrived, with the source (only while LEADS_SCREENS is on)
@@ -206,7 +206,7 @@ export default async function LeadPage({
             <dt>{t("lead.status")}</dt>
             <dd>{statusText}</dd>
             <dt>{t("lead.source")}</dt>
-            <dd>{lead.source ?? "—"}</dd>
+            <dd>{sourceName(t as (k: string, v?: Record<string, string | number>) => string, lead.source) ?? "—"}</dd>
             <dt>{t("lead.added")}</dt>
             <dd>{indiaDayText(lead.created_at, lang)}</dd>
             <dt>{t("lead.origin")}</dt>
