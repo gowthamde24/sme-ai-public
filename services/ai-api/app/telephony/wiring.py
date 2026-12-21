@@ -122,7 +122,9 @@ def build_tasks_dialer(settings: Any, phone: Any, tone_for: Any = None, say_ai_f
         return unused()
     from app.telephony.plivo_tasks import PlivoTaskDialer
 
-    return PlivoTaskDialer(placer, repo, max_wait_s=float(max(30, min(int(settings.telephony_max_call_s), 300)) + 50), tone_for=tone_for, say_ai_for=say_ai_for, employee_for=employee_for)
+    dialer = PlivoTaskDialer(placer, repo, max_wait_s=float(max(30, min(int(settings.telephony_max_call_s), 300)) + 50), tone_for=tone_for, say_ai_for=say_ai_for, employee_for=employee_for)
+    dialer.visit_calls = bool(getattr(settings, "visit_calls", False))
+    return dialer
 
 
 class NamedCallDialer:

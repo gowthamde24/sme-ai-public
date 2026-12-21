@@ -25,7 +25,7 @@ from datetime import UTC, datetime
 from typing import Any, Protocol
 
 from app.connectors.phone import normalise
-from app.opening.source_phrase import ANY_ENQUIRY, WRITTEN_ENQUIRY
+from app.opening.source_phrase import ANY_ENQUIRY, WRITTEN_ENQUIRY, asked_of, visit_tag
 from app.rpc_base import RpcClient
 from app.suppression.exit_check import ExitCheck
 from app.talk_training import introduce as introduce_mod
@@ -71,7 +71,7 @@ def opening_for(kind: str, language: str, tone: str = tone_mod.DEFAULT_TONE, int
     from app.opening import greeting
     from app.tasks.dialer import OPENERS
 
-    if source_tag in WRITTEN_ENQUIRY and kind in ("goal", "task") and introduce is None:
+    if (source_tag in WRITTEN_ENQUIRY or asked_of(source_tag) is not None) and kind in ("goal", "task") and introduce is None:
         # a call-back to an ENQUIRY (speed to lead) says where the enquiry was sent (owner, 15 Dec 2026): the default enquiry line of app/opening/render.py, which keeps the AI mention (or the name only) and the "good time" question; a place or a language with no phrase says "your enquiry" (21 Dec 2026: it said no reason at all); a sheet or a list, where nobody enquired, keeps the usual opening
         from app.opening import render
 
@@ -205,6 +205,7 @@ class OutboundRepo(Protocol):
     def prospect(self, token: str, tenant_id: uuid.UUID, number: str) -> bool: ...
     def approved(self, token: str, tenant_id: uuid.UUID, kind: str, ref: uuid.UUID | None, number: str | None) -> bool: ...
     def facts(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID, number: str) -> dict[str, Any]: ...
+    def visit(self, token: str, tenant_id: uuid.UUID, task_id: uuid.UUID, contact_id: uuid.UUID) -> dict[str, Any] | None: ...
 
 
 class PostgrestOutboundRepo:
@@ -264,6 +265,11 @@ class PostgrestOutboundRepo:
     def approved(self, token: str, tenant_id: uuid.UUID, kind: str, ref: uuid.UUID | None, number: str | None) -> bool:
         return self._rpc.call(token, "call_approved", {"p_tenant_id": str(tenant_id), "p_kind": kind, "p_ref": str(ref) if ref else None, "p_number": number}) is True
 
+    def visit(self, token: str, tenant_id: uuid.UUID, task_id: uuid.UUID, contact_id: uuid.UUID) -> dict[str, Any] | None:
+        """{visited_on, asked_about, age_days} when this task is the call list of a visit upload that holds this person, else None (public.call_visit)."""
+        out = self._rpc.call(token, "call_visit", {"p_tenant_id": str(tenant_id), "p_task_id": str(task_id), "p_contact_id": str(contact_id)})
+        return dict(out) if isinstance(out, dict) else None
+
     def facts(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID, number: str) -> dict[str, Any]:
         """Everything the gate needs about this call from the database in one answer (consent, STOP, archive, proof of request, prospect, counts, hours): the same for the sandbox and the live path."""
         return self._rpc.object(token, "call_facts", {"p_tenant_id": str(tenant_id), "p_lead_id": str(lead_id), "p_number": number})
@@ -320,6 +326,7 @@ class PlivoOutbound:
         return gate.OutboundFacts(
             number="", purpose=purpose, now=datetime.now(gate.IST), hours=gate.Hours(days=ALL_DAYS, from_minute=gate.WINDOW_FROM_MINUTE, to_minute=gate.WINDOW_TO_MINUTE), billing_ok=billing_ok,
             prospect=facts.get("prospect") is not False, proof_of_request=facts.get("proof") is True and facts.get("proof_source") != "purchase", suppressed=facts.get("suppressed") is True,
+            visit_age_days=float(facts["visit_age_days"]) if facts.get("visit_age_days") is not None else None,
             enquiry_age_days=float(facts["enquiry_age_days"]) if facts.get("enquiry_age_days") is not None else None, registered_consent=facts.get("registered_consent") is True,
             calls_to_contact_this_week=int(facts.get("weekly_calls") or 0), weekly_limit=max(1, int(facts.get("weekly_limit") or 1)),
             recent_complaints=int(facts.get("complaints_10d") or 0), logged_complaints=int(facts.get("logged_complaints_10d") or 0),
@@ -353,7 +360,7 @@ class PlivoOutbound:
                 return number
         return None
 
-    def place(self, token: str, tenant_id: uuid.UUID, to_number: str, *, lead_id: uuid.UUID | None = None, approval_kind: gate.Approval | None = None, approval_ref: uuid.UUID | None = None, language: str = "en", purpose: str = TEST_PURPOSE, kind: str = "test", business: str = "the business", goal: str | None = None, tone: str | None = None, owner_test: bool = False, introduce: tuple[str, str | None] | None = None, person_name: str | None = None, person_gender: str | None = None, questions: tuple[dict[str, str], ...] = (), say_ai: bool = True, job: str | None = None, employee_id: uuid.UUID | None = None, contact_id: uuid.UUID | None = None, outreach_item_id: uuid.UUID | None = None) -> PlacedCall:
+    def place(self, token: str, tenant_id: uuid.UUID, to_number: str, *, lead_id: uuid.UUID | None = None, approval_kind: gate.Approval | None = None, approval_ref: uuid.UUID | None = None, language: str = "en", purpose: str = TEST_PURPOSE, kind: str = "test", business: str = "the business", goal: str | None = None, tone: str | None = None, owner_test: bool = False, introduce: tuple[str, str | None] | None = None, person_name: str | None = None, person_gender: str | None = None, questions: tuple[dict[str, str], ...] = (), say_ai: bool = True, job: str | None = None, employee_id: uuid.UUID | None = None, contact_id: uuid.UUID | None = None, outreach_item_id: uuid.UUID | None = None, visit: dict[str, Any] | None = None) -> PlacedCall:
         language = language if language in LANGUAGES else "en"
         if goal and kind == "test":
             kind = "goal"   # the owner typed what the call is for: not the plain line-check
@@ -384,6 +391,8 @@ class PlivoOutbound:
             except Exception as exc:  # noqa: BLE001 - fail closed, never into the caller
                 log.warning("plivo_outbound facts not read: %s", exc.__class__.__name__)
                 facts_unread = True
+        if visit is not None and approval_kind == "task" and facts is not None:   # only a call of the visit upload's own list carries it (public.call_visit)
+            facts = {**facts, "visit_age_days": visit.get("age_days")}
         proof = None   # a LIVE call-back needs a request the person made (owner, 18 Nov 2026): found by the database from the lead's contact; the sandbox does not ask
         if self._gate.mode == "live":
             # a purchase alone never allows an automatic call (owner, 30 Nov 2026), also from a database that still names it
@@ -413,6 +422,8 @@ class PlivoOutbound:
         if job == "speed_to_lead" and not owner_test:
             named = facts.get("proof_source") if facts is not None else None
             source_tag = named if isinstance(named, str) and named else ANY_ENQUIRY if sandbox_own else None
+        if visit is not None and approval_kind == "task":
+            source_tag = visit_tag(str(visit.get("asked_about") or ""))   # the opening says why we call: what they asked at the shop
         disclosed = gate.has_ai_disclosure(self._opening(kind, language, use_tone, business, say_ai, intro, source_tag)) or (intro is not None and introduce_mod.phrase(language, intro) is not None)
         # the do-not-contact list, asked by the number itself: for every call, the Owner's own sandbox phone included (a listed number is never rung)
         listed = "clear"
@@ -486,6 +497,7 @@ class PlivoOutbound:
             extra = {"can_contact": facts.get("can_contact") is True, "suppressed": facts.get("suppressed") is True, "erased_or_archived": facts.get("erased_or_archived") is True,
                      "calls_to_contact_this_week": int(facts.get("weekly_calls") or 0), "weekly_limit": max(1, int(facts.get("weekly_limit") or 1)), "calls_today": int(facts.get("calls_today") or 0),
                      "minutes_today": float(facts.get("minutes_today") or 0), "holidays": tuple(str(h) for h in (facts.get("holidays") or [])), "active_calls_to_number": int(facts.get("active_to_number") or 0), "recent_complaints": int(facts.get("complaints_10d") or 0),
+                     "visit_age_days": float(facts["visit_age_days"]) if facts.get("visit_age_days") is not None else None,
                      "enquiry_age_days": float(facts["enquiry_age_days"]) if facts.get("enquiry_age_days") is not None else None, "registered_consent": facts.get("registered_consent") is True,
                      "own_number_verified": facts.get("own_number_verified") is True, "usage_ack": facts.get("usage_ack") is True, "logged_complaints": int(facts.get("logged_complaints_10d") or 0),
                      "platform_paused": facts.get("platform_paused") is not False,   # fail closed: only an explicit false lets a live call go

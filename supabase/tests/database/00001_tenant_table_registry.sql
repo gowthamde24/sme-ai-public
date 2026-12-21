@@ -657,6 +657,16 @@ insert into tests.tenant_table_registry (table_name, insert_sql, update_set, del
    'status = status', $$delete from public.webhook_deliveries where id = %2$L$$, false),
   -- results into a business's own CRM or sheet (migration 20261231992330): written only by crm_connection_* (Owner or Admin) and, for the log, by the queueing function and the worker's crm_delivery_record
   -- the lawyer's opinion (migration 20261231992610): a complaint about a workspace's outbound calls, written only by call_complaint_record
+  -- RC-VISIT1 (migration 20261231998590): written only by visit_list_add and visit_list_task
+  ('visit_lists',
+   $$insert into public.visit_lists (id, tenant_id, statement, statement_version, confirmed_by) values (%2$L, %1$L, 'Synthetic statement', 'v1', %5$L)$$,
+   'statement_version = statement_version', $$delete from public.visit_lists where id = %2$L$$, false),
+  ('visit_list_people',
+   $$with v as (insert into public.visit_lists (id, tenant_id, statement, statement_version, confirmed_by) values (gen_random_uuid(), %1$L, 'Synthetic statement', 'v1', %5$L) returning id),
+          c as (insert into public.contacts (tenant_id, full_name) values (%1$L, 'Synthetic Visitor') returning id),
+          l as (insert into public.leads (tenant_id, contact_id) select %1$L, c.id from c returning id, contact_id)
+     insert into public.visit_list_people (id, tenant_id, list_id, contact_id, lead_id, visited_on, asked_about) select %2$L, %1$L, v.id, l.contact_id, l.id, date '2026-11-20', 'Synthetic question' from v, l$$,
+   'visited_on = visited_on', $$delete from public.visit_list_people where id = %2$L$$, false),
   ('call_complaints',
    $$insert into public.call_complaints (id, tenant_id, kind, noted_by) values (%2$L, %1$L, 'to_business', %5$L)$$,
    'kind = kind', $$delete from public.call_complaints where id = %2$L$$, false),
@@ -1130,6 +1140,8 @@ select t, r, s, i, u, d from (values
   ('webhook_endpoints', 'sales', false, false, false, false), ('webhook_endpoints', 'viewer', false, false, false, false),
   ('webhook_deliveries', 'owner', true, false, false, false), ('webhook_deliveries', 'admin', true, false, false, false),
   ('webhook_deliveries', 'sales', false, false, false, false), ('webhook_deliveries', 'viewer', false, false, false, false),
+  ('visit_lists', 'owner', true, false, false, false), ('visit_lists', 'admin', true, false, false, false), ('visit_lists', 'sales', false, false, false, false), ('visit_lists', 'viewer', false, false, false, false),
+  ('visit_list_people', 'owner', true, false, false, false), ('visit_list_people', 'admin', true, false, false, false), ('visit_list_people', 'sales', false, false, false, false), ('visit_list_people', 'viewer', false, false, false, false),
   ('call_complaints', 'owner', true, false, false, false), ('call_complaints', 'admin', true, false, false, false),
   ('call_complaints', 'sales', false, false, false, false), ('call_complaints', 'viewer', false, false, false, false),
   ('crm_connections', 'owner', true, false, false, false), ('crm_connections', 'admin', true, false, false, false),

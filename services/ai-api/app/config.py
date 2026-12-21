@@ -704,6 +704,9 @@ class Settings(BaseSettings):
     # the global kill switch in front of every real (non-sandbox) outbound call; off until the
     # telecom provider has answered (lawyer's opinion, 25 Nov 2026)
     outbound_real: bool = False
+    # VISIT_CALLS (RC-VISIT1, 21 Dec 2026): people a shop uploads as "visited or spoke to us and
+    # agreed to a call" may be called from that upload's own list, 7 days. Off: the routes are 404.
+    visit_calls: bool = False
     # The named lists of "What you sell" (28 Nov 2026): off until the planner turns it on.
     what_you_sell_lists: bool = False
     # Recurring reminders (9 Dec 2026): a reminder that repeats (rent or a fee on a day, a

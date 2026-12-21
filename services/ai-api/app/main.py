@@ -389,6 +389,7 @@ from app.today.repository import PostgrestTodayRepository
 from app.today.routes import router as today_router
 from app.turns.routes import router as turns_router
 from app.usage_overview.routes import router as usage_overview_router
+from app.visit_lists.routes import router as visit_lists_router
 from app.visits import errors as visit_errors
 from app.visits.repository import PostgrestVisitsRepository
 from app.visits.routes import router as visits_router
@@ -837,6 +838,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
         outreach_dial=_outreach_dial_service(settings, config, phone_inbound),
         tasks=_tasks_service(settings, config, phone_inbound, key_ring),
         task_calls=_task_calls_step(settings, config, phone_inbound),
+        visit_lists=_visit_lists(settings, config, phone_inbound),
         assistant_work=PostgrestWorkStore(config.rest_url, config.anon_key),
         assistant_file_reader=FileReader(LocalTools()),
         assistant_import_v2=True,
@@ -1823,6 +1825,16 @@ def _task_calls_step(settings: Settings, config: AuthConfig, phone_inbound: Any)
     return TaskCallsStep(RpcClient(config.rest_url, config.anon_key), dialer)
 
 
+def _visit_lists(settings: Settings, config: AuthConfig, phone_inbound: Any) -> Any:
+    """RC-VISIT1: uploads of people who visited the shop; None (404) while VISIT_CALLS is off."""
+    if not settings.visit_calls:
+        return None
+    from app.visit_lists.service import VisitLists
+
+    dialer = build_tasks_dialer(settings, phone_inbound)
+    return VisitLists(RpcClient(config.rest_url, config.anon_key), dialer)
+
+
 def _tasks_service(
     settings: Settings, config: AuthConfig, phone_inbound: Any, key_ring: Any = None
 ) -> TasksService:
@@ -2291,6 +2303,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(outreach_router)
     app.include_router(outreach_internal_router)
     app.include_router(tasks_internal_router)
+    app.include_router(visit_lists_router)
     app.include_router(tasks_router)
     app.include_router(lead_finder_router)
     app.include_router(calls_router)
