@@ -244,7 +244,7 @@ def test_a_template_card_starts_from_its_own_id_and_an_idea_with_no_job_behind_i
     assert pack is not None
     for t in pack.templates:
         r = w.plan({"template_id": t.id, "language": "te"})
-        if t.kind == "custom" or t.goal == "get_paid":
+        if t.kind == "custom" or t.goal == "get_paid" or (t.kind == "store_visits" and "reminder" not in t.id):   # (nobody asks customers to visit yet: templates.offered)
             assert r.status_code == 422 and error(r)["code"] == "job_unknown_template", t.id
         else:
             assert r.status_code == 200 and r.json()["title"] == t.title["te"], t.id

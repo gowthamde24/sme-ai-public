@@ -140,7 +140,7 @@ def pack_of(runtime: Any, jobs: Any, token: str, tenant_id: uuid.UUID) -> packda
 
 def shown(pack: packdata.PackJobs | None, jobs: Any) -> list[packdata.JobTemplate]:
     """The templates the owner is shown: the payment ones only while they are switched on."""
-    return [t for t in pack.templates if jobs.get_paid or t.goal != templates.GET_PAID] if pack is not None else []
+    return [t for t in pack.templates if templates.offered(t, jobs.get_paid)] if pack is not None else []
 
 
 def template_of_kind(pack: packdata.PackJobs | None, jobs: Any, kind: str) -> packdata.JobTemplate | None:
