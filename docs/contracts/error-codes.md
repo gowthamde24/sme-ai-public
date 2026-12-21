@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (628)
+## Codes (629)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -81,11 +81,12 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `call_settings_unavailable` | 503 | callsettings |  |  | Call settings are not available right now. |
 | `call_state` | 409 | main |  |  | That cannot be done in the state the call is in now. Reload and look again. |
 | `calling_check_unavailable` | 503 | outgoing |  |  | The do-not-call check is not available right now, so nobody can be added. |
-| `calls_not_available` | 409 | tasks |  | reason | (the sentence varies: show `message`) |
+| `calls_not_available` | 409 | tasks |  |  | (the sentence varies: show `message`) |
 | `calls_unavailable` | 503 | admin, telephony |  |  | Calls are not available right now. |
 | `campaign_not_ready` | 409 | main |  |  | The campaign is not ready to approve. |
 | `campaign_state` | 409 | main |  |  | The campaign is not in a state that allows this. |
 | `campaigns_unavailable` | 503 | campaigns |  |  | Campaigns are not available right now. |
+| `cannot_ring` | 409 | tasks |  |  | (the sentence varies: show `message`) |
 | `cap_required` | 422 | main |  |  | Set a monthly limit above zero for this. |
 | `captcha_failed` | 400 | dpdp |  |  | We could not check that you are a person. Please try again. |
 | `catalogue_unavailable` | 503 | catalogue, materials |  |  | The catalogue is not available right now. |

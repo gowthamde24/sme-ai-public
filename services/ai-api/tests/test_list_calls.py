@@ -189,13 +189,14 @@ def test_the_worker_asks_only_with_the_real_dialer_and_reads_a_404_as_off() -> N
     assert str(seen[0].url) == "https://api.example.com/v1/internal/tasks/calls" and seen[0].headers["authorization"] == "Bearer tok"
 
 
-def test_an_approve_is_refused_when_calling_went_off_after_the_card() -> None:
-    before = SimpleNamespace(status="planned", language="en", plan=SimpleNamespace(channel="call", calls_available=False, calls_blocked_reason="outbound_paused_by_staff", consent=None))
+@pytest.mark.parametrize(("why", "code"), [("outbound_paused_by_staff", "calls_not_available"), ("calling_not_on", "cannot_ring")])
+def test_an_approve_is_refused_when_calling_went_off_after_the_card(why: str, code: str) -> None:
+    before = SimpleNamespace(status="planned", language="en", plan=SimpleNamespace(channel="call", calls_available=False, calls_blocked_reason=why, consent=None))
     service = TasksService(SimpleNamespace(approve=lambda *_: pytest.fail("approved")), Real())   # type: ignore[arg-type]
     service.get = lambda *_: before   # type: ignore[method-assign, assignment]
     with pytest.raises(ApiError) as caught:
         service.approve("tok", T, TASK, "0" * 64, None)
-    assert (caught.value.status_code, caught.value.code) == (409, "calls_not_available") and caught.value.extra == {"reason": "outbound_paused_by_staff"}
+    assert (caught.value.status_code, caught.value.code) == (409, code) and caught.value.extra == {"reason": why}
 
 
 def test_a_real_call_plan_never_promises_the_whatsapp_after_it_and_leaves_out_whom_the_gate_refuses() -> None:

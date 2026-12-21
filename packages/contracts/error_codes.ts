@@ -70,6 +70,7 @@ export const API_ERROR_CODES = [
   "campaign_not_ready",
   "campaign_state",
   "campaigns_unavailable",
+  "cannot_ring",
   "cap_required",
   "captcha_failed",
   "catalogue_unavailable",
