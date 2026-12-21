@@ -236,6 +236,8 @@ class PostgrestOutboundRepo:
             body["p_contact_id"] = str(link["contact_id"])
         if link.get("outreach_item_id") is not None:
             body["p_outreach_item_id"] = str(link["outreach_item_id"])
+        if link.get("task_id") is not None:   # the list ("Call people") the call belongs to: the worker's sweep writes the person's result from this row
+            body["p_task_id"] = str(link["task_id"])
         out = self._rpc.object(token, "phone_call_begin", body)
         return uuid.UUID(str(out["id"]))
 
@@ -312,6 +314,33 @@ class PlivoOutbound:
             return self.on_sandbox(number)
         return self._gate.mode == "live" and self._gate.live_confirmed and self._gate.outbound_real and normalise(number) is not None
 
+    @staticmethod
+    def _card_facts(purpose: str, facts: dict[str, Any], *, billing_ok: bool = True) -> gate.OutboundFacts:
+        """The call facts of the database as the gate's own shape, for the approve card (a missing answer is the strict one, as at the call)."""
+        return gate.OutboundFacts(
+            number="", purpose=purpose, now=datetime.now(gate.IST), hours=gate.Hours(days=ALL_DAYS, from_minute=gate.WINDOW_FROM_MINUTE, to_minute=gate.WINDOW_TO_MINUTE), billing_ok=billing_ok,
+            prospect=facts.get("prospect") is not False, proof_of_request=facts.get("proof") is True and facts.get("proof_source") != "purchase", suppressed=facts.get("suppressed") is True,
+            enquiry_age_days=float(facts["enquiry_age_days"]) if facts.get("enquiry_age_days") is not None else None, registered_consent=facts.get("registered_consent") is True,
+            calls_to_contact_this_week=int(facts.get("weekly_calls") or 0), weekly_limit=max(1, int(facts.get("weekly_limit") or 1)),
+            recent_complaints=int(facts.get("complaints_10d") or 0), logged_complaints=int(facts.get("logged_complaints_10d") or 0),
+            own_number_verified=facts.get("own_number_verified") is True, usage_ack=facts.get("usage_ack") is True, platform_paused=facts.get("platform_paused") is not False)
+
+    def person_reason(self, purpose: str, facts: dict[str, Any]) -> str | None:
+        """Why the gate would refuse THIS person whatever the hour (None: it would not). A sandbox asks nothing about the person: it rings only the numbers on its list."""
+        if self._gate.mode != "live":
+            return None
+        refused = gate.person_refusal(self._card_facts(purpose, facts))
+        return refused.reason if refused is not None else None
+
+    def workspace_reason(self, token: str, tenant_id: uuid.UUID) -> str | None:
+        """Why no call of this workspace could be placed now (None: calls can be placed inside the hours)."""
+        line = self._repo.line_for_tenant(token, tenant_id)
+        if line is None:
+            return "no_own_number"
+        facts = self._repo.facts(token, tenant_id, uuid.UUID(int=0), "")   # no person: only what is true of the workspace
+        refused = gate.workspace_refusal(self._gate, self._card_facts("sales_followup", facts, billing_ok=not line.get("billing_blocked")))
+        return refused.reason if refused is not None else None
+
     def on_sandbox(self, number: str) -> bool:
         """Is this phone on the deployment's sandbox list (the only numbers a real call may ring while the line is in sandbox mode)?"""
         normal = normalise(number)
@@ -337,6 +366,8 @@ class PlivoOutbound:
             link["contact_id"] = contact_id
         if outreach_item_id is not None:
             link["outreach_item_id"] = outreach_item_id
+        if approval_kind == "task" and approval_ref is not None:
+            link["task_id"] = approval_ref
         if self._gate.mode == "live" and approval_kind != "owner_test":
             link["sandbox"] = False
         line = self._repo.line_for_tenant(token, tenant_id)

@@ -81,11 +81,11 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `call_settings_unavailable` | 503 | callsettings |  |  | Call settings are not available right now. |
 | `call_state` | 409 | main |  |  | That cannot be done in the state the call is in now. Reload and look again. |
 | `calling_check_unavailable` | 503 | outgoing |  |  | The do-not-call check is not available right now, so nobody can be added. |
+| `calls_not_available` | 409 | tasks |  | reason | (the sentence varies: show `message`) |
 | `calls_unavailable` | 503 | admin, telephony |  |  | Calls are not available right now. |
 | `campaign_not_ready` | 409 | main |  |  | The campaign is not ready to approve. |
 | `campaign_state` | 409 | main |  |  | The campaign is not in a state that allows this. |
 | `campaigns_unavailable` | 503 | campaigns |  |  | Campaigns are not available right now. |
-| `cannot_ring` | 409 | tasks |  |  | (the sentence varies: show `message`) |
 | `cap_required` | 422 | main |  |  | Set a monthly limit above zero for this. |
 | `captcha_failed` | 400 | dpdp |  |  | We could not check that you are a person. Please try again. |
 | `catalogue_unavailable` | 503 | catalogue, materials |  |  | The catalogue is not available right now. |
@@ -178,7 +178,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `followup_cadence_failed` | 502 | followups |  |  | The follow-up rules could not be run. Nothing was recorded. |
 | `followup_cadence_unavailable` | 503 | followups |  |  | Follow-ups are not available right now. |
 | `followups_unavailable` | 503 | followups |  |  | Follow-ups are not available right now. |
-| `forbidden` | 403 | assistant_work, browser_voice, connectors, errors, hardening, instant_leads, jobs, lead_sources, main, outreach, whatsapp |  |  | Not allowed. |
+| `forbidden` | 403 | assistant_work, browser_voice, connectors, errors, hardening, instant_leads, jobs, lead_sources, main, outreach, tasks, whatsapp |  |  | Not allowed. |
 | `free_minutes_used_up` | 409 | telephony |  | minutes, restarts_on | (the sentence varies: show `message`) |
 | `free_search_used` | 403 | lead_finder, main |  | feature, upgrade_to | Your free search for this month is used. More searches are part of AI Workforce. |
 | `glance_unavailable` | 503 | glance |  |  | This is not available right now. |

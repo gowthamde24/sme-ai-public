@@ -81,6 +81,7 @@ class TaskRunner:
             called = self._dialer.call(
                 business=tenant_name, language=language, questions=plan.get("questions") or [], template=task.get("template", "custom"), seed=f"{task['id']}|{row['contact_id']}",
                 phone=str(row.get("phone") or ""), token=token, tenant_id=tenant_id, goal=_goal_with_notes(plan), person_name=real_name(row.get("name")) or "", task_id=uuid.UUID(str(task["id"])),
+                lead_id=uuid.UUID(str(row["lead_id"])) if row.get("lead_id") else None, contact_id=uuid.UUID(str(row["contact_id"])) if row.get("contact_id") else None,
             )
             result["simulated"] = called.simulated   # a real call is never labelled simulated
             if self._say_ai(token, tenant_id, task) and called.transcript and not has_ai_disclosure(called.transcript[0]["text"]):   # (a check only when the greeting is set to say it, owner 20 Nov 2026)

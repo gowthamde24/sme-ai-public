@@ -812,6 +812,20 @@
       "extras": []
     },
     {
+      "code": "calls_not_available",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "tasks"
+      ],
+      "default_message": "",
+      "wait": false,
+      "extras": [
+        "reason"
+      ]
+    },
+    {
       "code": "calls_unavailable",
       "statuses": [
         503
@@ -857,18 +871,6 @@
         "campaigns"
       ],
       "default_message": "Campaigns are not available right now.",
-      "wait": false,
-      "extras": []
-    },
-    {
-      "code": "cannot_ring",
-      "statuses": [
-        409
-      ],
-      "areas": [
-        "tasks"
-      ],
-      "default_message": "",
       "wait": false,
       "extras": []
     },
@@ -2020,6 +2022,7 @@
         "lead_sources",
         "main",
         "outreach",
+        "tasks",
         "whatsapp"
       ],
       "default_message": "Not allowed.",
