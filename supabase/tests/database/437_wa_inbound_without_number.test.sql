@@ -24,6 +24,9 @@ select ok((select p.prosecdef and p.proconfig @> array['search_path=""'] and not
              from pg_proc p where p.oid = 'public.wa_ingest_inbound_user(text,text,text,text,text,timestamptz,text,integer,boolean)'::regprocedure), 'A1 security definer, empty search path, not for anon');
 select ok(to_regprocedure('public.wa_ingest_inbound(text,text,text,text,text,text,timestamptz,text,integer,boolean)') is not null, 'A2 the door for a message WITH a number is unchanged');
 select ok(not has_function_privilege('authenticated', 'app.contact_keys_erase_number_less()', 'execute'), 'A3 the erasure trigger is no client''s');
+select ok(position('pg_advisory_xact_lock' in pg_get_functiondef('public.wa_ingest_inbound_user(text,text,text,text,text,timestamptz,text,integer,boolean)'::regprocedure)) between 1
+            and position('integrations.wa_events e' in pg_get_functiondef('public.wa_ingest_inbound_user(text,text,text,text,text,timestamptz,text,integer,boolean)'::regprocedure)),
+          'A4 one person at a time: the lock on (workspace, key) is taken before the duplicate check and before anyone is looked up');
 
 -- B. who may hand one over, and what is refused
 select is(pg_temp.msg('a_owner', 'wamid.b1', pg_temp.k('IN.1001'), 'hi'), 'ERR:42501', 'B1 only the channel account');

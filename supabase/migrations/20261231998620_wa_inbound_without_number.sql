@@ -43,6 +43,8 @@ begin
   if not found then
     return jsonb_build_object('outcome', 'unknown_account');
   end if;
+  -- one person at a time: two messages of the same new person at once ("Hi" + "price?", or Meta's retry) must not make two contacts. Taken BEFORE the duplicate check, so a retry waits and then sees it.
+  perform pg_advisory_xact_lock(hashtextextended('wa_person:' || a.tenant_id::text || ':' || p_user_hmac, 0));
   if exists (select 1 from integrations.wa_events e where e.tenant_id = a.tenant_id and e.kind = 'inbound' and e.external_id = p_wamid) then
     return jsonb_build_object('outcome', 'duplicate');
   end if;
