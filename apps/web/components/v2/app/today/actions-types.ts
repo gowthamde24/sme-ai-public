@@ -7,6 +7,7 @@ import type { AskHow, AskOutcome } from "@/lib/api/ask-consent";
 import type { OutboxLanguage } from "@/lib/api/outbox";
 
 import type { ProposalActions } from "../visits/actions-types";
+import type { BookFromCall } from "../calls/book-from-call-types";
 
 export type DecisionResult = { ok: true; message: string; /** edit only: the words as they now are */ text?: string } | { ok: false; error: string; mfa?: boolean; stale?: boolean };
 
@@ -23,6 +24,8 @@ export type TodayActions = {
   prospect?: { skip: (id: string) => Promise<DecisionResult> } | null;
   /** "Done" on a caller who asked for a person or agreed a visit (C1 #347, #354): the team called back. Optional: a screen without it offers no Done. */
   callHandled?: (id: string) => Promise<DecisionResult>;
+  /** "Book this visit" on a caller who asked for a visit (C1, 22 Dec 2026; Owner, Admin, Sales): one press books it and saves the caller as a customer; nothing is sent. Absent: no button. The free times come from `visit.slots`. */
+  bookFromCall?: BookFromCall;
   /** "Done" on a price question or a promise (C1 `POST /price-asks/{id}/answered`; Owner, Admin and Sales): the person answered, the item leaves Today. Optional: a screen without it offers no Done. */
   priceAskAnswered?: (id: string) => Promise<DecisionResult>;
   /** "Done" on "Enquired again" (C1 #810; Owner, Admin and Sales): a person handled it; `id` is the LEAD's. Optional: a screen without it offers no Done. */

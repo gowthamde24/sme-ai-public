@@ -18,6 +18,7 @@ import { dayMonth, dayShort, todayInIndia } from "../visits/dates";
 import { SlotPicker } from "../visits/LazySlotPicker";
 import type { SlotChoice } from "../visits/SlotPicker";
 import { CallBackBox } from "../calls/LazyCallBackBox";
+import { BookThisVisit } from "../calls/BookThisVisit";
 import type { DecisionResult, TodayActions } from "./actions-types";
 import { FreshPhotos } from "../catalogue/FreshPhotos";
 import { AskFirstActions, DictTextarea, MessagePhotos } from "./lazy-bits";
@@ -610,12 +611,19 @@ function PersonCard({ c, ctx }: { c: Extract<NeedsCard, { type: "person" }>; ctx
   const gist = c.gist && ctx.lang === "en" ? c.gist : "";
   const [open, setOpen] = React.useState(false);
   const visit = c.bookHref !== null; // a caller who agreed a visit time (C1 #354): Book is the first move
+  const store = useNeeds();
+  // "Book this visit" from the call itself (C1, 22 Dec 2026): Owner, Admin and Sales, only where the API sent `visit_asked` and says it can work; the form is a chunk of its own, loaded on the press
+  const asked = c.book?.asked ?? null;
+  const canBook = asked !== null && asked.bookable && role !== "viewer" && Boolean(actions?.bookFromCall && actions.visit?.slots);
+  const [booking, setBooking] = React.useState(false);
+  // with the press on the card, the old "Book" (Visits) link is not shown beside it; nor for a visit already booked from this call
+  const visitsLink = visit && !(asked && (canBook || asked.reason === "already_booked"));
   const tone = visit ? "bg-amber-bg text-amber-text" : "bg-red-bg text-red-text";
   const when = c.visitAt ? `${dayShort(indiaDayOf(c.visitAt), ctx.lang)}, ${indiaClock(c.visitAt)}` : null;
   const owed = c.followUp ?? null; // a call said somebody would follow up: the server's sentence says why
   const title = titled(owed ? say(words, "today.title.owed", { customer }) : visit ? (when ? say(words, "today.title.visitcall", { customer, when }) : say(words, "today.title.visitcall.notime", { customer })) : say(words, "today.title.person", { customer }));
   const badge = owed ? "today.badge.owed" : visit ? "today.badge.visit" : "today.badge.person";
-  const first = visit ? { href: c.bookHref as string, label: say(words, "today.act.book") } : c.leadHref ? { href: c.leadHref, label: say(words, "today.act.callback") } : owed ? { href: owed.callHref, label: say(words, "today.act.opencall") } : null;
+  const first = visitsLink ? { href: c.bookHref as string, label: say(words, "today.act.book") } : c.leadHref ? { href: c.leadHref, label: say(words, "today.act.callback") } : owed ? { href: owed.callHref, label: say(words, "today.act.opencall") } : null;
   if (ctx.compact && !open) {
     return (
       <CompactRow cardKey={c.key} tone={tone} label={say(words, `${badge}.row`)} title={title} reason={owed ? owed.why : gist} amount={c.visitAt ? indiaClock(c.visitAt) : null} at={c.at} ctx={ctx} onOpen={() => setOpen(true)}>
@@ -624,6 +632,10 @@ function PersonCard({ c, ctx }: { c: Extract<NeedsCard, { type: "person" }>; ctx
           <a href={telHref(c.callBack.phone)} data-part="row-call" className={rowPrimary} aria-label={say(words, "cb.call", { number: c.callBack.phone })}>
             {say(words, "today.act.callback")}
           </a>
+        ) : canBook ? (
+          <button type="button" data-part="row-book-visit" onClick={() => { setBooking(true); setOpen(true); }} className={rowPrimary}>
+            {say(words, "calls6.bv.book")}
+          </button>
         ) : first ? (
           <Link prefetch={false} href={first.href} className={rowPrimary}>
             {first.label}
@@ -647,6 +659,7 @@ function PersonCard({ c, ctx }: { c: Extract<NeedsCard, { type: "person" }>; ctx
       {owed ? <p lang="en" data-part="followup-why" className="text-base text-muted [overflow-wrap:anywhere]">{owed.why}</p> : gist ? <p lang="en" className="text-base text-muted [overflow-wrap:anywhere]">{gist}</p> : null}
       <p className="text-sm text-muted">{say(words, owed ? "today.owed.hint" : visit ? "today.visitcall.hint" : "today.person.hint")}</p>
       <CallBackBox words={words} value={c.callBack} todo lang={ctx.lang} />
+      {asked ? <BookThisVisit words={words} lang={ctx.lang} base={c.book?.base ?? ""} callId={c.id} asked={asked} name={c.book?.name ?? null} book={canBook ? (actions?.bookFromCall ?? null) : null} slots={canBook ? (actions?.visit?.slots ?? null) : null} now={ctx.now} startOpen={booking} onBooked={(m) => store.notify(m)} /> : null}
       <Note id={c.key} words={words} />
       <div className="flex flex-wrap gap-2">
         {first ? (
