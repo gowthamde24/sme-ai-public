@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (637)
+## Codes (640)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -143,6 +143,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `door_unavailable` | 409, 503 | real_data_door |  |  | This is not available right now. |
 | `door_words_changed` | 409 | real_data_door |  |  | The statements have changed. Please read them again. |
 | `draft_busy` | 429 | talk_training | yes |  | That's a lot of drafts for one hour. Try again a little later. |
+| `draft_expired` | 410 | assistant_context |  |  | That draft is too old. Tell me about the business again. |
 | `draft_failed` | 502 | assistant |  |  | The assistant could not write an acceptable message. Write it yourself, or try again. |
 | `dues_unavailable` | 503 | dues |  |  | Dues are not available right now. |
 | `duplicate_value` | 409 | main |  |  | (the sentence varies: show `message`) |
@@ -181,6 +182,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `followup_cadence_unavailable` | 503 | followups |  |  | Follow-ups are not available right now. |
 | `followups_unavailable` | 503 | followups |  |  | Follow-ups are not available right now. |
 | `forbidden` | 403 | assistant_work, browser_voice, connectors, errors, hardening, instant_leads, jobs, lead_sources, main, outreach, tasks, whatsapp |  |  | Not allowed. |
+| `forbidden_field` | 403 | assistant_context |  |  | Only the Owner can set this. |
 | `free_minutes_used_up` | 409 | telephony |  | minutes, restarts_on | (the sentence varies: show `message`) |
 | `free_search_used` | 403 | lead_finder, main |  | feature, upgrade_to | Your free search for this month is used. More searches are part of AI Workforce. |
 | `glance_unavailable` | 503 | glance |  |  | This is not available right now. |
@@ -376,6 +378,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `not_switchable` | 409 | today |  |  | This helper has no switch of its own yet. |
 | `not_waiting` | 409 | outbox |  |  | That message is no longer waiting. |
 | `not_yet` | 422 | assistant_work |  |  | New catalogue items cannot be added from a file here yet. Choose Prices to change the prices of items you already have. |
+| `nothing_found` | 422 | assistant_context |  |  | Nothing could be read from that. Tell me a little more about the business. |
 | `nothing_to_add` | 422 | assistant_work |  |  | (the sentence varies: show `message`) |
 | `nothing_to_cancel` | 409 | main |  |  | There is no active plan to cancel. |
 | `nothing_to_quote` | 422 | lead_finder |  |  | The suggested items' item types are switched off: there is nothing to put in a draft. |

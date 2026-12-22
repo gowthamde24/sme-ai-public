@@ -48,6 +48,7 @@ from app.assistant_activity.routes import router as activity_router
 from app.assistant_context.repository import PostgrestContextRepository
 from app.assistant_context.routes import router as assistant_context_router
 from app.assistant_context.service import ContextService
+from app.assistant_context.setup_routes import router as assistant_setup_router
 from app.assistant_settings.repository import PostgrestAssistantSettingsRepository
 from app.assistant_settings.routes import router as assistant_settings_router
 from app.assistant_settings.service import AssistantSettingsService
@@ -2231,6 +2232,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(outcomes_router)
     app.include_router(outcomes_customers_router)
     app.include_router(assistant_context_router)
+    app.include_router(assistant_setup_router)
     app.include_router(assistant_settings_router)
     app.include_router(send_on_request_router)
     app.include_router(signup_bounces_router)

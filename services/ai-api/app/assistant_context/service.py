@@ -302,6 +302,14 @@ class ContextService:
             raise ApiError(422, "validation_error", "Together the notes would be longer than 20,000 characters. Shorten them or replace the old ones.")
         return self.save(runtime, ctx, notes, body.expected_version)
 
+    # ---- the first setup's draft ("talk once, confirm": app/assistant_context/setup.py) signs its draft id with the same key, under its own purpose
+    def setup_draft_id(self, ctx: TenantContext) -> tuple[str, float]:
+        return previewtoken.make(self._key, ctx.tenant.id, ctx.principal.user_id, purpose=previewtoken.SETUP_DRAFT)
+
+    def setup_draft_check(self, draft_id: str, ctx: TenantContext) -> str:
+        """'ok', 'expired' or 'invalid' (another person, another workspace, a notes preview id, a forged or changed one)."""
+        return previewtoken.check(self._key, draft_id, ctx.tenant.id, ctx.principal.user_id, purpose=previewtoken.SETUP_DRAFT)
+
     # ---- "Test it"
     def test(self, runtime: Runtime, ctx: TenantContext, body: TestIn) -> TestOut:
         from app.assistant.runner import (
