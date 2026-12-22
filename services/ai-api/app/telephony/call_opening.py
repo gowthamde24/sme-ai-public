@@ -38,7 +38,8 @@ def call_opening(language: str, *, business: str, assistant: str | None, trainin
 
     if outbound is not None:   # we rang them: no "you rang us" greeting
         owner_line = tone_mod.opener(language, outbound.tone, introduction, say_ai) if outbound.goal and outbound.owner_test else None
-        # calls we place use the standard outbound opening that says why we call (22 Dec 2026, planner; the trained greeting is for incoming calls)
+        # calls we place use the standard outbound opening (22 Dec 2026, planner; the trained greeting is for incoming calls): an ordinary call only asks whether it is a good time; only a call-back to an
+        # enquiry also says where the enquiry was sent (plivo_outbound.opening_for)
         standard = outbound.opening_line if say_ai else plivo_outbound.opening_for(outbound.kind, language, outbound.tone, None, False, source_tag=getattr(outbound, "source_tag", None))
         placed = persona.opening_line(language, business=business, assistant=assistant, customer=None, owner_line=owner_line or standard, inbound=False, mention_ai=say_ai)
         placed = address_mod.with_title(placed, title)   # a fixed title is used from the first line
