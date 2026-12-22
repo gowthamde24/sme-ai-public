@@ -12566,9 +12566,9 @@
   "hi": "कॉल से नतीजे तक, सब आपकी आज की स्क्रीन पर।",
   "kn": "ಕಾಲ್‌ನಿಂದ ಫಲಿತಾಂಶದವರೆಗೆ, ಎಲ್ಲವೂ ನಿಮ್ಮ ಟುಡೇ ಸ್ಕ್ರೀನ್‌ನಲ್ಲಿ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
   "ta": "From the call to the outcome on your Today screen."
@@ -13060,9 +13060,9 @@
   "hi": "आपका असिस्टेंट कॉल पर ही लिख लेता है कि ग्राहक को क्या चाहिए। कॉल के बाद नतीजा और अगला काम आपकी आज की स्क्रीन पर होते हैं, और डिटेल WhatsApp पर तब जाती हैं जब आप भेजते हैं।",
   "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಕಾಲ್‌ನಲ್ಲಿ ಇರುವಾಗಲೇ ಗ್ರಾಹಕರಿಗೆ ಏನು ಬೇಕು ಎಂದು ಬರೆದುಕೊಳ್ಳುತ್ತದೆ. ಕಾಲ್ ಆದ ಮೇಲೆ ಫಲಿತಾಂಶ ಮತ್ತು ಮುಂದಿನ ಕೆಲಸ ನಿಮ್ಮ ಟುಡೇ ಸ್ಕ್ರೀನ್‌ನಲ್ಲಿ ಇರುತ್ತವೆ; ವಿವರಗಳು ನೀವು ಕಳುಹಿಸಿದಾಗ ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಹೋಗುತ್ತವೆ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
   "ta": "While your assistant is on the call, it notes what the customer needs. After the call, the outcome and the next step are on your Today screen, and the details go on WhatsApp when you send them."
@@ -13073,9 +13073,9 @@
   "hi": "भेजने के लिए डिटेल",
   "kn": "ನೀವು ಕಳುಹಿಸಬೇಕಾದ ವಿವರಗಳು",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
   "ta": "Details for you to send"
@@ -13931,9 +13931,9 @@
   "hi": "WhatsApp फ़ॉलो-अप, जो आप भेजते हैं",
   "kn": "ನೀವು ಕಳುಹಿಸುವ ವಾಟ್ಸಾಪ್ ಫಾಲೋ-ಅಪ್‌ಗಳು",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
   "ta": "WhatsApp follow-ups you send"
@@ -15361,9 +15361,9 @@
   "hi": "कॉल के बाद डिटेल आप ख़ुद WhatsApp पर भेजते हैं",
   "kn": "ಕಾಲ್ ಆದ ಮೇಲೆ ವಿವರಗಳನ್ನು ನೀವೇ ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಕಳುಹಿಸುತ್ತೀರಿ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
   "ta": "You send the details on WhatsApp after the call"
@@ -15413,9 +15413,9 @@
   "hi": "कॉल के बाद · भेजने के लिए डिटेल",
   "kn": "ಕಾಲ್ ಆದ ಮೇಲೆ · ನೀವು ಕಳುಹಿಸಬೇಕಾದ ವಿವರಗಳು",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
   "ta": "After the call · details for you to send"
@@ -15517,9 +15517,9 @@
   "hi": "WhatsApp पर ऑफ़र सिर्फ़ उन कॉन्टैक्ट को जाते हैं जिन्होंने हाँ कही है",
   "kn": "ವಾಟ್ಸಾಪ್ ಆಫರ್‌ಗಳು ಒಪ್ಪಿಗೆ ಕೊಟ್ಟ ಕಾಂಟ್ಯಾಕ್ಟ್ಸ್‌ಗೆ ಮಾತ್ರ ಹೋಗುತ್ತವೆ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
   "ta": "Offers go on WhatsApp only to contacts who opted in"
@@ -18131,9 +18131,9 @@
   "kn": "ನೀವು ಕಳುಹಿಸುವ ವಾಟ್ಸಾಪ್ ಫಾಲೋ-ಅಪ್‌ಗಳು",
   "ta": "WhatsApp follow-ups you send",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   }
  },
