@@ -95316,6 +95316,215 @@
    "kn": "draft"
   }
  },
+ "calls6.bv.book": {
+  "en": "Book this visit",
+  "te": "ఈ విజిట్ బుక్ చేయండి",
+  "hi": "यह विज़िट बुक करें",
+  "kn": "ಈ ವಿಸಿಟ್ ಬುಕ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.bv.saves": {
+  "en": "Booking also saves this caller as a customer.",
+  "te": "బుక్ చేస్తే, ఈ కాలర్ కస్టమర్‌గా కూడా సేవ్ అవుతారు.",
+  "hi": "बुक करने पर यह कॉलर कस्टमर के रूप में भी सेव हो जाएगा।",
+  "kn": "ಬುಕ್ ಮಾಡಿದರೆ ಈ ಕಾಲರ್ ಕಸ್ಟಮರ್ ಆಗಿ ಕೂಡ ಸೇವ್ ಆಗುತ್ತಾರೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.bv.name": {
+  "en": "Name",
+  "te": "పేరు",
+  "hi": "नाम",
+  "kn": "ಹೆಸರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.bv.name.hint": {
+  "en": "Name (optional)",
+  "te": "పేరు (అవసరమైతేనే)",
+  "hi": "नाम (ज़रूरी नहीं)",
+  "kn": "ಹೆಸರು (ಬೇಕಿದ್ದರೆ)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.bv.confirm": {
+  "en": "Book visit",
+  "te": "విజిట్ బుక్ చేయండి",
+  "hi": "विज़िट बुक करें",
+  "kn": "ವಿಸಿಟ್ ಬುಕ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.bv.cancel": {
+  "en": "Not now",
+  "te": "ఇప్పుడు కాదు",
+  "hi": "अभी नहीं",
+  "kn": "ಈಗ ಬೇಡ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.bv.working": {
+  "en": "Booking…",
+  "te": "బుక్ చేస్తున్నాం…",
+  "hi": "बुक हो रहा है…",
+  "kn": "ಬುಕ್ ಆಗ್ತಿದೆ…",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.bv.said": {
+  "en": "The caller said: {words}",
+  "te": "కాలర్ చెప్పింది: {words}",
+  "hi": "कॉलर ने कहा: {words}",
+  "kn": "ಕಾಲರ್ ಹೇಳಿದ್ದು: {words}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.bv.agreed": {
+  "en": "The time the caller agreed is picked. Check it, then book.",
+  "te": "కాలర్ ఒప్పుకున్న టైమ్ ఎంచుకున్నాం. ఒకసారి చూసి బుక్ చేయండి.",
+  "hi": "कॉलर ने जो टाइम माना था, वो चुना है। देखकर बुक करें।",
+  "kn": "ಕಾಲರ್ ಒಪ್ಪಿದ ಟೈಮ್ ಆರಿಸಿದ್ದೀವಿ. ನೋಡಿ ಬುಕ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.bv.done": {
+  "en": "Visit booked: {when}",
+  "te": "విజిట్ బుక్ అయింది: {when}",
+  "hi": "विज़िट बुक हो गई: {when}",
+  "kn": "ವಿಸಿಟ್ ಬುಕ್ ಆಯ್ತು: {when}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.bv.replayed": {
+  "en": "This visit was already booked: {when}",
+  "te": "ఈ విజిట్ ఇంతకుముందే బుక్ అయింది: {when}",
+  "hi": "यह विज़िट पहले ही बुक हो चुकी है: {when}",
+  "kn": "ಈ ವಿಸಿಟ್ ಮೊದಲೇ ಬುಕ್ ಆಗಿದೆ: {when}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.bv.existing": {
+  "en": "Already a customer: {name}",
+  "te": "ఇప్పటికే కస్టమర్: {name}",
+  "hi": "पहले से कस्टमर: {name}",
+  "kn": "ಈಗಾಗಲೇ ಕಸ್ಟಮರ್: {name}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.bv.r.test_call": {
+  "en": "This was a test call, so there is no visit to book.",
+  "te": "ఇది టెస్ట్ కాల్, అందుకే బుక్ చేయడానికి విజిట్ లేదు.",
+  "hi": "यह टेस्ट कॉल थी, इसलिए बुक करने को कोई विज़िट नहीं है।",
+  "kn": "ಇದು ಟೆಸ್ಟ್ ಕಾಲ್, ಹಾಗಾಗಿ ಬುಕ್ ಮಾಡೋಕೆ ವಿಸಿಟ್ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.bv.r.no_number": {
+  "en": "The caller's number was not kept. Book the visit in Visits.",
+  "te": "కాలర్ నంబర్ సేవ్ కాలేదు. విజిట్‌ని విజిట్లు పేజీలో బుక్ చేయండి.",
+  "hi": "कॉलर का नंबर सेव नहीं हुआ। विज़िट को विज़िट पेज में बुक करें।",
+  "kn": "ಕಾಲರ್ ನಂಬರ್ ಸೇವ್ ಆಗಿಲ್ಲ. ವಿಸಿಟ್ ಅನ್ನು ಭೇಟಿಗಳು ಪೇಜ್‌ನಲ್ಲಿ ಬುಕ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.bv.r.do_not_call": {
+  "en": "This number is on your do-not-contact list, so the visit cannot be booked here.",
+  "te": "ఈ నంబర్ మీ do-not-contact లిస్ట్‌లో ఉంది, అందుకే ఇక్కడ విజిట్ బుక్ చేయలేం.",
+  "hi": "यह नंबर आपकी do-not-contact लिस्ट में है, इसलिए यहाँ विज़िट बुक नहीं हो सकती।",
+  "kn": "ಈ ನಂಬರ್ ನಿಮ್ಮ ಡು-ನಾಟ್-ಕಾಂಟ್ಯಾಕ್ಟ್ ಪಟ್ಟಿಯಲ್ಲಿದೆ, ಹಾಗಾಗಿ ಇಲ್ಲಿ ವಿಸಿಟ್ ಬುಕ್ ಮಾಡೋಕೆ ಆಗಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.bv.r.already_booked": {
+  "en": "A visit is already booked from this call.",
+  "te": "ఈ కాల్ నుంచి ఇప్పటికే విజిట్ బుక్ అయింది.",
+  "hi": "इस कॉल से विज़िट पहले ही बुक हो चुकी है।",
+  "kn": "ಈ ಕಾಲ್‌ನಿಂದ ಈಗಾಗಲೇ ವಿಸಿಟ್ ಬುಕ್ ಆಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.bv.r.visit_cancelled": {
+  "en": "This visit was cancelled. Book again in Visits.",
+  "te": "ఈ విజిట్ క్యాన్సిల్ అయింది. విజిట్లు పేజీలో మళ్ళీ బుక్ చేయండి.",
+  "hi": "यह विज़िट कैंसिल हो गई थी। विज़िट पेज में फिर से बुक करें।",
+  "kn": "ಈ ವಿಸಿಟ್ ಕ್ಯಾನ್ಸಲ್ ಆಗಿದೆ. ಭೇಟಿಗಳು ಪೇಜ್‌ನಲ್ಲಿ ಮತ್ತೆ ಬುಕ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.bv.r.call_state": {
+  "en": "This call is still going on. Book the visit after it ends.",
+  "te": "ఈ కాల్ ఇంకా నడుస్తోంది. అయిపోయాక విజిట్ బుక్ చేయండి.",
+  "hi": "यह कॉल अभी चल रही है। खत्म होने के बाद विज़िट बुक करें।",
+  "kn": "ಈ ಕಾಲ್ ಇನ್ನೂ ನಡೀತಿದೆ. ಮುಗಿದ ಮೇಲೆ ವಿಸಿಟ್ ಬುಕ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.bv.r.unavailable": {
+  "en": "Booking from a call is not available yet.",
+  "te": "కాల్ నుంచే బుక్ చేసే ఆప్షన్ ఇంకా రాలేదు.",
+  "hi": "कॉल से बुक करने का ऑप्शन अभी नहीं है।",
+  "kn": "ಕಾಲ್‌ನಿಂದ ಬುಕ್ ಮಾಡೋ ಆಪ್ಷನ್ ಇನ್ನೂ ಬಂದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "calls6.outcome.visit.open": {
   "en": "Open visits",
   "te": "విజిట్లు తెరవండి",
