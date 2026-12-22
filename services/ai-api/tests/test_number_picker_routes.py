@@ -148,7 +148,7 @@ def test_a_workspace_reads_its_own_numbers_with_the_picker_off() -> None:
     client, _ = make_client(number_listing=NumberListing(repo))
     r = client.get(URL, headers=auth("a_viewer"))
     assert r.status_code == 200
-    assert r.json()["numbers"] == [{"id": str(uuid.UUID(int=9)), "number": NUMBER, "display": "+91 98765 43210", "type": "mobile", "state": "calls_on", "ready_hint": None, "monthly_price_paise": None, "paid_until": None, "renews": True, "label": None, "takes_real_calls": False}]   # (a reader built without `live`: a sandbox, no real caller)
+    assert r.json()["numbers"] == [{"id": str(uuid.UUID(int=9)), "number": NUMBER, "display": "+91 98765 43210", "type": "mobile", "state": "calls_on", "ready_hint": None, "monthly_price_paise": None, "paid_until": None, "renews": True, "label": None, "takes_real_calls": False, "takes_real_calls_reason": "not_live"}]   # (a reader built without `live`: a sandbox, no real caller)
     # buying stays closed while the picker is off: the same closed 503 word as before
     for call in (client.get(f"{URL}/available", headers=auth("a_owner")), client.post(f"{URL}/claim", json={"number": NUMBER}, headers=auth("a_owner"))):
         assert call.status_code == 503 and call.json()["error"]["code"] == "numbers_unavailable"
@@ -166,11 +166,14 @@ def test_a_member_who_may_not_read_the_verification_still_sees_the_numbers() -> 
 
     repo = Repo()
     repo.rows.append({"id": str(uuid.UUID(int=9)), "number": NUMBER, "kind": "mobile", "state": "calls_on", "label": None})
-    client, _ = make_client(number_listing=NumberListing(repo, RefusingKyc()))
-    r = client.get(URL, headers=auth("a_viewer"))
-    assert r.status_code == 200, r.text
-    assert r.json()["numbers"][0]["state"] == "calls_on"
-    assert r.json()["numbers"][0]["takes_real_calls"] is False   # the KYC could not be checked for this member: never an unchecked "yes"
+    client, _ = make_client(number_listing=NumberListing(repo, RefusingKyc(), live=True))
+    for role in ("a_viewer", "a_sales"):
+        r = client.get(URL, headers=auth(role))
+        assert r.status_code == 200, r.text
+        assert r.json()["numbers"][0]["state"] == "calls_on"
+        assert r.json()["numbers"][0]["takes_real_calls"] is None and r.json()["numbers"][0]["takes_real_calls_reason"] is None   # the KYC could not be checked for this member: unknown, never an unchecked "yes" or a wrong "no"
+    sandbox, _ = make_client(number_listing=NumberListing(repo, RefusingKyc()))
+    assert sandbox.get(URL, headers=auth("a_viewer")).json()["numbers"][0]["takes_real_calls"] is False, "a sandbox deployment is a sure no, whatever the KYC"
 
 
 class _Kyc:
@@ -203,11 +206,12 @@ def test_takes_real_calls_is_live_mode_and_calls_on_and_no_kyc_waiting() -> None
 
     live = read(NumberListing(repo(), live=True))
     assert {k: v["takes_real_calls"] for k, v in live.items()} == {NUMBER: True, "+919800000002": False, "+919800000003": False}
+    assert {k: v["takes_real_calls_reason"] for k, v in live.items()} == {NUMBER: None, "+919800000002": "calls_off", "+919800000003": "calls_off"}
     assert not any(v["takes_real_calls"] for v in read(NumberListing(repo())).values()), "a sandbox deployment: no real caller"
     verified = read(NumberListing(repo(), _Kyc(verified=True, has_client=True), live=True))
     assert verified[NUMBER]["takes_real_calls"] is True
     waiting = read(NumberListing(repo(), _Kyc(verified=False, has_client=True), live=True))
-    assert not any(v["takes_real_calls"] for v in waiting.values()) and waiting[NUMBER]["state"] == "kyc_pending"   # kyc_pending means what it meant
+    assert not any(v["takes_real_calls"] for v in waiting.values()) and waiting[NUMBER]["state"] == "kyc_pending" and waiting[NUMBER]["takes_real_calls_reason"] == "kyc_pending"   # kyc_pending means what it meant
     shared = read(NumberListing(repo(), _Kyc(verified=False, has_client=False), live=True))
     assert shared[NUMBER]["takes_real_calls"] is True   # no client of its own (the shared client): never pending, as app.kyc_pending
 
