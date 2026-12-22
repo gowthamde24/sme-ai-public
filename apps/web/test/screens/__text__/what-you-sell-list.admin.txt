@@ -18,6 +18,7 @@ Products · 3 items
 [button type=button: Out of stock]
 <select label="Sort">
   options: Sort: newest first=new* | Sort: name, A to Z=az | Sort: Retail price, low to high=price
+Name Lining Retail price Availability
 -
 [button type=button: Cotton dress material, blueLiningCottonRetail price₹1,450AvailabilityIn stock]
 -

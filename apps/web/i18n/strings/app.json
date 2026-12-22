@@ -5220,6 +5220,17 @@
    "kn": "reviewed"
   }
  },
+ "visits.free.closed_now": {
+  "en": "The shop is closed for today. Pick another day.",
+  "te": "ఈరోజుకి షాప్ మూసేశారు. ఇంకో రోజు ఎంచుకోండి.",
+  "hi": "आज के लिए दुकान बंद हो गई है। कोई और दिन चुनें।",
+  "kn": "ಇವತ್ತಿಗೆ ಅಂಗಡಿ ಮುಚ್ಚಿದೆ. ಬೇರೆ ದಿನ ಆರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "visits.viewer": {
   "en": "You can look at the visits. Booking and changing them is for the owner, admins and sales.",
   "te": "మీరు విజిట్లను చూడవచ్చు. బుక్ చేయడం, మార్చడం ఓనర్, అడ్మిన్, సేల్స్ వాళ్ళకే.",

@@ -94,6 +94,10 @@ describe("the Visits page: free times", () => {
     cleanup();
     await show({ slots: { ...slotsJson(TODAY), slots: slotsJson(TODAY).slots.map((s) => ({ ...s, free: 0 })) } });
     expect(within(document.querySelector('[data-part="free-times"]') as HTMLElement).getByText("Every time left on this day is taken.")).toBeInTheDocument();
+    cleanup();
+    // after closing time every slot has gone by: closed for today, not "taken" (app audit 22 Dec, item 45)
+    await show({ slots: { ...slotsJson(TODAY), slots: slotsJson(TODAY).slots.map((s) => ({ ...s, free: 2, past: true })) } });
+    expect(within(document.querySelector('[data-part="free-times"]') as HTMLElement).getByText("The shop is closed for today. Pick another day.")).toBeInTheDocument();
   });
   it("a time from the link opens the booking on it", async () => {
     const actions = fakeVisitsActions();
