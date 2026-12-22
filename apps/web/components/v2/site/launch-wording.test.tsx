@@ -222,7 +222,7 @@ describe("WhatsApp goes live in levels (planner, 22 Dec 2026): receive, send, au
     for (const key of Object.keys(CLAIM_LEVEL)) expect(PRODUCT_CLAIMS.has(key), key).toBe(true);
     expect(CLAIM_LEVEL["v9.pricing.29"]).toBe("send");
     expect(CLAIM_LEVEL["v9.price.inc.5"]).toBe("send");
-    expect(CLAIM_LEVEL["hm.w.1.d"]).toBe("auto");
+    expect(CLAIM_LEVEL["hm.w.1.d"]).toBe("receive"); // "Brings leads … into one list, and answers your calls" (Meta keeps its own mark)
     expect(CLAIM_LEVEL["hm.w.4.d"]).toBe("photos");
     expect(CLAIM_LEVEL["v9.jobs.answer.c1"]).toBe("send");
     expect(CLAIM_LEVEL["v9.jobs.followup.c2"]).toBe("auto");
