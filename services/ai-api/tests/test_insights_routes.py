@@ -85,7 +85,9 @@ def test_usage_by_employee_is_for_owner_and_admin_only_with_texts_a_runway_and_t
     got = client.get(f"{BASE}/billing/usage-by-employee", params={"days": 7}, headers=auth("a_owner")).json()
     e = got["employees"][0]
     assert got["days"] == 7 and got["total_spent_text"] == "₹6" and (e["spent_text"], e["avg_per_call_text"], e["avg_call_seconds"], e["share"]) == ("₹5.50", "₹1.83", 80, 0.9167)
-    assert got["runway_days"] == 2319 and got["runway_text"] == "about 2319 days" and got["balance_text"] == "₹994" and got["spent_24h_text"] == "₹3" and got["calls_30d"] == 3
+    # audit 22 Dec (item 11): the pace is the last 7 days' calls and searches (₹5.50 + ₹0.50 = ₹6 / 7 days); ₹994 lasts 1159 days at it
+    assert got["daily_spend_paise"] == 86 and got["rent"] is None
+    assert got["runway_days"] == 1159 and got["runway_text"] == "about 1159 days" and got["balance_text"] == "₹994" and got["spent_24h_text"] == "₹3" and got["calls_30d"] == 3
     assert got["last_top_up"] == {"at": "2026-11-27T10:58:16Z", "amount_paise": 100000, "amount_text": "₹1,000"} and got["searches"]["spent_text"] == "₹0.50"
     assert client.get(f"{BASE}/billing/usage-by-employee", params={"days": 5}, headers=auth("a_owner")).status_code == 422
 
@@ -102,3 +104,15 @@ def test_no_spend_means_no_runway_not_a_made_up_one() -> None:
 def test_without_the_reader_it_is_a_plain_503() -> None:
     client, _ = make_client()
     assert client.get(f"{BASE}/performance", headers=auth("a_owner")).status_code == 503
+
+
+
+def test_the_rent_gets_its_own_row_and_is_not_daily_spending() -> None:
+    """Audit 22 Dec, items 10 + 11: Practice had ₹12.50 of calls and ₹499 of rent in a ₹511.50 total with no rent row, and "about 2 days" left with ₹88.50."""
+    from app.insights.routes import pace, rent_row
+
+    d = {"days": 30, "total_spent_paise": 51150, "employees": [{"spent_paise": 1250}], "searches": {"spent_paise": 0}, "balance_paise": 8850}
+    assert rent_row(d) == {"label": "Phone number rent", "spent_paise": 49900, "spent_text": "₹499", "share": 0.9756}
+    assert pace({**d, "days": 7, "total_spent_paise": 50250, "employees": [{"spent_paise": 350}]}, 8850) == (50, 177), "₹3.50 of calls in 7 days: 50 paise a day, 177 days; the ₹499 rent is not in the pace"
+    assert pace({"employees": [], "searches": {"spent_paise": 0}}, 8850) == (None, None)
+    assert rent_row({"total_spent_paise": 600, "employees": [{"spent_paise": 550}], "searches": {"spent_paise": 50}}) is None
