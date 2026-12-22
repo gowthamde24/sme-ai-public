@@ -1582,6 +1582,18 @@
       "extras": []
     },
     {
+      "code": "draft_expired",
+      "statuses": [
+        410
+      ],
+      "areas": [
+        "assistant_context"
+      ],
+      "default_message": "That draft is too old. Tell me about the business again.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "draft_failed",
       "statuses": [
         502
@@ -2053,6 +2065,18 @@
         "whatsapp"
       ],
       "default_message": "Not allowed.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "forbidden_field",
+      "statuses": [
+        403
+      ],
+      "areas": [
+        "assistant_context"
+      ],
+      "default_message": "Only the Owner can set this.",
       "wait": false,
       "extras": []
     },
@@ -4511,6 +4535,18 @@
       "extras": []
     },
     {
+      "code": "nothing_found",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "assistant_context"
+      ],
+      "default_message": "Nothing could be read from that. Tell me a little more about the business.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "nothing_to_add",
       "statuses": [
         422
@@ -5954,6 +5990,7 @@
         429
       ],
       "areas": [
+        "assistant_context",
         "calendar_in",
         "conversation",
         "crm_push",
@@ -7260,6 +7297,20 @@
       "default_message": "This workspace already has 10 active keys. Revoke one first.",
       "wait": false,
       "extras": []
+    },
+    {
+      "code": "too_many_never_promise",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "assistant_context"
+      ],
+      "default_message": "Together with what is already saved that is more than 20 things never to say. Take some out first.",
+      "wait": false,
+      "extras": [
+        "fields"
+      ]
     },
     {
       "code": "too_many_open",
