@@ -160,6 +160,38 @@
       "url": "https://maps.app.goo.gl/Ab​C"
     },
     {
+      "why": "an encoded zero-width space (U+200B)",
+      "url": "https://maps.app.goo.gl/%E2%80%8BAbC"
+    },
+    {
+      "why": "an encoded zero-width space in lower-case hex",
+      "url": "https://maps.app.goo.gl/%e2%80%8bAbC"
+    },
+    {
+      "why": "an encoded right-to-left override (U+202E)",
+      "url": "https://www.google.com/maps/place/Example%E2%80%AESilks"
+    },
+    {
+      "why": "an encoded word joiner (U+2060)",
+      "url": "https://maps.app.goo.gl/Ab%E2%81%A0C"
+    },
+    {
+      "why": "an encoded byte-order mark (U+FEFF)",
+      "url": "https://maps.app.goo.gl/%EF%BB%BFAbC"
+    },
+    {
+      "why": "an encoded soft hyphen (U+00AD)",
+      "url": "https://maps.app.goo.gl/Ab%C2%ADC"
+    },
+    {
+      "why": "an encoded control character (a newline)",
+      "url": "https://maps.app.goo.gl/AbC%0A"
+    },
+    {
+      "why": "host must be sent in lowercase (the web lowercases it first)",
+      "url": "https://Maps.Google.com/?q=x"
+    },
+    {
       "why": "501 characters",
       "url": "https://maps.app.goo.gl/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
     },

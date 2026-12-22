@@ -9,7 +9,7 @@ export const MAPS_URL_MAX = 500;
 // spaces, controls, angle brackets, quotes, backslash, and the invisible characters (zero-width, joiners, direction marks, word joiner, byte-order mark)
 const BAD_CHAR = /[\s\u0000-\u001f\u007f<>"\\`{}|^\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]/;
 // after decoding a path, an encoded space (%20) is a normal place name; only the controls and invisible characters are refused there
-const HIDDEN = /[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]/;
+const HIDDEN = /[\u0000-\u001f\u007f\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]/; // also an encoded soft hyphen (%C2%AD); a raw one is allowed, as by the API
 const START = /^https:\/\/([^/?#]*)([^?#]*)(.*)$/;
 
 export function isGoogleMapsUrl(raw: string): boolean {
