@@ -100,6 +100,16 @@ describe("how to connect WhatsApp and Facebook lead ads (16 Dec 2026: only what 
     expect(document.querySelector('[data-part="help-fix"]')).toHaveTextContent("WhatsApp connect is being set up"); // the button is not live yet: the guide says so and gives the manual way
     expect(screen.getByRole("link", { name: /Open Connectors/ })).toHaveAttribute("href", `${BASE}/lead-sources?tool=whatsapp`);
   });
+  it("the WhatsApp guide agrees with the Connect panel: the shop's own WhatsApp Business number, keep the app; it never tells the owner to delete the app, remove the number or buy a SIM (that loses their chats)", () => {
+    const all = app as unknown as Record<string, Record<"en" | "te" | "hi" | "kn", string>>;
+    const text = Object.entries(all).filter(([k]) => k.startsWith("help.guide.whatsapp.")).map(([, v]) => v.en).join(" ");
+    expect(all["wa.fb.coexistence"].en).toMatch(/you can keep using it/);
+    expect(text).toMatch(/keep the app and do not delete it/);
+    expect(text).not.toMatch(/new SIM|remove the number from the app|not supported yet|chats on it are lost/i);
+    expect(text).not.toMatch(/two-step sign-in \(an authenticator app\) is on/); // optional since the owner made it a choice
+    const pairs: [string, string][] = [["1", "cx.act.setup"], ["2", "wa.fb.button"], ["4", "wa.tpl.moved.link"], ["4", "wa.tpl.plain.draft"], ["4", "wa.tpl.plain.send_all"], ["4", "wa.tpl.sync"], ["fix.1", "outbox.wa.open"], ["fix.3", "wa.fb.button"]];
+    for (const [line, button] of pairs) for (const l of ["en", "te", "hi", "kn"] as const) expect(all[`help.guide.whatsapp.${line}`][l], `${line}:${l}`).toContain(all[button][l]);
+  });
   it("the Facebook guide gives the working door today (an automation tool and the address) and says direct connect is coming soon; Instagram messages are not connected", () => {
     render(<HelpGuide id="meta-ads" t={appT("en")} base={BASE} lang="en" role="admin" />);
     const text = document.body.textContent ?? "";
