@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useId, useState, type ReactNode } from "react";
-import { MAPS_URL_MAX, isGoogleMapsUrl } from "@/lib/maps/maps-url";
+import { MAPS_URL_MAX, isGoogleMapsUrl, normalizeMapsUrl } from "@/lib/maps/maps-url";
 
 import { TypeCombobox } from "@/components/v2/auth/TypeCombobox";
 import { CALL_LANG_NAMES, type CallLang } from "@/lib/assistant/types";
@@ -36,7 +36,7 @@ export function BusinessSimple({ variant, words, action, name, town, languages, 
     const result = await action(prev, formData);
     if (result?.ok) {
       const val = (k: string) => String(formData.get(k) ?? "");
-      setBase((b) => ({ ...b, name: val("name").trim(), town: val("town").trim(), phone: formData.has("phone") ? val("phone").trim() : b.phone, line: formData.has("address_line") ? val("address_line").trim() : b.line, area: formData.has("area") ? val("area").trim() : b.area, pin: formData.has("pincode") ? val("pincode").trim() : b.pin, maps: formData.has("maps_url") ? val("maps_url").trim() : b.maps, langs: formData.getAll("languages").map(String) }));
+      setBase((b) => ({ ...b, name: val("name").trim(), town: val("town").trim(), phone: formData.has("phone") ? val("phone").trim() : b.phone, line: formData.has("address_line") ? val("address_line").trim() : b.line, area: formData.has("area") ? val("area").trim() : b.area, pin: formData.has("pincode") ? val("pincode").trim() : b.pin, maps: formData.has("maps_url") ? normalizeMapsUrl(val("maps_url")) : b.maps, langs: formData.getAll("languages").map(String) }));
       setTouched(false);
     }
     return result;
@@ -190,7 +190,7 @@ export function BusinessSimple({ variant, words, action, name, town, languages, 
  * rest of the business form (`maps_url`); the API checks it again (422 maps_url_invalid).
  */
 function MapsField({ label, hint, check, wrong, value, onChange, disabled }: { label: string; hint: string; check: string; wrong: string; value: string; onChange: (v: string) => void; disabled: boolean }) {
-  const good = isGoogleMapsUrl(value);
+  const good = isGoogleMapsUrl(normalizeMapsUrl(value));
   const bad = value.trim() !== "" && !good;
   return (
     <div className="flex flex-col gap-2" data-part="maps-field">

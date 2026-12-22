@@ -49,6 +49,10 @@ describe("Settings > Business: the Google Maps link (Owner, C1 #1693)", () => {
     await saveBusinessAction(T, undefined, form());
     expect(patchWorkspaceProfile.mock.calls[2][2]).not.toHaveProperty("maps_url");
   });
+  it("a pasted uppercase host is sent in the one spelling the API stores (lowercase scheme and host, the place name as typed)", async () => {
+    await saveBusinessAction(T, undefined, form({ maps_url: "HTTPS://WWW.Google.com/maps/place/Sri+Silks/@17.6,83.2,17z" }));
+    expect(patchWorkspaceProfile.mock.calls[0][2]).toMatchObject({ maps_url: "https://www.google.com/maps/place/Sri+Silks/@17.6,83.2,17z" });
+  });
   it("a link that is not Google Maps is refused before the API; the API's maps_url_invalid is the same sentence", async () => {
     expect(await saveBusinessAction(T, undefined, form({ maps_url: "https://example.com/shop" }))).toEqual({ ok: false, error: "maps" });
     expect(patchWorkspaceProfile).not.toHaveBeenCalled();

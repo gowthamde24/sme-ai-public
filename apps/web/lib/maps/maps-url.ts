@@ -17,8 +17,8 @@ export function isGoogleMapsUrl(raw: string): boolean {
   if (s === "" || s.length > MAPS_URL_MAX || BAD_CHAR.test(s) || /%25/i.test(s)) return false;
   const m = START.exec(s);
   if (!m) return false;
-  const host = m[1].toLowerCase();
-  if (!/^[a-z0-9.-]+$/.test(host)) return false; // no user:password@, no :port
+  const host = m[1];
+  if (!/^[a-z0-9.-]+$/.test(host)) return false; // lowercase only (normalizeMapsUrl first), no user:password@, no :port
   let path: string;
   try {
     path = decodeURIComponent(m[2]);
@@ -44,4 +44,12 @@ export function isGoogleMapsUrl(raw: string): boolean {
     default:
       return false;
   }
+}
+
+/**
+ * The one spelling the API stores (C1, 22 Dec 2026: an uppercase host is refused there): the scheme and the host in lowercase, the rest as typed, trimmed. The field checks this form and the save sends it, so a
+ * pasted "https://Maps.Google.com/..." still works. Nothing after the host changes (place names and Google's data keep their case).
+ */
+export function normalizeMapsUrl(raw: string): string {
+  return raw.trim().replace(/^([a-z][a-z0-9+.-]*:\/\/[^/?#]*)/i, (start) => start.toLowerCase());
 }

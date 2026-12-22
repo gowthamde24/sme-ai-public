@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { isGoogleMapsUrl } from "@/lib/maps/maps-url";
+import { isGoogleMapsUrl, normalizeMapsUrl } from "@/lib/maps/maps-url";
 
 import { ApiAuthError, ApiRequestError, fetchTenant } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
@@ -33,7 +33,8 @@ export async function saveBusinessAction(tenantId: string, _prev: unknown, formD
   const addressLine = optional("address_line");
   const area = optional("area");
   const pincode = optional("pincode");
-  const mapsUrl = optional("maps_url"); // C1 #1693, Owner only like the address
+  const typedMaps = optional("maps_url"); // C1 #1693, Owner only like the address
+  const mapsUrl = typedMaps === null ? null : normalizeMapsUrl(typedMaps); // the one spelling the API stores: lowercase scheme and host
   const type = String(formData.get("type") ?? "").trim();
   const label = String(formData.get("other_label") ?? "").trim();
   const languages = [...new Set(formData.getAll("languages").map(String).filter((l) => (BUSINESS_LANGUAGES as readonly string[]).includes(l)))];
