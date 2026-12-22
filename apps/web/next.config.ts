@@ -2,7 +2,8 @@ import path from "node:path";
 
 import type { NextConfig } from "next";
 
-import { securityHeaders } from "./lib/security/headers";
+import { META_POPUP_COOP, securityHeaders } from "./lib/security/headers";
+import { META_POPUP_SOURCES } from "./lib/security/meta-popup-pages";
 
 const PUBLIC_FILE_CACHE = "public, max-age=86400, stale-while-revalidate=604800";
 // job DE: the container image is built with NEXT_OUTPUT=standalone (deploy/Dockerfile.web): Next then traces what the server needs into .next/standalone, so the image holds that instead of the whole repository and every
@@ -25,6 +26,8 @@ const nextConfig: NextConfig = {
         source: "/:path*",
         headers: securityHeaders(process.env.NODE_ENV === "production"),
       },
+      // Meta's Embedded Signup must answer back to the page that opened it: these pages override the site's COOP (the last matching value wins, so one value is sent)
+      ...META_POPUP_SOURCES.map((source) => ({ source, headers: [META_POPUP_COOP] })),
       // the offline worker (job BL): always asked for again, so a new version is picked up at once; it may control the whole site
       {
         source: "/sw.js",

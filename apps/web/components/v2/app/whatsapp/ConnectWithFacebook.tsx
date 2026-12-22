@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import type { Connected, ConnectInput } from "@/lib/api/whatsapp";
+import { isMetaPopupPage } from "@/lib/security/meta-popup-pages";
 import { loadFacebookSdk, loginOptions, readSignupMessage, type FbSdk } from "@/lib/whatsapp/embedded-signup";
 
 import { FailureNote } from "../cc/FailureNote";
@@ -27,6 +28,17 @@ export function ConnectWithFacebook({ words, config, connect, onConnected, sdk =
   const [done, setDone] = useState<Connected | null>(null);
   const got = useRef<{ code: string | null; ids: { wabaId: string | null; messagingAccountIds: string[]; phoneNumberId: string | null; coexistence: boolean; isOnBizApp: boolean | null } | null; sent: boolean }>({ code: null, ids: null, sent: false });
   const listener = useRef<((e: MessageEvent) => void) | null>(null);
+  // the popup can answer back only if THIS document was loaded on a page with the popup-friendly opener policy (next.config.ts); an in-app move from another page keeps that page's policy. Then the page is loaded
+  // once more, for real, before the button can be pressed (pathname only; a one-time guard per page in this tab, so a reload that did not help never loops). `ready` keeps the button off until this is checked.
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (needsFullLoad(window.location.pathname)) {
+      window.location.reload();
+      return;
+    }
+    const id = window.setTimeout(() => setReady(true), 0);
+    return () => window.clearTimeout(id);
+  }, []);
 
   useEffect(
     () => () => {
@@ -124,7 +136,7 @@ export function ConnectWithFacebook({ words, config, connect, onConnected, sdk =
         </p>
       ) : (
         <div>
-          <button type="button" onClick={() => void start()} disabled={busy} className={primary} data-act="connect-facebook">
+          <button type="button" onClick={() => void start()} disabled={busy || !ready} className={primary} data-act="connect-facebook">
             {state === "saving" ? t("wa.fb.saving") : state === "connecting" ? t("wa.fb.connecting") : t("wa.fb.button")}
           </button>
         </div>
@@ -147,6 +159,42 @@ export function ConnectWithFacebook({ words, config, connect, onConnected, sdk =
       ) : null}
     </section>
   );
+}
+
+const RELOAD_KEY = "fb.coop.reloaded";
+
+/**
+ * True when this document was NOT loaded on the page it shows (an in-app move: the opener policy is still the one of the page it was loaded on) and this tab has not already reloaded for this page.
+ * Compares pathnames only. Marks the reload before it happens, so it is done at most once per page per tab (also when session storage cannot be read: then never, rather than in a loop).
+ */
+export function needsFullLoad(here: string, loadedUrl: string | null = loadedDocumentUrl(), storage: Pick<Storage, "getItem" | "setItem"> | null = safeSession()): boolean {
+  if (!isMetaPopupPage(here) || loadedUrl === null) return false;
+  let loaded: string;
+  try {
+    loaded = new URL(loadedUrl).pathname;
+  } catch {
+    return false;
+  }
+  if (loaded === here || isMetaPopupPage(loaded)) return false;
+  if (!storage) return false;
+  try {
+    if (storage.getItem(RELOAD_KEY) === here) return false;
+    storage.setItem(RELOAD_KEY, here);
+    return true;
+  } catch {
+    return false;
+  }
+}
+function loadedDocumentUrl(): string | null {
+  const nav = typeof performance !== "undefined" && typeof performance.getEntriesByType === "function" ? (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined) : undefined;
+  return nav?.name ?? null;
+}
+function safeSession(): Storage | null {
+  try {
+    return window.sessionStorage;
+  } catch {
+    return null;
+  }
 }
 
 export default ConnectWithFacebook;
