@@ -63,7 +63,7 @@ class RangeData(_Strict):
 
 
 class CallBackData(_Strict):
-    name: str   # what a screen shows: "owner", "team" or the typed name
+    name: str | None = None   # the typed name, only when choice is "name"; null for "owner" / "team" (the te/hi/kn screens word those from `choice`, never from an English word)
     choice: Literal["team", "owner", "name"] = "team"   # 22 Dec 2026 (owner): the choice itself, so the web words it in its own language
     saved: bool = False   # somebody chose it; False = the business type's default
 

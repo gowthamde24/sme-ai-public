@@ -152,7 +152,7 @@ def test_call_back_is_always_known_with_its_choice(follow: Any, choice: str, sav
     doc: dict[str, Any] = {"never_say": []} | ({"follow_up_with": follow} if follow else {})
     a = items(service.derive(PACK, PROFILE, {"doc": doc}, now=TUE_11))
     assert a["call_back"].known is True and a["call_back"].summary == summary
-    assert a["call_back"].data is not None and a["call_back"].data.model_dump() == {"name": summary, "choice": choice, "saved": saved}
+    assert a["call_back"].data is not None and a["call_back"].data.model_dump() == {"name": summary if choice == "name" else None, "choice": choice, "saved": saved}, "data.name is only ever a typed name, never the English 'owner' / 'team'"
     assert a["never_promise"].known is False and a["never_promise"].summary is None
 
 

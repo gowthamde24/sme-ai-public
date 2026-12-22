@@ -156,7 +156,7 @@ def _from_training(row: Mapping[str, Any] | None, read_ok: bool, pack_id: str | 
     choice: Literal["team", "owner", "name"] = "owner" if chosen.value == "owner" else "name" if chosen.value == "name" else "team"
     return {
         "never_promise": _item("never_promise", bool(never), _n(len(never), "thing", "things"), CountData(count=len(never))),
-        "call_back": _item("call_back", True, short(chosen.label), CallBackData(name=chosen.label, choice=choice, saved=chosen.saved)),
+        "call_back": _item("call_back", True, short(chosen.label), CallBackData(name=chosen.label if choice == "name" else None, choice=choice, saved=chosen.saved)),
     }
 
 
