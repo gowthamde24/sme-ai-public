@@ -127,6 +127,25 @@ describe("Business as sentences (JOBS)", () => {
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: /Edit/ })));
     expect(screen.queryByRole("link", { name: "Edit opening hours" })).toBeNull();
   });
+  it("the Settings card under JOBS (both forms): once something is typed and not saved, the rows with their own Edit link (opening hours, GST, logo) wait", async () => {
+    for (const plain of [true, false]) {
+      render(
+        <BusinessSimple plain={plain} variant="card" words={words} action={vi.fn(async () => ({ ok: true as const }))} name="Pavers Corner" town="Guntur" languages={["en", "te"]} choices={BUSINESS_LANGUAGES} canEdit canEditAddress address={addr}>
+          <a href="#opening-hours">Edit opening hours</a>
+        </BusinessSimple>,
+      );
+      if (!plain && screen.queryByRole("link", { name: "Edit opening hours" }) === null) {
+        // the sentence form keeps the rows under "More choices"
+        const more = screen.queryByRole("button", { name: /More choices/ });
+        if (more) await act(async () => void fireEvent.click(more));
+      }
+      expect(screen.getByRole("link", { name: "Edit opening hours" }), `plain=${plain}`).toBeInTheDocument();
+      const box = (document.querySelector('input[name="address_line"]') ?? document.querySelector('input[name="town"]')) as HTMLInputElement;
+      await act(async () => void fireEvent.change(box, { target: { value: "13-1, New Road" } }));
+      expect(screen.queryByRole("link", { name: "Edit opening hours" }), `plain=${plain}`).toBeNull();
+      cleanup();
+    }
+  });
   it("the card of the Settings page sends the SAME form as the old card (name, city, address, the languages as they are)", async () => {
     const oldSave = vi.fn(async (_p: unknown, _f: FormData) => ({ ok: true as const }));
     render(<BusinessCardV6 words={words} name="Pavers Corner" city="Guntur" address={addr} canEdit canEditAddress languages={["en", "te"]} save={oldSave} />);
