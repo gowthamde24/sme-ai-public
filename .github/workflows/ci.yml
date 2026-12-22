@@ -3,7 +3,13 @@ name: CI
 on:
   push:
     branches: [main]
+  # 22 Dec 2026 (CI minutes, before the repository goes private): a draft runs only the light checks; marking it ready runs everything
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  # the full run on main every night: a push to main now runs only the lanes its own change can affect, so this catches what two pull requests do together
+  schedule:
+    - cron: "41 21 * * *"   # 03:11 IST
+  workflow_dispatch:
   # the merge queue (owner, 5 Nov 2026: instead of "require branches to be up to date"): every required check also runs on the queue's merge commit, so main only ever gets a commit that passed them
   merge_group:
 
@@ -46,11 +52,28 @@ jobs:
       - id: decide
         env:
           EVENT: ${{ github.event_name }}
+          DRAFT: ${{ github.event.pull_request.draft || false }}
+          # a push to main compares the commit before the push with the pushed one (22 Dec 2026)
+          BEFORE_SHA: ${{ github.event.before || '' }}
+          PUSHED_SHA: ${{ github.sha }}
           # a pull request compares its base with its head; a merge-queue run compares main with the queue's merge commit (the same rule for both)
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
         run: |
           set -euo pipefail
+          if [ "$EVENT" = "pull_request" ] && [ "${DRAFT:-false}" = "true" ]; then
+            # a draft cannot be merged: only the light checks run now, everything runs when it is marked ready (event ready_for_review)
+            for lane in unit integration pgtap docs web webtests; do echo "$lane=false" >> "$GITHUB_OUTPUT"; done
+            echo "DRAFT: the heavy jobs are skipped on purpose; they run when the pull request is marked ready" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if [ "$EVENT" = "push" ] && [ -n "${BEFORE_SHA:-}" ] && [ "${BEFORE_SHA:-}" != "0000000000000000000000000000000000000000" ] && git merge-base --is-ancestor "$BEFORE_SHA" "${PUSHED_SHA:-HEAD}" 2>/dev/null; then
+            # a push to main runs the lanes ITS change can affect (the pull request already ran them); the nightly run and a run by hand test everything
+            files=$(git diff --name-only --no-renames "$BEFORE_SHA" "${PUSHED_SHA:-HEAD}")
+            printf '%s\n' "$files" | scripts/ci/lanes.sh | tee -a "$GITHUB_OUTPUT"
+            echo "push to main: only the lanes this push can affect (the nightly run tests everything)" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           if [ "$EVENT" != "pull_request" ] && [ "$EVENT" != "merge_group" ]; then
             echo "unit=true" >> "$GITHUB_OUTPUT"
             echo "integration=true" >> "$GITHUB_OUTPUT"
@@ -58,7 +81,7 @@ jobs:
             echo "docs=true" >> "$GITHUB_OUTPUT"
             echo "web=true" >> "$GITHUB_OUTPUT"
             echo "webtests=true" >> "$GITHUB_OUTPUT"
-            echo "db job: RUNS (a push to main or any other event runs every job)" >> "$GITHUB_STEP_SUMMARY"
+            echo "db job: RUNS (the nightly run, a run by hand, or a push whose base cannot be compared runs every job)" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           files=$(git diff --name-only --no-renames "$BASE_SHA...$HEAD_SHA")
@@ -67,7 +90,7 @@ jobs:
           eval "$(printf '%s\n' "$files" | scripts/ci/lanes.sh)"
           echo "web tests: $([ "$webtests" = true ] && echo RUNS || echo 'SKIPPED on purpose (only docs, the API, the database or *.md changed)')" >> "$GITHUB_STEP_SUMMARY"
           echo "visual job: $([ "$web" = true ] && echo RUNS || echo 'SKIPPED on purpose (nothing under apps/web/, e2e/visual/ or the visual workflows changed)')" >> "$GITHUB_STEP_SUMMARY"
-          echo "lanes: unit=$unit integration=$integration pgtap=$pgtap docs=$docs (a lane that is false is skipped on purpose; it always runs on main and in the merge queue)" >> "$GITHUB_STEP_SUMMARY"
+          echo "lanes: unit=$unit integration=$integration pgtap=$pgtap docs=$docs (a lane that is false is skipped on purpose; it runs in the nightly full run on main and in the merge queue)" >> "$GITHUB_STEP_SUMMARY"
           echo "changed files: $(printf '%s\n' "$files" | grep -c . || true)" >> "$GITHUB_STEP_SUMMARY"
 
   packages:
@@ -259,7 +282,7 @@ jobs:
           name: junit-unit-${{ matrix.part }}-attempt${{ github.run_attempt }}
           path: services/ai-api/junit-unit-${{ matrix.part }}.xml
           if-no-files-found: ignore
-          retention-days: 14
+          retention-days: 3   # 22 Dec 2026: the reports are read within days; storage counts once the repository is private
 
   api:
     needs: [changes, api-static, api-tests]
@@ -293,7 +316,7 @@ jobs:
       - name: supabase start (retried, the image registry rate-limits and a container sometimes fails to bind)
         run: |
           for attempt in 1 2 3; do
-            if supabase start; then exit 0; fi
+            if supabase start -x studio,postgres-meta,imgproxy,logflare,vector; then exit 0; fi   # 22 Dec 2026: what no test uses is not started
             echo "supabase start failed (attempt $attempt of 3)"
             supabase stop --no-backup || true
             sleep $((attempt * 20))
@@ -319,7 +342,7 @@ jobs:
       - name: supabase start (retried, the image registry rate-limits and a container sometimes fails to bind)
         run: |
           for attempt in 1 2 3; do
-            if supabase start; then exit 0; fi
+            if supabase start -x studio,postgres-meta,imgproxy,logflare,vector; then exit 0; fi   # 22 Dec 2026: what no test uses is not started
             echo "supabase start failed (attempt $attempt of 3)"
             supabase stop --no-backup || true
             sleep $((attempt * 20))
@@ -345,7 +368,7 @@ jobs:
           name: junit-int-${{ matrix.part }}-attempt${{ github.run_attempt }}
           path: junit-int-${{ matrix.part }}.xml
           if-no-files-found: ignore
-          retention-days: 14
+          retention-days: 3   # 22 Dec 2026: the reports are read within days; storage counts once the repository is private
 
   # THE required check `visual`. It used to live in visual.yml with a path filter, so a pull request that touched no web file never got a `visual` check at all and stayed BLOCKED. Now it is a job of this
   # workflow: it ALWAYS runs (`if: always()`) and reports, and does the real work only when `changes` says the web or the visual tests changed. A pull request that changed nothing there gets a green

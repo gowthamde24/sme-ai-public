@@ -6,6 +6,7 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   schedule:
     - cron: "17 3 * * 1"   # every Monday: a new advisory can turn an old dependency red; the full osv scan (osv-weekly) runs then
   workflow_dispatch:
@@ -20,6 +21,7 @@ concurrency:
 
 jobs:
   gitleaks:
+    if: github.event.pull_request.draft != true   # a draft is scanned when it is marked ready
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -45,7 +47,7 @@ jobs:
   #    in a package that is not dev-only (a lock file's dev flag). A dev-only advisory, like minimatch in the eslint chain, never fails a pull request.
   #  - osv-weekly (Mondays): the full scan of every dependency, dev-only included; it opens (or updates, or closes when clean) ONE issue labelled dependency-scan. The fixes arrive as Dependabot pull requests (.github/dependabot.yml).
   osv-scanner:
-    if: github.event_name != 'schedule'
+    if: github.event_name != 'schedule' && github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -109,7 +111,7 @@ jobs:
   # 16 Dec 2026 (CI minutes): CodeQL is about 8 of the 10 to 11 billed minutes of a pull request's Security run. It now runs on a push to main (after the merge) and every Monday, and by hand; a pull request still gets
   # gitleaks (secrets) and osv-scanner (vulnerable dependencies). CodeQL is not one of the 8 required checks. To get it back on pull requests, remove the `if` line below.
   codeql:
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'   # 22 Dec 2026 (CI minutes): Mondays and by hand only
     runs-on: ubuntu-latest
     permissions:
       contents: read
