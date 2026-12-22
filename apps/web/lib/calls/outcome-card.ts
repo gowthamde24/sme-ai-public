@@ -4,13 +4,13 @@ import type { TimelineItem } from "@/lib/api/customer-timeline";
 /**
  * The outcome card of a call in the Calls panel (design system v6): what the call LEFT BEHIND for the owner to act on, picked from the customer's own timeline and what the call captured. Pure and checked field by field: nothing is guessed.
  * - a quote: the newest quote row of the customer's timeline. Waiting (status draft) = "Change" and "Approve"; approved = "Open in WhatsApp" (the existing redirect route of the quote; the system sends nothing).
- * - a visit: the call booked one (category visit_booked, or the visit facts the call captured, or a visit row in the timeline).
+ * - a visit: the call asked for one (category visit_booked, or the visit facts the call captured), "booked" only when a visit row is in the timeline.
  * - a call back: the caller asked to be called later.
  * - none: nothing to act on (the card is not drawn).
  */
 export type OutcomeCard =
   | { kind: "quote"; quoteId: string; type: "quote" | "material_quote"; state: "waiting" | "approved" | "other"; totalPaise: number | null }
-  | { kind: "visit"; day: string | null; at: string | null }
+  | { kind: "visit"; day: string | null; at: string | null; /** a real visit row is on the customer's timeline; false = the call only ASKED for a visit (a call never saves one: C1, 22 Dec 2026), so the card says "Asked for a visit" */ booked: boolean }
   | { kind: "callback"; at: string | null }
   | { kind: "none" };
 
@@ -32,7 +32,7 @@ export function outcomeCard(call: Pick<CallDetail, "category" | "captured" | "co
   const facts = { ...call.captured, ...(call.correction?.captured ?? {}) };
   const visitRow = timeline?.find((i) => i.kind === "visit" && i.detail.status !== "cancelled");
   if (call.category === "visit_booked" || facts.visit_day || facts.visit_at || visitRow) {
-    return { kind: "visit", day: facts.visit_day ?? null, at: iso(facts.visit_at) ?? iso(visitRow?.detail.starts_at) };
+    return { kind: "visit", day: facts.visit_day ?? null, at: iso(facts.visit_at) ?? iso(visitRow?.detail.starts_at), booked: visitRow !== undefined };
   }
   if (call.category === "call_back_later" || facts.callback_at) return { kind: "callback", at: iso(facts.callback_at) };
   return { kind: "none" };

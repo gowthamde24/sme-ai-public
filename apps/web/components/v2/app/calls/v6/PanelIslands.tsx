@@ -101,7 +101,7 @@ function Outcome({ p }: { p: IslandsProps }) {
     return (
       <section className={box} data-part="call-outcome" data-outcome="visit" aria-label={t("calls6.outcome.title")}>
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface p-3">
-          <p className="m-0 text-[15px] font-bold text-ink">{when ? t("calls6.outcome.visit.when", { when }) : t("calls6.outcome.visit")}</p>
+          <p className="m-0 text-[15px] font-bold text-ink">{o.booked ? (when ? t("calls6.outcome.visit.when", { when }) : t("calls6.outcome.visit")) : when ? t("calls6.outcome.asked.when", { when }) : t("calls6.outcome.asked")}</p>
           <Link href={`${p.base}/visits`} className={`${b2} flex-none`}>
             {t("calls6.outcome.visit.open")}
           </Link>

@@ -10,7 +10,7 @@ let n = 0;
 const row = (over: Record<string, unknown> = {}): CallRow =>
   parseCallRow({ id: `${ID}${String(10 + n++)}`, direction: "inbound", state: "completed", live: false, who: "Priya Rao", created_at: "2026-11-12T09:00:00Z", elapsed_s: 90, outcome: "positive", category: "interested", summary_short: null, ...over }) as CallRow;
 const why = (r: string | null) => (r ? `why:${r}` : "");
-const W = { "ph.refused": "Not called: {why}.", "outcome.cat.visit_booked": "Visit booked", "outcome.cat.interested": "Interested", "outcome.result.positive": "Went well", "ph.state.no_answer": "No answer" };
+const W = { "ph.refused": "Not called: {why}.", "outcome.cat.visit_booked": "Visit booked", "outcome.cat.visit_asked": "Visit asked for", "outcome.cat.interested": "Interested", "outcome.result.positive": "Went well", "ph.state.no_answer": "No answer" };
 
 describe("the status of a call (C1's status wins; otherwise it is derived)", () => {
   it("uses the API's status when it sends one", () => {
@@ -69,7 +69,7 @@ describe("the sentence of a call", () => {
   });
   it("says each in words", () => {
     expect(sentenceText(callSentence(row({ state: "refused", refuse_reason: "dnd" })), W, why)).toBe("Not called: why:dnd.");
-    expect(sentenceText(callSentence(row({ category: "visit_booked" })), W, why)).toBe("Visit booked");
+    expect(sentenceText(callSentence(row({ category: "visit_booked" })), W, why)).toBe("Visit asked for"); // a call never saves a visit (app audit A1)
     expect(sentenceText(callSentence(row({ category: null })), W, why)).toBe("Went well");
     expect(sentenceText(callSentence(row({ category: null, outcome: null, state: "no_answer" })), W, why)).toBe("No answer");
     expect(sentenceText(callSentence(row({ summary_short: "Wants sarees." })), W, why)).toBe("Wants sarees.");
@@ -123,7 +123,7 @@ describe("date, search and the number dropdown", () => {
     expect(matchesSearch(a, "kanchi", W, why)).toBe(true);
     expect(matchesSearch(a, "ravi", W, why)).toBe(false);
     expect(matchesSearch(b, "98480-123", W, why)).toBe(true);
-    expect(matchesSearch(b, "visit booked", W, why)).toBe(true);
+    expect(matchesSearch(b, "visit asked", W, why)).toBe(true);
     expect(matchesSearch(a, "   ", W, why)).toBe(true);
   });
   it("narrow() keeps date, number and search together; byStatus() then picks the chip", () => {
@@ -169,19 +169,22 @@ describe("a call whose state this screen does not know (a newer API, owner 17 No
 describe("the API's English sentence in a language with its own script (26 Nov 2026)", () => {
   const api = { state: "completed", live: false, outcomeSentence: "Visit booked", summaryShort: null, category: "visit_booked", outcome: "positive", refuseReason: null } as never;
   it("is replaced by the page's own words when the page has them and the API's sentence is plain English", () => {
-    expect(sentenceText(callSentence(api), { "outcome.cat.visit_booked": "విజిట్ బుక్ అయింది" }, () => "")).toBe("విజిట్ బుక్ అయింది");
+    expect(sentenceText(callSentence(api), { "outcome.cat.visit_asked": "విజిట్ కావాలని అడిగారు" }, () => "")).toBe("విజిట్ కావాలని అడిగారు");
   });
   it("stays as the API said it in English (the page's words are English too), or when the API's sentence is not plain English", () => {
-    expect(sentenceText(callSentence(api), { "outcome.cat.visit_booked": "Visit booked!" }, () => "")).toBe("Visit booked");
-    const own = { ...(api as object), outcomeSentence: "విజిట్ ఖరారు" } as never;
-    expect(sentenceText(callSentence(own), { "outcome.cat.visit_booked": "విజిట్ బుక్ అయింది" }, () => "")).toBe("విజిట్ ఖరారు");
+    const interested = { ...(api as object), outcomeSentence: "Interested", category: "interested" } as never;
+    expect(sentenceText(callSentence(interested), { "outcome.cat.interested": "Interested!" }, () => "")).toBe("Interested");
+    const own = { ...(interested as object), outcomeSentence: "ఆసక్తి ఉంది" } as never;
+    expect(sentenceText(callSentence(own), { "outcome.cat.interested": "ఇంట్రెస్ట్ ఉంది" }, () => "")).toBe("ఆసక్తి ఉంది");
+    // with C1's outcome code (always sent since 26 Nov) a call's "Visit booked" is the page's "Visit asked for", in English too (a call never saves a visit: app audit A1)
+    expect(sentenceText(callSentence({ ...(api as object), outcomeCode: "category_visit_booked" } as never), { "outcome.cat.visit_asked": "Visit asked for" }, () => "")).toBe("Visit asked for");
   });
 });
 
 describe("the API's outcome_code is worded in the person's language (26 Nov 2026)", () => {
   const row = (over: Record<string, unknown>) => ({ state: "completed", live: false, outcomeSentence: "Visit booked", outcomeCode: "category_visit_booked", summaryShort: null, category: "visit_booked", outcome: "positive", refuseReason: null, ...over }) as never;
   it("uses the page's words for the code first, the English sentence only when the page has none", () => {
-    expect(sentenceText(callSentence(row({})), { "oc.category_visit_booked": "విజిట్ బుక్ అయింది" }, () => "")).toBe("విజిట్ బుక్ అయింది");
+    expect(sentenceText(callSentence(row({})), { "outcome.cat.visit_asked": "విజిట్ కావాలని అడిగారు" }, () => "")).toBe("విజిట్ కావాలని అడిగారు");
     expect(sentenceText(callSentence(row({ outcomeCode: "refused_a_new_reason", outcomeSentence: "Not called: a new reason" })), { "oc.refused": "కాల్ చేయలేదు" }, () => "")).toBe("Not called: a new reason");
     expect(sentenceText(callSentence(row({ outcomeCode: null })), {}, () => "")).toBe("Visit booked");
     // C1's #1534: the staff pause's words name the product as {brand}; the screen fills it in

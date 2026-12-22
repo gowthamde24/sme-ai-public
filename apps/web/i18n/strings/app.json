@@ -56703,6 +56703,17 @@
    "kn": "reviewed"
   }
  },
+ "outcome.cat.visit_asked": {
+  "en": "Visit asked for",
+  "te": "విజిట్ కావాలని అడిగారు",
+  "hi": "विज़िट के लिए पूछा",
+  "kn": "ವಿಸಿಟ್ ಬೇಕು ಅಂತ ಕೇಳಿದ್ದಾರೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "outcome.cat.order_likely": {
   "en": "Order likely",
   "te": "ఆర్డర్ వచ్చే అవకాశం",
@@ -95292,6 +95303,28 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "calls6.outcome.asked": {
+  "en": "Asked for a visit",
+  "te": "విజిట్ కావాలని అడిగారు",
+  "hi": "विज़िट के लिए पूछा",
+  "kn": "ವಿಸಿಟ್ ಬೇಕು ಅಂತ ಕೇಳಿದ್ದಾರೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.outcome.asked.when": {
+  "en": "Asked for a visit: {when}",
+  "te": "విజిట్ కావాలని అడిగారు: {when}",
+  "hi": "विज़िट के लिए पूछा: {when}",
+  "kn": "ವಿಸಿಟ್ ಬೇಕು ಅಂತ ಕೇಳಿದ್ದಾರೆ: {when}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "calls6.outcome.visit.open": {

@@ -44,7 +44,7 @@ describe("Calls > Phone calls", () => {
     expect(within(live).getByRole("link", { name: "Lakshmi" })).toHaveAttribute("href", `${BASE}/calls/${LIVE}`);
     expect(live).toHaveTextContent("On the call · 00:04");
     const earlier = screen.getByRole("region", { name: "Earlier calls" });
-    expect(earlier).toHaveTextContent("Visit booked");
+    expect(earlier).toHaveTextContent("Visit asked for"); // a call never saves a visit (app audit A1)
     expect(earlier).toHaveTextContent("Wants a red Kanchi silk, visiting Saturday");
     expect(earlier).toHaveTextContent("Not called: outside the hours or days it may call.");
     expect(within(earlier).getAllByRole("link", { name: "Customer page" })[0]).toHaveAttribute("href", `${BASE}/customers/${L}`);
