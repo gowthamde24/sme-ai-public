@@ -357,8 +357,8 @@ describe("the review page", () => {
 });
 
 describe("in the guided setup (23 Dec)", () => {
-  const mount = (answers: Record<string, unknown>, extra: { before?: Knows | null; profile?: { name: string; town: string } | null; onUnavailable?: () => void; itemsCut?: boolean } = {}) => {
-    const d = parseSetupDraft({ draft_id: "d1", answers: Object.entries(answers).map(([field, value]) => ({ field, value, words: `words of ${field}` })), missing: [], ...(extra.itemsCut ? { items_cut: true } : {}) });
+  const mount = (answers: Record<string, unknown>, extra: { before?: Knows | null; profile?: { name: string; town: string } | null; onUnavailable?: () => void; itemsCut?: boolean; wire?: object } = {}) => {
+    const d = parseSetupDraft({ draft_id: "d1", answers: Object.entries(answers).map(([field, value]) => ({ field, value, words: `words of ${field}` })), missing: [], ...(extra.itemsCut ? { items_cut: true } : {}), ...extra.wire });
     if (!d) throw new Error("fixture");
     const draft = vi.fn<OneGoActions["draft"]>(async () => ({ ok: true, draft: d }));
     const confirm = vi.fn<OneGoActions["confirm"]>(async () => ({ ok: true, knows: null }));
@@ -418,6 +418,36 @@ describe("in the guided setup (23 Dec)", () => {
     await tell();
     expect(document.querySelector('[data-part="items-cut"]')).toBeNull();
   });
+  it("items_total (C1 #1709): with the cut, 'we kept the first 50 of {total}'; without it (an older API) the old line", async () => {
+    mount({ items: [{ name: "Saree" }] }, { itemsCut: true, wire: { items_total: 73 } });
+    await tell();
+    expect(document.querySelector('[data-part="items-cut"]')).toHaveTextContent("We kept the first 50 of 73. You can add the rest later.");
+    cleanupAll();
+    mount({ items: [{ name: "Saree" }] }, { itemsCut: true, wire: { items_total: "73" } });
+    await tell();
+    expect(document.querySelector('[data-part="items-cut"]')).toHaveTextContent("You named more than 50 things");
+  });
+  it("owner_only (C1 #1709, an Admin): those rows say 'Only the owner can save this' before saving, have no Change or Add, and are never sent; the rest is saved", async () => {
+    const { confirm } = mount({ name: "Sri Silks", hours: WEEK, price_ranges: [{ name: "Saree", from_paise: 50_000, up_to_paise: 150_000 }] }, { wire: { owner_only: ["name", "town", "address_line", "price_ranges", "prices", "never_promise", "call_back_person"] } });
+    await tell();
+    for (const f of ["name", "price_ranges"]) {
+      expect(row(f).querySelector('[data-part="owner-only"]')).toHaveTextContent("Only the owner can save this answer.");
+      expect(inRow(f).queryByRole("button", { name: /^(Change|Add):/ })).toBeNull();
+    }
+    expect(row("town").querySelector('[data-part="owner-only"]')).not.toBeNull(); // (untold, and the Owner's: no Add)
+    expect(row("hours").querySelector('[data-part="owner-only"]')).toBeNull();
+    press(SAVE);
+    await screen.findByText("Answers saved: 1");
+    expect(confirm.mock.calls.map(([c]) => c.field)).toEqual(["hours"]);
+  });
+  it("owner_only empty (the Owner) or missing (an older API): every row as before, a refusal is still the confirm's forbidden_field", async () => {
+    const { confirm } = mount({ name: "Sri Silks", hours: WEEK }, { wire: { owner_only: [] } });
+    await tell();
+    expect(document.querySelector('[data-part="owner-only"]')).toBeNull();
+    press(SAVE);
+    await screen.findByText("Answers saved: 2");
+    expect(confirm).toHaveBeenCalledTimes(2);
+  });
   it("an API without the draft (unavailable) hands over to the page; with no page to tell, it is said here", async () => {
     const onUnavailable = vi.fn();
     const { draft } = mount({}, { onUnavailable });
@@ -456,7 +486,7 @@ describe("the words", () => {
     }
   });
   it("each has four languages in its own script, the same placeholders, draft status, no brand name and no claim", () => {
-    expect(og).toHaveLength(104);
+    expect(og).toHaveLength(105);
     const script = { te: /[\u0c00-\u0c7f]/, hi: /[\u0900-\u097f]/, kn: /[\u0c80-\u0cff]/ };
     const holes = (s: string) => [...s.matchAll(/\{\w+\}/g)].map(String).sort();
     for (const [k, v] of og) {

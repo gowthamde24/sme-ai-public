@@ -16,7 +16,8 @@ export type SetupValue = SetupValues[SetupField];
 /** `words`: the owner's own words the answer came from; null when the API gave none. */
 export type SetupAnswer = { [F in SetupField]: { field: F; value: SetupValues[F]; words: string | null } }[SetupField];
 /** `itemsCut`: the owner named more things than a list holds and only the first ones are in `answers` (C1's `items_cut`, sent only when true); left out otherwise, and for an API that does not send it. */
-export type SetupDraft = { draftId: string; answers: SetupAnswer[]; missing: SetupField[]; itemsCut?: true };
+/** `itemsTotal` (C1 #1709): how many things passed the checks before the cut at 50, only with `itemsCut` (a lower bound, always more than 50); absent = not said. `ownerOnly` (C1 #1709): the fields this person's role cannot save (the Owner: none); absent = an older API (the confirm's `forbidden_field` still says it). */
+export type SetupDraft = { draftId: string; answers: SetupAnswer[]; missing: SetupField[]; itemsCut?: true; itemsTotal?: number; ownerOnly?: SetupField[] };
 export const SAVED_WHERE = ["profile", "visit_hours", "sell_list", "talk_training"] as const;
 export type SavedWhere = (typeof SAVED_WHERE)[number];
 
@@ -88,7 +89,10 @@ export function parseSetupDraft(json: unknown): SetupDraft | null {
   const missing = Array.isArray(json.missing) ? [...new Set(json.missing.filter(isSetupField))].filter((f) => !told.has(f)) : [];
   // (only with the items it speaks of: a cut list that was dropped as odd has nothing to say "some were left out" about)
   const cut = json.items_cut === true && told.has("items");
-  return cut ? { draftId: json.draft_id, answers, missing, itemsCut: true } : { draftId: json.draft_id, answers, missing };
+  const total = json.items_total;
+  const owner = Array.isArray(json.owner_only) ? { ownerOnly: [...new Set(json.owner_only.filter(isSetupField))] } : {};
+  const draft: SetupDraft = { draftId: json.draft_id, answers, missing, ...owner };
+  return cut ? { ...draft, itemsCut: true, ...(typeof total === "number" && Number.isSafeInteger(total) && total > LIST_MAX ? { itemsTotal: total } : {}) } : draft;
 }
 
 /** Saved only when the API says `saved: true` for this very field. */
@@ -129,19 +133,6 @@ const at = (tenantId: string, step: "draft" | "confirm"): string => {
   if (!isCanonicalUuid(tenantId)) throw new ApiContractError("id");
   return `/v1/tenants/${tenantId}/ai-assistant/setup/${step}`;
 };
-
-/**
- * Is there a draft at all? The setup page asks before it offers the "one go" start. A GET of the draft's address: an API that has the draft refuses the method (405), an older one does not know the address (404). Only a 404 says
- * "not there"; anything else (405, a failure, slower than `waitMs`) counts as there, and a draft that then answers 404 still takes the start away (`draftRefusalOf`). Nothing is sent, nothing is saved.
- */
-export async function setupDraftThere(token: string, tenantId: string, waitMs = 1500): Promise<boolean> {
-  if (!isCanonicalUuid(tenantId)) return false;
-  const asked = apiRequest(at(tenantId, "draft"), token).then(
-    () => true,
-    (error: unknown) => !(error instanceof ApiRequestError && error.status === 404),
-  );
-  return Promise.race([asked, new Promise<boolean>((resolve) => setTimeout(() => resolve(true), waitMs))]);
-}
 
 export async function draftSetup(token: string, tenantId: string, input: DraftInput): Promise<SetupDraft> {
   const body = input.kind === "text" ? { kind: "text", text: input.text, language: input.language } : { kind: "file", filename: input.filename, content_base64: input.contentBase64, language: input.language };

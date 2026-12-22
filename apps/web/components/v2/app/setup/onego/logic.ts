@@ -62,7 +62,8 @@ export type ProfileNow = { name: string; town: string };
  */
 function knownOf(field: SetupField, knows: Knows | null, profile: ProfileNow | null = null): { known: boolean; value: string | Week | null } {
   const item = knows?.available ? knows.items.find((i) => i.key === KNOWN_AS[field]) : undefined;
-  const fact = item?.known ? item.fact : null;
+  // a name with no town (C1 #1709: data {name, town: null} while "name and town" is not known yet) still says the name
+  const fact = item?.known || item?.fact?.kind === "name" ? item.fact : null;
   // the assistant's own answer first (read at this very draft); the page's read only where that says nothing
   if (fact?.kind === "name" && (field === "name" || fact.town !== null)) return { known: true, value: field === "town" ? fact.town : fact.name };
   const own = field === "name" ? profile?.name.trim() : field === "town" ? profile?.town.trim() : undefined;
@@ -71,7 +72,8 @@ function knownOf(field: SetupField, knows: Knows | null, profile: ProfileNow | n
   if (fact?.kind === "person") {
     // who calls back: the business type's default (`saved: false`) was never told, so nothing is "saved now"; only a typed name is a value to compare (never "owner" or "team" as a guessed name)
     if (fact.saved === false) return { known: false, value: null };
-    return { known: true, value: fact.who === "name" || (fact.who === undefined && fact.name !== "owner") ? fact.name : null };
+    const word = /^(owner|team)$/i.test(fact.name.trim()); // the raw word of a shop that never chose (#1709) is never a name
+    return { known: true, value: fact.who === "name" || (fact.who === undefined && !word) ? fact.name : null };
   }
   return { known: true, value: fact?.kind === "hours" ? fact.week : null };
 }

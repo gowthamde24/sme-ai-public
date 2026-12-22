@@ -5,7 +5,7 @@ import * as React from "react";
 
 import type { Lang } from "@/i18n/lang";
 import type { Knows } from "@/lib/api/assistant-knows";
-import type { Refusal } from "@/lib/api/setup-draft";
+import type { Refusal, SetupField } from "@/lib/api/setup-draft";
 
 import { KnowsList } from "../../knows/KnowsList";
 import { btnMain, btnQuiet, fieldLabel, fieldTextarea, surfaceFlat } from "../../ui";
@@ -26,7 +26,7 @@ type Props = {
   /** the name and the town the page read from the business profile: not asked again when the assistant's own list does not say them (it knows "name and town" only together) */ profile?: ProfileNow | null;
   /** the API has no draft (an older API, 404): the page takes this start away and the step-by-step questions stay; without it the refusal is said here */ onUnavailable?: () => void;
 };
-type Screen = { at: "tell" } | { at: "review"; draftId: string; rows: Row[]; fromFile: boolean; cut: boolean } | { at: "done"; /** names of answers that were not saved */ left: string[]; /** all that was told was there already */ same: boolean };
+type Screen = { at: "tell" } | { at: "review"; draftId: string; rows: Row[]; fromFile: boolean; cut: boolean; total?: number; ownerOnly?: readonly SetupField[] } | { at: "done"; /** names of answers that were not saved */ left: string[]; /** all that was told was there already */ same: boolean };
 
 /**
  * "Talk once, confirm" (22 Dec 2026), three screens: the owner tells about the business once (types, speaks or gives a photo); the API's drafted answers are looked over on ONE page and saved with one button (ReviewStep); the last screen says what
@@ -92,7 +92,7 @@ export function OneGoStart({ base, lang, words, actions, onDone, hasCatalogue = 
       if (!out.ok) return out.code === "unavailable" && onUnavailable ? onUnavailable() : say(`og.err.${out.code}`);
       const rows = rowsOf(out.draft, now, saved, kept, profile);
       if (rows.length === 0) await finish([], true);
-      else setScreen({ at: "review", draftId: out.draft.draftId, rows, fromFile: kind === "file", cut: out.draft.itemsCut === true && rows.some((r) => r.question.field === "items") });
+      else setScreen({ at: "review", draftId: out.draft.draftId, rows, fromFile: kind === "file", cut: out.draft.itemsCut === true && rows.some((r) => r.question.field === "items"), total: out.draft.itemsTotal, ownerOnly: out.draft.ownerOnly });
     } catch {
       say("og.err.failed");
     } finally {
@@ -219,6 +219,8 @@ export function OneGoStart({ base, lang, words, actions, onDone, hasCatalogue = 
           start={screen.rows}
           fromFile={screen.fromFile}
           cut={screen.cut}
+          total={screen.total}
+          ownerOnly={screen.ownerOnly}
           base={base}
           t={t}
           heading={heading}

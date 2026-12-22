@@ -12,7 +12,7 @@ import { getLang } from "@/i18n/get-lang";
 import { ApiAuthError, ApiRequestError, fetchTenant } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { escalate } from "@/lib/api/failure";
-import { setupDraftThere } from "@/lib/api/setup-draft";
+import { readKnows } from "@/lib/api/assistant-knows";
 import { requireUser } from "@/lib/auth/session";
 
 import { markSetupAction } from "../setup-actions";
@@ -62,8 +62,9 @@ export default async function SetupRoute({ params, searchParams }: PageProps<"/a
   }
   if (tenant.role !== "owner" && tenant.role !== "admin") redirect(base);
   const lang = await getLang();
-  // is there a draft for "talk once, confirm"? (an older API: no; asked beside the facts, at most 1.5 s)
-  const draftThere = setupDraftThere(user.accessToken, tenantId);
+  // is there a draft for "talk once, confirm"? The assistant's own list says so (C1 #1709: knows `setup_draft: true`); missing = an older API = no start. Asked beside the facts, at most 1.5 s (slower = no start this time);
+  // a draft that then answers 404 still takes the start away (draftRefusalOf)
+  const draftThere = Promise.race([readKnows(user.accessToken, tenantId).then((k) => k?.setupDraft === true, () => false), new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 1500))]);
   let facts;
   try {
     facts = await readSetupFacts(user.accessToken, tenantId, tenant.name, { role: tenant.role, lang });

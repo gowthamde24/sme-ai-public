@@ -4,7 +4,7 @@ const request = vi.fn();
 vi.mock("./client", async (orig) => ({ ...(await orig<typeof import("./client")>()), apiRequest: (...a: unknown[]) => request(...a) }));
 
 import { ApiContractError, ApiRequestError } from "./client";
-import { confirmSetup, draftRefusalOf, draftSetup, exactValue, parseSetupDraft, parseSetupSaved, refusalOf, setupDraftThere, type SetupField } from "./setup-draft";
+import { confirmSetup, draftRefusalOf, draftSetup, exactValue, parseSetupDraft, parseSetupSaved, refusalOf, type SetupField } from "./setup-draft";
 
 const T = "22222222-2222-4222-8222-222222222222";
 const h = { open: "09:00", close: "19:00" };
@@ -16,6 +16,21 @@ const GOOD: [SetupField, unknown][] = [
 const wire = (answers: unknown, over: object = {}) => ({ draft_id: "d.1", answers, missing: [], ...over });
 const one = (field: string, value: unknown) => parseSetupDraft(wire([{ field, value, words: "w" }]))?.answers[0]?.value;
 afterEach(() => request.mockReset());
+
+describe("parseSetupDraft: C1 #1709's items_total and owner_only", () => {
+  const items = [{ field: "items", value: [{ name: "Saree" }], words: null }];
+  it("items_total only with items_cut, a whole number over 50; anything else is left out", () => {
+    expect(parseSetupDraft(wire(items, { items_cut: true, items_total: 73 }))).toMatchObject({ itemsCut: true, itemsTotal: 73 });
+    for (const bad of [50, 7.5, "73", null]) expect(parseSetupDraft(wire(items, { items_cut: true, items_total: bad }))).not.toHaveProperty("itemsTotal");
+    expect(parseSetupDraft(wire(items, { items_total: 73 }))).not.toHaveProperty("itemsTotal");
+  });
+  it("owner_only: the known fields, once each; [] for the Owner; missing (an older API) = left out", () => {
+    expect(parseSetupDraft(wire([], { owner_only: ["prices", "prices", "shoe_size", 4, "name"] }))?.ownerOnly).toEqual(["prices", "name"]);
+    expect(parseSetupDraft(wire([], { owner_only: [] }))?.ownerOnly).toEqual([]);
+    expect(parseSetupDraft(wire([]))).not.toHaveProperty("ownerOnly");
+    expect(parseSetupDraft(wire([], { owner_only: "prices" }))).not.toHaveProperty("ownerOnly");
+  });
+});
 
 describe("parseSetupDraft", () => {
   it("reads every field with the owner's words, and the missing ones", () => {
@@ -100,17 +115,5 @@ describe("one-go wiring (23 Dec)", () => {
     expect(draftRefusalOf(new ApiRequestError(429, "rate_limited", "x"))).toBe("rate_limited");
     expect(draftRefusalOf(new Error("x"))).toBe("failed");
     expect(refusalOf(new ApiRequestError(404, "not_found", "x"))).toBe("failed"); // (a confirm's 404 is its caller's: draft_expired)
-  });
-  it("setupDraftThere: only a 404 says no; 405, a failure or a slow answer count as there; a GET that sends nothing", async () => {
-    request.mockRejectedValueOnce(new ApiRequestError(405, "http_error", "Method Not Allowed"));
-    expect(await setupDraftThere("tok", T)).toBe(true);
-    expect(request).toHaveBeenLastCalledWith(`/v1/tenants/${T}/ai-assistant/setup/draft`, "tok");
-    request.mockRejectedValueOnce(new ApiRequestError(404, "not_found", "Not Found"));
-    expect(await setupDraftThere("tok", T)).toBe(false);
-    request.mockRejectedValueOnce(new ApiRequestError(503, "api_unreachable", "x"));
-    expect(await setupDraftThere("tok", T)).toBe(true);
-    request.mockReturnValueOnce(new Promise(() => {}));
-    expect(await setupDraftThere("tok", T, 10)).toBe(true);
-    expect(await setupDraftThere("tok", "not-a-uuid")).toBe(false);
   });
 });

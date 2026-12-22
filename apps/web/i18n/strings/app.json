@@ -126394,6 +126394,17 @@
    "kn": "draft"
   }
  },
+ "og.review.cut.total": {
+  "en": "We kept the first {n} of {total}. You can add the rest later.",
+  "te": "{total} ఐటెమ్స్‌లో మొదటి {n} మాత్రమే ఉంచాం. మిగతావి తర్వాత యాడ్ చేయొచ్చు.",
+  "hi": "{total} आइटम में से पहले {n} ही रखे हैं। बाकी बाद में जोड़ सकते हैं।",
+  "kn": "{total} ಐಟಮ್‌ಗಳಲ್ಲಿ ಮೊದಲ {n} ಮಾತ್ರ ಇಟ್ಟಿದ್ದೇವೆ. ಉಳಿದವನ್ನು ಆಮೇಲೆ ಸೇರಿಸಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "jobs.sell.photos.sub": {
   "en": "Photograph your price list or bill book. I read the names and prices.",
   "te": "మీ ప్రైస్ లిస్ట్ లేదా బిల్ బుక్ ఫోటో తీయండి. పేర్లు, ప్రైస్‌లు నేను చదువుతాను.",
