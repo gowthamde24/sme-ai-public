@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { appDict } from "@/i18n/app";
-import { parseCallPlan } from "@/lib/api/plan-extras";
+import { parseCallPlan, parsePlanExtras } from "@/lib/api/plan-extras";
 
 import { CallPlanLines } from "./CallPlanLines";
 
@@ -26,7 +26,7 @@ describe("the call plan on a plan card", () => {
     expect(p.questions.map((q) => q.text)).toEqual(["Are you still interested in the 2BHK?", "Would you like a site visit?"]);
     expect(p.outcomes).toHaveLength(2);
     expect(parseCallPlan({ ...RAW, goal: "" })).toBeNull();
-    expect(parseCallPlan({ ...RAW, questions: [] })).toBeNull();
+    expect(parseCallPlan({ ...RAW, questions: [] })).not.toBeNull(); // no questions: still a call plan (the opening is shown)
     expect(parseCallPlan(null)).toBeNull();
     expect(parseCallPlan({ ...RAW, people: [{ name: "X", phone_masked: "+91 9876543210 call me" }] })!.people[0].phoneMasked).toBeNull(); // not a mask: dropped
   });
@@ -39,6 +39,28 @@ describe("the call plan on a plan card", () => {
     expect(document.querySelectorAll('[data-part="call-plan-questions"] li')).toHaveLength(2);
     expect(document.querySelector('[data-part="call-plan-outcomes"]')?.textContent).toContain("No answer → I mark them as not reached");
     expect(document.body.textContent).not.toContain("book a visit");
+  });
+
+  it("'The call starts' shows the opening the call really says, word for word as the API sent it (C1, 22 Dec: the live call's own opening, with the workspace's 'say AI' setting)", () => {
+    const opening = "నమస్కారం అండీ, Demo Silks నుంచి మాట్లాడుతున్నాం, ఒక్క నిమిషం మాట్లాడొచ్చా?";
+    render(<CallPlanLines plan={parseCallPlan({ ...RAW, opening_line: opening })!} t={t} />);
+    const row = document.querySelector('[data-part="call-plan-opening"]');
+    expect(row?.textContent).toContain("The call starts:");
+    expect(row?.querySelector("q")?.textContent).toBe(opening);
+  });
+
+  it("when the API leaves the opening out (it cannot read it), the row is not drawn: nothing else stands in, not the planner's script notes", () => {
+    const noOpening = Object.fromEntries(Object.entries(RAW).filter(([k]) => k !== "opening_line"));
+    for (const raw of [noOpening, { ...RAW, opening_line: "" }, { ...RAW, opening_line: "   " }, { ...RAW, opening_line: null }]) {
+      const plan = parseCallPlan({ ...raw, script_notes: "Start: I am the AI assistant from the business." })!;
+      expect(plan.openingLine).toBeNull();
+      const { unmount } = render(<CallPlanLines plan={plan} t={t} />);
+      expect(document.querySelector('[data-part="call-plan-opening"]')).toBeNull();
+      expect(document.body.textContent).not.toContain("The call starts");
+      expect(document.body.textContent).not.toContain("Start: I am");
+      expect(document.querySelector('[data-part="call-plan-goal"]')).not.toBeNull(); // the rest of the plan is still there
+      unmount();
+    }
   });
 
   it("without a way to send (Talk live) it says how to change the questions in words; no buttons", () => {
@@ -61,5 +83,51 @@ describe("the call plan on a plan card", () => {
     render(<CallPlanLines plan={parseCallPlan(RAW)!} t={t} onSay={vi.fn()} locked />);
     expect(document.querySelector('[data-call-plan="remove"]')).toBeNull();
     expect(document.querySelector('[data-call-plan="add"]')).toBeNull();
+  });
+});
+
+describe("a call plan with no questions (planner, 22 Dec: whoever approves a call always sees how it starts)", () => {
+  const NOQ = { ...RAW, goal: "Call Ravi to ask if he still needs help with his enquiry", opening_line: "Namaste, this is Demo Silks calling. Is this a good time?", questions: [] };
+
+  it("with questions: the questions heading and list are drawn, as before", () => {
+    render(<CallPlanLines plan={parseCallPlan(RAW)!} t={t} />);
+    expect(document.body.textContent).toContain("Questions I will ask:");
+    expect(document.querySelectorAll('[data-part="call-plan-questions"] li')).toHaveLength(2);
+  });
+
+  it("without questions: who, the goal and 'The call starts' are drawn; no questions heading, no empty list", () => {
+    render(<CallPlanLines plan={parseCallPlan(NOQ)!} t={t} />);
+    expect(document.querySelector('[data-part="call-plan-who"]')).not.toBeNull();
+    expect(document.querySelector('[data-part="call-plan-goal"]')?.textContent).toContain("still needs help");
+    expect(document.querySelector('[data-part="call-plan-opening"] q')?.textContent).toBe(NOQ.opening_line);
+    expect(document.body.textContent).not.toContain("Questions I will ask");
+    expect(document.querySelector('[data-part="call-plan-questions"] ol')).toBeNull();
+    expect(document.querySelector('[data-part="call-plan-outcomes"]')).not.toBeNull();
+  });
+
+  it("without questions, a question can still be added in the typed chat ('also ask' is an ordinary message); none can be removed", () => {
+    const say = vi.fn();
+    render(<CallPlanLines plan={parseCallPlan(NOQ)!} t={t} onSay={say} />);
+    expect(document.querySelector('[data-call-plan="remove"]')).toBeNull();
+    fireEvent.change(screen.getByRole("textbox", { name: "Add a question" }), { target: { value: "do you want a visit?" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    expect(say).toHaveBeenLastCalledWith("also ask: do you want a visit?");
+  });
+
+  it("without questions and without an opening (null): the block is drawn without 'The call starts'", () => {
+    render(<CallPlanLines plan={parseCallPlan({ ...NOQ, opening_line: null })!} t={t} />);
+    expect(document.querySelector('[data-part="call-plan-goal"]')).not.toBeNull();
+    expect(document.querySelector('[data-part="call-plan-opening"]')).toBeNull();
+    expect(document.body.textContent).not.toContain("The call starts");
+  });
+
+  it("no goal is still the plain card", () => {
+    expect(parseCallPlan({ ...NOQ, goal: "" })).toBeNull();
+    expect(parseCallPlan({ ...NOQ, goal: undefined })).toBeNull();
+  });
+
+  it("a WhatsApp-only plan is unchanged: the API sends no call plan, and none is drawn", () => {
+    expect(parsePlanExtras({ channel: "whatsapp", call_plan: null }).callPlan).toBeNull();
+    expect(parsePlanExtras({ channel: "whatsapp" }).callPlan).toBeNull();
   });
 });
