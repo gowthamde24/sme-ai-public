@@ -79,7 +79,8 @@ describe("Settings > Business: the examples are placeholders, the labels stay, n
 });
 
 describe("My assistant > About my business: the notes box", () => {
-  const STATE: ContextState = { notes: "", version: 1, updatedAt: "", updatedBy: null, prompts: [], usedBy: [] };
+  // `callFit` (#1691) is written in without naming its type, so this compiles with and without #1691 merged
+  const STATE = { notes: "", version: 1, updatedAt: "", updatedBy: null, prompts: [], usedBy: [], callFit: null } as ContextState;
   const NOTE = "Example: We sell silk and cotton sarees. Prices from 1,500.";
   it("shows the example as the placeholder AND as a small line under the box; what is saved is only what was typed", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
