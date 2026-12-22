@@ -159882,6 +159882,17 @@
    "kn": "reviewed"
   }
  },
+ "us.period": {
+  "en": "This period",
+  "te": "ఈ పీరియడ్",
+  "hi": "यह पीरियड",
+  "kn": "ಈ ಪೀರಿಯಡ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "us.pct": {
   "en": "{n}% of the limit used",
   "te": "లిమిట్‌లో {n}% వాడారు",
@@ -159893,6 +159904,28 @@
    "kn": "reviewed"
   }
  },
+ "us.pct.today": {
+  "en": "{n}% of today's AI limit used",
+  "te": "ఈరోజు AI లిమిట్‌లో {n}% వాడారు",
+  "hi": "आज की AI लिमिट का {n}% इस्तेमाल हुआ",
+  "kn": "ಇಂದಿನ AI ಲಿಮಿಟ್‌ನಲ್ಲಿ {n}% ಬಳಸಲಾಗಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "us.pct.period": {
+  "en": "{n}% of this period's AI limit used",
+  "te": "ఈ పీరియడ్ AI లిమిట్‌లో {n}% వాడారు",
+  "hi": "इस पीरियड की AI लिमिट का {n}% इस्तेमाल हुआ",
+  "kn": "ಈ ಪೀರಿಯಡ್‌ನ AI ಲಿಮಿಟ್‌ನಲ್ಲಿ {n}% ಬಳಸಲಾಗಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "us.resets": {
   "en": "Starts again {when}",
   "te": "మళ్లీ మొదలవుతుంది {when}",
@@ -159902,6 +159935,17 @@
    "te": "draft",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "us.until": {
+  "en": "Until {when}",
+  "te": "{when} వరకు",
+  "hi": "{when} तक",
+  "kn": "{when} ವರೆಗೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "us.state.warn": {

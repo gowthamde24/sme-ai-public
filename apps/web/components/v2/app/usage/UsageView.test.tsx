@@ -12,14 +12,16 @@ const emp = (over: Record<string, unknown>) => ({ employeeId: "e", name: "Vijaya
 const people = (employees: unknown[]) => ({ days: 30, employees }) as unknown as UsageByEmployee;
 
 describe("UsageView", () => {
-  it("says how much of today's and this month's AI is used, in plain words, and when it starts again", () => {
+  it("says how much of today's and this period's AI limit is used, in plain words, and when it starts again (the period does not follow the month: app audit 22 Dec, item 16)", () => {
     render(<UsageView ai={ai()} people={people([])} />);
     const meters = document.querySelectorAll("[data-part=usage-meter]");
     expect(meters).toHaveLength(2);
     expect(meters[0]).toHaveTextContent("Today");
-    expect(meters[0]).toHaveTextContent("42% of the limit used");
-    expect(meters[1]).toHaveTextContent("This month");
-    expect(meters[1]).toHaveTextContent("18% of the limit used");
+    expect(meters[0]).toHaveTextContent("42% of today's AI limit used");
+    expect(meters[1]).toHaveTextContent("This period");
+    expect(meters[1]).toHaveTextContent("Until 2 Jan");
+    expect(meters[1]).not.toHaveTextContent("month");
+    expect(meters[1]).toHaveTextContent("18% of this period's AI limit used");
     expect(meters[0]).toHaveTextContent("Starts again 6 Dec, 12 am");
     expect(document.querySelector("[data-part=usage-state]")).toHaveTextContent("Plenty left.");
   });
