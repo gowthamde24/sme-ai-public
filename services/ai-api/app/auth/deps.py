@@ -214,6 +214,7 @@ class Runtime:
     # job DM: the AI assistant's settings per workspace (Settings > AI assistant)
     assistant_settings: AssistantSettingsService | None = None
     assistant_context: ContextService | None = None   # job EB: the owner's notes
+    assistant_knows: Any = None   # guided setup: phone_fact_pack read with the caller's token
     price_asks: Any = None   # owner 15 Nov 2026: "Price asked: <item>"
     # job DP: marks and report messages to guardians from a file that is never stored
     marks_messages: MarksSendService | None = None

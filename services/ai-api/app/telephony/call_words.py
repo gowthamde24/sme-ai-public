@@ -65,11 +65,18 @@ def _asked(row: dict[str, Any]) -> str:
 
 
 ASKED_SENTENCE = {"asked_person": "Asked for a person: call them back", "asked_person_done": "Asked for a person: called back"}
+# 22 Dec 2026: the summary's "visit_booked" only says the caller wanted a visit; "Visit booked" is said only when the call HAS a visit (`visit_linked`, from the database), else "Visit asked for"
+VISIT_ASKED_CODE = "visit_asked"
+VISIT_ASKED_SENTENCE = "Visit asked for"
+
+
+def _visit_unbooked(row: dict[str, Any]) -> bool:
+    return row.get("category") == "visit_booked" and row.get("visit_linked") is not True
 
 
 def code_of(row: dict[str, Any], live: bool) -> str:
     """The closed word the sentence is made from, so a screen can word it in the person's own language (26 Nov 2026): `live`, `refused_<reason>` (or `refused`), `state_<state>`, `asked_person`, `asked_person_done`,
-    `cut_short`, `category_<category>`, `outcome_<outcome>` or `finished`. Always one of them, never empty; `outcome_sentence` stays as the English fallback and says exactly what the English of this code is."""
+    `cut_short`, `visit_asked` (the caller wanted a visit and the call has none yet), `category_<category>`, `outcome_<outcome>` or `finished`. Always one of them, never empty; `outcome_sentence` stays as the English fallback and says exactly what the English of this code is."""
     state = str(row.get("state") or "")
     if live:
         return "live"
@@ -82,6 +89,8 @@ def code_of(row: dict[str, Any], live: bool) -> str:
         return _asked(row)
     if cut_short(row):
         return "cut_short"
+    if _visit_unbooked(row):
+        return VISIT_ASKED_CODE
     category = row.get("category")
     if isinstance(category, str) and category in CATEGORY_SENTENCE:
         return f"category_{category}"
@@ -93,7 +102,7 @@ def code_of(row: dict[str, Any], live: bool) -> str:
 
 def all_codes() -> list[str]:
     """Every code `code_of` can give (the web words each one; a test keeps this list and the sentences equal)."""
-    return sorted(["live", "refused", "cut_short", *ASKED_SENTENCE, "finished", *(f"refused_{k}" for k in REFUSED_SENTENCE), *(f"state_{k}" for k in STATE_SENTENCE), *(f"category_{k}" for k in CATEGORY_SENTENCE), *(f"outcome_{k}" for k in OUTCOME_SENTENCE)])
+    return sorted(["live", "refused", "cut_short", *ASKED_SENTENCE, "finished", VISIT_ASKED_CODE, *(f"refused_{k}" for k in REFUSED_SENTENCE), *(f"state_{k}" for k in STATE_SENTENCE), *(f"category_{k}" for k in CATEGORY_SENTENCE), *(f"outcome_{k}" for k in OUTCOME_SENTENCE)])
 
 
 def sentence_of(row: dict[str, Any], live: bool) -> str:
@@ -108,6 +117,8 @@ def sentence_of(row: dict[str, Any], live: bool) -> str:
         return ASKED_SENTENCE[_asked(row)]
     if cut_short(row):
         return "Ended early"
+    if _visit_unbooked(row):
+        return VISIT_ASKED_SENTENCE
     category = row.get("category")
     if isinstance(category, str) and category in CATEGORY_SENTENCE:
         return CATEGORY_SENTENCE[category]

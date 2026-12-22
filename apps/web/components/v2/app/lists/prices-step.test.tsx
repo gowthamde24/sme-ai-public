@@ -70,6 +70,48 @@ describe("Prices: From ₹ up to ₹ for each item", () => {
     expect(screen.queryByRole("button", { name: "Save prices" })).toBeNull();
     expect(screen.getByText("Only the Owner can change prices.")).toBeInTheDocument();
   });
+  it("adding the 'up to' box stores a range (C1 #1688): the first price becomes 'from' and is no longer the usual price, the new one is 'up_to'", async () => {
+    const a = draw({ columns: TWO.filter((c) => c.key !== "up") });
+    fireEvent.click(screen.getByRole("button", { name: /Add the .up to. price/ }));
+    await waitFor(() => expect(a.saveColumns).toHaveBeenCalledTimes(1));
+    const sent = (a.saveColumns.mock.calls[0] as unknown[])[0] as { key?: string; label: string; billingPeriod?: string | null; quoteDefault?: boolean }[];
+    expect(sent.find((c) => c.key === "from")).toMatchObject({ billingPeriod: "from", quoteDefault: false });
+    expect(sent.find((c) => c.label === "Up to (₹)")).toMatchObject({ billingPeriod: "up_to", quoteDefault: false });
+    expect(sent.find((c) => c.key === "note")).toMatchObject({ label: "Note" }); // the other columns as they were
+  });
+  it("a list made before, with two plain price columns (the first the usual price), offers one press to make them a range; a stored range offers nothing", async () => {
+    const a = draw();
+    expect(screen.getByText(/may read the first price as the usual price/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Make these two a/ }));
+    await waitFor(() => expect(a.saveColumns).toHaveBeenCalledTimes(1));
+    const sent = (a.saveColumns.mock.calls[0] as unknown[])[0] as { key?: string; billingPeriod?: string | null; quoteDefault?: boolean }[];
+    expect(sent.find((c) => c.key === "from")).toMatchObject({ billingPeriod: "from", quoteDefault: false });
+    expect(sent.find((c) => c.key === "up")).toMatchObject({ billingPeriod: "up_to", quoteDefault: false });
+    expect(sent).toHaveLength(3); // no column added
+    cleanup();
+    const RANGE = [col("lo", "From (₹)", "rupees", { role: "price", billingPeriod: "from" }), col("hi", "Up to (₹)", "rupees", { role: "price", billingPeriod: "up_to" })];
+    draw({ columns: [...RANGE].reverse(), rows: { items: [{ id: "r1", name: "Pure silk", cells: { lo: 500000, hi: 1500000 }, active: true }], nextCursor: null } });
+    expect(screen.queryByRole("button", { name: /Make these two a/ })).toBeNull();
+    expect(screen.getByLabelText("Pure silk: From ₹")).toHaveValue("5000"); // found by its period, not by its place
+    expect(screen.getByLabelText("Pure silk: up to ₹")).toHaveValue("15000");
+  });
+  it("both range buttons say how items without a second price will be said; no range is offered for more than two price columns or for a per-month/per-hour price (it would be overwritten)", () => {
+    draw();
+    expect(screen.getByText('Items without a second price will be said as "from ₹X".')).toBeInTheDocument();
+    cleanup();
+    draw({ columns: TWO.filter((c) => c.key !== "up") });
+    expect(screen.getByText('Items without a second price will be said as "from ₹X".')).toBeInTheDocument();
+    cleanup();
+    const THREE = [...TWO.slice(0, 2), col("bulk", "Bulk", "rupees", { role: "price", billingPeriod: "one_time" })];
+    draw({ columns: THREE });
+    expect(screen.queryByRole("button", { name: /Make these two a/ })).toBeNull();
+    cleanup();
+    draw({ columns: [col("rent", "Rent", "rupees", { role: "price", billingPeriod: "per_month", quoteDefault: true }), col("dep", "Deposit", "rupees", { role: "price", billingPeriod: "one_time" })] });
+    expect(screen.queryByRole("button", { name: /Make these two a/ })).toBeNull();
+    cleanup();
+    draw({ columns: [col("fee", "Fee", "rupees", { role: "price", billingPeriod: "per_hour", quoteDefault: true })] });
+    expect(screen.queryByRole("button", { name: /Add the .up to. price/ })).toBeNull();
+  });
   it("a list with no price column and a list with no items each say so in words", () => {
     draw({ columns: [col("note", "Note", "text")] });
     expect(screen.getByText(/This list has no price yet/)).toBeInTheDocument();

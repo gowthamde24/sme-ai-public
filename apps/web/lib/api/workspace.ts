@@ -19,6 +19,9 @@ export interface WorkspaceProfile {
   addressLine: string | null;
   area: string | null;
   pincode: string | null;
+  /** the shop's Google Maps link (C1 #1693); null when not set or from an older API */
+  /** undefined when the API does not know the field yet (an older API): then the screen has no Maps box and never sends maps_url (that API refuses unknown keys) */
+  mapsUrl?: string | null;
   languages: string[];
   /** A signed address that expires in ten minutes; null when there is no logo. */
   logoUrl: string | null;
@@ -45,6 +48,7 @@ export function parseWorkspaceProfile(json: unknown): WorkspaceProfile {
     addressLine: maybe(r.address_line, "address_line", 160),
     area: maybe(r.area, "area", 80),
     pincode: maybe(r.pincode, "pincode", 10),
+    ...("maps_url" in r ? { mapsUrl: maybe(r.maps_url ?? null, "maps_url", 500) } : {}), // C1 #1693; absent from an older API = no key (no Maps box, never sent)
     languages: r.languages.filter((l): l is string => typeof l === "string"),
     logoUrl: maybe(r.logo_url, "logo_url", 4000),
     nameUsedIn: r.name_used_in.filter((u): u is NameUsedIn => (NAME_USED_IN as readonly unknown[]).includes(u)),
@@ -58,7 +62,7 @@ export async function getWorkspaceProfile(accessToken: string, tenantId: string)
 }
 
 /** The fields the Owner may change; `city`, `phone`, `address_line`, `area` and `pincode` may be null (that clears them). What is left out is kept. */
-export type WorkspacePatch = { name?: string; type?: string; type_label?: string; city?: string | null; phone?: string | null; address_line?: string | null; area?: string | null; pincode?: string | null; languages?: string[] };
+export type WorkspacePatch = { name?: string; type?: string; type_label?: string; city?: string | null; phone?: string | null; address_line?: string | null; area?: string | null; pincode?: string | null; /** C1 #1693: a Google Maps link, null clears it */ maps_url?: string | null; languages?: string[] };
 
 export async function patchWorkspaceProfile(accessToken: string, tenantId: string, patch: WorkspacePatch): Promise<WorkspaceProfile> {
   return parseWorkspaceProfile(await apiRequest(path(tenantId, "profile"), accessToken, { method: "PATCH", body: JSON.stringify(patch) }));

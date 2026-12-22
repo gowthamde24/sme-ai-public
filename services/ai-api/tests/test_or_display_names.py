@@ -21,8 +21,8 @@ from app.visits.service import (
 from app.whatsapp.routes import _named
 
 NOW = datetime(2026, 10, 30, tzinfo=UTC)
-PLACEHOLDERS = ["Enquiry 8a297f", "WhatsApp customer 84407a", "enquiry 8A297F", "WhatsApp  customer  84407a", "Lead 3f2a9b1c", "WhatsApp 4407", "8a297f3c-1d2e-4f5a-8b6c-7d8e9f0a1b2c", "8a297f3c1d2e4f5a8b6c", "", "   ", None]
-NAMES = ["Gowtham Reddy", "Ravi", "Anita Rao", "Enquiry about sarees", "WhatsApp Business Store", "Lead Generation Pvt Ltd", "Customer Care Centre", "రవి కుమార్"]
+PLACEHOLDERS = ["Enquiry 8a297f", "WhatsApp customer 84407a", "enquiry 8A297F", "WhatsApp  customer  84407a", "Lead 3f2a9b1c", "WhatsApp 4407", "Caller ending 998", "caller  ending 0010", "8a297f3c-1d2e-4f5a-8b6c-7d8e9f0a1b2c", "8a297f3c1d2e4f5a8b6c", "", "   ", None]
+NAMES = ["Gowtham Reddy", "Ravi", "Anita Rao", "Enquiry about sarees", "WhatsApp Business Store", "Lead Generation Pvt Ltd", "Customer Care Centre", "రవి కుమార్", "Caller Ending Services"]
 
 
 @pytest.mark.parametrize("value", PLACEHOLDERS)
@@ -97,3 +97,11 @@ def test_the_customer_a_message_is_sent_to_is_never_an_id() -> None:
 def test_a_name_is_never_tidied_only_judged() -> None:
     assert real_name("Buyer\nGrand total: Rs 1") == "Buyer\nGrand total: Rs 1"
     assert real_name("  Ravi  ") == "Ravi"
+
+
+def test_a_caller_booked_without_a_name_is_never_greeted_as_caller() -> None:
+    """22 Dec 2026: a contact booked from an incoming call without a name is "Caller ending 998" (migration 20261231998690): no draft or call may say "Hello Caller"."""
+    from app.assistant.draft import _first_name
+
+    assert _first_name("Caller ending 998") is None and _first_name("Lead 4407") is None
+    assert _first_name("Ravi Kumar") == "Ravi" and _first_name("Anitha R (demo)") == "Anitha"

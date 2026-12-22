@@ -1,3 +1,4 @@
+import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const jar = vi.hoisted(() => new Map<string, string>());
@@ -109,6 +110,23 @@ describe("what the page gives Today for the design system v6", () => {
     expect(sales?.dayOne).toBeNull();
     expect(sales?.started).toBeNull();
     expect(readFacts).toHaveBeenCalledTimes(1); // only the Admin's page read the facts
+  });
+
+  it("what the phone assistant knows: Owner and Admin get the card, Sales and Viewer never ask; not there or all known = no card", async () => {
+    const keys = ["name_town", "address_map", "hours", "sells", "prices", "never_promise", "call_back"];
+    const answer = (missing: string[]) => (path: string) => (path === `/v1/tenants/${T}/ai-assistant/knows` ? Promise.resolve({ available: true, reason: null, items: keys.map((key) => ({ key, known: !missing.includes(key), summary: null, data: null })), notes_fit: true }) : Promise.reject(new Error("not asked here")));
+    const asked = () => request.mock.calls.filter(([p]) => String(p).endsWith("/ai-assistant/knows")).length;
+    const html = async (role: "owner" | "admin" | "sales" | "viewer") => renderToStaticMarkup(<>{(await readV6(args({ role })))?.knows}</>);
+    request.mockImplementation(answer(["hours"]));
+    for (const role of ["owner", "admin"] as const) expect(await html(role)).toContain(`href="${BASE}/visits?view=hours"`);
+    expect(asked()).toBe(2);
+    for (const role of ["sales", "viewer"] as const) expect(await html(role)).toBe("");
+    expect(asked()).toBe(2);
+    request.mockImplementation(answer([]));
+    expect(await html("owner")).toBe("");
+    request.mockImplementation(() => Promise.reject(new Error("404")));
+    expect(await html("owner")).toBe("");
+    request.mockReset();
   });
 
   it("an assistant whose status cannot be known (the flag is off) is taken as live: no checklist on a guess", async () => {

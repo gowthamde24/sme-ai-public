@@ -83,6 +83,7 @@ Simulated: these choices are kept in this browser only. Nothing is sent to your 
 [button type=button: ಕನ್ನಡ]
 Greeting
 {role=textbox label="Greeting"} నమస్కారం the customer's name గారూ, నేను your assistant's name , your business name AI assistant . ఒక్క నిమిషం మాట్లాడొచ్చా?
+ఉదా: నమస్తే, నీలితార స్టోర్స్. మీకేం కావాలండి?
 <textarea maxlength=200>
 [button type=button: Add the customer's name]
 [button type=button: Add your business name]
@@ -108,7 +109,7 @@ Plainly: their first name at most once (never "sir" or "madam")
 Never say Words or phrases your assistant must never speak. Every line is checked before it is said; if one is in it, the assistant says it will check with the team instead. Up to 20.
 {label="Never say"}
 -
-<text label="Never say 1" maxlength=80 value=guaranteed>
+<text label="Never say 1" placeholder="Example: free delivery" maxlength=80 value=guaranteed>
 [button type=button: Remove 1]
 [button type=button: Add a phrase]
 Say it like this Your business's own words, used on every call. If you like, also the word each one replaces. Up to 20.
@@ -116,7 +117,7 @@ Say it like this Your business's own words, used on every call. If you like, als
 Questions to ask What to find out, one at a time, in this order. Up to 8.
 {label="Questions to ask"}
 - 1 .
-<text label="Question 1" maxlength=160 value=What is the saree for?>
+<text label="Question 1" placeholder="Example: What are you looking for?" maxlength=160 value=What is the saree for?>
 [button type=button: Remove 1]
 [button type=button: Add a question]
 When a customer says… Your answer to what customers often say. No prices, percentages or promises. Up to 8.

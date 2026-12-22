@@ -8,6 +8,7 @@ import { SAY_EXAMPLE } from "@/lib/sell/text";
 import type { SellEntry, SellStyle } from "@/lib/sell/types";
 
 import { makeT, type Words } from "../words";
+import type { SellExamples } from "./SellWork";
 import { LazyWork, loadWork } from "./LazyWork";
 import { SellRowBody } from "./SellRow";
 import type { ImportTarget, SellActions, Work } from "./types";
@@ -23,7 +24,7 @@ type Way = { id: "say" | "photos" | "sheet"; icon: ReactNode; href: string | nul
  * The sheet that adds and changes an entry, and the "I understood" card, are ONE lazy chunk (`LazyWork`): this part ships only the buttons and the rows, so the route stays small. `paths` are the existing pages the buttons reuse in a real workspace (the catalogue's
  * photo page, the price list's import): a button with a path is a plain link.
  */
-export function SellSection({ examples, style, entries: first, words, base, actions, live, ownerPrice, paths, oldLinks, targets }: { /** the Say it example and the name placeholder of this business type (lib/sell/examples.json); absent = the style's own */ examples?: { say: string; name: string }; /** the owner's own lists an import can go into */ targets?: ImportTarget[]; style: SellStyle; entries: SellEntry[]; words: Words; base: string; actions: SellActions | null; live: boolean; ownerPrice: boolean; paths: { photos: string | null; sheet: string | null }; oldLinks: readonly { href: string; word: "old" | "old_prices" }[] }) {
+export function SellSection({ examples, style, entries: first, words, base, actions, live, ownerPrice, paths, oldLinks, targets }: { /** the Say it example and the name placeholder of this business type (lib/sell/examples.json); absent = the style's own */ examples?: SellExamples; /** the owner's own lists an import can go into */ targets?: ImportTarget[]; style: SellStyle; entries: SellEntry[]; words: Words; base: string; actions: SellActions | null; live: boolean; ownerPrice: boolean; paths: { photos: string | null; sheet: string | null }; oldLinks: readonly { href: string; word: "old" | "old_prices" }[] }) {
   const t = makeT(words);
   const [entries, setEntries] = useState(first);
   const [work, setWork] = useState<Work | null>(null);

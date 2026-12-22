@@ -13,6 +13,14 @@ import httpx
 
 from app.rpc_base import RpcClient
 from app.tenancy.repository import RepositoryError
+from app.visits.errors import (
+    CustomerErasedError,
+    PastDateError,
+    ShopClosedError,
+    SlotFullError,
+    SlotInvalidError,
+    VisitStateError,
+)
 
 
 class SearchTooOften(RepositoryError):
@@ -25,6 +33,33 @@ class CallStateError(RepositoryError):
 
 class CorrectionInvalid(RepositoryError):
     """The database refused a correction (a note with a phone number or an e-mail address, or too long)."""
+
+
+class SandboxCallError(RepositoryError):
+    """SM516: a test call has no real caller to book a visit for."""
+
+
+class NoNumberError(RepositoryError):
+    """SM517: no number is kept for the call (none was, it was emptied, or it is older than 14 days)."""
+
+
+class DoNotCallError(RepositoryError):
+    """SM518: the caller asked not to be contacted."""
+
+
+class AlreadyBookedError(RepositoryError):
+    """SM519: the call already has its visit, at another time."""
+
+
+class VisitCancelledError(RepositoryError):
+    """SM520: the call's one visit was cancelled: it is booked again in Visits."""
+
+
+# "Book this visit" (migration 20261231998690): its own refusals, and those of visit_book it lets through
+BOOK_VISIT_ERRORS: dict[str, type[RepositoryError]] = {
+    "SM516": SandboxCallError, "SM517": NoNumberError, "SM518": DoNotCallError, "SM519": AlreadyBookedError, "SM520": VisitCancelledError,
+    "SM501": VisitStateError, "SM502": CustomerErasedError, "SM511": ShopClosedError, "SM512": SlotInvalidError, "SM513": SlotFullError, "SM514": PastDateError,
+}
 
 
 class CallsRepository(Protocol):
@@ -46,7 +81,7 @@ class CallsRepository(Protocol):
 
 class PostgrestCallsRepository:
     def __init__(self, rest_url: str, anon_key: str, *, client: httpx.Client | None = None) -> None:
-        self._rpc = RpcClient(rest_url, anon_key, {"SM961": CallStateError, "SM962": SearchTooOften, "23514": CorrectionInvalid}, client=client)
+        self._rpc = RpcClient(rest_url, anon_key, {"SM961": CallStateError, "SM962": SearchTooOften, "23514": CorrectionInvalid, **BOOK_VISIT_ERRORS}, client=client)
 
     def close(self) -> None:
         self._rpc.close()
@@ -67,6 +102,14 @@ class PostgrestCallsRepository:
     def call_back_numbers_for(self, token: str, tenant_id: uuid.UUID, call_ids: Sequence[uuid.UUID]) -> list[dict[str, Any]]:
         """The numbers kept for these calls (migration 20261231995200; Owner, Admin, Sales; at most 100 calls)."""
         return self._rpc.array(token, "call_back_numbers_for", {"p_tenant_id": str(tenant_id), "p_call_ids": [str(i) for i in call_ids[:100]]})
+
+    def call_visit_states(self, token: str, tenant_id: uuid.UUID, call_ids: Sequence[uuid.UUID]) -> list[dict[str, Any]]:
+        """Per call: its visit (if it has one) and whether a number is kept and marked do-not-call; never the number (migration 20261231998690; Owner, Admin, Sales; at most 100 calls)."""
+        return self._rpc.array(token, "call_visit_state_for", {"p_tenant_id": str(tenant_id), "p_call_ids": [str(i) for i in call_ids[:100]]})
+
+    def book_visit(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, day: str, slot_start: str, name: str | None, keys: dict[str, Any] | None, also: dict[str, Any] | None = None) -> dict[str, Any]:
+        """"Book this visit" (migration 20261231998690): {visit: {id, status, staff_id}, lead_id, contact_id, replayed, handled}. The number is read by the database, never sent from here; `keys` is its keyed scramble, `also` the previous key version's (matching only)."""
+        return self._rpc.object(token, "call_visit_book", {"p_tenant_id": str(tenant_id), "p_call_id": str(call_id), "p_date": day, "p_slot_start": slot_start, "p_name": name, "p_keys": keys, "p_also": also})
 
     def handled(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID) -> dict[str, Any]:
         """A hand-over call was dealt with (the caller was called back): it leaves Today (migration 20261231160000)."""

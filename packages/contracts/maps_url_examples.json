@@ -1,0 +1,203 @@
+{
+  "note": "The shop's Google Maps link (workspace.profiles.maps_url): links the API (app/workspace/maps_link.py), the database CHECK (migration 20261231998680) and the web must all accept or all refuse. Python and pgTAP tests read every entry; add a case here, never in one place only.",
+  "accepted": [
+    {
+      "why": "a short link from the share button",
+      "url": "https://maps.app.goo.gl/AbCdEf123XyZ"
+    },
+    {
+      "why": "a short link with Google's tracking",
+      "url": "https://maps.app.goo.gl/AbCdEf123XyZ?g_st=iw"
+    },
+    {
+      "why": "a desktop place link with !16s%2Fg%2F in its data",
+      "url": "https://www.google.com/maps/place/Example+Silks/@17.6868,83.2185,17z/data=!3m1!4b1!4m6!3m5!1s0x0:0x1!8m2!3d17.6868!4d83.2185!16s%2Fg%2F11abc123"
+    },
+    {
+      "why": "a place name with an encoded space and comma",
+      "url": "https://www.google.com/maps/place/Example%20Silks%2C+Exampletown/@17.68,83.21,17z"
+    },
+    {
+      "why": "a place called Urlam (url inside a word is fine)",
+      "url": "https://www.google.com/maps/place/Urlam+Example+Stores/@18.1,83.9,15z"
+    },
+    {
+      "why": "a search link",
+      "url": "https://maps.google.com/?q=Example+Silks,+Exampletown"
+    },
+    {
+      "why": "maps.google.com without a path",
+      "url": "https://maps.google.com"
+    },
+    {
+      "why": "google.com/maps at a point",
+      "url": "https://google.com/maps/@17.385,78.486,15z"
+    },
+    {
+      "why": "www.google.com/maps alone",
+      "url": "https://www.google.com/maps"
+    },
+    {
+      "why": "an old goo.gl/maps link",
+      "url": "https://goo.gl/maps/AbC123xyz"
+    },
+    {
+      "why": "a Knowledge panel link",
+      "url": "https://g.co/kgs/AbC123x"
+    },
+    {
+      "why": "a Telugu place name, raw",
+      "url": "https://www.google.com/maps/place/శ్రీ+సిల్క్స్/@17.68,83.21,17z"
+    },
+    {
+      "why": "a Telugu place name, percent-encoded",
+      "url": "https://www.google.com/maps/place/%E0%B0%B6%E0%B1%8D%E0%B0%B0%E0%B1%80%20%E0%B0%B8%E0%B0%BF%E0%B0%B2%E0%B1%8D%E0%B0%95%E0%B1%8D%E0%B0%B8%E0%B1%8D/@17.68,83.21,17z"
+    },
+    {
+      "why": "a Hindi place name, raw",
+      "url": "https://www.google.com/maps/place/उदाहरण+साड़ी/@26.9,75.8,15z"
+    },
+    {
+      "why": "a search with a plus sign and a pin",
+      "url": "https://www.google.com/maps/search/?api=1&query=17.6868%2C83.2185"
+    }
+  ],
+  "refused": [
+    {
+      "why": "Google's redirect on maps.google.com",
+      "url": "https://maps.google.com/url?q=https://example.com"
+    },
+    {
+      "why": "Google's redirect on google.com",
+      "url": "https://google.com/url?q=https://example.com"
+    },
+    {
+      "why": "Google's redirect on www.google.com",
+      "url": "https://www.google.com/url?q=https://example.com"
+    },
+    {
+      "why": "the redirect with an encoded letter",
+      "url": "https://maps.google.com/%75rl?q=https://example.com"
+    },
+    {
+      "why": "a port",
+      "url": "https://maps.google.com:443/?q=x"
+    },
+    {
+      "why": "http, not https",
+      "url": "http://maps.app.goo.gl/AbCdEf123XyZ"
+    },
+    {
+      "why": "user and password",
+      "url": "https://user:pw@maps.google.com/?q=x"
+    },
+    {
+      "why": "another host behind an @",
+      "url": "https://maps.google.com@example.com/x"
+    },
+    {
+      "why": "a /../ step",
+      "url": "https://www.google.com/maps/../url?q=x"
+    },
+    {
+      "why": "a /./ step",
+      "url": "https://www.google.com/maps/./place/x"
+    },
+    {
+      "why": "an encoded /../ step",
+      "url": "https://www.google.com/maps/%2e%2e/url?q=x"
+    },
+    {
+      "why": "an encoded slash and dots",
+      "url": "https://www.google.com/maps%2F..%2Furl?q=x"
+    },
+    {
+      "why": "double encoding",
+      "url": "https://maps.app.goo.gl/%252e%252e/x"
+    },
+    {
+      "why": "another site with /maps",
+      "url": "https://example.com/maps/place/x"
+    },
+    {
+      "why": "a look-alike host",
+      "url": "https://maps.google.com.example.com/x"
+    },
+    {
+      "why": "goo.gl outside /maps",
+      "url": "https://goo.gl/AbC123"
+    },
+    {
+      "why": "goo.gl with a path that only starts like /maps",
+      "url": "https://goo.gl/mapsfake"
+    },
+    {
+      "why": "google.com outside /maps",
+      "url": "https://www.google.com/search?q=shop"
+    },
+    {
+      "why": "g.co outside /kgs",
+      "url": "https://g.co/other"
+    },
+    {
+      "why": "javascript",
+      "url": "javascript:alert(1)"
+    },
+    {
+      "why": "no scheme",
+      "url": "maps.app.goo.gl/AbC"
+    },
+    {
+      "why": "a space",
+      "url": "https://maps.app.goo.gl/Ab C"
+    },
+    {
+      "why": "an angle bracket",
+      "url": "https://maps.app.goo.gl/<script>"
+    },
+    {
+      "why": "a zero-width space",
+      "url": "https://maps.app.goo.gl/Ab​C"
+    },
+    {
+      "why": "an encoded zero-width space (U+200B)",
+      "url": "https://maps.app.goo.gl/%E2%80%8BAbC"
+    },
+    {
+      "why": "an encoded zero-width space in lower-case hex",
+      "url": "https://maps.app.goo.gl/%e2%80%8bAbC"
+    },
+    {
+      "why": "an encoded right-to-left override (U+202E)",
+      "url": "https://www.google.com/maps/place/Example%E2%80%AESilks"
+    },
+    {
+      "why": "an encoded word joiner (U+2060)",
+      "url": "https://maps.app.goo.gl/Ab%E2%81%A0C"
+    },
+    {
+      "why": "an encoded byte-order mark (U+FEFF)",
+      "url": "https://maps.app.goo.gl/%EF%BB%BFAbC"
+    },
+    {
+      "why": "an encoded soft hyphen (U+00AD)",
+      "url": "https://maps.app.goo.gl/Ab%C2%ADC"
+    },
+    {
+      "why": "an encoded control character (a newline)",
+      "url": "https://maps.app.goo.gl/AbC%0A"
+    },
+    {
+      "why": "host must be sent in lowercase (the web lowercases it first)",
+      "url": "https://Maps.Google.com/?q=x"
+    },
+    {
+      "why": "501 characters",
+      "url": "https://maps.app.goo.gl/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "why": "empty",
+      "url": ""
+    }
+  ]
+}
