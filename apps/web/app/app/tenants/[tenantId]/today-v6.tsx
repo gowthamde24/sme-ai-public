@@ -1,5 +1,6 @@
 import { type ReactNode } from "react";
 
+import { KNOWS_WORDS, KnowsCard } from "@/components/v2/app/knows/KnowsList";
 import { JobsToday } from "@/components/v2/app/jobs/JobsToday";
 import { GetStartedCard } from "@/components/v2/app/today/v6/day-one/GetStartedCard";
 import { MorningSection } from "@/components/v2/app/today/v6/MorningSection";
@@ -16,6 +17,7 @@ import { readFestivals } from "@/lib/api/job-templates";
 import { SampleChip } from "@/components/v2/app/jobs/SampleChip";
 import { readJobsToday } from "@/lib/api/jobs";
 import { festivalHint } from "@/lib/jobs/festival";
+import { readKnows } from "@/lib/api/assistant-knows";
 import { readMorning, readMorningSteps } from "@/lib/api/morning-steps";
 import { readBalance } from "@/lib/balance/source";
 import { getProfile } from "@/lib/api/profile";
@@ -70,7 +72,7 @@ async function readCalls(token: string, tenantId: string): Promise<{ times: stri
 }
 
 /** What the dark band (or the day-one checklist) needs besides Today's own data: the words, the language, the business, the checklist or the chip, the demo button and the calls that are live now. */
-export type V6Band = Pick<V6In, "words" | "language" | "businessLang" | "shop" | "mockLive" | "demoCall" | "dayOne" | "chip" | "started" | "morning" | "liveCalls" | "answer">;
+export type V6Band = Pick<V6In, "words" | "language" | "businessLang" | "shop" | "mockLive" | "demoCall" | "dayOne" | "chip" | "started" | "knows" | "morning" | "liveCalls" | "answer">;
 /** What the sections under the band need: the approved job, this week's results and today's calls (for "Your day"). */
 export type V6Lower = Pick<V6In, "working" | "results" | "dayCalls" | "dayTransferred">;
 
@@ -110,6 +112,12 @@ export function startV6({ token, tenantId, userId = "", role, lang, shop, userNa
       .then(async (m) => (m && (m.credits !== null || m.headsUp.some((h) => h.kind === "credits_low")) && (await readBalance(token, tenantId).catch(() => null))?.exempt ? { ...m, credits: null, headsUp: m.headsUp.filter((h) => h.kind !== "credits_low") } : m))
       .then((m): ReactNode => (m ? <MorningSection morning={m} words={words} base={base} lang={lang} /> : null))
       .catch((e) => (e instanceof ApiAuthError ? Promise.reject(e) : null)),
+  );
+  // what the phone assistant knows and what is missing (Owner and Admin only: nobody else's page asks); not there, unreadable or slower than 1.5 s = no card, and Today never waits for it
+  const knowsNode = early<ReactNode>(
+    manages
+      ? Promise.race([readKnows(token, tenantId), new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500))]).then((k) => (k ? <KnowsCard knows={k} words={wordsFor(lang, KNOWS_WORDS)} lang={lang} base={base} hasCatalogue={modules.includes("catalogue")} /> : null))
+      : Promise.resolve(null),
   );
   const band = early(
     (async (): Promise<V6Band> => {
@@ -154,6 +162,7 @@ export function startV6({ token, tenantId, userId = "", role, lang, shop, userNa
         dayOne,
         chip: null,
         started,
+        knows: await knowsNode,
         morning: await morningNode,
         ...(todayOpen() ? { open: true } : {}),
       };
