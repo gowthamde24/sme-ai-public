@@ -77,7 +77,54 @@ def _clock(minute: int) -> str:
     return f"{minute // 60}:{minute % 60:02d}"
 
 
+_WEEK_KEYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")   # store_settings.weekly_hours, Monday first like DAYS
+
+
+def _minute_of(clock: Any) -> int | None:
+    """"09:00" -> 540; "24:00" -> 1440; anything else None."""
+    if not isinstance(clock, str) or len(clock) != 5 or clock[2] != ":" or not (clock[:2] + clock[3:]).isdigit():
+        return None
+    minute = int(clock[:2]) * 60 + int(clock[3:])
+    return minute if 0 <= minute <= 1440 else None
+
+
+def _weekly_hours(week: Any, now: datetime, holidays: tuple[str, ...]) -> list[str]:
+    """The shop's own opening hours (store_settings.weekly_hours, 22 Dec 2026): seven days, each null (closed) or {open, close}. Days with the same hours are said together; a day with no valid hours is closed."""
+    if not isinstance(week, dict):
+        return []
+    spans: list[tuple[int, int] | None] = []
+    for key in _WEEK_KEYS:
+        day = week.get(key)
+        start = _minute_of(day.get("open")) if isinstance(day, dict) else None
+        end = _minute_of(day.get("close")) if isinstance(day, dict) else None
+        spans.append((start, end) if start is not None and end is not None and start < end else None)
+    if not any(spans):
+        return []
+    groups: list[tuple[int, int, tuple[int, int]]] = []   # (first day index, last day index, span), consecutive days with the same hours
+    for i, span in enumerate(spans):
+        if span is None:
+            continue
+        if groups and groups[-1][1] == i - 1 and groups[-1][2] == span:
+            groups[-1] = (groups[-1][0], i, span)
+        else:
+            groups.append((i, i, span))
+    parts = []
+    for first, last, (start, end) in groups:
+        days = DAYS[first] if first == last else f"{DAYS[first]} and {DAYS[last]}" if last == first + 1 else f"{DAYS[first]} to {DAYS[last]}"
+        parts.append(f"{days}, {_clock(start)} to {_clock(end)}")
+    closed = [DAYS[i] for i, span in enumerate(spans) if span is None]
+    local = now.astimezone(IST)
+    minute = local.hour * 60 + local.minute
+    today = spans[local.isoweekday() - 1]
+    today_closed = local.date().isoformat() in holidays
+    is_open = today is not None and today[0] <= minute < today[1] and not today_closed
+    return [f"Business hours (India time): {'; '.join(parts)}" + (f"; closed on {', '.join(closed)}" if closed else "") + f". Right now it is {DAYS[local.isoweekday() - 1]} {_clock(minute)}, so the business is {'OPEN' if is_open else 'CLOSED'}"
+            + (" (today is a holiday)" if today_closed else "") + "; if it is closed, say the team will answer when it opens."]
+
+
 def _hours(raw: Any, now: datetime, holidays: tuple[str, ...] = ()) -> list[str]:
+    if isinstance(raw, dict) and "weekly" in raw:   # the shop's own hours (migration 20261231998650) win over the outgoing calling hours
+        return _weekly_hours(raw.get("weekly"), now, holidays)
     if not isinstance(raw, dict) or not raw.get("days"):
         return []
     days = sorted({int(d) for d in raw["days"] if 1 <= int(d) <= 7})
