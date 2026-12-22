@@ -68,3 +68,10 @@ def test_the_measure_is_the_calls_own_amounts_taken_out_and_blank_lines_ignored(
     fit = _service(repo).get("tok", T).call_fit
     lines = [" ".join(x.split()) for x in fact_pack.strip_amounts("Rs 500 to Rs 1,00,000\n\n\nOpen 9 to 7").splitlines() if x.strip()]
     assert fit is not None and fit.notes_tokens == sum(fact_pack.tokens(x) for x in lines) and fit.room_tokens == fact_pack.MAX_TOKENS - fact_pack.build({}).tokens
+
+
+def test_a_pack_the_builder_cannot_read_hides_the_line_and_never_breaks_the_page() -> None:
+    repo = _Repo({"hours": {"days": "not a list"}, "prices": [{"paise": "x"}], "faqs": "nope"})
+    repo.save("tok", T, "We sell silk sarees.", 0, "added")
+    out = _service(repo).get("tok", T)
+    assert out.notes == "We sell silk sarees."   # the page still answers

@@ -136,10 +136,14 @@ class ContextService:
             return None
         if not isinstance(raw, dict):
             return None
-        others = fact_pack.build({**raw, "notes": ""}).tokens
+        try:   # (review: a pack the builder cannot read must not break the notes page; it only hides the line)
+            others = fact_pack.build({**raw, "notes": ""}).tokens
+            lines = [" ".join(line.split()) for line in fact_pack.strip_amounts(notes).splitlines() if line.strip()]
+            needed = sum(fact_pack.tokens(line) for line in lines)
+        except Exception as exc:  # noqa: BLE001 - only the class is logged
+            logger.info("notes call fit not built: %s", exc.__class__.__name__)
+            return None
         room = max(0, fact_pack.MAX_TOKENS - others)
-        lines = [" ".join(line.split()) for line in fact_pack.strip_amounts(notes).splitlines() if line.strip()]
-        needed = sum(fact_pack.tokens(line) for line in lines)
         return CallFitOut(fits=needed <= room, notes_tokens=needed, room_tokens=room)
 
     def get(self, token: str, tenant_id: uuid.UUID) -> ContextOut:
