@@ -620,7 +620,7 @@ export default function SellWork({ style, work, words, base, actions, live, owne
     onClose();
   }
 
-  const title = view.v === "say" ? t("jobs.sell.say.title") : view.v === "understood" ? t("jobs.sell.u.title") : view.v === "form" ? t(`jobs.sell.style.${style}.${view.id && view.prior ? "edit" : "add"}`) : view.v === "done" ? t("jobs.sell.done") : view.v === "pick" ? t(`jobs.sell.${view.from}.title`) : view.v === "import" ? t("jobs.sell.imp.title") : t("jobs.sell.fill.title");
+  const title = view.v === "say" ? t("jobs.sell.say.title") : view.v === "understood" ? t("jobs.sell.u.title") : view.v === "form" ? t(`jobs.sell.style.${style}.${view.id && view.prior ? "edit" : "add"}`) : view.v === "done" ? t("jobs.sell.done") : view.v === "pick" ? t(view.from === "photos" && style !== "products" ? "jobs.sell.photos.list.title" : `jobs.sell.${view.from}.title`) : view.v === "import" ? t("jobs.sell.imp.title") : t("jobs.sell.fill.title");
 
   return (
     <div data-part="sell-work" className="fixed inset-0 z-[85] flex items-end justify-center md:items-stretch md:justify-end">

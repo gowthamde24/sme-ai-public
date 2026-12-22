@@ -4,7 +4,7 @@ Your assistant answers customers from this list. Add to it in whichever way is e
 {label="Fill it your way"}
 ## Fill it your way
 [button type=button: Say it“Steel rod 12 mm, minimum 50 pieces, 118 rupees.” Talk like you would to a helper.]
-[button type=button: Take photosPhotograph your price list or bill book. I read the names and prices.]
+[button type=button: Photograph a price listPhotograph your price list or bill book. I read the names and prices.]
 [button type=button: Import a sheetExcel, CSV or Google Sheet. I match the columns for you.]
 {label="Price lists3"}
 ## Price lists 3

@@ -10,6 +10,7 @@ import { rupeesToPaise } from "@/lib/money";
 import type { FormField } from "@/lib/packs/form-fields";
 
 import { FreshPhotos } from "../catalogue/FreshPhotos";
+import { PhotoDrop } from "../catalogue/PhotoDrop";
 import { PhotoTray, type TraySlot } from "../catalogue/PhotoTray";
 import { moveItem } from "../catalogue/catalogue-logic";
 import type { Uploader } from "../catalogue/catalogue-types";
@@ -290,7 +291,7 @@ export function ProductEditor(p: { base: string; itemId: string; item: MaterialI
             </>
           )}
         </div>
-        <section aria-labelledby="mat-photos" className="flex flex-col gap-3">
+        <PhotoDrop labelledBy="mat-photos" disabled={busy} onFiles={(files) => void addFiles(files)}>
           <div>
             <h2 id="mat-photos" className="font-display text-xl font-bold">{say(words, "catalogue.form.photos")}</h2>
             <p className={help}>{say(words, "mat.photos.help")}</p>
@@ -303,7 +304,7 @@ export function ProductEditor(p: { base: string; itemId: string; item: MaterialI
           </div>
           {picked.length ? (<ul className={`${errorLine} list-none`} role="alert">{picked.map((t) => (<li key={t}>{t}</li>))}</ul>) : null}
           {slots.length > 0 ? <PhotoTray slots={trayRows} words={words} name={name.trim() || say(words, "mat.products.add")} disabled={busy} onMove={(from, to) => setSlots((cur) => moveItem(cur, from, to))} onRemove={removeAt} onRetry={() => void save()} /> : null}
-        </section>
+        </PhotoDrop>
         <div className="rounded-xl border border-line p-4">
           <label className="flex min-h-11 items-center gap-3 text-base font-semibold">
             <input type="checkbox" className="size-6 shrink-0 accent-brand-text" checked={showActive} disabled={busy || liveCount === 0} onChange={(e) => setActive(e.target.checked)} aria-describedby="mat-active-help" />
