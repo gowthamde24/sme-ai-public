@@ -110,7 +110,7 @@ export function BusinessSimple({ variant, words, action, name, town, languages, 
         ))}
         {kind0 ? <TypeCombobox groups={kind0.groups} words={kind0.typeWords} otherId={kind0.otherId} initial={kind0.type} otherInitial={kind0.typeLabel} /> : null}
         {page && owner !== null ? <TextField label={t("settings.biz.phone")} hint={t("settings.biz.phone.help")} name="phone" value={v.phone} onChange={(x) => set({ phone: x })} inputMode="tel" disabled={pending} /> : null}
-        {children}
+        {dirty ? null : children /* unsaved changes here: the rows with their own Edit link to another screen (opening hours, GST, logo) wait, so leaving cannot lose them (22 Dec 2026) */}
         {state && !state.ok ? (
           <p role="alert" className={errorLine}>
             {t(`settings.biz.err.${state.error}`)}
@@ -159,7 +159,7 @@ export function BusinessSimple({ variant, words, action, name, town, languages, 
           {kind ? <TypeCombobox groups={kind.groups} words={kind.typeWords} otherId={kind.otherId} initial={kind.type} otherInitial={kind.typeLabel} /> : null}
           {kind ? <p className="m-0 text-sm text-muted">{t("settings.biz.type.note")}</p> : null}
           {ownerMore ? <Sentence line="phone" template={t("jobs.set.biz.line.phone")} parts={{ phone: (aria) => <PillText aria={aria} name="phone" value={v.phone} onChange={(x) => set({ phone: x })} placeholder={t("jobs.set.biz.ph.phone")} inputMode="tel" maxLength={20} autoComplete="tel" disabled={pending} /> }} /> : null}
-          {children}
+          {dirty ? null : children /* unsaved changes here: the rows with their own Edit link to another screen (opening hours, GST, logo) wait, so leaving cannot lose them (22 Dec 2026) */}
         </MoreChoices>
       ) : null}
       {state && !state.ok ? (
