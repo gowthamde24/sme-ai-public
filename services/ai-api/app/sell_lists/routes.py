@@ -35,7 +35,7 @@ OwnerAdminStrong = Annotated[TenantContext, Depends(require_tenant_role(Role.OWN
 Kind = Literal["products", "digital", "services", "bookings", "courses", "subscriptions", "rentals", "food", "events", "other"]
 ColumnType = Literal["text", "number", "rupees", "yes_no", "choice", "photo", "link", "date", "datetime", "duration"]
 Role_ = Literal["price", "availability", "quantity", "how_to_buy", "description", "category"]
-Period = Literal["one_time", "per_month", "per_year", "per_hour", "per_day", "per_unit", "from"]
+Period = Literal["one_time", "per_month", "per_year", "per_hour", "per_day", "per_unit", "from", "up_to"]   # up_to (22 Dec 2026, migration 998670): the top of a "from ... up to ..." price range
 
 WORDS = {
     "list_limit": ("You have the most lists your plan allows.", 409),

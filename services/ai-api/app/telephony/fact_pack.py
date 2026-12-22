@@ -61,6 +61,20 @@ def rupees(paise: int) -> str:
     return f"Rs {whole:,}" + (f".{frac:02d}" if frac else "")
 
 
+def rupees_in(paise: int) -> str:
+    """Rupees with Indian grouping, as a shop writes them: 100000 rupees -> "Rs 1,00,000"; 1250 -> "Rs 1,250"."""
+    whole, frac = divmod(int(paise), 100)
+    digits = str(whole)
+    if len(digits) > 3:
+        head, tail = digits[:-3], digits[-3:]
+        groups: list[str] = []
+        while len(head) > 2:
+            groups.insert(0, head[-2:])
+            head = head[:-2]
+        digits = ",".join([head, *groups, tail]) if head else ",".join([*groups, tail])
+    return f"Rs {digits}" + (f".{frac:02d}" if frac else "")
+
+
 @dataclass(frozen=True)
 class FactPack:
     facts: tuple[dict[str, str], ...]     # {"kind": ..., "text": ...} for app.knowledge.prompt.facts_block
@@ -143,12 +157,22 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None) -> FactPac
         else:
             line = f"{name}: {rupees(paise)} per {unit}" + (f", minimum order {moq}" if moq > 1 else "") + (f", plus {gst:g}% GST" if gst else "")
         price_lines.append((line, paise))
+    range_lines: list[tuple[str, tuple[int, ...]]] = []
+    for row in raw.get("price_ranges") or []:   # a "from ... up to ..." pair of one list row (migration 20261231998670): ONE line, both amounts allowed, never "the usual price"
+        try:
+            low, high = int(row["from_paise"]), int(row["up_to_paise"])
+            name = " ".join(str(row["name"]).split())[:80]
+        except (KeyError, TypeError, ValueError):
+            continue
+        if not name or low <= 0 or high < low:
+            continue
+        range_lines.append((f"{name}: from {rupees_in(low)} up to {rupees_in(high)} (a price range: say both amounts; it depends on the piece, so never name one of them as the price)", (low, high)))
     used = 0
-    for line, paise in price_lines:
+    for line, amounts in [*range_lines, *((ln, (p,)) for ln, p in price_lines)]:
         if used + tokens(line) > BUDGET["prices"]:
             break
         facts.append({"kind": "price", "text": line})
-        allowed.add(paise)
+        allowed.update(amounts)
         used += tokens(line)
     cat: list[str] = []
     for row in raw.get("catalogue") or []:
