@@ -99428,28 +99428,6 @@
    "kn": "reviewed"
   }
  },
- "tv6.wk.undo": {
-  "en": "Undo last step",
-  "te": "చివరి స్టెప్ వెనక్కి తీసుకోండి",
-  "hi": "आख़िरी स्टेप वापस लें",
-  "kn": "ಕೊನೆಯ ಹಂತ ಹಿಂತೆಗೆಯಿರಿ",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "tv6.wk.undo_mock": {
-  "en": "Preview: undoing a step comes with the step log. The last step stays for now.",
-  "te": "ప్రివ్యూ: స్టెప్ వెనక్కి తీసుకోవడం స్టెప్ లాగ్‌తో వస్తుంది. ప్రస్తుతానికి చివరి స్టెప్ అలాగే ఉంటుంది.",
-  "hi": "प्रिव्यू: स्टेप वापस लेना स्टेप लॉग के साथ आएगा। अभी आख़िरी स्टेप वैसा ही रहेगा।",
-  "kn": "ಪ್ರಿವ್ಯೂ: ಹಂತ ಹಿಂತೆಗೆಯುವುದು ಹಂತದ ಲಾಗ್‌ನೊಂದಿಗೆ ಬರುತ್ತದೆ. ಸದ್ಯಕ್ಕೆ ಕೊನೆಯ ಹಂತ ಹಾಗೇ ಇರುತ್ತದೆ.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
  "tv6.wk.none": {
   "en": "Nothing is running. Tell your assistant what to do above, and it shows here once you approve.",
   "te": "ఇప్పుడు ఏ పనీ నడవడం లేదు. ఏం చేయాలో పైన అసిస్టెంట్‌కి చెప్పండి, మీరు OK చేశాక ఇక్కడ కనిపిస్తుంది.",

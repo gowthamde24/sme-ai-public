@@ -49,10 +49,10 @@ describe("'Your assistant is working on' (the final design)", () => {
     expect(screen.getByRole("button", { name: "Pause" })).toBeDisabled();
   });
 
-  it("Undo last step is a preview on staging and says so", () => {
+  it("offers no undo: a message sent or a call made cannot be taken back, and the button did nothing (22 Dec 2026)", () => {
     render(<WorkingOn working={WORKING} words={WORDS} />);
-    fireEvent.click(screen.getByRole("button", { name: "Undo last step" }));
-    expect(screen.getByRole("status")).toHaveTextContent("Preview: undoing a step comes with the step log");
+    expect(screen.queryByRole("button", { name: /undo/i })).toBeNull();
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Pause"]);
   });
 
   it("with no job running says so, with the next step", () => {
