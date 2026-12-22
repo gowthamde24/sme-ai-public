@@ -116,7 +116,7 @@ export function startV6({ token, tenantId, userId = "", role, lang, shop, userNa
   // what the phone assistant knows and what is missing (Owner and Admin only: nobody else's page asks); not there, unreadable or slower than 1.5 s = no card, and Today never waits for it
   const knowsNode = early<ReactNode>(
     manages
-      ? Promise.race([readKnows(token, tenantId), new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500))]).then((k) => (k ? <KnowsCard knows={k} words={wordsFor(lang, KNOWS_WORDS)} lang={lang} base={base} hasCatalogue={modules.includes("catalogue")} /> : null))
+      ? Promise.race([readKnows(token, tenantId), new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500))]).then((k) => (k ? <KnowsCard knows={k} words={wordsFor(lang, KNOWS_WORDS)} lang={lang} base={base} owner={role === "owner"} hasCatalogue={modules.includes("catalogue")} /> : null))
       : Promise.resolve(null),
   );
   const band = early(

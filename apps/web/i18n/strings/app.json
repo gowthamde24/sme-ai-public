@@ -130641,6 +130641,17 @@
    "kn": "draft"
   }
  },
+ "knows.ask_owner": {
+  "en": "Ask the owner",
+  "te": "ఓనర్‌ని అడగండి",
+  "hi": "ओनर से कहिए",
+  "kn": "ಓನರ್‌ಗೆ ಹೇಳಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "knows.unavailable": {
   "en": "We can't check now what your assistant knows. Please look again in a little while.",
   "te": "మీ అసిస్టెంట్‌కి ఏం తెలుసో ఇప్పుడు చూడలేకపోతున్నాం. కాసేపాగి మళ్ళీ చూడండి.",

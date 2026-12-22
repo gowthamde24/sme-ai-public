@@ -98,7 +98,7 @@ describe("the links and the words", () => {
     const script = { te: /[ఀ-౿]/, hi: /[ऀ-ॿ]/, kn: /[ಀ-೿]/ } as const;
     const holes = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort();
     const entries = Object.entries(app as unknown as Record<string, Record<"en" | "te" | "hi" | "kn", string> & { status: Record<string, string> }>).filter(([k]) => k.startsWith("knows."));
-    expect(entries).toHaveLength(22);
+    expect(entries).toHaveLength(23);
     for (const [k, e] of entries)
       for (const l of ["te", "hi", "kn"] as const) {
         expect(e[l], `${l}:${k}`).toMatch(script[l]);
@@ -106,5 +106,23 @@ describe("the links and the words", () => {
         expect(["draft", "reviewed"], `${l}:${k}`).toContain(e.status[l]);
         if (l === "kn") expect(e.kn.replace(/\{\w+\}/g, ""), k).not.toMatch(/[A-Za-z]/);
       }
+  });
+});
+
+describe("an Admin sees what only the Owner can change, without a button", () => {
+  it("address, never-promise and call-back say 'Ask the owner' for an Admin; the other missing items keep their button; the Owner gets every button", () => {
+    const all = ["name_town", "address_map", "hours", "never_promise", "call_back"] as const;
+    render(<KnowsList {...props(knows([...all]))} owner={false} />);
+    for (const key of ["address_map", "never_promise", "call_back"] as const) {
+      const li = document.querySelector(`[data-item="${key}"]`) as HTMLElement;
+      expect(within(li).queryByRole("link")).toBeNull();
+      expect(li).toHaveTextContent("Ask the owner");
+    }
+    for (const key of ["name_town", "hours"] as const) expect(within(document.querySelector(`[data-item="${key}"]`) as HTMLElement).getByRole("link")).toBeInTheDocument();
+  });
+  it("the Owner (the default) gets a button on every missing item", () => {
+    render(<KnowsList {...props(knows(["address_map", "call_back"]))} />);
+    expect(screen.getAllByRole("link").length).toBeGreaterThanOrEqual(2);
+    expect(screen.queryByText("Ask the owner")).toBeNull();
   });
 });
