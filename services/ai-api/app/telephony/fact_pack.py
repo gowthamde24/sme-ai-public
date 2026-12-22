@@ -13,12 +13,13 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
 IST = ZoneInfo("Asia/Kolkata")
 MAX_TOKENS = 1500           # the whole pack (measured 28 Nov with count_tokens: Telugu about 1.1 characters a token, English about 2.6)
+ADDRESS_CHARS = 200        # the address fact's fixed size: it comes before the notes and is counted, so the notes never cut it
 BUDGET = {"prices": 500, "catalogue": 350, "items": 250, "faq": 350}   # tokens per section; the notes get what is left
 DAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 STOCK = {"in_stock": "in stock", "few_left": "only a few left", "made_to_order": "made to order"}
@@ -61,6 +62,23 @@ def rupees(paise: int) -> str:
     return f"Rs {whole:,}" + (f".{frac:02d}" if frac else "")
 
 
+RANGE_NOTE = "Price ranges (each depends on the piece: say both amounts, never name one of them as the price; say each amount as digits with Rs, e.g. Rs 500 and Rs 1,00,000, in the caller's language):"
+
+
+def rupees_in(paise: int) -> str:
+    """Rupees with Indian grouping, as a shop writes them: 100000 rupees -> "Rs 1,00,000"; 1250 -> "Rs 1,250"."""
+    whole, frac = divmod(int(paise), 100)
+    digits = str(whole)
+    if len(digits) > 3:
+        head, tail = digits[:-3], digits[-3:]
+        groups: list[str] = []
+        while len(head) > 2:
+            groups.insert(0, head[-2:])
+            head = head[:-2]
+        digits = ",".join([head, *groups, tail]) if head else ",".join([*groups, tail])
+    return f"Rs {digits}" + (f".{frac:02d}" if frac else "")
+
+
 @dataclass(frozen=True)
 class FactPack:
     facts: tuple[dict[str, str], ...]     # {"kind": ..., "text": ...} for app.knowledge.prompt.facts_block
@@ -77,7 +95,54 @@ def _clock(minute: int) -> str:
     return f"{minute // 60}:{minute % 60:02d}"
 
 
+_WEEK_KEYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")   # store_settings.weekly_hours, Monday first like DAYS
+
+
+def _minute_of(clock: Any) -> int | None:
+    """"09:00" -> 540; "24:00" -> 1440; anything else None."""
+    if not isinstance(clock, str) or len(clock) != 5 or clock[2] != ":" or not (clock[:2] + clock[3:]).isdigit():
+        return None
+    minute = int(clock[:2]) * 60 + int(clock[3:])
+    return minute if 0 <= minute <= 1440 else None
+
+
+def _weekly_hours(week: Any, now: datetime, holidays: tuple[str, ...]) -> list[str]:
+    """The shop's own opening hours (store_settings.weekly_hours, 22 Dec 2026): seven days, each null (closed) or {open, close}. Days with the same hours are said together; a day with no valid hours is closed."""
+    if not isinstance(week, dict):
+        return []
+    spans: list[tuple[int, int] | None] = []
+    for key in _WEEK_KEYS:
+        day = week.get(key)
+        start = _minute_of(day.get("open")) if isinstance(day, dict) else None
+        end = _minute_of(day.get("close")) if isinstance(day, dict) else None
+        spans.append((start, end) if start is not None and end is not None and start < end else None)
+    if not any(spans):
+        return []
+    groups: list[tuple[int, int, tuple[int, int]]] = []   # (first day index, last day index, span), consecutive days with the same hours
+    for i, span in enumerate(spans):
+        if span is None:
+            continue
+        if groups and groups[-1][1] == i - 1 and groups[-1][2] == span:
+            groups[-1] = (groups[-1][0], i, span)
+        else:
+            groups.append((i, i, span))
+    parts = []
+    for first, last, (start, end) in groups:
+        days = DAYS[first] if first == last else f"{DAYS[first]} and {DAYS[last]}" if last == first + 1 else f"{DAYS[first]} to {DAYS[last]}"
+        parts.append(f"{days}, {_clock(start)} to {_clock(end)}")
+    closed = [DAYS[i] for i, span in enumerate(spans) if span is None]
+    local = now.astimezone(IST)
+    minute = local.hour * 60 + local.minute
+    today = spans[local.isoweekday() - 1]
+    today_closed = local.date().isoformat() in holidays
+    is_open = today is not None and today[0] <= minute < today[1] and not today_closed
+    return [f"Business hours (India time): {'; '.join(parts)}" + (f"; closed on {', '.join(closed)}" if closed else "") + f". Right now it is {DAYS[local.isoweekday() - 1]} {_clock(minute)}, so the business is {'OPEN' if is_open else 'CLOSED'}"
+            + (" (today is a holiday)" if today_closed else "") + "; if it is closed, say the team will answer when it opens."]
+
+
 def _hours(raw: Any, now: datetime, holidays: tuple[str, ...] = ()) -> list[str]:
+    if isinstance(raw, dict) and "weekly" in raw:   # the shop's own hours (migration 20261231998650) win over the outgoing calling hours
+        return _weekly_hours(raw.get("weekly"), now, holidays)
     if not isinstance(raw, dict) or not raw.get("days"):
         return []
     days = sorted({int(d) for d in raw["days"] if 1 <= int(d) <= 7})
@@ -88,6 +153,23 @@ def _hours(raw: Any, now: datetime, holidays: tuple[str, ...] = ()) -> list[str]
     today_closed = local.date().isoformat() in holidays
     is_open = local.isoweekday() in days and start <= minute < end and not today_closed
     return [f"Business hours (India time): {span}, {_clock(start)} to {_clock(end)}. Right now it is {DAYS[local.isoweekday() - 1]} {_clock(minute)}, so the business is {'OPEN' if is_open else 'CLOSED'}" + (" (today is a holiday)" if today_closed else "") + "; if it is closed, say the team will answer when it opens."]
+
+
+def address_fact(place: Any) -> str | None:
+    """The shop's street address as a fact a call may say, with the words to search on Google Maps ("<name>, <town>"). Never a link: the pack never holds one, and anything that looks like one is dropped."""
+    if not isinstance(place, dict):
+        return None
+
+    def part(key: str, limit: int) -> str:
+        value = " ".join(strip_amounts(str(place.get(key) or "")).split())[:limit].strip(" ,")
+        return "" if re.search(r"https?:|www\.|://|\.(com|in|gl|co)\b", value, re.IGNORECASE) else value
+
+    line, area, town, name = part("address_line", 160), part("area", 80), part("town", 80), part("name", 120)
+    shown = ", ".join(dict.fromkeys(x for x in (line, area, town) if x))[:ADDRESS_CHARS]
+    if not shown:
+        return None
+    search = f"say to search '{name}, {town}' on Google Maps" if name and town else "say to search the shop's name and town on Google Maps"
+    return f"Shop address: {shown}. If asked how to find the shop, give this address and {search}; never read out a link."
 
 
 def _take(lines: list[str], budget: int) -> list[str]:
@@ -109,9 +191,18 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None) -> FactPac
     facts: list[dict[str, str]] = []
     allowed: set[int] = set()
     holidays = tuple(str(h)[:10] for h in (raw.get("holidays") or []) if isinstance(h, str))
+    hours_raw = raw.get("hours")
+    shop_hours: dict[str, Any] = hours_raw if isinstance(hours_raw, dict) else {}
+    if "weekly" in shop_hours:   # the days the shop closed on its own hours form (store_settings.closed_dates, migration 20261231998650) join the holidays: today and the next 60 days, as the holiday list is
+        today = now.astimezone(IST).date()
+        closed = [str(d)[:10] for d in (shop_hours.get("closed_dates") or []) if isinstance(d, str)]
+        holidays = tuple(sorted(set(holidays) | {d for d in closed if today.isoformat() <= d <= (today + timedelta(days=60)).isoformat()}))
     kind_of_business = " ".join(strip_amounts(str(raw.get("business_type") or "")).split())[:60]   # what the business says it is when it chose Other (its own words)
     if kind_of_business:
         facts.append({"kind": "business", "text": f"What kind of business this is: {kind_of_business}."})
+    address = address_fact(raw.get("place"))   # the shop's address and the name to search on Google Maps (migration 20261231998680); never a link, and never cut by the notes
+    if address:
+        facts.append({"kind": "address", "text": address})
     for text in _hours(raw.get("hours"), now, holidays):
         facts.append({"kind": "hours", "text": text})
     if holidays:
@@ -143,7 +234,39 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None) -> FactPac
         else:
             line = f"{name}: {rupees(paise)} per {unit}" + (f", minimum order {moq}" if moq > 1 else "") + (f", plus {gst:g}% GST" if gst else "")
         price_lines.append((line, paise))
+    range_lines: list[tuple[str, tuple[int, ...]]] = []
+    for row in raw.get("price_ranges") or []:   # a "from ... up to ..." pair of one list row (migration 20261231998670): ONE line, both amounts allowed, never "the usual price"
+        try:
+            low = int(row["from_paise"])
+            high = None if row.get("up_to_paise") is None else int(row["up_to_paise"])   # None: a "from" with no top (a row with no up-to value in a list that has the up-to column)
+            name = " ".join(str(row["name"]).split())[:80]
+        except (KeyError, TypeError, ValueError):
+            continue
+        if not name or low <= 0 or (high is not None and high < low):
+            continue
+        if high is None:
+            range_lines.append((f"{name}: from {rupees_in(low)}", (low,)))
+        else:
+            range_lines.append((f"{name}: from {rupees_in(low)} up to {rupees_in(high)}", (low, high)))
+    # the price section (review of 22 Dec 2026): exact prices keep room (half the section when there are ranges, all of it otherwise) so a range-heavy list never pushes out an exact price the guard needs; the range
+    # instruction is said ONCE, before the ranges
     used = 0
+    range_room = BUDGET["prices"] // 2 if price_lines else BUDGET["prices"]
+    if range_lines:
+        head = RANGE_NOTE
+        taken = [(ln, a) for ln, a in range_lines]
+        kept: list[tuple[str, tuple[int, ...]]] = []
+        for line, amounts in taken:
+            if used + tokens(head) + tokens(line) > range_room:
+                break
+            kept.append((line, amounts))
+            used += tokens(line)
+        if kept:
+            facts.append({"kind": "price", "text": head})
+            used += tokens(head)
+            for line, amounts in kept:
+                facts.append({"kind": "price", "text": line})
+                allowed.update(amounts)
     for line, paise in price_lines:
         if used + tokens(line) > BUDGET["prices"]:
             break
@@ -264,6 +387,48 @@ def asks_price(text: str) -> bool:
     return bool(_PRICE_ASK.search(text))
 
 
+# "Rs 1 lakh", "₹1.5 లక్ష", "5 lakh rupees", "2 crore": digits with a lakh/crore word were read as the digits alone (Rs 1) plus a lone "lakh" word (1 lakh), so a listed Rs 1,00,000 was blocked and "5 lakh" read as 1 lakh
+# (review of 22 Dec 2026). Such an amount is written out as full digits first, but ONLY when nothing number-like follows the scale word ("1 lakh fifty thousand" is one amount the readers cannot be sure of). Anything
+# with a scale word the readers cannot read with certainty (crore words, Hindi or Kannada lakh, a "half", digits + scale + more number words) is UNKNOWN, so the guard blocks it: blocking is safe, a wrong price is not.
+_SCALE_WORDS = r"lakhs?|lacs?|లక్షల\w*|లక్ష\w*|लाख\w*|ಲಕ್ಷ\w*|crores?|కోట్ల\w*|కోటి\w*|करोड़\w*|ಕೋಟಿ\w*"
+_SCALE = re.compile(r"(\d+(?:\.\d{1,2})?)\s*(" + _SCALE_WORDS + r")", re.IGNORECASE)
+_HI_KN_NUMBER_WORDS = ("एक", "दो", "तीन", "चार", "पांच", "पाँच", "छह", "छः", "सात", "आठ", "नौ", "दस", "बीस", "तीस", "चालीस", "पचास", "साठ", "सत्तर", "अस्सी", "नब्बे", "सौ", "हज़ार", "हजार", "लाख",
+                        "ಒಂದು", "ಎರಡು", "ಮೂರು", "ನಾಲ್ಕು", "ಐದು", "ಆರು", "ಏಳು", "ಎಂಟು", "ಒಂಬತ್ತು", "ಹತ್ತು", "ಇಪ್ಪತ್ತು", "ಮೂವತ್ತು", "ನಲವತ್ತು", "ಐವತ್ತು", "ಅರವತ್ತು", "ಎಪ್ಪತ್ತು", "ಎಂಬತ್ತು", "ತೊಂಬತ್ತು", "ನೂರು", "ಸಾವಿರ", "ಲಕ್ಷ")
+_NUMBERISH_AFTER = re.compile(r"^[\s,]*(?:and\s+|మరియు\s+|और\s+|ಮತ್ತು\s+)?(?:\d|" + "|".join(re.escape(w) for w in sorted({*_TE_UNITS, *_EN_UNITS, *_TE_HUNDRED, *_TE_THOUSAND, *_TE_LAKH, *_HI_KN_NUMBER_WORDS, "hundred", "thousand"} - {"a"}, key=len, reverse=True))
+                              + r"|half|అర|ఒకటిన్నర|डेढ़|ढाई|आधा|ಅರ್ಧ)", re.IGNORECASE)
+_UNSURE = re.compile(r"crore|కోట|करोड़|ಕೋಟಿ|लाख|ಲಕ್ಷ|\bhalf\b|న్నర|అర\s*లక్ష|डेढ़|ढाई|ಅರ್ಧ", re.IGNORECASE)
+
+
+# Hindi and Kannada number words 1 to 10 before lakh ("एक लाख रुपये", "ಒಂದು ಲಕ್ಷ ರೂಪಾಯಿ"): written out as digits first, then read like "1 lakh" (only when nothing number-like follows, as for digits)
+_HI_KN_UNITS = {"एक": 1, "दो": 2, "तीन": 3, "चार": 4, "पांच": 5, "पाँच": 5, "छह": 6, "छः": 6, "सात": 7, "आठ": 8, "नौ": 9, "दस": 10,
+                "ಒಂದು": 1, "ಎರಡು": 2, "ಮೂರು": 3, "ನಾಲ್ಕು": 4, "ಐದು": 5, "ಆರು": 6, "ಏಳು": 7, "ಎಂಟು": 8, "ಒಂಬತ್ತು": 9, "ಹತ್ತು": 10}
+_HI_KN_LAKH = re.compile(r"(?<![\w\u0900-\u0dff])(" + "|".join(sorted(_HI_KN_UNITS, key=len, reverse=True)) + r")\s+(लाख|ಲಕ್ಷ)(?![\u0900-\u0dff])")
+_BARE_LAKH = re.compile(r"(?<![\w\u0900-\u0dff\d]\s)(?<![\d\u0900-\u0dff])(लाख|ಲಕ್ಷ)(?=\s*(?:रुपय\w*|रु\b|ರೂಪಾಯಿ\w*))")
+
+
+def _with_scales_written_out(text: str) -> tuple[str, bool]:
+    """(the text with sure "<digits> lakh/crore" amounts written out, whether an amount stays unsure)."""
+    unsure = False
+    text = _HI_KN_LAKH.sub(lambda m: f"{_HI_KN_UNITS[m.group(1)]} {m.group(2)}", text)
+    text = _BARE_LAKH.sub(lambda m: f"1 {m.group(1)}", text)
+
+    def full(m: re.Match[str]) -> str:
+        nonlocal unsure
+        if _NUMBERISH_AFTER.match(text[m.end():]):   # "1 lakh fifty thousand", "2 lakh and 5": not sure
+            unsure = True
+            return m.group(0)
+        word = m.group(2).casefold()
+        factor = 10_000_000 if word.startswith(("crore", "కోట", "करोड़", "ಕೋಟಿ")) else 100_000
+        whole, _, frac = m.group(1).partition(".")
+        rupees = int(whole) * factor + (int((frac + "00")[:2]) * factor) // 100
+        return f"{rupees} rupees" if not re.search(r"(?:₹|\brs\.?|\binr\b|రూ\.?|रु\.?|ರೂ\.?)\s*$", text[: m.start()], re.IGNORECASE) else str(rupees)
+
+    out = _SCALE.sub(full, text)
+    return out, unsure or bool(_UNSURE.search(out))   # a scale word left that only the Telugu/English word reader may read (crore, Hindi/Kannada lakh, a half): unsure
+
+
 def all_amounts_paise(text: str, *, price_context: bool = False) -> list[int]:
-    """Digits and words together: what the guard checks against the price list."""
-    return amounts_paise(text) + word_amounts_paise(text, price_context=price_context)
+    """Digits and words together: what the guard checks against the price list. An amount the readers cannot be sure of is UNKNOWN (never a listed amount, so it is blocked)."""
+    text, unsure = _with_scales_written_out(text)
+    found = amounts_paise(text) + word_amounts_paise(text, price_context=price_context)
+    return [*found, UNKNOWN] if unsure else found

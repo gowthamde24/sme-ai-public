@@ -1,12 +1,12 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { ContextState, Done } from "@/lib/context/types";
+import { parseContext, type ContextState, type Done } from "@/lib/context/types";
 
 import { AboutBusiness } from "./AboutBusiness";
 import type { Post, PostBody } from "./context-post";
 
-const STATE: ContextState = { notes: "We sell paver blocks.", version: 2, updatedAt: "2026-10-28T10:00:00Z", updatedBy: { id: "u", name: "Ravi" }, prompts: [{ key: "prices", label: "Prices", hint: "" }, { key: "delivery", label: "Delivery", hint: "" }], usedBy: ["chats", "calls"] };
+const STATE: ContextState = { callFit: null, notes: "We sell paver blocks.", version: 2, updatedAt: "2026-10-28T10:00:00Z", updatedBy: { id: "u", name: "Ravi" }, prompts: [{ key: "prices", label: "Prices", hint: "" }, { key: "delivery", label: "Delivery", hint: "" }], usedBy: ["chats", "calls"] };
 const PREVIEW = { previewId: "pv_12345678", understood: [{ section: "prices" as const, text: "Paver 38" }], notesMarkdown: "## Prices\nPaver 38", source: { kind: "paste", filename: null }, warnings: [], expiresAt: "x" };
 type Body = PostBody;
 let calls: Body[];
@@ -139,5 +139,24 @@ describe("the 'used in' line of About my business", () => {
     const { appDict } = await import("@/i18n/app");
     const dict = appDict("en") as Record<string, string>;
     for (const place of ["chats", "calls", "ask", "drafts", "replies"]) expect(dict[`ctx.used.${place}`], place).toBeTruthy(); // the API's closed list (assistant_context/rules.py USED_BY)
+  });
+});
+
+describe("the notes that no longer fit a call (C1's call_fit, 22 Dec 2026)", () => {
+  it("parses call_fit and draws the plain line only when fits is false; null or a malformed key draws nothing", () => {
+    const base = { notes: "x", version: 1, prompts: [], used_by: [] };
+    expect(parseContext({ ...base, call_fit: { fits: false, notes_tokens: 1870, room_tokens: 1180 } })!.callFit).toEqual({ fits: false, notesTokens: 1870, roomTokens: 1180 });
+    expect(parseContext({ ...base, call_fit: null })!.callFit).toBeNull();
+    expect(parseContext({ ...base, call_fit: { fits: "no" } })!.callFit).toBeNull();
+    expect(parseContext(base)!.callFit).toBeNull();
+    const draw = (callFit: ContextState["callFit"]) => {
+      show({ initial: { ...STATE, callFit } });
+      const line = document.querySelector('[data-part="call-fit"]');
+      cleanup();
+      return line?.textContent ?? null;
+    };
+    expect(draw({ fits: false, notesTokens: 1870, roomTokens: 1180 })).toBe("Calls can use only the first part of your notes. Make them shorter.");
+    expect(draw({ fits: true, notesTokens: 872, roomTokens: 1180 })).toBeNull();
+    expect(draw(null)).toBeNull();
   });
 });

@@ -357,6 +357,19 @@ describe("voice typing on Train how it talks (owner decision, 9 Nov 2026)", () =
     await waitFor(() => expect(chip()).toHaveTextContent("Hearing: Mixed (auto)"));
   });
 
+  it("a one-line field shows the 'Hearing' chip on focus only while it is empty: once a phrase is typed nothing covers 'Add a phrase' under it (22 Dec 2026)", async () => {
+    setup();
+    await mics();
+    const field = screen.getByLabelText("Never say 1") as HTMLInputElement;
+    const chips = () => screen.queryAllByRole("button", { name: "Change the language it listens for" });
+    fireEvent.change(field, { target: { value: "" } });
+    fireEvent.focusIn(field);
+    await waitFor(() => expect(chips().length).toBeGreaterThan(0)); // empty: about to be spoken into
+    fireEvent.change(field, { target: { value: "lowest price" } });
+    await waitFor(() => expect(chips()).toHaveLength(0)); // typed: the chip is gone
+    expect(screen.getByRole("button", { name: "Add a phrase" })).toBeEnabled();
+  });
+
   it("a school workspace has no microphone on its free text except on how the assistant talks, and says there not to say students' or parents' names", async () => {
     setup({ school: true });
     expect((await mics()).length).toBeGreaterThanOrEqual(5);

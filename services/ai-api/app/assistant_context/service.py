@@ -16,6 +16,7 @@ from app.agents.llm.interface import Attachment, Block, ToolSpec, Trust
 from app.assistant.language import Language, detect_language, reply_matches
 from app.assistant_context import extract, modelrun, previewtoken, rules
 from app.assistant_context.models import (
+    CallFitOut,
     ContextIn,
     ContextOut,
     PersonRef,
@@ -115,14 +116,39 @@ class ContextService:
         self._repo, self._key = repo, signing_key
 
     # ---- the notes
-    def _out(self, raw: dict[str, Any]) -> ContextOut:
+    def _out(self, raw: dict[str, Any], call_fit: CallFitOut | None = None) -> ContextOut:
         return ContextOut(
             notes=str(raw.get("notes") or ""), version=int(raw.get("version") or 0), updated_at=raw.get("updated_at"), updated_by=_person(raw.get("updated_by")),
-            prompts=[PromptOut(key=k, label=label, hint=hint) for k, label, hint in rules.PROMPTS], used_by=list(rules.USED_BY),
+            prompts=[PromptOut(key=k, label=label, hint=hint) for k, label, hint in rules.PROMPTS], used_by=list(rules.USED_BY), call_fit=call_fit,
         )
 
+    def _call_fit(self, token: str, tenant_id: uuid.UUID, notes: str) -> CallFitOut | None:
+        """Do these notes reach a call whole? The same pack and the same budget as a real call (app/telephony/fact_pack.build): everything but the notes is built first, the notes get what is left."""
+        from app.telephony import fact_pack
+
+        getter = getattr(self._repo, "fact_pack", None)
+        if getter is None:
+            return None
+        try:
+            raw = getter(token, tenant_id)
+        except Exception as exc:  # noqa: BLE001 - only the class is logged; the page then shows no line
+            logger.info("notes call fit not read: %s", exc.__class__.__name__)
+            return None
+        if not isinstance(raw, dict):
+            return None
+        try:   # (review: a pack the builder cannot read must not break the notes page; it only hides the line)
+            others = fact_pack.build({**raw, "notes": ""}).tokens
+            lines = [" ".join(line.split()) for line in fact_pack.strip_amounts(notes).splitlines() if line.strip()]
+            needed = sum(fact_pack.tokens(line) for line in lines)
+        except Exception as exc:  # noqa: BLE001 - only the class is logged
+            logger.info("notes call fit not built: %s", exc.__class__.__name__)
+            return None
+        room = max(0, fact_pack.MAX_TOKENS - others)
+        return CallFitOut(fits=needed <= room, notes_tokens=needed, room_tokens=room)
+
     def get(self, token: str, tenant_id: uuid.UUID) -> ContextOut:
-        return self._out(self._repo.get(token, tenant_id))
+        raw = self._repo.get(token, tenant_id)
+        return self._out(raw, self._call_fit(token, tenant_id, str(raw.get("notes") or "")))
 
     def notes_text(self, token: str, tenant_id: uuid.UUID) -> str:
         """The latest saved notes (empty before the first save): what the assistant reads."""
@@ -141,7 +167,8 @@ class ContextService:
         token, tenant = ctx.principal.token, ctx.tenant.id
         try:
             current = self._repo.get(token, tenant)
-            return self._out(self._repo.save(token, tenant, notes, expected, rules.change_label(str(current.get("notes") or ""), notes, restored_from)))
+            saved = self._repo.save(token, tenant, notes, expected, rules.change_label(str(current.get("notes") or ""), notes, restored_from))
+            return self._out(saved, self._call_fit(token, tenant, str(saved.get("notes") or notes)))
         except ContextChanged:
             raise ApiError(409, "context_changed", "Someone else saved these notes first. Read the new text and save again.", extra={"current": self._out(self._repo.get(token, tenant)).model_dump(mode="json")}) from None
         except InvalidNotes:
@@ -302,13 +329,59 @@ class ContextService:
             raise ApiError(422, "validation_error", "Together the notes would be longer than 20,000 characters. Shorten them or replace the old ones.")
         return self.save(runtime, ctx, notes, body.expected_version)
 
+    # ---- the first setup's draft ("talk once, confirm": app/assistant_context/setup.py) signs its draft id with the same key, under its own purpose
+    def setup_draft_id(self, ctx: TenantContext) -> tuple[str, float]:
+        return previewtoken.make(self._key, ctx.tenant.id, ctx.principal.user_id, purpose=previewtoken.SETUP_DRAFT)
+
+    def setup_draft_check(self, draft_id: str, ctx: TenantContext) -> str:
+        """'ok', 'expired' or 'invalid' (another person, another workspace, a notes preview id, a forged or changed one)."""
+        return previewtoken.check(self._key, draft_id, ctx.tenant.id, ctx.principal.user_id, purpose=previewtoken.SETUP_DRAFT)
+
     # ---- "Test it"
+    @staticmethod
+    def _location_reply(runtime: Runtime, token: str, tenant: uuid.UUID, body: TestIn) -> TestOut | None:
+        """The fixed location reply for a sure location request when the shop's Google Maps link is saved; None otherwise (the notes answer as before). Read with the caller's own token: the profile (any
+        member), the shop's own saved week and closed dates (any member), else the assistant's hours: the same hours the WhatsApp reply reads. A read that fails is left out."""
+        from app.autoreply import location
+
+        if runtime.workspace is None or not location.asks_for_location(body.question):
+            return None
+        if reply_rules.must_hand_over(body.question, confidence=1.0, model_wants_person=False) is not None:   # the hand-over rules come first, as on WhatsApp
+            return None
+        try:
+            row = runtime.workspace.business(token, tenant)
+        except Exception:  # noqa: BLE001 - without the profile the notes answer, as before
+            return None
+        hours: dict[str, Any] | None = None
+        if runtime.assistant_settings is not None:
+            try:
+                got = runtime.assistant_settings.get(token, tenant)
+                if got.saved:   # (the phone fact pack and the WhatsApp reply have hours only once the assistant is saved)
+                    hours = {"days": list(got.settings.call_days), "from_minute": got.settings.call_from_minute, "to_minute": got.settings.call_to_minute}
+            except Exception:  # noqa: BLE001 - the reply without the hours
+                hours = None
+        if runtime.visits is not None:   # the shop's own saved week and closed dates win, as in public.scheduler_shop_place (the WhatsApp reply)
+            try:
+                store = runtime.visits.settings_get(token, tenant)
+                if isinstance(store, dict) and not store.get("is_default") and isinstance(store.get("weekly_hours"), dict):
+                    hours = {**(hours or {}), "weekly": store["weekly_hours"], "closed_dates": list(store.get("closed_dates") or [])}
+            except Exception as exc:  # noqa: BLE001 - the assistant's hours, as before
+                logger.info("context test: the shop's hours could not be read (%s)", exc.__class__.__name__)
+        place = {"name": row.get("name"), "town": row.get("city"), "address_line": row.get("address_line"), "area": row.get("area"), "pincode": row.get("pincode"), "maps_url": row.get("maps_url"), "hours": hours}
+        reply = location.reply_for(body.question, place, body.language)
+        if reply is None:
+            return None
+        return TestOut(answer=reply.text, language=reply.language, used=[], would_hand_over=False, reason=None)
+
     def test(self, runtime: Runtime, ctx: TenantContext, body: TestIn) -> TestOut:
         from app.assistant.runner import (
             money_amounts,  # (imported here: the runner reaches the runtime, which holds this service)
         )
 
         token, tenant = ctx.principal.token, ctx.tenant.id
+        located = self._location_reply(runtime, token, tenant, body)   # "where is the shop?" with a saved Google Maps link: the same FIXED reply WhatsApp sends (app/autoreply/location.py)
+        if located is not None:
+            return located
         notes = self.notes_text(token, tenant).strip()
         if not notes:
             raise ApiError(422, "no_notes", "Write or add some notes first, then test them.")

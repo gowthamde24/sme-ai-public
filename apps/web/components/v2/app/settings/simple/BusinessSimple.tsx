@@ -1,9 +1,11 @@
 "use client";
 
 import { useActionState, useId, useState, type ReactNode } from "react";
+import { MAPS_URL_MAX, isGoogleMapsUrl, normalizeMapsUrl } from "@/lib/maps/maps-url";
 
 import { TypeCombobox } from "@/components/v2/auth/TypeCombobox";
 import { CALL_LANG_NAMES, type CallLang } from "@/lib/assistant/types";
+import type { Examples } from "@/lib/examples/types";
 
 import { JobChip } from "../../ds/JobChip";
 import { errorLine, okLine, primary } from "../../visits/styles";
@@ -13,7 +15,7 @@ import { SaveBar, TextField, TickGroup } from "./fields";
 import { EffectBox, MoreChoices, MultiPanel, PillMulti, PillText, Sentence, Val, joinNames } from "./parts";
 
 type State = { ok: true } | { ok: false; error: string } | undefined;
-type Address = { line: string | null; area: string | null; pincode: string | null };
+type Address = { line: string | null; area: string | null; pincode: string | null; /** the shop's Google Maps link (C1 #1693) */ mapsUrl?: string | null };
 const same = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
 
 /**
@@ -22,11 +24,11 @@ const same = (a: readonly string[], b: readonly string[]) => a.length === b.leng
  * `variant="card"` is the card of the Settings page (name and city, the address for the Owner, the languages kept as they are; `children` are the rows under "More choices"), `variant="page"` is the Business tab (name, city, languages; kind and phone for the Owner).
  * Someone who may not change it reads the same sentences, without choices.
  */
-export function BusinessSimple({ variant, words, action, name, town, languages, choices, canEdit, owner = null, address = null, canEditAddress = false, plain = false, children }: { variant: "card" | "page"; words: Readonly<Record<string, string>>; action: (prev: State, formData: FormData) => Promise<State>; name: string; town: string; languages: readonly string[]; choices: readonly CallLang[]; canEdit: boolean; owner?: OwnerFields | null; address?: Address | null; canEditAddress?: boolean; /** SETTINGS_OPEN: plain labelled fields instead of sentences. */ plain?: boolean; children?: ReactNode }) {
+export function BusinessSimple({ variant, words, action, name, town, languages, choices, canEdit, owner = null, address = null, canEditAddress = false, plain = false, examples = {}, children }: { variant: "card" | "page"; words: Readonly<Record<string, string>>; action: (prev: State, formData: FormData) => Promise<State>; name: string; town: string; languages: readonly string[]; choices: readonly CallLang[]; canEdit: boolean; owner?: OwnerFields | null; address?: Address | null; canEditAddress?: boolean; /** SETTINGS_OPEN: plain labelled fields instead of sentences. */ plain?: boolean; /** the greyed examples of this business type (shop_name, town, address), resolved by the page; placeholders only, never sent */ examples?: Examples; children?: ReactNode }) {
   const t = makeT(words);
   const uid = useId();
   const page = variant === "page";
-  const initial = { name, town, phone: owner?.phone ?? "", line: address?.line ?? "", area: address?.area ?? "", pin: address?.pincode ?? "" };
+  const initial = { name, town, phone: owner?.phone ?? "", line: address?.line ?? "", area: address?.area ?? "", pin: address?.pincode ?? "", maps: address?.mapsUrl ?? "" };
   const [base, setBase] = useState({ ...initial, langs: choices.filter((c) => languages.includes(c)) as string[] });
   const [v, setV] = useState(base);
   const [touched, setTouched] = useState(false);
@@ -35,13 +37,13 @@ export function BusinessSimple({ variant, words, action, name, town, languages, 
     const result = await action(prev, formData);
     if (result?.ok) {
       const val = (k: string) => String(formData.get(k) ?? "");
-      setBase((b) => ({ ...b, name: val("name").trim(), town: val("town").trim(), phone: formData.has("phone") ? val("phone").trim() : b.phone, line: formData.has("address_line") ? val("address_line").trim() : b.line, area: formData.has("area") ? val("area").trim() : b.area, pin: formData.has("pincode") ? val("pincode").trim() : b.pin, langs: formData.getAll("languages").map(String) }));
+      setBase((b) => ({ ...b, name: val("name").trim(), town: val("town").trim(), phone: formData.has("phone") ? val("phone").trim() : b.phone, line: formData.has("address_line") ? val("address_line").trim() : b.line, area: formData.has("area") ? val("area").trim() : b.area, pin: formData.has("pincode") ? val("pincode").trim() : b.pin, maps: formData.has("maps_url") ? normalizeMapsUrl(val("maps_url")) : b.maps, langs: formData.getAll("languages").map(String) }));
       setTouched(false);
     }
     return result;
   }, undefined);
   const set = (patch: Partial<typeof v>) => setV((cur) => ({ ...cur, ...patch }));
-  const dirty = touched || v.name !== base.name || v.town !== base.town || v.phone !== base.phone || v.line !== base.line || v.area !== base.area || v.pin !== base.pin || !same(v.langs, base.langs);
+  const dirty = touched || v.name !== base.name || v.town !== base.town || v.phone !== base.phone || v.line !== base.line || v.area !== base.area || v.pin !== base.pin || v.maps !== base.maps || !same(v.langs, base.langs);
   const and = (a: string, b: string) => t("jobs.set.and", { a, b });
   const langNames = (list: readonly string[]) => joinNames(and, list.map((l) => CALL_LANG_NAMES[l as CallLang] ?? l));
   const showLangs = page;
@@ -50,14 +52,14 @@ export function BusinessSimple({ variant, words, action, name, town, languages, 
     <Sentence
       line="name"
       template={t("jobs.set.biz.line.name")}
-      parts={{ name: (aria) => (edit ? <PillText aria={aria} name="name" value={v.name} onChange={(x) => set({ name: x })} placeholder={t("jobs.set.biz.ph.name")} maxLength={120} required autoComplete="organization" disabled={pending} /> : <Val>{name}</Val>) }}
+      parts={{ name: (aria) => (edit ? <PillText aria={aria} name="name" value={v.name} onChange={(x) => set({ name: x })} placeholder={examples.shop_name ?? t("jobs.set.biz.ph.name")} maxLength={120} required autoComplete="organization" disabled={pending} /> : <Val>{name}</Val>) }}
     />
   );
   const cityLine = (edit: boolean) => (
     <Sentence
       line="city"
       template={t("jobs.set.biz.line.city")}
-      parts={{ city: (aria) => (edit ? <PillText aria={aria} name="town" value={v.town} onChange={(x) => set({ town: x })} placeholder={t("jobs.set.biz.ph.city")} minLength={2} maxLength={80} autoComplete="address-level2" disabled={pending} /> : town ? <Val>{town}</Val> : <span className="text-muted">{t("jobs.set.na")}</span>) }}
+      parts={{ city: (aria) => (edit ? <PillText aria={aria} name="town" value={v.town} onChange={(x) => set({ town: x })} placeholder={examples.town ?? t("jobs.set.biz.ph.city")} minLength={2} maxLength={80} autoComplete="address-level2" disabled={pending} /> : town ? <Val>{town}</Val> : <span className="text-muted">{t("jobs.set.na")}</span>) }}
     />
   );
   const addressLine = (edit: boolean) =>
@@ -66,7 +68,7 @@ export function BusinessSimple({ variant, words, action, name, town, languages, 
         line="address"
         template={t("jobs.set.biz.line.addr")}
         parts={{
-          line: (aria) => <PillText aria={aria} name="address_line" value={v.line} onChange={(x) => set({ line: x })} placeholder={t("jobs.set.biz.ph.line")} minLength={3} maxLength={160} autoComplete="address-line1" disabled={pending} />,
+          line: (aria) => <PillText aria={aria} name="address_line" value={v.line} onChange={(x) => set({ line: x })} placeholder={examples.address ?? t("jobs.set.biz.ph.line")} minLength={3} maxLength={160} autoComplete="address-line1" disabled={pending} />,
           area: (aria) => <PillText aria={`${aria} (2)`} name="area" value={v.area} onChange={(x) => set({ area: x })} placeholder={t("jobs.set.biz.ph.area")} minLength={2} maxLength={80} disabled={pending} />,
           pin: (aria) => <PillText aria={`${aria} (3)`} name="pincode" value={v.pin} onChange={(x) => set({ pin: x })} placeholder={t("jobs.set.biz.ph.pin")} inputMode="numeric" pattern="[1-9][0-9]{5}" maxLength={6} autoComplete="postal-code" disabled={pending} />,
         }}
@@ -93,15 +95,16 @@ export function BusinessSimple({ variant, words, action, name, town, languages, 
     const both = !page && canEditAddress;
     return (
       <form action={run} onChange={() => setTouched(true)} className="mb-6 flex flex-col gap-5" data-part="business-simple" data-plain="">
-        <TextField label={t("settings.biz.name")} hint={t("jobs.set.biz.help")} name="name" value={v.name} onChange={(x) => set({ name: x })} maxLength={120} required autoComplete="organization" disabled={pending} />
-        <TextField label={t("settings.biz.town")} name="town" value={v.town} onChange={(x) => set({ town: x })} minLength={2} maxLength={80} autoComplete="address-level2" disabled={pending} />
+        <TextField label={t("settings.biz.name")} hint={t("jobs.set.biz.help")} name="name" value={v.name} onChange={(x) => set({ name: x })} placeholder={examples.shop_name} maxLength={120} required autoComplete="organization" disabled={pending} />
+        <TextField label={t("settings.biz.town")} name="town" value={v.town} onChange={(x) => set({ town: x })} placeholder={examples.town} minLength={2} maxLength={80} autoComplete="address-level2" disabled={pending} />
         {both ? (
           <>
-            <TextField label={t("set.f.line")} name="address_line" value={v.line} onChange={(x) => set({ line: x })} minLength={3} maxLength={160} autoComplete="address-line1" disabled={pending} />
+            <TextField label={t("set.f.line")} name="address_line" value={v.line} onChange={(x) => set({ line: x })} placeholder={examples.address} minLength={3} maxLength={160} autoComplete="address-line1" disabled={pending} />
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
               <TextField label={t("set.f.area")} name="area" value={v.area} onChange={(x) => set({ area: x })} minLength={2} maxLength={80} disabled={pending} />
               <TextField label={t("set.f.pin")} name="pincode" value={v.pin} onChange={(x) => set({ pin: x })} inputMode="numeric" pattern="[1-9][0-9]{5}" maxLength={6} autoComplete="postal-code" disabled={pending} />
             </div>
+            {address?.mapsUrl !== undefined ? <MapsField label={t("set.f.maps")} hint={t("set.f.maps.help")} check={t("set.f.maps.check")} wrong={t("settings.biz.err.maps")} value={v.maps} onChange={(x) => set({ maps: x })} disabled={pending} /> : null}
           </>
         ) : null}
         {showLangs ? <TickGroup legend={t("settings.biz.langs")} hint={t("settings.biz.langs.help")} options={choices.map((c) => ({ value: c, label: CALL_LANG_NAMES[c] }))} values={v.langs} onChange={(next) => { set({ langs: next }); setTouched(true); }} disabled={pending} /> : null}
@@ -110,7 +113,7 @@ export function BusinessSimple({ variant, words, action, name, town, languages, 
         ))}
         {kind0 ? <TypeCombobox groups={kind0.groups} words={kind0.typeWords} otherId={kind0.otherId} initial={kind0.type} otherInitial={kind0.typeLabel} /> : null}
         {page && owner !== null ? <TextField label={t("settings.biz.phone")} hint={t("settings.biz.phone.help")} name="phone" value={v.phone} onChange={(x) => set({ phone: x })} inputMode="tel" disabled={pending} /> : null}
-        {children}
+        {dirty ? null : children /* unsaved changes here: the rows with their own Edit link to another screen (opening hours, GST, logo) wait, so leaving cannot lose them (22 Dec 2026) */}
         {state && !state.ok ? (
           <p role="alert" className={errorLine}>
             {t(`settings.biz.err.${state.error}`)}
@@ -159,7 +162,7 @@ export function BusinessSimple({ variant, words, action, name, town, languages, 
           {kind ? <TypeCombobox groups={kind.groups} words={kind.typeWords} otherId={kind.otherId} initial={kind.type} otherInitial={kind.typeLabel} /> : null}
           {kind ? <p className="m-0 text-sm text-muted">{t("settings.biz.type.note")}</p> : null}
           {ownerMore ? <Sentence line="phone" template={t("jobs.set.biz.line.phone")} parts={{ phone: (aria) => <PillText aria={aria} name="phone" value={v.phone} onChange={(x) => set({ phone: x })} placeholder={t("jobs.set.biz.ph.phone")} inputMode="tel" maxLength={20} autoComplete="tel" disabled={pending} /> }} /> : null}
-          {children}
+          {dirty ? null : children /* unsaved changes here: the rows with their own Edit link to another screen (opening hours, GST, logo) wait, so leaving cannot lose them (22 Dec 2026) */}
         </MoreChoices>
       ) : null}
       {state && !state.ok ? (
@@ -180,5 +183,29 @@ export function BusinessSimple({ variant, words, action, name, town, languages, 
         {state?.ok && !dirty ? <JobChip tone="done">{t("jobs.set.chip.saved")}</JobChip> : null}
       </div>
     </form>
+  );
+}
+
+/**
+ * The Google Maps link under the address (owner, 22 Dec 2026): a plain field, "Check the link" opening it in a new tab (only when it is a Google Maps link), and a plain line when it is not one. Saved with the
+ * rest of the business form (`maps_url`); the API checks it again (422 maps_url_invalid).
+ */
+function MapsField({ label, hint, check, wrong, value, onChange, disabled }: { label: string; hint: string; check: string; wrong: string; value: string; onChange: (v: string) => void; disabled: boolean }) {
+  const good = isGoogleMapsUrl(normalizeMapsUrl(value));
+  const bad = value.trim() !== "" && !good;
+  return (
+    <div className="flex flex-col gap-2" data-part="maps-field">
+      <TextField label={label} hint={hint} name="maps_url" value={value} onChange={onChange} inputMode="url" maxLength={MAPS_URL_MAX} autoComplete="url" disabled={disabled} aria-invalid={bad ? true : undefined} />
+      {bad ? (
+        <p role="alert" data-part="maps-wrong" className="m-0 text-sm font-semibold text-red-text">
+          {wrong}
+        </p>
+      ) : null}
+      {good ? (
+        <a href={value.trim()} target="_blank" rel="noopener noreferrer" data-part="maps-check" className="inline-flex min-h-11 w-fit items-center rounded-md border border-edge px-3 text-sm font-semibold hover:bg-surface-2">
+          {check}
+        </a>
+      ) : null}
+    </div>
   );
 }

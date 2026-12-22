@@ -14,6 +14,9 @@ import { voiceSocketUrl } from "@/lib/browser-voice/protocol";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { escalate } from "@/lib/api/failure";
 import { getTalkTraining } from "@/lib/api/talk-training";
+import { exampleByLang, examplesFor } from "@/lib/examples/examples";
+import { LANGS } from "@/i18n/lang";
+import { readPackCached } from "@/lib/packs/read";
 import { practiceEmployees } from "@/lib/employees/practice";
 import { requireUser } from "@/lib/auth/session";
 import { appV4, designV6, moreLanguages, openingLineScreens, talkTrainingScreens, voicePickerScreens } from "@/lib/screens/flag";
@@ -59,6 +62,8 @@ export default async function TrainingPage({ params, searchParams }: PageProps<"
   if (tenant.role !== "owner") return <NotShownV2 tenantId={tenantId} tenantName={tenant.name} title={title} message={t("tt.owneronly")} />;
   // practice by voice (app v4, C1 #402): the Live talk socket of this workspace
   const voiceUrl = appV4() ? voiceSocketUrl(publicApiBase(), tenantId) : null;
+  // the business type, for the greyed examples in the empty boxes (lib/examples); unknown = the default examples
+  const trainingPack = talkTrainingScreens() ? ((await readPackCached(user.accessToken, tenantId).catch(() => null))?.packId ?? null) : null;
   const training = talkTrainingScreens() ? await getTalkTraining(user.accessToken, tenantId).catch((e) => (e instanceof ApiAuthError ? redirect("/login") : null)) : null;
   // "How your assistant speaks" (owner 11 Nov; C1's contract): one panel in place of "How to address customers"; made-up in the test mode (SPEAKS_PANEL_SCREENS=mock), C1's endpoint with `1`; null = not there
   const speaksRead = training ? await readSpeaks({ token: user.accessToken, tenantId }, await readFacts(user.accessToken, tenantId, user.id).catch((e) => (e instanceof ApiAuthError ? redirect("/login") : { legacyAddress: null, packDefault: "friendly" as const, ownerName: null }))) : null;
@@ -80,6 +85,8 @@ export default async function TrainingPage({ params, searchParams }: PageProps<"
         ) : null}
         {training ? (
           <TalkTraining
+            examples={examplesFor(trainingPack, ["never_promise", "ask_customer", "faq_question", "faq_answer"], lang)}
+            greetingExamples={exampleByLang(trainingPack, "greeting", LANGS)}
             offered={offeredLangs(moreLanguages())}
             assistantName={currentAssistantName()}
             words={wordsFor(lang, ["tt.", "bv.end.", "sp.", "vt.intro.", "pr.", "vc.addr."], ["today.err.mfa.link", "ope.insert", "ope.preview", "ope.err.unknown", "ope.ai.label", "ope.ai.help", "ope.ai.ok"])}
