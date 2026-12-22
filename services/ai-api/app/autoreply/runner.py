@@ -10,7 +10,7 @@ from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
-from app.autoreply import list_facts
+from app.autoreply import list_facts, location
 from app.autoreply.booking import BookingFlow
 from app.autoreply.drafter import Drafter
 from app.autoreply.repository import AutoReplyRepository
@@ -120,6 +120,9 @@ class AutoReplyRunner:
             else:
                 result.answered += 1
             return
+        # "where is the shop?" with a saved Google Maps link: FIXED words by code (the address, the hours, the saved link), through the same outbox call; unsure or no link: the usual reply
+        if self._location(token, enquiry, item, result):
+            return
         item = self._with_lists(token, self._with_notes(token, item))
         flow = self._send_on_request.handle(token, item, employee_may_send_media=bool((item.get("autonomy") or {}).get("may_send_media", True))) if self._send_on_request is not None else None
         if flow is not None and flow.sent:   # the photos went to the outbox as the reply (send-on-request): nothing more is drafted
@@ -157,6 +160,32 @@ class AutoReplyRunner:
         else:
             result.answered += 1
             self._note(token, enquiry, item, draft)
+
+    def _location(self, token: str, enquiry: uuid.UUID, item: dict[str, Any], result: Result) -> bool:
+        """True when the message was a sure location request and the fixed reply went to the outbox (or was refused there). A repository without the call (a test's), a read that fails or a workspace without a
+        saved link: False, and nothing was done."""
+        text = str(item.get("text") or "")
+        read = getattr(self._repository, "shop_place", None)
+        if read is None or not location.asks_for_location(text):
+            return False
+        try:
+            place = read(token, uuid.UUID(str(item["tenant_id"])))
+        except TokenRejected:
+            raise
+        except (KeyError, ValueError, RepositoryError):
+            return False
+        reply = location.reply_for(text, place if isinstance(place, dict) else None)
+        if reply is None:
+            return False
+        answer = self._repository.submit(token, enquiry, reply.text, reply.language, reply.gloss_en, False)
+        message = answer.get("message") or {}
+        if answer.get("outcome") != "submitted":
+            result.skipped += 1
+        elif message.get("status") == "needs_approval":
+            result.held += 1
+        else:
+            result.answered += 1
+        return True
 
     def _note(self, token: str, enquiry: uuid.UUID, item: dict[str, Any], draft: Any) -> None:
         """A promise made in a chat is written down AT ONCE (owner, 16 Nov 2026): what the reply promised, by when the customer needs it, and the product they asked about. Never breaks the reply: a failure is a log line."""

@@ -281,6 +281,7 @@ export const API_ERROR_CODES = [
   "mapping_invalid",
   "mapping_required_missing",
   "mapping_unsure",
+  "maps_url_invalid",
   "marketing_blocked",
   "marks_bad_request",
   "marks_count_changed",

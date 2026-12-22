@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (637)
+## Codes (638)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -297,6 +297,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `mapping_invalid` | 422 | crm_push |  |  | One of the field names does not look right. Use the name the other tool shows. |
 | `mapping_required_missing` | 422 | integrations |  |  | (the sentence varies: show `message`) |
 | `mapping_unsure` | 422 | lead_sources |  | read | I could not tell for sure which column is the phone number or the e-mail address. Please choose the columns. |
+| `maps_url_invalid` | 422 | workspace |  | fields | Paste the shop's Google Maps link (it starts with https://maps.app.goo.gl/ or https://www.google.com/maps). |
 | `marketing_blocked` | 409 | outbox |  |  | WhatsApp treats the hello as marketing and this customer has not agreed to marketing. Call instead. |
 | `marks_bad_request` | 422 | marksmessages |  |  | That kind or language is not available. |
 | `marks_count_changed` | 409 | marksmessages |  |  | The number of messages changed since you checked (a guardian may have opted out). Nothing was sent. Check the file again. |

@@ -303,12 +303,41 @@ class ContextService:
         return self.save(runtime, ctx, notes, body.expected_version)
 
     # ---- "Test it"
+    @staticmethod
+    def _location_reply(runtime: Runtime, token: str, tenant: uuid.UUID, body: TestIn) -> TestOut | None:
+        """The fixed location reply for a sure location request when the shop's Google Maps link is saved; None otherwise (the notes answer as before). Read with the caller's own token: the profile (any
+        member) and the assistant's hours (the same days and hours the WhatsApp reply reads). A read that fails is None."""
+        from app.autoreply import location
+
+        if runtime.workspace is None or not location.asks_for_location(body.question):
+            return None
+        try:
+            row = runtime.workspace.business(token, tenant)
+        except Exception:  # noqa: BLE001 - without the profile the notes answer, as before
+            return None
+        hours: dict[str, Any] | None = None
+        if runtime.assistant_settings is not None:
+            try:
+                got = runtime.assistant_settings.get(token, tenant)
+                if got.saved:   # (the phone fact pack and the WhatsApp reply have hours only once the assistant is saved)
+                    hours = {"days": list(got.settings.call_days), "from_minute": got.settings.call_from_minute, "to_minute": got.settings.call_to_minute}
+            except Exception:  # noqa: BLE001 - the reply without the hours
+                hours = None
+        place = {"name": row.get("name"), "town": row.get("city"), "address_line": row.get("address_line"), "area": row.get("area"), "pincode": row.get("pincode"), "maps_url": row.get("maps_url"), "hours": hours}
+        reply = location.reply_for(body.question, place, body.language)
+        if reply is None:
+            return None
+        return TestOut(answer=reply.text, language=reply.language, used=[], would_hand_over=False, reason=None)
+
     def test(self, runtime: Runtime, ctx: TenantContext, body: TestIn) -> TestOut:
         from app.assistant.runner import (
             money_amounts,  # (imported here: the runner reaches the runtime, which holds this service)
         )
 
         token, tenant = ctx.principal.token, ctx.tenant.id
+        located = self._location_reply(runtime, token, tenant, body)   # "where is the shop?" with a saved Google Maps link: the same FIXED reply WhatsApp sends (app/autoreply/location.py)
+        if located is not None:
+            return located
         notes = self.notes_text(token, tenant).strip()
         if not notes:
             raise ApiError(422, "no_notes", "Write or add some notes first, then test them.")

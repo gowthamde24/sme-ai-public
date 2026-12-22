@@ -1,0 +1,97 @@
+-- The shop's GOOGLE MAPS LINK (22 Dec 2026, owner request): the Owner saves the link of the shop on Google Maps next to the street address (Settings > About my business), and the WhatsApp assistant shares it
+-- when a customer clearly asks where the shop is (the reply is FIXED words built by code with this saved link; a link written by the model is still refused, app/autoreply/drafter.py).
+-- Additive:
+--   * workspace.profiles.maps_url (null allowed). The CHECK is the rule, the API checks the same pattern first (app/workspace/maps_link.py, 422 maps_url_invalid): https only, at most 500 characters, no space,
+--     no user:password@, no port, and only these: maps.app.goo.gl, maps.google.com (any path), goo.gl/maps..., www.google.com/maps... and google.com/maps..., g.co/kgs... .
+--   * app.workspace_business_json: carries maps_url ONLY when it is set (an API without the field never meets the key: release order).
+--   * public.workspace_business_set (Owner only, as before): accepts the key maps_url; null clears it; anything the CHECK refuses is 'invalid' (22023). Audited by key, as every other field.
+--     Both are PATCHES of the live definitions with exactly-once anchors (as 20261231998615), not copies.
+--   * public.scheduler_shop_place(tenant): the registered scheduler account only, one workspace: the name, town, street address, the saved link and the assistant's hours (the same columns the phone fact pack reads).
+-- Who can read the link: any member of the workspace (GET /workspace/profile), the scheduler account (for the fixed WhatsApp reply). Who can write it: the workspace's Owner only.
+-- Way back: drop public.scheduler_shop_place; re-run the 20261231640000 definitions of app.workspace_business_json and public.workspace_business_set; drop the column.
+
+alter table workspace.profiles
+  add column maps_url text check (maps_url is null or (
+    char_length(maps_url) <= 500
+    and maps_url ~ '^https://(maps\.app\.goo\.gl|maps\.google\.com|(goo\.gl|(www\.)?google\.com)/maps|g\.co/kgs)([/?#][A-Za-z0-9._~:/?#@!$&''()*+,;=%-]*)?$'
+    and app.text_is_clean(maps_url)));
+comment on column workspace.profiles.maps_url is 'SAFE: the shop''s own public Google Maps link (https, Google hosts only, pattern CHECK); shared by the assistant as fixed words';
+
+-- the read: the key only when there is a value
+do $patch$
+declare
+  v_def text := pg_get_functiondef('app.workspace_business_json(uuid)'::regprocedure);
+  v_old text := $q$'updated_at', p.updated_at)$q$;
+  v_new text := $q$'updated_at', p.updated_at) || jsonb_strip_nulls(jsonb_build_object('maps_url', p.maps_url))$q$;
+begin
+  if (length(v_def) - length(replace(v_def, v_old, ''))) / length(v_old) <> 1 then
+    raise exception 'workspace_business_json has changed: the maps link patch no longer fits';
+  end if;
+  if position('maps_url' in v_def) > 0 then
+    raise exception 'workspace_business_json already reads maps_url: look before patching';
+  end if;
+  execute replace(v_def, v_old, v_new);
+end;
+$patch$;
+
+-- the save: one more key (the Owner check at the top of the function is unchanged)
+do $patch$
+declare
+  v_def  text := pg_get_functiondef('public.workspace_business_set(uuid, jsonb)'::regprocedure);
+  v_old1 text := $q$k not in ('name', 'type', 'type_label', 'city', 'phone', 'address_line', 'area', 'pincode', 'languages')$q$;
+  v_new1 text := $q$k not in ('name', 'type', 'type_label', 'city', 'phone', 'address_line', 'area', 'pincode', 'languages', 'maps_url')$q$;
+  v_old2 text := $q$  if p_patch ? 'languages' then$q$;
+  v_new2 text := $q$  -- the shop's Google Maps link (22 Dec 2026): null clears it; the column's CHECK is the rule (https, Google Maps hosts only, at most 500 characters)
+  if p_patch ? 'maps_url' then
+    if jsonb_typeof(p_patch -> 'maps_url') not in ('string', 'null') then
+      perform app.workspace_error('invalid');
+    end if;
+    begin
+      update workspace.profiles set maps_url = btrim(p_patch ->> 'maps_url') where tenant_id = p_tenant_id;
+    exception when check_violation then
+      perform app.workspace_error('invalid');
+    end;
+    v_changed := array_append(v_changed, 'maps_url');
+  end if;
+  if p_patch ? 'languages' then$q$;
+begin
+  if (length(v_def) - length(replace(v_def, v_old1, ''))) / length(v_old1) <> 1 or (length(v_def) - length(replace(v_def, v_old2, ''))) / length(v_old2) <> 1 then
+    raise exception 'workspace_business_set has changed: the maps link patch no longer fits';
+  end if;
+  if position('maps_url' in v_def) > 0 then
+    raise exception 'workspace_business_set already saves maps_url: look before patching';
+  end if;
+  execute replace(replace(v_def, v_old1, v_new1), v_old2, v_new2);
+end;
+$patch$;
+
+-- what the fixed "where is the shop" reply needs, for ONE workspace: the scheduler account only (the worker's automatic WhatsApp reply; the phone call's fact pack)
+create function public.scheduler_shop_place(p_tenant_id uuid) returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_out   jsonb;
+  v_hours jsonb;
+begin
+  if auth.uid() is null or not app.is_scheduler() or p_tenant_id is null then
+    perform app.scheduler_error('deny');
+  end if;
+  -- the hours: the shop's own saved hours win (store_settings.weekly_hours, as the phone pack since 20261231998650), else the assistant's days and hours
+  select jsonb_build_object('days', to_jsonb(s.call_days), 'from_minute', s.call_from_minute, 'to_minute', s.call_to_minute)
+    into v_hours from public.assistant_settings s where s.tenant_id = p_tenant_id;
+  if exists (select 1 from public.store_settings st where st.tenant_id = p_tenant_id) then
+    select coalesce(v_hours, '{}'::jsonb) || jsonb_build_object('weekly', st.weekly_hours) into v_hours from public.store_settings st where st.tenant_id = p_tenant_id;
+  end if;
+  select jsonb_build_object('name', t.name, 'town', p.town, 'address_line', p.address_line, 'area', p.area, 'pincode', p.pincode, 'maps_url', p.maps_url, 'hours', v_hours)
+    into v_out
+    from public.tenants t left join workspace.profiles p on p.tenant_id = t.id
+   where t.id = p_tenant_id and t.archived_at is null;
+  return coalesce(v_out, '{}'::jsonb);
+end;
+$$;
+revoke all on function public.scheduler_shop_place(uuid) from public, anon;
+grant execute on function public.scheduler_shop_place(uuid) to authenticated;
+comment on function public.scheduler_shop_place(uuid) is 'The scheduler account only: the shop''s name, town, street address, saved Google Maps link and the shop''s hours (its own saved hours, else the assistant''s), for the fixed location reply. Read-only.';
