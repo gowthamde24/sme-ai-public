@@ -218,7 +218,9 @@ export function VoiceMic({ target, size = "icon", className = "", options, inlin
 
   // a ONE-LINE field (owner, 9 Nov 2026): the field stays one line at full width; the microphone is a round button inside it at the right edge, and what it has to say (the language chip only while it listens or the field has focus, the state, Undo, a refusal) floats under the field without moving anything
   if (inline) {
-    const open = focused || listening || busy || undo !== null || error !== null || input.notice !== null || showHint;
+    // the language chip on mere focus only while the field is EMPTY (about to be spoken into): once there is text, a chip under the field would cover what sits below it ("Add a phrase" on Voice & tone, 22 Dec 2026)
+    const empty = !(target.current?.value ?? "");
+    const open = (focused && (compact || empty)) || listening || busy || undo !== null || error !== null || input.notice !== null || showHint;
     if (compact) {
       const label2 = hearName;
       const detail = listening || busy || undo !== null || error !== null || input.notice !== null || showHint;

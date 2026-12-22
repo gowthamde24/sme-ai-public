@@ -48,6 +48,11 @@ class PostgrestTalkTraining:
     def reset(self, token: str, tenant_id: uuid.UUID) -> None:
         self._rpc.call(token, "talk_training_reset", {"p_tenant_id": str(tenant_id)})
 
+    def fact_pack(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any] | None:
+        """The same facts a real call has (public.phone_fact_pack, readable by this workspace's Owner or Admin since migration 20261231998660): for a typed practice call."""
+        got = self._rpc.call(token, "phone_fact_pack", {"p_tenant_id": str(tenant_id)})
+        return got if isinstance(got, dict) else None
+
     def for_call(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any] | None:
         got = self._rpc.call(token, "talk_training_for_call", {"p_tenant_id": str(tenant_id)})
         return got if isinstance(got, dict) else None

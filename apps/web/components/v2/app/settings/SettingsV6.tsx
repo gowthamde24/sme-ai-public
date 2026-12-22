@@ -28,10 +28,13 @@ import type { DeveloperActions } from "./DeveloperKeysCard";
 import { WEEKDAYS, type StoreSettings } from "@/lib/api/visits";
 import { BUSINESS_LANGUAGES } from "@/lib/api/profile";
 import type { BizNumberState, SettingsV6Data } from "@/app/app/tenants/[tenantId]/settings/settings-v6-data";
+import type { Examples } from "@/lib/examples/types";
 
 type Result = { ok: true } | { ok: false; error: string } | undefined;
 export type SettingsV6Props = {
   words: Words;
+  /** the greyed examples of the Business card (shop_name, town, address) for this business type, resolved by the page */
+  businessExamples?: Examples;
   lang: Lang;
   base: string;
   title: string;
@@ -145,7 +148,7 @@ function Card({ id, title, edit, children }: { id: string; title: string; edit?:
  * invented: a value that cannot be read says "Not set yet". ONE place edits here: the Business card (name and city, with one "Publish"); everything else is changed on its own screen. The old tabbed Settings stays at `?section=...`. Privacy and data lines are human-only drafts and
  * start no deletion or export from this page. Developer API keys are test mode only: no key is ever shown.
  */
-export function SettingsV6({ words, lang, base, title, help, admin, data, tenantName, theme, langLabel, notificationsHref, save, developerActions, assistant = null, owner = false, dncHref = null, simple = false, jobs = false, signOut, email = null, businessType = null }: SettingsV6Props) {
+export function SettingsV6({ words, lang, base, title, help, admin, data, tenantName, theme, langLabel, notificationsHref, save, developerActions, assistant = null, owner = false, dncHref = null, simple = false, jobs = false, signOut, email = null, businessType = null, businessExamples = {} }: SettingsV6Props) {
   const t = makeT(words);
   const settings = `${base}/settings`;
   const biz = data.business;
@@ -158,7 +161,7 @@ export function SettingsV6({ words, lang, base, title, help, admin, data, tenant
         {simple ? (
           <Card id="business" title={t("sv6.biz.title")}>
             <div className="mt-3">
-              <BusinessSimple plain={settingsOpen()} variant="card" words={words} action={save} name={biz?.name ?? tenantName} town={biz?.city ?? ""} languages={biz?.languages ?? []} choices={BUSINESS_LANGUAGES} canEdit={admin && biz !== null} canEditAddress={owner && biz !== null} address={biz ? { line: biz.addressLine, area: biz.area, pincode: biz.pincode } : null}>
+              <BusinessSimple plain={settingsOpen()} variant="card" words={words} action={save} name={biz?.name ?? tenantName} town={biz?.city ?? ""} languages={biz?.languages ?? []} choices={BUSINESS_LANGUAGES} canEdit={admin && biz !== null} canEditAddress={owner && biz !== null} address={biz ? { line: biz.addressLine, area: biz.area, pincode: biz.pincode, ...(biz.mapsUrl !== undefined ? { mapsUrl: biz.mapsUrl } : {}) } : null} examples={businessExamples}>
                 <dl className="divide-y divide-line">
             {admin ? <HoursRow t={t} hours={data.hours} href={`${base}/visits?view=hours`} /> : null}
             <Row t={t} label={t("sv6.biz.gst")} value={data.gstin ?? null} href={admin ? `${settings}?section=business` : null} />
@@ -168,7 +171,7 @@ export function SettingsV6({ words, lang, base, title, help, admin, data, tenant
             </div>
           </Card>
         ) : (
-          <BusinessCardV6 words={words} name={biz?.name ?? tenantName} city={biz?.city ?? null} languages={biz?.languages ?? []} canEdit={admin && biz !== null} canEditAddress={owner && biz !== null} address={biz ? { line: biz.addressLine, area: biz.area, pincode: biz.pincode } : null} save={save}>
+          <BusinessCardV6 words={words} name={biz?.name ?? tenantName} city={biz?.city ?? null} languages={biz?.languages ?? []} canEdit={admin && biz !== null} canEditAddress={owner && biz !== null} address={biz ? { line: biz.addressLine, area: biz.area, pincode: biz.pincode } : null} save={save} examples={businessExamples}>
             <dl className="divide-y divide-line">
               {admin ? <HoursRow t={t} hours={data.hours} href={`${base}/visits?view=hours`} /> : null}
               <Row t={t} label={t("sv6.biz.gst")} value={data.gstin ?? null} href={admin ? `${settings}?section=business` : null} />

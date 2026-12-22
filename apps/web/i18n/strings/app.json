@@ -75364,6 +75364,17 @@
    "kn": "reviewed"
   }
  },
+ "ctx.fit.long": {
+  "en": "Calls can use only the first part of your notes. Make them shorter.",
+  "te": "కాల్స్‌లో మీ నోట్స్ మొదటి భాగం మాత్రమే వాడగలం. నోట్స్ చిన్నగా చేయండి.",
+  "hi": "कॉल में आपके नोट्स का सिर्फ़ पहला हिस्सा काम आता है। नोट्स छोटे करें।",
+  "kn": "ಕಾಲ್ಸ್‌ನಲ್ಲಿ ನಿಮ್ಮ ನೋಟ್ಸ್‌ನ ಮೊದಲ ಭಾಗ ಮಾತ್ರ ಬಳಸಬಹುದು. ನೋಟ್ಸ್ ಚಿಕ್ಕದಾಗಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "ctx.saved": {
   "en": "Saved",
   "te": "సేవ్ అయింది",
@@ -102573,6 +102584,17 @@
    "kn": "reviewed"
   }
  },
+ "settings.biz.err.maps": {
+  "en": "This is not a Google Maps link. In Google Maps, tap Share on your shop and paste the link here.",
+  "te": "ఇది Google Maps లింక్ కాదు. Google Maps‌లో మీ షాప్ దగ్గర Share నొక్కి, ఆ లింక్ ఇక్కడ పేస్ట్ చేయండి.",
+  "hi": "यह Google Maps का लिंक नहीं है। Google Maps में अपनी दुकान पर Share दबाएँ और लिंक यहाँ पेस्ट करें।",
+  "kn": "ಇದು Google Maps ಲಿಂಕ್ ಅಲ್ಲ. Google Maps‌ನಲ್ಲಿ ನಿಮ್ಮ ಅಂಗಡಿಯ ಮೇಲೆ Share ಒತ್ತಿ, ಆ ಲಿಂಕ್ ಇಲ್ಲಿ ಪೇಸ್ಟ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "settings.biz.err.address": {
   "en": "Check the street address (3 to 160 letters) and the area (2 to 80 letters).",
   "te": "వీధి చిరునామా (3 నుండి 160 అక్షరాలు), ప్రాంతం (2 నుండి 80 అక్షరాలు) సరిచూడండి.",
@@ -129684,6 +129706,39 @@
    "kn": "reviewed"
   }
  },
+ "set.f.maps": {
+  "en": "Google Maps link",
+  "te": "Google Maps లింక్",
+  "hi": "Google Maps लिंक",
+  "kn": "Google Maps ಲಿಂಕ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "set.f.maps.help": {
+  "en": "Your assistant sends this when a customer asks where you are.",
+  "te": "మీరు ఎక్కడ ఉన్నారని కస్టమర్ అడిగితే మీ అసిస్టెంట్ ఇది పంపుతుంది.",
+  "hi": "ग्राहक पूछे कि आप कहाँ हैं, तो आपका असिस्टेंट यह भेजता है।",
+  "kn": "ನೀವು ಎಲ್ಲಿದ್ದೀರಿ ಎಂದು ಗ್ರಾಹಕರು ಕೇಳಿದರೆ ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಇದನ್ನು ಕಳುಹಿಸುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "set.f.maps.check": {
+  "en": "Check the link",
+  "te": "లింక్ చెక్ చేయండి",
+  "hi": "लिंक जाँचें",
+  "kn": "ಲಿಂಕ್ ಚೆಕ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "set.f.unsaved": {
   "en": "You have unsaved changes.",
   "te": "మీరు చేసిన మార్పులు ఇంకా సేవ్ కాలేదు.",
@@ -132621,6 +132676,17 @@
    "kn": "draft"
   }
  },
+ "knows.ask_owner": {
+  "en": "Ask the owner",
+  "te": "ఓనర్‌ని అడగండి",
+  "hi": "ओनर से कहिए",
+  "kn": "ಓನರ್‌ಗೆ ಹೇಳಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "knows.unavailable": {
   "en": "We can't check now what your assistant knows. Please look again in a little while.",
   "te": "మీ అసిస్టెంట్‌కి ఏం తెలుసో ఇప్పుడు చూడలేకపోతున్నాం. కాసేపాగి మళ్ళీ చూడండి.",
@@ -133963,6 +134029,39 @@
    "kn": "reviewed"
   }
  },
+ "wls.px.fix": {
+  "en": "Make these two a \"from ₹ up to ₹\" range",
+  "te": "ఈ రెండింటినీ \"₹ నుంచి ₹ వరకు\" ధరగా మార్చండి",
+  "hi": "इन दोनों को \"₹ से ₹ तक\" वाली कीमत बनाएं",
+  "kn": "ಈ ಎರಡನ್ನೂ \"₹ ರಿಂದ ₹ ವರೆಗೆ\" ಬೆಲೆಯಾಗಿ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wls.px.fix.d": {
+  "en": "Right now your assistant may read the first price as the usual price. Make it a range, and calls say \"from ₹ up to ₹\".",
+  "te": "ఇప్పుడు మీ అసిస్టెంట్ మొదటి ధరనే మామూలు ధర అనుకోవచ్చు. దీన్ని రేంజ్‌గా మార్చండి, అప్పుడు కాల్స్‌లో \"₹ నుంచి ₹ వరకు\" అని చెబుతుంది.",
+  "hi": "अभी आपका असिस्टेंट पहली कीमत को आम कीमत समझ सकता है। इसे रेंज बनाइए, फिर कॉल में \"₹ से ₹ तक\" बताएगा।",
+  "kn": "ಈಗ ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಮೊದಲ ಬೆಲೆಯನ್ನೇ ಸಾಮಾನ್ಯ ಬೆಲೆ ಎಂದುಕೊಳ್ಳಬಹುದು. ಇದನ್ನು ರೇಂಜ್ ಮಾಡಿ, ಆಗ ಕಾಲ್‌ಗಳಲ್ಲಿ \"₹ ರಿಂದ ₹ ವರೆಗೆ\" ಎಂದು ಹೇಳುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wls.px.lonefrom": {
+  "en": "Items without a second price will be said as \"from ₹X\".",
+  "te": "రెండో ధర లేని వాటికి \"₹X నుంచి\" అని చెబుతుంది.",
+  "hi": "जिनकी दूसरी कीमत नहीं है, उनके लिए \"₹X से शुरू\" बताया जाएगा।",
+  "kn": "ಎರಡನೇ ಬೆಲೆ ಇಲ್ಲದವಕ್ಕೆ \"₹X ರಿಂದ\" ಎಂದು ಹೇಳುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "wls.px.col": {
   "en": "Up to (₹)",
   "te": "వరకు (₹)",
@@ -134104,6 +134203,17 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "wls.bill.up_to": {
+  "en": "up to",
+  "te": "వరకు",
+  "hi": "तक",
+  "kn": "ವರೆಗೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "wls.type.text": {

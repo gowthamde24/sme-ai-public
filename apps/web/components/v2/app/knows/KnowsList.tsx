@@ -71,13 +71,15 @@ export function factText({ key, fact, summary }: KnowsItem, t: Say, lang: string
   }
 }
 
-type Props = { knows: Knows | null; words: Words; lang: string; base: string; hasCatalogue?: boolean };
+/** What only the Owner may change (the address and its map link, what not to promise, who calls back): an Admin sees the item and "Ask the owner", no button. */
+const OWNER_ONLY: ReadonlySet<KnowsKey> = new Set(["address_map", "never_promise", "call_back"]);
+type Props = { knows: Knows | null; words: Words; lang: string; base: string; hasCatalogue?: boolean; /** false for an Admin (default true) */ owner?: boolean };
 
 /**
  * "Still missing / Your assistant knows" (22 Dec 2026): what a phone call can already answer from, and one button for each thing that is missing. No box and no main heading of its own, so the last screen of the guided setup can hold it.
  * Nothing at all when there is no answer (`knows` null); a plain "can't check now" line when the API says it cannot tell. No state and no server import: it draws on the server and in a client screen. The caller shows it to Owner and Admin only.
  */
-export function KnowsList({ knows, words, lang, base, hasCatalogue = false }: Props) {
+export function KnowsList({ knows, words, lang, base, hasCatalogue = false, owner = true }: Props) {
   const t = makeT(words);
   if (!knows) return null;
   if (!knows.available)
@@ -97,9 +99,15 @@ export function KnowsList({ knows, words, lang, base, hasCatalogue = false }: Pr
             {missing.map(({ key }) => (
               <li key={key} data-item={key} className="flex items-center justify-between gap-3 py-2">
                 <span className="min-w-0 break-words text-base text-ink">{t(`knows.item.${key}`)}</span>
-                <Link href={knowsHref(key, base, hasCatalogue)} aria-label={`${t("knows.add")}: ${t(`knows.item.${key}`)}`} className={`${btnQuiet} shrink-0`}>
-                  {t("knows.add")}
-                </Link>
+                {owner || !OWNER_ONLY.has(key) ? (
+                  <Link href={knowsHref(key, base, hasCatalogue)} aria-label={`${t("knows.add")}: ${t(`knows.item.${key}`)}`} className={`${btnQuiet} shrink-0`}>
+                    {t("knows.add")}
+                  </Link>
+                ) : (
+                  <span data-part="knows-ask-owner" className="shrink-0 text-sm text-muted">
+                    {t("knows.ask_owner")}
+                  </span>
+                )}
               </li>
             ))}
           </ul>
@@ -120,7 +128,7 @@ export function KnowsList({ knows, words, lang, base, hasCatalogue = false }: Pr
                   <div className="min-w-0 break-words">
                     <span className="text-ink">{t(name)}</span>
                     {fact ? <span className="text-muted">: {fact}</span> : null}
-                    {mapSet === false ? (
+                    {mapSet === false && owner ? (
                       <Link href={knowsHref("address_map", base)} data-part="knows-map" className={`${link} block text-[15px]`}>
                         {t("knows.map.add")}
                       </Link>

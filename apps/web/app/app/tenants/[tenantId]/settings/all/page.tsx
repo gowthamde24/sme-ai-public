@@ -53,6 +53,7 @@ import { settle, type Part } from "@/lib/api/part";
 
 import { FieldsSection } from "@/components/v2/app/fields/FieldsSection";
 import { readPackCached } from "@/lib/packs/read";
+import { exampleFor, examplesFor } from "@/lib/examples/examples";
 import { withModuleWords } from "@/lib/packs/module-words";
 import { listCustomFields } from "@/lib/api/custom-fields";
 import { usesChecklist } from "@/lib/packs/activation";
@@ -215,6 +216,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
     return (
       <>
       <SettingsV6
+        businessExamples={admin ? examplesFor(typePack?.packId ?? (await readPackCached(user.accessToken, tenantId).catch(() => null))?.packId, ["shop_name", "town", "address"], lang) : {}}
         businessType={businessTypeNode}
         signOut={signOut}
         email={user.email}
@@ -429,6 +431,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
                         canEdit={tenant.role === "owner" || tenant.role === "admin"}
                         lang={lang}
                         sourcesHref={`${base}/lead-sources`}
+                        example={exampleFor(pack?.packId, "notes_what_we_sell", lang)}
                         enhance={tenant.role === "owner" || tenant.role === "admin" ? enhanceAction.bind(null, tenantId) : undefined}
                       />
                     ) : null}
@@ -553,6 +556,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
                       languages={businessProfile.languages.length > 0 ? businessProfile.languages : [lang]}
                       choices={BUSINESS_LANGUAGES}
                       canEdit
+                      examples={examplesFor(pack?.packId, ["shop_name", "town", "address"], lang)}
                       owner={workspace && typeList && typeList.groups.length > 0 ? { groups: typeList.groups, typeWords: typeList.words, otherId: typeList.otherId, type: workspace.type, typeLabel: workspace.typeLabel ?? "", phone: workspace.phone ?? "" } : null}
                     />
                   </>
