@@ -3048,15 +3048,15 @@
   }
  },
  "hm.w.1.d": {
-  "en": "Catches every lead from your website forms, WhatsApp, missed calls, spreadsheets and Meta lead ads, and picks up every enquiry call and message, day or night.",
-  "te": "మీ వెబ్‌సైట్ ఫారమ్‌లు, వాట్సాప్, మిస్డ్ కాల్స్, స్ప్రెడ్‌షీట్లు, Meta లీడ్ ప్రకటనల నుంచి వచ్చే ప్రతి లీడ్‌నీ పట్టుకుంటుంది. పగలూ రాత్రీ ప్రతి ఎంక్వయిరీ కాల్, మెసేజ్ అందుకుంటుంది.",
-  "hi": "आपके वेबसाइट फ़ॉर्म, WhatsApp, मिस्ड कॉल, स्प्रेडशीट और Meta लीड ऐड्स से आने वाली हर लीड को संभालता है, और दिन-रात हर इंक्वायरी का कॉल उठाता है और मैसेज का जवाब देता है।",
-  "kn": "ನಿಮ್ಮ ವೆಬ್‌ಸೈಟ್ ಫಾರ್ಮ್ಸ್, ವಾಟ್ಸಾಪ್, ಮಿಸ್ಡ್ ಕಾಲ್, ಸ್ಪ್ರೆಡ್‌ಶೀಟ್, ಮೆಟಾ ಲೀಡ್ ಆ್ಯಡ್ಸ್‌ನಿಂದ ಬರುವ ಪ್ರತಿ ಲೀಡ್ ಅನ್ನೂ ನೋಟ್ ಮಾಡುತ್ತದೆ. ಹಗಲೂ ರಾತ್ರಿ ಪ್ರತಿ ಎನ್ಕ್ವೈರಿ ಕಾಲ್ ಎತ್ತುತ್ತದೆ ಮತ್ತು ಮೆಸೇಜ್‌ಗೆ ಉತ್ತರಿಸುತ್ತದೆ.",
-  "ta": "உங்கள் website forms, WhatsApp, missed calls, spreadsheets, Meta lead ads எல்லாவற்றிலிருந்தும் வரும் ஒவ்வொரு lead-ஐயும் பிடிக்கும். இரவும் பகலும் ஒவ்வொரு enquiry call, message-ஐயும் எடுக்கும்.",
+  "en": "Brings leads from your website forms, WhatsApp, missed calls, spreadsheets and Meta lead ads into one list, and answers your calls.",
+  "te": "మీ వెబ్‌సైట్ ఫారమ్‌లు, వాట్సాప్, మిస్డ్ కాల్స్, స్ప్రెడ్‌షీట్లు, Meta లీడ్ ప్రకటనల నుంచి వచ్చే లీడ్స్‌ని ఒకే లిస్ట్‌లోకి తెస్తుంది, మీ కాల్స్‌కి జవాబిస్తుంది.",
+  "hi": "आपके वेबसाइट फ़ॉर्म, WhatsApp, मिस्ड कॉल, स्प्रेडशीट और Meta लीड ऐड्स से आने वाली लीड एक ही लिस्ट में लाता है, और आपकी कॉल का जवाब देता है।",
+  "kn": "ನಿಮ್ಮ ವೆಬ್‌ಸೈಟ್ ಫಾರ್ಮ್ಸ್, ವಾಟ್ಸಾಪ್, ಮಿಸ್ಡ್ ಕಾಲ್, ಸ್ಪ್ರೆಡ್‌ಶೀಟ್, ಮೆಟಾ ಲೀಡ್ ಆ್ಯಡ್ಸ್‌ನಿಂದ ಬರುವ ಲೀಡ್ಸ್ ಅನ್ನು ಒಂದೇ ಲಿಸ್ಟ್‌ಗೆ ತರುತ್ತದೆ, ನಿಮ್ಮ ಕಾಲ್‌ಗಳಿಗೆ ಉತ್ತರಿಸುತ್ತದೆ.",
+  "ta": "உங்கள் website forms, WhatsApp, missed calls, spreadsheets, Meta lead ads-இலிருந்து வரும் leads-ஐ ஒரே பட்டியலில் கொண்டுவரும், உங்கள் calls-க்கு பதில் அளிக்கும்.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   }
  },
@@ -3204,15 +3204,15 @@
   }
  },
  "hm.w.5.d": {
-  "en": "Marks every call and chat positive or negative, with the reason, on your Today page.",
-  "te": "ప్రతి కాల్, చాట్‌ని పాజిటివ్ లేదా నెగటివ్ అని కారణంతో మీ టుడే పేజీలో రాస్తుంది.",
-  "hi": "हर कॉल और चैट को वजह के साथ पॉज़िटिव या निगेटिव मार्क करता है, आपके आज वाले पेज पर।",
-  "kn": "ಪ್ರತಿ ಕಾಲ್ ಮತ್ತು ಚಾಟ್‌ಗೆ ಕಾರಣದ ಜೊತೆ ಪಾಸಿಟಿವ್ ಅಥವಾ ನೆಗೆಟಿವ್ ಅಂತ ನಿಮ್ಮ ಟುಡೇ ಪೇಜ್‌ನಲ್ಲಿ ಮಾರ್ಕ್ ಮಾಡುತ್ತದೆ.",
-  "ta": "ஒவ்வொரு call, chat-ஐயும் காரணத்துடன் positive அல்லது negative என்று உங்கள் Today page-இல் குறிக்கும்.",
+  "en": "Marks the calls it handles positive or negative, with the reason, on your Today page.",
+  "te": "తను మాట్లాడిన కాల్స్‌ని పాజిటివ్ లేదా నెగటివ్ అని కారణంతో మీ టుడే పేజీలో రాస్తుంది.",
+  "hi": "जो कॉल यह संभालता है, उन्हें वजह के साथ पॉज़िटिव या निगेटिव मार्क करता है, आपके आज वाले पेज पर।",
+  "kn": "ತಾನು ನೋಡಿಕೊಂಡ ಕಾಲ್‌ಗಳಿಗೆ ಕಾರಣದ ಜೊತೆ ಪಾಸಿಟಿವ್ ಅಥವಾ ನೆಗೆಟಿವ್ ಅಂತ ನಿಮ್ಮ ಟುಡೇ ಪೇಜ್‌ನಲ್ಲಿ ಮಾರ್ಕ್ ಮಾಡುತ್ತದೆ.",
+  "ta": "தான் கையாளும் calls-ஐ காரணத்துடன் positive அல்லது negative என்று உங்கள் Today page-இல் குறிக்கும்.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   }
  },
@@ -4025,15 +4025,15 @@
   }
  },
  "ld.s.2.t": {
-  "en": "{assistant} calls right away",
-  "te": "{assistant} వెంటనే కాల్ చేస్తుంది",
-  "hi": "{assistant} तुरंत कॉल करता है",
-  "kn": "{assistant} ತಕ್ಷಣ ಕಾಲ್ ಮಾಡುತ್ತದೆ",
-  "ta": "{assistant} உடனே call செய்யும்",
+  "en": "{assistant} calls right away, within your calling hours",
+  "te": "{assistant} మీ కాలింగ్ టైమ్‌లో వెంటనే కాల్ చేస్తుంది",
+  "hi": "{assistant} आपके कॉलिंग टाइम में तुरंत कॉल करता है",
+  "kn": "{assistant} ನಿಮ್ಮ ಕಾಲಿಂಗ್ ಸಮಯದಲ್ಲಿ ತಕ್ಷಣ ಕಾಲ್ ಮಾಡುತ್ತದೆ",
+  "ta": "{assistant} உங்கள் calling நேரத்தில் உடனே call செய்யும்",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   }
  },
@@ -4090,15 +4090,15 @@
   }
  },
  "ld.s.4.d": {
-  "en": "Every call and chat is marked yes, no or not now, with the reason, so you know why.",
-  "te": "ప్రతి కాల్, చాట్ అవును, కాదు లేదా ఇప్పుడు కాదు అని కారణంతో సహా గుర్తుపెడుతుంది. ఎందుకో మీకు తెలుస్తుంది.",
-  "hi": "हर कॉल और चैट पर हाँ, ना या अभी नहीं का निशान लगता है, वजह के साथ। आपको पता रहता है क्यों।",
-  "kn": "ಪ್ರತಿ ಕಾಲ್ ಮತ್ತು ಚಾಟ್‌ಗೆ ಹೌದು, ಇಲ್ಲ ಅಥವಾ ಈಗ ಬೇಡ ಎಂದು ಕಾರಣದ ಜೊತೆ ಗುರುತು ಹಾಕುತ್ತದೆ. ಯಾಕೆ ಎಂದು ನಿಮಗೆ ಗೊತ್ತಾಗುತ್ತದೆ.",
-  "ta": "ஒவ்வொரு call, chat-க்கும் yes, no அல்லது இப்போது வேண்டாம் என்று காரணத்துடன் குறிக்கப்படும், அதனால் ஏன் என்று உங்களுக்குத் தெரியும்.",
+  "en": "The calls it handles are marked yes, no or not now, with the reason, so you know why.",
+  "te": "తను మాట్లాడిన కాల్స్‌ని అవును, కాదు లేదా ఇప్పుడు కాదు అని కారణంతో సహా గుర్తుపెడుతుంది. ఎందుకో మీకు తెలుస్తుంది.",
+  "hi": "जो कॉल यह संभालता है, उन पर हाँ, ना या अभी नहीं का निशान लगता है, वजह के साथ। आपको पता रहता है क्यों।",
+  "kn": "ತಾನು ನೋಡಿಕೊಂಡ ಕಾಲ್‌ಗಳಿಗೆ ಹೌದು, ಇಲ್ಲ ಅಥವಾ ಈಗ ಬೇಡ ಎಂದು ಕಾರಣದ ಜೊತೆ ಗುರುತು ಹಾಕುತ್ತದೆ. ಯಾಕೆ ಎಂದು ನಿಮಗೆ ಗೊತ್ತಾಗುತ್ತದೆ.",
+  "ta": "தான் கையாளும் calls-க்கு yes, no அல்லது இப்போது வேண்டாம் என்று காரணத்துடன் குறிக்கப்படும், அதனால் ஏன் என்று உங்களுக்குத் தெரியும்.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   }
  },
@@ -4593,15 +4593,15 @@
   }
  },
  "ld.pack.textiles.2": {
-  "en": "{assistant} calls right away, in the customer's language.",
-  "te": "{assistant} వెంటనే కస్టమర్ భాషలో కాల్ చేస్తుంది.",
-  "hi": "{assistant} तुरंत कस्टमर की भाषा में कॉल करता है।",
-  "kn": "{assistant} ತಕ್ಷಣ ಕಸ್ಟಮರ್ ಭಾಷೆಯಲ್ಲಿ ಕಾಲ್ ಮಾಡುತ್ತದೆ.",
-  "ta": "{assistant} உடனே customer-இன் மொழியில் call செய்யும்.",
+  "en": "{assistant} calls right away within your calling hours, in the customer's language.",
+  "te": "{assistant} మీ కాలింగ్ టైమ్‌లో వెంటనే కస్టమర్ భాషలో కాల్ చేస్తుంది.",
+  "hi": "{assistant} आपके कॉलिंग टाइम में तुरंत कस्टमर की भाषा में कॉल करता है।",
+  "kn": "{assistant} ನಿಮ್ಮ ಕಾಲಿಂಗ್ ಸಮಯದಲ್ಲಿ ತಕ್ಷಣ ಕಸ್ಟಮರ್ ಭಾಷೆಯಲ್ಲಿ ಕಾಲ್ ಮಾಡುತ್ತದೆ.",
+  "ta": "{assistant} உங்கள் calling நேரத்தில் உடனே customer-இன் மொழியில் call செய்யும்.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   }
  },
@@ -4723,15 +4723,15 @@
   }
  },
  "ld.pack.education.2": {
-  "en": "{assistant} calls the parent right away, in their language.",
-  "te": "{assistant} వెంటనే పేరెంట్‌కి వాళ్ల భాషలో కాల్ చేస్తుంది.",
-  "hi": "{assistant} तुरंत माता-पिता को उनकी भाषा में कॉल करता है।",
-  "kn": "{assistant} ತಕ್ಷಣ ಪೋಷಕರಿಗೆ ಅವರ ಭಾಷೆಯಲ್ಲಿ ಕಾಲ್ ಮಾಡುತ್ತದೆ.",
-  "ta": "{assistant} உடனே பெற்றோருக்கு அவர்கள் மொழியில் call செய்யும்.",
+  "en": "{assistant} calls the parent right away within your calling hours, in their language.",
+  "te": "{assistant} మీ కాలింగ్ టైమ్‌లో వెంటనే పేరెంట్‌కి వాళ్ల భాషలో కాల్ చేస్తుంది.",
+  "hi": "{assistant} आपके कॉलिंग टाइम में तुरंत माता-पिता को उनकी भाषा में कॉल करता है।",
+  "kn": "{assistant} ನಿಮ್ಮ ಕಾಲಿಂಗ್ ಸಮಯದಲ್ಲಿ ತಕ್ಷಣ ಪೋಷಕರಿಗೆ ಅವರ ಭಾಷೆಯಲ್ಲಿ ಕಾಲ್ ಮಾಡುತ್ತದೆ.",
+  "ta": "{assistant} உங்கள் calling நேரத்தில் உடனே பெற்றோருக்கு அவர்கள் மொழியில் call செய்யும்.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   }
  },
