@@ -17,6 +17,9 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Any, Literal
 
 from app.assistant.language import detect_language
+from app.autoreply.customer_words import (
+    POLITE as _POLITE,  # polite words a customer may write (we recognise them, never say them)
+)
 from app.workspace.maps_link import is_maps_url
 
 Lang = Literal["en", "te", "hi", "kn"]
@@ -27,7 +30,6 @@ MAX_CHARS = 160   # a longer message says more than "where is the shop": the mod
 # patterns from start to end. Anything more (a second clause, an item, delivery, a negation, a bank or a branch, another place, "update") is not matched, and the usual reply goes on. Better to miss than to
 # answer wrongly.
 _GREETING = re.compile(r"^(hi+|hello|hey|hai|namaste|namaskaram|namaskara|namaskar|good (morning|afternoon|evening)|నమస్కారం|నమస్తే|हाय|हेलो|नमस्ते|नमस्कार|ನಮಸ್ಕಾರ|ನಮಸ್ತೆ)\s+")
-_POLITE = re.compile(r"(?<!\S)(please|pls|plz|kindly|sir|madam|mam|maam|anna|akka|bro|ji|andi|andee|garu|అండి|అండీ|గారు|జీ|जी|कृपया|सर|ದಯವಿಟ್ಟು|ಸರ್)(?!\S)")
 _PUNCT = re.compile(r"[?.!,;:।|\"“”()]+")
 _WHOLE = [re.compile("^(?:" + p + ")$") for p in (
     # English
