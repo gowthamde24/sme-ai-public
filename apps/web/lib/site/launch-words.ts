@@ -19,7 +19,7 @@ const SOON = /\s?\((?:opening soon|soon|త్వరలో|जल्द|ಬೇ�
  */
 export type WhatsappLevel = "receive" | "send" | "auto" | "photos";
 export const WHATSAPP_LEVELS: readonly WhatsappLevel[] = ["receive", "send", "auto", "photos"];
-export const LIVE: { whatsapp: Record<WhatsappLevel, boolean>; meta: boolean } = { whatsapp: { receive: false, send: false, auto: false, photos: false }, meta: false };
+export const LIVE: { whatsapp: Record<WhatsappLevel, boolean>; meta: boolean } = { whatsapp: { receive: true, send: true, auto: false, photos: false }, meta: false }; // receive + send: proven by RC-WA-APP and RC-WA-SEND (a)+(b) on <date> (planner, in writing)
 const whatsappLive = (level?: WhatsappLevel): boolean => (level ? LIVE.whatsapp[level] : WHATSAPP_LEVELS.every((l) => LIVE.whatsapp[l]));
 const SOON_IN = { te: "(త్వరలో)", hi: "(जल्द)", kn: "(ಬೇಗ ಬರಲಿದೆ)", ta: "(விரைவில்)", en: "(soon)" };
 const soonFor = (text: string): string =>

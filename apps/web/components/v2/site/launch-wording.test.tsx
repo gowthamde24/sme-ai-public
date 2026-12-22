@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { siteT } from "@/i18n/site";
 import { BUSINESS_FACTS, type BusinessFacts } from "@/lib/site/business";
@@ -23,6 +23,11 @@ afterEach(() => vi.unstubAllEnvs());
 const actions = { contactChat: vi.fn(), quoteChat: vi.fn(), chatAvailable: false, waitlist: vi.fn(), talk: vi.fn() } as never;
 const page = (target: Parameters<typeof SitePage>[0]["target"], launched: boolean, lang: "en" | "te" | "hi" | "kn" = "en") => renderToStaticMarkup(<SitePage lang={lang} target={target} actions={actions} launched={launched} />);
 const textOf = (html: string) => html.replace(/<[^>]+>/g, " ");
+
+// The levels the site ships with (the proven ones); each test starts from "nothing is live" and sets what it needs, so the tests read the same whatever is switched on.
+const SHIPPED = { ...LIVE.whatsapp };
+beforeEach(() => void Object.assign(LIVE.whatsapp, { receive: false, send: false, auto: false, photos: false }));
+afterEach(() => void Object.assign(LIVE.whatsapp, SHIPPED));
 
 describe("M3: the pre-launch markers go after the LAUNCH button, and stay before it", () => {
   it("launchedText takes out (opening soon), (soon) and 'Being set up:' in the four languages", () => {
@@ -213,8 +218,8 @@ describe("WhatsApp goes live in levels (planner, 22 Dec 2026): receive, send, au
   // the WhatsApp claims of the site's own words (public.json keys are not in the site translator)
   const siteKeys = (level: WhatsappLevel) => Object.keys(CLAIM_LEVEL).filter((k) => CLAIM_LEVEL[k] === level && !k.startsWith("pub."));
 
-  it("every level is off by default, so merging this changes no word before LAUNCH", () => {
-    expect(LIVE.whatsapp).toEqual({ receive: false, send: false, auto: false, photos: false });
+  it("the site ships with exactly the levels whose proof the planner confirmed in writing; Meta stays off until Meta approves", () => {
+    expect(SHIPPED).toEqual({ receive: true, send: true, auto: false, photos: false }); // receive + send: RC-WA-APP and RC-WA-SEND (a)+(b)
     expect(LIVE.meta).toBe(false);
   });
 
