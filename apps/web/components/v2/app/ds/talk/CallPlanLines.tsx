@@ -9,7 +9,7 @@ type Say = (key: string, vars?: Record<string, string | number>) => string;
 /**
  * The plan of a "find out" call, drawn on the plan card BEFORE anything is dialled (owner, 14 Nov): who (a masked number), the goal, how the call opens, the questions, and what the system really does after each outcome.
  * The questions are changed in words, like everything else: with `onSay` (the typed chat) each question has a Remove button and there is an "Add a question" line, and each sends an ordinary message ("remove question 2",
- * "also ask: ...") that makes a NEW card in the planner; without it (Talk live) the card says to say it. Every word of the plan itself (goal, opening, questions) is shown as the API wrote it, in the conversation's language.
+ * "also ask: ...") that makes a NEW card in the planner; without it (Talk live) the card says to say it. A plan with no questions draws no questions heading or list, but keeps the way to add one ("also ask" is an ordinary message). Every word of the plan itself (goal, opening, questions) is shown as the API wrote it, in the conversation's language.
  */
 export function CallPlanLines({ plan, t: given, onSay, locked = false }: { plan: CallPlan; t: Say; onSay?: (text: string) => void; locked?: boolean }) {
   // the chat's words do not fill {placeholders} themselves: done here for both callers (a filled text has no braces left)
@@ -35,9 +35,11 @@ export function CallPlanLines({ plan, t: given, onSay, locked = false }: { plan:
         </p>
       ) : null}
       <div data-part="call-plan-questions">
-        <p className="m-0 font-semibold">{t("bv.chat.plan.call.questions")}</p>
-        <ol className="m-0 mt-1 list-decimal space-y-1 pl-5">
-          {plan.questions.map((q, i) => (
+        {plan.questions.length > 0 ? (
+          <>
+            <p className="m-0 font-semibold">{t("bv.chat.plan.call.questions")}</p>
+            <ol className="m-0 mt-1 list-decimal space-y-1 pl-5">
+              {plan.questions.map((q, i) => (
             <li key={q.id} className="[overflow-wrap:anywhere]">
               <span>{q.text}</span>
               {onSay && !locked && plan.questions.length > 1 ? (
@@ -46,8 +48,10 @@ export function CallPlanLines({ plan, t: given, onSay, locked = false }: { plan:
                 </button>
               ) : null}
             </li>
-          ))}
-        </ol>
+              ))}
+            </ol>
+          </>
+        ) : null}
         {onSay && !locked ? (
           <form
             data-call-plan="add"
