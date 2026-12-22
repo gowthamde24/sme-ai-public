@@ -168,6 +168,8 @@ class AutoReplyRunner:
         read = getattr(self._repository, "shop_place", None)
         if read is None or not location.asks_for_location(text):
             return False
+        if must_hand_over(text, confidence=1.0, model_wants_person=False) is not None:   # the standing hand-over rules come first: a person, money or a complaint is never answered with the fixed reply
+            return False
         try:
             place = read(token, uuid.UUID(str(item["tenant_id"])))
         except TokenRejected:

@@ -21,8 +21,8 @@ create function pg_temp.place(p_tenant text, p_user text default 'outsider') ret
 begin return tests.scalar_as(tests.uid(p_user), format($q$select public.scheduler_shop_place(%L)::text$q$, tests.tid(p_tenant)));
 exception when others then return 'ERR:' || sqlstate;
 end $$;
-create function pg_temp.w(p_sql text) returns text language plpgsql as $$
-begin return tests.scalar_as(tests.uid('outsider'), p_sql);
+create function pg_temp.w(p_sql text, p_user text default 'outsider') returns text language plpgsql as $$
+begin return tests.scalar_as(tests.uid(p_user), p_sql);
 exception when others then return 'ERR:' || sqlstate;
 end $$;
 create function pg_temp.url() returns text language sql as $$ select coalesce((select maps_url from workspace.profiles where tenant_id = tests.tid('a')), 'none') $$;
@@ -53,6 +53,12 @@ select throws_ok($q$update workspace.profiles set maps_url = 'https://example.co
 select throws_ok($q$update workspace.profiles set maps_url = 'https://g.co/other' where tenant_id = tests.tid('a')$q$, '23514', null, 'B13: and g.co outside /kgs');
 select lives_ok($q$update workspace.profiles set maps_url = 'https://www.google.com/maps/place/Test+Shop/@17.38,78.48,17z' where tenant_id = tests.tid('a')$q$, 'B14: a www.google.com/maps link is accepted');
 select lives_ok($q$update workspace.profiles set maps_url = 'https://g.co/kgs/TestPin' where tenant_id = tests.tid('a')$q$, 'B15: a g.co/kgs link is accepted');
+select throws_ok($q$update workspace.profiles set maps_url = 'https://maps.google.com/url?q=https://example.com' where tenant_id = tests.tid('a')$q$, '23514', null, 'B16: Google''s redirect path is refused');
+select throws_ok($q$update workspace.profiles set maps_url = 'https://www.google.com/maps/../url?q=x' where tenant_id = tests.tid('a')$q$, '23514', null, 'B17: a /../ step is refused');
+select throws_ok($q$update workspace.profiles set maps_url = 'https://www.google.com/maps/./x' where tenant_id = tests.tid('a')$q$, '23514', null, 'B18: a /./ step is refused');
+select throws_ok($q$update workspace.profiles set maps_url = 'https://www.google.com/maps/%2E%2e/x' where tenant_id = tests.tid('a')$q$, '23514', null, 'B19: an encoded dot is refused (any case)');
+select throws_ok($q$update workspace.profiles set maps_url = 'https://maps.google.com/%75rl?q=x' where tenant_id = tests.tid('a')$q$, '23514', null, 'B20: an encoded letter is refused');
+select lives_ok($q$update workspace.profiles set maps_url = 'https://www.google.com/maps/place/Test%20Shop%2C+Test+Town' where tenant_id = tests.tid('a')$q$, 'B21: an encoded space and comma are accepted');
 select pg_temp.bset('a_owner', '{"maps_url":"https://maps.app.goo.gl/TestPinA1"}');
 
 -- C. who reads it: any member of the workspace; the key only when it is set
@@ -73,6 +79,25 @@ select is(pg_temp.w($q$select public.scheduler_shop_place(null)::text$q$), 'ERR:
 select is((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'scheduler_shop_place'
             and p.prosecdef and p.proconfig @> array['search_path=""'] and has_function_privilege('authenticated', p.oid, 'execute') and not has_function_privilege('anon', p.oid, 'execute')), 1::bigint,
           'D7: a SECURITY DEFINER function with an empty search_path, for authenticated callers only');
+
+-- E. the shop's own closed dates travel with its week (the fixed reply says a closed date within seven days)
+set local session_replication_role = replica;
+insert into public.store_settings (tenant_id, weekly_hours, closed_dates) values (tests.tid('a'), app.visit_default_hours(), array['2026-12-25'::date]);
+reset session_replication_role;
+select is((pg_temp.place('a'))::jsonb -> 'hours' -> 'closed_dates', '["2026-12-25"]'::jsonb, 'E1: the closed dates are in the hours');
+select is(jsonb_typeof((pg_temp.place('a'))::jsonb -> 'hours' -> 'weekly'), 'object', 'E2: next to the shop''s own week');
+
+-- F. the CALL's pack: the address and the name to search, never the link; only when an address line or a town is saved
+select is((pg_temp.w(format($q$select (public.phone_fact_pack(%L) -> 'place')::text$q$, tests.tid('a'))))::jsonb ->> 'address_line', '4-5 Test Road', 'F1: the call''s pack carries A''s street address');
+select is((pg_temp.w(format($q$select (public.phone_fact_pack(%L) -> 'place')::text$q$, tests.tid('a'))))::jsonb ->> 'area', 'Test Market', 'F2: and its area');
+select is((pg_temp.w(format($q$select (public.phone_fact_pack(%L) -> 'place')::text$q$, tests.tid('a'))))::jsonb ? 'name', true, 'F3: and the business name to search');
+select is(position('maps.app.goo.gl' in pg_temp.w(format($q$select public.phone_fact_pack(%L)::text$q$, tests.tid('a')))), 0, 'F4: the link is never in the call''s pack');
+update workspace.profiles set address_line = null, town = null where tenant_id = tests.tid('b');
+select is(pg_temp.w(format($q$select (public.phone_fact_pack(%L) ? 'place')::text$q$, tests.tid('b'))), 'false', 'F5: no address line and no town: no key');
+insert into workspace.profiles (tenant_id, town) values (tests.tid('b'), 'Test Town B') on conflict (tenant_id) do update set town = excluded.town;
+select is(pg_temp.w(format($q$select (public.phone_fact_pack(%L) -> 'place' ->> 'town')$q$, tests.tid('b'))), 'Test Town B', 'F6: a town alone is enough, and B''s pack has B''s own town');
+select is(pg_temp.w(format($q$select (public.phone_fact_pack(%L) -> 'place' ->> 'address_line')$q$, tests.tid('b'))), null, 'F7: never A''s address in B''s pack');
+select is(pg_temp.w(format($q$select (public.phone_fact_pack(%L) ? 'place')::text$q$, tests.tid('a')), 'a_owner'), 'ERR:42501', 'F8: the pack is still the scheduler''s only');
 
 select * from finish();
 rollback;

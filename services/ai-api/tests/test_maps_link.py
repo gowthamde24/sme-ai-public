@@ -18,7 +18,7 @@ from app.autoreply import location
 from app.autoreply.drafter import Draft, parse
 from app.autoreply.runner import AutoReplyRunner
 from app.tenancy.repository import RepositoryError, TokenRejected
-from app.workspace.maps_link import PATTERN, is_maps_url
+from app.workspace.maps_link import FORBIDDEN, PATTERN, is_maps_url
 from tests.fakes import TENANT_A, auth, make_client
 from tests.test_dt_first_run import FakeBusiness
 from tests.test_dy_auto_reply import CONTEXT, FakeDrafter, FakeRepo
@@ -56,6 +56,13 @@ BAD_LINKS = [
     "maps.app.goo.gl/AbC",                             # no scheme
     "https://maps.app.goo.gl/" + "a" * 480,            # longer than 500
     "https://maps.app.goo.gl/<script>",
+    "https://maps.google.com/url?q=https://example.com",   # Google's redirect (review G)
+    "https://www.google.com/maps/../url?q=https://example.com",
+    "https://www.google.com/maps/./x",
+    "https://www.google.com/maps/%2e%2e/url?q=x",
+    "https://www.google.com/maps%2F..%2Furl?q=x",
+    "https://maps.google.com/%75rl?q=x",                  # an encoded letter hiding /url
+    "https://maps.app.goo.gl/%252e%252e/x",
     "",
 ]
 
@@ -78,6 +85,7 @@ def test_the_database_check_holds_the_same_pattern() -> None:
     found = re.search(r"maps_url ~ '((?:[^']|'')*)'", sql)
     assert found is not None and found.group(1).replace("''", "'") == PATTERN
     assert "char_length(maps_url) <= 500" in sql and "text_is_clean(maps_url)" in sql
+    assert f"maps_url !~* '{FORBIDDEN}'" in sql, "the redirect / dot-step / encoded-form refusal is the same in the CHECK"
 
 
 def world() -> tuple[Any, FakeBusiness]:
@@ -120,7 +128,9 @@ POSITIVE = [
     "send location", "Send me your shop location please", "What is your address?", "where is the shop", "Where are you located?", "location pls", "address?", "Can you share the google maps link",
     "how to reach your shop", "shop address", "Please share your location",
     # Telugu in Latin letters
-    "location pampandi", "shop ekkada undi", "address cheppandi", "meeru ekkada unnaru", "mee shop address",
+    "location pampandi", "shop ekkada undi", "address cheppandi", "meeru ekkada unnaru", "mee shop address", "namaskaram andi, shop ekkada undi",
+    # Hindi in Latin letters, and a greeting with polite words
+    "location bhejo", "address batao", "where is shop", "Hi, location please", "नमस्ते जी, दुकान का पता भेजिए",
     # Telugu
     "లొకేషన్ పంపండి", "షాప్ ఎక్కడ ఉంది?", "మీ అడ్రస్ చెప్పండి",
     # Hindi
@@ -134,6 +144,9 @@ NEGATIVE = [
     "saree ekkada undi", "ekkada", "parcel ekkada undi", "మా ఇంటి అడ్రస్ పంపుతాను", "मेरा पता नोट करो", "पता नहीं", "ನನ್ನ ವಿಳಾಸ ಕಳುಹಿಸುತ್ತೇನೆ",
     "hi", "Hello", "good morning", "namaskaram", "నమస్కారం", "नमस्ते", "ನಮಸ್ಕಾರ", "Do you open on Sunday?", "what is the price of the location saree", "Send location and price",
     "location " + "please tell me more about the collection " * 5,
+    # review C (22 Dec): the WHOLE message must be the location question
+    "आप कहाँ डिलीवर करते हैं", "ನೀವು ಎಲ್ಲಿ ತಲುಪಿಸುತ್ತೀರಿ", "shop ekkada undi, silk blouse undha", "shop lo stock ekkada undi", "మీ షాప్ లో పట్టు ఎక్కడ దొరుకుతుంది", "I need to update address",
+    "don't send location", "share your bank address", "address of your Hyderabad branch", "send location of the other branch", "where is the shop, I am coming tomorrow", "location? and do you have silk",
 ]
 
 
@@ -243,7 +256,7 @@ def test_an_ordinary_message_never_reads_the_place_and_a_rejected_token_stops_th
 # ---- 5d: the notes "Try it" box ---------------------------------------------------------------------------------------------------------------------
 
 
-def try_world(row: dict[str, Any], hours: dict[str, Any] | None) -> Any:
+def try_world(row: dict[str, Any], hours: dict[str, Any] | None, visits: Any = None) -> Any:
     from app.assistant_context.service import ContextService
     from tests.eb_fakes import FakeContextRepository
 
@@ -253,7 +266,7 @@ def try_world(row: dict[str, Any], hours: dict[str, Any] | None) -> Any:
     if hours is not None:
         got = SimpleNamespace(saved=True, settings=SimpleNamespace(call_days=hours["days"], call_from_minute=hours["from_minute"], call_to_minute=hours["to_minute"]))
         settings = SimpleNamespace(get=lambda token, tenant: got)
-    client, _ = make_client(workspace=business, assistant_settings=settings, assistant_context=ContextService(FakeContextRepository(), b"k" * 32))
+    client, _ = make_client(workspace=business, assistant_settings=settings, visits=visits, assistant_context=ContextService(FakeContextRepository(), b"k" * 32))
     return client
 
 
@@ -284,3 +297,61 @@ def test_review_the_fixed_reply_says_the_shops_own_saved_hours() -> None:
     split = week | {"sat": {"open": "10:00", "close": "14:00"}}
     assert location.hours_text({"weekly": split}, "en") == "Monday - Friday, 9 AM - 7 PM; Saturday, 10 AM - 2 PM"
     assert location.hours_text({"weekly": {d: None for d in ("mon", "tue", "wed", "thu", "fri", "sat", "sun")}}, "en") is None
+
+
+# ---- review findings (22 Dec): hand-over first, closed days and dates, the shop's own week in "Try it" -----------------------------------------------
+
+
+def test_review_the_hand_over_rules_come_before_the_fixed_reply(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(location, "asks_for_location", lambda text: True)   # (a message the detector took, that also asks for a person)
+    repo, drafter = PlaceRepo([ask("I want to talk to the owner")], PLACE), FakeDrafter(MODEL)
+    result = AutoReplyRunner(repo, drafter).run("tok")
+    assert repo.reads == 0 and drafter.asked == ["I want to talk to the owner"] and result.held == 1 and repo.submitted[0][1] == MODEL.text and repo.submitted[0][4] is True
+
+
+def test_review_the_reply_says_a_weekly_closed_day_and_a_closed_date_within_seven_days() -> None:
+    from datetime import date
+
+    week = {d: {"open": "09:00", "close": "19:00"} for d in ("mon", "tue", "wed", "thu", "fri", "sat")} | {"sun": None}
+    place = {**PLACE, "hours": {"weekly": week, "closed_dates": ["2026-12-25", "2027-01-15", "2026-12-20"]}}
+    got = location.reply_for("send location", place, today=date(2026, 12, 22))
+    assert got is not None
+    assert "Timings: Monday - Saturday, 9 AM - 7 PM\nClosed: Sunday, 25 Dec\n" in got.text, got.text
+    te = location.reply_for("లొకేషన్ పంపండి", place, today=date(2026, 12, 22))
+    assert te is not None and "సెలవు: ఆదివారం, 25 Dec" in te.text
+    assert location.closed_text({"days": [1, 2, 3, 4, 5, 6], "from_minute": 600, "to_minute": 1200}, "en", date(2026, 12, 22)) is None, "the assistant's hours are not the shop's closed days"
+    open_all = {d: {"open": "09:00", "close": "19:00"} for d in ("mon", "tue", "wed", "thu", "fri", "sat", "sun")}
+    assert location.closed_text({"weekly": open_all, "closed_dates": ["2026-12-30"]}, "en", date(2026, 12, 22)) is None, "eight days ahead is not mentioned"
+
+
+def test_review_try_it_uses_the_shops_own_week_first() -> None:
+    from datetime import date
+
+    week = {d: {"open": "09:00", "close": "19:00"} for d in ("mon", "tue", "wed", "thu", "fri", "sat")} | {"sun": None}
+    row = {"city": "Exampletown", "address_line": "4-5 Example Road", "maps_url": LINK}
+    client = try_world(row, PLACE["hours"], SimpleNamespace(settings_get=lambda token, tenant: {"weekly_hours": week, "closed_dates": [], "is_default": False}))
+    body = client.post(f"{BASE}/ai-assistant/context/test", json={"question": "where is the shop"}, headers=auth("a_owner")).json()
+    expected = location.reply_for("where is the shop", {"town": "Exampletown", "address_line": "4-5 Example Road", "maps_url": LINK, "hours": {"weekly": week, "closed_dates": []}}, today=date.today())
+    assert expected is not None and body["answer"] == expected.text and "Monday - Saturday, 9 AM - 7 PM" in body["answer"] and "Closed: Sunday" in body["answer"]
+    client = try_world(row, PLACE["hours"], SimpleNamespace(settings_get=lambda token, tenant: {"weekly_hours": week, "closed_dates": [], "is_default": True}))
+    assert "10 AM - 8 PM" in client.post(f"{BASE}/ai-assistant/context/test", json={"question": "where is the shop"}, headers=auth("a_owner")).json()["answer"], "the default week is not the shop's: the assistant's hours"
+
+
+# ---- review B (22 Dec): the CALL's pack says the address and the name to search, never a link ------------------------------------------------------
+
+
+def test_review_the_calls_pack_says_the_address_and_what_to_search_and_never_a_link() -> None:
+    from app.telephony import fact_pack
+
+    raw = {"place": {"name": "Example Silks", "address_line": "4-5 Example Road", "area": "Market Street", "town": "Exampletown"}, "notes": "We sell silk.\n" * 2000}
+    pack = fact_pack.build(raw)
+    address = [f["text"] for f in pack.facts if f["kind"] == "address"]
+    assert address == ["Shop address: 4-5 Example Road, Market Street, Exampletown. If asked how to find the shop, give this address and say to search 'Example Silks, Exampletown' on Google Maps; never read out a link."]
+    assert pack.facts[0]["kind"] == "address" and pack.tokens <= fact_pack.MAX_TOKENS + 1, "it comes before the notes, which only get what is left"
+    no_name = fact_pack.address_fact({"address_line": "4-5 Example Road"})
+    assert no_name is not None and "search the shop's name and town on Google Maps" in no_name
+    assert fact_pack.address_fact({"address_line": "https://maps.app.goo.gl/x", "town": "Exampletown"}) == "Shop address: Exampletown. If asked how to find the shop, give this address and say to search the shop's name and town on Google Maps; never read out a link."
+    assert fact_pack.address_fact(None) is None and fact_pack.address_fact({"name": "Example Silks"}) is None
+    assert not any("maps.app" in f["text"] or "http" in f["text"] for f in fact_pack.build({"place": {"town": "Exampletown"}, "maps_url": LINK}).facts)
+    assert len(fact_pack.address_fact({"address_line": "x" * 160, "area": "y" * 80, "town": "z" * 80}) or "") < 400, "a fixed size"
+    assert not any(f["kind"] == "address" for f in fact_pack.build({}).facts)

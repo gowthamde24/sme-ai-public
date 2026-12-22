@@ -2,8 +2,8 @@
 Google Maps link (workspace.profiles.maps_url, migration 20261231998680), the reply is FIXED words built here: the street address and the hours from the database, and the SAVED link. Never a link from the model
 (app/autoreply/drafter.py still refuses every reply of the model that holds one) and never a link from the customer.
 
-The detector is deliberately narrow: a message that names the customer's OWN place ("my address is ...", "I am at the bus stand", a pasted map link), an order, a product, photos or a price, a number, or
-anything long is NOT a location request here, and the usual reply goes on unchanged. The reply goes through the same outbox call as every automatic reply (consent, STOP, the 24-hour window, limits, the
+The detector is deliberately narrow: the WHOLE message must be the location question (a greeting and polite words aside). A message with anything more (the customer's own place, a pasted link, an item,
+delivery, a negation, a bank or a branch, a number) is NOT a location request here, and the usual reply goes on unchanged. The reply goes through the same outbox call as every automatic reply (consent, STOP, the 24-hour window, limits, the
 content flags and the Owner's switches all apply in the database). Pure: no I/O."""
 
 # ruff: noqa: E501
@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from datetime import UTC, date, datetime, timedelta
 from typing import Any, Literal
 
 from app.assistant.language import detect_language
@@ -21,59 +22,67 @@ Lang = Literal["en", "te", "hi", "kn"]
 MAX_CHARS = 160   # a longer message says more than "where is the shop": the model answers it
 
 # ------------------------------------------------------------------------------------------------ what IS a location request
-_POSITIVE = [re.compile(p, re.IGNORECASE) for p in (
+# THE WHOLE MESSAGE must be the location question (review of #1693): a greeting and polite words are taken off first ("hi", "please", "andi", "ji" ...), and what is left must match ONE of these
+# patterns from start to end. Anything more (a second clause, an item, delivery, a negation, a bank or a branch, another place, "update") is not matched, and the usual reply goes on. Better to miss than to
+# answer wrongly.
+_GREETING = re.compile(r"^(hi+|hello|hey|hai|namaste|namaskaram|namaskara|namaskar|good (morning|afternoon|evening)|నమస్కారం|నమస్తే|हाय|हेलो|नमस्ते|नमस्कार|ನಮಸ್ಕಾರ|ನಮಸ್ತೆ)\s+")
+_POLITE = re.compile(r"(?<!\S)(please|pls|plz|kindly|sir|madam|mam|maam|anna|akka|bro|ji|andi|andee|garu|అండి|అండీ|గారు|జీ|जी|कृपया|सर|ದಯವಿಟ್ಟು|ಸರ್)(?!\S)")
+_PUNCT = re.compile(r"[?.!,;:।|\"“”‘’()]+")
+_WHOLE = [re.compile("^(?:" + p + ")$") for p in (
     # English
-    r"\b(send|share|give|tell|forward|drop|need|want)\b.{0,25}\b(location|address|map|maps|directions?)\b",
-    r"\b(your|ur|the|shop|shops|shop's|store|store's|showroom|outlet)\s+(location|address|map|maps|google\s*maps?)\b",
-    r"\b(location|address|map|maps|map link|location link)\s*(please|pls|plz|pl|sir|madam|anna|akka|ji|bro|\?|$)",
-    r"\bwhere\s+(is|r|are)\s+(the|your|ur)\s+(shop|store|showroom|outlet)\b",
-    r"\bwhere\s+(are|r)\s+(you|u)(\s+located)?\s*[?.!]*\s*$",
-    r"\bwhere\s+(is|are)\s+(you|it)\s+located\b",
-    r"\bhow\s+(to|do i|can i|can we|do we)\s+(come|reach|get|find)\b.{0,20}\b(shop|store|showroom|you|there|your place)\b",
-    r"\b(google\s*maps?|map|location)\s+link\b",
-    r"\bwhat\s*(is|'s|s)\s+(the|your|ur)\s+(shop\s+|store\s+)?(location|address)\b",
+    r"(send|share|give|tell)( me| us)?( your| ur| the)?( shop| store)? (location|address|google maps location|maps location|google maps link|maps link|map link|location link)",
+    r"(can|could|will) (you|u) (send|share|give|tell)( me| us)?( your| ur| the)?( shop| store)? (location|address|google maps link|maps link|map link|location link)",
+    r"(what is|whats|what's)( your| ur| the)( shop| store)? (location|address)",
+    r"where is( the| your| ur)? (shop|store|showroom)( located)?",
+    r"where (are you|r u|are u)( located)?",
+    r"((your|ur|the) )?(shop |store )?(location|address|google maps|google maps link|maps link|map link|location link)",
+    r"how (do i|can i|to) (reach|find|come to|get to) (your|the) (shop|store)",
     # Telugu in Latin letters
-    r"\b(location|address|adress|map|maps|lokeshan)\b.{0,15}\b(pampandi|pampu|pampinchandi|cheppandi|cheppu|ivvandi|ivvu|kavali|pettandi|pettu|share\s+cheyyandi|send\s+cheyyandi)\b",
-    r"\b(shop|store|kottu|dukanam|showroom)\b.{0,15}\b(ekkada|yekkada|ekada)\b",
-    r"\b(meeru|miru)\s+(ekkada|yekkada)\s+(unnaru|untaru|vunnaru)\b",
-    r"\b(mee|mi)\s+(shop|store|kottu|dukanam)?\s*(address|location)\b",
+    r"((mee|mi) )?((shop|store) )?(location|address|adress) (pampandi|pampu|pampinchandi|cheppandi|cheppu|ivvandi|pettandi|share cheyyandi|send cheyyandi)",
+    r"((mee|mi) )?(shop|store|kottu|dukanam) (ekkada|yekkada) (undi|untundi|vundi)",
+    r"(meeru|miru) (ekkada|yekkada) (unnaru|untaru|vunnaru)",
+    r"(mee|mi) ((shop|store) )?(address|location)( enti| emiti)?",
+    # Hindi in Latin letters
+    r"((aapki|apki) )?((dukan|shop) (ki|ka) )?(location|address|pata) (bhejo|bhejiye|bhej do|batao|bataiye|bata do)",
+    r"((aapki|apki) )?(dukan|shop) (kahan|kaha|kidhar) (hai|he)",
     # Telugu
-    r"(లొకేషన్|లోకేషన్|అడ్రస్|అడ్రెస్|చిరునామా|మ్యాప్).{0,20}(పంపండి|పంపు|పంపించండి|చెప్పండి|చెప్పు|ఇవ్వండి|కావాలి|పెట్టండి|షేర్)",
-    r"(షాప్|షాపు|దుకాణం|కొట్టు|స్టోర్|షోరూమ్).{0,12}ఎక్కడ",
-    r"మీరు\s*ఎక్కడ\s*(ఉన్నారు|ఉంటారు)",
-    r"(మీ|షాప్|షాపు|దుకాణం)\s*(లొకేషన్|లోకేషన్|అడ్రస్|అడ్రెస్|చిరునామా)",
+    r"(మీ )?((షాప్|షాపు|దుకాణం|స్టోర్) )?(లొకేషన్|లోకేషన్|అడ్రస్|అడ్రెస్|చిరునామా) (పంపండి|పంపు|పంపించండి|చెప్పండి|చెప్పు|ఇవ్వండి|షేర్ చేయండి)",
+    r"(మీ )?(షాప్|షాపు|దుకాణం|స్టోర్|కొట్టు) (ఎక్కడ ఉంది|ఎక్కడుంది|ఎక్కడ ఉంటుంది)",
+    r"మీరు ఎక్కడ (ఉన్నారు|ఉంటారు)",
+    r"మీ ((షాప్|షాపు) )?(అడ్రస్|అడ్రెస్|లొకేషన్|లోకేషన్|చిరునామా)( ఏంటి| ఏమిటి)?",
     # Hindi
-    r"(लोकेशन|पता|एड्रेस|मैप).{0,15}(भेजो|भेजिए|भेजें|भेज दो|भेजना|बताओ|बताइए|बताएं|बता दो|दीजिए|शेयर)",
-    r"(दुकान|शॉप|स्टोर|आप).{0,10}(कहाँ|कहां|किधर)",
-    r"(आपका|आपकी|दुकान का|शॉप का|स्टोर का)\s*(पता|लोकेशन|एड्रेस)",
+    r"((अपनी|आपकी|दुकान की|शॉप की) )?लोकेशन (भेजो|भेजिए|भेजें|भेज दो|भेज दीजिए|बताओ|बताइए|शेयर करो|शेयर कीजिए)",
+    r"((आपका|आपकी दुकान का|दुकान का|शॉप का) )?(पता|एड्रेस) (भेजो|भेजिए|भेज दो|भेज दीजिए|बताओ|बताइए|बता दो|दीजिए)",
+    r"((आपकी) )?(दुकान|शॉप|स्टोर) (कहाँ|कहां|किधर) (है|हैं)",
+    r"(आपकी दुकान का|दुकान का|आपका) (पता|एड्रेस|लोकेशन) क्या है",
     # Kannada
-    r"(ಲೊಕೇಶನ್|ಲೋಕೇಶನ್|ಲೋಕೇಷನ್|ವಿಳಾಸ|ಅಡ್ರೆಸ್|ಮ್ಯಾಪ್).{0,15}(ಕಳುಹಿಸಿ|ಕಳಿಸಿ|ಹೇಳಿ|ಕೊಡಿ|ಬೇಕು|ಶೇರ್)",
-    r"(ಅಂಗಡಿ|ಶಾಪ್|ಸ್ಟೋರ್|ನೀವು).{0,10}ಎಲ್ಲಿ",
-    r"(ನಿಮ್ಮ|ಅಂಗಡಿಯ|ಶಾಪ್)\s*(ಲೊಕೇಶನ್|ಲೋಕೇಶನ್|ಲೋಕೇಷನ್|ವಿಳಾಸ|ಅಡ್ರೆಸ್)",
+    r"(ನಿಮ್ಮ )?((ಅಂಗಡಿಯ|ಶಾಪ್) )?(ಲೊಕೇಶನ್|ಲೋಕೇಶನ್|ಲೋಕೇಷನ್|ವಿಳಾಸ|ಅಡ್ರೆಸ್) (ಕಳುಹಿಸಿ|ಕಳಿಸಿ|ಹೇಳಿ|ಕೊಡಿ|ಶೇರ್ ಮಾಡಿ)",
+    r"(ನಿಮ್ಮ )?(ಅಂಗಡಿ|ಶಾಪ್|ಸ್ಟೋರ್) (ಎಲ್ಲಿದೆ|ಎಲ್ಲಿ ಇದೆ)",
+    r"ನೀವು (ಎಲ್ಲಿದ್ದೀರಿ|ಎಲ್ಲಿ ಇದ್ದೀರಿ)",
+    r"ನಿಮ್ಮ ((ಅಂಗಡಿಯ|ಶಾಪ್) )?(ವಿಳಾಸ|ಲೊಕೇಶನ್|ಲೋಕೇಶನ್)( ಏನು)?",
 )]
-_ALONE = re.compile(r"^\s*(location|address|map|maps|google\s*maps?|shop location|shop address|లొకేషన్|లోకేషన్|అడ్రస్|लोकेशन|एड्रेस|ಲೊಕೇಶನ್|ಲೋಕೇಶನ್|ವಿಳಾಸ)\s*[?.!]*\s*$", re.IGNORECASE)
 
-# ------------------------------------------------------------------------------------------------ what makes it NOT one (any of these: the usual reply)
+# ------------------------------------------------------------------------------------------------ what makes it NOT one even so (a second guard: any of these, the usual reply)
 _NEGATIVE = [re.compile(p, re.IGNORECASE) for p in (
     r"https?://|www\.|goo\.gl|maps\.app|google\.[a-z.]+/maps|g\.co/",   # the customer's own link
-    r"\d{2,}|[०-९౦-౯೦-೯]{2,}",   # a house number, a PIN code, an amount, an order number
-    r"\b(my|mine)\b|\b(i am|i'm|im|iam|we are|we're|me)\s+(at|in|near|here|outside|standing|reached|coming from)\b|\bi('ll| will)\s+(send|share)\b|\bour\s+(home|house|address|location)\b",
-    r"\b(order|orders|parcel|courier|delivery|deliver|delivered|shipment|tracking|track|saree|sarees|product|products|item|items|photo|photos|pic|pics|picture|pictures|video|price|prices|rate|rates|cost|payment|refund|bill|catalogue|catalog|cheera)\b",
-    r"\b(naa|na|maa|nenu|memu)\s+(address|adress|location|intlo|illu|intiki)\b|\bnenu\b.{0,20}\b(unna|unnanu|vunna|vunnanu)\b",
-    r"నా\s*(అడ్రస్|అడ్రెస్|లొకేషన్|లోకేషన్|చిరునామా)|మా\s*(ఇంటి|ఇల్లు|అడ్రస్|లొకేషన్)|నేను.{0,20}ఉన్నాను|ఆర్డర్|పార్సెల్|డెలివరీ|చీర|ఫోటో|ధర|రేటు",
-    r"मेरा|मेरी|मेरे|हमारा|हमारी|मैं\s.{0,20}(हूँ|हूं)|पता\s*नहीं|पता\s*चल|ऑर्डर|पार्सल|डिलीवरी|साड़ी|फोटो|कीमत|दाम|रेट",
-    r"ನನ್ನ|ನಮ್ಮ|ನಾನು|ಆರ್ಡರ್|ಪಾರ್ಸೆಲ್|ಡೆಲಿವರಿ|ಸೀರೆ|ಫೋಟೋ|ಬೆಲೆ",
+    r"\d|[०-९౦-౯೦-೯]",   # a house number, a PIN code, an amount, an order number
+    r"\b(my|mine|our|don't|dont|do not|not|no|never|bank|branch|update|change|deliver|delivery|order|parcel)\b",
 )]
+
+
+def _bare(text: str) -> str:
+    flat = " ".join(_PUNCT.sub(" ", str(text or "").casefold()).split())
+    flat = _GREETING.sub("", flat + " ").strip()
+    return " ".join(_POLITE.sub(" ", flat).split())
 
 
 def asks_for_location(text: str) -> bool:
-    """True only when the message is SURELY the customer asking where the shop is. Unsure is False (the usual reply goes on)."""
-    flat = " ".join(str(text or "").split())
-    if not flat or len(flat) > MAX_CHARS:
+    """True only when the WHOLE message is the customer asking where the shop is (a greeting and polite words aside). Unsure is False (the usual reply goes on)."""
+    raw = " ".join(str(text or "").split())
+    if not raw or len(raw) > MAX_CHARS or any(p.search(raw) for p in _NEGATIVE):
         return False
-    if any(p.search(flat) for p in _NEGATIVE):
-        return False
-    return bool(_ALONE.match(flat)) or any(p.search(flat) for p in _POSITIVE)
+    bare = _bare(raw)
+    return bool(bare) and any(p.match(bare) for p in _WHOLE)
 
 
 # ------------------------------------------------------------------------------------------------ the fixed words
@@ -86,10 +95,10 @@ _DAYS: dict[Lang, tuple[str, ...]] = {
 _EVERY_DAY: dict[Lang, str] = {"en": "every day", "te": "ప్రతి రోజు", "hi": "हर दिन", "kn": "ಪ್ರತಿದಿನ"}
 # Telugu: spoken words with the English business words people use ("shop address", "Timings", "Google Maps"); owner rule: no bookish forms
 _WORDS: dict[Lang, dict[str, str]] = {
-    "en": {"address": "Our shop address: {address}", "hours": "Timings: {hours}", "link": "Google Maps: {url}", "only_link": "Here is our shop on Google Maps: {url}"},
-    "te": {"address": "మా shop address: {address}", "hours": "Timings: {hours}", "link": "Google Maps లో చూడండి: {url}", "only_link": "మా shop Google Maps లో ఇక్కడ ఉంది: {url}"},
-    "hi": {"address": "हमारी shop का address: {address}", "hours": "Timings: {hours}", "link": "Google Maps: {url}", "only_link": "Google Maps पर हमारी shop: {url}"},
-    "kn": {"address": "ನಮ್ಮ shop address: {address}", "hours": "Timings: {hours}", "link": "Google Maps: {url}", "only_link": "Google Maps ನಲ್ಲಿ ನಮ್ಮ shop: {url}"},
+    "en": {"address": "Our shop address: {address}", "hours": "Timings: {hours}", "closed": "Closed: {closed}", "link": "Google Maps: {url}", "only_link": "Here is our shop on Google Maps: {url}"},
+    "te": {"address": "మా shop address: {address}", "hours": "Timings: {hours}", "closed": "సెలవు: {closed}", "link": "Google Maps లో చూడండి: {url}", "only_link": "మా shop Google Maps లో ఇక్కడ ఉంది: {url}"},
+    "hi": {"address": "हमारी shop का address: {address}", "hours": "Timings: {hours}", "closed": "बंद: {closed}", "link": "Google Maps: {url}", "only_link": "Google Maps पर हमारी shop: {url}"},
+    "kn": {"address": "ನಮ್ಮ shop address: {address}", "hours": "Timings: {hours}", "closed": "ರಜೆ: {closed}", "link": "Google Maps: {url}", "only_link": "Google Maps ನಲ್ಲಿ ನಮ್ಮ shop: {url}"},
 }
 
 
@@ -181,19 +190,44 @@ def address_text(place: dict[str, Any]) -> str:
     return f"{text} - {pin}" if text and re.fullmatch(r"[1-9][0-9]{5}", pin) else text
 
 
-def _render(language: Lang, place: dict[str, Any], url: str) -> str:
+_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+CLOSED_AHEAD_DAYS = 7   # a closed date is mentioned when it is today or within the next seven days
+
+
+def closed_text(raw: Any, language: Lang, today: date) -> str | None:
+    """The days the shop is closed every week (a day without hours in its own saved week) and its closed dates (store_settings.closed_dates) from today to seven days ahead, e.g. "Sunday, 25 Dec". None when
+    there are none, or when only the assistant's hours are known (they are not the shop's closed days)."""
+    if not isinstance(raw, dict) or not isinstance(raw.get("weekly"), dict):
+        return None
+    week = raw["weekly"]
+    names = _DAYS[language]
+    shut = [names[i] for i, key in enumerate(_WEEK) if not (isinstance(week.get(key), dict) and _minute(week[key].get("open")) is not None and _minute(week[key].get("close")) is not None)]
+    if len(shut) == 7:
+        return None
+    dates: list[date] = []
+    for value in raw.get("closed_dates") or []:
+        try:
+            day = date.fromisoformat(str(value)[:10])
+        except ValueError:
+            continue
+        if today <= day <= today + timedelta(days=CLOSED_AHEAD_DAYS) and day not in dates:
+            dates.append(day)
+    parts = shut + [f"{d.day} {_MONTHS[d.month - 1]}" for d in sorted(dates)[:5]]
+    return ", ".join(parts) or None
+
+
+def _render(language: Lang, place: dict[str, Any], url: str, today: date) -> str:
     words = _WORDS[language]
     address = address_text(place)
     hours = hours_text(place.get("hours"), language)
+    closed = closed_text(place.get("hours"), language, today)
+    timing = [*([words["hours"].format(hours=hours)] if hours else []), *([words["closed"].format(closed=closed)] if closed else [])]
     if not address:
-        lines = [words["only_link"].format(url=url)]
-        if hours:
-            lines.insert(0, words["hours"].format(hours=hours))
-        return "\n".join(lines)
-    return "\n".join([words["address"].format(address=address), *([words["hours"].format(hours=hours)] if hours else []), words["link"].format(url=url)])
+        return "\n".join([*timing, words["only_link"].format(url=url)])
+    return "\n".join([words["address"].format(address=address), *timing, words["link"].format(url=url)])
 
 
-def reply_for(text: str, place: dict[str, Any] | None, language: str | None = None) -> LocationReply | None:
+def reply_for(text: str, place: dict[str, Any] | None, language: str | None = None, today: date | None = None) -> LocationReply | None:
     """The fixed reply to a SURE location request, or None (not sure, no saved link, or a saved value that is not a Google Maps link): then the usual reply goes on.
     `place` is {name, town, address_line, area, pincode, maps_url, hours}; `language` overrides the script of the message (a language without words here gets English)."""
     if not isinstance(place, dict) or not asks_for_location(text):
@@ -203,5 +237,6 @@ def reply_for(text: str, place: dict[str, Any] | None, language: str | None = No
         return None
     chosen = language or detect_language(text)
     lang: Lang = chosen if chosen in _WORDS else "en"
-    said = _render(lang, place, url)
-    return LocationReply(text=said, language=lang, gloss_en=_render("en", place, url) if lang != "en" else None)
+    day = today or (datetime.now(UTC) + timedelta(hours=5, minutes=30)).date()   # India time
+    said = _render(lang, place, url, day)
+    return LocationReply(text=said, language=lang, gloss_en=_render("en", place, url, day) if lang != "en" else None)
