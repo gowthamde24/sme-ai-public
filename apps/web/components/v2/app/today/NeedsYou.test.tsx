@@ -574,6 +574,18 @@ describe("Needs you: a caller who asked for a person (C1 #347)", () => {
     expect(screen.queryByText(/No number/)).toBeNull();
     expect(document.querySelector('[data-part="callback"]')).toBeNull();
   });
+  it("a to-do from a test call (C1 #1709, item 25) says so on the card and on its row; a real one does not", () => {
+    const { unmount } = board([person({ test: true })]);
+    expect(within(cardOf(/asked to talk to a person/)).getByText("From a test call")).toHaveAttribute("data-part", "from-test");
+    unmount();
+    compactNext = true;
+    const row = board([person({ test: true })]);
+    compactNext = false;
+    expect(row.container.querySelector("[data-needs-tag]")).toHaveTextContent("From a test call");
+    row.unmount();
+    board([person()]);
+    expect(screen.queryByText("From a test call")).toBeNull();
+  });
   it("a call with no lead has no Call back; a Viewer gets no Done", () => {
     board([person({ leadHref: null })], { role: "viewer" });
     const a = cardOf(/asked to talk to a person/);

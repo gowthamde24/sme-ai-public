@@ -15,6 +15,8 @@ export const TODAY_WORD_KEYS = [
   "today.badge.person", "today.badge.person.row", "today.title.person", "today.person.hint", "today.act.callback", "today.act.handled", "today.act.handled.row", "lf.v6.call_phone", "lf.v6.plan_visit", "today.act.enquired.done",
   // a caller who agreed a visit time (C1 #354)
   "today.title.visitcall", "today.title.visitcall.notime", "today.visitcall.hint", "today.act.book",
+  // a to-do from a test call (C1 #1709, app audit item 25)
+  "today.fromtest",
   // "Book this visit" from the call (C1, 22 Dec 2026)
   "calls6.bv.book", "calls6.bv.saves", "calls6.bv.name", "calls6.bv.name.hint", "calls6.bv.confirm", "calls6.bv.cancel", "calls6.bv.working", "calls6.bv.said", "calls6.bv.agreed", "calls6.bv.r.test_call", "calls6.bv.r.no_number", "calls6.bv.r.do_not_call", "calls6.bv.r.already_booked", "calls6.bv.r.visit_cancelled", "calls6.outcome.visit.open",
   // the number of a caller who asked to be called back (C1, 1 Dec 2026)

@@ -3724,6 +3724,17 @@
    "kn": "reviewed"
   }
  },
+ "today.fromtest": {
+  "en": "From a test call",
+  "te": "టెస్ట్ కాల్ నుంచి వచ్చింది",
+  "hi": "टेस्ट कॉल से आया है",
+  "kn": "ಟೆಸ್ಟ್ ಕಾಲ್‌ನಿಂದ ಬಂದಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "today.title.reply_to_inbound": {
   "en": "Reply to {customer}",
   "te": "{customer}కి జవాబు",
@@ -144775,6 +144786,17 @@
    "te": "draft",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "oc.quick_hangup": {
+  "en": "Hung up at once",
+  "te": "వెంటనే కాల్ కట్ చేశారు",
+  "hi": "तुरंत कॉल काट दी",
+  "kn": "ತಕ್ಷಣ ಕಾಲ್ ಕಟ್ ಮಾಡಿದರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "oc.category_interested": {
