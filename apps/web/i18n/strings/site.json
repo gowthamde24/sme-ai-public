@@ -12561,17 +12561,17 @@
   "ta": "How it works"
  },
  "v9.how.2": {
-  "en": "From call to WhatsApp to your Today screen.",
-  "te": "కాల్ నుంచి WhatsAppకి, అక్కడి నుంచి మీ ఈరోజు స్క్రీన్‌కి.",
-  "hi": "कॉल से WhatsApp तक, फिर आपकी आज की स्क्रीन तक।",
-  "kn": "ಕಾಲ್‌ನಿಂದ ವಾಟ್ಸಾಪ್‌ಗೆ, ಅಲ್ಲಿಂದ ನಿಮ್ಮ ಟುಡೇ ಸ್ಕ್ರೀನ್‌ಗೆ.",
+  "en": "From the call to the outcome on your Today screen.",
+  "te": "కాల్ నుంచి ఫలితం వరకు, అంతా మీ ఈరోజు స్క్రీన్‌లో.",
+  "hi": "कॉल से नतीजे तक, सब आपकी आज की स्क्रीन पर।",
+  "kn": "ಕಾಲ್‌ನಿಂದ ಫಲಿತಾಂಶದವರೆಗೆ, ಎಲ್ಲವೂ ನಿಮ್ಮ ಟುಡೇ ಸ್ಕ್ರೀನ್‌ನಲ್ಲಿ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
-  "ta": "From call to WhatsApp to your Today screen."
+  "ta": "From the call to the outcome on your Today screen."
  },
  "v9.how.3": {
   "en": "Leads from",
@@ -13055,30 +13055,30 @@
   "ta": "It does the work around the call."
  },
  "v9.wit.3": {
-  "en": "While your assistant is on the call, the follow-up work gets done: WhatsApp details, bookings, tasks and a message to you.",
-  "te": "మీ అసిస్టెంట్ కాల్‌లో ఉండగానే ఫాలో-అప్ పని అయిపోతుంది: WhatsAppలో వివరాలు, బుకింగ్‌లు, టాస్క్‌లు, మీకు ఒక మెసేజ్.",
-  "hi": "जब आपका असिस्टेंट कॉल पर होता है, तब फ़ॉलो-अप का काम होता रहता है: WhatsApp डिटेल, बुकिंग, टास्क और आपके लिए एक मैसेज।",
-  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಕಾಲ್‌ನಲ್ಲಿ ಇರುವಾಗಲೇ ಫಾಲೋ-ಅಪ್ ಕೆಲಸಗಳು ಆಗಿಬಿಡುತ್ತವೆ: ವಾಟ್ಸಾಪ್ ವಿವರಗಳು, ಬುಕಿಂಗ್ಸ್, ಟಾಸ್ಕ್ಸ್ ಮತ್ತು ನಿಮಗೆ ಒಂದು ಮೆಸೇಜ್.",
+  "en": "While your assistant is on the call, it notes what the customer needs. After the call, the outcome and the next step are on your Today screen, and the details go on WhatsApp when you send them.",
+  "te": "మీ అసిస్టెంట్ కాల్‌లో ఉన్నప్పుడే కస్టమర్‌కి ఏం కావాలో రాసుకుంటుంది. కాల్ అయ్యాక ఫలితం, తర్వాతి పని మీ ఈరోజు స్క్రీన్‌లో ఉంటాయి; వివరాలు మీరు పంపినప్పుడు WhatsAppలో వెళ్తాయి.",
+  "hi": "आपका असिस्टेंट कॉल पर ही लिख लेता है कि ग्राहक को क्या चाहिए। कॉल के बाद नतीजा और अगला काम आपकी आज की स्क्रीन पर होते हैं, और डिटेल WhatsApp पर तब जाती हैं जब आप भेजते हैं।",
+  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಕಾಲ್‌ನಲ್ಲಿ ಇರುವಾಗಲೇ ಗ್ರಾಹಕರಿಗೆ ಏನು ಬೇಕು ಎಂದು ಬರೆದುಕೊಳ್ಳುತ್ತದೆ. ಕಾಲ್ ಆದ ಮೇಲೆ ಫಲಿತಾಂಶ ಮತ್ತು ಮುಂದಿನ ಕೆಲಸ ನಿಮ್ಮ ಟುಡೇ ಸ್ಕ್ರೀನ್‌ನಲ್ಲಿ ಇರುತ್ತವೆ; ವಿವರಗಳು ನೀವು ಕಳುಹಿಸಿದಾಗ ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಹೋಗುತ್ತವೆ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
-  "ta": "While your assistant is on the call, the follow-up work gets done: WhatsApp details, bookings, tasks and a message to you."
+  "ta": "While your assistant is on the call, it notes what the customer needs. After the call, the outcome and the next step are on your Today screen, and the details go on WhatsApp when you send them."
  },
  "v9.wit.4": {
-  "en": "WhatsApp sent",
-  "te": "WhatsApp వెళ్ళింది",
-  "hi": "WhatsApp भेजा",
-  "kn": "ವಾಟ್ಸಾಪ್ ಕಳುಹಿಸಿದೆ",
+  "en": "Details for you to send",
+  "te": "మీరు పంపాల్సిన వివరాలు",
+  "hi": "भेजने के लिए डिटेल",
+  "kn": "ನೀವು ಕಳುಹಿಸಬೇಕಾದ ವಿವರಗಳು",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
-  "ta": "WhatsApp sent"
+  "ta": "Details for you to send"
  },
  "v9.wit.5": {
   "en": "Brochure and timings",
@@ -13926,17 +13926,17 @@
   "ta": "Full voice list"
  },
  "v9.pricing.29": {
-  "en": "WhatsApp follow-up",
-  "te": "WhatsApp ఫాలో-అప్",
-  "hi": "WhatsApp फ़ॉलो-अप",
-  "kn": "ವಾಟ್ಸಾಪ್ ಫಾಲೋ-ಅಪ್",
+  "en": "WhatsApp follow-ups you send",
+  "te": "మీరు పంపే WhatsApp ఫాలో-అప్‌లు",
+  "hi": "WhatsApp फ़ॉलो-अप, जो आप भेजते हैं",
+  "kn": "ನೀವು ಕಳುಹಿಸುವ ವಾಟ್ಸಾಪ್ ಫಾಲೋ-ಅಪ್‌ಗಳು",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
-  "ta": "WhatsApp follow-up (soon)"
+  "ta": "WhatsApp follow-ups you send"
  },
  "v9.pricing.30": {
   "en": "Today screen & call summaries",
@@ -15356,17 +15356,17 @@
   "ta": "Speaks Telugu, Hindi, Kannada and English"
  },
  "v9.jobs.answer.c1": {
-  "en": "Sends approved WhatsApp details after the call",
-  "te": "కాల్ అయ్యాక మీరు ఓకే చేసిన వివరాలు WhatsAppలో పంపుతుంది",
-  "hi": "कॉल के बाद ओके की हुई WhatsApp डिटेल भेजता है",
-  "kn": "ಕಾಲ್ ಆದ ಮೇಲೆ ಒಪ್ಪಿಗೆ ಆದ ವಾಟ್ಸಾಪ್ ವಿವರಗಳನ್ನು ಕಳುಹಿಸುತ್ತದೆ",
+  "en": "You send the details on WhatsApp after the call",
+  "te": "కాల్ అయ్యాక వివరాలు మీరే WhatsAppలో పంపుతారు",
+  "hi": "कॉल के बाद डिटेल आप ख़ुद WhatsApp पर भेजते हैं",
+  "kn": "ಕಾಲ್ ಆದ ಮೇಲೆ ವಿವರಗಳನ್ನು ನೀವೇ ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಕಳುಹಿಸುತ್ತೀರಿ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
-  "ta": "Sends approved WhatsApp details after the call"
+  "ta": "You send the details on WhatsApp after the call"
  },
  "v9.jobs.answer.c2": {
   "en": "Logs clear action items on your Today screen",
@@ -15408,17 +15408,17 @@
   "ta": "Asked for a Saturday appointment"
  },
  "v9.jobs.answer.v1s": {
-  "en": "After the call · WhatsApp sent",
-  "te": "కాల్ తర్వాత · WhatsApp పంపింది",
-  "hi": "कॉल के बाद · WhatsApp भेजा",
-  "kn": "ಕಾಲ್ ಆದ ಮೇಲೆ · ವಾಟ್ಸಾಪ್ ಕಳುಹಿಸಿದೆ",
+  "en": "After the call · details for you to send",
+  "te": "కాల్ తర్వాత · మీరు పంపాల్సిన వివరాలు",
+  "hi": "कॉल के बाद · भेजने के लिए डिटेल",
+  "kn": "ಕಾಲ್ ಆದ ಮೇಲೆ · ನೀವು ಕಳುಹಿಸಬೇಕಾದ ವಿವರಗಳು",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
-  "ta": "After the call · WhatsApp sent"
+  "ta": "After the call · details for you to send"
  },
  "v9.jobs.answer.v1t": {
   "en": "Shop timings and the visit time agreed",
@@ -15512,17 +15512,17 @@
   "ta": "Queues call-backs only where consent is recorded"
  },
  "v9.jobs.followup.c2": {
-  "en": "Sends offers only to contacts who opted in",
-  "te": "అనుమతి ఇచ్చిన కాంటాక్ట్స్‌కి మాత్రమే ఆఫర్లు పంపుతుంది",
-  "hi": "ऑफ़र सिर्फ़ उन कॉन्टैक्ट को भेजता है जिन्होंने हाँ कही है",
-  "kn": "ಒಪ್ಪಿಗೆ ಕೊಟ್ಟ ಕಾಂಟ್ಯಾಕ್ಟ್ಸ್‌ಗೆ ಮಾತ್ರ ಆಫರ್ ಕಳುಹಿಸುತ್ತದೆ",
+  "en": "Offers go on WhatsApp only to contacts who opted in",
+  "te": "ఆఫర్లు WhatsAppలో అనుమతి ఇచ్చిన కాంటాక్ట్స్‌కి మాత్రమే వెళ్తాయి",
+  "hi": "WhatsApp पर ऑफ़र सिर्फ़ उन कॉन्टैक्ट को जाते हैं जिन्होंने हाँ कही है",
+  "kn": "ವಾಟ್ಸಾಪ್ ಆಫರ್‌ಗಳು ಒಪ್ಪಿಗೆ ಕೊಟ್ಟ ಕಾಂಟ್ಯಾಕ್ಟ್ಸ್‌ಗೆ ಮಾತ್ರ ಹೋಗುತ್ತವೆ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
-  "ta": "Sends offers only to contacts who opted in"
+  "ta": "Offers go on WhatsApp only to contacts who opted in"
  },
  "v9.jobs.followup.v0s": {
   "en": "Website enquiry",
@@ -18125,15 +18125,15 @@
   }
  },
  "v9.price.inc.5": {
-  "en": "WhatsApp follow-up",
-  "te": "WhatsApp ఫాలో-అప్",
-  "hi": "WhatsApp फ़ॉलो-अप",
-  "kn": "ವಾಟ್ಸಾಪ್ ಫಾಲೋ-ಅಪ್",
-  "ta": "WhatsApp follow-up",
+  "en": "WhatsApp follow-ups you send",
+  "te": "మీరు పంపే WhatsApp ఫాలో-అప్‌లు",
+  "hi": "WhatsApp फ़ॉलो-अप, जो आप भेजते हैं",
+  "kn": "ನೀವು ಕಳುಹಿಸುವ ವಾಟ್ಸಾಪ್ ಫಾಲೋ-ಅಪ್‌ಗಳು",
+  "ta": "WhatsApp follow-ups you send",
   "status": {
    "te": "draft",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   }
  },
