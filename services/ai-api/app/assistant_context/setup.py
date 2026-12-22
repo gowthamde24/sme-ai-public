@@ -13,6 +13,7 @@ edit a value, and /confirm saves ONE field through the EXISTING save path of tha
 
 from __future__ import annotations
 
+import logging
 import threading
 import time
 import unicodedata
@@ -21,11 +22,25 @@ from collections import defaultdict, deque
 from decimal import Decimal, InvalidOperation
 from typing import TYPE_CHECKING, Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, TypeAdapter, ValidationError
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    TypeAdapter,
+    ValidationError,
+    model_serializer,
+)
 
 from app.agents.llm.interface import Attachment, Block, ToolSpec, Trust
 from app.assistant_context import extract, modelrun, rules
-from app.assistant_context.amounts import ascii_digits, numbers_said, times_said
+from app.assistant_context.amounts import (
+    amount_for,
+    ascii_digits,
+    name_in,
+    numbers_said,
+    times_said,
+)
 from app.errors import ApiError, mfa_required, not_found
 from app.tenancy.models import Role
 from app.visits.models import WEEKDAYS, DayHours
@@ -34,6 +49,7 @@ if TYPE_CHECKING:
     from app.assistant_context.service import ContextService
     from app.auth.deps import Runtime, TenantContext
 
+logger = logging.getLogger("app.assistant_context.setup")
 FIELDS = ("name", "town", "address_line", "hours", "items", "price_ranges", "prices", "never_promise", "call_back_person")
 Field_ = Literal["name", "town", "address_line", "hours", "items", "price_ranges", "prices", "never_promise", "call_back_person"]
 MAX_WORDS = 200
@@ -42,7 +58,9 @@ MAX_NEVER = 20
 LIST_NAME = "What we sell"
 DRAFTS_PER_HOUR = 10
 DRAFTS_PER_DAY = 30
-_drafts: dict[str, deque[float]] = defaultdict(deque)   # per workspace, this instance (as the training's draft and practice limits)
+# per workspace and per INSTANCE, in memory (as the training's draft and practice limits): accepted for launch (22 Dec 2026); with several instances a workspace may get a few more, and the model's own
+# daily cost cap (modelrun) is the hard limit behind it
+_drafts: dict[str, deque[float]] = defaultdict(deque)
 _drafts_lock = threading.Lock()
 SETUP_LABEL = "Read first setup"
 
@@ -70,6 +88,14 @@ class SetupDraftOut(_Strict):
     draft_id: str
     answers: list[DraftAnswer]
     missing: list[Field_]
+    items_cut: bool = False   # sent ONLY when true: the owner named more than 50 items and only the first 50 are in the draft
+
+    @model_serializer(mode="wrap")
+    def _only_when_cut(self, handler: Any) -> Any:
+        out = handler(self)
+        if isinstance(out, dict) and not out.get("items_cut"):
+            out.pop("items_cut", None)
+        return out
 
 
 class SetupConfirmIn(_Strict):
@@ -132,7 +158,7 @@ SETUP_TOOL = ToolSpec(
             "address_line": _said({"type": "string", "maxLength": 160}),
             "call_back_person": _said({"type": "string", "maxLength": 40}),
             "hours": _said({"type": "object", "properties": {d: _DAY for d in WEEKDAYS}, "required": list(WEEKDAYS)}),
-            "items": {"type": "array", "maxItems": MAX_ITEMS, "items": {"type": "object", "properties": {"name": {"type": "string", "maxLength": 120}, "words": _WORDS}, "required": ["name", "words"]}},
+            "items": {"type": "array", "maxItems": MAX_ITEMS + 10, "items": {"type": "object", "properties": {"name": {"type": "string", "maxLength": 120}, "words": _WORDS}, "required": ["name", "words"]}},
             "prices": {"type": "array", "maxItems": MAX_ITEMS, "items": {"type": "object", "properties": {"name": {"type": "string", "maxLength": 120}, "rupees": {"type": "number", "minimum": 0}, "words": _WORDS}, "required": ["name", "rupees", "words"]}},
             "price_ranges": {"type": "array", "maxItems": MAX_ITEMS, "items": {"type": "object", "properties": {"name": {"type": "string", "maxLength": 120}, "from_rupees": {"type": "number", "minimum": 0}, "up_to_rupees": {"type": "number", "minimum": 0}, "words": _WORDS}, "required": ["name", "from_rupees", "up_to_rupees", "words"]}},
             "never_promise": {"type": "array", "maxItems": MAX_NEVER, "items": {"type": "object", "properties": {"text": {"type": "string", "maxLength": 80}, "words": _WORDS}, "required": ["text", "words"]}},
@@ -237,60 +263,74 @@ def _join(words: list[str]) -> str:
     return "; ".join(dict.fromkeys(w for w in words if w))[:MAX_WORDS]
 
 
-def verified(result: dict[str, Any], source: str | None) -> tuple[list[DraftAnswer], list[str]]:
-    """The answers the code keeps, and the fields that are missing (not said, or not kept)."""
+def _price_or_range(name: str, words: str, low: Decimal, high: Decimal) -> tuple[Decimal, Decimal] | None:
+    """What the words say NEXT to the item, when it agrees with the model: a price (low == high) or a range. "500 to 1500" is a range, even when the model called it a price of 500; "shirts 450 pants 900" never
+    gives shirts 900; an amount that cannot be read fully gives nothing."""
+    said = amount_for(name, words)
+    if said is None or said[0] == "unreadable":
+        return None
+    kind, a, b = said
+    if kind == "exact":
+        return (a, a) if low == high == a else None
+    if (low, high) == (a, b) or (low == high and low in (a, b)):
+        return a, b
+    return None
+
+
+def verified(result: dict[str, Any], source: str | None) -> tuple[list[DraftAnswer], list[str], bool]:
+    """The answers the code keeps, the fields that are missing (not said, or not kept), and whether the items were cut at 50."""
     answers: list[DraftAnswer] = []
     for field, low, high in (("name", 1, 120), ("town", 2, 80), ("address_line", 3, 160)):
-        got = _text_answer(result.get(field), source, low, high, in_words=field != "town")
+        got = _text_answer(result.get(field), source, low, high, in_words=True)   # (a town in another script is kept only when the words hold it as written)
         if got is not None:
             answers.append(DraftAnswer(field=field, value=got[0], words=got[1]))   # type: ignore[arg-type]
     hours = _hours(result.get("hours"), source)
     if hours is not None:
         answers.append(DraftAnswer(field="hours", value=hours[0], words=hours[1]))
 
-    def elements(key: str) -> list[dict[str, Any]]:
+    def elements(key: str, limit: int) -> list[dict[str, Any]]:
         raw = result.get(key)
-        return [e for e in raw if isinstance(e, dict)][:MAX_ITEMS] if isinstance(raw, list) else []
+        return [e for e in raw if isinstance(e, dict)][:limit] if isinstance(raw, list) else []
 
     items, item_words, seen = [], [], set()
-    for e in elements("items"):
+    for e in elements("items", MAX_ITEMS * 4):
         name, words = " ".join(str(e.get("name") or "").split()), _words(e.get("words"))
-        if 1 <= len(name) <= 120 and name.casefold() not in seen and words_ok(words, source):
+        if 1 <= len(name) <= 120 and name.casefold() not in seen and words_ok(words, source) and name_in(name, words):
             seen.add(name.casefold())
             items.append({"name": name})
             item_words.append(words)
+    items_cut = len(items) > MAX_ITEMS
     if items:
-        answers.append(DraftAnswer(field="items", value=items, words=_join(item_words)))
+        answers.append(DraftAnswer(field="items", value=items[:MAX_ITEMS], words=_join(item_words[:MAX_ITEMS])))
 
-    prices, price_words, seen = [], [], set()
-    for e in elements("prices"):
-        name, words, rupees = " ".join(str(e.get("name") or "").split()), _words(e.get("words")), _rupees(e.get("rupees"))
-        if 1 <= len(name) <= 120 and name.casefold() not in seen and rupees is not None and words_ok(words, source) and amount_said(rupees, words):
-            seen.add(name.casefold())
-            prices.append({"name": name, "paise": _paise(rupees)})
-            price_words.append(words)
-
-    ranges, range_words, ranged = [], [], set()
-    for e in elements("price_ranges"):
-        name, words = " ".join(str(e.get("name") or "").split()), _words(e.get("words"))
-        low_r, high_r = _rupees(e.get("from_rupees")), _rupees(e.get("up_to_rupees"))
-        if (1 <= len(name) <= 120 and name.casefold() not in ranged and name.casefold() not in seen and low_r is not None and high_r is not None and low_r <= high_r
-                and words_ok(words, source) and amount_said(low_r, words) and amount_said(high_r, words)):
-            if low_r == high_r:   # one amount is one PRICE, never a range "from 500 up to 500"
-                seen.add(name.casefold())
-                prices.append({"name": name, "paise": _paise(low_r)})
-                price_words.append(words)
+    prices: list[dict[str, Any]] = []
+    price_words: list[str] = []
+    ranges: list[dict[str, Any]] = []
+    range_words: list[str] = []
+    named: set[str] = set()
+    for key_, is_range in (("prices", False), ("price_ranges", True)):
+        for e in elements(key_, MAX_ITEMS):
+            name, words = " ".join(str(e.get("name") or "").split()), _words(e.get("words"))
+            low_r, high_r = (_rupees(e.get("from_rupees")), _rupees(e.get("up_to_rupees"))) if is_range else (_rupees(e.get("rupees")),) * 2
+            if not (1 <= len(name) <= 120) or name.casefold() in named or low_r is None or high_r is None or low_r > high_r or not words_ok(words, source):
                 continue
-            ranged.add(name.casefold())
-            ranges.append({"name": name, "from_paise": _paise(low_r), "up_to_paise": _paise(high_r)})
-            range_words.append(words)
+            pair = _price_or_range(name, words, low_r, high_r)
+            if pair is None:
+                continue
+            named.add(name.casefold())
+            if pair[0] == pair[1]:   # one amount is one PRICE, never a range "from 500 up to 500"
+                prices.append({"name": name, "paise": _paise(pair[0])})
+                price_words.append(words)
+            else:
+                ranges.append({"name": name, "from_paise": _paise(pair[0]), "up_to_paise": _paise(pair[1])})
+                range_words.append(words)
     if prices:
         answers.append(DraftAnswer(field="prices", value=prices[:MAX_ITEMS], words=_join(price_words)))
     if ranges:
-        answers.append(DraftAnswer(field="price_ranges", value=ranges, words=_join(range_words)))
+        answers.append(DraftAnswer(field="price_ranges", value=ranges[:MAX_ITEMS], words=_join(range_words)))
 
     never, never_words, seen = [], [], set()
-    for e in elements("never_promise")[:MAX_NEVER]:
+    for e in elements("never_promise", MAX_NEVER):
         text, words = " ".join(str(e.get("text") or "").split()), _words(e.get("words"))
         if 2 <= len(text) <= 80 and text.casefold() not in seen and words_ok(words, source):
             seen.add(text.casefold())
@@ -299,12 +339,12 @@ def verified(result: dict[str, Any], source: str | None) -> tuple[list[DraftAnsw
     if never:
         answers.append(DraftAnswer(field="never_promise", value=never, words=_join(never_words)))
 
-    person = _text_answer(result.get("call_back_person"), source, 1, 40)
+    person = _text_answer(result.get("call_back_person"), source, 1, 40, in_words=True)
     if person is not None:
         answers.append(DraftAnswer(field="call_back_person", value=person[0], words=person[1]))
     answers.sort(key=lambda a: FIELDS.index(a.field))
     have = {a.field for a in answers}
-    return answers, [f for f in FIELDS if f not in have]
+    return answers, [f for f in FIELDS if f not in have], items_cut
 
 
 # ============================================================================================ draft
@@ -347,12 +387,12 @@ def draft(runtime: Runtime, ctx: TenantContext, body: SetupDraftIn) -> SetupDraf
     if wait is not None:
         raise ApiError(429, "rate_limited", "That is a lot of setup drafts for now. Try again a little later.", retry_after=wait)
     result = modelrun.run(runtime, ctx.principal.token, ctx.tenant.id, label=SETUP_LABEL, blocks=blocks, final=SETUP_TOOL, max_output_tokens=3000, attachments=(attachment,) if attachment is not None else ())
-    answers, missing = verified(result, checked_against)
+    answers, missing, items_cut = verified(result, checked_against)
     if attachment is not None and rules.looks_like_personal_data(" ".join(a.words for a in answers)):
         answers = []
     if not answers:   # no field could be read (agreed with the web, 22 Dec 2026: a closed code, its own sentence)
         raise ApiError(422, "nothing_found", "Nothing could be read from that. Tell me a little more about the business.")
-    return _out(service, ctx, answers, missing)
+    return _out(service, ctx, answers, missing, items_cut=items_cut)
 
 
 def draft_wait(tenant: str, now: float) -> int | None:
@@ -370,9 +410,9 @@ def draft_wait(tenant: str, now: float) -> int | None:
         return None
 
 
-def _out(service: ContextService, ctx: TenantContext, answers: list[DraftAnswer], missing: list[str]) -> SetupDraftOut:
+def _out(service: ContextService, ctx: TenantContext, answers: list[DraftAnswer], missing: list[str], *, items_cut: bool = False) -> SetupDraftOut:
     draft_id, _ = service.setup_draft_id(ctx)
-    return SetupDraftOut(draft_id=draft_id, answers=answers, missing=missing)   # type: ignore[arg-type]
+    return SetupDraftOut(draft_id=draft_id, answers=answers, missing=missing, items_cut=items_cut and any(a.field == "items" for a in answers))   # type: ignore[arg-type]
 
 
 # ============================================================================================ confirm
@@ -416,7 +456,7 @@ def _role_key(columns: list[dict[str, Any]], role: str) -> str | None:
     return next((str(c["key"]) for c in columns if c.get("role") == role and c.get("key")), None)
 
 
-def _setup_list(runtime: Runtime, ctx: TenantContext) -> tuple[uuid.UUID, dict[str, Any]]:
+def _setup_list(runtime: Runtime, ctx: TenantContext) -> tuple[uuid.UUID, dict[str, Any], bool]:
     """The setup's own list, only when it is really ours and not removed; else a fresh one: under the first of our ids no removed list holds, with "What we sell" or, when another list has that name, a free variant."""
     from app.sell_lists.repository import ListRefused
     from app.sell_lists.routes import _refused, _repo, _run
@@ -426,12 +466,12 @@ def _setup_list(runtime: Runtime, ctx: TenantContext) -> tuple[uuid.UUID, dict[s
     present = [x for x in (_run(repo.lists, token, tenant).get("lists") or []) if isinstance(x, dict)]   # (the lists' reader leaves removed lists out)
     mine = next((uuid.UUID(str(x["id"])) for x in present if str(x.get("id")) in {str(i) for i in ours}), None)
     if mine is not None:
-        return mine, _run(repo.get, token, tenant, mine)
+        return mine, _run(repo.get, token, tenant, mine), False
     taken = {str(x.get("name") or "").casefold() for x in present}
     name = next(n for n in (LIST_NAME, f"{LIST_NAME} (setup)", *(f"{LIST_NAME} (setup {i})" for i in range(2, 20))) if n.casefold() not in taken)
     for list_id in ours:
         try:
-            return list_id, repo.create(token, tenant, list_id, name, "products")
+            return list_id, repo.create(token, tenant, list_id, name, "products"), True
         except ListRefused as exc:
             if exc.reason != "invalid":   # 'invalid' here: a removed list of ours holds this id; anything else is the lists' own refusal
                 raise _refused(exc) from None
@@ -467,50 +507,77 @@ def _save_sell_list(runtime: Runtime, ctx: TenantContext, field: str, value: lis
     from app.sell_lists.routes import _refused, _repo, _run
 
     repo, token, tenant = _repo(runtime), ctx.principal.token, ctx.tenant.id
-    list_id, the_list = _setup_list(runtime, ctx)
-    columns = [c for c in the_list.get("columns") or [] if isinstance(c, dict)]
-    exact = [{"name": v["name"], "paise": v["paise"]} for v in value] if field == "prices" else [{"name": v["name"], "paise": v["from_paise"]} for v in value if field == "price_ranges" and v["from_paise"] == v["up_to_paise"]]
-    ranged = [v for v in value if field == "price_ranges" and v["from_paise"] != v["up_to_paise"]]
-    wanted: list[dict[str, Any]] = []
-    if field == "items" and _role_key(columns, "description") is None:
-        wanted.append({"label": "Description", "type": "text", "role": "description"})
-    if exact and _price_key(columns, "one_time") is None:
-        wanted.append({"label": "Price", "type": "rupees", "role": "price", "billing_period": "one_time", "quote_default": False})
-    if ranged:
-        wanted += [{"label": label, "type": "rupees", "role": "price", "billing_period": p, "quote_default": False} for p, label in (("from", "From"), ("up_to", "Up to")) if _price_key(columns, p) is None]
-    if wanted:
-        prices_new = [c for c in wanted if c.get("role") == "price"]
-        if prices_new and not any(c.get("quote_default") for c in columns if c.get("role") == "price"):
-            prices_new[0]["quote_default"] = True   # exactly one price is the one to quote by default
-        columns = [c for c in _run(repo.columns_put, token, tenant, list_id, [*map(_column_in, columns), *wanted], False).get("columns") or [] if isinstance(c, dict)]
-    rows: list[dict[str, Any]] = []
-    if field == "items":
-        key = _role_key(columns, "description")
-        if key is None:
-            raise _refused(ListRefused())   # (the lists' own refusal: a column the database did not keep)
-        has = _described(runtime, ctx, list_id, key)
-        rows = [{"name": v["name"], "cells": {} if v["name"].casefold() in has else {key: ITEM_DESCRIPTION}} for v in value]
-    if exact:
-        key = _price_key(columns, "one_time")
-        if key is None:
-            raise _refused(ListRefused())
-        rows += [{"name": v["name"], "cells": {key: v["paise"]}} for v in exact]
-    if ranged:
-        low, high = _price_key(columns, "from"), _price_key(columns, "up_to")
-        if low is None or high is None:
-            raise _refused(ListRefused())
-        rows += [{"name": v["name"], "cells": {low: v["from_paise"], high: v["up_to_paise"]}} for v in ranged]
-    _run(repo.rows_import, token, tenant, list_id, rows, None, None)
+    list_id, the_list, created = _setup_list(runtime, ctx)
+    before = [c for c in the_list.get("columns") or [] if isinstance(c, dict)]
+    columns, changed = before, False
+    try:
+        exact = [{"name": v["name"], "paise": v["paise"]} for v in value] if field == "prices" else [{"name": v["name"], "paise": v["from_paise"]} for v in value if field == "price_ranges" and v["from_paise"] == v["up_to_paise"]]
+        ranged = [v for v in value if field == "price_ranges" and v["from_paise"] != v["up_to_paise"]]
+        wanted: list[dict[str, Any]] = []
+        if field == "items" and _role_key(columns, "description") is None:
+            wanted.append({"label": "Description", "type": "text", "role": "description"})
+        if exact and _price_key(columns, "one_time") is None:
+            wanted.append({"label": "Price", "type": "rupees", "role": "price", "billing_period": "one_time", "quote_default": False})
+        if ranged:
+            wanted += [{"label": label, "type": "rupees", "role": "price", "billing_period": p, "quote_default": False} for p, label in (("from", "From"), ("up_to", "Up to")) if _price_key(columns, p) is None]
+        if wanted:
+            prices_new = [c for c in wanted if c.get("role") == "price"]
+            if prices_new and not any(c.get("quote_default") for c in columns if c.get("role") == "price"):
+                prices_new[0]["quote_default"] = True   # exactly one price is the one to quote by default
+            changed = True
+            columns = [c for c in _run(repo.columns_put, token, tenant, list_id, [*map(_column_in, columns), *wanted], False).get("columns") or [] if isinstance(c, dict)]
+        price, low, high = _price_key(columns, "one_time"), _price_key(columns, "from"), _price_key(columns, "up_to")
+        rows: list[dict[str, Any]] = []
+        if field == "items":
+            key = _role_key(columns, "description")
+            if key is None:
+                raise _refused(ListRefused())   # (the lists' own refusal: a column the database did not keep)
+            has = _described(runtime, ctx, list_id, key)
+            rows = [{"name": v["name"], "cells": {} if v["name"].casefold() in has else {key: ITEM_DESCRIPTION}} for v in value]
+        if exact:
+            if price is None:
+                raise _refused(ListRefused())
+            # a price replaces the item's old range (a cleared cell is null: the call's price reader skips it)
+            rows += [{"name": v["name"], "cells": {price: v["paise"], **{k: None for k in (low, high) if k}}} for v in exact]
+        if ranged:
+            if low is None or high is None:
+                raise _refused(ListRefused())
+            rows += [{"name": v["name"], "cells": {low: v["from_paise"], high: v["up_to_paise"], **({price: None} if price else {})}} for v in ranged]   # and a range replaces its old price
+        _run(repo.rows_import, token, tenant, list_id, rows, None, None)
+    except Exception:
+        _undo(runtime, ctx, list_id, created, before if changed else None)
+        raise
+
+
+def _undo(runtime: Runtime, ctx: TenantContext, list_id: uuid.UUID, created: bool, columns: list[dict[str, Any]] | None) -> None:
+    """All or nothing, as far as the lists' doors allow: a list this confirm created is removed again; columns it added are taken away again (they hold no data). Best effort: the refusal that caused it is
+    what the owner sees."""
+    from app.sell_lists.routes import _repo
+
+    repo, token, tenant = _repo(runtime), ctx.principal.token, ctx.tenant.id
+    try:
+        if created:
+            repo.remove(token, tenant, list_id)
+        elif columns is not None:
+            repo.columns_put(token, tenant, list_id, [_column_in(c) for c in columns], False)
+    except Exception as exc:   # noqa: BLE001 - only the class is logged; the first refusal is the answer
+        logger.warning("setup: the list was not put back (%s)", exc.__class__.__name__)
+
+
+def _saved_training(runtime: Runtime, ctx: TenantContext) -> dict[str, Any] | None:
+    from app.talk_training.routes import _repo
+
+    stored = _repo(runtime).get(ctx.principal.token, ctx.tenant.id)
+    return stored["doc"] if isinstance(stored, dict) and isinstance(stored.get("doc"), dict) else None
 
 
 def _save_talk_training(runtime: Runtime, ctx: TenantContext, part: dict[str, Any]) -> None:
-    """Through PUT /talk-training (Owner; the database checks the rest). A workspace that never saved its training saves its business type's defaults with this part, so nothing else changes."""
-    from app.talk_training.routes import _repo, put_talk_training, training_for
+    """Through PUT /talk-training (Owner; the database checks the rest), with ONLY the part the owner confirmed: a saved training keeps everything else (the route merges it); a workspace that never saved one
+    saves a training that holds just this part, never the business type's default questions or phrases the owner did not see. (A real call reads only a SAVED training, talk_training_for_call: before
+    this it had none, after it has this part and nothing else; the training screen then shows what is saved.)"""
+    from app.talk_training.routes import put_talk_training
 
-    stored = _repo(runtime).get(ctx.principal.token, ctx.tenant.id)
-    saved = isinstance(stored, dict) and isinstance(stored.get("doc"), dict)
-    doc = part if saved else {**{k: v for k, v in training_for(runtime, ctx).items() if k != "ai_off_undertaking"}, **part}
-    put_talk_training(ctx, runtime, doc)
+    put_talk_training(ctx, runtime, part)
 
 
 def confirm(runtime: Runtime, ctx: TenantContext, body: SetupConfirmIn) -> SetupConfirmOut:
@@ -552,7 +619,8 @@ def confirm(runtime: Runtime, ctx: TenantContext, body: SetupConfirmIn) -> Setup
         put_settings(settings, ctx, runtime)
         return SetupConfirmOut(field=field, saved=True, where="visit_hours")
     if field in ("items", "prices", "price_ranges"):
-        _role(ctx, Role.OWNER, Role.ADMIN)   # the lists' own rule, with its second factor
+        # every check BEFORE the first call: the lists' own rule (Owner or Admin, second factor), and theirs that only the Owner sets an amount
+        _role(ctx, *((Role.OWNER,) if field in ("prices", "price_ranges") else (Role.OWNER, Role.ADMIN)))
         _strong(runtime, ctx)
         if field == "price_ranges" and any(r.from_paise > r.up_to_paise for r in value):
             raise _invalid(field)
@@ -560,11 +628,9 @@ def confirm(runtime: Runtime, ctx: TenantContext, body: SetupConfirmIn) -> Setup
         return SetupConfirmOut(field=field, saved=True, where="sell_list")
     _role(ctx, Role.OWNER)   # PUT /talk-training: the Owner only
     if field == "never_promise":
-        from app.talk_training.routes import training_for
-
-        # the saved list; with no saved training, the business type's three defaults: they are what the training screen shows and a practice call uses, and the save below saves them with this part
-        # (a real call reads only a SAVED training: talk_training_for_call)
-        current = [str(x) for x in training_for(runtime, ctx).get("never_say") or []]
+        # the SAVED list only: with no saved training no phrase is in force on a call (talk_training_for_call), so the business type's defaults are never switched on here
+        saved = _saved_training(runtime, ctx)
+        current = [str(x) for x in (saved or {}).get("never_say") or []]
         merged, known = list(current), {x.casefold() for x in current}
         for x in value:
             if x.casefold() not in known:

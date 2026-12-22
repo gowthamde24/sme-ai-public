@@ -9,6 +9,7 @@ from __future__ import annotations
 import base64
 import time
 import uuid
+from decimal import Decimal
 from types import SimpleNamespace
 from typing import Any
 
@@ -78,6 +79,7 @@ class FakeLists:
         self.rows_: dict[str, dict[str, dict[str, Any]]] = {}
         self.calls: list[tuple[str, Any]] = []
         self.refuse_up_to = refuse_up_to
+        self.refuse_rows: str | None = None
 
     def lists(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
         return {"lists": [x for i, x in self.lists_.items() if i not in self.removed]}
@@ -106,6 +108,11 @@ class FakeLists:
         self.lists_[str(list_id)]["columns"] = out
         return self.lists_[str(list_id)]
 
+    def remove(self, token: str, tenant_id: uuid.UUID, list_id: uuid.UUID) -> dict[str, Any]:
+        self.calls.append(("remove", str(list_id)))
+        self.removed.add(str(list_id))
+        return {"removed": True}
+
     def rows(self, token: str, tenant_id: uuid.UUID, list_id: uuid.UUID, limit: int, cursor: str | None, q: str | None) -> dict[str, Any]:
         items = sorted(self.rows_.get(str(list_id), {}).values(), key=lambda r: r["name"])
         start = int(cursor or 0)
@@ -114,6 +121,8 @@ class FakeLists:
 
     def rows_import(self, token: str, tenant_id: uuid.UUID, list_id: uuid.UUID, rows: list[dict[str, Any]], label: str | None, mapping: dict[str, Any] | None) -> dict[str, Any]:
         self.calls.append(("rows_import", rows))
+        if self.refuse_rows:
+            raise ListRefused(self.refuse_rows)
         held = self.rows_.setdefault(str(list_id), {})
         for row in rows:
             old = held.get(row["name"].casefold())
@@ -235,8 +244,8 @@ def test_the_checks_themselves() -> None:
     assert words_ok("COTTON  saree, rs.450", "Cotton saree Rs.450 only") and not words_ok("  ", "x") and words_ok("anything", None) and not words_ok("", None)
     assert amount_said(Decimal(450), "Cotton saree Rs.450") and amount_said(Decimal(150000), "1.5 lakh") and amount_said(Decimal(400), "four hundred rupees") and amount_said(Decimal(450), "౪౫౦ రూపాయలు")
     assert not amount_said(Decimal(400), "Cotton saree Rs.450")
-    answers, missing = verified({"items": [{"name": "x" * 121, "words": "a"}], "never_promise": "not a list"}, "a")
-    assert answers == [] and missing == list(FIELDS)
+    answers, missing, cut = verified({"items": [{"name": "x" * 121, "words": "a"}], "never_promise": "not a list"}, "a")
+    assert answers == [] and missing == list(FIELDS) and cut is False
 
 
 def test_a_photo_needs_words_but_its_amounts_must_still_be_written_in_them() -> None:
@@ -327,10 +336,10 @@ def test_items_prices_and_ranges_go_to_the_setup_list() -> None:
     assert confirm(w, "prices", [{"name": "Cotton saree", "paise": 45000}]).status_code == 200
     assert w.lists.calls[-1] == ("rows_import", [{"name": "Cotton saree", "cells": {"price": 45000}}])
     assert sum(1 for c in w.lists.calls if c[0] == "create") == 1, "the same list every time"
-    assert confirm(w, "price_ranges", [{"name": "Pattu saree", "from_paise": 300000, "up_to_paise": 1200000}], user="a_admin").status_code == 200
+    assert confirm(w, "price_ranges", [{"name": "Pattu saree", "from_paise": 300000, "up_to_paise": 1200000}]).status_code == 200
     columns = [c[1] for c in w.lists.calls if c[0] == "columns"][-1]
     assert [(c.get("billing_period"), c.get("quote_default")) for c in columns if c.get("role") == "price"] == [("one_time", True), ("from", False), ("up_to", False)]
-    assert w.lists.calls[-1] == ("rows_import", [{"name": "Pattu saree", "cells": {"from": 300000, "up_to": 1200000}}])
+    assert w.lists.calls[-1] == ("rows_import", [{"name": "Pattu saree", "cells": {"from": 300000, "up_to": 1200000, "price": None}}])
     assert str(setup_list_id(TENANT_A.id)) in w.lists.lists_
 
 
@@ -371,7 +380,7 @@ def test_a_range_of_one_amount_is_a_price() -> None:
     got = {a["field"]: a["value"] for a in draft(w, text=SOURCE + " Blouse 500.").json()["answers"]}
     assert got["prices"] == [{"name": "Blouse", "paise": 50000}] and "price_ranges" not in got
     assert confirm(w, "price_ranges", [{"name": "Blouse", "from_paise": 50000, "up_to_paise": 50000}, {"name": "Pattu saree", "from_paise": 300000, "up_to_paise": 1200000}]).status_code == 200
-    assert w.lists.calls[-1] == ("rows_import", [{"name": "Blouse", "cells": {"price": 50000}}, {"name": "Pattu saree", "cells": {"from": 300000, "up_to": 1200000}}])
+    assert w.lists.calls[-1] == ("rows_import", [{"name": "Blouse", "cells": {"price": 50000, "from": None, "up_to": None}}, {"name": "Pattu saree", "cells": {"from": 300000, "up_to": 1200000, "price": None}}])
 
 
 def test_an_upside_down_range_at_confirm_and_a_database_without_up_to_are_refused() -> None:
@@ -476,10 +485,113 @@ def test_a_shop_waiting_for_whatsapp_may_draft_but_a_read_only_workspace_may_not
 
 def test_never_promise_merges_up_to_twenty_and_refuses_more_saving_nothing() -> None:
     w = world()
-    assert confirm(w, "never_promise", [f"phrase number {i}" for i in range(17)]).status_code == 200   # + the 3 defaults = 20
+    assert confirm(w, "never_promise", [f"phrase number {i}" for i in range(17)]).status_code == 200   # nothing saved before: only these 17, never the business type's defaults
+    assert confirm(w, "never_promise", ["guaranteed", "100% sure", "best price"]).status_code == 200
     saved = w.talk.rows[TENANT_A.id]["doc"]["never_say"]
-    assert len(saved) == 20 and saved[:3] == ["guaranteed", "100% sure", "best price in the market"]
+    assert len(saved) == 20 and saved[-3:] == ["guaranteed", "100% sure", "best price"]
     r = confirm(w, "never_promise", ["one more thing"])
     assert r.status_code == 422 and r.json()["error"]["code"] == "too_many_never_promise" and "one more thing" not in r.text
     assert w.talk.rows[TENANT_A.id]["doc"]["never_say"] == saved, "nothing saved"
     assert confirm(w, "never_promise", ["Phrase Number 3"]).status_code == 200, "a phrase already saved is not counted twice"
+
+
+# ============================================================================ review round 2 (22 Dec 2026)
+def test_a_confirmed_training_field_saves_only_that_field_never_the_defaults() -> None:
+    w = world()
+    assert confirm(w, "call_back_person", "Ravi").status_code == 200
+    doc = w.talk.rows[TENANT_A.id]["doc"]
+    assert doc["follow_up_with"] == {"value": "name", "name": "Ravi"} and doc["questions"] == [] and doc["never_say"] == [], "the default questions and phrases were never shown: not switched on"
+    assert confirm(w, "never_promise", ["free delivery"]).status_code == 200
+    doc = w.talk.rows[TENANT_A.id]["doc"]
+    assert doc["never_say"] == ["free delivery"] and doc["follow_up_with"]["name"] == "Ravi" and doc["questions"] == []
+
+
+def test_item_names_town_and_the_call_back_person_must_be_in_the_owners_words() -> None:
+    text = "Shirts 450 pants 900. Saree 500 to 1500. Shop in Guntur. Ravi calls back."
+    w = world({
+        "items": [{"name": "Shirts", "words": "Shirts 450"}, {"name": "Kurtas", "words": "Shirts 450"}],
+        "prices": [{"name": "Shirts", "rupees": 900, "words": "Shirts 450 pants 900"}, {"name": "pants", "rupees": 900, "words": "Shirts 450 pants 900"}, {"name": "Saree", "rupees": 500, "words": "Saree 500 to 1500"}],
+        "town": {"value": "Vijayawada", "words": "Shop in Guntur"},
+        "call_back_person": {"value": "Suresh", "words": "Ravi calls back"},
+    })
+    body = draft(w, text=text).json()
+    got = {a["field"]: a["value"] for a in body["answers"]}
+    assert got["items"] == [{"name": "Shirts"}], "Kurtas is not in its words"
+    assert got["prices"] == [{"name": "pants", "paise": 90000}], "shirts = 900 is another item's amount"
+    assert got["price_ranges"] == [{"name": "Saree", "from_paise": 50000, "up_to_paise": 150000}], "500 to 1500 is a range, never an exact 500"
+    assert {"town", "call_back_person"} <= set(body["missing"])
+
+
+def test_ranges_in_telugu_hindi_and_kannada_are_ranges() -> None:
+    from app.assistant_context.amounts import amount_for
+
+    for words in ("చీర 500 నుంచి 1500 వరకు", "साड़ी 500 से 1500 तक", "ಸೀರೆ 500 ರಿಂದ 1500 ವರೆಗೆ"):
+        name = words.split()[0]
+        assert amount_for(name, words) == ("range", Decimal(500), Decimal(1500)), words
+    assert amount_for("pattu", "pants 900 pattu") is None and amount_for("cotton saree", "₹450 cotton saree") == ("exact", Decimal(450), Decimal(450))
+
+
+def test_spoken_amounts_11_to_99_and_halves() -> None:
+    cases = {
+        "పన్నెండు వందలు": 1200, "పదిహేను వందలు": 1500, "पंद्रह सौ": 1500, "ढाई सौ": 250, "पच्चीस": 25, "निन्यानवे": 99, "इक्यावन": 51, "अड़तीस": 38, "अडतीस": 38,
+        "ఒకటిన్నర లక్ష": 150000, "రెండున్నర వేలు": 2500, "डेढ़ लाख": 150000, "ढाई हज़ार": 2500, "साढ़े तीन सौ": 350, "ಒಂದೂವರೆ ಸಾವಿರ": 1500, "ಎರಡೂವರೆ ಲಕ್ಷ": 250000,
+        "ಇಪ್ಪತ್ತೈದು": 25, "ಇಪ್ಪತ್ಮೂರು": 23, "ತೊಂಬತ್ತೊಂಬತ್ತು": 99, "ಹದಿನೈದು ನೂರು": 1500, "ఇరవై ఐదు": 25, "ఇరవైఐదు": 25, "ముప్పై ఐదు వందలు": 3500,
+    }
+    for words, value in cases.items():
+        assert numbers_said(words) == {Decimal(value)}, words
+
+
+def test_an_unread_word_never_gives_a_smaller_amount() -> None:
+    for words in ("सवा सौ", "पौने दो सौ", "ఏదో వందలు", "ಮುಕ್ಕಾಲು ಲಕ್ಷ"):
+        assert numbers_said(words) == set(), words
+    w = world({"prices": [{"name": "Saree", "rupees": 100, "words": "Saree सवा सौ"}, {"name": "Blouse", "rupees": 200, "words": "Blouse पौने दो सौ"}], "town": {"value": "Guntur", "words": "Guntur"}})
+    body = draft(w, text="Saree सवा सौ, Blouse पौने दो सौ, Guntur").json()
+    assert "prices" in body["missing"] and [a["field"] for a in body["answers"]] == ["town"]
+
+
+def test_an_admin_never_sets_an_amount_and_nothing_is_called_first() -> None:
+    w = world()
+    for field, value in (("prices", [{"name": "Cotton saree", "paise": 45000}]), ("price_ranges", [{"name": "Pattu saree", "from_paise": 300000, "up_to_paise": 1200000}])):
+        r = confirm(w, field, value, user="a_admin")
+        assert r.status_code == 403 and r.json()["error"]["code"] == "forbidden_field", field
+    assert w.lists.calls == [], "no list, no column, no row"
+    assert confirm(w, "items", [{"name": "Pattu saree"}], user="a_admin").status_code == 200
+
+
+def test_a_refused_row_save_takes_back_the_list_and_columns_this_confirm_made() -> None:
+    w = world()
+    w.lists.refuse_rows = "SM843"
+    r = confirm(w, "items", [{"name": "Pattu saree"}])
+    assert r.status_code == 409 and r.json()["error"]["code"] == "row_limit"
+    first = str(setup_list_id(TENANT_A.id))
+    assert ("remove", first) in w.lists.calls and first in w.lists.removed, "the list made by this confirm is removed again"
+    w.lists.refuse_rows = None
+    assert confirm(w, "items", [{"name": "Pattu saree"}]).status_code == 200   # a fresh list under the next id
+    second = str(setup_list_id(TENANT_A.id, 1))
+    before = [c["key"] for c in w.lists.lists_[second]["columns"]]
+    w.lists.refuse_rows = "SM843"
+    assert confirm(w, "price_ranges", [{"name": "Pattu saree", "from_paise": 300000, "up_to_paise": 1200000}]).status_code == 409
+    assert [c["key"] for c in w.lists.lists_[second]["columns"]] == before and second not in w.lists.removed, "the columns it added are taken away; the list made earlier stays"
+
+
+def test_a_later_range_clears_the_old_price_and_a_later_price_clears_the_range() -> None:
+    w = world()
+
+    def rows() -> Any:
+        return w.lists.rows_[str(setup_list_id(TENANT_A.id))]
+
+    assert confirm(w, "prices", [{"name": "Pattu saree", "paise": 500000}]).status_code == 200
+    assert confirm(w, "price_ranges", [{"name": "Pattu saree", "from_paise": 300000, "up_to_paise": 1200000}]).status_code == 200
+    assert rows()["pattu saree"]["cells"] == {"price": None, "from": 300000, "up_to": 1200000}
+    assert confirm(w, "prices", [{"name": "Pattu saree", "paise": 450000}]).status_code == 200
+    assert rows()["pattu saree"]["cells"] == {"price": 450000, "from": None, "up_to": None}
+
+
+def test_more_than_fifty_items_are_cut_and_the_draft_says_so() -> None:
+    names = [f"Item{i:02d}" for i in range(55)]
+    w = world({"items": [{"name": n, "words": n} for n in names]})
+    body = draft(w, text=" ".join(names)).json()
+    items = next(a for a in body["answers"] if a["field"] == "items")
+    assert len(items["value"]) == 50 and body["items_cut"] is True
+    w2 = world(full_answer())
+    assert "items_cut" not in draft(w2).json(), "the key is sent only when items were cut"
