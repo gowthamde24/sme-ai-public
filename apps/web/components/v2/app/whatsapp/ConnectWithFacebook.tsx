@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import type { Connected, ConnectInput } from "@/lib/api/whatsapp";
+import { noSubscription, reloadDue, reloadStarted, useFullLoadGuard } from "./FullLoadGuard";
 import { loadFacebookSdk, loginOptions, readSignupMessage, type FbSdk } from "@/lib/whatsapp/embedded-signup";
 
 import { FailureNote } from "../cc/FailureNote";
@@ -27,6 +28,11 @@ export function ConnectWithFacebook({ words, config, connect, onConnected, sdk =
   const [done, setDone] = useState<Connected | null>(null);
   const got = useRef<{ code: string | null; ids: { wabaId: string | null; messagingAccountIds: string[]; phoneNumberId: string | null; coexistence: boolean; isOnBizApp: boolean | null } | null; sent: boolean }>({ code: null, ids: null, sent: false });
   const listener = useRef<((e: MessageEvent) => void) | null>(null);
+  // the popup can answer back only if THIS document was loaded on a page with the popup-friendly opener policy (next.config.ts); an in-app move from another page keeps that page's policy. Then the page is loaded
+  // once more, for real, before the button can be pressed (FullLoadGuard, also drawn here). `ready` is read without a timer: "not ready" in the server's snapshot, and on the client ready unless that reload is due,
+  // so React settles it with the mount and the first screen a person (or a test) reads has the button on.
+  const ready = useSyncExternalStore(noSubscription, () => !reloadStarted() && !reloadDue(window.location.pathname), () => false);
+  useFullLoadGuard();
 
   useEffect(
     () => () => {
@@ -124,7 +130,7 @@ export function ConnectWithFacebook({ words, config, connect, onConnected, sdk =
         </p>
       ) : (
         <div>
-          <button type="button" onClick={() => void start()} disabled={busy} className={primary} data-act="connect-facebook">
+          <button type="button" onClick={() => void start()} disabled={busy || !ready} className={primary} data-act="connect-facebook">
             {state === "saving" ? t("wa.fb.saving") : state === "connecting" ? t("wa.fb.connecting") : t("wa.fb.button")}
           </button>
         </div>
@@ -148,5 +154,7 @@ export function ConnectWithFacebook({ words, config, connect, onConnected, sdk =
     </section>
   );
 }
+
+export { needsFullLoad, reloadDue } from "./FullLoadGuard";
 
 export default ConnectWithFacebook;
