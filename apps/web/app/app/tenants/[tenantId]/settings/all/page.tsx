@@ -494,6 +494,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
                           mock={callSettingsScreens() === "mock"}
                           simple={sentenceForms()}
                           saved={callSettings.saved}
+                          unfold={pick(query.open) === "calls"}
                           actions={{ save: saveCallSettingsAction.bind(null, tenantId) }}
                         />
                       ) : null}

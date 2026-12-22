@@ -19,7 +19,7 @@ import { makeT } from "../words";
 import type { CallSettingsActions, CampaignMode } from "./CallSettingsAdvanced";
 
 type Group = "retry" | "line" | "words" | "when" | "safety" | "memory";
-type Props = { campaign?: CampaignMode; words: Parameters<typeof makeT>[0]; initial: CallSettings; locked: readonly Purpose[] | null; canEdit: boolean; mock: boolean; saved: boolean; actions: CallSettingsActions };
+type Props = { campaign?: CampaignMode; /** The owner came from "Change the calling hours": drawn open. */ unfold?: boolean; words: Parameters<typeof makeT>[0]; initial: CallSettings; locked: readonly Purpose[] | null; canEdit: boolean; mock: boolean; saved: boolean; actions: CallSettingsActions };
 
 /** The tries: 0 to 5 more times. The pauses between them: a short list of the common ones (a saved value outside it still shows and stays). */
 const COUNTS = [0, 1, 2, 3, 4, 5] as const;
@@ -35,7 +35,7 @@ const sub = "m-0 font-display text-[15px] font-bold text-ink";
  * under "More choices" on the same page. Every setting of the old form is still here, with the same limits and the same save (the API asks the Owner's second step); an Admin reads. A school sees the calls it may not make switched off, with the reason.
  * It is the same form for ONE campaign too (`campaign`): it saves only what differs from the workspace and marks what is different.
  */
-export function CallSettingsSimple({ words, initial, locked, canEdit, mock, saved, actions, campaign }: Props) {
+export function CallSettingsSimple({ words, initial, locked, canEdit, mock, saved, actions, campaign, unfold = false }: Props) {
   const t = makeT(words);
   const router = useRouter();
   const [s, setS] = React.useState<CallSettings>(initial);
@@ -85,7 +85,7 @@ export function CallSettingsSimple({ words, initial, locked, canEdit, mock, save
       : t("jobs.rules.cs.effect.tries", { who: t("jobs.rules.who"), t1: fmtMinutes(600), times: eff.map((x) => clockWord(t, x)).join(", ") });
 
   return (
-    <details data-settings={campaign ? "campaign-call-settings" : "call-settings"} data-simple="" data-call-settings-saved={saved ? "true" : "false"} open={campaign ? true : undefined} className={`${jobCard} group`}>
+    <details data-settings={campaign ? "campaign-call-settings" : "call-settings"} data-simple="" data-call-settings-saved={saved ? "true" : "false"} open={campaign || unfold ? true : undefined} className={`${jobCard} group`}>
       <summary className="flex min-h-12 cursor-pointer list-none flex-col justify-center [&::-webkit-details-marker]:hidden">
         <span className="font-display text-[17px] font-bold leading-tight">{t(campaign ? "calls.c.title" : "calls.title")}</span>
         <span className={mutedText + " !mt-0"}>{t(campaign ? "calls.c.intro" : "calls.intro")}</span>
