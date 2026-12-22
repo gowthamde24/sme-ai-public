@@ -18,7 +18,7 @@ export type KnowsFact =
   | { kind: "hours"; week: Week }
   | { kind: "count"; count: number }
   | { kind: "prices"; fromPaise: number; upToPaise: number }
-  | { kind: "person"; name: string; /** who calls back, when the API says it (`choice`) */ who?: "team" | "owner" | "name" };
+  | { kind: "person"; name: string; /** who calls back, when the API says it (`choice`) */ who?: "team" | "owner" | "name"; /** with `choice`: false = the business type's default, nobody chose */ saved?: boolean };
 export type KnowsItem = { key: KnowsKey; known: boolean; summary: string | null; fact: KnowsFact | null };
 /** `available: false` = the API answered that it cannot tell just now. */
 export type Knows = { available: false } | { available: true; items: KnowsItem[]; /** false = calls can use only the first part of the notes */ notesFit: boolean };
@@ -69,9 +69,10 @@ function factOf(key: KnowsKey, d: unknown): KnowsFact | null {
     case "call_back": {
       // C1's newer answer: `choice` team | owner | name (always known=true; `saved` false = the business type's default), `name` only meant when the choice is "name".
       // The live answer before it: `name` alone, the screen's word ("owner") or the typed name.
-      if (d.choice === "team" || d.choice === "owner") return { kind: "person", name: d.choice, who: d.choice };
+      const saved = typeof d.saved === "boolean" ? { saved: d.saved } : {};
+      if (d.choice === "team" || d.choice === "owner") return { kind: "person", name: d.choice, who: d.choice, ...saved };
       const name = text(d.name);
-      if (d.choice === "name") return name ? { kind: "person", name, who: "name" } : null;
+      if (d.choice === "name") return name ? { kind: "person", name, who: "name", ...saved } : null;
       return name ? { kind: "person", name } : null;
     }
   }

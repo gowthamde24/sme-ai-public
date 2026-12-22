@@ -72,16 +72,16 @@ export function factText({ key, fact, summary }: KnowsItem, t: Say, lang: string
 }
 
 /**
- * Who calls back when a customer asks for a person (owner feedback, 23 Dec 2026): a wording choice of Talk training (`follow_up_with`), never something missing. Nothing chosen, "team", or no usable detail = the
- * team. C1's `choice` decides when it is there; an older answer's word "owner" = the owner, anything else = the typed name.
+ * Who calls back when a customer asks for a person (owner feedback, 23 Dec 2026): a wording choice of Talk training (`follow_up_with`), never something missing. C1's `choice` decides when it is there (saved or the
+ * business type's default); an older answer's word "owner" = the owner, any other name = the typed name. No detail at all = "choose who calls back" (planner, 23 Dec: never a guess).
  */
-export function callBackWho(item: KnowsItem | undefined): { who: "team" | "owner" } | { who: "name"; name: string } {
+export function callBackWho(item: KnowsItem | undefined): { who: "team" | "owner" | "choose" } | { who: "name"; name: string } {
   const fact = item?.fact?.kind === "person" ? item.fact : null;
   if (fact?.who === "owner" || fact?.who === "team") return { who: fact.who };
   if (fact?.who === "name") return { who: "name", name: fact.name };
   const name = fact?.name ?? null;
-  if (name === null || name === "team") return { who: "team" };
-  return name === "owner" ? { who: "owner" } : { who: "name", name };
+  if (name === null) return { who: "choose" };
+  return name === "owner" || name === "team" ? { who: name } : { who: "name", name };
 }
 /** What is still missing: never who calls back. */
 export const missingOf = (items: readonly KnowsItem[]): KnowsItem[] => items.filter((i) => !i.known && i.key !== "call_back");

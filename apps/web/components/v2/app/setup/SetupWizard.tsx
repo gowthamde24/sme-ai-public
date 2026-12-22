@@ -139,7 +139,7 @@ export function SetupWizard({ base, lang, facts, local, gs = NEW_GUIDED, setGs =
         {id === "sell" && facts.sell && facts.sell.style !== "products" ? <SellStep words={words} style={facts.sell.style} names={gs.names} onSaved={(names) => savedAndOn({ names })} /> : null}
         {id === "prices" && facts.sell && facts.sell.style !== "products" && actions.saveEntry ? <PricesStep words={words} style={facts.sell.style} names={gs.names} save={actions.saveEntry} onSaved={(names) => savedAndOn({ names })} onProgress={(names) => setGs({ names })} /> : null}
         {id === "promises" && talk && actions.saveTalk ? <PromisesStep words={words} talk={talk} save={actions.saveTalk} onSaved={(t) => { setTalk(t); savedAndOn(); }} /> : null}
-        {id === "callback" && callback && actions.saveFollowUp ? <CallbackStep words={words} callback={callback} save={actions.saveFollowUp} onSaved={(c) => { setCallback(c); savedAndOn(); }} /> : null}
+        {id === "callback" && callback && actions.saveFollowUp ? <CallbackStep words={words} callback={callback} save={actions.saveFollowUp} onSaved={(c) => { setCallback(c); savedAndOn(); }} onKept={() => goTo(step + 1)} /> : null}
         {id === "ask" && actions.ask ? <AskStep words={words} ask={actions.ask} /> : null}
         {id === "hours" ? (
           <>

@@ -132940,6 +132940,17 @@
    "kn": "draft"
   }
  },
+ "knows.call_back.choose": {
+  "en": "If a customer asks for a person: choose who calls back",
+  "te": "కస్టమర్ మనిషితో మాట్లాడతానంటే: ఎవరు తిరిగి కాల్ చేయాలో ఎంచుకోండి",
+  "hi": "अगर ग्राहक किसी इंसान से बात करना चाहे: चुनें कि कौन वापस कॉल करेगा",
+  "kn": "ಗ್ರಾಹಕರು ಮನುಷ್ಯರ ಜೊತೆ ಮಾತಾಡಬೇಕು ಅಂದರೆ: ಯಾರು ವಾಪಸ್ ಕಾಲ್ ಮಾಡಬೇಕು ಅಂತ ಆರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "knows.call_back.change": {
   "en": "Who calls back",
   "te": "ఎవరు తిరిగి కాల్ చేస్తారు",

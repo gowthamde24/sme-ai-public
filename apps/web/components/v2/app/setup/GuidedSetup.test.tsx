@@ -230,23 +230,45 @@ describe("guided setup v1: one plain question at a time", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("second check");
   });
 
-  it("7. optional: 'if a customer asks for a person, who calls back', Our team already chosen and first; skipping saves nothing; never a question that a person must call every customer", () => {
+  it("7. optional: 'if a customer asks for a person, who calls back'; order Our team / The owner / A name; skipping saves nothing; never a question that a person must call every customer", () => {
     const act = guidedActions();
-    at("callback", guided(), act);
+    at("callback", guided({ callback: { value: "owner", name: null, saved: false } }), act);
     expect(title()).toBe("If a customer asks to speak to a person, who should call back?");
     expect(screen.getByText(/This is only for a customer who asks for a person. You can skip it./)).toBeInTheDocument();
     expect(screen.getAllByRole("radio").map((r) => r.closest("label")?.textContent)).toEqual(["Our team", "The owner", "A name"]);
-    expect(screen.getByRole("radio", { name: "Our team" })).toBeChecked();
     expect(document.body.textContent).not.toMatch(/Who calls the customer back|check with/);
     click("Skip for now");
     expect(act.calls).toEqual([]);
     expect(title()).toBe("Try it: ask your assistant something");
   });
 
-  it("7. a choice saved before is what the question starts on", () => {
+  it("7. it starts on what the API says: the business type's default (saved false), a saved choice, or nothing when it says nothing", () => {
+    at("callback", guided({ callback: { value: "owner", name: null, saved: false } }));
+    expect(screen.getByRole("radio", { name: "The owner" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Our team" })).not.toBeChecked();
+    cleanup();
+    at("callback", guided({ callback: { value: "team", name: null, saved: false } }));
+    expect(screen.getByRole("radio", { name: "Our team" })).toBeChecked();
+    cleanup();
     at("callback", guided({ callback: { value: "name", name: "Ravi", saved: true } }));
     expect(screen.getByRole("radio", { name: "A name" })).toBeChecked();
     expect(screen.getByLabelText("Name to say (up to 40 characters)")).toHaveValue("Ravi");
+    cleanup();
+    at("callback", guided({ callback: { value: null, name: null } }));
+    for (const r of screen.getAllByRole("radio")) expect(r).not.toBeChecked();
+  });
+
+  it("7. Save with nothing new stores nothing: the loaded choice unchanged (saved or the default), the same name, or nothing chosen", async () => {
+    for (const callback of [{ value: "owner", name: null, saved: false }, { value: "team", name: null, saved: true }, { value: "name", name: "Ravi", saved: true }, { value: null, name: null }] as const) {
+      const act = guidedActions();
+      at("callback", guided({ callback }), act);
+      if (callback.value === "name") fireEvent.change(screen.getByLabelText("Name to say (up to 40 characters)"), { target: { value: " Ravi " } });
+      await saveAndGo();
+      expect(act.calls, JSON.stringify(callback)).toEqual([]);
+      expect(title()).toBe("Try it: ask your assistant something");
+      cleanup();
+      reload();
+    }
   });
 
   it("7. who calls back: our team, the owner, or a name, saved with Voice & tone's own save", async () => {
@@ -263,13 +285,15 @@ describe("guided setup v1: one plain question at a time", () => {
     expect(title()).toBe("Try it: ask your assistant something");
   });
 
-  it("7. the team is saved without a name; a refusal is said in words", async () => {
+  it("7. the team is saved without a name (a change from the owner); a refusal is said in words", async () => {
     const act = guidedActions();
     at("callback", guided(), act);
+    fireEvent.click(screen.getByRole("radio", { name: "Our team" }));
     await saveAndGo();
     expect(act.calls).toEqual([["followUp", { followUp: { value: "team" } }]]);
     cleanup();
     at("callback", guided(), guidedActions({ saveFollowUp: async () => ({ ok: false, error: "forbidden" }) }));
+    fireEvent.click(screen.getByRole("radio", { name: "Our team" }));
     await saveAndGo();
     expect(screen.getByRole("alert")).toHaveTextContent("You can't change this.");
   });

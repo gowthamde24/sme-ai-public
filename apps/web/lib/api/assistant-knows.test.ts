@@ -43,14 +43,14 @@ describe("parseKnows", () => {
     expect(fact("call_back", { name: "Lakshmi" })).toEqual({ kind: "person", name: "Lakshmi" });
   });
   it("who calls back: C1's `choice` (team | owner | name, `saved` either way), today's `name` alone, and its detail even when known=false", () => {
-    expect(fact("call_back", { name: "team", choice: "team", saved: false })).toEqual({ kind: "person", name: "team", who: "team" });
-    expect(fact("call_back", { name: "owner", choice: "owner", saved: true })).toEqual({ kind: "person", name: "owner", who: "owner" });
-    expect(fact("call_back", { name: "Ravi", choice: "name", saved: true })).toEqual({ kind: "person", name: "Ravi", who: "name" });
+    expect(fact("call_back", { name: "team", choice: "team", saved: false })).toEqual({ kind: "person", name: "team", who: "team", saved: false });
+    expect(fact("call_back", { name: "owner", choice: "owner", saved: true })).toEqual({ kind: "person", name: "owner", who: "owner", saved: true });
+    expect(fact("call_back", { name: "Ravi", choice: "name", saved: true })).toEqual({ kind: "person", name: "Ravi", who: "name", saved: true });
     expect(fact("call_back", { name: " ", choice: "name", saved: true })).toBeNull();
     expect(fact("call_back", { name: "owner" })).toEqual({ kind: "person", name: "owner" });
     const w = wire({ call_back: { name: "owner", choice: "owner", saved: false }, hours: monToSat });
     const k = parseKnows({ ...w, items: w.items.map((x) => (x.key === "call_back" || x.key === "hours" ? { ...x, known: false } : x)) });
-    expect(k?.available && k.items.find((i) => i.key === "call_back")).toEqual({ key: "call_back", known: false, summary: "text", fact: { kind: "person", name: "owner", who: "owner" } });
+    expect(k?.available && k.items.find((i) => i.key === "call_back")).toEqual({ key: "call_back", known: false, summary: "text", fact: { kind: "person", name: "owner", who: "owner", saved: false } });
     expect(k?.available && k.items.find((i) => i.key === "hours")?.fact).toBeNull(); // only who calls back keeps its detail
   });
   it("null or bad data loses only the detail: the item stays known", () => {

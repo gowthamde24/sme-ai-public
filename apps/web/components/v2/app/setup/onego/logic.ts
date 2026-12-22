@@ -68,7 +68,12 @@ function knownOf(field: SetupField, knows: Knows | null, profile: ProfileNow | n
   const own = field === "name" ? profile?.name.trim() : field === "town" ? profile?.town.trim() : undefined;
   if (own) return { known: true, value: own };
   if (!item?.known || fact?.kind === "name") return { known: false, value: null }; // (a "name and town" fact here has no town)
-  return { known: true, value: fact?.kind === "hours" ? fact.week : fact?.kind === "person" ? fact.name : null };
+  if (fact?.kind === "person") {
+    // who calls back: the business type's default (`saved: false`) was never told, so nothing is "saved now"; only a typed name is a value to compare (never "owner" or "team" as a guessed name)
+    if (fact.saved === false) return { known: false, value: null };
+    return { known: true, value: fact.who === "name" || (fact.who === undefined && fact.name !== "owner") ? fact.name : null };
+  }
+  return { known: true, value: fact?.kind === "hours" ? fact.week : null };
 }
 
 const sameHours = (a: Week, b: Week): boolean => DAYS.every((d) => a[d]?.open === b[d]?.open && a[d]?.close === b[d]?.close);

@@ -313,25 +313,28 @@ export function PromisesStep({ words, talk, save, onSaved }: { words: TodayWords
 
 /**
  * Question 7 (optional): if a customer asks to speak to a person, who calls back (Voice & tone's "who should the assistant say it will check with", `follow_up_with`): our team, the owner, or a name it says as typed.
- * The assistant does the work; this is only for a customer who asks for a person (owner feedback, 23 Dec 2026), so it starts on "Our team" unless somebody chose before, and "Skip for now" saves nothing.
- * Saved with Voice & tone's own save, this one setting only. The Owner's.
+ * The assistant does the work; this is only for a customer who asks for a person (owner feedback, 23 Dec 2026). It starts on what the API says (the saved choice, or the business type's own default, which
+ * Voice & tone's read gives with `saved: false`) and on nothing when it says nothing: never a guess (planner, 23 Dec). "Skip for now" saves nothing, and so does Save when nothing is chosen or the choice is what
+ * was loaded (`onKept`: on to the next question). Saved with Voice & tone's own save, this one setting only. The Owner's.
  */
-export function CallbackStep({ words, callback, save, onSaved }: { words: TodayWords; callback: NonNullable<SetupFacts["callback"]>; save: NonNullable<SetupActions["saveFollowUp"]>; onSaved: (c: NonNullable<SetupFacts["callback"]>) => void }) {
-  const [choice, setChoice] = React.useState(callback.saved ? callback.value : "team");
-  const [name, setName] = React.useState(callback.saved ? (callback.name ?? "") : "");
+export function CallbackStep({ words, callback, save, onSaved, onKept }: { words: TodayWords; callback: NonNullable<SetupFacts["callback"]>; save: NonNullable<SetupActions["saveFollowUp"]>; onSaved: (c: NonNullable<SetupFacts["callback"]>) => void; /** nothing new to store */ onKept: () => void }) {
+  const [choice, setChoice] = React.useState<"owner" | "team" | "name" | null>(callback.value);
+  const [name, setName] = React.useState(callback.value === "name" ? (callback.name ?? "") : "");
   const [busy, setBusy] = React.useState(false);
   const [problem, setProblem] = React.useState<string | null>(null);
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (busy) return;
+    if (choice === null) return onKept();
     const clean = choice === "name" ? followUpName(name) : null;
     if (choice === "name" && clean === null) return setProblem(say(words, "sp.err.follow_up"));
     setProblem(null);
+    if (choice === callback.value && (choice !== "name" || clean === callback.name)) return onKept();
     setBusy(true);
     const out = await save({ followUp: choice === "name" ? { value: "name", name: clean ?? "" } : { value: choice } });
     setBusy(false);
     if (!out.ok) return setProblem(out.error === "follow_up" ? say(words, "sp.err.follow_up") : errorText(words, out.error));
-    onSaved({ value: choice, name: clean });
+    onSaved({ value: choice, name: clean, saved: true });
   }
   return (
     <form onSubmit={submit} className="flex flex-col gap-4" data-step="callback">

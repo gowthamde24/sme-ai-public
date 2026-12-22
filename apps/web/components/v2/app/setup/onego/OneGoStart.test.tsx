@@ -274,6 +274,21 @@ describe("the review page", () => {
     await screen.findByRole("alert");
     expect(row("never_promise")).toHaveTextContent("Too many, keep the most important ones.");
   });
+  it("who calls back: the business type's default is never a saved value, and 'owner' or 'team' is never taken for a told name", async () => {
+    setup({ call_back_person: "Ravi" }, knowing({ call_back: { name: "owner", choice: "owner", saved: false } }));
+    await tell();
+    expect(told()).toContain("call_back_person");
+    expect(row("call_back_person")).not.toHaveTextContent("Changes what is saved now");
+    expect(row("call_back_person")).toHaveTextContent("If a customer asks for a person, who calls back");
+    cleanupAll();
+    setup({ call_back_person: "Owner" }, knowing({ call_back: { name: "owner", choice: "owner", saved: true } }));
+    await tell();
+    expect(told()).toContain("call_back_person"); // a person called "Owner" is not the owner choice
+    cleanupAll();
+    setup({ name: "A" }, knowing({ call_back: { name: "team", choice: "team", saved: false } }));
+    await tell();
+    expect(untold()).not.toContain("call_back_person");
+  });
   it("nothing new and nothing missing: straight to the last screen", async () => {
     const { confirm } = setup({ name: "Sri Silks" }, knowing({ name_town: { name: "Sri Silks", town: "D" }, address_map: { address_set: true, map_set: true }, hours: WEEK, sells: { count: 1 }, prices: { count: 1 }, never_promise: { count: 1 }, call_back: { name: "Ravi" } }));
     fireEvent.change(screen.getByLabelText("About your business"), { target: { value: "x" } });
