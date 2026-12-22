@@ -111,6 +111,18 @@ describe("readToday: the cards", () => {
     const [unread] = (await readToday("tok", T, "owner")).needs!;
     expect(unread).toMatchObject({ type: "person", leadHref: null, gist: null }); // the card stays, without Call back
   });
+  it("Book this visit (C1, 22 Dec 2026): a brief with visit_asked gives the card its `book` (the asked visit, the name, the workspace); without it the card is as before", async () => {
+    const CALL = "33333333-3333-4333-8333-333333333333";
+    const base = todayFor("owner").needs_you[0];
+    getToday.mockResolvedValue({ ...todayFor("owner"), needs_you: [{ ...base, kind: "visit_requested", id: CALL, agent: "followup_desk", target: { type: "phone_call", id: CALL } }] });
+    const visitAsked = { at: null, dayText: "Sunday", timeText: null, bookable: true, reason: null };
+    getCallBrief.mockResolvedValue({ leadId: null, gist: null, visitAt: null, visitAsked, name: "Ravi" });
+    expect((await readToday("tok", T, "owner")).needs![0]).toMatchObject({ type: "person", book: { asked: visitAsked, name: "Ravi", base: `/app/tenants/${T}` } });
+    getCallBrief.mockResolvedValue({ leadId: null, gist: null, visitAt: null });
+    expect((await readToday("tok", T, "owner")).needs![0]).not.toHaveProperty("book");
+    getCallBrief.mockResolvedValue({ leadId: null, gist: null, visitAt: null, visitAsked: null, name: null });
+    expect((await readToday("tok", T, "owner")).needs![0]).not.toHaveProperty("book");
+  });
   it("TODAY_SUMMARY_SCREENS: a brief the summary holds is used and the call is not read; one it read nothing for keeps the card without Call back; one it does not hold is asked of the call route", async () => {
     const CALL = "33333333-3333-4333-8333-333333333333";
     const CALL2 = "55555555-5555-4555-8555-555555555555";

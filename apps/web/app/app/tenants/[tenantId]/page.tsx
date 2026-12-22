@@ -22,7 +22,7 @@ import { mark, timed } from "@/lib/observe/server-timing";
 
 import { createCompanyAction } from "./actions";
 import { TodayScreen } from "./today-screen";
-import { CreateCompanyForm } from "./create-company-form";
+import { CreateCompanyForm } from "./lazy-create-company-form";
 import { Rich } from "@/components/v2/app/rich";
 import { makeT, type Words } from "@/components/v2/app/words";
 import { wordsFor } from "@/i18n/app-words";

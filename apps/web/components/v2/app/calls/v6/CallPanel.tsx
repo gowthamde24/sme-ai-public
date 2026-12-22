@@ -18,6 +18,11 @@ import { CallBackBox } from "../CallBackBox";
 import { PanelIslands } from "./Lazy";
 import type { ReportComplaint } from "./ComplaintBox";
 import type { LiveControlsProps } from "./LiveControls";
+import type { BookFromCall } from "../book-from-call-types";
+import type { SlotsResult } from "../../visits/actions-types";
+
+/** "Book this visit" (C1, 22 Dec 2026): the bound server actions, given only to the roles that may book (Owner, Admin, Sales). */
+export type BookVisitBits = { book: BookFromCall; slots: (date: string) => Promise<SlotsResult> };
 
 export type CallPanelProps = {
   /** the person's language (the date of the number's expiry is written in it) */
@@ -33,6 +38,10 @@ export type CallPanelProps = {
   teach: TeachActions | null;
   complaint?: ReportComplaint | null;
   approve: ((quoteId: string, type: string) => Promise<DecisionResult>) | null;
+  /** null or absent: no "Book this visit" button */
+  bookVisit?: BookVisitBits | null;
+  /** the moment the page was drawn (the first day a visit can be booked on) */
+  now?: number;
   liveControls: Omit<LiveControlsProps, "words"> | null;
 };
 
@@ -41,7 +50,7 @@ export type CallPanelProps = {
  * (a quote: ₹24,500 with Change and Approve), the transcript as bubbles with "Teach this" under each line the ASSISTANT said, and WhatsApp, Open customer. A live call gets the live panel: the circle, the clock, what is being said,
  * Listen, Whisper, Take over and End. The transcript is the Owner's and Admin's (Sales sees a sentence saying so).
  */
-export function CallPanel({ lang = "en", words, base, query, call, timeline, when, language, canRead, teach, approve, liveControls, complaint = null }: CallPanelProps) {
+export function CallPanel({ lang = "en", words, base, query, call, timeline, when, language, canRead, teach, approve, liveControls, complaint = null, bookVisit = null, now }: CallPanelProps) {
   const t = makeT(words);
   const name = call.who || t("ph.dir.inbound");
   const status = callStatus(call);
@@ -120,6 +129,9 @@ export function CallPanel({ lang = "en", words, base, query, call, timeline, whe
         outcome={card}
         leadId={call.leadId}
         approve={approve}
+        lang={lang}
+        now={now}
+        bookVisit={!call.live && call.visitAsked ? { asked: call.visitAsked, name: call.name ?? null, book: bookVisit?.book ?? null, slots: bookVisit?.slots ?? null } : null}
         teach={teach}
         complaint={complaint}
         liveControls={liveControls}
