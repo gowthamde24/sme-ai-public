@@ -101748,6 +101748,17 @@
    "kn": "reviewed"
   }
  },
+ "settings.biz.err.maps": {
+  "en": "This is not a Google Maps link. In Google Maps, tap Share on your shop and paste the link here.",
+  "te": "ఇది Google Maps లింక్ కాదు. Google Maps‌లో మీ షాప్ దగ్గర Share నొక్కి, ఆ లింక్ ఇక్కడ పేస్ట్ చేయండి.",
+  "hi": "यह Google Maps का लिंक नहीं है। Google Maps में अपनी दुकान पर Share दबाएँ और लिंक यहाँ पेस्ट करें।",
+  "kn": "ಇದು Google Maps ಲಿಂಕ್ ಅಲ್ಲ. Google Maps‌ನಲ್ಲಿ ನಿಮ್ಮ ಅಂಗಡಿಯ ಮೇಲೆ Share ಒತ್ತಿ, ಆ ಲಿಂಕ್ ಇಲ್ಲಿ ಪೇಸ್ಟ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "settings.biz.err.address": {
   "en": "Check the street address (3 to 160 letters) and the area (2 to 80 letters).",
   "te": "వీధి చిరునామా (3 నుండి 160 అక్షరాలు), ప్రాంతం (2 నుండి 80 అక్షరాలు) సరిచూడండి.",
@@ -127713,6 +127724,39 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "set.f.maps": {
+  "en": "Google Maps link",
+  "te": "Google Maps లింక్",
+  "hi": "Google Maps लिंक",
+  "kn": "Google Maps ಲಿಂಕ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "set.f.maps.help": {
+  "en": "Your assistant sends this when a customer asks where you are.",
+  "te": "మీరు ఎక్కడ ఉన్నారని కస్టమర్ అడిగితే మీ అసిస్టెంట్ ఇది పంపుతుంది.",
+  "hi": "ग्राहक पूछे कि आप कहाँ हैं, तो आपका असिस्टेंट यह भेजता है।",
+  "kn": "ನೀವು ಎಲ್ಲಿದ್ದೀರಿ ಎಂದು ಗ್ರಾಹಕರು ಕೇಳಿದರೆ ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಇದನ್ನು ಕಳುಹಿಸುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "set.f.maps.check": {
+  "en": "Check the link",
+  "te": "లింక్ చెక్ చేయండి",
+  "hi": "लिंक जाँचें",
+  "kn": "ಲಿಂಕ್ ಚೆಕ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "set.f.unsaved": {

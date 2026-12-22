@@ -14,7 +14,7 @@ afterEach(() => {
 });
 
 const DATA: SettingsV6Data = {
-  business: { name: "Lakshmi Sarees", city: "Hyderabad", phone: null, addressLine: "12-4-56, Gandhi Road", area: "Dharmavaram", pincode: "515671", languages: ["te", "en"], logoUrl: null },
+  business: { name: "Lakshmi Sarees", city: "Hyderabad", phone: null, addressLine: "12-4-56, Gandhi Road", area: "Dharmavaram", pincode: "515671", mapsUrl: null, languages: ["te", "en"], logoUrl: null },
   gstin: "36AABCU9603R1ZX",
   team: [
     { name: "Lakshmi", role: "owner", you: true },

@@ -1,3 +1,4 @@
+import { parseWorkspaceProfile } from "@/lib/api/workspace";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -25,7 +26,7 @@ const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push, replace: () => undefined }), usePathname: () => "/", useSearchParams: () => new URLSearchParams() }));
 vi.mock("./Lazy", async () => ({ BusinessSimple: (await import("./BusinessSimple")).BusinessSimple, LanguageSimple: (await import("./LanguageSimple")).LanguageSimple, NotificationsSimple: (await import("./NotificationsSimple")).NotificationsSimple, TeamMembersSimple: (await import("./TeamSimple")).TeamMembersSimple, InviteSimple: (await import("./TeamSimple")).InviteSimple }));
 
-const words = wordsFor("en", ["jobs.set.", "settings.biz.", "sv6.", "nset.", "team.", "apierr.", "settings.language.", "settings.theme."], ["catalogue.v6.publish", "today.act.edit", "today.act.cancel", "dta.btn.working", "dta.btn.copied", "dta.cal.copy_failed", "sv6.na"]);
+const words = wordsFor("en", ["jobs.set.", "set.f.", "settings.biz.", "sv6.", "nset.", "team.", "apierr.", "settings.language.", "settings.theme."], ["catalogue.v6.publish", "today.act.edit", "today.act.cancel", "dta.btn.working", "dta.btn.copied", "dta.cal.copy_failed", "sv6.na"]);
 beforeEach(() => {
   refresh.mockClear();
   push.mockClear();
@@ -416,7 +417,7 @@ describe("Invite a person as sentences (JOBS)", () => {
 
 describe("the Settings page cards (JOBS)", () => {
   const DATA: SettingsV6Data = {
-    business: { name: "Lakshmi Sarees", city: "Hyderabad", phone: null, addressLine: "12-4-56, Gandhi Road", area: "Dharmavaram", pincode: "515671", languages: ["te", "en"], logoUrl: null },
+    business: { name: "Lakshmi Sarees", city: "Hyderabad", phone: null, addressLine: "12-4-56, Gandhi Road", area: "Dharmavaram", pincode: "515671", mapsUrl: null, languages: ["te", "en"], logoUrl: null },
     gstin: "36AABCU9603R1ZX",
     team: [{ name: "Lakshmi", role: "owner", you: true }, { name: "Ravi", role: "admin", you: false }, { name: null, role: "sales", you: false }],
     whatsapp: null, templates: null, sources: null, phone: null, hours: null, developer: null,
@@ -451,5 +452,53 @@ describe("the Settings page cards (JOBS)", () => {
     expect(within(card("settings-business")).queryByRole("textbox")).toBeNull();
     expect(within(card("settings-language")).getByRole("combobox", { name: "The app looks …." })).toBeInTheDocument();
     expect(within(card("settings-language")).queryByRole("button", { name: "Save" })).toBeNull();
+  });
+});
+
+describe("the Google Maps link (C1 #1693)", () => {
+  const addr = { line: "12-4-56, Gandhi Road", area: "Brodipet", pincode: "522002" };
+  it("the Google Maps link under the address (plain form, Owner): 'Check the link' opens a Google Maps link in a new tab; any other link says so and has no button", async () => {
+    render(<BusinessSimple plain variant="card" words={words} action={vi.fn(async () => ({ ok: true as const }))} name="Pavers Corner" town="Guntur" languages={["en", "te"]} choices={BUSINESS_LANGUAGES} canEdit canEditAddress address={{ ...addr, mapsUrl: "https://maps.app.goo.gl/AbC123" }} />);
+    const box = screen.getByLabelText("Google Maps link") as HTMLInputElement;
+    expect(box).toHaveAttribute("name", "maps_url");
+    expect(box.value).toBe("https://maps.app.goo.gl/AbC123");
+    expect(screen.getByText("Your assistant sends this when a customer asks where you are.")).toBeInTheDocument();
+    const check = screen.getByRole("link", { name: "Check the link" });
+    expect(check).toHaveAttribute("href", "https://maps.app.goo.gl/AbC123");
+    expect(check).toHaveAttribute("target", "_blank");
+    expect(check).toHaveAttribute("rel", "noopener noreferrer");
+    await act(async () => void fireEvent.change(box, { target: { value: "https://example.com/my-shop" } }));
+    expect(screen.queryByRole("link", { name: "Check the link" })).toBeNull();
+    expect(screen.getByRole("alert")).toHaveTextContent("This is not a Google Maps link.");
+    cleanup();
+    render(<BusinessSimple plain variant="card" words={words} action={vi.fn(async () => ({ ok: true as const }))} name="Pavers Corner" town="Guntur" languages={["en", "te"]} choices={BUSINESS_LANGUAGES} canEdit address={addr} />);
+    expect(screen.queryByLabelText("Google Maps link")).toBeNull(); // an Admin (no address rights) has no maps box either
+  });
+  it("from the real answers: the live API (key missing) gives no box; the new API with no link saved (\"maps_url\": null, C1 #1693 test_maps_link.py:77) gives an EMPTY box, so the first link can be added", () => {
+    const body = { name: "Pavers Corner", type: "construction_materials", type_name: null, type_label: null, city: "Guntur", phone: null, address_line: "12-4-56, Gandhi Road", area: "Brodipet", pincode: "522002", languages: ["en"], logo_url: null, name_used_in: [], updated_at: null };
+    const draw = (p: ReturnType<typeof parseWorkspaceProfile>) => render(<BusinessSimple plain variant="card" words={words} action={vi.fn(async () => ({ ok: true as const }))} name={p.name} town={p.city ?? ""} languages={["en"]} choices={BUSINESS_LANGUAGES} canEdit canEditAddress address={{ line: p.addressLine, area: p.area, pincode: p.pincode, ...(p.mapsUrl !== undefined ? { mapsUrl: p.mapsUrl } : {}) }} />);
+    draw(parseWorkspaceProfile(body));
+    expect(screen.queryByLabelText("Google Maps link")).toBeNull();
+    cleanup();
+    draw(parseWorkspaceProfile({ ...body, maps_url: null }));
+    expect((screen.getByLabelText("Google Maps link") as HTMLInputElement).value).toBe("");
+  });
+  it("an older API without maps_url: no Maps box, so the save never sends a key that API refuses", () => {
+    render(<BusinessSimple plain variant="card" words={words} action={vi.fn(async () => ({ ok: true as const }))} name="Pavers Corner" town="Guntur" languages={["en", "te"]} choices={BUSINESS_LANGUAGES} canEdit canEditAddress address={addr} />);
+    expect(screen.getByLabelText("Street address")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Google Maps link")).toBeNull();
+    expect(document.querySelector('input[name="maps_url"]')).toBeNull();
+  });
+  it("after a good save of a new link the form is no longer 'unsaved' (the saved link becomes the base)", async () => {
+    const UNSAVED = "You have unsaved changes.";
+    const action = vi.fn(async (_prev: unknown, _form: FormData) => ({ ok: true as const }));
+    render(<BusinessSimple plain variant="card" words={words} action={action} name="Pavers Corner" town="Guntur" languages={["en", "te"]} choices={BUSINESS_LANGUAGES} canEdit canEditAddress address={{ ...addr, mapsUrl: null }} />);
+    const box = screen.getByLabelText("Google Maps link") as HTMLInputElement;
+    await act(async () => void fireEvent.change(box, { target: { value: "https://maps.app.goo.gl/New123" } }));
+    expect(screen.getByText(UNSAVED)).toBeInTheDocument();
+    await act(async () => void fireEvent.submit(box.closest("form") as HTMLFormElement));
+    await waitFor(() => expect(action).toHaveBeenCalled());
+    await waitFor(() => expect(screen.queryByText(UNSAVED)).toBeNull());
+    expect(action.mock.calls[0][1].get("maps_url")).toBe("https://maps.app.goo.gl/New123");
   });
 });
