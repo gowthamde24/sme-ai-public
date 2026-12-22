@@ -1924,7 +1924,7 @@
  },
  "calc.cta.help": {
   "en": "This sends your numbers to {brand} on WhatsApp.",
-  "te": "మీ అంకెలు వాట్సాప్‌లో {brand} కి వెళ్తాయి.",
+  "te": "మీ అంకెలు WhatsApp లో {brand} కి వెళ్తాయి.",
   "hi": "इससे आपके नंबर WhatsApp पर {brand} को जाते हैं।",
   "kn": "ನಿಮ್ಮ ವಿವರಗಳು ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ {brand} ಗೆ ಹೋಗುತ್ತವೆ.",
   "ta": "உங்கள் அளவுகள் WhatsApp-இல் {brand}-க்குச் செல்லும்.",
@@ -3166,7 +3166,7 @@
  },
  "hm.w.4.d": {
   "en": "When the lead asks for photos, samples, a quote or the location, it is noted for you. You send it on WhatsApp.",
-  "te": "లీడ్ ఫోటోలు, శాంపిల్స్, కోట్ లేదా లొకేషన్ అడిగితే మీ కోసం రాసుకుంటుంది. మీరు వాట్సాప్‌లో పంపుతారు.",
+  "te": "లీడ్ ఫోటోలు, శాంపిల్స్, కోట్ లేదా లొకేషన్ అడిగితే మీ కోసం రాసుకుంటుంది. మీరు WhatsApp లో పంపుతారు.",
   "hi": "लीड फ़ोटो, सैंपल, कोटेशन या लोकेशन माँगे तो आपके लिए लिख लेता है। आप WhatsApp पर भेजते हैं।",
   "kn": "ಲೀಡ್ ಫೋಟೋ, ಸ್ಯಾಂಪಲ್, ಕೋಟ್ ಅಥವಾ ಲೊಕೇಶನ್ ಕೇಳಿದಾಗ ನಿಮಗಾಗಿ ಬರೆದುಕೊಳ್ಳುತ್ತದೆ. ನೀವು ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಕಳುಹಿಸುತ್ತೀರಿ.",
   "ta": "Lead photos, samples, quote அல்லது location கேட்டால் உங்களுக்காகக் குறித்துக்கொள்ளும். நீங்கள் WhatsApp-இல் அனுப்புவீர்கள்.",
@@ -4052,7 +4052,7 @@
  },
  "ld.s.3.t": {
   "en": "You send the details on WhatsApp",
-  "te": "వివరాలు మీరు వాట్సాప్‌లో పంపుతారు",
+  "te": "వివరాలు మీరు WhatsApp లో పంపుతారు",
   "hi": "डिटेल आप WhatsApp पर भेजते हैं",
   "kn": "ವಿವರ ನೀವು ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಕಳುಹಿಸುತ್ತೀರಿ",
   "ta": "Details-ஐ நீங்கள் WhatsApp-இல் அனுப்புவீர்கள்",
@@ -4065,7 +4065,7 @@
  },
  "ld.s.3.d": {
   "en": "When the customer asks for photos, the location or other details, {assistant} notes it for you. You send them on WhatsApp.",
-  "te": "కస్టమర్ ఫోటోలు, లొకేషన్ లేదా వివరాలు అడిగితే {assistant} మీ కోసం రాసుకుంటుంది. మీరు వాట్సాప్‌లో పంపుతారు.",
+  "te": "కస్టమర్ ఫోటోలు, లొకేషన్ లేదా వివరాలు అడిగితే {assistant} మీ కోసం రాసుకుంటుంది. మీరు WhatsApp లో పంపుతారు.",
   "hi": "कस्टमर फ़ोटो, लोकेशन या दूसरी डिटेल्स माँगे तो {assistant} आपके लिए लिख लेता है। आप WhatsApp पर भेजते हैं।",
   "kn": "ಕಸ್ಟಮರ್ ಫೋಟೋ, ಲೊಕೇಶನ್ ಅಥವಾ ವಿವರ ಕೇಳಿದರೆ {assistant} ನಿಮಗಾಗಿ ಬರೆದುಕೊಳ್ಳುತ್ತದೆ. ನೀವು ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಕಳುಹಿಸುತ್ತೀರಿ.",
   "ta": "Customer photos, location அல்லது மற்ற details கேட்டால் {assistant} உங்களுக்காகக் குறித்துக்கொள்ளும். நீங்கள் WhatsApp-இல் அனுப்புவீர்கள்.",
@@ -4607,7 +4607,7 @@
  },
  "ld.pack.textiles.3": {
   "en": "You send photos of the sarees on WhatsApp.",
-  "te": "చీరల ఫోటోలు మీరు వాట్సాప్‌లో పంపుతారు.",
+  "te": "చీరల ఫోటోలు మీరు WhatsApp లో పంపుతారు.",
   "hi": "साड़ियों की फ़ोटो आप WhatsApp पर भेजते हैं।",
   "kn": "ಸೀರೆಗಳ ಫೋಟೋ ನೀವು ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಕಳುಹಿಸುತ್ತೀರಿ.",
   "ta": "Sarees-இன் photos-ஐ நீங்கள் WhatsApp-இல் அனுப்புவீர்கள்.",
@@ -13211,17 +13211,17 @@
   "ta": "Google Sheets, Zoho அல்லது HubSpot"
  },
  "v9.wit.15": {
-  "en": "Rows added for you",
-  "te": "మీ కోసం వరుసలు యాడ్ అయ్యాయి",
-  "hi": "आपके लिए रो जुड़ गईं",
-  "kn": "ನಿಮಗಾಗಿ ಸಾಲುಗಳನ್ನು ಸೇರಿಸುತ್ತದೆ",
+  "en": "Leads and booked visits go to your CRM or sheet",
+  "te": "లీడ్స్, బుక్ అయిన విజిట్స్ మీ CRM లేదా షీట్‌కి వెళ్తాయి",
+  "hi": "लीड्स और बुक हुई विज़िट आपके CRM या शीट में जाती हैं",
+  "kn": "ಲೀಡ್ಸ್ ಮತ್ತು ಬುಕ್ ಆದ ವಿಸಿಟ್‌ಗಳು ನಿಮ್ಮ CRM ಅಥವಾ ಶೀಟ್‌ಗೆ ಹೋಗುತ್ತವೆ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
-  "ta": "Rows added for you"
+  "ta": "Leads and booked visits go to your CRM or sheet"
  },
  "v9.guard.1": {
   "en": "Built in from day one",

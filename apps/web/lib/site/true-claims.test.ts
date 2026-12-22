@@ -7,6 +7,7 @@ import docs from "./dev-docs.json";
 import industries from "./industry-pages.i18n.json";
 import industriesEn from "./industry-pages.json";
 import packs from "./site-packs.generated.json";
+import strip from "./connector-strip.json";
 
 /**
  * What the public website may not say (site audit, 22 Dec 2026). A call never saves a visit by itself: the assistant asks for the day and time, the owner sees the request and confirms the visit with one press
@@ -64,5 +65,11 @@ describe("the public website promises no booking and no WhatsApp message that th
     // numbers are not checked against the national registry (the help article says so): only a number marked as Do-Not-Disturb is not called
     for (const [at, v] of texts([guide, docs])) expect(v, at).not.toMatch(/Do-Not-Disturb list all apply/);
     expect(JSON.stringify(packs)).not.toMatch(/marks and progress/); // no such message exists in the product
+  });
+  it("names the connected tools as they work at launch (C1's evidence, 22 Dec 2026)", () => {
+    const all = JSON.stringify([site, strip.rows, packs, industries, industriesEn, guide, docs]); // (the strip's note for developers may name it)
+    expect(all).not.toMatch(/Google Calendar/); // off in production until Google's app review: not on the site at all, not even as "soon"
+    expect(strip.rows[0].names).not.toContain("Salesforce"); // needs our setup: never under "Works with"
+    for (const [at, v] of texts([site, packs, industries, industriesEn])) expect(v, at).not.toMatch(/\brows? (are )?added (for you|for each call)|\bevery call (goes|is sent) to\b/i); // leads (and booked visits), never every call
   });
 });

@@ -133,12 +133,13 @@ describe("works with what you already use", () => {
     const strip = container.querySelector("[data-part='connector-strip']") as HTMLElement;
     expect(strip.querySelectorAll(".conn9-row")).toHaveLength(2);
     const heard = [...strip.querySelectorAll("ul:not([aria-hidden]) li")].map((l) => l.textContent);
-    for (const name of ["Zoho CRM", "HubSpot", "Pipedrive", "Google Sheets", "Google Calendar", "Zapier", "Make", "n8n", "Pabbly Connect", "LeadSquared", "Sell.Do", "Website forms", "Excel/CSV lists", "Webhooks", "Google Ads lead forms", "Facebook lead forms", "WhatsApp", "IndiaMART", "JustDial", "Sulekha", "TradeIndia", "99acres", "MagicBricks", "Housing.com"]) expect(heard.filter((x) => x === name), name).toHaveLength(1);
+    for (const name of ["Zoho CRM", "HubSpot", "Pipedrive", "Google Sheets", "Zapier", "Make", "n8n", "Pabbly Connect", "LeadSquared", "Sell.Do", "Website forms", "Excel/CSV lists", "Webhooks", "Google Ads lead forms", "Facebook lead forms", "WhatsApp", "IndiaMART", "JustDial", "Sulekha", "TradeIndia", "99acres", "MagicBricks", "Housing.com"]) expect(heard.filter((x) => x === name), name).toHaveLength(1);
+    expect(heard, "Google Calendar is off in production until Google's app review (22 Dec 2026)").not.toContain("Google Calendar");
     // "Works with" names only what is proven on real accounts (C1, 14 Dec 2026); everything else is "Set up with you"; Outlook is not named
     const rows = [...strip.querySelectorAll(".conn9-row")].map((r) => [...r.querySelectorAll("ul:not([aria-hidden]) li")].map((l) => l.textContent));
     expect(strip.querySelector('[data-row="works"]')).toHaveTextContent("Works with");
     expect(strip.querySelector('[data-row="setup"]')).toHaveTextContent("Set up with you");
-    expect(rows[0]).toEqual(["Zoho CRM", "HubSpot", "Pipedrive", "Google Sheets", "Google Calendar", "Website forms", "Excel/CSV lists", "Webhooks", "Google Ads lead forms"]);
+    expect(rows[0]).toEqual(["Zoho CRM", "HubSpot", "Pipedrive", "Google Sheets", "Website forms", "Excel/CSV lists", "Webhooks", "Google Ads lead forms"]);
     for (const unproven of ["Zapier", "Make", "n8n", "LeadSquared", "Sell.Do", "Facebook lead forms", "WhatsApp", "IndiaMART"]) expect(rows[1], unproven).toContain(unproven);
     expect(heard.filter((x) => x === "and more")).toHaveLength(1);
     expect(strip.textContent).not.toMatch(/Outlook|Salesforce/);

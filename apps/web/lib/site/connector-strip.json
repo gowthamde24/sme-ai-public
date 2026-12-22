@@ -1,5 +1,5 @@
 {
- "note": "The tools named on the home page's moving strip (owner, 11 Dec 2026; honest labels, planner and C1, 14 Dec 2026). Row 1 'Works with': only what is proven on real accounts (C1: Zoho CRM EU, HubSpot, Pipedrive, Google Sheets, Google Calendar owner-tested 14 Dec, website forms, Excel/CSV lists through our own import, webhooks in, Google Ads lead webhook). Row 2 'Set up with you': built or reachable, connected with the business by our team, never 'works with'. Outlook is not named (not available yet). A {key} entry is a word from site.json.",
+ "note": "The tools named on the home page's moving strip (owner, 11 Dec 2026; honest labels, planner and C1, 14 Dec 2026). Row 1 'Works with': only what is proven on real accounts (C1: Zoho CRM EU, HubSpot, Pipedrive, Google Sheets, Google Calendar owner-tested 14 Dec, website forms, Excel/CSV lists through our own import, webhooks in, Google Ads lead webhook). Row 2 'Set up with you': built or reachable, connected with the business by our team, never 'works with'. Outlook is not named (not available yet). A {key} entry is a word from site.json. Google Calendar taken off 22 Dec 2026: off in production until Google's app review (planner, C1).",
  "rows": [
   {
    "label": "v9.conn.works",
@@ -8,7 +8,6 @@
     "HubSpot",
     "Pipedrive",
     "Google Sheets",
-    "Google Calendar",
     {
      "key": "v9.conn.web"
     },
