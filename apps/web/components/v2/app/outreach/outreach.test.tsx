@@ -271,7 +271,7 @@ describe("standing rules", () => {
     draw({ rules: [], templates: null });
     fireEvent.click(screen.getByRole("button", { name: "Add a standing rule" }));
     fireEvent.click(screen.getByRole("radio", { name: "Call, then a WhatsApp message" }));
-    expect(screen.getAllByText(/No approved WhatsApp messages to pick from yet/)).toHaveLength(2);
+    expect(screen.getAllByText(/No approved WhatsApp messages yet, so the WhatsApp step will be skipped and only the calls happen/)).toHaveLength(2);
     cleanup();
     draw({ rules: [{ ...rule, warnings: ["template_not_approved"] }] });
     expect(document.querySelector('[data-part="rule-plan"]')).toHaveTextContent("after 10 minutes, then after 2 hours");
