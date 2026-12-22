@@ -33,6 +33,18 @@ SYSTEM = (
     "Telugu and the other languages here do not say whether 'you' or a person is a man or a woman: NEVER add sir, madam, Mr, Mrs, Ms, he or she on your own (say 'you', 'they' or the name). Use such a word only when the line itself has its word (సర్, మేడం, అయ్యా, అమ్మా ...). "
     "If you cannot translate it (it is cut off, garbled or empty), reply with exactly: NONE"
 )
+# an INCOMING call (the customer rang the shop): the assistant answers, it does not call (audit 22 Dec, item 28: "this is an AI assistant calling from <shop>" on a call the customer made)
+INBOUND_NOTE = (
+    " This call was made BY the customer TO the shop: on the shop assistant's lines say 'speaking from' or 'from', never 'calling from'."
+)
+_CALLING_FROM = re.compile(r"\b(c)alling from\b", re.IGNORECASE)
+
+
+def answered_not_calling(said: str) -> str:
+    """On an incoming call the assistant's English never says it is "calling from" the shop: "speaking from" (keeps the capital of the first letter)."""
+    return _CALLING_FROM.sub(lambda m: ("S" if m.group(1) == "C" else "s") + "peaking from", said)
+
+
 _TITLE_WORDS = ("సర్", "సార్", "సారు", "మేడం", "మేడమ్", "అయ్యా", "అయ్యగారు", "అమ్మా", "అమ్మగారు", "అన్నా", "అక్కా", "सर", "मैडम", "साहब", "साब", "मैम", "sir", "madam", "ma'am", "mr", "mrs", "ms")
 _TITLE = r"(?:(?:sir|madam|ma'am)\b|(?:mr|mrs|ms)\b\.?(?=\s+[A-Z]))"
 _LEADING_TITLE = re.compile(rf"^\s*{_TITLE}[,\s]*", re.IGNORECASE)
@@ -78,8 +90,9 @@ def needs_english(text: str) -> bool:
 class LineTranslator:
     """One per call. `submit(item)` takes a transcript item ({who, text, t}) and, when it is not English, adds `text_en` to it in the background."""
 
-    def __init__(self, llm: Any, model: str, *, max_lines: int = MAX_LINES) -> None:
+    def __init__(self, llm: Any, model: str, *, max_lines: int = MAX_LINES, inbound: bool = False) -> None:
         self._llm, self._model, self._max = llm, model, max_lines
+        self.inbound = inbound   # the customer made the call: the assistant's English says "speaking from", never "calling from" (outgoing calls keep "calling from")
         self._tasks: set[asyncio.Task[None]] = set()
         self.asked = self.done = self.failed = 0
 
@@ -99,7 +112,8 @@ class LineTranslator:
 
     async def _translate(self, item: dict[str, Any]) -> None:
         async def ask() -> str:
-            return "".join([p async for p in self._llm.stream(SYSTEM, [{"role": "user", "content": str(item["text"])}], self._model)]).strip()
+            system = SYSTEM + INBOUND_NOTE if self.inbound else SYSTEM
+            return "".join([p async for p in self._llm.stream(system, [{"role": "user", "content": str(item["text"])}], self._model)]).strip()
 
         try:
             said = await asyncio.wait_for(ask(), TIMEOUT_S)
@@ -110,6 +124,8 @@ class LineTranslator:
         if kept is None:
             self.failed += 1
             return
+        if self.inbound and item.get("who") == "assistant":
+            kept = answered_not_calling(kept)
         item["text_en"] = kept
         self.done += 1
 
