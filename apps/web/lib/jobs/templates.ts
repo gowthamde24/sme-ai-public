@@ -26,6 +26,9 @@ export type TemplateLang = (typeof TEMPLATE_LANGS)[number];
 /** A text in the languages the data has: `en` is always there, the others may be missing (the web falls back to English). */
 export type Texts = { en: string } & Partial<Record<TemplateLang, string>>;
 /** The text in this language, else English. */
+/** {item} of the sheet's previews: the shop's sample item, else the API's `item_fallback` in the person's OWN language (never another language's words), else null (the screen says "your item"). */
+export const sheetItem = (data: Pick<NewJobSheetData, "sampleItem" | "itemFallback">, lang: string): string | null =>
+  (data.sampleItem ? textIn(data.sampleItem, lang) : null) ?? data.itemFallback?.[lang as TemplateLang] ?? null;
 export const textIn = (texts: Texts, lang: string): string => (TEMPLATE_LANGS.includes(lang as TemplateLang) ? texts[lang as TemplateLang] : undefined) ?? texts.en;
 
 /** Why a real prospect fits, the closed list of contract 1.1 part 1 (section 8 item 3): the API sends the CODE and its params, the web holds the sentence (`jobs.why.<code>`); a code not in the list reads as the generic line (`jobs.why.generic`). */
@@ -72,6 +75,8 @@ export type PackJobs = { pack: string; status: string; version: number; template
 export type NewJobSheetData = {
   businessType: { pack: string; name: Texts };
   sampleItem: Texts | null;
+  /** C1 #1709 (app audit item 3): what fills {item} when neither a template nor the shop names one ("our sarees", else "our products"), per language; absent/null = an older API (the screen's own "your item"). */
+  itemFallback?: Partial<Record<TemplateLang, string>> | null;
   own: PackJobs;
   others: { pack: string; name: Texts; jobs: PackJobs }[];
   /** The staging preview ("my business") drew these ideas from the sample data because the API route is not there yet; never set otherwise. */

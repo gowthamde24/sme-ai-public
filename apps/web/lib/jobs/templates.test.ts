@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { festivalHint } from "./festival";
-import { callLines, daysUntil, fillText, forSeason, textIn, type Festival, type PackJobs } from "./templates";
+import { callLines, daysUntil, fillText, forSeason, sheetItem, textIn, type Festival, type PackJobs } from "./templates";
 import { parsePackJobs } from "@/lib/api/job-templates";
 import { wireNewJobSheet } from "./template-fixtures";
 
@@ -65,5 +65,16 @@ describe("the next festival (from the calendar, never written in the web)", () =
     expect(festivalHint([f("diwali", "Diwali", "2026-11-19")], "en", evening)?.days).toBe(0);
     expect(daysUntil("2026-11-20", new Date("2026-11-19T18:29:00Z"))).toBe(1); // 23:59 in India: still 19 Nov
     expect(daysUntil("2026-11-20", new Date("2026-11-19T18:30:00Z"))).toBe(0); // midnight in India
+  });
+});
+
+describe("{item} of the sheet's previews (C1 #1709 item_fallback)", () => {
+  const FALLBACK = { en: "our sarees", te: "మా సారీస్" };
+  it("the shop's sample item first, then item_fallback in the person's own language, else null (the screen's 'your item')", () => {
+    expect(sheetItem({ sampleItem: { en: "Kanchi silk", te: "కంచి పట్టు" }, itemFallback: FALLBACK }, "te")).toBe("కంచి పట్టు");
+    expect(sheetItem({ sampleItem: null, itemFallback: FALLBACK }, "te")).toBe("మా సారీస్");
+    expect(sheetItem({ sampleItem: null, itemFallback: FALLBACK }, "hi")).toBeNull(); // never English words in a Hindi sentence
+    expect(sheetItem({ sampleItem: null }, "en")).toBeNull(); // an older API
+    expect(sheetItem({ sampleItem: null, itemFallback: null }, "en")).toBeNull();
   });
 });

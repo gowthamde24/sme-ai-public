@@ -66,3 +66,16 @@ describe("the plan card promises only what the team member does (C1, 21 Dec 2026
     expect(parsePlan({ ...wire, kind: "something_new" }).kind).toBeUndefined();
   });
 });
+
+describe("an empty 'What it says' (C1 #1709)", () => {
+  it("a plan with no words, or only blank ones, draws no What it says box (never an empty quote)", () => {
+    for (const says of [[], [{ language: "en", channel: "whatsapp", text: "  " }]]) {
+      render(<PlanCard plan={parsePlan({ ...wire, kind: "followups", says })} words={words} base="/app/tenants/t" state={IDLE} onStart={vi.fn()} onChange={vi.fn()} onSwap={vi.fn()} onTest={vi.fn()} onSearch={vi.fn()} />);
+      expect(document.querySelector('[data-part="plan-says"]')).toBeNull();
+      expect(document.body.textContent).not.toContain("“”");
+      cleanup();
+    }
+    card("followups");
+    expect(document.querySelector('[data-part="plan-says"]')).toHaveTextContent("Hi Ravi! Are you still looking?");
+  });
+});

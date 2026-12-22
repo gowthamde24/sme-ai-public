@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 
 import { PLAN_TEXT_MAX, PLAN_TEXT_MIN, type JobPlan, type PlanChannel, type PlanInput, type SearchPatch } from "@/lib/jobs/plan";
-import { forSeason, groupByGoal, popularOf, textIn, type JobTemplate, type PackJobs, type SheetLoad, type TemplateSeason } from "@/lib/jobs/templates";
+import { forSeason, groupByGoal, popularOf, sheetItem, textIn, type JobTemplate, type PackJobs, type SheetLoad, type TemplateSeason } from "@/lib/jobs/templates";
 
 import { Skeleton } from "../../ds/Skeleton";
 import { VoiceMic } from "../../voice-input/VoiceMic";
@@ -53,7 +53,7 @@ export default function NewJobSheet({ words, base, actions, onClose, initial, in
     lang,
     business: load?.business ?? "",
     assistant: load?.assistant ?? t("jobs.tpl.sample.assistant"),
-    item: (load?.data.sampleItem ? textIn(load.data.sampleItem, lang) : null) ?? t("jobs.tpl.sample.item"),
+    item: (load ? sheetItem(load.data, lang) : null) ?? t("jobs.tpl.sample.item"),
     customer: t("jobs.tpl.sample.customer"),
     businessLang: load?.businessLang ?? null,
   };

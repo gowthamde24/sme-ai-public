@@ -106,7 +106,8 @@ export function parseJobsToday(json: unknown): TodayJobs {
 
 /* ---- the page of one job (sections 1, 3 and 7) ---- */
 export function parseSays(v: unknown): JobSays[] {
-  return list(v ?? [], "says", 12).map((row) => {
+  // a line with no words (C1 #1709: follow-ups, store visits and offers now show none) is left out, never a broken part: the page then draws no "What it says" box
+  return list(v ?? [], "says", 12).filter((row) => !(typeof row === "object" && row !== null && typeof (row as { text?: unknown }).text === "string" && (row as { text: string }).text.trim() === "")).map((row) => {
     const x = rec(row, "says");
     return { language: word(x.language, "says.language", 12), channel: oneOf(x.channel, CHANNELS, "says.channel"), text: str(x.text, "says.text", 1000) };
   });
