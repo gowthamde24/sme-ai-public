@@ -43,6 +43,8 @@ import { changeSearchAction, planJobAction, startPlanAction, testPlanAction } fr
 import { loadNewJobSheetAction } from "./jobs/sheet-actions";
 
 import { dismissChipAction, goLiveAction, skipSetupAction, testNumberAction } from "./day-one-actions";
+import { setupCtaOf } from "./setup-cta";
+import { readSetupProgress, type SetupProgress } from "./setup-progress";
 
 const early = <V,>(p: Promise<V>): Promise<V> => {
   p.catch(() => undefined);
@@ -72,7 +74,7 @@ async function readCalls(token: string, tenantId: string): Promise<{ times: stri
 }
 
 /** What the dark band (or the day-one checklist) needs besides Today's own data: the words, the language, the business, the checklist or the chip, the demo button and the calls that are live now. */
-export type V6Band = Pick<V6In, "words" | "language" | "businessLang" | "shop" | "mockLive" | "demoCall" | "dayOne" | "chip" | "started" | "knows" | "morning" | "liveCalls" | "answer">;
+export type V6Band = Pick<V6In, "words" | "language" | "businessLang" | "shop" | "mockLive" | "demoCall" | "dayOne" | "setupCta" | "chip" | "started" | "knows" | "morning" | "liveCalls" | "answer">;
 /** What the sections under the band need: the approved job, this week's results and today's calls (for "Your day"). */
 export type V6Lower = Pick<V6In, "working" | "results" | "dayCalls" | "dayTransferred">;
 
@@ -121,7 +123,7 @@ export function startV6({ token, tenantId, userId = "", role, lang, shop, userNa
   );
   const band = early(
     (async (): Promise<V6Band> => {
-      const [status, choice, profile] = await Promise.all([readAssistantStatus(token, tenantId), readChoice(tenantId), profileAsked]);
+      const [status, choice, profile, progress] = await Promise.all([readAssistantStatus(token, tenantId), readChoice(tenantId), profileAsked, role === "owner" ? readSetupProgress(tenantId) : Promise.resolve<SetupProgress>("done")]);
       const missing = (await missingFor(status, shop)) ?? [];
       // an assistant whose status cannot be known is taken as live: no checklist is drawn on a guess
       const isLive = status === null || status.state === "live";
@@ -147,6 +149,7 @@ export function startV6({ token, tenantId, userId = "", role, lang, shop, userNa
       const showStarted = steps !== null && showChip({ done: count, choice, checklistShown: checklist, manages });
       const extra = showStarted ? extraStepViews(await readMorningSteps(token, tenantId), base) : [];
       const started: ReactNode = steps && showStarted ? <GetStartedCard steps={[...steps, ...extra]} words={words} dismiss={dismissChipAction.bind(null, tenantId)} /> : null;
+      const setupCta = setupCtaOf({ owner: role === "owner", done, progress, catalogue: modules.includes("catalogue"), lang, base });
       const mockOn = callMode === "mock";
       const calls = await callsAsked;
       return {
@@ -160,6 +163,7 @@ export function startV6({ token, tenantId, userId = "", role, lang, shop, userNa
         mockLive: mockOn && live === "1" ? { caller: MOCK_CALL.callee } : null,
         demoCall: manages && demoCall() && (await readIsDemo(token, tenantId, shop)) ? { start: startDemoCallAction.bind(null, tenantId), end: endDemoCallAction.bind(null, tenantId) } : null,
         dayOne,
+        setupCta,
         chip: null,
         started,
         knows: await knowsNode,
@@ -210,3 +214,4 @@ export async function readV6(args: V6Args): Promise<V6In | null> {
   const [band, lower, jobs] = await Promise.all([started.band, started.lower, started.jobs]);
   return { ...band, ...lower, jobs };
 }
+

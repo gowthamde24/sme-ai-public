@@ -178,6 +178,8 @@ vi.mock("@/lib/api/education", async (orig) => (await import("./state")).wrap(aw
 vi.mock("@/lib/api/reports", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/reports")>(), ["runReport", "getReportCatalogue"]));
 vi.mock("@/lib/api/contact-names", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/contact-names")>(), ["listContactNames"]));
 vi.mock("@/lib/api/suppression", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/suppression")>(), ["fetchSuppressionStatus"]));
+// the guided setup page asks whether the API has "talk once, confirm" (GET /setup/draft, a 404 on an older API) beside its other reads
+vi.mock("@/lib/api/setup-draft", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/setup-draft")>(), ["setupDraftThere"]));
 
 // The Office decides on the device which view to draw first (office/view.ts); the plain-text snapshot is the List, which every device can show.
 vi.mock("@/components/v2/app/office/view", async (orig) => ({
@@ -200,8 +202,12 @@ afterAll(() => {
   if (savedTz === undefined) delete process.env.TZ;
   else process.env.TZ = savedTz;
 });
-beforeEach(() => {
+beforeEach(async () => {
   setHandlers({});
+  // every scenario opens in a fresh browser: nothing a screen drawn before it kept on this device (the setup's step memories) carries over
+  window.localStorage.clear();
+  (await import("@/components/v2/app/setup/guided-store")).resetGuidedStore();
+  (await import("@/components/v2/app/setup/setup-store")).resetSetupStore();
 });
 
 async function capture(scenario: (typeof SCENARIOS)[number], role: (typeof ROLES)[number]): Promise<string> {

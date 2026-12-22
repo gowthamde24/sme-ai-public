@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const FORM_ID = "11111111-1111-4111-8111-111111111111";
@@ -29,8 +29,8 @@ afterEach(() => cleanup());
 describe("the records tabs' 'Add a company' form, a chunk of its own", () => {
   it("arrives: the form opens in place and the focus is in its first field, as before", async () => {
     await open("real");
-    expect(screen.getByRole("form")).toBeInTheDocument();
-    expect(document.activeElement).toBe(document.getElementById("company-name"));
+    expect(await screen.findByRole("form")).toBeInTheDocument(); // waits for the chunk (a fixed 20 ms was flaky on a busy machine)
+    await waitFor(() => expect(document.activeElement).toBe(document.getElementById("company-name")));
   });
   it.each(["pending", "fail"] as const)("%s: the panel is empty (no field, no button to press), the 'Add a company' button stays and the page does not break", async (mode) => {
     const button = await open(mode);

@@ -30,7 +30,11 @@ function gate(facts: SetupFacts, act: SetupActions = actions(), extra: { uploade
 const title = () => screen.getByRole("heading", { level: 1 }).textContent;
 const next = () => fireEvent.click(screen.getByRole("button", { name: "Next" }));
 
-beforeAll(() => preloadSetupWizard()); // the wizard is its own chunk in the app (job CF); here it is ready, so the first render is complete (the waiting is tested in SetupGate.lazy.test.tsx)
+// the wizard is its own chunk in the app (job CF), and its first-saree step one more (guided setup v1); here both are ready, so the first render is complete (the waiting is tested in SetupGate.lazy.test.tsx)
+beforeAll(async () => {
+  await preloadSetupWizard();
+  await (await import("./SetupWizard")).preloadSaree();
+});
 beforeEach(() => {
   window.localStorage.clear();
   resetSetupStore();

@@ -1,0 +1,31 @@
+{label="Welcome to Demo Silks (synthetic)"}
+{label="Setup progress"}
+- Step 1 of 5
+- Step 2 of 5
+- Step 3 of 5
+- Step 4 of 5
+- Step 5 of 5
+[button type=button: Set up later]
+Step 1 of 5
+# Welcome to Demo Silks (synthetic)
+{role=status}
+form:
+## Tell me about your business in one go
+Type or speak. We write down the answers and you check them on one page. Nothing is saved until you say yes. About your business
+<textarea label="About your business" maxlength=20000 described-by="Example: “We are Lakshmi Stores in Anantapur, near the bus stand. Open 10 to 8, closed on Sunday. Bags from 500 to 2,000 rupees. Never promise same-day delivery. If a customer asks for a person, Ravi calls back.”">
+Example: “We are Lakshmi Stores in Anantapur, near the bus stand. Open 10 to 8, closed on Sunday. Bags from 500 to 2,000 rupees. Never promise same-day delivery. If a customer asks for a person, Ravi calls back.”
+[button type=submit: Write down my answers]
+or Photo of your price list or visiting card
+<file label="Photo of your price list or visiting card" accept=.pdf,.xlsx,.csv,.docx,.txt,.jpg,.jpeg,.png,.webp,.gif,application/pdf,image/jpeg,image/png,image/webp,image/gif described-by="A PDF, Excel, Word or text file works too.">
+A PDF, Excel, Word or text file works too.
+Or answer one question at a time, starting below. A few quick steps and your assistant is ready to help. You can skip any step and come back to it later.
+legend: Language of the app
+<radio name=setup-lang label="English" checked>
+English
+<radio name=setup-lang label="తెలుగు">
+తెలుగు
+<radio name=setup-lang label="हिन्दी">
+हिन्दी
+<radio name=setup-lang label="ಕನ್ನಡ">
+ಕನ್ನಡ You can change it any time with the language button at the top.
+[button type=button: Next]

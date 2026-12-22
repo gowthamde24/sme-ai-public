@@ -164,12 +164,14 @@ export function streamedToday(i: StreamIn): ReactElement {
       if (b.dayOne)
         return (
           <>
+            {b.setupCta}
             <LazyDayOne {...b.dayOne} words={b.words} language={b.language} />
             {b.knows}
           </>
         );
       return (
         <>
+        {b.setupCta}
         <LazyTodayBand
           lang={lang}
           base={base}

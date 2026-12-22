@@ -63,8 +63,9 @@ describe("where 'Add your catalogue & prices' opens (owner, 25 Nov 2026)", () =>
   it("the catalogue for a type that has one; What you sell for every other type (never the saree catalogue, never a page that is off); the other six steps are the same for every type", () => {
     const withCat = stepViews({}, "/app/tenants/T", true);
     const without = stepViews({}, "/app/tenants/T", false);
-    expect(withCat.find((x) => x.id === "catalogue")?.href).toBe("/app/tenants/T/catalogue");
-    expect(without.find((x) => x.id === "catalogue")?.href).toBe("/app/tenants/T/what-you-sell");
+    // guided setup v1 (no double asking): the setup's own question; /setup sends one it does not ask to the catalogue or What you sell, as before
+    expect(withCat.find((x) => x.id === "catalogue")?.href).toBe("/app/tenants/T/setup?q=saree");
+    expect(without.find((x) => x.id === "catalogue")?.href).toBe("/app/tenants/T/setup?q=sell");
     expect(without.filter((x) => x.id !== "catalogue").map((x) => x.href)).toEqual(withCat.filter((x) => x.id !== "catalogue").map((x) => x.href));
   });
 });
@@ -76,9 +77,16 @@ describe("the extra Get-started steps (9 Dec 2026)", () => {
     expect(extraStepViews({}, "/b")).toEqual([]);
     const v = extraStepViews({ opening_hours: false, handover_rules: true }, "/b");
     expect(v.map((s) => [s.id, s.done, s.optional, s.href])).toEqual([
-      ["opening_hours", false, true, "/b/settings?section=business"],
+      ["opening_hours", false, true, "/b/setup?q=hours"],
       ["handover_rules", true, true, "/b/my-assistant?tab=rules"],
     ]);
     expect(extraStepViews({ handover_rules: false }, "/b").map((s) => s.id)).toEqual(["handover_rules"]);
+  });
+});
+
+describe("guided setup v1: the steps the guided setup asks open its question (no double asking)", () => {
+  it("the name, what you sell and the rules open /setup?q=; the phone, voice, practice and lead sources keep their pages", () => {
+    const v = Object.fromEntries(stepViews({}, "/b", false).map((x) => [x.id, x.href]));
+    expect(v).toEqual({ shop: "/b/setup?q=name", catalogue: "/b/setup?q=sell", speaks: "/b/ai-team/training?section=voice", rules: "/b/setup?q=promises", practise: "/b/ai-team/training?section=practice", phone: "/b/phone-number", sources: "/b/lead-sources" });
   });
 });
