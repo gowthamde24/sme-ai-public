@@ -27,7 +27,12 @@ import { PhonePicker } from "@/components/v2/app/phone/LazyPhonePicker";
 import { PhoneBuy } from "@/components/v2/app/phone/LazyPhoneBuy";
 import { VerifyBusiness } from "@/components/v2/app/phone/LazyVerifyBusiness";
 import { readStatus } from "@/lib/phone-kyc/source";
-import { readNumber, readOwnAll } from "@/lib/phone-picker/source";
+import { readNumber, readOwnAllAndRent } from "@/lib/phone-picker/source";
+import type { RentDue as RentDueData } from "@/lib/billing/rent-due";
+import type { OwnNumber } from "@/lib/phone-picker/types";
+import { RentDue } from "@/components/v2/app/credits/RentDue";
+import { Forwarding } from "@/components/v2/app/phone/Forwarding";
+import { cardBox } from "@/components/v2/app/Card";
 import { readAssistantStatus } from "@/lib/assistant-status/source";
 import { menuTitle } from "../menu-title";
 import { ReleaseNumber } from "@/components/v2/app/phone/ReleaseNumber";
@@ -97,10 +102,26 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
   // ONE phone rule (planner, 19 Dec 2026): "On. Your assistant answers." only once C1's phone_number_state is "ready" (a working call proved it); an older API (no state) keeps the old words
   const phoneState = (await readAssistantStatus(user.accessToken, tenantId).catch(() => null))?.phoneNumberState;
   const proven = phoneState === undefined ? undefined : phoneState === "ready";
+  // C1's #1709 (app audit item 12): the next rent will not fit the balance; the API's rent, day and shortfall, written down (null = no line)
+  const rentLine = (rent: RentDueData | null | undefined) =>
+    rent ? (
+      <div className="mt-4 max-w-3xl">
+        <RentDue rent={rent} lang={lang} words={wordsFor(lang, ["cr.rent."])} action={<Link href={`/app/tenants/${tenantId}/billing`} prefetch={false} data-part="rent-add" className="inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-4">{t("pick.kyc.credits.add")}</Link>} />
+      </div>
+    ) : null;
+  // C1's #1709 (app audit item 15): "Keep your shop number too" as soon as the API says a number takes real calls (`takes_real_calls: true`), even while the business is still being verified; missing = as it was
+  const forwardCard = (n: OwnNumber | null | undefined) =>
+    n && n.takesRealCalls === true ? (
+      <section data-part="forward-card" className={`${cardBox} mt-4 max-w-3xl`}>
+        <h2 className="m-0 text-[18px] font-bold leading-snug text-ink">{t("pick.s3.title")}</h2>
+        <p className="m-0 mt-1 text-[15px] text-muted">{t("pick.s3.body")}</p>
+        <Forwarding words={wordsFor(lang, ["pick.s3.", "pick.co."])} number={n.number} idPrefix="fwd" />
+      </section>
+    ) : null;
   // PHONE_PICKER (owner, 28 Nov 2026): the owner picks their own number from a list; the registration steps below stay for workspaces that are not on the picker
   if (phonePicker() !== "off") {
     // ALL the business's numbers (C1's PR 1b: a business may hold many); the steps below follow the first, the rows list every one
-    const all = await readOwnAll(user.accessToken, tenantId);
+    const { numbers: all, rent } = await readOwnAllAndRent(user.accessToken, tenantId);
     const own = all[0] ?? null;
     // NUMBER_RENEWAL (owner, 15 Dec 2026; C1's Release D): each number's renewal, "Get another number" during the overlap, the mobile stock alert; null = the page as it was
     const plan = await readPlan(user.accessToken, tenantId);
@@ -168,6 +189,7 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
       return (
         <main className={pageMain} lang={lang}>
           <PageTop title={t("pick.kyc.title")} sub={own ? `${own.display} · ${t(`pick.type.short.${own.type}` as "pick.type.short.mobile")}` : t("pick.kyc.sub.none")} action={refresh} />
+          {rentLine(rent)}
           <div className="mt-4">
             <VerifyBusiness
               words={wordsFor(lang, ["pick."])}
@@ -191,6 +213,7 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
               }}
             />
           </div>
+          {forwardCard(all.find((n) => n.takesRealCalls === true))}
           {wa}
           <div className="mt-6 flex min-w-0 flex-col gap-4">
             {once}
@@ -222,6 +245,7 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
     return (
       <main className={pageMain} lang={lang}>
         <PageTop title={await menuTitle("phone", lang, user.accessToken, tenantId)} sub={t("pick.sub")} action={refresh} />
+        {rentLine(rent)}
         <div className="mt-4">
           <PhonePicker
             words={wordsFor(lang, ["pick.", "phn.kyc."])}
@@ -248,7 +272,9 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
   return (
     <main className={pageMain} lang={lang}>
       <PageTop title={await menuTitle("phone", lang, user.accessToken, tenantId)} sub={t("phn.sub")} action={refresh} />
-      <PhoneNumberSimple words={wordsFor(lang, ["phn.", "pick.type.short."])} own={numberRead.mode === "ok" ? numberRead.own : null} unread={numberRead.mode === "unread"} proven={proven} />
+      {rentLine(numberRead.mode === "ok" ? numberRead.rent : null)}
+      <PhoneNumberSimple words={wordsFor(lang, ["phn.", "pick.type.short.", "pick.paused"])} own={numberRead.mode === "ok" ? numberRead.own : null} unread={numberRead.mode === "unread"} proven={proven} />
+      {forwardCard(numberRead.mode === "ok" ? numberRead.own : null)}
       {wa}
       {once}
       <div className="mt-4">{rules}</div>

@@ -37,6 +37,8 @@ export type OwnNumber = PickNumber & {
   paidUntil?: string | null;
   /** false = our support stopped renewing this number (C1's PR-3, `renews: false`, or the hint `renewal_stopped`): it stays on until `paidUntil` and is not charged again. Absent = renews (an older API says nothing). */
   renews?: boolean;
+  /** C1's #1709 (app audit item 15): a real caller who rings this number reaches the assistant now. Absent = an older API or a value that is not true/false: the page as it was (never read as false) */
+  takesRealCalls?: boolean;
 };
 
 /** Why a move did not happen: closed words, drawn in plain language by the screen (never the server's own text). `credits`: a further number's first month is taken from the credits and there are too few (C1's 402 `credits_needed`). */
@@ -60,4 +62,6 @@ export function displayNumber(number: string): string {
 /** The forwarding codes (standard GSM conditional forwarding: "when I do not answer"); `null` = no standard code to show, the text says where to look. */
 export const COMPANIES = ["airtel", "vi", "bsnl", "jio"] as const;
 export type Company = (typeof COMPANIES)[number];
+/** "While your business is being checked, calls are paused" (C1's #1709): ONLY the API's `takes_real_calls: false` on a number in the state `kyc_pending`; anything else keeps the page as it was. */
+export const callsPaused = (n: OwnNumber | null | undefined): boolean => n?.takesRealCalls === false && n.state === "kyc_pending";
 export const forwardCode = (company: Company, number: string): { on: string; off: string } | null => (company === "jio" || !isNumber(number) ? null : { on: `**61*${number}#`, off: "##61#" });

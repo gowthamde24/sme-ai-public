@@ -6,14 +6,14 @@ import * as React from "react";
 
 import type { AccountType, KycStatus } from "@/lib/api/business-kyc";
 import type { KycResult } from "@/lib/phone-kyc/source";
-import type { OwnNumber } from "@/lib/phone-picker/types";
+import { callsPaused, type OwnNumber } from "@/lib/phone-picker/types";
 
 import { formatRupeesShort } from "@/lib/money";
 import { EXTRA_NUMBER_PAISE } from "@/lib/plan/plans-v2";
 
 import { btnMain, fieldHelp } from "../ui";
 import { makeT, type Words } from "../words";
-import { CreditsNeeded, Flow, ReserveNote, type Fail, type VerifyActions } from "./KycFlow";
+import { CreditsNeeded, Flow, HoldShort, ReserveNote, holdShort, type Fail, type VerifyActions } from "./KycFlow";
 import { prefillKey } from "./kyc-shared";
 import { Notice, Seg, Step } from "./steps";
 import { cardBox } from "../Card";
@@ -102,7 +102,7 @@ export function VerifyBusiness({ words, status: first, own, canEdit, actions, bu
       ) : null}
       {/* the same person's verification from their other business is used again (C1's `pan_reused`): nothing to do again */}
       {status.reason === "pan_reused" ? <Notice part="verify-reused">{t("pick.kyc.reused")}</Notice> : null}
-      {verified ? <Notice part="verify-note">{t("pick.kyc.verified")}</Notice> : own ? <Notice warn part="verify-note">{t("pick.kyc.blocked")}</Notice> : <Notice part="verify-note">{t("pick.kyc.nonumber")}</Notice>}
+      {verified ? <Notice part="verify-note">{t("pick.kyc.verified")}</Notice> : own ? <Notice warn part="verify-note">{t(callsPaused(own) ? "pick.paused" : "pick.kyc.blocked")}</Notice> : <Notice part="verify-note">{t("pick.kyc.nonumber")}</Notice>}
       <ol className={`${cardBox} m-0 flex list-none flex-col`}>
         <Step n={1} title={own ? t("pick.kyc.s1.t") : t("pick.kyc.s1.todo")} state={own ? "done" : "now"} summary={own ? t("pick.kyc.s1.body", { number: own.display }) : undefined}>
           {own ? null : (
@@ -118,7 +118,9 @@ export function VerifyBusiness({ words, status: first, own, canEdit, actions, bu
             <div className="mt-3 flex flex-col gap-4">
               <p className="m-0 text-[15px] text-muted">{t("pick.buy.s2.body")}</p>
               <Seg label={t("pick.buy.type")} value={type} options={[{ value: "individual", label: t("pick.buy.type.individual") }, { value: "business", label: t("pick.buy.type.business") }]} onChange={setType} disabled={busy} />
-              {canEdit ? (
+              {canEdit && holdShort(status) !== null ? (
+                <HoldShort t={t} holdPaise={holdShort(status) as number} href={actions.creditsHref} />
+              ) : canEdit ? (
                 <div>
                   <button type="button" data-part="start-account" disabled={busy} onClick={() => void run(() => actions.start(type)).then((s) => s && setOpen(true))} className={btnMain}>
                     {t("pick.kyc.start")}
