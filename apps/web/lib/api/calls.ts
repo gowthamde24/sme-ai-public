@@ -67,6 +67,10 @@ export type CallRow = {
   leadId: string | null;
   sandbox: boolean;
   simulated: boolean;
+  /** C1 #1709 (app audit 22 Dec, item 17): a test call ("Test call" label; left out of what Today counts). Only `true` counts; missing (an older API) = false, and `sandbox` still says it as before. */
+  testCall?: boolean;
+  /** C1 #1709 (item 18): answered and over in under about 5 seconds ("Hung up at once", outcome_code `quick_hangup`); never counted as completed or handled by the web. Only `true` counts; missing (an older API) = false. */
+  quickHangup?: boolean;
   /** The API says the person can take this call over from the app (C1's `can_take_over`). Absent = false: nothing in the app offers Take over unless the API says it works for this call. */
   canTakeOver: boolean;
   /** Design system v6 (all optional: an API from before them leaves them null and the web derives the status and the sentence, lib/calls/status.ts). C1 adds `outcome_sentence` (one plain English sentence, at most 160 characters) and `status` (completed|transferred|no_answer|rejected|spam|live). */
@@ -146,6 +150,8 @@ export function parseCallRow(r: unknown): CallRow | null {
     leadId: typeof r.lead_id === "string" && isCanonicalUuid(r.lead_id) ? r.lead_id : null,
     sandbox: r.sandbox !== false,
     simulated: r.simulated === true,
+    testCall: r.test_call === true,
+    quickHangup: r.quick_hangup === true,
     canTakeOver: r.can_take_over === true,
     outcomeSentence: shortText(r.outcome_sentence, 160),
     outcomeCode: typeof r.outcome_code === "string" && /^[a-z][a-z_]{0,59}$/.test(r.outcome_code) ? r.outcome_code : null,

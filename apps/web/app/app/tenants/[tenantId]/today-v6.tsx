@@ -63,10 +63,11 @@ async function readCalls(token: string, tenantId: string): Promise<{ times: stri
     const page = await Promise.race([listCalls(token, tenantId), new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500))]);
     if (!page) return null;
     // "asked for a person" on the day line = the calls TODAY (India day) where the caller asked for a person; unknown (an API that sends no status) = left out, never the number of cards waiting (owner, 14 Nov)
-    const real = page.items.filter((c) => !c.sandbox);
+    // test calls are left out (C1 #1709 test_call, item 17; `sandbox` as before), and a call hung up at once (quick_hangup, item 18) is not a call handled
+    const real = page.items.filter((c) => !c.sandbox && !c.testCall);
     const day = new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
     const transferred = real.some((c) => c.status !== null) ? real.filter((c) => callStatus(c) === "asked_person" && new Date(Date.parse(c.createdAt) + 5.5 * 3600_000).toISOString().slice(0, 10) === day).length : null;
-    return { transferred, times: real.map((c) => c.createdAt), live: page.items.filter((c) => c.live).slice(0, 5).map((c) => ({ id: c.id, who: c.who, elapsedS: c.elapsedS })) };
+    return { transferred, times: real.filter((c) => !c.quickHangup).map((c) => c.createdAt), live: page.items.filter((c) => c.live).slice(0, 5).map((c) => ({ id: c.id, who: c.who, elapsedS: c.elapsedS })) };
   } catch (error) {
     if (error instanceof ApiAuthError) throw error;
     return null;

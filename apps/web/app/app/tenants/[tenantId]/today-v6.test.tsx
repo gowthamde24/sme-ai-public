@@ -173,6 +173,9 @@ describe("what the page gives Today for the design system v6", () => {
     const v = await readV6(args());
     expect(v?.dayCalls).toEqual(["2026-11-13T15:50:00Z", "2026-11-13T04:00:00Z", "2026-11-13T04:20:00Z"]);
     expect(v?.liveCalls).toEqual([{ id: "c0", who: "Padmaja Naidu", elapsedS: 84 }]);
+    // C1 #1709: a test call (test_call) is left out like the sandbox's, and a call hung up at once (quick_hangup) is no call handled; both missing (an older API) = as above
+    listCalls.mockResolvedValue({ items: [{ id: "c1", createdAt: "2026-11-13T04:00:00Z", sandbox: false, testCall: true, live: false, who: "A", elapsedS: 0 }, { id: "c2", createdAt: "2026-11-13T04:10:00Z", sandbox: false, quickHangup: true, live: false, who: "B", elapsedS: 0 }, { id: "c3", createdAt: "2026-11-13T04:20:00Z", sandbox: false, live: false, who: "C", elapsedS: 0 }] });
+    expect((await readV6(args()))?.dayCalls).toEqual(["2026-11-13T04:20:00Z"]);
     listCalls.mockRejectedValue(new Error("down"));
     const none = await readV6(args());
     expect(none?.dayCalls).toBeNull();

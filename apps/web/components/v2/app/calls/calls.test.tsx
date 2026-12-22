@@ -51,6 +51,12 @@ describe("Calls > Phone calls", () => {
     expect(document.querySelectorAll(`[data-call="${REF}"] [data-part="call-customer"]`)).toHaveLength(0);
     expect(screen.getAllByText("Test call")).toHaveLength(2);
   });
+  it("a call the API marks test_call (C1 #1709, item 17) says Test call even where `sandbox` is false; neither = no label", () => {
+    const rows = parseCallsPage({ items: [{ ...ROW, sandbox: false, test_call: true }, { ...ROW, id: REF, sandbox: false }], next_cursor: null, poll_after_s: 5 }).items;
+    render(<CallsList items={rows} base={BASE} w={W} when={when} language={() => null} olderHref={null} />);
+    expect(screen.getAllByText("Test call")).toHaveLength(1);
+    expect(document.querySelector(`[data-call="${C}"]`)).toHaveTextContent("Test call");
+  });
   it("says when there are none, or when the list could not be read", () => {
     render(<CallsList items={[]} base={BASE} w={W} when={when} language={() => null} olderHref={null} />);
     expect(screen.getByText("No calls yet.")).toBeInTheDocument();
