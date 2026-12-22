@@ -65,7 +65,6 @@ SalesPlus = Annotated[TenantContext, Depends(require_tenant_role(Role.OWNER, Rol
 # the webhook is public: a generous allowance for Meta (it may batch and retry), a stingy one for anything that fails the signature
 PER_ADDRESS = SlidingWindow(1200, 60)
 BAD_PER_ADDRESS = SlidingWindow(20, 60)
-OVERSIZED_PER_ADDRESS = SlidingWindow(30, 60)   # notifications over webhook.MAX_BODY_BYTES: read to the end only to check the signature
 
 
 def _wa(runtime: Runtime) -> WhatsAppRuntime:
@@ -101,53 +100,10 @@ def verify(
     return PlainTextResponse(answer)
 
 
-def _too_large() -> ApiError:
-    return ApiError(413, "payload_too_large", "Too large.")
-
-
-def _bad_signature(address: str) -> ApiError:
-    if not BAD_PER_ADDRESS.allow("post:" + address):
-        return ApiError(429, "rate_limited", "Too many requests.")
-    logger.warning("whatsapp webhook: bad signature")
-    return ApiError(401, "unauthorized", "Invalid or missing credentials.")
-
-
 def _log_dropped(fields: Mapping[str, int]) -> None:
     for name in webhook.DROPPED_FIELDS:
         if fields.get(name):
             logger.warning("whatsapp webhook: dropped %s: %d", name, fields[name])
-
-
-async def _body(request: Request, wa: WhatsAppRuntime, signed: str | None, address: str) -> bytes | webhook.OversizedScan:
-    """The notification, at most MAX_BODY_BYTES of it in memory. A bigger one is refused; with coexistence on it is read through first (never held), because the phone's old chats, which we drop, may come that big."""
-
-    def scan() -> webhook.OversizedScan:
-        if not wa.coexistence:
-            raise _too_large()
-        if not webhook.signature_shaped(signed):
-            raise _bad_signature(address)
-        if not OVERSIZED_PER_ADDRESS.allow(address):
-            raise ApiError(429, "rate_limited", "Too many requests.")
-        return webhook.OversizedScan([wa.app_secret or "", *wa.app_secrets.values()])
-
-    declared = request.headers.get("content-length")
-    size = int(declared) if declared is not None and declared.isdigit() else 0
-    if size > webhook.MAX_DROPPED_BYTES:
-        raise _too_large()
-    big = scan() if size > webhook.MAX_BODY_BYTES else None
-    held = bytearray()
-    async for piece in request.stream():
-        if big is None and len(held) + len(piece) > webhook.MAX_BODY_BYTES:
-            big = scan()
-            big.feed(bytes(held))
-            held.clear()
-        if big is None:
-            held += piece
-            continue
-        big.feed(piece)
-        if big.size > webhook.MAX_DROPPED_BYTES:
-            raise _too_large()
-    return bytes(held) if big is None else big
 
 
 @public_router.post("/whatsapp")
@@ -158,19 +114,23 @@ async def receive(request: Request, runtime: RuntimeDep) -> JSONResponse:
     address = request_address(request)
     if not PER_ADDRESS.allow(address):
         raise ApiError(429, "rate_limited", "Too many requests.")
+    # Coexistence: the phone's old chats and contacts ('history', 'smb_app_state_sync') are not subscribed; one that comes all the same is held to the ordinary 3 MB like
+    # everything else (the app-wide limit in app/hardening/headers.py and the checks below), so nothing bigger is ever read before its signature is checked. If the test with
+    # a real number shows we must subscribe to those fields, reading larger bodies comes back as its own reviewed change.
+    declared = request.headers.get("content-length")
+    if declared is not None and declared.isdigit() and int(declared) > webhook.MAX_BODY_BYTES:
+        raise ApiError(413, "payload_too_large", "Too large.")
+    body = await request.body()
+    if len(body) > webhook.MAX_BODY_BYTES:
+        raise ApiError(413, "payload_too_large", "Too large.")
     signed = request.headers.get("x-hub-signature-256")
-    body = await _body(request, wa, signed, address)
-    if isinstance(body, webhook.OversizedScan):
-        if not body.signed(signed):
-            raise _bad_signature(address)
-        if not body.only_dropped():
-            raise _too_large()
-        _log_dropped(body.fields)
-        return JSONResponse({"received": 0, "stored": 0, "optouts": 0, "statuses": 0, "duplicates": 0, "ignored": 0})
     # ours first; a business's OWN app (its secret listed for its account in WHATSAPP_APP_SECRETS) only when every account the body names is listed
     ours = webhook.signature_ok(body, signed, wa.app_secret)
     if not (ours or webhook.signature_ok_for_accounts(body, signed, wa.app_secrets)):
-        raise _bad_signature(address)
+        if not BAD_PER_ADDRESS.allow("post:" + address):
+            raise ApiError(429, "rate_limited", "Too many requests.")
+        logger.warning("whatsapp webhook: bad signature")
+        raise ApiError(401, "unauthorized", "Invalid or missing credentials.")
     try:
         import json
 

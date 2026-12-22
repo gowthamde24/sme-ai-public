@@ -1,5 +1,5 @@
 """WhatsApp coexistence: the two requests Meta wants within 24 hours (app/whatsapp/phone_sync.py), and the door that drops the old chats and contacts we never want (docs/contracts/whatsapp-coexistence.md).
-The database's own rules are supabase/tests/database/440_wa_phone_sync_requests.test.sql; `Marks` below is the same rules in a few lines."""
+The database's own rules are supabase/tests/database/445_wa_phone_sync_requests.test.sql; `Marks` below is the same rules in a few lines."""
 
 # ruff: noqa: E501
 
@@ -301,11 +301,13 @@ def note(*changes: dict[str, Any]) -> bytes:
 
 BIG = webhook.MAX_BODY_BYTES + 100_000
 ZERO = {"received": 0, "stored": 0, "optouts": 0, "statuses": 0, "duplicates": 0, "ignored": 0}
+# Only bodies within the ordinary 3 MB are read; a bigger one is 413 exactly as on main, whatever is in it. If the test with a real number shows we must
+# subscribe to 'history' / 'smb_app_state_sync', reading larger bodies comes back as its own reviewed change (with its own tests).
 
 
 @pytest.fixture
 def door(monkeypatch: pytest.MonkeyPatch) -> World:
-    for name, limit in (("PER_ADDRESS", 1200), ("BAD_PER_ADDRESS", 20), ("OVERSIZED_PER_ADDRESS", 30)):
+    for name, limit in (("PER_ADDRESS", 1200), ("BAD_PER_ADDRESS", 20)):
         monkeypatch.setattr(routes, name, SlidingWindow(limit, 60))
     world = World(app_secrets={"100000000000009": "their-own-secret"})
     object.__setattr__(world.runtime, "coexistence", True)
@@ -323,29 +325,42 @@ def post(world: World, body: bytes, secret: str | None = SECRET, *, pieces: bool
 
 
 @pytest.mark.parametrize("field", webhook.DROPPED_FIELDS)
-@pytest.mark.parametrize("filler", [0, BIG])
-@pytest.mark.parametrize("pieces", [False, True])
 @pytest.mark.parametrize("secret", [SECRET, "their-own-secret"])
-def test_old_chats_and_contacts_are_dropped_at_any_size_and_only_counted(door: World, caplog: pytest.LogCaptureFixture, field: str, filler: int, pieces: bool, secret: str) -> None:
+def test_old_chats_and_contacts_under_3_mb_are_answered_stored_nowhere_and_only_counted(door: World, caplog: pytest.LogCaptureFixture, field: str, secret: str) -> None:
+    body = note(change(field, 1_000_000), change(field))
+    assert len(body) < webhook.MAX_BODY_BYTES
     with caplog.at_level(logging.DEBUG, logger="app"):
-        r = post(door, note(change(field, filler), change(field)), secret, pieces=pieces)
+        r = post(door, body, secret)
     assert r.status_code == 200 and r.json() == ZERO and door.repo.calls == []
     assert f"dropped {field}: 2" in caplog.text
     for private in (NAME, NUMBER, CHAT, "wamid.old", PNID, "100000000000009"):
         assert private not in caplog.text and private not in r.text
 
 
-@pytest.mark.parametrize("filler", [0, BIG])
-def test_a_wrong_signature_is_refused_at_any_size_and_counts_nothing(door: World, caplog: pytest.LogCaptureFixture, filler: int) -> None:
-    body = note(change("history", filler))
+def test_both_dropped_fields_in_one_notification_are_counted_apart(door: World, caplog: pytest.LogCaptureFixture) -> None:
+    with caplog.at_level(logging.DEBUG, logger="app"):
+        r = post(door, note(change("history"), change("smb_app_state_sync"), change("history")))
+    assert r.status_code == 200 and r.json() == ZERO and door.repo.calls == []
+    assert "dropped history: 2" in caplog.text and "dropped smb_app_state_sync: 1" in caplog.text
+
+
+@pytest.mark.parametrize("coexistence", [True, False])
+@pytest.mark.parametrize("pieces", [False, True])
+def test_over_3_mb_is_413_exactly_as_on_main_whatever_is_in_it(door: World, caplog: pytest.LogCaptureFixture, coexistence: bool, pieces: bool) -> None:
+    object.__setattr__(door.runtime, "coexistence", coexistence)
+    status = {"value": {"metadata": {"phone_number_id": PNID}, "statuses": [{"id": "wamid.1", "status": "read"}]}, "field": "messages"}
+    for body in (note(change("history", BIG)), note(change("smb_app_state_sync", BIG)), note(status, change("history", BIG)), b"{" + b" " * BIG + b"}"):
+        with caplog.at_level(logging.DEBUG, logger="app"):
+            r = post(door, body, pieces=pieces)
+        assert r.status_code == 413 and r.json()["error"]["code"] == "payload_too_large", r.text
+    assert door.client.post(PATH, content=b"x", headers={"content-length": str(webhook.MAX_BODY_BYTES + 1)}).status_code == 413
+    assert door.repo.calls == [] and "dropped" not in caplog.text
+
+
+def test_a_wrong_signature_is_refused_and_counts_nothing(door: World, caplog: pytest.LogCaptureFixture) -> None:
+    body = note(change("history"))
     assert post(door, body, "wrong").status_code == 401 and post(door, body, None).status_code == 401 and post(door, body, "wrong", pieces=True).status_code == 401
     assert "dropped" not in caplog.text
-
-
-def test_a_big_notification_with_anything_else_in_it_is_still_too_large(door: World) -> None:
-    status = {"value": {"metadata": {"phone_number_id": PNID}, "statuses": [{"id": "wamid.1", "status": "read"}]}, "field": "messages"}
-    assert post(door, note(change("history", BIG), status)).status_code == 413 and post(door, note(status, change("history", BIG)), pieces=True).status_code == 413
-    assert post(door, b"{" + b" " * BIG + b"}").status_code == 413 and door.repo.calls == []
 
 
 def test_a_small_one_keeps_what_is_not_dropped(door: World) -> None:
@@ -354,34 +369,12 @@ def test_a_small_one_keeps_what_is_not_dropped(door: World) -> None:
     assert r.status_code == 200 and r.json()["received"] == 1 and [c[0] for c in door.repo.calls] == ["ingest_status"]
 
 
-def test_with_the_switch_off_a_big_one_is_refused_as_before(door: World) -> None:
+def test_with_the_switch_off_the_dropped_fields_are_still_never_read(door: World) -> None:
     object.__setattr__(door.runtime, "coexistence", False)
-    assert post(door, note(change("history", BIG))).status_code == 413 and post(door, note(change("history", BIG)), pieces=True).status_code == 413
-    assert post(door, note(change("history"))).json() == ZERO
-
-
-def test_there_is_an_end_to_what_is_read_and_how_often(door: World, monkeypatch: pytest.MonkeyPatch) -> None:
-    body = note(change("history", BIG))
-    monkeypatch.setattr(routes, "OVERSIZED_PER_ADDRESS", SlidingWindow(1, 60))
-    assert [post(door, body).status_code for _ in range(2)] == [200, 429]
-    assert door.client.post(PATH, content=b"x", headers={"content-length": str(webhook.MAX_DROPPED_BYTES + 1)}).status_code == 413
-    monkeypatch.setattr(routes, "OVERSIZED_PER_ADDRESS", SlidingWindow(30, 60))
-    monkeypatch.setattr(webhook, "MAX_DROPPED_BYTES", BIG)
-    assert post(door, body, pieces=True).status_code == 413
-
-
-@pytest.mark.parametrize("size", [1, 7, 50, 4096])
-def test_a_field_name_cut_by_the_pieces_is_found_once(size: int) -> None:
-    body = note(change("history"), change("smb_app_state_sync"), change("history"))
-    scan = webhook.OversizedScan([SECRET])
-    for i in range(0, len(body), size):
-        scan.feed(body[i : i + size])
-        assert len(scan._tail) <= webhook._FIELD_MAX, "nothing of it is held"
-    assert scan.fields == {"history": 2, "smb_app_state_sync": 1} and scan.only_dropped() and scan.size == len(body)
-    assert scan.signed(webhook.sign(body, SECRET)) and not scan.signed(webhook.sign(body, "wrong")) and not scan.signed(None)
+    assert post(door, note(change("history"))).json() == ZERO and door.repo.calls == []
 
 
 def test_the_ordinary_size_of_the_door_is_unchanged() -> None:
     from app.hardening.headers import open_limit
 
-    assert open_limit(PATH) == webhook.MAX_BODY_BYTES, "only the running app raises it, and only with the switch on"
+    assert open_limit(PATH) == webhook.MAX_BODY_BYTES == 3 * 1024 * 1024, "the app-wide limit for this door stays 3 MB, as on main"

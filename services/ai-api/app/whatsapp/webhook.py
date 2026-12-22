@@ -16,7 +16,7 @@ import hmac
 import json
 import re
 from collections import Counter
-from collections.abc import Iterable, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from typing import Any
@@ -27,13 +27,8 @@ MAX_BODY_BYTES = 3 * 1024 * 1024  # Meta: payloads up to 3 MB
 MAX_EVENTS = 1000  # Meta: up to 1,000 updates in one POST
 # Meta's business-scoped user id: an ISO country code, a dot, optionally "ENT." (a parent id), up to 128 letters and digits
 BSUID = re.compile(r"[A-Z]{2}\.(?:ENT\.)?[A-Za-z0-9]{1,128}")
-# Coexistence: the phone's old chats and its contact list. We never subscribe to these two; if Meta sends them all the same they are dropped at the door, never parsed into anything, kept or logged.
+# Coexistence: the phone's old chats and its contact list. We never subscribe to these two; if Meta sends them all the same they are dropped at the door (within the ordinary MAX_BODY_BYTES; bigger is 413), never parsed into anything, kept or logged: only how many is counted.
 DROPPED_FIELDS = ("history", "smb_app_state_sync")
-MAX_DROPPED_BYTES = 32 * 1024 * 1024   # the most that is read (never held) of a notification over MAX_BODY_BYTES
-_SIGNATURE = re.compile(r"sha256=[0-9a-f]{64}")
-# the name of a change. Inside a quoted text every quote is escaped, so this can only be a real key
-_FIELD = re.compile(rb'"field"\s{0,32}:\s{0,32}"([^"\\]{0,64})"')
-_FIELD_MAX = 7 + 32 + 1 + 32 + 66
 TEXT_KINDS = {"text"}
 
 
@@ -53,39 +48,6 @@ def dropped(payload: Any) -> Counter[str]:
     entries = payload.get("entry") if isinstance(payload, dict) else None
     changes = [c for e in entries if isinstance(e, dict) and isinstance(e.get("changes"), list) for c in e["changes"]] if isinstance(entries, list) else []
     return Counter(c["field"] for c in changes if isinstance(c, dict) and c.get("field") in DROPPED_FIELDS)
-
-
-def signature_shaped(header: str | None) -> bool:
-    return header is not None and _SIGNATURE.fullmatch(header.strip()) is not None
-
-
-class OversizedScan:
-    """A notification too big to hold, read piece by piece: its signature is worked out and its field names are counted; every piece is forgotten at once."""
-
-    def __init__(self, secrets: Iterable[str]) -> None:
-        self._macs = [hmac.new(s.encode(), b"", hashlib.sha256) for s in secrets if s]
-        self._tail = b""
-        self.size = 0
-        self.fields: Counter[str] = Counter()
-
-    def feed(self, piece: bytes) -> None:
-        self.size += len(piece)
-        for mac in self._macs:
-            mac.update(piece)
-        window = self._tail + piece
-        end = 0
-        for found in _FIELD.finditer(window):
-            self.fields[found.group(1).decode("latin-1")] += 1
-            end = found.end()
-        self._tail = window[max(end, len(window) - _FIELD_MAX):]   # a name cut in two by the pieces is found with the next one, and none is counted twice
-
-    def signed(self, header: str | None) -> bool:
-        """Signed by our app or by a business's own (which of them does not matter: nothing in the notification is acted on)."""
-        given = (header or "").strip()
-        return any([hmac.compare_digest("sha256=" + mac.hexdigest(), given) for mac in self._macs])
-
-    def only_dropped(self) -> bool:
-        return bool(self.fields) and set(self.fields) <= set(DROPPED_FIELDS)
 
 
 def waba_ids(body: bytes) -> list[str] | None:

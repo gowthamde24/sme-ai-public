@@ -413,7 +413,6 @@ from app.whatsapp.metered import metered
 from app.whatsapp.repository import WhatsAppStateError
 from app.whatsapp.routes import public_router as whatsapp_public_router
 from app.whatsapp.routes import router as whatsapp_router
-from app.whatsapp.webhook import MAX_DROPPED_BYTES
 from app.whatsapp.wiring import build_whatsapp
 from app.workspace.business import router as workspace_business_router
 from app.workspace.repository import PostgrestWorkspaceRepository
@@ -1896,19 +1895,6 @@ def _signed_in(app: FastAPI) -> Callable[[str], bool]:
     return check
 
 
-def _streamed(app: FastAPI) -> Callable[[str], int]:
-    """How much a path may send that its route reads piece by piece without holding it: WhatsApp's
-    webhook while coexistence is on (the phone's old chats, which it drops)."""
-
-    def size(path: str) -> int:
-        whatsapp = getattr(getattr(app.state, "runtime", None), "whatsapp", None)
-        if path != "/v1/webhooks/whatsapp" or whatsapp is None or not whatsapp.coexistence:
-            return 0
-        return MAX_DROPPED_BYTES
-
-    return size
-
-
 def create_app(settings: Settings | None = None, *, runtime: Runtime | None = None) -> FastAPI:
     settings = settings or get_settings()
     runtime = runtime if runtime is not None else build_runtime(settings)
@@ -2134,7 +2120,6 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
         SecurityHeadersMiddleware,
         production=not settings.is_development,
         signed_in=_signed_in(app),
-        streamed=_streamed(app),
     )
     app.add_middleware(
         ObserveMiddleware,

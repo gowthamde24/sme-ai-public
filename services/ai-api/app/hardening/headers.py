@@ -2,7 +2,7 @@
 sent a referrer, and no script, style or image may load from a response. (The web app has its own headers, apps/web/lib/security/headers.ts.) HSTS only in production, where the API is served over https.
 
 Request size: a body is read before a route can look at who sent it, so the size is decided here. Without a valid sign-in: OPEN_BODY_BYTES, and more only at the doors listed in `_LARGER` (each checks its own
-signature or key). A path in `streamed` may send more than that because its route reads the body piece by piece and keeps its own limits. With a valid sign-in: MAX_BODY_BYTES. A declared Content-Length over the limit is refused with 413 before anything is read; a body without a length is counted as it arrives and cut off at the
+signature or key). With a valid sign-in: MAX_BODY_BYTES. A declared Content-Length over the limit is refused with 413 before anything is read; a body without a length is counted as it arrives and cut off at the
 same limit. A body that does not arrive within READ_SECONDS is given up (408). Routes that take files have their own smaller limits; these are the ceilings under all of them."""
 
 from __future__ import annotations
@@ -66,13 +66,12 @@ class TooSlow(Exception):
 
 
 class SecurityHeadersMiddleware:
-    def __init__(self, app: Any, *, production: bool = False, max_body: int = MAX_BODY_BYTES, signed_in: Callable[[str], bool] | None = None, read_seconds: float = READ_SECONDS, streamed: Callable[[str], int] | None = None) -> None:
+    def __init__(self, app: Any, *, production: bool = False, max_body: int = MAX_BODY_BYTES, signed_in: Callable[[str], bool] | None = None, read_seconds: float = READ_SECONDS) -> None:
         self.app = app
         self.production = production
         self.max_body = max_body
         self.signed_in = signed_in   # is this bearer token a valid sign-in? None: nobody is (the open sizes only)
         self.read_seconds = read_seconds
-        self.streamed = streamed   # path -> the size its own route reads without holding it (0: none)
 
     async def _is_signed_in(self, scope: Scope) -> bool:
         value = next((v for k, v in scope["headers"] if k == b"authorization"), b"").decode("latin-1")
@@ -98,8 +97,7 @@ class SecurityHeadersMiddleware:
                 message["headers"] = [*message.get("headers", []), *[(k, v) for k, v in extra if k not in present]]
             await send(message)
 
-        streamed = self.streamed(scope["path"]) if self.streamed is not None else 0
-        limit = max(min(open_limit(scope["path"]), self.max_body), streamed)
+        limit = min(open_limit(scope["path"]), self.max_body)
         allow_s = self.read_seconds
 
         async def raised() -> bool:
@@ -113,7 +111,7 @@ class SecurityHeadersMiddleware:
         declared = next((v for k, v in scope["headers"] if k == b"content-length"), None)
         if declared is not None and declared.isdigit():
             size = int(declared)
-            if size > max(self.max_body, streamed) or (size > limit and not await raised()):
+            if size > self.max_body or (size > limit and not await raised()):
                 await self._too_large(respond, scope)
                 return
 
