@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { LegalLink } from "@/components/v2/legal/LegalLink";
 import { CloseBand } from "@/components/v2/site/HomeSections";
 import { DashRows, slate, V3Section } from "@/components/v2/site/PackSections";
 import { h1Home, linkQuiet, wrapHome } from "@/components/v2/site/ui";
@@ -48,9 +49,9 @@ export function SecurityPage({ t, lang }: { t: SiteT; lang: SiteLang }) {
       <V3Section id="notyet" title={t("sec.notyet.t")} tone="mist" split>
         <DashRows part="not-yet" items={([1, 2, 3, 4] as const).map((n) => t(`sec.notyet.${n}`))} />
         <p className="mt-6 flex flex-wrap items-center gap-x-4">
-          <Link href="/privacy" className={linkQuiet}>
+          <LegalLink lang={lang} href="/privacy" className={linkQuiet}>
             {t("sec.more")}
-          </Link>
+          </LegalLink>
           <Link href={sitePath(lang, { kind: "page", page: "contact" })} className={linkQuiet}>
             {t("sec.ask")}
           </Link>

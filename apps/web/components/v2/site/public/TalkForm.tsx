@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 
+import { keepLang } from "@/components/v2/controls/open-in-language";
 import { Turnstile } from "@/components/v2/controls/Turnstile";
 import { btnPrimary } from "@/components/v2/site/ui";
 import type { TalkAction } from "@/lib/public/demo";
@@ -116,7 +117,7 @@ export function TalkForm({ lang, words, action, privacyHref, turnstile = null }:
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 size-6 shrink-0 accent-brand-text" />
         <span>
           {words.consent}{" "}
-          <a href={privacyHref} target="_blank" rel="noopener" className="font-semibold text-brand-text underline underline-offset-2">{words.privacy}</a>
+          <a href={privacyHref} target="_blank" rel="noopener" onClick={() => keepLang(lang)} className="font-semibold text-brand-text underline underline-offset-2">{words.privacy}</a>
         </span>
       </label>
       {contact.includes("@") ? null : (

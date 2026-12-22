@@ -6,6 +6,14 @@ export function saveLang(next: SiteLang): void {
   document.cookie = serializePreference(LANG_COOKIE, next, window.location.protocol === "https:");
 }
 
+/**
+ * Before a legal page opens (one address for every language, drawn in the cookie's language): keeps the language of the page the visitor is reading. An English page saves nothing: the English pages are also what a
+ * visitor with another saved language sees at an address without a prefix, and the choice they made stays.
+ */
+export function keepLang(lang: string): void {
+  if (lang === "te" || lang === "hi" || lang === "kn" || lang === "ta") saveLang(lang);
+}
+
 /** The id of the part of the page the visitor is reading (empty at the top), so the other language opens at the same place. */
 function placeOnPage(): string {
   if (window.scrollY < 200) return "";
