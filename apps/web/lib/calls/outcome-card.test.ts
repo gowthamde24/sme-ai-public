@@ -23,6 +23,7 @@ describe("the outcome card of a call", () => {
   });
   it("a visit comes from the category, the captured facts or the timeline; it is 'booked' only with a real visit row (a call never saves one: app audit A1, 'Visit asked for')", () => {
     expect(outcomeCard(call({ category: "visit_booked" }), null)).toEqual({ kind: "visit", day: null, at: null, booked: false });
+    expect(outcomeCard(call({ category: "visit_asked" }), null)).toEqual({ kind: "visit", day: null, at: null, booked: false }); // C1's new category (22 Dec 2026)
     expect(outcomeCard(call({ captured: { visit_day: "Saturday", visit_at: "2026-11-14T06:30:00Z" } }), [])).toEqual({ kind: "visit", day: "Saturday", at: "2026-11-14T06:30:00Z", booked: false });
     expect(outcomeCard(call(), [row({ kind: "visit", target: { type: "visit", id: Q }, detail: { status: "booked", starts_at: "2026-11-15T05:00:00Z" } })])).toEqual({ kind: "visit", day: null, at: "2026-11-15T05:00:00Z", booked: true });
     expect(outcomeCard(call(), [row({ kind: "visit", target: { type: "visit", id: Q }, detail: { status: "cancelled" } })])).toEqual({ kind: "none" });

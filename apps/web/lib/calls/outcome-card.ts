@@ -31,7 +31,7 @@ export function outcomeCard(call: Pick<CallDetail, "category" | "captured" | "co
   }
   const facts = { ...call.captured, ...(call.correction?.captured ?? {}) };
   const visitRow = timeline?.find((i) => i.kind === "visit" && i.detail.status !== "cancelled");
-  if (call.category === "visit_booked" || facts.visit_day || facts.visit_at || visitRow) {
+  if (call.category === "visit_booked" || call.category === "visit_asked" || facts.visit_day || facts.visit_at || visitRow) {
     return { kind: "visit", day: facts.visit_day ?? null, at: iso(facts.visit_at) ?? iso(visitRow?.detail.starts_at), booked: visitRow !== undefined };
   }
   if (call.category === "call_back_later" || facts.callback_at) return { kind: "callback", at: iso(facts.callback_at) };
