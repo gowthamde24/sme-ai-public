@@ -75,7 +75,7 @@ class SetupDraftIn(_Strict):
     text: Annotated[str, StringConstraints(max_length=60_000)] | None = None
     filename: Annotated[str, StringConstraints(max_length=200)] | None = None
     content_base64: Annotated[str, StringConstraints(max_length=5_000_000)] | None = None
-    language: Literal["te", "en", "hi", "kn"]
+    language: Literal["en", "te", "hi", "kn"]
 
 
 class DraftAnswer(_Strict):
