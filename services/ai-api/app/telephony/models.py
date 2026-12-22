@@ -60,6 +60,8 @@ class BookVisitFromCallOut(BaseModel):
     lead_id: str
     contact_id: str
     replayed: bool
+    # true when the caller's number matched a contact the workspace already had; false when this press made the contact; null when the contact could not be read (22 Dec 2026)
+    contact_existed: bool | None = None
 
 
 class TurnOut(BaseModel):

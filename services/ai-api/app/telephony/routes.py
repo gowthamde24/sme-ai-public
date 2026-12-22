@@ -370,7 +370,27 @@ def book_visit_from_call(call_id: str, ctx: Reader, runtime: RuntimeDep, body: B
         raise ApiError(502, "upstream_error", "The data layer failed.")
     raw = runtime.visits.list_visits(ctx.principal.token, ctx.tenant.id, date_from=None, date_to=None, open_only=False, status=None, lead_id=None, visit_id=visit_id)
     log.info("call_book_visit replayed=%s", "yes" if out.get("replayed") is True else "no")
-    return BookVisitFromCallOut(visit=visit_service.visit_out(visit_service.require_visit(raw)), lead_id=str(out["lead_id"]), contact_id=str(out["contact_id"]), replayed=out.get("replayed") is True)
+    visit = visit_service.visit_out(visit_service.require_visit(raw))
+    return BookVisitFromCallOut(visit=visit, lead_id=str(out["lead_id"]), contact_id=str(out["contact_id"]), replayed=out.get("replayed") is True,
+                                contact_existed=_contact_existed(runtime, ctx.principal.token, ctx.tenant.id, out.get("contact_id"), visit.created_at))
+
+
+def _contact_existed(runtime: Any, token: str, tenant_id: uuid.UUID, contact_id: Any, visit_created_at: datetime) -> bool | None:
+    """Did the caller's number match a contact the workspace already had? call_visit_book makes a new contact and the visit in ONE transaction, and both rows take the transaction's clock (now()),
+    so a contact made by the press has the visit's own created_at, and one that was there before is older. True for an older contact (a replay keeps the first press's answer); None when the contact
+    cannot be read (a screen then says nothing about it). No change to the database."""
+    cid = parse_uuid(str(contact_id))
+    if cid is None or runtime.crm is None:
+        return None
+    try:
+        contact = runtime.crm.get_row(token, "contacts", tenant_id, cid)
+    except Exception as exc:  # noqa: BLE001 - the visit is booked; only this label is left out
+        log.warning("call_book_visit_contact_unreadable %s", exc.__class__.__name__)
+        return None
+    made = getattr(contact, "created_at", None)
+    if not isinstance(made, datetime):
+        return None
+    return bool(made < visit_created_at)
 
 
 class WhisperIn(BaseModel):

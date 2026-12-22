@@ -144,6 +144,25 @@ def test_the_press_books_and_answers_with_the_visit_as_the_visits_list_shows_it(
     assert again.status_code == 200 and again.json()["replayed"] is True
 
 
+@pytest.mark.parametrize(("contact_made", "existed"), [
+    ("2026-09-01T10:00:00+00:00", True),    # older than the visit: the number matched a contact the workspace had
+    ("2026-10-05T08:30:00+00:00", False),   # the visit's own clock: the press made the contact (one transaction, one now())
+    (None, None),                           # the contact cannot be read: nothing is said about it
+])
+def test_the_answer_says_whether_the_callers_contact_was_already_there(contact_made: str | None, existed: bool | None) -> None:
+    from tests.fakes import FakeCrmRepository
+
+    crm = FakeCrmRepository()
+    if contact_made is not None:
+        crm.seed("contacts", TENANT_A.id, CONTACT_ID, full_name="Ravi Fake", created_at=contact_made)
+    visits = FakeVisits()
+    visits.rows[str(VISIT_ID)] = visit_row(VISIT_ID, lead_id=str(LEAD_ID), contact_id=str(CONTACT_ID), party_size=1, purpose=None)
+    c, _ = make_client(calls=CallsService(BookRepo(), clock=lambda: NOW, takeover_allowed=True), live_calls=LiveCalls(), visits=visits, key_ring=RING, crm=crm)
+    r = c.post(f"{URL}/{ASKED_ID}/book-visit", json={"date": "2026-11-03", "slot_start": "15:00"}, headers=auth("a_sales"))
+    assert r.status_code == 200, r.text
+    assert r.json()["contact_existed"] is existed
+
+
 def test_without_a_key_ring_no_keys_go_and_the_database_still_checks_its_own_mark() -> None:
     repo = BookRepo()
     assert client(repo, key_ring=None).post(f"{URL}/{ASKED_ID}/book-visit", json={"date": "2026-11-03", "slot_start": "15:00"}, headers=auth("a_owner")).status_code == 200
