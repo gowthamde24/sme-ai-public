@@ -8650,14 +8650,25 @@
   }
  },
  "notfound.body": {
-  "en": "We could not find that page.",
-  "te": "ఆ పేజీ దొరకలేదు.",
-  "hi": "वह पेज नहीं मिला।",
-  "kn": "ಆ ಪುಟ ಸಿಗಲಿಲ್ಲ.",
+  "en": "We could not open this page with this account.",
+  "te": "ఈ అకౌంట్‌తో ఈ పేజీ ఓపెన్ చేయలేకపోయాం.",
+  "hi": "इस अकाउंट से यह पेज नहीं खुल पाया।",
+  "kn": "ಈ ಅಕೌಂಟ್‌ನಿಂದ ಈ ಪೇಜ್ ಓಪನ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "notfound.signed_in": {
+  "en": "Signed in as {email}.",
+  "te": "{email} తో సైన్ ఇన్ అయ్యారు.",
+  "hi": "{email} से साइन इन हैं।",
+  "kn": "{email} ಮೂಲಕ ಸೈನ್ ಇನ್ ಆಗಿದ್ದೀರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "notfound.back": {
