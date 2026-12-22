@@ -14,7 +14,7 @@ import talk from "./talk-types.json";
 /** Payments are non-refundable; in the few cases where one is refunded, the person writes within this many days of the payment (the owner's refund policy, 30 Nov 2026). */
 export const REFUND_DAYS = 7;
 
-export type HelpArticle = { slug: string; key: "setup" | "sell" | "number" | "sources" | "billing" | "rules" | "recording" | "delete" | "languages" | "contact"; /** The wording waits for the owner's approval (what the product tells people on a call): shown with the Draft tag. */ draft?: true };
+export type HelpArticle = { slug: string; key: "setup" | "sell" | "number" | "sources" | "billing" | "rules" | "recording" | "delete" | "languages" | "contact"; /** More words people search for, in every language of the site (never drawn). */ find?: string; /** A page of the site that says more: linked under the article. */ more?: "refunds"; /** The wording waits for the owner's approval (what the product tells people on a call): shown with the Draft tag. */ draft?: true };
 
 /** The ten help articles, in the order of the help center. */
 export const HELP_ARTICLES: readonly HelpArticle[] = [
@@ -22,7 +22,12 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
   { slug: "add-what-you-sell", key: "sell" },
   { slug: "get-a-phone-number", key: "number" },
   { slug: "connect-lead-sources", key: "sources" },
-  { slug: "billing-and-credits", key: "billing" },
+  {
+    slug: "billing-and-credits",
+    key: "billing",
+    find: "refund refunds refund policy money back cancel cancellation రీఫండ్ రిఫండ్ డబ్బు వాపసు క్యాన్సిల్ रिफ़ंड रिफंड पैसे वापस कैंसल कैंसिल ರೀಫಂಡ್ ರಿಫಂಡ್ ಹಣ ವಾಪಸ್ ಕ್ಯಾನ್ಸಲ್",
+    more: "refunds",
+  },
   { slug: "calling-rules", key: "rules" },
   { slug: "call-recording", key: "recording" },
   { slug: "delete-your-data", key: "delete" },

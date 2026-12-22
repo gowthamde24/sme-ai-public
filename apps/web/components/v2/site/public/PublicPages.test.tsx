@@ -71,6 +71,18 @@ describe("pricing (the approved mock)", () => {
 });
 
 describe("help center", () => {
+  it("finds the billing article by the words people use for a refund, in every language, and the article links to the refunds page (site audit, 22 Dec 2026)", async () => {
+    const { HelpSearch } = await import("./HelpSearch");
+    const billing = HELP_ARTICLES.find((a) => a.slug === "billing-and-credits");
+    const item = { slug: "billing-and-credits", href: "/help/billing-and-credits", title: "Billing", summary: "s", text: billing?.find ?? "" };
+    rtl(<HelpSearch items={[item]} words={{ label: "Search for help", button: "Search", none: "Nothing found." }} />);
+    for (const word of ["Refund", "money back", "cancel", "రీఫండ్", "रिफ़ंड", "ರೀಫಂಡ್"]) {
+      fireEvent.change(screen.getByRole("searchbox"), { target: { value: word } });
+      expect(screen.queryByText("Nothing found."), word).toBeNull();
+    }
+    expect(html("en", page("help"))).toContain("billing-and-credits");
+    for (const lang of ["en", "te"] as const) expect(html(lang, { kind: "article", slug: "billing-and-credits" })).toMatch(new RegExp(`data-part="help-more"><a[^>]*href="${sitePath(lang, page("refunds"))}"`));
+  });
   it("lists the ten articles, each linking to its own address in the page's language", () => {
     for (const lang of SITE_LANGS) {
       const out = html(lang, page("help"));
