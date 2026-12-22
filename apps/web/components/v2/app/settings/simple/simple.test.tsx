@@ -25,7 +25,7 @@ const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push, replace: () => undefined }), usePathname: () => "/", useSearchParams: () => new URLSearchParams() }));
 vi.mock("./Lazy", async () => ({ BusinessSimple: (await import("./BusinessSimple")).BusinessSimple, LanguageSimple: (await import("./LanguageSimple")).LanguageSimple, NotificationsSimple: (await import("./NotificationsSimple")).NotificationsSimple, TeamMembersSimple: (await import("./TeamSimple")).TeamMembersSimple, InviteSimple: (await import("./TeamSimple")).InviteSimple }));
 
-const words = wordsFor("en", ["jobs.set.", "settings.biz.", "sv6.", "nset.", "team.", "apierr.", "settings.language.", "settings.theme."], ["catalogue.v6.publish", "today.act.edit", "today.act.cancel", "dta.btn.working", "dta.btn.copied", "dta.cal.copy_failed", "sv6.na"]);
+const words = wordsFor("en", ["jobs.set.", "set.f.", "settings.biz.", "sv6.", "nset.", "team.", "apierr.", "settings.language.", "settings.theme."], ["catalogue.v6.publish", "today.act.edit", "today.act.cancel", "dta.btn.working", "dta.btn.copied", "dta.cal.copy_failed", "sv6.na"]);
 beforeEach(() => {
   refresh.mockClear();
   push.mockClear();
@@ -117,6 +117,23 @@ describe("Business as sentences (JOBS)", () => {
     expect(line("name")).toHaveTextContent("My business is called Pavers Corner.");
   });
   const addr = { line: "12-4-56, Gandhi Road", area: "Brodipet", pincode: "522002" };
+  it("the Google Maps link under the address (plain form, Owner): 'Check the link' opens a Google Maps link in a new tab; any other link says so and has no button", async () => {
+    render(<BusinessSimple plain variant="card" words={words} action={vi.fn(async () => ({ ok: true as const }))} name="Pavers Corner" town="Guntur" languages={["en", "te"]} choices={BUSINESS_LANGUAGES} canEdit canEditAddress address={{ ...addr, mapsUrl: "https://maps.app.goo.gl/AbC123" }} />);
+    const box = screen.getByLabelText("Google Maps link") as HTMLInputElement;
+    expect(box).toHaveAttribute("name", "maps_url");
+    expect(box.value).toBe("https://maps.app.goo.gl/AbC123");
+    expect(screen.getByText("Your assistant sends this when a customer asks where you are.")).toBeInTheDocument();
+    const check = screen.getByRole("link", { name: "Check the link" });
+    expect(check).toHaveAttribute("href", "https://maps.app.goo.gl/AbC123");
+    expect(check).toHaveAttribute("target", "_blank");
+    expect(check).toHaveAttribute("rel", "noopener noreferrer");
+    await act(async () => void fireEvent.change(box, { target: { value: "https://example.com/my-shop" } }));
+    expect(screen.queryByRole("link", { name: "Check the link" })).toBeNull();
+    expect(screen.getByRole("alert")).toHaveTextContent("This is not a Google Maps link.");
+    cleanup();
+    render(<BusinessSimple plain variant="card" words={words} action={vi.fn(async () => ({ ok: true as const }))} name="Pavers Corner" town="Guntur" languages={["en", "te"]} choices={BUSINESS_LANGUAGES} canEdit address={addr} />);
+    expect(screen.queryByLabelText("Google Maps link")).toBeNull(); // an Admin (no address rights) has no maps box either
+  });
   it("the card of the Settings page sends the SAME form as the old card (name, city, address, the languages as they are)", async () => {
     const oldSave = vi.fn(async (_p: unknown, _f: FormData) => ({ ok: true as const }));
     render(<BusinessCardV6 words={words} name="Pavers Corner" city="Guntur" address={addr} canEdit canEditAddress languages={["en", "te"]} save={oldSave} />);
@@ -387,7 +404,7 @@ describe("Invite a person as sentences (JOBS)", () => {
 
 describe("the Settings page cards (JOBS)", () => {
   const DATA: SettingsV6Data = {
-    business: { name: "Lakshmi Sarees", city: "Hyderabad", phone: null, addressLine: "12-4-56, Gandhi Road", area: "Dharmavaram", pincode: "515671", languages: ["te", "en"], logoUrl: null },
+    business: { name: "Lakshmi Sarees", city: "Hyderabad", phone: null, addressLine: "12-4-56, Gandhi Road", area: "Dharmavaram", pincode: "515671", mapsUrl: null, languages: ["te", "en"], logoUrl: null },
     gstin: "36AABCU9603R1ZX",
     team: [{ name: "Lakshmi", role: "owner", you: true }, { name: "Ravi", role: "admin", you: false }, { name: null, role: "sales", you: false }],
     whatsapp: null, templates: null, sources: null, phone: null, hours: null, developer: null,

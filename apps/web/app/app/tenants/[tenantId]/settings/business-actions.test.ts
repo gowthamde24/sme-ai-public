@@ -40,6 +40,24 @@ beforeEach(() => {
   getWorkspaceProfile.mockResolvedValue({ type: "hardware", typeLabel: null });
 });
 
+describe("Settings > Business: the Google Maps link (Owner, C1 #1693)", () => {
+  it("a Google Maps link is saved as maps_url; an empty box clears it; a box left out of the form keeps it", async () => {
+    await saveBusinessAction(T, undefined, form({ maps_url: " https://maps.app.goo.gl/AbC123 " }));
+    expect(patchWorkspaceProfile.mock.calls[0][2]).toMatchObject({ maps_url: "https://maps.app.goo.gl/AbC123" });
+    await saveBusinessAction(T, undefined, form({ maps_url: "" }));
+    expect(patchWorkspaceProfile.mock.calls[1][2]).toMatchObject({ maps_url: null });
+    await saveBusinessAction(T, undefined, form());
+    expect(patchWorkspaceProfile.mock.calls[2][2]).not.toHaveProperty("maps_url");
+  });
+  it("a link that is not Google Maps is refused before the API; the API's maps_url_invalid is the same sentence", async () => {
+    expect(await saveBusinessAction(T, undefined, form({ maps_url: "https://example.com/shop" }))).toEqual({ ok: false, error: "maps" });
+    expect(patchWorkspaceProfile).not.toHaveBeenCalled();
+    const { ApiRequestError } = await import("@/lib/api/client");
+    patchWorkspaceProfile.mockRejectedValueOnce(new ApiRequestError(422, "maps_url_invalid", "no"));
+    expect(await saveBusinessAction(T, undefined, form({ maps_url: "https://maps.app.goo.gl/AbC" }))).toEqual({ ok: false, error: "maps" });
+  });
+});
+
 describe("Settings > Business: the Owner changes name, city, phone, languages and the kind", () => {
   it("saves what was given with the person's token and reads the workspace's pages again so the new name shows at once", async () => {
     expect(await saveBusinessAction(T, undefined, form({ name: "  New Name  " }))).toEqual({ ok: true });

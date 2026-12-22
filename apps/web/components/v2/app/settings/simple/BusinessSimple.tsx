@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useId, useState, type ReactNode } from "react";
+import { MAPS_URL_MAX, isGoogleMapsUrl } from "@/lib/maps/maps-url";
 
 import { TypeCombobox } from "@/components/v2/auth/TypeCombobox";
 import { CALL_LANG_NAMES, type CallLang } from "@/lib/assistant/types";
@@ -13,7 +14,7 @@ import { SaveBar, TextField, TickGroup } from "./fields";
 import { EffectBox, MoreChoices, MultiPanel, PillMulti, PillText, Sentence, Val, joinNames } from "./parts";
 
 type State = { ok: true } | { ok: false; error: string } | undefined;
-type Address = { line: string | null; area: string | null; pincode: string | null };
+type Address = { line: string | null; area: string | null; pincode: string | null; /** the shop's Google Maps link (C1 #1693) */ mapsUrl?: string | null };
 const same = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
 
 /**
@@ -26,7 +27,7 @@ export function BusinessSimple({ variant, words, action, name, town, languages, 
   const t = makeT(words);
   const uid = useId();
   const page = variant === "page";
-  const initial = { name, town, phone: owner?.phone ?? "", line: address?.line ?? "", area: address?.area ?? "", pin: address?.pincode ?? "" };
+  const initial = { name, town, phone: owner?.phone ?? "", line: address?.line ?? "", area: address?.area ?? "", pin: address?.pincode ?? "", maps: address?.mapsUrl ?? "" };
   const [base, setBase] = useState({ ...initial, langs: choices.filter((c) => languages.includes(c)) as string[] });
   const [v, setV] = useState(base);
   const [touched, setTouched] = useState(false);
@@ -41,7 +42,7 @@ export function BusinessSimple({ variant, words, action, name, town, languages, 
     return result;
   }, undefined);
   const set = (patch: Partial<typeof v>) => setV((cur) => ({ ...cur, ...patch }));
-  const dirty = touched || v.name !== base.name || v.town !== base.town || v.phone !== base.phone || v.line !== base.line || v.area !== base.area || v.pin !== base.pin || !same(v.langs, base.langs);
+  const dirty = touched || v.name !== base.name || v.town !== base.town || v.phone !== base.phone || v.line !== base.line || v.area !== base.area || v.pin !== base.pin || v.maps !== base.maps || !same(v.langs, base.langs);
   const and = (a: string, b: string) => t("jobs.set.and", { a, b });
   const langNames = (list: readonly string[]) => joinNames(and, list.map((l) => CALL_LANG_NAMES[l as CallLang] ?? l));
   const showLangs = page;
@@ -102,6 +103,7 @@ export function BusinessSimple({ variant, words, action, name, town, languages, 
               <TextField label={t("set.f.area")} name="area" value={v.area} onChange={(x) => set({ area: x })} minLength={2} maxLength={80} disabled={pending} />
               <TextField label={t("set.f.pin")} name="pincode" value={v.pin} onChange={(x) => set({ pin: x })} inputMode="numeric" pattern="[1-9][0-9]{5}" maxLength={6} autoComplete="postal-code" disabled={pending} />
             </div>
+            <MapsField label={t("set.f.maps")} hint={t("set.f.maps.help")} check={t("set.f.maps.check")} wrong={t("settings.biz.err.maps")} value={v.maps} onChange={(x) => set({ maps: x })} disabled={pending} />
           </>
         ) : null}
         {showLangs ? <TickGroup legend={t("settings.biz.langs")} hint={t("settings.biz.langs.help")} options={choices.map((c) => ({ value: c, label: CALL_LANG_NAMES[c] }))} values={v.langs} onChange={(next) => { set({ langs: next }); setTouched(true); }} disabled={pending} /> : null}
@@ -180,5 +182,29 @@ export function BusinessSimple({ variant, words, action, name, town, languages, 
         {state?.ok && !dirty ? <JobChip tone="done">{t("jobs.set.chip.saved")}</JobChip> : null}
       </div>
     </form>
+  );
+}
+
+/**
+ * The Google Maps link under the address (owner, 22 Dec 2026): a plain field, "Check the link" opening it in a new tab (only when it is a Google Maps link), and a plain line when it is not one. Saved with the
+ * rest of the business form (`maps_url`); the API checks it again (422 maps_url_invalid).
+ */
+function MapsField({ label, hint, check, wrong, value, onChange, disabled }: { label: string; hint: string; check: string; wrong: string; value: string; onChange: (v: string) => void; disabled: boolean }) {
+  const good = isGoogleMapsUrl(value);
+  const bad = value.trim() !== "" && !good;
+  return (
+    <div className="flex flex-col gap-2" data-part="maps-field">
+      <TextField label={label} hint={hint} name="maps_url" value={value} onChange={onChange} inputMode="url" maxLength={MAPS_URL_MAX} autoComplete="url" disabled={disabled} aria-invalid={bad ? true : undefined} />
+      {bad ? (
+        <p role="alert" data-part="maps-wrong" className="m-0 text-sm font-semibold text-red-text">
+          {wrong}
+        </p>
+      ) : null}
+      {good ? (
+        <a href={value.trim()} target="_blank" rel="noopener noreferrer" data-part="maps-check" className="inline-flex min-h-11 w-fit items-center rounded-md border border-edge px-3 text-sm font-semibold hover:bg-surface-2">
+          {check}
+        </a>
+      ) : null}
+    </div>
   );
 }
