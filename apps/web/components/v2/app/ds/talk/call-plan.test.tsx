@@ -41,6 +41,28 @@ describe("the call plan on a plan card", () => {
     expect(document.body.textContent).not.toContain("book a visit");
   });
 
+  it("'The call starts' shows the opening the call really says, word for word as the API sent it (C1, 22 Dec: the live call's own opening, with the workspace's 'say AI' setting)", () => {
+    const opening = "నమస్కారం అండీ, Demo Silks నుంచి మాట్లాడుతున్నాం, ఒక్క నిమిషం మాట్లాడొచ్చా?";
+    render(<CallPlanLines plan={parseCallPlan({ ...RAW, opening_line: opening })!} t={t} />);
+    const row = document.querySelector('[data-part="call-plan-opening"]');
+    expect(row?.textContent).toContain("The call starts:");
+    expect(row?.querySelector("q")?.textContent).toBe(opening);
+  });
+
+  it("when the API leaves the opening out (it cannot read it), the row is not drawn: nothing else stands in, not the planner's script notes", () => {
+    const noOpening = Object.fromEntries(Object.entries(RAW).filter(([k]) => k !== "opening_line"));
+    for (const raw of [noOpening, { ...RAW, opening_line: "" }, { ...RAW, opening_line: "   " }, { ...RAW, opening_line: null }]) {
+      const plan = parseCallPlan({ ...raw, script_notes: "Start: I am the AI assistant from the business." })!;
+      expect(plan.openingLine).toBeNull();
+      const { unmount } = render(<CallPlanLines plan={plan} t={t} />);
+      expect(document.querySelector('[data-part="call-plan-opening"]')).toBeNull();
+      expect(document.body.textContent).not.toContain("The call starts");
+      expect(document.body.textContent).not.toContain("Start: I am");
+      expect(document.querySelector('[data-part="call-plan-goal"]')).not.toBeNull(); // the rest of the plan is still there
+      unmount();
+    }
+  });
+
   it("without a way to send (Talk live) it says how to change the questions in words; no buttons", () => {
     render(<CallPlanLines plan={parseCallPlan(RAW)!} t={t} />);
     expect(document.body.textContent).toContain("To change the questions, say for example: also ask about the loan.");
