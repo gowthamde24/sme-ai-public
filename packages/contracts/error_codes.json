@@ -3512,6 +3512,20 @@
       ]
     },
     {
+      "code": "maps_url_invalid",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "workspace"
+      ],
+      "default_message": "Paste the shop's Google Maps link (it starts with https://maps.app.goo.gl/ or https://www.google.com/maps).",
+      "wait": false,
+      "extras": [
+        "fields"
+      ]
+    },
+    {
       "code": "marketing_blocked",
       "statuses": [
         409

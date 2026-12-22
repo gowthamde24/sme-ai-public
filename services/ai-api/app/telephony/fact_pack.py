@@ -19,6 +19,7 @@ from zoneinfo import ZoneInfo
 
 IST = ZoneInfo("Asia/Kolkata")
 MAX_TOKENS = 1500           # the whole pack (measured 28 Nov with count_tokens: Telugu about 1.1 characters a token, English about 2.6)
+ADDRESS_CHARS = 200        # the address fact's fixed size: it comes before the notes and is counted, so the notes never cut it
 BUDGET = {"prices": 500, "catalogue": 350, "items": 250, "faq": 350}   # tokens per section; the notes get what is left
 DAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 STOCK = {"in_stock": "in stock", "few_left": "only a few left", "made_to_order": "made to order"}
@@ -154,6 +155,23 @@ def _hours(raw: Any, now: datetime, holidays: tuple[str, ...] = ()) -> list[str]
     return [f"Business hours (India time): {span}, {_clock(start)} to {_clock(end)}. Right now it is {DAYS[local.isoweekday() - 1]} {_clock(minute)}, so the business is {'OPEN' if is_open else 'CLOSED'}" + (" (today is a holiday)" if today_closed else "") + "; if it is closed, say the team will answer when it opens."]
 
 
+def address_fact(place: Any) -> str | None:
+    """The shop's street address as a fact a call may say, with the words to search on Google Maps ("<name>, <town>"). Never a link: the pack never holds one, and anything that looks like one is dropped."""
+    if not isinstance(place, dict):
+        return None
+
+    def part(key: str, limit: int) -> str:
+        value = " ".join(strip_amounts(str(place.get(key) or "")).split())[:limit].strip(" ,")
+        return "" if re.search(r"https?:|www\.|://|\.(com|in|gl|co)\b", value, re.IGNORECASE) else value
+
+    line, area, town, name = part("address_line", 160), part("area", 80), part("town", 80), part("name", 120)
+    shown = ", ".join(dict.fromkeys(x for x in (line, area, town) if x))[:ADDRESS_CHARS]
+    if not shown:
+        return None
+    search = f"say to search '{name}, {town}' on Google Maps" if name and town else "say to search the shop's name and town on Google Maps"
+    return f"Shop address: {shown}. If asked how to find the shop, give this address and {search}; never read out a link."
+
+
 def _take(lines: list[str], budget: int) -> list[str]:
     out: list[str] = []
     used = 0
@@ -182,6 +200,9 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None) -> FactPac
     kind_of_business = " ".join(strip_amounts(str(raw.get("business_type") or "")).split())[:60]   # what the business says it is when it chose Other (its own words)
     if kind_of_business:
         facts.append({"kind": "business", "text": f"What kind of business this is: {kind_of_business}."})
+    address = address_fact(raw.get("place"))   # the shop's address and the name to search on Google Maps (migration 20261231998680); never a link, and never cut by the notes
+    if address:
+        facts.append({"kind": "address", "text": address})
     for text in _hours(raw.get("hours"), now, holidays):
         facts.append({"kind": "hours", "text": text})
     if holidays:
