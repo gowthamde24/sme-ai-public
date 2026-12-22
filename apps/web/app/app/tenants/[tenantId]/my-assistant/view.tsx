@@ -26,6 +26,7 @@ import { readAssistantStatus } from "@/lib/assistant-status/source";
 import { CALL_LANG_NAMES, CALL_LANGS, type CallLang } from "@/lib/assistant/types";
 import { requireUser } from "@/lib/auth/session";
 import { readPackCached } from "@/lib/packs/read";
+import { exampleFor } from "@/lib/examples/examples";
 import { appV4, assistantStatusScreens, designV6, talkTrainingScreens, teachScreens, testCallScreens, myAssistantOpen } from "@/lib/screens/flag";
 
 import { goLiveOrPauseAction } from "../my-assistant-actions";
@@ -76,7 +77,7 @@ export async function renderMyAssistant(tenantId: string, which: "overview" | Se
   const teach = teachScreens() !== "off" ? { save: teachAction.bind(null, tenantId), undo: undoTeachAction.bind(null, tenantId) } : null;
   const body =
     tab === "knowledge" ? (
-      knowledgeTab({ ...common, data: await readKnowledgeTab(ctx), business: tenant.name })
+      knowledgeTab({ ...common, data: await readKnowledgeTab(ctx), business: tenant.name, notesExample: exampleFor((await readPackCached(user.accessToken, tenantId).catch(() => null))?.packId, "notes_what_we_sell", lang) })
     ) : tab === "voice" ? (
       voiceTab({ ...common, data: await readVoiceTab(ctx), business: tenant.name.replace(/\s*\((demo|synthetic)\)\s*$/i, "").trim(), pack: (await readPackCached(user.accessToken, tenantId).catch(() => null))?.packId ?? null, ownerFirst: user.displayName?.trim().split(/\s+/)[0] ?? null, testCallHref: appV4() && testCallScreens() && owner ? `${base}/calls?test=1` : null })
     ) : tab === "rules" ? (

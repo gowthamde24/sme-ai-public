@@ -31,7 +31,8 @@ WRITE_METHODS = ("POST", "PUT", "PATCH", "DELETE")
 # ---- screen only: in order, the first rule that matches decides (path after the tenant)
 SCREEN_ONLY_RULES: tuple[tuple[str, re.Pattern[str], ScreenOnly], ...] = (
     ("W", re.compile(r"^/calls/[^/]+/book-visit$"), "owner_says_so"),   # 22 Dec 2026: booking the visit an incoming caller asked for makes a contact and a lead from the caller's number: a person's own press on the call's screen, never the assistant
-    ("W", re.compile(r"^/visit-lists$"), "owner_says_so"),   # RC-VISIT1: a person of the shop confirms, on the screen, that these people agreed to a call; the assistant never confirms that for them
+    ("W", re.compile(r"^/visit-lists$"), "owner_says_so"),
+    ("*", re.compile(r"^/ai-assistant/setup/"), "owner_says_so"),   # "talk once, confirm" (22 Dec 2026): the owner reads each drafted answer and confirms it on the screen; the chat assistant never drafts or confirms for them   # RC-VISIT1: a person of the shop confirms, on the screen, that these people agreed to a call; the assistant never confirms that for them
     ("*", re.compile(r"^/(?:data-policy|real-data-door)"), "real_data_gate"),                                   # opening (or closing) the real-data gate: always a screen and the owner
     ("W", re.compile(r"^/billing(/|$)"), "billing"),                                         # a plan, a trial, a payment method, a cancel: never the assistant's
     ("W", re.compile(r"^/deletion-requests"), "workspace_deletion"),                         # deleting the workspace

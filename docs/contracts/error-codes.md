@@ -145,6 +145,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `door_unavailable` | 409, 503 | real_data_door |  |  | This is not available right now. |
 | `door_words_changed` | 409 | real_data_door |  |  | The statements have changed. Please read them again. |
 | `draft_busy` | 429 | talk_training | yes |  | That's a lot of drafts for one hour. Try again a little later. |
+| `draft_expired` | 410 | assistant_context |  |  | That draft is too old. Tell me about the business again. |
 | `draft_failed` | 502 | assistant |  |  | The assistant could not write an acceptable message. Write it yourself, or try again. |
 | `dues_unavailable` | 503 | dues |  |  | Dues are not available right now. |
 | `duplicate_value` | 409 | main |  |  | (the sentence varies: show `message`) |
@@ -183,6 +184,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `followup_cadence_unavailable` | 503 | followups |  |  | Follow-ups are not available right now. |
 | `followups_unavailable` | 503 | followups |  |  | Follow-ups are not available right now. |
 | `forbidden` | 403 | assistant_work, browser_voice, connectors, errors, hardening, instant_leads, jobs, lead_sources, main, outreach, tasks, whatsapp |  |  | Not allowed. |
+| `forbidden_field` | 403 | assistant_context |  |  | Only the Owner can set this. |
 | `free_minutes_used_up` | 409 | telephony |  | minutes, restarts_on | (the sentence varies: show `message`) |
 | `free_search_used` | 403 | lead_finder, main |  | feature, upgrade_to | Your free search for this month is used. More searches are part of AI Workforce. |
 | `glance_unavailable` | 503 | glance |  |  | This is not available right now. |
@@ -299,6 +301,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `mapping_invalid` | 422 | crm_push |  |  | One of the field names does not look right. Use the name the other tool shows. |
 | `mapping_required_missing` | 422 | integrations |  |  | (the sentence varies: show `message`) |
 | `mapping_unsure` | 422 | lead_sources |  | read | I could not tell for sure which column is the phone number or the e-mail address. Please choose the columns. |
+| `maps_url_invalid` | 422 | workspace |  | fields | Paste the shop's Google Maps link (it starts with https://maps.app.goo.gl/ or https://www.google.com/maps). |
 | `marketing_blocked` | 409 | outbox |  |  | WhatsApp treats the hello as marketing and this customer has not agreed to marketing. Call instead. |
 | `marks_bad_request` | 422 | marksmessages |  |  | That kind or language is not available. |
 | `marks_count_changed` | 409 | marksmessages |  |  | The number of messages changed since you checked (a guardian may have opted out). Nothing was sent. Check the file again. |
@@ -379,6 +382,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `not_switchable` | 409 | today |  |  | This helper has no switch of its own yet. |
 | `not_waiting` | 409 | outbox |  |  | That message is no longer waiting. |
 | `not_yet` | 422 | assistant_work |  |  | New catalogue items cannot be added from a file here yet. Choose Prices to change the prices of items you already have. |
+| `nothing_found` | 422 | assistant_context |  |  | Nothing could be read from that. Tell me a little more about the business. |
 | `nothing_to_add` | 422 | assistant_work |  |  | (the sentence varies: show `message`) |
 | `nothing_to_cancel` | 409 | main |  |  | There is no active plan to cancel. |
 | `nothing_to_quote` | 422 | lead_finder |  |  | The suggested items' item types are switched off: there is nothing to put in a draft. |
@@ -495,7 +499,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `quote_text_refused` | 409 | quotes |  |  | The stored quote cannot be rendered. |
 | `quote_text_unavailable` | 503 | quotes |  |  | Quote text is not available right now. |
 | `quotes_unavailable` | 503 | lead_finder, quotes |  |  | Quotes are not available right now. |
-| `rate_limited` | 429 | calendar_in, conversation, crm_push, developer_api, dpdp, errors, google_calendar, google_contacts, hardening, integrations, lead_sources, pronunciation, search, signup, signup_bounces, signup_ticket, support_requests, voicesample, whatsapp | yes |  | Request failed. |
+| `rate_limited` | 429 | assistant_context, calendar_in, conversation, crm_push, developer_api, dpdp, errors, google_calendar, google_contacts, hardening, integrations, lead_sources, pronunciation, search, signup, signup_bounces, signup_ticket, support_requests, voicesample, whatsapp | yes |  | Request failed. |
 | `reader_unavailable` | 503 | knowledge |  |  | Pictures and scanned pages cannot be read yet. Type or paste the text instead. |
 | `real_data_gate_closed` | 409 | main |  |  | This workspace accepts synthetic data only for now: use an e-mail address on a reserved domain (such as example.test) and a phone number that starts with +00. |
 | `real_data_not_open` | 422 | assistant_work |  |  | (the sentence varies: show `message`) |
@@ -601,6 +605,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `too_many_invitations` | 409 | main |  |  | Twenty invitations are waiting. Revoke one first. |
 | `too_many_invoices` | 422 | admin |  |  | (the sentence varies: show `message`) |
 | `too_many_keys` | 409 | developer_api |  |  | This workspace already has 10 active keys. Revoke one first. |
+| `too_many_never_promise` | 422 | assistant_context |  | fields | Together with what is already saved that is more than 20 things never to say. Take some out first. |
 | `too_many_open` | 409 | support_requests |  |  | You have ten open requests. Write on one of them instead. |
 | `too_many_photos` | 409 | main |  |  | An item can have at most 8 photos. |
 | `too_many_previews` | 429 | voice_notes | yes |  | Too many samples this hour. Try again later. |

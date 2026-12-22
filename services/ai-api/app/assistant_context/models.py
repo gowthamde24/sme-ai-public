@@ -30,6 +30,15 @@ class PromptOut(_Strict):
     hint: str
 
 
+class CallFitOut(_Strict):
+    """Whether the notes reach a phone call whole (22 Dec 2026): the call's fact pack (app/telephony/fact_pack.py) gives the notes what is left of its 1,500 tokens after hours, prices, catalogue and questions,
+    and silently drops the END of longer notes. The web says "Calls can use only the first part of your notes" when `fits` is false."""
+
+    fits: bool
+    notes_tokens: int   # the notes' size in the call's own estimator (amounts are taken out first, as on a call)
+    room_tokens: int    # what the call's pack leaves for the notes in this business today
+
+
 class ContextOut(_Strict):
     notes: str
     version: int
@@ -37,6 +46,7 @@ class ContextOut(_Strict):
     updated_by: PersonRef | None
     prompts: list[PromptOut]
     used_by: list[str]
+    call_fit: CallFitOut | None = None   # None when the call's pack cannot be read: the web shows no line then
 
 
 class ContextIn(_Strict):

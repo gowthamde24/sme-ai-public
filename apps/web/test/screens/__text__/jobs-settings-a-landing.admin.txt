@@ -4,9 +4,9 @@ Your business, your team and how it all connects. Press Edit on a card to change
 ## Business
 form:
 Customers see this name in messages and calls. Change it any time. My business is called
-<text name=name label="My business is called …." required placeholder="business name" maxlength=120 autocomplete=organization value=Pavers Corner (synthetic)>
+<text name=name label="My business is called …." required placeholder="Example: Neelitara Stores" maxlength=120 autocomplete=organization value=Pavers Corner (synthetic)>
 . It is in
-<text name=town label="It is in …." placeholder="city or area" maxlength=80 minlength=2 autocomplete=address-level2 value=Guntur>
+<text name=town label="It is in …." placeholder="Example: Guntur" maxlength=80 minlength=2 autocomplete=address-level2 value=Guntur>
 .
 <hidden name=languages value=en>
 <hidden name=languages value=te>

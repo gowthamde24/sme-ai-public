@@ -241,3 +241,43 @@ def test_a_practice_call_answers_like_a_real_call_and_can_try_an_unsaved_trainin
     assert client.post(f"{URL}/practice", json={"turns": turns}, headers=auth("a_sales")).status_code == 403
     off, _ = make_client(talk_training=FakeRepo(), packs=FakePacks())
     assert off.post(f"{URL}/practice", json={"turns": turns}, headers=auth("a_owner")).json()["error"]["code"] == "practice_unavailable"
+
+
+# ============================================================================ 22 Dec 2026 (#1686): practice talks with the call's facts and voice guard, end to end through the route
+class _RepoWithPack(FakeRepo):
+    def __init__(self, raw: dict[str, Any] | None) -> None:
+        super().__init__()
+        self.raw = raw
+        self.pack_reads: list[str] = []
+
+    def fact_pack(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any] | None:
+        self.pack_reads.append(str(tenant_id))
+        return self.raw
+
+
+PACK = {"notes": "Parking is behind the shop.", "hours": {"days": [1, 2, 3, 4, 5, 6], "from_minute": 540, "to_minute": 1140}, "faqs": [], "catalogue": [], "items": [], "holidays": [],
+        "prices": [{"name": "Kanchi silk saree", "unit": "piece", "paise": 1250000, "moq": 1, "tax_bps": None, "tier": False, "label": None, "period": None, "default": False}]}
+
+
+def test_practice_end_to_end_gets_the_calls_facts_and_its_amount_guard() -> None:
+    voice = FakeVoice(["The Kanchi silk saree is Rs 12,500."])
+    repo = _RepoWithPack(PACK)
+    client, _ = make_client(talk_training=repo, packs=FakePacks(), browser_voice=voice)
+    turns = [{"who": "customer", "text": "How much is the Kanchi silk saree, and when are you open?"}]
+    out = client.post(f"{URL}/practice", json={"language": "en", "turns": turns}, headers=auth("a_owner"))
+    assert out.status_code == 200 and out.json()["reply"] == "The Kanchi silk saree is Rs 12,500."
+    assert repo.pack_reads == [str(TENANT_A.id)], "read for the signed-in owner's own workspace"
+    system = voice.systems[0]
+    assert "Parking is behind the shop." in system and "Monday to Saturday, 9:00 to 19:00" in system and "Rs 12,500" in system, "the prompt holds the same facts a call has"
+
+    voice2 = FakeVoice(["That one is Rs 9,999."])
+    client2, _ = make_client(talk_training=_RepoWithPack(PACK), packs=FakePacks(), browser_voice=voice2)
+    blocked = client2.post(f"{URL}/practice", json={"language": "en", "turns": turns}, headers=auth("a_admin")).json()["reply"]
+    assert "9,999" not in blocked, "an amount that is not in the price list is never typed back, as a call never says it"
+
+
+def test_practice_without_a_readable_pack_answers_as_before() -> None:
+    voice = FakeVoice(["It costs Rs 9,999."])
+    client, _ = make_client(talk_training=_RepoWithPack(None), packs=FakePacks(), browser_voice=voice)
+    out = client.post(f"{URL}/practice", json={"language": "en", "turns": [{"who": "customer", "text": "price?"}]}, headers=auth("a_owner"))
+    assert out.status_code == 200 and out.json()["reply"] == "It costs Rs 9,999.", "no pack: no facts and no amount guard, exactly as before"
