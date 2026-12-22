@@ -49,7 +49,7 @@ describe("Settings > Your assistant (the name on the Settings home) under JOBS",
 });
 
 const DATA: SettingsV6Data = {
-  business: { name: "Lakshmi Sarees", city: "Hyderabad", phone: "+91 98480 00000", addressLine: null, area: null, pincode: null, languages: ["te"], logoUrl: null },
+  business: { name: "Lakshmi Sarees", city: "Hyderabad", phone: "+91 98480 00000", addressLine: null, area: null, pincode: null, mapsUrl: null, languages: ["te"], logoUrl: null },
   gstin: null,
   team: [],
   whatsapp: { state: "connected", phone: "+91 90000 00000" },

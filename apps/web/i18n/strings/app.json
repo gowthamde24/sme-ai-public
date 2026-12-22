@@ -74528,6 +74528,17 @@
    "kn": "reviewed"
   }
  },
+ "ctx.fit.long": {
+  "en": "Calls can use only the first part of your notes. Make them shorter.",
+  "te": "కాల్స్‌లో మీ నోట్స్ మొదటి భాగం మాత్రమే వాడగలం. నోట్స్ చిన్నగా చేయండి.",
+  "hi": "कॉल में आपके नोट्स का सिर्फ़ पहला हिस्सा काम आता है। नोट्स छोटे करें।",
+  "kn": "ಕಾಲ್ಸ್‌ನಲ್ಲಿ ನಿಮ್ಮ ನೋಟ್ಸ್‌ನ ಮೊದಲ ಭಾಗ ಮಾತ್ರ ಬಳಸಬಹುದು. ನೋಟ್ಸ್ ಚಿಕ್ಕದಾಗಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "ctx.saved": {
   "en": "Saved",
   "te": "సేవ్ అయింది",
@@ -101737,6 +101748,17 @@
    "kn": "reviewed"
   }
  },
+ "settings.biz.err.maps": {
+  "en": "This is not a Google Maps link. In Google Maps, tap Share on your shop and paste the link here.",
+  "te": "ఇది Google Maps లింక్ కాదు. Google Maps‌లో మీ షాప్ దగ్గర Share నొక్కి, ఆ లింక్ ఇక్కడ పేస్ట్ చేయండి.",
+  "hi": "यह Google Maps का लिंक नहीं है। Google Maps में अपनी दुकान पर Share दबाएँ और लिंक यहाँ पेस्ट करें।",
+  "kn": "ಇದು Google Maps ಲಿಂಕ್ ಅಲ್ಲ. Google Maps‌ನಲ್ಲಿ ನಿಮ್ಮ ಅಂಗಡಿಯ ಮೇಲೆ Share ಒತ್ತಿ, ಆ ಲಿಂಕ್ ಇಲ್ಲಿ ಪೇಸ್ಟ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "settings.biz.err.address": {
   "en": "Check the street address (3 to 160 letters) and the area (2 to 80 letters).",
   "te": "వీధి చిరునామా (3 నుండి 160 అక్షరాలు), ప్రాంతం (2 నుండి 80 అక్షరాలు) సరిచూడండి.",
@@ -127704,6 +127726,39 @@
    "kn": "reviewed"
   }
  },
+ "set.f.maps": {
+  "en": "Google Maps link",
+  "te": "Google Maps లింక్",
+  "hi": "Google Maps लिंक",
+  "kn": "Google Maps ಲಿಂಕ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "set.f.maps.help": {
+  "en": "Your assistant sends this when a customer asks where you are.",
+  "te": "మీరు ఎక్కడ ఉన్నారని కస్టమర్ అడిగితే మీ అసిస్టెంట్ ఇది పంపుతుంది.",
+  "hi": "ग्राहक पूछे कि आप कहाँ हैं, तो आपका असिस्टेंट यह भेजता है।",
+  "kn": "ನೀವು ಎಲ್ಲಿದ್ದೀರಿ ಎಂದು ಗ್ರಾಹಕರು ಕೇಳಿದರೆ ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಇದನ್ನು ಕಳುಹಿಸುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "set.f.maps.check": {
+  "en": "Check the link",
+  "te": "లింక్ చెక్ చేయండి",
+  "hi": "लिंक जाँचें",
+  "kn": "ಲಿಂಕ್ ಚೆಕ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "set.f.unsaved": {
   "en": "You have unsaved changes.",
   "te": "మీరు చేసిన మార్పులు ఇంకా సేవ్ కాలేదు.",
@@ -130597,6 +130652,259 @@
    "kn": "reviewed"
   }
  },
+ "knows.title": {
+  "en": "What your phone assistant knows",
+  "te": "మీ ఫోన్ అసిస్టెంట్‌కి ఏం తెలుసు",
+  "hi": "आपका फ़ोन असिस्टेंट क्या जानता है",
+  "kn": "ನಿಮ್ಮ ಫೋನ್ ಅಸಿಸ್ಟೆಂಟ್‌ಗೆ ಏನು ಗೊತ್ತು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "knows.known": {
+  "en": "Your assistant knows",
+  "te": "మీ అసిస్టెంట్‌కి తెలిసినవి",
+  "hi": "आपका असिस्टेंट यह जानता है",
+  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್‌ಗೆ ಇವು ಗೊತ್ತು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "knows.missing": {
+  "en": "Still missing",
+  "te": "ఇంకా చెప్పాల్సినవి",
+  "hi": "अभी यह बताना बाकी है",
+  "kn": "ಇನ್ನೂ ಹೇಳಬೇಕಾದವು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "knows.add": {
+  "en": "Add",
+  "te": "యాడ్ చేయండి",
+  "hi": "जोड़ें",
+  "kn": "ಸೇರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "knows.ask_owner": {
+  "en": "Ask the owner",
+  "te": "ఓనర్‌ని అడగండి",
+  "hi": "ओनर से कहिए",
+  "kn": "ಓನರ್‌ಗೆ ಹೇಳಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "knows.unavailable": {
+  "en": "We can't check now what your assistant knows. Please look again in a little while.",
+  "te": "మీ అసిస్టెంట్‌కి ఏం తెలుసో ఇప్పుడు చూడలేకపోతున్నాం. కాసేపాగి మళ్ళీ చూడండి.",
+  "hi": "आपका असिस्टेंट क्या जानता है, यह अभी नहीं देख पा रहे। थोड़ी देर बाद फिर देखें।",
+  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್‌ಗೆ ಏನು ಗೊತ್ತು ಎಂದು ಈಗ ನೋಡಲು ಆಗುತ್ತಿಲ್ಲ. ಸ್ವಲ್ಪ ಹೊತ್ತಿನ ನಂತರ ಮತ್ತೆ ನೋಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "knows.notes": {
+  "en": "Calls can use only the first part of your notes. Make them shorter.",
+  "te": "కాల్స్‌లో మీ నోట్స్ మొదటి భాగం మాత్రమే వాడగలం. నోట్స్ చిన్నగా చేయండి.",
+  "hi": "कॉल में आपके नोट्स का सिर्फ़ पहला हिस्सा काम आता है। नोट्स छोटे करें।",
+  "kn": "ಕಾಲ್ಸ್‌ನಲ್ಲಿ ನಿಮ್ಮ ನೋಟ್ಸ್‌ನ ಮೊದಲ ಭಾಗ ಮಾತ್ರ ಬಳಸಬಹುದು. ನೋಟ್ಸ್ ಚಿಕ್ಕದಾಗಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "knows.map.add": {
+  "en": "Add your Google Maps link",
+  "te": "మీ గూగుల్ మ్యాప్స్ లింక్ యాడ్ చేయండి",
+  "hi": "अपना गूगल मैप्स लिंक जोड़ें",
+  "kn": "ನಿಮ್ಮ ಗೂಗಲ್ ಮ್ಯಾಪ್ಸ್ ಲಿಂಕ್ ಸೇರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "knows.item.name_town": {
+  "en": "Business name and town",
+  "te": "వ్యాపారం పేరు, ఊరు",
+  "hi": "कारोबार का नाम और शहर",
+  "kn": "ವ್ಯಾಪಾರದ ಹೆಸರು ಮತ್ತು ಊರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "knows.item.address_map": {
+  "en": "Address and map link",
+  "te": "అడ్రస్, మ్యాప్ లింక్",
+  "hi": "पता और मैप लिंक",
+  "kn": "ವಿಳಾಸ ಮತ್ತು ಮ್ಯಾಪ್ ಲಿಂಕ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "knows.item.address": {
+  "en": "Address",
+  "te": "అడ్రస్",
+  "hi": "पता",
+  "kn": "ವಿಳಾಸ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "knows.item.hours": {
+  "en": "Open days and hours",
+  "te": "తెరిచి ఉండే రోజులు, టైమ్",
+  "hi": "खुलने के दिन और समय",
+  "kn": "ತೆರೆದಿರುವ ದಿನಗಳು ಮತ್ತು ಸಮಯ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "knows.item.sells": {
+  "en": "What you sell",
+  "te": "మీరు ఏం అమ్ముతారు",
+  "hi": "आप क्या बेचते हैं",
+  "kn": "ನೀವು ಏನು ಮಾರುತ್ತೀರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "knows.item.prices": {
+  "en": "Prices",
+  "te": "రేట్లు",
+  "hi": "दाम",
+  "kn": "ಬೆಲೆಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "knows.item.never_promise": {
+  "en": "What it must not promise",
+  "te": "అది మాట ఇవ్వకూడనివి",
+  "hi": "किन बातों का वादा नहीं करना है",
+  "kn": "ಅದು ಯಾವುದಕ್ಕೆ ಮಾತು ಕೊಡಬಾರದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "knows.item.call_back": {
+  "en": "Who calls the customer back",
+  "te": "కస్టమర్‌కి తిరిగి ఎవరు కాల్ చేస్తారు",
+  "hi": "ग्राहक को वापस फ़ोन कौन करेगा",
+  "kn": "ಗ್ರಾಹಕರಿಗೆ ಯಾರು ಮತ್ತೆ ಫೋನ್ ಮಾಡುತ್ತಾರೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "knows.fact.range": {
+  "en": "{from} to {to}",
+  "te": "{from} నుంచి {to} వరకు",
+  "hi": "{from} से {to} तक",
+  "kn": "{from} ರಿಂದ {to} ವರೆಗೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "knows.fact.sells.one": {
+  "en": "{n} item",
+  "te": "{n} ఐటెమ్",
+  "hi": "{n} आइटम",
+  "kn": "{n} ಐಟಮ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "knows.fact.sells.many": {
+  "en": "{n} items",
+  "te": "{n} ఐటెమ్స్",
+  "hi": "{n} आइटम",
+  "kn": "{n} ಐಟಮ್ಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "knows.fact.prices.one": {
+  "en": "{n} price",
+  "te": "{n} రేటు",
+  "hi": "{n} दाम",
+  "kn": "{n} ಬೆಲೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "knows.fact.prices.many": {
+  "en": "{n} prices",
+  "te": "{n} రేట్లు",
+  "hi": "{n} दाम",
+  "kn": "{n} ಬೆಲೆಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "knows.fact.never_promise.one": {
+  "en": "{n} thing",
+  "te": "{n} విషయం",
+  "hi": "{n} बात",
+  "kn": "{n} ವಿಷಯ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "knows.fact.never_promise.many": {
+  "en": "{n} things",
+  "te": "{n} విషయాలు",
+  "hi": "{n} बातें",
+  "kn": "{n} ವಿಷಯಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "mya.knows.price_list": {
   "en": "Add your price list so the assistant can answer prices.",
   "te": "మీ ప్రైస్ లిస్ట్ యాడ్ చేయండి, అప్పుడు అసిస్టెంట్ ధరలు చెప్పగలదు.",
@@ -131741,6 +132049,39 @@
    "kn": "reviewed"
   }
  },
+ "wls.px.fix": {
+  "en": "Make these two a \"from ₹ up to ₹\" range",
+  "te": "ఈ రెండింటినీ \"₹ నుంచి ₹ వరకు\" ధరగా మార్చండి",
+  "hi": "इन दोनों को \"₹ से ₹ तक\" वाली कीमत बनाएं",
+  "kn": "ಈ ಎರಡನ್ನೂ \"₹ ರಿಂದ ₹ ವರೆಗೆ\" ಬೆಲೆಯಾಗಿ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wls.px.fix.d": {
+  "en": "Right now your assistant may read the first price as the usual price. Make it a range, and calls say \"from ₹ up to ₹\".",
+  "te": "ఇప్పుడు మీ అసిస్టెంట్ మొదటి ధరనే మామూలు ధర అనుకోవచ్చు. దీన్ని రేంజ్‌గా మార్చండి, అప్పుడు కాల్స్‌లో \"₹ నుంచి ₹ వరకు\" అని చెబుతుంది.",
+  "hi": "अभी आपका असिस्टेंट पहली कीमत को आम कीमत समझ सकता है। इसे रेंज बनाइए, फिर कॉल में \"₹ से ₹ तक\" बताएगा।",
+  "kn": "ಈಗ ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಮೊದಲ ಬೆಲೆಯನ್ನೇ ಸಾಮಾನ್ಯ ಬೆಲೆ ಎಂದುಕೊಳ್ಳಬಹುದು. ಇದನ್ನು ರೇಂಜ್ ಮಾಡಿ, ಆಗ ಕಾಲ್‌ಗಳಲ್ಲಿ \"₹ ರಿಂದ ₹ ವರೆಗೆ\" ಎಂದು ಹೇಳುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wls.px.lonefrom": {
+  "en": "Items without a second price will be said as \"from ₹X\".",
+  "te": "రెండో ధర లేని వాటికి \"₹X నుంచి\" అని చెబుతుంది.",
+  "hi": "जिनकी दूसरी कीमत नहीं है, उनके लिए \"₹X से शुरू\" बताया जाएगा।",
+  "kn": "ಎರಡನೇ ಬೆಲೆ ಇಲ್ಲದವಕ್ಕೆ \"₹X ರಿಂದ\" ಎಂದು ಹೇಳುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "wls.px.col": {
   "en": "Up to (₹)",
   "te": "వరకు (₹)",
@@ -131882,6 +132223,17 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "wls.bill.up_to": {
+  "en": "up to",
+  "te": "వరకు",
+  "hi": "तक",
+  "kn": "ವರೆಗೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "wls.type.text": {

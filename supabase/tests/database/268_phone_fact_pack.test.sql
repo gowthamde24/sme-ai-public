@@ -12,8 +12,8 @@ end $$;
 select is((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'phone_fact_pack'
             and p.prosecdef and p.proconfig @> array['search_path=""'] and has_function_privilege('authenticated', p.oid, 'execute') and not has_function_privilege('anon', p.oid, 'execute')), 1::bigint,
           'A1: a SECURITY DEFINER function with an empty search_path, for authenticated callers only');
-select is(pg_temp.w(format($q$select public.phone_fact_pack(%L)::text$q$, tests.tid('a')), 'a_owner'), 'ERR:42501', 'A2: a workspace owner cannot read it');
-select is(pg_temp.w(format($q$select public.phone_fact_pack(%L)::text$q$, tests.tid('a')), 'a_owner') like 'ERR:%', true, 'A3: nor any member');
+select is(pg_temp.w(format($q$select public.phone_fact_pack(%L)::text$q$, tests.tid('b')), 'a_owner'), 'ERR:42501', 'A2: an owner cannot read ANOTHER workspace''s pack (since 998660 the own Owner/Admin may read their own: 441)');
+select is(pg_temp.w(format($q$select public.phone_fact_pack(%L)::text$q$, tests.tid('a')), 'a_sales') like 'ERR:%', true, 'A3: nor a member who is not Owner or Admin');
 
 -- rows for two workspaces (the triggers that audit the owner's writes are skipped: this is test data)
 set local session_replication_role = replica;

@@ -33,6 +33,14 @@ class PostgrestAutoReplyRepository:
         """What a phone call may state about the business (hours, the owner's FAQs, the catalogue and the owner's lists), read for ONE workspace by the registered scheduler account (migration 20261231988600 and later)."""
         return self._rpc.object(token, "phone_fact_pack", {"p_tenant_id": str(tenant_id)})
 
+    def submit_location(self, token: str, enquiry_id: uuid.UUID, text: str, language: str, gloss_en: str | None) -> dict[str, Any]:
+        """The fixed location reply: the same automatic-reply submit, except that the content flags ignore the workspace's OWN saved address and link (the database reads them; migration 20261231998680)."""
+        return self._rpc.object(token, "scheduler_location_reply_submit", {"p_enquiry_id": str(enquiry_id), "p_text": text, "p_language": language, "p_gloss_en": gloss_en})
+
+    def shop_place(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        """The shop's name, town, street address, saved Google Maps link and the assistant's hours, for the fixed location reply (migration 20261231998680; the scheduler account, one workspace)."""
+        return self._rpc.object(token, "scheduler_shop_place", {"p_tenant_id": str(tenant_id)})
+
     def notes(self, token: str, tenant_id: uuid.UUID) -> str:
         """The owner's notes about the business (job EB), for the workspace this message belongs to; empty when there are none."""
         result = self._rpc.call(token, "scheduler_assistant_context", {"p_tenant_id": str(tenant_id)})

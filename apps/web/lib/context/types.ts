@@ -11,7 +11,9 @@ export const HANDOVER_REASONS = ["asked_for_a_person", "asked_about_money", "com
 export type HandoverReason = (typeof HANDOVER_REASONS)[number];
 
 export type Prompt = { key: string; label: string; hint: string };
-export type ContextState = { notes: string; version: number; updatedAt: string | null; updatedBy: { id: string; name: string } | null; prompts: Prompt[]; usedBy: string[] };
+/** Whether the whole notes reach a call (C1, 22 Dec 2026: `call_fit` on the GET/PUT/restore answers); null when the API could not tell (then no line is drawn). */
+export type CallFit = { fits: boolean; notesTokens: number; roomTokens: number };
+export type ContextState = { notes: string; version: number; updatedAt: string | null; updatedBy: { id: string; name: string } | null; prompts: Prompt[]; usedBy: string[]; callFit: CallFit | null };
 export type VersionItem = { version: number; updatedAt: string; updatedBy: string | null; size: number; change: string };
 export type Understood = { previewId: string; understood: { section: Section; text: string }[]; notesMarkdown: string; source: { kind: string; filename: string | null }; warnings: Warning[]; expiresAt: string };
 export type TestAnswer = { answer: string; language: string; used: { from: "notes" | "facts"; snippet: string }[]; wouldHandOver: boolean; reason: HandoverReason | null };
@@ -29,7 +31,10 @@ export function parseContext(json: unknown): ContextState | null {
   if (notes === null || typeof json.version !== "number" || !Number.isInteger(json.version) || json.version < 0) return null;
   const by = isRec(json.updated_by) && typeof json.updated_by.id === "string" ? { id: json.updated_by.id.slice(0, 64), name: String(json.updated_by.name ?? "").slice(0, 100) } : null;
   const prompts = Array.isArray(json.prompts) ? json.prompts.filter(isRec).slice(0, 20).map((p) => ({ key: String(p.key ?? "").slice(0, 40), label: String(p.label ?? "").slice(0, 100), hint: String(p.hint ?? "").slice(0, 300) })).filter((p) => p.key !== "" && p.label !== "") : [];
-  return { notes, version: json.version, updatedAt: typeof json.updated_at === "string" ? json.updated_at : null, updatedBy: by, prompts, usedBy: Array.isArray(json.used_by) ? json.used_by.filter((x): x is string => typeof x === "string").slice(0, 8) : [] };
+  const cf = json.call_fit;
+  const whole = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= 0;
+  const callFit: CallFit | null = isRec(cf) && typeof cf.fits === "boolean" && whole(cf.notes_tokens) && whole(cf.room_tokens) ? { fits: cf.fits, notesTokens: cf.notes_tokens, roomTokens: cf.room_tokens } : null;
+  return { callFit, notes, version: json.version, updatedAt: typeof json.updated_at === "string" ? json.updated_at : null, updatedBy: by, prompts, usedBy: Array.isArray(json.used_by) ? json.used_by.filter((x): x is string => typeof x === "string").slice(0, 8) : [] };
 }
 
 export function parseVersions(json: unknown): VersionItem[] | null {
