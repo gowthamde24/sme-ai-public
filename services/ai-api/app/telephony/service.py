@@ -140,6 +140,8 @@ def shape(row: dict[str, Any], now: datetime) -> dict[str, Any]:
         "callback_at": _parse(row.get("callback_at")),
         "qualification": row.get("qualification") if row.get("qualification") in ("qualified", "rejected", "unclear") else None,
         "status": call_words.status_of(row, live), "outcome_sentence": call_words.sentence_of(row, live), "outcome_code": call_words.code_of(row, live),
+        # labels only (audit 22 Dec, items 17 + 18): no count changes. `test_call` = a sandbox call; `quick_hangup` = answered and over in under 5 seconds
+        "test_call": bool(row.get("sandbox")), "quick_hangup": (not live) and call_words.quick_hangup(row),
     }
 
 

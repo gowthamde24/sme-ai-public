@@ -142478,6 +142478,17 @@
    "kn": "reviewed"
   }
  },
+ "oc.quick_hangup": {
+  "en": "Hung up at once",
+  "te": "వెంటనే కట్ చేశారు",
+  "hi": "तुरंत काट दिया",
+  "kn": "ತಕ್ಷಣ ಕಟ್ ಮಾಡಿದರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "oc.category_interested": {
   "en": "Interested; wants to know more",
   "te": "ఆసక్తి ఉంది; ఇంకా తెలుసుకోవాలనుకుంటున్నారు",

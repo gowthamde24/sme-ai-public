@@ -9,6 +9,8 @@ from typing import Any, Literal
 # "transferred" is kept only so an older screen's filter is still accepted: no call gets it, because nothing hands a call to a person today (take-over is off and writes nothing on the call's row)
 Status = Literal["completed", "cut_short", "asked_person", "transferred", "no_answer", "rejected", "spam", "live"]
 CUT_SHORT_S = 10   # an answered call this short, with no word from the caller and no result, did not "complete"
+QUICK_HANGUP_S = 5   # an answered call over in under this many seconds: "Hung up at once" (audit 22 Dec, item 18); nothing real can be said in it, whatever result the row carries
+QUICK_HANGUP_SENTENCE = "Hung up at once"
 
 CATEGORY_SENTENCE = {
     "interested": "Interested; wants to know more",
@@ -59,6 +61,13 @@ def cut_short(row: dict[str, Any]) -> bool:
             and isinstance(seconds, int) and not isinstance(seconds, bool) and seconds < CUT_SHORT_S)
 
 
+def quick_hangup(row: dict[str, Any]) -> bool:
+    """Answered and over in under five seconds (audit 22 Dec, item 18: 2-second calls read "Spoke", "Visit booked"). A label only: `status_of` is unchanged, so it still matches app.phone_call_status and every count."""
+    seconds = row.get("duration_s")
+    return (row.get("state") == "completed" and bool(row.get("answered_at")) and row.get("end_reason") != "handover"
+            and isinstance(seconds, int) and not isinstance(seconds, bool) and 0 <= seconds < QUICK_HANGUP_S)
+
+
 def _asked(row: dict[str, Any]) -> str:
     """The caller asked for a person: nobody was put through. `handled_at` = the team marked the call as dealt with."""
     return "asked_person_done" if row.get("handled_at") else "asked_person"
@@ -76,7 +85,7 @@ def _visit_unbooked(row: dict[str, Any]) -> bool:
 
 def code_of(row: dict[str, Any], live: bool) -> str:
     """The closed word the sentence is made from, so a screen can word it in the person's own language (26 Nov 2026): `live`, `refused_<reason>` (or `refused`), `state_<state>`, `asked_person`, `asked_person_done`,
-    `cut_short`, `visit_asked` (the caller wanted a visit and the call has none yet), `category_<category>`, `outcome_<outcome>` or `finished`. Always one of them, never empty; `outcome_sentence` stays as the English fallback and says exactly what the English of this code is."""
+    `quick_hangup`, `cut_short`, `visit_asked` (the caller wanted a visit and the call has none yet), `category_<category>`, `outcome_<outcome>` or `finished`. Always one of them, never empty; `outcome_sentence` stays as the English fallback and says exactly what the English of this code is."""
     state = str(row.get("state") or "")
     if live:
         return "live"
@@ -87,6 +96,8 @@ def code_of(row: dict[str, Any], live: bool) -> str:
         return f"state_{state}"
     if row.get("end_reason") == "handover":
         return _asked(row)
+    if quick_hangup(row):
+        return "quick_hangup"
     if cut_short(row):
         return "cut_short"
     if _visit_unbooked(row):
@@ -102,7 +113,7 @@ def code_of(row: dict[str, Any], live: bool) -> str:
 
 def all_codes() -> list[str]:
     """Every code `code_of` can give (the web words each one; a test keeps this list and the sentences equal)."""
-    return sorted(["live", "refused", "cut_short", *ASKED_SENTENCE, "finished", VISIT_ASKED_CODE, *(f"refused_{k}" for k in REFUSED_SENTENCE), *(f"state_{k}" for k in STATE_SENTENCE), *(f"category_{k}" for k in CATEGORY_SENTENCE), *(f"outcome_{k}" for k in OUTCOME_SENTENCE)])
+    return sorted(["live", "refused", "quick_hangup", "cut_short", *ASKED_SENTENCE, "finished", VISIT_ASKED_CODE, *(f"refused_{k}" for k in REFUSED_SENTENCE), *(f"state_{k}" for k in STATE_SENTENCE), *(f"category_{k}" for k in CATEGORY_SENTENCE), *(f"outcome_{k}" for k in OUTCOME_SENTENCE)])
 
 
 def sentence_of(row: dict[str, Any], live: bool) -> str:
@@ -115,6 +126,8 @@ def sentence_of(row: dict[str, Any], live: bool) -> str:
         return STATE_SENTENCE[state]
     if row.get("end_reason") == "handover":
         return ASKED_SENTENCE[_asked(row)]
+    if quick_hangup(row):
+        return QUICK_HANGUP_SENTENCE
     if cut_short(row):
         return "Ended early"
     if _visit_unbooked(row):
