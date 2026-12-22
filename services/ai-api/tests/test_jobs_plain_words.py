@@ -67,7 +67,12 @@ def test_a_named_person_a_one_off_list_and_nonsense_are_none_of_them(text: str) 
     (OWNER, {"within_minutes": 0, "from_minute": 600, "to_minute": 1080}), ("call new leads in 5 minutes from 10 to 6", {"within_minutes": 5, "from_minute": 600, "to_minute": 1080}), ("Call every new enquiry right away", {"within_minutes": 0}),
     ("call them between 11:30 am and 7 pm", {"from_minute": 690, "to_minute": 1140}), ("కొత్త ఎంక్వైరీకి ఉదయం 10 నుంచి సాయంత్రం 6 లోపు కాల్ చెయ్యి", {"from_minute": 600, "to_minute": 1080}), ("10 నిమిషాల్లో కాల్ చెయ్యి", {"within_minutes": 10}),
     ("सुबह 10 से शाम 6 के बीच कॉल करो", {"from_minute": 600, "to_minute": 1080}), ("१० मिनट में कॉल करो", {"within_minutes": 10}), ("ಬೆಳಿಗ್ಗೆ 10 ರಿಂದ ಸಂಜೆ 6 ರವರೆಗೆ", {"from_minute": 600, "to_minute": 1080}), ("ತಕ್ಷಣ ಕಾಲ್ ಮಾಡಿ", {"within_minutes": 0}),
-    ("Call every new enquiry", {}), ("I have 10 to 12 shops", {}), ("call after 500 minutes", {})])
+    ("Call every new enquiry", {}), ("I have 10 to 12 shops", {}), ("call after 500 minutes", {}),
+    # hours (22 Dec 2026: "within an hour" was lost); only the forms that mean WITHIN, never a clock hour, and never more than a rule can wait (120 minutes)
+    ("call every new enquiry within an hour", {"within_minutes": 60}), ("call them in 2 hours", {"within_minutes": 120}), ("within half an hour please", {"within_minutes": 30}), ("in one hour", {"within_minutes": 60}),
+    ("కొత్త ఎంక్వైరీకి ఒక గంటలో కాల్ చేయండి", {"within_minutes": 60}), ("రెండు గంటల్లో కాల్ చేయండి", {"within_minutes": 120}), ("అర గంటలో", {"within_minutes": 30}),
+    ("हर नई enquiry को एक घंटे में कॉल करें", {"within_minutes": 60}), ("दो घंटे के अंदर", {"within_minutes": 120}), ("ಒಂದು ಗಂಟೆಯೊಳಗೆ ಕಾಲ್ ಮಾಡಿ", {"within_minutes": 60}), ("ಎರಡು ಗಂಟೆಯೊಳಗೆ", {"within_minutes": 120}),
+    ("between 10 and 6, within an hour", {"within_minutes": 60, "from_minute": 600, "to_minute": 1080}), ("call within 3 hours", {}), ("ఉదయం 10 గంటల నుంచి సాయంత్రం 6 గంటల వరకు", {"from_minute": 600, "to_minute": 1080})])
 def test_the_times_are_kept_only_when_they_were_said(text: str, times: dict[str, int]) -> None:
     assert times_of(text) == times
 

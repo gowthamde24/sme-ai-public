@@ -43,6 +43,26 @@ BASIS = {"speed_to_lead": "enquired_calls", "followups": "consented_messages", "
 # the title of a kind when the business type has no job template of it (English: a template's own title is used whenever there is one)
 TITLES = {"speed_to_lead": "Call every new enquiry right away", "answer_calls": "Answer calls", "followups": "Follow up with customers", "store_visits": "Book and remind visits", "offers": "Send an offer to customers who said yes",
           "researcher": "Find new customers"}
+# "call each new enquiry within ..." when the sentence asked for a time (22 Dec 2026: "within an hour" came back titled "right away"); 0 keeps the template's own title
+_SOON = {"en": "Call every new enquiry within {w}", "te": "కొత్త ఎంక్వైరీకి {w} కాల్ చేయండి", "hi": "हर नई इन्क्वायरी को {w} कॉल करें", "kn": "ಪ್ರತಿ ಹೊಸ ಎಂಕ್ವೈರಿಗೆ {w} ಕಾಲ್ ಮಾಡಿ"}
+_SOON_WORDS = {
+    "en": {30: "half an hour", 60: "an hour", 120: "2 hours", 1: "a minute"},
+    "te": {30: "అర గంటలో", 60: "ఒక గంటలో", 120: "రెండు గంటల్లో", 1: "ఒక నిమిషంలో"},
+    "hi": {30: "आधे घंटे में", 60: "एक घंटे में", 120: "दो घंटे में", 1: "एक मिनट में"},
+    "kn": {30: "ಅರ್ಧ ಗಂಟೆಯೊಳಗೆ", 60: "ಒಂದು ಗಂಟೆಯೊಳಗೆ", 120: "ಎರಡು ಗಂಟೆಯೊಳಗೆ", 1: "ಒಂದು ನಿಮಿಷದೊಳಗೆ"},
+}
+_SOON_MINUTES = {"en": "{n} minutes", "te": "{n} నిమిషాల్లో", "hi": "{n} मिनट में", "kn": "{n} ನಿಮಿಷದೊಳಗೆ"}
+
+
+def soon_title(minutes: int, language: str) -> str | None:
+    """The speed-to-lead title with the time the Owner asked for, in the plan's language (English for one we have no words in). None for 0 (right away) or a time a rule cannot hold."""
+    if not 0 < minutes <= 120:
+        return None
+    lang = language if language in _SOON else "en"
+    w = _SOON_WORDS[lang].get(minutes) or _SOON_MINUTES[lang].format(n=minutes)
+    return _SOON[lang].format(w=w)
+
+
 # what the job asks, for a key the web has no plan word for (the words of the job page: apps/web/i18n jobs.finds.*)
 FINDS: dict[str, dict[str, str]] = {
     "need": {"en": "What they need", "te": "వాళ్ళకు ఏం కావాలి", "hi": "उन्हें क्या चाहिए", "kn": "ಅವರಿಗೆ ಏನು ಬೇಕು"},
@@ -310,6 +330,11 @@ def waits_for_ok(env: catalogue.Env, kind: str) -> bool:
     return job is None or job["result"]["code"] in ("not_set_up", "not_readable")
 
 
+def _soon(card: Card) -> str | None:
+    minutes = (card.said or {}).get("within_minutes")
+    return soon_title(minutes, card.language) if card.kind == "speed_to_lead" and isinstance(minutes, int) else None
+
+
 def build(env: catalogue.Env, jobs: Any, card: Card, *, item: str | None) -> dict[str, Any]:
     """The Plan of the contract, worked out now."""
     kind = card.kind
@@ -317,7 +342,7 @@ def build(env: catalogue.Env, jobs: Any, card: Card, *, item: str | None) -> dic
     out: dict[str, Any] = {
         "plan_id": str(card.id), "expires_in_minutes": 30,
         "kind": kind,   # which team member the card is for (21 Dec 2026; null for an unclear sentence)
-        "title": (packdata.text_in(card.template.title, card.language) if card.template is not None else TITLES[kind])[:160],
+        "title": (_soon(card) or (packdata.text_in(card.template.title, card.language) if card.template is not None else TITLES[kind]))[:160],
         "who": who,
         "says": says_of(env, card, item),
         "when": when_of(env, card, waits_for_ok(env, kind)),
