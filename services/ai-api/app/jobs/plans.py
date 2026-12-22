@@ -44,7 +44,7 @@ BASIS = {"speed_to_lead": "enquired_calls", "followups": "consented_messages", "
 TITLES = {"speed_to_lead": "Call every new enquiry right away", "answer_calls": "Answer calls", "followups": "Follow up with customers", "store_visits": "Book and remind visits", "offers": "Send an offer to customers who said yes",
           "researcher": "Find new customers"}
 # "call each new enquiry within ..." when the sentence asked for a time (22 Dec 2026: "within an hour" came back titled "right away"); 0 keeps the template's own title
-_SOON = {"en": "Call every new enquiry within {w}", "te": "కొత్త ఎంక్వైరీకి {w} కాల్ చేయండి", "hi": "हर नई इन्क्वायरी को {w} कॉल करें", "kn": "ಪ್ರತಿ ಹೊಸ ಎಂಕ್ವೈರಿಗೆ {w} ಕಾಲ್ ಮಾಡಿ"}
+_SOON = {"en": "Call every new enquiry within {w}", "te": "ప్రతి కొత్త ఎంక్వైరీకి {w} కాల్ చేయండి", "hi": "हर नई इन्क्वायरी को {w} कॉल करें", "kn": "ಪ್ರತಿ ಹೊಸ ಎನ್‌ಕ್ವೈರಿಗೆ {w} ಕಾಲ್ ಮಾಡಿ"}
 _SOON_WORDS = {
     "en": {30: "half an hour", 60: "an hour", 120: "2 hours", 1: "a minute"},
     "te": {30: "అర గంటలో", 60: "ఒక గంటలో", 120: "రెండు గంటల్లో", 1: "ఒక నిమిషంలో"},

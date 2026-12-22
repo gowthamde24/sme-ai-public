@@ -49,7 +49,7 @@ def test_the_owners_sentence_becomes_a_filled_in_rule_that_the_rule_page_can_sav
 @pytest.mark.parametrize(("text", "language", "title", "minutes"), [
     ("Call every new enquiry within an hour, between 10 and 6", "en", "Call every new enquiry within an hour", 60),
     ("call new leads in 15 minutes", "en", "Call every new enquiry within 15 minutes", 15),
-    ("కొత్త ఎంక్వైరీకి రెండు గంటల్లో కాల్ చేయండి", "te", "కొత్త ఎంక్వైరీకి రెండు గంటల్లో కాల్ చేయండి", 120),
+    ("కొత్త ఎంక్వైరీకి రెండు గంటల్లో కాల్ చేయండి", "te", "ప్రతి కొత్త ఎంక్వైరీకి రెండు గంటల్లో కాల్ చేయండి", 120),
     (OWNER, "en", "Call every new enquiry right away", 0)])
 def test_the_title_keeps_the_time_the_owner_asked_for(monkeypatch: pytest.MonkeyPatch, text: str, language: str, title: str, minutes: int) -> None:
     """22 Dec 2026: "within an hour" came back titled "right away" (the template's own title); the rule waited 0 minutes."""
@@ -63,7 +63,7 @@ def test_the_title_keeps_the_time_the_owner_asked_for(monkeypatch: pytest.Monkey
 def test_a_time_a_rule_cannot_hold_keeps_the_templates_title() -> None:
     assert plans.soon_title(0, "en") is None and plans.soon_title(180, "en") is None
     assert plans.soon_title(60, "mr") == "Call every new enquiry within an hour", "a language without these words falls back to English"
-    assert plans.soon_title(30, "hi") == "हर नई इन्क्वायरी को आधे घंटे में कॉल करें" and plans.soon_title(45, "kn") == "ಪ್ರತಿ ಹೊಸ ಎಂಕ್ವೈರಿಗೆ 45 ನಿಮಿಷದೊಳಗೆ ಕಾಲ್ ಮಾಡಿ"
+    assert plans.soon_title(30, "hi") == "हर नई इन्क्वायरी को आधे घंटे में कॉल करें" and plans.soon_title(45, "kn") == "ಪ್ರತಿ ಹೊಸ ಎನ್‌ಕ್ವೈರಿಗೆ 45 ನಿಮಿಷದೊಳಗೆ ಕಾಲ್ ಮಾಡಿ"
 
 
 def test_with_no_connected_source_the_card_says_so_and_start_is_refused() -> None:
