@@ -19,6 +19,8 @@ from dataclasses import dataclass
 
 EMAIL = "email"
 PHONE = "phone"
+WA_USER = "wa_user"   # Meta's business-scoped id of a WhatsApp customer whose number Meta does not show; stored in the PHONE slot of a contact that has no number (its input is "wa_user:...", so it never equals a phone's key)
+_BSUID = re.compile(r"[A-Z]{2}\.(?:ENT\.)?[A-Za-z0-9]{1,128}")
 MIN_KEY_BYTES = 16  # a key shorter than this is refused at start-up (a typo, not a secret)
 _NON_DIGIT = re.compile(r"\D")
 
@@ -92,6 +94,8 @@ class KeyRing:
             if kind == EMAIL
             else normalise_phone(raw)
             if kind == PHONE
+            else (raw if raw is not None and _BSUID.fullmatch(raw) else None)
+            if kind == WA_USER
             else None
         )
         return None if norm is None else self._digest(version, kind, norm)

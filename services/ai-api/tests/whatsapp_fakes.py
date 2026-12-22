@@ -44,6 +44,12 @@ class FakeWhatsAppRepo:
             return self.inbound_outcomes.pop(0)
         return {"outcome": "stored", "optout": args["p_optout"], "new_contact": True}
 
+    def ingest_inbound_user(self, token: str, args: dict[str, Any]) -> dict[str, Any]:
+        self._note("ingest_inbound_user", token, args)
+        if self.inbound_outcomes:
+            return self.inbound_outcomes.pop(0)
+        return {"outcome": "stored", "optout": args["p_optout"], "new_contact": True, "no_number": True}
+
     def ingest_status(self, token: str, args: dict[str, Any]) -> dict[str, Any]:
         self._note("ingest_status", token, args)
         return dict(self.status_outcome)
