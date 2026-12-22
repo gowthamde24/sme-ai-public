@@ -3,6 +3,7 @@ import Link from "next/link";
 import { EmailAddress } from "@/components/v2/site/EmailAddress";
 import { emailWords } from "@/components/v2/site/email-words";
 import { LegalLinks } from "@/components/v2/legal/LegalLinks";
+import { LegalLink } from "@/components/v2/legal/LegalLink";
 import { container } from "@/components/v2/site/ui";
 import { HomeFooter } from "@/components/v2/site/home2/HomeFooter";
 import { SupportedBy } from "@/components/v2/site/SupportedBy";
@@ -49,7 +50,7 @@ export function SiteFooter({ t, lang, target = { kind: "home" }, early }: { t: S
           </ul>
         </nav>
         <div>
-          <LegalLinks lang={lang} direction="column" contact={false} />
+          <LegalLinks lang={lang} Anchor={LegalLink} direction="column" contact={false} />
         </div>
       </div>
       <div className={`${container} flex flex-wrap items-center gap-x-6 gap-y-1 border-t border-line py-4 text-sm text-muted`}>

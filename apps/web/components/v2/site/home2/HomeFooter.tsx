@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { LegalLinks } from "@/components/v2/legal/LegalLinks";
+import { LegalLink } from "@/components/v2/legal/LegalLink";
 import { SupportedBy } from "@/components/v2/site/SupportedBy";
 import { BRAND_NAME } from "@/design/brand";
 import type { SiteT } from "@/i18n/site";
@@ -46,7 +47,7 @@ export function HomeFooter({ t, lang }: { t: SiteT; lang: SiteLang; early?: { hr
               ))}
               <a className={link} href={loginHref()}>{t("h2.nav.login")}</a>
             </nav>
-            <LegalLinks lang={lang} direction="row" contact={false} linkClass={link} />
+            <LegalLinks lang={lang} Anchor={LegalLink} direction="row" contact={false} linkClass={link} />
           </div>
         </div>
         <div className="h3-foot-wide flex flex-wrap items-center gap-x-3 min-[560px]:flex-col min-[560px]:items-start min-[560px]:gap-x-0">
