@@ -11710,8 +11710,8 @@
   "ta": "ஒவ்வொரு call-க்கும் பதில். ஒவ்வொரு புதிய enquiry-க்கும் call-back.",
   "status": {
    "te": "draft",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   }
  },
