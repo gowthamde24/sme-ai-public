@@ -31489,6 +31489,50 @@
   },
   "humanOnly": true
  },
+ "notify.code.person_requested": {
+  "en": "A caller wants to talk to you",
+  "te": "ఒక కాలర్ మీతో మాట్లాడాలనుకుంటున్నారు",
+  "hi": "एक कॉलर आपसे बात करना चाहते हैं",
+  "kn": "ಒಬ್ಬ ಕಾಲರ್ ನಿಮ್ಮ ಜೊತೆ ಮಾತಾಡಬೇಕು ಅಂತಿದ್ದಾರೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "notify.code.follow_up_owed": {
+  "en": "A caller is waiting for a call back",
+  "te": "ఒక కాలర్ మీ కాల్ బ్యాక్ కోసం ఎదురు చూస్తున్నారు",
+  "hi": "एक कॉलर आपके कॉल बैक का इंतज़ार कर रहे हैं",
+  "kn": "ಒಬ್ಬ ಕಾಲರ್ ನಿಮ್ಮ ಕಾಲ್ ಬ್ಯಾಕ್‌ಗಾಗಿ ಕಾಯುತ್ತಿದ್ದಾರೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "notify.code.visit_requested": {
+  "en": "A caller asked for a visit",
+  "te": "ఒక కాలర్ విజిట్ కావాలని అడిగారు",
+  "hi": "एक कॉलर ने विज़िट के लिए पूछा है",
+  "kn": "ಒಬ್ಬ ಕಾಲರ್ ವಿಸಿಟ್ ಬೇಕು ಅಂತ ಕೇಳಿದ್ದಾರೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "notify.code.needs_look": {
+  "en": "Something on Today needs a look",
+  "te": "ఈరోజు స్క్రీన్‌లో ఒకటి మీరు చూడాల్సి ఉంది",
+  "hi": "आज वाले पेज पर कुछ आपको देखना है",
+  "kn": "ಇಂದು ಪೇಜ್‌ನಲ್ಲಿ ಒಂದನ್ನು ನೀವು ನೋಡಬೇಕಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "notify.browser.title": {
   "en": "Browser notifications",
   "te": "బ్రౌజర్ నోటిఫికేషన్లు",

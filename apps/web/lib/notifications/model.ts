@@ -9,7 +9,8 @@ export const NOTICE_KINDS = ["needs_you", "visit", "blocked"] as const;
 export type NoticeKind = (typeof NOTICE_KINDS)[number];
 
 /** `code` is a closed word the bell has a sentence for; `who` is the customer's name when there is one (it is shown in the panel, never in a browser notification). */
-export const NOTICE_CODES = ["quote_approval", "followup_due", "order_money_held", "outbox_approval", "call_approval", "visit_proposed", "visit_here", "message_blocked"] as const;
+/** The caller call-backs of Today (`person_requested`, `follow_up_owed`, `visit_requested`) have their own sentence; `needs_look` is the plain one for any other kind Today shows, so the bell never says "nothing" while Today has items (app audit 22 Dec, item 5). */
+export const NOTICE_CODES = ["quote_approval", "followup_due", "order_money_held", "outbox_approval", "call_approval", "visit_proposed", "visit_here", "message_blocked", "person_requested", "follow_up_owed", "visit_requested", "needs_look"] as const;
 export type NoticeCode = (typeof NOTICE_CODES)[number];
 export const isNoticeCode = (code: string): code is NoticeCode => (NOTICE_CODES as readonly string[]).includes(code);
 
@@ -36,6 +37,10 @@ const KIND_OF: Record<NoticeCode, NoticeKind> = {
   visit_proposed: "needs_you",
   visit_here: "visit",
   message_blocked: "blocked",
+  person_requested: "needs_you",
+  follow_up_owed: "needs_you",
+  visit_requested: "needs_you",
+  needs_look: "needs_you",
 };
 export const kindOf = (code: NoticeCode): NoticeKind => KIND_OF[code];
 
