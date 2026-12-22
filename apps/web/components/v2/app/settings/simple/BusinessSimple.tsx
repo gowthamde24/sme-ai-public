@@ -4,6 +4,7 @@ import { useActionState, useId, useState, type ReactNode } from "react";
 
 import { TypeCombobox } from "@/components/v2/auth/TypeCombobox";
 import { CALL_LANG_NAMES, type CallLang } from "@/lib/assistant/types";
+import type { Examples } from "@/lib/examples/types";
 
 import { JobChip } from "../../ds/JobChip";
 import { errorLine, okLine, primary } from "../../visits/styles";
@@ -22,7 +23,7 @@ const same = (a: readonly string[], b: readonly string[]) => a.length === b.leng
  * `variant="card"` is the card of the Settings page (name and city, the address for the Owner, the languages kept as they are; `children` are the rows under "More choices"), `variant="page"` is the Business tab (name, city, languages; kind and phone for the Owner).
  * Someone who may not change it reads the same sentences, without choices.
  */
-export function BusinessSimple({ variant, words, action, name, town, languages, choices, canEdit, owner = null, address = null, canEditAddress = false, plain = false, children }: { variant: "card" | "page"; words: Readonly<Record<string, string>>; action: (prev: State, formData: FormData) => Promise<State>; name: string; town: string; languages: readonly string[]; choices: readonly CallLang[]; canEdit: boolean; owner?: OwnerFields | null; address?: Address | null; canEditAddress?: boolean; /** SETTINGS_OPEN: plain labelled fields instead of sentences. */ plain?: boolean; children?: ReactNode }) {
+export function BusinessSimple({ variant, words, action, name, town, languages, choices, canEdit, owner = null, address = null, canEditAddress = false, plain = false, examples = {}, children }: { variant: "card" | "page"; words: Readonly<Record<string, string>>; action: (prev: State, formData: FormData) => Promise<State>; name: string; town: string; languages: readonly string[]; choices: readonly CallLang[]; canEdit: boolean; owner?: OwnerFields | null; address?: Address | null; canEditAddress?: boolean; /** SETTINGS_OPEN: plain labelled fields instead of sentences. */ plain?: boolean; /** the greyed examples of this business type (shop_name, town, address), resolved by the page; placeholders only, never sent */ examples?: Examples; children?: ReactNode }) {
   const t = makeT(words);
   const uid = useId();
   const page = variant === "page";
@@ -50,14 +51,14 @@ export function BusinessSimple({ variant, words, action, name, town, languages, 
     <Sentence
       line="name"
       template={t("jobs.set.biz.line.name")}
-      parts={{ name: (aria) => (edit ? <PillText aria={aria} name="name" value={v.name} onChange={(x) => set({ name: x })} placeholder={t("jobs.set.biz.ph.name")} maxLength={120} required autoComplete="organization" disabled={pending} /> : <Val>{name}</Val>) }}
+      parts={{ name: (aria) => (edit ? <PillText aria={aria} name="name" value={v.name} onChange={(x) => set({ name: x })} placeholder={examples.shop_name ?? t("jobs.set.biz.ph.name")} maxLength={120} required autoComplete="organization" disabled={pending} /> : <Val>{name}</Val>) }}
     />
   );
   const cityLine = (edit: boolean) => (
     <Sentence
       line="city"
       template={t("jobs.set.biz.line.city")}
-      parts={{ city: (aria) => (edit ? <PillText aria={aria} name="town" value={v.town} onChange={(x) => set({ town: x })} placeholder={t("jobs.set.biz.ph.city")} minLength={2} maxLength={80} autoComplete="address-level2" disabled={pending} /> : town ? <Val>{town}</Val> : <span className="text-muted">{t("jobs.set.na")}</span>) }}
+      parts={{ city: (aria) => (edit ? <PillText aria={aria} name="town" value={v.town} onChange={(x) => set({ town: x })} placeholder={examples.town ?? t("jobs.set.biz.ph.city")} minLength={2} maxLength={80} autoComplete="address-level2" disabled={pending} /> : town ? <Val>{town}</Val> : <span className="text-muted">{t("jobs.set.na")}</span>) }}
     />
   );
   const addressLine = (edit: boolean) =>
@@ -66,7 +67,7 @@ export function BusinessSimple({ variant, words, action, name, town, languages, 
         line="address"
         template={t("jobs.set.biz.line.addr")}
         parts={{
-          line: (aria) => <PillText aria={aria} name="address_line" value={v.line} onChange={(x) => set({ line: x })} placeholder={t("jobs.set.biz.ph.line")} minLength={3} maxLength={160} autoComplete="address-line1" disabled={pending} />,
+          line: (aria) => <PillText aria={aria} name="address_line" value={v.line} onChange={(x) => set({ line: x })} placeholder={examples.address ?? t("jobs.set.biz.ph.line")} minLength={3} maxLength={160} autoComplete="address-line1" disabled={pending} />,
           area: (aria) => <PillText aria={`${aria} (2)`} name="area" value={v.area} onChange={(x) => set({ area: x })} placeholder={t("jobs.set.biz.ph.area")} minLength={2} maxLength={80} disabled={pending} />,
           pin: (aria) => <PillText aria={`${aria} (3)`} name="pincode" value={v.pin} onChange={(x) => set({ pin: x })} placeholder={t("jobs.set.biz.ph.pin")} inputMode="numeric" pattern="[1-9][0-9]{5}" maxLength={6} autoComplete="postal-code" disabled={pending} />,
         }}
@@ -93,11 +94,11 @@ export function BusinessSimple({ variant, words, action, name, town, languages, 
     const both = !page && canEditAddress;
     return (
       <form action={run} onChange={() => setTouched(true)} className="mb-6 flex flex-col gap-5" data-part="business-simple" data-plain="">
-        <TextField label={t("settings.biz.name")} hint={t("jobs.set.biz.help")} name="name" value={v.name} onChange={(x) => set({ name: x })} maxLength={120} required autoComplete="organization" disabled={pending} />
-        <TextField label={t("settings.biz.town")} name="town" value={v.town} onChange={(x) => set({ town: x })} minLength={2} maxLength={80} autoComplete="address-level2" disabled={pending} />
+        <TextField label={t("settings.biz.name")} hint={t("jobs.set.biz.help")} name="name" value={v.name} onChange={(x) => set({ name: x })} placeholder={examples.shop_name} maxLength={120} required autoComplete="organization" disabled={pending} />
+        <TextField label={t("settings.biz.town")} name="town" value={v.town} onChange={(x) => set({ town: x })} placeholder={examples.town} minLength={2} maxLength={80} autoComplete="address-level2" disabled={pending} />
         {both ? (
           <>
-            <TextField label={t("set.f.line")} name="address_line" value={v.line} onChange={(x) => set({ line: x })} minLength={3} maxLength={160} autoComplete="address-line1" disabled={pending} />
+            <TextField label={t("set.f.line")} name="address_line" value={v.line} onChange={(x) => set({ line: x })} placeholder={examples.address} minLength={3} maxLength={160} autoComplete="address-line1" disabled={pending} />
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
               <TextField label={t("set.f.area")} name="area" value={v.area} onChange={(x) => set({ area: x })} minLength={2} maxLength={80} disabled={pending} />
               <TextField label={t("set.f.pin")} name="pincode" value={v.pin} onChange={(x) => set({ pin: x })} inputMode="numeric" pattern="[1-9][0-9]{5}" maxLength={6} autoComplete="postal-code" disabled={pending} />

@@ -5,6 +5,7 @@ import { useActionState, useState, type ReactNode } from "react";
 import { btnMain, btnQuiet, fieldInput, fieldLabel } from "../ui";
 import { card, sectionTitle } from "../v6/ui";
 import { makeT, type Words } from "../words";
+import { EXAMPLE_PH, type Examples } from "@/lib/examples/types";
 
 type State = { ok: true } | { ok: false; error: string } | undefined;
 
@@ -12,7 +13,7 @@ type State = { ok: true } | { ok: false; error: string } | undefined;
  * The Business card of Settings (design system v6): the name and the city or area with ONE Edit; Edit opens the two fields in place with one "Publish" (the same save as Settings > Business: `saveBusinessAction`), which keeps the languages as they are. The other rows (timings, GST,
  * logo) arrive as `children`, each with its own Edit to the screen that already does it. `save` is the server action bound to the workspace; a refusal shows the closed sentence of Settings > Business.
  */
-export function BusinessCardV6({ words, name, city, address = null, canEdit, canEditAddress = false, languages, save, children }: { words: Words; name: string; city: string | null; /** The shop's street address; the Owner edits it (canEditAddress), everyone reads it. */ address?: { line: string | null; area: string | null; pincode: string | null } | null; canEditAddress?: boolean; languages: readonly string[]; canEdit: boolean; save: (prev: State, formData: FormData) => Promise<State>; children?: ReactNode }) {
+export function BusinessCardV6({ words, name, city, address = null, canEdit, canEditAddress = false, languages, save, examples = {}, children }: { words: Words; name: string; city: string | null; /** The shop's street address; the Owner edits it (canEditAddress), everyone reads it. */ address?: { line: string | null; area: string | null; pincode: string | null } | null; canEditAddress?: boolean; languages: readonly string[]; canEdit: boolean; save: (prev: State, formData: FormData) => Promise<State>; /** the greyed examples of this business type (shop_name, town, address), resolved by the page; placeholders only, never sent */ examples?: Examples; children?: ReactNode }) {
   const t = makeT(words);
   const [open, setOpen] = useState(false);
   const [state, run, pending] = useActionState(async (prev: State, formData: FormData) => {
@@ -39,13 +40,13 @@ export function BusinessCardV6({ words, name, city, address = null, canEdit, can
             <label htmlFor="sv6-name" className={fieldLabel}>
               {t("settings.biz.name")}
             </label>
-            <input id="sv6-name" name="name" required maxLength={120} defaultValue={name} autoComplete="organization" disabled={pending} className={fieldInput} />
+            <input id="sv6-name" name="name" required maxLength={120} defaultValue={name} placeholder={examples.shop_name} autoComplete="organization" disabled={pending} className={`${fieldInput} ${EXAMPLE_PH}`} />
           </div>
           <div>
             <label htmlFor="sv6-town" className={fieldLabel}>
               {t("settings.biz.town")}
             </label>
-            <input id="sv6-town" name="town" minLength={2} maxLength={80} defaultValue={city ?? ""} autoComplete="address-level2" disabled={pending} className={fieldInput} />
+            <input id="sv6-town" name="town" minLength={2} maxLength={80} defaultValue={city ?? ""} placeholder={examples.town} autoComplete="address-level2" disabled={pending} className={`${fieldInput} ${EXAMPLE_PH}`} />
           </div>
           {canEditAddress ? (
             <>
@@ -53,7 +54,7 @@ export function BusinessCardV6({ words, name, city, address = null, canEdit, can
                 <label htmlFor="sv6-address" className={fieldLabel}>
                   {t("sv6.biz.address_line")}
                 </label>
-                <input id="sv6-address" name="address_line" minLength={3} maxLength={160} defaultValue={address?.line ?? ""} autoComplete="address-line1" disabled={pending} className={fieldInput} />
+                <input id="sv6-address" name="address_line" minLength={3} maxLength={160} defaultValue={address?.line ?? ""} placeholder={examples.address} autoComplete="address-line1" disabled={pending} className={`${fieldInput} ${EXAMPLE_PH}`} />
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>

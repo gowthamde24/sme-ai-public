@@ -15,8 +15,8 @@ Your business name, town and languages. Your assistant uses these when it talks.
 {label="About my business"}
 ## About my business
 Tell your assistant about your business, the way you would brief a new employee. If something is not here or in your records, it does not make it up. Your assistant reads this when it answers customers on calls and chats. Your notes
-<textarea label="Your notes" placeholder="What you sell, prices, delivery, timings, what to always say, what never to promise…" maxlength=20000>
-Saved 0 of 20,000 Not sure what to write? Tap a heading to add it:
+<textarea label="Your notes" placeholder="Example: We sell gift items and home items. You can come to the shop or order on the phone." maxlength=20000>
+Example: We sell gift items and home items. You can come to the shop or order on the phone. Saved 0 of 20,000 Not sure what to write? Tap a heading to add it:
 [button type=button: Prices]
 [button type=button: Delivery]
 [button type=button: Timings]
