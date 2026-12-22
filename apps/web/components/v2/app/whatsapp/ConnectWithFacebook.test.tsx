@@ -5,6 +5,7 @@ import { wordsFor } from "@/i18n/app-words";
 import type { FbLoginResponse, FbSdk } from "@/lib/whatsapp/embedded-signup";
 
 import { ConnectWithFacebook } from "./ConnectWithFacebook";
+import { needsFullLoad } from "./ConnectWithFacebook";
 
 afterEach(cleanup);
 const WORDS = wordsFor("en", ["wa.", "apierr."]);
@@ -27,7 +28,8 @@ const view = (f: ReturnType<typeof fake>, c = connect(), onConnected = vi.fn()) 
   return { c, onConnected };
 };
 const press = async () => {
-  fireEvent.click(screen.getByRole("button", { name: "Connect with Facebook" }));
+  await waitFor(() => expect(screen.getByRole("button", { name: "Connect with Facebook" })).toBeEnabled()); // the button is on once the page has checked how it was loaded
+    fireEvent.click(screen.getByRole("button", { name: "Connect with Facebook" }));
   await waitFor(() => expect(screen.getByRole("button", { name: "Opening Meta…" })).toBeDisabled());
 };
 
@@ -36,6 +38,7 @@ describe("Connect with Facebook", () => {
     const f = fake();
     const { c, onConnected } = view(f);
     expect(f.sdk).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Connect with Facebook" })).toBeEnabled()); // the button is on once the page has checked how it was loaded
     fireEvent.click(screen.getByRole("button", { name: "Connect with Facebook" }));
     await waitFor(() => expect(f.login).toHaveBeenCalled());
     expect(f.sdk).toHaveBeenCalledWith("APP1", "v25.0");
@@ -74,6 +77,7 @@ describe("Connect with Facebook", () => {
     await post({ type: "WA_EMBEDDED_SIGNUP", event: "CANCEL", data: { current_step: "PHONE" } });
     expect(await screen.findByText(/You closed Meta's window, so nothing was connected/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Connect with Facebook" })).toBeEnabled();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Connect with Facebook" })).toBeEnabled()); // the button is on once the page has checked how it was loaded
     fireEvent.click(screen.getByRole("button", { name: "Connect with Facebook" }));
     await waitFor(() => expect(f.login).toHaveBeenCalledTimes(2));
     f.answer({ authResponse: null, status: "unknown" });
@@ -96,6 +100,7 @@ describe("Connect with Facebook", () => {
   it("when the SDK cannot be loaded (blocked) it says so and nothing is sent", async () => {
     const c = connect();
     render(<ConnectWithFacebook words={WORDS} config={CONFIG} connect={c} sdk={async () => Promise.reject(new Error("sdk_blocked"))} />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Connect with Facebook" })).toBeEnabled()); // the button is on once the page has checked how it was loaded
     fireEvent.click(screen.getByRole("button", { name: "Connect with Facebook" }));
     expect(await screen.findByText("It did not work. Nothing was connected.")).toBeInTheDocument();
     expect(c).not.toHaveBeenCalled();
@@ -137,6 +142,7 @@ describe("Connect with Facebook", () => {
     await new Promise((r) => setTimeout(r, 20));
     expect(isThere()).toBe(false);
     expect(window.FB).toBeUndefined();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Connect with Facebook" })).toBeEnabled()); // the button is on once the page has checked how it was loaded
     fireEvent.click(screen.getByRole("button", { name: "Connect with Facebook" }));
     await waitFor(() => expect(isThere()).toBe(true));
     document.head.querySelectorAll("script").forEach((el) => el.remove());
@@ -153,6 +159,7 @@ describe("Connect with Facebook, Embedded Signup version 5 (20 Oct 2026)", () =>
   it("passes the API's launch extras to Meta as they are, and sends the account by messaging_account_ids (no waba_id, no number) with is_on_biz_app", async () => {
     const f = fake();
     const c = render5(f);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Connect with Facebook" })).toBeEnabled()); // the button is on once the page has checked how it was loaded
     fireEvent.click(screen.getByRole("button", { name: "Connect with Facebook" }));
     await waitFor(() => expect(f.login).toHaveBeenCalled());
     expect(f.login.mock.calls[0][1]).toMatchObject({ config_id: "CFG1", response_type: "code", override_default_response_type: true, extras: { setup: {}, version: "v5" } });
@@ -165,6 +172,7 @@ describe("Connect with Facebook, Embedded Signup version 5 (20 Oct 2026)", () =>
   it("a number that stays on the WhatsApp Business app (FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING, is_on_biz_app true) says so to the API", async () => {
     const f = fake();
     const c = render5(f);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Connect with Facebook" })).toBeEnabled()); // the button is on once the page has checked how it was loaded
     fireEvent.click(screen.getByRole("button", { name: "Connect with Facebook" }));
     await waitFor(() => expect(f.login).toHaveBeenCalled());
     await post({ type: "WA_EMBEDDED_SIGNUP", event: "FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING", data: { messaging_account_ids: ["111222333"], phone_number_id: "987654321", is_on_biz_app: true } });
@@ -174,10 +182,31 @@ describe("Connect with Facebook, Embedded Signup version 5 (20 Oct 2026)", () =>
   it("the older v4 payload still works against a v5 page (waba_id and the number)", async () => {
     const f = fake();
     const c = render5(f);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Connect with Facebook" })).toBeEnabled()); // the button is on once the page has checked how it was loaded
     fireEvent.click(screen.getByRole("button", { name: "Connect with Facebook" }));
     await waitFor(() => expect(f.login).toHaveBeenCalled());
     f.answer({ authResponse: { code: "AQBcodecodecode1234" } });
     await post(finish);
     await waitFor(() => expect(c).toHaveBeenCalledWith({ code: "AQBcodecodecode1234", wabaId: "123456789", phoneNumberId: "987654321" }));
+  });
+});
+
+describe("a page reached by an in-app move is loaded once for real, so Meta's popup can answer back (22 Dec 2026)", () => {
+  const store = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) }; };
+  const T = "22222222-2222-4222-8222-222222222222";
+  const page = `/app/tenants/${T}/lead-sources/whatsapp`;
+  it("loaded directly on the page: no reload", () => {
+    expect(needsFullLoad(page, `https://app.stack19.com${page}?x=1`, store())).toBe(false);
+  });
+  it("loaded on another page (Today) and moved here in the app: reload once; a second time in this tab: never (no loop)", () => {
+    const s = store();
+    expect(needsFullLoad(page, `https://app.stack19.com/app/tenants/${T}`, s)).toBe(true);
+    expect(needsFullLoad(page, `https://app.stack19.com/app/tenants/${T}`, s)).toBe(false);
+  });
+  it("loaded on the other connect page: no reload (it already has the popup-friendly policy); not a connect page or no load entry or no storage: no reload", () => {
+    expect(needsFullLoad(page, `https://app.stack19.com/app/tenants/${T}/integrations/whatsapp`, store())).toBe(false);
+    expect(needsFullLoad(`/app/tenants/${T}/settings/all`, `https://app.stack19.com/app/tenants/${T}`, store())).toBe(false);
+    expect(needsFullLoad(page, null, store())).toBe(false);
+    expect(needsFullLoad(page, `https://app.stack19.com/app/tenants/${T}`, null)).toBe(false);
   });
 });

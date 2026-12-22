@@ -485,6 +485,7 @@ describe("Disconnect (owner, 26 Nov 2026: the Meta recordings start from Disconn
     (window as unknown as { FB: unknown }).FB = { init: vi.fn(), login: (cb: (r: { authResponse: { code: string } }) => void) => cb({ authResponse: { code: "CODE1234567890" } }) };
     render(<ConnectWhatsapp words={WORDS} account={parseAccount({ configured: false })} canEdit actions={acts()} signup={SIGNUP} />);
     expect(document.querySelector('[data-wa-state="not_connected"]')).not.toBeNull();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Connect with Facebook" })).toBeEnabled()); // on once the page checked how it was loaded
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Connect with Facebook" })));
     await act(async () => void window.dispatchEvent(new MessageEvent("message", { data: JSON.stringify(finish), origin: "https://www.facebook.com" })));
     await waitFor(() => expect(document.querySelector('[data-wa-state="connected"]')).not.toBeNull());
