@@ -77,3 +77,14 @@ def test_a_from_without_a_top_is_said_from_and_allowed_never_the_usual_price() -
     lines = [f["text"] for f in pack.facts if f["kind"] == "price"]
     assert lines == [fp.RANGE_NOTE, "Sarees, all collections: from Rs 500 up to Rs 1,00,000", "Cotton sarees: from Rs 700"]
     assert 70000 in pack.allowed_paise and not any("usual price" in x for x in lines)
+
+
+def test_review_unsure_scale_amounts_are_blocked_never_split_into_listed_ones() -> None:
+    """Review of 22 Dec: with Rs 1,00,000 and Rs 50,000 listed, "1 lakh fifty thousand rupees" split into two listed amounts. Unsure readings must block; blocking is safe, a wrong price is not."""
+    allowed = frozenset({10000000, 5000000})
+    for said in ("1 lakh fifty thousand rupees", "1 లక్ష యాభై వేల రూపాయలు", "2 lakh and 5 rupees", "two crore rupees", "రెండు కోట్ల రూపాయలు", "दो लाख रुपये", "one and a half lakh rupees", "ఒకటిన్నర లక్ష రూపాయలు", "ಎರಡು ಲಕ್ಷ ರೂಪಾಯಿ"):
+        got = fp.all_amounts_paise(said, price_context=True)
+        assert got and any(a not in allowed for a in got), (said, got)
+    for said in ("Rs 1 lakh", "one lakh rupees", "ఒక లక్ష రూపాయలు", "up to ₹1 లక్ష", "Rs 50,000"):
+        got = fp.all_amounts_paise(said, price_context=True)
+        assert got and all(a in allowed for a in got), (said, got)

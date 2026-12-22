@@ -314,22 +314,35 @@ def asks_price(text: str) -> bool:
 
 
 # "Rs 1 lakh", "₹1.5 లక్ష", "5 lakh rupees", "2 crore": digits with a lakh/crore word were read as the digits alone (Rs 1) plus a lone "lakh" word (1 lakh), so a listed Rs 1,00,000 was blocked and "5 lakh" read as 1 lakh
-# (review of 22 Dec 2026). They are written out as full digits first; an amount that is not listed stays blocked.
-_SCALE = re.compile(r"(\d+(?:\.\d{1,2})?)\s*(lakhs?|lacs?|లక్షల\w*|లక్ష\w*|लाख|ಲಕ್ಷ\w*|crores?|కోట్ల\w*|కోటి\w*|करोड़\w*|ಕೋಟಿ\w*)", re.IGNORECASE)
+# (review of 22 Dec 2026). Such an amount is written out as full digits first, but ONLY when nothing number-like follows the scale word ("1 lakh fifty thousand" is one amount the readers cannot be sure of). Anything
+# with a scale word the readers cannot read with certainty (crore words, Hindi or Kannada lakh, a "half", digits + scale + more number words) is UNKNOWN, so the guard blocks it: blocking is safe, a wrong price is not.
+_SCALE_WORDS = r"lakhs?|lacs?|లక్షల\w*|లక్ష\w*|लाख\w*|ಲಕ್ಷ\w*|crores?|కోట్ల\w*|కోటి\w*|करोड़\w*|ಕೋಟಿ\w*"
+_SCALE = re.compile(r"(\d+(?:\.\d{1,2})?)\s*(" + _SCALE_WORDS + r")", re.IGNORECASE)
+_NUMBERISH_AFTER = re.compile(r"^[\s,]*(?:and\s+|మరియు\s+|और\s+)?(?:\d|" + "|".join(re.escape(w) for w in sorted({*_TE_UNITS, *_EN_UNITS} - {"a"}, key=len, reverse=True)) + r"|half|అర|ఒకటిన్నర|डेढ़|ढाई|आधा|ಅರ್ಧ)", re.IGNORECASE)
+_UNSURE = re.compile(r"crore|కోట|करोड़|ಕೋಟಿ|लाख|ಲಕ್ಷ|\bhalf\b|న్నర|అర\s*లక్ష|डेढ़|ढाई|ಅರ್ಧ", re.IGNORECASE)
 
 
-def _with_scales_written_out(text: str) -> str:
+def _with_scales_written_out(text: str) -> tuple[str, bool]:
+    """(the text with sure "<digits> lakh/crore" amounts written out, whether an amount stays unsure)."""
+    unsure = False
+
     def full(m: re.Match[str]) -> str:
+        nonlocal unsure
+        if _NUMBERISH_AFTER.match(text[m.end():]):   # "1 lakh fifty thousand", "2 lakh and 5": not sure
+            unsure = True
+            return m.group(0)
         word = m.group(2).casefold()
         factor = 10_000_000 if word.startswith(("crore", "కోట", "करोड़", "ಕೋಟಿ")) else 100_000
         whole, _, frac = m.group(1).partition(".")
         rupees = int(whole) * factor + (int((frac + "00")[:2]) * factor) // 100
         return f"{rupees} rupees" if not re.search(r"(?:₹|\brs\.?|\binr\b|రూ\.?|रु\.?|ರೂ\.?)\s*$", text[: m.start()], re.IGNORECASE) else str(rupees)
 
-    return _SCALE.sub(full, text)
+    out = _SCALE.sub(full, text)
+    return out, unsure or bool(_UNSURE.search(out))   # a scale word left that only the Telugu/English word reader may read (crore, Hindi/Kannada lakh, a half): unsure
 
 
 def all_amounts_paise(text: str, *, price_context: bool = False) -> list[int]:
-    """Digits and words together: what the guard checks against the price list."""
-    text = _with_scales_written_out(text)
-    return amounts_paise(text) + word_amounts_paise(text, price_context=price_context)
+    """Digits and words together: what the guard checks against the price list. An amount the readers cannot be sure of is UNKNOWN (never a listed amount, so it is blocked)."""
+    text, unsure = _with_scales_written_out(text)
+    found = amounts_paise(text) + word_amounts_paise(text, price_context=price_context)
+    return [*found, UNKNOWN] if unsure else found
