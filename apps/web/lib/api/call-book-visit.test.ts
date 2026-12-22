@@ -60,6 +60,14 @@ describe("POST /calls/{id}/book-visit", () => {
     expect(out).toMatchObject({ leadId: LEAD_A, contactId: K, replayed: true });
     expect(out.visit.lead_id).toBe(LEAD_A);
   });
+  it("contact_existed (C1 #1709): true / false as sent, null or another type = null, missing (an older API) = left out", () => {
+    const base = { visit: visitJson(), lead_id: LEAD_A, contact_id: K, replayed: false };
+    expect(parseBookFromCall({ ...base, contact_existed: true }).contactExisted).toBe(true);
+    expect(parseBookFromCall({ ...base, contact_existed: false }).contactExisted).toBe(false);
+    expect(parseBookFromCall({ ...base, contact_existed: null }).contactExisted).toBeNull();
+    expect(parseBookFromCall({ ...base, contact_existed: "yes" }).contactExisted).toBeNull();
+    expect("contactExisted" in parseBookFromCall(base)).toBe(false);
+  });
   it("refuses a body that breaks the contract, and never posts for a bad id", async () => {
     expect(() => parseBookFromCall({ visit: visitJson(), lead_id: "x", contact_id: K, replayed: false })).toThrow();
     expect(() => parseBookFromCall(null)).toThrow();

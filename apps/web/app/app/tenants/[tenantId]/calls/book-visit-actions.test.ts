@@ -70,6 +70,22 @@ describe("a number that is already a customer keeps the saved name", () => {
     h.book.mockResolvedValue(booked({ contact_name: "Caller ending 123" }));
     expect(await bookVisitFromCallAction(T, input)).toMatchObject({ existing: null });
   });
+  it("the API's contact_existed true says it, even when the web would not have guessed it", async () => {
+    h.book.mockResolvedValue({ ...booked({ contact_name: "Lakshmi Devi" }), contactExisted: true });
+    expect(await bookVisitFromCallAction(T, input)).toMatchObject({ existing: "Already a customer: Lakshmi Devi" });
+    h.book.mockResolvedValue({ ...booked({ contact_name: "Caller ending 123" }), contactExisted: true });
+    expect(await bookVisitFromCallAction(T, input)).toMatchObject({ existing: null }); // the placeholder is never told as a name
+  });
+  it("contact_existed false says nothing, even where the web's inference would have said 'Already a customer'", async () => {
+    h.brief.mockResolvedValue({ leadId: L, gist: null, visitAt: null });
+    h.book.mockResolvedValue({ ...booked({ contact_name: "Lakshmi Devi" }), contactExisted: false });
+    expect(await bookVisitFromCallAction(T, { ...input, name: "Laxmi" })).toMatchObject({ ok: true, existing: null });
+  });
+  it("contact_existed null (unreadable) keeps the web's inference", async () => {
+    h.brief.mockResolvedValue({ leadId: L, gist: null, visitAt: null });
+    h.book.mockResolvedValue({ ...booked({ contact_name: "Lakshmi Devi" }), contactExisted: null });
+    expect(await bookVisitFromCallAction(T, input)).toMatchObject({ existing: "Already a customer: Lakshmi Devi" });
+  });
   it("the call read failing changes nothing: the booking still goes", async () => {
     h.brief.mockRejectedValue(new Error("down"));
     expect((await bookVisitFromCallAction(T, input)).ok).toBe(true);
