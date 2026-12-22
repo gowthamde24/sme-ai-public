@@ -106522,10 +106522,10 @@
   }
  },
  "ol.rule.tpl.none": {
-  "en": "No approved WhatsApp messages to pick from yet. The standard ones are used when they are ready.",
-  "te": "ఎంచుకోడానికి అప్రూవ్ అయిన WhatsApp మెసేజ్‌లు ఇంకా లేవు. రెడీ అయ్యాక స్టాండర్డ్ వాటినే వాడతాం.",
-  "hi": "चुनने के लिए अप्रूव हुए WhatsApp मैसेज अभी नहीं हैं। तैयार होते ही स्टैंडर्ड वाले इस्तेमाल होंगे।",
-  "kn": "ಆಯ್ಕೆ ಮಾಡಲು ಅಪ್ರೂವ್ ಆದ ವಾಟ್ಸಾಪ್ ಮೆಸೇಜಸ್ ಇನ್ನೂ ಇಲ್ಲ. ರೆಡಿ ಆದ ಮೇಲೆ ಸ್ಟ್ಯಾಂಡರ್ಡ್ ಬಳಸುತ್ತೇವೆ.",
+  "en": "No approved WhatsApp messages yet, so the WhatsApp step will be skipped and only the calls happen. Messages need your WhatsApp number connected under Connectors and WhatsApp's approval.",
+  "te": "అప్రూవ్ అయిన WhatsApp మెసేజ్‌లు ఇంకా లేవు, అందుకే WhatsApp స్టెప్ వదిలేస్తాం, కాల్స్ మాత్రమే జరుగుతాయి. మెసేజ్‌లకు మీ WhatsApp నంబర్ కనెక్టర్లలో కనెక్ట్ అయి ఉండాలి, WhatsApp అప్రూవ్ చేయాలి.",
+  "hi": "अभी कोई अप्रूव हुआ WhatsApp मैसेज नहीं है, इसलिए WhatsApp वाला स्टेप छूटेगा और सिर्फ़ कॉल होंगी। मैसेज के लिए आपका WhatsApp नंबर कनेक्टर में जुड़ा होना चाहिए और WhatsApp का अप्रूवल चाहिए।",
+  "kn": "ಅಪ್ರೂವ್ ಆದ WhatsApp ಮೆಸೇಜ್‌ಗಳು ಇನ್ನೂ ಇಲ್ಲ, ಹಾಗಾಗಿ WhatsApp ಹಂತ ಸ್ಕಿಪ್ ಆಗುತ್ತದೆ, ಕಾಲ್‌ಗಳು ಮಾತ್ರ ನಡೆಯುತ್ತವೆ. ಮೆಸೇಜ್‌ಗಳಿಗೆ ನಿಮ್ಮ WhatsApp ನಂಬರ್ ಕನೆಕ್ಟರ್ಸ್‌ನಲ್ಲಿ ಕನೆಕ್ಟ್ ಆಗಿರಬೇಕು, WhatsApp ಅಪ್ರೂವ್ ಮಾಡಬೇಕು.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -106533,10 +106533,10 @@
   }
  },
  "ol.rule.tpl.warn": {
-  "en": "This WhatsApp message is not approved by WhatsApp yet. That step is skipped until it is; nothing is sent as free text.",
-  "te": "ఈ WhatsApp మెసేజ్‌ని WhatsApp ఇంకా అప్రూవ్ చేయలేదు. అప్రూవ్ అయ్యే వరకు ఈ స్టెప్ వదిలేస్తారు; ఫ్రీ టెక్స్ట్‌గా ఏదీ పంపరు.",
-  "hi": "यह मैसेज अभी WhatsApp से अप्रूव नहीं हुआ है। अप्रूव होने तक कोई मैसेज नहीं जाएगा।",
-  "kn": "ಈ ಮೆಸೇಜ್ ಅನ್ನು ವಾಟ್ಸಾಪ್ ಇನ್ನೂ ಅಪ್ರೂವ್ ಮಾಡಿಲ್ಲ. ಅಪ್ರೂವ್ ಆಗುವವರೆಗೆ ಯಾವ ಮೆಸೇಜ್ ಕೂಡ ಹೋಗುವುದಿಲ್ಲ.",
+  "en": "This WhatsApp message is not approved by WhatsApp yet, so the WhatsApp step is skipped and nothing is sent. The calls still go on. Messages need your WhatsApp number connected under Connectors and WhatsApp's approval.",
+  "te": "ఈ WhatsApp మెసేజ్‌ని WhatsApp ఇంకా అప్రూవ్ చేయలేదు, అందుకే WhatsApp స్టెప్ వదిలేస్తాం, ఏదీ పంపం. కాల్స్ మాత్రం జరుగుతాయి. మెసేజ్‌లకు మీ WhatsApp నంబర్ కనెక్టర్లలో కనెక్ట్ అయి ఉండాలి, WhatsApp అప్రూవ్ చేయాలి.",
+  "hi": "यह मैसेज अभी WhatsApp से अप्रूव नहीं हुआ है, इसलिए WhatsApp वाला स्टेप छूट जाता है और कुछ नहीं भेजा जाता। कॉल फिर भी होती रहती हैं। मैसेज के लिए आपका WhatsApp नंबर कनेक्टर में जुड़ा होना चाहिए और WhatsApp का अप्रूवल चाहिए।",
+  "kn": "ಈ ಮೆಸೇಜ್ ಅನ್ನು WhatsApp ಇನ್ನೂ ಅಪ್ರೂವ್ ಮಾಡಿಲ್ಲ, ಹಾಗಾಗಿ WhatsApp ಹಂತ ಸ್ಕಿಪ್ ಆಗುತ್ತದೆ, ಏನೂ ಕಳುಹಿಸುವುದಿಲ್ಲ. ಕಾಲ್‌ಗಳು ಮಾತ್ರ ನಡೆಯುತ್ತವೆ. ಮೆಸೇಜ್‌ಗಳಿಗೆ ನಿಮ್ಮ WhatsApp ನಂಬರ್ ಕನೆಕ್ಟರ್ಸ್‌ನಲ್ಲಿ ಕನೆಕ್ಟ್ ಆಗಿರಬೇಕು, WhatsApp ಅಪ್ರೂವ್ ಮಾಡಬೇಕು.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
