@@ -219,7 +219,7 @@ describe("WhatsApp goes live in levels (planner, 22 Dec 2026): receive, send, au
   const siteKeys = (level: WhatsappLevel) => Object.keys(CLAIM_LEVEL).filter((k) => CLAIM_LEVEL[k] === level && !k.startsWith("pub."));
 
   it("the site ships with exactly the levels whose proof the planner confirmed in writing; Meta stays off until Meta approves", () => {
-    expect(SHIPPED).toEqual({ receive: true, send: true, auto: false, photos: false }); // receive + send: RC-WA-APP and RC-WA-SEND (a)+(b)
+    expect(SHIPPED).toEqual({ receive: true, send: true, auto: true, photos: false }); // receive + send: RC-WA-APP and RC-WA-SEND (a)+(b); auto: RC-WA-SEND (c)
     expect(LIVE.meta).toBe(false);
   });
 
