@@ -5,6 +5,7 @@ import type { ComponentType } from "react";
 import { PartProblem } from "@/components/v2/app/cc/PartProblem";
 import { doorNote } from "@/components/v2/app/door/DoorNote";
 import type { ConnectWhatsapp } from "@/components/v2/app/whatsapp/ConnectWhatsapp";
+import { FullLoadGuard } from "@/components/v2/app/whatsapp/FullLoadGuard";
 import { appT } from "@/i18n/app";
 import { wordsFor } from "@/i18n/app-words";
 import type { Lang } from "@/i18n/lang";
@@ -35,6 +36,7 @@ export async function whatsappContent({ tenantId, token, role, lang, Form }: { t
   const words = wordsFor(lang, ["wa.", "apierr.", "problem.", "today.lang."], ["dta.btn.working"]);
   return (
     <>
+      <FullLoadGuard /> {/* Meta's popup answers back only on a page loaded for real (#1699): reloads once after an in-app move */}
       {door}
       {account.ok ? (
         <Form
