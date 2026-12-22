@@ -7,17 +7,19 @@ import { ContactForm } from "@/components/v2/site/LazyIslands";
 import { turnstileSiteKey } from "@/lib/security/turnstile";
 import { Section } from "@/components/v2/site/sections";
 import { hasWaitlist, type WaitlistAction } from "@/components/v2/site/WaitlistSection";
-import { btnSecondary, container, lead } from "@/components/v2/site/ui";
+import { btnPrimary, btnSecondary, container, lead } from "@/components/v2/site/ui";
+import type { PubT } from "@/i18n/public";
 import type { SiteT } from "@/i18n/site";
 import type { SiteLang } from "@/i18n/lang";
 import { ADDRESSES, BUSINESS, BUSINESS_FACTS, CONTACT_FACTS, RESPONSE_DAYS, RESPONSE_HOURS, grievanceKnown, type AddressKey, type BusinessFacts } from "@/lib/site/business";
 import type { LeadResult } from "@/lib/site/lead";
 import { sitePath } from "@/lib/site/paths";
+import { siteWhatsappHref } from "@/lib/site/whatsapp";
 import { SITE_PACKS, textIn } from "@/lib/site/packs";
 
 /**
  * Contact (jobs CM, DB): the four public e-mail addresses as selectable text with a Copy button and a mailto: link as an extra (lib/site/business.ts: no phone number and no postal address are published), then WhatsApp click-to-chat and a small form with consent. Both end in OUR WhatsApp number with a message filled in; nothing typed is stored on the site, and when our number is not set up the page says so
- * and shows no button. Our number is not in the page's HTML: the server hands back the chat address only after the visitor has ticked consent.
+ * and shows no button. The button under the title opens a chat with our number (the visitor writes first); the form's own address, with what they typed, comes from the server only after they have ticked consent.
  */
 /** The addresses the contact page lists (M4, 16 Dec 2026): support@ is the one address for help on every public page, so the general hello@ row is not drawn (hello@ stays the waiting list's sender). */
 const SHOWN_ADDRESSES: readonly AddressKey[] = ["support", "billing", "privacy"];
@@ -85,7 +87,7 @@ export function FactsBlock({ t, facts = BUSINESS_FACTS }: { t: SiteT; facts?: Bu
 /** One icon per address (12 Dec 2026: rows like the home page's, no wall of boxes). */
 const ADDRESS_ICON: Record<string, LucideIcon> = { hello: MessageCircle, support: LifeBuoy, billing: Receipt, privacy: ShieldCheck };
 
-export function ContactPage({ t, lang, chatAvailable, action, waitlist }: { t: SiteT; lang: SiteLang; chatAvailable: boolean; action: (input: unknown) => Promise<LeadResult>; waitlist?: WaitlistAction }) {
+export function ContactPage({ t, p, lang, chatAvailable, action, waitlist }: { t: SiteT; p: PubT; lang: SiteLang; chatAvailable: boolean; action: (input: unknown) => Promise<LeadResult>; waitlist?: WaitlistAction }) {
   const words: ContactWords = { name: t("contact.name"), type: t("contact.type"), other: t("contact.type.other"), what: t("contact.what"), consent: t("contact.consent"), privacy: t("contact.privacy"), submit: t("contact.submit"), nosave: t("contact.nosave"), errConsent: t("contact.err.consent"), errName: t("contact.err.name"), errRate: t("contact.err.rate"), errGeneric: t("contact.err.generic"), errCheck: t("contact.err.check"), unavailable: t("contact.unavailable") };
   return (
     <>
@@ -98,6 +100,15 @@ export function ContactPage({ t, lang, chatAvailable, action, waitlist }: { t: S
           <MessageCircle className="size-4" aria-hidden="true" />
           {t("contact.hours")}
         </p>
+        {/* the button the title promises (site audit, 22 Dec 2026): the visitor's own WhatsApp opens on our number, as on Talk to us; nothing is sent until they press send there */}
+        {chatAvailable ? (
+          <p className="mt-5">
+            <a href={siteWhatsappHref()} target="_blank" rel="noopener noreferrer" className={btnPrimary} data-part="contact-whatsapp">
+              <MessageCircle className="size-5" aria-hidden="true" />
+              {p("pub.talk.closed.wa")}
+            </a>
+          </p>
+        ) : null}
       </section>
       {/* one form on the page (site check, 11 Dec 2026): the WhatsApp one the title speaks of; early access has its own form on the home page */}
       {hasWaitlist(waitlist) ? (

@@ -106,9 +106,25 @@ describe("ContactForm", () => {
     await waitFor(() => expect(assign).toHaveBeenCalledWith("https://wa.me/919876543210?text=x"));
     expect(action).toHaveBeenCalledWith({ lang: "te", name: "Asha", type: "textiles", question: "Demo?", consent: true, turnstileToken: null });
   });
+  it("the button is on from the start and names what is missing, one thing at a time: the name, the tick, the robot check; nothing goes to the server before", async () => {
+    const action = vi.fn().mockResolvedValue({ ok: true, url: "https://wa.me/919876543210?text=x" });
+    render(<ContactForm lang="en" types={[]} words={contactWords} action={action} privacyHref="/privacy" chatAvailable turnstile="site-key" />);
+    const press = async () => {
+      fireEvent.click(screen.getByRole("button", { name: /Continue on WhatsApp/ }));
+      return (await screen.findByRole("alert")).textContent;
+    };
+    expect(screen.getByRole("button", { name: /Continue on WhatsApp/ })).toBeEnabled();
+    expect(await press()).toBe(contactWords.errName);
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Asha" } });
+    expect(await press()).toBe(contactWords.errConsent);
+    fireEvent.click(screen.getByRole("checkbox"));
+    expect(await press()).toBe(contactWords.errCheck);
+    expect(action).not.toHaveBeenCalled();
+  });
   it("starts unticked (consent is never pre-ticked) and shows a refusal in words", async () => {
     form(vi.fn().mockResolvedValue({ ok: false, error: "consent" }));
     expect((screen.getByRole("checkbox") as HTMLInputElement).checked).toBe(false);
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Asha" } });
     fireEvent.click(screen.getByRole("button", { name: /Continue on WhatsApp/ }));
     expect((await screen.findByRole("alert")).textContent).toBe("tick");
     expect(assign).not.toHaveBeenCalled();
