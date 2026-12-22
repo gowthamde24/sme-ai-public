@@ -5,7 +5,7 @@ import { wordsFor } from "@/i18n/app-words";
 import type { FbLoginResponse, FbSdk } from "@/lib/whatsapp/embedded-signup";
 
 import { ConnectWithFacebook } from "./ConnectWithFacebook";
-import { needsFullLoad } from "./ConnectWithFacebook";
+import { needsFullLoad, reloadDue } from "./ConnectWithFacebook";
 
 afterEach(cleanup);
 const WORDS = wordsFor("en", ["wa.", "apierr."]);
@@ -192,7 +192,7 @@ describe("Connect with Facebook, Embedded Signup version 5 (20 Oct 2026)", () =>
 });
 
 describe("a page reached by an in-app move is loaded once for real, so Meta's popup can answer back (22 Dec 2026)", () => {
-  const store = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) }; };
+  const store = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) }; };
   const T = "22222222-2222-4222-8222-222222222222";
   const page = `/app/tenants/${T}/lead-sources/whatsapp`;
   it("loaded directly on the page: no reload", () => {
@@ -203,10 +203,47 @@ describe("a page reached by an in-app move is loaded once for real, so Meta's po
     expect(needsFullLoad(page, `https://app.stack19.com/app/tenants/${T}`, s)).toBe(true);
     expect(needsFullLoad(page, `https://app.stack19.com/app/tenants/${T}`, s)).toBe(false);
   });
+  it("a later visit in the same tab works again: a real load of the page clears the mark, so the next in-app move reloads once more", () => {
+    const s = store();
+    expect(needsFullLoad(page, `https://app.stack19.com/app/tenants/${T}`, s)).toBe(true); // in-app move: reload once
+    expect(needsFullLoad(page, `https://app.stack19.com${page}`, s)).toBe(false); // the reloaded page (a good load) clears the mark
+    expect(needsFullLoad(page, `https://app.stack19.com/app/tenants/${T}`, s)).toBe(true); // a later in-app move in this tab: reload again
+    expect(needsFullLoad(page, `https://app.stack19.com/app/tenants/${T}`, s)).toBe(false); // but never twice in a row (no loop)
+  });
+  it("the button is on at once when no reload is due (no timer), and off while a reload is due", () => {
+    expect(reloadDue(page, `https://app.stack19.com${page}`, store())).toBe(false);
+    expect(reloadDue(page, `https://app.stack19.com/app/tenants/${T}`, store())).toBe(true);
+  });
   it("loaded on the other connect page: no reload (it already has the popup-friendly policy); not a connect page or no load entry or no storage: no reload", () => {
     expect(needsFullLoad(page, `https://app.stack19.com/app/tenants/${T}/integrations/whatsapp`, store())).toBe(false);
     expect(needsFullLoad(`/app/tenants/${T}/settings/all`, `https://app.stack19.com/app/tenants/${T}`, store())).toBe(false);
     expect(needsFullLoad(page, null, store())).toBe(false);
     expect(needsFullLoad(page, `https://app.stack19.com/app/tenants/${T}`, null)).toBe(false);
+  });
+});
+
+describe("the button is on in the FIRST render, no timer (the screen texts must never depend on timing; CI race on main, 22 Dec 2026)", () => {
+  it("20 renders in a row: the button is enabled right after render, without waiting", () => {
+    for (let i = 0; i < 20; i++) {
+      const { unmount } = render(<ConnectWithFacebook words={WORDS} config={CONFIG} connect={vi.fn()} sdk={vi.fn()} />);
+      expect(screen.getByRole("button", { name: "Connect with Facebook" }), `render ${i + 1}`).toBeEnabled();
+      unmount();
+    }
+  });
+});
+
+describe("once this document has started its reload, the button stays off (planner's review)", () => {
+  it("a render after the reload began (the old page is still there for a moment) has the button off; blocked storage still means no reload and the button on", async () => {
+    const { resetReloadState, startReload } = await import("./FullLoadGuard");
+    const reload = vi.fn();
+    startReload(reload);
+    expect(reload).toHaveBeenCalledTimes(1);
+    render(<ConnectWithFacebook words={WORDS} config={CONFIG} connect={vi.fn()} sdk={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "Connect with Facebook" })).toBeDisabled();
+    cleanup();
+    resetReloadState();
+    render(<ConnectWithFacebook words={WORDS} config={CONFIG} connect={vi.fn()} sdk={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "Connect with Facebook" })).toBeEnabled();
+    expect(needsFullLoad("/app/tenants/t/lead-sources/whatsapp", "https://app.stack19.com/app/tenants/t", null)).toBe(false); // storage blocked: no reload
   });
 });
