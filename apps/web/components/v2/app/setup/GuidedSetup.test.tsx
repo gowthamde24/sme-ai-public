@@ -52,7 +52,7 @@ describe("guided setup v1: one plain question at a time", () => {
       seen.push(title() ?? "");
       click("Skip for now");
     }
-    expect(seen).toEqual(["What is your shop called?", "Where is your shop?", "When are you open?", "What do you sell?", "What do they cost?", "What must your assistant never say?", "Who should the assistant say it will check with?"]);
+    expect(seen).toEqual(["What is your shop called?", "Where is your shop?", "When are you open?", "What do you sell?", "What do they cost?", "What must your assistant never say?", "If a customer asks to speak to a person, who should call back?"]);
     expect(title()).toBe("Try it: ask your assistant something");
     click("Next");
     expect(title()).toBe("Meet your assistant");
@@ -200,7 +200,7 @@ describe("guided setup v1: one plain question at a time", () => {
     fireEvent.change(screen.getByLabelText("New phrases, one phrase per line"), { target: { value: "free delivery\n\n extra discount " } });
     await saveAndGo();
     expect(act.calls).toEqual([["talk", { ...TALK, neverSay: ["guaranteed delivery", "free delivery", "extra discount"] }]]);
-    expect(title()).toBe("Who should the assistant say it will check with?");
+    expect(title()).toBe("If a customer asks to speak to a person, who should call back?");
   });
 
   it("6. a repeated or too short phrase is refused in words before anything is sent; the API's refusals are said in words", async () => {
@@ -230,10 +230,28 @@ describe("guided setup v1: one plain question at a time", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("second check");
   });
 
-  it("7. who gets back to customers: Voice & tone's 'check with' (owner, team, or a name), saved with its own save", async () => {
+  it("7. optional: 'if a customer asks for a person, who calls back', Our team already chosen and first; skipping saves nothing; never a question that a person must call every customer", () => {
     const act = guidedActions();
     at("callback", guided(), act);
-    expect(screen.getByRole("radio", { name: "The owner" })).toBeChecked();
+    expect(title()).toBe("If a customer asks to speak to a person, who should call back?");
+    expect(screen.getByText(/This is only for a customer who asks for a person. You can skip it./)).toBeInTheDocument();
+    expect(screen.getAllByRole("radio").map((r) => r.closest("label")?.textContent)).toEqual(["Our team", "The owner", "A name"]);
+    expect(screen.getByRole("radio", { name: "Our team" })).toBeChecked();
+    expect(document.body.textContent).not.toMatch(/Who calls the customer back|check with/);
+    click("Skip for now");
+    expect(act.calls).toEqual([]);
+    expect(title()).toBe("Try it: ask your assistant something");
+  });
+
+  it("7. a choice saved before is what the question starts on", () => {
+    at("callback", guided({ callback: { value: "name", name: "Ravi", saved: true } }));
+    expect(screen.getByRole("radio", { name: "A name" })).toBeChecked();
+    expect(screen.getByLabelText("Name to say (up to 40 characters)")).toHaveValue("Ravi");
+  });
+
+  it("7. who calls back: our team, the owner, or a name, saved with Voice & tone's own save", async () => {
+    const act = guidedActions();
+    at("callback", guided(), act);
     fireEvent.click(screen.getByRole("radio", { name: "A name" }));
     fireEvent.change(screen.getByLabelText("Name to say (up to 40 characters)"), { target: { value: "Ravi 2" } });
     await saveAndGo();
@@ -248,7 +266,6 @@ describe("guided setup v1: one plain question at a time", () => {
   it("7. the team is saved without a name; a refusal is said in words", async () => {
     const act = guidedActions();
     at("callback", guided(), act);
-    fireEvent.click(screen.getByRole("radio", { name: "The team" }));
     await saveAndGo();
     expect(act.calls).toEqual([["followUp", { followUp: { value: "team" } }]]);
     cleanup();

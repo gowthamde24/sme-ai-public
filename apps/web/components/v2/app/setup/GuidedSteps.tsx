@@ -312,12 +312,13 @@ export function PromisesStep({ words, talk, save, onSaved }: { words: TodayWords
 }
 
 /**
- * Question 7: who the assistant says will get back to the customer (Voice & tone's "who should the assistant say it will check with", `follow_up_with`): the owner, the team, or a name it says as typed. Saved with
- * Voice & tone's own save, this one setting only. The Owner's.
+ * Question 7 (optional): if a customer asks to speak to a person, who calls back (Voice & tone's "who should the assistant say it will check with", `follow_up_with`): our team, the owner, or a name it says as typed.
+ * The assistant does the work; this is only for a customer who asks for a person (owner feedback, 23 Dec 2026), so it starts on "Our team" unless somebody chose before, and "Skip for now" saves nothing.
+ * Saved with Voice & tone's own save, this one setting only. The Owner's.
  */
 export function CallbackStep({ words, callback, save, onSaved }: { words: TodayWords; callback: NonNullable<SetupFacts["callback"]>; save: NonNullable<SetupActions["saveFollowUp"]>; onSaved: (c: NonNullable<SetupFacts["callback"]>) => void }) {
-  const [choice, setChoice] = React.useState(callback.value);
-  const [name, setName] = React.useState(callback.name ?? "");
+  const [choice, setChoice] = React.useState(callback.saved ? callback.value : "team");
+  const [name, setName] = React.useState(callback.saved ? (callback.name ?? "") : "");
   const [busy, setBusy] = React.useState(false);
   const [problem, setProblem] = React.useState<string | null>(null);
   async function submit(e: React.FormEvent) {
@@ -335,12 +336,12 @@ export function CallbackStep({ words, callback, save, onSaved }: { words: TodayW
   return (
     <form onSubmit={submit} className="flex flex-col gap-4" data-step="callback">
       <fieldset>
-        <legend className="sr-only">{say(words, "vc.follow.t")}</legend>
+        <legend className="sr-only">{say(words, "gs.callback.title")}</legend>
         <div className="flex flex-col gap-2">
-          {(["owner", "team", "name"] as const).map((v) => (
+          {(["team", "owner", "name"] as const).map((v) => (
             <label key={v} className="flex min-h-11 items-center gap-3 rounded-lg border border-line px-3 text-base">
               <input type="radio" name="gs-callback" className="size-5 shrink-0" checked={choice === v} onChange={() => setChoice(v)} disabled={busy} />
-              {say(words, `vc.follow.${v}`)}
+              {say(words, v === "team" ? "gs.callback.team" : `vc.follow.${v}`)}
             </label>
           ))}
         </div>

@@ -22,7 +22,7 @@ import type { Uploader } from "../catalogue/catalogue-types";
 import type { preparePhoto } from "../catalogue/prepare-photo";
 
 const MOOD: Record<StepId, AiMood> = { shop: "idle", name: "listening", address: "listening", hours: "listening", saree: "listening", sell: "listening", prices: "listening", promises: "listening", callback: "listening", ask: "answering", agent: "answering", ready: "answering" };
-const TITLE: Record<StepId, string> = { shop: "setup.s1.title", name: "gs.name.title", address: "gs.address.title", hours: "setup.s2.title", saree: "setup.s3.title", sell: "gs.sell.title", prices: "gs.prices.title", promises: "gs.promises.title", callback: "vc.follow.t", ask: "gs.ask.title", agent: "setup.s4.title", ready: "setup.ready.title" };
+const TITLE: Record<StepId, string> = { shop: "setup.s1.title", name: "gs.name.title", address: "gs.address.title", hours: "setup.s2.title", saree: "setup.s3.title", sell: "gs.sell.title", prices: "gs.prices.title", promises: "gs.promises.title", callback: "gs.callback.title", ask: "gs.ask.title", agent: "setup.s4.title", ready: "setup.ready.title" };
 const isGuided = (id: StepId): id is GuidedId => (GUIDED as readonly string[]).includes(id);
 
 // The first saree (its photo upload and shrinking, the catalogue's words) is a chunk of its own: only a catalogue shop opens that step, so the wizard does not carry it for everyone. Asked for when the wizard

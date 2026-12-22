@@ -38,7 +38,7 @@ describe("readSetupFacts with the guided questions (guided setup v1)", () => {
     expect(f.profile).toEqual({ name: "Asha Salon", town: "Vijayawada", languages: ["te", "en"], address: { line: "12-4 Main Road", area: "", pincode: "520010" } });
     expect(f.sell).toEqual({ style: "services", catalogue: false });
     expect(f.talk).toEqual({ training });
-    expect(f.callback).toEqual({ value: "name", name: "Ravi" });
+    expect(f.callback).toEqual({ value: "name", name: "Ravi", saved: true }); // `saved` false: the question starts on "Our team"
     expect(f.canAsk).toBe(true);
     expect(h.profile).toHaveBeenCalledWith("tok", T);
   });

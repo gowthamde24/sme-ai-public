@@ -30,13 +30,32 @@ const props = (k: Knows | null, lang: (typeof LANGS)[number] = "en") => ({ knows
 const row = (key: KnowsKey) => document.querySelector(`[data-item="${key}"]`) as HTMLElement;
 
 describe("the card on Today", () => {
-  it("is not drawn when all is known, when it cannot be told, or when there is no answer", () => {
-    for (const k of [knows(), { available: false } as const, null]) expect(render(<KnowsCard {...props(k)} />).container).toBeEmptyDOMElement();
+  it("is not drawn when it cannot be told, or when there is no answer", () => {
+    for (const k of [{ available: false } as const, null]) expect(render(<KnowsCard {...props(k)} />).container).toBeEmptyDOMElement();
+  });
+  it("nothing missing (who calls back never counts): one short line, the list folded under it, drawn without script", () => {
+    for (const k of [knows(), knows(["call_back"], { ...DATA, call_back: null })]) {
+      const { container, unmount } = render(<KnowsCard {...props(k)} />);
+      const small = container.querySelector('details[data-part="knows-card-small"]') as HTMLDetailsElement;
+      expect(small).not.toBeNull();
+      expect(small.open).toBe(false);
+      expect(small.querySelector("summary")).toHaveTextContent("Your assistant has everything it needs.See details");
+      expect(container.querySelector('[data-part="knows-card"]')).toBeNull();
+      expect(container.querySelector('[data-part="knows-missing"]')).toBeNull();
+      expect(small.querySelector('[data-part="knows-known"]')).not.toBeNull(); // the details, one press away
+      unmount();
+    }
+  });
+  it("only who calls back unknown on today's live API: still the small card, never 'Still missing'", () => {
+    render(<KnowsCard {...props(knows(["call_back"]))} />);
+    expect(screen.queryByText("Still missing")).toBeNull();
+    expect(row("call_back")).toHaveTextContent("If a customer asks for a person: your team calls back");
   });
   it("one button for each missing thing, in order; the known things have none", () => {
     render(<KnowsCard {...props(knows(["hours", "prices"]))} />);
-    expect(screen.getAllByRole("link").map((a) => [a.getAttribute("aria-label"), a.getAttribute("href")])).toEqual([["Add: Open days and hours", `${BASE}/visits?view=hours`], ["Add: Prices", `${BASE}/what-you-sell`]]);
+    expect(screen.getAllByRole("link").map((a) => [a.getAttribute("aria-label"), a.getAttribute("href")])).toEqual([["Add: Open days and hours", `${BASE}/visits?view=hours`], ["Add: Prices", `${BASE}/what-you-sell`], ["Change: Who calls back", `${BASE}/ai-team/training?section=voice`]]);
     for (const a of screen.getAllByRole("link")) expect(a.className).toMatch(/min-h-1[12]/);
+    expect(screen.getByText("Still missing").parentElement?.querySelector('[data-item="call_back"]')).toBeNull();
     expect(row("name_town")).toHaveTextContent("Business name and town: Sri Silks, Dharmavaram");
   });
   it("notes too long for a call: one line that opens the notes, even when all is known", () => {
@@ -82,7 +101,8 @@ describe("the list (the setup's last screen)", () => {
     expect(document.body.textContent).not.toMatch(/server |knows\.|sv6\.|\{/);
     unmount();
     render(<KnowsList {...props(knows([], {}), lang)} />);
-    for (const key of KNOWS_KEYS) expect(row(key).textContent).toBe(`${w[key === "address_map" ? "knows.item.address" : `knows.item.${key}`]}${lang === "en" ? `: server ${key}` : ""}`);
+    for (const key of KNOWS_KEYS.filter((k) => k !== "call_back")) expect(row(key).textContent).toBe(`${w[key === "address_map" ? "knows.item.address" : `knows.item.${key}`]}${lang === "en" ? `: server ${key}` : ""}`);
+    expect(row("call_back").textContent).toBe(`${w["knows.call_back.team"]}${w["knows.change"]}`);
   });
 });
 
@@ -98,7 +118,7 @@ describe("the links and the words", () => {
     const script = { te: /[ఀ-౿]/, hi: /[ऀ-ॿ]/, kn: /[ಀ-೿]/ } as const;
     const holes = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort();
     const entries = Object.entries(app as unknown as Record<string, Record<"en" | "te" | "hi" | "kn", string> & { status: Record<string, string> }>).filter(([k]) => k.startsWith("knows."));
-    expect(entries).toHaveLength(23);
+    expect(entries).toHaveLength(30);
     for (const [k, e] of entries)
       for (const l of ["te", "hi", "kn"] as const) {
         expect(e[l], `${l}:${k}`).toMatch(script[l]);
@@ -110,10 +130,13 @@ describe("the links and the words", () => {
 });
 
 describe("an Admin sees what only the Owner can change, without a button", () => {
-  it("address, never-promise and call-back say 'Ask the owner' for an Admin; the other missing items keep their button; the Owner gets every button", () => {
+  it("address and never-promise say 'Ask the owner' for an Admin; who calls back has no 'Change'; the other missing items keep their button", () => {
     const all = ["name_town", "address_map", "hours", "never_promise", "call_back"] as const;
     render(<KnowsList {...props(knows([...all]))} owner={false} />);
-    for (const key of ["address_map", "never_promise", "call_back"] as const) {
+    expect(within(row("call_back")).queryByRole("link")).toBeNull();
+    expect(row("call_back")).toHaveTextContent("If a customer asks for a person: your team calls back");
+    expect(row("call_back")).not.toHaveTextContent("Ask the owner");
+    for (const key of ["address_map", "never_promise"] as const) {
       const li = document.querySelector(`[data-item="${key}"]`) as HTMLElement;
       expect(within(li).queryByRole("link")).toBeNull();
       expect(li).toHaveTextContent("Ask the owner");
@@ -124,5 +147,47 @@ describe("an Admin sees what only the Owner can change, without a button", () =>
     render(<KnowsList {...props(knows(["address_map", "call_back"]))} />);
     expect(screen.getAllByRole("link").length).toBeGreaterThanOrEqual(2);
     expect(screen.queryByText("Ask the owner")).toBeNull();
+  });
+  it("an Admin sees who calls back with no 'Change', whatever was chosen", () => {
+    render(<KnowsList {...props(knows([], { ...DATA, call_back: { name: "owner", choice: "owner", saved: true } }))} owner={false} />);
+    expect(row("call_back")).toHaveTextContent("If a customer asks for a person: the owner calls back");
+    expect(within(row("call_back")).queryByRole("link")).toBeNull();
+  });
+});
+
+describe("who calls back (23 Dec 2026): a wording choice, never 'Still missing'", () => {
+  const TEAM = "If a customer asks for a person: your team calls back";
+  const said = (call_back: unknown, missing: readonly KnowsKey[] = []) => {
+    const { unmount } = render(<KnowsList {...props(knows(missing, { ...DATA, call_back }))} />);
+    const text = row("call_back").textContent;
+    const inMissing = document.querySelector('[data-part="knows-missing"] [data-item="call_back"]') !== null;
+    const change = within(row("call_back")).getByRole("link", { name: "Change: Who calls back" }).getAttribute("href");
+    unmount();
+    return { text, inMissing, change };
+  };
+  it("C1's answer: the choice decides the words; the name only with the choice 'name'", () => {
+    expect(said({ name: "team", choice: "team", saved: true }).text).toBe(`${TEAM}Change`);
+    expect(said({ name: "owner", choice: "owner", saved: true }).text).toBe("If a customer asks for a person: the owner calls backChange");
+    expect(said({ name: "Lakshmi", choice: "name", saved: true }).text).toBe("If a customer asks for a person: Lakshmi calls backChange");
+    // a typed name that happens to read "owner" is still the typed name
+    expect(said({ name: "owner", choice: "name", saved: true }).text).toBe("If a customer asks for a person: owner calls backChange");
+  });
+  it("saved false (the business type's default) is worded from the choice too", () => {
+    expect(said({ name: "team", choice: "team", saved: false }).text).toBe(`${TEAM}Change`);
+    expect(said({ name: "owner", choice: "owner", saved: false }).text).toBe("If a customer asks for a person: the owner calls backChange");
+  });
+  it("today's live API: known=false and no data, or known with only a name, never in 'Still missing'", () => {
+    expect(said(null, ["call_back"])).toEqual({ text: `${TEAM}Change`, inMissing: false, change: `${BASE}/ai-team/training?section=voice` });
+    expect(said(null).text).toBe(`${TEAM}Change`);
+    expect(said({ name: "owner" }).text).toBe("If a customer asks for a person: the owner calls backChange");
+    expect(said({ name: "Lakshmi" }).text).toBe("If a customer asks for a person: Lakshmi calls backChange");
+  });
+  it.each(LANGS)("%s: the three wordings in the language, the name as typed", (lang) => {
+    const w = wordsFor(lang, KNOWS_WORDS);
+    for (const [data, key] of [[{ choice: "team", name: "team", saved: false }, "knows.call_back.team"], [{ choice: "owner", name: "owner", saved: true }, "knows.call_back.owner"], [{ choice: "name", name: "రవి", saved: true }, "knows.call_back.name"]] as const) {
+      const { unmount } = render(<KnowsList {...props(knows([], { ...DATA, call_back: data }), lang)} />);
+      expect(row("call_back").textContent).toBe(`${w[key].replace("{name}", "రవి")}${w["knows.change"]}`);
+      unmount();
+    }
   });
 });

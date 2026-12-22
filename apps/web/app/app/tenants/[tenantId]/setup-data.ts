@@ -72,7 +72,7 @@ export async function readGuidedFacts(accessToken: string, tenantId: string, gui
     profile: profile ? { name: profile.name, town: profile.city ?? "", languages, address: { line: profile.addressLine ?? "", area: profile.area ?? "", pincode: profile.pincode ?? "" } } : null,
     ...(sell === undefined ? {} : { sell }),
     talk: talk ? { training: talk.training } : null,
-    callback: speaks?.followUp ? { value: speaks.followUp.value, name: speaks.followUp.name } : null,
+    callback: speaks?.followUp ? { value: speaks.followUp.value, name: speaks.followUp.name, saved: speaks.followUp.saved } : null,
     canAsk: contextMode() !== "off",
   };
 }

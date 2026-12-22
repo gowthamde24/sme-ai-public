@@ -92,7 +92,8 @@ export function rowsOf(draft: SetupDraft, knows: Knows | null, saved: readonly S
     const { known, value } = knownOf(field, knows, profile);
     if (!answer) {
       const priced = field === "price_ranges" && (answerOf("prices") !== null || done("prices") || mine("prices") !== undefined);
-      if (field === "prices" || priced || known || done(field)) return [];
+      // who calls back is optional (only for a customer who asks for a person; 23 Dec 2026): never listed as "Not told yet"
+      if (field === "prices" || field === "call_back_person" || priced || known || done(field)) return [];
     } else if (saysTheSame(answer, value) || saved.some((s) => s.field === field && (same(s.value, answer.value) || same(s.drafted, answer.value)))) return [];
     const over = !answer || !(known || done(field)) ? null : field === "items" || field === "never_promise" ? "adds" : "changes";
     return [{ question: { field, answer }, told: answer ? ({ field, value: answer.value } as Told) : null, typed: null, open: null, over, state: "idle", note: null, sent: [], out: false }];

@@ -29,7 +29,7 @@ export type SetupFacts = {
   /** Voice & tone's whole talk-training document (the Owner's; its PUT sends the whole document, so the never-say question changes `neverSay` and sends the rest back as it was read). */
   talk?: { training: TalkTraining } | null;
   /** Voice & tone's "who should the assistant say it will check with" (`follow_up_with`, the Owner's). */
-  callback?: { value: "owner" | "team" | "name"; name: string | null } | null;
+  callback?: { value: "owner" | "team" | "name"; name: string | null; /** somebody chose it (false or left out: the business type's default, and the question starts on "Our team") */ saved?: boolean } | null;
   /** The assistant's notes test (`POST /ai-assistant/context/test`) is on: the "try it" question is offered. */
   canAsk?: boolean;
 };

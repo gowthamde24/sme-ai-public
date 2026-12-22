@@ -42,6 +42,17 @@ describe("parseKnows", () => {
     expect(fact("prices", { count: 4 })).toEqual({ kind: "count", count: 4 });
     expect(fact("call_back", { name: "Lakshmi" })).toEqual({ kind: "person", name: "Lakshmi" });
   });
+  it("who calls back: C1's `choice` (team | owner | name, `saved` either way), today's `name` alone, and its detail even when known=false", () => {
+    expect(fact("call_back", { name: "team", choice: "team", saved: false })).toEqual({ kind: "person", name: "team", who: "team" });
+    expect(fact("call_back", { name: "owner", choice: "owner", saved: true })).toEqual({ kind: "person", name: "owner", who: "owner" });
+    expect(fact("call_back", { name: "Ravi", choice: "name", saved: true })).toEqual({ kind: "person", name: "Ravi", who: "name" });
+    expect(fact("call_back", { name: " ", choice: "name", saved: true })).toBeNull();
+    expect(fact("call_back", { name: "owner" })).toEqual({ kind: "person", name: "owner" });
+    const w = wire({ call_back: { name: "owner", choice: "owner", saved: false }, hours: monToSat });
+    const k = parseKnows({ ...w, items: w.items.map((x) => (x.key === "call_back" || x.key === "hours" ? { ...x, known: false } : x)) });
+    expect(k?.available && k.items.find((i) => i.key === "call_back")).toEqual({ key: "call_back", known: false, summary: "text", fact: { kind: "person", name: "owner", who: "owner" } });
+    expect(k?.available && k.items.find((i) => i.key === "hours")?.fact).toBeNull(); // only who calls back keeps its detail
+  });
   it("null or bad data loses only the detail: the item stays known", () => {
     const sixDays = { mon: h, tue: h, wed: h, thu: h, fri: h, sat: h };
     const bad: [KnowsKey, unknown][] = [["name_town", { name: 3 }], ["address_map", { map_set: true }], ["hours", sixDays], ["hours", { ...monToSat, mon: { open: "9am", close: "19:00" } }], ["hours", { days: [0, 8], from: "09:00", to: "19:00" }], ["sells", { count: -1 }], ["sells", "18"], ["prices", { from_rupees: 900, up_to_rupees: 5 }], ["never_promise", []], ["call_back", { name: " " }]];

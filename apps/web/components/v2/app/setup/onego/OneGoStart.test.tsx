@@ -268,7 +268,7 @@ describe("the review page", () => {
     expect(told()).toEqual(["town", "never_promise"]);
     expect(row("town")).toHaveTextContent("Changes what is saved now");
     expect(row("never_promise")).toHaveTextContent("Adds to what is saved now");
-    expect(untold()).toEqual(["address_line", "price_ranges", "call_back_person"]);
+    expect(untold()).toEqual(["address_line", "price_ranges"]); // who calls back is optional: never "not told yet"
     confirm.mockResolvedValueOnce({ ok: true, knows: KNOWS }).mockResolvedValueOnce({ ok: false, code: "too_many" });
     press(SAVE);
     await screen.findByRole("alert");
