@@ -72,6 +72,9 @@ def test_every_row_carries_a_closed_code_next_to_its_english_sentence() -> None:
         (row(state="completed", end_reason="handover", handled_at=NOW, ended_at=NOW), False, "asked_person_done", "Asked for a person: called back"),
         (row(duration_s=7, answered_at=NOW, caller_spoke=False, outcome="unclear"), False, "cut_short", "Ended early"),
         (row(duration_s=2, answered_at=NOW, category="visit_booked"), False, "quick_hangup", "Hung up at once"),
+        (row(duration_s=2, answered_at=NOW, category="do_not_call"), False, "category_do_not_call", call_words.CATEGORY_SENTENCE["do_not_call"]),
+        (row(duration_s=2, answered_at=NOW, category="wrong_number"), False, "category_wrong_number", call_words.CATEGORY_SENTENCE["wrong_number"]),
+        (row(duration_s=3, answered_at=NOW, category="call_back_later"), False, "category_call_back_later", call_words.CATEGORY_SENTENCE["call_back_later"]),
         (row(category="visit_booked", visit_linked=True), False, "category_visit_booked", "Visit booked"),
         (row(category="visit_booked"), False, "visit_asked", "Visit asked for"),
         (row(category=None, outcome="positive"), False, "outcome_positive", "The call went well"),
@@ -116,3 +119,4 @@ def test_a_quick_hang_up_is_labelled_but_its_status_and_counts_are_unchanged() -
     shaped = shape(quick, NOW)
     assert shaped["quick_hangup"] is True and shaped["test_call"] is False and shaped["outcome_code"] == "quick_hangup"
     assert shape(row(sandbox=True), NOW)["test_call"] is True and shape(row(sandbox=True), NOW)["quick_hangup"] is False
+    assert shape(row(simulated=True), NOW)["test_call"] is True, "a simulated (demo) call is a test call too"

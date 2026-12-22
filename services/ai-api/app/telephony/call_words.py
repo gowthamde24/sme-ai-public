@@ -61,10 +61,15 @@ def cut_short(row: dict[str, Any]) -> bool:
             and isinstance(seconds, int) and not isinstance(seconds, bool) and seconds < CUT_SHORT_S)
 
 
+# a short call whose result a person must still act on keeps its own words: "Do not call", "Wrong number", "Call back later" win over "Hung up at once" (review of #1709)
+QUICK_HANGUP_YIELDS_TO = frozenset({"do_not_call", "wrong_number", "call_back_later"})
+
+
 def quick_hangup(row: dict[str, Any]) -> bool:
-    """Answered and over in under five seconds (audit 22 Dec, item 18: 2-second calls read "Spoke", "Visit booked"). A label only: `status_of` is unchanged, so it still matches app.phone_call_status and every count."""
+    """Answered and over in under five seconds (audit 22 Dec, item 18: 2-second calls read "Spoke", "Visit booked"). A label only: `status_of` is unchanged, so it still matches app.phone_call_status and every count.
+    Never for a call whose category is one of QUICK_HANGUP_YIELDS_TO (a short call that put someone on do-not-call says so)."""
     seconds = row.get("duration_s")
-    return (row.get("state") == "completed" and bool(row.get("answered_at")) and row.get("end_reason") != "handover"
+    return (row.get("state") == "completed" and bool(row.get("answered_at")) and row.get("end_reason") != "handover" and row.get("category") not in QUICK_HANGUP_YIELDS_TO
             and isinstance(seconds, int) and not isinstance(seconds, bool) and 0 <= seconds < QUICK_HANGUP_S)
 
 
