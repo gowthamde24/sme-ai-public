@@ -27,6 +27,7 @@ import { hasModule } from "@/lib/packs/has";
 import { readPackCached } from "@/lib/packs/read";
 import { wordsFor } from "@/i18n/app-words";
 import { leadOrigin, sourceName } from "@/lib/outreach/lead-origin";
+import { readLeadConsent } from "@/lib/api/lead-consent";
 
 import { EnquiriesPanel } from "../../enquiries/enquiries-panel";
 import { indiaNowLocal } from "../../followups/followup-logic";
@@ -157,6 +158,8 @@ export default async function LeadPage({
     if (error instanceof ApiAuthError) redirect("/login");
   }
   const statusKey = `lead.status.${lead.status}` as "lead.status.new";
+  // how this person may be contacted (C1, 22 Dec 2026): read only; the words exactly as the person read them, never translated; left out when the API cannot say
+  const consent = await readLeadConsent(user.accessToken, tenantId, leadId);
   const statusText = lead.status in { new: 1, in_review: 1, qualified: 1, disqualified: 1 } ? t(statusKey) : lead.status;
   const originText = leadOrigin(t as (k: string, v?: Record<string, string | number>) => string, lead.created_via, lead.source);
   // what happened after each call and follow-up (job DM): drawn only when the flag is on (OUTCOME_SCREENS); the owner and an Admin may correct a result
@@ -211,6 +214,19 @@ export default async function LeadPage({
             <dd>{indiaDayText(lead.created_at, lang)}</dd>
             <dt>{t("lead.origin")}</dt>
             <dd>{originText}</dd>
+            {consent ? (
+              <>
+                <dt>{t("lead.consent.t")}</dt>
+                <dd data-part="lead-consent">
+                  {[t(`lead.consent.phone.${consent.phone}` as "lead.consent.phone.granted"), t(`lead.consent.whatsapp.${consent.whatsapp}` as "lead.consent.whatsapp.granted"), consent.changedAt ? indiaDayText(consent.changedAt, lang) : null, consent.via ? t(`lead.consent.via.${consent.via}` as "lead.consent.via.other") : null].filter(Boolean).join(" · ")}
+                  {consent.words ? (
+                    <span className="mt-1 block text-sm text-muted">
+                      {t("lead.consent.words")} <q dir="auto">{consent.words}</q>
+                    </span>
+                  ) : null}
+                </dd>
+              </>
+            ) : null}
           </dl>
         </Card>
 

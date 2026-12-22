@@ -169055,5 +169055,170 @@
    "hi": "reviewed",
    "kn": "reviewed"
   }
+ },
+ "lead.consent.t": {
+  "en": "Permission to contact",
+  "te": "కాంటాక్ట్ చేయడానికి అనుమతి",
+  "hi": "संपर्क की अनुमति",
+  "kn": "ಸಂಪರ್ಕಿಸಲು ಅನುಮತಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lead.consent.phone.granted": {
+  "en": "Calls: yes",
+  "te": "కాల్స్: అవును",
+  "hi": "कॉल: हाँ",
+  "kn": "ಕಾಲ್: ಹೌದು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lead.consent.phone.withdrawn": {
+  "en": "Calls: said no",
+  "te": "కాల్స్: వద్దన్నారు",
+  "hi": "कॉल: मना किया",
+  "kn": "ಕಾಲ್: ಬೇಡ ಅಂದರು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lead.consent.phone.unknown": {
+  "en": "Calls: not known",
+  "te": "కాల్స్: తెలియదు",
+  "hi": "कॉल: पता नहीं",
+  "kn": "ಕಾಲ್: ಗೊತ್ತಿಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lead.consent.whatsapp.granted": {
+  "en": "WhatsApp: yes",
+  "te": "WhatsApp: అవును",
+  "hi": "WhatsApp: हाँ",
+  "kn": "WhatsApp: ಹೌದು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lead.consent.whatsapp.withdrawn": {
+  "en": "WhatsApp: said no",
+  "te": "WhatsApp: వద్దన్నారు",
+  "hi": "WhatsApp: मना किया",
+  "kn": "WhatsApp: ಬೇಡ ಅಂದರು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lead.consent.whatsapp.unknown": {
+  "en": "WhatsApp: not known",
+  "te": "WhatsApp: తెలియదు",
+  "hi": "WhatsApp: पता नहीं",
+  "kn": "WhatsApp: ಗೊತ್ತಿಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lead.consent.via.facebook_form": {
+  "en": "Facebook form",
+  "te": "Facebook ఫామ్",
+  "hi": "Facebook फ़ॉर्म",
+  "kn": "Facebook ಫಾರ್ಮ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lead.consent.via.website_form": {
+  "en": "Website form",
+  "te": "వెబ్‌సైట్ ఫామ్",
+  "hi": "वेबसाइट फ़ॉर्म",
+  "kn": "ವೆಬ್‌ಸೈಟ್ ಫಾರ್ಮ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lead.consent.via.call": {
+  "en": "On a call",
+  "te": "కాల్‌లో",
+  "hi": "कॉल पर",
+  "kn": "ಕಾಲ್‌ನಲ್ಲಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lead.consent.via.written": {
+  "en": "In writing",
+  "te": "రాతపూర్వకంగా",
+  "hi": "लिखकर",
+  "kn": "ಬರಹದಲ್ಲಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lead.consent.via.import": {
+  "en": "Imported list",
+  "te": "ఇంపోర్ట్ చేసిన లిస్ట్",
+  "hi": "इंपोर्ट की गई लिस्ट",
+  "kn": "ಇಂಪೋರ್ಟ್ ಮಾಡಿದ ಪಟ್ಟಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lead.consent.via.email": {
+  "en": "E-mail",
+  "te": "ఈమెయిల్",
+  "hi": "ईमेल",
+  "kn": "ಇಮೇಲ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lead.consent.via.other": {
+  "en": "Another way",
+  "te": "ఇంకో విధంగా",
+  "hi": "किसी और तरीके से",
+  "kn": "ಬೇರೆ ರೀತಿಯಲ್ಲಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lead.consent.words": {
+  "en": "What they agreed to:",
+  "te": "వారు ఒప్పుకున్న మాటలు:",
+  "hi": "उन्होंने इन शब्दों पर हाँ कहा:",
+  "kn": "ಅವರು ಒಪ್ಪಿದ ಮಾತುಗಳು:",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
  }
 }

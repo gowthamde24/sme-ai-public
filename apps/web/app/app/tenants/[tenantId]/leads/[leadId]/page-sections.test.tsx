@@ -9,6 +9,7 @@ const fetchLead = vi.fn();
 const fetchEvidencePage = vi.fn();
 const fetchClaims = vi.fn();
 const fetchLeadEnquiries = vi.fn();
+const readLeadConsent = vi.fn();
 
 vi.mock("next/navigation", () => ({ redirect: (to: string) => redirectMock(to), notFound: () => notFoundMock() }));
 vi.mock("@/lib/auth/session", () => ({ requireUser: () => requireUser() }));
@@ -17,6 +18,7 @@ vi.mock("@/lib/api/crm", async (importOriginal) => ({ ...(await importOriginal<t
 vi.mock("@/lib/api/evidence", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/api/evidence")>()), fetchEvidencePage: (...a: unknown[]) => fetchEvidencePage(...a) }));
 vi.mock("@/lib/api/agents", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/api/agents")>()), fetchClaims: (...a: unknown[]) => fetchClaims(...a) }));
 vi.mock("@/lib/api/enquiries", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/api/enquiries")>()), fetchLeadEnquiries: (...a: unknown[]) => fetchLeadEnquiries(...a) }));
+vi.mock("@/lib/api/lead-consent", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/api/lead-consent")>()), readLeadConsent: (...a: unknown[]) => readLeadConsent(...a) }));
 vi.mock("../../enquiries/actions", () => ({ captureEnquiryAction: vi.fn(async () => undefined) }));
 vi.mock("../../suggestion-actions", () => ({ reviewClaimAction: vi.fn(async () => undefined) }));
 vi.mock("../../evidence-actions", () => ({ addEvidenceAction: vi.fn(async () => undefined) }));
@@ -40,6 +42,7 @@ beforeEach(() => {
   fetchEvidencePage.mockResolvedValue(evidence);
   fetchClaims.mockResolvedValue([claim]);
   fetchLeadEnquiries.mockResolvedValue([]);
+  readLeadConsent.mockResolvedValue(null);
 });
 
 describe("the lead screen, one part at a time", () => {
@@ -50,6 +53,19 @@ describe("the lead screen, one part at a time", () => {
     const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
     expect(headings).toEqual(["Contact this lead", "About this lead", "Enquiries"]);
     expect(screen.queryByText("Catalogue says silk")).toBeNull();
+  });
+  it("About this lead shows the permission to contact, with the words the person agreed to; left out when the API cannot say", async () => {
+    readLeadConsent.mockResolvedValue({ phone: "granted", whatsapp: "withdrawn", changedAt: "2026-12-22T04:30:00Z", via: "facebook_form", words: "Yes, call me about my enquiry." });
+    const { unmount } = render(await LeadPage(props()));
+    expect(readLeadConsent).toHaveBeenCalledWith("tok", TENANT, LEAD);
+    const row = document.querySelector('[data-part="lead-consent"]');
+    expect(screen.getByText("Permission to contact")).toBeInTheDocument();
+    expect(row).toHaveTextContent("Calls: yes · WhatsApp: said no · 22 Dec 2026 · Facebook form");
+    expect(row).toHaveTextContent("What they agreed to: “Yes, call me about my enquiry.”".replace(/[“”]/g, ""));
+    unmount();
+    readLeadConsent.mockResolvedValue(null);
+    render(await LeadPage(props()));
+    expect(screen.queryByText("Permission to contact")).toBeNull();
   });
   it("Evidence and Suggestions are real links to the same page; the suggestions tab says how many there are", async () => {
     render(await LeadPage(props({ section: "evidence" })));
