@@ -1,0 +1,110 @@
+import fs from "node:fs";
+import path from "node:path";
+
+import { render, screen, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+
+import { wordsFor } from "@/i18n/app-words";
+import app from "@/i18n/strings/app.json";
+import { KNOWS_KEYS, parseKnows, type Knows, type KnowsKey } from "@/lib/api/assistant-knows";
+
+import { KNOWS_WORDS, KnowsCard, KnowsList, knowsHref } from "./KnowsList";
+
+const BASE = "/app/tenants/t1";
+const LANGS = ["en", "te", "hi", "kn"] as const;
+const DATA: Record<KnowsKey, unknown> = {
+  name_town: { name: "Sri Silks", town: "Dharmavaram" },
+  address_map: { address_set: true, map_set: true },
+  hours: { days: [1, 2, 3, 4, 5, 6], from: "09:00", to: "19:00" },
+  sells: { count: 18 },
+  prices: { from_rupees: 500, up_to_rupees: 100000 },
+  never_promise: { count: 3 },
+  call_back: { name: "Lakshmi" },
+};
+const knows = (missing: readonly KnowsKey[] = [], data: Partial<Record<KnowsKey, unknown>> = DATA, notes_fit = true): Knows => {
+  const k = parseKnows({ available: true, reason: null, notes_fit, items: KNOWS_KEYS.map((key) => ({ key, known: !missing.includes(key), summary: missing.includes(key) ? null : `server ${key}`, data: missing.includes(key) ? null : (data[key] ?? null) })) });
+  if (!k) throw new Error("fixture");
+  return k;
+};
+const props = (k: Knows | null, lang: (typeof LANGS)[number] = "en") => ({ knows: k, lang, base: BASE, words: wordsFor(lang, KNOWS_WORDS) });
+const row = (key: KnowsKey) => document.querySelector(`[data-item="${key}"]`) as HTMLElement;
+
+describe("the card on Today", () => {
+  it("is not drawn when all is known, when it cannot be told, or when there is no answer", () => {
+    for (const k of [knows(), { available: false } as const, null]) expect(render(<KnowsCard {...props(k)} />).container).toBeEmptyDOMElement();
+  });
+  it("one button for each missing thing, in order; the known things have none", () => {
+    render(<KnowsCard {...props(knows(["hours", "prices"]))} />);
+    expect(screen.getAllByRole("link").map((a) => [a.getAttribute("aria-label"), a.getAttribute("href")])).toEqual([["Add: Open days and hours", `${BASE}/visits?view=hours`], ["Add: Prices", `${BASE}/what-you-sell`]]);
+    for (const a of screen.getAllByRole("link")) expect(a.className).toMatch(/min-h-1[12]/);
+    expect(row("name_town")).toHaveTextContent("Business name and town: Sri Silks, Dharmavaram");
+  });
+  it("notes too long for a call: one line that opens the notes, even when all is known", () => {
+    render(<KnowsCard {...props(knows([], DATA, false))} />);
+    expect(screen.getByRole("link", { name: "Calls can use only the first part of your notes. Make them shorter." })).toHaveAttribute("href", `${BASE}/ai-team/training?section=knowledge#about`);
+  });
+});
+
+describe("the list (the setup's last screen)", () => {
+  it("says plainly that it cannot check now; draws nothing without an answer", () => {
+    render(<KnowsList {...props({ available: false })} />);
+    expect(screen.getByText(/We can't check now/)).toBeInTheDocument();
+    expect(render(<KnowsList {...props(null)} />).container).toBeEmptyDOMElement();
+  });
+  it("the map link is never said to be there unless the API says so", () => {
+    const { unmount } = render(<KnowsList {...props(knows([], { address_map: { address_set: true, map_set: false } }))} />);
+    expect(row("address_map")).not.toHaveTextContent("Address and map link");
+    expect(within(row("address_map")).getByRole("link", { name: "Add your Google Maps link" })).toHaveAttribute("href", `${BASE}/settings/all`);
+    unmount();
+    const odd = render(<KnowsList {...props(knows([], {}))} />);
+    expect(row("address_map").textContent).toMatch(/^Address(: server address_map)?$/);
+    expect(within(row("address_map")).queryByRole("link")).toBeNull();
+    odd.unmount();
+    render(<KnowsList {...props(knows())} />);
+    expect(row("address_map")).toHaveTextContent("Address and map link");
+  });
+  it("hours: both forms read the same, and days with other hours stand apart", () => {
+    const h = { open: "09:00", close: "19:00" };
+    const week = { mon: h, tue: h, wed: h, thu: h, fri: h, sat: h, sun: null };
+    for (const hours of [DATA.hours, week]) {
+      const { unmount } = render(<KnowsList {...props(knows([], { hours }))} />);
+      expect(row("hours")).toHaveTextContent("Mon–Sat 09:00–19:00 · Sun Closed");
+      unmount();
+    }
+    render(<KnowsList {...props(knows([], { hours: { ...week, wed: { open: "10:00", close: "14:00" } } }))} />);
+    expect(row("hours")).toHaveTextContent("Mon–Tue 09:00–19:00 · Wed 10:00–14:00 · Thu–Sat 09:00–19:00 · Sun Closed");
+  });
+  it.each(LANGS)("%s: every fact in its own language, rupees with Indian commas; without data only English shows the server's sentence", (lang) => {
+    const w = wordsFor(lang, KNOWS_WORDS);
+    const { unmount } = render(<KnowsList {...props(knows(), lang)} />);
+    expect(row("prices")).toHaveTextContent("₹1,00,000");
+    expect(row("sells")).toHaveTextContent(w["knows.fact.sells.many"].replace("{n}", "18"));
+    expect(document.body.textContent).not.toMatch(/server |knows\.|sv6\.|\{/);
+    unmount();
+    render(<KnowsList {...props(knows([], {}), lang)} />);
+    for (const key of KNOWS_KEYS) expect(row(key).textContent).toBe(`${w[key === "address_map" ? "knows.item.address" : `knows.item.${key}`]}${lang === "en" ? `: server ${key}` : ""}`);
+  });
+});
+
+describe("the links and the words", () => {
+  it("every missing thing opens a page that exists", () => {
+    for (const key of KNOWS_KEYS)
+      for (const hasCatalogue of [true, false]) {
+        const route = knowsHref(key, BASE, hasCatalogue).slice(BASE.length).split("?")[0];
+        expect(fs.existsSync(path.join(process.cwd(), "app/app/tenants/[tenantId]", route, "page.tsx")), `${key}: ${route}`).toBe(true);
+      }
+  });
+  it("four languages, each in its own script with the same placeholders, marked for a native reader; Kannada has no Latin letters", () => {
+    const script = { te: /[ఀ-౿]/, hi: /[ऀ-ॿ]/, kn: /[ಀ-೿]/ } as const;
+    const holes = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort();
+    const entries = Object.entries(app as unknown as Record<string, Record<"en" | "te" | "hi" | "kn", string> & { status: Record<string, string> }>).filter(([k]) => k.startsWith("knows."));
+    expect(entries).toHaveLength(22);
+    for (const [k, e] of entries)
+      for (const l of ["te", "hi", "kn"] as const) {
+        expect(e[l], `${l}:${k}`).toMatch(script[l]);
+        expect(holes(e[l]), `${l}:${k}`).toEqual(holes(e.en));
+        expect(["draft", "reviewed"], `${l}:${k}`).toContain(e.status[l]);
+        if (l === "kn") expect(e.kn.replace(/\{\w+\}/g, ""), k).not.toMatch(/[A-Za-z]/);
+      }
+  });
+});
