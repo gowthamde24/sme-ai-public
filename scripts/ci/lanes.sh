@@ -22,7 +22,7 @@ while IFS= read -r f; do
     *) webtests=true; break ;;
   esac
 done <<< "$files"
-# THE TEST LANES (owner 12 Nov 2026: only what a change can affect; every lane runs on main and in the merge queue). `unit` = the API unit tests, `integration` = the integration tests against
+# THE TEST LANES (owner 12 Nov 2026: only what a change can affect; every lane runs in the merge queue and in the nightly full run on main; since 22 Dec 2026 a push to main runs only the lanes its change can affect). `unit` = the API unit tests, `integration` = the integration tests against
 # real local Supabase, `pgtap` = the database's own tests. Fail closed: a path on no list, or a change to the CI itself, runs everything. Docs run the unit lane (some unit tests read docs/ and
 # deploy/), only those that do (marker `docs`, see tests/conftest.py) and never the database lanes; only supabase/ runs pgTAP.
 unit=false; integration=false; pgtap=false; docs=false
