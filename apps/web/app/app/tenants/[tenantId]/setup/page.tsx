@@ -1,16 +1,21 @@
 import { notFound, redirect } from "next/navigation";
 
 import { GuidedSetup } from "@/components/v2/app/setup/GuidedSetup";
+import { ONEGO_WORDS } from "@/components/v2/app/setup/onego/logic";
+import { OneGoEntry } from "@/components/v2/app/setup/onego/OneGoEntry";
 import { STEP_IDS, stepsOf, type StepId } from "@/components/v2/app/setup/guided-steps";
 import { pageMain } from "@/components/v2/app/ui";
 import { BRAND_NAME } from "@/design/brand";
+import { wordsFor } from "@/i18n/app-words";
 import { getLang } from "@/i18n/get-lang";
 import { ApiAuthError, fetchTenant } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
+import { setupDraftThere } from "@/lib/api/setup-draft";
 import { requireUser } from "@/lib/auth/session";
 
 import { markSetupAction } from "../setup-actions";
 import { setupActionsFor } from "../setup-bind";
+import { setupConfirmAction, setupDraftAction, setupKnowsAction } from "../setup-draft-actions";
 import { readSetupProgress } from "../setup-progress";
 import { readSetupFacts } from "../setup-data";
 import { setupWords } from "../setup-words";
@@ -53,6 +58,8 @@ export default async function SetupRoute({ params, searchParams }: PageProps<"/a
   }
   if (tenant.role !== "owner" && tenant.role !== "admin") redirect(base);
   const lang = await getLang();
+  // is there a draft for "talk once, confirm"? (an older API: no; asked beside the facts, at most 1.5 s)
+  const draftThere = setupDraftThere(user.accessToken, tenantId);
   let facts;
   try {
     facts = await readSetupFacts(user.accessToken, tenantId, tenant.name, { role: tenant.role, lang });
@@ -67,9 +74,21 @@ export default async function SetupRoute({ params, searchParams }: PageProps<"/a
   const q = asked === "sell" && !steps.includes("sell") && steps.includes("saree") ? "saree" : asked;
   if (q && !steps.includes(q) && ELSEWHERE[q]) redirect(`${base}${ELSEWHERE[q]}`);
   const progress = await readSetupProgress(tenantId);
+  // the "one go" start on the first screen, above the step-by-step questions (which stay as they are); not offered when the API has no draft
+  const start = (await draftThere) ? (
+    <OneGoEntry
+      tenantId={tenantId}
+      base={base}
+      lang={lang}
+      words={wordsFor(lang, ONEGO_WORDS)}
+      actions={{ draft: setupDraftAction.bind(null, tenantId), confirm: setupConfirmAction.bind(null, tenantId), knows: setupKnowsAction.bind(null, tenantId) }}
+      profile={facts.profile ? { name: facts.profile.name, town: facts.profile.town } : null}
+      hasCatalogue={facts.sell?.catalogue === true}
+    />
+  ) : null;
   return (
     <main className={pageMain} lang={lang}>
-      <GuidedSetup tenantId={tenantId} base={base} lang={lang} facts={facts} words={setupWords(lang)} actions={setupActionsFor(tenantId)} q={q && steps.includes(q) ? q : null} progress={progress} mark={markSetupAction.bind(null, tenantId)} /* start={<OneGoStart ... />}: the "one go" first screen (components/v2/app/setup/onego/, another track) mounts here, on the first step */ />
+      <GuidedSetup tenantId={tenantId} base={base} lang={lang} facts={facts} words={setupWords(lang)} actions={setupActionsFor(tenantId)} q={q && steps.includes(q) ? q : null} progress={progress} mark={markSetupAction.bind(null, tenantId)} start={start} />
     </main>
   );
 }

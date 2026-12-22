@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const h = vi.hoisted(() => ({ role: "owner", facts: {} as Record<string, unknown>, progress: "none" }));
+const h = vi.hoisted(() => ({ role: "owner", facts: {} as Record<string, unknown>, progress: "none", draftThere: true }));
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => {
     throw new Error(`redirect ${to}`);
@@ -16,9 +16,12 @@ vi.mock("../setup-data", () => ({ readSetupFacts: async () => h.facts }));
 vi.mock("../setup-progress", () => ({ readSetupProgress: async () => h.progress }));
 vi.mock("../setup-bind", () => ({ setupActionsFor: () => ({}) }));
 vi.mock("../setup-actions", () => ({ markSetupAction: async () => ({ ok: true }) }));
+vi.mock("../setup-draft-actions", () => ({ setupDraftAction: async () => ({ ok: false, code: "failed" }), setupConfirmAction: async () => ({ ok: false, code: "failed" }), setupKnowsAction: async () => null }));
+vi.mock("@/lib/api/setup-draft", async (orig) => ({ ...(await orig<typeof import("@/lib/api/setup-draft")>()), setupDraftThere: async () => h.draftThere }));
 
 import SetupRoute from "./page";
 import { guided } from "@/components/v2/app/setup/setup-test-kit";
+import { OneGoEntry } from "@/components/v2/app/setup/onego/OneGoEntry";
 
 const T = "11111111-1111-4111-8111-111111111111";
 const open = (q?: string) => SetupRoute({ params: Promise.resolve({ tenantId: T }), searchParams: Promise.resolve(q ? { q } : {}) } as never);
@@ -28,6 +31,7 @@ beforeEach(() => {
   h.role = "owner";
   h.facts = guided();
   h.progress = "none";
+  h.draftThere = true;
 });
 
 describe("/setup (guided setup v1)", () => {
@@ -53,5 +57,20 @@ describe("/setup (guided setup v1)", () => {
     expect(propsOf(await open("nope")).q).toBeNull();
     h.role = "sales";
     await expect(open()).rejects.toThrow(`redirect /app/tenants/${T}`);
+  });
+  it("the one-go start sits in the first screen's slot with its words, the actions bound to this workspace and the name and town read", async () => {
+    h.facts = guided({ profile: { name: "Sri Silks", town: "", languages: ["te"], address: { line: "", area: "", pincode: "" } } });
+    const start = propsOf(await open()).start as { type: unknown; props: Record<string, unknown> };
+    expect(start.type).toBe(OneGoEntry);
+    expect(start.props.tenantId).toBe(T);
+    expect(start.props.profile).toEqual({ name: "Sri Silks", town: "" }); // only the town missing: the name is not asked again
+    expect(Object.keys(start.props.actions as object).sort()).toEqual(["confirm", "draft", "knows"]);
+    expect((start.props.words as Record<string, string>)["og.tell.title"]).toBe("Tell me about your business in one go");
+  });
+  it("an older API (the draft's address is 404): no one-go start, the step-by-step questions as they were", async () => {
+    h.draftThere = false;
+    const p = propsOf(await open());
+    expect(p.start).toBeNull();
+    expect(p.facts).toEqual(h.facts);
   });
 });

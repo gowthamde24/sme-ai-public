@@ -36,7 +36,7 @@ const waiting = (words: TodayWords) => (
  * reads (finished, skipped, the hours and the saree done, the assistant step seen) is written to its memory (setup-store.ts); the guided questions keep their own (guided-store.ts). "Set up later" goes back to
  * Today; Today's button learns how far the Owner got through `mark` (a cookie the server reads).
  */
-export function GuidedSetup({ tenantId, base, lang, facts, words, actions, q = null, progress = "none", mark, missing = null, start = null }: { tenantId: string; base: string; lang: Lang; facts: SetupFacts; words: TodayWords; actions: SetupActions; /** the question to open (`?q=`), already checked by the page */ q?: StepId | null; progress?: Progress; mark?: (state: Exclude<Progress, "none">) => Promise<unknown>; missing?: React.ReactNode; /** the "one go" start (OneGoStart) on the first screen; nothing yet */ start?: React.ReactNode }) {
+export function GuidedSetup({ tenantId, base, lang, facts, words, actions, q = null, progress = "none", mark, missing = null, start = null }: { tenantId: string; base: string; lang: Lang; facts: SetupFacts; words: TodayWords; actions: SetupActions; /** the question to open (`?q=`), already checked by the page */ q?: StepId | null; progress?: Progress; mark?: (state: Exclude<Progress, "none">) => Promise<unknown>; missing?: React.ReactNode; /** the "one go" start (OneGoEntry) on the first screen; null when the API has no draft */ start?: React.ReactNode }) {
   const router = useRouter();
   const local = React.useSyncExternalStore(subscribeLocal, () => readLocal(tenantId), () => null);
   const gs = React.useSyncExternalStore(subscribeGuided, () => readGuided(tenantId), () => null);
