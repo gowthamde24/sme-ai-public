@@ -17,6 +17,7 @@ from app.telephony.repository import (
     DoNotCallError,
     NoNumberError,
     SandboxCallError,
+    VisitCancelledError,
 )
 from app.telephony.service import CallsService, visit_asked
 from app.visits.errors import PastDateError, ShopClosedError, SlotFullError, SlotInvalidError
@@ -55,8 +56,8 @@ class BookRepo(FakeCallsRepo):
     def call_back_numbers_for(self, token: str, tenant_id: uuid.UUID, call_ids: list[uuid.UUID]) -> list[dict[str, Any]]:
         return [r for r in self.numbers if uuid.UUID(str(r["call_id"])) in call_ids]
 
-    def book_visit(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, day: str, slot_start: str, name: str | None, keys: dict[str, Any] | None) -> dict[str, Any]:
-        self.booked.append({"call_id": call_id, "day": day, "slot_start": slot_start, "name": name, "keys": keys})
+    def book_visit(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, day: str, slot_start: str, name: str | None, keys: dict[str, Any] | None, also: dict[str, Any] | None = None) -> dict[str, Any]:
+        self.booked.append({"call_id": call_id, "day": day, "slot_start": slot_start, "name": name, "keys": keys, "also": also})
         if self.book_raises is not None:
             raise self.book_raises
         return {"visit": {"id": str(VISIT_ID), "status": "booked", "staff_id": None}, "lead_id": str(LEAD_ID), "contact_id": str(CONTACT_ID), "replayed": len(self.booked) > 1, "handled": True}
@@ -106,6 +107,7 @@ def test_a_database_that_cannot_answer_offers_nothing_and_never_says_booked() ->
     ({"simulated": True}, {"has_number": True}, "test_call"),
     ({}, {"has_number": False}, "no_number"),
     ({}, {"has_number": True, "visit_id": str(VISIT_ID)}, "already_booked"),
+    ({}, {"has_number": True, "visit_id": str(VISIT_ID), "visit_status": "cancelled"}, "visit_cancelled"),
     ({}, {"has_number": True, "on_do_not_call": True}, "do_not_call"),
     ({"direction": "outbound"}, {"has_number": False}, "no_number"),
 ])
@@ -136,6 +138,7 @@ def test_the_press_books_and_answers_with_the_visit_as_the_visits_list_shows_it(
     sent = repo.booked[-1]
     assert sent["day"] == "2026-11-03" and sent["slot_start"] == "15:00" and sent["name"] == "Ravi  Fake"
     assert sent["keys"] == {"version": 1, "phone": RING.key_for("phone", NUMBER)}, "the number's keyed scramble, for the do-not-call check"
+    assert sent["also"] is None, "one key version: nothing more to match"
     assert NUMBER not in repr(sent), "the number itself is never sent: the database reads its own"
     again = c.post(f"{URL}/{ASKED_ID}/book-visit", json={"date": "2026-11-03", "slot_start": "15:00"}, headers=auth("a_owner"))
     assert again.status_code == 200 and again.json()["replayed"] is True
@@ -178,6 +181,7 @@ def test_who_may_press() -> None:
     (NoNumberError("SM517"), 409, "no_number"),
     (DoNotCallError("SM518"), 409, "do_not_call"),
     (AlreadyBookedError("SM519"), 409, "already_booked"),
+    (VisitCancelledError("SM520"), 409, "visit_cancelled"),
     (SlotFullError("SM513"), 409, "slot_full"),
     (ShopClosedError("SM511"), 409, "shop_closed"),
     (SlotInvalidError("SM512"), 409, "slot_invalid"),
@@ -195,6 +199,7 @@ def test_the_repository_maps_the_database_codes() -> None:
     from app.telephony.repository import BOOK_VISIT_ERRORS
     from app.visits.errors import CustomerErasedError, VisitStateError
 
+    assert BOOK_VISIT_ERRORS["SM520"] is VisitCancelledError
     assert BOOK_VISIT_ERRORS["SM516"] is SandboxCallError and BOOK_VISIT_ERRORS["SM517"] is NoNumberError and BOOK_VISIT_ERRORS["SM518"] is DoNotCallError and BOOK_VISIT_ERRORS["SM519"] is AlreadyBookedError
     assert BOOK_VISIT_ERRORS["SM513"] is SlotFullError and BOOK_VISIT_ERRORS["SM501"] is VisitStateError and BOOK_VISIT_ERRORS["SM502"] is CustomerErasedError
 
@@ -207,3 +212,20 @@ def test_the_press_is_a_persons_never_the_assistants() -> None:
     app = create_app(Settings(_env_file=None, api_env="development"))  # type: ignore[call-arg]
     found = [d for d in catalog.decide(catalog.operations(app.openapi())) if d.op.path.endswith("/book-visit")]
     assert [d.screen_only for d in found] == ["owner_says_so"] and not found[0].tool
+
+
+def test_after_a_key_rotation_the_previous_key_is_matched_too() -> None:
+    from tests.suppression_fakes import ROTATED
+
+    repo = BookRepo()
+    assert client(repo, key_ring=ROTATED).post(f"{URL}/{ASKED_ID}/book-visit", json={"date": "2026-11-03", "slot_start": "15:00"}, headers=auth("a_owner")).status_code == 200
+    sent = repo.booked[-1]
+    assert sent["keys"] == {"version": 2, "phone": ROTATED.key_for("phone", NUMBER)}
+    assert sent["also"] == {"phone": [ROTATED.previous_key_for("phone", NUMBER)]}, "a stop recorded under the previous key still counts"
+
+
+def test_a_cancelled_visit_is_never_visit_booked() -> None:
+    repo = BookRepo()
+    repo.states[str(ASKED_ID)].update(visit_id=str(VISIT_ID), visit_status="cancelled")
+    body = client(repo).get(f"{URL}/{ASKED_ID}", headers=auth("a_owner")).json()
+    assert body["outcome_sentence"] == "Visit asked for" and body["visit_asked"]["reason"] == "visit_cancelled" and body["visit_asked"]["bookable"] is False

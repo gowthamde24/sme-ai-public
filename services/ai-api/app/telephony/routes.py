@@ -345,7 +345,7 @@ def mark_handled(call_id: str, ctx: Reader, runtime: RuntimeDep) -> dict[str, An
 @router.post("/{call_id}/book-visit", response_model=BookVisitFromCallOut)
 def book_visit_from_call(call_id: str, ctx: Reader, runtime: RuntimeDep, body: BookVisitFromCallIn) -> BookVisitFromCallOut:
     """Book the visit an incoming caller asked for (Owner, Admin, Sales; 22 Dec 2026): ONE press finds or makes the contact and the lead from the number kept for the call and saves the visit, which starts
-    `booked` (nothing is sent to the caller, no consent is recorded). The same press again replays. 409 test_call | no_number | do_not_call | already_booked, or the visit's own refusals; 404 for another
+    `booked` (nothing is sent to the caller, no consent is recorded). The same press again replays. 409 test_call | no_number | do_not_call | already_booked | visit_cancelled, or the visit's own refusals; 404 for another
     workspace's call."""
     from app.crm.repository import NotFoundError
     from app.visits import service as visit_service
@@ -355,12 +355,14 @@ def book_visit_from_call(call_id: str, ctx: Reader, runtime: RuntimeDep, body: B
     if runtime.visits is None:
         raise ApiError(503, "visits_unavailable", "Visits are not available right now.")
     keys: dict[str, Any] | None = None
+    also: dict[str, Any] | None = None
     kept = svc.call_back_numbers(ctx.principal.token, ctx.tenant.id, [cid]).get(cid)
     if kept is not None and runtime.key_ring is not None:   # the keyed scramble of the number (the do-not-call list's own), so the database can check the list; the number itself stays in the database
-        made, _ = runtime.key_ring.keys_of(None, kept.phone)
+        made, previous = runtime.key_ring.keys_of(None, kept.phone)
         keys = made if made.get("phone") else None
+        also = dict(previous) if keys is not None and previous.get("phone") else None   # a key rotation never forgets a stop: the previous key version is matched too
     try:
-        out = svc.book_visit(ctx.principal.token, ctx.tenant.id, cid, body, keys)
+        out = svc.book_visit(ctx.principal.token, ctx.tenant.id, cid, body, keys, also)
     except NotFoundError:
         raise not_found() from None
     visit_id = parse_uuid(str((out.get("visit") or {}).get("id")))

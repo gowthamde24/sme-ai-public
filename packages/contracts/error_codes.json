@@ -7608,6 +7608,18 @@
       "extras": []
     },
     {
+      "code": "visit_cancelled",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "main"
+      ],
+      "default_message": "This visit was cancelled. Book again in Visits.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "visit_state",
       "statuses": [
         409

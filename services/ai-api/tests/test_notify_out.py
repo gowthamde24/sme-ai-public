@@ -519,11 +519,13 @@ def test_apierror_is_the_one_error_shape() -> None:
 
 
 def test_an_alert_says_visit_booked_only_when_the_call_has_a_visit() -> None:
-    """22 Dec 2026: the summary's "visit_booked" only means the caller wanted a visit; the database adds `visit_linked` when the call really has one."""
+    """22 Dec 2026: an outcome whose source is a phone call carries `visit_linked` (notify_event_data, pgTAP 446): false = the caller only asked for a visit (or it was cancelled). An outreach outcome
+    (its source is the attempt) carries none: its words stay as before."""
     asked = {"name": "Ravi", "outcome": "positive", "category": "visit_booked"}
-    assert messages.build_text("call_outcome", asked) == "Call result: Ravi - Visit asked for"
-    assert messages.build_text("call_outcome", {**asked, "visit_linked": "true"}) == "Call result: Ravi - Visit asked for", "only a real true counts"
+    assert messages.build_text("call_outcome", {**asked, "visit_linked": False}) == "Call result: Ravi - Visit asked for"
     assert messages.build_text("call_outcome", {**asked, "visit_linked": True}) == "Call result: Ravi - Visit booked"
+    assert messages.build_text("call_outcome", asked) == "Call result: Ravi - Visit booked", "no word from the database (an outreach outcome): today's words"
+    assert messages.build_text("call_outcome", {**asked, "visit_linked": "false"}) == "Call result: Ravi - Visit booked", "only a real boolean counts"
     for language in messages.LANGUAGES:
-        assert messages.PHRASES[language]["visit_asked"] in messages.build_text("call_outcome", asked, language)
+        assert messages.PHRASES[language]["visit_asked"] in messages.build_text("call_outcome", {**asked, "visit_linked": False}, language)
         assert messages.PHRASES[language]["visit_booked"] in messages.build_text("call_outcome", {**asked, "visit_linked": True}, language)

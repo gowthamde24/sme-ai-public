@@ -377,6 +377,7 @@ from app.telephony.repository import (
     NoNumberError,
     PostgrestCallsRepository,
     SandboxCallError,
+    VisitCancelledError,
 )
 from app.telephony.routes import router as calls_router
 from app.telephony.service import CallsService
@@ -1619,6 +1620,9 @@ _REPOSITORY_ERRORS: dict[type[Exception], ApiError] = {
         409,
         "already_booked",
         "This call already has a visit at another time. Change it in Visits.",
+    ),
+    VisitCancelledError: ApiError(
+        409, "visit_cancelled", "This visit was cancelled. Book again in Visits."
     ),
     # Store visits (job AS, ADR 0067). Fixed messages: nothing from the data layer reaches a client.
     visit_errors.VisitStateError: ApiError(

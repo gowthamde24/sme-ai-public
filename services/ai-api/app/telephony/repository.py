@@ -51,9 +51,13 @@ class AlreadyBookedError(RepositoryError):
     """SM519: the call already has its visit, at another time."""
 
 
+class VisitCancelledError(RepositoryError):
+    """SM520: the call's one visit was cancelled: it is booked again in Visits."""
+
+
 # "Book this visit" (migration 20261231998690): its own refusals, and those of visit_book it lets through
 BOOK_VISIT_ERRORS: dict[str, type[RepositoryError]] = {
-    "SM516": SandboxCallError, "SM517": NoNumberError, "SM518": DoNotCallError, "SM519": AlreadyBookedError,
+    "SM516": SandboxCallError, "SM517": NoNumberError, "SM518": DoNotCallError, "SM519": AlreadyBookedError, "SM520": VisitCancelledError,
     "SM501": VisitStateError, "SM502": CustomerErasedError, "SM511": ShopClosedError, "SM512": SlotInvalidError, "SM513": SlotFullError, "SM514": PastDateError,
 }
 
@@ -103,9 +107,9 @@ class PostgrestCallsRepository:
         """Per call: its visit (if it has one) and whether a number is kept and marked do-not-call; never the number (migration 20261231998690; Owner, Admin, Sales; at most 100 calls)."""
         return self._rpc.array(token, "call_visit_state_for", {"p_tenant_id": str(tenant_id), "p_call_ids": [str(i) for i in call_ids[:100]]})
 
-    def book_visit(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, day: str, slot_start: str, name: str | None, keys: dict[str, Any] | None) -> dict[str, Any]:
-        """"Book this visit" (migration 20261231998690): {visit: {id, status, staff_id}, lead_id, contact_id, replayed, handled}. The number is read by the database, never sent from here; `keys` is its keyed scramble."""
-        return self._rpc.object(token, "call_visit_book", {"p_tenant_id": str(tenant_id), "p_call_id": str(call_id), "p_date": day, "p_slot_start": slot_start, "p_name": name, "p_keys": keys})
+    def book_visit(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, day: str, slot_start: str, name: str | None, keys: dict[str, Any] | None, also: dict[str, Any] | None = None) -> dict[str, Any]:
+        """"Book this visit" (migration 20261231998690): {visit: {id, status, staff_id}, lead_id, contact_id, replayed, handled}. The number is read by the database, never sent from here; `keys` is its keyed scramble, `also` the previous key version's (matching only)."""
+        return self._rpc.object(token, "call_visit_book", {"p_tenant_id": str(tenant_id), "p_call_id": str(call_id), "p_date": day, "p_slot_start": slot_start, "p_name": name, "p_keys": keys, "p_also": also})
 
     def handled(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID) -> dict[str, Any]:
         """A hand-over call was dealt with (the caller was called back): it leaves Today (migration 20261231160000)."""

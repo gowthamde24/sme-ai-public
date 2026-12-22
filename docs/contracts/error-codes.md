@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (641)
+## Codes (642)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -621,6 +621,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `validation_error` | 422 | admin, agent_runs, assistant, assistant_context, assistant_work, campaigns, catalogue, connectors, conversation, crm, crm_push, dues, education, erasure, errors, evidence, followups, how_speaks, insights, instant_leads, integrations, jobs, launch, lead_profile, lead_sources, main, materials, numbers, opening, orders, outbox, outcomes, real_data_door, search, signup, signup_bounces, sites, telephony, tenancy, visits, voice, voice_notes, voicesample, websearch |  | fields, reason | Invalid input. |
 | `value_not_accepted` | 422 | enquiries |  |  | (the sentence varies: show `message`) |
 | `vision_unavailable` | 503 | assistant_context |  |  | Reading pictures and PDFs is not switched on for this system. Paste the text instead. |
+| `visit_cancelled` | 409 | main |  |  | This visit was cancelled. Book again in Visits. |
 | `visit_state` | 409 | main |  |  | That cannot be done in the state the visit is in now. Reload and look again. |
 | `visits_unavailable` | 503 | telephony, visits |  |  | Visits are not available right now. |
 | `voice_allowance_used` | 429 | voice_notes | yes |  | This business has used its voice allowance for now. |

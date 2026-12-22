@@ -90,8 +90,8 @@ def safe_data(raw: object) -> dict[str, str]:
         out["category"] = str(data["category"])
     if data.get("outcome") in OUTCOMES:
         out["outcome"] = str(data["outcome"])
-    if data.get("visit_linked") is True:   # 22 Dec 2026: the call has a visit (the database says so); without it a "visit_booked" call only ASKED for one
-        out["visit_linked"] = "yes"
+    if isinstance(data.get("visit_linked"), bool):   # 22 Dec 2026: only an outcome whose source is a phone call says whether that call has a visit; absent: an outreach outcome, words as before
+        out["visit_linked"] = "yes" if data["visit_linked"] else "no"
     reason = scrub(data.get("reason"), 140)
     if reason:
         out["reason"] = reason
@@ -117,8 +117,8 @@ def build_text(event: str, data: object, language: str = "en", more: int = 0) ->
     text = f"{head}: {', '.join(pieces)}" if pieces else head
     if event == "call_outcome":
         category = clean.get("category", "")
-        if category == "visit_booked" and clean.get("visit_linked") != "yes":
-            category = "visit_asked"   # "Visit booked" only when the call has a visit
+        if category == "visit_booked" and clean.get("visit_linked") == "no":
+            category = "visit_asked"   # the call has no visit (not booked, or cancelled): "Visit asked for"
         outcome = words.get(category, None) or words.get(clean.get("outcome", ""), None)
         if outcome:
             text += f" - {outcome}" if pieces else f": {outcome}"

@@ -605,6 +605,7 @@ export const API_ERROR_CODES = [
   "validation_error",
   "value_not_accepted",
   "vision_unavailable",
+  "visit_cancelled",
   "visit_state",
   "visits_unavailable",
   "voice_allowance_used",

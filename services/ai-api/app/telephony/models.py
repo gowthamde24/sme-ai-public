@@ -42,7 +42,7 @@ class VisitAskedOut(BaseModel):
     day_text: str | None = None
     time_text: str | None = None
     bookable: bool = False
-    reason: Literal["test_call", "no_number", "already_booked", "do_not_call"] | None = None
+    reason: Literal["test_call", "no_number", "already_booked", "visit_cancelled", "do_not_call"] | None = None
 
 
 class BookVisitFromCallIn(BaseModel):

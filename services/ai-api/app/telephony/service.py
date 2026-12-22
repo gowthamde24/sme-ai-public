@@ -96,6 +96,11 @@ def asked_for_visit(row: dict[str, Any]) -> bool:
     return _clear_at(captured) is not None or bool(_words(captured.get("visit_day")) or _words(captured.get("visit_time"))) or row.get("category") == "visit_booked"
 
 
+def linked(state: dict[str, Any] | None) -> bool:
+    """The call has its visit, and it is not cancelled (a cancelled visit is never "Visit booked")."""
+    return bool(state and state.get("visit_id") and state.get("visit_status") != "cancelled")
+
+
 def visit_asked(row: dict[str, Any], state: dict[str, Any] | None) -> VisitAskedOut | None:
     """What the Calls screens show about the visit the caller asked for (22 Dec 2026). `state` is the database's word on the call (call_visit_state_for), None when it could not be asked: then nothing is offered."""
     if not asked_for_visit(row):
@@ -105,7 +110,7 @@ def visit_asked(row: dict[str, Any], state: dict[str, Any] | None) -> VisitAsked
     if row.get("sandbox") or row.get("simulated"):
         reason = "test_call"
     elif state is not None and state.get("visit_id"):
-        reason = "already_booked"
+        reason = "visit_cancelled" if state.get("visit_status") == "cancelled" else "already_booked"
     elif row.get("direction") != "inbound":
         reason = "no_number"   # only an incoming call's number is ever kept
     elif state is not None and not state.get("has_number"):
@@ -235,14 +240,14 @@ class CallsService:
     def _with_visit(row: dict[str, Any], states: dict[str, dict[str, Any]] | None, now: datetime) -> CallOut:
         st = states.get(str(row.get("id"))) if states is not None else None
         if states is not None and (st is not None or not asked_for_visit(row)):
-            row = {**row, "visit_linked": bool(st and st.get("visit_id"))}
+            row = {**row, "visit_linked": linked(st)}
         out = CallOut(**shape(row, now))
         out.visit_asked = visit_asked(row, st)
         return out
 
-    def book_visit(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, body: BookVisitFromCallIn, keys: dict[str, Any] | None) -> dict[str, Any]:
+    def book_visit(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, body: BookVisitFromCallIn, keys: dict[str, Any] | None, also: dict[str, Any] | None = None) -> dict[str, Any]:
         """"Book this visit" (migration 20261231998690): the database finds or makes the contact and the lead from the number it keeps, and books the visit; nothing is sent."""
-        out: dict[str, Any] = self._repo.book_visit(token, tenant_id, call_id, body.date.isoformat(), body.slot_start, body.name, keys)
+        out: dict[str, Any] = self._repo.book_visit(token, tenant_id, call_id, body.date.isoformat(), body.slot_start, body.name, keys, also)
         return out
 
     def call_back_numbers(self, token: str, tenant_id: uuid.UUID, call_ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, CallBackOut]:
@@ -267,7 +272,7 @@ class CallsService:
         states = self.visit_states(token, tenant_id, [row])
         st = states.get(str(row.get("id"))) if states is not None else None
         if states is not None and (st is not None or not asked_for_visit(row)):
-            row = {**row, "visit_linked": bool(st and st.get("visit_id"))}
+            row = {**row, "visit_linked": linked(st)}
         base = shape(row, self._clock())
         base["visit_asked"] = visit_asked(row, st)
         transcript = row.get("transcript")

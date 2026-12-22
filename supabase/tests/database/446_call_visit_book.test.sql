@@ -23,8 +23,12 @@ end $$;
 create function pg_temp.priv(p_sql text) returns text language plpgsql as $$
 begin execute p_sql; return 'ok'; exception when others then return 'ERR:' || sqlstate; end $$;
 -- one press: the answer as JSON text, or 'ERR:<sqlstate>'
-create function pg_temp.book(p_user text, p_call text, p_date date, p_slot text, p_name text default null, p_tenant text default 'a', p_keys jsonb default null) returns text language sql as $$
-  select pg_temp.q(p_user, format($q$select public.call_visit_book(%L, %L, %L, %L::time, %L, %L::jsonb)::text$q$, tests.tid(p_tenant), tests.rid(p_call), p_date, p_slot, p_name, p_keys::text)) $$;
+create function pg_temp.book(p_user text, p_call text, p_date date, p_slot text, p_name text default null, p_tenant text default 'a', p_keys jsonb default null, p_also jsonb default null) returns text language sql as $$
+  select pg_temp.q(p_user, format($q$select public.call_visit_book(%L, %L, %L, %L::time, %L, %L::jsonb, %L::jsonb)::text$q$, tests.tid(p_tenant), tests.rid(p_call), p_date, p_slot, p_name, p_keys::text, p_also::text)) $$;
+create function pg_temp.state(p_call text) returns jsonb language sql as $$
+  select (select x from jsonb_array_elements(tests.scalar_as(tests.uid('a_owner'), format($q$select public.call_visit_state_for(%L, array[%L]::uuid[])::text$q$, tests.tid('a'), tests.rid(p_call)))::jsonb) x) $$;
+create function pg_temp.vid(p_call text) returns uuid language sql as $$
+  select extensions.uuid_generate_v5(extensions.uuid_ns_url(), 'sme-ai-appointment-call:' || tests.tid('a')::text || ':' || tests.rid(p_call)::text) $$;
 create function pg_temp.j(p_json text, p_key text) returns text language sql as $$ select case when p_json like 'ERR:%' then p_json else (p_json::jsonb) ->> p_key end $$;
 create function pg_temp.keep(p_call text, p_phone text) returns text language sql as $$
   select tests.scalar_as(tests.uid('outsider'), format($q$select public.phone_call_back_number_record(%L, %L, %L) ->> 'kept'$q$, tests.tid('a'), tests.rid(p_call), p_phone)) $$;
@@ -43,7 +47,20 @@ values (tests.rid('k1'), tests.tid('a'), 'inbound', 'voicelink', false, 'inbound
        (tests.rid('k7'), tests.tid('a'), 'inbound', 'voicelink', false, 'inbound', 'te', true, 'completed', 'goodbye', null, '{"visit_day": "Wednesday"}', now() - interval '3 minutes', now() - interval '2 minutes'),
        (tests.rid('k8'), tests.tid('a'), 'inbound', 'voicelink', false, 'inbound', 'te', true, 'in_progress', null, null, '{}', now() - interval '1 minute', null),
        (tests.rid('k9'), tests.tid('a'), 'inbound', 'voicelink', false, 'inbound', 'te', true, 'completed', 'goodbye', null, '{"visit_day": "Friday"}', now() - interval '3 minutes', now() - interval '2 minutes'),
-       (tests.rid('k10'), tests.tid('a'), 'inbound', 'voicelink', false, 'inbound', 'te', true, 'completed', 'goodbye', null, '{"visit_day": "Friday", "follow_up": "asked_to_be_called"}', now() - interval '3 minutes', now() - interval '2 minutes');
+       (tests.rid('k10'), tests.tid('a'), 'inbound', 'voicelink', false, 'inbound', 'te', true, 'completed', 'goodbye', null, '{"visit_day": "Friday", "follow_up": "asked_to_be_called"}', now() - interval '3 minutes', now() - interval '2 minutes'),
+       -- asked for a person and hung up: only captured.handover (end_reason is not handover)
+       (tests.rid('k11'), tests.tid('a'), 'inbound', 'voicelink', false, 'inbound', 'te', true, 'completed', 'goodbye', 'call_back_later', '{"visit_day": "Friday", "handover": "asked for a person"}', now() - interval '3 minutes', now() - interval '2 minutes'),
+       -- a visit time and "call me later" without a time: only the category
+       (tests.rid('k12'), tests.tid('a'), 'inbound', 'voicelink', false, 'inbound', 'te', true, 'completed', 'goodbye', 'call_back_later', '{"visit_at": "2026-11-03T18:00:00+05:30"}', now() - interval '3 minutes', now() - interval '2 minutes'),
+       (tests.rid('k14'), tests.tid('a'), 'inbound', 'voicelink', false, 'inbound', 'te', true, 'completed', 'goodbye', 'do_not_call', '{"visit_day": "Friday"}', now() - interval '3 minutes', now() - interval '2 minutes'),
+       (tests.rid('k15'), tests.tid('a'), 'inbound', 'voicelink', false, 'inbound', 'te', true, 'completed', 'goodbye', null, '{"visit_day": "Friday"}', now() - interval '3 minutes', now() - interval '2 minutes'),
+       (tests.rid('k16'), tests.tid('a'), 'inbound', 'voicelink', false, 'inbound', 'te', true, 'completed', 'goodbye', null, '{"visit_day": "Friday", "name": "Back Again"}', now() - interval '3 minutes', now() - interval '2 minutes'),
+       (tests.rid('k17'), tests.tid('a'), 'inbound', 'voicelink', false, 'inbound', 'te', true, 'completed', 'goodbye', null, '{"visit_day": "Friday"}', now() - interval '3 minutes', now() - interval '2 minutes'),
+       (tests.rid('k19'), tests.tid('a'), 'inbound', 'voicelink', false, 'inbound', 'te', true, 'completed', 'goodbye', 'visit_booked', '{"visit_at": "2026-11-06T11:00:00+05:30"}', now() - interval '3 minutes', now() - interval '2 minutes'),
+       (tests.rid('k20'), tests.tid('a'), 'inbound', 'voicelink', false, 'inbound', 'te', true, 'completed', 'goodbye', 'visit_booked', '{"visit_day": "Saturday"}', now() - interval '3 minutes', now() - interval '2 minutes');
+insert into public.phone_calls (id, tenant_id, direction, provider, sandbox, simulated, purpose, language, ai_disclosed, state, end_reason, category, captured, answered_at, ended_at, callback_at)
+values (tests.rid('k13'), tests.tid('a'), 'inbound', 'voicelink', false, false, 'inbound', 'te', true, 'completed', 'goodbye', 'visit_booked', '{"visit_day": "Friday"}', now() - interval '3 minutes', now() - interval '2 minutes', now() + interval '1 day'),
+       (tests.rid('k18'), tests.tid('a'), 'inbound', 'voicelink', false, true, 'inbound', 'te', true, 'completed', 'goodbye', null, '{"visit_day": "Friday"}', now() - interval '3 minutes', now() - interval '2 minutes', null);
 select is(pg_temp.keep('k1', '+00987650001'), 'true', 'setup: k1 number kept');
 select is(pg_temp.keep('k2', '+009000000001'), 'true', 'setup: k2 number kept (the number of the seeded contact a)');
 select is(pg_temp.keep('k3', '+00987650003'), 'true', 'setup: k3 number kept');
@@ -53,7 +70,21 @@ select is(pg_temp.keep('k7', '+00987650007'), 'true', 'setup: k7 number kept');
 select is(pg_temp.keep('k8', '+00987650008'), 'true', 'setup: k8 number kept');
 select is(pg_temp.keep('k9', '+00987650009'), 'true', 'setup: k9 number kept');
 select is(pg_temp.keep('k10', '+00987650010'), 'true', 'setup: k10 number kept');
+select is(pg_temp.keep('k11', '+00987650011'), 'true', 'setup: k11 number kept');
+select is(pg_temp.keep('k12', '+00987650012'), 'true', 'setup: k12 number kept');
+select is(pg_temp.keep('k13', '+00987650013'), 'true', 'setup: k13 number kept');
+select is(pg_temp.keep('k15', '+00987650015'), 'true', 'setup: k15 number kept');
+select is(pg_temp.keep('k16', '+00987650016'), 'true', 'setup: k16 number kept');
+select is(pg_temp.keep('k17', '+00987650017'), 'true', 'setup: k17 number kept');
+select is(pg_temp.keep('k18', '+00987650018'), 'true', 'setup: k18 number kept');
+select is(pg_temp.keep('k19', '+00987650019'), 'true', 'setup: k19 number kept');
+select is(pg_temp.keep('k20', '+00987650020'), 'true', 'setup: k20 number kept');
 update public.call_back_numbers set on_do_not_call = true where call_id = tests.rid('k5');
+update public.call_back_numbers set created_at = now() - interval '15 days' where call_id = tests.rid('k17');
+-- a contact who asked us to stop (k15's number); an erased and an archived contact with k16's number
+insert into public.contacts (id, tenant_id, company_id, full_name, phone, suppressed_at, suppression_reason) values (tests.rid('stopped_c'), tests.tid('a'), tests.rid('a_company'), 'Stopped Person', '+00 98765 0015', now(), 'opted_out');
+insert into public.contacts (id, tenant_id, company_id, full_name, phone, erased_at) values (tests.rid('erased_c'), tests.tid('a'), tests.rid('a_company'), 'erased', '+00 98765 0016', now());
+insert into public.contacts (id, tenant_id, company_id, full_name, phone, archived_at) values (tests.rid('archived_c'), tests.tid('a'), tests.rid('a_company'), 'Old Card', '+00 98765 0016', now());
 
 -- A. who may press
 select is(pg_temp.book('a_viewer', 'k1', '2026-11-03', '15:00'), 'ERR:42501', 'A1 not a Viewer');
@@ -68,6 +99,14 @@ select is(pg_temp.book('a_owner', 'k5', '2026-11-03', '15:00'), 'ERR:SM518', 'B3
 insert into suppression.key_events (tenant_id, kind, key_hmac, key_version, event, reason) values (tests.tid('a'), 'phone', pg_temp.h('k9-number'), 1, 'suppressed', 'opted_out');
 select is(pg_temp.book('a_owner', 'k9', '2026-11-03', '15:00', null, 'a', jsonb_build_object('version', 1, 'phone', pg_temp.h('k9-number'))), 'ERR:SM518', 'B4 a number whose key is on the do-not-call list: do_not_call');
 select is(pg_temp.book('a_owner', 'k8', '2026-11-03', '15:00'), 'ERR:SM961', 'B5 a call still on: not yet');
+select is(pg_temp.book('a_owner', 'k18', '2026-11-03', '15:00'), 'ERR:SM516', 'B5b a simulated call: test_call');
+select is(pg_temp.book('a_owner', 'k14', '2026-11-03', '15:00'), 'ERR:SM518', 'B5c a call that ended with "do not call": do_not_call');
+select is(pg_temp.book('a_owner', 'k15', '2026-11-03', '15:00'), 'ERR:SM518', 'B5d the number''s contact asked us to stop: do_not_call');
+select is(pg_temp.book('a_owner', 'k17', '2026-11-03', '15:00'), 'ERR:SM517', 'B5e a number older than 14 days: no_number');
+insert into suppression.key_events (tenant_id, kind, key_hmac, key_version, event, reason) values (tests.tid('a'), 'phone', pg_temp.h('k9-old-number'), 1, 'suppressed', 'opted_out');
+select is(pg_temp.book('a_owner', 'k9', '2026-11-03', '15:00', null, 'a', jsonb_build_object('version', 2, 'phone', pg_temp.h('k9-new')), jsonb_build_object('phone', jsonb_build_array(pg_temp.h('k9-old-number')))), 'ERR:SM518',
+          'B5f a stop recorded under the previous key version still counts');
+select is(pg_temp.book('a_owner', 'k9', '2026-11-03', '15:00', null, 'a', null, '{"phone": []}'::jsonb), 'ERR:22023', 'B5g previous keys without current ones are refused');
 select is(pg_temp.book('a_owner', 'k1', '2026-11-03', '15:00', repeat('x', 121)), 'ERR:22023', 'B6 a name longer than 120 characters');
 select is(pg_temp.book('a_owner', 'k1', '2026-11-03', '15:00', null, 'a', '{"version": 1, "email": "x"}'::jsonb), 'ERR:22023', 'B7 keys that are not a phone''s');
 select is((select count(*)::text from public.contacts where tenant_id = tests.tid('a') and app.phone_norm(phone) in (app.phone_norm('+00987650003'), app.phone_norm('+00987650005'), app.phone_norm('+00987650009'))), '0',
@@ -131,6 +170,46 @@ select is((select (handled_at is null)::text from public.phone_calls where id = 
 select is(pg_temp.number_of('k10'), '+00987650010', 'G6 and its number stays');
 select is((select full_name from public.contacts where id = (select contact_id from public.phone_calls where id = tests.rid('k10'))), 'Caller ending 010', 'G7 a caller who gave no name: "Caller ending" and three digits');
 
+-- G2. everything else that still owes a call back keeps the call open
+select ok(pg_temp.book('a_owner', 'k11', '2026-11-03', '18:30') not like 'ERR:%', 'G8 booked (asked for a person, then hung up: only captured.handover)');
+select is((select (handled_at is null)::text from public.phone_calls where id = tests.rid('k11')) || '/' || pg_temp.number_of('k11'), 'true/+00987650011', 'G9 not done, the number stays');
+select ok(pg_temp.book('a_owner', 'k12', '2026-11-03', '18:00') not like 'ERR:%', 'G10 booked (a visit time and "call me later")');
+select is((select (handled_at is null)::text from public.phone_calls where id = tests.rid('k12')) || '/' || pg_temp.number_of('k12'), 'true/+00987650012', 'G11 not done, the number stays');
+select ok(pg_temp.book('a_owner', 'k13', '2026-11-03', '19:00') not like 'ERR:%', 'G12 booked (a call back time was asked for)');
+select is((select (handled_at is null)::text from public.phone_calls where id = tests.rid('k13')) || '/' || pg_temp.number_of('k13'), 'true/+00987650013', 'G13 not done, the number stays');
+
+-- G3. erased and archived contacts with the number are skipped: a new one is made
+select ok(pg_temp.book('a_owner', 'k16', '2026-11-03', '19:30') not like 'ERR:%', 'G14 booked');
+select is((select full_name from public.contacts where id = (select contact_id from public.phone_calls where id = tests.rid('k16'))), 'Back Again', 'G15 a new contact, not the erased or the archived one');
+select is((select (erased_at is not null)::text || '/' || (archived_at is not null)::text from public.contacts where id = tests.rid('erased_c')) || '|' ||
+          (select full_name || '/' || (archived_at is not null)::text from public.contacts where id = tests.rid('archived_c')), 'true/false|Old Card/true', 'G16 they are left as they were');
+
+-- G4. a visit the assistant already made for the call (the same stable id): the press replays it
+insert into public.store_visits (id, tenant_id, lead_id, contact_id, visit_date, starts_at, ends_at, request_sha256, created_by, source)
+values (pg_temp.vid('k19'), tests.tid('a'), tests.rid('a_lead'), tests.rid('a_contact'), '2026-11-06', '2026-11-06T11:00:00+05:30', '2026-11-06T11:30:00+05:30', repeat('6', 64), tests.uid('a_owner'), 'assistant');
+select is(pg_temp.j(pg_temp.book('a_owner', 'k19', '2026-11-06', '11:00'), 'replayed'), 'true', 'G17 the same time: replayed, nothing new');
+select is(pg_temp.book('a_owner', 'k19', '2026-11-06', '12:00'), 'ERR:SM519', 'G18 another time: already_booked');
+select is(pg_temp.state('k19') ->> 'visit_id', pg_temp.vid('k19')::text, 'G19 the screens see the assistant''s visit as the call''s');
+
+-- G5. a cancelled visit is never "booked", and the press says so
+select ok(pg_temp.book('a_owner', 'k20', '2026-11-07', '11:00') not like 'ERR:%', 'G20 booked');
+update public.store_visits set status = 'cancelled', closed_at = now(), cancel_reason = 'x' where id = pg_temp.vid('k20');
+select is(pg_temp.book('a_owner', 'k20', '2026-11-07', '11:00'), 'ERR:SM520', 'G21 pressed again after it was cancelled: visit_cancelled');
+select is(pg_temp.book('a_owner', 'k20', '2026-11-07', '12:00'), 'ERR:SM520', 'G22 also at another time (one visit per call: book again in Visits)');
+select is(pg_temp.state('k20') ->> 'visit_status', 'cancelled', 'G23 the screens see it is cancelled');
+
+-- G6. what an alert is told: only an outcome whose source is a phone call says whether the call has a visit
+insert into public.outcomes (id, tenant_id, contact_id, lead_id, kind, source_id, outcome, category, recorded_by_kind, ai_outcome, ai_category, occurred_at)
+values (tests.rid('o_booked'), tests.tid('a'), tests.rid('a_contact'), tests.rid('a_lead'), 'call', tests.rid('k1'), 'positive', 'visit_booked', 'ai', 'positive', 'visit_booked', now()),
+       (tests.rid('o_asked'), tests.tid('a'), tests.rid('a_contact'), tests.rid('a_lead'), 'call', tests.rid('k7'), 'positive', 'visit_booked', 'ai', 'positive', 'visit_booked', now()),
+       (tests.rid('o_cancelled'), tests.tid('a'), tests.rid('a_contact'), tests.rid('a_lead'), 'call', tests.rid('k20'), 'positive', 'visit_booked', 'ai', 'positive', 'visit_booked', now()),
+       (tests.rid('o_outreach'), tests.tid('a'), tests.rid('a_contact'), tests.rid('a_lead'), 'call', tests.rid('an_outreach_attempt'), 'positive', 'visit_booked', 'ai', 'positive', 'visit_booked', now());
+select is(app.notify_event_data('call_outcome', 'outcome', tests.rid('o_booked'), tests.tid('a'), array['outcome']) ->> 'visit_linked', 'true', 'G24 a call with its visit: visit_linked true');
+select is(app.notify_event_data('call_outcome', 'outcome', tests.rid('o_asked'), tests.tid('a'), array['outcome']) ->> 'visit_linked', 'false', 'G25 a call without one: false ("Visit asked for")');
+select is(app.notify_event_data('call_outcome', 'outcome', tests.rid('o_cancelled'), tests.tid('a'), array['outcome']) ->> 'visit_linked', 'false', 'G26 a cancelled visit: false');
+select is(app.notify_event_data('call_outcome', 'outcome', tests.rid('o_outreach'), tests.tid('a'), array['outcome']) ? 'visit_linked', false, 'G27 an outreach outcome (its source is the attempt): no word, the alert keeps today''s words');
+select is(app.notify_event_data('call_outcome', 'outcome', tests.rid('o_outreach'), tests.tid('a'), array['outcome']) ->> 'category', 'visit_booked', 'G28 and its category is as before');
+
 -- H. the screens' read
 select is(pg_temp.q('a_sales', format($q$select (select x ->> 'visit_id' from jsonb_array_elements(public.call_visit_state_for(%L, array[%L, %L]::uuid[])) x where x ->> 'call_id' = %L)$q$,
                                       tests.tid('a'), tests.rid('k1'), tests.rid('k7'), tests.rid('k1'))), (select j #>> '{visit,id}' from t_k1), 'H1 a booked call shows its visit');
@@ -150,10 +229,12 @@ select is(pg_temp.priv(format($q$update public.phone_calls set lead_id = %L, sum
 select is(pg_temp.priv(format($q$update public.phone_calls set contact_id = %L where id = %L$q$, tests.rid('a_contact'), tests.rid('k5'))), 'ERR:SM961', 'I6 the mark of one call does not open another');
 select is(pg_temp.priv(format($q$update public.phone_calls set contact_id = %L where id = %L$q$, tests.rid('a_contact'), tests.rid('k4'))), 'ok', 'I7 under the mark of THIS call, an empty contact_id may be filled');
 select is(pg_temp.priv(format($q$update public.phone_calls set contact_id = null where id = %L$q$, tests.rid('k4'))), 'ERR:SM961', 'I8 but never emptied or changed again');
-select is(pg_temp.priv(format($q$update public.phone_calls set contact_id = %L where id = %L$q$, tests.rid('a_contact'), tests.rid('k1'))), 'ERR:SM961', 'I9 a filled contact_id is never replaced');
+select set_config('app.call_visit_book', tests.rid('k1')::text, true);
+select is(pg_temp.priv(format($q$update public.phone_calls set contact_id = %L where id = %L$q$, tests.rid('a_contact'), tests.rid('k1'))), 'ERR:SM961', 'I9 under the mark of THAT call, a filled contact_id is still never replaced');
+select is(pg_temp.priv(format($q$update public.phone_calls set lead_id = %L where id = %L$q$, tests.rid('a_lead'), tests.rid('k1'))), 'ERR:SM961', 'I9b nor a filled lead_id');
 select set_config('app.call_visit_book', '', true);
 select ok((select position($q$set_config('app.call_visit_book', p_call_id::text, true)$q$ in prosrc) > 0 and position($q$set_config('app.call_visit_book', '', true)$q$ in prosrc) > 0
-             from pg_proc where oid = 'public.call_visit_book(uuid, uuid, date, time, text, jsonb)'::regprocedure),
+             from pg_proc where oid = 'public.call_visit_book(uuid, uuid, date, time, text, jsonb, jsonb)'::regprocedure),
           'I10 the mark is transaction-local (is_local true: it cannot outlive the transaction) and is cleared right after the one update');
 select is((select count(*)::text from pg_proc p join pg_namespace s on s.oid = p.pronamespace where s.nspname = 'app' and p.proname = 'phone_calls_guard'
               and position('app.call_visit_book' in p.prosrc) > 0 and position('app.call_text_purge' in p.prosrc) > 0 and position('outreach_collected_at' in p.prosrc) > 0), '1',

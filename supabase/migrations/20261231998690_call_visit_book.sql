@@ -9,16 +9,19 @@
 --     the caller gave, else "Caller ending NNN"; a found contact's saved name is never changed). The lead is app.contact_lead (source 'phone_call') with a note on its profile. NO lead_arrivals row (an
 --     incoming call is not an enquiry that proves a request to be called) and NO consent is recorded (an incoming call is not permission to market). The call gets contact_id / lead_id only where they
 --     are empty. The visit is public.visit_book (every check of it: past, closed, slot, full, stopped, state), with ONE stable id per call: the SAME id the assistant's own booking of a call uses
---     (uuid5 of 'sme-ai-appointment-call:<tenant>:<call>', app/telephony/inbound_store.py), so a call has at most one visit. The same press again replays; another time once booked is 'already_booked'.
+--     (uuid5 of 'sme-ai-appointment-call:<tenant>:<call>', app/telephony/inbound_store.py), so a call has at most one visit. The same press again replays; another time once booked is 'already_booked';
+--     a cancelled visit is 'visit_cancelled' (booked again in Visits).
 --     The call is marked handled (which empties the number, migration 20261231995200) ONLY when the visit was the only thing owed: a caller who also asked for a person, a call back or an answer keeps
---     the call and its number open.
+--     the call and its number open (a hand-over by end reason or captured `handover`, a follow-up, a call-back time or the category call_back_later).
+--     The workspace's intake lock (lead_intake:<tenant>) is taken before the contact is looked up. `p_also`: the previous key version's scramble (matching only), as the other doors pass it.
 --   * public.call_visit_state_for(tenant, calls): for the Calls screens, per call: its visit (if any) and whether a number is kept (never the number itself).
 --   * app.phone_calls_guard: a finished call may get contact_id and lead_id, from empty to a value, ONLY inside call_visit_book (a transaction-local mark it sets for its own update and clears at once).
 --     Every other change to a finished call is still refused (SM961).
---   * app.notify_event_data: a call outcome says whether the call has a visit (`visit_linked`), so an alert says "Visit booked" only then (else "Visit asked for").
+--   * app.notify_event_data: an outcome whose source is a phone call says whether that call has a visit that is not cancelled (`visit_linked`), so an alert says "Visit booked" only then (else
+--     "Visit asked for"). An outcome of automatic outreach (its source is the outreach attempt, not the call) carries no `visit_linked`: its alert keeps today's words.
 -- Contract change (docs/contracts/caller-number.md; migration 20261231995200 said "not matched to a contact, no lead made"): a person's press makes a contact and a lead; still never automatic.
--- New refusals: SM516 test_call, SM517 no_number, SM518 do_not_call, SM519 already_booked.
--- Way back: drop function public.call_visit_book(uuid, uuid, date, time, text, jsonb) and public.call_visit_state_for(uuid, uuid[]); patch app.phone_calls_guard and app.notify_event_data back by
+-- New refusals: SM516 test_call, SM517 no_number, SM518 do_not_call, SM519 already_booked, SM520 visit_cancelled (the call's one visit was cancelled: book again in Visits).
+-- Way back: drop function public.call_visit_book(uuid, uuid, date, time, text, jsonb, jsonb) and public.call_visit_state_for(uuid, uuid[]); patch app.phone_calls_guard and app.notify_event_data back by
 -- replacing the inserted text (v_new below) with the anchor (v_old below), the same exactly-once way.
 
 -- ------------------------------------------------------------------------------------------------------------------------------ 1. the guard
@@ -47,9 +50,12 @@ do $patch$
 declare
   v_def text := pg_get_functiondef('app.notify_event_data(text, text, uuid, uuid, text[])'::regprocedure);
   v_old constant text := $q$v := v || jsonb_build_object('outcome', o.outcome, 'category', o.category);$q$;
-  v_new constant text := $q$v := v || jsonb_build_object('outcome', o.outcome, 'category', o.category,
-                                 'visit_linked', o.kind = 'call' and exists (select 1 from public.store_visits sv where sv.tenant_id = p_tenant and sv.status <> 'cancelled'
-                                                                                and sv.id = extensions.uuid_generate_v5(extensions.uuid_ns_url(), 'sme-ai-appointment-call:' || p_tenant::text || ':' || o.source_id::text)));$q$;
+  v_new constant text := $q$v := v || jsonb_build_object('outcome', o.outcome, 'category', o.category);
+      -- 22 Dec 2026: only an outcome whose source IS a phone call of this workspace says whether that call has a (not cancelled) visit; an automatic outreach outcome's source is its attempt, so it says nothing
+      if o.kind = 'call' and exists (select 1 from public.phone_calls pc where pc.tenant_id = p_tenant and pc.id = o.source_id) then
+        v := v || jsonb_build_object('visit_linked', exists (select 1 from public.store_visits sv where sv.tenant_id = p_tenant and sv.status <> 'cancelled'
+                                                               and sv.id = extensions.uuid_generate_v5(extensions.uuid_ns_url(), 'sme-ai-appointment-call:' || p_tenant::text || ':' || o.source_id::text)));
+      end if;$q$;
 begin
   if (length(v_def) - length(replace(v_def, v_old, ''))) / length(v_old) <> 1 then
     raise exception 'call visit book: app.notify_event_data is not the function this migration expects';
@@ -69,6 +75,7 @@ begin
     when 'no_number'      then raise exception 'no number is kept for this call' using errcode = 'SM517';
     when 'do_not_call'    then raise exception 'the caller asked not to be contacted' using errcode = 'SM518';
     when 'already_booked' then raise exception 'this call already has a visit at another time' using errcode = 'SM519';
+    when 'visit_cancelled' then raise exception 'the visit of this call was cancelled' using errcode = 'SM520';
     else raise exception 'not allowed' using errcode = '42501';
   end case;
 end;
@@ -76,7 +83,7 @@ $$;
 revoke all on function app.call_visit_error(text) from public, anon, authenticated, service_role;
 
 -- ------------------------------------------------------------------------------------------------------------------------------ 4. the press
-create function public.call_visit_book(p_tenant_id uuid, p_call_id uuid, p_date date, p_slot_start time, p_name text default null, p_keys jsonb default null) returns jsonb
+create function public.call_visit_book(p_tenant_id uuid, p_call_id uuid, p_date date, p_slot_start time, p_name text default null, p_keys jsonb default null, p_also jsonb default null) returns jsonb
 language plpgsql
 security definer
 set search_path = ''
@@ -97,6 +104,7 @@ declare
   v_r        jsonb;
   v_more     boolean;
   v_handled  boolean := false;
+  v_also     jsonb := coalesce(p_also, '{}'::jsonb);
 begin
   if v_uid is null or p_tenant_id is null or not app.has_tenant_role(p_tenant_id, array['owner', 'admin', 'sales']::public.app_role[]) then
     perform app.visit_error('deny');
@@ -104,7 +112,8 @@ begin
   v_name := nullif(btrim(regexp_replace(coalesce(p_name, ''), '\s+', ' ', 'g')), '');
   if p_call_id is null or p_date is null or p_slot_start is null
      or (v_name is not null and (char_length(v_name) > 120 or not app.text_is_clean(v_name)))
-     or (p_keys is not null and (jsonb_typeof(p_keys) <> 'object' or p_keys ? 'email' or (p_keys ->> 'phone') is null or not app.suppression_keys_ok(p_keys, '{}'::jsonb))) then
+     or (p_also is not null and (p_keys is null or jsonb_typeof(p_also) <> 'object' or p_also ? 'email'))
+     or (p_keys is not null and (jsonb_typeof(p_keys) <> 'object' or p_keys ? 'email' or (p_keys ->> 'phone') is null or not app.suppression_keys_ok(p_keys, v_also))) then
     perform app.visit_error('invalid');
   end if;
   v_start := to_char(p_slot_start, 'HH24:MI');
@@ -128,6 +137,9 @@ begin
     if v_old.tenant_id <> p_tenant_id then
       perform app.visit_error('conflict');
     end if;
+    if v_old.status = 'cancelled' then
+      perform app.call_visit_error('visit_cancelled');   -- one visit per call: a cancelled one is booked again in Visits
+    end if;
     if v_old.visit_date = p_date and to_char(v_old.starts_at at time zone 'Asia/Kolkata', 'HH24:MI') = v_start then
       return jsonb_build_object('visit', jsonb_build_object('id', v_old.id, 'status', v_old.status, 'staff_id', v_old.staff_id),
                                 'lead_id', v_old.lead_id, 'contact_id', v_old.contact_id, 'replayed', true, 'handled', c.handled_at is not null);
@@ -144,11 +156,13 @@ begin
   if not found then
     perform app.call_visit_error('no_number');
   end if;
-  if n.on_do_not_call or (p_keys is not null and app.lead_keys_blocked(p_tenant_id, p_keys, '{}'::jsonb)) then
+  if n.on_do_not_call or (p_keys is not null and app.lead_keys_blocked(p_tenant_id, p_keys, v_also)) then
     perform app.call_visit_error('do_not_call');
   end if;
 
-  -- who is this caller already? the same number (as app.lead_intake_core finds a person; erased and archived contacts are skipped)
+  -- who is this caller already? the same number (as app.lead_intake_core finds a person; erased and archived contacts are skipped). The workspace's intake lock first (the one lead_intake_apply
+  -- and the other contact-making doors take), so two presses for one new number never make two contacts
+  perform pg_advisory_xact_lock(hashtextextended('lead_intake:' || p_tenant_id::text, 0));
   select * into v_contact from public.contacts k
    where k.tenant_id = p_tenant_id and k.erased_at is null and k.archived_at is null and k.phone is not null and app.phone_norm(k.phone) = app.phone_norm(n.caller_phone)
    order by k.created_at, k.id limit 1;
@@ -166,7 +180,7 @@ begin
     returning * into v_contact;
   end if;
   if p_keys is not null then
-    perform app.contact_keys_record(v_contact.id, p_keys, '{}'::jsonb, v_uid, false);   -- so a later stop by this number finds the person
+    perform app.contact_keys_record(v_contact.id, p_keys, v_also, v_uid, false);   -- so a later stop by this number finds the person
   end if;
   v_lead := app.contact_lead(p_tenant_id, v_contact.id, 'phone_call');
   if v_lead is null then
@@ -187,7 +201,8 @@ begin
   v_r := public.visit_book(v_visit_id, p_tenant_id, v_lead, p_date, v_start, 1, null, null, null, 'staff', null);
 
   -- done with the call only when the visit was all it owed (a person, a call back or an answer asked for keeps it open, with its number)
-  v_more := coalesce(c.end_reason, '') = 'handover' or coalesce(c.captured ->> 'follow_up', c.follow_up, '') in ('asked_to_be_called', 'question') or c.callback_at is not null;
+  v_more := coalesce(c.end_reason, '') = 'handover' or coalesce(c.captured ? 'handover', false)
+            or coalesce(c.captured ->> 'follow_up', c.follow_up, '') in ('asked_to_be_called', 'question') or c.callback_at is not null or coalesce(c.category, '') = 'call_back_later';
   if not v_more then
     perform public.phone_call_handled(p_tenant_id, p_call_id);
     v_handled := true;
@@ -199,8 +214,8 @@ begin
                             'lead_id', v_lead, 'contact_id', v_contact.id, 'replayed', coalesce((v_r ->> 'replayed')::boolean, false), 'handled', v_handled);
 end;
 $$;
-revoke all on function public.call_visit_book(uuid, uuid, date, time, text, jsonb) from public, anon;
-grant execute on function public.call_visit_book(uuid, uuid, date, time, text, jsonb) to authenticated;
+revoke all on function public.call_visit_book(uuid, uuid, date, time, text, jsonb, jsonb) from public, anon;
+grant execute on function public.call_visit_book(uuid, uuid, date, time, text, jsonb, jsonb) to authenticated;
 
 -- ------------------------------------------------------------------------------------------------------------------------------ 5. what the Calls screens need to offer the press
 -- per call (Owner, Admin, Sales; at most 100): its visit if it has one, and whether a number is kept and marked do-not-call. Never the number.
