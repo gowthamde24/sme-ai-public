@@ -10,7 +10,6 @@ import { useRouter } from "next/navigation";
 import * as React from "react";
 
 import { formatRupeesShort } from "@/lib/money";
-import { needsSentence } from "@/lib/today-needs-sentence";
 import { BRAND_NAME } from "@/design/brand";
 import { looksLikeId } from "@/lib/lead-desk/leads";
 
@@ -18,6 +17,8 @@ import { dayMonth, dayShort, todayInIndia } from "../visits/dates";
 import { SlotPicker } from "../visits/LazySlotPicker";
 import type { SlotChoice } from "../visits/SlotPicker";
 import { CallBackBox } from "../calls/LazyCallBackBox";
+import { PersonBook } from "./LazyPersonBook";
+import { CardSentence } from "./LazyCardSentence";
 import type { DecisionResult, TodayActions } from "./actions-types";
 import { FreshPhotos } from "../catalogue/FreshPhotos";
 import { AskFirstActions, DictTextarea, MessagePhotos } from "./lazy-bits";
@@ -82,7 +83,7 @@ function badgeOf(m: OutboxCardMessage | null): { key: string; tone: string } {
   return { key: "today.badge.message", tone: "bg-surface-2 text-ink" };
 }
 
-type Ctx = { words: TodayWords; now: number; role: Role; actions: TodayActions | null; lang: string; /** The design system v6 draws each row with an icon square, the title over its reason, and square buttons (the approved mock). */ design?: boolean; /** The design system v6: an outbox reply that carries a quote shows a link to that quote (its quote row is folded into it): the reply row's key to the quote's address. */ folds?: ReadonlyMap<string, string> | null; /** A desktop draws each thing as ONE row (badge, title, short reason, buttons); "Details" opens the whole card in its place. */ compact: boolean };
+export type Ctx = { words: TodayWords; now: number; role: Role; actions: TodayActions | null; lang: string; /** The design system v6 draws each row with an icon square, the title over its reason, and square buttons (the approved mock). */ design?: boolean; /** The design system v6: an outbox reply that carries a quote shows a link to that quote (its quote row is folded into it): the reply row's key to the quote's address. */ folds?: ReadonlyMap<string, string> | null; /** A desktop draws each thing as ONE row (badge, title, short reason, buttons); "Details" opens the whole card in its place. */ compact: boolean };
 
 const rowPrimary = "relative inline-flex min-h-9 items-center justify-center rounded-md border border-brand-edge bg-brand px-4 text-sm font-bold whitespace-nowrap text-on-brand max-md:px-3 after:absolute after:inset-x-0 after:-inset-y-1 after:content-[''] hover:brightness-95 disabled:opacity-60";
 const rowQuiet = "row-quiet inline-flex min-h-9 items-center justify-center rounded-md border border-edge bg-transparent px-3.5 text-sm font-semibold whitespace-nowrap text-ink hover:bg-surface-2 disabled:opacity-60";
@@ -344,7 +345,7 @@ function ClassicCard({ c, item, ctx }: { c: NeedsCard; item: NeedsYouItem; ctx: 
       <p className="text-base text-muted [overflow-wrap:anywhere]">
         {say(words, `agent.${item.agent}`)} · {ago(item.at, ctx.now)}
       </p>
-      <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{item.kind === "enquired_again" ? say(words, "today.sum.enquired") : (ctx.lang !== "en" && needsSentence(item, words, (iso) => `${dayShort(indiaDayOf(iso), ctx.lang)}, ${indiaClock(iso)}`)) || item.summary}</p>
+      <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{item.kind === "enquired_again" ? say(words, "today.sum.enquired") : ctx.lang !== "en" ? <CardSentence item={item} words={words} lang={ctx.lang} /> : item.summary}</p>
       {item.kind === "plan_upsell" ? null : (
       <dl className="flex flex-wrap gap-x-6 gap-y-2 rounded-xl bg-surface-2 p-3">
         {facts.map(([label, value]) => (
@@ -610,12 +611,18 @@ function PersonCard({ c, ctx }: { c: Extract<NeedsCard, { type: "person" }>; ctx
   const gist = c.gist && ctx.lang === "en" ? c.gist : "";
   const [open, setOpen] = React.useState(false);
   const visit = c.bookHref !== null; // a caller who agreed a visit time (C1 #354): Book is the first move
+  // "Book this visit" from the call itself (C1, 22 Dec 2026): Owner, Admin and Sales, only where the API sent `visit_asked` and says it can work. The button, the form and the reason line are a chunk of their own (PersonBook);
+  // only this decision is here, so the old "Book" (Visits) link is right before the chunk arrives: not beside the press, nor for a visit already booked from this call
+  const asked = c.book?.asked;
+  const canBook = !!asked?.bookable && role !== "viewer" && !!actions?.bookFromCall && !!actions.visit?.slots;
+  const [booking, setBooking] = React.useState(false);
+  const visitsLink = visit && !canBook && asked?.reason !== "already_booked";
   const tone = visit ? "bg-amber-bg text-amber-text" : "bg-red-bg text-red-text";
   const when = c.visitAt ? `${dayShort(indiaDayOf(c.visitAt), ctx.lang)}, ${indiaClock(c.visitAt)}` : null;
   const owed = c.followUp ?? null; // a call said somebody would follow up: the server's sentence says why
   const title = titled(owed ? say(words, "today.title.owed", { customer }) : visit ? (when ? say(words, "today.title.visitcall", { customer, when }) : say(words, "today.title.visitcall.notime", { customer })) : say(words, "today.title.person", { customer }));
   const badge = owed ? "today.badge.owed" : visit ? "today.badge.visit" : "today.badge.person";
-  const first = visit ? { href: c.bookHref as string, label: say(words, "today.act.book") } : c.leadHref ? { href: c.leadHref, label: say(words, "today.act.callback") } : owed ? { href: owed.callHref, label: say(words, "today.act.opencall") } : null;
+  const first = visitsLink ? { href: c.bookHref as string, label: say(words, "today.act.book") } : c.leadHref ? { href: c.leadHref, label: say(words, "today.act.callback") } : owed ? { href: owed.callHref, label: say(words, "today.act.opencall") } : null;
   if (ctx.compact && !open) {
     return (
       <CompactRow cardKey={c.key} tone={tone} label={say(words, `${badge}.row`)} title={title} reason={owed ? owed.why : gist} amount={c.visitAt ? indiaClock(c.visitAt) : null} at={c.at} ctx={ctx} onOpen={() => setOpen(true)}>
@@ -624,6 +631,8 @@ function PersonCard({ c, ctx }: { c: Extract<NeedsCard, { type: "person" }>; ctx
           <a href={telHref(c.callBack.phone)} data-part="row-call" className={rowPrimary} aria-label={say(words, "cb.call", { number: c.callBack.phone })}>
             {say(words, "today.act.callback")}
           </a>
+        ) : canBook ? (
+          <PersonBook c={c} ctx={ctx} can className={rowPrimary} onOpen={() => { setBooking(true); setOpen(true); }} />
         ) : first ? (
           <Link prefetch={false} href={first.href} className={rowPrimary}>
             {first.label}
@@ -647,6 +656,7 @@ function PersonCard({ c, ctx }: { c: Extract<NeedsCard, { type: "person" }>; ctx
       {owed ? <p lang="en" data-part="followup-why" className="text-base text-muted [overflow-wrap:anywhere]">{owed.why}</p> : gist ? <p lang="en" className="text-base text-muted [overflow-wrap:anywhere]">{gist}</p> : null}
       <p className="text-sm text-muted">{say(words, owed ? "today.owed.hint" : visit ? "today.visitcall.hint" : "today.person.hint")}</p>
       <CallBackBox words={words} value={c.callBack} todo lang={ctx.lang} />
+      {asked ? <PersonBook c={c} ctx={ctx} can={canBook} startOpen={booking} /> : null}
       <Note id={c.key} words={words} />
       <div className="flex flex-wrap gap-2">
         {first ? (

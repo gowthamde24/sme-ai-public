@@ -13,6 +13,7 @@ vi.mock("./Lazy", async () => ({
   Repoll: () => <span data-repoll />,
 }));
 vi.mock("./LazyLive", async () => ({ LiveControls: (await import("./LiveControls")).LiveControls }));
+vi.mock("../LazyBookFromCall", async () => ({ BookFromCallForm: (await import("../BookFromCall")).BookFromCallForm }));
 vi.mock("../CallClient", () => ({
   EndCall: ({ end }: { end: () => Promise<unknown> }) => <button type="button" onClick={() => void end()}>End call</button>,
   TakeOver: ({ url }: { url: string }) => <button type="button" data-url={url}>Take over (you talk)</button>,
@@ -217,6 +218,49 @@ const teach = () => ({ save: vi.fn(async () => ({ ok: true as const, id: "555555
 const panel = (over: Partial<React.ComponentProps<typeof CallPanel>> = {}) => (
   <CallPanel words={W} base={BASE} query={parseCallsQuery({ status: "completed" })} call={DETAIL} timeline={TL} when={when} language="Telugu" canRead teach={teach()} approve={async () => ({ ok: true as const, message: "Approved. Nothing was sent. Open it in WhatsApp to send it yourself." })} liveControls={null} {...over} />
 );
+
+describe("Book this visit in the panel (C1, 22 Dec 2026)", () => {
+  const asked = { at: "2026-11-15T05:30:00Z", day_text: "Saturday", time_text: null, bookable: true, reason: null };
+  const withAsked = (va: unknown, over: Record<string, unknown> = {}) => parseCallDetail({ ...base, id: id(2), lead_id: null, category: "visit_asked", name: "Lakshmi", captured: { visit_day: "Saturday" }, ...(va === undefined ? {} : { visit_asked: va }), ...over }, id(2));
+  const bits = () => ({ book: vi.fn(async () => ({ ok: true as const, message: "Visit booked: Sat, 15 Nov, 11:00", existing: null })), slots: vi.fn(async (date: string) => ({ ok: true as const, slots: (await import("@/lib/api/visits-fixtures")).slotsJson(date) })) });
+  const W2 = { ...W, ...wordsFor("en", ["visits.slot.", "visits.closed."]) };
+  it("a bookable call and a role that may book: the button in the visit card; the form preselects the agreed time and books", async () => {
+    const b = bits();
+    render(panel({ words: W2, call: withAsked(asked), timeline: null, bookVisit: b, now: NOW }));
+    const card = document.querySelector('[data-outcome="visit"]') as HTMLElement;
+    expect(card).toHaveTextContent("Asked for a visit");
+    await act(async () => fireEvent.click(within(card).getByRole("button", { name: "Book this visit" })));
+    expect(within(card).getByLabelText("Name")).toHaveValue("Lakshmi");
+    await within(card).findByRole("button", { name: /^11:00/ });
+    await act(async () => fireEvent.click(within(card).getByRole("button", { name: "Book visit" })));
+    expect(b.book).toHaveBeenCalledWith({ callId: id(2), date: "2026-11-15", slot: "11:00", name: "Lakshmi" });
+    expect(within(card).getByRole("status")).toHaveTextContent("Visit booked: Sat, 15 Nov, 11:00");
+  });
+  it("a role that may not book (no actions): no button", () => {
+    render(panel({ call: withAsked(asked), timeline: null, bookVisit: null }));
+    expect(screen.queryByRole("button", { name: "Book this visit" })).toBeNull();
+  });
+  it("a test call (every staging call): the reason, no button; already booked reads 'Visit booked' without a second line", () => {
+    render(panel({ call: withAsked({ ...asked, bookable: false, reason: "test_call" }), timeline: null, bookVisit: bits() }));
+    expect(screen.getByText("This was a test call, so there is no visit to book.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Book this visit" })).toBeNull();
+    cleanup();
+    render(panel({ call: withAsked({ ...asked, bookable: false, reason: "already_booked" }), timeline: null, bookVisit: bits() }));
+    expect(document.querySelector('[data-outcome="visit"]')).toHaveTextContent(/^Visit booked/);
+    expect(screen.queryByText("A visit is already booked from this call.")).toBeNull();
+  });
+  it("an older API (no visit_asked): the card of before, no button", () => {
+    render(panel({ call: withAsked(undefined), timeline: null, bookVisit: bits() }));
+    expect(document.querySelector('[data-outcome="visit"]')).toHaveTextContent("Asked for a visit");
+    expect(screen.queryByRole("button", { name: "Book this visit" })).toBeNull();
+    expect(document.querySelector('[data-part^="book-visit"]')).toBeNull();
+  });
+  it("a call that left a quote and asked for a visit: the button under the quote", () => {
+    render(panel({ call: withAsked(asked), timeline: TL, bookVisit: bits() }));
+    expect(document.querySelector('[data-outcome="quote"]')).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Book this visit" })).toBeInTheDocument();
+  });
+});
 
 describe("the right panel of a finished call", () => {
   it("who, when, the status pill, what happened (the sentence, then the summary)", () => {
