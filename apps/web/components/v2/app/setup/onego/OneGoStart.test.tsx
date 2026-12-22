@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup as cleanupAll, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const postFile = vi.hoisted(() => vi.fn());
@@ -341,6 +341,85 @@ describe("the review page", () => {
   });
 });
 
+describe("in the guided setup (23 Dec)", () => {
+  const mount = (answers: Record<string, unknown>, extra: { before?: Knows | null; profile?: { name: string; town: string } | null; onUnavailable?: () => void; itemsCut?: boolean } = {}) => {
+    const d = parseSetupDraft({ draft_id: "d1", answers: Object.entries(answers).map(([field, value]) => ({ field, value, words: `words of ${field}` })), missing: [], ...(extra.itemsCut ? { items_cut: true } : {}) });
+    if (!d) throw new Error("fixture");
+    const draft = vi.fn<OneGoActions["draft"]>(async () => ({ ok: true, draft: d }));
+    const confirm = vi.fn<OneGoActions["confirm"]>(async () => ({ ok: true, knows: null }));
+    const knows = vi.fn<OneGoActions["knows"]>(async () => extra.before ?? null);
+    render(<OneGoStart base={BASE} lang="en" words={wordsFor("en", ONEGO_WORDS)} actions={{ draft, confirm, knows }} onDone={() => {}} profile={extra.profile ?? null} onUnavailable={extra.onUnavailable} />);
+    return { draft, confirm };
+  };
+  it("only the town missing: the name the page read is not asked again (the API knows 'name and town' only together); the town is", async () => {
+    // the API's answer for a shop with a name and no town: name_town not known, no data
+    const before = knowing({ hours: WEEK });
+    mount({ name: "Sri Silks" }, { before, profile: { name: "Sri Silks", town: "" } });
+    await tell();
+    expect(told()).toEqual([]);
+    expect(untold()).toContain("town");
+    expect(untold()).not.toContain("name");
+    cleanupAll();
+    mount({ town: "Hindupur" }, { before, profile: { name: "Sri Silks", town: "" } });
+    await tell();
+    expect(told()).toEqual(["town"]);
+    expect(untold()).not.toContain("name");
+  });
+  it("a name said differently from the page's still shows as a change", async () => {
+    mount({ name: "Sri Lakshmi Silks" }, { profile: { name: "Sri Silks", town: "Dharmavaram" } });
+    await tell();
+    expect(told()).toEqual(["name"]);
+    expect(row("name")).toHaveTextContent("Changes what is saved now");
+  });
+  it("an Admin's prices (C1 #1694: only the Owner sets an amount) get a plain sentence, the rest is saved, nothing breaks", async () => {
+    const { confirm } = mount({ hours: WEEK, items: [{ name: "Saree" }], price_ranges: [{ name: "Saree", from_paise: 50_000, up_to_paise: 150_000 }, { name: "Blouse", from_paise: 45_000, up_to_paise: 45_000 }] });
+    confirm.mockImplementation(async ({ field }) => (field === "prices" || field === "price_ranges" ? { ok: false, code: "forbidden_field" } : { ok: true, knows: null }));
+    await tell();
+    press(SAVE);
+    await screen.findByRole("alert");
+    expect(row("price_ranges")).toHaveTextContent("Only the owner can save this answer. Ask the owner to do it.");
+    expect(row("hours").dataset.state).toBe("saved");
+    expect(row("items").dataset.state).toBe("saved");
+    // the mixed row stopped at its first half: the second was not sent after a refusal
+    expect(confirm.mock.calls.map(([c]) => c.field)).toEqual(["hours", "items", "prices"]);
+    press("Finish without these");
+    expect(await screen.findByText("Answers saved: 2")).toBeInTheDocument();
+  });
+  it("a row whose prices all have one amount shows one price each and is sent as prices", async () => {
+    const { confirm } = mount({ price_ranges: [{ name: "Saree", from_paise: 50_000, up_to_paise: 50_000 }] });
+    await tell();
+    expect(value("price_ranges")).toBe("Saree ₹500");
+    expect(row("price_ranges")).not.toHaveTextContent(" to ");
+    press(SAVE);
+    await screen.findByText("Answers saved: 1");
+    expect(confirm.mock.calls.map(([c]) => [c.field, c.value])).toEqual([["prices", [{ name: "Saree", paise: 50_000 }]]]);
+  });
+  it("items_cut: one short line says some things were left out; without it, nothing", async () => {
+    mount({ items: [{ name: "Saree" }] }, { itemsCut: true });
+    await tell();
+    expect(document.querySelector('[data-part="items-cut"]')).toHaveTextContent("You named more than 50 things, so only the first 50 are here.");
+    cleanupAll();
+    mount({ items: [{ name: "Saree" }] });
+    await tell();
+    expect(document.querySelector('[data-part="items-cut"]')).toBeNull();
+  });
+  it("an API without the draft (unavailable) hands over to the page; with no page to tell, it is said here", async () => {
+    const onUnavailable = vi.fn();
+    const { draft } = mount({}, { onUnavailable });
+    draft.mockResolvedValueOnce({ ok: false, code: "unavailable" });
+    fireEvent.change(screen.getByLabelText("About your business"), { target: { value: "x" } });
+    press("Write down my answers");
+    await waitFor(() => expect(onUnavailable).toHaveBeenCalledOnce());
+    expect(screen.queryByRole("alert")).toBeNull();
+    cleanupAll();
+    const second = mount({});
+    second.draft.mockResolvedValueOnce({ ok: false, code: "unavailable" });
+    fireEvent.change(screen.getByLabelText("About your business"), { target: { value: "x" } });
+    press("Write down my answers");
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Telling it all in one go is not ready yet."));
+  });
+});
+
 describe("the words", () => {
   const og = Object.entries(app as unknown as Record<string, Record<string, string> & { status: Record<string, string> }>).filter(([k]) => k.startsWith("og."));
   it("every language draws all screens with no raw key", async () => {
@@ -362,7 +441,7 @@ describe("the words", () => {
     }
   });
   it("each has four languages in its own script, the same placeholders, draft status, no brand name and no claim", () => {
-    expect(og).toHaveLength(101);
+    expect(og).toHaveLength(104);
     const script = { te: /[\u0c00-\u0c7f]/, hi: /[\u0900-\u097f]/, kn: /[\u0c80-\u0cff]/ };
     const holes = (s: string) => [...s.matchAll(/\{\w+\}/g)].map(String).sort();
     for (const [k, v] of og) {

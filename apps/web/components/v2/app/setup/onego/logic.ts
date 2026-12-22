@@ -53,14 +53,24 @@ const KNOWN_AS: Record<SetupField, KnowsKey> = { name: "name_town", town: "name_
 const plain = (s: string): string => s.trim().replace(/\s+/g, " ").toLowerCase();
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 
-/** What the assistant already has for this field. `value` only where the API tells it (the name, the town, the hours, the person); the address, the lists and the prices are only known to be there. */
-function knownOf(field: SetupField, knows: Knows | null): { known: boolean; value: string | Week | null } {
+/** The name and the town as the setup page read them from the business profile; "" = not there. */
+export type ProfileNow = { name: string; town: string };
+
+/**
+ * What the assistant already has for this field. `value` only where the API tells it (the name, the town, the hours, the person); the address, the lists and the prices are only known to be there.
+ * The name and the town also come from the profile the page read (`profile`): the API's "name and town" is known only when BOTH are there, so a shop with only the town missing would otherwise be asked its name again.
+ */
+function knownOf(field: SetupField, knows: Knows | null, profile: ProfileNow | null = null): { known: boolean; value: string | Week | null } {
   const item = knows?.available ? knows.items.find((i) => i.key === KNOWN_AS[field]) : undefined;
-  if (!item?.known) return { known: false, value: null };
-  const { fact } = item;
-  if (fact?.kind === "name") return field === "town" ? { known: fact.town !== null, value: fact.town } : { known: true, value: fact.name };
+  const fact = item?.known ? item.fact : null;
+  // the assistant's own answer first (read at this very draft); the page's read only where that says nothing
+  if (fact?.kind === "name" && (field === "name" || fact.town !== null)) return { known: true, value: field === "town" ? fact.town : fact.name };
+  const own = field === "name" ? profile?.name.trim() : field === "town" ? profile?.town.trim() : undefined;
+  if (own) return { known: true, value: own };
+  if (!item?.known || fact?.kind === "name") return { known: false, value: null }; // (a "name and town" fact here has no town)
   return { known: true, value: fact?.kind === "hours" ? fact.week : fact?.kind === "person" ? fact.name : null };
 }
+
 const sameHours = (a: Week, b: Week): boolean => DAYS.every((d) => a[d]?.open === b[d]?.open && a[d]?.close === b[d]?.close);
 function saysTheSame({ value }: SetupAnswer, known: string | Week | null): boolean {
   if (typeof value === "string") return typeof known === "string" && plain(value) === plain(known);
@@ -72,14 +82,14 @@ function saysTheSame({ value }: SetupAnswer, known: string | Week | null): boole
  * unless the owner said something else now (`over`: saving adds to it, or changes it). Prices are one row when neither or one kind was told, two when both were. `kept`: rows the person changed before an earlier draft ran out; they take the
  * place of the new ones.
  */
-export function rowsOf(draft: SetupDraft, knows: Knows | null, saved: readonly Saved[] = [], kept: readonly Row[] = []): Row[] {
+export function rowsOf(draft: SetupDraft, knows: Knows | null, saved: readonly Saved[] = [], kept: readonly Row[] = [], profile: ProfileNow | null = null): Row[] {
   const answerOf = (f: SetupField) => draft.answers.find((a) => a.field === f) ?? null;
   const done = (f: SetupField) => saved.some((s) => s.field === f);
   const mine = (f: SetupField) => kept.find((r) => r.question.field === f || r.told?.field === f);
   const rows = ORDER.flatMap((field): Row[] => {
     if (mine(field)) return [];
     const answer = answerOf(field);
-    const { known, value } = knownOf(field, knows);
+    const { known, value } = knownOf(field, knows, profile);
     if (!answer) {
       const priced = field === "price_ranges" && (answerOf("prices") !== null || done("prices") || mine("prices") !== undefined);
       if (field === "prices" || priced || known || done(field)) return [];

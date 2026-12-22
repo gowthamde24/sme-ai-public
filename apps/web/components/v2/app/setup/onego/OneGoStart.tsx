@@ -12,19 +12,28 @@ import { btnMain, btnQuiet, fieldLabel, fieldTextarea, surfaceFlat } from "../..
 import { errorLine } from "../../visits/styles";
 import { DictTextarea } from "../../voice-input/Dictatable";
 import { makeT, type Words } from "../../words";
-import { MAX_SETUP_TEXT, rowsOf, SETUP_FILE_ACCEPT, type OneGoActions, type Row, type Saved, type Told } from "./logic";
+import { MAX_SETUP_TEXT, rowsOf, SETUP_FILE_ACCEPT, type OneGoActions, type ProfileNow, type Row, type Saved, type Told } from "./logic";
 import { ReviewStep, SignInAgain } from "./ReviewStep";
 import { sendFile } from "./send-file";
 
-type Props = { base: string; lang: Lang; /** `wordsFor(lang, ONEGO_WORDS)` (./logic) */ words: Words; actions: OneGoActions; onDone: () => void; /** the business type has a catalogue page: only where "Add" beside "What you sell" goes on the last screen */ hasCatalogue?: boolean };
-type Screen = { at: "tell" } | { at: "review"; draftId: string; rows: Row[]; fromFile: boolean } | { at: "done"; /** names of answers that were not saved */ left: string[]; /** all that was told was there already */ same: boolean };
+type Props = {
+  base: string;
+  lang: Lang;
+  /** `wordsFor(lang, ONEGO_WORDS)` (./logic) */ words: Words;
+  actions: OneGoActions;
+  onDone: () => void;
+  /** the business type has a catalogue page: only where "Add" beside "What you sell" goes on the last screen */ hasCatalogue?: boolean;
+  /** the name and the town the page read from the business profile: not asked again when the assistant's own list does not say them (it knows "name and town" only together) */ profile?: ProfileNow | null;
+  /** the API has no draft (an older API, 404): the page takes this start away and the step-by-step questions stay; without it the refusal is said here */ onUnavailable?: () => void;
+};
+type Screen = { at: "tell" } | { at: "review"; draftId: string; rows: Row[]; fromFile: boolean; cut: boolean } | { at: "done"; /** names of answers that were not saved */ left: string[]; /** all that was told was there already */ same: boolean };
 
 /**
  * "Talk once, confirm" (22 Dec 2026), three screens: the owner tells about the business once (types, speaks or gives a photo); the API's drafted answers are looked over on ONE page and saved with one button (ReviewStep); the last screen says what
  * the phone assistant knows now. An answer counts as saved only when its confirm said so. When the draft runs out (30 minutes), or the sign-in does, what was typed stays. Everything lives in this component: leaving the page forgets what was not
  * confirmed.
  */
-export function OneGoStart({ base, lang, words, actions, onDone, hasCatalogue = false }: Props) {
+export function OneGoStart({ base, lang, words, actions, onDone, hasCatalogue = false, profile = null, onUnavailable }: Props) {
   const t = makeT(words);
   const [screen, setScreen] = React.useState<Screen>({ at: "tell" });
   const [text, setText] = React.useState("");
@@ -80,10 +89,10 @@ export function OneGoStart({ base, lang, words, actions, onDone, hasCatalogue = 
       // what the assistant knows already is not asked again; when it cannot be told, everything is shown
       const [now, out] = await Promise.all([read(), kind === "file" && picked ? sendFile(base, picked, lang) : actions.draft({ text: text.trim(), language: lang })]);
       known.current = now;
-      if (!out.ok) return say(`og.err.${out.code}`);
-      const rows = rowsOf(out.draft, now, saved, kept);
+      if (!out.ok) return out.code === "unavailable" && onUnavailable ? onUnavailable() : say(`og.err.${out.code}`);
+      const rows = rowsOf(out.draft, now, saved, kept, profile);
       if (rows.length === 0) await finish([], true);
-      else setScreen({ at: "review", draftId: out.draft.draftId, rows, fromFile: kind === "file" });
+      else setScreen({ at: "review", draftId: out.draft.draftId, rows, fromFile: kind === "file", cut: out.draft.itemsCut === true && rows.some((r) => r.question.field === "items") });
     } catch {
       say("og.err.failed");
     } finally {
@@ -209,6 +218,7 @@ export function OneGoStart({ base, lang, words, actions, onDone, hasCatalogue = 
         <ReviewStep
           start={screen.rows}
           fromFile={screen.fromFile}
+          cut={screen.cut}
           base={base}
           t={t}
           heading={heading}

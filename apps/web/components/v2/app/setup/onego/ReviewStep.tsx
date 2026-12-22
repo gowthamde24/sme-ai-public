@@ -71,6 +71,8 @@ type Props = {
   start: readonly Row[];
   /** the answers came from a photo or a file, not from what the person said */
   fromFile: boolean;
+  /** the owner named more things than one list holds: only the first ones are here (the draft's `itemsCut`) */
+  cut?: boolean;
   base: string;
   t: Say;
   heading: React.Ref<HTMLHeadingElement>;
@@ -87,7 +89,7 @@ type Props = {
  * All answers on one page (22 Dec 2026): look, change what is wrong, one button. The button confirms the rows one after another; each row says for itself whether it is saved, a refusal does not stop the others, and "Try again" sends only what is
  * not saved. The page is left by itself only when every answer on it was saved.
  */
-export function ReviewStep({ start, fromFile, base, t, heading, send, onSaved, onExpired, onDone }: Props) {
+export function ReviewStep({ start, fromFile, cut = false, base, t, heading, send, onSaved, onExpired, onDone }: Props) {
   const [rows, setRows] = React.useState<readonly Row[]>(start);
   const [busy, setBusy] = React.useState(false);
   const [status, setStatus] = React.useState("");
@@ -230,6 +232,11 @@ export function ReviewStep({ start, fromFile, base, t, heading, send, onSaved, o
           {t("og.review.title")}
         </h2>
         <p className="m-0 mt-1 text-base text-muted">{t("og.review.sub")}</p>
+        {cut ? (
+          <p data-part="items-cut" className="m-0 mt-2 text-base text-ink">
+            {t("og.review.cut", { n: 50 })}
+          </p>
+        ) : null}
       </div>
 
       {look.length > 0 ? (

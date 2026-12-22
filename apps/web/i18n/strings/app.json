@@ -126020,6 +126020,39 @@
    "kn": "draft"
   }
  },
+ "og.err.unavailable": {
+  "en": "Telling it all in one go is not ready yet. Please answer the questions below, one at a time.",
+  "te": "ఒకేసారి అంతా చెప్పడం ఇంకా రెడీ కాలేదు. కింద ఉన్న ప్రశ్నలకు ఒక్కొక్కటిగా జవాబు ఇవ్వండి.",
+  "hi": "एक बार में सब बताना अभी तैयार नहीं है। नीचे के सवालों के जवाब एक-एक करके दें।",
+  "kn": "ಒಂದೇ ಸಲ ಎಲ್ಲಾ ಹೇಳುವುದು ಇನ್ನೂ ರೆಡಿ ಆಗಿಲ್ಲ. ಕೆಳಗಿನ ಪ್ರಶ್ನೆಗಳಿಗೆ ಒಂದೊಂದಾಗಿ ಉತ್ತರ ಕೊಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.or.steps": {
+  "en": "Or answer one question at a time, starting below.",
+  "te": "లేదా కింద నుంచి ఒక్కో ప్రశ్నకు జవాబు ఇవ్వండి.",
+  "hi": "या नीचे से एक-एक सवाल का जवाब दें।",
+  "kn": "ಅಥವಾ ಕೆಳಗಿನಿಂದ ಒಂದೊಂದೇ ಪ್ರಶ್ನೆಗೆ ಉತ್ತರ ಕೊಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.review.cut": {
+  "en": "You named more than {n} things, so only the first {n} are here. You can add the rest later.",
+  "te": "మీరు {n} కంటే ఎక్కువ ఐటెమ్స్ చెప్పారు, అందుకే మొదటి {n} మాత్రమే ఇక్కడ ఉన్నాయి. మిగతావి తర్వాత యాడ్ చేయొచ్చు.",
+  "hi": "आपने {n} से ज़्यादा आइटम बताए, इसलिए यहाँ पहले {n} ही हैं। बाकी बाद में जोड़ सकते हैं।",
+  "kn": "ನೀವು {n} ಕ್ಕಿಂತ ಹೆಚ್ಚು ಐಟಮ್ ಹೇಳಿದ್ದೀರಿ, ಅದಕ್ಕೆ ಮೊದಲ {n} ಮಾತ್ರ ಇಲ್ಲಿವೆ. ಉಳಿದವನ್ನು ಆಮೇಲೆ ಸೇರಿಸಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "jobs.sell.photos.sub": {
   "en": "Photograph your price list or bill book. I read the names and prices.",
   "te": "మీ ప్రైస్ లిస్ట్ లేదా బిల్ బుక్ ఫోటో తీయండి. పేర్లు, ప్రైస్‌లు నేను చదువుతాను.",
