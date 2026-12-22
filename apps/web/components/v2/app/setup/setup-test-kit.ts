@@ -35,3 +35,41 @@ export function actions(over: Partial<SetupActions> = {}): SetupActions & { save
     ...over,
   };
 }
+
+/** A workspace with every guided question (guided setup v1): the Owner of a salon (services), its profile, its assistant, the notes test on. */
+export const guided = (over: Partial<SetupFacts> = {}): SetupFacts =>
+  fresh({
+    role: "owner",
+    profile: { name: "Asha Salon", town: "Vijayawada", languages: ["te", "en"], address: { line: "", area: "", pincode: "" } },
+    sell: { style: "services", catalogue: false },
+    assistant: { id: "22222222-2222-4222-8222-222222222222", neverSay: ["Talk about politics"] },
+    canAsk: true,
+    ...over,
+  });
+
+/** The guided saves, each recording what it was given (the order of the calls is in `calls`). */
+export function guidedActions(over: Partial<SetupActions> = {}): SetupActions & { calls: unknown[][]; saved: unknown[] } {
+  const calls: unknown[][] = [];
+  const base = actions();
+  return {
+    ...base,
+    calls,
+    saveBusiness: async (_p, form) => {
+      calls.push(["business", Object.fromEntries([...new Set(form.keys())].map((k) => [k, k === "languages" ? form.getAll(k) : form.get(k)]))]);
+      return { ok: true };
+    },
+    saveEntry: async (style, id, form, extra) => {
+      calls.push(["entry", style, id, form, extra]);
+      return { ok: true, data: {} };
+    },
+    saveNeverSay: async (id, patch) => {
+      calls.push(["neverSay", id, patch]);
+      return { ok: true, data: {} };
+    },
+    ask: async (q) => {
+      calls.push(["ask", q]);
+      return { ok: true, answer: "We open at 10 on Sunday.", handOver: false };
+    },
+    ...over,
+  };
+}

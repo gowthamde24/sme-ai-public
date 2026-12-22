@@ -9,7 +9,7 @@ import type { preparePhoto } from "../catalogue/prepare-photo";
 import { say, type TodayWords } from "../today/today-words";
 import { SetupChecklist, SetupSlimBar } from "./SetupChecklist";
 import type { SetupWizard as SetupWizardType } from "./SetupWizard";
-import { firstOpenStep, isFresh, itemsOf, STEPS, viewOf, type Local } from "./setup-logic";
+import { firstOpenStep, isFresh, itemsOf, stepIndex, stepsOf, viewOf, type Local } from "./setup-logic";
 import { readLocal, subscribeLocal, writeLocal } from "./setup-store";
 import type { SetupActions, SetupFacts } from "./types";
 
@@ -76,7 +76,8 @@ export function SetupGate({ tenantId, base, lang, facts, words, actions, childre
   const view = reopened !== null ? "wizard" : viewOf(facts, local);
 
   if (view === "wizard") {
-    const step = reopened ?? local.step;
+    const steps = stepsOf(facts);
+    const step = reopened ?? stepIndex(steps, local);
     return (
       <LazyWizard
         base={base}
@@ -87,9 +88,9 @@ export function SetupGate({ tenantId, base, lang, facts, words, actions, childre
         actions={actions}
         step={step}
         goTo={(next, p) => {
-          const clamped = Math.min(Math.max(next, 0), STEPS.length - 1);
+          const clamped = Math.min(Math.max(next, 0), steps.length - 1);
           if (reopened !== null) setReopened(clamped);
-          patch({ step: clamped, ...(p ?? {}) });
+          patch({ step: clamped, at: steps[clamped], ...(p ?? {}) });
         }}
         onSkip={() => {
           setReopened(null);
@@ -97,7 +98,7 @@ export function SetupGate({ tenantId, base, lang, facts, words, actions, childre
         }}
         onFinish={() => {
           setReopened(null);
-          patch({ state: "done", step: 0 });
+          patch({ state: "done", step: 0, at: null });
         }}
         uploader={uploader}
         prepare={prepare}

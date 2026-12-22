@@ -46,9 +46,8 @@ import { withVisitWords } from "@/lib/packs/visit-words";
 import { loadExampleAction, removeExampleAction, resetExampleAction } from "./start/actions";
 
 import { SetupGate } from "@/components/v2/app/setup/SetupGate";
-import type { SetupActions } from "@/components/v2/app/setup/types";
-import { saveItemAction } from "./catalogue/catalogue-actions";
 import { readSetupFacts } from "./setup-data";
+import { setupActionsFor } from "./setup-bind";
 import { topupsToday } from "./topups-today";
 import { setupWords } from "./setup-words";
 import { readLeadDesk, sourceNameOf } from "./lead-desk-today";
@@ -59,7 +58,6 @@ import { readTemplates } from "@/lib/lead-desk/source";
 import { readOffersWaiting } from "./offers-waiting";
 import { readDisplayName, readToday } from "./today-data";
 import { standupToday } from "./ai-team/standup-today";
-import { saveHoursAction } from "./visits/visits-actions";
 
 /** The hour in India, where the business is: the greeting does not depend on the server's clock zone. */
 function hourInIndia(now = new Date()): number {
@@ -134,7 +132,7 @@ export async function TodayScreen({ briefing: briefingGiven, accessToken, userId
     [data, name, setup, sample, packCards, desk, finder, counts] = await Promise.all([
       readToday(accessToken, tenantId, role),
       readDisplayName(accessToken, tenantId, userId),
-      role === "owner" && !usesChecklist(pack) && !designV6() ? readSetupFacts(accessToken, tenantId, shop) : Promise.resolve(null), // (the design system v6 has its own day-one checklist: the older wizard is not read)
+      role === "owner" && !usesChecklist(pack) && !designV6() ? readSetupFacts(accessToken, tenantId, shop, { role: "owner", lang }) : Promise.resolve(null), // (the design system v6 has its own day-one checklist: the older wizard is not read)
       manages && pack ? getExampleStatus(accessToken, tenantId) : Promise.resolve(null),
       readPackCards({ accessToken, tenantId, role, pack, now, formatMoney: formatRupeesShort }),
       readLeadDesk({ token: accessToken, tenantId, userId }, role, base, tt, (tag) => sourceNameOf(tt, tag), now, deskPack),
@@ -180,7 +178,7 @@ export async function TodayScreen({ briefing: briefingGiven, accessToken, userId
   const view = (
       <TodayView v6={v6} v5={appV4() && todayV5()} hero={hero} plan={plan} chipKeys={chipKeys} demo={demo} exampleLine={exampleLine} intro={intro} live={live || standup ? <>{live}{standup}</> : null} outcomes={outcomes} packCards={packCards} newLeads={newLeads} hasOrders={!pack || pack.modules.includes("orders")} help={helpTipFor(lang, `/app/tenants/${tenantId}`, "today")} offers={offers} data={data} name={name} hour={hourInIndia(new Date(now))} now={now} base={`/app/tenants/${tenantId}`} t={(key, vars) => t(key as "frame.notyet", vars)} lang={lang} role={role} actions={actions} outboxHref={role === "viewer" ? null : `/app/tenants/${tenantId}/outbox?tab=sent`} />
   );
-  const setupActions: SetupActions = { saveHours: saveHoursAction.bind(null, tenantId), saveItem: saveItemAction.bind(null, tenantId) };
+  const setupActions = setupActionsFor(tenantId);
   return (
     <main className={v6 ? pageMainToday : pageMain} lang={lang}>
       {topups}

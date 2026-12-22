@@ -14,20 +14,28 @@ import { say, type TodayWords } from "../today/today-words";
 import { card, primary, quiet, secondary } from "../visits/styles";
 import { HoursStep } from "./HoursStep";
 import { SareeStep } from "./SareeStep";
-import { NUMBERED, STEPS, type Local, type StepId } from "./setup-logic";
+import { AddressStep, AskStep, NameStep, PricesStep, PromisesStep, SellStep } from "./GuidedSteps";
+import { GUIDED, stepsOf, type GuidedId, type Local, type StepId } from "./setup-logic";
 import type { SetupActions, SetupFacts } from "./types";
 import type { Uploader } from "../catalogue/catalogue-types";
 import type { preparePhoto } from "../catalogue/prepare-photo";
 
-const MOOD: Record<StepId, AiMood> = { shop: "idle", hours: "listening", saree: "listening", agent: "answering", ready: "answering" };
+const MOOD: Record<StepId, AiMood> = { shop: "idle", name: "listening", address: "listening", hours: "listening", saree: "listening", sell: "listening", prices: "listening", promises: "listening", ask: "answering", agent: "answering", ready: "answering" };
+const TITLE: Record<StepId, string> = { shop: "setup.s1.title", name: "gs.name.title", address: "gs.address.title", hours: "setup.s2.title", saree: "setup.s3.title", sell: "gs.sell.title", prices: "gs.prices.title", promises: "gs.promises.title", ask: "gs.ask.title", agent: "setup.s4.title", ready: "setup.ready.title" };
+const isGuided = (id: StepId): id is GuidedId => (GUIDED as readonly string[]).includes(id);
 
 /**
- * The first-run setup (job BJ): shown to the Owner of a brand-new workspace instead of an empty Today, until it is finished or skipped. One short step at a time (four, then "You're ready"), each one
+ * The first-run setup (job BJ; guided setup v1, 22 Dec 2026): shown to the Owner of a brand-new workspace instead of an empty Today (and on its own page, /setup), until it is finished or skipped. One plain question at a time (the steps of `stepsOf`, then "You're ready"), each one
  * saving through an API that already exists; a step can be skipped and the setup left ("Set up later") and picked up again from the checklist on Today. The step the person is on is remembered on this
  * device, so closing the tab and coming back resumes. Inviting the family is not a step: the API has no invitation route yet.
  */
-export function SetupWizard({ base, lang, facts, local, words, actions, step, goTo, onSkip, onFinish, uploader, prepare }: { base: string; lang: Lang; facts: SetupFacts; local: Local; words: TodayWords; actions: SetupActions; step: number; goTo: (step: number, patch?: Partial<Local>) => void; onSkip: () => void; onFinish: () => void; uploader?: Uploader; prepare?: typeof preparePhoto }) {
-  const id = STEPS[Math.min(Math.max(step, 0), STEPS.length - 1)];
+export function SetupWizard({ base, lang, facts, local, words, actions, step: stepAsked, goTo, onSkip, onFinish, uploader, prepare, missing = null }: { base: string; lang: Lang; facts: SetupFacts; local: Local; words: TodayWords; actions: SetupActions; step: number; goTo: (step: number, patch?: Partial<Local>) => void; onSkip: () => void; onFinish: () => void; uploader?: Uploader; prepare?: typeof preparePhoto; /** The last screen's "what your assistant knows / what is still missing" list: built by another track; this is only its place (nothing is drawn when it is null). */ missing?: React.ReactNode }) {
+  const steps = stepsOf(facts);
+  const step = Math.min(Math.max(stepAsked, 0), steps.length - 1);
+  const id = steps[step];
+  const NUMBERED = steps.length - 1;
+  const [profile, setProfile] = React.useState(facts.profile ?? null); // what the name step saved is what the address step sends with it
+  const [neverSay, setNeverSay] = React.useState(facts.assistant?.neverSay ?? []);
   const [itemId] = React.useState<string>(() => crypto.randomUUID()); // the saree's id: made once, so a second press of "Add this saree" is a retry
   const headingRef = React.useRef<HTMLHeadingElement>(null);
   React.useEffect(() => {
@@ -38,7 +46,10 @@ export function SetupWizard({ base, lang, facts, local, words, actions, step, go
   }, [id, local.agentSeen, goTo, step]);
 
   const numbered = step < NUMBERED;
-  const titleKey = { shop: "setup.s1.title", hours: "setup.s2.title", saree: "setup.s3.title", agent: "setup.s4.title", ready: "setup.ready.title" }[id];
+  const titleKey = TITLE[id];
+  const savedHere = isGuided(id) && local.saved.includes(id);
+  /** A guided question was saved: remember it on this device and go on. */
+  const savedAndOn = (patch: Partial<Local> = {}) => goTo(step + 1, { ...patch, saved: isGuided(id) && !local.saved.includes(id) ? [...local.saved, id] : local.saved });
   const hoursDone = facts.hours?.saved === true || local.hoursDone;
   const sareeDone = (facts.sarees ?? 0) > 0 || local.sareeDone;
   const sending = facts.sending;
@@ -48,9 +59,9 @@ export function SetupWizard({ base, lang, facts, local, words, actions, step, go
     <section aria-labelledby="setup-h" data-setup="wizard" className="mx-auto flex w-full max-w-2xl flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
         {numbered ? (
-          <ol aria-label={say(words, "setup.progress")} className="flex items-center gap-2">
-            {STEPS.slice(0, NUMBERED).map((s, i) => (
-              <li key={s} aria-current={i === step ? "step" : undefined} className={`h-2 w-8 rounded-full ${i < step ? "bg-brand" : i === step ? "bg-brand-text" : "bg-line"}`}>
+          <ol aria-label={say(words, "setup.progress")} className="flex min-w-0 flex-1 items-center gap-1.5">
+            {steps.slice(0, NUMBERED).map((s, i) => (
+              <li key={s} aria-current={i === step ? "step" : undefined} className={`h-2 min-w-2 max-w-8 flex-1 rounded-full ${i < step ? "bg-brand" : i === step ? "bg-brand-text" : "bg-line"}`}>
                 <span className="sr-only">{say(words, "setup.step", { n: i + 1, total: NUMBERED })}</span>
               </li>
             ))}
@@ -78,6 +89,18 @@ export function SetupWizard({ base, lang, facts, local, words, actions, step, go
         </div>
 
         {id === "shop" ? <ShopStep words={words} lang={lang} q={q} /> : null}
+        {isGuided(id) || id === "ask" ? <p className="text-base text-muted">{q(`gs.${id}.text`)}</p> : null}
+        {savedHere ? (
+          <p role="status" className="rounded-lg border border-green-text bg-green-bg px-3 py-2 text-sm font-medium text-green-text">
+            {say(words, "gs.saved")}
+          </p>
+        ) : null}
+        {id === "name" && profile && actions.saveBusiness ? <NameStep key="name" words={words} profile={profile} save={actions.saveBusiness} onSaved={(p) => { setProfile(p); savedAndOn(); }} /> : null}
+        {id === "address" && profile && actions.saveBusiness ? <AddressStep key="address" words={words} profile={profile} save={actions.saveBusiness} onSaved={(p) => { setProfile(p); savedAndOn(); }} /> : null}
+        {id === "sell" && facts.sell && facts.sell.style !== "products" ? <SellStep words={words} style={facts.sell.style} names={local.names} onSaved={(names) => savedAndOn({ names })} /> : null}
+        {id === "prices" && facts.sell && facts.sell.style !== "products" && actions.saveEntry ? <PricesStep words={words} style={facts.sell.style} names={local.names} save={actions.saveEntry} onSaved={(names) => savedAndOn({ names })} onProgress={(names) => goTo(step, { names })} /> : null}
+        {id === "promises" && facts.assistant && actions.saveNeverSay ? <PromisesStep words={words} assistant={{ ...facts.assistant, neverSay }} save={actions.saveNeverSay} onSaved={(list) => { setNeverSay(list); savedAndOn(); }} /> : null}
+        {id === "ask" && actions.ask ? <AskStep words={words} ask={actions.ask} /> : null}
         {id === "hours" ? (
           <>
             <p className="text-base text-muted">{say(words, "setup.s2.text")}</p>
@@ -127,6 +150,8 @@ export function SetupWizard({ base, lang, facts, local, words, actions, step, go
         {id === "ready" ? (
           <div className="flex flex-col gap-3" data-step="ready">
             <p className="text-base text-muted">{q("setup.ready.text")}</p>
+            {/* the "knows / still missing" list (another track builds it): its one place on this screen */}
+            {missing !== null ? <div data-slot="gs-missing">{missing}</div> : null}
             <ul className="flex flex-col gap-2">
               {[
                 ["setup.ready.a1", base],
@@ -153,7 +178,7 @@ export function SetupWizard({ base, lang, facts, local, words, actions, step, go
             <span />
           )}
           <div className="flex flex-wrap items-center gap-2">
-            {(id === "hours" && !hoursDone) || (id === "saree" && !sareeDone) ? (
+            {(id === "hours" && !hoursDone) || (id === "saree" && !sareeDone) || (isGuided(id) && !savedHere) ? (
               <button type="button" onClick={() => goTo(step + 1)} className={quiet}>
                 {say(words, "setup.skip")}
               </button>
@@ -162,7 +187,7 @@ export function SetupWizard({ base, lang, facts, local, words, actions, step, go
               <Link href={base} onClick={onFinish} className={primary}>
                 {say(words, "setup.ready.go")}
               </Link>
-            ) : (
+            ) : isGuided(id) && !savedHere ? null : (
               <button type="button" onClick={() => goTo(step + 1)} className={primary}>
                 {say(words, "setup.next")}
               </button>

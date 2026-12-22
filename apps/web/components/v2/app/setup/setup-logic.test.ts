@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { firstOpenStep, isFresh, itemsOf, NEW_LOCAL, STEPS, viewOf, type Local } from "./setup-logic";
-import { defaultHours, fresh } from "./setup-test-kit";
+import { firstOpenStep, isFresh, itemsOf, namesOf, neverSayAfter, NEW_LOCAL, PROMISE_LINE, rangeBackwards, rowFilled, sellFormOf, stepIndex, stepsOf, STEPS, ticksOf, viewOf, withIds, type Local } from "./setup-logic";
+import { defaultHours, fresh, guided } from "./setup-test-kit";
 
 const L = (o: Partial<Local> = {}): Local => ({ ...NEW_LOCAL, ...o });
 const saved = { settings: { ...defaultHours, is_default: false }, saved: true };
@@ -48,5 +48,80 @@ describe("setup logic (job BJ)", () => {
     expect(firstOpenStep(itemsOf(fresh({ hours: saved }), L()))).toBe(2);
     expect(firstOpenStep(itemsOf(fresh({ hours: saved, sarees: 1 }), L()))).toBe(3);
     expect(firstOpenStep(itemsOf(fresh({ hours: saved, sarees: 1 }), L({ agentSeen: true })))).toBe(0);
+  });
+});
+
+describe("guided setup v1: which questions a workspace gets", () => {
+  it("without the guided facts it is exactly the four-step wizard of job BJ", () => {
+    expect(stepsOf(fresh())).toEqual([...STEPS]);
+  });
+  it("the Owner of a services business: name, address, hours, what you sell, prices, promises, try it, assistant, ready", () => {
+    expect(stepsOf(guided())).toEqual(["shop", "name", "address", "hours", "sell", "prices", "promises", "ask", "agent", "ready"]);
+  });
+  it("an Admin gets no address question (the API takes it from the Owner only)", () => {
+    expect(stepsOf(guided({ role: "admin" }))).not.toContain("address");
+    expect(stepsOf(guided({ role: "admin" }))).toContain("name");
+  });
+  it("a textile shop whose list is the catalogue keeps the saree step (no names and prices questions)", () => {
+    const s = stepsOf(guided({ sell: { style: "products", catalogue: true } }));
+    expect(s).toContain("saree");
+    expect(s).not.toContain("sell");
+    expect(s).not.toContain("prices");
+  });
+  it("a products business without the catalogue gets neither (its list cannot be saved anywhere yet); a failed read leaves its question out", () => {
+    const s = stepsOf(guided({ sell: { style: "products", catalogue: false } }));
+    expect(s.some((x) => x === "saree" || x === "sell" || x === "prices")).toBe(false);
+    expect(stepsOf(guided({ sell: null }))).not.toContain("sell");
+    expect(stepsOf(guided({ profile: null }))).not.toContain("name");
+    expect(stepsOf(guided({ profile: null }))).not.toContain("address");
+    expect(stepsOf(guided({ assistant: null }))).not.toContain("promises");
+    expect(stepsOf(guided({ canAsk: false }))).not.toContain("ask");
+  });
+  it("RESUME: the step is found by its id; an older memory with only a number is kept inside the list", () => {
+    const s = stepsOf(guided());
+    expect(stepIndex(s, { at: "prices", step: 1 })).toBe(s.indexOf("prices"));
+    expect(stepIndex(s, { at: "saree", step: 3 })).toBe(3); // an id this workspace does not have: the number
+    expect(stepIndex(s, { at: null, step: 99 })).toBe(s.length - 1);
+    expect(viewOf(fresh(), L({ at: "hours" }))).toBe("wizard");
+  });
+  it("the checklist has no saree item where there is no saree step", () => {
+    expect(itemsOf(guided(), L()).map((i) => i.id)).toEqual(["hours", "agent"]);
+  });
+});
+
+describe("guided setup v1: the pure parts of the questions", () => {
+  it("names: one per line, trimmed, no empty or repeated lines, at most 20", () => {
+    expect(namesOf(" Haircut \n\nFacial\nhaircut\n  Bridal   makeup ")).toEqual(["Haircut", "Facial", "Bridal makeup"]);
+    expect(namesOf(Array.from({ length: 30 }, (_, i) => `Item ${i}`).join("\n"))).toHaveLength(20);
+  });
+  it("a name keeps its id (a retry is the same entry); a new name gets a new one", () => {
+    let n = 0;
+    const mint = () => `id-${++n}`;
+    const first = withIds(["A", "B"], [], mint);
+    const again = withIds(["B", "C"], [{ ...first[1], saved: true }], mint);
+    expect(again).toEqual([{ name: "B", id: "id-2", saved: true }, { name: "C", id: "id-3", saved: false }]);
+  });
+  it("a service: the lowest is the price; a highest above it marks it 'from'; no time is guessed", () => {
+    expect(sellFormOf("services", "Facial", { low: "800", high: "1,500" })).toEqual({ name: "Facial", minutes: "", price: "800", priceFrom: true, booking: "any_day", place: "" });
+    expect(sellFormOf("services", "Facial", { low: "800" })).toMatchObject({ price: "800", priceFrom: false });
+    expect(sellFormOf("services", "Facial", { low: "800", high: "800" })).toMatchObject({ priceFrom: false });
+  });
+  it("a course, a property and a price-list line carry the other things their entry needs", () => {
+    expect(sellFormOf("courses", "Spoken English", { low: "3000", batch: "Mornings" })).toMatchObject({ name: "Spoken English", batch: "Mornings", fee: "3000" });
+    expect(sellFormOf("properties", "2 BHK", { low: "45 lakh", location: "Madhapur", size: "1200" })).toMatchObject({ location: "Madhapur", size: "1200", sizeUnit: "sq_ft", price: "45 lakh" });
+    expect(sellFormOf("pricelist", "Cotton saree", { low: "450", moq: "10" })).toMatchObject({ moq: "10", unit: "piece", rates: [{ fromQty: "10", rate: "450" }] });
+  });
+  it("a row is filled without the highest price; a highest below the lowest is caught", () => {
+    expect(rowFilled("services", { low: "100" })).toBe(true);
+    expect(rowFilled("courses", { low: "100" })).toBe(false);
+    expect(rangeBackwards({ low: "900", high: "500" })).toBe(true);
+    expect(rangeBackwards({ low: "500", high: "900" })).toBe(false);
+  });
+  it("promises: every tick starts on for a list never touched here; ticks add and remove only our lines; the rest is kept", () => {
+    expect(Object.values(ticksOf(["Talk about politics"])).every(Boolean)).toBe(true);
+    expect(ticksOf([PROMISE_LINE.date])).toEqual({ discount: false, date: true, free: false, refund: false });
+    const list = neverSayAfter(["Talk about politics", PROMISE_LINE.refund], { discount: true, date: false, free: false, refund: false }, "No cash on delivery\ntalk about politics");
+    expect(list).toEqual(["Talk about politics", PROMISE_LINE.discount, "No cash on delivery"]);
+    expect(neverSayAfter([], { discount: false, date: false, free: false, refund: false }, "x".repeat(80))[0]).toHaveLength(60);
   });
 });

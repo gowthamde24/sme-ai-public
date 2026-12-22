@@ -59,4 +59,13 @@ describe("this device's memory of the setup (job BJ)", () => {
     expect(readLocal(A).step).toBe(3);
     off();
   });
+  it("guided setup v1: keeps the step's id, the questions saved and the typed names; drops what is not ours", () => {
+    const names = [{ name: "Facial", id: "33333333-3333-4333-8333-333333333333", saved: true }];
+    writeLocal(A, { at: "prices", saved: ["name", "sell"], names });
+    resetSetupStore();
+    expect(readLocal(A)).toMatchObject({ at: "prices", saved: ["name", "sell"], names });
+    resetSetupStore();
+    window.localStorage.setItem(`sme.setup.v1.${A}`, JSON.stringify({ at: "hack", saved: ["name", "x"], names: [{ name: "A", id: "not-an-id" }, { name: "", id: names[0].id }, "x"] }));
+    expect(readLocal(A)).toMatchObject({ at: null, saved: ["name"], names: [] });
+  });
 });
