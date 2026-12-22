@@ -227,7 +227,7 @@ describe("The assistant's flow on the business pages and the other pages (night 
     const { block } = flow("construction_materials");
     expect(text(block)).toContain("How your assistant works for building materials");
     expect(block.match(/<li/g)).toHaveLength(4);
-    for (const x of ["your website or WhatsApp", "calls and notes what the customer needs", "You approve the quote before it goes out", "follows up on the delivery"]) expect(text(block), x).toContain(x);
+    for (const x of ["your website or WhatsApp", "calls and notes what the customer needs", "You approve the quote before it goes out", "Delivery follow-ups are drafts you send"]) expect(text(block), x).toContain(x);
   });
   it("schools: admission enquiries, speed to lead, a campus visit booked, and the plain note that the assistant never talks about fees, marks or dues", () => {
     const { block } = flow("education");
