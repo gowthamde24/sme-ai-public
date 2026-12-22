@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 
 import { buildCsp, newNonce, storageOrigin, voiceSocketOrigin } from "@/lib/security/csp";
+import { isMetaPopupPage } from "@/lib/security/meta-popup-pages";
 import { connectReturnOf } from "@/lib/connectors/return-path";
 import { isJobsOnlyPath, notFoundPathOf } from "@/lib/jobs/closed";
 import { appV4, browserVoice, jobsScreens, staffConsole } from "@/lib/screens/flag";
@@ -65,7 +66,7 @@ export async function proxy(request: NextRequest) {
   const timing = serverTimingOn() && inTimingScope(request.nextUrl.pathname);
   if (timing) request.headers.set("x-sme-t0", String(began));
   const nonce = newNonce();
-  const onWhatsappPage = /^\/app\/tenants\/[^/]+\/integrations\/whatsapp\/?$/.test(request.nextUrl.pathname); // Meta's Embedded Signup frames and connections are allowed on this one page only
+  const onWhatsappPage = isMetaPopupPage(request.nextUrl.pathname); // Meta's Embedded Signup frames and connections: only on the pages that render "Connect with Facebook" (one shared list)
   const cashfreeMode = cashfreeCheckout();
   // Meta's pixel (the early-access form's optional ad tick): allowed on the public pages only, never in the app, staff, sign-in or setup pages
   const pixelPage = metaPixelId() !== null && !/^\/(app|staff|login|auth|signup|setup|connect|integrations)(\/|$)/.test(request.nextUrl.pathname);
