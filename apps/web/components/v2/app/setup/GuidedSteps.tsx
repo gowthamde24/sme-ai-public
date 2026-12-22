@@ -238,9 +238,11 @@ export function PricesStep({ words, style, names: given, save, onSaved, onProgre
                 {fields.map((f) => {
                   const id = `gs-p-${i}-${f}`;
                   const text = `${say(words, FIELD_KEY[style][f] ?? "gs.prices.price")}`;
+                  // worked out here, not inside the tag: the leak audit reads `style ===` in a tag as an inline style
+                  const decimal = NUMERIC.has(f) && !(style === "properties" && f === "low");
                   return (
                     <Field key={f} id={id} text={text}>
-                      <DictInput id={id} aria-label={`${text}: ${n.name}`} value={rows[n.id]?.[f] ?? ""} onChange={(e) => set(n.id, f, e.target.value)} inputMode={NUMERIC.has(f) && !(style === "properties" && f === "low") ? "decimal" : undefined} maxLength={120} disabled={busy} className={field} />
+                      <DictInput id={id} aria-label={`${text}: ${n.name}`} value={rows[n.id]?.[f] ?? ""} onChange={(e) => set(n.id, f, e.target.value)} inputMode={decimal ? "decimal" : undefined} maxLength={120} disabled={busy} className={field} />
                     </Field>
                   );
                 })}
@@ -291,7 +293,7 @@ export function PromisesStep({ words, talk, save, onSaved }: { words: TodayWords
           <p className={label}>{say(words, "gs.promises.kept")}</p>
           <ul className="flex flex-wrap gap-2" data-part="kept">
             {current.map((p) => (
-              <li key={p} className="rounded-full border border-line bg-surface-2 px-3 py-1 text-sm [overflow-wrap:anywhere]">
+              <li key={p} className="rounded-md border border-line bg-surface-2 px-3 py-1 text-sm [overflow-wrap:anywhere]">
                 {p}
               </li>
             ))}

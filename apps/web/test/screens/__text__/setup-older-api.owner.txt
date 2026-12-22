@@ -1,0 +1,22 @@
+{label="Welcome to Demo Silks (synthetic)"}
+{label="Setup progress"}
+- Step 1 of 6
+- Step 2 of 6
+- Step 3 of 6
+- Step 4 of 6
+- Step 5 of 6
+- Step 6 of 6
+[button type=button: Set up later]
+Step 1 of 6
+# Welcome to Demo Silks (synthetic)
+A few quick steps and your assistant is ready to help. You can skip any step and come back to it later.
+legend: Language of the app
+<radio name=setup-lang label="English" checked>
+English
+<radio name=setup-lang label="తెలుగు">
+తెలుగు
+<radio name=setup-lang label="हिन्दी">
+हिन्दी
+<radio name=setup-lang label="ಕನ್ನಡ">
+ಕನ್ನಡ You can change it any time with the language button at the top.
+[button type=button: Next]

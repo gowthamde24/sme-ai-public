@@ -1,15 +1,17 @@
 import { notFound, redirect } from "next/navigation";
 
+import { ApiDownV2 } from "@/components/v2/app/parts";
 import { GuidedSetup } from "@/components/v2/app/setup/GuidedSetup";
 import { ONEGO_WORDS } from "@/components/v2/app/setup/onego/logic";
 import { OneGoEntry } from "@/components/v2/app/setup/onego/OneGoEntry";
 import { STEP_IDS, stepsOf, type StepId } from "@/components/v2/app/setup/guided-steps";
 import { pageMain } from "@/components/v2/app/ui";
 import { BRAND_NAME } from "@/design/brand";
-import { wordsFor } from "@/i18n/app-words";
+import { partsWords, wordsFor } from "@/i18n/app-words";
 import { getLang } from "@/i18n/get-lang";
-import { ApiAuthError, fetchTenant } from "@/lib/api/client";
+import { ApiAuthError, ApiRequestError, fetchTenant } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
+import { escalate } from "@/lib/api/failure";
 import { setupDraftThere } from "@/lib/api/setup-draft";
 import { requireUser } from "@/lib/auth/session";
 
@@ -54,7 +56,9 @@ export default async function SetupRoute({ params, searchParams }: PageProps<"/a
     tenant = await fetchTenant(user.accessToken, tenantId);
   } catch (error) {
     if (error instanceof ApiAuthError) redirect("/login");
-    notFound();
+    if (error instanceof ApiRequestError && error.status === 404) notFound();
+    escalate(error);
+    return <ApiDownV2 words={await partsWords()} />;
   }
   if (tenant.role !== "owner" && tenant.role !== "admin") redirect(base);
   const lang = await getLang();
@@ -65,6 +69,7 @@ export default async function SetupRoute({ params, searchParams }: PageProps<"/a
     facts = await readSetupFacts(user.accessToken, tenantId, tenant.name, { role: tenant.role, lang });
   } catch (error) {
     if (error instanceof ApiAuthError) redirect("/login");
+    escalate(error);
     throw error;
   }
   // `?q=<step id>` (Today's checklist): open that question; one this workspace does not ask goes to the page that holds it
