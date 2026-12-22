@@ -12,6 +12,7 @@ ai_promise_stale
 ai_team_unavailable
 ai_undertaking_required
 already
+already_booked
 already_has_number
 already_member
 already_queued
@@ -120,6 +121,7 @@ describe_unavailable
 details_unavailable
 discard_draft_to_rerun
 disclosure_not_reviewed
+do_not_call
 do_not_contact
 door_review_required
 door_unavailable
@@ -316,6 +318,7 @@ no_consent_template
 no_email
 no_login_yet
 no_notes
+no_number
 no_order_policy
 no_own_number
 no_phone
@@ -568,6 +571,7 @@ tasks_unavailable
 team_unavailable
 telephony_off
 terms_required
+test_call
 test_not_available
 ticket_closed
 ticket_invalid

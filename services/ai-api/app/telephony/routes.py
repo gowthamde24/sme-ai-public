@@ -3,6 +3,7 @@
   GET  /calls?state=live|finished|all&limit&cursor   Owner, Admin, Sales: live calls first, then finished, newest first; poll every `poll_after_s`
   GET  /calls/{id}                                    the call; the transcript (turn by turn) for Owner and Admin only
   POST /calls/{id}/hang-up                            Owner, Admin: end a live call
+  POST /calls/{id}/book-visit                         Owner, Admin, Sales: book the visit an incoming caller asked for (one press; makes or finds the contact and lead; nothing is sent)
 
 Sandbox calls say `sandbox: true`; no audio is ever kept (`recorded` is always false). The transcript and the summary are never logged.
 
@@ -34,6 +35,8 @@ from app.talk_training.routes import training_for
 from app.telephony.cross import ask_other_instance
 from app.telephony.free_minutes import free_minutes_used_up
 from app.telephony.models import (
+    BookVisitFromCallIn,
+    BookVisitFromCallOut,
     CallDetailOut,
     CallsOut,
     CorrectionIn,
@@ -337,6 +340,35 @@ def mark_handled(call_id: str, ctx: Reader, runtime: RuntimeDep) -> dict[str, An
         return _service(runtime).handled(ctx.principal.token, ctx.tenant.id, _id(call_id))
     except NotFoundError:
         raise not_found() from None
+
+
+@router.post("/{call_id}/book-visit", response_model=BookVisitFromCallOut)
+def book_visit_from_call(call_id: str, ctx: Reader, runtime: RuntimeDep, body: BookVisitFromCallIn) -> BookVisitFromCallOut:
+    """Book the visit an incoming caller asked for (Owner, Admin, Sales; 22 Dec 2026): ONE press finds or makes the contact and the lead from the number kept for the call and saves the visit, which starts
+    `booked` (nothing is sent to the caller, no consent is recorded). The same press again replays. 409 test_call | no_number | do_not_call | already_booked, or the visit's own refusals; 404 for another
+    workspace's call."""
+    from app.crm.repository import NotFoundError
+    from app.visits import service as visit_service
+
+    cid = _id(call_id)
+    svc = _service(runtime)
+    if runtime.visits is None:
+        raise ApiError(503, "visits_unavailable", "Visits are not available right now.")
+    keys: dict[str, Any] | None = None
+    kept = svc.call_back_numbers(ctx.principal.token, ctx.tenant.id, [cid]).get(cid)
+    if kept is not None and runtime.key_ring is not None:   # the keyed scramble of the number (the do-not-call list's own), so the database can check the list; the number itself stays in the database
+        made, _ = runtime.key_ring.keys_of(None, kept.phone)
+        keys = made if made.get("phone") else None
+    try:
+        out = svc.book_visit(ctx.principal.token, ctx.tenant.id, cid, body, keys)
+    except NotFoundError:
+        raise not_found() from None
+    visit_id = parse_uuid(str((out.get("visit") or {}).get("id")))
+    if visit_id is None:
+        raise ApiError(502, "upstream_error", "The data layer failed.")
+    raw = runtime.visits.list_visits(ctx.principal.token, ctx.tenant.id, date_from=None, date_to=None, open_only=False, status=None, lead_id=None, visit_id=visit_id)
+    log.info("call_book_visit replayed=%s", "yes" if out.get("replayed") is True else "no")
+    return BookVisitFromCallOut(visit=visit_service.visit_out(visit_service.require_visit(raw)), lead_id=str(out["lead_id"]), contact_id=str(out["contact_id"]), replayed=out.get("replayed") is True)
 
 
 class WhisperIn(BaseModel):

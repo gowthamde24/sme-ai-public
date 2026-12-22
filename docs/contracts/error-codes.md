@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (637)
+## Codes (641)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -30,6 +30,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `ai_team_unavailable` | 503 | ai_team |  |  | This is not available right now. |
 | `ai_undertaking_required` | 409 | talk_training |  |  | To stop saying it is an AI assistant, first accept the written undertaking. |
 | `already` | 409 | admin |  |  | That is already how it is. |
+| `already_booked` | 409 | main |  |  | This call already has a visit at another time. Change it in Visits. |
 | `already_has_number` | 409 | phone_numbers |  |  | This business already has a phone number. Give it back first. |
 | `already_member` | 409 | main |  |  | You are already a member of that workspace. |
 | `already_queued` | 409 | outbox |  |  | A message is already waiting for this customer's reply. |
@@ -138,6 +139,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `details_unavailable` | 409 | lead_finder |  |  | The business details could not be fetched from Google Maps right now. Try again in a minute. |
 | `discard_draft_to_rerun` | 409 | main |  |  | Discard the current draft to re-run. |
 | `disclosure_not_reviewed` | 409 | voice_notes |  |  | The spoken AI line for this language has not been reviewed yet. |
+| `do_not_call` | 409 | main |  |  | This caller asked not to be contacted. No visit is booked from the call. |
 | `do_not_contact` | 409 | developer_api |  |  | This person asked this business not to contact them. The lead was not stored. |
 | `door_review_required` | 409 | real_data_door |  |  | A workspace with protected records opens only after a special review. Please write to us. |
 | `door_unavailable` | 409, 503 | real_data_door |  |  | This is not available right now. |
@@ -334,6 +336,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `no_email` | 409 | admin |  |  | This person gave only a phone number: there is no e-mail address to write to. |
 | `no_login_yet` | 409 | admin |  |  | There is no login with that address yet. Create it in Supabase first, then add it here. |
 | `no_notes` | 422 | assistant_context |  |  | Write or add some notes first, then test them. |
+| `no_number` | 409 | main |  |  | The caller's number is not kept for this call, so the visit can't be booked from it. |
 | `no_order_policy` | 409 | main |  |  | No order policy is in force: the owner must publish one. |
 | `no_own_number` | 409 | developer_api |  |  | Live access needs a calling number of your own. Add one first. |
 | `no_phone` | 422 | outgoing |  | reason | That person has no phone number. |
@@ -586,6 +589,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `team_unavailable` | 503 | team |  |  | This is not available on this system. |
 | `telephony_off` | 403 | telephony |  |  | Phone calls are not answered here. |
 | `terms_required` | 403 | main |  |  | Accept the terms when you sign up to continue. |
+| `test_call` | 409 | main |  |  | This was a test call. There is no real caller to book a visit for. |
 | `test_not_available` | 409 | jobs |  |  | A test to your own phone is not available here. |
 | `ticket_closed` | 409 | admin |  |  | This ticket is closed. Reopen it to reply. |
 | `ticket_invalid` | 422 | crm_push, google_contacts |  |  | This connection attempt has run out of time or is not yours. Press Connect again. |
@@ -612,13 +616,13 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `unknown_voice` | 422 | conversation, voicesample |  | fields | That voice is not one of the voices on the list for this language. |
 | `unreadable_file` | 422 | knowledge |  |  | That file could not be read. |
 | `unsupported_type` | 415 | knowledge, lead_sources |  |  | That kind of body is not accepted. |
-| `upstream_error` | 502 | agent_runs, assistant, catalogue, erasure, main, materials, today, voice_notes |  |  | The data layer failed. |
+| `upstream_error` | 502 | agent_runs, assistant, catalogue, erasure, main, materials, telephony, today, voice_notes |  |  | The data layer failed. |
 | `upstream_unavailable` | 502 | lead_sources |  |  | Try again shortly. |
 | `validation_error` | 422 | admin, agent_runs, assistant, assistant_context, assistant_work, campaigns, catalogue, connectors, conversation, crm, crm_push, dues, education, erasure, errors, evidence, followups, how_speaks, insights, instant_leads, integrations, jobs, launch, lead_profile, lead_sources, main, materials, numbers, opening, orders, outbox, outcomes, real_data_door, search, signup, signup_bounces, sites, telephony, tenancy, visits, voice, voice_notes, voicesample, websearch |  | fields, reason | Invalid input. |
 | `value_not_accepted` | 422 | enquiries |  |  | (the sentence varies: show `message`) |
 | `vision_unavailable` | 503 | assistant_context |  |  | Reading pictures and PDFs is not switched on for this system. Paste the text instead. |
 | `visit_state` | 409 | main |  |  | That cannot be done in the state the visit is in now. Reload and look again. |
-| `visits_unavailable` | 503 | visits |  |  | Visits are not available right now. |
+| `visits_unavailable` | 503 | telephony, visits |  |  | Visits are not available right now. |
 | `voice_allowance_used` | 429 | voice_notes | yes |  | This business has used its voice allowance for now. |
 | `voice_exists` | 409 | main |  |  | You already have a voice. Delete it first to make another. |
 | `voice_failed` | 502 | voice, voice_notes |  |  | The voice could not be made this time. |

@@ -16,6 +16,7 @@ from app.errors import ApiError
 from app.telephony import call_words, caller_guard
 from app.telephony.models import (
     AnswerLabelledOut,
+    BookVisitFromCallIn,
     CallBackOut,
     CallDetailOut,
     CallOut,
@@ -23,6 +24,7 @@ from app.telephony.models import (
     CorrectionIn,
     CorrectionOut,
     TakeOverSettingOut,
+    VisitAskedOut,
 )
 from app.telephony.persona import DEFAULT_ASSISTANT
 
@@ -65,6 +67,53 @@ def _who(row: dict[str, Any]) -> str:
     if isinstance(name, str) and name.strip():
         return name.strip()
     return f"Caller ending {ending}" if isinstance(ending, str) and ending else title
+
+
+def _captured(row: dict[str, Any]) -> dict[str, Any]:
+    raw = row.get("captured")
+    return raw if isinstance(raw, dict) else {}
+
+
+def _words(value: Any) -> str | None:
+    return " ".join(value.split())[:120] if isinstance(value, str) and value.strip() else None
+
+
+def _clear_at(captured: dict[str, Any]) -> datetime | None:
+    """ONLY a clear time the caller agreed to (captured.visit_at, a full date and time with its offset, checked by code against the slots offered): never a guess from their words."""
+    raw = captured.get("visit_at")
+    if not isinstance(raw, str):
+        return None
+    try:
+        at = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return at if at.tzinfo is not None else None
+
+
+def asked_for_visit(row: dict[str, Any]) -> bool:
+    """The call asked for a visit: a clear time, a day or a time in the caller's words, or the summary's "visit_booked"."""
+    captured = _captured(row)
+    return _clear_at(captured) is not None or bool(_words(captured.get("visit_day")) or _words(captured.get("visit_time"))) or row.get("category") == "visit_booked"
+
+
+def visit_asked(row: dict[str, Any], state: dict[str, Any] | None) -> VisitAskedOut | None:
+    """What the Calls screens show about the visit the caller asked for (22 Dec 2026). `state` is the database's word on the call (call_visit_state_for), None when it could not be asked: then nothing is offered."""
+    if not asked_for_visit(row):
+        return None
+    captured = _captured(row)
+    reason: str | None = None
+    if row.get("sandbox") or row.get("simulated"):
+        reason = "test_call"
+    elif state is not None and state.get("visit_id"):
+        reason = "already_booked"
+    elif row.get("direction") != "inbound":
+        reason = "no_number"   # only an incoming call's number is ever kept
+    elif state is not None and not state.get("has_number"):
+        reason = "no_number"
+    elif state is not None and (state.get("on_do_not_call") or row.get("category") == "do_not_call"):
+        reason = "do_not_call"
+    bookable = reason is None and state is not None and row.get("state") not in LIVE
+    return VisitAskedOut(at=_clear_at(captured), day_text=_words(captured.get("visit_day")), time_text=_words(captured.get("visit_time")), bookable=bookable, reason=reason)  # type: ignore[arg-type]
 
 
 def shape(row: dict[str, Any], now: datetime) -> dict[str, Any]:
@@ -141,7 +190,8 @@ class CallsService:
         rows = self._repo.list_calls(token, tenant_id, state, limit + 1, before, bucket, status)
         page, more = rows[:limit], len(rows) > limit
         now = self._clock()
-        items = [CallOut(**shape(r, now)) for r in page]
+        states = self.visit_states(token, tenant_id, page)
+        items = [self._with_visit(r, states, now) for r in page]
         cursor = page[-1]["created_at"] if more and page else None
         return CallsOut(items=items, next_cursor=cursor, updated_at=now, poll_after_s=POLL_AFTER_S)
 
@@ -158,6 +208,42 @@ class CallsService:
 
     def demo_end(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
         return {"ended": int(self._repo.demo_end(token, tenant_id).get("ended") or 0)}
+
+    def visit_states(self, token: str, tenant_id: uuid.UUID, rows: Sequence[dict[str, Any]]) -> dict[str, dict[str, Any]] | None:
+        """The database's word on the calls that asked for a visit, by call id: their visit (if any) and whether a number is kept. None when it could not be asked (a screen then offers no press and says
+        "Visit asked for", never "Visit booked")."""
+        ids: list[uuid.UUID] = []
+        for r in rows:
+            if asked_for_visit(r):
+                try:
+                    ids.append(uuid.UUID(str(r["id"])))
+                except (KeyError, ValueError):
+                    continue
+        if not ids:
+            return {}
+        fetch = getattr(self._repo, "call_visit_states", None)
+        if fetch is None:
+            return None
+        try:
+            got = fetch(token, tenant_id, ids[:100])
+        except Exception as exc:  # noqa: BLE001 - never a failed screen because of this; only the class is logged
+            logging.getLogger("app.telephony.service").warning("call_visit_states_unreadable %s", exc.__class__.__name__)
+            return None
+        return {str(g.get("call_id")): g for g in got if isinstance(g, dict)}
+
+    @staticmethod
+    def _with_visit(row: dict[str, Any], states: dict[str, dict[str, Any]] | None, now: datetime) -> CallOut:
+        st = states.get(str(row.get("id"))) if states is not None else None
+        if states is not None and (st is not None or not asked_for_visit(row)):
+            row = {**row, "visit_linked": bool(st and st.get("visit_id"))}
+        out = CallOut(**shape(row, now))
+        out.visit_asked = visit_asked(row, st)
+        return out
+
+    def book_visit(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, body: BookVisitFromCallIn, keys: dict[str, Any] | None) -> dict[str, Any]:
+        """"Book this visit" (migration 20261231998690): the database finds or makes the contact and the lead from the number it keeps, and books the visit; nothing is sent."""
+        out: dict[str, Any] = self._repo.book_visit(token, tenant_id, call_id, body.date.isoformat(), body.slot_start, body.name, keys)
+        return out
 
     def call_back_numbers(self, token: str, tenant_id: uuid.UUID, call_ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, CallBackOut]:
         """The numbers kept for these calls, by call id. Empty when there is none, the role may not read them, or the database cannot be asked: a screen without the number is the screen as before."""
@@ -178,7 +264,12 @@ class CallsService:
 
     def get(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID) -> CallDetailOut:
         row = self._repo.get(token, tenant_id, call_id)
+        states = self.visit_states(token, tenant_id, [row])
+        st = states.get(str(row.get("id"))) if states is not None else None
+        if states is not None and (st is not None or not asked_for_visit(row)):
+            row = {**row, "visit_linked": bool(st and st.get("visit_id"))}
         base = shape(row, self._clock())
+        base["visit_asked"] = visit_asked(row, st)
         transcript = row.get("transcript")
         captured = row.get("captured")
         answers = row.get("answers")

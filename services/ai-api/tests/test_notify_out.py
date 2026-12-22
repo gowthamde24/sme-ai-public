@@ -516,3 +516,14 @@ def test_the_api_has_no_delete_verb_for_channels() -> None:
 
 def test_apierror_is_the_one_error_shape() -> None:
     assert isinstance(ApiError(503, "notify_out_unavailable", "x"), Exception)
+
+
+def test_an_alert_says_visit_booked_only_when_the_call_has_a_visit() -> None:
+    """22 Dec 2026: the summary's "visit_booked" only means the caller wanted a visit; the database adds `visit_linked` when the call really has one."""
+    asked = {"name": "Ravi", "outcome": "positive", "category": "visit_booked"}
+    assert messages.build_text("call_outcome", asked) == "Call result: Ravi - Visit asked for"
+    assert messages.build_text("call_outcome", {**asked, "visit_linked": "true"}) == "Call result: Ravi - Visit asked for", "only a real true counts"
+    assert messages.build_text("call_outcome", {**asked, "visit_linked": True}) == "Call result: Ravi - Visit booked"
+    for language in messages.LANGUAGES:
+        assert messages.PHRASES[language]["visit_asked"] in messages.build_text("call_outcome", asked, language)
+        assert messages.PHRASES[language]["visit_booked"] in messages.build_text("call_outcome", {**asked, "visit_linked": True}, language)
