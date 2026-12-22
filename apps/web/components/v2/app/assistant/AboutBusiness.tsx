@@ -37,6 +37,7 @@ export function AboutBusiness({ words, initial, endpoint, canEdit, lang, sources
   const [meta, setMeta] = React.useState({ version: initial.version, updatedAt: initial.updatedAt, by: initial.updatedBy?.name ?? null });
   const [save, setSave] = React.useState<Save>("saved");
   const [problem, setProblem] = React.useState<ContextError | null>(null);
+  const [fit, setFit] = React.useState(initial.callFit ?? null);
   const live = React.useRef({ notes: initial.notes, version: initial.version, timer: null as ReturnType<typeof setTimeout> | null, busy: false });
   const sentence = (e: ContextError) => t(`ctx.err.${e === "changed" ? "down" : e}` as "ctx.err.down");
 
@@ -45,6 +46,7 @@ export function AboutBusiness({ words, initial, endpoint, canEdit, lang, sources
     live.current.notes = state.notes;
     setNotes(state.notes);
     setMeta({ version: state.version, updatedAt: state.updatedAt, by: state.updatedBy?.name ?? null });
+    setFit(state.callFit ?? null);
     setSave("saved");
     setProblem(null);
   };
@@ -220,6 +222,11 @@ export function AboutBusiness({ words, initial, endpoint, canEdit, lang, sources
           <span data-save={save}>{stateLine}{meta.by && save === "saved" ? ` · ${t("ctx.ver.by", { name: meta.by })}${meta.updatedAt ? `, ${when(meta.updatedAt)}` : ""}` : ""}</span>
           <span>{t("ctx.count", { n: notes.length.toLocaleString("en-IN") })}</span>
         </div>
+        {fit?.fits === false ? (
+          <p className="m-0 text-sm font-semibold text-amber-text" data-part="call-fit">
+            {t("ctx.fit.long")}
+          </p>
+        ) : null}
         {save === "changed" ? (
           <div className={`${warnBox} flex flex-col gap-2`} role="alert">
             <p>{t("ctx.changed")}</p>
