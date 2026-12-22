@@ -9,7 +9,8 @@
   GET  /v1/tenants/{t}/billing/credits/statement                  every addition and deduction with the balance after each (Owner, Admin)
   GET  /v1/tenants/{t}/billing/gst-invoices/{number}              one GST invoice or credit note in full (a number like S19-2627-000001: 26-27 is the financial year) (Owner, Admin)
   POST /v1/tenants/{t}/billing/gst-invoices/{number}/email        mails that invoice to the signed-in person's own address -> {sent}; 503 mail_unavailable when no sender is set (Owner, Admin)
-  POST /v1/admin/businesses/{t}/topups/{order}/refund             Stack19 staff (owner, finance): refund the UNUSED part of a top-up; needs a reason, a fresh authenticator code and an idempotency key
+  POST /v1/admin/businesses/{t}/topups/{order}/refund             Stack19 staff (owner, finance): refund the UNUSED part of a top-up; needs a reason and an idempotency key (the per-action authenticator code is off since 14 Dec). Answers done, pending (the bank has not finished: no credit note yet), or 502 declined / unconfirmed
+  GET  /v1/admin/businesses/{t}/topups?limit=20                   Stack19 staff (owner, finance; logged): the business's top-ups with what a refund would send back and the state of any refund; a refund the provider has not finished is asked about and settled first (docs/contracts/admin-topups-refund.md)
 NOTE: no `from __future__ import annotations` here (request models are attached at registration time)."""
 
 import logging
@@ -26,10 +27,13 @@ from app.businessprofile.routes import require_billing_state
 from app.credits import invoice_pdf
 from app.credits.errors import AlreadyRefundedError, NotAPaidTopupError, NothingUnusedError
 from app.credits.models import (
+    AdminTopupsOut,
     InvoiceDetailOut,
     InvoiceMailOut,
     RefundIn,
     RefundOut,
+    ReleaseIn,
+    ReleaseOut,
     StatementOut,
     TopupConfirmIn,
     TopupConfirmOut,
@@ -45,12 +49,16 @@ from app.credits.receipt_mail import send_invoice
 from app.credits.service import (
     CreditsService,
     RefundDeclinedError,
+    RefundKnownError,
+    RefundNotPendingError,
+    RefundTooNewError,
     RefundUnconfirmedError,
     TopupAmountInvalidError,
     TopupNotVerifiedError,
     TopupOrderUnknownError,
 )
 from app.errors import ApiError, not_found
+from app.pricing.service import SellerDetailsMissingError
 from app.tenancy.models import Role
 
 logger = logging.getLogger("app.credits.routes")
@@ -85,6 +93,8 @@ def create_topup(body: TopupOrderIn, ctx: Owner, runtime: RuntimeDep) -> TopupOr
         return _service(runtime).create_topup(ctx.principal.token, ctx.tenant.id, body.amount_rupees, payer_email=ctx.principal.email, payer_phone=body.payer_phone)
     except TopupAmountInvalidError:
         raise ApiError(422, "topup_amount_invalid", "Choose a whole number of rupees from ₹100 to ₹1,00,000.") from None
+    except SellerDetailsMissingError:
+        raise ApiError(409, "seller_details_missing", "Payments are not open yet. Nothing was charged.") from None
     except NotSupportedError:
         raise _unavailable() from None
 
@@ -159,10 +169,44 @@ def email_invoice(number: Annotated[str, Path(pattern=r"^(S19|C19)-[0-9]{4}-[0-9
         return InvoiceMailOut(sent=False)
 
 
+@admin_router.get("/businesses/{tenant_id}/topups", response_model=AdminTopupsOut)
+def admin_topups(tenant_id: uuid.UUID, principal: PrincipalDep, runtime: RuntimeDep, limit: Annotated[int, Query(ge=1, le=100)] = 20) -> AdminTopupsOut:
+    """Owner and finance staff only; each look is in the staff log. Newest first. `refundable_paise` is what the refund would send back now (the same sum the refund uses)."""
+    if runtime.admin is None:
+        raise not_found()
+    service = _service(runtime)
+    try:
+        return _guard(lambda: service.topups(principal.token, tenant_id, limit))
+    except NotSupportedError:
+        raise _unavailable() from None
+
+
+@admin_router.post("/businesses/{tenant_id}/topups/{order_id}/refund/release", response_model=ReleaseOut)
+def release_refund(tenant_id: uuid.UUID, order_id: OrderId, body: ReleaseIn, principal: PrincipalDep, runtime: RuntimeDep) -> ReleaseOut:
+    """Owner and finance staff only (the database checks the role). The way out of a refund the provider NEVER SAW (the unused balance is out, the provider has no such refund): after an hour, and only when the
+    provider itself answers that it does not know the refund, the balance goes back and the refund is closed as failed so it can be made again. 409 `refund_not_pending`, 409 `refund_too_new` (wait an hour), 409
+    `refund_known_at_provider` (the provider has it: settle it by opening the top-ups list), 502 `refund_unconfirmed` (the provider cannot be asked right now)."""
+    if runtime.admin is None:
+        raise not_found()
+    service = _service(runtime)
+    try:
+        return _guard(lambda: service.release_refund(principal.token, tenant_id, order_id, body))
+    except RefundNotPendingError:
+        raise ApiError(409, "refund_not_pending", "This top-up has no pending refund to release.") from None
+    except RefundTooNewError:
+        raise ApiError(409, "refund_too_new", "This refund is less than an hour old. Wait: the payment provider may just not show it yet.") from None
+    except RefundKnownError:
+        raise ApiError(409, "refund_known_at_provider", f"{service.provider_label()} knows this refund, so it is not released by hand. Open the top-ups list to settle it.") from None
+    except RefundUnconfirmedError:
+        raise ApiError(502, "refund_unconfirmed", f"{service.provider_label()} cannot be asked right now, so nothing was changed. Try again shortly.") from None
+    except NotSupportedError:
+        raise _unavailable() from None
+
+
 @admin_router.post("/businesses/{tenant_id}/topups/{order_id}/refund", response_model=RefundOut)
 def refund_topup(tenant_id: uuid.UUID, order_id: OrderId, body: RefundIn, principal: PrincipalDep, runtime: RuntimeDep) -> RefundOut:
     """Owner and finance staff only. Refunds the UNUSED part of one paid top-up (the unused balance plus its share of the GST) to the customer's payment method, takes it out of the balance and issues a credit note.
-    Needs a reason in words, a fresh authenticator code (403 `second_confirm_required`) and an idempotency key. Audited. 409 `refund_nothing_unused` / `refund_already_done`; 502 `refund_declined` (nothing changed) or `refund_unconfirmed` (do NOT retry: check with Razorpay)."""
+    Needs a reason in words and an idempotency key. A fresh authenticator code (403 `second_confirm_required`) is asked only while `admin.step_up_settings.required` is true; since 14 Dec 2026 it is false (the code is asked at sign-in only). Audited. 409 `refund_nothing_unused` / `refund_already_done`; 502 `refund_declined` (nothing changed) or `refund_unconfirmed` (do NOT retry: check the payment at the provider, named in the sentence: Cashfree in production)."""
     if runtime.admin is None:
         raise not_found()
     service = _service(runtime)
@@ -175,8 +219,8 @@ def refund_topup(tenant_id: uuid.UUID, order_id: OrderId, body: RefundIn, princi
     except NotAPaidTopupError:
         raise ApiError(404, "refund_not_a_topup", "That is not a paid top-up of this business.") from None
     except RefundDeclinedError:
-        raise ApiError(502, "refund_declined", "The payment provider did not refund. Nothing changed: the balance is back.") from None
+        raise ApiError(502, "refund_declined", f"{service.provider_label()} did not refund. Nothing changed: the balance is back.") from None
     except RefundUnconfirmedError:
-        raise ApiError(502, "refund_unconfirmed", "The refund was asked for but not confirmed. Do not repeat it: check the payment at Razorpay first. The unused balance stays taken out until you do.") from None
+        raise ApiError(502, "refund_unconfirmed", f"The refund was asked for but not confirmed. Do not repeat it: check the payment at {service.provider_label()} first. The unused balance stays taken out until you do.") from None
     except NotSupportedError:
         raise _unavailable() from None

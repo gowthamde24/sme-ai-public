@@ -9,6 +9,7 @@ import { ApiRequestError } from "@/lib/api/client";
 import { describeJob } from "@/lib/api/jobs-describe";
 import { patchJob, startSuggestion } from "@/lib/api/jobs";
 import { KIND_KEYS, JOB_NAME_MAX, TELL_KINDS, TELL_TEXT_MAX, TELL_TEXT_MIN, isMode, isTellLang, withMode, type TellDraft, type TellMode } from "@/lib/jobs/tell";
+import { okPlace } from "@/lib/jobs/ok-place";
 import { mockStartedFor } from "@/lib/jobs/plan-mock";
 import type { JobKind } from "@/lib/jobs/types";
 import { tellScreens } from "@/lib/screens/flag";
@@ -21,7 +22,7 @@ import { jobsRefusal } from "./refusal";
  * "Tell your assistant what to do" (TELL_SCREENS; Owner and Admin). `describeAction` READS the sentence into a draft and starts nothing; `turnOnAction` is the one thing that begins a job: the normal start (`POST /jobs {kind}`, with its approval rule) and then the
  * normal change (`PATCH /jobs/{id}` with the name and the choices the owner saw). Every input is checked first; the sentence is never logged; the API's own words never reach the screen (a closed code gets a sentence of ours).
  */
-export type TellStarted = { jobId: string | null; /** the Owner's OK comes first (it is in Needs you on Today): nothing is on yet */ waiting: boolean; /** false = the job is on but some of the choices could not be saved: the job's page says what to check */ saved: boolean };
+export type TellStarted = { jobId: string | null; /** the Owner's OK comes first (it is in Needs you on Today): nothing is on yet */ waiting: boolean; /** the page where that OK is given */ href?: string | null; /** false = the job is on but some of the choices could not be saved: the job's page says what to check */ saved: boolean };
 
 export async function describeAction(tenantId: string, input: { text: unknown; language: unknown; mode: unknown }): Promise<Reply<TellDraft>> {
   const lang = await getLang();
@@ -65,7 +66,7 @@ export async function turnOnAction(tenantId: string, input: { kind: unknown; nam
   } catch (error) {
     return jobsRefusal(error, ctx.t, lang);
   }
-  if ("approval" in started) return { ok: true, data: { jobId: null, waiting: true, saved: true } };
+  if ("approval" in started) return { ok: true, data: { jobId: null, waiting: true, href: okPlace(`/app/tenants/${tenantId}`, started.approval, kind as JobKind), saved: true } };
   let saved = true;
   if (!mock && (name !== "" || Object.keys(settings).length > 0)) {
     try {

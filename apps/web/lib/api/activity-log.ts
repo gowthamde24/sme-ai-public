@@ -1,3 +1,4 @@
+import { supportAccessScreens } from "@/lib/screens/flag";
 import { ApiContractError, apiRequest } from "./client";
 import { isCanonicalUuid } from "./crm";
 
@@ -5,7 +6,14 @@ import { isCanonicalUuid } from "./crm";
  * "Everything it did" on the API's own timeline (C1's docs/contracts/activity-limits.md): `GET /v1/tenants/{t}/activity-log?limit=&cursor=&kind=call|message|action` (Owner, Admin) -> `{items, next_cursor}`, newest first. Only the fields the
  * page draws are kept; a row that does not match is left out, never drawn wrong. No message text comes back (a message says its category, status and who it went to). An Undo is real only where `undo.state` is "available".
  */
-export type LogKind = "call" | "message" | "action";
+export type LogKind = "call" | "message" | "action" | "support";
+/** What staff did on a "support" row (C1's #1572, 18 Dec 2026: a closed word); anything else the API sends reads as "change". Absent (an older API) = today's wording ("viewed your account"). */
+export const SUPPORT_ACTIONS = ["view", "pause", "resume", "credit", "debit", "credit_note", "resend_invoice", "unmask", "number_state", "kyc_reset", "number_renewal", "dnc_add",
+  // the staff console P1 words (C1's PR-6..PR-12, 19 Dec 2026)
+  "staff_pause", "call_hangup", "key_revoke", "calendar_revoke", "sessions_end", "plan_cancel", "deletion_cancel", "member_remove", "owner_change", "profile_fix", "stock_told", "number_release",
+  // C1's P2-B (#1621)
+  "pack_fix", "change"] as const;
+export type SupportAction = (typeof SUPPORT_ACTIONS)[number];
 export type LogItem = {
   key: string;
   kind: LogKind;
@@ -21,6 +29,10 @@ export type LogItem = {
   leadId: string | null;
   sandbox: boolean;
   refused: boolean;
+  /** a "support" row: the reason staff gave ("your support request" or their own words); null otherwise */
+  reason?: string | null;
+  /** a "support" row: what staff did; absent from an older API */
+  action?: SupportAction;
 };
 export type LogPage = { items: LogItem[]; nextCursor: string | null };
 
@@ -30,7 +42,8 @@ const iso = (v: unknown): string | null => (typeof v === "string" && v.length <=
 
 export function parseLogItem(raw: unknown): LogItem | null {
   if (!isRec(raw)) return null;
-  const kind = raw.kind === "call" || raw.kind === "message" || raw.kind === "action" ? raw.kind : null;
+  // "support" (C1, admin-console.md): "Stack19 support viewed your account" with its reason; read only while SUPPORT_ACCESS_SCREENS is on (an older web skips it, as before)
+  const kind = raw.kind === "call" || raw.kind === "message" || raw.kind === "action" || (raw.kind === "support" && supportAccessScreens()) ? raw.kind : null;
   const at = iso(raw.at);
   const id = typeof raw.id === "string" && isCanonicalUuid(raw.id) ? raw.id : null;
   const key = str(raw.key, 80);
@@ -50,7 +63,9 @@ export function parseLogItem(raw: unknown): LogItem | null {
     contactName: str(raw.contact_name, 120),
     leadId: typeof raw.lead_id === "string" && isCanonicalUuid(raw.lead_id) ? raw.lead_id : null,
     sandbox: raw.sandbox === true,
+    reason: str(raw.reason, 300),
     refused: kind === "call" && raw.state === "refused",
+    ...(kind === "support" && typeof raw.action === "string" ? { action: (SUPPORT_ACTIONS as readonly string[]).includes(raw.action) ? (raw.action as SupportAction) : "change" } : {}),
   };
 }
 export function parseLogPage(json: unknown): LogPage {

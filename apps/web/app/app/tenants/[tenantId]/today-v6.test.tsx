@@ -117,6 +117,15 @@ describe("what the page gives Today for the design system v6", () => {
     expect(v?.dayOne).toBeNull();
     expect(v?.started).toBeNull();
     expect(readFacts).not.toHaveBeenCalled();
+    expect(v?.answer).toBe("ready");
+  });
+
+  it("the header's answering word follows the assistant's status: Ready to answer only while live (planner, 18 Dec 2026)", async () => {
+    expect((await readV6(args({ role: "sales" })))?.answer).toBe("not_live"); // not live, no number
+    jar.set(PHONE_COOKIE, MOCK_NUMBER);
+    expect((await readV6(args({ role: "sales" })))?.answer).toBe("line_on"); // not live, the number is on
+    jar.set(COOKIE, "live");
+    expect((await readV6(args({ role: "sales" })))?.answer).toBe("ready");
   });
 
   it("CALL_SCREENS=mock: made-up calls for the timeline; ?live=1 adds a made-up live call", async () => {
@@ -157,7 +166,7 @@ describe("what the page gives Today for the design system v6", () => {
     const v = await readV6(args());
     expect(v?.working).toMatchObject({ title: "Call my enquiries", total: 9, done: 5, waiting: 4, toMinute: 1200 });
     readTasks.mockResolvedValue({ ok: false, error: "down" });
-    expect((await readV6(args()))?.working).toBeNull();
+    expect((await readV6(args()))?.working).toBeUndefined(); // could not be read: never drawn as "Nothing is running" (19 Dec 2026)
     expect((await readV6(args({ role: "sales" })))?.working).toBeNull(); // the plan is the Owner's and Admin's to see
   });
 
@@ -170,7 +179,7 @@ describe("what the page gives Today for the design system v6", () => {
     expect(v?.results.stages.map((s) => [s.id, s.value])).toEqual([["enquiries", 58], ["called", 56], ["visits", 18], ["quotes", 11], ["won", 7]]);
     expect(v?.results.costs).toEqual([{ name: "instagram ads", amountText: "₹180", width: 100 }]);
     readResultsV6.mockRejectedValue(new Error("down"));
-    expect((await readV6(args()))?.results).toEqual({ stages: [], costs: [] });
+    expect((await readV6(args()))?.results).toEqual({ stages: [], costs: [], unread: true }); // never drawn as "Nothing yet this week" (19 Dec 2026)
   });
 
   it("the business name and language are handed on for the eyebrow and the language dropdown", async () => {

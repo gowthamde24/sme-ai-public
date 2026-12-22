@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { AssignSelect } from "@/components/v2/app/lead-desk/AssignSelect";
+import { doorNote } from "@/components/v2/app/door/DoorNote";
 import { ProfileLine } from "@/components/v2/app/lead-desk/ProfileLine";
 import { PageTop } from "@/components/v2/app/parts";
 import { btnMain, btnQuiet, fieldInput, fieldLabel, leadRow, mutedText, pageMain, pillAmber, pillBrand, pillGreen, pillNeutral, surface } from "@/components/v2/app/ui";
@@ -47,7 +48,7 @@ export default async function LeadDeskPage({ params, searchParams }: PageProps<"
   const ctx = { token: accessToken, tenantId, userId };
   const canSeeHot = tenant.role !== "viewer" && outreachScreens() !== "off";
   const handoffs = canSeeHot ? await readHandoffs(ctx, true) : null;
-  const [page, members, offered] = await Promise.all([readDeskLeads(ctx, handoffs, after, new Date(), filter), fetchMembers(accessToken, tenantId).catch(() => []), getOfferedSources(accessToken, tenantId, SOURCE_TAGS)]);
+  const [page, members, offered, door] = await Promise.all([readDeskLeads(ctx, handoffs, after, new Date(), filter), fetchMembers(accessToken, tenantId).catch(() => []), getOfferedSources(accessToken, tenantId, SOURCE_TAGS), doorNote({ token: accessToken, tenantId, role: tenant.role, lang })]);
   // the sources this business is offered (a school: website form, Meta lead ads, Excel, Google Sheet, a pasted list, contacts; owner, 4 Nov), and the one in the filter now even if it is not among them
   const sourceOptions = offered ? [...offered, ...(filter.source && (SOURCE_TAGS as readonly string[]).includes(filter.source) && !offered.includes(filter.source as (typeof SOURCE_TAGS)[number]) ? [filter.source as (typeof SOURCE_TAGS)[number]] : [])] : SOURCE_TAGS;
   const sn = sourceNames(words);
@@ -58,6 +59,7 @@ export default async function LeadDeskPage({ params, searchParams }: PageProps<"
   return (
     <main className={pageMain} lang={lang}>
       <PageTop title={await menuTitle("leads", lang, accessToken, tenantId)} sub={words["ld.desk.sub"] ?? ""} action={tenant.role !== "viewer" ? (<><Link href={`${base}/add-lead`} className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-text underline underline-offset-4">{words["lv6.add_one"] ?? "Add one person"}</Link><Link href={`${base}/import`} className={btnMain}>{words["lv6.add"] ?? "Add leads"}</Link></>) : undefined} />
+      {door ? <div className="mt-4">{door}</div> : null}
       {leadsScreens() === "mock" ? (
         <p role="note" className="mt-3 text-sm text-muted">
           {words["ld.desk.mock"]}

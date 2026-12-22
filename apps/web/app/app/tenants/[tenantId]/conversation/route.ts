@@ -70,7 +70,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           if (error instanceof ApiAuthError) return new NextResponse(null, { status: 401, headers });
           const code = error instanceof ApiRequestError ? error.code : "";
           // closed words the panel has a sentence for (the API's own English is never passed on)
-          return NextResponse.json({ ok: false, error: code === "second_yes_required" ? "second" : code === "daily_cap_exceeded" ? "cap" : code === "mfa_required" ? "mfa" : code === "action_expired" ? "expired" : code === "action_state" ? "state" : error instanceof ApiRequestError && error.status === 403 ? "forbidden" : "down" }, { headers });
+          return NextResponse.json({ ok: false, error: code === "calls_not_available" || code === "cannot_ring" ? "calls" : code === "second_yes_required" ? "second" : code === "daily_cap_exceeded" ? "cap" : code === "mfa_required" ? "mfa" : code === "action_expired" ? "expired" : code === "action_state" ? "state" : error instanceof ApiRequestError && error.status === 403 ? "forbidden" : "down" }, { headers });
         }
       }
       case "ask_consent": {

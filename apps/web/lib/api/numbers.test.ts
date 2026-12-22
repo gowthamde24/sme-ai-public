@@ -37,3 +37,59 @@ describe("The workspace's own lines: a line the API lists is a line the page sho
     expect((await listOwn("tok", T)).map((n) => n.number)).toEqual(["+15550001234"]);
   });
 });
+
+describe("Numbers that finish by themselves (C1, 18 Dec 2026): a new word never hides a number, and never reads as ready", () => {
+  const row = (number: string, state: unknown, ready_hint?: unknown) => ({ id: "66666666-6666-4666-8666-666666666666", number, display: number, type: "mobile", state, label: null, ...(ready_hint === undefined ? {} : { ready_hint }) });
+
+  it("an unknown state reads as getting ready, and the other numbers stay on the page", () => {
+    const list = parseOwnList({ numbers: [row("+919876543210", "needs_help"), row("+919876543211", "calls_on"), row("+919876543212", "something_new")] });
+    expect(list.map((n) => [n.display, n.state])).toEqual([
+      ["+91 98765 43210", "getting_ready"],
+      ["+91 98765 43211", "calls_on"],
+      ["+91 98765 43212", "getting_ready"],
+    ]);
+  });
+
+  it("a missing state is getting ready too, never ready", () => {
+    expect(parseOwnList({ numbers: [row("+919876543210", undefined)] })[0].state).toBe("getting_ready");
+  });
+
+  it("reads why a number is getting ready; an unknown hint is no hint", () => {
+    const list = parseOwnList({ numbers: [row("+919876543210", "getting_ready", "activation_pending"), row("+919876543211", "getting_ready", "we_are_on_it"), row("+919876543212", "getting_ready", "teleport")] });
+    expect(list.map((n) => n.readyHint)).toEqual(["activation_pending", "we_are_on_it", null]);
+  });
+
+  it("a number that is on carries no getting-ready hint", () => {
+    expect(parseOwnList({ numbers: [row("+919876543210", "calls_on", "activation_pending")] })[0]).not.toHaveProperty("readyHint");
+  });
+});
+
+describe("Each number's rent and paid-until day (C1's PR 1b)", () => {
+  const row = (over: Record<string, unknown>) => ({ id: null, number: "+919876543210", display: "x", type: "mobile", state: "calls_on", label: null, ...over });
+
+  it("reads the monthly price in paise and the paid-until time", () => {
+    expect(parseOwnList({ numbers: [row({ monthly_price_paise: 49900, paid_until: "2027-01-18T00:00:00+05:30" })] })[0]).toMatchObject({ monthlyPricePaise: 49900, paidUntil: "2027-01-18T00:00:00+05:30" });
+  });
+
+  it("a missing or odd price or date is 'not known', and the number stays on the page", () => {
+    const n = parseOwnList({ numbers: [row({ monthly_price_paise: "499", paid_until: "soon" })] })[0];
+    expect(n.display).toBe("+91 98765 43210");
+    expect(n).not.toHaveProperty("monthlyPricePaise");
+    expect(n).not.toHaveProperty("paidUntil");
+  });
+});
+
+describe("A number our support stopped renewing (C1's PR-3, 18 Dec 2026)", () => {
+  const row = (over: Record<string, unknown>) => ({ id: null, number: "+919876543210", display: "x", type: "mobile", state: "calls_on", label: null, paid_until: "2027-01-18T00:00:00+05:30", ...over });
+
+  it("renews: false, or the hint renewal_stopped, reads as stopped; the number stays on the page with its state", () => {
+    expect(parseOwnList({ numbers: [row({ renews: false })] })[0]).toMatchObject({ renews: false, state: "calls_on", paidUntil: "2027-01-18T00:00:00+05:30" });
+    expect(parseOwnList({ numbers: [row({ ready_hint: "renewal_stopped" })] })[0]).toMatchObject({ renews: false, state: "calls_on" });
+    // a getting-ready number with the new hint: still getting ready (no hint words we do not know), and stopped
+    expect(parseOwnList({ numbers: [row({ state: "getting_ready", ready_hint: "renewal_stopped" })] })[0]).toMatchObject({ state: "getting_ready", readyHint: null, renews: false });
+  });
+
+  it("only an explicit stop counts: true, absent or an odd value renews as before (no renews key)", () => {
+    for (const over of [{ renews: true }, {}, { renews: "no" }, { renews: null }]) expect(parseOwnList({ numbers: [row(over)] })[0]).not.toHaveProperty("renews");
+  });
+});

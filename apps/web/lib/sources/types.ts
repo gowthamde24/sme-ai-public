@@ -36,6 +36,10 @@ export function parseOutcome(v: unknown): MetaOutcome | null {
 }
 export type EmailAddress = { address: string; guide: { step: number; text: string }[]; portals: string[]; confirmation: { code: string; receivedAt: string | null } | null };
 export type WebsiteSnippet = { snippet: string; formLink: string | null; webhookUrl: string | null };
+/** A QR code as one <path> on a square of `size` units, its empty border included (lib/sources/form-qr.ts makes it on the server). */
+export type FormQr = { size: number; path: string };
+/** What the cards route answers for the website form: the API's snippet and links, plus the QR code of `formLink` (null without an https link) and the workspace's name for the printed sheet. */
+export type WebsiteForm = WebsiteSnippet & { qr: FormQr | null; businessName?: string };
 /** The closed words a refusal becomes. */
 export type SourceError = "badkey" | "consent_required" | "notavailable" | "state" | "forbidden" | "slow" | "down" | "notconnected" | "paused" | "mfa" | MetaProblem;
 /** Why Facebook's Page list or the choice of a Page was refused (meta-lead-ads.md section 11). */

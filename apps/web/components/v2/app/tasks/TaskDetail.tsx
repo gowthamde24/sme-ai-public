@@ -14,7 +14,7 @@ import type { TaskActions, TaskPowers } from "./task-actions";
 import { langName, noteText } from "./task-format";
 import { TaskLive } from "./TaskLive";
 import { TaskPlanCard } from "./TaskPlanCard";
-import { TaskReport } from "./TaskReport";
+import { TaskReport } from "./LazyTaskReport";
 
 /**
  * The interactive part of a task's page (night 4, job DR part B). It holds the ONE copy of the task (the progress poll, every button and the plan card hand their answer to it) and draws what the task's state needs: the one question
@@ -28,9 +28,11 @@ export function TaskDetail({ initialTask, initialReport, everyone, words, lang, 
   const [report, setReport] = React.useState<ReportOut | null>(initialReport);
   const [reportFailed, setReportFailed] = React.useState(false);
   const over = isOver(task.status);
+  // a task that was closed before anybody was on it carries ONE sentence of the assistant that says why ("I can't ring a group yet"): that sentence, never an empty report (21 Dec 2026)
+  const closedWhy = task.status === "cancelled" && task.progress.total === 0 ? task.question : null;
   const taskId = task.id;
   React.useEffect(() => {
-    if (!over || report !== null) return;
+    if (!over || closedWhy !== null || report !== null) return;
     let gone = false;
     void actions
       .report(taskId)
@@ -45,13 +47,22 @@ export function TaskDetail({ initialTask, initialReport, everyone, words, lang, 
     return () => {
       gone = true;
     };
-  }, [over, report, taskId, actions]);
+  }, [over, closedWhy, report, taskId, actions]);
 
   if (task.status === "needs_answer") return <TaskQuestion task={task} words={words} actions={actions} powers={powers} onTask={setTask} />;
   const nobody = task.status === "planned" && (task.plan?.contacts_total ?? 0) === 0;
   return (
     <div className="flex flex-col gap-6">
-      {nobody ? (
+      {closedWhy ? (
+        <section data-part="task-closed" aria-labelledby="task-closed-h" className={surface}>
+          <h2 id="task-closed-h" className="m-0 text-lg font-bold">
+            {t("tk.closed.title")}
+          </h2>
+          <p lang={task.language} className="m-0 mt-2 text-base [overflow-wrap:anywhere]">
+            {closedWhy}
+          </p>
+        </section>
+      ) : nobody ? (
         <TaskNobody task={task} words={words} actions={actions} powers={powers} onNew={(id) => router.push(`${base}/tasks/${id}`)} />
       ) : (
         <>

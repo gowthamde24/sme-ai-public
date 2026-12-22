@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import type { AnswerWord } from "@/lib/assistant-status/answer-word";
+
 import type { Words } from "../../words";
 import type { DayOneActions } from "./day-one/DayOne";
 import type { StepView } from "./day-one/steps";
@@ -22,7 +24,8 @@ export type V6In = {
   /** The business's own language code (its profile's first language), or null. */
   businessLang: string | null;
   shop: string;
-  working: Working | null;
+  /** undefined = the tasks could not be read (never drawn as "Nothing is running"); null = nothing running */
+  working: Working | null | undefined;
   results: ResultsView;
   dayCalls: string[] | null;
   /** Calls today where the caller asked for a person (status asked_person); null = not known. */
@@ -42,4 +45,6 @@ export type V6In = {
   jobs?: ReactNode;
   /** TODAY_OPEN: the open look of Today (bare category icons, one orange action per row, no boxes for empty notes) */
   open?: boolean;
+  /** What the band's header says about answering (`answerWord` of the assistant's status); absent = "Ready to answer". */
+  answer?: AnswerWord;
 };

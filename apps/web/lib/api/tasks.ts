@@ -1,3 +1,4 @@
+import { callBlock, parseSkippedCounts, parseSkippedSample, skipKey } from "@/lib/tasks/call-plan";
 import { ApiContractError, apiRequest } from "./client";
 import { isCanonicalUuid } from "./crm";
 import { bad, int, iso, list, nstr, oneOf, optInt, optIso, optStr, rec, str, uuid, word, type Rec } from "./shape";
@@ -107,6 +108,9 @@ export function parsePlan(json: unknown): PlanOut {
     }),
     notes: list(x.notes ?? [], "notes", 20).map((n) => text(n, "note", 500)),
     consent: parseConsent(x.consent),
+    skipped: parseSkippedCounts((x.consent as Record<string, unknown> | null | undefined)?.reason_counts),
+    skipped_sample: parseSkippedSample(x.skipped_sample ?? (x.consent as Record<string, unknown> | null | undefined)?.skipped_sample),
+    blocked: callBlock(x, x.channel),
   };
 }
 
@@ -133,7 +137,7 @@ export function parseProgress(json: unknown): Progress {
 export function parseTask(json: unknown): TaskOut {
   const x = rec(json, "task");
   const status = oneOf(x.status, TASK_STATUSES, "status");
-  const pause = x.pause_reason === null || x.pause_reason === undefined ? null : oneOf(x.pause_reason, ["cap", "owner", "daily_limit"] as const, "pause_reason");
+  const pause = x.pause_reason === null || x.pause_reason === undefined ? null : oneOf(x.pause_reason, ["cap", "owner", "daily_limit", "staff"] as const, "pause_reason");
   const sha = optStr(x.plan_sha256, "plan_sha256", 64);
   if (sha !== null && !/^[0-9a-f]{8,64}$/i.test(sha)) bad("plan_sha256");
   return {
@@ -216,6 +220,7 @@ export function parseReport(json: unknown): ReportOut {
         phone_last4: optStr(r.phone_last4, "phone_last4", 8),
         outcome: word(r.outcome, "outcome", 40),
         category: r.category === null || r.category === undefined ? null : word(r.category, "category", 60),
+        skip_reason: r.skip_reason === null || r.skip_reason === undefined ? null : skipKey(r.skip_reason),
         captured: captured(r.captured, "captured"),
         how: capturedHow(r.captured),
         summary: optStr(r.summary, "summary", 600),
@@ -268,7 +273,7 @@ export async function listTasks(token: string, tenantId: string, query: { status
 export async function getTaskContacts(token: string, tenantId: string, taskId: string, query: { status?: string; limit?: number; cursor?: string } = {}): Promise<TaskContactsOut> {
   const q = new URLSearchParams();
   if (query.status && (CONTACT_STATUSES as readonly string[]).includes(query.status)) q.set("status", query.status);
-  if (query.limit) q.set("limit", String(Math.max(1, Math.min(200, Math.trunc(query.limit)))));
+  if (query.limit) q.set("limit", String(Math.max(1, Math.min(100, Math.trunc(query.limit)))));
   if (query.cursor && /^\d{1,12}$/.test(query.cursor)) q.set("cursor", query.cursor);
   const qs = q.toString();
   return parseTaskContacts(await apiRequest(taskPath(tenantId, taskId, `/contacts${qs ? `?${qs}` : ""}`), token));

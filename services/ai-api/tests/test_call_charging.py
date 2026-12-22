@@ -77,6 +77,27 @@ def test_the_inbound_line_carries_the_wallet_block_and_never_remembers_it() -> N
     assert "wallet_inbound_blocked" not in (off.line_find("+912") or {}), "switched off: the wallet is not looked at"
 
 
+@pytest.mark.parametrize(("live", "test_mark"), [(True, False), (False, True)])
+def test_a_real_incoming_call_is_not_marked_as_a_test(live: bool, test_mark: bool) -> None:
+    """21 Dec 2026: every incoming call was written as a sandbox call, also in live mode. Sandbox calls are free and the reconcile pass skips them, so no business was ever charged for a call it received."""
+    rpc = Rpc()
+    rpc.answers["phone_call_begin"] = {"id": str(uuid.uuid4())}
+    InboundStore(rpc, SimplePrincipal(), live=live).begin(T, "te", "voicelink")  # type: ignore[arg-type]
+    assert rpc.calls[-1][1] == "phone_call_begin" and rpc.calls[-1][2]["p_sandbox"] is test_mark
+
+
+@pytest.mark.parametrize(("mode", "live"), [("live", True), ("sandbox", False)])
+def test_the_deployment_mode_decides_it(mode: str, live: bool) -> None:
+    from pydantic import SecretStr
+
+    from app.config import Settings
+    from app.telephony.wiring import build_phone_inbound
+
+    got = build_phone_inbound(Settings(telephony_mode=mode, telephony_live_confirmed=live, telephony_provider="voicelink", voicelink_ws_token="v" * 40, public_base_url="https://api.example.test", scheduler_email="s@example.test",  # type: ignore[arg-type]
+                                       scheduler_password=SecretStr("p" * 20)), "http://rest", "http://sb", "anon")
+    assert got is not None and got.store._live is live
+
+
 class SimplePrincipal:
     def token(self) -> str:
         return "tok"

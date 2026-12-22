@@ -13,7 +13,7 @@ describe("the three paid plans of the public site (owner's final numbers, 19 Nov
       ["Business", 5999, 1500, 100, 29, "priority"],
     ]);
     expect(PUBLIC_PLANS.filter((p) => p.recommended).map((p) => p.name)).toEqual(["Pro"]);
-    expect(PLAN_FACTS).toMatchObject({ gstPercent: 18, extraMinute: 5, extraNumber: 499, freeStart: 50, trialEmail: 30, trialPhone: 50, billingSeconds: 30, numberHoldDays: 30 });
+    expect(PLAN_FACTS).toMatchObject({ gstPercent: 18, extraMinute: 5, extraNumber: 499, freeStart: 30, trialEmail: 30, billingSeconds: 30, numberHoldDays: 30 });
   });
   it("the public site shows Pay per use only (owner, 11 Dec 2026)", () => {
     expect(SHOWN_PLANS.map((p) => p.id)).toEqual(["payg"]);
@@ -25,7 +25,21 @@ describe("the three paid plans of the public site (owner's final numbers, 19 Nov
   });
   it("formats rupees with the Indian grouping", () => {
     expect(rupees(1999)).toBe("₹1,999");
-    expect(planVars()).toMatchObject({ minute: "5", number: "499", start: "50", pro: "1,999", payg_pro: "400", pro_biz: "1,300" });
+    expect(planVars()).toMatchObject({ minute: "5", number: "499", start: "30", pro: "1,999", payg_pro: "400", pro_biz: "1,300" });
+  });
+  it("the launch's free start (owner, 16 Dec 2026): ₹30 with a confirmed e-mail and NO phone-checked amount promised, in every language", () => {
+    expect(PLAN_FACTS.freeStart).toBe(30);
+    expect(PLAN_FACTS.trialEmail).toBe(30);
+    expect("trialPhone" in PLAN_FACTS).toBe(false);
+    expect(planVars()).not.toHaveProperty("trial_phone");
+    for (const lang of LANDING_LANGS) {
+      const d = siteDict(lang) as Record<string, string>;
+      for (const k of ["pp.sh.9", "price.faq.5.a"]) {
+        expect(d[k], `${lang} ${k}`).toContain("{trial_email}");
+        expect(d[k], `${lang} ${k}`).not.toMatch(/trial_phone|verify your phone|ఫోన్ వెరిఫై|फ़ोन वेरिफ़ाई|ಫೋನ್ ವೆರಿಫೈ|phone verify/);
+      }
+      expect(Object.values(d).some((v) => v.includes("{trial_phone}")), lang).toBe(false);
+    }
   });
   it("the pricing description names the number's and the call's own prices, in every language, and no other plan", () => {
     for (const lang of LANDING_LANGS) {

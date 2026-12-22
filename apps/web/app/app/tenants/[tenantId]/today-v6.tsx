@@ -29,8 +29,9 @@ import { rangeOf } from "@/lib/reports-v6/results";
 import { readTasks } from "@/lib/tasks/source";
 import { sourceNameOf } from "./lead-desk-today";
 import { MOCK_CALL } from "@/lib/calls/mock";
+import { answerWord } from "@/lib/assistant-status/answer-word";
 import { missingFor } from "@/lib/assistant-status/go-live";
-import { readDone } from "@/lib/packs/day-one-activation";
+import { phoneWaiting, readDone } from "@/lib/packs/day-one-activation";
 import { readAssistantStatus } from "@/lib/assistant-status/source";
 import { readChoice } from "@/lib/assistant-status/setup-choice";
 import { assistantStatusScreens, callScreens, demoCall, designV6, outreachScreens, taskScreens, firstDayOpen } from "@/lib/screens/flag";
@@ -69,7 +70,7 @@ async function readCalls(token: string, tenantId: string): Promise<{ times: stri
 }
 
 /** What the dark band (or the day-one checklist) needs besides Today's own data: the words, the language, the business, the checklist or the chip, the demo button and the calls that are live now. */
-export type V6Band = Pick<V6In, "words" | "language" | "businessLang" | "shop" | "mockLive" | "demoCall" | "dayOne" | "chip" | "started" | "morning" | "liveCalls">;
+export type V6Band = Pick<V6In, "words" | "language" | "businessLang" | "shop" | "mockLive" | "demoCall" | "dayOne" | "chip" | "started" | "morning" | "liveCalls" | "answer">;
 /** What the sections under the band need: the approved job, this week's results and today's calls (for "Your day"). */
 export type V6Lower = Pick<V6In, "working" | "results" | "dayCalls" | "dayTransferred">;
 
@@ -86,20 +87,20 @@ type V6Args = { token: string; tenantId: string; userId?: string; role: "owner" 
 export function startV6({ token, tenantId, userId = "", role, lang, shop, userName, modules, setup, live, base }: V6Args): { band: Promise<V6Band>; lower: Promise<V6Lower>; jobs: Promise<ReactNode> } | null {
   if (!designV6()) return null;
   const manages = role === "owner" || role === "admin";
-  const words = wordsFor(lang, ["tv6.", "tm.", ...TALK_WORDS], ["frame.ailight"]);
+  const words = wordsFor(lang, ["tv6.", "tm.", ...TALK_WORDS], ["frame.ailight", "mya.g.state.not_live"]);
   const callMode = callScreens();
   const callsAsked = early<{ times: string[]; live: LiveCallSeed[]; transferred: number | null } | null>(callMode === "mock" ? Promise.resolve({ times: mockCallTimes(Date.now()), live: [], transferred: null }) : callMode === "on" && (manages || role === "sales") ? readCalls(token, tenantId) : Promise.resolve(null));
   // the business's own language (its profile's first one) is where the command bar's language dropdown starts; a profile that cannot be read leaves it to the app's language
   const profileAsked = early(manages || role === "sales" ? getProfile(token, tenantId).catch((e) => (e instanceof ApiAuthError ? Promise.reject(e) : null)) : Promise.resolve(null));
   // the approved job (the tasks API) and this week's sources (the lead report): each on its own, a part that cannot be read is simply not drawn
-  const workingAsked = early<Working | null>(manages && taskScreens() !== "off" ? readTasks({ token, tenantId }).then((r) => (r.ok ? workingFrom(r.value) : null)).catch(() => null) : Promise.resolve(null));
+  const workingAsked = early<Working | null | undefined>(manages && taskScreens() !== "off" ? readTasks({ token, tenantId }).then((r) => (r.ok ? workingFrom(r.value) : undefined)).catch(() => undefined) : Promise.resolve(null));
   const resultsAsked = early<ResultsView>(
     manages && outreachScreens() !== "off"
       ? (async () => {
           const r = await readResultsV6({ token, tenantId, userId }, rangeOf("week", Date.now()));
           const tr = appT(lang);
           return resultsView(r.counts, r.sources, (tag) => sourceNameOf((k, v) => tr(k as "frame.notyet", v), tag));
-        })().catch((): ResultsView => ({ stages: [], costs: [] }))
+        })().catch((): ResultsView => ({ stages: [], costs: [], unread: true }))
       : Promise.resolve<ResultsView>({ stages: [], costs: [] }),
   );
   // the morning part of Today (C1's today-morning.md): read with the rest, drawn only when the API has it (an older API answers nothing: the page is as it was)
@@ -119,7 +120,8 @@ export function startV6({ token, tenantId, userId = "", role, lang, shop, userNa
       const checklist = showChecklist({ live: isLive, choice, reopen: setup === "1", manages });
       const wantDone = status !== null && manages && (checklist || choice !== "dismissed");
       const done = wantDone && status ? await readDone(token, tenantId, shop, modules, status, missing) : null;
-      const steps = done ? stepViews(done, base, modules.includes("catalogue")) : null;
+      // the phone step while the number is being set up or switched on (C1's `phone_number_state`): waiting, never done (18 Dec 2026)
+      const steps = done ? stepViews(done, base, modules.includes("catalogue"), { phone: phoneWaiting(status) }) : null;
       const count = steps ? doneCount(steps) : 0;
       const dayOne: DayOneIn | null =
         checklist && steps
@@ -145,6 +147,8 @@ export function startV6({ token, tenantId, userId = "", role, lang, shop, userNa
         businessLang: businessLanguage(profile?.languages ?? []),
         shop,
         liveCalls: calls ? calls.live : [],
+        // the header says "Ready to answer" only while the assistant is live (planner, 18 Dec 2026); `missing` as the checklist reads it (the API's own list, or the mock's)
+        answer: answerWord(status && { ...status, missing }),
         mockLive: mockOn && live === "1" ? { caller: MOCK_CALL.callee } : null,
         demoCall: manages && demoCall() && (await readIsDemo(token, tenantId, shop)) ? { start: startDemoCallAction.bind(null, tenantId), end: endDemoCallAction.bind(null, tenantId) } : null,
         dayOne,

@@ -53,7 +53,7 @@ describe("the number picker", () => {
     expect(screen.getAllByRole("radio")[1]).toBeChecked();
     fireEvent.click(screen.getByRole("button", { name: "Use this number" }));
     await waitFor(() => expect(a.claim).toHaveBeenCalledWith("+919429492466", "mobile"));
-    await screen.findByText(/We are connecting/);
+    await screen.findByText(/We are setting up .*We tell you when it works\./);
     expect(document.querySelector('[data-part="my-number"]')).toHaveTextContent("+91 94294 92465");
   });
 
@@ -64,7 +64,7 @@ describe("the number picker", () => {
     unmount();
     const plan = actions({ search: { ok: false, error: "unavailable", reason: "not_on_plan" } });
     render(<PhonePicker words={WORDS} actions={plan} own={null} canEdit />);
-    await screen.findByText("An extra number is on paid plans. Your first number is included in every plan.");
+    await screen.findByText("You have reached the number limit for this business. Write to us if you need more.");
   });
 
   it("a number someone just took: the sentence, and the list is asked again", async () => {
@@ -89,5 +89,68 @@ describe("the number picker", () => {
     render(<PhonePicker words={WORDS} actions={actions()} own={null} canEdit={false} />);
     expect(screen.queryByRole("button", { name: "Use this number" })).toBeNull();
     expect(screen.getByText("Only the owner can pick the number.")).toBeInTheDocument();
+  });
+});
+
+describe("a number that is bought but not proven yet (C1, 18 Dec 2026: numbers finish by themselves)", () => {
+  const line = () => document.querySelector('[data-part="ready-line"]')?.textContent ?? "";
+
+  it("while the phone network switches it on: hours, not a minute; how to test it; never 'ready'", async () => {
+    const a = actions();
+    vi.useFakeTimers();
+    render(<PhonePicker words={WORDS} actions={a} own={{ ...MINE("getting_ready"), readyHint: "activation_pending" }} canEdit />);
+    expect(line()).toContain("The phone network is switching it on, which can take a few hours.");
+    expect(line()).toContain("calling it from your own phone");
+    expect(line()).not.toMatch(/is ready|a minute/);
+    expect(screen.queryByText(/It is ready in a minute/)).toBeNull();
+    // it asks again slowly (every 30 seconds), not every 3
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(a.poll).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(27_000);
+    expect(a.poll).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
+  });
+
+  it("when our team is looking at it: nothing for the owner to do", () => {
+    render(<PhonePicker words={WORDS} actions={actions()} own={{ ...MINE("getting_ready"), readyHint: "we_are_on_it" }} canEdit />);
+    expect(line()).toBe("We are looking at +91 94294 92465. You do not need to do anything.");
+  });
+
+  it("while it waits for the verification it is the owner's number, not 'ready'", () => {
+    render(<PhonePicker words={WORDS} actions={actions()} own={MINE("kyc_pending")} canEdit verifyHref="/v?verify=1" />);
+    expect(line()).toBe("+91 94294 92465 is yours. It starts working after your business is verified.");
+  });
+});
+
+describe("Add another number (C1's PR 1b, 18 Dec 2026)", () => {
+  it("says the price before the button, and too few credits is one sentence with Add credits", async () => {
+    const a = actions({ claim: { ok: false, error: "credits" } });
+    render(<PhonePicker words={WORDS} actions={a} own={null} canEdit charge="₹499 a month from your credits. The first month is taken as soon as you take the number." creditsHref="/billing" />);
+    expect(document.querySelector('[data-part="add-charge"]')?.textContent).toContain("₹499 a month from your credits.");
+    await screen.findByText("+91 94294 92465");
+    fireEvent.click(screen.getAllByRole("radio")[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Use this number" }));
+    const error = await waitFor(() => {
+      const e = document.querySelector('[data-part="pick-error"]');
+      expect(e).not.toBeNull();
+      return e as HTMLElement;
+    });
+    expect(error.getAttribute("data-error")).toBe("credits");
+    expect(error.textContent).toContain("There are not enough credits for another number");
+    expect(error.querySelector('[data-part="add-credits"]')?.getAttribute("href")).toBe("/billing");
+  });
+
+  it("the number limit is one plain sentence: tell us", async () => {
+    render(<PhonePicker words={WORDS} actions={actions({ search: { ok: false, error: "unavailable", reason: "not_on_plan" } })} own={null} canEdit />);
+    expect(await screen.findByText("You have reached the number limit for this business. Write to us if you need more.")).toBeInTheDocument();
+  });
+
+  it("waits for the number it just took, not the business's first number", async () => {
+    const a = actions();
+    vi.useFakeTimers();
+    render(<PhonePicker words={WORDS} actions={a} own={MINE("getting_ready")} canEdit />);
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(a.poll).toHaveBeenCalledWith("+919429492465");
+    vi.useRealTimers();
   });
 });

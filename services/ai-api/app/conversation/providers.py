@@ -99,6 +99,17 @@ TE_TEMPERATURE = 0.5
 TE_PITCH = -0.05
 
 
+CLOSING_PACE = 0.95   # the owner's sample 4 (21 Dec 2026): the closing line a little slower than the rest of the call
+
+
+def closing_pace(text: str) -> float:
+    """The speed of ONE line, on top of the voice's own: slightly slower for a line that is only our closing thank-you ("సరే అండి, thank you."), 1.0 for every other. Cartesia takes a speed with each request; Sarvam sets its pace when the
+    connection opens, and that is done before the words are known, so its voices keep their pace."""
+    from app.telephony.closing import thanks_only
+
+    return CLOSING_PACE if thanks_only(text) else 1.0
+
+
 class SarvamStreamTts:
     """Bulbul v3 / v4 Flash over `/text-to-speech/ws`. `prewarm()` opens and configures the connection while the model is still thinking; the next `stream()` uses it. No in-band cancel exists, so an interrupted
     piece is stopped by closing the socket (the docs' own barge-in recipe)."""
@@ -215,7 +226,7 @@ class CartesiaStreamTts:
         if not text:
             return
         body = {"model_id": self._model, "transcript": text, "voice": {"mode": "id", "id": self._voice_id}, "language": language, "output_format": {"container": "raw", "encoding": "pcm_s16le", "sample_rate": self.sample_rate}}
-        speed = max(0.6, min(1.5, self._speed * self._style.get("speed", 1.0)))
+        speed = max(0.6, min(1.5, self._speed * self._style.get("speed", 1.0) * closing_pace(text)))
         config: dict[str, Any] = {}
         if abs(speed - 1.0) > 0.001:
             config["speed"] = round(speed, 2)

@@ -7,6 +7,7 @@ import type { TaskContactOut, TaskOut } from "@/lib/tasks/types";
 
 import { AskFirstActions } from "../ask-first/AskFirstActions";
 import { PlanCard, type ApproveResult } from "../plan-card/PlanCard";
+import { SkippedNames } from "../plan-card/SkippedNames";
 import { checkBox, checkRow, mutedText, pillNeutral } from "../ui";
 import { makeT, type Words } from "../words";
 import type { TaskActions, TaskPowers } from "./task-actions";
@@ -31,7 +32,9 @@ export function TaskPlanCard({ task, words, lang, actions, powers, onTask, every
   });
   if (!plan) return null;
   const editable = task.status === "planned" && powers.plan;
-  const sample = (everyone && everyone.length > 0 ? everyone.slice(0, 5).map((c) => ({ id: c.contact_id, name: c.name })) : plan.contacts_sample.map((s) => ({ id: s.contact_id, name: s.name ?? "" }))).filter((s) => s.name !== "");
+  // only people who will be reached have a tick: somebody the plan leaves out is named under "left out" with the reason, never here (21 Dec 2026: "2 people" stood over five ticked names)
+  const reached = (everyone ?? []).filter((c) => c.status !== "skipped");
+  const sample = (reached.length > 0 ? reached.slice(0, 5).map((c) => ({ id: c.contact_id, name: c.name })) : plan.contacts_sample.slice(0, plan.contacts_total).map((s) => ({ id: s.contact_id, name: s.name ?? "" }))).filter((s) => s.name !== "");
   const exclude = (id: string, excluded: boolean) => {
     if (!editable) return;
     setLeft((was) => {
@@ -68,7 +71,8 @@ export function TaskPlanCard({ task, words, lang, actions, powers, onTask, every
       onTask(got.task);
       return { ok: true };
     }
-    if (got.error === "changed") {
+    if (got.error === "changed" || got.error === "calls_off") {
+      // read the plan again: it changed, or it now says why nobody can be called
       const fresh = await actions.progress(current.id).catch(() => null);
       if (fresh?.ok) onTask(fresh.task);
     }
@@ -78,15 +82,16 @@ export function TaskPlanCard({ task, words, lang, actions, powers, onTask, every
   };
   const includedCount = plan.contacts_total - left.size;
   const unmatched = plan.unmatched.length > 0 ? t("tk.unmatched", { n: plan.unmatched.length, last: plan.unmatched.slice(0, 5).map((u) => `…${u.phone_last4}`).join(", ") }) : null;
-  const notes = [...plan.notes.map((n) => noteText(n, t)), ...(unmatched ? [unmatched] : [])];
+  // the reasons are listed one by one above: the general sentence about them would only contradict it
+  const notes = [...plan.notes.map((n) => noteText(n, t)).filter((n) => !(plan.skipped?.length && n === t("tk.note.skipped"))), ...(unmatched ? [unmatched] : [])];
   const template = task.template === "custom" ? null : t(`tk.t.${task.template}`);
-  const rows = task.status === "planned" ? (everyone ?? []) : [];
+  const rows = task.status === "planned" ? reached : [];
   return (
     <>
       <PlanCard
         words={words}
         title={template ? t("tk.plan.title", { what: template }) : t("tk.plan.title.custom")}
-        who={{ count: plan.contacts_total, sample, excluded: left }}
+        who={{ count: plan.contacts_total, sample, excluded: left, skipped: (plan.skipped ?? []).map((s) => `${t(s.word)} (${s.count})`) }}
         goal={plan.goal}
         questions={plan.questions.map((q) => q.text)}
         {...(conversational ? { approveKey: plan.channel === "call" ? "pc.approve.call" : plan.channel === "whatsapp" ? "pc.approve.send" : "pc.approve" } : {})}
@@ -98,6 +103,7 @@ export function TaskPlanCard({ task, words, lang, actions, powers, onTask, every
         simulated={task.simulated}
         state={task.status === "needs_answer" ? "planned" : task.status}
         canApprove={powers.approve && includedCount > 0}
+        blocked={plan.blocked}
         onExclude={exclude}
         onApprove={approve}
         securityHref={securityHref}
@@ -110,6 +116,12 @@ export function TaskPlanCard({ task, words, lang, actions, powers, onTask, every
                   {plan.message_text}
                 </p>
               </div>
+            ) : null}
+            {plan.skipped_sample?.length ? (
+              <details data-part="skipped" className="mt-2">
+                <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-brand-text">{t("pc.skip.names")}</summary>
+                <SkippedNames people={plan.skipped_sample} t={t} />
+              </details>
             ) : null}
             {rows.length > 0 ? (
               <details data-part="everyone" className="mt-2">

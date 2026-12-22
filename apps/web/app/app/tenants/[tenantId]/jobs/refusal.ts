@@ -16,6 +16,8 @@ export const JOBS_CODE_WORDS = {
   faq_not_allowed: "jobs.err.faq_not_allowed",
   consent_required: "jobs.err.consent_required",
   quiet_hours: "jobs.job.test.quiet",
+  job_not_set_up: "jobs.err.job_not_set_up",
+  test_not_available: "jobs.err.test_not_available",
   stopped_by_customer: "jobs.dnc.err.stopped",
   plan_expired: "jobs.err.plan_expired",
   approval_needed: "jobs.err.approval_needed",

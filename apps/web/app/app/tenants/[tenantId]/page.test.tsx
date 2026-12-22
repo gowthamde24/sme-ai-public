@@ -150,7 +150,7 @@ describe("/app/tenants/[tenantId]", () => {
   // ------------------------------------------------------------------ the real-data gate
   it("says so while the gate is closed", async () => {
     render(await TenantPage(props()));
-    expect(screen.getByRole("note")).toHaveTextContent(/Synthetic data only/);
+    expect(screen.getByRole("note")).toHaveTextContent(/Made-up test people only/);
     expect(screen.getByRole("note")).toHaveTextContent(/\+00/);
     expect(fetchDataPolicy).toHaveBeenCalledWith("tok", TENANT);
   });

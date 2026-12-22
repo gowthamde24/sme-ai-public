@@ -77,6 +77,20 @@ export function HelpGuide({ id, t, base, lang, role }: { id: GuideId; t: AppT; b
           {t("help.english")}
         </p>
       ) : null}
+      {g.need ? (
+        <section aria-labelledby="need-h" className={surface} data-part="help-need">
+          <h2 id="need-h" className="font-display text-xl font-semibold">
+            {t("help.need")}
+          </h2>
+          <ul className="mt-3 flex list-disc flex-col gap-2 pl-5">
+            {Array.from({ length: g.need }, (_, i) => i + 1).map((n) => (
+              <li key={n} className="text-base">
+                {t(key(`help.guide.${id}.need.${n}`))}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <section aria-labelledby="steps-h" className={surface}>
         <h2 id="steps-h" className="font-display text-xl font-semibold">
           {t("help.steps")}
@@ -92,6 +106,28 @@ export function HelpGuide({ id, t, base, lang, role }: { id: GuideId; t: AppT; b
           ))}
         </ol>
       </section>
+      {g.ok ? (
+        <section aria-labelledby="ok-h" className={surface} data-part="help-ok">
+          <h2 id="ok-h" className="font-display text-xl font-semibold">
+            {t("help.ok")}
+          </h2>
+          <p className="mt-3 text-base">{t(key(`help.guide.${id}.ok`))}</p>
+        </section>
+      ) : null}
+      {g.fix ? (
+        <section aria-labelledby="fix-h" className={surface} data-part="help-fix">
+          <h2 id="fix-h" className="font-display text-xl font-semibold">
+            {t("help.fix")}
+          </h2>
+          <ul className="mt-3 flex list-disc flex-col gap-2 pl-5">
+            {Array.from({ length: g.fix }, (_, i) => i + 1).map((n) => (
+              <li key={n} className="text-base">
+                {t(key(`help.guide.${id}.fix.${n}`))}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <div className="flex flex-wrap items-center gap-3">
         {g.roles.includes(role) ? (
           <Link href={`${base}${g.path}`} className={goLink}>

@@ -7,7 +7,7 @@ import logging
 import math
 import uuid
 from collections.abc import Callable
-from typing import Any, Protocol
+from typing import Any, Protocol, cast
 
 from app.billing.errors import NotSupportedError
 from app.billing.provider import BillingProvider, CreateSubscription, OrderRequest, ProviderEvent
@@ -48,6 +48,14 @@ class FairUseError(RepositoryError):
 
 class OrderRefusedError(RepositoryError):
     """22023: the amount or the plan of an order is not allowed (a top-up outside Rs 100 to Rs 1,00,000, a change with nothing to pay, an unknown plan)."""
+
+
+class SellerDetailsMissingError(Exception):
+    """BILLING_NEEDS_SELLER_DETAILS: the invoice seller's legal name, address or SAC code is empty, so no payment order is made (an invoice is frozen when it is issued). `missing` holds the NAMES only."""
+
+    def __init__(self, missing: list[str]) -> None:
+        super().__init__("seller details missing")
+        self.missing = missing
 
 
 class PaymentNotVerifiedError(Exception):
@@ -145,6 +153,9 @@ class PostgrestPricingRepository:
             args["p_paid_paise"] = paid_paise
         return self._rpc.object(self._server(), "pricing_order_settle", args)
 
+    def seller_ready(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        return self._rpc.object(token, "pricing_seller_ready", {"p_tenant_id": str(tenant_id)})
+
     def order_note_method(self, token: str, tenant_id: uuid.UUID, order_id: str, method: str) -> dict[str, Any]:
         return self._rpc.object(self._server(), "pricing_order_note_method", {"p_tenant_id": str(tenant_id), "p_order_id": order_id, "p_method": method})
 
@@ -215,10 +226,19 @@ def balance_out(doc: dict[str, Any], rate: int | None = None) -> BalanceOut:
 
 
 class PricingService:
-    def __init__(self, repository: PricingRepository, provider: BillingProvider | None = None, *, payg_only: bool = False) -> None:
+    def __init__(self, repository: PricingRepository, provider: BillingProvider | None = None, *, payg_only: bool = False, require_seller_details: bool = False) -> None:
         self._repo = repository
         self._provider = provider
         self._payg_only = payg_only   # PAY_PER_USE_ONLY: the other plans are not shown and nobody new can take one
+        self._require_seller = require_seller_details   # BILLING_NEEDS_SELLER_DETAILS
+
+    def _seller_ready(self, token: str, tenant_id: uuid.UUID) -> None:
+        if not self._require_seller:
+            return
+        answer = cast(Any, self._repo).seller_ready(token, tenant_id)   # not part of the Protocol: only the database repository has it (the switch is off in every fake)
+        if answer.get("ready") is not True:
+            missing = answer.get("missing")
+            raise SellerDetailsMissingError([str(m) for m in missing] if isinstance(missing, list) else [])
 
     def catalogue(self, token: str) -> CatalogueOut:
         doc = self._repo.catalogue(token)
@@ -294,6 +314,7 @@ class PricingService:
         base, provider = self._base(token, plan_id, interval), self._need_provider()
         if provider.name == "closed":   # the production guard (no live account): the door is closed, not an error of ours
             raise NotSupportedError("closed")
+        self._seller_ready(token, tenant_id)   # BILLING_NEEDS_SELLER_DETAILS: no subscription is opened while the invoice seller's details are empty
         key_id: str | None = None
         sub_id: str | None = None
         begin = getattr(provider, "begin_checkout", None)
@@ -381,18 +402,25 @@ class PricingService:
 
     def cancel(self, token: str, tenant_id: uuid.UUID) -> BalanceOut:
         """Cancel at the end of the paid period. The provider is told too (it stops charging); nothing is refunded; the data stays."""
+        got = self._repo.cancel(token, tenant_id)
+        self.tell_provider_cancel(got)
+        return balance_out(got)
+
+    def tell_provider_cancel(self, got: dict[str, Any]) -> None:
+        """The provider half of a cancel: takes `provider` and `provider_ref` OUT of the database's answer (no screen is given the reference) and, when the subscription is this API's provider's, stops
+        its schedule at the end of the paid period. The shop's own cancel and the staff console's cancel on the owner's request (app/admin/console_accounts.py) both come through here, so both make
+        exactly the same provider call."""
         from datetime import UTC, datetime
 
-        got = self._repo.cancel(token, tenant_id)
         ref, name = got.pop("provider_ref", None), got.pop("provider", None)
         if self._provider is not None and ref and name == self._provider.name:
             self._provider.cancel_subscription(str(ref), at_period_end=True, now=datetime.now(UTC))
-        return balance_out(got)
 
     def create_order(self, token: str, tenant_id: uuid.UUID, body: OrderIn, *, payer_email: str | None = None, payer_phone: str | None = None) -> OrderOut:
         import uuid as _uuid
 
         provider = self._need_provider()
+        self._seller_ready(token, tenant_id)   # before the provider is asked for an order: nothing is made while the invoice seller's details are empty
         if body.purpose == "topup":
             if body.amount_paise is None:
                 raise OrderRefusedError("22023")

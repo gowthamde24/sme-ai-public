@@ -87,7 +87,8 @@ def test_the_sample_says_the_fixed_title_in_the_opening_and_the_lines() -> None:
     from app.conversation.voice_options import script_for
 
     lines = [x.text for x in script_for("te", "friendly", "madam", "నమస్కారం అండీ, నేను Stack19 నుంచి Bhavani ని.") if x.spoken]
-    assert lines[0].startswith("నమస్కారం మేడం") and all(MADAM in t for t in lines) and not any(SIR in t for t in lines)
+    assert lines[0].startswith("నమస్కారం మేడం") and all(MADAM in t for t in lines[:-1]) and not any(SIR in t for t in lines)
+    assert lines[-1] == "సరే అండి, thank you.", "the closing never carries a title (owner, 21 Dec 2026)"
 
 
 def test_saving_a_fixed_title_through_the_picker_round_trips_and_the_error_is_gone() -> None:

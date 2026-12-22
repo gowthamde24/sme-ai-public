@@ -68,6 +68,9 @@ export interface PlanOut {
   audience?: AudienceOut | null;
   consent?: ConsentOut | null;
   person_notes?: string | null;
+  skipped_sample?: SkippedPerson[];
+  calls_available?: boolean | null;
+  calls_blocked_reason?: string | null;
   needs_second_confirm?: boolean;
 }
 
@@ -136,6 +139,11 @@ export interface SampleContact {
   display_name: string;
 }
 
+export interface SkippedPerson {
+  name: string | null;
+  reason: string;
+}
+
 export interface TaskContactOut {
   id: string;
   contact_id: string;
@@ -168,7 +176,7 @@ export interface TaskOut {
   estimate: Estimate | null;
   cap_paise: number | null;
   spent_paise: number;
-  pause_reason: "cap" | "owner" | "daily_limit" | null;
+  pause_reason: "cap" | "owner" | "daily_limit" | "staff" | null;
   progress: Progress;
   origin?: "screen" | "conversation";
   employee_id?: string | null;

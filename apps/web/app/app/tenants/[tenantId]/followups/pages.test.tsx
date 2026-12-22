@@ -39,7 +39,7 @@ const leadProps = (query: Record<string, string> = {}, leadId = LEAD, tenantId =
   ({ params: Promise.resolve({ tenantId, leadId }), searchParams: Promise.resolve(query) }) as unknown as Parameters<typeof LeadFollowupPage>[0];
 const tenantProps = { params: Promise.resolve({ tenantId: TENANT }), searchParams: Promise.resolve({}) } as unknown as Parameters<typeof DuePage>[0];
 const dueProps = (query: Record<string, string | string[]>) => ({ params: Promise.resolve({ tenantId: TENANT }), searchParams: Promise.resolve(query) }) as unknown as Parameters<typeof DuePage>[0];
-const policyProps = { params: Promise.resolve({ tenantId: TENANT }) } as unknown as Parameters<typeof PolicyPage>[0];
+const policyProps = { searchParams: Promise.resolve({}), params: Promise.resolve({ tenantId: TENANT }) } as unknown as Parameters<typeof PolicyPage>[0];
 const questionProps = (requirementId = REQ) => ({ params: Promise.resolve({ tenantId: TENANT, requirementId }) }) as unknown as Parameters<typeof QuestionsPage>[0];
 const dueList = (items: unknown[], over: Record<string, unknown> = {}) => parseDueList({ items, next_cursor: null, policy_in_force: true, left_out: 0, ...over });
 const lead = (over: Record<string, unknown> = {}) => parseLeadFollowup({ ...FOLLOWUP_JSON, ...over });

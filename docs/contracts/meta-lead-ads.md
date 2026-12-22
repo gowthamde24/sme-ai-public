@@ -251,3 +251,6 @@ Before: `{forms, found, added, already}` and `added` meant QUEUED, so a lead the
   "pending_count": 2, "can_disconnect": true, "problem": null, ... }
 ```
 Per lead there is no list (ids and answers are never shown): what became of the queued leads is the `outcome` object (queued / pending / stored / skipped by `no_contact`, `invalid`, `other`). `duplicate` is the press's `already` number (a lead stored once is not stored twice); `read_failed` is `other` (Meta did not give the lead; retried by the worker, then dropped).
+
+## Change, 21 Dec 2026: "Test it" counts only its own press
+"Added 2 leads" was shown after ONE new lead: the outcome counted every fetched lead of the last 24 hours. Now `POST .../meta/fetch-recent` answers the `outcome` of THIS press only, and `GET .../meta/fetch-recent` the outcome of the LATEST press (migration `20261231998610`, `meta_leads_fetch_outcome_since`). Shapes unchanged.

@@ -94,7 +94,7 @@ describe("the command box and the plan card", () => {
   it("something the planner cannot tell: a plain note, no plan card, no Start", async () => {
     draw(acts());
     say("do something nice for me");
-    expect(await screen.findByText(/I could not tell who you mean/)).toBeInTheDocument();
+    expect(await screen.findByText(/I could not match this to a job yet/)).toBeInTheDocument();
     expect(screen.queryByRole("article")).toBeNull();
     expect(screen.getAllByRole("button", { name: "Start" })).toHaveLength(4); // only the suggested jobs have a Start
     expect(document.querySelector('[data-part="plan"] [data-action="start"]')).toBeNull();
@@ -127,7 +127,7 @@ describe("the command box and the plan card", () => {
     fireEvent.click((await card()).getByRole("button", { name: "Send those 3 a WhatsApp instead" }));
     // the contract: {as: "whatsapp", plan_id} (the plan shown), never the sentence again
     await waitFor(() => expect(a.plan).toHaveBeenLastCalledWith({ as: "whatsapp", planId: "plan-silk-call" }));
-    const c = await screen.findByText("Uses none of your free call minutes.");
+    const c = await screen.findByText("Uses no call minutes.");
     expect(c).toBeInTheDocument();
     const art = within(screen.getByRole("article"));
     expect(art.getByRole("button", { name: "Test message to my phone" })).toBeInTheDocument();

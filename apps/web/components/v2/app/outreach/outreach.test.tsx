@@ -161,6 +161,18 @@ describe("standing rules", () => {
     render(<RulesPanel words={words} rules={[rule]} canAdd canControl sourceNames={sourceNames(words)} goalNames={goalNames(words)} languageNames={languageNames()} actions={{ save, control }} securityHref="/app/security" defaultLanguage="en" templates={MOCK_TEMPLATES} retrySteps={MOCK_POLICY.retrySteps} {...over} />);
     return { save, control };
   };
+  it.each([false, true])("from a new team member's plan the form is open and filled in; one press is the Owner's OK (the dead end of 21 Dec 2026; simple look: %s)", async (simple) => {
+    const { save } = draw({ rules: [], simple, start: { source: "website_form", withinMinutes: 0, goal: "quote", channel: "call", language: "te", questions: ["Which saree?"] } });
+    expect(screen.queryByText(/^No standing rules yet/)).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: "Approve this rule" }));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    expect(save.mock.calls[0][0]).toMatchObject({ source: "website_form", withinMinutes: 0, goal: "quote", channel: "call", language: "te", questions: ["Which saree?"] });
+  });
+  it("without a plan nothing opens by itself", () => {
+    draw({ rules: [] });
+    expect(document.querySelector('[data-part="rule-form"]')).toBeNull();
+    expect(screen.getByText(/^No standing rules yet/)).toBeInTheDocument();
+  });
   it("reads a rule as one plain sentence with what it did", () => {
     draw();
     expect(screen.getByText("New leads from Your website form: call within 2 minutes, in calling hours.")).toBeInTheDocument();

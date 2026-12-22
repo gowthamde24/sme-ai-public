@@ -17,10 +17,14 @@ const AREAS: [string, string][] = [
   ["/staff/health", "health"],
   ["/staff/team", "team"],
   ["/staff/alerts", "alerts"],
+  ["/staff/numbers", "numbers"],
+  ["/staff/privacy", "privacy"],
   ["/staff/notices", "notices"],
   ["/staff/audit", "audit"],
   ["/staff/compliance", "compliance"],
   ["/staff/launch", "launch"],
+  ["/staff/platform", "platform"],
+  ["/staff/outbound", "outbound"],
 ];
 export function activeNav(path: string): string {
   const p = path.split("?")[0] ?? "";

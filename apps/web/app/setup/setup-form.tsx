@@ -23,6 +23,8 @@ export type SetupWords = {
   known?: string;
   change?: string;
   quick: QuickWords;
+  /** "Your business is ready.": above the one sentence that says why the free start was not given (`notice` of the action), with Continue */
+  made?: string;
 };
 
 /** The chosen language becomes the one the app speaks (the same functional cookie the language control writes). */
@@ -42,6 +44,7 @@ const pill = "inline-flex min-h-11 items-center rounded-md border border-edge bg
 export function SetupForm({ action, words, lang, groups, remembered = null, otherId = null }: { action: CompleteSetupAction; words: SetupWords; lang: Lang; groups: readonly TypeGroup[]; remembered?: string | null; otherId?: string | null }) {
   const router = useRouter();
   const [error, setError] = useState<{ text: string; english: boolean } | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const all = useMemo(() => groups.flatMap((g) => g.options), [groups]);
   const known = remembered !== null ? all.find((o) => o.id === remembered) : undefined;
@@ -51,6 +54,19 @@ export function SetupForm({ action, words, lang, groups, remembered = null, othe
   const [chosen, setChosen] = useState<string | null>(known ? known.id : listless ? remembered : null);
   const [otherText, setOtherText] = useState("");
   const showKnown = known !== undefined && !changing && words.known !== undefined && words.change !== undefined;
+
+  if (notice !== null)
+    return (
+      <div className={authForm} data-part="setup-done">
+        {words.made ? <p className="m-0 mt-2 text-base font-semibold text-ink">{words.made}</p> : null}
+        <p role="status" className={authAlert} data-part="setup-free-start-refused">
+          {notice}
+        </p>
+        <button type="button" className={`${authSubmit} mt-5 w-full`} onClick={() => router.push("/app")}>
+          {words.submit}
+        </button>
+      </div>
+    );
 
   return (
     <form
@@ -68,7 +84,9 @@ export function SetupForm({ action, words, lang, groups, remembered = null, othe
             const result = await action({ businessType, language, businessName, ...(otherId !== null && businessType === otherId ? { businessLabel: otherText.trim() } : {}) });
             if (result.ok) {
               rememberLanguage(language);
-              router.push("/app");
+              // the business is made; the free start was not given: say why (one plain sentence) and let the person go on when they have read it
+              if (result.notice) setNotice(result.notice);
+              else router.push("/app");
             } else {
               setError(result.error ? { text: result.error, english: true } : { text: words.error, english: false }); // the API's own sentence is plain English
               if (result.reload) router.refresh();

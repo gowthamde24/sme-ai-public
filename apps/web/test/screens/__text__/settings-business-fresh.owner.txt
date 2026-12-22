@@ -34,7 +34,7 @@ Choose a picture
 JPG, PNG or WebP, up to 5 MB.
 {label="Business and plan"}
 Plan
-Getting started plan
+Pay per use
 URL name
 demo-silks
 ## Our GSTIN

@@ -1,6 +1,6 @@
 {label="Your AI team"} [Your AI team](/app/tenants/22222222-2222-2222-2222-222222222222/jobs) Follow-up helper
 # Follow-up helper
-When a customer asked a price or you promised to get back, your assistant follows up on WhatsApp so nobody is forgotten. Needs a fix Last run 9 min ago On
+When a customer asked a price or you promised to get back, your assistant prepares a WhatsApp message so nobody is forgotten. You read it and send it. Needs a fix Last run 9 min ago On
 [button type=button disabled: Follow-up helper]
 {label="Who talks"}
 ## Who talks
@@ -12,7 +12,7 @@ in a
 <select label="This team member speaks … in a … voice from …. (2)" disabled>
   options: friendly | respectful* | short and quick=quick
 voice from the shop number .
-respectful “Namaskaram Suresh garu, …” · +91 98480 xxx10 What it will do: Padma asks a price at 4 pm → follow-up WhatsApp at 10 am → call at 10:30 am if there is no reply. Follow-up helper talks in English from the shop number. If a customer asks, it always says it's your AI assistant. Whether the greeting says it first is your choice in Voice & tone.
+respectful “Namaskaram Suresh garu, …” · +91 98480 xxx10 What it will do: Padma asks a price at 4 pm → a message is ready for you at 10 am → you read it and send it. Follow-up helper talks in English from the shop number. If a customer asks, it always says it's your AI assistant. Whether the greeting says it first is your choice in Voice & tone.
 {role=alert} Why: WhatsApp only lets us write first with an approved template once a customer’s 24 hours are over. Pick a template and it goes out after your OK.
 - Sravani Reddy Asked a price 2 days ago. WhatsApp’s 24 hours are over.
 - Padma Asked about the blue Pochampally saree 3 days ago. WhatsApp’s 24 hours are over.
@@ -26,10 +26,9 @@ From
 To
 <select label="To" disabled>
   options: 5 pm=17:00 | 6 pm=18:00 | 7 pm=19:00* | 8 pm=20:00 | 9 pm=21:00
-What it will do: Padma asks a price at 4 pm → follow-up WhatsApp at 10 am → call at 10:30 am if there is no reply.
+What it will do: Padma asks a price at 4 pm → a message is ready for you at 10 am → you read it and send it.
 - 4 pm price question
-- 10 am WhatsApp
-- 10:30 am call
+- 10 am message ready
 ## What it says
 WhatsApp message · English “ Namaskaram Ravi garu, this is the AI assistant of Neelambari Silks. You asked about a price. Shall I send you the details? ”
 ## What it finds out

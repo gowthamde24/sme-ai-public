@@ -67,6 +67,7 @@ from app.notify_out.runner import NotifyRunner
 from app.notify_out.wiring import build_notify_runner
 from app.number_rent import build_number_rent_pass
 from app.numbers.stock_poll import StockPoll, build_stock_poll
+from app.numbers.wiring import build_number_finisher
 from app.observability.sentry import capture as sentry_capture
 from app.observability.sentry import init_sentry
 from app.ops.alerts import GoogleCapAlerts
@@ -80,7 +81,7 @@ from app.outbox.adapter import ChannelAdapter, build_adapter
 from app.outbox.service import media_signer
 from app.outbox.voice_hook import VoiceNotes
 from app.outreach.runner import OutreachRunner
-from app.outreach.wiring import build_outreach_runner
+from app.outreach.wiring import build_outreach_runner, build_task_calls_pass
 from app.phone_numbers.wiring import build_phone_numbers
 from app.privacy.housekeeping import Housekeeping
 from app.privacy.repository import PostgrestPrivacyRepository
@@ -96,6 +97,7 @@ from app.suppression.wiring import build_key_ring
 from app.telephony.housekeeping import NumberPurge, OrphanCalls
 from app.tenancy.repository import TokenRejected
 from app.voice.factory import build_note_voice
+from app.voicelink_supply import build_voicelink_supply
 from app.webhooks_out.runner import WebhookRunner
 from app.webhooks_out.wiring import build_webhook_runner
 from app.whatsapp.metered import metered
@@ -136,12 +138,15 @@ class Worker:
         receipt_mail: ReceiptMails | None = None,
         dpdp_jobs: DpdpJobs | None = None,
         outreach: OutreachRunner | None = None,
+        task_calls: Any = None,
         phone_numbers: Any = None,
         usage_alerts: UsageAlerts | None = None,
         call_reconcile: Callable[[str], int] | None = None,
         extra_lines: Callable[[str], int] | None = None,
         number_rent: Callable[[str], int] | None = None,
+        number_finisher: Callable[[str], Any] | None = None,
         number_stock: StockPoll | None = None,
+        voicelink_supply: Callable[[str], int] | None = None,
         kyc_refresh: Callable[[str], int] | None = None,
         google_alerts: GoogleCapAlerts | None = None,
         staff_notices: StaffNotices | None = None,
@@ -199,12 +204,15 @@ class Worker:
         self._dpdp_jobs = dpdp_jobs
         # job DR A3: new leads for the standing rules, the calls that are due (fake dialer only), the hand-off reminders
         self._outreach = outreach
+        self._task_calls = task_calls   # "Call people": the API starts the next calls of the approved lists (app/tasks/worker_calls.py)
         self._phone_numbers = phone_numbers   # gives back the numbers of closed workspaces (app/phone_numbers)
         # job DS part E2: the 80 and 100 percent alerts (e-mail and a FAKE WhatsApp message to the owner) and the close of a period (one overage invoice); only while the platform's billing switch is on
         self._usage_alerts = usage_alerts
         self._kyc_refresh = kyc_refresh   # KYC_PER_CLIENT: businesses VoiceLink has approved since the last tick are marked verified (their number goes live)
+        self._voicelink_supply = voicelink_supply   # VOICELINK_RENEWALS / VOICELINK_CHANNEL_SUPPLY (app/voicelink_supply.py): renewal alerts and channel supply, both off by default
         self._number_stock = number_stock   # NUMBER_RENEWAL: the "Tell me when mobile numbers are available" mail (app/numbers/stock_poll)
         self._number_rent = number_rent   # NUMBER_RENT: the monthly rent of a phone number (app/number_rent)
+        self._number_finisher = number_finisher   # NUMBER_FINISHER: carries a bought number that did not finish its set-up to the end (app/numbers/finisher)
         self._extra_lines = extra_lines   # EXTRA_LINES: the monthly pass of the extra lines (app/extra_lines): renew, grace, pause, end
         self._call_reconcile = call_reconcile   # BILLING_CHARGE_CALLS: charges answered calls that ended without a charge row (app/billing/call_charge.py)
         # admin console (14 Nov 2026): the e-mail to the owner at 80 percent of a Google Maps free monthly cap
@@ -288,12 +296,15 @@ class Worker:
             self._dpdp(token)
             self._meta_leads_pass(token)   # before the outreach step: a lead fetched now is followed up in this tick
             self._outreach_pass(token)
+            self._task_calls_pass(token)
             self._closed_lines_pass(token)
             self._usage_alerts_pass(token)
             self._call_reconcile_pass(token)
             self._extra_lines_pass(token)
             self._number_rent_pass(token)
+            self._number_finisher_pass(token)
             self._number_stock_pass(token)
+            self._voicelink_supply_pass(token)
             self._kyc_refresh_pass(token)
             self._google_alerts_pass(token)
             self._staff_notices_pass(token)
@@ -419,6 +430,14 @@ class Worker:
             raise
         except Exception as exc:
             logger.error("outreach pass crashed: %s", exc.__class__.__name__)
+
+    def _task_calls_pass(self, token: str) -> None:
+        if self._task_calls is None:
+            return
+        try:
+            self._task_calls.run(token)
+        except Exception as exc:
+            logger.error("task calls pass crashed: %s", exc.__class__.__name__)
 
     def _closed_lines_pass(self, token: str) -> None:
         if self._phone_numbers is None:
@@ -633,6 +652,16 @@ class Worker:
         except Exception as exc:
             logger.error("number stock pass crashed: %s", exc.__class__.__name__)
 
+    def _voicelink_supply_pass(self, token: str) -> None:
+        if self._voicelink_supply is None:
+            return
+        try:
+            self._voicelink_supply(token)
+        except TokenRejected:
+            raise
+        except Exception as exc:
+            logger.error("voicelink supply pass crashed: %s", exc.__class__.__name__)
+
     def _number_rent_pass(self, token: str) -> None:
         if self._number_rent is None:
             return
@@ -642,6 +671,16 @@ class Worker:
             raise
         except Exception as exc:
             logger.error("number rent pass crashed: %s", exc.__class__.__name__)
+
+    def _number_finisher_pass(self, token: str) -> None:
+        if self._number_finisher is None:
+            return
+        try:
+            self._number_finisher(token)
+        except TokenRejected:
+            raise
+        except Exception as exc:
+            logger.error("number finisher pass crashed: %s", exc.__class__.__name__)
 
     def _kyc_refresh_pass(self, token: str) -> None:
         if self._kyc_refresh is None:
@@ -794,6 +833,7 @@ def build_worker(settings: Settings) -> Worker:
         billing_clocks=BillingService(PostgrestBillingRepository(config.rest_url, config.anon_key), _billing_provider(settings)),
         dpdp_jobs=build_dpdp_jobs(settings, config.rest_url, config.anon_key, _billing_sender(settings, block_check)),
         outreach=build_outreach_runner(settings, config.rest_url, config.anon_key),
+        task_calls=build_task_calls_pass(settings),
         phone_numbers=build_phone_numbers(settings, config.rest_url, config.anon_key, build_workspace_secrets(settings, config.rest_url, config.anon_key)),
         auto_reply=build_auto_reply(settings, config.rest_url, config.anon_key),
         away_reply=AwayReplyRunner(PostgrestAwayReplyRepository(config.rest_url, config.anon_key)),
@@ -818,7 +858,9 @@ def build_worker(settings: Settings) -> Worker:
         call_reconcile=(lambda tok: CallCharger(RpcClient(config.rest_url, config.anon_key), lambda: tok).reconcile()) if settings.billing_charge_calls else None,
         extra_lines=build_extra_lines_pass(settings, config.rest_url, config.anon_key),
         number_rent=build_number_rent_pass(settings, config.rest_url, config.anon_key),
+        number_finisher=build_number_finisher(settings, config.rest_url, config.anon_key),
         number_stock=build_stock_poll(settings, config.rest_url, config.anon_key, _billing_sender(settings, block_check)),
+        voicelink_supply=build_voicelink_supply(settings, config.rest_url, config.anon_key, _billing_sender(settings, block_check)),
         google_alerts=GoogleCapAlerts(RpcClient(config.rest_url, config.anon_key), _billing_sender(settings, block_check)),
         support_ask_mail=SupportAskMails(PostgrestSupportAskRepository(config.rest_url, config.anon_key), _billing_sender(settings, block_check), settings.public_web_base_url) if settings.support_ask_email else None,
         staff_notices=StaffNotices(RpcClient(config.rest_url, config.anon_key), _billing_sender(settings, block_check)) if settings.staff_notices else None,

@@ -2,12 +2,15 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { InlineScreen } from "@/components/v2/app/staff/PlainScreens";
+import { type SettingsDone, SignupSettingsCard } from "@/components/v2/app/staff/SignupSettings";
 import { Topbar } from "@/components/v2/app/staff/Topbar";
 import { CONFIRM_WORD, LAUNCH_OUTCOMES, type LaunchOutcome, readLaunchState } from "@/lib/staff/launch";
+import { SETTING_KEYS } from "@/lib/staff/launch-settings";
+import { type SettingsOutcome, SETTINGS_OUTCOMES } from "@/lib/staff/launch-settings-words";
 import { loadStaff } from "@/lib/staff/load";
 import { TEXT } from "@/lib/staff/words";
 
-import { launchFormAction } from "../../launch-actions";
+import { launchFormAction, signupSettingsFormAction } from "../../launch-actions";
 
 export const metadata: Metadata = { title: "Launch · Staff console · Stack19", robots: { index: false, follow: false, nocache: true } };
 export const dynamic = "force-dynamic";
@@ -24,10 +27,18 @@ const DONE: Record<LaunchOutcome, { tone: "ok" | "warn" | "bad"; text: string }>
   signed_out: { tone: "bad", text: "You were signed out." },
 };
 
+/** `?settings=<outcome>&changed=<keys>` after the sign-up settings form: only known words are drawn. */
+function settingsDone(q: Record<string, string | string[] | undefined>): SettingsDone | null {
+  if (typeof q.settings !== "string" || !(SETTINGS_OUTCOMES as readonly string[]).includes(q.settings)) return null;
+  const named = typeof q.changed === "string" ? q.changed.split(",") : [];
+  const changed = SETTING_KEYS.filter((k) => named.includes(k));
+  return { outcome: q.settings as SettingsOutcome, changed };
+}
+
 /**
  * Staff console, "Launch" (owner, 14 Dec 2026: he presses ONE button at a time he chooses and the product goes public; C1's docs/contracts/launch.md). Owner and support see the state and the pre-flight list (red is a
  * warning, the button stays pressable); only the owner gets the button: type LAUNCH and a reason, then "Open for sign-ups since <time>", and Close sign-ups the same way with CLOSE. No authenticator code per action
- * (asked at sign-in only). Plain server-action forms: no script on the page.
+ * (asked at sign-in only). Plain server-action forms: no script on the page. Below the button, the "Sign-up settings" card (16 Dec 2026, C1's admin-launch-settings.md) when the API sends them.
  */
 export default async function LaunchPage({ searchParams }: PageProps<"/staff/launch">) {
   const state = await loadStaff();
@@ -119,6 +130,8 @@ export default async function LaunchPage({ searchParams }: PageProps<"/staff/lau
             ) : (
               <p className="sc-note" data-part="owner-only">Only the owner can launch or close sign-ups.</p>
             )}
+
+            {got.data.signup ? <SignupSettingsCard settings={got.data.signup} owner={owner} action={signupSettingsFormAction} keep={keep} done={settingsDone(q)} /> : null}
           </>
         )}
       </div>

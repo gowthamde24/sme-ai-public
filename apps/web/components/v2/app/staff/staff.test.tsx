@@ -161,12 +161,16 @@ describe("the businesses table", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Choose a reason before you continue.");
     expect(openAccessAction).not.toHaveBeenCalled();
   });
-  it("'something else' must say what", () => {
+  it.each(["A support ticket", "The business asked me to look", "A privacy request", "An incident or outage", "A billing question", "Something else (say what)"])("every reason must say what, 3 to 300 characters (C1's migration 998390): %s", (label) => {
     draw();
     fireEvent.click(screen.getByRole("button", { name: "View Lakshmi Textiles" }));
-    fireEvent.click(screen.getByRole("radio", { name: /Something else/ }));
+    fireEvent.click(screen.getByRole("radio", { name: label }));
+    expect(screen.getByRole("textbox", { name: "What for?" })).toBeRequired();
     fireEvent.click(screen.getByRole("button", { name: "Open read-only view" }));
-    expect(screen.getByRole("alert")).toHaveTextContent("Say what for");
+    expect(screen.getByRole("alert")).toHaveTextContent("Say what for, in 3 to 300 characters.");
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "ab" } });
+    fireEvent.click(screen.getByRole("button", { name: "Open read-only view" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Say what for, in 3 to 300 characters.");
     expect(openAccessAction).not.toHaveBeenCalled();
   });
   it("with a reason it asks for the access, then opens the read-only support view", async () => {
@@ -176,14 +180,15 @@ describe("the businesses table", () => {
     draw();
     fireEvent.click(screen.getByRole("button", { name: "View Lakshmi Textiles" }));
     fireEvent.click(screen.getByRole("radio", { name: "A support ticket" }));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Ticket 1042: calls not answered" } });
     fireEvent.click(screen.getByRole("button", { name: "Open read-only view" }));
     await waitFor(() => expect(assign).toHaveBeenCalledWith("/staff/businesses/00000000-0000-4000-8000-000000000003?access=a1"));
-    expect(openAccessAction).toHaveBeenCalledWith("00000000-0000-4000-8000-000000000003", "support_ticket", "");
+    expect(openAccessAction).toHaveBeenCalledWith("00000000-0000-4000-8000-000000000003", "support_ticket", "Ticket 1042: calls not answered");
     vi.unstubAllGlobals();
   });
   it.each([
     ["owner_ok_required", "The business owner must approve support access first."],
-    ["reason_required", "Choose a reason before you continue."],
+    ["reason_required", "Say what for, in 3 to 300 characters."],
     ["no_access", "You do not have access to open this business."],
     ["unavailable", "Could not open the business. Try again."],
   ])("says %s inline, in plain words", async (failure, words) => {
@@ -191,6 +196,7 @@ describe("the businesses table", () => {
     draw();
     fireEvent.click(screen.getByRole("button", { name: "View Meenakshi Silks" }));
     fireEvent.click(screen.getByRole("radio", { name: "A privacy request" }));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Erasure request from the owner" } });
     fireEvent.click(screen.getByRole("button", { name: "Open read-only view" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(words);
     expect(screen.getByRole("dialog")).toBeInTheDocument();
@@ -202,6 +208,7 @@ describe("the businesses table", () => {
     draw();
     fireEvent.click(screen.getByRole("button", { name: "View Meenakshi Silks" }));
     fireEvent.click(screen.getByRole("radio", { name: "An incident or outage" }));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "calls drop at the greeting" } });
     fireEvent.click(screen.getByRole("button", { name: "Open read-only view" }));
     await waitFor(() => expect(assign).toHaveBeenCalledWith("/staff/signed-out"));
     vi.unstubAllGlobals();
@@ -250,7 +257,7 @@ describe("the side menu", () => {
     render(<StaffSidebar me={ME} overview={overview()} keep="" active="overview" />);
     expect(screen.getByText("Staff console")).toBeInTheDocument();
     const nav = within(screen.getByRole("navigation", { name: "Staff areas" }));
-    for (const label of ["Overview", "Businesses", "Support", "Money", "Promo codes", "Contact requests", "Waitlist", "Sign-ups", "Funnel", "Usage & cost", "Customer health", "Support numbers", "Alerts", "Team", "Compliance", "Audit log"]) expect(nav.getByText(label)).toBeInTheDocument();
+    for (const label of ["Overview", "Businesses", "Support", "Money", "Promo codes", "Contact requests", "Waitlist", "Sign-ups", "Funnel", "Usage & cost", "Customer health", "Support stats", "Alerts", "Team", "Compliance", "Audit log"]) expect(nav.getByText(label)).toBeInTheDocument();
     expect(nav.getByText("Support").closest("a, .sc-item")).toHaveTextContent("7");
     // the system-checks count sits on Alerts, not on Customer health (13 Dec 2026)
     expect(nav.getByText("Alerts").closest("a, .sc-item")).toHaveTextContent("1");
@@ -259,7 +266,7 @@ describe("the side menu", () => {
     expect(nav.getByText("Compliance").closest("a, .sc-item")).toHaveTextContent("3"); // a real page since 14 Dec 2026
     expect(nav.getByText("Businesses").closest("a, .sc-item")).toHaveTextContent("128");
     expect(nav.getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "page");
-    expect(nav.getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/staff", "/staff/businesses", "/staff/support", "/staff/invoices", "/staff/promo-codes", "/staff/contacts", "/staff/early-access", "/staff/signups", "/staff/funnel", "/staff/usage", "/staff/ai-watch", "/staff/health", "/staff/support-numbers", "/staff/launch", "/staff/alerts", "/staff/notices", "/staff/team", "/staff/compliance", "/staff/audit"]); // only the areas that exist are links
+    expect(nav.getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/staff", "/staff/businesses", "/staff/support", "/staff/invoices", "/staff/promo-codes", "/staff/contacts", "/staff/early-access", "/staff/signups", "/staff/funnel", "/staff/usage", "/staff/ai-watch", "/staff/health", "/staff/support-numbers", "/staff/launch", "/staff/platform", "/staff/outbound", "/staff/alerts", "/staff/numbers", "/staff/notices", "/staff/team", "/staff/compliance", "/staff/privacy", "/staff/audit"]); // only the areas that exist are links
     expect(screen.getByText("OWNER")).toBeInTheDocument();
     expect(screen.getByText("2FA on")).toBeInTheDocument();
     expect(screen.getByText("Gowtham")).toBeInTheDocument();

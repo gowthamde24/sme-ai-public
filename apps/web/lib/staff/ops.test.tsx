@@ -10,10 +10,13 @@ import { parseAlerts, parseAudit, parseHookFailures, parseNotes, sampleAlertsJso
 const T = "e00d4db1-2c99-46a9-a273-07b9b9ff764c";
 
 describe("the answers of the APIs that had no screen (real shapes)", () => {
-  it("alerts: severity warn | over; an unknown severity is refused by name", () => {
+  it("alerts: severity warn | over; one odd alert never hides the others (an unknown severity reads as warn, an unreadable row is left out)", () => {
     const a = parseAlerts({ items: [{ id: "a0a0a0a0-0000-4000-8000-000000000001", kind: "wallet_low", severity: "warn", title: "Low", detail: null, created_at: "2026-12-13T01:00:00+00:00", acknowledged: false }] });
     expect(a[0]).toMatchObject({ severity: "warn", acknowledged: false, detail: null });
-    expect(() => parseAlerts({ items: [{ ...sampleAlertsJson(new Date(), true).items[0], severity: "fire" }] })).toThrow(/severity/);
+    const [first, second] = sampleAlertsJson(new Date(), true).items;
+    expect(parseAlerts({ items: [{ ...first, severity: "fire" }] })[0]?.severity).toBe("warn");
+    expect(parseAlerts({ items: [{ ...first, title: null }, second] }).map((x) => x.id)).toEqual([second.id]);
+    expect(() => parseAlerts({ items: "nope" })).toThrow();
   });
   it("webhook failures (supabase 992300): events, dead in 7 days, the last error", () => {
     const h = parseHookFailures({ items: [{ tenant_id: T, business_name: "Demo", endpoint_id: "e1", failing_since: "2026-12-11T00:00:00+00:00", events: ["lead.created"], dead_7d: 3, last_error: "timeout", last_status_code: 502 }] });
@@ -73,5 +76,14 @@ describe("a new ticket's business comes from the address, never the form (test/w
     await expect(newTicketAction(T, form)).rejects.toThrow("NEXT_REDIRECT");
     expect(made).toHaveBeenCalledWith("tok", { tenantId: T, subject: "Calls cut after 10 seconds", channel: "phone", priority: "urgent" });
     expect(redirects).toEqual(["/staff/support/f0f0f0f0-0000-4000-8000-000000000001"]);
+  });
+});
+
+describe("the provider-expiry alert in plain words (console walk, 21 Dec 2026)", () => {
+  it("names the thing, not the database's word; any other title is kept", async () => {
+    const { plainAlertTitle } = await import("./ops");
+    expect(plainAlertTitle("A provider did expires in 5 days")).toBe("A phone number expires in 5 days");
+    expect(plainAlertTitle("A provider channel has expired")).toBe("A calling channel has expired");
+    expect(plainAlertTitle("A provider did something else")).toBe("A provider did something else");
   });
 });

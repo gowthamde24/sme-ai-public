@@ -28,10 +28,10 @@ const gone = (r: Pick<Rule, "unreadable">, field: string): boolean => r.unreadab
  * Same reads and the same actions as the old panel: pause and resume (the switch), change (the form again, the API asks the second step), add, the goals this business type offers, the two-step code refusal and every refusal sentence.
  * Only the way it is drawn changed; a value that cannot be typed any more (minutes outside the list) is kept when the rule is changed.
  */
-export function RulesSimple({ words, rules, canAdd, canControl, sourceNames, goalNames, languageNames, actions, securityHref, defaultLanguage, templates = null, retrySteps = null, templatesHref = null, goals = null, hours = null }: RulesPanelProps) {
+export function RulesSimple({ words, rules, canAdd, canControl, sourceNames, goalNames, languageNames, actions, securityHref, defaultLanguage, templates = null, retrySteps = null, templatesHref = null, goals = null, hours = null, start = null }: RulesPanelProps) {
   const t = makeT(words);
   const router = useRouter();
-  const [open, setOpen] = React.useState(false);
+  const [open, setOpen] = React.useState(start !== null);
   const [editing, setEditing] = React.useState<Rule | null>(null);
   const [busy, setBusy] = React.useState<string | null>(null);
   const [note, setNote] = React.useState<string | null>(null);
@@ -74,7 +74,7 @@ export function RulesSimple({ words, rules, canAdd, canControl, sourceNames, goa
                 </div>
                 {canControl && !gone(r, "active") ? <RuleSwitch label={t(on ? "ol.rule.pause" : "ol.rule.resume")} on={on} busy={busy === r.id} onChange={(next) => void toggle(r, next)} /> : null}
               </div>
-              {!on && !gone(r, "active") ? <div><JobChip tone="wait">{r.pausedReason === "cap_calls" ? t("ol.paused.cap_calls") : r.pausedReason === "cap_minutes" ? t("ol.paused.cap_minutes") : t("ol.rule.paused")}</JobChip></div> : null}
+              {!on && !gone(r, "active") ? <div><JobChip tone="wait">{r.pausedReason === "cap_calls" ? t("ol.paused.cap_calls") : r.pausedReason === "cap_minutes" ? t("ol.paused.cap_minutes") : r.pausedReason === "staff" ? t("ol.paused.staff") : t("ol.rule.paused")}</JobChip></div> : null}
               <p className={`${mutedText} !mt-0`}>
                 <span className="block">{gone(r, "goal") ? DASH : t("jobs.rules.goal", { goal: goalNames[r.goal] ?? r.goal })}</span>
                 <span className="block">{gone(r, "language") ? DASH : t("jobs.rules.lang", { language: r.language === "auto" ? t("jobs.rules.lang.auto") : (languageNames[r.language] ?? r.language) })}</span>
@@ -129,6 +129,7 @@ export function RulesSimple({ words, rules, canAdd, canControl, sourceNames, goa
       {canAdd && !editing ? (
         open ? (
           <SimpleRuleForm
+            start={start}
             {...formProps}
             onDone={() => {
               setOpen(false);
@@ -149,20 +150,20 @@ export function RulesSimple({ words, rules, canAdd, canControl, sourceNames, goa
   );
 }
 
-type FormProps = Pick<RulesPanelProps, "goals" | "templatesHref" | "words" | "sourceNames" | "goalNames" | "languageNames" | "defaultLanguage" | "templates" | "retrySteps" | "securityHref" | "hours"> & { edit?: Rule | null; save: RulesPanelProps["actions"]["save"]; onDone: () => void; onCancel: () => void };
+type FormProps = Pick<RulesPanelProps, "goals" | "templatesHref" | "words" | "sourceNames" | "goalNames" | "languageNames" | "defaultLanguage" | "templates" | "retrySteps" | "securityHref" | "hours" | "start"> & { edit?: Rule | null; save: RulesPanelProps["actions"]["save"]; onDone: () => void; onCancel: () => void };
 
 /** The form of one rule (new or changed): the sentence first, three or four choices, what it will do, and "More choices" for the rest. Saving still asks the second step of the Owner: that is the approval. */
-function SimpleRuleForm({ edit = null, goals = null, templates = null, templatesHref = null, retrySteps = null, words, sourceNames, goalNames, languageNames, defaultLanguage, save, securityHref, hours = null, onDone, onCancel }: FormProps) {
+function SimpleRuleForm({ start = null, edit = null, goals = null, templates = null, templatesHref = null, retrySteps = null, words, sourceNames, goalNames, languageNames, defaultLanguage, save, securityHref, hours = null, onDone, onCancel }: FormProps) {
   const t = makeT(words);
   const [id] = React.useState(() => edit?.id ?? crypto.randomUUID());
-  const [source, setSource] = React.useState<SourceTag>((edit?.source as SourceTag | undefined) ?? "meta_lead_ads");
-  const [minutes, setMinutes] = React.useState(edit?.withinMinutes ?? 2);
-  const [goal, setGoal] = React.useState<Goal>(edit?.goal ?? "general");
+  const [source, setSource] = React.useState<SourceTag>((edit?.source as SourceTag | undefined) ?? start?.source ?? "meta_lead_ads");
+  const [minutes, setMinutes] = React.useState(edit?.withinMinutes ?? (start ? (start.withinMinutes ?? 0) : 2));
+  const [goal, setGoal] = React.useState<Goal>(edit?.goal ?? start?.goal ?? "general");
   // only the goals this business type offers (its pack's), and always the one a rule being changed already has
   const goalsFor: readonly Goal[] = goals ? GOALS.filter((g) => goals.includes(g) || g === edit?.goal) : GOALS;
-  const [channel, setChannel] = React.useState<Channel>(edit?.channel === "both" ? "both" : "call");
-  const [language, setLanguage] = React.useState<RuleLang>(edit?.language ?? "auto");
-  const [questions, setQuestions] = React.useState(edit?.questions.join("\n") ?? "");
+  const [channel, setChannel] = React.useState<Channel>((edit?.channel ?? start?.channel) === "both" ? "both" : "call");
+  const [language, setLanguage] = React.useState<RuleLang>(edit?.language ?? start?.language ?? "auto");
+  const [questions, setQuestions] = React.useState((edit?.questions ?? start?.questions)?.join("\n") ?? "");
   const firstTpls = (templates ?? []).filter((x) => x.moment === "first");
   const missedTpls = (templates ?? []).filter((x) => x.moment === "missed");
   const [waFirst, setWaFirst] = React.useState<string | null>(edit?.waFirstTemplate ?? firstTpls.find((x) => x.key === "lead_ack")?.key ?? firstTpls[0]?.key ?? null);

@@ -162,6 +162,11 @@ class Settings(BaseSettings):
     # calls are charged to the wallet at their end and the wallet decides whether a call may
     # start (migration 991700). OFF at deploy; on only after a staging proof (test-mode wallet).
     billing_charge_calls: bool = False
+    # BILLING_NEEDS_SELLER_DETAILS: a payment order is refused (409 seller_details_missing)
+    # while the invoice seller's legal name, address, SAC or GSTIN (unless bills of supply)
+    # is empty (invoices are frozen at issue). OFF by default; on with the payments go-live
+    # (credits-topup.md, 997950).
+    billing_needs_seller_details: bool = False
     # more than one API instance (24 Nov 2026): the live-call count and whisper / hang-up
     # go through the database; leave off while the API has one instance (max-instances 1)
     call_coordination: bool = False
@@ -345,6 +350,16 @@ class Settings(BaseSettings):
     # 1 Dec 2026: the test dialer writes made-up call results, so where API_ENV=production
     # (staging says so too) it also needs this second word, "allowed". Only staging sets it.
     outreach_test_dialer: str = ""
+    # 16 Dec 2026 (owner: outbound calls at launch): OUTREACH_DIALER=voicelink makes the worker ask
+    # the API to place each speed-to-lead call (the API runs the same gate as every call). The
+    # worker needs the API's own https address (OUTREACH_API_URL) and STARTS at most
+    # OUTREACH_CALLS_PER_RUN calls per pass (the worker never waits for a call: the database writes
+    # each result from the call's row). The API answers only with OUTREACH_DIAL_ROUTE=true, and the
+    # opening of a call lives in the API process's memory, so it needs exactly ONE API instance
+    # (production and staging run max_instances=1; do not raise it with this route on).
+    outreach_api_url: str = ""
+    outreach_calls_per_run: int = 5
+    outreach_dial_route: bool = False
     # Job 3 step 3 (10 Nov 2026): who places the calls of an APPROVED Lead Desk task.
     # "" or "fake" = a fake that dials nobody; "plivo" = real calls through Plivo to sandbox
     # numbers only (needs TELEPHONY_OUTBOUND and the Plivo Auth ID and Token, else the fake
@@ -414,6 +429,15 @@ class Settings(BaseSettings):
                     "live payments, or use a rzp_test_ key"
                 )
         return self
+
+    @field_validator("voicelink_renewals", mode="before")
+    @classmethod
+    def _renewals_mode_is_closed(cls, value: Any) -> Any:
+        """off | alert | renew: anything else stops the start (a typo must not turn a payment on)."""  # noqa: E501
+        text = str(value or "off").strip().lower()
+        if text not in ("off", "alert", "renew"):
+            raise ValueError("VOICELINK_RENEWALS must be off, alert or renew")
+        return text
 
     @field_validator("voicelink_ws_token", mode="before")
     @classmethod
@@ -546,7 +570,10 @@ class Settings(BaseSettings):
     # Manager: sme-google-places-api-key, the owner's step); elsewhere it falls back to the
     # fixture. The cost per search is an ESTIMATE in paise.
     # The key is the one setting below (google_places_api_key), shared with the web-search lane.
-    lead_finder: str = "fixture"
+    # DEFAULT OFF (16 Dec 2026): a missing setting must never show invented businesses to
+    # customers; staging, demos and tests ask for `fixture` or `places` explicitly. In
+    # production `fixture` is refused (app/main.py).
+    lead_finder: str = "off"
     lead_finder_places_cost_paise: int = 300
     # Google Places route 1 (owner, 12 Nov 2026) without a key or a cost: invented businesses
     # in Google shape, only where the real-data gate is open. ON in staging, OFF in production.
@@ -677,6 +704,9 @@ class Settings(BaseSettings):
     # the global kill switch in front of every real (non-sandbox) outbound call; off until the
     # telecom provider has answered (lawyer's opinion, 25 Nov 2026)
     outbound_real: bool = False
+    # VISIT_CALLS (RC-VISIT1, 21 Dec 2026): people a shop uploads as "visited or spoke to us and
+    # agreed to a call" may be called from that upload's own list, 7 days. Off: the routes are 404.
+    visit_calls: bool = False
     # The named lists of "What you sell" (28 Nov 2026): off until the planner turns it on.
     what_you_sell_lists: bool = False
     # Recurring reminders (9 Dec 2026): a reminder that repeats (rent or a fee on a day, a
@@ -694,6 +724,7 @@ class Settings(BaseSettings):
     # The number picker (28 Nov 2026): a business picks its own VoiceLink number; we buy it with OUR
     # money. Off until the planner turns it on (and the database switch is on too).
     phone_picker: bool = False
+    number_finisher: bool = False  # NUMBER_FINISHER: the worker finishes bought numbers
     # Extra lines (26 Nov 2026; migration 20261231992500): a workspace's "calls at once" is
     # its own count (2 for each number + the extra lines it bought from its credits), not
     # the deployment's. OFF until the planner turns it on (the database switch is off too).
@@ -705,11 +736,25 @@ class Settings(BaseSettings):
     # NUMBER_RENEWAL (16 Dec 2026): the worker tells an Owner once when mobile numbers are for
     # sale again (the "Tell me" tick, app/numbers/stock_poll.py). Off by default.
     number_renewal: bool = False
+    # STAFF_STOCK_TELL_SEND (19 Dec 2026, staff console P1 PR-12): the console's "Tell waiting
+    # businesses now" sends the stock e-mail ONLY when this is true. Off (default) = a dry run:
+    # the console sees who WOULD be told (counts, masked addresses); nothing is sent or changed.
+    # Not declared anywhere; real sends need the owner's typed line.
+    staff_stock_tell_send: bool = False
     # Buying the channel at VoiceLink for an extra line. OFF = the fake provider (nothing is
     # bought, nothing is called); ON needs the VoiceLink login, never without the planner.
     voicelink_channel_buy: bool = False
     voicelink_channel_buy_max_inr: float = 200.0           # the most one channel purchase may cost in all (a hard cap, rupees)  # noqa: E501
     voicelink_channel_wallet_floor_inr: float = 500.0      # never buy with less than this left in our VoiceLink wallet afterwards  # noqa: E501
+    # The worker's automatic VoiceLink supply (18 Dec 2026, app/voicelink_supply.py): ALL OFF by default.  # noqa: E501
+    #   VOICELINK_RENEWALS=off|alert|renew  alert = read the auto_renew flags and the wallet and tell the team; renew = also pay the renewal of what expires within 3 days and is not set to renew (guarded)  # noqa: E501
+    #   VOICELINK_CHANNEL_SUPPLY            buy channels (needs VOICELINK_CHANNEL_BUY too) when the free pool is low or a business waited more than 15 minutes for one  # noqa: E501
+    voicelink_renewals: str = "off"
+    voicelink_renew_max_inr: float = 1000.0                # the most one renewal payment may cost in all (rupees)  # noqa: E501
+    voicelink_renew_wallet_floor_inr: float = 500.0        # the renewal must leave at least this in our VoiceLink wallet  # noqa: E501
+    voicelink_channel_supply: bool = False
+    voicelink_channel_min_free: int = 2                    # buy when fewer free channels than this are left  # noqa: E501
+    voicelink_channel_monthly_max: int = 3                 # at most this many channels bought by the job in one calendar month  # noqa: E501
     # business KYC per VoiceLink client (Model B, 24 Nov 2026; docs/contracts/business-kyc.md):
     # off in production. ON: a number is bought under the workspace's OWN client once its KYC
     # is complete (else `kyc_required`); KYC_RETURN_URL is the page DigiLocker returns to.

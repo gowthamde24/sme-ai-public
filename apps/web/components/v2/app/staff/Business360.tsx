@@ -42,7 +42,7 @@ export function HealthStrip({ p }: { p: Profile360 }) {
 
 export function CallLine({ c, href }: { c: CallRow; href: string }) {
   return (
-    <li data-id={c.id}>
+    <li data-id={c.id} className="sc-openrow">
       <div>
         <b>
           <Link href={href} prefetch={false}>{c.direction === "outbound" ? B360.outbound : B360.inbound} · {duration(c.durationS)}</Link>

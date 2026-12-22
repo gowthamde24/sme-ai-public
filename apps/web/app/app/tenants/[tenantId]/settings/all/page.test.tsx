@@ -1,5 +1,5 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiRequestError } from "@/lib/api/client";
 import { parseMembers } from "@/lib/api/orders";
@@ -34,6 +34,8 @@ vi.mock("@/lib/api/plan", () => ({ getPlan: (...a: unknown[]) => getPlan(...a) }
 vi.mock("@/lib/api/outbox", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/api/outbox")>()), getOutboxSettings: (...a: unknown[]) => getOutboxSettings(...a) }));
 vi.mock("@/lib/api/scheduler", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/api/scheduler")>()), getSchedulerSettings: (...a: unknown[]) => getSchedulerSettings(...a), getSchedulerStatus: (...a: unknown[]) => getSchedulerStatus(...a) }));
 vi.mock("@/lib/api/ai-usage", () => ({ getAiUsage: (...a: unknown[]) => getAiUsage(...a) }));
+const readBalance = vi.fn();
+vi.mock("@/lib/balance/source", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/balance/source")>()), readBalance: (...a: unknown[]) => readBalance(...a) }));
 vi.mock("@/lib/api/data", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/api/data")>()), getCalendarFeed: (...a: unknown[]) => getCalendarFeed(...a), getExportFormats: (...a: unknown[]) => getExportFormats(...a), listImportJobs: (...a: unknown[]) => listImportJobs(...a) }));
 
 vi.mock("@/lib/api/privacy", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/api/privacy")>()), listMyExports: (...a: unknown[]) => listMyExports(...a), listMyDeletions: (...a: unknown[]) => listMyDeletions(...a), listWorkspaceDeletions: (...a: unknown[]) => listWorkspaceDeletions(...a) }));
@@ -55,6 +57,42 @@ const getWorkspaceProfile = vi.fn<(...a: unknown[]) => Promise<unknown>>();
 vi.mock("@/lib/api/workspace", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/api/workspace")>()), getWorkspaceProfile: (...a: unknown[]) => getWorkspaceProfile(...a) }));
 
 import SettingsPage from "./page";
+
+// The page's parts are next/dynamic chunks: a first draw shows their placeholder and starts loading the chunk in the BACKGROUND, so its cold compile landed inside whichever test ran next
+// (one random test took 5 s on busy CI runners and tripped the 3 s slow-test gate, 18 Dec 2026). Load every chunk the page can draw once, before the tests: a hook's time is not a test's time.
+beforeAll(async () => {
+  await Promise.all([
+    import("@/components/v2/app/agent-settings/AgentSettingsForms"),
+    import("@/components/v2/app/agent-settings/AutomationSimple"),
+    import("@/components/v2/app/assistant/AboutBusiness"),
+    import("@/components/v2/app/assistant/AssistantSettings"),
+    import("@/components/v2/app/assistant/AutoReply"),
+    import("@/components/v2/app/assistant/CallSettingsAdvanced"),
+    import("@/components/v2/app/assistant/OwnVoice"),
+    import("@/components/v2/app/assistant/Pronunciation"),
+    import("@/components/v2/app/assistant/VoicePicker"),
+    import("@/components/v2/app/data/CalendarFeed"),
+    import("@/components/v2/app/data/DataExport"),
+    import("@/components/v2/app/data/DataImport"),
+    import("@/components/v2/app/gstin/GstinForm"),
+    import("@/components/v2/app/limits/LimitsControls"),
+    import("@/components/v2/app/plan/PlanMoves"),
+    import("@/components/v2/app/privacy/DeleteData"),
+    import("@/components/v2/app/privacy/ExportMyData"),
+    import("@/components/v2/app/privacy/GrievanceForm"),
+    import("@/components/v2/app/privacy/MarketingSwitch"),
+    import("@/components/v2/app/prospects/FinderSettingsForm"),
+    import("@/components/v2/app/settings/AssistantActivity"),
+    import("@/components/v2/app/settings/BusinessTypeCard"),
+    import("@/components/v2/app/settings/MyProfile"),
+    import("@/components/v2/app/settings/NotificationsSettings"),
+    import("@/components/v2/app/settings/SettingsSections"),
+    import("@/components/v2/app/settings/simple/BusinessSimple"),
+    import("@/components/v2/app/settings/simple/LanguageSimple"),
+    import("@/components/v2/app/settings/simple/NotificationsSimple"),
+    import("@/components/v2/app/settings/simple/TeamSimple"),
+  ]);
+}, 60_000);
 
 const props = (query: Record<string, string> = {}) => ({ params: Promise.resolve({ tenantId: TENANT }), searchParams: Promise.resolve(query) }) as unknown as Parameters<typeof SettingsPage>[0];
 const tenant = (role: string) => ({ id: TENANT, name: "Acme Silks", slug: "acme-silks", role });
@@ -78,6 +116,7 @@ beforeEach(() => {
   listMyDeletions.mockResolvedValue([]);
   listWorkspaceDeletions.mockResolvedValue([]);
   readConsentList.mockResolvedValue({ checked: 0, truncated: false, stopped: [], counts: { whatsapp: { unknown: 0, granted: 0, withdrawn: 0 }, phone: { unknown: 0, granted: 0, withdrawn: 0 }, email: { unknown: 0, granted: 0, withdrawn: 0 } } });
+  readBalance.mockResolvedValue(null);
   getAiUsage.mockResolvedValue({ today_percent: 7, month_percent: 3, resets_at_today: "2026-10-10T18:30:00Z", resets_at_month: "2026-10-31T18:30:00Z", state: "ok" });
 });
 
@@ -88,7 +127,7 @@ describe("Settings, one part at a time", () => {
     expect(tabs().getByRole("link", { name: "Business and plan" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByText("Acme Silks")).toBeInTheDocument();
     expect(screen.getByText("acme-silks")).toBeInTheDocument();
-    expect(screen.getByText("Getting started plan")).toBeInTheDocument();
+    expect(document.querySelector('[data-part="business-plan"]')).toHaveTextContent(/^Pay per use$/);
     expect(getPlan).toHaveBeenCalledWith("tok", TENANT);
     expect(getAiUsage).toHaveBeenCalledWith("tok", TENANT);
     expect(screen.getByRole("meter", { name: "AI usage today" })).toHaveAttribute("aria-valuenow", "7");
@@ -101,7 +140,7 @@ describe("Settings, one part at a time", () => {
     try {
       render(await SettingsPage(props({})));
       expect(document.querySelector('[data-part="business-plan"]')).toHaveTextContent("Pay per use");
-      expect(screen.queryByText("Getting started plan")).toBeNull();
+      expect(document.querySelector('[data-part="business-plan"]')).not.toHaveTextContent(/plan/i);
     } finally {
       vi.unstubAllEnvs();
     }
@@ -119,7 +158,18 @@ describe("Settings, one part at a time", () => {
     render(await SettingsPage(props()));
     expect(screen.queryByText("AI usage today")).toBeNull();
     expect(getAiUsage).not.toHaveBeenCalled();
-    expect(screen.getByText("Getting started plan")).toBeInTheDocument();
+    expect(document.querySelector('[data-part="business-plan"]')).toHaveTextContent(/^Pay per use$/);
+  });
+  it("says 'Free start' while the only money is the free start and 'Pay per use' once credits were added, never the word plan (owner, 16 Dec 2026: no plans are sold)", async () => {
+    const wallet = (paise: number, free: number) => ({ paise, text: "", low: false, minutesEstimate: null, planName: "Pay per use", topupAvailable: true, freeStartLeftPaise: free });
+    readBalance.mockResolvedValue(wallet(3000, 3000));
+    render(await SettingsPage(props()));
+    expect(document.querySelector('[data-part="business-plan"]')).toHaveTextContent(/^Free start$/);
+    expect(readBalance).toHaveBeenCalledWith("tok", TENANT);
+    cleanup();
+    readBalance.mockResolvedValue(wallet(13000, 3000));
+    render(await SettingsPage(props()));
+    expect(document.querySelector('[data-part="business-plan"]')).toHaveTextContent(/^Pay per use$/);
   });
   it("an unknown section word is the business part", async () => {
     render(await SettingsPage(props({ section: "<script>" })));

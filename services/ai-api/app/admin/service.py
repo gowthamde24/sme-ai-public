@@ -9,7 +9,8 @@ import io
 import json
 import uuid
 import zipfile
-from datetime import UTC, date, datetime
+from dataclasses import dataclass
+from datetime import UTC, date, datetime, time, timedelta, timezone
 from typing import Any, Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator
@@ -99,7 +100,8 @@ class AdminRepository(Protocol):
     def businesses(self, token: str, q: str | None, limit: int, after: tuple[str, uuid.UUID] | None, sort: str = "name") -> dict[str, Any]: ...
     def open_access(self, token: str, tenant_id: uuid.UUID, scope: str, reason_code: str, reason_text: str | None) -> dict[str, Any]: ...
     def business(self, token: str, tenant_id: uuid.UUID, access_id: uuid.UUID) -> dict[str, Any]: ...
-    def audit(self, token: str, tenant_id: uuid.UUID | None, staff_id: uuid.UUID | None, limit: int, before: tuple[datetime, uuid.UUID] | None) -> dict[str, Any]: ...
+    def audit(self, token: str, tenant_id: uuid.UUID | None, staff_id: uuid.UUID | None, limit: int, before: tuple[datetime, uuid.UUID] | None, filters: AuditFilter | None = None) -> dict[str, Any]: ...
+    def audit_export(self, token: str, tenant_id: uuid.UUID | None, staff_id: uuid.UUID | None, filters: AuditFilter) -> dict[str, Any]: ...
     def overview(self, token: str) -> dict[str, Any]: ...
     def search(self, token: str, q: str) -> dict[str, Any]: ...
     def tickets(self, token: str, status: str, limit: int) -> dict[str, Any]: ...
@@ -267,9 +269,15 @@ class PostgrestAdminRepository:
     def business(self, token: str, tenant_id: uuid.UUID, access_id: uuid.UUID) -> dict[str, Any]:
         return self._rpc.object(token, "admin_business_get", {"p_tenant_id": str(tenant_id), "p_access_id": str(access_id)})
 
-    def audit(self, token: str, tenant_id: uuid.UUID | None, staff_id: uuid.UUID | None, limit: int, before: tuple[datetime, uuid.UUID] | None) -> dict[str, Any]:
-        return self._rpc.object(token, "admin_audit_list", {"p_tenant_id": str(tenant_id) if tenant_id else None, "p_staff_id": str(staff_id) if staff_id else None, "p_limit": limit,
-                                                           "p_before_at": before[0].isoformat() if before else None, "p_before_id": str(before[1]) if before else None})
+    def audit(self, token: str, tenant_id: uuid.UUID | None, staff_id: uuid.UUID | None, limit: int, before: tuple[datetime, uuid.UUID] | None, filters: AuditFilter | None = None) -> dict[str, Any]:
+        args: dict[str, Any] = {"p_tenant_id": str(tenant_id) if tenant_id else None, "p_staff_id": str(staff_id) if staff_id else None, "p_limit": limit,
+                                "p_before_at": before[0].isoformat() if before else None, "p_before_id": str(before[1]) if before else None}
+        if filters is not None and not filters.empty:   # (19 Dec 2026) the four filters are sent only when one is used: the call stays the old five-parameter call otherwise
+            args.update(filters.args())
+        return self._rpc.object(token, "admin_audit_list", args)
+
+    def audit_export(self, token: str, tenant_id: uuid.UUID | None, staff_id: uuid.UUID | None, filters: AuditFilter) -> dict[str, Any]:
+        return self._rpc.object(token, "admin_audit_export", {"p_tenant_id": str(tenant_id) if tenant_id else None, "p_staff_id": str(staff_id) if staff_id else None, **filters.args()})
 
     def support_get(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
         return self._rpc.object(token, "support_access_get", {"p_tenant_id": str(tenant_id)})
@@ -279,6 +287,41 @@ class PostgrestAdminRepository:
 
     def support_approve(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
         return self._rpc.object(token, "support_access_approve", {"p_tenant_id": str(tenant_id)})
+
+
+IST = timezone(timedelta(hours=5, minutes=30))
+AUDIT_CSV_COLUMNS = ["at", "staff_name", "staff_id", "action", "tenant_id", "scope", "reason_code", "reason_text", "target_kind", "target_id", "customer_visible"]
+
+
+@dataclass(frozen=True)
+class AuditFilter:
+    """The staff log's filters (19 Dec 2026): any of these action words, India days from and to (both inclusive), one target kind. The database checks the words again."""
+    actions: tuple[str, ...] = ()
+    start: date | None = None
+    end: date | None = None
+    target_kind: str | None = None
+
+    @property
+    def empty(self) -> bool:
+        return not self.actions and self.start is None and self.end is None and self.target_kind is None
+
+    def args(self) -> dict[str, Any]:
+        return {"p_actions": list(self.actions) or None,
+                "p_from": datetime.combine(self.start, time(0), IST).isoformat() if self.start else None,
+                "p_to": datetime.combine(self.end + timedelta(days=1), time(0), IST).isoformat() if self.end else None,   # the end day is included: the database's p_to is exclusive
+                "p_target_kind": self.target_kind}
+
+
+def _audit_csv(items: list[dict[str, Any]]) -> str:
+    def cell(v: Any) -> str:
+        t = "" if v is None else str(v)
+        if t[:1] in ("=", "+", "-", "@"):   # a leading = + - @ would be a formula in a spreadsheet
+            t = "'" + t
+        return '"' + t.replace('"', '""') + '"'
+
+    lines = [",".join(AUDIT_CSV_COLUMNS)]
+    lines += [",".join(cell(x.get(c)) for c in AUDIT_CSV_COLUMNS) for x in items]
+    return "\n".join(lines) + "\n"
 
 
 class _Out(BaseModel):
@@ -585,7 +628,7 @@ class UsageSummaryOut(_Out):
 
 class AlertOut(_Out):
     id: uuid.UUID
-    kind: Literal["google_cap", "credential_expiry", "plivo_balance", "worker_stale", "quiet_line", "wallet_low", "webhook_failing", "kyc_pending", "abandoned_calls", "complaints_paused", "no_free_channels", "webhooks_failing", "refund_without_credit_note", "paid_nothing_granted", "provider_expiring"]
+    kind: Literal["google_cap", "credential_expiry", "plivo_balance", "worker_stale", "quiet_line", "wallet_low", "webhook_failing", "kyc_pending", "abandoned_calls", "complaints_paused", "no_free_channels", "number_setup_stuck", "channel_wait_long", "voicelink_supply", "webhooks_failing", "refund_without_credit_note", "paid_nothing_granted", "provider_expiring"]
     severity: Literal["warn", "over"]
     title: str
     detail: str | None
@@ -777,7 +820,7 @@ class HealthOut(_Out):
 
 
 class ProviderCostOut(_Out):
-    provider: Literal["cartesia", "sarvam", "plivo", "anthropic", "meta", "google"]
+    provider: Literal["cartesia", "sarvam", "plivo", "voicelink", "anthropic", "meta", "google"]
     role: Literal["voice", "speech_to_text", "calls_and_numbers", "ai_model", "whatsapp", "lead_search"]
     cost_paise: int
     cost_text: str
@@ -833,8 +876,8 @@ class SearchOut(_Out):
 class AccessIn(_Out):
     tenant_id: uuid.UUID
     scope: Literal["profile", "billing"] = "profile"
-    reason_code: ReasonCode
-    reason_text: str | None = Field(default=None, min_length=3, max_length=300)
+    reason_code: ReasonCode = Field(description="support_ticket: the shop wrote to support; customer_asked: the shop asked in the app or by phone; privacy_request: a data request; incident: a technical problem on our side; billing_dispute: ONLY a real disagreement about a charge (the shop sees 'a billing question'); other: anything else, explained in the text")
+    reason_text: str = Field(min_length=3, max_length=300, description="Always required: the shop sees it next to 'Stack19 support viewed your account'")
 
 
 class AccessOut(_Out):
@@ -1013,7 +1056,7 @@ class AdminService:
                                  whatsapp=WhatsappOut.model_validate(d["whatsapp"]), numbers_30d=Numbers30dOut.model_validate(d["numbers_30d"]),
                                  recent_calls=[RecentCallOut.model_validate(x) for x in d["recent_calls"]], recent_chats=[RecentChatOut.model_validate(x) for x in d["recent_chats"]])
 
-    def audit(self, token: str, tenant_id: uuid.UUID | None, staff_id: uuid.UUID | None, limit: int, cursor: str | None) -> AuditOut:
+    def audit(self, token: str, tenant_id: uuid.UUID | None, staff_id: uuid.UUID | None, limit: int, cursor: str | None, filters: AuditFilter | None = None) -> AuditOut:
         before: tuple[datetime, uuid.UUID] | None = None
         if cursor:
             d = _dec(cursor)
@@ -1021,9 +1064,14 @@ class AdminService:
                 before = (datetime.fromisoformat(str(d["t"])), uuid.UUID(str(d["i"])))
             except (KeyError, ValueError):
                 raise BadCursorError(cursor) from None
-        got = self._repo.audit(token, tenant_id, staff_id, limit, before)
+        got = self._repo.audit(token, tenant_id, staff_id, limit, before, filters)
         nxt = got.get("next")
         return AuditOut(items=[AuditItemOut.model_validate(x) for x in got["items"]], next_cursor=_enc({"t": nxt["before_at"], "i": nxt["before_id"]}) if nxt else None)
+
+    def audit_csv(self, token: str, tenant_id: uuid.UUID | None, staff_id: uuid.UUID | None, filters: AuditFilter) -> tuple[str, bool]:
+        """The filtered staff log as CSV (owner): the fields of the list and nothing more, newest first, at most 5,000 rows (the second value says there were more). Formula characters are defused."""
+        got = self._repo.audit_export(token, tenant_id, staff_id, filters)
+        return _audit_csv(got["items"]), bool(got.get("truncated"))
 
     def support_get(self, token: str, tenant_id: uuid.UUID) -> SupportAccessOut:
         return SupportAccessOut.model_validate(self._repo.support_get(token, tenant_id))

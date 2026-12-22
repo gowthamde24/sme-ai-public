@@ -51,6 +51,9 @@ _SPEND = (
     ("POST", r"/outreach/rules/[^/]+/resume"),
     ("POST", r"/voice-notes/preview"),
     ("POST", r"/ai-assistant/test-call"),
+    ("POST", r"/jobs"),   # "New team member" (21 Dec 2026): starting a job, like turning a standing rule on
+    ("POST", r"/jobs/plan"),   # a sentence is read by the model
+    ("POST", r"/jobs/plan/[^/]+/(start|test-call|test-message)"),   # Start, and a test that rings the Owner's own phone
     ("POST", r"/knowledge/sources/[^/]+/draft-facts"),   # job DR / A1: a model call
     ("POST", r"/lead-imports/read"),   # job DR / A2: column matching may ask the model
     ("POST", r"/institution/marks-messages/send"),

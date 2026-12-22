@@ -1,3 +1,5 @@
+import { BRAND_NAME } from "@/design/brand";
+
 /**
  * The owner's "Place a test call" screen, as pure parts (C1's PR #434: `POST /v1/tenants/{t}/calls/place`, Owner only). The form says what the API will refuse BEFORE it asks, in the person's own words; the API checks the same
  * things again (a goal that is 10 to 400 characters after trimming, with no phone number (six digits in a row, spaces and hyphens ignored), no "@", no link and no control character such as a line break). The gate's refusal
@@ -35,11 +37,17 @@ export const REFUSED_REASONS = [
   "telephony_off", "live_not_confirmed", "bad_number", "not_on_sandbox_list", "not_approved", "workspace_paused", "billing_blocked", "purpose_not_allowed", "school_rule",
   "no_such_line", "kyc_pending", "outside_window", "outside_hours", "holiday", "weekly_limit", "daily_cap", "minutes_cap", "no_consent", "suppressed", "erased_or_archived", "dnd", "dnd_unknown", "no_ai_disclosure", "already_calling", "too_many_calls",
   "enquiry_too_old", "outbound_not_real", "no_own_number", "usage_not_accepted", "no_proof_of_request", "complaints_pause",
+  // C1's #1534 (16 Dec 2026): the staff console's instant pause of ALL real outbound calls
+  "outbound_paused_by_staff",
 ] as const;
 /** Money, consent and privacy sentences wait for a person's review: English in every language until then (`humanOnly` in the store). */
 export const REVIEW_REASONS = ["billing_blocked", "minutes_cap", "no_consent", "suppressed", "erased_or_archived", "dnd", "dnd_unknown", "enquiry_too_old", "no_proof_of_request", "complaints_pause"] as const;
 export function refusedKey(reason: string | null | undefined): string {
   return reason && (REFUSED_REASONS as readonly string[]).includes(reason) ? `tc.no.${reason}` : "tc.no.other";
+}
+/** The refusal's sentence from the page's words, with the product name filled in (`tc.no.outbound_paused_by_staff` names it as {brand}). */
+export function refusedText(w: Readonly<Record<string, string>>, reason: string | null | undefined): string {
+  return (w[refusedKey(reason)] ?? w["tc.no.other"] ?? "").replaceAll("{brand}", BRAND_NAME);
 }
 
 /** The tone of a test call (owner, 11 Nov): Respectful, Friendly (the usual), Casual (a friend's way of talking: only on the Owner's own test call, never to a customer). */

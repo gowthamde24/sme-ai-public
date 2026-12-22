@@ -171,7 +171,7 @@ def test_a_goodbye_in_the_models_own_words_ends_the_call_and_no_check_in_or_seco
     lines = asyncio.run(go())
     assert lines[0] in ("goodbye", "stopped"), lines
     assert not any("ఉన్నారా" in t for t in lines[1:]), "no 'are you there?' after the goodbye"
-    assert sum(1 for t in lines[1:] if "bye" in t.lower()) == 1, "one goodbye"
+    assert sum(t.lower().count("thank you") for t in lines[1:]) == 1 and not any("bye" in t.lower() for t in lines[1:]), "one goodbye, our own line (21 Dec 2026: a thank-you, no bye)"
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------- 8 particles

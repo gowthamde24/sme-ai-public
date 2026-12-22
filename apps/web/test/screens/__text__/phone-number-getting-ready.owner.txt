@@ -1,11 +1,13 @@
 # Phone numbers
 The number your customers call. Your assistant answers it.
+[button type=button: Refresh]
+{role=status}
 Your number
 +91 98765 43210
 Type
 Mobile
 Calls
-Getting ready. About a minute.
+Getting ready. We tell you when it works.
 summary:
 ## Before you start calling
 Read the six rules Hide the six rules

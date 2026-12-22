@@ -28,6 +28,7 @@ from app.telephony.plivo_outbound import (
     PlivoDialer,
     PlivoOutbound,
     finish_after_hangup,
+    opening_for,
 )
 from app.telephony.plivo_routes import BOOK, Admission, PlivoConfig, handle
 from app.telephony.simulator import QueueWire, SimulatedPlivo
@@ -67,9 +68,9 @@ class FakeRepo:
         self.tokens.append(token)
         return self.line or None
 
-    def begin(self, token: str, tenant_id: uuid.UUID, purpose: str, language: str, refuse_reason: str | None = None, ai_disclosed: bool = True) -> uuid.UUID:
+    def begin(self, token: str, tenant_id: uuid.UUID, purpose: str, language: str, refuse_reason: str | None = None, ai_disclosed: bool = True, **link: Any) -> uuid.UUID:
         row = uuid.uuid4()
-        self.rows[row] = {"ai_disclosed": ai_disclosed, "state": "refused" if refuse_reason else "queued", "refuse_reason": refuse_reason, "purpose": purpose, "language": language, "end_reason": None, "provider_call_sid": None, "direction": "outbound", "provider": "plivo"}
+        self.rows[row] = {"link": link, "ai_disclosed": ai_disclosed, "state": "refused" if refuse_reason else "queued", "refuse_reason": refuse_reason, "purpose": purpose, "language": language, "end_reason": None, "provider_call_sid": None, "direction": "outbound", "provider": "plivo"}
         return row
 
     def ringing(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, provider_call_id: str) -> None:
@@ -100,7 +101,7 @@ class FakeRepo:
         if self.facts_error:
             raise RuntimeError("data layer down")
         return {"contact_found": True, "can_contact": True, "suppressed": False, "erased_or_archived": False, "proof": self.proof_answer is not None, "proof_source": "website_form", "prospect": False, "own_number_verified": True, "usage_ack": True,
-                "weekly_calls": 0, "weekly_limit": 1, "calls_today": 0, "minutes_today": 0, "hours": None, "holidays": [], "active_to_number": 0, **self.facts_override}
+                "weekly_calls": 0, "weekly_limit": 1, "calls_today": 0, "platform_paused": False, "daily_cap": None, "minutes_today": 0, "hours": None, "holidays": [], "active_to_number": 0, **self.facts_override}
 
     def approved(self, token: str, tenant_id: uuid.UUID, kind: str, ref: uuid.UUID | None, number: str | None) -> bool:
         self.approvals_asked.append((kind, ref))
@@ -555,6 +556,30 @@ def test_the_sandbox_list_is_the_owners_own_phones_and_needs_no_facts_while_any_
     assert len(api.placed) == 1 and (LEAD, OWNER) not in repo.facts_asked, "a call to oneself: no facts needed"
 
 
+@pytest.mark.parametrize("language", ["en", "te", "hi", "kn", "ta", "ml", "mr"])
+def test_a_call_back_always_says_why_it_is_made_and_that_it_is_an_ai(language: str) -> None:
+    """21 Dec 2026: a real call-back opened with "Hello, this is Stack19. Is this a good time to talk?": no reason for the call. The website line is said when the source is known; without one it is "your enquiry"."""
+    from app.opening import render
+
+    known, unknown = opening_for("task", language, source_tag="website_form"), opening_for("task", language, source_tag="enquiry")
+    assert unknown == render.default_line(language, True), "a source with no phrase says `your enquiry`"
+    assert opening_for("task", language, source_tag="google_ads") == unknown
+    assert known == render.default_line(language, True, source_tag="website_form")
+    assert render.says_ai(known) and render.says_ai(unknown)
+    assert not render.says_ai(opening_for("task", language, say_ai=False, source_tag="enquiry") or ""), "only the Owner's written undertaking takes the mention out"
+
+
+def test_the_reason_for_a_call_back_is_kept_with_and_without_a_known_source() -> None:
+    out, _, _ = _live()
+    placed = out.place("tok", TENANT, PERSON, lead_id=LEAD, approval_kind="standing_rule", purpose="sales_followup", kind="task", job="speed_to_lead")
+    assert placed.source_tag == "website_form"
+    out, repo, _ = placer(mode="sandbox", numbers=frozenset({OWNER}))
+    placed = out.place("tok", TENANT, OWNER, lead_id=LEAD, approval_kind="standing_rule", purpose="sales_followup", kind="task", job="speed_to_lead")
+    assert placed.source_tag == "enquiry" and repo.facts_asked == [], "a sandbox call to an own phone reads no facts, and still says why"
+    placed = out.place("tok", TENANT, OWNER, lead_id=LEAD, approval_kind="standing_rule", purpose="sales_followup", kind="task", job="store_visits")
+    assert placed.source_tag is None, "another job is not about an enquiry"
+
+
 def test_a_person_who_asked_to_be_called_is_not_refused_for_an_unknown_do_not_disturb_status() -> None:
     out, _, api = _live()
     out.place("tok", TENANT, PERSON, lead_id=LEAD, approval_kind="standing_rule", purpose="sales_followup", kind="task")
@@ -589,3 +614,15 @@ def test_a_call_whose_opening_does_not_say_it_is_still_recorded_as_not_disclosed
     assert _disclosed(say_ai=False, introduce=None) is False
     assert _disclosed(say_ai=False, introduce=("owner", "Gowtham"), owner_test=False) is False   # a customer call keeps the business name: the introduction is read for the Owner's own test call only
     assert _disclosed(say_ai=True, introduce=None) is True
+
+
+def test_a_live_call_back_is_refused_while_staff_have_paused_outbound_or_when_the_pause_cannot_be_read_and_at_the_daily_cap() -> None:
+    """Migration 998310: the facts carry the platform pause and the platform's daily cap; an answer that is not an explicit false counts as paused (fail closed)."""
+    for override, expected in (({"platform_paused": True}, "outbound_paused_by_staff"), ({"platform_paused": None}, "outbound_paused_by_staff"), ({"daily_cap": 3, "calls_today": 3}, "daily_cap")):
+        out, repo, api = _live(**override)
+        with pytest.raises(OutboundRefused) as refused:
+            out.place("tok", TENANT, PERSON, lead_id=LEAD, approval_kind="standing_rule", purpose="sales_followup", kind="task")
+        assert refused.value.reason == expected and api.placed == [], override
+    out, repo, api = _live(daily_cap=3, calls_today=2)
+    out.place("tok", TENANT, PERSON, lead_id=LEAD, approval_kind="standing_rule", purpose="sales_followup", kind="task")
+    assert len(api.placed) == 1

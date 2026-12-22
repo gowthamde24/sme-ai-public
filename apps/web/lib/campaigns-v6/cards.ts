@@ -20,7 +20,8 @@ export type CampaignCard = {
   goal: string | null;
   state: CardState;
   /** A paused list: the owner paused it (they can undo it), or a limit did (calls, minutes, billing). */
-  pausedBy: "owner" | "limit" | null;
+  /** support = paused by our support (C1's PR-6, `paused_reason` "staff"): the business may continue it, unlike a limit */
+  pausedBy: "owner" | "limit" | "support" | null;
   done: number;
   total: number;
   /** The people in it that will be tried (a list's `ready`), or the recipients of a reminder campaign. */
@@ -47,7 +48,7 @@ export function cardFromBatch(a: BatchAnswer, base: string): CampaignCard {
     channel: batch.channel,
     goal: batch.goal,
     state: BATCH_STATE[batch.status] ?? "draft",
-    pausedBy: batch.status !== "paused" ? null : batch.pausedReason === null || batch.pausedReason === "owner" ? "owner" : "limit",
+    pausedBy: batch.status !== "paused" ? null : batch.pausedReason === null || batch.pausedReason === "owner" ? "owner" : batch.pausedReason === "staff" ? "support" : "limit",
     done: Math.min(progress?.done ?? 0, total),
     total,
     people: total, // everyone the list had (a finished list has none left to try: it said "0 people" next to "273 of 273 done", 17 Nov)

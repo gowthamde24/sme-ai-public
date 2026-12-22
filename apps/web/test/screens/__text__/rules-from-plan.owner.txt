@@ -1,0 +1,34 @@
+# Rules
+Standing rules for new enquiries, calling hours and how many tries.
+## Standing rules
+One rule per lead source. You approve it once; after that nobody clicks for each new lead. You can pause it any time. This is filled in from your plan. Check it and press “Approve this rule”. That is your OK. You asked for calls from 10:00 to 21:00. Calls follow your business's calling hours, 09:00 to 19:00. [Change the calling hours](/app/tenants/22222222-2222-2222-2222-222222222222/settings/all?section=assistant#behaviour)
+form:
+### A new standing rule
+Where the leads come from
+<select label="Where the leads come from">
+  options: Meta lead ads=meta_lead_ads | Your website form=website_form* | IndiaMART=indiamart | JustDial=justdial | 99acres | MagicBricks=magicbricks | Housing.com=housing | Sulekha=sulekha | TradeIndia=tradeindia | Google Ads form=google_ads | Portal e-mail=email_forward | WhatsApp ads=click_to_whatsapp | Webhook (Zapier, n8n)=webhook | Google Sheet=google_sheet
+What happens to a new lead Call immediately
+Minutes before the first call
+<number label="Minutes before the first call" min=0 max=120 inputmode=numeric value=0>
+0 means immediately: the call goes out as soon as the lead arrives, in your calling hours. After hours the lead is called the next morning. Goal
+<select label="Goal">
+  options: Book a site visit=site_visit | Find out what they need=qualify | Get the details for a quote=quote* | Agree a time to call back=callback | Talk and find out their interest=general
+legend: How
+<radio name=rf-channel label="Call only" checked>
+Call only
+<radio name=rf-channel label="Call, then a WhatsApp message">
+Call, then a WhatsApp message
+Language of the calls and messages
+<select label="Language of the calls and messages">
+  options: Same as the lead / business language=auto | English=en | తెలుగు=te* | हिन्दी=hi | ಕನ್ನಡ=kn
+What should your assistant ask?
+<textarea label="What should your assistant ask?" value="Which size do you need?">
+One question on each line, up to 8. Leave empty to use the standard questions of your business type. Most calls in a day (optional)
+<number label="Most calls in a day (optional)" min=1 inputmode=numeric value=50>
+Most minutes in all (optional)
+<number label="Most minutes in all (optional)" min=1 inputmode=numeric>
+New leads from Your website form: call immediately, in calling hours. You approve the rule once, with your second sign-in step. Nothing is called or sent before that.
+[button type=submit: Approve this rule]
+[button type=button: Not now]
+## Calling hours and tries
+Calls go out on Mon, Tue, Wed, Thu, Fri, Sat, from 09:00 to 19:00. A lead that arrives after hours is called the next morning at 09:30. Nothing is sent at night. If nobody answers, your assistant tries up to 3 times, about 18 hours apart, then sends a WhatsApp message and stops. When someone is interested, a team member is told at once and reminded after 15 minutes if nobody has called back. Anyone who asks not to be called, or sends STOP, is added to the do-not-call list. Only your own contacts are called. [Change the calling hours](/app/tenants/22222222-2222-2222-2222-222222222222/settings/all?section=assistant#behaviour)

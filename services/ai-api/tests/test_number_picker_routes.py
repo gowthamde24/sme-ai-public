@@ -103,7 +103,7 @@ def test_a_closed_reason_comes_back_as_409_numbers_unavailable_with_the_reason_i
 def test_a_good_claim_buys_attaches_and_answers_ready_with_the_type() -> None:
     client, repo, fake, alerts = world()
     r = client.post(f"{URL}/claim", json={"number": NUMBER, "type": "mobile"}, headers=auth("a_owner"))
-    assert r.status_code == 201 and r.json() == {"number": NUMBER, "display": "+91 98765 43210", "type": "mobile", "state": "ready"}
+    assert r.status_code == 201 and r.json() == {"number": NUMBER, "display": "+91 98765 43210", "type": "mobile", "state": "getting_ready"}
     assert [c[0] for c in repo.calls] == ["begin", "finish", "attach"] and repo.calls[1][1][0] == "routed" and repo.calls[1][1][2] == 29900
     assert any(p.endswith("/purchase/confirm") for _, p, _ in fake.calls) and alerts == []
     assert client.get(URL, headers=auth("a_viewer")).json()["numbers"][0]["display"] == "+91 98765 43210"
@@ -148,7 +148,7 @@ def test_a_workspace_reads_its_own_numbers_with_the_picker_off() -> None:
     client, _ = make_client(number_listing=NumberListing(repo))
     r = client.get(URL, headers=auth("a_viewer"))
     assert r.status_code == 200
-    assert r.json()["numbers"] == [{"id": str(uuid.UUID(int=9)), "number": NUMBER, "display": "+91 98765 43210", "type": "mobile", "state": "calls_on", "label": None}]
+    assert r.json()["numbers"] == [{"id": str(uuid.UUID(int=9)), "number": NUMBER, "display": "+91 98765 43210", "type": "mobile", "state": "calls_on", "ready_hint": None, "monthly_price_paise": None, "paid_until": None, "renews": True, "label": None}]
     # buying stays closed while the picker is off: the same closed 503 word as before
     for call in (client.get(f"{URL}/available", headers=auth("a_owner")), client.post(f"{URL}/claim", json={"number": NUMBER}, headers=auth("a_owner"))):
         assert call.status_code == 503 and call.json()["error"]["code"] == "numbers_unavailable"
@@ -178,3 +178,9 @@ def test_the_listing_reader_is_built_without_any_picker_setting() -> None:
     reader = build_number_listing("http://rest.invalid", "anon")
     assert isinstance(reader, NumberListing)
     assert callable(reader.numbers)
+
+
+def test_a_further_number_without_enough_credits_comes_back_as_402_credits_needed() -> None:
+    client, *_ = world(Repo(reason="credits_needed"))
+    r = client.get(f"{URL}/available", headers=auth("a_owner"))
+    assert r.status_code == 402 and r.json()["error"]["code"] == "credits_needed" and r.json()["error"]["reason"] == "credits_needed"

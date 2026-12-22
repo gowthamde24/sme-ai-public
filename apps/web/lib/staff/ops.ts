@@ -1,5 +1,7 @@
 import { apiRequest } from "@/lib/api/client";
-import { bool, int, iso, list, oneOf, rec, str, uuid } from "@/lib/api/shape";
+import { bool, int, iso, list, rec, str, uuid } from "@/lib/api/shape";
+
+import { type AuditFilter, filterParams } from "./audit-filter";
 
 /**
  * Screens for staff APIs that had none (planner's P0 list from reports/console-design-benchmark-13dec.md, 13 Dec 2026): Alerts (with acknowledge), webhook failures, the Audit log, notes on a business, a ticket made by hand.
@@ -8,11 +10,19 @@ import { bool, int, iso, list, oneOf, rec, str, uuid } from "@/lib/api/shape";
 const opt = (v: unknown, what: string, max = 400): string | null => (v === undefined || v === null || v === "" ? null : str(v, what, max));
 
 // ---- alerts (owner, support) ----
+/** The provider-expiry alert names the kind in the database's own word ("A provider did expires in 5 days"): said in plain words. Any other title is kept as sent. */
+const EXPIRY_WORDS: Record<string, string> = { did: "A phone number", channel: "A calling channel", client: "A provider account", other: "A provider service" };
+export const plainAlertTitle = (title: string): string => title.replace(/^A provider (did|channel|client|other) (?=has expired|expires)/, (_m, kind: string) => `${EXPIRY_WORDS[kind]} `);
 export type Alert = { id: string; kind: string; severity: "warn" | "over"; title: string; detail: string | null; at: string; acknowledged: boolean };
+/** One odd alert never hides the others (18 Dec 2026): a severity from a newer API reads as "warn", and a row that cannot be read at all is left out; the list itself must still be a list. */
 export function parseAlerts(raw: unknown): Alert[] {
-  return list(rec(raw, "alerts").items, "alerts.items", 200).map((r) => {
-    const x = rec(r, "alert");
-    return { id: uuid(x.id, "alert.id"), kind: str(x.kind, "alert.kind", 60), severity: oneOf(x.severity, ["warn", "over"] as const, "alert.severity"), title: str(x.title, "alert.title", 300), detail: opt(x.detail, "alert.detail", 1000), at: iso(x.created_at, "alert.created_at"), acknowledged: bool(x.acknowledged, "alert.acknowledged") };
+  return list(rec(raw, "alerts").items, "alerts.items", 200).flatMap((r) => {
+    try {
+      const x = rec(r, "alert");
+      return [{ id: uuid(x.id, "alert.id"), kind: str(x.kind, "alert.kind", 60), severity: x.severity === "over" ? ("over" as const) : ("warn" as const), title: plainAlertTitle(str(x.title, "alert.title", 300)), detail: opt(x.detail, "alert.detail", 1000), at: iso(x.created_at, "alert.created_at"), acknowledged: bool(x.acknowledged, "alert.acknowledged") }];
+    } catch {
+      return [];
+    }
   });
 }
 
@@ -77,8 +87,8 @@ const post = (token: string, path: string, body: unknown) => apiRequest(path, to
 export const apiAlerts = async (token: string, all: boolean) => parseAlerts(await apiRequest(`/v1/admin/alerts${all ? "?include_acknowledged=true" : ""}`, token));
 export const apiAckAlert = async (token: string, id: string) => void (await post(token, `/v1/admin/alerts/${enc(id)}/ack`, {}));
 export const apiHookFailures = async (token: string) => parseHookFailures(await apiRequest("/v1/admin/webhook-failures?limit=50", token));
-export async function apiAudit(token: string, f: { tenantId: string | null; staffId: string | null; cursor: string | null }): Promise<AuditPage> {
-  const q = new URLSearchParams({ limit: "50", ...(f.tenantId ? { tenant_id: f.tenantId } : {}), ...(f.staffId ? { staff_id: f.staffId } : {}), ...(f.cursor ? { cursor: f.cursor } : {}) });
+export async function apiAudit(token: string, f: { tenantId: string | null; staffId: string | null; cursor: string | null; filter?: AuditFilter }): Promise<AuditPage> {
+  const q = new URLSearchParams([["limit", "50"], ...(f.tenantId ? [["tenant_id", f.tenantId]] : []), ...(f.staffId ? [["staff_id", f.staffId]] : []), ...(f.cursor ? [["cursor", f.cursor]] : []), ...(f.filter ? filterParams(f.filter) : [])]);
   return parseAudit(await apiRequest(`/v1/admin/audit?${q.toString()}`, token));
 }
 export const apiNotes = async (token: string, tenantId: string) => parseNotes(await apiRequest(`/v1/admin/businesses/${enc(tenantId)}/notes?limit=50`, token));

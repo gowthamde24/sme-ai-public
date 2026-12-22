@@ -1,6 +1,7 @@
 import type { ReactElement, ReactNode } from "react";
 
 import { early, Part, settle } from "@/components/v2/app/ds/Streamed";
+import { doorNote } from "@/components/v2/app/door/DoorNote";
 import { SendingBanner } from "@/components/v2/app/outbox/SendingBanner";
 import { ExampleBanner, type ExampleNotice } from "@/components/v2/app/start/ExampleBanner";
 import { NeedsProvider } from "@/components/v2/app/today/needs-store";
@@ -111,6 +112,7 @@ export function streamedToday(i: StreamIn): ReactElement {
   const demoAsked = early(readIsDemo(accessToken, tenantId, i.shop));
   const topupsAsked = early(manages ? topupsToday({ token: accessToken, tenantId, lang, owner: role === "owner" }) : Promise.resolve(null));
   const offersAsked = early(readOffersWaiting(accessToken, tenantId, role, base)); // the Owner's "offers waiting for your approval" line (OFFER_SCREENS); nothing for anyone else
+  const doorAsked = early(doorNote({ token: accessToken, tenantId, role, lang })); // the real-data door's one line: the Owner only, while the workspace takes only made-up test people (one small read; nobody else reads it)
   const v6 = startV6({ token: accessToken, tenantId, userId, role, lang, shop: i.shop, userName: nameAsked, modules: pack?.modules ?? [], setup: i.setupParam, live: i.liveParam, base });
   if (!v6) throw new Error("Today in parts is for the design system v6");
 
@@ -173,6 +175,7 @@ export function streamedToday(i: StreamIn): ReactElement {
           mockLive={b.mockLive}
           demoCall={b.demoCall}
           liveCalls={b.liveCalls}
+          answer={b.answer}
           chip={b.chip}
           words={b.words}
           askWords={askWords}
@@ -222,7 +225,7 @@ export function streamedToday(i: StreamIn): ReactElement {
     ),
   );
   const visitsNode = settle(rest.then((r): ReactNode => (r.ready ? <VisitsBox><VisitsCard rows={visitRowsOf(r.ready)} t={tt} /></VisitsBox> : null)));
-  const resultsNode = settle(rest.then((r): ReactNode => <ResultsBox><ResultsCard stages={r.lower.results.stages} costs={r.lower.results.costs} t={tt} /></ResultsBox>));
+  const resultsNode = settle(rest.then((r): ReactNode => <ResultsBox><ResultsCard stages={r.lower.results.stages} costs={r.lower.results.costs} unread={r.lower.results.unread === true} t={tt} /></ResultsBox>));
 
   // ---- the notices ----
   const sendingNode = settle(Promise.all([todayAsked, demoAsked]).then(([data, demo]): ReactNode => (data.sending?.stopped ? <SendingBanner words={words} demo={demo} /> : null)));
@@ -235,6 +238,7 @@ export function streamedToday(i: StreamIn): ReactElement {
     }),
   );
   const topupsNode = settle(topupsAsked);
+  const doorNode = settle(doorAsked);
 
   return (
     <main className={pageMainToday} lang={lang}>
@@ -247,6 +251,7 @@ export function streamedToday(i: StreamIn): ReactElement {
             </h1>
           </div>
         </header>
+        <Part of={doorNode} fallback={null} />
         <Part of={exampleNode} fallback={null} />
         {i.help}
         <Part of={sendingNode} fallback={null} />

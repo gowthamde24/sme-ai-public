@@ -202,7 +202,12 @@ class Runtime:
     outgoing: Any = None   # EMPLOYEES: the call-list service; None = off
     wa_providers: Any = None   # WA_PROVIDERS: the ProviderService; None = off
     signup_bounces: Any = None   # SIGNUP_BOUNCES: the BounceService; None = off
+    admin_outbound: Any = None   # staff outbound controls: pause, daily cap, state
     notices: Any = None   # the notice board: staff-written banners (always built)
+    privacy_requests: Any = None   # the staff side of privacy requests (always built)
+    admin_numbers: Any = None   # staff console: telephony stock and expiry dates
+    # staff console P1 numbers (app/admin/console_numbers.py): sender, VoiceLink, the send switch
+    console_numbers: Any = None
     support_visits: Any = None   # support asks the Owner for a visit (always built)
     # job DM: outcomes of calls and WhatsApp follow-ups (positive, negative, unclear)
     outcomes: OutcomesRepository | None = None
@@ -224,6 +229,10 @@ class Runtime:
     lead_profiles: LeadProfileService | None = None   # job EE: the Lead Desk list with its profile
     # job DR A3: speed to lead and approve once
     outreach: OutreachService | None = None
+    # OUTREACH_DIAL_ROUTE: the API side of the worker's speed-to-lead calls (None = 404)
+    outreach_dial: Any = None
+    visit_lists: Any = None  # RC-VISIT1; None = 404 (VISIT_CALLS off)
+    task_calls: Any = None  # the worker's step for call lists; None = 404 (TASKS_DIALER empty)
     # job DR B1: "Ask the assistant to do it" (plan, approve once, run, report)
     tasks: TasksService | None = None
     # Lead Finder (ADR 0119): find new businesses, decide, the simulated qualifying call

@@ -134,6 +134,16 @@ export async function planJob(token: string, tenantId: string, input: PlanInput,
     throw error;
   }
 }
+/** `GET /jobs/plan/{plan_id}`: the same plan again, while it is kept. null when it is gone (30 minutes), was never there, or the API has no such route: the caller then goes on without it. */
+export async function readPlan(token: string, tenantId: string, planId: string): Promise<JobPlan | null> {
+  if (jobsScreens() !== "on" || !/^[A-Za-z0-9_.:-]{1,80}$/.test(planId)) return null;
+  try {
+    return parsePlan(await apiRequest(`${base(tenantId)}/jobs/plan/${encodeURIComponent(planId)}`, token));
+  } catch (error) {
+    if (error instanceof ApiRequestError || error instanceof ApiContractError) return null;
+    throw error;
+  }
+}
 /** What may change on a search plan: the area (the owner's words, 1 to 60 characters), the number of results (5, 10 or 20) and the fit bar (60, 70, 80 or 90); at least one, nothing else. */
 export function checkSearchPatch(patch: SearchPatch): SearchPatch {
   const out: SearchPatch = {};

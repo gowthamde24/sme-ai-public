@@ -48,6 +48,7 @@ export function ConnectWhatsapp({ words, account: initial, canEdit, actions, sig
   const state = fresh ? "connected" : read;
   const why = fresh ? null : readWhy;
   const disconnected = account.configured && account.status === "disabled" && !fresh;
+  const metaTest = /^\+?1[\s-]*555/.test((fresh?.displayPhone ?? first?.display_phone ?? "").trim());
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [k]: k === "coexistence" ? e.target.checked : e.target.value });
 
   async function run(kind: "save" | "on" | "off" | "disconnect") {
@@ -88,7 +89,8 @@ export function ConnectWhatsapp({ words, account: initial, canEdit, actions, sig
             {t("wa.state.updated")} <LocalTime iso={first.updated_at} />
           </p>
         ) : null}
-        <p className={help}>{t("wa.fake_note")}</p>
+        {/* only a Meta TEST number (Meta gives them in +1 555): it reaches only the phones added as testers in Meta. Real numbers send for real, so no "test or demo" line for them (audit, 17 Dec 2026) */}
+        {metaTest ? <p className={help} data-part="meta-test-note">{t("wa.fake_note")}</p> : null}
         {canEdit && first ? (
           <div className="flex flex-wrap gap-3">
             {first.status !== "active" ? (
@@ -144,8 +146,10 @@ export function ConnectWhatsapp({ words, account: initial, canEdit, actions, sig
         )
       ) : null}
 
+      {/* the manual form is the way only where "Connect with Facebook" is not offered at all; next to it, it was "More choices (for support only)" that the production API refuses (audit, 17 Dec 2026) */}
       {canEdit ? (
-        <details className={card} data-part="manual-connect" open={!signup}>
+        signup ? null : (
+        <details className={card} data-part="manual-connect" open>
           <summary className="cursor-pointer text-base font-semibold" data-part="manual-summary">
             {t("wa.fb.more")}
           </summary>
@@ -209,6 +213,7 @@ export function ConnectWhatsapp({ words, account: initial, canEdit, actions, sig
             </div>
           </form>
         </details>
+        )
       ) : (
         <section className={card}>
           <h3 className={h3}>{t("wa.form.title")}</h3>

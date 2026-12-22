@@ -3,9 +3,11 @@
 Off unless the API has `WHATSAPP_COEXISTENCE=true`. Migration `20261231998030_whatsapp_phone_messages.sql`.
 
 ## Off (default)
-Connect offers a Cloud API number only: `onboarding_types: ["cloud_api"]`, and `POST /whatsapp/connect` with `coexistence` or `is_on_biz_app` answers `409 whatsapp_coexistence_off`. What Meta's window is sent is unchanged (v5 offers the phone app by itself, so a shop can pick it and is then refused; it disconnects in the app). Meta's echoes and account events are ignored.
+Connect offers a Cloud API number only: `onboarding_types: ["cloud_api"]`, and `POST /whatsapp/connect` with `coexistence` or `is_on_biz_app` answers `409 whatsapp_coexistence_off`. Meta's window is told not to offer the phone app (v5: `features: [{name: "whatsapp_business_app_onboarding", enabled: false}]`; v5 offers it by default). A number Meta itself says is in the phone app (`is_on_biz_app`) is refused as well. Meta's echoes and account events are ignored.
 
 ## On
+Such a number is never registered again (Meta did it in the phone app). A link that was not finished (`platform_type` is not `CLOUD_API`) is not shown as connected.
+
 | What Meta sends | What happens |
 |---|---|
 | `smb_message_echoes` (sent from the phone) | Kept for a customer with a WhatsApp conversation here (they wrote, or we wrote) and shown in it (`source: "phone"`, `status: "sent"`). For any other number only a keyed hash and the time are kept for two days: removed by the daily privacy purge, and with the workspace when it is erased. |
@@ -19,7 +21,7 @@ Connect offers a Cloud API number only: `onboarding_types: ["cloud_api"]`, and `
 **Not covered.** A customer's first message can still be answered by the assistant before anyone picks up the phone. A draft already waiting for approval stays waiting. Today's "enquired again" items do not yet count a reply from the phone.
 
 ## Not built: copying history and contacts
-Meta can send up to six months of chats and the phone's contact list, if asked within **24 hours** of connecting, once. Nothing here asks, so nothing is copied. A shop that wants it later has to disconnect and connect again. Building it needs a decision first: the phone's contacts and chats include people who are not customers.
+Meta can send up to six months of chats and the phone's contact list, if asked within **24 hours** of connecting, once. Nothing here asks, so nothing is copied. A shop that wants it later has to disconnect and connect again. Meta's page also says a shop whose data is not copied within 24 hours "must be offboarded"; whether the connection really stops when nobody asks is not known until a real number has been connected for a day. Building it needs a decision first: the phone's contacts and chats include people who are not customers.
 
 ## A business's own Meta app
 When a notification is signed with a secret from `WHATSAPP_APP_SECRETS`, an account event must name the signed account and an echo must be for one of its numbers.

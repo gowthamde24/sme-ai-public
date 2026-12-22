@@ -8,6 +8,8 @@ import type { PackFrame } from "./nav";
  * says what the frame does with them. A part that cannot be read is null and the frame says "Not available yet" (never a made-up value). Money is in paise.
  */
 export type { AiUsage, PackFrame, Plan };
+/** What the business card needs of the wallet (`GET .../billing/balance`, lib/balance/source.ts) to say "Free start" or "Pay per use" (frame-parts.tsx `planText`). Money in paise; `planName` is the owner-facing name (lib/plan/names.ts). */
+export type PlanWallet = { paise: number; freeStartLeftPaise: number | null; planName: string | null };
 export type FrameData = {
   plan: Plan | null;
   usage: AiUsage | null;
@@ -37,6 +39,8 @@ export type FrameData = {
   connect?: string;
   /** The rupee balance for the menu's business card ("₹1,550"), or null when it is not known. Only with `ds`. Never "credits". */
   balance?: { text: string; low: boolean; minutes: number | null } | null;
+  /** The same wallet as the business card's line under the name needs it ("Free start" / "Pay per use"), or null when it is not known (then the line says "Pay per use"). Only with `ds`; none for a billing-exempt workspace. */
+  wallet?: PlanWallet | null;
   /** The assistant's state for the menu's "My assistant" badge (Not live / In training / Live), or null when it is not known. Only with `ds`. */
   assistant?: "not_live" | "in_training" | "live" | "paused" | null;
 };

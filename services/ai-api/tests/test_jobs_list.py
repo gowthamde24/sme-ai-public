@@ -131,6 +131,43 @@ def test_answer_calls_needs_a_number_then_the_switch() -> None:
     assert kind(Numbers("+912212345678", True))["status"] == "running"
 
 
+class Status:
+    """The assistant status ("My assistant"): the ONE rule the answer_calls job follows (19 Dec 2026)."""
+
+    def __init__(self, phone: str, state: str = "live", held: bool = False) -> None:
+        self.seen = SimpleNamespace(phone_number_state=phone, state=state, held_by_support=held)
+
+    def status(self, token: str, tenant_id: uuid.UUID) -> Any:
+        return self.seen
+
+
+def test_answer_calls_follows_the_assistant_status_not_the_old_line() -> None:
+    def kind(status: Status, numbers: Numbers | None = None) -> dict[str, Any]:
+        client, _ = make_client(jobs=on(), phone_numbers=numbers or Numbers(None), assistant_status=status)
+        return by_kind(get(client, JOBS).json())["answer_calls"]
+
+    # a VoiceLink number the old line read cannot see (it answers None): the status says ready and live, so the job runs
+    ready = kind(Status("ready", "live"))
+    assert ready["status"] == "running" and ready["result"]["code"] == "answering" and ready.get("plan_gate") is None
+    assert kind(Status("ready", "not_live"))["result"]["code"] == "line_not_switched_on"
+    assert kind(Status("ready", "in_training"))["result"]["code"] == "line_not_switched_on"
+    assert kind(Status("ready", "paused"))["result"]["code"] == "paused_by_owner"
+    assert kind(Status("ready", "paused", held=True))["result"]["code"] == "paused_by_support"
+    waiting = kind(Status("getting_ready", "not_live"))
+    assert waiting["status"] == "waiting" and waiting["result"]["code"] == "number_getting_ready" and waiting.get("plan_gate") is None
+    none = kind(Status("none", "not_live"), Numbers("+912212345678", True))   # the status wins over an old line row
+    assert none["status"] == "waiting" and none["plan_gate"] == {"code": "no_number"}
+
+
+def test_answer_calls_uses_the_old_line_only_when_the_status_cannot_be_read() -> None:
+    class Broken:
+        def status(self, token: str, tenant_id: uuid.UUID) -> Any:
+            raise RuntimeError("down")
+
+    client, _ = make_client(jobs=on(), phone_numbers=Numbers("+912212345678", True), assistant_status=Broken())
+    assert by_kind(get(client, JOBS).json())["answer_calls"]["status"] == "running"
+
+
 def test_offers_follow_the_offer_campaigns_only() -> None:
     def kind(*rows: dict[str, Any]) -> dict[str, Any]:
         client, _ = make_client(jobs=on(), campaigns=Campaigns(*rows))

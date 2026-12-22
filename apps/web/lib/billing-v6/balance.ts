@@ -16,7 +16,7 @@ export type BillingBalance = {
   low: boolean;
   topupAvailable: boolean;
   freeStartGranted: boolean;
-  /** The part of the free ₹50 not yet used, in words ("₹40"), or null. */
+  /** The part of the free start not yet used, in words ("₹40"), or null. */
   freeStartLeftText: string | null;
   includedMinutes: number | null;
   includedMinutesLeft: number | null;

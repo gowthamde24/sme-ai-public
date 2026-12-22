@@ -83,7 +83,7 @@ def build_phone_inbound(settings: Settings, rest_url: str, supabase_url: str, an
         placer = PlivoOutbound(api=PlivoApi(settings.plivo_auth_id, plivo_token), repo=outbound_repo, gate_settings=gs, public_base=base, max_call_s=max(30, min(int(settings.telephony_max_call_s), 300)), api_for=api_for,
                               id_key=hashlib.sha256(("test-number|" + plivo_token).encode()).digest(), do_not_contact=do_not_contact, **per_workspace)
     return InboundService(
-        secret=secret.encode("utf-8") if len(secret) >= 32 and choice != "voicelink" else b"", public_base=base, gate_settings=gs, store=InboundStore(RpcClient(rest_url, anon_key), principal, wallet_enforced=bool(getattr(settings, "billing_charge_calls", False)), kyc_enforced=bool(getattr(settings, "kyc_per_client", False)), workspace_lines=limits), calls=calls,
+        secret=secret.encode("utf-8") if len(secret) >= 32 and choice != "voicelink" else b"", public_base=base, gate_settings=gs, store=InboundStore(RpcClient(rest_url, anon_key), principal, wallet_enforced=bool(getattr(settings, "billing_charge_calls", False)), kyc_enforced=bool(getattr(settings, "kyc_per_client", False)), workspace_lines=limits, live=gs.mode == "live"), calls=calls,
         charge=CallCharger(RpcClient(rest_url, anon_key), principal.token) if getattr(settings, "billing_charge_calls", False) else None,
         cost_paise_per_minute=settings.telephony_cost_paise_per_minute, cost_pulse_s=settings.telephony_cost_pulse_s, cost_paise_per_minute_inbound=settings.telephony_cost_paise_per_minute_inbound, language=settings.telephony_inbound_language if settings.telephony_inbound_language in ("en", "te", "hi", "kn", "ta", "ml", "mr") else "en",
         llm_choice=phone_llm_choice(settings)[0], first_token_s=phone_llm_choice(settings)[1], business=settings.telephony_inbound_business, recording_notice=settings.voicelink_recording_expected, monitor_allowed=settings.takeover_allowed,
@@ -122,7 +122,9 @@ def build_tasks_dialer(settings: Any, phone: Any, tone_for: Any = None, say_ai_f
         return unused()
     from app.telephony.plivo_tasks import PlivoTaskDialer
 
-    return PlivoTaskDialer(placer, repo, max_wait_s=float(max(30, min(int(settings.telephony_max_call_s), 300)) + 50), tone_for=tone_for, say_ai_for=say_ai_for, employee_for=employee_for)
+    dialer = PlivoTaskDialer(placer, repo, max_wait_s=float(max(30, min(int(settings.telephony_max_call_s), 300)) + 50), tone_for=tone_for, say_ai_for=say_ai_for, employee_for=employee_for)
+    dialer.visit_calls = bool(getattr(settings, "visit_calls", False))
+    return dialer
 
 
 class NamedCallDialer:
@@ -155,6 +157,8 @@ def build_named_dialer(settings: Any, phone: Any, fallback: Any, tone_for: Any =
     repo = getattr(phone, "outbound_repo", None)
     if placer is None or repo is None or not hasattr(placer, "on_sandbox"):
         return None
+    if str(getattr(settings, "telephony_mode", "") or "").strip().lower() == "live":
+        return None   # 21 Dec 2026: in the live mode ONE named person is called the same way as a list, only with TASKS_DIALER on (build_tasks_dialer): no second road to a real call
     from app.telephony.plivo_tasks import PlivoTaskDialer
 
     real = PlivoTaskDialer(placer, repo, max_wait_s=float(max(30, min(int(settings.telephony_max_call_s), 300)) + 50), tone_for=tone_for, say_ai_for=say_ai_for, employee_for=employee_for)
@@ -188,7 +192,7 @@ def call_tone_lookup(rest_url: str, anon_key: str, packs_dir: str | None) -> Any
 
 
 def call_greeting_lookup(rest_url: str, anon_key: str) -> Any:
-    """For a Lead Desk call: does the greeting say "AI assistant"? The workspace's saved setting `say_ai_when_greeting` (default OFF: the name only) with the override of the JOB the call belongs to (`say_ai_by_job`), read as the member, else as the phone server's own account. An unreadable setting is OFF."""
+    """For a Lead Desk call: does the greeting say "AI assistant"? The workspace's saved setting `say_ai_when_greeting` (default ON) with the override of the JOB the call belongs to (`say_ai_by_job`), read as the member, else as the phone server's own account. An unreadable setting is OFF."""
     from app.opening import greeting
     from app.talk_training.repository import PostgrestTalkTraining
 

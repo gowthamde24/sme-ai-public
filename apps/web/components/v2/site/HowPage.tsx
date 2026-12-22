@@ -7,10 +7,12 @@ import { WORKER_ICONS } from "@/components/v2/app/mark/workers";
 import { card, container, lead } from "@/components/v2/site/ui";
 import type { SiteT } from "@/i18n/site";
 import type { SiteLang } from "@/i18n/lang";
+import { launchedText } from "@/lib/site/launch-words";
 import { SITE_PACKS, say, textIn } from "@/lib/site/packs";
 
 /** How it works (job CM; the six AI workers in the order of the workflow since job DM; Lead Desk's own six steps first since night 4): the six steps of Lead Desk, then the six AI workers of the full team, each with the icon of its job and, where a kind of business uses other words, those words (a school's own steps), then what always waits for the owner and the habits that keep a WhatsApp number safe. */
-export function HowPage({ t, lang }: { t: SiteT; lang: SiteLang }) {
+export function HowPage({ t, lang, launched = false }: { t: SiteT; lang: SiteLang; /** the LAUNCH switch is open (21 Dec 2026): no "Early access" mark and no "(soon)" in the business types' steps, like the other pages */ launched?: boolean }) {
+  const now = (text: string) => (launched ? launchedText(text) : text);
   return (
     <>
       <section aria-labelledby="h1" className={`${container} pb-6 pt-8 sm:pt-12`}>
@@ -40,7 +42,7 @@ export function HowPage({ t, lang }: { t: SiteT; lang: SiteLang }) {
                       {s.n}
                     </span>
                     {s.name}
-                    {s.early ? <span className="ml-2 inline-flex rounded bg-brand-bg px-2.5 py-0.5 align-middle text-xs font-extrabold text-brand-text">{t("hm.wf.early")}</span> : null}
+                    {s.early && !launched ? <span className="ml-2 inline-flex rounded bg-brand-bg px-2.5 py-0.5 align-middle text-xs font-extrabold text-brand-text">{t("hm.wf.early")}</span> : null}
                   </h3>
                   <p className="mt-0.5 text-base text-muted">{s.text}</p>
                   <p className="mt-1 text-sm font-bold text-muted">{s.you}</p>
@@ -51,7 +53,7 @@ export function HowPage({ t, lang }: { t: SiteT; lang: SiteLang }) {
                       return (
                         <li key={p.slug} data-pack-step={p.slug}>
                           {t("how.calledIn", { name: textIn(p.names, lang) })}{" "}
-                          <span className="font-semibold text-ink">{say(own.title, lang)}</span>. {say(own.text, lang)}
+                          <span className="font-semibold text-ink">{now(say(own.title, lang))}</span>. {now(say(own.text, lang))}
                         </li>
                       );
                     })}

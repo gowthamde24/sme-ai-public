@@ -114,7 +114,9 @@ def compose_opening(
     set, or None: no name is ever made up."""
     lang = language if language in DISCLOSURE else "en"
     # `mention_ai` is the RESOLVED "say AI assistant when greeting" setting (owner, 20 Nov 2026; app/opening/greeting.py): false = the name only. (From 18 to 20 Nov it was always true.)
-    if owner_line:
+    from app.opening.source_phrase import asked_of
+
+    if owner_line and asked_of(source_tag) is None:   # a visit call always says why it is made (RC-VISIT1): the Owner's own greeting never replaces that
         text = fill(owner_line, customer=customer, assistant=assistant or no_name_phrase(lang), business=business, agent_role=agent_role)
         if mention_ai and not says_ai(text):
             text = f"{text} {DISCLOSURE[lang]}"

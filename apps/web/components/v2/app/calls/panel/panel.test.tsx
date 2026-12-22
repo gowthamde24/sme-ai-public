@@ -83,24 +83,24 @@ describe("Hear it yourself", () => {
 
 describe("Calls at once", () => {
   const draw = (lines: Lines | null, owner = true, test = false) => render(<CallsAtOnce words={W} lines={lines} owner={owner} test={test} />);
-  it("is ONE collapsible Card: folded with '1 of 2 calls at once' in the summary while a line is free; the heading is inside the summary", () => {
+  it("is ONE collapsible Card: folded with '1 of 2 in use' in the summary while a line is free; the heading is inside the summary", () => {
     const { container } = draw(MOCK_LINES);
     const details = container.querySelector('[data-part="calls-at-once"] details') as HTMLDetailsElement;
     expect(details.open).toBe(false);
     expect(container.querySelector('[data-part="calls-at-once"]')?.className).toContain(cardBox);
-    expect(details.querySelector("summary h2")).toHaveTextContent("Calls at once");
-    expect(details.querySelector("summary")).toHaveTextContent("1 of 2 calls at once");
+    expect(details.querySelector("summary h2")).toHaveTextContent("How many calls at the same time");
+    expect(details.querySelector("summary")).toHaveTextContent("1 talking now, up to 2");
     fireEvent.click(details.querySelector("summary") as HTMLElement);
     expect(details.open).toBe(true);
-    expect(within(details).getByText("Shared by all your numbers.")).toBeInTheDocument();
+    expect(within(details).getByText("Your assistant can talk to 2 callers at the same time, on all your numbers together.")).toBeInTheDocument();
   });
   it("opens by itself when every line is in use: says so and offers Add a line as the main button", () => {
     const { container } = draw({ total: 2, inUse: 2, lines: [1, 2].map((n) => ({ n, state: "on_call" as const })) });
     const details = container.querySelector("details") as HTMLDetailsElement;
     expect(details.open).toBe(true);
-    expect(container.querySelector('[data-part="once-full"]')).toHaveTextContent("All your lines are in use. Add a line to make more calls at once.");
+    expect(container.querySelector('[data-part="once-full"]')).toHaveTextContent("All are talking now. Add one more line so one more caller can be answered at the same time.");
     expect(container.querySelector('[data-part="once-note"]')).toBeNull();
-    expect(screen.getByRole("link", { name: "Add a line" }).className).toContain("bg-");
+    expect(screen.getByRole("link", { name: "Add one more line (₹149 a month)" }).className).toContain("bg-");
   });
   it("with no line at all the Owner gets 'Buy a number'; a member does not", () => {
     const none: Lines = { total: 0, inUse: 0, lines: [] };
@@ -111,55 +111,55 @@ describe("Calls at once", () => {
     render(<CallsAtOnce words={W} lines={none} owner={false} buyHref="/b?buy=1" />);
     expect(screen.queryByRole("link", { name: "Buy a number" })).toBeNull();
   });
-  it("says '1 of 2 calls at once', that the lines are shared, and draws one box per line: Open (dashed) or In use (solid edge); sharp corners", () => {
+  it("says '1 of 2 in use', that the lines are shared, and draws one box per line: Open (dashed) or In use (solid edge); sharp corners", () => {
     const { container } = draw(MOCK_LINES);
-    expect(screen.getByRole("heading", { name: "Calls at once" })).toBeInTheDocument();
-    expect(screen.getByText("1 of 2 calls at once")).toBeInTheDocument();
-    expect(screen.getByText("Shared by all your numbers.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "How many calls at the same time" })).toBeInTheDocument();
+    expect(screen.getByText("1 talking now, up to 2")).toBeInTheDocument();
+    expect(screen.getByText("Your assistant can talk to 2 callers at the same time, on all your numbers together.")).toBeInTheDocument();
     const tiles = container.querySelectorAll("[data-line]");
     expect(tiles).toHaveLength(2);
     expect(tiles[1]).toHaveAttribute("data-state", "open");
-    expect(tiles[1]).toHaveTextContent("Line 2Open");
+    expect(tiles[1]).toHaveTextContent("Call 2Free");
     expect(tiles[1].className).toContain("border-dashed");
     expect(tiles[0]).toHaveAttribute("data-state", "on_call");
-    expect(tiles[0]).toHaveTextContent("Line 1In use");
+    expect(tiles[0]).toHaveTextContent("Call 1Talking");
     expect(tiles[0].className).not.toContain("border-dashed");
     for (const t of tiles) expect(t.className).not.toMatch(/rounded-(full|xl|2xl|lg)/);
   });
   it("0 of 3 with every line open; all busy is '3 of 3'", () => {
     draw({ total: 3, inUse: 0, lines: [1, 2, 3].map((n) => ({ n, state: "open" as const })) });
-    expect(screen.getByText("0 of 3 calls at once")).toBeInTheDocument();
+    expect(screen.getByText("0 talking now, up to 3")).toBeInTheDocument();
     cleanup();
     draw({ total: 3, inUse: 3, lines: [1, 2, 3].map((n) => ({ n, state: "on_call" as const })) });
-    expect(screen.getByText("3 of 3 calls at once")).toBeInTheDocument();
+    expect(screen.getByText("3 talking now, up to 3")).toBeInTheDocument();
     expect(document.querySelectorAll('[data-state="on_call"]')).toHaveLength(3);
   });
   it("the busy-tone sentence is a neutral notice: a grey dot and one sentence, no box", () => {
     const { container } = draw(MOCK_LINES);
     const note = container.querySelector('[data-part="once-note"]') as HTMLElement;
-    expect(note).toHaveTextContent("When all lines are busy, a new caller hears a busy tone.");
+    expect(note).toHaveTextContent("If one more person calls while all are talking, they hear a busy tone.");
     expect(note.querySelector(".rounded-full")).not.toBeNull();
     expect(note.className).not.toMatch(/border|bg-(info|amber|red|green)|rounded-(lg|xl)/);
   });
-  it("'Add a line' is for the Owner only, has no price, and writes to us", () => {
+  it("'Add one more line' is for the Owner only, says the price of a line (PLAN_FACTS.extraLine), and writes to us", () => {
     const { container } = draw(MOCK_LINES, true);
-    const add = screen.getByRole("link", { name: "Add a line" });
-    expect(add.getAttribute("href")).toMatch(/^mailto:support@.+\?subject=Add%20a%20line$/);
-    expect(container.textContent).not.toMatch(/₹|Rs\.? ?\d|\bprice\b|per month|a month/i);
+    const add = screen.getByRole("link", { name: "Add one more line (₹149 a month)" });
+    expect(add.getAttribute("href")).toMatch(/^mailto:support@.+\?subject=Add%20one%20more%20line$/);
+    expect(container.textContent).toContain("₹149 a month");
     cleanup();
     draw(MOCK_LINES, false);
-    expect(screen.queryByRole("link", { name: "Add a line" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Add one more line (₹149 a month)" })).toBeNull();
   });
   it("a route that cannot be read says so and guesses nothing; no lines at all says calls are not on", () => {
     const { container } = draw(null);
     expect(container.querySelector('[data-part="once-unread"]')).toHaveTextContent("We could not read your lines just now.");
     expect(container.querySelector("[data-line]")).toBeNull();
     expect(screen.queryByText(/calls at once$/)).toBeNull();
-    expect(screen.queryByRole("link", { name: "Add a line" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Add one more line (₹149 a month)" })).toBeNull();
     cleanup();
     const none = draw({ total: 0, inUse: 0, lines: [] });
     expect(none.container.querySelector('[data-part="once-none"]')).toHaveTextContent("Calls are not switched on for your business yet.");
-    expect(screen.queryByRole("link", { name: "Add a line" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Add one more line (₹149 a month)" })).toBeNull();
   });
   it("the test data says so; there is no input anywhere (no sentence form)", () => {
     const { container } = draw(MOCK_LINES, true, true);

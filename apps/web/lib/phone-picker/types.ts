@@ -8,6 +8,15 @@ export type NumberType = (typeof NUMBER_TYPES)[number];
 /** `kyc_pending` (C1, business-kyc.md: buy first, verify after): bought and attached with calls OFF, but the business is not verified yet, so the API refuses real calls to and from it until it is. */
 export const NUMBER_STATES = ["getting_ready", "kyc_pending", "ready", "calls_off", "calls_on"] as const;
 export type NumberState = (typeof NUMBER_STATES)[number];
+/** A state word this screen does not know (a newer API) reads as `getting_ready`: never "ready" for a word we cannot explain, and never a row left out because it is new (18 Dec 2026). */
+export const numberState = (v: unknown): NumberState => ((NUMBER_STATES as readonly unknown[]).includes(v) ? (v as NumberState) : "getting_ready");
+/**
+ * Why a number is still `getting_ready` (C1, 18 Dec 2026, "numbers finish by themselves"): `activation_pending` = bought and set up, the phone network is switching it on (can take hours); `setting_up` = we are still
+ * finishing the set-up; `we_are_on_it` = our team is looking at it. A number is `calls_on` / `calls_off` only after a working call proved it, so the screen never says "ready" while it is getting ready. An unknown hint is null.
+ */
+export const READY_HINTS = ["activation_pending", "setting_up", "we_are_on_it"] as const;
+export type ReadyHint = (typeof READY_HINTS)[number];
+export const readyHint = (v: unknown): ReadyHint | null => ((READY_HINTS as readonly unknown[]).includes(v) ? (v as ReadyHint) : null);
 /** Why the picker is off or a number cannot be added now (`409 numbers_unavailable`, `fields: ["reason"]`). */
 export const UNAVAILABLE_REASONS = ["not_on_plan", "already_has_number", "paused", "wallet_low", "daily_limit", "kyc_required"] as const;
 export type UnavailableReason = (typeof UNAVAILABLE_REASONS)[number];
@@ -16,10 +25,22 @@ export type UnavailableReason = (typeof UNAVAILABLE_REASONS)[number];
 export type PickNumber = { number: string; display: string; type: NumberType };
 /** A number of the workspace and where it stands. */
 /** `id`: the line's own id from the API (null while the number is still getting ready); "Release this number" needs it. */
-export type OwnNumber = PickNumber & { state: NumberState; label: string | null; id?: string | null };
+export type OwnNumber = PickNumber & {
+  state: NumberState;
+  label: string | null;
+  id?: string | null;
+  /** only while `getting_ready`: why (null or absent = no reason given) */
+  readyHint?: ReadyHint | null;
+  /** C1's PR 1b: the monthly rent before GST in paise (49900 today); null or absent from an older API */
+  monthlyPricePaise?: number | null;
+  /** C1's PR 1b: paid until (ISO time), filled by the monthly rent job; null = not known yet, so no "renews on" line */
+  paidUntil?: string | null;
+  /** false = our support stopped renewing this number (C1's PR-3, `renews: false`, or the hint `renewal_stopped`): it stays on until `paidUntil` and is not charged again. Absent = renews (an older API says nothing). */
+  renews?: boolean;
+};
 
-/** Why a move did not happen: closed words, drawn in plain language by the screen (never the server's own text). */
-export type Refusal = { ok: false; error: "invalid" | "forbidden" | "step_up" | "taken" | "unavailable" | "down"; reason?: UnavailableReason };
+/** Why a move did not happen: closed words, drawn in plain language by the screen (never the server's own text). `credits`: a further number's first month is taken from the credits and there are too few (C1's 402 `credits_needed`). */
+export type Refusal = { ok: false; error: "invalid" | "forbidden" | "step_up" | "taken" | "unavailable" | "down" | "credits"; reason?: UnavailableReason };
 export type SearchResult = { ok: true; numbers: PickNumber[]; page: number; more: boolean } | Refusal;
 export type ClaimResult = { ok: true; number: OwnNumber } | Refusal;
 

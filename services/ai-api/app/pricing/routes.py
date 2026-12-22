@@ -12,6 +12,7 @@ from app.auth.deps import PrincipalDep, Runtime, TenantContext, get_runtime, req
 from app.billing.errors import NotSupportedError
 from app.businessprofile.routes import require_billing_state
 from app.errors import ApiError, not_found
+from app.pricing.inr import inr
 from app.pricing.models import (
     BalanceOut,
     CatalogueOut,
@@ -31,7 +32,12 @@ from app.pricing.models import (
     SubscriptionCheckoutIn,
     SubscriptionCheckoutOut,
 )
-from app.pricing.service import OrderRefusedError, PaymentNotVerifiedError, PricingService
+from app.pricing.service import (
+    OrderRefusedError,
+    PaymentNotVerifiedError,
+    PricingService,
+    SellerDetailsMissingError,
+)
 from app.tenancy.models import Role
 
 public_router = APIRouter(prefix="/v1/pricing", tags=["pricing"])
@@ -61,11 +67,20 @@ def balance(ctx: AnyMember, runtime: RuntimeDep) -> BalanceOut:
 
 @router.post("/free-start", response_model=FreeStartOut)
 def free_start(ctx: Owner, runtime: RuntimeDep) -> FreeStartOut:
-    """The free start (₹50 of usage, no card): once per business. The "once per verified phone" check runs when the sign-up passes the verified phone's keyed hash (the web's phone step)."""
-    try:
-        return _service(runtime).free_start(ctx.principal.token, ctx.tenant.id)
-    except NotSupportedError:
-        raise _unavailable() from None
+    """The free start, only through the SAME checks as the sign-up claim (16 Dec 2026): the confirmed e-mail, the terms, privacy and acceptable-use ticks, the blocked domains, once per person, the phone (or the smaller
+    e-mail-only credit while no phone is required) and the daily caps. This route used to call the grant as the server account with no phone at all, which gave any Owner the full amount and skipped every one of those
+    checks. It answers like the claim (`POST /billing/trial-claim`); nothing here can grant money on its own."""
+    signup = getattr(runtime, "signup", None)
+    if signup is None:
+        raise not_found()   # no sign-up claim on this system: nothing is granted
+    got = signup.claim(ctx.principal.token, ctx.tenant.id, None)
+    paise = got.get("balance_paise")
+    if paise is None:
+        try:
+            paise = _service(runtime).balance(ctx.principal.token, ctx.tenant.id).balance_paise
+        except NotSupportedError:
+            paise = 0
+    return FreeStartOut(granted=bool(got.get("granted")), reason=got.get("reason"), balance_paise=int(paise), balance_text=inr(int(paise)))
 
 
 @router.post("/promo", response_model=PromoRedeemOut)
@@ -92,6 +107,8 @@ def subscription_checkout(body: SubscriptionCheckoutIn, ctx: Owner, runtime: Run
         return _service(runtime).subscription_checkout(ctx.principal.token, ctx.tenant.id, body.plan_id, body.interval)
     except OrderRefusedError:
         raise ApiError(422, "plan_unknown", "That plan does not exist.") from None
+    except SellerDetailsMissingError:
+        raise ApiError(409, "seller_details_missing", "Payments are not open yet. Nothing was charged.") from None
     except NotSupportedError:
         raise _unavailable() from None
 
@@ -155,6 +172,8 @@ def create_order(body: OrderIn, ctx: Owner, runtime: RuntimeDep) -> OrderOut:
         return _service(runtime).create_order(ctx.principal.token, ctx.tenant.id, body)
     except OrderRefusedError:
         raise ApiError(422, "order_refused", "That amount or plan cannot be paid for.") from None
+    except SellerDetailsMissingError:
+        raise ApiError(409, "seller_details_missing", "Payments are not open yet. Nothing was charged.") from None
     except NotSupportedError:
         raise _unavailable() from None
 

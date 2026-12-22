@@ -2,8 +2,9 @@ import { Sparkles } from "lucide-react";
 
 import { Mark } from "@/components/v2/Mark";
 import { BRAND_NAME } from "@/design/brand";
+import { PLAN_NAMES } from "@/lib/plan/names";
 
-import type { AiUsage, Plan } from "./contract";
+import type { AiUsage, Plan, PlanWallet } from "./contract";
 import { word, type Labels } from "./labels";
 
 /** The width of the meter's fill in steps of 5% (a class per step: no inline style, and Tailwind sees every class). */
@@ -28,12 +29,19 @@ export function PoweredBy({ labels, compact = false }: { labels?: Labels; compac
   );
 }
 
-/** "free_trial" -> "Free trial plan": the plan's name from `getPlan()` (`frame.plan.<name>`, else the name with its underscores opened), inside the frame's own sentence. */
-export function planText(plan: Plan | null, labels?: Labels): string | null {
-  if (!plan) return null;
-  const spoken = plan.plan.replace(/_/g, " ");
-  const name = word(labels, `frame.plan.${plan.plan}`, spoken.charAt(0).toUpperCase() + spoken.slice(1));
-  return word(labels, "frame.plan", "{plan} plan", { plan: name });
+/**
+ * What the business card says under the name (the menu and Settings > Business). Pay per use only, no plans are sold (owner, 16 Dec 2026), so the word "plan" is never shown:
+ * - with the wallet (`GET .../billing/balance`): "Free start" while the only money in it is the free start; else the wallet's plan, "Pay per use" (a business still on a retired Pro or Business keeps that name: the names are the same in every language);
+ * - without it (not read, or it could not be): "Pay per use" when the workspace could be read (`getPlan()`; its `free_trial` proves nothing about paying, a top-up does not change it), else null ("Not available yet").
+ */
+export function planText(plan: Plan | null, labels?: Labels, wallet: PlanWallet | null = null): string | null {
+  const payg = () => word(labels, "frame.plan.payg", "Pay per use");
+  if (wallet) {
+    const free = wallet.freeStartLeftPaise ?? 0;
+    if (free > 0 && wallet.paise <= free) return word(labels, "frame.plan.free_start", "Free start");
+    return wallet.planName && wallet.planName !== PLAN_NAMES.payg ? wallet.planName : payg();
+  }
+  return plan ? payg() : null;
 }
 
 /** "Not available yet": what an element says while the data behind it cannot be read. Never a guess. */

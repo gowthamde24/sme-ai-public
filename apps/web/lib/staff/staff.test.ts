@@ -4,7 +4,7 @@ import { ApiAuthError, ApiContractError, ApiRequestError } from "@/lib/api/clien
 
 import { ago, clockTime, count, mmss, percentText, shortDate, waiting } from "./format";
 import { REASONS, reasonProblem } from "./reasons";
-import { failureOf, makeSource, mockRoleOf } from "./source";
+import { failureOf, frameFailureOf, makeSource, mockRoleOf } from "./source";
 import { accessJson, meJson, overviewJson, searchJson, supportViewJson } from "./staff-fixtures";
 import { parseMe, parseOverview, parseSearch, parseSupportView } from "./types";
 
@@ -86,6 +86,13 @@ describe("what a refusal means", () => {
     for (const code of ["not_staff", "second_factor_required", "forbidden"]) expect(failureOf(refused(403, code))).toBe("no_access");
     expect(failureOf(refused(403, "access_required"))).toBe("access_required");
   });
+  it("the console's own reads tell a missing second factor apart (its own screen); everything else reads as before", () => {
+    expect(frameFailureOf(refused(403, "second_factor_required"))).toBe("second_factor_required");
+    expect(frameFailureOf(refused(403, "not_staff"))).toBe("no_access");
+    expect(frameFailureOf(refused(403, "forbidden"))).toBe("no_access");
+    expect(frameFailureOf(new ApiAuthError("x"))).toBe("signed_out");
+    expect(frameFailureOf(refused(500, "boom"))).toBe("unavailable");
+  });
   it("409 owner_ok_required, 422 reason_required, the Phase 2 words; everything else is 'unavailable'", () => {
     expect(failureOf(refused(409, "owner_ok_required"))).toBe("owner_ok_required");
     expect(failureOf(refused(422, "reason_required"))).toBe("reason_required");
@@ -117,7 +124,8 @@ describe("the mock source", () => {
   it("opens a business only with the access that the reason box gave, and never one the sample does not have", async () => {
     const s = source();
     const id = "00000000-0000-4000-8000-000000000002";
-    const granted = await s.access(id, "support_ticket", null);
+    expect(await s.access(id, "support_ticket", null)).toEqual({ ok: false, failure: "reason_required" }); // like the API from migration 998390
+    const granted = await s.access(id, "support_ticket", "ticket 1042");
     expect(granted.ok).toBe(true);
     if (!granted.ok) return;
     expect(granted.data.accessId).toBe(accessJson(id, NOW).access_id);
@@ -129,11 +137,13 @@ describe("the mock source", () => {
 });
 
 describe("the reason", () => {
-  it("must be one of the list; 'something else' must say what in 3 to 300 characters", () => {
+  it("must be one of the list, and EVERY reason says what in 3 to 300 characters (C1's migration 998390)", () => {
     expect(REASONS.map((r) => r.code)).toEqual(["support_ticket", "customer_asked", "privacy_request", "incident", "billing_dispute", "other"]);
     expect(reasonProblem("", "")).toBe("choose");
     expect(reasonProblem("because", "")).toBe("choose");
-    expect(reasonProblem("support_ticket", "")).toBeNull();
+    expect(reasonProblem("support_ticket", "")).toBe("say_what");
+    expect(reasonProblem("billing_dispute", "ab")).toBe("say_what");
+    expect(reasonProblem("billing_dispute", "refund asked")).toBeNull();
     expect(reasonProblem("other", "ab")).toBe("say_what");
     expect(reasonProblem("other", "x".repeat(301))).toBe("say_what");
     expect(reasonProblem("other", "  a customer rang  ")).toBeNull();

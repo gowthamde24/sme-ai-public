@@ -48,6 +48,7 @@ from app.lead_sources.models import (
     IndiaMartPullOut,
     JobAddressIn,
     JobAddressOut,
+    LeadConsentOut,
     MailIn,
     MailOut,
     PreviewIn,
@@ -415,6 +416,12 @@ def source_test_lead(source_id: str, body: SampleLeadIn, ctx: Manager, runtime: 
 @router.get("/leads/{lead_id}/touches", response_model=TouchesOut)
 def lead_touches(lead_id: str, ctx: Importer, runtime: RuntimeDep) -> dict[str, Any]:
     return _service(runtime).arrivals(ctx.principal.token, ctx.tenant.id, _id(lead_id))
+
+
+@router.get("/leads/{lead_id}/consent", response_model=LeadConsentOut)
+def lead_consent(lead_id: str, ctx: Annotated[TenantContext, Depends(require_tenant_role())], runtime: RuntimeDep) -> dict[str, Any]:
+    """Permission to contact: phone and WhatsApp, when and how it was given, and the words the person agreed to on this lead's form. Every member who can see the lead; nothing is written."""
+    return _service(runtime).lead_consent(ctx.principal.token, ctx.tenant.id, _id(lead_id))
 
 
 # ------------------------------------------------------------------------------------------------------------------ the public doors

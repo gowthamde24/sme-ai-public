@@ -33,21 +33,21 @@ beforeEach(() => {
 });
 
 describe("/integrations/whatsapp", () => {
-  it("an owner gets the state and the form; the templates are not here any more, a line says where they went (owner, 16 Nov)", async () => {
+  it("an owner gets the state (no manual form: the API takes no ids on the person's word, Connect with Facebook does it; audit 17 Dec 2026); the templates are not here any more, a line says where they went (owner, 16 Nov)", async () => {
     render(await ConnectPage(props()));
     expect(screen.getByRole("heading", { level: 1, name: "Connect WhatsApp" })).toBeInTheDocument();
     expect(screen.getByText("Connected")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Save details" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Save details" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Message templates" })).toBeNull();
     expect(screen.getByRole("link", { name: "Open Templates" })).toHaveAttribute("href", `/app/tenants/${TENANT}/chats/templates`);
     expect(listTemplates).not.toHaveBeenCalled();
   });
-  it("the owner sees the Connect with Facebook card when the API says it is ready; the manual form is under More choices", async () => {
+  it("the owner sees the Connect with Facebook card when the API says it is ready, and no 'for support only' manual form beside it (the production API refuses it; audit, 17 Dec 2026)", async () => {
     getConnectConfig.mockResolvedValue({ available: true, appId: "APP1", configId: "CFG1", graphVersion: "v25.0", missing: [], onboardingTypes: ["cloud_api", "coexistence"] });
     render(await ConnectPage(props()));
     expect(await screen.findByRole("button", { name: "Connect with Facebook" })).toBeInTheDocument();
-    expect(screen.getByText("More choices (for support only)")).toBeInTheDocument();
-    expect(document.querySelector('[data-part="manual-connect"]')).not.toHaveAttribute("open");
+    expect(screen.queryByText("More choices (for support only)")).toBeNull();
+    expect(document.querySelector('[data-part="manual-connect"]')).toBeNull();
   });
   it("without a configuration (staging today) it says WhatsApp connect is being set up and draws no button", async () => {
     getConnectConfig.mockResolvedValue({ available: false, appId: null, configId: null, graphVersion: "v25.0", missing: ["app_id", "config_id"], onboardingTypes: [] });

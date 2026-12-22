@@ -115,6 +115,7 @@ export API_URL="https://sme-api-$PROJECT_NUMBER.$REGION.run.app"
 export PRIVACY_EMAIL="privacy@${PROD_MAIL_DOMAIN}" HELLO_EMAIL="hello@${PROD_MAIL_DOMAIN}"
 unset OUTREACH_TEST_DIALER   # production never has the test dialer, whatever the operator's shell holds
 export MAIL_FROM="noreply@${PROD_MAIL_DOMAIN}" MAIL_REPLY_TO="support@${PROD_MAIL_DOMAIN}" SCHEDULER_EMAIL="${PROD_SCHEDULER_EMAIL:-}"
+export CHANNEL_AGENT_EMAIL="channel-agent@${PROD_MAIL_DOMAIN}"   # the WhatsApp webhook's own sign-in (api.env reads it through @env:): an address on our mail domain, registered once by the operator; its password is the secret sme-channel-agent-password
 export BILLING_WEBHOOK_EMAIL="${PROD_BILLING_WEBHOOK_EMAIL:-billing-webhook@system.example.test}"   # the billing server account (15 Dec 2026): a fixed system address, no mailbox, no workspace; scripts/billing_webhook_account_production.py makes it
 export BUILD_SA="sme-build@$PROJECT_ID.iam.gserviceaccount.com"
 export TAG="${TAG:-$short}"
@@ -139,8 +140,11 @@ if $do_api; then
     : "${PRIVACY_VERSION:?REFUSED: set PRIVACY_VERSION to the version string of the owner-approved privacy text (a stale or unapproved value would make the form accept consent to the wrong text)}"
   else
     : "${PROD_SCHEDULER_EMAIL:?set PROD_SCHEDULER_EMAIL (the scheduler account of the production project)}"
-    PRIVACY_VERSION="${PRIVACY_VERSION:-2026-12-14}"   # the text of this release (2 Dec 2026: the notice describes incoming calls and the caller's number kept for a call-back; owner YES 5 Dec 2026; before it 30 Nov: refund and acceptable-use pages, the AI mention in the opening line); a new version string comes with the owner's approval and the same string is declared in deploy/settings/production/api.env
+    PRIVACY_VERSION="${PRIVACY_VERSION:-2026-12-22}"   # the text of this release (22 Dec 2026: the row about a connected Facebook Page; before it 2 Dec 2026: the notice describes incoming calls and the caller's number kept for a call-back; owner YES 5 Dec 2026; before it 30 Nov: refund and acceptable-use pages, the AI mention in the opening line); a new version string comes with the owner's approval and the same string is declared in deploy/settings/production/api.env
     # TELEPHONY: `live` is the owner's written go-live (docs-private/runbooks/customer-zero-go-live-checklist.md): the declared file may only say it when PROD_LIVE_OK=yes, and the deploy names the change (ALLOW_FLAG_CHANGE=TELEPHONY_MODE).
+    # REAL OUTBOUND (19 Dec 2026, owner's RC-OUT1): the declared file may say OUTBOUND_REAL=true (and OUTREACH_DIAL_ROUTE=true) only when PROD_OUTBOUND_OK=yes, the owner's typed line for
+    # real outbound calls; a routine code release can never turn real outbound on by accident.
+    if grep -qE '^(OUTBOUND_REAL|OUTREACH_DIAL_ROUTE)=true' "$API_SETTINGS_DIR/api.env" && [ "${PROD_OUTBOUND_OK:-}" != yes ]; then echo "REFUSED: $API_SETTINGS_DIR/api.env turns on real outbound calls (OUTBOUND_REAL / OUTREACH_DIAL_ROUTE): that needs PROD_OUTBOUND_OK=yes (the owner's typed line RC-OUT1)"; exit 1; fi
     if grep -q '^TELEPHONY_MODE=live' "$API_SETTINGS_DIR/api.env" && [ "${PROD_LIVE_OK:-}" != yes ]; then echo "REFUSED: $API_SETTINGS_DIR/api.env says TELEPHONY_MODE=live: that needs PROD_LIVE_OK=yes (the owner's written go-live)" >&2; exit 2; fi
   fi
   export PRIVACY_VERSION
@@ -164,19 +168,31 @@ fi
 if $do_web; then
   WEB_FLAGS="^|^$(grep -v -e '^#' -e '^$' deploy/production-web-flags.env | paste -sd'|' - || true)"
   # one warm instance (owner, 9 Dec 2026): the first visitor after a quiet spell no longer waits for a cold start (about 13 s). CPU stays throttled while idle, so the idle cost is small; set WEB_MIN_INSTANCES=0 to go back.
-  WEB_MIN_INSTANCES="${WEB_MIN_INSTANCES:-1}" WEB_FLAGS="$WEB_FLAGS" WEB_RUN_SA="sme-web-run@$PROJECT_ID.iam.gserviceaccount.com" ./deploy/cloudrun.sh web $execute
+  # SIGNUP_MAIL_KEY (16 Dec 2026, the twin of staging's): the key that seals the check-your-e-mail cookie (web only, one per environment, never shared with the API); Secret Manager sme-signup-mail-key in THIS project
+  WEB_MIN_INSTANCES="${WEB_MIN_INSTANCES:-1}" WEB_FLAGS="$WEB_FLAGS" WEB_SECRETS="SIGNUP_MAIL_KEY=sme-signup-mail-key:latest" WEB_RUN_SA="sme-web-run@$PROJECT_ID.iam.gserviceaccount.com" ./deploy/cloudrun.sh web $execute
 fi
 if $do_worker; then
   # OUTREACH_DIALER is EMPTY in production (1 Dec 2026): the only dialer in the code is the staging test double, which writes made-up call results. With no dialer the calls wait in the queue (and a standing rule's own WhatsApp step waits with them).
   # the slice's worker sends the "new entry" e-mail and does the 12-month purge: the resend key only (no speech key, no dialer)
   if [ "$slice" = waitlist ]; then W_ENV="BILLING_EMAIL_SENDER=resend,MAIL_FROM=noreply@${PROD_MAIL_DOMAIN},MAIL_REPLY_TO=support@${PROD_MAIL_DOMAIN},OUTREACH_DIALER="; W_SECRETS="RESEND_API_KEY=sme-resend-api-key:latest"
-  else W_ENV="BILLING_EMAIL_SENDER=resend,MAIL_FROM=noreply@${PROD_MAIL_DOMAIN},MAIL_REPLY_TO=support@${PROD_MAIL_DOMAIN},SPEECH_PROVIDER=sarvam,OUTREACH_DIALER=,TELEPHONY_MAX_CALL_S=${TELEPHONY_MAX_CALL_S:-300},EMPLOYEES=true,RECEIPT_EMAIL=true,PUBLIC_WEB_BASE_URL=${PROD_WEB_ORIGIN}"; W_SECRETS="RESEND_API_KEY=sme-resend-api-key:latest,SARVAM_API_KEY=sme-sarvam-api-key:latest"; fi
-  # WhatsApp in production (prod-bringup-runbook.md, section 5): OFF unless PROD_WHATSAPP=1 (the owner's production Meta app and the three WhatsApp secrets exist). Then the worker sends through the WhatsApp adapter, FENCED by WHATSAPP_ALLOWED_RECIPIENTS (unset = an empty fence: nothing is sent).
+  else W_ENV="BILLING_EMAIL_SENDER=resend,MAIL_FROM=noreply@${PROD_MAIL_DOMAIN},MAIL_REPLY_TO=support@${PROD_MAIL_DOMAIN},SPEECH_PROVIDER=sarvam,OUTREACH_DIALER=,TELEPHONY_MAX_CALL_S=${TELEPHONY_MAX_CALL_S:-300},EMPLOYEES=true,RECEIPT_EMAIL=true,PUBLIC_WEB_BASE_URL=${PROD_WEB_ORIGIN},SIGNUP_BOUNCES=true"; W_SECRETS="RESEND_API_KEY=sme-resend-api-key:latest,SARVAM_API_KEY=sme-sarvam-api-key:latest"; fi
+  # REAL OUTBOUND (19 Dec 2026, owner's RC-OUT1): PROD_WORKER_OUTREACH=1 makes the worker ask the API to place each speed-to-lead call (OUTREACH_DIALER=voicelink; the API runs the same
+  # gate as every call and answers only with OUTREACH_DIAL_ROUTE=true). At most PROD_OUTREACH_CALLS_PER_RUN (default 5) calls are STARTED per worker pass. Off: OUTREACH_DIALER stays empty.
+  # It needs PROD_OUTBOUND_OK=yes too, the same word the API side needs.
+  if [ "$slice" != waitlist ] && [ "${PROD_WORKER_OUTREACH:-0}" = 1 ]; then
+    [ "${PROD_OUTBOUND_OK:-}" = yes ] || { echo "REFUSED: PROD_WORKER_OUTREACH=1 starts real outbound calls: that needs PROD_OUTBOUND_OK=yes (the owner's typed line RC-OUT1)"; exit 1; }
+    case "${PROD_OUTREACH_CALLS_PER_RUN:-5}" in ''|*[!0-9]*) echo "STOP: PROD_OUTREACH_CALLS_PER_RUN is a whole number"; exit 1 ;; esac
+    W_ENV="${W_ENV/OUTREACH_DIALER=,/OUTREACH_DIALER=voicelink,},OUTREACH_API_URL=$API_URL,OUTREACH_CALLS_PER_RUN=${PROD_OUTREACH_CALLS_PER_RUN:-5}"
+  fi
+  # WhatsApp in production (prod-bringup-runbook.md, section 5): OFF unless PROD_WHATSAPP=1 (the owner's production Meta app and the three WhatsApp secrets exist). Then the worker sends through the WhatsApp adapter, FENCED by WHATSAPP_ALLOWED_RECIPIENTS when one is typed (unset = NO fence, empty = nothing is sent: app/whatsapp/adapter.py allow_list); the sending itself is the database switch app.operator_set_outbox(true), not a setting.
   # The three worker features below are separate explicit switches, as on staging: PROD_WORKER_AUTO_REPLY, PROD_WORKER_TOKEN_EXPIRY, PROD_WORKER_TEMPLATE_SYNC (each =1).
   OUTBOX_FOR_WORKER=fake
   if [ "$slice" != waitlist ] && [ "${PROD_WHATSAPP:-0}" = 1 ]; then
     OUTBOX_FOR_WORKER=whatsapp
-    W_ENV="$W_ENV,WHATSAPP_GRAPH_VERSION=v25.0,WHATSAPP_ALLOWED_RECIPIENTS=${WHATSAPP_ALLOWED_RECIPIENTS-}"
+    W_ENV="$W_ENV,WHATSAPP_GRAPH_VERSION=v25.0"
+    # The fence is passed ONLY when a value is typed in the shell of the release. Nothing typed = the setting is NOT set on the worker (as in api.env): an UNSET fence means no fence (an EMPTY one would let nothing out), the way the WhatsApp launch is declared
+    # (the owner's launch sentences). A later fence is a typed value here PLUS the line WHATSAPP_ALLOWED_RECIPIENTS=@ignore in worker.env and in api.env (@worker-job: as staging), so that both services hold it.
+    [ -z "${WHATSAPP_ALLOWED_RECIPIENTS-}" ] || W_ENV="$W_ENV,WHATSAPP_ALLOWED_RECIPIENTS=${WHATSAPP_ALLOWED_RECIPIENTS}"
     W_SECRETS="$W_SECRETS,WHATSAPP_ACCESS_TOKEN=sme-whatsapp-token:latest"
     [ "${PROD_WORKER_AUTO_REPLY:-0}" != 1 ] || { W_ENV="$W_ENV,AUTO_REPLY_ENABLED=true,AUTO_REPLY_MODEL=claude-haiku-5-5"; W_SECRETS="$W_SECRETS,ANTHROPIC_API_KEY=sme-anthropic-api-key:latest"; }
     [ "${PROD_WORKER_TOKEN_EXPIRY:-0}" != 1 ] || W_ENV="$W_ENV,TOKEN_EXPIRY_CHECK=true"
@@ -186,6 +202,26 @@ if $do_worker; then
   if [ "$slice" != waitlist ] && [ "${PROD_VOICELINK:-0}" = 1 ]; then
     W_ENV="$W_ENV,TELEPHONY_PROVIDER=voicelink,PLIVO_BALANCE_CHECK=true,PLIVO_BALANCE_CURRENCY=INR,PLIVO_BALANCE_MIN_INR=${PROD_VOICELINK_MIN_INR:-500}"
     W_SECRETS="$W_SECRETS,VOICELINK_USERNAME=sme-voicelink-username:latest,VOICELINK_PASSWORD=sme-voicelink-password:latest"
+  fi
+  # Numbers finish by themselves (18 Dec 2026; reports/number-routing-auto-spec-18dec.md): OFF unless set, one reviewed release per switch, each deployed with ALLOW_FLAG_CHANGE naming exactly the new names (and the same lines then go into deploy/settings/production/worker.env).
+  #   PROD_WORKER_NUMBERS=1       the finisher (NUMBER_FINISHER): carries a bought number that did not finish to the end; never buys. Needs our client and bot ids (read from the API's declared settings, so the two cannot differ) and the bot's secret token.
+  #   PROD_WORKER_VL_RENEWALS=alert|renew   once a day reads VoiceLink's renewal list and tells the team; `renew` also pays what expires within 3 days and is not set to renew (never turned on without the owner's yes)
+  #   PROD_WORKER_VL_CHANNELS=1   buys free channels when the pool runs low or a business waits (one purchase a day, 3 channels a month; the buyer's own price cap and wallet floor)
+  if [ "$slice" != waitlist ] && [ "${PROD_WORKER_NUMBERS:-0}" = 1 ]; then
+    picker_value() { grep -E "^$1=" "deploy/settings/production/api.env" | head -1 | cut -d= -f2-; }
+    pc="$(picker_value PICKER_CLIENT_ID)"; pb="$(picker_value PICKER_BOT_ID)"
+    { [ -n "$pc" ] && [ -n "$pb" ]; } || { echo "STOP: PICKER_CLIENT_ID and PICKER_BOT_ID are not declared in deploy/settings/production/api.env"; exit 1; }
+    W_ENV="$W_ENV,NUMBER_FINISHER=true,PICKER_CLIENT_ID=$pc,PICKER_BOT_ID=$pb"
+    W_SECRETS="$W_SECRETS,VOICELINK_WS_TOKEN=sme-voicelink-ws-token:latest"
+    W_READ_NUMBERS="sme-voicelink-ws-token"   # the worker's service account must read this ONE secret: the dry run prints the exact grant below as a NEEDS line (first SET1 deploy, 18 Dec 2026, failed with "Permission denied on secret" because the API's service account alone had it)
+  fi
+  case "${PROD_WORKER_VL_RENEWALS:-off}" in
+    off) ;;
+    alert|renew) [ "$slice" = waitlist ] || W_ENV="$W_ENV,VOICELINK_RENEWALS=${PROD_WORKER_VL_RENEWALS}" ;;
+    *) echo "STOP: PROD_WORKER_VL_RENEWALS is off, alert or renew"; exit 1 ;;
+  esac
+  if [ "$slice" != waitlist ] && [ "${PROD_WORKER_VL_CHANNELS:-0}" = 1 ]; then
+    W_ENV="$W_ENV,VOICELINK_CHANNEL_SUPPLY=true,VOICELINK_CHANNEL_BUY=true"
   fi
   # Outbound webhooks (connectors v2, 5 Dec 2026; docs/contracts/webhooks-out.md): OFF unless PROD_WORKER_WEBHOOKS_OUT=1. They send real lead and call data to an address the customer chose, so this is NOT switched on for any release without the owner's explicit yes.
   # The switch gives the worker WEBHOOKS_OUT plus its workspace secret store (the signing secrets live there): WORKSPACE_SECRETS=gcp and the project. Enabling later is ONE reviewed change: the API's WEBHOOKS_OUT=on in deploy/settings/production/api.env, and this switch on the worker deploy
@@ -199,7 +235,7 @@ if $do_worker; then
   # in the same change), deployed with PROD_CONFIRM and ALLOW_FLAG_CHANGE naming exactly the new names. A later worker deploy must repeat every switch already on (declare them in worker.env so the drift guard says so).
   # Only secret NAMES appear here; each secret is made by the owner, and every IAM grant is PRINTED for the owner's exact OK, never run.
   if [ "$slice" != waitlist ]; then
-    w_store=""; w_read=""
+    w_store=""; w_read="${W_READ_NUMBERS:-}"
     if [ "${PROD_WORKER_CRM_PUSH:-0}" = 1 ]; then W_ENV="$W_ENV,CRM_PUSH=on"; w_store=1; fi
     if [ "${PROD_WORKER_CRM_PULL:-0}" = 1 ]; then W_ENV="$W_ENV,CRM_PULL=on"; fi
     # Leads in (11 Dec 2026): IndiaMART's scheduled pull with each shop's own key, and reading the leads Facebook announces. Off unless set; the API's lines go into deploy/settings/production/ in the same change.

@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
-import { DEFAULT_TONE, goalLength, goalProblem, GOAL_MAX, REFUSED_REASONS, refusedKey, TEST_TONES, type TestLanguage, type TestTone } from "@/lib/calls/test-call";
+import { DEFAULT_TONE, goalLength, goalProblem, GOAL_MAX, REFUSED_REASONS, refusedText, TEST_TONES, type TestLanguage, type TestTone } from "@/lib/calls/test-call";
 import { INTRODUCE_KINDS, INTRODUCE_LIMITS, introducePreview, introduceProblem, type IntroduceAs, type IntroduceKind } from "@/lib/talk-training/introduce";
 
 import { alertBox, btnMain, btnQuiet, fieldHelp, fieldInput, fieldLabel, fieldTextarea, noteBox, surface, warnBox } from "../ui";
@@ -66,7 +66,7 @@ export function TestCallForm({ w, base, numbers, languages, place, introduce = n
       setStep("edit");
       if (res.error === "refused") {
         const known = res.reason !== null && res.reason !== undefined && (REFUSED_REASONS as readonly string[]).includes(res.reason);
-        setFailed({ title: w["tc.no.title"], text: w[refusedKey(res.reason)] ?? w["tc.no.other"], word: !known && res.reason ? w["tc.no.code"].replace("{word}", res.reason) : null });
+        setFailed({ title: w["tc.no.title"], text: refusedText(w, res.reason), word: !known && res.reason ? w["tc.no.code"].replace("{word}", res.reason) : null });
       }
       else if (res.error === "minutes_used") setFailed({ title: w["tc.no.title"], text: (res.minutes !== null && res.restartsOn ? w["tc.err.free_minutes_used_up"].replace("{minutes}", String(res.minutes)).replace("{date}", res.restartsOn) : w["tc.no.other"]), word: null });
       else if (res.error === "introduce") setFailed({ title: null, text: (res.problem ? w[`tt.intro.no.${res.problem}`]?.replace("{min}", String(INTRODUCE_LIMITS.custom.min)).replace("{max}", String(INTRODUCE_LIMITS.custom.max)) : null) ?? w["tc.err.introduce"], word: null });

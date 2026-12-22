@@ -35,6 +35,7 @@ vi.mock("@/components/v2/app/employees/page/LazyTabs", async () => {
   const [o, v, r, re, a, p, c] = await Promise.all([import("@/components/v2/app/employees/page/OverviewTab"), import("@/components/v2/app/employees/page/VoiceTab"), import("@/components/v2/app/employees/page/RulesTab"), import("@/components/v2/app/employees/page/ResponsibilitiesTab"), import("@/components/v2/app/employees/page/ActivityTab"), import("@/components/v2/app/employees/page/PhoneTab"), import("@/components/v2/app/employees/page/CallsTab")]);
   return { OverviewTab: o.OverviewTab, VoiceTab: v.VoiceTab, RulesTab: r.RulesTab, ResponsibilitiesTab: re.ResponsibilitiesTab, ActivityTab: a.ActivityTab, PhoneTab: p.PhoneTab, CallsTab: c.CallsTab };
 });
+vi.mock("@/components/v2/app/tasks/LazyTaskReport", async () => ({ TaskReport: (await import("@/components/v2/app/tasks/TaskReport")).TaskReport }));
 vi.mock("@/components/v2/app/jobs/LazyJobRow", async () => ({ JobRow: (await import("@/components/v2/app/jobs/JobRow")).JobRow }));
 vi.mock("@/components/v2/app/jobs/detail/LazyJobLists", async () => ({
   ...(await import("@/components/v2/app/jobs/detail/JobLists")),
@@ -122,6 +123,10 @@ vi.mock("@/lib/api/activity-log", async (orig) => (await import("./state")).wrap
 vi.mock("@/lib/api/calls", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/calls")>(), ["listCalls", "getCall", "listTestNumbers", "getCallCounts"]));
 vi.mock("@/lib/api/customer-timeline", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/customer-timeline")>(), ["fetchCustomerHead", "fetchTimeline"]));
 vi.mock("@/lib/api/enquiries", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/enquiries")>(), ["fetchLeadEnquiries", "fetchEnquiry", "fetchRequirement"]));
+vi.mock("@/lib/api/source-cards", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/source-cards")>(), ["getCards"]));
+vi.mock("@/lib/api/jobs", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/jobs")>(), ["readPlan"]));
+vi.mock("@/lib/api/visit-lists", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/visit-lists")>(), ["readVisitSettings", "addVisitList", "planVisitList"]));
+vi.mock("@/lib/api/real-data-door", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/real-data-door")>(), ["fetchDoor", "acceptDoor"]));
 vi.mock("@/lib/api/erasure", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/erasure")>(), ["fetchErasureRequests", "fetchDataPolicy", "confirmationPhrase"]));
 vi.mock("@/lib/api/evidence", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/evidence")>(), ["fetchEvidencePage"]));
 vi.mock("@/lib/api/followups", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/followups")>(), ["fetchPolicyVersions", "fetchLeadFollowup", "fetchDueList", "fetchQuestionDrafts"]));
@@ -144,7 +149,7 @@ vi.mock("@/lib/api/quotes", async (orig) => (await import("./state")).wrap(await
 vi.mock("@/lib/api/data", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/data")>(), ["getCalendarFeed", "getExportFormats", "listImportJobs"]));
 vi.mock("@/lib/api/privacy", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/privacy")>(), ["listMyExports", "listMyDeletions", "listWorkspaceDeletions"]));
 vi.mock("@/lib/api/consent-list", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/consent-list")>(), ["readConsentList"]));
-vi.mock("@/lib/api/lead-finder", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/lead-finder")>(), ["readAvailability", "redecideProspects", "listProspects", "getProspectStats", "getProspect", "getFinderSettings", "listSearches"]));
+vi.mock("@/lib/api/lead-finder", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/lead-finder")>(), ["readAvailability", "redecideProspects", "listProspects", "getProspectStats", "getProspect", "getFinderSettings", "listSearches", "getSearch"]));
 vi.mock("@/lib/api/team", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/team")>(), ["getTeam", "listInvitations"]));
 vi.mock("@/lib/api/whatsapp", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/whatsapp")>(), ["getWhatsappAccount", "getConnectConfig", "listTemplates", "listConversations", "getThread", "listChatTemplates"]));
 vi.mock("@/lib/api/employees", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/employees")>(), ["getEmployees", "getEmployee", "getEmployeeActivity"]));
@@ -306,19 +311,27 @@ describe("the example data offer (night 4 clean-up)", () => {
 
 describe("Today reads each thing once, however the page is drawn", () => {
   // The calls (by name, at most) the page made when it waited for all of its data, taken before it drew in parts (19 Nov 2026). A test has no request, so nothing is remembered between two askers of the same thing; the real page asks each once.
+  // (17 Dec 2026: the Owner's Today reads the real-data door once, for its one line while the workspace takes only made-up test people; nobody else reads it)
   const BEFORE: Record<string, Record<string, number>> = {
-  "today-v6/owner": { fetchMembers: 1, fetchQuotes: 2, fetchTenant: 1, getAgentsStatus: 1, getAiUsageWeek: 1, getExampleStatus: 1, getMyProfile: 1, getOutboxSettings: 1, getProfile: 1, getSlots: 1, getToday: 1, getTodayVisits: 1, getWorkspacePack: 4, listCallRequests: 1, listOutboxApprovals: 1, listOutboxMessages: 1, listVisits: 2, readAvailability: 3 },
+  "today-v6/owner": { fetchDoor: 1, fetchMembers: 1, fetchQuotes: 2, fetchTenant: 1, getAgentsStatus: 1, getAiUsageWeek: 1, getExampleStatus: 1, getMyProfile: 1, getOutboxSettings: 1, getProfile: 1, getSlots: 1, getToday: 1, getTodayVisits: 1, getWorkspacePack: 4, listCallRequests: 1, listOutboxApprovals: 1, listOutboxMessages: 1, listVisits: 2, readAvailability: 3 },
   "today-v6/admin": { fetchMembers: 1, fetchQuotes: 2, fetchTenant: 1, getAgentsStatus: 1, getAiUsageWeek: 1, getExampleStatus: 1, getMyProfile: 1, getOutboxSettings: 1, getProfile: 1, getSlots: 1, getToday: 1, getTodayVisits: 1, getWorkspacePack: 4, listOutboxApprovals: 1, listOutboxMessages: 1, listVisits: 2, readAvailability: 3 },
   "today-v6/sales": { fetchMembers: 1, fetchTenant: 1, getAgentsStatus: 1, getMyProfile: 1, getProfile: 1, getSlots: 1, getToday: 1, getTodayVisits: 1, getWorkspacePack: 4, listOutboxMessages: 1, listVisits: 1, readAvailability: 3 },
   "today-v6/viewer": { fetchMembers: 1, fetchTenant: 1, getAgentsStatus: 1, getMyProfile: 1, getSlots: 1, getToday: 1, getTodayVisits: 1, getWorkspacePack: 2, readAvailability: 1 },
-  "today-v6-day-one/owner": { fetchMembers: 1, fetchQuotes: 2, fetchTenant: 1, getAgentsStatus: 1, getAiUsageWeek: 1, getExampleStatus: 1, getMyProfile: 1, getOutboxSettings: 1, getProfile: 1, getSlots: 1, getToday: 1, getTodayVisits: 1, getWorkspacePack: 4, listCallRequests: 1, listCatalogueItems: 1, listOutboxApprovals: 1, listOutboxMessages: 1, listVisits: 2, readAvailability: 3 },
-  "today-v6-education/owner": { fetchMembers: 1, fetchQuotes: 2, fetchTenant: 1, getAccountSecurity: 1, getAgentsStatus: 1, getAiUsageWeek: 1, getExampleStatus: 1, getInstitutionProfile: 1, getMyProfile: 1, getOutboxSettings: 1, getProfile: 2, getSlots: 1, getToday: 1, getTodayVisits: 1, getWhatsappAccount: 1, getWorkspacePack: 4, listAdmissions: 1, listCallRequests: 1, listCampaigns: 2, listFeePlans: 1, listOutboxApprovals: 1, listOutboxMessages: 1, listStudents: 1, listVisits: 3, readAvailability: 3, runReport: 1 },
-  "today-v6-example-loaded/owner": { fetchMembers: 1, fetchQuotes: 2, fetchTenant: 1, getAccountSecurity: 1, getAgentsStatus: 1, getAiUsageWeek: 1, getExampleStatus: 1, getLedgerSummary: 1, getMaterialPolicy: 1, getMyProfile: 1, getOutboxSettings: 1, getProfile: 2, getSlots: 1, getToday: 1, getTodayVisits: 1, getWhatsappAccount: 1, getWorkspacePack: 4, listCallRequests: 1, listMaterialItems: 1, listMaterialQuotes: 2, listOutboxApprovals: 1, listOutboxMessages: 1, listTrips: 1, listVisits: 2, readAvailability: 3 },
-  "today/owner": { fetchMembers: 2, fetchQuotes: 1, fetchTenant: 1, getAgentsStatus: 1, getAiUsageWeek: 1, getMyProfile: 1, getOutboxSettings: 2, getSlots: 1, getToday: 1, getTodayVisits: 1, getVisitSettings: 1, getWorkspacePack: 4, listCallRequests: 1, listCatalogueItems: 1, listOutboxApprovals: 1, listOutboxMessages: 1, listVisits: 1, readAvailability: 3 },
+  "today-v6-day-one/owner": { fetchDoor: 1, fetchMembers: 1, fetchQuotes: 2, fetchTenant: 1, getAgentsStatus: 1, getAiUsageWeek: 1, getExampleStatus: 1, getMyProfile: 1, getOutboxSettings: 1, getProfile: 1, getSlots: 1, getToday: 1, getTodayVisits: 1, getWorkspacePack: 4, listCallRequests: 1, listCatalogueItems: 1, listOutboxApprovals: 1, listOutboxMessages: 1, listVisits: 2, readAvailability: 3 },
+  "today-v6-education/owner": { fetchDoor: 1, fetchMembers: 1, fetchQuotes: 2, fetchTenant: 1, getAccountSecurity: 1, getAgentsStatus: 1, getAiUsageWeek: 1, getExampleStatus: 1, getInstitutionProfile: 1, getMyProfile: 1, getOutboxSettings: 1, getProfile: 2, getSlots: 1, getToday: 1, getTodayVisits: 1, getWhatsappAccount: 1, getWorkspacePack: 4, listAdmissions: 1, listCallRequests: 1, listCampaigns: 2, listFeePlans: 1, listOutboxApprovals: 1, listOutboxMessages: 1, listStudents: 1, listVisits: 3, readAvailability: 3, runReport: 1 },
+  "today-v6-example-loaded/owner": { fetchDoor: 1, fetchMembers: 1, fetchQuotes: 2, fetchTenant: 1, getAccountSecurity: 1, getAgentsStatus: 1, getAiUsageWeek: 1, getExampleStatus: 1, getLedgerSummary: 1, getMaterialPolicy: 1, getMyProfile: 1, getOutboxSettings: 1, getProfile: 2, getSlots: 1, getToday: 1, getTodayVisits: 1, getWhatsappAccount: 1, getWorkspacePack: 4, listCallRequests: 1, listMaterialItems: 1, listMaterialQuotes: 2, listOutboxApprovals: 1, listOutboxMessages: 1, listTrips: 1, listVisits: 2, readAvailability: 3 },
+  "today/owner": { fetchDoor: 1, fetchMembers: 2, fetchQuotes: 1, fetchTenant: 1, getAgentsStatus: 1, getAiUsageWeek: 1, getMyProfile: 1, getOutboxSettings: 2, getSlots: 1, getToday: 1, getTodayVisits: 1, getVisitSettings: 1, getWorkspacePack: 4, listCallRequests: 1, listCatalogueItems: 1, listOutboxApprovals: 1, listOutboxMessages: 1, listVisits: 1, readAvailability: 3 },
   "today/viewer": { fetchMembers: 1, fetchTenant: 1, getAgentsStatus: 1, getMyProfile: 1, getSlots: 1, getToday: 1, getTodayVisits: 1, getWorkspacePack: 2, readAvailability: 1 },
   };
   it.each(Object.keys(BEFORE))("%s: no read more often than before, and none new", async (key) => {
     const [id, role] = key.split("/") as [string, (typeof ROLES)[number]];
+    // let the reads of the previous scenario finish first: on a loaded CI runner a part of the previous Today (the admin's quotes) could finish after this capture cleared
+    // the log and be counted here (16 Dec 2026: "today-v6/sales: fetchQuotes 1", seen on a PR run, not on main). Wait until the log has not grown for five short rounds.
+    for (let round = 0, seen = -1, still = 0; round < 200 && still < 5; round += 1) {
+      await act(async () => void (await new Promise((r) => setTimeout(r, 10))));
+      still = callLog.length === seen ? still + 1 : 0;
+      seen = callLog.length;
+    }
     await capture(SCENARIOS.find((s) => s.id === id)!, role);
     const now: Record<string, number> = {};
     for (const name of callLog) now[name] = (now[name] ?? 0) + 1;

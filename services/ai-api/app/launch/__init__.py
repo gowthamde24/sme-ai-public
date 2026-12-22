@@ -23,9 +23,9 @@ from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.admin.plus import _guard
+from app.admin.plus import PLUS_ERRORS, _guard
 from app.auth.deps import PrincipalDep, Runtime, get_runtime
-from app.errors import not_found
+from app.errors import ApiError, not_found
 from app.rpc_base import RpcClient
 
 logger = logging.getLogger("app.launch")
@@ -63,10 +63,33 @@ class OpenIn(_In):
     reason: str = Field(min_length=3, max_length=300)
 
 
+SIGNUP_KEYS = ("phone_required", "free_start_paise", "email_only_paise", "free_start_daily_cap", "email_only_daily_cap", "free_starts_today")
+
+
+PAYING_START_PLAN = "free_trial"   # plan-id-ok: the settings value itself is checked here. The plan id behind "Pay per use" for a new business: charged, with the sign-up credit and the smaller first AI allowance (migration 20261231998100)
+
+
+def signup_settings(db: dict[str, Any]) -> dict[str, Any]:
+    """The sign-up settings as the console shows and edits them (the six keys of docs/contracts/admin-launch-settings.md); a key the database did not answer is null."""
+    return {k: db.get(k) for k in SIGNUP_KEYS}
+
+
+class SignupSettingsIn(_In):
+    """PUT /v1/admin/launch/signup-settings: only the fields sent are changed. The bounds are business limits (16 Dec 2026): a free start up to Rs 500, daily caps up to 5,000. `open` is not here: the LAUNCH button is the only way to open or close sign-up."""
+
+    confirm: str = Field(max_length=30)
+    reason: str = Field(min_length=3, max_length=300)
+    phone_required: bool | None = None
+    free_start_paise: int | None = Field(default=None, ge=0, le=50_000)
+    email_only_paise: int | None = Field(default=None, ge=0, le=50_000)
+    free_start_daily_cap: int | None = Field(default=None, ge=0, le=5_000)
+    email_only_daily_cap: int | None = Field(default=None, ge=0, le=5_000)
+
+
 class LaunchService:
     def __init__(self, rest_url: str, anon_key: str, facts: LaunchFacts, *, client: httpx.Client | None = None, probe: httpx.Client | None = None,
                  clock: Callable[[], float] = time.monotonic, now: Callable[[], datetime] = lambda: datetime.now(UTC)) -> None:
-        self._rpc = RpcClient(rest_url, anon_key, client=client)
+        self._rpc = RpcClient(rest_url, anon_key, PLUS_ERRORS, client=client)   # the database's coded refusals (typed word, reason, step-up, not staff) reach the routes as their own words
         self._anon = anon_key
         self._facts = facts
         self._probe = probe
@@ -95,11 +118,29 @@ class LaunchService:
 
     # ------------------------------------------------------------------ the owner's view
     def status(self, token: str) -> dict[str, Any]:
-        db = self._rpc.object(token, "admin_launch_status", {})
+        db = {**self._rpc.object(token, "admin_launch_status", {}), "new_tenant_plan": self._starting_plan(token)}
         return {
             "open": db.get("open") is True, "since": db.get("opened_at"), "by": db.get("opened_by"), "closed_at": db.get("closed_at"),
-            "waitlist_count": db.get("waitlist_count"), "preflight": self.preflight(db),
+            "waitlist_count": db.get("waitlist_count"), "preflight": self.preflight(db), "signup": signup_settings(db),
         }
+
+    def _starting_plan(self, token: str) -> str | None:
+        """The plan a new business starts on (the staff console's Platform page changes it); None when it could not be read."""
+        try:
+            got = self._rpc.object(token, "admin_signup_default_plan_get", {}).get("plan")
+        except Exception as exc:  # noqa: BLE001 - the page must still show every other check
+            logger.warning("the starting plan could not be read: %s", exc.__class__.__name__)
+            return None
+        return got if isinstance(got, str) else None
+
+    def set_signup_settings(self, token: str, body: SignupSettingsIn) -> dict[str, Any]:
+        """Change one or more of the sign-up settings (owner only; the typed word LAUNCH-SETTINGS; a reason; one audit row). Only the fields that were sent are changed."""
+        changes = body.model_dump(exclude={"confirm", "reason"}, exclude_unset=True)
+        changes = {k: v for k, v in changes.items() if v is not None}
+        if not changes:
+            raise ApiError(422, "validation_error", "Send at least one setting to change.", extra={"fields": ["settings"]})
+        out = self._rpc.object(token, "admin_launch_settings_set", {"p_changes": changes, "p_confirm": body.confirm, "p_reason_text": body.reason})
+        return {"signup": signup_settings(out), "changed": list(out.get("changed") or [])}
 
     def set_open(self, token: str, opened: bool, body: OpenIn) -> dict[str, Any]:
         out = self._rpc.object(token, "admin_launch_set", {"p_open": opened, "p_confirm": body.confirm, "p_reason_text": body.reason})
@@ -155,6 +196,8 @@ class LaunchService:
             add("auth_signups", "Sign-ups at the login service", "green", "New users are allowed at the login service; our own switch decides.")
         add("api_signup", "Sign-up steps on the API", "green" if f.signup_open else "red", "The phone-code and free-credit steps are on." if f.signup_open else "SIGNUP_OPEN is off on the API: the phone code and the free credit do not exist yet.")
         sender = {"whatsapp": ("green", "Codes go by WhatsApp."), "sms": ("green", "Codes go by SMS."), "fake": ("amber", "Only a test sender: nobody real receives a code.")}.get(f.phone_sender, ("red", "No way to send the phone code: nobody can finish sign-up."))
+        if db.get("phone_required") is False:   # 21 Dec 2026: the check was red although no code is asked; the free start then goes by the confirmed e-mail alone
+            sender = ("green", "Not needed: signing up asks for no phone code. The e-mail-only free start is given.")
         add("phone_code", "The phone code sender", sender[0], sender[1])
         add("pricing", "Credits and the free start", "green" if f.pricing_v2 else "red", "On." if f.pricing_v2 else "PRICING_V2 is off: no balance, no free start.")
         if not db.get("agents_flag") or not db.get("assistant_flag"):
@@ -179,6 +222,17 @@ class LaunchService:
             add("payments", "Payments", "red", "Cashfree is connected but not live: nobody can add credits yet. Do not launch yet unless you accept that.")
         else:
             add("payments", "Payments", "red", "No live payment account: nobody can add credits yet. After launch the website says they can, so do not launch yet unless you accept that.")
+        # 21 Dec 2026: new businesses still started on `early_access`, which is never charged for anything and tells them so on their Billing page
+        plan = db.get("new_tenant_plan")
+        change = "Change it on the Platform page, \"Plan new businesses start on\"."
+        if plan == PAYING_START_PLAN:
+            add("starting_plan", "The plan new businesses start on", "green", "Pay per use: their calls are charged.")
+        elif plan is None:
+            add("starting_plan", "The plan new businesses start on", "red", "Could not be read. Look at the Platform page before you launch.")
+        elif plan == "early_access":
+            add("starting_plan", "The plan new businesses start on", "red", f"Free early access: new businesses would NEVER be charged. {change}")
+        else:
+            add("starting_plan", "The plan new businesses start on", "red", f"{plan}: not the pay-per-use start ({PAYING_START_PLAN}). {change}")
         add("whatsapp", "WhatsApp", "info", f"Sender: {f.whatsapp_sender}; a number is {'set' if f.whatsapp_number_set else 'not set'}.")
         add("developer", "Developer API and outgoing webhooks", "info", f"API {f.developer_api}; outgoing webhooks {f.webhooks_out}.")
         add("free_start", "Free start", "info", f"₹{int(db.get('free_start_paise') or 0) // 100} per workspace (e-mail only ₹{int(db.get('email_only_paise') or 0) // 100}); daily caps {db.get('free_start_daily_cap')} and {db.get('email_only_daily_cap')}; {db.get('free_starts_today')} given today; phone {'required' if db.get('phone_required') else 'not required'}.")
@@ -218,6 +272,12 @@ def launch_status(principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any
     return _guard(lambda: _admin(runtime).status(principal.token))
 
 
+@router.put("/signup-settings")
+def launch_signup_settings(body: SignupSettingsIn, principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
+    """Change the sign-up settings (owner only; confirm = LAUNCH-SETTINGS; a reason; one audit row naming each setting with its old and new value). Does NOT open or close sign-up. 422 `confirm_mismatch`, `reason_required`, `validation_error`."""
+    return _guard(lambda: _admin(runtime).set_signup_settings(principal.token, body))
+
+
 @router.post("/open")
 def launch_open(body: OpenIn, principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
     """Open public sign-up (owner only; confirm = LAUNCH; a reason; one audit row). Also opens the assistant to every workspace. 409 already when it is open."""
@@ -230,4 +290,4 @@ def launch_close(body: OpenIn, principal: PrincipalDep, runtime: RuntimeDep) -> 
     return _guard(lambda: _admin(runtime).set_open(principal.token, False, body))
 
 
-__all__ = ["LaunchFacts", "LaunchService", "OpenIn", "public_router", "router"]
+__all__ = ["LaunchFacts", "LaunchService", "OpenIn", "SignupSettingsIn", "public_router", "router"]

@@ -7,7 +7,7 @@ import { SystemHealth } from "@/components/v2/app/staff/OverviewParts";
 import { InlineScreen } from "@/components/v2/app/staff/PlainScreens";
 import { Topbar } from "@/components/v2/app/staff/Topbar";
 import { loadStaff } from "@/lib/staff/load";
-import { readAlerts, readHookFailures } from "@/lib/staff/ops-source";
+import { ALERT_READ, HOOKS_READ, readAlerts, readHookFailures } from "@/lib/staff/ops-source";
 import { OPS } from "@/lib/staff/ops-words";
 import { TEXT } from "@/lib/staff/words";
 
@@ -16,15 +16,16 @@ export const dynamic = "force-dynamic";
 
 const day = (iso: string) => new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
 
-/** Staff console, "Alerts" (planner's P0, 13 Dec 2026): the system checks of the Overview, the API's alerts with Acknowledge (a plain form, no script), and the businesses whose webhooks keep failing. Owner and Support. */
+/** Staff console, "Alerts" (planner's P0, 13 Dec 2026): the system checks of the Overview, the API's alerts with Acknowledge (a plain form, no script), and the businesses whose webhooks keep failing. Owner, Support and Finance open it and acknowledge (admin_alert_ack with C1's migration 998390, which must be live before this web); the failing webhooks are for the Owner and Support only (18 Dec 2026). */
 export default async function AlertsPage({ searchParams }: PageProps<"/staff/alerts">) {
   const state = await loadStaff();
   if (!state.ok) return null; // the layout drew the reason
   const { overview, keep } = state.data;
-  if (overview.role !== "owner" && overview.role !== "support") return <InlineScreen title={TEXT.noAccessTitle} body={TEXT.noAccessBody} keep={keep} />;
+  if (!ALERT_READ.includes(overview.role)) return <InlineScreen title={TEXT.noAccessTitle} body={TEXT.noAccessBody} keep={keep} />;
+  const seesHooks = HOOKS_READ.includes(overview.role);
   const q = await searchParams;
   const all = q.all === "1";
-  const [alerts, hooks] = await Promise.all([readAlerts(overview.role, all), readHookFailures(overview.role)]);
+  const [alerts, hooks] = await Promise.all([readAlerts(overview.role, all), seesHooks ? readHookFailures(overview.role) : Promise.resolve(null)]);
   if (!alerts.ok && alerts.failure === "signed_out") redirect("/staff/signed-out");
   const role = new URLSearchParams(keep.replace(/^\?/, "")).get("role") ?? "";
   const toggle = `/staff/alerts?${new URLSearchParams({ ...(all ? {} : { all: "1" }), ...(role ? { role } : {}) }).toString()}`;
@@ -68,6 +69,8 @@ export default async function AlertsPage({ searchParams }: PageProps<"/staff/ale
             </ul>
           )}
         </section>
+        {/* the failing webhooks: the Owner and Support (Finance cannot read them) */}
+        {hooks ? (
         <section className="sc-card sc-pad" aria-label={OPS.hooksTitle} data-part="webhook-failures">
           <h2 className="sc-h2">{OPS.hooksTitle}</h2>
           <p className="sc-note">{OPS.hooksNote}</p>
@@ -92,6 +95,7 @@ export default async function AlertsPage({ searchParams }: PageProps<"/staff/ale
             </ul>
           )}
         </section>
+        ) : null}
       </div>
     </>
   );

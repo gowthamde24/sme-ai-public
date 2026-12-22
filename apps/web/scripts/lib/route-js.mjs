@@ -28,11 +28,11 @@ export function readRouteJs(nextDir) {
   return rows.sort((a, b) => b.bytes - a.bytes);
 }
 
-/** Puts each route's limit next to it: an explicit entry of `budget.routes` wins; else a signed-in route (/app/...) gets `budget.app`, any other `budget.public`. `stale` = entries naming a route that is not in the build. */
+/** Puts each route's limit next to it: an explicit entry of `budget.routes` wins; else a signed-in route (/app/...) gets `budget.app`, a staff console route (/staff/..., staff only, never a customer page) gets `budget.staff` (or `budget.public` when there is none), any other `budget.public`. `stale` = entries naming a route that is not in the build. */
 export function judgeRouteJs(rows, budget) {
   const judged = rows.map((r) => {
     const explicit = r.route in budget.routes;
-    const limit = explicit ? budget.routes[r.route] : r.name === "/app" || r.name.startsWith("/app/") ? budget.app : budget.public;
+    const limit = explicit ? budget.routes[r.route] : r.name === "/app" || r.name.startsWith("/app/") ? budget.app : (r.name === "/staff" || r.name.startsWith("/staff/")) && typeof budget.staff === "number" ? budget.staff : budget.public;
     return { ...r, limit, explicit, over: r.bytes > limit };
   });
   return { judged, stale: Object.keys(budget.routes).filter((k) => !rows.some((r) => r.route === k)) };

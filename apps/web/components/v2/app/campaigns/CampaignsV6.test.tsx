@@ -101,6 +101,13 @@ describe("Pause and Undo", () => {
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     await waitFor(() => expect(control).toHaveBeenCalledWith("resume"));
   });
+  it("a list our support paused says so and keeps Undo, which resumes it (the business switches our pause back on itself)", async () => {
+    const control = vi.fn(async () => ({ ok: true as const }));
+    render(<BatchControls words={WORDS} state="paused" pausedBy="support" control={control} />);
+    expect(screen.getByText("Our support paused it. You can switch it back on.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(control).toHaveBeenCalledWith("resume"));
+  });
   it("a list a limit paused is not undone here", () => {
     render(<BatchControls words={WORDS} state="paused" pausedBy="limit" control={async () => ({ ok: true })} />);
     expect(screen.queryByRole("button")).toBeNull();

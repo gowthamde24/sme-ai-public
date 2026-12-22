@@ -235,6 +235,20 @@
       "extras": []
     },
     {
+      "code": "approval_needed",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "jobs"
+      ],
+      "default_message": "This needs the Owner's OK first. Nothing has started.",
+      "wait": false,
+      "extras": [
+        "approval"
+      ]
+    },
+    {
       "code": "archived",
       "statuses": [
         409
@@ -753,6 +767,7 @@
         409
       ],
       "areas": [
+        "admin",
         "telephony"
       ],
       "default_message": "That call is not on this server, or it has already ended.",
@@ -766,6 +781,7 @@
       ],
       "areas": [
         "connectors",
+        "jobs",
         "telephony"
       ],
       "default_message": "The call could not be placed.",
@@ -811,11 +827,24 @@
       "extras": []
     },
     {
+      "code": "calls_not_available",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "tasks"
+      ],
+      "default_message": "",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "calls_unavailable",
       "statuses": [
         503
       ],
       "areas": [
+        "admin",
         "telephony"
       ],
       "default_message": "Calls are not available right now.",
@@ -852,7 +881,8 @@
         503
       ],
       "areas": [
-        "campaigns"
+        "campaigns",
+        "jobs"
       ],
       "default_message": "Campaigns are not available right now.",
       "wait": false,
@@ -1123,7 +1153,8 @@
       "areas": [
         "developer_api",
         "lead_sources",
-        "outbox"
+        "outbox",
+        "visit_lists"
       ],
       "default_message": "This customer has not agreed to WhatsApp messages yet.",
       "wait": false,
@@ -1259,14 +1290,18 @@
         402
       ],
       "areas": [
-        "business_kyc"
+        "business_kyc",
+        "numbers"
       ],
       "default_message": "",
       "wait": false,
       "extras": [
         "balance_paise",
+        "fields",
+        "needed",
         "needed_paise",
-        "needed_text"
+        "needed_text",
+        "reason"
       ]
     },
     {
@@ -2013,6 +2048,8 @@
         "jobs",
         "lead_sources",
         "main",
+        "outreach",
+        "tasks",
         "whatsapp"
       ],
       "default_message": "Not allowed.",
@@ -2895,9 +2932,11 @@
       "areas": [
         "jobs"
       ],
-      "default_message": "There is nothing to change here yet. Set the job up first.",
+      "default_message": "This cannot start yet: something it needs is missing.",
       "wait": false,
-      "extras": []
+      "extras": [
+        "blockers"
+      ]
     },
     {
       "code": "job_not_switchable",
@@ -2908,6 +2947,30 @@
         "jobs"
       ],
       "default_message": "This job has no switch: it works as long as it is set up. Change its settings instead.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "job_unknown_kind",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "jobs"
+      ],
+      "default_message": "This kind of job does not exist.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "job_unknown_template",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "jobs"
+      ],
+      "default_message": "That idea is not available for this business.",
       "wait": false,
       "extras": []
     },
@@ -3141,6 +3204,7 @@
         409
       ],
       "areas": [
+        "jobs",
         "lead_finder"
       ],
       "default_message": "Finding new customers is switched off right now.",
@@ -3838,6 +3902,18 @@
       "extras": []
     },
     {
+      "code": "no_call_evidence",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "admin"
+      ],
+      "default_message": "No answered call of at least 10 seconds on this number in the last 14 days. Make a real test call first.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "no_consent_template",
       "statuses": [
         409
@@ -4058,6 +4134,18 @@
         "turns"
       ],
       "default_message": "Nobody left out needs asking.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "nobody_to_call",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "visit_lists"
+      ],
+      "default_message": "Nobody on this list can be called.",
       "wait": false,
       "extras": []
     },
@@ -4509,6 +4597,18 @@
       "extras": []
     },
     {
+      "code": "number_not_found",
+      "statuses": [
+        404
+      ],
+      "areas": [
+        "admin"
+      ],
+      "default_message": "That number is not one of this business's numbers.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "number_on_dnd",
       "statuses": [
         422
@@ -4523,12 +4623,26 @@
     {
       "code": "number_provider_unavailable",
       "statuses": [
-        502
+        502,
+        503
       ],
       "areas": [
+        "admin",
         "phone_numbers"
       ],
-      "default_message": "The phone provider did not answer. Try again in a minute.",
+      "default_message": "VoiceLink is not set up here. Nothing changed.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "number_release_refused",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "admin"
+      ],
+      "default_message": "This number cannot be released here: it is not an attached number of this business, or it had calls in the last 14 days (type RELEASE-ACTIVE to release it anyway). Nothing changed.",
       "wait": false,
       "extras": []
     },
@@ -5019,6 +5133,7 @@
         422
       ],
       "areas": [
+        "admin",
         "jobs"
       ],
       "default_message": "That is not a phone number we can use. Check the digits.",
@@ -5148,12 +5263,25 @@
       "extras": []
     },
     {
+      "code": "plan_exists",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "visit_lists"
+      ],
+      "default_message": "This list already has a call plan. Open it again.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "plan_expired",
       "statuses": [
         409
       ],
       "areas": [
-        "assistant_work"
+        "assistant_work",
+        "jobs"
       ],
       "default_message": "This plan has expired. Ask again and I will make a new one.",
       "wait": false,
@@ -5594,6 +5722,18 @@
       "extras": []
     },
     {
+      "code": "quiet_hours",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "jobs"
+      ],
+      "default_message": "Tests go out between 9 am and 9 pm India time.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "quote_computation_failed",
       "statuses": [
         502
@@ -5964,7 +6104,7 @@
       "areas": [
         "credits"
       ],
-      "default_message": "The payment provider did not refund. Nothing changed: the balance is back.",
+      "default_message": "",
       "wait": false,
       "extras": []
     },
@@ -5981,6 +6121,18 @@
       "extras": []
     },
     {
+      "code": "refund_known_at_provider",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "credits"
+      ],
+      "default_message": "",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "refund_not_a_topup",
       "statuses": [
         404
@@ -5989,6 +6141,18 @@
         "credits"
       ],
       "default_message": "That is not a paid top-up of this business.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "refund_not_pending",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "credits"
+      ],
+      "default_message": "This top-up has no pending refund to release.",
       "wait": false,
       "extras": []
     },
@@ -6005,6 +6169,18 @@
       "extras": []
     },
     {
+      "code": "refund_too_new",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "credits"
+      ],
+      "default_message": "This refund is less than an hour old. Wait: the payment provider may just not show it yet.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "refund_unconfirmed",
       "statuses": [
         502
@@ -6012,7 +6188,7 @@
       "areas": [
         "credits"
       ],
-      "default_message": "The refund was asked for but not confirmed. Do not repeat it: check the payment at Razorpay first. The unused balance stays taken out until you do.",
+      "default_message": "",
       "wait": false,
       "extras": []
     },
@@ -6332,6 +6508,19 @@
         "assistant_work"
       ],
       "default_message": "Keys can't be saved here yet.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "seller_details_missing",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "credits",
+        "pricing"
+      ],
+      "default_message": "Payments are not open yet. Nothing was charged.",
       "wait": false,
       "extras": []
     },
@@ -6683,6 +6872,18 @@
       "extras": []
     },
     {
+      "code": "statement_changed",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "visit_lists"
+      ],
+      "default_message": "The statement has changed. Read it again and confirm.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "statement_dates_invalid",
       "statuses": [
         422
@@ -6691,6 +6892,18 @@
         "credits"
       ],
       "default_message": "The end date is before the start date.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "step_not_possible",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "privacy_requests"
+      ],
+      "default_message": "That step cannot follow the current one. A closed request stays closed.",
       "wait": false,
       "extras": []
     },
@@ -6762,6 +6975,7 @@
         503
       ],
       "areas": [
+        "admin",
         "jobs",
         "suppression"
       ],
@@ -6853,7 +7067,8 @@
       ],
       "areas": [
         "tasks",
-        "turns"
+        "turns",
+        "visit_lists"
       ],
       "default_message": "Tasks are not available right now.",
       "wait": false,
@@ -6892,6 +7107,18 @@
         "main"
       ],
       "default_message": "Accept the terms when you sign up to continue.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "test_not_available",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "jobs"
+      ],
+      "default_message": "A test to your own phone is not available here.",
       "wait": false,
       "extras": []
     },
@@ -7171,9 +7398,10 @@
       "areas": [
         "assistant_activity",
         "auth",
+        "outreach",
         "pronunciation"
       ],
-      "default_message": "This is not available right now.",
+      "default_message": "Try again shortly.",
       "wait": false,
       "extras": []
     },
@@ -7254,6 +7482,7 @@
         422
       ],
       "areas": [
+        "admin",
         "agent_runs",
         "assistant",
         "assistant_context",
@@ -7275,6 +7504,7 @@
         "instant_leads",
         "integrations",
         "jobs",
+        "launch",
         "lead_profile",
         "lead_sources",
         "main",
@@ -7611,6 +7841,30 @@
         "whatsapp"
       ],
       "default_message": "Connecting WhatsApp is not available right now.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "whatsapp_number_pin",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "whatsapp"
+      ],
+      "default_message": "This number already has a two-step verification PIN. Turn two-step verification off for it in WhatsApp Manager, then connect again.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "whatsapp_number_wait",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "whatsapp"
+      ],
+      "default_message": "WhatsApp is not taking this number right now. Wait a while before you connect it again.",
       "wait": false,
       "extras": []
     },

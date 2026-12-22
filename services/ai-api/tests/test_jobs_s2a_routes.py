@@ -135,7 +135,7 @@ def test_the_answer_has_the_workspaces_own_templates_and_every_other_type_sorted
     body = r.json()
     assert body["business_type"] == {"pack": "textiles", "name": {"en": "saree shops", "te": "చీరల షాపులు"}}
     assert body["own"]["pack"] == "textiles" and body["own"]["status"] == "draft" and body["own"]["version"] >= 1
-    assert len(body["own"]["templates"]) >= 8
+    assert len(body["own"]["templates"]) >= 7
     packs_with_jobs = sorted(p.parent.name for p in PACKS.glob("*/jobs.json"))
     assert len(packs_with_jobs) == 54
     others = [o["pack"] for o in body["others"]]
@@ -143,7 +143,7 @@ def test_the_answer_has_the_workspaces_own_templates_and_every_other_type_sorted
     english = [packdata_names(PACKS, o) for o in others]
     assert english == sorted(english, key=str.casefold), "sorted by the pack's names.en"
     assert all(o["name"]["en"] and o["name"]["te"] for o in body["others"])
-    assert all(len(o["jobs"]["templates"]) >= 8 for o in body["others"])
+    assert all(len(o["jobs"]["templates"]) >= 6 for o in body["others"])   # a file holds 8 to 12; the booking ideas are not shown yet (templates.offered)
 
 
 def packdata_names(directory: Path, pack_id: str) -> str:

@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (618)
+## Codes (637)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -35,6 +35,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `already_queued` | 409 | outbox |  |  | A message is already waiting for this customer's reply. |
 | `already_sent` | 409 | outbox |  |  | This message was already sent. |
 | `already_voided` | 409 | main |  |  | That was already voided. |
+| `approval_needed` | 409 | jobs |  | approval | This needs the Owner's OK first. Nothing has started. |
 | `archived` | 409 | agent_runs, crm, enquiries, evidence |  |  | This record is archived; an admin must restore it first. |
 | `asked_too_soon` | 429 | connectors, notify_out | yes |  | Please wait a few minutes before asking again. |
 | `assistant_context_unavailable` | 503 | assistant_context |  |  | The assistant's notes are not available right now. |
@@ -76,15 +77,16 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `calendar_unavailable` | 503 | calendar_in |  |  | Not available right now. |
 | `calendar_vendor_unavailable` | 502 | calendar_in |  |  | The calendar service did not answer. Try again in a moment. |
 | `call_not_allowed` | 409 | telephony |  | reason | That call is not allowed. |
-| `call_not_here` | 409 | telephony |  |  | That call is not on this server, or it has already ended. |
-| `call_provider_failed` | 502 | connectors, telephony |  | reason | The call could not be placed. |
+| `call_not_here` | 409 | admin, telephony |  |  | That call is not on this server, or it has already ended. |
+| `call_provider_failed` | 502 | connectors, jobs, telephony |  | reason | The call could not be placed. |
 | `call_settings_unavailable` | 503 | callsettings |  |  | Call settings are not available right now. |
 | `call_state` | 409 | main |  |  | That cannot be done in the state the call is in now. Reload and look again. |
 | `calling_check_unavailable` | 503 | outgoing |  |  | The do-not-call check is not available right now, so nobody can be added. |
-| `calls_unavailable` | 503 | telephony |  |  | Calls are not available right now. |
+| `calls_not_available` | 409 | tasks |  |  | (the sentence varies: show `message`) |
+| `calls_unavailable` | 503 | admin, telephony |  |  | Calls are not available right now. |
 | `campaign_not_ready` | 409 | main |  |  | The campaign is not ready to approve. |
 | `campaign_state` | 409 | main |  |  | The campaign is not in a state that allows this. |
-| `campaigns_unavailable` | 503 | campaigns |  |  | Campaigns are not available right now. |
+| `campaigns_unavailable` | 503 | campaigns, jobs |  |  | Campaigns are not available right now. |
 | `cannot_ring` | 409 | tasks |  |  | (the sentence varies: show `message`) |
 | `cap_required` | 422 | main |  |  | Set a monthly limit above zero for this. |
 | `captcha_failed` | 400 | dpdp |  |  | We could not check that you are a person. Please try again. |
@@ -106,7 +108,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `connector_not_available` | 503 | connectors |  |  | This is not switched on. |
 | `consent_ask_not_needed` | 422 | outbox |  |  | There is no one to ask: they already agreed, stopped, or have no WhatsApp number. |
 | `consent_needs_owner` | 403 | lead_sources |  |  | Only the Owner or an Admin can confirm that these people asked to be contacted. You can keep them without that. |
-| `consent_required` | 409, 422 | developer_api, lead_sources, outbox |  | fields | This customer has not agreed to WhatsApp messages yet. |
+| `consent_required` | 409, 422 | developer_api, lead_sources, outbox, visit_lists |  | fields | This customer has not agreed to WhatsApp messages yet. |
 | `consent_sentence_mismatch` | 422 | main |  |  | The sentence does not match the one to read. Ask for it again. |
 | `consent_source_required` | 422 | assistant_work |  |  | Say how these people agreed to be contacted (they walked in, they asked us, or they are existing customers). |
 | `contact_stopped` | 409 | lead_sources |  |  | This person asked not to be contacted. |
@@ -117,7 +119,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `correction_invalid` | 422 | telephony |  |  | A note can't hold a phone number or an e-mail address. |
 | `credentials_invalid` | 422 | crm_push |  |  | Fill in every key. A key has no spaces. |
 | `credit_note_too_large` | 422 | admin |  |  | That is more than is left on this invoice after its earlier credit notes. |
-| `credits_needed` | 402 | business_kyc |  | balance_paise, needed_paise, needed_text | (the sentence varies: show `message`) |
+| `credits_needed` | 402 | business_kyc, numbers |  | balance_paise, fields, needed, needed_paise, needed_text, reason | (the sentence varies: show `message`) |
 | `crm_push_unavailable` | 503 | crm_push | yes |  | (the sentence varies: show `message`) |
 | `custom_field_limit` | 409 | main |  |  | This business has the most fields it can have for that. |
 | `custom_fields_unavailable` | 503 | customfields |  |  | Custom fields are not available on this system. |
@@ -178,7 +180,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `followup_cadence_failed` | 502 | followups |  |  | The follow-up rules could not be run. Nothing was recorded. |
 | `followup_cadence_unavailable` | 503 | followups |  |  | Follow-ups are not available right now. |
 | `followups_unavailable` | 503 | followups |  |  | Follow-ups are not available right now. |
-| `forbidden` | 403 | assistant_work, browser_voice, connectors, errors, hardening, instant_leads, jobs, lead_sources, main, whatsapp |  |  | Not allowed. |
+| `forbidden` | 403 | assistant_work, browser_voice, connectors, errors, hardening, instant_leads, jobs, lead_sources, main, outreach, tasks, whatsapp |  |  | Not allowed. |
 | `free_minutes_used_up` | 409 | telephony |  | minutes, restarts_on | (the sentence varies: show `message`) |
 | `free_search_used` | 403 | lead_finder, main |  | feature, upgrade_to | Your free search for this month is used. More searches are part of AI Workforce. |
 | `glance_unavailable` | 503 | glance |  |  | This is not available right now. |
@@ -248,8 +250,10 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `invoice_mail_limit` | 429 | credits | yes |  | This invoice was already e-mailed the most times allowed. Download it from the screen instead. |
 | `invoice_number_used` | 409 | main |  |  | That invoice number is already used. |
 | `job_locked` | 409 | jobs |  |  | This was approved or set up in another way, so it cannot be changed here. |
-| `job_not_set_up` | 409 | jobs |  |  | There is nothing to change here yet. Set the job up first. |
+| `job_not_set_up` | 409 | jobs |  | blockers | This cannot start yet: something it needs is missing. |
 | `job_not_switchable` | 409 | jobs |  |  | This job has no switch: it works as long as it is set up. Change its settings instead. |
+| `job_unknown_kind` | 422 | jobs |  |  | This kind of job does not exist. |
+| `job_unknown_template` | 422 | jobs |  |  | That idea is not available for this business. |
 | `jobs_unavailable` | 503 | jobs |  |  | Jobs are not available on this system. |
 | `keep_owner` | 409 | main |  |  | The workspace must keep an Owner. Add another Owner first. |
 | `key_rejected` | 422 | lead_sources |  |  | IndiaMART did not accept this key. Check it in Lead Manager > Import/Export Leads. |
@@ -268,7 +272,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `language_unsupported` | 422 | voice |  |  | That language is not supported for speech. |
 | `last_owner` | 409 | admin |  |  | The owner's own login is changed in the terminal, never here. |
 | `lead_finder_not_available` | 403 | lead_finder, main |  |  | Finding new customers is not available for this business. |
-| `lead_finder_off` | 409 | lead_finder |  |  | Finding new customers is switched off right now. |
+| `lead_finder_off` | 409 | jobs, lead_finder |  |  | Finding new customers is switched off right now. |
 | `lead_finder_unavailable` | 503 | lead_finder |  |  | Finding new customers is not available right now. |
 | `lead_has_no_company` | 409 | agent_runs |  |  | This lead has no company yet. Link a company first. |
 | `lead_has_no_number` | 422 | developer_api |  |  | This lead has no phone number, so it cannot be called. |
@@ -325,6 +329,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `needs_photo` | 409 | main |  |  | An active item needs a photo. Add one, or make the item inactive first. |
 | `needs_setup_by_us` | 409 | crm_push |  |  | We still need to register Stack19 with this tool (one time, by us). Until then it cannot be connected. |
 | `no_approved_quote` | 409 | main |  |  | This customer has no approved quote without an order yet, so no order can be made. |
+| `no_call_evidence` | 409 | admin |  |  | No answered call of at least 10 seconds on this number in the last 14 days. Make a real test call first. |
 | `no_consent_template` | 409 | outbox |  |  | WhatsApp only allows an approved template after 24 hours of silence from the customer, and the consent_ask template is not approved yet. |
 | `no_email` | 409 | admin |  |  | This person gave only a phone number: there is no e-mail address to write to. |
 | `no_login_yet` | 409 | admin |  |  | There is no login with that address yet. Create it in Supabase first, then add it here. |
@@ -343,6 +348,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `no_whatsapp` | 409 | outbox |  |  | WhatsApp is not connected for this business. |
 | `nobody_ready` | 409 | outgoing, setup_flow |  |  | Nobody on the list is ready: each person needs an agreement and a number that may be called. |
 | `nobody_to_ask` | 422 | turns |  |  | Nobody left out needs asking. |
+| `nobody_to_call` | 422 | visit_lists |  |  | Nobody on this list can be called. |
 | `not_a_search` | 422 | lead_finder |  |  | Say what to find and where, for example: find new retailers in Jayanagar. |
 | `not_allowed_target` | 409 | admin |  |  | That person or login cannot be changed this way. |
 | `not_an_answer` | 422 | knowledge |  |  | Only a line the assistant said can be corrected. |
@@ -378,8 +384,10 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `notifications_unavailable` | 503 | notifications |  |  | This is not available on this system. |
 | `notify_out_unavailable` | 503 | notify_out | yes |  | Notifications are not available right now. Try again in a minute. |
 | `number_not_available` | 409 | phone_numbers |  |  | That number is not available any more. Choose another. |
+| `number_not_found` | 404 | admin |  |  | That number is not one of this business's numbers. |
 | `number_on_dnd` | 422 | developer_api |  |  | This number is on the Do-Not-Disturb list. We don't call it. |
-| `number_provider_unavailable` | 502 | phone_numbers |  |  | The phone provider did not answer. Try again in a minute. |
+| `number_provider_unavailable` | 502, 503 | admin, phone_numbers |  |  | VoiceLink is not set up here. Nothing changed. |
+| `number_release_refused` | 422 | admin |  |  | This number cannot be released here: it is not an attached number of this business, or it had calls in the last 14 days (type RELEASE-ACTIVE to release it anyway). Nothing changed. |
 | `numbers_unavailable` | 503 | numbers, phone_numbers |  | fields, reason | This is not available right now. |
 | `open_payment_link` | 409 | connectors |  |  | This order already has an open payment link. |
 | `options_not_heard` | 409 | conversation |  |  | Press Hear it, then use this voice. |
@@ -419,7 +427,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `payment_required` | 422 | pricing |  |  | This change has an amount to pay. Pay it first. |
 | `pdf_unavailable` | 503 | admin, credits |  |  | The PDFs cannot be made right now. The CSV download still works. |
 | `phone_code_unavailable` | 503 | signup |  |  | We cannot send a code right now. Please try again later. |
-| `phone_invalid` | 422 | jobs |  |  | That is not a phone number we can use. Check the digits. |
+| `phone_invalid` | 422 | admin, jobs |  |  | That is not a phone number we can use. Check the digits. |
 | `phone_kyc_required` | 409 | phone_numbers |  |  | The phone provider has not accepted your business registration. A number can be taken once it has. |
 | `phone_taken` | 409 | signup |  |  | That phone number is already used by another account. |
 | `photo_animated` | 422 | catalogue |  |  | Use a still photo, not an animation. |
@@ -430,7 +438,8 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `photo_unreadable` | 422 | catalogue |  |  | That file could not be read as a photo. |
 | `plan_changed` | 409 | main |  |  | The plan changed since you looked at it. Look at it again before approving. |
 | `plan_conflict` | 422 | setup_flow |  |  | Send either the people to keep or the people to take off, not both. |
-| `plan_expired` | 409 | assistant_work |  |  | This plan has expired. Ask again and I will make a new one. |
+| `plan_exists` | 409 | visit_lists |  |  | This list already has a call plan. Open it again. |
+| `plan_expired` | 409 | assistant_work, jobs |  |  | This plan has expired. Ask again and I will make a new one. |
 | `plan_failed` | 502 | tasks |  |  | The assistant could not make a plan just now. Try again. |
 | `plan_has_no_price` | 409 | main |  |  | That plan has no price yet, so it cannot be started. |
 | `plan_limit_reached` | 409 | main |  |  | This plan's allowance for this is used up for now. It starts again with the next period. |
@@ -466,6 +475,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `purchase_id_used` | 409 | main |  |  | That purchase number was already used for a different pack. |
 | `qualification_invalid` | 422 | jobs |  | fields | These questions or this rule are not allowed. Check each question and each condition. |
 | `quantity_exceeds_order` | 409 | main |  |  | That is more than the order holds, counting the other trips. |
+| `quiet_hours` | 409 | jobs |  |  | Tests go out between 9 am and 9 pm India time. |
 | `quote_computation_failed` | 502 | quotes |  |  | The quote engine answered something unexpected. |
 | `quote_computation_unavailable` | 503 | quotes |  |  | Quotes are not available right now. |
 | `quote_depends` | 409 | main |  |  | A quote depends on this requirement. Reject the draft or withdraw the approved quote first. |
@@ -494,11 +504,14 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `recording_too_large` | 413 | ownvoice |  |  | That recording is too big. |
 | `recordings_not_removed` | 502 | ownvoice |  |  | The recordings could not be removed right now. Press delete again in a moment. |
 | `refund_already_done` | 409 | credits |  |  | That top-up already has a refund. |
-| `refund_declined` | 502 | credits |  |  | The payment provider did not refund. Nothing changed: the balance is back. |
+| `refund_declined` | 502 | credits |  |  | (the sentence varies: show `message`) |
 | `refund_in_progress` | 409 | admin |  |  | A refund of this payment is in progress. It makes its own credit note. |
+| `refund_known_at_provider` | 409 | credits |  |  | (the sentence varies: show `message`) |
 | `refund_not_a_topup` | 404 | credits |  |  | That is not a paid top-up of this business. |
+| `refund_not_pending` | 409 | credits |  |  | This top-up has no pending refund to release. |
 | `refund_nothing_unused` | 409 | credits |  |  | Nothing is left to refund: the balance from that top-up was used. |
-| `refund_unconfirmed` | 502 | credits |  |  | The refund was asked for but not confirmed. Do not repeat it: check the payment at Razorpay first. The unused balance stays taken out until you do. |
+| `refund_too_new` | 409 | credits |  |  | This refund is less than an hour old. Wait: the payment provider may just not show it yet. |
+| `refund_unconfirmed` | 502 | credits |  |  | (the sentence varies: show `message`) |
 | `reminder_not_ready` | 422 | recurring |  | reason | The reminder is not ready to be made. |
 | `reminder_state` | 409 | recurring |  |  | The reminder is not in a state that allows this. |
 | `replay` | 409 | lead_sources |  | reason | This call was already received or is too old. |
@@ -525,6 +538,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `secret_request_expired` | 410 | assistant_work |  |  | This card is older than 15 minutes. Ask me again for a new one. |
 | `secret_request_used` | 409 | assistant_work |  |  | This card was already used. Ask me again for a new one. |
 | `secrets_unavailable` | 503 | assistant_work |  |  | Keys can't be saved here yet. |
+| `seller_details_missing` | 409 | credits, pricing |  |  | Payments are not open yet. Nothing was charged. |
 | `sending_switched_off` | 409 | lead_sources |  |  | Sending is switched off right now. |
 | `sensitive_field_refused` | 422 | developer_api, support_requests |  | fields | Please leave out card, PAN and Aadhaar numbers. |
 | `session_ended` | 401 | admin |  |  | Your session ended after 30 minutes without activity. Sign in again. |
@@ -553,23 +567,26 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `speaking_style_unavailable` | 503 | how_speaks, speaking |  |  | This is not available right now. |
 | `speech_unavailable` | 422 | voice |  |  | Spoken answers are not switched on for this system. |
 | `standup_limit` | 429 | ai_team | yes |  | You can make the stand-up again 3 times a day. Try again tomorrow morning. |
+| `statement_changed` | 409 | visit_lists |  |  | The statement has changed. Read it again and confirm. |
 | `statement_dates_invalid` | 422 | credits |  |  | The end date is before the start date. |
+| `step_not_possible` | 409 | privacy_requests |  |  | That step cannot follow the current one. A closed request stays closed. |
 | `stopped_by_customer` | 409 | jobs, main, outbox |  |  | This customer asked us to stop. Nothing can be sent until they write again. |
 | `storage_unavailable` | 503 | privacy |  |  | Files cannot be made on this system. |
 | `student_not_active` | 409 | main |  |  | The student left or was erased, so this cannot be done. |
 | `suggestion_changed` | 422 | quotes |  |  | The suggestion is no longer available. |
 | `support_requests_unavailable` | 503 | support_requests | yes |  | We could not take your request just now. Please try again in a minute. |
-| `suppression_key_not_configured` | 503 | jobs, suppression |  |  | The suppression key is not configured, so numbers cannot be added. |
+| `suppression_key_not_configured` | 503 | admin, jobs, suppression |  |  | The suppression key is not configured, so numbers cannot be added. |
 | `suppression_unavailable` | 503 | erasure, suppression |  |  | Suppression keys are not available. |
 | `sync_too_soon` | 429 | lead_sources | yes |  | This sheet was just asked to be read. Give it half a minute. |
 | `takeover_unavailable` | 409 | telephony |  |  | Listening in on a live call is not available yet. |
 | `talk_training_invalid` | 422 | conversation, talk_training |  | reason | Something in the settings can't be saved. |
 | `talk_training_unavailable` | 503 | talk_training |  |  | This is not available right now. |
 | `task_state` | 409 | main, tasks |  |  | That task is not waiting to run. |
-| `tasks_unavailable` | 503 | tasks, turns |  |  | Tasks are not available right now. |
+| `tasks_unavailable` | 503 | tasks, turns, visit_lists |  |  | Tasks are not available right now. |
 | `team_unavailable` | 503 | team |  |  | This is not available on this system. |
 | `telephony_off` | 403 | telephony |  |  | Phone calls are not answered here. |
 | `terms_required` | 403 | main |  |  | Accept the terms when you sign up to continue. |
+| `test_not_available` | 409 | jobs |  |  | A test to your own phone is not available here. |
 | `ticket_closed` | 409 | admin |  |  | This ticket is closed. Reopen it to reply. |
 | `ticket_invalid` | 422 | crm_push, google_contacts |  |  | This connection attempt has run out of time or is not yours. Press Connect again. |
 | `timeline_unavailable` | 503 | timeline |  |  | The timeline is not available right now. |
@@ -591,13 +608,13 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `trip_state` | 409 | main |  |  | That cannot be done in the state the trip is in now. Reload and look again. |
 | `type_change_refused` | 409 | workspace |  | reason | This business type cannot be changed now. |
 | `unauthorized` | 401, 403 | billing, calendar_in, commerce, connectors, errors, lead_sources, main, telephony, whatsapp |  |  | Not allowed. |
-| `unavailable` | 503 | assistant_activity, auth, pronunciation |  |  | This is not available right now. |
+| `unavailable` | 503 | assistant_activity, auth, outreach, pronunciation |  |  | Try again shortly. |
 | `unknown_voice` | 422 | conversation, voicesample |  | fields | That voice is not one of the voices on the list for this language. |
 | `unreadable_file` | 422 | knowledge |  |  | That file could not be read. |
 | `unsupported_type` | 415 | knowledge, lead_sources |  |  | That kind of body is not accepted. |
 | `upstream_error` | 502 | agent_runs, assistant, catalogue, erasure, main, materials, today, voice_notes |  |  | The data layer failed. |
 | `upstream_unavailable` | 502 | lead_sources |  |  | Try again shortly. |
-| `validation_error` | 422 | agent_runs, assistant, assistant_context, assistant_work, campaigns, catalogue, connectors, conversation, crm, crm_push, dues, education, erasure, errors, evidence, followups, how_speaks, insights, instant_leads, integrations, jobs, lead_profile, lead_sources, main, materials, numbers, opening, orders, outbox, outcomes, real_data_door, search, signup, signup_bounces, sites, telephony, tenancy, visits, voice, voice_notes, voicesample, websearch |  | fields, reason | Invalid input. |
+| `validation_error` | 422 | admin, agent_runs, assistant, assistant_context, assistant_work, campaigns, catalogue, connectors, conversation, crm, crm_push, dues, education, erasure, errors, evidence, followups, how_speaks, insights, instant_leads, integrations, jobs, launch, lead_profile, lead_sources, main, materials, numbers, opening, orders, outbox, outcomes, real_data_door, search, signup, signup_bounces, sites, telephony, tenancy, visits, voice, voice_notes, voicesample, websearch |  | fields, reason | Invalid input. |
 | `value_not_accepted` | 422 | enquiries |  |  | (the sentence varies: show `message`) |
 | `vision_unavailable` | 503 | assistant_context |  |  | Reading pictures and PDFs is not switched on for this system. Paste the text instead. |
 | `visit_state` | 409 | main |  |  | That cannot be done in the state the visit is in now. Reload and look again. |
@@ -623,6 +640,8 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `whatsapp_connect_refused` | 502 | whatsapp |  |  | WhatsApp did not accept the connection. Try again in a minute. |
 | `whatsapp_no_access` | 409 | whatsapp |  |  | That access name does not belong to this workspace. |
 | `whatsapp_not_configured` | 409 | whatsapp |  |  | Connecting WhatsApp is not available right now. |
+| `whatsapp_number_pin` | 409 | whatsapp |  |  | This number already has a two-step verification PIN. Turn two-step verification off for it in WhatsApp Manager, then connect again. |
+| `whatsapp_number_wait` | 409 | whatsapp |  |  | WhatsApp is not taking this number right now. Wait a while before you connect it again. |
 | `whatsapp_refused` | 502 | whatsapp |  |  | (the sentence varies: show `message`) |
 | `whatsapp_signup_invalid` | 409 | whatsapp |  |  | That sign-up could not be checked. Connect again. |
 | `whatsapp_state` | 409 | main |  |  | That cannot be done in the state it is in now. A template under review is not edited. |

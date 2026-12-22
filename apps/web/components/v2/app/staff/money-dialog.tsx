@@ -5,8 +5,10 @@ import { useEffect, useId, useRef, useState, useTransition } from "react";
 
 import { debitAction, resendAction } from "@/app/staff/money-actions";
 import { NOTE_MAX, REASONS, newCreditKey } from "@/lib/staff/reasons";
+import { SIGN_IN_AGAIN } from "@/lib/staff/step-up";
 
 import { leaveIfSignedOut } from "./outcome";
+import { StepUp } from "./StepUp";
 
 /**
  * Take back credits (owner, finance: ₹1 to ₹3,000, typed twice, a reason in words, one key per press so a retry takes nothing twice) or Resend an invoice to the business's Owner (a reason). No authenticator code per action
@@ -26,7 +28,7 @@ const FAIL: Record<string, string> = {
   no_access: "Your role cannot do this.",
   goodwill_limit: "That is more than can be taken back.",
   unavailable: "That did not go through. Nothing changed. Try again in a minute.",
-  second_confirm_required: "Sign in to the console again, then try once more.",
+  second_confirm_required: SIGN_IN_AGAIN,
 };
 
 export function MoneyDialog({ kind, tenantId, number, name, onClose }: { kind: "debit" | "resend"; tenantId: string; number?: string; name: string; onClose: () => void }) {
@@ -99,7 +101,7 @@ export function MoneyDialog({ kind, tenantId, number, name, onClose }: { kind: "
               ))}
             </fieldset>
             <label className="sc-field">Say what happened (always needed)<textarea value={note} maxLength={NOTE_MAX} onChange={(e) => { setNote(e.target.value); setError(null); }} /></label>
-            {error ? <p role="alert" className="sc-err">{error}</p> : null}
+            {error ? <p role="alert" className="sc-err">{error}<StepUp text={error} /></p> : null}
             <div className="sc-actions"><button type="button" className="sc-btn" onClick={onClose}>Cancel</button><button type="submit" className={`sc-btn sc-primary${kind === "debit" ? " sc-danger" : ""}`} disabled={pending}>{kind === "debit" ? "Take back" : "Resend"}</button></div>
           </form>
         )}

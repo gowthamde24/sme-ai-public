@@ -3,7 +3,7 @@ import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiRequestError } from "@/lib/api/client";
-import { redirectMock, notFoundMock } from "@/test/helpers";
+import { RedirectError, redirectMock, notFoundMock } from "@/test/helpers";
 
 let path = "/staff/launch";
 const requireUser = vi.fn();
@@ -20,6 +20,7 @@ vi.mock("@/lib/staff/api", async (importOriginal) => ({ ...(await importOriginal
 
 import ConsoleLayout from "./(console)/layout";
 import LaunchPage from "./(console)/launch/page";
+import { signupSettingsFormAction } from "./launch-actions";
 import { pressLaunch, sampleLaunchJson } from "@/lib/staff/launch";
 import { meJson, overviewJson } from "@/lib/staff/staff-fixtures";
 import { parseMe, parseOverview } from "@/lib/staff/types";
@@ -123,5 +124,103 @@ describe("pressing the button", () => {
     expect(await pressLaunch("close", "CLOSE", "Pause for a fix")).toBe("already");
     apiRequest.mockRejectedValueOnce(new ApiRequestError(403, "forbidden", "x"));
     expect(await pressLaunch("open", "LAUNCH", "Pause for a fix")).toBe("not_owner");
+  });
+});
+
+describe("Sign-up settings card (C1's admin-launch-settings.md, 16 Dec 2026)", () => {
+  const card = () => document.querySelector('[data-part="signup-settings"]') as HTMLElement | null;
+  const row = (k: string) => document.querySelector(`[data-setting="${k}"]`) as HTMLElement;
+  it("owner: reads the five settings and today's free starts (with the 05:30 note), and gets Change with the five fields, a reason and LAUNCH-SETTINGS", async () => {
+    asRole("owner");
+    apiRequest.mockResolvedValue(sampleLaunchJson());
+    await draw();
+    expect(card()).not.toBeNull();
+    expect(row("phone_required")).toHaveTextContent("Yes");
+    expect(row("free_start_paise")).toHaveTextContent("₹100");
+    expect(row("email_only_paise")).toHaveTextContent("₹30");
+    expect(row("free_start_daily_cap")).toHaveTextContent("100");
+    expect(row("email_only_daily_cap")).toHaveTextContent("50");
+    expect(row("free_starts_today")).toHaveTextContent("7");
+    expect(row("free_starts_today")).toHaveTextContent("05:30 India time");
+    const form = card()!.querySelector("form") as HTMLFormElement;
+    expect(within(form).getByLabelText(/Phone step required/)).toHaveValue("true");
+    expect(within(form).getByLabelText(/Free start with a checked phone/)).toHaveValue(100);
+    expect(within(form).getByLabelText(/E-mail-only free start \(In/)).toHaveValue(30);
+    expect(within(form).getByLabelText(/Free starts a day/)).toHaveValue(100);
+    expect(within(form).getByLabelText(/E-mail-only free starts a day/)).toHaveValue(50);
+    expect(within(form).getByLabelText(/Reason/)).toBeRequired();
+    expect(within(form).getByLabelText(/Type LAUNCH-SETTINGS to confirm/)).toBeRequired();
+    expect(form.querySelector('input[name="was_email_only_paise"]')).toHaveAttribute("value", "30");
+    expect(form.innerHTML).not.toMatch(/authenticator|6-digit/i);
+  });
+  it("phone step off: says new customers get the e-mail-only free start and no “One quick check”", async () => {
+    asRole("owner");
+    apiRequest.mockResolvedValue({ ...sampleLaunchJson(), signup: { ...sampleLaunchJson().signup, phone_required: false, free_starts_today: null } });
+    await draw();
+    expect(row("phone_required")).toHaveTextContent("No");
+    expect(row("phone_required")).toHaveTextContent("e-mail-only free start (₹30) and no “One quick check”");
+    expect(row("free_starts_today")).toHaveTextContent("Not known");
+  });
+  it("support reads the card but gets no form", async () => {
+    asRole("support");
+    apiRequest.mockResolvedValue(sampleLaunchJson());
+    await draw();
+    expect(card()).not.toBeNull();
+    expect(card()!.querySelector("form")).toBeNull();
+    expect(screen.getByText("Only the owner can change these settings.")).toBeInTheDocument();
+  });
+  it("no `signup` from the API (today's production) or a broken one: no card, the rest of the page draws", async () => {
+    asRole("owner");
+    const old: Record<string, unknown> = sampleLaunchJson();
+    delete old.signup;
+    apiRequest.mockResolvedValue(old);
+    await draw();
+    expect(card()).toBeNull();
+    expect(document.querySelector('[data-part="launch-form"]')).not.toBeNull();
+    cleanup();
+    apiRequest.mockResolvedValue({ ...sampleLaunchJson(), signup: { phone_required: "yes" } });
+    await draw();
+    expect(card()).toBeNull();
+    expect(screen.getByText(/Public sign-up is closed/)).toBeInTheDocument();
+  });
+  it("after Save: “Changed:” with the new values, or one plain sentence (the form stays open on a refusal)", async () => {
+    asRole("owner");
+    apiRequest.mockResolvedValue({ ...sampleLaunchJson(), signup: { ...sampleLaunchJson().signup, phone_required: false, email_only_daily_cap: 200 } });
+    await draw({ settings: "changed", changed: "email_only_daily_cap,phone_required,bogus" });
+    const done = document.querySelector('[data-part="signup-settings-done"]');
+    expect(done).toHaveTextContent("Changed: Phone step required (now No), E-mail-only free starts a day (now 200).");
+    expect(done).not.toHaveTextContent("bogus");
+    expect(document.querySelector('[data-part="signup-settings-change"]')).not.toHaveAttribute("open");
+    const words: [string, RegExp][] = [["invalid", /value is not allowed/], ["confirm_mismatch", /did not match LAUNCH-SETTINGS/], ["reason", /Write a reason/], ["not_owner", /Only the owner can change/], ["off", /not switched on yet/]];
+    for (const [outcome, text] of words) {
+      cleanup();
+      await draw({ settings: outcome });
+      expect(document.querySelector('[data-part="signup-settings-done"]')).toHaveTextContent(text);
+      expect(document.querySelector('[data-part="signup-settings-change"]')).toHaveAttribute("open");
+    }
+    cleanup();
+    await draw({ settings: "<script>" });
+    expect(document.querySelector('[data-part="signup-settings-done"]')).toBeNull();
+  });
+  it("the form action sends only the changed fields with LAUNCH-SETTINGS and shows what happened", async () => {
+    process.env.STAFF_CONSOLE = "1";
+    apiRequest.mockResolvedValueOnce({ signup: { ...sampleLaunchJson().signup, email_only_paise: 4000 }, changed: ["email_only_paise"] });
+    const fd = new FormData();
+    const start = { phone_required: "true", free_start_paise: "100", email_only_paise: "30", free_start_daily_cap: "100", email_only_daily_cap: "50" };
+    for (const [k, v] of Object.entries(start)) {
+      fd.set(k, v);
+      fd.set(`was_${k}`, v);
+    }
+    fd.set("email_only_paise", "40");
+    fd.set("confirm", "LAUNCH-SETTINGS");
+    fd.set("reason", "Launch day price");
+    fd.set("keep", "");
+    const to = await signupSettingsFormAction(fd).then(() => "", (e: unknown) => (e instanceof RedirectError ? e.message : String(e)));
+    expect(apiRequest).toHaveBeenCalledWith("/v1/admin/launch/signup-settings", "tok", { method: "PUT", body: JSON.stringify({ confirm: "LAUNCH-SETTINGS", reason: "Launch day price", email_only_paise: 4000 }) });
+    expect(redirectMock).toHaveBeenCalledWith("/staff/launch?settings=changed&changed=email_only_paise");
+    expect(to).not.toBe("");
+    apiRequest.mockRejectedValueOnce(new ApiRequestError(404, "not_found", "x"));
+    await signupSettingsFormAction(fd).catch(() => undefined);
+    expect(redirectMock).toHaveBeenLastCalledWith("/staff/launch?settings=off");
   });
 });

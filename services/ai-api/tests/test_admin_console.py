@@ -65,8 +65,8 @@ class FakeAdmin:
                 "recent_calls": [{"id": str(uuid.UUID(int=5)), "at": NOW.isoformat(), "direction": "inbound", "state": "completed", "duration_s": 84, "outcome": "answered", "customer": "P•••••• N••••", "customer_phone": "+•• ••••• ••210"}],
                 "recent_chats": []}
 
-    def audit(self, token: str, tenant_id: uuid.UUID | None, staff_id: uuid.UUID | None, limit: int, before: tuple[datetime, uuid.UUID] | None) -> dict[str, Any]:
-        self._go("audit", (tenant_id, staff_id, limit, before))
+    def audit(self, token: str, tenant_id: uuid.UUID | None, staff_id: uuid.UUID | None, limit: int, before: tuple[datetime, uuid.UUID] | None, filters: Any = None) -> dict[str, Any]:
+        self._go("audit", (tenant_id, staff_id, limit, before, filters))
         item = {"id": str(uuid.UUID(int=3)), "at": NOW.isoformat(), "staff": {"id": str(uuid.UUID(int=9)), "name": "Sia Support"}, "action": "access", "tenant_id": str(T1), "scope": "profile",
                 "reason_code": "support_ticket", "reason_text": None, "target_kind": "business", "target_id": str(T1), "customer_visible": True}
         return {"items": [item], "next": {"before_at": NOW.isoformat(), "before_id": str(uuid.UUID(int=3))} if limit == 1 else None}
@@ -272,6 +272,8 @@ def test_looking_at_a_business_needs_an_access_with_a_reason() -> None:
     assert client.post("/v1/admin/access", json={**body, "reason_text": "ab"}, headers=auth("a_owner")).status_code == 422
     assert client.post("/v1/admin/access", json={**body, "scope": "calls"}, headers=auth("a_owner")).status_code == 422
     assert client.post("/v1/admin/access", json={**body, "extra": 1}, headers=auth("a_owner")).status_code == 422
+    without = {k: v for k, v in body.items() if k != "reason_text"}
+    assert client.post("/v1/admin/access", json=without, headers=auth("a_owner")).status_code == 422, "the shop sees every look: a typed reason is always required (18 Dec)"
     assert client.get(f"/v1/admin/businesses/{T1}", headers=auth("a_owner")).status_code == 422   # no access id at all
     d = client.get(f"/v1/admin/businesses/{T1}?access_id={uuid.UUID(int=77)}", headers=auth("a_owner")).json()
     assert d["support_view"] is True and d["business"]["name"] == "Neelambari Silks (demo)" and d["numbers_30d"]["calls"] == 9
@@ -284,7 +286,7 @@ def test_the_databases_refusals_become_clear_api_errors() -> None:
              (AccessRequiredError("SM944"), 403, "access_required"), (OwnerOkRequiredError("SM945"), 409, "owner_ok_required"), (ReasonRequiredError("SM946"), 422, "reason_required")]
     for exc, status, code in cases:
         client, _ = world(exc)
-        for method, path, body in (("get", "/v1/admin/me", None), ("get", "/v1/admin/businesses", None), ("post", "/v1/admin/access", {"tenant_id": str(T1), "reason_code": "incident"}),
+        for method, path, body in (("get", "/v1/admin/me", None), ("get", "/v1/admin/businesses", None), ("post", "/v1/admin/access", {"tenant_id": str(T1), "reason_code": "incident", "reason_text": "Calls drop after a minute"}),
                                    ("get", f"/v1/admin/businesses/{T1}?access_id={uuid.UUID(int=1)}", None), ("get", "/v1/admin/audit", None)):
             r = client.request(method.upper(), path, json=body, headers=auth("a_owner"))
             assert r.status_code == status and r.json()["error"]["code"] == code, (code, path, r.status_code, r.text)

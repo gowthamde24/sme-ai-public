@@ -19,7 +19,7 @@ import type { LeadDeskToday } from "./lead-desk-today";
 
 /** The cards that ask for money (top up, renew a line): hidden for a billing-exempt workspace. */
 const MONEY_KINDS: readonly string[] = ["voice_credits", "credits_low", "line_renewal"];
-const CLASSIC: readonly string[] = ["quote_approval", "followup_due", "order_money_held", "material_quote_approval", "campaign_approval", "fees_overdue", "voice_credits", "credits_low", "line_renewal", "enquired_again", "crm_push_failing", "indiamart_key_expired", "two_step_off", "unknown_item"];
+const CLASSIC: readonly string[] = ["quote_approval", "followup_due", "order_money_held", "material_quote_approval", "campaign_approval", "fees_overdue", "voice_credits", "credits_low", "line_renewal", "enquired_again", "crm_push_failing", "indiamart_key_expired", "two_step_off", "support_asks", "phone_needs_prices", "unknown_item"];
 const isClassic = (i: ApiItem): i is ApiItem & { kind: ClassicKind } => CLASSIC.includes(i.kind);
 
 /**

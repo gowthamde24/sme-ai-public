@@ -14,7 +14,7 @@ The database row `signup.settings.open` (default `false`). The old places follow
 The web reads it per request (not baked in at build) and keeps its own 15 to 20 second cache. 404 only when the API has no launch service (never in a normal deployment).
 
 ## The owner's view and the button (ADMIN_ACTIONS; Stack19 staff only)
-- `GET /v1/admin/launch` (owner, support) -> `{open, since, by, closed_at, waitlist_count, preflight: [{key, label, status, ok, detail}]}`. `status` is `green | amber | red | info`; `ok` is false only for red. The button stays pressable on red: the screen warns.
+- `GET /v1/admin/launch` (owner, support) -> `{open, since, by, closed_at, waitlist_count, preflight: [{key, label, status, ok, detail}]}`. `status` is `green | amber | red | info`; `ok` is false only for red. The button stays pressable on red: the screen warns. `starting_plan` (21 Dec 2026) is red unless new businesses start on `free_trial`, the plan id behind Pay per use; `early_access` is never charged.
 - `POST /v1/admin/launch/open` `{confirm: "LAUNCH", reason}` and `POST /v1/admin/launch/close` `{confirm: "CLOSE", reason}`: OWNER only, the typed word, a reason of at least 3 characters, one audit row (`launch_open` / `launch_close`). **No authenticator code per action** (asked at sign-in only, migration 998055). Errors: `422 confirm_mismatch`, `422` for a body without a reason or with any other field, `409 already` when it is already so, `403` for anyone but the owner.
 - Opening ALSO opens the assistant to every workspace (`agent_definitions.allowed_tenants = null`; the old list is kept in `signup.launch_state.previous_allowed`): there is no per-customer approval any more. Closing ONLY closes sign-ups: people who signed up keep what they have. The assistant's emergency stop is still the platform flag `agents_enabled`.
 
@@ -23,3 +23,5 @@ The web reads it per request (not baked in at build) and keeps its own 15 to 20 
 
 ## Database
 `signup.launch_state` (one row), `public.launch_state()` (anon), `public.admin_launch_status()`, `public.admin_launch_set(open, confirm, reason)`. pgTAP 388.
+
+Sign-up settings (16 Dec 2026): `GET /v1/admin/launch` also carries `signup`, and `PUT /v1/admin/launch/signup-settings` changes it: see docs/contracts/admin-launch-settings.md.

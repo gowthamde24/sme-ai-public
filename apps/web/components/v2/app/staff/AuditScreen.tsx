@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 
 import { InlineScreen } from "@/components/v2/app/staff/PlainScreens";
 import { Topbar } from "@/components/v2/app/staff/Topbar";
+import { ACTION_CHOICES, TARGET_KINDS, addressParams, filterOf, isFiltered } from "@/lib/staff/audit-filter";
 import { loadStaff } from "@/lib/staff/load";
 import { readAudit } from "@/lib/staff/ops-source";
 import { OPS } from "@/lib/staff/ops-words";
@@ -22,7 +23,9 @@ export async function AuditScreen({ tenantId, query }: { tenantId: string | null
   const pick = (v: unknown) => (typeof v === "string" && UUID.test(v.trim()) ? v.trim() : null);
   const staffId = pick(q.staff);
   const cursor = typeof q.cursor === "string" && q.cursor.length > 0 && q.cursor.length <= 400 ? q.cursor : null;
-  const got = await readAudit(overview.role, { tenantId, staffId, cursor });
+  // C1's PR-11 filters: an action word, India days from/to (both included), the kind of target
+  const filter = filterOf(q);
+  const got = await readAudit(overview.role, { tenantId, staffId, cursor, filter });
   if (!got.ok) {
     if (got.failure === "signed_out") redirect("/staff/signed-out");
     return <InlineScreen title={TEXT.unavailableTitle} body={got.ref ? `${TEXT.unavailableBody} (${got.ref})` : TEXT.unavailableBody} keep={keep} />;
@@ -30,7 +33,10 @@ export async function AuditScreen({ tenantId, query }: { tenantId: string | null
   const role = new URLSearchParams(keep.replace(/^\?/, "")).get("role");
   // the business filter is the address (/staff/audit/<business>), never a form field or a query value
   const base = tenantId ? `/staff/audit/${tenantId}` : "/staff/audit";
-  const href = (extra: Record<string, string>) => `${base}?${new URLSearchParams({ ...(staffId ? { staff: staffId } : {}), ...(role ? { role } : {}), ...extra }).toString()}`;
+  const kept: [string, string][] = [...(staffId ? [["staff", staffId] as [string, string]] : []), ...addressParams(filter), ...(role ? [["role", role] as [string, string]] : [])];
+  const href = (extra: Record<string, string>) => `${base}?${new URLSearchParams([...kept, ...Object.entries(extra)]).toString()}`;
+  // the same rows as a spreadsheet (owner; C1's /audit.csv, at most 5,000 rows)
+  const csvHref = `/staff/audit-csv?${new URLSearchParams([...(tenantId ? [["tenant", tenantId] as [string, string]] : []), ...kept]).toString()}`;
   const forBusiness = (id: string) => `/staff/audit/${id}?${new URLSearchParams({ ...(role ? { role } : {}) }).toString()}`;
   return (
     <>
@@ -44,8 +50,25 @@ export async function AuditScreen({ tenantId, query }: { tenantId: string | null
             {OPS.filterStaff}
             <input className="sc-input" name="staff" defaultValue={staffId ?? ""} autoComplete="off" spellCheck={false} />
           </label>
+          <label className="sc-field">
+            {OPS.filterAction}
+            <select className="sc-input" name="action" defaultValue={filter.actions[0] ?? ""} data-part="audit-action">
+              <option value="">{OPS.anyAction}</option>
+              {[...new Set([...filter.actions, ...ACTION_CHOICES])].map((a) => <option key={a} value={a}>{a.replace(/_/g, " ")}</option>)}
+            </select>
+          </label>
+          <label className="sc-field">
+            {OPS.filterKind}
+            <select className="sc-input" name="kind" defaultValue={filter.targetKind ?? ""} data-part="audit-kind">
+              <option value="">{OPS.anyKind}</option>
+              {TARGET_KINDS.map((k) => <option key={k} value={k}>{k}</option>)}
+            </select>
+          </label>
+          <label className="sc-field">{OPS.filterFrom}<input className="sc-input" type="date" name="from" defaultValue={filter.from ?? ""} data-part="audit-from" /></label>
+          <label className="sc-field">{OPS.filterTo}<input className="sc-input" type="date" name="to" defaultValue={filter.to ?? ""} data-part="audit-to" /></label>
           <button type="submit" className="sc-btn">{OPS.filter}</button>
-          {tenantId || staffId ? <Link className="sc-btn" href={`/staff/audit${keep}`} prefetch={false}>{OPS.clear}</Link> : null}
+          {tenantId || staffId || isFiltered(filter) ? <Link className="sc-btn" href={`/staff/audit${keep}`} prefetch={false}>{OPS.clear}</Link> : null}
+          <a className="sc-btn" href={csvHref} download data-part="audit-csv">{OPS.csv}</a>
         </form>
         <section className="sc-card sc-pad" aria-label={OPS.auditTitle}>
           {got.data.items.length === 0 ? (

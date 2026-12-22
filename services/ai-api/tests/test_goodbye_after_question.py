@@ -11,7 +11,7 @@ from typing import Any
 import pytest
 
 from app.conversation import owner_note
-from app.telephony import closing
+from app.telephony import closing, persona
 from app.telephony.phone_llm import PhoneLlm
 
 LOG_CASE_REPLY = "ధర ఈ call లో చెప్పలేనండీ, shop కి వస్తే అక్కడ చూడొచ్చు. సరే, thank you, bye! [END]"
@@ -128,12 +128,10 @@ def test_the_owners_one_reply_note_is_not_the_callers_words() -> None:
     events: list[str] = []
     # the note names the AI, a refusal-like word and a question: none of it may reach the phone's triggers or the question test
     said = reply_to("అంతే\n\n" + note, "సరే అండీ, thank you, bye! [END]", events)
-    assert "end" in events and "bye" in said
+    assert events == ["end"] and said.strip() == persona.CALL_BYE["te"]   # (right after "anything else?": our own closing line)
 
 
 def test_a_goal_prompt_asked_for_twice_is_the_same_text_so_the_provider_cache_still_hits() -> None:
-    from app.telephony import persona
-
     calls: list[str] = []
 
     @persona.stable_per_language

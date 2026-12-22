@@ -57,7 +57,7 @@ describe("the pages", () => {
     await draw(() => SupportPage(sp()));
     expect(screen.getByRole("heading", { level: 1, name: "Support" })).toBeInTheDocument();
     expect(screen.getAllByText("Sri Venkateswara Sarees").length).toBeGreaterThan(0);
-    expect(screen.getByRole("link", { name: /^Support(\s*\d+)?$/ })).toHaveAttribute("aria-current", "page"); // not "Support numbers" (13 Dec)
+    expect(screen.getByRole("link", { name: /^Support(\s*\d+)?$/ })).toHaveAttribute("aria-current", "page"); // not "Support stats" (13 Dec)
     expect(screen.getByRole("link", { name: "Active" })).toHaveAttribute("aria-current", "true");
     cleanup();
     await draw(() => SupportPage(sp({ status: "closed" })));
@@ -89,6 +89,7 @@ describe("the pages", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Meenakshi Silks" })).toBeInTheDocument();
     expect(screen.getByText("How to add second phone number?")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "← Support" })).toHaveAttribute("href", "/staff/support");
+    expect(screen.getByRole("combobox", { name: /Saved replies/ })).toBeInTheDocument(); // the saved replies are read with the thread
     cleanup();
     await draw(() => TicketPage({ params: Promise.resolve({ ticketId: "10000000-0000-4000-8000-000000000099" }) } as never));
     expect(screen.getByText("That ticket was not found.")).toBeInTheDocument();

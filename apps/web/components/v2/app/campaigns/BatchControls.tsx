@@ -12,7 +12,7 @@ type Moved = { ok: true } | { ok: false; error: string };
  * Pause and Undo for a running list (design system v6): "Pause" stops the calls at once; once paused (by the owner) the same place offers "Undo", which resumes it. A list a limit paused (calls, minutes, billing) is not undone from here: it says so. The change is
  * the page's own server action (`batchControlAction`, the Owner and Admin only: the API decides); the page then reads again.
  */
-export function BatchControls({ words, state, pausedBy, control }: { words: Words; state: "running" | "paused"; pausedBy: "owner" | "limit" | null; control: (action: "pause" | "resume") => Promise<Moved> }) {
+export function BatchControls({ words, state, pausedBy, control }: { words: Words; state: "running" | "paused"; pausedBy: "owner" | "limit" | "support" | null; control: (action: "pause" | "resume") => Promise<Moved> }) {
   const t = makeT(words);
   const router = useRouter();
   const [busy, start] = React.useTransition();
@@ -33,9 +33,12 @@ export function BatchControls({ words, state, pausedBy, control }: { words: Word
       ) : pausedBy === "limit" ? (
         <p className="text-sm text-muted">{t("cv6.paused.limit")}</p>
       ) : (
-        <button type="button" disabled={busy} onClick={() => move("resume")} className={btnQuiet}>
-          {t("cv6.undo")}
-        </button>
+        <>
+          {pausedBy === "support" ? <p className="text-sm text-muted" data-part="paused-by-support">{t("ol.paused.staff")}</p> : null}
+          <button type="button" disabled={busy} onClick={() => move("resume")} className={btnQuiet}>
+            {t("cv6.undo")}
+          </button>
+        </>
       )}
       {note ? (
         <p role="alert" className="text-sm font-semibold text-red-text">

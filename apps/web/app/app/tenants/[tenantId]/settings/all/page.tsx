@@ -1,3 +1,6 @@
+import { SupportAccessCard } from "@/components/v2/app/privacy/SupportAccessCard";
+import { readSupportAccess, readVisitRequests, type VisitRequest } from "@/lib/api/support-access";
+import { approveVisitAction, decideVisitRequestAction, setRequireOkAction } from "../support-access-actions";
 import { QuotePolicySection } from "../../quote-policy/quote-policy-section";
 import { secondFactorNeeded } from "@/lib/auth/second-factor";
 import { ShieldCheck } from "lucide-react";
@@ -8,6 +11,7 @@ import { cookies } from "next/headers";
 import { LangSelect } from "@/components/v2/controls/LangSelect";
 import { ThemeChoice, type ThemePick } from "@/components/v2/controls/ThemeChoice";
 import { UsageCard, planText } from "@/components/v2/app/frame-parts";
+import type { PlanWallet } from "@/components/v2/app/contract";
 import { helpTipFor } from "@/components/v2/app/help/help-tip";
 import { menuTitle } from "../../menu-title";
 import { ApiDownV2, PageTop, Pill, SectionTabs } from "@/components/v2/app/parts";
@@ -30,7 +34,7 @@ import { type Plan } from "@/lib/api/plan";
 import { type AiUsage } from "@/lib/api/ai-usage";
 import { requireUser } from "@/lib/auth/session";
 
-import { readFinderAccessCached, readPlanCached, readUsageCached } from "../../../../frame-data";
+import { planWallet, readBalanceCached, readFinderAccessCached, readPlanCached, readUsageCached } from "../../../../frame-data";
 import { TierCard } from "@/components/v2/app/plan/TierCard";
 import type { Included } from "@/lib/plan/tier";
 import { audienceModules } from "@/lib/lead-finder/types";
@@ -68,11 +72,11 @@ import { AssistantSettings } from "@/components/v2/app/assistant/LazyAssistantSe
 import { CallSettingsAdvanced } from "@/components/v2/app/assistant/LazyCallSettingsAdvanced";
 import { OwnVoice } from "@/components/v2/app/assistant/LazyOwnVoice";
 import { assistantProfile } from "@/lib/assistant/defaults";
-import { readAssistant, readAssistantName } from "@/lib/assistant/source";
+import { readAssistant, readAssistantName, readAssistantNameForEdit } from "@/lib/assistant/source";
 import { CALL_LANG_NAMES, CALL_LANGS, type CallLang } from "@/lib/assistant/types";
 import { readCallSettings } from "@/lib/call-settings/source";
 import { readOwnVoice } from "@/lib/own-voice/source";
-import { aboutBusinessScreens, assistantScreens, autoReplyScreens, callScreens, callSettingsScreens, dpdpScreens, leadsScreens, openingLineScreens, ownVoiceScreens, pronunciationScreens, talkTrainingScreens, topupScreens, voicePickerScreens, voiceSampleScreens, planTierScreens, settingsOpen } from "@/lib/screens/flag";
+import { aboutBusinessScreens, assistantScreens, autoReplyScreens, callScreens, callSettingsScreens, dpdpScreens, leadsScreens, openingLineScreens, ownVoiceScreens, pronunciationScreens, talkTrainingScreens, topupScreens, voicePickerScreens, voiceSampleScreens, planTierScreens, settingsOpen, supportAccessScreens } from "@/lib/screens/flag";
 import { previewAllowed } from "@/lib/screens/preview";
 import { AboutBusiness } from "@/components/v2/app/assistant/LazyAboutBusiness";
 import { enhanceAction } from ".././enhance-actions";
@@ -214,14 +218,14 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
         businessType={businessTypeNode}
         signOut={signOut}
         email={user.email}
-        words={wordsFor(lang, ["sv6.", "bt.title", "settings.biz.", "settings.language.", "set.f.", "team.role.", ...(jobsScreens() !== "off" ? ["jobs.dnc.", "jobs.set.", "nset."] : [])], ["pc.err.read_only", "today.act.edit", "today.act.cancel", "catalogue.v6.publish", "settings.biz.name", "settings.biz.town", "settings.biz.phone", "settings.language.language", "settings.language.appearance", "settings.theme.system", "settings.theme.light", "settings.theme.dark", "wa.state.connected", "wa.state.connecting", "wa.state.needs_attention", "wa.state.not_connected", "phv6.state.not_set_up", "phv6.state.kyc_pending", "phv6.state.active", "apierr.generic"])}
+        words={wordsFor(lang, ["sv6.", "bt.title", "settings.biz.", "settings.language.", "set.f.", "team.role.", ...(jobsScreens() !== "off" ? ["jobs.dnc.", "jobs.set.", "nset."] : [])], ["pc.err.read_only", "today.act.edit", "today.act.cancel", "catalogue.v6.publish", "settings.biz.name", "settings.biz.town", "settings.biz.phone", "settings.language.language", "settings.language.appearance", "settings.theme.system", "settings.theme.light", "settings.theme.dark", "wa.state.connected", "wa.state.connecting", "wa.state.needs_attention", "wa.state.not_connected", "phv6.state.not_set_up", "phv6.state.kyc_pending", "phv6.state.active", "phv6.state.getting_ready", "phv6.state.calls_off", "phv6.state.checking", "jobs.set.b.con.sources.paused", "apierr.generic"])}
         lang={lang}
         base={base}
         title={await menuTitle("settings", lang, user.accessToken, tenantId)}
         help={helpTipFor(lang, base, "settings", true)}
         admin={admin}
         owner={tenant.role === "owner"}
-        assistant={admin && assistantScreens() === "on" ? { name: await readAssistantName({ token: user.accessToken, tenantId }), rename: renameAssistantAction.bind(null, tenantId) } : null}
+        assistant={admin && assistantScreens() === "on" ? await readAssistantNameForEdit({ token: user.accessToken, tenantId }).then((got) => ({ name: got?.name ?? null, unread: got === null, rename: renameAssistantAction.bind(null, tenantId) })) : null}
         data={await readSettingsV6(user.accessToken, tenantId, admin)}
         tenantName={tenant.name}
         theme={theme6}
@@ -289,9 +293,11 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
   let plan: Plan | null = null;
   let usage: AiUsage | null = null;
   let profile: Part<Awaited<ReturnType<typeof getBusinessProfile>>> | null = null;
+  // the wallet says "Free start" or "Pay per use" under Plan, as the menu's business card does (the same read of this request; null = not known)
+  let wallet: PlanWallet | null = null;
   if (section === "business") {
     try {
-      [plan, usage, profile] = await Promise.all([readPlanCached(user.accessToken, tenantId).catch(rethrowAuth), admin && !hasPlan ? readUsageCached(user.accessToken, tenantId).catch(rethrowAuth) : null, settle(() => getBusinessProfile(user.accessToken, tenantId))]);
+      [plan, usage, profile, wallet] = await Promise.all([readPlanCached(user.accessToken, tenantId).catch(rethrowAuth), admin && !hasPlan ? readUsageCached(user.accessToken, tenantId).catch(rethrowAuth) : null, settle(() => getBusinessProfile(user.accessToken, tenantId)), readBalanceCached(user.accessToken, tenantId).then(planWallet)]);
     } catch (error) {
       if (error instanceof ApiAuthError) redirect("/login");
       escalate(error);
@@ -326,6 +332,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
   // Privacy (job CC): my exports and deletions, the workspace's deletion (the Owner's) and the consent list, each read on its own.
   let dpdp: { consents: Awaited<ReturnType<typeof readConsents>> } | null = null;
   let privacy: { exports: Part<Awaited<ReturnType<typeof listMyExports>>>; mine: Part<Awaited<ReturnType<typeof listMyDeletions>>>; space: Part<Awaited<ReturnType<typeof listWorkspaceDeletions>>> | null; consent: Part<Awaited<ReturnType<typeof readConsentList>>> | null } | null = null;
+  let supportAccess: { access: Awaited<ReturnType<typeof readSupportAccess>>; requests: VisitRequest[] } | null = null;
   if (section === "privacy") {
     try {
       const [exports, mine, space, consent] = await Promise.all([
@@ -336,6 +343,8 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
       ]);
       privacy = { exports, mine, space, consent };
       if (dpdpScreens() !== "off") dpdp = { consents: await readConsents(user.accessToken) };
+      // SUPPORT_ACCESS_SCREENS (owner, 15 Dec 2026): the Owner's "Require my OK" switch (C1's /support-access); null = not offered
+      if (supportAccessScreens()) supportAccess = tenant.role === "owner" ? { access: await readSupportAccess(user.accessToken, tenantId), requests: await readVisitRequests(user.accessToken, tenantId) } : { access: null, requests: [] };
     } catch (error) {
       if (error instanceof ApiAuthError) redirect("/login");
       escalate(error);
@@ -485,6 +494,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
                           mock={callSettingsScreens() === "mock"}
                           simple={sentenceForms()}
                           saved={callSettings.saved}
+                          unfold={pick(query.open) === "calls"}
                           actions={{ save: saveCallSettingsAction.bind(null, tenantId) }}
                         />
                       ) : null}
@@ -588,7 +598,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
                 )}
                 <div>
                   <dt className="text-sm text-muted">{t("settings.business.plan")}</dt>
-                  <dd data-part="business-plan" className="font-display text-xl font-semibold">{earlyAccess() ? t("frame.early") : (planText(plan, labels) ?? t("frame.notyet"))}</dd>
+                  <dd data-part="business-plan" className="font-display text-xl font-semibold">{earlyAccess() ? t("frame.early") : (planText(plan, labels, wallet) ?? t("frame.notyet"))}</dd>
                 </div>
                 <div>
                   <dt className="text-sm text-muted">{t("settings.business.url")}</dt>
@@ -844,6 +854,9 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
         ) : null}
         {section === "activity" && activity ? (
           <AssistantActivity entries={activity.entries} range={activity.range} words={wordsFor(lang, ["asstact.", "bv.work.step.err."])} lang={lang} base={base} canUndo={tenant.role === "owner"} mode={activity.mode} />
+        ) : null}
+        {section === "privacy" && supportAccess ? (
+          <SupportAccessCard words={wordsFor(lang, ["sa."])} initial={supportAccess.access} owner={tenant.role === "owner"} locale={lang === "en" ? "en-IN" : `${lang}-IN`} now={clock()} set={setRequireOkAction.bind(null, tenantId)} approve={approveVisitAction.bind(null, tenantId)} requests={supportAccess.requests} decide={decideVisitRequestAction.bind(null, tenantId)} />
         ) : null}
         {section === "privacy" && privacy ? (
           <PrivacySection

@@ -108,6 +108,10 @@ function DayOneBoxed({ name, steps, canGoLive, missing, actions, words, language
                   <Link href={s.href} className="inline-flex min-h-11 items-center rounded-xl border border-brand-edge bg-brand px-4 text-sm font-bold text-on-brand hover:brightness-95">
                     {t("tv6.d1.start")}
                   </Link>
+                ) : s.waiting ? (
+                  <span className="shrink-0 text-sm text-muted" data-part="step-waiting">
+                    {t(`tv6.d1.waiting.${s.id}` as "tv6.d1.waiting.phone")}
+                  </span>
                 ) : (
                   <span className="shrink-0 text-sm text-muted">{t("tv6.d1.min", { n: s.minutes })}</span>
                 )}

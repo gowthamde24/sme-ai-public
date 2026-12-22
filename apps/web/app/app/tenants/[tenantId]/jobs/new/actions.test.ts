@@ -43,10 +43,10 @@ describe("start a job: the server actions", () => {
   });
   it("a start that needs the Owner's OK first (409 approval_needed) is not a failure: the answer says it is waiting", async () => {
     const k = await startSuggestionAction(T, "offers");
-    expect(k).toEqual({ ok: true, data: { approval: { id: "approval-offer-1", kind: "offer" } } });
+    expect(k).toEqual({ ok: true, data: { approval: { id: "approval-offer-1", kind: "offer", href: `/app/tenants/${T}/campaigns/approval-offer-1?tab=approve` } } }); // the page where the OK is given
     h.mode.v = "on";
     h.req.mockRejectedValueOnce(new ApiRequestError(409, "approval_needed", "x", undefined, undefined, undefined, { approval: { id: "ap-9", kind: "rule" } }));
-    expect(await startPlanAction(T, "p-1")).toEqual({ ok: true, data: { approval: { id: "ap-9", kind: "rule" } } });
+    expect(await startPlanAction(T, "p-1")).toEqual({ ok: true, data: { approval: { id: "ap-9", kind: "rule", href: `/app/tenants/${T}/jobs/ap-9` } } }); // a rule of a kind that could not be read: the team member itself
   });
   it("the refusals of the contract are said in our words, and the closed code stays for the screen", async () => {
     h.mode.v = "on";

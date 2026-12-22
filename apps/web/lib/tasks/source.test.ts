@@ -161,6 +161,15 @@ describe("on (TASK_SCREENS=1): the API", () => {
     expect(h.api).toHaveBeenLastCalledWith("exclude", "tok", CTX.tenantId, A, [B], true);
     expect(h.jar.size).toBe(0);
   });
+  it("everybody of a plan is read in pages of 100, up to its end (21 Dec 2026: a page of 200 was refused and nobody was shown)", async () => {
+    vi.stubEnv("TASK_SCREENS", "1");
+    const row = (n: number) => ({ id: `r${n}` });
+    h.api.mockReset();
+    h.api.mockResolvedValueOnce({ contacts: [row(1)], next_cursor: "100" }).mockResolvedValueOnce({ contacts: [row(2)], next_cursor: null });
+    const got = await readContacts(CTX, A);
+    expect(got).toEqual({ ok: true, value: { contacts: [row(1), row(2)], next_cursor: null } });
+    expect(h.api.mock.calls.map((c) => c[4])).toEqual([{ status: undefined, limit: 100 }, { status: undefined, limit: 100, cursor: "100" }]);
+  });
   it("turns the API's refusals into words the screens have a sentence for", () => {
     const e = (status: number, code: string) => new ApiRequestError(status, code, "x");
     expect([mapError(e(409, "plan_changed")), mapError(e(403, "mfa_required")), mapError(e(403, "workspace_read_only")), mapError(e(403, "waiting_for_whatsapp")), mapError(e(422, "not_for_schools")), mapError(e(422, "invalid_value")), mapError(e(409, "not_planned")), mapError(e(409, "task_state")), mapError(e(404, "not_found")), mapError(e(403, "forbidden")), mapError(e(422, "other")), mapError(e(429, "rate")), mapError(e(503, "model_busy")), mapError(e(502, "plan_failed")), mapError(new Error("x"))]).toEqual(["changed", "mfa", "read_only", "waiting_for_whatsapp", "not_for_schools", "nobody", "state", "state", "not_found", "forbidden", "invalid", "busy", "busy", "down", "down"]);

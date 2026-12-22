@@ -56,14 +56,14 @@ WORKSPACE_TABLES: tuple[str, ...] = (
     "outcomes", "assistant_settings", "webhook_endpoints", "webhook_deliveries", "crm_connections", "crm_deliveries", "notify_channels", "notify_deliveries", "commerce_connections", "commerce_orders", "commerce_checkouts", "call_complaints",
     "evidence", "evidence_links", "claims", "claim_reviews", "icp_config_versions", "mapper_config_versions", "import_batches", "import_rows",
     "assistant_conversations", "assistant_messages", "assistant_reply_drafts", "assistant_context_versions", "lead_inbound_addresses", "lead_profiles", "lead_website_forms",
-    "own_voices", "call_back_numbers", "call_text_retention", "send_on_request_settings", "send_on_request_log", "employee_call_goals", "employee_call_people", "setup_flows",
+    "own_voices", "call_back_numbers", "call_text_retention", "send_on_request_settings", "send_on_request_log", "employee_call_goals", "employee_call_people", "setup_flows", "visit_lists", "visit_list_people",
     "speaking_styles", "developer_live_access",
     "lead_playbooks", "knowledge_sources", "knowledge_facts",
     "lead_sources", "lead_consents", "lead_consent_evidence", "lead_intakes", "lead_flags", "lead_arrivals", "lead_sheet_links", "lead_unparsed",
     "agent_runs", "agent_run_steps", "agent_cost_reservations", "tenant_agent_settings", "tenant_data_policy",
     "tasks", "task_contacts", "phone_calls", "phone_numbers",
     "prospect_searches", "prospects", "lead_finder_settings",
-    "assistant_files", "assistant_work_plans", "assistant_work_actions", "lead_intake_created", "tenant_agent_switches", "ai_team_standups", "price_asks", "queued_replies", "jobs_meta", "job_faqs", "workspace_secrets", "secret_requests", "calendar_busy", "talk_training", "developer_api_keys", "developer_sandbox_leads",
+    "assistant_files", "assistant_work_plans", "assistant_work_actions", "lead_intake_created", "tenant_agent_switches", "ai_team_standups", "price_asks", "queued_replies", "jobs_meta", "job_faqs", "job_plans", "workspace_secrets", "secret_requests", "calendar_busy", "talk_training", "developer_api_keys", "developer_sandbox_leads",
     "data_exports", "erasure_requests", "memberships", "audit_events", "business_profile",
 )  # fmt: skip
 # the tables whose primary key is the workspace id itself (no `id` column)

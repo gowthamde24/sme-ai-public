@@ -57,13 +57,27 @@ def _speed_to_lead(runtime: Any, token: str, tenant_id: uuid.UUID) -> dict[str, 
 
 def _answer_calls(runtime: Any, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
     kind = "answer_calls"
+    # 19 Dec 2026: ONE rule with "My assistant" and the web: the assistant status's phone_number_state (none / getting_ready / ready) and its live state.
+    # The old line read (phone_line_for_tenant) only knows the dropped providers (exotel, plivo, vobiz), so a VoiceLink number always read as "no number".
+    live = _assistant_state(runtime, token, tenant_id)
+    phone = getattr(live, "phone_number_state", None) if live is not None else None
+    if phone in ("none", "getting_ready", "ready"):
+        if phone == "none":
+            return _job(tenant_id, kind, enabled=False, status="waiting", code="no_number", plan_gate="no_number")
+        if phone == "getting_ready":
+            return _job(tenant_id, kind, enabled=False, status="waiting", code="number_getting_ready")
+        if live.state == "live":
+            return _job(tenant_id, kind, enabled=True, status="running", code="answering")
+        if live.state == "paused":
+            return _job(tenant_id, kind, enabled=False, status="paused", code="paused_by_support" if getattr(live, "held_by_support", False) else "paused_by_owner")
+        return _job(tenant_id, kind, enabled=False, status="paused", code="line_not_switched_on")
+    # the status could not be read: the old line read decides, as before
     service = runtime.phone_numbers
     line = service.line(token, tenant_id) if service is not None else None
     number = getattr(line, "number", None)
     if not number:
         return _job(tenant_id, kind, enabled=False, status="waiting", code="no_number", plan_gate="no_number")
     if getattr(line, "inbound_on", False):
-        live = _assistant_state(runtime, token, tenant_id)
         if live is not None and live.state != "live":   # the owner's Pause (or support's) is what stops the line answering: the same switch "My assistant" shows
             return _job(tenant_id, kind, enabled=False, status="paused", code="paused_by_support" if getattr(live, "held_by_support", False) else "paused_by_owner")
         return _job(tenant_id, kind, enabled=True, status="running", code="answering")

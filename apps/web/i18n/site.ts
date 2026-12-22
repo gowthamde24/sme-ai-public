@@ -5,6 +5,7 @@ import { DEFAULT_NAME_BY_LANG, withNamedAssistant } from "@/lib/assistant/defaul
 import { DEFAULT_ASSISTANT_NAME } from "@/lib/assistant/name";
 import type { SiteLang } from "@/i18n/lang";
 import { dictFor, namedDict } from "@/i18n/strings";
+import { claimAfterLaunch } from "@/lib/site/launch-words";
 
 /**
  * The public website's words for one language (job CM): the home page, pricing, how it works, security, contact, help and the calculator. SERVER ONLY, like landing.ts: all four dictionaries would land in the browser
@@ -33,5 +34,5 @@ export function siteT(lang: SiteLang, launched = false): SiteT {
   const dict = siteDict(lang);
   if (!launched) return (key, vars) => fill(dict[key], vars);
   const all = dict as Record<string, string>;
-  return (key, vars) => fill(all[`post.${key}`] ?? dict[key], vars);
+  return (key, vars) => fill(claimAfterLaunch(key, all[`post.${key}`] ?? dict[key]), vars);
 }

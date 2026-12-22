@@ -17,11 +17,25 @@ from pydantic import BaseModel
 from app import spend_limits
 from app.activity.repository import PostgrestActivityRepository
 from app.activity.routes import router as activity_log_router
+from app.admin.console_accounts import router as admin_console_accounts_router
+from app.admin.console_defaults import router as admin_defaults_router
+from app.admin.console_more import router as admin_console_more_router
+from app.admin.console_numbers import build_console_numbers
+from app.admin.console_numbers import router as admin_console_numbers_router
+from app.admin.console_pack import router as admin_pack_router
+from app.admin.console_pauses import router as admin_pauses_router
+from app.admin.console_platform import router as admin_platform_router
+from app.admin.console_profile import router as admin_profile_router
+from app.admin.console_staff import router as admin_console_staff_router
+from app.admin.console_stop import router as admin_console_stop_router
 from app.admin.plus import AdminPlusRepository, AdminPlusService
+from app.admin.plus import api_flags as admin_api_flags
 from app.admin.plus import router as admin_plus_router
 from app.admin.routes import router as admin_router
 from app.admin.routes import tenant_router as admin_tenant_router
 from app.admin.service import AdminService, PostgrestAdminRepository
+from app.admin_numbers.routes import router as admin_numbers_router
+from app.admin_outbound.routes import router as admin_outbound_router
 from app.agent_runs import pause
 from app.agent_runs import repository as runs_repo
 from app.agent_runs.repository import PostgrestAgentRunsRepository
@@ -187,6 +201,7 @@ from app.integrations.routes_import import router as spreadsheet_import_router
 from app.integrations.routes_policy import router as policy_router
 from app.jobs.describe_routes import router as jobs_describe_router
 from app.jobs.detail_routes import router as job_detail_router
+from app.jobs.plan_routes import router as job_plan_router
 from app.jobs.routes import ops_router as job_samples_ops_router
 from app.jobs.routes import router as jobs_router
 from app.jobs.routes import samples_router as job_samples_router
@@ -264,6 +279,7 @@ from app.outcomes.routes import customers_router as outcomes_customers_router
 from app.outcomes.routes import router as outcomes_router
 from app.outgoing.routes import router as outgoing_router
 from app.outreach import errors as outreach_errors
+from app.outreach.internal_routes import router as outreach_internal_router
 from app.outreach.routes import router as outreach_router
 from app.outreach.wiring import build_outreach
 from app.ownvoice import repository as own_voice_repo
@@ -292,6 +308,7 @@ from app.privacy.policy_gate import PolicyGate
 from app.privacy.repository import PostgrestPrivacyRepository
 from app.privacy.routes import me_router as privacy_me_router
 from app.privacy.routes import router as privacy_router
+from app.privacy_requests.routes import router as privacy_requests_router
 from app.pronunciation.routes import router as pronunciation_router
 from app.quotes import errors as quote_errors
 from app.quotes.repository import PostgrestQuotesRepository
@@ -339,6 +356,7 @@ from app.suppression.wiring import build_key_ring
 from app.talk_training.repository import PostgrestTalkTraining
 from app.talk_training.routes import router as talk_training_router
 from app.tasks import errors as task_errors
+from app.tasks.internal_routes import router as tasks_internal_router
 from app.tasks.repository import PostgrestTasksRepository
 from app.tasks.routes import router as tasks_router
 from app.tasks.service import TasksService
@@ -372,6 +390,7 @@ from app.today.repository import PostgrestTodayRepository
 from app.today.routes import router as today_router
 from app.turns.routes import router as turns_router
 from app.usage_overview.routes import router as usage_overview_router
+from app.visit_lists.routes import router as visit_lists_router
 from app.visits import errors as visit_errors
 from app.visits.repository import PostgrestVisitsRepository
 from app.visits.routes import router as visits_router
@@ -488,6 +507,48 @@ def _notice_service(config: AuthConfig) -> Any:
     from app.notices.service import NoticeService, PostgrestNoticeRepository
 
     return NoticeService(PostgrestNoticeRepository(config.rest_url, config.anon_key))
+
+
+def _admin_outbound_service(config: AuthConfig, settings: Settings) -> Any:
+    """Staff controls for real outbound calls: always built; the database decides who may.
+    The API's own telephony switches are shown beside the pause."""
+    from types import SimpleNamespace
+
+    from app.admin_outbound.service import OutboundService, PostgrestOutboundRepository
+
+    switches = SimpleNamespace(
+        mode=settings.telephony_mode,
+        live_confirmed=settings.telephony_live_confirmed,
+        outbound=settings.telephony_outbound,
+        outbound_real=settings.outbound_real,
+    )
+    return OutboundService(PostgrestOutboundRepository(config.rest_url, config.anon_key), switches)
+def _privacy_requests_service(config: AuthConfig) -> Any:
+    """The staff side of privacy requests: always built (the database decides who may)."""
+    from app.privacy_requests.service import PostgrestPrivacyRepository, PrivacyService
+
+    return PrivacyService(PostgrestPrivacyRepository(config.rest_url, config.anon_key))
+
+
+def _admin_numbers_service(config: AuthConfig, settings: Settings) -> Any:
+    """Staff console: telephony stock and expiry dates (VoiceLink is read only with its login)."""
+    from app.admin_numbers.service import AdminNumbersService, PostgrestRepository
+    from app.ops.plivo_balance import voicelink_in_use
+    from app.telephony.voicelink_api import VoicelinkApi
+
+    user = settings.voicelink_username.get_secret_value() if settings.voicelink_username else ""
+    secret = settings.voicelink_password.get_secret_value() if settings.voicelink_password else ""
+    api = None
+    if user and secret:
+        api = VoicelinkApi(user, secret, base_url=settings.voicelink_api_base)
+    return AdminNumbersService(
+        PostgrestRepository(config.rest_url, config.anon_key),
+        api,
+        low_limit_inr=int(settings.plivo_balance_min_inr),
+        wallet_provider="voicelink" if voicelink_in_use(settings) else "plivo",
+    )
+
+
 def _support_visit_service(config: AuthConfig) -> Any:
     """Support visit requests: always built; the database decides who may."""
     from app.support_visits.service import PostgrestVisitRepository, VisitService
@@ -519,6 +580,21 @@ def _bounce_service(settings: Settings, config: AuthConfig) -> Any:
         client=httpx.Client(timeout=httpx.Timeout(10.0, connect=5.0)),
     )
     return BounceService(repo, key.get_secret_value().encode(), secret, account=session.token)
+
+
+def lead_finder_is_production(settings: Settings) -> bool:
+    """The real production service (not staging, not a developer's machine)."""
+    return settings.admin_environment == "production" and not settings.is_development
+
+
+def lead_finder_mode(settings: Settings) -> str:
+    """LEAD_FINDER as the service may use it: `fixture` (invented) is refused in production."""
+    if settings.lead_finder == "fixture" and lead_finder_is_production(settings):
+        logging.getLogger("app.lead_finder").error(
+            "LEAD_FINDER=fixture is refused in production (invented businesses): it is OFF"
+        )
+        return "off"
+    return settings.lead_finder
 
 
 def _signup_service(
@@ -701,6 +777,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
             ),
             billing_provider,
             payg_only=settings.pay_per_use_only,
+            require_seller_details=settings.billing_needs_seller_details,
         )
         if settings.pricing_v2
         else None
@@ -746,7 +823,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
         policies=policies,
         privacy=PostgrestPrivacyRepository(config.rest_url, config.anon_key),
         policy_gate=PolicyGate(policies, enforce=settings.policy_enforce),
-        whatsapp=build_whatsapp(settings, config, key_ring, server_token),
+        whatsapp=build_whatsapp(settings, config, key_ring, server_token, workspace_secrets),
         team=PostgrestTeamRepository(config.rest_url, config.anon_key),
         dpdp=build_dpdp(settings, config.rest_url, config.anon_key),
         speaking=SpeakingService(PostgrestSpeakingRepository(config.rest_url, config.anon_key)),
@@ -759,7 +836,10 @@ def build_runtime(settings: Settings) -> Runtime | None:
             PostgrestLeadProfileRepository(config.rest_url, config.anon_key)
         ),
         outreach=build_outreach(config.rest_url, config.anon_key),
+        outreach_dial=_outreach_dial_service(settings, config, phone_inbound),
         tasks=_tasks_service(settings, config, phone_inbound, key_ring),
+        task_calls=_task_calls_step(settings, config, phone_inbound),
+        visit_lists=_visit_lists(settings, config, phone_inbound),
         assistant_work=PostgrestWorkStore(config.rest_url, config.anon_key),
         assistant_file_reader=FileReader(LocalTools()),
         assistant_import_v2=True,
@@ -807,7 +887,8 @@ def build_runtime(settings: Settings) -> Runtime | None:
         ),
         lead_finder=LeadFinderService(
             PostgrestLeadFinderRepository(config.rest_url, config.anon_key),
-            mode=settings.lead_finder,
+            mode=lead_finder_mode(settings),
+            fixture_ok=not lead_finder_is_production(settings),
             places_key=(
                 settings.google_places_api_key.get_secret_value()
                 if settings.google_places_api_key is not None
@@ -897,6 +978,8 @@ def build_runtime(settings: Settings) -> Runtime | None:
             AdminPlusService(
                 AdminPlusRepository(config.rest_url, config.anon_key),
                 _support_sender(settings, block_check),
+                flags=admin_api_flags(settings),
+                versions={"terms": settings.terms_version, "privacy": settings.privacy_version},
             )
             if settings.admin_console and (settings.admin_actions or settings.admin_analysis)
             else None
@@ -966,7 +1049,15 @@ def build_runtime(settings: Settings) -> Runtime | None:
         ),
         signup_bounces=_bounce_service(settings, config),
         notices=_notice_service(config),
+        admin_outbound=_admin_outbound_service(config, settings),
+        privacy_requests=_privacy_requests_service(config),
         support_visits=_support_visit_service(config),
+        admin_numbers=_admin_numbers_service(config, settings),
+        console_numbers=(
+            build_console_numbers(settings, _support_sender(settings, block_check))
+            if settings.admin_console and settings.admin_actions
+            else None
+        ),
         wa_providers=_provider_service(settings, workspace_secrets),
         outgoing=_outgoing_service(settings, config, key_ring),
         setup_flow=_setup_flow_service(settings, config),
@@ -1701,6 +1792,50 @@ def _support_sender(settings: Settings, blocked: Any = None) -> EmailSender | No
         return None
 
 
+def _outreach_dial_service(settings: Settings, config: AuthConfig, phone_inbound: Any) -> Any:
+    """OUTREACH_DIAL_ROUTE: the API side of the worker's speed-to-lead calls (None = 404).
+    It uses the phone service's own placer, so the gate is the one of every call."""
+    if not settings.outreach_dial_route:
+        return None
+    from app.outreach.dial_service import OutreachDialService
+
+    return OutreachDialService(
+        RpcClient(config.rest_url, config.anon_key),
+        getattr(phone_inbound, "outbound", None),
+        getattr(phone_inbound, "outbound_repo", None),
+        say_ai_for=call_greeting_lookup(config.rest_url, config.anon_key),
+        max_wait_s=float(max(30, min(int(settings.telephony_max_call_s), 300)) + 50),
+    )
+
+
+def _task_calls_step(settings: Settings, config: AuthConfig, phone_inbound: Any) -> Any:
+    """The worker's step for approved call lists; None (404) while TASKS_DIALER is empty."""
+    from app.tasks.call_step import TaskCallsStep
+
+    dialer = build_tasks_dialer(
+        settings,
+        phone_inbound,
+        tone_for=call_tone_lookup(config.rest_url, config.anon_key, settings.packs_dir),
+        say_ai_for=call_greeting_lookup(config.rest_url, config.anon_key),
+        employee_for=task_employee_lookup(config.rest_url, config.anon_key)
+        if settings.employees
+        else None,
+    )
+    if not hasattr(dialer, "start"):
+        return None
+    return TaskCallsStep(RpcClient(config.rest_url, config.anon_key), dialer)
+
+
+def _visit_lists(settings: Settings, config: AuthConfig, phone_inbound: Any) -> Any:
+    """RC-VISIT1: uploads of people who visited the shop; None (404) while VISIT_CALLS is off."""
+    if not settings.visit_calls:
+        return None
+    from app.visit_lists.service import VisitLists
+
+    dialer = build_tasks_dialer(settings, phone_inbound)
+    return VisitLists(RpcClient(config.rest_url, config.anon_key), dialer)
+
+
 def _tasks_service(
     settings: Settings, config: AuthConfig, phone_inbound: Any, key_ring: Any = None
 ) -> TasksService:
@@ -1731,7 +1866,17 @@ def _tasks_service(
             suppression_repo, key_ring, token, contact_id, None, phone
         )
 
-    return TasksService(repository, dialer, named_dialer=named, record_keys=record_keys)
+    # the gate's rules about a person, for the card while calling is off: it never dials
+    counter = None
+    placer = getattr(phone_inbound, "outbound", None)
+    calls = getattr(phone_inbound, "outbound_repo", None)
+    if placer is not None and calls is not None:
+        from app.telephony.plivo_tasks import PlivoTaskDialer
+
+        counter = PlivoTaskDialer(placer, calls)
+    return TasksService(
+        repository, dialer, named_dialer=named, record_keys=record_keys, counter=counter
+    )
 
 
 def _signed_in(app: FastAPI) -> Callable[[str], bool]:
@@ -2054,12 +2199,25 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
         app.include_router(dev_router)
     app.include_router(credits_admin_router)
     app.include_router(admin_router)
+    app.include_router(admin_outbound_router)
+    app.include_router(admin_numbers_router)
+    app.include_router(admin_console_numbers_router)
     app.include_router(notices_admin_router)
     app.include_router(notices_public_router)
     app.include_router(notices_tenant_router)
+    app.include_router(privacy_requests_router)
     app.include_router(support_visits_admin_router)
     app.include_router(support_visits_tenant_router)
     app.include_router(admin_plus_router)
+    app.include_router(admin_console_stop_router)
+    app.include_router(admin_console_accounts_router)
+    app.include_router(admin_pauses_router)
+    app.include_router(admin_console_staff_router)
+    app.include_router(admin_profile_router)   # staff console P1, PR-9 (19 Dec 2026)
+    app.include_router(admin_platform_router)   # staff console P1, PR-10 (19 Dec 2026)
+    app.include_router(admin_console_more_router)   # staff console P2-A (19 Dec 2026)
+    app.include_router(admin_pack_router)   # staff console P2-B (19 Dec 2026)
+    app.include_router(admin_defaults_router)   # staff console P2-C (19 Dec 2026)
     app.include_router(launch_public_router)
     app.include_router(signup_ticket_router)
     app.include_router(launch_router)
@@ -2144,6 +2302,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(developer_v1_router)
     app.include_router(jobs_router)
     app.include_router(jobs_describe_router)
+    app.include_router(job_plan_router)
     app.include_router(do_not_call_router)
     app.include_router(job_faq_router)
     app.include_router(sell_router)
@@ -2154,6 +2313,9 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(lead_profile_router)
     app.include_router(lead_intake_router)
     app.include_router(outreach_router)
+    app.include_router(outreach_internal_router)
+    app.include_router(tasks_internal_router)
+    app.include_router(visit_lists_router)
     app.include_router(tasks_router)
     app.include_router(lead_finder_router)
     app.include_router(calls_router)

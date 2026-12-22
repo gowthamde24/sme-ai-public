@@ -211,7 +211,7 @@ export function parseHealth(raw: unknown): Health {
   return { quiet: healthRows(o.quiet_7d, "quiet_7d"), lowCredit: healthRows(o.low_credit, "low_credit"), paused: healthRows(o.paused, "paused"), failedPayments: healthRows(o.failed_payments, "failed_payments") };
 }
 
-// ---- Support numbers ----
+// ---- Support stats ----
 export type SupportNumbers = {
   open: number;
   waiting: number;

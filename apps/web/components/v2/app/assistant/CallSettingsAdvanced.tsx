@@ -62,7 +62,7 @@ function Pick<T extends string>({ id, label, value, options, text, onChange }: {
  * Hand-over by topic and Memory and what it may call about. Only the Owner saves (the API asks for the second factor); an Admin reads. A school sees the calls it may not make switched off, with the reason, and never as a
  * choice. The names and numbers of hand-over people are personal data: this part is drawn for Owner and Admin only (the page decides). `locked` = the only purposes the business type may switch on, or null.
  */
-function CallSettingsClassic({ words, initial, locked, canEdit, mock, saved, actions, campaign }: { /** Set for a campaign's own call settings (a page of its own, drawn open). */ campaign?: CampaignMode; words: Words; initial: CallSettings; locked: readonly Purpose[] | null; canEdit: boolean; mock: boolean; saved: boolean; actions: CallSettingsActions }) {
+function CallSettingsClassic({ words, initial, locked, canEdit, mock, saved, actions, campaign, unfold = false }: { /** Set for a campaign's own call settings (a page of its own, drawn open). */ campaign?: CampaignMode; /** The owner came from "Change the calling hours": drawn open. */ unfold?: boolean; words: Words; initial: CallSettings; locked: readonly Purpose[] | null; canEdit: boolean; mock: boolean; saved: boolean; actions: CallSettingsActions }) {
   const t = makeT(words);
   const router = useRouter();
   const [s, setS] = React.useState<CallSettings>(initial);
@@ -98,7 +98,7 @@ function CallSettingsClassic({ words, initial, locked, canEdit, mock, saved, act
   };
   const allowed = (p: Purpose) => locked === null || locked.includes(p);
   return (
-    <details data-settings={campaign ? "campaign-call-settings" : "call-settings"} data-call-settings-saved={saved ? "true" : "false"} open={campaign ? true : undefined} className={`${surface} group`}>
+    <details data-settings={campaign ? "campaign-call-settings" : "call-settings"} data-call-settings-saved={saved ? "true" : "false"} open={campaign || unfold ? true : undefined} className={`${surface} group`}>
       <summary className="flex min-h-12 cursor-pointer list-none flex-col justify-center">
         <span className="font-display text-xl font-semibold">{t(campaign ? "calls.c.title" : "calls.title")}</span>
         <span className={mutedText + " !mt-0"}>{t(campaign ? "calls.c.intro" : "calls.intro")}</span>

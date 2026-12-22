@@ -406,6 +406,39 @@
    "kn": "reviewed"
   }
  },
+ "form.signin.lead": {
+  "en": "For people who already have an account.",
+  "te": "ఇప్పటికే account ఉన్నవాళ్ల కోసం.",
+  "hi": "जिनका अकाउंट पहले से है, उनके लिए।",
+  "kn": "ಈಗಾಗಲೇ ಅಕೌಂಟ್ ಇರುವವರಿಗೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "form.signin.new": {
+  "en": "New here?",
+  "te": "కొత్తగా వచ్చారా?",
+  "hi": "नए हैं?",
+  "kn": "ಹೊಸಬರೇ?",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "form.signin.create": {
+  "en": "Create an account",
+  "te": "Account క్రియేట్ చేయండి",
+  "hi": "अकाउंट बनाएँ",
+  "kn": "ಅಕೌಂಟ್ ಕ್ರಿಯೇಟ್ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
  "form.email": {
   "en": "Email",
   "te": "ఈమెయిల్",
@@ -754,8 +787,8 @@
   "kn": "ನೀವು ಮನುಷ್ಯರೇ ಎಂಬ ಚೆಕ್ ಆಗಲಿಲ್ಲ. ಪೇಜ್ ರೀಲೋಡ್ ಮಾಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ ಗೂಗಲ್ ಜೊತೆ ಮುಂದುವರಿಯಿರಿ.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft"
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  }
 }

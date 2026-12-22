@@ -100,10 +100,10 @@ FULL_DIR = ROOT / "deploy" / "settings" / "production"
 
 
 def test_the_full_stack_deploys_from_its_declared_files_sandbox_one_warm_instance(tmp_path: Path) -> None:
-    done = run(tmp_path, "deploy", "api", PROD_SCHEDULER_EMAIL="scheduler@example.test")   # no PRIVACY_VERSION in the shell: the declared file (and the script default) say 2026-11-30, never a stale value
+    done = run(tmp_path, "deploy", "api", PROD_SCHEDULER_EMAIL="scheduler@example.test", PROD_LIVE_OK="yes", PROD_OUTBOUND_OK="yes")   # (live inbound needs the owner's written go-live word) no PRIVACY_VERSION in the shell: the declared file (and the script default) say 2026-11-30, never a stale value
     assert done.returncode == 0, done.stderr + done.stdout
     deploy = next(line for line in done.stdout.splitlines() if "gcloud run deploy sme-api" in line).replace("\\", "")
-    for must in ("TELEPHONY_MODE=sandbox", "TELEPHONY_OUTBOUND=true", "TELEPHONY_MAX_CONCURRENT=2", "TASKS_DIALER=|", "AGENTS_ENABLED=true", "PRIVACY_VERSION=2026-12-14", "TERMS_VERSION=2026-12-14", "SCHEDULER_EMAIL=scheduler@example.test",
+    for must in ("TELEPHONY_MODE=live", "TELEPHONY_LIVE_CONFIRMED=true", "TELEPHONY_OUTBOUND=true", "TELEPHONY_MAX_CONCURRENT=2", "TASKS_DIALER=|", "AGENTS_ENABLED=true", "PRIVACY_VERSION=2026-12-22", "TERMS_VERSION=2026-12-22", "SCHEDULER_EMAIL=scheduler@example.test",
                  "PUBLIC_BASE_URL=https://sme-api-111222333.asia-south1.run.app", "WORKSPACE_SECRETS_PROJECT=prod-project-test", "MAIL_FROM=noreply@example.test", "LLM_MODEL=claude-haiku-5-5",
                  "CONTACT_FORM=true", "CAPTCHA_PROVIDER=turnstile", "CAPTCHA_SECRET=sme-turnstile-secret:latest",   # release 2: the Turnstile check and the Talk-to-us form go together
                  "--no-cpu-throttling", "--min-instances 1", "--max-instances 1", "ANTHROPIC_API_KEY=sme-anthropic-api-key:latest", "PLIVO_AUTH_TOKEN=sme-plivo-auth-token:latest",
@@ -111,9 +111,13 @@ def test_the_full_stack_deploys_from_its_declared_files_sandbox_one_warm_instanc
                  # VoiceLink, the only provider (24 Nov 2026): the provider word, the per-minute cost it charges, and the three secrets (bot address token, login)
                  "TELEPHONY_PROVIDER=voicelink", "TELEPHONY_COST_PAISE_PER_MINUTE=50", "TELEPHONY_COST_PAISE_PER_MINUTE_INBOUND=25", "TELEPHONY_COST_PULSE_S=60", "VOICELINK_WS_TOKEN=sme-voicelink-ws-token:latest", "VOICELINK_USERNAME=sme-voicelink-username:latest", "VOICELINK_PASSWORD=sme-voicelink-password:latest"):
         assert must in deploy, must
-    # no WhatsApp Cloud API setting in production (WHATSAPP_*): only OUTBOX_WHATSAPP=true, which records the owner's own "I sent it" for a message sent by hand (owner, 28 Nov 2026)
+    # WhatsApp (16 Dec 2026): the declared sender and ids and the four secrets by name (test_production_whatsapp_settings.py pins the rest); OUTBOX_WHATSAPP=true records the owner's own "I sent it" for a message sent by hand (owner, 28 Nov 2026)
     assert "OUTBOX_WHATSAPP=true" in deploy
-    for never in ("TELEPHONY_MODE=live", "TELEPHONY_OUTBOUND=false", "WHATSAPP_", "staging", "1x0000000000000000000000000000000AA"):   # (never the staging TEST secret)
+    for want in ("OUTBOX_ADAPTER=whatsapp", "WHATSAPP_APP_ID=1407102551140162", "CHANNEL_AGENT_EMAIL=channel-agent@example.test", "WHATSAPP_ACCESS_TOKEN=sme-whatsapp-token:latest", "WHATSAPP_APP_SECRET=sme-whatsapp-app-secret:latest",
+                 "WHATSAPP_VERIFY_TOKEN=sme-whatsapp-verify-token:latest", "CHANNEL_AGENT_PASSWORD=sme-channel-agent-password:latest"):
+        assert want in deploy, want
+    assert "OUTBOUND_REAL=true" in deploy and "OUTREACH_DIAL_ROUTE=true" in deploy   # RC-OUT1, 21 Dec 2026
+    for never in ("TELEPHONY_MODE=sandbox", "OUTBOUND_REAL=false", "TELEPHONY_OUTBOUND=false", "WHATSAPP_ALLOWED_RECIPIENTS", "WHATSAPP_COEXISTENCE", "staging", "1x0000000000000000000000000000000AA"):   # (never the staging TEST secret)
         assert never not in deploy, never
 
 
@@ -124,7 +128,7 @@ def test_the_full_stack_without_a_scheduler_account_is_refused(tmp_path: Path) -
 
 def test_the_declared_full_files_carry_no_value_that_is_not_for_git() -> None:
     env = (FULL_DIR / "api.env").read_text()
-    assert "TELEPHONY_MODE=sandbox" in env and "TELEPHONY_OUTBOUND=true" in env and "TASKS_DIALER=\n" in env   # outbound is on only because the mode is still sandbox: the sandbox list is the fence
+    assert "TELEPHONY_MODE=live" in env and "TELEPHONY_LIVE_CONFIRMED=true" in env and "TELEPHONY_OUTBOUND=true" in env and "TASKS_DIALER=\n" in env and "\nOUTBOUND_REAL=true\n" in env   # inbound is live since 17 Dec, real outbound since the owner's RC-OUT1 of 21 Dec 2026 (the global switch; each call still passes the gate)
     for line in env.splitlines():
         if line.startswith("#") or not line.strip():
             continue
@@ -151,7 +155,7 @@ def test_the_production_worker_never_gets_the_test_dialer(tmp_path: Path, slice_
     done = run(tmp_path, "deploy", "worker", PROD_SCHEDULER_EMAIL="scheduler@example.test", OUTREACH_TEST_DIALER="allowed", **slice_env)
     assert "OUTREACH_DIALER=fake" not in done.stdout and "OUTREACH_TEST_DIALER" not in done.stdout
     assert "OUTREACH_TEST_DIALER" not in (ROOT / "deploy" / "settings" / "production" / "worker.env").read_text() + (ROOT / "deploy" / "settings" / "production" / "api.env").read_text()
-    assert "OUTREACH_DIALER=\n" in (ROOT / "deploy" / "settings" / "production" / "worker.env").read_text()
+    assert "OUTREACH_DIALER=voicelink\n" in (ROOT / "deploy" / "settings" / "production" / "worker.env").read_text()
     assert "OUTREACH_DIALER=fake" not in (ROOT / "deploy" / "production.sh").read_text()
 
 
@@ -183,6 +187,16 @@ def test_each_connector_switch_adds_exactly_its_own_settings_and_prints_the_gran
     assert "PIPEDRIVE" not in line and "SALESFORCE" not in line and line.count("WORKSPACE_SECRETS=gcp") == 1
     assert "add-iam-policy-binding sme-zoho-oauth-client-id" in done.stdout and "sme-ws-*" in done.stdout
     assert "gcloud secrets add-iam-policy-binding" not in "".join(x for x in done.stdout.splitlines() if not x.startswith("NEEDS")), "a grant is only ever printed"
+
+
+def test_the_finisher_switch_prints_the_one_secret_grant_the_worker_needs_and_runs_none(tmp_path: Path) -> None:
+    on = run(tmp_path, "deploy", "worker", PROD_WORKER_NUMBERS="1")
+    assert "VOICELINK_WS_TOKEN=sme-voicelink-ws-token:latest" in worker_line(on)
+    grants = [x for x in on.stdout.splitlines() if x.startswith("NEEDS (IAM") and "add-iam-policy-binding" in x]
+    assert len(grants) == 1 and "add-iam-policy-binding sme-voicelink-ws-token" in grants[0] and "serviceAccount:sme-worker-run@" in grants[0]
+    assert "gcloud secrets add-iam-policy-binding" not in "".join(x for x in on.stdout.splitlines() if not x.startswith("NEEDS")), "a grant is only ever printed"
+    off = run(tmp_path, "deploy", "worker")
+    assert "sme-voicelink-ws-token" not in off.stdout
 
 
 def test_one_switch_alone_and_webhooks_with_crm_keep_one_store_line(tmp_path: Path) -> None:
@@ -223,3 +237,49 @@ def test_the_declared_worker_is_what_a_deploy_with_the_switches_on_passes(tmp_pa
         else:
             assert f"{name}={value}" in line, name
     assert "GOOGLE_" not in line and "WEBHOOKS_OUT" not in line and "pipedrive" not in line.lower() and "salesforce" not in line.lower()
+
+
+def test_the_declared_finisher_lines_are_what_the_numbers_switch_passes(tmp_path: Path) -> None:
+    """18 Dec 2026 (RC-SET1): the four lines the live worker got are declared, with the values the switch passes, so the next worker deploy shows no drift."""
+    line = worker_line(run(tmp_path, "deploy", "worker", PROD_WORKER_NUMBERS="1"))
+    declared = dict(row.split("=", 1) for row in (ROOT / "deploy" / "settings" / "production" / "worker.env").read_text().splitlines() if "=" in row and not row.startswith("#"))  # noqa: E501
+    api = dict(row.split("=", 1) for row in (ROOT / "deploy" / "settings" / "production" / "api.env").read_text().splitlines() if "=" in row and not row.startswith("#"))  # noqa: E501
+    assert declared["NUMBER_FINISHER"] == "true" and "NUMBER_FINISHER=true" in line
+    for name in ("PICKER_CLIENT_ID", "PICKER_BOT_ID"):
+        assert declared[name] == api[name] and f"{name}={declared[name]}" in line, name
+    assert declared["VOICELINK_WS_TOKEN"] == "secret:sme-voicelink-ws-token:latest" and "VOICELINK_WS_TOKEN=sme-voicelink-ws-token:latest" in line
+    assert declared.get("VOICELINK_RENEWALS") == "alert"
+    channels = worker_line(run(tmp_path, "deploy", "worker", PROD_WORKER_VL_CHANNELS="1"))
+    for name in ("VOICELINK_CHANNEL_SUPPLY", "VOICELINK_CHANNEL_BUY"):   # RC-SET3, live since 19 Dec 2026
+        assert declared[name] == "true" and f"{name}=true" in channels, name
+
+
+def test_the_declared_live_mode_is_refused_without_the_owners_go_live_word(tmp_path: Path) -> None:
+    done = run(tmp_path, "deploy", "api", PROD_SCHEDULER_EMAIL="scheduler@example.test", PROD_OUTBOUND_OK="yes")
+    assert done.returncode != 0 and "PROD_LIVE_OK" in done.stderr
+
+
+def test_the_outreach_dialer_switch_needs_the_owners_outbound_word(tmp_path: Path) -> None:
+    """19 Dec 2026 (RC-OUT1): the worker places real speed-to-lead calls only with PROD_WORKER_OUTREACH=1 AND PROD_OUTBOUND_OK=yes; without them OUTREACH_DIALER stays empty."""
+    off = worker_line(run(tmp_path, "deploy", "worker"))
+    assert "OUTREACH_DIALER=," in off and "OUTREACH_DIALER=voicelink" not in off and "OUTREACH_API_URL" not in off
+    refused = run(tmp_path, "deploy", "worker", PROD_WORKER_OUTREACH="1")
+    assert refused.returncode != 0 and "PROD_OUTBOUND_OK=yes" in refused.stdout + refused.stderr and "gcloud run jobs deploy" not in refused.stdout
+    on = worker_line(run(tmp_path, "deploy", "worker", PROD_WORKER_OUTREACH="1", PROD_OUTBOUND_OK="yes"))
+    assert "OUTREACH_DIALER=voicelink" in on and "OUTREACH_DIALER=," not in on
+    assert "OUTREACH_API_URL=https://sme-api-" in on and "OUTREACH_CALLS_PER_RUN=5" in on
+    assert "OUTREACH_CALLS_PER_RUN=1" in worker_line(run(tmp_path, "deploy", "worker", PROD_WORKER_OUTREACH="1", PROD_OUTBOUND_OK="yes", PROD_OUTREACH_CALLS_PER_RUN="1"))
+    bad = run(tmp_path, "deploy", "worker", PROD_WORKER_OUTREACH="1", PROD_OUTBOUND_OK="yes", PROD_OUTREACH_CALLS_PER_RUN="lots")
+    assert bad.returncode != 0
+
+
+def test_the_api_side_of_real_outbound_is_guarded_by_the_same_word(tmp_path: Path) -> None:
+    """The declared API file may turn on OUTBOUND_REAL / OUTREACH_DIAL_ROUTE only with PROD_OUTBOUND_OK=yes (a routine code release can never switch real outbound on)."""
+    script = (ROOT / "deploy" / "production.sh").read_text()
+    assert "grep -qE '^(OUTBOUND_REAL|OUTREACH_DIAL_ROUTE)=true'" in script and '"${PROD_OUTBOUND_OK:-}" != yes' in script
+    declared = (ROOT / "deploy" / "settings" / "production" / "api.env").read_text()
+    assert "\nOUTBOUND_REAL=true\n" in declared and "\nOUTREACH_DIAL_ROUTE=true\n" in declared, "declared by RC-OUT1, 21 Dec 2026"
+    refused = run(tmp_path, "deploy", "api", PROD_SCHEDULER_EMAIL="scheduler@example.test", PROD_LIVE_OK="yes")
+    assert refused.returncode != 0 and "PROD_OUTBOUND_OK=yes" in refused.stdout + refused.stderr and "gcloud run deploy" not in refused.stdout, "a deploy without the word stops"
+    worker = dict(row.split("=", 1) for row in (ROOT / "deploy" / "settings" / "production" / "worker.env").read_text().splitlines() if "=" in row and not row.startswith("#"))
+    assert worker["OUTREACH_API_URL"] == worker["PUBLIC_BASE_URL"] and worker["OUTREACH_CALLS_PER_RUN"] == "5"

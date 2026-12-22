@@ -11,6 +11,7 @@ import * as React from "react";
 
 import { formatRupeesShort } from "@/lib/money";
 import { needsSentence } from "@/lib/today-needs-sentence";
+import { BRAND_NAME } from "@/design/brand";
 import { looksLikeId } from "@/lib/lead-desk/leads";
 
 import { dayMonth, dayShort, todayInIndia } from "../visits/dates";
@@ -58,6 +59,10 @@ const KIND: Record<NeedsYouItem["kind"], { kind: string; step: string; tone: str
   indiamart_key_expired: { kind: "today.kind.key", step: "today.step.key", tone: "bg-amber-bg text-amber-text", who: "today.fact.what" },
   // the owner has not turned on two-step sign-in (C1 #1357, target {type: "security"}): "Turn on" opens Settings > Security, "Not now" hides it for 30 days
   two_step_off: { kind: "today.kind.twostep", step: "today.step.twostep", tone: "bg-amber-bg text-amber-text", who: "today.fact.what" },
+  // C1's "your phone assistant has no prices to say" (migration 989000; target {type: "price_list"}): opens the price list
+  phone_needs_prices: { kind: "today.kind.prices", step: "today.step.prices", tone: "bg-amber-bg text-amber-text", who: "today.fact.what" },
+  // support asks to look at the account (C1's support-visit-requests, target {type: "support_access"}): "Open" goes to Settings > Privacy > Support visits (Allow for 30 minutes, or Not now)
+  support_asks: { kind: "today.kind.support", step: "today.step.support", tone: "bg-amber-bg text-amber-text", who: "today.fact.what" },
   // a customer we already know enquired again (C1 #799): "Open chat", the hot-lead tone; the reason is OUR words in every language
   enquired_again: { kind: "today.kind.enquired", step: "today.step.enquired", tone: "bg-red-bg text-red-text", who: "today.fact.customer" },
   // a kind this screen does not know (a newer API): a plain "New item" row with the customer and Open, never a guess
@@ -294,7 +299,7 @@ function ClassicCard({ c, item, ctx }: { c: NeedsCard; item: NeedsYouItem; ctx: 
   const later = item.kind === "two_step_off" && ctx.role === "owner" && ctx.actions?.twoStepLater ? () => void decide(() => ctx.actions!.twoStepLater!(), { safe: true }) : null;
   const enquiryDone = leadId ? () => void decide(() => ctx.actions!.enquiryDone!(leadId), { safe: true }) : null;
   // the heads-up's "customer" is the account itself: said in the person's language (the API sends English)
-  const nm = item.kind === "two_step_off" ? say(words, "today.cust.account") : customerName(item.customer, words);
+  const nm = item.kind === "two_step_off" ? say(words, "today.cust.account") : item.kind === "phone_needs_prices" ? say(words, "today.cust.phone") : item.kind === "support_asks" ? say(words, "today.cust.support").replace("{brand}", BRAND_NAME) : customerName(item.customer, words);
   const k = item.kind === "outreach_paused" && item.target?.type === "calls" ? CALLS_PAUSED : KIND[item.kind];
   const facts: [string, string][] = [[say(words, k.who), nm]];
   if (item.city) facts.push([say(words, "today.fact.city"), item.city]);
@@ -554,7 +559,7 @@ function CallCard({ c, ctx }: { c: Extract<NeedsCard, { type: "call" }>; ctx: Ct
   const [open, setOpen] = React.useState(false);
   if (ctx.compact && !open) {
     return (
-      <CompactRow cardKey={c.key} tone="bg-info-bg text-info-text" label={say(words, "today.badge.call.row")} title={say(words, "today.title.call", { customer })} reason={r ? callReason(words, r.reason, ctx.lang) : ""} at={c.at} ctx={ctx} onOpen={() => setOpen(true)}>
+      <CompactRow cardKey={c.key} tone="bg-info-bg text-info-text" label={say(words, "today.badge.call.row")} title={titled(say(words, "today.title.call", { customer }))} reason={r ? callReason(words, r.reason, ctx.lang) : ""} at={c.at} ctx={ctx} onOpen={() => setOpen(true)}>
         {owner ? (
           <>
             <button type="button" onClick={() => void decide(() => actions.approveCall(c.id))} className={rowPrimary} aria-label={say(words, "today.act.callok")}>
@@ -572,7 +577,7 @@ function CallCard({ c, ctx }: { c: Extract<NeedsCard, { type: "call" }>; ctx: Ct
     <article id={`needs-full-${c.key}`} aria-labelledby={`needs-${c.key}`} data-write className={card}>
       <Head tone="bg-info-bg text-info-text" label={say(words, "today.badge.call")} at={c.at} ctx={ctx} onCollapse={ctx.compact ? () => setOpen(false) : undefined} />
       <h3 id={`needs-${c.key}`} className="text-lg font-semibold leading-snug">
-        {say(words, "today.title.call", { customer })}
+        {titled(say(words, "today.title.call", { customer }))}
         {c.city ? <span className="font-normal text-muted"> · {c.city}</span> : null}
       </h3>
       {r ? <p lang="en" className="text-base text-muted [overflow-wrap:anywhere]">{r.reason}</p> : null}
@@ -608,7 +613,7 @@ function PersonCard({ c, ctx }: { c: Extract<NeedsCard, { type: "person" }>; ctx
   const tone = visit ? "bg-amber-bg text-amber-text" : "bg-red-bg text-red-text";
   const when = c.visitAt ? `${dayShort(indiaDayOf(c.visitAt), ctx.lang)}, ${indiaClock(c.visitAt)}` : null;
   const owed = c.followUp ?? null; // a call said somebody would follow up: the server's sentence says why
-  const title = owed ? say(words, "today.title.owed", { customer }) : visit ? (when ? say(words, "today.title.visitcall", { customer, when }) : say(words, "today.title.visitcall.notime", { customer })) : say(words, "today.title.person", { customer });
+  const title = titled(owed ? say(words, "today.title.owed", { customer }) : visit ? (when ? say(words, "today.title.visitcall", { customer, when }) : say(words, "today.title.visitcall.notime", { customer })) : say(words, "today.title.person", { customer }));
   const badge = owed ? "today.badge.owed" : visit ? "today.badge.visit" : "today.badge.person";
   const first = visit ? { href: c.bookHref as string, label: say(words, "today.act.book") } : c.leadHref ? { href: c.leadHref, label: say(words, "today.act.callback") } : owed ? { href: owed.callHref, label: say(words, "today.act.opencall") } : null;
   if (ctx.compact && !open) {
@@ -957,9 +962,13 @@ export function NeedsYou({ words, role, actions, now, lang = "en", compact = tru
   );
 }
 
-/** What a card calls the customer: their name; an internal placeholder ("Enquiry 92e730", an id) is never a name, it reads "New enquiry" (owner, 30 Oct and 4 Nov); none at all reads "a customer". */
+/** A title that starts with "a caller" or "a customer" starts with a capital; a real name is never touched. */
+export const titled = (text: string): string => text.replace(/^a (?=caller\b|customer\b)/, "A ");
+
+/** What a card calls the customer: their name; an internal placeholder ("Enquiry 92e730", an id) is never a name, it reads "New enquiry" (owner, 30 Oct and 4 Nov); none at all reads "a customer". An unnamed caller comes from the database as the English words "A caller": they are said in the reader's language. */
 export function customerName(raw: string | null | undefined, words: Parameters<typeof say>[0]): string {
   const n = (raw ?? "").trim();
   if (n === "") return say(words, "today.customer.unknown");
+  if (n === "A caller") return say(words, "today.customer.caller");
   return looksLikeId(n) ? say(words, "today.customer.new") : n;
 }

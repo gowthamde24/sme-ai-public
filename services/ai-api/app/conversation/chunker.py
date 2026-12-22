@@ -29,6 +29,14 @@ def _starts_with_an_opener(buf: str) -> bool:
     return False
 
 
+def _a_whole_closing_line(buf: str) -> bool:
+    """The reply in hand is only our closing thank-you, complete ("ठीक है जी, thank you."): one short line, said in one breath, never cut at its comma (21 Dec 2026)."""
+    from app.telephony.closing import thanks_only
+
+    line = buf.strip()
+    return line[-1:] in ".!।" and thanks_only(line)
+
+
 class ClauseBuffer:
     def __init__(self) -> None:
         self._buf = ""
@@ -65,7 +73,7 @@ class ClauseBuffer:
             elif first and ch in CLAUSE:
                 end = True
             if end and (i + 1 >= (FIRST_MIN if first else 1) or ch in "!?।"):
-                if first and _only_an_opener(buf[: i + 1]):
+                if first and (_only_an_opener(buf[: i + 1]) or (ch in CLAUSE and _a_whole_closing_line(buf))):
                     continue
                 return self._emit(i + 1)
             if i + 1 >= HARD_MAX:

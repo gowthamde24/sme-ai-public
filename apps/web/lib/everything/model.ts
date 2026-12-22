@@ -1,3 +1,4 @@
+import { BRAND_NAME } from "@/design/brand";
 import type { LogItem } from "@/lib/api/activity-log";
 import type { ActivityEntry } from "@/lib/assistant-work/types";
 
@@ -40,6 +41,10 @@ const MESSAGE_STATES = ["queued", "needs_approval", "sent", "blocked", "failed"]
 export function fromLog(i: LogItem): Entry {
   if (i.kind === "action") {
     return { id: `a:${i.id}`, kind: "changes", at: i.at, key: "ev.change", vars: { what: i.summary ?? "" }, detail: null, href: null, undo: i.undo === "available" && i.status === "done" ? i.id : null, outcome: i.status === "failed" || i.status === "undone" ? i.status : "done" };
+  }
+  if (i.kind === "support") {
+    // "<brand> support viewed your account" (C1, admin-console.md): never names the staff member; the reason is what they gave. Since #1572 the row says WHAT staff did (`action`): each has its own words; no action (an older API) or "view" = the words of before
+    return { id: `s:${i.id}`, kind: "changes", at: i.at, key: !i.action || i.action === "view" ? "ev.support" : `ev.support.${i.action}`, vars: { reason: i.reason ?? "", brand: BRAND_NAME }, detail: null, href: null, undo: null, outcome: null };
   }
   if (i.kind === "call") {
     return { id: `c:${i.id}`, kind: "calls", at: i.at, key: i.refused ? "ev.call.refused" : i.direction === "inbound" ? "ev.call.in" : "ev.call.out", vars: { who: i.contactName ?? "" }, detail: i.summary, href: `/calls/${i.id}`, undo: null, outcome: null, practice: i.sandbox };

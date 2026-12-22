@@ -1,11 +1,12 @@
 import { bad, bool, int, iso, list, oneOf, optInt, optIso, optStr, rec, str, uuid, word } from "./shape";
 import { FAQ_A_MAX, FAQ_Q_MAX, OWN_SETTING, RESULT_STATUSES, minutesOf, type JobCost, type JobDetail, type JobFaq, type JobMessage, type JobSays, type JobSetting, type TestChannel } from "@/lib/jobs/detail";
 import type { ExcludedCode, JobPlan, PlanBasisCode, PlanCost, PlanSearch, Suggestion } from "@/lib/jobs/plan";
+import { parsePlanRule } from "@/lib/jobs/plan-rule";
 import { DAY_CODES, EXCLUDED_CODES, PLAN_BASES, WHEN_STARTS } from "@/lib/jobs/plan";
 import { SEARCH_AREA_MAX } from "@/lib/jobs/plan-const";
 import { parseQualification } from "@/lib/qualification/types";
 import { WHO_LANGUAGES, WHO_NUMBERS, WHO_TONES, isWhoVoice, type JobWho, type WhoNumberInfo } from "@/lib/jobs/who";
-import { JOB_KINDS, JOB_STATUSES, NEEDS_TARGETS, PLAN_GATES, type Job, type JobParams, type JobSpeaks, type NeedsYouItem, type TodayJobs } from "@/lib/jobs/types";
+import { JOB_KINDS, JOB_STATUSES, NEEDS_TARGETS, PLAN_GATES, type Job, type JobKind, type JobParams, type JobSpeaks, type NeedsYouItem, type TodayJobs } from "@/lib/jobs/types";
 
 /**
  * THE ADAPTER: every parser of the Jobs contract (C1's FINAL 1.0, contracts/jobs-contract-DRAFT.md sections 1 to 8, 14 and 15) lives in this file, with no request and no mock in it, so the mock fixtures (lib/jobs/fixtures.ts) are parsed by
@@ -192,7 +193,8 @@ export function parseJobDetail(json: unknown): JobDetail {
       const failure = x.failure === null || x.failure === undefined ? null : rec(x.failure, "failure");
       return failure ? { code: word(failure.code, "failure.code"), params: params(failure.params), items: list(failure.items ?? [], "failure.items", 50).map(item) } : null;
     }),
-    test: part("test", null as JobDetail["test"], () => (x.test_channel === null || x.test_channel === undefined ? null : oneOf(x.test_channel, TEST_CHANNELS, "test_channel"))),
+    // "Try it" only where a test can really be placed: the API has no test route for a team member that exists (21 Dec 2026), so without `test_available: true` no card is drawn
+    test: part("test", null as JobDetail["test"], () => (x.test_available !== true || x.test_channel === null || x.test_channel === undefined ? null : oneOf(x.test_channel, TEST_CHANNELS, "test_channel"))),
     cost: part("cost", { minutesUsed: 0, minutesIncluded: null, rupees: null } as JobDetail["cost"], () => parseJobCost(x.cost)),
     who: part("who", null as JobDetail["who"], () => parseWho(x.speaks, x.numbers)),
     message: part("message", null as JobDetail["message"], () => parseJobMessage(x.message)),
@@ -281,6 +283,7 @@ function parsePlanCost(v: unknown): PlanCost {
   return {
     minutes: minutes("minutes"),
     minutesIncluded: minutes("minutes_included"),
+    rupeesPerMinute: optInt(cost.rupees_per_minute, "cost.rupees_per_minute", 0, 1000),
     minutesUsed: int(cost.minutes_used ?? 0, "cost.minutes_used", 0, 1_000_000),
     rupees: optInt(cost.rupees, "cost.rupees", 0, 100_000_000),
     // present only when the API sent them (a plan with neither is exactly the plan of 1.0)
@@ -302,6 +305,9 @@ export function parsePlan(json: unknown): JobPlan {
   const primary = x.primary === undefined ? "start" : oneOf(x.primary, ["start", "send_whatsapp"] as const, "primary");
   return {
     planId: word(x.plan_id, "plan_id", 80),
+    ...((JOB_KINDS as readonly unknown[]).includes(x.kind) ? { kind: x.kind as JobKind } : {}),
+    testAvailable: x.test_available === true,
+    rule: parsePlanRule(x.rule),
     title: str(x.title ?? "", "title", 160),
     who: {
       basis: { code: oneOf<PlanBasisCode>(basis.code, PLAN_BASES, "who.basis.code"), params: params(basis.params) },

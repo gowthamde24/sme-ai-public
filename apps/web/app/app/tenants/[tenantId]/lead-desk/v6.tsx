@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { early, Part, settle } from "@/components/v2/app/ds/Streamed";
 import { InlineError } from "@/components/v2/app/ds/InlineError";
+import { doorNote } from "@/components/v2/app/door/DoorNote";
 import { LeadsV6Body, LeadsV6Shell, type Touch } from "@/components/v2/app/leads/LeadsV6";
 import { LeadsPlaceholder } from "@/components/v2/app/leads/LeadsPlaceholder";
 import { makeT } from "@/components/v2/app/words";
@@ -100,6 +101,8 @@ export async function LeadsV6Page({ ctx, query }: { ctx: LeadContext; query: Que
   const t = makeT(words);
   return (
     <LeadsV6Shell words={words} lang={lang} base={base} help={helpTipFor(lang, base, "leads", true)} canAdd={canAdd}>
+      {/* the real-data door's one line (the Owner only, while the workspace takes only made-up test people): this list is where the Owner looks for the leads that are not coming in (audit, 17 Dec 2026) */}
+      <Part of={settle(doorNote({ token: accessToken, tenantId, role: tenant.role, lang }).then((note): ReactNode => (note ? <div className="mt-4">{note}</div> : null)))} fallback={null} />
       <Part of={settle(body)} fallback={<LeadsPlaceholder />} quiet={<InlineError text={t("lv6.na")} retry={t("lv6.retry")} />} />
     </LeadsV6Shell>
   );

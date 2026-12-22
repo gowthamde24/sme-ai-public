@@ -1,3 +1,5 @@
+import { SIGN_IN_AGAIN } from "./step-up";
+
 /**
  * The words of the staff console. English only, on purpose: it is Stack19's own internal screen (owner, 13 Nov 2026), not the shop app, so it has no entries in i18n/strings and no Telugu, Kannada or Hindi. Internal screens MAY name providers and show our costs; the shop
  * app never does. Client-safe: no request API, nothing imported.
@@ -58,6 +60,8 @@ export const SUP = {
   kindReply: "Reply to the shop",
   kindNote: "Internal note (staff only)",
   replyHelp: "On a question from the app's Get help, the shop reads your reply there. On other tickets a reply is saved here only.",
+  savedReplies: "Saved replies",
+  insertSaved: "Insert a saved reply",
   replyEmpty: "Write something first (up to 4,000 characters).",
   replyClosed: "This ticket is closed. Reopen it first.",
   replyFailed: "Could not save. Try again.",
@@ -107,7 +111,7 @@ export const SUP = {
   creditFailed: "Could not add the credit. Nothing was added. Try again.",
   creditDone: (credited: string, balance: string) => `Added ${credited}. The balance is now ${balance}.`,
   creditReplayed: "This credit was already added. Nothing more was added.",
-  signInAgain: "Sign in to the console again, then try once more.",
+  signInAgain: SIGN_IN_AGAIN,
   unmask: "Show real names and numbers",
   unmaskTitle: "Why do you need the real names and numbers?",
   unmaskIntro: "This is a second reason. One look, one log entry; nothing is remembered, so every look asks again. The shop owner sees that support looked at their customers' contact details.",
@@ -124,7 +128,7 @@ export const SUP = {
 /** The invoice register and credit notes. */
 export const MONEY = {
   title: "Invoices",
-  intro: "Every invoice and credit note we issued. Totals are for the whole period and filters, not only this page. CGST, SGST and IGST are 0 while our GSTIN is not set.",
+  intro: "Every invoice and credit note we issued. Totals are for the whole period and filters, not only this page. CGST, SGST and IGST are the tax split of each invoice; they are 0 only on invoices issued before our GSTIN was set.",
   periods: { month: "Month", quarter: "Quarter", fy: "Financial year", dates: "Dates" },
   month: "Month",
   fy: "Financial year",
@@ -180,11 +184,17 @@ export const TEXT = {
   signedOutTitle: "Your staff session ended",
   signedOutBody: "A staff session ends after 30 minutes without activity. Sign in again to continue.",
   signedOutButton: "Sign in again",
+  signOut: "Sign out",
+  myAccount: "My account",
   noAccessTitle: "Staff access is required",
   noAccessBody: "This area is for Stack19 staff. If you should have access, ask the owner.",
+  twoStepTitle: "Turn on two-step sign-in to use the staff console",
+  twoStepBody: "The staff console needs two-step sign-in with an authenticator app. Turn it on in Security. If it is already on, sign in again and enter your code.",
+  twoStepOpen: "Open Security",
   unavailableTitle: "The staff console could not load",
   unavailableBody: "Something went wrong on our side. Try again in a minute.",
   tryAgain: "Try again",
+  loading: "Loading…",
   reference: "Reference for support:",
   backToOverview: "Back to Overview",
   privacy: "Every view of a business is logged with a reason. Customer phone numbers and transcripts are masked unless you unmask them (logged separately). The business can see each support view in its own activity log.",
@@ -199,9 +209,10 @@ export const TEXT = {
   reasonTitle: (name: string) => `Why are you opening ${name}?`,
   reasonIntro: "This is a read-only support view. Your reason is logged, and the business can see that support looked.",
   reasonLegend: "Reason",
+  /** under every reason box of a business action (planner, 19 Dec 2026: with SUPPORT_ACCESS_SCREENS the shop reads the reason in Everything it did) */
+  reasonShown: "Every reason you type is shown to the business.",
   reasonPick: "Choose a reason",
   reasonNote: "What for?",
-  reasonNoteMore: "Add a note (optional)",
   reasonChoose: "Choose a reason before you continue.",
   reasonSayWhat: "Say what for, in 3 to 300 characters.",
   reasonOwnerOk: "The business owner must approve support access first.",
@@ -216,4 +227,23 @@ export const TEXT = {
   accessRequiredBody: "A support view needs a reason, given first. Your access lasts 15 minutes.",
   ownerOkTitle: "The business owner must approve support access first",
   ownerOkBody: "This business asked to approve each support visit. Ask the owner to approve, then open it again.",
+} as const;
+
+/** "Ask the owner" (docs/contracts/support-visit-requests.md, 16 Dec 2026). Times come in already written in India time. */
+export const ASK = {
+  button: "Ask the owner",
+  intro: "The owner gets your request on Today and in Settings > Privacy, with your reason. Nothing opens until they allow it.",
+  note: "Why do you need to look? (the owner reads this)",
+  sayWhat: "Say what for, in 3 to 300 characters. The owner reads it.",
+  notRequired: "This business does not need to be asked. Open it with a reason as usual.",
+  asked: (endsAt: string) => `Asked. The owner sees it on Today and in Settings > Privacy. It ends by itself at ${endsAt} India time. After they allow, open the business again (30 minutes).`,
+  again: (askedAt: string) => `You already asked: this is the same open request (asked ${askedAt} India time).`,
+  fail: {
+    reason_required: "Say what for, in 3 to 300 characters. The owner reads it.",
+    no_access: "You do not have access to ask for this business.",
+    not_found: "This business was not found, or asking the owner is not switched on yet.",
+    signed_out: "Your staff session ended. Sign in again, then ask.",
+    invalid: "Could not ask the owner. Try again.",
+    unavailable: "Could not ask the owner. Try again.",
+  } as Partial<Record<string, string>> & { unavailable: string },
 } as const;

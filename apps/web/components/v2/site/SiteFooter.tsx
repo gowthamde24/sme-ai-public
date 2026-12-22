@@ -29,7 +29,7 @@ export function SiteFooter({ t, lang, target = { kind: "home" }, early }: { t: S
           <Wordmark />
           <p className="mt-3 text-sm text-muted">{t("foot.note")}</p>
           <p className="mt-4 text-sm font-semibold text-muted">{t("contact.addr.title")}</p>
-          <EmailAddress address={ADDRESSES.hello} words={emailWords(t)} />
+          <EmailAddress address={ADDRESSES.support} words={emailWords(t)} />
         </div>
         <nav aria-label={t("foot.pages")}>
           <p className="text-sm font-semibold text-muted">{t("foot.pages")}</p>

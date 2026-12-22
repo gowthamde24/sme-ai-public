@@ -25,7 +25,7 @@ SUMMARY: dict[str, str] = {
     "ml": "സംസാരിച്ചതിന് Thank you. നിങ്ങൾ പറഞ്ഞത് note ചെയ്തിട്ടുണ്ട്. - {business} AI assistant",
 }
 
-# the same messages WITHOUT "AI assistant": the name of the business only (owner, 20 Nov 2026: the greeting says it only when the setting "Say 'AI assistant' when greeting" is ON; default OFF). Drafts for native review.
+# the same messages WITHOUT "AI assistant": the name of the business only (owner, 20 Nov 2026: the greeting says it only when the setting "Say 'AI assistant' when greeting" is ON; the default is ON). Drafts for native review.
 ASK_PLAIN: dict[str, str] = {
     "en": "Hello, this is {business}. Can we ask you a quick question? Just reply here.",
     "te": "నమస్కారం అండీ, నేను {business} నుంచి. ఒక చిన్న question అడగొచ్చా? ఇక్కడే reply ఇవ్వండి.",

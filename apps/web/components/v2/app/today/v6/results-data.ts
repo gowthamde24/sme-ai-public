@@ -7,7 +7,8 @@ import { STAGES, barWidths, costResults, noResults, type SourceResult, type Stag
  */
 export type ResultsStage = { id: StageId; value: number; width: number };
 export type SourceCost = { name: string; amountText: string; width: number };
-export type ResultsView = { stages: ResultsStage[]; costs: SourceCost[] };
+/** `unread` = the results could not be read (19 Dec 2026: never drawn as "Nothing yet this week") */
+export type ResultsView = { stages: ResultsStage[]; costs: SourceCost[]; unread?: boolean };
 
 export function resultsView(counts: StageCounts, sources: readonly SourceResult[], nameOf: (source: string) => string): ResultsView {
   if (noResults(counts, sources)) return { stages: [], costs: [] };

@@ -138,6 +138,31 @@ class Ledger(FakeRepo):
             self.refunds[key] = {"doc": doc, "order": order_id, "status": "pending", "unused": unused}
             return doc
 
+    def refund_pending(self, token: str, refund_id: str, provider_ref: str) -> dict[str, Any]:
+        for r in self.refunds.values():
+            if r["doc"]["refund_id"] == refund_id:
+                if r["status"] == "pending" and not r.get("provider_ref"):
+                    r["provider_ref"] = provider_ref
+                return {"refund_id": refund_id, "status": r["status"]}
+        raise NotFoundError("23503")
+
+    def topups_list(self, token: str, tenant_id: uuid.UUID, limit: int) -> list[dict[str, Any]]:
+        out = []
+        for oid, o in self.orders.items():
+            if o["tenant"] != tenant_id:
+                continue
+            mine = [(k, r) for k, r in self.refunds.items() if r["order"] == oid]
+            best = next((r for _, r in mine if r["status"] == "done"), None) or next((r for _, r in mine if r["status"] == "pending"), None) or (mine[-1][1] if mine else None)
+            pending = next(((k, r) for k, r in mine if r["status"] == "pending"), None)
+            blocked = any(r["status"] in ("pending", "done") for _, r in mine)
+            unused = self.b["balance_paise"] if o["status"] == "paid" else 0
+            out.append({"order_id": oid, "created_at": "2026-11-24T10:00:00+00:00", "state": "paid" if o["status"] == "paid" else "pending", "paid_at": "2026-11-24T10:01:00+00:00" if o["status"] == "paid" else None,
+                        "total_paise": o["total"], "added_paise": o["base"], "invoice_number": o["invoice"], "refunded": any(r["status"] == "done" for _, r in mine), "refund_status": best["status"] if best else None,
+                        "unused_paise": unused, "refundable_paise": 0 if blocked or unused <= 0 else (o["total"] * unused + o["base"] // 2) // o["base"],
+                        "credit_note_number": "C19-2627-000001" if best and best["status"] == "done" else None,
+                        "settle": {"refund_id": pending[1]["doc"]["refund_id"], "payment_ref": pending[1]["doc"]["payment_ref"], "key": pending[0], "created_at": getattr(self, "settle_created", "2026-11-24T10:00:00+00:00")} if pending else None})
+        return out[:limit]
+
     def refund_finish(self, token: str, refund_id: str, ok: bool, provider_ref: str | None) -> dict[str, Any]:
         for r in self.refunds.values():
             if r["doc"]["refund_id"] == refund_id:
@@ -149,6 +174,13 @@ class Ledger(FakeRepo):
                     self.b["balance_paise"] += r["unused"]
                 return {"refund_id": refund_id, "status": r["status"], "credit_note_number": "C19-2627-000001" if ok else None, "replayed": False}
         raise NotFoundError("23503")
+
+    def refund_release(self, token: str, refund_id: str, reason_code: str, reason_text: str) -> dict[str, Any]:
+        """The database's release (migration 20261231998500): refund_finish(false) plus the staff-log row with the reason, in one transaction."""
+        out = self.refund_finish(token, refund_id, False, None)
+        if not out["replayed"]:
+            self.released_with = (reason_code, reason_text)
+        return out
 
 
 def razorpay(handler: Any = None, seen: list[httpx.Request] | None = None) -> RazorpayBilling:
@@ -495,6 +527,7 @@ def test_a_refund_the_provider_refuses_gives_the_balance_back() -> None:
     client, ledger, order = paid_world(spent=0, provider=razorpay(refuse))
     r = client.post(f"{RURL}/{order}/refund", json=REFUND, headers=auth("a_owner"))
     assert r.status_code == 502 and r.json()["error"]["code"] == "refund_declined"
+    assert "Razorpay" in r.json()["error"]["message"], "the sentence names the provider that is in use"
     assert ledger.b["balance_paise"] == 100000 and ledger.refund_calls == ["finish:False"]
 
 
@@ -511,6 +544,7 @@ def test_a_refund_with_no_clear_answer_stays_pending_and_is_never_asked_twice(st
     client, ledger, order = paid_world(provider=razorpay(unclear))
     first = client.post(f"{RURL}/{order}/refund", json=REFUND, headers=auth("a_owner"))
     assert first.status_code == 502 and first.json()["error"]["code"] == "refund_unconfirmed"
+    assert "check the payment at Razorpay first" in first.json()["error"]["message"]
     assert ledger.b["balance_paise"] == 0 and ledger.refund_calls == [], "the unused balance stays out until a person has looked"
     retry = client.post(f"{RURL}/{order}/refund", json=REFUND, headers=auth("a_owner"))
     assert retry.status_code == 502 and retry.json()["error"]["code"] == "refund_unconfirmed"
@@ -698,3 +732,15 @@ def test_the_closed_provider_of_a_production_without_a_live_account_is_never_che
     closed = world(ClosedBilling())[0].get(f"{CR}/topup-options", headers=auth("a_owner")).json()
     assert closed["checkout_ready"] is False
     assert world(FakeBillingProvider())[0].get(f"{CR}/topup-options", headers=auth("a_owner")).json()["checkout_ready"] is True
+
+
+def test_the_refund_sentences_name_the_provider_in_use_and_never_a_wrong_one() -> None:
+    """16 Dec 2026: production runs Cashfree; the unconfirmed-refund sentence used to say Razorpay whatever the provider."""
+    from types import SimpleNamespace
+
+    from app.credits.service import CreditsService
+
+    for name, label in (("cashfree", "Cashfree"), ("razorpay", "Razorpay"), ("fake", "the payment provider"), ("", "the payment provider")):
+        service = CreditsService(object(), SimpleNamespace(provider=SimpleNamespace(name=name)))  # type: ignore[arg-type]
+        assert service.provider_label() == label, name
+    assert CreditsService(object(), SimpleNamespace(provider=None)).provider_label() == "the payment provider"  # type: ignore[arg-type]

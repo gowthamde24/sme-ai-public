@@ -94,7 +94,7 @@ def test_connect_offers_the_phone_app_only_when_the_switch_is_on() -> None:
     w = World()
     got = _config(w)
     assert got["onboarding_types"] == ["cloud_api"]
-    assert got["launch_extras"] == {"setup": {}, "version": "v5"}, "unchanged from before: the refusal at connect is the guard"
+    assert got["launch_extras"] == {"setup": {}, "version": "v5", "features": [{"name": "whatsapp_business_app_onboarding", "enabled": False}]}, "Meta's window does not offer the phone app; the refusal at connect stays as the second guard"
     object.__setattr__(w.runtime, "embedded_version", "v4")
     assert _config(w)["launch_extras"] == {"setup": {}, "sessionInfoVersion": "3"}
     object.__setattr__(w.runtime, "coexistence", True)

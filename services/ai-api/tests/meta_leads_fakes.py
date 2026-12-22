@@ -6,6 +6,7 @@ app/lead_sources/meta_graph_fake.py and the in-memory secret store. No network, 
 from __future__ import annotations
 
 import uuid
+from datetime import UTC, datetime
 from typing import Any, cast
 
 from app.connector_vault import ConnectorVault
@@ -261,14 +262,27 @@ class InboxRepo(FakeMetaRepo):
             if not any(i["tenant_id"] == str(tenant_id) and i["leadgen_id"] == lead["leadgen_id"] for i in self.inbox):
                 stored += 1
                 self.inbox.append({"page_id": page_id, "leadgen_id": lead["leadgen_id"], "form_id": lead["form_id"], "id": str(uuid.uuid4()), "tenant_id": str(tenant_id), "status": "waiting", "attempts": 0, "reason": None,
-                                   "due": True, "late": True, "fetched": True, "made_at": lead["created_at"]})
+                                   "due": True, "late": True, "fetched": True, "made_at": lead["created_at"], "queued_at": self.now()})
         return {"taken": taken, "stored": stored, "already": taken - stored}
 
+    def now(self) -> datetime:
+        return datetime.now(UTC)
+
     def fetch_outcome(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
-        """Migration 20261231996800: the numbers of the fetched leads of this business, by what became of them."""
+        """Migration 20261231998610: the numbers of the LATEST press of this business, by what became of its leads."""
         if "fetch_outcome" in self.broken:
             raise UpstreamError("no such function")
-        mine = [i for i in self.inbox if i["tenant_id"] == str(tenant_id) and i.get("fetched")]
+        fetched = [i for i in self.inbox if i["tenant_id"] == str(tenant_id) and i.get("fetched")]
+        last = max((i["queued_at"] for i in fetched), default=None)
+        return self._counts([i for i in fetched if i["queued_at"] == last])
+
+    def fetch_outcome_since(self, token: str, tenant_id: uuid.UUID, since: datetime) -> dict[str, Any]:
+        """Migration 20261231998610: the leads queued since `since`."""
+        if "fetch_outcome_since" in self.broken:
+            raise UpstreamError("no such function")
+        return self._counts([i for i in self.inbox if i["tenant_id"] == str(tenant_id) and i.get("fetched") and i["queued_at"] >= since])
+
+    def _counts(self, mine: list[dict[str, Any]]) -> dict[str, Any]:
         lost = [i for i in mine if i["status"] in ("dropped", "failed")]
         return {"queued": len(mine), "pending": sum(i["status"] == "waiting" for i in mine), "stored": sum(i["status"] == "done" for i in mine),
                 "skipped": {"no_contact": sum(i["reason"] == "no_contact" for i in lost), "invalid": sum(i["reason"] == "invalid" for i in lost), "other": sum(i["reason"] not in ("no_contact", "invalid") for i in lost)}}

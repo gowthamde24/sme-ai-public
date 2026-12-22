@@ -1,4 +1,5 @@
 import type { SEARCH_FIT_BARS, SEARCH_RESULTS } from "./plan-const";
+import type { PlanRule } from "./plan-rule";
 import type { JobKind } from "./types";
 
 /**
@@ -26,6 +27,8 @@ export type PlanCost = {
   minutesUsed: number;
   /** whole rupees on a paid plan, else null (early access: free minutes) */
   rupees: number | null;
+  /** What a call minute costs from the balance, whole rupees (C1, 21 Dec 2026); null/absent = not known, the card then says so without a number. */
+  rupeesPerMinute?: number | null;
   /** The WhatsApp part of the plan (contract 1.1 part 1, T12): `count` messages; `rupees` a whole-rupee amount (GST extra) or null; `included` = inside the plan's free messages. null/absent = the plan says nothing about messages. */
   messages?: PlanMessagesCost | null;
   /** A Lead Finder plan counts searches, not calls: the free searches left this month and how many the plan gives. null/absent = not a search plan. */
@@ -47,6 +50,12 @@ export type PlanFinds = { key: string; text: string | null };
 
 export type JobPlan = {
   planId: string;
+  /** Which team member the plan is for (C1, 21 Dec 2026); null = the sentence was not understood, absent = an older API. */
+  kind?: JobKind | null;
+  /** true only when a test of this plan can really be placed for this person; absent or false = no Test button (a button that can never work is not drawn). */
+  testAvailable?: boolean;
+  /** "Call every new enquiry": the rule the Owner approves, filled in (lib/jobs/plan-rule.ts); null/absent for every other plan. */
+  rule?: PlanRule | null;
   /** The staging preview ("my business") drew this plan from the sample planner because the API route is not there yet; never set otherwise. */
   sample?: true;
   /** What the assistant understood, in a few words (the planner's text, not a code). */
@@ -86,7 +95,7 @@ export const PLAN_TEXT_MAX = 500;
 export const APPROVAL_KINDS = ["task", "rule", "batch", "offer", "search"] as const;
 export type ApprovalKind = (typeof APPROVAL_KINDS)[number];
 /** What starting a job answers: the job that now exists (a 200 `{job_id}`), or `409 approval_needed`: the Owner's OK is asked first and the web says "Waiting for your OK: the offer" with a way to it on Today (`approval {id, kind}`). */
-export type JobApproval = { id: string; kind: ApprovalKind };
+export type JobApproval = { id: string; kind: ApprovalKind; /** The page where the OK is given (lib/jobs/ok-place.ts, filled by the server action). */ href?: string };
 export type JobStarted = { jobId: string } | { approval: JobApproval };
 /** `POST /jobs/plan/{id}/test-call` | `/test-message`: to the owner's OWN phone only. `minutesUsed` = the estimate counted against the free minutes (a call about 1, a message 0). `mock` = made-up answer, nothing was called or sent. */
 export type JobTested = { channel: PlanChannel; mock: boolean; minutesUsed: number };

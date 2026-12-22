@@ -6,7 +6,7 @@ import type { SiteLang } from "@/i18n/lang";
 import type { SiteT } from "@/i18n/site";
 import { SITE_PACKS, textIn } from "@/lib/site/packs";
 import { waitlistMode } from "@/lib/waitlist/mode";
-import { WAITLIST_LANGS, WAITLIST_LANG_NAMES, type WaitlistResult } from "@/lib/waitlist/types";
+import { WAITLIST_FORM_LANGS, WAITLIST_LANG_NAMES, type WaitlistResult } from "@/lib/waitlist/types";
 
 export type WaitlistAction = (input: unknown) => Promise<WaitlistResult>;
 
@@ -25,7 +25,7 @@ export function WaitlistSection({ t, lang, action, tone }: { t: SiteT; lang: Sit
   if (!hasWaitlist(action)) return null;
   return (
     <Section id="demo" title={t("demo.title")} sub={t("demo.sub")} tone={tone}>
-      <LazyWaitlistForm lang={lang} types={SITE_PACKS.map((p) => ({ slug: p.slug, name: textIn(p.names, lang) })).concat([{ slug: "other", name: t("contact.type.other") }])} langs={WAITLIST_LANGS.map((code) => ({ code, name: WAITLIST_LANG_NAMES[code] }))} words={waitlistWords(t)} turnstile={turnstileSiteKey()} action={action} privacyHref="/privacy" />
+      <LazyWaitlistForm lang={lang} types={SITE_PACKS.map((p) => ({ slug: p.slug, name: textIn(p.names, lang) })).concat([{ slug: "other", name: t("contact.type.other") }])} langs={WAITLIST_FORM_LANGS.map((code) => ({ code, name: WAITLIST_LANG_NAMES[code] }))} words={waitlistWords(t)} turnstile={turnstileSiteKey()} action={action} privacyHref="/privacy" />
     </Section>
   );
 }

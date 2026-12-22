@@ -16,7 +16,7 @@ select is(pg_temp.at('a_owner', format($q$select (public.business_client_put(%L,
 select is(pg_temp.at('a_owner', format($q$select public.business_client_put(%L, 202, 'business', 'in_progress')::text$q$, tests.tid('a'))), 'ERR:22023', 'A6: the client id is set once');
 select is(pg_temp.at('a_owner', format($q$select public.business_client_put(%L, 101, 'business', 'bogus')::text$q$, tests.tid('a'))), 'ERR:22023', 'A7: an unknown state');
 select is(pg_temp.at('a_owner', format($q$select public.business_client_put(%L, 101, 'business', 'stuck', 'Has Spaces')::text$q$, tests.tid('a'))), 'ERR:22023', 'A8: a reason is a closed word');
-select is(pg_temp.at('b_owner', format($q$select public.business_client_put(%L, 101, 'business', 'created')::text$q$, tests.tid('b'))), 'ERR:23505', 'A9: one client belongs to one workspace');
+select is(pg_temp.at('b_owner', format($q$select (public.business_client_put(%L, 101, 'business', 'created')) ->> 'client_id'$q$, tests.tid('b'))), '101', 'A9: two workspaces of one person may now share one client (18 Dec 2026, migration 998360)');
 select is(pg_temp.at('a_owner', format($q$select (public.business_client_put(%L, 101, null, 'stuck', 'pan_mismatch')) ->> 'reason'$q$, tests.tid('a'))), 'pan_mismatch', 'A10: a stuck KYC says why');
 select is(pg_temp.at('a_admin', format($q$select (public.business_client_get(%L)) ->> 'state'$q$, tests.tid('a'))), 'stuck', 'B1: an Admin reads');
 select is(pg_temp.at('a_sales', format($q$select public.business_client_get(%L)::text$q$, tests.tid('a'))), 'ERR:42501', 'B2: Sales cannot');

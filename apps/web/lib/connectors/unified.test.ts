@@ -185,3 +185,19 @@ describe("the WhatsApp row on Owner and Admin's page (its number setup moved the
     expect(ids(sections({ leads: [], results: null, calendars: null }))).toEqual([]);
   });
 });
+
+describe("a paused results tool (console walk, 21 Dec 2026)", () => {
+  it("says it is paused, never 'Sending your calls and leads'; an active one still says it sends", async () => {
+    const { factOf } = await import("@/components/v2/app/connect/tool-text");
+    const { appDict } = await import("@/i18n/app");
+    const base = sample("hubspot");
+    const connection = { ...(base.connection as NonNullable<ResultCard["connection"]>), failing: false };
+    for (const lang of ["en", "te", "hi", "kn"] as const) {
+      const d = appDict(lang) as Record<string, string>;
+      const t = (k: string) => d[k] ?? k;
+      const of = (active: boolean) => factOf(t, resultTools(page(result("hubspot", "HubSpot", { state: "connected", connection: { ...connection, active } })))[0]!, lang, 0);
+      expect(of(false), lang).toBe(d["cx.f.out.paused"]);
+      expect(of(true), lang).toBe(d["cx.f.out.on"]);
+    }
+  });
+});

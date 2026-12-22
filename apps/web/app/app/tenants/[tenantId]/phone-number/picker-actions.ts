@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { ApiAuthError, fetchTenant } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { requireUser } from "@/lib/auth/session";
-import { claimNumber, readOwn, releaseNumber, searchNumbers, type ReleaseResult } from "@/lib/phone-picker/source";
+import { claimNumber, readOwn, readOwnAll, releaseNumber, searchNumbers, type ReleaseResult } from "@/lib/phone-picker/source";
 import { setRenewal, setStockAlert, type RenewalResult } from "@/lib/phone-picker/renewal";
 import type { ClaimResult, OwnNumber, SearchResult } from "@/lib/phone-picker/types";
 
@@ -36,9 +36,12 @@ export async function claimNumberAction(tenantId: string, number: unknown, type:
   return out;
 }
 
-export async function ownNumberAction(tenantId: string): Promise<OwnNumber | null> {
+/** The number the picker is waiting for: the one with these digits when the business has several (C1's PR 1b), else the first. */
+export async function ownNumberAction(tenantId: string, number?: unknown): Promise<OwnNumber | null> {
   const who = await role(tenantId);
-  return who ? readOwn(who.token, tenantId) : null;
+  if (!who) return null;
+  const all = await readOwnAll(who.token, tenantId);
+  return (typeof number === "string" ? all.find((n) => n.number === number) : undefined) ?? all[0] ?? null;
 }
 
 /** "Release this number" (Owner): the typed number must be the workspace's own; the API asks for the second factor. */

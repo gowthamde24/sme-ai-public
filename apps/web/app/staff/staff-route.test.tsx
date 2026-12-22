@@ -166,7 +166,6 @@ describe("Overview, real API source: what each refusal draws", () => {
   });
   it.each([
     [403, "not_staff"],
-    [403, "second_factor_required"],
     [403, "forbidden"],
   ])("%s %s is one plain 'staff access is required' screen that leaks nothing", async (status, code) => {
     refuse(status, code);
@@ -174,6 +173,21 @@ describe("Overview, real API source: what each refusal draws", () => {
     expect(screen.getByRole("heading", { name: "Staff access is required" })).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/Some detail|not_staff|second_factor|forbidden|Overview|MRR/);
     expect(screen.queryByText("Staff console")).toBeNull(); // no menu either
+  });
+  it("403 second_factor_required (a staff row without two-step sign-in) says to turn it on, with Security and sign in again; nothing else leaks (16 Dec 2026)", async () => {
+    for (const refuseWho of [() => refuse(403, "second_factor_required"), () => apiMe.mockRejectedValue(new ApiRequestError(403, "second_factor_required", "Some detail the screen must not show."))]) {
+      apiOverview.mockReset();
+      apiOverview.mockResolvedValue(parseOverview(overviewJson("owner")));
+      refuseWho();
+      await draw(OverviewPage);
+      expect(screen.getByRole("heading", { name: "Turn on two-step sign-in to use the staff console" })).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Open Security" })).toHaveAttribute("href", "/app/security");
+      expect(screen.getByRole("button", { name: "Sign in again" })).toBeInTheDocument();
+      expect(screen.queryByRole("heading", { name: "Staff access is required" })).toBeNull();
+      expect(document.body.textContent).not.toMatch(/Some detail|second_factor|MRR/);
+      expect(screen.queryByText("Staff console")).toBeNull(); // no menu
+      cleanup();
+    }
   });
   it("any other failure is 'could not load', plain", async () => {
     refuse(500, "boom");
@@ -238,6 +252,14 @@ describe("the support view", () => {
     expect(screen.getAllByText("P•••••• N••••").length).toBeGreaterThan(0);
     expect(screen.getAllByText(/\+•• ••••• ••210/).length).toBeGreaterThan(0);
     expect(screen.getByRole("heading", { name: "Recent calls" })).toBeInTheDocument();
+    // every setting of the business, read-only (staff console P0 card 1, 18 Dec 2026): one box per part, no controls in it
+    const settings = document.querySelector('[data-part="business-settings"]') as HTMLElement;
+    expect(settings.querySelectorAll("[data-group]")).toHaveLength(10);
+    expect(settings.querySelector("button, form, input")).toBeNull();
+    // the number tools come from the SAME settings answer (one read per look, one audit row): the sample's number and set-up are there with their moves
+    const tools = document.querySelector('[data-part="number-tools"]') as HTMLElement;
+    expect(tools).toHaveTextContent("ending 2464");
+    expect(tools.querySelector('[data-part="num-team"]')).not.toBeNull();
     const main = document.querySelector("main") as HTMLElement;
     for (const control of main.querySelectorAll("button, input:not([type=search]), select, textarea, form")) expect(control.closest('[data-part="support-banner"]')).toBeNull();
     // the one form is "Add a note" (staff only, never shown to the business; planner's P0, 13 Dec 2026)
@@ -275,10 +297,13 @@ describe("the actions", () => {
     expect(await openAccessAction("not-an-id", "support_ticket", "")).toEqual({ ok: false, failure: "unavailable" });
     expect(await openAccessAction(ID, "whim", "")).toEqual({ ok: false, failure: "reason_required" });
     expect(await openAccessAction(ID, "other", "ab")).toEqual({ ok: false, failure: "reason_required" });
+    // every reason says what (C1's migration 998390), not only "something else"
+    expect(await openAccessAction(ID, "support_ticket", "")).toEqual({ ok: false, failure: "reason_required" });
+    expect(await openAccessAction(ID, "billing_dispute", "  a ")).toEqual({ ok: false, failure: "reason_required" });
     const done = await openAccessAction(ID, "customer_asked", " they rang ");
     expect(done).toEqual({ ok: true, href: `/staff/businesses/${ID}?access=mock-access-${ID}` });
     path = "/staff?role=support";
-    expect(await openAccessAction(ID, "incident", "")).toEqual({ ok: true, href: `/staff/businesses/${ID}?access=mock-access-${ID}&role=support` });
+    expect(await openAccessAction(ID, "incident", "calls drop at the greeting")).toEqual({ ok: true, href: `/staff/businesses/${ID}?access=mock-access-${ID}&role=support` });
   });
   it("the real API gets the reason code and text, and a refusal comes back as a closed word", async () => {
     process.env.STAFF_CONSOLE = "1";
@@ -286,10 +311,11 @@ describe("the actions", () => {
     expect(await openAccessAction(ID, "other", "  a customer rang  ")).toEqual({ ok: true, href: `/staff/businesses/${ID}?access=acc+1` });
     expect(apiAccess).toHaveBeenCalledWith("tok", ID, "other", "a customer rang");
     apiAccess.mockRejectedValueOnce(new ApiRequestError(409, "owner_ok_required", "detail"));
-    expect(await openAccessAction(ID, "support_ticket", "")).toEqual({ ok: false, failure: "owner_ok_required" });
+    expect(await openAccessAction(ID, "support_ticket", "ticket 1042")).toEqual({ ok: false, failure: "owner_ok_required" });
     apiAccess.mockRejectedValueOnce(new ApiRequestError(422, "reason_required", "detail"));
-    expect(await openAccessAction(ID, "support_ticket", "")).toEqual({ ok: false, failure: "reason_required" });
+    expect(await openAccessAction(ID, "support_ticket", "ticket 1042")).toEqual({ ok: false, failure: "reason_required" });
     apiAccess.mockRejectedValueOnce(new ApiAuthError("x"));
-    expect(await openAccessAction(ID, "support_ticket", "")).toEqual({ ok: false, failure: "signed_out" });
+    expect(await openAccessAction(ID, "support_ticket", "ticket 1042")).toEqual({ ok: false, failure: "signed_out" });
+    expect(apiAccess).toHaveBeenCalledTimes(4); // a look without words is never sent
   });
 });

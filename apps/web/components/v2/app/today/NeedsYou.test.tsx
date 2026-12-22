@@ -106,7 +106,7 @@ describe("Needs you: each kind of card", () => {
   it("a customer with no name is 'a customer'", () => {
     board([outbox({ customer: null, city: null }), call({ customer: null })]);
     expect(screen.getByRole("article", { name: "Reply to a customer" })).toBeInTheDocument();
-    expect(screen.getByRole("article", { name: "a customer asked for a call" })).toBeInTheDocument();
+    expect(screen.getByRole("article", { name: "A customer asked for a call" })).toBeInTheDocument();
   });
 });
 

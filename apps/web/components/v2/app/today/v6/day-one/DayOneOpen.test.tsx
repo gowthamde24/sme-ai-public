@@ -53,10 +53,40 @@ describe("First day, the open layout (FIRST_DAY_OPEN)", () => {
     render(view({ shop: true }));
     expect(screen.getAllByRole("link", { name: "Add what you sell" }).length).toBeGreaterThan(0);
   });
-  it("shows 'Go live' only when the last step is done (not before, even if it could go live)", () => {
+  it("shows 'Go live' only when the steps are done (not before, even if it could go live)", () => {
     const { container, rerender } = render(view({ shop: true }, true));
     expect(container.querySelector('[data-part="go-live"]')).toBeNull();
     rerender(view({ shop: true, catalogue: true, speaks: true, rules: true, practise: true, phone: true, sources: true }, true));
     expect(container.querySelector('[data-part="go-live"]')).not.toBeNull();
+  });
+  it("'Go live' does not wait for the optional steps (their defaults work; 'Practise' is never read as done): the four needed ones are enough, and it can still not go live without them (audit, 17 Dec 2026)", () => {
+    const { container, rerender } = render(view({ shop: true, catalogue: true, phone: true, sources: true }, true));
+    expect(container.querySelector('[data-part="go-live"]')).not.toBeNull();
+    rerender(view({ shop: true, catalogue: true, phone: true, sources: true }, false));
+    expect(container.querySelector('[data-part="go-live"]')).toBeNull();
+    rerender(view({ shop: true, catalogue: true, speaks: true, rules: true, practise: true, phone: true }, true));
+    expect(container.querySelector('[data-part="go-live"]')).toBeNull();
+  });
+});
+
+describe("The phone step while the number is being set up or switched on (C1, 18 Dec 2026)", () => {
+  const DONE = { shop: true, catalogue: true, sources: true } as const;
+  const waitingView = (canGoLive: boolean) => (
+    <DayOne open name="Gowtham" steps={stepViews(DONE, BASE, true, { phone: true })} canGoLive={canGoLive} missing={[]} actions={actions()} words={WORDS} language="English" helpHref="/help" testCallHref={`${BASE}/calls`} />
+  );
+
+  it("is never drawn as done, and is not the next step", () => {
+    render(waitingView(false));
+    const row = document.querySelector('[data-step="phone"]') as HTMLElement;
+    expect(row.getAttribute("data-state")).toBe("waiting");
+    expect(row.querySelector('[data-part="step-waiting"]')?.textContent).toBe("Being set up. We tell you when it works.");
+    expect(document.querySelector('[data-part="next-step"]')?.getAttribute("data-step")).not.toBe("phone");
+    expect(screen.getByText("3 of 7 done")).toBeInTheDocument();
+  });
+
+  it("does not hold up Go live when the API allows it, and says plainly that the number rings once it is switched on", () => {
+    render(waitingView(true));
+    expect(screen.getByRole("button", { name: "Go live with defaults" })).toBeInTheDocument();
+    expect(document.querySelector('[data-part="go-live-phone-waiting"]')?.textContent).toBe("Your number is being switched on. You can already go live: it starts ringing once the phone network has switched it on.");
   });
 });

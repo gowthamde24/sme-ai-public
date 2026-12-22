@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { GoogleG } from "@/components/v2/auth/ProviderIcons";
-import { authH1, authHint, authMain, authSecondary } from "@/components/v2/auth/ui";
+import { authH1, authHint, authLink, authLead, authMain, authSecondary } from "@/components/v2/auth/ui";
 import { BRAND_NAME } from "@/design/brand";
 import { authLang, formWords, type FormWords } from "@/i18n/auth";
 import { getAuthProviders } from "@/lib/api/pack";
 import { safeRedirectPath } from "@/lib/auth/redirect";
+import { signupOpen } from "@/lib/launch/launch";
 import { authCaptcha } from "@/lib/security/auth-captcha";
 import { turnstileSiteKey } from "@/lib/security/turnstile";
 
@@ -27,12 +28,13 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const next = safeRedirectPath(raw);
   const notice = Array.isArray(params.notice) ? params.notice[0] : params.notice;
   // Google is drawn only when the server says it is on (`GET /v1/auth/providers`); it signs existing people in, so it does not depend on the sign-up being open
-  const providers = await getAuthProviders();
+  const [providers, open] = await Promise.all([getAuthProviders(), signupOpen()]);
   const w = formWords(await authLang());
 
   return (
     <main id="main" className={authMain}>
       <h1 className={authH1}>{w["form.signin.title"]}</h1>
+      <p className={authLead} data-part="signin-lead">{w["form.signin.lead"]}</p>
       <LoginForm next={next} notice={NOTICE_KEYS[notice ?? ""] ? w[NOTICE_KEYS[notice ?? ""]] : undefined} turnstile={turnstileSiteKey()} always={authCaptcha() !== null} words={{ email: w["form.email"], password: w["form.password"], submit: w["form.signin.submit"], forgot: w["form.forgot"], showPassword: w["form.password.show"], hidePassword: w["form.password.hide"] }} />
       {providers.google ? (
         <form action={signInWithGoogle} className="flex flex-col" data-part="google-sign-in">
@@ -41,6 +43,15 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
             {w["form.google"]}
           </button>
         </form>
+      ) : null}
+      {/* new people: the way to sign up, only while the LAUNCH switch says open (read at request time: it appears the moment the owner presses LAUNCH; planner's stranger walk, 17 Dec 2026) */}
+      {open ? (
+        <p className={`${authHint} text-center`} data-part="signup-link">
+          {w["form.signin.new"]}{" "}
+          <Link href="/signup" className={authLink}>
+            {w["form.signin.create"]}
+          </Link>
+        </p>
       ) : null}
       {/* the same line as the sign-up page (job DQ part 2): both links open in a new tab, so nobody loses the form */}
       <p className={`${authHint} text-center`} data-part="terms-line">

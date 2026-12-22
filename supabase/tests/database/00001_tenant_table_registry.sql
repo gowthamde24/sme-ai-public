@@ -510,6 +510,10 @@ insert into tests.tenant_table_registry (table_name, insert_sql, update_set, del
   ('jobs_meta',
    $$insert into public.jobs_meta (id, tenant_id, kind, created_by) values (%2$L, %1$L, 'custom', %5$L)$$,
    'custom_name = custom_name', $$delete from public.jobs_meta where id = %2$L$$, false),
+  -- JOBS, the plan card (21 Dec 2026): written only by the job_plan_* functions; core, no module guard
+  ('job_plans',
+   $$insert into public.job_plans (id, tenant_id, kind, language, created_by) values (%2$L, %1$L, 'followups', 'en', %5$L)$$,
+   'search_area = search_area', $$delete from public.job_plans where id = %2$L$$, false),
   ('job_faqs',
    $$with m as (insert into public.jobs_meta (id, tenant_id, kind, created_by) values (%2$L, %1$L, 'custom', %5$L) returning id) insert into public.job_faqs (id, tenant_id, job_id, question, answer, created_by) select %2$L, %1$L, m.id, 'Generic question', 'Generic answer', %5$L from m$$,
    'question = question', $$delete from public.job_faqs where id = %2$L$$, false),
@@ -657,6 +661,15 @@ insert into tests.tenant_table_registry (table_name, insert_sql, update_set, del
    'status = status', $$delete from public.webhook_deliveries where id = %2$L$$, false),
   -- results into a business's own CRM or sheet (migration 20261231992330): written only by crm_connection_* (Owner or Admin) and, for the log, by the queueing function and the worker's crm_delivery_record
   -- the lawyer's opinion (migration 20261231992610): a complaint about a workspace's outbound calls, written only by call_complaint_record
+  -- RC-VISIT1 (migration 20261231998590): written only by visit_list_add and visit_list_task
+  ('visit_lists',
+   $$insert into public.visit_lists (id, tenant_id, statement, statement_version, confirmed_by) values (%2$L, %1$L, 'Synthetic statement', 'v1', %5$L)$$,
+   'statement_version = statement_version', $$delete from public.visit_lists where id = %2$L$$, false),
+  ('visit_list_people',
+   $$with v as (insert into public.visit_lists (id, tenant_id, statement, statement_version, confirmed_by) values (gen_random_uuid(), %1$L, 'Synthetic statement', 'v1', %5$L) returning id),
+          l as (insert into public.leads (id, tenant_id, company_id, contact_id) values (gen_random_uuid(), %1$L, %3$L, %4$L) returning id, contact_id)
+     insert into public.visit_list_people (id, tenant_id, list_id, contact_id, lead_id, visited_on, asked_about) select %2$L, %1$L, v.id, l.contact_id, l.id, date '2026-11-20', 'Synthetic question' from v, l$$,
+   'visited_on = visited_on', $$delete from public.visit_list_people where id = %2$L$$, false),
   ('call_complaints',
    $$insert into public.call_complaints (id, tenant_id, kind, noted_by) values (%2$L, %1$L, 'to_business', %5$L)$$,
    'kind = kind', $$delete from public.call_complaints where id = %2$L$$, false),
@@ -758,7 +771,7 @@ insert into tests.tenant_table_registry (table_name, insert_sql, update_set, del
   -- business KYC per client (24 Nov 2026): 'telephony.business_clients' (a tenant table outside the public schema: no client role has any privilege on it, only the public.business_client_* functions touch it).
   -- more than one API instance (24 Nov 2026): 'telephony.call_commands' (a tenant table outside the public schema: no client role has any privilege on it, only the public.call_command_* functions touch it).
   -- sign-up opening (24 Nov 2026): 'signup.trial_identities' (a tenant table outside the public schema: no client role has any privilege on it, only the public.signup_* functions touch it).
-  -- billing v2 (13 Nov 2026): 'pricing.subscriptions', 'pricing.wallet_lots', 'pricing.usage', 'pricing.invoices', 'pricing.free_starts', 'pricing.events', 'pricing.orders', 'ops.provider_usage', 'ops.number_purchases', 'ops.notices' (staff-written notices that may name workspaces by id: no customer data) (tenant tables outside the public schema: no client role has any privilege on them, only the public.pricing_* / public.ops_* functions reach them, proved by pgTAP 193 and 196 and the exempt list of test 93) are classified here by this comment.
+  -- billing v2 (13 Nov 2026): 'pricing.subscriptions', 'pricing.wallet_lots', 'pricing.usage', 'pricing.invoices', 'pricing.free_starts', 'pricing.events', 'pricing.orders', 'ops.provider_usage', 'ops.number_purchases', 'ops.outbound_controls' (the platform pause and default daily cap of real outbound calls: one row of switches, no customer data), 'ops.notices' (staff-written notices that may name workspaces by id: no customer data) (tenant tables outside the public schema: no client role has any privilege on them, only the public.pricing_* / public.ops_* functions reach them, proved by pgTAP 193 and 196 and the exempt list of test 93) are classified here by this comment.
   -- billing v2 (13 Nov 2026): 'pricing.subscriptions', 'pricing.wallet_lots', 'pricing.usage', 'pricing.invoices', 'pricing.free_starts', 'pricing.events', 'pricing.orders', 'ops.provider_usage', 'ops.number_purchases', 'admin.number_stock_alerts' (a flag asking to be told when mobile numbers are for sale again: flag and dates, no customer data), 'admin.access_requests' (a support ask: staff reason text, no customer data) (tenant tables outside the public schema: no client role has any privilege on them, only the public.pricing_* / public.ops_* functions reach them, proved by pgTAP 193 and 196 and the exempt list of test 93) are classified here by this comment.
   -- admin console (13 Nov 2026): 'admin.audit', 'admin.access_grants', 'admin.access_approvals', 'admin.tenant_support_settings', 'admin.support_tickets', 'admin.business_notes', 'admin.plan_changes' (tenant tables outside the public schema: no client role has any privilege on them, only the public.admin_* / public.support_access_* functions read and write them; tested in 197_admin_foundation)
   -- job DI: plans and billing. Written only by definer functions (the owner starts a trial and cancels; the channel account records call seconds and applies provider events); read by Owner and Admin.
@@ -1130,6 +1143,8 @@ select t, r, s, i, u, d from (values
   ('webhook_endpoints', 'sales', false, false, false, false), ('webhook_endpoints', 'viewer', false, false, false, false),
   ('webhook_deliveries', 'owner', true, false, false, false), ('webhook_deliveries', 'admin', true, false, false, false),
   ('webhook_deliveries', 'sales', false, false, false, false), ('webhook_deliveries', 'viewer', false, false, false, false),
+  ('visit_lists', 'owner', true, false, false, false), ('visit_lists', 'admin', true, false, false, false), ('visit_lists', 'sales', false, false, false, false), ('visit_lists', 'viewer', false, false, false, false),
+  ('visit_list_people', 'owner', true, false, false, false), ('visit_list_people', 'admin', true, false, false, false), ('visit_list_people', 'sales', false, false, false, false), ('visit_list_people', 'viewer', false, false, false, false),
   ('call_complaints', 'owner', true, false, false, false), ('call_complaints', 'admin', true, false, false, false),
   ('call_complaints', 'sales', false, false, false, false), ('call_complaints', 'viewer', false, false, false, false),
   ('crm_connections', 'owner', true, false, false, false), ('crm_connections', 'admin', true, false, false, false),
@@ -1191,6 +1206,8 @@ select t, r, s, i, u, d from (values
   ('call_handover_rules', 'sales', false, false, false, false), ('call_handover_rules', 'viewer', false, false, false, false),
   ('jobs_meta', 'owner', true, false, false, false), ('jobs_meta', 'admin', true, false, false, false),
   ('jobs_meta', 'sales', true, false, false, false), ('jobs_meta', 'viewer', true, false, false, false),
+  ('job_plans', 'sales', true, false, false, false), ('job_plans', 'viewer', true, false, false, false),
+  ('job_plans', 'owner', true, false, false, false), ('job_plans', 'admin', true, false, false, false),
   ('job_faqs', 'owner', true, false, false, false), ('job_faqs', 'admin', true, false, false, false),
   ('job_faqs', 'sales', true, false, false, false), ('job_faqs', 'viewer', true, false, false, false),
   ('queued_replies', 'owner', true, false, false, false), ('queued_replies', 'admin', true, false, false, false),

@@ -13,6 +13,7 @@ import logging
 import secrets
 import uuid
 from collections.abc import Callable
+from contextlib import suppress
 from typing import Any, Protocol
 
 from app.business_kyc import rules
@@ -30,6 +31,8 @@ WORDS = {
     "email_in_use": "That e-mail address is already used for another phone-service account. Please contact us.",
     "pan_mismatch": "The name does not match the PAN card. Type it exactly as on the card.",
     "pan_invalid": "That PAN is not valid. Check the ten characters and try again.",
+    "pan_already_used": "This PAN is already registered with another account. Our team has been told and will get back to you.",
+    "pan_reused": "We use the verification you already did for your other business.",
     "gst_invalid": "That GSTIN could not be verified. Check the 15 characters and try again.",
     "step_order": "Please finish the earlier step first.",
     "file_unreadable": "The file could not be read. Please upload a clear photo or PDF (up to 10 MB).",
@@ -59,6 +62,11 @@ class RpcRepo:
 
     def put(self, token: str, tenant_id: uuid.UUID, client_id: int, account_type: str | None, state: str, reason: str | None) -> dict[str, Any]:
         return self._rpc.object(token, "business_client_put", {"p_tenant_id": str(tenant_id), "p_client_id": client_id, "p_account_type": account_type, "p_state": state, "p_reason": reason})
+
+    def reusable(self, token: str, tenant_id: uuid.UUID) -> int | None:
+        """The verified VoiceLink client of ANOTHER workspace of the same signed-in Owner (the same login is the same person), or None."""
+        out = self._rpc.call(token, "business_client_reusable", {"p_tenant_id": str(tenant_id)})
+        return int(out) if isinstance(out, int) and not isinstance(out, bool) and out > 0 else None
 
     def wait_get(self, token: str, tenant_id: uuid.UUID) -> bool:
         out = self._rpc.call(token, "business_line_wait_get", {"p_tenant_id": str(tenant_id)})
@@ -93,6 +101,18 @@ def refusal(reason: str, *, status: int = 422, extra: dict[str, Any] | None = No
 
 def _inr(paise: int) -> str:
     return f"₹{paise // 100:,}" if paise % 100 == 0 else f"₹{paise / 100:,.2f}"
+
+
+def pan_refusal_class(message: str) -> str:
+    """Which kind of refusal VoiceLink's own PAN answer is, read from its words and never logged: `duplicate` (the PAN is already used by another account), `mismatch`, `invalid` or `other`."""
+    text = (message or "").lower()
+    if any(w in text for w in ("already", "duplicate", "exists", "registered", "in use", "another")):
+        return "duplicate"
+    if any(w in text for w in ("mismatch", "does not match", "name")):
+        return "mismatch"
+    if any(w in text for w in ("invalid", "not found", "format", "incorrect", "not valid")):
+        return "invalid"
+    return "other"
 
 
 def is_verified(live: dict[str, Any]) -> bool:
@@ -220,7 +240,7 @@ class BusinessKycService:
         out = place(token, tenant_id)
         if out.get("placed") is not True:
             needed = int(out.get("needed_paise") or 0)
-            raise ApiError(402, "credits_needed", WORDS["credits_needed"], extra={"needed_paise": needed, "needed_text": _inr(needed), "balance_paise": int(out.get("balance_paise") or 0)})
+            raise ApiError(402, "credits_needed", WORDS["credits_needed"], extra={"needed_paise": needed, "needed_text": _inr(needed), "needed": {"text": _inr(needed), "paise": needed}, "balance_paise": int(out.get("balance_paise") or 0)})
         return out.get("replayed") is not True and int(out.get("amount_paise") or 0) > 0
 
     def _repo_close(self, token: str, tenant_id: uuid.UUID, outcome: str) -> bool:
@@ -284,6 +304,9 @@ class BusinessKycService:
     def start(self, token: str, tenant_id: uuid.UUID, email: str, name: str, phone: str | None) -> dict[str, Any]:
         if self._row(token, tenant_id) is not None:
             return self.status(token, tenant_id)
+        reused = self._reuse(token, tenant_id)
+        if reused is not None:
+            return reused
         free = self._api.free_channels()
         if free is not None and free < 1:   # known to be empty: do not even ask (VoiceLink would refuse)
             return self._set_waiting(token, tenant_id)
@@ -307,6 +330,23 @@ class BusinessKycService:
             wait_clear(token, tenant_id)
         return self.status(token, tenant_id)
 
+    def _reuse(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any] | None:
+        """The same person's second workspace: the verified client of the Owner's other workspace is used, so there is no second verification, no second client and no channel to find. The first month of this workspace's first number is still held (credits needed, as for a new client)."""
+        find = getattr(self._repo, "reusable", None)
+        client_id = find(token, tenant_id) if find is not None else None
+        if client_id is None:
+            return None
+        placed = self._reserve(token, tenant_id)
+        try:
+            self._repo.put(token, tenant_id, client_id, None, "created", "pan_reused")
+        except Exception:
+            if placed:
+                self._repo_close(token, tenant_id, "refunded")
+            raise
+        log.info("business_kyc client_reused")
+        out = self.status(token, tenant_id)
+        return {**out, "reason": "pan_reused", "words": WORDS["pan_reused"]}
+
     def _step(self, token: str, tenant_id: uuid.UUID, step: str, fields: dict[str, Any], *, account_type: str | None = None) -> dict[str, Any]:
         client_id, _ = self._need_client(token, tenant_id)
         try:
@@ -319,6 +359,13 @@ class BusinessKycService:
                 raise rules.refuse({"city": "city_not_found"}) from None
             if step == "pan-verify" and data.get("pan_match_status") == 2:
                 raise refusal("pan_mismatch") from None
+            if step == "pan-verify":
+                kind = pan_refusal_class(exc.message)
+                log.warning("business_kyc pan_refused=%s", kind)   # the class only: never VoiceLink's text, a number or a name
+                if kind == "duplicate":
+                    with suppress(Exception):   # the team sees the stuck verification; the worker gives the first month back and removes the empty client
+                        self._repo.put(token, tenant_id, client_id, account_type, "stuck", "pan_already_used")
+                    raise refusal("pan_already_used") from None
             raise refusal({"pan-verify": "pan_invalid", "gst-verify": "gst_invalid"}.get(step, "step_order" if exc.status == 422 else "refused")) from None
         if step == "pan-verify" and data.get("pan_match_status") == 2:
             raise refusal("pan_mismatch")
