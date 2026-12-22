@@ -1,5 +1,5 @@
 # Developers
-Use your assistant from your own tools: send leads, place calls, and get every result back.
+Try the assistant from your own tools with a test key: add test leads, make pretend calls and read the results. Nobody is called.
 {label="Developers"} [Overview](/app/tenants/22222222-2222-2222-2222-222222222222/developers?tab=overview) [API keys](/app/tenants/22222222-2222-2222-2222-222222222222/developers?tab=keys) [Webhooks](/app/tenants/22222222-2222-2222-2222-222222222222/developers?tab=hooks current=page) [API activity](/app/tenants/22222222-2222-2222-2222-222222222222/developers?tab=activity) [Docs and downloads](/app/tenants/22222222-2222-2222-2222-222222222222/developers?tab=docs)
 We send each event to your address as it happens, signed so you can check it came from us.
 -
