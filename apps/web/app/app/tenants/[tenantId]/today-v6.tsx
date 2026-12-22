@@ -116,11 +116,8 @@ export function startV6({ token, tenantId, userId = "", role, lang, shop, userNa
       .catch((e) => (e instanceof ApiAuthError ? Promise.reject(e) : null)),
   );
   // what the phone assistant knows and what is missing (Owner and Admin only: nobody else's page asks); not there, unreadable or slower than 1.5 s = no card, and Today never waits for it
-  const knowsNode = early<ReactNode>(
-    manages
-      ? Promise.race([readKnows(token, tenantId), new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500))]).then((k) => (k ? <KnowsCard knows={k} words={wordsFor(lang, KNOWS_WORDS)} lang={lang} base={base} owner={role === "owner"} hasCatalogue={modules.includes("catalogue")} /> : null))
-      : Promise.resolve(null),
-  );
+  const knowsAsked = early(manages ? Promise.race([readKnows(token, tenantId), new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500))]) : Promise.resolve(null));
+  const knowsNode = early<ReactNode>(knowsAsked.then((k) => (k ? <KnowsCard knows={k} words={wordsFor(lang, KNOWS_WORDS)} lang={lang} base={base} owner={role === "owner"} hasCatalogue={modules.includes("catalogue")} /> : null)));
   const band = early(
     (async (): Promise<V6Band> => {
       const [status, choice, profile, progress] = await Promise.all([readAssistantStatus(token, tenantId), readChoice(tenantId), profileAsked, role === "owner" ? readSetupProgress(tenantId) : Promise.resolve<SetupProgress>("done")]);
@@ -149,7 +146,8 @@ export function startV6({ token, tenantId, userId = "", role, lang, shop, userNa
       const showStarted = steps !== null && showChip({ done: count, choice, checklistShown: checklist, manages });
       const extra = showStarted ? extraStepViews(await readMorningSteps(token, tenantId), base) : [];
       const started: ReactNode = steps && showStarted ? <GetStartedCard steps={[...steps, ...extra]} words={words} dismiss={dismissChipAction.bind(null, tenantId)} /> : null;
-      const setupCta = setupCtaOf({ owner: role === "owner", done, progress, catalogue: modules.includes("catalogue"), lang, base });
+      // the setup button follows the same knows read as the card below (the band waits for it anyway): no read of its own
+      const setupCta = setupCtaOf({ owner: role === "owner", done, progress, catalogue: modules.includes("catalogue"), lang, base, knows: role === "owner" ? await knowsAsked.catch(() => null) : null });
       const mockOn = callMode === "mock";
       const calls = await callsAsked;
       return {
