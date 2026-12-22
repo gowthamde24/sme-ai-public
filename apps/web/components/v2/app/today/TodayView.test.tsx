@@ -313,7 +313,7 @@ describe("Today: the greeting names the member, respectfully, in their language 
 });
 
 describe("app v4: Today's hero (job-app-v4.md part 2)", () => {
-  const WORDS = { label: "Your assistant at work", coming: "Coming in", done: "Done today", talk: "Talk to your assistant", emptyIn: "No leads yet.", connect: "Connect a lead source" };
+  const WORDS = { label: "Your assistant at work", coming: "Coming in", done: "Done today", talk: "Talk to your assistant", emptyIn: "No leads yet.", connect: "Add a connector" };
   it("shows only real rows: the newest leads with their source, the counts that could be read, the sentence; the orb opens the conversation", async () => {
     const { TodayHero } = await import("./hero/TodayHero");
     render(
@@ -338,10 +338,10 @@ describe("app v4: Today's hero (job-app-v4.md part 2)", () => {
     const { TodayHero } = await import("./hero/TodayHero");
     render(<TodayHero incoming={[]} results={[]} sentence="" words={WORDS} talkHref="/x" connectHref="/app/tenants/t/lead-sources" />);
     expect(screen.getAllByText("No leads yet.").length).toBeGreaterThan(0);
-    for (const a of screen.getAllByRole("link", { name: "Connect a lead source" })) expect(a.getAttribute("href")).toBe("/app/tenants/t/lead-sources");
+    for (const a of screen.getAllByRole("link", { name: "Add a connector" })) expect(a.getAttribute("href")).toBe("/app/tenants/t/lead-sources");
     cleanup();
     render(<TodayHero incoming={[]} results={[]} sentence="" words={WORDS} talkHref="/x" connectHref={null} />);
-    expect(screen.queryByRole("link", { name: "Connect a lead source" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Add a connector" })).toBeNull();
   });
 });
 

@@ -72,7 +72,7 @@ describe("Settings > Connections under JOBS", () => {
     expect(card.querySelectorAll('.jb-chip[data-tone="wait"]')).toHaveLength(1);
     expect(within(card).getByRole("link", { name: "Manage: WhatsApp number" })).toHaveAttribute("href", "/app/tenants/t1/integrations/whatsapp");
     expect(within(card).getByRole("link", { name: "Open: Message templates" })).toHaveAttribute("href", "/app/tenants/t1/chats/templates");
-    expect(within(card).getByRole("link", { name: "Open: Lead sources" })).toHaveAttribute("href", "/app/tenants/t1/lead-sources");
+    expect(within(card).getByRole("link", { name: "Open: Connectors" })).toHaveAttribute("href", "/app/tenants/t1/lead-sources");
     expect(within(card).getByRole("link", { name: "Set up: Business number for calls" })).toHaveAttribute("href", "/app/tenants/t1/phone-number");
     const more = card.querySelector('[data-part="more-choices"]') as HTMLElement;
     expect(more).not.toHaveAttribute("open");
