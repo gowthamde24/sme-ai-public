@@ -104,7 +104,7 @@ describe("what does your business do", () => {
 describe("made to sound natural", () => {
   it("three counted figures set large, one call with the four moments the phone line handles, and the small words of the approved calls set as type", () => {
     const out = html(<V9Natural t={EN} />);
-    for (const s of ["2,500+", "recordings auditioned", "48+", "voices auditioned in each Indian language", "languages, reviewed with native speakers", "Asks again when it misses you", "Stops when you talk over it", "Checks on you in a silence", "Says goodbye before hanging up", "Sorry, I didn’t catch that.", "Hello, are you there?", "Okay, call us anytime, bye!"]) expect(out, s).toContain(s);
+    for (const s of ["2,500+", "recordings auditioned", "48+", "voices tried in each of Telugu, Hindi and Kannada", "languages, reviewed with native speakers", "Asks again when it misses you", "Stops when you talk over it", "Checks on you in a silence", "Says goodbye before hanging up", "Sorry, I didn’t catch that.", "Hello, are you there?", "Okay, call us anytime, bye!"]) expect(out, s).toContain(s);
     expect(out).not.toMatch(/\d+ of \d+|dots9|every one|laboratory|certified/i);
     for (const f of fillers.fillers) {
       expect(out, f.words).toContain(f.words);

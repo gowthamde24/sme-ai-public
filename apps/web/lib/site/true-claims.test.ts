@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import site from "@/i18n/strings/site.json";
 
+import guide from "./dev-guide.json";
+import docs from "./dev-docs.json";
 import industries from "./industry-pages.i18n.json";
 import industriesEn from "./industry-pages.json";
 import packs from "./site-packs.generated.json";
@@ -17,7 +19,7 @@ const BOOKED: Readonly<Record<string, RegExp>> = {
   kn: /ಬುಕ್ (ಆಗಿದೆ|ಆಯಿತು|ಆಗುತ್ತದೆ|ಮಾಡುತ್ತದೆ|ಮಾಡಲಿದೆ|ಮಾಡಿದ್ದೀನಿ)|ಫಿಕ್ಸ್ (ಮಾಡಿದ್ದೀನಿ|ಆಯಿತು)/,
 };
 const SENT: Readonly<Record<string, RegExp>> = {
-  en: /(?<!\byou )\b(sent|send|confirmed) [^.?!]*\bon WhatsApp\b/i,
+  en: /(?<!\byou )\b(sent|sends?|confirmed) [^.?!]*\bon WhatsApp\b|\b(photos|details)\b[^.?!]* go on WhatsApp\b(?! when you send)/i,
   te: /WhatsApp ?లో [^.?!]*(పంపాం|పంపుతాను|పంపిస్తాను|పంపమంటారా|కన్ఫర్మ్ చేశాం)/,
   hi: /WhatsApp पर [^।?!]*(भेजी|भेज देती|भेज दूँ|कन्फ़र्म किया)/,
   kn: /ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ [^.?!]*(ಕಳಿಸ್ತೀನಿ|ಕಳಿಸಲಾ|ಕಳುಹಿಸಲಾಗಿದೆ|ಕನ್ಫರ್ಮ್ ಆಗಿದೆ)/,
@@ -54,5 +56,13 @@ describe("the public website promises no booking and no WhatsApp message that th
     expect(own.length).toBeGreaterThan(60);
     expect(own.filter(([, v]) => BOOKED[lang].test(v) || SENT[lang].test(v)).map(([at, v]) => `${at}: ${v}`)).toEqual([]);
   });
-});
 
+  it("names the limits and rules as the product has them (site audit, 22 Dec 2026)", () => {
+    const en = site as unknown as Record<string, Texts>;
+    expect(en["v9.guard.26"].en).toBe("Weekly calls per customer"); // callsettings: max_calls_per_customer_per_week
+    expect(en["how.habits.3"].en).toMatch(/^A daily message limit for each customer/); // the daily limit counts messages (message_daily_limit), not calls
+    // numbers are not checked against the national registry (the help article says so): only a number marked as Do-Not-Disturb is not called
+    for (const [at, v] of texts([guide, docs])) expect(v, at).not.toMatch(/Do-Not-Disturb list all apply/);
+    expect(JSON.stringify(packs)).not.toMatch(/marks and progress/); // no such message exists in the product
+  });
+});

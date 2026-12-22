@@ -331,28 +331,28 @@
   }
  },
  "packs.notValidated": {
-  "en": "No owner of this kind of business has checked this page yet.",
-  "te": "ఈ రకం బిజినెస్ ఓనర్ ఎవరూ ఈ పేజీని ఇంకా చూడలేదు.",
-  "hi": "इस तरह के बिज़नेस के किसी मालिक ने यह पेज अभी नहीं देखा है।",
-  "kn": "ಈ ರೀತಿಯ ಬಿಸಿನೆಸ್‌ನ ಯಾವ ಮಾಲೀಕರೂ ಈ ಪುಟವನ್ನು ಇನ್ನೂ ನೋಡಿಲ್ಲ.",
-  "ta": "இந்த வகை business-இன் எந்த உரிமையாளரும் இந்தப் பக்கத்தை இன்னும் பார்க்கவில்லை.",
+  "en": "Do you run this kind of business?",
+  "te": "మీరు ఈ రకం బిజినెస్ నడుపుతున్నారా?",
+  "hi": "क्या आप इस तरह का बिज़नेस चलाते हैं?",
+  "kn": "ನೀವು ಈ ರೀತಿಯ ಬಿಸಿನೆಸ್ ನಡೆಸುತ್ತೀರಾ?",
+  "ta": "நீங்கள் இந்த வகை business நடத்துகிறீர்களா?",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   }
  },
  "packs.notValidated.tell": {
-  "en": "Tell us what we got wrong.",
-  "te": "తప్పులుంటే మాకు చెప్పండి.",
-  "hi": "जो ग़लत लगे, हमें बताइए।",
-  "kn": "ತಪ್ಪಿದ್ದರೆ ನಮಗೆ ತಿಳಿಸಿ.",
-  "ta": "தவறு இருந்தால் எங்களுக்குச் சொல்லுங்கள்.",
+  "en": "Tell us what we should add.",
+  "te": "ఇంకా ఏం చేర్చాలో మాకు చెప్పండి.",
+  "hi": "हमें बताइए, और क्या जोड़ें।",
+  "kn": "ಇನ್ನೂ ಏನು ಸೇರಿಸಬೇಕು ಎಂದು ನಮಗೆ ತಿಳಿಸಿ.",
+  "ta": "இன்னும் என்ன சேர்க்க வேண்டும் என்று எங்களுக்குச் சொல்லுங்கள்.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   }
  },
@@ -924,15 +924,15 @@
   }
  },
  "how.habits.3": {
-  "en": "A daily limit for each customer, and quiet hours at night.",
-  "te": "ప్రతి కస్టమర్‌కి రోజువారీ పరిమితి, రాత్రి నిశ్శబ్ద సమయం.",
-  "hi": "हर कस्टमर के लिए रोज़ की लिमिट, और रात के क्वाइट आवर्स।",
-  "kn": "ಪ್ರತಿ ಕಸ್ಟಮರ್‌ಗೆ ದಿನದ ಲಿಮಿಟ್, ಮತ್ತು ರಾತ್ರಿ ಕ್ವೈಟ್ ಅವರ್ಸ್.",
-  "ta": "ஒவ்வொரு customer-க்கும் ஒரு நாளுக்கு ஒரு limit, இரவில் quiet hours.",
+  "en": "A daily message limit for each customer, and quiet hours at night.",
+  "te": "ప్రతి కస్టమర్‌కి రోజుకి మెసేజ్‌ల లిమిట్, రాత్రి నిశ్శబ్ద సమయం.",
+  "hi": "हर कस्टमर के लिए रोज़ के मैसेज की लिमिट, और रात के क्वाइट आवर्स।",
+  "kn": "ಪ್ರತಿ ಕಸ್ಟಮರ್‌ಗೆ ದಿನದ ಮೆಸೇಜ್ ಲಿಮಿಟ್, ಮತ್ತು ರಾತ್ರಿ ಕ್ವೈಟ್ ಅವರ್ಸ್.",
+  "ta": "ஒவ்வொரு customer-க்கும் ஒரு நாளுக்கு message limit, இரவில் quiet hours.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   }
  },
@@ -1923,15 +1923,15 @@
   }
  },
  "calc.cta.help": {
-  "en": "This opens WhatsApp with your numbers filled in. A seller who uses {brand} can then quote exactly.",
-  "te": "ఇది మీ అంకెలతో వాట్సాప్ తెరుస్తుంది. {brand} వాడే అమ్మకందారు కచ్చితంగా కోట్ ఇవ్వగలరు.",
-  "hi": "यह आपके नंबर भरकर WhatsApp खोलता है। फिर {brand} इस्तेमाल करने वाला डीलर आपको सही कोटेशन दे सकता है।",
-  "kn": "ಇದು ನಿಮ್ಮ ವಿವರಗಳನ್ನು ತುಂಬಿ ವಾಟ್ಸಾಪ್ ತೆರೆಯುತ್ತದೆ. ಆಗ {brand} ಬಳಸುವ ಡೀಲರ್ ನಿಮಗೆ ಸರಿಯಾದ ಕೋಟ್ ಕೊಡಬಹುದು.",
-  "ta": "இது உங்கள் numbers நிரப்பப்பட்ட WhatsApp-ஐத் திறக்கும். {brand} பயன்படுத்தும் seller அதன் பிறகு சரியாக quote கொடுக்க முடியும்.",
+  "en": "This sends your numbers to {brand} on WhatsApp.",
+  "te": "మీ అంకెలు వాట్సాప్‌లో {brand} కి వెళ్తాయి.",
+  "hi": "इससे आपके नंबर WhatsApp पर {brand} को जाते हैं।",
+  "kn": "ನಿಮ್ಮ ವಿವರಗಳು ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ {brand} ಗೆ ಹೋಗುತ್ತವೆ.",
+  "ta": "உங்கள் அளவுகள் WhatsApp-இல் {brand}-க்குச் செல்லும்.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   }
  },
@@ -3165,15 +3165,15 @@
   }
  },
  "hm.w.4.d": {
-  "en": "When the lead asks, sends photos, samples, a quote or the location on WhatsApp.",
-  "te": "లీడ్ అడిగినప్పుడు వాట్సాప్‌లో ఫోటోలు, శాంపిల్స్, కోట్ లేదా లొకేషన్ ఇస్తుంది.",
-  "hi": "लीड के माँगने पर WhatsApp पर फ़ोटो, सैंपल, कोटेशन या लोकेशन देता है।",
-  "kn": "ಲೀಡ್ ಕೇಳಿದಾಗ ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಫೋಟೋ, ಸ್ಯಾಂಪಲ್, ಕೋಟ್ ಅಥವಾ ಲೊಕೇಶನ್ ಕಳುಹಿಸುತ್ತದೆ.",
-  "ta": "Lead கேட்கும்போது WhatsApp-இல் photos, samples, quote அல்லது location அனுப்பும்.",
+  "en": "When the lead asks for photos, samples, a quote or the location, it is noted for you. You send it on WhatsApp.",
+  "te": "లీడ్ ఫోటోలు, శాంపిల్స్, కోట్ లేదా లొకేషన్ అడిగితే మీ కోసం రాసుకుంటుంది. మీరు వాట్సాప్‌లో పంపుతారు.",
+  "hi": "लीड फ़ोटो, सैंपल, कोटेशन या लोकेशन माँगे तो आपके लिए लिख लेता है। आप WhatsApp पर भेजते हैं।",
+  "kn": "ಲೀಡ್ ಫೋಟೋ, ಸ್ಯಾಂಪಲ್, ಕೋಟ್ ಅಥವಾ ಲೊಕೇಶನ್ ಕೇಳಿದಾಗ ನಿಮಗಾಗಿ ಬರೆದುಕೊಳ್ಳುತ್ತದೆ. ನೀವು ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಕಳುಹಿಸುತ್ತೀರಿ.",
+  "ta": "Lead photos, samples, quote அல்லது location கேட்டால் உங்களுக்காகக் குறித்துக்கொள்ளும். நீங்கள் WhatsApp-இல் அனுப்புவீர்கள்.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   }
  },
@@ -4051,28 +4051,28 @@
   }
  },
  "ld.s.3.t": {
-  "en": "Details go on WhatsApp",
-  "te": "వివరాలు వాట్సాప్‌లో వెళ్తాయి",
-  "hi": "डिटेल WhatsApp पर जाती है",
-  "kn": "ವಿವರ ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಹೋಗುತ್ತದೆ",
-  "ta": "Details WhatsApp-இல் போகும்",
+  "en": "You send the details on WhatsApp",
+  "te": "వివరాలు మీరు వాట్సాప్‌లో పంపుతారు",
+  "hi": "डिटेल आप WhatsApp पर भेजते हैं",
+  "kn": "ವಿವರ ನೀವು ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಕಳುಹಿಸುತ್ತೀರಿ",
+  "ta": "Details-ஐ நீங்கள் WhatsApp-இல் அனுப்புவீர்கள்",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   }
  },
  "ld.s.3.d": {
-  "en": "When the customer asks, {assistant} sends photos, the location or other details on WhatsApp.",
-  "te": "కస్టమర్ అడిగితే {assistant} ఫోటోలు, లొకేషన్ లేదా వివరాలను వాట్సాప్‌లో పంపుతుంది.",
-  "hi": "कस्टमर पूछे तो {assistant} फ़ोटो, लोकेशन या दूसरी डिटेल्स WhatsApp पर भेजता है।",
-  "kn": "ಕಸ್ಟಮರ್ ಕೇಳಿದರೆ {assistant} ಫೋಟೋ, ಲೊಕೇಶನ್ ಅಥವಾ ವಿವರಗಳನ್ನು ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಕಳಿಸುತ್ತದೆ.",
-  "ta": "Customer கேட்டால் {assistant} photos, location அல்லது மற்ற details-ஐ WhatsApp-இல் அனுப்பும்.",
+  "en": "When the customer asks for photos, the location or other details, {assistant} notes it for you. You send them on WhatsApp.",
+  "te": "కస్టమర్ ఫోటోలు, లొకేషన్ లేదా వివరాలు అడిగితే {assistant} మీ కోసం రాసుకుంటుంది. మీరు వాట్సాప్‌లో పంపుతారు.",
+  "hi": "कस्टमर फ़ोटो, लोकेशन या दूसरी डिटेल्स माँगे तो {assistant} आपके लिए लिख लेता है। आप WhatsApp पर भेजते हैं।",
+  "kn": "ಕಸ್ಟಮರ್ ಫೋಟೋ, ಲೊಕೇಶನ್ ಅಥವಾ ವಿವರ ಕೇಳಿದರೆ {assistant} ನಿಮಗಾಗಿ ಬರೆದುಕೊಳ್ಳುತ್ತದೆ. ನೀವು ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಕಳುಹಿಸುತ್ತೀರಿ.",
+  "ta": "Customer photos, location அல்லது மற்ற details கேட்டால் {assistant} உங்களுக்காகக் குறித்துக்கொள்ளும். நீங்கள் WhatsApp-இல் அனுப்புவீர்கள்.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   }
  },
@@ -4606,15 +4606,15 @@
   }
  },
  "ld.pack.textiles.3": {
-  "en": "Photos of the sarees go on WhatsApp.",
-  "te": "చీరల ఫోటోలు వాట్సాప్‌లో వెళ్తాయి.",
-  "hi": "साड़ियों की फ़ोटो WhatsApp पर जाती हैं।",
-  "kn": "ಸೀರೆಗಳ ಫೋಟೋ ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಹೋಗುತ್ತವೆ.",
-  "ta": "Sarees-இன் photos WhatsApp-இல் போகும்.",
+  "en": "You send photos of the sarees on WhatsApp.",
+  "te": "చీరల ఫోటోలు మీరు వాట్సాప్‌లో పంపుతారు.",
+  "hi": "साड़ियों की फ़ोटो आप WhatsApp पर भेजते हैं।",
+  "kn": "ಸೀರೆಗಳ ಫೋಟೋ ನೀವು ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಕಳುಹಿಸುತ್ತೀರಿ.",
+  "ta": "Sarees-இன் photos-ஐ நீங்கள் WhatsApp-இல் அனுப்புவீர்கள்.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   }
  },
@@ -13484,17 +13484,17 @@
   "ta": "Limits you control"
  },
  "v9.guard.26": {
-  "en": "Daily calls per customer",
-  "te": "ఒక్కో కస్టమర్‌కి రోజుకి కాల్స్",
-  "hi": "हर कस्टमर को रोज़ के कॉल",
-  "kn": "ಕಸ್ಟಮರ್‌ಗೆ ದಿನಕ್ಕೆ ಕಾಲ್ಸ್",
+  "en": "Weekly calls per customer",
+  "te": "ఒక్కో కస్టమర్‌కి వారానికి కాల్స్",
+  "hi": "हर कस्टमर को हफ़्ते में कॉल",
+  "kn": "ಕಸ್ಟಮರ್‌ಗೆ ವಾರಕ್ಕೆ ಕಾಲ್ಸ್",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
-  "ta": "Daily calls per customer"
+  "ta": "Weekly calls per customer"
  },
  "v9.guard.27": {
   "en": "Maximum call length",
@@ -14250,6 +14250,19 @@
   },
   "ta": "Retail"
  },
+ "v9.ftr.all": {
+  "en": "All businesses",
+  "te": "అన్ని బిజినెస్‌లు",
+  "hi": "सभी बिज़नेस",
+  "kn": "ಎಲ್ಲ ಬಿಸಿನೆಸ್‌ಗಳು",
+  "ta": "எல்லா business-களும்",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
  "v9.ftr.12": {
   "en": "By language",
   "te": "భాష ప్రకారం",
@@ -14329,17 +14342,17 @@
   "ta": "Resources"
  },
  "v9.ftr.18": {
-  "en": "Late-call calculator",
-  "te": "లేట్ కాల్ కాలిక్యులేటర్",
-  "hi": "लेट-कॉल कैलकुलेटर",
-  "kn": "ಲೇಟ್-ಕಾಲ್ ಕ್ಯಾಲ್ಕುಲೇಟರ್",
+  "en": "Why fast call-backs matter",
+  "te": "వెంటనే తిరిగి కాల్ చేయడం ఎందుకు ముఖ్యం",
+  "hi": "जल्दी कॉल-बैक क्यों ज़रूरी है",
+  "kn": "ಬೇಗ ಕಾಲ್-ಬ್ಯಾಕ್ ಯಾಕೆ ಮುಖ್ಯ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
-  "ta": "Late-call calculator"
+  "ta": "Why fast call-backs matter"
  },
  "v9.ftr.19": {
   "en": "FAQ",
@@ -14355,17 +14368,17 @@
   "ta": "FAQ"
  },
  "v9.ftr.20": {
-  "en": "Try-it preview",
-  "te": "ట్రై చేసి చూసే ప్రివ్యూ",
-  "hi": "आज़माकर देखने का प्रीव्यू",
-  "kn": "ಟ್ರೈ-ಇಟ್ ಪ್ರಿವ್ಯೂ",
+  "en": "See an example job",
+  "te": "ఒక పని ఉదాహరణ చూడండి",
+  "hi": "एक काम का उदाहरण देखें",
+  "kn": "ಒಂದು ಕೆಲಸದ ಉದಾಹರಣೆ ನೋಡಿ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
-  "ta": "Try-it preview"
+  "ta": "See an example job"
  },
  "v9.ftr.21": {
   "en": "Company",
@@ -18645,15 +18658,15 @@
   }
  },
  "v9.nat.voices": {
-  "en": "voices auditioned in each Indian language",
-  "te": "ప్రతి భారతీయ భాషలో వాయిస్‌లు",
-  "hi": "हर भारतीय भाषा में आवाज़ें आज़माईं",
-  "kn": "ಪ್ರತಿ ಭಾರತೀಯ ಭಾಷೆಯಲ್ಲಿ ವಾಯ್ಸಸ್",
-  "ta": "ஒவ்வொரு இந்திய மொழியிலும் முயன்ற குரல்கள்",
+  "en": "voices tried in each of Telugu, Hindi and Kannada",
+  "te": "తెలుగు, హిందీ, కన్నడలో ఒక్కో భాషకి విని చూసిన వాయిస్‌లు",
+  "hi": "तेलुगु, हिंदी और कन्नड़, हर भाषा में सुनकर परखी आवाज़ें",
+  "kn": "ತೆಲುಗು, ಹಿಂದಿ, ಕನ್ನಡ: ಪ್ರತಿ ಭಾಷೆಯಲ್ಲಿ ಕೇಳಿ ನೋಡಿದ ವಾಯ್ಸಸ್",
+  "ta": "தெலுங்கு, இந்தி, கன்னடம்: ஒவ்வொரு மொழியிலும் கேட்டுப் பார்த்த குரல்கள்",
   "status": {
    "te": "draft",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   }
  },

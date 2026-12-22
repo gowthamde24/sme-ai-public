@@ -71,12 +71,12 @@ describe("the business type pages come from the pack data", () => {
       expect(textiles, lang).not.toContain("Help with saree enquiries, in your customer");
     }
   });
-  it("a page no owner of that trade has checked says so in the owner's words, with a way to tell us (the contact page) in the same language", () => {
+  it("a page no owner of that trade has checked asks owners of it what is missing, with a way to tell us (the contact page) in the same language", () => {
     for (const [lang, contact] of [["en", "/contact"], ["te", "/te/contact"]] as const) {
       const html = render(lang, { kind: "pack", slug: "education" });
       const line = /<p[^>]*data-part="not-checked"[\s\S]*?<\/p>/.exec(html)?.[0] ?? "";
       expect(line, lang).toContain(`href="${contact}"`);
-      expect(htmlText(line), lang).toContain(lang === "en" ? "No owner of this kind of business has checked this page yet." : "ఈ పేజీని ఇంకా చూడలేదు");
+      expect(htmlText(line), lang).toContain(lang === "en" ? "Do you run this kind of business? " : "మీరు ఈ రకం బిజినెస్ నడుపుతున్నారా?");
     }
     expect(htmlText(render("en", { kind: "pack", slug: "education" }))).not.toContain("Not validated by a real owner yet");
   });
@@ -221,7 +221,7 @@ describe("The assistant's flow on the business pages and the other pages (night 
     const { block } = flow("textiles");
     expect(text(block)).toContain("How your assistant works for sarees");
     expect(block.match(/<li/g)).toHaveLength(4);
-    for (const x of ["Meta lead ad or WhatsApp", "calls right away", "Photos of the sarees go on WhatsApp", "store visit"]) expect(text(block), x).toContain(x);
+    for (const x of ["Meta lead ad or WhatsApp", "calls right away", "You send photos of the sarees on WhatsApp", "store visit"]) expect(text(block), x).toContain(x);
   });
   it("building materials: website and WhatsApp enquiries, a call, a quote the owner approves, delivery follow-up", () => {
     const { block } = flow("construction_materials");
