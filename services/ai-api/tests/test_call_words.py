@@ -19,7 +19,9 @@ def row(**over: object) -> dict[str, object]:
 @pytest.mark.parametrize(
     ("over", "status", "sentence"),
     [
-        ({"category": "visit_booked", "outcome": "positive"}, "completed", "Visit booked"),
+        ({"category": "visit_booked", "outcome": "positive", "visit_linked": True}, "completed", "Visit booked"),
+        ({"category": "visit_booked", "outcome": "positive"}, "completed", "Visit asked for"),
+        ({"category": "visit_booked", "outcome": "positive", "visit_linked": False}, "completed", "Visit asked for"),
         ({"category": "interested"}, "completed", "Interested; wants to know more"),
         ({"category": "do_not_call"}, "completed", "Asked us not to call again"),
         ({"outcome": "positive"}, "completed", "The call went well"),
@@ -57,7 +59,7 @@ def test_the_sentence_never_carries_what_was_said_or_a_name_or_a_number() -> Non
 
 
 def test_the_list_row_carries_both_new_fields() -> None:
-    shaped = shape(row(category="visit_booked"), NOW)
+    shaped = shape(row(category="visit_booked", visit_linked=True), NOW)
     assert shaped["status"] == "completed" and shaped["outcome_sentence"] == "Visit booked"
 
 
@@ -69,22 +71,25 @@ def test_every_row_carries_a_closed_code_next_to_its_english_sentence() -> None:
         (row(state="completed", end_reason="handover", ended_at=NOW), False, "asked_person", "Asked for a person: call them back"),
         (row(state="completed", end_reason="handover", handled_at=NOW, ended_at=NOW), False, "asked_person_done", "Asked for a person: called back"),
         (row(duration_s=1, answered_at=NOW, caller_spoke=False, outcome="unclear"), False, "cut_short", "Ended early"),
-        (row(category="visit_booked"), False, "category_visit_booked", "Visit booked"),
+        (row(category="visit_booked", visit_linked=True), False, "category_visit_booked", "Visit booked"),
+        (row(category="visit_booked"), False, "visit_asked", "Visit asked for"),
         (row(category=None, outcome="positive"), False, "outcome_positive", "The call went well"),
         (row(category=None, outcome=None), False, "finished", "Call finished"),
     ]
     for r, live, code, sentence in cases:
         assert call_words.code_of(r, live) == code and call_words.sentence_of(r, live) == sentence, code
-    shaped = shape(row(category="visit_booked"), NOW)
+    shaped = shape(row(category="visit_booked", visit_linked=True), NOW)
     assert shaped["outcome_code"] == "category_visit_booked" and shaped["outcome_sentence"] == "Visit booked"
     assert shaped["outcome_code"] in call_words.all_codes()
+    asked = shape(row(category="visit_booked"), NOW)
+    assert asked["outcome_code"] == "visit_asked" and asked["outcome_sentence"] == "Visit asked for" and asked["outcome_code"] in call_words.all_codes()
 
 
 def test_the_list_of_codes_and_the_sentences_agree() -> None:
     codes = set(call_words.all_codes())
     for table, prefix in ((call_words.CATEGORY_SENTENCE, "category_"), (call_words.OUTCOME_SENTENCE, "outcome_"), (call_words.STATE_SENTENCE, "state_"), (call_words.REFUSED_SENTENCE, "refused_")):
         assert {prefix + k for k in table} <= codes
-    assert {"live", "refused", "cut_short", "asked_person", "asked_person_done", "finished"} <= codes and "handover" not in codes
+    assert {"live", "refused", "cut_short", "asked_person", "asked_person_done", "finished", "visit_asked"} <= codes and "handover" not in codes
     assert len(codes) == len(call_words.all_codes())
 
 

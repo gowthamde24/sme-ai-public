@@ -4,10 +4,12 @@ Until now an incoming call kept the last three digits of the number and nothing 
 (migration 20261231995200) at the moment a to-do is raised, and nowhere else: not on the call, not in a log, not in a webhook, not in what a model reads. This file is the only place in the application that
 holds the number while a call is on; it is passed in as a value that is never printed (CallPlan keeps it out of its repr).
 
-* A to-do is: the caller asked for a person (a key press or words), a follow-up the assistant promised ("the team will call you / confirm / find out and tell you"), or a visit time the caller agreed to.
+* A to-do is: the caller asked for a person (a key press or words), a follow-up the assistant promised ("the team will call you / confirm / find out and tell you"), a visit time the caller agreed to, or a visit
+  the caller asked for in their own words (a day or a time said as free text; 22 Dec 2026).
 * Not kept: a call that raised nothing; a caller who said "do not call me again" (anything kept during the call is removed); a call whose number was hidden by a forward or not shown (nothing to keep: the assistant
   then promises no call-back and says "call us again or send a WhatsApp message").
-* Never matched to a contact, never a lead: an incoming call is not permission to market."""
+* Never matched to a contact, never a lead, by itself: an incoming call is not permission to market. The one exception (22 Dec 2026, migration 20261231998690): a person's own press of "Book this visit" on
+  the call makes (or finds) the contact and the lead and saves the visit; nothing is automatic, nothing is sent to the caller, no consent is recorded."""
 
 # ruff: noqa: E501
 
@@ -42,7 +44,14 @@ def owes_a_call_back(captured: Mapping[str, Any] | None, *, handover: bool, do_n
     if do_not_call:
         return False
     data = captured or {}
-    return bool(handover or data.get("follow_up") in ("asked_to_be_called", "question") or data.get("visit_at"))
+    return bool(handover or data.get("follow_up") in ("asked_to_be_called", "question") or data.get("visit_at") or visit_asked_in_words(data))
+
+
+def visit_asked_in_words(captured: Mapping[str, Any] | None) -> bool:
+    """The caller asked for a visit in their own words (captured `visit_day` or `visit_time`, free text) without a clear time: a person books it later (POST /calls/{id}/book-visit), so the number is kept too
+    (22 Dec 2026)."""
+    data = captured or {}
+    return any(isinstance(data.get(k), str) and data.get(k, "").strip() for k in ("visit_day", "visit_time"))
 
 
 class NumberKeeper:

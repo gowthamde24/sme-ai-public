@@ -298,3 +298,11 @@ describe("the job page: renaming and the switch, with Undo", () => {
     expect(part("toast")).toBeNull();
   });
 });
+
+describe("a job with no times to set (app audit 22 Dec, item 46)", () => {
+  it("draws no empty 'When' card", () => {
+    const d = detailOf("answer_calls");
+    render(<JobPage detail={{ ...d, settings: d.settings.filter((x) => x.more || x.key === "language") }} words={words} base={BASE} lang="en" ago={{ unit: "min", n: 9 }} actions={acts()} />);
+    expect(document.querySelector('[data-part="job-when"]')).toBeNull();
+  });
+});

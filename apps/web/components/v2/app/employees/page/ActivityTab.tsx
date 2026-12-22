@@ -3,6 +3,7 @@
 import * as React from "react";
 
 import { CALL_LANG_NAMES, type CallLang } from "@/lib/assistant/types";
+import { callCategoryKey } from "@/lib/calls/category-word";
 import type { ActivityCall, Refusal } from "@/lib/employees/types";
 
 import { btnQuiet, pillNeutral } from "../../ui";
@@ -75,7 +76,7 @@ export function ActivityTab({ words, actions, lang }: TabProps & { lang: string 
                 <span className={pillNeutral}>{t(c.direction === "outbound" ? "emp.page.act.out" : "emp.page.act.in")}</span>
               </div>
               <p className="m-0 text-[15px] text-muted">
-                {[c.outcome ? labelOr(t, `outcome.cat.${c.outcome}`, "emp.page.act.no_result") : t("emp.page.act.no_result"), c.language ? (CALL_LANG_NAMES[c.language as CallLang] ?? c.language) : "", length(c.durationS)].filter(Boolean).join(" · ")}
+                {[c.outcome ? labelOr(t, callCategoryKey(c.outcome), "emp.page.act.no_result") : t("emp.page.act.no_result"), c.language ? (CALL_LANG_NAMES[c.language as CallLang] ?? c.language) : "", length(c.durationS)].filter(Boolean).join(" · ")}
               </p>
             </li>
           ))}

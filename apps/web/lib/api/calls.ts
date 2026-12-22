@@ -43,7 +43,8 @@ export type CallState = (typeof CALL_STATES)[number];
 /** A call's state when READ: the ten words, or `unknown` for a word a newer API sent (the call is still listed, as "Needs a look", never dropped: owner, 17 Nov). */
 export type CallStateRead = CallState | "unknown";
 const OUTCOMES = ["positive", "negative", "unclear", "no_answer", "failed"] as const;
-const CATEGORIES = ["interested", "visit_booked", "order_likely", "not_interested", "wrong_number", "wrong_person", "too_costly", "call_back_later", "already_bought", "do_not_call"] as const;
+// visit_asked (C1, 22 Dec 2026): the call asked for a visit and none is linked; an older API sends visit_booked for both
+const CATEGORIES = ["interested", "visit_booked", "visit_asked", "order_likely", "not_interested", "wrong_number", "wrong_person", "too_costly", "call_back_later", "already_bought", "do_not_call"] as const;
 export type CallRow = {
   id: string;
   direction: "outbound" | "inbound";

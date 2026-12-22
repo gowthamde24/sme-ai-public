@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { dropEmptyItem } from "@/lib/jobs/empty-item";
 import type { ApprovalKind, JobStarted, Suggestion } from "@/lib/jobs/plan";
 import { jobNameKey, type JobKind } from "@/lib/jobs/types";
 
@@ -69,7 +70,8 @@ export function SuggestedJobs({ suggestions, words, base, actions, onLook, compa
                 </span>
                 <div className="min-w-0 flex-1">
                   <h3 className="m-0 font-display text-[16px] font-bold leading-snug text-ink">{title}</h3>
-                  <p className="m-0 mt-0.5 text-[13.5px] leading-snug text-muted">{t(`jobs.new.why.${s.why.code}`, s.why.params as Record<string, string | number>)}</p>
+                  {/* a reason the web has no words for is left out, never shown as its key (app audit 22 Dec, item 2) */}
+                  {words[`jobs.new.why.${s.why.code}`] ? <p className="m-0 mt-0.5 text-[13.5px] leading-snug text-muted">{t(`jobs.new.why.${s.why.code}`, s.why.params as Record<string, string | number>)}</p> : null}
                   {compact ? (
                     <Link href={`${base}/jobs/new?look=${s.kind}`} prefetch={false} data-action="look" className="-mb-2 mt-0.5 inline-flex min-h-11 items-center text-[14px] font-semibold text-brand-text underline underline-offset-4">
                       {t("jobs.new.sug.look")}
@@ -85,7 +87,7 @@ export function SuggestedJobs({ suggestions, words, base, actions, onLook, compa
               {!compact ? (
                 <>
                   <p data-part="suggestion-says" className="m-0 mt-3 rounded-xl bg-surface-2 px-3 py-2.5 text-[14px] leading-snug text-ink">
-                    <span className="text-muted">{t("jobs.new.sug.says")}</span> {`“${s.preview}”`}
+                    <span className="text-muted">{t("jobs.new.sug.says")}</span> {`“${dropEmptyItem(s.preview)}”`}
                   </p>
                   <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] gap-2.5">
                     <button type="button" data-action="start" disabled={!actions || busy !== null || !s.ready || isWaiting} onClick={() => void start(s.kind)} className="jb-press inline-flex min-h-11 items-center justify-center rounded-md border border-brand-edge bg-brand px-5 text-[15px] font-bold text-on-brand disabled:opacity-60">

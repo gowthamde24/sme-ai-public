@@ -98,7 +98,7 @@ describe("the table", () => {
     const r2 = document.querySelector(`[data-call="${id(2)}"]`) as HTMLElement;
     expect(within(r2).getByRole("link", { name: "Lakshmi" })).toHaveAttribute("href", `${BASE}/calls/${id(2)}`);
     expect(r2).toHaveTextContent("In");
-    expect(r2).toHaveTextContent("Visit booked");
+    expect(r2).toHaveTextContent("Visit asked for"); // a call never saves a visit (app audit A1)
     expect(r2).not.toHaveTextContent("Completed"); // the normal state is silent (simplification rule 4)
     expect(r2).toHaveTextContent("2:06");
     expect(r2).toHaveTextContent("₹4.5");
@@ -226,7 +226,7 @@ describe("the right panel of a finished call", () => {
     expect(p.querySelector('[data-status="completed"]')).toHaveTextContent("Completed");
     const sum = p.querySelector('[data-part="call-summary"]') as HTMLElement;
     expect(sum).toHaveTextContent("Summary: Lakshmi wants 20 Kanchi silk sarees and will visit on Saturday.");
-    expect(sum).toHaveTextContent("Visit booked");
+    expect(sum).toHaveTextContent("Visit asked for");
     expect(p).toHaveTextContent("Telugu");
     expect(p).toHaveTextContent("2:06");
     expect(within(p).getByRole("link", { name: "All calls" })).toHaveAttribute("href", `${BASE}/calls?status=completed`);
@@ -281,9 +281,10 @@ describe("the panel's lower part (outcome, recording, transcript, buttons)", () 
     expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
     expect(document.querySelector('[data-part="call-outcome"]')).toHaveTextContent("₹45,000");
   });
-  it("a booked visit and a call back are cards of their own", () => {
+  it("a visit asked for and a call back are cards of their own; 'booked' only with a real visit row (a call never saves one: app audit A1)", () => {
     render(panel({ timeline: [] }));
-    expect(document.querySelector('[data-outcome="visit"]')).toHaveTextContent("Visit booked for Saturday");
+    expect(document.querySelector('[data-outcome="visit"]')).toHaveTextContent("Asked for a visit: Saturday");
+    expect(document.querySelector('[data-outcome="visit"]')).not.toHaveTextContent("booked");
     expect(within(document.querySelector('[data-outcome="visit"]') as HTMLElement).getByRole("link", { name: "Open visits" })).toHaveAttribute("href", `${BASE}/visits`);
     cleanup();
     render(panel({ timeline: [], call: parseCallDetail({ ...base, id: id(2), category: "call_back_later", captured: {}, transcript: [], correction: null }, id(2)) }));

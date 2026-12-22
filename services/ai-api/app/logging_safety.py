@@ -144,6 +144,7 @@ ROUTE_WORDS = frozenset(
         "correction",   # POST /calls/{id}/correction (app v4)
         "take-over", "take-over-setting",   # WS /calls/{id}/take-over (app v4)
         "whisper",   # POST /calls/{id}/whisper (app v4)
+        "book-visit",   # POST /calls/{id}/book-visit (22 Dec 2026)
         "options-preview",   # POST .../voices/options-preview
         "options-ledger",   # GET .../ai-assistant/voices/options-ledger
         "lines",   # GET /calls/{id}/lines?after=n (the lines of one call, polled every 2 seconds)

@@ -1,5 +1,6 @@
 import { MessageCircle, PhoneCall } from "lucide-react";
 
+import { callCategoryKey } from "@/lib/calls/category-word";
 import { CATEGORIES_OF, type Outcome, type OutcomeResult } from "@/lib/outcomes/types";
 
 import { indiaDayText } from "../visits/dates";
@@ -40,7 +41,7 @@ export function OutcomesPanel({ words, lang, outcomes, correct }: { words: Words
                   <span className="text-sm text-muted">· {time(o.at, lang)}</span>
                   <span className="ml-auto flex flex-wrap items-center gap-2">
                     <span className={PILL[o.result]}>{t(`outcome.result.${o.result}`)}</span>
-                    <span className="text-sm font-semibold">{t(`outcome.cat.${o.category ?? "none"}`)}</span>
+                    <span className="text-sm font-semibold">{t(o.channel === "call" && o.category ? callCategoryKey(o.category) : `outcome.cat.${o.category ?? "none"}`)}</span>
                   </span>
                 </div>
                 {o.reason ? <p className="mt-2 text-base [overflow-wrap:anywhere]">{o.reason}</p> : null}

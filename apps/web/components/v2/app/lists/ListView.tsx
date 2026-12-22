@@ -173,7 +173,18 @@ export function ListView({ list, initial, owner, canEdit, words, base, actions, 
           {problem}
         </p>
       ) : null}
-      <ul className="m-0 mt-4 flex list-none flex-col border-t border-line p-0" data-part="rows">
+      {/* the column names on a computer (on a phone each cell has its own small label): app audit 22 Dec, item 32 */}
+      {shown.length > 0 ? (
+        <div aria-hidden="true" data-part="row-heads" className={`mt-4 hidden gap-x-4 border-b border-line pb-2 text-[13px] font-semibold text-muted md:grid ${GRID[Math.min(cols.length, 11)]}`}>
+          <span>{t("wls.row.name")}</span>
+          {cols.map((c) => (
+            <span key={c.key} className="min-w-0 truncate">
+              {c.label}
+            </span>
+          ))}
+        </div>
+      ) : null}
+      <ul className={`m-0 mt-4 flex list-none flex-col border-t border-line p-0 ${shown.length > 0 ? "md:mt-0 md:border-t-0" : ""}`} data-part="rows">
         {editing === "new" ? (
           <li className="border-b border-line">
             <RowEditor key={fresh} rowId={fresh} row={null} list={list} owner={owner} t={t} actions={actions} onDone={saved} onCancel={() => setEditing(null)} onRemoved={removed} />
@@ -198,7 +209,7 @@ export function ListView({ list, initial, owner, canEdit, words, base, actions, 
                   const missing = c.role === "price" && text === "";
                   return (
                     <span key={c.key} className="min-w-0 text-[15px] text-ink">
-                      <small className="block text-[13px] font-semibold text-muted md:hidden">{c.label}</small>
+                      <small className="block text-[13px] font-semibold text-muted md:sr-only">{c.label}</small>
                       {missing ? <span className="font-semibold text-brand-text">{owner ? t("wls.price.add") : t("wls.price.none")}</span> : text}
                     </span>
                   );

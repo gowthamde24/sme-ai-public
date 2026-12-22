@@ -28,6 +28,7 @@ from app.assistant.db import bound
 from app.assistant.language import Language, detect_language, reply_matches
 from app.assistant.runner import _sha, money_amounts
 from app.auth.deps import Runtime
+from app.display_name import real_name
 from app.errors import ApiError
 from app.knowledge.prompt import facts_block
 
@@ -86,9 +87,10 @@ class Suggestion:
 
 
 def _first_name(full_name: Any) -> str | None:
-    if not isinstance(full_name, str) or not full_name.strip():
+    named = real_name(full_name)   # a placeholder ("Caller ending 998", "Lead 4407") is no name: never "Hello Caller"
+    if named is None:
         return None
-    return full_name.strip().split()[0][:30]
+    return named.split()[0][:30]
 
 
 def build_request(

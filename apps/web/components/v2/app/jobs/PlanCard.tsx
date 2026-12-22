@@ -2,6 +2,7 @@ import { CalendarDays, Info, MessageCircle, Mic, Phone, Target, Users, Wallet } 
 import Link from "next/link";
 import type { Ref } from "react";
 
+import { dropEmptyItem } from "@/lib/jobs/empty-item";
 import { planChannel, type ApprovalKind, type JobPlan, type SearchPatch } from "@/lib/jobs/plan";
 
 import { JobChip } from "../ds/JobChip";
@@ -91,7 +92,7 @@ export function PlanCard({ plan, words, base, state, onStart, onSwap, onChange, 
             {who.more ? <span className="text-muted"> {who.more}</span> : null}
           </Part>
           <Part icon={Chan} label={t("jobs.new.says")} part="plan-says">
-            <blockquote className="m-0 rounded-xl bg-surface-2 px-3 py-2.5 text-[15px] leading-snug">{`“${plan.says[0]?.text ?? ""}”`}</blockquote>
+            <blockquote className="m-0 rounded-xl bg-surface-2 px-3 py-2.5 text-[15px] leading-snug">{`“${dropEmptyItem(plan.says[0]?.text ?? "")}”`}</blockquote>
           </Part>
           <Part icon={CalendarDays} label={t("jobs.new.when")} part="plan-when">
             {whenText(t, plan)}

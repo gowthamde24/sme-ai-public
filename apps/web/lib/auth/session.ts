@@ -110,6 +110,17 @@ export async function tokenIfSignedIn(): Promise<string | null> {
   return session.session?.access_token ?? null;
 }
 
+/** The e-mail of whoever is signed in, or null (never throws, never redirects): the not-found page says which account it is ("Signed in as ..."), so a person with two accounts knows to switch. It reveals nothing about the page. */
+export async function emailIfSignedIn(): Promise<string | null> {
+  try {
+    const supabase = await createSupabaseServerClient();
+    const { data, error } = await supabase.auth.getUser();
+    return error || !data.user ? null : (data.user.email ?? null);
+  } catch {
+    return null;
+  }
+}
+
 /** The same gate for the pages a password-only session must be able to reach: the authenticator challenge and enrolment. */
 export const requireUserBeforeSecondFactor = cache(() => load(false));
 

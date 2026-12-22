@@ -4,8 +4,9 @@ import Link from "next/link";
 import * as React from "react";
 
 import { CALL_LANG_NAMES, type CallLang } from "@/lib/assistant/types";
-import { clockIn, type MemberDay } from "@/lib/ai-team/members";
+import { whenIn, type MemberDay } from "@/lib/ai-team/members";
 import type { AssistantState } from "@/lib/assistant-status/types";
+import { callCategoryKey } from "@/lib/calls/category-word";
 import type { Done, Employee, EmployeeStatus, Refusal } from "@/lib/employees/types";
 
 import { pillGreen, pillAmber, pillNeutral, btnQuiet, btnMain, surface, alertBox } from "../ui";
@@ -70,9 +71,9 @@ function Card({ e, base, words, actions, day = null, lang = "en", assistant = nu
               {day.last.map((c, i) => (
                 <li key={`${c.at}-${i}`} className="flex items-baseline justify-between gap-3 py-1.5">
                   <span className="min-w-0 text-ink">
-                    {t(c.inbound ? "emp.m.in" : "emp.m.out")} · {c.category && words[`outcome.cat.${c.category}`] ? t(`outcome.cat.${c.category}`) : t(`emp.m.state.${c.state}`)}
+                    {t(c.inbound ? "emp.m.in" : "emp.m.out")} · {c.category && words[callCategoryKey(c.category)] ? t(callCategoryKey(c.category)) : t(`emp.m.state.${c.state}`)}
                   </span>
-                  <span className="shrink-0 tabular-nums text-muted">{clockIn(c.at, lang)}</span>
+                  <span className="shrink-0 tabular-nums text-muted">{whenIn(c.at, lang)}</span>
                 </li>
               ))}
             </ul>
