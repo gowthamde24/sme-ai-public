@@ -144,14 +144,14 @@ def _from_profile(profile: Mapping[str, Any] | None) -> dict[Key, KnowsItem]:
     }
 
 
-def _from_training(row: Mapping[str, Any] | None, read_ok: bool) -> dict[Key, KnowsItem]:
+def _from_training(row: Mapping[str, Any] | None, read_ok: bool, pack_id: str | None = None) -> dict[Key, KnowsItem]:
     if not read_ok:
         return {"never_promise": _item("never_promise", False, None), "call_back": _item("call_back", False, None)}
     doc = row.get("doc") if isinstance(row, Mapping) and isinstance(row.get("doc"), Mapping) else None
     # what a CALL enforces: GuardedTts gets (training or {}).get("never_say") and talk_training_for_call answers None when nothing is saved, so a real call has NO never-say list until one is saved (the defaults
     # are only the practice screen's draft): nothing saved -> not known
     never = [p for p in (doc.get("never_say") if doc is not None else None) or [] if isinstance(p, str) and p.strip()]
-    chosen = follow_up.effective(doc or {}, None, "answer_calls")
+    chosen = follow_up.effective(doc or {}, pack_id, "answer_calls")   # the business type's default when nothing is chosen (packages/packs/follow_up.json), as calls use it
     # owner decision 22 Dec 2026: who calls back is never "missing": the default ("our team calls back") is a valid answer, and a person calls back only when the customer asks for one
     choice: Literal["team", "owner", "name"] = "owner" if chosen.value == "owner" else "name" if chosen.value == "name" else "team"
     return {
@@ -160,13 +160,13 @@ def _from_training(row: Mapping[str, Any] | None, read_ok: bool) -> dict[Key, Kn
     }
 
 
-def derive(raw: Mapping[str, Any] | None, profile: Mapping[str, Any] | None, training: Mapping[str, Any] | None, *, training_ok: bool = True, now: datetime | None = None) -> KnowsOut:
+def derive(raw: Mapping[str, Any] | None, profile: Mapping[str, Any] | None, training: Mapping[str, Any] | None, *, training_ok: bool = True, now: datetime | None = None, pack_id: str | None = None) -> KnowsOut:
     """`raw`: the call's pack (the caller's store orders are dropped first: nothing about a customer); `profile`: the business profile, or None when it could not be read; `training`: the Talk training row (None =
     nothing saved yet) and `training_ok` False when it could not be read."""
     pack_raw = {k: v for k, v in raw.items() if k != "orders"} if isinstance(raw, Mapping) else {}
     items, notes_fit = _from_pack(pack_raw, now)
     items |= _from_profile(profile)
-    items |= _from_training(training, training_ok)
+    items |= _from_training(training, training_ok, pack_id)
     return KnowsOut(available=True, reason=None, items=[items[k] for k in KEYS], notes_fit=notes_fit)
 
 
