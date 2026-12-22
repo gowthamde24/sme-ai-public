@@ -13,6 +13,7 @@ vi.mock("./lazy-bits", async () => ({
   AskFirstActions: (await import("../ask-first/AskFirstActions")).AskFirstActions,
 }));
 vi.mock("../calls/LazyCallBackBox", async () => ({ CallBackBox: (await import("../calls/CallBackBox")).CallBackBox }));
+vi.mock("../calls/LazyBookThisVisit", async () => ({ BookThisVisit: (await import("../calls/BookThisVisit")).BookThisVisit }));
 vi.mock("../calls/LazyBookFromCall", async () => ({ BookFromCallForm: (await import("../calls/BookFromCall")).BookFromCallForm }));
 
 import { appDict } from "@/i18n/app";

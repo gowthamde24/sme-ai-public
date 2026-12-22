@@ -18,7 +18,7 @@ import { dayMonth, dayShort, todayInIndia } from "../visits/dates";
 import { SlotPicker } from "../visits/LazySlotPicker";
 import type { SlotChoice } from "../visits/SlotPicker";
 import { CallBackBox } from "../calls/LazyCallBackBox";
-import { BookThisVisit } from "../calls/BookThisVisit";
+import { BookThisVisit } from "../calls/LazyBookThisVisit";
 import type { DecisionResult, TodayActions } from "./actions-types";
 import { FreshPhotos } from "../catalogue/FreshPhotos";
 import { AskFirstActions, DictTextarea, MessagePhotos } from "./lazy-bits";
