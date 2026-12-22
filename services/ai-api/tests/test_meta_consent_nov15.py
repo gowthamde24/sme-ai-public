@@ -212,3 +212,26 @@ def test_a_tick_whose_wording_cannot_be_read_carries_no_words_but_keeps_every_ke
 def test_more_boxes_than_are_read_never_count_as_all_ticked() -> None:
     answers = [{"checkbox_key": f"k{i}", "is_checked": "1"} for i in range(21)]
     assert consent_of({"custom_disclaimer_responses": answers}) == {"checkbox_key": "k0", "ticked": False}
+
+
+def test_a_box_key_with_other_characters_is_kept_cleaned_and_the_same_every_time() -> None:
+    """Staging, 21 Dec 2026: Meta's key of the box held characters the database refuses, so the key and every answer were stored as nothing. The words still matched (by Meta's own key)."""
+    import re
+
+    from app.lead_sources.meta import FormWords, LeadgenRef, lead_with_consent, stored_key
+
+    raw = "Ich stimme zu: Anrufe & WhatsApp (1)"
+    key = stored_key(raw)
+    assert key is not None and re.fullmatch(r"[A-Za-z0-9_.-]{1,60}", key) and key == stored_key(raw) and key.startswith("Ich_stimme_zu")
+    assert stored_key("calls") == "calls" and stored_key("") is None and stored_key("ఫోన్") is not None and stored_key("ఫోన్") != stored_key("ఈమెయిల్")
+    assert re.fullmatch(r"k\.[0-9a-f]{12}", stored_key("ఫోన్") or ""), "a key with nothing readable left is its fingerprint"
+    form = {"legal_content": {"custom_disclaimer": {"checkboxes": [{"key": raw, "text": "You may call me."}]}}}
+    body = {"id": "111", "form_id": "222", "field_data": [{"name": "phone_number", "values": ["+00 99 0000 0001"]}], "custom_disclaimer_responses": [{"checkbox_key": raw, "is_checked": "1"}]}
+
+    def read_form(form_id: str) -> FormWords:
+        from app.lead_sources.meta import box_texts_of
+        return FormWords(wording=disclaimer_text_of(form), boxes=box_texts_of(form))
+
+    consent = lead_with_consent(body, LeadgenRef(leadgen_id="111", form_id="222", page_id="333"), read_form)["_consent"]
+    assert consent["checkbox_key"] == key and consent["checkboxes"] == [{"key": key, "ticked": True}] and consent["ticked"] is True
+    assert consent["box_text"] == "You may call me.", "the words are still matched by Meta's own key"

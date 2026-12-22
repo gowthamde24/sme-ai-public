@@ -106,6 +106,20 @@ def is_test_lead(row: dict[str, Any], placeholder: bool = False) -> bool:
     return placeholder or phone.startswith("+00") or str(row.get("email") or "").strip().lower() in TEST_EMAILS
 
 
+_SAFE_KEY = re.compile(r"[A-Za-z0-9_.-]{1,60}")
+
+
+def stored_key(key: str) -> str | None:
+    """A box's key as the database keeps it (`^[A-Za-z0-9_.-]{1,60}$`). Meta's key may hold other characters: then it was stored as nothing at all (staging, 21 Dec 2026).
+    Now such a key is kept cleaned with a short fingerprint of the original, so the same box always gives the same stored key. Matching ticks to a box's words uses Meta's own key, not this."""
+    if not key:
+        return None
+    if _SAFE_KEY.fullmatch(key):
+        return key
+    cleaned = re.sub(r"[^A-Za-z0-9_.-]+", "_", key).strip("_.-")[:44]
+    return f"{cleaned or 'k'}.{hashlib.sha256(key.encode('utf-8')).hexdigest()[:12]}"
+
+
 def checkbox_answers_of(graph_lead: object) -> list[tuple[str, bool]]:
     """Every checkbox answer of a lead as (key, ticked), in Meta's order (Meta: `custom_disclaimer_responses: [{"checkbox_key": "...", "is_checked": "1"}]`)."""
     answers = graph_lead.get("custom_disclaimer_responses") if isinstance(graph_lead, dict) else None
@@ -217,11 +231,11 @@ def lead_with_consent(body: dict[str, Any], ref: LeadgenRef, read_form: Callable
         answer = consent_of(body)
         words = read_form(form_id) if answer else None
         answers = checkbox_answers_of(body)
-        row["_consent"] = {"leadgen_id": str(body.get("id") or ref.leadgen_id)[:30], "form_id": form_id, "checkbox_key": answer["checkbox_key"] if answer else None,
+        row["_consent"] = {"leadgen_id": str(body.get("id") or ref.leadgen_id)[:30], "form_id": form_id, "checkbox_key": stored_key(answer["checkbox_key"]) if answer else None,
                            "ticked": answer["ticked"] if answer else None, "disclaimer": words.wording if words else None,
                            # the words of the box(es) the person TICKED: only these can be an agreement (the whole disclaimer may mention a call in a paragraph)
                            "box_text": ticked_words_of(words.boxes, answers) if words and words.wording else None,
-                           "checkboxes": [{"key": key, "ticked": on} for key, on in answers[:MAX_BOXES]]}
+                           "checkboxes": [{"key": stored_key(key), "ticked": on} for key, on in answers[:MAX_BOXES]]}
     return row
 
 
