@@ -38,6 +38,13 @@ const button = "inline-flex min-h-11 items-center justify-center rounded-xl bord
  */
 export function BookThisVisit(p: BookThisVisitProps) {
   const [open, setOpen] = React.useState(p.startOpen === true);
+  // Cancel closes the form: the focus goes back to the button that opened it (not lost to the page)
+  const back = React.useRef(false);
+  const btn = React.useRef<HTMLButtonElement>(null);
+  React.useEffect(() => {
+    if (!open && back.current) btn.current?.focus();
+    back.current = false;
+  }, [open]);
   const a = p.asked;
   if (!a) return null;
   if (!a.bookable) {
@@ -51,7 +58,7 @@ export function BookThisVisit(p: BookThisVisitProps) {
   if (!open) {
     return (
       <div className={p.className}>
-        <button type="button" data-part="book-visit" onClick={() => setOpen(true)} className={button}>
+        <button ref={btn} type="button" data-part="book-visit" onClick={() => setOpen(true)} className={button}>
           {say(p.words, "calls6.bv.book")}
         </button>
       </div>
@@ -59,7 +66,7 @@ export function BookThisVisit(p: BookThisVisitProps) {
   }
   return (
     <div className={p.className}>
-      <BookFromCallForm words={p.words} lang={p.lang} base={p.base} callId={p.callId} asked={a} name={p.name} book={p.book} slots={p.slots} now={p.now} onCancel={() => setOpen(false)} onBooked={p.onBooked} />
+      <BookFromCallForm words={p.words} lang={p.lang} base={p.base} callId={p.callId} asked={a} name={p.name} book={p.book} slots={p.slots} now={p.now} onCancel={() => { back.current = true; setOpen(false); }} onBooked={p.onBooked} />
     </div>
   );
 }

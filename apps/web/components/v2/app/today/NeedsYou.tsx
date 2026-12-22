@@ -18,7 +18,7 @@ import { dayMonth, dayShort, todayInIndia } from "../visits/dates";
 import { SlotPicker } from "../visits/LazySlotPicker";
 import type { SlotChoice } from "../visits/SlotPicker";
 import { CallBackBox } from "../calls/LazyCallBackBox";
-import { BookThisVisit } from "../calls/LazyBookThisVisit";
+import { PersonBook } from "./LazyPersonBook";
 import type { DecisionResult, TodayActions } from "./actions-types";
 import { FreshPhotos } from "../catalogue/FreshPhotos";
 import { AskFirstActions, DictTextarea, MessagePhotos } from "./lazy-bits";
@@ -83,7 +83,7 @@ function badgeOf(m: OutboxCardMessage | null): { key: string; tone: string } {
   return { key: "today.badge.message", tone: "bg-surface-2 text-ink" };
 }
 
-type Ctx = { words: TodayWords; now: number; role: Role; actions: TodayActions | null; lang: string; /** The design system v6 draws each row with an icon square, the title over its reason, and square buttons (the approved mock). */ design?: boolean; /** The design system v6: an outbox reply that carries a quote shows a link to that quote (its quote row is folded into it): the reply row's key to the quote's address. */ folds?: ReadonlyMap<string, string> | null; /** A desktop draws each thing as ONE row (badge, title, short reason, buttons); "Details" opens the whole card in its place. */ compact: boolean };
+export type Ctx = { words: TodayWords; now: number; role: Role; actions: TodayActions | null; lang: string; /** The design system v6 draws each row with an icon square, the title over its reason, and square buttons (the approved mock). */ design?: boolean; /** The design system v6: an outbox reply that carries a quote shows a link to that quote (its quote row is folded into it): the reply row's key to the quote's address. */ folds?: ReadonlyMap<string, string> | null; /** A desktop draws each thing as ONE row (badge, title, short reason, buttons); "Details" opens the whole card in its place. */ compact: boolean };
 
 const rowPrimary = "relative inline-flex min-h-9 items-center justify-center rounded-md border border-brand-edge bg-brand px-4 text-sm font-bold whitespace-nowrap text-on-brand max-md:px-3 after:absolute after:inset-x-0 after:-inset-y-1 after:content-[''] hover:brightness-95 disabled:opacity-60";
 const rowQuiet = "row-quiet inline-flex min-h-9 items-center justify-center rounded-md border border-edge bg-transparent px-3.5 text-sm font-semibold whitespace-nowrap text-ink hover:bg-surface-2 disabled:opacity-60";
@@ -611,13 +611,12 @@ function PersonCard({ c, ctx }: { c: Extract<NeedsCard, { type: "person" }>; ctx
   const gist = c.gist && ctx.lang === "en" ? c.gist : "";
   const [open, setOpen] = React.useState(false);
   const visit = c.bookHref !== null; // a caller who agreed a visit time (C1 #354): Book is the first move
-  const store = useNeeds();
-  // "Book this visit" from the call itself (C1, 22 Dec 2026): Owner, Admin and Sales, only where the API sent `visit_asked` and says it can work; the form is a chunk of its own, loaded on the press
-  const asked = c.book?.asked ?? null;
-  const canBook = asked !== null && asked.bookable && role !== "viewer" && Boolean(actions?.bookFromCall && actions.visit?.slots);
+  // "Book this visit" from the call itself (C1, 22 Dec 2026): Owner, Admin and Sales, only where the API sent `visit_asked` and says it can work. The button, the form and the reason line are a chunk of their own (PersonBook);
+  // only this decision is here, so the old "Book" (Visits) link is right before the chunk arrives: not beside the press, nor for a visit already booked from this call
+  const asked = c.book?.asked;
+  const canBook = !!asked?.bookable && role !== "viewer" && !!actions?.bookFromCall && !!actions.visit?.slots;
   const [booking, setBooking] = React.useState(false);
-  // with the press on the card, the old "Book" (Visits) link is not shown beside it; nor for a visit already booked from this call
-  const visitsLink = visit && !(asked && (canBook || asked.reason === "already_booked"));
+  const visitsLink = visit && !canBook && asked?.reason !== "already_booked";
   const tone = visit ? "bg-amber-bg text-amber-text" : "bg-red-bg text-red-text";
   const when = c.visitAt ? `${dayShort(indiaDayOf(c.visitAt), ctx.lang)}, ${indiaClock(c.visitAt)}` : null;
   const owed = c.followUp ?? null; // a call said somebody would follow up: the server's sentence says why
@@ -633,9 +632,7 @@ function PersonCard({ c, ctx }: { c: Extract<NeedsCard, { type: "person" }>; ctx
             {say(words, "today.act.callback")}
           </a>
         ) : canBook ? (
-          <button type="button" data-part="row-book-visit" onClick={() => { setBooking(true); setOpen(true); }} className={rowPrimary}>
-            {say(words, "calls6.bv.book")}
-          </button>
+          <PersonBook c={c} ctx={ctx} can className={rowPrimary} onOpen={() => { setBooking(true); setOpen(true); }} />
         ) : first ? (
           <Link prefetch={false} href={first.href} className={rowPrimary}>
             {first.label}
@@ -659,7 +656,7 @@ function PersonCard({ c, ctx }: { c: Extract<NeedsCard, { type: "person" }>; ctx
       {owed ? <p lang="en" data-part="followup-why" className="text-base text-muted [overflow-wrap:anywhere]">{owed.why}</p> : gist ? <p lang="en" className="text-base text-muted [overflow-wrap:anywhere]">{gist}</p> : null}
       <p className="text-sm text-muted">{say(words, owed ? "today.owed.hint" : visit ? "today.visitcall.hint" : "today.person.hint")}</p>
       <CallBackBox words={words} value={c.callBack} todo lang={ctx.lang} />
-      {asked ? <BookThisVisit words={words} lang={ctx.lang} base={c.book?.base ?? ""} callId={c.id} asked={asked} name={c.book?.name ?? null} book={canBook ? (actions?.bookFromCall ?? null) : null} slots={canBook ? (actions?.visit?.slots ?? null) : null} now={ctx.now} startOpen={booking} onBooked={(m) => store.notify(m)} /> : null}
+      {asked ? <PersonBook c={c} ctx={ctx} can={canBook} startOpen={booking} /> : null}
       <Note id={c.key} words={words} />
       <div className="flex flex-wrap gap-2">
         {first ? (

@@ -54,6 +54,9 @@ export function BookFromCallForm(p: BookFromCallFormProps) {
   const [result, setResult] = React.useState<BookFromCallResult | null>(null);
   const said = saidWords(p.asked);
   const id = `bv-${p.callId.slice(0, 8)}`;
+  // the form opens only on a press of "Book this visit": the keyboard (and a screen reader) lands on its first field, the name
+  const nameRef = React.useRef<HTMLInputElement>(null);
+  React.useEffect(() => nameRef.current?.focus(), []);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -93,7 +96,7 @@ export function BookFromCallForm(p: BookFromCallFormProps) {
         <label htmlFor={`${id}-name`} className="mb-1.5 block text-sm font-semibold">
           {say(p.words, "calls6.bv.name")}
         </label>
-        <input id={`${id}-name`} name="name" type="text" autoComplete="off" maxLength={120} value={name} placeholder={say(p.words, "calls6.bv.name.hint")} onChange={(e) => setName(e.target.value)} className={field} />
+        <input ref={nameRef} id={`${id}-name`} name="name" type="text" autoComplete="off" maxLength={120} value={name} placeholder={say(p.words, "calls6.bv.name.hint")} onChange={(e) => setName(e.target.value)} className={field} />
       </div>
       <SlotPicker words={p.words} lang={p.lang} min={todayInIndia(now)} value={choice} onChange={setChoice} load={p.slots} idPrefix={id} />
       {result && !result.ok ? (
