@@ -61,7 +61,7 @@ def rupees(paise: int) -> str:
     return f"Rs {whole:,}" + (f".{frac:02d}" if frac else "")
 
 
-RANGE_NOTE = "Price ranges (each depends on the piece: say both amounts, never name one of them as the price):"
+RANGE_NOTE = "Price ranges (each depends on the piece: say both amounts, never name one of them as the price; say each amount as digits with Rs, e.g. Rs 500 and Rs 1,00,000, in the caller's language):"
 
 
 def rupees_in(paise: int) -> str:
@@ -318,13 +318,25 @@ def asks_price(text: str) -> bool:
 # with a scale word the readers cannot read with certainty (crore words, Hindi or Kannada lakh, a "half", digits + scale + more number words) is UNKNOWN, so the guard blocks it: blocking is safe, a wrong price is not.
 _SCALE_WORDS = r"lakhs?|lacs?|లక్షల\w*|లక్ష\w*|लाख\w*|ಲಕ್ಷ\w*|crores?|కోట్ల\w*|కోటి\w*|करोड़\w*|ಕೋಟಿ\w*"
 _SCALE = re.compile(r"(\d+(?:\.\d{1,2})?)\s*(" + _SCALE_WORDS + r")", re.IGNORECASE)
-_NUMBERISH_AFTER = re.compile(r"^[\s,]*(?:and\s+|మరియు\s+|और\s+)?(?:\d|" + "|".join(re.escape(w) for w in sorted({*_TE_UNITS, *_EN_UNITS} - {"a"}, key=len, reverse=True)) + r"|half|అర|ఒకటిన్నర|डेढ़|ढाई|आधा|ಅರ್ಧ)", re.IGNORECASE)
+_HI_KN_NUMBER_WORDS = ("एक", "दो", "तीन", "चार", "पांच", "पाँच", "छह", "छः", "सात", "आठ", "नौ", "दस", "बीस", "तीस", "चालीस", "पचास", "साठ", "सत्तर", "अस्सी", "नब्बे", "सौ", "हज़ार", "हजार", "लाख",
+                        "ಒಂದು", "ಎರಡು", "ಮೂರು", "ನಾಲ್ಕು", "ಐದು", "ಆರು", "ಏಳು", "ಎಂಟು", "ಒಂಬತ್ತು", "ಹತ್ತು", "ಇಪ್ಪತ್ತು", "ಮೂವತ್ತು", "ನಲವತ್ತು", "ಐವತ್ತು", "ಅರವತ್ತು", "ಎಪ್ಪತ್ತು", "ಎಂಬತ್ತು", "ತೊಂಬತ್ತು", "ನೂರು", "ಸಾವಿರ", "ಲಕ್ಷ")
+_NUMBERISH_AFTER = re.compile(r"^[\s,]*(?:and\s+|మరియు\s+|और\s+|ಮತ್ತು\s+)?(?:\d|" + "|".join(re.escape(w) for w in sorted({*_TE_UNITS, *_EN_UNITS, *_TE_HUNDRED, *_TE_THOUSAND, *_TE_LAKH, *_HI_KN_NUMBER_WORDS, "hundred", "thousand"} - {"a"}, key=len, reverse=True))
+                              + r"|half|అర|ఒకటిన్నర|डेढ़|ढाई|आधा|ಅರ್ಧ)", re.IGNORECASE)
 _UNSURE = re.compile(r"crore|కోట|करोड़|ಕೋಟಿ|लाख|ಲಕ್ಷ|\bhalf\b|న్నర|అర\s*లక్ష|डेढ़|ढाई|ಅರ್ಧ", re.IGNORECASE)
+
+
+# Hindi and Kannada number words 1 to 10 before lakh ("एक लाख रुपये", "ಒಂದು ಲಕ್ಷ ರೂಪಾಯಿ"): written out as digits first, then read like "1 lakh" (only when nothing number-like follows, as for digits)
+_HI_KN_UNITS = {"एक": 1, "दो": 2, "तीन": 3, "चार": 4, "पांच": 5, "पाँच": 5, "छह": 6, "छः": 6, "सात": 7, "आठ": 8, "नौ": 9, "दस": 10,
+                "ಒಂದು": 1, "ಎರಡು": 2, "ಮೂರು": 3, "ನಾಲ್ಕು": 4, "ಐದು": 5, "ಆರು": 6, "ಏಳು": 7, "ಎಂಟು": 8, "ಒಂಬತ್ತು": 9, "ಹತ್ತು": 10}
+_HI_KN_LAKH = re.compile(r"(?<![\w\u0900-\u0dff])(" + "|".join(sorted(_HI_KN_UNITS, key=len, reverse=True)) + r")\s+(लाख|ಲಕ್ಷ)(?![\u0900-\u0dff])")
+_BARE_LAKH = re.compile(r"(?<![\w\u0900-\u0dff\d]\s)(?<![\d\u0900-\u0dff])(लाख|ಲಕ್ಷ)(?=\s*(?:रुपय\w*|रु\b|ರೂಪಾಯಿ\w*))")
 
 
 def _with_scales_written_out(text: str) -> tuple[str, bool]:
     """(the text with sure "<digits> lakh/crore" amounts written out, whether an amount stays unsure)."""
     unsure = False
+    text = _HI_KN_LAKH.sub(lambda m: f"{_HI_KN_UNITS[m.group(1)]} {m.group(2)}", text)
+    text = _BARE_LAKH.sub(lambda m: f"1 {m.group(1)}", text)
 
     def full(m: re.Match[str]) -> str:
         nonlocal unsure

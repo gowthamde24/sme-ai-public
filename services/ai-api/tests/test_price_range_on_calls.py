@@ -88,3 +88,15 @@ def test_review_unsure_scale_amounts_are_blocked_never_split_into_listed_ones() 
     for said in ("Rs 1 lakh", "one lakh rupees", "ఒక లక్ష రూపాయలు", "up to ₹1 లక్ష", "Rs 50,000"):
         got = fp.all_amounts_paise(said, price_context=True)
         assert got and all(a in allowed for a in got), (said, got)
+
+
+def test_review_the_family_shops_range_said_naturally_passes_when_listed_and_blocks_when_not() -> None:
+    """Planner, 22 Dec: the shop's range is Rs 500 to Rs 1,00,000 and its calls are in Telugu; the natural ways to say it must pass when listed, so callers do not hear "I will check with the team"."""
+    listed = fp.build({"price_ranges": [RANGE]}).allowed_paise   # Rs 500 and Rs 1,00,000
+    for said in ("లక్ష రూపాయలు", "ఒక లక్ష రూపాయలు", "ఐదు వందల నుంచి లక్ష రూపాయల వరకు", "Rs 500 నుంచి Rs 1,00,000 వరకు", "500 నుంచి 1,00,000 వరకు",
+                 "एक लाख रुपये", "लाख रुपये", "500 से एक लाख रुपये तक", "ಒಂದು ಲಕ್ಷ ರೂಪಾಯಿ", "ಲಕ್ಷ ರೂಪಾಯಿ"):
+        assert all(a in listed for a in fp.all_amounts_paise(said, price_context=True)), said
+    for said in ("రెండు లక్షల రూపాయలు", "दो लाख रुपये", "ಎರಡು ಲಕ್ಷ ರೂಪಾಯಿ", "एक लाख पचास हज़ार रुपये", "ಒಂದು ಲಕ್ಷ ಐವತ್ತು ಸಾವಿರ ರೂಪಾಯಿ", "Rs 700 నుంచి Rs 2,00,000 వరకు"):
+        got = fp.all_amounts_paise(said, price_context=True)
+        assert got and any(a not in listed for a in got), (said, got)
+    assert "digits with Rs" in fp.RANGE_NOTE, "the range line tells the assistant to say each amount in the form the guard reads"
