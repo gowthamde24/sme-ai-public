@@ -373,7 +373,15 @@ from app.telephony.inbound_routes import router as phone_inbound_router
 from app.telephony.lines_routes import router as phone_lines_router
 from app.telephony.live import LiveCalls
 from app.telephony.plivo_routes import router as plivo_router
-from app.telephony.repository import CallStateError, PostgrestCallsRepository
+from app.telephony.repository import (
+    AlreadyBookedError,
+    CallStateError,
+    DoNotCallError,
+    NoNumberError,
+    PostgrestCallsRepository,
+    SandboxCallError,
+    VisitCancelledError,
+)
 from app.telephony.routes import router as calls_router
 from app.telephony.service import CallsService
 from app.telephony.voicelink_routes import router as voicelink_router
@@ -1597,6 +1605,28 @@ _REPOSITORY_ERRORS: dict[type[Exception], ApiError] = {
         409,
         "call_state",
         "That cannot be done in the state the call is in now. Reload and look again.",
+    ),
+    # "Book this visit" from an incoming call (22 Dec 2026). Fixed sentences only.
+    SandboxCallError: ApiError(
+        409, "test_call", "This was a test call. There is no real caller to book a visit for."
+    ),
+    NoNumberError: ApiError(
+        409,
+        "no_number",
+        "The caller's number is not kept for this call, so the visit can't be booked from it.",
+    ),
+    DoNotCallError: ApiError(
+        409,
+        "do_not_call",
+        "This caller asked not to be contacted. No visit is booked from the call.",
+    ),
+    AlreadyBookedError: ApiError(
+        409,
+        "already_booked",
+        "This call already has a visit at another time. Change it in Visits.",
+    ),
+    VisitCancelledError: ApiError(
+        409, "visit_cancelled", "This visit was cancelled. Book again in Visits."
     ),
     # Store visits (job AS, ADR 0067). Fixed messages: nothing from the data layer reaches a client.
     visit_errors.VisitStateError: ApiError(
