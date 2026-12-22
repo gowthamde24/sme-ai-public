@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { fileAllowed, MAX_SETUP_FILE_BYTES } from "@/components/v2/app/setup/onego/logic";
 import { ApiAuthError, fetchTenant } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
-import { draftSetup, refusalOf, type Refusal } from "@/lib/api/setup-draft";
+import { draftRefusalOf, draftSetup, type Refusal } from "@/lib/api/setup-draft";
 import { requireUser } from "@/lib/auth/session";
 import { LANGS } from "@/i18n/lang";
 
@@ -41,6 +41,6 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const draft = await draftSetup(token, tenantId, { kind: "file", filename: `file.${ending}`, contentBase64: Buffer.from(bytes).toString("base64"), language });
     return draft.answers.length > 0 ? NextResponse.json({ ok: true, data: draft }, { headers: HEADERS }) : refuse("nothing_found");
   } catch (error) {
-    return refuse(error instanceof ApiAuthError ? "signed_out" : refusalOf(error));
+    return refuse(error instanceof ApiAuthError ? "signed_out" : draftRefusalOf(error));
   }
 }

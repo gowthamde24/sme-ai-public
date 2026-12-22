@@ -15,7 +15,8 @@ export type SetupValues = { name: string; town: string; address_line: string; ho
 export type SetupValue = SetupValues[SetupField];
 /** `words`: the owner's own words the answer came from; null when the API gave none. */
 export type SetupAnswer = { [F in SetupField]: { field: F; value: SetupValues[F]; words: string | null } }[SetupField];
-export type SetupDraft = { draftId: string; answers: SetupAnswer[]; missing: SetupField[] };
+/** `itemsCut`: the owner named more things than a list holds and only the first ones are in `answers` (C1's `items_cut`, sent only when true); left out otherwise, and for an API that does not send it. */
+export type SetupDraft = { draftId: string; answers: SetupAnswer[]; missing: SetupField[]; itemsCut?: true };
 export const SAVED_WHERE = ["profile", "visit_hours", "sell_list", "talk_training"] as const;
 export type SavedWhere = (typeof SAVED_WHERE)[number];
 
@@ -85,7 +86,9 @@ export function parseSetupDraft(json: unknown): SetupDraft | null {
   }
   const told = new Set<SetupField>(answers.map((a) => a.field));
   const missing = Array.isArray(json.missing) ? [...new Set(json.missing.filter(isSetupField))].filter((f) => !told.has(f)) : [];
-  return { draftId: json.draft_id, answers, missing };
+  // (only with the items it speaks of: a cut list that was dropped as odd has nothing to say "some were left out" about)
+  const cut = json.items_cut === true && told.has("items");
+  return cut ? { draftId: json.draft_id, answers, missing, itemsCut: true } : { draftId: json.draft_id, answers, missing };
 }
 
 /** Saved only when the API says `saved: true` for this very field. */
@@ -95,7 +98,7 @@ export function parseSetupSaved(json: unknown, field: SetupField): { where: Save
 }
 
 /** Why it did not work, as a closed word; the sentence is `og.err.<word>`. The API's own text is never shown. */
-export const REFUSALS = ["draft_expired", "file_unreadable", "file_too_large", "file_too_long", "file_type", "vision_unavailable", "not_for_schools", "model_unavailable", "rate_limited", "run_limit_reached", "waiting_for_whatsapp", "workspace_read_only", "nothing_found", "too_many", "forbidden", "forbidden_field", "mfa_required", "signed_out", "invalid", "failed"] as const;
+export const REFUSALS = ["draft_expired", "file_unreadable", "file_too_large", "file_too_long", "file_type", "vision_unavailable", "not_for_schools", "model_unavailable", "rate_limited", "run_limit_reached", "waiting_for_whatsapp", "workspace_read_only", "nothing_found", "too_many", "forbidden", "forbidden_field", "mfa_required", "signed_out", "invalid", "unavailable", "failed"] as const;
 export type Refusal = (typeof REFUSALS)[number];
 export const isRefusal = (v: unknown): v is Refusal => (REFUSALS as readonly unknown[]).includes(v);
 const SAME_AS: Record<string, Refusal> = { sheet_refused: "file_unreadable", model_busy: "model_unavailable", ai_paused_until: "model_unavailable", validation_error: "invalid" };
@@ -112,12 +115,33 @@ export function refusalOf(error: unknown): Refusal {
   return "failed";
 }
 
+/**
+ * A draft's error as its closed word. 404 = an older API without the draft (the setup page then hides the "one go" start and the step-by-step questions stay as they were); a confirm's 404 is a draft id that is not
+ * there (`draft_expired`, its caller's), never this.
+ */
+export function draftRefusalOf(error: unknown): Refusal {
+  return error instanceof ApiRequestError && error.status === 404 ? "unavailable" : refusalOf(error);
+}
+
 export type DraftInput = { language: "te" | "en" | "hi" | "kn" } & ({ kind: "text"; text: string } | { kind: "file"; filename: string; contentBase64: string });
 
 const at = (tenantId: string, step: "draft" | "confirm"): string => {
   if (!isCanonicalUuid(tenantId)) throw new ApiContractError("id");
   return `/v1/tenants/${tenantId}/ai-assistant/setup/${step}`;
 };
+
+/**
+ * Is there a draft at all? The setup page asks before it offers the "one go" start. A GET of the draft's address: an API that has the draft refuses the method (405), an older one does not know the address (404). Only a 404 says
+ * "not there"; anything else (405, a failure, slower than `waitMs`) counts as there, and a draft that then answers 404 still takes the start away (`draftRefusalOf`). Nothing is sent, nothing is saved.
+ */
+export async function setupDraftThere(token: string, tenantId: string, waitMs = 1500): Promise<boolean> {
+  if (!isCanonicalUuid(tenantId)) return false;
+  const asked = apiRequest(at(tenantId, "draft"), token).then(
+    () => true,
+    (error: unknown) => !(error instanceof ApiRequestError && error.status === 404),
+  );
+  return Promise.race([asked, new Promise<boolean>((resolve) => setTimeout(() => resolve(true), waitMs))]);
+}
 
 export async function draftSetup(token: string, tenantId: string, input: DraftInput): Promise<SetupDraft> {
   const body = input.kind === "text" ? { kind: "text", text: input.text, language: input.language } : { kind: "file", filename: input.filename, content_base64: input.contentBase64, language: input.language };

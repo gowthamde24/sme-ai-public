@@ -5,7 +5,7 @@ import { LANGS } from "@/i18n/lang";
 import { readKnows, type Knows } from "@/lib/api/assistant-knows";
 import { ApiAuthError, ApiRequestError, fetchTenant } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
-import { confirmSetup, draftSetup, exactValue, isSetupField, refusalOf, type Refusal } from "@/lib/api/setup-draft";
+import { confirmSetup, draftRefusalOf, draftSetup, exactValue, isSetupField, refusalOf, type Refusal } from "@/lib/api/setup-draft";
 import { requireUser } from "@/lib/auth/session";
 
 /**
@@ -45,7 +45,7 @@ export async function setupDraftAction(tenantId: string, input: { text: string; 
     // nothing usable in it: the owner says it again instead of getting a page with nothing on it
     return draft.answers.length > 0 ? { ok: true, draft } : { ok: false, code: "nothing_found" };
   } catch (error) {
-    return refused(error);
+    return error instanceof ApiAuthError ? refused(error) : { ok: false, code: draftRefusalOf(error) };
   }
 }
 

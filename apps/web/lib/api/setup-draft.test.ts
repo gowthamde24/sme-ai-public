@@ -4,7 +4,7 @@ const request = vi.fn();
 vi.mock("./client", async (orig) => ({ ...(await orig<typeof import("./client")>()), apiRequest: (...a: unknown[]) => request(...a) }));
 
 import { ApiContractError, ApiRequestError } from "./client";
-import { confirmSetup, draftSetup, exactValue, parseSetupDraft, parseSetupSaved, refusalOf, type SetupField } from "./setup-draft";
+import { confirmSetup, draftRefusalOf, draftSetup, exactValue, parseSetupDraft, parseSetupSaved, refusalOf, setupDraftThere, type SetupField } from "./setup-draft";
 
 const T = "22222222-2222-4222-8222-222222222222";
 const h = { open: "09:00", close: "19:00" };
@@ -82,5 +82,35 @@ describe("the two calls", () => {
     await expect(confirmSetup("tok", T, { draftId: "d", field: "town", value: "x" })).rejects.toBeInstanceOf(ApiContractError);
     await expect(draftSetup("tok", T, { kind: "text", text: "x", language: "en" })).rejects.toBeInstanceOf(ApiContractError);
     await expect(draftSetup("tok", "../x", { kind: "text", text: "x", language: "en" })).rejects.toBeInstanceOf(ApiContractError);
+  });
+});
+
+describe("one-go wiring (23 Dec)", () => {
+  it("items_cut: true is kept only with the items it speaks of; absent, false or odd is nothing", () => {
+    const items = [{ field: "items", value: [{ name: "Saree" }], words: "w" }];
+    expect(parseSetupDraft(wire(items, { items_cut: true }))?.itemsCut).toBe(true);
+    expect(parseSetupDraft(wire(items))).not.toHaveProperty("itemsCut");
+    expect(parseSetupDraft(wire(items, { items_cut: false }))).not.toHaveProperty("itemsCut");
+    expect(parseSetupDraft(wire(items, { items_cut: "yes" }))).not.toHaveProperty("itemsCut");
+    expect(parseSetupDraft(wire([{ field: "town", value: "Guntur", words: "w" }], { items_cut: true }))).not.toHaveProperty("itemsCut");
+  });
+  it("a draft's 404 is an older API (unavailable); every other refusal is read as before", () => {
+    expect(draftRefusalOf(new ApiRequestError(404, "not_found", "x"))).toBe("unavailable");
+    expect(draftRefusalOf(new ApiRequestError(404, "http_error", "x"))).toBe("unavailable");
+    expect(draftRefusalOf(new ApiRequestError(429, "rate_limited", "x"))).toBe("rate_limited");
+    expect(draftRefusalOf(new Error("x"))).toBe("failed");
+    expect(refusalOf(new ApiRequestError(404, "not_found", "x"))).toBe("failed"); // (a confirm's 404 is its caller's: draft_expired)
+  });
+  it("setupDraftThere: only a 404 says no; 405, a failure or a slow answer count as there; a GET that sends nothing", async () => {
+    request.mockRejectedValueOnce(new ApiRequestError(405, "http_error", "Method Not Allowed"));
+    expect(await setupDraftThere("tok", T)).toBe(true);
+    expect(request).toHaveBeenLastCalledWith(`/v1/tenants/${T}/ai-assistant/setup/draft`, "tok");
+    request.mockRejectedValueOnce(new ApiRequestError(404, "not_found", "Not Found"));
+    expect(await setupDraftThere("tok", T)).toBe(false);
+    request.mockRejectedValueOnce(new ApiRequestError(503, "api_unreachable", "x"));
+    expect(await setupDraftThere("tok", T)).toBe(true);
+    request.mockReturnValueOnce(new Promise(() => {}));
+    expect(await setupDraftThere("tok", T, 10)).toBe(true);
+    expect(await setupDraftThere("tok", "not-a-uuid")).toBe(false);
   });
 });

@@ -95,6 +95,18 @@ describe("the draft", () => {
   });
 });
 
+describe("an older API without the draft (23 Dec)", () => {
+  it("its 404 is unavailable for the text and for a file, so the page can take the one-go start away", async () => {
+    h.request.mockRejectedValue(new ApiRequestError(404, "not_found", "Not Found"));
+    expect(await setupDraftAction(T, text)).toEqual({ ok: false, code: "unavailable" });
+    expect(await (await send()).json()).toEqual({ ok: false, code: "unavailable" });
+  });
+  it("a confirm's 404 is still an expired draft, never unavailable", async () => {
+    h.request.mockRejectedValue(new ApiRequestError(404, "not_found", "Not Found"));
+    expect(await setupConfirmAction(T, town)).toEqual({ ok: false, code: "draft_expired" });
+  });
+});
+
 describe("the confirm", () => {
   it("sends the value it was given, then reads what the assistant knows; a failed read does not undo the save", async () => {
     h.request.mockImplementation(async (path: string) => { if (path.endsWith("/knows")) throw new ApiAuthError("x"); return { field: "town", saved: true, where: "profile" }; });
