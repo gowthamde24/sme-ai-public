@@ -59,3 +59,12 @@ def test_a_broken_or_empty_week_says_no_hours_rather_than_wrong_ones() -> None:
 def test_closing_at_midnight_is_allowed() -> None:
     week = {**EVERY_DAY, "wed": {"open": "18:00", "close": "24:00"}}
     assert "OPEN" in line({"weekly": week}, datetime(2026, 12, 23, 23, 30, tzinfo=IST))
+
+
+def test_the_shops_saved_week_mon_to_sat_9_to_19_sunday_closed() -> None:
+    """Lakshmi Narasimha Silks as saved on 22 Dec: Monday to Saturday 09:00 to 19:00, closed on Sunday."""
+    week = {**EVERY_DAY, "sun": None}
+    wednesday_930 = line({"weekly": week}, datetime(2026, 12, 23, 9, 30, tzinfo=IST))
+    assert wednesday_930.startswith("Business hours (India time): Monday to Saturday, 9:00 to 19:00; closed on Sunday.") and "so the business is OPEN" in wednesday_930
+    assert "so the business is CLOSED" in line({"weekly": week}, datetime(2026, 12, 27, 11, 0, tzinfo=IST)), "Sunday is closed"
+    assert "so the business is CLOSED" in line({"weekly": week}, datetime(2026, 12, 23, 8, 59, tzinfo=IST)), "before 09:00"
