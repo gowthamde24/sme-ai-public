@@ -2,7 +2,6 @@ import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({ user: vi.fn(), tenant: vi.fn(), request: vi.fn() }));
-vi.mock("next/navigation", () => ({ redirect: (to: string) => { throw new Error(`NEXT_REDIRECT:${to}`); } }));
 vi.mock("@/lib/auth/session", () => ({ requireUser: () => h.user() }));
 vi.mock("@/lib/api/client", async (orig) => ({ ...(await orig<typeof import("@/lib/api/client")>()), fetchTenant: (...a: unknown[]) => h.tenant(...a), apiRequest: (...a: unknown[]) => h.request(...a) }));
 
@@ -52,13 +51,20 @@ describe("who may", () => {
     expect((await send("a", undefined, undefined, "x")).status).toBe(404);
     expect(h.request).not.toHaveBeenCalled();
   });
-  it("a lapsed sign-in goes to the sign-in page; the file route says it as a word", async () => {
+  it("a lapsed sign-in is a word everywhere, never a move to another page", async () => {
+    const out = { ok: false, code: "signed_out" };
+    const all = async () => {
+      expect(await setupDraftAction(T, text)).toEqual(out);
+      expect(await setupConfirmAction(T, town)).toEqual(out);
+      expect(await setupKnowsAction(T)).toBeNull();
+      expect(await (await send()).json()).toEqual(out);
+    };
     h.request.mockRejectedValue(new ApiAuthError("x"));
-    await expect(setupDraftAction(T, text)).rejects.toThrow("NEXT_REDIRECT:/login");
-    await expect(setupConfirmAction(T, town)).rejects.toThrow("NEXT_REDIRECT:/login");
-    expect(await (await send()).json()).toEqual({ ok: false, code: "signed_out" });
+    await all();
+    h.tenant.mockRejectedValue(new ApiAuthError("x"));
+    await all();
     h.user.mockRejectedValue(new Error("NEXT_REDIRECT"));
-    expect(await (await send()).json()).toEqual({ ok: false, code: "signed_out" });
+    await all();
   });
 });
 
@@ -104,6 +110,8 @@ describe("the confirm", () => {
     for (const bad of [{ ...town, field: "owner" }, { ...town, value: 4 }, { ...town, draftId: "" }, { draftId: "d", field: "items", value: [{ name: "A" }, {}] }]) expect(await setupConfirmAction(T, bad)).toEqual({ ok: false, code: "invalid" });
     expect(h.request).not.toHaveBeenCalled();
     h.request.mockRejectedValueOnce(new ApiRequestError(410, "draft_expired", "x"));
+    expect(await setupConfirmAction(T, town)).toEqual({ ok: false, code: "draft_expired" });
+    h.request.mockRejectedValueOnce(new ApiRequestError(404, "not_found", "x")); // not this person's draft
     expect(await setupConfirmAction(T, town)).toEqual({ ok: false, code: "draft_expired" });
   });
 });

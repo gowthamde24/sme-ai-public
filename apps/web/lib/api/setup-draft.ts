@@ -55,8 +55,8 @@ function week(v: unknown): Week | null {
 
 const READ: { [F in SetupField]: (v: unknown) => SetupValues[F] | null } = {
   name: line(120),
-  town: line(80),
-  address_line: line(160),
+  town: line(80, 2),
+  address_line: line(160, 3),
   call_back_person: line(40),
   hours: week,
   items: (v) => rows(v, LIST_MAX, (x) => { const name = isRec(x) ? itemName(x.name) : null; return name ? { name } : null; }),
@@ -95,17 +95,17 @@ export function parseSetupSaved(json: unknown, field: SetupField): { where: Save
 }
 
 /** Why it did not work, as a closed word; the sentence is `og.err.<word>`. The API's own text is never shown. */
-export const REFUSALS = ["draft_expired", "file_unreadable", "file_too_large", "file_too_long", "file_type", "vision_unavailable", "not_for_schools", "model_unavailable", "rate_limited", "nothing_found", "forbidden", "forbidden_field", "mfa_required", "signed_out", "invalid", "failed"] as const;
+export const REFUSALS = ["draft_expired", "file_unreadable", "file_too_large", "file_too_long", "file_type", "vision_unavailable", "not_for_schools", "model_unavailable", "rate_limited", "run_limit_reached", "waiting_for_whatsapp", "workspace_read_only", "nothing_found", "too_many", "forbidden", "forbidden_field", "mfa_required", "signed_out", "invalid", "failed"] as const;
 export type Refusal = (typeof REFUSALS)[number];
 export const isRefusal = (v: unknown): v is Refusal => (REFUSALS as readonly unknown[]).includes(v);
 const SAME_AS: Record<string, Refusal> = { sheet_refused: "file_unreadable", model_busy: "model_unavailable", ai_paused_until: "model_unavailable", validation_error: "invalid" };
 
-/** An error of a draft or a confirm as its closed word; a code nobody knows is told by its status, else the general "failed". An expired sign-in is the caller's to handle first. */
+/** An error of a draft or a confirm as its closed word; a code nobody knows is told by its status, else the general "failed": only a refusal that names the role says "ask the owner". An expired sign-in is the caller's to handle first. */
 export function refusalOf(error: unknown): Refusal {
   if (!(error instanceof ApiRequestError)) return "failed";
   if (isRefusal(error.code)) return error.code;
   if (Object.hasOwn(SAME_AS, error.code)) return SAME_AS[error.code];
-  if (error.status === 403) return "forbidden";
+  if (error.code === "talk_training_invalid" && error.reason === "too_many_never_say") return "too_many"; // (counted by the API with what is saved already)
   if (error.status === 413) return "file_too_large";
   if (error.status === 429) return "rate_limited";
   if (error.status === 400 || error.status === 422) return "invalid";

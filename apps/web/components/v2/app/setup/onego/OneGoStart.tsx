@@ -1,29 +1,28 @@
 "use client";
 
 import { Camera } from "lucide-react";
-import { unstable_rethrow } from "next/navigation";
 import * as React from "react";
 
 import type { Lang } from "@/i18n/lang";
 import type { Knows } from "@/lib/api/assistant-knows";
-import type { Refusal, SetupDraft, SetupField, SetupValue } from "@/lib/api/setup-draft";
+import type { Refusal } from "@/lib/api/setup-draft";
 
 import { KnowsList } from "../../knows/KnowsList";
-import { btnMain, btnQuiet, fieldLabel, fieldTextarea } from "../../ui";
-import { errorLine, okLine } from "../../visits/styles";
+import { btnMain, btnQuiet, fieldLabel, fieldTextarea, surfaceFlat } from "../../ui";
+import { errorLine } from "../../visits/styles";
 import { DictTextarea } from "../../voice-input/Dictatable";
 import { makeT, type Words } from "../../words";
-import { AskStep } from "./AskStep";
-import { MAX_SETUP_TEXT, questionsOf, SETUP_FILE_ACCEPT, type Form, type OneGoActions, type Question } from "./logic";
+import { MAX_SETUP_TEXT, rowsOf, SETUP_FILE_ACCEPT, type OneGoActions, type Row, type Saved, type Told } from "./logic";
+import { ReviewStep, SignInAgain } from "./ReviewStep";
 import { sendFile } from "./send-file";
 
 type Props = { base: string; lang: Lang; /** `wordsFor(lang, ONEGO_WORDS)` (./logic) */ words: Words; actions: OneGoActions; onDone: () => void; /** the business type has a catalogue page: only where "Add" beside "What you sell" goes on the last screen */ hasCatalogue?: boolean };
-type Screen = { at: "tell" } | { at: "ask"; draft: SetupDraft; questions: Question[]; i: number } | { at: "done" };
+type Screen = { at: "tell" } | { at: "review"; draftId: string; rows: Row[]; fromFile: boolean } | { at: "done"; /** names of answers that were not saved */ left: string[]; /** all that was told was there already */ same: boolean };
 
 /**
- * "Talk once, confirm" (22 Dec 2026): the owner tells about the business once (types, speaks or gives a photo), the API drafts the answers, and each one is confirmed, changed or skipped on its own screen; the last screen says what the phone
- * assistant knows now. An answer counts as saved only when the confirm said so. When the draft runs out (30 minutes) the first screen comes back with the same text or file; what was typed for a question and what was already saved are kept.
- * Everything lives in this component: leaving the page forgets what was not confirmed.
+ * "Talk once, confirm" (22 Dec 2026), three screens: the owner tells about the business once (types, speaks or gives a photo); the API's drafted answers are looked over on ONE page and saved with one button (ReviewStep); the last screen says what
+ * the phone assistant knows now. An answer counts as saved only when its confirm said so. When the draft runs out (30 minutes), or the sign-in does, what was typed stays. Everything lives in this component: leaving the page forgets what was not
+ * confirmed.
  */
 export function OneGoStart({ base, lang, words, actions, onDone, hasCatalogue = false }: Props) {
   const t = makeT(words);
@@ -32,18 +31,19 @@ export function OneGoStart({ base, lang, words, actions, onDone, hasCatalogue = 
   const [file, setFile] = React.useState<File | null>(null);
   const [reading, setReading] = React.useState(false);
   const [problem, setProblem] = React.useState<{ n: number; key: string } | null>(null);
-  const [saved, setSaved] = React.useState<ReadonlySet<SetupField>>(new Set());
-  const [kept, setKept] = React.useState<Partial<Record<SetupField, Form>>>({});
-  const [last, setLast] = React.useState<SetupField | null>(null);
+  const [saved, setSaved] = React.useState<readonly Saved[]>([]);
+  const [kept, setKept] = React.useState<readonly Row[]>([]);
+  const [choosing, setChoosing] = React.useState(false);
   const [knows, setKnows] = React.useState<Knows | null>(null);
   const [checking, setChecking] = React.useState(false);
+  const known = React.useRef<Knows | null>(null); // the last read, also between two confirms of one press
   const lock = React.useRef(false);
 
   const say = (key: string) => setProblem((p) => ({ n: (p?.n ?? 0) + 1, key }));
 
   // each new screen takes the focus to its heading (not the first one: the page around it decides that)
   const heading = React.useRef<HTMLHeadingElement>(null);
-  const place = screen.at === "ask" ? `ask ${screen.draft.draftId} ${screen.i}` : screen.at;
+  const place = screen.at;
   const lastPlace = React.useRef(place);
   React.useEffect(() => {
     if (lastPlace.current === place) return;
@@ -51,37 +51,40 @@ export function OneGoStart({ base, lang, words, actions, onDone, hasCatalogue = 
     heading.current?.focus();
   }, [place]);
 
-  async function finish(known: Knows | null) {
-    setScreen({ at: "done" });
-    if (known) return;
+  const choice = React.useRef<HTMLParagraphElement>(null);
+  React.useEffect(() => {
+    if (choosing) choice.current?.focus();
+  }, [choosing]);
+
+  const read = () => actions.knows().catch(() => null);
+
+  async function finish(left: string[], same = false) {
+    setScreen({ at: "done", left, same });
+    setKnows(known.current);
+    if (known.current) return;
     setChecking(true);
-    try {
-      setKnows(await actions.knows());
-    } catch (error) {
-      unstable_rethrow(error);
-      setKnows(null);
-    } finally {
-      setChecking(false);
-    }
+    setKnows(await read());
+    setChecking(false);
   }
 
   /** Sends the text or the file for a draft. `picked`: the file just chosen. */
   async function draft(kind: "text" | "file", picked: File | null = file) {
     if (lock.current) return;
+    setChoosing(false);
     if (kind === "text" && text.trim() === "") return say("og.err.tell");
     if (kind === "file" && !picked) return;
     lock.current = true;
     setProblem(null);
     setReading(true);
     try {
-      const out = kind === "file" && picked ? await sendFile(base, picked, lang) : await actions.draft({ text: text.trim(), language: lang });
+      // what the assistant knows already is not asked again; when it cannot be told, everything is shown
+      const [now, out] = await Promise.all([read(), kind === "file" && picked ? sendFile(base, picked, lang) : actions.draft({ text: text.trim(), language: lang })]);
+      known.current = now;
       if (!out.ok) return say(`og.err.${out.code}`);
-      const questions = questionsOf(out.draft, saved);
-      setLast(null);
-      if (questions.length === 0) await finish(knows);
-      else setScreen({ at: "ask", draft: out.draft, questions, i: 0 });
-    } catch (error) {
-      unstable_rethrow(error);
+      const rows = rowsOf(out.draft, now, saved, kept);
+      if (rows.length === 0) await finish([], true);
+      else setScreen({ at: "review", draftId: out.draft.draftId, rows, fromFile: kind === "file" });
+    } catch {
       say("og.err.failed");
     } finally {
       lock.current = false;
@@ -89,32 +92,13 @@ export function OneGoStart({ base, lang, words, actions, onDone, hasCatalogue = 
     }
   }
 
-  function next(from: Extract<Screen, { at: "ask" }>, known: Knows | null) {
-    if (from.i + 1 < from.questions.length) setScreen({ ...from, i: from.i + 1 });
-    else void finish(known);
-  }
-
-  async function confirm(from: Extract<Screen, { at: "ask" }>, field: SetupField, value: SetupValue, typed: Form | null): Promise<Refusal | null> {
-    const asked = from.questions[from.i].field;
+  async function send(draftId: string, part: Told): Promise<Refusal | null> {
     try {
-      const out = await actions.confirm({ draftId: from.draft.draftId, field, value });
-      if (!out.ok) {
-        if (out.code === "draft_expired") {
-          if (typed) setKept((k) => ({ ...k, [asked]: typed }));
-          setLast(null);
-          setScreen({ at: "tell" });
-          say("og.err.draft_expired");
-        }
-        return out.code;
-      }
-      setSaved((s) => new Set([...s, field]));
-      setKept((k) => ({ ...k, [asked]: undefined }));
-      setLast(field);
-      setKnows(out.knows);
-      next(from, out.knows);
+      const out = await actions.confirm({ draftId, field: part.field, value: part.value });
+      if (!out.ok) return out.code;
+      known.current = out.knows;
       return null;
-    } catch (error) {
-      unstable_rethrow(error);
+    } catch {
       return "failed";
     }
   }
@@ -122,8 +106,8 @@ export function OneGoStart({ base, lang, words, actions, onDone, hasCatalogue = 
   return (
     <section data-setup="onego" className="flex w-full min-w-0 max-w-2xl flex-col gap-4">
       {/* always here, so a screen reader hears it change */}
-      <p role="status" className={last && screen.at !== "tell" ? `${okLine} m-0` : "sr-only"}>
-        {reading ? t("og.tell.busy") : last && screen.at !== "tell" ? t("og.saved", { what: t(`og.f.${last}`) }) : ""}
+      <p role="status" className="sr-only">
+        {reading ? t("og.tell.busy") : ""}
       </p>
 
       {screen.at === "tell" ? (
@@ -147,6 +131,7 @@ export function OneGoStart({ base, lang, words, actions, onDone, hasCatalogue = 
               {t(problem.key)}
             </p>
           ) : null}
+          {problem?.key === "og.err.signed_out" ? <SignInAgain base={base} t={t} /> : null}
           <div>
             <label htmlFor="og-tell" className={fieldLabel}>
               {t("og.tell.label")}
@@ -180,14 +165,37 @@ export function OneGoStart({ base, lang, words, actions, onDone, hasCatalogue = 
                   e.target.value = ""; // the same file can be chosen again
                   if (!picked) return;
                   setFile(picked);
-                  void draft("file", picked);
+                  setProblem(null);
+                  // only one of the two is read: the person says which, the typed text is never left out in silence
+                  if (text.trim() !== "") setChoosing(true);
+                  else void draft("file", picked);
                 }}
               />
             </label>
             <p id="og-photo-help" className="m-0 text-sm text-muted">
               {t("og.tell.photo.help")}
             </p>
-            {file && !reading ? (
+            {choosing && file ? (
+              <div data-part="onego-choose" role="group" aria-labelledby="og-choose" className={`${surfaceFlat} flex min-w-0 flex-col gap-3`}>
+                <p id="og-choose" ref={choice} tabIndex={-1} className="m-0 text-base font-semibold text-ink outline-none">
+                  {t("og.choose")}
+                </p>
+                <span className="min-w-0 text-base text-muted [overflow-wrap:anywhere]">{file.name}</span>
+                <button type="button" onClick={() => void draft("file")} className={btnQuiet}>
+                  {t("og.choose.file")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFile(null);
+                    void draft("text");
+                  }}
+                  className={btnQuiet}
+                >
+                  {t("og.choose.text")}
+                </button>
+              </div>
+            ) : file && !reading ? (
               <div data-part="onego-file" className="flex min-w-0 flex-wrap items-center gap-3">
                 <span className="min-w-0 text-base text-ink [overflow-wrap:anywhere]">{file.name}</span>
                 <button type="button" onClick={() => void draft("file")} className={btnQuiet}>
@@ -197,20 +205,21 @@ export function OneGoStart({ base, lang, words, actions, onDone, hasCatalogue = 
             ) : null}
           </div>
         </form>
-      ) : screen.at === "ask" ? (
-        <AskStep
-          key={place}
-          question={screen.questions[screen.i]}
-          kept={kept[screen.questions[screen.i].field]}
-          n={screen.i + 1}
-          total={screen.questions.length}
+      ) : screen.at === "review" ? (
+        <ReviewStep
+          start={screen.rows}
+          fromFile={screen.fromFile}
+          base={base}
           t={t}
           heading={heading}
-          onConfirm={(field, value, typed) => confirm(screen, field, value, typed)}
-          onSkip={() => {
-            setLast(null);
-            next(screen, knows);
+          send={(part) => send(screen.draftId, part)}
+          onSaved={(one) => setSaved((all) => [...all.filter((s) => s.field !== one.field), one])}
+          onExpired={(changed) => {
+            setKept(changed);
+            setScreen({ at: "tell" });
+            say("og.err.draft_expired");
           }}
+          onDone={(left) => void finish(left)}
         />
       ) : (
         <div data-part="onego-done" className="flex min-w-0 flex-col gap-4">
@@ -218,7 +227,8 @@ export function OneGoStart({ base, lang, words, actions, onDone, hasCatalogue = 
             <h2 ref={heading} tabIndex={-1} className="m-0 font-display text-2xl font-semibold leading-tight text-ink outline-none">
               {t("og.done.title")}
             </h2>
-            <p className="m-0 mt-1 text-base text-muted">{saved.size > 0 ? t("og.done.saved", { n: saved.size }) : t("og.done.none")}</p>
+            <p className="m-0 mt-1 text-base text-muted">{saved.length > 0 ? t("og.done.saved", { n: saved.length }) : t(screen.same ? "og.done.same" : "og.done.none")}</p>
+            {screen.left.length > 0 ? <p className={`${errorLine} m-0 mt-2`}>{t("og.done.left", { what: screen.left.join(", ") })}</p> : null}
           </div>
           {knows ? <KnowsList knows={knows} words={words} lang={lang} base={base} hasCatalogue={hasCatalogue} /> : <p className="m-0 text-base text-muted">{t(checking ? "og.done.loading" : "og.done.unread")}</p>}
           <button type="button" onClick={onDone} className={btnMain}>

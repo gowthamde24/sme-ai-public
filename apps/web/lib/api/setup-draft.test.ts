@@ -61,7 +61,9 @@ it("saved only for `saved: true` of the same field", () => {
 it("a refusal is a closed word; an unknown code is told by its status or is the general one", () => {
   const of = (status: number, code: string) => refusalOf(new ApiRequestError(status, code, "English text"));
   expect([of(410, "draft_expired"), of(403, "forbidden_field"), of(422, "nothing_found"), of(422, "file_too_large"), of(403, "mfa_required")]).toEqual(["draft_expired", "forbidden_field", "nothing_found", "file_too_large", "mfa_required"]);
-  expect([of(422, "sheet_refused"), of(503, "model_busy"), of(422, "validation_error"), of(422, "text_not_clean"), of(403, "x"), of(429, "x"), of(409, "constructor"), refusalOf(new Error("x"))]).toEqual(["file_unreadable", "model_unavailable", "invalid", "invalid", "forbidden", "rate_limited", "failed", "failed"]);
+  expect([of(422, "sheet_refused"), of(503, "model_busy"), of(422, "validation_error"), of(422, "text_not_clean"), of(403, "x"), of(429, "x"), of(409, "constructor"), refusalOf(new Error("x"))]).toEqual(["file_unreadable", "model_unavailable", "invalid", "invalid", "failed", "rate_limited", "failed", "failed"]);
+  expect([of(403, "waiting_for_whatsapp"), of(403, "workspace_read_only"), of(403, "forbidden"), of(429, "run_limit_reached")]).toEqual(["waiting_for_whatsapp", "workspace_read_only", "forbidden", "run_limit_reached"]);
+  expect([refusalOf(new ApiRequestError(422, "talk_training_invalid", "x", "too_many_never_say")), refusalOf(new ApiRequestError(422, "talk_training_invalid", "x", "invalid"))]).toEqual(["too_many", "invalid"]);
 });
 
 describe("the two calls", () => {

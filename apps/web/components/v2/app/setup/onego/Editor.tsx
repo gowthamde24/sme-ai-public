@@ -17,29 +17,29 @@ const clocks = (from: number, until: number): string[] => {
 const OPENS = clocks(0, 23 * 60 + 30);
 const CLOSES = clocks(30, 24 * 60);
 
-type Props = { field: SetupField; form: Form; onChange: (next: Form) => void; t: Say; /** the id of the error line, while there is one */ errorId?: string };
+type Props = { /** starts the ids of its boxes: several rows can be open at once */ id: string; field: SetupField; form: Form; onChange: (next: Form) => void; t: Say; /** the id of the error line, while there is one */ errorId?: string };
 
 /** The edit box fit for the field: one line, one thing per line, the week, or the prices in rupees. */
-export function Editor({ field, form, onChange, t, errorId }: Props) {
+export function Editor({ id, field, form, onChange, t, errorId }: Props) {
   const wrong = { "aria-invalid": errorId ? true : undefined, "aria-describedby": errorId };
   switch (form.kind) {
     case "line":
       return (
         <div className={fieldBlock}>
-          <label htmlFor="og-edit" className={fieldLabel}>
+          <label htmlFor={id} className={fieldLabel}>
             {t(`og.f.${field}`)}
           </label>
-          <DictInput id="og-edit" autoComplete="off" maxLength={LINE_MAX[field]} value={form.text} onChange={(e) => onChange({ ...form, text: e.target.value })} className={fieldInput} {...wrong} />
+          <DictInput id={id} autoComplete="off" maxLength={LINE_MAX[field]} value={form.text} onChange={(e) => onChange({ ...form, text: e.target.value })} className={fieldInput} {...wrong} />
         </div>
       );
     case "lines":
       return (
         <div className={fieldBlock}>
-          <label htmlFor="og-edit" className={fieldLabel}>
+          <label htmlFor={id} className={fieldLabel}>
             {t(`og.f.${field}`)}
           </label>
-          <DictTextarea id="og-edit" rows={Math.min(10, Math.max(4, form.text.split("\n").length + 1))} value={form.text} onChange={(e) => onChange({ ...form, text: e.target.value })} className={fieldTextarea} aria-invalid={wrong["aria-invalid"]} aria-describedby={errorId ? `og-help ${errorId}` : "og-help"} />
-          <p id="og-help" className={fieldHelp}>
+          <DictTextarea id={id} rows={Math.min(10, Math.max(4, form.text.split("\n").length + 1))} value={form.text} onChange={(e) => onChange({ ...form, text: e.target.value })} className={fieldTextarea} aria-invalid={wrong["aria-invalid"]} aria-describedby={errorId ? `${id}-help ${errorId}` : `${id}-help`} />
+          <p id={`${id}-help`} className={fieldHelp}>
             {t("og.help.lines")}
           </p>
         </div>
@@ -119,7 +119,7 @@ function Amounts({ form, onChange, t, errorId }: { form: Extract<Form, { kind: "
   const amount = (r: AmountRow, key: "from" | "upTo", word: string) => (
     <label className="flex min-w-0 flex-col gap-1 text-sm font-semibold">
       {word}
-      <input inputMode="decimal" autoComplete="off" maxLength={16} value={r[key]} onChange={(e) => set(r.id, { [key]: e.target.value })} aria-describedby={errorId} className={`${fieldInput} font-normal tabular-nums`} />
+      <input inputMode="decimal" autoComplete="off" maxLength={24} value={r[key]} onChange={(e) => set(r.id, { [key]: e.target.value })} aria-describedby={errorId} className={`${fieldInput} font-normal tabular-nums`} />
     </label>
   );
   return (

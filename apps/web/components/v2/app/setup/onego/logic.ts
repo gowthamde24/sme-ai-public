@@ -1,6 +1,6 @@
 import type { Lang } from "@/i18n/lang";
-import type { Knows, Week, Weekday } from "@/lib/api/assistant-knows";
-import type { SetupAnswer, SetupDraft, SetupField, SetupValue, Refusal } from "@/lib/api/setup-draft";
+import type { Knows, KnowsKey, Week, Weekday } from "@/lib/api/assistant-knows";
+import type { PriceRange, SetupAnswer, SetupDraft, SetupField, SetupValue, Refusal } from "@/lib/api/setup-draft";
 import { FILE_ACCEPT, FILE_MAX_BYTES } from "@/lib/context/types";
 import { rupeesToPaise } from "@/lib/money";
 
@@ -38,20 +38,70 @@ const PAISE_MAX = 10_000_000_000;
 
 /** `answer` null = the owner has not told it yet. */
 export type Question = { field: SetupField; answer: SetupAnswer | null };
+export type Told = { [F in SetupField]: { field: F; value: Extract<SetupAnswer, { field: F }>["value"] } }[SetupField];
+/** A sentence of the dictionary with what goes into it; `day` is a weekday whose name the screen puts in. */
+export type Note = { key: string; n?: number; day?: Weekday };
+/**
+ * One row of the review page. `told`: what will be sent, null = nothing (it is then in "Not told yet"). `typed`: the edit box as the person last used it, null = never. `open`: the edit box while it is open, with how it looked when it opened.
+ * `sent`: the parts the API has saved already (one row of mixed prices is two confirms).
+ */
+export type Row = { question: Question; told: Told | null; typed: Form | null; open: { form: Form; start: string } | null; over: "adds" | "changes" | null; state: "idle" | "saving" | "saved" | "failed"; note: Note | null; sent: readonly SetupField[]; /** the person took the drafted answer out */ out: boolean };
+/** What a confirm saved, and what the draft had said then: a second draft that says either of the two again brings nothing new. */
+export type Saved = { field: SetupField; value: SetupValue; drafted: SetupValue | null };
+
+const KNOWN_AS: Record<SetupField, KnowsKey> = { name: "name_town", town: "name_town", address_line: "address_map", hours: "hours", items: "sells", price_ranges: "prices", prices: "prices", never_promise: "never_promise", call_back_person: "call_back" };
+const plain = (s: string): string => s.trim().replace(/\s+/g, " ").toLowerCase();
+const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+
+/** What the assistant already has for this field. `value` only where the API tells it (the name, the town, the hours, the person); the address, the lists and the prices are only known to be there. */
+function knownOf(field: SetupField, knows: Knows | null): { known: boolean; value: string | Week | null } {
+  const item = knows?.available ? knows.items.find((i) => i.key === KNOWN_AS[field]) : undefined;
+  if (!item?.known) return { known: false, value: null };
+  const { fact } = item;
+  if (fact?.kind === "name") return field === "town" ? { known: fact.town !== null, value: fact.town } : { known: true, value: fact.name };
+  return { known: true, value: fact?.kind === "hours" ? fact.week : fact?.kind === "person" ? fact.name : null };
+}
+const sameHours = (a: Week, b: Week): boolean => DAYS.every((d) => a[d]?.open === b[d]?.open && a[d]?.close === b[d]?.close);
+function saysTheSame({ value }: SetupAnswer, known: string | Week | null): boolean {
+  if (typeof value === "string") return typeof known === "string" && plain(value) === plain(known);
+  return known !== null && typeof known === "object" && !Array.isArray(value) && sameHours(value, known);
+}
 
 /**
- * One question per field in the fixed order. A field without a usable answer is asked as "not told yet" whether or not the API listed it, so an answer that was dropped as odd is not lost in silence. Prices are one question when neither kind
- * was told, one when one was, and two when both were. What the owner already confirmed is not asked again (a second draft after the first expired).
+ * The rows of the review page in the fixed order. A field without a usable answer is "not told yet" whether or not the API listed it, so an answer that was dropped as odd is not lost in silence; what the assistant already knows is left out,
+ * unless the owner said something else now (`over`: saving adds to it, or changes it). Prices are one row when neither or one kind was told, two when both were. `kept`: rows the person changed before an earlier draft ran out; they take the
+ * place of the new ones.
  */
-export function questionsOf(draft: SetupDraft, saved: ReadonlySet<SetupField>): Question[] {
-  const told = (f: SetupField) => draft.answers.find((a) => a.field === f) ?? null;
-  return ORDER.filter((f) => !saved.has(f)).flatMap((field) => {
-    const answer = told(field);
-    if (!answer && field === "prices") return [];
-    if (!answer && field === "price_ranges" && (told("prices") || saved.has("prices"))) return [];
-    return [{ field, answer }];
+export function rowsOf(draft: SetupDraft, knows: Knows | null, saved: readonly Saved[] = [], kept: readonly Row[] = []): Row[] {
+  const answerOf = (f: SetupField) => draft.answers.find((a) => a.field === f) ?? null;
+  const done = (f: SetupField) => saved.some((s) => s.field === f);
+  const mine = (f: SetupField) => kept.find((r) => r.question.field === f || r.told?.field === f);
+  const rows = ORDER.flatMap((field): Row[] => {
+    if (mine(field)) return [];
+    const answer = answerOf(field);
+    const { known, value } = knownOf(field, knows);
+    if (!answer) {
+      const priced = field === "price_ranges" && (answerOf("prices") !== null || done("prices") || mine("prices") !== undefined);
+      if (field === "prices" || priced || known || done(field)) return [];
+    } else if (saysTheSame(answer, value) || saved.some((s) => s.field === field && (same(s.value, answer.value) || same(s.drafted, answer.value)))) return [];
+    const over = !answer || !(known || done(field)) ? null : field === "items" || field === "never_promise" ? "adds" : "changes";
+    return [{ question: { field, answer }, told: answer ? ({ field, value: answer.value } as Told) : null, typed: null, open: null, over, state: "idle", note: null, sent: [], out: false }];
   });
+  return [...rows, ...kept.map((r): Row => ({ ...r, open: null, state: "idle", note: null, sent: [] }))].sort((a, b) => ORDER.indexOf(a.question.field) - ORDER.indexOf(b.question.field));
 }
+
+const oneAmount = (r: PriceRange): boolean => r.from_paise === r.up_to_paise;
+/** What is confirmed for a row: one field, but a price list where some things have ONE amount goes as `prices` for those and `price_ranges` for the rest, so nobody is ever told "from 500 up to 500" (the API puts both into the same list). */
+export function sendsOf(told: Told): Told[] {
+  if (told.field !== "price_ranges" || !told.value.some(oneAmount)) return [told];
+  const ranges = told.value.filter((r) => !oneAmount(r));
+  const singles: Told = { field: "prices", value: told.value.filter(oneAmount).map((r) => ({ name: r.name, paise: r.from_paise })) };
+  return ranges.length > 0 ? [singles, { field: "price_ranges", value: ranges }] : [singles];
+}
+/** The name of the row's field: "Prices, from and up to" only when there is such a price. */
+export const labelOf = ({ question, told }: Row): string => `og.f.${question.field === "price_ranges" && !(told?.field === "price_ranges" && told.value.some((r) => !oneAmount(r))) ? "prices" : question.field}`;
+/** Typing that has not been taken over yet. An edit box that was only opened is not in the way. */
+export const unfinished = ({ open }: Row): boolean => open !== null && JSON.stringify(open.form) !== open.start;
 
 export type DayForm = { closed: boolean; open: string; close: string };
 export type AmountRow = { id: number; name: string; from: string; upTo: string };
@@ -79,51 +129,80 @@ export function formOf({ field, answer }: Question): Form {
   }
 }
 
-/** What is wrong with the typed answer: the sentence is `og.err.<why>`. */
-export type FormProblem = { ok: false; why: "empty" | "row" | "amount" | "order" | "days" } | { ok: false; why: "many" | "long"; n: number } | { ok: false; why: "hours"; day: Weekday };
-export type FormValue = { ok: true; field: SetupField; value: SetupValue };
+const bad = (why: string, more: Omit<Note, "key"> = {}): { ok: false; note: Note } => ({ ok: false, note: { key: `og.err.${why}`, ...more } });
+const LETTER = /\p{L}/u;
+/** What the API would refuse, said before it is sent; null = nothing. A town or an address needs a letter in it; the person's name is read aloud, so only letters, spaces and . ' - (the API's own rule). */
+export function wrongWith({ field, value }: Told): Note | null {
+  const short = { key: `og.err.short.${field}` };
+  switch (field) {
+    case "town":
+      return value.length < 2 || !LETTER.test(value) ? short : null;
+    case "address_line":
+      return value.length < 3 || !LETTER.test(value) ? short : null;
+    case "call_back_person":
+      return LETTER.test(value) && /^[\p{L}\p{M} .'\u200c\u200d-]+$/u.test(value) ? null : { key: "og.err.letters" };
+    case "never_promise":
+      return value.some((v) => v.length < 2 || !LETTER.test(v)) ? short : null;
+    default:
+      return null;
+  }
+}
+
+const ZEROS = [0x0c66, 0x0966, 0x0ce6]; // the digit 0 of Telugu, Devanagari and Kannada; 1 to 9 follow it
+/** A price as shop owners write it: "500/-", "Rs 500", "₹500", "₹ 1,250.50", and Telugu, Hindi or Kannada digits. null = not one amount ("500 600" is never read as 500600). */
+export function priceOf(typed: string): number | null {
+  const digits = typed.replace(/[\u0c66-\u0c6f\u0966-\u096f\u0ce6-\u0cef]/g, (c) => { const at = c.charCodeAt(0); return String(at - (ZEROS.find((z) => at >= z && at <= z + 9) ?? at)); });
+  const amount = digits.trim().replace(/^(?:₹|rs\.?|inr|రూ\.?|रु\.?|रू\.?|ರೂ\.?)\s*/i, "").replace(/\s*(?:\/\s*[-=]?|₹|rs\.?|rupees?|రూపాయలు|రూ\.?|रुपये|रु\.?|ರೂಪಾಯಿ|ರೂ\.?)$/i, "");
+  return /\s/.test(amount) ? null : rupeesToPaise(amount, PAISE_MAX);
+}
 
 /** The typed answer as the value to confirm. A price nobody had told yet is `prices` when every row has only one amount, else `price_ranges` (a row with one amount then has the same amount twice). */
-export function readForm({ field, answer }: Question, form: Form): FormValue | FormProblem {
+export function readForm({ field, answer }: Question, form: Form): { ok: true; told: Told } | { ok: false; note: Note } {
+  const good = (to: SetupField, value: SetupValue) => {
+    const told = { field: to, value } as Told;
+    const note = wrongWith(told);
+    return note ? ({ ok: false, note } as const) : ({ ok: true, told } as const);
+  };
   switch (form.kind) {
     case "line": {
       const value = form.text.trim();
-      return value === "" ? { ok: false, why: "empty" } : { ok: true, field, value };
+      const longest = LINE_MAX[field] ?? 0;
+      return value === "" ? bad("empty") : value.length > longest ? bad("long", { n: longest }) : good(field, value);
     }
     case "lines": {
       const lines = form.text.split("\n").map((l) => l.trim()).filter(Boolean);
-      if (lines.length === 0) return { ok: false, why: "empty" };
+      if (lines.length === 0) return bad("empty");
       const [most, longest] = field === "items" ? [LIST_MAX, ITEM_MAX] : [NEVER_MAX, PHRASE_MAX];
-      if (lines.length > most) return { ok: false, why: "many", n: most };
-      if (lines.some((l) => l.length > longest)) return { ok: false, why: "long", n: longest };
-      return { ok: true, field, value: field === "items" ? lines.map((name) => ({ name })) : lines };
+      if (lines.length > most) return field === "items" ? bad("many", { n: most }) : bad("too_many");
+      if (lines.some((l) => l.length > longest)) return bad("long", { n: longest });
+      return good(field, field === "items" ? lines.map((name) => ({ name })) : lines);
     }
     case "hours": {
-      if (DAYS.every((d) => form.days[d].closed)) return { ok: false, why: "days" };
+      if (DAYS.every((d) => form.days[d].closed)) return bad("days");
       const week: Partial<Week> = {};
       for (const day of DAYS) {
         const { closed, open, close } = form.days[day];
-        if (!closed && (open === "" || close === "" || open >= close)) return { ok: false, why: "hours", day };
+        if (!closed && (open === "" || close === "" || open >= close)) return bad("hours", { day });
         week[day] = closed ? null : { open, close };
       }
-      return { ok: true, field, value: week as Week };
+      return good(field, week as Week);
     }
     case "amounts": {
       const rows = form.rows.filter((r) => `${r.name}${r.from}${r.upTo}`.trim() !== "");
-      if (rows.length === 0) return { ok: false, why: "empty" };
-      if (rows.length > LIST_MAX) return { ok: false, why: "many", n: LIST_MAX };
+      if (rows.length === 0) return bad("empty");
+      if (rows.length > LIST_MAX) return bad("many", { n: LIST_MAX });
       const read: { name: string; from: number; upTo: number }[] = [];
       for (const r of rows) {
         const name = r.name.trim();
-        if (name === "") return { ok: false, why: "row" };
-        const from = rupeesToPaise(r.from, PAISE_MAX);
-        const upTo = form.range && r.upTo.trim() !== "" ? rupeesToPaise(r.upTo, PAISE_MAX) : from;
-        if (!from || !upTo) return { ok: false, why: "amount" };
-        if (from > upTo) return { ok: false, why: "order" };
+        if (name === "") return bad("row");
+        const from = priceOf(r.from);
+        const upTo = form.range && r.upTo.trim() !== "" ? priceOf(r.upTo) : from;
+        if (!from || !upTo) return bad("amount");
+        if (from > upTo) return bad("order");
         read.push({ name, from, upTo });
       }
-      if (field === "prices" || (!answer && read.every((r) => r.from === r.upTo))) return { ok: true, field: "prices", value: read.map((r) => ({ name: r.name, paise: r.from })) };
-      return { ok: true, field, value: read.map((r) => ({ name: r.name, from_paise: r.from, up_to_paise: r.upTo })) };
+      if (field === "prices" || (!answer && read.every((r) => r.from === r.upTo))) return good("prices", read.map((r) => ({ name: r.name, paise: r.from })));
+      return good(field, read.map((r) => ({ name: r.name, from_paise: r.from, up_to_paise: r.upTo })));
     }
   }
 }
