@@ -57,6 +57,8 @@ def _hold(runtime: Runtime, ctx: TenantContext, reserve: dict[str, Any] | None) 
 
     if reserve is None:
         return {}
+    if reserve.get("state") in ("held", "applied"):   # Start already took the first month (or it became the number fee): nothing more will be held, so nothing is short
+        return {"hold_paise": 0, "can_afford": True}
     exempt = _billing_exempt(runtime, ctx.principal.token, ctx.tenant.id)
     hold = 0 if exempt else int(reserve.get("price_paise") or 0)
     if exempt or hold == 0:

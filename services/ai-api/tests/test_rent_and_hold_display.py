@@ -47,7 +47,10 @@ class Pricing:
 
 class Listing:
     def numbers(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
-        return [{**NUMBER, "id": None, "display": "+91 98000 00001", "type": "mobile", "state": "calls_on", "ready_hint": None, "label": None, "takes_real_calls": False}]
+        return [{**NUMBER, "id": None, "display": "+91 98000 00001", "type": "mobile", "state": "calls_on", "ready_hint": None, "label": None, "takes_real_calls": False, "takes_real_calls_reason": "not_live"}]
+
+    def rent_rows(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
+        return [{"monthly_price_paise": NUMBER["monthly_price_paise"], "paid_until": NUMBER["paid_until"], "renews": True}]
 
     def stock_alerts(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
         return {"mobile": False}
@@ -69,6 +72,28 @@ def test_the_numbers_page_and_the_balance_carry_the_next_rent() -> None:
     down, _ = make_client(pricing=Pricing(0, fails=True), number_listing=Listing())
     page = down.get(f"/v1/tenants/{TENANT_A.id}/numbers", headers=auth("a_owner"))
     assert page.status_code == 200 and page.json()["next_rent_paise"] is None and len(page.json()["numbers"]) == 1
+
+
+def test_the_balance_reads_the_rent_without_the_verification_or_voicelink() -> None:
+    """Every page frame reads the balance: the next rent comes from ONE database read of the numbers, never the KYC check (which may ask VoiceLink, 15 s)."""
+    from app.numbers.service import NumberListing
+
+    class Repo:
+        def __init__(self) -> None:
+            self.reads = 0
+
+        def listing(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
+            self.reads += 1
+            return [{"id": str(uuid.uuid4()), "number": NUMBER["number"], "kind": "mobile", "state": "calls_on", "monthly_price_paise": 49900, "paid_until": NUMBER["paid_until"], "renews": True}]
+
+    class NoKyc:
+        def __getattr__(self, name: str) -> Any:
+            raise AssertionError(f"the balance asked the verification: {name}")
+
+    repo = Repo()
+    client, _ = make_client(pricing=Pricing(8850), number_listing=NumberListing(repo, NoKyc(), live=True), dpdp=dpdp(False))  # type: ignore[arg-type]
+    body = client.get(f"/v1/tenants/{TENANT_A.id}/billing/balance", headers=auth("a_viewer")).json()
+    assert (body["next_rent_paise"], body["rent_shortfall_paise"]) == (49900, 41050) and repo.reads == 1
 
 
 def test_the_verification_status_says_what_start_holds_and_whether_the_balance_covers_it() -> None:
@@ -95,5 +120,13 @@ def test_the_verification_status_says_what_start_holds_and_whether_the_balance_c
     unknown, _ = kyc(Pricing(0, fails=True), False)
     out = unknown.get(KYC, headers=auth("a_owner")).json()
     assert out["hold_paise"] == 49900 and out["can_afford"] is True, "an unreadable balance never blocks: Start answers 402 with the amount if short"
+    held, repo = kyc(Pricing(0), False)
+    repo.reserve = {"state": "held", "amount": 49900}
+    out = held.get(KYC, headers=auth("a_owner")).json()
+    assert out["hold_paise"] == 0 and out["can_afford"] is True and out["reserve"]["state"] == "held", "Start already took the first month: nothing more is held"
+    repo.reserve = {"state": "applied", "amount": 49900}
+    assert held.get(KYC, headers=auth("a_owner")).json()["hold_paise"] == 0
+    repo.reserve = {"state": "refunded", "amount": 0}
+    assert held.get(KYC, headers=auth("a_owner")).json()["hold_paise"] == 49900, "refunded: a new Start holds again"
     client, *_ = kyc_world()
     assert client.get(KYC, headers=auth("a_owner")).json()["hold_paise"] == 49900

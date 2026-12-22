@@ -86,12 +86,13 @@ def balance(ctx: AnyMember, runtime: RuntimeDep) -> BalanceOut:
 
 
 def _numbers(runtime: Runtime, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]] | None:
-    """The workspace's numbers as GET /numbers reads them, for the next rent (display only). None when there is no reader or it fails: the balance is then the balance as before."""
-    reader = getattr(runtime, "number_listing", None)
-    if reader is None:
+    """The numbers' rent facts for the next rent (display only): a plain database read (`NumberListing.rent_rows`), with no verification check and no VoiceLink call, because every page frame reads
+    the balance. None when there is no reader or it fails: the balance is then the balance as before."""
+    rent_rows = getattr(getattr(runtime, "number_listing", None), "rent_rows", None)
+    if rent_rows is None:
         return None
     try:
-        return list(reader.numbers(token, tenant_id))
+        return list(rent_rows(token, tenant_id))
     except Exception:  # noqa: BLE001 - the balance never fails for the rent line
         return None
 
