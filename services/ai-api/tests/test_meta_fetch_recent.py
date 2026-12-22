@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
@@ -212,7 +213,7 @@ def test_the_outcome_is_for_owner_or_admin_of_this_business_only_and_a_database_
         assert s.client.get(f"{A}/fetch-recent", headers=owner(who)).status_code == 403
     assert s.client.get(f"{B}/fetch-recent", headers=owner("a_owner")).status_code in (403, 404)
     assert s.client.get(f"{A}/fetch-recent", headers=owner()).json() == {"outcome": {"queued": 0, "pending": 0, "stored": 0, "skipped": {"no_contact": 0, "invalid": 0, "other": 0}, "summary": "nothing", "reason": None, "plain": "No new lead since the connection."}}
-    s.repo.broken.add("fetch_outcome")
+    s.repo.broken.update({"fetch_outcome", "fetch_outcome_since"})
     assert s.client.get(f"{A}/fetch-recent", headers=owner()).json() == {"outcome": None}
     lead(s, PAGE_A, "1001", "2026-12-01T08:00:00+0000")
     r = press(s)
@@ -241,3 +242,28 @@ def test_the_real_sql_json_passes_the_strict_model_and_gets_its_summary_word() -
     got = {name: FetchOutcome.model_validate(outcome_view(raw)) for name, raw in real.items()}
     assert (got["empty"].summary, got["all_waiting"].summary, got["mixed"].summary) == ("nothing", "waiting", "some_stored")
     assert got["mixed"].stored == 1 and got["mixed"].skipped.no_contact == 1 and got["mixed"].skipped.invalid == 1 and got["mixed"].skipped.other == 1
+
+
+def test_a_press_counts_only_the_leads_it_brought_and_the_answer_afterwards_only_the_latest_press() -> None:
+    """21 Dec 2026, staging: "Added 2 leads" after ONE new lead; the lead of an earlier press (by then an erased person's marker) was counted too."""
+    s = setup()
+    lead(s, PAGE_A, "1001", "2026-12-01T08:00:00+0000")
+    first = press(s)
+    assert counts(first)["added"] == 1 and first.json()["outcome"]["queued"] == 1
+    for item in s.repo.inbox:
+        item["status"], item["queued_at"] = "done", item["queued_at"] - timedelta(minutes=10)   # stored, ten minutes ago
+    lead(s, PAGE_A, "1002", "2026-12-01T09:00:00+0000")
+    second = press(s)
+    assert counts(second)["added"] == 1 and second.json()["outcome"]["queued"] == 1, "only the new lead"
+    assert s.client.get(f"{A}/fetch-recent", headers=owner()).json()["outcome"]["queued"] == 1, "polling answers for the latest press"
+    for item in s.repo.inbox:
+        item["queued_at"] -= timedelta(minutes=1)   # a real third press comes at least a minute later (3 presses in 10 minutes)
+    nothing_new = press(s)
+    assert counts(nothing_new)["added"] == 0 and nothing_new.json()["outcome"]["summary"] == "nothing", "a press that found nothing new never repeats an older one"
+
+
+def test_a_database_without_the_new_counter_still_answers_for_the_latest_press() -> None:
+    s = setup()
+    s.repo.broken.add("fetch_outcome_since")
+    lead(s, PAGE_A, "1001", "2026-12-01T08:00:00+0000")
+    assert press(s).json()["outcome"]["queued"] == 1

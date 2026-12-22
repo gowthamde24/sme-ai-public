@@ -168978,5 +168978,247 @@
    "hi": "reviewed",
    "kn": "reviewed"
   }
+ },
+ "cx.fb.off": {
+  "en": "Disconnect",
+  "te": "డిస్‌కనెక్ట్ చేయండి",
+  "hi": "डिसकनेक्ट करें",
+  "kn": "ಡಿಸ್‌ಕನೆಕ್ಟ್ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cx.fb.off.p": {
+  "en": "We delete the access key and stop receiving leads. Leads you already got stay.",
+  "te": "మేము ఆ యాక్సెస్ కీని తొలగించి, లీడ్స్ తీసుకోవడం ఆపేస్తాం. ఇప్పటికే వచ్చిన లీడ్స్ అలాగే ఉంటాయి.",
+  "hi": "हम एक्सेस की मिटा देते हैं और लीड लेना बंद कर देते हैं। जो लीड आपको मिल चुके हैं, वे बने रहते हैं।",
+  "kn": "ನಾವು ಆ ಆಕ್ಸೆಸ್ ಕೀ ಅಳಿಸಿ, ಲೀಡ್ಸ್ ಪಡೆಯುವುದನ್ನು ನಿಲ್ಲಿಸುತ್ತೇವೆ. ಈಗಾಗಲೇ ಬಂದ ಲೀಡ್ಸ್ ಹಾಗೆಯೇ ಇರುತ್ತವೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cx.fb.off.ask": {
+  "en": "Disconnect your Facebook Page? New leads from its forms will no longer come in.",
+  "te": "మీ Facebook పేజీని డిస్‌కనెక్ట్ చేయాలా? దాని ఫామ్స్ నుంచి కొత్త లీడ్స్ ఇక రావు.",
+  "hi": "अपना Facebook पेज डिसकनेक्ट करें? उसके फ़ॉर्म से नए लीड अब नहीं आएँगे।",
+  "kn": "ನಿಮ್ಮ ಫೇಸ್‌ಬುಕ್ ಪೇಜ್ ಡಿಸ್‌ಕನೆಕ್ಟ್ ಮಾಡಬೇಕೇ? ಅದರ ಫಾರ್ಮ್‌ಗಳಿಂದ ಹೊಸ ಲೀಡ್ಸ್ ಇನ್ನು ಬರುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cx.fb.off.yes": {
+  "en": "Yes, disconnect",
+  "te": "అవును, డిస్‌కనెక్ట్ చేయండి",
+  "hi": "हाँ, डिसकनेक्ट करें",
+  "kn": "ಹೌದು, ಡಿಸ್‌ಕನೆಕ್ಟ್ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cx.fb.off.no": {
+  "en": "Keep it connected",
+  "te": "కనెక్ట్ అయ్యే ఉంచండి",
+  "hi": "जुड़ा रहने दें",
+  "kn": "ಕನೆಕ್ಟ್ ಆಗಿಯೇ ಇರಲಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cx.fb.off.done": {
+  "en": "Disconnected. The access key is deleted; the leads you already got stay.",
+  "te": "డిస్‌కనెక్ట్ అయింది. యాక్సెస్ కీ తొలగించాం; ఇప్పటికే వచ్చిన లీడ్స్ అలాగే ఉన్నాయి.",
+  "hi": "डिसकनेक्ट हो गया। एक्सेस की मिटा दी गई है; जो लीड मिल चुके हैं, वे बने हुए हैं।",
+  "kn": "ಡಿಸ್‌ಕನೆಕ್ಟ್ ಆಯಿತು. ಆಕ್ಸೆಸ್ ಕೀ ಅಳಿಸಲಾಗಿದೆ; ಈಗಾಗಲೇ ಬಂದ ಲೀಡ್ಸ್ ಹಾಗೆಯೇ ಇವೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lead.origin.source": {
+  "en": "From {source}",
+  "te": "{source} నుంచి వచ్చింది",
+  "hi": "{source} से आया",
+  "kn": "{source} ನಿಂದ ಬಂದದ್ದು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lead.consent.t": {
+  "en": "Permission to contact",
+  "te": "కాంటాక్ట్ చేయడానికి అనుమతి",
+  "hi": "संपर्क की अनुमति",
+  "kn": "ಸಂಪರ್ಕಿಸಲು ಅನುಮತಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lead.consent.phone.granted": {
+  "en": "Calls: yes",
+  "te": "కాల్స్: అవును",
+  "hi": "कॉल: हाँ",
+  "kn": "ಕಾಲ್: ಹೌದು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lead.consent.phone.withdrawn": {
+  "en": "Calls: said no",
+  "te": "కాల్స్: వద్దన్నారు",
+  "hi": "कॉल: मना किया",
+  "kn": "ಕಾಲ್: ಬೇಡ ಅಂದರು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lead.consent.phone.unknown": {
+  "en": "Calls: not known",
+  "te": "కాల్స్: తెలియదు",
+  "hi": "कॉल: पता नहीं",
+  "kn": "ಕಾಲ್: ಗೊತ್ತಿಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lead.consent.whatsapp.granted": {
+  "en": "WhatsApp: yes",
+  "te": "WhatsApp: అవును",
+  "hi": "WhatsApp: हाँ",
+  "kn": "WhatsApp: ಹೌದು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lead.consent.whatsapp.withdrawn": {
+  "en": "WhatsApp: said no",
+  "te": "WhatsApp: వద్దన్నారు",
+  "hi": "WhatsApp: मना किया",
+  "kn": "WhatsApp: ಬೇಡ ಅಂದರು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lead.consent.whatsapp.unknown": {
+  "en": "WhatsApp: not known",
+  "te": "WhatsApp: తెలియదు",
+  "hi": "WhatsApp: पता नहीं",
+  "kn": "WhatsApp: ಗೊತ್ತಿಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lead.consent.via.facebook_form": {
+  "en": "Facebook form",
+  "te": "Facebook ఫామ్",
+  "hi": "Facebook फ़ॉर्म",
+  "kn": "Facebook ಫಾರ್ಮ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lead.consent.via.website_form": {
+  "en": "Website form",
+  "te": "వెబ్‌సైట్ ఫామ్",
+  "hi": "वेबसाइट फ़ॉर्म",
+  "kn": "ವೆಬ್‌ಸೈಟ್ ಫಾರ್ಮ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lead.consent.via.call": {
+  "en": "On a call",
+  "te": "కాల్‌లో",
+  "hi": "कॉल पर",
+  "kn": "ಕಾಲ್‌ನಲ್ಲಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lead.consent.via.written": {
+  "en": "In writing",
+  "te": "రాతపూర్వకంగా",
+  "hi": "लिखकर",
+  "kn": "ಬರಹದಲ್ಲಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lead.consent.via.import": {
+  "en": "Imported list",
+  "te": "ఇంపోర్ట్ చేసిన లిస్ట్",
+  "hi": "इंपोर्ट की गई लिस्ट",
+  "kn": "ಇಂಪೋರ್ಟ್ ಮಾಡಿದ ಪಟ್ಟಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lead.consent.via.email": {
+  "en": "E-mail",
+  "te": "ఈమెయిల్",
+  "hi": "ईमेल",
+  "kn": "ಇಮೇಲ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lead.consent.via.other": {
+  "en": "Another way",
+  "te": "ఇంకో విధంగా",
+  "hi": "किसी और तरीके से",
+  "kn": "ಬೇರೆ ರೀತಿಯಲ್ಲಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lead.consent.words": {
+  "en": "What they agreed to:",
+  "te": "వారు ఒప్పుకున్న మాటలు:",
+  "hi": "उन्होंने इन शब्दों पर हाँ कहा:",
+  "kn": "ಅವರು ಒಪ್ಪಿದ ಮಾತುಗಳು:",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
  }
 }

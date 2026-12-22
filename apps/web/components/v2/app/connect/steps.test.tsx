@@ -157,6 +157,37 @@ describe("FacebookSteps", () => {
     expect(result).toHaveTextContent("Test lead arrived");
     expect(result).toHaveTextContent("3");
   });
+  it("a connected Page can be disconnected by the Owner or an Admin, after a confirm step: the key goes, leads stay (the privacy notice says to press it here)", async () => {
+    const { calls, post } = sent((b) => (b.op === "meta_pages" ? { ok: true, data: [{ ...pages[0], selected: true }] } : { ok: true, data: null }));
+    render(<FacebookSteps endpoint="/e" connected consentTick={false} returned={null} canDisconnect post={post} />);
+    expect(await screen.findByText("We delete the access key and stop receiving leads. Leads you already got stay.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Disconnect" }));
+    expect(calls.some((c) => c.op === "meta_disconnect")).toBe(false); // nothing happens before the confirm
+    fireEvent.click(screen.getByRole("button", { name: "Keep it connected" }));
+    fireEvent.click(screen.getByRole("button", { name: "Disconnect" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes, disconnect" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Disconnected. The access key is deleted; the leads you already got stay.");
+    expect(calls.filter((c) => c.op === "meta_disconnect")).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Disconnect" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Continue with Facebook" })).toBeInTheDocument(); // back to step 1
+  });
+  it("no Disconnect for others, and none before a Page is connected", async () => {
+    const { post } = sent((b) => (b.op === "meta_pages" ? { ok: true, data: [{ ...pages[0], selected: true }] } : { ok: true, data: null }));
+    const { unmount } = render(<FacebookSteps endpoint="/e" connected consentTick={false} returned={null} post={post} />);
+    await screen.findByRole("button", { name: "Test it" });
+    expect(screen.queryByRole("button", { name: "Disconnect" })).toBeNull();
+    unmount();
+    render(<FacebookSteps endpoint="/e" connected={false} consentTick={false} returned={null} canDisconnect post={post} />);
+    expect(screen.queryByRole("button", { name: "Disconnect" })).toBeNull();
+  });
+  it("a refused disconnect says why and stays connected", async () => {
+    const { post } = sent((b) => (b.op === "meta_pages" ? { ok: true, data: [{ ...pages[0], selected: true }] } : b.op === "meta_disconnect" ? { ok: false, error: "down" } : { ok: true, data: null }));
+    render(<FacebookSteps endpoint="/e" connected consentTick={false} returned={null} canDisconnect post={post} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Disconnect" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes, disconnect" }));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Disconnect" })).toBeInTheDocument();
+  });
   it("a Page already chosen opens straight on Test it; a failed sign-in says why in the old card's words", async () => {
     const { post } = sent((b) => (b.op === "meta_pages" ? { ok: true, data: [{ ...pages[0], selected: true }] } : { ok: false, error: "down" }));
     render(<FacebookSteps endpoint="/e" connected consentTick={false} returned={null} post={post} />);

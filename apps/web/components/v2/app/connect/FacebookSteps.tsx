@@ -34,10 +34,12 @@ export function outcomeResult(t: T, outcome: MetaOutcome | null, fetched: MetaFe
  * Facebook and Instagram lead ads, three steps: sign in with Facebook (the old card's own calls, with its consent tick and the words for the form's tick box), pick the Page, then Test it (read the leads that wait and say what became of
  * them). Calls only this app's own cards route. Instagram messages are not part of this.
  */
-export function FacebookSteps({ words, endpoint, connected, consentTick, returned, post: given }: { words?: Words; endpoint: string; connected: boolean; consentTick: boolean; returned: "connected" | "denied" | "missing_permission" | "expired" | "error" | null; post?: CardsPost }) {
+export function FacebookSteps({ words, endpoint, connected, consentTick, returned, canDisconnect = false, post: given }: { words?: Words; endpoint: string; connected: boolean; consentTick: boolean; /** Owner or Admin: the API lets only them disconnect. */ canDisconnect?: boolean; returned: "connected" | "denied" | "missing_permission" | "expired" | "error" | null; post?: CardsPost }) {
   const t = makeT(words);
   const post = React.useMemo(() => given ?? makeCardsPost(endpoint), [given, endpoint]);
-  const signedIn = connected || returned === "connected";
+  const [gone, setGone] = React.useState(false);
+  const [asking, setAsking] = React.useState(false);
+  const signedIn = !gone && (connected || returned === "connected");
   const [step, setStep] = React.useState<1 | 2 | 3>(signedIn ? 2 : 1);
   const [pages, setPages] = React.useState<MetaPage[] | null>(null);
   const [agreed, setAgreed] = React.useState(false);
@@ -105,6 +107,20 @@ export function FacebookSteps({ words, endpoint, connected, consentTick, returne
     } else setError(r.error);
     setBusy(false);
   };
+  // the privacy notice and the data-deletion page tell the owner to press Disconnect here (22 Dec 2026): the key is deleted, leads already received stay (C1's POST .../meta/disconnect)
+  const disconnect = async () => {
+    setBusy(true);
+    setError(null);
+    const r = (await post({ op: "meta_disconnect" })) as Done<unknown>;
+    setBusy(false);
+    setAsking(false);
+    if (!r.ok) return setError(r.error);
+    setGone(true);
+    setPages(null);
+    setFetched(null);
+    setOutcome(null);
+    setStep(1);
+  };
   const said = (e: SourceError) => (e === "slow" ? t("sc.meta.fetch.slow") : e === "notconnected" ? t("sc.meta.fetch.none") : t(`sc.err.${e}` as "sc.err.down"));
   const res = outcomeResult(t, outcome, fetched);
   return (
@@ -157,6 +173,35 @@ export function FacebookSteps({ words, endpoint, connected, consentTick, returne
           {error && step === 3 ? <p role="alert" className="m-0 text-base font-semibold text-amber-text">{said(error)}</p> : null}
         </Step>
       </Steps>
+      {gone ? (
+        <p role="status" data-part="fb-disconnected" className="m-0 text-base font-semibold">
+          {t("cx.fb.off.done")}
+        </p>
+      ) : null}
+      {signedIn && canDisconnect ? (
+        <section data-part="fb-disconnect" className="flex flex-col gap-2 border-t border-line pt-4">
+          <p className="m-0 text-base text-muted">{t("cx.fb.off.p")}</p>
+          {asking ? (
+            <div role="group" aria-label={t("cx.fb.off.ask")} className="flex flex-col gap-2">
+              <p className="m-0 text-base font-semibold">{t("cx.fb.off.ask")}</p>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className={btnMain} disabled={busy} onClick={() => void disconnect()}>
+                  {t("cx.fb.off.yes")}
+                </button>
+                <button type="button" className={btnQuiet} disabled={busy} onClick={() => setAsking(false)}>
+                  {t("cx.fb.off.no")}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div>
+              <button type="button" className={btnQuiet} disabled={busy} onClick={() => setAsking(true)}>
+                {t("cx.fb.off")}
+              </button>
+            </div>
+          )}
+        </section>
+      ) : null}
       <TechLine words={words} text={t("cx.fb.adv")} />
     </>
   );

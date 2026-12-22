@@ -521,3 +521,15 @@ class JobAddressOut(_Strict):
     received_count: int
     label: str
     secret: SecretOut | None = None   # shown once, on the call that made the address
+
+
+class LeadConsentOut(BaseModel):
+    """A lead's permission to be contacted (migration 20261231998610), for the lead page. `via`: how the last grant or withdrawal came; `words`: what the person agreed to on this lead's own
+    form, only while a channel is granted. An erased person answers "unknown" and nothing else."""
+
+    model_config = ConfigDict(extra="forbid")
+    phone: Literal["granted", "withdrawn", "unknown"]
+    whatsapp: Literal["granted", "withdrawn", "unknown"]
+    changed_at: datetime | None = None
+    via: Literal["facebook_form", "website_form", "call", "written", "import", "email", "other"] | None = None
+    words: str | None = None
