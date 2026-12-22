@@ -34,6 +34,9 @@ export function PricesStep({ list, initial, owner, words, base, actions }: { lis
   const from = price.find((c) => c.billingPeriod === "from") ?? price[0] ?? null;
   const up = price.find((c) => c.billingPeriod === "up_to") ?? price.find((c) => c !== from) ?? null;
   const stored = !!from && !!up && from.billingPeriod === "from" && up.billingPeriod === "up_to" && !from.quoteDefault && !up.quoteDefault;
+  // the range buttons only for a plain price list: at most two price columns, each a one-time price (or already from / up to); a "per month" or "per hour" price is never turned into a range
+  const plain = (c: (typeof price)[number] | null) => !c || c.billingPeriod === null || c.billingPeriod === "one_time" || c.billingPeriod === "from" || c.billingPeriod === "up_to";
+  const canRange = price.length <= 2 && plain(from) && plain(up);
   const rupeeKeys = list.columns.filter((c) => c.type === "rupees" && c.key).map((c) => c.key as string);
   const [typed, setTyped] = React.useState<Record<string, { from: string; up: string }>>(() => Object.fromEntries(initial.items.map((r) => [r.id, { from: boxText(from && r.cells[from.key as string]), up: boxText(up && r.cells[up.key as string]) }])));
   const [bad, setBad] = React.useState<Record<string, "number" | "order">>({});
@@ -135,17 +138,19 @@ export function PricesStep({ list, initial, owner, words, base, actions }: { lis
           ))}
         </ul>
       )}
-      {from && up && !stored && owner ? (
+      {from && up && !stored && canRange && owner ? (
         <div data-part="prices-fix-range" className="flex flex-col gap-2">
           <p className={`${fieldHelp} !mt-0`}>{t("wls.px.fix.d")}</p>
+          <p className={`${fieldHelp} !mt-0`} data-part="lone-from">{t("wls.px.lonefrom")}</p>
           <div>
             <button type="button" className={btnQuiet} disabled={busy} onClick={fixRange}>{t("wls.px.fix")}</button>
           </div>
         </div>
       ) : null}
-      {from && !up && owner ? (
+      {from && !up && canRange && owner ? (
         <div data-part="prices-add-up" className="flex flex-col gap-2">
           <p className={`${fieldHelp} !mt-0`}>{t("wls.px.addup.d")}</p>
+          <p className={`${fieldHelp} !mt-0`} data-part="lone-from">{t("wls.px.lonefrom")}</p>
           <div>
             <button type="button" className={btnQuiet} disabled={busy} onClick={addUp}>{t("wls.px.addup")}</button>
           </div>

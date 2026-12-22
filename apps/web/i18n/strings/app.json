@@ -131763,6 +131763,17 @@
    "kn": "draft"
   }
  },
+ "wls.px.lonefrom": {
+  "en": "Items without a second price will be said as \"from ₹X\".",
+  "te": "రెండో ధర లేని వాటికి \"₹X నుంచి\" అని చెబుతుంది.",
+  "hi": "जिनकी दूसरी कीमत नहीं है, उनके लिए \"₹X से शुरू\" बताया जाएगा।",
+  "kn": "ಎರಡನೇ ಬೆಲೆ ಇಲ್ಲದವಕ್ಕೆ \"₹X ರಿಂದ\" ಎಂದು ಹೇಳುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "wls.px.col": {
   "en": "Up to (₹)",
   "te": "వరకు (₹)",

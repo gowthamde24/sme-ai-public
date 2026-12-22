@@ -95,6 +95,23 @@ describe("Prices: From ₹ up to ₹ for each item", () => {
     expect(screen.getByLabelText("Pure silk: From ₹")).toHaveValue("5000"); // found by its period, not by its place
     expect(screen.getByLabelText("Pure silk: up to ₹")).toHaveValue("15000");
   });
+  it("both range buttons say how items without a second price will be said; no range is offered for more than two price columns or for a per-month/per-hour price (it would be overwritten)", () => {
+    draw();
+    expect(screen.getByText('Items without a second price will be said as "from ₹X".')).toBeInTheDocument();
+    cleanup();
+    draw({ columns: TWO.filter((c) => c.key !== "up") });
+    expect(screen.getByText('Items without a second price will be said as "from ₹X".')).toBeInTheDocument();
+    cleanup();
+    const THREE = [...TWO.slice(0, 2), col("bulk", "Bulk", "rupees", { role: "price", billingPeriod: "one_time" })];
+    draw({ columns: THREE });
+    expect(screen.queryByRole("button", { name: /Make these two a/ })).toBeNull();
+    cleanup();
+    draw({ columns: [col("rent", "Rent", "rupees", { role: "price", billingPeriod: "per_month", quoteDefault: true }), col("dep", "Deposit", "rupees", { role: "price", billingPeriod: "one_time" })] });
+    expect(screen.queryByRole("button", { name: /Make these two a/ })).toBeNull();
+    cleanup();
+    draw({ columns: [col("fee", "Fee", "rupees", { role: "price", billingPeriod: "per_hour", quoteDefault: true })] });
+    expect(screen.queryByRole("button", { name: /Add the .up to. price/ })).toBeNull();
+  });
   it("a list with no price column and a list with no items each say so in words", () => {
     draw({ columns: [col("note", "Note", "text")] });
     expect(screen.getByText(/This list has no price yet/)).toBeInTheDocument();
