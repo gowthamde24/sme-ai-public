@@ -59,7 +59,7 @@ export function mockApi(tenantId: string): ContextApi {
     const j = await readJar<Jar | null>(COOKIE, parseJar, null);
     return j && j.t === tenantId ? j : { t: tenantId, n: "", v: 0, h: [], p: null };
   };
-  const state = (s: Jar): ContextState => ({ notes: s.n, version: s.v, updatedAt: s.v ? new Date().toISOString() : null, updatedBy: s.v ? { id: "mock", name: "You" } : null, prompts: PROMPTS, usedBy: ["chats", "calls", "ask", "drafts"] });
+  const state = (s: Jar): ContextState => ({ notes: s.n, version: s.v, updatedAt: s.v ? new Date().toISOString() : null, updatedBy: s.v ? { id: "mock", name: "You" } : null, prompts: PROMPTS, usedBy: ["chats", "calls", "ask", "drafts"], callFit: null });
   const fail = <T>(error: ContextError): Done<T> => ({ ok: false, error });
   /** A new text makes a new version; the same text changes nothing. */
   const write = async (s: Jar, notes: string): Promise<Done<ContextState>> => {
