@@ -85,7 +85,7 @@ export default async function TrainingPage({ params, searchParams }: PageProps<"
         ) : null}
         {training ? (
           <TalkTraining
-            examples={examplesFor(trainingPack, ["never_promise", "faq_question", "faq_answer"], lang)}
+            examples={examplesFor(trainingPack, ["never_promise", "ask_customer", "faq_question", "faq_answer"], lang)}
             greetingExamples={exampleByLang(trainingPack, "greeting", LANGS)}
             offered={offeredLangs(moreLanguages())}
             assistantName={currentAssistantName()}

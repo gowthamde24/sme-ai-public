@@ -110,12 +110,12 @@ describe("My assistant > About my business: the notes box", () => {
 describe("Voice & tone: never-say, questions, question-and-answer examples, the greeting", () => {
   const DOC = { greeting: {}, address: "plain" as const, questions: [""], neverSay: [""], objections: [], examples: [{ a: "", b: "" }], sayLike: [], introduceAs: null };
   const STATE: TalkTrainingState = { training: DOC, defaults: { ...DOC, greeting: { te: "నమస్తే" } }, saved: false, rules: [], updatedAt: null };
-  const EXS = { never_promise: "Example: free delivery", faq_question: "Example: Can I exchange a saree?", faq_answer: "Example: Yes, within 7 days, with the bill." };
+  const EXS = { never_promise: "Example: free delivery", ask_customer: "Example: Is the saree for a wedding or daily wear?", faq_question: "Example: Can I exchange a saree?", faq_answer: "Example: Yes, within 7 days, with the bill." };
   it("each empty box has its example as a placeholder, the answer box also as a line; Save sends only what was typed", async () => {
     const save = vi.fn(async (d: unknown) => ({ ok: true as const, data: { ...STATE, saved: true, training: d as never } }));
     render(<TalkTraining initial={STATE} langNames={CALL_LANG_NAMES} canEdit securityHref="/s" actions={{ save, reset: vi.fn() }} examples={EXS} greetingExamples={{ te: "ఉదా: నమస్తే, నీలితార శారీస్." }} />);
     expect(screen.getByLabelText("Never say 1")).toHaveAttribute("placeholder", EXS.never_promise);
-    expect(screen.getByLabelText("Question 1")).toHaveAttribute("placeholder", EXS.faq_question);
+    expect(screen.getByLabelText("Question 1")).toHaveAttribute("placeholder", EXS.ask_customer); // what the assistant asks, not what a customer asks
     const ex = document.querySelector('[data-part="tt-examples"]') as HTMLElement;
     expect(within(ex).getByLabelText("The customer asks")).toHaveAttribute("placeholder", EXS.faq_question);
     expect(within(ex).getByLabelText("A good answer")).toHaveAttribute("placeholder", EXS.faq_answer);

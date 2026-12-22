@@ -91,7 +91,7 @@ function toneExamples(): Record<string, Record<(typeof TONE_WORDS)[number], stri
 export function voiceTab({ lang, t, tenantId, base, owner, data, business, ownerFirst = null, testCallHref = null, pack = null }: Common & { data: Awaited<ReturnType<typeof readVoiceTab>>; business: string; ownerFirst?: string | null; testCallHref?: string | null; pack?: string | null }) {
   const { picker, training, speaks } = data;
   // the greyed examples of this business type (lib/examples): the lists in the app's language, the greeting in each call language
-  const examples = examplesFor(pack, ["never_promise", "faq_question", "faq_answer"], lang);
+  const examples = examplesFor(pack, ["never_promise", "ask_customer", "faq_question", "faq_answer"], lang);
   const greetingExamples = exampleByLang(pack, "greeting", LANGS);
   const words = wordsFor(lang, ["tt.", "bv.end.", "sp.", "vt."], ["today.err.mfa.link", "ope.preview", "vp.mock", "vp.err.sample", "vp.owneronly"]);
   const cardWords = wordsFor(lang, ["vc.", "vo.", "sp.err."], ["otp.style.professional", "otp.style.calm_caring", "otp.style.cheerful", "otp.style.confident", "today.err.mfa.link", "vp.mock", "vp.err.sample", "vp.owneronly", "vp.none", "vp.recommended", "vt.lang", "vt.voice", "vt.play", "vt.stop", "vt.ex.label", "vt.hear.none", "sp.notsaved", "mya.v.selected"]);

@@ -19,6 +19,7 @@ export const EXAMPLE_FIELDS = [
   "who_calls_back",
   "faq_question",
   "faq_answer",
+  "ask_customer",
   "greeting",
   "try_question_1",
   "try_question_2",
@@ -27,7 +28,7 @@ export const EXAMPLE_FIELDS = [
 export type ExampleField = (typeof EXAMPLE_FIELDS)[number];
 
 /** The fields that have a box on the normal pages today (Settings > Business, What you sell, My assistant). */
-export const PLACED_FIELDS = ["shop_name", "town", "address", "item_name", "price_from", "price_to", "notes_what_we_sell", "never_promise", "faq_question", "faq_answer", "greeting"] as const satisfies readonly ExampleField[];
+export const PLACED_FIELDS = ["shop_name", "town", "address", "item_name", "price_from", "price_to", "notes_what_we_sell", "never_promise", "faq_question", "faq_answer", "ask_customer", "greeting"] as const satisfies readonly ExampleField[];
 
 /** The resolved examples a component gets: field -> the full text with its "Example:" word. A field that is absent has no example (no placeholder). */
 export type Examples = Partial<Record<ExampleField, string>>;

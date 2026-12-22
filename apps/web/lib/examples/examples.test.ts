@@ -65,7 +65,7 @@ describe("exampleFor: pack -> default -> nothing, the example word once", () => 
     expect(Object.keys(exampleByLang("clinic", "greeting", LANGS))).toEqual([...LANGS]);
   });
   it("places only the fields the pages have boxes for", () => {
-    expect(PLACED_FIELDS).toEqual(["shop_name", "town", "address", "item_name", "price_from", "price_to", "notes_what_we_sell", "never_promise", "faq_question", "faq_answer", "greeting"]);
+    expect(PLACED_FIELDS).toEqual(["shop_name", "town", "address", "item_name", "price_from", "price_to", "notes_what_we_sell", "never_promise", "faq_question", "faq_answer", "ask_customer", "greeting"]);
   });
 });
 

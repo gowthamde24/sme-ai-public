@@ -117,7 +117,7 @@ Say it like this Your business's own words, used on every call. If you like, als
 Questions to ask What to find out, one at a time, in this order. Up to 8.
 {label="Questions to ask"}
 - 1 .
-<text label="Question 1" placeholder="Example: Do you take UPI?" maxlength=160 value=What is the saree for?>
+<text label="Question 1" placeholder="Example: What are you looking for?" maxlength=160 value=What is the saree for?>
 [button type=button: Remove 1]
 [button type=button: Add a question]
 When a customer says… Your answer to what customers often say. No prices, percentages or promises. Up to 8.

@@ -47,7 +47,7 @@ export type VoiceToneProps = {
   suggested?: Partial<Record<string, string>> | null;
   /** The say-it-like-this list and what goes into the instructions (APP_V4) */
   v4?: boolean;
-  /** the greyed examples of this business type (never_promise, faq_question, faq_answer) in the app's language, resolved by the page: placeholders only, never saved */
+  /** the greyed examples of this business type (never_promise, ask_customer for the questions it asks, faq_question/faq_answer for the good answers) in the app's language, resolved by the page: placeholders only, never saved */
   examples?: Examples;
   /** the greeting's example per call language */
   greetingExamples?: Partial<Record<string, string>>;
@@ -336,7 +336,7 @@ export function VoiceTone({ words, voiceNames, first, training, actions, canEdit
 
           <List id="never" example={examples.never_promise} t={t} items={doc.neverSay} max={LIMITS.neverSay.count} length={LIMITS.neverSay.max} off={off} onChange={(neverSay) => change({ neverSay })} />
           {v4 && doc.sayLike !== null ? <SayLikes t={t} items={doc.sayLike} off={off} onChange={(sayLike) => change({ sayLike })} /> : null}
-          <List id="questions" example={examples.faq_question} t={t} items={doc.questions} max={LIMITS.question.count} length={LIMITS.question.max} off={off} onChange={(questions) => change({ questions })} numbered />
+          <List id="questions" example={examples.ask_customer} /* what the ASSISTANT asks the customer */ t={t} items={doc.questions} max={LIMITS.question.count} length={LIMITS.question.max} off={off} onChange={(questions) => change({ questions })} numbered />
           <Pairs id="objections" t={t} items={doc.objections} max={LIMITS.objection.count} length={LIMITS.objection.max} off={off} onChange={(objections) => change({ objections })} onSavePair={(a, b) => start(async () => { const out = await actions.save({ ...doc, objections: [...doc.objections, { a, b }] }); if (out.ok) { answeredDoc(out.data); setMsg({ ok: true }); } else setMsg({ ok: false, from: "doc", error: out.error }); })} />
           <Pairs id="examples" examples={{ a: examples.faq_question, b: examples.faq_answer }} t={t} items={doc.examples} max={LIMITS.example.count} length={LIMITS.example.max} off={off} onChange={(examples) => change({ examples })} onSavePair={(a, b) => start(async () => { const out = await actions.save({ ...doc, examples: [...doc.examples, { a, b }] }); if (out.ok) { answeredDoc(out.data); setMsg({ ok: true }); } else setMsg({ ok: false, from: "doc", error: out.error }); })} />
           {v4 ? <Instructions t={t} doc={doc} /> : null}

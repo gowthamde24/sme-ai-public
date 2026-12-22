@@ -184,7 +184,7 @@ export function TalkTraining({ words, initial, langNames, canEdit, securityHref,
       {/* the page's order (owner, 9 Nov 2026): the greeting and tone, then what never to say and how to say it, then the rest, then practice */}
       <List id="never" example={examples.never_promise} t={t} items={doc.neverSay} max={LIMITS.neverSay.count} length={LIMITS.neverSay.max} off={off} onChange={(neverSay) => change({ neverSay })} />
       {v4 && doc.sayLike !== null ? <SayLikes t={t} items={doc.sayLike} off={off} onChange={(sayLike) => change({ sayLike })} /> : null}
-      <List id="questions" example={examples.faq_question} t={t} items={doc.questions} max={LIMITS.question.count} length={LIMITS.question.max} off={off} onChange={(questions) => change({ questions })} numbered />
+      <List id="questions" example={examples.ask_customer} /* what the ASSISTANT asks the customer */ t={t} items={doc.questions} max={LIMITS.question.count} length={LIMITS.question.max} off={off} onChange={(questions) => change({ questions })} numbered />
       <Pairs id="objections" t={t} items={doc.objections} max={LIMITS.objection.count} length={LIMITS.objection.max} off={off} onChange={(objections) => change({ objections })} onSavePair={(a, b) => start(async () => answered(await actions.save({ ...doc, objections: [...doc.objections, { a, b }] }), "tt.saved"))} />
       <Pairs id="examples" examples={{ a: examples.faq_question, b: examples.faq_answer }} t={t} items={doc.examples} max={LIMITS.example.count} length={LIMITS.example.max} off={off} onChange={(examples) => change({ examples })} onSavePair={(a, b) => start(async () => answered(await actions.save({ ...doc, examples: [...doc.examples, { a, b }] }), "tt.saved"))} />
 
