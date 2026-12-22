@@ -267,7 +267,7 @@ async def practice_talk_training(ctx: OwnerOrAdmin, runtime: RuntimeDep, body: P
     follow_up = _follow_up_of(runtime, ctx, training)
     pack = _practice_pack(runtime, ctx)   # the same facts a real inbound call has (address, hours, prices, notes, questions): None only when they cannot be read
     system = persona.system_prompt(business=business, assistant=persona.DEFAULT_ASSISTANT, language=body.language, purpose="inbound", facts=list(pack.facts) if pack is not None else [], customer_first_name=None,
-                                   training=training.model_dump(mode="json"), follow_up=follow_up)
+                                   training=training.model_dump(mode="json"), follow_up=follow_up, allow_prices=bool(pack is not None and pack.has_prices))   # (as an inbound call: the listed prices may be said)
     messages = [{"role": "user" if t.who == "customer" else "assistant", "content": t.text} for t in body.turns]
     events: list[str] = []
     llm = PhoneLlm(bv.fast_llm(), business, lambda: body.language, on_event=events.append)
