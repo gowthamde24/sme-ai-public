@@ -56,14 +56,15 @@ export async function setupConfirmAction(tenantId: string, input: { draftId: str
   if (typeof draftId !== "string" || draftId === "" || !isSetupField(field)) return { ok: false, code: "invalid" };
   const value = exactValue(field, input.value);
   if (value === null) return { ok: false, code: "invalid" };
+  let skipped: number | undefined;
   try {
-    await confirmSetup(me.token, tenantId, { draftId, field, value });
+    skipped = (await confirmSetup(me.token, tenantId, { draftId, field, value })).skipped;
   } catch (error) {
     // 404 = this draft id is not one of this person's here: the same way back as an expired one
     return error instanceof ApiRequestError && error.status === 404 ? { ok: false, code: "draft_expired" } : refused(error);
   }
   // it is saved: whatever happens to this read, the answer stays "saved"
-  return { ok: true, knows: await readKnows(me.token, tenantId).catch(() => null) };
+  return { ok: true, knows: await readKnows(me.token, tenantId).catch(() => null), ...(skipped ? { skipped } : {}) };
 }
 
 export async function setupKnowsAction(tenantId: string): Promise<Knows | null> {

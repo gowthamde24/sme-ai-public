@@ -126361,6 +126361,28 @@
    "kn": "draft"
   }
  },
+ "og.done.skipped": {
+  "en": "{n} items were already on your list, so we left them as they are.",
+  "te": "{n} ఐటెమ్స్ ఇప్పటికే మీ లిస్ట్‌లో ఉన్నాయి, అందుకే వాటిని అలాగే ఉంచాం.",
+  "hi": "{n} आइटम पहले से आपकी लिस्ट में थे, इसलिए उन्हें वैसे ही रहने दिया।",
+  "kn": "{n} ಐಟಮ್‌ಗಳು ಈಗಾಗಲೇ ನಿಮ್ಮ ಲಿಸ್ಟ್‌ನಲ್ಲಿವೆ, ಅದಕ್ಕೆ ಅವನ್ನು ಹಾಗೇ ಬಿಟ್ಟಿದ್ದೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.done.skipped.fix": {
+  "en": "Change their prices in What you sell.",
+  "te": "వాటి ధరలు 'మీరు ఏమి అమ్ముతారు' లో మార్చండి.",
+  "hi": "उनकी कीमतें 'आप क्या बेचते हैं' में बदलें।",
+  "kn": "ಅವುಗಳ ಬೆಲೆಗಳನ್ನು 'ನೀವು ಏನು ಮಾರುತ್ತೀರಿ' ನಲ್ಲಿ ಬದಲಾಯಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "og.err.unavailable": {
   "en": "Telling it all in one go is not ready yet. Please answer the questions below, one at a time.",
   "te": "ఒకేసారి అంతా చెప్పడం ఇంకా రెడీ కాలేదు. కింద ఉన్న ప్రశ్నలకు ఒక్కొక్కటిగా జవాబు ఇవ్వండి.",

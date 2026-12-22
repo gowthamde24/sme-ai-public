@@ -448,6 +448,25 @@ describe("in the guided setup (23 Dec)", () => {
     await screen.findByText("Answers saved: 2");
     expect(confirm).toHaveBeenCalledTimes(2);
   });
+  it("items_skipped (C1 #1710): the last screen says how many were left as they were, with a link to What you sell; none = no line", async () => {
+    const { confirm } = mount({ items: [{ name: "Saree" }], price_ranges: [{ name: "Saree", from_paise: 50_000, up_to_paise: 150_000 }] });
+    confirm.mockImplementation(async ({ field }) => ({ ok: true, knows: null, ...(field === "items" ? { skipped: 1 } : { skipped: 2 }) }));
+    await tell();
+    press(SAVE);
+    const line = await waitFor(() => {
+      const el = document.querySelector('[data-part="onego-skipped"]');
+      expect(el).not.toBeNull();
+      return el as HTMLElement;
+    });
+    expect(line).toHaveTextContent("3 items were already on your list, so we left them as they are. Change their prices in What you sell.");
+    expect(within(line).getByRole("link", { name: "Change their prices in What you sell." })).toHaveAttribute("href", `${BASE}/what-you-sell`);
+    cleanupAll();
+    mount({ items: [{ name: "Saree" }] });
+    await tell();
+    press(SAVE);
+    await screen.findByText("Answers saved: 1");
+    expect(document.querySelector('[data-part="onego-skipped"]')).toBeNull();
+  });
   it("an API without the draft (unavailable) hands over to the page; with no page to tell, it is said here", async () => {
     const onUnavailable = vi.fn();
     const { draft } = mount({}, { onUnavailable });
@@ -486,7 +505,7 @@ describe("the words", () => {
     }
   });
   it("each has four languages in its own script, the same placeholders, draft status, no brand name and no claim", () => {
-    expect(og).toHaveLength(105);
+    expect(og).toHaveLength(107);
     const script = { te: /[\u0c00-\u0c7f]/, hi: /[\u0900-\u097f]/, kn: /[\u0c80-\u0cff]/ };
     const holes = (s: string) => [...s.matchAll(/\{\w+\}/g)].map(String).sort();
     for (const [k, v] of og) {

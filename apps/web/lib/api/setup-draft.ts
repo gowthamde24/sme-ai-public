@@ -95,10 +95,16 @@ export function parseSetupDraft(json: unknown): SetupDraft | null {
   return cut ? { ...draft, itemsCut: true, ...(typeof total === "number" && Number.isSafeInteger(total) && total > LIST_MAX ? { itemsTotal: total } : {}) } : draft;
 }
 
-/** Saved only when the API says `saved: true` for this very field. */
-export function parseSetupSaved(json: unknown, field: SetupField): { where: SavedWhere | null } | null {
+/** What a confirm saved. `skipped` (C1 #1710, only when set): how many entries of a list were left out because another of the shop's lists already has that name (for prices: the new price was NOT written); absent = none, or an older API. */
+export type SetupSaved = { where: SavedWhere | null; skipped?: number };
+const LISTS: readonly SetupField[] = ["items", "prices", "price_ranges"];
+
+/** Saved only when the API says `saved: true` for this very field. `items_skipped` is read tolerantly (a whole number above 0 on a list's answer, else left out); `left_empty` (who calls back: nothing written) needs nothing here. */
+export function parseSetupSaved(json: unknown, field: SetupField): SetupSaved | null {
   if (!isRec(json) || json.saved !== true || json.field !== field) return null;
-  return { where: SAVED_WHERE.find((w) => w === json.where) ?? null };
+  const n = json.items_skipped;
+  const skipped = LISTS.includes(field) && typeof n === "number" && Number.isSafeInteger(n) && n > 0 ? { skipped: Math.min(n, 100_000) } : {};
+  return { where: SAVED_WHERE.find((w) => w === json.where) ?? null, ...skipped };
 }
 
 /** Why it did not work, as a closed word; the sentence is `og.err.<word>`. The API's own text is never shown. */
@@ -141,7 +147,7 @@ export async function draftSetup(token: string, tenantId: string, input: DraftIn
   return draft;
 }
 
-export async function confirmSetup(token: string, tenantId: string, input: { draftId: string; field: SetupField; value: SetupValue }): Promise<{ where: SavedWhere | null }> {
+export async function confirmSetup(token: string, tenantId: string, input: { draftId: string; field: SetupField; value: SetupValue }): Promise<SetupSaved> {
   const saved = parseSetupSaved(await apiRequest(at(tenantId, "confirm"), token, { method: "POST", body: JSON.stringify({ draft_id: input.draftId, field: input.field, value: input.value }) }), input.field);
   if (!saved) throw new ApiContractError("setup confirm");
   return saved;

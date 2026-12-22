@@ -73,6 +73,14 @@ it("saved only for `saved: true` of the same field", () => {
   for (const bad of [null, {}, { field: "town" }, { field: "town", saved: "true" }, { field: "name", saved: true }]) expect(parseSetupSaved(bad, "town")).toBeNull();
 });
 
+it("items_skipped (C1 #1710): kept on a list's answer when a whole number above 0; missing, 0, odd or on another field = left out; left_empty needs nothing", () => {
+  for (const f of ["items", "prices", "price_ranges"] as const) expect(parseSetupSaved({ field: f, saved: true, where: "sell_list", items_skipped: 3 }, f)).toEqual({ where: "sell_list", skipped: 3 });
+  for (const n of [0, -1, 2.5, "3", null]) expect(parseSetupSaved({ field: "items", saved: true, where: "sell_list", items_skipped: n }, "items")).toEqual({ where: "sell_list" });
+  expect(parseSetupSaved({ field: "items", saved: true, where: "sell_list" }, "items")).toEqual({ where: "sell_list" });
+  expect(parseSetupSaved({ field: "town", saved: true, where: "profile", items_skipped: 3 }, "town")).toEqual({ where: "profile" });
+  expect(parseSetupSaved({ field: "call_back_person", saved: true, where: "talk_training", left_empty: true }, "call_back_person")).toEqual({ where: "talk_training" });
+});
+
 it("a refusal is a closed word; an unknown code is told by its status or is the general one", () => {
   const of = (status: number, code: string) => refusalOf(new ApiRequestError(status, code, "English text"));
   expect([of(410, "draft_expired"), of(403, "forbidden_field"), of(422, "nothing_found"), of(422, "file_too_large"), of(403, "mfa_required")]).toEqual(["draft_expired", "forbidden_field", "nothing_found", "file_too_large", "mfa_required"]);

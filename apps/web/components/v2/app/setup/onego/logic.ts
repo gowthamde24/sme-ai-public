@@ -18,7 +18,8 @@ export const fileAllowed = (ending: string): boolean => /^[a-z]+$/.test(ending) 
 
 export type DraftOutcome = { ok: true; draft: SetupDraft } | { ok: false; code: Refusal };
 /** `knows`: read again after the save; null = could not be read (the answer is saved all the same). */
-export type ConfirmOutcome = { ok: true; knows: Knows | null } | { ok: false; code: Refusal };
+/** `skipped` (C1 #1710): entries of a list left out because another of the shop's lists already has that name (a price there was not changed); absent = none. */
+export type ConfirmOutcome = { ok: true; knows: Knows | null; skipped?: number } | { ok: false; code: Refusal };
 export type OneGoActions = {
   /** Text only: a file goes to the route `<workspace>/setup-draft` (send-file.ts), because a server action takes at most 1 MB. */
   draft: (input: { text: string; language: Lang }) => Promise<DraftOutcome>;

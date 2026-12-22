@@ -1,6 +1,7 @@
 "use client";
 
 import { Camera } from "lucide-react";
+import Link from "next/link";
 import * as React from "react";
 
 import type { Lang } from "@/i18n/lang";
@@ -8,7 +9,7 @@ import type { Knows } from "@/lib/api/assistant-knows";
 import type { Refusal, SetupField } from "@/lib/api/setup-draft";
 
 import { KnowsList } from "../../knows/KnowsList";
-import { btnMain, btnQuiet, fieldLabel, fieldTextarea, surfaceFlat } from "../../ui";
+import { btnMain, btnQuiet, fieldLabel, fieldTextarea, surfaceFlat, warnBox } from "../../ui";
 import { errorLine } from "../../visits/styles";
 import { DictTextarea } from "../../voice-input/Dictatable";
 import { makeT, type Words } from "../../words";
@@ -46,6 +47,7 @@ export function OneGoStart({ base, lang, words, actions, onDone, hasCatalogue = 
   const [knows, setKnows] = React.useState<Knows | null>(null);
   const [checking, setChecking] = React.useState(false);
   const known = React.useRef<Knows | null>(null); // the last read, also between two confirms of one press
+  const [skipped, setSkipped] = React.useState(0); // list entries the API left as they were, already on another list (C1 #1710): told on the last screen, never silently
   const lock = React.useRef(false);
 
   const say = (key: string) => setProblem((p) => ({ n: (p?.n ?? 0) + 1, key }));
@@ -106,6 +108,8 @@ export function OneGoStart({ base, lang, words, actions, onDone, hasCatalogue = 
       const out = await actions.confirm({ draftId, field: part.field, value: part.value });
       if (!out.ok) return out.code;
       known.current = out.knows;
+      const n = out.skipped;
+      if (typeof n === "number" && n > 0) setSkipped((s) => s + n);
       return null;
     } catch {
       return "failed";
@@ -242,6 +246,14 @@ export function OneGoStart({ base, lang, words, actions, onDone, hasCatalogue = 
             <p className="m-0 mt-1 text-base text-muted">{saved.length > 0 ? t("og.done.saved", { n: saved.length }) : t(screen.same ? "og.done.same" : "og.done.none")}</p>
             {screen.left.length > 0 ? <p className={`${errorLine} m-0 mt-2`}>{t("og.done.left", { what: screen.left.join(", ") })}</p> : null}
           </div>
+          {skipped > 0 ? (
+            <p data-part="onego-skipped" className={`${warnBox} m-0`}>
+              {t("og.done.skipped", { n: skipped })}{" "}
+              <Link href={`${base}/what-you-sell`} prefetch={false} className="font-semibold underline">
+                {t("og.done.skipped.fix")}
+              </Link>
+            </p>
+          ) : null}
           {knows ? <KnowsList knows={knows} words={words} lang={lang} base={base} hasCatalogue={hasCatalogue} /> : <p className="m-0 text-base text-muted">{t(checking ? "og.done.loading" : "og.done.unread")}</p>}
           <button type="button" onClick={onDone} className={btnMain}>
             {t("og.done.finish")}

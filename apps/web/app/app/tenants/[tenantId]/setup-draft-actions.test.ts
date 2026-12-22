@@ -27,6 +27,16 @@ beforeEach(() => {
   role("owner");
 });
 
+describe("items_skipped (C1 #1710)", () => {
+  it("a confirm whose list entries were already on another list says how many; none (or an older API) says nothing", async () => {
+    const items = { draftId: "d.1", field: "items", value: [{ name: "Saree" }] };
+    h.request.mockImplementation(async (path: string) => (path.endsWith("/confirm") ? { field: "items", saved: true, where: "sell_list", items_skipped: 2 } : { odd: true }));
+    expect(await setupConfirmAction(T, items)).toEqual({ ok: true, knows: null, skipped: 2 });
+    h.request.mockImplementation(async (path: string) => (path.endsWith("/confirm") ? { field: "items", saved: true, where: "sell_list" } : { odd: true }));
+    expect(await setupConfirmAction(T, items)).toEqual({ ok: true, knows: null });
+  });
+});
+
 describe("who may", () => {
   it("the Owner and an Admin draft and confirm; the API then says which answers are the Owner's", async () => {
     for (const r of ["owner", "admin"]) {
