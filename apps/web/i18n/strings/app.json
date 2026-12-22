@@ -128947,6 +128947,17 @@
    "kn": "reviewed"
   }
  },
+ "pick.paused": {
+  "en": "While your business is being checked, calls are paused.",
+  "te": "మీ బిజినెస్ చెక్ అవుతున్నంతవరకు కాల్స్ ఆపి ఉంచాం.",
+  "hi": "जब तक आपका बिज़नेस चेक हो रहा है, कॉल रुकी हुई हैं।",
+  "kn": "ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಚೆಕ್ ಆಗುತ್ತಿರುವವರೆಗೆ ಕಾಲ್‌ಗಳನ್ನು ನಿಲ್ಲಿಸಲಾಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "pick.s3.title": {
   "en": "Keep your shop number too",
   "te": "మీ షాప్ నంబర్ కూడా ఉంచుకోండి",
@@ -133114,6 +133125,39 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "cr.rent.due": {
+  "en": "{rent} is due on {date}. Add {add} before then to keep your number.",
+  "te": "{date} కి {rent} కట్టాలి. మీ నంబర్ ఉంచుకోవడానికి అంతకుముందే {add} యాడ్ చేయండి.",
+  "hi": "{date} को {rent} देना है। अपना नंबर रखने के लिए उससे पहले {add} जोड़ें।",
+  "kn": "{date} ರಂದು {rent} ಕಟ್ಟಬೇಕು. ನಿಮ್ಮ ನಂಬರ್ ಇಟ್ಟುಕೊಳ್ಳಲು ಅದಕ್ಕೂ ಮೊದಲು {add} ಸೇರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.exempt.title": {
+  "en": "Calls are free for you",
+  "te": "మీకు కాల్స్ ఫ్రీ",
+  "hi": "आपके लिए कॉल फ़्री हैं",
+  "kn": "ನಿಮಗೆ ಕಾಲ್‌ಗಳು ಫ್ರೀ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.exempt.body": {
+  "en": "You do not need to add credits for calls.",
+  "te": "కాల్స్ కోసం మీరు క్రెడిట్స్ యాడ్ చేయాల్సిన అవసరం లేదు.",
+  "hi": "कॉल के लिए आपको क्रेडिट जोड़ने की ज़रूरत नहीं है।",
+  "kn": "ಕಾಲ್‌ಗಳಿಗಾಗಿ ನೀವು ಕ್ರೆಡಿಟ್ಸ್ ಸೇರಿಸಬೇಕಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "cr.topups": {
@@ -141343,6 +141387,17 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "pick.kyc.hold.short": {
+  "en": "You need {hold} in credits first.",
+  "te": "ముందు మీ క్రెడిట్స్‌లో {hold} ఉండాలి.",
+  "hi": "पहले आपके क्रेडिट में {hold} होने चाहिए।",
+  "kn": "ಮೊದಲು ನಿಮ್ಮ ಕ್ರೆಡಿಟ್ಸ್‌ನಲ್ಲಿ {hold} ಇರಬೇಕು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "pick.kyc.aadhaar.stay": {
