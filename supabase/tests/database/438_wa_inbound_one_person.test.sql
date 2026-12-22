@@ -7,7 +7,8 @@ select ok(position('pg_advisory_xact_lock(hashtextextended(''wa_person:''' in (s
 select ok(position('pg_advisory_xact_lock' in (select f from d)) > position('integrations.whatsapp_accounts' in (select f from d)), 'A2 after the account is found');
 select ok(position('pg_advisory_xact_lock' in (select f from d)) < position('integrations.wa_events e' in (select f from d)), 'A3 before the duplicate check');
 select ok(position('pg_advisory_xact_lock' in (select f from d)) < position('from public.contacts x' in (select f from d)), 'A4 before the number is looked up');
+select ok(position('marketing_consent_withdraw_system(a.tenant_id, c.id, ''stop_button'')' in (select f from d)) > 0, 'A5 the marketing stop button (20261231978000) is still there: the patch changed nothing else');
 select ok((select p.prosecdef and p.proconfig @> array['search_path=""'] and has_function_privilege('authenticated', p.oid, 'execute') and not has_function_privilege('anon', p.oid, 'execute')
-             from pg_proc p where p.oid = 'public.wa_ingest_inbound(text,text,text,text,text,text,timestamptz,text,integer,boolean)'::regprocedure), 'A5 same door: security definer, empty search path, the same grants');
+             from pg_proc p where p.oid = 'public.wa_ingest_inbound(text,text,text,text,text,text,timestamptz,text,integer,boolean)'::regprocedure), 'A6 same door: security definer, empty search path, the same grants');
 select * from finish();
 rollback;
