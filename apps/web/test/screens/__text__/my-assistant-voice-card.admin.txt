@@ -40,11 +40,11 @@ Friendly Relaxed and warm.
 Respectful Polite, a little more formal.
 <radio name=vc-tone label="Short and quickThe answer first, in a few words." value=quick>
 Short and quick The answer first, in a few words.
-A sample call
+An example only, not your shop's details
 - Customer హాయ్, మీ సర్వీసుల గురించి అడగొచ్చా?
 - Your assistant అడగండి అండీ! ఏం తెలుసుకోవాలి?
 - Customer రేట్లు ఎంత?
-- Your assistant వివరాలు ఇప్పుడే WhatsApp లో పంపుతాను. ఇంకేమైనా కావాలా?
+- Your assistant మీకు ఏం కావాలో రాసుకుంటాను, ఓనర్ గారు రేటుతో మీకు తిరిగి చెబుతారు. ఇంకేమైనా కావాలా?
 This example wording is a draft.
 legend: Background sound
 {role=radiogroup label="Background sound"}
