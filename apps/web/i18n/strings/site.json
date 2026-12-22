@@ -3048,11 +3048,11 @@
   }
  },
  "hm.w.1.d": {
-  "en": "Brings leads from your website forms, WhatsApp, missed calls, spreadsheets and Meta lead ads into one list, and answers your calls.",
-  "te": "మీ వెబ్‌సైట్ ఫారమ్‌లు, WhatsApp, మిస్డ్ కాల్స్, స్ప్రెడ్‌షీట్లు, Meta లీడ్ ప్రకటనల నుంచి వచ్చే లీడ్స్‌ని ఒకే లిస్ట్‌లోకి తెస్తుంది, మీ కాల్స్‌కి జవాబిస్తుంది.",
-  "hi": "आपके वेबसाइट फ़ॉर्म, WhatsApp, मिस्ड कॉल, स्प्रेडशीट और Meta लीड ऐड्स से आने वाली लीड एक ही लिस्ट में लाता है, और आपकी कॉल का जवाब देता है।",
-  "kn": "ನಿಮ್ಮ ವೆಬ್‌ಸೈಟ್ ಫಾರ್ಮ್ಸ್, ವಾಟ್ಸಾಪ್, ಮಿಸ್ಡ್ ಕಾಲ್, ಸ್ಪ್ರೆಡ್‌ಶೀಟ್, ಮೆಟಾ ಲೀಡ್ ಆ್ಯಡ್ಸ್‌ನಿಂದ ಬರುವ ಲೀಡ್ಸ್ ಅನ್ನು ಒಂದೇ ಲಿಸ್ಟ್‌ಗೆ ತರುತ್ತದೆ, ನಿಮ್ಮ ಕಾಲ್‌ಗಳಿಗೆ ಉತ್ತರಿಸುತ್ತದೆ.",
-  "ta": "உங்கள் website forms, WhatsApp, missed calls, spreadsheets, Meta lead ads-இலிருந்து வரும் leads-ஐ ஒரே பட்டியலில் கொண்டுவரும், உங்கள் calls-க்கு பதில் அளிக்கும்.",
+  "en": "Brings leads from your website forms, WhatsApp, spreadsheets and Meta lead ads into one list. Answers your calls and notes what each caller wants.",
+  "te": "మీ వెబ్‌సైట్ ఫారమ్‌లు, WhatsApp, స్ప్రెడ్‌షీట్లు, Meta లీడ్ ప్రకటనల నుంచి వచ్చే లీడ్స్‌ని ఒకే లిస్ట్‌లోకి తెస్తుంది. మీ కాల్స్‌కి జవాబిస్తుంది, కాల్ చేసినవాళ్లకి ఏం కావాలో రాసుకుంటుంది.",
+  "hi": "आपके वेबसाइट फ़ॉर्म, WhatsApp, स्प्रेडशीट और Meta लीड ऐड्स से आने वाली लीड एक ही लिस्ट में लाता है। आपकी कॉल का जवाब देता है और हर कॉल करने वाले को क्या चाहिए, लिख लेता है।",
+  "kn": "ನಿಮ್ಮ ವೆಬ್‌ಸೈಟ್ ಫಾರ್ಮ್ಸ್, ವಾಟ್ಸಾಪ್, ಸ್ಪ್ರೆಡ್‌ಶೀಟ್, ಮೆಟಾ ಲೀಡ್ ಆ್ಯಡ್ಸ್‌ನಿಂದ ಬರುವ ಲೀಡ್ಸ್ ಅನ್ನು ಒಂದೇ ಲಿಸ್ಟ್‌ಗೆ ತರುತ್ತದೆ. ನಿಮ್ಮ ಕಾಲ್‌ಗಳಿಗೆ ಉತ್ತರಿಸುತ್ತದೆ, ಕಾಲ್ ಮಾಡಿದವರಿಗೆ ಏನು ಬೇಕು ಎಂದು ಬರೆದುಕೊಳ್ಳುತ್ತದೆ.",
+  "ta": "உங்கள் website forms, WhatsApp, spreadsheets, Meta lead ads-இலிருந்து வரும் leads-ஐ ஒரே பட்டியலில் கொண்டுவரும். உங்கள் calls-க்கு பதில் அளித்து, அழைப்பவருக்கு என்ன வேண்டும் என்று குறித்துக்கொள்ளும்.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -3126,15 +3126,15 @@
   }
  },
  "hm.w.3.d": {
-  "en": "Calls the lead in their language, answers questions and books a visit. Hands over to you on request.",
-  "te": "లీడ్‌కి వాళ్ల భాషలో కాల్ చేస్తుంది, ప్రశ్నలకు జవాబిస్తుంది, విజిట్ బుక్ చేస్తుంది. మీరు అడిగితే మీకు అప్పగిస్తుంది.",
-  "hi": "लीड को उनकी भाषा में कॉल करता है, सवालों के जवाब देता है और विज़िट बुक करता है। आप कहें तो आपको सौंप देता है।",
-  "kn": "ಲೀಡ್‌ಗೆ ಅವರ ಭಾಷೆಯಲ್ಲಿ ಕಾಲ್ ಮಾಡುತ್ತದೆ, ಪ್ರಶ್ನೆಗಳಿಗೆ ಉತ್ತರಿಸುತ್ತದೆ, ವಿಸಿಟ್ ಬುಕ್ ಮಾಡುತ್ತದೆ. ನೀವು ಕೇಳಿದರೆ ನಿಮ್ಮ ಕೈಗೆ ಕೊಡುತ್ತದೆ.",
-  "ta": "Lead-க்கு அவர்கள் மொழியில் call செய்து, கேள்விகளுக்குப் பதில் சொல்லி, visit book செய்யும். நீங்கள் கேட்டால் உங்களிடம் ஒப்படைக்கும்.",
+  "en": "Calls the lead in their language, answers questions and asks for a day to visit. You confirm the visit with one tap. Hands over to you on request.",
+  "te": "లీడ్‌కి వాళ్ల భాషలో కాల్ చేస్తుంది, ప్రశ్నలకు జవాబిస్తుంది, విజిట్‌కి ఏ రోజు వస్తారో అడుగుతుంది. మీరు ఒక్క ట్యాప్‌తో విజిట్ కన్ఫర్మ్ చేస్తారు. మీరు అడిగితే మీకు అప్పగిస్తుంది.",
+  "hi": "लीड को उनकी भाषा में कॉल करता है, सवालों के जवाब देता है और विज़िट का दिन पूछता है। आप एक टैप से विज़िट कन्फ़र्म करते हैं। आप कहें तो आपको सौंप देता है।",
+  "kn": "ಲೀಡ್‌ಗೆ ಅವರ ಭಾಷೆಯಲ್ಲಿ ಕಾಲ್ ಮಾಡುತ್ತದೆ, ಪ್ರಶ್ನೆಗಳಿಗೆ ಉತ್ತರಿಸುತ್ತದೆ, ವಿಸಿಟ್‌ಗೆ ಯಾವ ದಿನ ಬರುತ್ತಾರೆ ಎಂದು ಕೇಳುತ್ತದೆ. ನೀವು ಒಂದೇ ಟ್ಯಾಪ್‌ನಲ್ಲಿ ವಿಸಿಟ್ ಕನ್ಫರ್ಮ್ ಮಾಡುತ್ತೀರಿ. ನೀವು ಕೇಳಿದರೆ ನಿಮ್ಮ ಕೈಗೆ ಕೊಡುತ್ತದೆ.",
+  "ta": "Lead-க்கு அவர்கள் மொழியில் call செய்து, கேள்விகளுக்குப் பதில் சொல்லி, visit-க்கு வரும் நாளைக் கேட்கும். நீங்கள் ஒரே tap-இல் visit-ஐ உறுதி செய்வீர்கள். நீங்கள் கேட்டால் உங்களிடம் ஒப்படைக்கும்.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   }
  },
@@ -3217,15 +3217,15 @@
   }
  },
  "hm.w.5.a": {
-  "en": "Visit booked: positive",
-  "te": "విజిట్ బుక్ అయింది: పాజిటివ్",
-  "hi": "विज़िट बुक: पॉज़िटिव",
-  "kn": "ವಿಸಿಟ್ ಬುಕ್ ಆಗಿದೆ: ಪಾಸಿಟಿವ್",
-  "ta": "Visit book ஆனது: positive",
+  "en": "Visit requested: positive",
+  "te": "విజిట్ అడిగారు: పాజిటివ్",
+  "hi": "विज़िट माँगी: पॉज़िटिव",
+  "kn": "ವಿಸಿಟ್ ಕೇಳಿದ್ದಾರೆ: ಪಾಸಿಟಿವ್",
+  "ta": "Visit கேட்டார்: positive",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   }
  },
@@ -4736,15 +4736,15 @@
   }
  },
  "ld.pack.education.3": {
-  "en": "A campus visit is booked.",
-  "te": "క్యాంపస్ విజిట్ బుక్ అవుతుంది.",
-  "hi": "कैंपस विज़िट बुक हो जाती है।",
-  "kn": "ಕ್ಯಾಂಪಸ್ ವಿಸಿಟ್ ಬುಕ್ ಆಗುತ್ತದೆ.",
-  "ta": "Campus visit book ஆகிறது.",
+  "en": "The parent picks a day for a campus visit. You confirm it.",
+  "te": "తల్లిదండ్రులు క్యాంపస్ విజిట్‌కి ఒక రోజు చెప్తారు. మీరు కన్ఫర్మ్ చేస్తారు.",
+  "hi": "अभिभावक कैंपस विज़िट का दिन चुनते हैं। आप कन्फ़र्म करते हैं।",
+  "kn": "ಪೋಷಕರು ಕ್ಯಾಂಪಸ್ ವಿಸಿಟ್‌ಗೆ ಒಂದು ದಿನ ಹೇಳುತ್ತಾರೆ. ನೀವು ಕನ್ಫರ್ಮ್ ಮಾಡುತ್ತೀರಿ.",
+  "ta": "பெற்றோர் campus visit-க்கு ஒரு நாளைச் சொல்வார்கள். நீங்கள் உறுதி செய்வீர்கள்.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   }
  },
@@ -13094,17 +13094,17 @@
   "ta": "Brochure and timings"
  },
  "v9.wit.6": {
-  "en": "Visit booked",
-  "te": "విజిట్ బుక్ అయింది",
-  "hi": "विज़िट बुक",
-  "kn": "ವಿಸಿಟ್ ಬುಕ್ ಆಗಿದೆ",
+  "en": "Visit requested",
+  "te": "విజిట్ అడిగారు",
+  "hi": "विज़िट माँगी",
+  "kn": "ವಿಸಿಟ್ ಕೇಳಿದ್ದಾರೆ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
-  "ta": "Visit booked"
+  "ta": "Visit requested"
  },
  "v9.wit.7": {
   "en": "Saturday · 11:00",
@@ -13185,17 +13185,17 @@
   "ta": "Owner told"
  },
  "v9.wit.13": {
-  "en": "New visit booked for Saturday",
-  "te": "శనివారానికి కొత్త విజిట్ బుక్ అయింది",
-  "hi": "शनिवार के लिए नई विज़िट बुक",
-  "kn": "ಶನಿವಾರಕ್ಕೆ ಹೊಸ ವಿಸಿಟ್ ಬುಕ್ ಆಗಿದೆ",
+  "en": "Visit asked for Saturday. Confirm with one tap.",
+  "te": "శనివారం విజిట్ అడిగారు. ఒక్క ట్యాప్‌తో కన్ఫర్మ్ చేయండి.",
+  "hi": "शनिवार की विज़िट माँगी है। एक टैप से कन्फ़र्म कीजिए।",
+  "kn": "ಶನಿವಾರ ವಿಸಿಟ್ ಕೇಳಿದ್ದಾರೆ. ಒಂದೇ ಟ್ಯಾಪ್‌ನಲ್ಲಿ ಕನ್ಫರ್ಮ್ ಮಾಡಿ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
-  "ta": "New visit booked for Saturday"
+  "ta": "Visit asked for Saturday. Confirm with one tap."
  },
  "v9.wit.14": {
   "en": "Google Sheets, Zoho or HubSpot",
@@ -15421,17 +15421,17 @@
   "ta": "After the call · details for you to send"
  },
  "v9.jobs.answer.v1t": {
-  "en": "Shop timings and the visit time agreed",
-  "te": "షాప్ టైమింగ్స్, ఒప్పుకున్న విజిట్ టైమ్",
-  "hi": "दुकान का टाइमिंग और विज़िट का समय तय हुआ",
-  "kn": "ಅಂಗಡಿ ಟೈಮಿಂಗ್ ಮತ್ತು ವಿಸಿಟ್ ಸಮಯ ಫಿಕ್ಸ್ ಆಯಿತು",
+  "en": "Shop timings told, visit time noted",
+  "te": "షాప్ టైమింగ్స్ చెప్పింది, విజిట్ టైమ్ రాసుకుంది",
+  "hi": "दुकान का टाइमिंग बताया, विज़िट का समय लिखा",
+  "kn": "ಅಂಗಡಿ ಟೈಮಿಂಗ್ ಹೇಳಿದೆ, ವಿಸಿಟ್ ಸಮಯ ಬರೆದುಕೊಂಡಿದೆ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
-  "ta": "Shop timings and the visit time agreed"
+  "ta": "Shop timings told, visit time noted"
  },
  "v9.jobs.answer.v2s": {
   "en": "Today screen",
@@ -15447,17 +15447,17 @@
   "ta": "Today screen"
  },
  "v9.jobs.answer.v2t": {
-  "en": "Confirmed and logged",
-  "te": "కన్ఫర్మ్ అయింది, రాసుకుంది",
-  "hi": "कन्फ़र्म हुआ और लिख लिया",
-  "kn": "ಕನ್ಫರ್ಮ್ ಆಗಿದೆ, ಬರೆದುಕೊಂಡಿದೆ",
+  "en": "Noted. You confirm it with one tap.",
+  "te": "రాసుకుంది. మీరు ఒక్క ట్యాప్‌తో కన్ఫర్మ్ చేస్తారు.",
+  "hi": "लिख लिया। आप एक टैप से कन्फ़र्म करते हैं।",
+  "kn": "ಬರೆದುಕೊಂಡಿದೆ. ನೀವು ಒಂದೇ ಟ್ಯಾಪ್‌ನಲ್ಲಿ ಕನ್ಫರ್ಮ್ ಮಾಡುತ್ತೀರಿ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
-  "ta": "Confirmed and logged"
+  "ta": "Noted. You confirm it with one tap."
  },
  "v9.jobs.followup.tab": {
   "en": "Following up enquiries",
@@ -15564,17 +15564,17 @@
   "ta": "WhatsApp enquiry"
  },
  "v9.jobs.followup.v1t": {
-  "en": "Approved brochure sent, visit slot asked",
-  "te": "ఓకే చేసిన బ్రోచర్ పంపింది, విజిట్ స్లాట్ అడిగింది",
-  "hi": "ओके किया हुआ ब्रोशर भेजा, विज़िट का स्लॉट पूछा",
-  "kn": "ಒಪ್ಪಿಗೆ ಆದ ಬ್ರೋಷರ್ ಕಳುಹಿಸಿದೆ, ವಿಸಿಟ್ ಸ್ಲಾಟ್ ಕೇಳಿದೆ",
+  "en": "Brochure ready for you to send, visit slot asked",
+  "te": "బ్రోచర్ రెడీ, మీరు పంపాలి. విజిట్ స్లాట్ అడిగింది",
+  "hi": "ब्रोशर तैयार है, आप भेजिए। विज़िट का स्लॉट पूछा",
+  "kn": "ಬ್ರೋಷರ್ ರೆಡಿ ಇದೆ, ನೀವು ಕಳುಹಿಸಿ. ವಿಸಿಟ್ ಸ್ಲಾಟ್ ಕೇಳಿದೆ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
-  "ta": "Approved brochure sent, visit slot asked"
+  "ta": "Brochure ready for you to send, visit slot asked"
  },
  "v9.jobs.followup.v2s": {
   "en": "Follow-up",
@@ -15889,15 +15889,15 @@
   }
  },
  "v9.guard.t3.what": {
-  "en": "Connected. Visit booked.",
-  "te": "కనెక్ట్ అయింది. విజిట్ బుక్ అయింది.",
-  "hi": "कॉल जुड़ गई। विज़िट बुक हो गई।",
-  "kn": "ಕನೆಕ್ಟ್ ಆಯಿತು. ವಿಸಿಟ್ ಬುಕ್ ಆಯಿತು.",
-  "ta": "Connected. Visit booked.",
+  "en": "Connected. Visit requested.",
+  "te": "కనెక్ట్ అయింది. విజిట్ అడిగారు.",
+  "hi": "कॉल जुड़ गई। विज़िट माँगी।",
+  "kn": "ಕನೆಕ್ಟ್ ಆಯಿತು. ವಿಸಿಟ್ ಕೇಳಿದರು.",
+  "ta": "Connected. Visit requested.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   }
  },
@@ -15967,15 +15967,15 @@
   }
  },
  "v9.cmp.with.t": {
-  "en": "Called back at 4:12 pm. Visit booked.",
-  "te": "సాయంత్రం 4:12కి తిరిగి కాల్ చేసింది. విజిట్ బుక్ అయింది.",
-  "hi": "शाम 4:12 बजे कॉल-बैक हुआ। विज़िट बुक हो गई।",
-  "kn": "ಸಂಜೆ 4:12 ಕ್ಕೆ ಕಾಲ್-ಬ್ಯಾಕ್ ಆಯಿತು. ವಿಸಿಟ್ ಬುಕ್ ಆಯಿತು.",
-  "ta": "Called back at 4:12 pm. Visit booked.",
+  "en": "Called back at 4:12 pm. Visit day noted, you confirm it.",
+  "te": "సాయంత్రం 4:12కి తిరిగి కాల్ చేసింది. విజిట్ రోజు రాసుకుంది, మీరు కన్ఫర్మ్ చేస్తారు.",
+  "hi": "शाम 4:12 बजे कॉल-बैक हुआ। विज़िट का दिन लिख लिया, आप कन्फ़र्म करते हैं।",
+  "kn": "ಸಂಜೆ 4:12 ಕ್ಕೆ ಕಾಲ್-ಬ್ಯಾಕ್ ಆಯಿತು. ವಿಸಿಟ್ ದಿನ ಬರೆದುಕೊಂಡಿದೆ, ನೀವು ಕನ್ಫರ್ಮ್ ಮಾಡುತ್ತೀರಿ.",
+  "ta": "Called back at 4:12 pm. Visit day noted, you confirm it.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   }
  },
@@ -17488,15 +17488,15 @@
   }
  },
  "v9.how.card.te.next": {
-  "en": "Details sent on WhatsApp",
-  "te": "WhatsAppలో వివరాలు పంపాం",
-  "hi": "WhatsApp पर जानकारी भेजी",
-  "kn": "ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ವಿವರ ಕಳುಹಿಸಲಾಗಿದೆ",
-  "ta": "WhatsApp-ல் விவரங்கள் அனுப்பப்பட்டன",
+  "en": "Details ready for you to send",
+  "te": "వివరాలు రెడీ, మీరు పంపాలి",
+  "hi": "जानकारी तैयार है, आप भेजिए",
+  "kn": "ವಿವರ ರೆಡಿ ಇದೆ, ನೀವು ಕಳುಹಿಸಿ",
+  "ta": "விவரங்கள் தயார், நீங்கள் அனுப்புங்கள்",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   }
  },
@@ -17527,15 +17527,15 @@
   }
  },
  "v9.how.card.hi.next": {
-  "en": "Location sent on WhatsApp",
-  "te": "WhatsAppలో లొకేషన్ పంపాం",
-  "hi": "WhatsApp पर लोकेशन भेजी",
-  "kn": "ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಲೊಕೇಶನ್ ಕಳುಹಿಸಲಾಗಿದೆ",
-  "ta": "WhatsApp-ல் லொகேஷன் அனுப்பப்பட்டது",
+  "en": "Location ready for you to send",
+  "te": "లొకేషన్ రెడీ, మీరు పంపాలి",
+  "hi": "लोकेशन तैयार है, आप भेजिए",
+  "kn": "ಲೊಕೇಶನ್ ರೆಡಿ ಇದೆ, ನೀವು ಕಳುಹಿಸಿ",
+  "ta": "லொகேஷன் தயார், நீங்கள் அனுப்புங்கள்",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   }
  },
@@ -17566,15 +17566,15 @@
   }
  },
  "v9.how.card.kn.next": {
-  "en": "Slot confirmed on WhatsApp",
-  "te": "WhatsAppలో స్లాట్ కన్ఫర్మ్ చేశాం",
-  "hi": "WhatsApp पर स्लॉट कन्फ़र्म किया",
-  "kn": "ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಸ್ಲಾಟ್ ಕನ್ಫರ್ಮ್ ಆಗಿದೆ",
-  "ta": "WhatsApp-ல் ஸ்லாட் உறுதியானது",
+  "en": "Time noted for you to confirm",
+  "te": "టైమ్ రాసుకుంది, మీరు కన్ఫర్మ్ చేయాలి",
+  "hi": "समय लिख लिया, आप कन्फ़र्म कीजिए",
+  "kn": "ಸಮಯ ಬರೆದುಕೊಂಡಿದೆ, ನೀವು ಕನ್ಫರ್ಮ್ ಮಾಡಿ",
+  "ta": "நேரம் குறிக்கப்பட்டது, நீங்கள் உறுதி செய்யுங்கள்",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   }
  },
@@ -17605,15 +17605,15 @@
   }
  },
  "v9.how.card.en.next": {
-  "en": "Price list sent on WhatsApp",
-  "te": "WhatsAppలో ధరల లిస్ట్ పంపాం",
-  "hi": "WhatsApp पर प्राइस लिस्ट भेजी",
-  "kn": "ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಬೆಲೆ ಪಟ್ಟಿ ಕಳುಹಿಸಲಾಗಿದೆ",
-  "ta": "WhatsApp-ல் விலைப் பட்டியல் அனுப்பப்பட்டது",
+  "en": "Price list ready for you to send",
+  "te": "ధరల లిస్ట్ రెడీ, మీరు పంపాలి",
+  "hi": "प्राइस लिस्ट तैयार है, आप भेजिए",
+  "kn": "ಬೆಲೆ ಪಟ್ಟಿ ರೆಡಿ ಇದೆ, ನೀವು ಕಳುಹಿಸಿ",
+  "ta": "விலைப் பட்டியல் தயார், நீங்கள் அனுப்புங்கள்",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   }
  },

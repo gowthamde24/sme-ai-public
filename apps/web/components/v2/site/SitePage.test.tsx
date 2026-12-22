@@ -229,11 +229,11 @@ describe("The assistant's flow on the business pages and the other pages (night 
     expect(block.match(/<li/g)).toHaveLength(4);
     for (const x of ["your website or WhatsApp", "calls and notes what the customer needs", "You approve the quote before it goes out", "Delivery follow-ups are drafts you send"]) expect(text(block), x).toContain(x);
   });
-  it("schools: admission enquiries, speed to lead, a campus visit booked, and the plain note that the assistant never talks about fees, marks or dues", () => {
+  it("schools: admission enquiries, speed to lead, a campus visit the school confirms, and the plain note that the assistant never talks about fees, marks or dues", () => {
     const { block } = flow("education");
     expect(text(block)).toContain("How your assistant works for schools");
     expect(block.match(/<li/g)).toHaveLength(3);
-    for (const x of ["An admission enquiry arrives", "calls the parent right away", "A campus visit is booked"]) expect(text(block), x).toContain(x);
+    for (const x of ["An admission enquiry arrives", "calls the parent right away", "The parent picks a day for a campus visit. You confirm it."]) expect(text(block), x).toContain(x);
     expect(text(block.match(/data-part="ld-note"[\s\S]*?<\/p>/)![0])).toContain("Your assistant never talks about fees, marks or dues");
   });
   it("the block links only to the plans page; a pack page without a block (none today) draws nothing", () => {
