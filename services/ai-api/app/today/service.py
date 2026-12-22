@@ -103,7 +103,7 @@ def _summary(kind: str, ref: str, amount: int | None) -> str:
     if kind == "phone_needs_prices":
         return "Add your prices so the phone assistant can answer them: a price on each item, or a price list. Until then it tells callers the team will call back."
     if kind == "indiamart_key_expired":
-        return "IndiaMART no longer accepts your key, so no new IndiaMART leads are coming in. A key lasts 7 days: paste a new one on the Lead sources page."
+        return "IndiaMART no longer accepts your key, so no new IndiaMART leads are coming in. A key lasts 7 days: paste a new one on the Connectors page."
     if kind == "crm_push_failing":
         return f"{_TOOLS.get(ref, 'A connected tool')} is not receiving your results: some could not be sent after several tries. Open Connectors to see why."
     if kind == "credits_low":
