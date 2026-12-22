@@ -138,9 +138,12 @@ def test_an_empty_pack_and_nothing_saved() -> None:
     a = items(out)
     assert [i.key for i in out.items] == KEYS and out.notes_fit is True
     assert {k: a[k].known for k in KEYS} == {"name_town": False, "address_map": False, "hours": False, "sells": False, "prices": False, "never_promise": False, "call_back": False}
-    assert a["name_town"].summary is None and a["name_town"].data is None   # a name alone, no town: not known
+    # a name alone, no town: not known, no summary, but the data says the name so the setup asks only for the town
+    assert a["name_town"].summary is None and a["name_town"].data is not None and a["name_town"].data.model_dump() == {"name": "Sri Example Silks", "town": None}
     assert a["never_promise"].summary is None   # nothing saved: a real call has no never-say list (the defaults are only the practice draft)
-    assert all(a[k].summary is None and a[k].data is None for k in KEYS if not a[k].known)
+    assert all(a[k].summary is None and a[k].data is None for k in KEYS if not a[k].known and k != "name_town")
+    no_name = items(service.derive({}, {"name": None, "city": None, "address_line": None}, None, now=TUE_11))
+    assert no_name["name_town"].known is False and no_name["name_town"].data is None, "nothing known: no data"
 
 
 @pytest.mark.parametrize(("follow", "known", "summary"), [(None, False, None), ({"value": "team"}, False, None), ({"value": "owner"}, True, "owner"), ({"value": "name", "name": "Ravi"}, True, "Ravi")])
@@ -177,7 +180,7 @@ def test_the_owner_and_an_admin_read_with_their_own_token() -> None:
         r = client.get(PATH, headers=auth(user))
         assert r.status_code == 200, r.text
         body = r.json()
-        assert set(body) == {"available", "reason", "items", "notes_fit"} and body["available"] is True
+        assert set(body) == {"available", "reason", "items", "notes_fit", "setup_draft"} and body["available"] is True and body["setup_draft"] is True
         assert [i["key"] for i in body["items"]] == KEYS and all(set(i) == {"key", "known", "summary", "data"} for i in body["items"])
         assert body["items"][2]["data"] == {"days": [1, 2, 3, 4, 5, 6], "from": "09:00", "to": "19:00"}
     for fake in (k, w, t):
@@ -200,12 +203,12 @@ def test_a_refused_or_failed_pack_read_is_available_false_not_a_500(error: Excep
     client, _, _, _ = world(pack_error=error)
     r = client.get(PATH, headers=auth("a_owner"))
     assert r.status_code == 200, r.text
-    assert r.json() == {"available": False, "reason": reason, "items": [], "notes_fit": False}
+    assert r.json() == {"available": False, "reason": reason, "items": [], "notes_fit": False, "setup_draft": True}
 
 
 def test_no_pack_repository_is_unavailable_and_a_rejected_sign_in_stays_a_401() -> None:
     client, _ = make_client()
-    assert client.get(PATH, headers=auth("a_owner")).json() == {"available": False, "reason": "unavailable", "items": [], "notes_fit": False}
+    assert client.get(PATH, headers=auth("a_owner")).json() == {"available": False, "reason": "unavailable", "items": [], "notes_fit": False, "setup_draft": True}
     client, _, _, _ = world(pack_error=TokenRejected("401"))
     assert client.get(PATH, headers=auth("a_owner")).status_code == 401
 

@@ -89,10 +89,11 @@ def _first_range(raw: Mapping[str, Any]) -> RangeData | None:
     return None
 
 
-def _item(key: Key, known: bool, summary: str | None, data: ItemData | None = None) -> KnowsItem:
+def _item(key: Key, known: bool, summary: str | None, data: ItemData | None = None, *, data_when_unknown: bool = False) -> KnowsItem:
+    """`data_when_unknown`: keep `data` on an item that is not known (only name_town: the name is known, the town is not)."""
     if summary is not None and (_LINK.search(summary) or (key != "prices" and fact_pack.all_amounts_paise(summary))):
         summary = None   # never a link, never an amount (a price range under "prices" is the one exception)
-    return KnowsItem(key=key, known=known, summary=summary if known else None, data=data if known else None)
+    return KnowsItem(key=key, known=known, summary=summary if known else None, data=data if known or data_when_unknown else None)
 
 
 def _from_pack(raw: Mapping[str, Any], now: datetime | None) -> tuple[dict[Key, KnowsItem], bool]:
@@ -137,7 +138,8 @@ def _from_profile(profile: Mapping[str, Any] | None) -> dict[Key, KnowsItem]:
     full_name = " ".join(str(profile.get("name") or "").split())
     full_town = " ".join(str(profile.get("city") or "").split()) or None
     return {
-        "name_town": _item("name_town", bool(town), short(f"{name}, {town}") if name and town else town, NameTownData(name=full_name, town=full_town) if full_name else None),
+        # a name with no town: still not known, but its data says the name ({"name": ..., "town": null}) so the setup asks only for the town (22 Dec 2026)
+        "name_town": _item("name_town", bool(town), short(f"{name}, {town}") if name and town else town, NameTownData(name=full_name, town=full_town) if full_name else None, data_when_unknown=bool(full_name)),
         "address_map": _item("address_map", bool(address), address, AddressMapData(address_set=True, map_set=bool(profile.get(MAP_KEY)))),   # the street line only, never the maps link
     }
 

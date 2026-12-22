@@ -1,5 +1,6 @@
 # ruff: noqa: E501
 """GET /v1/tenants/{tenant_id}/ai-assistant/knows: "What your assistant knows / what is missing" for the guided setup. Owner or Admin only (the route AND the database).
+The answer always says setup_draft: true (this API has POST /ai-assistant/setup/draft, for the same roles).
 
 Three reads, each with the caller's OWN token: the call's fact pack (public.phone_fact_pack: required; a refused or failed read is an answer with available=false, never a 500; a rejected sign-in stays a 401), the business
 profile (workspace_business_get) and Talk training (talk_training_get). A profile or training read that fails only makes its own items known=false.

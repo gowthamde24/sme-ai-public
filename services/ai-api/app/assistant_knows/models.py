@@ -21,7 +21,7 @@ class _Strict(BaseModel):
 
 class NameTownData(_Strict):
     name: str
-    town: str | None
+    town: str | None   # null: the name is known, the town is not (the item is then known=false, with this data and no summary)
 
 
 class AddressMapData(_Strict):
@@ -81,3 +81,4 @@ class KnowsOut(_Strict):
     reason: Reason | None     # "refused" (the database said no, e.g. before the Owner/Admin door is live) or "unavailable"; null when available
     items: list[KnowsItem]
     notes_fit: bool           # every line of the owner's notes made it into the call's pack (true when there are no notes); false when not available
+    setup_draft: bool = True  # always true in this API version: POST /ai-assistant/setup/draft ("talk once, confirm") is there, for the same Owner/Admin roles as this route; older screens ignore the key
