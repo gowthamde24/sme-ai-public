@@ -116829,6 +116829,17 @@
    "kn": "reviewed"
   }
  },
+ "jobs.new.why.no_lead_source": {
+  "en": "New enquiries cannot reach us yet. Connect your website form, Facebook or another source first.",
+  "te": "కొత్త ఎంక్వైరీలు ఇంకా మాకు రావడం లేదు. ముందు మీ వెబ్‌సైట్ ఫామ్, Facebook లేదా ఇంకో సోర్స్ కనెక్ట్ చేయండి.",
+  "hi": "नई इन्क्वायरी अभी हम तक नहीं पहुँच रहीं। पहले अपना वेबसाइट फ़ॉर्म, Facebook या कोई और सोर्स कनेक्ट करें।",
+  "kn": "ಹೊಸ ಎನ್‌ಕ್ವೈರಿಗಳು ಇನ್ನೂ ನಮಗೆ ಬರುತ್ತಿಲ್ಲ. ಮೊದಲು ನಿಮ್ಮ ವೆಬ್‌ಸೈಟ್ ಫಾರ್ಮ್, ಫೇಸ್‌ಬುಕ್ ಅಥವಾ ಬೇರೆ ಸೋರ್ಸ್ ಕನೆಕ್ಟ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "jobs.err.name_invalid": {
   "en": "That name will not do. Use a plain name, without a phone number or a link.",
   "te": "ఆ పేరు సరిపోదు. ఫోన్ నంబర్, లింక్ లేకుండా సాదా పేరు పెట్టండి.",
