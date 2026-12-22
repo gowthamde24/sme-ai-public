@@ -4,6 +4,7 @@
                                                     Meta does); a template that was not registered as approved is refused with 132001; every ATTEMPT is kept, because Meta does not
                                                     deduplicate (there is no idempotency key), so a test can see a repeated send
   POST /{version}/{phone_number_id}/register        switches a number on with a six-digit PIN; a number that has another PIN is refused with 133005
+  POST /{version}/{phone_number_id}/smb_app_data    coexistence: the phone's contacts, then its chats; answers a request id; each kind once per number, a second time is refused (Meta documents "once", not the code)
   POST /{version}/{waba_id}/message_templates       a template for review: answers {id, status: "PENDING", category}
 
 `fail(to, status, code)` queues a refusal for the next send to that number (a test's way to make "Meta" misbehave). `transport()` is an httpx transport for an in-process client; the server script
@@ -24,6 +25,7 @@ _MESSAGES = re.compile(r"^/(?P<version>v[0-9.]+)/(?P<id>[0-9]+)/messages$")
 _MEDIA = re.compile(r"^/(?P<version>v[0-9.]+)/(?P<id>[0-9]+)/media$")
 _PHONE = re.compile(r"^/(?P<version>v[0-9.]+)/(?P<id>[0-9]+)$")
 _SUBSCRIBED = re.compile(r"^/(?P<version>v[0-9.]+)/(?P<id>[0-9]+)/subscribed_apps$")
+_APP_DATA = re.compile(r"^/(?P<version>v[0-9.]+)/(?P<id>[0-9]+)/smb_app_data$")
 _REGISTER = re.compile(r"^/(?P<version>v[0-9.]+)/(?P<id>[0-9]+)/register$")
 _OAUTH = re.compile(r"^/(?P<version>v[0-9.]+)/oauth/access_token$")
 _TEMPLATES = re.compile(r"^/(?P<version>v[0-9.]+)/(?P<id>[0-9]+)/message_templates$")
@@ -49,6 +51,8 @@ class FakeGraph:
         self.phones: dict[str, dict[str, Any]] = {}   # phone_number_id -> {display_phone_number, verified_name}: the numbers this token can reach
         self.pins: dict[str, str] = {}   # phone_number_id -> its two-step PIN: a registered number
         self.register_answers: list[tuple[int, int]] = []   # queued refusals (status, code) for the next register calls
+        self.app_data: list[tuple[str, str]] = []   # (phone_number_id, sync_type) of every request that was taken, in order
+        self.app_data_answers: list[tuple[int, int]] = []   # queued refusals (status, code) for the next smb_app_data calls
         self.subscribed: set[str] = set()   # WABA ids our app is subscribed to
         self.valid_codes: set[str] = set()   # Embedded Signup codes the fake accepts
         self.app_token: str | None = None   # `app_id|app_secret` the fake accepts for debug_token (None: it refuses every call)
@@ -115,10 +119,25 @@ class FakeGraph:
         found = _TEMPLATES.match(path)
         if found:
             return self._template(payload)
+        found = _APP_DATA.match(path)
+        if found:
+            return self._app_data(found.group("id"), payload)
         found = _REGISTER.match(path)
         if found:
             return self._register(found.group("id"), payload)
         return _error(404, 100, "Unknown path.")
+
+    def _app_data(self, phone_number_id: str, p: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+        kind = p.get("sync_type")
+        if set(p) != {"messaging_product", "sync_type"} or p["messaging_product"] != "whatsapp" or kind not in ("smb_app_state_sync", "history"):
+            return _error(400, 100, "Invalid parameter.")
+        if self.app_data_answers:
+            status, code = self.app_data_answers.pop(0)
+            return _error(status, code, "Refused by the fake.")
+        if (phone_number_id, kind) in self.app_data:
+            return _error(400, 100, "Already asked for.")
+        self.app_data.append((phone_number_id, kind))
+        return 200, {"messaging_product": "whatsapp", "request_id": f"FAKE-REQUEST-{len(self.app_data)}"}
 
     def _register(self, phone_number_id: str, p: dict[str, Any]) -> tuple[int, dict[str, Any]]:
         pin = p.get("pin")

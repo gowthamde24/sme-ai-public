@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+import uuid
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 
 from app.connector_vault import ConnectorVault
@@ -31,5 +32,6 @@ class WhatsAppRuntime:
     embedded_version: str = "v5"   # the Embedded Signup version of the configuration (v4: featureType opt-in; v5: coexistence on by default)
     graph_version: str = "v25.0"
     coexistence: bool = False   # WHATSAPP_COEXISTENCE: Connect offers keeping the phone app, and its echoes are read
+    ask_phone_sync: Callable[[uuid.UUID], object] | None = field(default=None, repr=False)   # coexistence, right after Connect: the two requests Meta wants (phone_sync.py); None: the worker makes them
     confirm_step: bool = False   # CONFIRM_WITHOUT_AUTHENTICATOR: see app/config.py
     auto_templates: bool = True   # after "Connect WhatsApp" worked, our templates go to that account for review (the owner's standing OK, 19 Nov 2026); WHATSAPP_AUTO_TEMPLATES=false is the kill switch

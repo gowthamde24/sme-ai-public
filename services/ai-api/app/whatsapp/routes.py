@@ -5,7 +5,8 @@
     POST /v1/webhooks/whatsapp     a notification; X-Hub-Signature-256 must match the app secret -> 200 {"received": n, ...counts}
 
   A BUSINESS
-    GET  /v1/tenants/{t}/whatsapp/account                        Owner/Admin     -> {configured, status, waba_id, phone_number_id, display_phone, coexistence, token_ref, token_available}
+    GET  /v1/tenants/{t}/whatsapp/account                        Owner/Admin     -> {configured, status, waba_id, phone_number_id, display_phone, coexistence, token_ref, token_available, disconnect_reason}
+                                                                                  disconnect_reason: why Meta switched the number off: offboarded | removed | null
     PUT  /v1/tenants/{t}/whatsapp/account                        Owner + 2FA     {waba_id, phone_number_id, display_phone?, coexistence, token_ref}   (what Embedded Signup returns)
     POST /v1/tenants/{t}/whatsapp/account/activate | disable     Owner + 2FA
     GET  /v1/tenants/{t}/whatsapp/templates                      Owner/Admin
@@ -23,6 +24,7 @@ from __future__ import annotations
 import logging
 import re
 import uuid
+from collections.abc import Callable, Mapping
 from datetime import datetime
 from typing import Annotated, Any
 
@@ -63,6 +65,7 @@ SalesPlus = Annotated[TenantContext, Depends(require_tenant_role(Role.OWNER, Rol
 # the webhook is public: a generous allowance for Meta (it may batch and retry), a stingy one for anything that fails the signature
 PER_ADDRESS = SlidingWindow(1200, 60)
 BAD_PER_ADDRESS = SlidingWindow(20, 60)
+OVERSIZED_PER_ADDRESS = SlidingWindow(30, 60)   # notifications over webhook.MAX_BODY_BYTES: read to the end only to check the signature
 
 
 def _wa(runtime: Runtime) -> WhatsAppRuntime:
@@ -98,6 +101,55 @@ def verify(
     return PlainTextResponse(answer)
 
 
+def _too_large() -> ApiError:
+    return ApiError(413, "payload_too_large", "Too large.")
+
+
+def _bad_signature(address: str) -> ApiError:
+    if not BAD_PER_ADDRESS.allow("post:" + address):
+        return ApiError(429, "rate_limited", "Too many requests.")
+    logger.warning("whatsapp webhook: bad signature")
+    return ApiError(401, "unauthorized", "Invalid or missing credentials.")
+
+
+def _log_dropped(fields: Mapping[str, int]) -> None:
+    for name in webhook.DROPPED_FIELDS:
+        if fields.get(name):
+            logger.warning("whatsapp webhook: dropped %s: %d", name, fields[name])
+
+
+async def _body(request: Request, wa: WhatsAppRuntime, signed: str | None, address: str) -> bytes | webhook.OversizedScan:
+    """The notification, at most MAX_BODY_BYTES of it in memory. A bigger one is refused; with coexistence on it is read through first (never held), because the phone's old chats, which we drop, may come that big."""
+
+    def scan() -> webhook.OversizedScan:
+        if not wa.coexistence:
+            raise _too_large()
+        if not webhook.signature_shaped(signed):
+            raise _bad_signature(address)
+        if not OVERSIZED_PER_ADDRESS.allow(address):
+            raise ApiError(429, "rate_limited", "Too many requests.")
+        return webhook.OversizedScan([wa.app_secret or "", *wa.app_secrets.values()])
+
+    declared = request.headers.get("content-length")
+    size = int(declared) if declared is not None and declared.isdigit() else 0
+    if size > webhook.MAX_DROPPED_BYTES:
+        raise _too_large()
+    big = scan() if size > webhook.MAX_BODY_BYTES else None
+    held = bytearray()
+    async for piece in request.stream():
+        if big is None and len(held) + len(piece) > webhook.MAX_BODY_BYTES:
+            big = scan()
+            big.feed(bytes(held))
+            held.clear()
+        if big is None:
+            held += piece
+            continue
+        big.feed(piece)
+        if big.size > webhook.MAX_DROPPED_BYTES:
+            raise _too_large()
+    return bytes(held) if big is None else big
+
+
 @public_router.post("/whatsapp")
 async def receive(request: Request, runtime: RuntimeDep) -> JSONResponse:
     wa = runtime.whatsapp
@@ -106,27 +158,28 @@ async def receive(request: Request, runtime: RuntimeDep) -> JSONResponse:
     address = request_address(request)
     if not PER_ADDRESS.allow(address):
         raise ApiError(429, "rate_limited", "Too many requests.")
-    declared = request.headers.get("content-length")
-    if declared is not None and declared.isdigit() and int(declared) > webhook.MAX_BODY_BYTES:
-        raise ApiError(413, "payload_too_large", "Too large.")
-    body = await request.body()
-    if len(body) > webhook.MAX_BODY_BYTES:
-        raise ApiError(413, "payload_too_large", "Too large.")
     signed = request.headers.get("x-hub-signature-256")
+    body = await _body(request, wa, signed, address)
+    if isinstance(body, webhook.OversizedScan):
+        if not body.signed(signed):
+            raise _bad_signature(address)
+        if not body.only_dropped():
+            raise _too_large()
+        _log_dropped(body.fields)
+        return JSONResponse({"received": 0, "stored": 0, "optouts": 0, "statuses": 0, "duplicates": 0, "ignored": 0})
     # ours first; a business's OWN app (its secret listed for its account in WHATSAPP_APP_SECRETS) only when every account the body names is listed
     ours = webhook.signature_ok(body, signed, wa.app_secret)
     if not (ours or webhook.signature_ok_for_accounts(body, signed, wa.app_secrets)):
-        if not BAD_PER_ADDRESS.allow("post:" + address):
-            raise ApiError(429, "rate_limited", "Too many requests.")
-        logger.warning("whatsapp webhook: bad signature")
-        raise ApiError(401, "unauthorized", "Invalid or missing credentials.")
+        raise _bad_signature(address)
     try:
         import json
 
         payload = json.loads(body)
     except ValueError:
         raise ApiError(400, "bad_request", "Not valid JSON.") from None
-    events = webhook.parse(payload)
+    if wa.coexistence:
+        _log_dropped(webhook.dropped(payload))
+    events = webhook.parse(payload)   # reads messages, statuses, echoes and account events; the dropped fields are not among them
     if not ours:   # a business's own app speaks for its own accounts only
         events = webhook.bound_to_signer(events)
     result = await run_in_threadpool(wa.ingest.handle, events)
@@ -142,6 +195,7 @@ def get_account(ctx: OwnerAdmin, runtime: RuntimeDep) -> dict[str, Any]:
     account = wa.repository.account_get(ctx.principal.token, ctx.tenant.id)
     if account.get("configured"):
         account["token_available"] = wa.tokens.get(str(account.get("token_ref"))) is not None
+        account.setdefault("disconnect_reason", None)
     return account
 
 
@@ -264,6 +318,8 @@ def connect_whatsapp(body: ConnectIn, ctx: OwnerStrong, runtime: RuntimeDep, bac
             wa.graph.unsubscribe_app(waba, token)   # subscribed but not recorded: take the subscription back (nothing stays half done)
         raise
     active = wa.repository.account_set_status(ctx.principal.token, ctx.tenant.id, "active")
+    if on_app and wa.ask_phone_sync is not None:   # first in the queue: Meta takes these two for 24 hours only
+        background.add_task(_phone_sync_after_connect, wa.ask_phone_sync, ctx.tenant.id)
     if wa.auto_templates:   # the owner's standing OK (19 Nov 2026): our templates go to THIS account for review as soon as it is connected, after the answer (a slow Meta never slows the connect)
         background.add_task(_templates_after_connect, wa, ctx)
     verified = phone.body.get("verified_name")
@@ -271,6 +327,14 @@ def connect_whatsapp(body: ConnectIn, ctx: OwnerStrong, runtime: RuntimeDep, bac
 
 
 AUTO_LANGUAGES = ("en", "te")   # only the languages a native reader has checked go to Meta by themselves; Hindi and Kannada wait for their review and the owner's own press
+
+
+def _phone_sync_after_connect(ask: Callable[[uuid.UUID], object], tenant_id: uuid.UUID) -> None:
+    """Coexistence: the two requests Meta wants after connecting (phone_sync.py), after the answer. Nothing here can fail the connect, and the worker makes what is still missing."""
+    try:
+        ask(tenant_id)
+    except Exception as exc:  # noqa: BLE001 - only the class is logged
+        logger.error("whatsapp: the phone sync requests after Connect stopped: %s", exc.__class__.__name__)
 
 
 def _templates_after_connect(wa: Any, ctx: TenantContext) -> None:

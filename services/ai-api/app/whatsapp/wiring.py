@@ -3,6 +3,7 @@ webhook answers 503, and no message leaves (OUTBOX_ADAPTER stays `fake`)."""
 
 from __future__ import annotations
 
+import uuid
 from typing import Any
 
 import httpx
@@ -17,6 +18,7 @@ from app.whatsapp import webhook
 from app.whatsapp.factory import token_resolver
 from app.whatsapp.graph import GraphClient
 from app.whatsapp.ingest import WhatsAppIngest
+from app.whatsapp.phone_sync import build_phone_sync
 from app.whatsapp.repository import PostgrestWhatsAppRepository
 from app.whatsapp.runtime import WhatsAppRuntime
 
@@ -34,6 +36,12 @@ def build_whatsapp(settings: Settings, config: Any, key_ring: KeyRing | None = N
             client=httpx.Client(timeout=httpx.Timeout(10.0, connect=5.0)),
         )
         ingest = WhatsAppIngest(repository, session, key_ring, OutcomeRecorder(PostgrestOutcomesRepository(config.rest_url, config.anon_key)), coexistence=settings.whatsapp_coexistence)
+    phone_sync = build_phone_sync(settings, config.rest_url, config.anon_key, tokens=tokens) if server_token is not None and tokens.any() else None
+
+    def ask_phone_sync(tenant_id: uuid.UUID) -> None:
+        if phone_sync is not None:
+            phone_sync.run(server_token(), str(tenant_id))
+
     return WhatsAppRuntime(
         repository=repository,
         ingest=ingest,
@@ -49,5 +57,6 @@ def build_whatsapp(settings: Settings, config: Any, key_ring: KeyRing | None = N
         auto_templates=settings.whatsapp_auto_templates,
         confirm_step=settings.confirm_without_authenticator,
         coexistence=settings.whatsapp_coexistence,
+        ask_phone_sync=ask_phone_sync if phone_sync is not None else None,
         graph_version=settings.whatsapp_graph_version,
     )

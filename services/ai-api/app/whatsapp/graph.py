@@ -28,6 +28,7 @@ class GraphResult:
     error_subcode: int | None = None  # Meta's error.error_subcode (a template refusal names its reason here, e.g. 2388024: the name exists in that language)
     detail: str | None = field(default=None, repr=False)  # never logged; kept for a person who asks
     transient: bool = False  # worth trying again (network trouble, 429, 5xx)
+    unknown: bool = False  # Meta may have taken the request: it was sent, and no answer of Meta's own came back (only `sync_app_data` sets it)
     body: dict[str, Any] = field(default_factory=dict, repr=False)
 
 
@@ -148,6 +149,27 @@ class GraphClient:
         """Switch the number on for the Cloud API. Until this is done Meta neither delivers nor accepts a message for it. `pin` becomes the number's two-step verification PIN, or must be the one it already
         has. It travels in the body only and is never logged."""
         return self._call("POST", f"{phone_number_id}/register", token, payload={"messaging_product": "whatsapp", "pin": pin})
+
+    def sync_app_data(self, phone_number_id: str, token: str, sync_type: str) -> GraphResult:
+        """Coexistence (Meta: "Onboarding WhatsApp Business app users"): ask for the phone's contacts (`smb_app_state_sync`) or chats (`history`). Meta takes each ONCE per onboarding, so the answer says which of three
+        it is: `ok` (taken; `body["request_id"]`), a refusal of Meta's own or a request that never left (safe to ask again), or `unknown` (sent, and nothing readable came back: it may have been taken)."""
+        url = f"{self._base}/{self._version}/{phone_number_id}/smb_app_data"
+        try:
+            response = self._client.post(url, json={"messaging_product": "whatsapp", "sync_type": sync_type}, headers={"Authorization": f"Bearer {token}"})
+        except (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout) as exc:   # no connection: nothing was sent
+            logger.error("whatsapp unreachable: %s", exc.__class__.__name__)
+            return GraphResult(False, 0, transient=True)
+        except httpx.HTTPError as exc:
+            logger.error("whatsapp did not answer: %s", exc.__class__.__name__)
+            return GraphResult(False, 0, unknown=True)
+        try:
+            body = response.json()
+        except ValueError:
+            body = {}
+        body = body if isinstance(body, dict) else {}
+        code = _error_of(body).get("code")
+        code = code if isinstance(code, int) else None
+        return GraphResult(response.is_success, response.status_code, error_code=code, transient=response.status_code == 429 or response.status_code >= 500, unknown=response.status_code >= 500 and code is None, body=body)
 
     def subscribe_app(self, waba_id: str, token: str) -> GraphResult:
         """Subscribe OUR app to this account's webhooks (messages and statuses)."""

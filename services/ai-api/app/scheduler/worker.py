@@ -101,6 +101,7 @@ from app.voicelink_supply import build_voicelink_supply
 from app.webhooks_out.runner import WebhookRunner
 from app.webhooks_out.wiring import build_webhook_runner
 from app.whatsapp.metered import metered
+from app.whatsapp.phone_sync import PhoneSync, build_phone_sync
 from app.whatsapp.status_sync import TemplateStatusSync, build_template_sync
 from app.workspace_secrets_wiring import build_workspace_secrets
 
@@ -165,6 +166,7 @@ class Worker:
         plivo_balance: PlivoBalanceCheck | None = None,
         token_expiry: TokenExpiryCheck | None = None,
         template_sync: TemplateStatusSync | None = None,
+        phone_sync: PhoneSync | None = None,
         webhooks: WebhookRunner | None = None,
         indiamart_pull: IndiaMartPuller | None = None,
         crm_push: CrmPushRunner | None = None,
@@ -244,6 +246,8 @@ class Worker:
         self._token_expiry = token_expiry
         # planner 20 Nov 2026: WhatsApp's decision on our templates read every few minutes (None unless TEMPLATE_SYNC is on)
         self._template_sync = template_sync
+        # coexistence: the two requests Meta wants within 24 hours of connecting (None unless WHATSAPP_COEXISTENCE is on)
+        self._phone_sync = phone_sync
         # connectors plan C1 item 2: outbound webhooks (None unless WEBHOOKS_OUT=on and the secret store exists)
         self._webhooks = webhooks
         # connectors plan C1 item 5: IndiaMART leads pulled for businesses with their own key (None unless INDIAMART_PULL=on and the secret store exists)
@@ -313,6 +317,7 @@ class Worker:
             self._plivo_balance_pass(token)
             self._token_expiry_pass(token)
             self._template_sync_pass(token)
+            self._phone_sync_pass(token)
             self._google_calendar_pass(token)
             self._outlook_pass(token)
             self._webhooks_pass(token)
@@ -601,6 +606,17 @@ class Worker:
         except Exception as exc:
             logger.error("template sync crashed: %s", exc.__class__.__name__)
 
+    def _phone_sync_pass(self, token: str) -> None:
+        """The coexistence requests that did not go through right after Connect (app/whatsapp/phone_sync.py). A failure here never fails the tick (a refused token does, so we sign in again)."""
+        if self._phone_sync is None:
+            return
+        try:
+            self._phone_sync.run(token)
+        except TokenRejected:
+            raise
+        except Exception as exc:
+            logger.error("phone sync crashed: %s", exc.__class__.__name__)
+
     def _token_expiry_pass(self, token: str) -> None:
         """The daily read of the WhatsApp platform token's expiry (app/ops/token_expiry.py). A failure here never fails the tick (a refused token does, so we sign in again)."""
         if self._token_expiry is None:
@@ -848,6 +864,7 @@ def build_worker(settings: Settings) -> Worker:
         plivo_balance=build_plivo_balance(settings, config.rest_url, config.anon_key, adapter),
         token_expiry=build_token_expiry(settings, config.rest_url, config.anon_key),
         template_sync=build_template_sync(settings, config.rest_url, config.anon_key),
+        phone_sync=build_phone_sync(settings, config.rest_url, config.anon_key),
         webhooks=build_webhook_runner(settings, config.rest_url, config.anon_key),
         crm_push=build_crm_push_runner(settings, config.rest_url, config.anon_key),
         crm_pull=build_crm_pull_runner(settings, config.rest_url, config.anon_key),
