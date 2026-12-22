@@ -101,7 +101,7 @@ def test_a_full_workspace_lights_every_item_in_the_agreed_order(monkeypatch: pyt
     assert a["sells"].summary == "3 items" and a["sells"].data.model_dump() == {"count": 3}   # 2 catalogue/item facts, 3 priced rows (2 exact + 1 range): the larger
     assert a["prices"].summary == "from Rs 500 up to Rs 1,00,000"   # just the range, no item name
     assert a["never_promise"].summary == "3 things" and a["never_promise"].data.model_dump() == {"count": 3}
-    assert a["call_back"].summary == "Ravi" and a["call_back"].data.model_dump() == {"name": "Ravi"}
+    assert a["call_back"].summary == "Ravi" and a["call_back"].data.model_dump() == {"name": "Ravi", "choice": "name", "saved": True}
 
 
 def test_the_range_data_comes_from_the_raw_price_ranges_key(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -137,7 +137,7 @@ def test_an_empty_pack_and_nothing_saved() -> None:
     out = service.derive({}, {"name": "Sri Example Silks", "city": None, "address_line": None}, None, now=TUE_11)
     a = items(out)
     assert [i.key for i in out.items] == KEYS and out.notes_fit is True
-    assert {k: a[k].known for k in KEYS} == {"name_town": False, "address_map": False, "hours": False, "sells": False, "prices": False, "never_promise": False, "call_back": False}
+    assert {k: a[k].known for k in KEYS} == {"name_town": False, "address_map": False, "hours": False, "sells": False, "prices": False, "never_promise": False, "call_back": True}   # call_back: the default ("our team" / "owner") is a valid answer (owner, 22 Dec 2026)
     # a name alone, no town: not known, no summary, but the data says the name so the setup asks only for the town
     assert a["name_town"].summary is None and a["name_town"].data is not None and a["name_town"].data.model_dump() == {"name": "Sri Example Silks", "town": None}
     assert a["never_promise"].summary is None   # nothing saved: a real call has no never-say list (the defaults are only the practice draft)
@@ -146,11 +146,13 @@ def test_an_empty_pack_and_nothing_saved() -> None:
     assert no_name["name_town"].known is False and no_name["name_town"].data is None, "nothing known: no data"
 
 
-@pytest.mark.parametrize(("follow", "known", "summary"), [(None, False, None), ({"value": "team"}, False, None), ({"value": "owner"}, True, "owner"), ({"value": "name", "name": "Ravi"}, True, "Ravi")])
-def test_call_back_is_known_only_for_a_chosen_person(follow: Any, known: bool, summary: str | None) -> None:
+@pytest.mark.parametrize(("follow", "choice", "saved", "summary"), [(None, "owner", False, "owner"), ({"value": "team"}, "team", True, "team"), ({"value": "owner"}, "owner", True, "owner"), ({"value": "name", "name": "Ravi"}, "name", True, "Ravi")])
+def test_call_back_is_always_known_with_its_choice(follow: Any, choice: str, saved: bool, summary: str) -> None:
+    """Owner decision 22 Dec 2026: who calls back is never missing; the default is a valid answer. The data carries the choice so the web words it in its own language."""
     doc: dict[str, Any] = {"never_say": []} | ({"follow_up_with": follow} if follow else {})
     a = items(service.derive(PACK, PROFILE, {"doc": doc}, now=TUE_11))
-    assert a["call_back"].known is known and a["call_back"].summary == summary
+    assert a["call_back"].known is True and a["call_back"].summary == summary
+    assert a["call_back"].data is not None and a["call_back"].data.model_dump() == {"name": summary, "choice": choice, "saved": saved}
     assert a["never_promise"].known is False and a["never_promise"].summary is None
 
 

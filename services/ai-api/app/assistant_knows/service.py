@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from app.assistant_knows.models import (
     SUMMARY_MAX,
@@ -152,10 +152,11 @@ def _from_training(row: Mapping[str, Any] | None, read_ok: bool) -> dict[Key, Kn
     # are only the practice screen's draft): nothing saved -> not known
     never = [p for p in (doc.get("never_say") if doc is not None else None) or [] if isinstance(p, str) and p.strip()]
     chosen = follow_up.effective(doc or {}, None, "answer_calls")
-    named = chosen.saved and chosen.value in ("name", "owner")   # "team" or not chosen: not known
+    # owner decision 22 Dec 2026: who calls back is never "missing": the default ("our team calls back") is a valid answer, and a person calls back only when the customer asks for one
+    choice: Literal["team", "owner", "name"] = "owner" if chosen.value == "owner" else "name" if chosen.value == "name" else "team"
     return {
         "never_promise": _item("never_promise", bool(never), _n(len(never), "thing", "things"), CountData(count=len(never))),
-        "call_back": _item("call_back", named, short(chosen.label), CallBackData(name=chosen.label)),
+        "call_back": _item("call_back", True, short(chosen.label), CallBackData(name=chosen.label, choice=choice, saved=chosen.saved)),
     }
 
 
