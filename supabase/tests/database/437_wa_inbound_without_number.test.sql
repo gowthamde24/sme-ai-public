@@ -64,7 +64,6 @@ select is(app.outreach_skip((select c from public.contacts c where c.id = (selec
 select is(app.outreach_skip((select c from public.contacts c where c.id = (select contact_id from p1)), 'both'), 'no_phone', 'E4 a both-ways plan skips them');
 select ok(position('no_phone' in pg_get_functiondef('public.scheduler_task_calls_claim(integer)'::regprocedure)) > 0, 'E5 a call list skips a person without a number');
 select ok(position('outbox_hard_block' in (select string_agg(pg_get_functiondef(p.oid), ' ') from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'outbox_claim_due_core')) > 0, 'E6 and the send itself checks again');
-          or position('outbox_hard_block' in (select string_agg(pg_get_functiondef(p.oid), ' ') from pg_proc p where p.proname = 'outbox_claim_due_core')) > 0, 'E6 and the send itself checks again');
 
 -- F. STOP stops the person, and their next message makes no difference
 select is(pg_temp.js(pg_temp.msg('channel', 'wamid.f1', pg_temp.k('IN.1001'), 'STOP', true, null), 'flagged'), 'true', 'F1 STOP stops them');
@@ -74,11 +73,11 @@ select is(pg_temp.js(pg_temp.msg('channel', 'wamid.f4', pg_temp.k('IN.1001'), 'h
 
 -- G. erasure remembers the person by the key and removes the name and the key row
 create temp table g as select (pg_temp.msg('channel', 'wamid.g1', pg_temp.k('IN.3003'), 'please call', false, 'Ravi')::jsonb ->> 'contact_id')::uuid as contact_id;
-insert into public.erasure_requests (id, tenant_id, scope, subject_id, status, requested_by, execute_after)
-values (tests.rid('wau_erase'), tests.tid('a'), 'contact', (select contact_id from g), 'executing', tests.uid('a_owner'), now());
-select set_config('app.erasure_request', tests.rid('wau_erase')::text, true);
-select lives_ok(format($q$select app.erase_contact(r) from public.erasure_requests r where r.id = %L$q$, tests.rid('wau_erase')), 'G1 the erasure runs (no key is missing: the person holds no number or address)');
-select set_config('app.erasure_request', '', true);
+create function pg_temp.sc(p_user text, p_sql text) returns text language plpgsql as $$
+begin perform tests.as_aal('aal2'); return tests.scalar_as(tests.uid(p_user), p_sql);
+exception when others then return 'ERR:' || sqlstate; end $$;
+select ok(pg_temp.sc('a_owner', format($q$select public.request_erasure(%L, %L, 'contact', %L)::text$q$, tests.rid('wau_erase'), tests.tid('a'), (select contact_id from g))) not like 'ERR:%', 'G0 the Owner asks to erase the person');
+select ok(pg_temp.sc('a_owner', format($q$select public.execute_erasure(%L, false)::text$q$, tests.rid('wau_erase'))) not like 'ERR:%', 'G1 and the erasure runs (no key is missing: the person holds no number or address)');
 select ok((select erased_at is not null and coalesce(full_name, '') <> 'Ravi' from public.contacts where id = (select contact_id from g)), 'G2 erased, the name gone');
 select is((select count(*)::int from suppression.contact_keys where contact_id = (select contact_id from g)), 0, 'G3 the key row is gone');
 select ok(app.key_active(tests.tid('a'), 'phone', pg_temp.k('IN.3003')), 'G4 the erasure is remembered by the key');
