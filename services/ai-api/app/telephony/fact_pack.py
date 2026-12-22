@@ -61,6 +61,9 @@ def rupees(paise: int) -> str:
     return f"Rs {whole:,}" + (f".{frac:02d}" if frac else "")
 
 
+RANGE_NOTE = "Price ranges (each depends on the piece: say both amounts, never name one of them as the price):"
+
+
 def rupees_in(paise: int) -> str:
     """Rupees with Indian grouping, as a shop writes them: 100000 rupees -> "Rs 1,00,000"; 1250 -> "Rs 1,250"."""
     whole, frac = divmod(int(paise), 100)
@@ -160,19 +163,41 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None) -> FactPac
     range_lines: list[tuple[str, tuple[int, ...]]] = []
     for row in raw.get("price_ranges") or []:   # a "from ... up to ..." pair of one list row (migration 20261231998670): ONE line, both amounts allowed, never "the usual price"
         try:
-            low, high = int(row["from_paise"]), int(row["up_to_paise"])
+            low = int(row["from_paise"])
+            high = None if row.get("up_to_paise") is None else int(row["up_to_paise"])   # None: a "from" with no top (a row with no up-to value in a list that has the up-to column)
             name = " ".join(str(row["name"]).split())[:80]
         except (KeyError, TypeError, ValueError):
             continue
-        if not name or low <= 0 or high < low:
+        if not name or low <= 0 or (high is not None and high < low):
             continue
-        range_lines.append((f"{name}: from {rupees_in(low)} up to {rupees_in(high)} (a price range: say both amounts; it depends on the piece, so never name one of them as the price)", (low, high)))
+        if high is None:
+            range_lines.append((f"{name}: from {rupees_in(low)}", (low,)))
+        else:
+            range_lines.append((f"{name}: from {rupees_in(low)} up to {rupees_in(high)}", (low, high)))
+    # the price section (review of 22 Dec 2026): exact prices keep room (half the section when there are ranges, all of it otherwise) so a range-heavy list never pushes out an exact price the guard needs; the range
+    # instruction is said ONCE, before the ranges
     used = 0
-    for line, amounts in [*range_lines, *((ln, (p,)) for ln, p in price_lines)]:
+    range_room = BUDGET["prices"] // 2 if price_lines else BUDGET["prices"]
+    if range_lines:
+        head = RANGE_NOTE
+        taken = [(ln, a) for ln, a in range_lines]
+        kept: list[tuple[str, tuple[int, ...]]] = []
+        for line, amounts in taken:
+            if used + tokens(head) + tokens(line) > range_room:
+                break
+            kept.append((line, amounts))
+            used += tokens(line)
+        if kept:
+            facts.append({"kind": "price", "text": head})
+            used += tokens(head)
+            for line, amounts in kept:
+                facts.append({"kind": "price", "text": line})
+                allowed.update(amounts)
+    for line, paise in price_lines:
         if used + tokens(line) > BUDGET["prices"]:
             break
         facts.append({"kind": "price", "text": line})
-        allowed.update(amounts)
+        allowed.add(paise)
         used += tokens(line)
     cat: list[str] = []
     for row in raw.get("catalogue") or []:
@@ -288,6 +313,23 @@ def asks_price(text: str) -> bool:
     return bool(_PRICE_ASK.search(text))
 
 
+# "Rs 1 lakh", "₹1.5 లక్ష", "5 lakh rupees", "2 crore": digits with a lakh/crore word were read as the digits alone (Rs 1) plus a lone "lakh" word (1 lakh), so a listed Rs 1,00,000 was blocked and "5 lakh" read as 1 lakh
+# (review of 22 Dec 2026). They are written out as full digits first; an amount that is not listed stays blocked.
+_SCALE = re.compile(r"(\d+(?:\.\d{1,2})?)\s*(lakhs?|lacs?|లక్షల\w*|లక్ష\w*|लाख|ಲಕ್ಷ\w*|crores?|కోట్ల\w*|కోటి\w*|करोड़\w*|ಕೋಟಿ\w*)", re.IGNORECASE)
+
+
+def _with_scales_written_out(text: str) -> str:
+    def full(m: re.Match[str]) -> str:
+        word = m.group(2).casefold()
+        factor = 10_000_000 if word.startswith(("crore", "కోట", "करोड़", "ಕೋಟಿ")) else 100_000
+        whole, _, frac = m.group(1).partition(".")
+        rupees = int(whole) * factor + (int((frac + "00")[:2]) * factor) // 100
+        return f"{rupees} rupees" if not re.search(r"(?:₹|\brs\.?|\binr\b|రూ\.?|रु\.?|ರೂ\.?)\s*$", text[: m.start()], re.IGNORECASE) else str(rupees)
+
+    return _SCALE.sub(full, text)
+
+
 def all_amounts_paise(text: str, *, price_context: bool = False) -> list[int]:
     """Digits and words together: what the guard checks against the price list."""
+    text = _with_scales_written_out(text)
     return amounts_paise(text) + word_amounts_paise(text, price_context=price_context)

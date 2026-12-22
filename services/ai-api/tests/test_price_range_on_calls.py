@@ -22,8 +22,8 @@ def test_indian_grouping() -> None:
 def test_a_range_is_one_line_with_both_amounts_and_never_the_usual_price() -> None:
     pack = fp.build({"price_ranges": [RANGE]})
     lines = [f["text"] for f in pack.facts if f["kind"] == "price"]
-    assert lines == ["Sarees, all collections: from Rs 500 up to Rs 1,00,000 (a price range: say both amounts; it depends on the piece, so never name one of them as the price)"]
-    assert "usual price" not in lines[0] and pack.allowed_paise == frozenset({50000, 10000000})
+    assert lines == [fp.RANGE_NOTE, "Sarees, all collections: from Rs 500 up to Rs 1,00,000"]
+    assert not any("usual price" in x for x in lines) and pack.allowed_paise == frozenset({50000, 10000000})
 
 
 def test_a_spoken_range_passes_the_amount_guard_and_another_amount_does_not() -> None:
@@ -34,11 +34,46 @@ def test_a_spoken_range_passes_the_amount_guard_and_another_amount_does_not() ->
 
 
 def test_broken_or_upside_down_ranges_are_left_out() -> None:
-    for bad in ({"name": "X", "from_paise": 0, "up_to_paise": 100}, {"name": "X", "from_paise": 500, "up_to_paise": 100}, {"name": "", "from_paise": 1, "up_to_paise": 2}, {"name": "X", "from_paise": "a", "up_to_paise": 2}, {"from_paise": 1}):
+    for bad in ({"name": "X", "from_paise": 0, "up_to_paise": 100}, {"name": "X", "from_paise": 500, "up_to_paise": 100}, {"name": "", "from_paise": 1, "up_to_paise": 2}, {"name": "X", "from_paise": "a", "up_to_paise": 2}, {"from_paise": 1}, {"name": "X", "up_to_paise": 500}):
         assert _prices({"price_ranges": [bad]}) == [], bad
 
 
 def test_ranges_come_first_and_exact_prices_stay_as_they_were() -> None:
     exact = {"name": "Kanchi silk saree", "unit": "piece", "paise": 1250000, "moq": 1, "tax_bps": None, "tier": False, "label": None, "period": None, "default": False}
-    assert _prices({"price_ranges": [RANGE], "prices": [exact]}) == [_prices({"price_ranges": [RANGE]})[0], "Kanchi silk saree: Rs 12,500 per piece"]
+    assert _prices({"price_ranges": [RANGE], "prices": [exact]}) == [fp.RANGE_NOTE, "Sarees, all collections: from Rs 500 up to Rs 1,00,000", "Kanchi silk saree: Rs 12,500 per piece"]
     assert _prices({"prices": [exact]}) == ["Kanchi silk saree: Rs 12,500 per piece"], "a pack without the new key: as before"
+
+
+def test_many_ranges_never_push_out_an_exact_price_and_the_note_is_said_once() -> None:
+    """Review of 22 Dec: 12 ranges and one exact Rs 12,500 item: the exact price was dropped and then blocked by the guard."""
+    ranges = [{"name": f"Collection {i} silk sarees woven by hand", "from_paise": 50000 + i * 100, "up_to_paise": 10000000} for i in range(12)]
+    exact = {"name": "Kanchi silk saree", "unit": "piece", "paise": 1250000, "moq": 1, "tax_bps": None, "tier": False, "label": None, "period": None, "default": False}
+    pack = fp.build({"price_ranges": ranges, "prices": [exact]})
+    lines = [f["text"] for f in pack.facts if f["kind"] == "price"]
+    assert lines.count(fp.RANGE_NOTE) == 1 and lines[0] == fp.RANGE_NOTE
+    assert "Kanchi silk saree: Rs 12,500 per piece" in lines and 1250000 in pack.allowed_paise
+    assert sum(fp.tokens(x) for x in lines) <= fp.BUDGET["prices"]
+
+
+def test_only_ranges_may_use_the_whole_price_section() -> None:
+    ranges = [{"name": f"Collection {i}", "from_paise": 50000, "up_to_paise": 10000000} for i in range(40)]
+    lines = _prices({"price_ranges": ranges})
+    assert lines[0] == fp.RANGE_NOTE and len(lines) > 20
+
+
+def test_lakh_and_crore_amounts_are_read_whole_and_unlisted_ones_stay_blocked() -> None:
+    pack = fp.build({"price_ranges": [RANGE]})   # allowed: Rs 500 and Rs 1,00,000
+    for said in ("Up to Rs 1 lakh.", "₹1 లక్ష వరకు", "up to 1 lakh rupees", "ఒక లక్ష రూపాయలు", "Rs 1,00,000"):
+        assert all(a in pack.allowed_paise for a in fp.all_amounts_paise(said, price_context=True)), said
+    for said in ("5 lakh rupees", "Rs 1.5 lakh", "2 crore rupees", "Rs 12 lakhs", "₹2 లక్షలు"):
+        got = fp.all_amounts_paise(said, price_context=True)
+        assert got and any(a not in pack.allowed_paise for a in got), (said, got)
+    assert fp.all_amounts_paise("5 lakh rupees", price_context=True) == [50000000]
+
+
+def test_a_from_without_a_top_is_said_from_and_allowed_never_the_usual_price() -> None:
+    """Review of 22 Dec: when the up-to column is added to a list of exact prices, rows without an up-to value come as {from, up_to: null}."""
+    pack = fp.build({"price_ranges": [RANGE, {"name": "Cotton sarees", "from_paise": 70000, "up_to_paise": None}]})
+    lines = [f["text"] for f in pack.facts if f["kind"] == "price"]
+    assert lines == [fp.RANGE_NOTE, "Sarees, all collections: from Rs 500 up to Rs 1,00,000", "Cotton sarees: from Rs 700"]
+    assert 70000 in pack.allowed_paise and not any("usual price" in x for x in lines)
