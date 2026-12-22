@@ -117,7 +117,8 @@ def test_the_full_stack_deploys_from_its_declared_files_sandbox_one_warm_instanc
                  "WHATSAPP_VERIFY_TOKEN=sme-whatsapp-verify-token:latest", "CHANNEL_AGENT_PASSWORD=sme-channel-agent-password:latest"):
         assert want in deploy, want
     assert "OUTBOUND_REAL=true" in deploy and "OUTREACH_DIAL_ROUTE=true" in deploy   # RC-OUT1, 21 Dec 2026
-    for never in ("TELEPHONY_MODE=sandbox", "OUTBOUND_REAL=false", "TELEPHONY_OUTBOUND=false", "WHATSAPP_ALLOWED_RECIPIENTS", "WHATSAPP_COEXISTENCE", "staging", "1x0000000000000000000000000000000AA"):   # (never the staging TEST secret)
+    assert "WHATSAPP_COEXISTENCE=true" in deploy   # RC-WA-APP, 23 Dec 2026
+    for never in ("TELEPHONY_MODE=sandbox", "OUTBOUND_REAL=false", "TELEPHONY_OUTBOUND=false", "WHATSAPP_ALLOWED_RECIPIENTS", "staging", "1x0000000000000000000000000000000AA"):   # (never the staging TEST secret)
         assert never not in deploy, never
 
 

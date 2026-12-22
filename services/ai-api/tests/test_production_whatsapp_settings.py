@@ -35,10 +35,16 @@ def test_the_api_declares_the_production_app_the_real_sender_and_the_webhook_sig
     assert api["CHANNEL_AGENT_EMAIL"] == "@env:CHANNEL_AGENT_EMAIL"   # no address in the file; production.sh builds channel-agent@<mail domain>
 
 
-def test_the_fence_coexistence_and_automatic_replies_are_not_declared_anywhere() -> None:
+def test_coexistence_is_on_for_the_api_only() -> None:
+    """The owner's line RC-WA-APP (23 Dec 2026): a business may keep its WhatsApp Business app on the phone. The API reads it (Connect and the webhook); the worker has no use for it."""
+    assert pairs("api.env")["WHATSAPP_COEXISTENCE"] == "true"
+    assert "WHATSAPP_COEXISTENCE" not in pairs("worker.env")
+
+
+def test_the_fence_and_automatic_replies_are_not_declared_anywhere() -> None:
     for name in ("api.env", "worker.env"):
         declared = pairs(name)
-        for off in ("WHATSAPP_ALLOWED_RECIPIENTS", "WHATSAPP_COEXISTENCE", "AUTO_REPLY_ENABLED", "AUTO_REPLY_MODEL", "WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_WABA_ID", "WHATSAPP_MANUAL_ACCOUNT"):
+        for off in ("WHATSAPP_ALLOWED_RECIPIENTS", "AUTO_REPLY_ENABLED", "AUTO_REPLY_MODEL", "WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_WABA_ID", "WHATSAPP_MANUAL_ACCOUNT"):
             assert off not in declared, f"{name}: {off}"
     for name in ("api.env", "worker.env", "api.secrets"):   # the sending switch is a database statement, not a setting
         assert "operator_set_outbox" not in "\n".join(line for line in (PROD / name).read_text().splitlines() if not line.startswith("#")), name
