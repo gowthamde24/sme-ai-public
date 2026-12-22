@@ -97,7 +97,7 @@ select is(pg_temp.w(format($q$select (public.phone_fact_pack(%L) ? 'place')::tex
 insert into workspace.profiles (tenant_id, town) values (tests.tid('b'), 'Test Town B') on conflict (tenant_id) do update set town = excluded.town;
 select is(pg_temp.w(format($q$select (public.phone_fact_pack(%L) -> 'place' ->> 'town')$q$, tests.tid('b'))), 'Test Town B', 'F6: a town alone is enough, and B''s pack has B''s own town');
 select is(pg_temp.w(format($q$select (public.phone_fact_pack(%L) -> 'place' ->> 'address_line')$q$, tests.tid('b'))), null, 'F7: never A''s address in B''s pack');
-select is(pg_temp.w(format($q$select (public.phone_fact_pack(%L) ? 'place')::text$q$, tests.tid('a')), 'a_owner'), 'ERR:42501', 'F8: the pack is still the scheduler''s only');
+select is(pg_temp.w(format($q$select (public.phone_fact_pack(%L) ? 'place')::text$q$, tests.tid('a')), 'b_owner'), 'ERR:42501', 'F8: another workspace''s owner never reads this pack (998660 lets only the own Owner/Admin and the scheduler in)');
 
 select * from finish();
 rollback;
