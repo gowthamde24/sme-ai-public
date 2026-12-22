@@ -11,7 +11,7 @@ import logging
 import re
 import uuid
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, ConfigDict
@@ -58,6 +58,11 @@ class NumbersOut(BaseModel):
     model_config = ConfigDict(extra="forbid")
     numbers: list[NumberOut]
     stock_alerts: StockAlertsOut | None = None   # null when it cannot be read: the screen then shows no tick
+    # audit 22 Dec (item 12), display only (app/pricing/rent_outlook.py): the next rent, when it falls due (India, YYYY-MM-DD) and what the balance lacks for it; null / 0 when no number renews on a known
+    # date, the workspace is billing-exempt, or the balance cannot be read
+    next_rent_paise: int | None = None
+    next_rent_due_on: str | None = None
+    rent_shortfall_paise: int = 0
 
 
 class OfferOut(BaseModel):
@@ -112,7 +117,25 @@ def my_numbers(ctx: AnyMember, runtime: RuntimeDep) -> NumbersOut:
     except Exception as exc:  # noqa: BLE001 - the list of numbers never fails for the tick; only the class is logged
         log.warning("numbers: the stock tick could not be read (%s)", exc.__class__.__name__)
         alerts = None
-    return NumbersOut(numbers=[NumberOut(**n) for n in reader.numbers(ctx.principal.token, ctx.tenant.id)], stock_alerts=alerts)
+    rows = reader.numbers(ctx.principal.token, ctx.tenant.id)
+    return NumbersOut(numbers=[NumberOut(**n) for n in rows], stock_alerts=alerts, **_rent(runtime, ctx, rows))
+
+
+def _rent(runtime: Runtime, ctx: TenantContext, rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """The next rent against the balance (display only). Nothing when billing v2 is off or the balance cannot be read."""
+    from app.pricing.rent_outlook import rent_outlook
+    from app.pricing.routes import _billing_exempt
+
+    pricing = getattr(runtime, "pricing", None)
+    if pricing is None:
+        return {}
+    try:
+        exempt = _billing_exempt(runtime, ctx.principal.token, ctx.tenant.id)
+        paise = pricing.balance(ctx.principal.token, ctx.tenant.id, exempt=exempt).balance_paise
+    except Exception as exc:  # noqa: BLE001 - the numbers page never fails for the rent line
+        log.warning("numbers: the balance could not be read (%s)", exc.__class__.__name__)
+        return {}
+    return rent_outlook(rows, paise, exempt=exempt)
 
 
 class StockAlertIn(BaseModel):

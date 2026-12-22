@@ -47,7 +47,26 @@ def status(ctx: Reader, runtime: RuntimeDep) -> dict[str, Any]:
     out = service.status(ctx.principal.token, ctx.tenant.id)
     if out["state"] == "waiting_for_line" and ctx.role == Role.OWNER:   # a channel may be free by now: the Owner's own screen retries (no worker needed)
         out = service.retry_waiting(ctx.principal.token, ctx.tenant.id, ctx.principal.email or "", getattr(ctx.tenant, "name", "") or "")
-    return {**out, "reserve": service.reserve_info(ctx.principal.token, ctx.tenant.id)}
+    reserve = service.reserve_info(ctx.principal.token, ctx.tenant.id)
+    return {**out, "reserve": reserve, **_hold(runtime, ctx, reserve)}
+
+
+def _hold(runtime: Runtime, ctx: TenantContext, reserve: dict[str, Any] | None) -> dict[str, Any]:
+    """Audit 22 Dec (item 13): "Starting holds Rs 499 from your credits" is checked against the balance before the press. Display only: nothing is held, charged or changed here."""
+    from app.pricing.routes import _billing_exempt
+
+    if reserve is None:
+        return {}
+    exempt = _billing_exempt(runtime, ctx.principal.token, ctx.tenant.id)
+    hold = 0 if exempt else int(reserve.get("price_paise") or 0)
+    if exempt or hold == 0:
+        return {"hold_paise": hold, "can_afford": True}
+    pricing = getattr(runtime, "pricing", None)
+    try:
+        balance = pricing.balance(ctx.principal.token, ctx.tenant.id, exempt=False).balance_paise if pricing is not None else None
+    except Exception:  # noqa: BLE001 - the screen never fails for this line
+        balance = None
+    return {"hold_paise": hold, "can_afford": True if balance is None else int(balance) >= hold}
 
 
 @router.post("/start", response_model=StatusOut, status_code=201)
@@ -55,7 +74,8 @@ def start(ctx: Owner, runtime: RuntimeDep) -> dict[str, Any]:
     p = ctx.principal
     service = _service(runtime)
     out = service.start(p.token, ctx.tenant.id, p.email or "", getattr(ctx.tenant, "name", "") or "", None)
-    return {**out, "reserve": service.reserve_info(p.token, ctx.tenant.id)}
+    reserve = service.reserve_info(p.token, ctx.tenant.id)
+    return {**out, "reserve": reserve, **_hold(runtime, ctx, reserve)}
 
 
 @router.post("/cancel", response_model=StatusOut)

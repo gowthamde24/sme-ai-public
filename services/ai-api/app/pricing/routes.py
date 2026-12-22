@@ -4,7 +4,7 @@ Off (404) unless PRICING_V2 is on: on in staging, off in production. NOTE: no `f
 # ruff: noqa: E501
 
 import uuid
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Path
 
@@ -32,6 +32,7 @@ from app.pricing.models import (
     SubscriptionCheckoutIn,
     SubscriptionCheckoutOut,
 )
+from app.pricing.rent_outlook import rent_outlook
 from app.pricing.service import (
     OrderRefusedError,
     PaymentNotVerifiedError,
@@ -75,7 +76,24 @@ def _billing_exempt(runtime: Runtime, token: str, tenant_id: uuid.UUID) -> bool:
 def balance(ctx: AnyMember, runtime: RuntimeDep) -> BalanceOut:
     """`exempt` (audit 9, 22 Dec 2026): a billing-exempt workspace is never `low`, as pricing.is_low already says for the "Needs you" card and the low-balance notification."""
     service = _service(runtime)
-    return service.balance(ctx.principal.token, ctx.tenant.id, exempt=_billing_exempt(runtime, ctx.principal.token, ctx.tenant.id))
+    exempt = _billing_exempt(runtime, ctx.principal.token, ctx.tenant.id)
+    out = service.balance(ctx.principal.token, ctx.tenant.id, exempt=exempt)
+    numbers = _numbers(runtime, ctx.principal.token, ctx.tenant.id)
+    if numbers is not None:
+        for key, value in rent_outlook(numbers, out.balance_paise, exempt=exempt).items():
+            setattr(out, key, value)
+    return out
+
+
+def _numbers(runtime: Runtime, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]] | None:
+    """The workspace's numbers as GET /numbers reads them, for the next rent (display only). None when there is no reader or it fails: the balance is then the balance as before."""
+    reader = getattr(runtime, "number_listing", None)
+    if reader is None:
+        return None
+    try:
+        return list(reader.numbers(token, tenant_id))
+    except Exception:  # noqa: BLE001 - the balance never fails for the rent line
+        return None
 
 
 @router.post("/free-start", response_model=FreeStartOut)

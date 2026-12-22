@@ -62,6 +62,10 @@ class BalanceOut(_Out):
     included_minutes: int
     included_minutes_left: int
     subscription: SubscriptionOut | None
+    # audit 22 Dec (item 12), display only: the phone number's next rent next to the balance (app/pricing/rent_outlook.py). Null / 0 when no number renews on a known date, when exempt, or the numbers cannot be read
+    next_rent_paise: int | None = None      # the rent that falls due next (the numbers renewing that day, added up), from the credits
+    next_rent_due_on: str | None = None     # the day it falls due, in India (YYYY-MM-DD)
+    rent_shortfall_paise: int = 0           # what the balance lacks for it: "Add Rs 411 before then to keep your number"; 0 when the balance covers it
     exempt: bool = False         # the workspace is billing-exempt (tenants.billing_exempt: Customer Zero, the demos; set by the operator only): never `low` (as pricing.is_low, migration 20261231998170)
 
 
