@@ -12,6 +12,7 @@ NOTE: no `from __future__ import annotations` here (FastAPI reads the endpoint s
 # ruff: noqa: E501
 
 import asyncio
+import logging
 import time
 from collections import defaultdict, deque
 from typing import Annotated, Any, Literal, get_args
@@ -37,6 +38,7 @@ from app.talk_training.models import (
 )
 from app.tenancy.models import Role
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/v1/tenants/{tenant_id}", tags=["talk-training"])
 RuntimeDep = Annotated[Runtime, Depends(get_runtime)]
 Owner = Annotated[TenantContext, Depends(require_tenant_role(Role.OWNER))]
@@ -262,8 +264,10 @@ async def practice_talk_training(ctx: OwnerOrAdmin, runtime: RuntimeDep, body: P
     if is_goodbye(last):   # as on a call: a bye is answered by the fixed closing line, and the call ends
         return PracticeOut(reply=persona.CALL_BYE.get(body.language, persona.CALL_BYE["en"]), ended=True, handover=False)
     business = ctx.tenant.name
-    system = persona.system_prompt(business=business, assistant=persona.DEFAULT_ASSISTANT, language=body.language, purpose="inbound", facts=[], customer_first_name=None,
-                                   training=training.model_dump(mode="json"), follow_up=_follow_up_of(runtime, ctx, training))
+    follow_up = _follow_up_of(runtime, ctx, training)
+    pack = _practice_pack(runtime, ctx)   # the same facts a real inbound call has (address, hours, prices, notes, questions): None only when they cannot be read
+    system = persona.system_prompt(business=business, assistant=persona.DEFAULT_ASSISTANT, language=body.language, purpose="inbound", facts=list(pack.facts) if pack is not None else [], customer_first_name=None,
+                                   training=training.model_dump(mode="json"), follow_up=follow_up, allow_prices=bool(pack is not None and pack.has_prices))   # (as an inbound call: the listed prices may be said)
     messages = [{"role": "user" if t.who == "customer" else "assistant", "content": t.text} for t in body.turns]
     events: list[str] = []
     llm = PhoneLlm(bv.fast_llm(), business, lambda: body.language, on_event=events.append)
@@ -275,4 +279,51 @@ async def practice_talk_training(ctx: OwnerOrAdmin, runtime: RuntimeDep, body: P
         said = await asyncio.wait_for(reply(), 25.0)
     except Exception:   # noqa: BLE001 - the model did not answer: a plain retry message, never a half reply
         raise ApiError(503, "practice_unavailable", "The assistant didn't answer just now. Try again.") from None
+    said = _as_a_call_would_say(said, body.language, training, pack, follow_up, last)
     return PracticeOut(reply=said, ended=any(e in ("end", "stop") for e in events), handover="handover" in events)
+
+
+def _practice_pack(runtime: Any, ctx: Any) -> Any:
+    """The fact pack a real inbound call is given (app/telephony/fact_pack.build over public.phone_fact_pack), read as this Owner or Admin. None when it cannot be read: practice then talks without facts, as before."""
+    from app.telephony import fact_pack
+
+    getter = getattr(_repo(runtime), "fact_pack", None)
+    if getter is None:
+        return None
+    try:
+        raw = getter(ctx.principal.token, ctx.tenant.id)
+    except Exception as exc:  # noqa: BLE001 - only the class is logged; practice still answers
+        logger.warning("practice: the fact pack could not be read: %s", exc.__class__.__name__)
+        return None
+    return fact_pack.build(raw) if raw is not None else None
+
+
+def _as_a_call_would_say(said: str, language: str, training: Any, pack: Any, follow_up: Any, caller_words: str) -> str:
+    """The reply the way a real call would SPEAK it: the call's own voice guard (app/talk_training/guard.GuardedTts: never-say words, amounts that are not in the price list, percents with PERCENT_GUARD, the
+    follow-up promise swap), run over a voice that only keeps the text. Practice is one written reply, so the whole reply is checked at once (a call checks it as it is spoken)."""
+    from app.talk_training.guard import GuardedTts
+
+    kept: list[str] = []
+
+    class _Keep:
+        def stream(self, text: str, language: str, *args: Any, **kwargs: Any) -> Any:
+            kept.append(text)
+
+            async def _none() -> Any:
+                if False:   # pragma: no cover - an empty stream
+                    yield b""
+
+            return _none()
+
+    tts = GuardedTts(_Keep(), (training.model_dump(mode="json").get("never_say") if hasattr(training, "model_dump") else []) or [],
+                     allowed_paise=pack.allowed_paise if pack is not None else None, allowed_percents=pack.allowed_percents if pack is not None and _percent_guard_on() else None)
+    tts.follow_up = follow_up
+    tts.note_caller(caller_words)
+    tts.stream(said, language)
+    return kept[0] if kept else said
+
+
+def _percent_guard_on() -> bool:
+    from app.config import get_settings
+
+    return bool(getattr(get_settings(), "percent_guard", False))
