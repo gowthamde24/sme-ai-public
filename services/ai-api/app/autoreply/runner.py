@@ -179,7 +179,11 @@ class AutoReplyRunner:
         reply = location.reply_for(text, place if isinstance(place, dict) else None)
         if reply is None:
             return False
-        answer = self._repository.submit(token, enquiry, reply.text, reply.language, reply.gloss_en, False)
+        submit_location = getattr(self._repository, "submit_location", None)   # (the database ignores only the shop's own saved address and link when it flags the words; a test's repository may not have it)
+        if submit_location is not None:
+            answer = submit_location(token, enquiry, reply.text, reply.language, reply.gloss_en)
+        else:
+            answer = self._repository.submit(token, enquiry, reply.text, reply.language, reply.gloss_en, False)
         message = answer.get("message") or {}
         if answer.get("outcome") != "submitted":
             result.skipped += 1

@@ -11,6 +11,7 @@ content flags and the Owner's switches all apply in the database). Pure: no I/O.
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from typing import Any, Literal
@@ -27,7 +28,7 @@ MAX_CHARS = 160   # a longer message says more than "where is the shop": the mod
 # answer wrongly.
 _GREETING = re.compile(r"^(hi+|hello|hey|hai|namaste|namaskaram|namaskara|namaskar|good (morning|afternoon|evening)|నమస్కారం|నమస్తే|हाय|हेलो|नमस्ते|नमस्कार|ನಮಸ್ಕಾರ|ನಮಸ್ತೆ)\s+")
 _POLITE = re.compile(r"(?<!\S)(please|pls|plz|kindly|sir|madam|mam|maam|anna|akka|bro|ji|andi|andee|garu|అండి|అండీ|గారు|జీ|जी|कृपया|सर|ದಯವಿಟ್ಟು|ಸರ್)(?!\S)")
-_PUNCT = re.compile(r"[?.!,;:।|\"“”‘’()]+")
+_PUNCT = re.compile(r"[?.!,;:।|\"“”()]+")
 _WHOLE = [re.compile("^(?:" + p + ")$") for p in (
     # English
     r"(send|share|give|tell)( me| us)?( your| ur| the)?( shop| store)? (location|address|google maps location|maps location|google maps link|maps link|map link|location link)",
@@ -36,6 +37,8 @@ _WHOLE = [re.compile("^(?:" + p + ")$") for p in (
     r"where is( the| your| ur)? (shop|store|showroom)( located)?",
     r"where (are you|r u|are u)( located)?",
     r"((your|ur|the) )?(shop |store )?(location|address|google maps|google maps link|maps link|map link|location link)",
+    # one word alone, in the scripts (review round 2)
+    r"(లొకేషన్|లోకేషన్|అడ్రస్|అడ్రెస్|లొకేషన్ లింక్|लोकेशन|एड्रेस|ಲೊಕೇಶನ್|ಲೋಕೇಶನ್|ವಿಳಾಸ|ಅಡ್ರೆಸ್)",
     r"how (do i|can i|to) (reach|find|come to|get to) (your|the) (shop|store)",
     # Telugu in Latin letters
     r"((mee|mi) )?((shop|store) )?(location|address|adress) (pampandi|pampu|pampinchandi|cheppandi|cheppu|ivvandi|pettandi|share cheyyandi|send cheyyandi)",
@@ -44,16 +47,20 @@ _WHOLE = [re.compile("^(?:" + p + ")$") for p in (
     r"(mee|mi) ((shop|store) )?(address|location)( enti| emiti)?",
     # Hindi in Latin letters
     r"((aapki|apki) )?((dukan|shop) (ki|ka) )?(location|address|pata) (bhejo|bhejiye|bhej do|batao|bataiye|bata do)",
-    r"((aapki|apki) )?(dukan|shop) (kahan|kaha|kidhar) (hai|he)",
+    r"((aapki|apki|aapka|apka) )?(dukan|dukaan|shop) (kahan|kaha|kahaan|kidhar) (hai|he)",
+    r"(aap|ap) (kahan|kaha|kahaan) (hai|hain|ho)",
+    # Kannada in Latin letters
+    r"((nimma|nim) )?(shop|angadi|store) (ellide|yellide|elli ide|yelli ide)",
     # Telugu
     r"(మీ )?((షాప్|షాపు|దుకాణం|స్టోర్) )?(లొకేషన్|లోకేషన్|అడ్రస్|అడ్రెస్|చిరునామా) (పంపండి|పంపు|పంపించండి|చెప్పండి|చెప్పు|ఇవ్వండి|షేర్ చేయండి)",
-    r"(మీ )?(షాప్|షాపు|దుకాణం|స్టోర్|కొట్టు) (ఎక్కడ ఉంది|ఎక్కడుంది|ఎక్కడ ఉంటుంది)",
+    r"(మీ )?(షాప్|షాపు|దుకాణం|స్టోర్|కొట్టు) (ఎక్కడ ఉంది|ఎక్కడుంది|ఎక్కడ ఉంటుంది|ఎక్కడ)",
     r"మీరు ఎక్కడ (ఉన్నారు|ఉంటారు)",
     r"మీ ((షాప్|షాపు) )?(అడ్రస్|అడ్రెస్|లొకేషన్|లోకేషన్|చిరునామా)( ఏంటి| ఏమిటి)?",
     # Hindi
     r"((अपनी|आपकी|दुकान की|शॉप की) )?लोकेशन (भेजो|भेजिए|भेजें|भेज दो|भेज दीजिए|बताओ|बताइए|शेयर करो|शेयर कीजिए)",
     r"((आपका|आपकी दुकान का|दुकान का|शॉप का) )?(पता|एड्रेस) (भेजो|भेजिए|भेज दो|भेज दीजिए|बताओ|बताइए|बता दो|दीजिए)",
     r"((आपकी) )?(दुकान|शॉप|स्टोर) (कहाँ|कहां|किधर) (है|हैं)",
+    r"आप (कहाँ|कहां) (हैं|हो)",
     r"(आपकी दुकान का|दुकान का|आपका) (पता|एड्रेस|लोकेशन) क्या है",
     # Kannada
     r"(ನಿಮ್ಮ )?((ಅಂಗಡಿಯ|ಶಾಪ್) )?(ಲೊಕೇಶನ್|ಲೋಕೇಶನ್|ಲೋಕೇಷನ್|ವಿಳಾಸ|ಅಡ್ರೆಸ್) (ಕಳುಹಿಸಿ|ಕಳಿಸಿ|ಹೇಳಿ|ಕೊಡಿ|ಶೇರ್ ಮಾಡಿ)",
@@ -70,15 +77,21 @@ _NEGATIVE = [re.compile(p, re.IGNORECASE) for p in (
 )]
 
 
+def _plain(text: str) -> str:
+    """Curly apostrophes as straight ones, and emoji and other symbols (🙏, 👍, skin tones, the joiner of emoji) taken off: they never change what is asked."""
+    out = str(text or "").replace("’", "'").replace("‘", "'")
+    return "".join(" " if unicodedata.category(c).startswith("S") or c in "\u200d\ufe0f" else c for c in out)
+
+
 def _bare(text: str) -> str:
-    flat = " ".join(_PUNCT.sub(" ", str(text or "").casefold()).split())
+    flat = " ".join(_PUNCT.sub(" ", _plain(text).casefold()).split())
     flat = _GREETING.sub("", flat + " ").strip()
     return " ".join(_POLITE.sub(" ", flat).split())
 
 
 def asks_for_location(text: str) -> bool:
     """True only when the WHOLE message is the customer asking where the shop is (a greeting and polite words aside). Unsure is False (the usual reply goes on)."""
-    raw = " ".join(str(text or "").split())
+    raw = " ".join(_plain(text).split())
     if not raw or len(raw) > MAX_CHARS or any(p.search(raw) for p in _NEGATIVE):
         return False
     bare = _bare(raw)

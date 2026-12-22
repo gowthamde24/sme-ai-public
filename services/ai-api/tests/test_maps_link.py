@@ -6,6 +6,7 @@ Fake repositories only; no database, no network, no model. All data is invented.
 
 from __future__ import annotations
 
+import json
 import re
 import uuid
 from pathlib import Path
@@ -30,44 +31,20 @@ LINK = "https://maps.app.goo.gl/AbCdEf123XyZ"
 PLACE: dict[str, Any] = {"name": "Example Silks", "town": "Exampletown", "address_line": "4-5 Example Road", "area": "Market Street", "pincode": "500001", "maps_url": LINK,
                          "hours": {"days": [1, 2, 3, 4, 5, 6], "from_minute": 600, "to_minute": 1200}}
 
-GOOD_LINKS = [
-    LINK,
-    "https://maps.google.com/?q=Example+Silks",
-    "https://maps.google.com",
-    "https://goo.gl/maps/AbC123",
-    "https://www.google.com/maps/place/Example+Silks/@17.385,78.486,17z",
-    "https://google.com/maps?q=17.385,78.486",
-    "https://www.google.com/maps",
-    "https://g.co/kgs/AbC123",
-]
-BAD_LINKS = [
-    "http://maps.app.goo.gl/AbC",                      # not https
-    "https://maps.app.goo.gl/Ab C",                    # a space
-    "https://user:pass@maps.google.com/x",             # user:password@
-    "https://maps.google.com@example.com/x",           # another host behind an @
-    "https://maps.google.com.example.com/x",           # a look-alike host
-    "https://maps.google.com:8443/x",                  # a port
-    "https://goo.gl/AbC123",                           # goo.gl outside /maps
-    "https://goo.gl/mapsfake",                         # not /maps
-    "https://www.google.com/search?q=shop",            # google.com outside /maps
-    "https://g.co/other",                              # g.co outside /kgs
-    "https://example.com/maps",                        # another site
-    "javascript:alert(1)",
-    "maps.app.goo.gl/AbC",                             # no scheme
-    "https://maps.app.goo.gl/" + "a" * 480,            # longer than 500
-    "https://maps.app.goo.gl/<script>",
-    "https://maps.google.com/url?q=https://example.com",   # Google's redirect (review G)
-    "https://www.google.com/maps/../url?q=https://example.com",
-    "https://www.google.com/maps/./x",
-    "https://www.google.com/maps/%2e%2e/url?q=x",
-    "https://www.google.com/maps%2F..%2Furl?q=x",
-    "https://maps.google.com/%75rl?q=x",                  # an encoded letter hiding /url
-    "https://maps.app.goo.gl/%252e%252e/x",
-    "",
-]
+EXAMPLES = json.loads((ROOT / "packages/contracts/maps_url_examples.json").read_text(encoding="utf-8"))   # shared with the web and pgTAP 443
+GOOD_LINKS = [e["url"] for e in EXAMPLES["accepted"]]
+BAD_LINKS = [e["url"] for e in EXAMPLES["refused"]]
 
 
 # ---- 5a: the link rule ------------------------------------------------------------------------------------------------------------------------------
+
+
+def test_pgtap_runs_every_shared_example_against_the_check() -> None:
+    sql = (ROOT / "supabase/tests/database/443_maps_link.test.sql").read_text(encoding="utf-8")
+    for kind, expected in (("accepted", "true"), ("refused", "false")):
+        for e in EXAMPLES[kind]:
+            assert f"pg_temp.ok_url('{e['url'].encode().hex()}'), {expected}," in sql, (kind, e["why"])
+    assert len(EXAMPLES["accepted"]) >= 12 and len(EXAMPLES["refused"]) >= 12
 
 
 @pytest.mark.parametrize("url", GOOD_LINKS)
@@ -131,6 +108,8 @@ POSITIVE = [
     "location pampandi", "shop ekkada undi", "address cheppandi", "meeru ekkada unnaru", "mee shop address", "namaskaram andi, shop ekkada undi",
     # Hindi in Latin letters, and a greeting with polite words
     "location bhejo", "address batao", "where is shop", "Hi, location please", "नमस्ते जी, दुकान का पता भेजिए",
+    # review round 2
+    "dukaan kahan hai", "आप कहाँ हैं", "लोकेशन", "లొకేషన్", "అడ్రస్", "మీ షాప్ ఎక్కడ", "ವಿಳಾಸ", "location please 🙏", "what’s your address", "nimma shop ellide",
     # Telugu
     "లొకేషన్ పంపండి", "షాప్ ఎక్కడ ఉంది?", "మీ అడ్రస్ చెప్పండి",
     # Hindi
@@ -147,6 +126,8 @@ NEGATIVE = [
     # review C (22 Dec): the WHOLE message must be the location question
     "आप कहाँ डिलीवर करते हैं", "ನೀವು ಎಲ್ಲಿ ತಲುಪಿಸುತ್ತೀರಿ", "shop ekkada undi, silk blouse undha", "shop lo stock ekkada undi", "మీ షాప్ లో పట్టు ఎక్కడ దొరుకుతుంది", "I need to update address",
     "don't send location", "share your bank address", "address of your Hyderabad branch", "send location of the other branch", "where is the shop, I am coming tomorrow", "location? and do you have silk",
+    # review round 2: the counter-examples
+    "आप कहाँ हैं? मेरा ऑर्डर कहाँ है", "लोकेशन मत भेजो", "నా అడ్రస్ మార్చండి", "ವಿಳಾಸ ಬದಲಾಯಿಸಿ", "dukaan kahan hai, saree hai?", "don’t send location", "🙏", "లొకేషన్ మార్చండి", "aap kahan ho, order kab aayega",
 ]
 
 
@@ -355,3 +336,44 @@ def test_review_the_calls_pack_says_the_address_and_what_to_search_and_never_a_l
     assert not any("maps.app" in f["text"] or "http" in f["text"] for f in fact_pack.build({"place": {"town": "Exampletown"}, "maps_url": LINK}).facts)
     assert len(fact_pack.address_fact({"address_line": "x" * 160, "area": "y" * 80, "town": "z" * 80}) or "") < 400, "a fixed size"
     assert not any(f["kind"] == "address" for f in fact_pack.build({}).facts)
+
+
+# ---- review round 2 (22 Dec): the fixed reply goes through the location submit, so the shop's own address raises no flag --------------------------------
+
+
+def test_review_the_fixed_reply_uses_the_location_submit_when_the_repository_has_it() -> None:
+    class LocationRepo(PlaceRepo):
+        def __init__(self, items: list[dict[str, Any]], place: dict[str, Any]) -> None:
+            super().__init__(items, place)
+            self.located: list[tuple[uuid.UUID, str, str, str | None]] = []
+
+        def submit_location(self, token: str, enquiry_id: uuid.UUID, text: str, language: str, gloss_en: str | None) -> dict[str, Any]:
+            self.located.append((enquiry_id, text, language, gloss_en))
+            return {"outcome": "submitted", "message": {"status": "queued"}}
+
+    repo = LocationRepo([ask("send location")], {**PLACE, "address_line": "Near Example Bank, Court Road"})
+    result = AutoReplyRunner(repo, FakeDrafter(MODEL)).run("tok")
+    assert result.answered == 1 and repo.submitted == [] and len(repo.located) == 1
+    assert "Near Example Bank, Court Road" in repo.located[0][1] and repo.located[0][1].endswith(LINK)
+
+
+def test_review_the_postgrest_repository_calls_the_location_submit() -> None:
+    from app.autoreply.repository import PostgrestAutoReplyRepository
+
+    calls: list[tuple[str, dict[str, Any]]] = []
+    def call(token: str, name: str, args: dict[str, Any]) -> dict[str, Any]:
+        calls.append((name, args))
+        return {"outcome": "submitted"}
+
+    rpc = SimpleNamespace(object=call)
+    enquiry = uuid.uuid4()
+    PostgrestAutoReplyRepository("http://x", "k", rpc=rpc).submit_location("tok", enquiry, "text", "te", "gloss")  # type: ignore[arg-type]
+    assert calls == [("scheduler_location_reply_submit", {"p_enquiry_id": str(enquiry), "p_text": "text", "p_language": "te", "p_gloss_en": "gloss"})]
+
+
+def test_review_the_flag_exemption_strips_only_saved_parts_that_the_reply_holds_verbatim() -> None:
+    """The database takes the SAVED values out of the text before flagging; the reply must hold them verbatim (the PIN after ' - ')."""
+    got = location.reply_for("send location", {**PLACE, "address_line": "Near Example Bank, Court Road"})
+    assert got is not None
+    for part in ("Near Example Bank, Court Road", "Market Street", "Exampletown", "500001", LINK):
+        assert part in got.text
