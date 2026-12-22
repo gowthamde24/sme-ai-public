@@ -102,6 +102,7 @@ class NeedsYouItem(_Out):
     at: datetime
     amount_paise: int | None
     target: Target
+    from_test_call: bool = False   # audit 22 Dec (item 25): the item came from a test call (sandbox or simulated); still listed, the screen marks it "From a test call"
     call_back: CallBackOut | None = None   # the caller's number, on the items about a call somebody must return (a person asked, a visit asked, a follow-up owed); Owner, Admin, Sales; gone when done
 
 

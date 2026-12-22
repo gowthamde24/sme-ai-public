@@ -37,6 +37,7 @@ from app.today.models import (
     AiUsageWeekOut,
     BriefingOut,
     NavCountsOut,
+    NeedsYouItem,
     SentOnRequestLine,
     TodayOut,
 )
@@ -68,6 +69,10 @@ def _attach_numbers(runtime: Runtime, ctx: TenantContext, out: TodayOut) -> None
         item.call_back = numbers.get(item.target.id)
 
 
+def _attach_test_calls(runtime: Runtime, ctx: TenantContext, needs: list[NeedsYouItem]) -> None:
+    service.mark_test_calls(runtime.calls, ctx.principal.token, ctx.tenant.id, needs)
+
+
 def _attach_sent_on_request(runtime: Runtime, ctx: TenantContext, out: TodayOut) -> None:
     """"3 sent on request today": one server sentence, only for Owner, Admin and Sales, only while SEND_ON_REQUEST is on and at least one went (or was queued) today. A failing read leaves Today as it was."""
     repo = getattr(runtime, "send_on_request", None)
@@ -89,6 +94,7 @@ def get_today(ctx: AnyMember, runtime: RuntimeDep) -> TodayOut:
     """
     out = service.shape_today(_repo(runtime).today_summary(ctx.principal.token, ctx.tenant.id))
     _attach_numbers(runtime, ctx, out)
+    _attach_test_calls(runtime, ctx, out.needs_you)
     _attach_sent_on_request(runtime, ctx, out)
     return out
 
@@ -100,6 +106,7 @@ def get_today_morning(ctx: AnyMember, runtime: RuntimeDep) -> morning.MorningOut
     repo = _repo(runtime)
     raw = repo.morning(ctx.principal.token, ctx.tenant.id)
     today = service.shape_today(repo.today_summary(ctx.principal.token, ctx.tenant.id))
+    _attach_test_calls(runtime, ctx, today.needs_you)
     lanes = _team_lanes(runtime, ctx)
     try:
         return morning.shape_morning(raw, today, lanes, ctx.tenant.name, _credits(runtime, ctx), _setup_extras(runtime, ctx))

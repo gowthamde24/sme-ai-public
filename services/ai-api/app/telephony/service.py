@@ -252,6 +252,17 @@ class CallsService:
         out: dict[str, Any] = self._repo.book_visit(token, tenant_id, call_id, body.date.isoformat(), body.slot_start, body.name, keys, also)
         return out
 
+    def test_call_ids(self, token: str, tenant_id: uuid.UUID, call_ids: Sequence[uuid.UUID]) -> set[uuid.UUID]:
+        """Which of these calls were test calls (sandbox or simulated: the calls list's own 'test' bucket, newest 100). Empty when none is or the list cannot be read: a screen without the mark is the screen as before."""
+        if not call_ids:
+            return set()
+        try:
+            rows = self._repo.list_calls(token, tenant_id, "all", 100, None, "test", None)
+        except Exception:  # noqa: BLE001 - never a failed screen because of a mark
+            return set()
+        wanted = {str(i) for i in call_ids}
+        return {uuid.UUID(str(r["id"])) for r in rows if isinstance(r, dict) and str(r.get("id")) in wanted}
+
     def call_back_numbers(self, token: str, tenant_id: uuid.UUID, call_ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, CallBackOut]:
         """The numbers kept for these calls, by call id. Empty when there is none, the role may not read them, or the database cannot be asked: a screen without the number is the screen as before."""
         fetch = getattr(self._repo, "call_back_numbers_for", None)
