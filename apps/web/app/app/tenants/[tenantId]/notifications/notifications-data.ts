@@ -9,6 +9,9 @@ import { readTodayCached } from "../today-read";
 
 type Role = "owner" | "admin" | "sales" | "viewer";
 
+/** A caller's call-back on Today is said with the bell's existing sentences (its words travel on every page, so no new ones): a call-back or a person asked for is "A follow-up is due", a visit asked for is "A visit waits for you to confirm". */
+const CALLER_CODE: Readonly<Record<string, NoticeCode>> = { person_requested: "followup_due", follow_up_owed: "followup_due", visit_requested: "visit_proposed" };
+
 /** Blocked messages are news for a day, then history. */
 const BLOCKED_WINDOW_MS = 24 * 3600 * 1000;
 
@@ -47,7 +50,7 @@ export async function readNotices(accessToken: string, tenantId: string, role: R
   if (today.status === "fulfilled") {
     // every item of Today's "needs you" is a notice: its own sentence where the bell has one, else the plain "Something on Today needs a look" (the bell never says "nothing" while Today has items: app audit 22 Dec, item 5)
     for (const i of today.value.needs_you) {
-      const code: NoticeCode = isNoticeCode(i.kind) ? i.kind : "needs_look";
+      const code: NoticeCode = isNoticeCode(i.kind) ? i.kind : (CALLER_CODE[i.kind] ?? "needs_look");
       push(`${i.kind}:${i.id}`, code, i.customer, i.at, hrefOfNeeds(base, i));
     }
   }

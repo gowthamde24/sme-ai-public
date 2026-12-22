@@ -8651,16 +8651,16 @@
  },
  "notfound.body": {
   "en": "We could not open this page with this account.",
-  "te": "ఈ అకౌంట్‌తో ఈ పేజీ ఓపెన్ చేయలేకపోయాం.",
-  "hi": "इस अकाउंट से यह पेज नहीं खुल पाया।",
-  "kn": "ಈ ಅಕೌಂಟ್‌ನಿಂದ ಈ ಪೇಜ್ ಓಪನ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ.",
+  "te": "ఈ అకౌంట్‌తో ఈ పేజీ ఓపెన్ కాలేదు.",
+  "hi": "इस अकाउंट से यह पेज नहीं खुला।",
+  "kn": "ಈ ಅಕೌಂಟ್‌ನಿಂದ ಈ ಪೇಜ್ ಓಪನ್ ಆಗಲಿಲ್ಲ.",
   "status": {
    "te": "draft",
    "hi": "draft",
    "kn": "draft"
   }
  },
- "notfound.signed_in": {
+ "nfp.signed_in": {
   "en": "Signed in as {email}.",
   "te": "{email} తో సైన్ ఇన్ అయ్యారు.",
   "hi": "{email} से साइन इन हैं।",
@@ -31511,44 +31511,11 @@
   },
   "humanOnly": true
  },
- "notify.code.person_requested": {
-  "en": "A caller wants to talk to you",
-  "te": "ఒక కాలర్ మీతో మాట్లాడాలనుకుంటున్నారు",
-  "hi": "एक कॉलर आपसे बात करना चाहते हैं",
-  "kn": "ಒಬ್ಬ ಕಾಲರ್ ನಿಮ್ಮ ಜೊತೆ ಮಾತಾಡಬೇಕು ಅಂತಿದ್ದಾರೆ",
-  "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
-  }
- },
- "notify.code.follow_up_owed": {
-  "en": "A caller is waiting for a call back",
-  "te": "ఒక కాలర్ మీ కాల్ బ్యాక్ కోసం ఎదురు చూస్తున్నారు",
-  "hi": "एक कॉलर आपके कॉल बैक का इंतज़ार कर रहे हैं",
-  "kn": "ಒಬ್ಬ ಕಾಲರ್ ನಿಮ್ಮ ಕಾಲ್ ಬ್ಯಾಕ್‌ಗಾಗಿ ಕಾಯುತ್ತಿದ್ದಾರೆ",
-  "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
-  }
- },
- "notify.code.visit_requested": {
-  "en": "A caller asked for a visit",
-  "te": "ఒక కాలర్ విజిట్ కావాలని అడిగారు",
-  "hi": "एक कॉलर ने विज़िट के लिए पूछा है",
-  "kn": "ಒಬ್ಬ ಕಾಲರ್ ವಿಸಿಟ್ ಬೇಕು ಅಂತ ಕೇಳಿದ್ದಾರೆ",
-  "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
-  }
- },
  "notify.code.needs_look": {
   "en": "Something on Today needs a look",
-  "te": "ఈరోజు స్క్రీన్‌లో ఒకటి మీరు చూడాల్సి ఉంది",
-  "hi": "आज वाले पेज पर कुछ आपको देखना है",
-  "kn": "ಇಂದು ಪೇಜ್‌ನಲ್ಲಿ ಒಂದನ್ನು ನೀವು ನೋಡಬೇಕಿದೆ",
+  "te": "ఈరోజులో ఒకటి చూడండి",
+  "hi": "आज वाले पेज पर कुछ देखना है",
+  "kn": "ಇಂದು ಪೇಜ್‌ನಲ್ಲಿ ಒಂದು ನೋಡಬೇಕಿದೆ",
   "status": {
    "te": "draft",
    "hi": "draft",

@@ -36,7 +36,7 @@ export default async function NotFound() {
   // which account is signed in (app audit 22 Dec, item 52): a page of a shop this account cannot open and a page that does not exist still look the same, but a person with two accounts sees which one to switch from
   const { emailIfSignedIn } = await import("@/lib/auth/session");
   const email = await emailIfSignedIn();
-  const note = email ? (dict["notfound.signed_in"] ?? "Signed in as {email}.").replace("{email}", email) : null;
+  const note = email ? (dict["nfp.signed_in"] ?? "Signed in as {email}.").replace("{email}", email) : null;
   return (
     <V2Root lang={lang} className={notFoundRoot}>
       <ProblemView kind={404} labels={labels} className={notFoundMain} note={note} />

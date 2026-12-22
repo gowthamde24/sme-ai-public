@@ -20,9 +20,6 @@ const ICON: Record<NoticeCode, typeof FileText> = {
   visit_proposed: CalendarCheck,
   visit_here: UserRound,
   message_blocked: CircleSlash,
-  person_requested: Phone,
-  follow_up_owed: Phone,
-  visit_requested: CalendarCheck,
   needs_look: FileText,
 };
 const ENGLISH: Record<NoticeCode, string> = {
@@ -34,9 +31,6 @@ const ENGLISH: Record<NoticeCode, string> = {
   visit_proposed: "A visit waits for you to confirm",
   visit_here: "A customer is at the shop",
   message_blocked: "A message was blocked",
-  person_requested: "A caller wants to talk to you",
-  follow_up_owed: "A caller is waiting for a call back",
-  visit_requested: "A caller asked for a visit",
   needs_look: "Something on Today needs a look",
 };
 

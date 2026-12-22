@@ -115,7 +115,7 @@ describe("readNotices", () => {
       recent: [],
     });
     const out = await readNotices("t", T, "owner", NOW);
-    expect(out.map((n) => n.code)).toEqual(["needs_look", "visit_requested", "person_requested", "follow_up_owed"]);
+    expect(out.map((n) => n.code)).toEqual(["needs_look", "visit_proposed", "followup_due", "followup_due"]);
     expect(out.every((n) => n.kind === "needs_you")).toBe(true);
     expect(out[0].href).toBe(`${base}/leads/${V}`);
   });
