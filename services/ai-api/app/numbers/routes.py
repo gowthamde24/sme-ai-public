@@ -46,6 +46,7 @@ class NumberOut(BaseModel):
     ready_hint: str | None = None   # why a number is not ready yet: activation_pending (bought, the phone network is switching it on), setting_up, we_are_on_it (the team is looking at it)
     renews: bool = True   # false = Stack19 stopped renewing this number (staff console, 18 Dec 2026): it is held at paid_until and not charged again
     label: str | None = None
+    takes_real_calls: bool = False   # a real caller who rings this number reaches the assistant now: TELEPHONY_MODE=live, its calls on, the business not waiting for KYC (app/numbers/service.list_numbers)
 
 
 class StockAlertsOut(BaseModel):

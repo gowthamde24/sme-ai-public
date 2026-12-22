@@ -60,9 +60,22 @@ def catalogue(principal: PrincipalDep, runtime: RuntimeDep) -> CatalogueOut:
     return _service(runtime).catalogue(principal.token)
 
 
+def _billing_exempt(runtime: Runtime, token: str, tenant_id: uuid.UUID) -> bool:
+    """tenants.billing_exempt, read as GET /billing/access reads it (public.lapse_erasure_status, any member). False when it cannot be read: the balance then shows `low` as before, never a failed page."""
+    dpdp = getattr(runtime, "dpdp", None)
+    if dpdp is None:
+        return False
+    try:
+        return bool(dpdp.repository.lapse_status(token, tenant_id).get("exempt"))
+    except Exception:  # noqa: BLE001 - a flag for the screen only; nothing is charged or held on it
+        return False
+
+
 @router.get("/balance", response_model=BalanceOut)
 def balance(ctx: AnyMember, runtime: RuntimeDep) -> BalanceOut:
-    return _service(runtime).balance(ctx.principal.token, ctx.tenant.id)
+    """`exempt` (audit 9, 22 Dec 2026): a billing-exempt workspace is never `low`, as pricing.is_low already says for the "Needs you" card and the low-balance notification."""
+    service = _service(runtime)
+    return service.balance(ctx.principal.token, ctx.tenant.id, exempt=_billing_exempt(runtime, ctx.principal.token, ctx.tenant.id))
 
 
 @router.post("/free-start", response_model=FreeStartOut)

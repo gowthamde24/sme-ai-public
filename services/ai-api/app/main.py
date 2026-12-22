@@ -384,6 +384,7 @@ from app.telephony.repository import (
 )
 from app.telephony.routes import router as calls_router
 from app.telephony.service import CallsService
+from app.telephony.settings import gate_settings
 from app.telephony.voicelink_routes import router as voicelink_router
 from app.telephony.wiring import (
     build_named_dialer,
@@ -1034,6 +1035,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
             config.anon_key,
             business_kyc,
             server_token=billing_webhook.token if billing_webhook is not None else None,
+            live=gate_settings(settings).mode == "live",
         ),
         compliance=build_compliance_service(config.rest_url, config.anon_key),
         extra_lines=build_extra_lines(

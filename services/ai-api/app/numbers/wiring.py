@@ -12,6 +12,7 @@ from app.config import Settings
 from app.numbers.buyer import BuyerSettings
 from app.numbers.routing import BotAddress
 from app.numbers.service import NumberListing, NumberService, PostgrestNumberRepository
+from app.telephony.settings import gate_settings
 from app.telephony.voicelink_api import VoicelinkApi
 
 log = logging.getLogger("app.numbers.wiring")
@@ -29,9 +30,9 @@ def bot_address_supplier(settings: Settings) -> Callable[[], BotAddress] | None:
     return lambda: BotAddress(ws, hook)
 
 
-def build_number_listing(rest_url: str, anon_key: str, business_kyc: Any = None, server_token: Callable[[], str] | None = None) -> NumberListing:
-    """The read of a workspace's own numbers: always on (a database read with the member's own token), whatever the number picker's settings are."""
-    return NumberListing(PostgrestNumberRepository(rest_url, anon_key, server_token=server_token, from_request=True), business_kyc)
+def build_number_listing(rest_url: str, anon_key: str, business_kyc: Any = None, server_token: Callable[[], str] | None = None, *, live: bool = False) -> NumberListing:
+    """The read of a workspace's own numbers: always on (a database read with the member's own token), whatever the number picker's settings are. `live`: TELEPHONY_MODE=live (the gate's reading of it)."""
+    return NumberListing(PostgrestNumberRepository(rest_url, anon_key, server_token=server_token, from_request=True), business_kyc, live=live)
 
 
 def build_numbers(settings: Settings, rest_url: str, anon_key: str, business_kyc: Any = None, server_token: Callable[[], str] | None = None) -> NumberService | None:
@@ -44,7 +45,7 @@ def build_numbers(settings: Settings, rest_url: str, anon_key: str, business_kyc
         return None
     api = VoicelinkApi(user, password, base_url=settings.voicelink_api_base)
     buyer = BuyerSettings(client_id=int(settings.picker_client_id), bot_id=int(settings.picker_bot_id), wallet_floor_inr=float(settings.picker_wallet_floor_inr), max_total_inr=float(settings.picker_max_total_inr), shared_client_id=int(settings.picker_client_id), address_for=bot_address_supplier(settings))
-    return NumberService(PostgrestNumberRepository(rest_url, anon_key, server_token=server_token, from_request=True), api, buyer, kyc=business_kyc)   # KYC_PER_CLIENT: the number goes to the workspace's own client
+    return NumberService(PostgrestNumberRepository(rest_url, anon_key, server_token=server_token, from_request=True), api, buyer, kyc=business_kyc, live=gate_settings(settings).mode == "live")   # KYC_PER_CLIENT: the number goes to the workspace's own client
 
 
 def build_number_finisher(settings: Settings, rest_url: str, anon_key: str) -> Callable[[str], Any] | None:

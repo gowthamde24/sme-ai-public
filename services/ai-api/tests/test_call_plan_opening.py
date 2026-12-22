@@ -99,3 +99,28 @@ def test_the_card_carries_the_given_opening_or_null() -> None:
     assert card is not None and card["opening_line"] == CALL_1_FIRST
     card = call_plan(task, "te", "Stack19", [])
     assert card is not None and card["opening_line"] is None, "no fixed text and never the model's notes"
+
+
+def test_a_call_we_place_never_opens_with_the_talk_training_greeting_but_an_incoming_call_does() -> None:
+    """Audit 4 (22 Dec 2026, planner): the trained greeting is for incoming calls ("welcome, how can I help"); a call we place says who we are and why we call. The card follows the call."""
+    from app.telephony.call_opening import call_opening
+
+    trained = "Welcome to {business}, how can I help you today?"
+    doc = {"greeting": {"en": trained, "te": "స్వాగతం, {business} కి కాల్ చేసినందుకు థాంక్స్."}}
+    for language in ("en", "te"):
+        card = task_opening(_runtime(doc), "t", TENANT, "Padma Silks", language, None)
+        plain = task_opening(_runtime(None), "t", TENANT, "Padma Silks", language, None)
+        assert card is not None and card == plain, (language, card, plain)   # the greeting changes nothing on a call we place
+        assert "how can I help" not in card and "స్వాగతం" not in card
+        assert card == _live_call_opening(doc, language, "Padma Silks", None)
+    incoming = call_opening("en", business="Padma Silks", assistant=None, training=doc, say_ai=True)
+    assert "Welcome to Padma Silks, how can I help you today?" in incoming   # inbound unchanged: the trained greeting is spoken
+
+
+def test_the_owners_own_test_call_still_opens_with_the_owners_line() -> None:
+    from app.telephony.call_opening import call_opening
+
+    doc = {"greeting": {"en": "Welcome to {business}, how can I help you today?"}}
+    test_call = SimpleNamespace(goal="Check the new opening.", opening_line="Hello, this is the AI assistant of Padma Silks.", owner_test=True, kind="goal", tone="friendly")
+    said = call_opening("en", business="Padma Silks", assistant=None, training=doc, say_ai=True, outbound=test_call)
+    assert "how can I help" not in said and "Padma Silks" in said

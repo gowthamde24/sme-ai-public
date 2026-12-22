@@ -62,6 +62,7 @@ class BalanceOut(_Out):
     included_minutes: int
     included_minutes_left: int
     subscription: SubscriptionOut | None
+    exempt: bool = False         # the workspace is billing-exempt (tenants.billing_exempt: Customer Zero, the demos; set by the operator only): never `low` (as pricing.is_low, migration 20261231998170)
 
 
 class FreeStartOut(_Out):
