@@ -24,6 +24,8 @@ from app.whatsapp.first_templates import OPT_OUT_PAYLOAD
 
 MAX_BODY_BYTES = 3 * 1024 * 1024  # Meta: payloads up to 3 MB
 MAX_EVENTS = 1000  # Meta: up to 1,000 updates in one POST
+# Meta's business-scoped user id: an ISO country code, a dot, optionally "ENT." (a parent id), up to 128 letters and digits
+BSUID = re.compile(r"[A-Z]{2}\.(?:ENT\.)?[A-Za-z0-9]{1,128}")
 TEXT_KINDS = {"text"}
 
 
@@ -93,6 +95,7 @@ class Inbound:
     sent_at: datetime | None
     marketing_stop: bool = False   # the customer tapped the marketing opt-out button ("Stop promotions") on one of our marketing templates
     referral: dict[str, str] | None = field(default=None, repr=False)   # a Click-to-WhatsApp ad: {ad_id, headline, click_id} (the ad's own words, never the message)
+    user_id: str | None = field(default=None, repr=False)   # Meta's business-scoped user id, ONLY when Meta did not give the number (a customer with a WhatsApp username): `sender` is "" then
 
 
 @dataclass(frozen=True)
@@ -248,15 +251,22 @@ def parse(payload: Any) -> list[Event]:
                     return events[:MAX_EVENTS]
                 continue
             names = {c.get("wa_id"): (c.get("profile") or {}).get("name") for c in value.get("contacts") or [] if isinstance(c, dict) and isinstance(c.get("profile"), dict)}
+            # a customer who uses a WhatsApp username may come WITHOUT a number: only `from_user_id` (Meta, "Business-scoped user IDs", since April 2026). The person is kept by a keyed hash of that id;
+            # their profile name is matched by the contact's `user_id`. The username itself is never read.
+            names_by_user = {c.get("user_id"): (c.get("profile") or {}).get("name") for c in value.get("contacts") or [] if isinstance(c, dict) and isinstance(c.get("profile"), dict)}
             for m in value.get("messages") or []:
-                if not isinstance(m, dict) or not isinstance(m.get("id"), str) or not isinstance(m.get("from"), str):
+                if not isinstance(m, dict) or not isinstance(m.get("id"), str):
+                    continue
+                user_id = m.get("from_user_id") if not isinstance(m.get("from"), str) and isinstance(m.get("from_user_id"), str) and BSUID.fullmatch(m["from_user_id"]) else None
+                if not isinstance(m.get("from"), str) and user_id is None:
                     continue
                 kind = str(m.get("type") or "unsupported")
                 if kind in ("reaction", "system", "request_welcome", "ephemeral"):
                     continue  # not a message to answer
                 text = _text_of(m, kind)
-                name = names.get(m["from"])
-                events.append(Inbound(phone_number_id, m["id"], m["from"], name if isinstance(name, str) else None, kind, text if isinstance(text, str) else None, _when(m.get("timestamp")), _marketing_stop(m, kind), _referral(m.get("referral"))))
+                name = names_by_user.get(user_id) if user_id is not None else names.get(m["from"])
+                events.append(Inbound(phone_number_id, m["id"], "" if user_id is not None else m["from"], name if isinstance(name, str) else None, kind, text if isinstance(text, str) else None, _when(m.get("timestamp")),
+                                      _marketing_stop(m, kind), _referral(m.get("referral")), user_id))
             for s in value.get("statuses") or []:
                 if not isinstance(s, dict) or not isinstance(s.get("id"), str) or s.get("status") not in ("sent", "delivered", "read", "failed"):
                     continue

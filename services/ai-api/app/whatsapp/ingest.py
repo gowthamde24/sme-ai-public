@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from typing import Any, Protocol
 
 from app.outcomes.recorder import OutcomeRecorder
-from app.suppression.keys import PHONE, KeyRing
+from app.suppression.keys import PHONE, WA_USER, KeyRing
 from app.tenancy.repository import TokenRejected
 from app.whatsapp import optout
 from app.whatsapp.repository import WhatsAppRepository
@@ -122,6 +122,9 @@ class WhatsAppIngest:
         self._counted(str(answer.get("outcome")), ("stored", "noted", "updated"), result)
 
     def _inbound(self, token: str, event: Inbound, result: IngestResult) -> None:
+        if event.user_id is not None:
+            self._inbound_without_number(token, event, result)
+            return
         digits = "".join(ch for ch in event.sender if ch.isdigit())
         phone_key = self._keys.key_for(PHONE, "+" + digits)
         if phone_key is None:
@@ -158,6 +161,40 @@ class WhatsAppIngest:
                                                          "p_click_id": event.referral.get("click_id")})
                 except Exception as exc:   # noqa: BLE001
                     logger.warning("an ad referral could not be recorded: %s", exc.__class__.__name__)
+        elif outcome == "duplicate":
+            result.duplicates += 1
+        else:
+            result.ignored += 1
+
+    def _inbound_without_number(self, token: str, event: Inbound, result: IngestResult) -> None:
+        """A customer Meta gave no number for (they use a WhatsApp username). The message is kept on a lead so it is not lost; the person is found again by a keyed hash of Meta's id (never the id itself).
+        No consent is recorded and nothing can be sent to them from here: the business answers from its own phone. "STOP" stops them the same way."""
+        user_key = self._keys.key_for(WA_USER, event.user_id)
+        if user_key is None:
+            result.ignored += 1
+            result.count("bad_user_id")
+            return
+        text = clean_text(event.text)
+        answer: dict[str, Any] = self._repository.ingest_inbound_user(
+            token,
+            {
+                "p_phone_number_id": event.phone_number_id,
+                "p_wamid": event.wamid,
+                "p_profile_name": clean_text(event.name),
+                "p_kind": "button_marketing_stop" if event.marketing_stop else (event.kind if re.fullmatch(r"[a-z_]{2,30}", event.kind) else "unsupported"),
+                "p_text": text,
+                "p_sent_at": event.sent_at.isoformat() if event.sent_at else None,
+                "p_user_hmac": user_key,
+                "p_hmac_version": self._keys.current.version,
+                "p_optout": optout.is_optout(text),
+            },
+        )
+        outcome = str(answer.get("outcome"))
+        result.count(outcome)
+        if outcome == "stored":
+            result.stored += 1
+            if answer.get("optout"):
+                result.optouts += 1
         elif outcome == "duplicate":
             result.duplicates += 1
         else:
