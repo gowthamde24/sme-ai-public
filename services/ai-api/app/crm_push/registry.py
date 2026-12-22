@@ -72,8 +72,12 @@ def describe(adapter: Adapter, connection: dict[str, Any] | None, *, pull: bool 
     if script:
         out["script"] = script
     if (spec.kind == "oauth" and not spec.needs_setup) or getattr(adapter, "oauth_ready", False):   # HubSpot and Pipedrive: the key form stays ("use a key instead") next to the button
-        out["oauth"] = {"start": True, "variants": list(getattr(adapter, "oauth_variants", ()))}   # the page shows "Connect with <tool>" and calls POST connect/start; the way back carries ?crm=<type>&result=<word>&ticket=<id> and the page saves with {credentials: {ticket}}
+        out["oauth"] = {"start": True, "variants": list(getattr(adapter, "oauth_variants", ()))}
+        if adapter.oauth_steps and getattr(adapter, "oauth_ready", False):   # audit 22 Dec (item 23): with the sign-in way the card says only "press Connect, sign in, say yes"; without it the key steps (never a word about signing in)
+            out["setup_steps"] = list(adapter.oauth_steps)   # the page shows "Connect with <tool>" and calls POST connect/start; the way back carries ?crm=<type>&result=<word>&ticket=<id> and the page saves with {credentials: {ticket}}
     address = adapter.shared_address()
+    if spec.shared_credentials:   # Google Sheets (audit 22 Dec): false while we hold no service-account key; then no address is sent and the card leads with the script way (`setup_steps`)
+        out["share_available"] = address is not None
     if address is not None and spec.shared_credentials:   # the way that needs OUR key: shown only when we have one
         out["shared"] = {"address": address, "credentials": [{"key": c.key, "label": c.label, "help": c.help, "example": c.example} for c in spec.shared_credentials], "setup_steps": list(spec.shared_steps)}
     return out

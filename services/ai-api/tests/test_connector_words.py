@@ -76,3 +76,10 @@ def test_localize_swaps_sentences_and_leaves_names_ids_and_examples() -> None:
 def test_the_telugu_is_spoken_not_bookish() -> None:
     bookish = ("సంప్రదించ", "ప్రారంభించ", "నిర్వహించ")
     assert not [row[0] for row in SENTENCES.values() if any(w in row[0] for w in bookish)]
+
+
+def test_the_sign_in_steps_shown_once_a_sign_in_is_configured_are_translated_too() -> None:
+    from app.crm_push.adapters.hubspot import HubSpot
+    from app.crm_push.adapters.pipedrive import Pipedrive
+    for adapter in (HubSpot("id", "secret"), Pipedrive("id", "secret")):
+        assert _missing(describe(adapter, None)["setup_steps"]) == []
