@@ -20,7 +20,8 @@ export interface WorkspaceProfile {
   area: string | null;
   pincode: string | null;
   /** the shop's Google Maps link (C1 #1693); null when not set or from an older API */
-  mapsUrl: string | null;
+  /** undefined when the API does not know the field yet (an older API): then the screen has no Maps box and never sends maps_url (that API refuses unknown keys) */
+  mapsUrl?: string | null;
   languages: string[];
   /** A signed address that expires in ten minutes; null when there is no logo. */
   logoUrl: string | null;
@@ -47,7 +48,7 @@ export function parseWorkspaceProfile(json: unknown): WorkspaceProfile {
     addressLine: maybe(r.address_line, "address_line", 160),
     area: maybe(r.area, "area", 80),
     pincode: maybe(r.pincode, "pincode", 10),
-    mapsUrl: maybe(r.maps_url ?? null, "maps_url", 500), // C1 #1693; absent from an older API = null
+    ...("maps_url" in r ? { mapsUrl: maybe(r.maps_url ?? null, "maps_url", 500) } : {}), // C1 #1693; absent from an older API = no key (no Maps box, never sent)
     languages: r.languages.filter((l): l is string => typeof l === "string"),
     logoUrl: maybe(r.logo_url, "logo_url", 4000),
     nameUsedIn: r.name_used_in.filter((u): u is NameUsedIn => (NAME_USED_IN as readonly unknown[]).includes(u)),

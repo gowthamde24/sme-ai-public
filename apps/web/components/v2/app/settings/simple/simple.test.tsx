@@ -444,6 +444,12 @@ describe("the Google Maps link (C1 #1693)", () => {
     render(<BusinessSimple plain variant="card" words={words} action={vi.fn(async () => ({ ok: true as const }))} name="Pavers Corner" town="Guntur" languages={["en", "te"]} choices={BUSINESS_LANGUAGES} canEdit address={addr} />);
     expect(screen.queryByLabelText("Google Maps link")).toBeNull(); // an Admin (no address rights) has no maps box either
   });
+  it("an older API without maps_url: no Maps box, so the save never sends a key that API refuses", () => {
+    render(<BusinessSimple plain variant="card" words={words} action={vi.fn(async () => ({ ok: true as const }))} name="Pavers Corner" town="Guntur" languages={["en", "te"]} choices={BUSINESS_LANGUAGES} canEdit canEditAddress address={addr} />);
+    expect(screen.getByLabelText("Street address")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Google Maps link")).toBeNull();
+    expect(document.querySelector('input[name="maps_url"]')).toBeNull();
+  });
   it("after a good save of a new link the form is no longer 'unsaved' (the saved link becomes the base)", async () => {
     const UNSAVED = "You have unsaved changes.";
     const action = vi.fn(async (_prev: unknown, _form: FormData) => ({ ok: true as const }));

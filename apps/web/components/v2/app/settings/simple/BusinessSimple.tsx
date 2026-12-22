@@ -103,7 +103,7 @@ export function BusinessSimple({ variant, words, action, name, town, languages, 
               <TextField label={t("set.f.area")} name="area" value={v.area} onChange={(x) => set({ area: x })} minLength={2} maxLength={80} disabled={pending} />
               <TextField label={t("set.f.pin")} name="pincode" value={v.pin} onChange={(x) => set({ pin: x })} inputMode="numeric" pattern="[1-9][0-9]{5}" maxLength={6} autoComplete="postal-code" disabled={pending} />
             </div>
-            <MapsField label={t("set.f.maps")} hint={t("set.f.maps.help")} check={t("set.f.maps.check")} wrong={t("settings.biz.err.maps")} value={v.maps} onChange={(x) => set({ maps: x })} disabled={pending} />
+            {address?.mapsUrl !== undefined ? <MapsField label={t("set.f.maps")} hint={t("set.f.maps.help")} check={t("set.f.maps.check")} wrong={t("settings.biz.err.maps")} value={v.maps} onChange={(x) => set({ maps: x })} disabled={pending} /> : null}
           </>
         ) : null}
         {showLangs ? <TickGroup legend={t("settings.biz.langs")} hint={t("settings.biz.langs.help")} options={choices.map((c) => ({ value: c, label: CALL_LANG_NAMES[c] }))} values={v.langs} onChange={(next) => { set({ langs: next }); setTouched(true); }} disabled={pending} /> : null}
