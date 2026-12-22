@@ -35,6 +35,11 @@ class PostgrestContextRepository:
     def close(self) -> None:
         self._rpc.close()
 
+    def fact_pack(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any] | None:
+        """The call's own fact pack (public.phone_fact_pack; this workspace's Owner or Admin may read it since migration 20261231998660)."""
+        got = self._rpc.call(token, "phone_fact_pack", {"p_tenant_id": str(tenant_id)})
+        return got if isinstance(got, dict) else None
+
     def get(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
         return self._rpc.object(token, "assistant_context_get", {"p_tenant_id": str(tenant_id)})
 

@@ -16,6 +16,7 @@ from app.agents.llm.interface import Attachment, Block, ToolSpec, Trust
 from app.assistant.language import Language, detect_language, reply_matches
 from app.assistant_context import extract, modelrun, previewtoken, rules
 from app.assistant_context.models import (
+    CallFitOut,
     ContextIn,
     ContextOut,
     PersonRef,
@@ -115,14 +116,39 @@ class ContextService:
         self._repo, self._key = repo, signing_key
 
     # ---- the notes
-    def _out(self, raw: dict[str, Any]) -> ContextOut:
+    def _out(self, raw: dict[str, Any], call_fit: CallFitOut | None = None) -> ContextOut:
         return ContextOut(
             notes=str(raw.get("notes") or ""), version=int(raw.get("version") or 0), updated_at=raw.get("updated_at"), updated_by=_person(raw.get("updated_by")),
-            prompts=[PromptOut(key=k, label=label, hint=hint) for k, label, hint in rules.PROMPTS], used_by=list(rules.USED_BY),
+            prompts=[PromptOut(key=k, label=label, hint=hint) for k, label, hint in rules.PROMPTS], used_by=list(rules.USED_BY), call_fit=call_fit,
         )
 
+    def _call_fit(self, token: str, tenant_id: uuid.UUID, notes: str) -> CallFitOut | None:
+        """Do these notes reach a call whole? The same pack and the same budget as a real call (app/telephony/fact_pack.build): everything but the notes is built first, the notes get what is left."""
+        from app.telephony import fact_pack
+
+        getter = getattr(self._repo, "fact_pack", None)
+        if getter is None:
+            return None
+        try:
+            raw = getter(token, tenant_id)
+        except Exception as exc:  # noqa: BLE001 - only the class is logged; the page then shows no line
+            logger.info("notes call fit not read: %s", exc.__class__.__name__)
+            return None
+        if not isinstance(raw, dict):
+            return None
+        try:   # (review: a pack the builder cannot read must not break the notes page; it only hides the line)
+            others = fact_pack.build({**raw, "notes": ""}).tokens
+            lines = [" ".join(line.split()) for line in fact_pack.strip_amounts(notes).splitlines() if line.strip()]
+            needed = sum(fact_pack.tokens(line) for line in lines)
+        except Exception as exc:  # noqa: BLE001 - only the class is logged
+            logger.info("notes call fit not built: %s", exc.__class__.__name__)
+            return None
+        room = max(0, fact_pack.MAX_TOKENS - others)
+        return CallFitOut(fits=needed <= room, notes_tokens=needed, room_tokens=room)
+
     def get(self, token: str, tenant_id: uuid.UUID) -> ContextOut:
-        return self._out(self._repo.get(token, tenant_id))
+        raw = self._repo.get(token, tenant_id)
+        return self._out(raw, self._call_fit(token, tenant_id, str(raw.get("notes") or "")))
 
     def notes_text(self, token: str, tenant_id: uuid.UUID) -> str:
         """The latest saved notes (empty before the first save): what the assistant reads."""
@@ -141,7 +167,8 @@ class ContextService:
         token, tenant = ctx.principal.token, ctx.tenant.id
         try:
             current = self._repo.get(token, tenant)
-            return self._out(self._repo.save(token, tenant, notes, expected, rules.change_label(str(current.get("notes") or ""), notes, restored_from)))
+            saved = self._repo.save(token, tenant, notes, expected, rules.change_label(str(current.get("notes") or ""), notes, restored_from))
+            return self._out(saved, self._call_fit(token, tenant, str(saved.get("notes") or notes)))
         except ContextChanged:
             raise ApiError(409, "context_changed", "Someone else saved these notes first. Read the new text and save again.", extra={"current": self._out(self._repo.get(token, tenant)).model_dump(mode="json")}) from None
         except InvalidNotes:
