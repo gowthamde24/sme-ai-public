@@ -68,3 +68,19 @@ def test_the_shops_saved_week_mon_to_sat_9_to_19_sunday_closed() -> None:
     assert wednesday_930.startswith("Business hours (India time): Monday to Saturday, 9:00 to 19:00; closed on Sunday.") and "so the business is OPEN" in wednesday_930
     assert "so the business is CLOSED" in line({"weekly": week}, datetime(2026, 12, 27, 11, 0, tzinfo=IST)), "Sunday is closed"
     assert "so the business is CLOSED" in line({"weekly": week}, datetime(2026, 12, 23, 8, 59, tzinfo=IST)), "before 09:00"
+
+
+def test_a_closed_date_from_the_hours_form_closes_the_shop_that_day() -> None:
+    """Review of 22 Dec: the owner closes 25 Dec on the same form; a caller at 11:00 must hear CLOSED, not OPEN."""
+    hours = {"weekly": EVERY_DAY, "closed_dates": ["2026-12-25", "2027-06-01"], "days": [1, 2, 3, 4, 5, 6], "from_minute": 600, "to_minute": 1140}
+    pack = fp.build({"hours": hours}, now=datetime(2026, 12, 25, 11, 0, tzinfo=IST))
+    texts = [f["text"] for f in pack.facts if f["kind"] == "hours"]
+    assert "so the business is CLOSED (today is a holiday)" in texts[0]
+    assert any("2026-12-25" in t for t in texts[1:]) and not any("2027-06-01" in t for t in texts), "only dates within the next 60 days are listed"
+
+
+def test_the_pack_keeps_the_old_keys_beside_weekly_and_the_weekly_hours_win() -> None:
+    both = {"weekly": EVERY_DAY, "days": [1, 2, 3, 4, 5, 6], "from_minute": 600, "to_minute": 1140}
+    assert line(both, datetime(2026, 12, 27, 10, 0, tzinfo=IST)).startswith("Business hours (India time): Monday to Sunday, 9:00 to 19:00.")
+    old_reader_view = {k: v for k, v in both.items() if k != "weekly"}   # what an API without "weekly" support effectively reads
+    assert line(old_reader_view, datetime(2026, 12, 23, 11, 0, tzinfo=IST)).startswith("Business hours (India time): Monday to Saturday, 10:00 to 19:00.")

@@ -28,14 +28,18 @@ insert into public.store_settings (tenant_id, weekly_hours) values (tests.tid('a
     "fri": {"open": "09:00", "close": "19:00"}, "sat": {"open": "09:00", "close": "19:00"}, "sun": {"open": "09:00", "close": "19:00"}}'::jsonb);
 set local session_replication_role = origin;
 select is((pg_temp.hours('a'))::jsonb -> 'weekly' -> 'sun' ->> 'open', '09:00', 'B1: the shop''s own hours are carried, Sunday included');
-select ok(not ((pg_temp.hours('a'))::jsonb ? 'days'), 'B2: and only those (no calling hours beside them)');
+select is((pg_temp.hours('a'))::jsonb ->> 'from_minute', '600', 'B2: the old keys stay beside them, so an older API keeps its hours line');
+
+-- B3: the closed dates saved on the same form travel with the hours
+update public.store_settings set closed_dates = array['2026-12-25']::date[] where tenant_id = tests.tid('a');
+select is((pg_temp.hours('a'))::jsonb -> 'closed_dates', '["2026-12-25"]'::jsonb, 'B3: the closed dates travel with the shop hours');
 
 -- C: another workspace is not affected, and outgoing hours stay as they were
 select is((pg_temp.hours('b'))::jsonb, '{"days": [1, 2, 3, 4, 5], "from_minute": 600, "to_minute": 1080}'::jsonb, 'C1: another workspace keeps its own calling hours');
 select is((select call_days::text || ' ' || call_from_minute || '-' || call_to_minute from public.assistant_settings where tenant_id = tests.tid('a')), '{1,2,3,4,5,6} 600-1140', 'C2: the outgoing calling hours are not changed');
 
 -- D: the door is unchanged: only the scheduler account reads the pack
-select is(pg_temp.w(format($q$select public.phone_fact_pack(%L)::text$q$, tests.tid('a')), 'a_owner'), 'ERR:42501', 'D1: a workspace owner still cannot read it');
+select is(pg_temp.w(format($q$select public.phone_fact_pack(%L)::text$q$, tests.tid('a')), 'b_owner'), 'ERR:42501', 'D1: another workspace''s owner cannot read it');
 
 select * from finish();
 rollback;

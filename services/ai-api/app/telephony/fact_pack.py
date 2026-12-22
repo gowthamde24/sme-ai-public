@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -156,6 +156,12 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None) -> FactPac
     facts: list[dict[str, str]] = []
     allowed: set[int] = set()
     holidays = tuple(str(h)[:10] for h in (raw.get("holidays") or []) if isinstance(h, str))
+    hours_raw = raw.get("hours")
+    shop_hours: dict[str, Any] = hours_raw if isinstance(hours_raw, dict) else {}
+    if "weekly" in shop_hours:   # the days the shop closed on its own hours form (store_settings.closed_dates, migration 20261231998650) join the holidays: today and the next 60 days, as the holiday list is
+        today = now.astimezone(IST).date()
+        closed = [str(d)[:10] for d in (shop_hours.get("closed_dates") or []) if isinstance(d, str)]
+        holidays = tuple(sorted(set(holidays) | {d for d in closed if today.isoformat() <= d <= (today + timedelta(days=60)).isoformat()}))
     kind_of_business = " ".join(strip_amounts(str(raw.get("business_type") or "")).split())[:60]   # what the business says it is when it chose Other (its own words)
     if kind_of_business:
         facts.append({"kind": "business", "text": f"What kind of business this is: {kind_of_business}."})
