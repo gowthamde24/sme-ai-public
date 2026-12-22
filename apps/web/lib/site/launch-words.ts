@@ -8,18 +8,17 @@ const SOON = /\s?\((?:opening soon|soon|త్వరలో|जल्द|ಬೇ�
 /**
  * What is NOT live at LAUNCH (21 Dec 2026, C1's read of production): a shop's own WhatsApp number with the assistant answering on it (no new business has connected one, automatic replies are off), and Meta lead ads (switched off).
  * After LAUNCH a page that names one of them as something the product does says "(soon)" right after the name.
- * WhatsApp has five levels (planner, 22 Dec 2026), each turned on by its own proof and nothing else:
+ * WhatsApp has four levels (planner, 22 Dec 2026), each turned on by its own proof and nothing else:
  *   receive     enquiries arrive from a shop's own WhatsApp number (proof: RC-WA-APP passed)
  *   send        a message goes out because a person pressed send (proof: RC-WA-SEND (a) and (b) passed)
  *   auto        a text answer goes out with nobody pressing anything (proof: RC-WA-SEND (c) passed AND the worker setting stays on)
  *   photos      the automatic answer itself sends catalogue photos or one's booking details when the customer asks (SEND_ON_REQUEST, off in production; needs auto and its own proof)
- *   after_call  a WhatsApp message after or during a call: NOT BUILT (the worker sends no message after a call, app/tasks/planner.py), so no proof can turn it on before the code exists
  * A claim with a level in CLAIM_LEVEL loses its "(soon)" when that level is true. A text with no key (trade pages, business types) keeps "(soon)" until every level is true.
  * PROVEN LIVE LATER: set the level to true here and release the app and the site; nothing else changes.
  */
-export type WhatsappLevel = "receive" | "send" | "auto" | "photos" | "after_call";
-export const WHATSAPP_LEVELS: readonly WhatsappLevel[] = ["receive", "send", "auto", "photos", "after_call"];
-export const LIVE: { whatsapp: Record<WhatsappLevel, boolean>; meta: boolean } = { whatsapp: { receive: false, send: false, auto: false, photos: false, after_call: false }, meta: false };
+export type WhatsappLevel = "receive" | "send" | "auto" | "photos";
+export const WHATSAPP_LEVELS: readonly WhatsappLevel[] = ["receive", "send", "auto", "photos"];
+export const LIVE: { whatsapp: Record<WhatsappLevel, boolean>; meta: boolean } = { whatsapp: { receive: false, send: false, auto: false, photos: false }, meta: false };
 const whatsappLive = (level?: WhatsappLevel): boolean => (level ? LIVE.whatsapp[level] : WHATSAPP_LEVELS.every((l) => LIVE.whatsapp[l]));
 const SOON_IN = { te: "(త్వరలో)", hi: "(जल्द)", kn: "(ಬೇಗ ಬರಲಿದೆ)", ta: "(விரைவில்)", en: "(soon)" };
 const soonFor = (text: string): string =>
@@ -40,19 +39,17 @@ export function markNotLive(text: string, level?: WhatsappLevel): string {
 
 /**
  * The site's own words (site.json, public.json) that say what the PRODUCT does on WhatsApp or with Meta lead ads, each WhatsApp claim with the level it needs. Not here: how to reach us on WhatsApp (that works), trademarks,
- * sample conversations. Follow-ups are drafts a person sends (the follow-up member keeps a due list and drafts; nothing sends by itself, C2's read of the code, 22 Dec 2026), so a follow-up claim needs "send", never "auto".
+ * sample conversations. No message goes out on WhatsApp after or during a call by itself (the worker sends none, app/tasks/planner.py): the call lines say a person sends the details. Follow-ups are drafts a person sends (the follow-up member keeps a due list and drafts; nothing sends by itself, C2's read of the code, 22 Dec 2026), so a follow-up claim needs "send", never "auto".
  */
 export const CLAIM_LEVEL: Readonly<Record<string, WhatsappLevel>> = {
   // receiving: an enquiry arrives from WhatsApp
   "ld.pack.textiles.1": "receive", "ld.pack.construction_materials.1": "receive", "v9.strip.1": "receive", "v9.jobs.followup.c0": "receive",
   // a person presses send; the prices of messages; follow-ups (a person sends them: "WhatsApp follow-ups you send")
-  "how.sub": "send", "v9.pricing.29": "send", "v9.price.inc.5": "send", "v9.price.fine": "send", "pp.d.row.whatsapp": "send", "pub.price.l.channels": "send", "pub.price.use.wa.t": "send",
-  // automatic text answers ("picks up every message, day or night" reads as answering)
-  "hm.w.1.d": "auto", "v9.faq.a2": "auto", "v9.setup.notice": "auto", "v9.faq.a0": "auto",
+  "how.sub": "send", "v9.jobs.answer.c1": "send", "v9.wit.3": "send", "v9.pricing.29": "send", "v9.price.inc.5": "send", "v9.price.fine": "send", "pp.d.row.whatsapp": "send", "pub.price.l.channels": "send", "pub.price.use.wa.t": "send",
+  // automatic: text answers ("picks up every message, day or night" reads as answering), offers sent after one approval
+  "v9.jobs.followup.c2": "auto", "hm.w.1.d": "auto", "v9.faq.a2": "auto", "v9.setup.notice": "auto", "v9.faq.a0": "auto",
   // the automatic answer sends photos or details when the customer asks
   "hm.w.4.n": "photos", "hm.w.4.d": "photos", "ld.s.3.t": "photos", "ld.s.3.d": "photos", "ld.pack.textiles.3": "photos",
-  // WhatsApp after or during a call: not built
-  "v9.jobs.answer.c1": "after_call", "v9.how.2": "after_call", "v9.wit.3": "after_call",
 };
 export const PRODUCT_CLAIMS: ReadonlySet<string> = new Set([...Object.keys(CLAIM_LEVEL), "v9.v2.works.fb", "v9.hub.meta", "v9.conn.fb"]);
 /** A key's after-launch words, marked where the product claim names something not live. A one-name Meta label in another language ("Meta लीड विज्ञापन") gets the mark at its end. */

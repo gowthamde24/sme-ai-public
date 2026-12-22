@@ -198,7 +198,7 @@ describe("what is not live at LAUNCH keeps '(soon)' (21 Dec 2026: a shop's own W
   });
 });
 
-describe("WhatsApp goes live in levels (planner, 22 Dec 2026): receive, send, auto, photos, after_call, each by its own proof", () => {
+describe("WhatsApp goes live in levels (planner, 22 Dec 2026): receive, send, auto, photos, each by its own proof", () => {
   const SOON_MARK = /\((soon|త్వరలో|जल्द|ಬೇಗ ಬರಲಿದೆ)\)/;
   const LANGS = ["en", "te", "hi", "kn"] as const;
   const withLive = (on: Partial<Record<WhatsappLevel, boolean>>, run: () => void) => {
@@ -214,17 +214,18 @@ describe("WhatsApp goes live in levels (planner, 22 Dec 2026): receive, send, au
   const siteKeys = (level: WhatsappLevel) => Object.keys(CLAIM_LEVEL).filter((k) => CLAIM_LEVEL[k] === level && !k.startsWith("pub."));
 
   it("every level is off by default, so merging this changes no word before LAUNCH", () => {
-    expect(LIVE.whatsapp).toEqual({ receive: false, send: false, auto: false, photos: false, after_call: false });
+    expect(LIVE.whatsapp).toEqual({ receive: false, send: false, auto: false, photos: false });
     expect(LIVE.meta).toBe(false);
   });
 
-  it("every claim has its level; follow-ups need a send, never 'auto' (they are drafts a person sends); WhatsApp after a call is not built", () => {
+  it("every claim has its level; follow-ups need a send, never 'auto' (they are drafts a person sends); after a call a person sends the details", () => {
     for (const key of Object.keys(CLAIM_LEVEL)) expect(PRODUCT_CLAIMS.has(key), key).toBe(true);
     expect(CLAIM_LEVEL["v9.pricing.29"]).toBe("send");
     expect(CLAIM_LEVEL["v9.price.inc.5"]).toBe("send");
     expect(CLAIM_LEVEL["hm.w.1.d"]).toBe("auto");
     expect(CLAIM_LEVEL["hm.w.4.d"]).toBe("photos");
-    expect(CLAIM_LEVEL["v9.jobs.answer.c1"]).toBe("after_call");
+    expect(CLAIM_LEVEL["v9.jobs.answer.c1"]).toBe("send");
+    expect(CLAIM_LEVEL["v9.jobs.followup.c2"]).toBe("auto");
     for (const level of WHATSAPP_LEVELS) expect(siteKeys(level).length, level).toBeGreaterThan(0);
   });
 
@@ -244,8 +245,8 @@ describe("WhatsApp goes live in levels (planner, 22 Dec 2026): receive, send, au
 
   it("a text with no key (trade pages, business types) keeps '(soon)' until every level is on", () => {
     const line = "Details go on WhatsApp after the call.";
-    withLive({ receive: true, send: true, auto: true, photos: true }, () => expect(markNotLive(line)).toBe("Details go on WhatsApp (soon) after the call."));
-    withLive({ receive: true, send: true, auto: true, photos: true, after_call: true }, () => expect(markNotLive(line)).toBe(line));
+    withLive({ receive: true, send: true, auto: true }, () => expect(markNotLive(line)).toBe("Details go on WhatsApp (soon) after the call."));
+    withLive({ receive: true, send: true, auto: true, photos: true }, () => expect(markNotLive(line)).toBe(line));
     expect(markNotLive(line)).toBe("Details go on WhatsApp (soon) after the call.");
   });
 });
