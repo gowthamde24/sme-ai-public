@@ -20,6 +20,7 @@ const ICON: Record<NoticeCode, typeof FileText> = {
   visit_proposed: CalendarCheck,
   visit_here: UserRound,
   message_blocked: CircleSlash,
+  needs_look: FileText,
 };
 const ENGLISH: Record<NoticeCode, string> = {
   quote_approval: "A quote waits for you",
@@ -30,6 +31,7 @@ const ENGLISH: Record<NoticeCode, string> = {
   visit_proposed: "A visit waits for you to confirm",
   visit_here: "A customer is at the shop",
   message_blocked: "A message was blocked",
+  needs_look: "Something on Today needs a look",
 };
 
 type Permission = "unsupported" | "default" | "granted" | "denied";

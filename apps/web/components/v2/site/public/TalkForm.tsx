@@ -57,7 +57,10 @@ export function TalkForm({ lang, words, action, privacyHref, turnstile = null }:
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
-        setProblem(null);
+        // the button is never grey without a reason: what is missing is named, top to bottom (like /contact; app audit 22 Dec)
+        const missing = name.trim() === "" ? words.errName : contact.trim() === "" ? words.errContact : !consent ? words.errConsent : turnstile !== null && token === null ? words.errCheck : null;
+        setProblem(missing);
+        if (missing) return;
         start(async () => {
           try {
             const out = await action({ lang, name, contact, type: type || "other", time, what, consent, callOk: callOk && !contact.includes("@"), website: trap, turnstileToken: token });
@@ -127,7 +130,7 @@ export function TalkForm({ lang, words, action, privacyHref, turnstile = null }:
       )}
       {problem ? <p role="alert" className="flex items-center gap-3 text-base font-medium text-ink"><span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-[#c2410c]" />{problem}</p> : null}
       {turnstile ? <Turnstile siteKey={turnstile} lang={lang} onToken={setToken} again={again} /> : null}
-      <button type="submit" disabled={pending || (turnstile !== null && token === null)} className={`${btnPrimary} self-start disabled:opacity-60 max-sm:w-full`}>
+      <button type="submit" disabled={pending} className={`${btnPrimary} self-start disabled:opacity-60 max-sm:w-full`}>
         {words.submit}
       </button>
       <p className="text-sm text-muted">{words.note}</p>

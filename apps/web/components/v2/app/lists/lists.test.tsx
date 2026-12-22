@@ -96,6 +96,15 @@ describe("lists: one list", () => {
     expect(within(r1).getByText("₹299 per month")).toBeInTheDocument();
     expect(within(document.querySelector('[data-row="r2"]') as HTMLElement).getAllByText("Add price").length).toBeGreaterThan(0);
   });
+  it("on a computer the table has its column names once above the rows (app audit 22 Dec, item 32)", () => {
+    render(<ListView list={LIST} initial={ROWS} owner canEdit words={words} base="/b" actions={acts()} />);
+    const heads = document.querySelector('[data-part="row-heads"]') as HTMLElement;
+    expect(heads).not.toBeNull();
+    expect(heads.className).toContain("md:grid");
+    const names = [...heads.querySelectorAll("span")].map((e) => e.textContent);
+    expect(names[0]).toBe("Name");
+    expect(names.slice(1)).toEqual(LIST.columns.filter((c) => c.type !== "photo").map((c) => c.label));
+  });
   it("an admin sees 'No price' and cannot edit a price: the rupee field is read-only with the reason", () => {
     render(<ListView list={LIST} initial={ROWS} owner={false} canEdit words={words} base="/b" actions={acts()} />);
     expect(within(document.querySelector('[data-row="r2"]') as HTMLElement).getAllByText("No price").length).toBeGreaterThan(0);

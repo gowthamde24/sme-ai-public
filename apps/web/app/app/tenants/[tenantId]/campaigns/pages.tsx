@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 
+import { readOwnCallHours } from "@/lib/limits/source";
 import { notFound, redirect } from "next/navigation";
 
 import { ApprovalPanel } from "@/components/v2/app/campaigns/ApprovalPanel";
@@ -140,7 +141,7 @@ export async function CampaignFormPage(ctx: CampaignContext & { campaignId: stri
   return (
     <main className={pageMain} lang={lang}>
       <h1 className="mb-4 font-display text-[26px] font-semibold leading-[1.15] md:text-4xl">{campaignWords(lang)[campaign ? "camp.edit.title" : ctx.announcements ? "camp.ann.add" : "camp.new.title"]}</h1>
-      {!campaign && !ctx.announcements ? <div className="mb-4 max-w-3xl"><CallingRules words={wordsFor(lang, ["calling.rules."])} /></div> : null}
+      {!campaign && !ctx.announcements ? <div className="mb-4 max-w-3xl"><CallingRules words={wordsFor(lang, ["calling.rules."])} own={await readOwnCallHours({ token: accessToken, tenantId }, wordsFor(lang, ["calling.rules."]))} /></div> : null}
       <CampaignForm base={base} campaignId={id} campaign={campaign} kinds={kinds} templates={templates} words={campaignWords(lang)} actions={{ save: saveCampaignAction.bind(null, tenantId) }} {...(ctx.announcements ? { afterTab: "audience" } : {})} />
     </main>
   );
@@ -179,7 +180,7 @@ export async function OfferFormPage(ctx: CampaignContext & { campaignId: string 
   return (
     <main className={pageMain} lang={lang}>
       <h1 className="mb-4 font-display text-[26px] font-semibold leading-[1.15] md:text-4xl">{words[campaign ? "of.edit.title" : "of.new.title"]}</h1>
-      {!campaign ? <div className="mb-4 max-w-3xl"><CallingRules words={wordsFor(lang, ["calling.rules."])} /></div> : null}
+      {!campaign ? <div className="mb-4 max-w-3xl"><CallingRules words={wordsFor(lang, ["calling.rules."])} own={await readOwnCallHours({ token: accessToken, tenantId }, wordsFor(lang, ["calling.rules."]))} /></div> : null}
       <OfferForm base={base} campaignId={id} campaign={campaign} templates={templates} business={tenant.name ?? ""} words={words} actions={{ save: saveOfferAction.bind(null, tenantId) }} />
     </main>
   );

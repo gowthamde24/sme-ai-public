@@ -2,6 +2,7 @@ import { ApiAuthError } from "@/lib/api/client";
 import { getLimits, type LimitsOut } from "@/lib/api/limits";
 
 import { buildLimits, type Limits } from "./model";
+import { ownCallHours } from "./night";
 
 /** Settings > Limits reads the API's own `GET /limits`. One that cannot be read is null and the page says "Not shown yet" (nothing is guessed). A rejected session is thrown. */
 export async function readLimits(ctx: { token: string; tenantId: string }): Promise<Limits | null> {
@@ -23,3 +24,9 @@ export async function readLimitsRaw(ctx: { token: string; tenantId: string }): P
   }
 }
 
+
+/** The business's own calling hours in words for "Before you start calling" (lib/limits/night.ts ownCallHours), from the same read; null when there is nothing to add or the read failed (never thrown: the rules stay as they are). */
+export async function readOwnCallHours(ctx: { token: string; tenantId: string }, words: Readonly<Record<string, string>>): Promise<string | null> {
+  const limits = await readLimitsRaw(ctx).catch(() => null);
+  return ownCallHours(limits, (k, v) => (words[k] ?? k).replace(/\{(\w+)\}/g, (_m, n: string) => v?.[n] ?? ""));
+}

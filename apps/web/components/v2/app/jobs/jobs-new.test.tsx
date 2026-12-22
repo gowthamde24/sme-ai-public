@@ -271,6 +271,17 @@ describe("the suggested jobs", () => {
     expect(within(card).getByText("Add a phone number first, then this team member can start.")).toBeInTheDocument();
     expect(within(card).getByRole("button", { name: "Start" })).toBeDisabled();
   });
+  it("no source of enquiries says so in words; a reason the web has no words for shows nothing, never its key; an empty {item} drops its part (app audit 22 Dec, items 2 and 3)", () => {
+    const sug = [
+      { kind: "speed_to_lead" as const, title: null, why: { code: "no_lead_source", params: {} }, preview: "Hi", ready: false },
+      { kind: "followups" as const, title: null, why: { code: "brand_new_reason", params: {} }, preview: "Hi Ravi! You asked about  at Lakshmi Silks a few days ago.", ready: true },
+    ];
+    render(<NewJob words={words} base={BASE} actions={acts()} suggestions={sug} heading={null} initialPlan={null} />);
+    expect(within(document.querySelector('[data-suggestion="speed_to_lead"]') as HTMLElement).getByText("New enquiries cannot reach us yet. Connect your website form, Facebook or another source first.")).toBeInTheDocument();
+    const other = document.querySelector('[data-suggestion="followups"]') as HTMLElement;
+    expect(other.textContent).not.toContain("jobs.new.why");
+    expect(other.textContent).toContain("You asked at Lakshmi Silks a few days ago.");
+  });
   it("Look first opens the same plan card for that job, and starts nothing", async () => {
     const a = acts();
     draw(a);

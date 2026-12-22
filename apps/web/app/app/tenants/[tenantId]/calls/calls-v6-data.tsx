@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
 
+import { ownCallHours } from "@/lib/limits/night";
+import { readLimitsRaw } from "@/lib/limits/source";
 import { helpTipFor } from "@/components/v2/app/help/help-tip";
 import { CallsV6 } from "@/components/v2/app/calls/v6/CallsV6";
 import { Repoll } from "@/components/v2/app/calls/v6/Lazy";
@@ -56,7 +58,9 @@ export async function CallsV6Page(o: { token: string; tenantId: string; role: st
   const now = clock();
   const why = (reason: string | null) => words[`ph.why.${refuseWhy(reason)}`] ?? "";
   // the tabs' counts come with the list; an API without the counts route (404) or one that cannot be read leaves the tabs out and the plain list stays
-  const [listed, counted] = await Promise.allSettled([listCalls(token, tenantId, cursor, query.bucket), getCallCounts(token, tenantId)]);
+  const [listed, counted, limitsRead] = await Promise.allSettled([listCalls(token, tenantId, cursor, query.bucket), getCallCounts(token, tenantId), panel ? readLimitsRaw({ token, tenantId }) : Promise.resolve(null)]);
+  // the business's own calling hours under the rules' "10:00 to 21:00" (app audit 22 Dec, item 22)
+  const ownHours = ownCallHours(limitsRead.status === "fulfilled" ? limitsRead.value : null, (k, v) => (words[k] ?? k).replace(/\{(\w+)\}/g, (_m, n: string) => v?.[n] ?? ""));
   let counts: CallCounts | null = null;
   if (listed.status === "fulfilled") page = listed.value;
   else if (listed.reason instanceof ApiAuthError) redirect("/login");
@@ -86,7 +90,7 @@ export async function CallsV6Page(o: { token: string; tenantId: string; role: st
   const top = panel ? (
     <div className="flex min-w-0 flex-col gap-4">
       {hear ? <HearItYourself employees={practising} words={words} language={new Intl.DisplayNames([lang], { type: "language" }).of(lang) ?? lang} base={base} /> : null}
-      <CallingRules words={words} open={false} />
+      <CallingRules words={words} open={false} own={ownHours} />
     </div>
   ) : null;
   const takeOverUrl: string | null = null; // listening in and taking over is not offered at launch (owner, 18 Nov): the API answers 409 takeover_unavailable
