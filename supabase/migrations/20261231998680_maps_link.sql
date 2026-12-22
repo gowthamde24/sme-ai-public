@@ -17,7 +17,7 @@ alter table workspace.profiles
   add column maps_url text check (maps_url is null or (
     char_length(maps_url) <= 500
     and maps_url ~ '^https://(maps\.app\.goo\.gl|maps\.google\.com|(goo\.gl|(www\.)?google\.com)/maps|g\.co/kgs)([/?#][A-Za-z0-9._~:/?#@!$&''()*+,;=%\u00a0-\ufffd-]*)?$'
-    and maps_url !~* '(^https://[^/?#]+/(u|%75)(r|%72)(l|%6c)([/?#]|$)|(/|%2f)(\.|%2e){1,2}(/|%2f|[?#]|$)|%25)'
+    and maps_url !~* '(^https://[^/?#]+/(u|%75)(r|%72)(l|%6c)([/?#]|$)|(/|%2f)(\.|%2e){1,2}(/|%2f|[?#]|$)|%25|%(0[0-9a-f]|1[0-9a-f]|7f)|%c2%([89][0-9a-f]|ad)|%e2%80%(8[b-f]|a[89a-e])|%e2%81%a[0-46-9]|%ef%bb%bf|%f3%a0%8[01]%)'
     and app.text_is_clean(maps_url)));
 comment on column workspace.profiles.maps_url is 'SAFE: the shop''s own public Google Maps link (https, Google hosts only, pattern CHECK); shared by the assistant as fixed words';
 
