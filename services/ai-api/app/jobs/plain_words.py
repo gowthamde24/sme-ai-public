@@ -57,6 +57,22 @@ _JOIN = r"\s*(?:-|–|to|till|until|and|నుంచి|నుండి|से|�
 _RANGE = re.compile(_TIME.format(1) + _JOIN + _TIME.format(2), _F)
 _NOW = re.compile(r"\b(?:right away|immediately|at once|instantly|straight away|same day)\b|వెంటనే|వెంటనె|రాగానే|అదే రోజు|तुरंत|तुरन्त|फ़ौरन|फौरन|आते ही|उसी दिन|ತಕ್ಷಣ|ಕೂಡಲೇ|ಅದೇ ದಿನ", _F)
 _AFTER = re.compile(r"(?:after|within|in)\s+(\d{1,3})\s*min|(\d{1,3})\s*(?:నిమిషా\S*|मिनट|मिनिट|ನಿಮಿಷ\S*)", _F)
+# "within an hour", "in 2 hours", "half an hour": only the forms that mean WITHIN (a bare "2 గంటలకు" / "2 ಗಂಟೆಗೆ" is two o'clock). A rule waits at most 120 minutes, so more hours say nothing.
+_HALF = r"half\s+an|అర|आधे|आधा|ಅರ್ಧ"
+_ONE = r"an?|one|1|ఒక|ఒకటి|एक|ಒಂದು"
+_TWO = r"two|2|రెండు|दो|ಎರಡು"
+_HOURS = re.compile(rf"(?:\b(?:within|in)\s+(?P<e>{_HALF}|{_ONE}|{_TWO})\s*(?:hours?|hrs?)\b)"
+                    rf"|(?:(?P<i>{_HALF}|{_ONE}|{_TWO})?\s*(?:గంటల్లో|గంటలో|గంట\s*లోపు|గంట\s*లోపల|గంటలోపు|घंटे\s*(?:में|के\s*अंदर|के\s*भीतर)|ಗಂಟೆಯೊಳಗೆ|ಗಂಟೆ\s*ಒಳಗೆ|ಗಂಟೆಯಲ್ಲಿ))", _F)
+
+
+def _hours_minutes(t: str) -> int | None:
+    found = _HOURS.search(t)
+    if found is None:
+        return None
+    word = (found.group("e") or found.group("i") or "1").strip()
+    if re.fullmatch(_HALF, word, _F):
+        return 30
+    return 120 if re.fullmatch(_TWO, word, _F) else 60
 
 
 def _minute(hour: str, minute: str | None, mark: str | None) -> int | None:
@@ -77,6 +93,8 @@ def times_of(text: str) -> dict[str, int]:
         n = int(found.group(1) or found.group(2))
         if 0 <= n <= 120:
             out["within_minutes"] = n
+    elif (hours := _hours_minutes(t)) is not None:
+        out["within_minutes"] = hours
     elif _NOW.search(t):
         out["within_minutes"] = 0
     for r in _RANGE.finditer(t):

@@ -447,7 +447,7 @@
    ],
    "steps": [
     "In TradeIndia open your account settings and make sure inquiry e-mails go to one e-mail address you control.",
-    "Forward those e-mails to your Stack19 e-mail lead address (Lead sources, E-mail forwarding), or set that address as the inquiry e-mail.",
+    "Forward those e-mails to your Stack19 e-mail lead address (Connectors, E-mail forwarding), or set that address as the inquiry e-mail.",
     "Each e-mail is read by its 'Label: value' lines (buyer name, mobile, e-mail, city, product requirement). An e-mail without a number or an address is kept in the unparsed list for you to read.",
     "TradeIndia hides some buyer contact details behind its own login: such an e-mail has no number and stays in the unparsed list."
    ],

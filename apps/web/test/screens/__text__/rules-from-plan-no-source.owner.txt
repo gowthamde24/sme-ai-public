@@ -1,7 +1,7 @@
 # Rules
 Standing rules for new enquiries, calling hours and how many tries.
 ## Standing rules
-One rule per lead source. You approve it once; after that nobody clicks for each new lead. You can pause it any time. No lead source is connected yet, so nobody would be called. Connect your website form, Facebook or another source first. [Connect a lead source](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources) This is filled in from your plan. Check it and press “Approve this rule”. That is your OK.
+One rule per lead source. You approve it once; after that nobody clicks for each new lead. You can pause it any time. No lead source is connected yet, so nobody would be called. Connect your website form, Facebook or another source first. [Open Connectors](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources) This is filled in from your plan. Check it and press “Approve this rule”. That is your OK.
 form:
 ### A new standing rule
 Where the leads come from

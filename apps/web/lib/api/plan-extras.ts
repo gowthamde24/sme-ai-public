@@ -37,7 +37,7 @@ export function parseCallPlan(v: unknown): CallPlan | null {
     const text = r && typeof r.text === "string" && r.text.trim() !== "" ? r.text.trim().slice(0, 300) : null;
     return text ? [{ id: r && typeof r.id === "string" && /^[\w-]{1,40}$/.test(r.id) ? r.id : `q${i + 1}`, text }] : [];
   });
-  if (!goal || questions.length === 0) return null; // a call plan without a goal and questions is the plain card
+  if (!goal) return null; // a call plan without a goal is the plain card; one without questions is still drawn: whoever approves a call always sees how it starts (planner, 22 Dec)
   const people = (Array.isArray(c.people) ? c.people.slice(0, 5) : []).flatMap((p) => {
     const r = rec(p);
     const name = r && typeof r.name === "string" && r.name.trim() !== "" ? r.name.trim().slice(0, 80) : null;
