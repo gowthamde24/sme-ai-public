@@ -16,6 +16,7 @@ import { Tick } from "../ds/Tick";
 import { FreshPhotos } from "./FreshPhotos";
 import { ItemFieldsSimple } from "./LazyItemFieldsSimple";
 import { vocab } from "./ItemCard";
+import { PhotoDrop } from "./PhotoDrop";
 import { PhotoTray, type TraySlot } from "./PhotoTray";
 import { bandForPaise, bandText, moveItem, rupeesToPaise, soonestExpiry } from "./catalogue-logic";
 import type { EditorActions, ItemOutcome, SaveInput, Uploader } from "./catalogue-types";
@@ -475,7 +476,7 @@ export function ItemEditor(p: ItemEditorProps) {
           </>
         )}
 
-        <section aria-labelledby="cat-photos" className="flex flex-col gap-3">
+        <PhotoDrop labelledBy="cat-photos" disabled={busy} onFiles={(files) => void addFiles(files)}>
           <div>
             <h2 id="cat-photos" className="font-display text-xl font-bold">
               {say(words, "catalogue.form.photos")}
@@ -510,7 +511,7 @@ export function ItemEditor(p: ItemEditorProps) {
               onRetry={() => void save()}
             />
           ) : null}
-        </section>
+        </PhotoDrop>
 
         {p.simple ? (
           <div className="rounded-xl border border-line p-4">

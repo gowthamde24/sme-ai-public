@@ -86,9 +86,29 @@ describe("each of the five styles draws its list in its own words", () => {
     section("properties");
     const fill = document.querySelector('[data-part="fill"]') as HTMLElement;
     expect(within(fill).getByText("Say it")).toBeInTheDocument();
-    expect(within(fill).getByText("Take photos")).toBeInTheDocument();
+    expect(within(fill).getByText("Photograph a price list")).toBeInTheDocument();
     expect(within(fill).getByText("Import a sheet")).toBeInTheDocument();
     expect(within(fill).getByText(/2 BHK flat in Kukatpally, 1,150 sq ft, 68 lakh, available/)).toBeInTheDocument();
+  });
+});
+
+describe("the photo button says what it does (owner, 22 Dec 2026)", () => {
+  it("products: \"Take photos\" (it opens the catalogue's photo page); the four list styles: \"Photograph a price list\" (it reads a photographed list)", () => {
+    section("products");
+    expect(within(document.querySelector('[data-part="fill"]') as HTMLElement).getByText("Take photos")).toBeInTheDocument();
+    cleanup();
+    for (const style of ["pricelist", "services", "courses", "properties"] as const) {
+      section(style);
+      const fill = document.querySelector('[data-part="fill"]') as HTMLElement;
+      expect(within(fill).getByText("Photograph a price list")).toBeInTheDocument();
+      expect(within(fill).queryByText("Take photos")).toBeNull();
+      cleanup();
+    }
+  });
+  it("the list reader's sheet has the same title as its button", async () => {
+    section("pricelist", { live: true, paths: { photos: null, sheet: "/price-list" } });
+    fireEvent.click(screen.getByText("Photograph a price list"));
+    expect(await screen.findByRole("dialog", { name: "Photograph a price list" })).toBeInTheDocument();
   });
 });
 
@@ -256,7 +276,7 @@ describe("Say it, Take photos, Import a sheet: nothing is saved until Save", () 
   it("Take photos in test mode lists what it read; Save all saves each one", async () => {
     const a = actions();
     section("courses", { actions: a });
-    fireEvent.click(screen.getByText("Take photos"));
+    fireEvent.click(screen.getByText("Photograph a price list"));
     const card = await screen.findByRole("dialog", { name: "I understood" });
     expect(within(card).getByText("NEET crash course")).toBeInTheDocument();
     expect(a.readSheet).toHaveBeenCalledWith("courses", "photos");
@@ -372,7 +392,7 @@ describe("a real workspace: the reading call, the writes with a client-side id, 
     vi.stubGlobal("fetch", fetchMock);
     const a = actions();
     section("services", { actions: a, live: true });
-    fireEvent.click(screen.getByText("Take photos"));
+    fireEvent.click(screen.getByText("Photograph a price list"));
     const dialog = await screen.findByRole("dialog");
     const input = dialog.querySelector('[data-part="pick-file"]') as HTMLInputElement;
     const big = new File(["x"], "shelf.jpg", { type: "image/jpeg" });
@@ -390,7 +410,7 @@ describe("a real workspace: the reading call, the writes with a client-side id, 
     vi.stubGlobal("fetch", fetchMock);
     const a = actions({ read: vi.fn(async () => reading([svc()])) });
     section("services", { actions: a, live: true });
-    fireEvent.click(screen.getByText("Take photos"));
+    fireEvent.click(screen.getByText("Photograph a price list"));
     const dialog = await screen.findByRole("dialog");
     fireEvent.change(dialog.querySelector('[data-part="pick-file"]') as HTMLInputElement, { target: { files: [new File(["x"], "shelf.jpg", { type: "image/jpeg" })] } });
     expect(await within(dialog).findByText("Haircut")).toBeInTheDocument();

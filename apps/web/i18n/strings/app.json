@@ -124062,6 +124062,17 @@
    "kn": "reviewed"
   }
  },
+ "jobs.sell.photos.list.title": {
+  "en": "Photograph a price list",
+  "te": "ప్రైస్ లిస్ట్ ఫోటో తీయండి",
+  "hi": "प्राइस लिस्ट की फ़ोटो लें",
+  "kn": "ಪ್ರೈಸ್ ಲಿಸ್ಟ್ ಫೋಟೋ ತೆಗೆಯಿರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "jobs.sell.photos.sub": {
   "en": "Photograph your price list or bill book. I read the names and prices.",
   "te": "మీ ప్రైస్ లిస్ట్ లేదా బిల్ బుక్ ఫోటో తీయండి. పేర్లు, ప్రైస్‌లు నేను చదువుతాను.",

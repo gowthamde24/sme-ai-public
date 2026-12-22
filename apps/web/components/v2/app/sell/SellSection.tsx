@@ -70,7 +70,7 @@ export function SellSection({ examples, style, entries: first, words, base, acti
                     {w.icon}
                   </span>
                   <span className="min-w-0">
-                    <span className="block text-[15px] font-bold leading-snug text-ink md:text-[16px]">{t(`jobs.sell.${w.id}.title`)}</span>
+                    <span className="block text-[15px] font-bold leading-snug text-ink md:text-[16px]">{t(w.id === "photos" && style !== "products" ? "jobs.sell.photos.list.title" : `jobs.sell.${w.id}.title`)}</span>
                     <span className="hidden text-[13.5px] leading-snug text-muted md:block">{w.id === "say" ? t("jobs.sell.say.sub", { example: (examples ?? { say: SAY_EXAMPLE[style] }).say }) : t(`jobs.sell.${w.id}.sub`)}</span>
                   </span>
                 </>
