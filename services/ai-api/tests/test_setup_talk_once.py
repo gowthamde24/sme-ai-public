@@ -12,7 +12,11 @@ import uuid
 from types import SimpleNamespace
 from typing import Any
 
+import pytest
+
 from app.assistant_context import previewtoken
+from app.assistant_context import setup as setup_mod
+from app.assistant_context.amounts import numbers_said, times_said
 from app.assistant_context.service import ContextService
 from app.assistant_context.setup import FIELDS, amount_said, setup_list_id, verified, words_ok
 from app.sell_lists.repository import ListRefused
@@ -65,23 +69,31 @@ class FakeWorkspace:
 
 
 class FakeLists:
-    """The lists' database door as far as the setup uses it; `refuse_up_to` is the database before migration 998670."""
+    """The lists' database door as far as the setup uses it, with the database's rules that matter here: a removed list keeps its id (create with it again is 'invalid'), a name is used once among the lists
+    that are not removed, the import merges a known name's cells; `refuse_up_to` is the database before migration 998670."""
 
     def __init__(self, refuse_up_to: bool = False) -> None:
         self.lists_: dict[str, dict[str, Any]] = {}
+        self.removed: set[str] = set()
+        self.rows_: dict[str, dict[str, dict[str, Any]]] = {}
         self.calls: list[tuple[str, Any]] = []
         self.refuse_up_to = refuse_up_to
 
     def lists(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
-        return {"lists": list(self.lists_.values())}
+        return {"lists": [x for i, x in self.lists_.items() if i not in self.removed]}
 
     def get(self, token: str, tenant_id: uuid.UUID, list_id: uuid.UUID) -> dict[str, Any]:
         return self.lists_[str(list_id)]
 
     def create(self, token: str, tenant_id: uuid.UUID, list_id: uuid.UUID, name: str, kind: str) -> dict[str, Any]:
         self.calls.append(("create", (name, kind)))
+        if str(list_id) in self.removed:
+            raise ListRefused("22023")
+        if str(list_id) not in self.lists_ and any(x["name"].casefold() == name.casefold() for x in self.lists(token, tenant_id)["lists"]):
+            raise ListRefused("SM844")
         self.lists_.setdefault(str(list_id), {"id": str(list_id), "name": name, "kind": kind, "columns": [
             {"key": "price", "label": "Price", "type": "rupees", "choices": [], "role": "price", "billing_period": "one_time", "quote_default": True},
+            {"key": "availability", "label": "Availability", "type": "choice", "choices": ["In stock", "Few left", "Made to order", "Out of stock"], "role": "availability", "billing_period": None, "quote_default": False},
             {"key": "quantity", "label": "Quantity", "type": "number", "choices": [], "role": "quantity", "billing_period": None, "quote_default": False},
         ]})
         return self.lists_[str(list_id)]
@@ -94,21 +106,69 @@ class FakeLists:
         self.lists_[str(list_id)]["columns"] = out
         return self.lists_[str(list_id)]
 
+    def rows(self, token: str, tenant_id: uuid.UUID, list_id: uuid.UUID, limit: int, cursor: str | None, q: str | None) -> dict[str, Any]:
+        items = sorted(self.rows_.get(str(list_id), {}).values(), key=lambda r: r["name"])
+        start = int(cursor or 0)
+        page = items[start:start + limit]
+        return {"items": page, "next_cursor": str(start + limit) if start + limit < len(items) else None}
+
     def rows_import(self, token: str, tenant_id: uuid.UUID, list_id: uuid.UUID, rows: list[dict[str, Any]], label: str | None, mapping: dict[str, Any] | None) -> dict[str, Any]:
         self.calls.append(("rows_import", rows))
+        held = self.rows_.setdefault(str(list_id), {})
+        for row in rows:
+            old = held.get(row["name"].casefold())
+            held[row["name"].casefold()] = {"name": old["name"] if old else row["name"], "cells": {**(old["cells"] if old else {}), **row["cells"]}, "active": True}
         return {"created": len(rows), "updated": 0}
+
+
+def call_items(lists: FakeLists) -> list[dict[str, Any]]:
+    """public.phone_fact_pack's items, as its SQL reads them: a row of a list that is not removed, active, with a cell in a column whose role is availability, description or category (nothing else of a row)."""
+    out = []
+    for list_id, rows in lists.rows_.items():
+        if list_id in lists.removed:
+            continue
+        cols = {c.get("role"): c["key"] for c in lists.lists_[list_id]["columns"] if c.get("role") in ("availability", "description", "category")}
+        for row in rows.values():
+            cells = row["cells"]
+            if row["active"] and any(cells.get(k) is not None for k in cols.values()):
+                out.append({"name": row["name"], "category": cells.get(cols.get("category", "")), "availability": cells.get(cols.get("availability", "")), "description": cells.get(cols.get("description", ""))})
+    return out
+
+
+class FakeAccess:
+    """BillingService.ensure as the gate uses it: `read_only` holds every change and spend; `waiting` (a plan chosen, WhatsApp not connected) holds only a spend."""
+
+    def __init__(self, state: str) -> None:
+        self.state = state
+        self.kinds: list[str] = []
+
+    def ensure(self, token: str, tenant_id: uuid.UUID, kind: str) -> None:
+        from app.billing.errors import WorkspaceReadOnlyError, WorkspaceWaitingForWhatsAppError
+
+        self.kinds.append(kind)
+        if self.state == "read_only":
+            raise WorkspaceReadOnlyError(str(tenant_id))
+        if self.state == "waiting" and kind == "spend":
+            raise WorkspaceWaitingForWhatsAppError(str(tenant_id))
+
+
+@pytest.fixture(autouse=True)
+def _fresh_draft_limit() -> Any:
+    setup_mod._drafts.clear()
+    yield
+    setup_mod._drafts.clear()
 
 
 class Seeing(Scripted):
     supports_attachments = True
 
 
-def world(*answers: Any, llm: Any = None, second_factor_on: bool = False, refuse_up_to: bool = False) -> SimpleNamespace:
+def world(*answers: Any, llm: Any = None, second_factor_on: bool = False, refuse_up_to: bool = False, billing: Any = None) -> SimpleNamespace:
     llm = llm or Scripted(*answers)
     db = FakeDb()
     agents = SimpleNamespace(assistant_db=lambda token, run_id: db, assistant_llm=lambda: llm, llm_for=lambda job: (lambda: llm), unavailable=None)
     w = SimpleNamespace(llm=llm, workspace=FakeWorkspace(second_factor_on), visits=FakeVisits(), lists=FakeLists(refuse_up_to), talk=FakeTalkTraining(), notes=FakeContextRepository())
-    w.client, _ = make_client(agents=agents, assistant_context=ContextService(w.notes, KEY), workspace=w.workspace, visits=w.visits, sell_lists=w.lists, talk_training=w.talk, packs=FakePacks())  # type: ignore[arg-type]
+    w.client, _ = make_client(agents=agents, assistant_context=ContextService(w.notes, KEY), workspace=w.workspace, visits=w.visits, sell_lists=w.lists, talk_training=w.talk, packs=FakePacks(), billing=billing)  # type: ignore[arg-type]
     return w
 
 
@@ -260,15 +320,58 @@ def test_items_prices_and_ranges_go_to_the_setup_list() -> None:
     w = world()
     r = confirm(w, "items", [{"name": "Pattu saree"}, {"name": "Cotton saree"}])
     assert r.status_code == 200 and r.json()["where"] == "sell_list", r.text
-    assert w.lists.calls[0] == ("create", ("What we sell", "products")) and w.lists.calls[-1] == ("rows_import", [{"name": "Pattu saree", "cells": {}}, {"name": "Cotton saree", "cells": {}}])
+    assert w.lists.calls[0] == ("create", ("What we sell", "products"))
+    added = next(c[1] for c in w.lists.calls if c[0] == "columns")
+    assert {"label": "Description", "type": "text", "role": "description"} in added and [c["key"] for c in added if c.get("key")] == ["price", "availability", "quantity"], "the old columns are sent back as they were"
+    assert w.lists.calls[-1] == ("rows_import", [{"name": "Pattu saree", "cells": {"description": "We sell this."}}, {"name": "Cotton saree", "cells": {"description": "We sell this."}}])
     assert confirm(w, "prices", [{"name": "Cotton saree", "paise": 45000}]).status_code == 200
     assert w.lists.calls[-1] == ("rows_import", [{"name": "Cotton saree", "cells": {"price": 45000}}])
     assert sum(1 for c in w.lists.calls if c[0] == "create") == 1, "the same list every time"
     assert confirm(w, "price_ranges", [{"name": "Pattu saree", "from_paise": 300000, "up_to_paise": 1200000}], user="a_admin").status_code == 200
-    columns = next(c[1] for c in w.lists.calls if c[0] == "columns")
+    columns = [c[1] for c in w.lists.calls if c[0] == "columns"][-1]
     assert [(c.get("billing_period"), c.get("quote_default")) for c in columns if c.get("role") == "price"] == [("one_time", True), ("from", False), ("up_to", False)]
     assert w.lists.calls[-1] == ("rows_import", [{"name": "Pattu saree", "cells": {"from": 300000, "up_to": 1200000}}])
     assert str(setup_list_id(TENANT_A.id)) in w.lists.lists_
+
+
+def test_a_confirmed_item_reaches_the_calls_fact_pack() -> None:
+    """The call's pack (public.phone_fact_pack) reads a list item only through an availability, description or category cell; the setup writes the Description cell, and the pack's text says the item."""
+    from app.telephony.fact_pack import build
+
+    w = world()
+    assert confirm(w, "items", [{"name": "Pattu saree"}]).status_code == 200
+    items = call_items(w.lists)
+    assert items == [{"name": "Pattu saree", "category": None, "availability": None, "description": "We sell this."}]
+    facts = [f["text"] for f in build({"items": items}).facts if f["kind"] == "item"]
+    assert facts == ["Pattu saree. We sell this."]
+    # an item whose description the owner already wrote keeps it; a price confirmed later keeps the description
+    w.lists.rows_[str(setup_list_id(TENANT_A.id))]["pattu saree"]["cells"]["description"] = "Handwoven, from Dharmavaram"
+    assert confirm(w, "items", [{"name": "Pattu saree"}, {"name": "Cotton saree"}]).status_code == 200
+    assert confirm(w, "prices", [{"name": "Cotton saree", "paise": 45000}]).status_code == 200
+    by_name = {i["name"]: i["description"] for i in call_items(w.lists)}
+    assert by_name == {"Pattu saree": "Handwoven, from Dharmavaram", "Cotton saree": "We sell this."}
+
+
+def test_a_removed_setup_list_or_another_list_with_its_name_never_blocks_a_confirm() -> None:
+    w = world()
+    w.lists.lists_["other"] = {"id": "other", "name": "What we sell", "kind": "products", "columns": []}   # the owner's own list, not ours
+    assert confirm(w, "items", [{"name": "Pattu saree"}]).status_code == 200
+    first = setup_list_id(TENANT_A.id)
+    assert w.lists.lists_[str(first)]["name"] == "What we sell (setup)" and "pattu saree" not in w.lists.rows_.get("other", {})
+    w.lists.removed.add(str(first))   # the owner removes our list
+    r = confirm(w, "items", [{"name": "Cotton saree"}])
+    assert r.status_code == 200, r.text
+    second = setup_list_id(TENANT_A.id, 1)
+    assert second != first and "cotton saree" in w.lists.rows_[str(second)] and "cotton saree" not in w.lists.rows_[str(first)]
+    assert confirm(w, "items", [{"name": "Silk saree"}]).status_code == 200 and "silk saree" in w.lists.rows_[str(second)], "then that fresh list is ours"
+
+
+def test_a_range_of_one_amount_is_a_price() -> None:
+    w = world(full_answer(prices=[], price_ranges=[{"name": "Blouse", "from_rupees": 500, "up_to_rupees": 500, "words": "Blouse 500"}]))
+    got = {a["field"]: a["value"] for a in draft(w, text=SOURCE + " Blouse 500.").json()["answers"]}
+    assert got["prices"] == [{"name": "Blouse", "paise": 50000}] and "price_ranges" not in got
+    assert confirm(w, "price_ranges", [{"name": "Blouse", "from_paise": 50000, "up_to_paise": 50000}, {"name": "Pattu saree", "from_paise": 300000, "up_to_paise": 1200000}]).status_code == 200
+    assert w.lists.calls[-1] == ("rows_import", [{"name": "Blouse", "cells": {"price": 50000}}, {"name": "Pattu saree", "cells": {"from": 300000, "up_to": 1200000}}])
 
 
 def test_an_upside_down_range_at_confirm_and_a_database_without_up_to_are_refused() -> None:
@@ -309,3 +412,74 @@ def test_a_value_of_the_wrong_shape_is_refused_without_echoing_it() -> None:
     assert r.status_code == 422 and r.json()["error"]["code"] == "validation_error" and "script" not in r.text and r.json()["error"]["fields"] == ["prices"]
     assert w.client.post(f"{BASE}/confirm", json={"draft_id": a_draft_id(), "field": "phone", "value": "1"}, headers=auth("a_owner")).status_code == 422
     assert nothing_saved(w)
+
+
+# ============================================================================ review round (22 Dec 2026)
+def test_amounts_in_telugu_hindi_and_kannada_and_only_whole_numbers() -> None:
+    from decimal import Decimal
+
+    for words in ("500 నుంచి 1 లక్ష వరకు", "ఐదు వందల నుండి లక్ష వరకు", "500 से 1 लाख तक", "पाँच सौ से एक लाख तक", "500 ರಿಂದ 1 ಲಕ್ಷ ವರೆಗೆ", "ಐನೂರು ರಿಂದ ಒಂದು ಲಕ್ಷ", "౫౦౦ నుంచి ౧ లక్ష"):
+        assert amount_said(Decimal(500), words) and amount_said(Decimal(100000), words), words
+        assert not amount_said(Decimal(1000), words) and not amount_said(Decimal(1), words), words   # strict: an amount not said fails
+    assert amount_said(Decimal(150000), "1.5 lakh") and not amount_said(Decimal("1.5"), "1.5 lakh"), "1.5 lakh is not Rs 1.50"
+    assert amount_said(Decimal(1500), "Rs 1,500") and not amount_said(Decimal(500), "Rs 1,500"), "500 is not inside 1,500"
+    assert numbers_said("ಎರಡು ಸಾವಿರದ ಐನೂರು") == {Decimal(2500)} and numbers_said("రెండు వేల వంద") == {Decimal(2100)} and numbers_said("one lakh fifty thousand") == {Decimal(150000)}
+    assert numbers_said("Pattu 2,500-3,000, 5k") == {Decimal(2500), Decimal(3000), Decimal(5000)}
+
+
+def test_name_and_address_must_be_the_owners_words_and_hours_the_times_said() -> None:
+    assert times_said("20:00", "open 10 to 8") and times_said("20:30", "10 to 8:30") and times_said("09:30", "9.30 am") and times_said("10:00", "పది నుంచి")
+    assert not times_said("20:30", "open 10 to 8") and not times_said("21:00", "open 10 to 8")
+    w = world(full_answer(
+        name={"value": "Sri Lakshmi Silk House", "words": "this is Sri Lakshmi Silks"},          # reworded
+        address_line={"value": "12-4 Gandhi Bazaar Road, Dharmavaram 515671", "words": "12-4 Gandhi Bazaar Road"},   # more than said
+        hours={"value": {**WEEK, "mon": {"state": "open", "open": "10:00", "close": "21:00"}}, "words": "open 10:00 to 20:00 Monday to Saturday, Sunday holiday"},   # 21:00 never said
+    ))
+    body = draft(w).json()
+    assert {"name", "address_line", "hours"} <= set(body["missing"]) and "town" not in body["missing"]
+
+
+def test_drafts_are_limited_per_workspace_ten_an_hour_and_thirty_a_day() -> None:
+    assert all(setup_mod.draft_wait("t", 1000.0 + i) is None for i in range(10))
+    wait = setup_mod.draft_wait("t", 1100.0)
+    assert wait is not None and 0 < wait <= 3600 and setup_mod.draft_wait("other", 1100.0) is None, "per workspace"
+    for hour in range(1, 3):
+        assert all(setup_mod.draft_wait("t", 1000.0 + hour * 3600 + i) is None for i in range(10))
+    day = setup_mod.draft_wait("t", 1000.0 + 3 * 3600)
+    assert day is not None and day > 3600, "30 a day"
+    assert setup_mod.draft_wait("t", 1000.0 + 86_400 + 10) is None
+    w = world(*[full_answer() for _ in range(10)])
+    assert all(draft(w).status_code == 200 for _ in range(10))
+    r = draft(w)
+    assert r.status_code == 429 and r.json()["error"]["code"] == "rate_limited" and int(r.headers["Retry-After"]) > 0 and len(w.llm.requests) == 10
+
+
+def test_confirms_are_never_rate_limited() -> None:
+    w = world()
+    for _ in range(4):
+        for field, value in (("name", "Sri Lakshmi Silks"), ("town", "Dharmavaram"), ("address_line", "12-4 Gandhi Bazaar Road"), ("hours", {d: {"open": "10:00", "close": "20:00"} for d in ("mon", "tue", "wed", "thu", "fri", "sat", "sun")}),
+                             ("items", [{"name": "Pattu saree"}]), ("prices", [{"name": "Cotton saree", "paise": 45000}]), ("price_ranges", [{"name": "Pattu saree", "from_paise": 300000, "up_to_paise": 1200000}]),
+                             ("never_promise", ["free delivery"]), ("call_back_person", "Ravi")):
+            assert confirm(w, field, value).status_code == 200, field
+
+
+def test_a_shop_waiting_for_whatsapp_may_draft_but_a_read_only_workspace_may_not() -> None:
+    waiting = FakeAccess("waiting")
+    w = world(full_answer(), billing=waiting)
+    assert draft(w).status_code == 200 and waiting.kinds == ["change"], "the draft is a change, not a spend: setup is for exactly this shop"
+    assert confirm(w, "town", "Dharmavaram").status_code == 200
+    locked = world(full_answer(), billing=FakeAccess("read_only"))
+    r = draft(locked)
+    assert r.status_code == 403 and r.json()["error"]["code"] == "workspace_read_only" and locked.llm.requests == []
+    assert confirm(locked, "town", "Dharmavaram").json()["error"]["code"] == "workspace_read_only" and nothing_saved(locked)
+
+
+def test_never_promise_merges_up_to_twenty_and_refuses_more_saving_nothing() -> None:
+    w = world()
+    assert confirm(w, "never_promise", [f"phrase number {i}" for i in range(17)]).status_code == 200   # + the 3 defaults = 20
+    saved = w.talk.rows[TENANT_A.id]["doc"]["never_say"]
+    assert len(saved) == 20 and saved[:3] == ["guaranteed", "100% sure", "best price in the market"]
+    r = confirm(w, "never_promise", ["one more thing"])
+    assert r.status_code == 422 and r.json()["error"]["code"] == "too_many_never_promise" and "one more thing" not in r.text
+    assert w.talk.rows[TENANT_A.id]["doc"]["never_say"] == saved, "nothing saved"
+    assert confirm(w, "never_promise", ["Phrase Number 3"]).status_code == 200, "a phrase already saved is not counted twice"

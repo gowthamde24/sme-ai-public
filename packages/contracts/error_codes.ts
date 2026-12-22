@@ -584,6 +584,7 @@ export const API_ERROR_CODES = [
   "too_many_invitations",
   "too_many_invoices",
   "too_many_keys",
+  "too_many_never_promise",
   "too_many_open",
   "too_many_photos",
   "too_many_previews",
