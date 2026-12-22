@@ -122,7 +122,7 @@ export function BusinessCardV6({ words, name, city, address = null, canEdit, can
           {t("sv6.biz.published")}
         </p>
       ) : null}
-      {children}
+      {open ? null : children /* while the form is open the other rows (opening hours, GST, logo, each an Edit link to another screen) wait: leaving would lose what was typed here (22 Dec 2026) */}
     </section>
   );
 }

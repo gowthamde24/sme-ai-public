@@ -117,6 +117,16 @@ describe("Business as sentences (JOBS)", () => {
     expect(line("name")).toHaveTextContent("My business is called Pavers Corner.");
   });
   const addr = { line: "12-4-56, Gandhi Road", area: "Brodipet", pincode: "522002" };
+  it("while the business form is open, the rows with their own Edit (opening hours, GST, logo) wait, so leaving for another screen cannot lose a typed address (22 Dec 2026)", async () => {
+    render(
+      <BusinessCardV6 words={words} name="Pavers Corner" city="Guntur" address={addr} canEdit canEditAddress languages={["en", "te"]} save={vi.fn(async () => ({ ok: true as const }))}>
+        <a href="#opening-hours">Edit opening hours</a>
+      </BusinessCardV6>,
+    );
+    expect(screen.getByRole("link", { name: "Edit opening hours" })).toBeInTheDocument();
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: /Edit/ })));
+    expect(screen.queryByRole("link", { name: "Edit opening hours" })).toBeNull();
+  });
   it("the card of the Settings page sends the SAME form as the old card (name, city, address, the languages as they are)", async () => {
     const oldSave = vi.fn(async (_p: unknown, _f: FormData) => ({ ok: true as const }));
     render(<BusinessCardV6 words={words} name="Pavers Corner" city="Guntur" address={addr} canEdit canEditAddress languages={["en", "te"]} save={oldSave} />);
