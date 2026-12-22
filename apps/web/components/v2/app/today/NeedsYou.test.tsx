@@ -14,6 +14,7 @@ vi.mock("./lazy-bits", async () => ({
 }));
 vi.mock("../calls/LazyCallBackBox", async () => ({ CallBackBox: (await import("../calls/CallBackBox")).CallBackBox }));
 vi.mock("./LazyPersonBook", async () => ({ PersonBook: (await import("./PersonBook")).PersonBook }));
+vi.mock("./LazyCardSentence", async () => ({ CardSentence: (await import("./CardSentence")).CardSentence }));
 vi.mock("../calls/LazyBookFromCall", async () => ({ BookFromCallForm: (await import("../calls/BookFromCall")).BookFromCallForm }));
 
 import { appDict } from "@/i18n/app";
