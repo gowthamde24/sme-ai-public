@@ -17,6 +17,8 @@ import { offeredLangs } from "@/lib/languages";
 import { currentAssistantName } from "@/lib/assistant/name";
 import { appV4, moreLanguages, autoReplyScreens, awayReplyScreens, callSettingsScreens, jobsScreens, openingLineScreens, voicePickerScreens, myAssistantOpen } from "@/lib/screens/flag";
 import { OpenTabs } from "@/components/v2/app/my-assistant/OpenTabs";
+import { exampleByLang, examplesFor } from "@/lib/examples/examples";
+import { LANGS } from "@/i18n/lang";
 
 import { setAutoReplyAction } from "../auto-reply-actions";
 import { setAwayReplyAction } from "../away-reply-actions";
@@ -37,7 +39,7 @@ type Common = { lang: Lang; t: Say; tenantId: string; base: string; owner: boole
 
 /** (These are plain functions the page CALLS, not components: they read the screen flags, and a flag is read when the page is built.)
  * Knowledge: business details, catalogue and prices, questions and answers, price list, website. The cards of parts that live on their own page link there; the rest are the working parts of Settings and the Lead Desk setup, reused as they are. */
-export function knowledgeTab({ lang, t, tenantId, base, owner, data, business }: Common & { data: Awaited<ReturnType<typeof readKnowledgeTab>>; business: string }) {
+export function knowledgeTab({ lang, t, tenantId, base, owner, data, business, notesExample = null }: Common & { data: Awaited<ReturnType<typeof readKnowledgeTab>>; business: string; /** the notes box's greyed example for this business type (lib/examples) */ notesExample?: string | null }) {
   const nothing = !data.about && !data.knowledge;
   return (
     <div className="flex flex-col gap-4" data-part="mya-knowledge">
@@ -46,7 +48,7 @@ export function knowledgeTab({ lang, t, tenantId, base, owner, data, business }:
       <Section id="profile" title={t("mya.k.profile.t")} text={t("mya.k.profile.d")} link={{ href: `${base}/settings?section=business`, label: t("mya.k.profile.go") }} />
       {data.about ? (
         <div id="about">
-          <AboutBusiness words={wordsFor(lang, ["ctx."])} initial={data.about} endpoint={`${base}/context`} canEdit lang={lang} sourcesHref={`${base}/lead-sources`} />
+          <AboutBusiness words={wordsFor(lang, ["ctx."])} initial={data.about} endpoint={`${base}/context`} canEdit lang={lang} sourcesHref={`${base}/lead-sources`} example={notesExample} />
         </div>
       ) : null}
       <Section id="catalogue" title={t("mya.k.catalogue.t")} text={t("mya.k.catalogue.d")} link={{ href: `${base}/catalogue`, label: t("mya.k.catalogue.go") }} />
@@ -88,6 +90,9 @@ function toneExamples(): Record<string, Record<(typeof TONE_WORDS)[number], stri
 /** Voice & tone: TWO plain cards (owner, 20 Nov 2026: "one simple card"). 1. "Your assistant's voice": a row of named voices for each language, how it talks (three choices and one example), the background, the "Say 'AI assistant' when greeting" switch and the test call. 2. "Greeting and more choices": the greeting in one box, and More choices under it. Then, with "How it talks to you" on, the person's own choices. */
 export function voiceTab({ lang, t, tenantId, base, owner, data, business, ownerFirst = null, testCallHref = null, pack = null }: Common & { data: Awaited<ReturnType<typeof readVoiceTab>>; business: string; ownerFirst?: string | null; testCallHref?: string | null; pack?: string | null }) {
   const { picker, training, speaks } = data;
+  // the greyed examples of this business type (lib/examples): the lists in the app's language, the greeting in each call language
+  const examples = examplesFor(pack, ["never_promise", "faq_question", "faq_answer"], lang);
+  const greetingExamples = exampleByLang(pack, "greeting", LANGS);
   const words = wordsFor(lang, ["tt.", "bv.end.", "sp.", "vt."], ["today.err.mfa.link", "ope.preview", "vp.mock", "vp.err.sample", "vp.owneronly"]);
   const cardWords = wordsFor(lang, ["vc.", "vo.", "sp.err."], ["otp.style.professional", "otp.style.calm_caring", "otp.style.cheerful", "otp.style.confident", "today.err.mfa.link", "vp.mock", "vp.err.sample", "vp.owneronly", "vp.none", "vp.recommended", "vt.lang", "vt.voice", "vt.play", "vt.stop", "vt.ex.label", "vt.hear.none", "sp.notsaved", "mya.v.selected"]);
   // with "How it talks to you" on, the tab has two parts: how it talks to customers (the cards) and how it talks to the person
@@ -155,6 +160,8 @@ export function voiceTab({ lang, t, tenantId, base, owner, data, business, owner
               sayAi={data.opening ? data.opening.mentionAi : (speaks?.initial.sayAi?.value ?? null)}
               suggested={data.opening?.defaults ?? null}
               v4={appV4()}
+              examples={examples}
+              greetingExamples={greetingExamples}
             />
           </div>
         </details>
@@ -176,6 +183,8 @@ export function voiceTab({ lang, t, tenantId, base, owner, data, business, owner
         sayAi={data.opening ? data.opening.mentionAi : (speaks?.initial.sayAi?.value ?? null)}
         suggested={data.opening?.defaults ?? null}
         v4={appV4()}
+        examples={examples}
+        greetingExamples={greetingExamples}
       />
       )}
     </>

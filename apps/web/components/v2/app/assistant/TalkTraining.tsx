@@ -17,6 +17,8 @@ import { DictInput, DictTextarea } from "../voice-input/Dictatable";
 import { VoicePractice } from "./VoicePractice";
 import { alertBox, btnMain, btnQuiet, checkRow, fieldHelp, fieldInput, fieldLabel, fieldTextarea, okBox, surface } from "../ui";
 import { makeT, type Words } from "../words";
+import { ExampleLine } from "../ExampleLine";
+import { EXAMPLE_PH, type Examples } from "@/lib/examples/types";
 
 type Out = { ok: true; data: TalkTrainingState } | { ok: false; error: TalkError };
 export type TalkTrainingActions = { save: (input: unknown) => Promise<Out>; reset: () => Promise<Out> };
@@ -33,7 +35,7 @@ const PRACTICE_TURNS = 20; // the contract's limit on turns sent at once
  * questions to ask one at a time, the words it must never say (checked by code before every line it speaks), answers to objections and a few good examples. The platform's own rules are listed read-only. One Save sends the whole document;
  * "Use the suggested ones" goes back to the defaults. Both need the Owner's second factor (the screen says so). An Admin reads it. What is shown after a save is what the API answered.
  */
-export function TalkTraining({ words, initial, langNames, canEdit, securityHref, actions, business = null, v4 = false, practice = null, voice = null, speaks = null, offered = LAUNCH_LANGS, assistantName = null, addressToo = false, hearIt = null }: { /** My assistant (design system v6): "Hear it" and "Edit" beside the greeting. `endpoint` is this workspace's voice-sample route; null = not there. */ hearIt?: { endpoint: string } | null; /** My assistant (design system v6): the Addresses choice (garu, sir or madam, by name, ji) stays beside "How your assistant speaks" instead of being replaced by its tone. */ addressToo?: boolean; /** The assistant's name, for the made-up preview of the greeting. */ assistantName?: string | null; /** The languages to offer (lib/languages.ts, ONE list for every picker); one that already has a greeting stays. */ offered?: readonly CallLang[]; /** "How your assistant speaks" (SPEAKS_PANEL_SCREENS, owner 11 Nov; C1's contract docs/contracts/how-assistant-speaks.md): one panel (Tone, Words, Region, Introduce as) in place of "How to address customers"; null = not there. */ speaks?: SpeaksPanel | null; words?: Words; initial: TalkTrainingState; langNames: Record<CallLang, string>; canEdit: boolean; securityHref: string; actions: TalkTrainingActions; /** The business's name, for the suggested greeting's hint only ({business} stays in what is saved). */ business?: string | null; /** app v4 (APP_V4): "Say it like this", what goes into the instructions, and practice calls. (The say-like list is kept in every save either way.) */ v4?: boolean; practice?: PracticeFn | null; /** app v4: practice by voice (C1 #402): the Live talk socket's address and the route that gives its sign-in; null = not offered */ voice?: { url: string; tokenUrl: string; employees?: readonly import("@/lib/employees/practice-types").PracticeEmployee[] } | null }) {
+export function TalkTraining({ words, initial, langNames, canEdit, securityHref, actions, business = null, v4 = false, practice = null, voice = null, speaks = null, offered = LAUNCH_LANGS, assistantName = null, addressToo = false, hearIt = null, examples = {}, greetingExamples = {} }: { /** the greyed examples of this business type (never_promise, faq_question, faq_answer) in the app's language, resolved by the page: placeholders and lines under long boxes only, never saved */ examples?: Examples; /** the greeting's example per call language (the line under the greeting box) */ greetingExamples?: Partial<Record<string, string>>; /** My assistant (design system v6): "Hear it" and "Edit" beside the greeting. `endpoint` is this workspace's voice-sample route; null = not there. */ hearIt?: { endpoint: string } | null; /** My assistant (design system v6): the Addresses choice (garu, sir or madam, by name, ji) stays beside "How your assistant speaks" instead of being replaced by its tone. */ addressToo?: boolean; /** The assistant's name, for the made-up preview of the greeting. */ assistantName?: string | null; /** The languages to offer (lib/languages.ts, ONE list for every picker); one that already has a greeting stays. */ offered?: readonly CallLang[]; /** "How your assistant speaks" (SPEAKS_PANEL_SCREENS, owner 11 Nov; C1's contract docs/contracts/how-assistant-speaks.md): one panel (Tone, Words, Region, Introduce as) in place of "How to address customers"; null = not there. */ speaks?: SpeaksPanel | null; words?: Words; initial: TalkTrainingState; langNames: Record<CallLang, string>; canEdit: boolean; securityHref: string; actions: TalkTrainingActions; /** The business's name, for the suggested greeting's hint only ({business} stays in what is saved). */ business?: string | null; /** app v4 (APP_V4): "Say it like this", what goes into the instructions, and practice calls. (The say-like list is kept in every save either way.) */ v4?: boolean; practice?: PracticeFn | null; /** app v4: practice by voice (C1 #402): the Live talk socket's address and the route that gives its sign-in; null = not offered */ voice?: { url: string; tokenUrl: string; employees?: readonly import("@/lib/employees/practice-types").PracticeEmployee[] } | null }) {
   const t = makeT(words);
   const [state, setState] = React.useState(initial);
   const [doc, setDoc] = React.useState<Doc>(initial.training);
@@ -120,6 +122,7 @@ export function TalkTraining({ words, initial, langNames, canEdit, securityHref,
           }}
           className={fieldTextarea}
         />
+        {canEdit ? <ExampleLine text={greetingExamples[lang]?.replaceAll("{business}", business ?? "{business}")} /> : null}
         <p className={fieldHelp}>{t("tt.greeting.help")}</p>
         {hearIt ? (
           <div className="mt-2 flex flex-wrap gap-2" data-part="tt-greeting-hear">
@@ -179,11 +182,11 @@ export function TalkTraining({ words, initial, langNames, canEdit, securityHref,
       ) : null}
 
       {/* the page's order (owner, 9 Nov 2026): the greeting and tone, then what never to say and how to say it, then the rest, then practice */}
-      <List id="never" t={t} items={doc.neverSay} max={LIMITS.neverSay.count} length={LIMITS.neverSay.max} off={off} onChange={(neverSay) => change({ neverSay })} />
+      <List id="never" example={examples.never_promise} t={t} items={doc.neverSay} max={LIMITS.neverSay.count} length={LIMITS.neverSay.max} off={off} onChange={(neverSay) => change({ neverSay })} />
       {v4 && doc.sayLike !== null ? <SayLikes t={t} items={doc.sayLike} off={off} onChange={(sayLike) => change({ sayLike })} /> : null}
-      <List id="questions" t={t} items={doc.questions} max={LIMITS.question.count} length={LIMITS.question.max} off={off} onChange={(questions) => change({ questions })} numbered />
+      <List id="questions" example={examples.faq_question} t={t} items={doc.questions} max={LIMITS.question.count} length={LIMITS.question.max} off={off} onChange={(questions) => change({ questions })} numbered />
       <Pairs id="objections" t={t} items={doc.objections} max={LIMITS.objection.count} length={LIMITS.objection.max} off={off} onChange={(objections) => change({ objections })} onSavePair={(a, b) => start(async () => answered(await actions.save({ ...doc, objections: [...doc.objections, { a, b }] }), "tt.saved"))} />
-      <Pairs id="examples" t={t} items={doc.examples} max={LIMITS.example.count} length={LIMITS.example.max} off={off} onChange={(examples) => change({ examples })} onSavePair={(a, b) => start(async () => answered(await actions.save({ ...doc, examples: [...doc.examples, { a, b }] }), "tt.saved"))} />
+      <Pairs id="examples" examples={{ a: examples.faq_question, b: examples.faq_answer }} t={t} items={doc.examples} max={LIMITS.example.count} length={LIMITS.example.max} off={off} onChange={(examples) => change({ examples })} onSavePair={(a, b) => start(async () => answered(await actions.save({ ...doc, examples: [...doc.examples, { a, b }] }), "tt.saved"))} />
 
       {v4 ? <Instructions t={t} doc={doc} /> : null}
 
@@ -415,7 +418,7 @@ function Practice({ offered, t, doc, langNames, first, practice, voice, unsaved,
 export type T = ReturnType<typeof makeT>;
 
 /** A short list of lines (the questions, in order; the words never to say): a box per line, Remove, and Add while there is room. */
-export function List({ id, t, items, max, length, off, onChange, numbered = false }: { id: "questions" | "never"; t: T; items: string[]; max: number; length: number; off: boolean; onChange: (next: string[]) => void; numbered?: boolean }) {
+export function List({ id, t, items, max, length, off, onChange, numbered = false, example }: { /** the greyed example of each box (a placeholder only) */ example?: string; id: "questions" | "never"; t: T; items: string[]; max: number; length: number; off: boolean; onChange: (next: string[]) => void; numbered?: boolean }) {
   const Tag = numbered ? "ol" : "ul";
   return (
     <div data-part={`tt-${id}`}>
@@ -427,7 +430,7 @@ export function List({ id, t, items, max, length, off, onChange, numbered = fals
         {items.map((v, i) => (
           <li key={i} className="flex items-start gap-2">
             {numbered ? <span className="w-5 shrink-0 pt-3 text-right text-sm text-muted">{i + 1}.</span> : null}
-            <DictInput voice="allow" wrap="min-w-0 flex-1" aria-label={t(`tt.${id}.one` as "tt.questions.one", { n: i + 1 })} value={v} maxLength={length} disabled={off} onChange={(e) => onChange(items.map((x, j) => (j === i ? e.target.value : x)))} className={fieldInput} />
+            <DictInput voice="allow" wrap="min-w-0 flex-1" aria-label={t(`tt.${id}.one` as "tt.questions.one", { n: i + 1 })} value={v} placeholder={example} maxLength={length} disabled={off} onChange={(e) => onChange(items.map((x, j) => (j === i ? e.target.value : x)))} className={`${fieldInput} ${EXAMPLE_PH}`} />
             {off ? null : (
               <button type="button" onClick={() => onChange(items.filter((_, j) => j !== i))} className={btnQuiet} aria-label={t("tt.remove.n", { n: i + 1 })}>
                 {t("tt.remove")}
@@ -446,7 +449,7 @@ export function List({ id, t, items, max, length, off, onChange, numbered = fals
 }
 
 /** Pairs of lines: what the customer says and the answer (objections), or the customer's line and the Owner's good answer (examples). */
-export function Pairs({ id, t, items, max, length, off, onChange, onSavePair }: { id: "objections" | "examples"; t: T; items: Pair[]; max: number; length: number; off: boolean; onChange: (next: Pair[]) => void; /** "Add by speaking" → Save: the pair is added and the training saved (a press of Save in that flow) */ onSavePair: (a: string, b: string) => void }) {
+export function Pairs({ id, t, items, max, length, off, onChange, onSavePair, examples = {} }: { /** the greyed examples of the two boxes (placeholders; the answer box also shows its example as a line under it) */ examples?: { a?: string; b?: string }; id: "objections" | "examples"; t: T; items: Pair[]; max: number; length: number; off: boolean; onChange: (next: Pair[]) => void; /** "Add by speaking" → Save: the pair is added and the training saved (a press of Save in that flow) */ onSavePair: (a: string, b: string) => void }) {
   const set = (i: number, key: "a" | "b", v: string) => onChange(items.map((p, j) => (j === i ? { ...p, [key]: v } : p)));
   return (
     <div data-part={`tt-${id}`}>
@@ -459,13 +462,14 @@ export function Pairs({ id, t, items, max, length, off, onChange, onSavePair }: 
               <span id={`tt-${id}-a-${i}`} className={fieldLabel}>
                 {t(`tt.${id}.a` as "tt.objections.a")}
               </span>
-              <DictInput voice="allow" aria-labelledby={`tt-${id}-a-${i}`} value={p.a} maxLength={length} disabled={off} onChange={(e) => set(i, "a", e.target.value)} className={fieldInput} />
+              <DictInput voice="allow" aria-labelledby={`tt-${id}-a-${i}`} value={p.a} placeholder={examples.a} maxLength={length} disabled={off} onChange={(e) => set(i, "a", e.target.value)} className={`${fieldInput} ${EXAMPLE_PH}`} />
             </div>
             <div className="block">
               <span id={`tt-${id}-b-${i}`} className={fieldLabel}>
                 {t(`tt.${id}.b` as "tt.objections.b")}
               </span>
-              <DictTextarea voice="allow" aria-labelledby={`tt-${id}-b-${i}`} rows={2} value={p.b} maxLength={length} disabled={off} onChange={(e) => set(i, "b", e.target.value)} className={fieldTextarea} />
+              <DictTextarea voice="allow" aria-labelledby={`tt-${id}-b-${i}`} rows={2} value={p.b} placeholder={examples.b} maxLength={length} disabled={off} onChange={(e) => set(i, "b", e.target.value)} className={`${fieldTextarea} ${EXAMPLE_PH}`} />
+              {off ? null : <ExampleLine text={examples.b} />}
             </div>
             {off ? null : (
               <button type="button" onClick={() => onChange(items.filter((_, j) => j !== i))} className={`${btnQuiet} justify-self-start`} aria-label={t("tt.remove.n", { n: i + 1 })}>

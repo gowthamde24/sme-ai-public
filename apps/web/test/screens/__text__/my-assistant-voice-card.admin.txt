@@ -102,12 +102,12 @@ Plainly: their first name at most once (never "sir" or "madam")
 Never say Words or phrases your assistant must never speak. Every line is checked before it is said; if one is in it, the assistant says it will check with the team instead. Up to 20.
 {label="Never say"}
 -
-<text label="Never say 1" disabled maxlength=80 value=guaranteed>
+<text label="Never say 1" disabled placeholder="Example: free delivery" maxlength=80 value=guaranteed>
 Say it like this Your business's own words, used on every call. If you like, also the word each one replaces. Up to 20.
 Questions to ask What to find out, one at a time, in this order. Up to 8.
 {label="Questions to ask"}
 - 1 .
-<text label="Question 1" disabled maxlength=160 value=What is the saree for?>
+<text label="Question 1" disabled placeholder="Example: Do you take UPI?" maxlength=160 value=What is the saree for?>
 When a customer says… Your answer to what customers often say. No prices, percentages or promises. Up to 8.
 - The customer says
 <text label="The customer says" disabled maxlength=500 value=Too costly>

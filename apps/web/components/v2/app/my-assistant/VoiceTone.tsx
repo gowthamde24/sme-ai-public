@@ -15,6 +15,7 @@ import { Instructions, List, Pairs, SayLikes, type TalkTrainingActions } from ".
 import { MoreChoices } from "../jobs/rules/parts";
 import { alertBox, btnMain, btnQuiet, checkRow, fieldHelp, okBox } from "../ui";
 import { makeT, type Words } from "../words";
+import type { Examples } from "@/lib/examples/types";
 import { GreetingBox, shownGreeting, type GreetingHandle } from "./GreetingBox";
 
 const chip = (on: boolean) => `min-h-11 rounded-md border px-4 text-sm font-semibold ${on ? "border-ink bg-ink text-bg" : "border-edge bg-surface text-muted hover:bg-surface-2"}`;
@@ -46,6 +47,10 @@ export type VoiceToneProps = {
   suggested?: Partial<Record<string, string>> | null;
   /** The say-it-like-this list and what goes into the instructions (APP_V4) */
   v4?: boolean;
+  /** the greyed examples of this business type (never_promise, faq_question, faq_answer) in the app's language, resolved by the page: placeholders only, never saved */
+  examples?: Examples;
+  /** the greeting's example per call language */
+  greetingExamples?: Partial<Record<string, string>>;
 };
 
 type Msg = { ok: true } | { ok: false; from: "doc"; error: TalkError } | { ok: false; from: "speaks"; error: string };
@@ -54,7 +59,7 @@ type Msg = { ok: true } | { ok: false; from: "doc"; error: TalkError } | { ok: f
  * Voice & tone, the second card, "Greeting and more choices" (owner, 19 Nov 2026: "simplify all these"; 20 Nov: the voice, the tone, the background and the test call moved to the voice card, VoiceCard.tsx): the greeting in one box with a "Hear it" button, and under "More choices" the words
  * per language, how to address people, what never to say, and the questions and answers. The greeting and the lists go in the whole Talk training document, Words in the speaks change (only what changed), each with the Owner's second step; one Save sends both. Introduce as is on Place a test call.
  */
-export function VoiceTone({ words, voiceNames, first, training, actions, canEdit, securityHref, speaks, offered = LAUNCH_LANGS, langNames, business, assistantName, hearIt, sayAi = null, suggested = null, v4 = false }: VoiceToneProps) {
+export function VoiceTone({ words, voiceNames, first, training, actions, canEdit, securityHref, speaks, offered = LAUNCH_LANGS, langNames, business, assistantName, hearIt, sayAi = null, suggested = null, v4 = false, examples = {}, greetingExamples = {} }: VoiceToneProps) {
   const t = makeT(words);
   const [lang, setLang] = React.useState<CallLang>(first);
   // the greeting and the rest of Talk training
@@ -215,6 +220,7 @@ export function VoiceTone({ words, voiceNames, first, training, actions, canEdit
             maxLength={LIMITS.greeting.max}
             pillText={pillText}
             ref={greetRef}
+            example={greetingExamples[lang]?.replaceAll("{business}", business ?? "{business}")}
             onChange={(stored) => {
               const greeting = { ...doc.greeting };
               if (stored.trim() === "") delete greeting[lang];
@@ -328,11 +334,11 @@ export function VoiceTone({ words, voiceNames, first, training, actions, canEdit
             </div>
           </fieldset>
 
-          <List id="never" t={t} items={doc.neverSay} max={LIMITS.neverSay.count} length={LIMITS.neverSay.max} off={off} onChange={(neverSay) => change({ neverSay })} />
+          <List id="never" example={examples.never_promise} t={t} items={doc.neverSay} max={LIMITS.neverSay.count} length={LIMITS.neverSay.max} off={off} onChange={(neverSay) => change({ neverSay })} />
           {v4 && doc.sayLike !== null ? <SayLikes t={t} items={doc.sayLike} off={off} onChange={(sayLike) => change({ sayLike })} /> : null}
-          <List id="questions" t={t} items={doc.questions} max={LIMITS.question.count} length={LIMITS.question.max} off={off} onChange={(questions) => change({ questions })} numbered />
+          <List id="questions" example={examples.faq_question} t={t} items={doc.questions} max={LIMITS.question.count} length={LIMITS.question.max} off={off} onChange={(questions) => change({ questions })} numbered />
           <Pairs id="objections" t={t} items={doc.objections} max={LIMITS.objection.count} length={LIMITS.objection.max} off={off} onChange={(objections) => change({ objections })} onSavePair={(a, b) => start(async () => { const out = await actions.save({ ...doc, objections: [...doc.objections, { a, b }] }); if (out.ok) { answeredDoc(out.data); setMsg({ ok: true }); } else setMsg({ ok: false, from: "doc", error: out.error }); })} />
-          <Pairs id="examples" t={t} items={doc.examples} max={LIMITS.example.count} length={LIMITS.example.max} off={off} onChange={(examples) => change({ examples })} onSavePair={(a, b) => start(async () => { const out = await actions.save({ ...doc, examples: [...doc.examples, { a, b }] }); if (out.ok) { answeredDoc(out.data); setMsg({ ok: true }); } else setMsg({ ok: false, from: "doc", error: out.error }); })} />
+          <Pairs id="examples" examples={{ a: examples.faq_question, b: examples.faq_answer }} t={t} items={doc.examples} max={LIMITS.example.count} length={LIMITS.example.max} off={off} onChange={(examples) => change({ examples })} onSavePair={(a, b) => start(async () => { const out = await actions.save({ ...doc, examples: [...doc.examples, { a, b }] }); if (out.ok) { answeredDoc(out.data); setMsg({ ok: true }); } else setMsg({ ok: false, from: "doc", error: out.error }); })} />
           {v4 ? <Instructions t={t} doc={doc} /> : null}
           {state.rules.length > 0 ? (
             <div className="rounded-xl bg-surface-2 p-4" data-part="tt-rules">

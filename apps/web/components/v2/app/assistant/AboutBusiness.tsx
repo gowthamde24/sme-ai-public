@@ -10,6 +10,8 @@ import { FILE_ACCEPT, FILE_MAX_BYTES, NOTES_MAX, VOICE_MAX_SECONDS, type Context
 import { alertBox, btnMain, btnQuiet, fieldHelp, fieldLabel, fieldTextarea, okBox, surface, warnBox } from "../ui";
 import { makeT, type Words } from "../words";
 import { makePost, type Post } from "./context-post";
+import { ExampleLine } from "../ExampleLine";
+import { EXAMPLE_PH } from "@/lib/examples/types";
 
 const SAVE_AFTER_MS = 1200;
 type Save = "saved" | "saving" | "unsaved" | "changed";
@@ -30,7 +32,7 @@ const toBase64 = (blob: Blob): Promise<string> =>
  * voice note up to 2 minutes) which first shows "Here is what I understood", editable, saved only when the person says so (add to my notes, or replace); "Try it", which answers a customer's question from the saved notes and says when it would wait for the owner;
  * and the earlier versions, any of which can be brought back as a NEW version. Read by every member, changed by the Owner and Admins only (the screen is read-only for others). Calls go to this app's own route (`endpoint`), never the API.
  */
-export function AboutBusiness({ words, initial, endpoint, canEdit, lang, sourcesHref, post: given, enhance }: { words?: Words; initial: ContextState; endpoint: string; canEdit: boolean; lang: string; sourcesHref: string; post?: Post; /** "Make it better" under the pasted words (Owner, Admin); absent = no button */ enhance?: (language: string, text: string) => Promise<EnhanceReply> }) {
+export function AboutBusiness({ words, initial, endpoint, canEdit, lang, sourcesHref, post: given, enhance, example = null }: { words?: Words; initial: ContextState; endpoint: string; canEdit: boolean; lang: string; sourcesHref: string; post?: Post; /** "Make it better" under the pasted words (Owner, Admin); absent = no button */ enhance?: (language: string, text: string) => Promise<EnhanceReply>; /** the greyed example of this business type for the notes box ("Example: ..."), resolved by the page: the placeholder and the small line under the box, never saved; absent = the old hint */ example?: string | null }) {
   const t = makeT(words);
   const post = React.useMemo(() => given ?? makePost(endpoint), [given, endpoint]);
   const [notes, setNotes] = React.useState(initial.notes);
@@ -215,7 +217,8 @@ export function AboutBusiness({ words, initial, endpoint, canEdit, lang, sources
 
       <div className="flex flex-col gap-1">
         <label htmlFor="ctx-notes" className={fieldLabel}>{t("ctx.notes")}</label>
-        <DictTextarea voice="allow" id="ctx-notes" value={notes} readOnly={!canEdit} maxLength={NOTES_MAX} rows={12} placeholder={t("ctx.ph")} onChange={(e) => typed(e.target.value)} className={`${fieldTextarea} min-h-60 font-sans`} />
+        <DictTextarea voice="allow" id="ctx-notes" value={notes} readOnly={!canEdit} maxLength={NOTES_MAX} rows={12} placeholder={example ?? t("ctx.ph")} onChange={(e) => typed(e.target.value)} className={`${fieldTextarea} ${EXAMPLE_PH} min-h-60 font-sans`} />
+        {canEdit ? <ExampleLine text={example} /> : null}
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted" aria-live="polite">
           <span data-save={save}>{stateLine}{meta.by && save === "saved" ? ` · ${t("ctx.ver.by", { name: meta.by })}${meta.updatedAt ? `, ${when(meta.updatedAt)}` : ""}` : ""}</span>
           <span>{t("ctx.count", { n: notes.length.toLocaleString("en-IN") })}</span>
