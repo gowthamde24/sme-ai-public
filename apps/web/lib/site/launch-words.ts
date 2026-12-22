@@ -43,11 +43,11 @@ export function markNotLive(text: string, level?: WhatsappLevel): string {
  */
 export const CLAIM_LEVEL: Readonly<Record<string, WhatsappLevel>> = {
   // receiving: an enquiry arrives from WhatsApp
-  "ld.pack.textiles.1": "receive", "ld.pack.construction_materials.1": "receive", "v9.strip.1": "receive", "v9.jobs.followup.c0": "receive",
+  "ld.pack.textiles.1": "receive", "ld.pack.construction_materials.1": "receive", "v9.strip.1": "receive", "v9.jobs.followup.c0": "receive", "hm.w.1.d": "receive",
   // a person presses send; the prices of messages; follow-ups (a person sends them: "WhatsApp follow-ups you send")
   "how.sub": "send", "v9.jobs.answer.c1": "send", "v9.wit.3": "send", "v9.pricing.29": "send", "v9.price.inc.5": "send", "v9.price.fine": "send", "pp.d.row.whatsapp": "send", "pub.price.l.channels": "send", "pub.price.use.wa.t": "send",
-  // automatic: text answers ("picks up every message, day or night" reads as answering), offers sent after one approval
-  "v9.jobs.followup.c2": "auto", "hm.w.1.d": "auto", "v9.faq.a2": "auto", "v9.setup.notice": "auto", "v9.faq.a0": "auto",
+  // automatic: text answers, offers sent after one approval
+  "v9.jobs.followup.c2": "auto", "v9.faq.a2": "auto", "v9.setup.notice": "auto", "v9.faq.a0": "auto",
   // the automatic answer sends photos or details when the customer asks
   "hm.w.4.n": "photos", "hm.w.4.d": "photos", "ld.s.3.t": "photos", "ld.s.3.d": "photos", "ld.pack.textiles.3": "photos",
 };
