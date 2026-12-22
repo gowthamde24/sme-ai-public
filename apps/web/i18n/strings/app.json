@@ -158210,6 +158210,17 @@
    "kn": "reviewed"
   }
  },
+ "sg.v.auto.sendoff": {
+  "en": "Automatic WhatsApp sending is off, so its replies wait for your OK.",
+  "te": "ఆటోమేటిక్ WhatsApp పంపడం ఆఫ్‌లో ఉంది, అందుకే జవాబులు మీ OK కోసం ఆగుతాయి.",
+  "hi": "अपने-आप WhatsApp भेजना बंद है, इसलिए जवाब आपके OK का इंतज़ार करते हैं।",
+  "kn": "ಆಟೋಮ್ಯಾಟಿಕ್ ವಾಟ್ಸಾಪ್ ಕಳಿಸುವುದು ಆಫ್ ಇದೆ, ಅದಕ್ಕೆ ಉತ್ತರಗಳು ನಿಮ್ಮ ಓಕೆಗಾಗಿ ಕಾಯುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "vo.style.help": {
   "en": "This is the same tone as in Your assistant. Changing it here changes it for every call.",
   "te": "ఇది మీ అసిస్టెంట్‌లో ఉన్న టోనే. ఇక్కడ మారిస్తే అన్ని కాల్స్‌కూ మారుతుంది.",

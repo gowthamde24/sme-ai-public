@@ -799,15 +799,15 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
             {jobsScreens() !== "off" ? (
               // JOBS: the three forms as one page of sentences with the choice inside and ONE Save (the same three actions)
               sending ? (
-                <AutomationSimple plain={settingsOpen()} words={words} settings={sending} reminders={reminders} actions={{ saveSending: saveSendingAction.bind(null, tenantId), saveQuietHours: saveQuietHoursAction.bind(null, tenantId), saveReminders: saveRemindersAction.bind(null, tenantId) }} />
+                <AutomationSimple plain={settingsOpen()} mfa={user.hasSecondFactor} words={words} settings={sending} reminders={reminders} actions={{ saveSending: saveSendingAction.bind(null, tenantId), saveQuietHours: saveQuietHoursAction.bind(null, tenantId), saveReminders: saveRemindersAction.bind(null, tenantId) }} />
               ) : (
                 <UnreadCard note={t("frame.notyet")} />
               )
             ) : (
               <>
-                {sending ? <SendingForm words={words} settings={sending} save={saveSendingAction.bind(null, tenantId)} /> : <UnreadCard note={t("frame.notyet")} />}
-                {sending ? <QuietHoursForm words={words} settings={sending} reminders={reminders} save={saveQuietHoursAction.bind(null, tenantId)} /> : <UnreadCard note={t("frame.notyet")} />}
-                {reminders ? <RemindersForm words={words} settings={reminders} save={saveRemindersAction.bind(null, tenantId)} /> : <UnreadCard note={t("frame.notyet")} />}
+                {sending ? <SendingForm mfa={user.hasSecondFactor} words={words} settings={sending} save={saveSendingAction.bind(null, tenantId)} /> : <UnreadCard note={t("frame.notyet")} />}
+                {sending ? <QuietHoursForm mfa={user.hasSecondFactor} words={words} settings={sending} reminders={reminders} save={saveQuietHoursAction.bind(null, tenantId)} /> : <UnreadCard note={t("frame.notyet")} />}
+                {reminders ? <RemindersForm mfa={user.hasSecondFactor} words={words} settings={reminders} save={saveRemindersAction.bind(null, tenantId)} /> : <UnreadCard note={t("frame.notyet")} />}
               </>
             )}
             <SystemSwitchCard words={words} settings={sending} />

@@ -99,6 +99,10 @@ describe("Settings > Automation under JOBS: sentences with the choice inside", (
       ),
     ).toBeInTheDocument();
   });
+  it("an owner without two-step sign-in is not told that saving needs the two-step code (app audit 22 Dec, item 8)", () => {
+    render(<AutomationSimple words={WORDS} settings={OUT} reminders={schedulerSettings()} actions={actions()} mfa={false} />);
+    expect(screen.queryByText("Saving needs your two-step code first (sign in again with it).")).toBeNull();
+  });
   it("the pills read as words: hours as 9 pm, minutes as hours, never for a choice that is off", () => {
     view();
     const text = (name: string) =>

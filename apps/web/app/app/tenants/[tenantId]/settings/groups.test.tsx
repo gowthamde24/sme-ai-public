@@ -181,6 +181,20 @@ describe("the group pages: a promise, at most four rows, ONE More", () => {
     html = await put(false, "alone");
     expect(html).toContain("A mix of your own. It asks you before replying on WhatsApp, but books visits on calls by itself.");
   });
+  it("with automatic sending off (Automation), the page says WhatsApp messages wait, with Turn on for the Owner; nothing is said while it is on or the choice is 'ask me' (app audit 22 Dec, item 7)", async () => {
+    expect(await draw(AssistantGroup as never)).not.toContain('data-part="auto-send-off"');
+    h.outbox.mockResolvedValue({ platform_switch_on: true, auto_send_enabled: false, per_customer_daily_limit: 3, quiet_hours_start: 21, quiet_hours_end: 9 });
+    let html = await draw(AssistantGroup as never);
+    expect(html).toContain("Automatic WhatsApp sending is off, so its replies wait for your OK.");
+    expect(html).toContain(`href="${B}/settings/all?section=agent"`);
+    h.role = "admin";
+    html = await draw(AssistantGroup as never);
+    expect(html).toContain('data-part="auto-send-off"');
+    expect(html).not.toContain(`href="${B}/settings/all?section=agent"`);
+    h.role = "owner";
+    h.auto.mockResolvedValue({ mode: "ok", data: { enabled: false } }); // replies off + visits wait = "ask me about everything"
+    expect(await draw(AssistantGroup as never)).not.toContain('data-part="auto-send-off"');
+  });
   it("with C1's autonomy route the three-choice radio replaces the read-only row (Owner can save, Admin only reads); without the route the read-only row stays", async () => {
     h.autonomy.mockResolvedValue({ level: "routine", autoReply: true, bookVisits: false, saved: true });
     let html = await draw(AssistantGroup as never);
