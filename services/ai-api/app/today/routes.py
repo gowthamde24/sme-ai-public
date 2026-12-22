@@ -196,6 +196,24 @@ _nav_cache: dict[tuple[uuid.UUID, str], tuple[float, dict[str, Any]]] = {}
 _nav_lock = threading.Lock()
 
 
+# the roles public.followup_due_candidates lets in (L0 of migration 20261028090000); anyone else gets null, never false
+_FOLLOWUP_READERS = frozenset({Role.OWNER, Role.ADMIN, Role.SALES})
+
+
+def _followups_on(runtime: Runtime, ctx: TenantContext) -> bool | None:
+    """Is a follow-up policy in force for this workspace today? The due list's own read with its smallest page (one candidate, one lead examined): it answers policy_in_force first. None when the role may not
+    call it, follow-ups are not configured, or the read fails: the counts never fail because of it."""
+    if ctx.role not in _FOLLOWUP_READERS or runtime.followups is None:
+        return None
+    try:
+        page = runtime.followups.due_candidates(ctx.principal.token, ctx.tenant.id, after=None, limit=1, scan_max=1)
+        in_force = page.policy_in_force
+    except Exception as exc:  # noqa: BLE001 - a badge hint, never a reason to fail the counts
+        logger.info("nav counts: whether follow-ups are on could not be read (%s)", exc.__class__.__name__)
+        return None
+    return in_force if isinstance(in_force, bool) else None
+
+
 @router.get("/nav-counts", response_model=NavCountsOut)
 def get_nav_counts(ctx: AnyMember, runtime: RuntimeDep) -> dict[str, Any]:
     """The sidebar's counts in one cheap read (docs/contracts/nav-counts.md): each by the caller's role, null = not for you. Kept 30 s per person and workspace (new_leads is per person: what THEY
@@ -209,7 +227,7 @@ def get_nav_counts(ctx: AnyMember, runtime: RuntimeDep) -> dict[str, Any]:
     raw = _repo(runtime).nav_counts(ctx.principal.token, ctx.tenant.id)
     if not isinstance(raw, dict):
         raise ApiError(502, "upstream_error", "The counts could not be read.")
-    out = NavCountsOut.model_validate(raw).model_dump(mode="json")
+    out = NavCountsOut.model_validate({**raw, "followups_on": _followups_on(runtime, ctx)}).model_dump(mode="json")
     with _nav_lock:
         if len(_nav_cache) >= _NAV_MAX:
             _nav_cache.clear()

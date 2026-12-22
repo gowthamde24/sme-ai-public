@@ -195,6 +195,8 @@ class NavCountsOut(_Out):
     ai_usage: AiUsageMeter | None
     plan: str | None
     as_of: datetime
+    # added 22 Dec 2026: true = a follow-up policy is in force for the workspace today (and the follow-ups job is on); false = none; null = could not be read, or not for this role (Viewer)
+    followups_on: bool | None = None
 
 
 class BriefingOut(_Out):
