@@ -36,7 +36,7 @@ export function BusinessSimple({ variant, words, action, name, town, languages, 
     const result = await action(prev, formData);
     if (result?.ok) {
       const val = (k: string) => String(formData.get(k) ?? "");
-      setBase((b) => ({ ...b, name: val("name").trim(), town: val("town").trim(), phone: formData.has("phone") ? val("phone").trim() : b.phone, line: formData.has("address_line") ? val("address_line").trim() : b.line, area: formData.has("area") ? val("area").trim() : b.area, pin: formData.has("pincode") ? val("pincode").trim() : b.pin, langs: formData.getAll("languages").map(String) }));
+      setBase((b) => ({ ...b, name: val("name").trim(), town: val("town").trim(), phone: formData.has("phone") ? val("phone").trim() : b.phone, line: formData.has("address_line") ? val("address_line").trim() : b.line, area: formData.has("area") ? val("area").trim() : b.area, pin: formData.has("pincode") ? val("pincode").trim() : b.pin, maps: formData.has("maps_url") ? val("maps_url").trim() : b.maps, langs: formData.getAll("languages").map(String) }));
       setTouched(false);
     }
     return result;

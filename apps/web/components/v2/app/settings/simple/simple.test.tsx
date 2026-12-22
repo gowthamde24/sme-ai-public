@@ -444,4 +444,16 @@ describe("the Google Maps link (C1 #1693)", () => {
     render(<BusinessSimple plain variant="card" words={words} action={vi.fn(async () => ({ ok: true as const }))} name="Pavers Corner" town="Guntur" languages={["en", "te"]} choices={BUSINESS_LANGUAGES} canEdit address={addr} />);
     expect(screen.queryByLabelText("Google Maps link")).toBeNull(); // an Admin (no address rights) has no maps box either
   });
+  it("after a good save of a new link the form is no longer 'unsaved' (the saved link becomes the base)", async () => {
+    const UNSAVED = "You have unsaved changes.";
+    const action = vi.fn(async (_prev: unknown, _form: FormData) => ({ ok: true as const }));
+    render(<BusinessSimple plain variant="card" words={words} action={action} name="Pavers Corner" town="Guntur" languages={["en", "te"]} choices={BUSINESS_LANGUAGES} canEdit canEditAddress address={{ ...addr, mapsUrl: null }} />);
+    const box = screen.getByLabelText("Google Maps link") as HTMLInputElement;
+    await act(async () => void fireEvent.change(box, { target: { value: "https://maps.app.goo.gl/New123" } }));
+    expect(screen.getByText(UNSAVED)).toBeInTheDocument();
+    await act(async () => void fireEvent.submit(box.closest("form") as HTMLFormElement));
+    await waitFor(() => expect(action).toHaveBeenCalled());
+    await waitFor(() => expect(screen.queryByText(UNSAVED)).toBeNull());
+    expect(action.mock.calls[0][1].get("maps_url")).toBe("https://maps.app.goo.gl/New123");
+  });
 });
