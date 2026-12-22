@@ -161,9 +161,10 @@ export function streamedToday(i: StreamIn): ReactElement {
   // ---- the band (or the day-one checklist) ----
   const bandNode = settle(
     Promise.all([v6.band, nameAsked, agentsAsked.catch(orNull)]).then(([b, name, agents]): ReactNode => {
-      if (b.dayOne) return <LazyDayOne {...b.dayOne} words={b.words} language={b.language} />;
+      if (b.dayOne) return <>{b.setupCta}<LazyDayOne {...b.dayOne} words={b.words} language={b.language} /></>;
       return (
         <>
+        {b.setupCta}
         <LazyTodayBand
           lang={lang}
           base={base}

@@ -14,14 +14,14 @@ import { say, type TodayWords } from "../today/today-words";
 import { card, primary, quiet, secondary } from "../visits/styles";
 import { HoursStep } from "./HoursStep";
 import { SareeStep } from "./SareeStep";
-import { AddressStep, AskStep, NameStep, PricesStep, PromisesStep, SellStep } from "./GuidedSteps";
+import { AddressStep, AskStep, CallbackStep, NameStep, PricesStep, PromisesStep, SellStep } from "./GuidedSteps";
 import { GUIDED, stepsOf, type GuidedId, type Local, type StepId } from "./setup-logic";
 import type { SetupActions, SetupFacts } from "./types";
 import type { Uploader } from "../catalogue/catalogue-types";
 import type { preparePhoto } from "../catalogue/prepare-photo";
 
-const MOOD: Record<StepId, AiMood> = { shop: "idle", name: "listening", address: "listening", hours: "listening", saree: "listening", sell: "listening", prices: "listening", promises: "listening", ask: "answering", agent: "answering", ready: "answering" };
-const TITLE: Record<StepId, string> = { shop: "setup.s1.title", name: "gs.name.title", address: "gs.address.title", hours: "setup.s2.title", saree: "setup.s3.title", sell: "gs.sell.title", prices: "gs.prices.title", promises: "gs.promises.title", ask: "gs.ask.title", agent: "setup.s4.title", ready: "setup.ready.title" };
+const MOOD: Record<StepId, AiMood> = { shop: "idle", name: "listening", address: "listening", hours: "listening", saree: "listening", sell: "listening", prices: "listening", promises: "listening", callback: "listening", ask: "answering", agent: "answering", ready: "answering" };
+const TITLE: Record<StepId, string> = { shop: "setup.s1.title", name: "gs.name.title", address: "gs.address.title", hours: "setup.s2.title", saree: "setup.s3.title", sell: "gs.sell.title", prices: "gs.prices.title", promises: "gs.promises.title", callback: "vc.follow.t", ask: "gs.ask.title", agent: "setup.s4.title", ready: "setup.ready.title" };
 const isGuided = (id: StepId): id is GuidedId => (GUIDED as readonly string[]).includes(id);
 
 /**
@@ -29,13 +29,14 @@ const isGuided = (id: StepId): id is GuidedId => (GUIDED as readonly string[]).i
  * saving through an API that already exists; a step can be skipped and the setup left ("Set up later") and picked up again from the checklist on Today. The step the person is on is remembered on this
  * device, so closing the tab and coming back resumes. Inviting the family is not a step: the API has no invitation route yet.
  */
-export function SetupWizard({ base, lang, facts, local, words, actions, step: stepAsked, goTo, onSkip, onFinish, uploader, prepare, missing = null }: { base: string; lang: Lang; facts: SetupFacts; local: Local; words: TodayWords; actions: SetupActions; step: number; goTo: (step: number, patch?: Partial<Local>) => void; onSkip: () => void; onFinish: () => void; uploader?: Uploader; prepare?: typeof preparePhoto; /** The last screen's "what your assistant knows / what is still missing" list: built by another track; this is only its place (nothing is drawn when it is null). */ missing?: React.ReactNode }) {
+export function SetupWizard({ base, lang, facts, local, words, actions, step: stepAsked, goTo, onSkip, onFinish, uploader, prepare, missing = null, start = null }: { base: string; lang: Lang; facts: SetupFacts; local: Local; words: TodayWords; actions: SetupActions; step: number; goTo: (step: number, patch?: Partial<Local>) => void; onSkip: () => void; onFinish: () => void; uploader?: Uploader; prepare?: typeof preparePhoto; /** The first screen's place for the "one go" start (`OneGoStart`, components/v2/app/setup/onego/, built by another track): drawn above the language choice; nothing when null. */ start?: React.ReactNode; /** The last screen's "what your assistant knows / what is still missing" list: built by another track; this is only its place (nothing is drawn when it is null). */ missing?: React.ReactNode }) {
   const steps = stepsOf(facts);
   const step = Math.min(Math.max(stepAsked, 0), steps.length - 1);
   const id = steps[step];
   const NUMBERED = steps.length - 1;
   const [profile, setProfile] = React.useState(facts.profile ?? null); // what the name step saved is what the address step sends with it
-  const [neverSay, setNeverSay] = React.useState(facts.assistant?.neverSay ?? []);
+  const [talk, setTalk] = React.useState(facts.talk ?? null); // what the never-say question saved is what a second save sends back
+  const [callback, setCallback] = React.useState(facts.callback ?? null);
   const [itemId] = React.useState<string>(() => crypto.randomUUID()); // the saree's id: made once, so a second press of "Add this saree" is a retry
   const headingRef = React.useRef<HTMLHeadingElement>(null);
   React.useEffect(() => {
@@ -88,8 +89,9 @@ export function SetupWizard({ base, lang, facts, local, words, actions, step: st
           </div>
         </div>
 
+        {id === "shop" && start !== null ? <div data-slot="onego-start">{start}</div> : null}
         {id === "shop" ? <ShopStep words={words} lang={lang} q={q} /> : null}
-        {isGuided(id) || id === "ask" ? <p className="text-base text-muted">{q(`gs.${id}.text`)}</p> : null}
+        {id === "callback" ? <p className="text-base text-muted">{say(words, "gs.callback.text")}</p> : isGuided(id) || id === "ask" ? <p className="text-base text-muted">{q(`gs.${id}.text`)}</p> : null}
         {savedHere ? (
           <p role="status" className="rounded-lg border border-green-text bg-green-bg px-3 py-2 text-sm font-medium text-green-text">
             {say(words, "gs.saved")}
@@ -99,7 +101,8 @@ export function SetupWizard({ base, lang, facts, local, words, actions, step: st
         {id === "address" && profile && actions.saveBusiness ? <AddressStep key="address" words={words} profile={profile} save={actions.saveBusiness} onSaved={(p) => { setProfile(p); savedAndOn(); }} /> : null}
         {id === "sell" && facts.sell && facts.sell.style !== "products" ? <SellStep words={words} style={facts.sell.style} names={local.names} onSaved={(names) => savedAndOn({ names })} /> : null}
         {id === "prices" && facts.sell && facts.sell.style !== "products" && actions.saveEntry ? <PricesStep words={words} style={facts.sell.style} names={local.names} save={actions.saveEntry} onSaved={(names) => savedAndOn({ names })} onProgress={(names) => goTo(step, { names })} /> : null}
-        {id === "promises" && facts.assistant && actions.saveNeverSay ? <PromisesStep words={words} assistant={{ ...facts.assistant, neverSay }} save={actions.saveNeverSay} onSaved={(list) => { setNeverSay(list); savedAndOn(); }} /> : null}
+        {id === "promises" && talk && actions.saveTalk ? <PromisesStep words={words} talk={talk} save={actions.saveTalk} onSaved={(t) => { setTalk(t); savedAndOn(); }} /> : null}
+        {id === "callback" && callback && actions.saveFollowUp ? <CallbackStep words={words} callback={callback} save={actions.saveFollowUp} onSaved={(c) => { setCallback(c); savedAndOn(); }} /> : null}
         {id === "ask" && actions.ask ? <AskStep words={words} ask={actions.ask} /> : null}
         {id === "hours" ? (
           <>

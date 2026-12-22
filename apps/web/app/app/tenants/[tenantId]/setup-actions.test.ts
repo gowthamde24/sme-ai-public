@@ -5,9 +5,11 @@ vi.mock("next/navigation", () => ({ redirect: (to: string) => { throw new Error(
 vi.mock("@/lib/auth/session", () => ({ requireUser: async () => ({ accessToken: "tok", id: "u" }) }));
 vi.mock("@/i18n/get-lang", () => ({ getLang: async () => "te" }));
 vi.mock("@/lib/api/client", async (orig) => ({ ...(await orig<typeof import("@/lib/api/client")>()), fetchTenant: async () => ({ role: h.role }) }));
+const jar = vi.hoisted(() => ({ value: {} as Record<string, unknown> }));
+vi.mock("@/lib/mock/jar", () => ({ readJar: async (_n: string, parse: (v: unknown) => unknown, fb: unknown) => parse(jar.value) ?? fb, writeJar: async (_n: string, v: Record<string, unknown>) => ((jar.value = v), true) }));
 vi.mock("@/lib/context/server", () => ({ contextMode: () => h.mode, apiFor: () => ({ test: (...a: unknown[]) => h.test(...a) }) }));
 
-import { askSetupAction } from "./setup-actions";
+import { askSetupAction, markSetupAction } from "./setup-actions";
 
 const T = "11111111-1111-4111-8111-111111111111";
 beforeEach(() => {
@@ -36,5 +38,25 @@ describe("askSetupAction (guided setup v1, 'try it')", () => {
     expect(await askSetupAction(T, "x")).toEqual({ ok: false, error: "slow" });
     h.test.mockResolvedValue({ ok: false, error: "schools_fees" });
     expect(await askSetupAction(T, "x")).toEqual({ ok: false, error: "failed" });
+  });
+});
+
+describe("markSetupAction (Today's button learns how far the Owner got)", () => {
+  beforeEach(() => {
+    jar.value = {};
+  });
+  it("keeps started, then done; 'started' never replaces done or skipped (opening the setup again is not starting over)", async () => {
+    expect(await markSetupAction(T, "started")).toEqual({ ok: true, progress: "started" });
+    expect(jar.value).toEqual({ [T]: "started" });
+    expect(await markSetupAction(T, "done")).toEqual({ ok: true, progress: "done" });
+    expect(await markSetupAction(T, "started")).toEqual({ ok: true, progress: "done" });
+    expect(jar.value).toEqual({ [T]: "done" });
+  });
+  it("Owner and Admin only; an unknown state is refused", async () => {
+    h.role = "sales";
+    expect(await markSetupAction(T, "done")).toEqual({ ok: false });
+    h.role = "owner";
+    expect(await markSetupAction(T, "new")).toEqual({ ok: false });
+    expect(jar.value).toEqual({});
   });
 });

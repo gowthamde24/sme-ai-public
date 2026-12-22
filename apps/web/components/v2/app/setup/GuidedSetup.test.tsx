@@ -6,13 +6,13 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push }
 
 import { GuidedSetup } from "./GuidedSetup";
 import { SetupGate, preloadSetupWizard } from "./SetupGate";
-import { PROMISE_LINE, stepsOf } from "./setup-logic";
+import { stepsOf } from "./setup-logic";
 import { readLocal, resetSetupStore, writeLocal } from "./setup-store";
-import { BASE, T, guided, guidedActions, words } from "./setup-test-kit";
+import { BASE, T, TALK, guided, guidedActions, words } from "./setup-test-kit";
 import type { SetupActions, SetupFacts } from "./types";
 
-function page(facts: SetupFacts = guided(), act: SetupActions = guidedActions(), missing: React.ReactNode = null) {
-  return render(<GuidedSetup tenantId={T} base={BASE} lang="en" facts={facts} words={words} actions={act} missing={missing} />);
+function page(facts: SetupFacts = guided(), act: SetupActions = guidedActions(), missing: React.ReactNode = null, more: Partial<React.ComponentProps<typeof GuidedSetup>> = {}) {
+  return render(<GuidedSetup tenantId={T} base={BASE} lang="en" facts={facts} words={words} actions={act} missing={missing} {...more} />);
 }
 const title = () => screen.getByRole("heading", { level: 1 }).textContent;
 const click = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
@@ -37,15 +37,15 @@ describe("guided setup v1: one plain question at a time", () => {
   it("asks the questions in order with a step count, and every question has Skip", () => {
     page();
     expect(title()).toBe("Welcome to Asha Silks");
-    expect(screen.getAllByText("Step 1 of 9").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Step 1 of 10").length).toBeGreaterThan(0);
     click("Next");
     expect(title()).toBe("What is your shop called?");
     const seen: string[] = [];
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 7; i++) {
       seen.push(title() ?? "");
       click("Skip for now");
     }
-    expect(seen).toEqual(["What is your shop called?", "Where is your shop?", "When are you open?", "What do you sell?", "What do they cost?", "What must your assistant never promise?"]);
+    expect(seen).toEqual(["What is your shop called?", "Where is your shop?", "When are you open?", "What do you sell?", "What do they cost?", "What must your assistant never say?", "Who should the assistant say it will check with?"]);
     expect(title()).toBe("Try it: ask your assistant something");
     click("Next");
     expect(title()).toBe("Meet your assistant");
@@ -125,7 +125,7 @@ describe("guided setup v1: one plain question at a time", () => {
       ["entry", "services", null, { name: "Haircut", minutes: "", price: "150", priceFrom: false, booking: "any_day", place: "" }, { freshId: names[0].id }],
       ["entry", "services", null, { name: "Facial", minutes: "", price: "800", priceFrom: true, booking: "any_day", place: "" }, { freshId: names[1].id }],
     ]);
-    expect(title()).toBe("What must your assistant never promise?");
+    expect(title()).toBe("What must your assistant never say?");
     expect(readLocal(T).names.every((n) => n.saved)).toBe(true);
   });
 
@@ -159,7 +159,7 @@ describe("guided setup v1: one plain question at a time", () => {
       ["Facial", names[1].id],
       ["Facial", names[1].id],
     ]);
-    expect(title()).toBe("What must your assistant never promise?");
+    expect(title()).toBe("What must your assistant never say?");
   });
 
   it("5. a highest price below the lowest is caught before anything is sent; with no names the step says so", async () => {
@@ -184,24 +184,70 @@ describe("guided setup v1: one plain question at a time", () => {
     expect(screen.queryByText(/starting price/)).toBeNull();
   });
 
-  it("6. the promises: every tick on to start, saved as lines of the assistant's never-say list, its own lines kept", async () => {
+  it("6. never say: the phrases already there are kept and shown; new ones, one per line, go into Voice & tone's WHOLE document", async () => {
     const act = guidedActions();
     at("promises", guided(), act);
-    const boxes = screen.getAllByRole("checkbox");
-    expect(boxes).toHaveLength(4);
-    for (const b of boxes) expect(b).toBeChecked();
-    expect(screen.getByLabelText("Anything else it must never say? One per line")).toHaveValue("Talk about politics");
-    fireEvent.click(screen.getByRole("checkbox", { name: "Free delivery or a free gift" }));
+    expect(screen.getByText("guaranteed delivery")).toBeInTheDocument();
+    expect(screen.queryAllByRole("checkbox")).toHaveLength(0); // phrases, not sentence ticks
+    expect(screen.getByLabelText("New phrases, one phrase per line")).toHaveAttribute("placeholder", "free delivery\nextra discount");
+    fireEvent.change(screen.getByLabelText("New phrases, one phrase per line"), { target: { value: "free delivery\n\n extra discount " } });
     await saveAndGo();
-    expect(act.calls).toEqual([["neverSay", "22222222-2222-4222-8222-222222222222", { neverSay: [PROMISE_LINE.discount, PROMISE_LINE.date, PROMISE_LINE.refund, "Talk about politics"] }]]);
+    expect(act.calls).toEqual([["talk", { ...TALK, neverSay: ["guaranteed delivery", "free delivery", "extra discount"] }]]);
+    expect(title()).toBe("Who should the assistant say it will check with?");
+  });
+
+  it("6. a repeated or too short phrase is refused in words before anything is sent; the API's refusals are said in words", async () => {
+    const act = guidedActions({ saveTalk: async () => ({ ok: false, error: "price_or_promise" }) });
+    at("promises", guided(), act);
+    fireEvent.change(screen.getByLabelText("New phrases, one phrase per line"), { target: { value: "Guaranteed  delivery!" } });
+    await saveAndGo();
+    expect(screen.getByRole("alert")).toHaveTextContent("This phrase is already on the list.");
+    fireEvent.change(screen.getByLabelText("New phrases, one phrase per line"), { target: { value: "x" } });
+    await saveAndGo();
+    expect(screen.getByRole("alert")).toHaveTextContent("Something here was not accepted.");
+    fireEvent.change(screen.getByLabelText("New phrases, one phrase per line"), { target: { value: "50 off" } });
+    await saveAndGo();
+    expect(screen.getByRole("alert")).toHaveTextContent("Leave out amounts, percentages and promises");
+    expect(title()).toBe("What must your assistant never say?");
+  });
+
+  it("6. more than 20 phrases with the kept ones is refused; the second factor is asked for in words", async () => {
+    const full = { ...TALK, neverSay: Array.from({ length: 20 }, (_, i) => `phrase ${i}`) };
+    at("promises", guided({ talk: { training: full } }), guidedActions({ saveTalk: async () => ({ ok: false, error: "mfa" }) }));
+    fireEvent.change(screen.getByLabelText("New phrases, one phrase per line"), { target: { value: "one more" } });
+    await saveAndGo();
+    expect(screen.getByRole("alert")).toHaveTextContent("The list can have at most 20 phrases.");
+    cleanup();
+    at("promises", guided(), guidedActions({ saveTalk: async () => ({ ok: false, error: "mfa" }) }));
+    await saveAndGo();
+    expect(screen.getByRole("alert")).toHaveTextContent("second check");
+  });
+
+  it("7. who gets back to customers: Voice & tone's 'check with' (owner, team, or a name), saved with its own save", async () => {
+    const act = guidedActions();
+    at("callback", guided(), act);
+    expect(screen.getByRole("radio", { name: "The owner" })).toBeChecked();
+    fireEvent.click(screen.getByRole("radio", { name: "A name" }));
+    fireEvent.change(screen.getByLabelText("Name to say (up to 40 characters)"), { target: { value: "Ravi 2" } });
+    await saveAndGo();
+    expect(screen.getByRole("alert")).toHaveTextContent("Numbers are not accepted.");
+    expect(act.calls).toEqual([]);
+    fireEvent.change(screen.getByLabelText("Name to say (up to 40 characters)"), { target: { value: " Ravi " } });
+    await saveAndGo();
+    expect(act.calls).toEqual([["followUp", { followUp: { value: "name", name: "Ravi" } }]]);
     expect(title()).toBe("Try it: ask your assistant something");
   });
 
-  it("6. a refusal (a closed word) is said in words and the step stays", async () => {
-    at("promises", guided(), guidedActions({ saveNeverSay: async () => ({ ok: false, error: "forbidden" }) }));
+  it("7. the team is saved without a name; a refusal is said in words", async () => {
+    const act = guidedActions();
+    at("callback", guided(), act);
+    fireEvent.click(screen.getByRole("radio", { name: "The team" }));
     await saveAndGo();
-    expect(screen.getByRole("alert")).toHaveTextContent("You can't change this. Ask the owner.");
-    expect(title()).toBe("What must your assistant never promise?");
+    expect(act.calls).toEqual([["followUp", { followUp: { value: "team" } }]]);
+    cleanup();
+    at("callback", guided(), guidedActions({ saveFollowUp: async () => ({ ok: false, error: "forbidden" }) }));
+    await saveAndGo();
+    expect(screen.getByRole("alert")).toHaveTextContent("You can't change this.");
   });
 
   it("8. try it: ONE question to the notes test, its answer shown; nothing is saved", async () => {
@@ -251,6 +297,49 @@ describe("guided setup v1: skip, resume and the last screen", () => {
     cleanup();
     page(guided(), guidedActions(), <p>still missing: prices</p>);
     expect(within(document.querySelector('[data-slot="gs-missing"]') as HTMLElement).getByText("still missing: prices")).toBeInTheDocument();
+  });
+  it("?q= opens that question (Today's checklist), whatever this device remembers", () => {
+    writeLocal(T, { at: "hours", step: 3 });
+    page(guided(), guidedActions(), null, { q: "promises" });
+    expect(title()).toBe("What must your assistant never say?");
+  });
+  it("opening it again after finishing keeps 'done' (it is not new again) and moving tells Today only once", async () => {
+    const mark = vi.fn(async () => ({ ok: true }));
+    writeLocal(T, { state: "done", step: 0, at: null });
+    page(guided(), guidedActions(), null, { progress: "done", mark });
+    expect(title()).toBe("Welcome to Asha Silks");
+    click("Next");
+    click("Skip for now");
+    expect(title()).toBe("Where is your shop?");
+    expect(readLocal(T).state).toBe("done");
+    expect(mark).not.toHaveBeenCalled(); // already done: never "started" again
+  });
+  it("a new Owner: the first move tells Today 'started' once; the last screen tells 'done'; 'Set up later' tells 'skipped'", () => {
+    const mark = vi.fn(async () => ({ ok: true }));
+    page(guided(), guidedActions(), null, { mark });
+    click("Next");
+    click("Skip for now");
+    expect(mark.mock.calls).toEqual([["started"]]);
+    expect(readLocal(T).state).toBe("new");
+    click("Set up later");
+    expect(mark.mock.calls).toEqual([["started"], ["skipped"]]);
+    cleanup();
+    resetSetupStore();
+    window.localStorage.clear();
+    const mark2 = vi.fn(async () => ({ ok: true }));
+    at("ready", guided(), guidedActions());
+    cleanup();
+    page(guided(), guidedActions(), null, { mark: mark2, q: "ready" });
+    fireEvent.click(screen.getByRole("link", { name: "Go to Today" }));
+    expect(mark2).toHaveBeenCalledWith("done");
+    expect(readLocal(T).state).toBe("done");
+  });
+  it("the first screen has ONE place for the 'one go' start (OneGoStart), drawn only when given", () => {
+    page();
+    expect(document.querySelector('[data-slot="onego-start"]')).toBeNull();
+    cleanup();
+    page(guided(), guidedActions(), null, { start: <p>one go</p> });
+    expect(within(document.querySelector('[data-slot="onego-start"]') as HTMLElement).getByText("one go")).toBeInTheDocument();
   });
   it("controls of the guided questions are 44 px or more, and the progress fits at 390 px (the dots share the row)", () => {
     at("prices", guided(), guidedActions(), { names: [{ name: "Facial", id: "33333333-3333-4333-8333-333333333332", saved: false }] });

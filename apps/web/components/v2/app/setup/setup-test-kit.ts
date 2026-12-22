@@ -1,5 +1,6 @@
 import { setupWords } from "@/app/app/tenants/[tenantId]/setup-words";
 import type { StoreSettings } from "@/lib/api/visits";
+import type { TalkTraining } from "@/lib/talk-training/types";
 
 import type { SetupActions, SetupFacts } from "./types";
 
@@ -36,13 +37,17 @@ export function actions(over: Partial<SetupActions> = {}): SetupActions & { save
   };
 }
 
-/** A workspace with every guided question (guided setup v1): the Owner of a salon (services), its profile, its assistant, the notes test on. */
+/** A talk-training document as Voice & tone reads it (the never-say question sends it back whole). */
+export const TALK: TalkTraining = { greeting: { te: "నమస్కారం" }, address: "garu", questions: ["Which colour?"], neverSay: ["guaranteed delivery"], objections: [], examples: [], sayLike: null, introduceAs: null };
+
+/** A workspace with every guided question (guided setup v1): the Owner of a salon (services), its profile, Voice & tone's document and "check with", the notes test on. */
 export const guided = (over: Partial<SetupFacts> = {}): SetupFacts =>
   fresh({
     role: "owner",
     profile: { name: "Asha Salon", town: "Vijayawada", languages: ["te", "en"], address: { line: "", area: "", pincode: "" } },
     sell: { style: "services", catalogue: false },
-    assistant: { id: "22222222-2222-4222-8222-222222222222", neverSay: ["Talk about politics"] },
+    talk: { training: TALK },
+    callback: { value: "owner", name: null },
     canAsk: true,
     ...over,
   });
@@ -62,8 +67,12 @@ export function guidedActions(over: Partial<SetupActions> = {}): SetupActions & 
       calls.push(["entry", style, id, form, extra]);
       return { ok: true, data: {} };
     },
-    saveNeverSay: async (id, patch) => {
-      calls.push(["neverSay", id, patch]);
+    saveTalk: async (doc) => {
+      calls.push(["talk", doc]);
+      return { ok: true, data: {} };
+    },
+    saveFollowUp: async (change) => {
+      calls.push(["followUp", change]);
       return { ok: true, data: {} };
     },
     ask: async (q) => {

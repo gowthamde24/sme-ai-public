@@ -8,7 +8,7 @@ import type { Lang } from "@/i18n/lang";
 export function setupWords(lang: Lang): Record<string, string> {
   const dict = appDict(lang) as Record<string, string>;
   const keep = (k: string) =>
-    k.startsWith("setup.") || k.startsWith("gs.") || k.startsWith("catalogue.field.") || k.startsWith("catalogue.fabric.") || k.startsWith("catalogue.colour.") || k.startsWith("catalogue.zari.") || k.startsWith("catalogue.photo.") ||
-    k.startsWith("catalogue.err.") || k.startsWith("today.err.") || ["catalogue.form.band.help", "visits.hours.order", "visits.hours.save", "agentset.sending.on"].includes(k);
+    k.startsWith("setup.") || k.startsWith("gs.") || k.startsWith("vc.follow.") || k.startsWith("catalogue.field.") || k.startsWith("catalogue.fabric.") || k.startsWith("catalogue.colour.") || k.startsWith("catalogue.zari.") || k.startsWith("catalogue.photo.") ||
+    k.startsWith("catalogue.err.") || k.startsWith("today.err.") || ["catalogue.form.band.help", "visits.hours.order", "visits.hours.save", "agentset.sending.on", "sp.err.follow_up"].includes(k);
   return Object.fromEntries(Object.entries(dict).filter(([k]) => keep(k)));
 }

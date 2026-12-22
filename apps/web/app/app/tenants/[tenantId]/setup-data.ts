@@ -4,12 +4,13 @@ import { listCatalogueItems } from "@/lib/api/catalogue";
 import { fetchMembers } from "@/lib/api/orders";
 import { getOutboxSettings } from "@/lib/api/outbox";
 import { getVisitSettings } from "@/lib/api/visits";
-import { getEmployees } from "@/lib/api/employees";
+import { getHowSpeaks } from "@/lib/api/how-speaks";
+import { getTalkTraining } from "@/lib/api/talk-training";
 import { BUSINESS_LANGUAGES } from "@/lib/api/profile";
 import { getWorkspaceProfile } from "@/lib/api/workspace";
 import { contextMode } from "@/lib/context/server";
 import { readPackCached } from "@/lib/packs/read";
-import { employeeScreens, jobsScreens } from "@/lib/screens/flag";
+import { jobsScreens, speaksPanelScreens, talkTrainingScreens } from "@/lib/screens/flag";
 import { liveSource, styleOfPack } from "@/lib/sell/style";
 
 /** One read that may fail: null, except a rejected session, which the caller sends to sign-in. */
@@ -51,25 +52,27 @@ export type Guided = { role: "owner" | "admin"; lang: string };
  * The facts of the guided questions (guided setup v1, owner 22 Dec 2026), each read on its own like the others (one that fails leaves its question out, never a guess):
  *  - the business profile (`GET /workspace/profile`): the name, the town, the languages and the street address;
  *  - how the business lists what it sells (its pack's style; for products, whether the list is the catalogue). A pack that cannot be read leaves the saree step of job BJ (undefined); with JOBS off the other styles cannot be saved, so their questions are left out;
- *  - the assistant (the default AI employee, with EMPLOYEES on): its id and never-say list;
+ *  - for the Owner only (only the Owner may save them): Voice & tone's talk-training document (its never-say phrases; TALK_TRAINING_SCREENS) and its "who should the assistant say it will check with" (SPEAKS_PANEL_SCREENS=1);
  *  - whether the assistant's notes test is on (ABOUT_BUSINESS_SCREENS).
  */
-export async function readGuidedFacts(accessToken: string, tenantId: string, guided: Guided): Promise<Pick<SetupFacts, "role" | "profile" | "sell" | "assistant" | "canAsk">> {
-  const [profile, pack, employees] = await Promise.all([
+export async function readGuidedFacts(accessToken: string, tenantId: string, guided: Guided): Promise<Pick<SetupFacts, "role" | "profile" | "sell" | "talk" | "callback" | "canAsk">> {
+  const owner = guided.role === "owner";
+  const [profile, pack, talk, speaks] = await Promise.all([
     maybe(() => getWorkspaceProfile(accessToken, tenantId)),
     readPackCached(accessToken, tenantId),
-    employeeScreens() === "off" ? Promise.resolve(null) : maybe(() => getEmployees(accessToken, tenantId)),
+    owner && talkTrainingScreens() ? maybe(() => getTalkTraining(accessToken, tenantId)) : Promise.resolve(null),
+    owner && talkTrainingScreens() && speaksPanelScreens() === "on" ? maybe(() => getHowSpeaks(accessToken, tenantId)) : Promise.resolve(null),
   ]);
   const own = profile ? profile.languages.filter((l) => (BUSINESS_LANGUAGES as readonly string[]).includes(l)) : [];
   const languages = own.length > 0 ? own : (BUSINESS_LANGUAGES as readonly string[]).includes(guided.lang) ? [guided.lang] : ["en"];
   const style = pack ? styleOfPack(pack.packId, pack.sellStyle) : null;
   const sell: SetupFacts["sell"] = pack === null || style === null ? undefined : style === "products" ? { style, catalogue: liveSource("products", pack.modules) === "catalogue" } : jobsScreens() === "off" ? null : { style, catalogue: false };
-  const helper = employees?.employees.find((e) => e.isDefault && e.status !== "archived") ?? null;
   return {
     role: guided.role,
     profile: profile ? { name: profile.name, town: profile.city ?? "", languages, address: { line: profile.addressLine ?? "", area: profile.area ?? "", pincode: profile.pincode ?? "" } } : null,
     ...(sell === undefined ? {} : { sell }),
-    assistant: helper ? { id: helper.id, neverSay: [...helper.neverSay] } : null,
+    talk: talk ? { training: talk.training } : null,
+    callback: speaks?.followUp ? { value: speaks.followUp.value, name: speaks.followUp.name } : null,
     canAsk: contextMode() !== "off",
   };
 }

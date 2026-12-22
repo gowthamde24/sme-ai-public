@@ -36,6 +36,8 @@ export type V6In = {
   /** "Start demo call" / "End demo call" (a DEMO workspace, Owner and Admin, DEMO_CALL on): the two actions bound to the workspace by the page; null = not offered. */
   demoCall: { start: () => Promise<{ ok: boolean }>; end: () => Promise<{ ok: boolean }> } | null;
   dayOne: DayOneIn | null;
+  /** Guided setup v1: the big "Set up your assistant" link, the first thing on Today for a new shop's Owner (null or absent: none). A server-drawn link. */
+  setupCta?: ReactNode;
   chip: ReactNode;
   /** the "Get started" card under the band (steps left, not hidden), or null */
   started?: ReactNode;

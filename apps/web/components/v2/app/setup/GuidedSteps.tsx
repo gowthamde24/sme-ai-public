@@ -7,10 +7,11 @@ import type { SellStyle } from "@/lib/sell/types";
 import { say, type TodayWords } from "../today/today-words";
 import { DictInput, DictTextarea } from "../voice-input/Dictatable";
 import { errorLine, field, help, label, okLine, primary, secondary } from "../visits/styles";
-import {
-  NEVER_SAY_LEN, PRICE_FIELDS, PROMISES, namesOf, neverSayAfter, ownLinesOf, rangeBackwards, rowFilled, sellFormOf, ticksOf, withIds,
-  type PriceField, type PriceRow, type PromiseId, type SoldName,
-} from "./setup-logic";
+import { FOLLOW_UP_NAME_MAX, followUpName } from "@/lib/talk-training/speaks";
+import { LIMITS } from "@/lib/talk-training/types";
+
+import { PRICE_FIELDS, namesOf, neverSayProblem, phrasesOf, rangeBackwards, rowFilled, sellFormOf, withIds, type PriceField, type PriceRow } from "./guided-logic";
+import type { SoldName } from "./setup-logic";
 import type { SetupActions, SetupFacts } from "./types";
 
 /**
@@ -260,45 +261,95 @@ export function PricesStep({ words, style, names: given, save, onSaved, onProgre
 }
 
 /**
- * Question 6: what the assistant must never promise. Each tick is a line of its never-say list (the one list of its rules the API lets this screen change); every tick starts on. Its own other lines can be
- * read and changed in the box under the ticks, one per line.
+ * Question 6: what the assistant must never say, as PHRASES ("free delivery", "extra discount"): Voice & tone's never-say list (talk training), which the assistant matches word for word. The phrases already there are
+ * shown and kept; new ones are typed one per line. Its save sends the WHOLE document back (the rest as it was read), so nothing else of Voice & tone changes. The Owner's (the API may also ask for the second factor).
  */
-export function PromisesStep({ words, assistant, save, onSaved }: { words: TodayWords; assistant: NonNullable<SetupFacts["assistant"]>; save: NonNullable<SetupActions["saveNeverSay"]>; onSaved: (neverSay: string[]) => void }) {
-  const [ticks, setTicks] = React.useState<Record<PromiseId, boolean>>(() => ticksOf(assistant.neverSay));
-  const [own, setOwn] = React.useState(() => ownLinesOf(assistant.neverSay).join("\n"));
+export function PromisesStep({ words, talk, save, onSaved }: { words: TodayWords; talk: NonNullable<SetupFacts["talk"]>; save: NonNullable<SetupActions["saveTalk"]>; onSaved: (talk: NonNullable<SetupFacts["talk"]>) => void }) {
+  const current = talk.training.neverSay;
+  const [text, setText] = React.useState("");
   const [busy, setBusy] = React.useState(false);
   const [problem, setProblem] = React.useState<string | null>(null);
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (busy) return;
-    const list = neverSayAfter([], ticks, own);
+    const added = phrasesOf(text);
+    const wrong = neverSayProblem(current, added);
+    if (wrong) return setProblem(errorText(words, wrong));
     setProblem(null);
+    const next = { ...talk.training, neverSay: [...current, ...added] };
     setBusy(true);
-    const out = await save(assistant.id, { neverSay: list });
+    const out = await save(next);
     setBusy(false);
     if (!out.ok) return setProblem(errorText(words, out.error));
-    onSaved(list);
+    setText("");
+    onSaved({ training: next });
   }
   return (
     <form onSubmit={submit} className="flex flex-col gap-4" data-step="promises">
-      <fieldset>
-        <legend className={label}>{say(words, "gs.promises.legend")}</legend>
-        <div className="flex flex-col gap-2">
-          {PROMISES.map((p) => (
-            <label key={p} className="flex min-h-11 items-center gap-3 rounded-lg border border-line px-3 text-base">
-              <input type="checkbox" className="size-5 shrink-0" checked={ticks[p]} onChange={(e) => setTicks((cur) => ({ ...cur, [p]: e.target.checked }))} disabled={busy} />
-              {say(words, `gs.promises.${p}`)}
-            </label>
-          ))}
+      {current.length > 0 ? (
+        <div>
+          <p className={label}>{say(words, "gs.promises.kept")}</p>
+          <ul className="flex flex-wrap gap-2" data-part="kept">
+            {current.map((p) => (
+              <li key={p} className="rounded-full border border-line bg-surface-2 px-3 py-1 text-sm [overflow-wrap:anywhere]">
+                {p}
+              </li>
+            ))}
+          </ul>
         </div>
-      </fieldset>
+      ) : null}
       <div>
         <label htmlFor="gs-never" className={label}>
           {say(words, "gs.promises.own")}
         </label>
-        <DictTextarea id="gs-never" value={own} onChange={(e) => setOwn(e.target.value)} rows={3} maxLength={NEVER_SAY_LEN * 30} disabled={busy} className={`${field} py-2`} />
-        <p className={help}>{say(words, "gs.promises.help")}</p>
+        <DictTextarea id="gs-never" value={text} onChange={(e) => setText(e.target.value)} rows={3} maxLength={(LIMITS.neverSay.max + 1) * LIMITS.neverSay.count} placeholder={say(words, "gs.promises.ph")} disabled={busy} className={`${field} py-2`} />
+        <p className={help}>{say(words, "gs.promises.help", { n: Math.max(0, LIMITS.neverSay.count - current.length) })}</p>
       </div>
+      <Problem text={problem} />
+      <SaveButton words={words} busy={busy} />
+    </form>
+  );
+}
+
+/**
+ * Question 7: who the assistant says will get back to the customer (Voice & tone's "who should the assistant say it will check with", `follow_up_with`): the owner, the team, or a name it says as typed. Saved with
+ * Voice & tone's own save, this one setting only. The Owner's.
+ */
+export function CallbackStep({ words, callback, save, onSaved }: { words: TodayWords; callback: NonNullable<SetupFacts["callback"]>; save: NonNullable<SetupActions["saveFollowUp"]>; onSaved: (c: NonNullable<SetupFacts["callback"]>) => void }) {
+  const [choice, setChoice] = React.useState(callback.value);
+  const [name, setName] = React.useState(callback.name ?? "");
+  const [busy, setBusy] = React.useState(false);
+  const [problem, setProblem] = React.useState<string | null>(null);
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (busy) return;
+    const clean = choice === "name" ? followUpName(name) : null;
+    if (choice === "name" && clean === null) return setProblem(say(words, "sp.err.follow_up"));
+    setProblem(null);
+    setBusy(true);
+    const out = await save({ followUp: choice === "name" ? { value: "name", name: clean ?? "" } : { value: choice } });
+    setBusy(false);
+    if (!out.ok) return setProblem(out.error === "follow_up" ? say(words, "sp.err.follow_up") : errorText(words, out.error));
+    onSaved({ value: choice, name: clean });
+  }
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-4" data-step="callback">
+      <fieldset>
+        <legend className="sr-only">{say(words, "vc.follow.t")}</legend>
+        <div className="flex flex-col gap-2">
+          {(["owner", "team", "name"] as const).map((v) => (
+            <label key={v} className="flex min-h-11 items-center gap-3 rounded-lg border border-line px-3 text-base">
+              <input type="radio" name="gs-callback" className="size-5 shrink-0" checked={choice === v} onChange={() => setChoice(v)} disabled={busy} />
+              {say(words, `vc.follow.${v}`)}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      {choice === "name" ? (
+        <Field id="gs-callback-name" text={say(words, "vc.follow.name.l")}>
+          <DictInput id="gs-callback-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={FOLLOW_UP_NAME_MAX} disabled={busy} className={field} />
+        </Field>
+      ) : null}
       <Problem text={problem} />
       <SaveButton words={words} busy={busy} />
     </form>

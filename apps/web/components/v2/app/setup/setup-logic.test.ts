@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { firstOpenStep, isFresh, itemsOf, namesOf, neverSayAfter, NEW_LOCAL, PROMISE_LINE, rangeBackwards, rowFilled, sellFormOf, stepIndex, stepsOf, STEPS, ticksOf, viewOf, withIds, type Local } from "./setup-logic";
+import { namesOf, neverSayProblem, phrasesOf, rangeBackwards, rowFilled, sellFormOf, setupMinutes, typicalMinutes, withIds } from "./guided-logic";
+import { firstOpenStep, isFresh, itemsOf, NEW_LOCAL, stepIndex, stepsOf, STEPS, viewOf, type Local } from "./setup-logic";
 import { defaultHours, fresh, guided } from "./setup-test-kit";
 
 const L = (o: Partial<Local> = {}): Local => ({ ...NEW_LOCAL, ...o });
@@ -55,8 +56,8 @@ describe("guided setup v1: which questions a workspace gets", () => {
   it("without the guided facts it is exactly the four-step wizard of job BJ", () => {
     expect(stepsOf(fresh())).toEqual([...STEPS]);
   });
-  it("the Owner of a services business: name, address, hours, what you sell, prices, promises, try it, assistant, ready", () => {
-    expect(stepsOf(guided())).toEqual(["shop", "name", "address", "hours", "sell", "prices", "promises", "ask", "agent", "ready"]);
+  it("the Owner of a services business: name, address, hours, what you sell, prices, never say, who gets back, try it, assistant, ready", () => {
+    expect(stepsOf(guided())).toEqual(["shop", "name", "address", "hours", "sell", "prices", "promises", "callback", "ask", "agent", "ready"]);
   });
   it("an Admin gets no address question (the API takes it from the Owner only)", () => {
     expect(stepsOf(guided({ role: "admin" }))).not.toContain("address");
@@ -74,7 +75,8 @@ describe("guided setup v1: which questions a workspace gets", () => {
     expect(stepsOf(guided({ sell: null }))).not.toContain("sell");
     expect(stepsOf(guided({ profile: null }))).not.toContain("name");
     expect(stepsOf(guided({ profile: null }))).not.toContain("address");
-    expect(stepsOf(guided({ assistant: null }))).not.toContain("promises");
+    expect(stepsOf(guided({ talk: null }))).not.toContain("promises");
+    expect(stepsOf(guided({ callback: null }))).not.toContain("callback");
     expect(stepsOf(guided({ canAsk: false }))).not.toContain("ask");
   });
   it("RESUME: the step is found by its id; an older memory with only a number is kept inside the list", () => {
@@ -117,11 +119,18 @@ describe("guided setup v1: the pure parts of the questions", () => {
     expect(rangeBackwards({ low: "900", high: "500" })).toBe(true);
     expect(rangeBackwards({ low: "500", high: "900" })).toBe(false);
   });
-  it("promises: every tick starts on for a list never touched here; ticks add and remove only our lines; the rest is kept", () => {
-    expect(Object.values(ticksOf(["Talk about politics"])).every(Boolean)).toBe(true);
-    expect(ticksOf([PROMISE_LINE.date])).toEqual({ discount: false, date: true, free: false, refund: false });
-    const list = neverSayAfter(["Talk about politics", PROMISE_LINE.refund], { discount: true, date: false, free: false, refund: false }, "No cash on delivery\ntalk about politics");
-    expect(list).toEqual(["Talk about politics", PROMISE_LINE.discount, "No cash on delivery"]);
-    expect(neverSayAfter([], { discount: false, date: false, free: false, refund: false }, "x".repeat(80))[0]).toHaveLength(60);
+  it("never say: phrases one per line; 2 to 80 letters, at most 20 with the kept ones, no phrase twice (case, spaces and punctuation do not count)", () => {
+    expect(phrasesOf(" free delivery \n\n extra   discount")).toEqual(["free delivery", "extra discount"]);
+    expect(neverSayProblem(["guaranteed delivery"], ["free delivery"])).toBeNull();
+    expect(neverSayProblem([], ["x"])).toBe("invalid");
+    expect(neverSayProblem([], ["x".repeat(81)])).toBe("invalid");
+    expect(neverSayProblem(Array.from({ length: 19 }, (_, i) => `phrase ${i}`), ["one", "two"])).toBe("too_many_never_say");
+    expect(neverSayProblem(["Free delivery"], ["free  delivery!"])).toBe("duplicate");
+  });
+  it("about N minutes: 45 s a question, 2 min for the saree photo, 15 s a screen that only tells; a typical shop is about 7, a textile shop about 8", () => {
+    expect(setupMinutes(["shop", "agent", "ready"])).toBe(1);
+    expect(typicalMinutes(false)).toBe(7);
+    expect(typicalMinutes(true)).toBe(8);
+    expect(setupMinutes(stepsOf(guided()))).toBe(7);
   });
 });
