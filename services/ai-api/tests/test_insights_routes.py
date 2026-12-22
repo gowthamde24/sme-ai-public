@@ -112,7 +112,7 @@ def test_the_rent_gets_its_own_row_and_is_not_daily_spending() -> None:
     from app.insights.routes import pace, rent_row
 
     d = {"days": 30, "total_spent_paise": 51150, "employees": [{"spent_paise": 1250}], "searches": {"spent_paise": 0}, "balance_paise": 8850}
-    assert rent_row(d) == {"label": "Phone number rent", "spent_paise": 49900, "spent_text": "₹499", "share": 0.9756}
+    assert rent_row(d) == {"label": "Phone number and other charges", "spent_paise": 49900, "spent_text": "₹499", "share": 0.9756}
     assert pace({**d, "days": 7, "total_spent_paise": 50250, "employees": [{"spent_paise": 350}]}, 8850) == (50, 177), "₹3.50 of calls in 7 days: 50 paise a day, 177 days; the ₹499 rent is not in the pace"
     assert pace({"employees": [], "searches": {"spent_paise": 0}}, 8850) == (None, None)
     assert rent_row({"total_spent_paise": 600, "employees": [{"spent_paise": 550}], "searches": {"spent_paise": 50}}) is None

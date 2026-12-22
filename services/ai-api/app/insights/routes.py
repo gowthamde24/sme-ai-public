@@ -123,7 +123,7 @@ class SearchUsageOut(_Out):
 class RentUsageOut(_Out):
     """Audit 22 Dec (item 10): the money in the period that is neither a call nor a search (the phone number's rent and first month, an extra line's month, a rare adjustment), so the rows add up to the total."""
 
-    label: str   # "Phone number rent"
+    label: str   # "Phone number and other charges"
     spent_paise: int
     spent_text: str
     share: float | None
@@ -151,7 +151,7 @@ class UsageByEmployeeOut(_Out):
     spent_24h_text: str
     calls_30d: int
     last_top_up: TopUpOut | None
-    rent: RentUsageOut | None = None   # audit 22 Dec (item 10): the "Phone number rent" row; null when the period has none
+    rent: RentUsageOut | None = None   # audit 22 Dec (item 10): the "Phone number and other charges" row (everything that is neither a call nor a search: the usage answer has no finer kind); null when the period has none
 
 
 def _repo(runtime: Runtime) -> Any:
@@ -188,7 +188,7 @@ def usage_by_employee(ctx: OwnerAdmin, runtime: RuntimeDep, days: Annotated[int,
 
 
 PACE_DAYS = 7
-RENT_LABEL = "Phone number rent"
+RENT_LABEL = "Phone number and other charges"   # honest: the row is the total minus calls and searches (rent, first month, extra lines, adjustments), the answer has no kind to keep rent alone
 
 
 def _calls_and_searches(d: dict[str, Any]) -> int:
