@@ -185,6 +185,20 @@ describe("the live strip", () => {
     act(() => void vi.advanceTimersByTime(3000));
     expect(first).toHaveTextContent("0:45");
   });
+  it("a fresh reading of the page starts the strip's own count again: the seconds on screen are never counted twice (strip 1:06 beside list 0:40, 22 Dec)", () => {
+    vi.useFakeTimers();
+    const call = (elapsedS: number) => [{ id: id(1), who: "Ravi", direction: "outbound" as const, elapsedS, answered: true, href: "/x" }];
+    const { rerender } = render(<LiveStrip words={W} calls={call(10)} />);
+    const row = document.querySelector(`[data-live-call="${id(1)}"]`) as HTMLElement;
+    act(() => void vi.advanceTimersByTime(5000));
+    expect(row).toHaveTextContent("0:15");
+    rerender(<LiveStrip words={W} calls={call(15)} />); // the page read itself again: the API's seconds already hold those 5
+    expect(row).toHaveTextContent("0:15");
+    act(() => void vi.advanceTimersByTime(2000));
+    expect(row).toHaveTextContent("0:17");
+    rerender(<LiveStrip words={W} calls={call(17)} />);
+    expect(row).toHaveTextContent("0:17");
+  });
   it("there is no Listen control and no \"sample\" note: nothing in the strip pretends to play a call", () => {
     render(<LiveStrip words={W} calls={[{ id: id(1), who: "Ravi", direction: "inbound", elapsedS: 1, answered: true, href: "/x" }]} />);
     expect(screen.queryByRole("button", { name: /Listen/ })).toBeNull();
