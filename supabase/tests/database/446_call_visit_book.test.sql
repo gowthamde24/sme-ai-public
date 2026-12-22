@@ -83,7 +83,10 @@ update public.call_back_numbers set on_do_not_call = true where call_id = tests.
 update public.call_back_numbers set created_at = now() - interval '15 days' where call_id = tests.rid('k17');
 -- a contact who asked us to stop (k15's number); an erased and an archived contact with k16's number
 insert into public.contacts (id, tenant_id, company_id, full_name, phone, suppressed_at, suppression_reason) values (tests.rid('stopped_c'), tests.tid('a'), tests.rid('a_company'), 'Stopped Person', '+00 98765 0015', now(), 'opted_out');
-insert into public.contacts (id, tenant_id, company_id, full_name, phone, erased_at) values (tests.rid('erased_c'), tests.tid('a'), tests.rid('a_company'), 'erased', '+00 98765 0016', now());
+insert into public.contacts (id, tenant_id, company_id, full_name, phone) values (tests.rid('erased_c'), tests.tid('a'), tests.rid('a_company'), 'erased', '+00 98765 0016');
+alter table public.contacts disable trigger contacts_guard_erased;   -- as in 114_dm_outcomes: an erased contact can only be made this way (the guard refuses erased_at on insert)
+update public.contacts set erased_at = now() where id = tests.rid('erased_c');
+alter table public.contacts enable trigger contacts_guard_erased;
 insert into public.contacts (id, tenant_id, company_id, full_name, phone, archived_at) values (tests.rid('archived_c'), tests.tid('a'), tests.rid('a_company'), 'Old Card', '+00 98765 0016', now());
 
 -- A. who may press
