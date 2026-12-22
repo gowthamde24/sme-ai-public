@@ -94,7 +94,7 @@ export default async function WhatYouSellRoute({ params, searchParams }: PagePro
             </div>
           )}
           <SellSection
-            examples={((packId) => { const own = sellExamples(style, packId); const price = exampleFor(packId, "price_from", lang); return { say: own.say, name: exampleFor(packId, "item_name", lang, { fallback: own.name }) ?? own.name, ...(price ? { price } : {}) }; })(sampleType || pick ? null : pack?.packId ?? null)}
+            examples={((packId) => { const own = sellExamples(style, packId); const price = exampleFor(packId, "price_from", lang); return { say: own.say, name: exampleFor(packId, "item_name", lang, lang === "en" ? { fallback: own.name } : {}) ?? own.name /* the style's own name example is English: other languages fall back to the file's "default" entry */, ...(price ? { price } : {}) }; })(sampleType || pick ? null : pack?.packId ?? null)}
             style={style}
             entries={read.data.entries}
             words={words}
