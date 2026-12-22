@@ -157693,6 +157693,17 @@
    "kn": "reviewed"
   }
  },
+ "sg.v.phone.none": {
+  "en": "No number yet",
+  "te": "ఇంకా నంబర్ లేదు",
+  "hi": "अभी कोई नंबर नहीं",
+  "kn": "ಇನ್ನೂ ನಂಬರ್ ಇಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "sg.v.alerts": {
   "en": "Alerts to me",
   "te": "నాకు అలర్ట్స్",
@@ -157702,6 +157713,17 @@
    "te": "draft",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "sg.v.alerts.value": {
+  "en": "Only while the app is open",
+  "te": "యాప్ ఓపెన్‌గా ఉన్నప్పుడు మాత్రమే",
+  "hi": "सिर्फ़ जब ऐप खुला हो",
+  "kn": "ಆ್ಯಪ್ ಓಪನ್ ಇದ್ದಾಗ ಮಾತ್ರ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "sg.row.calls_hours": {
@@ -164976,25 +164998,47 @@
   }
  },
  "sg.row.shop": {
-  "en": "Timings, address, GST and logo",
-  "te": "టైమింగ్స్, అడ్రస్, GST, లోగో",
-  "hi": "समय, पता, GST और लोगो",
-  "kn": "ಸಮಯ, ವಿಳಾಸ, ಜಿಎಸ್‌ಟಿ ಮತ್ತು ಲೋಗೊ",
+  "en": "Address, GST number and logo",
+  "te": "అడ్రస్, GST నంబర్, లోగో",
+  "hi": "पता, GST नंबर और लोगो",
+  "kn": "ಅಡ್ರೆಸ್, GST ನಂಬರ್ ಮತ್ತು ಲೋಗೋ",
   "status": {
    "te": "draft",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "sg.row.shop.d": {
-  "en": "Opening hours for each day (they decide when visits can be booked), your address, GST number and logo",
-  "te": "ప్రతి రోజు ఓపెనింగ్ టైమ్స్ (వీటిని బట్టే విజిట్ బుక్ అవుతాయి), మీ అడ్రస్, GST నంబర్, లోగో",
-  "hi": "हर दिन के खुलने के समय (इन्हीं से विज़िट बुक होती हैं), आपका पता, GST नंबर और लोगो",
-  "kn": "ಪ್ರತಿ ದಿನದ ತೆರೆಯುವ ಸಮಯ (ಇವುಗಳ ಮೇಲೆ ಭೇಟಿ ಬುಕ್ ಆಗುತ್ತದೆ), ನಿಮ್ಮ ವಿಳಾಸ, ಜಿಎಸ್‌ಟಿ ಸಂಖ್ಯೆ ಮತ್ತು ಲೋಗೊ",
+  "en": "Your shop's address, GST number and logo",
+  "te": "మీ షాప్ అడ్రస్, GST నంబర్, లోగో",
+  "hi": "आपकी दुकान का पता, GST नंबर और लोगो",
+  "kn": "ನಿಮ್ಮ ಅಂಗಡಿಯ ಅಡ್ರೆಸ್, GST ನಂಬರ್ ಮತ್ತು ಲೋಗೋ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.hours": {
+  "en": "Opening hours",
+  "te": "షాప్ టైమింగ్స్",
+  "hi": "दुकान खुलने का टाइम",
+  "kn": "ಅಂಗಡಿ ಟೈಮಿಂಗ್ಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.hours.d": {
+  "en": "The days and times you are open. Visits are booked only then.",
+  "te": "మీరు ఏ రోజులు, ఏ టైమ్‌లో ఓపెన్‌గా ఉంటారో. విజిట్‌లు ఆ టైమ్‌లోనే బుక్ అవుతాయి.",
+  "hi": "आप किन दिनों और किस टाइम खुले रहते हैं। विज़िट उसी टाइम में बुक होती हैं।",
+  "kn": "ನೀವು ಯಾವ ದಿನ, ಯಾವ ಟೈಮ್‌ನಲ್ಲಿ ಓಪನ್ ಇರ್ತೀರಿ. ವಿಸಿಟ್‌ಗಳು ಆ ಟೈಮ್‌ನಲ್ಲೇ ಬುಕ್ ಆಗುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "bill.balance.credits": {

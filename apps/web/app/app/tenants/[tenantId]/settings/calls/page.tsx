@@ -11,6 +11,7 @@ import { readLimitsRaw } from "@/lib/limits/source";
 import { appV4, jobsScreens } from "@/lib/screens/flag";
 
 import { groupContext, rowOf } from "../group";
+import { readBusinessNumber } from "../settings-v6-data";
 
 export const metadata: Metadata = { title: `Calls and messages · ${BRAND_NAME}` };
 export const dynamic = "force-dynamic";
@@ -28,13 +29,14 @@ export default async function CallsGroup({ params }: PageProps<"/app/tenants/[te
   const { words, admin, role, base } = await groupContext(tenantId);
   if (!admin) notFound();
   const user = await requireUser();
-  const limits = await readLimitsRaw({ token: user.accessToken, tenantId }).catch(() => null);
+  const [limits, phone] = await Promise.all([readLimitsRaw({ token: user.accessToken, tenantId }).catch(() => null), readBusinessNumber(user.accessToken, tenantId).catch(() => null)]);
   const t = (k: string, vars?: Record<string, string>) => (words[k] ?? k).replace(/\{(\w+)\}/g, (_m, n: string) => vars?.[n] ?? "");
   const all = `${base}/settings/all`;
   const editNight = role === "owner" ? `${all}?section=agent` : `${all}?section=limits`;
   const perDay = limits?.caps.find((c) => c.key === "messages_per_customer_per_day")?.value ?? null;
   const rows: ValueRow[] = [
-    { id: "phone", label: t("sg.v.phone"), action: { label: t("sg.v.change"), href: `${base}/phone-number` } },
+    // the number itself, or "No number yet"; a failed read says so (app audit 22 Dec, item 37)
+    { id: "phone", label: t("sg.v.phone"), value: phone === null ? null : (phone.number ?? t("sg.v.phone.none")), action: { label: t("sg.v.change"), href: `${base}/phone-number` } },
     { id: "night", label: t("sg.v.night"), value: nightWords(limits, t), action: { label: t("sg.v.change"), href: editNight } },
     {
       id: "perday",
@@ -43,7 +45,7 @@ export default async function CallsGroup({ params }: PageProps<"/app/tenants/[te
       mark: perDay === null ? null : perDay === USUAL_PER_DAY ? { kind: "recommended", text: t("sg.v.recommended") } : { kind: "changed", text: t("sg.v.changed") },
       action: { label: t("sg.v.change"), href: editNight },
     },
-    ...(appV4() ? [{ id: "alerts", label: t("sg.v.alerts"), action: { label: t("sg.v.change"), href: `${all}?section=notifications` } }] : []),
+    ...(appV4() ? [{ id: "alerts", label: t("sg.v.alerts"), value: t("sg.v.alerts.value"), action: { label: t("sg.v.change"), href: `${all}?section=notifications` } }] : []),
   ];
   const more = [
     ...(appV4() ? [rowOf(words, "limits", `${all}?section=limits`)] : []),

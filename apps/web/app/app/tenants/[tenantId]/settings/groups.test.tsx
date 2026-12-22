@@ -13,11 +13,15 @@ const h = vi.hoisted(() => ({
   pack: vi.fn(),
   speaks: vi.fn(),
   autonomy: vi.fn(),
+  phone: vi.fn(),
+  outbox: vi.fn(),
   mfa: true,
 }));
 vi.mock("@/lib/billing-v6/source", () => ({ readBillingBalance: (...a: unknown[]) => h.balance(...a) }));
 vi.mock("@/lib/limits/source", () => ({ readLimitsRaw: (...a: unknown[]) => h.limits(...a) }));
 vi.mock("@/lib/auth/session", () => ({ requireUser: async () => ({ accessToken: "tok", email: "ravi@example.test", hasSecondFactor: h.mfa }) }));
+vi.mock("./settings-v6-data", () => ({ readBusinessNumber: (...a: unknown[]) => h.phone(...a) }));
+vi.mock("@/lib/api/outbox", () => ({ getOutboxSettings: (...a: unknown[]) => h.outbox(...a) }));
 vi.mock("@/lib/api/autonomy", () => ({ getAutonomy: (...a: unknown[]) => h.autonomy(...a) }));
 vi.mock("../autonomy-actions", () => ({ saveAutonomyAction: vi.fn() }));
 vi.mock("@/components/v2/app/assistant-autonomy/LazyAutonomyChoice", () => ({ AutonomyChoice: ({ initial, canEdit }: { initial: { level: string }; canEdit: boolean }) => <p data-part="autonomy-mock">{initial.level}:{String(canEdit)}</p> }));
@@ -67,7 +71,9 @@ beforeEach(() => {
   h.autonomy.mockReset().mockRejectedValue(new Error("route not there yet"));
   h.speaks.mockReset().mockResolvedValue({ tone: { value: "calm_caring", source: "saved" } });
   h.members.mockReset().mockResolvedValue([{}, {}, {}]);
-  h.pack.mockReset().mockResolvedValue({ packId: "textiles", names: { en: "Saree shop", te: "చీరల షాప్" } });
+  h.pack.mockReset().mockResolvedValue({ packId: "textiles", names: { en: "Saree shop", te: "చీరల షాప్" }, modules: ["visits"] });
+  h.phone.mockReset().mockResolvedValue({ state: "on", number: "+91 40 1234 5678" });
+  h.outbox.mockReset().mockResolvedValue({ platform_switch_on: true, auto_send_enabled: true, per_customer_daily_limit: 3, quiet_hours_start: 21, quiet_hours_end: 9 });
   h.mfa = true;
   h.profile.mockResolvedValue({ name: "Ravi Silks", city: "Hyderabad", languages: ["te", "en"] });
   h.balance.mockReset().mockResolvedValue({ text: "₹1,095", minutesEstimate: 219, planName: "Pro", low: false });
@@ -112,10 +118,11 @@ describe("the group pages: a promise, at most four rows, ONE More", () => {
     expect(html).toContain("Saree shop");
     expect(html).toContain("3 people");
     expect(html).toContain("ravi@example.test");
-    expect(html).toContain(`href="${B}/settings/all?section=business"`);
+    expect(html).toContain(`href="${B}/settings/all?section=business"`); // (the name's Change: the name and town are there)
     expect(html).toContain(`href="${B}/settings/all?section=members"`);
     expect(html).toContain(`href="${B}/settings/all?section=profile"`);
-    expect(Object.keys(rowHrefs(html))).toEqual(["shop", "fields"]);
+    expect(rowHrefs(html)).toEqual({ hours: `${B}/visits?view=hours`, shop: `${B}/settings/all`, fields: `${B}/settings/all?section=fields` }); // the hours are the Visits hours; the address, GST and logo are on the page with no section (app audit 22 Dec, item 1)
+    expect(html).toContain("Opening hours");
     h.role = "sales";
     html = await draw(BusinessGroup as never);
     expect([...html.matchAll(/<li data-row="([a-z]+)"/g)].map((m) => m[1])).toEqual(["team", "me"]);
@@ -210,6 +217,8 @@ describe("the group pages: a promise, at most four rows, ONE More", () => {
     expect(html).toContain("At most 3 a day");
     expect(html).toContain("Recommended");
     expect(html).not.toContain("Changed from the usual");
+    expect(html).toContain("+91 40 1234 5678"); // the number itself (app audit 22 Dec, item 37)
+    expect(html).toContain("Only while the app is open");
     expect(html).toContain(`href="${B}/phone-number"`);
     expect(html).toContain(`href="${B}/settings/all?section=agent"`); // the Owner's one editor for the window and the daily number
     expect(Object.keys(rowHrefs(html))).toEqual(["limits", "calls_hours", "keep", "dnc"]);
@@ -230,6 +239,16 @@ describe("the group pages: a promise, at most four rows, ONE More", () => {
     expect(html.match(/>Change</g)?.length).toBe(4);
     h.role = "sales";
     await expect(draw(CallsGroup as never)).rejects.toThrow("notFound");
+  });
+  it("the phone row says 'No number yet' when there is none, and 'Could not be read just now' when the read failed (app audit 22 Dec, item 37)", async () => {
+    h.phone.mockResolvedValue({ state: "none", number: null });
+    expect(await draw(CallsGroup as never)).toContain("No number yet");
+    h.phone.mockResolvedValue(null);
+    expect((await draw(CallsGroup as never)).match(/Could not be read just now\./g)?.length).toBe(1);
+  });
+  it("Your business: no Opening hours row for a business type without visits", async () => {
+    h.pack.mockResolvedValue({ packId: "consultants_agencies", names: { en: "Agency" }, modules: [] });
+    expect(Object.keys(rowHrefs(await draw(BusinessGroup as never)))).toEqual(["shop", "fields"]);
   });
   it("Money: the balance in rupees and minutes, the plan, the statement and the billing details, each opening the Billing page at its tab; invoices, Check my payments and the whole page behind More; 'Running low' says so", async () => {
     let html = await draw(MoneyGroup as never);
