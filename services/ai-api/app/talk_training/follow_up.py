@@ -40,7 +40,7 @@ def check_name(text: object) -> str:
 # Words that mean the owner or the team, never a person's name (the setup's draft copies them as said: "owner గారు", "మా team", "मालिक", "ನಮ್ಮ ಟೀಮ್", "me"). The words are compared whole, after a possessive in
 # front ("the", "our", "మా", "हमारी", "ನಮ್ಮ", "shop") and an honorific behind ("గారు", "जी", "ji") are taken off; anything else is a name.
 _FRONT = frozenset({"the", "our", "my", "shop", "store", "business", "మా", "మన", "షాప్", "हमारी", "हमारे", "हमारा", "मेरी", "मेरे", "दुकान", "ನಮ್ಮ", "ನನ್ನ", "ಅಂಗಡಿ"})
-_BEHIND = frozenset({"గారు", "garu", "gaaru", "जी", "ji", "sir", "అండి", "ಅವರು", "ರವರು", "himself", "herself", "itself", "only", "self"})
+_BEHIND = frozenset({"గారు", "garu", "gaaru", "जी", "ji", "అండి", "ಅವರು", "ರವರು", "himself", "herself", "itself", "only", "self"})
 _OWNER_WORDS = frozenset({
     "owner", "proprietor", "ఓనర్", "యజమాని", "యజమానిని", "मालिक", "ओनर", "ಮಾಲೀಕ", "ಮಾಲೀಕರು", "ಓನರ್",
     "me", "myself", "i", "i myself", "నేను", "నేనే", "मैं", "मैं खुद", "ನಾನು", "ನಾನೇ",
