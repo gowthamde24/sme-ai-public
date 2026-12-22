@@ -1,11 +1,13 @@
 import type { SellForm, SellStyle } from "@/lib/sell/types";
 import { LIMITS, sameWords, type Reason } from "@/lib/talk-training/types";
 
-import { MAX_NAMES, type SoldName, type StepId } from "./setup-logic";
+import { MAX_NAMES, type SoldName, type StepId } from "./guided-steps";
 
 /**
- * The pure parts of the guided questions (guided setup v1). Kept out of setup-logic.ts, which the gate on Today imports: only the wizard's own chunk (and the server) loads these.
+ * The checks of the guided questions (guided setup v1, owner 22 Dec 2026): the names, the prices, the never-say phrases and the minutes. Loaded only with the questions' own chunk (GuidedSteps.tsx) and on the server;
+ * never with Today's first-run gate (setup-logic.ts) nor with the first script of /setup (guided-steps.ts).
  */
+
 /** "Type the names, one per line": the lines, trimmed and with inner spaces made single, empty and repeated ones dropped (case does not make a new one), each at most 120 letters, at most 20. */
 export function namesOf(text: string): string[] {
   const seen = new Set<string>();

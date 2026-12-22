@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 
 import { GuidedSetup } from "@/components/v2/app/setup/GuidedSetup";
-import { STEP_IDS, stepsOf, type StepId } from "@/components/v2/app/setup/setup-logic";
+import { STEP_IDS, stepsOf, type StepId } from "@/components/v2/app/setup/guided-steps";
 import { pageMain } from "@/components/v2/app/ui";
 import { BRAND_NAME } from "@/design/brand";
 import { getLang } from "@/i18n/get-lang";

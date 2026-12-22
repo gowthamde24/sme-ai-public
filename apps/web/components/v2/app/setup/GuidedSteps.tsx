@@ -11,7 +11,7 @@ import { FOLLOW_UP_NAME_MAX, followUpName } from "@/lib/talk-training/speaks";
 import { LIMITS } from "@/lib/talk-training/types";
 
 import { PRICE_FIELDS, namesOf, neverSayProblem, phrasesOf, rangeBackwards, rowFilled, sellFormOf, withIds, type PriceField, type PriceRow } from "./guided-logic";
-import type { SoldName } from "./setup-logic";
+import type { SoldName } from "./guided-steps";
 import type { SetupActions, SetupFacts } from "./types";
 
 /**

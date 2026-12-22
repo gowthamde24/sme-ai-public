@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { namesOf, neverSayProblem, phrasesOf, rangeBackwards, rowFilled, sellFormOf, setupMinutes, typicalMinutes, withIds } from "./guided-logic";
-import { firstOpenStep, isFresh, itemsOf, NEW_LOCAL, stepIndex, stepsOf, STEPS, viewOf, type Local } from "./setup-logic";
+import { stepIndex, stepsOf } from "./guided-steps";
+import { firstOpenStep, isFresh, itemsOf, NEW_LOCAL, STEPS, viewOf, type Local } from "./setup-logic";
 import { defaultHours, fresh, guided } from "./setup-test-kit";
 
 const L = (o: Partial<Local> = {}): Local => ({ ...NEW_LOCAL, ...o });
@@ -79,15 +80,11 @@ describe("guided setup v1: which questions a workspace gets", () => {
     expect(stepsOf(guided({ callback: null }))).not.toContain("callback");
     expect(stepsOf(guided({ canAsk: false }))).not.toContain("ask");
   });
-  it("RESUME: the step is found by its id; an older memory with only a number is kept inside the list", () => {
+  it("RESUME: the step is found by its id; an id this workspace does not have, or none, opens the first", () => {
     const s = stepsOf(guided());
-    expect(stepIndex(s, { at: "prices", step: 1 })).toBe(s.indexOf("prices"));
-    expect(stepIndex(s, { at: "saree", step: 3 })).toBe(3); // an id this workspace does not have: the number
-    expect(stepIndex(s, { at: null, step: 99 })).toBe(s.length - 1);
-    expect(viewOf(fresh(), L({ at: "hours" }))).toBe("wizard");
-  });
-  it("the checklist has no saree item where there is no saree step", () => {
-    expect(itemsOf(guided(), L()).map((i) => i.id)).toEqual(["hours", "agent"]);
+    expect(stepIndex(s, "prices")).toBe(s.indexOf("prices"));
+    expect(stepIndex(s, "saree")).toBe(0);
+    expect(stepIndex(s, null)).toBe(0);
   });
 });
 

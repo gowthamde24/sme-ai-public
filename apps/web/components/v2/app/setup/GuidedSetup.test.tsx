@@ -4,9 +4,8 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push }) }));
 
-import { GuidedSetup } from "./GuidedSetup";
-import { SetupGate, preloadSetupWizard } from "./SetupGate";
-import { stepsOf } from "./setup-logic";
+import { GuidedSetup, preloadGuidedWizard } from "./GuidedSetup";
+import { readGuided, resetGuidedStore, writeGuided } from "./guided-store";
 import { readLocal, resetSetupStore, writeLocal } from "./setup-store";
 import { BASE, T, TALK, guided, guidedActions, words } from "./setup-test-kit";
 import type { SetupActions, SetupFacts } from "./types";
@@ -21,14 +20,22 @@ const saveAndGo = async () => {
 };
 /** Opens the page at one step, as if this device remembered it. */
 function at(id: string, facts: SetupFacts = guided(), act: SetupActions = guidedActions(), extra: Record<string, unknown> = {}) {
-  writeLocal(T, { at: id as never, step: stepsOf(facts).indexOf(id as never), ...extra });
+  writeGuided(T, { at: id as never, ...extra });
   return page(facts, act);
 }
 
-beforeAll(() => preloadSetupWizard());
+// the wizard and the saree step are chunks of their own (the first script of /setup stays small); here they are ready, so the first render is complete
+beforeAll(async () => {
+  await preloadGuidedWizard();
+  await (await import("./SetupWizard")).preloadSaree();
+});
+const reload = () => {
+  resetSetupStore();
+  resetGuidedStore();
+};
 beforeEach(() => {
   window.localStorage.clear();
-  resetSetupStore();
+  reload();
   push.mockClear();
 });
 afterEach(cleanup);
@@ -62,7 +69,7 @@ describe("guided setup v1: one plain question at a time", () => {
     await saveAndGo();
     expect(act.calls[0]).toEqual(["business", { name: "Asha Beauty", town: "Guntur", languages: ["te", "en"] }]);
     expect(title()).toBe("Where is your shop?");
-    expect(readLocal(T).saved).toContain("name");
+    expect(readGuided(T).saved).toContain("name");
   });
 
   it("1. an empty name is refused in words and nothing is sent; a refusal of the API is shown and the step stays", async () => {
@@ -115,7 +122,7 @@ describe("guided setup v1: one plain question at a time", () => {
     await saveAndGo();
     expect(act.calls).toEqual([]); // nothing goes to the API before it has a price (the API refuses a service without one)
     expect(title()).toBe("What do they cost?");
-    const names = readLocal(T).names;
+    const names = readGuided(T).names;
     expect(names.map((n) => n.name)).toEqual(["Haircut", "Facial"]);
     fireEvent.change(screen.getByLabelText("Lowest price (₹): Haircut"), { target: { value: "150" } });
     fireEvent.change(screen.getByLabelText("Lowest price (₹): Facial"), { target: { value: "800" } });
@@ -126,7 +133,7 @@ describe("guided setup v1: one plain question at a time", () => {
       ["entry", "services", null, { name: "Facial", minutes: "", price: "800", priceFrom: true, booking: "any_day", place: "" }, { freshId: names[1].id }],
     ]);
     expect(title()).toBe("What must your assistant never say?");
-    expect(readLocal(T).names.every((n) => n.saved)).toBe(true);
+    expect(readGuided(T).names.every((n) => n.saved)).toBe(true);
   });
 
   it("5. a row the API refuses keeps the step open with the sentence under it; a retry sends only that row, with the SAME id", async () => {
@@ -171,8 +178,8 @@ describe("guided setup v1: one plain question at a time", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Facial: the highest price is less than the lowest.");
     expect(act.calls).toEqual([]);
     cleanup();
-    resetSetupStore();
     window.localStorage.clear();
+    reload();
     at("prices", guided(), act);
     expect(screen.getByText(/No names yet/)).toBeInTheDocument();
   });
@@ -267,7 +274,7 @@ describe("guided setup v1: skip, resume and the last screen", () => {
     at("name", guided(), act);
     click("Skip for now");
     expect(act.calls).toEqual([]);
-    expect(readLocal(T).saved).toEqual([]);
+    expect(readGuided(T).saved).toEqual([]);
     click("Back");
     await saveAndGo();
     click("Back");
@@ -280,7 +287,7 @@ describe("guided setup v1: skip, resume and the last screen", () => {
     fireEvent.change(screen.getByLabelText("Names, one per line"), { target: { value: "Haircut" } });
     await saveAndGo();
     cleanup();
-    resetSetupStore(); // a reload
+    reload(); // a reload
     page();
     expect(title()).toBe("What do they cost?");
     expect(screen.getByLabelText("Lowest price (₹): Haircut")).toBeInTheDocument();
@@ -299,13 +306,13 @@ describe("guided setup v1: skip, resume and the last screen", () => {
     expect(within(document.querySelector('[data-slot="gs-missing"]') as HTMLElement).getByText("still missing: prices")).toBeInTheDocument();
   });
   it("?q= opens that question (Today's checklist), whatever this device remembers", () => {
-    writeLocal(T, { at: "hours", step: 3 });
+    writeGuided(T, { at: "hours" });
     page(guided(), guidedActions(), null, { q: "promises" });
     expect(title()).toBe("What must your assistant never say?");
   });
   it("opening it again after finishing keeps 'done' (it is not new again) and moving tells Today only once", async () => {
     const mark = vi.fn(async () => ({ ok: true }));
-    writeLocal(T, { state: "done", step: 0, at: null });
+    writeLocal(T, { state: "done", step: 0 });
     page(guided(), guidedActions(), null, { progress: "done", mark });
     expect(title()).toBe("Welcome to Asha Silks");
     click("Next");
@@ -324,7 +331,7 @@ describe("guided setup v1: skip, resume and the last screen", () => {
     click("Set up later");
     expect(mark.mock.calls).toEqual([["started"], ["skipped"]]);
     cleanup();
-    resetSetupStore();
+    reload();
     window.localStorage.clear();
     const mark2 = vi.fn(async () => ({ ok: true }));
     at("ready", guided(), guidedActions());
@@ -349,20 +356,22 @@ describe("guided setup v1: skip, resume and the last screen", () => {
   });
 });
 
-describe("guided setup v1 inside the first-run setup on Today", () => {
-  it("a textile shop (catalogue) still gets the saree step after the hours, and the checklist keeps its saree item", () => {
+describe("guided setup v1: a textile shop", () => {
+  it("a catalogue shop still gets the saree step after the hours (its own chunk), and the first-run setup's memory hears about it", () => {
     const facts = guided({ sell: { style: "products", catalogue: true } });
-    writeLocal(T, { at: "hours", step: stepsOf(facts).indexOf("hours") });
-    render(
-      <SetupGate tenantId={T} base={BASE} lang="en" facts={facts} words={words} actions={guidedActions()}>
-        <div data-testid="today">Today</div>
-      </SetupGate>,
-    );
+    at("hours", facts);
     expect(title()).toBe("When are you open?");
     click("Skip for now");
     expect(title()).toBe("Add your first saree");
     expect(document.querySelector('input[type="file"]')).not.toBeNull();
-    expect(readLocal(T).at).toBe("saree");
+    expect(readGuided(T).at).toBe("saree");
+  });
+  it("the first-run setup on Today keeps its own memory: the guided questions never change its step", async () => {
+    const act = guidedActions();
+    at("name", guided(), act);
+    await saveAndGo();
+    expect(readLocal(T).step).toBe(0);
+    expect(readLocal(T).state).toBe("new");
   });
 });
 
