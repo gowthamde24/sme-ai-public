@@ -282,8 +282,29 @@ describe("Talk to us", () => {
   it("shows the server's refusal as a dot and a sentence", async () => {
     const action = vi.fn(async () => ({ ok: false as const, error: "contact" as const }));
     rtl(<TalkForm lang="en" words={words()} action={action} privacyHref="/privacy" />);
+    fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Asha" } });
+    fireEvent.change(screen.getByLabelText(/Phone, WhatsApp number or e-mail/), { target: { value: "98480" } });
+    fireEvent.click(screen.getByRole("checkbox", { name: /You can contact me about this/ }));
     fireEvent.click(screen.getByRole("button", { name: "Ask for a demo" }));
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("need contact"));
+  });
+  it("the send button is never grey without a reason: pressing it names what is missing, top to bottom, and sends nothing (app audit 22 Dec)", async () => {
+    const action = vi.fn(async () => ({ ok: true as const }));
+    rtl(<TalkForm lang="en" words={words()} action={action} privacyHref="/privacy" turnstile="site-key" />);
+    const send = screen.getByRole("button", { name: "Ask for a demo" });
+    expect(send).not.toBeDisabled();
+    fireEvent.click(send);
+    expect(screen.getByRole("alert")).toHaveTextContent("need name");
+    fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Asha" } });
+    fireEvent.click(send);
+    expect(screen.getByRole("alert")).toHaveTextContent("need contact");
+    fireEvent.change(screen.getByLabelText(/Phone, WhatsApp number or e-mail/), { target: { value: "98480 12345" } });
+    fireEvent.click(send);
+    expect(screen.getByRole("alert")).toHaveTextContent("need consent");
+    fireEvent.click(screen.getByRole("checkbox", { name: /You can contact me about this/ }));
+    fireEvent.click(send);
+    expect(screen.getByRole("alert")).toHaveTextContent("check"); // the robot check has not answered yet
+    expect(action).not.toHaveBeenCalled();
   });
 });
 
