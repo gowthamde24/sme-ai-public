@@ -110,6 +110,8 @@ jobs:
       - run: python3 scripts/test-lanes.py
       # the packs rule "no pack id in code" also covers the web's non-test code: a web-only change must hit it too (19 Nov 2026: a web merge turned main red through the API's test of it)
       - run: pip install jsonschema && python3 scripts/packs_check.py
+      # the old owl mascot's words never reach a customer (22 Dec 2026: "owl team" in te/hi/kn pack texts; Hindi उल्लू also means "fool")
+      - run: python3 scripts/banned_words_check.py
 
   # The web check is three jobs: web-static (lint, types, build, the route budget) and web-tests (two parts of the vitest suite, in parallel); THE required check `web` sums them up.
   web-static:
