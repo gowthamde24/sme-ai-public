@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 
+import { readOwnCallHours } from "@/lib/limits/source";
 import { ADMINS } from "@/components/v2/app/nav";
 import { ApiDownV2, NotShownV2, PageTop } from "@/components/v2/app/parts";
 import { pageMain } from "@/components/v2/app/ui";
@@ -83,7 +84,7 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
       : null;
   const shown = read.mode === "ok" ? (read.mock && lines.mode === "ok" && lines.mock ? tiles(lines.data.total, Math.min(1, lines.data.total)) : read.lines) : null;
   // BEFORE YOU START CALLING (owner, 27 Nov 2026): our six rules, one component and one set of words for every screen that starts calling
-  const rules = <CallingRules words={wordsFor(lang, ["calling.rules."])} open={false} />;
+  const rules = <CallingRules words={wordsFor(lang, ["calling.rules."])} open={false} own={await readOwnCallHours({ token: user.accessToken, tenantId }, wordsFor(lang, ["calling.rules."]))} />;
   const once =
     read.mode === "off" ? null : (
       <CallsAtOnce words={wordsFor(lang, ["cpn.once.", "ln."])} lines={shown} owner={tenant.role === "owner"} test={read.mode === "ok" && read.mock} extra={extra} />

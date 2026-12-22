@@ -147164,6 +147164,17 @@
    "kn": "reviewed"
   }
  },
+ "calling.rules.own": {
+  "en": "Your calls go out {from} to {to} (your setting).",
+  "te": "మీ కాల్స్ {from} నుంచి {to} వరకు వెళ్తాయి (మీ సెట్టింగ్).",
+  "hi": "आपकी कॉल {from} से {to} तक जाती हैं (आपकी सेटिंग)।",
+  "kn": "ನಿಮ್ಮ ಕಾಲ್‌ಗಳು {from} ರಿಂದ {to} ವರೆಗೆ ಹೋಗುತ್ತವೆ (ನಿಮ್ಮ ಸೆಟ್ಟಿಂಗ್).",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "calling.rules.3": {
   "en": "If someone asks not to be called again, we add them to your do-not-call list automatically.",
   "te": "ఎవరైనా మళ్లీ కాల్ చేయొద్దు అంటే, వాళ్లని మేమే ఆటోమేటిక్‌గా మీ డు-నాట్-కాల్ లిస్ట్‌లో చేరుస్తాం.",
