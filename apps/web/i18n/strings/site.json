@@ -13926,10 +13926,10 @@
   "ta": "Full voice list"
  },
  "v9.pricing.29": {
-  "en": "WhatsApp follow-up",
-  "te": "WhatsApp ఫాలో-అప్",
-  "hi": "WhatsApp फ़ॉलो-अप",
-  "kn": "ವಾಟ್ಸಾಪ್ ಫಾಲೋ-ಅಪ್",
+  "en": "WhatsApp follow-ups you send",
+  "te": "మీరు పంపే WhatsApp ఫాలో-అప్‌లు",
+  "hi": "WhatsApp फ़ॉलो-अप, जो आप भेजते हैं",
+  "kn": "ನೀವು ಕಳುಹಿಸುವ WhatsApp ಫಾಲೋ-ಅಪ್‌ಗಳು",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -18125,13 +18125,13 @@
   }
  },
  "v9.price.inc.5": {
-  "en": "WhatsApp follow-up",
-  "te": "WhatsApp ఫాలో-అప్",
-  "hi": "WhatsApp फ़ॉलो-अप",
-  "kn": "ವಾಟ್ಸಾಪ್ ಫಾಲೋ-ಅಪ್",
+  "en": "WhatsApp follow-ups you send",
+  "te": "మీరు పంపే WhatsApp ఫాలో-అప్‌లు",
+  "hi": "WhatsApp फ़ॉलो-अप, जो आप भेजते हैं",
+  "kn": "ನೀವು ಕಳುಹಿಸುವ WhatsApp ಫಾಲೋ-ಅಪ್‌ಗಳು",
   "ta": "WhatsApp follow-up",
   "status": {
-   "te": "draft",
+   "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"

@@ -9,7 +9,7 @@ import { siteT } from "@/i18n/site";
 import { BUSINESS_FACTS, type BusinessFacts } from "@/lib/site/business";
 import { INDUSTRY_LANGS, INDUSTRY_PAGES } from "@/lib/site/industries";
 import { industryIn } from "@/lib/site/industry-words";
-import { CLAIM_LEVEL, hasPrelaunchMarker, launchedData, launchedText, LIVE, markNotLive, PRODUCT_CLAIMS, type WhatsappLevel } from "@/lib/site/launch-words";
+import { CLAIM_LEVEL, hasPrelaunchMarker, launchedData, launchedText, LIVE, markNotLive, PRODUCT_CLAIMS, WHATSAPP_LEVELS, type WhatsappLevel } from "@/lib/site/launch-words";
 import { appHostFor } from "@/lib/site/login-url";
 import { SITE_PACKS } from "@/lib/site/packs";
 import { pageText } from "@/lib/seo/site-metadata";
@@ -198,7 +198,7 @@ describe("what is not live at LAUNCH keeps '(soon)' (21 Dec 2026: a shop's own W
   });
 });
 
-describe("WhatsApp goes live in three levels (planner, 22 Dec 2026): receive, send, auto, each by its own proof", () => {
+describe("WhatsApp goes live in levels (planner, 22 Dec 2026): receive, send, auto, photos, after_call, each by its own proof", () => {
   const SOON_MARK = /\((soon|త్వరలో|जल्द|ಬೇಗ ಬರಲಿದೆ)\)/;
   const LANGS = ["en", "te", "hi", "kn"] as const;
   const withLive = (on: Partial<Record<WhatsappLevel, boolean>>, run: () => void) => {
@@ -213,24 +213,26 @@ describe("WhatsApp goes live in three levels (planner, 22 Dec 2026): receive, se
   // the WhatsApp claims of the site's own words (public.json keys are not in the site translator)
   const siteKeys = (level: WhatsappLevel) => Object.keys(CLAIM_LEVEL).filter((k) => CLAIM_LEVEL[k] === level && !k.startsWith("pub."));
 
-  it("all three are off by default, so merging this changes no word", () => {
-    expect(LIVE.whatsapp).toEqual({ receive: false, send: false, auto: false });
+  it("every level is off by default, so merging this changes no word before LAUNCH", () => {
+    expect(LIVE.whatsapp).toEqual({ receive: false, send: false, auto: false, photos: false, after_call: false });
     expect(LIVE.meta).toBe(false);
   });
 
-  it("every claim has its level; follow-ups need a send, never 'auto' (they are drafts a person sends)", () => {
+  it("every claim has its level; follow-ups need a send, never 'auto' (they are drafts a person sends); WhatsApp after a call is not built", () => {
     for (const key of Object.keys(CLAIM_LEVEL)) expect(PRODUCT_CLAIMS.has(key), key).toBe(true);
     expect(CLAIM_LEVEL["v9.pricing.29"]).toBe("send");
     expect(CLAIM_LEVEL["v9.price.inc.5"]).toBe("send");
     expect(CLAIM_LEVEL["hm.w.1.d"]).toBe("auto");
-    expect(siteKeys("receive").length).toBeGreaterThan(0);
+    expect(CLAIM_LEVEL["hm.w.4.d"]).toBe("photos");
+    expect(CLAIM_LEVEL["v9.jobs.answer.c1"]).toBe("after_call");
+    for (const level of WHATSAPP_LEVELS) expect(siteKeys(level).length, level).toBeGreaterThan(0);
   });
 
   it("a level that is on takes '(soon)' away from its own claims only, in the four languages", () => {
-    for (const on of ["receive", "send", "auto"] as const)
+    for (const on of WHATSAPP_LEVELS)
       withLive({ [on]: true }, () => {
         for (const lang of LANGS)
-          for (const level of ["receive", "send", "auto"] as const)
+          for (const level of WHATSAPP_LEVELS)
             for (const key of siteKeys(level)) {
               const text = siteT(lang, true)(key as never);
               // hm.w.1.d and ld.pack.textiles.1 also name Meta lead ads, which keep their own mark
@@ -240,10 +242,10 @@ describe("WhatsApp goes live in three levels (planner, 22 Dec 2026): receive, se
       });
   });
 
-  it("a text with no key (trade pages, business types) keeps '(soon)' until all three are on", () => {
+  it("a text with no key (trade pages, business types) keeps '(soon)' until every level is on", () => {
     const line = "Details go on WhatsApp after the call.";
-    withLive({ receive: true, send: true }, () => expect(markNotLive(line)).toBe("Details go on WhatsApp (soon) after the call."));
-    withLive({ receive: true, send: true, auto: true }, () => expect(markNotLive(line)).toBe(line));
+    withLive({ receive: true, send: true, auto: true, photos: true }, () => expect(markNotLive(line)).toBe("Details go on WhatsApp (soon) after the call."));
+    withLive({ receive: true, send: true, auto: true, photos: true, after_call: true }, () => expect(markNotLive(line)).toBe(line));
     expect(markNotLive(line)).toBe("Details go on WhatsApp (soon) after the call.");
   });
 });
