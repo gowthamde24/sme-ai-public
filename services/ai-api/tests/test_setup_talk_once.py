@@ -21,6 +21,7 @@ from app.assistant_context.amounts import numbers_said, times_said
 from app.assistant_context.service import ContextService
 from app.assistant_context.setup import FIELDS, amount_said, setup_list_id, verified, words_ok
 from app.sell_lists.repository import ListRefused
+from app.tenancy.models import Role
 from tests.dr_tasks_fakes import FakeDb, Scripted
 from tests.eb_fakes import FakeContextRepository
 from tests.fakes import TENANT_A, TENANT_B, USERS, auth, make_client
@@ -637,4 +638,4 @@ def test_owner_only_is_exactly_what_confirm_refuses_an_admin() -> None:
             refused.append(field)
         else:
             assert r.status_code == 200, (field, r.text)
-    assert refused == ADMIN_CANNOT == setup_mod.owner_only(setup_mod.Role.ADMIN)
+    assert refused == ADMIN_CANNOT == setup_mod.owner_only(Role.ADMIN)
