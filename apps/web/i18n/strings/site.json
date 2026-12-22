@@ -11703,15 +11703,15 @@
   "ta": "▶ Hear a call"
  },
  "v9.hero.3": {
-  "en": "Every call answered. Every lead followed up.",
-  "te": "ప్రతి కాల్‌కి జవాబు. ప్రతి లీడ్‌కి ఫాలో-అప్.",
-  "hi": "हर कॉल का जवाब। हर लीड का फ़ॉलो-अप।",
-  "kn": "ಪ್ರತಿ ಕಾಲ್‌ಗೂ ಉತ್ತರ. ಪ್ರತಿ ಲೀಡ್‌ಗೂ ಫಾಲೋ-ಅಪ್.",
-  "ta": "ஒவ்வொரு call-க்கும் பதில். ஒவ்வொரு lead-க்கும் follow-up.",
+  "en": "Your calls answered. Your new enquiries called back.",
+  "te": "మీ కాల్స్‌కి జవాబు. మీ కొత్త ఎంక్వైరీలకు కాల్-బ్యాక్.",
+  "hi": "आपकी कॉल का जवाब। आपकी नई इन्क्वायरी को कॉल-बैक।",
+  "kn": "ನಿಮ್ಮ ಕಾಲ್‌ಗಳಿಗೆ ಉತ್ತರ. ನಿಮ್ಮ ಹೊಸ ಎನ್‌ಕ್ವೈರಿಗಳಿಗೆ ಕಾಲ್-ಬ್ಯಾಕ್.",
+  "ta": "உங்கள் calls-க்கு பதில். உங்கள் புதிய enquiries-க்கு call-back.",
   "status": {
    "te": "draft",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   }
  },

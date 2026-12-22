@@ -41,7 +41,7 @@ describe("the first screen (owner, 11 Dec 2026: the headline, big, is enough)", 
       expect(out, lang).not.toMatch(/<input|<select|<textarea|<audio|call-card|·/);
       expect(out.match(/<h1/g), lang).toHaveLength(1);
     }
-    expect(EN("v9.hero.3")).toBe("Every call answered. Every lead followed up.");
+    expect(EN("v9.hero.3")).toBe("Your calls answered. Your new enquiries called back.");
     expect(EN("v9.hero.4")).toBe("For any business that gets calls, in Telugu, Hindi, Kannada and English.");
     const en = html(<V9Hero t={EN} lang="en" />);
     expect(en).toContain("Free during early access");
