@@ -98,7 +98,7 @@ def test_a_full_workspace_lights_every_item_in_the_agreed_order(monkeypatch: pyt
     assert a["address_map"].summary == "12 Example Bazaar Road, near the old clock tower" and a["address_map"].data.model_dump() == {"address_set": True, "map_set": False}
     assert a["hours"].summary == "Monday to Saturday, 9:00 to 19:00; closed on Sunday"
     assert a["hours"].data.model_dump(by_alias=True) == {"days": [1, 2, 3, 4, 5, 6], "from": "09:00", "to": "19:00"}
-    assert a["sells"].summary == "2 items" and a["sells"].data.model_dump() == {"count": 2}
+    assert a["sells"].summary == "3 items" and a["sells"].data.model_dump() == {"count": 3}   # 2 catalogue/item facts, 3 priced rows (2 exact + 1 range): the larger
     assert a["prices"].summary == "from Rs 500 up to Rs 1,00,000"   # just the range, no item name
     assert a["never_promise"].summary == "3 things" and a["never_promise"].data.model_dump() == {"count": 3}
     assert a["call_back"].summary == "Ravi" and a["call_back"].data.model_dump() == {"name": "Ravi"}
@@ -137,9 +137,9 @@ def test_an_empty_pack_and_nothing_saved() -> None:
     out = service.derive({}, {"name": "Sri Example Silks", "city": None, "address_line": None}, None, now=TUE_11)
     a = items(out)
     assert [i.key for i in out.items] == KEYS and out.notes_fit is True
-    assert {k: a[k].known for k in KEYS} == {"name_town": False, "address_map": False, "hours": False, "sells": False, "prices": False, "never_promise": True, "call_back": False}
+    assert {k: a[k].known for k in KEYS} == {"name_town": False, "address_map": False, "hours": False, "sells": False, "prices": False, "never_promise": False, "call_back": False}
     assert a["name_town"].summary is None and a["name_town"].data is None   # a name alone, no town: not known
-    assert a["never_promise"].summary == "3 things"   # nothing saved: the defaults the practice call uses
+    assert a["never_promise"].summary is None   # nothing saved: a real call has no never-say list (the defaults are only the practice draft)
     assert all(a[k].summary is None and a[k].data is None for k in KEYS if not a[k].known)
 
 
@@ -234,3 +234,42 @@ def test_review_shop_week_data_and_range_note_are_read_right() -> None:
     dumped = hours.model_dump(mode="json", by_alias=True)
     assert dumped["data"]["sun"] is None and dumped["data"]["mon"] == {"open": "09:00", "close": "19:00"}
     assert hours.summary is not None and hours.summary.count("closed on") <= 1
+
+
+def priced_only(monkeypatch: pytest.MonkeyPatch, lines: list[str]) -> None:
+    """A pack whose list has only price lines (no catalogue, no item facts): the lines as 998670 writes them."""
+    real = fact_pack.build
+
+    def build(raw: Any, *, now: Any = None) -> fact_pack.FactPack:
+        pack = real(raw, now=now)
+        return fact_pack.FactPack((*pack.facts, *({"kind": "price", "text": t} for t in lines)), pack.allowed_paise, pack.tokens, pack.allowed_percents)
+
+    monkeypatch.setattr(fact_pack, "build", build)
+
+
+def test_nothing_saved_means_the_call_has_no_never_say_list() -> None:
+    """Calls enforce (training or {}).get("never_say"), and talk_training_for_call is None when nothing is saved: the screen never counts the practice defaults."""
+    a = items(service.derive(PACK, PROFILE, None, now=TUE_11))
+    assert a["never_promise"].known is False and a["never_promise"].summary is None and a["never_promise"].data is None
+    a = items(service.derive(PACK, PROFILE, {"doc": {"never_say": ["guaranteed"]}}, now=TUE_11))
+    assert a["never_promise"].known is True and a["never_promise"].summary == "1 thing"
+
+
+def test_a_list_with_only_prices_still_sells_something(monkeypatch: pytest.MonkeyPatch) -> None:
+    raw = {"prices": [{"name": "Cotton dupatta", "unit": "piece", "paise": 45000}, {"name": "Silk dupatta", "unit": "piece", "paise": 95000}]}
+    a = items(service.derive(raw, PROFILE, TRAINING, now=TUE_11))
+    assert a["sells"].known is True and a["sells"].summary == "2 items" and a["sells"].data.model_dump() == {"count": 2}
+    assert a["prices"].summary == "2 prices"
+    priced_only(monkeypatch, ["Bridal saree: from Rs 500 up to Rs 1,00,000 (a price range: say both amounts; it depends on the piece, so never name one of them as the price)"])
+    a = items(service.derive({}, PROFILE, TRAINING, now=TUE_11))
+    assert a["sells"].known is True and a["sells"].summary == "1 item"
+    assert a["prices"].summary == "from Rs 500 up to Rs 1,00,000"
+
+
+def test_an_open_top_only_list_is_counted_not_zero_and_never_said(monkeypatch: pytest.MonkeyPatch) -> None:
+    priced_only(monkeypatch, ["Silk saree: from Rs 700", "Cotton saree: from Rs 300"])
+    out = service.derive({}, PROFILE, TRAINING, now=TUE_11)
+    a = items(out)
+    assert a["sells"].known is True and a["sells"].summary == "2 items" and a["sells"].data.model_dump() == {"count": 2}
+    assert a["prices"].known is True and a["prices"].summary == "2 prices" and a["prices"].data.model_dump() == {"count": 2}
+    assert "700" not in out.model_dump_json() and "300" not in out.model_dump_json()

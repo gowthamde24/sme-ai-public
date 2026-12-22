@@ -28,7 +28,6 @@ from app.assistant_knows.models import (
     WeeklyHoursData,
 )
 from app.talk_training import follow_up
-from app.talk_training.defaults import NEVER_SAY
 from app.telephony import fact_pack
 
 KEYS: tuple[Key, ...] = ("name_town", "address_map", "hours", "sells", "prices", "never_promise", "call_back")
@@ -117,17 +116,17 @@ def _from_pack(raw: Mapping[str, Any], now: datetime | None) -> tuple[dict[Key, 
             if closed and len(with_closed := f"{hours_summary}; closed on {', '.join(closed)}") <= SUMMARY_MAX:
                 hours_summary = with_closed
             hours_data = DaysHoursData.model_validate({"days": days, "from": _hhmm(start), "to": _hhmm(end)})
-    sells = max(len([1 for k, _ in facts if k in ("catalogue", "item")]), len(_rows(raw, "catalogue")) + len(_rows(raw, "items")))
     prices = [t for k, t in facts if k == "price" and not t.startswith("Price ranges")]   # (998670 says the range instruction once, as a price fact of its own: not a price)
     ranges = [m.group(0) for t in prices if (m := _RANGE.search(t))]
-    open_ranges = [t for t in prices if not _RANGE.search(t) and re.search(r": from Rs [\d,]+(?:\.\d+)?$", t)]   # "X: from Rs 700" (a range with no top): not an exact price either
     first_range = _first_range(raw) if ranges else None
-    exact = len(prices) - len(ranges) - len(open_ranges)
+    not_ranges = len(prices) - len(ranges)   # exact prices AND open-top lines ("X: from Rs 700"): counted, never said
+    # what the call can name: the catalogue and list items, or the priced rows (exact, ranges, open-top), whichever is larger (a list with only prices still sells something)
+    sells = max(len([1 for k, _ in facts if k in ("catalogue", "item")]), len(_rows(raw, "catalogue")) + len(_rows(raw, "items")), len(prices))
     notes_fit = len([1 for k, _ in facts if k == "notes"]) >= len(_note_lines(raw))
     return {
         "hours": _item("hours", bool(weekly_lines), short(hours_summary), hours_data),   # only holiday dates and no weekly hours: not known
         "sells": _item("sells", sells > 0, _n(sells, "item", "items"), CountData(count=sells)),
-        "prices": _item("prices", bool(prices), ranges[0] if ranges else _n(len(prices), "price", "prices"), first_range or CountData(count=exact)),
+        "prices": _item("prices", bool(prices), ranges[0] if ranges else _n(not_ranges, "price", "prices"), first_range or CountData(count=not_ranges)),
     }, notes_fit
 
 
@@ -147,7 +146,9 @@ def _from_training(row: Mapping[str, Any] | None, read_ok: bool) -> dict[Key, Kn
     if not read_ok:
         return {"never_promise": _item("never_promise", False, None), "call_back": _item("call_back", False, None)}
     doc = row.get("doc") if isinstance(row, Mapping) and isinstance(row.get("doc"), Mapping) else None
-    never = [p for p in (doc.get("never_say") if doc is not None else NEVER_SAY) or [] if isinstance(p, str) and p.strip()]   # nothing saved yet: the defaults the practice call uses
+    # what a CALL enforces: GuardedTts gets (training or {}).get("never_say") and talk_training_for_call answers None when nothing is saved, so a real call has NO never-say list until one is saved (the defaults
+    # are only the practice screen's draft): nothing saved -> not known
+    never = [p for p in (doc.get("never_say") if doc is not None else None) or [] if isinstance(p, str) and p.strip()]
     chosen = follow_up.effective(doc or {}, None, "answer_calls")
     named = chosen.saved and chosen.value in ("name", "owner")   # "team" or not chosen: not known
     return {
