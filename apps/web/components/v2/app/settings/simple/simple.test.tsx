@@ -1,3 +1,4 @@
+import { parseWorkspaceProfile } from "@/lib/api/workspace";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -443,6 +444,15 @@ describe("the Google Maps link (C1 #1693)", () => {
     cleanup();
     render(<BusinessSimple plain variant="card" words={words} action={vi.fn(async () => ({ ok: true as const }))} name="Pavers Corner" town="Guntur" languages={["en", "te"]} choices={BUSINESS_LANGUAGES} canEdit address={addr} />);
     expect(screen.queryByLabelText("Google Maps link")).toBeNull(); // an Admin (no address rights) has no maps box either
+  });
+  it("from the real answers: the live API (key missing) gives no box; the new API with no link saved (\"maps_url\": null, C1 #1693 test_maps_link.py:77) gives an EMPTY box, so the first link can be added", () => {
+    const body = { name: "Pavers Corner", type: "construction_materials", type_name: null, type_label: null, city: "Guntur", phone: null, address_line: "12-4-56, Gandhi Road", area: "Brodipet", pincode: "522002", languages: ["en"], logo_url: null, name_used_in: [], updated_at: null };
+    const draw = (p: ReturnType<typeof parseWorkspaceProfile>) => render(<BusinessSimple plain variant="card" words={words} action={vi.fn(async () => ({ ok: true as const }))} name={p.name} town={p.city ?? ""} languages={["en"]} choices={BUSINESS_LANGUAGES} canEdit canEditAddress address={{ line: p.addressLine, area: p.area, pincode: p.pincode, ...(p.mapsUrl !== undefined ? { mapsUrl: p.mapsUrl } : {}) }} />);
+    draw(parseWorkspaceProfile(body));
+    expect(screen.queryByLabelText("Google Maps link")).toBeNull();
+    cleanup();
+    draw(parseWorkspaceProfile({ ...body, maps_url: null }));
+    expect((screen.getByLabelText("Google Maps link") as HTMLInputElement).value).toBe("");
   });
   it("an older API without maps_url: no Maps box, so the save never sends a key that API refuses", () => {
     render(<BusinessSimple plain variant="card" words={words} action={vi.fn(async () => ({ ok: true as const }))} name="Pavers Corner" town="Guntur" languages={["en", "te"]} choices={BUSINESS_LANGUAGES} canEdit canEditAddress address={addr} />);
