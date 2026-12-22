@@ -9,7 +9,7 @@ import { siteT } from "@/i18n/site";
 import { BUSINESS_FACTS, type BusinessFacts } from "@/lib/site/business";
 import { INDUSTRY_LANGS, INDUSTRY_PAGES } from "@/lib/site/industries";
 import { industryIn } from "@/lib/site/industry-words";
-import { CLAIM_LEVEL, hasPrelaunchMarker, launchedData, launchedText, LIVE, markNotLive, PRODUCT_CLAIMS, WHATSAPP_LEVELS, type WhatsappLevel } from "@/lib/site/launch-words";
+import { CLAIM_LEVEL, hasPrelaunchMarker, launchedData, launchedText, LIVE, markNotLive, PACK_CLAIM_LEVEL, PRODUCT_CLAIMS, WHATSAPP_LEVELS, type WhatsappLevel } from "@/lib/site/launch-words";
 import { appHostFor } from "@/lib/site/login-url";
 import { SITE_PACKS } from "@/lib/site/packs";
 import { pageText } from "@/lib/seo/site-metadata";
@@ -248,5 +248,45 @@ describe("WhatsApp goes live in levels (planner, 22 Dec 2026): receive, send, au
     withLive({ receive: true, send: true, auto: true }, () => expect(markNotLive(line)).toBe("Details go on WhatsApp (soon) after the call."));
     withLive({ receive: true, send: true, auto: true, photos: true }, () => expect(markNotLive(line)).toBe(line));
     expect(markNotLive(line)).toBe("Details go on WhatsApp (soon) after the call.");
+  });
+});
+
+describe("the owner's rule for the public pages (22 Dec 2026): what works says so; only Meta lead ads says \"(soon)\", everywhere it is named", () => {
+  const live = (on: Partial<Record<WhatsappLevel, boolean>>, run: () => void) => {
+    const before = { ...LIVE.whatsapp };
+    Object.assign(LIVE.whatsapp, on);
+    try {
+      run();
+    } finally {
+      Object.assign(LIVE.whatsapp, before);
+    }
+  };
+  const SOON = /\((?:soon|త్వరలో|जल्द|ಬೇಗ ಬರಲಿದೆ)\)/;
+  it("before the LAUNCH button too, the lines that name Meta lead ads carry the mark, in all four languages; the WhatsApp claims keep their pre-launch words", () => {
+    for (const lang of ["en", "te", "hi", "kn"] as const) {
+      const t = siteT(lang, false);
+      for (const key of ["hm.w.1.d", "ld.pack.textiles.1"] as const) expect(t(key), `${lang} ${key}`).toMatch(SOON);
+      expect(t("v9.strip.1"), lang).not.toMatch(SOON);
+    }
+    expect(siteT("en", false)("hm.w.1.d")).toContain("Meta lead ads (soon)");
+  });
+  it("a business type's own WhatsApp line clears with ITS level only; photos sent by themselves and the schools' fee-reminder templates stay marked", () => {
+    const edu = SITE_PACKS.find((p) => p.id === "education")!;
+    const tex = SITE_PACKS.find((p) => p.id === "textiles")!;
+    const at = <T,>(pack: T, id: string) => launchedData(pack, PACK_CLAIM_LEVEL[id]);
+    expect(at(edu, "education").steps!["1"]!.text.en).toMatch(SOON);
+    live({ receive: true }, () => {
+      expect(at(edu, "education").steps!["1"]!.text.en).not.toMatch(SOON);
+      expect(at(tex, "textiles").meta.title.en).not.toMatch(SOON);
+      expect(at(tex, "textiles").meta.description.en).toMatch(SOON); // automatic answers need "auto"
+    });
+    live({ receive: true, send: true, auto: true }, () => {
+      const e = at(edu, "education");
+      expect(at(tex, "textiles").meta.description.en).not.toMatch(SOON);
+      expect(e.steps!["4"]!.text.en, "the brochure sent by itself").toMatch(SOON);
+      expect(e.steps!["6"]!.text.en, "fee-reminder templates").toMatch(SOON);
+      expect(e.hero.sub.en, "fee-reminder templates").toMatch(SOON);
+      expect(at(tex, "textiles").day.steps[0].text.en, "photos shown by the automatic reply").toMatch(SOON);
+    });
   });
 });

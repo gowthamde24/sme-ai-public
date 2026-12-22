@@ -7,12 +7,12 @@ import { WORKER_ICONS } from "@/components/v2/app/mark/workers";
 import { card, container, lead } from "@/components/v2/site/ui";
 import type { SiteT } from "@/i18n/site";
 import type { SiteLang } from "@/i18n/lang";
-import { launchedText } from "@/lib/site/launch-words";
+import { PACK_CLAIM_LEVEL, launchedTextAt, type WhatsappLevel } from "@/lib/site/launch-words";
 import { SITE_PACKS, say, textIn } from "@/lib/site/packs";
 
 /** How it works (job CM; the six AI workers in the order of the workflow since job DM; Lead Desk's own six steps first since night 4): the six steps of Lead Desk, then the six AI workers of the full team, each with the icon of its job and, where a kind of business uses other words, those words (a school's own steps), then what always waits for the owner and the habits that keep a WhatsApp number safe. */
 export function HowPage({ t, lang, launched = false }: { t: SiteT; lang: SiteLang; /** the LAUNCH switch is open (21 Dec 2026): no "Early access" mark and no "(soon)" in the business types' steps, like the other pages */ launched?: boolean }) {
-  const now = (text: string) => (launched ? launchedText(text) : text);
+  const now = (text: string, level?: WhatsappLevel) => (launched ? launchedTextAt(text, level) : text);
   return (
     <>
       <section aria-labelledby="h1" className={`${container} pb-6 pt-8 sm:pt-12`}>
@@ -53,7 +53,7 @@ export function HowPage({ t, lang, launched = false }: { t: SiteT; lang: SiteLan
                       return (
                         <li key={p.slug} data-pack-step={p.slug}>
                           {t("how.calledIn", { name: textIn(p.names, lang) })}{" "}
-                          <span className="font-semibold text-ink">{now(say(own.title, lang))}</span>. {now(say(own.text, lang))}
+                          <span className="font-semibold text-ink">{now(say(own.title, lang), PACK_CLAIM_LEVEL[p.id]?.[`steps.${s.n}.title`])}</span>. {now(say(own.text, lang), PACK_CLAIM_LEVEL[p.id]?.[`steps.${s.n}.text`])}
                         </li>
                       );
                     })}
