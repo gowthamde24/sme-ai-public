@@ -11625,6 +11625,28 @@
    "kn": "reviewed"
   }
  },
+ "setup.s2.set": {
+  "en": "Hours are set. Your days have different times:",
+  "te": "టైమింగ్స్ సెట్ అయ్యాయి. మీ రోజులకు వేర్వేరు టైమింగ్స్ ఉన్నాయి:",
+  "hi": "टाइमिंग सेट है। आपके दिनों के टाइम अलग-अलग हैं:",
+  "kn": "ಟೈಮಿಂಗ್ಸ್ ಸೆಟ್ ಆಗಿದೆ. ನಿಮ್ಮ ದಿನಗಳಿಗೆ ಬೇರೆ ಬೇರೆ ಟೈಮಿಂಗ್ಸ್ ಇದೆ:",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "setup.s2.change": {
+  "en": "Change the hours",
+  "te": "టైమింగ్స్ మార్చండి",
+  "hi": "टाइमिंग बदलें",
+  "kn": "ಟೈಮಿಂಗ್ಸ್ ಬದಲಾಯಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "setup.s2.days": {
   "en": "Open days",
   "te": "తెరిచే రోజులు",
