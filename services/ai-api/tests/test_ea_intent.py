@@ -112,3 +112,13 @@ def test_words_about_whatsapp_itself_are_not_an_order_to_message(text: str) -> N
 @pytest.mark.parametrize("text", ["WhatsApp Ravi: the order is ready", "whatsapp kalyani", "WhatsApp customers: Diwali offer", "रवि को WhatsApp करें"])
 def test_an_order_to_whatsapp_a_person_is_still_one(text: str) -> None:
     assert classify(text).kind == "action", text
+
+
+@pytest.mark.parametrize("text", ["ಏನ್ ಮಾಡ್ತಿದ್ದೀರಾ?", "ಏನು ಮಾಡ್ತಿದ್ದೀಯ", "ಏನು ಮಾಡುತ್ತಿದ್ದೀರಿ?", "ಏನ್ ಮಾಡ್ತಾ ಇದ್ದೀರಾ", "నువ్వు ఏం చేస్తున్నావు?", "आप क्या कर रहे हो?"])
+def test_what_are_you_doing_to_the_assistant_is_small_talk_in_every_language(text: str) -> None:
+    assert classify(text).kind == "smalltalk", text
+
+
+@pytest.mark.parametrize("text", ["ರವಿ ಏನ್ ಮಾಡ್ತಿದ್ದಾನೆ?", "ಆರ್ಡರ್ ಬಗ್ಗೆ ಏನ್ ಮಾಡ್ತಿದ್ದೀರಾ?", "what are you doing about the orders?"])
+def test_a_person_or_the_business_named_stays_on_the_records(text: str) -> None:
+    assert classify(text).kind != "smalltalk", text

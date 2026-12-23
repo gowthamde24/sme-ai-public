@@ -72,6 +72,10 @@ class LlmRequest:
     # a repair turn: the model MUST answer with `final_result` (a provider that can force a tool
     # does; plain text or another tool is then impossible). Off for every ordinary call.
     force_final: bool = False
+    # the in-app assistant (23 Dec 2026): no "thinking" before the answer. Some models think
+    # by default when nothing is said, and that is the first seconds of the owner's wait; an
+    # adapter that cannot switch it off ignores this. Off for every other caller.
+    no_thinking: bool = False
 
 
 @dataclass(frozen=True)

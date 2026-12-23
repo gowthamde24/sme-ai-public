@@ -77,6 +77,10 @@ class AnthropicClient:
     def __init__(self, config: AnthropicConfig, *, client: httpx.Client | None = None) -> None:
         self._config = config
         self._client = client or httpx.Client()
+        # how this model is told not to think (`no_thinking`): "disabled", or "between_tools"
+        # for a model that refuses "disabled" (the phone client's rule,
+        # app/conversation/providers.py); learnt once per client
+        self._thinking_form = "disabled"
 
     def __repr__(self) -> str:
         return f"AnthropicClient(model={self._config.model})"
@@ -111,11 +115,27 @@ class AnthropicClient:
         }
         if system:
             payload["system"] = system
+        if request.no_thinking and _thinks_by_default(self._config.model):
+            payload["thinking"] = {"type": self._thinking_form}
         return payload
 
     def complete(self, request: LlmRequest) -> LlmResponse:
+        response = self._post(request)
+        if (
+            response.status_code == 400
+            and self._thinking_form == "disabled"
+            and "thinking" in self._payload(request)
+            and "thinking" in response.text.lower()
+        ):
+            # this model wants the other form: once, then remembered
+            self._thinking_form = "between_tools"
+            logger.info("anthropic: no_thinking uses between_tools for this model")
+            response = self._post(request)
+        return self._checked(response, request)
+
+    def _post(self, request: LlmRequest) -> httpx.Response:
         try:
-            response = self._client.post(
+            return self._client.post(
                 f"{self._config.base_url}/v1/messages",
                 headers={
                     "x-api-key": self._config.api_key,
@@ -133,6 +153,8 @@ class AnthropicClient:
             # only
             logger.warning("anthropic call failed: %s", exc.__class__.__name__)
             raise LlmUnavailable from None
+
+    def _checked(self, response: httpx.Response, request: LlmRequest) -> LlmResponse:
         if response.status_code == 429:
             logger.warning("anthropic call rate limited")
             raise LlmRateLimited
@@ -191,3 +213,10 @@ class AnthropicClient:
             else "",
             wrote_text=wrote_text,
         )
+
+
+def _thinks_by_default(model: str) -> bool:
+    """The models that think before they answer unless told not to (the 5.x family)."""
+    return model.startswith(
+        ("claude-haiku-5", "claude-sonnet-5", "claude-opus-5", "claude-fable-5")
+    )

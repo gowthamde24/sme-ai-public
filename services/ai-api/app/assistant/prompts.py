@@ -247,7 +247,7 @@ def build_chat_request(
     # Telugu and the other Indian scripts cost several times the tokens of English for the same sentences: a short paragraph in Telugu ran into 900 tokens, the reply tool call was cut off and the owner got the fixed
     # "could not put that into clear words" sentence (a staging check, 30 Oct 2026). So those languages get a larger budget; the prompt still asks for a short answer.
     budget = max_output_tokens if max_output_tokens is not None else (CHAT_TOKENS_EN if language == "en" else CHAT_TOKENS_INDIAN)
-    return LlmRequest(blocks=tuple(blocks), tools=(), max_output_tokens=budget, task_class=CHAT_TASK_CLASS, final_result=CHAT_REPLY, force_final=force_final)
+    return LlmRequest(blocks=tuple(blocks), tools=(), max_output_tokens=budget, task_class=CHAT_TASK_CLASS, final_result=CHAT_REPLY, force_final=force_final, no_thinking=True)
 
 
 NOTES_CLAUSE = (
@@ -400,6 +400,7 @@ def build_request(
         task_class=TASK_CLASS,
         final_result=FINAL_REPLY,
         force_final=force_final,
+        no_thinking=True,   # the owner waits for this answer (23 Dec 2026)
     )
 
 
