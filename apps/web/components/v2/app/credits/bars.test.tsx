@@ -39,7 +39,7 @@ describe("Next payment for your phone number", () => {
     expect([bar.getAttribute("aria-valuemin"), bar.getAttribute("aria-valuenow"), bar.getAttribute("aria-valuemax")]).toEqual(["0", "88.5", "499"]);
     expect(bar).toHaveAttribute("aria-valuetext", "₹88.50 of ₹499 is in your balance");
     expect(part("next-payment")).toHaveTextContent("₹88.50 of ₹499 is in your balance");
-    expect(part("rent-due")).toHaveTextContent("₹499 is due on 18 January for your phone number. Add ₹411 before then.");
+    expect(part("rent-due")).toHaveTextContent("₹499 is due on 18 January. Add ₹411 before then for your phone number.");
   });
   it("covered: full and calm, nothing to add", () => {
     page({ ...SHORT, balance_paise: 90000, rent_shortfall_paise: 0 });
@@ -52,7 +52,7 @@ describe("Next payment for your phone number", () => {
     page({ ...SHORT, balance_paise: 0, rent_shortfall_paise: 54900 });
     expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "0");
     expect(part("next-payment")).toHaveTextContent("₹0 of ₹499 is in your balance");
-    expect(part("rent-due")).toHaveTextContent("Add ₹549 before then.");
+    expect(part("rent-due")).toHaveTextContent("Add ₹549 before then for your phone number.");
   });
   it("two numbers due on the same day: the API's sum", () => {
     page({ ...SHORT, next_rent_paise: 99800, rent_shortfall_paise: 90950 });

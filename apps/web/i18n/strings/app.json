@@ -135504,10 +135504,10 @@
   }
  },
  "cr.rent.due": {
-  "en": "{rent} is due on {date} for your phone number. Add {add} before then.",
-  "te": "{date} కి మీ ఫోన్ నంబర్ కోసం {rent} కట్టాలి. అంతకుముందే {add} యాడ్ చేయండి.",
-  "hi": "{date} को आपके फ़ोन नंबर के लिए {rent} देना है। उससे पहले {add} जोड़ें।",
-  "kn": "{date} ರಂದು ನಿಮ್ಮ ಫೋನ್ ನಂಬರ್‌ಗಾಗಿ {rent} ಕಟ್ಟಬೇಕು. ಅದಕ್ಕೂ ಮೊದಲು {add} ಸೇರಿಸಿ.",
+  "en": "{rent} is due on {date}. Add {add} before then for your phone number.",
+  "te": "{date} కి {rent} కట్టాలి. మీ ఫోన్ నంబర్ కోసం అంతకుముందే {add} యాడ్ చేయండి.",
+  "hi": "{date} को {rent} देना है। अपने फ़ोन नंबर के लिए उससे पहले {add} जोड़ें।",
+  "kn": "{date} ರಂದು {rent} ಕಟ್ಟಬೇಕು. ನಿಮ್ಮ ಫೋನ್ ನಂಬರ್‌ಗಾಗಿ ಅದಕ್ಕೂ ಮೊದಲು {add} ಸೇರಿಸಿ.",
   "status": {
    "te": "draft",
    "hi": "draft",

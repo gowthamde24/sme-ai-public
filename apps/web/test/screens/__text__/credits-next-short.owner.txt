@@ -8,7 +8,7 @@ Credits you add never expire. 1 credit is ₹1. Calls use it as they happen.
 ## Next payment for your phone number
 ₹88.50 of ₹499 is in your balance
 {role=progressbar label="Next payment for your phone number"}
-{role=status} ₹499 is due on 18 January for your phone number. Add ₹411 before then.
+{role=status} ₹499 is due on 18 January. Add ₹411 before then for your phone number.
 {label="Limit for your assistant's help in the app"}
 ## Limit for your assistant's help in the app
 86% of today's AI limit used
