@@ -8,7 +8,7 @@ import { appDict } from "@/i18n/app";
 import { parseSellList, parseSellReading } from "@/lib/api/what-you-sell";
 import { wireSell } from "@/lib/sell/fixtures";
 import { EMPTY, buildEntry } from "@/lib/sell/forms";
-import { severalIn, understand } from "@/lib/sell/say";
+import { leftOut, severalIn, understand } from "@/lib/sell/say";
 import { sellExamples } from "@/lib/sell/text";
 import { SELL_STYLES, type SellEntry, type SellForm, type SellStyle } from "@/lib/sell/types";
 
@@ -37,7 +37,7 @@ function actions(over: Partial<SellActions> = {}): SellActions {
       return built.ok ? { ok: true as const, data: { entry: built.entry, photosPath: null, note: null } } : { ok: false as const, kind: "invalid" as const, error: `refused: ${built.code}` };
     }),
     remove: vi.fn(async (_style: SellStyle, id: string) => ({ ok: true as const, data: { id } })),
-    understand: vi.fn(async (style: SellStyle, text: string) => ({ ok: true as const, data: { form: understand(style, text), several: severalIn(style, text) } })),
+    understand: vi.fn(async (style: SellStyle, text: string) => ({ ok: true as const, data: { form: understand(style, text), several: severalIn(style, text), left: leftOut(style, text, understand(style, text).name) } })),
     read: vi.fn(async () => ({ ok: true as const, data: { entries: [], unclear: true, notes: [] } })),
     readProducts: vi.fn(async () => ({ ok: true as const, data: { drafts: [], unclear: true, notes: [], readBy: null, pages: 0 } })),
     readSheet: vi.fn(async (style: SellStyle) => ({ ok: true as const, data: { entries: entriesOf(style).slice(0, 2) } })),
@@ -276,6 +276,18 @@ describe("Say it, Take photos, Import a sheet: nothing is saved until Save", () 
     fireEvent.click(screen.getByRole("button", { name: "Yes" }));
     expect(screen.getByLabelText("Price in rupees")).toHaveValue("250");
     expect(screen.getByRole("button", { name: "Save product" })).toBeEnabled();
+  });
+  it("on the card: what was left out is named, the question has the focus, and after Yes the Save button", async () => {
+    section("products");
+    fireEvent.click(screen.getByText("Say it"));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText("Tell me what you sell"), { target: { value: "Cotton towel 250 rupees, blue, model 25" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Show what you understood" }));
+    const card = await screen.findByRole("dialog", { name: "I understood" });
+    expect(card.querySelector('[data-part="left-out"]')).toHaveTextContent("I left out: model 25");
+    expect(card.querySelector('[data-part="heard-price"]')).toHaveFocus();
+    fireEvent.click(within(card).getByRole("button", { name: "Yes" }));
+    await waitFor(() => expect(within(card).getByRole("button", { name: "Save" })).toHaveFocus());
   });
   it("an Admin is asked about the heard price too: it would be kept as a range the card cannot show", async () => {
     section("products", { ownerPrice: false });
@@ -639,10 +651,17 @@ describe("a saree shop's price list: Import a sheet reads it, shows a table to c
     expect(rows[0]).not.toHaveAttribute("data-unsure"); // a sure row is not marked
     expect(rows[1]).toHaveAttribute("data-unsure", "true");
     expect(within(rows[1]).getByText(/Please check this one/)).toBeInTheDocument();
-    expect(within(rows[2]).getByText("Add a price")).toBeInTheDocument(); // a draft with no price needs one
+    expect(within(rows[2]).getByText("Price?")).toBeInTheDocument(); // a draft with no price needs one
+    // an unsure row is a question too, and only the sure one is ready
     expect(dialog.querySelector('[data-part="import-counts"]')).toHaveTextContent("1 to check");
-    fireEvent.change(rows[1].querySelectorAll("input")[1], { target: { value: "6,300" } }); // looking at it and changing it clears the mark
-    expect(dialog.querySelector('[data-part="import-counts"]')).not.toHaveTextContent("to check");
+    const status = (i: number) => dialog.querySelectorAll('[data-part="row-status"]')[i];
+    expect(within(dialog).getAllByText(/Is that the price/)).toHaveLength(1);
+    expect(within(rows[1]).getByText("₹6,200. Is that the price?")).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Add 1 product" })).toBeEnabled();
+    fireEvent.change(rows[1].querySelectorAll("input")[0], { target: { value: "Soft silk sky blue" } }); // the name alone does not answer it
+    expect(within(rows[1]).getByText("₹6,200. Is that the price?")).toBeInTheDocument();
+    fireEvent.change(rows[1].querySelectorAll("input")[1], { target: { value: "6,300" } });
+    expect(status(1)).toHaveTextContent("Ready");
     expect(dialog.querySelectorAll("[data-unsure]")).toHaveLength(0);
     cleanup();
     for (const [kind, error] of [["unavailable", "Reading a PDF or a photo of a list is not switched on for your shop yet. Save the list as an Excel or CSV file, or add sarees one by one."], ["invalid", "We cannot read HEIC photos. Share the photo as a JPG and try again."], ["unavailable", "Today's reading limit is used. Try again tomorrow, or use an Excel or CSV file."]] as const) {
@@ -765,6 +784,32 @@ describe("importing into the list the owner chooses (26 Nov 2026)", () => {
       expect(a.commitList).toHaveBeenCalledWith(made.id, [{ name: "Wall putty 20 kg", cells: { price: 85_000, quantity: 4 } }]);
       expect(within(dialog).getByRole("link", { name: "Open Your products" })).toHaveAttribute("href", `${BASE}/what-you-sell/lists/${made.id}`);
       expect(a.save).not.toHaveBeenCalled(); // never the catalogue
+    });
+    it("no money word: asked as the price and out of the name; the question has the focus, and after Yes the Add button", async () => {
+      own();
+      const dialog = await sayIt("Saree 1500");
+      fireEvent.submit(dialog.querySelector('[data-part="say"]') as HTMLFormElement);
+      expect(await within(dialog).findByText("₹1,500. Is that the price?")).toBeInTheDocument();
+      expect(within(dialog).getByDisplayValue("Saree")).toBeInTheDocument();
+      expect(dialog.querySelector('[data-part="heard-price"]')).toHaveFocus();
+      fireEvent.click(within(dialog).getByRole("button", { name: "Yes" }));
+      await waitFor(() => expect(within(dialog).getByRole("button", { name: "Add 1 product" })).toHaveFocus());
+    });
+    it("paise are asked as they are saved", async () => {
+      const a = own();
+      const dialog = await sayIt("Screw 2.50 rupees");
+      fireEvent.submit(dialog.querySelector('[data-part="say"]') as HTMLFormElement);
+      expect(await within(dialog).findByText("₹2.50. Is that the price?")).toBeInTheDocument();
+      fireEvent.click(within(dialog).getByRole("button", { name: "Yes" }));
+      fireEvent.click(within(dialog).getByRole("button", { name: "Add 1 product" }));
+      await waitFor(() => expect(a.commitList).toHaveBeenCalledWith(expect.any(String), [{ name: "Screw", cells: { price: 250 } }]));
+    });
+    it("what was said and is kept nowhere is named under the row", async () => {
+      own();
+      const dialog = await sayIt("Soap 50 rupees, shampoo 60");
+      fireEvent.submit(dialog.querySelector('[data-part="say"]') as HTMLFormElement);
+      expect(await within(dialog).findByText("₹50. Is that the price?")).toBeInTheDocument();
+      expect(dialog.querySelector('[data-part="row-note"]')).toHaveTextContent("I left out: shampoo 60");
     });
     it("two products in one sentence: it asks for one at a time and keeps what was said; nothing is made", async () => {
       const a = own();

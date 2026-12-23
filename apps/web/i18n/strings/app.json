@@ -127780,6 +127780,17 @@
    "kn": "draft"
   }
  },
+ "jobs.sell.say.left": {
+  "en": "I left out: {words}",
+  "te": "ఇది చేర్చలేదు: {words}",
+  "hi": "यह नहीं जोड़ा: {words}",
+  "kn": "ಇದನ್ನು ಸೇರಿಸಿಲ್ಲ: {words}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "jobs.sell.u.title": {
   "en": "I understood",
   "te": "నాకు అర్థమైనది",
