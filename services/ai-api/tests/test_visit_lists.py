@@ -16,7 +16,7 @@ from app.errors import ApiError
 from app.opening import render
 from app.opening.source_phrase import VISIT_PHRASES, asked_of, visit_tag
 from app.telephony import gate
-from app.telephony.plivo_outbound import opening_for
+from app.telephony.plivo_outbound import FactsUnread, opening_for
 from app.telephony.plivo_tasks import PlivoTaskDialer
 from app.visit_lists.service import STATEMENT, STATEMENT_VERSION, VisitLists, asked_ok
 from tests.test_list_calls import CONTACT, GOOD, TASK, T, outbound, row
@@ -76,15 +76,16 @@ def test_only_with_the_switch_on_is_the_visit_asked_for_and_the_call_is_about_it
         assert asked == [] and placer.kw["visit"] is None
 
 
-def test_a_visit_that_cannot_be_read_is_no_visit() -> None:
+def test_a_visit_that_cannot_be_read_is_no_call_and_no_word_about_the_person() -> None:
     def broken(*_: Any) -> dict[str, Any]:
         raise RuntimeError("down")
 
     placer = Placer()
     dialer = PlivoTaskDialer(cast(Any, placer), cast(Any, SimpleNamespace(visit=broken)))
     dialer.visit_calls = True
-    dialer.start(row(), "tok")
-    assert placer.kw["visit"] is None   # and without it the gate refuses a person with no written request
+    with pytest.raises(FactsUnread):   # without the visit the gate would have closed them as "never asked us to call"
+        dialer.start(row(), "tok")
+    assert not hasattr(placer, "kw") or not placer.kw
 
 
 @pytest.mark.parametrize("language", sorted(VISIT_PHRASES))

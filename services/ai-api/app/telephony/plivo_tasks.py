@@ -31,6 +31,7 @@ from app.telephony.handover import FINISHED
 from app.telephony.plivo_api import PlivoError
 from app.telephony.plivo_outbound import (
     MAX_GOAL,
+    FactsUnread,
     OutboundRefused,
     OutboundRepo,
     PlivoOutbound,
@@ -120,7 +121,7 @@ class PlivoTaskDialer:
         return placed
 
     def _visit(self, token: str, row: dict[str, Any]) -> dict[str, Any] | None:
-        """The visit behind this call when the list is a visit upload (VISIT_CALLS on); an answer we cannot read is none, and the gate then refuses the person."""
+        """The visit behind this call when the list is a visit upload (VISIT_CALLS on); an answer we cannot read is no answer about the person (FactsUnread): they wait."""
         ask = getattr(self._repo, "visit", None)
         if not self.visit_calls or ask is None:
             return None
@@ -128,7 +129,7 @@ class PlivoTaskDialer:
             found = ask(token, uuid.UUID(str(row["tenant_id"])), uuid.UUID(str(row["task_id"])), uuid.UUID(str(row["contact_id"])))
         except Exception as exc:  # noqa: BLE001 - only the class is logged
             log.warning("plivo_task visit lookup failed %s", exc.__class__.__name__)
-            return None
+            raise FactsUnread from None
         return found if isinstance(found, dict) and found.get("asked_about") else None
 
     def _place(self, *, language: str, business: str, questions: list[dict[str, Any]], template: str, phone: str, token: str, tenant_id: uuid.UUID, goal: str, person_name: str, task_id: uuid.UUID,
