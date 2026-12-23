@@ -23,7 +23,7 @@ ROUTE_WORDS = frozenset(
         "fetch-recent",   # POST /lead-sources/meta/fetch-recent (1 Dec)
         "knows",   # GET /tenants/{t}/ai-assistant/knows (guided setup, 22 Dec 2026)
         # "Not a customer" (23 Dec 2026)
-        "number-use", "customer", "not-a-customer", "ignored-numbers", "remove-messages",
+        "number-use", "customer", "not-a-customer", "ignored-numbers",
         "platform",   # staff console P0 (18 Dec 2026)
         "picker",   # staff console P0 (18 Dec 2026)
         "whatsapp-outbox",   # staff console P0 (18 Dec 2026)

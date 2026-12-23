@@ -29,7 +29,7 @@ class FakeWhatsAppRepo:
         self.wabas_elsewhere: set[str] = set()   # Meta accounts another workspace receives through now
         self.waba_check_fails = False
         self.business_records = False
-        self.nac_answer: dict[str, Any] = {"ignored": True, "removed": True, "removal_waiting": False, "visits_cancelled": 0, "can_send_after_undo": True}
+        self.nac_answer: dict[str, Any] = {"ignored": True, "removed": True, "contacts_removed": 1, "visits_cancelled": [], "can_send_after_undo": True}
         self.ignored: list[dict[str, Any]] = []
 
     def _note(self, name: str, token: str, args: Any = None) -> None:
@@ -111,9 +111,9 @@ class FakeWhatsAppRepo:
         self._note("ignored_list", token)
         return [dict(r) for r in self.ignored]
 
-    def ignored_remove_messages(self, token: str, tenant_id: uuid.UUID, ignored_id: uuid.UUID, request_id: uuid.UUID) -> dict[str, Any]:
-        self._note("ignored_remove_messages", token, (str(ignored_id), str(request_id)))
-        return {"removed": True}
+    def not_a_customer_check(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> dict[str, Any]:
+        self._note("not_a_customer_check", token, str(lead_id))
+        return {"can_press": not self.business_records, "refused": "has_business_records" if self.business_records else None, "visits": [], "other_contacts": 0}
 
     def ignored_undo(self, token: str, tenant_id: uuid.UUID, ignored_id: uuid.UUID) -> dict[str, Any]:
         self._note("ignored_undo", token, str(ignored_id))

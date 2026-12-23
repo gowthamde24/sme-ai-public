@@ -325,6 +325,7 @@ export const API_ERROR_CODES = [
   "no_login_yet",
   "no_notes",
   "no_number",
+  "no_number_to_ignore",
   "no_order_policy",
   "no_own_number",
   "no_phone",

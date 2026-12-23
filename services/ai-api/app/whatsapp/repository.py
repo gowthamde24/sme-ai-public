@@ -22,6 +22,10 @@ from app.tenancy.repository import MfaRequired, RepositoryError, UpstreamError
 logger = logging.getLogger("app.whatsapp.repository")
 
 
+class NoNumberToIgnoreError(RepositoryError):
+    """SM632: Meta gave this person no number (a WhatsApp username), so "Not a customer" cannot ignore them yet (migration 20261231998730)."""
+
+
 class HasBusinessRecordsError(RepositoryError):
     """SM631: this person has orders, quotes or money records; "Not a customer" does not remove them (migration 20261231998730)."""
 
@@ -48,7 +52,7 @@ class WhatsAppRepository(Protocol):
     def customer_check_yes(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> dict[str, Any]: ...
     def not_a_customer(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID, request_id: uuid.UUID) -> dict[str, Any]: ...
     def ignored_list(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]: ...
-    def ignored_remove_messages(self, token: str, tenant_id: uuid.UUID, ignored_id: uuid.UUID, request_id: uuid.UUID) -> dict[str, Any]: ...
+    def not_a_customer_check(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> dict[str, Any]: ...
     def ignored_undo(self, token: str, tenant_id: uuid.UUID, ignored_id: uuid.UUID) -> dict[str, Any]: ...
     def template_list(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]: ...
     def template_save(self, token: str, args: dict[str, Any]) -> dict[str, Any]: ...
@@ -76,6 +80,8 @@ class PostgrestWhatsAppRepository:
             return WhatsAppStateError(code)
         if code == "SM631":
             return HasBusinessRecordsError(code)
+        if code == "SM632":
+            return NoNumberToIgnoreError(code)
         if code == "SM306":
             return MfaRequired(code)
         if code == "23503":
@@ -172,8 +178,8 @@ class PostgrestWhatsAppRepository:
     def ignored_list(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
         return self._array(token, "ignored_numbers_list", {"p_tenant_id": str(tenant_id)})
 
-    def ignored_remove_messages(self, token: str, tenant_id: uuid.UUID, ignored_id: uuid.UUID, request_id: uuid.UUID) -> dict[str, Any]:
-        return self._object(token, "ignored_number_remove_messages", {"p_tenant_id": str(tenant_id), "p_id": str(ignored_id), "p_request_id": str(request_id)})
+    def not_a_customer_check(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> dict[str, Any]:
+        return self._object(token, "not_a_customer_check", {"p_tenant_id": str(tenant_id), "p_lead_id": str(lead_id)})
 
     def ignored_undo(self, token: str, tenant_id: uuid.UUID, ignored_id: uuid.UUID) -> dict[str, Any]:
         return self._object(token, "ignored_number_undo", {"p_tenant_id": str(tenant_id), "p_id": str(ignored_id)})

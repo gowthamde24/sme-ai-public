@@ -295,27 +295,39 @@ def test_yes_a_customer_is_for_every_member_who_chats(w: World) -> None:
     assert w.call("POST", T + f"/conversations/{LEAD}/customer", "a_viewer").status_code == 403
 
 
-def test_not_a_customer_says_what_really_happened(w: World) -> None:
+def test_not_a_customer_is_the_owners_alone(w: World) -> None:
+    assert w.call("GET", T + f"/conversations/{LEAD}/not-a-customer", "a_owner").json()["can_press"] is True
     r = w.call("POST", T + f"/conversations/{LEAD}/not-a-customer", "a_owner", REQ)
     assert r.status_code == 200 and r.json()["removed"] is True
-    w.repo.nac_answer = {"ignored": True, "removed": False, "removal_waiting": True, "visits_cancelled": 1, "can_send_after_undo": True}
-    r = w.call("POST", T + f"/conversations/{LEAD}/not-a-customer", "a_admin", REQ)
-    assert r.json()["removed"] is False and r.json()["removal_waiting"] is True, "an Admin's press never claims a removal"
-    assert w.call("POST", T + f"/conversations/{LEAD}/not-a-customer", "a_sales", REQ).status_code == 403
+    for user in ("a_admin", "a_sales"):
+        assert w.call("POST", T + f"/conversations/{LEAD}/not-a-customer", user, REQ).status_code == 403, user
+        assert w.call("GET", T + f"/conversations/{LEAD}/not-a-customer", user).status_code == 403, user
     assert w.call("POST", T + f"/conversations/{LEAD}/not-a-customer", "a_owner", {}).status_code == 422, "a request id is required"
     w.repo.business_records = True
+    assert w.call("GET", T + f"/conversations/{LEAD}/not-a-customer", "a_owner").json()["refused"] == "has_business_records"
     r = w.call("POST", T + f"/conversations/{LEAD}/not-a-customer", "a_owner", REQ)
     assert r.status_code == 409 and r.json()["error"]["code"] == "has_business_records"
 
 
-def test_the_ignored_list_removal_and_undo(w: World) -> None:
-    w.repo.ignored = [{"id": TPL, "last3": "718", "created_at": "2026-12-23T10:00:00+00:00", "removal_waiting": True}]
-    assert w.call("GET", T + "/ignored-numbers", "a_admin").json()["ignored_numbers"][0]["last3"] == "718"
-    assert w.call("GET", T + "/ignored-numbers", "a_sales").status_code == 403
-    assert w.call("POST", T + f"/ignored-numbers/{TPL}/remove-messages", "a_admin", REQ).status_code == 403, "only the Owner removes"
-    assert w.call("POST", T + f"/ignored-numbers/{TPL}/remove-messages", "a_owner", REQ).json() == {"removed": True}
-    assert w.call("DELETE", T + f"/ignored-numbers/{TPL}", "a_admin").json() == {"can_send": True}
+def test_a_sender_without_a_number_cannot_be_ignored_yet(w: World, monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.whatsapp.repository import NoNumberToIgnoreError
+
+    def no_number(*a: object, **k: object) -> None:
+        raise NoNumberToIgnoreError("SM632")
+
+    monkeypatch.setattr(w.repo, "not_a_customer", no_number)
+    r = w.call("POST", T + f"/conversations/{LEAD}/not-a-customer", "a_owner", REQ)
+    assert r.status_code == 409 and r.json()["error"]["code"] == "no_number_to_ignore"
+
+
+def test_the_ignored_list_and_undo_are_the_owners(w: World) -> None:
+    w.repo.ignored = [{"id": TPL, "last3": "718", "created_at": "2026-12-23T10:00:00+00:00"}]
+    assert w.call("GET", T + "/ignored-numbers", "a_owner").json()["ignored_numbers"][0]["last3"] == "718"
+    assert w.call("GET", T + "/ignored-numbers", "a_admin").status_code == 403
+    assert w.call("DELETE", T + f"/ignored-numbers/{TPL}", "a_admin").status_code == 403
+    assert w.call("DELETE", T + f"/ignored-numbers/{TPL}", "a_owner").json() == {"can_send": True}
     assert w.call("DELETE", T + "/ignored-numbers/nope", "a_owner").status_code == 404
+    assert w.call("POST", T + f"/ignored-numbers/{TPL}/remove-messages", "a_owner", REQ).status_code in (404, 405), "no separate removal step in v1"
 
 
 def test_the_unwired_feature_is_a_503() -> None:
