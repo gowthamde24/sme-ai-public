@@ -20,6 +20,7 @@ import { getJob } from "@/lib/api/jobs";
 import { requireUser } from "@/lib/auth/session";
 import { readAssignable } from "@/lib/employees/assign";
 import { detailForScreen } from "@/lib/jobs/test-call";
+import { withTruth } from "@/lib/jobs/truth";
 import { setupPlace } from "@/lib/jobs/ok-place";
 import { agoOf } from "@/lib/jobs/detail";
 import { jobNameKey } from "@/lib/jobs/types";
@@ -101,7 +102,7 @@ export default async function JobRoute({ params }: PageProps<"/app/tenants/[tena
         </span>
         {detail.job.sample ? <SampleChip words={words} note className="ml-2" /> : null}
       </nav>
-      <JobPage detail={detailForScreen(detail)} words={words} base={base} lang={lang} ago={agoOf(detail.job.lastRunAt, clock())} actions={actions} allSettingsHref={ALL_SETTINGS[detail.job.kind] ? `${base}${ALL_SETTINGS[detail.job.kind]}` : null} setupHref={setupPlace(base, detail.job.kind)} whoExtra={whoExtra} />
+      <JobPage detail={{ ...detailForScreen(detail), job: await withTruth(token, tenantId, detail.job) }} words={words} base={base} lang={lang} ago={agoOf(detail.job.lastRunAt, clock())} actions={actions} allSettingsHref={ALL_SETTINGS[detail.job.kind] ? `${base}${ALL_SETTINGS[detail.job.kind]}` : null} setupHref={setupPlace(base, detail.job.kind)} whoExtra={whoExtra} />
       {assignable && detail.job.assignId ? (
         <div className="mt-6 max-w-3xl">
           <AssignPicker words={wordsFor(lang, ["asg."])} employees={assignable} assign={assignEmployeeAction.bind(null, tenantId, "job", detail.job.assignId)} current={detail.job.employeeId} />

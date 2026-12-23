@@ -6,7 +6,7 @@ import type { Done, Employee, EmployeeStatus, Refusal } from "@/lib/employees/ty
 
 import { StatusSwitch } from "../ds/StatusSwitch";
 import { alertBox, btnMain, pillNeutral } from "../ui";
-import { AskOn } from "../jobs/AskOn";
+import { AskOn, LostNote } from "../jobs/AskOn";
 import { makeT, type Words } from "../words";
 
 export type EmployeeListActions = { setStatus: (id: string, status: "on" | "paused") => Promise<Done<Employee>> };
@@ -28,7 +28,7 @@ export function EmployeeSwitch({ id, name, initial, words, actions, top, childre
   const flip = () =>
     start(async () => {
       setError(null);
-      const out = await actions.setStatus(id, status === "on" ? "paused" : "on");
+      const out = await actions.setStatus(id, status === "on" ? "paused" : "on").catch(() => ({ ok: false as const, error: "unavailable" as const }));
       if (out.ok) setStatus(out.data.status);
       else setError(out.error);
     });
@@ -65,7 +65,9 @@ export function EmployeeSwitch({ id, name, initial, words, actions, top, childre
         />
       ) : null}
       {children}
-      {error ? (
+      {error === "unavailable" ? (
+        <LostNote text={t("emp.lost")} look={t("emp.look")} />
+      ) : error ? (
         <p role="alert" className={`${alertBox} m-0`}>
           {t(`emp.err.${error}`)}
         </p>

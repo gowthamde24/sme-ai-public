@@ -157,7 +157,7 @@ export function JobPage({ detail, words, base, lang, ago, actions, allSettingsHr
           error={errors.header ?? null}
           onRename={(name) => renameTo(name)}
         >
-          <JobPower job={job} name={shownName} ago={ago} t={t} setEnabled={actions && actions.setEnabled} setupHref={setupHref} say={say} />
+          <JobPower base={base} job={job} name={shownName} ago={ago} t={t} setEnabled={actions && actions.setEnabled} setupHref={setupHref} say={say} />
         </JobHeader>
         {detail.who && detail.says.length ? (
           <WhoTalks

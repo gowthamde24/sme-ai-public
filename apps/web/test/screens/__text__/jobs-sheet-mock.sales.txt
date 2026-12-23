@@ -6,18 +6,8 @@ What your assistant is doing for you
 [Follow-up helper Follow up on price questions and promises 2 messages need a template to go out](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666603) [Review](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666603) [Offer sender Send the festival offer to customers who said yes Ready to send to 38 customers](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666604) [Review](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666604)
 {label="Running"}
 ## Running 5
-[Quick responder Call every new enquiry right away](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666601)
-[button type=button disabled: Quick responder]
-[Receptionist Answer my calls when I can’t](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666602)
-[button type=button disabled: Receptionist]
-[Priya Book and remind store visits](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666605)
-[button type=button disabled: Priya]
-[Lead finder Find new businesses that could buy from me](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666606)
-[button type=button disabled: Lead finder]
-[Ravi Today: answered 2 calls · 0 missed · 1 message sent](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666609)
-[button type=button disabled: Ravi]
+[Quick responder Call every new enquiry right away](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666601) On [Receptionist Answer my calls when I can’t](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666602) On [Priya Book and remind store visits](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666605) On [Lead finder Find new businesses that could buy from me](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666606) On [Ravi Today: answered 2 calls · 0 missed · 1 message sent](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666609) On
 {label="Off"}
 ## Off 1
 [Diwali calls Paused on 14 Nov](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666610)
-[button type=button disabled: Turn on]
 [Call list Could not be read just now](/app/tenants/22222222-2222-2222-2222-222222222222/call-list) [Do-Not-Call list Numbers your assistant leaves out of calls and messages](/app/tenants/22222222-2222-2222-2222-222222222222/do-not-call)

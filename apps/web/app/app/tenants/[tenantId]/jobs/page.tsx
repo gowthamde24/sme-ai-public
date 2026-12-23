@@ -15,6 +15,7 @@ import { isCanonicalUuid } from "@/lib/api/crm";
 import { listSuggestions, readJobs } from "@/lib/api/jobs";
 import { getCallList } from "@/lib/api/campaigns";
 import { requireUser } from "@/lib/auth/session";
+import { withTruth } from "@/lib/jobs/truth";
 import { JOB_FILTERS, shownJobs, type JobFilter } from "@/lib/jobs/types";
 import { readPackCached } from "@/lib/packs/read";
 import { employeeScreens, jobsScreens, tellScreens } from "@/lib/screens/flag";
@@ -63,7 +64,7 @@ export default async function JobsRoute({ params, searchParams }: PageProps<"/ap
   }
   const modules = async () => (await readPackCached(user.accessToken, tenantId).catch(() => null))?.modules ?? null;
   const [read, top, calls] = await Promise.all([
-    readJobs(user.accessToken, tenantId),
+    readJobs(user.accessToken, tenantId).then((l) => l && Promise.all(l.map((j) => withTruth(user.accessToken, tenantId, j)))),
     employeeScreens() !== "off" ? assistantTop({ token: user.accessToken, tenantId, base, lang, owns }) : null,
     // the call list is a full row only when somebody is on it (owner, 23 Dec 2026); else a small link, which also says when it could not be read
     role !== "viewer" && (await modules())?.includes("campaigns") ? getCallList(user.accessToken, tenantId, { limit: 1 }).then((r) => (r.items.length > 0 ? "open" : "empty"), () => "unread") : null,

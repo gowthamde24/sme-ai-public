@@ -77,3 +77,59 @@ describe("Turn on asks once where it makes real calls or answers customers", () 
     expect(screen.queryByRole("link", { name: "Set up" })).toBeNull();
   });
 });
+
+describe("third review of #1738: what is true, said once", () => {
+  const on = (over: Partial<Job> = {}): Job => ({ ...off(""), kind: "speed_to_lead", enabled: true, status: "running", ...over });
+  const fails = (job: Job, answer: () => Promise<never> | Promise<{ ok: false; kind: "unavailable"; error: string }>) => render(<JobLine job={job} words={words} base="/b" actions={{ setEnabled: vi.fn(answer) }} plain />);
+  it.each([["no answer at all", () => Promise.reject(new Error("offline"))], ["the API could not be reached", async () => ({ ok: false as const, kind: "unavailable" as const, error: "x" })]])("Off and %s: never 'Paused', we don't know, Look again, and the switch still works", async (_n, answer) => {
+    fails(on(), answer);
+    fireEvent.click(screen.getByRole("switch"));
+    expect(document.querySelector("[data-job]")).not.toHaveTextContent("Paused");
+    expect(await screen.findByRole("alert")).toHaveTextContent("We don't know whether it worked.");
+    expect(screen.getByRole("button", { name: "Look again" })).toBeInTheDocument();
+    expect(screen.getByRole("switch")).toBeEnabled();
+    expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "true");
+    expect(document.querySelector("[data-job]")).not.toHaveTextContent("Paused");
+  });
+  it("Off says Off only after the API's answer", async () => {
+    let answer: (v: { ok: true; data: JobSwitched }) => void = () => undefined;
+    render(<JobLine job={on()} words={words} base="/b" actions={{ setEnabled: () => new Promise((r) => (answer = r)) }} plain />);
+    fireEvent.click(screen.getByRole("switch"));
+    expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "true");
+    answer({ ok: true, data: { id: ID, enabled: false, status: "paused" } });
+    expect(await screen.findByText("Paused")).toBeInTheDocument();
+  });
+  it("some rules on, others not: said, and Pause all stops the ones still on", async () => {
+    const setEnabled = draw(off("paused_by_owner", { kind: "speed_to_lead", someOn: true }));
+    expect(status()).toBe("Partly on: some new enquiries still get a call");
+    fireEvent.click(screen.getByRole("button", { name: "Pause all" }));
+    await waitFor(() => expect(setEnabled).toHaveBeenCalledWith(ID, false));
+    expect(await screen.findByText("Paused")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Pause all" })).toBeNull();
+  });
+  it("some rules on and the others at their limit: Pause all, no Turn on", () => {
+    draw(off("cap_reached", { kind: "speed_to_lead", status: "waiting", someOn: true }));
+    expect(screen.getByRole("button", { name: "Pause all" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Turn on" })).toBeNull();
+  });
+  it("no business name yet: the way to add it, no question", () => {
+    draw(off("line_not_switched_on", { kind: "answer_calls", planGate: "no_name" }));
+    expect(status()).toBe("Needs your business name first");
+    expect(screen.getByRole("link", { name: "Add business name" })).toHaveAttribute("href", "/b/settings?section=business");
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+  it("the question is tied to its button", () => {
+    draw(off("paused_by_owner", { kind: "offers" }));
+    fireEvent.click(screen.getByRole("button", { name: "Turn on" }));
+    expect(screen.getByRole("button", { name: "Turn on" })).toHaveAccessibleDescription("Every paused offer will start again and messages can go to customers. Turn on?");
+  });
+  it("who may not change the jobs reads the state, with no greyed button", () => {
+    render(<JobLine job={off("paused_by_owner")} words={words} base="/b" actions={null} plain />);
+    expect(status()).toBe("You paused it");
+    expect(screen.queryByRole("button")).toBeNull();
+    cleanup();
+    render(<JobLine job={on()} words={words} base="/b" actions={null} plain />);
+    expect(screen.queryByRole("switch")).toBeNull();
+    expect(document.querySelector('[data-part="job-state"]')).toHaveTextContent("On");
+  });
+});

@@ -131169,6 +131169,94 @@
    "kn": "draft"
   }
  },
+ "jobs.line.some_on": {
+  "en": "Partly on: some new enquiries still get a call",
+  "te": "కొంత ఆన్‌లో ఉంది: కొన్ని కొత్త ఎంక్వైరీలకు ఇంకా కాల్ వెళ్తోంది",
+  "hi": "कुछ हिस्सा चालू है: कुछ नई पूछताछ को अभी भी कॉल जाती है",
+  "kn": "ಸ್ವಲ್ಪ ಭಾಗ ಆನ್ ಇದೆ: ಕೆಲವು ಹೊಸ ಎನ್‌ಕ್ವೈರೀಸ್‌ಗೆ ಈಗಲೂ ಕಾಲ್ ಹೋಗುತ್ತದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.line.pause_all": {
+  "en": "Pause all",
+  "te": "అన్నీ ఆపండి",
+  "hi": "सब रोकें",
+  "kn": "ಎಲ್ಲಾ ನಿಲ್ಲಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.line.lost": {
+  "en": "We don't know whether it worked.",
+  "te": "ఇది పని చేసిందో లేదో మాకు తెలియదు.",
+  "hi": "हमें नहीं पता कि यह हुआ या नहीं।",
+  "kn": "ಇದು ಆಯಿತೋ ಇಲ್ಲವೋ ನಮಗೆ ಗೊತ್ತಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.line.look": {
+  "en": "Look again",
+  "te": "మళ్ళీ చూడండి",
+  "hi": "फिर से देखें",
+  "kn": "ಮತ್ತೆ ನೋಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.line.act.no_name": {
+  "en": "Add business name",
+  "te": "బిజినెస్ పేరు జోడించండి",
+  "hi": "बिज़नेस का नाम जोड़ें",
+  "kn": "ಬಿಸಿನೆಸ್ ಹೆಸರು ಸೇರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.gate.no_name": {
+  "en": "Needs your business name first",
+  "te": "ముందు మీ బిజినెస్ పేరు కావాలి",
+  "hi": "पहले आपके बिज़नेस का नाम चाहिए",
+  "kn": "ಮೊದಲು ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಹೆಸರು ಬೇಕು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.err.assistant_not_ready": {
+  "en": "Your business name or your phone number for calls is still missing. Add it first, then turn this on.",
+  "te": "మీ బిజినెస్ పేరు లేదా కాల్స్ కోసం ఫోన్ నంబర్ ఇంకా లేదు. ముందు అది జోడించి, తర్వాత దీన్ని ఆన్ చేయండి.",
+  "hi": "आपके बिज़नेस का नाम या कॉल्स का फ़ोन नंबर अभी नहीं है। पहले उसे जोड़ें, फिर इसे चालू करें।",
+  "kn": "ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಹೆಸರು ಅಥವಾ ಕಾಲ್ಸ್‌ಗಾಗಿ ಫೋನ್ ನಂಬರ್ ಇನ್ನೂ ಇಲ್ಲ. ಮೊದಲು ಅದನ್ನು ಸೇರಿಸಿ, ನಂತರ ಇದನ್ನು ಆನ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.err.held_by_support": {
+  "en": "Our support paused your assistant. Please ask our support to start it again.",
+  "te": "మా సపోర్ట్ మీ అసిస్టెంట్‌ను ఆపింది. మళ్ళీ మొదలుపెట్టమని మా సపోర్ట్‌ను అడగండి.",
+  "hi": "हमारे सपोर्ट ने आपका असिस्टेंट रोका है। इसे फिर शुरू करने के लिए हमारे सपोर्ट से कहें।",
+  "kn": "ನಮ್ಮ ಸಪೋರ್ಟ್ ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಅನ್ನು ನಿಲ್ಲಿಸಿದೆ. ಮತ್ತೆ ಶುರು ಮಾಡಲು ನಮ್ಮ ಸಪೋರ್ಟ್ ಅನ್ನು ಕೇಳಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "jobs.line.act.no_number": {
   "en": "Add phone number",
   "te": "ఫోన్ నంబర్ జోడించండి",
@@ -147620,6 +147708,28 @@
   "te": "ఈ అసిస్టెంట్ మీ కస్టమర్లతో మాట్లాడుతుంది. ఆన్ చేయాలా?",
   "hi": "यह असिस्टेंट आपके ग्राहकों से बात करेगा। चालू करें?",
   "kn": "ಈ ಅಸಿಸ್ಟೆಂಟ್ ನಿಮ್ಮ ಗ್ರಾಹಕರ ಜೊತೆ ಮಾತನಾಡುತ್ತದೆ. ಆನ್ ಮಾಡಬೇಕಾ?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.lost": {
+  "en": "We don't know whether it worked.",
+  "te": "ఇది పని చేసిందో లేదో మాకు తెలియదు.",
+  "hi": "हमें नहीं पता कि यह हुआ या नहीं।",
+  "kn": "ಇದು ಆಯಿತೋ ಇಲ್ಲವೋ ನಮಗೆ ಗೊತ್ತಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.look": {
+  "en": "Look again",
+  "te": "మళ్ళీ చూడండి",
+  "hi": "फिर से देखें",
+  "kn": "ಮತ್ತೆ ನೋಡಿ",
   "status": {
    "te": "draft",
    "hi": "draft",

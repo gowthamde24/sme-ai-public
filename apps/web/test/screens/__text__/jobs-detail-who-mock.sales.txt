@@ -1,7 +1,6 @@
 {label="Your AI team"} [Your AI team](/app/tenants/22222222-2222-2222-2222-222222222222/jobs) Quick responder
 # Quick responder
 When someone enquires, your assistant calls them within minutes, answers their questions and tells you who is coming to the store. Running Last run 9 min ago On
-[button type=button disabled: Quick responder]
 {label="Who talks"}
 ## Who talks
 Says it is an AI if asked Q Quick responder Customers hear: “the assistant of Neelambari Silks”

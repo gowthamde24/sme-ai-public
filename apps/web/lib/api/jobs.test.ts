@@ -2,10 +2,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({ req: vi.fn(), mode: { v: "mock" as "off" | "mock" | "on" } }));
 vi.mock("./client", async (orig) => ({ ...(await orig<typeof import("./client")>()), apiRequest: (...a: unknown[]) => h.req(...a) }));
+const t = vi.hoisted(() => ({ rules: vi.fn(), status: vi.fn() }));
+vi.mock("@/lib/api/outreach", () => ({ listRules: t.rules }));
+vi.mock("@/lib/assistant-status/source", () => ({ readAssistantStatus: t.status }));
 vi.mock("@/lib/screens/flag", () => ({ jobsScreens: () => h.mode.v }));
 
 import { WIRE_JOB_VARIANTS } from "@/lib/jobs/fixtures";
 import { MOCK_JOBS, MOCK_PAGE_JOBS } from "@/lib/jobs/mock";
+import { withTruth } from "@/lib/jobs/truth";
 import { CHIP_TONE, JOB_KINDS, JOB_STATUSES, filterJobs } from "@/lib/jobs/types";
 
 import { parseJob, parseJobs, parseJobsToday, readJobs, readJobsToday, setJobEnabled } from "./jobs";
@@ -168,5 +172,38 @@ describe("how a named job sounds (speaks, contract 1.1 part 1: voice is the cata
   });
   it("the demo's named jobs carry them", () => {
     expect(MOCK_PAGE_JOBS.filter((j) => j.speaks).map((j) => j.customName)).toEqual(["Priya", "Ravi", "Diwali calls"]);
+  });
+});
+
+describe("what the list does not say about a job that is off (lib/jobs/truth.ts)", () => {
+  const stl = { ...wire, kind: "speed_to_lead", enabled: false, status: "paused", result: { code: "paused_by_owner", params: { count: 2 } }, needs_you: 0, fix: null };
+  beforeEach(() => {
+    h.mode.v = "on";
+    t.rules.mockReset();
+    t.status.mockReset();
+  });
+  it("Call new enquiries: one rule on, one paused = someOn; all paused, or rules nobody can read = as the API says", async () => {
+    t.rules.mockResolvedValueOnce([{ active: true }, { active: false }]);
+    expect((await withTruth("tok", T, parseJob(stl))).someOn).toBe(true);
+    t.rules.mockResolvedValueOnce([{ active: false }]);
+    expect((await withTruth("tok", T, parseJob(stl))).someOn).toBeUndefined();
+    t.rules.mockRejectedValueOnce(new Error("403"));
+    expect((await withTruth("tok", T, parseJob(stl))).someOn).toBeUndefined();
+  });
+  it("an Off that left a rule running says so", async () => {
+    h.req.mockResolvedValueOnce(stl);
+    t.rules.mockResolvedValueOnce([{ active: true }]);
+    expect(await setJobEnabled("tok", T, J, false)).toMatchObject({ enabled: false, someOn: true });
+  });
+  it("Answer calls without a business name: the web's own gate", async () => {
+    t.status.mockResolvedValueOnce({ missing: ["business_name"] });
+    expect((await withTruth("tok", T, parseJob({ ...stl, kind: "answer_calls", result: { code: "line_not_switched_on", params: {} } }))).planGate).toBe("no_name");
+  });
+  it("nothing more is asked for a job that is on, or off for another reason", async () => {
+    await withTruth("tok", T, parseJob({ ...stl, enabled: true, status: "running" }));
+    await withTruth("tok", T, parseJob({ ...stl, result: { code: "not_set_up", params: {} } }));
+    await withTruth("tok", T, parseJob(wire));
+    expect(t.rules).not.toHaveBeenCalled();
+    expect(t.status).not.toHaveBeenCalled();
   });
 });

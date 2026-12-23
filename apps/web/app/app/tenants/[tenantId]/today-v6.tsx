@@ -16,6 +16,7 @@ import { listCalls } from "@/lib/api/calls";
 import { readFestivals } from "@/lib/api/job-templates";
 import { SampleChip } from "@/components/v2/app/jobs/SampleChip";
 import { readJobsToday } from "@/lib/api/jobs";
+import { withTruth } from "@/lib/jobs/truth";
 import { festivalHint } from "@/lib/jobs/festival";
 import { readKnows } from "@/lib/api/assistant-knows";
 import { readMorning, readMorningSteps } from "@/lib/api/morning-steps";
@@ -180,7 +181,7 @@ export function startV6({ token, tenantId, userId = "", role, lang, shop, userNa
   );
   // JOBS: "Running now" under Needs you (null when JOBS is off or the API has no jobs yet); asked at once with the rest, and a read that fails draws nothing
   const jobs = early(
-    Promise.all([readJobsToday(token, tenantId), manages ? readFestivals(token, tenantId).catch((e) => (e instanceof ApiAuthError ? Promise.reject(e) : null)) : Promise.resolve(null)])
+    Promise.all([readJobsToday(token, tenantId).then(async (r) => r && { ...r, jobs: await Promise.all(r.jobs.map((j) => withTruth(token, tenantId, j))) }), manages ? readFestivals(token, tenantId).catch((e) => (e instanceof ApiAuthError ? Promise.reject(e) : null)) : Promise.resolve(null)])
       .then(([r, festivals]): ReactNode => {
         const list = r?.jobs ?? null;
         // "New job" (the sheet) and the festival suggestion are the Owner's and an Admin's; the sheet's own code is a lazy chunk, so Today ships only the button

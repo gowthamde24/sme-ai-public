@@ -113,17 +113,37 @@ describe("Overview", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Another AI employee already has that name. Pick a different name.");
   });
 
-  it("is a real switch: red and 'Paused' when off, green and 'On' when on; a tap turns it on and off", async () => {
+  it("is a real switch: red and 'Paused' when off, green and 'On' when on; a tap asks once and turns it on, Pause is at once", async () => {
     const { a } = show({ employee: employee({ status: "paused" }) });
     const sw = await screen.findByRole("switch", { name: "Sunita" });
     expect(sw).toHaveAttribute("aria-checked", "false");
     expect(sw).toHaveTextContent("Paused");
     fireEvent.click(sw);
+    expect(screen.getByText("This assistant will talk to your customers. Turn on?")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(a.setStatus).not.toHaveBeenCalled();
+    fireEvent.click(sw);
+    fireEvent.click(screen.getByRole("button", { name: "Turn on" }));
     await waitFor(() => expect(a.setStatus).toHaveBeenCalledWith("on"));
     await waitFor(() => expect(screen.getByRole("switch", { name: "Sunita" })).toHaveAttribute("aria-checked", "true"));
     expect(screen.getByRole("switch", { name: "Sunita" })).toHaveTextContent("On");
     fireEvent.click(screen.getByRole("switch", { name: "Sunita" }));
     await waitFor(() => expect(a.setStatus).toHaveBeenLastCalledWith("paused"));
+  });
+
+  it("a draft: its 'Turn on' button asks too", async () => {
+    const { a } = show({ employee: employee({ status: "draft" }) });
+    fireEvent.click(await screen.findByRole("button", { name: "Turn on" }));
+    expect(a.setStatus).not.toHaveBeenCalled();
+    fireEvent.click(within(screen.getByRole("group", { name: "Sunita" })).getByRole("button", { name: "Turn on" }));
+    await waitFor(() => expect(a.setStatus).toHaveBeenCalledWith("on"));
+  });
+
+  it("a dropped connection says that we don't know, not that nothing changed", async () => {
+    const { a } = show();
+    a.setStatus.mockRejectedValueOnce(new Error("offline"));
+    fireEvent.click(await screen.findByRole("switch", { name: "Sunita" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("We don't know whether it worked.");
   });
 
   it("asks before it archives, and Keep it cancels", async () => {

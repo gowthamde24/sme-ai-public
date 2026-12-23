@@ -2,27 +2,22 @@
 
 import { AudioLines, Gift, Languages, MessageCircle, Phone, Search, Sparkles, Store, Wallet, Zap } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
-import { resultSentence } from "@/lib/jobs/result";
-import { CHIP_TONE, jobNameKey, jobStatusWords, type Job, type JobKind, type JobSpeaks, type JobSwitched } from "@/lib/jobs/types";
+import { OFF_REASONS, resultSentence } from "@/lib/jobs/result";
+import { CHIP_TONE, jobGateKey, jobNameKey, jobStatusWords, type Job, type JobKind, type JobSpeaks, type JobSwitched } from "@/lib/jobs/types";
 
 import { JobChip } from "../ds/JobChip";
 import { StatusSwitch } from "../ds/StatusSwitch";
 import type { Reply } from "../cc/kit";
 import { makeT, type Say, type Words } from "../words";
+import { ASKS, AskOn, LostNote } from "./AskOn";
 import { GateNote } from "./GateNote";
+import { useJobSwitch } from "./useJobSwitch";
 
 export type JobActions = { setEnabled: (jobId: string, enabled: boolean) => Promise<Reply<JobSwitched>> };
 
 export const ICON: Record<JobKind, typeof Zap> = { speed_to_lead: Zap, answer_calls: Phone, followups: MessageCircle, store_visits: Store, offers: Gift, researcher: Search, payment_reminders: Wallet, custom: Sparkles };
-
-/** The switch of one job: the shared green-on, red-off StatusSwitch with the word beside it, instant on a tap (optimistic) and put back if the change did not go through. The tap area is 44 px through the padding of its button. */
-function JobSwitch({ label, on, busy, onChange, onText, offText }: { label: string; on: boolean; busy: boolean; onChange: (next: boolean) => void; onText: string; offText: string }) {
-  return (
-    <StatusSwitch on={on} label={label} onText={onText} offText={offText} busy={busy} onChange={onChange} />
-  );
-}
 
 const pc = "inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded border border-line bg-surface px-2.5 text-[12.5px] font-semibold text-ink";
 /** How a named job sounds: its language, its voice and the number it speaks from, as small outline chips (a word we do not know is left out, never shown as a code). */
@@ -62,32 +57,27 @@ export function SpeaksChips({ speaks, t, words }: { speaks: JobSpeaks; t: Say; w
  */
 export function JobRow({ job, words, base, actions, chips = false }: { job: Job; words: Words; base: string; actions: JobActions | null; /** the Jobs page draws the language, voice and number chips of a job that has them (Today does not) */ chips?: boolean }) {
   const t = makeT(words);
-  const [now, setNow] = useState({ enabled: job.enabled, status: job.status });
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { now, busy, error, lost, stuck, change } = useJobSwitch(job, actions && ((next) => actions.setEnabled(job.id, next)));
+  const [ask, setAsk] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
   const Icon = ICON[job.kind];
   const name = job.customName ?? t(jobNameKey(job.kind));
   const href = `${base}/jobs/${job.id}`;
-  const showChip = now.status !== "running";
+  const showChip = now.status !== "running" && !now.someOn && !(lost && !now.enabled);
 
-  async function change(next: boolean) {
-    if (!actions) return;
-    const before = now;
-    setNow({ enabled: next, status: next ? (before.status === "paused" ? "running" : before.status) : "paused" });
-    setBusy(true);
-    setError(null);
-    const r = await actions.setEnabled(job.id, next);
-    setBusy(false);
-    if (!r.ok) {
-      setNow(before);
-      setError(r.error);
-      return;
-    }
-    setNow({ enabled: r.data.enabled, status: r.data.status });
-  }
+  const close = () => {
+    setAsk(false);
+    box.current?.focus();
+  };
+  const some = now.someOn;
+  // off and something is missing, or a switch cannot help (OFF_REASONS): no switch, the row opens the job's page, which has the way on
+  const stays = !now.enabled && (now.planGate !== null || ["setup", "wait"].includes(OFF_REASONS[now.result.code] ?? ""));
+  const line = now.result.code || now.status === job.status ? now.result : job.result;
+  const said = resultSentence(t, line);
 
   return (
-    <div data-job={job.id} data-job-kind={job.kind} className="flex items-center gap-3 px-4 py-2.5">
+    <div ref={box} tabIndex={-1} data-job={job.id} data-job-kind={job.kind} className="px-4 py-2.5 outline-none">
+      <div className="flex items-center gap-3">
       <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-bg text-brand-text">
         <Icon className="size-[18px]" />
       </span>
@@ -95,22 +85,47 @@ export function JobRow({ job, words, base, actions, chips = false }: { job: Job;
       <Link href={href} prefetch={false} className="flex min-w-0 flex-1 flex-col items-start justify-center no-underline">
         <span className="block text-[15px] font-semibold leading-snug text-ink max-md:line-clamp-2">{name}</span>
         {job.customName ? null : <span className="block text-[12.5px] leading-snug text-muted" data-part="job-sentence">{t(`jobs.sentence.${job.kind}`)}</span>}
-        <span data-part="job-result" className="block text-[12.5px] leading-snug text-muted">{resultSentence(t, job.result)}</span>
+        <span data-part="job-result" className="block text-[12.5px] leading-snug text-muted">{some ? t("jobs.line.some_on") : lost && !now.enabled ? null : said}</span>
         {chips && job.speaks ? <SpeaksChips speaks={job.speaks} t={t} words={words} /> : null}
-        {job.planGate ? <GateNote gate={job.planGate} t={t} className="mt-1" /> : null}
+        {now.planGate ? <GateNote gate={now.planGate} t={t} className="mt-1" /> : null}
         {showChip || job.fix ? (
           <span className="mt-1.5 flex flex-wrap items-center gap-2">
             {showChip ? <JobChip tone={now.status === job.status ? CHIP_TONE[job.status] : CHIP_TONE[now.status]}>{t(jobStatusWords({ ...now, kind: job.kind, needsYou: job.needsYou }), { n: job.needsYou })}</JobChip> : null}
             {job.fix ? <span className="text-sm font-semibold text-brand-text underline underline-offset-4">{t(`jobs.fix.${job.fix.code}`, { n: job.fix.count })}</span> : null}
           </span>
         ) : null}
-        {error ? (
+        {error || stuck ? (
           <span role="alert" className="mt-1 block text-sm text-red-text">
-            {error}
+            {error ?? t("jobs.line.still_off", { why: now.planGate ? t(jobGateKey(now.planGate)) : said })}
           </span>
         ) : null}
       </Link>
-      <JobSwitch label={name} on={now.enabled} busy={busy || !actions} onChange={(next) => void change(next)} onText={t("jobs.sw.on")} offText={t("jobs.sw.off")} />
+      {some ? (
+        actions ? (
+          <button type="button" disabled={busy} onClick={() => void change(false)} data-part="job-pause-all" className="write-ctl inline-flex min-h-11 shrink-0 items-center rounded-lg border border-ink bg-surface px-3 text-sm font-semibold text-ink disabled:opacity-60">
+            {t("jobs.line.pause_all")}
+          </button>
+        ) : null
+      ) : actions && !stays ? (
+        <StatusSwitch label={name} on={now.enabled} busy={busy || ask} onChange={(next) => (next && ASKS.includes(job.kind) ? setAsk(true) : void change(next))} onText={t("jobs.sw.on")} offText={t("jobs.sw.off")} />
+      ) : (
+        <span data-part="job-state" className={`shrink-0 text-sm font-semibold ${now.enabled ? "text-green-text" : "text-muted"}`}>{t(now.enabled ? "jobs.sw.on" : "jobs.sw.off")}</span>
+      )}
+      </div>
+      {ask && !now.enabled ? (
+        <AskOn
+          name={name}
+          question={t(`jobs.line.ask.${job.kind}`)}
+          yes={t("jobs.line.turn_on")}
+          no={t("jobs.dnc.add.cancel")}
+          onYes={() => {
+            close();
+            void change(true);
+          }}
+          onNo={close}
+        />
+      ) : null}
+      {lost ? <LostNote text={t("jobs.line.lost")} look={t("jobs.line.look")} /> : null}
     </div>
   );
 }

@@ -112,7 +112,7 @@ describe("the job page: the parts", () => {
     expect(within(f).getByRole("link", { name: "Send template to all 2" })).toHaveAttribute("href", `${BASE}/integrations/whatsapp`);
     cleanup();
     view("speed_to_lead", null);
-    expect(screen.getByRole("switch")).toBeDisabled();
+    expect(screen.queryByRole("switch")).toBeNull();
     expect(screen.queryByRole("button", { name: "Rename" })).toBeNull();
     for (const sel of document.querySelectorAll("select")) expect(sel).toBeDisabled();
     expect(screen.queryByRole("button", { name: "Add a question" })).toBeNull();
@@ -276,13 +276,13 @@ describe("the job page: renaming and the switch, with Undo", () => {
     fireEvent.click(screen.getByRole("button", { name: "Rename" }));
     expect(within(part("rename")).getByRole("textbox")).toHaveAttribute("maxlength", "40");
   });
-  it("the switch answers at once, shows Undo, and Undo puts it back; a refusal puts the switch back and says why", async () => {
+  it("the switch shows Undo, and Undo puts it back; a refusal puts the switch back and says why", async () => {
     const a = acts();
     view("speed_to_lead", a);
     const sw = screen.getByRole("switch");
     fireEvent.click(sw);
-    expect(sw).toHaveAttribute("aria-checked", "false");
     await waitFor(() => expect(a.setEnabled).toHaveBeenCalledWith(false));
+    await waitFor(() => expect(sw).toHaveAttribute("aria-checked", "false"));
     expect(await screen.findByText("Switched off")).toBeInTheDocument();
     expect(part("job-header").querySelector(".jb-chip")).toHaveTextContent("Paused");
     fireEvent.click(within(part("toast")).getByRole("button", { name: "Undo" }));
@@ -369,5 +369,49 @@ describe("the job page: the switch says and asks the same as the list (second re
     fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
     expect(await within(part("job-power")).findByRole("alert")).toHaveTextContent("No.");
     expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "false");
+  });
+  it("offers, one running and one paused: Off, then Undo asks first (a resume would start the paused one too)", async () => {
+    const a = acts();
+    draw(offJob("offers", "", { enabled: true, status: "running" }), a);
+    fireEvent.click(screen.getByRole("switch"));
+    fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
+    expect(await screen.findByText("Every paused offer will start again and messages can go to customers. Turn on?")).toBeInTheDocument();
+    expect(a.setEnabled).toHaveBeenCalledTimes(1);
+    expect(a.setEnabled).toHaveBeenLastCalledWith(false);
+    fireEvent.click(within(part("job-ask")).getByRole("button", { name: "Turn on" }));
+    await waitFor(() => expect(a.setEnabled).toHaveBeenLastCalledWith(true));
+  });
+  it("a dropped connection: the switch as it was and working, 'We don't know', never 'Paused'", async () => {
+    draw(offJob("speed_to_lead", "", { enabled: true, status: "running" }), acts({ setEnabled: vi.fn(async () => Promise.reject(new Error("offline"))) } as never));
+    fireEvent.click(screen.getByRole("switch"));
+    const alert = await within(part("job-power")).findByRole("alert");
+    expect(alert).toHaveTextContent("We don't know whether it worked.");
+    expect(within(alert).getByRole("button", { name: "Look again" })).toBeInTheDocument();
+    expect(screen.getByRole("switch")).toBeEnabled();
+    expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "true");
+    expect(part("job-power")).not.toHaveTextContent("Paused");
+    expect(part("toast")).toBeNull();
+  });
+  it.each([["no_number", "Add phone number", "/phone-number"], ["no_name", "Add business name", "/settings?section=business"]])("%s missing: the link the list has, no switch and no question; who may not change it reads it only", (planGate, label, to) => {
+    draw(offJob("answer_calls", "line_not_switched_on", { planGate }));
+    expect(screen.queryByRole("switch")).toBeNull();
+    expect(within(part("job-power")).getByRole("link", { name: label })).toHaveAttribute("href", `${BASE}${to}`);
+    cleanup();
+    draw(offJob("answer_calls", "line_not_switched_on", { planGate }), null);
+    expect(within(part("job-power")).queryByRole("link")).toBeNull();
+  });
+  it("some rules on, others not: said; Pause all; its Undo asks, for it would start more than ran before", async () => {
+    const a = acts();
+    draw(offJob("speed_to_lead", "paused_by_owner", { someOn: true }), a);
+    expect(part("job-why")).toHaveTextContent("Partly on: some new enquiries still get a call");
+    fireEvent.click(screen.getByRole("button", { name: "Pause all" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
+    expect(part("job-ask")).toBeInTheDocument();
+    expect(a.setEnabled).toHaveBeenCalledTimes(1);
+  });
+  it("who may not change jobs reads the state only: no greyed switch", () => {
+    draw(offJob("followups", "", { enabled: true, status: "running" }), null);
+    expect(within(part("job-power")).queryByRole("switch")).toBeNull();
+    expect(part("job-power")).toHaveTextContent("On");
   });
 });

@@ -5,6 +5,7 @@ import { bad, oneOf, rec, uuid, word } from "./shape";
 import { FAQ_A_MAX, FAQ_Q_MAX, type JobDetail, type JobFaq, type JobSays, type TestChannel } from "@/lib/jobs/detail";
 import { mockJobDetail, mockSays } from "@/lib/jobs/detail-mock";
 import { JOB_KINDS, type Job, type JobKind, type JobStatus, type JobSwitched, type TodayJobs } from "@/lib/jobs/types";
+import { withTruth } from "@/lib/jobs/truth";
 import { MOCK_PAGE_JOBS, mockPageJobs, mockToday } from "@/lib/jobs/mock";
 import type { JobPlan, JobStarted, JobTested, PlanChannel, PlanInput, SuggestionList } from "@/lib/jobs/plan";
 import { APPROVAL_KINDS, PLAN_TEXT_MAX, PLAN_TEXT_MIN, type SearchPatch } from "@/lib/jobs/plan";
@@ -78,8 +79,8 @@ export async function setJobEnabled(token: string, tenantId: string, jobId: stri
     const j = mockJobById(jobId);
     return { id: jobId, enabled, status: enabled ? (j && j.status !== "paused" ? j.status : "running") : "paused" };
   }
-  const j = parseJob(await apiRequest(`${base(tenantId)}/jobs/${jobId}`, token, { method: "PATCH", body: JSON.stringify({ enabled }) }));
-  return { id: j.id, enabled: j.enabled, status: j.status, result: j.result, planGate: j.planGate };
+  const j = await withTruth(token, tenantId, parseJob(await apiRequest(`${base(tenantId)}/jobs/${jobId}`, token, { method: "PATCH", body: JSON.stringify({ enabled }) })));
+  return { id: j.id, enabled: j.enabled, status: j.status, result: j.result, planGate: j.planGate, ...(j.someOn ? { someOn: true } : {}) };
 }
 
 /* ---- Start a job by saying it, and the suggested jobs (contract sections 3, 4 and 5): the paths of the calls are here, the shapes in lib/api/jobs-parse.ts ---- */
