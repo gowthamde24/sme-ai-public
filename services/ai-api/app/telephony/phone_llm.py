@@ -56,6 +56,7 @@ class PhoneLlm:
         self._on_event, self._voicemail_action = on_event, voicemail_action
         self.follow_up: follow_up_mod.FollowUp | None = None   # who the hand-over line names (set by the call and the rehearsal); None: the team
         self._honest_line = honest_line   # an outbound goal call's own honest answer (no "I will get your work done": a promise); None: the standard words
+        self.code_says: Callable[[str], None] = lambda _line: None   # tells the voice's guard that the next words are the code's own (app/talk_training/guard.py)
         self.honest_answers = 0
         self.no_number = False   # an incoming call whose number was hidden: nobody can call back, so the hand-over line promises nothing (call_back_number.py)
         self.awaiting_confirm = False   # "shall we not call you again?" was asked and not yet answered: a call that ends now counts as "do not call" (for the Owner to review)
@@ -81,6 +82,11 @@ class PhoneLlm:
             return call_back_number.NO_NUMBER_HANDOVER.get(language, call_back_number.NO_NUMBER_HANDOVER["en"])
         return follow_up_mod.hand_over(language, self.follow_up, persona.HANDOVER_ACK)
 
+    def _fixed(self, line: str) -> str:
+        """One of the code's own lines, on its way to the voice: the voice is told, so that it is not taken for the model's words."""
+        self.code_says(line)
+        return line
+
     def _event(self, name: str) -> None:
         if self._on_event is not None:
             self._on_event(name)
@@ -105,7 +111,7 @@ class PhoneLlm:
             if said or held.strip():
                 return
         if self.no_number:
-            yield call_back_number.NO_NUMBER_HANDOVER.get(language, call_back_number.NO_NUMBER_HANDOVER["en"])
+            yield self._fixed(call_back_number.NO_NUMBER_HANDOVER.get(language, call_back_number.NO_NUMBER_HANDOVER["en"]))
         else:
             yield follow_up_mod.deflect_line(language, self.follow_up or follow_up_mod.TEAM)
 
@@ -136,47 +142,50 @@ class PhoneLlm:
         invited_before = self.invited or any(closing.has_invitation(text) for text in ours)
         ours_last = ours[-1] if ours else ""
         offered, self._offered = self._offered or ours_last.rstrip().endswith(tuple(persona.OFFER_NO_CALLS.values())), False
-        if self.awaiting_confirm:
-            self.awaiting_confirm = False
+        asked_not_to_call = triggers.asks_not_to_call(ours_last)   # the model itself asked it (a goal call, persona.outbound_goal_prompt rule 15), or this is a new object in a text rehearsal
+        answer = None
+        if self.awaiting_confirm or asked_not_to_call:
             answers = [triggers.confirm_answer(text) for text in both]
             answer = "unsure" if {"stop", "call_ok"} <= set(answers) else next((a for a in ("stop", "call_ok") if a in answers), "unsure")   # (heard both ways: not called until the Owner has looked)
+        if self.awaiting_confirm or (answer == "unsure" and len(ours) > 1 and triggers.asks_not_to_call(ours[-2])):   # the code asked, or it was asked twice
+            self.awaiting_confirm = False
             if answer != "call_ok":   # yes or any refusal: do not call; no clear answer: do not call until the Owner has looked
                 self._event("stop" if answer == "stop" else "stop_unsure")
-                yield persona.STOP_ACK.get(language, persona.STOP_ACK["en"])
+                yield self._fixed(persona.STOP_ACK.get(language, persona.STOP_ACK["en"]))
                 return
         else:
-            kinds = [triggers.refusal_kind(text, triggers.without_name(ours_last, self._business)) for text in both]
-            if not any(kinds) and any(triggers.bare_yes(text) for text in both):
-                if ours_last.rstrip().endswith(tuple(persona.DNC_CONFIRM.values())):
-                    kinds = ["stop"]   # the model itself asked "shall we not call you again?" (a goal call, persona.outbound_goal_prompt rule 15)
-                elif offered:
+            if answer is not None:
+                kinds = [None if answer == "call_ok" else answer]   # not clear: asked once more, by the code
+            else:
+                kinds = [triggers.refusal_kind(text) for text in both]
+                if not any(kinds) and offered and any(triggers.bare_yes(text) for text in both):
                     kinds = ["unsure"]   # "yes" to "if you do not want our calls, tell me": ask
-            if any(kinds) and any(triggers.wants_call(text) for text in both):
-                kinds = ["unsure"]   # one turn heard both ways: ask
+                if any(kinds) and any(triggers.wants_call(text) for text in both):
+                    kinds = ["unsure"]   # one turn heard both ways: ask
             kinds.append(self.late_refusal())
             kind = next((k for k in ("stop", "unsure") if k in kinds), None)
             if kind == "stop":
                 self._event("stop")
-                yield persona.STOP_ACK.get(language, persona.STOP_ACK["en"])
+                yield self._fixed(persona.STOP_ACK.get(language, persona.STOP_ACK["en"]))
                 return
             if kind == "unsure":
                 self.awaiting_confirm = True
-                yield persona.DNC_CONFIRM.get(language, persona.DNC_CONFIRM["en"])
+                yield self._fixed(persona.DNC_CONFIRM.get(language, persona.DNC_CONFIRM["en"]))
                 return
         if asked_more and closing.nothing_more(last):
             # asked "anything else?", they have nothing more: one short goodbye, and the call ends (they can still talk over it)
             self._event("end")
-            yield persona.CALL_BYE.get(language, persona.CALL_BYE["en"])
+            yield self._fixed(persona.CALL_BYE.get(language, persona.CALL_BYE["en"]))
             return
         if user_turns <= VOICEMAIL_LOOKS and triggers.voicemail_greeting(last):
             self._event("voicemail")
             if self._voicemail_action == "leave_message":
-                yield persona.VOICEMAIL_MESSAGE.get(language, persona.VOICEMAIL_MESSAGE["en"]).replace("{business}", self._business)
+                yield self._fixed(persona.VOICEMAIL_MESSAGE.get(language, persona.VOICEMAIL_MESSAGE["en"]).replace("{business}", self._business))
             return
         if any(triggers.person_asked_explicitly(text) for text in both):
             # "let me talk to a person" (owner, 5 Nov 2026): the fixed hand-over line, and the call ends after it; the team calls back (Today shows the call); checked AFTER the identity question, which is answered honestly
             self._event("handover")
-            yield self._handover(language)
+            yield self._fixed(self._handover(language))
             return
         asked = next((text for text in both if is_identity_question(text)), None)
         whose = next((text for text in both if triggers.asks_whose_number(text)), None) if language in persona.NUMBER_LINES_READ else None
@@ -196,10 +205,10 @@ class PhoneLlm:
                     fixed.append(persona.OFFER_NO_CALLS[language])
                     self._offered = rest is None
             if rest is None:
-                yield " ".join(fixed)
+                yield self._fixed(" ".join(fixed))
                 return
             # "Are you a robot? What is the price?" (24 Dec 2026): the fixed sentence first, always; then the model answers the rest, which is all it is shown of this turn
-            yield " ".join(fixed) + " "
+            yield self._fixed(" ".join(fixed)) + " "
             content = messages[-1]["content"] if messages and messages[-1].get("role") == "user" else ""
             if not content:
                 return
@@ -208,7 +217,7 @@ class PhoneLlm:
         elif any(triggers.person_requested(text) for text in both):
             # "let me talk to a person" (owner, 5 Nov 2026): the fixed hand-over line, and the call ends after it; the team calls back (Today shows the call); checked AFTER the identity question, which is answered honestly
             self._event("handover")
-            yield self._handover(language)
+            yield self._fixed(self._handover(language))
             return
         said = ""
         held = ""   # text that may be the start of the end mark ("[EN" ... "D]"): held back until it is clear
@@ -227,7 +236,7 @@ class PhoneLlm:
             if claims_to_be_human(said + piece, about_goods=about_goods, unfinished=not self._denied):
                 if not admitted:   # (else it was said at the start of this reply)
                     self.honest_answers += 1
-                    yield self._honest(language)
+                    yield self._fixed(self._honest(language))
                 return
             said += piece
             held += piece
@@ -274,7 +283,7 @@ class PhoneLlm:
         if may_close and invitation.dropped and mark not in said and not GOODBYE_AT_END.search(said) and not closing.ends_on_thanks(said) and len(said.split()) <= 3:
             # a second "anything else?" and nothing else worth saying: the call is over
             self._event("end")
-            yield (" " if said and not said[-1].isspace() else "") + persona.CALL_BYE.get(language, persona.CALL_BYE["en"])
+            yield (" " if said and not said[-1].isspace() else "") + self._fixed(persona.CALL_BYE.get(language, persona.CALL_BYE["en"]))
             return
         if said and mark not in said and (GOODBYE_AT_END.search(said) or (closing.clearly_closed(last, asked_more=asked_more) and closing.ends_on_thanks(said))):
             # the model said goodbye in its own words and forgot the end mark (owner, 11 Nov 2026: it said bye, the silence check fired and it said bye again): a goodbye is the end of the call. Our closing line is a thank-you now

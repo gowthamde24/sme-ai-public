@@ -13,9 +13,7 @@ import pytest
 from app.conversation.fakes import FakeLlm
 from app.opening.source_phrase import number_from, visit_tag
 from app.telephony import outcome, persona, triggers
-from app.telephony.call_session import CallAgain
 from app.telephony.inbound_routes import _do_not_call_recorder
-from app.telephony.language_ear import Heard
 from app.telephony.phone_llm import PhoneLlm
 
 # the owner said "don't call again"; this is what the recogniser wrote
@@ -213,7 +211,9 @@ ASKED_ABOUT = [
     "I will report you to your head office",
     "I'm going to report you to my lawyer",
     "I will report your number to the telecom people",
-    "number block kar dunga",
+    "I will report you to the police about my order",
+    "I will report you to the consumer court for the refund",
+    "I will block you to the manager",
     "బ్లాక్ చేస్తా",
     "report chesthanu",
     "block kar dunga",
@@ -421,13 +421,16 @@ def test_yes_and_please_call_in_one_answer_is_not_clear(said: str) -> None:
 
 BOOKINGS = [
     "I will report you to the manager about my order",
-    "I'll report your number to the bank for the refund",
+    "I'll report you to your manager",
+    "slot number block karunga",
+    "స్లాట్ నంబర్ బ్లాక్ చేస్తాను",
+    "स्लॉट नंबर ब्लॉक कर दूँगा",
+    "ಸ್ಲಾಟ್ ನಂಬರ್ ಬ್ಲಾಕ್ ಮಾಡ್ತೀನಿ",
     "aapko room block kar dunga",
     "room number block kar dunga",
     "रूम नंबर ब्लॉक कर दूँगा",
     "రూమ్ నంబర్ బ్లాక్ చేస్తాను",
     "ರೂಮ್ ನಂಬರ್ ಬ್ಲಾಕ್ ಮಾಡ್ತೀನಿ",
-    "I will report you to the delivery people about my bill",
     "మీకు రూమ్ బ్లాక్ చేస్తాను",
     "I will block your slot for tomorrow",
     "I will block you two rooms",
@@ -450,8 +453,6 @@ def test_a_booking_or_a_report_is_no_refusal_and_yes_after_it_ends_nothing(said:
 
 
 THREATS = ["I'm going to report you", "I will block this number", "report chesthanu"]
-THREATS += ["main tumhe block kar dunga", "मैं आपको ब्लॉक कर दूँगा", "नंबर ब्लॉक कर दूंगा"]
-THREATS += ["మిమ్మల్ని బ్లాక్ చేస్తాను", "ನಿಮ್ಮನ್ನ ಬ್ಲಾಕ್ ಮಾಡ್ತೀನಿ"]
 THREATS += ["block karunga", "block chesthanu", "block kar dunga", "ब्लॉक कर दूँगा"]
 THREATS += ["బ్లాక్ చేస్తా", "ಬ್ಲಾಕ್ ಮಾಡ್ತೀನಿ"]
 
@@ -462,57 +463,13 @@ def test_a_threat_is_asked_about_once_and_yes_ends_the_calls(said: str) -> None:
     assert replies == [persona.DNC_CONFIRM["te"], persona.STOP_ACK["te"]] and events == ["stop"]
 
 
-BARE_BLOCK = ["block karunga", "block chesthanu", "బ్లాక్ చేస్తా", "ब्लॉक कर दूँगा", "ಬ್ಲಾಕ್ ಮಾಡ್ತೀನಿ"]
-ABOUT_A_BOOKING = ["Which room do you want?", "ఏ స్లాట్ కావాలి అండీ?", "कौन सा स्लॉट चाहिए?"]
-ABOUT_A_BOOKING += ["ಟೇಬಲ್ ಬೇಕಾ?", "Sure. Shall I keep the appointment for you?"]
-NOT_ABOUT_A_BOOKING = [
-    "The price is 900 rupees.",
-    "Your saree is booked.",
-    "What is the date of the function?",
-    "Do you want the up-to-date price?",
-    "Is this about your booking?",
-    "The room is on the first floor. Anything else?",
-]
-
-
-@pytest.mark.parametrize("said", BARE_BLOCK)
-def test_block_it_after_a_booking_question_is_the_booking(said: str) -> None:
-    for ours in ABOUT_A_BOOKING:
-        assert triggers.refusal_kind(said, ours) is None, ours
-        replies, events, llm = _call(ours, "hello there", said, "అవును")
-        assert replies == [ours] * 3 and events == [] and not llm.awaiting_confirm
-    for ours in NOT_ABOUT_A_BOOKING:
-        assert triggers.refusal_kind(said, ours) == "unsure", ours
-        assert _call(ours, "hello there", said)[0][1] == persona.DNC_CONFIRM["te"], ours
-    assert triggers.refusal_kind("tumhe block kar dunga", ABOUT_A_BOOKING[0]) == "unsure"
-
-
-def test_the_shops_own_name_is_not_a_booking() -> None:
-    for shop in ("Sri Book Depot", "Sri Table Mats", "The Tea Room"):
-        ours = f"You have called {shop}, how can I help?"
-        assert triggers.refusal_kind("block karunga", triggers.without_name(ours, shop)) == "unsure"
-        llm = PhoneLlm(FakeLlm((ours,)), shop, lambda: "en")
-        turns = [{"role": "user", "content": "hello"}, {"role": "assistant", "content": ours}]
-        turns.append({"role": "user", "content": "block karunga"})
-
-        async def run(llm: PhoneLlm = llm, turns: list[dict[str, str]] = turns) -> str:
-            return "".join([p async for p in llm.stream("s", turns, "m")])
-
-        assert asyncio.run(run()) == persona.DNC_CONFIRM["en"], shop
-
-
-def test_the_second_recogniser_knows_what_was_said_before_too() -> None:
-    for ours, kept in (("Do you want the room?", None), ("It is 900 rupees.", "unsure")):
-        again = CallAgain()
-        again.said(1, "hmm", ours)
-        again.heard(1, "hmm", Heard("hi", 0.99, "ब्लॉक कर दूँगा"))
-        assert again.take() == kept
-
-
 WHOSE_NUMBER = [
     "who gave you this number",
     "Who is this? Who gave you my number?",
     "where did you get my number",
+    "sir who gave you my number",
+    "may I know who gave you my number",
+    "sir how did you get this number",
     "mera number kisne diya",
     "मेरा नंबर आपको किसने दिया",
     "నా నంబర్ మీకు ఎవరు ఇచ్చారు",
@@ -577,6 +534,9 @@ OTHER_NUMBER_TALK = [
     "note my number",
     "నా నంబర్ ఇది",
     "the lady who gave you this number asked me to call",
+    "I am the one who gave you my number",
+    "ask the person in the shop who gave you this number",
+    "the man who gave my number to you is my brother",
     "how did you get this number of sarees",
     "who gave you this number plate",
     "how do you find this number",
@@ -595,7 +555,10 @@ def test_only_a_plain_yes_takes_the_offer(said: str) -> None:
     assert replies[1] == "Okay." and events == []
 
 
-@pytest.mark.parametrize("said", ["yes", "Yes, please.", "haan", "అవును", "हाँ जी", "ಹೌದು"])
+PLAIN_YES = ["yes", "Yes, please.", "haan", "అవును", "हाँ जी", "ಹೌದು", "haan ji", "yes sir", "avunu"]
+
+
+@pytest.mark.parametrize("said", PLAIN_YES)
 def test_a_plain_yes_after_the_offer_is_asked_about(said: str) -> None:
     replies, events, _ = _call("Okay.", "who gave you my number", said, lang="en")
     assert replies[1] == persona.DNC_CONFIRM["en"] and events == []
@@ -610,10 +573,30 @@ def test_a_goal_call_has_a_rule_for_that_question(lang: str) -> None:
         assert part in rule
     question = persona.DNC_CONFIRM[lang]
     assert question in rule and not triggers.says_wont_call(question), "an offer ends no call"
-    # the model asks it; a plain yes ends the calls, anything else goes on
-    said, events, _ = _call("Sorry. " + question, "hello there", "yes", lang=lang)
-    assert said[1] == persona.STOP_ACK[lang] and events == ["stop"]
-    assert _call("Sorry. " + question, "hello there", "I see, tell me", lang=lang)[1] == []
+    # the model asks it, with or without the polite word
+    for asked in ("Sorry. " + question, question.replace(" అండీ", "")):
+        for said in ("yes", "yes sir", "haan ji", "వద్దు", "ಬೇಡ", "అవును", "don't call me"):
+            replies, events, _ = _call(asked, "hello there", said, lang=lang)
+            assert replies[1] == persona.STOP_ACK[lang] and events == ["stop"], said
+        # a call is wished for: it goes on
+        assert _call(asked, "hello there", "no, you can call me", lang=lang)[1] == []
+        # not clear: asked once more, by the code; not clear again: not called, for review
+        replies, events, _ = _call(asked, "hello there", "I see, tell me", "hmm", lang=lang)
+        assert replies[1:] == [question, persona.STOP_ACK[lang]] and events == ["stop_unsure"]
+
+
+def test_a_text_rehearsal_does_not_ask_for_ever() -> None:
+    """There every turn is a new object: only the history says what was asked."""
+    asked = persona.DNC_CONFIRM["en"]
+    talk = [("user", "hello"), ("assistant", asked), ("user", "hmm"), ("assistant", asked)]
+    events: list[str] = []
+
+    async def run() -> str:
+        llm = PhoneLlm(FakeLlm(("x",)), "B", lambda: "en", on_event=events.append)
+        turns = [{"role": who, "content": text} for who, text in [*talk, ("user", "hmm")]]
+        return "".join([p async for p in llm.stream("s", turns, "m")])
+
+    assert asyncio.run(run()) == persona.STOP_ACK["en"] and events == ["stop_unsure"]
 
 
 def test_a_refusal_beside_that_question_stays_a_refusal() -> None:

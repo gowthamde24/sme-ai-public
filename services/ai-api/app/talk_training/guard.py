@@ -103,11 +103,47 @@ class GuardedTts:
         self.said_lines: list[str] = []         # every line the voice was really given on a goal call, in order (after the guards): the call's transcript shows THESE, not the model's raw reply (12 Nov 2026)
         self.particles = 0                      # the polite particle (అండి / అండీ) spoken, and the sentences it was spoken in: particles per sentence
         self.sentences = 0
+        self._code_lines: list[str] = []         # what the CODE handed over to be spoken in this turn and has not been spoken yet (letters only; `code_says`)
         self._asked: list[frozenset[str]] = []   # the questions already spoken on a goal call (as word sets): the same question is never spoken twice
         self._tags: set[str] = set()             # the topic tags of the questions already asked ({q_parent}): the same POINT is never asked twice, in whatever words
 
     def __getattr__(self, name: str) -> Any:
         return getattr(self._inner, name)
+
+    def code_says(self, text: str) -> None:
+        """The next words are one of the code's own fixed lines ("shall we not call you again?", 24 Dec 2026), not the model's: a goal call speaks them as they are, every time they are due. On an English goal call
+        "we will not call you again" was taken for a promise and replaced, and a question asked a second time was dropped. Good for this text, once, until the caller's next turn."""
+        self._code_lines = [*self._code_lines[-3:], self._letters(text)]
+
+    @staticmethod
+    def _letters(text: str) -> str:
+        return "".join(c for c in unicodedata.normalize("NFC", text).casefold() if unicodedata.category(c)[0] in "LMN")
+
+    def _is_code_line(self, piece: str) -> bool:
+        """The voice gets a line in pieces: each must be exactly the next part of a line the code handed over."""
+        letters = self._letters(piece)
+        for i, line in enumerate(self._code_lines):
+            if letters and line.startswith(letters):
+                self._code_lines[i] = line[len(letters):]
+                return True
+        return False
+
+    def _refusal_words(self, sentence: str) -> bool:
+        """Exactly "shall we not call you again?" or a sentence of "we will not call you again", whoever writes it: the model may have to ask it too, and what it says about not calling is recorded (triggers.says_wont_call).
+        No other line of the code is excused in the model's mouth: "someone will call you back" is true only when the code says it."""
+        from app.telephony import persona, triggers
+
+        known = [*persona.DNC_CONFIRM.values()] + [line.split(",", 1)[1] for line in persona.DNC_CONFIRM.values()]   # (the voice may get "Sorry," as a piece of its own)
+        known += [part for line in persona.STOP_ACK.values() for part in re.split(r"(?<=[.?!।])\s+", line) if triggers.says_wont_call(part)]
+        plain = self._plain(sentence)
+        return bool(plain) and plain in {self._plain(k) for k in known}
+
+    def _goal_words(self, text: str, language: str) -> str:
+        """The model's words on a goal call: each sentence is checked, except the ones about not calling again, which are spoken as they are, also the second time."""
+        sentences = re.split(r"(?<=[.?!।])\s+", text.strip())
+        if not any(self._refusal_words(s) for s in sentences):
+            return self._goal_line(text, language)
+        return " ".join(filter(None, (s if self._refusal_words(s) else self._goal_line(s, language) for s in sentences)))
 
     def _without_repeats(self, text: str) -> str:
         """Owner, 11 Nov 2026: "do not ask the same question twice". Two ways to catch it. (1) TAGS: the model puts a topic tag in curly braces at the start of every question ({q_parent}); a question whose tag was already used is the same
@@ -235,10 +271,14 @@ class GuardedTts:
         from app.telephony.fact_pack import asks_price
 
         self._price_asked = asks_price(text)
+        self._code_lines = []
 
     def stream(self, text: str, language: str, *args: Any, **kwargs: Any) -> AsyncIterator[bytes]:
         said = safe_line(text, self._never, language)
-        if said == text and self._allowed_percents is not None and self._goal_tone is None and percent_guard.violations(text, self._allowed_percents):
+        code_line = self._is_code_line(text)
+        if code_line and said == text and self._goal_tone is not None:
+            pass   # the code's own line: no promise to look for, no repeat to drop, no word to change (the never-say list still holds)
+        elif said == text and self._allowed_percents is not None and self._goal_tone is None and percent_guard.violations(text, self._allowed_percents):
             self.percents_blocked += 1
             logger.info("percent blocked: language=%s", language)   # a closed line, never the figure or the sentence
             said = self._deflect(SAFE.get(language, SAFE["en"]), language)
@@ -258,7 +298,7 @@ class GuardedTts:
             else:
                 said = self._deflect(said, language)
         elif self._goal_tone is not None:
-            said = self._goal_line(text, language)
+            said = self._goal_words(text, language)
             if not said:
                 return _silence()
         if said and self._fixed_title:
