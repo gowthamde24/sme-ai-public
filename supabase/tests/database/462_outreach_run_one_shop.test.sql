@@ -44,9 +44,9 @@ create temp table p1 as select pg_temp.pass() as r;
 select is((select r ->> 'error' from p1), null, 'A1: the pass does not fail');
 select is((select pg_temp.called(r) from p1), 'person_a,person_b', 'A2: both shops'' calls are handed out; the old rule''s person is not called');
 select is((select (r ->> 'failed') || ' ' || (r ->> 'failed_codes') from p1), '0 []', 'A3: a replaced rule that stays paused is no failure');
-select is(pg_temp.st('web_old') || ' ' || pg_temp.st('web_new'), 'cap_calls on', 'A4: the replaced rule stays paused, the current one stays on');
-select is(pg_temp.st('form_old') || ' ' || pg_temp.st('form_new'), 'cap_calls on', 'A5: both stopped by the limit: only the newest starts');
-select is(pg_temp.st('ads_old') || ' ' || pg_temp.st('ads_new'), 'cap_calls owner', 'A6: the newest is the owner''s pause: the source stays off');
+select is(pg_temp.st('web_old') || ' ' || pg_temp.st('web_new'), 'owner on', 'A4: the replaced rule does not start and no longer waits for tomorrow, the current one stays on');
+select is(pg_temp.st('form_old') || ' ' || pg_temp.st('form_new'), 'owner on', 'A5: both stopped by the limit: only the newest starts');
+select is(pg_temp.st('ads_old') || ' ' || pg_temp.st('ads_new'), 'owner owner', 'A6: the newest is the owner''s pause: the source stays off');
 select is(pg_temp.st('one'), 'on', 'A7: yesterday''s limit lifts in the morning, as before');
 select is(pg_temp.st('today') || ' ' || pg_temp.st('mins'), 'cap_calls cap_minutes', 'A8: today''s limit and the minutes limit stay');
 
@@ -94,6 +94,7 @@ select is(pg_temp.called(pg_temp.pass()), '-', 'D4: a person who said STOP is no
 select is((select status from public.outreach_items where id = tests.rid('it_a')), 'stopped', 'D5: and the item is closed');
 
 -- E. the limit of a rule that was replaced
+update public.outreach_rules set paused_reason = 'cap_calls' where id in (tests.rid('web_old'), tests.rid('ads_old'));   -- as on the day itself, before a morning pass
 select is(pg_temp.asks('a_owner', format('select public.outreach_caps_set(%L, ''rule'', %L, 50, null)::text', tests.tid('a'), tests.rid('web_old'))), 'ERR:SM811', 'E1: next to the active one: 409, not a raw error');
 select is(pg_temp.asks('a_owner', format('select public.outreach_caps_set(%L, ''rule'', %L, 50, null)::text', tests.tid('a'), tests.rid('ads_old'))), 'ERR:SM811', 'E2: the newest is the owner''s pause: the old one does not start');
 select is(pg_temp.st('web_old') || ' ' || pg_temp.st('ads_old') || ' ' || (select max_calls_per_day from public.outreach_rules where id = tests.rid('ads_old')), 'cap_calls cap_calls 5', 'E3: nothing changed');
