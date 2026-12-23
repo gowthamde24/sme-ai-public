@@ -12,7 +12,10 @@ import type { Lang } from "@/i18n/lang";
 import { ApiAuthError } from "@/lib/api/client";
 import { escalate } from "@/lib/api/failure";
 import { settle } from "@/lib/api/part";
-import { getConnectConfig, getWhatsappAccount } from "@/lib/api/whatsapp";
+import { getConnectConfig, getWhatsappAccount, listIgnoredNumbers } from "@/lib/api/whatsapp";
+import { IgnoredNumbers, NumberUseCard } from "@/components/v2/app/whatsapp/NumberUse";
+
+import { setNumberUseAction, unignoreNumberAction } from "./chats/customer-actions";
 import { sendOnRequestScreens, waProviderScreens } from "@/lib/screens/flag";
 
 import { activateWhatsappAction, connectWithFacebookAction, disableWhatsappAction, disconnectWhatsappAction, saveWhatsappAction } from "./integrations/whatsapp/actions";
@@ -33,7 +36,10 @@ export async function whatsappContent({ tenantId, token, role, lang, Form }: { t
     escalate(error);
     throw error;
   }
-  const words = wordsFor(lang, ["wa.", "apierr.", "problem.", "today.lang."], ["dta.btn.working"]);
+  const words = wordsFor(lang, ["wa.", "apierr.", "problem.", "today.lang.", "nu.", "ig."], ["dta.btn.working", "nc.err"]);
+  // "Do you also use this number for private chats?" once it is connected (Owner, Admin), and the Owner's ignored numbers (an API from before C1 #1719 has neither: nothing is drawn)
+  const connected = account.ok && account.data.configured && account.data.number_moved !== true;
+  const ignored = connected && role === "owner" ? await settle(() => listIgnoredNumbers(token, tenantId)) : null;
   return (
     <>
       <FullLoadGuard /> {/* Meta's popup answers back only on a page loaded for real (#1699): reloads once after an in-app move */}
@@ -49,6 +55,8 @@ export async function whatsappContent({ tenantId, token, role, lang, Form }: { t
       ) : (
         <PartProblem kind={account.kind} retryAfter={account.retryAfter} words={words} title={t("wa.state.title")} />
       )}
+      {connected && account.ok && account.data.configured && (role === "owner" || role === "admin") && account.data.number_use !== undefined ? <NumberUseCard words={words} initial={account.data.number_use ?? null} set={setNumberUseAction.bind(null, tenantId)} /> : null}
+      {ignored?.ok ? <IgnoredNumbers words={words} items={ignored.data} undo={unignoreNumberAction.bind(null, tenantId)} /> : null}
       {sendOnRequestScreens() === "off" ? null : (
         <p className="m-0 text-base">
           <Link href={`/app/tenants/${tenantId}/integrations/whatsapp/send-on-request`} prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-brand-text underline underline-offset-4">
