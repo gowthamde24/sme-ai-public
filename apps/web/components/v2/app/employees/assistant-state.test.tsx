@@ -39,6 +39,8 @@ describe("the switch of a further AI employee", () => {
     render(<EmployeeList employees={[main, other]} limit={5} words={words} base="/b" actions={{ setStatus: async () => ({ ok: false, error: "unavailable" }) }} canAdd assistant="live" />);
     const card = document.querySelector(`[data-employee="${other.id}"]`) as HTMLElement;
     fireEvent.click(within(card).getByRole("switch"));
+    expect(within(card).getByText("This assistant will talk to your customers. Turn on?")).toBeInTheDocument(); // asked once first
+    fireEvent.click(within(card).getByRole("button", { name: "Turn on" }));
     const alert = await within(card).findByRole("alert");
     expect(alert.parentElement).toBe(card);
     expect(card.lastElementChild).toBe(alert);

@@ -57,7 +57,7 @@ describe("a job that is off says why (review of #1738: everything read 'Paused',
 });
 
 describe("Turn on asks once where it makes real calls or answers customers", () => {
-  it.each([["speed_to_lead", "New enquiries will get a call from your assistant. Turn on?"], ["answer_calls", "Your assistant will answer the calls to your number. Turn on?"]] as const)("%s", async (kind, question) => {
+  it.each([["speed_to_lead", "New enquiries will get a call from your assistant. Turn on?"], ["answer_calls", "Your assistant will answer the calls to your number. Turn on?"], ["offers", "Every paused offer will start again and messages can go to customers. Turn on?"]] as const)("%s", async (kind, question) => {
     const setEnabled = draw(off("paused_by_owner", { kind }));
     fireEvent.click(screen.getByRole("button", { name: "Turn on" }));
     expect(screen.getByText(question)).toBeInTheDocument();
@@ -69,5 +69,11 @@ describe("Turn on asks once where it makes real calls or answers customers", () 
     fireEvent.click(screen.getByRole("button", { name: "Turn on" }));
     await waitFor(() => expect(setEnabled).toHaveBeenCalledTimes(1));
     expect(setEnabled).toHaveBeenCalledWith(ID, true);
+    expect(document.querySelector("[data-job]")).toHaveFocus(); // the question is gone: the focus stays in the row
+  });
+  it("who may not change the jobs reads the reason only, without 'Set up'", () => {
+    render(<JobLine job={off("not_set_up")} words={words} base="/b" actions={null} plain />);
+    expect(status()).toBe("Not set up yet");
+    expect(screen.queryByRole("link", { name: "Set up" })).toBeNull();
   });
 });

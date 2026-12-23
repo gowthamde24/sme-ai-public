@@ -5,11 +5,11 @@ import { ChevronDown } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { effectOf, fmtMinutes, linesOf, testWord, type Ago, type JobDetail, type JobFaq, type JobSays } from "@/lib/jobs/detail";
-import { jobNameKey, type JobStatus } from "@/lib/jobs/types";
+import { jobNameKey } from "@/lib/jobs/types";
 import { groupIndian } from "@/lib/money";
 
 import { makeT, type Words } from "../../words";
-import { FailureCard, FaqCard, FindsOutCard, NameLine, TryCard, WhoTalks } from "./LazyJobLists";
+import { FailureCard, FaqCard, FindsOutCard, JobPower, NameLine, TryCard, WhoTalks } from "./LazyJobLists";
 import { JobHeader } from "./JobHeader";
 import { ResultsCard } from "./JobResults";
 import { JobSaysCard } from "./JobSays";
@@ -26,17 +26,16 @@ type Toast = { id: number; text: string; undo: () => Promise<void> };
 const PART_WORD = { says: "jobs.job.part.says", settings: "jobs.job.part.settings", results: "jobs.job.part.results", faqs: "jobs.job.part.faqs", cost: "jobs.job.part.cost", findsOut: "jobs.job.part.finds" } as const;
 const PART_KEYS = Object.keys(PART_WORD) as (keyof typeof PART_WORD)[];
 
-export function JobPage({ detail, words, base, lang, ago, actions, allSettingsHref = null, whoExtra = null }: { detail: JobDetail; words: Words; base: string; lang: string; ago: Ago | null; actions: JobPageActions | null; /** The old page that holds every setting of this job (JOBS on: Rules and Campaigns redirect to the job, this link opens them with ?all=1), or null. */ allSettingsHref?: string | null; /** The Who talks card's extras (the voice sample route, the other job the command offers, the change of any job); null = no play buttons and no command. */ whoExtra?: WhoExtra | null }) {
+export function JobPage({ detail, words, base, lang, ago, actions, allSettingsHref = null, setupHref = null, whoExtra = null }: { detail: JobDetail; words: Words; base: string; lang: string; ago: Ago | null; actions: JobPageActions | null; /** Where a job that is not set up yet is set up. */ setupHref?: string | null; /** The old page that holds every setting of this job (JOBS on: Rules and Campaigns redirect to the job, this link opens them with ?all=1), or null. */ allSettingsHref?: string | null; /** The Who talks card's extras (the voice sample route, the other job the command offers, the change of any job); null = no play buttons and no command. */ whoExtra?: WhoExtra | null }) {
   const t = makeT(words);
   const { job } = detail;
   const canChange = actions !== null;
-  const [now, setNow] = useState<{ customName: string | null; enabled: boolean; status: JobStatus }>({ customName: job.customName, enabled: job.enabled, status: job.status });
+  const [now, setNow] = useState<{ customName: string | null }>({ customName: job.customName });
   const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(detail.settings.map((s) => [s.key, s.value])));
   const [finds, setFinds] = useState<Record<string, boolean>>(() => Object.fromEntries(detail.findsOut.map((f) => [f.key, f.enabled])));
   const [faqs, setFaqs] = useState<readonly JobFaq[]>(detail.faqs);
   const [says, setSays] = useState<readonly JobSays[]>(detail.says);
   const [errors, setErrors] = useState<Record<string, string | null>>({});
-  const [busy, setBusy] = useState(false);
   // the settings the API refused (`setting_invalid` names them in `fields`): marked until the next change
   const [badKeys, setBadKeys] = useState<readonly string[]>([]);
   const [toast, setToast] = useState<Toast | null>(null);
@@ -57,23 +56,6 @@ export function JobPage({ detail, words, base, lang, ago, actions, allSettingsHr
   const main = detail.settings.filter((s) => !s.more && s.key !== "language");
   const more = detail.settings.filter((s) => s.more && s.key !== "language");
   const effect = effectOf(job.kind, values, detail.effectInputs);
-
-  async function switchTo(next: boolean, quiet = false): Promise<void> {
-    if (!actions) return;
-    const before = now;
-    setNow({ ...now, enabled: next, status: next ? (before.status === "paused" ? "running" : before.status) : "paused" });
-    setBusy(true);
-    fail("header", null);
-    const r = await actions.setEnabled(next);
-    setBusy(false);
-    if (!r.ok) {
-      setNow(before);
-      fail("header", r.error);
-      return;
-    }
-    setNow((cur) => ({ ...cur, enabled: r.data.enabled, status: r.data.status }));
-    if (!quiet) say(t(r.data.enabled ? "jobs.job.toast.on" : "jobs.job.toast.off"), () => switchTo(!next, true));
-  }
 
   async function renameTo(name: string, quiet = false): Promise<boolean> {
     if (!actions) return false;
@@ -170,18 +152,13 @@ export function JobPage({ detail, words, base, lang, ago, actions, allSettingsHr
           business={detail.business}
           talks={detail.says.length > 0}
           what={t(`jobs.what.${detail.whatCode}`)}
-          status={now.status}
-          needsYou={job.needsYou}
-          gate={job.planGate}
-          enabled={now.enabled}
-          ago={ago}
           t={t}
           canChange={canChange}
-          busy={busy}
           error={errors.header ?? null}
-          onSwitch={(next) => void switchTo(next)}
           onRename={(name) => renameTo(name)}
-        />
+        >
+          <JobPower job={job} name={shownName} ago={ago} t={t} setEnabled={actions && actions.setEnabled} setupHref={setupHref} say={say} />
+        </JobHeader>
         {detail.who && detail.says.length ? (
           <WhoTalks
             detail={detail}

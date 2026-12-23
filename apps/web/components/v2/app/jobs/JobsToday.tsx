@@ -23,7 +23,7 @@ export function JobsToday({ jobs: all, words, base, actions, sheet = null, messa
   if (jobs.length === 0) return null;
   // the count is the number of jobs that really run now (not the number of job types): the others (waiting for the owner, paused) are listed under their own grey line
   const running = jobs.filter((j) => jobState(j) === "running");
-  // a job that waits for the owner or failed stays in view (it needs a person); only a job that is OFF (switched off or paused with nothing missing) is folded under "Ready to switch on"
+  // a job that waits for the owner or failed stays in view (it needs a person); only a job that is OFF (switched off or paused with nothing missing) is folded under "Off"
   const needs = jobs.filter((j) => jobState(j) === "needs");
   const off = jobs.filter((j) => jobState(j) === "off");
   return (
@@ -71,7 +71,7 @@ export function JobsToday({ jobs: all, words, base, actions, sheet = null, messa
           {off.length > 0 ? (
             <details data-part="jobs-ready" className="group">
               <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-[15px] font-semibold text-muted [&::-webkit-details-marker]:hidden">
-                {t("jobs.today.ready", { n: off.length })}
+                {t("jobs.today.off", { n: off.length })}
               </summary>
               <div className="mt-2 grid grid-cols-1 gap-3">
                 {off.map((j) => (
@@ -93,7 +93,7 @@ export function JobsToday({ jobs: all, words, base, actions, sheet = null, messa
           {off.length > 0 ? (
             <details data-part="jobs-ready" className="group">
               <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-[15px] font-semibold text-muted [&::-webkit-details-marker]:hidden">
-                {t("jobs.today.ready", { n: off.length })}
+                {t("jobs.today.off", { n: off.length })}
               </summary>
               <div className="mt-2 flex flex-col divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
                 {off.map((j) => (

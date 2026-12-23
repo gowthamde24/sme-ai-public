@@ -10,6 +10,7 @@ import { JobPage } from "./JobPage";
 import type { JobPageActions, WhoExtra } from "./types";
 
 vi.mock("./LazyJobLists", async () => ({
+  JobPower: (await import("./JobPower")).JobPower,
   ...(await import("./JobLists")),
   FailureCard: (await import("./JobFailure")).FailureCard,
   JobRenameForm: (await import("./JobRenameForm")).JobRenameForm,

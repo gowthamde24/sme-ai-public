@@ -6,6 +6,7 @@ import type { Done, Employee, EmployeeStatus, Refusal } from "@/lib/employees/ty
 
 import { StatusSwitch } from "../ds/StatusSwitch";
 import { alertBox, btnMain, pillNeutral } from "../ui";
+import { AskOn } from "../jobs/AskOn";
 import { makeT, type Words } from "../words";
 
 export type EmployeeListActions = { setStatus: (id: string, status: "on" | "paused") => Promise<Done<Employee>> };
@@ -16,6 +17,14 @@ export function EmployeeSwitch({ id, name, initial, words, actions, top, childre
   const [status, setStatus] = React.useState<EmployeeStatus>(initial);
   const [error, setError] = React.useState<Refusal | null>(null);
   const [busy, start] = React.useTransition();
+  const [ask, setAsk] = React.useState(false);
+  const box = React.useRef<HTMLDivElement>(null);
+  // turning one on lets it talk to customers: asked once first; Pause is at once
+  const press = () => (status === "on" ? flip() : setAsk(true));
+  const close = () => {
+    setAsk(false);
+    box.current?.focus();
+  };
   const flip = () =>
     start(async () => {
       setError(null);
@@ -25,23 +34,36 @@ export function EmployeeSwitch({ id, name, initial, words, actions, top, childre
     });
   return (
     <>
-      <div className="flex items-start gap-3">
+      <div ref={box} tabIndex={-1} className="flex items-start gap-3 outline-none">
         {top}
         <div className="flex shrink-0 flex-col items-end gap-2" data-status={status}>
           {status === "on" || status === "paused" ? (
-            <StatusSwitch on={status === "on"} label={name} onText={t("emp.status.on")} offText={t("emp.status.paused")} busy={busy} onChange={flip} />
+            <StatusSwitch on={status === "on"} label={name} onText={t("emp.status.on")} offText={t("emp.status.paused")} busy={busy || ask} onChange={press} />
           ) : (
             <span className={pillNeutral} data-part="emp-status">
               {t(`emp.status.${status}`)}
             </span>
           )}
           {status === "draft" ? (
-            <button type="button" disabled={busy} onClick={flip} data-part="emp-switch" className={btnMain}>
+            <button type="button" disabled={busy || ask} onClick={press} data-part="emp-switch" className={btnMain}>
               {t("emp.turn_on")}
             </button>
           ) : null}
         </div>
       </div>
+      {ask ? (
+        <AskOn
+          name={name}
+          question={t("emp.ask.on")}
+          yes={t("emp.turn_on")}
+          no={t("emp.calls.cancel")}
+          onYes={() => {
+            close();
+            flip();
+          }}
+          onNo={close}
+        />
+      ) : null}
       {children}
       {error ? (
         <p role="alert" className={`${alertBox} m-0`}>

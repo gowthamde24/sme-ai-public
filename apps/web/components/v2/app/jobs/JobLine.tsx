@@ -2,11 +2,12 @@
 
 import { StatusSwitch } from "../ds/StatusSwitch";
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { OFF_REASONS, fmtDay, resultSentence } from "@/lib/jobs/result";
 import { jobGateKey, jobNameKey, jobState, jobStatusWords, type Job, type JobResult } from "@/lib/jobs/types";
 
+import { ASKS, AskOn } from "./AskOn";
 import { ICON, SpeaksChips, type JobActions } from "./JobRow";
 import { makeT, type Words } from "../words";
 
@@ -18,8 +19,6 @@ import { makeT, type Words } from "../words";
 /** The category colour of a job's bare line icon (design system, CATEGORY COLOURS): calls blue, chats green, visits violet, offers gold, finding teal. */
 export const JOB_CATEGORY: Record<Job["kind"], "call" | "chat" | "visit" | "offer" | "find"> = { speed_to_lead: "call", answer_calls: "call", followups: "chat", store_visits: "visit", offers: "offer", researcher: "find", payment_reminders: "chat", custom: "chat" };
 
-/** Turning these on makes real calls or answers customers, so it is asked once first (owner's review, 23 Dec 2026). */
-const ASKS: readonly Job["kind"][] = ["speed_to_lead", "answer_calls"];
 /** A job that was just switched, before (or without) the API's own word on it. */
 const NO_RESULT: JobResult = { code: "", params: {} };
 const act = "inline-flex min-h-11 shrink-0 items-center self-start rounded-lg border bg-surface px-4 text-[15px] font-semibold text-ink sm:self-center";
@@ -28,6 +27,7 @@ export function JobLine({ job, words, base, actions, plain = false }: { job: Job
   const Icon = ICON[job.kind];
   const t = makeT(words);
   const [now, setNow] = useState({ enabled: job.enabled, status: job.status, result: job.result, planGate: job.planGate });
+  const box = useRef<HTMLDivElement>(null);
   const [ask, setAsk] = useState(false);
   const [stuck, setStuck] = useState(false); // Turn on was pressed and the job is still off
   const [busy, setBusy] = useState(false);
@@ -90,11 +90,13 @@ export function JobLine({ job, words, base, actions, plain = false }: { job: Job
 
   return (
     <div
+      ref={box}
+      tabIndex={-1}
       data-job={job.id}
       data-job-kind={job.kind}
       data-part="job-card"
       data-state={off ? "off" : needs ? "needs" : "running"}
-      className={`flex h-full min-w-0 flex-col justify-center rounded-xl border bg-surface p-4 text-left ${needs ? "border-ink" : "border-line"}`}
+      className={`flex h-full min-w-0 flex-col justify-center rounded-xl border bg-surface p-4 text-left outline-none ${needs ? "border-ink" : "border-line"}`}
     >
       <div className={`flex gap-3 ${needs || off ? "flex-col sm:flex-row sm:items-center" : "items-center"}`}>
         <div className="flex min-w-0 flex-1 items-center gap-3">
@@ -125,7 +127,7 @@ export function JobLine({ job, words, base, actions, plain = false }: { job: Job
             {fixLabel}
           </Link>
         ) : off ? (
-          why === "setup" ? (
+          why === "setup" ? !actions ? null : (
             <Link href={href} prefetch={false} data-part="job-setup" className={`${act} border-edge no-underline`}>
               {t("jobs.set.b.con.setup")}
             </Link>
@@ -139,17 +141,20 @@ export function JobLine({ job, words, base, actions, plain = false }: { job: Job
         )}
       </div>
       {ask && off ? (
-        <div role="group" aria-label={name} data-part="job-ask" className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
-          <p role="status" className="m-0 w-full text-[15px] text-ink">
-            {t(`jobs.line.ask.${job.kind}`)}
-          </p>
-          <button type="button" autoFocus onClick={() => void change(true)} className={`write-ctl ${act} border-ink`}>
-            {t("jobs.line.turn_on")}
-          </button>
-          <button type="button" onClick={() => setAsk(false)} className={`${act} border-edge`}>
-            {t("jobs.dnc.add.cancel")}
-          </button>
-        </div>
+        <AskOn
+          name={name}
+          question={t(`jobs.line.ask.${job.kind}`)}
+          yes={t("jobs.line.turn_on")}
+          no={t("jobs.dnc.add.cancel")}
+          onYes={() => {
+            box.current?.focus(); // the button goes away: the focus stays in this row
+            void change(true);
+          }}
+          onNo={() => {
+            box.current?.focus();
+            setAsk(false);
+          }}
+        />
       ) : null}
     </div>
   );

@@ -9,6 +9,7 @@ import { JobPage } from "./JobPage";
 import type { JobPageActions } from "./types";
 
 vi.mock("./LazyJobLists", async () => ({
+  JobPower: (await import("./JobPower")).JobPower,
   ...(await import("./JobLists")),
   FailureCard: (await import("./JobFailure")).FailureCard,
   JobRenameForm: (await import("./JobRenameForm")).JobRenameForm,
@@ -313,5 +314,60 @@ describe("a job with no times to set (app audit 22 Dec, item 46)", () => {
     const d = detailOf("answer_calls");
     render(<JobPage detail={{ ...d, settings: d.settings.filter((x) => x.more || x.key === "language") }} words={words} base={BASE} lang="en" ago={{ unit: "min", n: 9 }} actions={acts()} />);
     expect(document.querySelector('[data-part="job-when"]')).toBeNull();
+  });
+});
+
+describe("the job page: the switch says and asks the same as the list (second review of #1738)", () => {
+  const offJob = (kind: string, code: string, over = {}) => {
+    const d = detailOf(kind);
+    return { ...d, job: { ...d.job, enabled: false, status: "paused" as const, planGate: null, needsYou: 0, result: { code, params: {} }, ...over } };
+  };
+  const draw = (detail: ReturnType<typeof offJob>, a: JobPageActions | null = acts()) => render(<JobPage detail={detail} words={words} base={BASE} lang="en" ago={null} actions={a} setupHref={`${BASE}/setup-place`} />);
+  it.each([["speed_to_lead", "New enquiries will get a call from your assistant. Turn on?"], ["answer_calls", "Your assistant will answer the calls to your number. Turn on?"], ["offers", "Every paused offer will start again and messages can go to customers. Turn on?"]])("%s: one question before it is turned on, then the focus stays in the header", async (kind, question) => {
+    const a = acts();
+    draw(offJob(kind, "paused_by_owner"), a);
+    expect(part("job-why")).toHaveTextContent("You paused it");
+    fireEvent.click(screen.getByRole("switch"));
+    expect(screen.getByText(question)).toBeInTheDocument();
+    expect(a.setEnabled).not.toHaveBeenCalled();
+    fireEvent.click(within(part("job-ask")).getByRole("button", { name: "Cancel" }));
+    expect(a.setEnabled).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("switch"));
+    fireEvent.click(within(part("job-ask")).getByRole("button", { name: "Turn on" }));
+    await waitFor(() => expect(a.setEnabled).toHaveBeenCalledWith(true));
+    expect(part("job-power")).toHaveFocus();
+    expect(await screen.findByText("Switched on")).toBeInTheDocument();
+  });
+  it("On that changes nothing: still off and why, never 'Switched off' with an Undo", async () => {
+    draw(offJob("followups", "paused_by_owner"), acts({ setEnabled: vi.fn(async () => ({ ok: true as const, data: { id: "x", enabled: false, status: "paused" as const, result: { code: "paused_by_support", params: {} }, planGate: null } })) }));
+    fireEvent.click(screen.getByRole("switch"));
+    expect(await within(part("job-power")).findByRole("alert")).toHaveTextContent("It is still off. Our support paused it");
+    expect(part("toast")).toBeNull();
+    expect(screen.queryByText("Switched off")).toBeNull();
+    expect(screen.queryByRole("switch")).toBeNull(); // a switch cannot help here
+  });
+  it("not set up: 'Set up' instead of a switch, for those who may; the others read the reason only", () => {
+    draw(offJob("speed_to_lead", "not_set_up"));
+    expect(part("job-why")).toHaveTextContent("Not set up yet");
+    expect(screen.queryByRole("switch")).toBeNull();
+    expect(screen.getByRole("link", { name: "Set up" })).toHaveAttribute("href", `${BASE}/setup-place`);
+    cleanup();
+    draw(offJob("speed_to_lead", "not_set_up"), null);
+    expect(part("job-why")).toHaveTextContent("Not set up yet");
+    expect(screen.queryByRole("link", { name: "Set up" })).toBeNull();
+  });
+  it.each([["paused_by_support", "Our support paused it"], ["not_readable", "Could not be read just now"]])("%s: the reason, no 'Paused', no switch", (code, said) => {
+    draw(offJob("followups", code));
+    expect(part("job-why")).toHaveTextContent(said);
+    expect(part("job-header")).not.toHaveTextContent("Paused");
+    expect(screen.queryByRole("switch")).toBeNull();
+  });
+  it("an Undo that the API refuses leaves the job off", async () => {
+    let n = 0;
+    draw({ ...offJob("followups", ""), job: { ...offJob("followups", "").job, enabled: true, status: "running" } } as never, acts({ setEnabled: vi.fn(async (enabled: boolean) => (n++ === 0 ? { ok: true as const, data: { id: "x", enabled, status: "paused" as const } } : { ok: false as const, kind: "forbidden" as const, error: "No." })) }));
+    fireEvent.click(screen.getByRole("switch"));
+    fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
+    expect(await within(part("job-power")).findByRole("alert")).toHaveTextContent("No.");
+    expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "false");
   });
 });

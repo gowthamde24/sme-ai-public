@@ -38,6 +38,7 @@ vi.mock("@/components/v2/app/employees/page/LazyTabs", async () => {
 vi.mock("@/components/v2/app/tasks/LazyTaskReport", async () => ({ TaskReport: (await import("@/components/v2/app/tasks/TaskReport")).TaskReport }));
 vi.mock("@/components/v2/app/jobs/LazyJobRow", async () => ({ JobRow: (await import("@/components/v2/app/jobs/JobRow")).JobRow }));
 vi.mock("@/components/v2/app/jobs/detail/LazyJobLists", async () => ({
+  JobPower: (await import("@/components/v2/app/jobs/detail/JobPower")).JobPower,
   ...(await import("@/components/v2/app/jobs/detail/JobLists")),
   FailureCard: (await import("@/components/v2/app/jobs/detail/JobFailure")).FailureCard,
   JobRenameForm: (await import("@/components/v2/app/jobs/detail/JobRenameForm")).JobRenameForm,
