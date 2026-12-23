@@ -1900,7 +1900,7 @@ const EMP_LIST = [{ ...EMP_BASE, id: "66666666-6666-4666-8666-666666666666", nam
 const empEnv = <T,>(run: () => Promise<T>) => withEnv({ JOBS: "mock", EMPLOYEES: "1" }, run);
 const empHandlers = (limit: number) => (role: Role): Record<string, Handler> => ({ ...base(role), getEmployees: () => parseEmployees({ employees: EMP_LIST, limit }), getEmployee: () => parseEmployee(EMP_LIST[1]), getEmployeeActivity: () => parseEmployeeActivity({ calls: [{ id: "c1", direction: "outbound", state: "ended", purpose: "follow_up", language: "te", outcome: "interested", duration_s: 74, created_at: "2026-11-25T10:00:00Z" }] }) });
 // the AI Team is ONE page (owner, 23 Dec 2026): the assistant on top of the jobs at /jobs; the old employees address opens it
-add({ id: "employees-old-address", roles: ["owner"], render: () => empEnv(async () => (await import("@/app/app/tenants/[tenantId]/employees/page")).default(props({}))), handlers: empHandlers(1) });
+add({ id: "employees-old-address", roles: ["owner"], render: () => empEnv(async () => { await (await import("@/app/app/tenants/[tenantId]/employees/page")).default(props({})); return <></>; }), handlers: empHandlers(1) });
 add({ id: "employees-list", roles: ["owner", "admin", "sales"], render: () => empEnv(async () => (await import("@/app/app/tenants/[tenantId]/jobs/page")).default(props({}))), handlers: empHandlers(5) });
 add({ id: "employees-list-full", roles: ["owner"], render: () => empEnv(async () => (await import("@/app/app/tenants/[tenantId]/jobs/page")).default(props({}))), handlers: empHandlers(2) });
 add({ id: "employees-new", roles: ["owner", "admin"], render: () => empEnv(async () => (await import("@/app/app/tenants/[tenantId]/employees/new/page")).default(props({}))), handlers: empHandlers(5) });
