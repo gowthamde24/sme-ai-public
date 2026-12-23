@@ -57,7 +57,8 @@ class SarvamRealtimeStt:
 
     sample_rate = STT_RATE
 
-    def __init__(self, key: str, *, language: str = "te", model: str = "saaras:v3-realtime", stream_type: str = "fast", silence_ms: int = 350, min_speech_ms: int = 150, mode: str | None = None) -> None:
+    def __init__(self, key: str, *, language: str = "te", model: str = "saaras:v3-realtime", stream_type: str = "fast", silence_ms: int = 350, min_speech_ms: int = 150, mode: str | None = None, end: bool = False) -> None:
+        self._end = end   # when the frames end, say so: the words so far are finished at once and not after the pause (the second ear of a call)
         self._key, self._language, self._model, self._stream_type, self._silence_ms, self._min_speech_ms = key, language, model, stream_type, silence_ms, min_speech_ms
         self._mode = mode   # what the final transcript is: transcribe (default), verbatim, translit, codemix ("translate" would turn the owner's Telugu into English, which is never wanted)
 
@@ -76,6 +77,8 @@ class SarvamRealtimeStt:
                 async def send() -> None:
                     async for frame in frames:
                         await ws.send(json.dumps({"event": "audio_input", "audio": base64.b64encode(frame).decode()}))
+                    if self._end:
+                        await ws.send(json.dumps({"event": "end"}))
 
                 sender = asyncio.ensure_future(send())
                 try:
@@ -91,6 +94,8 @@ class SarvamRealtimeStt:
                             yield SttEvent("partial", text)
                         elif name == "transcript.final":
                             yield SttEvent("final", text, HEARD.get(str(msg.get("language") or "")), _sure(msg.get("language_confidence")))   # (both only with language_code=auto)
+                            return
+                        elif name == "session.end":
                             return
                         elif name == "error":
                             raise VoiceError(f"stt_{msg.get('code', 'error')}")

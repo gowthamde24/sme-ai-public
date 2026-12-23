@@ -65,7 +65,7 @@ from app.telephony.call_session import CallPlan, run_call
 from app.telephony.fact_pack import FactPack
 from app.telephony.greeting_audio import GREETINGS
 from app.telephony.inbound_store import InboundStore
-from app.telephony.language_ear import LanguageEar, allowed_languages
+from app.telephony.language_ear import DETECTOR_SILENCE_MS, LanguageEar, allowed_languages
 from app.telephony.model import FirstTokenFallback
 from app.telephony.opening_store import OpeningStore, opening_path
 from app.voice.budget import PER_CALL, Hold, VoiceBudget
@@ -292,7 +292,7 @@ def phone_parts(bv: BrowserVoice, business: str, language: str, llm_choice: str,
     parts = Parts(
         follow_up=follow_up,
         stt_for=lambda lang: SarvamRealtimeStt(bv.sarvam_key, language=lang, model=bv.stt_model, silence_ms=OWNER_SILENCE_MS, mode=stt_mode_for(lang, bv.stt_modes)),
-        language_ear=(lambda home: LanguageEar(lambda: SarvamRealtimeStt(bv.sarvam_key, language="auto", model=bv.stt_model, silence_ms=OWNER_SILENCE_MS), languages, home, turns=listen_turns)) if listen_turns > 0 else None,
+        language_ear=(lambda home: LanguageEar(lambda: SarvamRealtimeStt(bv.sarvam_key, language="auto", model="saaras:v3-realtime", silence_ms=DETECTOR_SILENCE_MS, end=True), languages, home, turns=listen_turns)) if listen_turns > 0 else None,   # (v3 whatever the calls use: saaras:v4 does not say how sure it is, measured 23 Dec 2026)
         tts=tts,
         llm=llm,
         system_for=lambda lang: goal_prompt(lang) if outbound is not None and outbound.goal else persona.system_prompt(business=business, assistant=assistant or persona.DEFAULT_ASSISTANT, language=lang, purpose=outbound.purpose if outbound else "inbound", goal=outbound.goal if outbound else None, facts=list(pack.facts) if pack is not None else [], allow_prices=bool(pack is not None and pack.has_prices), customer_first_name=None, training=training, visit_slots=visit_labels,
@@ -614,6 +614,16 @@ async def _qualification_for(service: InboundService, tenant: uuid.UUID, outboun
     return qualification_calls.from_store(raw)
 
 
+def listening_sounds_of(line: Any, prepared: Prepared) -> Callable[[str], None]:
+    """Makes the call's listening sounds in a language; called again when the call changes its language: the old language's sounds are dropped at once."""
+
+    def make(spoken_in: str) -> None:
+        line.backchannel_clips = backchannel.Clips()
+        asyncio.ensure_future(backchannel.render(line.backchannel_clips, prepared.listening_tts, spoken_in, respectful=prepared.respectful, title=prepared.title))
+
+    return make
+
+
 async def run_admitted(service: InboundService, bv: Any, live: Any, wire: Any, line: Any, start: Any, decision: Any, preparing: "asyncio.Future[Prepared | None]", *, provider: str, outbound: OutboundCall | None = None) -> None:
     """Everything after a call is ADMITTED, for any provider: the voice allowance, the preparation (workspace, training, voice, greeting), the call's row, the call session, and the one line of numbers at the end.
     `provider` is the word the call's row carries (exotel | plivo | vobiz)."""
@@ -640,14 +650,8 @@ async def run_admitted(service: InboundService, bv: Any, live: Any, wire: Any, l
         getattr(line, "start_bed", lambda: None)()   # the same bed goes on in the pauses
     if prepared.listening_tts is not None and getattr(service, "backchannels", True):   # the assistant's small listening sounds (21 Nov 2026 audit): rendered once per call in the call's own voice, a few characters
         line.backchannel.enabled = True
-        listening_tts, respectful, title = prepared.listening_tts, prepared.respectful, prepared.title
-
-        def listening_sounds(spoken_in: str) -> None:   # again when the call changes its language: the old language's sounds are dropped at once
-            line.backchannel_clips = backchannel.Clips()
-            asyncio.ensure_future(backchannel.render(line.backchannel_clips, listening_tts, spoken_in, respectful=respectful, title=title))
-
-        line.listening_sounds = listening_sounds
-        listening_sounds(language)
+        line.listening_sounds = listening_sounds_of(line, prepared)
+        line.listening_sounds(language)
     if reserving is not None:
         held = reserving
 
