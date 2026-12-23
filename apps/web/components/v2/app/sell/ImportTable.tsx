@@ -3,12 +3,12 @@
 import { Check, X } from "lucide-react";
 
 import { guessFabric } from "@/lib/catalogue/fabric-guess";
-import { counts, MAX_RUPEES, restatus, typedPrice, type ImportRow, type RowStatus } from "@/lib/sell/sheet-parse";
+import { counts, MAX_RUPEES, restatus, rupeesFrom, takenFromName, typedPrice, type ImportRow, type RowStatus } from "@/lib/sell/sheet-parse";
 
 import { rupeeText } from "@/lib/sell/text";
 
 import type { makeT } from "../words";
-import { focusNext, HeardPrice } from "./HeardPrice";
+import { focusNext, HeardPrice, PutBack } from "./HeardPrice";
 
 type T = ReturnType<typeof makeT>;
 
@@ -36,7 +36,8 @@ export function ImportTable({ said, listName, fillCategory, rows, added, file, c
   const asksPrice = (r: ImportRow) => Boolean(r.askPrice) || !listName;
   // a photo or a PDF where nothing says how sure each row is: one question for the whole list, not one per row
   const listed = rows.filter((r) => r.status === "confirm" && r.together);
-  const asksAll = listed.length > 1 || listed.some((r) => r.price === null);
+  const asksAll = listed.length > 1;
+  const pricesOf = (r: ImportRow) => (r.others ? [r.price === null ? "" : `${r.priceLabel ? `${r.priceLabel} ` : ""}${rupeeText(Math.round(r.price * 100))}`, r.others].filter(Boolean).join(" · ") : undefined);
   /** This row still needs something of the owner: where the focus goes after the last Yes. */
   const open = (r: ImportRow, what: "name" | "price") => (r.status === "no_name" ? what === "name" : what === "price" && (r.status === "no_price" || r.status === "bad_price" || r.status === "too_cheap" || r.status === "too_dear")) || undefined;
   return (
@@ -93,10 +94,17 @@ export function ImportTable({ said, listName, fillCategory, rows, added, file, c
             <button type="button" aria-label={t("jobs.sell.imp.remove", { n: i + 1 })} disabled={busy} onClick={() => onRows(restatus(rows.filter((x) => x.id !== r.id), added))} className="col-start-2 row-start-2 grid size-11 place-items-center justify-self-end rounded-md text-muted hover:bg-surface-2 md:col-start-auto md:row-start-auto">
               <X aria-hidden="true" className="size-4" />
             </button>
-            {r.status === "confirm" && r.price !== null && !(asksAll && r.together) ? (
+            <div className="col-span-full empty:hidden">
+              <PutBack words={r.fullPrice === undefined ? null : takenFromName(r.name, r.fullName, r.price === rupeesFrom(r.fullPrice))} busy={busy} t={t} onPut={() => {
+                  set(r.id, { name: r.fullName ?? r.name, fullName: null });
+                  focusNext();
+                }} />
+            </div>
+            {r.status === "confirm" && (r.price !== null || r.others) && !(asksAll && r.together) ? (
               <div className="col-span-full pb-1 pt-1.5">
                 <HeardPrice
-                  amount={rupeeText(Math.round(r.price * 100))}
+                  amount={r.price === null ? null : rupeeText(Math.round(r.price * 100))}
+                  prices={pricesOf(r)}
                   busy={busy}
                   t={t}
                   onYes={() => {
