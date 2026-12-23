@@ -64,7 +64,7 @@ describe("the import screen (night 4, item 3)", () => {
     expect(screen.getAllByText(/test people only|only made-up test people/i).length).toBeGreaterThan(1);
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Add these leads" })));
     expect(a.import).toHaveBeenCalledWith(expect.objectContaining({ import_id: "77777777-7777-4777-8777-777777777777", cost_per_lead_paise: 1250, consent: { confirmed: true, list_name: "Open day", purpose: "The new flats", basis: "legitimate_use", how_collected: "Form at the stall" } }));
-    expect(screen.getByRole("link", { name: "Start a campaign" })).toHaveAttribute("href", "/app/tenants/T/outreach/new?source=pasted_list");
+    expect(screen.getByRole("link", { name: "Start a campaign" })).toHaveAttribute("href", "/app/tenants/T/outreach/new?source=pasted_list&use=earlier"); // just imported: straight to the plan, never asked to upload again (re-check of #1720)
     expect(screen.getByRole("link", { name: "Tell your assistant what to do" })).toHaveAttribute("href", "/app/tenants/T/tasks?new=1");
   });
 

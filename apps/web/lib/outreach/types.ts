@@ -138,7 +138,8 @@ export type Policy = {
 };
 
 /** A refusal in the closed words the screens turn into sentences. */
-export type Refusal = "not_for_schools" | "mfa" | "changed" | "read_only" | "invalid" | "forbidden" | "state" | "down" | "not_available";
+/** `input` = the web's own check refused the form (name, questions, message); `invalid` = the server could make no plan from it (most often nobody has that status, or more than 2,000 people). */
+export type Refusal = "not_for_schools" | "mfa" | "changed" | "read_only" | "invalid" | "input" | "forbidden" | "state" | "down" | "not_available";
 export type Done<T> = { ok: true; value: T } | { ok: false; error: Refusal };
 
 export const goalWord = (g: Goal): string => `ld.goal.${g}`;

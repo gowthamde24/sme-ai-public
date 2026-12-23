@@ -22,8 +22,4 @@ English
 हिन्दी
 <radio name=language label="ಕನ್ನಡ" value=kn>
 ಕನ್ನಡ
-<radio name=language label="தமிழ்" value=ta>
-தமிழ்
-<radio name=language label="മലയാളം" value=ml>
-മലയാളം
 [button type=submit: Save]

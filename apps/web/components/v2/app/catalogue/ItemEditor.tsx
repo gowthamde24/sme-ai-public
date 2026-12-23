@@ -89,17 +89,22 @@ export function ItemEditor(p: ItemEditorProps) {
   const [border, setBorder] = React.useState(item?.border ?? "");
   const [occasions, setOccasions] = React.useState<Occasion[]>(item?.occasions ?? []);
   const [band, setBand] = React.useState<PriceBand | "">(item?.price_band ?? "");
+  const [ownBand, setOwnBand] = React.useState(band); // the range the owner chose (or the item has), without an exact price typed here
+  const chooseBand = (v: PriceBand) => {
+    setOwnBand(v);
+    setBand(v);
+  };
   const [stock, setStock] = React.useState<StockStatus>(item?.stock_status ?? "in_stock");
   const [active, setActive] = React.useState(item?.active ?? false);
   // a NEW saree: the fabric follows the name and "show to customers" turns on with the first photo, until the owner chooses herself (ten sarees in a row must not all end up as the first fabric of the list and hidden)
   const [chosen, setChosen] = React.useState({ fabric: false, shown: false });
   const [custom, setCustom] = React.useState<FieldValues>(p.custom ?? {});
   const [priceText, setPriceText] = React.useState("");
-  // the range follows the exact price, so the two never contradict each other
+  // the range follows the exact price, so the two never contradict each other; taking the price away takes its range away too
   const typePrice = (v: string) => {
     setPriceText(v);
     const paise = rupeesToPaise(v);
-    if (paise !== null) setBand(bandForPaise(paise));
+    setBand(paise !== null ? bandForPaise(paise) : ownBand);
   };
   const [clearPrice, setClearPrice] = React.useState(false);
   const [slots, setSlots] = React.useState<Slot[]>(() => (item?.photos ?? []).map((ph) => ({ key: ph.id, kind: "saved" as const, photoId: ph.id })));
@@ -332,7 +337,7 @@ export function ItemEditor(p: ItemEditorProps) {
             setZari={setZari}
             setBorder={setBorder}
             setOccasions={setOccasions}
-            setBand={setBand}
+            setBand={chooseBand}
             setStock={setStock}
             setCustom={setCustom}
             setPriceText={typePrice}
@@ -426,7 +431,7 @@ export function ItemEditor(p: ItemEditorProps) {
             <label htmlFor="cat-band" className={label}>
               {say(words, "catalogue.field.price_band")}
             </label>
-            <select id="cat-band" value={band} disabled={busy} onChange={(e) => setBand(e.target.value as PriceBand)} aria-describedby="cat-band-help" className={field}>
+            <select id="cat-band" value={band} disabled={busy} onChange={(e) => chooseBand(e.target.value as PriceBand)} aria-describedby="cat-band-help" className={field}>
               {band === "" ? (
                 <option value="" disabled>
                   {say(words, "catalogue.err.band")}

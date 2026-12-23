@@ -1,20 +1,22 @@
+import { asciiDigits } from "./digits";
+
 /**
  * THE PRICE IN A SPOKEN SENTENCE (English, Telugu, Hindi, Kannada), by closed words only: no model, nothing sent anywhere. A wrong price is told to customers, so the rule is: the WHOLE amount is understood, or none is.
- * A number counts as a price only beside a money word ("420 రూపాయలు", "रु. 420", "₹420", "420/-") or after a price word ("ధర 420", "कीमत 420"). Two different prices, a range, or a number word that is not known here
- * ("इकतालीस सौ", "ఇరవైఐదు వందలు") give no price: the sheet then asks for it.
+ * 1. A number counts as a price only beside a money word ("420 రూపాయలు", "रु. 420", "₹420", "420/-") or after a price word ("ధర 420", "कीमत 420").
+ * 2. It counts only when EVERY other number and number-like word of the sentence is explained: a size with its unit ("20 kg"), a stock count ("4 in stock"), or a part of a code ("M8"). Anything left over gives no price.
+ * 3. A correction ("no, 1500"), a limit ("under 500", "from 500"), a range or two different prices give no price.
+ * No price means that the sheet asks "Price?". And a price that WAS heard is still only a question ("₹450. Is that the price?"): word lists are never complete, so nothing heard here counts until the owner says Yes or types it.
  */
 
-/** Digits of the four scripts as 0-9; every character keeps its place. */
-export const asciiDigits = (s: string): string => s.replace(/[౦-౯०-९೦-೯]/g, (c) => String((c.charCodeAt(0) & 0xf) - 6));
-
-const words = (rows: string): Map<string, number> => new Map(rows.trim().split("\n").flatMap((r) => { const [n, ...w] = r.trim().split(/\s+/); return w.map((x) => [key(x), Number(n)] as const); }));
 /** One spelling per word: no nukta, no joiners, chandrabindu as anusvara, lower case. */
 function key(w: string): string {
   return w.normalize("NFC").toLowerCase().replace(/[\u093c\u0cbc\u200c\u200d]/g, "").replace(/ँ/g, "ं");
 }
+const words = (rows: string): Map<string, number> => new Map(rows.trim().split("\n").flatMap((r) => { const [n, ...w] = r.trim().split(/\s+/); return w.map((x) => [key(x), Number(n)] as const); }));
+const set = (list: string): Set<string> => new Set(list.trim().split(/\s+/).map(key));
 
 const SMALL = words(`
-1 one ఒకటి ఒక एक ಒಂದು
+1 one ఒకటి ఒక ఒక్క एक ಒಂದು
 2 two రెండు दो ಎರಡು
 3 three మూడు तीन ಮೂರು
 4 four నాలుగు चार ನಾಲ್ಕು
@@ -32,85 +34,262 @@ const SMALL = words(`
 16 sixteen పదహారు सोलह ಹದಿನಾರು
 17 seventeen పదిహేడు सत्रह ಹದಿನೇಳು
 18 eighteen పద్దెనిమిది పద్ధెనిమిది अठारह ಹದಿನೆಂಟು
-19 nineteen పంతొమ్మిది उन्नीस ಹತ್ತೊಂಬತ್ತು
-20 twenty ఇరవై बीस ಇಪ್ಪತ್ತು
-25 पच्चीस ಇಪ್ಪತ್ತೈದು
-30 thirty ముప్పై तीस ಮೂವತ್ತು
-40 forty నలభై चालीस ನಲವತ್ತು
-50 fifty యాభై पचास ಐವತ್ತು
-60 sixty అరవై साठ ಅರವತ್ತು
-70 seventy డెబ్బై డెబ్భై सत्तर ಎಪ್ಪತ್ತು
-75 पचहत्तर ಎಪ್ಪತ್ತೈದು
-80 eighty ఎనభై अस्सी ಎಂಬತ್ತು
-90 ninety తొంభై नब्बे ತೊಂಬತ್ತು
+19 nineteen పంతొమ్మిది పందొమ్మిది उन्नीस ಹತ್ತೊಂಬತ್ತು
+20 twenty ఇరవై ఇరువై बीस ಇಪ್ಪತ್ತು
+21 इक्कीस
+22 बाईस बाइस
+23 तेईस तेइस
+24 चौबीस
+25 पच्चीस
+26 छब्बीस
+27 सत्ताईस सत्ताइस
+28 अट्ठाईस अट्ठाइस अठ्ठाईस
+29 उनतीस उन्तीस
+30 thirty ముప్పై ముప్ఫై तीस ಮೂವತ್ತು ಮುವತ್ತು
+31 इकतीस इकत्तीस
+32 बत्तीस
+33 तैंतीस तेंतीस
+34 चौंतीस
+35 पैंतीस
+36 छत्तीस
+37 सैंतीस
+38 अड़तीस
+39 उनतालीस उन्तालीस
+40 forty fourty నలభై నలబై चालीस ನಲವತ್ತು ನಲ್ವತ್ತು
+41 इकतालीस
+42 बयालीस ब्यालीस
+43 तैंतालीस तेंतालीस
+44 चौवालीस चवालीस
+45 पैंतालीस
+46 छियालीस
+47 सैंतालीस
+48 अड़तालीस
+49 उनचास उन्चास
+50 fifty యాభై యాబై पचास ಐವತ್ತು
+51 इक्यावन
+52 बावन
+53 तिरपन तिरेपन
+54 चौवन
+55 पचपन
+56 छप्पन
+57 सत्तावन
+58 अट्ठावन अठावन
+59 उनसठ
+60 sixty అరవై అరవయ్ साठ ಅರವತ್ತು ಅರುವತ್ತು
+61 इकसठ
+62 बासठ
+63 तिरसठ तिरेसठ
+64 चौंसठ चौसठ
+65 पैंसठ
+66 छियासठ
+67 सड़सठ
+68 अड़सठ
+69 उनहत्तर
+70 seventy డెబ్బై డెబ్భై డెబై सत्तर ಎಪ್ಪತ್ತು
+71 इकहत्तर
+72 बहत्तर
+73 तिहत्तर
+74 चौहत्तर
+75 पचहत्तर
+76 छिहत्तर
+77 सतहत्तर
+78 अठहत्तर
+79 उनासी उन्यासी
+80 eighty ఎనభై ఎనబై अस्सी ಎಂಬತ್ತು ಎಂಭತ್ತು
+81 इक्यासी
+82 बयासी
+83 तिरासी
+84 चौरासी
+85 पचासी
+86 छियासी
+87 सत्तासी सतासी
+88 अट्ठासी अठासी
+89 नवासी
+90 ninety ninty తొంభై తొంబై नब्बे ತೊಂಬತ್ತು ತೊಂಭತ್ತು
+91 इक्यानवे इक्यानबे
+92 बानवे बानबे
+93 तिरानवे तिरानबे
+94 चौरानवे चौरानबे
+95 पचानवे पंचानवे पंचानबे
+96 छियानवे छियानबे
+97 सत्तानवे सत्तानबे
+98 अट्ठानवे अठानवे
+99 निन्यानवे निन्यानबे
 `);
 const TIMES = words(`
-100 hundred వందల వందలు వంద सौ ನೂರು ನೂರ
-1000 thousand k వేల వేలు हजार ಸಾವಿರ ಸಾವಿರದ
+100 hundred hundered వందల వందలు सौ सो ನೂರು ನೂರ
+1000 thousand k వేల వేలు हजार ಸಾವಿರ ಸಾವಿರದ ಸಾವ್ರ ಸಾವ್ರದ
 100000 lakh lakhs lac lacs లక్ష లక్షల లక్షలు लाख ಲಕ್ಷ ಲಕ್ಷದ
 `);
-/** A whole amount in one word, which nothing counts: "వెయ్యి" (1,000), "ಐನೂರು" (500). */
-const ALONE = words(`
-100 వంద నూట
-1000 వెయ్యి
-200 ಇನ್ನೂರು ಇನ್ನೂರ
-300 ಮುನ್ನೂರು ಮುನ್ನೂರ
-400 ನಾನೂರು ನಾನೂರ ನಾಲ್ಕುನೂರು
-500 ಐನೂರು ಐನೂರ
-600 ಆರುನೂರು ಆರುನೂರ ಆರ್ನೂರು
-700 ಏಳುನೂರು ಏಳುನೂರ ಏಳ್ನೂರು
-800 ಎಂಟುನೂರು ಎಂಟುನೂರ ಎಂಟ್ನೂರು
-900 ಒಂಬೈನೂರು ಒಂಬೈನೂರ ಒಂಬತ್ತುನೂರು
-`);
+/** An amount in one word, which nothing counts: [count, times], "వెయ్యి" (1,000), "ಐನೂರು" (500), "నాలుగొందలు" (400). */
+const WHOLE = new Map<string, readonly [number, number]>();
+for (const [k, n] of words(`
+1 వంద వందా నూట
+2 ಇನ್ನೂರು
+3 ಮುನ್ನೂರು
+4 ನಾನೂರು ನಾನ್ನೂರು
+5 ಐನೂರು ಐನ್ನೂರು
+6 ಆರ್ನೂರು
+7 ಏಳ್ನೂರು
+8 ಎಂಟ್ನೂರು
+9 ಒಂಬೈನೂರು ಒಂಭೈನೂರು
+`)) {
+  WHOLE.set(k, [n, 100]);
+  if (k.endsWith("ನೂರು")) WHOLE.set(k.slice(0, -1), [n, 100]); // "ಆರ್ನೂರ ಐವತ್ತು" = 650
+}
+for (const w of ["వెయ్యి", "వేయి"]) WHOLE.set(key(w), [1, 1000]);
+/** Kannada says "a hundred" and "a thousand" with the bare word: "ನೂರ ಐವತ್ತು" = 150, "ಸಾವಿರದ ಐನೂರು" = 1,500. */
+const BARE = set("ನೂರು ನೂರ ಸಾವಿರ ಸಾವಿರದ ಸಾವ್ರ ಸಾವ್ರದ");
 /** Hindi's halves change the count that follows: "साढ़े पांच सौ" = 550, "सवा दो सौ" = 225, "पौने दो सौ" = 175. */
-const SHIFT = words(`
-0.5 साढे
-0.25 सवा
--0.25 पौने
-`);
-const FIXED = words(`
-1.5 डेढ
-2.5 ढाई
-`);
+const SHIFT = words("0.5 साढे\n0.25 सवा\n-0.25 पौने");
+/** One and a half, two and a half ... of a hundred, a thousand or a lakh. */
+const FIXED = words("1.5 डेढ ಒಂದೂವರೆ\n2.5 ढाई ಎರಡೂವರೆ\n3.5 ಮೂರೂವರೆ\n4.5 ನಾಲ್ಕೂವರೆ\n5.5 ಐದೂವರೆ\n6.5 ಆರೂವರೆ\n7.5 ಏಳೂವರೆ\n8.5 ಎಂಟೂವರೆ\n9.5 ಒಂಬತ್ತೂವರೆ");
+for (const [k, n] of [...SMALL]) {
+  // Telugu, as it is spoken: "నాలుగు" -> "నాలుగొందలు" (400), "పదిహేనొందల" (1,500), "రెండేలు" (2,000), "రెండున్నర" (2.5)
+  if (n < 20 && /[ుి]$/.test(k)) {
+    const stem = k.slice(0, -1);
+    for (const end of ["ొందల", "ొందలు"]) WHOLE.set(stem + end, [n, 100]);
+    for (const end of ["ేల", "ేలు"]) WHOLE.set(stem + end, [n, 1000]);
+    FIXED.set(`${stem}ున్నర`, n + 0.5);
+  }
+  // Kannada: "ಇಪ್ಪತ್ತು" + "ಐದು" -> "ಇಪ್ಪತ್ತೈದು" (25)
+  if (n >= 20 && n % 10 === 0 && k.endsWith("ತ್ತು")) {
+    const stem = k.slice(0, -1);
+    ["ೊಂದು", "ೆರಡು", "ಮೂರು", "ನಾಲ್ಕು", "ೈದು", "ಾರು", "ೇಳು", "ೆಂಟು", "ೊಂಬತ್ತು"].forEach((end, i) => SMALL.set(stem + end, n + i + 1));
+    for (const [end, u] of [["ುಮೂರು", 3], ["ುನಾಲ್ಕು", 4]] as const) SMALL.set(stem + end, n + u);
+  }
+}
+const KNOWN = [...SMALL.keys(), ...TIMES.keys(), ...WHOLE.keys(), ...FIXED.keys()].filter((w) => w.length > 1).sort((a, b) => b.length - a.length);
+const isKnown = (k: string): boolean => SMALL.has(k) || TIMES.has(k) || WHOLE.has(k) || SHIFT.has(k) || FIXED.has(k);
+/** Several number words written as one: "ఐదువందల", "నూటయాభై", "ఇరవైఐదు" -> its parts, or null. */
+function partsOf(k: string): string[] | null {
+  if (k === "") return [];
+  for (const w of KNOWN) {
+    if (!k.startsWith(w)) continue;
+    const rest = partsOf(k.slice(w.length));
+    if (rest) return [w, ...rest];
+  }
+  return null;
+}
+
+/** A word that looks like a number and is not known here ("పదిహేనున్నరొందల", "hazaar", "पैंसठ-सौ"): the sentence says an amount that was not understood. */
+const LIKE = new RegExp(
+  [
+    "ొంద", "వందల", "వెయ్", "వేల", "నూట", "న్నర", "లక్ష(?!్)", "కోట్ల", "కోటి$", "సౌ$", "^(?:ఇరవ|ఇరువ|ముప్ప|ముప్ఫ|నలభ|నలబ|యాభ|యాబ|అరవై|అరవయ|డెబ్బ|డెబ్భ|డెబై|ఎనభ|ఎనబ|తొంభ|తొంబ|పదిహ|పదహ|పదమూ|పద్నా|పద్దె)",
+    "सौ$", "हजार", "हज़ार", "लाख", "करोड", "^साढ", "^डेढ", "^ढाई",
+    "ನೂರ", "ಸಾವಿರ", "ಲಕ್ಷ(?!್)", "ಕೋಟಿ", "ೂವರೆ", "ಸಾವ್ರ", "^(?:ಇಪ್ಪತ್|ಮೂವತ್|ಮುವತ್|ನಲವತ್|ನಲ್ವತ್|ಐವತ್|ಅರವತ್|ಅರುವತ್|ಎಪ್ಪತ್|ಎಂಬತ್|ಎಂಭತ್|ತೊಂಬತ್|ತೊಂಭತ್|ಹದಿ|ಹನ್ನ)",
+    "hund", "thous", "lakh", "crore", "^(?:twent|thirt|fou?rt|fift|sixt|sevent|eight|ninet|nint)", "^haz+a+r", "^haj+a+r",
+    // the same words written in Latin letters
+    "^(?:ek|teen|char|chaar|panch|paanch|chhe|saat|aath|das|bees|chalis|chaalis|pachas|pachaas|saath|sattar|assi|nabbe|sau|dedh|dhai|sadhe|saadhe|sava|okati|rendu|moodu|nalugu|aidu|aaru|yedu|enimidi|tommidi|padi|iravai|muppai|nalabhai|yabhai|aravai|debbai|enabhai|tombhai|vanda|vandala|vandalu|veyyi|vela|velu|ondu|eradu|mooru|nalku|elu|entu|ombattu|hattu|ippattu|aivattu|nooru|nura|savira|saavira)$",
+  ].join("|"),
+  "u",
+);
 const MONEY = /^(?:₹|rs|inr|rupees?|rupaye|rupay|rupaiya|rupayalu|\/-|రూ|రూపాయ\S*|రూపీస్|रु|रू|रुपय\S*|रुपए|रुपया|रूपय\S*|रूपए|ರೂ|ರೂಪಾಯಿ\S*|ರೂಪಾಯ್)$/;
 const SIGN = /^(?:₹|rs|inr|రూ|रु|रू|ರೂ)$/;
 /** What makes the number before it a count, not an amount. */
 const COUNTED = /^(?:in|stock|pieces?|pcs|పీస్\S*|పీసులు|స్టాక్|ఉన్నాయి|पीस|नग|स्टॉक|स्टाक|ಪೀಸ್\S*|ಸ್ಟಾಕ್|ಇವೆ)$/;
 const PRICE = /^(?:price|rate|cost|costs|mrp|ధర|రేటు|రేట్|कीमत|दाम|भाव|रेट|ಬೆಲೆ|ದರ|ರೇಟ್)$/;
-const JOIN = new Set(["and", "और", "ಮತ್ತು"].map(key));
+const JOIN = set("and और ಮತ್ತು");
 /** Between two numbers these make a range ("400 to 450", "400 నుంచి 450"). */
-const RANGE = new Set(["-", "–", "—", "to", "or", "నుంచి", "నుండి", "లేదా", "से", "या", "ರಿಂದ", "ಅಥವಾ"].map(key));
+const RANGE = set("- – — to or నుంచి నుండి లేదా से या ರಿಂದ ಅಥವಾ");
+/** A correction: the amount that was meant may be another one. */
+const CORRECTION = set("no not nope nahi nahin kaadu kadu illa alla mean sorry wrong actually instead rather oops wait correction కాదు కాదండి లేదు వద్దు సారీ తప్పు नहीं नही नहि सॉरी गलत मत ಅಲ್ಲ ಅಲ್ಲಾ ಇಲ್ಲ ಬೇಡ ಸಾರಿ ತಪ್ಪು");
+/** A limit or a guess, not the price: "under 500", "from 500", "500 నుంచి", "लगभग 500", "ಸುಮಾರು 500". */
+const VAGUE = set(`maybe perhaps less more takkuva ekkuva under below above over from around about approx approximately roughly nearly almost starting starts start onwards upwards plus upto up within between minimum maximum min max than off discount
+  నుంచి నుండి లోపు లోపల వరకు దాకా కన్నా సుమారు దాదాపు ఇంచుమించు మించి పైన పైగా కింద మొదలు తక్కువ ఎక్కువ కంటే తగ్గింపు से तक करीब लगभग तकरीबन शुरू नीचे ऊपर कम ज्यादा अधिक अंदर छूट ರಿಂದ ಸುಮಾರು ಒಳಗೆ ಒಳಗಡೆ ಕಡಿಮೆ ಹೆಚ್ಚು ಮೇಲೆ ಮೇಲ್ಪಟ್ಟು ಹತ್ತಿರ ಶುರು ವರೆಗೆ ವರೆಗು ತನಕ ರಿಯಾಯಿತಿ`);
+/** The same words joined to the money word: "రూపాయలలోపు", "రూపాయలనుంచి", "ರೂಪಾಯಿವರೆಗೆ", "ರೂಪಾಯಿಯಿಂದ". */
+const MONEY_FROM = /^(?:రూపాయ|रुपय|रुपए|रूपय|ರೂಪಾಯ)\S*(?:లోప|నుంచి|నుండి|వరక|దాకా|పైన|పైగా|కంటే|కన్నా|తగ్గ|तक|से|ವರೆಗ|ತನಕ|ಯಿಂದ|ಗಳಿಂದ|ೊಳಗ|ಒಳಗ|ಕ್ಕಿಂತ|ಮೇಲ)\S*$/;
+/** Money that is not the price, wherever it stands in the sentence: an advance, an instalment, a discount, a saving, a tax, a limit. */
+const OTHER_MONEY = new RegExp(
+  "^(?:" +
+    [
+      "advances?|deposit|emis?|instal\\S*|sav(?:e|es|ed|ing|ings)|discounts?|off|cashback|gst|cgst|sgst|tax|taxes|limit|budget|loan|dues?|balance|booking amount",
+      "అడ్వాన్స్\\S*|ఈఎంఐ\\S*|ఇఎంఐ\\S*|వాయిదా\\S*|డిస్కౌంట్\\S*|తగ్గింపు\\S*|ఆదా\\S*|జీఎస్టీ\\S*|జిఎస్టి\\S*|జీఎస్టి\\S*|పన్ను\\S*|లిమిట్\\S*|పరిమితి\\S*|డిపాజిట్\\S*|బాకీ\\S*",
+      "एडवांस|एडवान्स|अग्रिम|ईएमआई|इएमआई|किस्त\\S*|किश्त\\S*|डिस्काउंट|छूट|बचत|बचाओ|बचाएं|बचेंगे|जीएसटी|टैक्स|लिमिट|सीमा|जमा|बकाया",
+      "ಅಡ್ವಾನ್ಸ್\\S*|ಮುಂಗಡ\\S*|ಇಎಂಐ\\S*|ಕಂತು\\S*|ಡಿಸ್ಕೌಂಟ್\\S*|ರಿಯಾಯಿತಿ\\S*|ಉಳಿತಾಯ\\S*|ಉಳಿಸ\\S*|ಜಿಎಸ್ಟಿ\\S*|ತೆರಿಗೆ\\S*|ಲಿಮಿಟ್\\S*|ಮಿತಿ\\S*|ಠೇವಣಿ\\S*|ಬಾಕಿ\\S*",
+    ].join("|") +
+    ")$",
+);
+/** A price for a time, not for the thing: "per month", "నెలకి", "महीने का", "ದಿನಕ್ಕೆ". */
+const EVERY = set("per a every each ప్రతి हर प्रति ಪ್ರತಿ");
+const PERIOD = /^(?:minute|hour|day|week|month|year|నిమిషం|గంట|రోజు|వారం|నెల|మినట్|दिन|हफ्ते|हफ्ता|महीने|महीना|माह|साल|घंटे|घंटा|ದಿನ|ವಾರ|ತಿಂಗಳು|ವರ್ಷ|ಗಂಟೆ)$/;
+const PERIODIC = /^(?:hourly|daily|weekly|monthly|yearly|annually|(?:నెల|రోజు|వారా|సంవత్సరా|గంట)\S*(?:కి|కు)|रोजाना|मासिक|(?:ದಿನ|ವಾರ|ತಿಂಗಳ|ವರ್ಷ|ಗಂಟೆ)\S*(?:ಗೆ|ಕ್ಕೆ))$/;
+const OF = set("का के की में भर");
+/** "5 పీసులకు", "10 ಕೆಜಿಗೆ": the price of so many */
+const DATIVE = /(?:కి|కు|ಗೆ|ಕ್ಕೆ)$/;
+const STOCK = set("stock స్టాక్ స్టాకు स्टॉक स्टाक ಸ್ಟಾಕ್");
+/** Words that describe the product, so they do not start another one: "red and green", "pure silk", "model 25". */
+const MODEL = set("model no number design code type మోడల్ డిజైన్ నంబర్ मॉडल डिजाइन नंबर ಮಾಡೆಲ್ ಡಿಸೈನ್ ನಂಬರ್");
+const DESCRIBE = set(`the its it my our this in of with at brand colour color colours quality good best new fresh pure original big small large medium cotton silk plastic steel wood
+  red green blue yellow white black pink orange purple brown gold golden silver cream maroon grey gray multi
+  రంగు ఎరుపు ఆకుపచ్చ నీలం పసుపు తెలుపు నలుపు గులాబీ పెద్ద చిన్న కొత్త మంచి దీని रंग लाल हरा हरी नीला नीली पीला पीली सफेद काला काली गुलाबी बडा बडी छोटा छोटी नया नई अच्छा अच्छी इसकी इसका
+  ಬಣ್ಣ ಕೆಂಪು ಹಸಿರು ನೀಲಿ ಹಳದಿ ಬಿಳಿ ಕಪ್ಪು ಗುಲಾಬಿ ದೊಡ್ಡ ಚಿಕ್ಕ ಹೊಸ ಒಳ್ಳೆಯ ಇದರ`);
+/** A size, a weight, a time: the number before it is explained. */
+const UNIT = new RegExp(
+  "^(?:" +
+    [
+      "kgs?|kilos?|kilograms?|g|gms?|grams?|mg|l|ltrs?|lit(?:re|er)s?|ml|inch(?:es)?|feet|foot|ft|mm|cm|m|met(?:re|er)s?|yards?|gaj|sq|sqft|sqyd|acres?|cents?|pieces?|pcs|packs?|packets?|sets?|pairs?|dozens?|box(?:es)?|bags?|bottles?|rolls?|sheets?|tablets?|strips?|watts?|w|volts?|v|amps?|hp|gb|tb|mb|mah|ply|stars?|tons?|tonnes?|quintals?|burners?|seaters?|doors?|bhk|seats?|minutes?|mins?|hours?|hrs?|days?|weeks?|months?|years?|am|pm",
+      "కేజీ\\S*|కిలో\\S*|గ్రా\\S*|లీటర్\\S*|లీటరు|మీటర్\\S*|మీటరు|అంగుళ\\S*|ఇంచ్\\S*|ఇంచు\\S*|అడుగు\\S*|పీస్\\S*|పీసు\\S*|ప్యాకెట్\\S*|ప్యాకెట్లు|బస్తా\\S*|బాటిల్\\S*|సెట్\\S*|జత\\S*|డజన్\\S*|నిమిషా\\S*|గంట\\S*|రోజు\\S*|నెల\\S*|గజ\\S*",
+      "किलो\\S*|केजी|ग्राम|लीटर|मीटर|इंच|फीट|फुट|पीस|नग|पैकेट|बोरी|बोरियां|बोतल|सेट|जोडी|दर्जन|मिनट|घंटे|घंटा|दिन|महीने|महीना|साल|गज",
+      "ಕೆಜಿ|ಕೇಜಿ|ಕಿಲೋ\\S*|ಗ್ರಾಂ|ಗ್ರಾಮ್|ಲೀಟರ್\\S*|ಮೀಟರ್\\S*|ಇಂಚು?|ಅಡಿ|ಪೀಸ್\\S*|ಪ್ಯಾಕೆಟ್\\S*|ಚೀಲ\\S*|ಬಾಟಲ್\\S*|ಸೆಟ್\\S*|ಜೊತೆ|ಡಜನ್|ನಿಮಿಷ\\S*|ಗಂಟೆ\\S*|ದಿನ\\S*|ತಿಂಗಳು|ವರ್ಷ|ಗಜ\\S*",
+    ].join("|") +
+    ")$",
+);
+const SIZE = set("size సైజ్ సైజు साइज ಸೈಜ್ ಅಳತೆ");
+/** What may follow an amount that no money word closes ("price 420 only"). Any other word may be the rest of a number that is not known here. */
+const CLOSES = set("only each per a an is for మాత్రమే ఒక్కొక్కటి ఉంది सिर्फ केवल है प्रति ಮಾತ್ರ ಇದೆ");
+/** Two amounts of ONE product, not two products. */
+const SAME_ITEM = set("offer now was selling special discount net final ఆఫర్ ఇప్పుడు ऑफर अभी अब ಆಫರ್ ಈಗ");
 
-type Tok = { text: string; key: string; at: number; end: number; num: number | null };
-const TOKEN = /\d[\d,]*\d(?:\.\d+)?|\d(?:\.\d+)?|\/-|[\p{L}\p{M}\u200c\u200d]+|\S/gu;
-const NUMBER = /^(?:\d+|\d{1,3}(?:,\d{2,3})*,\d{3})(?:\.\d+)?$/;
-const isWordNumber = (t: Tok | undefined): boolean => t !== undefined && t.num === null && (SMALL.has(t.key) || TIMES.has(t.key) || ALONE.has(t.key) || SHIFT.has(t.key) || FIXED.has(t.key) || fused(t.key) !== null);
-const isNumber = (t: Tok | undefined): boolean => t !== undefined && (t.num !== null || isWordNumber(t));
-/** "ఐదువందల", "రెండువేలు": the count and the hundred written as one word. */
-function fused(k: string): [number, number] | null {
-  for (const [w, times] of TIMES) if (k.length > w.length && w.length > 1 && k.endsWith(w)) {
-    const n = SMALL.get(k.slice(0, -w.length));
-    if (n !== undefined) return [n, times];
+/** How many there are, in the four languages: "4 in stock", "4 pieces in stock", "స్టాక్ 4", "4 ఉన్నాయి", "4 स्टॉक में", "4 ಸ್ಟಾಕ್ ಇದೆ". */
+const PIECES = "(?:(?:pieces?|pcs|bags?|boxes|packets?|పీస్\\S*|పీసులు|బస్తాలు|పెట్టెలు|पीस|नग|बोरी|बोरियां|बोरियाँ|ಪೀಸ್\\S*|ಚೀಲ|ಚೀಲಗಳು)\\s+)?";
+const COUNTS = [
+  new RegExp(`(\\d[\\d,]*)\\s*${PIECES}(?:in stock|left\\b|స్టాక్|ఉన్నాయి|స్టాకు|स्टॉक|स्टाक|ಸ್ಟಾಕ್|ಇವೆ)`, "i"),
+  /(?:\bhave|\bstock|స్టాక్(?:\u200c?లో)?|स्टॉक(?: में)?|ಸ್ಟಾಕ್(?:\u200c?ನಲ್ಲಿ)?)\s+(\d[\d,]*)(?![\d.])/i,
+];
+/** The stock count (`money` = where the price stands: "in stock 850 rupees" is not a count of 850). */
+export function countIn(text: string, money: { from: number | null; to: number | null }): { count: string; at: number; num: number } | null {
+  for (const re of COUNTS) {
+    const m = re.exec(text);
+    if (!m) continue;
+    const n = m.index + m[0].indexOf(m[1]);
+    if (money.from === null || money.to === null || n < money.from || n >= money.to) return { count: m[1].replace(/,/g, ""), at: m.index, num: n };
   }
   return null;
 }
 
+type Tok = { text: string; key: string; at: number; end: number; num: number | null; /** a number inside a code or with its unit: "M8", "20kg" */ code: boolean };
+const TOKEN = /\d[\d,]*\d(?:\.\d+)?|\d(?:\.\d+)?|\/-|[\p{L}\p{M}\u200c\u200d]+|\S/gu;
+const NUMBER = /^(?:\d+|\d{1,3}(?:,\d{2,3})*,\d{3})(?:\.\d+)?$/;
+const LETTER = /^[\p{L}\p{M}]/u;
+const isNumber = (t: Tok | undefined): boolean => t !== undefined && (t.num !== null || isKnown(t.key));
+const isWord = (t: Tok): boolean => LETTER.test(t.text);
+
 function tokensOf(text: string): Tok[] {
+  const raw = [...text.matchAll(TOKEN)].map((m) => ({ text: m[0], key: key(m[0]), at: m.index, end: m.index + m[0].length }));
   const out: Tok[] = [];
-  for (const m of text.matchAll(TOKEN)) {
-    const at = m.index;
-    // a number that is part of a word ("M8", "40s") is not an amount; "850rs" and "5k" are
-    const glued = /[\p{L}\p{M}]$/u.exec(text.slice(0, at)) !== null && !MONEY.test(out[out.length - 1]?.key ?? "");
-    out.push({ text: m[0], key: key(m[0]), at, end: at + m[0].length, num: NUMBER.test(m[0]) && !glued ? Number(m[0].replace(/,/g, "")) : null });
-  }
-  return out.map((t, i) => {
-    const next = out[i + 1];
-    return t.num !== null && next && next.at === t.end && /^[\p{L}\p{M}]/u.test(next.text) && !MONEY.test(next.key) && !TIMES.has(next.key) ? { ...t, num: null } : t;
+  raw.forEach((t, i) => {
+    if (/^\d/.test(t.text)) {
+      const prev = raw[i - 1];
+      const next = raw[i + 1];
+      // a number that is part of a word ("M8", "40s") is not an amount; "850rs" and "5k" are
+      const before = prev !== undefined && prev.end === t.at && LETTER.test(prev.text) && !MONEY.test(prev.key) && !PRICE.test(prev.key);
+      const behind = next !== undefined && next.at === t.end && LETTER.test(next.text) && !MONEY.test(next.key) && !TIMES.has(next.key);
+      const latin = (x: string) => /^[a-z]+$/i.test(x);
+      const code = (before && latin(prev.text)) || (behind && (latin(next.text) || UNIT.test(next.key)));
+      out.push({ ...t, num: NUMBER.test(t.text) && !before && !behind ? Number(t.text.replace(/,/g, "")) : null, code });
+      return;
+    }
+    const parts = isKnown(t.key) ? null : LETTER.test(t.text) ? partsOf(t.key) : null;
+    if (parts && parts.length > 1) for (const p of parts) out.push({ ...t, key: p, num: null, code: false });
+    else out.push({ ...t, num: null, code: false });
   });
+  return out;
 }
 
-/** The value of a run of number words and digits read from left to right, or null when it does not make ONE amount. */
-function valueOf(run: readonly Tok[]): number | null {
+/** The value of a run of number words and digits read from left to right, or null when it does not make ONE amount. `sure`: nothing can stand before it ("ధర ...", the start of the sentence), so a bare "सौ" is 100. */
+function valueOf(run: readonly Tok[], sure: boolean): number | null {
+  if (run.some((t) => /\.\d{3}$/.test(t.text))) return null; // "1.500": 1,500 or one and a half?
   if (run.length === 1 && run[0].num !== null) return run[0].num;
   let total = 0;
   let last = Infinity; // each part is smaller than the one before: thousands, then hundreds, then the rest
@@ -121,19 +300,15 @@ function valueOf(run: readonly Tok[]): number | null {
       if (i >= run.length) return null;
       continue;
     }
-    const alone = ALONE.get(run[i].key);
-    const both = fused(run[i].key);
+    const whole = run[i].num === null ? WHOLE.get(run[i].key) : undefined;
     let count: number;
     let times = 1;
-    if (both) {
-      [count, times] = both;
+    if (whole) {
+      [count, times] = whole;
       i++;
-    } else if (alone !== undefined) {
-      count = 1;
-      times = alone;
-      i++;
-      if (run[i] && TIMES.has(run[i].key) && !ALONE.has(run[i].key)) return null; // "ಐನೂರು ಸಾವಿರ"
+      if (run[i] && TIMES.has(run[i].key)) return null; // "ಐನೂರು ಸಾವಿರ"
     } else {
+      const first = i === 0;
       const shift = SHIFT.get(run[i].key);
       if (shift !== undefined) i++;
       if (!run[i]) return null;
@@ -149,6 +324,7 @@ function valueOf(run: readonly Tok[]): number | null {
           i++;
         }
       } else if (shift === 0.25) count = 1.25; // "सवा सौ" = 125
+      else if (shift === undefined && ((first && sure && TIMES.has(run[i].key)) || BARE.has(run[i].key))) count = 1;
       else return null; // a bare "सौ" or "ಸಾವಿರ": the count before it may be a word we do not know
       const by = run[i] ? TIMES.get(run[i].key) : undefined;
       if (by !== undefined) {
@@ -158,25 +334,42 @@ function valueOf(run: readonly Tok[]): number | null {
     }
     const part = count * times;
     // the last part has no multiplier and stays below the one before it ("2 వేల 500"); nothing may follow it
-    const step = times;
-    if (part >= last || (step === 1 && i < run.length)) return null;
+    if (part >= last || (times === 1 && i < run.length)) return null;
     total += part;
-    last = step;
+    last = times;
   }
   return Number.isFinite(total) && total > 0 ? Math.round(total * 100) / 100 : null;
 }
 
-export type Heard = { /** whole amount as digits ("8500", "12.50"), "" when none was understood for sure */ price: string; /** where the money part starts and ends in the text; null = there is none */ from: number | null; to: number | null };
+/** "స్టాక్ లేదు", "no stock", "out of stock", "स्टॉक नहीं", "ಸ್ಟಾಕ್ ಇಲ್ಲ": there is none; where it is said, else null. */
+export function noStockAt(text: string): number | null {
+  const m = /\b(?:out of stock|(?:no|not in) stock|stock (?:no|not|nahi|ledu|illa))\b|(?:స్టాక్|స్టాకు)\s*(?:లేదు|లేవు)|(?:स्टॉक|स्टाक)(?: में)?\s*(?:नहीं|नही)|ಸ್ಟಾಕ್\s*ಇಲ್ಲ/i.exec(text);
+  return m ? m.index : null;
+}
+
+export type Heard = {
+  /** whole amount as digits ("8500", "12.50"), "" when none was understood for sure */
+  price: string;
+  /** where the money part starts and ends in the text; null = there is none */
+  from: number | null;
+  to: number | null;
+  /** more than one product was named */
+  several: boolean;
+  /** a second name stands beside the one with the price: "Rice 60 kg, dal 120 rupees", "Rice 60 rupees and dal" */
+  another: boolean;
+};
+type Found = { value: number | null; from: number; to: number; a: number; b: number };
 
 export function priceIn(raw: string): Heard {
-  const text = asciiDigits(raw);
+  const text = asciiDigits(raw).replace(/(?<=\p{L})-(?=\p{L})/gu, " "); // "twenty-five" (same length)
   const toks = tokensOf(text);
-  const found = new Map<number, { value: number | null; from: number; to: number }>(); // by the last token of the amount: "ధర 420 రూపాయలు" is one amount
-  const add = (b: number, value: number | null, from: number, to: number) => {
+  const found = new Map<number, Found>(); // by the last token of the amount: "ధర 420 రూపాయలు" is one amount
+  const add = (a: number, b: number, value: number | null, from: number, to: number) => {
     const old = found.get(b);
-    found.set(b, old ? { value: old.value === value ? value : null, from: Math.min(old.from, from), to: Math.max(old.to, to) } : { value, from, to });
+    found.set(b, old ? { value: old.value === value ? value : null, from: Math.min(old.from, from), to: Math.max(old.to, to), a: Math.min(old.a, a), b } : { value, from, to, a, b });
   };
   const inRun = (t: Tok | undefined) => isNumber(t) || (t !== undefined && JOIN.has(t.key));
+  const twoDigits = (x: Tok, y: Tok) => x.num !== null && y.num !== null;
   toks.forEach((t, i) => {
     const money = MONEY.test(t.key);
     if (!money && !PRICE.test(t.key)) return;
@@ -184,25 +377,20 @@ export function priceIn(raw: string): Heard {
     // the amount BEFORE a money word
     let b = i - 1;
     // "putty 20 ₹850": the sign belongs to the number behind it. "20 rs 850" can be either, so it asks; "850 rs 4 in stock" cannot.
-    const next = toks[i + 1 + (dot ? 1 : 0)];
-    const sign = money && SIGN.test(t.key) && isNumber(toks[b]) && next !== undefined && next.num !== null && !COUNTED.test(toks[toks.indexOf(next) + 1]?.key ?? "");
+    const n = i + 1 + (dot ? 1 : 0);
+    const next = toks[n];
+    const sign = money && SIGN.test(t.key) && isNumber(toks[b]) && next !== undefined && next.num !== null && !COUNTED.test(toks[n + 1]?.key ?? "");
     const leads = sign && (t.key === "₹" || dot || next.at === t.end);
-    if (sign && !leads) return add(toks.indexOf(next), null, toks[b].at, next.end);
+    if (sign && !leads) return add(b, n, null, toks[b].at, next.end);
     if (money && isNumber(toks[b]) && !leads) {
       let a = b;
-      while (a > 0 && inRun(toks[a - 1]) && !(toks[a].num !== null && toks[a - 1].num !== null)) a--;
+      while (a > 0 && inRun(toks[a - 1]) && !twoDigits(toks[a - 1], toks[a])) a--;
       while (a < b && JOIN.has(toks[a].key)) a++;
-      let value = valueOf(toks.slice(a, b + 1));
       const before = toks[a - 1];
-      if (before) {
-        // "1 500 rupees": one number with a space in it, or two numbers? Ask.
-        if (before.num !== null && toks[a].num !== null && /^\d{3}$/.test(toks[a].text) && before.num < 1000) value = null;
-        if (RANGE.has(before.key) && isNumber(toks[a - 2])) value = null;
-        // a hundred or a thousand just before, cut off by a word we do not know: the amount is longer than what was read
-        if ([before, toks[a - 2]].some((x) => x !== undefined && x.num === null && (TIMES.has(x.key) || ALONE.has(x.key) || fused(x.key) !== null))) value = null;
-        if (toks[b].num === null && looksLikeNumber(before.key)) value = null;
-      }
-      add(b, value, toks[a].at, t.end);
+      let said = valueOf(toks.slice(a, b + 1), before === undefined || PRICE.test(before.key));
+      // "[a word we do not know] five rupees": it may be the rest of "thirty five"
+      if (said !== null && said < 10 && toks[b].num === null && before !== undefined && isWord(before) && !PRICE.test(before.key) && !UNIT.test(before.key)) said = null;
+      add(a, b, said, toks[a].at, t.end);
       return;
     }
     // the amount AFTER a money or a price word
@@ -210,27 +398,97 @@ export function priceIn(raw: string): Heard {
     if (PRICE.test(t.key) && toks[a] && MONEY.test(toks[a].key)) a += toks[a + 1]?.text === "." ? 2 : 1;
     if (!isNumber(toks[a])) return;
     b = a;
-    while (inRun(toks[b + 1]) && !(toks[b].num !== null && toks[b + 1].num !== null)) b++;
+    while (inRun(toks[b + 1]) && !twoDigits(toks[b], toks[b + 1])) b++;
     while (b > a && JOIN.has(toks[b].key)) b--;
-    let value = valueOf(toks.slice(a, b + 1));
+    let value = valueOf(toks.slice(a, b + 1), true);
     const after = toks[b + 1];
-    if (after && after.num !== null && (toks[b].num ?? 1000) < 1000 && /^\d{3}$/.test(after.text)) value = null;
-    if (after && RANGE.has(after.key) && isNumber(toks[b + 2])) value = null;
-    if (after && toks[b].num === null && looksLikeNumber(after.key)) value = null;
-    add(b, value, t.at, MONEY.test(after?.key ?? "") ? after.end : toks[b].end);
+    // "ధర 2 [a word we do not know]": it may be the rest of the amount
+    if (after && isWord(after) && !isNumber(after) && !MONEY.test(after.key) && !CLOSES.has(after.key) && !(a === b && (toks[a].num ?? 0) >= 100)) value = null;
+    add(a, b, value, t.at, MONEY.test(after?.key ?? "") ? after.end : toks[b].end);
   });
+
   const all = [...found.values()].sort((x, y) => x.from - y.from);
+  const inside = (i: number) => all.some((f) => i >= f.a && i <= f.b);
+  const span = { from: all[0]?.from ?? null, to: all[all.length - 1]?.to ?? null };
+  const stock = countIn(text, all.length === 0 ? { from: null, to: null } : all.length === 1 ? all[0] : span);
+  const comma = (t: Tok) => /^[,;|।]$/.test(t.text);
+  const and = (t: Tok | undefined) => t !== undefined && (JOIN.has(t.key) || t.key === key("మరియు"));
+  /** One amount has a money word; behind it stands another word with a bare number ("Shirt 500 rupees, model 25"): not a second amount of this product. */
+  const beside = (i: number) => {
+    const w = toks[i - 1];
+    if (all.length !== 1 || i <= all[0].b || !w || !isWord(w) || toks[i].num === null) return false;
+    if (MODEL.has(w.key)) return true;
+    return toks.slice(all[0].b + 1, i).some(comma) && !isNumber(w) && !VAGUE.has(w.key) && !SAME_ITEM.has(w.key) && !MONEY.test(w.key) && !PRICE.test(w.key) && !and(w);
+  };
+  // RULE 2: what is a number, or looks like one, and is not explained
+  const loose = toks.map((t, i) => {
+    if (inside(i) || t.at === stock?.num || beside(i)) return false;
+    const digits = /^\d/.test(t.text);
+    if (digits && t.code) return false;
+    if (!digits && !isKnown(t.key) && !LIKE.test(t.key)) return false;
+    let j = i + 1;
+    while (isNumber(toks[j]) && !inside(j)) j++; // "రెండున్నర కేజీ"
+    if (toks[j] && UNIT.test(toks[j].key) && !inside(j)) return false;
+    return !(toks[i - 1] && SIZE.has(toks[i - 1].key));
+  });
+  const sunday = /^(?:on|sundays?|ఆదివారం|रविवार|ಭಾನುವಾರ)$/;
+  const corrected = toks.some((t, i) => CORRECTION.has(t.key) && !sunday.test(toks[i + 1]?.key ?? "") && ![toks[i - 1], toks[i + 1], toks[i + 2]].some((x) => x && STOCK.has(x.key)));
+  const near = (i: number) => toks[i] !== undefined && (VAGUE.has(toks[i].key) || MONEY_FROM.test(toks[i].key));
+  const vague = all.some((f) => {
+    const past = toks.findIndex((t) => t.at >= f.to);
+    const start = toks.findIndex((t) => t.at >= f.from);
+    return near(start - 1) || near(start - 2) || (past >= 0 && (near(past) || near(past + 1))) || toks.some((t) => t.at >= f.from && t.end <= f.to && (MONEY_FROM.test(t.key) || VAGUE.has(t.key)));
+  });
+
+  // other money, a price for a time or for so many: "advance 500 rupees", "100 rupees for 5 pieces", "నెలకి 500 రూపాయలు"
+  const other = toks.some((t, i) => {
+    const prev = toks[i - 1];
+    if (OTHER_MONEY.test(t.key)) return !/^(?:in|book)$/.test(prev?.key ?? ""); // ("book in advance" is no money)
+    if (PERIODIC.test(t.key) || (PERIOD.test(t.key) && prev !== undefined && EVERY.has(prev.key)) || (PERIOD.test(t.key) && toks[i + 1] && OF.has(toks[i + 1].key) && !isNumber(prev))) return true;
+    if (!UNIT.test(t.key) || !isNumber(prev) || prev.num === 1) return false;
+    return DATIVE.test(t.key) || (toks[i - 2] !== undefined && /^(?:for|per|every|each|ప్రతి|हर|प्रति|ಪ್ರತಿ)$/.test(toks[i - 2].key));
+  });
+
+  // a second name beside the one with the price
+  const named = (t: Tok) => isWord(t) && t.key.length > 1 && !MONEY.test(t.key) && !PRICE.test(t.key) && !UNIT.test(t.key) && !VAGUE.has(t.key) && !COUNTED.test(t.key) && !isNumber(t) && !and(t) && !SIZE.has(t.key) && !CLOSES.has(t.key) && !DESCRIBE.has(t.key) && !MODEL.has(t.key) && !CORRECTION.has(t.key) && !LIKE.test(t.key);
+  let another = false;
+  if (all.length === 1 && !corrected) {
+    const start = toks.findIndex((t) => t.at >= all[0].from);
+    let cut = start - 1;
+    while (cut >= 0 && !comma(toks[cut]) && !and(toks[cut])) cut--;
+    if (cut > 0 && toks.slice(cut + 1, start).some(named)) {
+      const left = toks.slice(0, cut);
+      // "Salt and pepper 50 rupees" is one thing; "Rice 60 kg and dal 120 rupees" is two
+      another = left.some(named) && (comma(toks[cut]) || left.some((t) => isNumber(t)));
+    }
+    const past = toks.findIndex((t) => t.at >= all[0].to);
+    if (past >= 0 && and(toks[past]) && toks[past + 1] && named(toks[past + 1])) another = true;
+  }
+
+  // two products: another amount (or a bare number) in another part of the sentence, with a name of its own
+  const amounts = [...all.map((f) => ({ a: f.a, b: f.b, sure: true })), ...toks.flatMap((t, i) => (loose[i] && t.num !== null && t.num >= 20 ? [{ a: i, b: i, sure: false }] : []))].sort((x, y) => x.a - y.a);
+  const several =
+    !corrected &&
+    amounts.some((x, k) => {
+      const y = amounts[k + 1];
+      if (!y) return false;
+      const between = toks.slice(x.b + 1, y.a);
+      const cut = between.findIndex((t) => /^[,;.&|।]$/.test(t.text) || JOIN.has(t.key) || t.key === key("మరియు"));
+      if (between.some((t) => RANGE.has(t.key) || SAME_ITEM.has(t.key)) || (cut < 0 && !(x.sure && y.sure))) return false;
+      return between.slice(cut + 1).some((t) => isWord(t) && !MONEY.test(t.key) && !PRICE.test(t.key) && !UNIT.test(t.key) && !VAGUE.has(t.key) && !COUNTED.test(t.key) && !isNumber(t) && !JOIN.has(t.key));
+    });
+
   if (all.length === 0) {
     // money was named, but its number is not known here: the name still ends where the number words start
     const m = toks.findIndex((t) => MONEY.test(t.key));
-    if (m < 0) return { price: "", from: null, to: null };
-    const start = toks.findIndex((t, i) => i < m && i >= m - 6 && isWordNumber(t));
-    return { price: "", from: toks[start >= 0 ? start : m].at, to: toks[m].end };
+    if (m < 0) return { price: "", from: null, to: null, several, another };
+    let start = m;
+    while (start > 0 && m - start < 6 && (isNumber(toks[start - 1]) || LIKE.test(toks[start - 1].key))) start--;
+    return { price: "", from: toks[start].at, to: toks[m].end, several, another };
   }
-  const one = all.every((x) => x.value !== null && x.value === all[0].value) ? all[0].value : null;
-  return { price: one === null ? "" : String(one), from: all[0].from, to: all[0].to };
+  const one = !corrected && !vague && !other && !loose.some(Boolean) && all.every((x) => x.value !== null && x.value === all[0].value) ? all[0].value : null;
+  // the little words that led to the amount are not part of the name: "Paint under 500 rupees"
+  let from = all[0].from;
+  for (let i = toks.findIndex((t) => t.at >= from) - 1; i > 0 && (VAGUE.has(toks[i].key) || CORRECTION.has(toks[i].key)); i--) from = toks[i].at;
+  return { price: one === null ? "" : String(one), from, to: span.to, several, another };
 }
-
-/** The start of a number word this file may not know ("ಇಪ್ಪತ್ತಾರು", "ఇరవైఆరు"): what stands beside it is not the whole amount. */
-const STEMS = ["ఇరవై", "ముప్పై", "నలభై", "యాభై", "అరవై", "డెబ్బ", "డెబ్భ", "ఎనభై", "తొంభై", "ಇಪ್ಪತ್", "ಮೂವತ್", "ನಲವತ್", "ಐವತ್", "ಅರವತ್", "ಎಪ್ಪತ್", "ಎಂಬತ್", "ತೊಂಬತ್", "ಹದಿ", "ಹನ್ನ"].map(key);
-const looksLikeNumber = (k: string): boolean => STEMS.some((s) => k.startsWith(s));

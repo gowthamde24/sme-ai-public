@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 
 import { PageTop } from "@/components/v2/app/parts";
 import { SettingsRows, type SettingsRow } from "@/components/v2/app/settings-groups/SettingsRows";
-import { pageMain, link } from "@/components/v2/app/ui";
+import { pageMain } from "@/components/v2/app/ui";
 import { BRAND_NAME } from "@/design/brand";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { earlyAccess } from "@/lib/screens/flag";
@@ -38,10 +38,9 @@ export default async function SettingsHome({ params, searchParams }: PageProps<"
       <div className="mt-4 flex max-w-3xl flex-col gap-4" data-part="settings-home">
         <SettingsRows rows={rows} label={words["sg.rows"] ?? "Settings"} />
         <p className="m-0">
-          <Link href={`${base}/settings/all`} className={link} data-part="settings-all">
+          <Link href={`${base}/settings/all`} className="inline-flex min-h-11 items-center text-sm text-muted underline underline-offset-4" data-part="settings-all">
             {words["sg.all"]}
           </Link>
-          <span className="block text-sm text-muted">{words["sg.all.d"]}</span>
         </p>
       </div>
     </main>

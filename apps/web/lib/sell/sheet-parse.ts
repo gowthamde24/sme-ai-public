@@ -3,15 +3,15 @@
  * The owner's columns are never asked for by name: the header is read in English, Hindi, Telugu and Kannada words and in the shop's own shorthand ("rate", "MRP", "qty"); a sheet with no header is read as name then price.
  * Every row comes back with ONE plain status, so the preview can say what is wrong with it before anything is saved: nothing here saves.
  */
-import { COLOURS, FABRICS, type Colour } from "@/lib/api/catalogue";
+import { COLOURS, type Colour, type Fabric } from "@/lib/api/catalogue";
 import { guessFabric } from "@/lib/catalogue/fabric-guess";
 
-import { asciiDigits } from "./say-price";
+import { asciiDigits } from "./digits";
 
 export const MAX_IMPORT_ROWS = 200;
 const MAX_NAME = 120;
 
-export type RowStatus = "ok" | "no_price" | "bad_price" | "no_name" | "duplicate" | "too_cheap";
+export type RowStatus = "ok" | "no_price" | "bad_price" | "no_name" | "duplicate" | "too_cheap" | /** heard, not yet confirmed: "₹450. Is that the price?" */ "confirm";
 export type ImportRow = {
   /** a stable key for the row in the preview (minted once, so a retry of a save is the same row) */
   id: string;
@@ -35,6 +35,8 @@ export type ImportRow = {
   optionalPrice?: boolean;
   /** Said, not read from a file: with no price it asks, and "No price" is the owner's own choice */
   askPrice?: boolean;
+  /** The price was heard and the owner has not said yes: never ready by itself */
+  heard?: boolean;
 };
 export type Parsed = { rows: ImportRow[]; cut: boolean; headerFound: boolean; error: "empty" | "no_rows" | null };
 
@@ -111,9 +113,8 @@ function colourIn(text: string): Colour | null {
 }
 
 /** A fabric word inside the name, for the catalogue's own list ("Kanchi pattu bridal red" is kanchi_pattu); not asked of the owner. */
-export function fabricIn(name: string): (typeof FABRICS)[number] {
-  const t = norm(name).replace(/ /g, "");
-  return FABRICS.find((f) => f !== "other" && t.includes(f.replace(/_/g, ""))) ?? guessFabric(name) ?? "other";
+export function fabricIn(name: string): Fabric {
+  return guessFabric(name) ?? "other";
 }
 
 const MIN_RUPEES = 1;
@@ -121,13 +122,13 @@ let seq = 0;
 const rowId = () => `r${Date.now().toString(36)}${(seq++).toString(36)}`;
 
 /** The status of one row against the rows before it (the same name twice is one product). */
-export function statusOf(r: Pick<ImportRow, "name" | "priceText" | "price" | "optionalPrice">, seen: ReadonlySet<string>): RowStatus {
+export function statusOf(r: Pick<ImportRow, "name" | "priceText" | "price" | "optionalPrice" | "heard">, seen: ReadonlySet<string>): RowStatus {
   if (r.name.trim() === "") return "no_name";
   if (seen.has(r.name.trim().toLowerCase())) return "duplicate";
   if (r.priceText.trim() === "") return r.optionalPrice ? "ok" : "no_price";
   if (r.price === null) return "bad_price";
   if (r.price < MIN_RUPEES) return "too_cheap";
-  return "ok";
+  return r.heard ? "confirm" : "ok";
 }
 
 /** Recomputes every status after an edit or a removal. `added` = names already added from this list: a row with one of them stays "left out" (it would be the same saree twice). */

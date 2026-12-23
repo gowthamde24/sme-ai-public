@@ -40,7 +40,7 @@ export function GroupTabs({ memberships, labels: given_labels, frame: given }: {
     const rowId = activeV6Id(groups, path, tab);
     if (frame.settingsOpen && rowId === "v6-settings") return null; // Settings is one page of sections (owner, 25 Nov): no Settings | Team row
     const item = groups.flatMap((g) => g.items).find((i) => i.id === rowId);
-    const pages = item ? v6PagesOf(item).filter((p) => p.id !== "live" && !(!!frame.connect && (p.id === "connectors" || p.id === "integrations")) && !(off && p.id === "followups" && p.id !== active.item.id) && p.id !== "report" && p.id !== "leadreport") : [];
+    const pages = item ? v6PagesOf(item).filter((p) => p.id !== "live" && !["report", "leadreport", ...(frame.connect ? ["connectors", "integrations", "developers"] : [])].includes(p.id) && !(off && p.id === "followups" && p.id !== active.item.id)) : [];
     // Today draws no tab row (the menu already has My assistant): the band comes first (the final Today design)
     // Performance (owner, 23 Dec 2026): ONE page of that name. The old addresses /report and /lead-report lead to it, so they are no tabs of their own; a business type's own report (/report/<code>) lights its tab. My assistant draws its ONE row everywhere (Overview | Train how it talks | Office; owner, 18 Nov 2026)
     if (pages.length < 2 || rowId === "v6-today") return null;

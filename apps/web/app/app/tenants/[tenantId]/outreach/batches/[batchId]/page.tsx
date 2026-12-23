@@ -59,6 +59,7 @@ export default async function BatchPage({ params }: PageProps<"/app/tenants/[ten
           goalWord={`ld.goal.${batch.goal}`}
           whenText={when}
           securityHref="/app/security"
+          addLeadsHref={`${base}/import`}
           actions={{ exclude: excludeAction.bind(null, tenantId, batchId), approve: approveBatchAction.bind(null, tenantId, batchId), control: batchControlAction.bind(null, tenantId, batchId) }}
         />
       </div>
