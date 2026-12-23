@@ -169,7 +169,7 @@ describe("review of #1713 (23 Dec): the rent line's day and amount", () => {
     const past = line("2027-01-18T19:00:00Z");
     expect(past).toBe("₹499 was due on 18 January. Add ₹411 to pay it.");
     expect(past).not.toMatch(/before then/);
-    for (const lang of ["te", "hi", "kn"]) {
+    for (const lang of ["te", "hi", "kn"] as const) {
       render(<RentDue rent={rent} lang={lang} words={wordsFor(lang, ["cr.rent."])} now={new Date("2027-01-18T19:00:00Z")} />);
       expect(part("rent-due")?.textContent, lang).toContain("₹411");
       cleanup();
