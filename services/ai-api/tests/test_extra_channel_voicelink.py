@@ -74,6 +74,8 @@ class Store:
         self.held: str | None = None
         self.expire_due = False   # a test sets it: the checking lines have waited 15 minutes
         self.short_minutes: int | None = None
+        self.over_minutes: int | None = None
+        self.touched = 0
         self.lines = list(lines or [])   # each 'checking', 'bought' or 'failed', oldest first
         self.live, self.numbers = live, numbers
         self.slot: uuid.UUID | None = None
@@ -88,7 +90,7 @@ class Store:
 
     def state(self) -> dict[str, Any]:
         return {"tenant_id": str(T), "client_id": 5911, "base": self.base, "seen": self.seen, "tried": self.tried, "hold": self.held, "lines": self._lines(), "checking": self.lines.count("checking"),
-                "wanted": None if self.base is None else self.base + self._lines(), "live": self.live, "numbers": list(self.numbers), "short_minutes": self.short_minutes}
+                "wanted": None if self.base is None else self.base + self._lines(), "live": self.live, "numbers": list(self.numbers), "short_minutes": self.short_minutes, "over_minutes": self.over_minutes}
 
     def channel_target(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
         return self.state()
@@ -153,6 +155,9 @@ class Store:
 
     def report(self, token: str, tenant_id: uuid.UUID, word: str, detail: str) -> None:
         self.reports.append((word, detail))
+
+    def touch(self, token: str, tenant_id: uuid.UUID) -> None:
+        self.touched += 1
 
 
 def make(fake: FakeVoicelink, store: Store, monkeypatch: pytest.MonkeyPatch) -> VoicelinkChannels:
@@ -492,3 +497,23 @@ def test_the_switched_off_worker_never_fails_before_the_migration_and_stays_quie
     caplog.set_level("INFO")
     assert run("t") == 0 and run("t") == 0, "the function is missing (or the database unreachable): nothing fails"
     assert sum("expire_unavailable" in r.getMessage() for r in caplog.records) == 1, "said once per process, not every minute"
+
+
+def test_a_lowering_that_never_works_for_an_hour_tells_the_team(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake, store = FakeVoicelink(channels=1), Store(lines=["bought"])
+    store.base, store.seen, store.over_minutes = 1, 2, 61
+    fake.client["channels"]["allocated"] = 2
+    make(fake, store, monkeypatch).run("w")
+    assert [w for w, _ in store.reports] == ["too_many"]
+
+
+def test_a_shop_whose_step_fails_is_touched_so_it_does_not_stay_first(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake, store = FakeVoicelink(channels=1), Store(lines=["checking"])
+    ch = make(fake, store, monkeypatch)
+
+    def broken(*_: Any) -> Any:
+        raise RuntimeError("database down")
+
+    monkeypatch.setattr(store, "observe", broken)
+    ch.run("w")
+    assert store.touched == 1 and fake.updates == []

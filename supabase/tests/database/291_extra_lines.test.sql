@@ -272,6 +272,24 @@ select is(pg_temp.j(pg_temp.st('hook'), 'short_minutes'), '61', 'M2: an hour lat
 select ok(pg_temp.j(pg_temp.st('hook'), 'prev') is not null, 'M3: the count before the last change is kept');
 select is(pg_temp.sc('b_owner', format('select public.extra_line_by_key(%L, %L)::text', tests.tid('b'), 'key_a_00006')), null, 'M4: another shop''s same key is not this shop''s line');
 
+-- N. the last review: more than wanted is timed (not while calls hold it up), the count before is expected, the order of the next pass
+update telephony.business_clients set channel_over_since = null where tenant_id = tests.tid('a');
+select is(pg_temp.j(pg_temp.obs(9, true), 'over_minutes'), '0', 'N1: more channels than wanted and than the calls need: timed from now');
+select is(pg_temp.j(pg_temp.obs(9, true), 'over_minutes'), '0', 'N2: still timed from the first time (not reset by the next read)');
+select is(pg_temp.j(pg_temp.st('hook'), 'prev') || '/' || coalesce(pg_temp.j(pg_temp.obs(1), 'odd'), 'false'), '1/false', 'N3: the count before the last change is an expected count (no odd read)');
+select is(pg_temp.j(pg_temp.obs(1, true), 'over_minutes'), null, 'N4: back at or below wanted: no longer timed');
+insert into telephony.business_clients (tenant_id, client_id, account_type, state, created_by, channel_base, channel_seen_at) values (tests.tid('b'), 5912, 'business', 'verified', tests.uid('b_owner'), 1, now() - interval '1 hour');
+update telephony.business_clients set channel_seen_at = now() where tenant_id = tests.tid('a');
+select is((pg_temp.sc('outsider', 'select public.extra_channel_clients()::text')::jsonb -> 0 ->> 'tenant_id'), tests.tid('b')::text, 'N5: the shop read longest ago comes first');
+select pg_temp.sc('outsider', format('select public.extra_channel_touch(%L)::text', tests.tid('b')));
+select is((pg_temp.sc('outsider', 'select public.extra_channel_clients()::text')::jsonb -> 0 ->> 'tenant_id'), tests.tid('a')::text, 'N6: a shop whose step failed is touched and goes to the back');
+update telephony.business_clients set channel_seen_at = now() - interval '1 minute' where tenant_id = tests.tid('b');   -- one test transaction has one clock
+update telephony.business_clients set channel_seen_at = now() - interval '2 minutes' where tenant_id = tests.tid('a');
+select pg_temp.sc('outsider', format('select public.extra_channel_hold(%L, %L)::text', tests.tid('a'), 'client_mismatch'));
+select is((pg_temp.sc('outsider', 'select public.extra_channel_clients()::text')::jsonb -> 0 ->> 'tenant_id'), tests.tid('b')::text, 'N7: a held shop goes to the back too');
+select pg_temp.sc('outsider', format('select public.extra_channel_hold(%L, null)::text', tests.tid('a')));
+select is(pg_temp.sc('hook', format('select public.extra_channel_touch(%L)::text', tests.tid('a'))), 'ERR:42501', 'N8: the worker only');
+
 -- I. nobody writes the table directly
 select is(has_table_privilege('authenticated', 'pricing.extra_lines', 'insert') or has_table_privilege('authenticated', 'pricing.extra_lines', 'update') or has_table_privilege('authenticated', 'pricing.extra_lines', 'delete'), false, 'I1: no direct write');
 select is(pg_temp.sc('a_owner', format($q$insert into pricing.extra_lines (tenant_id, price_paise, paid_until, buy_key, created_by) values (%L, 0, now(), 'key_direct_1', %L)$q$, tests.tid('a'), tests.uid('a_owner'))), 'ERR:42501', 'I2: a member cannot insert one');

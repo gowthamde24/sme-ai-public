@@ -51,6 +51,7 @@ class ChannelStore(Protocol):
     def trying(self, token: str, tenant_id: uuid.UUID, count: int) -> bool: ...
     def refuse_newest(self, token: str, tenant_id: uuid.UUID) -> int: ...
     def hold(self, token: str, tenant_id: uuid.UUID, word: str | None) -> None: ...
+    def touch(self, token: str, tenant_id: uuid.UUID) -> None: ...
     def report(self, token: str, tenant_id: uuid.UUID, word: str, detail: str) -> None: ...
 
 
@@ -187,6 +188,7 @@ class VoicelinkChannels:
                     free = self._one(token, state, holder, profiles, free)
                 except Exception as exc:  # noqa: BLE001 - one bad client never stops the pass; it is read again on the next one
                     log.warning("channel client_failed %s", exc.__class__.__name__)
+                    self._touch(token, state)
         finally:
             try:
                 self._store.slot_done(token, "pass", holder)
@@ -209,6 +211,8 @@ class VoicelinkChannels:
             return free   # an unexpected count, seen once: read again next pass before deciding; nothing is written now
         if (_int(seen.get("short_minutes")) or 0) >= 60:   # paid, working lines the client has not held for an hour: a person must look now
             self._store.report(token, tenant_id, "too_few", "A shop's VoiceLink client has held fewer channels than its paid lines need for over an hour.")
+        if (_int(seen.get("over_minutes")) or 0) >= 60:    # a lowering that never works (the time calls hold it up is not counted): our cost
+            self._store.report(token, tenant_id, "too_many", "A shop's VoiceLink client has held more channels than it should for over an hour (a lowering that does not work).")
         if seen.get("hold"):
             if seen.get("hold") == "hand_change":
                 self._store.report(token, tenant_id, "hand_change", "A shop's VoiceLink channel count was changed outside Stack19. Nothing is written until an operator rebases it (app.operator_extra_channel_rebase).")
@@ -255,6 +259,16 @@ class VoicelinkChannels:
         self._compare(token, tenant_id, profile, after)
         self._store.observe(token, tenant_id, after.channels, True)
         return free
+
+    def _touch(self, token: str, state: dict[str, Any]) -> None:
+        """A shop whose step failed goes to the back of the next pass's order (else a broken shop would stay first)."""
+        tenant_id = _tenant(state)
+        if tenant_id is None:
+            return
+        try:
+            self._store.touch(token, tenant_id)
+        except Exception as exc:  # noqa: BLE001
+            log.warning("channel touch_failed %s", exc.__class__.__name__)
 
     def _short(self, token: str, tenant_id: uuid.UUID, short: int) -> None:
         refused = 0

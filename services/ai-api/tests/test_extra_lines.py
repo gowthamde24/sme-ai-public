@@ -294,7 +294,7 @@ def test_a_repeated_press_whose_line_failed_is_never_shown_as_a_success() -> Non
     first = client.post(URL, json={"key": KEY}, headers=auth("a_owner")).json()
     repo.rows[uuid.UUID(first["id"])].update(channel_state="failed", status="ended")   # refunded after 15 minutes
     again = client.post(URL, json={"key": KEY}, headers=auth("a_owner"))
-    assert again.status_code == 409 and again.json()["error"]["reason"] == "unavailable"
+    assert again.status_code == 409 and again.json()["error"]["reason"] == "not_added", "its own word: the screen drops the key only on this one"
 
 
 def test_with_the_switch_off_the_worker_still_refunds_lines_left_being_added() -> None:

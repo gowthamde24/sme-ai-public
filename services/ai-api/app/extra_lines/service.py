@@ -25,7 +25,7 @@ log = logging.getLogger("app.extra_lines")
 
 
 class LinesBlocked(RepositoryError):
-    """The line cannot be added or changed now. `reason` is a closed word: paused, at_limit, no_number, not_enough_credits, not_found, unavailable."""
+    """The line cannot be added or changed now. `reason` is a closed word: paused, at_limit, no_number, not_enough_credits, not_found, unavailable, not_added."""
 
     reason = "unavailable"
 
@@ -125,6 +125,9 @@ class PostgrestLinesRepository:
         got = self._rpc.call(token, "extra_channel_refuse_newest", {"p_tenant_id": str(tenant_id)})
         return got if isinstance(got, int) else 0
 
+    def touch(self, token: str, tenant_id: uuid.UUID) -> None:
+        self._rpc.call(token, "extra_channel_touch", {"p_tenant_id": str(tenant_id)})
+
     def hold(self, token: str, tenant_id: uuid.UUID, word: str | None) -> None:
         self._rpc.call(token, "extra_channel_hold", {"p_tenant_id": str(tenant_id), "p_hold": word})
 
@@ -144,8 +147,8 @@ class ExtraLinesService:
     def add(self, token: str, tenant_id: uuid.UUID, key: str) -> dict[str, Any]:
         earlier = self._repo.by_key(token, tenant_id, key)   # a repeated press (a lost answer) gets the line it already made: never checked or charged again
         if earlier is not None:
-            if earlier.get("channel_state") == "failed":   # that press ended without a channel (refunded): never shown as a success
-                raise LinesBlocked("unavailable")
+            if earlier.get("channel_state") == "failed":   # that press ended without a channel (refunded): never shown as a success; its own word, so the screen drops the key
+                raise LinesBlocked("not_added")
             return earlier
         if not getattr(self._repo, "can_report", lambda: True)():
             raise LinesBlocked("unavailable")   # no server identity to read the shop's client with: nothing is charged
