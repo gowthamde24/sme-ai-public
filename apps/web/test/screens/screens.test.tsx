@@ -185,6 +185,12 @@ vi.mock("@/lib/api/assistant-knows", async (orig) => {
   const { handlers } = await import("./state");
   return { ...real, readKnows: async (...a: Parameters<typeof real.readKnows>) => (handlers.readKnows ? handlers.readKnows(...a) : real.readKnows(...a)) };
 });
+// Billing and Usage ask the menu's balance first whether the shop's calls are free: a scenario that sets `readBalance` answers it; any other keeps the real read (as before)
+vi.mock("@/lib/balance/source", async (orig) => {
+  const real = await orig<typeof import("@/lib/balance/source")>();
+  const { handlers } = await import("./state");
+  return { ...real, readBalance: async (...a: Parameters<typeof real.readBalance>) => (handlers.readBalance ? handlers.readBalance(...a) : real.readBalance(...a)) };
+});
 
 // The Office decides on the device which view to draw first (office/view.ts); the plain-text snapshot is the List, which every device can show.
 vi.mock("@/components/v2/app/office/view", async (orig) => ({

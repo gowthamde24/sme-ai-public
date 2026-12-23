@@ -82,12 +82,12 @@ describe("Billing as tabs", () => {
   it("spending by employee: a row each with calls, minutes, spent, average and share, a Searches row, the total, and 7 / 30 / 90 as links", () => {
     page("overview");
     const rows = [...part("spend-table").querySelectorAll("tbody tr")].map((r) => [...r.children].map((c) => c.textContent));
-    expect(rows[0]).toEqual(["Priya", "Sales helper", "3", "4.5", "₹5.50", "₹1.83", "92%"]);
+    expect(rows[0]).toEqual(["Priya4.5 minutes", "Sales helper", "3", "4.5", "₹5.50", "₹1.83", "92%"]);
     expect(rows[1]).toEqual(["Ravi", "Follow-up helper", "0", "-", "₹0", "-", "-"]);
     expect(rows[2]).toEqual(["Lead Finder searches", "-", "1", "-", "₹0.50", "-", "8%"]);
-    expect(part("spend-table").querySelector("tfoot")).toHaveTextContent("Total₹6");
+    expect(part("spend-table").querySelector("tfoot")).toHaveTextContent("Total4.5 minutes34.5₹6");
     const days = within(part("spend-days")).getAllByRole("link");
-    expect(days.map((a) => a.getAttribute("href"))).toEqual([`${BASE}/billing?days=7`, `${BASE}/billing`, `${BASE}/billing?days=90`]);
+    expect(days.map((a) => a.getAttribute("href"))).toEqual([`${BASE}/billing?days=7#usage`, `${BASE}/billing#usage`, `${BASE}/billing?days=90#usage`]);
     expect(days[1]).toHaveAttribute("aria-current", "page");
   });
   it("nothing spent in the period: one plain line and no table", () => {
