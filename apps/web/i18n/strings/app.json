@@ -85136,11 +85136,11 @@
   "en": "Test call",
   "te": "టెస్ట్ కాల్",
   "hi": "टेस्ट कॉल",
-  "kn": "ಟೆಸ್ಟ್ ಕರೆ",
+  "kn": "ಟೆಸ್ಟ್ ಕಾಲ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
-   "kn": "reviewed"
+   "kn": "draft"
   }
  },
  "ph.dir.inbound": {
