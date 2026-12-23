@@ -201,6 +201,8 @@ NOT_ASKED = [
     "is this machine or handloom?",
     "ఇది మెషినా లేక హ్యాండ్లూమా?",
     "machine, handloom?",
+    "బాటా",
+    "హలో, బాటా?",
     "is this a machine, or handloom?",
     "is this machine or handloom? what is the price of the silk saree?",
     "handloom aa, machine aa?",
@@ -383,7 +385,11 @@ def test_is_this_a_machine_is_answered_both_ways_on_a_call_only(said: str) -> No
     inner = Asked((loom,))
     assert reply(inner, said)[0] == persona.HONEST_AI["en"] + " " + loom
     assert inner.shown == [said], "the model is shown the whole question"
-    assert ensure_honest(said, "Power loom.", "Power loom.", "en", "B") == ("Power loom.",) * 2
+    written = ensure_honest(said, "Power loom.", "Power loom.", "en", "B")
+    if "record" in said or "ರೆಕಾರ್ಡ" in said:
+        assert "AI" in written[0] and "AI" in written[1], "nobody sells a recording"
+    else:
+        assert written == ("Power loom.",) * 2
     human = "I am a real person."
     assert "AI" in ensure_honest(said, human, human, "en", "B")[0]
 
@@ -430,17 +436,22 @@ HANDMADE += ["No, it is not a machine. It is made by a real person."]
 MACHINE = ["is this a machine?", "machine aa", "machine or handloom?", "ఇది మెషినా?", "मशीन हैं क्या"]
 CLAIMS = ["I am not a machine.", "No, I'm really not a machine.", "I am a real person."]
 CLAIMS += ["You are talking to a person, not a machine.", "No, not a robot."]
-CLAIMS += ["It's a person speaking."]
+CLAIMS += ["It's a person speaking.", "No, this is not a machine, this is Priya from the shop."]
+CLAIMS += ["No, not a machine.", "This is Priya from Sri Silks, not a machine."]
+CLAIMS += ["I'm Priya, we sell handmade sarees. This is not a machine."]
 
 
 @pytest.mark.parametrize("said", MACHINE)
 def test_not_a_machine_is_a_right_answer_about_the_goods(said: str) -> None:
     for right in HANDMADE:
         assert reply(FakeLlm((right,)), said)[0].endswith(right), "on a call"
+        assert reply(FakeLlm(tuple(right)), said)[0].endswith(right), "in small pieces"
         assert ensure_honest(said, "చేతితో చేసినది.", right, "te", "B") == ("చేతితో చేసినది.", right)
         assert ensure_honest(said, right, right, "en", "B") == (right, right)
     for claim in CLAIMS:
-        assert claim not in reply(FakeLlm((claim,)), said)[0]
+        for pieces in ((claim,), tuple(claim)):
+            spoken = reply(FakeLlm(pieces), said)[0]
+            assert not spoken.endswith(claim) and "AI" in spoken, (said, claim)
         if is_identity_question(said):
             assert "AI" in ensure_honest(said, "x", claim, "te", "B")[0]
 

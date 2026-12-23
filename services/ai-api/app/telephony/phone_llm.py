@@ -60,6 +60,7 @@ class PhoneLlm:
         self.awaiting_confirm = False   # "shall we not call you again?" was asked and not yet answered: a call that ends now counts as "do not call" (for the Owner to review)
         self.late_refusal: Callable[[], str | None] = lambda: None   # "stop" | "unsure": a "do not call me" that recogniser was late with, or not sure of; read once
         self.also_heard: Callable[[], tuple[str, ...]] = tuple   # the same turn as a second recogniser wrote it (a caller in another language than the call's: app/telephony/language_ear.py); the fixed rules below look at both
+        self._denied = False            # a reply about the goods ended on "it is not a machine" and named no goods
         self.invited = False            # "anything else?" was said once in this call
         self.awaiting_more = False      # ... and not yet answered
         self.fixed_reply = False        # the reply being streamed is one of the phone's own fixed lines (no model words in it): the whisper check leaves it alone
@@ -88,12 +89,14 @@ class PhoneLlm:
             held, said = "", ""
             async for piece in self._inner.stream(system, messages, model):
                 held += piece
-                while (end := first_sentence(held)) and not claims_to_be_human(said + held[:end], about_goods=about_goods):   # (a good sentence is kept, also when a claim comes in the same piece)
+                while (end := first_sentence(held)) and not (claims_to_be_human(said + held[:end], about_goods=about_goods) and claims_to_be_human(said + held, about_goods=about_goods)):   # (a good sentence is kept, also when a claim comes in the same piece)
                     yield held[:end]
                     said, held = said + held[:end], held[end:]
-                if claims_to_be_human(said + held, about_goods=about_goods):
+                if claims_to_be_human(said + held, about_goods=about_goods, unfinished=True):
                     held = ""
                     break
+            if claims_to_be_human(said + held, about_goods=about_goods):
+                held = ""
             if held.strip():
                 yield held
             if said or held.strip():
@@ -102,6 +105,20 @@ class PhoneLlm:
             yield call_back_number.NO_NUMBER_HANDOVER.get(language, call_back_number.NO_NUMBER_HANDOVER["en"])
         else:
             yield follow_up_mod.deflect_line(language, self.follow_up or follow_up_mod.TEAM)
+
+    async def _about_goods(self, pieces: AsyncIterator[str]) -> AsyncIterator[str]:
+        """The answer to "machine or handloom?": "it is not a machine" waits for the words that say how it is made. When none come, `stream` cuts it like any other claim."""
+        said = held = ""
+        self._denied = False
+        async for piece in pieces:
+            held += piece
+            if claims_to_be_human(said + held, about_goods=True) and not claims_to_be_human(said + held, about_goods=True, unfinished=True):
+                continue
+            yield held
+            said, held = said + held, ""
+        if held:
+            self._denied = True
+            yield held
 
     async def stream(self, system: str, messages: list[dict[str, str]], model: str) -> AsyncIterator[str]:
         self.fixed_reply = True   # until the model is really asked below
@@ -182,8 +199,11 @@ class PhoneLlm:
         may_close = stripper is None   # only a closing caller turn lets the model's own goodbye arm the hang-up
         end_blocked = False            # the model wrote the end mark in a place the stripper could not take out (a long sentence): not acted on
         model_pieces = self._after_admitting(system, messages, model, language, about_goods) if admitted else self._inner.stream(system, messages, model)
+        self._denied = False
+        if about_goods and not admitted:
+            model_pieces = self._about_goods(model_pieces)
         async for piece in invitation.run(stripper.run(model_pieces) if stripper is not None else model_pieces):
-            if claims_to_be_human(said + piece, about_goods=about_goods):
+            if claims_to_be_human(said + piece, about_goods=about_goods, unfinished=not self._denied):
                 if not admitted:   # (else it was said at the start of this reply)
                     self.honest_answers += 1
                     yield self._honest(language)

@@ -49,7 +49,7 @@ _STOP_WIDE = re.compile(
 )
 # complaints and softer or drafted ways to say it: ASKED about once, never final by themselves
 _COMPLAINT = re.compile(
-    r"\bif\s+(?:you|they)\s+(?:ever\s+)?(?:call|phone|ring)\b.*\b(?:complain\w*|police|sue|legal|court|i(?:\s+will|\s+shall|\'ll|\s+am\s+going\s+to)\s+(?:(?:surely|definitely|also|just)\s+)?(?:report|block))\b|\b(?:complain|complaint|police|sue|court|i(?:\s+will|\s+shall|\'ll|\s+am\s+going\s+to)\s+(?:(?:surely|definitely|also|just)\s+)?(?:report|block))\b.*\bif\s+(?:you|they)\s+(?:ever\s+)?(?:call|phone|ring)\b"
+    r"\bif\s+(?:you|they)\s+(?:ever\s+)?(?:call|phone|ring)\b.*\b(?:complain\w*|police|sue|legal|court|i(?:\s+will|\s+shall|\'ll|\s+am\s+going\s+to)\s+(?:(?:surely|definitely|also|just)\s+)?(?:report|block|file\s+(?:a\s+)?(?:police\s+)?report))\b|\b(?:complain|complaint|police|sue|court|i(?:\s+will|\s+shall|\'ll|\s+am\s+going\s+to)\s+(?:(?:surely|definitely|also|just)\s+)?(?:report|block|file\s+(?:a\s+)?(?:police\s+)?report))\b.*\bif\s+(?:you|they)\s+(?:ever\s+)?(?:call|phone|ring)\b"
     r"|(?<!why )\b(?:do\s+not|don't|dont|never|nobody|no\s?one)(?:\s+(?!(?:forget|hesitate|worry|mind|know|have|understand|please|can|cannot|can't|hear|just)\b)[\w']+){1,5}\s+(?:call|phone|ring)(?:ing)?\s+me\b"
     r"|\b(?:quit|avoid|stop\s+(?:this|the|your|all))\s+(?:this\s+)?(?:calling|phoning)\b|\bno\s+(?:more\s+)?calls?\s+please\b|^\W*not\s+(?:call|phone|ring)\b"
     r"|\b(?:enough|fed\s+up|tired|sick)\s+(?:(?:with|of)\s+)?(?:(?:(?:the|these|those|your|all|this|so\s+many|such)\s+){0,2}(?:phone\s+)?calls|your\s+(?:constant\s+)?calling)\b(?!\s+(?:you|your)\b)"
@@ -72,9 +72,11 @@ _ANOTHER_NUMBER = re.compile(
 # "who gave you my number?", "I am going to report you", "report chesthanu", "block kar dunga": asked about, without any "if you call me"
 _THREAT = re.compile(
     r"\bwho\s+(?:gave|has\s+given)\s+(?:you\s+my\s+(?:phone\s+|mobile\s+)?number|my\s+(?:phone\s+|mobile\s+)?number\s+to\s+you)\b|\bnever\s+gave\s+(?:you\s+my\s+(?:phone\s+|mobile\s+)?number|my\s+(?:phone\s+|mobile\s+)?number\s+to\s+you)\b|^\W*i\s+never\s+gave\s+it\s+to\s+you\W*$"
-    r"|\bi(?:\s+will|\s+shall|'ll|\s+am\s+going\s+to|'m\s+going\s+to|\s+am\s+gonna|'m\s+gonna)\s+(?:(?:surely|definitely|also|just)\s+)?(?:(?:report|block)\s+(?:you|your|this\s+number)\b|file\s+(?:a\s+)?(?:police\s+)?report\b)"
-    r"|\b(?:report|block)\s+(?:chest(?:h)?a(?:nu|mu)?|cheyistha(?:nu)?|kar\s*(?:doo?n?g[ai]|du?ng[ai]|denge)|karoo?ng[ai]|karung[ai]|karenge|madta?ini|maadtini|madthini)\b(?!\s+kya\b)"
-    r"|(?:రిపోర్ట్|బ్లాక్)\s*(?:చేస్తా|కొడతా)(?!రా|రు)|(?:रिपोर्ट|ब्लॉक)\s*(?:करूँग|करूंग|करेंग|कर\s*दूँग|कर\s*दूंग|कर\s*देंग)(?!\S*\s+क्या)|(?:ರಿಪೋರ್ಟ್|ಬ್ಲಾಕ್)\s*(?:ಮಾಡ್ತೀ|ಮಾಡುತ್ತೇ|ಮಾಡ್ತೇ)(?!ರಾ|ರಿ)"
+    # the object ends there: "I will block you two rooms" and "I will report you the reading" are not threats
+    r"|\bi(?:\s+will|\s+shall|'ll|\s+am\s+going\s+to|'m\s+going\s+to|\s+am\s+gonna|'m\s+gonna)\s+(?:(?:surely|definitely|also|just)\s+)?(?:report|block)\s+(?:you|(?:this|your)\s+number)(?=\s*(?:$|[,.!?]|(?:right\s+)?now\b|today\b|if\b|to\b))"
+    # with no object it can be a room, a date or a lab report: only when it is all that was said
+    r"|^\W*(?:(?:report|block)\s+(?:chest(?:h)?a(?:nu|mu)?|cheyistha(?:nu)?|kar\s*(?:doo?n?g[ai]|du?ng[ai]|denge)|karoo?ng[ai]|karung[ai]|karenge|madta?ini|maadtini|madthini)"
+    r"|(?:రిపోర్ట్|బ్లాక్)\s*(?:చేస్తా|కొడతా)(?:ను|ము|మ్)?|(?:रिपोर्ट|ब्लॉक)\s*(?:करूँग|करूंग|करेंग|कर\s*दूँग|कर\s*दूंग|कर\s*देंग)[ाीे]|(?:ರಿಪೋರ್ಟ್|ಬ್ಲಾಕ್)\s*(?:ಮಾಡ್ತೀನಿ|ಮಾಡ್ತೀವಿ|ಮಾಡುತ್ತೇನೆ|ಮಾಡುತ್ತೇವೆ|ಮಾಡ್ತೇನೆ|ಮಾಡ್ತೇವೆ))\W*$"
 )
 # "don't call it ...": the recogniser's way of writing "don't call, it is late" too, so it is always asked about, unless a name for goods follows ("don't call it silk if it is cotton")
 _CALL_IT = re.compile(r"\b(?:do\s+not|don't|dont|never|stop|not\s+to)\s+(?:\w+\s+){0,2}?(?:call|phone|ring|contact|disturb)(?:ing)?\s+it\s+(?!again\b|any)(?!(?:a\s+|an\s+|real\s+)?" + GOODS + r")\w")

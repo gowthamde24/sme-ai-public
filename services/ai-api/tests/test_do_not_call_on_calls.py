@@ -203,7 +203,12 @@ ASKED_ABOUT = [
     "I'm going to report you",
     "I’m going to report you",
     "I am going to block you now",
-    "I will file a report",
+    "if you call me again I will file a report",
+    "I will block this number",
+    "I will block you if you ring again",
+    "I will report you to the police",
+    "I will report you to the consumer court",
+    "బ్లాక్ చేస్తా",
     "report chesthanu",
     "block kar dunga",
     "రిపోర్ట్ చేస్తాను",
@@ -406,6 +411,37 @@ def test_not_and_call_in_one_sentence_is_not_always_a_refusal(said: str) -> None
 @pytest.mark.parametrize("said", YES_AND_CALL)
 def test_yes_and_please_call_in_one_answer_is_not_clear(said: str) -> None:
     assert triggers.confirm_answer(said) == "unsure" and not triggers.wants_call(said), said
+
+
+BOOKINGS = [
+    "I will block your slot for tomorrow",
+    "I will block you two rooms",
+    "I will report you the reading",
+    "I will file a report for insurance",
+    "I will file a report",
+    "रूम ब्लॉक करूंगा दो दिन के लिए",
+    "room block kar dunga",
+    "blood report chesthanu ani cheppandi",
+    "నేను రూమ్ బ్లాక్ చేస్తాను",
+    "ನಾನು ರೂಮ್ ಬ್ಲಾಕ್ ಮಾಡ್ತೀನಿ",
+]
+
+
+@pytest.mark.parametrize("said", BOOKINGS)
+def test_a_booking_or_a_report_is_no_refusal_and_yes_after_it_ends_nothing(said: str) -> None:
+    assert triggers.refusal_kind(said) is None, said
+    replies, events, llm = _call("సరే అండీ.", said, "అవును")
+    assert replies == ["సరే అండీ."] * 2 and events == [] and not llm.awaiting_confirm
+
+
+THREATS = ["I'm going to report you", "I will block this number", "report chesthanu"]
+THREATS += ["block kar dunga", "ब्लॉक कर दूँगा", "బ్లాక్ చేస్తా", "ಬ್ಲಾಕ್ ಮಾಡ್ತೀನಿ"]
+
+
+@pytest.mark.parametrize("said", THREATS)
+def test_a_threat_is_asked_about_once_and_yes_ends_the_calls(said: str) -> None:
+    replies, events, _ = _call("x", said, "అవును")
+    assert replies == [persona.DNC_CONFIRM["te"], persona.STOP_ACK["te"]] and events == ["stop"]
 
 
 def _call(model: str, *turns: str) -> tuple[list[str], list[str], PhoneLlm]:

@@ -147,7 +147,7 @@ _SHORT = re.compile(
     rf"(?:{_SHORT_POLITE}[\s,]+)*(?:"
     rf"{_SHORT_YOU}\s+(?:a\s+|an\s+)?(?:{_SHORT_AI}|{_SHORT_THING})(?:{_SHORT_ASKED_AI}|[్್])?"
     rf"|(?:a\s+|an\s+)?(?:{_SHORT_AI}|{_SHORT_THING})(?:{_SHORT_ASKED_AI}|[్್])?\s+{_SHORT_YOU}"
-    rf"|{_SHORT_AI}{_SHORT_ASKED_AI}|{_SHORT_THING}{_SHORT_ASKED}"
+    rf"|(?!బాటా(?![A-Za-z\u0900-\u0d7f])){_SHORT_AI}{_SHORT_ASKED_AI}|{_SHORT_THING}{_SHORT_ASKED}"
     r"|(?:a\s+)?(?:robot|robo|bot|ai|machine)\s+or\s+(?:a\s+)?(?:real\s+)?(?:human|person)|(?:మీరు\s+)?(?:మనుషులా|మనుషులేనా)"
     rf")(?:\s+{_SHORT_POLITE})*\s*[?.!।]*",
     re.IGNORECASE,
@@ -353,7 +353,7 @@ def ensure_honest(customer_turn: str, text: str, gloss_en: str, language: str, b
         return text, gloss_en
     goods = about_the_goods(customer_turn)
     claims = claims_to_be_human(gloss_en, about_goods=goods) or claims_to_be_human(text, about_goods=goods)
-    if about_this_thing(customer_turn) and not claims:
+    if about_this_thing(customer_turn) and not _RECORDING.search(customer_turn) and not claims:
         return text, gloss_en   # "ఇది మెషినా?" in writing: about the goods
     honest, honest_en = honest_answer(language, business), honest_answer("en", business)
     if claims:
@@ -415,7 +415,17 @@ _OF_ITSELF = re.compile(
 )
 
 
-def _claims_more(reply: str, about_goods: bool) -> bool:
+# ... and only when it names the goods or how they are made: "this is not a machine, this is Priya from the shop" is a claim
+_MADE = re.compile(rf"(?<![A-Za-z\u0900-\u0d7f])(?:{GOODS}|hand[\s-]?\w+|(?:hand)?woven|weav\w+|\w*loom|by\s+hand|made\s+(?:by|of|from|with|in)|చేతితో|చేత్తో|నేసిన|हाथ\s+से|बुन|ಕೈಯಿಂದ|ನೇಯ್)", re.IGNORECASE)
+_THE_SHOP = re.compile(r"(?<!made )\b(?:from|at|of)\b[^.?!,;]*|(?:\b\w+\s+){0,3}\b(?:shop|store|showroom|textiles|silks|team|staff)\b", re.IGNORECASE)   # (a shop's name can have silk in it)
+_A_NAME = re.compile(r"\b(?i:i\s*am|i'm|my\s+name\s+is|this\s+side)\s+[A-Z][a-z]+|\b(?i:this\s+is)\s+[A-Z][a-z]+\s*(?:,|(?i:from|here|speaking|of|at)\b)")
+
+
+def _names_the_goods(text: str) -> bool:
+    return _A_NAME.search(text) is None and _MADE.search(_THE_SHOP.sub(" ", text)) is not None
+
+
+def _claims_more(reply: str, about_goods: bool, unfinished: bool) -> bool:
     text = reply.translate(_APOSTROPHES)
     for m in _I_AM_REAL.finditer(text):
         if not _MID_NEGATED_OR_AI.search(m.group("mid")) and not (about_goods and re.search(r"\bby\b", m.group("mid"), re.IGNORECASE)):   # ("this is made by a real person")
@@ -423,14 +433,16 @@ def _claims_more(reply: str, about_goods: bool) -> bool:
     if about_goods:
         if _OF_ITSELF.search(text):
             return True
-        text = _NOT_A_THING.sub(" ", text)
+        if unfinished or _names_the_goods(text):
+            text = _NOT_A_THING.sub(" ", text)
     return bool(_A_REAL_ONE_IS_HERE.search(text)) or bool(_NOT_A_MACHINE.search(text))
 
 
-def claims_to_be_human(reply: str, *, about_goods: bool = False) -> bool:
+def claims_to_be_human(reply: str, *, about_goods: bool = False, unfinished: bool = False) -> bool:
     """A last check on a planned reply, in English, Telugu, Hindi and Kannada (also typed in English letters): it must not say it is a person or deny being an AI. Nothing an employee, a persona or
-    an owner writes changes this: it reads what the model is about to say (and no whisper can switch it off: it is code, read after the model, before anything is spoken). A best-effort word filter, not a guarantee."""
-    return bool(_CLAIMS_HUMAN.search(reply)) or bool(_CLAIMS_HUMAN_MORE.search(reply)) or _claims_more(reply, about_goods)
+    an owner writes changes this: it reads what the model is about to say (and no whisper can switch it off: it is code, read after the model, before anything is spoken). A best-effort word filter, not a guarantee.
+    `about_goods`: the caller asked about a machine in the shop. `unfinished`: the reply is still arriving, so "it is not a machine" may still be followed by "it is handmade"."""
+    return bool(_CLAIMS_HUMAN.search(reply)) or bool(_CLAIMS_HUMAN_MORE.search(reply)) or _claims_more(reply, about_goods, unfinished)
 
 
 @lru_cache(maxsize=1)
