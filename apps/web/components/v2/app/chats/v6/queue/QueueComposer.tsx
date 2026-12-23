@@ -75,6 +75,10 @@ export function QueueComposer(p: QueueComposerProps) {
   const [err, setErr] = React.useState<QueueRefusal | "reply" | null>(null);
   // what the normal send really came to, when it did not go at once (review of #1716: never "sent" on a guess)
   const [line, setLine] = React.useState<{ ok: boolean; text: string } | null>(null);
+  // one id per draft, kept with what it was made for (recheck N3): a press after a lost answer is the same message, never a second one; a change, or an answer that came back, is a new id.
+  // L1/L2: also dropped when the box is emptied, on Cancel, on "write again", and once the 5-second read shows that message (it was made after all)
+  const replyDraft = React.useRef<{ key: string; id: string } | null>(null);
+  const queueDraft = React.useRef<{ key: string; id: string } | null>(null);
   const boxRef = React.useRef<HTMLTextAreaElement>(null);
   const qRef = React.useRef<QueuedMessage | null>(p.initial);
   const busyRef = React.useRef(false);
@@ -106,6 +110,7 @@ export function QueueComposer(p: QueueComposerProps) {
         onWent();
       }
       if (r.data === null && before && LIVE.includes(viewOf(before, null))) return; // not read yet: keep the waiting message on screen
+      if (r.data && queueDraft.current?.id === r.data.id) queueDraft.current = null; // the message of the lost answer was made: a new press is a new message (L2)
       qRef.current = r.data;
       setQ(r.data);
     };
@@ -121,9 +126,6 @@ export function QueueComposer(p: QueueComposerProps) {
     };
   }, [poll, onWent]);
 
-  // one id per draft, kept with what it was made for (recheck N3): a press after a lost answer is the same message, never a second one; a change, or an answer that came back, is a new id
-  const replyDraft = React.useRef<{ key: string; id: string } | null>(null);
-  const queueDraft = React.useRef<{ key: string; id: string } | null>(null);
   const idFor = (ref: React.MutableRefObject<{ key: string; id: string } | null>, key: string): string => {
     if (ref.current?.key !== key) ref.current = { key, id: crypto.randomUUID() };
     return ref.current.id;
@@ -191,6 +193,7 @@ export function QueueComposer(p: QueueComposerProps) {
     const was = qRef.current;
     if (!was || busyRef.current) return;
     // optimistic and quiet: the box is back with the words
+    queueDraft.current = null; // sending them again is a new message, never the cancelled one (L2)
     setText(was.text);
     setErr(null);
     put(null);
@@ -209,10 +212,16 @@ export function QueueComposer(p: QueueComposerProps) {
   function writeAgain() {
     if (!q) return;
     setDismissed(q.id);
+    queueDraft.current = null; // (L2)
+    replyDraft.current = null;
     setText(q.text);
     boxRef.current?.focus();
   }
   const change = (v: string) => {
+    if (v.trim() === "") {
+      queueDraft.current = null; // an emptied box drops the old ids: the same words typed later are a new message (L1)
+      replyDraft.current = null;
+    }
     setText(v);
     setErr(null);
     setLine(null); // an old status line goes once the person writes again (recheck N7)

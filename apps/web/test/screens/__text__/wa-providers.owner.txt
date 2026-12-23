@@ -47,7 +47,7 @@ Optional. Interakt shows incoming messages only on its Advanced plan or above.
 One approved template goes to your own verified phone number, nobody else.
 <text label="Template name" disabled placeholder="Template name">
 <select label="Language" disabled>
-  options: en* | hi | te | kn | ta | mr
+  options: en* | hi | te | kn
 [button type=button disabled: Send test]
 ### Webhook address for Interakt
 https://api.example.invalid/v1/webhooks/interakt/sample-token-0000
