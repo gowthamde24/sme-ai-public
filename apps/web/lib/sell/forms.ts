@@ -1,7 +1,7 @@
 import { COLOURS, MAX_COLOURS, MAX_NAME, MAX_PRICE_PAISE, MIN_PRICE_PAISE, type PriceBand } from "@/lib/api/catalogue";
 import type { SaveInput } from "@/components/v2/app/catalogue/catalogue-types";
 
-import { bigMoneyText, countNumber, dayFromShort, groupedNumber, parseBigMoney, rupeeText, SHORT_UNIT, wholeNumber } from "./text";
+import { bigMoneyText, countNumber, dayFromShort, groupedNumber, MAX_BIG_PAISE, parseBigMoney, rupeeText, SHORT_UNIT, wholeNumber } from "./text";
 import type {
   CourseEntry, PriceEntry, ProductEntry, PropertyEntry, SellEntry, SellForm, SellStyle, ServiceEntry,
 } from "./types";
@@ -185,6 +185,14 @@ export function withPriceOf<S extends SellStyle>(style: S, form: SellForm[S], he
   if (style === "pricelist") return { ...form, rates: (heard as SellForm["pricelist"]).rates };
   return { ...form, price: (heard as SellForm["products"]).price };
 }
+/** The heard rates follow the rows of the form while the question is open: an edited quantity stays, a removed row takes its rate with it. */
+export function followRates(style: SellStyle, before: SellForm[SellStyle], after: SellForm[SellStyle], heard: SellForm[SellStyle]): SellForm[SellStyle] {
+  if (style !== "pricelist") return heard;
+  const old = (before as SellForm["pricelist"]).rates;
+  const now = (after as SellForm["pricelist"]).rates;
+  const rates = (heard as SellForm["pricelist"]).rates;
+  return { ...heard, rates: now.map((r, i) => ({ fromQty: r.fromQty, rate: rates[old.includes(r) ? old.indexOf(r) : now.length === old.length ? i : -1]?.rate ?? "" })) } as SellForm["pricelist"];
+}
 /** The form without its price: a heard price that nobody confirmed. */
 export function withoutPrice<S extends SellStyle>(style: S, form: SellForm[S]): SellForm[S] {
   if (style === "courses") return { ...form, fee: "" };
@@ -196,7 +204,7 @@ function amountText(style: SellStyle, text: string): string {
   const big = style === "properties" || style === "pricelist";
   const paise = (big ? null : rupeesOf(text)) ?? parseBigMoney(text);
   if (paise === null) return text.trim();
-  return style === "properties" && parseBigMoney(bigMoneyText(paise)) === paise ? bigMoneyText(paise) : rupeeText(paise);
+  return style === "properties" ? bigMoneyText(paise) : rupeeText(paise);
 }
 /** The heard price as the question says it ("₹450", "₹68 lakh", "24+: ₹480, 100+: ₹450"); "" ONLY when no amount was heard. */
 export function heardPrice(style: SellStyle, form: SellForm[SellStyle]): string {
@@ -214,4 +222,25 @@ export function heardPrice(style: SellStyle, form: SellForm[SellStyle]): string 
   }
   const text = style === "courses" ? (form as SellForm["courses"]).fee : (form as SellForm["products"]).price;
   return text.trim() === "" ? "" : amountText(style, text);
+}
+
+/** Why a heard amount cannot be saved, so it is not asked but explained at once; null = it can. `max` = the most that can be saved there, in paise. */
+export type PriceProblem = { why: "too_cheap" | "too_dear" | "price" | "rates"; max: number; field: "price" | "fee" | "rates" };
+export function priceProblem(style: SellStyle, form: SellForm[SellStyle]): PriceProblem | null {
+  const big = style === "properties" || style === "pricelist";
+  const field = style === "courses" ? "fee" : style === "pricelist" ? "rates" : "price";
+  const max = big ? MAX_BIG_PAISE : MAX_PRICE_PAISE;
+  const rates = style === "pricelist" ? (form as SellForm["pricelist"]).rates.filter((r) => r.rate.trim() !== "") : null;
+  const texts = rates ? rates.map((r) => r.rate) : [style === "courses" ? (form as SellForm["courses"]).fee : (form as SellForm["products"]).price];
+  for (const text of texts) {
+    if (text.trim() === "" || (big ? parseBigMoney(text) : rupeesOf(text)) !== null) continue;
+    const n = /^\s*₹?\s*([\d,]+(?:\.\d+)?)\s*(l|c)?/i.exec(text);
+    const rupees = n && /^[\s₹\d,.]*(?:lakhs?|lacs?|l|crores?|cr)?\s*$/i.test(text) ? Number(n[1].replace(/,/g, "")) * (!n[2] ? 1 : n[2].toLowerCase() === "c" ? 10_000_000 : 100_000) : null;
+    return { why: rupees === null ? "price" : rupees * 100 > max ? "too_dear" : rupees < 1 ? "too_cheap" : "price", max, field };
+  }
+  if (rates) {
+    const read = rates.map((r) => ({ from: wholeNumber(r.fromQty, 10_000_000), paise: parseBigMoney(r.rate) ?? 0 }));
+    if (read.every((r) => r.from !== null) && read.some((r, i) => i > 0 && ((r.from ?? 0) <= (read[i - 1].from ?? 0) || r.paise > read[i - 1].paise))) return { why: "rates", max, field };
+  }
+  return null;
 }

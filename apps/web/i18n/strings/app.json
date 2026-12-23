@@ -127791,6 +127791,28 @@
    "kn": "draft"
   }
  },
+ "jobs.sell.say.sure_all": {
+  "en": "Are these prices right?",
+  "te": "ఈ ధరలు సరిగ్గా ఉన్నాయా?",
+  "hi": "क्या ये कीमतें सही हैं?",
+  "kn": "ಈ ಬೆಲೆಗಳು ಸರಿ ಇವೆಯೇ?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.say.yes_all": {
+  "en": "Yes, all",
+  "te": "అవును, అన్నీ సరే",
+  "hi": "हां, सब सही",
+  "kn": "ಹೌದು, ಎಲ್ಲಾ ಸರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "jobs.sell.u.title": {
   "en": "I understood",
   "te": "నాకు అర్థమైనది",
@@ -146062,6 +146084,17 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "jobs.sell.imp.s.too_dear": {
+  "en": "The highest price I can save here is {max}",
+  "te": "ఇక్కడ సేవ్ చేయగల ఎక్కువ ధర {max}",
+  "hi": "यहां ज़्यादा से ज़्यादा {max} की कीमत सेव हो सकती है",
+  "kn": "ಇಲ್ಲಿ ಸೇವ್ ಮಾಡಬಹುದಾದ ಅತಿ ಹೆಚ್ಚು ಬೆಲೆ {max}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "jobs.sell.imp.add": {
