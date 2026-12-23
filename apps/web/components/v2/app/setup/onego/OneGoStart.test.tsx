@@ -115,7 +115,7 @@ describe("telling", () => {
     fireEvent.change(box, { target: { value: "typed" } });
     const pick = () => fireEvent.change(screen.getByLabelText("Photo of your price list or visiting card"), { target: { files: [new File(["p"], "a.pdf")] } });
     pick();
-    expect(document.activeElement).toBe(screen.getByText(/We can read only one of them/));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByText(/We can read only one of them/)));
     expect([postFile.mock.calls.length, draft.mock.calls.length]).toEqual([0, 0]);
     postFile.mockResolvedValueOnce({ ok: false, code: "file_unreadable" });
     press("Use the photo or file");
@@ -134,7 +134,7 @@ describe("the review page", () => {
     const { confirm, knows, onDone } = setup();
     await tell();
     expect(told()).toEqual([...ORDER]);
-    expect(document.activeElement).toBe(screen.getByRole("heading", { level: 2 }));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { level: 2 }))); // the heading takes the focus in an effect after the screen changes: wait for it (a direct read was flaky on CI)
     expect(ORDER.map(value)).toEqual(["Sri Silks", "Dharmavaram", "12, Main Road", "Mon–Sat 09:00–19:00Sun Closed", "SareeBlouse", "Saree ₹500 to ₹15,000", "Blouse ₹450", "same-day delivery", "Ravi"]);
     for (const f of ORDER) expect(inRow(f).getByText(`You said: “words of ${f}”`)).toBeInTheDocument();
     expect([...document.querySelectorAll('[data-part="look"] button')].map((x) => x.textContent)).toEqual(["Please check the prices", "Please check what you sell", "Please check the open days and hours"]);
@@ -306,7 +306,7 @@ describe("the review page", () => {
     const box = await screen.findByLabelText("About your business");
     expect(box).toHaveValue("my own words");
     expect(screen.getByRole("alert")).toHaveTextContent("Too much time passed");
-    expect(document.activeElement).toBe(screen.getByRole("heading", { level: 2 }));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { level: 2 }))); // the heading takes the focus in an effect after the screen changes: wait for it (a direct read was flaky on CI)
     draft.mockResolvedValueOnce({ ok: true, draft: draftOf({ name: "A", town: "Bukkapatnam" }, "d2") } satisfies DraftOutcome);
     press("Write down my answers");
     await review();
