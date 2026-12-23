@@ -20,17 +20,23 @@ import { readWhatYouSell } from "@/lib/api/what-you-sell";
 import { requireUser } from "@/lib/auth/session";
 import { personaOf } from "@/lib/jobs/sample-fixtures";
 import { readPackCached } from "@/lib/packs/read";
-import { connectV2Screens, jobsScreens, whatYouSellLists } from "@/lib/screens/flag";
+import { jobsScreens, whatYouSellLists } from "@/lib/screens/flag";
 import { previewSample } from "@/lib/screens/preview";
+import type { SellList } from "@/lib/lists/types";
 import { hasStarterLists } from "@/lib/lists/starter-packs";
 import { ENTRY_PATH, oldPagesOf, styleOfPack } from "@/lib/sell/style";
-import { SELL_STYLES } from "@/lib/sell/types";
+import { SELL_STYLES, type SellStyle } from "@/lib/sell/types";
 
 import { commitListImportAction, createStartersAction, previewListImportAction } from "./lists-actions";
 import { readAction, readProductsAction, readSheetAction, removeEntryAction, saveEntryAction, understandAction } from "./actions";
 
 export const metadata = { title: `What you sell · ${BRAND_NAME}` };
 export const dynamic = "force-dynamic";
+
+/**
+ * Each product shows ONCE (owner's walkthrough, 23 Dec): the built-in card of the very store the list above draws is not drawn again. Any other built-in card stays (the quote price list, or services saved before the business type changed): what a shop saved never disappears.
+ */
+const drawnAbove = (builtin: SellList["builtin"], style: SellStyle): boolean => builtin === (style === "products" ? "catalogue" : style);
 
 /**
  * /app/tenants/[tenantId]/what-you-sell (JOBS, owner decision 19 Nov; mock r3-04): what the business sells, in the ONE style its business type's pack chooses (Products, Services, Courses, Properties or Price lists), filled by saying it, taking photos or importing
@@ -51,7 +57,7 @@ export default async function WhatYouSellRoute({ params, searchParams }: PagePro
     notFound();
   }
   const lang = await getLang();
-  const words = wordsFor(lang, ["jobs.sell.", "catalogue.colour.", ...(whatYouSellLists() ? ["wls."] : [])], ["jobs.tb.s5.security", "jobs.sample", "jobs.sample.note", ...(connectV2Screens() ? ["integrations.pricelist.cta"] : [])]);
+  const words = wordsFor(lang, ["jobs.sell.", "catalogue.colour.", ...(whatYouSellLists() ? ["wls."] : [])], ["jobs.tb.s5.security", "jobs.sample", "jobs.sample.note"]);
   const pack = await readPackCached(user.accessToken, tenantId).catch((error) => (error instanceof ApiAuthError ? redirect("/login") : null));
   const pick = typeof asked === "string" && jobsScreens() === "mock" ? SELL_STYLES.find((s) => s === asked) : undefined;
   // a SAMPLE business of the staging preview (lib/screens/preview.ts) sells in its own style; "my business" and everyone else follow the pack
@@ -112,10 +118,9 @@ export default async function WhatYouSellRoute({ params, searchParams }: PagePro
       )}
       {lists ? (
         <div className="mt-6">
-          {/* the starter lists only for a shop that has nothing yet: no products and no lists of its own (owner's walkthrough, 23 Dec); they exist for the business types in lib/lists/starter-packs.ts */}
-          {owns && hasStarterLists(pack?.packId) && lists.every((l) => l.builtin) && (read.state !== "ready" || read.data.entries.length === 0) ? <div className="mb-4"><StarterLists words={words} make={createStartersAction.bind(null, tenantId)} /></div> : null}
-          {/* what the shop sells shows ONCE, in the list above: the built-in card of that same list is not drawn again here (the full catalogue stays one link away under the list) */}
-          <ListCards lists={read.state === "ready" ? lists.filter((l) => !(l.builtin && (l.editIn === "catalogue" || l.editIn === undefined || l.editIn === "what_you_sell"))) : lists} words={words} base={base + "/what-you-sell"} canAdd={owns} />
+          {/* the starter lists only for a shop that has nothing yet (owner's walkthrough, 23 Dec): the API lists a built-in store only when it holds something, so an empty answer means no products and no lists; they exist for the business types in lib/lists/starter-packs.ts */}
+          {owns && hasStarterLists(pack?.packId) && lists.length === 0 && (read.state !== "ready" || read.data.entries.length === 0) ? <div className="mb-4"><StarterLists words={words} make={createStartersAction.bind(null, tenantId)} /></div> : null}
+          <ListCards lists={read.state === "ready" ? lists.filter((l) => !drawnAbove(l.builtin, style)) : lists} words={words} base={base + "/what-you-sell"} canAdd={owns} />
         </div>
       ) : null}
     </main>

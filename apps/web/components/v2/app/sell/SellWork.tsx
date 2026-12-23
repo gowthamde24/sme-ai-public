@@ -706,9 +706,9 @@ export default function SellWork({ style, work, words, base, actions, live, owne
               {view.from === "sheet" && priceListHref ? (
                 <p className="m-0 text-[14px] leading-snug" data-part="pricelist-import">
                   {t("jobs.sell.pricelist.q")}{" "}
-                  <a href={priceListHref} className="font-semibold text-brand-text underline underline-offset-4">
+                  <Link href={priceListHref} prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-brand-text underline underline-offset-4">
                     {t("jobs.sell.pricelist.go")}
-                  </a>
+                  </Link>
                 </p>
               ) : null}
             </div>

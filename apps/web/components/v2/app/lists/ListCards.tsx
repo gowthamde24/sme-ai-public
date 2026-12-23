@@ -10,6 +10,9 @@ import { makeT, type Words } from "../words";
  */
 export function ListCards({ lists, words, base, canAdd, tenantBase = base.replace(/\/what-you-sell$/, "") }: { lists: readonly SellList[]; words: Words; base: string; canAdd: boolean; /** `/app/tenants/<id>`: where a built-in list is edited */ tenantBase?: string }) {
   const t = makeT(words);
+  // someone who only reads has nothing to do with an empty section
+  if (lists.length === 0 && !canAdd) return null;
+  const own = lists.filter((l) => !l.builtin).length;
   return (
     <section data-part="lists" aria-labelledby="wls-h" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -42,7 +45,7 @@ export function ListCards({ lists, words, base, canAdd, tenantBase = base.replac
         </ul>
       ) : null}
       {/* the limit is said only when the shop is close to it (owner's walkthrough, 23 Dec) */}
-      {lists.filter((l) => !l.builtin).length >= MAX_LISTS - 2 ? <p className="m-0 text-[14px] text-muted">{t("wls.used", { n: lists.filter((l) => !l.builtin).length, max: MAX_LISTS })}</p> : null}
+      {own >= MAX_LISTS - 2 ? <p className="m-0 text-[14px] text-muted">{t("wls.used", { n: own, max: MAX_LISTS })}</p> : null}
     </section>
   );
 }

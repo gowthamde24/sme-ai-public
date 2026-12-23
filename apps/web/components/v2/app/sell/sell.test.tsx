@@ -650,6 +650,17 @@ describe("importing into the list the owner chooses (26 Nov 2026)", () => {
     expect(within(dialog).getByRole("link", { name: "Open Dress materials" })).toHaveAttribute("href", `${BASE}/what-you-sell/lists/11111111-1111-4111-8111-111111111111`);
     vi.unstubAllGlobals();
   });
+  it("the price list for quotes is imported from here too (one import, owner 23 Dec); a business without quotes, and the photo reading, do not show it", () => {
+    const at = (way: string, href?: string | null) => {
+      cleanup();
+      render(<SellSection style="products" entries={entriesOf("products")} words={words} base={BASE} actions={actions()} live ownerPrice paths={{ photos: null, sheet: null }} oldLinks={[]} priceListHref={href} />);
+      fireEvent.click(document.querySelector(`[data-way="${way}"]`) as HTMLElement);
+      return screen.queryByRole("link", { name: "Import it as a price list (CSV)" });
+    };
+    expect(at("sheet", `${BASE}/price-list`)).toHaveAttribute("href", `${BASE}/price-list`);
+    expect(at("sheet")).toBeNull();
+    expect(at("photos", `${BASE}/price-list`)).toBeNull();
+  });
   it("with no list of his own there is nothing to choose: the catalogue as before", async () => {
     render(<SellSection style="products" entries={entriesOf("products")} words={words} base={BASE} actions={actions()} live ownerPrice paths={{ photos: null, sheet: null }} oldLinks={[]} />);
     fireEvent.click(screen.getByText("Import a sheet"));

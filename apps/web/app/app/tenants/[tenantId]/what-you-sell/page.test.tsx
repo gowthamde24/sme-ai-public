@@ -48,7 +48,7 @@ describe("the What you sell page", () => {
   it("the starter lists are offered to every business type the database has starters for (the words are generic), and to no other", async () => {
     vi.stubEnv("JOBS", "1");
     vi.stubEnv("WHAT_YOU_SELL_LISTS", "1");
-    request.mockImplementation(async (path: string) => (path.includes("/catalogue/items") ? pageJson() : path.includes("lists") ? { lists: [], max_lists: 10 } : summaryJson()));
+    request.mockImplementation(async (path: string) => (path.includes("/catalogue/items") ? pageJson([]) : path.includes("lists") ? { lists: [], max_lists: 10 } : { style: "properties", items: [], next_cursor: null }));
     await draw();
     expect(screen.getByRole("button", { name: "Add my starter lists" })).toBeInTheDocument();
     cleanup();
@@ -61,6 +61,70 @@ describe("the What you sell page", () => {
     expect(document.body).toHaveTextContent("Add a list"); // the lists are drawn: it is the offer alone that is gone
     expect(screen.queryByRole("button", { name: "Add my starter lists" })).toBeNull();
     expect(document.body).not.toHaveTextContent("textile shop");
+  });
+  describe("simpler (owner's walkthrough, 23 Dec)", () => {
+    const list = (n: number, over: Record<string, unknown> = {}) => ({ id: `33333333-3333-4333-8333-${String(n).padStart(12, "0")}`, name: `List ${n}`, kind: "products", is_main: false, row_count: 3, columns: [], ...over });
+    const CATALOGUE = list(90, { name: "Sarees (catalogue)", builtin: "catalogue", edit_in: "catalogue" });
+    const SERVICES = list(91, { name: "Services", kind: "services", builtin: "services", edit_in: "what_you_sell" });
+    const QUOTE = list(92, { name: "Quote price list", builtin: "quote", edit_in: "price_list" });
+    const shop = (items: Record<string, unknown>[] | undefined, lists: unknown[]) => {
+      vi.stubEnv("JOBS", "1");
+      vi.stubEnv("CONNECT_V2_SCREENS", "1");
+      vi.stubEnv("WHAT_YOU_SELL_LISTS", "1");
+      request.mockImplementation(async (path: string) => (path.includes("/catalogue/items") ? pageJson(items) : { lists, max_lists: 10 }));
+    };
+    const starters = () => screen.queryByRole("button", { name: "Add my starter lists" });
+    const at = (part: string) => document.querySelector(`[data-part="${part}"]`) as HTMLElement;
+
+    it("the three easy ways come first, then what the shop sells, then its lists; no second import link on the page", async () => {
+      shop(undefined, [list(1)]);
+      await draw();
+      const follows = (a: HTMLElement, b: HTMLElement) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+      expect(follows(at("fill"), at("list"))).toBe(true);
+      expect(follows(at("list"), at("lists"))).toBe(true);
+      expect(screen.queryByText("Import price list (CSV)")).toBeNull();
+      expect(screen.getByRole("link", { name: "Open the price list for quotes" })).toHaveAttribute("href", `/app/tenants/${T}/price-list`);
+    });
+    it("starter lists only for a shop with no products and no lists, and only for who may add them", async () => {
+      shop(undefined, []);
+      await draw();
+      expect(starters()).toBeNull(); // it has products
+      cleanup();
+      shop([], [list(1)]);
+      await draw();
+      expect(starters()).toBeNull(); // it has a list
+      cleanup();
+      shop([], [QUOTE]);
+      await draw();
+      expect(starters()).toBeNull(); // it has a price list for quotes
+      cleanup();
+      shop([], []);
+      await draw();
+      expect(starters()).toBeInTheDocument();
+      cleanup();
+      fetchTenant.mockResolvedValue({ id: T, name: "Acme", slug: "acme", role: "sales" });
+      await draw();
+      expect(starters()).toBeNull();
+      expect(at("lists")).toBeNull(); // nothing to read, nothing to add: no empty heading
+      expect(at("empty")).toBeInTheDocument();
+    });
+    it("each product shows once: the catalogue's card is not drawn under the product list; every other saved list stays", async () => {
+      shop(undefined, [CATALOGUE, SERVICES, QUOTE, list(1)]);
+      await draw();
+      expect([...document.querySelectorAll("[data-list] b")].map((b) => b.textContent)).toEqual(["Services", "Quote price list", "List 1"]);
+      expect(screen.getByRole("link", { name: "Open the full list" })).toHaveAttribute("href", `/app/tenants/${T}/catalogue`);
+    });
+    it("when the products could not be read, the catalogue's card stays as the way to them", async () => {
+      shop(undefined, []);
+      request.mockImplementation(async (path: string) => {
+        if (path.includes("/catalogue/items")) throw new ApiRequestError(500, "internal", "no");
+        return { lists: [CATALOGUE], max_lists: 10 };
+      });
+      await draw();
+      expect(at("unread")).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: /Sarees \(catalogue\)/ })).toHaveAttribute("href", `/app/tenants/${T}/catalogue`);
+      expect(starters()).toBeNull();
+    });
   });
   it("JOBS off: the page is not there (404) and nothing is read", async () => {
     await expect(Page(props())).rejects.toBeInstanceOf(NotFoundSignal);
