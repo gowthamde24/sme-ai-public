@@ -2,7 +2,8 @@
 
 import * as React from "react";
 
-import { COMPANIES, dialHref, forwardCode, type Company } from "@/lib/phone-picker/types";
+import { dialHref } from "@/lib/phone-picker/dial";
+import { COMPANIES, forwardCode, type Company } from "@/lib/phone-picker/types";
 
 import { copyToClipboard } from "../lead-desk/CopyBox";
 import { btnQuiet, fieldInput, fieldLabel } from "../ui";

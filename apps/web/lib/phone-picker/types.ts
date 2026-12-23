@@ -66,6 +66,4 @@ export type Company = (typeof COMPANIES)[number];
 export const callsPaused = (n: OwnNumber | null | undefined): boolean => n?.takesRealCalls === false && n.state === "kyc_pending";
 /** The number's setup is finished: nothing left to wait for (not getting ready, not waiting for the business check, and the API does not say that real calls are not taken yet). */
 export const setupDone = (n: OwnNumber | null | undefined): boolean => !!n && n.state !== "getting_ready" && n.state !== "kyc_pending" && n.takesRealCalls !== false;
-/** The code as a link the phone's dialler opens: `#` must be written %23 in a tel: address, or everything after it is lost. */
-export const dialHref = (code: string): string => `tel:${code.replaceAll("#", "%23")}`;
 export const forwardCode = (company: Company, number: string): { on: string; off: string } | null => (company === "jio" || !isNumber(number) ? null : { on: `**61*${number}#`, off: "##61#" });
