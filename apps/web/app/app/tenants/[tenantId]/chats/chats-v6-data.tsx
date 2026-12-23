@@ -16,10 +16,12 @@ import { previewAllowed } from "@/lib/screens/preview";
 import { firstShown } from "@/components/v2/app/chats/v6/queue/queue-model";
 
 import { approveCallQuoteAction } from "../calls/v6-actions";
+import { searchLeadsAction, sendCatalogueAction } from "../catalogue/catalogue-actions";
 import { sourceWords } from "../customers/[leadId]/customer-logic";
 import { approveFromOutboxAction, editFromOutboxAction, rejectFromOutboxAction } from "../outbox/outbox-actions";
 import { teachAction, undoTeachAction } from "../teach-actions";
 import { markReadAction, replyAction, sendTemplateAction } from "./actions";
+import { openPhotoPanelAction, photoItemAction } from "./photo-actions";
 import { cancelQueuedAction, pollQueuedAction, queueMessageAction } from "./queue-actions";
 import { setChatAssistantAction } from "./v6-actions";
 
@@ -96,6 +98,8 @@ export async function ChatsV6Page(o: { token: string; tenantId: string; role: st
         assistantOn: assistantOn(thread.data.assistantEnabled ?? row?.assistantEnabled, off, leadId),
         switchState,
         teach,
+        // "Send a photo" (planner, 23 Dec): everyone who writes replies; the panel reads the catalogue only when opened
+        photo: decider || role === "sales" ? { open: openPhotoPanelAction.bind(null, tenantId), photos: photoItemAction.bind(null, tenantId), send: { search: searchLeadsAction.bind(null, tenantId), send: sendCatalogueAction.bind(null, tenantId) } } : null,
         // "WhatsApp sending is a sample on staging" is said on staging only (the existing staging-only switch, PREVIEW_JOBS; production never has it)
         staging: previewAllowed(),
         actions: {

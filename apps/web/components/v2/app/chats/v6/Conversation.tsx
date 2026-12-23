@@ -23,6 +23,8 @@ import { fieldTextarea } from "../../ui";
 import { makeT, type Words } from "../../words";
 import { VoiceMic } from "../../voice-input/LazyVoiceMic";
 import { ReplyBox } from "./ReplyBox";
+import { PhotoPanel } from "./photo/LazyPhotoPanel";
+import type { PhotoPanelActions } from "./photo/PhotoPanel";
 import { QueueComposer } from "./queue/LazyQueueComposer";
 import type { QueueActions } from "./queue/QueueComposer";
 import { chronological, failureWord, LANGS, OUT_TONE, outState } from "../../whatsapp/wa-model";
@@ -62,6 +64,8 @@ export type ConversationProps = {
   /** the switch is drawn (the flag) and the person may flip it */
   switchState: "hidden" | "locked" | "free";
   teach: TeachActions | null;
+  /** "Send a photo" from the catalogue (planner, 23 Dec): null = not offered here */
+  photo?: PhotoPanelActions | null;
   actions: ConversationActions;
   backHref: string;
   cardHref: string;
@@ -154,6 +158,7 @@ export function Conversation(p: ConversationProps) {
     if (v !== "") setPeek(true);
   };
   const [tplId, setTplId] = React.useState<string | null>(null);
+  const [photoOpen, setPhotoOpen] = React.useState(false);
   const queueMode = !p.thread.window_open && p.queued !== undefined && p.queue !== undefined;
   const templateMode = !queueMode && !p.thread.window_open && p.templates !== undefined;
   const went = React.useCallback(() => router.refresh(), [router]);
@@ -514,6 +519,11 @@ export function Conversation(p: ConversationProps) {
                   <div className="flex flex-wrap items-center gap-2">
                     {/* the language chip is always there (not only on focus): the toolbar never changes shape when the box gains or loses focus, so Send does not move under the finger */}
                     <VoiceMic target={boxRef} focused />
+                    {p.photo && !photoOpen ? (
+                      <button type="button" onClick={() => setPhotoOpen(true)} className={b2} data-part="send-photo">
+                        {t("chats6.photo.btn")}
+                      </button>
+                    ) : null}
                   </div>
                   <div className="ml-auto flex items-center gap-2">
                     <select aria-label={t("wa.reply.language")} value={language} onChange={(e) => setLanguage(e.target.value)} className="min-h-11 shrink-0 rounded-xl border border-line bg-surface px-2 text-[13px] text-ink">
@@ -533,6 +543,24 @@ export function Conversation(p: ConversationProps) {
               </div>
             </div>
           </form>
+        ) : null}
+        {p.photo && photoOpen && p.canReply && !templateMode && !queueMode ? (
+          <div className="px-3.5 pb-3">
+            <PhotoPanel
+              label={t("chats6.photo.title")}
+              closeLabel={t("chats6.photo.close")}
+              backLabel={t("chats6.photo.back")}
+              moreLabel={t("chats6.photo.more")}
+              noneLabel={t("chats6.photo.none")}
+              actions={p.photo}
+              leadId={p.leadId}
+              name={p.name}
+              sendNow={p.canDecide}
+              outboxHref={`${appBase}/outbox`}
+              todayHref={appBase}
+              onClose={() => (setPhotoOpen(false), router.refresh())}
+            />
+          </div>
         ) : null}
         <div className="px-4 pb-2">
           <FailureNote failure={failure} words={p.words} />

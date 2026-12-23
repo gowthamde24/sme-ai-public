@@ -21,6 +21,7 @@ form:
 [button type=button: Ask your assistant instead]
 Message to Ravi
 <textarea label="Message to Ravi" placeholder="Type your message to Ravi…" maxlength=1000>
+[button type=button: Send a photo]
 <select label="Language">
   options: English=en* | Telugu=te | Hindi=hi | Kannada=kn | Tamil=ta
 [button type=submit disabled: Send reply]

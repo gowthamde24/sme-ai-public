@@ -147,6 +147,15 @@ describe("the conversation", () => {
       expect(b.querySelectorAll('[data-part="teach"]').length).toBe(0);
     }
   });
+  it("'Send a photo' is offered in the open-window composer only when the page passes the panel (planner, 23 Dec)", () => {
+    const { unmount } = render(convo({ waiting: null }));
+    expect(screen.queryByRole("button", { name: "Send a photo" })).toBeNull();
+    unmount();
+    const photo = { open: vi.fn(), photos: vi.fn(), send: { search: vi.fn(), send: vi.fn() } };
+    render(convo({ waiting: null, photo }));
+    expect(screen.getByRole("button", { name: "Send a photo" })).toBeInTheDocument();
+    expect(photo.open).not.toHaveBeenCalled(); // nothing is read until it is opened
+  });
   it("a sent photo shows as its small picture when the API sends it; else the count", () => {
     const thread = parseThread({ lead_id: L1, name: "Ravi Kumar", display_name: "Ravi Kumar", stopped: false, whatsapp_consent: "granted", window_open: true, window_expires_at: null, next_before: null, items: [{ direction: "out", id: M(4), at: "2026-11-13T03:30:00Z", text: "This one.", status: "sent", delivery: "read", by: "owner", by_you: true, photos: 1, media: [{ position: 0, thumb_url: "https://img.example.test/s.jpg" }] }] });
     render(convo({ thread, waiting: null }));

@@ -97073,6 +97073,72 @@
    "kn": "draft"
   }
  },
+ "chats6.photo.btn": {
+  "en": "Send a photo",
+  "te": "ఫోటో పంపండి",
+  "hi": "फ़ोटो भेजें",
+  "kn": "ಫೋಟೋ ಕಳುಹಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.photo.title": {
+  "en": "Send a photo from your catalogue",
+  "te": "మీ కేటలాగ్ నుండి ఫోటో పంపండి",
+  "hi": "अपने कैटलॉग से फ़ोटो भेजें",
+  "kn": "ನಿಮ್ಮ ಕ್ಯಾಟಲಾಗ್‌ನಿಂದ ಫೋಟೋ ಕಳುಹಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.photo.close": {
+  "en": "Close",
+  "te": "మూసేయండి",
+  "hi": "बंद करें",
+  "kn": "ಮುಚ್ಚಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.photo.back": {
+  "en": "Choose another one",
+  "te": "ఇంకోటి ఎంచుకోండి",
+  "hi": "कोई और चुनें",
+  "kn": "ಬೇರೆ ಒಂದನ್ನು ಆರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.photo.more": {
+  "en": "Show more",
+  "te": "ఇంకా చూపించు",
+  "hi": "और दिखाएँ",
+  "kn": "ಇನ್ನಷ್ಟು ತೋರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.photo.none": {
+  "en": "Nothing in your catalogue has a photo yet.",
+  "te": "మీ కేటలాగ్‌లో ఇంకా దేనికీ ఫోటో లేదు.",
+  "hi": "आपके कैटलॉग में अभी किसी चीज़ की फ़ोटो नहीं है।",
+  "kn": "ನಿಮ್ಮ ಕ್ಯಾಟಲಾಗ್‌ನಲ್ಲಿ ಇನ್ನೂ ಯಾವುದಕ್ಕೂ ಫೋಟೋ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "chats6.written_by_assistant": {
   "en": "written by assistant",
   "te": "అసిస్టెంట్ రాసింది",
