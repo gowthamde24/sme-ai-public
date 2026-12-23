@@ -1,5 +1,6 @@
 import type { ConnectionState, ThreadItem } from "@/lib/api/whatsapp";
 
+import { LAUNCH_LANGS } from "@/lib/launch-langs";
 import type { Say } from "../words";
 
 /** The pure parts of the WhatsApp screens (job CC, screen 5). */
@@ -43,4 +44,5 @@ export function failureWord(m: Pick<ThreadItem, "delivery_error" | "failure_code
   return null;
 }
 
-export const LANGS = ["en", "te", "hi", "kn", "ta"] as const;
+/** The reply boxes' languages: the ONE shared list of launch languages (lib/languages.ts); Tamil is paused (owner, 9 Nov 2026). The outbox itself still accepts `ta`, so an old message in it shows. */
+export const LANGS = LAUNCH_LANGS;

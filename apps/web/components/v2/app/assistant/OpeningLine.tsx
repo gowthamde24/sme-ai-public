@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import * as React from "react";
 
 import { CALL_LANGS, type CallLang } from "@/lib/assistant/types";
+import { LAUNCH_LANGS, withKept } from "@/lib/languages";
 import { LINE_MAX, LINE_MIN, PLACEHOLDERS, SAMPLE_CUSTOMER, SAMPLE_ROLE, fillOpening, unknownPlaceholders, validLine, type Lines, type Preview } from "@/lib/opening-line/types";
 
 import { alertBox, btnMain, btnQuiet, fieldHelp, fieldLabel, fieldTextarea, okBox, surface, warnBox } from "../ui";
@@ -120,7 +121,8 @@ export function OpeningLine({ words, langNames, scope, lines, fallback, mentionA
       {canEdit ? null : <p className={fieldHelp}>{t("ope.owneronly")}</p>}
 
       <div role="group" aria-label={t("ope.lang")} className="mt-4 flex flex-wrap gap-2">
-        {CALL_LANGS.map((l) => (
+        {/* the four launch languages (lib/languages.ts); a paused one shows only when a line in it is already saved, so nothing saved is hidden */}
+        {withKept(LAUNCH_LANGS, lang, ...CALL_LANGS.filter((x) => own[x] !== undefined)).map((l) => (
           <button key={l} type="button" aria-pressed={l === lang} onClick={() => setLang(l)} className={chip(l === lang)}>
             {langNames[l]}
             {own[l] !== undefined ? <span aria-hidden="true"> ·</span> : null}

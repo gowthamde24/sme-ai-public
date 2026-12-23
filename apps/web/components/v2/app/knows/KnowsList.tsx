@@ -8,6 +8,9 @@ import { cardBox } from "../Card";
 import { tabHref } from "../my-assistant/tabs";
 import { stepHref } from "../today/v6/day-one/steps";
 import { btnQuiet, link } from "../ui";
+
+/** A link on its own line under a known fact ("Change", "Add the map link"): the shared link is inline-flex and 44 px tall, which put it straight after the words with no space and pushed the words below their tick (walkthrough, 23 Dec). */
+const ownLine = `${link.replace("inline-flex", "flex")} w-fit text-[15px]`;
 import { makeT, type Say, type Words } from "../words";
 
 /** The words these parts need: `wordsFor(lang, KNOWS_WORDS)`. */
@@ -142,7 +145,7 @@ export function KnowsList({ knows, words, lang, base, hasCatalogue = false, owne
                     <div className="min-w-0 break-words">
                       <span className="text-ink">{c.who === "name" ? t("knows.call_back.name", { name: c.name }) : t(`knows.call_back.${c.who}`)}</span>
                       {owner ? (
-                        <Link href={knowsHref("call_back", base)} data-part="knows-change" aria-label={`${t("knows.change")}: ${t("knows.call_back.change")}`} className={`${link} block text-[15px]`}>
+                        <Link href={knowsHref("call_back", base)} data-part="knows-change" aria-label={`${t("knows.change")}: ${t("knows.call_back.change")}`} className={ownLine}>
                           {t("knows.change")}
                         </Link>
                       ) : null}
@@ -161,7 +164,7 @@ export function KnowsList({ knows, words, lang, base, hasCatalogue = false, owne
                     <span className="text-ink">{t(name)}</span>
                     {fact ? <span className="text-muted">: {fact}</span> : null}
                     {mapSet === false && owner ? (
-                      <Link href={knowsHref("address_map", base)} data-part="knows-map" className={`${link} block text-[15px]`}>
+                      <Link href={knowsHref("address_map", base)} data-part="knows-map" className={ownLine}>
                         {t("knows.map.add")}
                       </Link>
                     ) : null}

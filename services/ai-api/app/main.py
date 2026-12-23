@@ -422,7 +422,11 @@ from app.websearch.routes import router as research_router
 from app.websearch.wiring import build_research_web
 from app.whatsapp.graph import GraphClient
 from app.whatsapp.metered import metered
-from app.whatsapp.repository import WhatsAppStateError
+from app.whatsapp.repository import (
+    HasBusinessRecordsError,
+    NoNumberToIgnoreError,
+    WhatsAppStateError,
+)
 from app.whatsapp.routes import public_router as whatsapp_public_router
 from app.whatsapp.routes import router as whatsapp_router
 from app.whatsapp.wiring import build_whatsapp
@@ -1541,6 +1545,17 @@ _REPOSITORY_ERRORS: dict[type[Exception], ApiError] = {
         422, "confirmation_mismatch", "What you typed does not match. Check it and try again."
     ),
     # WhatsApp (job BR, ADR 0076). Fixed message: nothing from the data layer reaches a client.
+    HasBusinessRecordsError: ApiError(
+        409,
+        "has_business_records",
+        "This person has orders, quotes, money or school records,"
+        " so they cannot be removed as not a customer.",
+    ),
+    NoNumberToIgnoreError: ApiError(
+        409,
+        "no_number_to_ignore",
+        "This person shows no number on WhatsApp, so they cannot be ignored yet.",
+    ),
     WhatsAppStateError: ApiError(
         409,
         "whatsapp_state",

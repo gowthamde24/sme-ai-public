@@ -42,6 +42,14 @@ export function eventText(e: OutboxEvent, words: TodayWords, quiet: QuietHours):
       return say(words, e.actor.kind === "worker" ? "outbox.ev.sent.worker" : "outbox.ev.sent");
     case "failed":
       return say(words, "outbox.ev.failed");
+    case "delivered":
+      return say(words, "outbox.ev.delivered");
+    case "read":
+      return say(words, "outbox.ev.read");
+    case "delivery_failed":
+      return say(words, "outbox.ev.delivery_failed");
+    default:
+      return say(words, "outbox.ev.other"); // a step this screen does not know yet: a neutral word, the rest of the history still opens
   }
 }
 

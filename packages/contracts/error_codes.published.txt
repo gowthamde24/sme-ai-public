@@ -178,6 +178,7 @@ google_calendar_try_later
 google_calendar_unavailable
 google_contacts_refused
 google_contacts_try_later
+has_business_records
 held_by_support
 hello_not_approved
 help_closed
@@ -322,6 +323,7 @@ no_email
 no_login_yet
 no_notes
 no_number
+no_number_to_ignore
 no_order_policy
 no_own_number
 no_phone

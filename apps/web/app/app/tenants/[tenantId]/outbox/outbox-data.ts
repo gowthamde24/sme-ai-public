@@ -19,6 +19,8 @@ async function settle<T>(read: () => Promise<T>): Promise<T | null> {
 export type OutboxData = {
   /** null = the list could not be read. The server has already applied the tab, the customer and the dates. */
   items: OutboxMessage[] | null;
+  /** rows of this page that could not be read and were left out (the page says so; nothing disappears silently) */
+  skipped?: number;
   /** The counts behind the four tabs (with the same customer and dates) and what Dispatch would act on; null = could not be read. */
   counts: OutboxSummary | null;
   /** The cursor of the next older page: it keeps the filters. */
@@ -41,5 +43,5 @@ export async function readOutbox(accessToken: string, tenantId: string, o: { tab
     admin ? settle(() => getOutboxSettings(accessToken, tenantId)) : Promise.resolve(null),
     admin ? settle(() => getSchedulerStatus(accessToken, tenantId)) : Promise.resolve(null),
   ]);
-  return { items: page === null ? null : page.items, counts, more: page === null ? null : page.next_cursor, settings, scheduler };
+  return { items: page === null ? null : page.items, skipped: page?.skipped ?? 0, counts, more: page === null ? null : page.next_cursor, settings, scheduler };
 }

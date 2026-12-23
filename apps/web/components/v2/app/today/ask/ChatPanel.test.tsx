@@ -715,16 +715,22 @@ describe("the command bar (owner's design C) and the language pill", () => {
     expect(document.querySelector('[data-chat="minimise"]')).toBeInTheDocument();
     window.localStorage.removeItem("sme_chat_lang");
   });
-  it("the language pill offers Auto, Telugu, English, Hindi, Kannada, Tamil, Malayalam, starts on Auto (never chosen) and remembers the choice", async () => {
+  it("the language pill offers exactly Auto, Telugu, English, Hindi, Kannada (Tamil, Malayalam, Marathi are paused; owner 9 Nov, walkthrough 23 Dec), starts on Auto (never chosen) and remembers the choice", async () => {
     draw({ variant: "bar" });
     const pill = screen.getByRole("combobox", { name: "Language" }) as HTMLSelectElement;
-    expect([...pill.options].map((o) => o.text)).toEqual(["Auto", "తెలుగు", "English", "हिंदी", "ಕನ್ನಡ", "தமிழ்", "മലയാളം", "मराठी (draft)"]); // Marathi joins as a draft (C1 #355)
+    expect([...pill.options].map((o) => o.value)).toEqual(["auto", "te", "en", "hi", "kn"]);
+    expect([...pill.options].map((o) => o.text)).toEqual(["Auto", "తెలుగు", "English", "हिंदी", "ಕನ್ನಡ"]);
     expect(pill.value).toBe("auto"); // never chosen = Auto (owner, 4 Nov)
     await act(async () => void fireEvent.change(pill, { target: { value: "te" } }));
     expect(window.localStorage.getItem("sme_chat_lang")).toBe("te");
     cleanup();
     draw({ variant: "bar" });
     expect((screen.getByRole("combobox", { name: "Language" }) as HTMLSelectElement).value).toBe("te"); // remembered
+  });
+  it.each(["ta", "ml", "mr"])("a paused language chosen before (%s) falls back to Auto, and the page still draws", (old) => {
+    window.localStorage.setItem("sme_chat_lang", old);
+    draw({ variant: "bar" });
+    expect((screen.getByRole("combobox", { name: "Language" }) as HTMLSelectElement).value).toBe("auto");
   });
   it("Telugu on the pill: Live talk starts in Telugu with the recogniser pinned to it; Auto: no pin; changing it while talking tells the API", async () => {
     window.localStorage.setItem("sme_chat_lang", "te");

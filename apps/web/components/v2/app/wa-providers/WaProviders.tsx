@@ -18,7 +18,8 @@ export type ProviderActions = {
   disconnect: (provider: string) => Promise<ProviderReply>;
   checklist: (provider: string, id: string, done: boolean) => Promise<ProviderReply>;
 };
-const LANGS = ["en", "hi", "te", "kn", "ta", "mr"] as const;
+/** The test message's languages: the four launch languages only (Tamil and Marathi are paused; owner, 9 Nov 2026). */
+const LANGS = ["en", "hi", "te", "kn"] as const;
 
 /**
  * The providers (C1's wa-provider-connectors.md): Interakt and AiSensy can be connected, Wati, Gupshup and others are "Coming soon". We send only approved templates; the provider bills the shop. The key is typed once, sent once and cleared:
