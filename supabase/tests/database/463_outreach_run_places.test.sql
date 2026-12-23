@@ -50,9 +50,15 @@ rollback to world;
 insert into public.call_settings (tenant_id, settings, updated_by) values (tests.tid('a'), '{"hours": {"days": [1, 2, 3, 4, 5, 6], "from_minute": 900, "to_minute": 1140}}', tests.uid('a_owner'));
 select is(app.outreach_in_hours(tests.tid('a'), '2026-11-03T11:00+05:30') || ' ' || app.outreach_in_hours(tests.tid('b'), '2026-11-03T11:00+05:30'), 'false true', 'D1: at 11:00 one shop is closed for calls, the other is open');
 select is(pg_temp.got(pg_temp.pass()), 'a0 b1 failed0', 'D2: the open shop is called');
-select is((select count(*)::integer from public.outreach_items where tenant_id = tests.tid('a') and status = 'waiting' and next_at = app.outreach_slot(tests.tid('a'), '2026-11-03T11:00+05:30')), 40, 'D3: the closed shop''s calls wait for its opening');
+select is((select count(*)::integer from public.outreach_items where tenant_id = tests.tid('a') and status = 'waiting' and next_at - app.outreach_slot(tests.tid('a'), '2026-11-03T11:00+05:30') between interval '0' and interval '39 milliseconds'), 40, 'D3: the closed shop''s calls wait for its opening');
+select is((select count(*)::integer from (select row_number() over (order by i.next_at) as n, row_number() over (order by t.next_at) as was from public.outreach_items i join before_times t using (id) where i.tenant_id = tests.tid('a')) x where n = was), 40, 'D3b: in the order they waited');
 select pg_temp.pin('2026-11-03T15:05:00+05:30');
-select is(pg_temp.got(pg_temp.pass()), 'a5 b0 failed0', 'D4: after its opening they are called');
+select is(pg_temp.got(pg_temp.pass()), 'a4 b1 failed0', 'D4: after its opening they are called (the other shop''s person has no result yet and is due again)');
+rollback to world;
+insert into public.call_settings (tenant_id, settings, updated_by) values (tests.tid('a'), '{"hours": {"days": [1, 2, 3, 4, 5, 6], "from_minute": 900, "to_minute": 1140}}', tests.uid('a_owner'));
+update public.contacts set suppressed_at = now(), suppression_reason = 'opted_out' where id = tests.rid('pa7');
+select is(pg_temp.got(pg_temp.pass()), 'a0 b1 failed0', 'D5: a closed shop with somebody who said STOP: the open shop is called');
+select is((select string_agg(status || ' ' || reason, ',') from public.outreach_items where contact_id = tests.rid('pa7')), 'stopped stopped', 'D6: who said STOP is closed at once, not at the next opening');
 rollback to world;
 
 -- E. people who may not be called are closed or moved, and take no place either

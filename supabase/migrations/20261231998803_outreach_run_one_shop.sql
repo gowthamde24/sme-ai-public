@@ -4,8 +4,9 @@
 --   Second fault: the pass took the oldest due people of ALL shops (5 in production) and passed over those whose list or rule is paused, or whose shop is read-only, without moving them. Five such people filled every pass, and
 --   nobody else was called.
 --   * Only people of a running list or an active rule, in a shop that is not read-only, are chosen; a paused list's people keep their time and take no place. A shop outside its calling hours has its due calls moved to its next
---     opening at once, before the choice. The limit counts the calls and messages that go out, not the people looked at: whoever is passed over, moved, stopped or held (consent, STOP, no channel, weekly limit, minutes, the day's
+--     opening before the choice, in the order they waited (500 a pass; whoever may not be called is closed at once, as before). The limit counts the calls and messages that go out, not the people looked at: whoever is passed over, moved, stopped or held (consent, STOP, no channel, weekly limit, minutes, the day's
 --     limit, an error) takes no place either. At most 500 people are looked at in one pass, and at most 100 of one list or rule.
+--     After 4 seconds the pass ends with what it has: the scheduler's statement limit (8 seconds) would undo all of it, every minute again.
 --   * Turns: the first due person of every shop, then the second of every shop, and so on; oldest first inside a shop. Which shop comes first changes every pass, so more busy shops than places cannot keep one shop waiting for ever.
 --     Two indexes make this cheap: only the first due people of each running list or rule are read, however many wait.
 --   * Lifting is one rule at a time. Only the CURRENT rule of its source is lifted (app.outreach_current_rules: the one that is on, else the one that was on last). A rule that was replaced never starts again with its old
@@ -83,19 +84,25 @@ $q$  -- one at a time, each in its own block: one shop's row never stops the oth
   end loop;
   -- the shops with somebody due in a running list or an active rule. Not a read-only shop; and one outside its calling hours has its due calls moved to its next opening, so they take no place
   for v_row in
+    select s.tenant_id from (
     select b.tenant_id from public.outreach_batches b where b.status = 'running' and exists (select 1 from public.outreach_items x where x.batch_id = b.id and x.status = 'waiting' and x.next_at <= v_now)
     union
-    select r.tenant_id from public.outreach_rules r where r.active and exists (select 1 from public.outreach_items x where x.rule_id = r.id and x.status = 'waiting' and x.next_at <= v_now)
+    select r.tenant_id from public.outreach_rules r where r.active and exists (select 1 from public.outreach_items x where x.rule_id = r.id and x.status = 'waiting' and x.next_at <= v_now)) s
+     order by md5(s.tenant_id::text || v_now::text)   -- another order every pass: when the time below runs out, it is not always the same shops that wait
   loop
+    exit when clock_timestamp() > statement_timestamp() + interval '4 seconds';   -- the scheduler's statements end at 8 seconds and would take the whole pass with them
     begin
       continue when app.billing_read_only(v_row.tenant_id);
       if not app.outreach_in_hours(v_row.tenant_id, v_now) then
-        update public.outreach_items set next_at = app.outreach_slot(v_row.tenant_id, v_now)
-         where id in (select x.id from public.outreach_items x
+        -- in the order they waited (a millisecond apart), 500 at a time (the loop below moves the rest). Somebody who may not be called (STOP, no consent, no number) is left for the loop, which closes them at once
+        update public.outreach_items t set next_at = (select app.outreach_slot(v_row.tenant_id, v_now)) + (y.place - 1) * interval '1 millisecond'
+          from (select w.id, row_number() over (order by w.next_at, w.id) as place
+                  from (select x.id, x.next_at from public.outreach_items x
                        where x.tenant_id = v_row.tenant_id and x.status = 'waiting' and x.next_action = 'call' and x.next_at <= v_now
                          and (exists (select 1 from public.outreach_batches b where b.id = x.batch_id and b.status = 'running') or exists (select 1 from public.outreach_rules r where r.id = x.rule_id and r.active))
-                         for update skip locked)
-           and status = 'waiting';
+                         and exists (select 1 from public.contacts ct where ct.tenant_id = x.tenant_id and ct.id = x.contact_id and app.outreach_skip(ct, 'call') is null)
+                       order by x.next_at, x.id limit 500 for update skip locked) w) y
+         where t.id = y.id and t.status = 'waiting';
       end if;
       v_shops := v_shops || v_row.tenant_id;
     exception when others then
@@ -117,6 +124,7 @@ $q$  for i in
      order by t.turn, md5(x.tenant_id::text || v_now::text), x.id limit 500 for update of x skip locked
   loop
     exit when jsonb_array_length(v_work) + v_sent >= p_limit;   -- the places are for what goes out, not for who is looked at
+    exit when clock_timestamp() > statement_timestamp() + interval '4 seconds';   -- what was done so far is kept
     v_before := v_sent;
     begin   -- one person's step: an error in it is undone, counted and tried again later; the others go on
     o := app.outreach_owner(i);
