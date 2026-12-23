@@ -16,7 +16,6 @@ from typing import Any, Protocol
 import httpx
 
 from app.crm.repository import NotFoundError, classify_error
-from app.erasure.repository import KeyMissingError
 from app.server_calls import user_of
 from app.tenancy.repository import MfaRequired, RepositoryError, UpstreamError
 
@@ -29,6 +28,11 @@ class NoNumberToIgnoreError(RepositoryError):
 
 class HasBusinessRecordsError(RepositoryError):
     """SM631: this person has orders, quotes or money records; "Not a customer" does not remove them (migration 20261231998730)."""
+
+
+class KeyNotRecordedError(RepositoryError):
+    """SM221: a key of a contact with this number could not be recorded, so "Not a customer" was refused and nothing was done (409 erasure_key_missing, with its own sentence: this
+    screen has no "erase without a key")."""
 
 
 class WhatsAppStateError(RepositoryError):
@@ -84,8 +88,8 @@ class PostgrestWhatsAppRepository:
             return HasBusinessRecordsError(code)
         if code == "SM632":
             return NoNumberToIgnoreError(code)
-        if code == "SM221":   # "Not a customer": a contact's key could not be recorded; the same clear answer as the erasure (409 erasure_key_missing)
-            return KeyMissingError(code)
+        if code == "SM221":
+            return KeyNotRecordedError(code)
         if code == "SM306":
             return MfaRequired(code)
         if code == "23503":

@@ -425,6 +425,7 @@ from app.whatsapp.graph import GraphClient
 from app.whatsapp.metered import metered
 from app.whatsapp.repository import (
     HasBusinessRecordsError,
+    KeyNotRecordedError,
     NoNumberToIgnoreError,
     WhatsAppStateError,
 )
@@ -1556,6 +1557,12 @@ _REPOSITORY_ERRORS: dict[type[Exception], ApiError] = {
         409,
         "no_number_to_ignore",
         "This person shows no number on WhatsApp, so they cannot be ignored yet.",
+    ),
+    KeyNotRecordedError: ApiError(
+        409,
+        "erasure_key_missing",
+        "This person's number or e-mail could not be put on the do-not-contact list,"
+        " so nothing was removed. Try again later.",
     ),
     WhatsAppStateError: ApiError(
         409,
