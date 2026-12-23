@@ -80,6 +80,11 @@ class FakeRepo:
         assert self.rows[call_id]["state"] in ("queued", "ringing", "in_progress"), "a finished call is not finished again"
         self.rows[call_id].update(state=state, end_reason=end_reason)
 
+    def not_dialled(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, reason: str | None) -> None:
+        r = self.rows[call_id]
+        if r["state"] == "queued" and r["provider_call_sid"] is None:
+            r.update(state="refused", refuse_reason=reason or "too_many_calls", link=r["link"] if reason else {k: v for k, v in r["link"].items() if k not in ("task_id", "outreach_item_id")})
+
     def state(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID) -> dict[str, Any] | None:
         return self.rows.get(call_id)
 

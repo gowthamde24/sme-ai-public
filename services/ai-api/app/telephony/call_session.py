@@ -43,6 +43,7 @@ from app.telephony import closing as closing_mod
 from app.telephony import outcome as outcome_mod
 from app.telephony import tone as tone_mod
 from app.telephony.handover import FINISHED
+from app.telephony.language_ear import Heard, LanguageEar, Verdict
 from app.telephony.line import PhoneLine
 from app.telephony.outcome import CallOutcome
 from app.telephony.phone_llm import PhoneLlm
@@ -97,6 +98,58 @@ def filler_wanted(said: str) -> bool:
 
 def filler_line_ok(line: str) -> bool:
     return not any(w in line for w in _CLAIMS_TO_CHECK)
+
+
+def stronger(*kinds: str | None) -> str | None:
+    return next((k for k in ("stop", "unsure") if k in kinds), None)
+
+
+class CallAgain:
+    """May we call this person again? What either recogniser wrote about it, turn by turn (24 Dec 2026). A later clear "please call" ends every older "do not call me"; a "do not call me" is kept until a reply, or the end of the
+    call, has acted on it; when one turn was heard both ways, the call's own "please call" counts, and anything else is asked about."""
+
+    def __init__(self) -> None:
+        self.wanted = 0                             # the last turn with a clear "please call"
+        self.refused = 0                            # the last turn with a "do not call me", or one that was acted on
+        self._kept: list[tuple[int, str]] = []      # "stop" | "unsure": not acted on yet
+        self.older = False                          # this turn's reply acts on an older turn's words
+
+    def said(self, n: int, own: str) -> None:
+        """The call's own words of a turn (a refusal in them is acted on by the reply itself)."""
+        self.older = False
+        if triggers.wants_call(own):
+            self.wanted = max(self.wanted, n)
+        elif triggers.refusal_kind(own) is not None:
+            self.refused = max(self.refused, n)
+
+    def heard(self, n: int, own: str, heard: Heard, *, acted: bool = False) -> None:
+        """What the second recogniser wrote of it; `acted`: this turn's reply looks at the same words itself."""
+        kind = triggers.refusal_kind(heard.text)
+        if kind is not None and not triggers.wants_call(own):
+            self.refused = max(self.refused, n)
+            if not acted and triggers.refusal_kind(own) is None:
+                self.keep(n, kind if heard.sure else "unsure")
+        elif heard.sure and triggers.wants_call(heard.text) and triggers.refusal_kind(own) is None:
+            self.wanted = max(self.wanted, n)
+
+    def keep(self, n: int, kind: str | None) -> None:
+        if kind is not None:
+            self._kept.append((n, kind))
+
+    def take(self) -> str | None:
+        """The kept "do not call me" that no later "please call" has ended. Read once."""
+        kept, self._kept = self._kept, []
+        kind = stronger(*(kind if n > self.wanted else "unsure" for n, kind in kept if n >= self.wanted))   # (both in one turn: not sure)
+        self.older = kind is not None
+        return kind
+
+    @property
+    def open(self) -> bool:
+        return any(n >= self.wanted for n, _ in self._kept)
+
+    @property
+    def changed_their_mind(self) -> bool:
+        return self.wanted > self.refused
 
 
 class CallVoiceSession(VoiceSession):
@@ -179,9 +232,68 @@ class CallVoiceSession(VoiceSession):
             self._apology_planner = apology_mod.Apology()
         return self._apology_planner
 
+    ear: LanguageEar | None = None      # hears which language the caller speaks while that is still open (app/telephony/language_ear.py); None: off
+    _heard_text: str | None = None      # the turn that switched the call, in the caller's own letters
+    _also_heard: tuple[str, ...] = ()   # the same turn as the OTHER recogniser wrote it: the fixed rules (do not call me, are you a robot, a person please) look at both
+    _call_again: CallAgain | None = None
+    turn_no = 0                         # the caller's turns so far
+    on_refusal: Callable[[str], None] | None = None   # what a "do not call me" said with a goodbye does (the call's or the rehearsal's own event)
+
+    def also_heard(self) -> tuple[str, ...]:
+        return self._also_heard
+
+    @property
+    def call_again(self) -> CallAgain:
+        if self._call_again is None:
+            self._call_again = CallAgain()
+        return self._call_again
+
+    def refusal_open(self) -> bool:
+        return self.call_again.open or (self.ear is not None and any(triggers.refusal_kind(t) is not None for t in self.ear.unread))
+
+    def take_late_refusal(self) -> str | None:
+        return self.call_again.take()
+
+    def _note_heard(self, verdict: Verdict, own: str) -> None:
+        for one in verdict.late:
+            self.call_again.heard(one.n, one.own, one.heard)
+        for heard in verdict.also:
+            self.call_again.heard(self.turn_no, own, heard, acted=heard.sure)
+        # (the call's own "please call" wins over a "do not call me" the other one heard in the same turn)
+        self._also_heard = tuple(h.text for h in verdict.also if h.sure and not (triggers.wants_call(own) and triggers.refusal_kind(h.text) is not None))
+
+    def _refusal_now(self, own: str) -> str | None:
+        """This turn's "do not call me", where no reply of the phone model will look at it."""
+        now = (own, *self._also_heard)
+        kind = stronger(*(triggers.refusal_kind(t) for t in now))
+        if kind is not None and any(triggers.wants_call(t) for t in now):
+            return "unsure"   # one turn heard both ways
+        return kind
+
+    def listen_for_languages(self) -> None:
+        """Called once, before the call runs: the second ear, where the deployment has it on (Parts.language_ear). Its audio is billed too, so its seconds are counted with the call's own."""
+        make = getattr(self.parts, "language_ear", None)
+        if make is None:
+            return
+        self.ear = ear = make(self.language)
+        ear.usage = getattr(self, "usage", None)
+        self.conv.stt = ear.over(self.conv.stt)
+
+    async def _set_language(self, language: str) -> None:
+        await super()._set_language(language)
+        if self.ear is not None:
+            self.ear.switched()
+            self.conv.stt = self.ear.over(self.conv.stt)
+        again = getattr(getattr(getattr(self, "socket", None), "_line", None), "listening_sounds", None)
+        if callable(again):
+            again(language)
+
     async def _answer(self, text: str, tm: Any) -> None:
         """While a person has taken the call over, the AI does not answer (the caller's words still reach the transcript)."""
+        heard, self._heard_text = self._heard_text, None
+        text = heard or text   # the call has just switched: the locked recogniser wrote this turn in the old language's letters
         if self._taken_over():
+            self.call_again.keep(self.turn_no, self._refusal_now(text))   # nobody answers here: kept for the end of the call
             return
         self.invite_open = False   # they spoke: the question is answered (this reply may ask it only if nobody has yet)
         line = getattr(getattr(self, "socket", None), "_line", None)
@@ -223,7 +335,12 @@ class CallVoiceSession(VoiceSession):
         self._turn_active = True
         try:
             await self._follow_language(text)
-            await self._say(persona.CALL_BYE.get(self.language, persona.CALL_BYE["en"]))
+            kind = stronger(self.take_late_refusal(), self._refusal_now(text))
+            if self.on_refusal is not None and kind is not None:   # "do not call me" and a goodbye in one breath
+                self.on_refusal("stop" if kind == "stop" else "stop_unsure")
+                await self._say(persona.STOP_ACK.get(self.language, persona.STOP_ACK["en"]))
+            else:
+                await self._say(persona.CALL_BYE.get(self.language, persona.CALL_BYE["en"]))
         finally:
             await self._end_turn()
         self._ended = "goodbye"
@@ -290,19 +407,35 @@ class CallVoiceSession(VoiceSession):
 
     async def _follow_language_rule(self, text: str) -> None:
         """The phone's own language rule (app/telephony/language_rule.py, owner, 6 Nov 2026): start in the line's language and stay; fillers ("hello", "ok") and code-mixed speech never switch it;
-        a request, a full sentence of 3+ words, or 2 turns in a row in another language do. Each switch is logged (codes and the reason, never the words)."""
+        a request, a full sentence of 3+ words, or 2 turns in a row in another language do. Where TELEPHONY_LANGUAGE_LISTEN_TURNS is set, a second recogniser hears the language itself (language_ear.py). Each switch is logged (codes and the reason, never the words)."""
+        self._heard_text, self._also_heard = None, ()
+        self.turn_no += 1
+        self.call_again.said(self.turn_no, text)
         streak = getattr(self, "_language_streak", (None, 0))
         decision = language_rule.decide(self.language, text, streak)
         self._language_streak = decision.streak
-        if decision.switch_to is None:
+        switch_to, why, heard = decision.switch_to, decision.why, None
+        if self.ear is not None:
+            if switch_to is None:   # the letters say nothing: what the second ear heard
+                verdict = await self.ear.verdict(self.language, text)
+                switch_to, why, heard = verdict.switch_to, verdict.why, verdict.text
+            else:
+                verdict = await self.ear.read(text)
+            self._note_heard(verdict, text)
+            if heard is not None and heard not in self._also_heard:
+                heard = None   # (what it heard is not to be answered)
+        if switch_to is None:
             return
-        target = self._speakable(decision.switch_to)
+        target = self._speakable(switch_to)
         if target == self.language:
             return
         switches: list[dict[str, str]] = getattr(self, "language_switches", [])
-        switches.append({"from": self.language, "to": target, "why": decision.why})
+        switches.append({"from": self.language, "to": target, "why": why})
         self.language_switches = switches
-        log.info("phone_language_switch from=%s to=%s why=%s", self.language, target, decision.why)
+        log.info("phone_language_switch from=%s to=%s why=%s", self.language, target, why)
+        self._language_streak = (None, 0)
+        if heard is not None:
+            self._heard_text, self._also_heard = heard, (*self._also_heard, text)
         await self._set_language(target)
 
     async def speak_and_hang_up(self, text: str, reason: str) -> None:
@@ -428,6 +561,8 @@ async def run_call(
         """From the phone model, before it replies: the reply of this turn is the last, the line closes when it has played."""
         if flags["stop"] or flags["handover"]:
             return
+        if name == "stop" and "s" in holder and not holder["s"].call_again.older:   # (acted on in this turn, by its own words: "yes", or the assistant's promise)
+            holder["s"].call_again.refused = max(holder["s"].call_again.refused, holder["s"].turn_no)
         if name == "invited":
             if "s" in holder:
                 holder["s"].invite_open = True
@@ -455,10 +590,11 @@ async def run_call(
             return
         if digit == "2":
             flags["stop"] = True
-            act(holder["s"].speak_and_hang_up(persona.STOP_ACK.get(plan.language, persona.STOP_ACK["en"]), "goodbye"))
+            holder["s"].call_again.refused = holder["s"].turn_no + 1   # the key is newer than anything said so far
+            act(holder["s"].speak_and_hang_up(persona.STOP_ACK.get(holder["s"].language, persona.STOP_ACK["en"]), "goodbye"))
         elif digit == "1":
             flags["handover"] = True
-            act(holder["s"].speak_and_hang_up(handover_words(plan.language), "handover"))
+            act(holder["s"].speak_and_hang_up(handover_words(holder["s"].language), "handover"))
 
     limits = Limits(session_seconds=plan.max_call_s, greeting=True)
     usage = Usage()
@@ -468,6 +604,8 @@ async def run_call(
     if hasattr(line, "notice_speaker"):   # the take-over announcement (TAKEOVER_ANNOUNCE) is spoken in the call's own voice and language
         line.notice_speaker = lambda: session._say(persona.TAKE_OVER_NOTICE.get(session.language, persona.TAKE_OVER_NOTICE["en"]))
     holder["s"] = session
+    session.on_refusal = on_event
+    session.listen_for_languages()
 
     def closing_cancelled() -> None:
         session.closing = False   # the caller spoke over the closing line: the end-of-call state is undone, the next reply answers them
@@ -501,6 +639,9 @@ async def run_call(
     phone_llm = PhoneLlm(parts.llm, plan.business, lambda: session.language, on_event=on_event, voicemail_action=plan.voicemail_action,
                           honest_line=(lambda lang: tone_mod.honest_line(lang, plan.goal_tone or "friendly")) if plan.goal_tone else None)
     phone_llm.no_number = no_number
+    phone_llm.also_heard, phone_llm.late_refusal = session.also_heard, session.take_late_refusal
+    if session.ear is not None:
+        session.ear.needed = lambda: phone_llm.awaiting_confirm or session.refusal_open()
     phone_llm.follow_up = parts.follow_up
     session.conv.llm = phone_llm   # the transcript gets one line per turn when the turn ends (CallVoiceSession._answer); the model's streaming pieces are never lines
     started = (clock or asyncio.get_running_loop().time)()
@@ -521,11 +662,24 @@ async def run_call(
         with suppress(Exception):
             # the call's languages (owner, 6 Nov 2026): where it started, where it ended, every switch with its reason; the recogniser follows the call's language
             setattr(line, "languages", {"start": plan.language, "end": session.language, "switches": list(getattr(session, "language_switches", []))})  # noqa: B010
+        ear, listening_until = session.ear, (clock or asyncio.get_running_loop().time)()
+        if ear is not None:
+            with suppress(Exception):
+                for one in await ear.leftover():
+                    session.call_again.heard(one.n, one.own, one.heard)
+            with suppress(Exception):
+                await ear.close()
+            log.info("phone_language_ear seconds=%.1f heard=%d unsure=%d silent=%d failed=%d", ear.seconds, ear.counts["heard"], ear.counts["unsure"], ear.counts["silent"], ear.counts["failed"])
+        if session.call_again.changed_their_mind:   # a clear "please call" after the last "do not call me"
+            flags["stop"] = flags["stop_unsure"] = phone_llm.awaiting_confirm = False
+        elif not flags["stop"] and (kind := session.take_late_refusal()) is not None:   # "do not call me" that no reply has acted on (they hung up, or a person had the call): recorded all the same
+            flags["stop"], flags["stop_unsure"] = True, kind == "unsure"
+        after_call_s = (clock or asyncio.get_running_loop().time)() - listening_until   # our own work, not the call: not charged
         await line.close()
         for fut in acted:
             with suppress(asyncio.CancelledError, Exception):
                 await fut
-    duration = (clock or asyncio.get_running_loop().time)() - started
+    duration = (clock or asyncio.get_running_loop().time)() - started - after_call_s
     translator = getattr(line, "translator", None)
     if translator is not None:
         with suppress(Exception):
@@ -539,6 +693,9 @@ async def run_call(
             result = await asyncio.wait_for(outcome_mod.from_model(outcome_llm, model, result, plan.language, today(), offered_slots=plan.visit_slots, questions=plan.task_questions or (tuple(evaluate.question_dicts(plan.qualify)) if plan.qualify is not None else ()), goal=plan.goal), SUMMARY_TIMEOUT_S)
         except TimeoutError:
             log.warning("phone_call_summary_timeout")   # the record is written without a summary rather than not at all
+    again = session.call_again
+    if result.do_not_call and again.changed_their_mind and again.refused and again.wanted == session.turn_no:   # the summary read the older "do not call me"; the caller's last words were a clear "please call"
+        result.do_not_call, result.category = False, "call_back_later"
     result = outcome_mod.mark_follow_up(result, plan.direction, parts.follow_up.name if parts.follow_up else None)
     if plan.qualify is not None:   # the rule's result, decided here by code from the checked answers (never by the model)
         with suppress(Exception):
