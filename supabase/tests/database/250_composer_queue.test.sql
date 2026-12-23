@@ -1,6 +1,7 @@
 -- The Chats composer queue (migration 20261231985700; owner, 19 Nov 2026): what the owner types while a chat's 24-hour window is CLOSED waits for the customer's reply and is then released into the outbox
 -- as an owner-typed reply, which goes AT ONCE (the night rule). The assistant does NOT also answer that reply.
 --   A who may use it   B refusals (window open, no WhatsApp, no consent, hello not approved: nothing is queued)   C create, retry, one waiting per chat   D cancel
+--   H the hello goes in English when none is approved in the customer's language, and every refusal says what is true (migration 20261231998802)
 --   E it runs out after 7 days   F the customer's reply releases it (at night too)   G the assistant does not answer a released reply
 begin;
 select no_plan();
@@ -131,6 +132,44 @@ update public.outbox_messages set created_at = timestamptz '2026-11-14 14:00:00+
 select is(pg_temp.has((select e from qf)), false, 'G1 the assistant does NOT answer the customer''s reply that released the owner''s message');
 create temp table qg as select pg_temp.inbound('cq5', '2026-11-14 22:56:00+05:30', 'Is it still there?') as e;
 select is(pg_temp.has((select e from qg)), true, 'G2 (control) a reply in a chat with nothing queued is answered by the assistant');
+
+-- H. the hello's language and the true codes (998802)
+create function pg_temp.lang(p_lead text, p_lang text) returns void language sql as $$
+  insert into public.lead_profiles (tenant_id, lead_id, language) values (tests.tid('a'), tests.rid(p_lead), p_lang) on conflict (tenant_id, lead_id) do update set language = excluded.language
+$$;
+create function pg_temp.hello(p_client text) returns text language sql as $$
+  select m.language || '/' || m.category || '/' || m.source || '/' || m.status || '/' || m.body from public.outbox_messages m where m.id = (select template_message_id from public.queued_replies where client_id = tests.rid(p_client))
+$$;
+create function pg_temp.pick(p_lead text, p_msg text, p_tpl text) returns text language sql as $$
+  select pg_temp.sc('a_owner', format($q$select public.conversation_template_send(%L, %L, %L, %L)::text$q$, tests.rid(p_msg), tests.tid('a'), tests.rid(p_lead), tests.rid(p_tpl)))
+$$;
+select pg_temp.pin(timestamptz '2026-11-20 14:00:00+05:30');
+select pg_temp.mk('cqh1'); select pg_temp.mk('cqh2'); select pg_temp.mk('cqh3'); select pg_temp.mk('cqh4'); select pg_temp.mk('cqh5', 'a', false); select pg_temp.mk('cqh6'); select pg_temp.mk('cqh7');
+select pg_temp.lang(x, 'te') from unnest(array['cqh1', 'cqh2', 'cqh3', 'cqh4', 'cqh5', 'cqh6']) x;
+select is(pg_temp.q('cqh1', 'The blue one is in stock.', 'cq_h1')::jsonb ->> 'status', 'waiting_for_reply', 'H1 a Telugu customer, and only the English hello is approved: the message waits');
+select is(split_part(pg_temp.hello('cq_h1'), '/', 1) || '/' || split_part(pg_temp.hello('cq_h1'), '/', 2) || '/' || split_part(pg_temp.hello('cq_h1'), '/', 3), 'en/followup/owner', 'H2 ... and the English hello is in the outbox, by the same rules as before');
+select is((select language from public.queued_replies where client_id = tests.rid('cq_h1')), 'te', 'H3 ... the typed message keeps the customer''s language');
+select is((select app.wa_send_context(m, app.outbox_now()) -> 'template' ->> 'language' from public.outbox_messages m where m.id = (select template_message_id from public.queued_replies where client_id = tests.rid('cq_h1'))), 'en', 'H4 ... and the sender finds the approved English template for it');
+select is(pg_temp.pick('cqh2', 'cq_hp1', 'cq_tpl'), 'ERR:23503', 'H5 a person who picks a template in the chat still gets only the customer''s own language');
+select is(has_function_privilege('authenticated', 'app.conversation_template_send_in(uuid,uuid,uuid,uuid,text)', 'execute') or has_function_privilege('service_role', 'app.conversation_template_send_in(uuid,uuid,uuid,uuid,text)', 'execute')
+       or has_function_privilege('authenticated', 'app.conversation_template_rows_in(uuid,uuid,text)', 'execute'), false, 'H6 ... and nobody can call the send that takes a language');
+select is(pg_temp.q('cqh5', 'The blue one is in stock.', 'cq_h5'), 'ERR:SM992', 'H7 no WhatsApp consent: refused, in English too');
+select pg_temp.sc('a_owner', format($q$select public.record_consent(%L, %L, 'whatsapp', 'withdrawn', 'customer_request', 'whatsapp', 'stop:cq')$q$, tests.tid('a'), tests.rid('cqh6_c')));
+update public.contacts set whatsapp_consent = 'withdrawn' where id = tests.rid('cqh6_c') and whatsapp_consent <> 'withdrawn';
+select is(pg_temp.q('cqh6', 'The blue one is in stock.', 'cq_h6'), 'ERR:SM991', 'H8 a customer who said STOP: refused, in English too');
+update public.leads set archived_at = timestamptz '2026-11-20 13:00:00+05:30' where id = tests.rid('cqh2');
+select is(pg_temp.q('cqh2', 'The blue one is in stock.', 'cq_h2'), 'ERR:23503', 'H9 an archived lead: its own code, not "marketing blocked"');
+select is((select count(*)::int from public.queued_replies where client_id in (tests.rid('cq_h2'), tests.rid('cq_h5'), tests.rid('cq_h6'))) + (select count(*)::int from public.outbox_messages where lead_id in (tests.rid('cqh2'), tests.rid('cqh5'), tests.rid('cqh6'))), 0, 'H10 ... and nothing was queued or sent for these three');
+-- the customer's own language comes first when it is approved
+insert into integrations.wa_templates (id, tenant_id, name, language, category, purpose, body, status, created_by)
+  select tests.rid('cq_tpl_te'), t.tenant_id, t.name, 'te', t.category, t.purpose, 'Namaste {{1}}, {{2}}, {{3}}.', 'approved', t.created_by from integrations.wa_templates t where t.id = tests.rid('cq_tpl');
+select is(pg_temp.q('cqh3', 'The blue one is in stock.', 'cq_h3')::jsonb ->> 'continue_chat', 'sent', 'H11 with a Telugu hello approved the message waits');
+select is(split_part(pg_temp.hello('cq_h3'), '/', 1), 'te', 'H12 ... and the hello is the Telugu one');
+-- marketing_blocked only when it is that
+update integrations.wa_templates set category = 'marketing' where id = tests.rid('cq_tpl_te');
+select is(pg_temp.q('cqh4', 'The blue one is in stock.', 'cq_h4'), 'ERR:SM998', 'H13 Meta treats the hello as marketing and the customer has not agreed to marketing: marketing_blocked');
+select is((select count(*)::int from public.outbox_messages where lead_id = tests.rid('cqh4')), 0, 'H14 ... and nothing was sent');
+select is(pg_temp.q('cqh7', 'The blue one is in stock.', 'cq_h7')::jsonb ->> 'status', 'waiting_for_reply', 'H15 (control) an English customer gets the English hello, as before');
 
 select * from finish();
 rollback;
