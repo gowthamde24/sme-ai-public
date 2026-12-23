@@ -478,6 +478,7 @@ async def voice_chat(ws: WebSocket, tenant_id: str) -> None:
         if practice:
             parts = await practice_parts(bv, runtime, ctx, str(language), _employee_id(first))
             practice_session = PracticeCallSession(StarletteSocket(ws), parts, tenant_id=ctx.tenant.id, user_id=ctx.principal.user_id, language=str(language), limits=bv.limits, ledger=bv.ledger, usage=usage, token=ctx.principal.token, mode="live", usage_recorder=getattr(runtime, "usage", None))
+            practice_session.listen_for_languages()   # as on a real call: which language does the caller speak?
             session: VoiceSession = practice_session
             # as on a real call (app/telephony/call_session.py): the phone model's rules (the honest-AI answer, the end mark, stop) and the assistant's sentences shown as captions
             from app.telephony.phone_llm import PhoneLlm

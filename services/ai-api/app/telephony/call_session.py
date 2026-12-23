@@ -43,6 +43,7 @@ from app.telephony import closing as closing_mod
 from app.telephony import outcome as outcome_mod
 from app.telephony import tone as tone_mod
 from app.telephony.handover import FINISHED
+from app.telephony.language_ear import LanguageEar
 from app.telephony.line import PhoneLine
 from app.telephony.outcome import CallOutcome
 from app.telephony.phone_llm import PhoneLlm
@@ -179,8 +180,31 @@ class CallVoiceSession(VoiceSession):
             self._apology_planner = apology_mod.Apology()
         return self._apology_planner
 
+    ear: LanguageEar | None = None      # hears which language the caller speaks while that is still open (app/telephony/language_ear.py); None: off
+    _heard_text: str | None = None      # the turn that switched the call, in the caller's own letters
+
+    def listen_for_languages(self) -> None:
+        """Called once, before the call runs: the second ear, where the deployment has it on (Parts.language_ear). Its audio is billed too, so its seconds are counted with the call's own."""
+        make = getattr(self.parts, "language_ear", None)
+        if make is None:
+            return
+        self.ear = ear = make(self.language)
+        ear.usage = getattr(self, "usage", None)
+        self.conv.stt = ear.over(self.conv.stt)
+
+    async def _set_language(self, language: str) -> None:
+        await super()._set_language(language)
+        if self.ear is not None:
+            self.ear.switched()
+            self.conv.stt = self.ear.over(self.conv.stt)
+        again = getattr(getattr(getattr(self, "socket", None), "_line", None), "listening_sounds", None)
+        if callable(again):
+            again(language)
+
     async def _answer(self, text: str, tm: Any) -> None:
         """While a person has taken the call over, the AI does not answer (the caller's words still reach the transcript)."""
+        heard, self._heard_text = self._heard_text, None
+        text = heard or text   # the call has just switched: the locked recogniser wrote this turn in the old language's letters
         if self._taken_over():
             return
         self.invite_open = False   # they spoke: the question is answered (this reply may ask it only if nobody has yet)
@@ -290,19 +314,26 @@ class CallVoiceSession(VoiceSession):
 
     async def _follow_language_rule(self, text: str) -> None:
         """The phone's own language rule (app/telephony/language_rule.py, owner, 6 Nov 2026): start in the line's language and stay; fillers ("hello", "ok") and code-mixed speech never switch it;
-        a request, a full sentence of 3+ words, or 2 turns in a row in another language do. Each switch is logged (codes and the reason, never the words)."""
+        a request, a full sentence of 3+ words, or 2 turns in a row in another language do. Where TELEPHONY_LANGUAGE_LISTEN_TURNS is set, a second recogniser hears the language itself (language_ear.py). Each switch is logged (codes and the reason, never the words)."""
+        self._heard_text = None
         streak = getattr(self, "_language_streak", (None, 0))
         decision = language_rule.decide(self.language, text, streak)
         self._language_streak = decision.streak
-        if decision.switch_to is None:
+        switch_to, why, heard = decision.switch_to, decision.why, None
+        if switch_to is None and self.ear is not None:   # the letters say nothing: what the second ear heard
+            verdict = await self.ear.verdict(self.language)
+            switch_to, why, heard = verdict.switch_to, verdict.why, verdict.text
+        if switch_to is None:
             return
-        target = self._speakable(decision.switch_to)
+        target = self._speakable(switch_to)
         if target == self.language:
             return
         switches: list[dict[str, str]] = getattr(self, "language_switches", [])
-        switches.append({"from": self.language, "to": target, "why": decision.why})
+        switches.append({"from": self.language, "to": target, "why": why})
         self.language_switches = switches
-        log.info("phone_language_switch from=%s to=%s why=%s", self.language, target, decision.why)
+        log.info("phone_language_switch from=%s to=%s why=%s", self.language, target, why)
+        self._language_streak = (None, 0)
+        self._heard_text = heard
         await self._set_language(target)
 
     async def speak_and_hang_up(self, text: str, reason: str) -> None:
@@ -455,10 +486,10 @@ async def run_call(
             return
         if digit == "2":
             flags["stop"] = True
-            act(holder["s"].speak_and_hang_up(persona.STOP_ACK.get(plan.language, persona.STOP_ACK["en"]), "goodbye"))
+            act(holder["s"].speak_and_hang_up(persona.STOP_ACK.get(holder["s"].language, persona.STOP_ACK["en"]), "goodbye"))
         elif digit == "1":
             flags["handover"] = True
-            act(holder["s"].speak_and_hang_up(handover_words(plan.language), "handover"))
+            act(holder["s"].speak_and_hang_up(handover_words(holder["s"].language), "handover"))
 
     limits = Limits(session_seconds=plan.max_call_s, greeting=True)
     usage = Usage()
@@ -468,6 +499,7 @@ async def run_call(
     if hasattr(line, "notice_speaker"):   # the take-over announcement (TAKEOVER_ANNOUNCE) is spoken in the call's own voice and language
         line.notice_speaker = lambda: session._say(persona.TAKE_OVER_NOTICE.get(session.language, persona.TAKE_OVER_NOTICE["en"]))
     holder["s"] = session
+    session.listen_for_languages()
 
     def closing_cancelled() -> None:
         session.closing = False   # the caller spoke over the closing line: the end-of-call state is undone, the next reply answers them
@@ -521,6 +553,11 @@ async def run_call(
         with suppress(Exception):
             # the call's languages (owner, 6 Nov 2026): where it started, where it ended, every switch with its reason; the recogniser follows the call's language
             setattr(line, "languages", {"start": plan.language, "end": session.language, "switches": list(getattr(session, "language_switches", []))})  # noqa: B010
+        ear = session.ear
+        if ear is not None:
+            with suppress(Exception):
+                await ear.close()
+            log.info("phone_language_ear seconds=%.1f heard=%d unsure=%d silent=%d failed=%d", ear.seconds, ear.counts["heard"], ear.counts["unsure"], ear.counts["silent"], ear.counts["failed"])
         await line.close()
         for fut in acted:
             with suppress(asyncio.CancelledError, Exception):

@@ -65,6 +65,7 @@ from app.telephony.call_session import CallPlan, run_call
 from app.telephony.fact_pack import FactPack
 from app.telephony.greeting_audio import GREETINGS
 from app.telephony.inbound_store import InboundStore
+from app.telephony.language_ear import LanguageEar, allowed_languages
 from app.telephony.model import FirstTokenFallback
 from app.telephony.opening_store import OpeningStore, opening_path
 from app.voice.budget import PER_CALL, Hold, VoiceBudget
@@ -89,6 +90,7 @@ class InboundService:
     llm_choice: str = "haiku"
     recording_notice: bool = False   # VOICELINK_RECORDING_EXPECTED: VoiceLink records these calls (owner, 28 Nov 2026), so the opening says so
     monitor_allowed: bool = False   # TAKEOVER_ALLOWED: listening in is available on this deployment; a workspace whose Owner switched it on says "this call may be monitored" (lawyer's opinion, 25 Nov 2026)
+    listen_turns: int = 0   # TELEPHONY_LANGUAGE_LISTEN_TURNS: how many caller turns a second recogniser listens for another language (0: off)
     first_token_s: float = 1.2   # TELEPHONY_FIRST_TOKEN_MS: with Sarvam speaking, the longest it may stay silent before the same turn goes to Haiku
     business: str = "the business"   # what the opening line names (TELEPHONY_INBOUND_BUSINESS; the scheduler account does not read workspace names)
     max_call_s: int = 300
@@ -230,7 +232,7 @@ def visit_label(slot: dict[str, Any]) -> str:
 
 
 def phone_parts(bv: BrowserVoice, business: str, language: str, llm_choice: str, training: dict[str, Any] | None = None, visit_labels: tuple[str, ...] = (), assistant: str | None = None,
-                corrections: tuple[str, ...] = (), outbound: OutboundCall | None = None, mention_ai: bool | None = None, stored: Stored | None = None, first_token_s: float = 1.2, pack: FactPack | None = None, percent_guard: bool = False, recording_notice: bool = False, monitor_notice: bool = False, employee: str = "") -> tuple[Parts, str]:
+                corrections: tuple[str, ...] = (), outbound: OutboundCall | None = None, mention_ai: bool | None = None, stored: Stored | None = None, first_token_s: float = 1.2, pack: FactPack | None = None, percent_guard: bool = False, recording_notice: bool = False, monitor_notice: bool = False, employee: str = "", listen_turns: int = 0, languages: frozenset[str] = frozenset()) -> tuple[Parts, str]:
     """The Live-talk parts for a phone caller: the recogniser in the CALL's language (te-IN on a Telugu line; owner, 6 Nov 2026: "auto" let a caller's "hello" turn a Telugu call English),
     following the call when it switches (app/telephony/language_rule.py), the workspace's default voices, the phone model (Haiku unless TELEPHONY_LLM=sarvam),
     the phone persona's system prompt (approved facts only: none yet for an inbound sandbox call, so it answers what it can and offers to pass on the rest) and the inbound opening line, which says it is an AI."""
@@ -290,6 +292,7 @@ def phone_parts(bv: BrowserVoice, business: str, language: str, llm_choice: str,
     parts = Parts(
         follow_up=follow_up,
         stt_for=lambda lang: SarvamRealtimeStt(bv.sarvam_key, language=lang, model=bv.stt_model, silence_ms=OWNER_SILENCE_MS, mode=stt_mode_for(lang, bv.stt_modes)),
+        language_ear=(lambda home: LanguageEar(lambda: SarvamRealtimeStt(bv.sarvam_key, language="auto", model=bv.stt_model, silence_ms=OWNER_SILENCE_MS), languages, home, turns=listen_turns)) if listen_turns > 0 else None,
         tts=tts,
         llm=llm,
         system_for=lambda lang: goal_prompt(lang) if outbound is not None and outbound.goal else persona.system_prompt(business=business, assistant=assistant or persona.DEFAULT_ASSISTANT, language=lang, purpose=outbound.purpose if outbound else "inbound", goal=outbound.goal if outbound else None, facts=list(pack.facts) if pack is not None else [], allow_prices=bool(pack is not None and pack.has_prices), customer_first_name=None, training=training, visit_slots=visit_labels,
@@ -355,7 +358,7 @@ def build_call_parts(service: InboundService, bv: Any, business: str, language: 
     """The call's recogniser, voice, model, instructions and opening line from its inputs (the same for a real call and a rehearsal)."""
     labels = tuple(visit_label(sl) for sl in inputs.slots)
     pack = fact_pack.build(inputs.pack_raw) if outbound is None and inputs.pack_raw is not None else None
-    return phone_parts(bv, business, language, service.llm_choice, inputs.training, labels, first_token_s=service.first_token_s, recording_notice=service.recording_notice, monitor_notice=inputs.monitored, percent_guard=bool(getattr(service, "percent_guard", False)), pack=pack, assistant=inputs.assistant, employee=employees_apply.block(inputs.employee), corrections=tuple(inputs.corrections), stored=inputs.stored, **cast(Any, {"outbound": outbound} if outbound is not None else {}))
+    return phone_parts(bv, business, language, service.llm_choice, inputs.training, labels, listen_turns=service.listen_turns, languages=allowed_languages(inputs.employee), first_token_s=service.first_token_s, recording_notice=service.recording_notice, monitor_notice=inputs.monitored, percent_guard=bool(getattr(service, "percent_guard", False)), pack=pack, assistant=inputs.assistant, employee=employees_apply.block(inputs.employee), corrections=tuple(inputs.corrections), stored=inputs.stored, **cast(Any, {"outbound": outbound} if outbound is not None else {}))
 
 
 @dataclass
@@ -637,7 +640,14 @@ async def run_admitted(service: InboundService, bv: Any, live: Any, wire: Any, l
         getattr(line, "start_bed", lambda: None)()   # the same bed goes on in the pauses
     if prepared.listening_tts is not None and getattr(service, "backchannels", True):   # the assistant's small listening sounds (21 Nov 2026 audit): rendered once per call in the call's own voice, a few characters
         line.backchannel.enabled = True
-        asyncio.ensure_future(backchannel.render(line.backchannel_clips, prepared.listening_tts, language, respectful=prepared.respectful, title=prepared.title))
+        listening_tts, respectful, title = prepared.listening_tts, prepared.respectful, prepared.title
+
+        def listening_sounds(spoken_in: str) -> None:   # again when the call changes its language: the old language's sounds are dropped at once
+            line.backchannel_clips = backchannel.Clips()
+            asyncio.ensure_future(backchannel.render(line.backchannel_clips, listening_tts, spoken_in, respectful=respectful, title=title))
+
+        line.listening_sounds = listening_sounds
+        listening_sounds(language)
     if reserving is not None:
         held = reserving
 

@@ -34,6 +34,17 @@ ANTHROPIC = "https://api.anthropic.com/v1/messages"
 STT_RATE = 16000
 
 
+HEARD = {**{tag: code for code, tag in TAGS.items()}, "ur-IN": "hi"}   # the detected language as our code (spoken Urdu is answered as Hindi)
+
+
+def _sure(value: object) -> float | None:
+    """The detector's confidence: a number, or a number written as text (the API reference types it as a string)."""
+    try:
+        return float(str(value))
+    except ValueError:
+        return None
+
+
 def strip_wav_header(chunk: bytes) -> bytes:
     """A streamed WAV may start with a RIFF header; the loop wants bare PCM."""
     if chunk[:4] == b"RIFF" and b"data" in chunk[:64]:
@@ -79,7 +90,7 @@ class SarvamRealtimeStt:
                         elif name == "transcript.partial":
                             yield SttEvent("partial", text)
                         elif name == "transcript.final":
-                            yield SttEvent("final", text)
+                            yield SttEvent("final", text, HEARD.get(str(msg.get("language") or "")), _sure(msg.get("language_confidence")))   # (both only with language_code=auto)
                             return
                         elif name == "error":
                             raise VoiceError(f"stt_{msg.get('code', 'error')}")
