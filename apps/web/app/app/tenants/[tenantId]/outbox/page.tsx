@@ -87,7 +87,7 @@ export default async function OutboxPage({ params, searchParams }: PageProps<"/a
   };
   return (
     <main className={pageMain} lang={lang}>
-      <OutboxView demo={await readIsDemo(user.accessToken, tenantId, tenant.name)} help={helpTipFor(lang, base, "outbox")} tab={tab} filters={filters} role={tenant.role} now={now} lang={lang} base={base} words={outboxWords(lang)} items={data.items} counts={data.counts} more={data.more} settings={data.settings} scheduler={data.scheduler} actions={actions} whatsapp={whatsapp} whatsappCode={whatsapp ? whatsappCode(query.whatsapp) : null} />
+      <OutboxView demo={await readIsDemo(user.accessToken, tenantId, tenant.name)} help={helpTipFor(lang, base, "outbox")} tab={tab} filters={filters} role={tenant.role} now={now} lang={lang} base={base} words={outboxWords(lang)} items={data.items} skipped={data.skipped} counts={data.counts} more={data.more} settings={data.settings} scheduler={data.scheduler} actions={actions} whatsapp={whatsapp} whatsappCode={whatsapp ? whatsappCode(query.whatsapp) : null} />
     </main>
   );
 }
