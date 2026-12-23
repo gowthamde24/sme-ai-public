@@ -913,8 +913,11 @@
 
     /* plans v8 */
 
-    /* cta */
+    /* cta + footer credit */
     .v9 .cta-wa a { color: #fff; border-bottom: 1px solid rgba(255, 255, 255, .4); font-weight: 700; }
+    .v9 .voices-by { display: inline-flex; align-items: center; gap: 12px; color: var(--muted); font-size: 14px; font-weight: 600; }
+    .v9 .cartesia-logo { height: 24px; width: auto; color: #1e1c1a; display: block; }
+    .v9 .cartesia-logo [data-slot="mark"] { color: #309d4b; }
 
     @media (prefers-reduced-motion: reduce) {
       .v9 .fcard, .v9 .wc, .v9 .lf-sweep, .v9 .lf-pin, .v9 .lf-pin i, .v9 .consent .m, .v9 .consent .cc, .v9 .dial .hand { animation: none !important; } .v9 .lf-pin { opacity: 1; } .v9 .consent .m, .v9 .consent .cc { opacity: 1; } .v9 .consent .cc-x { opacity: 1; animation: none !important; }

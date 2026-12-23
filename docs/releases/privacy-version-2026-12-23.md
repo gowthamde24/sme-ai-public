@@ -5,6 +5,8 @@
 * New sentence: a person can ask by e-mail which companies received their data, and we tell them (how: `docs/runbooks/privacy-rights.md`).
 * Where the texts say that some partners may work outside India, e-mail is now named next to AI and speech. The list already said so (United States).
 * The "Calls" row says what is kept when a call finds every line busy (PR #1722, `docs/contracts/caller-number.md`): the full number, until the call is marked done and at most 14 days; the missed call itself stays in the call list with its time and the last three digits, as long as the workspace exists.
+* The Terms no longer say that a speech service of the hosting partner runs in the location of its settings: no setting declared for production or staging switches one on (`app/voice/factory.py`). If one is ever switched on, the Terms and the list must say so first.
+* The logo row in the website footer stays (owner, 23 Dec 2026).
 * The Telugu, Hindi and Kannada lines are drafts.
 
 **The list.** `app/dpdp/data/subprocessors.json` keeps the real names, for us. The route answers `public_subprocessors()`, which is built field by field from it. The shape is unchanged, so an older website reads the new answer and this website reads an older API's answer (it then still shows the older API's names).

@@ -53,7 +53,7 @@ export const TERMS: LegalText = {
             "You can download your data at any time and ask us to delete it. We delete your workspace within {workspace_delete_days} days of your request, except what the law makes us keep.",
             "A workspace starts with example data only, until we open it for real customer details.",
             "Erasure: you can ask us to erase your data; we have built and tested the tool that does it.",
-            "Hosting: your data is stored in India (Mumbai). A few providers handle a request outside India: in the United States our AI partner (the assistant's text), one of our voice partners (voice) and the partner that sends the app's e-mails; and Meta (WhatsApp, and the sign-up event if you tick that box). Our other voice partner, our phone service partner and Cashfree work in India. A speech service of our hosting partner runs in the location of its settings.",
+            "Hosting: your data is stored in India (Mumbai). A few providers handle a request outside India: in the United States our AI partner (the assistant's text), one of our voice partners (voice) and the partner that sends the app's e-mails; and Meta (WhatsApp, and the sign-up event if you tick that box). Our other voice partner, our phone service partner and Cashfree work in India.",
             // the DPDP review line ships after the owner signs the checklist (14 Dec 2026)
             "Backups: your data is backed up every day and backups are kept for 7 days.",
             "Phone-number registration documents (GST or Udyam) are given by you to our phone service partner. Stack19 does not keep the file. We only keep the registration number, its status and the type of document.",
