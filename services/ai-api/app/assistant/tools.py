@@ -31,7 +31,7 @@ from app.catalogue.vocab import (
     Occasion,
     PriceBand,
 )
-from app.display_name import without_marker
+from app.display_name import without_marker, without_number
 from app.requirements.capture_text import prepare_body, prepare_subject
 from app.suppression.keys import normalise_phone
 from app.tenancy.repository import RepositoryError
@@ -55,7 +55,12 @@ class Item:
     label: str
     fields: dict[str, str | int | None]
     open: tuple[str, uuid.UUID] | None = None
+    shown: str = ""   # the label for the screen, when it says more than the model may read (the end of a phone number)
 
+
+# things that are not a person: their words are never a customer's name ("WhatsApp 2026" in a page's title)
+_NOT_PEOPLE = frozenset({"web", "place", "metal_price", "price_item", "catalogue_item", "notes"})
+_NAME_FIELDS = ("customer", "company")
 
 _PLACEHOLDER_NAME = re.compile(r"\b(WhatsApp customer|Enquiry) [0-9a-f]{6}\b")
 
@@ -96,11 +101,15 @@ class State:
             self.allowed_paise.add(paise)
         label = friendly_names(label)
         fields = {k: friendly_names(v) if isinstance(v, str) else v for k, v in fields.items()}
+        shown = label
+        if type_ not in _NOT_PEOPLE:   # every tool's names pass here: no part of a phone number that a placeholder name carries reaches the model
+            label = without_number(label)
+            fields = {k: without_number(v) if k in _NAME_FIELDS and isinstance(v, str) else v for k, v in fields.items()}
         known = self.by_id.get((type_, id_))
         if known is not None:  # the same record seen again keeps its handle
             return self.items[known]
         self.counter += 1
-        item = Item(f"s{self.counter}", type_, id_, label, fields, open_)
+        item = Item(f"s{self.counter}", type_, id_, label, fields, open_, shown)
         self.items[item.handle] = item
         self.by_id[(type_, id_)] = item.handle
         return item
@@ -209,7 +218,7 @@ def get_today(ctx: Ctx, _: NoArgs) -> Output:
                 "waiting_for_you": entry.kind,
                 "city": entry.city,
                 "amount": _money(entry.amount_paise) if entry.amount_paise is not None else None,
-                "call_time_india": india_time(entry.at.isoformat()) if to_call_back else None,
+                "call_ended_at_india_time": india_time(entry.at.isoformat()) if to_call_back else None,
             },
             (kind, entry.target.id),
             money=paise,
@@ -460,6 +469,8 @@ def list_leads(ctx: Ctx, args: ListLeadsArgs) -> Output:
         lid = uuid.UUID(str(row["id"]))
         fields: dict[str, Any] = {"status": row.get("status"), "source": row.get("source"), "added": str(row.get("created_at") or "")[:10], "last_activity": str(row.get("updated_at") or "")[:10]}
         phone = _phone_shown(contact.get("phone"), args.with_numbers)
+        if phone and (row.get("source") == "phone_call" or without_number(name).startswith("a caller")):
+            phone = "not shown here: open the lead to see it"   # a caller's number (docs/contracts/caller-number.md): no model reads any part of it
         if phone:
             fields["phone"] = phone
         items.append(ctx.state.add("lead", lid, f"{name} (lead)", fields, ("lead", lid)))

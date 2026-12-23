@@ -362,6 +362,28 @@ def test_a_model_that_refuses_disabled_gets_between_tools_once_and_remembers() -
     assert forms == ["disabled", "between_tools", "between_tools"]
 
 
+def test_a_model_that_refuses_both_forms_is_asked_without_the_field_and_remembered() -> None:
+    no = {"type": "error", "error": {"type": "x", "message": "thinking: type not supported"}}
+    ok = reply(tool_use("x"))
+    server = Server((400, no), (400, no), ok, ok)
+    client = make(server, model="claude-opus-5-5")
+    client.complete(_quiet(request()))
+    client.complete(_quiet(request()))
+    sent = [json.loads(r.content).get("thinking") for r in server.requests]
+    assert sent == [{"type": "disabled"}, {"type": "between_tools"}, None, None]
+
+
+def test_a_request_that_fails_in_every_form_ends_as_rejected_and_nothing_is_learnt() -> None:
+    no = {"type": "error", "error": {"type": "x", "message": "thinking: bad request"}}
+    server = Server((400, no), (400, no), (400, no), reply(tool_use("x")))
+    client = make(server, model="claude-haiku-5-5")
+    with pytest.raises(LlmRejected):
+        client.complete(_quiet(request()))
+    assert len(server.requests) == 3
+    client.complete(_quiet(request()))
+    assert json.loads(server.requests[3].content)["thinking"] == {"type": "disabled"}
+
+
 def test_another_refusal_is_not_retried() -> None:
     refused = {"type": "error", "error": {"type": "x", "message": "max_tokens too large"}}
     server = Server((400, refused))

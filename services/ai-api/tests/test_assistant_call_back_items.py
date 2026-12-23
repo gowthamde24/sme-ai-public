@@ -45,17 +45,17 @@ def shown(out: Any) -> str:
 @pytest.mark.parametrize(("kind", "ref"), [("person_requested", "call"), ("visit_requested", "2026-12-24T05:30:00+00:00"), ("follow_up_owed", "asked_to_be_called|")])
 def test_a_call_to_return_says_when_it_came_in_india_time(kind: str, ref: str) -> None:
     out, _ = run(need(kind, ref=ref))
-    assert "call_time_india: Wed 23 Dec, 10:05" in shown(out)
+    assert "call_ended_at_india_time: Wed 23 Dec, 10:05" in shown(out)
 
 
 def test_a_late_evening_call_is_the_next_day_in_india() -> None:
     out, _ = run(need(at="2026-12-22T19:00:00Z"))
-    assert "call_time_india: Wed 23 Dec, 00:30" in shown(out)
+    assert "call_ended_at_india_time: Wed 23 Dec, 00:30" in shown(out)
 
 
 def test_other_items_are_as_before() -> None:
     out, _ = run(need("quote_approval", target="quote", ref="7"))
-    assert "call_time_india" not in shown(out)
+    assert "call_ended_at_india_time" not in shown(out)
 
 
 ANSWERS = [
