@@ -278,6 +278,46 @@ def test_the_inbox_and_the_thread_say_whether_automatic_replies_can_go(w: World,
     assert w.call("GET", T + "/conversations", "a_owner").json()["auto_reply_available"] is False, "unset means false"
 
 
+# ------------------------------------------------------------------------------------------------------------------------ "Is this a customer?" and "Not a customer"
+REQ = {"request_id": "77777777-7777-4777-8777-777777777777"}
+
+
+def test_the_number_use_is_set_by_the_owner_or_an_admin(w: World) -> None:
+    w.call("PUT", T + "/whatsapp/account", "a_owner", ACCOUNT)
+    assert w.call("PUT", T + "/whatsapp/number-use", "a_admin", {"use": "shared"}).json()["number_use"] == "shared"
+    assert w.call("PUT", T + "/whatsapp/number-use", "a_sales", {"use": "shared"}).status_code == 403
+    assert w.call("PUT", T + "/whatsapp/number-use", "a_owner", {"use": "maybe"}).status_code == 422
+
+
+def test_yes_a_customer_is_for_every_member_who_chats(w: World) -> None:
+    for user in ("a_owner", "a_admin", "a_sales"):
+        assert w.call("POST", T + f"/conversations/{LEAD}/customer", user).json() == {"customer_check": "yes"}, user
+    assert w.call("POST", T + f"/conversations/{LEAD}/customer", "a_viewer").status_code == 403
+
+
+def test_not_a_customer_says_what_really_happened(w: World) -> None:
+    r = w.call("POST", T + f"/conversations/{LEAD}/not-a-customer", "a_owner", REQ)
+    assert r.status_code == 200 and r.json()["removed"] is True
+    w.repo.nac_answer = {"ignored": True, "removed": False, "removal_waiting": True, "visits_cancelled": 1, "can_send_after_undo": True}
+    r = w.call("POST", T + f"/conversations/{LEAD}/not-a-customer", "a_admin", REQ)
+    assert r.json()["removed"] is False and r.json()["removal_waiting"] is True, "an Admin's press never claims a removal"
+    assert w.call("POST", T + f"/conversations/{LEAD}/not-a-customer", "a_sales", REQ).status_code == 403
+    assert w.call("POST", T + f"/conversations/{LEAD}/not-a-customer", "a_owner", {}).status_code == 422, "a request id is required"
+    w.repo.business_records = True
+    r = w.call("POST", T + f"/conversations/{LEAD}/not-a-customer", "a_owner", REQ)
+    assert r.status_code == 409 and r.json()["error"]["code"] == "has_business_records"
+
+
+def test_the_ignored_list_removal_and_undo(w: World) -> None:
+    w.repo.ignored = [{"id": TPL, "last3": "718", "created_at": "2026-12-23T10:00:00+00:00", "removal_waiting": True}]
+    assert w.call("GET", T + "/ignored-numbers", "a_admin").json()["ignored_numbers"][0]["last3"] == "718"
+    assert w.call("GET", T + "/ignored-numbers", "a_sales").status_code == 403
+    assert w.call("POST", T + f"/ignored-numbers/{TPL}/remove-messages", "a_admin", REQ).status_code == 403, "only the Owner removes"
+    assert w.call("POST", T + f"/ignored-numbers/{TPL}/remove-messages", "a_owner", REQ).json() == {"removed": True}
+    assert w.call("DELETE", T + f"/ignored-numbers/{TPL}", "a_admin").json() == {"can_send": True}
+    assert w.call("DELETE", T + "/ignored-numbers/nope", "a_owner").status_code == 404
+
+
 def test_the_unwired_feature_is_a_503() -> None:
     bare, _ = make_client()
     assert bare.get(T + "/conversations", headers=auth("a_owner")).status_code == 503

@@ -45,6 +45,8 @@ from app.whatsapp.models import (
     ChatAssistantIn,
     ChatDoneIn,
     ConnectIn,
+    NumberUseIn,
+    RequestIdIn,
     TemplateIn,
     TemplateStatusIn,
 )
@@ -550,6 +552,47 @@ def get_conversation(lead_id: str, ctx: SalesPlus, runtime: RuntimeDep, limit: A
     thread["next_before"] = items[-1]["at"] if len(items) == limit else None
     thread["auto_reply_available"] = _auto_reply_available()
     return thread
+
+
+# ------------------------------------------------------------------------------------------------ "Is this a customer?" and "Not a customer" (23 Dec 2026, migration 20261231998730)
+@router.put("/whatsapp/number-use")
+def set_number_use(body: NumberUseIn, ctx: OwnerAdmin, runtime: RuntimeDep) -> dict[str, Any]:
+    """Whether the connected number is only for the business ("business_only": chats work as before) or also for private chats ("shared": a new chat is asked "Is this a customer?"
+    and nothing automatic goes to that person until a member answers). Owner or Admin. A change affects new chats only."""
+    return dict(_wa(runtime).repository.number_use_set(ctx.principal.token, ctx.tenant.id, body.use))
+
+
+@router.post("/conversations/{lead_id}/customer")
+def confirm_customer(lead_id: str, ctx: SalesPlus, runtime: RuntimeDep) -> dict[str, Any]:
+    """"Yes, a customer": the question disappears for everyone and automatic messages may go again. Records the answer only, no consent."""
+    return dict(_wa(runtime).repository.customer_check_yes(ctx.principal.token, ctx.tenant.id, _id(lead_id)))
+
+
+@router.post("/conversations/{lead_id}/not-a-customer")
+def not_a_customer(lead_id: str, body: RequestIdIn, ctx: OwnerAdmin, runtime: RuntimeDep) -> dict[str, Any]:
+    """"Not a customer": this number is ignored from now on (nothing from or to it is stored) and its upcoming visits are cancelled. The Owner's press also removes the person's contact
+    and text at once (the existing erasure); an Admin's press leaves the removal to the Owner (`removal_waiting`). Answers what really happened:
+    {ignored, removed, removal_waiting, visits_cancelled, can_send_after_undo}. 409 `has_business_records` for a person with orders, quotes or money records."""
+    return dict(_wa(runtime).repository.not_a_customer(ctx.principal.token, ctx.tenant.id, _id(lead_id), body.request_id))
+
+
+@router.get("/ignored-numbers")
+def list_ignored_numbers(ctx: OwnerAdmin, runtime: RuntimeDep) -> dict[str, Any]:
+    """The people marked "Not a customer", by the last three digits and the day: [{id, last3, created_at, removal_waiting}]."""
+    return {"ignored_numbers": _wa(runtime).repository.ignored_list(ctx.principal.token, ctx.tenant.id)}
+
+
+@router.post("/ignored-numbers/{ignored_id}/remove-messages")
+def remove_ignored_messages(ignored_id: str, body: RequestIdIn, ctx: OwnerStrong, runtime: RuntimeDep) -> dict[str, Any]:
+    """The Owner removes the contact and text of a person an Admin marked "Not a customer" (the existing erasure, Owner only)."""
+    return dict(_wa(runtime).repository.ignored_remove_messages(ctx.principal.token, ctx.tenant.id, _id(ignored_id), body.request_id))
+
+
+@router.delete("/ignored-numbers/{ignored_id}")
+def undo_ignored_number(ignored_id: str, ctx: OwnerAdmin, runtime: RuntimeDep) -> dict[str, Any]:
+    """Undo "Not a customer": the person's messages are stored again (a new message makes a new contact; old text stays gone). `can_send`: whether Stack19 may write to them again
+    (false when the number was stopped before the press, or after it: an opt-out, a do-not-call entry, an erasure request)."""
+    return dict(_wa(runtime).repository.ignored_undo(ctx.principal.token, ctx.tenant.id, _id(ignored_id)))
 
 
 @router.post("/conversations/{lead_id}/assistant")

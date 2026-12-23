@@ -9,7 +9,7 @@ from typing import Any
 
 from app.crm.repository import NotFoundError
 from app.tenancy.repository import RepositoryError
-from app.whatsapp.repository import WhatsAppStateError
+from app.whatsapp.repository import HasBusinessRecordsError, WhatsAppStateError
 
 
 class FakeWhatsAppRepo:
@@ -28,6 +28,9 @@ class FakeWhatsAppRepo:
         self.read: list[str] = []
         self.wabas_elsewhere: set[str] = set()   # Meta accounts another workspace receives through now
         self.waba_check_fails = False
+        self.business_records = False
+        self.nac_answer: dict[str, Any] = {"ignored": True, "removed": True, "removal_waiting": False, "visits_cancelled": 0, "can_send_after_undo": True}
+        self.ignored: list[dict[str, Any]] = []
 
     def _note(self, name: str, token: str, args: Any = None) -> None:
         self.calls.append((name, args))
@@ -86,6 +89,35 @@ class FakeWhatsAppRepo:
         if self.waba_check_fails:
             raise RuntimeError("data layer down")
         return waba_id in self.wabas_elsewhere
+
+    def number_use_set(self, token: str, tenant_id: uuid.UUID, use: str) -> dict[str, Any]:
+        self._note("number_use_set", token, use)
+        if self.account is None:
+            raise NotFoundError("23503")
+        self.account["number_use"] = use
+        return dict(self.account)
+
+    def customer_check_yes(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> dict[str, Any]:
+        self._note("customer_check_yes", token, str(lead_id))
+        return {"customer_check": "yes"}
+
+    def not_a_customer(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID, request_id: uuid.UUID) -> dict[str, Any]:
+        self._note("not_a_customer", token, (str(lead_id), str(request_id)))
+        if self.business_records:
+            raise HasBusinessRecordsError("SM631")
+        return dict(self.nac_answer)
+
+    def ignored_list(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
+        self._note("ignored_list", token)
+        return [dict(r) for r in self.ignored]
+
+    def ignored_remove_messages(self, token: str, tenant_id: uuid.UUID, ignored_id: uuid.UUID, request_id: uuid.UUID) -> dict[str, Any]:
+        self._note("ignored_remove_messages", token, (str(ignored_id), str(request_id)))
+        return {"removed": True}
+
+    def ignored_undo(self, token: str, tenant_id: uuid.UUID, ignored_id: uuid.UUID) -> dict[str, Any]:
+        self._note("ignored_undo", token, str(ignored_id))
+        return {"can_send": True}
 
     def account_set_status(self, token: str, tenant_id: uuid.UUID, status: str) -> dict[str, Any]:
         self._note("account_set_status", token, status)

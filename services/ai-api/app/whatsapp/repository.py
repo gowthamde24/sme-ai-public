@@ -22,6 +22,10 @@ from app.tenancy.repository import MfaRequired, RepositoryError, UpstreamError
 logger = logging.getLogger("app.whatsapp.repository")
 
 
+class HasBusinessRecordsError(RepositoryError):
+    """SM631: this person has orders, quotes or money records; "Not a customer" does not remove them (migration 20261231998730)."""
+
+
 class WhatsAppStateError(RepositoryError):
     """SM621: not in a state that allows this (for example editing a template that is under review)."""
 
@@ -40,6 +44,12 @@ class WhatsAppRepository(Protocol):
     def account_save(self, token: str, tenant_id: uuid.UUID, args: dict[str, Any]) -> dict[str, Any]: ...
     def account_set_status(self, token: str, tenant_id: uuid.UUID, status: str) -> dict[str, Any]: ...
     def waba_in_use_elsewhere(self, token: str, tenant_id: uuid.UUID, waba_id: str) -> bool: ...
+    def number_use_set(self, token: str, tenant_id: uuid.UUID, use: str) -> dict[str, Any]: ...
+    def customer_check_yes(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> dict[str, Any]: ...
+    def not_a_customer(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID, request_id: uuid.UUID) -> dict[str, Any]: ...
+    def ignored_list(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]: ...
+    def ignored_remove_messages(self, token: str, tenant_id: uuid.UUID, ignored_id: uuid.UUID, request_id: uuid.UUID) -> dict[str, Any]: ...
+    def ignored_undo(self, token: str, tenant_id: uuid.UUID, ignored_id: uuid.UUID) -> dict[str, Any]: ...
     def template_list(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]: ...
     def template_save(self, token: str, args: dict[str, Any]) -> dict[str, Any]: ...
     def template_set_status(self, token: str, tenant_id: uuid.UUID, template_id: uuid.UUID, status: str) -> dict[str, Any]: ...
@@ -64,6 +74,8 @@ class PostgrestWhatsAppRepository:
         code = str(body.get("code", "")) if isinstance(body, dict) else ""
         if code == "SM621":
             return WhatsAppStateError(code)
+        if code == "SM631":
+            return HasBusinessRecordsError(code)
         if code == "SM306":
             return MfaRequired(code)
         if code == "23503":
@@ -146,6 +158,25 @@ class PostgrestWhatsAppRepository:
         if self._server_token is None or user is None:
             return True
         return self._rpc(self._server_token(), "whatsapp_waba_in_use_elsewhere", {"p_user": user, "p_tenant_id": str(tenant_id), "p_waba_id": waba_id}) is True
+
+    # "Not a customer" and "Is this a customer?" (migration 20261231998730)
+    def number_use_set(self, token: str, tenant_id: uuid.UUID, use: str) -> dict[str, Any]:
+        return self._object(token, "whatsapp_number_use_set", {"p_tenant_id": str(tenant_id), "p_use": use})
+
+    def customer_check_yes(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> dict[str, Any]:
+        return self._object(token, "customer_check_yes", {"p_tenant_id": str(tenant_id), "p_lead_id": str(lead_id)})
+
+    def not_a_customer(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID, request_id: uuid.UUID) -> dict[str, Any]:
+        return self._object(token, "not_a_customer", {"p_tenant_id": str(tenant_id), "p_lead_id": str(lead_id), "p_request_id": str(request_id)})
+
+    def ignored_list(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
+        return self._array(token, "ignored_numbers_list", {"p_tenant_id": str(tenant_id)})
+
+    def ignored_remove_messages(self, token: str, tenant_id: uuid.UUID, ignored_id: uuid.UUID, request_id: uuid.UUID) -> dict[str, Any]:
+        return self._object(token, "ignored_number_remove_messages", {"p_tenant_id": str(tenant_id), "p_id": str(ignored_id), "p_request_id": str(request_id)})
+
+    def ignored_undo(self, token: str, tenant_id: uuid.UUID, ignored_id: uuid.UUID) -> dict[str, Any]:
+        return self._object(token, "ignored_number_undo", {"p_tenant_id": str(tenant_id), "p_id": str(ignored_id)})
 
     def template_list(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
         return self._array(token, "wa_template_list", {"p_tenant_id": str(tenant_id)})

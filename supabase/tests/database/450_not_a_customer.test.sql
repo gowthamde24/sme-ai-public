@@ -112,6 +112,7 @@ select is(pg_temp.js(pg_temp.q('a_owner', format($q$select public.ignored_number
 
 -- H. a person with money records is refused; a visit is cancelled and counted
 select is(pg_temp.msg('w.h1', '0011000007'), 'stored', 'setup: a buyer writes');
+select tests.cn_guards_off();   -- the dues module is off for the fixture tenant (proved in 97)
 insert into public.customer_credit_limits (tenant_id, company_id, limit_paise, set_by) select tests.tid('a'), c.company_id, 1000, tests.uid('a_owner') from public.contacts c where c.id = pg_temp.contact_of('0011000007');
 select is(pg_temp.nac('a_owner', '0011000007', 'req_h1'), 'ERR:SM631', 'H1 a person with money records is not removed');
 select is((select count(*)::int from workspace.ignored_numbers where phone_hmac = pg_temp.hmac('0011000007')), 0, 'H2 and not ignored either');

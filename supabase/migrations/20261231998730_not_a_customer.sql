@@ -13,7 +13,7 @@
 --     the day, for the Settings list. From then on a message from that number, and a message the shop's phone sends to it, is NOT stored at all ('ignored': no text, no contact, no
 --     lead, no event row, so no notification and no automatic answer); a STOP from them is still recorded, by the hash alone. Their chat leaves the chat list.
 --     public.not_a_customer(tenant, lead, request id):
---       - refuses (SM631 has_business_records) when the person has orders, quotes, material quotes, invoices, payments, a credit limit or a ledger account;
+--       - refuses (SM631 has_business_records) when the person has orders, quotes, material quotes, a credit limit or a ledger account (dues: invoices and payments live there);
 --       - cancels their upcoming visits (public.visit_step 'cancel') and says how many;
 --       - Owner: the person's contact is erased at once through the existing erasure (public.request_erasure + public.execute_erasure: Owner only), so their text is removed;
 --         Admin: ignored from now on only; the removal waits for the Owner (`removal_waiting`), who finds the person under ignored numbers in Settings (Remove messages, Undo);
@@ -271,8 +271,6 @@ begin
                and (exists (select 1 from public.orders o where o.tenant_id = l.tenant_id and o.lead_id = l.id)
                  or exists (select 1 from public.quotes q where q.tenant_id = l.tenant_id and q.lead_id = l.id)
                  or exists (select 1 from public.material_quotes m where m.tenant_id = l.tenant_id and m.lead_id = l.id)))
-     or exists (select 1 from public.customer_invoices i where i.tenant_id = p_tenant_id and i.company_id = c.company_id)
-     or exists (select 1 from public.customer_payments y where y.tenant_id = p_tenant_id and y.company_id = c.company_id)
      or exists (select 1 from public.customer_credit_limits z where z.tenant_id = p_tenant_id and z.company_id = c.company_id)
      or exists (select 1 from public.ledger_accounts g where g.tenant_id = p_tenant_id and (g.contact_id = c.id or g.company_id = c.company_id)) then
     raise exception 'this person has orders, quotes or money records' using errcode = 'SM631';
