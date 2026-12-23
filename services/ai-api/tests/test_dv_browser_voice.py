@@ -869,6 +869,7 @@ def test_a_practice_call_runs_through_the_phone_model_with_captions_and_ends_whe
     from app.telephony.phone_llm import PhoneLlm
 
     captured: dict[str, Any] = {}
+    told: list[str] = []
     real = bv_routes.PracticeCallSession.__init__
 
     def spy(self: Any, *args: Any, **kwargs: Any) -> None:
@@ -877,7 +878,9 @@ def test_a_practice_call_runs_through_the_phone_model_with_captions_and_ends_whe
 
     monkeypatch.setattr(bv_routes.PracticeCallSession, "__init__", spy)
     async def practice_fake(bv: Any, runtime: Any, ctx: Any, language: str, employee_id: Any = None) -> Any:
-        return fake_parts()
+        parts: Any = fake_parts()
+        parts.tts.code_says = told.append
+        return parts
 
     monkeypatch.setattr(bv_routes, "practice_parts", practice_fake)
     client, _ = make_client(browser_voice=bv_of())
@@ -886,6 +889,8 @@ def test_a_practice_call_runs_through_the_phone_model_with_captions_and_ends_whe
         assert ws.receive_json()["type"] == "ready"
     session = captured["session"]
     assert isinstance(session.conv.llm, CaptionLlm) and isinstance(session.conv.llm._inner, PhoneLlm)  # noqa: SLF001
+    session.conv.llm._inner.code_says("x")  # noqa: SLF001
+    assert told == ["x"], "the voice is told which words are the phone's own, as on a real call"
     session.note_event("voicemail")
     assert not session.end_after_turn and not session.closing, "there is no voicemail in a browser"
     session.note_event("stop")

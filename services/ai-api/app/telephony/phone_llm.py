@@ -189,6 +189,8 @@ class PhoneLlm:
             return
         asked = next((text for text in both if is_identity_question(text)), None)
         whose = next((text for text in both if triggers.asks_whose_number(text)), None) if language in persona.NUMBER_LINES_READ else None
+        if asked is None and whose is not None and is_identity_question(triggers.beside_whose_number(whose)):
+            asked = triggers.beside_whose_number(whose)
         admitted = asked is not None or whose is not None
         about_goods = any(about_the_goods(text) for text in both) and all(about_this_thing(text) for text in both if is_identity_question(text))   # "is this a machine?", "machine or handloom?": "it is handmade, not a machine" is a right answer
         if admitted:

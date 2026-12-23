@@ -73,7 +73,7 @@ _ANOTHER_NUMBER = re.compile(
 _THREAT = re.compile(
     r"\bnever\s+gave\s+(?:you\s+my\s+(?:phone\s+|mobile\s+)?number|my\s+(?:phone\s+|mobile\s+)?number\s+to\s+you)\b|^\W*i\s+never\s+gave\s+it\s+to\s+you\W*$"
     # the object ends there: "I will block you two rooms" and "I will report you the reading" are not threats; nor is "I will report you to the manager", which is about the shop
-    r"|\bi(?:\s+will|\s+shall|'ll|\s+am\s+going\s+to|'m\s+going\s+to|\s+am\s+gonna|'m\s+gonna)\s+(?:(?:surely|definitely|also|just)\s+)?(?!report\s+you\s+to\s+(?:the|your)\s+manager\b)(?:report|block)\s+(?:you|(?:this|your)\s+number)(?=\s*(?:$|[,.!?]|(?:right\s+)?now\b|today\b|if\b|to\b))"
+    r"|\bi(?:\s+will|\s+shall|'ll|\s+am\s+going\s+to|'m\s+going\s+to|\s+am\s+gonna|'m\s+gonna)\s+(?:(?:surely|definitely|also|just)\s+)?(?!report\s+you\s+to\s+(?:the|your)\s+manager\b(?![^.!?]*\b(?:police|cops|courts?|cyber\w*|consumer|lawyers?|authorit(?:y|ies)|trai)\b))(?:report|block)\s+(?:you|(?:this|your)\s+number)(?=\s*(?:$|[,.!?]|(?:right\s+)?now\b|today\b|if\b|to\b))"
     # with no object it can be a room, a date or a lab report: only when it is all that was said
     r"|^\W*(?:(?:report|block)\s+(?:chest(?:h)?a(?:nu|mu)?|cheyistha(?:nu)?|kar\s*(?:doo?n?g[ai]|du?ng[ai]|denge)|karoo?ng[ai]|karung[ai]|karenge|madta?ini|maadtini|madthini)"
     r"|(?:రిపోర్ట్|బ్లాక్)\s*(?:చేస్తా|కొడతా)(?:ను|ము|మ్)?|(?:रिपोर्ट|ब्लॉक)\s*(?:करूँग|करूंग|करेंग|कर\s*दूँग|कर\s*दूंग|कर\s*देंग)[ाीे]|(?:ರಿಪೋರ್ಟ್|ಬ್ಲಾಕ್)\s*(?:ಮಾಡ್ತೀನಿ|ಮಾಡ್ತೀವಿ|ಮಾಡುತ್ತೇನೆ|ಮಾಡುತ್ತೇವೆ|ಮಾಡ್ತೇನೆ|ಮಾಡ್ತೇವೆ))\W*$"
@@ -253,17 +253,23 @@ def asks_whose_number(text: str) -> bool:
     return any(_WHOSE_NUMBER.search(_SOMEBODY_WHO_GAVE.sub(" ", t)) for t in hindi_spellings(_norm(text)))
 
 
+def beside_whose_number(text: str) -> str:
+    """What was said without that question ("are you a robot who gave you my number" has no comma: a recogniser writes none)."""
+    return _WHOSE_NUMBER.sub(" ", _norm(text)).strip()
+
+
 def bare_yes(text: str) -> bool:
     """A plain yes and nothing else ("yes I enquired" is not one)."""
     return _PLAIN_YES.search(" ".join(w for w in _norm(text).split() if not gendered_words(w))) is not None   # (a title is how they speak to us)
 
 
 def asks_not_to_call(ours: str) -> bool:
-    """What we said last ends on "shall we not call you again?" (whoever wrote it, with or without the polite word)."""
+    """What we said last ends on "shall we not call you again?" (whoever wrote it, with or without the polite word, "call" in either script)."""
     from app.telephony import persona
 
     def bare(text: str) -> str:
-        return re.sub(r"అండీ|అండి|[\W_]", "", _norm(text).replace("\u200c", ""))
+        text = re.sub(r"కాల్|कॉल|ಕಾಲ್", "call", _norm(text).replace("మళ్లీ", "మళ్ళీ"))
+        return re.sub(r"అండీ|అండి|[\W_]", "", text)
 
     last = bare(ours)
     return any(last.endswith(bare(line.split(",", 1)[1])) for line in persona.DNC_CONFIRM.values())

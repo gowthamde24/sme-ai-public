@@ -489,6 +489,12 @@ def _record_usage(recorder: UsageRecorder, plan: CallPlan, call_id: uuid.UUID, d
     record_best_effort(recorder, plan.tenant_id, lines)
 
 
+def _asked_and_left(transcript: list[dict[str, Any]]) -> bool:
+    """The last thing we said was "shall we not call you again?" in the model's own turn (a goal call), and no "please call" came after it."""
+    ours = [i for i, t in enumerate(transcript) if t.get("who") == "assistant"]
+    return bool(ours) and triggers.asks_not_to_call(str(transcript[ours[-1]].get("text", ""))) and not any(triggers.wants_call(str(t.get("text", ""))) for t in transcript[ours[-1] + 1:])
+
+
 async def run_call(
     plan: CallPlan,
     line: PhoneLine,
@@ -693,7 +699,7 @@ async def run_call(
         with suppress(Exception):
             await translator.settle()   # the last lines' English, so the saved transcript has it too
     # "shall we not call you again?" left unanswered (they hung up or said nothing): do not call, for the Owner to check
-    unsure = bool(flags.get("stop_unsure")) or bool(phone_llm.awaiting_confirm)
+    unsure = bool(flags.get("stop_unsure")) or bool(phone_llm.awaiting_confirm) or (not flags["stop"] and _asked_and_left(line.transcript))
     result = outcome_mod.deterministic(answered=True, transcript=line.transcript, end_reason=line.end_reason, voicemail=flags["voicemail"], stop_requested=flags["stop"] and not flags.get("stop_unsure"), handover=flags["handover"], stop_unsure=unsure)
     result.cost_paise = outcome_mod.cost_paise(duration, plan.cost_paise_per_minute, plan.cost_pulse_s)
     if outcome_llm is not None:

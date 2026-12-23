@@ -214,6 +214,8 @@ ASKED_ABOUT = [
     "I will report you to the police about my order",
     "I will report you to the consumer court for the refund",
     "I will block you to the manager",
+    "I will report you to the manager and the police",
+    "I will report you to your manager and to the consumer court",
     "బ్లాక్ చేస్తా",
     "report chesthanu",
     "block kar dunga",
@@ -574,7 +576,10 @@ def test_a_goal_call_has_a_rule_for_that_question(lang: str) -> None:
     question = persona.DNC_CONFIRM[lang]
     assert question in rule and not triggers.says_wont_call(question), "an offer ends no call"
     # the model asks it, with or without the polite word
-    for asked in ("Sorry. " + question, question.replace(" అండీ", "")):
+    other = question.replace("మళ్ళీ", "మళ్లీ")
+    for latin, script in (("te", "కాల్"), ("hi", "कॉल"), ("kn", "ಕಾಲ್")):
+        other = other.replace("call", script) if lang == latin else other
+    for asked in ("Sorry. " + question, question.replace(" అండీ", ""), other):
         for said in ("yes", "yes sir", "haan ji", "వద్దు", "ಬೇಡ", "అవును", "don't call me"):
             replies, events, _ = _call(asked, "hello there", said, lang=lang)
             assert replies[1] == persona.STOP_ACK[lang] and events == ["stop"], said
@@ -583,6 +588,12 @@ def test_a_goal_call_has_a_rule_for_that_question(lang: str) -> None:
         # not clear: asked once more, by the code; not clear again: not called, for review
         replies, events, _ = _call(asked, "hello there", "I see, tell me", "hmm", lang=lang)
         assert replies[1:] == [question, persona.STOP_ACK[lang]] and events == ["stop_unsure"]
+
+
+def test_a_robot_who_gave_you_my_number_gets_both_answers() -> None:
+    said = _ask("unknown", "are you a robot who gave you my number")
+    line = persona.NUMBER_FROM["en"]["unknown"].replace("{business}", "Sri Silks")
+    assert said == " ".join([persona.HONEST_AI["en"], line, persona.OFFER_NO_CALLS["en"]])
 
 
 def test_a_text_rehearsal_does_not_ask_for_ever() -> None:
