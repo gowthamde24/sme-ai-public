@@ -58,7 +58,7 @@ export default async function WhatYouSellRoute({ params, searchParams }: PagePro
     notFound();
   }
   const lang = await getLang();
-  const words = wordsFor(lang, ["jobs.sell.", "catalogue.colour.", ...(whatYouSellLists() ? ["wls."] : [])], ["jobs.tb.s5.security", "jobs.sample", "jobs.sample.note"]);
+  const words = wordsFor(lang, ["jobs.sell.", "catalogue.colour.", "catalogue.fabric.", "catalogue.band.", ...(whatYouSellLists() ? ["wls."] : [])], ["catalogue.field.fabric", "catalogue.field.price_band", "catalogue.err.band", "jobs.tb.s5.security", "jobs.sample", "jobs.sample.note"]);
   const pack = await readPackCached(user.accessToken, tenantId).catch((error) => (error instanceof ApiAuthError ? redirect("/login") : null));
   // the owner's own lists (flag WHAT_YOU_SELL_LISTS); null = they could not be read (the page says so) or the feature is off
   const lists = whatYouSellLists() ? await getLists(user.accessToken, tenantId).catch((error) => (error instanceof ApiAuthError ? redirect("/login") : null)) : null;

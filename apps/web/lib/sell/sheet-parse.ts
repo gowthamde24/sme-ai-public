@@ -3,7 +3,7 @@
  * The owner's columns are never asked for by name: the header is read in English, Hindi, Telugu and Kannada words and in the shop's own shorthand ("rate", "MRP", "qty"); a sheet with no header is read as name then price.
  * Every row comes back with ONE plain status, so the preview can say what is wrong with it before anything is saved: nothing here saves.
  */
-import { COLOURS, FABRICS, type Colour } from "@/lib/api/catalogue";
+import { COLOURS, type Colour, type Fabric } from "@/lib/api/catalogue";
 import { guessFabric } from "@/lib/catalogue/fabric-guess";
 
 import { asciiDigits } from "./say-price";
@@ -111,9 +111,8 @@ function colourIn(text: string): Colour | null {
 }
 
 /** A fabric word inside the name, for the catalogue's own list ("Kanchi pattu bridal red" is kanchi_pattu); not asked of the owner. */
-export function fabricIn(name: string): (typeof FABRICS)[number] {
-  const t = norm(name).replace(/ /g, "");
-  return FABRICS.find((f) => f !== "other" && t.includes(f.replace(/_/g, ""))) ?? guessFabric(name) ?? "other";
+export function fabricIn(name: string): Fabric {
+  return guessFabric(name) ?? "other";
 }
 
 const MIN_RUPEES = 1;

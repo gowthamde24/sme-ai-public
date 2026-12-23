@@ -128242,6 +128242,17 @@
    "kn": "reviewed"
   }
  },
+ "jobs.sell.err.band": {
+  "en": "Write the price, or choose a price range.",
+  "te": "ధర రాయండి, లేదా ధర రేంజ్ ఎంచుకోండి.",
+  "hi": "कीमत लिखें, या दाम की रेंज चुनें।",
+  "kn": "ಬೆಲೆ ಬರೆಯಿರಿ, ಇಲ್ಲವೇ ಬೆಲೆಯ ರೇಂಜ್ ಆರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "jobs.sell.err.minutes": {
   "en": "Say how many minutes it takes, at least 5.",
   "te": "ఎన్ని నిమిషాలు పడుతుందో రాయండి, కనీసం 5.",

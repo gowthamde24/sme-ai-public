@@ -63,7 +63,7 @@ export type EntryOf<S extends SellStyle> = Extract<SellEntry, { style: S }>;
 export type SellData = { style: SellStyle; entries: SellEntry[]; live: boolean; cut?: boolean; /** the staging preview ("my business") drew the list from the sample data because the route is not there yet */ sample?: true };
 
 /** The sheet's choices for one entry (strings as typed; the server action checks and turns them into the payload). */
-export type ProductForm = { name: string; price: string; colours: Colour[]; stock: "in_stock" | "few_left" | "made_to_order"; count: string };
+export type ProductForm = { name: string; price: string; colours: Colour[]; stock: "in_stock" | "few_left" | "made_to_order"; count: string; /** the price range, chosen when no price is written ("" = not chosen) */ band?: PriceBand | ""; /** "" = what the name says */ fabric?: Fabric | "" };
 export type ServiceForm = { name: string; minutes: string; price: string; priceFrom: boolean; booking: Booking; place: Place | "" };
 export type CourseForm = { name: string; batch: string; startsOn: string; fee: string; seats: string; description: string };
 export type PropertyForm = { name: string; location: string; size: string; sizeUnit: SizeUnit; price: string; status: PropertyStatus; note: string };

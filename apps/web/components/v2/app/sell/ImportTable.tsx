@@ -2,6 +2,7 @@
 
 import { Check, X } from "lucide-react";
 
+import { guessFabric } from "@/lib/catalogue/fabric-guess";
 import { counts, restatus, type ImportRow, type RowStatus } from "@/lib/sell/sheet-parse";
 
 import type { makeT } from "../words";
@@ -63,6 +64,7 @@ export function ImportTable({ listName, fillCategory, rows, added, file, cut, re
             <span data-part="row-status" className={`col-start-1 row-start-2 flex items-center gap-1.5 text-[14px] font-semibold leading-snug md:col-start-auto md:row-start-auto ${TONE[r.status]}`}>
               {r.status === "ok" ? <Check aria-hidden="true" className="size-4 shrink-0" /> : null}
               {t(r.status === "ok" && r.priceText.trim() === "" ? "jobs.sell.imp.s.ok_no_price" : r.status === "no_price" && r.askPrice ? "jobs.sell.imp.s.ask_price" : `jobs.sell.imp.s.${r.status}`)}
+              {!listName && guessFabric(r.name) ? <span data-part="row-fabric" className="font-normal text-muted"> · {t(`catalogue.fabric.${guessFabric(r.name)}`)}</span> : null}
               {r.note ? <span data-part="row-note" className="font-normal text-muted"> · {r.note}</span> : null}
               {unsure(r) && r.status === "ok" ? <span data-part="row-check"> · {t("jobs.sell.imp.check")}</span> : null}
               {r.status === "no_price" && r.askPrice ? (

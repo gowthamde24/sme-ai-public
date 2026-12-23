@@ -1,12 +1,14 @@
 {
- "_comment": "Words an owner types in a saree's name that tell its fabric (English and Telugu, lower case). The form sets the fabric from the name until the owner picks one. Data, not code: add words here.",
- "kanchi_pattu": ["kanchi", "kanchipuram", "kanjivaram", "కంచి", "కాంజీవరం"],
- "dharmavaram_silk": ["dharmavaram", "ధర్మవరం"],
- "soft_silk": ["soft silk", "సాఫ్ట్ సిల్క్"],
- "cotton_silk": ["cotton silk", "కాటన్ సిల్క్"],
- "banarasi": ["banarasi", "benarasi", "banaras", "బనారసి"],
- "mysore_silk": ["mysore", "మైసూర్"],
- "uppada": ["uppada", "ఉప్పాడ"],
- "pure_cotton": ["pure cotton", "handloom", "cotton", "chanderi", "కాటన్", "చేనేత"],
- "georgette": ["georgette", "జార్జెట్"]
+ "_comment": "Words an owner types in a saree's name that tell its fabric (lower case, matched as whole words). A name with two fabrics, or with one of _not_these, says nothing for sure. Data, not code: add words here.",
+ "_not_these": ["poly", "polyester", "art", "semi", "imitation", "synthetic", "nylon", "rayon", "viscose", "linen", "lenin", "chiffon", "crepe", "organza", "tussar", "tissue", "jute", "net", "satin", "blend", "blended", "mix", "mixed", "type", "style", "model", "పాలీ", "పాలిస్టర్", "సెమీ", "లినెన్", "షిఫాన్", "క్రేప్", "ఆర్గంజా", "टसर", "पॉली", "पॉलिएस्टर", "सेमी", "लिनन", "शिफॉन", "क्रेप", "ಪಾಲಿ", "ಪಾಲಿಸ್ಟರ್", "ಸೆಮಿ", "ಲಿನನ್", "ಕ್ರೇಪ್"],
+ "_silk_words": ["silk", "pattu", "పట్టు", "సిల్క్", "सिल्क", "रेशम", "ಸಿಲ್ಕ್", "ರೇಷ್ಮೆ"],
+ "kanchi_pattu": ["kanchi", "kanchi pattu", "kanchipattu", "kanchipuram", "kanchivaram", "kanjivaram", "kanjeevaram", "కంచి", "కంచిపట్టు", "కాంచీపురం", "కాంజీవరం", "कांजीवरम", "ಕಂಚಿ", "ಕಾಂಜೀವರಂ"],
+ "dharmavaram_silk": ["dharmavaram", "ధర్మవరం", "धर्मवरम", "ಧರ್ಮಾವರಂ"],
+ "soft_silk": ["soft silk", "సాఫ్ట్ సిల్క్", "सॉफ्ट सिल्क", "ಸಾಫ್ಟ್ ಸಿಲ್ಕ್"],
+ "cotton_silk": ["cotton silk", "silk cotton", "కాటన్ సిల్క్", "कॉटन सिल्क", "ಕಾಟನ್ ಸಿಲ್ಕ್"],
+ "banarasi": ["banarasi", "benarasi", "banaras", "benares", "బనారసి", "బనారస్", "बनारसी", "ಬನಾರಸಿ"],
+ "mysore_silk": ["mysore silk", "mysore", "మైసూర్ సిల్క్", "మైసూర్", "मैसूर सिल्क", "ಮೈಸೂರು ಸಿಲ್ಕ್", "ಮೈಸೂರ್ ಸಿಲ್ಕ್"],
+ "uppada": ["uppada", "ఉప్పాడ", "ಉಪ್ಪಾಡ"],
+ "pure_cotton": ["pure cotton", "cotton", "కాటన్", "कॉटन", "ಕಾಟನ್"],
+ "georgette": ["georgette", "జార్జెట్", "जॉर्जेट", "ಜಾರ್ಜೆಟ್"]
 }

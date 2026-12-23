@@ -4,7 +4,8 @@ import { ArrowRight, Check, Trash2, Upload, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
-import { COLOURS, MAX_COLOURS } from "@/lib/api/catalogue";
+import { COLOURS, FABRICS, MAX_COLOURS, PRICE_BANDS } from "@/lib/api/catalogue";
+import { guessFabric } from "@/lib/catalogue/fabric-guess";
 import { fileKindOf, MAX_FILE_BYTES } from "@/lib/assistant-work/files";
 import { buildEntry, EMPTY, formOf, type Refusal, rupeesOf } from "@/lib/sell/forms";
 import { newEntryId } from "@/lib/sell/ids";
@@ -113,6 +114,14 @@ function Fields({ style, form, set, t, bad, owner, eg }: { /** the example name 
         {name}
         <Fld label={t("jobs.sell.f.price")}>
           <Num value={f.price} onChange={(v) => u("price", v)} label={t("jobs.sell.f.price")} invalid={inv("price")} placeholder={eg.price} />
+        </Fld>
+        {f.price.trim() === "" ? (
+          <Fld label={t("catalogue.field.price_band")}>
+            <Pick value={f.band ?? ""} onChange={(v) => u("band", v)} options={[{ id: "" as const, text: t("catalogue.err.band") }, ...options(PRICE_BANDS, "catalogue.band")]} label={t("catalogue.field.price_band")} />
+          </Fld>
+        ) : null}
+        <Fld label={t("catalogue.field.fabric")}>
+          <Pick value={f.fabric || (guessFabric(f.name) ?? "other")} onChange={(v) => u("fabric", v)} options={options(FABRICS, "catalogue.fabric")} label={t("catalogue.field.fabric")} />
         </Fld>
         <div role="group" aria-label={t("jobs.sell.p.colours")} className="flex flex-col gap-1.5">
           <span className="text-[15px] font-bold text-ink">{t("jobs.sell.p.colours")}</span>
@@ -785,6 +794,7 @@ export default function SellWork({ style, work, words, base, actions, live, owne
                 {view.entries.map((e, i) => (
                   <li key={e.id} className="flex min-h-14 items-center gap-3 px-4 py-2.5">
                     <SellRowBody entry={e} t={t} />
+                    {e.style === "products" && e.keep.fabric !== "other" ? <span data-part="fabric-said" className="text-[14px] text-muted">{t(`catalogue.fabric.${e.keep.fabric}`)}</span> : null}
                     {view.entries.length > 1 ? (
                       <button type="button" data-action="change-one" aria-label={`${t("jobs.sell.u.change")}: ${i + 1}`} onClick={() => setView({ v: "form", id: null, fresh: e.id, form: formOf(e), prior: null, hint: null, back: view.entries.filter((x) => x.id !== e.id) })} className="jb-press min-h-11 shrink-0 rounded-md border border-edge bg-surface px-3.5 text-[14px] font-semibold text-ink">
                         {t("jobs.sell.u.change")}

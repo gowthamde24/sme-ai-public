@@ -1,5 +1,5 @@
 import { guessFabric } from "@/lib/catalogue/fabric-guess";
-import { COLOURS, MAX_COLOURS, MAX_NAME, MAX_PRICE_PAISE, MIN_PRICE_PAISE, type PriceBand } from "@/lib/api/catalogue";
+import { COLOURS, FABRICS, MAX_COLOURS, MAX_NAME, MAX_PRICE_PAISE, MIN_PRICE_PAISE, PRICE_BANDS, type PriceBand } from "@/lib/api/catalogue";
 import type { SaveInput } from "@/components/v2/app/catalogue/catalogue-types";
 
 import { bigMoneyText, countNumber, dayFromShort, parseBigMoney, wholeNumber } from "./text";
@@ -10,7 +10,7 @@ import type {
 /**
  * The sheet's choices and the entry they make (pure: the sheet checks as the owner goes, the server action checks again with the same function, so what is saved is what was shown). A refusal is a CODE and the field it is about; the sentence is `jobs.sell.err.<code>`.
  */
-export type Refusal = { ok: false; code: "name" | "price" | "minutes" | "colours" | "count" | "fee" | "seats" | "size" | "moq" | "rates" | "day"; field: string };
+export type Refusal = { ok: false; code: "name" | "price" | "band" | "minutes" | "colours" | "count" | "fee" | "seats" | "size" | "moq" | "rates" | "day"; field: string };
 export type Built<E extends SellEntry> = { ok: true; entry: E } | Refusal;
 const no = (code: Refusal["code"], field: string): Refusal => ({ ok: false, code, field });
 
@@ -36,7 +36,7 @@ export function bandOfPaise(paise: number): PriceBand {
 }
 
 export const EMPTY: { [S in SellStyle]: SellForm[S] } = {
-  products: { name: "", price: "", colours: [], stock: "in_stock", count: "" },
+  products: { name: "", price: "", colours: [], stock: "in_stock", count: "", band: "", fabric: "" },
   services: { name: "", minutes: "30", price: "", priceFrom: false, booking: "any_day", place: "" },
   courses: { name: "", batch: "", startsOn: "", fee: "", seats: "", description: "" },
   properties: { name: "", location: "", size: "", sizeUnit: "sq_ft", price: "", status: "available", note: "" },
@@ -49,7 +49,7 @@ export function formOf<S extends SellStyle>(entry: Extract<SellEntry, { style: S
 export function formOf(entry: SellEntry): SellForm[SellStyle] {
   switch (entry.style) {
     case "products":
-      return { name: entry.name, price: entry.pricePaise === null ? "" : plain(entry.pricePaise), colours: entry.colours, stock: entry.stock.state === "sold_out" ? "in_stock" : entry.stock.state, count: entry.stock.state === "sold_out" ? "0" : entry.stock.count === null ? "" : String(entry.stock.count) }; // sold out opens as a count of 0, so another change never puts it back in stock
+      return { name: entry.name, price: entry.pricePaise === null ? "" : plain(entry.pricePaise), colours: entry.colours, stock: entry.stock.state === "sold_out" ? "in_stock" : entry.stock.state, count: entry.stock.state === "sold_out" ? "0" : entry.stock.count === null ? "" : String(entry.stock.count), band: entry.priceBand, fabric: entry.keep.fabric }; // sold out opens as a count of 0, so another change never puts it back in stock
     case "services":
       return { name: entry.name, minutes: entry.minutes === null ? "" : String(entry.minutes), price: entry.pricePaise === null ? "" : plain(entry.pricePaise), priceFrom: entry.priceFrom, booking: entry.booking, place: entry.place ?? "" };
     case "courses":
@@ -71,7 +71,9 @@ export function buildProduct(id: string, f: SellForm["products"], prior: Product
   const count = f.count.trim() === "" ? null : countNumber(f.count);
   if (f.count.trim() !== "" && count === null) return no("count", "count");
   // the exact price is the Owner's; an Admin's typed price only chooses the band the catalogue keeps for everyone
-  const band: PriceBand = paise !== null ? bandOfPaise(paise) : prior?.priceBand ?? "10k_25k";
+  // no price: the range the owner chose, or the one the item has; never one of ours (a customer can be told it)
+  const band = paise !== null ? bandOfPaise(paise) : PRICE_BANDS.find((b) => b === f.band) ?? prior?.priceBand;
+  if (band === undefined) return no("band", "band");
   return {
     ok: true,
     entry: {
@@ -83,8 +85,8 @@ export function buildProduct(id: string, f: SellForm["products"], prior: Product
       priceBand: band,
       colours: f.colours,
       stock: { state: count === 0 ? "sold_out" : f.stock, count },
-      // the sheet does not ask the fabric and the assistant tells it to customers: only what the name says, never a guess of ours
-      keep: prior?.keep ?? { fabric: guessFabric(name) ?? "other", zari: "none", border: null, occasions: [], active: false },
+      // the assistant tells the fabric to customers: the one chosen, else the item's own, else what the name says, never one of ours
+      keep: { ...(prior?.keep ?? { zari: "none", border: null, occasions: [], active: false }), fabric: FABRICS.find((x) => x === f.fabric) ?? prior?.keep.fabric ?? guessFabric(name) ?? "other" },
     },
   };
 }
