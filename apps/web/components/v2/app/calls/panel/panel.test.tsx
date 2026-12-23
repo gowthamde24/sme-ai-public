@@ -100,7 +100,7 @@ describe("Calls at once", () => {
     expect(details.open).toBe(true);
     expect(container.querySelector('[data-part="once-full"]')).toHaveTextContent("All are talking now. Add one more line so one more caller can be answered at the same time.");
     expect(container.querySelector('[data-part="once-note"]')).toBeNull();
-    expect(screen.getByRole("link", { name: "Add one more line (₹149 a month)" }).className).toContain("bg-");
+    expect(screen.getByRole("link", { name: "Add one more line (₹199 a month)" }).className).toContain("bg-");
   });
   it("with no line at all the Owner gets 'Buy a number'; a member does not", () => {
     const none: Lines = { total: 0, inUse: 0, lines: [] };
@@ -143,23 +143,23 @@ describe("Calls at once", () => {
   });
   it("'Add one more line' is for the Owner only, says the price of a line (PLAN_FACTS.extraLine), and writes to us", () => {
     const { container } = draw(MOCK_LINES, true);
-    const add = screen.getByRole("link", { name: "Add one more line (₹149 a month)" });
+    const add = screen.getByRole("link", { name: "Add one more line (₹199 a month)" });
     expect(add.getAttribute("href")).toMatch(/^mailto:support@.+\?subject=Add%20one%20more%20line$/);
-    expect(container.textContent).toContain("₹149 a month");
+    expect(container.textContent).toContain("₹199 a month");
     cleanup();
     draw(MOCK_LINES, false);
-    expect(screen.queryByRole("link", { name: "Add one more line (₹149 a month)" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Add one more line (₹199 a month)" })).toBeNull();
   });
   it("a route that cannot be read says so and guesses nothing; no lines at all says calls are not on", () => {
     const { container } = draw(null);
     expect(container.querySelector('[data-part="once-unread"]')).toHaveTextContent("We could not read your lines just now.");
     expect(container.querySelector("[data-line]")).toBeNull();
     expect(screen.queryByText(/calls at once$/)).toBeNull();
-    expect(screen.queryByRole("link", { name: "Add one more line (₹149 a month)" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Add one more line (₹199 a month)" })).toBeNull();
     cleanup();
     const none = draw({ total: 0, inUse: 0, lines: [] });
     expect(none.container.querySelector('[data-part="once-none"]')).toHaveTextContent("Calls are not switched on for your business yet.");
-    expect(screen.queryByRole("link", { name: "Add one more line (₹149 a month)" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Add one more line (₹199 a month)" })).toBeNull();
   });
   it("the test data says so; there is no input anywhere (no sentence form)", () => {
     const { container } = draw(MOCK_LINES, true, true);

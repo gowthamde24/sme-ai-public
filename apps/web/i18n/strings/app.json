@@ -37945,6 +37945,28 @@
    "kn": "reviewed"
   }
  },
+ "wa.state.needs_attention.by_owner": {
+  "en": "You switched this number off, so nothing goes out. Connect again to use it.",
+  "te": "మీరు ఈ నంబర్‌ని ఆఫ్ చేశారు, అందుకే ఏదీ వెళ్ళదు. వాడాలంటే మళ్ళీ కనెక్ట్ చేయండి.",
+  "hi": "आपने यह नंबर बंद किया है, इसलिए कुछ नहीं जाता। इस्तेमाल के लिए दोबारा कनेक्ट करें।",
+  "kn": "ನೀವು ಈ ನಂಬರ್ ಆಫ್ ಮಾಡಿದ್ದೀರಿ, ಅದಕ್ಕೇ ಏನೂ ಹೋಗುವುದಿಲ್ಲ. ಬಳಸಲು ಮತ್ತೆ ಕನೆಕ್ಟ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.state.needs_attention.by_meta": {
+  "en": "This number is not connected any more, so nothing goes out. Connect again to use it.",
+  "te": "ఈ నంబర్ ఇక కనెక్ట్ అయి లేదు, అందుకే ఏదీ వెళ్ళదు. వాడాలంటే మళ్ళీ కనెక్ట్ చేయండి.",
+  "hi": "यह नंबर अब कनेक्ट नहीं है, इसलिए कुछ नहीं जाता। इस्तेमाल के लिए दोबारा कनेक्ट करें।",
+  "kn": "ಈ ನಂಬರ್ ಇನ್ನು ಕನೆಕ್ಟ್ ಆಗಿಲ್ಲ, ಅದಕ್ಕೇ ಏನೂ ಹೋಗುವುದಿಲ್ಲ. ಬಳಸಲು ಮತ್ತೆ ಕನೆಕ್ಟ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "wa.state.needs_attention.token_missing": {
   "en": "The system does not have the access key named {ref}. The person who runs the system must add it. Until then nothing can be sent.",
   "te": "సిస్టమ్‌లో {ref} అనే యాక్సెస్ కీ లేదు. సిస్టమ్ నడిపే వ్యక్తి దాన్ని యాడ్ చేయాలి. అప్పటివరకు ఏదీ పంపలేం.",
@@ -90835,6 +90857,17 @@
    "kn": "reviewed"
   }
  },
+ "tc.no.start_not_free": {
+  "en": "The call could not be started just now, so nobody was called. Try again in a minute.",
+  "te": "కాల్ ఇప్పుడే మొదలు కాలేదు, అందుకే ఎవరికీ కాల్ వెళ్ళలేదు. ఒక నిమిషం తర్వాత మళ్ళీ ప్రయత్నించండి.",
+  "hi": "कॉल अभी शुरू नहीं हो सकी, इसलिए किसी को कॉल नहीं गई। एक मिनट बाद फिर से कोशिश करें।",
+  "kn": "ಕಾಲ್ ಈಗಲೇ ಶುರುವಾಗಲಿಲ್ಲ, ಅದಕ್ಕೇ ಯಾರಿಗೂ ಕಾಲ್ ಹೋಗಲಿಲ್ಲ. ಒಂದು ನಿಮಿಷದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "tc.no.other": {
   "en": "The call was not allowed. No call was made. Try again in a moment. If it keeps happening, contact us.",
   "te": "కాల్‌కి అనుమతి రాలేదు. కాల్ వెళ్ళలేదు. కాసేపటి తర్వాత మళ్ళీ ప్రయత్నించండి. మళ్ళీ మళ్ళీ అదే జరిగితే మమ్మల్ని సంప్రదించండి.",
@@ -140718,14 +140751,14 @@
   }
  },
  "ln.done": {
-  "en": "Done. One more call can run at a time.",
-  "te": "అయిపోయింది. ఇప్పుడు ఒకేసారి ఇంకో కాల్ నడవగలదు.",
-  "hi": "हो गया। अब एक साथ एक और कॉल चल सकता है।",
-  "kn": "ಆಯಿತು. ಈಗ ಒಂದೇ ಸಮಯದಲ್ಲಿ ಇನ್ನೊಂದು ಕರೆ ನಡೆಯಬಹುದು.",
+  "en": "Done. The new line is listed below.",
+  "te": "అయింది. కొత్త లైన్ కింద ఉంది.",
+  "hi": "हो गया। नई लाइन नीचे दिखाई गई है।",
+  "kn": "ಆಯಿತು. ಹೊಸ ಲೈನ್ ಕೆಳಗೆ ಇದೆ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "ln.credits": {
@@ -140806,14 +140839,14 @@
   }
  },
  "ln.row.getting": {
-  "en": "Getting ready",
-  "te": "రెడీ అవుతోంది",
-  "hi": "तैयार हो रही है",
-  "kn": "ರೆಡಿ ಆಗುತ್ತಿದೆ",
+  "en": "Being added. This usually takes a minute or two.",
+  "te": "యాడ్ అవుతోంది. సాధారణంగా ఒకటి రెండు నిమిషాలు పడుతుంది.",
+  "hi": "जोड़ी जा रही है। आम तौर पर एक-दो मिनट लगते हैं।",
+  "kn": "ಸೇರಿಸಲಾಗುತ್ತಿದೆ. ಸಾಮಾನ್ಯವಾಗಿ ಒಂದೆರಡು ನಿಮಿಷ ಆಗುತ್ತದೆ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "ln.row.cancel": {
@@ -140861,14 +140894,14 @@
   }
  },
  "ln.err.no_number": {
-  "en": "Get a phone number first. A new number comes with one call line.",
-  "te": "ముందు ఫోన్ నంబర్ తీసుకోండి. కొత్త నంబర్‌తో ఒక కాల్ లైన్ వస్తుంది.",
-  "hi": "पहले फ़ोन नंबर लें। नए नंबर के साथ एक कॉल लाइन आती है।",
-  "kn": "ಮೊದಲು ಫೋನ್ ನಂಬರ್ ತೆಗೆದುಕೊಳ್ಳಿ. ಹೊಸ ನಂಬರ್‌ನೊಂದಿಗೆ ಒಂದು ಕಾಲ್ ಲೈನ್ ಬರುತ್ತದೆ.",
+  "en": "Get a phone number first. It comes with one line.",
+  "te": "ముందు ఫోన్ నంబర్ తీసుకోండి. దానితో ఒక లైన్ వస్తుంది.",
+  "hi": "पहले फ़ोन नंबर लें। इसके साथ एक लाइन आती है।",
+  "kn": "ಮೊದಲು ಫೋನ್ ನಂಬರ್ ತೆಗೆದುಕೊಳ್ಳಿ. ಅದರ ಜೊತೆ ಒಂದು ಲೈನ್ ಬರುತ್ತದೆ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "ln.err.paused": {
@@ -140883,14 +140916,14 @@
   }
  },
  "ln.err.unavailable": {
-  "en": "We could not add the line just now. You were not charged. Try again in a minute.",
-  "te": "ఇప్పుడు లైన్ జోడించలేకపోయాం. మీకు డబ్బులు కట్ అవ్వలేదు. ఒక నిమిషంలో మళ్ళీ ప్రయత్నించండి.",
-  "hi": "अभी लाइन नहीं जोड़ पाए। आपके पैसे नहीं कटे। एक मिनट में फिर कोशिश कीजिए।",
-  "kn": "ಈಗ ಲೈನ್ ಸೇರಿಸಲಾಗಲಿಲ್ಲ. ನಿಮ್ಮ ಹಣ ಕಟ್ ಆಗಿಲ್ಲ. ಒಂದು ನಿಮಿಷದಲ್ಲಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "en": "Not possible right now. You were not charged. Please try again later.",
+  "te": "ప్రస్తుతం కుదరదు. మీ దగ్గర డబ్బులు తీసుకోలేదు. తర్వాత మళ్ళీ ప్రయత్నించండి.",
+  "hi": "अभी संभव नहीं है। आपसे कोई पैसे नहीं लिए गए। कृपया बाद में फिर से कोशिश करें।",
+  "kn": "ಈಗ ಆಗುವುದಿಲ್ಲ. ನಿಮ್ಮಿಂದ ಹಣ ತೆಗೆದುಕೊಂಡಿಲ್ಲ. ದಯವಿಟ್ಟು ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "ln.err.forbidden": {
@@ -140935,6 +140968,17 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "ln.err.not_added": {
+  "en": "That line could not be added and you got your money back. You can try again.",
+  "te": "ఆ లైన్ యాడ్ కాలేదు, మీ డబ్బులు తిరిగి వచ్చాయి. మళ్ళీ ప్రయత్నించొచ్చు.",
+  "hi": "वह लाइन नहीं जुड़ सकी और आपके पैसे वापस आ गए। आप फिर से कोशिश कर सकते हैं।",
+  "kn": "ಆ ಲೈನ್ ಸೇರಿಸಲು ಆಗಲಿಲ್ಲ, ನಿಮ್ಮ ಹಣ ಮರಳಿ ಬಂದಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "ln.test": {
