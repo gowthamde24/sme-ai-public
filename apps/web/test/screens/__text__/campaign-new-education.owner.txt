@@ -19,7 +19,7 @@ Only you see this, for example October payment reminders. Kind
   options: Payment due=payment_due* | Fee due=fee_due | Event=event | Exam=exam | Holiday=holiday
 Reminders only, never offers or promotion. The kind cannot be changed later. Language of the message
 <select label="Language of the message" described-by="The language the people read. The WhatsApp template must be in the same language.">
-  options: English=en* | Telugu=te | Hindi=hi | Kannada=kn
+  options: English=en* | Telugu=te | Hindi=hi | Kannada=kn | Tamil=ta | Malayalam=ml | Marathi=mr
 The language the people read. The WhatsApp template must be in the same language. WhatsApp template
 <select label="WhatsApp template" described-by="No approved reminder template in this language yet. WhatsApp settings">
   options: Choose later=*
