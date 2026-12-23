@@ -112,6 +112,17 @@ jobs:
       - run: pip install jsonschema && python3 scripts/packs_check.py
       # the old owl mascot's words never reach a customer (22 Dec 2026: "owl team" in te/hi/kn pack texts; Hindi उल्लू also means "fool")
       - run: python3 scripts/banned_words_check.py
+      # every call of the web has a route in the API (23 Dec 2026: "Cancel" of a waiting chat message called a path that did not exist). Here because this job runs for EVERY change: a web change against the
+      # committed route list, and an API change against the web's calls; `api-static` keeps the list equal to the API. Reads files only: nothing goes into a page.
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: apps/web
+      - run: npm run -s audit:api-calls
+        working-directory: apps/web
 
   # The web check is three jobs: web-static (lint, types, build, the route budget) and web-tests (two parts of the vitest suite, in parallel); THE required check `web` sums them up.
   web-static:
@@ -211,6 +222,8 @@ jobs:
           restore-keys: mypy-${{ runner.os }}-${{ hashFiles('services/ai-api/pyproject.toml') }}-
       - run: ruff check .
       - run: mypy
+      # packages/contracts/api_routes.txt is what the API registers (the web's check in `hygiene` reads it); this job runs for every change
+      - run: pytest -q -p no:cacheprovider tests/test_api_routes_list.py
 
   # 16 Dec 2026 (CI minutes): the heavy shards start only when the cheap checks passed (hygiene, api-static, db-pgtap: about 3 to 5 minutes), so a red lint or a red pgTAP guard no longer pays for 75+ minutes of shards.
   # A gate that was skipped by its lane counts as passed; a gate that failed makes this job SKIPPED, and the summary job `api` (or `db`) then fails (a skipped job whose lane ran is never a pass there).
