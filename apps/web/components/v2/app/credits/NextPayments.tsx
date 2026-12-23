@@ -42,7 +42,7 @@ export function NextPayments({ due, fallback, lang, words, minRupees = null, now
       <ul data-part="payment-rows" className="m-0 mt-2 flex list-none flex-col gap-1 p-0">
         {due.items.filter((i) => i.dueOn >= main.dueOn && i.dueOn <= main.lastDueOn).map((i, n) => (
           <li key={n} className="flex flex-wrap items-baseline justify-between gap-x-3 text-[15px] text-ink">
-            <span>{t(i.kind === "number" ? "cr.pay.number" : "cr.pay.line")} · {day(i.dueOn)}</span>
+            <span>{t(i.kind === "number" ? "cr.pay.number" : "cr.pay.line")} · {i.overdue ? t("cr.pay.was", { date: day(i.dueOn) }) : day(i.dueOn)}</span>
             <span className="font-semibold tabular-nums">{formatRupeesShort(i.paise)}</span>
           </li>
         ))}

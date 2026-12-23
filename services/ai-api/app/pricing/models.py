@@ -63,12 +63,12 @@ class PaymentsDueGroupOut(_Out):
 
 
 class PaymentsDueOut(_Out):
-    """23 Dec 2026, display only (app/pricing/payments_due.py): each number's and each extra channel's next payment, when it is due within 31 days (late ones included), earliest first."""
+    """23 Dec 2026, display only (app/pricing/payments_due.py): every payment of the numbers and extra channels due within 31 days (late ones included), earliest first."""
 
     complete: bool                       # false: the numbers or the channels could not be read just now, so `items` may lack some; never say "covered" or "nothing due" then
     items: list[PaymentDueOut]
     soon: PaymentsDueGroupOut | None     # due up to 7 days from today; null = nothing
-    later: PaymentsDueGroupOut | None    # the first day after that with a payment; null = none within 31 days
+    later: PaymentsDueGroupOut | None    # the first day after that with a payment; null = none within 31 days, or something is late (then the following dates are not known yet)
 
 
 class BalanceOut(_Out):

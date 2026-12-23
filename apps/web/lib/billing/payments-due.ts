@@ -1,11 +1,11 @@
 import type { RentDue } from "./rent-due";
 
 /**
- * Every payment of the next 31 days on `GET /billing/balance` (`payments_due`, 23 Dec 2026; docs/contracts/pricing-v2.md): each phone number's and each extra line's next payment, the sum of the next 7 days (`soon`)
+ * Every payment of the next 31 days on `GET /billing/balance` (`payments_due`, 23 Dec 2026; docs/contracts/pricing-v2.md): the phone numbers and the extra lines, the sum of the next 7 days (`soon`)
  * and the first day after them with a payment (`later`). DISPLAY ONLY: the API adds up and says what is missing, the web writes it down. An older API sends no such field: null, and the card is the one from next_rent_*. Pure.
  */
 export type PaymentKind = "number" | "channel";
-export type Payment = { kind: PaymentKind; dueOn: string; paise: number };
+export type Payment = { kind: PaymentKind; dueOn: string; paise: number; overdue: boolean };
 export type PaymentGroup = { dueOn: string; lastDueOn: string; paise: number; shortfallPaise: number; overdue: boolean; kinds: readonly PaymentKind[] };
 /** `complete` false: something could not be read just now, so nothing may be called covered */
 export type PaymentsDue = { complete: boolean; items: readonly Payment[]; soon: PaymentGroup | null; later: PaymentGroup | null };
@@ -32,8 +32,8 @@ export function parsePaymentsDue(json: unknown): PaymentsDue | null {
   if (soon === undefined || later === undefined) return null;
   const items: Payment[] = [];
   for (const i of x.items) {
-    if (!isRec(i) || !isKind(i.kind) || !isDay(i.due_on) || !isPaise(i.amount_paise, 1)) return null;
-    items.push({ kind: i.kind, dueOn: i.due_on, paise: i.amount_paise });
+    if (!isRec(i) || !isKind(i.kind) || !isDay(i.due_on) || !isPaise(i.amount_paise, 1) || typeof i.overdue !== "boolean") return null;
+    items.push({ kind: i.kind, dueOn: i.due_on, paise: i.amount_paise, overdue: i.overdue });
   }
   return { complete: x.complete, items, soon, later };
 }

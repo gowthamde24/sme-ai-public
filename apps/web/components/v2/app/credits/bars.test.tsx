@@ -97,6 +97,10 @@ describe("Next payments (the API's payments_due)", () => {
     expect(part("payment-after")).toHaveTextContent("After that, ₹499 is due on 10 January.");
     expect(part("next-payment")).not.toHaveTextContent("covers");
   });
+  it("a late payment among them is marked with its day", () => {
+    page({ payments_due: { complete: true, items: [item("number", "2026-12-20", 49900), item("channel", "2026-12-26", 19900)], soon: group("2026-12-20", "2026-12-26", 69800, 60950, ["number", "channel"]), later: null } });
+    expect(part("payment-rows")).toHaveTextContent("Phone number · was due on 20 December₹499Extra line · 26 December₹199");
+  });
   it("both covered: said for the payments, and the next date after them is only named", () => {
     page({ ...COVERED, balance_paise: 80000, payments_due: { ...WEEK, soon: { ...WEEK.soon, shortfall_paise: 0 } } });
     expect(part("rent-covered")).toHaveTextContent("₹698 is needed in the next 7 days. Your balance covers these payments.");

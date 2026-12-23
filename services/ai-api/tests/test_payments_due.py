@@ -44,6 +44,15 @@ def test_the_edges_of_the_two_windows() -> None:
     assert due([number("2026-12-30T20:00:00+00:00")], [])["later"]["due_on"] == "2026-12-31", "01:30 in India is the next day"
 
 
+def test_a_second_month_inside_the_window_is_listed_and_nothing_is_guessed_after_a_late_payment() -> None:
+    out = payments_due([number("2027-02-02T05:00:00+00:00")], [], 0, exempt=False, today=date(2027, 2, 1))
+    assert [i["due_on"] for i in out["items"]] == ["2027-02-02", "2027-03-02"] and out["later"]["due_on"] == "2027-03-02" and out["later"]["shortfall_paise"] == 99800
+    end = payments_due([number("2027-01-31T05:00:00+00:00")], [], 0, exempt=False, today=date(2027, 1, 30))
+    assert [i["due_on"] for i in end["items"]] == ["2027-01-31", "2027-02-28"], "the last day of a shorter month, as the database adds a month"
+    late = due([number("2026-12-21T05:00:00+00:00"), number("2027-01-22T05:00:00+00:00")], [])
+    assert [i["due_on"] for i in late["items"]] == ["2026-12-21", "2027-01-22"] and late["later"] is None, "the late one's next month may come before 22 January"
+
+
 def test_a_late_payment_and_a_debt_are_part_of_what_is_needed() -> None:
     out = due([number("2026-12-20T05:00:00+00:00")], [channel("2026-12-21T05:00:00+00:00", status="paused")], 0, owed_paise=5000)
     assert out["soon"]["overdue"] is True and out["soon"]["amount_paise"] == 69800 and out["soon"]["shortfall_paise"] == 74800

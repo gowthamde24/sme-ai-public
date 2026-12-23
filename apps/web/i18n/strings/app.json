@@ -135646,6 +135646,17 @@
    "kn": "draft"
   }
  },
+ "cr.pay.was": {
+  "en": "was due on {date}",
+  "te": "{date} కే కట్టాల్సింది",
+  "hi": "{date} को देना था",
+  "kn": "{date} ರಂದೇ ಕಟ್ಟಬೇಕಿತ್ತು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "cr.pay.number": {
   "en": "Phone number",
   "te": "ఫోన్ నంబర్",
