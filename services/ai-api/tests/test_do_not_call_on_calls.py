@@ -210,6 +210,10 @@ ASKED_ABOUT = [
     "I will block you if you ring again",
     "I will report you to the police",
     "I will report you to the consumer court",
+    "I will report you to your head office",
+    "I'm going to report you to my lawyer",
+    "I will report your number to the telecom people",
+    "number block kar dunga",
     "బ్లాక్ చేస్తా",
     "report chesthanu",
     "block kar dunga",
@@ -419,6 +423,11 @@ BOOKINGS = [
     "I will report you to the manager about my order",
     "I'll report your number to the bank for the refund",
     "aapko room block kar dunga",
+    "room number block kar dunga",
+    "रूम नंबर ब्लॉक कर दूँगा",
+    "రూమ్ నంబర్ బ్లాక్ చేస్తాను",
+    "ರೂಮ್ ನಂಬರ್ ಬ್ಲಾಕ್ ಮಾಡ್ತೀನಿ",
+    "I will report you to the delivery people about my bill",
     "మీకు రూమ్ బ్లాక్ చేస్తాను",
     "I will block your slot for tomorrow",
     "I will block you two rooms",
@@ -454,8 +463,16 @@ def test_a_threat_is_asked_about_once_and_yes_ends_the_calls(said: str) -> None:
 
 
 BARE_BLOCK = ["block karunga", "block chesthanu", "బ్లాక్ చేస్తా", "ब्लॉक कर दूँगा", "ಬ್ಲಾಕ್ ಮಾಡ್ತೀನಿ"]
-ABOUT_A_BOOKING = ["We have a room for two days.", "ఏ డేట్ కావాలి అండీ?", "कौन सा स्लॉट चाहिए?"]
-ABOUT_A_BOOKING += ["ಟೇಬಲ್ ಬೇಕಾ?", "Shall I keep the appointment?"]
+ABOUT_A_BOOKING = ["Which room do you want?", "ఏ స్లాట్ కావాలి అండీ?", "कौन सा स्लॉट चाहिए?"]
+ABOUT_A_BOOKING += ["ಟೇಬಲ್ ಬೇಕಾ?", "Sure. Shall I keep the appointment for you?"]
+NOT_ABOUT_A_BOOKING = [
+    "The price is 900 rupees.",
+    "Your saree is booked.",
+    "What is the date of the function?",
+    "Do you want the up-to-date price?",
+    "Is this about your booking?",
+    "The room is on the first floor. Anything else?",
+]
 
 
 @pytest.mark.parametrize("said", BARE_BLOCK)
@@ -464,12 +481,28 @@ def test_block_it_after_a_booking_question_is_the_booking(said: str) -> None:
         assert triggers.refusal_kind(said, ours) is None, ours
         replies, events, llm = _call(ours, "hello there", said, "అవును")
         assert replies == [ours] * 3 and events == [] and not llm.awaiting_confirm
-    assert triggers.refusal_kind(said, "The price is 900 rupees.") == "unsure"
+    for ours in NOT_ABOUT_A_BOOKING:
+        assert triggers.refusal_kind(said, ours) == "unsure", ours
+        assert _call(ours, "hello there", said)[0][1] == persona.DNC_CONFIRM["te"], ours
     assert triggers.refusal_kind("tumhe block kar dunga", ABOUT_A_BOOKING[0]) == "unsure"
 
 
+def test_the_shops_own_name_is_not_a_booking() -> None:
+    for shop in ("Sri Book Depot", "Sri Table Mats", "The Tea Room"):
+        ours = f"You have called {shop}, how can I help?"
+        assert triggers.refusal_kind("block karunga", triggers.without_name(ours, shop)) == "unsure"
+        llm = PhoneLlm(FakeLlm((ours,)), shop, lambda: "en")
+        turns = [{"role": "user", "content": "hello"}, {"role": "assistant", "content": ours}]
+        turns.append({"role": "user", "content": "block karunga"})
+
+        async def run(llm: PhoneLlm = llm, turns: list[dict[str, str]] = turns) -> str:
+            return "".join([p async for p in llm.stream("s", turns, "m")])
+
+        assert asyncio.run(run()) == persona.DNC_CONFIRM["en"], shop
+
+
 def test_the_second_recogniser_knows_what_was_said_before_too() -> None:
-    for ours, kept in (("We have a room for two days.", None), ("It is 900 rupees.", "unsure")):
+    for ours, kept in (("Do you want the room?", None), ("It is 900 rupees.", "unsure")):
         again = CallAgain()
         again.said(1, "hmm", ours)
         again.heard(1, "hmm", Heard("hi", 0.99, "ब्लॉक कर दूँगा"))
@@ -539,12 +572,48 @@ def test_a_caller_who_called_us_is_told_so() -> None:
         assert (persona.OFFER_NO_CALLS["en"] in said) != hidden
 
 
-OTHER_NUMBER_TALK = ["who gave my number to the courier", "note my number", "నా నంబర్ ఇది"]
+OTHER_NUMBER_TALK = [
+    "who gave my number to the courier",
+    "note my number",
+    "నా నంబర్ ఇది",
+    "the lady who gave you this number asked me to call",
+    "how did you get this number of sarees",
+    "who gave you this number plate",
+    "how do you find this number",
+    "నా నంబర్ ఎవరు ఇచ్చారో తెలుసు",
+]
 
 
 @pytest.mark.parametrize("said", OTHER_NUMBER_TALK)
 def test_other_talk_about_a_number_is_not_that_question(said: str) -> None:
     assert not triggers.asks_whose_number(said)
+
+
+@pytest.mark.parametrize("said", ["yes I enquired", "yes, what is the price", "okay"])
+def test_only_a_plain_yes_takes_the_offer(said: str) -> None:
+    replies, events, _ = _call("Okay.", "who gave you my number", said, lang="en")
+    assert replies[1] == "Okay." and events == []
+
+
+@pytest.mark.parametrize("said", ["yes", "Yes, please.", "haan", "అవును", "हाँ जी", "ಹೌದು"])
+def test_a_plain_yes_after_the_offer_is_asked_about(said: str) -> None:
+    replies, events, _ = _call("Okay.", "who gave you my number", said, lang="en")
+    assert replies[1] == persona.DNC_CONFIRM["en"] and events == []
+
+
+@pytest.mark.parametrize("lang", ["en", "te", "hi", "kn"])
+def test_a_goal_call_has_a_rule_for_that_question(lang: str) -> None:
+    goal = "Ask whether they will come on Sunday."
+    prompt = persona.outbound_goal_prompt(business="B", assistant=None, language=lang, goal=goal)
+    rule = prompt[prompt.index("15. WHO GAVE THEIR NUMBER.") :].split("\n", 1)[0]
+    for part in ("say sorry", "only what the goal itself states", "NEVER name or guess"):
+        assert part in rule
+    question = persona.DNC_CONFIRM[lang]
+    assert question in rule and not triggers.says_wont_call(question), "an offer ends no call"
+    # the model asks it; a plain yes ends the calls, anything else goes on
+    said, events, _ = _call("Sorry. " + question, "hello there", "yes", lang=lang)
+    assert said[1] == persona.STOP_ACK[lang] and events == ["stop"]
+    assert _call("Sorry. " + question, "hello there", "I see, tell me", lang=lang)[1] == []
 
 
 def test_a_refusal_beside_that_question_stays_a_refusal() -> None:

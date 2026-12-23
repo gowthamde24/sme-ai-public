@@ -145,9 +145,12 @@ class PhoneLlm:
                 yield persona.STOP_ACK.get(language, persona.STOP_ACK["en"])
                 return
         else:
-            kinds = [triggers.refusal_kind(text, ours_last) for text in both]
-            if offered and not any(kinds) and any(triggers.bare_yes(text) for text in both):
-                kinds = ["unsure"]   # "yes" to "if you do not want our calls, tell me": ask
+            kinds = [triggers.refusal_kind(text, triggers.without_name(ours_last, self._business)) for text in both]
+            if not any(kinds) and any(triggers.bare_yes(text) for text in both):
+                if ours_last.rstrip().endswith(tuple(persona.DNC_CONFIRM.values())):
+                    kinds = ["stop"]   # the model itself asked "shall we not call you again?" (a goal call, persona.outbound_goal_prompt rule 15)
+                elif offered:
+                    kinds = ["unsure"]   # "yes" to "if you do not want our calls, tell me": ask
             if any(kinds) and any(triggers.wants_call(text) for text in both):
                 kinds = ["unsure"]   # one turn heard both ways: ask
             kinds.append(self.late_refusal())

@@ -241,6 +241,7 @@ class CallVoiceSession(VoiceSession):
     _also_heard: tuple[str, ...] = ()   # the same turn as the OTHER recogniser wrote it: the fixed rules (do not call me, are you a robot, a person please) look at both
     _call_again: CallAgain | None = None
     turn_no = 0                         # the caller's turns so far
+    business = ""   # the shop's name
     on_refusal: Callable[[str], None] | None = None   # what a "do not call me" said with a goodbye does (the call's or the rehearsal's own event)
 
     def also_heard(self) -> tuple[str, ...]:
@@ -267,9 +268,9 @@ class CallVoiceSession(VoiceSession):
         self._also_heard = tuple(h.text for h in verdict.also if h.sure and not (triggers.wants_call(own) and triggers.refusal_kind(h.text, self._our_last()) is not None))
 
     def _our_last(self) -> str:
-        """What the assistant said last, before this turn."""
+        """What the assistant said last, before this turn, without the shop's name."""
         history = getattr(getattr(getattr(self, "conv", None), "session", None), "history", ())
-        return next((m["content"] for m in reversed(history) if m.get("role") == "assistant"), "")
+        return triggers.without_name(next((m["content"] for m in reversed(history) if m.get("role") == "assistant"), ""), self.business)
 
     def _refusal_now(self, own: str) -> str | None:
         """This turn's "do not call me", where no reply of the phone model will look at it."""
@@ -613,7 +614,7 @@ async def run_call(
     if hasattr(line, "notice_speaker"):   # the take-over announcement (TAKEOVER_ANNOUNCE) is spoken in the call's own voice and language
         line.notice_speaker = lambda: session._say(persona.TAKE_OVER_NOTICE.get(session.language, persona.TAKE_OVER_NOTICE["en"]))
     holder["s"] = session
-    session.on_refusal = on_event
+    session.on_refusal, session.business = on_event, plan.business
     session.listen_for_languages()
 
     def closing_cancelled() -> None:

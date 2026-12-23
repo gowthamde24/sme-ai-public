@@ -271,7 +271,7 @@ async def practice_talk_training(ctx: OwnerOrAdmin, runtime: RuntimeDep, body: P
     messages = [{"role": "user" if t.who == "customer" else "assistant", "content": t.text} for t in body.turns]
     events: list[str] = []
     llm = PhoneLlm(bv.fast_llm(), business, lambda: body.language, on_event=events.append)
-    llm.number_from = "incoming"
+    llm.number_from = "hidden"   # (typed practice: there is no number)
 
     async def reply() -> str:
         return "".join([piece async for piece in llm.stream(system, messages, bv.model_ids()["fast"])]).strip()

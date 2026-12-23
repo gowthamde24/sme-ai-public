@@ -75,31 +75,33 @@ _BLOCK_LATIN = r"block\s+(?:chest(?:h)?a(?:nu|mu)?|cheyistha(?:nu)?|kar\s*(?:doo
 _BLOCK_TE = r"(?:బ్లాక్|block)\s*(?:చేస్తా|కొడతా)(?:ను|ము|మ్)?"
 _BLOCK_HI = r"(?:ब्लॉक|block)\s*(?:करूँग|करूंग|करेंग|कर\s*दूँग|कर\s*दूंग|कर\s*देंग)[ाीे]"
 _BLOCK_KN = r"(?:ಬ್ಲಾಕ್|block)\s*(?:ಮಾಡ್ತೀನಿ|ಮಾಡ್ತೀವಿ|ಮಾಡುತ್ತೇನೆ|ಮಾಡುತ್ತೇವೆ|ಮಾಡ್ತೇನೆ|ಮಾಡ್ತೇವೆ)"
+_NO_ROOM = "".join(f"(?<!{w} )" for w in ("room", "table", "seat", "slot", "flat", "రూమ్", "టేబుల్", "సీట్", "रूम", "टेबल", "सीट", "ರೂಮ್", "ಟೇಬಲ್", "ಸೀಟ್"))   # "room number" is a booking
 _BARE_BLOCK = re.compile(rf"^\W*(?:{_BLOCK_LATIN}|{_BLOCK_TE}|{_BLOCK_HI}|{_BLOCK_KN})\W*$")
 _THREAT = re.compile(
     r"\bnever\s+gave\s+(?:you\s+my\s+(?:phone\s+|mobile\s+)?number|my\s+(?:phone\s+|mobile\s+)?number\s+to\s+you)\b|^\W*i\s+never\s+gave\s+it\s+to\s+you\W*$"
-    # the object ends there: "I will block you two rooms", "I will report you the reading" and "I will report you to the manager about my order" are not threats
+    # the object ends there: "I will block you two rooms", "I will report you the reading" and "I will report you to the manager about my order" are not threats; "to" anybody else is asked about
     r"|\bi(?:\s+will|\s+shall|'ll|\s+am\s+going\s+to|'m\s+going\s+to|\s+am\s+gonna|'m\s+gonna)\s+(?:(?:surely|definitely|also|just)\s+)?(?:report|block)\s+(?:you|(?:this|your)\s+number)"
-    rf"(?:{_ENDS_HERE}|(?=\s+to\s+(?:the\s+)?(?:police|cops|cyber\w*|consumer\s+\w+|court|trai|authorit\w+)\b))"
+    rf"(?:{_ENDS_HERE}|(?=\s+to\b(?![^.!?]*\b(?:orders?|refunds?|bills?|manager|deliver\w*)\b)))"
     # with no object it can be a lab report: only when it is all that was said
     r"|^\W*(?:report\s+(?:chest(?:h)?a(?:nu|mu)?|cheyistha(?:nu)?|kar\s*(?:doo?n?g[ai]|du?ng[ai]|denge)|karoo?ng[ai]|karung[ai]|karenge|madta?ini|maadtini|madthini)"
     r"|రిపోర్ట్\s*(?:చేస్తా|కొడతా)(?:ను|ము|మ్)?|रिपोर्ट\s*(?:करूँग|करूंग|करेंग|कर\s*दूँग|कर\s*दूंग|कर\s*देंग)[ाीे]|ರಿಪೋರ್ಟ್\s*(?:ಮಾಡ್ತೀನಿ|ಮಾಡ್ತೀವಿ|ಮಾಡುತ್ತೇನೆ|ಮಾಡುತ್ತೇವೆ|ಮಾಡ್ತೇನೆ|ಮಾಡ್ತೇವೆ))\W*$"
     # you, or a number, right before it: nobody books that
-    rf"|\b(?:tumhen?|tumko|tujhe|aapko|aap\s+ko|mimmalni|ninnu|nimmannu?|ninnannu?|number)\s+{_BLOCK_LATIN}{_ENDS_HERE}"
-    rf"|(?:మిమ్మల్ని|మిమ్మల్నీ|మిమ్మలని|నిన్ను|(?:నంబర్|నెంబర్|number)(?:\s*ని)?)\s*{_BLOCK_TE}{_ENDS_HERE}"
-    rf"|(?:तुम्हें|तुम्हे|तुमको|तुझे|आपको|आप\s+को|नंबर|नम्बर|number)\s*(?:को\s*)?{_BLOCK_HI}{_ENDS_HERE}"
-    rf"|(?:ನಿಮ್ಮನ್ನ|ನಿಮ್ಮನ್ನು|ನಿನ್ನನ್ನ|ನಿನ್ನನ್ನು|ನಿನ್ನ|(?:ನಂಬರ್|number)\s*(?:ನ್ನು|ನ್ನ|ಅನ್ನು)?)\s*{_BLOCK_KN}{_ENDS_HERE}"
+    rf"|\b(?:tumhen?|tumko|tujhe|aapko|aap\s+ko|mimmalni|ninnu|nimmannu?|ninnannu?|{_NO_ROOM}number)\s+{_BLOCK_LATIN}{_ENDS_HERE}"
+    rf"|(?:మిమ్మల్ని|మిమ్మల్నీ|మిమ్మలని|నిన్ను|{_NO_ROOM}(?:నంబర్|నెంబర్|number)(?:\s*ని)?)\s*{_BLOCK_TE}{_ENDS_HERE}"
+    rf"|(?:तुम्हें|तुम्हे|तुमको|तुझे|आपको|आप\s+को|{_NO_ROOM}(?:नंबर|नम्बर|number))\s*(?:को\s*)?{_BLOCK_HI}{_ENDS_HERE}"
+    rf"|(?:ನಿಮ್ಮನ್ನ|ನಿಮ್ಮನ್ನು|ನಿನ್ನನ್ನ|ನಿನ್ನನ್ನು|ನಿನ್ನ|{_NO_ROOM}(?:ನಂಬರ್|number)\s*(?:ನ್ನು|ನ್ನ|ಅನ್ನು)?)\s*{_BLOCK_KN}{_ENDS_HERE}"
 )
+# asked about a room, a table, a slot, a seat or an appointment: only in the question itself, and never a word like "booked" or "date" (they stand in ordinary replies and in shop names)
 _BOOKING = re.compile(
-    r"\b(?:rooms?|tables?|slots?|dates?|seats?|book(?:ing|ings|ed)?|appointments?|reserv\w+|block)\b|రూమ్|రూం|టేబుల్|స్లాట్|డేట్|తేదీ|సీట్|బుక్|బ్లాక్|అపాయింట్|रूम|कमर|टेबल|स्लॉट|डेट|तारीख|सीट|बुक|ब्लॉक|अपॉइंट|अपॉइन्ट"
-    r"|ರೂಮ್|ರೂಂ|ಟೇಬಲ್|ಸ್ಲಾಟ್|ಡೇಟ್|ದಿನಾಂಕ|ಸೀಟ್|ಬುಕ್|ಬ್ಲಾಕ್|ಅಪಾಯಿಂಟ್"
+    r"(?:\b(?:rooms?|tables?|slots?|seats?|appointments?)\b|రూమ్|రూం|టేబుల్|స్లాట్|సీట్|అపాయింట్|रूम|कमर[ाे]|टेबल|स्लॉट|सीट|अपॉइंट|अपॉइन्ट|ರೂಮ್|ರೂಂ|ಟೇಬಲ್|ಸ್ಲಾಟ್|ಸೀಟ್|ಅಪಾಯಿಂಟ್)[^.?!\u0964]*\?"
 )
 # "who gave you my number?": a question, answered with what is known and the offer not to call again; no refusal by itself. The Indian lines are drafts, not read by a native speaker.
 _WHOSE_NUMBER = re.compile(
-    r"\bwho\s+(?:(?:has\s+)?given?|gave)\s+(?:you\s+(?:my|this)\s+(?:phone\s+|mobile\s+)?number|(?:my|this)\s+(?:phone\s+|mobile\s+)?number\s+to\s+you)\b|\b(?:where|how)\s+(?:did|do|have)\s+you\s+(?:get|got|have|find)\s+(?:my|this)\s+(?:phone\s+|mobile\s+)?number\b"
+    # at the start of what is said ("the lady who gave you this number asked me" is no question), and about a phone number ("this number of sarees", "number plate")
+    r"(?:^|[,.?!]|\b(?:and|but|so|tell\s+me|excuse\s+me|hello|hey))\s*(?:who\s+(?:has\s+given|gave)\s+(?:you\s+(?:my|this)\s+(?:phone\s+|mobile\s+)?number|(?:my|this)\s+(?:phone\s+|mobile\s+)?number\s+to\s+you)|(?:where|how)\s+did\s+you\s+(?:get|find)\s+(?:my|this)\s+(?:phone\s+|mobile\s+)?number)\b(?!\s+(?:of|for|plates?)\b)"
     r"|\bmera\s+(?:phone\s+)?number\s+(?:(?:aapko|aap\s+ko|tumhen?|tumko)\s+)?(?:kisne\s+(?:diya|di|de\s+diya)|kaha+n?\s+se\s+mila)\b|\bkisne\s+(?:diya|di)\s+(?:(?:aapko|aap\s+ko|tumhen?|tumko)\s+)?mera\s+(?:phone\s+)?number\b"
     r"|\bna+\s+(?:phone\s+)?(?:number|nambar)\s+(?:(?:meeku|miku|neeku)\s+)?(?:evaru\s*i(?:ch)?cha+ru|evari?chcha+ru)\b|\bnanna\s+(?:phone\s+)?number\s+(?:(?:nimage|nimge)\s+)?ya+ru\s+kott(?:aru|ru)\b"
-    r"|నా\s*(?:ఫోన్\s*|phone\s*)?(?:నంబర్|నెంబర్|number)\s*(?:(?:మీకు|నీకు)\s*)?(?:ఎవరు\s*ఇచ్చా|ఎవరిచ్చా|ఎలా\s*(?:వచ్చింది|దొరికింది|తెలుసు)|ఎక్కడ(?:ి\s*నుంచి|\s*నుంచి)?\s*(?:వచ్చింది|దొరికింది))"
+    r"|నా\s*(?:ఫోన్\s*|phone\s*)?(?:నంబర్|నెంబర్|number)\s*(?:(?:మీకు|నీకు)\s*)?(?:(?:ఎవరు\s*ఇచ్చా|ఎవరిచ్చా)ర(?:ు|ండి|ండీ)|ఎలా\s*(?:వచ్చింది|దొరికింది|తెలుసు)|ఎక్కడ(?:ి\s*నుంచి|\s*నుంచి)?\s*(?:వచ్చింది|దొరికింది))"
     r"|(?:मेरा|मेरे|ये|यह)\s+(?:फोन\s*|phone\s*)?(?:नंबर|नम्बर|number)\s*(?:(?:आपको|आप\s+को|तुम्हें|तुम्हे|तुमको)\s*)?(?:किसने\s*(?:दिया|दे\s*दिया)|(?:कहाँ|कहां|किधर)\s*से\s*मिला|कैसे\s*मिला)|किसने\s*दिया\s*(?:(?:आपको|तुम्हें|तुमको)\s*)?मेरा\s*(?:फोन\s*)?(?:नंबर|नम्बर|number)"
     r"|(?:ನನ್ನ|ಈ)\s*(?:ಫೋನ್\s*|phone\s*)?(?:ನಂಬರ್|ನಂಬರು|number)\s*(?:(?:ನಿಮಗೆ|ನಿಮ್ಗೆ|ನಿನಗೆ)\s*)?(?:ಯಾರು\s*ಕೊಟ್ಟ|(?:ಎಲ್ಲಿಂದ|ಎಲ್ಲಿ|ಹೇಗೆ)\s*ಸಿಕ್ಕ?[ಿ್])"
 )
@@ -209,6 +211,7 @@ _WONT_CALL = re.compile(
 )
 # the answer to "shall we not call you again?"
 _YES = re.compile(r"^\W*(?:yes|yeah|yep|correct|right|అవును|ఔను|हाँ|हां|जी\s+हाँ|ಹೌದು|ஆமா|ஆமாம்|അതെ|हो)(?![\w\u0900-\u0D7F])", re.IGNORECASE)
+_PLAIN_YES = re.compile(r"^\W*(?:(?:yes|yeah|yep|haan?|హా|అవును|అవునండీ?|అవునండి|हाँ|हां|जी|ಹೌದು)\W*)+(?:please\W*)?$")
 _DO_CALL = re.compile(
     r"\b(?:please|pls|plz)\s+(?:do\s+)?(?:call|phone|ring)\b|\bdo\s+(?:please\s+)?(?:call|phone|ring)\b|\b(?:you\s+(?:can|may|could)|can\s+you|could\s+you)\s+(?:please\s+|still\s+|surely\s+)?(?:call|phone|ring)\b"
     r"|(?<!you )(?<!they )(?<!people )\b(?:call|phone|ring)\s+me\b|\bgive\s+me\s+a\s+(?:call|ring)\b"
@@ -266,13 +269,18 @@ def asks_whose_number(text: str) -> bool:
 
 
 def bare_yes(text: str) -> bool:
-    """Only a yes: after "if you do not want our calls, tell me" nobody can say what it means."""
-    return len(text.split()) <= 3 and _YES.search(_norm(text)) is not None
+    """A plain yes and nothing else ("yes I enquired" is not one)."""
+    return _PLAIN_YES.search(_norm(text)) is not None
+
+
+def without_name(text: str, business: str) -> str:
+    """What we said, without the shop's own name in it ("Sri Table Mats" is not a table)."""
+    return re.sub(re.escape(business), " ", text, flags=re.IGNORECASE) if business.strip() else text
 
 
 def refusal_kind(text: str, after: str = "") -> str | None:
     """"stop": do not call again (the stated forms, or a total refusal in the same breath as any word for calling); "unsure": a refusal and calling are mixed in a way that is not clear, so ask once;
-    None: neither (a "not now, call later" without a refusal, an ordinary "no"). `after`: what we had said just before ("shall I keep the room?" - "block karunga" is then a booking)."""
+    None: neither (a "not now, call later" without a refusal, an ordinary "no"). `after`: what we had said just before, without the shop's name ("shall I keep the room?" - "block karunga" is then a booking)."""
     booking = _BOOKING.search(_norm(after)) is not None
     heard = {None if booking and _BARE_BLOCK.search(t) else _refusal_of(t) for t in hindi_spellings(_norm(text))}
     return "stop" if "stop" in heard else "unsure" if "unsure" in heard else None

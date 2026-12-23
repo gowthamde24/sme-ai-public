@@ -37,21 +37,21 @@ DNC_CONFIRM = {"en": "Sorry, shall we not call you again?", "te": "సారీ 
 STOP_ACK = {"en": "Understood, we will not call you again. Sorry to disturb you. Thank you.", "te": "సారీ అండీ, మళ్ళీ కాల్ చేయం.", "hi": "समझ गए जी, दोबारा कॉल नहीं करेंगे। परेशान करने के लिए sorry। Thank you.",
             "kn": "ಅರ್ಥ ಆಯ್ತು, ಮತ್ತೆ ಕಾಲ್ ಮಾಡಲ್ಲ. ತೊಂದರೆ ಕೊಟ್ಟಿದ್ದಕ್ಕೆ sorry. Thank you.", "ta": "புரிந்தது, மறுபடி கால் பண்ண மாட்டோம். தொந்தரவுக்கு sorry. Thank you.", "ml": "മനസ്സിലായി, ഇനി വിളിക്കില്ല. ബുദ്ധിമുട്ടിച്ചതിന് sorry. Thank you.",
             "mr": "समजलं, आम्ही पुन्हा कॉल करणार नाही. त्रास दिल्याबद्दल sorry. Thank you."}
-# "who gave you my number?" (24 Dec 2026): what the shop knows, then the offer not to call again (OFFER_NO_CALLS). "enquiry": the person wrote to the shop; "visit": they gave it at the shop; "incoming": they called us; "hidden": they called us and the number is not shown (no offer then: there is no
+# "who gave you my number?" (24 Dec 2026): what the shop knows, then the offer not to call again (OFFER_NO_CALLS). "enquiry": the person wrote to the shop; "visit": they gave it when they spoke to the shop; "incoming": they called us; "hidden": they called us and the number is not shown (no offer then: there is no
 # number to leave out); "unknown": we say so.
 # te, hi and kn are DRAFTS: not spoken until the Owner has read them. A language that is not in NUMBER_LINES_READ has no fixed answer: the model answers, with the rule in its instructions (sorry, only what a fact says, the offer to stop).
 NUMBER_LINES_READ = frozenset({"en"})
 NUMBER_FROM = {
-    "en": {"enquiry": "This is {business}. You sent us an enquiry, and your number came with it.", "visit": "This is {business}. You gave us your number at our shop.",
+    "en": {"enquiry": "This is {business}. You sent us an enquiry, and your number came with it.", "visit": "This is {business}. You gave us your number when you spoke to our shop.",
            "unknown": "This is {business}. Sorry, I can't see here who gave us your number.",
            "incoming": "You have called {business}. I can see your number because you called us.", "hidden": "You have called {business}. Your number is not shown to me."},
-    "te": {"enquiry": "ఇది {business}. మీరు మాకు ఎంక్వైరీ పంపారు, మీ నంబర్ అందులోనే వచ్చింది.", "visit": "ఇది {business}. మీరు మా షాప్ లో మీ నంబర్ ఇచ్చారు.",
+    "te": {"enquiry": "ఇది {business}. మీరు మాకు ఎంక్వైరీ పంపారు, మీ నంబర్ అందులోనే వచ్చింది.", "visit": "ఇది {business}. మీరు మా షాప్ వాళ్ళతో మాట్లాడినప్పుడు మీ నంబర్ ఇచ్చారు.",
            "unknown": "ఇది {business}. సారీ అండీ, మీ నంబర్ ఎవరు ఇచ్చారో నాకు ఇక్కడ కనిపించట్లేదు.",
            "incoming": "మీరు {business} కి కాల్ చేశారు. మీరు కాల్ చేశారు కాబట్టి మీ నంబర్ నాకు కనిపిస్తోంది.", "hidden": "మీరు {business} కి కాల్ చేశారు. మీ నంబర్ నాకు కనిపించట్లేదు."},
-    "hi": {"enquiry": "यह {business} है। आपने हमें पूछताछ भेजी थी, आपका नंबर उसी में आया था।", "visit": "यह {business} है। आपने हमारी shop पर अपना नंबर दिया था।",
+    "hi": {"enquiry": "यह {business} है। आपने हमें पूछताछ भेजी थी, आपका नंबर उसी में आया था।", "visit": "यह {business} है। आपने हमारी shop से बात करते समय अपना नंबर दिया था।",
            "unknown": "यह {business} है। सॉरी जी, आपका नंबर किसने दिया, यह मुझे यहाँ दिख नहीं रहा।",
            "incoming": "आपने {business} को कॉल किया है। आपने कॉल किया, इसलिए आपका नंबर मुझे दिख रहा है।", "hidden": "आपने {business} को कॉल किया है। आपका नंबर मुझे दिख नहीं रहा।"},
-    "kn": {"enquiry": "ಇದು {business}. ನೀವು ನಮಗೆ ವಿಚಾರಣೆ ಕಳಿಸಿದ್ರಿ, ನಿಮ್ಮ ನಂಬರ್ ಅದರಲ್ಲೇ ಬಂತು.", "visit": "ಇದು {business}. ನೀವು ನಮ್ಮ ಶಾಪ್‌ನಲ್ಲಿ ನಿಮ್ಮ ನಂಬರ್ ಕೊಟ್ಟಿದ್ರಿ.",
+    "kn": {"enquiry": "ಇದು {business}. ನೀವು ನಮಗೆ ವಿಚಾರಣೆ ಕಳಿಸಿದ್ರಿ, ನಿಮ್ಮ ನಂಬರ್ ಅದರಲ್ಲೇ ಬಂತು.", "visit": "ಇದು {business}. ನೀವು ನಮ್ಮ ಶಾಪ್‌ನವರ ಜೊತೆ ಮಾತಾಡಿದಾಗ ನಿಮ್ಮ ನಂಬರ್ ಕೊಟ್ಟಿದ್ರಿ.",
            "unknown": "ಇದು {business}. ಸಾರಿ, ನಿಮ್ಮ ನಂಬರ್ ಯಾರು ಕೊಟ್ಟರು ಅಂತ ನನಗೆ ಇಲ್ಲಿ ಕಾಣ್ತಿಲ್ಲ.",
            "incoming": "ನೀವು {business} ಗೆ ಕಾಲ್ ಮಾಡಿದ್ದೀರಿ. ನೀವು ಕಾಲ್ ಮಾಡಿದ್ರಿಂದ ನಿಮ್ಮ ನಂಬರ್ ನನಗೆ ಕಾಣ್ತಿದೆ.", "hidden": "ನೀವು {business} ಗೆ ಕಾಲ್ ಮಾಡಿದ್ದೀರಿ. ನಿಮ್ಮ ನಂಬರ್ ನನಗೆ ಕಾಣ್ತಿಲ್ಲ."},
 }
@@ -466,6 +466,9 @@ def outbound_goal_prompt(*, business: str, assistant: str | None, language: str,
         "Say thanks as \"థాంక్స్ అండి\" (\"థాంక్స్\" in a casual tone), never \"ధన్యవాదాలు\".",
         "14. FACTS: SAY WHAT YOU WERE GIVEN, ADMIT WHAT YOU WERE NOT. When the person asks for a fact (where the shop is, an address, a price, a discount, stock, a time), look in the goal first: if the goal states it, say it plainly, as it is written. "
         "Only if the goal does NOT contain it, say so in ONE short plain sentence (that you do not have it on this call); NEVER answer \"where\" with the business's own name or any place you were not given, never make up or hint at an answer, and add no \"by the way\" remark or anything you were not asked.",
+        # (a question, not "we will not call you again": those words are a promise and end the call as "do not call")
+        "15. WHO GAVE THEIR NUMBER. If they ask who gave you their number or how you got it: say sorry briefly and say only what the goal itself states about that; if it states nothing, say you do not have that on this call. NEVER name or guess a person or a source. "
+        f"Then offer not to call again, with this question and nothing after it: \"{DNC_CONFIRM.get(language, DNC_CONFIRM['en'])}\" (this offer is true: rule 1 does not forbid it).",
         *rules,
         *([f"ALREADY SAID: the call opened with this line, and the person has heard it: \"{opening}\" Never greet again, never introduce yourself again, never repeat the opening or its question: answer what they say, or go straight to the next point of the goal."] if opening else []),
         register,
