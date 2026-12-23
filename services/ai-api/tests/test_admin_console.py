@@ -567,6 +567,22 @@ def test_an_alert_kind_the_api_does_not_know_never_breaks_the_staff_list() -> No
     assert [(a.kind, a.severity) for a in got.items] == [("telephony_setting", "warn"), ("recording_deletion", "warn"), ("other", "warn")], "a broken row is skipped, the rest are shown"
 
 
+def test_every_alert_kind_the_database_allows_is_known_to_the_api() -> None:
+    import re
+    from pathlib import Path
+
+    from app.admin.service import ALERT_KINDS
+
+    migrations = sorted((Path(__file__).resolve().parents[3] / "supabase" / "migrations").glob("*.sql"))
+    last = ""
+    for path in migrations:   # the newest definition of the check wins (each migration drops and re-adds it)
+        found = re.findall(r"alerts_kind_check check \(kind in \(([^)]*)\)\)", path.read_text(encoding="utf-8"))
+        if found:
+            last = found[-1]
+    allowed = set(re.findall(r"'([a-z_]+)'", last))
+    assert allowed and allowed <= ALERT_KINDS, f"kinds the database allows but the API does not know: {sorted(allowed - ALERT_KINDS)}"
+
+
 def test_staff_resend_an_invoice_to_the_owner_of_that_business() -> None:
     from datetime import UTC, datetime
 
