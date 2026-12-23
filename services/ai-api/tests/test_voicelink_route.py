@@ -131,8 +131,7 @@ async def test_refusals_never_start_a_call_a_call_we_placed_is_not_built_yet_and
         task = asyncio.ensure_future(handle(svc, SimpleNamespace(limits=Limits()), live, TOKEN, ours, open_timeout=2.0))
         await sim.connect()
         await asyncio.wait_for(task, 10)
-        if live is None:   # over the open-line limit the call is written as a missed call: tests/test_refused_calls.py
-            assert getattr(store, "begun", []) == [], kw
+        assert getattr(store, "begun", []) == [], kw
         assert sim.heard.audio_bytes == 0, kw
 
 

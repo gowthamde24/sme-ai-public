@@ -4,7 +4,7 @@ import logging
 import secrets
 import uuid
 from collections.abc import AsyncIterator, Callable
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 from typing import Any
 
@@ -1966,6 +1966,11 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
             coordination.cancel()
         if warming is not None:
             warming.cancel()
+        missed = getattr(phone, "missed", None)
+        if missed is not None:   # a missed call being written is finished first
+            stopping = asyncio.to_thread(missed.stop)
+            with suppress(TimeoutError):
+                await asyncio.wait_for(stopping, timeout=5.0)
         if runtime is not None:
             if runtime.agents is not None and runtime.agents.executor is not None:
                 runtime.agents.executor.shutdown()

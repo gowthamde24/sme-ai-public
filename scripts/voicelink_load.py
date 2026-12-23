@@ -21,7 +21,7 @@ SETTINGS STAGING NEEDS FIRST (an approved deploy; put them back afterwards). WIT
 The voice keys and BROWSER_VOICE_ENABLED must stay as they are: without them the route answers nothing. While the switch is on every call to staging gets the pretend assistant.
 This script cannot see the server's settings. It refuses to start until you say you checked them: --providers-are-fake.
 
-IT WRITES to the staging database: one call row (marked sandbox) for each answered call and one missed call for each refused one, and the staff get the "phone lines full" e-mail when calls are refused.
+IT WRITES to the staging database: one call row (marked sandbox) for each answered call and, only with REFUSED_CALLS_RECORD=true, one missed call for each refused one, and the staff get the "phone lines full" e-mail when calls are refused.
 
 IT NEVER RUNS AGAINST PRODUCTION: only this machine and staging's own API addresses are accepted (a list, so any other address is refused: app.stack19.com, api.stack19.com, every address of stack19-production).
 

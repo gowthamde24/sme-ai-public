@@ -606,6 +606,10 @@ class Settings(BaseSettings):
     google_contacts_import: Literal["off", "on"] = "off"
     public_web_base_url: str | None = None
     telephony_max_concurrent: int = 2
+    # REFUSED_CALLS_RECORD (23 Dec 2026): an incoming call refused because every line was busy is
+    # written as a missed call with the caller's number. Off (default): nothing about it is written.
+    # Turn on only after the public privacy text says that such a number is kept.
+    refused_calls_record: bool = False
     # TELEPHONY_FAKE_PROVIDERS (23 Dec 2026): a load test's switch (scripts/voicelink_load.py).
     # Calls are answered by a pretend recogniser, voice and model (no provider is asked) and no call
     # is placed. Off by default; refused at start with TELEPHONY_MODE=live.

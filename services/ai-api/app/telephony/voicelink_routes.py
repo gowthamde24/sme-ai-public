@@ -136,7 +136,8 @@ async def handle(service: InboundService | None, bv: Any, live: Any, token: str,
             _missed(service, start, key)
             _lines_full(service, live)
         return await _refuse(wire, line, decision.reason)
-    service.missed.answered(_call_key(key, start))
+    if service.missed is not None:
+        service.missed.answered(_call_key(key, start))
     _call_taken(service, live)
     preparing = asyncio.ensure_future(_prepare(service, bv, start))
     line.admitted_ms = round((inbound.monotonic() - began) * 1000)
@@ -150,7 +151,9 @@ def _call_key(key: bytes, start: Any) -> str:
 
 
 def _missed(service: InboundService, start: Any, key: bytes) -> None:
-    """Every line is busy: the shop gets this call as a missed call (app/telephony/refused_calls.py). Only hands it over: it waits for nothing and never fails the refusal."""
+    """Every line is busy: the shop gets this call as a missed call (app/telephony/refused_calls.py). Only hands it over: it waits for nothing and never fails the refusal. Off (REFUSED_CALLS_RECORD, the default): nothing about the caller is written."""
+    if service.missed is None:
+        return
     try:
         line_no = normalise_line(start.to_number)
         if line_no is None:

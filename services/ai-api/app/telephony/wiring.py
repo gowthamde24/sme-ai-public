@@ -28,7 +28,7 @@ from app.telephony.opening_store import OpeningStore
 from app.telephony.plivo_api import PlivoApi
 from app.telephony.plivo_outbound import PlivoOutbound, PostgrestOutboundRepo
 from app.telephony.plivo_routes import PlivoConfig, SubaccountTokens
-from app.telephony.refused_calls import CapacityAlarm
+from app.telephony.refused_calls import CapacityAlarm, MissedCalls
 from app.telephony.settings import gate_settings, phone_llm_choice
 from app.telephony.voicelink_api import VoicelinkApi, VoicelinkCaller
 from app.telephony.voicelink_routes import VoicelinkConfig
@@ -91,6 +91,7 @@ def build_phone_inbound(settings: Settings, rest_url: str, supabase_url: str, an
     if fakes:
         logging.getLogger("app.telephony.inbound").warning("TELEPHONY_FAKE_PROVIDERS is on: calls are answered by a pretend assistant and no call is placed")
         placer = None
+    record_refused = bool(getattr(settings, "refused_calls_record", False))
     return InboundService(
         secret=secret.encode("utf-8") if len(secret) >= 32 and choice != "voicelink" else b"", public_base=base, gate_settings=gs, store=InboundStore(RpcClient(rest_url, anon_key), principal, wallet_enforced=bool(getattr(settings, "billing_charge_calls", False)), kyc_enforced=bool(getattr(settings, "kyc_per_client", False)), workspace_lines=limits, live=gs.mode == "live"), calls=calls,
         charge=CallCharger(RpcClient(rest_url, anon_key), principal.token) if getattr(settings, "billing_charge_calls", False) and not fakes else None,
@@ -105,7 +106,8 @@ def build_phone_inbound(settings: Settings, rest_url: str, supabase_url: str, an
         opening_store=None if fakes else OpeningStore(f"{supabase_url}/storage/v1", anon_key, principal.token),
         plivo=PlivoConfig(auth_token=plivo_token, public_base=base, token_for=tokens) if len(plivo_token) >= 16 else None,
         voicelink=VoicelinkConfig(ws_token=vl_token, public_base=base) if len(vl_token) >= 32 else None,
-        capacity=CapacityAlarm(RpcClient(rest_url, anon_key), principal.token, mail_sender, gs.max_concurrent),
+        missed=MissedCalls() if record_refused else None,
+        capacity=CapacityAlarm(RpcClient(rest_url, anon_key), principal.token, mail_sender, gs.max_concurrent, recorded=record_refused),
         usage=None if fakes else PostgrestUsageRecorder(RpcClient(rest_url, anon_key, timeout=USAGE_TIMEOUT_S), principal),   # the provider usage ledger, as the same scheduler account
         outbound=placer, outbound_repo=outbound_repo, key_ring=key_ring,
         trial=trial_rule(settings.exotel_trial_number, settings.exotel_trial_caller, settings.exotel_sid, settings.exotel_trial_app_id,

@@ -17,6 +17,7 @@ from app.telephony import gate
 from app.telephony.fake_parts import fake_parts
 from app.telephony.inbound_routes import InboundService
 from app.telephony.live import LiveCalls
+from app.telephony.refused_calls import MissedCalls
 from app.telephony.voicelink_routes import VoicelinkConfig, handle
 from tests.test_dv_browser_voice import arun
 from tests.test_refused_calls import CALLER, LINE, TOKEN, Store
@@ -82,7 +83,7 @@ class ServerWire:
 async def test_calls_over_real_sockets_are_answered_and_the_one_too_many_is_refused() -> None:
     store, live = Store(), LiveCalls()
     svc = InboundService(secret=b"", public_base="https://api.example.test", gate_settings=gate.Settings(mode="sandbox", sandbox_numbers=frozenset({CALLER}), max_concurrent=2, outbound=False), store=cast(Any, store), calls=None,
-                         cost_paise_per_minute=0, language="en", business="Test Shop", max_call_s=20, parts_for=fake_parts, voicelink=VoicelinkConfig(ws_token=TOKEN))
+                         cost_paise_per_minute=0, language="en", business="Test Shop", max_call_s=20, parts_for=fake_parts, voicelink=VoicelinkConfig(ws_token=TOKEN), missed=MissedCalls())
 
     async def serve_one(ws: Any) -> None:
         await handle(svc, SimpleNamespace(limits=Limits()), live, str(ws.request.path).rsplit("/", 1)[-1], ServerWire(ws))
@@ -95,5 +96,6 @@ async def test_calls_over_real_sockets_are_answered_and_the_one_too_many_is_refu
     assert (report.calls, report.connected, report.answered, report.refused) == (3, 3, 2, 1), report
     assert report.errors == {} and report.bad_frames == 0 and not report.ok, "a refused call is not OK"
     assert report.first_audio_ms["max"] is not None and report.first_audio_ms["max"] < 3000 and report.frames_sent > 300
+    svc.missed.stop()   # type: ignore[union-attr]
     assert len(store.missed()) == 1
     assert wrong.refused == 1 and wrong.answered == 0

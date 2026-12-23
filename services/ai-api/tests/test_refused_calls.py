@@ -99,6 +99,9 @@ class Store:
 
             def heartbeat(self, call: uuid.UUID) -> None: ...
 
+            def state(self, call: uuid.UUID) -> str | None:
+                return next((o.state for c, o, _ in store.finished if c == call), "queued")
+
         return Row()
 
     def missed(self) -> list[CallOutcome]:
@@ -264,6 +267,57 @@ async def test_a_row_that_does_not_close_is_tried_again_and_is_never_written_twi
 
 
 @arun
+async def test_by_default_nothing_about_a_refused_caller_is_written_and_the_team_is_still_told() -> None:
+    store, mail = Store(), FakeEmailSender()
+    svc = service(store, missed=None, capacity=alarm(mail))
+    sim, task = await ring(svc, Full(), "call-off")
+    await asyncio.wait_for(task, 5)
+    await until(lambda: len(mail.sent) == 1, 5)
+    assert store.begun == [] and store.numbers == [] and store.notes == [] and sim.heard.audio_bytes == 0
+    assert "The business is not told" in mail.sent[0].body and "Missed list" not in mail.sent[0].body
+
+
+def refused_call(key: str = "k") -> RefusedCall:
+    return RefusedCall(key=key, line=LINE, provider="voicelink", language="en", ending="998", hidden=False, keeper_for=lambda t: SimpleNamespace(keep=lambda c: True))
+
+
+@arun
+async def test_a_row_that_did_not_close_is_closed_later_by_the_same_server() -> None:
+    store, missed = Store(finish_fails=4), MissedCalls(sleep=lambda s: None, close_again_s=0.1)
+    assert missed.record(store, refused_call())
+    await until(lambda: len(store.missed()) == 1, 5)
+    await until(lambda: missed._open == {}, 5)
+    assert len(store.begun) == 1, "three tries at once, one a little later, the next one closed it"
+
+
+def test_a_server_that_stops_closes_the_row_first_and_does_not_wait_for_the_pauses() -> None:
+    store, missed = Store(finish_fails=3), MissedCalls()
+    missed.record(store, refused_call())
+    began = time.monotonic()
+    missed.stop()
+    assert len(store.missed()) == 1 and missed._open == {} and time.monotonic() - began < 2
+
+
+def test_a_close_whose_answer_was_lost_is_not_tried_again() -> None:
+    class Lost(Store):
+        def for_call(self, tenant: uuid.UUID) -> Any:
+            row = super().for_call(tenant)
+            real = row.finish
+
+            def finish(call: uuid.UUID, outcome: CallOutcome, duration_s: float) -> None:
+                real(call, outcome, duration_s)
+                raise TimeoutError
+
+            row.finish = finish
+            return row
+
+    store, missed = Lost(), MissedCalls(sleep=lambda s: None)
+    missed.record(store, refused_call())
+    missed.stop()
+    assert len(store.finished) == 1 and missed._open == {}
+
+
+@arun
 async def test_a_blocked_caller_is_not_a_missed_call(monkeypatch: pytest.MonkeyPatch) -> None:
     """The gate asks about a blocked caller before it counts the lines, so such a call never becomes a missed call."""
     real = gate.InboundFacts
@@ -302,13 +356,10 @@ def test_too_many_waiting_calls_are_dropped_and_said(logs: list[str], monkeypatc
     stuck = threading.Event()
     store, missed = Store(slow=stuck), MissedCalls()
 
-    def call(key: str) -> RefusedCall:
-        return RefusedCall(key=key, line=LINE, provider="voicelink", language="en", ending="998", hidden=False, keeper_for=lambda t: SimpleNamespace(keep=lambda c: True))
-
-    assert missed.record(store, call("a")) and not missed.record(store, call("b"))
+    assert missed.record(store, refused_call("a")) and not missed.record(store, refused_call("b"))
     assert any("why=too_many_waiting" in r for r in logs)
     stuck.set()
-    assert LINE not in repr(call("a"))
+    assert LINE not in repr(refused_call("a"))
 
 
 # ---------------------------------------------------------------------------------------------------------------- the alarm
@@ -370,6 +421,41 @@ async def test_the_first_refused_call_is_told_at_once_and_the_next_ones_together
 
 
 @arun
+async def test_refused_calls_stay_on_the_count_until_their_email_was_sent() -> None:
+    class Flaky(FakeEmailSender):
+        fails = 1
+
+        def send(self, message: Any) -> bool:
+            if self.fails:
+                self.fails -= 1
+                return False
+            return super().send(message)
+
+    mail = Flaky()
+    a = alarm(mail, refused_every_s=5, tell_again_s=0.2)
+    a.refused(platform=True)
+    a.refused(platform=True)
+    await until(lambda: len(mail.sent) == 1, 3)
+    assert "2 calls refused" in mail.sent[0].subject
+    await until(lambda: a._platform == 0, 2)
+    await asyncio.sleep(0.3)
+    assert len(mail.sent) == 1
+
+
+@arun
+async def test_a_nearly_full_warning_that_was_not_sent_is_tried_again() -> None:
+    now, mail = [0.0], FakeEmailSender()
+    real, a = mail.send, alarm(mail, limit=5, clock=lambda: now[0])
+    mail.send = lambda message: False  # type: ignore[method-assign]
+    a.started(3)
+    await until(lambda: a._near_at != 0.0, 2)
+    mail.send = real  # type: ignore[method-assign]
+    now[0] = 301.0
+    a.started(3)
+    await until(lambda: len(mail.sent) == 1, 2)
+
+
+@arun
 async def test_the_route_raises_both_alarms_without_a_number_or_a_name(logs: list[str]) -> None:
     store, mail, live = Store(), FakeEmailSender(), LiveCalls()
     svc = service(store, limit=3, capacity=alarm(mail, limit=3))
@@ -424,6 +510,8 @@ def build(cfg: Settings, mail: Any = None) -> InboundService:
 def test_the_deployment_gets_the_alarm_with_its_own_limit_and_real_providers_by_default() -> None:
     svc = build(settings(), FakeEmailSender())
     assert svc.capacity is not None and svc.capacity.limit == 7
+    assert Settings().refused_calls_record is False and svc.missed is None, "nothing about a refused caller is written until the setting is on"
+    assert build(settings(refused_calls_record=True)).missed is not None
     assert svc.parts_for is None and svc.backchannels and svc.call_summaries and svc.english_lines and svc.budget is not None and svc.usage is not None and svc.charge is not None and svc.outbound is not None
 
 
