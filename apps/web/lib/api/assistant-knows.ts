@@ -18,7 +18,7 @@ export type KnowsFact =
   | { kind: "hours"; week: Week }
   | { kind: "count"; count: number }
   | { kind: "prices"; fromPaise: number; upToPaise: number }
-  | { kind: "person"; name: string };
+  | { kind: "person"; name: string; /** who calls back, when the API says it (`choice`) */ who?: "team" | "owner" | "name"; /** with `choice`: false = the business type's default, nobody chose */ saved?: boolean };
 export type KnowsItem = { key: KnowsKey; known: boolean; summary: string | null; fact: KnowsFact | null };
 /** `available: false` = the API answered that it cannot tell just now. */
 export type Knows = { available: false } | { available: true; items: KnowsItem[]; /** false = calls can use only the first part of the notes */ notesFit: boolean };
@@ -67,7 +67,12 @@ function factOf(key: KnowsKey, d: unknown): KnowsFact | null {
     case "never_promise":
       return countOf(d.count);
     case "call_back": {
+      // C1's newer answer: `choice` team | owner | name (always known=true; `saved` false = the business type's default), `name` only meant when the choice is "name".
+      // The live answer before it: `name` alone, the screen's word ("owner") or the typed name.
+      const saved = typeof d.saved === "boolean" ? { saved: d.saved } : {};
+      if (d.choice === "team" || d.choice === "owner") return { kind: "person", name: d.choice, who: d.choice, ...saved };
       const name = text(d.name);
+      if (d.choice === "name") return name ? { kind: "person", name, who: "name", ...saved } : null;
       return name ? { kind: "person", name } : null;
     }
   }
@@ -81,7 +86,8 @@ export function parseKnows(json: unknown): Knows | null {
   for (const [i, key] of KNOWS_KEYS.entries()) {
     const it: unknown = json.items[i];
     if (!isRec(it) || it.key !== key || typeof it.known !== "boolean" || !(it.summary === null || typeof it.summary === "string")) return null;
-    items.push({ key, known: it.known, summary: text(it.summary), fact: it.known ? factOf(key, it.data) : null });
+    // who calls back is read whether or not the API counts it as known (C1 may send the effective choice with known=false): the screen never lists it as missing
+    items.push({ key, known: it.known, summary: text(it.summary), fact: it.known || key === "call_back" ? factOf(key, it.data) : null });
   }
   return { available: true, items, notesFit: json.notes_fit };
 }

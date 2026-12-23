@@ -1,0 +1,44 @@
+{label="When are you open?"}
+{label="Setup progress"}
+- Step 1 of 6
+- Step 2 of 6
+- Step 3 of 6
+- Step 4 of 6
+- Step 5 of 6
+- Step 6 of 6
+[button type=button: Set up later]
+Step 4 of 6
+# When are you open?
+Customers can book a visit only in open hours. These are usual opening hours; change anything you like.
+form:
+legend: Open days
+<checkbox label="MonMonday" checked>
+Mon Monday
+<checkbox label="TueTuesday" checked>
+Tue Tuesday
+<checkbox label="WedWednesday" checked>
+Wed Wednesday
+<checkbox label="ThuThursday" checked>
+Thu Thursday
+<checkbox label="FriFriday" checked>
+Fri Friday
+<checkbox label="SatSaturday" checked>
+Sat Saturday
+<checkbox label="SunSunday">
+Sun Sunday
+Opens
+<select label="Opens">
+  options: 06:00 | 06:30 | 07:00 | 07:30 | 08:00 | 08:30 | 09:00 | 09:30 | 10:00* | 10:30 | 11:00 | 11:30 | 12:00 | 12:30 | 13:00 | 13:30 | 14:00 | 14:30 | 15:00 | 15:30 | 16:00 | 16:30 | 17:00 | 17:30 | 18:00 | 18:30 | 19:00 | 19:30 | 20:00 | 20:30 | 21:00 | 21:30 | 22:00 | 22:30 | 23:00
+Closes
+<select label="Closes">
+  options: 07:00 | 07:30 | 08:00 | 08:30 | 09:00 | 09:30 | 10:00 | 10:30 | 11:00 | 11:30 | 12:00 | 12:30 | 13:00 | 13:30 | 14:00 | 14:30 | 15:00 | 15:30 | 16:00 | 16:30 | 17:00 | 17:30 | 18:00 | 18:30 | 19:00 | 19:30 | 20:00 | 20:30* | 21:00 | 21:30 | 22:00 | 22:30 | 23:00 | 23:30 | 24:00
+Length of one visit
+<select label="Length of one visit">
+  options: 15 minutes=15 | 20 minutes=20 | 30 minutes=30* | 45 minutes=45 | 60 minutes=60 | 90 minutes=90 | 120 minutes=120
+Visits at the same time
+<select label="Visits at the same time">
+  options: 1 | 2* | 3 | 4 | 5 | 6 | 8 | 10
+[button type=submit: Save the hours]
+[button type=button: Back]
+[button type=button: Skip for now]
+[button type=button: Next]

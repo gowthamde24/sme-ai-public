@@ -71,7 +71,22 @@ export function factText({ key, fact, summary }: KnowsItem, t: Say, lang: string
   }
 }
 
-/** What only the Owner may change (the address and its map link, what not to promise, who calls back): an Admin sees the item and "Ask the owner", no button. */
+/**
+ * Who calls back when a customer asks for a person (owner feedback, 23 Dec 2026): a wording choice of Talk training (`follow_up_with`), never something missing. C1's `choice` decides when it is there (saved or the
+ * business type's default); an older answer's word "owner" = the owner, any other name = the typed name. No detail at all = "choose who calls back" (planner, 23 Dec: never a guess).
+ */
+export function callBackWho(item: KnowsItem | undefined): { who: "team" | "owner" | "choose" } | { who: "name"; name: string } {
+  const fact = item?.fact?.kind === "person" ? item.fact : null;
+  if (fact?.who === "owner" || fact?.who === "team") return { who: fact.who };
+  if (fact?.who === "name") return { who: "name", name: fact.name };
+  const name = fact?.name ?? null;
+  if (name === null) return { who: "choose" };
+  return name === "owner" || name === "team" ? { who: name } : { who: "name", name };
+}
+/** What is still missing: never who calls back. */
+export const missingOf = (items: readonly KnowsItem[]): KnowsItem[] => items.filter((i) => !i.known && i.key !== "call_back");
+
+/** What only the Owner may change (the address and its map link, what not to promise, who calls back): an Admin sees the item and "Ask the owner", no button (and on who calls back, no "Change"). */
 const OWNER_ONLY: ReadonlySet<KnowsKey> = new Set(["address_map", "never_promise", "call_back"]);
 type Props = { knows: Knows | null; words: Words; lang: string; base: string; hasCatalogue?: boolean; /** false for an Admin (default true) */ owner?: boolean };
 
@@ -88,8 +103,8 @@ export function KnowsList({ knows, words, lang, base, hasCatalogue = false, owne
         {t("knows.unavailable")}
       </p>
     );
-  const missing = knows.items.filter((i) => !i.known);
-  const known = knows.items.filter((i) => i.known);
+  const missing = missingOf(knows.items);
+  const known = knows.items.filter((i) => i.known || i.key === "call_back");
   return (
     <div data-part="knows-list" className="flex min-w-0 flex-col gap-4">
       {missing.length > 0 ? (
@@ -118,6 +133,22 @@ export function KnowsList({ knows, words, lang, base, hasCatalogue = false, owne
           <h3 className="m-0 text-base font-bold text-ink">{t("knows.known")}</h3>
           <ul className="m-0 mt-1 flex list-none flex-col gap-1.5 p-0">
             {known.map((item) => {
+              if (item.key === "call_back") {
+                const c = callBackWho(item);
+                return (
+                  <li key={item.key} data-item={item.key} data-who={c.who} className="flex items-start gap-2 text-[15px]">
+                    <Check aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-green-text" />
+                    <div className="min-w-0 break-words">
+                      <span className="text-ink">{c.who === "name" ? t("knows.call_back.name", { name: c.name }) : t(`knows.call_back.${c.who}`)}</span>
+                      {owner ? (
+                        <Link href={knowsHref("call_back", base)} data-part="knows-change" aria-label={`${t("knows.change")}: ${t("knows.call_back.change")}`} className={`${link} block text-[15px]`}>
+                          {t("knows.change")}
+                        </Link>
+                      ) : null}
+                    </div>
+                  </li>
+                );
+              }
               const fact = factText(item, t, lang);
               // the map link is said to be there only when the API says so
               const mapSet = item.fact?.kind === "address" ? item.fact.mapSet : null;
@@ -149,10 +180,28 @@ export function KnowsList({ knows, words, lang, base, hasCatalogue = false, owne
   );
 }
 
-/** The same on Today, in a card: only while something is missing (or the notes are too long for a call). Nothing when all is known or it cannot be told. */
+/**
+ * The same on Today, in a card, while something is missing (or the notes are too long for a call). When nothing is missing (23 Dec 2026): one short line, and the list opens under it (a plain <details>: drawn on the
+ * server, no script). Nothing when it cannot be told.
+ */
 export function KnowsCard(props: Props) {
   const { knows, words } = props;
-  if (!knows?.available || (knows.notesFit && knows.items.every((i) => i.known))) return null;
+  if (!knows?.available) return null;
+  if (knows.notesFit && missingOf(knows.items).length === 0) {
+    const t = makeT(words);
+    return (
+      <details data-part="knows-card-small" className={`${cardBox} group mt-4 py-2 md:py-2`}>
+        <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-x-2 text-base [&::-webkit-details-marker]:hidden">
+          <Check aria-hidden="true" className="size-5 shrink-0 text-green-text" />
+          <span className="font-semibold text-ink">{t("knows.all_known")}</span>
+          <span className="font-semibold text-brand-text group-open:hidden">{t("knows.see")}</span>
+        </summary>
+        <div className="pb-2 pt-1">
+          <KnowsList {...props} />
+        </div>
+      </details>
+    );
+  }
   return (
     <section data-part="knows-card" aria-labelledby="knows-h" className={`${cardBox} mt-4 flex flex-col gap-3`}>
       <h2 id="knows-h" className="m-0 text-[20px] font-bold text-ink">
