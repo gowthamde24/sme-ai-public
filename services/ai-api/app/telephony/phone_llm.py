@@ -15,10 +15,16 @@ from collections.abc import AsyncIterator, Callable
 
 from app.conversation import owner_note
 from app.conversation.parts import StreamingLlm
-from app.opening.honesty import asked_besides, claims_to_be_human, is_identity_question
+from app.opening.honesty import (
+    about_this_thing,
+    asked_besides,
+    claims_to_be_human,
+    is_identity_question,
+)
 from app.talk_training import follow_up as follow_up_mod
 from app.telephony import call_back_number, closing, persona, triggers
 
+SENTENCE_END = re.compile(r"[.!?\u0964]\s*$")
 VOICEMAIL_LOOKS = 2   # only the first lines of a call can be a mailbox greeting
 
 
@@ -57,6 +63,28 @@ class PhoneLlm:
     def _event(self, name: str) -> None:
         if self._on_event is not None:
             self._on_event(name)
+
+    async def _after_admitting(self, system: str, messages: list[dict[str, str]], model: str, language: str) -> AsyncIterator[str]:
+        """The model's answer to the rest of a turn whose identity question has been answered: whole sentences, none that claims to be human. When that leaves nothing the model is asked once more; then the usual line for
+        "I do not have that here" is said, so a question is never left with the AI sentence only."""
+        for _ in range(2):
+            held, said = "", ""
+            async for piece in self._inner.stream(system, messages, model):
+                held += piece
+                if claims_to_be_human(said + held):
+                    held = ""
+                    break
+                if len(held.split()) >= 2 and SENTENCE_END.search(held):
+                    yield held
+                    said, held = said + held, ""
+            if held.strip():
+                yield held
+            if said or held.strip():
+                return
+        if self.no_number:
+            yield call_back_number.NO_NUMBER_HANDOVER.get(language, call_back_number.NO_NUMBER_HANDOVER["en"])
+        else:
+            yield follow_up_mod.deflect_line(language, self.follow_up or follow_up_mod.TEAM)
 
     async def stream(self, system: str, messages: list[dict[str, str]], model: str) -> AsyncIterator[str]:
         self.fixed_reply = True   # until the model is really asked below
@@ -110,7 +138,7 @@ class PhoneLlm:
         admitted = asked is not None
         if asked is not None:
             self.honest_answers += 1
-            rest = asked_besides(asked)
+            rest = asked if about_this_thing(asked) else asked_besides(asked)   # ("is this a machine?" may be about the goods: all of it is answered too)
             if rest is None:
                 yield self._honest(language)
                 return
@@ -135,7 +163,7 @@ class PhoneLlm:
         stripper = None if closing.is_closing_signal(last, asked_more=asked_more) else closing.GoodbyeStripper()
         may_close = stripper is None   # only a closing caller turn lets the model's own goodbye arm the hang-up
         end_blocked = False            # the model wrote the end mark in a place the stripper could not take out (a long sentence): not acted on
-        model_pieces = self._inner.stream(system, messages, model)
+        model_pieces = self._after_admitting(system, messages, model, language) if admitted else self._inner.stream(system, messages, model)
         async for piece in invitation.run(stripper.run(model_pieces) if stripper is not None else model_pieces):
             if claims_to_be_human(said + piece):
                 if not admitted:   # (else it was said at the start of this reply)

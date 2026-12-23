@@ -8,6 +8,7 @@ import re
 import unicodedata
 
 from app.agents.register.address import gendered_words
+from app.opening.honesty import GOODS
 from app.text_rules import hindi_spellings
 
 _STOP_LATIN = re.compile(
@@ -48,18 +49,23 @@ _STOP_WIDE = re.compile(
 )
 # complaints and softer or drafted ways to say it: ASKED about once, never final by themselves
 _COMPLAINT = re.compile(
-    r"\bif\s+(?:you|they)\s+(?:ever\s+)?(?:call|phone|ring)\b.*\b(?:complain\w*|complaint|report|police|block|sue|legal|court)\b|\b(?:complain|complaint|report|police|block|sue|court)\b.*\bif\s+(?:you|they)\s+(?:ever\s+)?(?:call|phone|ring)\b"
+    r"\bif\s+(?:you|they)\s+(?:ever\s+)?(?:call|phone|ring)\b.*\b(?:complain\w*|police|sue|legal|court|i(?:\s+will|\s+shall|\'ll|\s+am\s+going\s+to)\s+(?:(?:surely|definitely|also|just)\s+)?(?:report|block))\b|\b(?:complain|complaint|police|sue|court|i(?:\s+will|\s+shall|\'ll|\s+am\s+going\s+to)\s+(?:(?:surely|definitely|also|just)\s+)?(?:report|block))\b.*\bif\s+(?:you|they)\s+(?:ever\s+)?(?:call|phone|ring)\b"
     r"|(?<!why )\b(?:do\s+not|don't|dont|never|nobody|no\s?one)(?:\s+(?!(?:forget|hesitate|worry|mind|know|have|understand|please|can|cannot|can't|hear|just)\b)[\w']+){1,5}\s+(?:call|phone|ring)(?:ing)?\s+me\b"
     r"|\b(?:quit|avoid|stop\s+(?:this|the|your|all))\s+(?:this\s+)?(?:calling|phoning)\b|\bno\s+(?:more\s+)?calls?\s+please\b|^\W*not\s+(?:call|phone|ring)\b"
-    r"|\b(?:delete|erase)\s+(?:my|this)\s+(?:phone\s+|mobile\s+)?(?:number|name|contact)\b|\b(?:enough|fed\s+up|tired|sick)\s+(?:(?:with|of)\s+)?(?:(?:the|these|your|all|this)\s+){0,2}(?:phone\s+)?call(?:s|ing)\b"
+    r"|\b(?:delete|erase)\s+(?:my|this)\s+(?:phone\s+|mobile\s+)?(?:number|name|contact)\b|\b(?:enough|fed\s+up|tired|sick)\s+(?:(?:with|of)\s+)?(?:(?:(?:the|these|those|your|all|this|so\s+many|such)\s+){0,2}(?:phone\s+)?calls|your\s+(?:constant\s+)?calling)\b(?!\s+(?:you|your)\b)"
     r"|(?:నంబర్|నెంబర్|number)\s*(?:ని\s*)?(?:డిలీట్|delete)\s*(?:చేయండి|చెయ్యండి|చేసేయండి)|(?:नंबर|number)\s*(?:डिलीट|delete)\s*(?:कर|करो)|(?:ನಂಬರ್|number)\s*(?:ಡಿಲೀಟ್|delete)\s*ಮಾಡ"
-    r"|(?:call|phone|కాల్|ఫోన్|ఫోను)\s*(?:చేస్తే|చేశారంటే|చేసారంటే|చేస్తే\s*మాత్రం).*(?:పోలీస|కంప్లైంట్|కేసు|రిపోర్ట్|బ్లాక్|police|complaint|report|block)|(?:call|phone|कॉल|फोन)\s*(?:किया|करोगे|करेंगे|करी|की|आया)\s*तो.*(?:पुलिस|शिकायत|कंप्लेंट|रिपोर्ट|ब्लॉक|police|complaint|report|block)"
-    r"|(?:call|phone|ಕಾಲ್|ಫೋನ್|ಕರೆ)\s*(?:ಮಾಡಿದ್ರೆ|ಮಾಡಿದರೆ).*(?:ಪೊಲೀಸ|ಪೋಲೀಸ|ಕಂಪ್ಲೇಂಟ್|ದೂರು|ರಿಪೋರ್ಟ್|ಬ್ಲಾಕ್|police|complaint|report|block)|\b(?:call|phone)\s+(?:che?ste|chesthe|kiya\s+to|karoge\s+to|madidre|maadidre)\b.*\b(?:police|complaint|report|block|case)"
+    r"|(?:call|phone|కాల్|ఫోన్|ఫోను)\s*(?:చేస్తే|చేశారంటే|చేసారంటే|చేస్తే\s*మాత్రం).*(?:పోలీస|police|(?:కంప్లైంట్|కేసు|రిపోర్ట్|బ్లాక్|complaint|case|report|block)\s*(?:ఇస్తా|చేస్తా|పెడతా|వేస్తా|కొడతా)(?!రా|రు))|(?:call|phone|कॉल|फोन)\s*(?:किया|करोगे|करेंगे|करी|की|आया)\s*तो.*(?:पुलिस|police|(?:शिकायत|कंप्लेंट|रिपोर्ट|ब्लॉक|complaint|report|block)\s*(?:दर्ज\s*)?(?:करूँग|करूंग|करेंग|कर\s*दूँग|कर\s*दूंग|कर\s*देंग))"
+    r"|(?:call|phone|ಕಾಲ್|ಫೋನ್|ಕರೆ)\s*(?:ಮಾಡಿದ್ರೆ|ಮಾಡಿದರೆ).*(?:ಪೊಲೀಸ|ಪೋಲೀಸ|police|(?:ಕಂಪ್ಲೇಂಟ್|ದೂರು|ರಿಪೋರ್ಟ್|ಬ್ಲಾಕ್|complaint|report|block)\s*(?:ಮಾಡ್ತೀ|ಮಾಡುತ್ತೇ|ಮಾಡ್ತೇ|ಕೊಡ್ತೀ|ಕೊಡುತ್ತೇ|ಕೊಡ್ತೇ)(?!ರಾ|ರಿ))|\b(?:call|phone)\s+(?:che?ste|chesthe|kiya\s+to|karoge\s+to|madidre|maadidre)\b.*\b(?:police|(?:complaint|report|block|case)\s+(?:chesta|chestha|ista|istha|pedata|pedtha|karunga|karungi|karenge|madtini|maadtini|kodtini))\b"
     r"|\bremove\s+me\b|\b(?:call|phone)\s+(?:me\s+)?less\b|\b(?:less|fewer|no)\s+calls\b|\bcall\s+off\s+(?:these|the|your|all)\s+(?:phone\s+)?call(?:s|ing)\b|\bneed\s*(?:not|n't)\s+(?:call|phone)\b|\bcan\s+you\s+not\s+(?:call|phone)\b"
     r"|(?:call|phone|कॉल|फोन)\s*(?:नहीं|नही|ना|न)\s*(?:करो|करें|कीजिए|कीजिये|करिए|करिये)|\b(?:call|phone)\s+(?:nahin?|na|mat)\s+(?:karo|karein|kijiye|kariye|karna)\b"
     r"|(?:call|phone|కాల్(?:స్)?|ఫోన్|ఫోను)\s*(?:చేయడం|చెయ్యడం|చేయటం)\s*(?:ఆప|మాన)|\b(?:call|phone)\s+(?:che(?:y|yy)(?:oddu|addu|avaddu|akandi|akudadu)|vadd?h?u)\b"
     r"|(?:call|phone|ಕಾಲ್|ಫೋನ್|ಕರೆ)\s*(?:ಮಾಡುವುದನ್ನು|ಮಾಡುವುದು|ಮಾಡೋದನ್ನು|ಮಾಡೋದು|ಮಾಡೋದನ್ನ)\s*(?:ನಿಲ್ಲಿಸ|ಬಿಡಿ|ಬಿಟ್ಟು)|\b(?:call|phone)\s+(?:ma+da?be+di?|beda)\b"
 )
+# "delete my number, I gave a wrong one, the new one is ...": a correction, no refusal
+_DELETE = re.compile(r"\b(?:delete|erase)\b|డిలీట్|डिलीट|ಡಿಲೀಟ್")
+_ANOTHER_NUMBER = re.compile(r"\b(?:new|gave|given|change|changed|update|correct|save)\b|కొత్త|ఇచ్చాను|మార్చ|మారింది|नया|नई|बदल|दिया|ಹೊಸ|ಕೊಟ್ಟೆ|ಬದಲ")
+# "don't call it ...": the recogniser's way of writing "don't call, it is late" too, so it is always asked about, unless a name for goods follows ("don't call it silk if it is cotton")
+_CALL_IT = re.compile(r"\b(?:do\s+not|don't|dont|never|stop|not\s+to)\s+(?:\w+\s+){0,2}?(?:call|phone|ring|contact|disturb)(?:ing)?\s+it\s+(?!again\b|any)(?!(?:a\s+|an\s+|real\s+)?" + GOODS + r")\w")
 _NOT_NOW = ("ఇప్పుడు", "ఇప్పుడే", "తర్వాత", "తరువాత", "తరవాత", "later")   # ... but "not now, call later" is not "never again"
 _VOICEMAIL_LATIN = re.compile(
     r"\b(?:leave\s+(?:a|your)\s+message|after\s+the\s+(?:tone|beep)|at\s+the\s+(?:tone|beep)|voice\s?mail|mail\s?box|(?:is|are)\s+(?:not\s+available|unavailable|switched\s+off|out\s+of\s+(?:coverage|reach))|"
@@ -229,7 +235,9 @@ def _refusal_of(t: str) -> str | None:
         return "unsure" if _LATER_RE.search(t) else "stop"
     if _STOP_WIDE.search(t):
         return "unsure" if _LATER_RE.search(t) else "stop"
-    if (_STOP_DRAFT.search(t) or _COMPLAINT.search(t)) and not _LATER_RE.search(t) and not any(_norm(w) in t for w in _NOT_NOW):   # "don't call NOW" is not "never"
+    if _CALL_IT.search(t):
+        return "unsure"
+    if (_STOP_DRAFT.search(t) or (_COMPLAINT.search(t) and not (_DELETE.search(t) and _ANOTHER_NUMBER.search(t)))) and not _LATER_RE.search(t) and not any(_norm(w) in t for w in _NOT_NOW):   # "don't call NOW" is not "never"
         return "stop" if _TOTAL_RE.search(t) else "unsure"
     if not _CALLING_RE.search(t):
         return None

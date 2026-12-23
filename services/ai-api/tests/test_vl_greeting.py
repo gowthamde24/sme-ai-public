@@ -184,6 +184,9 @@ def test_the_phone_answers_the_question_by_code_and_never_asks_the_model(languag
     for question in honesty.eval_set()["ask"][language][:3]:
         inner = _Model()
         said = asyncio.run(_ask(PhoneLlm(inner, "Sri Sai Homes", lambda: language), question))
+        if honesty.about_this_thing(question):   # "ఇది మెషిన్ ఆ?" may be about the goods (24 Dec 2026): the fixed sentence first, then the model, whose claim to be human is still cut
+            assert said.startswith(persona.HONEST_AI[language]) and "person" not in said and inner.asked == 2
+            continue
         assert said == persona.HONEST_AI[language] and inner.asked == 0 and "AI" in said, (language, question)
 
 

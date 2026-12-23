@@ -153,6 +153,8 @@ PLEASE_CALL = [
     "ಪ್ಲೀಸ್ ಕಾಲ್ ಮಾಡಿ ಸರ್",
 ]
 STOP_TOO = [
+    "don't call it silk, and don't call me again",
+    "don't call it again",
     "please don't ever call me again",
     "please don’t call me",
     "I told you not to call me",
@@ -174,6 +176,18 @@ STOP_TOO = [
     "call karna band karo",
 ]
 ASKED_ABOUT = [
+    "don't call it disturbs me",
+    "don't call it is late",
+    "please don't call it is my office time",
+    "don't phone it is baby sleeping",
+    "don't call it is late now",
+    "I am fed up with your calls",
+    "tired of your calling",
+    "if you call me I will report you",
+    "if you call me again I will block you",
+    "మళ్ళీ కాల్ చేస్తే బ్లాక్ చేస్తా",
+    "दोबारा कॉल किया तो ब्लॉक कर दूँगा",
+    "delete my number, you have the wrong person",
     "delete my number",
     "enough with the calls",
     "I am tired of your calls",
@@ -286,6 +300,16 @@ YES_AND_CALL = ["yes you can call me", "yes, please call me", "हाँ, कॉ
 YES_AND_CALL += ["అవును, కాల్ చేయండి", "ಹೌದು, ಕಾಲ್ ಮಾಡಿ"]
 # "not" and "call" in one sentence, and yet no refusal
 NO_REFUSAL = [
+    "don't call it pure silk",
+    "don't call it a handloom saree",
+    "I am tired of calling you",
+    "fed up of calling your shop",
+    "if you call me the report is ready",
+    "if you call block the date",
+    "if they call me I will send the report",
+    "కాల్ చేస్తే కంప్లైంట్ తీసుకుంటారా",
+    "कॉल किया तो रिपोर्ट मिलेगी क्या",
+    "delete my number, I gave a wrong one, the new one is",
     "don't call it silk if it is cotton",
     "never call it pure silk",
     "that is enough, thank you",

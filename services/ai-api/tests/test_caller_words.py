@@ -8,11 +8,29 @@ import asyncio
 import pytest
 
 from app.conversation.fakes import FakeLlm
-from app.opening.honesty import asked_besides, is_identity_question
+from app.opening.honesty import (
+    about_this_thing,
+    asked_besides,
+    ensure_honest,
+    is_identity_question,
+)
+from app.talk_training import follow_up
 from app.telephony import persona
 from app.telephony.phone_llm import PhoneLlm
 
 ASKED = [
+    "మీరు రోబో కదా",
+    "మీరు మిషన్ కదా",
+    "మీరు ఏఐ కదా",
+    "आप बॉट हो क्या",
+    "computer bol raha hai kya",
+    "ನೀವು ಯಂತ್ರಾನಾ",
+    "neevu robot alva",
+    "is this a real voice",
+    "is this a real lady",
+    "are you robotic",
+    "hello, AI?",
+    "what are you, a machine?",
     "robo na",
     "robo naa",
     "robot aa",
@@ -169,6 +187,16 @@ ASKED = [
 ]
 # a machine, a computer or an AI course the shop may sell
 NOT_ASKED = [
+    "machine or handloom?",
+    "is this machine or handloom?",
+    "ఇది మెషినా లేక హ్యాండ్లూమా?",
+    "machine, handloom?",
+    "handloom aa, machine aa?",
+    "saree, machine?",
+    "cotton, AI?",
+    "photo, recording?",
+    "is this real silk",
+    "is this real gold",
     "machine hai kya",
     "do you have a machine",
     "sewing machine undaa",
@@ -198,6 +226,16 @@ NOT_ASKED = [
 ]
 # (the turn, what is left for the model)
 BOTH = [
+    # numbers stay as they were written
+    (
+        "are you a robot? is 1,500 rupees ok for 2.5 metre at 10.30?",
+        "is 1,500 rupees ok for 2.5 metre at 10.30?",
+    ),
+    (
+        "Are you a robot? I need 2.5 metres, Rs. 1,500 max; by 10.30, please",
+        "I need 2.5 metres, Rs. 1,500 max; by 10.30, please",
+    ),
+    ("is 1,500 the price are you a robot", "is 1,500 the price"),
     ("Are you a robot? What is the price?", "What is the price?"),
     (
         "are you a robot what is the price of a silk saree",
@@ -311,3 +349,55 @@ def test_both_questions_heard_only_by_the_second_recogniser() -> None:
 def test_do_not_call_me_wins_over_the_robot_question() -> None:
     said, _ = reply(FakeLlm(("x",)), "Are you a robot? Do not call me again")
     assert said == persona.STOP_ACK["en"]
+
+
+THIS_THING = ["ఇది మెషినా?", "is this a machine?", "yeh machine hai kya", "ಇದು ಮಷೀನಾ"]
+THIS_THING += ["is this a recording"]
+
+
+@pytest.mark.parametrize("said", THIS_THING)
+def test_is_this_a_machine_is_answered_both_ways_on_a_call_only(said: str) -> None:
+    loom = "It is made on a power loom."
+    inner = Asked((loom,))
+    assert reply(inner, said)[0] == persona.HONEST_AI["en"] + " " + loom
+    assert inner.shown == [said], "the model is shown the whole question"
+    assert ensure_honest(said, "Power loom.", "Power loom.", "en", "B") == ("Power loom.",) * 2
+    human = "I am a real person."
+    assert "AI" in ensure_honest(said, human, human, "en", "B")[0]
+
+
+ABOUT_YOU = ["మీరు మెషినా", "are you a machine?", "robo na", "is this AI?"]
+
+
+@pytest.mark.parametrize("said", [*ABOUT_YOU, "is this a machine or a human?"])
+def test_a_question_about_the_speaker_is_answered_the_same_in_writing(said: str) -> None:
+    assert not about_this_thing(said)
+    assert "AI" in ensure_honest(said, "Power loom.", "Power loom.", "en", "B")[0]
+
+
+class Twice(FakeLlm):
+    """Claims to be human the first time, answers the second time."""
+
+    def __init__(self, second: str) -> None:
+        super().__init__(("I am a real person.",))
+        self.second, self.times = second, 0
+
+    async def stream(self, system, messages, model):  # type: ignore[no-untyped-def]
+        self.times += 1
+        yield "I am a real person." if self.times == 1 else self.second
+
+
+def test_a_question_is_never_left_with_the_ai_sentence_only() -> None:
+    honest = persona.HONEST_AI["en"]
+    again = Twice("It is 900 rupees.")
+    assert reply(again, "Are you a robot? What is the price?")[0] == honest + " It is 900 rupees."
+    for nothing in (Twice("I am a real person."), Twice("")):
+        said, llm = reply(nothing, "Are you a robot? What is the price?")
+        assert said == honest + " " + follow_up.deflect_line("en", follow_up.TEAM)
+        assert nothing.times == 2 and llm.honest_answers == 1
+
+
+def test_a_good_sentence_before_the_claim_is_kept() -> None:
+    inner = FakeLlm(("It is 1,500 ", "rupees. ", "I am a real person."))
+    said = reply(inner, "Are you a robot? What is the price?")[0]
+    assert said == persona.HONEST_AI["en"] + " It is 1,500 rupees. "
