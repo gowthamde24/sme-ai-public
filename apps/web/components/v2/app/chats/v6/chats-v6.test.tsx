@@ -99,6 +99,7 @@ const THREAD = parseThread({
 const decision = (message: string) => ({ ok: true as const, message });
 const acts = (over: Partial<ConversationProps["actions"]> = {}): ConversationProps["actions"] => ({
   reply: vi.fn(async () => ({ ok: true as const, data: { status: "queued", reason: "" } })),
+  replyState: vi.fn(async () => ({ ok: true as const, data: "none" as const })),
   sendTemplate: vi.fn(async () => ({ ok: true as const, data: { status: "queued", reason: "" } })),
   markRead: vi.fn(async () => ({ ok: true as const, data: null })),
   approve: vi.fn(async () => decision("Sent.")),
@@ -850,7 +851,7 @@ describe("the customer card", () => {
 
 describe("the Chats page", () => {
   const props = (over: Partial<React.ComponentProps<typeof ChatsV6>> = {}): React.ComponentProps<typeof ChatsV6> => ({
-    words: W, lang: "en", base: BASE, filter: "all", q: "", chats: CHATS, waiting: new Set([L1]), now: NOW, olderHref: null, selectedId: null, card: false, conversation: null, customer: null, help: <i data-help />, connectHref: `${BASE}/integrations/whatsapp`, ...over,
+    userId: "u1", words: W, lang: "en", base: BASE, filter: "all", q: "", chats: CHATS, waiting: new Set([L1]), now: NOW, olderHref: null, selectedId: null, card: false, conversation: null, customer: null, help: <i data-help />, connectHref: `${BASE}/integrations/whatsapp`, ...over,
   });
   const open = (): Partial<React.ComponentProps<typeof ChatsV6>> => ({
     selectedId: L1,

@@ -21,11 +21,11 @@ export function quotable(item: Pick<MaterialItemOut, "area_unit" | "inputs">): b
   return missingFor(item.inputs, item.area_unit !== null).length === 0;
 }
 
-export type Badge = "inactive" | "few_left" | "made_to_order";
+export type Badge = "inactive" | "few_left" | "made_to_order" | "out_of_stock";
 export function badgesOf(i: Pick<MaterialItemSummaryOut, "active" | "stock_status">): Badge[] {
   const out: Badge[] = [];
   if (!i.active) out.push("inactive");
-  if (i.stock_status === "few_left" || i.stock_status === "made_to_order") out.push(i.stock_status);
+  if (i.stock_status !== undefined && i.stock_status !== "in_stock") out.push(i.stock_status);
   return out;
 }
 

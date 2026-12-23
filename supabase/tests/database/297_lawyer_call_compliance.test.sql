@@ -129,8 +129,8 @@ select is(pg_temp.sc('a_owner', 'aal2', format($q$select public.scheduler_line_r
 -- L. lines included in a number
 insert into public.phone_numbers (tenant_id, number, provider, inbound_on, label) values (tests.tid('b'), '+009876500001', 'voicelink', true, 'old');
 insert into public.phone_numbers (tenant_id, number, provider, inbound_on, label, included_lines) values (tests.tid('b'), '+009876500002', 'voicelink', true, 'new', 1);
-select is(app.included_lines(tests.tid('b')), 3, 'L1: an older number keeps 2 lines and a new one has 1');
-select is(app.workspace_lines(tests.tid('b')), 3, 'L2: the workspace total follows');
+select is(app.included_lines(tests.tid('b')), 1, 'L1: one channel per shop, whatever its numbers (998780: they share it)');
+select is(app.workspace_lines(tests.tid('b')), 1, 'L2: the workspace total follows');
 
 -- M. channel stock for the staff alert
 select is(has_function_privilege('anon', 'public.scheduler_channel_stock_put(integer)', 'execute'), false, 'M1: a stranger cannot report the stock');

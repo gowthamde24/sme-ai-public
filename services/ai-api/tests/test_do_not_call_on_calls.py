@@ -61,6 +61,10 @@ def test_the_answer_to_the_one_question() -> None:
 # "Please call" and what looks like it (24 Dec 2026). A missed "please call" costs a question;
 # a false one calls somebody who said no.
 PLEASE_CALL = [
+    "sorry, please call me tomorrow evening",
+    "సారీ, రేపు కాల్ చేయండి",
+    "सॉरी, कल कॉल कीजिए",
+    "ಸಾರಿ, ನಾಳೆ ಕಾಲ್ ಮಾಡಿ",
     "please do call",
     "no, please do call",
     "no no, please do call me",
@@ -149,6 +153,8 @@ PLEASE_CALL = [
     "ಪ್ಲೀಸ್ ಕಾಲ್ ಮಾಡಿ ಸರ್",
 ]
 STOP_TOO = [
+    "don't call it silk, and don't call me again",
+    "don't call it again",
     "please don't ever call me again",
     "please don’t call me",
     "I told you not to call me",
@@ -170,6 +176,53 @@ STOP_TOO = [
     "call karna band karo",
 ]
 ASKED_ABOUT = [
+    "don't call it disturbs me",
+    "don't call it is late",
+    "please don't call it is my office time",
+    "don't phone it is baby sleeping",
+    "don't call it is late now",
+    "I am fed up with your calls",
+    "tired of your calling",
+    "if you call me I will report you",
+    "if you call me again I will block you",
+    "మళ్ళీ కాల్ చేస్తే బ్లాక్ చేస్తా",
+    "दोबारा कॉल किया तो ब्लॉक कर दूँगा",
+    "delete my number, you have the wrong person",
+    "delete my number",
+    "delete my number now",
+    "delete my number, who gave you my number",
+    "delete my number, I never gave it to you",
+    "delete my number, you have the wrong number",
+    "who gave you my number",
+    "I never gave it to you",
+    "मेरा नंबर डिलीट करो, किसने दिया आपको",
+    "నా నంబర్ డిలీట్ చేయండి, ఎవరు ఇచ్చారు",
+    "ನನ್ನ ನಂಬರ್ ಡಿಲೀಟ್ ಮಾಡಿ, ಯಾರು ಕೊಟ್ಟರು",
+    "mera number delete karo",
+    "if you call again I will complain, who gave you my new number",
+    "I'm going to report you",
+    "I’m going to report you",
+    "I am going to block you now",
+    "if you call me again I will file a report",
+    "I will block this number",
+    "I will block you if you ring again",
+    "I will report you to the police",
+    "I will report you to the consumer court",
+    "బ్లాక్ చేస్తా",
+    "report chesthanu",
+    "block kar dunga",
+    "రిపోర్ట్ చేస్తాను",
+    "ब्लॉक कर दूँगा",
+    "ಬ್ಲಾಕ್ ಮಾಡ್ತೀನಿ",
+    "enough with the calls",
+    "I am tired of your calls",
+    "ఇంకోసారి ఫోన్ చేస్తే పోలీసులకి చెప్తా",
+    "మళ్ళీ కాల్ చేస్తే కంప్లైంట్ ఇస్తా",
+    "నా నంబర్ డిలీట్ చేయండి",
+    "दोबारा कॉल किया तो पुलिस में शिकायत करूँगा",
+    "मेरा नंबर डिलीट करो",
+    "ಮತ್ತೆ ಕಾಲ್ ಮಾಡಿದ್ರೆ ಪೊಲೀಸ್ ಗೆ ಹೇಳ್ತೀನಿ",
+    "ನನ್ನ ನಂಬರ್ ಡಿಲೀಟ್ ಮಾಡಿ",
     "do not under any circumstances call me",
     "don't you people ever call me",
     "I never want you to call me",
@@ -200,6 +253,7 @@ ASKED_ABOUT = [
 ]
 # a call to somebody else, or to another number
 SOMEBODY_ELSE = [
+    "sorry, please call my husband",
     "please call somebody else",
     "can you call someone else",
     "could you call my husband instead",
@@ -271,6 +325,36 @@ YES_AND_CALL = ["yes you can call me", "yes, please call me", "हाँ, कॉ
 YES_AND_CALL += ["అవును, కాల్ చేయండి", "ಹೌದು, ಕಾಲ್ ಮಾಡಿ"]
 # "not" and "call" in one sentence, and yet no refusal
 NO_REFUSAL = [
+    "don't call it pure silk",
+    "don't call it a handloom saree",
+    "I am tired of calling you",
+    "fed up of calling your shop",
+    "if you call me the report is ready",
+    "if you call block the date",
+    "if they call me I will send the report",
+    "కాల్ చేస్తే కంప్లైంట్ తీసుకుంటారా",
+    "कॉल किया तो रिपोर्ट मिलेगी क्या",
+    "delete my number, I gave a wrong one, the new one is",
+    "delete my number, I gave you the wrong number",
+    "delete my old number, this is my new number",
+    "delete my number, my number has changed",
+    "నా నంబర్ డిలీట్ చేయండి, కొత్త నంబర్ ఇస్తాను",
+    "मेरा नंबर डिलीट करो, नया नंबर लिखो",
+    "ನನ್ನ ನಂಬರ್ ಡಿಲೀಟ್ ಮಾಡಿ, ಹೊಸ ನಂಬರ್ ತಗೊಳ್ಳಿ",
+    "will you send the report",
+    "who gave my number to the courier",
+    "slot block karenge kya",
+    "स्लॉट ब्लॉक करेंगे क्या",
+    "రిపోర్ట్ చేస్తారా",
+    "I will file it",
+    "I never gave it to you, the blouse, please look",
+    "don't call it silk if it is cotton",
+    "never call it pure silk",
+    "that is enough, thank you",
+    "delete my order",
+    "మీరు ఫోన్ చేస్తే వస్తాను",
+    "कॉल किया तो किसी ने नहीं उठाया",
+    "ಕಾಲ್ ಮಾಡಿದ್ರೆ ಬರ್ತೀನಿ",
     "don't worry call me",
     "she told me not to call the shop",
     "I don't know, call me tomorrow",
@@ -327,6 +411,37 @@ def test_not_and_call_in_one_sentence_is_not_always_a_refusal(said: str) -> None
 @pytest.mark.parametrize("said", YES_AND_CALL)
 def test_yes_and_please_call_in_one_answer_is_not_clear(said: str) -> None:
     assert triggers.confirm_answer(said) == "unsure" and not triggers.wants_call(said), said
+
+
+BOOKINGS = [
+    "I will block your slot for tomorrow",
+    "I will block you two rooms",
+    "I will report you the reading",
+    "I will file a report for insurance",
+    "I will file a report",
+    "रूम ब्लॉक करूंगा दो दिन के लिए",
+    "room block kar dunga",
+    "blood report chesthanu ani cheppandi",
+    "నేను రూమ్ బ్లాక్ చేస్తాను",
+    "ನಾನು ರೂಮ್ ಬ್ಲಾಕ್ ಮಾಡ್ತೀನಿ",
+]
+
+
+@pytest.mark.parametrize("said", BOOKINGS)
+def test_a_booking_or_a_report_is_no_refusal_and_yes_after_it_ends_nothing(said: str) -> None:
+    assert triggers.refusal_kind(said) is None, said
+    replies, events, llm = _call("సరే అండీ.", said, "అవును")
+    assert replies == ["సరే అండీ."] * 2 and events == [] and not llm.awaiting_confirm
+
+
+THREATS = ["I'm going to report you", "I will block this number", "report chesthanu"]
+THREATS += ["block kar dunga", "ब्लॉक कर दूँगा", "బ్లాక్ చేస్తా", "ಬ್ಲಾಕ್ ಮಾಡ್ತೀನಿ"]
+
+
+@pytest.mark.parametrize("said", THREATS)
+def test_a_threat_is_asked_about_once_and_yes_ends_the_calls(said: str) -> None:
+    replies, events, _ = _call("x", said, "అవును")
+    assert replies == [persona.DNC_CONFIRM["te"], persona.STOP_ACK["te"]] and events == ["stop"]
 
 
 def _call(model: str, *turns: str) -> tuple[list[str], list[str], PhoneLlm]:

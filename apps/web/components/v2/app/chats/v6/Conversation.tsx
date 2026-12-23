@@ -26,12 +26,13 @@ import { ChatPhotos } from "./ChatPhotos";
 import { CustomerCheck, type CustomerActions } from "./CustomerCheck";
 import { ReplyBox } from "./ReplyBox";
 import { useTyped } from "./typed";
-import { clearSent, dropId, sendId } from "@/lib/chats/typed-store";
+import { clearSent, dropId, sendId, unanswered } from "@/lib/chats/typed-store";
 import { replyWords } from "./reply-words";
 import { QueueComposer } from "./queue/LazyQueueComposer";
 import type { QueueActions } from "./queue/QueueComposer";
+import { NEVER_MADE } from "./queue/queue-model";
 import { chronological, failureWord, LANGS, OUT_TONE, outState } from "../../whatsapp/wa-model";
-import type { ReplyResult } from "../../whatsapp/wa-types";
+import type { ReplyResult, ReplyState } from "../../whatsapp/wa-types";
 
 /** The reply of the assistant that waits for the owner's OK (an outbox message with status needs_approval for this chat). */
 export type WaitingReply = { id: string; text: string; language: string; media: { position: number; thumb_url: string | null }[]; reasons: string[] };
@@ -39,6 +40,8 @@ type Out<T> = { ok: true; data: T } | Failed;
 export type ConversationActions = {
   /** `sendNow`: the Owner or an Admin pressed Send on their own words; one press sends them when the saved message has no flag and waits for nothing but a person's OK (the API decides; lib/outbox/one-press.ts) */
   reply: (messageId: string, text: string, language: string, sendNow?: boolean) => Promise<Out<ReplyResult>>;
+  /** What became of a reply whose answer was lost: read only. */
+  replyState: (messageId: string) => Promise<Out<ReplyState>>;
   /** An approved template to this chat (the 24 hour window is closed): its id only, never words. */
   sendTemplate: (templateId: string) => Promise<Out<ReplyResult>>;
   markRead: () => Promise<Out<null>>;
@@ -68,6 +71,7 @@ export type ConversationProps = {
   templates?: readonly ChatTemplate[] | null;
   /** CHAT_QUEUE_SCREENS: the composer queue. undefined = off (the old template picker for a closed window); null = on, nothing queued; else the message that waits (an ended one is already left out). */
   queued?: QueuedMessage | null;
+  /** (also passed while the window is open: a queued message whose answer was lost is asked about before the same words are sent) */
   queue?: QueueActions;
   assistantOn: boolean;
   /** the switch is drawn (the flag) and the person may flip it */
@@ -190,7 +194,12 @@ export function Conversation(p: ConversationProps) {
   const [tplId, setTplId] = React.useState<string | null>(null);
   const queueMode = !p.thread.window_open && p.queued !== undefined && p.queue !== undefined;
   const templateMode = !queueMode && !p.thread.window_open && p.templates !== undefined;
-  const went = React.useCallback(() => router.refresh(), [router]);
+  const { leadId } = p;
+  const went = React.useCallback(() => {
+    setSaidState(null); // the queue's box says what happened: an older line ("we could not confirm it") no longer stands
+    keepSaid(leadId, null);
+    router.refresh();
+  }, [router, leadId]);
   const tpl = p.templates?.find((x) => x.id === tplId) ?? p.templates?.[0] ?? null;
   React.useEffect(() => {
     if (p.autoRead !== false && p.thread.items.some((i) => i.direction === "in")) void p.actions.markRead();
@@ -235,6 +244,19 @@ export function Conversation(p: ConversationProps) {
     setSaid(null);
     const messageId = sendId(typedAt, "reply", `${language}\u0000${words}`);
     try {
+      const before = unanswered(typedAt, "queue", words);
+      if (before) {
+        // the queue took these words and its answer was lost: the customer may have them already (M1). Asked with the SAME id, the API answers with that message, or says it has none; with the 24 hours open it can never make one
+        const was = await p.queue?.queue(before, words).catch(() => null);
+        if (was?.ok) {
+          dropId(typedAt, "queue", before);
+          const ended = was.data.status === "failed" || was.data.status === "expired" || was.data.status === "cancelled";
+          if (!ended) clearSent(typedAt, words);
+          setSaid({ ok: !ended, text: t(ended ? "chats6.said.ended" : "chats6.said.already") });
+          return router.refresh();
+        }
+        if (!was || !NEVER_MADE.includes(was.refusal)) return setSaid({ ok: false, text: t("chats6.said.cannot_check") });
+      }
       const r = await p.actions.reply(messageId, words, language, p.canDecide);
       if (!r.ok) return setFailure(r);
       if (r.data.note === "unconfirmed") return setSaid({ ok: false, text: result(r.data) }); // the words stay, and the same id makes a second press safe
@@ -364,7 +386,7 @@ export function Conversation(p: ConversationProps) {
           </p>
         ) : null}
         {/* an API from before C1 #1719 sends no customer_check at all: nothing of "Not a customer" is drawn then (review of #1733) */}
-        {p.customer && p.thread.customerCheck !== undefined ? <CustomerCheck key={p.leadId} words={p.words} ask={p.thread.customerCheck === "ask"} actions={p.customer} listHref={p.backHref} leadId={p.leadId} name={p.name} /> : null}
+        {p.customer && p.thread.customerCheck !== undefined ? <CustomerCheck key={p.leadId} words={p.words} ask={p.thread.customerCheck === "ask"} actions={p.customer} listHref={p.backHref} leadId={p.leadId} userId={p.userId} name={p.name} /> : null}
         {!on && p.switchState !== "hidden" ? (
           <p role="note" className="m-0 mx-4 mt-3 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-muted">
             {t("chats6.assistant.off.note")}
@@ -465,12 +487,15 @@ export function Conversation(p: ConversationProps) {
             first={first}
             initial={p.queued ?? null}
             actions={p.queue}
+            replyState={p.actions.replyState}
             reply={p.actions.reply}
             sendNow={p.canDecide}
             off={off}
             userId={p.userId}
             callHref={p.customerHref}
             dncHref={`${appBase}/do-not-call`}
+            setupHref={p.canDecide ? setupHref : null}
+            approvalsHref={p.canDecide ? `${appBase}/outbox` : null}
             onWent={went}
           />
         ) : null}

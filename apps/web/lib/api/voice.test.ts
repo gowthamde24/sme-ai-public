@@ -71,6 +71,11 @@ describe("sendVoiceMessage", () => {
     expect((init.headers as Record<string, string>).Authorization).toBe("Bearer tok");
     expect(init.body).toBe(input.audio);
   });
+  it("a language the recogniser does not take is left out of the address, not sent to be refused", async () => {
+    const fetched = withFetch(() => answer(sse([["done", { type: "done", message_id: M, conversation_id: C, language: "ml", kind: "answer" }]])));
+    expect((await collect(sendVoiceMessage("tok", T, { ...input, language: "ml" }))).map((e) => e.type)).toEqual(["done"]);
+    expect(String(fetched.mock.calls[0][0])).not.toContain("language=");
+  });
   it("speak=false and no language when not asked", async () => {
     const fetched = withFetch(() => answer(""));
     await collect(sendVoiceMessage("tok", T, { messageId: M, speak: false, audio: input.audio, contentType: "audio/mp4" }));

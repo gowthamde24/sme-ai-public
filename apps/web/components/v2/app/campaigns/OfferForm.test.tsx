@@ -28,6 +28,13 @@ describe("making an offer", () => {
   it("turns the template's words into the campaign's words (the database checks they match)", () => {
     expect(offerText(TEMPLATES[0].body)).toBe("Hello {{name}}, {{business}} has a new collection: {{label}}. Reply STOP to unsubscribe.");
   });
+  it("an offer with a Tamil template is saved as Tamil, not as English", async () => {
+    const { actions } = show({ templates: [{ ...TEMPLATES[0], language: "ta" }] });
+    type("Label", "Silk sarees");
+    type("Name", "Collection");
+    await act(async () => void fireEvent.submit(document.querySelector("form")!));
+    expect(actions.save).toHaveBeenCalledWith(CAMPAIGN, expect.objectContaining({ language: "ta" }));
+  });
   it("shows the message as a customer reads it, with the label filled in", () => {
     show();
     type("Label", "Silk sarees");

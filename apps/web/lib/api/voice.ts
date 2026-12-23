@@ -2,6 +2,9 @@ import { ApiAuthError, ApiContractError, apiRequest, apiStreamUpload } from "./c
 import { ASSISTANT_LANGUAGES, parseAssistantEvent, readSse, type AssistantEvent, type AssistantLanguage } from "./assistant";
 import { isCanonicalUuid } from "./crm";
 
+/** The hints C1's recogniser takes (`POST /assistant/voice?language=`): a language it does not take is left out of the address, never sent to be refused. */
+const HEARD_LANGUAGES = ["en", "te", "hi", "kn", "ta"] as const;
+
 /**
  * Voice in the Ask box (job BF; the API side is job BD, `POST /v1/tenants/{id}/assistant/voice`). Server side only, with the signed-in person's own token: the browser sends the recording to this app's
  * own route, which forwards it here. The recording is held in memory for the length of the request; this app never stores it.
@@ -71,7 +74,7 @@ export async function* sendVoiceMessage(accessToken: string, tenantId: string, i
   if (input.language !== undefined && !(ASSISTANT_LANGUAGES as readonly string[]).includes(input.language)) throw new ApiContractError("language");
   const query = new URLSearchParams({ message_id: input.messageId, speak: input.speak ? "true" : "false" });
   if (input.conversationId) query.set("conversation_id", input.conversationId);
-  if (input.language) query.set("language", input.language);
+  if (input.language && (HEARD_LANGUAGES as readonly string[]).includes(input.language)) query.set("language", input.language); // else the recogniser finds the language itself
   const response = await apiStreamUpload(`/v1/tenants/${tenantId}/assistant/voice?${query.toString()}`, accessToken, input.audio, input.contentType.split(";")[0].trim());
   for await (const { name, data } of readSse(response.body as ReadableStream<Uint8Array>)) {
     const event = parseVoiceEvent(name, data);

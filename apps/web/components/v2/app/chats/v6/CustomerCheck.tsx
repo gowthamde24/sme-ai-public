@@ -40,7 +40,7 @@ const pressIdFor = (leadId: string): string => {
  * that names the person and says exactly what is removed (read from the API first: the other contacts with the same number, the visits it cancels, or why it cannot be done). After the press the screen says what the API says
  * really happened (never "removed" by default) and stays until OK. `ask` false = answered; only the Owner's "Not a customer" stays. Nothing of this is drawn for an API from before #1719 (the page passes no actions then).
  */
-export function CustomerCheck({ words, ask, actions, listHref, leadId, name }: { words: Words; ask: boolean; actions: CustomerActions; listHref: string; leadId: string; name: string }) {
+export function CustomerCheck({ words, ask, actions, listHref, leadId, userId, name }: { words: Words; ask: boolean; actions: CustomerActions; listHref: string; leadId: string; /** the signed-in person: the result is shown to them alone */ userId: string; name: string }) {
   const t = makeT(words);
   const router = useRouter();
   const [busy, setBusy] = React.useState(false);
@@ -105,7 +105,7 @@ export function CustomerCheck({ words, ask, actions, listHref, leadId, name }: {
     setConfirm(null);
     forgetTypedChat(leadId); // what was typed for this person goes with the chat
     // the result lives OUTSIDE the chat (the erase can remove the chat and change its key), for THIS shop, naming the person: the page shows it until OK; the list opens only while the person is still on this chat
-    showNotCustomerResult({ tenantId: listHref.split("/")[3] ?? "", text: t("nc.done.named", { name, what: parts.join(" ") }) });
+    showNotCustomerResult({ userId, tenantId: listHref.split("/")[3] ?? "", text: t("nc.done.named", { name, what: parts.join(" ") }) });
     if (typeof window === "undefined" || window.location.pathname.includes(leadId)) router.push(listHref);
   }
 

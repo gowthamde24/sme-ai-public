@@ -1,5 +1,6 @@
 import { ApiContractError, apiRequest } from "./client";
 import { isCanonicalUuid } from "./crm";
+import { SALE_UNITS, type SaleUnit } from "../sale-units";
 
 /**
  * Server-side client for the price-list CSV import of OUR API (rehearsal step 5).
@@ -19,7 +20,7 @@ export const PARSER_CODES = [
   "FILE_LIMIT", "INVALID_UTF8", "HEADER_REQUIRED", "DUPLICATE_COLUMN", "UNKNOWN_COLUMN", "MISSING_COLUMN", "UNPAIRED_BREAK_COLUMN", "CSV_FORMAT", "ROW_WIDTH", "INVALID_SKU", "DUPLICATE_SKU",
   "INVALID_NAME", "INVALID_MONEY", "MONEY_OUT_OF_RANGE", "INVALID_INTEGER", "INTEGER_OUT_OF_RANGE", "INCOMPLETE_BREAK", "BREAK_GAP", "INVALID_PRICE_BREAKS",
 ] as const; // fmt: skip
-export const API_CODES = ["UNKNOWN_SKU", "HIDDEN_CHARACTERS", "NO_ITEMS", "TOO_MANY_ITEMS"] as const;
+export const API_CODES = ["UNKNOWN_SKU", "HIDDEN_CHARACTERS", "NO_ITEMS", "TOO_MANY_ITEMS", "UNIT_NOT_SUPPORTED"] as const;
 export const ISSUE_CODES = [...PARSER_CODES, ...API_CODES] as const;
 export type IssueCode = (typeof ISSUE_CODES)[number];
 export const COLUMNS = ["sku", "name", "unit_price", "moq", "tax_bps", "min_qty_1", "price_1", "min_qty_2", "price_2", "min_qty_3", "price_3", "min_qty_4", "price_4", "min_qty_5", "price_5"] as const;
@@ -50,6 +51,7 @@ export const ISSUE_TEXT: Record<IssueCode, string> = {
   HIDDEN_CHARACTERS: "The name has an invisible or control character. Retype it.",
   NO_ITEMS: "The file has no products.",
   TOO_MANY_ITEMS: "A price list holds at most 1,000 products.",
+  UNIT_NOT_SUPPORTED: "A price list cannot hold the unit this product has in your catalog. It can be piece, set, sq ft, sq m, box, bag, tonne, cft or truckload. Take this row out of the file and load the rest, and write to us about this product from the Help page.",
 };
 /** The column names a person knows. */
 export const COLUMN_LABELS: Record<Column, string> = {
@@ -72,7 +74,8 @@ export interface PreviewItem {
   name: string;
   catalog_name: string | null;
   name_matches: boolean;
-  sale_unit: "piece" | "set" | null;
+  /** The product's own unit; null when there is no such product, or its unit is one a price list cannot hold (an issue says so). */
+  sale_unit: SaleUnit | null;
   unit_price_paise: number;
   minimum_order_quantity: number;
   tax_bps: number;
@@ -126,13 +129,13 @@ function parseIssue(json: unknown): Issue {
 function parseItem(json: unknown): PreviewItem {
   if (!isRecord(json)) return bad("item");
   const unit = json.sale_unit;
-  if (unit !== null && unit !== "piece" && unit !== "set") return bad("sale_unit");
+  if (unit !== null && !(SALE_UNITS as readonly unknown[]).includes(unit)) return bad("sale_unit"); // the unit goes with the price: an unknown one is never shown as another
   return {
     sku: str(json, "sku"),
     name: str(json, "name"),
     catalog_name: strOrNull(json, "catalog_name"),
     name_matches: bool(json, "name_matches"),
-    sale_unit: unit,
+    sale_unit: unit as SaleUnit | null,
     unit_price_paise: int(json, "unit_price_paise"),
     minimum_order_quantity: int(json, "minimum_order_quantity"),
     tax_bps: int(json, "tax_bps"),

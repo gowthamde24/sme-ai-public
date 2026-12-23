@@ -189,7 +189,7 @@ export function parseFeePlan(json: unknown): FeePlanDetailOut {
   const r = rec(json, "fee plan");
   return {
     ...planFields(r),
-    lines: list(r.lines, "lines", 60).map((l) => {
+    lines: list(r.lines, "lines", 100).map((l) => {
       const x = rec(l, "fee line");
       return { head: oneOf(x.head, HEADS, "head"), instalment_no: int(x.instalment_no, "instalment_no", 1, 60), due_date: day(x.due_date, "due_date"), amount_paise: int(x.amount_paise, "amount_paise", 1, 100_000_000) };
     }),

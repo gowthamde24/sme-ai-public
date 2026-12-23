@@ -4,6 +4,8 @@ import { rupeesToPaise } from "@/lib/money";
 export const HEADS = ["tuition", "admission", "transport", "hostel", "exam", "books", "other"] as const;
 export type Head = (typeof HEADS)[number];
 export const MAX_LINES = 100;
+/** The API and the database take instalment 1 to 24 (`FeeLineIn`, `fee_plan_lines`). */
+export const MAX_INSTALMENT = 24;
 export const MAX_LINE_PAISE = 100_000_000;
 export const MAX_CAP_PAISE = 1_000_000_000;
 
@@ -34,7 +36,7 @@ export function readLines(drafts: readonly LineDraft[]): LinesResult {
   let total = 0;
   for (const [i, d] of drafts.entries()) {
     const n = Number(d.no);
-    if (!Number.isInteger(n) || n < 1 || n > 60) return { ok: false, reason: "no", row: i + 1 };
+    if (!Number.isInteger(n) || n < 1 || n > MAX_INSTALMENT) return { ok: false, reason: "no", row: i + 1 };
     if (!validDay(d.due)) return { ok: false, reason: "due", row: i + 1 };
     const paise = rupeesToPaise(d.amount, MAX_LINE_PAISE);
     if (paise === null || paise < 1) return { ok: false, reason: "amount", row: i + 1 };

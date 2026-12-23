@@ -15,13 +15,15 @@ export type CustomerCheck = "ask" | "yes";
 /** undefined = an API from before C1 #1719 (no `customer_check` key): nothing of "Not a customer" is shown; null = never asked. */
 const customerCheckRead = (v: unknown, has: boolean): CustomerCheck | null | undefined => (!has ? undefined : v === "ask" || v === "yes" ? v : null);
 
-export type WhatsappAccount = { configured: false } | { configured: true; status: AccountStatus; waba_id: string; phone_number_id: string; display_phone: string | null; coexistence: boolean; token_ref: string; token_available: boolean; updated_at: string | null; /** C1 #1715: the number was connected in another workspace since (never which one); "Switch on" is refused here (409 whatsapp_state); only a new Meta sign-up claims it back. Missing = false. */ number_moved?: boolean; /** C1 #1719: what the shop uses this number for; null = not answered (the WhatsApp page asks once). A change affects new chats only. */ number_use?: NumberUse | null };
+export type WhatsappAccount = { configured: false } | { configured: true; status: AccountStatus; waba_id: string; phone_number_id: string; display_phone: string | null; coexistence: boolean; token_ref: string; token_available: boolean; updated_at: string | null; /** C1 #1715: the number was connected in another workspace since (never which one); "Switch on" is refused here (409 whatsapp_state); only a new Meta sign-up claims it back. Missing = false. */ number_moved?: boolean; /** C1 #1719: what the shop uses this number for; null = not answered (the WhatsApp page asks once). A change affects new chats only. */ number_use?: NumberUse | null; /** C1 #1734: why it is switched off: by_owner (an Owner switched it off here), by_meta (the connection ended at Meta's side, which includes a shop that disconnected inside its own WhatsApp app: never said as "Meta removed it"), null = not off or not known. */ disconnect_reason?: "by_owner" | "by_meta" | null };
 
 export type ConnectionState = "not_connected" | "connecting" | "connected" | "needs_attention";
 /** The four states the Connect page shows, from the account as the API reports it. */
-export function connectionState(a: WhatsappAccount): { state: ConnectionState; why: "disabled" | "token_missing" | "moved" | null } {
+export function connectionState(a: WhatsappAccount): { state: ConnectionState; why: "disabled" | "token_missing" | "moved" | "by_owner" | "by_meta" | null } {
   if (!a.configured) return { state: "not_connected", why: null };
-  if (a.number_moved === true) return { state: "needs_attention", why: "moved" };
+  if (a.number_moved === true) return { state: "needs_attention", why: "moved" }; // a moved number is said first, whatever else is true
+  if (a.status === "disabled" && a.disconnect_reason === "by_owner") return { state: "needs_attention", why: "by_owner" };
+  if (a.status === "disabled" && a.disconnect_reason === "by_meta") return { state: "needs_attention", why: "by_meta" };
   if (a.status === "disabled") return { state: "needs_attention", why: "disabled" };
   if (!a.token_available) return { state: "needs_attention", why: "token_missing" };
   return { state: a.status === "active" ? "connected" : "connecting", why: null };
@@ -41,6 +43,7 @@ export function parseAccount(json: unknown): WhatsappAccount {
     token_available: bool(x.token_available, "token_available"),
     updated_at: optIso(x.updated_at, "updated_at"),
     number_moved: x.number_moved === true,
+    disconnect_reason: x.disconnect_reason === "by_owner" || x.disconnect_reason === "by_meta" ? x.disconnect_reason : null,
     // an API from before C1 #1719 has no `number_use` at all: undefined, and nothing of the question is shown (review of #1733); null = not answered
     ...("number_use" in x ? { number_use: x.number_use === "business_only" || x.number_use === "shared" ? x.number_use : null } : {}),
   };

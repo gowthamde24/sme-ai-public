@@ -9,12 +9,12 @@ import { btnMain, btnQuiet, inlineLink } from "../../ui";
 import { makeT, type Say, type Words } from "../../words";
 
 /**
- * "Add a line" on the Calls at once card (owner, 26 Nov 2026; EXTRA_LINES; docs/contracts/extra-lines.md). Owner only. The price is plain text first ("₹149 a month for each extra line. Taken from your credits."), then
+ * "Add a line" on the Calls at once card (owner, 26 Nov 2026; EXTRA_LINES; docs/contracts/extra-lines.md). Owner only. The price is plain text first ("₹199 a month for each extra line. Taken from your credits."), then
  * one confirm button; no sentence with blanks, no card around it (a hairline and a little room). A refusal is one plain sentence under the button; with too few credits it has a link to add credits. The lines the Owner
  * already bought are open rows (hairlines) with what happens next ("Renews on 12 Dec", "Ends on 12 Dec. Works until then.", "Not paid yet…") and one quiet button: Cancel this line, or Keep this line. Nothing is
  * charged by the screen: the server decides, the screen explains.
  */
-const ERR: Record<string, string> = { invalid: "ln.err.down", forbidden: "ln.err.forbidden", step_up: "ln.err.stepup", down: "ln.err.down", unavailable: "ln.err.unavailable", not_enough_credits: "ln.err.not_enough_credits", at_limit: "ln.err.at_limit", no_number: "ln.err.no_number", paused: "ln.err.paused", not_found: "ln.err.not_found" };
+const ERR: Record<string, string> = { invalid: "ln.err.down", forbidden: "ln.err.forbidden", step_up: "ln.err.stepup", down: "ln.err.down", unavailable: "ln.err.unavailable", not_enough_credits: "ln.err.not_enough_credits", at_limit: "ln.err.at_limit", no_number: "ln.err.no_number", paused: "ln.err.paused", not_found: "ln.err.not_found", not_added: "ln.err.not_added" };
 
 /** One press = one key (the server keeps it: the same key twice is the same line). */
 const newKey = (): string => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `k${Date.now()}${Math.random().toString(36).slice(2, 10)}`).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64).padEnd(8, "0");
@@ -60,7 +60,10 @@ export function ExtraLines({ words, overview, actions, creditsHref, locale = "en
     setBusy(false);
     if (!r.ok) {
       setFail(r.error === "unavailable" && r.reason ? r.reason : r.error);
-      if (added && r.error === "unavailable") key.current = null;   // a refusal is final: the next press is a new line
+      // the key is KEPT until a 201 (C1, review M3): a refused press stores nothing and a slow first press may still go through, so a retry must be the same press.
+      // Only `not_added` (that press's line failed and was refunded) drops it: the next press is a fresh purchase (planner + C1 #1736)
+      // a clear answer that nothing was bought may start fresh: not_added (refunded) or not_enough_credits; a slow or unclear one ("down", "unavailable") keeps the key, also across closing and reopening the card
+      if (added && (r.reason === "not_added" || r.reason === "not_enough_credits")) key.current = null;
       return;
     }
     if (added) {

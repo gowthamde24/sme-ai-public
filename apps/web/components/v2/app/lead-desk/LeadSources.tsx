@@ -35,6 +35,8 @@ const CARDS: readonly { id: CardId; kind: SourceKind | null; single: boolean }[]
   { id: "sheets", kind: null, single: false },
   { id: "webhook", kind: "webhook", single: false },
 ];
+/** The card where a disconnected source is connected again (`?tool=` on the Connect page): its old address or key is dead, so "Resume" cannot bring it back. A webhook has no card there: a new one is set up in its own card on this page. */
+const CARD_OF: Partial<Record<LiveSource["kind"], string>> = { meta_lead_ads: "meta", indiamart: "indiamart", email_forward: "email_forward", website_form: "website" };
 const whenOf = (iso: string) => `${indiaDay(iso)} ${indiaClock(iso)}`;
 const DOWN: Failure = { ok: false, error: "down" };
 
@@ -206,6 +208,15 @@ export function LeadSources({ consentLine = null, words, base, test, sources: in
                       </p>
                       {s.token_hint ? <p className="text-sm text-muted">{t("lsrc.hint", { hint: s.token_hint })}</p> : null}
 
+                      {s.status === "unknown" ? null : s.status === "disconnected" ? (
+                        CARD_OF[s.kind] ? (
+                          <p className="mt-2">
+                            <Link href={`${base}/lead-sources?tool=${CARD_OF[s.kind]}`} className={btnQuiet}>
+                              {t("lsrc.connect_again")}
+                            </Link>
+                          </p>
+                        ) : null
+                      ) : (
                       <div className="mt-2 flex flex-wrap gap-2">
                         <button type="button" className={btnQuiet} disabled={busy === s.id} onClick={() => void setStatus(s.id, s.status === "active" ? "pause" : "resume")}>
                           {s.status === "active" ? t("lsrc.pause") : t("lsrc.resume")}
@@ -220,6 +231,7 @@ export function LeadSources({ consentLine = null, words, base, test, sources: in
                           </button>
                         )}
                       </div>
+                      )}
 
                       {asking === s.id ? (
                         <div role="alertdialog" aria-label={t("lsrc.rotate.ask")} className={warnBox}>

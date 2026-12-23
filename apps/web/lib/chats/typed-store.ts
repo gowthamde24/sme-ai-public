@@ -37,6 +37,11 @@ export function sendId(key: string, kind: SendKind, made: string): string {
   if (now.text.trim() !== "") put(key, { ...now, ids: { ...now.ids, [kind]: { made, id } } });
   return id;
 }
+/** The id of a send of these very words by the OTHER box whose answer was lost, or null: before this box sends them, it is asked what became of that one (review of #1731, M1: the customer must never get the words twice). */
+export function unanswered(key: string, kind: SendKind, words: string): string | null {
+  const had = readTyped(key).ids[kind];
+  return had && had.made.slice(had.made.indexOf("\u0000") + 1) === words ? had.id : null;
+}
 /** An answer came back for this id (or it is not to be used again): the next press is a new message. Another, newer id is left alone. */
 export function dropId(key: string, kind: SendKind, id?: string): void {
   const now = readTyped(key);
