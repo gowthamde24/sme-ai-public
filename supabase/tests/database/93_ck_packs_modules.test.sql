@@ -200,6 +200,7 @@ insert into exempt (tbl, why) values
   ('ops.number_purchases', 'the number picker: one row per number claim of a workspace (operator ledger kept by the platform: the buyer, the number, the state, the cost; core, no module)'),
   ('ops.provider_usage', 'admin console: what each provider cost us per call, message, search and assistant turn (operator ledger, core, no module)'),
   ('admin.number_stock_alerts', 'a workspace asked to be told when mobile numbers are for sale again: a flag and dates (admin ledger, no client privilege, core, no module)'),
+  ('ops.call_start_gap', 'the next free start time of an outbound call at the phone company: one row, one time (platform data, no client privilege, core, no module)'),
   ('ops.outbound_controls', 'the platform pause and the default daily cap of real outbound calls: one row of switches (platform data, no client privilege, core, no module)'),
   ('admin.access_requests', 'support asks the Owner for a visit: a staff reason and the answer (admin ledger, no client privilege, core, no module)'),
   ('public.ai_employees', 'the AI employees of a business: core for every business type (no module)'), ('public.ai_employee_voices', 'the voice each AI employee speaks each language with: core, no module'),

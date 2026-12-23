@@ -39,7 +39,7 @@ class TaskCallsStep:
 
     def step(self, token: str, limit: int = MAX_PER_STEP) -> StepCount:
         from app.telephony.plivo_api import PlivoError
-        from app.telephony.plivo_outbound import OutboundRefused
+        from app.telephony.plivo_outbound import OutboundRefused, StartNotFree
         from app.telephony.plivo_tasks import EmployeeOffHours
 
         done = self._rpc.object(token, "scheduler_task_calls_collect", {"p_limit": 50})
@@ -49,8 +49,8 @@ class TaskCallsStep:
             try:
                 self._dialer.start(row, token)
                 started += 1
-            except EmployeeOffHours:
-                held += 1   # no call row was written: the person waits, and no try is counted
+            except (EmployeeOffHours, StartNotFree):
+                held += 1   # no call row was written (off duty, or no start time was free): the person waits, and no try is counted
                 try:
                     self._rpc.call(token, "scheduler_task_call_release", {"p_row_id": str(row["row_id"])})
                 except Exception as exc:  # noqa: BLE001 - the sweep frees them later

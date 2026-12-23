@@ -693,6 +693,10 @@ class Settings(BaseSettings):
     # Measured 31 Oct 2026: docs/runbooks/phone-model.md.
     telephony_llm: str = "haiku"
     telephony_first_token_ms: int = 1200
+    # A caller who speaks another language than the line's (app/telephony/language_ear.py): for the
+    # first N caller turns, and N after each switch, a second recogniser hears which language it is.
+    # 0 = off (the call's own recogniser only). Its audio is billed a second time.
+    telephony_language_listen_turns: int = Field(default=0, ge=0, le=50)
     # What a started minute of a call costs, in paise: a configurable ESTIMATE (the owner asks
     # Exotel for the real price), shown as an estimate everywhere.
     telephony_cost_paise_per_minute: int = 100

@@ -39,7 +39,7 @@ export async function planBatchAction(tenantId: string, input: unknown): Promise
   const ctx = await who(tenantId, STAFF);
   if (!ctx) return refuse();
   const parsed = parseBatchInput(input);
-  if (!parsed) return { ok: false, error: "invalid" };
+  if (!parsed) return { ok: false, error: "input" }; // the web's own check: the form's words, not "nobody has that status"
   const out = await makeBatch(ctx, parsed);
   if (out.ok) touch(tenantId);
   return out;

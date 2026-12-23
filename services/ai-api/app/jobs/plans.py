@@ -549,6 +549,8 @@ def test_call(env: catalogue.Env, jobs: Any, card: Card) -> int:
         placer.place(env.token, env.tenant_id, own, approval_kind="owner_test", language=card.language, business=env.ctx.tenant.name, goal=goal, tone=_pack_tone(env.runtime, env.ctx), owner_test=True, say_ai=say_ai_setting(env.runtime, env.ctx))
     except OutboundRefused as refused:
         logger.info("job plan test call refused reason=%s", refused.reason)   # a closed word
+        if refused.reason == "start_not_free":
+            raise ApiError(409, "test_not_available", "The call could not be started just now, so nobody was called. Try again in a minute.") from None
         raise (quiet_hours() if refused.reason in ("outside_window", "outside_hours") else test_not_available()) from None
     except PlivoError:
         raise ApiError(502, "call_provider_failed", "The call could not be placed.") from None
