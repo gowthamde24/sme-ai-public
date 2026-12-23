@@ -22,7 +22,7 @@ form:
 Message to Ravi
 <textarea label="Message to Ravi" placeholder="Type your message to Ravi…" maxlength=1000>
 <select label="Language">
-  options: English=en* | Telugu=te | Hindi=hi | Kannada=kn | Tamil=ta
+  options: English=en* | Telugu=te | Hindi=hi | Kannada=kn
 [button type=submit disabled: Send reply]
 A reply follows the same rules as every message: consent, quiet hours, and your OK for anything about money or promises. It may wait for approval or be held.
 {label="Customer"} [Back to the chat](/app/tenants/22222222-2222-2222-2222-222222222222/chats/33333333-aaaa-4aaa-8aaa-000000000001)

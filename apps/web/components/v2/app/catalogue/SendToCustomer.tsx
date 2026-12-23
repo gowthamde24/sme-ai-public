@@ -243,7 +243,10 @@ export function SendToCustomer({ itemId, name, photos, words, actions, lead: pre
           <label htmlFor="send-text" className={label}>
             {say(words, "catalogue.send.caption")}
           </label>
-          <textarea id="send-text" value={text} rows={4} maxLength={MAX_CAPTION} disabled={busy} aria-describedby="send-text-help" onChange={(e) => setText(e.target.value)} className={`${field} py-2`} />
+          <textarea id="send-text" value={text} rows={4} maxLength={MAX_CAPTION} disabled={busy} aria-describedby="send-text-help" onChange={(e) => {
+              if (e.target.value.trim() === "") attempt.current = null; // an emptied caption drops the old id (L1)
+              setText(e.target.value);
+            }} className={`${field} py-2`} />
           <p id="send-text-help" className={help}>
             {say(words, "catalogue.send.caption.help")}
           </p>

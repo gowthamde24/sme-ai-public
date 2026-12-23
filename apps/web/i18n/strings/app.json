@@ -10807,6 +10807,17 @@
    "kn": "draft"
   }
  },
+ "catalogue.why.instagram": {
+  "en": "this customer's newest message came on Instagram, so a WhatsApp message waits for a person's OK.",
+  "te": "ఈ కస్టమర్ కొత్త మెసేజ్ Instagram లో వచ్చింది, అందుకే WhatsApp మెసేజ్ ఒకరి OK కోసం వేచి ఉంటుంది.",
+  "hi": "इस ग्राहक का नया मैसेज Instagram पर आया, इसलिए WhatsApp मैसेज किसी की मंज़ूरी का इंतज़ार करता है।",
+  "kn": "ಈ ಗ್ರಾಹಕರ ಹೊಸ ಮೆಸೇಜ್ ಇನ್‌ಸ್ಟಾಗ್ರಾಮ್‌ನಲ್ಲಿ ಬಂತು, ಅದಕ್ಕೇ ವಾಟ್ಸಾಪ್ ಮೆಸೇಜ್ ಯಾರಾದರೂ ಓಕೆ ಮಾಡುವವರೆಗೆ ಕಾಯುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "catalogue.why.auto_off": {
   "en": "automatic sending is off for this business, so every message waits for approval.",
   "te": "ఈ బిజినెస్‌కి ఆటోమేటిక్‌గా పంపడం ఆఫ్‌లో ఉంది, అందుకే ప్రతి మెసేజ్ ఓకే కోసం ఆగుతుంది.",
