@@ -184,15 +184,15 @@ create temp table k4 as select pg_temp.buy('a_owner', 'a', 'key_a_00008') as j;
 create temp table k5 as select pg_temp.buy('a_owner', 'a', 'key_a_00009') as j;
 update pricing.extra_lines set checking_since = now() - interval '1 minute' where id = (select (j::jsonb ->> 'id')::uuid from k4);   -- k4 is the older one (one test transaction has one clock)
 create temp table b45 as select pg_temp.bal() as b;
-select is(pg_temp.sc('outsider', format('select public.extra_channel_refuse_newest(%L, 1)::text', tests.tid('a'))), '1', 'K18: VoiceLink refused: one line refunded at once');
+select is(pg_temp.sc('outsider', format('select public.extra_channel_refuse_newest(%L)::text', tests.tid('a'))), '1', 'K18: VoiceLink refused: one line refunded at once (one per call)');
 select is(pg_temp.lstate('k5') || '/' || pg_temp.lstate('k4'), 'failed/checking', 'K19: the newest one; the other is kept');
 select is(pg_temp.bal() - (select b from b45), 19900::bigint, 'K20: its first month went back whole');
 
 -- 15 minutes without the client showing it: refunded once; the client is brought down later
 update pricing.extra_lines set checking_since = now() - interval '16 minutes' where id = (select (j::jsonb ->> 'id')::uuid from k4);
 create temp table b4 as select pg_temp.bal() as b;
-select is(pg_temp.j(pg_temp.obs(4), 'refunded'), '1', 'K21: refunded after 15 minutes');
-select is(pg_temp.j(pg_temp.obs(4), 'refunded'), '0', 'K22: once only');
+select is(pg_temp.sc('outsider', 'select public.extra_channel_expire()::text'), '1', 'K21: refunded after 15 minutes');
+select is(pg_temp.sc('outsider', 'select public.extra_channel_expire()::text'), '0', 'K22: once only');
 select is(pg_temp.bal() - (select b from b4), 19900::bigint, 'K23: one month back, not two');
 
 -- cancel while checking refunds at once
@@ -263,6 +263,14 @@ update pricing.extra_lines set checking_since = now() - interval '16 minutes' wh
 create temp table bl2 as select pg_temp.bal() as b;
 select pg_temp.sc('outsider', 'select public.extra_channel_expire()::text');
 select is(pg_temp.bal() - (select b from bl2), 19900::bigint, 'L10: the month paid on resuming is refunded too (its own refund key, never swallowed by the first month''s)');
+
+-- M. review 4: a short client is timed, the previous count kept, shops ordered by their last read, keys are per shop
+update telephony.business_clients set channel_short_since = null, channel_prev = null where tenant_id = tests.tid('a');
+select is(pg_temp.j(pg_temp.obs(1, true), 'short_minutes'), '0', 'M1: the client holds fewer than the working lines need: timed from now');
+update telephony.business_clients set channel_short_since = now() - interval '61 minutes' where tenant_id = tests.tid('a');
+select is(pg_temp.j(pg_temp.st('hook'), 'short_minutes'), '61', 'M2: an hour later the worker alerts');
+select ok(pg_temp.j(pg_temp.st('hook'), 'prev') is not null, 'M3: the count before the last change is kept');
+select is(pg_temp.sc('b_owner', format('select public.extra_line_by_key(%L, %L)::text', tests.tid('b'), 'key_a_00006')), null, 'M4: another shop''s same key is not this shop''s line');
 
 -- I. nobody writes the table directly
 select is(has_table_privilege('authenticated', 'pricing.extra_lines', 'insert') or has_table_privilege('authenticated', 'pricing.extra_lines', 'update') or has_table_privilege('authenticated', 'pricing.extra_lines', 'delete'), false, 'I1: no direct write');

@@ -60,8 +60,16 @@ def build_extra_lines_pass(settings: Settings, rest_url: str, anon_key: str) -> 
         rpc.call(current["token"], "ops_telephony_setting_report", {"p_ok": False, "p_detail": detail[:480]})
 
     service = build_extra_lines(settings, rest_url, anon_key, alert=tell, from_request=False)   # the worker's own scheduler token reports and locks
-    if service is None:
-        return None
+    if service is None:   # EXTRA_LINES off: a line still being added when the switch went off still gets its money back after 15 minutes
+        from app.extra_lines.channel import _expire_all
+        from app.extra_lines.service import PostgrestLinesRepository
+
+        repo = PostgrestLinesRepository(rest_url, anon_key)
+
+        def expire_only(token: str) -> int:
+            return _expire_all(repo, token)
+
+        return expire_only
 
     def run(token: str) -> int:
         current["token"] = token

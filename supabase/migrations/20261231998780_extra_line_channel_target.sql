@@ -20,7 +20,7 @@
 --   The team is told through admin.alerts kind 'extra_channel', one key per client and word (public.ops_extra_channel_report); ordinary refusals send nothing.
 --   The daily comparison takes the 'daily' slot once a day and reports too few AND too many.
 --
--- pricing.extra_lines: channel_state gains 'checking' (+ checking_since). telephony.business_clients: channel_base, channel_seen, channel_tried (last few), channel_odd, channel_seen_at, channel_hold.
+-- pricing.extra_lines: channel_state gains 'checking' (+ checking_since). telephony.business_clients: channel_base, channel_seen, channel_prev, channel_tried (last few), channel_odd, channel_short_since, channel_seen_at, channel_hold.
 -- ops.extra_channel_slots: two rows ('pass', 'daily'). admin.alerts: kind 'extra_channel'. No setting, no new error code.
 --
 -- Way back (only while no line is 'checking'; first delete the admin.alerts rows of kind 'extra_channel'): drop the functions below; patch extra_line_buy, extra_line_cancel,
@@ -57,11 +57,15 @@ alter table telephony.business_clients
   add column channel_seen integer check (channel_seen is null or channel_seen between 0 and 1000),
   add column channel_tried integer[] check (channel_tried is null or cardinality(channel_tried) <= 5),
   add column channel_odd integer check (channel_odd is null or channel_odd between 0 and 1000),
+  add column channel_prev integer check (channel_prev is null or channel_prev between 0 and 1000),
+  add column channel_short_since timestamptz,
   add column channel_seen_at timestamptz,
   add column channel_hold text check (channel_hold is null or channel_hold in ('hand_change', 'client_mismatch'));
 comment on column telephony.business_clients.channel_base is 'The client''s channels before our first change (saved before the first write): wanted = base + the shop''s checking and working lines.';
 comment on column telephony.business_clients.channel_seen is 'The client''s channel count as the worker last read it (or wrote and read back).';
 comment on column telephony.business_clients.channel_tried is 'The last few counts the worker tried to write, newest first (so a lost answer is not taken for a change by hand).';
+comment on column telephony.business_clients.channel_prev is 'The count the client held before the last change the worker saw (for the team and a way back).';
+comment on column telephony.business_clients.channel_short_since is 'Since when the client holds fewer channels than the shop''s working lines need (an alert after one hour).';
 comment on column telephony.business_clients.channel_odd is 'An unexpected count seen once: only the same count on the next read is taken for a change by hand.';
 comment on column telephony.business_clients.channel_seen_at is 'When the worker last read the client.';
 comment on column telephony.business_clients.channel_hold is 'SAFE: a closed word (hand_change | client_mismatch): the worker writes nothing to this client until it is cleared. CLEAN-EXEMPT: closed CHECK list';
@@ -115,6 +119,8 @@ $$
     'seen', b.channel_seen,
     'tried', b.channel_tried,
     'hold', b.channel_hold,
+    'prev', b.channel_prev,
+    'short_minutes', case when b.channel_short_since is null then null else floor(extract(epoch from now() - b.channel_short_since) / 60)::integer end,
     'wanted', case when b.channel_base is null then null else b.channel_base + app.extra_channel_lines(p_tenant) end,
     'lines', app.extra_channel_lines(p_tenant),
     'checking', (select count(*)::integer from pricing.extra_lines x where x.tenant_id = p_tenant and x.channel_state = 'checking'),
@@ -217,7 +223,7 @@ begin
   if not app.is_scheduler() then
     perform pricing.deny();
   end if;
-  return coalesce((select jsonb_agg(app.extra_channel_state(b.tenant_id) order by b.tenant_id) from telephony.business_clients b
+  return coalesce((select jsonb_agg(app.extra_channel_state(b.tenant_id) order by b.channel_seen_at nulls first, b.tenant_id) from telephony.business_clients b
                     where b.state = 'verified' and (b.channel_base is not null or exists (select 1 from pricing.extra_lines x where x.tenant_id = b.tenant_id and x.channel_state in ('checking', 'bought')))), '[]'::jsonb);
 end $$;
 comment on function public.extra_channel_clients() is 'The shops whose VoiceLink client the worker looks after (a base saved, or a line checking or holding a channel), with what each should hold. Scheduler only.';
@@ -261,6 +267,10 @@ begin
   end if;
   -- an unexpected count seen once is not "last seen" yet (else the second read would look normal); once confirmed (held) it is, so a rebase starts from it
   update telephony.business_clients x set channel_base = b.channel_base, channel_seen = case when b.channel_odd is not null then b.channel_seen else p_seen end,
+         channel_prev = case when b.channel_odd is null and b.channel_seen is distinct from p_seen then b.channel_seen else x.channel_prev end,
+         channel_short_since = case when b.channel_odd is not null then x.channel_short_since
+                                    when p_seen < b.channel_base + (select count(*)::integer from pricing.extra_lines w where w.tenant_id = p_tenant_id and w.channel_state = 'bought' and w.status in ('active', 'grace'))
+                                    then coalesce(x.channel_short_since, now()) else null end,
          channel_seen_at = now(), channel_hold = b.channel_hold, channel_odd = b.channel_odd where x.tenant_id = p_tenant_id;
   if b.channel_odd is not null then   -- read again next pass before settling anything on an odd count
     return app.extra_channel_state(p_tenant_id) || jsonb_build_object('confirmed', 0, 'refunded', 0, 'released', 0, 'odd', true);
@@ -275,13 +285,7 @@ begin
     v_covered := v_covered - 1;
     v_confirm := v_confirm + 1;
   end loop;
-  -- 15 minutes without VoiceLink showing it: the first month goes back whole, once; the next passes bring the client back down
-  for r in select * from pricing.extra_lines x where x.tenant_id = p_tenant_id and x.channel_state = 'checking' and x.checking_since <= now() - interval '15 minutes' for update loop
-    update pricing.extra_lines set channel_state = 'failed', status = 'ended', ended_at = now(), checking_since = null, updated_at = now() where id = r.id;
-    perform app.extra_line_refund(r);
-    perform app.write_audit_event(p_tenant_id, 'extra_line.failed', 'workspace', p_tenant_id, null, jsonb_build_object('reason', 'channel_not_shown'));
-    v_refund := v_refund + 1;
-  end loop;
+  -- (15 minutes without VoiceLink showing it: extra_channel_expire refunds it, one line per call, at the start of every pass)
   -- an ended (or paused) line's channel is given back once the client shows it down
   v_wanted := b.channel_base + app.extra_channel_lines(p_tenant_id);
   if p_seen <= v_wanted then
@@ -304,7 +308,7 @@ begin
   if not app.is_scheduler() then
     perform pricing.deny();
   end if;
-  for r in select * from pricing.extra_lines x where x.channel_state = 'checking' and x.checking_since <= now() - interval '15 minutes' order by x.checking_since limit 200 for update skip locked loop
+  for r in select * from pricing.extra_lines x where x.channel_state = 'checking' and x.checking_since <= now() - interval '15 minutes' order by x.checking_since limit 1 for update skip locked loop   -- one refund per call (the worker calls again)
     update pricing.extra_lines set channel_state = 'failed', status = 'ended', ended_at = now(), checking_since = null, updated_at = now() where id = r.id;
     perform app.extra_line_refund(r);
     perform app.write_audit_event(r.tenant_id, 'extra_line.failed', 'workspace', r.tenant_id, null, jsonb_build_object('reason', 'channel_not_shown'));
@@ -312,7 +316,7 @@ begin
   end loop;
   return v_n;
 end $$;
-comment on function public.extra_channel_expire() is 'Refunds every line that waited 15 minutes for VoiceLink to show its channel, without needing a read. Scheduler only.';
+comment on function public.extra_channel_expire() is 'Refunds ONE line that waited 15 minutes for VoiceLink to show its channel (1, or 0 when none is due), without needing a read; the worker calls again. Scheduler only.';
 revoke all on function public.extra_channel_expire() from public, anon, service_role;
 grant execute on function public.extra_channel_expire() to authenticated;
 
@@ -333,7 +337,7 @@ comment on function public.extra_channel_trying(uuid, integer) is 'Notes the cou
 revoke all on function public.extra_channel_trying(uuid, integer) from public, anon, service_role;
 grant execute on function public.extra_channel_trying(uuid, integer) to authenticated;
 
-create function public.extra_channel_refuse_newest(p_tenant_id uuid, p_count integer) returns integer
+create function public.extra_channel_refuse_newest(p_tenant_id uuid) returns integer
 language plpgsql security definer set search_path = '' as $$
 declare
   r     pricing.extra_lines;
@@ -342,11 +346,11 @@ begin
   if not app.is_scheduler() then
     perform pricing.deny();
   end if;
-  if p_tenant_id is null or p_count is null or p_count not between 1 and 100 then
+  if p_tenant_id is null then
     raise exception 'invalid input' using errcode = '22023';
   end if;
   perform pg_advisory_xact_lock(hashtextextended('extra_lines:' || p_tenant_id::text, 0));
-  for r in select * from pricing.extra_lines x where x.tenant_id = p_tenant_id and x.channel_state = 'checking' order by x.checking_since desc, x.id desc limit p_count for update loop
+  for r in select * from pricing.extra_lines x where x.tenant_id = p_tenant_id and x.channel_state = 'checking' order by x.checking_since desc, x.id desc limit 1 for update loop   -- one refund per call
     update pricing.extra_lines set channel_state = 'failed', status = 'ended', ended_at = now(), checking_since = null, updated_at = now() where id = r.id;
     perform app.extra_line_refund(r);
     perform app.write_audit_event(p_tenant_id, 'extra_line.failed', 'workspace', p_tenant_id, null, jsonb_build_object('reason', 'no_free_channel'));
@@ -354,9 +358,9 @@ begin
   end loop;
   return v_n;
 end $$;
-comment on function public.extra_channel_refuse_newest(uuid, integer) is 'VoiceLink clearly refused the raise: the newest checking lines get their first month back whole at once; the rest are kept. Scheduler only.';
-revoke all on function public.extra_channel_refuse_newest(uuid, integer) from public, anon, service_role;
-grant execute on function public.extra_channel_refuse_newest(uuid, integer) to authenticated;
+comment on function public.extra_channel_refuse_newest(uuid) is 'VoiceLink clearly refused the raise: the NEWEST checking line gets its month back whole at once (one per call; the worker calls once per channel short). Scheduler only.';
+revoke all on function public.extra_channel_refuse_newest(uuid) from public, anon, service_role;
+grant execute on function public.extra_channel_refuse_newest(uuid) to authenticated;
 
 create function public.extra_channel_hold(p_tenant_id uuid, p_hold text) returns void
 language plpgsql security definer set search_path = '' as $$

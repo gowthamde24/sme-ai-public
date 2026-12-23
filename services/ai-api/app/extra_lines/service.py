@@ -121,8 +121,8 @@ class PostgrestLinesRepository:
     def trying(self, token: str, tenant_id: uuid.UUID, count: int) -> bool:
         return self._rpc.call(token, "extra_channel_trying", {"p_tenant_id": str(tenant_id), "p_count": count}) is True
 
-    def refuse_newest(self, token: str, tenant_id: uuid.UUID, count: int) -> int:
-        got = self._rpc.call(token, "extra_channel_refuse_newest", {"p_tenant_id": str(tenant_id), "p_count": min(max(count, 1), 100)})
+    def refuse_newest(self, token: str, tenant_id: uuid.UUID) -> int:
+        got = self._rpc.call(token, "extra_channel_refuse_newest", {"p_tenant_id": str(tenant_id)})
         return got if isinstance(got, int) else 0
 
     def hold(self, token: str, tenant_id: uuid.UUID, word: str | None) -> None:
@@ -144,6 +144,8 @@ class ExtraLinesService:
     def add(self, token: str, tenant_id: uuid.UUID, key: str) -> dict[str, Any]:
         earlier = self._repo.by_key(token, tenant_id, key)   # a repeated press (a lost answer) gets the line it already made: never checked or charged again
         if earlier is not None:
+            if earlier.get("channel_state") == "failed":   # that press ended without a channel (refunded): never shown as a success
+                raise LinesBlocked("unavailable")
             return earlier
         if not getattr(self._repo, "can_report", lambda: True)():
             raise LinesBlocked("unavailable")   # no server identity to read the shop's client with: nothing is charged

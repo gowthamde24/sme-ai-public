@@ -289,6 +289,21 @@ def test_a_repeated_press_after_a_lost_answer_never_charges_twice() -> None:
     assert repo.balance == 50000 - 19900 and channels.checked == [TENANT], "checked and charged once"
 
 
+def test_a_repeated_press_whose_line_failed_is_never_shown_as_a_success() -> None:
+    client, repo, _, _ = world()
+    first = client.post(URL, json={"key": KEY}, headers=auth("a_owner")).json()
+    repo.rows[uuid.UUID(first["id"])].update(channel_state="failed", status="ended")   # refunded after 15 minutes
+    again = client.post(URL, json={"key": KEY}, headers=auth("a_owner"))
+    assert again.status_code == 409 and again.json()["error"]["reason"] == "unavailable"
+
+
+def test_with_the_switch_off_the_worker_still_refunds_lines_left_being_added() -> None:
+    from app.extra_lines.wiring import build_extra_lines_pass
+
+    run = build_extra_lines_pass(SimpleNamespace(**{**VL_BASE, "admin_environment": "production", "is_development": False, "extra_lines": False, "voicelink_channel_buy": False}), "https://db.test/rest/v1", "anon")  # type: ignore[arg-type]
+    assert run is not None, "EXTRA_LINES off: the pass only refunds (it never writes to VoiceLink)"
+
+
 def test_without_a_server_identity_nothing_is_charged() -> None:
     class NoServer(Repo):
         def can_report(self) -> bool:
