@@ -32,6 +32,7 @@ from fastapi.responses import JSONResponse, PlainTextResponse
 from pydantic import BaseModel, ConfigDict
 
 from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_role
+from app.config import get_settings
 from app.crm.models import parse_uuid
 from app.display_name import lead_title, real_name
 from app.errors import ApiError, not_found
@@ -260,10 +261,15 @@ def connect_whatsapp(body: ConnectIn, ctx: OwnerStrong, runtime: RuntimeDep, bac
             {"p_waba_id": waba, "p_phone_number_id": phone_number_id, "p_display_phone": display[:24] if isinstance(display, str) and len(display) >= 5 else None, "p_coexistence": on_app, "p_token_ref": "default"},
         )
     except Exception:
-        if not already_subscribed:   # a business that is already connected on this account keeps its live subscription
-            wa.graph.unsubscribe_app(waba, token)   # subscribed but not recorded: take the subscription back (nothing stays half done)
+        # subscribed but not recorded: take the subscription back (nothing stays half done), but never while this workspace or ANOTHER one receives through this account (a refused
+        # connect, e.g. a number another workspace uses, must not cut that workspace's messages: review of #1715, 23 Dec 2026)
+        if not already_subscribed and not _waba_used_elsewhere(wa, ctx, waba):
+            wa.graph.unsubscribe_app(waba, token)
         raise
     active = wa.repository.account_set_status(ctx.principal.token, ctx.tenant.id, "active")
+    # once switched on, subscribe again: another workspace that disconnected from the same Meta account between our save and now may have taken the subscription away (review of #1715)
+    if not wa.graph.subscribe_app(waba, token).ok:
+        logger.warning("whatsapp: the subscription after switching on was not confirmed (workspace %s)", ctx.tenant.id)
     if wa.auto_templates:   # the owner's standing OK (19 Nov 2026): our templates go to THIS account for review as soon as it is connected, after the answer (a slow Meta never slows the connect)
         background.add_task(_templates_after_connect, wa, ctx)
     verified = phone.body.get("verified_name")
@@ -288,12 +294,22 @@ def _templates_after_connect(wa: Any, ctx: TenantContext) -> None:
 def disconnect_whatsapp(ctx: OwnerStrong, runtime: RuntimeDep) -> dict[str, Any]:
     """Stop: the account is disabled first (nothing more is sent), then our app is unsubscribed from its webhooks (best effort)."""
     wa = _wa(runtime)
-    account = wa.repository.account_get(ctx.principal.token, ctx.tenant.id)
     done = wa.repository.account_set_status(ctx.principal.token, ctx.tenant.id, "disabled")
-    token = wa.tokens.get(str(account.get("token_ref"))) if account.get("configured") else None
-    if wa.graph is not None and token is not None and account.get("waba_id"):
-        wa.graph.unsubscribe_app(str(account["waba_id"]), token)
+    # what the switch-off returned decides (not a read made before it: a takeover may have come in between): never for a number that moved to another workspace, nor while another
+    # workspace receives through (or is connecting to) the same Meta account (review of #1715, 23 Dec 2026)
+    token = wa.tokens.get(str(done.get("token_ref"))) if done.get("configured") else None
+    if wa.graph is not None and token is not None and done.get("waba_id") and done.get("number_moved") is not True and not _waba_used_elsewhere(wa, ctx, str(done["waba_id"])):
+        wa.graph.unsubscribe_app(str(done["waba_id"]), token)
     return {"connected": False, "status": done.get("status")}
+
+
+def _waba_used_elsewhere(wa: Any, ctx: TenantContext, waba: str) -> bool:
+    """Whether another workspace receives through this Meta account now. When the answer cannot be had, it counts as yes: an unsubscribe is never risked on a guess."""
+    try:
+        return bool(wa.repository.waba_in_use_elsewhere(ctx.principal.token, ctx.tenant.id, waba))
+    except Exception as exc:  # noqa: BLE001 - only the class is logged
+        logger.warning("whatsapp: could not tell whether the account is used elsewhere: %s", exc.__class__.__name__)
+        return True
 
 
 @router.post("/whatsapp/account/activate")
@@ -336,7 +352,7 @@ def set_template_status(template_id: str, body: TemplateStatusIn, ctx: OwnerAdmi
 
 def _meta_account(wa: Any, ctx: TenantContext) -> tuple[dict[str, Any], str]:
     account = wa.repository.account_get(ctx.principal.token, ctx.tenant.id)
-    if not account.get("configured") or wa.graph is None:
+    if not account.get("configured") or wa.graph is None or account.get("number_moved") is True:   # a number that moved to another workspace: its Meta account is not ours to use
         raise ApiError(409, "whatsapp_not_configured", "Set up the WhatsApp number and its token first.")
     token = wa.tokens.get(str(account["token_ref"]))
     if token is None:
@@ -492,12 +508,7 @@ def submit_template(template_id: str, ctx: OwnerAdminStrong, runtime: RuntimeDep
     template = next((t for t in templates if t.get("id") == str(parsed)), None)
     if template is None:
         raise not_found()
-    account = wa.repository.account_get(ctx.principal.token, ctx.tenant.id)
-    if not account.get("configured") or wa.graph is None:
-        raise ApiError(409, "whatsapp_not_configured", "Set up the WhatsApp number and its token first.")
-    token = wa.tokens.get(str(account["token_ref"]))
-    if token is None:
-        raise ApiError(409, "whatsapp_not_configured", "Set up the WhatsApp number and its token first.")
+    account, token = _meta_account(wa, ctx)   # 409 for a number that moved to another workspace too
     if template.get("status") != "draft":
         raise ApiError(409, "whatsapp_template_state", "Only a draft goes to Meta for review.")
     why, _renamed = _to_meta(wa, ctx, account, token, template)
@@ -516,10 +527,16 @@ def _named(row: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+def _auto_reply_available() -> bool:
+    """`auto_reply_available` (23 Dec 2026, chat screen): whether automatic replies can be sent at all here, so the web never claims "the assistant answers by itself" when it cannot.
+    It is the AUTO_REPLY_ENABLED this API runs with (the worker, which sends them, runs with the same value: docs/contracts/whatsapp-coexistence.md); unset means false."""
+    return bool(getattr(get_settings(), "auto_reply_enabled", False))
+
+
 @router.get("/conversations")
 def list_conversations(ctx: SalesPlus, runtime: RuntimeDep, limit: Annotated[int, Query(ge=1, le=100)] = 50, before: datetime | None = None) -> dict[str, Any]:
     rows = [_named(r) for r in _wa(runtime).repository.conversation_list(ctx.principal.token, ctx.tenant.id, limit, before)]
-    return {"conversations": rows, "next_before": rows[-1]["last_at"] if len(rows) == limit else None}
+    return {"conversations": rows, "next_before": rows[-1]["last_at"] if len(rows) == limit else None, "auto_reply_available": _auto_reply_available()}
 
 
 @router.get("/conversations/{lead_id}")
@@ -531,6 +548,7 @@ def get_conversation(lead_id: str, ctx: SalesPlus, runtime: RuntimeDep, limit: A
         # the reasons and next steps are WhatsApp's; an Instagram reply says its own status and reason (docs/contracts/instagram-dm.md)
         item["not_sent"] = None if item.get("channel") == "instagram" else not_sent.explain(item)
     thread["next_before"] = items[-1]["at"] if len(items) == limit else None
+    thread["auto_reply_available"] = _auto_reply_available()
     return thread
 
 

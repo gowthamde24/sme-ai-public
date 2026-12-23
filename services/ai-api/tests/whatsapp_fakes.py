@@ -26,6 +26,8 @@ class FakeWhatsAppRepo:
         self.fail: RepositoryError | None = None
         self.conversations: list[dict[str, Any]] = []
         self.read: list[str] = []
+        self.wabas_elsewhere: set[str] = set()   # Meta accounts another workspace receives through now
+        self.waba_check_fails = False
 
     def _note(self, name: str, token: str, args: Any = None) -> None:
         self.calls.append((name, args))
@@ -78,6 +80,12 @@ class FakeWhatsAppRepo:
         self.account = {"configured": True, "waba_id": args["p_waba_id"], "phone_number_id": args["p_phone_number_id"], "display_phone": args["p_display_phone"], "coexistence": args["p_coexistence"],
                         "token_ref": args["p_token_ref"], "status": "pending"}  # fmt: skip
         return dict(self.account)
+
+    def waba_in_use_elsewhere(self, token: str, tenant_id: uuid.UUID, waba_id: str) -> bool:
+        self._note("waba_in_use_elsewhere", token, waba_id)
+        if self.waba_check_fails:
+            raise RuntimeError("data layer down")
+        return waba_id in self.wabas_elsewhere
 
     def account_set_status(self, token: str, tenant_id: uuid.UUID, status: str) -> dict[str, Any]:
         self._note("account_set_status", token, status)
