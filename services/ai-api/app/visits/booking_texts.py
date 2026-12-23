@@ -5,12 +5,12 @@ checked, so they are sent as uncertain and the outbox holds them for a person (t
 
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import datetime
 from typing import Literal
 
 from app.visits import texts
 
-Kind = Literal["offer", "booked", "moved", "cancelled", "taken", "none", "ask_time", "ask_only_time", "ask_only_day", "wish_noted", "wish_failed", "no_visit", "have_visit"]
+Kind = Literal["offer", "booked", "moved", "cancelled", "taken", "none", "request_passed", "team_told", "not_passed", "no_visit", "have_visit"]
 
 TEMPLATES: dict[str, dict[str, str]] = {
     "en": {
@@ -20,11 +20,9 @@ TEMPLATES: dict[str, dict[str, str]] = {
         "cancelled": "Your visit is cancelled. To book another time just say you would like to book.",
         "taken": "Sorry, that time was just taken. These times are free:\n{list}\nReply with the number to book.",
         "none": "Sorry, there is no free time in the next few days. Someone will message you to find a time.",
-        "ask_time": "Please write the day and time that suit you. Our team will check it and confirm by message.",
-        "ask_only_time": "Which time suits you on that day? Our team will check it and confirm by message.",
-        "ask_only_day": "Which day suits you? Our team will check it and confirm by message.",
-        "wish_noted": "Thank you. I have noted the day and time you would like. Our team will check it and confirm by message.",
-        "wish_failed": "Sorry, I could not note that just now. Please send the day and time again in a little while.",
+        "request_passed": "I've passed your visit request to our team. They will confirm the day and time.",
+        "team_told": "I've told our team.",
+        "not_passed": "Sorry, I could not pass that on just now. Please send it again in a little while.",
         "no_visit": "I could not find a visit to change. Say you would like to book and I will show the free times.",
         "have_visit": "You already have a visit on {when}. To change it reply RESCHEDULE, to cancel reply CANCEL.",
     },
@@ -35,11 +33,9 @@ TEMPLATES: dict[str, dict[str, str]] = {
         "cancelled": "మీ సందర్శన రద్దు అయింది. మరొక సమయం బుక్ చేయాలంటే బుక్ చేయాలని చెప్పండి.",
         "taken": "క్షమించండి, ఆ సమయం ఇప్పుడే తీసుకోబడింది. ఈ సమయాలు ఖాళీగా ఉన్నాయి:\n{list}\nబుక్ చేయడానికి నంబర్‌తో జవాబు ఇవ్వండి.",
         "none": "క్షమించండి, రాబోయే కొన్ని రోజుల్లో ఖాళీ సమయం లేదు. సమయం కుదుర్చుకోవడానికి మా వాళ్ళు మీకు సందేశం పంపుతారు.",
-        "ask_time": "మీకు వీలైన రోజు, సమయం రాయండి. మా టీమ్ చూసి సందేశం ద్వారా నిర్ధారిస్తారు.",
-        "ask_only_time": "ఆ రోజు మీకు ఏ సమయం వీలవుతుంది? మా టీమ్ చూసి సందేశం ద్వారా నిర్ధారిస్తారు.",
-        "ask_only_day": "మీకు ఏ రోజు వీలవుతుంది? మా టీమ్ చూసి సందేశం ద్వారా నిర్ధారిస్తారు.",
-        "wish_noted": "ధన్యవాదాలు. మీకు వీలైన రోజు, సమయం రాసుకున్నాను. మా టీమ్ చూసి సందేశం ద్వారా నిర్ధారిస్తారు.",
-        "wish_failed": "క్షమించండి, దాన్ని ఇప్పుడు రాసుకోలేకపోయాను. రోజు, సమయం కాసేపటి తర్వాత మళ్లీ పంపండి.",
+        "request_passed": "మీ సందర్శన అభ్యర్థనను మా టీమ్‌కి చెప్పాను. రోజు, సమయం వాళ్ళు నిర్ధారిస్తారు.",
+        "team_told": "మా టీమ్‌కి చెప్పాను.",
+        "not_passed": "క్షమించండి, దాన్ని ఇప్పుడు మా వాళ్ళకి చేర్చలేకపోయాను. కాసేపటి తర్వాత మళ్లీ పంపండి.",
         "no_visit": "మార్చడానికి మీ సందర్శన కనిపించలేదు. బుక్ చేయాలని చెప్పండి, ఖాళీ సమయాలు చూపిస్తాను.",
         "have_visit": "మీకు {when} కి సందర్శన ఉంది. మార్చడానికి RESCHEDULE, రద్దు చేయడానికి CANCEL అని జవాబు ఇవ్వండి.",
     },
@@ -50,11 +46,9 @@ TEMPLATES: dict[str, dict[str, str]] = {
         "cancelled": "आपकी विज़िट रद्द हो गई है। दूसरा समय बुक करना हो तो बस बुक करना बताइए।",
         "taken": "माफ़ कीजिए, वह समय अभी भर गया। ये समय खाली हैं:\n{list}\nबुक करने के लिए नंबर लिखकर जवाब दें।",
         "none": "माफ़ कीजिए, अगले कुछ दिनों में कोई समय खाली नहीं है। समय तय करने के लिए कोई आपको संदेश करेगा।",
-        "ask_time": "आपको जो दिन और समय ठीक लगे, लिख दीजिए। हमारी टीम देखकर संदेश से पक्का करेगी।",
-        "ask_only_time": "उस दिन आपको कौन सा समय ठीक रहेगा? हमारी टीम देखकर संदेश से पक्का करेगी।",
-        "ask_only_day": "आपको कौन सा दिन ठीक रहेगा? हमारी टीम देखकर संदेश से पक्का करेगी।",
-        "wish_noted": "धन्यवाद। आपका बताया दिन और समय नोट कर लिया है। हमारी टीम देखकर संदेश से पक्का करेगी।",
-        "wish_failed": "माफ़ कीजिए, यह अभी नोट नहीं हो पाया। दिन और समय थोड़ी देर बाद फिर से भेज दीजिए।",
+        "request_passed": "आपकी विज़िट की बात हमारी टीम को बता दी है। दिन और समय वे पक्का करेंगे।",
+        "team_told": "हमारी टीम को बता दिया है।",
+        "not_passed": "माफ़ कीजिए, यह अभी आगे नहीं पहुंच पाया। थोड़ी देर बाद फिर से भेज दीजिए।",
         "no_visit": "बदलने के लिए आपकी कोई विज़िट नहीं मिली। बुक करना बताइए, मैं खाली समय दिखाऊँगा।",
         "have_visit": "आपकी विज़िट {when} पर है। बदलने के लिए RESCHEDULE, रद्द करने के लिए CANCEL लिखें।",
     },
@@ -65,11 +59,9 @@ TEMPLATES: dict[str, dict[str, str]] = {
         "cancelled": "ನಿಮ್ಮ ಭೇಟಿ ರದ್ದಾಗಿದೆ. ಇನ್ನೊಂದು ಸಮಯ ಬುಕ್ ಮಾಡಲು ಬುಕ್ ಮಾಡಬೇಕು ಎಂದು ಹೇಳಿ.",
         "taken": "ಕ್ಷಮಿಸಿ, ಆ ಸಮಯ ಈಗಷ್ಟೇ ಆಗಿದೆ. ಈ ಸಮಯಗಳು ಖಾಲಿ ಇವೆ:\n{list}\nಬುಕ್ ಮಾಡಲು ಸಂಖ್ಯೆಯೊಂದಿಗೆ ಉತ್ತರಿಸಿ.",
         "none": "ಕ್ಷಮಿಸಿ, ಮುಂದಿನ ಕೆಲವು ದಿನಗಳಲ್ಲಿ ಖಾಲಿ ಸಮಯ ಇಲ್ಲ. ಸಮಯ ನಿಗದಿಪಡಿಸಲು ಯಾರಾದರೂ ನಿಮಗೆ ಸಂದೇಶ ಕಳುಹಿಸುತ್ತಾರೆ.",
-        "ask_time": "ನಿಮಗೆ ಅನುಕೂಲವಾದ ದಿನ ಮತ್ತು ಸಮಯ ಬರೆಯಿರಿ. ನಮ್ಮ ಟೀಮ್ ನೋಡಿ ಸಂದೇಶದ ಮೂಲಕ ದೃಢಪಡಿಸುತ್ತಾರೆ.",
-        "ask_only_time": "ಆ ದಿನ ನಿಮಗೆ ಯಾವ ಸಮಯ ಅನುಕೂಲ? ನಮ್ಮ ಟೀಮ್ ನೋಡಿ ಸಂದೇಶದ ಮೂಲಕ ದೃಢಪಡಿಸುತ್ತಾರೆ.",
-        "ask_only_day": "ನಿಮಗೆ ಯಾವ ದಿನ ಅನುಕೂಲ? ನಮ್ಮ ಟೀಮ್ ನೋಡಿ ಸಂದೇಶದ ಮೂಲಕ ದೃಢಪಡಿಸುತ್ತಾರೆ.",
-        "wish_noted": "ಧನ್ಯವಾದ. ನೀವು ಹೇಳಿದ ದಿನ ಮತ್ತು ಸಮಯ ಬರೆದುಕೊಂಡಿದ್ದೇನೆ. ನಮ್ಮ ಟೀಮ್ ನೋಡಿ ಸಂದೇಶದ ಮೂಲಕ ದೃಢಪಡಿಸುತ್ತಾರೆ.",
-        "wish_failed": "ಕ್ಷಮಿಸಿ, ಅದನ್ನು ಈಗ ಬರೆದುಕೊಳ್ಳಲು ಆಗಲಿಲ್ಲ. ದಿನ ಮತ್ತು ಸಮಯವನ್ನು ಸ್ವಲ್ಪ ಹೊತ್ತಿನ ನಂತರ ಮತ್ತೆ ಕಳುಹಿಸಿ.",
+        "request_passed": "ನಿಮ್ಮ ಭೇಟಿಯ ಕೋರಿಕೆಯನ್ನು ನಮ್ಮ ಟೀಮ್‌ಗೆ ತಿಳಿಸಿದ್ದೇನೆ. ದಿನ ಮತ್ತು ಸಮಯವನ್ನು ಅವರು ದೃಢಪಡಿಸುತ್ತಾರೆ.",
+        "team_told": "ನಮ್ಮ ಟೀಮ್‌ಗೆ ತಿಳಿಸಿದ್ದೇನೆ.",
+        "not_passed": "ಕ್ಷಮಿಸಿ, ಅದನ್ನು ಈಗ ತಲುಪಿಸಲು ಆಗಲಿಲ್ಲ. ಸ್ವಲ್ಪ ಹೊತ್ತಿನ ನಂತರ ಮತ್ತೆ ಕಳುಹಿಸಿ.",
         "no_visit": "ಬದಲಿಸಲು ನಿಮ್ಮ ಭೇಟಿ ಕಾಣಲಿಲ್ಲ. ಬುಕ್ ಮಾಡಬೇಕು ಎಂದು ಹೇಳಿ, ಖಾಲಿ ಸಮಯಗಳನ್ನು ತೋರಿಸುತ್ತೇನೆ.",
         "have_visit": "ನಿಮಗೆ {when} ಕ್ಕೆ ಭೇಟಿ ಇದೆ. ಬದಲಿಸಲು RESCHEDULE, ರದ್ದುಮಾಡಲು CANCEL ಎಂದು ಉತ್ತರಿಸಿ.",
     },
@@ -96,11 +88,6 @@ def when_text(language: str, starts_at: datetime) -> str:
         year=local.year,
         time=texts._time(language, local),  # noqa: SLF001 - the same clock words as the confirmation
     )
-
-
-def day_text(day: date) -> str:
-    """"Tuesday, 29 December", in English, for the team's own list."""
-    return f"{texts.WEEKDAYS['en'][day.weekday()]}, {day.day} {texts.MONTHS['en'][day.month - 1]}"
 
 
 def render(kind: Kind, language: str, *, starts_at: datetime | None = None, slots: list[datetime] | None = None) -> str:

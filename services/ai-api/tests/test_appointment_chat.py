@@ -5,12 +5,12 @@
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, date, datetime
+from datetime import UTC, datetime
 from typing import Any
 
 import pytest
 
-from app.autoreply.booking import BookingFlow
+from app.autoreply.booking import ITEM_MAX, BookingFlow, request_item
 from app.tenancy.repository import RepositoryError
 from app.visits import booking_texts as bt
 
@@ -103,90 +103,84 @@ def test_nothing_free_says_so_and_a_person_follows() -> None:
     assert r is not None and r.text.startswith("Sorry, there is no free time")
 
 
-def test_without_saved_opening_hours_the_customer_says_what_suits_and_no_time_is_called_free_or_full() -> None:
-    f, repo = flow(offer={"offer_id": None, "offered": [], "reason": "no_hours"})
-    said = {"book a slot": ("en", "write the day and time"), "బుక్ చేయాలి": ("te", "రోజు, సమయం రాయండి"), "मुझे बुक करना है": ("hi", "दिन और समय"), "ಬುಕ್ ಮಾಡಬೇಕು": ("kn", "ದಿನ ಮತ್ತು ಸಮಯ")}
-    for text, (language, words) in said.items():
-        r = f.handle("tok", item(text))
-        assert r is not None and r.language == language and words in r.text and not any(ch.isdigit() for ch in r.text), text
-        assert r.hold == (language != "en")   # a draft waits for a person
-    assert "choice" not in [c[0] for c in repo.calls]
-
-
 NO_HOURS = {"offer_id": None, "offered": [], "reason": "no_hours"}
-WEDNESDAY = date(2026, 12, 23)
-
-
-def wishes(**answers: Any) -> tuple[BookingFlow, FakeBooking]:
-    repo = FakeBooking(offer=NO_HOURS, **answers)
-    return BookingFlow(repo, lambda: WEDNESDAY), repo
-
-
-def after(text: str, *turns: tuple[str, str]) -> dict[str, Any]:
-    return {**item(text), "history": [{"who": who, "text": said} for who, said in turns]}
+OPEN = {"visit_id": None, "request_open": True}
 
 
 def noted(repo: FakeBooking) -> list[Any]:
     return [args for name, args in repo.calls if name == "note"]
 
 
-FULL = (True, "follow_up", "Visit: Tuesday, 29 December, 5 pm", "2026-12-29")
-
-
-def test_no_hours_a_wish_with_day_and_time_is_written_down_for_the_team_and_confirmed_once() -> None:
-    f, repo = wishes()
-    r = f.handle("tok", item("Can I visit Tuesday 5 pm?"))
-    assert r is not None and r.text == bt.TEMPLATES["en"]["wish_noted"] and noted(repo) == [FULL]
-    # said again, nothing new in it: no second item, no question
-    r = f.handle("tok", after("I want to visit", ("customer", "Can I visit Tuesday 5 pm?"), ("business", r.text)))
-    assert r is not None and r.text == bt.TEMPLATES["en"]["wish_noted"] and noted(repo) == [FULL]
+@pytest.mark.parametrize(
+    ("text", "language"),
+    [
+        ("Can I visit Tuesday 5 pm?", "en"),
+        ("Can I visit next Wednesday with 4 people?", "en"),
+        ("I want to book a visit tomorrow", "en"),
+        ("మంగళవారం సాయంత్రం 5 గంటలకు అపాయింట్‌మెంట్ కావాలి", "te"),
+        ("मंगलवार शाम 5 बजे का अपॉइंटमेंट चाहिए", "hi"),
+        ("ಮಂಗಳವಾರ ಸಂಜೆ 5 ಗಂಟೆಗೆ ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಬೇಕು", "kn"),
+    ],
+)
+def test_without_saved_opening_hours_the_request_goes_to_the_team_in_the_customers_own_words(text: str, language: str) -> None:
+    f, repo = flow(offer=NO_HOURS)
+    r = f.handle("tok", item(text))
+    assert r is not None and r.language == language and r.text == bt.TEMPLATES[language]["request_passed"] and r.hold == (language != "en")
+    assert noted(repo) == [(True, "follow_up", f'Visit request: "{text}"', None)]   # no date from us
+    assert "?" not in r.text and not any(ch.isdigit() for ch in r.text), "nothing is asked and no time is said"
 
 
 @pytest.mark.parametrize(
-    ("text", "language", "wish"),
+    "text",
     [
-        ("Tuesday 5 pm", "en", "Visit: Tuesday, 29 December, 5 pm"),
-        ("మంగళవారం సాయంత్రం 5 గంటలకు", "te", "Visit: Tuesday, 29 December, 5 in the evening"),
-        ("मंगलवार शाम 5 बजे", "hi", "Visit: Tuesday, 29 December, 5 in the evening"),
-        ("ಮಂಗಳವಾರ ಸಂಜೆ 5 ಗಂಟೆಗೆ", "kn", "Visit: Tuesday, 29 December, 5 in the evening"),
+        "Are you open on Sunday?", "Good morning", "Can you deliver tomorrow?", "I can't come tomorrow", "Tuesday 5 pm",
+        "ఆదివారం తెరిచి ఉంటారా?", "శుభోదయం", "రేపు డెలివరీ చేయగలరా?", "రేపు రాలేను", "మార్చి 5న డెలివరీ కావాలి", "మార్చిలో పెళ్లి ఉంది",
+        "रविवार को खुला है?", "सुप्रभात", "कल डिलीवरी कर सकते हैं?", "मैं कल नहीं आ सकता", "मार्च में शादी है",
+        "ಭಾನುವಾರ ತೆರೆದಿರುತ್ತದೆಯೇ?", "ಶುಭೋದಯ", "ನಾಳೆ ಡೆಲಿವರಿ ಮಾಡಬಹುದಾ?", "ನಾಳೆ ಬರಲು ಆಗುವುದಿಲ್ಲ",
     ],
 )
-def test_no_hours_the_answer_to_our_question_reaches_the_team(text: str, language: str, wish: str) -> None:
-    f, repo = wishes()
-    r = f.handle("tok", after(text, ("customer", "visit"), ("business", "Hello! " + bt.TEMPLATES[language]["ask_time"])))
-    assert r is not None and r.language == language and r.text == bt.TEMPLATES[language]["wish_noted"]
-    assert noted(repo) == [(True, "follow_up", wish, "2026-12-29")]
-    # the same words with no question of ours before them stay an ordinary message
-    f, repo = wishes()
-    assert f.handle("tok", item(text)) is None and repo.calls == []
+def test_everything_else_goes_to_the_ordinary_answer(text: str) -> None:
+    f, repo = flow(offer=NO_HOURS, **{"next": OPEN})
+    history = [{"who": "customer", "text": "Can I visit?"}, {"who": "business", "text": bt.TEMPLATES["en"]["request_passed"]}]
+    assert f.handle("tok", {**item(text), "history": history}) is None and repo.calls == []
 
 
-def test_no_hours_only_what_is_missing_is_asked_and_both_parts_come_together() -> None:
-    f, repo = wishes()
-    first = f.handle("tok", item("Can I visit on Tuesday?"))
-    assert first is not None and first.text == bt.TEMPLATES["en"]["ask_only_time"]
-    r = f.handle("tok", after("5", ("customer", "Can I visit on Tuesday?"), ("business", first.text)))
-    assert r is not None and r.text == bt.TEMPLATES["en"]["wish_noted"]
-    assert [n[2] for n in noted(repo)] == ["Visit: Tuesday, 29 December (time not said yet)", "Visit: Tuesday, 29 December, 5 o'clock"] and noted(repo)[1][3] == "2026-12-29"
-    assert "choice" not in [c[0] for c in repo.calls], "5 is the time, not the number of an offer"
-    r = f.handle("tok", item("Can I visit at 5 pm?"))
-    assert r is not None and r.text == bt.TEMPLATES["en"]["ask_only_day"] and noted(repo)[-1][2] == "Visit: 5 pm (day not said yet)"
+@pytest.mark.parametrize(
+    ("text", "language"),
+    [
+        ("Please change the time to Friday", "en"), ("CANCEL", "en"), ("RESCHEDULE", "en"),
+        ("సమయం మార్చండి", "te"), ("సమయం మార్చాలి", "te"), ("రద్దు చేయండి", "te"),
+        ("समय बदल दीजिए", "hi"), ("रद्द कर दीजिए", "hi"),
+        ("ಸಮಯ ಬದಲಿಸಿ", "kn"), ("ರದ್ದು ಮಾಡಿ", "kn"),
+    ],
+)
+def test_change_and_cancel_while_a_request_is_open_update_it_and_say_so(text: str, language: str) -> None:
+    f, repo = flow(offer=NO_HOURS, cancel={"status": "no_visit"}, note={"outcome": "updated"}, **{"next": OPEN})
+    r = f.handle("tok", item(text))
+    assert r is not None and r.language == language and r.text == bt.TEMPLATES[language]["team_told"]
+    assert noted(repo) == [(True, "follow_up", f'Visit request: "{text}"', None)] and "offer" not in [c[0] for c in repo.calls]
+
+
+def test_a_visit_the_team_booked_is_moved_by_the_team_when_there_are_no_saved_hours() -> None:
+    f, repo = flow(offer=NO_HOURS, **{"next": {"visit_id": str(uuid.uuid4()), "starts_at": T1.isoformat()}})
+    r = f.handle("tok", item("reschedule to Friday please"))
+    assert r is not None and r.text == bt.TEMPLATES["en"]["team_told"] and noted(repo) == [(True, "follow_up", 'Visit request: "reschedule to Friday please"', None)]
 
 
 @pytest.mark.parametrize("answer", [{"outcome": "nothing"}, {"outcome": "not_found"}, {}, RepositoryError()])
-def test_no_hours_nothing_is_promised_when_it_cannot_be_written_down(answer: Any) -> None:
-    for text in ("Can I visit Tuesday 5 pm?", "Can I visit?"):
-        f, _ = wishes(note=answer)
+def test_nothing_is_promised_when_the_request_cannot_be_written_down(answer: Any) -> None:
+    for text in ("Can I visit Tuesday 5 pm?", "cancel"):
+        f, _ = flow(offer=NO_HOURS, cancel={"status": "no_visit"}, note=answer, **{"next": OPEN})
         r = f.handle("tok", item(text))
-        assert r is not None and r.text == bt.TEMPLATES["en"]["wish_failed"] and "team" not in r.text
+        assert r is not None and r.text == bt.TEMPLATES["en"]["not_passed"] and "team" not in r.text
 
 
-def test_no_hours_a_price_question_or_a_cancellation_after_our_question_is_not_a_wish() -> None:
-    f, repo = wishes()
-    asked = ("business", bt.TEMPLATES["en"]["ask_time"])
-    assert f.handle("tok", after("What is the price of the red saree on Tuesday?", asked)) is None
-    f.handle("tok", after("cancel Tuesday 5 pm", asked))
-    assert noted(repo) == []
+def test_the_teams_line_fits_the_list_and_carries_no_number() -> None:
+    long = "Can I visit your shop with my family " * 6
+    line = request_item(long)
+    assert len(line) <= ITEM_MAX and line.startswith('Visit request: "Can I visit your shop') and line.endswith('…"') and " …" not in line
+    assert request_item('visit "today"\n call +91 98765 43210 or a.b@c.in\u200b') == "Visit request: \"visit 'today' call (number) or (e-mail)\""
+    assert len(request_item("क" * 400)) == ITEM_MAX
 
 
 def test_when_the_owner_has_not_switched_booking_on_nothing_changes() -> None:
