@@ -3,7 +3,7 @@ What your assistant brought in for Demo Silks (synthetic)
 {label="Time period"} [7 days](/app/tenants/22222222-2222-2222-2222-222222222222/performance?days=7) [30 days](/app/tenants/22222222-2222-2222-2222-222222222222/performance current=page) [90 days](/app/tenants/22222222-2222-2222-2222-222222222222/performance?days=90)
 Test calls are left out. [Show them](/app/tenants/22222222-2222-2222-2222-222222222222/performance?test=1)
 [button type=button: Download PDF]
-- People who asked 6 New leads in these days, with any list you added
+- People who asked 6 New people who contacted you. Junk and lists you added are not counted.
 - Calls answered – Not available yet
 - Visits booked 3 Visits on these days, up to today
 - Sales from visits ₹2,40,000 Orders from people who visited
@@ -12,7 +12,7 @@ summary: See more
 - Visits that ended in a sale 1 Out of the visits booked
 {label="People who asked and visits, each day"}
 ## People who asked and visits, each day
-Junk and wrong enquiries are left out here. People who asked Visits booked
+Junk enquiries and lists you added are left out here. People who asked Visits booked
 caption: People who asked and visits, each day
 table:
   | th Day | th People who asked | th Visits booked |
@@ -53,11 +53,6 @@ table:
 - Your website form 1
 ### What each visit cost you
 - Meta lead ads ₹891.43 per visit
-{label="Busiest times"}
-## Busiest times
-When customers call you · darker = more calls
-{role=img label="Busiest times"} Mon Tue Wed Thu Fri Sat Sun 9 10 11 12 1 2 3 4 5 6 7 8
-From your latest 6 incoming calls Saturday, 5 pm to 7 pm, is your busiest time. Keep a salesperson free for visits then.
 {label="Sales from visits"}
 ## Sales from visits
 How the total grew, day by day

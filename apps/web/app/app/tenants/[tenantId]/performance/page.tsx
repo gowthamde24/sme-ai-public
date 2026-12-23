@@ -62,7 +62,7 @@ export default async function PerformancePage({ params, searchParams }: PageProp
     });
   const [data, more, catalogue] = await Promise.all([
     settle(getPerformance(token, tenantId, days, test)),
-    admin ? settle(readMore({ token, tenantId, userId: user.id }, lastDays(days, now))) : null,
+    admin ? settle(readMore({ token, tenantId, userId: user.id }, lastDays(days, now), test)) : null,
     admin ? settle(getReportCatalogue(token, tenantId)) : null,
   ]);
   const entries = (catalogue?.items ?? []).filter((i) => i.code !== "weekly.summary").map((i) => ({ code: i.code, window: i.window }));
@@ -75,6 +75,7 @@ export default async function PerformancePage({ params, searchParams }: PageProp
       help={helpTipFor(lang, base, "reports", true)}
       data={data}
       more={more}
+      full={admin}
       period={lastDays(days, now)}
       sourceNames={sourceNames(words)}
       days={days}

@@ -15,10 +15,10 @@ const QUOTES_READ = 50;
 export type MoreRead = { series: SeriesRead; sources: SourceResult[]; quotes: number | null; mock: boolean };
 
 /** Each read is its own, with the person's own token; a rejected session is thrown. SERVER ONLY. */
-export async function readMore(ctx: { token: string; tenantId: string; userId: string }, period: Period): Promise<MoreRead> {
+export async function readMore(ctx: { token: string; tenantId: string; userId: string }, period: Period, test: boolean): Promise<MoreRead> {
   const mode = outreachScreens();
   const [series, report, quotes] = await Promise.all([
-    readSeriesV6(ctx, period),
+    readSeriesV6(ctx, period, test),
     mode === "off" ? Promise.resolve(null) : readReport(ctx, period.from, period.to),
     fetchQuotes(ctx.token, ctx.tenantId, QUOTES_READ).catch((error: unknown) => {
       if (error instanceof ApiAuthError) throw error;

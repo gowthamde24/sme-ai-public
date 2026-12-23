@@ -41,7 +41,7 @@ const VISITS = [
 ];
 const CALLS: CallLike[] = Array.from({ length: 6 }, () => ({ createdAt: "2026-11-07T12:00:00Z", direction: "inbound" as const, costPaise: 500 }));
 const more = (over: Partial<MoreRead["series"]> = {}, rest: Partial<MoreRead> = {}): MoreRead => ({
-  series: { enquiries: enquiryFigures(LEADS, PERIOD), visits: visitFigures(VISITS, PERIOD), sales: salesFigures(VISITS, new Map([["o1", 24_000_000]]), PERIOD), callCostPaise: null, heat: heatmap(CALLS), callsRead: 6, capped: false, ...over },
+  series: { enquiries: enquiryFigures(LEADS, PERIOD), visits: visitFigures(VISITS, PERIOD), sales: salesFigures(VISITS, new Map([["o1", 24_000_000]]), PERIOD), callCostPaise: null, heat: heatmap(CALLS), heatCut: false, capped: false, beforeCut: false, ...over },
   sources: [{ source: "instagram", enquiries: 3, visits: 2, costPerVisitPaise: 18_000 }],
   quotes: 5,
   mock: false,
@@ -49,7 +49,7 @@ const more = (over: Partial<MoreRead["series"]> = {}, rest: Partial<MoreRead> = 
 });
 const NOTHING = more({ enquiries: enquiryFigures([], PERIOD), visits: visitFigures([], PERIOD), sales: salesFigures([], new Map(), PERIOD), heat: heatmap([]) }, { sources: [], quotes: 0 });
 const view = (body: unknown | null, over: Partial<PerformanceViewProps> = {}) =>
-  render(<PerformanceView words={words("en")} lang="en" base={BASE} businessName="Sri Lakshmi Silks" data={body ? parsePerformance(body) : null} more={more()} period={PERIOD} sourceNames={{ instagram: "Instagram ads" }} days={30} test={false} {...over} />);
+  render(<PerformanceView words={words("en")} lang="en" base={BASE} businessName="Sri Lakshmi Silks" data={body ? parsePerformance(body) : null} more={more()} full period={PERIOD} sourceNames={{ instagram: "Instagram ads" }} days={30} test={false} {...over} />);
 const part = (p: string) => document.querySelector(`[data-part="${p}"]`) as HTMLElement;
 const stat = (id: string) => document.querySelector(`[data-stat="${id}"]`) as HTMLElement;
 const folded = () => part("perf-more") as HTMLDetailsElement;
@@ -58,7 +58,7 @@ describe("Performance: the four first numbers", () => {
   it("are people who asked, calls answered, visits booked and sales from visits, each with what it counts", () => {
     view(BODY);
     expect([...part("perf-first").querySelectorAll("[data-stat]")].map((e) => e.getAttribute("data-stat"))).toEqual(["asked", "answered", "visits", "sales"]);
-    expect(stat("asked")).toHaveTextContent("People who asked4New leads in these days");
+    expect(stat("asked")).toHaveTextContent("People who asked3New people who contacted you. Junk and lists you added are not counted.");
     expect(stat("answered")).toHaveTextContent("Calls answered3All calls");
     expect(stat("visits")).toHaveTextContent("Visits booked2");
     expect(stat("sales")).toHaveTextContent("Sales from visits₹2,40,000");
@@ -77,8 +77,9 @@ describe("Performance: the four first numbers", () => {
     expect(stat("visits")).toHaveTextContent("–Not available yet");
   });
   it("Sales sees the calls only (visits' money stays the Owner's and the Admins')", () => {
-    view(BODY, { more: null });
-    expect([...part("perf-first").querySelectorAll("[data-stat]")].map((e) => e.getAttribute("data-stat"))).toEqual(["asked", "answered"]);
+    view(BODY, { more: null, full: false });
+    expect([...part("perf-first").querySelectorAll("[data-stat]")].map((e) => e.getAttribute("data-stat"))).toEqual(["all", "answered"]);
+    expect(stat("all")).toHaveTextContent("All new leads4Everyone new in these days, with junk and lists you added");
     expect(document.body.textContent).not.toContain("₹");
   });
   it("says how many sales are not in the sum", () => {
@@ -116,7 +117,10 @@ describe("Performance: See more", () => {
     };
     for (const s of document.querySelectorAll("[data-stat]")) add(s.children[0].textContent ?? "", s.children[1].textContent ?? "");
     for (const r of part("perf-funnel").querySelectorAll("[data-row]")) add(r.children[0].textContent ?? "", r.querySelector("b")?.textContent ?? "");
-    expect(seen.get("People who asked")).toBe("4");
+    expect(seen.get("People who asked")).toBe("3");
+    expect(seen.get("All new leads")).toBe("4");
+    const sum = [...part("sources").querySelectorAll("[data-row] b")].reduce((n, b) => n + Number(b.textContent), 0);
+    expect(sum, "where they came from adds up to the same people").toBe(3);
     expect(seen.size).toBeGreaterThan(12);
   });
   it("the part about new leads says it counts people, and draws its bars in order", () => {
@@ -150,10 +154,22 @@ describe("Performance: See more", () => {
     expect(screen.getByRole("link", { name: "Add what a lead costs you.", hidden: true })).toHaveAttribute("href", `${BASE}/lead-sources`);
   });
   it("the per-day chart has a table for screen readers; a cut list says so", () => {
-    view(BODY, { more: more({ capped: true }) });
+    view(BODY, { more: more({ capped: true, beforeCut: true }) });
+    expect(stat("asked")).toHaveTextContent("People who asked3+Showing the newest enquiries");
+    expect(part("sources")).toHaveTextContent("Showing the newest enquiries");
     expect(within(part("chart")).getAllByRole("row", { hidden: true })).toHaveLength(31);
     expect(part("chart")).toHaveTextContent("Showing the newest enquiries");
     expect(part("compare").querySelector('[data-row="asked"]')).toBeNull();
+  });
+  it("sales are not compared when an order of either time could not be found", () => {
+    const bought = [...VISITS, { date: PERIOD.previous.to, status: "booked", outcome: "bought", order_id: "o0" }];
+    const row = () => part("compare").querySelector('[data-row="sales"]');
+    view(BODY, { more: more({ sales: salesFigures(bought, new Map([["o1", 24_000_000], ["o0", 4_000_000]]), PERIOD) }) });
+    expect(row()).toHaveTextContent("Sales from visits₹2,00,000 more");
+    cleanup();
+    const cut = [...bought, { date: PERIOD.previous.to, status: "booked", outcome: "bought", order_id: "old" }];
+    view(BODY, { more: more({ sales: salesFigures(cut, new Map([["o1", 24_000_000], ["o0", 4_000_000]]), PERIOD) }) });
+    expect(row()).toBeNull();
   });
   it("the business type's own reports are its last part", () => {
     view(BODY, { packReports: <p data-part="own">own</p> });
@@ -173,6 +189,15 @@ describe("Performance: a new shop, and the choices", () => {
   it("nothing is only said when it is known: a part that could not be read is not 'nothing'", () => {
     view(EMPTY, { more: more({ visits: null, sales: null }) });
     expect(part("perf-none")).toBeNull();
+    cleanup();
+    view(EMPTY, { more: { ...NOTHING, quotes: null } });
+    expect(part("perf-none"), "the quotes could not be read").toBeNull();
+    cleanup();
+    view(EMPTY, { more: null });
+    expect(part("perf-none"), "the Owner's part could not be read").toBeNull();
+    cleanup();
+    view({ ...EMPTY, funnel: { ...EMPTY.funnel, received: 5 } }, { more: NOTHING });
+    expect(part("perf-none"), "an added list is something").toBeNull();
   });
   it("neither read worked: it says so and draws no numbers", () => {
     view(null, { more: null });

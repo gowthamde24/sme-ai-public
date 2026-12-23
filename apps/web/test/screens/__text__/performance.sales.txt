@@ -3,7 +3,7 @@ What your assistant brought in for Demo Silks (synthetic)
 {label="Time period"} [7 days](/app/tenants/22222222-2222-2222-2222-222222222222/performance?days=7) [30 days](/app/tenants/22222222-2222-2222-2222-222222222222/performance current=page) [90 days](/app/tenants/22222222-2222-2222-2222-222222222222/performance?days=90)
 Test calls are left out. [Show them](/app/tenants/22222222-2222-2222-2222-222222222222/performance?test=1)
 [button type=button: Download PDF]
-- People who asked 30 New leads in these days, with any list you added
+- All new leads 30 Everyone new in these days, with junk and lists you added
 - Calls answered 25 All calls: the ones you got and the ones we made
 summary: See more
 - How many picked up 61% Of all the calls we made
@@ -15,7 +15,7 @@ summary: See more
 {label="What happened with new leads"}
 ## What happened with new leads
 This counts people, and only the ones who first came in these days. Calls with older customers are not in it.
-- People who asked 30
+- All new leads 30
 - We called them 26
 - We spoke to them 20
 - New leads who were interested 11

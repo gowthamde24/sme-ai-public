@@ -83,6 +83,8 @@ export type PerformanceViewProps = {
   data: Performance | null;
   /** The visits, sales, sources and quotes: the Owner's and the Admins' (null = this person is not shown them, or they could not be read). */
   more: MoreRead | null;
+  /** This person is shown `more` (Owner, Admin): when it is null, it could not be read. */
+  full: boolean;
   /** The same days for `more`. */
   period: Period;
   sourceNames: Readonly<Record<string, string>>;
@@ -94,10 +96,10 @@ export type PerformanceViewProps = {
 
 /**
  * Performance (owner, 23 Dec 2026): one page. First four plain numbers for the chosen days: people who asked, calls answered, visits booked, sales from visits. Everything else is under "See more", each number with what it counts in words.
- * TWO KINDS OF CALL NUMBERS come from the API and are never given one name: `calls` counts every call of the days; `funnel` counts only the people who first came in these days and what happened with them. "People who asked" is one number everywhere (`funnel.received`).
+ * TWO KINDS OF CALL NUMBERS come from the API and are never given one name: `calls` counts every call of the days; `funnel` counts only the people who first came in these days and what happened with them. "People who asked" is one number everywhere: those who contacted the shop, without junk and added lists (`series.enquiries`). The API's own count of every new lead (`funnel.received`) is called "All new leads".
  * A number with nothing under it is not drawn; a shop with nothing at all gets one sentence. Server markup; only the two line charts and the PDF button are a lazy script.
  */
-export function PerformanceView({ words, lang, base, businessName, help = null, data, more, period, sourceNames, days, test, packReports = null }: PerformanceViewProps) {
+export function PerformanceView({ words, lang, base, businessName, help = null, data, more, full, period, sourceNames, days, test, packReports = null }: PerformanceViewProps) {
   const t = makeT(words);
   const na = t("rv6.na");
   const link = "inline-flex min-h-11 items-center font-semibold text-brand-text underline underline-offset-4";
@@ -105,7 +107,7 @@ export function PerformanceView({ words, lang, base, businessName, help = null, 
   const visits = series?.visits ?? null;
   const sales = series?.sales ?? null;
   const arrivals = series?.enquiries ?? null;
-  const asked = data ? data.funnel.received : (arrivals?.total ?? null);
+  const received = data?.funnel.received ?? null;
 
   const top = (
     <>
@@ -124,7 +126,10 @@ export function PerformanceView({ words, lang, base, businessName, help = null, 
     );
 
   const first4: Tile[] = [
-    { id: "asked", label: t("perf.q.asked"), value: asked === null ? null : num(asked), sub: t("perf.q.asked.sub") },
+    // (someone who is not shown the leads' sources, or a read that failed: the API's count of all new leads, by its own name)
+    arrivals || received === null
+      ? { id: "asked", label: t("perf.q.asked"), value: arrivals ? `${num(arrivals.total)}${series?.capped ? "+" : ""}` : null, sub: t(series?.capped ? "rv6.capped" : "perf.q.asked.sub") }
+      : { id: "all", label: t("perf.n.all"), value: num(received), sub: t("perf.n.all.sub") },
     { id: "answered", label: t("perf.q.calls"), value: data ? num(data.calls.answered) : null, sub: t("perf.q.calls.sub") },
     ...(more
       ? [
@@ -134,7 +139,7 @@ export function PerformanceView({ words, lang, base, businessName, help = null, 
       : []),
   ];
   // nothing at all, and we know it: a part that could not be read is not "nothing"
-  const quiet = data !== null && data.calls.total === 0 && asked === 0 && (more === null || (visits?.total === 0 && sales?.total === 0 && sales.missing === 0 && (more.quotes ?? 0) === 0));
+  const quiet = data !== null && data.calls.total === 0 && received === 0 && (!full || (arrivals?.total === 0 && visits?.total === 0 && sales?.total === 0 && sales.missing === 0 && more?.quotes === 0));
 
   // ---- See more
   const c = data?.calls;
@@ -151,7 +156,7 @@ export function PerformanceView({ words, lang, base, businessName, help = null, 
   ];
   const f = data?.funnel;
   const newLeads = f && f.received > 0 ? [
-    { key: "received", label: t("perf.q.asked"), n: f.received },
+    { key: "received", label: t("perf.n.all"), n: f.received },
     { key: "dialed", label: t("perf.n.called"), n: f.dialed },
     { key: "answered", label: t("perf.n.spoke"), n: f.answered },
     { key: "qualified", label: t("perf.n.interested"), n: f.qualified },
@@ -165,9 +170,9 @@ export function PerformanceView({ words, lang, base, businessName, help = null, 
   const noCost = more ? missingCosts(more.sources) : false;
   const heat = series?.heat && series.heat.total >= 5 ? series.heat : null;
   const before = [
-    ...(arrivals && !series?.capped && arrivals.previous > 0 ? [{ id: "asked", label: t("perf.q.asked"), diff: change(arrivals.total, arrivals.previous), money: false }] : []),
+    ...(arrivals && !series?.beforeCut && arrivals.previous > 0 ? [{ id: "asked", label: t("perf.q.asked"), diff: change(arrivals.total, arrivals.previous), money: false }] : []),
     ...(visits && visits.previous > 0 ? [{ id: "visits", label: t("rv6.kpi.visits"), diff: change(visits.total, visits.previous), money: false }] : []),
-    ...(sales && sales.previous > 0 ? [{ id: "sales", label: t("rv6.kpi.sales"), diff: change(sales.total, sales.previous), money: true }] : []),
+    ...(sales && sales.previous > 0 && sales.missing === 0 && sales.missingBefore === 0 ? [{ id: "sales", label: t("rv6.kpi.sales"), diff: change(sales.total, sales.previous), money: true }] : []),
   ];
   const shortDay = (iso: string): string => new Intl.DateTimeFormat(`${lang}-IN`, { timeZone: "UTC", day: "numeric", month: "short" }).format(new Date(`${iso}T00:00:00Z`));
   const byDay = data && data.calls.total > 0 ? data.byDay : [];
@@ -258,6 +263,7 @@ export function PerformanceView({ words, lang, base, businessName, help = null, 
       ) : null}
       {from.length > 0 || costs.length > 0 || noCost ? (
         <Card aria-labelledby="perf-src" headingId="perf-src" title={t("perf.s.title")} data-part="sources">
+          {from.length > 0 && series?.capped ? <p className={note}>{t("rv6.capped")}</p> : null}
           {from.length > 0 ? <Bars rows={from.map((x) => ({ key: x.source, label: name(x.source), n: x.count }))} /> : null}
           {costs.length > 0 ? (
             <>
@@ -315,7 +321,7 @@ export function PerformanceView({ words, lang, base, businessName, help = null, 
               ))}
             </div>
           </div>
-          <p className="m-0 mt-2 text-sm text-muted">{t("rv6.heat.from", { n: heat.total })}</p>
+          <p className="m-0 mt-2 text-sm text-muted">{t(series?.heatCut ? "rv6.heat.from" : "perf.heat.from", { n: heat.total })}</p>
           {heat.busiest ? (
             <p className="m-0 mt-2.5 flex items-start gap-2.5 rounded-xl bg-brand-bg px-3 py-2.5 text-[15px] leading-[1.45]" data-part="heat-tip">
               <Lightbulb aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-brand-text" />

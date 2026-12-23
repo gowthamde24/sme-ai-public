@@ -3,7 +3,7 @@ What your assistant brought in for Demo Silks (synthetic)
 {label="Time period"} [7 days](/app/tenants/22222222-2222-2222-2222-222222222222/performance?days=7&test=1) [30 days](/app/tenants/22222222-2222-2222-2222-222222222222/performance?test=1) [90 days](/app/tenants/22222222-2222-2222-2222-222222222222/performance?days=90&test=1 current=page)
 Test calls are included. [Leave them out](/app/tenants/22222222-2222-2222-2222-222222222222/performance?days=90)
 [button type=button: Download PDF]
-- People who asked 30 New leads in these days, with any list you added
+- People who asked 6 New people who contacted you. Junk and lists you added are not counted.
 - Calls answered 25 All calls: the ones you got and the ones we made
 - Visits booked 12 Visits on these days, up to today
 - Sales from visits ₹9,60,000 Orders from people who visited
@@ -19,7 +19,7 @@ summary: See more
 {label="What happened with new leads"}
 ## What happened with new leads
 This counts people, and only the ones who first came in these days. Calls with older customers are not in it.
-- People who asked 30
+- All new leads 30
 - We called them 26
 - We spoke to them 20
 - New leads who were interested 11
@@ -60,7 +60,7 @@ Calls Answered
 1 Nov 16 Nov 30 Nov
 {label="People who asked and visits, each day"}
 ## People who asked and visits, each day
-Junk and wrong enquiries are left out here. People who asked Visits booked
+Junk enquiries and lists you added are left out here. People who asked Visits booked
 caption: People who asked and visits, each day
 table:
   | th Day | th People who asked | th Visits booked |
@@ -165,7 +165,7 @@ table:
 ## Busiest times
 When customers call you · darker = more calls
 {role=img label="Busiest times"} Mon Tue Wed Thu Fri Sat Sun 9 10 11 12 1 2 3 4 5 6 7 8
-From your latest 6 incoming calls Saturday, 5 pm to 7 pm, is your busiest time. Keep a salesperson free for visits then.
+From 6 incoming calls in these days Saturday, 5 pm to 7 pm, is your busiest time. Keep a salesperson free for visits then.
 {label="Sales from visits"}
 ## Sales from visits
 How the total grew, day by day
