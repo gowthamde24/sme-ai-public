@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import uuid
+from types import SimpleNamespace
 from typing import Any
 
 import httpx
@@ -201,6 +202,16 @@ def test_template_roles_and_flow(w: World) -> None:
     assert len(w.call("GET", T + "/whatsapp/templates", "a_owner").json()["templates"]) == 1
 
 
+def test_a_moved_number_sends_no_template_to_the_account_it_moved_to(w: World) -> None:
+    w.call("PUT", T + "/whatsapp/account", "a_owner", ACCOUNT)
+    w.call("PUT", T + f"/whatsapp/templates/{TPL}", "a_admin", TEMPLATE)
+    assert w.repo.account is not None
+    w.repo.account["number_moved"] = True
+    r = w.call("POST", T + f"/whatsapp/templates/{TPL}/submit", "a_admin")
+    assert r.status_code == 409 and r.json()["error"]["code"] == "whatsapp_not_configured"
+    assert w.graph.templates_created == []
+
+
 def test_a_draft_is_sent_to_meta_for_review_with_the_documented_payload(w: World) -> None:
     w.call("PUT", T + "/whatsapp/account", "a_owner", ACCOUNT)
     w.call("PUT", T + f"/whatsapp/templates/{TPL}", "a_admin", TEMPLATE)
@@ -253,6 +264,18 @@ def test_a_thread_and_marking_it_read(w: World) -> None:
     assert w.call("POST", T + f"/conversations/{LEAD}/read", "a_viewer").status_code == 403
     assert w.call("POST", T + f"/conversations/{LEAD}/read", "a_sales").status_code == 204 and w.repo.read == [LEAD]
     assert all(t.count(".") == 2 for t in w.repo.tokens), "every call carried the caller's own token"
+
+
+def test_the_inbox_and_the_thread_say_whether_automatic_replies_can_go(w: World, monkeypatch: pytest.MonkeyPatch) -> None:
+    w.repo.conversations = [{"lead_id": LEAD, "last_at": "2026-10-05T10:00:00+00:00"}]
+    monkeypatch.setattr(routes, "get_settings", lambda: SimpleNamespace(auto_reply_enabled=False))
+    assert w.call("GET", T + "/conversations", "a_owner").json()["auto_reply_available"] is False
+    assert w.call("GET", T + f"/conversations/{LEAD}", "a_sales").json()["auto_reply_available"] is False
+    monkeypatch.setattr(routes, "get_settings", lambda: SimpleNamespace(auto_reply_enabled=True))
+    assert w.call("GET", T + "/conversations", "a_owner").json()["auto_reply_available"] is True
+    assert w.call("GET", T + f"/conversations/{LEAD}", "a_sales").json()["auto_reply_available"] is True
+    monkeypatch.setattr(routes, "get_settings", lambda: SimpleNamespace())
+    assert w.call("GET", T + "/conversations", "a_owner").json()["auto_reply_available"] is False, "unset means false"
 
 
 def test_the_unwired_feature_is_a_503() -> None:
