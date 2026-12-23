@@ -248,12 +248,12 @@ const COUNTS = [
   /(?:\bhave|\bstock|స్టాక్(?:\u200c?లో)?|स्टॉक(?: में)?|ಸ್ಟಾಕ್(?:\u200c?ನಲ್ಲಿ)?)\s+(\d[\d,]*)(?![\d.])/i,
 ];
 /** The stock count (`money` = where the price stands: "in stock 850 rupees" is not a count of 850). */
-export function countIn(text: string, money: { from: number | null; to: number | null }): { count: string; at: number; num: number } | null {
+export function countIn(text: string, money: { from: number | null; to: number | null }): { count: string; at: number; num: number; end: number } | null {
   for (const re of COUNTS) {
     const m = re.exec(text);
     if (!m) continue;
     const n = m.index + m[0].indexOf(m[1]);
-    if (money.from === null || money.to === null || n < money.from || n >= money.to) return { count: m[1].replace(/,/g, ""), at: m.index, num: n };
+    if (money.from === null || money.to === null || n < money.from || n >= money.to) return { count: m[1].replace(/,/g, ""), at: m.index, num: n, end: m.index + m[0].length };
   }
   return null;
 }
@@ -342,9 +342,9 @@ function valueOf(run: readonly Tok[], sure: boolean): number | null {
 }
 
 /** "స్టాక్ లేదు", "no stock", "out of stock", "स्टॉक नहीं", "ಸ್ಟಾಕ್ ಇಲ್ಲ": there is none; where it is said, else null. */
-export function noStockAt(text: string): number | null {
+export function noStockIn(text: string): { at: number; end: number } | null {
   const m = /\b(?:out of stock|(?:no|not in) stock|stock (?:no|not|nahi|ledu|illa))\b|(?:స్టాక్|స్టాకు)\s*(?:లేదు|లేవు)|(?:स्टॉक|स्टाक)(?: में)?\s*(?:नहीं|नही)|ಸ್ಟಾಕ್\s*ಇಲ್ಲ/i.exec(text);
-  return m ? m.index : null;
+  return m ? { at: m.index, end: m.index + m[0].length } : null;
 }
 
 export type Heard = {
@@ -357,8 +357,8 @@ export type Heard = {
   several: boolean;
   /** a second name stands beside the one with the price: "Rice 60 kg, dal 120 rupees", "Rice 60 rupees and dal" */
   another: boolean;
-  /** what was said after the price and is kept nowhere ("shampoo 60", "model 25"), as places in the text */
-  left: { from: number; to: number }[];
+  /** no money word was said ("Honda Activa 125"): the number may belong to the name after all */
+  bare: boolean;
 };
 type Found = { value: number | null; from: number; to: number; a: number; b: number };
 
@@ -504,28 +504,14 @@ export function priceIn(raw: string): Heard {
   if (all.length === 0) {
     // money was named, but its number is not known here: the name still ends where the number words start
     const m = toks.findIndex((t) => MONEY.test(t.key));
-    if (m < 0) return { price: "", from: null, to: null, several, another, left: [] };
+    if (m < 0) return { price: "", from: null, to: null, several, another, bare };
     let start = m;
     while (start > 0 && m - start < 6 && (isNumber(toks[start - 1]) || LIKE.test(toks[start - 1].key))) start--;
-    return { price: "", from: toks[start].at, to: toks[m].end, several, another, left: [] };
+    return { price: "", from: toks[start].at, to: toks[m].end, several, another, bare };
   }
   const one = !corrected && !vague && !other && !loose.some(Boolean) && all.every((x) => x.value !== null && x.value === all[0].value) ? all[0].value : null;
   // the little words that led to the amount are not part of the name: "Paint under 500 rupees"
   let from = all[0].from;
   for (let i = toks.findIndex((t) => t.at >= from) - 1; i > 0 && (VAGUE.has(toks[i].key) || CORRECTION.has(toks[i].key)); i--) from = toks[i].at;
-  // what stands behind the price with a number of its own and is not the count: said, and kept nowhere
-  const left: Heard["left"] = [];
-  const end = span.to ?? text.length;
-  if (one !== null) {
-    for (let i = toks.findIndex((t) => t.at >= end); i >= 0 && i < toks.length; ) {
-      let j = i;
-      while (toks[j] && !comma(toks[j]) && !(stock !== null && toks[j].at >= stock.at && toks[j].at <= stock.num)) j++;
-      const part = toks.slice(i, j).filter((t, k) => !(k === 0 && (CLOSES.has(t.key) || and(t) || t.text === ".")));
-      if (part.some((t) => /^\d/.test(t.text) || isKnown(t.key))) left.push({ from: part[0].at, to: part[part.length - 1].end });
-      // over the comma, or over the whole count ("4 pieces in stock")
-      if (toks[j] && !comma(toks[j])) while (toks[j] && !comma(toks[j])) j++;
-      i = j + 1;
-    }
-  }
-  return { price: one === null ? "" : String(one), from, to: span.to, several, another, left };
+  return { price: one === null ? "" : String(one), from, to: span.to, several, another, bare };
 }

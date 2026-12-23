@@ -50,6 +50,14 @@ def test_a_sold_property_is_no_longer_available_and_has_no_price(language: str) 
     assert any("Flat 301" in f["text"] for f in list_facts.facts_from(raw)), "the WhatsApp reply reads it too"
 
 
+def test_a_name_that_is_also_for_sale_is_not_called_sold_and_at_most_five_are_named() -> None:
+    raw = {"sold": ["Flat  301", "Flat 9"], "prices": [{"name": "flat 301", "unit": "listing", "paise": 510000000, "moq": 1, "tax_bps": None}]}
+    text = prompt(raw, "en")
+    assert "already sold: Flat 9." in text and "flat 301: Rs 5,100,000" in text
+    many = prompt({"sold": ["Plot 1", *[f"Plot {n}" for n in range(1, 9)]]}, "en")
+    assert "already sold: Plot 1; Plot 2; Plot 3; Plot 4; Plot 5." in many
+
+
 def test_no_example_line_promises_a_time_or_an_amount() -> None:
     for words in (persona.HOURS_UNKNOWN_SAID, persona.VISIT_WISH_SAID, persona.SOLD_SAID):
         assert tuple(words) == FOUR and not any(ch.isdigit() for line in words.values() for ch in line)
