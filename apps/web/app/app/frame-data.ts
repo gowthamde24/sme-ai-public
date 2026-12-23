@@ -64,6 +64,8 @@ export async function readFrameData(accessToken: string, tenantId: string, lang 
   const frame = packed && finderOn && finder.status === "fulfilled" ? withFinderTab(packed, finder.value.audience, lang) : packed;
   // design system v6: the rupee balance for the business card (null where it is not known; never "credits"; none for a billing-exempt workspace: it never pays)
   const [balance, assistant] = extrasAsked ? await extrasAsked : [null, null];
+  const wallet = planWallet(balance, lang);
+  const free = earlyAccess() ? wordOf(lang, "frame.early") : wallet?.exempt;
   return {
     plan: plan.status === "fulfilled" ? plan.value : null,
     usage: usage.status === "fulfilled" ? usage.value : null,
@@ -74,16 +76,19 @@ export async function readFrameData(accessToken: string, tenantId: string, lang 
     logoUrl: profile.status === "fulfilled" ? profile.value.logoUrl : null,
     pack: frame && !finderOn && frame.modules.includes("lead_finder") ? { ...frame, modules: frame.modules.filter((m) => m !== "lead_finder") } : frame,
     v4: appV4(),
-    ...(earlyAccess() ? { earlyAccess: true } : {}),
+    ...(free ? { free } : {}),
     ...(settingsOpen() ? { settingsOpen: true } : {}),
     ...(connectV2Screens() ? { connect: connectTabWord(lang) } : {}),
-    ...(designV6() ? { ds: true, balance: balance && !balance.exempt ? { text: balance.text, low: balance.low, minutes: balance.minutesEstimate } : null, wallet: planWallet(balance), assistant: assistant ? assistant.state : null } : {}),
+    ...(designV6() ? { ds: true, balance: balance && !balance.exempt ? { text: balance.text, low: balance.low, minutes: balance.minutesEstimate } : null, wallet, assistant: assistant ? assistant.state : null } : {}),
   };
 }
 
-/** What the business card's line under the name needs of the balance (frame-parts.tsx `planText`): null when it is not known or for a billing-exempt workspace (it never pays). */
-export function planWallet(balance: Balance | null): PlanWallet | null {
-  return balance && !balance.exempt ? { paise: balance.paise, freeStartLeftPaise: balance.freeStartLeftPaise, planName: balance.planName } : null;
+/** One word of the app's dictionary in the person's language (English for a language it does not have). */
+const wordOf = (lang: string, key: string): string => (appDict((LANGS as readonly string[]).includes(lang) ? (lang as Lang) : "en") as Record<string, string>)[key];
+
+/** What the business card's line under the name needs of the balance (frame-parts.tsx `planText`): null when it is not known. A billing-exempt workspace says so (23 Dec 2026): it used to be null too, and with a plan the web does not read (`parsePlan` knows the free trial only) the menu then said "Not available yet" though nothing was missing. */
+export function planWallet(balance: Balance | null, lang: string): PlanWallet | null {
+  return balance ? { paise: balance.paise, freeStartLeftPaise: balance.freeStartLeftPaise, planName: balance.planName, ...(balance.exempt ? { exempt: wordOf(lang, "cr.exempt.short") } : {}) } : null;
 }
 
 /** The frame with the Lead Finder's tab: its module on (the API said it is here), and the tab's own word whatever the pack calls it: "Find customers", and "Find organisations" for an organisations Lead Finder (`nav.item.retailers@organisations`). */

@@ -12,14 +12,17 @@ import { makeT, type Words } from "../words";
  * Server markup, the neutral notice (a dot and a sentence). On Billing and on Phone numbers; `action` is the way to add credits where the page has none of its own.
  */
 export function RentDue({ rent, lang, words, action = null, minRupees = null, now }: { rent: RentDueData; lang: string; words: Words; action?: React.ReactNode; /** the smallest top-up the Add credits box accepts (GET /credits/topup-options); null = not known */ minRupees?: number | null; now?: Date }) {
-  const t = makeT(words);
-  const { y, m, d } = dueParts(rent.dueOn);
-  const key = rentOverdue(rent, now) ? "cr.rent.past" : "cr.rent.due";
   return (
     <div role="status" data-part="rent-due" className={`${cardBox} flex flex-wrap items-center gap-x-3 gap-y-2 text-[15px] font-semibold text-ink`}>
       <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-brand" />
-      <span className="min-w-0 flex-1">{t(key, { rent: formatRupeesShort(rent.duePaise), date: dayText(lang, y, m, d, { month: "long" }), add: formatRupeesShort(rentToAddPaise(rent.shortfallPaise, minRupees)) })}</span>
+      <span className="min-w-0 flex-1">{rentSentence(rent, lang, words, minRupees, now)}</span>
       {action}
     </div>
   );
+}
+
+/** The sentence itself: the API's amount and day, and what to add. Billing draws it under its bar (NextPayment), Phone numbers in the notice above. */
+export function rentSentence(rent: RentDueData, lang: string, words: Words, minRupees: number | null = null, now?: Date): string {
+  const { y, m, d } = dueParts(rent.dueOn);
+  return makeT(words)(rentOverdue(rent, now) ? "cr.rent.past" : "cr.rent.due", { rent: formatRupeesShort(rent.duePaise), date: dayText(lang, y, m, d, { month: "long" }), add: formatRupeesShort(rentToAddPaise(rent.shortfallPaise, minRupees)) });
 }

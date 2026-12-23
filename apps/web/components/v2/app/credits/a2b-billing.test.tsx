@@ -121,10 +121,10 @@ describe("billing exempt (C1's #1709 exempt on GET /billing/balance, app audit i
 
 describe("Spending by employee: the phone number's rent row (C1's #1709, app audit item 10)", () => {
   const RENT_ROW = { label: "Phone number rent", spent_paise: 49900, spent_text: "₹499", share: 0.9756 };
-  it("adds a row with the API's own label, amount text and share, so the rows add up to the total", () => {
+  it("adds a row with our own words, the API's amount text and share, so the rows add up to the total", () => {
     page(parseBillingBalance(API), { ...USAGE, rent: RENT_ROW });
     const row = document.querySelector('[data-row="rent"]') as HTMLElement;
-    expect(row.querySelector("th")?.textContent).toBe("Phone number rent");
+    expect(row.querySelector("th")?.textContent).toBe("Phone number and other charges");
     expect(row.textContent).toContain("₹499");
     expect(row.textContent).toContain("98%");
   });
@@ -167,7 +167,7 @@ describe("review of #1713 (23 Dec): the rent line's day and amount", () => {
   it("a day before today in India: 'was due on ... Add ... to pay it', never 'before then'", () => {
     expect(rentPast("2027-01-18", new Date("2027-01-18T19:00:00Z"))).toBe(true); // 00:30 on the 19th in India
     const past = line("2027-01-18T19:00:00Z");
-    expect(past).toBe("₹499 was due on 18 January. Add ₹411 to pay it.");
+    expect(past).toBe("₹499 was due on 18 January for your phone number. Add ₹411 to pay it.");
     expect(past).not.toMatch(/before then/);
     for (const lang of ["te", "hi", "kn"] as const) {
       render(<RentDue rent={rent} lang={lang} words={wordsFor(lang, ["cr.rent."])} now={new Date("2027-01-18T19:00:00Z")} />);
@@ -182,9 +182,9 @@ describe("review of #1713 (23 Dec): the rent line's day and amount", () => {
     expect("overdue" in parseRentDue({ ...RENT, rent_overdue: "true" })!).toBe(false); // read tolerantly: an odd value is missing
     const over = parseRentDue({ ...RENT, rent_overdue: true })!;
     const notOver = parseRentDue({ ...RENT, rent_overdue: false })!;
-    expect(line("2026-12-23T06:00:00Z", null, over)).toBe("₹499 was due on 18 January. Add ₹411 to pay it.");
+    expect(line("2026-12-23T06:00:00Z", null, over)).toBe("₹499 was due on 18 January for your phone number. Add ₹411 to pay it.");
     expect(line("2027-02-01T06:00:00Z", null, notOver)).toBe(LINE);
-    expect(line("2027-02-01T06:00:00Z")).toBe("₹499 was due on 18 January. Add ₹411 to pay it."); // missing: our own India date
+    expect(line("2027-02-01T06:00:00Z")).toBe("₹499 was due on 18 January for your phone number. Add ₹411 to pay it."); // missing: our own India date
     expect(line("2026-12-23T06:00:00Z")).toBe(LINE);
   });
   it("the shortfall already holds what is owed (C1): ₹50 owed + ₹499 rent = 54,900 paise, 'Add ₹549'; nothing added here", () => {
@@ -220,6 +220,10 @@ describe("review of #1713 (23 Dec): a free shop is never asked to pay on Billing
     expect(part("add-credits")).toBeNull();
     expect(part("debt")).toBeNull();
     expect(part("plan")).toBeNull();
+  });
+  it("exempt: nothing is said from the usage read, not even 'none' (a free call is not in it; review of #1726)", () => {
+    page(parseBillingBalance({ ...API, exempt: true }));
+    for (const p of ["spend", "calls-30d", "spent-24h", "usage-na"]) expect(part(p), p).toBeNull();
   });
   it("not exempt: all three as today", () => {
     full(parseBillingBalance(API), 4500);
