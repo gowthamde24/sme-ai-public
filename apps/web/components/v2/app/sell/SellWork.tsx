@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 
 import { COLOURS, FABRICS, MAX_COLOURS, PRICE_BANDS } from "@/lib/api/catalogue";
 import { guessFabric } from "@/lib/catalogue/fabric-guess";
 import { fileKindOf, MAX_FILE_BYTES } from "@/lib/assistant-work/files";
-import { buildEntry, EMPTY, formOf, heardPrice, pricePart, type Refusal, rupeesOf, withoutPrice } from "@/lib/sell/forms";
+import { buildEntry, EMPTY, formOf, heardPrice, type Refusal, rupeesOf, withoutPrice, withPriceOf } from "@/lib/sell/forms";
 import { newEntryId } from "@/lib/sell/ids";
 import { BATCH_EXAMPLE, NAME_EXAMPLE, NOTE_EXAMPLE, PLACE_EXAMPLE, SAY_EXAMPLE, SIZE_SHORT } from "@/lib/sell/text";
 import { BOOKING_WORDS, PLACE_WORDS, PROPERTY_STATUSES, QTY_UNITS, SIZE_UNITS, type PriceForm, type SellEntry, type SellForm, type SellNote, type SellStyle } from "@/lib/sell/types";
@@ -751,7 +751,7 @@ export default function SellWork({ style, work, words, base, actions, live, owne
                   amount={heardPrice(style, view.heard)}
                   busy={busy}
                   t={t}
-                  onYes={() => setView({ ...view, form: { ...view.form, ...pricePart(style, view.heard as SellForm[SellStyle]) } as SellForm[SellStyle], heard: null })}
+                  onYes={() => setView({ ...view, form: withPriceOf(style, view.form, view.heard ?? view.form), heard: null })}
                   onChange={() => {
                     setView({ ...view, heard: null });
                     dialogRef.current?.querySelector<HTMLInputElement>('[data-part="form"] input[inputmode]')?.focus();

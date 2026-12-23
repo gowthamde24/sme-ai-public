@@ -183,12 +183,13 @@ export function productSaveInput(entry: ProductEntry, owner: boolean, typedPrice
   };
 }
 
-/** The price part of a form, to take it out until the owner says it is right, and to put it back. */
-export function pricePart<S extends SellStyle>(style: S, form: SellForm[S]): Partial<SellForm[S]> {
-  if (style === "courses") return { fee: (form as SellForm["courses"]).fee } as Partial<SellForm[S]>;
-  if (style === "pricelist") return { rates: (form as SellForm["pricelist"]).rates } as Partial<SellForm[S]>;
-  return { price: (form as SellForm["products"]).price } as Partial<SellForm[S]>;
+/** The form with the price of another one (the heard price, once the owner says it is right). */
+export function withPriceOf<S extends SellStyle>(style: S, form: SellForm[S], heard: SellForm[S]): SellForm[S] {
+  if (style === "courses") return { ...form, fee: (heard as SellForm["courses"]).fee };
+  if (style === "pricelist") return { ...form, rates: (heard as SellForm["pricelist"]).rates };
+  return { ...form, price: (heard as SellForm["products"]).price };
 }
+/** The form without its price: a heard price that nobody confirmed. */
 export function withoutPrice<S extends SellStyle>(style: S, form: SellForm[S]): SellForm[S] {
   if (style === "courses") return { ...form, fee: "" };
   if (style === "pricelist") return { ...form, rates: (form as SellForm["pricelist"]).rates.map((r) => ({ ...r, rate: "" })) };
