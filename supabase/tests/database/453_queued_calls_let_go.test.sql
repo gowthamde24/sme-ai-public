@@ -40,7 +40,7 @@ create function pg_temp.st(p_task text, p_n int) returns text language sql as $$
 create function pg_temp.begin_call(p_task text, p_n int, p_refuse text default null) returns text language sql as $$
   select pg_temp.sch(format($q$select (public.phone_call_begin(%L, 'outbound', 'sandbox', false, %L, 'sales_followup', 'en', %L, true, %L)) ->> 'id'$q$, tests.tid('a'), tests.rid('k' || p_n), tests.rid(p_task), p_refuse)) $$;
 create function pg_temp.collect() returns text language sql as $$ select pg_temp.sch('select public.scheduler_task_calls_collect(50)::text') $$;
-create function pg_temp.sweep() returns text language sql as $$ select pg_temp.sch('select public.phone_calls_close_orphans(240)::text') $$;
+create function pg_temp.sweep() returns text language sql as $$ select pg_temp.sch('select public.phone_calls_let_go_queued()::text') $$;
 create function pg_temp.age(p_id text, p_minutes int) returns void language plpgsql as $$
 begin
   alter table public.phone_calls disable trigger user;
@@ -93,7 +93,20 @@ insert into made select 6, pg_temp.sch(format($q$select (public.phone_call_begin
 select pg_temp.age((select id from made where n = 6), 20);
 select is(pg_temp.sweep(), '1', 'D1 one stuck call in one workspace');
 select is((select state from public.phone_calls where id = (select id::uuid from made where n = 5)), 'queued', 'D2 the other workspace''s young call is untouched');
-select is(pg_temp.val('a_owner', 'select public.phone_calls_close_orphans(240)::text'), 'ERR:42501', 'D3 only the worker');
+select is(pg_temp.val('a_owner', 'select public.phone_calls_let_go_queued()::text'), 'ERR:42501', 'D3 only the worker');
+
+-- E. to the end of the list
+select is(pg_temp.list('t2', array[1, 2, 3]), 'approved', 'E1 a second list');
+update public.tasks set status = 'paused', pause_reason = 'owner' where id = tests.rid('t1');
+update public.task_contacts set status = 'waiting', claimed_at = null where task_id = tests.rid('t1') and status = 'in_progress';
+select is(pg_temp.claimed(), 'Person One', 'E2 the first person is taken');
+create function pg_temp.to_end(p_user text, p_n int) returns text language sql as $$ select pg_temp.val(p_user, format('select public.scheduler_task_call_to_end(%L)::text', (select id from public.task_contacts where task_id = tests.rid('t2') and contact_id = tests.rid('k' || p_n)))) $$;
+select is(pg_temp.to_end('a_owner', 1), 'ERR:42501', 'E3 only the phone server');
+select is(pg_temp.to_end('x5', 1), 'true', 'E4 they go to the end');
+select is((select status || attempts from public.task_contacts where task_id = tests.rid('t2') and contact_id = tests.rid('k1')), 'waiting0', 'E5 waiting, no try counted');
+select is((select string_agg(right(k.full_name, 5), ',' order by c.seq) from public.task_contacts c join public.contacts k on k.id = c.contact_id where c.task_id = tests.rid('t2')), 'n Two,Three,n One', 'E6 behind the others');
+select is(pg_temp.claimed(), 'Person Two', 'E7 the next person gets their turn');
+select is(pg_temp.to_end('x5', 3), 'false', 'E8 a person who is not taken is not moved');
 
 select * from finish();
 rollback;

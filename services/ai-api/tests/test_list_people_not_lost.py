@@ -26,6 +26,7 @@ class List:
         self.minute = 0
         self.status, self.attempts, self.claimed = "waiting", 0, 0
         self.open_row = False
+        self.to_end = 0
 
     def object(self, token: str, name: str, args: dict[str, Any]) -> dict[str, Any]:
         if self.status == "in_progress" and not self.open_row and self.minute - self.claimed > 10:
@@ -33,7 +34,8 @@ class List:
         return {"collected": 0}
 
     def call(self, token: str, name: str, args: dict[str, Any]) -> Any:
-        if name == "scheduler_task_call_release":
+        if name in ("scheduler_task_call_release", "scheduler_task_call_to_end"):
+            self.to_end += name.endswith("to_end")
             self.status, self.attempts = "waiting", max(0, self.attempts - 1)
             return True
         if self.status != "waiting":
@@ -156,32 +158,65 @@ def test_what_is_known_is_still_said() -> None:
     assert no.value.reason == "suppressed" and states(repo) == [("refused", "suppressed")] and w.starts == []
 
 
-def test_a_person_whose_facts_can_never_be_read_does_not_hold_the_list_for_ever(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(call_step, "MAX_UNREAD", 20)
+def test_a_person_whose_facts_can_never_be_read_goes_to_the_end_and_is_never_closed(caplog: pytest.LogCaptureFixture) -> None:
     w, _, repo, people, step = setting()
     repo.facts_error = True
-    passes(step, w, people, 19)
-    assert (people.status, people.attempts) == ("waiting", 0)
-    passes(step, w, people, 40)
-    assert people.status == "failed" and w.starts == [] and repo.rows == {}   # three counted tries later the people behind them get their turn
+    with caplog.at_level(logging.ERROR):
+        passes(step, w, people, call_step.MAX_UNREAD - 1)
+        assert people.to_end == 0 and not caplog.records
+        passes(step, w, people, 1)
+        assert people.to_end == 1 and len(caplog.records) == 1   # from now on the people behind them come first, and we are told
+        passes(step, w, people, 200)
+    assert (people.status, people.attempts) == ("waiting", 0) and w.starts == [] and repo.rows == {}
+    repo.facts_error = False
+    passes(step, w, people, 1)
+    assert len(w.starts) == 1
 
 
-def test_one_good_read_starts_the_count_again(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(call_step, "MAX_UNREAD", 20)
+def test_one_good_read_starts_the_count_again() -> None:
     w, out, repo, people, step = setting()
     repo.facts_error = True
-    passes(step, w, people, 19)
+    passes(step, w, people, call_step.MAX_UNREAD - 1)
     repo.facts_error = False
     w.db.down = True   # the facts are read, no start time is free
     passes(step, w, people, 1)
     repo.facts_error = True
-    passes(step, w, people, 19)
-    assert (people.status, people.attempts) == ("waiting", 0)
+    passes(step, w, people, call_step.MAX_UNREAD - 1)
+    assert people.to_end == 0
 
 
-# ------------------------------------------------------------------------------------------------------------------ the row of a dialled call always gets its id
+# ------------------------------------------------------------------------------------------------------------------ the row that could not be written
+@pytest.mark.parametrize("what", ["begin", "set_proof"])
+def test_a_row_that_cannot_be_written_is_no_call_and_no_try(what: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    w, _, repo, people, step = setting()
+
+    def down(*_: Any, **__: Any) -> Any:
+        raise UpstreamError("down")
+
+    with monkeypatch.context() as broken:
+        broken.setattr(repo, what, down)
+        passes(step, w, people, 3)
+    assert (people.status, people.attempts) == ("waiting", 0) and w.starts == [] and {s for s, _ in states(repo)} <= {"refused"}
+    passes(step, w, people, 1)
+    assert len(w.starts) == 1
+
+
+def test_the_owners_own_test_call_still_hears_the_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    w = World()
+    out, repo = w.process("api")
+
+    def down(*_: Any, **__: Any) -> Any:
+        raise UpstreamError("down")
+
+    monkeypatch.setattr(repo, "begin", down)
+    with pytest.raises(UpstreamError):
+        by_hand(out)
+    assert w.starts == []
+
+
+# ------------------------------------------------------------------------------------------------------------------ what came of a dial is always written
 def test_the_id_of_a_dialled_call_is_written_again_when_the_database_hiccups(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("app.telephony.plivo_outbound.RING_NOTE_PAUSES_S", (0.0, 0.0, 0.0))
+    monkeypatch.setattr("app.telephony.plivo_outbound.AFTER_DIAL_PAUSES_S", (0.0, 0.0, 0.0))
     w = World()
     out, repo = w.process("api")
     ringing, tries = repo.ringing, []
@@ -195,3 +230,37 @@ def test_the_id_of_a_dialled_call_is_written_again_when_the_database_hiccups(mon
     monkeypatch.setattr(repo, "ringing", twice_down)
     by_hand(out)
     assert len(w.starts) == 1 and states(repo) == [("ringing", None)]
+
+
+def test_a_dial_that_timed_out_is_closed_as_failed_even_when_the_database_hiccups(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The phone company may have taken it: a row left open would be let go after 15 minutes and the person called again."""
+    monkeypatch.setattr("app.telephony.plivo_outbound.AFTER_DIAL_PAUSES_S", (0.0, 0.0, 0.0))
+    w, out, repo, people, step = setting()
+    finish, tries = repo.finish_unanswered, []
+
+    def timed_out(**_: Any) -> str:
+        raise PlivoError("unreachable")
+
+    def twice_down(*a: Any) -> None:
+        tries.append(1)
+        if len(tries) < 3:
+            raise UpstreamError("down")
+        finish(*a)
+
+    monkeypatch.setattr(out._api, "place_call", timed_out)
+    monkeypatch.setattr(repo, "finish_unanswered", twice_down)
+    done = step.step("tok")
+    assert done.failed == 1 and [s for s, _ in states(repo)] == ["failed"] and people.status == "in_progress"
+
+
+def test_the_clean_up_says_how_many_queued_calls_it_let_go(caplog: pytest.LogCaptureFixture) -> None:
+    from app.telephony.housekeeping import OrphanCalls
+
+    def broken(token: str) -> int:
+        raise UpstreamError("down")
+
+    with caplog.at_level(logging.WARNING):
+        assert OrphanCalls(lambda token: 2, lambda token: 3).run("t") == 2
+        assert OrphanCalls(lambda token: 1, broken).run("t") == 1   # one part that fails never stops the other
+    said = [r.getMessage() for r in caplog.records]
+    assert "queued calls that were never dialled let go: 3" in said and "orphaned calls closed: 2" in said and "letting go of queued calls failed: UpstreamError" in said

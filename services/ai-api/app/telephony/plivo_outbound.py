@@ -21,6 +21,7 @@ import os
 import time
 import uuid
 from collections.abc import Callable
+from contextlib import suppress
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, NoReturn, Protocol
@@ -43,7 +44,7 @@ START_TRIES = 3   # how many start times one call may take when asking the rules
 SIGN_IN_QUICK_S = 0.5   # a login check slower than this ages what the rules said: they are asked again
 LOGIN_TELL_AFTER = 5   # that many calls in a row stopped by a phone company we cannot reach: from then on it is an ERROR line (the alert), not a passing hiccup
 SECOND_WAIT_S = 120.0   # after a call's row is written no new start time is begun later than this: the clean-up lets go of a row that was not dialled after 15 minutes (migration 20261231998785), and must never meet one that still may be
-RING_NOTE_PAUSES_S = (0.0, 0.5, 2.0)   # writing the phone company's id of a call that IS dialled: without it the row looks like one that never was
+AFTER_DIAL_PAUSES_S = (0.0, 0.5, 2.0)   # writing what came of a dial (the phone company's id, or that it broke): without it the row looks like one that was never dialled
 ROW_WRITE_S = 0.3   # what must be left of a start time for writing the call's row before the dial
 ALL_DAYS = (1, 2, 3, 4, 5, 6, 7)
 TEST_PURPOSE = "visit_reminder"   # a transactional purpose: the test call is not a sales call
@@ -469,12 +470,22 @@ class PlivoOutbound:
         if checked.reason is None and self._start_gap is not None:
             checked, slot = self._start(ask, still_ok, ROW_WRITE_S, checked if self._signed_in() else None)
         if checked.reason is not None:
-            self._refuse(token, tenant_id, purpose, language, checked, link)
+            try:
+                self._refuse(token, tenant_id, purpose, language, checked, link)
+            except RepositoryError as exc:
+                self._not_written(exc, by_worker)
         line, source_tag = checked.line, checked.source_tag
         assert number is not None and line is not None  # noqa: S101 - _decide refused otherwise
-        call_id = self._repo.begin(token, tenant_id, purpose, language, ai_disclosed=checked.disclosed, **link)
+        try:
+            call_id = self._repo.begin(token, tenant_id, purpose, language, ai_disclosed=checked.disclosed, **link)   # (when only the answer was lost the row exists: it keeps its person taken until the clean-up lets it go)
+        except RepositoryError as exc:
+            self._not_written(exc, by_worker)
         if self._gate.mode == "live":
-            self._repo.set_proof(token, tenant_id, call_id)   # the row keeps which request this call answers (the database finds it again)
+            try:
+                self._repo.set_proof(token, tenant_id, call_id)   # the row keeps which request this call answers (the database finds it again)
+            except RepositoryError as exc:
+                self._not_dialled(token, tenant_id, call_id, None)
+                self._not_written(exc, by_worker)
         if goal:
             PENDING.put(call_id, goal, use_tone, owner_test=owner_test, introduce=introduce, questions=questions)
             PENDING.keep_person(call_id, person_name, person_gender)
@@ -491,9 +502,10 @@ class PlivoOutbound:
         except PlivoError as exc:
             log.warning("%s_outbound place_failed reason=%s", self.provider, exc.reason)
             PENDING.drop(call_id)
-            self._repo.finish_unanswered(token, tenant_id, call_id, "failed", "error")
+            with suppress(RepositoryError):   # logged; the dial's own error is the one to tell
+                self._after_dial(lambda: self._repo.finish_unanswered(token, tenant_id, call_id, "failed", "error"))
             raise
-        self._note_ringing(token, tenant_id, call_id, sid)
+        self._after_dial(lambda: self._repo.ringing(token, tenant_id, call_id, sid))
         log.info("plivo_outbound placed call_fp=%s", str(call_id)[:8])
         return PlacedCall(call_id, sid, source_tag=source_tag)
 
@@ -550,16 +562,23 @@ class PlivoOutbound:
                 raise StartNotFree from None
             raise
 
-    def _note_ringing(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, sid: str) -> None:
-        """Writes the phone company's id of a call that is dialled. Tried three times: a row without it is let go after 15 minutes as never dialled, and its person could be called a second time."""
-        for pause in RING_NOTE_PAUSES_S:
+    def _not_written(self, exc: RepositoryError, by_worker: bool) -> NoReturn:
+        """The call's row (or its proof, or its refusal) could not be written: nobody was called. For a list or a rule that is our own fault and no try of the person's; anybody else gets the error itself."""
+        if not by_worker:
+            raise exc
+        log.warning("%s_outbound not placed: the call could not be written (%s)", self.provider, exc.__class__.__name__)
+        raise FactsUnread from None
+
+    def _after_dial(self, write: Callable[[], None]) -> None:
+        """Writes what came of a dial, with three tries: a row that says nothing is let go after 15 minutes as never dialled, and its person could be called a second time."""
+        for pause in AFTER_DIAL_PAUSES_S:
             time.sleep(pause)
             try:
-                self._repo.ringing(token, tenant_id, call_id, sid)
+                write()
                 return
             except RepositoryError as exc:
                 last = exc
-        log.error("%s_outbound the id of a dialled call could not be written (%s)", self.provider, last.__class__.__name__)
+        log.error("%s_outbound what came of a dialled call could not be written (%s)", self.provider, last.__class__.__name__)
         raise last
 
     def _not_dialled(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, reason: str | None) -> None:

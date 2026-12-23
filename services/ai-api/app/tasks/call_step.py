@@ -16,7 +16,7 @@ from app.rpc_base import RpcClient
 
 log = logging.getLogger("app.tasks.call_step")
 MAX_PER_STEP = 5
-MAX_UNREAD = 60   # one person's facts could not be read that many times in a row (about an hour of passes): they are not put back at once any more, so the people behind them get their turn (see step)
+MAX_UNREAD = 5   # one person's facts could not be read that many passes in a row: they go to the end of their list, so the people behind them get their turn
 
 
 @dataclass(frozen=True)
@@ -39,17 +39,18 @@ class TaskCallsStep:
 
         OutreachDialService(self._rpc, None, None).check(token)
 
-    def _put_back(self, person: str, unread: bool) -> bool:
-        """May this person wait again with no try counted? Always, except one whose own facts cannot be read again and again: the claim takes the first person of a list, so they would hold it for ever. They stay taken; the sweep puts
-        them back after ten minutes with the try counted and closes them after three. A login or a start time that is missing is nobody's fault and has no such end: the calling hours end the day, the alert calls us."""
+    def _put_back(self, person: str, unread: bool) -> str:
+        """The function that lets this person wait again, always with no try counted: nobody is closed for a fault of ours. One whose facts cannot be read again and again goes to the END of the list, because the claim takes the
+        first person who waits and they would hold it. The calling hours end the asking for the day; the error line calls us."""
         if not unread:
             self._unread.pop(person, None)
-            return True
-        n = self._unread[person] = self._unread.get(person, 0) + 1
+            return "scheduler_task_call_release"
+        n = self._unread[person] = self._unread.get(person, 0) + 1   # (not set back when they go to the end: at their next turn one more unread pass is enough)
         if n < MAX_UNREAD:
-            return True
-        log.error("task calls: the facts of one person could not be read %d times in a row", n)
-        return False
+            return "scheduler_task_call_release"
+        if n % MAX_UNREAD == 0:
+            log.error("task calls: the facts of one person could not be read %d times in a row; they go to the end of their list", n)
+        return "scheduler_task_call_to_end"
 
     def step(self, token: str, limit: int = MAX_PER_STEP) -> StepCount:
         from app.telephony.plivo_api import PlivoError
@@ -67,10 +68,8 @@ class TaskCallsStep:
                 self._unread.pop(person, None)
             except (EmployeeOffHours, StartNotFree) as why:
                 held += 1   # nobody was called and nothing was decided about the person (off duty, no start time, no login at the phone company, facts that could not be read): they wait, and no try is counted
-                if not self._put_back(person, isinstance(why, FactsUnread)):
-                    continue
                 try:
-                    self._rpc.call(token, "scheduler_task_call_release", {"p_row_id": person})
+                    self._rpc.call(token, self._put_back(person, isinstance(why, FactsUnread)), {"p_row_id": person})
                 except Exception as exc:  # noqa: BLE001 - the sweep frees them later
                     log.warning("task calls: a held person was not released (%s)", exc.__class__.__name__)
             except OutboundRefused as exc:
