@@ -253,6 +253,11 @@ describe("Say it, Take photos, Import a sheet: nothing is saved until Save", () 
     expect(within(card).getByText("₹250")).toBeInTheDocument();
     expect(within(card).getByText("10 in stock")).toBeInTheDocument();
     expect(a.save).not.toHaveBeenCalled();
+    // a price that was heard is a question: Save waits for the answer
+    expect(within(card).getByText("₹250. Is that the price?")).toBeInTheDocument();
+    expect(within(card).getByRole("button", { name: "Save" })).toBeDisabled();
+    fireEvent.click(within(card).getByRole("button", { name: "Yes" }));
+    expect(within(card).queryByText(/Is that the price/)).toBeNull();
     fireEvent.click(within(card).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(a.save).toHaveBeenCalledWith("products", null, expect.objectContaining({ name: "Cotton towel", price: "250", colours: ["blue"], count: "10" }), { freshId: expect.stringMatching(UUID) }));
   });
@@ -264,7 +269,28 @@ describe("Say it, Take photos, Import a sheet: nothing is saved until Save", () 
     fireEvent.click(within(dialog).getByRole("button", { name: "Show what you understood" }));
     expect(await screen.findByText(/I got most of it/)).toBeInTheDocument();
     expect(screen.getByLabelText("Name")).toHaveValue("Cotton towel");
+    // the heard price is not in the field until the owner says yes
+    expect(screen.getByLabelText("Price in rupees")).toHaveValue("");
+    expect(document.querySelector('[data-part="form-said"]')).toHaveTextContent("Cotton towel, 250 rupees");
+    expect(screen.getByRole("button", { name: "Save product" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Yes" }));
     expect(screen.getByLabelText("Price in rupees")).toHaveValue("250");
+    expect(screen.getByRole("button", { name: "Save product" })).toBeEnabled();
+  });
+  it("Change on the card: the form opens with the owner's words and an empty price, and what they type counts", async () => {
+    const a = actions();
+    section("products", { actions: a });
+    fireEvent.click(screen.getByText("Say it"));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText("Tell me what you sell"), { target: { value: "Cotton towel, 250 rupees, blue" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Show what you understood" }));
+    await screen.findByRole("dialog", { name: "I understood" });
+    fireEvent.click(screen.getByRole("button", { name: "Change" }));
+    expect(screen.getByLabelText("Price in rupees")).toHaveValue("");
+    expect(document.querySelector('[data-part="form-said"]')).toHaveTextContent("Cotton towel, 250 rupees, blue");
+    fireEvent.change(screen.getByLabelText("Price in rupees"), { target: { value: "275" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save product" }));
+    await waitFor(() => expect(a.save).toHaveBeenCalledWith("products", null, expect.objectContaining({ name: "Cotton towel", price: "275" }), expect.anything()));
   });
   it("no sure price: the form opens with an empty price, the card never says 'I understood'", async () => {
     section("products");
@@ -390,7 +416,9 @@ describe("a real workspace: the reading call, the writes with a client-side id, 
     const a = actions({ read: vi.fn(async () => out) });
     section("services", { actions: a, live: true });
     const dialog = await say("haircut 200, facial");
-    fireEvent.click(await within(dialog).findByRole("button", { name: "Save all" }));
+    expect(await within(dialog).findByRole("button", { name: "Save all" })).toBeDisabled(); // the assistant heard ₹200: a question first
+    fireEvent.click(within(dialog).getByRole("button", { name: "Yes" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save all" }));
     await waitFor(() => expect(a.save).toHaveBeenCalledTimes(1));
     expect(a.save).toHaveBeenCalledWith("services", null, expect.objectContaining({ name: "Haircut", price: "200" }), { freshId: out.data.entries[0].id });
     expect(await within(dialog).findByText(/Some are not complete yet/)).toBeInTheDocument();
@@ -721,10 +749,13 @@ describe("importing into the list the owner chooses (26 Nov 2026)", () => {
       expect(document.querySelector('[data-part="list"]')).toBeNull();
       const dialog = await sayIt("Wall putty 20 kg, 850 rupees, 4 in stock");
       fireEvent.submit(dialog.querySelector('[data-part="say"]') as HTMLFormElement);
-      const add = await within(dialog).findByRole("button", { name: "Add 1 product" });
+      expect(await within(dialog).findByText("₹850. Is that the price?")).toBeInTheDocument();
       expect(within(dialog).getByText("This is what I understood. Check it, then add it.")).toBeInTheDocument();
+      expect(dialog.querySelector('[data-action="import-add"]')).toBeDisabled();
+      fireEvent.click(within(dialog).getByRole("button", { name: "Yes" }));
+      expect(dialog.querySelector('[data-part="row-status"]')).toHaveTextContent("Ready");
       expect(a.createList).not.toHaveBeenCalled();
-      fireEvent.click(add);
+      fireEvent.click(within(dialog).getByRole("button", { name: "Add 1 product" }));
       expect(await within(dialog).findByRole("link", { name: "Open Your products" })).toBeInTheDocument();
       const made = (a.createList as ReturnType<typeof vi.fn>).mock.calls[0][0] as { id: string; name: string; kind: string };
       expect(made).toMatchObject({ name: "Your products", kind: "products" });
@@ -747,6 +778,23 @@ describe("importing into the list the owner chooses (26 Nov 2026)", () => {
       fireEvent.submit(dialog.querySelector('[data-part="say"]') as HTMLFormElement);
       await waitFor(() => expect(dialog.querySelector('[data-part="import-said"]')).toHaveTextContent("Paint 1200 rupees, no, 1500 not 1200"));
       expect(dialog.querySelector('[data-part="row-status"]')).toHaveTextContent("Price?");
+      expect(within(dialog).queryByRole("button", { name: "Yes" })).toBeNull(); // nothing to say yes to
+      expect(within(dialog).getByRole("button", { name: "No price" })).toBeInTheDocument();
+    });
+    it("Change empties the price; a typed amount is ready without a question", async () => {
+      const a = own();
+      const dialog = await sayIt("Paint 450 rupees");
+      fireEvent.submit(dialog.querySelector('[data-part="say"]') as HTMLFormElement);
+      await within(dialog).findByText("₹450. Is that the price?");
+      fireEvent.click(within(dialog).getByRole("button", { name: "Change" }));
+      const price = dialog.querySelector('[data-cell="price"]') as HTMLInputElement;
+      expect(price).toHaveValue("");
+      expect(price).toHaveFocus();
+      expect(dialog.querySelector('[data-part="row-status"]')).toHaveTextContent("Price?");
+      fireEvent.change(price, { target: { value: "480" } });
+      expect(dialog.querySelector('[data-part="row-status"]')).toHaveTextContent("Ready");
+      fireEvent.click(within(dialog).getByRole("button", { name: "Add 1 product" }));
+      await waitFor(() => expect(a.commitList).toHaveBeenCalledWith(expect.any(String), [{ name: "Paint", cells: { price: 48_000 } }]));
     });
     it("said in Telugu: the name and the price are found; with no price it asks, and 'No price' is the owner's own choice", async () => {
       const a = own();
@@ -754,6 +802,7 @@ describe("importing into the list the owner chooses (26 Nov 2026)", () => {
       fireEvent.submit(dialog.querySelector('[data-part="say"]') as HTMLFormElement);
       expect(await within(dialog).findByDisplayValue("సిమెంట్ బస్తా")).toBeInTheDocument();
       expect(within(dialog).getByDisplayValue("420")).toBeInTheDocument();
+      fireEvent.click(within(dialog).getByRole("button", { name: "Yes" }));
       expect(dialog.querySelector('[data-part="row-status"]')).toHaveTextContent("Ready");
       cleanup();
       const b = own();
@@ -795,7 +844,8 @@ describe("importing into the list the owner chooses (26 Nov 2026)", () => {
       const a = own({ createList: vi.fn(async () => ({ ok: false as const, error: "unavailable" as const })) });
       const dialog = await sayIt("Paint roller, 220 rupees");
       fireEvent.submit(dialog.querySelector('[data-part="say"]') as HTMLFormElement);
-      fireEvent.click(await within(dialog).findByRole("button", { name: "Add 1 product" }));
+      fireEvent.click(await within(dialog).findByRole("button", { name: "Yes" }));
+      fireEvent.click(within(dialog).getByRole("button", { name: "Add 1 product" }));
       expect(await within(dialog).findByText("We could not do that just now. Try again in a minute.")).toBeInTheDocument();
       fireEvent.click(within(dialog).getByRole("button", { name: "Add 1 product" }));
       await waitFor(() => expect(a.createList).toHaveBeenCalledTimes(2));

@@ -2,7 +2,7 @@ import { guessFabric } from "@/lib/catalogue/fabric-guess";
 import { COLOURS, FABRICS, MAX_COLOURS, MAX_NAME, MAX_PRICE_PAISE, MIN_PRICE_PAISE, PRICE_BANDS, type PriceBand } from "@/lib/api/catalogue";
 import type { SaveInput } from "@/components/v2/app/catalogue/catalogue-types";
 
-import { bigMoneyText, countNumber, dayFromShort, parseBigMoney, wholeNumber } from "./text";
+import { bigMoneyText, countNumber, dayFromShort, parseBigMoney, rupeeText, wholeNumber } from "./text";
 import type {
   CourseEntry, PriceEntry, ProductEntry, PropertyEntry, SellEntry, SellForm, SellStyle, ServiceEntry,
 } from "./types";
@@ -181,4 +181,26 @@ export function productSaveInput(entry: ProductEntry, owner: boolean, typedPrice
     active: entry.keep.active,
     ...(owner && paise !== null ? { price: { rupees: paise / 100 } } : {}),
   };
+}
+
+/** The price part of a form, to take it out until the owner says it is right, and to put it back. */
+export function pricePart<S extends SellStyle>(style: S, form: SellForm[S]): Partial<SellForm[S]> {
+  if (style === "courses") return { fee: (form as SellForm["courses"]).fee } as Partial<SellForm[S]>;
+  if (style === "pricelist") return { rates: (form as SellForm["pricelist"]).rates } as Partial<SellForm[S]>;
+  return { price: (form as SellForm["products"]).price } as Partial<SellForm[S]>;
+}
+export function withoutPrice<S extends SellStyle>(style: S, form: SellForm[S]): SellForm[S] {
+  if (style === "courses") return { ...form, fee: "" };
+  if (style === "pricelist") return { ...form, rates: (form as SellForm["pricelist"]).rates.map((r) => ({ ...r, rate: "" })) };
+  if (style === "products") return { ...form, price: "", band: "" }; // the range came from that price
+  return { ...form, price: "" };
+}
+/** The heard price as the question says it ("₹450", "₹68 lakh"); "" = there is none that can be read. */
+export function heardPrice(style: SellStyle, form: SellForm[SellStyle]): string {
+  if (style === "properties") {
+    const paise = parseBigMoney((form as SellForm["properties"]).price);
+    return paise === null ? "" : bigMoneyText(paise);
+  }
+  const texts = style === "courses" ? [(form as SellForm["courses"]).fee] : style === "pricelist" ? (form as SellForm["pricelist"]).rates.map((r) => r.rate) : [(form as SellForm["products"]).price];
+  return texts.map((x) => (x.trim() === "" ? null : rupeesOf(x))).filter((p): p is number => p !== null).map(rupeeText).join(", ");
 }
