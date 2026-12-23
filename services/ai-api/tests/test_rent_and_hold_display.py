@@ -17,16 +17,35 @@ NUMBER = {"number": "+919800000001", "monthly_price_paise": 49900, "paid_until":
 
 
 def test_the_next_rent_and_what_the_balance_lacks() -> None:
-    assert rent_outlook([NUMBER], 8850, exempt=False) == {"next_rent_paise": 49900, "next_rent_due_on": "2027-01-18", "rent_shortfall_paise": 41050}
+    assert rent_outlook([NUMBER], 8850, exempt=False) == {"next_rent_paise": 49900, "next_rent_due_on": "2027-01-18", "rent_shortfall_paise": 41050, "rent_overdue": False}
     assert rent_outlook([NUMBER], 60000, exempt=False)["rent_shortfall_paise"] == 0
     two = [NUMBER, {**NUMBER, "number": "+919800000002", "paid_until": "2027-01-18T10:00:00+00:00"}, {**NUMBER, "number": "+919800000003", "paid_until": "2027-02-01T10:00:00+00:00"}]
-    assert rent_outlook(two, 0, exempt=False) == {"next_rent_paise": 99800, "next_rent_due_on": "2027-01-18", "rent_shortfall_paise": 99800}
+    assert rent_outlook(two, 0, exempt=False) == {"next_rent_paise": 99800, "next_rent_due_on": "2027-01-18", "rent_shortfall_paise": 99800, "rent_overdue": False}
     late_utc = {**NUMBER, "paid_until": "2027-01-17T20:00:00+00:00"}   # 01:30 on 18 January in India
     assert rent_outlook([late_utc], 0, exempt=False)["next_rent_due_on"] == "2027-01-18"
 
 
+def test_a_debt_is_added_because_a_top_up_pays_it_first() -> None:
+    """Review of #1713 (23 Dec): pricing.credit pays an open debt FIRST, so with Rs 50 owed and Rs 0 left the owner must add rent + owed: 49,900 + 5,000 = 54,900 paise."""
+    from datetime import date
+
+    out = rent_outlook([NUMBER], 0, exempt=False, owed_paise=5000, today=date(2026, 12, 23))
+    assert out["rent_shortfall_paise"] == 54900 and out["rent_overdue"] is False
+    assert rent_outlook([NUMBER], 60000, exempt=False, owed_paise=5000)["rent_shortfall_paise"] == 0, "a balance that covers both: nothing to add"
+    assert rent_outlook([NUMBER], 0, exempt=False, owed_paise=-1)["rent_shortfall_paise"] == 49900, "a negative owed is never subtracted"
+
+
+def test_a_rent_whose_day_has_passed_is_overdue() -> None:
+    from datetime import date
+
+    late = {**NUMBER, "paid_until": "2026-12-18T04:00:00+00:00"}
+    out = rent_outlook([late], 0, exempt=False, today=date(2026, 12, 23))
+    assert out["next_rent_due_on"] == "2026-12-18" and out["rent_overdue"] is True
+    assert rent_outlook([late], 0, exempt=False, today=date(2026, 12, 18))["rent_overdue"] is False, "the due day itself is not overdue yet"
+
+
 def test_nothing_is_said_when_no_rent_will_be_taken() -> None:
-    empty = {"next_rent_paise": None, "next_rent_due_on": None, "rent_shortfall_paise": 0}
+    empty = {"next_rent_paise": None, "next_rent_due_on": None, "rent_shortfall_paise": 0, "rent_overdue": False}
     assert rent_outlook([NUMBER], 0, exempt=True) == empty, "a billing-exempt workspace is never charged rent"
     assert rent_outlook([{**NUMBER, "paid_until": None}], 0, exempt=False) == empty, "the monthly rent is not on yet"
     assert rent_outlook([{**NUMBER, "renews": False}], 0, exempt=False) == empty, "Stack19 stopped renewing it"
@@ -35,14 +54,14 @@ def test_nothing_is_said_when_no_rent_will_be_taken() -> None:
 
 
 class Pricing:
-    def __init__(self, paise: int, fails: bool = False) -> None:
-        self.paise, self.fails = paise, fails
+    def __init__(self, paise: int, fails: bool = False, owed: int = 0) -> None:
+        self.paise, self.fails, self.owed = paise, fails, owed
 
     def balance(self, token: str, tenant_id: uuid.UUID, *, exempt: bool = False) -> Any:
         if self.fails:
             raise RuntimeError("down")
         from app.pricing.service import balance_out
-        return balance_out({"balance_paise": self.paise, "plan_id": "pay_per_use", "plan_name": "Pay as you go", "topup_available": True, "free_start_granted": True, "free_start_left_paise": 0, "included_minutes": 0, "included_minutes_left": 0}, exempt=exempt)
+        return balance_out({"owed_paise": self.owed, "balance_paise": self.paise, "plan_id": "pay_per_use", "plan_name": "Pay as you go", "topup_available": True, "free_start_granted": True, "free_start_left_paise": 0, "included_minutes": 0, "included_minutes_left": 0}, exempt=exempt)
 
 
 class Listing:
@@ -112,6 +131,8 @@ def test_the_verification_status_says_what_start_holds_and_whether_the_balance_c
     short, repo = kyc(Pricing(0), False)
     out = short.get(KYC, headers=auth("a_owner")).json()
     assert out["hold_paise"] == 49900 and out["can_afford"] is False and repo.reserve is None, "only read: nothing is held"
+    debt, _ = kyc(Pricing(0, owed=5000), False)
+    assert debt.get(KYC, headers=auth("a_owner")).json()["can_afford"] is False, "with a debt the balance is 0 (a debt only exists once the credits ran out), so Start's hold does not fit"
     rich, _ = kyc(Pricing(60000), False)
     assert rich.get(KYC, headers=auth("a_owner")).json()["can_afford"] is True
     free, _ = kyc(Pricing(0), True)

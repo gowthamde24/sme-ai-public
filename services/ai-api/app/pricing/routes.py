@@ -80,7 +80,7 @@ def balance(ctx: AnyMember, runtime: RuntimeDep) -> BalanceOut:
     out = service.balance(ctx.principal.token, ctx.tenant.id, exempt=exempt)
     numbers = _numbers(runtime, ctx.principal.token, ctx.tenant.id)
     if numbers is not None:
-        for key, value in rent_outlook(numbers, out.balance_paise, exempt=exempt).items():
+        for key, value in rent_outlook(numbers, out.balance_paise, exempt=exempt, owed_paise=out.owed_paise).items():
             setattr(out, key, value)
     return out
 

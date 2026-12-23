@@ -64,6 +64,7 @@ class NumbersOut(BaseModel):
     next_rent_paise: int | None = None
     next_rent_due_on: str | None = None
     rent_shortfall_paise: int = 0
+    rent_overdue: bool = False   # the due day is already past (India): grace days or the number is held
 
 
 class OfferOut(BaseModel):
@@ -132,11 +133,12 @@ def _rent(runtime: Runtime, ctx: TenantContext, rows: list[dict[str, Any]]) -> d
         return {}
     try:
         exempt = _billing_exempt(runtime, ctx.principal.token, ctx.tenant.id)
-        paise = pricing.balance(ctx.principal.token, ctx.tenant.id, exempt=exempt).balance_paise
+        bal = pricing.balance(ctx.principal.token, ctx.tenant.id, exempt=exempt)
+        paise, owed = bal.balance_paise, bal.owed_paise
     except Exception as exc:  # noqa: BLE001 - the numbers page never fails for the rent line
         log.warning("numbers: the balance could not be read (%s)", exc.__class__.__name__)
         return {}
-    return rent_outlook(rows, paise, exempt=exempt)
+    return rent_outlook(rows, paise, exempt=exempt, owed_paise=owed)
 
 
 class StockAlertIn(BaseModel):
