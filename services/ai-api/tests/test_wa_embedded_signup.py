@@ -116,7 +116,7 @@ def test_a_connection_that_cannot_be_recorded_takes_its_subscription_back(w: Wor
 
 
 def test_a_refused_connect_never_cuts_another_workspace_that_uses_the_account(w: World, monkeypatch: pytest.MonkeyPatch) -> None:
-    from app.whatsapp.repository import RepositoryError
+    from app.tenancy.repository import RepositoryError
 
     def used(*a: object, **k: object) -> None:
         raise RepositoryError("23505")   # the number is active in another workspace
@@ -151,6 +151,31 @@ def test_disconnect_never_cuts_another_workspace_or_a_moved_number(w: World) -> 
     assert WABA in w.graph.subscribed, "a number that moved away: its account is not ours to unsubscribe"
     r = w.call("POST", T + "/whatsapp/templates/sync", "a_owner")
     assert r.status_code == 409 and r.json()["error"]["code"] == "whatsapp_not_configured", "and no template route reaches that account"
+
+
+def test_after_switching_on_the_account_is_subscribed_again(w: World, monkeypatch: pytest.MonkeyPatch) -> None:
+    real = w.repo.account_set_status
+
+    def other_workspace_unsubscribes_in_the_gap(token: str, tenant_id: object, status: str) -> dict[str, object]:
+        w.graph.subscribed.discard(WABA)   # another workspace's disconnect landed between our save and our switch-on
+        return real(token, tenant_id, status)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(w.repo, "account_set_status", other_workspace_unsubscribes_in_the_gap)
+    assert w.call("POST", T + "/whatsapp/connect", "a_owner", BODY).status_code == 200
+    assert WABA in w.graph.subscribed, "subscribed again once switched on"
+
+
+def test_disconnect_decides_on_what_the_switch_off_returned(w: World, monkeypatch: pytest.MonkeyPatch) -> None:
+    w.call("POST", T + "/whatsapp/connect", "a_owner", BODY)
+    real = w.repo.account_set_status
+
+    def moved_meanwhile(token: str, tenant_id: object, status: str) -> dict[str, object]:
+        out = real(token, tenant_id, status)  # type: ignore[arg-type]
+        return {**out, "number_moved": True}   # a takeover came in between the read and the switch-off
+
+    monkeypatch.setattr(w.repo, "account_set_status", moved_meanwhile)
+    assert w.call("POST", T + "/whatsapp/disconnect", "a_owner").status_code == 200
+    assert WABA in w.graph.subscribed, "the account the number moved to keeps its subscription"
 
 
 def test_a_number_that_is_not_on_the_account_the_signup_shared_cannot_be_claimed(w: World) -> None:

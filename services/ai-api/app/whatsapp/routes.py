@@ -267,6 +267,9 @@ def connect_whatsapp(body: ConnectIn, ctx: OwnerStrong, runtime: RuntimeDep, bac
             wa.graph.unsubscribe_app(waba, token)
         raise
     active = wa.repository.account_set_status(ctx.principal.token, ctx.tenant.id, "active")
+    # once switched on, subscribe again: another workspace that disconnected from the same Meta account between our save and now may have taken the subscription away (review of #1715)
+    if not wa.graph.subscribe_app(waba, token).ok:
+        logger.warning("whatsapp: the subscription after switching on was not confirmed (workspace %s)", ctx.tenant.id)
     if wa.auto_templates:   # the owner's standing OK (19 Nov 2026): our templates go to THIS account for review as soon as it is connected, after the answer (a slow Meta never slows the connect)
         background.add_task(_templates_after_connect, wa, ctx)
     verified = phone.body.get("verified_name")
@@ -291,12 +294,12 @@ def _templates_after_connect(wa: Any, ctx: TenantContext) -> None:
 def disconnect_whatsapp(ctx: OwnerStrong, runtime: RuntimeDep) -> dict[str, Any]:
     """Stop: the account is disabled first (nothing more is sent), then our app is unsubscribed from its webhooks (best effort)."""
     wa = _wa(runtime)
-    account = wa.repository.account_get(ctx.principal.token, ctx.tenant.id)
     done = wa.repository.account_set_status(ctx.principal.token, ctx.tenant.id, "disabled")
-    token = wa.tokens.get(str(account.get("token_ref"))) if account.get("configured") else None
-    # never for a number that moved to another workspace, nor while another workspace receives through the same Meta account (review of #1715, 23 Dec 2026)
-    if wa.graph is not None and token is not None and account.get("waba_id") and account.get("number_moved") is not True and not _waba_used_elsewhere(wa, ctx, str(account["waba_id"])):
-        wa.graph.unsubscribe_app(str(account["waba_id"]), token)
+    # what the switch-off returned decides (not a read made before it: a takeover may have come in between): never for a number that moved to another workspace, nor while another
+    # workspace receives through (or is connecting to) the same Meta account (review of #1715, 23 Dec 2026)
+    token = wa.tokens.get(str(done.get("token_ref"))) if done.get("configured") else None
+    if wa.graph is not None and token is not None and done.get("waba_id") and done.get("number_moved") is not True and not _waba_used_elsewhere(wa, ctx, str(done["waba_id"])):
+        wa.graph.unsubscribe_app(str(done["waba_id"]), token)
     return {"connected": False, "status": done.get("status")}
 
 
@@ -505,12 +508,7 @@ def submit_template(template_id: str, ctx: OwnerAdminStrong, runtime: RuntimeDep
     template = next((t for t in templates if t.get("id") == str(parsed)), None)
     if template is None:
         raise not_found()
-    account = wa.repository.account_get(ctx.principal.token, ctx.tenant.id)
-    if not account.get("configured") or wa.graph is None:
-        raise ApiError(409, "whatsapp_not_configured", "Set up the WhatsApp number and its token first.")
-    token = wa.tokens.get(str(account["token_ref"]))
-    if token is None:
-        raise ApiError(409, "whatsapp_not_configured", "Set up the WhatsApp number and its token first.")
+    account, token = _meta_account(wa, ctx)   # 409 for a number that moved to another workspace too
     if template.get("status") != "draft":
         raise ApiError(409, "whatsapp_template_state", "Only a draft goes to Meta for review.")
     why, _renamed = _to_meta(wa, ctx, account, token, template)

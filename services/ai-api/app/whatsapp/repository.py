@@ -140,8 +140,12 @@ class PostgrestWhatsAppRepository:
         return self._object(token, "whatsapp_account_set_status", {"p_tenant_id": str(tenant_id), "p_status": status})
 
     def waba_in_use_elsewhere(self, token: str, tenant_id: uuid.UUID, waba_id: str) -> bool:
-        """Whether another workspace receives through this Meta account now (migration 20261231998725): our app is then never unsubscribed from it."""
-        return self._rpc(token, "whatsapp_waba_in_use_elsewhere", {"p_tenant_id": str(tenant_id), "p_waba_id": waba_id}) is True
+        """Whether another workspace receives through (or is connecting to) this Meta account now (migration 20261231998725, server only): our app is then never unsubscribed from it.
+        Without the server's own identity the answer is "yes": an unsubscribe is never risked on a guess."""
+        user = user_of(token)
+        if self._server_token is None or user is None:
+            return True
+        return self._rpc(self._server_token(), "whatsapp_waba_in_use_elsewhere", {"p_user": user, "p_tenant_id": str(tenant_id), "p_waba_id": waba_id}) is True
 
     def template_list(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
         return self._array(token, "wa_template_list", {"p_tenant_id": str(tenant_id)})

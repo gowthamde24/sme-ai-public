@@ -202,6 +202,16 @@ def test_template_roles_and_flow(w: World) -> None:
     assert len(w.call("GET", T + "/whatsapp/templates", "a_owner").json()["templates"]) == 1
 
 
+def test_a_moved_number_sends_no_template_to_the_account_it_moved_to(w: World) -> None:
+    w.call("PUT", T + "/whatsapp/account", "a_owner", ACCOUNT)
+    w.call("PUT", T + f"/whatsapp/templates/{TPL}", "a_admin", TEMPLATE)
+    assert w.repo.account is not None
+    w.repo.account["number_moved"] = True
+    r = w.call("POST", T + f"/whatsapp/templates/{TPL}/submit", "a_admin")
+    assert r.status_code == 409 and r.json()["error"]["code"] == "whatsapp_not_configured"
+    assert w.graph.templates_created == []
+
+
 def test_a_draft_is_sent_to_meta_for_review_with_the_documented_payload(w: World) -> None:
     w.call("PUT", T + "/whatsapp/account", "a_owner", ACCOUNT)
     w.call("PUT", T + f"/whatsapp/templates/{TPL}", "a_admin", TEMPLATE)
