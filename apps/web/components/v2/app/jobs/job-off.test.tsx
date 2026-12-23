@@ -100,7 +100,7 @@ describe("third review of #1738: what is true, said once", () => {
     expect(await screen.findByText("Paused")).toBeInTheDocument();
   });
   it("some rules on, others not: said, and Pause all stops the ones still on", async () => {
-    const setEnabled = draw(off("paused_by_owner", { kind: "speed_to_lead", someOn: true }));
+    const setEnabled = draw(off("paused_by_owner", { kind: "speed_to_lead", someOn: "call" }));
     expect(status()).toBe("Partly on: some new enquiries still get a call");
     fireEvent.click(screen.getByRole("button", { name: "Pause all" }));
     await waitFor(() => expect(setEnabled).toHaveBeenCalledWith(ID, false));
@@ -108,7 +108,7 @@ describe("third review of #1738: what is true, said once", () => {
     expect(screen.queryByRole("button", { name: "Pause all" })).toBeNull();
   });
   it("some rules on and the others at their limit: Pause all, no Turn on", () => {
-    draw(off("cap_reached", { kind: "speed_to_lead", status: "waiting", someOn: true }));
+    draw(off("cap_reached", { kind: "speed_to_lead", status: "waiting", someOn: "call" }));
     expect(screen.getByRole("button", { name: "Pause all" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Turn on" })).toBeNull();
   });
@@ -131,5 +131,42 @@ describe("third review of #1738: what is true, said once", () => {
     render(<JobLine job={on()} words={words} base="/b" actions={null} plain />);
     expect(screen.queryByRole("switch")).toBeNull();
     expect(document.querySelector('[data-part="job-state"]')).toHaveTextContent("On");
+  });
+});
+
+describe("after a refusal the job is read again (fourth review of #1738)", () => {
+  const on: Job = { ...off(""), kind: "speed_to_lead", enabled: true, status: "running" };
+  const refused = async () => ({ ok: false as const, kind: "unavailable" as const, error: "Try again in a moment." });
+  const halfOff = { id: ID, enabled: false, status: "paused" as const, result: { code: "paused_by_owner", params: {} }, planGate: null, someOn: "call" as const };
+  const show = (job: Job, look?: () => Promise<{ ok: true; data: JobSwitched }>, setEnabled: () => Promise<never> | ReturnType<typeof refused> = refused) => render(<JobLine job={job} words={words} base="/b" actions={{ setEnabled, look }} plain />);
+  it("half of the rules were paused before the refusal: what is true now, and the refusal", async () => {
+    show(on, async () => ({ ok: true, data: halfOff }));
+    fireEvent.click(screen.getByRole("switch"));
+    expect(await screen.findByText("Partly on: some new enquiries still get a call")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Try again in a moment.");
+    expect(screen.getByRole("button", { name: "Pause all" })).toBeEnabled();
+  });
+  it("the second read fails too: we don't know", async () => {
+    show({ ...on, kind: "offers" }, async () => Promise.reject(new Error("offline")));
+    fireEvent.click(screen.getByRole("switch"));
+    expect(await screen.findByRole("alert")).toHaveTextContent("We don't know whether it worked.");
+  });
+  it("no answer at all: nothing is read by itself; 'Look again' reads the job and the note goes", async () => {
+    const look = vi.fn(async () => ({ ok: true as const, data: { ...halfOff, someOn: undefined } }));
+    show(on, look, async () => Promise.reject(new Error("offline")));
+    fireEvent.click(screen.getByRole("switch"));
+    const again = await screen.findByRole("button", { name: "Look again" });
+    expect(look).not.toHaveBeenCalled();
+    fireEvent.click(again);
+    expect(await screen.findByText("You paused it")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+  it("only rules that write still run; or nobody could read which", () => {
+    draw(off("paused_by_owner", { kind: "speed_to_lead", someOn: "message" }));
+    expect(status()).toBe("Partly on: some new enquiries still get a message");
+    cleanup();
+    draw(off("paused_by_owner", { kind: "speed_to_lead", someOn: "unread" }));
+    expect(status()).toBe("Not fully on: part of it may still run");
+    expect(screen.getByRole("button", { name: "Pause all" })).toBeInTheDocument();
   });
 });

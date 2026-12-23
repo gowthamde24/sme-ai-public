@@ -10,7 +10,7 @@ import { getEmployees } from "@/lib/api/employees";
 import { readAssistantStatus } from "@/lib/assistant-status/source";
 import { assistantStatusScreens } from "@/lib/screens/flag";
 
-import { setEmployeeStatusAction } from "../employees/actions";
+import { loadEmployeeAction, setEmployeeStatusAction } from "../employees/actions";
 
 /** The top of the AI Team page (EMPLOYEES): the assistant, and any further AI employee, with what each did today. A list that cannot be read says so, with "Try again": the jobs below still show. Called, not drawn as a tag: it reads. */
 export async function assistantTop({ token, tenantId, base, lang, owns }: { token: string; tenantId: string; base: string; lang: Lang; owns: boolean }) {
@@ -32,5 +32,5 @@ export async function assistantTop({ token, tenantId, base, lang, owns }: { toke
         <InlineError text={words["emp.unread"]} retry={words["emp.calls.retry"]} />
       </div>
     );
-  return <EmployeeList employees={data.employees} limit={data.limit} words={words} base={base} canAdd={owns} days={days} lang={lang} assistant={assistantStatusScreens() === "off" ? undefined : (assistant?.state ?? null)} actions={owns ? { setStatus: setEmployeeStatusAction.bind(null, tenantId) } : null} />;
+  return <EmployeeList employees={data.employees} limit={data.limit} words={words} base={base} canAdd={owns} days={days} lang={lang} assistant={assistantStatusScreens() === "off" ? undefined : (assistant?.state ?? null)} actions={owns ? { setStatus: setEmployeeStatusAction.bind(null, tenantId), look: loadEmployeeAction.bind(null, tenantId) } : null} />;
 }

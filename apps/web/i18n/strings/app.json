@@ -131279,11 +131279,33 @@
    "kn": "draft"
   }
  },
- "jobs.line.some_on": {
+ "jobs.line.some_on.call": {
   "en": "Partly on: some new enquiries still get a call",
   "te": "కొంత ఆన్‌లో ఉంది: కొన్ని కొత్త ఎంక్వైరీలకు ఇంకా కాల్ వెళ్తోంది",
   "hi": "कुछ हिस्सा चालू है: कुछ नई पूछताछ को अभी भी कॉल जाती है",
   "kn": "ಸ್ವಲ್ಪ ಭಾಗ ಆನ್ ಇದೆ: ಕೆಲವು ಹೊಸ ಎನ್‌ಕ್ವೈರೀಸ್‌ಗೆ ಈಗಲೂ ಕಾಲ್ ಹೋಗುತ್ತದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.line.some_on.message": {
+  "en": "Partly on: some new enquiries still get a message",
+  "te": "కొంత ఆన్‌లో ఉంది: కొన్ని కొత్త ఎంక్వైరీలకు ఇంకా మెసేజ్ వెళ్తోంది",
+  "hi": "कुछ हिस्सा चालू है: कुछ नई पूछताछ को अभी भी मैसेज जाता है",
+  "kn": "ಸ್ವಲ್ಪ ಭಾಗ ಆನ್ ಇದೆ: ಕೆಲವು ಹೊಸ ಎನ್‌ಕ್ವೈರೀಸ್‌ಗೆ ಈಗಲೂ ಮೆಸೇಜ್ ಹೋಗುತ್ತದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.line.some_on.unread": {
+  "en": "Not fully on: part of it may still run",
+  "te": "పూర్తిగా ఆన్‌లో లేదు: కొంత భాగం ఇంకా నడుస్తూ ఉండవచ్చు",
+  "hi": "पूरी तरह चालू नहीं है: कुछ हिस्सा अभी भी चल रहा हो सकता है",
+  "kn": "ಪೂರ್ತಿ ಆನ್ ಇಲ್ಲ: ಸ್ವಲ್ಪ ಭಾಗ ಇನ್ನೂ ನಡೆಯುತ್ತಿರಬಹುದು",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -148075,6 +148097,17 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "emp.err.refused": {
+  "en": "This is not possible just now. Nothing was changed.",
+  "te": "ఇది ఇప్పుడు సాధ్యం కాదు. ఏదీ మారలేదు.",
+  "hi": "यह अभी नहीं हो सकता। कुछ नहीं बदला।",
+  "kn": "ಇದು ಈಗ ಸಾಧ್ಯವಿಲ್ಲ. ಏನೂ ಬದಲಾಗಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "emp.err.voice_unavailable": {

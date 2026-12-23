@@ -20,7 +20,7 @@ import { JOB_FILTERS, shownJobs, type JobFilter } from "@/lib/jobs/types";
 import { readPackCached } from "@/lib/packs/read";
 import { employeeScreens, jobsScreens, tellScreens } from "@/lib/screens/flag";
 
-import { setJobEnabledAction } from "./actions";
+import { readJobSwitchAction, setJobEnabledAction } from "./actions";
 import { assistantTop } from "./assistant-top";
 import { changeSearchAction, planJobAction, startPlanAction, startSuggestionAction, testPlanAction } from "./new/actions";
 import { loadNewJobSheetAction } from "./sheet-actions";
@@ -92,7 +92,7 @@ export default async function JobsRoute({ params, searchParams }: PageProps<"/ap
         </p>
       ) : null}
       {jobs ? (
-        <JobsList jobs={jobs} filter={f} words={words} base={base} actions={owns ? { setEnabled: setJobEnabledAction.bind(null, tenantId) } : null} suggestions={suggestions} suggestionActions={owns ? { start: startSuggestionAction.bind(null, tenantId) } : null} sheet={sheet ?? { actions: null, load: null, open: false }} tellHref={owns && tellScreens() !== "off" ? `${base}/jobs?tell=1` : null} callList={callList} />
+        <JobsList jobs={jobs} filter={f} words={words} base={base} actions={owns ? { setEnabled: setJobEnabledAction.bind(null, tenantId), look: readJobSwitchAction.bind(null, tenantId) } : null} suggestions={suggestions} suggestionActions={owns ? { start: startSuggestionAction.bind(null, tenantId) } : null} sheet={sheet ?? { actions: null, load: null, open: false }} tellHref={owns && tellScreens() !== "off" ? `${base}/jobs?tell=1` : null} callList={callList} />
       ) : (
         <>
           <div data-part="jobs-na">

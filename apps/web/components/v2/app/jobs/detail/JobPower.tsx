@@ -24,14 +24,14 @@ function lastRun(t: Say, ago: Ago | null): string {
  * The state of a job on its own page, and its switch (its own chunk: the page is at its route-JS ceiling). The same rules as a row of the AI Team page (JobLine): an off job says the API's own reason, one that was never set up has "Set up" instead of a
  * switch, one that no switch can help has none, turning on what calls or writes to customers is asked once, and On that changes nothing says that it is still off and why (never "Switched off" with an Undo).
  */
-export function JobPower({ base, job, name, ago, t, setEnabled, setupHref, say }: { base: string; job: Job; name: string; ago: Ago | null; t: Say; /** null = the person only reads */ setEnabled: JobPageActions["setEnabled"] | null; /** where this job is set up; null = there is no such place */ setupHref: string | null; say: (text: string, undo: () => Promise<void>) => void }) {
-  const { now, busy, error, lost, stuck, change } = useJobSwitch(job, setEnabled);
+export function JobPower({ base, job, name, ago, t, setEnabled, look, setupHref, say }: { base: string; job: Job; name: string; ago: Ago | null; t: Say; /** null = the person only reads */ setEnabled: JobPageActions["setEnabled"] | null; look?: JobPageActions["look"]; /** where this job is set up; null = there is no such place */ setupHref: string | null; say: (text: string, undo: () => Promise<void>) => void }) {
+  const { now, busy, error, lost, stuck, change, look: again } = useJobSwitch(job, setEnabled, look);
   const [ask, setAsk] = useState(false);
   const box = useRef<HTMLDivElement>(null);
 
-  /** The switch, and the short message with its Undo. An Undo of Off that would start MORE than was running before (every paused offer; every paused rule) opens the question instead. */
+  /** The switch, and the short message with its Undo. An Undo of Off that calls or writes to customers again, and may start MORE than was running before (every paused offer; every paused rule), opens the question instead. */
   async function switchTo(next: boolean): Promise<void> {
-    const more = job.kind === "offers" || now.someOn;
+    const more = job.kind === "offers" || job.kind === "speed_to_lead";
     if (await change(next)) say(t(next ? "jobs.job.toast.on" : "jobs.job.toast.off"), async () => (!next && more ? setAsk(true) : void (await change(!next))));
   }
   const close = () => {
@@ -50,7 +50,7 @@ export function JobPower({ base, job, name, ago, t, setEnabled, setupHref, say }
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
           {lost && off ? null : some ? (
             <span data-part="job-why" className="text-[15px] font-semibold text-ink">
-              {t("jobs.line.some_on")}
+              {t(`jobs.line.some_on.${some}`)}
             </span>
           ) : gate ? null : kind ? (
             <span data-part="job-why" className="text-[15px] font-semibold text-ink">
@@ -112,7 +112,7 @@ export function JobPower({ base, job, name, ago, t, setEnabled, setupHref, say }
         />
       ) : null}
       {now.planGate ? <GateNote gate={now.planGate} t={t} className="mt-3 rounded-xl bg-[var(--jb-wait-soft)] px-3 py-2.5" /> : null}
-      {lost ? <LostNote text={t("jobs.line.lost")} look={t("jobs.line.look")} /> : null}
+      {lost ? <LostNote text={t("jobs.line.lost")} look={t("jobs.line.look")} busy={busy} onLook={again} /> : null}
       {error || stuck ? (
         <p role="alert" className="m-0 mt-2 text-sm text-red-text">
           {error ?? t("jobs.line.still_off", { why: now.planGate ? t(jobGateKey(now.planGate)) : why })}

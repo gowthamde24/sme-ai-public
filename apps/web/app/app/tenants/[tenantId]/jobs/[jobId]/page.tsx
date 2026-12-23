@@ -27,7 +27,7 @@ import { jobNameKey } from "@/lib/jobs/types";
 import { jobsScreens, voicePickerScreens } from "@/lib/screens/flag";
 
 import { assignEmployeeAction } from "../../assign-actions";
-import { setJobEnabledAction } from "../actions";
+import { readJobSwitchAction, setJobEnabledAction } from "../actions";
 import { addJobFaqAction, removeJobFaqAction, renameJobAction, setJobFindsOutAction, setJobFollowUpNameAction, setJobQualificationAction, setJobSettingAction, setJobSpeaksAction, testJobAction } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -71,6 +71,7 @@ export default async function JobRoute({ params }: PageProps<"/app/tenants/[tena
   const actions: JobPageActions | null = decides
     ? {
         setEnabled: setJobEnabledAction.bind(null, tenantId, jobId),
+        look: readJobSwitchAction.bind(null, tenantId, jobId),
         rename: renameJobAction.bind(null, tenantId, jobId),
         setSetting: setJobSettingAction.bind(null, tenantId, jobId),
         setFollowUpName: setJobFollowUpNameAction.bind(null, tenantId, jobId),

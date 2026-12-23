@@ -183,18 +183,37 @@ describe("what the list does not say about a job that is off (lib/jobs/truth.ts)
     t.rules.mockReset();
     t.status.mockReset();
   });
-  it("Call new enquiries: one rule on, one paused = someOn; all paused, or rules nobody can read = as the API says", async () => {
-    t.rules.mockResolvedValueOnce([{ active: true }, { active: false }]);
-    expect((await withTruth("tok", T, parseJob(stl))).someOn).toBe(true);
-    t.rules.mockResolvedValueOnce([{ active: false }]);
-    expect((await withTruth("tok", T, parseJob(stl))).someOn).toBeUndefined();
-    t.rules.mockRejectedValueOnce(new Error("403"));
-    expect((await withTruth("tok", T, parseJob(stl))).someOn).toBeUndefined();
+  const said = async () => (await withTruth("tok", T, parseJob(stl))).someOn;
+  it("Call new enquiries: a rule that calls, only rules that write, one this app cannot read, none", async () => {
+    t.rules.mockResolvedValueOnce([{ active: true, channel: "whatsapp" }, { active: true, channel: "both" }, { active: false, channel: "call" }]);
+    expect(await said()).toBe("call");
+    t.rules.mockResolvedValueOnce([{ active: true, channel: "whatsapp" }, { active: false, channel: "call" }]);
+    expect(await said()).toBe("message");
+    t.rules.mockResolvedValueOnce([{ active: true, channel: "call", unreadable: ["action"] }]);
+    expect(await said()).toBe("unread");
+    t.rules.mockResolvedValueOnce([{ active: false, channel: "call" }]);
+    expect(await said()).toBeUndefined();
+    t.rules.mockRejectedValueOnce(new Error("503"));
+    expect(await said()).toBe("unread");
+  });
+  it("a read that hangs is given up after 2.5 seconds, and 'You paused it' is not claimed", async () => {
+    vi.useFakeTimers();
+    try {
+      t.rules.mockReturnValueOnce(new Promise(() => undefined));
+      t.status.mockReturnValueOnce(new Promise(() => undefined));
+      const both = Promise.all([said(), withTruth("tok", T, parseJob({ ...stl, kind: "answer_calls" }))]);
+      await vi.advanceTimersByTimeAsync(2500);
+      const [some, calls] = await both;
+      expect(some).toBe("unread");
+      expect(calls.result.code).toBe("");
+    } finally {
+      vi.useRealTimers();
+    }
   });
   it("an Off that left a rule running says so", async () => {
     h.req.mockResolvedValueOnce(stl);
-    t.rules.mockResolvedValueOnce([{ active: true }]);
-    expect(await setJobEnabled("tok", T, J, false)).toMatchObject({ enabled: false, someOn: true });
+    t.rules.mockResolvedValueOnce([{ active: true, channel: "call" }]);
+    expect(await setJobEnabled("tok", T, J, false)).toMatchObject({ enabled: false, someOn: "call" });
   });
   it("Answer calls without a business name: the web's own gate", async () => {
     t.status.mockResolvedValueOnce({ missing: ["business_name"] });

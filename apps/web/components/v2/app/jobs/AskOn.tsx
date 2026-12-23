@@ -30,12 +30,12 @@ export function AskOn({ name, question, yes, no, onYes, onNo }: { name: string; 
   );
 }
 
-/** The answer to a switch never came (a dropped connection): nobody knows whether it worked, so nothing is claimed; "Look again" reads the truth from the server. */
-export function LostNote({ text, look }: { text: string; look: string }) {
+/** The answer to a switch never came (a dropped connection): nobody knows whether it worked, so nothing is claimed. "Look again" reads only this again, so what somebody was typing on the page stays (without `onLook`: the page loads again). */
+export function LostNote({ text, look, busy = false, onLook }: { text: string; look: string; busy?: boolean; onLook?: () => void }) {
   return (
     <div role="alert" data-part="switch-lost" className="mt-3 flex flex-wrap items-center gap-2 text-[15px] text-red-text">
       <span className="min-w-0">{text}</span>
-      <button type="button" onClick={() => window.location.reload()} className={`${act} border-edge`}>
+      <button type="button" disabled={busy} onClick={onLook ?? (() => window.location.reload())} className={`${act} border-edge disabled:opacity-60`}>
         {look}
       </button>
     </div>

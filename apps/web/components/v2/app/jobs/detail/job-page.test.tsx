@@ -286,6 +286,7 @@ describe("the job page: renaming and the switch, with Undo", () => {
     expect(await screen.findByText("Switched off")).toBeInTheDocument();
     expect(part("job-header").querySelector(".jb-chip")).toHaveTextContent("Paused");
     fireEvent.click(within(part("toast")).getByRole("button", { name: "Undo" }));
+    fireEvent.click(within(part("job-ask")).getByRole("button", { name: "Turn on" })); // turning calls on again is asked once
     await waitFor(() => expect(a.setEnabled).toHaveBeenLastCalledWith(true));
     await waitFor(() => expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "true"));
     cleanup();
@@ -402,7 +403,7 @@ describe("the job page: the switch says and asks the same as the list (second re
   });
   it("some rules on, others not: said; Pause all; its Undo asks, for it would start more than ran before", async () => {
     const a = acts();
-    draw(offJob("speed_to_lead", "paused_by_owner", { someOn: true }), a);
+    draw(offJob("speed_to_lead", "paused_by_owner", { someOn: "call" }), a);
     expect(part("job-why")).toHaveTextContent("Partly on: some new enquiries still get a call");
     fireEvent.click(screen.getByRole("button", { name: "Pause all" }));
     fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
@@ -413,5 +414,13 @@ describe("the job page: the switch says and asks the same as the list (second re
     draw(offJob("followups", "", { enabled: true, status: "running" }), null);
     expect(within(part("job-power")).queryByRole("switch")).toBeNull();
     expect(part("job-power")).toHaveTextContent("On");
+  });
+  it("Undo of Off on 'Call new enquiries' always asks", async () => {
+    const a = acts();
+    draw(offJob("speed_to_lead", "", { enabled: true, status: "running" }), a);
+    fireEvent.click(screen.getByRole("switch"));
+    fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
+    expect(await screen.findByText("New enquiries will get a call from your assistant. Turn on?")).toBeInTheDocument();
+    expect(a.setEnabled).toHaveBeenCalledTimes(1);
   });
 });

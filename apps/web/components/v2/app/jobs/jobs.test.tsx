@@ -160,7 +160,7 @@ describe("Today's old row follows the same rules as the list (third review of #1
   });
   it("some rules still running: said, and Pause all", async () => {
     const a = acts();
-    render(<JobRow job={off("speed_to_lead", "paused_by_owner", { someOn: true })} words={words} base={BASE} actions={a} />);
+    render(<JobRow job={off("speed_to_lead", "paused_by_owner", { someOn: "call" as const })} words={words} base={BASE} actions={a} />);
     expect(screen.getByText("Partly on: some new enquiries still get a call")).toBeInTheDocument();
     expect(screen.queryByText("Paused")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Pause all" }));

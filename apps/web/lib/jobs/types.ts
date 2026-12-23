@@ -34,8 +34,8 @@ export type Job = {
   fix: { code: string; count: number } | null;
   /** What blocks the job before it can run (a phone number, WhatsApp, free minutes, billing), or null. */
   planGate: PlanGate | null;
-  /** It reads as off, but part of it still runs ("Call new enquiries" with one rule on and one paused; lib/jobs/truth.ts). */
-  someOn?: boolean;
+  /** It reads as off, but part of it still runs ("Call new enquiries" with one rule on and one paused; lib/jobs/truth.ts): a rule that calls, only rules that write, or nobody could read which. The words: `jobs.line.some_on.<word>`. */
+  someOn?: SomeOn;
   /** How this job sounds to customers: the language, the voice (its first name) and the number it calls or writes from. Each may be missing (the shop's own); null = the API says nothing (older answer). A named job shows them as chips. */
   speaks?: JobSpeaks | null;
   /** Who has the job (C1, 2 Dec): the AI employee's id, or null = the main assistant; absent = an older API. `assignId` is the id `POST /assign` takes for a job (its jobs_meta row); null = the job has no such row yet, absent = an older API. */
@@ -60,7 +60,8 @@ export const jobStatusWords = (j: { kind: JobKind; status: JobStatus; enabled: b
 export const jobResultKey = (code: string): string => `jobs.res.${code}`;
 
 /** A switch that was just pressed: the result of `setJobEnabled`. */
-export type JobSwitched = { someOn?: boolean; id: string; enabled: boolean; status: JobStatus; /** What the API says of the job AFTER the switch (it can still be off: `line_not_switched_on`); absent with the made-up jobs. */ result?: JobResult; planGate?: PlanGate | null };
+export type SomeOn = "call" | "message" | "unread";
+export type JobSwitched = { someOn?: SomeOn; id: string; enabled: boolean; status: JobStatus; /** What the API says of the job AFTER the switch (it can still be off: `line_not_switched_on`); absent with the made-up jobs. */ result?: JobResult; planGate?: PlanGate | null };
 
 /** The Today section and the Jobs page filter the same way. */
 export const JOB_FILTERS = ["all", "running", "needs_you", "paused"] as const;
@@ -72,7 +73,7 @@ export type JobFilter = (typeof JOB_FILTERS)[number];
 export type JobState = "needs" | "running" | "off";
 export function jobState(j: Job): JobState {
   if (j.planGate !== null) return "needs";
-  if (j.someOn) return "running";
+  if (j.someOn === "call" || j.someOn === "message") return "running";
   if (!j.enabled || j.status === "paused") return "off";
   return j.status === "waiting" || j.status === "failed" || j.needsYou > 0 ? "needs" : "running";
 }

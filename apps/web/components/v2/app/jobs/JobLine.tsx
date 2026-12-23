@@ -25,7 +25,7 @@ const act = "inline-flex min-h-11 shrink-0 items-center self-start rounded-lg bo
 export function JobLine({ job, words, base, actions, plain = false }: { job: Job; words: Words; base: string; actions: JobActions | null; /** the AI Team page: one plain line that says what the job does; the state only when it is not simply running (Today keeps the results) */ plain?: boolean }) {
   const Icon = ICON[job.kind];
   const t = makeT(words);
-  const { now, busy, error, lost, stuck, change } = useJobSwitch(job, actions && ((next) => actions.setEnabled(job.id, next)));
+  const { now, busy, error, lost, stuck, change, look } = useJobSwitch(job, actions && ((next) => actions.setEnabled(job.id, next)), actions?.look && (() => actions.look!(job.id)));
   const box = useRef<HTMLDivElement>(null);
   const [ask, setAsk] = useState(false);
   const name = job.customName ?? t(jobNameKey(job.kind));
@@ -62,7 +62,7 @@ export function JobLine({ job, words, base, actions, plain = false }: { job: Job
       : generic
         ? t("jobs.status.running")
         : result;
-  const status = stuck && off ? t("jobs.line.still_off", { why: said }) : some ? `${gate ? `${said}. ` : ""}${t("jobs.line.some_on")}` : said;
+  const status = stuck && off ? t("jobs.line.still_off", { why: said }) : some ? `${gate ? `${said}. ` : ""}${t(`jobs.line.some_on.${some}`)}` : said;
 
   const does = plain ? words[`jobs.sentence.${job.kind}`] : undefined; // (a job the owner made in own words has no such line: its state line stays)
 
@@ -145,7 +145,7 @@ export function JobLine({ job, words, base, actions, plain = false }: { job: Job
           }}
         />
       ) : null}
-      {lost ? <LostNote text={t("jobs.line.lost")} look={t("jobs.line.look")} /> : null}
+      {lost ? <LostNote text={t("jobs.line.lost")} look={t("jobs.line.look")} busy={busy} onLook={look} /> : null}
     </div>
   );
 }

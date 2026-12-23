@@ -81,7 +81,8 @@ export type ActivityCall = { readonly id: string; readonly direction: string; re
 
 /** The closed refusals of the routes, drawn as plain sentences by the screen (`emp.err.*`), never the API's own text. */
 export const REFUSALS = ["employee_limit", "name_taken", "last_default", "settings_elsewhere", "hours_wider", "validation_error", "voice_unavailable", "instructions_not_allowed", "rate_limited", "forbidden", "not_found", "unavailable"] as const;
-export type Refusal = (typeof REFUSALS)[number];
+/** `refused` is ours: the API said no with a word this app does not know (a 4xx), so nothing changed; `unavailable` = it could not answer. */
+export type Refusal = (typeof REFUSALS)[number] | "refused";
 export type Fail = { readonly ok: false; readonly error: Refusal };
 export type Done<T> = { readonly ok: true; readonly data: T } | Fail;
 

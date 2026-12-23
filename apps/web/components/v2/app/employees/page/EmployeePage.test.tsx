@@ -146,6 +146,18 @@ describe("Overview", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("We don't know whether it worked.");
   });
 
+  it("'Look again' reads the status and keeps what was being typed", async () => {
+    const { a } = show();
+    a.setStatus.mockRejectedValueOnce(new Error("offline"));
+    Object.assign(a, { look: vi.fn(async () => ok(employee({ status: "paused" }))) });
+    fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "Sunita K" } });
+    fireEvent.click(screen.getByRole("switch", { name: "Sunita" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Look again" }));
+    await waitFor(() => expect(screen.getByRole("switch", { name: "Sunita" })).toHaveAttribute("aria-checked", "false"));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByLabelText("Name")).toHaveValue("Sunita K");
+  });
+
   it("asks before it archives, and Keep it cancels", async () => {
     const { a } = show();
     fireEvent.click(await screen.findByRole("button", { name: "Archive" }));

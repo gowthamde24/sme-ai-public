@@ -15,7 +15,7 @@ import { ASKS, AskOn, LostNote } from "./AskOn";
 import { GateNote } from "./GateNote";
 import { useJobSwitch } from "./useJobSwitch";
 
-export type JobActions = { setEnabled: (jobId: string, enabled: boolean) => Promise<Reply<JobSwitched>> };
+export type JobActions = { setEnabled: (jobId: string, enabled: boolean) => Promise<Reply<JobSwitched>>; /** How the switch stands now (read only). */ look?: (jobId: string) => Promise<Reply<JobSwitched>> };
 
 export const ICON: Record<JobKind, typeof Zap> = { speed_to_lead: Zap, answer_calls: Phone, followups: MessageCircle, store_visits: Store, offers: Gift, researcher: Search, payment_reminders: Wallet, custom: Sparkles };
 
@@ -57,7 +57,7 @@ export function SpeaksChips({ speaks, t, words }: { speaks: JobSpeaks; t: Say; w
  */
 export function JobRow({ job, words, base, actions, chips = false }: { job: Job; words: Words; base: string; actions: JobActions | null; /** the Jobs page draws the language, voice and number chips of a job that has them (Today does not) */ chips?: boolean }) {
   const t = makeT(words);
-  const { now, busy, error, lost, stuck, change } = useJobSwitch(job, actions && ((next) => actions.setEnabled(job.id, next)));
+  const { now, busy, error, lost, stuck, change, look } = useJobSwitch(job, actions && ((next) => actions.setEnabled(job.id, next)), actions?.look && (() => actions.look!(job.id)));
   const [ask, setAsk] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const Icon = ICON[job.kind];
@@ -73,7 +73,7 @@ export function JobRow({ job, words, base, actions, chips = false }: { job: Job;
   // off and something is missing, or a switch cannot help (OFF_REASONS): no switch, the row opens the job's page, which has the way on
   const stays = !now.enabled && (now.planGate !== null || ["setup", "wait"].includes(OFF_REASONS[now.result.code] ?? ""));
   const line = now.result.code || now.status === job.status ? now.result : job.result;
-  const said = resultSentence(t, line);
+  const said = !now.enabled && !line.code ? t("jobs.line.paused") : resultSentence(t, line);
 
   return (
     <div ref={box} tabIndex={-1} data-job={job.id} data-job-kind={job.kind} className="px-4 py-2.5 outline-none">
@@ -85,7 +85,7 @@ export function JobRow({ job, words, base, actions, chips = false }: { job: Job;
       <Link href={href} prefetch={false} className="flex min-w-0 flex-1 flex-col items-start justify-center no-underline">
         <span className="block text-[15px] font-semibold leading-snug text-ink max-md:line-clamp-2">{name}</span>
         {job.customName ? null : <span className="block text-[12.5px] leading-snug text-muted" data-part="job-sentence">{t(`jobs.sentence.${job.kind}`)}</span>}
-        <span data-part="job-result" className="block text-[12.5px] leading-snug text-muted">{some ? t("jobs.line.some_on") : lost && !now.enabled ? null : said}</span>
+        <span data-part="job-result" className="block text-[12.5px] leading-snug text-muted">{some ? t(`jobs.line.some_on.${some}`) : lost && !now.enabled ? null : said}</span>
         {chips && job.speaks ? <SpeaksChips speaks={job.speaks} t={t} words={words} /> : null}
         {now.planGate ? <GateNote gate={now.planGate} t={t} className="mt-1" /> : null}
         {showChip || job.fix ? (
@@ -125,7 +125,7 @@ export function JobRow({ job, words, base, actions, chips = false }: { job: Job;
           onNo={close}
         />
       ) : null}
-      {lost ? <LostNote text={t("jobs.line.lost")} look={t("jobs.line.look")} /> : null}
+      {lost ? <LostNote text={t("jobs.line.lost")} look={t("jobs.line.look")} busy={busy} onLook={look} /> : null}
     </div>
   );
 }

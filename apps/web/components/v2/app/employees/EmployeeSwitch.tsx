@@ -9,7 +9,7 @@ import { alertBox, btnMain, pillNeutral } from "../ui";
 import { AskOn, LostNote } from "../jobs/AskOn";
 import { makeT, type Words } from "../words";
 
-export type EmployeeListActions = { setStatus: (id: string, status: "on" | "paused") => Promise<Done<Employee>> };
+export type EmployeeListActions = { setStatus: (id: string, status: "on" | "paused") => Promise<Done<Employee>>; /** The employee as it is now (read only). */ look?: (id: string) => Promise<Done<Employee>> };
 
 /** The top row of one AI employee's card with its switch: Turn on or Pause (never the main assistant: its switch is Go live / Pause on My assistant). `top` and `children` are the rest of the card, drawn by the server; what went wrong stands under all of it, over the whole width (beside the switch it was a narrow column on a phone). */
 export function EmployeeSwitch({ id, name, initial, words, actions, top, children }: { top: React.ReactNode; children: React.ReactNode; id: string; name: string; initial: EmployeeStatus; words: Words; actions: EmployeeListActions }) {
@@ -31,6 +31,14 @@ export function EmployeeSwitch({ id, name, initial, words, actions, top, childre
       const out = await actions.setStatus(id, status === "on" ? "paused" : "on").catch(() => ({ ok: false as const, error: "unavailable" as const }));
       if (out.ok) setStatus(out.data.status);
       else setError(out.error);
+    });
+  const look = actions.look;
+  const again = () =>
+    start(async () => {
+      const out = await look?.(id).catch(() => null);
+      if (!out?.ok) return;
+      setStatus(out.data.status);
+      setError(null);
     });
   return (
     <>
@@ -66,7 +74,7 @@ export function EmployeeSwitch({ id, name, initial, words, actions, top, childre
       ) : null}
       {children}
       {error === "unavailable" ? (
-        <LostNote text={t("emp.lost")} look={t("emp.look")} />
+        <LostNote text={t("emp.lost")} look={t("emp.look")} busy={busy} onLook={look && again} />
       ) : error ? (
         <p role="alert" className={`${alertBox} m-0`}>
           {t(`emp.err.${error}`)}

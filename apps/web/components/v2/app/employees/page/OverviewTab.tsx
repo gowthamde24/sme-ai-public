@@ -47,6 +47,13 @@ export function OverviewTab({ emp, words, canEdit, actions, onChange }: TabProps
     if (typeof p.roleTitle === "string" && (p.roleTitle.length < ROLE_TITLE_MIN || p.roleTitle.length > ROLE_TITLE_MAX)) return details.fail("validation_error");
     void details.run(() => actions.patch(p));
   };
+  /** Reads the status again; what somebody is typing below stays. Nothing was saved, so it does not say "Saved". */
+  const look = async () => {
+    const out = await actions.look?.().catch(() => null);
+    if (!out?.ok) return;
+    status.clear();
+    onChange(out.data);
+  };
   const move = (to: "on" | "paused" | "archived") => {
     setConfirm(false);
     setAsk(false);
@@ -102,7 +109,7 @@ export function OverviewTab({ emp, words, canEdit, actions, onChange }: TabProps
           </div>
         ) : null}
         {status.error === "unavailable" ? (
-          <LostNote text={t("emp.lost")} look={t("emp.look")} />
+          <LostNote text={t("emp.lost")} look={t("emp.look")} busy={status.busy} onLook={actions.look && (() => void look())} />
         ) : status.error ? (
           <p role="alert" className="m-0 rounded-lg border border-red-text bg-red-bg p-3 font-medium text-red-text">
             {t(`emp.err.${status.error}`)}

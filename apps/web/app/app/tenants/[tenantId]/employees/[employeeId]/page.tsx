@@ -18,7 +18,7 @@ import { employeeScreens, jobsScreens, outgoingCallScreens } from "@/lib/screens
 import { TALK_WORDS } from "@/lib/browser-voice/talk-words";
 import { readVoicePicker } from "@/lib/voice-picker/source";
 
-import { loadActivityAction, patchEmployeeAction, previewEmployeeAction, setEmployeePhoneAction, setEmployeeStatusAction, setEmployeeVoiceAction } from "../actions";
+import { loadActivityAction, loadEmployeeAction, patchEmployeeAction, previewEmployeeAction, setEmployeePhoneAction, setEmployeeStatusAction, setEmployeeVoiceAction } from "../actions";
 import { addCallPersonAction, loadCallListAction, releaseCallPersonAction, saveOutgoingGoalAction, setCallAgreementAction, startCallsAction } from "../outgoing-actions";
 
 export const metadata = { title: `AI employee · ${BRAND_NAME}` };
@@ -82,6 +82,7 @@ export default async function EmployeeRoute({ params, searchParams }: PageProps<
   const actions: PageActions = {
     patch: patchEmployeeAction.bind(null, tenantId, employeeId),
     setStatus: setEmployeeStatusAction.bind(null, tenantId, employeeId),
+    look: loadEmployeeAction.bind(null, tenantId, employeeId),
     setVoice: setEmployeeVoiceAction.bind(null, tenantId, employeeId),
     setPhone: setEmployeePhoneAction.bind(null, tenantId, employeeId),
     preview: previewEmployeeAction.bind(null, tenantId, employeeId),
