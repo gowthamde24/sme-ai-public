@@ -170380,165 +170380,165 @@
   "en": "Connect your WhatsApp number",
   "te": "మీ WhatsApp నంబర్‌ని కనెక్ట్ చేయండి",
   "hi": "अपना WhatsApp नंबर कनेक्ट करें",
-  "kn": "ನಿಮ್ಮ WhatsApp ನಂಬರ್ ಕನೆಕ್ಟ್ ಮಾಡಿ",
+  "kn": "ನಿಮ್ಮ ವಾಟ್ಸಾಪ್ ನಂಬರ್ ಕನೆಕ್ಟ್ ಮಾಡಿ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
-   "kn": "reviewed"
+   "kn": "draft"
   }
  },
  "help.guide.whatsapp.s": {
-  "en": "Customers write to your own number. {assistant} answers, and you approve what matters.",
-  "te": "కస్టమర్లు మీ సొంత నంబర్‌కే మెసేజ్ చేస్తారు. {assistant} జవాబిస్తుంది, ముఖ్యమైనవి మీరు ఓకే చేస్తారు.",
-  "hi": "ग्राहक आपके अपने नंबर पर मैसेज करते हैं। {assistant} जवाब देती है, और ज़रूरी बातें आप मंज़ूर करते हैं।",
-  "kn": "ಕಸ್ಟಮರ್ಸ್ ನಿಮ್ಮ ಸ್ವಂತ ನಂಬರ್‌ಗೇ ಮೆಸೇಜ್ ಮಾಡುತ್ತಾರೆ. {assistant} ಉತ್ತರಿಸುತ್ತದೆ, ಮುಖ್ಯವಾದವನ್ನು ನೀವು ಓಕೆ ಮಾಡುತ್ತೀರಿ.",
+  "en": "Customers write to your own number. You see every chat here and answer it. Answers by {assistant} are coming soon.",
+  "te": "కస్టమర్లు మీ సొంత నంబర్‌కే మెసేజ్ చేస్తారు. ప్రతి చాట్ మీకు ఇక్కడ కనిపిస్తుంది, మీరే జవాబిస్తారు. {assistant} ఇచ్చే జవాబులు త్వరలో వస్తాయి.",
+  "hi": "ग्राहक आपके अपने नंबर पर मैसेज करते हैं। हर चैट आपको यहाँ दिखती है और जवाब आप देते हैं। {assistant} के जवाब जल्द आ रहे हैं।",
+  "kn": "ಕಸ್ಟಮರ್ಸ್ ನಿಮ್ಮ ಸ್ವಂತ ನಂಬರ್‌ಗೇ ಮೆಸೇಜ್ ಮಾಡುತ್ತಾರೆ. ಪ್ರತಿ ಚಾಟ್ ನಿಮಗೆ ಇಲ್ಲಿ ಕಾಣುತ್ತದೆ, ನೀವೇ ಉತ್ತರಿಸುತ್ತೀರಿ. {assistant} ಕೊಡುವ ಉತ್ತರಗಳು ಬೇಗ ಬರುತ್ತವೆ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "help.guide.whatsapp.need.1": {
-  "en": "A number used only for business, that is not in ordinary WhatsApp or the WhatsApp Business app. A new SIM is easiest.",
-  "te": "బిజినెస్‌కి మాత్రమే వాడే నంబర్, అది మామూలు WhatsAppలో గానీ WhatsApp Business యాప్‌లో గానీ ఉండకూడదు. కొత్త SIM తీసుకోవడం సులువు.",
-  "hi": "सिर्फ़ बिज़नेस के लिए एक नंबर, जो आम WhatsApp या WhatsApp Business ऐप में न हो। नया SIM लेना सबसे आसान है।",
-  "kn": "ಬಿಸಿನೆಸ್‌ಗೆ ಮಾತ್ರ ಬಳಸುವ ನಂಬರ್, ಅದು ಸಾಮಾನ್ಯ WhatsApp ಅಥವಾ WhatsApp Business ಆ್ಯಪ್‌ನಲ್ಲಿ ಇರಬಾರದು. ಹೊಸ SIM ತೆಗೆದುಕೊಳ್ಳುವುದು ಸುಲಭ.",
+  "en": "Your shop's own WhatsApp Business number. If it is in the WhatsApp Business app, keep the app and do not delete it: the app and {brand} work on the same number.",
+  "te": "మీ షాప్ సొంత WhatsApp Business నంబర్. అది WhatsApp Business యాప్‌లో ఉంటే, యాప్‌ని అలాగే ఉంచండి, డిలీట్ చేయకండి: యాప్, {brand} రెండూ ఒకే నంబర్‌లో పనిచేస్తాయి.",
+  "hi": "आपकी दुकान का अपना WhatsApp Business नंबर। अगर वह WhatsApp Business ऐप में है, तो ऐप रहने दें, उसे डिलीट न करें: ऐप और {brand} एक ही नंबर पर काम करते हैं।",
+  "kn": "ನಿಮ್ಮ ಶಾಪ್‌ನ ಸ್ವಂತ ವಾಟ್ಸಾಪ್ ಬಿಸಿನೆಸ್ ನಂಬರ್. ಅದು ವಾಟ್ಸಾಪ್ ಬಿಸಿನೆಸ್ ಆ್ಯಪ್‌ನಲ್ಲಿದ್ದರೆ, ಆ್ಯಪ್ ಹಾಗೆಯೇ ಇರಲಿ, ಡಿಲೀಟ್ ಮಾಡಬೇಡಿ: ಆ್ಯಪ್ ಮತ್ತು {brand} ಒಂದೇ ನಂಬರ್‌ನಲ್ಲಿ ಕೆಲಸ ಮಾಡುತ್ತವೆ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "help.guide.whatsapp.need.2": {
   "en": "The Facebook login of the person who runs the business, and your shop's real name. WhatsApp shows the name to customers, and Meta checks it.",
   "te": "బిజినెస్ నడిపే వ్యక్తి Facebook లాగిన్, మీ షాప్ అసలు పేరు. ఆ పేరు WhatsApp కస్టమర్లకు చూపిస్తుంది, Meta దాన్ని చెక్ చేస్తుంది.",
   "hi": "बिज़नेस चलाने वाले व्यक्ति का Facebook लॉगिन, और आपकी दुकान का असली नाम। WhatsApp यह नाम ग्राहकों को दिखाता है, और Meta इसे जाँचता है।",
-  "kn": "ಬಿಸಿನೆಸ್ ನಡೆಸುವವರ Facebook ಲಾಗಿನ್, ಮತ್ತು ನಿಮ್ಮ ಶಾಪ್‌ನ ನಿಜವಾದ ಹೆಸರು. WhatsApp ಆ ಹೆಸರನ್ನು ಕಸ್ಟಮರ್ಸ್‌ಗೆ ತೋರಿಸುತ್ತದೆ, Meta ಅದನ್ನು ಚೆಕ್ ಮಾಡುತ್ತದೆ.",
+  "kn": "ಬಿಸಿನೆಸ್ ನಡೆಸುವವರ ಫೇಸ್‌ಬುಕ್ ಲಾಗಿನ್, ಮತ್ತು ನಿಮ್ಮ ಶಾಪ್‌ನ ನಿಜವಾದ ಹೆಸರು. ವಾಟ್ಸಾಪ್ ಆ ಹೆಸರನ್ನು ಕಸ್ಟಮರ್ಸ್‌ಗೆ ತೋರಿಸುತ್ತದೆ, ಮೆಟಾ ಅದನ್ನು ಚೆಕ್ ಮಾಡುತ್ತದೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
-   "kn": "reviewed"
+   "kn": "draft"
   }
  },
  "help.guide.whatsapp.need.3": {
-  "en": "That SIM in your hand, to receive the code Meta sends to the number.",
-  "te": "ఆ SIM మీ దగ్గరే ఉండాలి, Meta ఆ నంబర్‌కి పంపే కోడ్ కోసం.",
-  "hi": "वह SIM आपके पास हो, ताकि Meta उस नंबर पर जो कोड भेजे वह मिल सके।",
-  "kn": "ಆ SIM ನಿಮ್ಮ ಹತ್ತಿರವೇ ಇರಲಿ, Meta ಆ ನಂಬರ್‌ಗೆ ಕಳುಹಿಸುವ ಕೋಡ್‌ಗಾಗಿ.",
+  "en": "The phone that has this number, in your hand and online. Update the WhatsApp Business app first.",
+  "te": "ఈ నంబర్ ఉన్న ఫోన్ మీ చేతిలో, ఇంటర్నెట్ ఆన్‌లో ఉండాలి. ముందు WhatsApp Business యాప్‌ని అప్‌డేట్ చేయండి.",
+  "hi": "इस नंबर वाला फ़ोन आपके हाथ में हो और इंटरनेट चालू हो। पहले WhatsApp Business ऐप अपडेट कर लें।",
+  "kn": "ಈ ನಂಬರ್ ಇರುವ ಫೋನ್ ನಿಮ್ಮ ಕೈಯಲ್ಲಿರಲಿ, ಇಂಟರ್ನೆಟ್ ಆನ್ ಇರಲಿ. ಮೊದಲು ವಾಟ್ಸಾಪ್ ಬಿಸಿನೆಸ್ ಆ್ಯಪ್ ಅಪ್‌ಡೇಟ್ ಮಾಡಿ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "help.guide.whatsapp.need.4": {
-  "en": "In {brand}: you are the owner, and two-step sign-in (an authenticator app) is on in Settings, Security.",
-  "te": "{brand}లో: మీరు ఓనర్ అయి ఉండాలి, Settingsలో Securityలో టూ-స్టెప్ సైన్-ఇన్ (ఆథెంటికేటర్ యాప్) ఆన్ చేసి ఉండాలి.",
-  "hi": "{brand} में: आप ओनर हों, और Settings में Security के अंदर टू-स्टेप साइन-इन (ऑथेंटिकेटर ऐप) चालू हो।",
-  "kn": "{brand}ನಲ್ಲಿ: ನೀವು ಓನರ್ ಆಗಿರಬೇಕು, ಮತ್ತು Settingsನ Securityಯಲ್ಲಿ ಟೂ-ಸ್ಟೆಪ್ ಸೈನ್-ಇನ್ (ಆಥೆಂಟಿಕೇಟರ್ ಆ್ಯಪ್) ಆನ್ ಆಗಿರಬೇಕು.",
+  "en": "In {brand} you are the owner. Only the owner can connect the number.",
+  "te": "{brand}లో మీరు ఓనర్ అయి ఉండాలి. నంబర్‌ని ఓనర్ మాత్రమే కనెక్ట్ చేయగలరు.",
+  "hi": "{brand} में आप ओनर हों। नंबर सिर्फ़ ओनर जोड़ सकते हैं।",
+  "kn": "{brand}ನಲ್ಲಿ ನೀವು ಓನರ್ ಆಗಿರಬೇಕು. ನಂಬರ್ ಅನ್ನು ಓನರ್ ಮಾತ್ರ ಕನೆಕ್ಟ್ ಮಾಡಬಹುದು.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "help.guide.whatsapp.1": {
   "en": "Open Connectors, find WhatsApp and press Connect.",
-  "te": "Connectors తెరిచి, WhatsApp దగ్గర Connect నొక్కండి.",
-  "hi": "Connectors खोलें, WhatsApp ढूँढें और Connect दबाएँ।",
-  "kn": "Connectors ತೆರೆದು, WhatsApp ಹುಡುಕಿ Connect ಒತ್ತಿ.",
+  "te": "కనెక్టర్లు తెరిచి, WhatsApp దగ్గర “కనెక్ట్ చేయండి” నొక్కండి.",
+  "hi": "कनेक्टर खोलें, WhatsApp ढूँढें और “जोड़ें” दबाएँ।",
+  "kn": "ಕನೆಕ್ಟರ್ಸ್ ತೆರೆದು, ವಾಟ್ಸಾಪ್ ಹುಡುಕಿ “ಸಂಪರ್ಕಿಸಿ” ಒತ್ತಿ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "help.guide.whatsapp.2": {
-  "en": "Press Connect with Facebook. In Meta's window choose or make your business and WhatsApp account, type the number and the code, and the display name. It takes about two minutes.",
-  "te": "Connect with Facebook నొక్కండి. Meta విండోలో మీ బిజినెస్, WhatsApp అకౌంట్ ఎంచుకోండి లేదా కొత్తది చేయండి, నంబర్, కోడ్, డిస్‌ప్లే నేమ్ టైప్ చేయండి. సుమారు రెండు నిమిషాలు పడుతుంది.",
-  "hi": "Connect with Facebook दबाएँ। Meta की विंडो में अपना बिज़नेस और WhatsApp अकाउंट चुनें या बनाएँ, नंबर, कोड और डिस्प्ले नेम लिखें। करीब दो मिनट लगते हैं।",
-  "kn": "Connect with Facebook ಒತ್ತಿ. Meta ವಿಂಡೋದಲ್ಲಿ ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಮತ್ತು WhatsApp ಅಕೌಂಟ್ ಆರಿಸಿ ಅಥವಾ ಹೊಸದು ಮಾಡಿ, ನಂಬರ್, ಕೋಡ್ ಮತ್ತು ಡಿಸ್‌ಪ್ಲೇ ನೇಮ್ ಟೈಪ್ ಮಾಡಿ. ಸುಮಾರು ಎರಡು ನಿಮಿಷ ಆಗುತ್ತದೆ.",
+  "en": "Press Connect with Facebook. In Meta's window choose your business and your WhatsApp Business account, or create one if Meta asks. Choose Don't share chats: {brand} shows the messages that arrive after you connect. Skip the payment step and press Finish. It takes about two minutes.",
+  "te": "“Facebook తో కనెక్ట్ చేయండి” నొక్కండి. Meta విండోలో మీ బిజినెస్, మీ WhatsApp Business అకౌంట్ ఎంచుకోండి; Meta అడిగితే కొత్తది క్రియేట్ చేయండి. “Don't share chats” ఎంచుకోండి: మీరు కనెక్ట్ చేసిన తర్వాత వచ్చే మెసేజ్‌లు {brand} లో కనిపిస్తాయి. పేమెంట్ స్టెప్ స్కిప్ చేసి, Finish నొక్కండి. సుమారు రెండు నిమిషాలు పడుతుంది.",
+  "hi": "“Facebook से जोड़ें” दबाएँ। Meta की विंडो में अपना बिज़नेस और अपना WhatsApp Business अकाउंट चुनें; Meta कहे तो नया बना लें। “Don't share chats” चुनें: कनेक्ट करने के बाद आने वाले मैसेज {brand} में दिखते हैं। पेमेंट वाला स्टेप छोड़ दें और Finish दबाएँ। करीब दो मिनट लगते हैं।",
+  "kn": "“ಫೇಸ್‌ಬುಕ್‌ನೊಂದಿಗೆ ಕನೆಕ್ಟ್ ಮಾಡಿ” ಒತ್ತಿ. ಮೆಟಾ ವಿಂಡೋದಲ್ಲಿ ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಮತ್ತು ನಿಮ್ಮ ವಾಟ್ಸಾಪ್ ಬಿಸಿನೆಸ್ ಅಕೌಂಟ್ ಆರಿಸಿ; ಮೆಟಾ ಕೇಳಿದರೆ ಹೊಸದು ಕ್ರಿಯೇಟ್ ಮಾಡಿ. “Don't share chats” ಆರಿಸಿ: ಕನೆಕ್ಟ್ ಮಾಡಿದ ಮೇಲೆ ಬರುವ ಮೆಸೇಜ್‌ಗಳು {brand} ನಲ್ಲಿ ಕಾಣುತ್ತವೆ. ಪೇಮೆಂಟ್ ಸ್ಟೆಪ್ ಸ್ಕಿಪ್ ಮಾಡಿ, Finish ಒತ್ತಿ. ಸುಮಾರು ಎರಡು ನಿಮಿಷ ಆಗುತ್ತದೆ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "help.guide.whatsapp.3": {
-  "en": "Accept Meta's terms and allow {brand} access. Meta then checks your display name; messages go out once it is approved.",
-  "te": "Meta టర్మ్స్ ఒప్పుకుని, {brand}కి యాక్సెస్ ఇవ్వండి. తర్వాత Meta మీ డిస్‌ప్లే నేమ్ చెక్ చేస్తుంది; అది అప్రూవ్ అయ్యాకే మెసేజ్‌లు వెళ్తాయి.",
-  "hi": "Meta की शर्तें मानें और {brand} को एक्सेस दें। फिर Meta आपका डिस्प्ले नेम जाँचता है; मंज़ूरी के बाद ही मैसेज जाते हैं।",
-  "kn": "Meta ಟರ್ಮ್ಸ್ ಒಪ್ಪಿ, {brand}ಗೆ ಆಕ್ಸೆಸ್ ಕೊಡಿ. ನಂತರ Meta ನಿಮ್ಮ ಡಿಸ್‌ಪ್ಲೇ ನೇಮ್ ಚೆಕ್ ಮಾಡುತ್ತದೆ; ಅದು ಅಪ್ರೂವ್ ಆದ ಮೇಲೆಯೇ ಮೆಸೇಜಸ್ ಹೋಗುತ್ತವೆ.",
+  "en": "If Meta shows a code, open the WhatsApp Business app on your phone. Open the message from Facebook Business there, agree to connect and enter the code. WhatsApp Web on your computer may sign out once; you can link it again.",
+  "te": "Meta ఒక కోడ్ చూపిస్తే, మీ ఫోన్‌లో WhatsApp Business యాప్ తెరవండి. అక్కడ Facebook Business నుంచి వచ్చిన మెసేజ్ తెరిచి, కనెక్ట్ చేయడానికి ఒప్పుకుని, ఆ కోడ్ ఇవ్వండి. కంప్యూటర్‌లో WhatsApp Web ఒకసారి సైన్ అవుట్ కావచ్చు; మళ్ళీ లింక్ చేయొచ్చు.",
+  "hi": "अगर Meta एक कोड दिखाए, तो अपने फ़ोन पर WhatsApp Business ऐप खोलें। वहाँ Facebook Business का मैसेज खोलें, जोड़ने की मंज़ूरी दें और वह कोड डालें। कंप्यूटर पर WhatsApp Web एक बार साइन आउट हो सकता है; आप उसे फिर लिंक कर सकते हैं।",
+  "kn": "ಮೆಟಾ ಒಂದು ಕೋಡ್ ತೋರಿಸಿದರೆ, ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲಿ ವಾಟ್ಸಾಪ್ ಬಿಸಿನೆಸ್ ಆ್ಯಪ್ ತೆರೆಯಿರಿ. ಅಲ್ಲಿ ಫೇಸ್‌ಬುಕ್ ಬಿಸಿನೆಸ್‌ನಿಂದ ಬಂದ ಮೆಸೇಜ್ ತೆರೆದು, ಕನೆಕ್ಟ್ ಮಾಡಲು ಒಪ್ಪಿ, ಆ ಕೋಡ್ ಹಾಕಿ. ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲಿ ವಾಟ್ಸಾಪ್ ವೆಬ್ ಒಮ್ಮೆ ಸೈನ್ ಔಟ್ ಆಗಬಹುದು; ಮತ್ತೆ ಲಿಂಕ್ ಮಾಡಬಹುದು.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "help.guide.whatsapp.4": {
-  "en": "Open Conversations, then Templates. The English and Telugu templates go to WhatsApp for review by themselves. For Hindi or Kannada press Send drafts to WhatsApp for review; press Check WhatsApp's answer to see which are approved.",
-  "te": "Conversations తెరిచి, Templatesకి వెళ్ళండి. ఇంగ్లీష్, తెలుగు టెంప్లేట్‌లు వాటంతట అవే WhatsApp రివ్యూకి వెళ్తాయి. హిందీ లేదా కన్నడ కోసం Send drafts to WhatsApp for review నొక్కండి; ఏవి అప్రూవ్ అయ్యాయో చూడటానికి Check WhatsApp's answer నొక్కండి.",
-  "hi": "Conversations खोलें, फिर Templates पर जाएँ। अंग्रेज़ी और तेलुगु टेम्पलेट अपने आप WhatsApp की जाँच के लिए जाते हैं। हिंदी या कन्नड़ के लिए Send drafts to WhatsApp for review दबाएँ; कौन से मंज़ूर हुए यह देखने के लिए Check WhatsApp's answer दबाएँ।",
-  "kn": "Conversations ತೆರೆದು, Templatesಗೆ ಹೋಗಿ. ಇಂಗ್ಲಿಷ್ ಮತ್ತು ತೆಲುಗು ಟೆಂಪ್ಲೇಟ್ಸ್ ತಾವಾಗಿಯೇ WhatsApp ರಿವ್ಯೂಗೆ ಹೋಗುತ್ತವೆ. ಹಿಂದಿ ಅಥವಾ ಕನ್ನಡಕ್ಕೆ Send drafts to WhatsApp for review ಒತ್ತಿ; ಯಾವುವು ಅಪ್ರೂವ್ ಆದವು ಎಂದು ನೋಡಲು Check WhatsApp's answer ಒತ್ತಿ.",
+  "en": "In the WhatsApp panel press Open Templates. The English and Telugu templates go to WhatsApp for approval by themselves. If a template says Not sent yet, press Send all for approval. Press Check WhatsApp's answer to see which are approved.",
+  "te": "WhatsApp ప్యానెల్‌లో “టెంప్లేట్లు తెరవండి” నొక్కండి. ఇంగ్లీష్, తెలుగు టెంప్లేట్‌లు వాటంతట అవే WhatsApp ఆమోదానికి వెళ్తాయి. ఏదైనా టెంప్లేట్ దగ్గర “ఇంకా పంపలేదు” అని ఉంటే, “అన్నీ ఆమోదం కోసం పంపండి” నొక్కండి. ఏవి అప్రూవ్ అయ్యాయో చూడటానికి “WhatsApp జవాబు చూడండి” నొక్కండి.",
+  "hi": "WhatsApp पैनल में “टेम्पलेट खोलें” दबाएँ। अंग्रेज़ी और तेलुगु टेम्पलेट अपने आप WhatsApp की मंज़ूरी के लिए जाते हैं। किसी टेम्पलेट पर “अभी भेजा नहीं गया” लिखा हो, तो “सब मंज़ूरी के लिए भेजें” दबाएँ। कौन से मंज़ूर हुए यह देखने के लिए “WhatsApp का जवाब देखें” दबाएँ।",
+  "kn": "ವಾಟ್ಸಾಪ್ ಪ್ಯಾನೆಲ್‌ನಲ್ಲಿ “ಟೆಂಪ್ಲೇಟ್ಸ್ ಅನ್ನು ತೆರೆಯಿರಿ” ಒತ್ತಿ. ಇಂಗ್ಲಿಷ್ ಮತ್ತು ತೆಲುಗು ಟೆಂಪ್ಲೇಟ್ಸ್ ತಾವಾಗಿಯೇ ವಾಟ್ಸಾಪ್ ಒಪ್ಪಿಗೆಗೆ ಹೋಗುತ್ತವೆ. ಯಾವುದಾದರೂ ಟೆಂಪ್ಲೇಟ್‌ನಲ್ಲಿ “ಇನ್ನೂ ಕಳುಹಿಸಿಲ್ಲ” ಎಂದಿದ್ದರೆ, “ಎಲ್ಲವನ್ನೂ ಒಪ್ಪಿಗೆಗಾಗಿ ಕಳುಹಿಸಿ” ಒತ್ತಿ. ಯಾವುವು ಅಪ್ರೂವ್ ಆದವು ಎಂದು ನೋಡಲು “ವಾಟ್ಸಾಪ್ ಉತ್ತರ ನೋಡಿ” ಒತ್ತಿ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "help.guide.whatsapp.ok": {
-  "en": "The WhatsApp panel says your number +91… is connected. New chats on your number become leads, and nothing is sent without your OK unless you switch on automatic sending.",
-  "te": "WhatsApp ప్యానెల్‌లో మీ నంబర్ +91… కనెక్ట్ అయిందని కనిపిస్తుంది. మీ నంబర్‌కి వచ్చే కొత్త చాట్‌లు లీడ్స్ అవుతాయి; ఆటోమేటిక్ పంపడం ఆన్ చేయనంత వరకు మీ ఓకే లేకుండా ఏదీ వెళ్ళదు.",
-  "hi": "WhatsApp पैनल में दिखता है कि आपका नंबर +91… कनेक्ट है। आपके नंबर पर आई नई चैट लीड्स बन जाती हैं, और जब तक आप ऑटोमैटिक भेजना चालू न करें, आपकी मंज़ूरी के बिना कुछ नहीं जाता।",
-  "kn": "WhatsApp ಪ್ಯಾನೆಲ್‌ನಲ್ಲಿ ನಿಮ್ಮ ನಂಬರ್ +91… ಕನೆಕ್ಟ್ ಆಗಿದೆ ಎಂದು ಕಾಣುತ್ತದೆ. ನಿಮ್ಮ ನಂಬರ್‌ಗೆ ಬರುವ ಹೊಸ ಚಾಟ್ಸ್ ಲೀಡ್ಸ್ ಆಗುತ್ತವೆ; ಆಟೋಮ್ಯಾಟಿಕ್ ಕಳುಹಿಸುವುದನ್ನು ಆನ್ ಮಾಡುವವರೆಗೆ ನಿಮ್ಮ ಓಕೆ ಇಲ್ಲದೆ ಏನೂ ಹೋಗುವುದಿಲ್ಲ.",
+  "en": "The WhatsApp panel says your number +91… is connected. Everyone who writes to this number becomes a lead, family and friends too. Nothing is sent without your OK unless you switch on automatic sending. Open the WhatsApp Business app on your phone at least once in two weeks, or Meta may disconnect the number.",
+  "te": "WhatsApp ప్యానెల్‌లో మీ నంబర్ +91… కనెక్ట్ అయిందని కనిపిస్తుంది. ఈ నంబర్‌కి మెసేజ్ చేసే ప్రతి ఒక్కరూ లీడ్ అవుతారు, ఫ్యామిలీ, ఫ్రెండ్స్ కూడా. “ఆటోమేటిక్‌గా పంపడం” ఆన్ చేయనంత వరకు మీ OK లేకుండా ఏదీ వెళ్ళదు. మీ ఫోన్‌లో WhatsApp Business యాప్‌ని కనీసం రెండు వారాలకి ఒకసారి తెరవండి, లేకపోతే Meta నంబర్‌ని డిస్‌కనెక్ట్ చేయవచ్చు.",
+  "hi": "WhatsApp पैनल में दिखता है कि आपका नंबर +91… कनेक्ट है। इस नंबर पर मैसेज करने वाला हर व्यक्ति लीड बन जाता है, परिवार और दोस्त भी। जब तक आप “अपने आप भेजना” चालू न करें, आपकी मंज़ूरी के बिना कुछ नहीं जाता। अपने फ़ोन पर WhatsApp Business ऐप दो हफ़्ते में कम से कम एक बार खोलें, नहीं तो Meta नंबर को डिस्कनेक्ट कर सकता है।",
+  "kn": "ವಾಟ್ಸಾಪ್ ಪ್ಯಾನೆಲ್‌ನಲ್ಲಿ ನಿಮ್ಮ ನಂಬರ್ +91… ಕನೆಕ್ಟ್ ಆಗಿದೆ ಎಂದು ಕಾಣುತ್ತದೆ. ಈ ನಂಬರ್‌ಗೆ ಮೆಸೇಜ್ ಮಾಡುವ ಪ್ರತಿಯೊಬ್ಬರೂ ಲೀಡ್ ಆಗುತ್ತಾರೆ, ಫ್ಯಾಮಿಲಿ, ಫ್ರೆಂಡ್ಸ್ ಕೂಡ. “ತಾನಾಗಿ ಕಳುಹಿಸುವುದು” ಆನ್ ಮಾಡುವವರೆಗೆ ನಿಮ್ಮ ಓಕೆ ಇಲ್ಲದೆ ಏನೂ ಹೋಗುವುದಿಲ್ಲ. ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲಿ ವಾಟ್ಸಾಪ್ ಬಿಸಿನೆಸ್ ಆ್ಯಪ್ ಅನ್ನು ಎರಡು ವಾರಕ್ಕೆ ಒಮ್ಮೆಯಾದರೂ ತೆರೆಯಿರಿ, ಇಲ್ಲದಿದ್ದರೆ ಮೆಟಾ ನಂಬರ್ ಅನ್ನು ಡಿಸ್‌ಕನೆಕ್ಟ್ ಮಾಡಬಹುದು.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "help.guide.whatsapp.fix.1": {
   "en": "It says “WhatsApp connect is being set up”: the button is coming soon. Until then, press Open in WhatsApp on an approved message and send it from your own phone.",
-  "te": "“WhatsApp connect is being set up” అని వస్తే: ఆ బటన్ త్వరలో వస్తుంది. అప్పటి వరకు, అప్రూవ్ చేసిన మెసేజ్ మీద Open in WhatsApp నొక్కి, మీ ఫోన్ నుంచే పంపండి.",
-  "hi": "अगर “WhatsApp connect is being set up” लिखा आए: बटन जल्द आ रहा है। तब तक, मंज़ूर किए मैसेज पर Open in WhatsApp दबाएँ और अपने फ़ोन से भेजें।",
-  "kn": "“WhatsApp connect is being set up” ಎಂದು ಬಂದರೆ: ಆ ಬಟನ್ ಬೇಗ ಬರುತ್ತದೆ. ಅಲ್ಲಿಯವರೆಗೆ, ಅಪ್ರೂವ್ ಮಾಡಿದ ಮೆಸೇಜ್ ಮೇಲೆ Open in WhatsApp ಒತ್ತಿ, ನಿಮ್ಮ ಫೋನ್‌ನಿಂದಲೇ ಕಳುಹಿಸಿ.",
+  "te": "“WhatsApp కనెక్ట్ సెటప్ అవుతోంది” అని వస్తే: ఆ బటన్ త్వరలో వస్తుంది. అప్పటి వరకు, అప్రూవ్ చేసిన మెసేజ్ మీద “WhatsApp లో తెరవండి” నొక్కి, మీ ఫోన్ నుంచే పంపండి.",
+  "hi": "अगर “WhatsApp कनेक्ट सेट हो रहा है” लिखा आए: बटन जल्द आ रहा है। तब तक, मंज़ूर किए मैसेज पर “WhatsApp में खोलें” दबाएँ और अपने फ़ोन से भेजें।",
+  "kn": "“ವಾಟ್ಸಾಪ್ ಕನೆಕ್ಟ್ ಸೆಟಪ್ ಆಗುತ್ತಿದೆ” ಎಂದು ಬಂದರೆ: ಆ ಬಟನ್ ಬೇಗ ಬರುತ್ತದೆ. ಅಲ್ಲಿಯವರೆಗೆ, ಅಪ್ರೂವ್ ಮಾಡಿದ ಮೆಸೇಜ್ ಮೇಲೆ “ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ತೆರೆಯಿರಿ” ಒತ್ತಿ, ನಿಮ್ಮ ಫೋನ್‌ನಿಂದಲೇ ಕಳುಹಿಸಿ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "help.guide.whatsapp.fix.2": {
-  "en": "It asks for your second step first: turn on two-step sign-in in Settings, Security, then come back.",
-  "te": "ముందు సెకండ్ స్టెప్ అడిగితే: Settingsలో Securityలో టూ-స్టెప్ సైన్-ఇన్ ఆన్ చేసి, మళ్ళీ రండి.",
-  "hi": "अगर पहले दूसरा स्टेप माँगे: Settings में Security के अंदर टू-स्टेप साइन-इन चालू करें, फिर लौटें।",
-  "kn": "ಮೊದಲು ಸೆಕೆಂಡ್ ಸ್ಟೆಪ್ ಕೇಳಿದರೆ: Settingsನ Securityಯಲ್ಲಿ ಟೂ-ಸ್ಟೆಪ್ ಸೈನ್-ಇನ್ ಆನ್ ಮಾಡಿ, ಮತ್ತೆ ಬನ್ನಿ.",
+  "en": "It asks for your second step: type the code from your authenticator app. It asks only if you turned on two-step sign-in.",
+  "te": "రెండో స్టెప్ అడిగితే: మీ ఆథెంటికేటర్ యాప్‌లోని కోడ్ టైప్ చేయండి. మీరు టూ-స్టెప్ సైన్-ఇన్ ఆన్ చేసి ఉంటేనే ఇది అడుగుతుంది.",
+  "hi": "अगर दूसरा स्टेप माँगे: अपने ऑथेंटिकेटर ऐप का कोड लिखें। यह तभी माँगता है जब आपने टू-स्टेप साइन-इन चालू किया हो।",
+  "kn": "ಎರಡನೇ ಸ್ಟೆಪ್ ಕೇಳಿದರೆ: ನಿಮ್ಮ ಆಥೆಂಟಿಕೇಟರ್ ಆ್ಯಪ್‌ನ ಕೋಡ್ ಟೈಪ್ ಮಾಡಿ. ನೀವು ಟೂ-ಸ್ಟೆಪ್ ಸೈನ್-ಇನ್ ಆನ್ ಮಾಡಿದ್ದರೆ ಮಾತ್ರ ಇದು ಕೇಳುತ್ತದೆ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "help.guide.whatsapp.fix.3": {
-  "en": "It says the WhatsApp Business app on this number is not supported yet: use a new SIM, or remove the number from the app first (the app's chats on it are lost).",
-  "te": "ఈ నంబర్‌లో WhatsApp Business యాప్ ఇంకా సపోర్ట్ కాదు అని వస్తే: కొత్త SIM వాడండి, లేదా ముందు ఆ నంబర్‌ని యాప్ నుంచి తీసేయండి (యాప్‌లోని ఆ చాట్‌లు పోతాయి).",
-  "hi": "अगर लिखा आए कि इस नंबर पर WhatsApp Business ऐप अभी सपोर्ट नहीं है: नया SIM लें, या पहले नंबर को ऐप से हटाएँ (ऐप की उस नंबर वाली चैट चली जाएँगी)।",
-  "kn": "ಈ ನಂಬರ್‌ನಲ್ಲಿ WhatsApp Business ಆ್ಯಪ್ ಇನ್ನೂ ಸಪೋರ್ಟ್ ಇಲ್ಲ ಎಂದು ಬಂದರೆ: ಹೊಸ SIM ಬಳಸಿ, ಅಥವಾ ಮೊದಲು ಆ ನಂಬರ್ ಅನ್ನು ಆ್ಯಪ್‌ನಿಂದ ತೆಗೆಯಿರಿ (ಆ್ಯಪ್‌ನ ಆ ಚಾಟ್ಸ್ ಹೋಗುತ್ತವೆ).",
+  "en": "Meta does not accept the number from the WhatsApp Business app: do not delete the app and do not remove the number. Update the app, press Connect with Facebook again, and if it still fails, ask us.",
+  "te": "WhatsApp Business యాప్‌లోని నంబర్‌ని Meta ఒప్పుకోకపోతే: యాప్ డిలీట్ చేయకండి, నంబర్ తీసేయకండి. యాప్ అప్‌డేట్ చేసి, “Facebook తో కనెక్ట్ చేయండి” మళ్ళీ నొక్కండి. అప్పటికీ అవ్వకపోతే మమ్మల్ని అడగండి.",
+  "hi": "अगर Meta WhatsApp Business ऐप वाला नंबर न माने: ऐप डिलीट न करें और नंबर न हटाएँ। ऐप अपडेट करें, “Facebook से जोड़ें” फिर दबाएँ, और तब भी न हो तो हमसे पूछें।",
+  "kn": "ವಾಟ್ಸಾಪ್ ಬಿಸಿನೆಸ್ ಆ್ಯಪ್‌ನಲ್ಲಿರುವ ನಂಬರ್ ಅನ್ನು ಮೆಟಾ ಒಪ್ಪದಿದ್ದರೆ: ಆ್ಯಪ್ ಡಿಲೀಟ್ ಮಾಡಬೇಡಿ, ನಂಬರ್ ತೆಗೆಯಬೇಡಿ. ಆ್ಯಪ್ ಅಪ್‌ಡೇಟ್ ಮಾಡಿ, “ಫೇಸ್‌ಬುಕ್‌ನೊಂದಿಗೆ ಕನೆಕ್ಟ್ ಮಾಡಿ” ಮತ್ತೆ ಒತ್ತಿ. ಆಗಲೂ ಆಗದಿದ್ದರೆ ನಮ್ಮನ್ನು ಕೇಳಿ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "help.guide.whatsapp.fix.4": {
-  "en": "“We cannot tell which number you picked” or “That number is not on the account”: keep one number on the WhatsApp account, then press Connect again and choose the same business and number.",
-  "te": "“We cannot tell which number you picked” లేదా “That number is not on the account” అని వస్తే: WhatsApp అకౌంట్‌లో ఒకే నంబర్ ఉంచి, మళ్ళీ Connect నొక్కి అదే బిజినెస్, అదే నంబర్ ఎంచుకోండి.",
-  "hi": "अगर “We cannot tell which number you picked” या “That number is not on the account” आए: WhatsApp अकाउंट पर एक ही नंबर रखें, फिर दोबारा Connect दबाकर वही बिज़नेस और वही नंबर चुनें।",
-  "kn": "“We cannot tell which number you picked” ಅಥವಾ “That number is not on the account” ಎಂದು ಬಂದರೆ: WhatsApp ಅಕೌಂಟ್‌ನಲ್ಲಿ ಒಂದೇ ನಂಬರ್ ಇಡಿ, ನಂತರ ಮತ್ತೆ Connect ಒತ್ತಿ ಅದೇ ಬಿಸಿನೆಸ್ ಮತ್ತು ಅದೇ ನಂಬರ್ ಆರಿಸಿ.",
+  "en": "“We cannot reach that number yet”: press Connect with Facebook again, choose the same business and number, and finish every step in Meta's window.",
+  "te": "“ఆ నంబర్ మాకు ఇంకా అందడం లేదు” అని వస్తే: “Facebook తో కనెక్ట్ చేయండి” మళ్ళీ నొక్కి, అదే బిజినెస్, అదే నంబర్ ఎంచుకుని, Meta విండోలో అన్ని స్టెప్స్ పూర్తి చేయండి.",
+  "hi": "अगर “हम उस नंबर तक अभी नहीं पहुँच पा रहे” आए: “Facebook से जोड़ें” फिर दबाएँ, वही बिज़नेस और वही नंबर चुनें, और Meta की विंडो में सारे स्टेप्स पूरे करें।",
+  "kn": "“ಆ ನಂಬರ್ ನಮಗೆ ಇನ್ನೂ ಸಿಗುತ್ತಿಲ್ಲ” ಎಂದು ಬಂದರೆ: “ಫೇಸ್‌ಬುಕ್‌ನೊಂದಿಗೆ ಕನೆಕ್ಟ್ ಮಾಡಿ” ಮತ್ತೆ ಒತ್ತಿ, ಅದೇ ಬಿಸಿನೆಸ್ ಮತ್ತು ಅದೇ ನಂಬರ್ ಆರಿಸಿ, ಮೆಟಾ ವಿಂಡೋದಲ್ಲಿ ಎಲ್ಲಾ ಸ್ಟೆಪ್ಸ್ ಮುಗಿಸಿ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "help.guide.whatsapp.fix.5": {
@@ -170554,13 +170554,13 @@
  },
  "help.guide.whatsapp.go": {
   "en": "Open Connectors",
-  "te": "Connectors తెరవండి",
-  "hi": "Connectors खोलें",
-  "kn": "Connectors ತೆರೆಯಿರಿ",
+  "te": "కనెక్టర్లు తెరవండి",
+  "hi": "कनेक्टर खोलें",
+  "kn": "ಕನೆಕ್ಟರ್ಸ್ ತೆರೆಯಿರಿ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "help.guide.meta-ads.t": {
