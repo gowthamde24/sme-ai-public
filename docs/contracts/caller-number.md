@@ -7,7 +7,7 @@ Until now an incoming call kept only the last 3 digits of the caller's number ("
 * Also kept, only with `REFUSED_CALLS_RECORD=true` (off by default), by the same table and rules (23 Dec 2026): the number of an incoming VoiceLink call that was refused because every line was busy (`docs/contracts/calls.md`, "An incoming call when every line is busy"). That caller asked for nothing, so the public privacy text ("If the caller asks for a person, a call back or a visit") does not cover it yet: **turn the setting on only after the new text is live.**
 * Never kept: a call that was answered and raised nothing; a caller who said "do not call me again"; a number the call hid (a forward, a withheld number).
 * Emptied the moment somebody marks the call done (`POST /v1/tenants/{t}/calls/{id}/handled`, as today). Removed in any case 14 days after the call (the worker, hourly).
-* Seen only by Owner, Admin and Sales. No dialer, campaign, rule, WhatsApp send, webhook or model reads it. The only other reader is the database's own "Book this visit" function (above), on a person's press.
+* Seen only by Owner, Admin and Sales. No dialer, campaign, rule, WhatsApp send, webhook or model reads it. This covers the placeholder names made from it too ("Caller ending 998"): the assistant's model reads "a caller" (`app/display_name.py` `without_number`), the screens keep the name. The only other reader is the database's own "Book this visit" function (above), on a person's press.
 
 ## What the API adds (additive; nothing existing changes)
 `call_back` is `null` or `{ "phone": "+919876543210", "on_do_not_call": false, "expires_at": "2026-12-15T…Z" }`.

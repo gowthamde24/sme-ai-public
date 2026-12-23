@@ -36,6 +36,15 @@ def real_name(value: object) -> str | None:
     return without_marker(value.strip())   # as written: a name with a line break in it stays one (the quote renderer refuses it; this must not tidy it away)
 
 
+# a placeholder that carries the end of the person's number, also inside a longer line ("Order 12 for Caller ending 998")
+_NUMBER_IN_NAME = re.compile(r"\b(?:(WhatsApp)|(Caller|Number) ending)\s{1,3}\d{3,4}\b(?![,.]?\d)")
+
+
+def without_number(text: str) -> str:
+    """What a MODEL reads (23 Dec 2026): no part of a caller's number, so "Caller ending 998" is "a caller" and "WhatsApp 4407" is "a WhatsApp customer". A screen keeps the name as it is."""
+    return _NUMBER_IN_NAME.sub(lambda m: "a WhatsApp customer" if m.group(1) else "a caller" if m.group(2) == "Caller" else "a customer", text)
+
+
 def lead_title(name: object, phone: object = None, last4: object = None) -> str:
     """The name, else the phone number, else (only the last four digits known) "Number ending 4407", else "New enquiry"."""
     named = real_name(name)

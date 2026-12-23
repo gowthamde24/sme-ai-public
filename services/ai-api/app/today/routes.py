@@ -54,14 +54,11 @@ def _repo(runtime: Runtime) -> Any:
     return runtime.today
 
 
-_CALL_BACK_KINDS = ("person_requested", "visit_requested", "follow_up_owed")
-
-
 def _attach_numbers(runtime: Runtime, ctx: TenantContext, out: TodayOut) -> None:
     """The numbers kept for the calls somebody must return (migration 20261231995200): Owner, Admin, Sales only; no number is no change to the screen."""
     if runtime.calls is None or ctx.role not in (Role.OWNER, Role.ADMIN, Role.SALES):
         return
-    items = [i for i in out.needs_you if i.kind in _CALL_BACK_KINDS and i.target.type == "phone_call"]
+    items = [i for i in out.needs_you if i.kind in service.CALL_BACK_KINDS and i.target.type == "phone_call"]
     if not items:
         return
     numbers = runtime.calls.call_back_numbers(ctx.principal.token, ctx.tenant.id, [i.target.id for i in items])
