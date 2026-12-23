@@ -2245,6 +2245,18 @@
       "extras": []
     },
     {
+      "code": "has_business_records",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "main"
+      ],
+      "default_message": "This person has orders, quotes or money records, so they cannot be removed as not a customer.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "held_by_support",
       "statuses": [
         409

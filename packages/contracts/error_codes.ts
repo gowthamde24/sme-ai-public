@@ -180,6 +180,7 @@ export const API_ERROR_CODES = [
   "google_calendar_unavailable",
   "google_contacts_refused",
   "google_contacts_try_later",
+  "has_business_records",
   "held_by_support",
   "hello_not_approved",
   "help_closed",

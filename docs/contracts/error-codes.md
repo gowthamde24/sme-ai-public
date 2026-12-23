@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (647)
+## Codes (648)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -196,6 +196,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `google_calendar_unavailable` | 502 | google_calendar |  |  | Google did not answer. Try again in a moment. |
 | `google_contacts_refused` | 409 | google_contacts |  |  | Google did not let us read your contacts. Check that you allowed it, and try again. |
 | `google_contacts_try_later` | 503 | google_contacts | yes |  | Google did not answer. Try again in a moment. |
+| `has_business_records` | 409 | main |  |  | This person has orders, quotes or money records, so they cannot be removed as not a customer. |
 | `held_by_support` | 409 | assistant_status, jobs |  |  | Stack19 support paused your assistant. Ask support to resume it. |
 | `hello_not_approved` | 409 | outbox |  |  | The hello message is not approved by WhatsApp yet, so your message cannot wait. Call instead. |
 | `help_closed` | 409 | support_requests |  |  | This request is closed. Start a new one. |
