@@ -189,6 +189,8 @@ describe("the Lead Desk steps of a business that has leads (night 4 clean-up)", 
     reads.listLeadImports.mockResolvedValue([]);
     reads.listSources.mockResolvedValue([{}]);
     expect((await readFacts("tok", T, ["lead_source_added"]))).toEqual({ lead_source_added: true });
+    reads.listSources.mockResolvedValue([{ status: "disconnected" }]); // disconnected brings nothing in: the step is open again
+    expect((await readFacts("tok", T, ["lead_source_added"]))).toEqual({ lead_source_added: false });
   });
 });
 

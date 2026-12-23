@@ -16,7 +16,8 @@ export const KINDS = ["payment_due", "delivery_update", "fee_due", "event", "exa
 export type Kind = (typeof KINDS)[number];
 export const STATUSES = ["draft", "approved", "running", "paused", "done", "cancelled"] as const;
 export type Status = (typeof STATUSES)[number];
-export const LANGUAGES = ["en", "te", "hi", "kn", "ta"] as const;
+/** C1's seven. A word outside it stays refused (never drawn as another language): the Owner approves the campaign on what these answers say. */
+export const LANGUAGES = ["en", "te", "hi", "kn", "ta", "ml", "mr"] as const;
 export const OUTCOMES = ["paid", "promised", "call_later", "wrong_number", "stop"] as const;
 export type Outcome = (typeof OUTCOMES)[number];
 export const MAX_ROWS = 5000;

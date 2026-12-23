@@ -88,7 +88,8 @@ select is(pg_temp.pick('a_sales', 'en1', 1, 'SYN-KJ-BLUE-01', 19), '{"error": "2
 select is(pg_temp.pick('a_sales', 'en1', 0, 'SYN-KJ-RED-01', 20), '{"error": "22023"}', 'line 0: invalid');
 select is(pg_temp.pick('a_sales', 'en1', 1, 'SYN-KJ-BLUE-01', 0), '{"error": "22023"}', 'quantity 0: invalid');
 select is(pg_temp.pick('a_sales', 'en1', 1, 'SYN-KJ-BLUE-01', 10001), '{"error": "22023"}', 'quantity above 10,000: invalid');
-select is(pg_temp.pick('a_sales', 'en1', 1, 'SYN-KJ-BLUE-01', 20, 'box'), '{"error": "22023"}', 'a unit that is not piece or set: invalid');
+select is(pg_temp.pick('a_sales', 'en1', 1, 'SYN-KJ-BLUE-01', 20, 'metre'), '{"error": "22023"}', 'a unit that is not in packs.units: invalid');
+select is(pg_temp.pick('a_sales', 'en1', 1, 'SYN-KJ-BLUE-01', 20, 'box'), '{"error": "23514"}', 'a known unit that is not the price list''s own for this product: not allowed');
 select is(pg_temp.pick('a_sales', 'en1', 1, 'SYN-KJ-BLUE-01', 20, 'set'), '{"error": "23514"}', 'the unit must be the one the price list sells the product in');
 select is(pg_temp.sc('a_sales', format('select public.pick_requirement_line_product(%L, 1::smallint, %L, 20, ''piece'')', pg_temp.req('en1'), tests.rid('a_p2'))), '{"error": "23503"}', 'a product that is not on the active price list: invalid reference');
 select is(pg_temp.sc('a_sales', format('select public.pick_requirement_line_product(%L, 1::smallint, %L, 20, ''piece'')', pg_temp.req('en1'), tests.rid('a_unpriced'))), '{"error": "23503"}', 'a product that EXISTS in the catalog but is not on the active price list: invalid reference (the foreign key alone would not refuse it)');

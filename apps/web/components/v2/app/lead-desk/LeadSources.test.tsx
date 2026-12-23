@@ -33,6 +33,21 @@ afterEach(() => {
   writeText.mockClear();
 });
 
+describe("a disconnected source", () => {
+  it("says so, offers to connect it again and never Resume (its address is dead)", () => {
+    draw(actions(), [src({ status: "disconnected" })]);
+    expect(screen.getByText("Disconnected")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Connect again" })).toHaveAttribute("href", "/app/tenants/T/lead-sources?tool=website");
+    expect(screen.queryByRole("button", { name: words["lsrc.resume"] })).toBeNull();
+  });
+  it("a status this web does not know has a neutral word and no buttons", () => {
+    draw(actions(), [src({ status: "unknown" })]);
+    expect(screen.getByText("Status not known")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: words["lsrc.resume"] })).toBeNull();
+    expect(screen.queryByRole("button", { name: words["lsrc.pause"] })).toBeNull();
+  });
+});
+
 describe("the lead sources page (night 4, item 4)", () => {
   it("has a card for each place leads come from", () => {
     draw(actions());

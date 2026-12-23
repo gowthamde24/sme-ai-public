@@ -30,6 +30,8 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any
 
+from app import units
+
 # The versions lane A has reviewed. Adding one is a deliberate act: read the mapper's changelog, re-run the golden vectors, move the pinned hashes.
 ALLOWED_MAPPER_VERSIONS: frozenset[str] = frozenset({"1.0.0"})
 
@@ -39,6 +41,7 @@ ROW_KEYS = ("line_no", "field_key", "value_code", "value_int", "value_date", "va
 CONFIG_KEYS = ("saree_type_to_categories", "fabric_to_values", "colour_to_values")
 LINE_FIELD_KEYS = frozenset({"saree_type", "quantity", "fabric", "colour"})
 SALE_UNITS = frozenset({"piece", "set"})
+OTHER_UNITS = frozenset(units.SALE_UNITS) - SALE_UNITS
 MAX_ATTRIBUTES = 20
 MAX_STRING = 200
 
@@ -203,12 +206,12 @@ def build_request(
     config: dict[str, Any],
     default_sale_unit: str,
 ) -> tuple[dict[str, Any], list[dict[str, str]]]:
-    """Assemble the mapper's input. Returns (request, skipped): `skipped` names every product left out and why (`no_category`, `bad_attributes`, `no_sku`).
+    """Assemble the mapper's input. Returns (request, skipped): `skipped` names every product left out and why (`no_category`, `bad_attributes`, `no_sku`, `unit_not_counted`).
 
     requirement_rows: requirement_v1 rows (line_no, field_key, value_code, value_int, value_date, value_text, basis, ...); only the LINE-level rows of the four
     keys the mapper reads are kept, reduced to exactly the mapper's row keys.
-    catalog: {sku, category, attributes, active, sale_unit?}: sale_unit is the unit the product's price is quoted in; where it is missing (or not piece / set)
-    the tenant's default_sale_unit is used, so every product carries an explicit unit.
+    catalog: {sku, category, attributes, active, sale_unit?}: sale_unit is the unit the product's price is quoted in; where it is missing
+    (or a word that is no unit) the tenant's default_sale_unit is used, so every product carries an explicit unit; a product in another unit (bag, box ...) is left out.
     config: the mapper config's three maps (a missing map is empty)."""
     if default_sale_unit not in SALE_UNITS:
         raise MapperInputError
@@ -242,6 +245,10 @@ def build_request(
             skipped.append({"sku": str(sku), "reason": "bad_attributes"})
             continue
         unit = item.get("sale_unit")
+        if unit in OTHER_UNITS:
+            # sold by the bag, the box, the square foot: the mapper would count it in pieces and suggest a wrong quantity, so a person picks it
+            skipped.append({"sku": str(sku), "reason": "unit_not_counted"})
+            continue
         products.append(
             {
                 "sku": sku,
