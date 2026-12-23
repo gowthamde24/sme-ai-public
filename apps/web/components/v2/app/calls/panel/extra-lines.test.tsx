@@ -63,8 +63,8 @@ describe("Add one more line (EXTRA_LINES on)", () => {
     await waitFor(() => expect(add).toHaveBeenCalledTimes(2));
     expect(add.mock.calls[1]?.[0]).toBe(add.mock.calls[0]?.[0]);
   });
-  it("C1 review M3: 'unavailable' keeps the key until a 201 (a retry is the same press, never a second line); reopening the card for a fresh purchase makes a new key", async () => {
-    const add = vi.fn<(key: string) => Promise<LineResult>>().mockResolvedValueOnce({ ok: false, error: "unavailable" }).mockResolvedValueOnce({ ok: false, error: "unavailable" }).mockResolvedValue(OK);
+  it("C1 review M3: 'unavailable' keeps the key until a 201, also across closing and reopening the card (a second line can never be bought by a retry)", async () => {
+    const add = vi.fn<(key: string) => Promise<LineResult>>().mockResolvedValueOnce({ ok: false, error: "unavailable" }).mockResolvedValueOnce({ ok: false, error: "down" }).mockResolvedValue(OK);
     draw(overview(), { add });
     fireEvent.click(screen.getByRole("button", { name: "Add one more line" }));
     fireEvent.click(screen.getByRole("button", { name: "Add the line" }));
@@ -73,12 +73,21 @@ describe("Add one more line (EXTRA_LINES on)", () => {
     expect(screen.queryByRole("status")).toBeNull(); // a 409 is never shown as a success
     fireEvent.click(screen.getByRole("button", { name: "Add the line" }));
     await waitFor(() => expect(add).toHaveBeenCalledTimes(2));
-    expect(add.mock.calls[1]?.[0]).toBe(add.mock.calls[0]?.[0]);
     fireEvent.click(screen.getByRole("button", { name: "Not now" }));
     fireEvent.click(screen.getByRole("button", { name: "Add one more line" }));
     fireEvent.click(screen.getByRole("button", { name: "Add the line" }));
     await waitFor(() => expect(add).toHaveBeenCalledTimes(3));
-    expect(add.mock.calls[2]?.[0]).not.toBe(add.mock.calls[0]?.[0]);
+    expect(new Set(add.mock.calls.map((c) => c[0])).size).toBe(1); // the same press every time until a 201
+  });
+  it("a clear 'not enough credits' may start fresh: the next press is a new purchase", async () => {
+    const add = vi.fn<(key: string) => Promise<LineResult>>().mockResolvedValueOnce({ ok: false, error: "unavailable", reason: "not_enough_credits" }).mockResolvedValue(OK);
+    draw(overview(), { add });
+    fireEvent.click(screen.getByRole("button", { name: "Add one more line" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add the line" }));
+    await screen.findByRole("alert");
+    fireEvent.click(screen.getByRole("button", { name: "Add the line" }));
+    await waitFor(() => expect(add).toHaveBeenCalledTimes(2));
+    expect(add.mock.calls[1]?.[0]).not.toBe(add.mock.calls[0]?.[0]);
   });
   it("not_added (that press's line failed and was refunded): its own sentence, and the next press is a NEW purchase", async () => {
     const add = vi.fn<(key: string) => Promise<LineResult>>().mockResolvedValueOnce({ ok: false, error: "unavailable", reason: "not_added" }).mockResolvedValue(OK);
