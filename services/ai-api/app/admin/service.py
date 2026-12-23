@@ -7,18 +7,21 @@ from __future__ import annotations
 import base64
 import io
 import json
+import logging
 import uuid
 import zipfile
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta, timezone
-from typing import Any, Literal, Protocol
+from typing import Any, Literal, Protocol, get_args
 
-from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, computed_field, field_validator
 
 from app.credits import invoice_pdf
 from app.pricing.inr import inr
 from app.rpc_base import RpcClient
 from app.tenancy.repository import RepositoryError
+
+log = logging.getLogger("app.admin.service")
 
 
 class NotStaffError(RepositoryError):
@@ -626,9 +629,13 @@ class UsageSummaryOut(_Out):
     businesses: list[UsageBusinessOut]
 
 
+AlertKind = Literal["google_cap", "credential_expiry", "plivo_balance", "worker_stale", "quiet_line", "wallet_low", "webhook_failing", "kyc_pending", "abandoned_calls", "complaints_paused", "no_free_channels", "number_setup_stuck", "channel_wait_long", "voicelink_supply", "webhooks_failing", "refund_without_credit_note", "paid_nothing_granted", "provider_expiring", "telephony_setting", "recording_deletion", "other"]
+ALERT_KINDS: frozenset[str] = frozenset(get_args(AlertKind))
+
+
 class AlertOut(_Out):
     id: uuid.UUID
-    kind: Literal["google_cap", "credential_expiry", "plivo_balance", "worker_stale", "quiet_line", "wallet_low", "webhook_failing", "kyc_pending", "abandoned_calls", "complaints_paused", "no_free_channels", "number_setup_stuck", "channel_wait_long", "voicelink_supply", "webhooks_failing", "refund_without_credit_note", "paid_nothing_granted", "provider_expiring"]
+    kind: AlertKind   # "other": a kind this API does not know yet (a newer database); it never breaks the list
     severity: Literal["warn", "over"]
     title: str
     detail: str | None
@@ -1295,7 +1302,16 @@ class AdminService:
         return self._repo.webhook_failures(token, limit)
 
     def alerts(self, token: str, include_acknowledged: bool) -> AlertsOut:
-        return AlertsOut(items=[AlertOut.model_validate(x) for x in self._repo.alerts_list(token, include_acknowledged)["items"]])
+        items: list[AlertOut] = []
+        for raw in self._repo.alerts_list(token, include_acknowledged).get("items") or []:   # one alert the API does not understand never breaks the staff list
+            if not isinstance(raw, dict):
+                continue
+            row = {**raw, "kind": raw.get("kind") if raw.get("kind") in ALERT_KINDS else "other", "severity": raw.get("severity") if raw.get("severity") in ("warn", "over") else "warn"}
+            try:
+                items.append(AlertOut.model_validate(row))
+            except ValidationError:
+                log.warning("admin alert_skipped kind=%s", row["kind"])
+        return AlertsOut(items=items)
 
     def alert_ack(self, token: str, alert_id: uuid.UUID) -> AlertAckOut:
         return AlertAckOut.model_validate(self._repo.alert_ack(token, alert_id))
