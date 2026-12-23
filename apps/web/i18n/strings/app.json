@@ -131015,6 +131015,17 @@
    "kn": "reviewed"
   }
  },
+ "pick.paused": {
+  "en": "Calls are paused until your business is checked.",
+  "te": "మీ బిజినెస్ చెక్ అయ్యే వరకు కాల్స్ ఆగి ఉంటాయి.",
+  "hi": "आपका बिज़नेस चेक होने तक कॉल रुकी रहेंगी।",
+  "kn": "ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಚೆಕ್ ಆಗುವವರೆಗೆ ಕಾಲ್‌ಗಳು ನಿಂತಿರುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "pick.s3.title": {
   "en": "Keep your shop number too",
   "te": "మీ షాప్ నంబర్ కూడా ఉంచుకోండి",
@@ -135272,6 +135283,50 @@
    "kn": "reviewed"
   }
  },
+ "cr.rent.due": {
+  "en": "{rent} is due on {date}. Add {add} before then so the rent can be paid.",
+  "te": "{date} కి {rent} కట్టాలి. రెంట్ కట్టడానికి అంతకుముందే {add} యాడ్ చేయండి.",
+  "hi": "{date} को {rent} देना है। रेंट भरने के लिए उससे पहले {add} जोड़ें।",
+  "kn": "{date} ರಂದು {rent} ಕಟ್ಟಬೇಕು. ರೆಂಟ್ ಕಟ್ಟಲು ಅದಕ್ಕೂ ಮೊದಲು {add} ಸೇರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.rent.past": {
+  "en": "{rent} was due on {date}. Add {add} to pay it.",
+  "te": "{rent} {date} కే కట్టాల్సింది. అది కట్టడానికి {add} యాడ్ చేయండి.",
+  "hi": "{rent} {date} को देना था। उसे भरने के लिए {add} जोड़ें।",
+  "kn": "{rent} {date} ರಂದೇ ಕಟ್ಟಬೇಕಿತ್ತು. ಅದನ್ನು ಕಟ್ಟಲು {add} ಸೇರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.exempt.title": {
+  "en": "Calls are free for you",
+  "te": "మీకు కాల్స్ ఫ్రీ",
+  "hi": "आपके लिए कॉल फ़्री हैं",
+  "kn": "ನಿಮಗೆ ಕಾಲ್‌ಗಳು ಫ್ರೀ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.exempt.body": {
+  "en": "You do not need to add credits for calls.",
+  "te": "కాల్స్ కోసం మీరు క్రెడిట్స్ యాడ్ చేయాల్సిన అవసరం లేదు.",
+  "hi": "कॉल के लिए आपको क्रेडिट जोड़ने की ज़रूरत नहीं है।",
+  "kn": "ಕಾಲ್‌ಗಳಿಗಾಗಿ ನೀವು ಕ್ರೆಡಿಟ್ಸ್ ಸೇರಿಸಬೇಕಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "cr.topups": {
   "en": "Credits added",
   "te": "యాడ్ చేసిన క్రెడిట్స్",
@@ -138031,6 +138086,28 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "pick.kyc.blocked.off": {
+  "en": "This number cannot make calls until you finish. Calls to it are not answered yet.",
+  "te": "మీరు పూర్తి చేసే వరకు ఈ నంబర్ నుంచి కాల్స్ చేయలేరు. దానికి వచ్చే కాల్స్‌కి ఇంకా జవాబివ్వడం లేదు.",
+  "hi": "जब तक आप पूरा नहीं करते, इस नंबर से कॉल नहीं हो सकते। इस पर आने वाले कॉल का अभी जवाब नहीं दिया जाता।",
+  "kn": "ನೀವು ಮುಗಿಸುವವರೆಗೆ ಈ ನಂಬರ್‌ನಿಂದ ಕಾಲ್ ಮಾಡಲು ಆಗುವುದಿಲ್ಲ. ಇದಕ್ಕೆ ಬರುವ ಕಾಲ್ಸ್‌ಗೆ ಇನ್ನೂ ಉತ್ತರಿಸುತ್ತಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.kyc.blocked.ready": {
+  "en": "This number cannot make calls until you finish. It is ready to take calls.",
+  "te": "మీరు పూర్తి చేసే వరకు ఈ నంబర్ నుంచి కాల్స్ చేయలేరు. ఇది కాల్స్ తీసుకోవడానికి రెడీ.",
+  "hi": "जब तक आप पूरा नहीं करते, इस नंबर से कॉल नहीं हो सकते। यह कॉल लेने के लिए तैयार है।",
+  "kn": "ನೀವು ಮುಗಿಸುವವರೆಗೆ ಈ ನಂಬರ್‌ನಿಂದ ಕಾಲ್ ಮಾಡಲು ಆಗುವುದಿಲ್ಲ. ಇದು ಕಾಲ್ಸ್ ತೆಗೆದುಕೊಳ್ಳಲು ರೆಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "pick.kyc.nonumber": {
@@ -143027,6 +143104,17 @@
    "kn": "reviewed"
   }
  },
+ "pick.buy.s3.now.start.free": {
+  "en": "Start by creating your calling account. It takes a few minutes and you can stop and come back.",
+  "te": "ముందు మీ కాలింగ్ అకౌంట్ తయారు చేయండి. కొద్ది నిమిషాలు పడుతుంది, ఆపి మళ్ళీ రావచ్చు.",
+  "hi": "पहले अपना कॉलिंग अकाउंट बनाएँ। इसमें कुछ मिनट लगते हैं, आप रुककर बाद में लौट सकते हैं।",
+  "kn": "ಮೊದಲು ನಿಮ್ಮ ಕಾಲಿಂಗ್ ಅಕೌಂಟ್ ಮಾಡಿ. ಕೆಲವು ನಿಮಿಷ ಬೇಕು, ನಿಲ್ಲಿಸಿ ಮತ್ತೆ ಬರಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "pick.buy.s3.now.done": {
   "en": "You are verified. Go on to the last step.",
   "te": "మీరు వెరిఫై అయ్యారు. చివరి స్టెప్‌కి వెళ్ళండి.",
@@ -143499,6 +143587,17 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "pick.kyc.hold.short": {
+  "en": "You need {hold} in credits first.",
+  "te": "ముందు మీ క్రెడిట్స్‌లో {hold} ఉండాలి.",
+  "hi": "पहले आपके क्रेडिट में {hold} होने चाहिए।",
+  "kn": "ಮೊದಲು ನಿಮ್ಮ ಕ್ರೆಡಿಟ್ಸ್‌ನಲ್ಲಿ {hold} ಇರಬೇಕು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "pick.kyc.aadhaar.stay": {

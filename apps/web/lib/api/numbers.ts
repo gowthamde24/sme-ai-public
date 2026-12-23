@@ -1,5 +1,7 @@
 import { NUMBER_TYPES, UNAVAILABLE_REASONS, displayNumber, isLine, isNumber, numberState, readyHint, type NumberType, type OwnNumber, type PickNumber, type UnavailableReason } from "@/lib/phone-picker/types";
 
+import { parseRentDue, type RentDue } from "@/lib/billing/rent-due";
+
 import { ApiContractError, apiRequest } from "./client";
 import { isCanonicalUuid } from "./crm";
 import { bad, bool, int, oneOf, optStr, readRows, rec, str } from "./shape";
@@ -50,10 +52,16 @@ export function parseOwn(row: unknown): OwnNumber {
     ...(price !== null ? { monthlyPricePaise: price } : {}),
     ...(paid !== null ? { paidUntil: paid } : {}),
     ...(stopped ? { renews: false } : {}),
+    // C1's #1709: only a real true/false is kept; missing = "not known", never false (false would hide the forwarding codes before the API ships)
+    ...(typeof x.takes_real_calls === "boolean" ? { takesRealCalls: x.takes_real_calls } : {}),
   };
 }
 export function parseOwnList(json: unknown): OwnNumber[] {
   return readRows(rec(json, "numbers").numbers, "numbers", parseOwn, 20);
+}
+/** The list and, from the top of the same answer, the next rent that will not fit the balance (C1's #1709; null = no warning, lib/billing/rent-due.ts). */
+export function parseOwnListAndRent(json: unknown): { numbers: OwnNumber[]; rent: RentDue | null } {
+  return { numbers: parseOwnList(json), rent: parseRentDue(json) };
 }
 /** The closed reason of a `409 numbers_unavailable`: the `reason` or the first of the `fields`; a word outside the contract is dropped. */
 export function reasonOf(error: { reason?: string; extra?: { fields?: string[] } }): UnavailableReason | undefined {
@@ -90,5 +98,8 @@ export async function releaseOwn(accessToken: string, tenantId: string, id: stri
 }
 export async function listOwn(accessToken: string, tenantId: string): Promise<OwnNumber[]> {
   return parseOwnList(await apiRequest(base(tenantId), accessToken));
+}
+export async function listOwnAndRent(accessToken: string, tenantId: string): Promise<{ numbers: OwnNumber[]; rent: RentDue | null }> {
+  return parseOwnListAndRent(await apiRequest(base(tenantId), accessToken));
 }
 

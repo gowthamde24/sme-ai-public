@@ -16,6 +16,7 @@ import { BillingDetails, type AddressEdit } from "./BillingDetails";
 import { CallCosts } from "./CallCosts";
 import { CheckPayments, type CheckResult } from "./CheckPayments";
 import { LowBalance } from "./LowBalance";
+import { RentDue } from "./RentDue";
 import { SpendByEmployee } from "./SpendByEmployee";
 import { Statement } from "./Statement";
 import { StatementRange } from "./StatementRange";
@@ -40,11 +41,15 @@ type Actions = React.ComponentProps<typeof AddCredits>["actions"] & { statement:
 export function CreditsPage({ words, lang, base, tab = "overview", balance, debtPaise, options, topups, statement, owner, actions, help, usage = null, usageDays = 30, workspace = null, business = null, pricing = null, planBalance = null, planActions = null, address = null, range = null, rangeBad = false, checkPayments = null, checkResult = null }: { /** The statement's period (two dates) and whether dates were typed that cannot be used */ range?: RangeData | null; rangeBad?: boolean; /** "Check my payments" (the Owner): the server action the form posts to, and what the tab was opened with after it */ checkPayments?: (() => Promise<void>) | null; checkResult?: CheckResult; /** Business billing details' form: Owner and Admin only */ address?: AddressEdit | null; /** The plans and their prices (GET /v1/pricing) and the moves of "Your plan": the plan card is there only when both are */ pricing?: Pricing | null; planBalance?: BillingBalance | null; planActions?: PlanActions | null; words: Words; lang: string; base: string; /** the open tab (`?tab=`) */ tab?: BillingTab; balance: BillingBalance | null; /** The wallet ran past zero (call billing): the debt in paise, which the next top-up pays first. */ debtPaise?: number | null; options: TopupOptions | null; topups: readonly Topup[] | null; statement: StatementData | null; owner: boolean; actions: Actions; help: React.ReactNode; /** Spending by employee and the overview numbers (`GET /billing/usage-by-employee`); null = the API has none yet or it could not be read */ usage?: UsageByEmployee | null; usageDays?: UsageDays; /** the Billing details tab */ workspace?: WorkspaceProfile | null; business?: BusinessProfile | null }) {
   const t = makeT(words);
   const minutes = balance?.minutesEstimate ?? null;
+  // C1's #1709: only the API's own `exempt: true` says calls are free (app audit item 9); then no low-balance line and no rent warning. The rent line is the API's numbers (item 12).
+  const exempt = balance?.exempt === true || planBalance?.exempt === true;
+  const rent = exempt ? null : (balance?.rent ?? planBalance?.rent ?? null);
   const freeLeft = (planBalance ?? balance)?.freeStartLeftText ?? null;
   const last = topups?.find((x) => x.state === "paid") ?? null;
   // no payment provider ready (the API says checkout_ready: false; every payment start would answer 503, C1 14 Dec 2026): one calm sentence and no payment button, whatever the mode
   const payable = options !== null && options.checkoutReady;
-  const add = owner && options ? (payable ? <AddCredits options={options} words={words} actions={actions} detailsHref={billingTabHref(base, "details")} /> : <p data-part="payments-soon" className="m-0 text-[15px] text-muted">{words["cr.soon"] ?? ""}</p>) : null;
+  // a free shop (the API's `exempt: true`) is never asked to pay: no Add credits, no debt line and no plan card, even when a later read works (review of #1713)
+  const add = !exempt && owner && options ? (payable ? <AddCredits options={options} words={words} actions={actions} detailsHref={billingTabHref(base, "details")} /> : <p data-part="payments-soon" className="m-0 text-[15px] text-muted">{words["cr.soon"] ?? ""}</p>) : null;
   const paid = last ? { text: last.addedText, at: last.paidAt ?? last.createdAt } : null;
   const lastTop = usage ? (usage.lastTopUp ? { text: usage.lastTopUp.amountText, at: usage.lastTopUp.at } : null) : paid;
   const day = (iso: string) => new Intl.DateTimeFormat(`${lang}-IN`, { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" }).format(new Date(iso));
@@ -72,14 +77,20 @@ export function CreditsPage({ words, lang, base, tab = "overview", balance, debt
       <div className="mt-4 flex flex-col gap-4">
         {tab === "overview" ? (
           <>
-            {debtPaise ? (
+            {!exempt && debtPaise ? (
               <p role="status" data-part="debt" className={`${cardBox} m-0 flex items-start gap-2 text-[15px] font-semibold text-ink`}>
                 <span aria-hidden="true" className="mt-2 size-2 shrink-0 rounded-full bg-brand" />
                 <span className="min-w-0 flex-1">{t("cr.debt", { n: formatRupeesShort(debtPaise) })}</span>
                 {add}
               </p>
             ) : null}
-            {!debtPaise && balance?.low && minutes !== null ? <LowBalance minutes={minutes} words={words} add={add} /> : null}
+            {exempt ? (
+              <p role="status" data-part="exempt" className={`${cardBox} m-0 text-[15px] font-semibold text-ink`}>
+                {t("cr.exempt.title")}
+              </p>
+            ) : null}
+            {!exempt && !debtPaise && balance?.low && minutes !== null ? <LowBalance minutes={minutes} words={words} add={add} /> : null}
+            {rent ? <RentDue rent={rent} lang={lang} words={words} minRupees={options?.customMin ?? null} /> : null}
             <Card data-part="balance" className="flex flex-col gap-3">
               <div className="flex flex-wrap items-end gap-x-9 gap-y-3">
                 <div>
@@ -114,7 +125,7 @@ export function CreditsPage({ words, lang, base, tab = "overview", balance, debt
               </p>
             ) : null}
 
-            {pricing && planActions && (options === null || payable) ? (
+            {!exempt && pricing && planActions && (options === null || payable) ? (
               <PlanCard
                 lang={lang}
                 pricing={withMonthWords(pricing, t)}

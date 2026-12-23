@@ -37,6 +37,10 @@ export type KycStatus = {
   reserve?: Reserve | null;
   /** the DigiLocker check reached the phone service: true; still pending: false; the service does not say: null (the old `steps.aadhaar` is only about an uploaded document) */
   aadhaarVerified?: boolean | null;
+  /** C1's #1709 (app audit item 13): what pressing Start holds now, in paise (the API's number); absent when the API does not send a whole amount */
+  holdPaise?: number;
+  /** C1's #1709: the balance covers the hold; absent when the API does not send a real true/false (then the page is as it was) */
+  canAfford?: boolean;
 };
 
 const base = (tenantId: string): string => (isCanonicalUuid(tenantId) ? `/v1/tenants/${tenantId}/phone-kyc/business` : bad("tenant id"));
@@ -69,6 +73,8 @@ export function parseStatus(json: unknown): KycStatus {
     reason: statusReason(x.reason),
     reserve: parseReserve(x.reserve),
     aadhaarVerified: typeof x.aadhaar_verified === "boolean" ? x.aadhaar_verified : null,
+    ...(typeof x.hold_paise === "number" && Number.isSafeInteger(x.hold_paise) && x.hold_paise >= 0 && x.hold_paise <= 100_000_000_00 ? { holdPaise: x.hold_paise } : {}),
+    ...(typeof x.can_afford === "boolean" ? { canAfford: x.can_afford } : {}),
   };
 }
 /** `422 kyc_fields_invalid` (business-kyc.md, 26 Nov 2026): each bad field of the form and its closed word (`mobile_invalid`, `pincode_invalid`, ...). Null for any other refusal. */

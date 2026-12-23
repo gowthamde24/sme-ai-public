@@ -10,6 +10,8 @@ export const USAGE_DAYS = [7, 30, 90] as const;
 export type UsageDays = (typeof USAGE_DAYS)[number];
 export type EmployeeUsage = { employeeId: string; name: string; role: string; isDefault: boolean; status: string; spentPaise: number; spentText: string; calls: number; minutes: number; avgPaisePerCall: number | null; avgPerCallText: string | null; avgCallSeconds: number | null; share: number | null };
 export type SearchUsage = { spentPaise: number; spentText: string; searches: number; share: number | null };
+/** C1's #1709 (app audit item 10): the period's money that is neither a call nor a search (mostly the phone number's rent), so the rows add up to the total: the API's own label, amount text and share. */
+export type RentUsage = { label: string; spentPaise: number; spentText: string; share: number | null };
 export type TopUp = { at: string; amountPaise: number; amountText: string };
 export type UsageByEmployee = {
   days: UsageDays;
@@ -26,6 +28,8 @@ export type UsageByEmployee = {
   spent24hText: string;
   calls30d: number;
   lastTopUp: TopUp | null;
+  /** absent = no rent row (the API has none for the period, or an older API, or a value of another shape: never guessed) */
+  rent?: RentUsage;
 };
 
 const PAISE_MAX = 100_000_000_000;
@@ -40,10 +44,22 @@ function minutes(v: unknown): number {
   return typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 100_000_000 ? v : bad("minutes");
 }
 
+/** Read tolerantly: a rent part that is missing, null or odd is no row, never a page that fails to load. */
+function parseRent(v: unknown): RentUsage | null {
+  if (!isRec(v)) return null;
+  const okText = (x: unknown, max: number): x is string => typeof x === "string" && x.trim().length > 0 && x.length <= max;
+  if (!okText(v.label, 60) || !okText(v.spent_text, 40)) return null;
+  if (typeof v.spent_paise !== "number" || !Number.isSafeInteger(v.spent_paise) || v.spent_paise < 0 || v.spent_paise > PAISE_MAX) return null;
+  const sh = v.share === null || v.share === undefined ? null : typeof v.share === "number" && Number.isFinite(v.share) && v.share >= 0 && v.share <= 1.0001 ? v.share : undefined;
+  if (sh === undefined) return null;
+  return { label: v.label, spentPaise: v.spent_paise, spentText: v.spent_text, share: sh };
+}
+
 export function parseUsageByEmployee(json: unknown): UsageByEmployee {
   const x = rec(json, "usage");
   if (!(USAGE_DAYS as readonly unknown[]).includes(x.days)) bad("days");
   const s = rec(x.searches, "searches");
+  const rent = parseRent(x.rent);
   const last = x.last_top_up === null || x.last_top_up === undefined ? null : rec(x.last_top_up, "last_top_up");
   return {
     days: x.days as UsageDays,
@@ -77,6 +93,7 @@ export function parseUsageByEmployee(json: unknown): UsageByEmployee {
     spent24hText: text(x.spent_24h_text, "spent_24h_text"),
     calls30d: int(x.calls_30d, "calls_30d", 0, PAISE_MAX),
     lastTopUp: last ? { at: optIso(last.at, "last_top_up.at") ?? bad("last_top_up.at"), amountPaise: paise(last.amount_paise, "last_top_up amount"), amountText: text(last.amount_text, "last_top_up amount_text") } : null,
+    ...(rent ? { rent } : {}),
   };
 }
 

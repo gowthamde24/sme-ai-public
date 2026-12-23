@@ -19,6 +19,7 @@ import { readBillingBalance, readInvoices, readPricing } from "@/lib/billing-v6/
 import { TOPUP_CHOICES } from "@/lib/billing-v6/mock-state";
 import { formatRupeesShort } from "@/lib/money";
 import { getBalance, getOptions, getStatement, listTopups, rangeOf } from "@/lib/api/credits";
+import { ExemptBilling } from "@/components/v2/app/credits/ExemptBilling";
 import { checkResultOf } from "@/components/v2/app/credits/CheckPayments";
 import { getBusinessProfile } from "@/lib/api/gstin";
 import { getUsageByEmployee, USAGE_DAYS, type UsageDays } from "@/lib/api/usage-by-employee";
@@ -66,6 +67,9 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
   // "Have a code?" (owner, 14 Dec 2026; promo codes give free credit; only the Owner may redeem): folded, under every way the page is drawn
   const q = await searchParams;
   const promo = tenant.role === "owner" ? <PromoBox words={wordsFor(lang, ["promo."])} action={redeemPromoAction.bind(null, tenantId)} answer={promoAnswerOf(q.promo)} credit={typeof q.credit === "string" ? q.credit.slice(0, 20) : ""} /> : null;
+  // a shop the API itself calls billing-exempt (C1's #1709 `exempt: true`; app audit item 9): "Calls are free for you", before any early-access page (an exempt shop is never told "early access")
+  const known = await readBalance(user.accessToken, tenantId).catch(() => null);
+  if (known?.exemptSaid) return <ExemptBilling words={wordsFor(lang, ["cr.exempt."])} lang={lang}>{promo}</ExemptBilling>;
   // free early access (EARLY_ACCESS=1): nothing to pay, no balance, no top-up, no plan to pick; a link that still points here says so
   // after the LAUNCH button there is no "early access": the same calm page says payments open soon (nothing to pay, no payment button either way)
   if (earlyAccess()) {
@@ -73,7 +77,7 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
     return (<main className={pageMain} lang={lang}><PageTop title={t(launched ? "ea.soon.title" : "ea.title")} sub={t(launched ? "ea.soon.body" : "ea.body")} />{promo}</main>);
   }
   // a billing-exempt workspace (plan early_access, lib/balance/source.ts) never pays: the calm early-access page, no balance, no Add credits, no plan to pick
-  if ((await readBalance(user.accessToken, tenantId).catch(() => null))?.exempt) return (<main className={pageMain} lang={lang}><PageTop title={t("ea.title")} sub={t("ea.body")} />{promo}</main>);
+  if (known?.exempt) return (<main className={pageMain} lang={lang}><PageTop title={t("ea.title")} sub={t("ea.body")} />{promo}</main>);
   const base = `/app/tenants/${tenantId}`;
   // "How paying works" promises paying only once payments are open (the API's checkout_ready; planner, 14 Dec 2026): any doubt is "not yet"
   const payableNow = async (): Promise<boolean> => {
