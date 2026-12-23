@@ -62,7 +62,9 @@ select is((pg_temp.acct('a')).disconnect_reason, 'moved', 'E7 A is moved now');
 select is(pg_temp.status('b_owner', 'b', 'disabled')::jsonb ->> 'status', 'disabled', 'setup: B disconnects again');
 select is(pg_temp.save('a_owner', 'a', '200000000000718') like 'ERR:%', false, 'F1 A connects (pending)');
 select is((pg_temp.acct('a')).status, 'pending', 'F2 A is pending');
-select is(pg_temp.save('b_owner', 'b', '200000000000718') like 'ERR:%', false, 'F3 B connects while A is only pending: B takes it');
+select is(pg_temp.save('b_owner', 'b', '200000000000718'), 'ERR:23505', 'F3 not while A is in the middle of connecting (pending, saved just now)');
+update integrations.whatsapp_accounts set updated_at = now() - interval '16 minutes' where tenant_id = tests.tid('a');
+select is(pg_temp.save('b_owner', 'b', '200000000000718') like 'ERR:%', false, 'F3b a connect left pending for more than 15 minutes is taken over');
 select is((select count(*)::int from integrations.whatsapp_accounts where phone_number_id = '200000000000718'), 1, 'F4 the number is in one row only');
 select ok(position('pg_advisory_xact_lock' in pg_get_functiondef('app.wa_number_take_over(uuid,text)'::regprocedure)) > 0
           and position('app.wa_number_take_over' in pg_get_functiondef('public.whatsapp_account_save(uuid,text,text,text,boolean,text)'::regprocedure)) > 0

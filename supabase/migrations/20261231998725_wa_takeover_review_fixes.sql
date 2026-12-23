@@ -5,6 +5,7 @@
 --      so a workspace never cuts the webhooks of another workspace that uses the same Meta account actively (that was older code on main: a refused connect unsubscribed).
 --   2. "Moved" is decided from the tombstone (a phone_number_id that starts with 0 is never Meta's), not from disconnect_reason, which app.wa_forget_disconnect_reason clears on any
 --      status change; whatsapp_account_set_status locks the row before it looks.
+--   2b. A workspace in the middle of connecting (saved, not switched on, in the last 15 minutes) keeps the number: it is not taken over (the same rule as the in-use check).
 --   3. The old workspace's audit line names no actor (it used to carry the person in the NEW workspace who connected).
 --   4. conversation_list `last_by` is the word of a SENT message only: while the newest outgoing message waits (needs_approval, queued) it is null.
 --   5. A phone message taken back on the phone reads "[message deleted]" in the history, as in the chat.
@@ -34,6 +35,9 @@ select pg_temp.patch('app.wa_number_take_over(uuid,text)'::regprocedure, array[
   array[$q$     set phone_number_id = '0' || lpad(floor(random() * 1e15)::bigint::text, 15, '0') || lpad(floor(random() * 1e14)::bigint::text, 14, '0'),$q$,
         $q$     set phone_number_id = '0' || lpad(floor(random() * 1e15)::bigint::text, 15, '0') || lpad(floor(random() * 1e14)::bigint::text, 14, '0'),
          waba_id = '0' || lpad(floor(random() * 1e15)::bigint::text, 15, '0') || lpad(floor(random() * 1e14)::bigint::text, 14, '0'),   -- 998725: nothing reaches the real account through this row$q$],
+  array[$q$   where x.phone_number_id = btrim(p_phone_number_id) and x.tenant_id <> p_tenant_id and x.status <> 'active'$q$,
+        $q$   where x.phone_number_id = btrim(p_phone_number_id) and x.tenant_id <> p_tenant_id
+     and (x.status = 'disabled' or (x.status = 'pending' and x.updated_at <= now() - interval '15 minutes'))   -- 998725: a workspace in the middle of connecting keeps it$q$],
   array[$q$  perform app.write_audit_event(o.tenant_id, 'whatsapp.number_moved', 'whatsapp_account', o.tenant_id, null, '{}'::jsonb);$q$,
         $q$  insert into public.audit_events (tenant_id, actor_user_id, actor_type, action, entity_type, entity_id)   -- 998725: no actor (the person is in the other workspace)
   values (o.tenant_id, null, 'system', 'whatsapp.number_moved', 'whatsapp_account', o.tenant_id);$q$]],
