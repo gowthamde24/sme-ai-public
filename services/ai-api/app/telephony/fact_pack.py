@@ -22,7 +22,7 @@ MAX_TOKENS = 1500           # the whole pack (measured 28 Nov with count_tokens:
 ADDRESS_CHARS = 200        # the address fact's fixed size: it comes before the notes and is counted, so the notes never cut it
 RULES_ROOM = 450           # kept for the owner's own rules in the notes (never say, hand over, discounts, orders and payment, wholesale, tone) before the catalogue, the list items and the questions take theirs; the whole pack stays MAX_TOKENS
 RANGE_LINE_TOKENS = 120    # one line that names several rows with the same range is at most about this long; more names go on the next line
-SOLD_MAX = 20              # sold properties named in the pack
+SOLD_MAX = 5              # sold properties named in the pack
 BUDGET = {"prices": 500, "catalogue": 350, "items": 250, "faq": 350}   # tokens per section; the notes get what is left
 DAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 STOCK = {"in_stock": "in stock", "few_left": "only a few left", "made_to_order": "made to order"}
@@ -342,6 +342,19 @@ def _take(lines: list[str], budget: int) -> list[str]:
     return out
 
 
+def _sold(raw: dict[str, Any]) -> list[str]:
+    """The names to call sold, at most SOLD_MAX. A name that is also for sale is left out: "already sold" would be wrong for the other one."""
+    here = [r for key in ("prices", "price_ranges", "catalogue") for r in raw.get(key) or [] if isinstance(r, dict) and r.get("stock") != "out_of_stock"]
+    for_sale = {" ".join(str(r.get("name") or "").split()).casefold() for r in here}
+    names: dict[str, str] = {}
+    for n in raw.get("sold") or []:
+        key = " ".join(str(n).split()).casefold()
+        said = " ".join(strip_amounts(str(n)).split())[:80]
+        if said and key not in for_sale:
+            names.setdefault(key, said)
+    return list(names.values())[:SOLD_MAX]
+
+
 def build(raw: dict[str, Any] | None, *, now: datetime | None = None) -> FactPack:
     """The pack for one call. `raw` is the database function's answer (None or empty: no facts, nothing to say)."""
     raw = raw if isinstance(raw, dict) else {}
@@ -373,7 +386,7 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None) -> FactPac
         order_lines, order_amounts = order_facts(raw["orders"])
         facts += order_lines
         allowed |= order_amounts
-    sold = [name for n in (raw.get("sold") or [])[:SOLD_MAX] if (name := " ".join(strip_amounts(str(n)).split())[:80])]   # properties the owner marked sold (migration 20261231998799): no price, only that they are gone
+    sold = _sold(raw)   # properties the owner marked sold (migration 20261231998799): no price, only that they are gone
     if sold:
         facts.append({"kind": "sold", "text": f"No longer available, already sold: {'; '.join(sold)}. Say so if asked, and never give a price for them."})
     price_lines: list[tuple[str, int]] = []

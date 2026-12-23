@@ -41,6 +41,12 @@ select is(pg_temp.priced('a'), 'Flat 302,Old flat', 'B1: a sold property has no 
 select is(pg_temp.pack('a') -> 'sold', '["Flat 301"]'::jsonb, 'B2: the pack names it as sold');
 select is(pg_temp.pack('b') ? 'sold', false, 'B3: another workspace has no such key');
 set local session_replication_role = replica;
+insert into public.sell_entries (id, tenant_id, style, name, data, created_by) values
+  (tests.rid('ot5'), tests.tid('a'), 'properties', 'flat 301', '{"location": "Lake Road", "status": "available"}', tests.uid('a_owner'));
+set local session_replication_role = origin;
+select is(pg_temp.pack('a') ? 'sold', false, 'B3b: one of the same name is still for sale (it has no price): the name is not called sold');
+set local session_replication_role = replica;
+update public.sell_entries set removed_at = now() where id = tests.rid('ot5');
 update public.sell_entries set removed_at = now() where id = tests.rid('ot1');
 set local session_replication_role = origin;
 select is(pg_temp.pack('a') ? 'sold', false, 'B4: a removed one is not named');

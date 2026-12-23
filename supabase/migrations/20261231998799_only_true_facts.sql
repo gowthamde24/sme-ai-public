@@ -50,6 +50,8 @@ begin
     || coalesce((select jsonb_build_object('sold', jsonb_agg(s.name order by s.updated_at desc, s.id))
                    from (select e.name, e.updated_at, e.id from public.sell_entries e
                           where e.tenant_id = p_tenant_id and e.removed_at is null and e.style = 'properties' and e.data ->> 'status' = 'sold'
+                            and not exists (select 1 from public.sell_entries o where o.tenant_id = e.tenant_id and o.removed_at is null and o.style = 'properties'
+                                              and lower(btrim(o.name)) = lower(btrim(e.name)) and coalesce(o.data ->> 'status', '') <> 'sold')   -- the same name is still for sale
                           order by e.updated_at desc, e.id limit 20) s
                  having count(*) > 0), '{}'::jsonb)$q$);
 end;

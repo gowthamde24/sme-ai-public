@@ -46,7 +46,7 @@ class AutoReplyRunner:
         self._send_on_request = send_on_request   # SEND_ON_REQUEST: None = never looks (the flag is off)
         self._today = today or (lambda: (datetime.now(UTC) + timedelta(hours=5, minutes=30)).date())   # India time
         # the Postgrest repository also speaks the booking calls (appointment booking); a repository without them (a test's) has no booking flow
-        self._booking: BookingFlow | None = booking if booking is not None else (BookingFlow(repository) if hasattr(repository, "offer_slots") else None)  # type: ignore[arg-type]
+        self._booking: BookingFlow | None = booking if booking is not None else (BookingFlow(repository, self._today) if hasattr(repository, "offer_slots") else None)  # type: ignore[arg-type]
 
     def run(self, token: str) -> Result:
         result = Result()
