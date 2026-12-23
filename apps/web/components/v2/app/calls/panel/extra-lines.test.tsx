@@ -125,9 +125,10 @@ describe("Add one more line (EXTRA_LINES on)", () => {
     expect(screen.queryByRole("button", { name: "Add one more line" })).toBeNull();
     expect(screen.getByText(/most lines a workspace can have/)).toBeInTheDocument();
   });
-  it("without the switch the card is a mail to us, with the price of one more line", () => {
+  it("without the switch nothing is offered: no mail, no price (owner, 23 Dec 2026)", () => {
     const { container } = render(<CallsAtOnce words={W} lines={MOCK_LINES} owner />);
-    expect(screen.getByRole("link", { name: "Add one more line (₹199 a month)" }).getAttribute("href")).toMatch(/^mailto:/); // the mail to us now says the price of a line (owner, 17 Dec 2026: PLAN_FACTS.extraLine)
+    expect(container.querySelector('[data-part="add-line"]')).toBeNull();
+    expect(container.textContent).not.toMatch(/₹/);
   });
 });
 

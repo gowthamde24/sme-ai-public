@@ -14,7 +14,7 @@ Your assistant can talk to 2 callers at the same time, on all your numbers toget
 {role=list}
 - Call 1 Talking
 - Call 2 Free
-If one more person calls while all are talking, they hear a busy tone. Simulated: no line is read. [Add one more line (₹199 a month)](mailto:support@stack19.com?subject=Add%20one%20more%20line)
+If one more person calls while all are talking, they hear a busy tone. Simulated: no line is read.
 summary:
 ## Before you start calling
 Read the six rules Hide the six rules

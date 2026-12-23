@@ -138022,17 +138022,6 @@
    "kn": "reviewed"
   }
  },
- "cpn.once.add.price": {
-  "en": "Add one more line ({price} a month)",
-  "te": "ఇంకో line యాడ్ చేయండి (నెలకు {price})",
-  "hi": "एक और लाइन जोड़ें ({price} महीना)",
-  "kn": "ಇನ್ನೊಂದು ಲೈನ್ ಸೇರಿಸಿ (ತಿಂಗಳಿಗೆ {price})",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
  "cpn.once.none": {
   "en": "Calls are not switched on for your business yet.",
   "te": "మీ బిజినెస్‌కి కాల్స్ ఇంకా ఆన్ చేయలేదు.",
