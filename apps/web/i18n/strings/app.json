@@ -171212,6 +171212,17 @@
    "kn": "reviewed"
   }
  },
+ "payhow.line": {
+  "en": "For one more call at the same time, add an extra line: ₹{line} a month for each, taken from your credits.",
+  "te": "ఒకేసారి ఇంకో కాల్ కావాలంటే ఎక్స్‌ట్రా లైన్ యాడ్ చేయండి: ఒక్కోదానికి నెలకి ₹{line}, మీ క్రెడిట్స్ నుంచి తీసుకుంటాం.",
+  "hi": "एक साथ एक और कॉल के लिए एक्स्ट्रा लाइन जोड़ें: हर एक के लिए ₹{line} महीना, आपके क्रेडिट से कटता है।",
+  "kn": "ಒಂದೇ ಸಮಯದಲ್ಲಿ ಇನ್ನೊಂದು ಕಾಲ್ ಬೇಕಾದರೆ ಎಕ್ಸ್‌ಟ್ರಾ ಲೈನ್ ಸೇರಿಸಿ: ಪ್ರತಿಯೊಂದಕ್ಕೆ ತಿಂಗಳಿಗೆ ₹{line}, ನಿಮ್ಮ ಕ್ರೆಡಿಟ್ಸ್‌ನಿಂದ ತೆಗೆದುಕೊಳ್ಳುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "payhow.free": {
   "en": "Free credit (the free start or a code) is used first. It is never refunded and does not pay an earlier balance below zero.",
   "te": "ఫ్రీ క్రెడిట్ (ఫ్రీ స్టార్ట్ లేదా కోడ్) ముందుగా వాడతాం. దాన్ని ఎప్పుడూ తిరిగి ఇవ్వం, ఇంతకు ముందు సున్నా కంటే తగ్గిన బ్యాలెన్స్‌ని అది కట్టదు.",
