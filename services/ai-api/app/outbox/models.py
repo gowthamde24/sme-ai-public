@@ -132,6 +132,8 @@ class QueuedMessageIn(_Strict):
 
     text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
     client_id: uuid.UUID
+    # the hello the page showed, word for word: only then is the Owner's or an Admin's press its approval (migration 20261231998802); missing = it waits for an OK
+    hello: Annotated[str, StringConstraints(max_length=3000)] | None = None
 
 
 class QueuedReplyOut(_Strict):
@@ -149,8 +151,38 @@ class QueuedReplyOut(_Strict):
     failure_code: str | None = None
 
 
+class HelloNextOut(_Strict):
+    """The hello that would go first, word for word. needs_approval: this person's press on Send does not approve it (Sales, a second factor not passed, or its own words need an OK)."""
+
+    text: str
+    language: str
+    needs_approval: bool
+
+
+class HelloLastOut(_Strict):
+    """The latest hello of this chat and what became of it. scheduled = it goes in the morning (quiet hours); cancelled = stopped before it went (Cancel, or the customer wrote first)."""
+
+    text: str
+    status: Literal["sending", "scheduled", "sent", "needs_approval", "failed", "cancelled"]
+
+
+class QueuedHelloOut(_Strict):
+    """The approved hello that goes before a queued message (migration 20261231998802), shown before Send. `next` is null when none would go now; `why_not` says why."""
+
+    next: HelloNextOut | None
+    why_not: Literal["already", "stopped", "consent", "daily_limit", "unavailable", "hello_not_approved", "marketing_blocked"] | None
+    last: HelloLastOut | None
+
+
+class QueuedCreateOut(QueuedReplyOut):
+    """`hello` is null when it could not be read: the message is queued all the same."""
+
+    hello: QueuedHelloOut | None = None
+
+
 class QueuedGetOut(_Strict):
     queued: QueuedReplyOut | None
+    hello: QueuedHelloOut | None = None
 
 
 class QueuedAttentionItemOut(QueuedReplyOut):

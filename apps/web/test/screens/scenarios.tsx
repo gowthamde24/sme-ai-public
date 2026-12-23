@@ -1813,7 +1813,7 @@ const V6_TPLS = [
 add({ id: "v6-chat-24h", roles: ["owner", "sales"], render: () => withEnv(V6, async () => (await import("@/app/app/tenants/[tenantId]/chats/[leadId]/page")).default(props({ leadId: LEAD_ID }, {}))), handlers: (role) => ({ ...v6ChatHandlers(role), getThread: THREAD_CLOSED, listChatTemplates: () => V6_TPLS }) as never });
 // flag on: the box is always there; the queued message is read (QUEUED_FIXTURES are answers in the real wire shape)
 const V6_QUEUE = { ...V6, CHAT_QUEUE_SCREENS: "1" };
-const v6Queue = (role: Role, queued: keyof typeof QUEUED_FIXTURES | null) => ({ ...v6ChatHandlers(role), listOutboxApprovals: async () => parseOutboxPage(outboxPage([])), getThread: THREAD_CLOSED, readQueued: () => (queued === null ? null : parseQueuedMessage(QUEUED_FIXTURES[queued])) });
+const v6Queue = (role: Role, queued: keyof typeof QUEUED_FIXTURES | null) => ({ ...v6ChatHandlers(role), listOutboxApprovals: async () => parseOutboxPage(outboxPage([])), getThread: THREAD_CLOSED, readQueuedAndHello: () => ({ queued: queued === null ? null : parseQueuedMessage(QUEUED_FIXTURES[queued]), hello: { next: { text: "Hi, you contacted our shop about sarees. Reply here if you would like to continue.", needsApproval: false }, whyNot: null, last: null } }) });
 const queueScenario = (id: string, queued: keyof typeof QUEUED_FIXTURES | null, roles: readonly Role[] = ["owner"]) =>
   add({ id, roles, render: () => withEnv(V6_QUEUE, async () => (await import("@/app/app/tenants/[tenantId]/chats/[leadId]/page")).default(props({ leadId: LEAD_ID }, {}))), handlers: (role) => v6Queue(role, queued) as never });
 queueScenario("v6-chat-queue", null, ["owner", "sales", "viewer"]);

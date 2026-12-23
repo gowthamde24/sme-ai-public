@@ -11,7 +11,7 @@ import { MessagePhotos } from "@/components/v2/app/catalogue/MessagePhotos";
 import { TeachThis, type TeachActions } from "@/components/v2/app/ds/TeachThis";
 import { NewPill, useStickyScroll } from "@/components/v2/app/ds/sticky-scroll";
 import type { DecisionResult } from "@/components/v2/app/today/actions-types";
-import type { QueuedMessage } from "@/lib/api/chat-queue";
+import type { QueuedHello, QueuedMessage } from "@/lib/api/chat-queue";
 import type { ChatTemplate, Thread, ThreadItem } from "@/lib/api/whatsapp";
 import { avatarOf, chatTime, dayTime, filledPreview, PHOTO_ONLY, windowClosedAt } from "@/lib/chats/display";
 import { senderKey, sentByAssistant } from "@/lib/chats/handling";
@@ -71,6 +71,8 @@ export type ConversationProps = {
   templates?: readonly ChatTemplate[] | null;
   /** CHAT_QUEUE_SCREENS: the composer queue. undefined = off (the old template picker for a closed window); null = on, nothing queued; else the message that waits (an ended one is already left out). */
   queued?: QueuedMessage | null;
+  /** the hello that goes before a queued message, shown before Send; null = not known (an older API) */
+  hello?: QueuedHello | null;
   /** (also passed while the window is open: a queued message whose answer was lost is asked about before the same words are sent) */
   queue?: QueueActions;
   assistantOn: boolean;
@@ -486,6 +488,7 @@ export function Conversation(p: ConversationProps) {
             leadId={p.leadId}
             first={first}
             initial={p.queued ?? null}
+            hello={p.hello ?? null}
             actions={p.queue}
             replyState={p.actions.replyState}
             reply={p.actions.reply}

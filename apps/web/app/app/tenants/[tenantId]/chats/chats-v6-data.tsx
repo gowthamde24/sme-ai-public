@@ -2,7 +2,7 @@ import { ChatsV6 } from "@/components/v2/app/chats/v6/ChatsV6";
 import { helpTipFor } from "@/components/v2/app/help/help-tip";
 import { wordsFor } from "@/i18n/app-words";
 import { getLang } from "@/i18n/get-lang";
-import { readQueued } from "@/lib/api/chat-queue";
+import { readQueuedAndHello } from "@/lib/api/chat-queue";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { fetchCustomerHead } from "@/lib/api/customer-timeline";
 import { listOutboxApprovals, type OutboxMessage } from "@/lib/api/outbox";
@@ -76,7 +76,8 @@ export async function ChatsV6Page(o: { token: string; tenantId: string; role: st
     // with CHAT_QUEUE_SCREENS the box is always there and the picker is not: the queued message is read instead (a read that fails counts as none; the 5-second poll fixes it)
     const writer = decider || role === "sales";
     const closed = thread.ok && !thread.data.window_open;
-    const queued = closed && writer && chatQueueScreens() !== "off" ? await readQueued(token, tenantId, leadId).catch(() => null) : undefined;
+    const read = closed && writer && chatQueueScreens() !== "off" ? await readQueuedAndHello(token, tenantId, leadId).catch(() => ({ queued: null, hello: null })) : undefined;
+    const queued = read?.queued;
     const templatesRead = closed && writer && queued === undefined ? await settle(() => listChatTemplates(token, tenantId, leadId)) : null;
     const templates = templatesRead === null ? undefined : templatesRead.ok ? templatesRead.data : null;
     // "Assistant: on" claims that the assistant answers this chat by itself: the switch is drawn only where it really does (C1's `auto_reply_available`; missing = it does not; planner, 23 Dec)
@@ -98,6 +99,7 @@ export async function ChatsV6Page(o: { token: string; tenantId: string; role: st
         phoneApp: link.phoneApp && thread.data.channel !== "instagram",
         templates,
         queued: queued === undefined ? undefined : firstShown(queued),
+        hello: read?.hello ?? null,
         // (also while the window is open: a queued message whose answer was lost is asked about before the same words are sent, M1)
         queue: !writer || chatQueueScreens() === "off" ? undefined : { queue: queueMessageAction.bind(null, tenantId, leadId), cancel: cancelQueuedAction.bind(null, tenantId, leadId), poll: pollQueuedAction.bind(null, tenantId, leadId) },
         assistantOn: assistantOn(thread.data.assistantEnabled ?? row?.assistantEnabled, off, leadId),

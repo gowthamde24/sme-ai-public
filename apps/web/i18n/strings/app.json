@@ -122754,6 +122754,105 @@
    "kn": "draft"
   }
  },
+ "chats6.q.hello.first": {
+  "en": "This goes to {name} first:",
+  "te": "{name}‌కి ముందు ఇది వెళ్తుంది:",
+  "hi": "{name} को पहले यह जाएगा:",
+  "kn": "{name} ಅವರಿಗೆ ಮೊದಲು ಇದು ಹೋಗುತ್ತದೆ:",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.q.hello.needs_ok": {
+  "en": "This hello needs an OK before it goes.",
+  "te": "ఈ హలో వెళ్ళే ముందు ఓకే కావాలి.",
+  "hi": "यह हेलो जाने से पहले ओके चाहिए।",
+  "kn": "ಈ ಹಲೋ ಹೋಗುವ ಮೊದಲು ಓಕೆ ಬೇಕು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.q.hello.stopped": {
+  "en": "They asked us to stop, so nothing can go to them.",
+  "te": "వాళ్ళు ఆపమని అడిగారు, కాబట్టి వాళ్ళకి ఏమీ పంపలేం.",
+  "hi": "उन्होंने हमें रुकने को कहा है, इसलिए उन्हें कुछ नहीं भेजा जा सकता।",
+  "kn": "ಅವರು ನಿಲ್ಲಿಸಲು ಹೇಳಿದ್ದಾರೆ, ಆದ್ದರಿಂದ ಅವರಿಗೆ ಏನೂ ಕಳುಹಿಸಲು ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.q.cancelled.both": {
+  "en": "Cancelled. Your message was not sent, and the short hello does not go either.",
+  "te": "రద్దు అయింది. మీ మెసేజ్ పంపలేదు, చిన్న హలో కూడా వెళ్ళదు.",
+  "hi": "रद्द हो गया। आपका मैसेज नहीं भेजा गया, और छोटा सा हेलो भी नहीं जाएगा।",
+  "kn": "ರದ್ದು ಆಯಿತು. ನಿಮ್ಮ ಮೆಸೇಜ್ ಕಳುಹಿಸಿಲ್ಲ, ಚಿಕ್ಕ ಹಲೋ ಕೂಡ ಹೋಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.q.cancelled.hello_went": {
+  "en": "Cancelled. Your message was not sent. The short hello had already gone.",
+  "te": "రద్దు అయింది. మీ మెసేజ్ పంపలేదు. చిన్న హలో అప్పటికే వెళ్ళింది.",
+  "hi": "रद्द हो गया। आपका मैसेज नहीं भेजा गया। छोटा सा हेलो पहले ही जा चुका था।",
+  "kn": "ರದ್ದು ಆಯಿತು. ನಿಮ್ಮ ಮೆಸೇಜ್ ಕಳುಹಿಸಿಲ್ಲ. ಚಿಕ್ಕ ಹಲೋ ಆಗಲೇ ಹೋಗಿತ್ತು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.q.hello.already": {
+  "en": "We already sent {name} a short hello. Your message goes as soon as they reply.",
+  "te": "{name}‌కి చిన్న హలో ఇప్పటికే పంపాం. వాళ్ళు రిప్లై ఇవ్వగానే మీ మెసేజ్ వెళ్తుంది.",
+  "hi": "हम {name} को छोटा सा हेलो पहले ही भेज चुके हैं। उनका जवाब आते ही आपका मैसेज जाएगा।",
+  "kn": "{name} ಅವರಿಗೆ ಚಿಕ್ಕ ಹಲೋ ಈಗಾಗಲೇ ಕಳುಹಿಸಿದ್ದೇವೆ. ಅವರು ರಿಪ್ಲೈ ಮಾಡಿದ ತಕ್ಷಣ ನಿಮ್ಮ ಮೆಸೇಜ್ ಹೋಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.q.hello.needs_approval": {
+  "en": "The hello to {name} is waiting for approval. Your message goes when they get it and reply.",
+  "te": "{name}‌కి వెళ్ళే హలో ఓకే కోసం ఆగి ఉంది. అది అందాక వాళ్ళు రిప్లై ఇస్తే మీ మెసేజ్ వెళ్తుంది.",
+  "hi": "{name} के लिए हेलो मंज़ूरी के इंतज़ार में है। वह मिलने के बाद उनका जवाब आते ही आपका मैसेज जाएगा।",
+  "kn": "{name} ಅವರಿಗೆ ಹೋಗುವ ಹಲೋ ಒಪ್ಪಿಗೆಗಾಗಿ ಕಾಯುತ್ತಿದೆ. ಅದು ತಲುಪಿ ಅವರು ರಿಪ್ಲೈ ಮಾಡಿದಾಗ ನಿಮ್ಮ ಮೆಸೇಜ್ ಹೋಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.q.hello.scheduled": {
+  "en": "The short hello goes to {name} in the morning. Your message goes as soon as they reply.",
+  "te": "చిన్న హలో {name}‌కి ఉదయం వెళ్తుంది. వాళ్ళు రిప్లై ఇవ్వగానే మీ మెసేజ్ వెళ్తుంది.",
+  "hi": "छोटा सा हेलो {name} को सुबह जाएगा। उनका जवाब आते ही आपका मैसेज जाएगा।",
+  "kn": "ಚಿಕ್ಕ ಹಲೋ {name} ಅವರಿಗೆ ಬೆಳಿಗ್ಗೆ ಹೋಗುತ್ತದೆ. ಅವರು ರಿಪ್ಲೈ ಮಾಡಿದ ತಕ್ಷಣ ನಿಮ್ಮ ಮೆಸೇಜ್ ಹೋಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.q.hello.failed": {
+  "en": "The hello did not go to {name}, so they may not reply. You can call instead.",
+  "te": "హలో {name}‌కి వెళ్ళలేదు, అందుకే వాళ్ళు రిప్లై ఇవ్వకపోవచ్చు. బదులుగా కాల్ చేయవచ్చు.",
+  "hi": "हेलो {name} को नहीं गया, इसलिए शायद उनका जवाब न आए। आप कॉल कर सकते हैं।",
+  "kn": "ಹಲೋ {name} ಅವರಿಗೆ ಹೋಗಲಿಲ್ಲ, ಹಾಗಾಗಿ ಅವರು ರಿಪ್ಲೈ ಮಾಡದಿರಬಹುದು. ಬದಲಿಗೆ ಕರೆ ಮಾಡಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "chats6.q.hello.blocked": {
   "en": "We can't send the hello to this customer now. You can call instead.",
   "te": "ఈ కస్టమర్‌కి ఇప్పుడు హలో పంపలేం. బదులుగా కాల్ చేయవచ్చు.",
