@@ -146,7 +146,9 @@ def test_only_the_named_files_know_the_table_or_its_functions() -> None:
     assert found == [
         "privacy/export_builder.py",   # the workspace export lists the table (the Owner reads the unexpired rows through the same row policy)
         "scheduler/worker.py", "telephony/call_back_number.py", "telephony/call_session.py", "telephony/housekeeping.py", "telephony/inbound_routes.py", "telephony/inbound_store.py",
-        "telephony/models.py", "telephony/phone_llm.py", "telephony/repository.py", "telephony/routes.py", "telephony/service.py", "today/models.py", "today/routes.py",
+        "telephony/models.py", "telephony/phone_llm.py",
+        "telephony/refused_calls.py",   # writes only, through the NumberKeeper: a call refused because every line was busy (23 Dec 2026)
+        "telephony/repository.py", "telephony/routes.py", "telephony/service.py", "today/models.py", "today/routes.py",
     ], found
 
 

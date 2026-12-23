@@ -123,7 +123,7 @@ class ContextService:
         )
 
     def _call_fit(self, token: str, tenant_id: uuid.UUID, notes: str) -> CallFitOut | None:
-        """Do these notes reach a call whole? The same pack and the same budget as a real call (app/telephony/fact_pack.build): everything but the notes is built first, the notes get what is left."""
+        """Do these notes reach a call whole? The same pack and the same budget as a real call (app/telephony/fact_pack.build): the notes get what the other facts leave, and the other facts leave room for the owner's rules."""
         from app.telephony import fact_pack
 
         getter = getattr(self._repo, "fact_pack", None)
@@ -137,9 +137,8 @@ class ContextService:
         if not isinstance(raw, dict):
             return None
         try:   # (review: a pack the builder cannot read must not break the notes page; it only hides the line)
-            others = fact_pack.build({**raw, "notes": ""}).tokens
-            lines = [" ".join(line.split()) for line in fact_pack.strip_amounts(notes).splitlines() if line.strip()]
-            needed = sum(fact_pack.tokens(line) for line in lines)
+            others = sum(fact_pack.tokens(f["text"]) for f in fact_pack.build({**raw, "notes": notes}).facts if f["kind"] != "notes")   # built WITH these notes: rules in them take room from the other facts
+            needed = sum(fact_pack.tokens(line) for line in fact_pack.note_lines(notes))
         except Exception as exc:  # noqa: BLE001 - only the class is logged
             logger.info("notes call fit not built: %s", exc.__class__.__name__)
             return None

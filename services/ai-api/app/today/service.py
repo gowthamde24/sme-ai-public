@@ -27,6 +27,8 @@ from app.today.models import (
     TodayOut,
 )
 
+# the items about a call that somebody must return (a person asked for, a visit asked for, an answer owed)
+CALL_BACK_KINDS = ("person_requested", "visit_requested", "follow_up_owed")
 MICROS_PER_PAISE = (
     10_000  # agent costs are kept in millionths of a rupee (100 paise = 1,000,000 micros)
 )
@@ -61,7 +63,7 @@ def _int(value: Any, what: str) -> int:
     return value
 
 
-def _india_time(iso: str) -> str:
+def india_time(iso: str) -> str:
     """An ISO time as India time in plain words: "Tue 3 Nov, 10:00"."""
     from datetime import datetime, timedelta, timezone
 
@@ -121,11 +123,11 @@ def _summary(kind: str, ref: str, amount: int | None) -> str:
     if kind == "campaign_approval":
         return f"A {_CAMPAIGN_WORDS.get(ref, 'message campaign')} is drafted and waiting for your approval. Nothing is sent before you approve it."
     if kind == "visit_requested":
-        return f"A caller wants to visit on {_india_time(ref)}. Book it in Visits, then mark it done."
+        return f"A caller wants to visit on {india_time(ref)}. Book it in Visits, then mark it done."
     if kind == "follow_up_owed":   # ref: "<why>|<the callback time the caller said, or nothing>"
         why, _, when = ref.partition("|")
         if why == "asked_to_be_called":
-            at_time = f" (they said {_india_time(when)})" if when else ""
+            at_time = f" (they said {india_time(when)})" if when else ""
             return f"A caller asked to be called back{at_time}. Call them, then mark it done."
         return "Your assistant told a caller that somebody would find out and get back to them. Find the answer, tell them, then mark it done."
     if kind == "person_requested":

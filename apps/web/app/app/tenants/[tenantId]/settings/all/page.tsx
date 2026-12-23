@@ -300,7 +300,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
   let wallet: PlanWallet | null = null;
   if (section === "business") {
     try {
-      [plan, usage, profile, wallet] = await Promise.all([readPlanCached(user.accessToken, tenantId).catch(rethrowAuth), admin && !hasPlan ? readUsageCached(user.accessToken, tenantId).catch(rethrowAuth) : null, settle(() => getBusinessProfile(user.accessToken, tenantId)), readBalanceCached(user.accessToken, tenantId).then(planWallet)]);
+      [plan, usage, profile, wallet] = await Promise.all([readPlanCached(user.accessToken, tenantId).catch(rethrowAuth), admin && !hasPlan ? readUsageCached(user.accessToken, tenantId).catch(rethrowAuth) : null, settle(() => getBusinessProfile(user.accessToken, tenantId)), readBalanceCached(user.accessToken, tenantId).then((b) => planWallet(b, lang))]);
     } catch (error) {
       if (error instanceof ApiAuthError) redirect("/login");
       escalate(error);
@@ -603,7 +603,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
                 )}
                 <div>
                   <dt className="text-sm text-muted">{t("settings.business.plan")}</dt>
-                  <dd data-part="business-plan" className="font-display text-xl font-semibold">{earlyAccess() ? t("frame.early") : (planText(plan, labels, wallet) ?? t("frame.notyet"))}</dd>
+                  <dd data-part="business-plan" className="font-display text-xl font-semibold">{earlyAccess() ? t("frame.early") : (wallet?.exempt ?? planText(plan, labels, wallet) ?? t("frame.notyet"))}</dd>
                 </div>
                 <div>
                   <dt className="text-sm text-muted">{t("settings.business.url")}</dt>

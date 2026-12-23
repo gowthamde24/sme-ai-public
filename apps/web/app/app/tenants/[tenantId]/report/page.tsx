@@ -16,8 +16,8 @@ import { withModuleWords } from "@/lib/packs/module-words";
 import { readPackCached } from "@/lib/packs/read";
 
 import { readReport } from "./report-data";
-import { ReportsV6Page } from "./v6";
 import { designV6 } from "@/lib/screens/flag";
+import { performanceQuery } from "@/lib/reports-v6/period";
 import { packReportWords } from "./pack-report-words";
 import { reportWords } from "./report-words";
 import { BRAND_NAME } from "@/design/brand";
@@ -40,6 +40,8 @@ export default async function ReportPage({ params, searchParams }: PageProps<"/a
   const user = await requireUser();
   const { tenantId } = await params;
   if (!isCanonicalUuid(tenantId)) notFound();
+  // design system v6: there is one Performance page (owner, 23 Dec 2026). This address and its old periods lead to it
+  if (designV6()) redirect(`/app/tenants/${tenantId}/performance${performanceQuery(await searchParams, clock())}`);
   let tenant;
   try {
     tenant = await fetchTenant(user.accessToken, tenantId);
@@ -58,17 +60,6 @@ export default async function ReportPage({ params, searchParams }: PageProps<"/a
         <ReportNoAccess labels={labels} />
       </main>
     );
-  }
-  // design system v6: results first (the funnel, the sources, the cost of a visit); the business type's own reports stay under it
-  if (designV6()) {
-    let v6entries: { code: string; window: "range" | "day" | "week" }[] = [];
-    try {
-      v6entries = (await getReportCatalogue(user.accessToken, tenantId)).items.filter((i) => i.code !== "weekly.summary").map((i) => ({ code: i.code, window: i.window }));
-    } catch (error) {
-      if (error instanceof ApiAuthError) redirect("/login");
-      escalate(error);
-    }
-    return ReportsV6Page({ token: user.accessToken, userId: user.id, tenantId, businessName: tenant.name, query: await searchParams, more: <PackReportsList base={`/app/tenants/${tenantId}`} entries={v6entries} words={packReportWords(lang)} /> });
   }
   let data;
   try {
