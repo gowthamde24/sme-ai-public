@@ -74,6 +74,14 @@ class OutreachService:
     def rule_state(self, token: str, tenant_id: uuid.UUID, rule_id: uuid.UUID, action: str) -> m.RuleOut:
         return self._rule(token, tenant_id, self._repo.rule_state(token, tenant_id, rule_id, action))
 
+    def rules_switch(self, token: str, tenant_id: uuid.UUID, on: bool) -> None:
+        """All standing rules at once, in one database transaction (migration 20261231998801): off pauses every rule that is on, on starts the newest rule of each source. Nothing is left half done."""
+        self._repo.rules_switch(token, tenant_id, on)
+
+    def rules_counts(self, token: str, tenant_id: uuid.UUID) -> m.RuleCounts:
+        """How many rules run and how many are paused, one per enquiry source: numbers only, for every member (Sales and Viewer may not read the rules or the policy)."""
+        return _typed(m.RuleCounts, self._repo.rules_counts(token, tenant_id))
+
     def rule_caps(self, token: str, tenant_id: uuid.UUID, rule_id: uuid.UUID, body: m.CapsIn) -> m.RuleOut:
         return self._rule(token, tenant_id, self._repo.caps(token, tenant_id, "rule", rule_id, body.max_calls_per_day, body.max_total_minutes))
 

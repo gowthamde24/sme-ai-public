@@ -7,6 +7,7 @@ from datetime import date, datetime
 from typing import Any
 
 from app.outreach.errors import OutreachStateError, PlanChangedError
+from app.outreach.models import RuleCounts
 from app.tenancy.repository import UpstreamError
 
 SHA = "a" * 64
@@ -116,6 +117,14 @@ class FakeOutreachRepository:
         self._hit("rule_state", rule_id, action)
         return self.rule_doc(rule_id, active=action == "resume")
 
+    def rules_switch(self, token: str, tenant_id: uuid.UUID, on: bool) -> dict[str, Any]:
+        self._hit("rules_switch", on)
+        return {"running": 1 if on else 0, "paused": 0 if on else 1, "changed": 1}
+
+    def rules_counts(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        self._hit("rules_counts")
+        return {"running": 1, "paused": 0, "running_call": 1, "running_message": 0, "paused_owner": 0, "paused_staff": 0, "paused_limit": 0, "paused_plan": 0}
+
     def result(self, token: str, tenant_id: uuid.UUID, item_id: uuid.UUID, result: str, outcome: dict[str, Any] | None, minutes: float, stop: bool) -> dict[str, Any]:
         self._hit("result", item_id, result)
         if self.refuse_results:
@@ -158,3 +167,18 @@ class FakeOutreachRepository:
         self._hit("reminders", limit)
         due, self.reminders_due = self.reminders_due, []
         return due
+
+
+def current_rules(rows: list[Any]) -> list[Any]:
+    """app.outreach_current_rules in small: one rule per source, the one that is on, else the one that was on last."""
+    newest: dict[str, Any] = {}
+    for row in sorted(rows, key=lambda r: (r.active, r.paused_at.timestamp() if r.paused_at else 0.0, str(r.id))):
+        newest[row.source] = row
+    return list(newest.values())
+
+
+def rule_counts(rows: list[Any]) -> RuleCounts:
+    now = current_rules(rows)
+    off = [r.paused_reason for r in now if not r.active]
+    on = [r for r in now if r.active]
+    return RuleCounts(running=len(on), paused=len(off), running_call=len(on), running_message=0, paused_owner=off.count("owner"), paused_staff=off.count("staff"), paused_limit=off.count("cap_calls") + off.count("cap_minutes"), paused_plan=off.count("billing"))
