@@ -131807,6 +131807,17 @@
    "kn": "reviewed"
   }
  },
+ "phn.sub.off": {
+  "en": "The number your customers call.",
+  "te": "మీ కస్టమర్లు కాల్ చేసే నంబర్.",
+  "hi": "वह नंबर जिस पर आपके ग्राहक कॉल करते हैं।",
+  "kn": "ನಿಮ್ಮ ಗ್ರಾಹಕರು ಕರೆ ಮಾಡುವ ನಂಬರ್.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "phn.setup": {
   "en": "Our team helps you get a phone number for calls; ask us by e-mail, on WhatsApp or by phone. Once it is on, your assistant starts answering it.",
   "te": "కాల్స్ కోసం ఫోన్ నంబర్ తీసుకోవడంలో మా టీమ్ హెల్ప్ చేస్తుంది; ఈమెయిల్, WhatsApp లేదా ఫోన్‌లో అడగండి. అది ఆన్ అయ్యాక మీ అసిస్టెంట్ దానికి జవాబు ఇవ్వడం మొదలుపెడుతుంది.",

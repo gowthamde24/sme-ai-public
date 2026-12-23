@@ -51,6 +51,9 @@ export const metadata = { title: `Phone numbers · ${BRAND_NAME}` };
 export const dynamic = "force-dynamic";
 const LOCALE: Record<string, string> = { en: "en-IN", te: "te-IN", hi: "hi-IN", kn: "kn-IN" };
 
+/** The line under the title: "Your assistant answers it." only while calls are on for a number; numbers with calls off or not ready must not disagree with their own row. */
+const subOf = (numbers: readonly OwnNumber[]) => (numbers.length === 0 || numbers.some((n) => n.state === "calls_on") ? ("phn.sub" as const) : ("phn.sub.off" as const));
+
 /**
  * /app/tenants/[tenantId]/phone-number (sidebar v2, AI team > Phone number; Owner and Admin): the number the assistant calls customers from. There is no telephony yet (real calls stay off until the lawyer review and a registered
  * number), so the page says so honestly: "Not set up yet · coming soon". It shows no number, takes no input and connects nothing. The WhatsApp number is a different thing (Integrations > WhatsApp): its state is one row here, under the numbers for calls.
@@ -255,7 +258,7 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
     const rows = myNumbers ?? <NumberRows words={wordsFor(lang, ["nrow.", "phn.calls", "pick.type.short."])} numbers={all} addHref={canAdd ? `${here}?add=1` : null} locale={LOCALE[lang] ?? "en-IN"} fallbackPrice={numberPrice} proven={proven} />;
     return (
       <main className={pageMain} lang={lang}>
-        <PageTop title={await menuTitle("phone", lang, user.accessToken, tenantId)} sub={t(done ? "phn.sub" : "pick.sub")} action={refresh} />
+        <PageTop title={await menuTitle("phone", lang, user.accessToken, tenantId)} sub={t(done ? subOf(all) : "pick.sub")} action={refresh} />
         {rentLine(rent, rentMin)}
         {done ? rows : null}
         <div className="mt-4">
@@ -285,7 +288,7 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
   const simpleMin = await topupMin(simpleRent);
   return (
     <main className={pageMain} lang={lang}>
-      <PageTop title={await menuTitle("phone", lang, user.accessToken, tenantId)} sub={t("phn.sub")} action={refresh} />
+      <PageTop title={await menuTitle("phone", lang, user.accessToken, tenantId)} sub={t(subOf(numberRead.mode === "ok" && numberRead.own ? [numberRead.own] : []))} action={refresh} />
       {rentLine(simpleRent, simpleMin)}
       <PhoneNumberSimple words={wordsFor(lang, ["phn.", "pick.type.short.", "pick.paused"])} own={numberRead.mode === "ok" ? numberRead.own : null} unread={numberRead.mode === "unread"} proven={proven} />
       {forwardCard(numberRead.mode === "ok" ? numberRead.own : null)}

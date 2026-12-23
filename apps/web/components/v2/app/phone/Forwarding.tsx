@@ -12,7 +12,7 @@ import { makeT, type Words } from "../words";
 /**
  * "Keep your shop number too": the phone company and its forwarding code for unanswered calls (standard GSM `**61*<number>#`; Jio has none, the text says where to look). Used by the picker's step 3 and,
  * as soon as the API says the number takes real calls (C1's #1709 `takes_real_calls: true`, app audit item 15), on the Phone numbers page while the business is still being verified.
- * On a phone "Dial this code" opens the dialler with the code; on a computer it is "Copy". Both codes stay on the page as text: some phones refuse such a code from a link. Words: `pick.s3.`, `pick.co.`, `lsrc.cop`.
+ * "Copy" is always there; on a phone "Dial this code" beside it opens the dialler with the code. Both codes stay on the page as text: some phones refuse such a code from a link. Words: `pick.s3.`, `pick.co.`, `lsrc.cop`.
  */
 export function Forwarding({ words, number, idPrefix = "pick" }: { words: Words; number: string; idPrefix?: string }) {
   const t = makeT(words);
@@ -41,22 +41,22 @@ export function Forwarding({ words, number, idPrefix = "pick" }: { words: Words;
           <p className="m-0 font-mono text-[17px] tabular-nums text-ink" data-part="code-on">
             {code.on}
           </p>
-          {/* a phone = a touch screen and a narrow window; a computer or a tablet has no dialler */}
-          <div className="hidden max-md:pointer-coarse:block">
-            <a href={dialHref(code.on)} data-part="dial-code" className={btnQuiet}>
-              {t("pick.s3.dial")}
-            </a>
-          </div>
-          <div className="max-md:pointer-coarse:hidden">
+          {/* a phone = a touch screen and a narrow window; a computer or a tablet has no dialler. "Copy" is there on both: some iPhones refuse a link with * or # */}
+          <div className="flex flex-wrap gap-2">
+            <div className="hidden max-md:pointer-coarse:block">
+              <a href={dialHref(code.on)} data-part="dial-code" className={btnQuiet}>
+                {t("pick.s3.dial")}
+              </a>
+            </div>
             <button type="button" data-part="copy-code" className={btnQuiet} onClick={() => void copyToClipboard(code.on).then((ok) => setCopied({ code: code.on, ok }))}>
               {t(said?.ok ? "lsrc.copied" : "lsrc.copy")}
             </button>
-            {said && !said.ok ? (
-              <p role="alert" className="m-0 mt-1.5 text-sm text-red-text">
-                {t("lsrc.copy.fail")}
-              </p>
-            ) : null}
           </div>
+          {said && !said.ok ? (
+            <p role="alert" className="m-0 text-sm text-red-text">
+              {t("lsrc.copy.fail")}
+            </p>
+          ) : null}
           <p className="m-0 text-sm text-muted">
             {t("pick.s3.off")} <span className="font-mono">{code.off}</span>
           </p>

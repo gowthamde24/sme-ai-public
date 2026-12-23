@@ -63,7 +63,7 @@ describe("the forwarding codes ('Keep your shop number too')", () => {
     fireEvent.change(screen.getByLabelText("Your phone company"), { target: { value: "jio" } });
     expect(document.querySelector('[data-part="code-none"]')).not.toBeNull();
   });
-  it("a phone gets 'Dial this code' (a tel: link with # written %23), a computer gets Copy; both codes stay as text", async () => {
+  it("Copy is always there, a phone also gets 'Dial this code' (a tel: link with # written %23); both codes stay as text", async () => {
     const writeText = vi.fn(async () => undefined);
     vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
     render(<Forwarding words={WORDS} number="+919429492465" />);
@@ -72,7 +72,7 @@ describe("the forwarding codes ('Keep your shop number too')", () => {
     expect(dial.parentElement?.className).toBe("hidden max-md:pointer-coarse:block");
     expect(document.body.textContent).toContain("##61#");
     const copy = screen.getByRole("button", { name: "Copy" });
-    expect(copy.parentElement?.className).toBe("max-md:pointer-coarse:hidden");
+    expect(copy.parentElement?.className).not.toContain("hidden"); // some iPhones refuse a tel: link with * or #
     fireEvent.click(copy);
     expect(await screen.findByRole("button", { name: "Copied" })).toBeInTheDocument();
     expect(writeText).toHaveBeenCalledWith("**61*+919429492465#");
