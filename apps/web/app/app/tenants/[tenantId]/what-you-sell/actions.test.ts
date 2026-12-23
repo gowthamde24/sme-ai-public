@@ -70,7 +70,7 @@ describe("saving one entry", () => {
       const [tenant, id, input] = m.saveItem.mock.calls[0];
       expect(tenant).toBe(T);
       expect(id).toMatch(/^[0-9a-f-]{36}$/);
-      expect(input).toEqual({ name: "Red silk", fabric: "kanchi_pattu", colours: ["red"], zari: "none", border: null, occasions: [], priceBand: "5k_10k", stockStatus: "few_left", active: false, price: { rupees: 9000 } });
+      expect(input).toEqual({ name: "Red silk", fabric: "other", colours: ["red"], zari: "none", border: null, occasions: [], priceBand: "5k_10k", stockStatus: "few_left", active: false, price: { rupees: 9000 } });
       expect(m.putQuantity).toHaveBeenCalledWith("tok", T, id, 2);
       expect(r).toMatchObject({ ok: true, data: { photosPath: `/catalogue/${id}`, note: null, entry: { name: "Red silk", stock: { state: "few_left", count: 2 } } } });
     });

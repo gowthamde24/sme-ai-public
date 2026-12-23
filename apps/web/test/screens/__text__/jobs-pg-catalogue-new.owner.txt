@@ -5,10 +5,10 @@ form:
 <text label="Name" maxlength=120 described-by="For example: Maroon Kanchi pattu with temple border">
 For example: Maroon Kanchi pattu with temple border A
 <select label="Fabric">
-  options: Kanchi pattu=kanchi_pattu* | Dharmavaram silk=dharmavaram_silk | Soft silk=soft_silk | Cotton silk=cotton_silk | Banarasi=banarasi | Mysore silk=mysore_silk | Uppada=uppada | Pure cotton=pure_cotton | Georgette=georgette | Other=other
+  options: Choose the fabric=* | Kanchi pattu=kanchi_pattu | Dharmavaram silk=dharmavaram_silk | Soft silk=soft_silk | Cotton silk=cotton_silk | Banarasi=banarasi | Mysore silk=mysore_silk | Uppada=uppada | Pure cotton=pure_cotton | Georgette=georgette | Other=other
 saree, about
 <select label="Price range">
-  options: Under ₹5,000=under_5k | ₹5,000 to ₹10,000=5k_10k | ₹10,000 to ₹25,000=10k_25k* | ₹25,000 to ₹50,000=25k_50k | Above ₹50,000=above_50k
+  options: Choose the price range=* | Under ₹5,000=under_5k | ₹5,000 to ₹10,000=5k_10k | ₹10,000 to ₹25,000=10k_25k | ₹25,000 to ₹50,000=25k_50k | Above ₹50,000=above_50k
 .
 details (open):
 summary: In these colours: Choose colours

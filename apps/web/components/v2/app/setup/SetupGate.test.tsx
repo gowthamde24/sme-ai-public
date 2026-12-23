@@ -283,11 +283,38 @@ describe("the first saree step", () => {
     next();
   };
   const pick = (f = png()) => fireEvent.change(document.querySelector<HTMLInputElement>('input[type="file"]')!, { target: { files: [f] } });
+  const choose = () => {
+    fireEvent.change(screen.getByLabelText("Fabric"), { target: { value: "kanchi_pattu" } });
+    fireEvent.change(screen.getByLabelText("Colour"), { target: { value: "maroon" } });
+    fireEvent.change(screen.getByLabelText("Price range"), { target: { value: "10k_25k" } });
+  };
+  it("nothing is chosen for the shop: the fabric, the colour and the price range are asked, one after the other", () => {
+    const act = actions();
+    gate(fresh(), act);
+    toSaree();
+    pick();
+    for (const [label, value, asks] of [["Fabric", "uppada", "Choose the fabric"], ["Colour", "green", "Choose the colour"], ["Price range", "5k_10k", "Choose the price range"]]) {
+      expect(screen.getByLabelText(label)).toHaveValue("");
+      fireEvent.click(screen.getByRole("button", { name: "Add this saree" }));
+      expect(screen.getByRole("alert")).toHaveTextContent(asks);
+      fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    }
+    expect(act.saved).toHaveLength(0);
+  });
+  it("a name the person writes shows its fabric, until they choose one", () => {
+    gate(fresh());
+    toSaree();
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Mysore silk" } });
+    expect(screen.getByLabelText("Fabric")).toHaveValue("mysore_silk");
+    fireEvent.change(screen.getByLabelText("Fabric"), { target: { value: "uppada" } });
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Banarasi" } });
+    expect(screen.getByLabelText("Fabric")).toHaveValue("uppada");
+  });
   it("needs a photo first; the name follows the fabric and colour until the person writes their own", () => {
     const act = actions();
     gate(fresh(), act);
     toSaree();
-    expect(screen.getByLabelText("Name")).toHaveValue("Maroon Kanchi pattu");
+    expect(screen.getByLabelText("Name")).toHaveValue("");
     fireEvent.change(screen.getByLabelText("Fabric"), { target: { value: "banarasi" } });
     fireEvent.change(screen.getByLabelText("Colour"), { target: { value: "green" } });
     expect(screen.getByLabelText("Name")).toHaveValue("Green Banarasi");
@@ -303,6 +330,7 @@ describe("the first saree step", () => {
     const upload = vi.fn(okUpload);
     gate(fresh(), act, { uploader: upload });
     toSaree();
+    choose();
     pick();
     expect(URL.createObjectURL).toHaveBeenCalled();
     fireEvent.click(screen.getByRole("radio", { name: /rich/i }));
@@ -321,6 +349,7 @@ describe("the first saree step", () => {
     const upload = vi.fn(okUpload);
     gate(fresh(), actions({ saveItem: async () => ({ ok: false, error: "Something in the form was not accepted. Check it and try again." }) }), { uploader: upload });
     toSaree();
+    choose();
     pick();
     fireEvent.click(screen.getByRole("button", { name: "Add this saree" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Something in the form was not accepted.");
@@ -332,6 +361,7 @@ describe("the first saree step", () => {
     const upload = vi.fn<Uploader>().mockResolvedValueOnce({ ok: false, code: "photo_too_large" }).mockImplementation(okUpload);
     gate(fresh(), act, { uploader: upload });
     toSaree();
+    choose();
     pick();
     fireEvent.click(screen.getByRole("button", { name: "Add this saree" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("The details were saved, but the photo did not upload: This photo is bigger than 5 MB. Choose the photo again.");
@@ -350,6 +380,7 @@ describe("the first saree step", () => {
       </SetupGate>,
     );
     toSaree();
+    choose();
     pick(new File(["x"], "a.txt", { type: "text/plain" }));
     fireEvent.click(screen.getByRole("button", { name: "Add this saree" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Use a JPEG, PNG or WebP photo.");
@@ -358,6 +389,7 @@ describe("the first saree step", () => {
   it("a network drop while uploading is said in words", async () => {
     gate(fresh(), actions(), { uploader: async () => ({ ok: false, code: "network" }) });
     toSaree();
+    choose();
     pick();
     fireEvent.click(screen.getByRole("button", { name: "Add this saree" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("The connection dropped. Try again.");

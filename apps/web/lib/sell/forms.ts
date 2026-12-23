@@ -1,3 +1,4 @@
+import { guessFabric } from "@/lib/catalogue/fabric-guess";
 import { COLOURS, MAX_COLOURS, MAX_NAME, MAX_PRICE_PAISE, MIN_PRICE_PAISE, type PriceBand } from "@/lib/api/catalogue";
 import type { SaveInput } from "@/components/v2/app/catalogue/catalogue-types";
 
@@ -48,7 +49,7 @@ export function formOf<S extends SellStyle>(entry: Extract<SellEntry, { style: S
 export function formOf(entry: SellEntry): SellForm[SellStyle] {
   switch (entry.style) {
     case "products":
-      return { name: entry.name, price: entry.pricePaise === null ? "" : plain(entry.pricePaise), colours: entry.colours, stock: entry.stock.state === "sold_out" ? "in_stock" : entry.stock.state, count: entry.stock.count === null ? "" : String(entry.stock.count) };
+      return { name: entry.name, price: entry.pricePaise === null ? "" : plain(entry.pricePaise), colours: entry.colours, stock: entry.stock.state === "sold_out" ? "in_stock" : entry.stock.state, count: entry.stock.state === "sold_out" ? "0" : entry.stock.count === null ? "" : String(entry.stock.count) }; // sold out opens as a count of 0, so another change never puts it back in stock
     case "services":
       return { name: entry.name, minutes: entry.minutes === null ? "" : String(entry.minutes), price: entry.pricePaise === null ? "" : plain(entry.pricePaise), priceFrom: entry.priceFrom, booking: entry.booking, place: entry.place ?? "" };
     case "courses":
@@ -82,7 +83,8 @@ export function buildProduct(id: string, f: SellForm["products"], prior: Product
       priceBand: band,
       colours: f.colours,
       stock: { state: count === 0 ? "sold_out" : f.stock, count },
-      keep: prior?.keep ?? { fabric: "kanchi_pattu", zari: "none", border: null, occasions: [], active: false },
+      // the sheet does not ask the fabric and the assistant tells it to customers: only what the name says, never a guess of ours
+      keep: prior?.keep ?? { fabric: guessFabric(name) ?? "other", zari: "none", border: null, occasions: [], active: false },
     },
   };
 }
@@ -161,7 +163,7 @@ export function buildEntry(style: SellStyle, id: string, form: SellForm[SellStyl
 
 /**
  * THE PAYLOAD OF A PRODUCT: exactly what the old catalogue form sends to `saveItemAction` (components/v2/app/catalogue/ItemEditor.tsx): the whole item, `active` as it is (a new saree is not shown until it has a photo), and the exact price only when the Owner typed one.
- * What the sheet does not ask (fabric, zari, border, occasions) is carried from the item (a new one gets the old form's own defaults).
+ * What the sheet does not ask (fabric, zari, border, occasions) is carried from the item (a new one: the fabric its name says, else "other").
  */
 export function productSaveInput(entry: ProductEntry, owner: boolean, typedPrice: string): SaveInput {
   const paise = typedPrice.trim() === "" ? null : rupeesOf(typedPrice);
@@ -173,7 +175,7 @@ export function productSaveInput(entry: ProductEntry, owner: boolean, typedPrice
     border: entry.keep.border,
     occasions: entry.keep.occasions,
     priceBand: entry.priceBand,
-    stockStatus: entry.stock.state === "sold_out" ? "in_stock" : entry.stock.state,
+    stockStatus: entry.stock.state === "sold_out" ? "out_of_stock" : entry.stock.state, // a caller is told this word
     active: entry.keep.active,
     ...(owner && paise !== null ? { price: { rupees: paise / 100 } } : {}),
   };

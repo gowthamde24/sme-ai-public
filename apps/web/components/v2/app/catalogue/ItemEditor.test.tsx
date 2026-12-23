@@ -43,6 +43,7 @@ const choose = () => document.querySelector("input[data-input=choose]") as HTMLI
 const fill = (name = "Maroon Kanchi pattu") => {
   fireEvent.change(screen.getByLabelText("Name"), { target: { value: name } });
   fireEvent.click(screen.getByLabelText("Maroon"));
+  fireEvent.change(screen.getByLabelText("Price range"), { target: { value: "10k_25k" } });
 };
 const save = () => act(async () => void fireEvent.click(screen.getByRole("button", { name: "Save" })));
 const tray = () => Array.from(document.querySelectorAll("[data-tray=photos] > li"));
@@ -150,6 +151,34 @@ describe("saving: details, photos with progress, order, then show", () => {
     expect((screen.getByLabelText("Fabric") as HTMLSelectElement).value).toBe("uppada"); // her own choice stays
   });
 
+  it("a new saree starts with no fabric and no price range: Save asks for each, and nothing is filled in for the owner", async () => {
+    const { actions } = show();
+    const fabric = () => screen.getByLabelText("Fabric") as HTMLSelectElement;
+    const band = () => screen.getByLabelText("Price range") as HTMLSelectElement;
+    expect([fabric().value, band().value]).toEqual(["", ""]);
+    expect(fabric()).toHaveTextContent("Choose the fabric");
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Red saree" } });
+    fireEvent.click(screen.getByLabelText("Red"));
+    await save();
+    expect(screen.getByRole("alert")).toHaveTextContent("Choose the fabric");
+    fireEvent.change(fabric(), { target: { value: "other" } });
+    await save();
+    expect(screen.getByRole("alert")).toHaveTextContent("Choose the price range");
+    expect(actions.save).not.toHaveBeenCalled();
+    fireEvent.change(band(), { target: { value: "5k_10k" } });
+    await save();
+    expect(actions.save).toHaveBeenCalledWith(ID, expect.objectContaining({ name: "Red saree", fabric: "other", priceBand: "5k_10k" }));
+  });
+
+  it("the guess from the name goes away again when the name no longer says it", () => {
+    show();
+    const name = screen.getByLabelText("Name");
+    fireEvent.change(name, { target: { value: "Mysore silk" } });
+    expect(screen.getByLabelText("Fabric")).toHaveValue("mysore_silk");
+    fireEvent.change(name, { target: { value: "Red saree" } });
+    expect(screen.getByLabelText("Fabric")).toHaveValue("");
+  });
+
   it("shows how far each upload is while it is sent, then that it is done", async () => {
     let finish!: () => void;
     let report!: (p: number) => void;
@@ -247,11 +276,14 @@ describe("saving: details, photos with progress, order, then show", () => {
     expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
   });
 
-  it("checks the name and the colours first, in words, and sends nothing", async () => {
+  it("checks the name, the fabric and the colours first, in words, and sends nothing", async () => {
     const { actions } = show();
     await save();
     expect(screen.getByRole("alert")).toHaveTextContent("Write a name for the saree.");
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Saree" } });
+    await save();
+    expect(screen.getByRole("alert")).toHaveTextContent("Choose the fabric");
+    fireEvent.change(screen.getByLabelText("Fabric"), { target: { value: "uppada" } });
     await save();
     expect(screen.getByRole("alert")).toHaveTextContent("Pick one to four colours.");
     expect(actions.save).not.toHaveBeenCalled();

@@ -4,6 +4,8 @@ import * as React from "react";
 
 import { COLOURS, FABRICS, PRICE_BANDS, ZARIS, type Colour, type Fabric, type PriceBand, type Zari } from "@/lib/api/catalogue";
 
+import { guessFabric } from "@/lib/catalogue/fabric-guess";
+
 import { bandText } from "../catalogue/catalogue-logic";
 import type { Uploader } from "../catalogue/catalogue-types";
 import { photoErrorKey } from "../catalogue/photo-errors";
@@ -27,11 +29,13 @@ export function SareeStep({ words, itemId, uploadUrl, save, onAdded, uploader, p
   const upload = React.useMemo(() => uploader ?? uploaderFor(uploadUrl), [uploader, uploadUrl]);
   const [file, setFile] = React.useState<File | null>(null);
   const [preview, setPreview] = React.useState<string | null>(null);
-  const [fabric, setFabric] = React.useState<Fabric>("kanchi_pattu");
-  const [colour, setColour] = React.useState<Colour>("maroon");
+  // "" = not chosen yet, and the button asks for it: the assistant tells customers the fabric, the colour and the price range, so none of them is filled in for the owner
+  const [fabric, setFabric] = React.useState<Fabric | "">("");
+  const [fabricChosen, setFabricChosen] = React.useState(false); // until then the fabric follows the name the person writes
+  const [colour, setColour] = React.useState<Colour | "">("");
   const [zari, setZari] = React.useState<Zari>("light");
-  const [band, setBand] = React.useState<PriceBand>("10k_25k");
-  const [name, setName] = React.useState(() => autoName(words, "kanchi_pattu", "maroon"));
+  const [band, setBand] = React.useState<PriceBand | "">("");
+  const [name, setName] = React.useState("");
   const [named, setNamed] = React.useState(false); // the person wrote their own name: stop filling it in
   const [busy, setBusy] = React.useState(false);
   const [percent, setPercent] = React.useState<number | null>(null);
@@ -46,8 +50,8 @@ export function SareeStep({ words, itemId, uploadUrl, save, onAdded, uploader, p
     },
     [preview],
   );
-  const retitle = (f: Fabric, c: Colour) => {
-    if (!named) setName(autoName(words, f, c));
+  const retitle = (f: Fabric | "", c: Colour | "") => {
+    if (!named && f !== "" && c !== "") setName(autoName(words, f, c));
   };
 
   function pick(e: React.ChangeEvent<HTMLInputElement>) {
@@ -64,6 +68,9 @@ export function SareeStep({ words, itemId, uploadUrl, save, onAdded, uploader, p
     e.preventDefault();
     if (busy || done) return;
     if (!file) return setProblem(say(words, "setup.s3.err.photo"));
+    if (fabric === "") return setProblem(say(words, "catalogue.err.fabric"));
+    if (colour === "") return setProblem(say(words, "catalogue.err.colour"));
+    if (band === "") return setProblem(say(words, "catalogue.err.band"));
     const trimmed = name.trim();
     if (trimmed.length < 1 || trimmed.length > 120) return setProblem(say(words, "catalogue.err.name"));
     setProblem(null);
@@ -139,10 +146,16 @@ export function SareeStep({ words, itemId, uploadUrl, save, onAdded, uploader, p
             value={fabric}
             onChange={(e) => {
               setFabric(e.target.value as Fabric);
+              setFabricChosen(true);
               retitle(e.target.value as Fabric, colour);
             }}
             className={field}
           >
+            {fabric === "" ? (
+              <option value="" disabled>
+                {say(words, "catalogue.err.fabric")}
+              </option>
+            ) : null}
             {FABRICS.map((f) => (
               <option key={f} value={f}>
                 {say(words, `catalogue.fabric.${f}`)}
@@ -163,6 +176,11 @@ export function SareeStep({ words, itemId, uploadUrl, save, onAdded, uploader, p
             }}
             className={field}
           >
+            {colour === "" ? (
+              <option value="" disabled>
+                {say(words, "catalogue.err.colour")}
+              </option>
+            ) : null}
             {COLOURS.map((c) => (
               <option key={c} value={c}>
                 {say(words, `catalogue.colour.${c}`)}
@@ -187,6 +205,11 @@ export function SareeStep({ words, itemId, uploadUrl, save, onAdded, uploader, p
           {say(words, "catalogue.field.price_band")}
         </label>
         <select id="setup-band" value={band} onChange={(e) => setBand(e.target.value as PriceBand)} className={field}>
+          {band === "" ? (
+            <option value="" disabled>
+              {say(words, "catalogue.err.band")}
+            </option>
+          ) : null}
           {PRICE_BANDS.map((b) => (
             <option key={b} value={b}>
               {bandText(words, b)}
@@ -206,6 +229,7 @@ export function SareeStep({ words, itemId, uploadUrl, save, onAdded, uploader, p
           onChange={(e) => {
             setName(e.target.value);
             setNamed(true);
+            if (!fabricChosen) setFabric(guessFabric(e.target.value) ?? "");
           }}
           className={field}
         />

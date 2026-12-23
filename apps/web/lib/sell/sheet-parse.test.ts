@@ -58,6 +58,7 @@ describe("a saree shop's sheet", () => {
   it("takes the fabric from the name, else 'other'", () => {
     expect(fabricIn("Kanchi pattu bridal red")).toBe("kanchi_pattu");
     expect(fabricIn("Dharmavaram silk maroon")).toBe("dharmavaram_silk");
+    expect(fabricIn("Kanjivaram red")).toBe("kanchi_pattu"); // the same hints as the forms
     expect(fabricIn("Printed saree")).toBe("other");
   });
   it("rows from a photo or PDF reading keep how sure it was; an unsure ready row is counted 'to check' until the owner edits it; a draft with no price needs one", () => {

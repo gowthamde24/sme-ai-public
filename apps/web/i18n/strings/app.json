@@ -10430,6 +10430,39 @@
    "kn": "reviewed"
   }
  },
+ "catalogue.err.fabric": {
+  "en": "Choose the fabric",
+  "te": "ఫ్యాబ్రిక్ ఎంచుకోండి",
+  "hi": "कपड़ा चुनें",
+  "kn": "ಫ್ಯಾಬ್ರಿಕ್ ಆರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.err.colour": {
+  "en": "Choose the colour",
+  "te": "రంగు ఎంచుకోండి",
+  "hi": "रंग चुनें",
+  "kn": "ಬಣ್ಣ ಆರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.err.band": {
+  "en": "Choose the price range",
+  "te": "ధర రేంజ్ ఎంచుకోండి",
+  "hi": "दाम की रेंज चुनें",
+  "kn": "ಬೆಲೆಯ ರೇಂಜ್ ಆರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "catalogue.err.price": {
   "en": "The exact price must be between ₹1 and ₹10,00,000.",
   "te": "కచ్చితమైన ధర ₹1 నుంచి ₹10,00,000 మధ్య ఉండాలి.",

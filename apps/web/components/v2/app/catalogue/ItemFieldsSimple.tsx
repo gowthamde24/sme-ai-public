@@ -21,12 +21,13 @@ export type ItemFormValues = {
   owner: boolean;
   item: Item | null;
   name: string;
-  fabric: Fabric;
+  /** "" = not chosen yet (a new saree) */
+  fabric: Fabric | "";
   colours: readonly Colour[];
   zari: Zari;
   border: string;
   occasions: readonly Occasion[];
-  band: PriceBand;
+  band: PriceBand | "";
   stock: StockStatus;
   fields?: readonly FormField[];
   custom: FieldValues;
@@ -57,7 +58,8 @@ export type ItemFormSetters = {
 export function ItemFieldsSimple(p: ItemFormValues & ItemFormSetters) {
   const { words, busy } = p;
   const t = (k: string, v?: Record<string, string | number>) => say(words, k, v);
-  const fabricName = (f: string) => vocab(words, "fabric", f, f);
+  const fabricName = (f: string) => (f === "" ? t("catalogue.err.fabric") : vocab(words, "fabric", f, f));
+  const bandName = (b: string) => (b === "" ? t("catalogue.err.band") : bandText(words, b as PriceBand));
   const colourNames = p.colours.map((c) => vocab(words, "colour", c, c)).join(", ");
   const nameShown = p.name.trim() || t("jobs.pg.item.noname");
   return (
@@ -77,7 +79,7 @@ export function ItemFieldsSimple(p: ItemFormValues & ItemFormSetters) {
           template={t("jobs.pg.item.line")}
           parts={{
             fabric: () => <Choose aria={t("catalogue.field.fabric")} value={p.fabric} options={FABRICS} text={fabricName} disabled={busy} onChange={(v) => p.setFabric(v as Fabric)} />,
-            band: () => <Choose aria={t("catalogue.field.price_band")} value={p.band} options={PRICE_BANDS} text={(b) => bandText(p.words, b as PriceBand)} disabled={busy} onChange={(v) => p.setBand(v as PriceBand)} />,
+            band: () => <Choose aria={t("catalogue.field.price_band")} value={p.band} options={PRICE_BANDS} text={bandName} disabled={busy} onChange={(v) => p.setBand(v as PriceBand)} />,
           }}
         />
         <details data-part="colours" open={p.colours.length === 0} className="group">
@@ -98,7 +100,7 @@ export function ItemFieldsSimple(p: ItemFormValues & ItemFormSetters) {
             <p className={help}>{t("catalogue.form.colours.help")}</p>
           </fieldset>
         </details>
-        <EffectLine part="item-effect" label={t("jobs.pg.item.effect.label")} text={p.shown ? t("jobs.pg.item.effect.shown", { name: nameShown, fabric: fabricName(p.fabric), band: bandText(p.words, p.band) }) : t("jobs.pg.item.effect.hidden", { name: nameShown })} />
+        <EffectLine part="item-effect" label={t("jobs.pg.item.effect.label")} text={p.shown && p.fabric === "" ? t("catalogue.err.fabric") : p.shown && p.band === "" ? t("catalogue.err.band") : p.shown ? t("jobs.pg.item.effect.shown", { name: nameShown, fabric: fabricName(p.fabric), band: bandName(p.band) }) : t("jobs.pg.item.effect.hidden", { name: nameShown })} />
       </section>
       <MoreBox title={t("jobs.pg.more")} sub={t("jobs.pg.item.more.sub")}>
         <Sentence line="zari" template={t("jobs.pg.item.zari")} parts={{ zari: () => <Choose aria={t("catalogue.field.zari")} value={p.zari} options={ZARIS} text={(z) => t(`catalogue.zari.${z}`)} disabled={busy} onChange={(v) => p.setZari(v as Zari)} /> }} />

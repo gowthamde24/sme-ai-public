@@ -4,6 +4,7 @@
  * Every row comes back with ONE plain status, so the preview can say what is wrong with it before anything is saved: nothing here saves.
  */
 import { COLOURS, FABRICS, type Colour } from "@/lib/api/catalogue";
+import { guessFabric } from "@/lib/catalogue/fabric-guess";
 
 import { asciiDigits } from "./say-price";
 
@@ -112,7 +113,7 @@ function colourIn(text: string): Colour | null {
 /** A fabric word inside the name, for the catalogue's own list ("Kanchi pattu bridal red" is kanchi_pattu); not asked of the owner. */
 export function fabricIn(name: string): (typeof FABRICS)[number] {
   const t = norm(name).replace(/ /g, "");
-  return (FABRICS.find((f) => f !== "other" && t.includes(f.replace(/_/g, ""))) ?? "other") as (typeof FABRICS)[number];
+  return FABRICS.find((f) => f !== "other" && t.includes(f.replace(/_/g, ""))) ?? guessFabric(name) ?? "other";
 }
 
 const MIN_RUPEES = 1;

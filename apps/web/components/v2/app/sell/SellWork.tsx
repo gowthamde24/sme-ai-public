@@ -557,7 +557,7 @@ export default function SellWork({ style, work, words, base, actions, live, owne
       setProgress({ done: saved, total: ready.length });
       const id = saveIds.current.get(row.id) ?? newEntryId();
       saveIds.current.set(row.id, id);
-      const form: SellForm["products"] = { name: row.name.trim(), price: String(row.price ?? ""), colours: [row.colour ?? "multi"], stock: row.count === 0 ? "made_to_order" : "in_stock", count: row.count === null ? "" : String(row.count) };
+      const form: SellForm["products"] = { name: row.name.trim(), price: String(row.price ?? ""), colours: [row.colour ?? "multi"], stock: "in_stock", count: row.count === null ? "" : String(row.count) };
       const r = await actions.save("products", null, form, { freshId: id, fabric: fabricIn(row.name) });
       if (!r.ok) {
         setBusy(false);
