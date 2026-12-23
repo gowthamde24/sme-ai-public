@@ -32,4 +32,16 @@ describe('"How paying works" on Billing (owner, 14 Dec 2026)', () => {
       expect(html, lang).not.toContain("₹499");
     }
   });
+  it("the extra line's ₹199 a month only while extra lines are on, in four languages; off (no lineFee) or before payments open says nothing about lines", () => {
+    for (const lang of ["en", "te", "hi", "kn"] as const) {
+      const on = renderToStaticMarkup(<HowYouPay words={words(lang)} numberFee="499" lineFee="199" payable />);
+      expect(on, lang).toContain('data-part="pay-line"');
+      expect(on, lang).toContain("₹199");
+      expect(on, lang).not.toMatch(/payhow\.|\{line\}/);
+      expect(renderToStaticMarkup(<HowYouPay words={words(lang)} numberFee="499" payable />), lang).not.toContain("pay-line");
+      expect(renderToStaticMarkup(<HowYouPay words={words(lang)} numberFee="499" lineFee={null} payable />), lang).not.toContain("₹199");
+      expect(renderToStaticMarkup(<HowYouPay words={words(lang)} numberFee="499" lineFee="199" payable={false} />), lang).not.toContain("₹199");
+    }
+    expect(renderToStaticMarkup(<HowYouPay words={words("en")} numberFee="499" lineFee="199" payable />)).toContain("For one more call at the same time, add an extra line: ₹199 a month for each, taken from your credits.");
+  });
 });
