@@ -3,6 +3,7 @@ import * as React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const nav = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn() }));
+vi.mock("@/app/login/actions", () => ({ signIn: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: nav.refresh, push: nav.push }) }));
 vi.mock("./Lazy", async () => ({ Conversation: (await import("./Conversation")).Conversation, QuoteOutcome: (await import("@/components/v2/app/ds/QuoteOutcome")).QuoteOutcome }));
 
@@ -14,9 +15,11 @@ import { ChatList } from "./ChatList";
 import { ChatsV6 } from "./ChatsV6";
 import { Conversation, type ConversationProps } from "./Conversation";
 import { CustomerCard } from "./CustomerCard";
+import { LoginForm } from "@/app/login/login-form";
+import { forgetTyped, readTyped, typedKey } from "@/lib/chats/typed-store";
 
 /** Design system v6: the Chats page (the list with who handled each chat, the conversation with its glowing reply, the customer card). */
-const W = wordsFor("en", ["chats6.", "wa.", "outbox.reason.", "outbox.flag.", "apierr.", "dst.teach", "calls6.quote.", "today.err.", "today.lang.", "catalogue.thumb.", "catalogue.photo.", "outcome.cat.", "ld.source."], ["dta.btn.working"]);
+const W = wordsFor("en", ["chats6.", "wa.", "outbox.reason.", "outbox.flag.", "apierr.", "dst.teach", "calls6.quote.", "today.err.", "today.lang.", "catalogue.thumb.", "catalogue.photo.", "outcome.cat.", "ld.source."], ["dta.btn.working", "palette.close"]);
 const BASE = "/app/tenants/11111111-1111-4111-8111-111111111111";
 const L1 = "aaaaaaaa-aaaa-4aaa-8aaa-000000000001";
 const L2 = "aaaaaaaa-aaaa-4aaa-8aaa-000000000002";
@@ -36,6 +39,7 @@ const CHATS = parseConversationPage({
 }).conversations;
 afterEach(() => {
   cleanup();
+  forgetTyped();
   vi.useRealTimers();
   nav.refresh.mockReset();
 });
@@ -95,6 +99,7 @@ const THREAD = parseThread({
 const decision = (message: string) => ({ ok: true as const, message });
 const acts = (over: Partial<ConversationProps["actions"]> = {}): ConversationProps["actions"] => ({
   reply: vi.fn(async () => ({ ok: true as const, data: { status: "queued", reason: "" } })),
+  replyState: vi.fn(async () => ({ ok: true as const, data: "none" as const })),
   sendTemplate: vi.fn(async () => ({ ok: true as const, data: { status: "queued", reason: "" } })),
   markRead: vi.fn(async () => ({ ok: true as const, data: null })),
   approve: vi.fn(async () => decision("Sent.")),
@@ -106,7 +111,7 @@ const acts = (over: Partial<ConversationProps["actions"]> = {}): ConversationPro
 const teach = () => ({ save: vi.fn(async () => ({ ok: true as const, id: "55555555-5555-4555-8555-555555555555" })), undo: vi.fn(async () => ({ ok: true as const })) });
 const WAITING = { id: M(9), text: "Yes, we have red Kanchi silk. Here are three designs.", language: "en", media: [{ position: 1, thumb_url: "https://img.example.test/a.jpg" }, { position: 2, thumb_url: null }], reasons: ["Money", "Promises"] };
 const convo = (over: Partial<ConversationProps> = {}) => (
-  <Conversation words={W} leadId={L1} name="Ravi Kumar" thread={THREAD} waiting={WAITING} canDecide canReply assistantOn switchState="free" teach={teach()} actions={acts()} backHref={`${BASE}/chats`} cardHref={`${BASE}/chats/${L1}?card=1`} customerHref={`${BASE}/customers/${L1}`} source="Instagram" now={NOW} {...over} />
+  <Conversation words={W} userId="u1" leadId={L1} name="Ravi Kumar" thread={THREAD} waiting={WAITING} canDecide canReply assistantOn switchState="free" teach={teach()} actions={acts()} backHref={`${BASE}/chats`} cardHref={`${BASE}/chats/${L1}?card=1`} customerHref={`${BASE}/customers/${L1}`} source="Instagram" now={NOW} {...over} />
 );
 
 describe("the conversation", () => {
@@ -151,7 +156,7 @@ describe("the conversation", () => {
     const thread = parseThread({ lead_id: L1, name: "Ravi Kumar", display_name: "Ravi Kumar", stopped: false, whatsapp_consent: "granted", window_open: true, window_expires_at: null, next_before: null, items: [{ direction: "out", id: M(4), at: "2026-11-13T03:30:00Z", text: "This one.", status: "sent", delivery: "read", by: "owner", by_you: true, photos: 1, media: [{ position: 0, thumb_url: "https://img.example.test/s.jpg" }] }] });
     render(convo({ thread, waiting: null }));
     const bubble = document.querySelector('li[data-direction="out"]') as HTMLElement;
-    expect(bubble.querySelector('[data-part="message-photos"]')).not.toBeNull();
+    expect(bubble.querySelector('[data-part="chat-photos"]')).not.toBeNull();
     expect(bubble).not.toHaveTextContent("Photos: 1");
   });
   it("a message of the assistant that did not go is 'written by assistant', with no tick, never 'sent'", () => {
@@ -596,6 +601,196 @@ const TL = parseTimeline({
     { kind: "call", at: "2026-11-12T03:00:00Z", text: "Asked about red sarees", target: { type: "phone_call", id: "y" }, detail: {} },
   ],
 });
+describe("photos in the chat (owner, 23 Dec 2026)", () => {
+  const at = "2026-11-13T03:30:00Z";
+  const withItems = (...items: Record<string, unknown>[]) => parseThread({ lead_id: L1, name: "Ravi Kumar", display_name: "Ravi Kumar", stopped: false, whatsapp_consent: "granted", window_open: true, window_expires_at: null, next_before: null, items });
+  const sent = (media: unknown[] | undefined, token = "1") => withItems({ direction: "out", id: M(3), at, text: "The red one.", status: "sent", delivery: "read", photos: 2, by: "owner", media: media ?? [1, 2].map((n) => ({ position: n, thumb_url: `https://img.example.test/${n}_t.jpg?token=${token}`, url: `https://img.example.test/${n}.jpg?token=${token}` })) });
+  const pics = () => [...document.querySelectorAll<HTMLImageElement>('[data-part="chat-photos"] img')];
+
+  it("shows the pictures small, each a button with words, with the caption and no count; the box has its size before they load", () => {
+    render(convo({ thread: sent(undefined), waiting: null }));
+    expect(pics().map((i) => i.alt)).toEqual(["Photo 1 of 2 sent with this message", "Photo 2 of 2 sent with this message"]);
+    expect(pics()[0].src).toContain("1_t.jpg");
+    expect(pics()[0].closest("button")!.className).toContain("aspect-[4/5]");
+    expect(document.body).toHaveTextContent("The red one.");
+    expect(document.body).not.toHaveTextContent("Photos: 2");
+  });
+  it("a tap shows the larger picture; Escape closes it and the focus comes back", () => {
+    render(convo({ thread: sent(undefined), waiting: null }));
+    const small = screen.getByRole("button", { name: "Photo 2 of 2 sent with this message" });
+    small.focus();
+    fireEvent.click(small);
+    const sheet = screen.getByRole("dialog", { name: "Photo 2 of 2 sent with this message" });
+    expect(within(sheet).getByRole<HTMLImageElement>("img").src).toContain("/2.jpg?");
+    expect(within(sheet).getByRole("button", { name: "Close" })).toHaveFocus();
+    fireEvent.keyDown(sheet, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(small).toHaveFocus();
+  });
+  it("a loaded picture keeps its link when the chat is read again (no second download); one that failed takes the new link once, then says so calmly", () => {
+    const { rerender } = render(convo({ thread: sent(undefined, "1"), waiting: null }));
+    fireEvent.load(pics()[0]);
+    fireEvent.error(pics()[1]);
+    expect(document.querySelectorAll('[data-part="photo-missing"]')).toHaveLength(1);
+    expect(document.querySelector('[data-part="photo-missing"]')).toHaveTextContent("Photo not available");
+    rerender(convo({ thread: sent(undefined, "2"), waiting: null }));
+    expect(pics().map((i) => new URL(i.src).searchParams.get("token"))).toEqual(["1", "2"]);
+    fireEvent.error(pics()[1]);
+    rerender(convo({ thread: sent(undefined, "3"), waiting: null }));
+    expect(pics()).toHaveLength(1);
+    expect(document.querySelector('[data-part="photo-missing"]')).toHaveTextContent("Photo not available");
+  });
+  it("a link the API could not make is the same calm box; an API from before the pictures keeps the count", () => {
+    render(convo({ thread: sent([{ position: 1, thumb_url: null, url: null }]), waiting: null }));
+    expect(document.querySelector('[data-part="photo-missing"]')).toHaveTextContent("Photo not available");
+    cleanup();
+    render(convo({ thread: withItems({ direction: "out", id: M(3), at, text: "The red one.", status: "sent", photos: 2, by: "owner" }), waiting: null }));
+    expect(document.body).toHaveTextContent("Photos: 2");
+  });
+  it("a photo from the customer: where to open it, and the phone only when the shop kept WhatsApp on it", () => {
+    const thread = withItems({ direction: "in", id: M(2), at, text: "[image]" });
+    const line = () => document.querySelector('[data-part="photo-elsewhere"]');
+    render(convo({ thread, waiting: null, phoneApp: true }));
+    expect(line()).toHaveTextContent("Photo received. Open it in WhatsApp on the shop's phone.");
+    expect(document.body).not.toHaveTextContent("[image]");
+    cleanup();
+    render(convo({ thread, waiting: null }));
+    expect(line()).toHaveTextContent("Photo received. It cannot be shown here.");
+    cleanup();
+    render(convo({ thread: withItems({ direction: "out", id: M(2), at, text: "[image]", status: "sent", by: "phone" }), waiting: null }));
+    expect(line()).toHaveTextContent("Photo sent from the shop's phone.");
+  });
+});
+
+describe("WhatsApp is not connected (owner, 23 Dec 2026)", () => {
+  const box = () => document.querySelector<HTMLTextAreaElement>('[data-part="composer"] textarea')!;
+  const send = () => screen.getByRole("button", { name: "Send reply" });
+  const note = () => document.querySelector('[data-part="not-connected"]');
+  it("says so before the person types, with the way to connect; the box is closed and nothing can be sent", () => {
+    const actions = acts();
+    render(convo({ notConnected: true, actions }));
+    expect(note()).toHaveTextContent("WhatsApp is not connected. Messages cannot be sent from here now.");
+    expect(screen.getByRole("link", { name: "Connect WhatsApp" })).toHaveAttribute("href", `${BASE}/integrations/whatsapp`);
+    expect(box()).toBeDisabled();
+    expect(send()).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Send" })).toBeDisabled(); // the assistant's waiting reply would only fail too
+    fireEvent.submit(box().closest("form")!);
+    expect(actions.reply).not.toHaveBeenCalled();
+  });
+  it("Sales is told to ask the owner and gets no link they may not use", () => {
+    render(convo({ notConnected: true, canDecide: false }));
+    expect(note()).toHaveTextContent("Ask the owner to connect it.");
+    expect(screen.queryByRole("link", { name: "Connect WhatsApp" })).toBeNull();
+  });
+  it("not known (missing) claims nothing: the box is open", () => {
+    render(convo());
+    expect(note()).toBeNull();
+    expect(box()).toBeEnabled();
+  });
+  it("words already typed stay when the connection goes, when the chat is drawn anew, and after connecting; then they can be sent", async () => {
+    const actions = acts();
+    const { rerender } = render(convo({ waiting: null, actions }));
+    fireEvent.change(box(), { target: { value: "Yes, we have it" } });
+    rerender(convo({ waiting: null, actions, notConnected: true }));
+    expect(box()).toHaveValue("Yes, we have it");
+    expect(box()).toBeEnabled();
+    expect(send()).toBeDisabled();
+    fireEvent.submit(box().closest("form")!);
+    expect(actions.reply).not.toHaveBeenCalled();
+    cleanup(); // the person went to connect
+    render(convo({ waiting: null, actions }));
+    expect(box()).toHaveValue("Yes, we have it");
+    await act(async () => void fireEvent.click(send()));
+    expect(actions.reply).toHaveBeenCalledWith(expect.any(String), "Yes, we have it", "en", true);
+    expect(box()).toHaveValue("");
+  });
+  it("a reply that failed because the connection went at that moment keeps the words, and the assistant's draft", async () => {
+    const actions = acts({ reply: vi.fn(async () => ({ ok: true as const, data: { status: "failed", reason: "", failure: "not_configured" } })) });
+    render(convo({ actions }));
+    fireEvent.click(screen.getByRole("button", { name: "Write my own" }));
+    fireEvent.change(box(), { target: { value: "My own words" } });
+    await act(async () => void fireEvent.click(send()));
+    expect(box()).toHaveValue("My own words");
+    expect(actions.reject).not.toHaveBeenCalled();
+  });
+  it("a closed window: the template cannot be sent either, and the 24 hour note does not contradict it", () => {
+    const actions = acts();
+    render(convo({ notConnected: true, waiting: null, actions, thread: { ...THREAD, window_open: false }, templates: [{ id: M(7), name: "lead_ack", language: "en", purpose: "lead_ack", preview: "Hello", variables: [] }] }));
+    expect(document.querySelector('[data-part="window-note"]')).toBeNull();
+    fireEvent.submit(document.querySelector('[data-mode="template"]')!);
+    expect(actions.sendTemplate).not.toHaveBeenCalled();
+  });
+});
+
+describe("the typed words, their language and the id stay together (review of #1731)", () => {
+  const box = () => document.querySelector<HTMLTextAreaElement>('[data-part="composer"] textarea')!;
+  const type = (v: string) => fireEvent.change(box(), { target: { value: v } });
+  const press = () => act(async () => void fireEvent.click(screen.getByRole("button", { name: "Send reply" })));
+  const sent = { ok: true as const, data: { status: "sent", reason: "owner_approved" } };
+
+  it("a lost answer, then the chat is drawn anew: Send is the SAME message, in the same language", async () => {
+    const reply = vi.fn().mockRejectedValueOnce(new Error("lost")).mockResolvedValue(sent);
+    const actions = acts({ reply });
+    render(convo({ waiting: null, actions }));
+    fireEvent.change(screen.getByLabelText("Language"), { target: { value: "te" } });
+    type("Yes, we have it");
+    await press();
+    cleanup();
+    render(convo({ waiting: null, actions }));
+    expect(box()).toHaveValue("Yes, we have it");
+    expect(screen.getByLabelText("Language")).toHaveValue("te");
+    await press();
+    expect(reply.mock.calls[1].slice(0, 3)).toEqual(reply.mock.calls[0].slice(0, 3));
+    expect(box()).toHaveValue("");
+  });
+  it("the answer comes after the person left the chat: the box is empty when they come back; words typed since are kept", async () => {
+    let answer: (v: typeof sent) => void = () => undefined;
+    const actions = acts({ reply: vi.fn(() => new Promise<typeof sent>((r) => (answer = r))) });
+    render(convo({ waiting: null, actions }));
+    type("Yes, we have it");
+    await press();
+    cleanup();
+    await act(async () => answer(sent));
+    render(convo({ waiting: null, actions }));
+    expect(box()).toHaveValue("");
+    type("First");
+    await press();
+    type("Something new");
+    await act(async () => answer(sent));
+    expect(box()).toHaveValue("Something new");
+  });
+  it("the sign-in page (every sign-out and lost session goes there) forgets everything, and an answer that comes later brings nothing back; page to page keeps it", async () => {
+    let answer: (v: typeof sent) => void = () => undefined;
+    const actions = acts({ reply: vi.fn(() => new Promise<typeof sent>((r) => (answer = r))) });
+    const { rerender } = render(convo({ waiting: null, actions }));
+    type("Private words");
+    rerender(<p>another page</p>);
+    rerender(convo({ waiting: null, actions }));
+    expect(box()).toHaveValue("Private words");
+    await press();
+    rerender(<LoginForm next="/app" />);
+    expect(readTyped(typedKey("u1", L1)).text).toBe("");
+    await act(async () => answer({ ok: true, data: { status: "failed", reason: "" } }));
+    expect(readTyped(typedKey("u1", L1))).toMatchObject({ text: "", ids: {} });
+  });
+  it("another person never sees them, also when only the signed-in person changes under the page", () => {
+    const { rerender } = render(convo({ waiting: null }));
+    type("Private words");
+    rerender(convo({ waiting: null, userId: "u2" }));
+    expect(box()).toHaveValue("");
+    expect(readTyped(typedKey("u1", L1)).text).toBe("");
+  });
+  it("a template that did not go is never said in green", async () => {
+    const actions = acts({ sendTemplate: vi.fn(async () => ({ ok: true as const, data: { status: "failed", reason: "", failure: "timeout" } })) });
+    const thread = { ...THREAD, window_open: false };
+    render(convo({ waiting: null, actions, thread, templates: [{ id: M(7), name: "lead_ack", language: "en", purpose: "lead_ack", preview: "Hello", variables: [] }] }));
+    await act(async () => void fireEvent.submit(document.querySelector('[data-mode="template"]')!));
+    expect(actions.sendTemplate).toHaveBeenCalledTimes(1);
+    expect(document.querySelector('p[role="alert"].text-red-text')).not.toBeNull();
+    expect(document.querySelector('p[role="status"].text-green-text')).toBeNull();
+  });
+});
+
 describe("the customer card", () => {
   const card = (over: Partial<React.ComponentProps<typeof CustomerCard>> = {}) => render(<CustomerCard words={W} base={BASE} now={NOW} backHref={`${BASE}/chats/${L1}`} leadId={L1} name="Ravi Kumar" head={HEAD} timeline={TL.items} source="WhatsApp" approve={async () => decision("Approved.")} {...over} />);
   it("History can be folded (owner 5 Dec 2026): a native details section, open to begin with, its heading is the summary", () => {
@@ -622,7 +817,7 @@ describe("the customer card", () => {
     expect(c).not.toHaveTextContent("Interested in");
     expect(c).not.toHaveTextContent("I saw your ad");
   });
-  it("the open quote with Approve, and a history of the calls and messages", async () => {
+  it("the open quote with Approve, and a history of what the chat does not show: the call and the quote, never the messages (owner, 23 Dec 2026)", async () => {
     card();
     const q = document.querySelector('[data-part="chat-quote"]') as HTMLElement;
     expect(q).toHaveTextContent("₹1,60,000");
@@ -630,9 +825,10 @@ describe("the customer card", () => {
     await act(async () => void fireEvent.click(within(q).getByRole("button", { name: "Approve" })));
     expect(q).toHaveTextContent("Quote approved");
     const h = document.querySelector('[data-part="chat-history"]') as HTMLElement;
-    expect(h.querySelectorAll("li")).toHaveLength(3);
+    expect(h.querySelectorAll("li")).toHaveLength(2);
     expect(h).toHaveTextContent("Call");
-    expect(h).toHaveTextContent("Message from them");
+    expect(h).not.toHaveTextContent("Message from them");
+    expect(h).not.toHaveTextContent("Do you have red sarees?");
     expect(h).toHaveTextContent("Asked about red sarees");
   });
   it("reads that failed say so in their place, and the rest still draws", () => {
@@ -643,7 +839,7 @@ describe("the customer card", () => {
   it("no quote, no history: it says so; nothing known about what they want", () => {
     card({ head: parseCustomerHead({ status: "new", display_name: "Ravi", profile: null }), timeline: [], source: null });
     expect(screen.getByText("No quote yet.")).toBeInTheDocument();
-    expect(screen.getByText("Nothing yet.")).toBeInTheDocument();
+    expect(screen.getByText("No recent calls, visits, quotes or orders.")).toBeInTheDocument();
     expect(screen.getByText("Nothing is known about what they want yet.")).toBeInTheDocument();
   });
   it("Sales sees the quote but has no Approve", () => {
@@ -655,11 +851,11 @@ describe("the customer card", () => {
 
 describe("the Chats page", () => {
   const props = (over: Partial<React.ComponentProps<typeof ChatsV6>> = {}): React.ComponentProps<typeof ChatsV6> => ({
-    words: W, lang: "en", base: BASE, filter: "all", q: "", chats: CHATS, waiting: new Set([L1]), now: NOW, olderHref: null, selectedId: null, card: false, conversation: null, customer: null, help: <i data-help />, connectHref: `${BASE}/integrations/whatsapp`, ...over,
+    userId: "u1", words: W, lang: "en", base: BASE, filter: "all", q: "", chats: CHATS, waiting: new Set([L1]), now: NOW, olderHref: null, selectedId: null, card: false, conversation: null, customer: null, help: <i data-help />, connectHref: `${BASE}/integrations/whatsapp`, ...over,
   });
   const open = (): Partial<React.ComponentProps<typeof ChatsV6>> => ({
     selectedId: L1,
-    conversation: { leadId: L1, name: "Ravi Kumar", thread: THREAD, waiting: WAITING, canDecide: true, canReply: true, assistantOn: true, switchState: "free", teach: null, actions: acts() },
+    conversation: { userId: "u1", leadId: L1, name: "Ravi Kumar", thread: THREAD, waiting: WAITING, canDecide: true, canReply: true, assistantOn: true, switchState: "free", teach: null, actions: acts() },
     customer: { leadId: L1, name: "Ravi Kumar", head: HEAD, timeline: TL.items, source: "WhatsApp", approve: null },
   });
   it("three columns: the chats, a place to pick one, and (with a chat) the customer", () => {

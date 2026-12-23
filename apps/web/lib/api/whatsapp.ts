@@ -314,14 +314,16 @@ export const ITEM_BY = ["assistant", "owner", "phone", "system", "customer"] as 
 export type ItemBy = (typeof ITEM_BY)[number];
 const itemBy = (v: unknown): ItemBy | null => (typeof v === "string" && (ITEM_BY as readonly string[]).includes(v) ? (v as ItemBy) : null);
 /** A thread item's photos as small pictures, read tolerantly: anything not the shape is no pictures (the count still shows). */
-function mediaRead(v: unknown): { position: number; thumb_url: string | null }[] | undefined {
+const httpsUrl = (v: unknown): string | null => (typeof v === "string" && /^https:\/\//.test(v) ? v : null);
+export type ThreadPhoto = { position: number; thumb_url: string | null; /** the larger picture (absent from an older API: the small one is shown larger) */ url?: string | null };
+function mediaRead(v: unknown): ThreadPhoto[] | undefined {
   if (!Array.isArray(v) || v.length === 0 || v.length > 20) return undefined;
-  const out: { position: number; thumb_url: string | null }[] = [];
+  const out: ThreadPhoto[] = [];
   for (const m of v) {
     if (typeof m !== "object" || m === null) return undefined;
-    const { position, thumb_url } = m as { position?: unknown; thumb_url?: unknown };
+    const { position, thumb_url, url } = m as { position?: unknown; thumb_url?: unknown; url?: unknown };
     if (typeof position !== "number" || !Number.isInteger(position) || position < 0 || position > 20) return undefined;
-    out.push({ position, thumb_url: typeof thumb_url === "string" && /^https:\/\//.test(thumb_url) ? thumb_url : null });
+    out.push({ position, thumb_url: httpsUrl(thumb_url), url: httpsUrl(url) });
   }
   return out;
 }
@@ -345,8 +347,8 @@ export interface ThreadItem {
   by?: ItemBy | null;
   /** `by` owner and the person reading wrote or edited it (C1's `by_you`). */
   byYou?: boolean;
-  /** The photos' small pictures when the API sends them (`media: [{position, thumb_url}]`, additive, C1 later); else only the count `photos`. */
-  media?: { position: number; thumb_url: string | null }[];
+  /** The photos' pictures when the API sends them (`media: [{position, thumb_url, url}]`, signed links that run out in ten minutes); else only the count `photos`. */
+  media?: ThreadPhoto[];
   /** Why a message did not go and what to do (C1, 16 Nov): `text` is the one-sentence why, `nextStep` what to try, `action` the button the screen draws. null = it went or is on its way; absent from an API from before it (the screen reads `reason` and `failure_code` itself then). */
   notSent?: NotSent | null;
 }
