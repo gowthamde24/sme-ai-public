@@ -7886,6 +7886,39 @@
    "kn": "reviewed"
   }
  },
+ "outbox.reason.campaign_approved": {
+  "en": "Approved with its campaign",
+  "te": "క్యాంపెయిన్‌తో పాటు OK అయింది",
+  "hi": "अपने कैंपेन के साथ OK हुआ",
+  "kn": "ಅದರ ಕ್ಯಾಂಪೇನ್ ಜೊತೆ ಓಕೆ ಆಗಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.reason.not_confirmed": {
+  "en": "Answer first: is this a customer?",
+  "te": "ముందు చెప్పండి: వీళ్ళు కస్టమరా?",
+  "hi": "पहले बताइए: क्या यह ग्राहक है?",
+  "kn": "ಮೊದಲು ಹೇಳಿ: ಇವರು ಗ್ರಾಹಕರಾ?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.reason.other": {
+  "en": "A rule of the shop holds it",
+  "te": "షాప్ రూల్ ఒకటి దీన్ని ఆపింది",
+  "hi": "दुकान का एक नियम इसे रोके हुए है",
+  "kn": "ಶಾಪ್‌ನ ಒಂದು ರೂಲ್ ಇದನ್ನು ತಡೆದಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "agentset.sending.title": {
   "en": "Automatic sending",
   "te": "ఆటోమేటిక్‌గా పంపడం",

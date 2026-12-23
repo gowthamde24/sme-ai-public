@@ -65,7 +65,7 @@ describe("parsing the outbox as the API sends it", () => {
     expect(Object.keys(parseOutboxMessage(PRICE_JSON)).join(" ")).not.toMatch(/phone|number|contact/i);
   });
   it.each([
-    ["channel", "sms"], ["status", "approved"], ["reason", "because"], ["language", "fr"], ["category", "ads"], ["source", "robot"], ["flags", ["money", "luck"]], ["flags", "money"],
+    ["channel", "sms"], ["status", "approved"], ["reason", 5], ["language", "fr"], ["category", "ads"], ["source", "robot"], ["flags", ["money", "luck"]], ["flags", "money"],
     ["id", "x"], ["lead_id", 5], ["text", ""], ["text", 5], ["reason_text", ""], ["created_at", "yesterday"], ["sent_at", "soon"], ["model_flagged", "no"], ["customer", 5],
   ])("a message with %s = %j is a contract error", (key, value) => {
     expect(() => parseOutboxMessage({ ...PRICE_JSON, [key]: value })).toThrow(ApiContractError);
@@ -76,6 +76,14 @@ describe("parsing the outbox as the API sends it", () => {
   it("a failure word this screen does not know yet is still a failure ('other'), never a contract error", () => {
     expect(parseOutboxMessage({ ...PRICE_JSON, status: "failed", reason: "send_failed", failure_code: "oops" }).failure_code).toBe("other");
     expect(parseOutboxPage(page([{ ...PRICE_JSON, status: "failed", reason: "send_failed", failure_code: "new_word" }, SENT_JSON], null)).items).toHaveLength(2);
+  });
+  it("an unknown reason is 'other' for that one message; campaign_approved and not_confirmed are known; a page with all three is read whole (review of #1719)", () => {
+    expect(parseOutboxMessage({ ...PRICE_JSON, reason: "brand_new_reason" }).reason).toBe("other");
+    expect(parseOutboxMessage({ ...PRICE_JSON, reason: "campaign_approved" }).reason).toBe("campaign_approved");
+    expect(parseOutboxMessage({ ...PRICE_JSON, reason: "not_confirmed" }).reason).toBe("not_confirmed");
+    const p = parseOutboxPage(page([PRICE_JSON, { ...SENT_JSON, reason: "campaign_approved" }, { ...PRICE_JSON, id: "11111111-aaaa-4aaa-8aaa-0000000000c9", reason: "brand_new_reason" }], null));
+    expect(p.items.map((m) => m.reason)).toEqual(["money", "campaign_approved", "other"]);
+    expect(() => parseOutboxMessage({ ...PRICE_JSON, reason: 5 })).toThrow(ApiContractError); // not a word at all is still a contract error
   });
   it("reads a message made by a visit template (source system, category visit)", () => {
     expect(parseOutboxMessage({ ...SENT_JSON, source: "system", category: "visit" })).toMatchObject({ source: "system", category: "visit" });

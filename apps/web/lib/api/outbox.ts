@@ -26,8 +26,15 @@ export type OutboxSource = (typeof OUTBOX_SOURCES)[number];
 export const OUTBOX_REASONS = [
   "auto_allowed", "quiet_hours", "owner_approved", "money", "commitment", "complaint", "model_flagged", "uncertain", "category_other", "no_inbound_window", "auto_off", "switch_off",
   "no_contact", "no_phone", "stopped", "erased", "no_opt_in", "no_key", "daily_limit", "owner_rejected", "send_failed",
+  // campaign_approved: the Owner approved the campaign it belongs to (live API, wave 3); not_confirmed: the shop has not answered "Is this a customer?" yet (C1 #1719)
+  "campaign_approved", "not_confirmed",
 ] as const;
-export type OutboxReason = (typeof OUTBOX_REASONS)[number];
+/** `other` = a reason word this screen does not know yet (a newer API): that ONE message is shown with a neutral sentence; a list is never refused for it (review of #1719, 23 Dec). */
+export type OutboxReason = (typeof OUTBOX_REASONS)[number] | "other";
+const reasonRead = (v: unknown): OutboxReason => {
+  if (typeof v !== "string" || v.length === 0 || v.length > 60) return bad("reason");
+  return (OUTBOX_REASONS as readonly string[]).includes(v) ? (v as OutboxReason) : "other";
+};
 export const CALL_STATUSES = ["requested", "approved", "rejected"] as const;
 export type CallStatus = (typeof CALL_STATUSES)[number];
 
@@ -168,7 +175,7 @@ export function parseOutboxMessage(json: unknown): OutboxMessage {
     category: oneOf(OUTBOX_CATEGORIES, json.category, "category"),
     source: oneOf(OUTBOX_SOURCES, json.source, "source"),
     status: oneOf(OUTBOX_STATUSES, json.status, "status"),
-    reason: oneOf(OUTBOX_REASONS, json.reason, "reason"),
+    reason: reasonRead(json.reason),
     reason_text: str(json.reason_text, "reason_text", 400),
     flags: json.flags.map((f) => oneOf(OUTBOX_FLAGS, f, "flag")),
     model_flagged: bool(json.model_flagged, "model_flagged"),
