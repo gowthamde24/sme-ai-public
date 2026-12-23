@@ -221,6 +221,10 @@ describe("review of #1713 (23 Dec): a free shop is never asked to pay on Billing
     expect(part("debt")).toBeNull();
     expect(part("plan")).toBeNull();
   });
+  it("exempt: nothing is said from the usage read, not even 'none' (a free call is not in it; review of #1726)", () => {
+    page(parseBillingBalance({ ...API, exempt: true }));
+    for (const p of ["spend", "calls-30d", "spent-24h", "usage-na"]) expect(part(p), p).toBeNull();
+  });
   it("not exempt: all three as today", () => {
     full(parseBillingBalance(API), 4500);
     expect(part("add-credits")).not.toBeNull();

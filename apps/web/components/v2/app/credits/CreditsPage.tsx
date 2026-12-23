@@ -39,11 +39,14 @@ type Actions = React.ComponentProps<typeof AddCredits>["actions"] & { statement:
  * the next payment for the phone number as a bar, spent in 24 hours, calls in 30 days, the last top-up, what was used as one bar and by AI employee over 7, 30 or 90 days, and what calls cost), STATEMENT (the statement and the invoices, one for each paid top-up, opened as a printable page) and BILLING DETAILS (what is printed on the invoices, read only,
  * with the way to Settings). A part the API cannot give is said in its place and the rest still draws. Admin sees everything and cannot add.
  */
-export function CreditsPage({ words, lang, base, tab = "overview", balance, debtPaise, options, topups, statement, owner, actions, help, usage = null, usageDays = 30, workspace = null, business = null, pricing = null, planBalance = null, planActions = null, address = null, range = null, rangeBad = false, checkPayments = null, checkResult = null, aiLimit = null }: { /** the limit for help inside the app, drawn by the page (only from 80%) */ aiLimit?: React.ReactNode; /** The statement's period (two dates) and whether dates were typed that cannot be used */ range?: RangeData | null; rangeBad?: boolean; /** "Check my payments" (the Owner): the server action the form posts to, and what the tab was opened with after it */ checkPayments?: (() => Promise<void>) | null; checkResult?: CheckResult; /** Business billing details' form: Owner and Admin only */ address?: AddressEdit | null; /** The plans and their prices (GET /v1/pricing) and the moves of "Your plan": the plan card is there only when both are */ pricing?: Pricing | null; planBalance?: BillingBalance | null; planActions?: PlanActions | null; words: Words; lang: string; base: string; /** the open tab (`?tab=`) */ tab?: BillingTab; balance: BillingBalance | null; /** The wallet ran past zero (call billing): the debt in paise, which the next top-up pays first. */ debtPaise?: number | null; options: TopupOptions | null; topups: readonly Topup[] | null; statement: StatementData | null; owner: boolean; actions: Actions; help: React.ReactNode; /** Spending by employee and the overview numbers (`GET /billing/usage-by-employee`); null = the API has none yet or it could not be read */ usage?: UsageByEmployee | null; usageDays?: UsageDays; /** the Billing details tab */ workspace?: WorkspaceProfile | null; business?: BusinessProfile | null }) {
+export function CreditsPage({ words, lang, base, tab = "overview", balance, debtPaise, options, topups, statement, owner, actions, help, usage: read = null, usageDays = 30, workspace = null, business = null, pricing = null, planBalance = null, planActions = null, address = null, range = null, rangeBad = false, checkPayments = null, checkResult = null, aiLimit = null }: { /** the limit for help inside the app, drawn by the page (only from 80%) */ aiLimit?: React.ReactNode; /** The statement's period (two dates) and whether dates were typed that cannot be used */ range?: RangeData | null; rangeBad?: boolean; /** "Check my payments" (the Owner): the server action the form posts to, and what the tab was opened with after it */ checkPayments?: (() => Promise<void>) | null; checkResult?: CheckResult; /** Business billing details' form: Owner and Admin only */ address?: AddressEdit | null; /** The plans and their prices (GET /v1/pricing) and the moves of "Your plan": the plan card is there only when both are */ pricing?: Pricing | null; planBalance?: BillingBalance | null; planActions?: PlanActions | null; words: Words; lang: string; base: string; /** the open tab (`?tab=`) */ tab?: BillingTab; balance: BillingBalance | null; /** The wallet ran past zero (call billing): the debt in paise, which the next top-up pays first. */ debtPaise?: number | null; options: TopupOptions | null; topups: readonly Topup[] | null; statement: StatementData | null; owner: boolean; actions: Actions; help: React.ReactNode; /** Spending by employee and the overview numbers (`GET /billing/usage-by-employee`); null = the API has none yet or it could not be read */ usage?: UsageByEmployee | null; usageDays?: UsageDays; /** the Billing details tab */ workspace?: WorkspaceProfile | null; business?: BusinessProfile | null }) {
   const t = makeT(words);
   const minutes = balance?.minutesEstimate ?? null;
   // C1's #1709: only the API's own `exempt: true` says calls are free (app audit item 9); then no low-balance line and no rent warning. The rent line is the API's numbers (item 12).
   const exempt = balance?.exempt === true || planBalance?.exempt === true;
+  // the usage API counts what was charged: for a free shop it knows nothing about its calls, so nothing from it is said, not even "none"; the same when it says "none" and nothing is known about the shop
+  const known = balance !== null || planBalance !== null;
+  const usage = exempt || (!known && read !== null && read.calls30d === 0 && read.totalSpentPaise === 0) ? null : read;
   const next = exempt ? null : (balance?.nextRent ?? planBalance?.nextRent ?? null);
   const freeLeft = (planBalance ?? balance)?.freeStartLeftText ?? null;
   const last = topups?.find((x) => x.state === "paid") ?? null;
@@ -55,7 +58,7 @@ export function CreditsPage({ words, lang, base, tab = "overview", balance, debt
   const lastTop = usage ? (usage.lastTopUp ? { text: usage.lastTopUp.amountText, at: usage.lastTopUp.at } : null) : paid;
   const day = (iso: string) => new Intl.DateTimeFormat(`${lang}-IN`, { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" }).format(new Date(iso));
   // the API's days count calls and searches only: when the phone number's payment falls inside them (or nothing is known about it) the days would promise too much, and the line is left out; the bar below says what is due
-  const daysHold = usage !== null && (usage.runwayDays === null || ((balance ?? planBalance) !== null && (next === null || daysToRent(next) > usage.runwayDays)));
+  const daysHold = usage !== null && (usage.runwayDays === null || (known && (next === null || daysToRent(next) > usage.runwayDays)));
   const runway = usage && daysHold ? (usage.runwayDays === null ? t("cr.ov.runway.none") : usage.runwayDays === 1 ? t("cr.ov.runway.one") : t("cr.ov.runway", { n: usage.runwayDays.toLocaleString("en-IN") })) : null;
   const stat = (part: string, label: string, value: string, sub?: string) => (
     <div data-part={part} className={`${cardBox} flex flex-col gap-1`}>
@@ -123,7 +126,7 @@ export function CreditsPage({ words, lang, base, tab = "overview", balance, debt
               {usage ? stat("calls-30d", t("cr.ov.calls30"), usage.calls30d.toLocaleString("en-IN")) : null}
               {stat("last-topup", t("cr.last"), lastTop ? lastTop.text : t("cr.none"), lastTop ? day(lastTop.at) : undefined)}
             </div>
-            {usage === null ? (
+            {usage === null && !exempt ? (
               <p role="status" data-part="usage-na" className="m-0 text-sm text-muted">
                 {t("cr.ov.na")}
               </p>
@@ -144,7 +147,7 @@ export function CreditsPage({ words, lang, base, tab = "overview", balance, debt
               />
             ) : null}
 
-            <SpendByEmployee usage={usage} days={usageDays} base={base} words={words} />
+            {exempt ? null : <SpendByEmployee usage={usage} days={usageDays} base={base} words={words} />}
 
             <CallCosts words={words} />
           </>

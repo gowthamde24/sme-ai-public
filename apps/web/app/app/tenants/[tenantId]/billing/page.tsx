@@ -73,10 +73,10 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
   const promo = tenant.role === "owner" ? <PromoBox words={wordsFor(lang, ["promo."])} action={redeemPromoAction.bind(null, tenantId)} answer={promoAnswerOf(q.promo)} credit={typeof q.credit === "string" ? q.credit.slice(0, 20) : ""} /> : null;
   // a shop the API itself calls billing-exempt (C1's #1709 `exempt: true`; app audit item 9): "Calls are free for you", before any early-access page (an exempt shop is never told "early access")
   const known = await readBalance(user.accessToken, tenantId).catch(() => null);
-  // a shop whose calls are free sees its calls and minutes here too (the Usage page leads to Billing now), without any money
+  // a shop whose calls are free: only the limit for help in the app, once it is near. Never a count of calls, nor "none": the usage API counts what was charged, and a free call is not in it (review of #1726)
   const freeUsage = async () => {
     const mode = usageScreens();
-    return mode === "off" ? null : <div id="usage" className="scroll-mt-20"><UsageView words={wordsFor(lang, ["us."])} {...await readUsed(user.accessToken, tenantId, mode === "mock")} lang={lang} /></div>;
+    return mode === "off" ? null : <div id="usage" className="scroll-mt-20"><UsageView words={wordsFor(lang, ["us."])} ai={(await readUsed(user.accessToken, tenantId, mode === "mock", false)).ai} lang={lang} /></div>;
   };
   if (known?.exemptSaid) return <ExemptBilling words={wordsFor(lang, ["cr.exempt."])} lang={lang}>{await freeUsage()}{promo}</ExemptBilling>;
   // free early access (EARLY_ACCESS=1): nothing to pay, no balance, no top-up, no plan to pick; a link that still points here says so

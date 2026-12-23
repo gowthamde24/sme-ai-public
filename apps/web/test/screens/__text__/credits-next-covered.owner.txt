@@ -8,7 +8,7 @@ Credits you add never expire. 1 credit is ₹1. Calls use it as they happen.
 ## Next payment for your phone number
 ₹499 of ₹499 is in your balance
 {role=progressbar label="Next payment for your phone number"}
-₹499 is due on 18 January. Your balance covers it today.
+₹499 is due on 18 January. Your balance covers this payment.
 Spent in 24 hours ₹9 Calls in 30 days 15 Last credits added ₹1,000 24 Nov 2026
 {label="What you used"}
 ## What you used

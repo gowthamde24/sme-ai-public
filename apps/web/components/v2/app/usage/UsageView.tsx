@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import type { AiUsage } from "@/lib/api/ai-usage";
 import type { UsageByEmployee } from "@/lib/api/usage-by-employee";
 
@@ -5,17 +7,17 @@ import { makeT, type Words } from "../words";
 import { AiLimit } from "./AiLimit";
 
 /**
- * The calls and minutes of each team member in the last 30 days, and the limit for help inside the app once it is near (from 80%). No money anywhere: it stands where nothing is charged (the Usage page under free early access, and the Billing page
- * of a shop whose calls are free); a paying shop sees the same calls and minutes with the rupees on Credits and billing. A read that failed is `null`: the calls say so in their place, the limit is left out. Server markup, no script.
+ * The calls and minutes of each team member in the last 30 days, and the limit for help inside the app once it is near (from 80%). No money anywhere: a paying shop sees the same calls and minutes with the rupees on
+ * Credits and billing. A shop whose calls are free has no `people` (the API counts charged calls only, so it would read "none"): the page leads to its calls (`callsHref`) instead. A read that failed is `null`: the calls say so in their place, the limit is left out. Server markup, no script.
  */
-export function UsageView({ words, ai, people, lang = "en" }: { words?: Words; ai: AiUsage | null; people: UsageByEmployee | null; lang?: string }) {
+export function UsageView({ words, ai, people, lang = "en", callsHref }: { words?: Words; ai: AiUsage | null; people?: UsageByEmployee | null; lang?: string; callsHref?: string }) {
   const t = makeT(words);
   const callsAll = people ? people.employees.reduce((a, e) => a + e.calls, 0) : 0;
   const minutesAll = people ? Math.round(people.employees.reduce((a, e) => a + e.minutes, 0)) : 0;
   return (
     <div className="mt-6 flex max-w-[760px] flex-col gap-7" data-part="usage">
       <AiLimit ai={ai} words={words} lang={lang} />
-      <section aria-labelledby="us-people">
+      {people === undefined ? (callsHref ? <p className="m-0 text-base"><Link data-part="usage-calls" href={callsHref} prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-brand-text underline underline-offset-4">{t("us.see_calls")}</Link></p> : null) : <section aria-labelledby="us-people">
         <p id="us-people" role="heading" aria-level={2} className="m-0 mb-2 text-xs font-bold uppercase tracking-[0.07em] text-muted">{t("us.people")}</p>
         {people === null ? (
           <p className="m-0 text-base text-muted">{t("us.unread")}</p>
@@ -37,7 +39,7 @@ export function UsageView({ words, ai, people, lang = "en" }: { words?: Words; a
             <p className="m-0 mt-2 text-sm font-semibold text-ink" data-part="usage-total">{t("us.total", { calls: callsAll, minutes: minutesAll })}</p>
           </>
         )}
-      </section>
+      </section>}
     </div>
   );
 }

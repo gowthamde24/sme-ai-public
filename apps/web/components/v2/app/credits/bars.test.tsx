@@ -45,7 +45,7 @@ describe("Next payment for your phone number", () => {
     page({ ...SHORT, balance_paise: 90000, rent_shortfall_paise: 0 });
     expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "499");
     expect(part("rent-due")).toBeNull();
-    expect(part("next-payment")).toHaveTextContent("₹499 is due on 18 January. Your balance covers it today.");
+    expect(part("next-payment")).toHaveTextContent("₹499 is due on 18 January. Your balance covers this payment.");
     expect(part("next-payment")).not.toHaveTextContent(/Add/);
   });
   it("a zero balance and a debt: an empty bar, never below zero", () => {

@@ -9,7 +9,8 @@ import { getLang } from "@/i18n/get-lang";
 import { ApiAuthError, fetchTenant } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { requireUser } from "@/lib/auth/session";
-import { usageInBilling, usageScreens } from "@/lib/screens/flag";
+import { readBalance } from "@/lib/balance/source";
+import { earlyAccess, usageInBilling, usageScreens } from "@/lib/screens/flag";
 
 import { readUsed } from "./read";
 
@@ -17,8 +18,8 @@ export const metadata = { title: `Usage · ${BRAND_NAME}` };
 export const dynamic = "force-dynamic";
 
 /**
- * /app/tenants/[tenantId]/usage (USAGE_SCREENS; Owner and Admin): since 23 Dec 2026 a part of Credits and billing, and this address leads there. Only under free early access (no Billing row, nothing charged) it is still a page: the calls and
- * minutes of each team member in the last 30 days, without any money. `mock` shows invented numbers. A read that fails says so in its place; only a rejected session leaves the page.
+ * /app/tenants/[tenantId]/usage (USAGE_SCREENS; Owner and Admin): since 23 Dec 2026 a part of Credits and billing, and this address leads there. Only under free early access (no Billing row, nothing charged) it is still a page. The
+ * calls and minutes of each team member are shown only to a shop that pays for its calls; a free shop is led to its Calls page (the usage API knows charged calls only). `mock` shows invented numbers. A read that fails says so in its place; only a rejected session leaves the page.
  */
 export default async function UsageRoute({ params }: PageProps<"/app/tenants/[tenantId]/usage">) {
   const { tenantId } = await params;
@@ -37,11 +38,12 @@ export default async function UsageRoute({ params }: PageProps<"/app/tenants/[te
   const lang = await getLang();
   const words = wordsFor(lang, ["us.", "int.admins_only"]);
   if (tenant.role !== "owner" && tenant.role !== "admin") return <NotShownV2 tenantId={tenantId} tenantName={tenant.name} title={words["us.title"] ?? "Usage"} message={words["int.admins_only"] ?? ""} />;
-  const { ai, people } = await readUsed(user.accessToken, tenantId, mode === "mock");
+  const balance = mode === "mock" || earlyAccess() ? null : await readBalance(user.accessToken, tenantId).catch(() => null); // (not known = not counted)
+  const { ai, people } = await readUsed(user.accessToken, tenantId, mode === "mock", balance !== null && !balance.exempt);
   return (
     <main className={pageMain} lang={lang}>
       <PageTop title={words["us.title"] ?? "Usage"} sub={words["us.sub"]} />
-      <UsageView words={words} ai={ai} people={people} lang={lang} />
+      <UsageView words={words} ai={ai} people={people} lang={lang} callsHref={`/app/tenants/${tenantId}/calls`} />
     </main>
   );
 }

@@ -53,6 +53,11 @@ describe("UsageView", () => {
     expect(document.querySelector("[data-part=usage-total]")).toHaveTextContent("In all: 79 calls · 181 minutes");
     expect(document.body.textContent).not.toMatch(/₹|paise|rupee/i);
   });
+  it("a shop whose calls are free is told no count and no 'none' (the API counts charged calls only): only the way to its calls", () => {
+    render(<UsageView ai={ai()} callsHref="/app/tenants/t/calls" />);
+    expect(screen.getByRole("link", { name: "See your calls" })).toHaveAttribute("href", "/app/tenants/t/calls");
+    expect(document.body.textContent).toBe("See your calls");
+  });
   it("no calls in the time says so; a read that failed says so in its own place", () => {
     render(<UsageView ai={null} people={people([emp({ calls: 0 })])} />);
     expect(document.querySelector("[data-part=usage-none]")).toHaveTextContent("No calls in these 30 days.");
