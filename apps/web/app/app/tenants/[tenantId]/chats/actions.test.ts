@@ -20,12 +20,22 @@ vi.mock("@/lib/api/whatsapp", async (orig) => {
   return { ...real, getThread: wrap("thread"), markConversationRead: wrap("read") };
 });
 
-import { approveChatMessageAction, markReadAction, refreshThreadAction, rejectChatMessageAction, replyAction } from "./actions";
+import { approveChatMessageAction, markReadAction, refreshThreadAction, rejectChatMessageAction, replyAction, replyStateAction } from "./actions";
 
 const message = (status: string, reason: string) => ({ message: { status, reason }, replayed: false, dispatched: null });
 beforeEach(() => h.api.mockReset().mockResolvedValue(message("sent", "auto_allowed")));
 
 describe("the chat actions", () => {
+  it("what became of a reply: its state; not there = none; anything else that fails is never 'none'", async () => {
+    h.api.mockResolvedValueOnce({ status: "sent" });
+    expect(await replyStateAction(T, M)).toEqual({ ok: true, data: "sent" });
+    expect(h.api).toHaveBeenLastCalledWith("get", "tok", T, M);
+    h.api.mockRejectedValueOnce(new ApiRequestError(404, "not_found", "x"));
+    expect(await replyStateAction(T, M)).toEqual({ ok: true, data: "none" });
+    h.api.mockRejectedValueOnce(new ApiRequestError(503, "unavailable", "x"));
+    expect(await replyStateAction(T, M)).toMatchObject({ ok: false });
+    expect(await replyStateAction(T, "x")).toMatchObject({ ok: false, kind: "invalid" });
+  });
   it("a reply is a new outbox message with the words, the language and the category 'reply to inbound'; the answer is the state and the reason only", async () => {
     expect(await replyAction(T, L, M, "  Yes, we have.  ", "te")).toMatchObject({ ok: true, data: { status: "sent", reason: "auto_allowed" } });
     expect(h.api).toHaveBeenCalledWith("submit", "tok", T, { messageId: M, leadId: L, text: "Yes, we have.", language: "te", category: "reply_to_inbound" });

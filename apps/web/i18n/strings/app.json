@@ -97557,6 +97557,39 @@
    "kn": "draft"
   }
  },
+ "chats6.said.already": {
+  "en": "We already have this message, so we did not send it twice.",
+  "te": "ఈ మెసేజ్ మా దగ్గర ముందే ఉంది, అందుకే రెండోసారి పంపలేదు.",
+  "hi": "यह मैसेज हमारे पास पहले से है, इसलिए हमने इसे दोबारा नहीं भेजा।",
+  "kn": "ಈ ಮೆಸೇಜ್ ನಮ್ಮ ಬಳಿ ಈಗಾಗಲೇ ಇದೆ, ಆದ್ದರಿಂದ ಎರಡನೇ ಬಾರಿ ಕಳುಹಿಸಲಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.said.cannot_check": {
+  "en": "We could not check if this message already went, so we did not send it now. Look at the chat, then try again.",
+  "te": "ఈ మెసేజ్ ముందే వెళ్ళిందో లేదో చూడలేకపోయాం, అందుకే ఇప్పుడు పంపలేదు. చాట్ చూసి, మళ్ళీ ప్రయత్నించండి.",
+  "hi": "हम देख नहीं पाए कि यह मैसेज पहले जा चुका है या नहीं, इसलिए अभी नहीं भेजा। चैट देखें, फिर दोबारा कोशिश करें।",
+  "kn": "ಈ ಮೆಸೇಜ್ ಈಗಾಗಲೇ ಹೋಗಿದೆಯೇ ಎಂದು ನೋಡಲು ಆಗಲಿಲ್ಲ, ಆದ್ದರಿಂದ ಈಗ ಕಳುಹಿಸಲಿಲ್ಲ. ಚಾಟ್ ನೋಡಿ, ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.said.ended": {
+  "en": "The first time, this message did not go. Look at the chat, then press Send to send it now.",
+  "te": "మొదటిసారి ఈ మెసేజ్ వెళ్ళలేదు. చాట్ చూసి, ఇప్పుడు పంపడానికి పంపు బటన్ నొక్కండి.",
+  "hi": "पहली बार यह मैसेज नहीं गया। चैट देखें, फिर अभी भेजने के लिए भेजने वाला बटन दबाएँ।",
+  "kn": "ಮೊದಲ ಬಾರಿ ಈ ಮೆಸೇಜ್ ಹೋಗಲಿಲ್ಲ. ಚಾಟ್ ನೋಡಿ, ಈಗ ಕಳುಹಿಸಲು ಕಳುಹಿಸುವ ಬಟನ್ ಒತ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "chats6.said.unconfirmed": {
   "en": "We could not confirm it. Check the chat before sending again.",
   "te": "ఇది వెళ్ళిందో లేదో మాకు తెలియలేదు. మళ్ళీ పంపే ముందు చాట్ చూడండి.",

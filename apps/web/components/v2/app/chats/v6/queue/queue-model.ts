@@ -1,4 +1,4 @@
-import type { QueuedMessage } from "@/lib/api/chat-queue";
+import type { QueuedMessage, QueueRefusal } from "@/lib/api/chat-queue";
 
 /**
  * What the composer of a chat with a closed 24 hour window shows (owner, 19 Nov 2026), as a pure function of the queued message the API sent and of what the person just did on this screen. Nothing here reads the network. The API's words are mapped to ONE of these views, and every
@@ -26,6 +26,8 @@ export const CAN_SEND: readonly QView[] = ["idle", "sent"];
 export const LIVE: readonly QView[] = ["waiting", "sending"];
 
 export const isStop = (q: QueuedMessage): boolean => q.status === "cancelled" && q.failureCode === "stopped_by_customer";
+/** The refusals the API gives only after it looked for this id and did not have it: the message was surely never made. Any other refusal leaves that open. */
+export const NEVER_MADE: readonly QueueRefusal[] = ["window_open", "stopped_by_customer", "consent_required", "no_whatsapp", "daily_limit", "already_queued"];
 /** A message that went, or that the person cancelled: the chat shows the box again (the thread has the sent message). A STOP stays: it says why nothing went. */
 export const isEnded = (q: QueuedMessage): boolean => q.status === "sent" || (q.status === "cancelled" && !isStop(q));
 

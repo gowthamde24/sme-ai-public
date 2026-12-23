@@ -21,7 +21,7 @@ import { approveCallQuoteAction } from "../calls/v6-actions";
 import { sourceWords } from "../customers/[leadId]/customer-logic";
 import { approveFromOutboxAction, editFromOutboxAction, rejectFromOutboxAction } from "../outbox/outbox-actions";
 import { teachAction, undoTeachAction } from "../teach-actions";
-import { markReadAction, replyAction, sendTemplateAction } from "./actions";
+import { markReadAction, replyAction, replyStateAction, sendTemplateAction } from "./actions";
 import { checkNotCustomerAction, confirmCustomerAction, markNotCustomerAction } from "./customer-actions";
 import { cancelQueuedAction, pollQueuedAction, queueMessageAction } from "./queue-actions";
 import { setChatAssistantAction } from "./v6-actions";
@@ -98,7 +98,8 @@ export async function ChatsV6Page(o: { token: string; tenantId: string; role: st
         phoneApp: link.phoneApp && thread.data.channel !== "instagram",
         templates,
         queued: queued === undefined ? undefined : firstShown(queued),
-        queue: queued === undefined ? undefined : { queue: queueMessageAction.bind(null, tenantId, leadId), cancel: cancelQueuedAction.bind(null, tenantId, leadId), poll: pollQueuedAction.bind(null, tenantId, leadId) },
+        // (also while the window is open: a queued message whose answer was lost is asked about before the same words are sent, M1)
+        queue: !writer || chatQueueScreens() === "off" ? undefined : { queue: queueMessageAction.bind(null, tenantId, leadId), cancel: cancelQueuedAction.bind(null, tenantId, leadId), poll: pollQueuedAction.bind(null, tenantId, leadId) },
         assistantOn: assistantOn(thread.data.assistantEnabled ?? row?.assistantEnabled, off, leadId),
         switchState,
         teach,
@@ -108,6 +109,7 @@ export async function ChatsV6Page(o: { token: string; tenantId: string; role: st
         staging: previewAllowed(),
         actions: {
           reply: replyAction.bind(null, tenantId, leadId),
+          replyState: replyStateAction.bind(null, tenantId),
           sendTemplate: sendTemplateAction.bind(null, tenantId, leadId),
           markRead: markReadAction.bind(null, tenantId, leadId),
           approve: approveFromOutboxAction.bind(null, tenantId),
@@ -124,6 +126,7 @@ export async function ChatsV6Page(o: { token: string; tenantId: string; role: st
   const olderHref = list.ok && list.data.next_before ? `${base}/chats?${new URLSearchParams([...query, ["before", list.data.next_before]])}` : null;
   return (
     <ChatsV6
+      userId={o.userId}
       words={words}
       lang={lang}
       base={base}

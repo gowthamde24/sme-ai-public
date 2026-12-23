@@ -10,12 +10,12 @@ import type { QueuedMessage, QueueRefusal, QueueResult } from "@/lib/api/chat-qu
 import { VoiceMic } from "../../../voice-input/LazyVoiceMic";
 import { makeT, type Words } from "../../../words";
 import { LANGS } from "../../../whatsapp/wa-model";
-import type { ReplyResult } from "../../../whatsapp/wa-types";
+import type { ReplyResult, ReplyState } from "../../../whatsapp/wa-types";
 import type { Failed } from "../../../cc/kit";
 import { ReplyBox } from "../ReplyBox";
 import { replyWords } from "../reply-words";
 import { useTyped } from "../typed";
-import { clearSent, dropId, readTyped, sendId } from "@/lib/chats/typed-store";
+import { clearSent, dropId, readTyped, sendId, unanswered } from "@/lib/chats/typed-store";
 import { CAN_SEND, LIVE, READ_ONLY, viewOf, type Local, type QView } from "./queue-model";
 
 /**
@@ -40,6 +40,8 @@ export type QueueComposerProps = {
   actions: QueueActions;
   /** the normal send, for a window that opened while the owner was typing (409 window_open) */
   reply: (messageId: string, text: string, language: string, sendNow?: boolean) => Promise<{ ok: true; data: ReplyResult } | Failed>;
+  /** what became of a normal reply whose answer was lost (asked before the same words are queued) */
+  replyState: (messageId: string) => Promise<{ ok: true; data: ReplyState } | Failed>;
   /** the Owner or an Admin: the normal send uses one press (lib/outbox/one-press.ts) */
   sendNow?: boolean;
   /** WhatsApp is not connected (the chat says so above the box): nothing can be sent */
@@ -115,9 +117,10 @@ export function QueueComposer(p: QueueComposerProps) {
         onWent();
       }
       if (r.data === null && before && LIVE.includes(viewOf(before, null))) return; // not read yet: keep the waiting message on screen
-      if (r.data && readTyped(typedAt).ids.queue?.id === r.data.id) {
+      // (the API gives its own id, not ours: the message that waits or goes out now with these very words is ours too, only one can wait)
+      if (r.data && (readTyped(typedAt).ids.queue?.id === r.data.id || (LIVE.includes(viewOf(r.data, null)) && unanswered(typedAt, "queue", r.data.text) !== null))) {
         // the message of the lost answer was made: a new press is a new message (L2), and its words leave the box (Try again, Cancel and Write again bring them back from the message itself)
-        dropId(typedAt, "queue", r.data.id);
+        dropId(typedAt, "queue");
         clearSent(typedAt, r.data.text);
       }
       qRef.current = r.data;
@@ -150,6 +153,26 @@ export function QueueComposer(p: QueueComposerProps) {
   async function send(words: string) {
     if (busyRef.current || off || words === "") return;
     setText(words); // (first: the id is kept beside the words)
+    const before = unanswered(typedAt, "reply", words);
+    if (before) {
+      // the normal box sent these words and its answer was lost: they may be with the customer already (M1)
+      setErr(null);
+      setLocal(null);
+      setLine(null);
+      work(true);
+      const was = await p.replyState(before).catch(() => null);
+      work(false);
+      const made = was?.ok === true && (was.data === "sent" || was.data === "queued" || was.data === "needs_approval");
+      if (!was?.ok || made) {
+        if (qRef.current) setDismissed(qRef.current.id); // (the line is said under the open box)
+        setLine({ ok: made, text: t(made ? "chats6.said.already" : "chats6.said.cannot_check") });
+        if (!made) return;
+        dropId(typedAt, "reply", before);
+        clearSent(typedAt, words);
+        return onWent();
+      }
+      if (was.data !== "none") dropId(typedAt, "reply", before); // it did not go
+    }
     const clientId = sendId(typedAt, "queue", words);
     setErr(null);
     setLocal(null);
@@ -170,6 +193,7 @@ export function QueueComposer(p: QueueComposerProps) {
       }
       put(r.data);
       clearSent(typedAt, words);
+      if (r.data.status === "sent") setLine({ ok: true, text: t("chats6.said.already") }); // the message of a lost answer, which went meanwhile
       work(false);
       return;
     }
