@@ -53,7 +53,7 @@ export async function ChatsV6Page(o: { token: string; tenantId: string; role: st
         if (!seen || seen.created_at < m.created_at) waitingBy.set(m.lead_id, m);
       }
 
-  const words = wordsFor(lang, ["chats6.", "wa.", "outbox.reason.", "outbox.flag.", "apierr.", "dst.teach", "calls6.quote.", "today.err.", "today.lang.", "catalogue.thumb.", "catalogue.photo.", "outcome.cat.", "ld.source."], ["dta.btn.working"]);
+  const words = wordsFor(lang, ["chats6.", "wa.", "outbox.reason.", "outbox.flag.", "apierr.", "dst.teach", "calls6.quote.", "today.err.", "today.lang.", "catalogue.thumb.", "catalogue.photo.", "outbox.failure.", "outcome.cat.", "ld.source."], ["dta.btn.working"]);
   const now = clock();
   const teach = decider && teachScreens() !== "off" ? { save: teachAction.bind(null, tenantId), undo: undoTeachAction.bind(null, tenantId) } : null;
   const approve = decider ? approveCallQuoteAction.bind(null, tenantId) : null;

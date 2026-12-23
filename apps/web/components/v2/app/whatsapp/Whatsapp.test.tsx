@@ -58,6 +58,14 @@ describe("Connect WhatsApp: the four states", () => {
     expect(screen.queryByRole("button", { name: "Switch on" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Switch off" })).toBeNull();
     expect(document.querySelector('[data-wa-state="needs_attention"]')).not.toBeNull();
+    expect(document.querySelector('[data-act="disconnect"]')).toBeNull();
+    expect(document.querySelector('[data-part="reconnect-note"]')).toBeNull(); // one sentence, not two
+  });
+  it("a moved number that is still pending also offers no Switch on and no Disconnect", () => {
+    render(<ConnectWhatsapp words={WORDS} account={parseAccount({ ...ACCOUNT, status: "pending", number_moved: true })} canEdit actions={acts()} />);
+    expect(screen.getByText("This number was moved. Connect again to use it here.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Switch on" })).toBeNull();
+    expect(document.querySelector('[data-act="disconnect"]')).toBeNull();
   });
   it("says the number is connected; the Meta test-number note only for a Meta test number (+1 555), never for a real number (audit, 17 Dec 2026)", () => {
     const { unmount } = render(<ConnectWhatsapp words={WORDS} account={parseAccount(ACCOUNT)} canEdit actions={acts()} />);

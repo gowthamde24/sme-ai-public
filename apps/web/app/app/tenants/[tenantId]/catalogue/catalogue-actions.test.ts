@@ -12,6 +12,7 @@ const reorderCataloguePhotos = vi.fn();
 const searchLeads = vi.fn();
 const submitOutboxMessage = vi.fn();
 const approveOutboxMessage = vi.fn();
+const getThread = vi.fn();
 const revalidatePath = vi.fn();
 const redirectMock = vi.fn((to: string) => {
   throw new Error(`NEXT_REDIRECT:${to}`);
@@ -26,6 +27,7 @@ vi.mock("@/lib/api/catalogue", async (importOriginal) => ({
   removeCataloguePhoto: (...a: unknown[]) => removeCataloguePhoto(...a),
   reorderCataloguePhotos: (...a: unknown[]) => reorderCataloguePhotos(...a),
 }));
+vi.mock("@/lib/api/whatsapp", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/api/whatsapp")>()), getThread: (...a: unknown[]) => getThread(...a) }));
 vi.mock("@/lib/api/lead-search", () => ({ searchLeads: (...a: unknown[]) => searchLeads(...a) }));
 vi.mock("@/lib/api/outbox", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/api/outbox")>()), submitOutboxMessage: (...a: unknown[]) => submitOutboxMessage(...a), approveOutboxMessage: (...a: unknown[]) => approveOutboxMessage(...a) }));
 
@@ -185,13 +187,34 @@ describe("send a saree to a customer", () => {
     expect(r).toMatchObject({ ok: true, state: "needs_approval", text: "Waiting for the owner or an admin to approve it.", why: `Why it waits: ${why}` });
   });
 
-  it("one press (the Owner or an Admin): a plain saved message is approved on the same id and says where it stands now; without sendNow it only waits", async () => {
+  it("one press (the Owner or an Admin): a plain saved message is approved on the same id ONLY when this customer's 24 hours are open; without sendNow it only waits", async () => {
     approveOutboxMessage.mockReset().mockResolvedValue({ message: parseOutboxMessage({ ...SENT_JSON, status: "sent", reason: "owner_approved" }), dispatched: null });
-    submitOutboxMessage.mockResolvedValue(answer({ status: "needs_approval", reason: "auto_off", flags: [], sent_at: null }));
+    getThread.mockReset().mockResolvedValue({ window_open: true });
+    submitOutboxMessage.mockResolvedValue(answer({ status: "needs_approval", reason: "auto_off", flags: [], source: "owner", sent_at: null }));
     expect(await sendCatalogueAction(T, send)).toMatchObject({ state: "needs_approval" });
     expect(approveOutboxMessage).not.toHaveBeenCalled();
+    expect(getThread).not.toHaveBeenCalled();
     expect(await sendCatalogueAction(T, { ...send, sendNow: true })).toMatchObject({ ok: true, state: "sent" });
+    expect(getThread).toHaveBeenCalledWith("tok", T, LEAD_FOUND, { limit: 1 });
     expect(approveOutboxMessage).toHaveBeenCalledWith("tok", T, expect.any(String));
+  });
+
+  it("a catalogue photo (info) to a customer whose 24 hours are closed or unknown is never approved with one press: it stays waiting", async () => {
+    approveOutboxMessage.mockReset();
+    submitOutboxMessage.mockResolvedValue(answer({ status: "needs_approval", reason: "auto_off", flags: [], source: "owner", sent_at: null }));
+    getThread.mockReset().mockResolvedValueOnce({ window_open: false }).mockRejectedValueOnce(new Error("down"));
+    expect(await sendCatalogueAction(T, { ...send, sendNow: true })).toMatchObject({ state: "needs_approval" });
+    expect(await sendCatalogueAction(T, { ...send, sendNow: true })).toMatchObject({ state: "needs_approval" });
+    expect(approveOutboxMessage).not.toHaveBeenCalled();
+  });
+
+  it("one press: the second step is said; a lost answer that cannot be read again is a plain refusal (the same id makes a retry safe)", async () => {
+    getThread.mockReset().mockResolvedValue({ window_open: true });
+    submitOutboxMessage.mockResolvedValue(answer({ status: "needs_approval", reason: "auto_off", flags: [], source: "owner", sent_at: null }));
+    approveOutboxMessage.mockReset().mockRejectedValueOnce(new ApiRequestError(403, "mfa_required", "x"));
+    expect(await sendCatalogueAction(T, { ...send, sendNow: true })).toMatchObject({ ok: true, state: "needs_approval", why: expect.stringMatching(/two-step code/) });
+    approveOutboxMessage.mockRejectedValueOnce(new Error("lost"));
+    expect(await sendCatalogueAction(T, { ...send, sendNow: true })).toMatchObject({ ok: false, error: "We could not confirm it. Check the chat before sending again." });
   });
 
   it.each([
@@ -202,7 +225,8 @@ describe("send a saree to a customer", () => {
     ["the checker's doubt", { reason: "uncertain", flags: [] }],
   ])("one press never sends a message held for %s: it stays waiting and says why", async (_n, over) => {
     approveOutboxMessage.mockReset();
-    submitOutboxMessage.mockResolvedValue(answer({ status: "needs_approval", sent_at: null, ...over }));
+    getThread.mockReset().mockResolvedValue({ window_open: true });
+    submitOutboxMessage.mockResolvedValue(answer({ status: "needs_approval", sent_at: null, source: "owner", ...over }));
     expect(await sendCatalogueAction(T, { ...send, sendNow: true })).toMatchObject({ state: "needs_approval", why: expect.stringMatching(/^Why it waits: /) });
     expect(approveOutboxMessage).not.toHaveBeenCalled();
   });

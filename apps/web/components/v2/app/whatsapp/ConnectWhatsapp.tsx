@@ -47,7 +47,8 @@ export function ConnectWhatsapp({ words, account: initial, canEdit, actions, sig
   const { state: read, why: readWhy } = connectionState(account);
   const state = fresh ? "connected" : read;
   const why = fresh ? null : readWhy;
-  const disconnected = account.configured && account.status === "disabled" && !fresh;
+  // a moved number says its own one sentence (review of #1716: not two)
+  const disconnected = account.configured && account.status === "disabled" && account.number_moved !== true && !fresh;
   const metaTest = /^\+?1[\s-]*555/.test((fresh?.displayPhone ?? first?.display_phone ?? "").trim());
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [k]: k === "coexistence" ? e.target.checked : e.target.value });
 
@@ -102,7 +103,7 @@ export function ConnectWhatsapp({ words, account: initial, canEdit, actions, sig
                 {busy === "off" ? t("dta.btn.working") : t("wa.btn.off")}
               </button>
             )}
-            {actions.disconnect && first.status !== "disabled" ? (
+            {actions.disconnect && first.status !== "disabled" && first.number_moved !== true ? (
               <button key="disconnect" type="button" data-act="disconnect" onClick={() => setAsking(true)} disabled={busy !== null || asking} className={secondary}>
                 {t("wa.btn.disconnect")}
               </button>

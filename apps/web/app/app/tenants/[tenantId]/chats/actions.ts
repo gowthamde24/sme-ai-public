@@ -17,7 +17,7 @@ import { sendIfPlain } from "@/lib/outbox/one-press";
  * message (consent, a customer who asked us to stop, quiet hours, the 24-hour window, the owner's OK for money and promises). Approving a waiting message sends it (Owner and Admin, second factor); declining blocks it. Every answer is
  * the state and the closed reason, or one sentence of ours with the API's closed code. Nothing here sends a message by itself.
  */
-const result = (m: OutboxMessage): ReplyResult => ({ status: m.status, reason: m.reason });
+const result = (m: OutboxMessage, note: "mfa" | "unconfirmed" | null = null): ReplyResult => ({ status: m.status, reason: m.reason, scheduledFor: m.scheduled_for, failure: m.failure_code, note });
 
 async function run<T>(tenantId: string, ids: string[], inputOk: boolean, work: (token: string) => Promise<T>): Promise<Out<T>> {
   const user = await requireUser();
@@ -34,7 +34,9 @@ async function run<T>(tenantId: string, ids: string[], inputOk: boolean, work: (
 export async function replyAction(tenantId: string, leadId: string, messageId: string, text: string, language: string, sendNow = false): Promise<Out<ReplyResult>> {
   const out = await run(tenantId, [leadId, messageId], typeof text === "string" && text.trim().length >= 1 && text.length <= 1000 && (OUTBOX_LANGUAGES as readonly string[]).includes(language), async (token) => {
     const saved = (await submitOutboxMessage(token, tenantId, { messageId, leadId, text: text.trim(), language: language as OutboxLanguage, category: "reply_to_inbound" })).message;
-    return result(sendNow === true ? await sendIfPlain(token, tenantId, saved) : saved);
+    if (sendNow !== true) return result(saved);
+    const done = await sendIfPlain(token, tenantId, saved); // a reply to the customer: the API itself holds it when the 24 hours are over
+    return result(done.message, done.note);
   });
   if (out.ok) revalidatePath(`/app/tenants/${tenantId}/chats`);
   return out;

@@ -15,6 +15,7 @@ import { normaliseValues } from "@/lib/packs/field-values";
 import { searchLeads } from "@/lib/api/lead-search";
 import { OUTBOX_LANGUAGES, submitOutboxMessage, type OutboxLanguage, type OutboxMessage } from "@/lib/api/outbox";
 import { sendIfPlain } from "@/lib/outbox/one-press";
+import { getThread } from "@/lib/api/whatsapp";
 import { requireUser } from "@/lib/auth/session";
 
 import { BLOCK_REASONS, WHY_REASONS } from "./catalogue-actions-words";
@@ -151,8 +152,16 @@ export async function sendCatalogueAction(tenantId: string, input: SendInput): P
   } catch (error) {
     return refused(error, t, "send");
   }
-  if (input.sendNow === true) message = await sendIfPlain(user.accessToken, tenantId, message);
+  let note: "mfa" | "unconfirmed" | null = null;
+  if (input.sendNow === true) {
+    // a photo is an `info` message: the API does not hold it for a closed 24 hours, so one press first reads this customer's window; closed or unreadable = it stays waiting (review of #1716)
+    const done = await sendIfPlain(user.accessToken, tenantId, message, { windowOpen: async () => (await getThread(user.accessToken, tenantId, input.leadId, { limit: 1 })).window_open });
+    if (done.note === "unconfirmed") return { ok: false, error: t("chats6.said.unconfirmed") }; // the same id makes a second press safe
+    message = done.message;
+    note = done.note;
+  }
   const where = standing(message, t, Date.now());
+  if (note === "mfa") where.why = t("chats6.said.mfa");
   revalidatePath(`/app/tenants/${tenantId}`);
   revalidatePath(`/app/tenants/${tenantId}/outbox`);
   return { ok: true, state: where.state, text: where.text, why: where.why, recordText: input.keepRecord === true ? t("catalogue.record.on") : t("contact.record.off") };

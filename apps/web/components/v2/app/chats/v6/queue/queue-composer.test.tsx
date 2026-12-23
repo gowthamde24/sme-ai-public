@@ -241,8 +241,9 @@ describe("the states, from what the API says (polled every 5 seconds while the c
 });
 
 describe("refusals at the send (the words stay in the box; nothing is lost)", () => {
-  const sendWith = async (queue: QueueActions["queue"], extra: Partial<QueueActions> = {}) => {
+  const sendWith = async (queue: QueueActions["queue"], extra: Partial<QueueActions> = {}, replied?: { status: string; reason: string }) => {
     const a = acts();
+    if (replied) a.reply = vi.fn(async () => ({ ok: true as const, data: replied }));
     render(convo({ actions: a, queue: qa({ queue, ...extra }) }));
     typeIn("Please keep 2 for me");
     await send();
@@ -277,11 +278,21 @@ describe("refusals at the send (the words stay in the box; nothing is lost)", ()
     expect(view()).toBe("waiting");
     expect(box()).toHaveValue("Earlier words");
   });
-  it("409 window_open (it opened meanwhile): the message goes the normal way", async () => {
-    const a = await sendWith(vi.fn(async () => no("window_open")));
-    expect(a.reply).toHaveBeenCalledWith(expect.any(String), "Please keep 2 for me", "en");
+  it("409 window_open (it opened meanwhile): the message goes the normal way, with one press for the Owner; 'sent' only when it was sent", async () => {
+    const a = await sendWith(vi.fn(async () => no("window_open")), {}, { status: "sent", reason: "owner_approved" });
+    expect(a.reply).toHaveBeenCalledWith(expect.any(String), "Please keep 2 for me", "en", true);
     expect(view()).toBe("sent");
     expect(box()).toHaveValue("");
+  });
+  it.each([
+    [{ status: "needs_approval", reason: "money" }, "Waiting for the owner's OK before it is sent.", "status"],
+    [{ status: "queued", reason: "quiet_hours" }, "Held until the morning because of quiet hours. It will go then.", "status"],
+    [{ status: "blocked", reason: "stopped" }, /.+/, "alert"],
+  ])("409 window_open and the normal send came to %j: says that, never 'sent' (review of #1716)", async (replied, sentence, role) => {
+    await sendWith(vi.fn(async () => no("window_open")), {}, replied);
+    expect(view()).not.toBe("sent");
+    expect(document.querySelector('[data-part="queue-line"]')).toHaveTextContent(sentence);
+    expect(document.querySelector('[data-part="queue-line"]')).toHaveAttribute("role", role);
   });
   it.each([
     ["daily_limit" as const, "Today's limit of messages is reached. Try tomorrow, or call instead."],

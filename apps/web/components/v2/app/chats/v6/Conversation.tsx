@@ -23,6 +23,7 @@ import { fieldTextarea } from "../../ui";
 import { makeT, type Words } from "../../words";
 import { VoiceMic } from "../../voice-input/LazyVoiceMic";
 import { ReplyBox } from "./ReplyBox";
+import { replyWords } from "./reply-words";
 import { QueueComposer } from "./queue/LazyQueueComposer";
 import type { QueueActions } from "./queue/QueueComposer";
 import { chronological, failureWord, LANGS, OUT_TONE, outState } from "../../whatsapp/wa-model";
@@ -149,7 +150,11 @@ export function Conversation(p: ConversationProps) {
     setPeek(true);
     window.requestAnimationFrame(() => boxRef.current?.focus());
   };
+  // one id per draft (review of #1716): pressing Send again after a lost answer is the same message (the outbox replays it), never a second one; changed words are a new draft
+  const draftId = React.useRef<string | null>(null);
+  const sending = React.useRef(false);
   const edit = (v: string) => {
+    if (v !== text) draftId.current = null;
     setText(v);
     if (v !== "") setPeek(true);
   };
@@ -170,12 +175,7 @@ export function Conversation(p: ConversationProps) {
   const items = chronological(p.thread.items).filter((m) => !(p.waiting && m.id === p.waiting.id));
   // the thread follows the newest message; a reader who scrolled up is left alone and gets a "↓ New" pill (owner, 14 Nov)
   const { ref: threadRef, onScroll: onThreadScroll, unseen: threadUnseen, toBottom: threadToBottom } = useStickyScroll<HTMLOListElement>(`${items.length}:${items.length > 0 ? items[items.length - 1].id : ""}:${p.waiting?.id ?? ""}`, p.leadId);
-  const result = (r: ReplyResult): string => {
-    if (r.status === "sent") return t("wa.said.sent");
-    if (r.status === "queued") return t(r.reason === "quiet_hours" ? "wa.said.held" : "wa.said.queued");
-    if (r.status === "needs_approval") return t("wa.said.waiting");
-    return t("wa.said.blocked", { why: p.words[`outbox.reason.${r.reason}`] ?? t("wa.derr.other_error") });
-  };
+  const result = (r: ReplyResult): string => replyWords(r, t, p.words, Date.now());
   async function decide(what: "approve" | "reject") {
     if (!p.waiting) return;
     setBusy(what);
@@ -199,21 +199,28 @@ export function Conversation(p: ConversationProps) {
   }
   async function send() {
     const words = text.trim();
-    if (!words) return;
+    if (!words || sending.current) return;
+    sending.current = true;
     setBusy("reply");
     setFailure(null);
     setSaid(null);
-    const r = await p.actions.reply(crypto.randomUUID(), words, language, p.canDecide);
-    if (!r.ok) {
+    draftId.current ??= crypto.randomUUID();
+    try {
+      const r = await p.actions.reply(draftId.current, words, language, p.canDecide);
+      if (!r.ok) return setFailure(r);
+      if (r.data.note === "unconfirmed") return setSaid({ ok: false, text: result(r.data) }); // the words stay, and the same id makes a second press safe
+      if (own && p.waiting) await p.actions.reject(p.waiting.id).catch(() => null); // your own words replace the assistant's draft
+      draftId.current = null;
+      setText("");
+      setOwn(false);
+      setSaid({ ok: r.data.status !== "failed" && r.data.status !== "blocked", text: result(r.data) });
+      router.refresh();
+    } catch {
+      setSaid({ ok: false, text: t("chats6.said.unconfirmed") }); // the answer was lost: it may have gone
+    } finally {
+      sending.current = false;
       setBusy(null);
-      return setFailure(r);
     }
-    if (own && p.waiting) await p.actions.reject(p.waiting.id).catch(() => null); // your own words replace the assistant's draft
-    setBusy(null);
-    setText("");
-    setOwn(false);
-    setSaid({ ok: true, text: result(r.data) });
-    router.refresh();
   }
   async function sendTemplate() {
     if (!tpl) return;
@@ -412,6 +419,7 @@ export function Conversation(p: ConversationProps) {
             initial={p.queued ?? null}
             actions={p.queue}
             reply={p.actions.reply}
+            sendNow={p.canDecide}
             callHref={p.customerHref}
             dncHref={`${appBase}/do-not-call`}
             onWent={went}

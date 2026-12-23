@@ -241,6 +241,20 @@ describe("the conversation", () => {
     expect(a.reject).toHaveBeenCalledWith(M(9));
     expect(nav.refresh).toHaveBeenCalled();
   });
+  it("one id per draft: a second press after a lost answer is the SAME message; changed words are a new one; a thrown reply never freezes the box (review of #1716)", async () => {
+    const reply = vi.fn().mockRejectedValueOnce(new Error("lost")).mockResolvedValue({ ok: true as const, data: { status: "sent", reason: "owner_approved" } });
+    render(convo({ waiting: null, actions: acts({ reply }) }));
+    fireEvent.change(screen.getByPlaceholderText("Type your message to Ravi…"), { target: { value: "Hello" } });
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Send reply" })));
+    expect(screen.getByRole("alert")).toHaveTextContent("We could not confirm it. Check the chat before sending again.");
+    expect(screen.getByPlaceholderText("Type your message to Ravi…")).toHaveValue("Hello");
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Send reply" })));
+    expect(reply.mock.calls[1][0]).toBe(reply.mock.calls[0][0]);
+    expect(screen.getByRole("status")).toHaveTextContent("Sent.");
+    fireEvent.change(screen.getByPlaceholderText("Type your message to Ravi…"), { target: { value: "Another" } });
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Send reply" })));
+    expect(reply.mock.calls[2][0]).not.toBe(reply.mock.calls[0][0]);
+  });
   it("a plain reply does NOT decline the draft", async () => {
     const a = acts();
     render(convo({ actions: a }));

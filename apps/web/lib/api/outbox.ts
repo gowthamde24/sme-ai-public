@@ -55,7 +55,8 @@ export interface OutboxMessage {
   edited_at: string | null;
   decided_at: string | null;
   sent_at: string | null;
-  failure_code: "adapter_error" | "timeout" | "rejected" | null;
+  /** Why it failed (the API's 8 words); `other` = a word this screen does not know yet: still a failure, never "waiting" (review of #1716, 23 Dec). */
+  failure_code: OutboxFailure | null;
   /** The photos the message carries (catalogue sends, job AY), in order; empty for a text message and for an API from before photos. `thumb_url` is a signed link that runs out in ten minutes, or null if it could not be signed. */
   media: OutboxMedia[];
   /** An English gloss of the words (job BB): what a person who does not read the message's language can read; null when none was written. Personal data like the words. */
@@ -147,6 +148,10 @@ function parseEvents(v: unknown): OutboxEvent[] | null {
   });
 }
 
+export const OUTBOX_FAILURES = ["adapter_error", "timeout", "rejected", "window_closed", "template_required", "recipient_unreachable", "rate_limited", "not_configured"] as const;
+export type OutboxFailure = (typeof OUTBOX_FAILURES)[number] | "other";
+const failureRead = (v: unknown): OutboxFailure | null => (v === null || v === undefined ? null : (OUTBOX_FAILURES as readonly unknown[]).includes(v) ? (v as OutboxFailure) : "other");
+
 export function parseOutboxMessage(json: unknown): OutboxMessage {
   if (!isRecord(json)) return bad("message");
   if (json.channel !== "whatsapp") return bad("channel");
@@ -174,7 +179,7 @@ export function parseOutboxMessage(json: unknown): OutboxMessage {
     edited_at: nullableWhen(json.edited_at, "edited_at"),
     decided_at: nullableWhen(json.decided_at, "decided_at"),
     sent_at: nullableWhen(json.sent_at, "sent_at"),
-    failure_code: failure === null ? null : oneOf(["adapter_error", "timeout", "rejected"] as const, failure, "failure_code"),
+    failure_code: failureRead(failure),
     media: parseMedia(json.media),
     // an API from before job BB has neither: no gloss and no events
     gloss_en: json.gloss_en === null || json.gloss_en === undefined ? null : str(json.gloss_en, "gloss_en", 3200),
