@@ -267,6 +267,27 @@ describe("the conversation", () => {
     expect(reply.mock.calls[2][2]).toBe("te");
     expect(reply.mock.calls[2][0]).not.toBe(reply.mock.calls[0][0]);
   });
+  it("L1: after a lost answer, emptying the box drops the id: the same words typed later are a NEW message (never a replay that says 'Sent.')", async () => {
+    const reply = vi.fn().mockRejectedValueOnce(new Error("lost")).mockResolvedValue({ ok: true as const, data: { status: "sent", reason: "owner_approved" } });
+    render(convo({ waiting: null, actions: acts({ reply }) }));
+    const box = screen.getByPlaceholderText("Type your message to Ravi…");
+    fireEvent.change(box, { target: { value: "Hello" } });
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Send reply" })));
+    fireEvent.change(box, { target: { value: "" } });
+    fireEvent.change(box, { target: { value: "Hello" } });
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Send reply" })));
+    expect(reply.mock.calls[1][0]).not.toBe(reply.mock.calls[0][0]);
+  });
+  it("N6: the line after Send survives the chat being drawn again (a new key after a one-press refusal)", async () => {
+    const reply = vi.fn(async () => ({ ok: true as const, data: { status: "needs_approval", reason: "auto_off", note: "mfa" as const } }));
+    const { unmount } = render(convo({ waiting: null, actions: acts({ reply }) }));
+    fireEvent.change(screen.getByPlaceholderText("Type your message to Ravi…"), { target: { value: "Hello" } });
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Send reply" })));
+    expect(screen.getByRole("status")).toHaveTextContent(/two-step code/);
+    unmount();
+    render(convo({ waiting: WAITING }));
+    expect(screen.getByRole("status")).toHaveTextContent(/two-step code/);
+  });
   it("a plain reply does NOT decline the draft", async () => {
     const a = acts();
     render(convo({ actions: a }));

@@ -294,6 +294,44 @@ describe("refusals at the send (the words stay in the box; nothing is lost)", ()
     await send();
     expect(queue.mock.calls[2][0]).not.toBe(queue.mock.calls[0][0]);
   });
+  it("L1: emptying the box after a lost queue answer drops the id; the same words later are a new message", async () => {
+    const queue = vi.fn().mockRejectedValueOnce(new Error("lost")).mockResolvedValue(no("daily_limit"));
+    render(convo({ queue: qa({ queue }) }));
+    typeIn("Please keep 2 for me");
+    await send();
+    typeIn("");
+    typeIn("Please keep 2 for me");
+    await send();
+    expect(queue.mock.calls[1][0]).not.toBe(queue.mock.calls[0][0]);
+  });
+  it("L2: after a lost queue answer, the 5-second read showing that message (failed) makes Try again a NEW message", async () => {
+    vi.useFakeTimers();
+    try {
+      const queue = vi.fn().mockRejectedValueOnce(new Error("lost")).mockResolvedValue(no("daily_limit"));
+      const poll = vi.fn(async () => ok<QueuedMessage | null | undefined>(null));
+      render(convo({ queue: qa({ queue, poll }) }));
+      typeIn("Please keep 2 for me");
+      await send();
+      const first = queue.mock.calls[0][0] as string;
+      poll.mockResolvedValue(ok<QueuedMessage | null | undefined>(Q("failed", { id: first, text: "Please keep 2 for me" })));
+      await act(async () => void (await vi.advanceTimersByTimeAsync(POLL_MS)));
+      await act(async () => void fireEvent.click(document.querySelector('[data-part="queue-retry"]') as HTMLElement));
+      expect(queue).toHaveBeenCalledTimes(2);
+      expect(queue.mock.calls[1][0]).not.toBe(first);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it("L2: Cancel, then sending the same words again, is a new message (never the cancelled one)", async () => {
+    const queue = vi.fn().mockResolvedValueOnce(ok(Q("waiting", { text: "Please keep 2 for me" }))).mockResolvedValue(no("daily_limit"));
+    const cancel = vi.fn(async (id: string) => ok({ id, status: "cancelled" as const }));
+    render(convo({ queue: qa({ queue, cancel }) }));
+    typeIn("Please keep 2 for me");
+    await send();
+    await act(async () => void fireEvent.click(document.querySelector('[data-part="queue-cancel"]') as HTMLElement));
+    await send();
+    expect(queue.mock.calls[1][0]).not.toBe(queue.mock.calls[0][0]);
+  });
   it("recheck N3: the normal send after a lost answer keeps its id; it is renewed once an answer came back", async () => {
     const a = acts();
     a.reply = vi.fn().mockRejectedValueOnce(new Error("lost")).mockResolvedValue({ ok: true as const, data: { status: "needs_approval", reason: "money" } });

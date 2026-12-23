@@ -212,7 +212,7 @@ describe("send a saree to a customer", () => {
     approveOutboxMessage.mockReset();
     submitOutboxMessage.mockResolvedValue(answer({ status: "needs_approval", reason: "auto_off", flags: [], source: "owner", sent_at: null }));
     getThread.mockReset().mockResolvedValueOnce({ window_open: true, channel: "instagram" }).mockResolvedValueOnce({ window_open: true, channel: null });
-    expect(await sendCatalogueAction(T, { ...send, sendNow: true })).toMatchObject({ state: "needs_approval", why: "Why it waits: this customer has not written on WhatsApp in the last 24 hours, so it can't go until they write again." });
+    expect(await sendCatalogueAction(T, { ...send, sendNow: true })).toMatchObject({ state: "needs_approval", why: "Why it waits: this customer's newest message came on Instagram, so a WhatsApp message waits for a person's OK." }); // L4: neutral
     expect(await sendCatalogueAction(T, { ...send, sendNow: true })).toMatchObject({ state: "needs_approval" });
     expect(approveOutboxMessage).not.toHaveBeenCalled();
   });
