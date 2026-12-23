@@ -20,6 +20,7 @@ import { sourceWords } from "../customers/[leadId]/customer-logic";
 import { approveFromOutboxAction, editFromOutboxAction, rejectFromOutboxAction } from "../outbox/outbox-actions";
 import { teachAction, undoTeachAction } from "../teach-actions";
 import { markReadAction, replyAction, sendTemplateAction } from "./actions";
+import { checkNotCustomerAction, confirmCustomerAction, markNotCustomerAction } from "./customer-actions";
 import { cancelQueuedAction, pollQueuedAction, queueMessageAction } from "./queue-actions";
 import { setChatAssistantAction } from "./v6-actions";
 
@@ -53,7 +54,7 @@ export async function ChatsV6Page(o: { token: string; tenantId: string; role: st
         if (!seen || seen.created_at < m.created_at) waitingBy.set(m.lead_id, m);
       }
 
-  const words = wordsFor(lang, ["chats6.", "wa.", "outbox.reason.", "outbox.flag.", "apierr.", "dst.teach", "calls6.quote.", "today.err.", "today.lang.", "catalogue.thumb.", "catalogue.photo.", "outbox.failure.", "outcome.cat.", "ld.source."], ["dta.btn.working"]);
+  const words = wordsFor(lang, ["chats6.", "wa.", "nc.", "outbox.reason.", "outbox.flag.", "apierr.", "dst.teach", "calls6.quote.", "today.err.", "today.lang.", "catalogue.thumb.", "catalogue.photo.", "outbox.failure.", "outcome.cat.", "ld.source."], ["dta.btn.working"]);
   const now = clock();
   const teach = decider && teachScreens() !== "off" ? { save: teachAction.bind(null, tenantId), undo: undoTeachAction.bind(null, tenantId) } : null;
   const approve = decider ? approveCallQuoteAction.bind(null, tenantId) : null;
@@ -96,6 +97,8 @@ export async function ChatsV6Page(o: { token: string; tenantId: string; role: st
         assistantOn: assistantOn(thread.data.assistantEnabled ?? row?.assistantEnabled, off, leadId),
         switchState,
         teach,
+        // "Is this a customer?": Yes for everyone who replies; "Not a customer" for the Owner only (owner's decision, 23 Dec)
+        customer: writer ? { yes: confirmCustomerAction.bind(null, tenantId, leadId), check: role === "owner" ? checkNotCustomerAction.bind(null, tenantId, leadId) : null, mark: role === "owner" ? markNotCustomerAction.bind(null, tenantId, leadId) : null } : null,
         // "WhatsApp sending is a sample on staging" is said on staging only (the existing staging-only switch, PREVIEW_JOBS; production never has it)
         staging: previewAllowed(),
         actions: {

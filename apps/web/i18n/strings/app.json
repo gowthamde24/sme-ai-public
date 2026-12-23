@@ -112297,6 +112297,534 @@
    "kn": "reviewed"
   }
  },
+ "nc.q": {
+  "en": "Is this a customer?",
+  "te": "వీళ్ళు కస్టమరా?",
+  "hi": "क्या यह ग्राहक है?",
+  "kn": "ಇವರು ಗ್ರಾಹಕರಾ?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nc.q.sub": {
+  "en": "This number is also used for family and friends. Until you answer, nothing automatic goes to this person; what you type still goes.",
+  "te": "ఈ నంబర్ ఫ్యామిలీ, ఫ్రెండ్స్ కోసం కూడా వాడుతున్నారు. మీరు చెప్పే వరకు, వీళ్ళకి ఆటోమేటిక్‌గా ఏదీ వెళ్ళదు; మీరు టైప్ చేసేది మాత్రం వెళ్తుంది.",
+  "hi": "यह नंबर परिवार और दोस्तों के लिए भी इस्तेमाल होता है। जब तक आप जवाब न दें, इन्हें अपने आप कुछ नहीं जाता; आप जो टाइप करें वह जाता है।",
+  "kn": "ಈ ನಂಬರ್ ಅನ್ನು ಫ್ಯಾಮಿಲಿ, ಫ್ರೆಂಡ್ಸ್‌ಗೂ ಬಳಸುತ್ತೀರಿ. ನೀವು ಹೇಳುವವರೆಗೆ ಇವರಿಗೆ ತಾನಾಗಿ ಏನೂ ಹೋಗುವುದಿಲ್ಲ; ನೀವು ಟೈಪ್ ಮಾಡಿದ್ದು ಹೋಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nc.yes": {
+  "en": "Yes",
+  "te": "అవును",
+  "hi": "हाँ",
+  "kn": "ಹೌದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nc.no": {
+  "en": "Not a customer",
+  "te": "కస్టమర్ కాదు",
+  "hi": "ग्राहक नहीं",
+  "kn": "ಗ್ರಾಹಕರಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nc.confirm.body": {
+  "en": "Their messages and the notes of earlier calls are removed here for good. New messages from this number are not saved. If they call, your assistant still answers, but we never call them. Nothing changes in WhatsApp.",
+  "te": "వాళ్ళ మెసేజ్‌లు, ఇంతకు ముందు కాల్స్ నోట్స్ ఇక్కడ శాశ్వతంగా తీసేస్తాం. ఈ నంబర్ నుండి వచ్చే కొత్త మెసేజ్‌లు సేవ్ కావు. వాళ్ళు కాల్ చేస్తే మీ అసిస్టెంట్ జవాబిస్తుంది, కానీ మేము వాళ్ళకి ఎప్పుడూ కాల్ చేయం. WhatsApp లో ఏదీ మారదు.",
+  "hi": "उनके मैसेज और पहले की कॉल के नोट यहाँ से हमेशा के लिए हटा दिए जाते हैं। इस नंबर के नए मैसेज सेव नहीं होते। अगर वे कॉल करें तो आपका असिस्टेंट जवाब देगा, पर हम उन्हें कभी कॉल नहीं करेंगे। WhatsApp में कुछ नहीं बदलता।",
+  "kn": "ಅವರ ಮೆಸೇಜ್‌ಗಳು ಮತ್ತು ಹಿಂದಿನ ಕಾಲ್‌ಗಳ ನೋಟ್ಸ್ ಇಲ್ಲಿಂದ ಶಾಶ್ವತವಾಗಿ ತೆಗೆಯಲಾಗುತ್ತದೆ. ಈ ನಂಬರ್‌ನಿಂದ ಬರುವ ಹೊಸ ಮೆಸೇಜ್‌ಗಳು ಸೇವ್ ಆಗುವುದಿಲ್ಲ. ಅವರು ಕಾಲ್ ಮಾಡಿದರೆ ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಉತ್ತರಿಸುತ್ತದೆ, ಆದರೆ ನಾವು ಅವರಿಗೆ ಎಂದೂ ಕಾಲ್ ಮಾಡುವುದಿಲ್ಲ. ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಏನೂ ಬದಲಾಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nc.confirm.visits": {
+  "en": "These coming visits are cancelled: {list}",
+  "te": "రాబోయే ఈ విజిట్స్ క్యాన్సిల్ అవుతాయి: {list}",
+  "hi": "ये आने वाली विज़िट कैंसल हो जाएँगी: {list}",
+  "kn": "ಮುಂದಿನ ಈ ವಿಸಿಟ್‌ಗಳು ಕ್ಯಾನ್ಸಲ್ ಆಗುತ್ತವೆ: {list}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nc.confirm.undo": {
+  "en": "You can undo this on the WhatsApp page. After an undo, a new message makes a new contact; the old text stays gone.",
+  "te": "దీన్ని WhatsApp పేజీలో అన్‌డూ చేయొచ్చు. అన్‌డూ తర్వాత కొత్త మెసేజ్ వస్తే కొత్త కాంటాక్ట్ అవుతుంది; పాత మెసేజ్‌లు తిరిగి రావు.",
+  "hi": "आप इसे WhatsApp पेज पर वापस ले सकते हैं। वापस लेने के बाद नया मैसेज आने पर नया कॉन्टैक्ट बनता है; पुराने मैसेज वापस नहीं आते।",
+  "kn": "ಇದನ್ನು ವಾಟ್ಸಾಪ್ ಪೇಜ್‌ನಲ್ಲಿ ಅನ್‌ಡೂ ಮಾಡಬಹುದು. ಅನ್‌ಡೂ ನಂತರ ಹೊಸ ಮೆಸೇಜ್ ಬಂದರೆ ಹೊಸ ಕಾಂಟ್ಯಾಕ್ಟ್ ಆಗುತ್ತದೆ; ಹಳೆಯ ಮೆಸೇಜ್‌ಗಳು ಮರಳಿ ಬರುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nc.confirm.go": {
+  "en": "Yes, remove",
+  "te": "అవును, తీసేయండి",
+  "hi": "हाँ, हटाएँ",
+  "kn": "ಹೌದು, ತೆಗೆಯಿರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nc.confirm.cancel": {
+  "en": "Cancel",
+  "te": "వద్దు",
+  "hi": "रहने दें",
+  "kn": "ಬೇಡ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nc.refused.has_business_records": {
+  "en": "This person has business records (orders, quotes, admissions, fees or money owed), so they can't be removed here. Nothing was changed.",
+  "te": "వీళ్ళకి బిజినెస్ రికార్డులు ఉన్నాయి (ఆర్డర్లు, కొటేషన్లు, అడ్మిషన్లు, ఫీజులు లేదా బాకీ), అందుకే ఇక్కడ తీసేయలేం. ఏదీ మారలేదు.",
+  "hi": "इनके बिज़नेस रिकॉर्ड हैं (ऑर्डर, कोटेशन, एडमिशन, फ़ीस या बकाया), इसलिए इन्हें यहाँ से हटाया नहीं जा सकता। कुछ नहीं बदला।",
+  "kn": "ಇವರಿಗೆ ಬಿಸಿನೆಸ್ ರೆಕಾರ್ಡ್‌ಗಳಿವೆ (ಆರ್ಡರ್, ಕೋಟೇಶನ್, ಅಡ್ಮಿಷನ್, ಫೀಸ್ ಅಥವಾ ಬಾಕಿ), ಅದಕ್ಕೇ ಇಲ್ಲಿಂದ ತೆಗೆಯಲು ಆಗುವುದಿಲ್ಲ. ಏನೂ ಬದಲಾಗಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nc.refused.no_number": {
+  "en": "This person shows no number, so they can't be ignored yet.",
+  "te": "వీళ్ళ నంబర్ కనిపించట్లేదు, అందుకే ఇంకా ఇగ్నోర్ చేయలేం.",
+  "hi": "इनका नंबर नहीं दिखता, इसलिए इन्हें अभी अनदेखा नहीं किया जा सकता।",
+  "kn": "ಇವರ ನಂಬರ್ ಕಾಣಿಸುತ್ತಿಲ್ಲ, ಅದಕ್ಕೇ ಇನ್ನೂ ಇಗ್ನೋರ್ ಮಾಡಲು ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nc.done.removed": {
+  "en": "Done. Their messages were removed, and new ones won't be saved.",
+  "te": "అయింది. వాళ్ళ మెసేజ్‌లు తీసేశాం, కొత్తవి సేవ్ కావు.",
+  "hi": "हो गया। उनके मैसेज हटा दिए गए, और नए सेव नहीं होंगे।",
+  "kn": "ಆಯಿತು. ಅವರ ಮೆಸೇಜ್‌ಗಳನ್ನು ತೆಗೆದಿದ್ದೇವೆ, ಹೊಸವು ಸೇವ್ ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nc.done.ignored": {
+  "en": "Done. New messages from this number won't be saved.",
+  "te": "అయింది. ఈ నంబర్ నుండి కొత్త మెసేజ్‌లు సేవ్ కావు.",
+  "hi": "हो गया। इस नंबर के नए मैसेज सेव नहीं होंगे।",
+  "kn": "ಆಯಿತು. ಈ ನಂಬರ್‌ನ ಹೊಸ ಮೆಸೇಜ್‌ಗಳು ಸೇವ್ ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nc.done.visits": {
+  "en": "Coming visits cancelled: {n}.",
+  "te": "క్యాన్సిల్ అయిన రాబోయే విజిట్స్: {n}.",
+  "hi": "कैंसल हुई आने वाली विज़िट: {n}।",
+  "kn": "ಕ್ಯಾನ್ಸಲ್ ಆದ ಮುಂದಿನ ವಿಸಿಟ್‌ಗಳು: {n}.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nc.err": {
+  "en": "That did not work. Nothing was changed. Try again.",
+  "te": "అది పని చేయలేదు. ఏదీ మారలేదు. మళ్ళీ ప్రయత్నించండి.",
+  "hi": "यह नहीं हुआ। कुछ नहीं बदला। फिर से कोशिश करें।",
+  "kn": "ಅದು ಆಗಲಿಲ್ಲ. ಏನೂ ಬದಲಾಗಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nc.new": {
+  "en": "New",
+  "te": "కొత్త",
+  "hi": "नया",
+  "kn": "ಹೊಸ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nc.confirm.title.named": {
+  "en": "Not a customer: {name}?",
+  "te": "కస్టమర్ కాదు: {name}?",
+  "hi": "ग्राहक नहीं: {name}?",
+  "kn": "ಗ್ರಾಹಕರಲ್ಲ: {name}?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nc.confirm.person": {
+  "en": "{name} is removed from your customers.",
+  "te": "{name} మీ కస్టమర్ల నుండి తీసేయబడతారు.",
+  "hi": "{name} आपके ग्राहकों से हटा दिए जाएँगे।",
+  "kn": "{name} ನಿಮ್ಮ ಗ್ರಾಹಕರಿಂದ ತೆಗೆಯಲ್ಪಡುತ್ತಾರೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nc.confirm.others": {
+  "en": "{n} other contacts with this number are removed too.",
+  "te": "ఈ నంబర్‌తో ఉన్న ఇంకో {n} కాంటాక్ట్‌లు కూడా తీసేయబడతాయి.",
+  "hi": "इस नंबर वाले {n} और कॉन्टैक्ट भी हटा दिए जाएँगे।",
+  "kn": "ಈ ನಂಬರ್ ಇರುವ ಇನ್ನೂ {n} ಕಾಂಟ್ಯಾಕ್ಟ್‌ಗಳೂ ತೆಗೆಯಲ್ಪಡುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nc.confirm.others.one": {
+  "en": "1 other contact with this number is removed too.",
+  "te": "ఈ నంబర్‌తో ఉన్న ఇంకో 1 కాంటాక్ట్ కూడా తీసేయబడుతుంది.",
+  "hi": "इस नंबर वाला 1 और कॉन्टैक्ट भी हटा दिया जाएगा।",
+  "kn": "ಈ ನಂಬರ್ ಇರುವ ಇನ್ನೊಂದು ಕಾಂಟ್ಯಾಕ್ಟ್ ಕೂಡ ತೆಗೆಯಲ್ಪಡುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nc.unknown": {
+  "en": "We could not confirm whether it was done. Press again to check.",
+  "te": "అది అయిందో లేదో మాకు తెలియలేదు. చెక్ చేయడానికి మళ్ళీ నొక్కండి.",
+  "hi": "हम पक्का नहीं कर पाए कि यह हुआ या नहीं। जाँचने के लिए फिर से दबाएँ।",
+  "kn": "ಅದು ಆಯಿತೋ ಇಲ್ಲವೋ ಗೊತ್ತಾಗಲಿಲ್ಲ. ಚೆಕ್ ಮಾಡಲು ಮತ್ತೆ ಒತ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nc.gone": {
+  "en": "This person is no longer here.",
+  "te": "ఈ వ్యక్తి ఇక్కడ ఇక లేరు.",
+  "hi": "यह व्यक्ति अब यहाँ नहीं है।",
+  "kn": "ಈ ವ್ಯಕ್ತಿ ಇನ್ನು ಇಲ್ಲಿ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nc.forbidden": {
+  "en": "Only the owner can do this. Nothing was changed.",
+  "te": "ఇది ఓనర్ మాత్రమే చేయగలరు. ఏదీ మారలేదు.",
+  "hi": "यह सिर्फ़ ओनर कर सकते हैं। कुछ नहीं बदला।",
+  "kn": "ಇದನ್ನು ಓನರ್ ಮಾತ್ರ ಮಾಡಬಹುದು. ಏನೂ ಬದಲಾಗಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nc.erasure": {
+  "en": "This can't be done on this system right now. Please contact support. Nothing was changed.",
+  "te": "ఇది ప్రస్తుతం ఈ సిస్టమ్‌లో చేయలేం. దయచేసి సపోర్ట్‌ని సంప్రదించండి. ఏదీ మారలేదు.",
+  "hi": "यह अभी इस सिस्टम पर नहीं हो सकता। कृपया सपोर्ट से संपर्क करें। कुछ नहीं बदला।",
+  "kn": "ಇದನ್ನು ಈಗ ಈ ಸಿಸ್ಟಮ್‌ನಲ್ಲಿ ಮಾಡಲು ಆಗುವುದಿಲ್ಲ. ದಯವಿಟ್ಟು ಸಪೋರ್ಟ್ ಸಂಪರ್ಕಿಸಿ. ಏನೂ ಬದಲಾಗಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nc.refused.other": {
+  "en": "This can't be done for this person. Nothing was changed.",
+  "te": "ఈ వ్యక్తి కోసం ఇది చేయలేం. ఏదీ మారలేదు.",
+  "hi": "इस व्यक्ति के लिए यह नहीं हो सकता। कुछ नहीं बदला।",
+  "kn": "ಈ ವ್ಯಕ್ತಿಗೆ ಇದನ್ನು ಮಾಡಲು ಆಗುವುದಿಲ್ಲ. ಏನೂ ಬದಲಾಗಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nc.owner_only": {
+  "en": "Only the owner can mark someone as not a customer.",
+  "te": "ఎవరినైనా కస్టమర్ కాదని ఓనర్ మాత్రమే మార్క్ చేయగలరు.",
+  "hi": "किसी को ग्राहक नहीं बताना सिर्फ़ ओनर कर सकते हैं।",
+  "kn": "ಯಾರನ್ನಾದರೂ ಗ್ರಾಹಕರಲ್ಲ ಎಂದು ಓನರ್ ಮಾತ್ರ ಗುರುತಿಸಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nc.ok": {
+  "en": "OK",
+  "te": "సరే",
+  "hi": "ठीक है",
+  "kn": "ಸರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nc.done.named": {
+  "en": "{name}: {what}",
+  "te": "{name} విషయంలో: {what}",
+  "hi": "{name} के बारे में: {what}",
+  "kn": "{name} ಬಗ್ಗೆ: {what}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nc.lost": {
+  "en": "That did not go through. Try again.",
+  "te": "అది జరగలేదు. మళ్ళీ ప్రయత్నించండి.",
+  "hi": "यह नहीं हो पाया। फिर से कोशिश करें।",
+  "kn": "ಅದು ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nc.check.incomplete": {
+  "en": "This can't be checked right now. Nothing was changed.",
+  "te": "ఇది ప్రస్తుతం చెక్ చేయలేం. ఏదీ మారలేదు.",
+  "hi": "इसे अभी जाँचा नहीं जा सकता। कुछ नहीं बदला।",
+  "kn": "ಇದನ್ನು ಈಗ ಚೆಕ್ ಮಾಡಲು ಆಗುವುದಿಲ್ಲ. ಏನೂ ಬದಲಾಗಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ig.gone": {
+  "en": "This number is no longer ignored.",
+  "te": "ఈ నంబర్ ఇక ఇగ్నోర్‌లో లేదు.",
+  "hi": "यह नंबर अब अनदेखा नहीं है।",
+  "kn": "ಈ ನಂಬರ್ ಇನ್ನು ಇಗ್ನೋರ್‌ನಲ್ಲಿ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nu.forbidden": {
+  "en": "Only the owner or an admin can change this. Nothing was changed.",
+  "te": "దీన్ని ఓనర్ లేదా అడ్మిన్ మాత్రమే మార్చగలరు. ఏదీ మారలేదు.",
+  "hi": "इसे सिर्फ़ ओनर या एडमिन बदल सकते हैं। कुछ नहीं बदला।",
+  "kn": "ಇದನ್ನು ಓನರ್ ಅಥವಾ ಅಡ್ಮಿನ್ ಮಾತ್ರ ಬದಲಾಯಿಸಬಹುದು. ಏನೂ ಬದಲಾಗಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ig.undo.label": {
+  "en": "Undo, ending {last3}",
+  "te": "అన్‌డూ, చివర {last3}",
+  "hi": "वापस लें, आखिर में {last3}",
+  "kn": "ಅನ್‌ಡೂ, ಕೊನೆಯಲ್ಲಿ {last3}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ig.undo.yes": {
+  "en": "Yes, undo",
+  "te": "అవును, అన్‌డూ",
+  "hi": "हाँ, वापस लें",
+  "kn": "ಹೌದು, ಅನ್‌ಡೂ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ig.unread": {
+  "en": "The numbers you ignore can't be shown right now.",
+  "te": "మీరు ఇగ్నోర్ చేసిన నంబర్లు ప్రస్తుతం చూపించలేం.",
+  "hi": "जिन नंबरों को आप अनदेखा करते हैं, वे अभी नहीं दिखाए जा सकते।",
+  "kn": "ನೀವು ಇಗ್ನೋರ್ ಮಾಡಿದ ನಂಬರ್‌ಗಳನ್ನು ಈಗ ತೋರಿಸಲು ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nu.q": {
+  "en": "Do you also use this number for private chats?",
+  "te": "ఈ నంబర్‌ని పర్సనల్ చాట్స్ కోసం కూడా వాడుతున్నారా?",
+  "hi": "क्या आप इस नंबर को निजी चैट के लिए भी इस्तेमाल करते हैं?",
+  "kn": "ಈ ನಂಬರ್ ಅನ್ನು ಪರ್ಸನಲ್ ಚಾಟ್‌ಗಳಿಗೂ ಬಳಸುತ್ತೀರಾ?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nu.sub": {
+  "en": "If family and friends write to it, we ask about each new chat before your assistant does anything.",
+  "te": "ఫ్యామిలీ, ఫ్రెండ్స్ దీనికి మెసేజ్ చేస్తే, మీ అసిస్టెంట్ ఏదైనా చేసే ముందు ప్రతి కొత్త చాట్ గురించి అడుగుతాం.",
+  "hi": "अगर परिवार और दोस्त इस पर मैसेज करते हैं, तो आपका असिस्टेंट कुछ करने से पहले हम हर नई चैट के बारे में पूछेंगे।",
+  "kn": "ಫ್ಯಾಮಿಲಿ, ಫ್ರೆಂಡ್ಸ್ ಇದಕ್ಕೆ ಮೆಸೇಜ್ ಮಾಡಿದರೆ, ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಏನಾದರೂ ಮಾಡುವ ಮೊದಲು ಪ್ರತಿ ಹೊಸ ಚಾಟ್ ಬಗ್ಗೆ ಕೇಳುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nu.business": {
+  "en": "Only for my business",
+  "te": "నా బిజినెస్ కోసం మాత్రమే",
+  "hi": "सिर्फ़ मेरे बिज़नेस के लिए",
+  "kn": "ನನ್ನ ಬಿಸಿನೆಸ್‌ಗೆ ಮಾತ್ರ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nu.shared": {
+  "en": "Also for family and friends",
+  "te": "ఫ్యామిలీ, ఫ్రెండ్స్ కోసం కూడా",
+  "hi": "परिवार और दोस्तों के लिए भी",
+  "kn": "ಫ್ಯಾಮಿಲಿ, ಫ್ರೆಂಡ್ಸ್‌ಗೂ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nu.now.business_only": {
+  "en": "This number: only for your business.",
+  "te": "ఈ నంబర్: మీ బిజినెస్ కోసం మాత్రమే.",
+  "hi": "यह नंबर: सिर्फ़ आपके बिज़नेस के लिए।",
+  "kn": "ಈ ನಂಬರ್: ನಿಮ್ಮ ಬಿಸಿನೆಸ್‌ಗೆ ಮಾತ್ರ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nu.now.shared": {
+  "en": "This number: also for family and friends.",
+  "te": "ఈ నంబర్: ఫ్యామిలీ, ఫ్రెండ్స్ కోసం కూడా.",
+  "hi": "यह नंबर: परिवार और दोस्तों के लिए भी।",
+  "kn": "ಈ ನಂಬರ್: ಫ್ಯಾಮಿಲಿ, ಫ್ರೆಂಡ್ಸ್‌ಗೂ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nu.change": {
+  "en": "Change",
+  "te": "మార్చండి",
+  "hi": "बदलें",
+  "kn": "ಬದಲಾಯಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nu.note": {
+  "en": "A change applies to new chats only.",
+  "te": "మార్పు కొత్త చాట్స్‌కి మాత్రమే.",
+  "hi": "बदलाव सिर्फ़ नई चैट पर लागू होता है।",
+  "kn": "ಬದಲಾವಣೆ ಹೊಸ ಚಾಟ್‌ಗಳಿಗೆ ಮಾತ್ರ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ig.title": {
+  "en": "Numbers you ignore",
+  "te": "మీరు ఇగ్నోర్ చేసిన నంబర్లు",
+  "hi": "जिन नंबरों को आप अनदेखा करते हैं",
+  "kn": "ನೀವು ಇಗ್ನೋರ್ ಮಾಡಿದ ನಂಬರ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ig.row": {
+  "en": "ending {last3}, since {day}",
+  "te": "చివర {last3}, {day} నుండి",
+  "hi": "आखिर में {last3}, {day} से",
+  "kn": "ಕೊನೆಯಲ್ಲಿ {last3}, {day} ರಿಂದ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ig.undo": {
+  "en": "Undo",
+  "te": "అన్‌డూ",
+  "hi": "वापस लें",
+  "kn": "ಅನ್‌ಡೂ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ig.undone": {
+  "en": "Done. They can write to you again.",
+  "te": "అయింది. వాళ్ళు మళ్ళీ మీకు మెసేజ్ చేయొచ్చు.",
+  "hi": "हो गया। वे आपको फिर से मैसेज कर सकते हैं।",
+  "kn": "ಆಯಿತು. ಅವರು ಮತ್ತೆ ನಿಮಗೆ ಮೆಸೇಜ್ ಮಾಡಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ig.undone.nosend": {
+  "en": "Done. They can write to you again, but {brand} cannot send to them.",
+  "te": "అయింది. వాళ్ళు మళ్ళీ మీకు మెసేజ్ చేయొచ్చు, కానీ {brand} వాళ్ళకి పంపలేదు.",
+  "hi": "हो गया। वे आपको फिर से मैसेज कर सकते हैं, पर {brand} उन्हें नहीं भेज सकता।",
+  "kn": "ಆಯಿತು. ಅವರು ಮತ್ತೆ ನಿಮಗೆ ಮೆಸೇಜ್ ಮಾಡಬಹುದು, ಆದರೆ {brand} ಅವರಿಗೆ ಕಳುಹಿಸಲು ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "chats6.the_customer": {
   "en": "the customer",
   "te": "కస్టమర్",

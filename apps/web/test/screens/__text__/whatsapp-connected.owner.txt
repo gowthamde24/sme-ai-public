@@ -7,4 +7,14 @@ Connected Your number +91 98765 43210 is connected. Messages you approve go out 
 [button type=button: Switch off]
 [button type=button: Disconnect]
 ## Connect your WhatsApp number
-WhatsApp connect is being set up. The button will be here soon. The message templates are now on the Chats page. [Open Templates](/app/tenants/22222222-2222-2222-2222-222222222222/chats/templates)
+WhatsApp connect is being set up. The button will be here soon.
+{label="Do you also use this number for private chats?"}
+## Do you also use this number for private chats?
+If family and friends write to it, we ask about each new chat before your assistant does anything.
+[button type=button: Only for my business]
+[button type=button: Also for family and friends]
+{label="Numbers you ignore"}
+## Numbers you ignore
+- ending 718, since 23 Dec
+[button type=button: Undo, ending 718]
+The message templates are now on the Chats page. [Open Templates](/app/tenants/22222222-2222-2222-2222-222222222222/chats/templates)
