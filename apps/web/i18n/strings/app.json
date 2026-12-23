@@ -94028,14 +94028,14 @@
   }
  },
  "it.add_a_saree_type_link": {
-  "en": "Add a saree type with a price-list code",
-  "te": "ప్రైస్-లిస్ట్ కోడ్‌తో చీర రకాన్ని జోడించండి",
-  "hi": "प्राइस-लिस्ट कोड के साथ साड़ी का प्रकार जोड़ें",
-  "kn": "ಬೆಲೆ-ಪಟ್ಟಿ ಕೋಡ್‌ನೊಂದಿಗೆ ಸೀರೆ ಪ್ರಕಾರವನ್ನು ಸೇರಿಸಿ",
+  "en": "Add a product with a price-list code",
+  "te": "ప్రైస్ లిస్ట్ కోడ్‌తో ప్రొడక్ట్ యాడ్ చేయండి",
+  "hi": "प्राइस लिस्ट कोड के साथ प्रोडक्ट जोड़ें",
+  "kn": "ಪ್ರೈಸ್ ಲಿಸ್ಟ್ ಕೋಡ್ ಜೊತೆ ಪ್ರಾಡಕ್ಟ್ ಸೇರಿಸಿ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "tt.ai.saved": {
@@ -125503,6 +125503,28 @@
    "kn": "reviewed"
   }
  },
+ "jobs.sell.readfail": {
+  "en": "Could not be read just now.",
+  "te": "ఇప్పుడు చదవలేకపోయాం.",
+  "hi": "अभी पढ़ा नहीं जा सका।",
+  "kn": "ಈಗ ಓದಲಾಗಲಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.retry": {
+  "en": "Try again.",
+  "te": "మళ్ళీ ప్రయత్నించండి.",
+  "hi": "फिर कोशिश करें।",
+  "kn": "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "jobs.sell.cut": {
   "en": "Showing the first {n} items. See all of them on the full list.",
   "te": "మొదటి {n} ఐటమ్స్ మాత్రమే చూపిస్తున్నాను. అన్నీ పూర్తి లిస్ట్‌లో చూడండి.",
@@ -127572,25 +127594,25 @@
   }
  },
  "jobs.sell.p.photos": {
-  "en": "Photos, fabric, border and occasions",
-  "te": "ఫోటోలు, ఫ్యాబ్రిక్, బార్డర్, సందర్భాలు",
-  "hi": "फ़ोटो, फ़ैब्रिक, बॉर्डर और मौके",
-  "kn": "ಫೋಟೋ, ಫ್ಯಾಬ್ರಿಕ್, ಬಾರ್ಡರ್, ಸಂದರ್ಭಗಳು",
+  "en": "Photos and more details",
+  "te": "ఫోటోలు, మరిన్ని వివరాలు",
+  "hi": "फ़ोटो और बाकी जानकारी",
+  "kn": "ಫೋಟೋ ಮತ್ತು ಇನ್ನಷ್ಟು ವಿವರಗಳು",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "jobs.sell.p.photos.soon": {
-  "en": "Photos, fabric, border and occasions are on the product's own page once it is saved.",
-  "te": "ఫోటోలు, ఫ్యాబ్రిక్, బార్డర్, సందర్భాలు సేవ్ చేసిన తర్వాత ప్రొడక్ట్ పేజీలో ఉంటాయి.",
-  "hi": "फ़ोटो, फ़ैब्रिक, बॉर्डर और मौके सेव करने के बाद प्रोडक्ट के अपने पेज पर होते हैं।",
-  "kn": "ಫೋಟೋ, ಫ್ಯಾಬ್ರಿಕ್, ಬಾರ್ಡರ್, ಸಂದರ್ಭಗಳು ಸೇವ್ ಮಾಡಿದ ನಂತರ ಪ್ರಾಡಕ್ಟ್‌ನ ಪೇಜ್‌ನಲ್ಲಿರುತ್ತವೆ.",
+  "en": "Photos and more details are on the product's own page once it is saved.",
+  "te": "ఫోటోలు, మరిన్ని వివరాలు సేవ్ చేసిన తర్వాత ప్రొడక్ట్ పేజీలో ఉంటాయి.",
+  "hi": "फ़ोटो और बाकी जानकारी सेव करने के बाद प्रोडक्ट के अपने पेज पर होती है।",
+  "kn": "ಫೋಟೋ ಮತ್ತು ಇನ್ನಷ್ಟು ವಿವರಗಳು ಸೇವ್ ಮಾಡಿದ ನಂತರ ಪ್ರಾಡಕ್ಟ್‌ನ ಪೇಜ್‌ನಲ್ಲಿರುತ್ತವೆ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "jobs.sell.s.from": {
@@ -127704,14 +127726,14 @@
   }
  },
  "jobs.sell.more.products": {
-  "en": "Photos, fabric, border, occasions",
-  "te": "ఫోటోలు, ఫ్యాబ్రిక్, బార్డర్, సందర్భాలు",
-  "hi": "फ़ोटो, फ़ैब्रिक, बॉर्डर, मौके",
-  "kn": "ಫೋಟೋ, ಫ್ಯಾಬ್ರಿಕ್, ಬಾರ್ಡರ್, ಸಂದರ್ಭಗಳು",
+  "en": "Photos and more details",
+  "te": "ఫోటోలు, మరిన్ని వివరాలు",
+  "hi": "फ़ोटो और बाकी जानकारी",
+  "kn": "ಫೋಟೋ ಮತ್ತು ಇನ್ನಷ್ಟು ವಿವರಗಳು",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "jobs.sell.more.services": {
@@ -134126,6 +134148,50 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "wls.products": {
+  "en": "Your products",
+  "te": "మీ ప్రొడక్ట్స్",
+  "hi": "आपके प्रोडक्ट",
+  "kn": "ನಿಮ್ಮ ಪ್ರಾಡಕ್ಟ್ಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wls.quote.name": {
+  "en": "Price list for quotes",
+  "te": "కొటేషన్ల ప్రైస్ లిస్ట్",
+  "hi": "कोटेशन की प्राइस लिस्ट",
+  "kn": "ಕೊಟೇಶನ್ಸ್ ಪ್ರೈಸ್ ಲಿಸ್ಟ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wls.unread": {
+  "en": "Your lists could not be read just now.",
+  "te": "మీ లిస్ట్‌లు ఇప్పుడు చదవలేకపోయాం.",
+  "hi": "आपकी लिस्ट अभी पढ़ी नहीं जा सकीं।",
+  "kn": "ನಿಮ್ಮ ಲಿಸ್ಟ್ಸ್ ಈಗ ಓದಲಾಗಲಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wls.nothing": {
+  "en": "Nothing is saved here yet.",
+  "te": "ఇక్కడ ఇంకా ఏమీ సేవ్ చేయలేదు.",
+  "hi": "यहाँ अभी कुछ सेव नहीं है।",
+  "kn": "ಇಲ್ಲಿ ಇನ್ನೂ ಏನೂ ಸೇವ್ ಆಗಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "wls.add": {
@@ -144624,14 +144690,14 @@
   }
  },
  "jobs.sell.imp.col.name": {
-  "en": "Saree name",
-  "te": "చీర పేరు",
-  "hi": "साड़ी का नाम",
-  "kn": "ಸೀರೆ ಹೆಸರು",
+  "en": "Product name",
+  "te": "ప్రొడక్ట్ పేరు",
+  "hi": "प्रोडक्ट का नाम",
+  "kn": "ಪ್ರಾಡಕ್ಟ್ ಹೆಸರು",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "jobs.sell.imp.name_of": {
@@ -144734,25 +144800,25 @@
   }
  },
  "jobs.sell.imp.add": {
-  "en": "Add {n} sarees",
-  "te": "{n} చీరలు యాడ్ చేయండి",
-  "hi": "{n} साड़ियाँ जोड़ें",
-  "kn": "{n} ಸೀರೆ ಸೇರಿಸಿ",
+  "en": "Add {n} products",
+  "te": "{n} ప్రొడక్ట్స్ యాడ్ చేయండి",
+  "hi": "{n} प्रोडक्ट जोड़ें",
+  "kn": "{n} ಪ್ರಾಡಕ್ಟ್ಸ್ ಸೇರಿಸಿ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "jobs.sell.imp.add.one": {
-  "en": "Add 1 saree",
-  "te": "1 చీర యాడ్ చేయండి",
-  "hi": "1 साड़ी जोड़ें",
-  "kn": "1 ಸೀರೆ ಸೇರಿಸಿ",
+  "en": "Add 1 product",
+  "te": "1 ప్రొడక్ట్ యాడ్ చేయండి",
+  "hi": "1 प्रोडक्ट जोड़ें",
+  "kn": "1 ಪ್ರಾಡಕ್ಟ್ ಸೇರಿಸಿ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "jobs.sell.imp.adding": {
@@ -144811,25 +144877,36 @@
   }
  },
  "jobs.sell.imp.done": {
-  "en": "{n} sarees added.",
-  "te": "{n} చీరలు యాడ్ అయ్యాయి.",
-  "hi": "{n} साड़ियाँ जुड़ गईं।",
-  "kn": "{n} ಸೀರೆ ಸೇರಿದೆ.",
+  "en": "{n} products added.",
+  "te": "{n} ప్రొడక్ట్స్ యాడ్ అయ్యాయి.",
+  "hi": "{n} प्रोडक्ट जुड़ गए।",
+  "kn": "{n} ಪ್ರಾಡಕ್ಟ್ಸ್ ಸೇರಿವೆ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.imp.heard": {
+  "en": "This is what I understood. Check it, then add it.",
+  "te": "నాకు అర్థమైనది ఇది. చూసుకుని యాడ్ చేయండి.",
+  "hi": "मैंने यह समझा। देख लें, फिर जोड़ें।",
+  "kn": "ನನಗೆ ಅರ್ಥವಾದದ್ದು ಇದು. ನೋಡಿ, ನಂತರ ಸೇರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "jobs.sell.imp.photo": {
-  "en": "A saree shows to customers once it has a photo. Add the photos next.",
-  "te": "ఫోటో ఉన్న చీర మాత్రమే కస్టమర్లకు కనిపిస్తుంది. తర్వాత ఫోటోలు యాడ్ చేయండి.",
-  "hi": "फ़ोटो होने पर ही साड़ी ग्राहकों को दिखती है। अब फ़ोटो जोड़ें।",
-  "kn": "ಫೋಟೋ ಇದ್ದರೆ ಮಾತ್ರ ಸೀರೆ ಗ್ರಾಹಕರಿಗೆ ಕಾಣುತ್ತದೆ. ಮುಂದೆ ಫೋಟೋ ಸೇರಿಸಿ.",
+  "en": "A product shows to customers once it has a photo. Add the photos next.",
+  "te": "ఫోటో ఉన్న ప్రొడక్ట్ మాత్రమే కస్టమర్లకు కనిపిస్తుంది. తర్వాత ఫోటోలు యాడ్ చేయండి.",
+  "hi": "फ़ोटो होने पर ही प्रोडक्ट ग्राहकों को दिखता है। अब फ़ोटो जोड़ें।",
+  "kn": "ಫೋಟೋ ಇದ್ದರೆ ಮಾತ್ರ ಪ್ರಾಡಕ್ಟ್ ಗ್ರಾಹಕರಿಗೆ ಕಾಣುತ್ತದೆ. ಮುಂದೆ ಫೋಟೋ ಸೇರಿಸಿ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "jobs.sell.imp.photos_go": {
@@ -144866,14 +144943,14 @@
   }
  },
  "jobs.sell.imp.err.no_rows": {
-  "en": "We could not find any sarees in that. Check that each line has a name and a price.",
-  "te": "అందులో చీరలు ఏవీ కనిపించలేదు. ప్రతి లైన్‌లో పేరు, ధర ఉన్నాయో చూడండి.",
-  "hi": "उसमें कोई साड़ी नहीं मिली। देखें कि हर लाइन में नाम और कीमत है।",
-  "kn": "ಅದರಲ್ಲಿ ಯಾವ ಸೀರೆಯೂ ಸಿಗಲಿಲ್ಲ. ಪ್ರತಿ ಸಾಲಿನಲ್ಲಿ ಹೆಸರು, ಬೆಲೆ ಇದೆಯೇ ನೋಡಿ.",
+  "en": "We could not find any products in that. Check that each line has a name and a price.",
+  "te": "అందులో ప్రొడక్ట్స్ ఏవీ కనిపించలేదు. ప్రతి లైన్‌లో పేరు, ధర ఉన్నాయో చూడండి.",
+  "hi": "उसमें कोई प्रोडक्ट नहीं मिला। देखें कि हर लाइन में नाम और कीमत है।",
+  "kn": "ಅದರಲ್ಲಿ ಯಾವ ಪ್ರಾಡಕ್ಟ್ ಸಿಗಲಿಲ್ಲ. ಪ್ರತಿ ಸಾಲಿನಲ್ಲಿ ಹೆಸರು, ಬೆಲೆ ಇದೆಯೇ ನೋಡಿ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "jobs.sell.imp.err.xls": {
@@ -144899,14 +144976,14 @@
   }
  },
  "jobs.sell.imp.err.no_read": {
-  "en": "Reading a PDF or a photo of a list is not switched on for your shop yet. Save the list as an Excel or CSV file, or add sarees one by one.",
-  "te": "PDF లేదా లిస్ట్ ఫోటో చదవడం మీ షాప్‌కి ఇంకా ఆన్ కాలేదు. లిస్ట్‌ని Excel లేదా CSV ఫైల్‌గా సేవ్ చేయండి, లేదా చీరలను ఒక్కొక్కటిగా యాడ్ చేయండి.",
-  "hi": "PDF या लिस्ट की फ़ोटो पढ़ना आपकी दुकान के लिए अभी चालू नहीं है। लिस्ट को Excel या CSV फ़ाइल में सेव करें, या साड़ियाँ एक-एक करके जोड़ें।",
-  "kn": "ಪಿಡಿಎಫ್ ಅಥವಾ ಲಿಸ್ಟ್ ಫೋಟೋ ಓದುವುದು ನಿಮ್ಮ ಅಂಗಡಿಗೆ ಇನ್ನೂ ಆನ್ ಆಗಿಲ್ಲ. ಲಿಸ್ಟ್ ಅನ್ನು ಎಕ್ಸೆಲ್ ಅಥವಾ ಸಿಎಸ್‌ವಿ ಫೈಲ್ ಆಗಿ ಸೇವ್ ಮಾಡಿ, ಇಲ್ಲವೇ ಸೀರೆಗಳನ್ನು ಒಂದೊಂದಾಗಿ ಸೇರಿಸಿ.",
+  "en": "Reading a PDF or a photo of a list is not switched on for your shop yet. Save the list as an Excel or CSV file, or add products one by one.",
+  "te": "PDF లేదా లిస్ట్ ఫోటో చదవడం మీ షాప్‌కి ఇంకా ఆన్ కాలేదు. లిస్ట్‌ని Excel లేదా CSV ఫైల్‌గా సేవ్ చేయండి, లేదా ప్రొడక్ట్స్‌ను ఒక్కొక్కటిగా యాడ్ చేయండి.",
+  "hi": "PDF या लिस्ट की फ़ोटो पढ़ना आपकी दुकान के लिए अभी चालू नहीं है। लिस्ट को Excel या CSV फ़ाइल में सेव करें, या प्रोडक्ट एक-एक करके जोड़ें।",
+  "kn": "ಪಿಡಿಎಫ್ ಅಥವಾ ಲಿಸ್ಟ್ ಫೋಟೋ ಓದುವುದು ನಿಮ್ಮ ಅಂಗಡಿಗೆ ಇನ್ನೂ ಆನ್ ಆಗಿಲ್ಲ. ಲಿಸ್ಟ್ ಅನ್ನು ಎಕ್ಸೆಲ್ ಅಥವಾ ಸಿಎಸ್‌ವಿ ಫೈಲ್ ಆಗಿ ಸೇವ್ ಮಾಡಿ, ಇಲ್ಲವೇ ಪ್ರಾಡಕ್ಟ್ಸ್ ಅನ್ನು ಒಂದೊಂದಾಗಿ ಸೇರಿಸಿ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "mya.g.title.live": {
@@ -145504,14 +145581,14 @@
   }
  },
  "jobs.sell.imp.err.scanned": {
-  "en": "This looks like a scanned school sheet, which is not a price list. Add your sarees from a list, a photo of a price list, or one by one.",
-  "te": "ఇది స్కాన్ చేసిన స్కూల్ షీట్‌లా ఉంది, ప్రైస్ లిస్ట్ కాదు. లిస్ట్ నుంచి, ప్రైస్ లిస్ట్ ఫోటో నుంచి, లేదా ఒక్కొక్కటిగా చీరలు యాడ్ చేయండి.",
-  "hi": "यह स्कैन की हुई स्कूल शीट लगती है, प्राइस लिस्ट नहीं। साड़ियाँ लिस्ट से, प्राइस लिस्ट की फ़ोटो से या एक-एक करके जोड़ें।",
-  "kn": "ಇದು ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ ಸ್ಕೂಲ್ ಶೀಟ್‌ನಂತಿದೆ, ಪ್ರೈಸ್ ಲಿಸ್ಟ್ ಅಲ್ಲ. ಸೀರೆಗಳನ್ನು ಲಿಸ್ಟ್‌ನಿಂದ, ಪ್ರೈಸ್ ಲಿಸ್ಟ್ ಫೋಟೋದಿಂದ ಅಥವಾ ಒಂದೊಂದಾಗಿ ಸೇರಿಸಿ.",
+  "en": "This looks like a scanned school sheet, which is not a price list. Add your products from a list, a photo of a price list, or one by one.",
+  "te": "ఇది స్కాన్ చేసిన స్కూల్ షీట్‌లా ఉంది, ప్రైస్ లిస్ట్ కాదు. లిస్ట్ నుంచి, ప్రైస్ లిస్ట్ ఫోటో నుంచి, లేదా ఒక్కొక్కటిగా ప్రొడక్ట్స్ యాడ్ చేయండి.",
+  "hi": "यह स्कैन की हुई स्कूल शीट लगती है, प्राइस लिस्ट नहीं। प्रोडक्ट लिस्ट से, प्राइस लिस्ट की फ़ोटो से या एक-एक करके जोड़ें।",
+  "kn": "ಇದು ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ ಸ್ಕೂಲ್ ಶೀಟ್‌ನಂತಿದೆ, ಪ್ರೈಸ್ ಲಿಸ್ಟ್ ಅಲ್ಲ. ಪ್ರಾಡಕ್ಟ್ಸ್ ಅನ್ನು ಲಿಸ್ಟ್‌ನಿಂದ, ಪ್ರೈಸ್ ಲಿಸ್ಟ್ ಫೋಟೋದಿಂದ ಅಥವಾ ಒಂದೊಂದಾಗಿ ಸೇರಿಸಿ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "jobs.sell.imp.err.ai_limit": {
@@ -145845,14 +145922,25 @@
   }
  },
  "wls.builtin.what_you_sell": {
-  "en": "Edit further down this page",
-  "te": "ఈ పేజీలో కింద ఎడిట్ చేయండి",
-  "hi": "इसी पेज पर नीचे बदलें",
-  "kn": "ಈ ಪೇಜ್‌ನಲ್ಲಿ ಕೆಳಗೆ ಬದಲಿಸಿ",
+  "en": "Open and edit",
+  "te": "తెరిచి ఎడిట్ చేయండి",
+  "hi": "खोलें और बदलें",
+  "kn": "ತೆರೆದು ಬದಲಿಸಿ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wls.builtin.earlier": {
+  "en": "Saved earlier",
+  "te": "ఇంతకు ముందు సేవ్ చేసినవి",
+  "hi": "पहले सेव किया हुआ",
+  "kn": "ಮೊದಲು ಸೇವ್ ಮಾಡಿದ್ದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "wls.settings.title": {
@@ -146032,14 +146120,14 @@
   }
  },
  "jobs.sell.imp.target.catalogue": {
-  "en": "Sarees (the catalogue)",
-  "te": "చీరలు (కేటలాగ్)",
-  "hi": "साड़ियाँ (कैटलॉग)",
-  "kn": "ಸೀರೆಗಳು (ಕ್ಯಾಟಲಾಗ್)",
+  "en": "Your products",
+  "te": "మీ ప్రొడక్ట్స్",
+  "hi": "आपके प्रोडक्ट",
+  "kn": "ನಿಮ್ಮ ಪ್ರಾಡಕ್ಟ್ಸ್",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "jobs.sell.imp.target.choose": {

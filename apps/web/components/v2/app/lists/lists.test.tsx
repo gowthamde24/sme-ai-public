@@ -216,6 +216,20 @@ describe("What you sell for a textile owner (26 Nov 2026)", () => {
     render(<ListCards lists={[sarees, ...own(8)]} words={words} base="/app/tenants/t/what-you-sell" canAdd />);
     expect(screen.getByText(/8 of 10/)).toBeInTheDocument();
   });
+  it("the four styles of this page open here by ?style=, named in the person's language, never by the database's English name", () => {
+    const styles = (["services", "courses", "properties", "pricelist"] as const).map((b, i): SellList => ({ ...LIST, id: `44444444-4444-4444-8444-00000000000${i}`, name: "DB name", builtin: b, editIn: "what_you_sell" }));
+    render(<ListCards lists={styles} words={words} base="/app/tenants/t/what-you-sell" canAdd modules={[]} />);
+    for (const l of styles) {
+      const card = document.querySelector(`[data-list="${l.id}"]`) as HTMLElement;
+      expect(card).toHaveAttribute("href", `/app/tenants/t/what-you-sell?style=${l.builtin}`);
+      expect(card).toHaveTextContent("Open and edit");
+    }
+    expect(document.body).not.toHaveTextContent("DB name");
+    cleanup();
+    render(<ListCards lists={styles} words={appDict("te") as typeof words} base="/b" canAdd />);
+    expect(document.body).toHaveTextContent("సర్వీసులు");
+    expect(document.body).toHaveTextContent("తెరిచి ఎడిట్ చేయండి");
+  });
   it("'Add starter lists': one plain sentence of what it makes, nothing made until the button, then the page reads the lists again", async () => {
     const make = vi.fn(async () => ({ ok: true as const, data: true as const }));
     render(<StarterLists words={words} make={make} />);

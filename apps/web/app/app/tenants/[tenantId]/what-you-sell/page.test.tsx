@@ -111,8 +111,109 @@ describe("the What you sell page", () => {
     it("each product shows once: the catalogue's card is not drawn under the product list; every other saved list stays", async () => {
       shop(undefined, [CATALOGUE, SERVICES, QUOTE, list(1)]);
       await draw();
-      expect([...document.querySelectorAll("[data-list] b")].map((b) => b.textContent)).toEqual(["Services", "Quote price list", "List 1"]);
+      expect([...document.querySelectorAll("[data-list] b")].map((b) => b.textContent)).toEqual(["Services", "Price list for quotes", "List 1"]);
       expect(screen.getByRole("link", { name: "Open the full list" })).toHaveAttribute("href", `/app/tenants/${T}/catalogue`);
+    });
+    it("every shop works: a type without the catalogue gets the three ways and its own lists, never 'not ready', and nothing that is switched off for it (hardware, jewellery, a bakery)", async () => {
+      for (const type of ["hardware_paint", "jewellery", "bakery_sweets"]) {
+        shop([], []);
+        readPack.mockResolvedValue(workspacePack(type));
+        await draw();
+        expect([...at("fill").querySelectorAll("button[data-way]")].map((b) => b.getAttribute("data-way")), type).toEqual(["say", "photos", "sheet"]); // buttons that open the sheet, not links to pages this type does not have
+        expect(starters(), type).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "Add a list" })).toBeInTheDocument();
+        expect(document.body).not.toHaveTextContent(/not ready|could not|saree|silk|fabric/i);
+        expect(document.querySelector('a[href*="/catalogue"], a[href*="/price-list"]'), type).toBeNull();
+        expect(request.mock.calls.some(([p]) => String(p).includes("/catalogue/items"))).toBe(false);
+        cleanup();
+        shop([], [list(1, { name: "Paints" })]);
+        await draw();
+        expect(at("fill")).toBeInTheDocument();
+        expect(starters(), type).toBeNull();
+        expect(screen.getByRole("link", { name: /Paints/ })).toHaveAttribute("href", expect.stringContaining("/what-you-sell/lists/"));
+        cleanup();
+      }
+    });
+    it("Viewer: reads the lists, adds nothing; with nothing saved one sentence says so", async () => {
+      shop([], [list(1, { name: "Paints" }), SERVICES]);
+      readPack.mockResolvedValue(workspacePack("hardware_paint"));
+      fetchTenant.mockResolvedValue({ id: T, name: "Acme", slug: "acme", role: "viewer" });
+      await draw();
+      expect(at("fill")).toBeNull();
+      expect(screen.queryByRole("link", { name: "Add a list" })).toBeNull();
+      expect(screen.getByRole("link", { name: /Paints/ })).toBeInTheDocument();
+      expect(document.body).not.toHaveTextContent(/edit/i);
+      cleanup();
+      shop([], []);
+      await draw();
+      expect(at("nothing")).toHaveTextContent("Nothing is saved here yet.");
+      expect(at("lists")).toBeNull();
+    });
+    it("services saved before the shop changed its type open from their card and can be changed; a style with nothing saved is ignored", async () => {
+      shop([], [SERVICES]);
+      const lists = request.getMockImplementation() as (p: string) => Promise<unknown>;
+      request.mockImplementation(async (path: string) => (path.includes("/what-you-sell?style=services") ? { style: "services", items: [{ id: "5e110002-0000-4000-8000-000000000001", name: "Consultation", minutes: 15, price_paise: 30_000, price_from: false, booking: "any_day", place: null }], next_cursor: null } : lists(path)));
+      readPack.mockResolvedValue(workspacePack("hardware_paint"));
+      await draw();
+      expect(screen.getByRole("link", { name: /Services.*Open and edit/ })).toHaveAttribute("href", `/app/tenants/${T}/what-you-sell?style=services`);
+      cleanup();
+      await draw({ style: "services" });
+      expect(screen.getByRole("button", { name: /Consultation/ })).toBeInTheDocument();
+      expect(document.querySelector("[data-list]")).toBeNull(); // shown above, so not once more as a card
+      expect(at("back-to-own").querySelector("a")).toHaveAttribute("href", `/app/tenants/${T}/what-you-sell`);
+      cleanup();
+      await draw({ style: "courses" });
+      expect(at("own-lists")).toBeInTheDocument();
+      expect(screen.queryByRole("heading", { name: /Courses/ })).toBeNull();
+    });
+    it("the business type cannot be read: said in one sentence with Try again; Owner and Admin keep the price list; the lists stay; nothing is guessed", async () => {
+      shop([], [CATALOGUE, QUOTE, list(1)]);
+      readPack.mockResolvedValue(null);
+      await draw();
+      expect(at("packfail")).toHaveTextContent("Could not be read just now. Try again.");
+      expect(screen.getByRole("link", { name: "Try again." })).toHaveAttribute("href", `/app/tenants/${T}/what-you-sell`);
+      expect(screen.getByRole("link", { name: "Open the price list for quotes" })).toHaveAttribute("href", `/app/tenants/${T}/price-list`);
+      expect(document.querySelectorAll("[data-list]")).toHaveLength(3);
+      expect(at("fill")).toBeNull();
+      expect(starters()).toBeNull();
+      cleanup();
+      fetchTenant.mockResolvedValue({ id: T, name: "Acme", slug: "acme", role: "viewer" });
+      await draw();
+      expect(screen.queryByRole("link", { name: "Open the price list for quotes" })).toBeNull();
+    });
+    it("the lists cannot be read: the page says so and stays whole; a shop that keeps everything in lists is not offered a new start", async () => {
+      const fail = () => request.mockImplementation(async (path: string) => {
+        if (path.includes("/catalogue/items")) return pageJson();
+        throw new ApiRequestError(500, "internal", "no");
+      });
+      shop(undefined, []);
+      fail();
+      await draw();
+      expect(at("lists-unread")).toHaveTextContent("Your lists could not be read just now.");
+      expect(at("fill")).toBeInTheDocument();
+      cleanup();
+      readPack.mockResolvedValue(workspacePack("jewellery"));
+      await draw();
+      expect(at("lists-unread")).toBeInTheDocument();
+      expect(at("fill")).toBeNull();
+      expect(starters()).toBeNull();
+      expect(document.body).not.toHaveTextContent(/not ready/);
+    });
+    it("a wholesale shop with a price list for quotes saved earlier: the card stays, and nothing leads to a page that is switched off for it", async () => {
+      shop([], [QUOTE]);
+      const lists = request.getMockImplementation() as (p: string) => Promise<unknown>;
+      request.mockImplementation(async (path: string) => (path.includes("/what-you-sell?") ? { style: "pricelist", items: [], next_cursor: null } : lists(path)));
+      readPack.mockResolvedValue(workspacePack("wholesale_b2b"));
+      await draw();
+      expect(document.querySelector(`[data-list="${QUOTE.id}"]`)).toHaveTextContent("Price list for quotes3 itemsSaved earlier");
+      expect(document.querySelector('a[href$="/price-list"]')).toBeNull();
+      expect(document.querySelector('[data-way="sheet"]')?.tagName).toBe("BUTTON");
+      cleanup();
+      const pack = workspacePack("wholesale_b2b");
+      readPack.mockResolvedValue({ ...pack, modules: [...pack.modules, "quotes"] }); // a wholesale shop that quotes
+      await draw();
+      expect(document.querySelector(`a[data-list="${QUOTE.id}"]`)).toHaveAttribute("href", `/app/tenants/${T}/price-list`);
+      expect(document.querySelector('a[data-way="sheet"]')).toHaveAttribute("href", `/app/tenants/${T}/price-list`);
     });
     it("when the products could not be read, the catalogue's card stays as the way to them", async () => {
       shop(undefined, []);
@@ -122,7 +223,7 @@ describe("the What you sell page", () => {
       });
       await draw();
       expect(at("unread")).toBeInTheDocument();
-      expect(screen.getByRole("link", { name: /Sarees \(catalogue\)/ })).toHaveAttribute("href", `/app/tenants/${T}/catalogue`);
+      expect(screen.getByRole("link", { name: /Your products/ })).toHaveAttribute("href", `/app/tenants/${T}/catalogue`);
       expect(starters()).toBeNull();
     });
   });

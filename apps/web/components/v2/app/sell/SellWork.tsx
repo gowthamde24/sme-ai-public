@@ -20,6 +20,7 @@ import { postSellFile } from "./upload-post";
 import { ImportTable } from "./ImportTable";
 import { parseSheetText, rowsFromCells, rowsFromDrafts, restatus, fabricIn, type ImportRow, type Parsed } from "@/lib/sell/sheet-parse";
 import { xlsxCells } from "@/lib/sell/xlsx-cells";
+import { targetOf } from "@/lib/lists/target";
 import { shortUnit } from "./sell-text";
 import type { ImportTarget, SaveExtra, SellActions, Work } from "./types";
 import { EXAMPLE_PH } from "@/lib/examples/types";
@@ -40,7 +41,7 @@ type View =
   | { v: "form"; id: string | null; fresh: string | null; form: SellForm[SellStyle]; prior: SellEntry | null; hint: string | null; /** the drafts still waiting on the "I understood" card: after this one is saved the card comes back */ back?: SellEntry[] }
   | { v: "pick"; from: "photos" | "sheet" }
   /** A saree shop's price list, read and waiting for the owner to check it: nothing is added until the button. */
-  | { v: "import"; rows: ImportRow[]; file: string; cut: boolean; saved: number; /** names (lower case) already added from this list: the same saree again is left out */ added?: string[]; /** into one of the owner's lists: which, its price and Category columns, and the Category given to rows that have none */ list?: { id: string; name: string; priceKey: string | null; categoryKey: string | null; choices: readonly string[]; fill: string }; reading?: "ai_vision" | "text_layer" | null; unreadable?: boolean }
+  | { v: "import"; rows: ImportRow[]; file: string; cut: boolean; saved: number; /** what the owner SAID (no file), into a list */ said?: boolean; /** names (lower case) already added from this list: the same saree again is left out */ added?: string[]; /** into one of the owner's lists: which, its price and Category columns, and the Category given to rows that have none */ list?: { id: string; name: string; priceKey: string | null; categoryKey: string | null; choices: readonly string[]; fill: string }; reading?: "ai_vision" | "text_layer" | null; unreadable?: boolean }
   | { v: "understood"; entries: SellEntry[]; text: string | null; notes: SellNote[] }
   | { v: "done"; entry: SellEntry; photosPath: string | null; note: boolean }
   | { v: "message"; text: string; href: string | null };
@@ -300,7 +301,7 @@ function MoreFields({ style, form, set, t, base, entry, live }: { style: SellSty
  * THE WORK SHEET (one lazy chunk; a bottom sheet on the phone, a side panel from 768 px): Say it (a box and the app's own microphone), the add/change form in plain sentences with the choices inside (max 4 choices, the rest under More choices), the "I understood" card
  * (nothing is saved until Save) and the answer to Photos / Sheet in test mode. Every save goes through `actions.save`, which for a product of a real workspace is the OLD catalogue form's save.
  */
-export default function SellWork({ style, work, words, base, actions, live, ownerPrice, paths, targets = [], examples, onClose, onSaved, onRemoved, priceListHref = null }: { /** the price list import (rates by quantity, for quotes): reached from "Import a sheet" (owner's walkthrough, 23 Dec) */ priceListHref?: string | null; /** the Say it example and the name placeholder of this business type (lib/sell/examples.json; the name and price as "Example: ..." from lib/examples); absent = the style's own */ examples?: SellExamples; style: SellStyle; work: Work; words: Words; base: string; actions: SellActions; live: boolean; ownerPrice: boolean; /** the owner's own lists an import can go into (the lists feature); none = the catalogue only */ targets?: ImportTarget[]; paths: { photos: string | null; sheet: string | null }; onClose: () => void; onSaved: (e: SellEntry) => void; onRemoved?: (id: string) => void }) {
+export default function SellWork({ style, work, words, base, actions, live, ownerPrice, paths, targets = [], examples, onClose, onSaved, onRemoved, priceListHref = null, ownLists = false }: { /** no catalogue: everything goes into one of the owner's lists (its first one is made with the first item) */ ownLists?: boolean; /** the price list import (rates by quantity, for quotes): reached from "Import a sheet" (owner's walkthrough, 23 Dec) */ priceListHref?: string | null; /** the Say it example and the name placeholder of this business type (lib/sell/examples.json; the name and price as "Example: ..." from lib/examples); absent = the style's own */ examples?: SellExamples; style: SellStyle; work: Work; words: Words; base: string; actions: SellActions; live: boolean; ownerPrice: boolean; /** the owner's own lists an import can go into (the lists feature); none = the catalogue only */ targets?: ImportTarget[]; paths: { photos: string | null; sheet: string | null }; onClose: () => void; onSaved: (e: SellEntry) => void; onRemoved?: (id: string) => void }) {
   const t = makeT(words);
   void paths;
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -311,7 +312,22 @@ export default function SellWork({ style, work, words, base, actions, live, owne
   const importing = live && style === "products";
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   // where the list goes: the catalogue (sarees) or one of the owner's lists; with only the catalogue there is nothing to choose
-  const [target, setTarget] = useState<string>(targets.length === 0 ? "catalogue" : "");
+  const [firstList] = useState(() => newEntryId());
+  const made = useRef<ImportTarget | null>(null);
+  const [target, setTarget] = useState<string>(ownLists ? (targets.length === 0 ? firstList : targets.length === 1 ? targets[0].id : "") : targets.length === 0 ? "catalogue" : "");
+  const choices = [...(ownLists ? [] : [{ id: "catalogue", name: t("jobs.sell.imp.target.catalogue") }]), ...targets.map((x) => ({ id: x.id, name: x.name }))];
+  /** The chosen list; for a shop that has none yet, its first list is made now ("Your products"), once: the same id again is a retry. null = it could not be made, and the sheet says why. */
+  async function chosenList(): Promise<ImportTarget | null> {
+    const there = targets.find((x) => x.id === target) ?? made.current;
+    if (there || !ownLists || target !== firstList || !actions.createList) return there;
+    const r = await actions.createList({ id: firstList, name: t("wls.products"), kind: "products" });
+    if (!r.ok) {
+      refused({ error: t(`wls.err.${r.error}`), mfa: r.error === "step_up_required" });
+      return null;
+    }
+    made.current = targetOf(r.data);
+    return made.current;
+  }
   const saveIds = useRef(new Map<string, string>());
   // the id of a NEW entry is minted ONCE per opening of the sheet: a retry after a failure sends the same id (the API never makes a second row)
   const [freshId] = useState(() => newEntryId());
@@ -401,6 +417,14 @@ export default function SellWork({ style, work, words, base, actions, live, owne
       setError(t("jobs.sell.u.none"));
       return;
     }
+    if (ownLists) {
+      const p = r.data.form as SellForm["products"];
+      const count = /^\d+$/.test(p.count) ? Number(p.count) : null;
+      const list = targets.find((x) => x.id === target);
+      const row: ImportRow = { id: "said", name: p.name.trim(), priceText: p.price, price: null, count, colour: null, status: "ok", optionalPrice: true, note: count !== null ? t("jobs.sell.stock.in", { n: count }) : null };
+      setView({ v: "import", said: true, rows: restatus([row]), file: "", cut: false, saved: 0, list: { id: target, name: list?.name ?? t("wls.products"), priceKey: list?.priceKey ?? null, categoryKey: list?.categoryKey ?? null, choices: list?.categoryChoices ?? [], fill: "" } });
+      return;
+    }
     const built = buildEntry(style, freshId, r.data.form, null, ownerPrice);
     if (built.ok) setView({ v: "understood", entries: [built.entry], text, notes: [] });
     else {
@@ -417,8 +441,7 @@ export default function SellWork({ style, work, words, base, actions, live, owne
     setBusy(true);
     setError(null);
     setMfa(false);
-    const into = targets.find((x) => x.id === target) ?? null;
-    if (into) return pickIntoList(file, into);
+    if (ownLists || targets.some((x) => x.id === target)) return pickIntoList(file);
     let parsed: Parsed | null = null;
     let readBy: "ai_vision" | "text_layer" | null = null;
     let unreadable = false;
@@ -462,8 +485,10 @@ export default function SellWork({ style, work, words, base, actions, live, owne
   }
 
   /** Into one of the owner's own lists: the file (Excel, CSV, PDF or a photo) goes up, the list's reading matches its columns, and the same check table shows name and price; the other cells it matched are kept as read. */
-  async function pickIntoList(file: File, into: ImportTarget) {
+  async function pickIntoList(file: File) {
+    setBusy(false);
     if (!actions.previewList) return setError(t("jobs.sell.imp.err.no_read"));
+    if (fileKindOf(file.name, file.type) === null) return setError(t("jobs.sell.file.type"));
     if (file.size <= 0) return setError(t("jobs.sell.file.empty"));
     if (file.size > MAX_FILE_BYTES) return setError(t("jobs.sell.file.size"));
     setBusy(true);
@@ -474,6 +499,8 @@ export default function SellWork({ style, work, words, base, actions, live, owne
       setBusy(false);
       return setError(t(`jobs.sell.file.${up.error}`));
     }
+    const into = await chosenList();
+    if (!into) return setBusy(false);
     const r = await actions.previewList(into.id, up.fileId);
     setBusy(false);
     if (!r.ok) return setError(r.error);
@@ -489,15 +516,19 @@ export default function SellWork({ style, work, words, base, actions, live, owne
 
   /** Save the ready rows into the chosen list in ONE call (all or nothing): the rows' own cells, the price as paise, and the Category given to rows that have none. */
   async function addToList(view: Extract<View, { v: "import" }>) {
-    const list = view.list;
-    if (!list || !actions.commitList) return;
+    if (!view.list || !actions.commitList) return;
     const ready = view.rows.filter((r) => r.status === "ok");
     setBusy(true);
     setError(null);
     setMfa(false);
+    // (what was said into a shop's first list: the list is made only now, with its first item)
+    const into = view.said ? await chosenList() : null;
+    if (view.said && !into) return setBusy(false);
+    const list = into ? { ...view.list, id: into.id, name: into.name, priceKey: into.priceKey } : view.list;
     const rows = ready.map((r) => {
       const cells: Record<string, string | number | boolean | null> = { ...(r.cells ?? {}) };
       if (list.priceKey && r.price !== null) cells[list.priceKey] = r.price * 100;
+      if (into?.quantityKey && r.count !== null) cells[into.quantityKey] = r.count;
       if (list.categoryKey && list.fill !== "" && (cells[list.categoryKey] === undefined || cells[list.categoryKey] === null || cells[list.categoryKey] === "")) cells[list.categoryKey] = list.fill;
       return { name: r.name.trim(), cells };
     });
@@ -506,7 +537,7 @@ export default function SellWork({ style, work, words, base, actions, live, owne
     if (!r.ok) return refused(r);
     const names = new Set([...(view.added ?? []), ...ready.map((x) => x.name.trim().toLowerCase())]);
     const left = view.rows.filter((x) => x.status !== "ok");
-    setView({ ...view, rows: restatus(left, names), added: [...names], saved: view.saved + r.data.created + r.data.updated });
+    setView({ ...view, list, rows: restatus(left, names), added: [...names], saved: view.saved + r.data.created + r.data.updated });
   }
 
   /** The ready rows, one by one, each as the form of a typed saree (the same save, the same refusals); a refusal stops the run and keeps what is left on the screen. */
@@ -623,7 +654,23 @@ export default function SellWork({ style, work, words, base, actions, live, owne
     onClose();
   }
 
-  const title = view.v === "say" ? t("jobs.sell.say.title") : view.v === "understood" ? t("jobs.sell.u.title") : view.v === "form" ? t(`jobs.sell.style.${style}.${view.id && view.prior ? "edit" : "add"}`) : view.v === "done" ? t("jobs.sell.done") : view.v === "pick" ? t(view.from === "photos" && style !== "products" ? "jobs.sell.photos.list.title" : `jobs.sell.${view.from}.title`) : view.v === "import" ? t("jobs.sell.imp.title") : t("jobs.sell.fill.title");
+  // where it goes, when there is more than one place
+  const chooser =
+    importing && choices.length > 1 ? (
+      <div role="radiogroup" aria-label={t("jobs.sell.imp.target.title")} data-part="import-target" className="flex flex-col gap-2">
+          <p className="m-0 text-[15px] font-bold text-ink">{t("jobs.sell.imp.target.title")}</p>
+          <div className="flex flex-wrap gap-2">
+            {choices.map((o) => (
+              <button key={o.id} type="button" role="radio" aria-checked={target === o.id} onClick={() => setTarget(o.id)} className={`min-h-11 rounded-md border px-4 text-[15px] font-semibold ${target === o.id ? "border-ink bg-ink text-bg" : "border-edge bg-surface text-ink"}`}>
+                {o.name}
+              </button>
+            ))}
+          </div>
+          {target === "" ? <p className="m-0 text-[14px] text-muted">{t("jobs.sell.imp.target.choose")}</p> : null}
+        </div>
+    ) : null;
+
+  const title = view.v === "say" ? t("jobs.sell.say.title") : view.v === "understood" ? t("jobs.sell.u.title") : view.v === "form" ? t(`jobs.sell.style.${style}.${view.id && view.prior ? "edit" : "add"}`) : view.v === "done" ? t("jobs.sell.done") : view.v === "pick" ? t(view.from === "photos" && (ownLists || style !== "products") ? "jobs.sell.photos.list.title" : `jobs.sell.${view.from}.title`) : view.v === "import" ? t("jobs.sell.imp.title") : t("jobs.sell.fill.title");
 
   return (
     <div data-part="sell-work" className="fixed inset-0 z-[85] flex items-end justify-center md:items-stretch md:justify-end">
@@ -641,6 +688,7 @@ export default function SellWork({ style, work, words, base, actions, live, owne
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 pb-8 pt-2 md:px-5">
           {view.v === "say" ? (
             <form onSubmit={(e) => void say(e)} data-part="say" className="flex flex-col gap-2.5">
+              {ownLists ? chooser : null}
               <label htmlFor="sell-say" className="text-[15px] font-bold leading-snug text-ink">
                 {t("jobs.sell.say.label")}
               </label>
@@ -648,7 +696,7 @@ export default function SellWork({ style, work, words, base, actions, live, owne
                 <textarea ref={boxRef} id="sell-say" name="sell-say" rows={3} maxLength={600} value={text} onChange={(e) => setText(e.target.value)} placeholder={eg.say} data-voice="allow" autoFocus className="block w-full resize-none rounded-xl border-0 bg-transparent px-2 py-1.5 text-[16px] leading-snug text-ink outline-none placeholder:text-muted" />
                 <div className="flex items-center justify-end gap-2">
                   <VoiceMic target={boxRef} size="icon" />
-                  <button type="submit" aria-label={t("jobs.sell.say.go")} disabled={busy} className="jb-press grid size-11 shrink-0 place-items-center rounded-md border border-brand-edge bg-brand text-on-brand disabled:opacity-60">
+                  <button type="submit" aria-label={t("jobs.sell.say.go")} disabled={busy || (ownLists && target === "")} className="jb-press grid size-11 shrink-0 place-items-center rounded-md border border-brand-edge bg-brand text-on-brand disabled:opacity-60">
                     <ArrowRight aria-hidden="true" className="size-5" />
                   </button>
                 </div>
@@ -683,19 +731,7 @@ export default function SellWork({ style, work, words, base, actions, live, owne
 
           {view.v === "pick" ? (
             <div data-part="pick" className="flex flex-col gap-3">
-              {importing && targets.length > 0 ? (
-                <div role="radiogroup" aria-label={t("jobs.sell.imp.target.title")} data-part="import-target" className="flex flex-col gap-2">
-                  <p className="m-0 text-[15px] font-bold text-ink">{t("jobs.sell.imp.target.title")}</p>
-                  <div className="flex flex-wrap gap-2">
-                    {[{ id: "catalogue", name: t("jobs.sell.imp.target.catalogue") }, ...targets.map((x) => ({ id: x.id, name: x.name }))].map((o) => (
-                      <button key={o.id} type="button" role="radio" aria-checked={target === o.id} onClick={() => setTarget(o.id)} className={`min-h-11 rounded-md border px-4 text-[15px] font-semibold ${target === o.id ? "border-ink bg-ink text-bg" : "border-edge bg-surface text-ink"}`}>
-                        {o.name}
-                      </button>
-                    ))}
-                  </div>
-                  {target === "" ? <p className="m-0 text-[14px] text-muted">{t("jobs.sell.imp.target.choose")}</p> : null}
-                </div>
-              ) : null}
+              {chooser}
               <p className="m-0 text-[15px] leading-snug text-ink">{importing ? t("jobs.sell.imp.pick") : t(`jobs.sell.pick.${view.from}`)}</p>
               <label className={`${btnMain} cursor-pointer ${busy || (importing && target === "") ? "pointer-events-none opacity-60" : ""}`}>
                 <Upload aria-hidden="true" className="size-4" />

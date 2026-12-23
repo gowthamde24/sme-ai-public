@@ -29,7 +29,7 @@ export function ImportTable({ listName, fillCategory, rows, added, file, cut, re
   return (
     <div data-part="import" className="flex flex-col gap-3">
       {listName ? <p data-part="import-into" className="m-0 text-[15px] font-bold text-ink">{t("jobs.sell.imp.adding_to", { name: listName })}</p> : null}
-      <p className="m-0 text-[15px] leading-snug text-ink">{t("jobs.sell.imp.found", { n: rows.length, file })}</p>
+      <p className="m-0 text-[15px] leading-snug text-ink">{file === "" ? t("jobs.sell.imp.heard") : t("jobs.sell.imp.found", { n: rows.length, file })}</p>
       <p data-part="import-counts" className="m-0 flex flex-wrap gap-x-3 gap-y-1 text-[14px] font-semibold">
         <span className="text-green-text">{t("jobs.sell.imp.ready", { n: c.ready })}</span>
         {c.fix > 0 ? <span className="text-amber-text">{t("jobs.sell.imp.fix", { n: c.fix })}</span> : null}
