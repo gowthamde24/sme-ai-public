@@ -11,7 +11,7 @@ import { rentSentence } from "./RentDue";
  * "Next payment for your phone number" (23 Dec 2026): how much of it the balance covers today, as a bar with a true maximum (the API's own amount), and one sentence with the day: what to add, or, calmly, that the balance covers it.
  * The API adds up the numbers that renew on the earliest day, so a shop with two numbers on the same day sees both in the amount. A shop without a number that renews has no such payment and the card is not drawn.
  */
-export function NextPayment({ next, lang, words, minRupees = null, now }: { next: NextRent; lang: string; words: Words; minRupees?: number | null; now?: Date }) {
+export function NextPayment({ next, lang, words, minRupees = null, now, children }: { /** more lines under the sentence (NextPayments) */ children?: React.ReactNode; next: NextRent; lang: string; words: Words; minRupees?: number | null; now?: Date }) {
   const t = makeT(words);
   const short = next.shortfallPaise > 0;
   const { y, m, d } = dueParts(next.dueOn);
@@ -26,6 +26,7 @@ export function NextPayment({ next, lang, words, minRupees = null, now }: { next
       ) : (
         <p data-part="rent-covered" className="m-0 mt-2 text-[15px] text-muted">{t(rentOverdue(next, now) ? "cr.next.ok.past" : "cr.next.ok", { rent, date: dayText(lang, y, m, d, { month: "long" }) })}</p>
       )}
+      {children}
     </Card>
   );
 }

@@ -122655,6 +122655,50 @@
    "kn": "reviewed"
   }
  },
+ "chats6.q.cancelled": {
+  "en": "Cancelled. Your message was not sent.",
+  "te": "రద్దు అయింది. మీ మెసేజ్ పంపలేదు.",
+  "hi": "रद्द हो गया। आपका मैसेज नहीं भेजा गया।",
+  "kn": "ರದ್ದು ಆಯಿತು. ನಿಮ್ಮ ಮೆಸೇಜ್ ಕಳುಹಿಸಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.q.err.cancel": {
+  "en": "We could not cancel it. It may still go when they reply. Try again.",
+  "te": "రద్దు చేయలేకపోయాం. వాళ్ళు రిప్లై ఇస్తే ఇది వెళ్ళవచ్చు. మళ్ళీ ప్రయత్నించండి.",
+  "hi": "हम इसे रद्द नहीं कर पाए। जवाब आने पर यह जा सकता है। फिर कोशिश करें।",
+  "kn": "ರದ್ದು ಮಾಡಲು ಆಗಲಿಲ್ಲ. ಅವರು ರಿಪ್ಲೈ ಮಾಡಿದರೆ ಇದು ಹೋಗಬಹುದು. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.q.held": {
+  "en": "Waiting for approval",
+  "te": "ఓకే కోసం ఆగి ఉంది",
+  "hi": "मंज़ूरी का इंतज़ार",
+  "kn": "ಒಪ್ಪಿಗೆಗಾಗಿ ಕಾಯುತ್ತಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.q.hello.blocked": {
+  "en": "We can't send the hello to this customer now. You can call instead.",
+  "te": "ఈ కస్టమర్‌కి ఇప్పుడు హలో పంపలేం. బదులుగా కాల్ చేయవచ్చు.",
+  "hi": "हम इस कस्टमर को अभी हेलो नहीं भेज सकते। आप कॉल कर सकते हैं।",
+  "kn": "ಈ ಕಸ್ಟಮರ್‌ಗೆ ಈಗ ಹಲೋ ಕಳುಹಿಸಲು ಆಗುವುದಿಲ್ಲ. ಬದಲಿಗೆ ಕರೆ ಮಾಡಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "chats6.q.hello.line": {
   "en": "We can't send the hello yet, so your message can't go. You can call instead.",
   "te": "ఇంకా హలో పంపలేం, అందుకే మీ మెసేజ్ వెళ్ళదు. బదులుగా కాల్ చేయవచ్చు.",
@@ -122675,6 +122719,17 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "chats6.q.err.cannot_go": {
+  "en": "We can't send this to the customer on WhatsApp now. Your words are still in the box.",
+  "te": "ఈ కస్టమర్‌కి ఇప్పుడు WhatsApp లో ఇది పంపలేం. మీ మాటలు బాక్స్‌లోనే ఉన్నాయి.",
+  "hi": "हम इसे इस कस्टमर को अभी WhatsApp पर नहीं भेज सकते। आपके शब्द बॉक्स में ही हैं।",
+  "kn": "ಈ ಕಸ್ಟಮರ್‌ಗೆ ಈಗ ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಇದನ್ನು ಕಳುಹಿಸಲು ಆಗುವುದಿಲ್ಲ. ನಿಮ್ಮ ಮಾತುಗಳು ಬಾಕ್ಸ್‌ನಲ್ಲೇ ಇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "chats6.q.err.no_whatsapp": {
@@ -136652,6 +136707,116 @@
   "te": "{rent} {date} కే కట్టాల్సింది. ఈ పేమెంట్‌కి మీ బ్యాలెన్స్ సరిపోతుంది.",
   "hi": "{rent} {date} को देना था। इस पेमेंट के लिए आपका बैलेंस काफ़ी है।",
   "kn": "{rent} {date} ರಂದೇ ಕಟ್ಟಬೇಕಿತ್ತು. ಈ ಪೇಮೆಂಟ್‌ಗೆ ನಿಮ್ಮ ಬ್ಯಾಲೆನ್ಸ್ ಸಾಕು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.pay.title": {
+  "en": "Next payments",
+  "te": "తర్వాతి పేమెంట్లు",
+  "hi": "अगले पेमेंट",
+  "kn": "ಮುಂದಿನ ಪೇಮೆಂಟ್ಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.pay.week": {
+  "en": "{rent} is needed in the next 7 days. Add {add} now.",
+  "te": "వచ్చే 7 రోజుల్లో {rent} కావాలి. ఇప్పుడే {add} యాడ్ చేయండి.",
+  "hi": "अगले 7 दिनों में {rent} चाहिए। अभी {add} जोड़ें।",
+  "kn": "ಮುಂದಿನ 7 ದಿನಗಳಲ್ಲಿ {rent} ಬೇಕು. ಈಗಲೇ {add} ಸೇರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.pay.week.ok": {
+  "en": "{rent} is needed in the next 7 days. Your balance covers these payments.",
+  "te": "వచ్చే 7 రోజుల్లో {rent} కావాలి. ఈ పేమెంట్లకి మీ బ్యాలెన్స్ సరిపోతుంది.",
+  "hi": "अगले 7 दिनों में {rent} चाहिए। इन पेमेंट के लिए आपका बैलेंस काफ़ी है।",
+  "kn": "ಮುಂದಿನ 7 ದಿನಗಳಲ್ಲಿ {rent} ಬೇಕು. ಈ ಪೇಮೆಂಟ್ಸ್‌ಗೆ ನಿಮ್ಮ ಬ್ಯಾಲೆನ್ಸ್ ಸಾಕು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.pay.day": {
+  "en": "{rent} is due on {date}. Add {add} before then.",
+  "te": "{date} కి {rent} కట్టాలి. అంతకుముందే {add} యాడ్ చేయండి.",
+  "hi": "{date} को {rent} देना है। उससे पहले {add} जोड़ें।",
+  "kn": "{date} ರಂದು {rent} ಕಟ್ಟಬೇಕು. ಅದಕ್ಕೂ ಮೊದಲು {add} ಸೇರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.pay.day.past": {
+  "en": "{rent} was due on {date}. Add {add} to pay it.",
+  "te": "{rent} {date} కే కట్టాల్సింది. అది కట్టడానికి {add} యాడ్ చేయండి.",
+  "hi": "{rent} {date} को देना था। उसे भरने के लिए {add} जोड़ें।",
+  "kn": "{rent} {date} ರಂದೇ ಕಟ್ಟಬೇಕಿತ್ತು. ಅದನ್ನು ಕಟ್ಟಲು {add} ಸೇರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.pay.after": {
+  "en": "After that, {rent} is due on {date}.",
+  "te": "ఆ తర్వాత, {date} కి {rent} కట్టాలి.",
+  "hi": "उसके बाद, {date} को {rent} देना है।",
+  "kn": "ಅದರ ನಂತರ, {date} ರಂದು {rent} ಕಟ್ಟಬೇಕು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.pay.unread": {
+  "en": "We could not read all your payments just now. Open this page again in a minute.",
+  "te": "మీ పేమెంట్లన్నీ ఇప్పుడు చదవలేకపోయాం. ఒక నిమిషం తర్వాత ఈ పేజీని మళ్ళీ తెరవండి.",
+  "hi": "आपके सारे पेमेंट अभी पढ़ नहीं पाए। एक मिनट बाद यह पेज फिर खोलें।",
+  "kn": "ನಿಮ್ಮ ಎಲ್ಲಾ ಪೇಮೆಂಟ್ಸ್ ಈಗ ಓದಲು ಆಗಲಿಲ್ಲ. ಒಂದು ನಿಮಿಷದ ನಂತರ ಈ ಪೇಜ್ ಮತ್ತೆ ತೆರೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.pay.was": {
+  "en": "was due on {date}",
+  "te": "{date} కే కట్టాల్సింది",
+  "hi": "{date} को देना था",
+  "kn": "{date} ರಂದೇ ಕಟ್ಟಬೇಕಿತ್ತು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.pay.number": {
+  "en": "Phone number",
+  "te": "ఫోన్ నంబర్",
+  "hi": "फ़ोन नंबर",
+  "kn": "ಫೋನ್ ನಂಬರ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.pay.line": {
+  "en": "Extra line",
+  "te": "ఎక్స్‌ట్రా లైన్",
+  "hi": "एक्स्ट्रा लाइन",
+  "kn": "ಎಕ್ಸ್‌ಟ್ರಾ ಲೈನ್",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -164910,47 +165075,58 @@
   }
  },
  "us.people": {
-  "en": "Team members, last 30 days",
-  "te": "టీమ్ సభ్యులు, చివరి 30 రోజులు",
-  "hi": "टीम के सदस्य, पिछले 30 दिन",
-  "kn": "ತಂಡದ ಸದಸ್ಯರು, ಕಳೆದ 30 ದಿನ",
+  "en": "Answered calls, last 30 days",
+  "te": "ఎత్తిన కాల్స్, చివరి 30 రోజులు",
+  "hi": "उठाए गए कॉल, पिछले 30 दिन",
+  "kn": "ಎತ್ತಿದ ಕಾಲ್ಸ್, ಕಳೆದ 30 ದಿನ",
   "status": {
    "te": "draft",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "us.row": {
-  "en": "{calls} calls · {minutes} min",
-  "te": "{calls} కాల్స్ · {minutes} నిమిషాలు",
-  "hi": "{calls} कॉल · {minutes} मिनट",
-  "kn": "{calls} ಕಾಲ್ಸ್ · {minutes} ನಿಮಿಷ",
+  "en": "Answered calls: {calls} · {minutes} min",
+  "te": "ఎత్తిన కాల్స్: {calls} · {minutes} నిమిషాలు",
+  "hi": "उठाए गए कॉल: {calls} · {minutes} मिनट",
+  "kn": "ಎತ್ತಿದ ಕಾಲ್ಸ್: {calls} · {minutes} ನಿಮಿಷ",
   "status": {
    "te": "draft",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "us.total": {
-  "en": "In all: {calls} calls · {minutes} minutes",
-  "te": "మొత్తం: {calls} కాల్స్ · {minutes} నిమిషాలు",
-  "hi": "कुल: {calls} कॉल · {minutes} मिनट",
-  "kn": "ಒಟ್ಟು: {calls} ಕಾಲ್ಸ್ · {minutes} ನಿಮಿಷ",
+  "en": "Answered calls in all: {calls} · {minutes} minutes",
+  "te": "మొత్తం: ఎత్తిన కాల్స్ {calls} · {minutes} నిమిషాలు",
+  "hi": "कुल: उठाए गए कॉल {calls} · {minutes} मिनट",
+  "kn": "ಒಟ್ಟು: ಎತ್ತಿದ ಕಾಲ್ಸ್ {calls} · {minutes} ನಿಮಿಷ",
   "status": {
    "te": "draft",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "us.none": {
-  "en": "No calls in these 30 days.",
-  "te": "ఈ 30 రోజుల్లో కాల్స్ లేవు.",
-  "hi": "इन 30 दिनों में कोई कॉल नहीं।",
-  "kn": "ಈ 30 ದಿನಗಳಲ್ಲಿ ಕಾಲ್ಸ್ ಇಲ್ಲ.",
+  "en": "No answered calls in these 30 days.",
+  "te": "ఈ 30 రోజుల్లో ఎత్తిన కాల్స్ లేవు.",
+  "hi": "इन 30 दिनों में कोई कॉल नहीं उठाया गया।",
+  "kn": "ಈ 30 ದಿನಗಳಲ್ಲಿ ಎತ್ತಿದ ಕಾಲ್ಸ್ ಇಲ್ಲ.",
   "status": {
    "te": "draft",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "us.not_counted": {
+  "en": "Missed calls and test calls are not counted.",
+  "te": "మిస్డ్ కాల్స్, టెస్ట్ కాల్స్ లెక్కలోకి తీసుకోలేదు.",
+  "hi": "मिस्ड कॉल और टेस्ट कॉल गिने नहीं गए हैं।",
+  "kn": "ಮಿಸ್ಡ್ ಕಾಲ್ಸ್ ಮತ್ತು ಟೆಸ್ಟ್ ಕಾಲ್ಸ್ ಅನ್ನು ಲೆಕ್ಕಕ್ಕೆ ತೆಗೆದುಕೊಂಡಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "us.unread": {

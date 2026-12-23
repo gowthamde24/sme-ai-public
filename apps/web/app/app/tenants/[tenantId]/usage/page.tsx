@@ -19,7 +19,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * /app/tenants/[tenantId]/usage (USAGE_SCREENS; Owner and Admin): since 23 Dec 2026 a part of Credits and billing, and this address leads there. Only under free early access (no Billing row, nothing charged) it is still a page. The
- * calls and minutes of each team member are shown only to a shop that pays for its calls; a free shop is led to its Calls page (the usage API knows charged calls only). `mock` shows invented numbers. A read that fails says so in its place; only a rejected session leaves the page.
+ * calls and minutes of each team member are shown to a shop that pays for its calls, and to a free shop when the API counted its real calls; with an older API (charged calls only) a free shop is led to its Calls page. `mock` shows invented numbers. A read that fails says so in its place; only a rejected session leaves the page.
  */
 export default async function UsageRoute({ params }: PageProps<"/app/tenants/[tenantId]/usage">) {
   const { tenantId } = await params;
