@@ -423,4 +423,12 @@ describe("the job page: the switch says and asks the same as the list (second re
     expect(await screen.findByText("New enquiries will get a call from your assistant. Turn on?")).toBeInTheDocument();
     expect(a.setEnabled).toHaveBeenCalledTimes(1);
   });
+  it("calling rules paused by support: a switch while none runs, only 'Pause all' while one does", () => {
+    draw(offJob("speed_to_lead", "paused_by_support"));
+    expect(part("job-why")).toHaveTextContent("Our support paused it");
+    expect(screen.getByRole("switch")).toBeEnabled();
+    cleanup();
+    draw(offJob("speed_to_lead", "paused_by_support", { someOn: "call" }));
+    expect(within(part("job-power")).getAllByRole("button").map((b) => b.textContent)).toEqual(["Pause all"]);
+  });
 });

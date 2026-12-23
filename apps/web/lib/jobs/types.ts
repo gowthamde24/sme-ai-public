@@ -14,7 +14,7 @@ export type JobResult = { code: string; params: JobParams };
 
 /** Why a job cannot run yet, the closed list of the contract (`plan_gate.code`): the plan or the setup blocks it. The web holds one short note for each (`jobs.gate.<code>`). */
 export const PLAN_GATES = ["billing_blocked", "no_number", "no_whatsapp", "minutes_used"] as const;
-/** `no_name` (no business name yet) is the web's own: lib/jobs/truth.ts finds it, the API never sends it. */
+/** `no_name` (no business name yet) is the web's own, from the API's `business_name_missing` (lib/api/jobs-parse.ts). */
 export type PlanGate = (typeof PLAN_GATES)[number] | "no_name";
 export const jobGateKey = (gate: PlanGate): string => `jobs.gate.${gate}`;
 
@@ -34,7 +34,7 @@ export type Job = {
   fix: { code: string; count: number } | null;
   /** What blocks the job before it can run (a phone number, WhatsApp, free minutes, billing), or null. */
   planGate: PlanGate | null;
-  /** It reads as off, but part of it still runs ("Call new enquiries" with one rule on and one paused; lib/jobs/truth.ts): a rule that calls, only rules that write, or nobody could read which. The words: `jobs.line.some_on.<word>`. */
+  /** It reads as off, but part of it still runs ("Call new enquiries" with one rule on and one paused; lib/api/jobs-parse.ts): a rule that calls, only rules that write, or nobody could read which. The words: `jobs.line.some_on.<word>`. */
   someOn?: SomeOn;
   /** How this job sounds to customers: the language, the voice (its first name) and the number it calls or writes from. Each may be missing (the shop's own); null = the API says nothing (older answer). A named job shows them as chips. */
   speaks?: JobSpeaks | null;

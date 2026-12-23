@@ -4,7 +4,7 @@ import { AudioLines, Gift, Languages, MessageCircle, Phone, Search, Sparkles, St
 import Link from "next/link";
 import { useRef, useState } from "react";
 
-import { OFF_REASONS, resultSentence } from "@/lib/jobs/result";
+import { offReason, resultSentence } from "@/lib/jobs/result";
 import { CHIP_TONE, jobGateKey, jobNameKey, jobStatusWords, type Job, type JobKind, type JobSpeaks, type JobSwitched } from "@/lib/jobs/types";
 
 import { JobChip } from "../ds/JobChip";
@@ -70,8 +70,8 @@ export function JobRow({ job, words, base, actions, chips = false }: { job: Job;
     box.current?.focus();
   };
   const some = now.someOn;
-  // off and something is missing, or a switch cannot help (OFF_REASONS): no switch, the row opens the job's page, which has the way on
-  const stays = !now.enabled && (now.planGate !== null || ["setup", "wait"].includes(OFF_REASONS[now.result.code] ?? ""));
+  // off and something is missing, or a switch cannot help (offReason): no switch, the row opens the job's page, which has the way on
+  const stays = !now.enabled && (now.planGate !== null || ["setup", "wait"].includes(offReason(job.kind, now.result.code) ?? ""));
   const line = now.result.code || now.status === job.status ? now.result : job.result;
   const said = !now.enabled && !line.code ? t("jobs.line.paused") : resultSentence(t, line);
 

@@ -169,4 +169,13 @@ describe("after a refusal the job is read again (fourth review of #1738)", () =>
     expect(status()).toBe("Not fully on: part of it may still run");
     expect(screen.getByRole("button", { name: "Pause all" })).toBeInTheDocument();
   });
+  it("one source runs, another is held: the only button pauses", () => {
+    draw(off("paused_by_support", { kind: "speed_to_lead", someOn: "call" }));
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Pause all"]);
+  });
+  it("support paused all calling rules: the shop may turn them on again", () => {
+    draw(off("paused_by_support", { kind: "speed_to_lead" }));
+    expect(status()).toBe("Our support paused it");
+    expect(screen.getByRole("button", { name: "Turn on" })).toBeInTheDocument();
+  });
 });

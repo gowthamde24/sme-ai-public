@@ -4,7 +4,7 @@ import { StatusSwitch } from "../ds/StatusSwitch";
 import Link from "next/link";
 import { useRef, useState } from "react";
 
-import { OFF_REASONS, fmtDay, resultSentence } from "@/lib/jobs/result";
+import { fmtDay, offReason, resultSentence } from "@/lib/jobs/result";
 import { jobGateKey, jobNameKey, jobState, jobStatusWords, type Job } from "@/lib/jobs/types";
 
 import { ASKS, AskOn, LostNote, gateHref } from "./AskOn";
@@ -32,6 +32,7 @@ export function JobLine({ job, words, base, actions, plain = false }: { job: Job
   const href = `${base}/jobs/${job.id}`;
   const blocked = now.planGate !== null; // something is missing: the job cannot run, so it is never plain Paused
   const some = now.someOn; // it reads as off, but part of it still runs
+  const partly = some === "call" || some === "message"; // something surely runs: the next tap pauses, it never starts more
   const off = !blocked && !some && (!now.enabled || now.status === "paused");
   const needs = blocked || (!off && !some && jobState({ ...job, ...now }) === "needs");
   // the place that fixes what is missing (the action's link): the number, WhatsApp, billing; any other need opens the job
@@ -44,7 +45,7 @@ export function JobLine({ job, words, base, actions, plain = false }: { job: Job
   const result = resultSentence(t, now.result);
   const generic = result === t("jobs.res.other");
   const ran = job.lastRunAt ? fmtDay(job.lastRunAt) : "";
-  const why = off || some ? OFF_REASONS[now.result.code] : undefined;
+  const why = off || some ? offReason(job.kind, now.result.code) : undefined;
   const said = off
     ? why && !generic
       ? result
@@ -114,7 +115,7 @@ export function JobLine({ job, words, base, actions, plain = false }: { job: Job
             <Link href={href} prefetch={false} data-part="job-setup" className={`${act} border-edge no-underline`}>
               {t("jobs.set.b.con.setup")}
             </Link>
-          ) : why === "wait" || ask ? null : (
+          ) : why === "wait" || ask || partly ? null : (
             <button type="button" disabled={busy} onClick={() => (ASKS.includes(job.kind) ? setAsk(true) : void change(true))} className={`write-ctl ${act} border-edge disabled:opacity-60`}>
               {t("jobs.line.turn_on")}
             </button>

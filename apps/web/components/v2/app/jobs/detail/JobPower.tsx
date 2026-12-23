@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 
 import type { Ago } from "@/lib/jobs/detail";
-import { OFF_REASONS, resultSentence } from "@/lib/jobs/result";
+import { offReason, resultSentence } from "@/lib/jobs/result";
 import { CHIP_TONE, jobGateKey, jobStatusWords, type Job } from "@/lib/jobs/types";
 
 import { JobChip } from "../../ds/JobChip";
@@ -42,7 +42,7 @@ export function JobPower({ base, job, name, ago, t, setEnabled, look, setupHref,
   const some = now.someOn;
   const off = !some && (!now.enabled || now.status === "paused");
   const gate = off || some ? now.planGate : null; // something is missing: the way to fix it, not a switch
-  const kind = (off || some) && !gate ? OFF_REASONS[now.result.code] : undefined;
+  const kind = (off || some) && !gate ? offReason(job.kind, now.result.code) : undefined;
   const why = kind ? resultSentence(t, now.result) : t("jobs.line.paused");
   return (
     <div ref={box} tabIndex={-1} data-part="job-power" className="outline-none">
@@ -78,7 +78,7 @@ export function JobPower({ base, job, name, ago, t, setEnabled, look, setupHref,
                   {t("jobs.set.b.con.setup")}
                 </Link>
               ) : null
-            ) : kind === "wait" ? null : some ? (
+            ) : kind === "wait" || some === "call" || some === "message" ? null : some ? (
               <button type="button" disabled={busy || ask} onClick={() => setAsk(true)} className={`write-ctl ${jobBtnQuiet}`}>
                 {t("jobs.line.turn_on")}
               </button>
