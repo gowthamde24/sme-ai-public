@@ -43,6 +43,7 @@ Reason = Literal[
     "owner_rejected",
     "send_failed",
     "campaign_approved",
+    "not_confirmed",   # "Is this a customer?" not answered yet (migration 20261231998730)
 ]
 Flag = Literal["money", "commitment", "complaint"]
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=3000)]
@@ -91,6 +92,7 @@ REASON_TEXT: dict[str, str] = {
     "owner_rejected": "A person rejected it.",
     "send_failed": "The channel could not deliver it.",
     "campaign_approved": "Part of a reminder campaign that the Owner approved.",
+    "not_confirmed": "Answer the question first: is this person a customer? Until then nothing automatic goes to them; a person decides.",
 }
 
 

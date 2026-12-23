@@ -281,6 +281,17 @@ describe("who may decide, and what the decision does", () => {
     await act(async () => finish({ ok: true, message: "Sent to DEMO Lakshmi Textiles." }));
     expect(screen.getByRole("status")).toHaveTextContent("Sent to DEMO Lakshmi Textiles.");
   });
+  it("a list with one normal, one campaign_approved and one completely unknown reason: all three are shown, and the normal one can still be approved (review of #1719, 23 Dec)", async () => {
+    const odd = msg(PRICE_JSON, { id: "11111111-aaaa-4aaa-8aaa-0000000000c1", reason: "brand_new_reason", flags: [], reason_text: "Some new rule." });
+    const camp = msg(PRICE_JSON, { id: "11111111-aaaa-4aaa-8aaa-0000000000c2", reason: "campaign_approved", flags: [], reason_text: "Approved with its campaign." });
+    expect(odd.reason).toBe("other");
+    expect(camp.reason).toBe("campaign_approved");
+    const actions = show([WAITING(), camp, odd]);
+    expect(screen.getAllByRole("listitem").length).toBeGreaterThanOrEqual(3);
+    await open(/Mentions a price/);
+    await click("Approve and send");
+    expect(actions.approve).toHaveBeenCalledWith(WAITING().id);
+  });
   it("Not now calls reject", async () => {
     const actions = show([WAITING()]);
     await open(/Mentions a price/);

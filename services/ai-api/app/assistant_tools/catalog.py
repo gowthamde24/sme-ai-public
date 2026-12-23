@@ -30,6 +30,9 @@ WRITE_METHODS = ("POST", "PUT", "PATCH", "DELETE")
 
 # ---- screen only: in order, the first rule that matches decides (path after the tenant)
 SCREEN_ONLY_RULES: tuple[tuple[str, re.Pattern[str], ScreenOnly], ...] = (
+    ("*", re.compile(r"^/conversations/[^/]+/not-a-customer$"), "owner_says_so"),   # 23 Dec 2026: "Not a customer" erases a person's text and ignores the number: the Owner's own press on the screen, never the assistant
+    ("*", re.compile(r"^/ignored-numbers(/|$)"), "owner_says_so"),   # the list of people marked "Not a customer" and its undo: on the screen only
+    ("W", re.compile(r"^/whatsapp/number-use$"), "owner_says_so"),   # whether the number is also for private chats: the Owner or Admin on the WhatsApp page
     ("W", re.compile(r"^/calls/[^/]+/book-visit$"), "owner_says_so"),   # 22 Dec 2026: booking the visit an incoming caller asked for makes a contact and a lead from the caller's number: a person's own press on the call's screen, never the assistant
     ("W", re.compile(r"^/visit-lists$"), "owner_says_so"),
     ("*", re.compile(r"^/ai-assistant/setup/"), "owner_says_so"),   # "talk once, confirm" (22 Dec 2026): the owner reads each drafted answer and confirms it on the screen; the chat assistant never drafts or confirms for them   # RC-VISIT1: a person of the shop confirms, on the screen, that these people agreed to a call; the assistant never confirms that for them
