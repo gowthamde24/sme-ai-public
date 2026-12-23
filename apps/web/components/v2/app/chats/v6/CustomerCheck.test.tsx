@@ -8,10 +8,12 @@ import { wordsFor } from "@/i18n/app-words";
 import { parseAccount, parseConversationPage, parseThread } from "@/lib/api/whatsapp";
 
 import { CustomerCheck, type CustomerActions } from "./CustomerCheck";
+import { NotCustomerResult, showNotCustomerResult } from "./NotCustomerResult";
 
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  showNotCustomerResult(null);
 });
 const W = wordsFor("en", ["nc.", "today.err."], ["dta.btn.working"]);
 const L = "11111111-aaaa-4aaa-8aaa-000000000001";
@@ -33,6 +35,18 @@ describe("the readers (C1 #1719)", () => {
     expect(parseThread({ ...base, customer_check: null }).customerCheck).toBeNull();
     expect(parseThread(base).customerCheck).toBeUndefined();
     expect(parseConversationPage({ conversations: [{ lead_id: L, name: "R", company: null, last_at: "2026-12-23T10:00:00Z", last_direction: "in", preview: "Hi", window_open: true, window_expires_at: null, unread: true, stopped: false, customer_check: "ask" }], next_before: null }).conversations[0].customerCheck).toBe("ask");
+  });
+  it("a check answer missing the other contacts or the visits never opens the confirm", async () => {
+    const { checkNotCustomer } = await import("@/lib/api/whatsapp");
+    const client = await import("@/lib/api/client");
+    const spy = vi.spyOn(client, "apiRequest");
+    for (const body of [{ can_press: true, refused: null, visits: [] }, { can_press: true, refused: null, other_contacts: 0 }]) {
+      spy.mockResolvedValueOnce(body as never);
+      expect(await checkNotCustomer("tok", "11111111-1111-4111-8111-111111111111", L)).toMatchObject({ canPress: false, refused: "other" });
+    }
+    spy.mockResolvedValueOnce({ can_press: true, refused: null, visits: [], other_contacts: 1 } as never);
+    expect(await checkNotCustomer("tok", "11111111-1111-4111-8111-111111111111", L)).toMatchObject({ canPress: true, refused: null, otherContacts: 1 });
+    spy.mockRestore();
   });
   it("number_use: missing = undefined, not answered = null", () => {
     const A = { configured: true, status: "active", waba_id: "1", phone_number_id: "2", display_phone: null, coexistence: true, token_ref: "T", token_available: true, updated_at: null };
@@ -68,19 +82,22 @@ describe("Is this a customer? (owner's decision, 23 Dec; review of #1733)", () =
     expect(screen.getByRole("button", { name: "Yes, remove" })).toBeInTheDocument();
     expect(document.activeElement).toBe(c);
   });
-  it("after the press: what the API says, and it STAYS until OK (then back to the list)", async () => {
+  it("after the press: what the API says, shown OUTSIDE the chat, and it stays when the chat itself is gone, until OK", async () => {
     const a = owner();
-    show(true, a);
+    render(<NotCustomerResult okLabel="OK" />);
+    const { unmount } = show(true, a);
     await press("Not a customer");
     await press("Yes, remove");
     expect(a.mark).toHaveBeenCalledWith(expect.stringMatching(/^[0-9a-f-]{36}$/));
+    expect(nav.push).toHaveBeenCalledWith("/app/tenants/t/chats");
+    unmount(); // the erase removed the chat (and its key changed): the result must not go with it
     expect(screen.getByRole("status")).toHaveTextContent("Their messages were removed");
     expect(screen.getByRole("status")).toHaveTextContent("Coming visits cancelled: 1.");
-    expect(nav.push).not.toHaveBeenCalled();
     await press("OK");
-    expect(nav.push).toHaveBeenCalledWith("/app/tenants/t/chats");
+    expect(screen.queryByRole("status")).toBeNull();
   });
   it("never says 'removed' unless the API says removed", async () => {
+    render(<NotCustomerResult okLabel="OK" />);
     show(true, owner({ mark: vi.fn(async () => ({ ok: true as const, data: { ...DONE, removed: false, visitsCancelled: [] } })) }));
     await press("Not a customer");
     await press("Yes, remove");

@@ -23,13 +23,14 @@ export function NumberUseCard({ words, initial, set }: { words: Words; initial: 
   const [use, setUse] = React.useState<Use | null>(initial);
   const [asking, setAsking] = React.useState(initial === null);
   const [busy, setBusy] = React.useState(false);
-  const [problem, setProblem] = React.useState(false);
+  // a lost answer may have been saved: never "nothing was changed" then (review of #1733)
+  const [problem, setProblem] = React.useState<"unknown" | "refused" | null>(null);
   async function pick(u: Use) {
     setBusy(true);
-    setProblem(false);
-    const r = await set(u).catch((): Fail => ({ ok: false, error: "down" }));
+    setProblem(null);
+    const r = await set(u).catch((): Fail => ({ ok: false, error: "unknown" }));
     setBusy(false);
-    if (!r.ok) return setProblem(true);
+    if (!r.ok) return setProblem(r.error === "unknown" ? "unknown" : "refused");
     setUse(r.use);
     setAsking(false);
   }
@@ -61,7 +62,7 @@ export function NumberUseCard({ words, initial, set }: { words: Words; initial: 
       )}
       {problem ? (
         <p role="alert" className="m-0 text-sm font-medium text-red-text">
-          {t("nc.err")}
+          {t(problem === "unknown" ? "nc.unknown" : "nc.err")}
         </p>
       ) : null}
     </section>
@@ -87,9 +88,9 @@ export function IgnoredNumbers({ words, items, undo }: { words: Words; items: re
     setAsking(null);
     setBusy(id);
     setSaid(null);
-    const r = await undo(id).catch((): Fail => ({ ok: false, error: "down" }));
+    const r = await undo(id).catch((): Fail => ({ ok: false, error: "unknown" }));
     setBusy(null);
-    if (!r.ok) return setSaid({ ok: false, text: t("nc.err") });
+    if (!r.ok) return setSaid({ ok: false, text: t(r.error === "unknown" ? "nc.unknown" : "nc.err") });
     setLeft((l) => l.filter((x) => x.id !== id));
     setSaid({ ok: true, text: t(r.canSend ? "ig.undone" : "ig.undone.nosend") });
   }

@@ -7,6 +7,7 @@ import type { CustomerFail } from "@/app/app/tenants/[tenantId]/chats/customer-a
 import type { NotCustomerCheck, NotCustomerDone } from "@/lib/api/whatsapp";
 
 import { dayTime } from "@/lib/chats/display";
+import { showNotCustomerResult } from "./NotCustomerResult";
 import { makeT, type Words } from "../../words";
 
 export type CustomerActions = {
@@ -43,7 +44,6 @@ export function CustomerCheck({ words, ask, actions, listHref, leadId, name }: {
   const router = useRouter();
   const [busy, setBusy] = React.useState(false);
   const [said, setSaid] = React.useState<{ ok: boolean; text: string } | null>(null);
-  const [done, setDone] = React.useState<string | null>(null);
   const [confirm, setConfirm] = React.useState<{ leadId: string; check: NotCustomerCheck } | null>(null);
   const confirmRef = React.useRef<HTMLElement>(null);
   const pressing = React.useRef(false); // two quick presses send ONE request
@@ -98,21 +98,11 @@ export function CustomerCheck({ words, ask, actions, listHref, leadId, name }: {
     pressIds.delete(leadId);
     const parts = [t(r.data.removed ? "nc.done.removed" : "nc.done.ignored"), r.data.visitsCancelled.length ? t("nc.done.visits", { n: r.data.visitsCancelled.length }) : null].filter(Boolean);
     setConfirm(null);
-    setDone(parts.join(" ")); // stays until OK: the chat is gone from the list, the person reads first (review of #1733)
+    // the result lives OUTSIDE the chat (the erase can remove the chat and change its key): the page shows it until OK; then the list
+    showNotCustomerResult(parts.join(" "));
+    router.push(listHref);
   }
 
-  if (done) {
-    return (
-      <div data-part="customer-check" className="m-0 mx-4 mt-3 flex flex-col gap-2 rounded-lg border border-line bg-surface px-3 py-2.5">
-        <p role="status" className="m-0 text-sm font-medium text-green-text">
-          {done}
-        </p>
-        <button type="button" onClick={() => router.push(listHref)} className={`${b1} self-start`} data-act="not-customer-ok">
-          {t("nc.ok")}
-        </button>
-      </div>
-    );
-  }
   if (!ask && !actions.check) return null;
   return (
     <div data-part="customer-check" className="flex flex-col gap-2">

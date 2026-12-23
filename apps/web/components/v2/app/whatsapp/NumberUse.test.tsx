@@ -7,7 +7,7 @@ import { parseAccount } from "@/lib/api/whatsapp";
 import { IgnoredNumbers, NumberUseCard } from "./NumberUse";
 
 afterEach(cleanup);
-const W = wordsFor("en", ["nu.", "ig."], ["nc.err", "nc.confirm.cancel", "dta.btn.working"]);
+const W = wordsFor("en", ["nu.", "ig."], ["nc.err", "nc.unknown", "nc.confirm.cancel", "dta.btn.working"]);
 const ACCOUNT = { configured: true, status: "active", waba_id: "1", phone_number_id: "2", display_phone: "+91 98765 43210", coexistence: true, token_ref: "T", token_available: true, updated_at: null };
 
 describe("Do you also use this number for private chats? (C1 #1719)", () => {
@@ -25,6 +25,17 @@ describe("Do you also use this number for private chats? (C1 #1719)", () => {
     expect(screen.getByText("This number: also for family and friends.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Change" }));
     expect(screen.getByText("A change applies to new chats only.")).toBeInTheDocument();
+  });
+  it("a lost answer never says 'Nothing was changed' (the question and Undo)", async () => {
+    render(<NumberUseCard words={W} initial={null} set={vi.fn(async () => ({ ok: false as const, error: "unknown" }))} />);
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Only for my business" })));
+    expect(screen.getByRole("alert")).toHaveTextContent("We could not confirm whether it was done.");
+    expect(screen.getByRole("alert")).not.toHaveTextContent("Nothing was changed");
+    cleanup();
+    render(<IgnoredNumbers words={W} items={[{ id: "11111111-1111-4111-8111-111111111111", last3: "718", createdAt: "2026-12-23T10:00:00Z" }]} undo={vi.fn(async () => ({ ok: false as const, error: "unknown" }))} />);
+    fireEvent.click(screen.getByRole("button", { name: "Undo, ending 718" }));
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Yes, undo" })));
+    expect(screen.getByRole("alert")).not.toHaveTextContent("Nothing was changed");
   });
   it("a saved answer shows as one line", () => {
     render(<NumberUseCard words={W} initial="business_only" set={vi.fn()} />);

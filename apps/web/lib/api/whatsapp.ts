@@ -517,6 +517,9 @@ export async function checkNotCustomer(token: string, tenantId: string, leadId: 
   const x = rec(await apiRequest(`${base(tenantId)}/conversations/${leadId}/not-a-customer`, token), "not-a-customer check");
   const refused = x.refused === null || x.refused === undefined ? null : x.refused === "has_business_records" || x.refused === "no_number" ? x.refused : "other";
   const visits = Array.isArray(x.visits) ? x.visits.slice(0, 200).flatMap((v) => (typeof v === "object" && v !== null && typeof (v as { starts_at?: unknown }).starts_at === "string" ? [(v as { starts_at: string }).starts_at] : [])) : [];
+  // an answer missing what the confirm must say (the other contacts, the visits) never opens the confirm (review of #1733)
+  const complete = typeof x.other_contacts === "number" && Array.isArray(x.visits);
+  if (!complete) return { canPress: false, refused: refused ?? "other", visits, otherContacts: 0 };
   return { canPress: x.can_press === true && refused === null, refused: refused ?? (x.can_press === true ? null : "other"), visits, otherContacts: typeof x.other_contacts === "number" && x.other_contacts >= 0 ? Math.floor(x.other_contacts) : 0 };
 }
 export type NotCustomerDone = { ignored: boolean; removed: boolean; contactsRemoved: number; visitsCancelled: string[]; canSendAfterUndo: boolean };

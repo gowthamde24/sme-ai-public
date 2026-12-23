@@ -2,6 +2,7 @@ import { Search } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { EmptyNext } from "@/components/v2/app/ds/EmptyNext";
+import { NotCustomerResult } from "./NotCustomerResult";
 import { PageHeader } from "@/components/v2/app/ds/PageHeader";
 import type { Conversation as ConversationRow } from "@/lib/api/whatsapp";
 import type { ChatFilter } from "@/lib/chats/handling";
@@ -68,6 +69,7 @@ export function ChatsV6(p: ChatsV6Props) {
       <main className={pageMain} lang={p.lang} data-screen="chats">
         {p.help}
         {header}
+        <NotCustomerResult okLabel={t("nc.ok")} />
         <div className="mt-8">
           <EmptyNext title={t("chats6.empty.title")} text={t("chats6.empty.text")} action={{ href: p.connectHref, label: t("chats6.empty.action") }} help={t("chats6.empty.help")} />
         </div>
@@ -77,6 +79,7 @@ export function ChatsV6(p: ChatsV6Props) {
     <main className={pageMain} lang={p.lang} data-screen="chats">
       {p.help}
       {header}
+      <NotCustomerResult okLabel={t("nc.ok")} />
       <div className="mt-4 grid grid-cols-[minmax(0,1fr)] overflow-clip rounded-[var(--v2-r-card)] border border-line bg-surface shadow-[var(--v2-shadow)] lg:h-[calc(100vh-10rem)] lg:min-h-[400px] lg:grid-cols-[330px_minmax(0,1fr)_300px]">
         <div className={`${open ? "hidden lg:flex" : "flex"} min-h-0 flex-col lg:border-r lg:border-line`}>
           {p.chats === null ? (
