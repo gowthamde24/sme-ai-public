@@ -46,6 +46,12 @@ select is(pg_temp.sch(format($q$select public.scheduler_outreach_call_open(%L)::
 select is(pg_temp.val('a_owner', format($q$select public.scheduler_outreach_call_open(%L)::text$q$, pg_temp.item('l1'))) like 'ERR:%', true, 'B6 only the worker asks');
 select is(pg_temp.sch(format($q$select (public.call_facts(%L, %L, '+91 98333 00001') ->> 'weekly_calls')$q$, tests.tid('a'), tests.rid('l1'))), '1', 'B7 the call counts for the weekly limit at once (before this fix the row had no contact, so the limit read 0)');
 
+-- a call of the other item that was written and never dialled (migration 20261231998775) lets go of the item: it may be called again, and no attempt is burned
+create temp table never_dialled as select pg_temp.sch(format($q$select (public.phone_call_begin(%L, 'outbound', 'sandbox', false, %L, 'sales_followup', 'en', null, true, null, %L)) ->> 'id'$q$, tests.tid('a'), tests.rid('k2'), pg_temp.item('l2'))) as id;
+select is(pg_temp.sch(format($q$select public.scheduler_outreach_call_open(%L)::text$q$, pg_temp.item('l2'))), 'true', 'B8 its row holds the item');
+select is(pg_temp.sch(format($q$select public.phone_call_not_dialled(%L, %L)::text$q$, tests.tid('a'), (select id from never_dialled))), 'true', 'B9 it was never dialled');
+select is(pg_temp.sch(format($q$select public.scheduler_outreach_call_open(%L)::text$q$, pg_temp.item('l2'))), 'false', 'B10 and the item is free again');
+
 -- C. the sweep: an open call is left alone; an ended one writes the item's result once
 select is(pg_temp.sch('select public.scheduler_outreach_collect(10)::text'), '{"skipped": 0, "collected": 0}', 'C1 the call is still queued: nothing is collected');
 update public.phone_calls set state = 'completed', ended_at = app.outbox_now(), answered_at = app.outbox_now(), duration_s = 90, outcome = 'positive', category = 'interested', captured = '{"area": "Gachibowli"}'::jsonb where outreach_item_id = pg_temp.item('l1');

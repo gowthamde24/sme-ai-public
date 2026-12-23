@@ -125,6 +125,8 @@ class Parts:
     # the language pill (owner, 31 Oct 2026): None = auto (the session follows the caller's own language); a language = PINNED: the recogniser, the reply, the voice and the fillers stay in it
     pinned_language: Callable[[], str | None] = lambda: None
     set_pin: Callable[[str | None], None] = lambda language: None
+    # a phone call and its rehearsal only: (the call's language) -> the second ear that hears which language the caller speaks (app/telephony/language_ear.py); None: off
+    language_ear: Callable[[str], Any] | None = None
     conversation_id: str | None = None   # the thread (sent to the browser in `ready`)
     # the opening line already spoken (app/telephony/greeting_audio.py): (language, text) -> 16-bit PCM at the voice's rate, or None. A phone call plays it the moment it is admitted.
     greeting_audio: Callable[[str, str], bytes | None] | None = None
