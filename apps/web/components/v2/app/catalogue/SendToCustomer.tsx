@@ -3,7 +3,7 @@
 import Link from "next/link";
 import * as React from "react";
 
-import { OUTBOX_LANGUAGES } from "@/lib/api/outbox";
+import { LAUNCH_LANGS } from "@/lib/languages";
 import type { Photo as PhotoData } from "@/lib/api/catalogue";
 
 import { useKeepRecord } from "../contact/use-keep-record";
@@ -263,7 +263,7 @@ export function SendToCustomer({ itemId, name, photos, words, actions, lead: pre
             }}
             className={field}
           >
-            {OUTBOX_LANGUAGES.map((l) => (
+            {LAUNCH_LANGS.map((l) => (
               <option key={l} value={l}>
                 {say(words, `today.lang.${l}`)}
               </option>
