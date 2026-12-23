@@ -41,7 +41,7 @@ begin
       left join public.phone_calls pc on pc.tenant_id = u.tenant_id and pc.id = u.ref
      where u.tenant_id = p_tenant_id and u.kind = 'call' and u.at >= v_from
      group by 1
-  ), happened as (   -- 998790: a billing-exempt workspace's calls, by the rule of pricing_uncharged_calls (answered, ended, with a length, no test call), in the same half minutes
+  ), happened as (   -- 998798: a billing-exempt workspace's calls, by the rule of pricing_uncharged_calls (answered, ended, with a length, no test call), in the same half minutes
     select coalesce(pc.ai_employee_id, v_default) as emp, count(*) as calls, sum(pricing.half_minutes_of(pc.duration_s, true))::bigint as halves, round(avg(pc.duration_s))::integer as avg_len
       from public.phone_calls pc
      where v_exempt and pc.tenant_id = p_tenant_id and pc.answered_at is not null and pc.duration_s > 0 and pc.ended_at >= v_from and not pc.sandbox and not pc.simulated

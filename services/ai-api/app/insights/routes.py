@@ -150,7 +150,7 @@ class UsageByEmployeeOut(_Out):
     spent_24h_paise: int
     spent_24h_text: str
     calls_30d: int
-    calls_from: Literal["charges", "calls"] = "charges"   # 23 Dec 2026: where calls and minutes come from. charges = charged calls only; calls = a billing-exempt workspace, its real calls (no test call; migration 998790). An older database says nothing: charges
+    calls_from: Literal["charges", "calls"] = "charges"   # 23 Dec 2026: where calls and minutes come from. charges = charged calls only; calls = a billing-exempt workspace, its real calls (no test call; migration 998798). An older database says nothing: charges
     last_top_up: TopUpOut | None
     rent: RentUsageOut | None = None   # audit 22 Dec (item 10): the "Phone number and other charges" row (everything that is neither a call nor a search: the usage answer has no finer kind); null when the period has none
 
