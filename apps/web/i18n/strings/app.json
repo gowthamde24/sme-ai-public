@@ -112386,10 +112386,10 @@
   }
  },
  "nc.confirm.go": {
-  "en": "Yes, not a customer",
-  "te": "అవును, కస్టమర్ కాదు",
-  "hi": "हाँ, ग्राहक नहीं",
-  "kn": "ಹೌದು, ಗ್ರಾಹಕರಲ್ಲ",
+  "en": "Yes, remove",
+  "te": "అవును, తీసేయండి",
+  "hi": "हाँ, हटाएँ",
+  "kn": "ಹೌದು, ತೆಗೆಯಿರಿ",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -112408,10 +112408,10 @@
   }
  },
  "nc.refused.has_business_records": {
-  "en": "This person has orders, quotes or money owed, so they can't be removed here.",
-  "te": "వీళ్ళకి ఆర్డర్లు, కొటేషన్లు లేదా బాకీ ఉంది, అందుకే ఇక్కడ తీసేయలేం.",
-  "hi": "इनके ऑर्डर, कोटेशन या बकाया है, इसलिए इन्हें यहाँ से हटाया नहीं जा सकता।",
-  "kn": "ಇವರಿಗೆ ಆರ್ಡರ್, ಕೋಟೇಶನ್ ಅಥವಾ ಬಾಕಿ ಇದೆ, ಅದಕ್ಕೇ ಇಲ್ಲಿಂದ ತೆಗೆಯಲು ಆಗುವುದಿಲ್ಲ.",
+  "en": "This person has business records (orders, quotes, admissions, fees or money owed), so they can't be removed here. Nothing was changed.",
+  "te": "వీళ్ళకి బిజినెస్ రికార్డులు ఉన్నాయి (ఆర్డర్లు, కొటేషన్లు, అడ్మిషన్లు, ఫీజులు లేదా బాకీ), అందుకే ఇక్కడ తీసేయలేం. ఏదీ మారలేదు.",
+  "hi": "इनके बिज़नेस रिकॉर्ड हैं (ऑर्डर, कोटेशन, एडमिशन, फ़ीस या बकाया), इसलिए इन्हें यहाँ से हटाया नहीं जा सकता। कुछ नहीं बदला।",
+  "kn": "ಇವರಿಗೆ ಬಿಸಿನೆಸ್ ರೆಕಾರ್ಡ್‌ಗಳಿವೆ (ಆರ್ಡರ್, ಕೋಟೇಶನ್, ಅಡ್ಮಿಷನ್, ಫೀಸ್ ಅಥವಾ ಬಾಕಿ), ಅದಕ್ಕೇ ಇಲ್ಲಿಂದ ತೆಗೆಯಲು ಆಗುವುದಿಲ್ಲ. ಏನೂ ಬದಲಾಗಿಲ್ಲ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -112478,6 +112478,160 @@
   "te": "కొత్త",
   "hi": "नया",
   "kn": "ಹೊಸ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nc.confirm.title.named": {
+  "en": "Not a customer: {name}?",
+  "te": "కస్టమర్ కాదు: {name}?",
+  "hi": "ग्राहक नहीं: {name}?",
+  "kn": "ಗ್ರಾಹಕರಲ್ಲ: {name}?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nc.confirm.person": {
+  "en": "{name} is removed from your customers.",
+  "te": "{name} మీ కస్టమర్ల నుండి తీసేయబడతారు.",
+  "hi": "{name} आपके ग्राहकों से हटा दिए जाएँगे।",
+  "kn": "{name} ನಿಮ್ಮ ಗ್ರಾಹಕರಿಂದ ತೆಗೆಯಲ್ಪಡುತ್ತಾರೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nc.confirm.others": {
+  "en": "{n} other contacts with this number are removed too.",
+  "te": "ఈ నంబర్‌తో ఉన్న ఇంకో {n} కాంటాక్ట్‌లు కూడా తీసేయబడతాయి.",
+  "hi": "इस नंबर वाले {n} और कॉन्टैक्ट भी हटा दिए जाएँगे।",
+  "kn": "ಈ ನಂಬರ್ ಇರುವ ಇನ್ನೂ {n} ಕಾಂಟ್ಯಾಕ್ಟ್‌ಗಳೂ ತೆಗೆಯಲ್ಪಡುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nc.confirm.others.one": {
+  "en": "1 other contact with this number is removed too.",
+  "te": "ఈ నంబర్‌తో ఉన్న ఇంకో 1 కాంటాక్ట్ కూడా తీసేయబడుతుంది.",
+  "hi": "इस नंबर वाला 1 और कॉन्टैक्ट भी हटा दिया जाएगा।",
+  "kn": "ಈ ನಂಬರ್ ಇರುವ ಇನ್ನೊಂದು ಕಾಂಟ್ಯಾಕ್ಟ್ ಕೂಡ ತೆಗೆಯಲ್ಪಡುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nc.unknown": {
+  "en": "We could not confirm whether it was done. Press again to check.",
+  "te": "అది అయిందో లేదో మాకు తెలియలేదు. చెక్ చేయడానికి మళ్ళీ నొక్కండి.",
+  "hi": "हम पक्का नहीं कर पाए कि यह हुआ या नहीं। जाँचने के लिए फिर से दबाएँ।",
+  "kn": "ಅದು ಆಯಿತೋ ಇಲ್ಲವೋ ಗೊತ್ತಾಗಲಿಲ್ಲ. ಚೆಕ್ ಮಾಡಲು ಮತ್ತೆ ಒತ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nc.gone": {
+  "en": "This person is no longer here.",
+  "te": "ఈ వ్యక్తి ఇక్కడ ఇక లేరు.",
+  "hi": "यह व्यक्ति अब यहाँ नहीं है।",
+  "kn": "ಈ ವ್ಯಕ್ತಿ ಇನ್ನು ಇಲ್ಲಿ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nc.forbidden": {
+  "en": "Only the owner can do this. Nothing was changed.",
+  "te": "ఇది ఓనర్ మాత్రమే చేయగలరు. ఏదీ మారలేదు.",
+  "hi": "यह सिर्फ़ ओनर कर सकते हैं। कुछ नहीं बदला।",
+  "kn": "ಇದನ್ನು ಓನರ್ ಮಾತ್ರ ಮಾಡಬಹುದು. ಏನೂ ಬದಲಾಗಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nc.erasure": {
+  "en": "This can't be done on this system right now. Please contact support. Nothing was changed.",
+  "te": "ఇది ప్రస్తుతం ఈ సిస్టమ్‌లో చేయలేం. దయచేసి సపోర్ట్‌ని సంప్రదించండి. ఏదీ మారలేదు.",
+  "hi": "यह अभी इस सिस्टम पर नहीं हो सकता। कृपया सपोर्ट से संपर्क करें। कुछ नहीं बदला।",
+  "kn": "ಇದನ್ನು ಈಗ ಈ ಸಿಸ್ಟಮ್‌ನಲ್ಲಿ ಮಾಡಲು ಆಗುವುದಿಲ್ಲ. ದಯವಿಟ್ಟು ಸಪೋರ್ಟ್ ಸಂಪರ್ಕಿಸಿ. ಏನೂ ಬದಲಾಗಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nc.refused.other": {
+  "en": "This can't be done for this person. Nothing was changed.",
+  "te": "ఈ వ్యక్తి కోసం ఇది చేయలేం. ఏదీ మారలేదు.",
+  "hi": "इस व्यक्ति के लिए यह नहीं हो सकता। कुछ नहीं बदला।",
+  "kn": "ಈ ವ್ಯಕ್ತಿಗೆ ಇದನ್ನು ಮಾಡಲು ಆಗುವುದಿಲ್ಲ. ಏನೂ ಬದಲಾಗಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nc.owner_only": {
+  "en": "Only the owner can mark someone as not a customer.",
+  "te": "ఎవరినైనా కస్టమర్ కాదని ఓనర్ మాత్రమే మార్క్ చేయగలరు.",
+  "hi": "किसी को ग्राहक नहीं बताना सिर्फ़ ओनर कर सकते हैं।",
+  "kn": "ಯಾರನ್ನಾದರೂ ಗ್ರಾಹಕರಲ್ಲ ಎಂದು ಓನರ್ ಮಾತ್ರ ಗುರುತಿಸಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nc.ok": {
+  "en": "OK",
+  "te": "సరే",
+  "hi": "ठीक है",
+  "kn": "ಸರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ig.undo.label": {
+  "en": "Undo, ending {last3}",
+  "te": "అన్‌డూ, చివర {last3}",
+  "hi": "वापस लें, आखिर में {last3}",
+  "kn": "ಅನ್‌ಡೂ, ಕೊನೆಯಲ್ಲಿ {last3}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ig.undo.yes": {
+  "en": "Yes, undo",
+  "te": "అవును, అన్‌డూ",
+  "hi": "हाँ, वापस लें",
+  "kn": "ಹೌದು, ಅನ್‌ಡೂ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ig.unread": {
+  "en": "The numbers you ignore can't be shown right now.",
+  "te": "మీరు ఇగ్నోర్ చేసిన నంబర్లు ప్రస్తుతం చూపించలేం.",
+  "hi": "जिन नंबरों को आप अनदेखा करते हैं, वे अभी नहीं दिखाए जा सकते।",
+  "kn": "ನೀವು ಇಗ್ನೋರ್ ಮಾಡಿದ ನಂಬರ್‌ಗಳನ್ನು ಈಗ ತೋರಿಸಲು ಆಗುವುದಿಲ್ಲ.",
   "status": {
    "te": "draft",
    "hi": "draft",

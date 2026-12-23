@@ -7,13 +7,13 @@ import { parseAccount } from "@/lib/api/whatsapp";
 import { IgnoredNumbers, NumberUseCard } from "./NumberUse";
 
 afterEach(cleanup);
-const W = wordsFor("en", ["nu.", "ig."], ["nc.err"]);
+const W = wordsFor("en", ["nu.", "ig."], ["nc.err", "nc.confirm.cancel", "dta.btn.working"]);
 const ACCOUNT = { configured: true, status: "active", waba_id: "1", phone_number_id: "2", display_phone: "+91 98765 43210", coexistence: true, token_ref: "T", token_available: true, updated_at: null };
 
 describe("Do you also use this number for private chats? (C1 #1719)", () => {
-  it("reads number_use only in its words; not answered = null", () => {
+  it("reads number_use only in its words; missing = undefined (older API), a word it does not know = not answered", () => {
     expect((parseAccount({ ...ACCOUNT, number_use: "shared" }) as { number_use?: string }).number_use).toBe("shared");
-    expect((parseAccount({ ...ACCOUNT }) as { number_use?: string | null }).number_use).toBeNull();
+    expect((parseAccount({ ...ACCOUNT }) as { number_use?: string | null }).number_use).toBeUndefined();
     expect((parseAccount({ ...ACCOUNT, number_use: "both" }) as { number_use?: string | null }).number_use).toBeNull();
   });
   it("asks once while not answered; the answer is saved and then said in one line with Change", async () => {
@@ -34,13 +34,19 @@ describe("Do you also use this number for private chats? (C1 #1719)", () => {
 });
 
 describe("Numbers you ignore", () => {
-  it("shows the last digits and the day, never a name; Undo says what the API says", async () => {
+  it("shows the last digits and the day, never a name; Undo asks once more, names the digits, and its result stays even for the last one", async () => {
     const undo = vi.fn().mockResolvedValueOnce({ ok: true, canSend: false });
     render(<IgnoredNumbers words={W} items={[{ id: "11111111-1111-4111-8111-111111111111", last3: "718", createdAt: "2026-12-23T10:00:00Z" }]} undo={undo} />);
     expect(screen.getByText("ending 718, since 23 Dec")).toBeInTheDocument();
-    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Undo" })));
+    fireEvent.click(screen.getByRole("button", { name: "Undo, ending 718" }));
+    expect(undo).not.toHaveBeenCalled();
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Yes, undo" })));
     expect(screen.getByRole("status")).toHaveTextContent(/can write to you again, but .+ cannot send to them/);
     expect(screen.queryByText("ending 718, since 23 Dec")).toBeNull();
+  });
+  it("a list that could not be read says so in one line", () => {
+    render(<IgnoredNumbers words={W} items={null} undo={vi.fn()} />);
+    expect(screen.getByRole("note")).toHaveTextContent("The numbers you ignore can't be shown right now.");
   });
   it("nothing is drawn when nobody is ignored", () => {
     const { container } = render(<IgnoredNumbers words={W} items={[]} undo={vi.fn()} />);

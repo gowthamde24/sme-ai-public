@@ -5,7 +5,7 @@ const nav = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => nav }));
 
 import { wordsFor } from "@/i18n/app-words";
-import { parseConversationPage, parseThread } from "@/lib/api/whatsapp";
+import { parseAccount, parseConversationPage, parseThread } from "@/lib/api/whatsapp";
 
 import { CustomerCheck, type CustomerActions } from "./CustomerCheck";
 
@@ -13,82 +13,144 @@ afterEach(() => {
   cleanup();
   vi.clearAllMocks();
 });
-const W = wordsFor("en", ["nc."]);
+const W = wordsFor("en", ["nc.", "today.err."], ["dta.btn.working"]);
 const L = "11111111-aaaa-4aaa-8aaa-000000000001";
+const DONE = { ignored: true, removed: true, contactsRemoved: 1, visitsCancelled: ["2026-12-26T05:00:00Z"], canSendAfterUndo: true };
 const owner = (over: Partial<CustomerActions> = {}): CustomerActions => ({
   yes: vi.fn(async () => ({ ok: true as const })),
-  check: vi.fn(async () => ({ ok: true as const, data: { canPress: true, refused: null, visits: ["2026-12-26T05:00:00Z"], otherContacts: 0 } })),
-  mark: vi.fn(async () => ({ ok: true as const, data: { ignored: true, removed: true, contactsRemoved: 1, visitsCancelled: ["2026-12-26T05:00:00Z"], canSendAfterUndo: true } })),
+  check: vi.fn(async () => ({ ok: true as const, data: { canPress: true, refused: null, visits: ["2026-12-26T05:00:00Z"], otherContacts: 2 } })),
+  mark: vi.fn(async () => ({ ok: true as const, data: DONE })),
   ...over,
 });
-const show = (ask: boolean, a: CustomerActions) => render(<CustomerCheck words={W} ask={ask} actions={a} listHref="/app/tenants/t/chats" />);
+let n = 0;
+const show = (ask: boolean, a: CustomerActions, leadId = `11111111-aaaa-4aaa-8aaa-00000000${String(100 + ++n).padStart(4, "0")}`) => ({ leadId, ...render(<CustomerCheck words={W} ask={ask} actions={a} listHref="/app/tenants/t/chats" leadId={leadId} name="Lakshmi Amma" />) });
 const press = (name: string | RegExp) => act(async () => void fireEvent.click(screen.getByRole("button", { name })));
 
-describe("Is this a customer? (C1 #1719, owner's decision 23 Dec)", () => {
-  it("reads customer_check and number_use only in their words", () => {
+describe("the readers (C1 #1719)", () => {
+  it("customer_check: missing = undefined (an older API: nothing is drawn), null = never asked", () => {
     const base = { lead_id: L, name: null, stopped: false, whatsapp_consent: "granted", window_open: true, window_expires_at: null, next_before: null, items: [] };
     expect(parseThread({ ...base, customer_check: "ask" }).customerCheck).toBe("ask");
-    expect(parseThread({ ...base, customer_check: "maybe" }).customerCheck).toBeNull();
+    expect(parseThread({ ...base, customer_check: null }).customerCheck).toBeNull();
+    expect(parseThread(base).customerCheck).toBeUndefined();
     expect(parseConversationPage({ conversations: [{ lead_id: L, name: "R", company: null, last_at: "2026-12-23T10:00:00Z", last_direction: "in", preview: "Hi", window_open: true, window_expires_at: null, unread: true, stopped: false, customer_check: "ask" }], next_before: null }).conversations[0].customerCheck).toBe("ask");
   });
+  it("number_use: missing = undefined, not answered = null", () => {
+    const A = { configured: true, status: "active", waba_id: "1", phone_number_id: "2", display_phone: null, coexistence: true, token_ref: "T", token_available: true, updated_at: null };
+    expect((parseAccount(A) as { number_use?: unknown }).number_use).toBeUndefined();
+    expect((parseAccount({ ...A, number_use: null }) as { number_use?: unknown }).number_use).toBeNull();
+    expect((parseAccount({ ...A, number_use: "shared" }) as { number_use?: unknown }).number_use).toBe("shared");
+  });
+});
+
+describe("Is this a customer? (owner's decision, 23 Dec; review of #1733)", () => {
   it("Yes records the answer and reads the page again", async () => {
     const a = owner();
     show(true, a);
-    expect(screen.getByRole("heading", { name: "Is this a customer?" })).toBeInTheDocument();
     await press("Yes");
     expect(a.yes).toHaveBeenCalled();
     expect(nav.refresh).toHaveBeenCalled();
   });
-  it("Admin and Sales see only Yes; nothing at all once answered", () => {
+  it("Admin and Sales see only Yes, with a line that the owner can say no; nothing once answered", () => {
     const { unmount } = show(true, { yes: vi.fn(), check: null, mark: null });
     expect(screen.queryByRole("button", { name: "Not a customer" })).toBeNull();
+    expect(screen.getByText("Only the owner can mark someone as not a customer.")).toBeInTheDocument();
     unmount();
     const { container } = show(false, { yes: vi.fn(), check: null, mark: null });
     expect(container).toBeEmptyDOMElement();
   });
-  it("Owner: the confirm says what happens (the visits it cancels), one request id per confirm, then what the API says really happened", async () => {
+  it("the confirm names the person, says they and every other contact with the number are removed, lists the visits; the button is 'Yes, remove'; focus moves to it", async () => {
+    show(true, owner());
+    await press("Not a customer");
+    const c = screen.getByRole("group", { name: "Not a customer: Lakshmi Amma?" });
+    expect(c).toHaveTextContent("Lakshmi Amma is removed from your customers. 2 other contacts with this number are removed too.");
+    expect(c).toHaveTextContent("removed here for good");
+    expect(c).toHaveTextContent("These coming visits are cancelled:");
+    expect(screen.getByRole("button", { name: "Yes, remove" })).toBeInTheDocument();
+    expect(document.activeElement).toBe(c);
+  });
+  it("after the press: what the API says, and it STAYS until OK (then back to the list)", async () => {
     const a = owner();
     show(true, a);
     await press("Not a customer");
-    expect(a.check).toHaveBeenCalled();
-    expect(screen.getByRole("group", { name: "Not a customer?" })).toHaveTextContent("removed here for good");
-    expect(screen.getByRole("group", { name: "Not a customer?" })).toHaveTextContent("never call them");
-    expect(screen.getByRole("group", { name: "Not a customer?" })).toHaveTextContent("These coming visits are cancelled:");
-    await press("Yes, not a customer");
+    await press("Yes, remove");
     expect(a.mark).toHaveBeenCalledWith(expect.stringMatching(/^[0-9a-f-]{36}$/));
     expect(screen.getByRole("status")).toHaveTextContent("Their messages were removed");
     expect(screen.getByRole("status")).toHaveTextContent("Coming visits cancelled: 1.");
+    expect(nav.push).not.toHaveBeenCalled();
+    await press("OK");
     expect(nav.push).toHaveBeenCalledWith("/app/tenants/t/chats");
   });
   it("never says 'removed' unless the API says removed", async () => {
-    const a = owner({ mark: vi.fn(async () => ({ ok: true as const, data: { ignored: true, removed: false, contactsRemoved: 0, visitsCancelled: [], canSendAfterUndo: true } })) });
-    show(true, a);
+    show(true, owner({ mark: vi.fn(async () => ({ ok: true as const, data: { ...DONE, removed: false, visitsCancelled: [] } })) }));
     await press("Not a customer");
-    await press("Yes, not a customer");
+    await press("Yes, remove");
     expect(screen.getByRole("status")).toHaveTextContent("New messages from this number won't be saved.");
     expect(screen.getByRole("status")).not.toHaveTextContent("removed");
   });
+  it("a lost answer never says 'Nothing was changed'; pressing again sends the SAME request id (also after Cancel and a redraw)", async () => {
+    const mark = vi.fn().mockResolvedValueOnce({ ok: false, error: "unknown" }).mockResolvedValueOnce({ ok: true, data: DONE });
+    const a = owner({ mark });
+    const { leadId, unmount } = show(true, a);
+    await press("Not a customer");
+    await press("Yes, remove");
+    expect(screen.getByRole("alert")).toHaveTextContent("We could not confirm whether it was done. Press again to check.");
+    expect(screen.getByRole("alert")).not.toHaveTextContent("Nothing was changed");
+    await press("Cancel");
+    unmount();
+    show(true, a, leadId);
+    await press("Not a customer");
+    await press("Yes, remove");
+    expect(mark.mock.calls[1][0]).toBe(mark.mock.calls[0][0]);
+  });
+  it("a real refusal at the press drops the id: a later press is a new one", async () => {
+    const mark = vi.fn().mockResolvedValueOnce({ ok: false, error: "has_business_records" }).mockResolvedValueOnce({ ok: true, data: DONE });
+    show(true, owner({ mark }));
+    await press("Not a customer");
+    await press("Yes, remove");
+    expect(screen.getByRole("alert")).toHaveTextContent("business records");
+    expect(screen.getByRole("alert")).toHaveTextContent("Nothing was changed.");
+    await press("Yes, remove");
+    expect(mark.mock.calls[1][0]).not.toBe(mark.mock.calls[0][0]);
+  });
   it.each([
-    ["has_business_records", "This person has orders, quotes or money owed, so they can't be removed here."],
-    ["no_number", "This person shows no number, so they can't be ignored yet."],
-  ] as const)("refused before the press (%s): says why in plain words, no confirm", async (refused, sentence) => {
-    const a = owner({ check: vi.fn(async () => ({ ok: true as const, data: { canPress: false, refused, visits: [], otherContacts: 0 } })) });
-    show(true, a);
+    ["erasure_key_missing", "Please contact support."],
+    ["mfa", "two-step code"],
+    ["forbidden", "Only the owner can do this."],
+    ["gone", "This person is no longer here."],
+  ] as const)("%s at the press has its own sentence", async (error, text) => {
+    show(true, owner({ mark: vi.fn(async () => ({ ok: false as const, error })) }));
+    await press("Not a customer");
+    await press("Yes, remove");
+    expect(screen.getByRole("alert")).toHaveTextContent(text);
+    expect(screen.getByRole("alert")).not.toHaveTextContent("Try again");
+  });
+  it.each([
+    ["has_business_records", { canPress: false, refused: "has_business_records" }, "admissions, fees or money owed"],
+    ["no_number", { canPress: false, refused: "no_number" }, "This person shows no number, so they can't be ignored yet."],
+    ["an unknown refusal", { canPress: false, refused: "other" }, "This can't be done for this person."],
+    ["can_press false with no reason", { canPress: false, refused: null }, "This can't be done for this person."],
+  ] as const)("refused before the press (%s): never opens the confirm", async (_n, data, sentence) => {
+    show(true, owner({ check: vi.fn(async () => ({ ok: true as const, data: { visits: [], otherContacts: 0, ...data } })) }));
     await press("Not a customer");
     expect(screen.getByRole("alert")).toHaveTextContent(sentence);
     expect(screen.queryByRole("group")).toBeNull();
   });
-  it("a refusal at the press (409) says nothing happened", async () => {
-    const a = owner({ mark: vi.fn(async () => ({ ok: false as const, error: "has_business_records" as const })) });
-    show(true, a);
+  it("a double press sends once", async () => {
+    let finish!: (v: unknown) => void;
+    const mark = vi.fn(() => new Promise((r) => (finish = r)));
+    show(true, owner({ mark: mark as unknown as CustomerActions["mark"] }));
     await press("Not a customer");
-    await press("Yes, not a customer");
-    expect(screen.getByRole("alert")).toHaveTextContent("orders, quotes or money owed");
-    expect(nav.push).not.toHaveBeenCalled();
+    const go = screen.getByRole("button", { name: "Yes, remove" });
+    await act(async () => {
+      fireEvent.click(go);
+      fireEvent.click(go);
+    });
+    expect(screen.getByRole("button", { name: "Working…" })).toBeDisabled();
+    await act(async () => finish({ ok: true, data: DONE }));
+    expect(mark).toHaveBeenCalledTimes(1);
   });
   it("after the question is answered the Owner still reaches 'Not a customer'", () => {
     show(false, owner());
     expect(screen.getByRole("button", { name: "Not a customer" })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Is this a customer?" })).toBeNull();
   });
 });

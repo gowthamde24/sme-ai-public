@@ -3,65 +3,116 @@
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
+import type { CustomerFail } from "@/app/app/tenants/[tenantId]/chats/customer-actions";
 import type { NotCustomerCheck, NotCustomerDone } from "@/lib/api/whatsapp";
 
 import { dayTime } from "@/lib/chats/display";
 import { makeT, type Words } from "../../words";
 
-type Fail = { ok: false; error: "forbidden" | "has_business_records" | "no_number" | "down" };
 export type CustomerActions = {
-  yes: () => Promise<{ ok: true } | Fail>;
+  yes: () => Promise<{ ok: true } | CustomerFail>;
   /** null = this person may not press "Not a customer" (only the Owner may) */
-  check: (() => Promise<{ ok: true; data: NotCustomerCheck } | Fail>) | null;
-  mark: ((requestId: string) => Promise<{ ok: true; data: NotCustomerDone } | Fail>) | null;
+  check: (() => Promise<{ ok: true; data: NotCustomerCheck } | CustomerFail>) | null;
+  mark: ((requestId: string) => Promise<{ ok: true; data: NotCustomerDone } | CustomerFail>) | null;
 };
 
 const b1 = "inline-flex min-h-11 items-center justify-center rounded-xl bg-brand px-3.5 text-[13px] font-bold text-on-brand disabled:opacity-60";
 const b2 = "inline-flex min-h-11 items-center justify-center rounded-xl border border-line bg-surface px-3.5 text-[13px] font-semibold text-ink hover:bg-surface-2 disabled:opacity-60";
+const bDanger = "inline-flex min-h-11 items-center justify-center rounded-xl bg-red-text px-3.5 text-[13px] font-bold text-white disabled:opacity-60";
+
+/**
+ * The request id of an open "Not a customer" press, per chat, kept in this tab (review of #1733): it survives Cancel, the chat being drawn again (the 20-second refresh, a remount), and a lost answer, so pressing again checks the SAME press
+ * (the API replays a done one) instead of making a second. It is dropped once the API answered the press.
+ */
+const pressIds = new Map<string, string>();
+const pressIdFor = (leadId: string): string => {
+  const had = pressIds.get(leadId);
+  if (had) return had;
+  const id = crypto.randomUUID();
+  pressIds.set(leadId, id);
+  return id;
+};
 
 /**
  * "Is this a customer?" at the top of a NEW chat on a number the shop also uses for family and friends (C1 #1719 `customer_check: "ask"`; owner's decision, 23 Dec 2026). Yes: Owner, Admin, Sales. "Not a customer": the Owner only, through a confirm
- * that says exactly what happens (read from the API first: visits it cancels, or why it cannot be done). After the press the screen says what the API says really happened, never "removed" by default.
- * `ask` false = the question was answered; only the Owner's "Not a customer" stays (the chat's own menu).
+ * that names the person and says exactly what is removed (read from the API first: the other contacts with the same number, the visits it cancels, or why it cannot be done). After the press the screen says what the API says
+ * really happened (never "removed" by default) and stays until OK. `ask` false = answered; only the Owner's "Not a customer" stays. Nothing of this is drawn for an API from before #1719 (the page passes no actions then).
  */
-export function CustomerCheck({ words, ask, actions, listHref }: { words: Words; ask: boolean; actions: CustomerActions; listHref: string }) {
+export function CustomerCheck({ words, ask, actions, listHref, leadId, name }: { words: Words; ask: boolean; actions: CustomerActions; listHref: string; leadId: string; name: string }) {
   const t = makeT(words);
   const router = useRouter();
   const [busy, setBusy] = React.useState(false);
   const [said, setSaid] = React.useState<{ ok: boolean; text: string } | null>(null);
-  const [confirm, setConfirm] = React.useState<{ requestId: string; check: NotCustomerCheck | null } | null>(null);
-  const fail = (e: Fail["error"]) => t(e === "has_business_records" ? "nc.refused.has_business_records" : e === "no_number" ? "nc.refused.no_number" : "nc.err");
+  const [done, setDone] = React.useState<string | null>(null);
+  const [confirm, setConfirm] = React.useState<{ leadId: string; check: NotCustomerCheck } | null>(null);
+  const confirmRef = React.useRef<HTMLElement>(null);
+  const pressing = React.useRef(false); // two quick presses send ONE request
+  const fail = (e: CustomerFail["error"]): string =>
+    t(
+      {
+        has_business_records: "nc.refused.has_business_records",
+        no_number: "nc.refused.no_number",
+        erasure_key_missing: "nc.erasure",
+        mfa: "today.err.mfa",
+        forbidden: "nc.forbidden",
+        gone: "nc.gone",
+        refused: "nc.refused.other",
+        unknown: "nc.unknown",
+      }[e],
+    );
+  const open = confirm && confirm.leadId === leadId ? confirm : null; // a refresh never swaps the person under an open question
+  React.useEffect(() => {
+    if (open) confirmRef.current?.focus();
+  }, [open]);
 
   async function yes() {
     setBusy(true);
     setSaid(null);
-    const r = await actions.yes().catch((): Fail => ({ ok: false, error: "down" }));
+    const r = await actions.yes().catch((): CustomerFail => ({ ok: false, error: "unknown" }));
     setBusy(false);
     if (!r.ok) return setSaid({ ok: false, text: fail(r.error) });
     router.refresh();
   }
-  async function open() {
+  async function ask0() {
     if (!actions.check) return;
     setBusy(true);
     setSaid(null);
-    const r = await actions.check().catch((): Fail => ({ ok: false, error: "down" }));
+    const r = await actions.check().catch((): CustomerFail => ({ ok: false, error: "unknown" }));
     setBusy(false);
     if (!r.ok) return setSaid({ ok: false, text: fail(r.error) });
-    if (r.data.refused) return setSaid({ ok: false, text: fail(r.data.refused) });
-    setConfirm({ requestId: crypto.randomUUID(), check: r.data }); // one id per confirm: a second press after a lost answer replays the same press
+    if (r.data.refused !== null || r.data.canPress !== true) return setSaid({ ok: false, text: fail(r.data.refused === "has_business_records" || r.data.refused === "no_number" ? r.data.refused : "refused") }); // only can_press true opens the confirm
+    setConfirm({ leadId, check: r.data });
   }
   async function go() {
-    if (!actions.mark || !confirm) return;
+    if (!actions.mark || !open || pressing.current) return;
+    pressing.current = true;
     setBusy(true);
-    const r = await actions.mark(confirm.requestId).catch((): Fail => ({ ok: false, error: "down" }));
+    setSaid(null);
+    const r = await actions.mark(pressIdFor(leadId)).catch((): CustomerFail => ({ ok: false, error: "unknown" }));
+    pressing.current = false;
     setBusy(false);
-    if (!r.ok) return setSaid({ ok: false, text: fail(r.error) });
+    if (!r.ok) {
+      if (r.error !== "unknown") pressIds.delete(leadId); // a real refusal: nothing happened; a lost answer keeps the id, so "press again" checks the same press
+      return setSaid({ ok: false, text: fail(r.error) });
+    }
+    pressIds.delete(leadId);
     const parts = [t(r.data.removed ? "nc.done.removed" : "nc.done.ignored"), r.data.visitsCancelled.length ? t("nc.done.visits", { n: r.data.visitsCancelled.length }) : null].filter(Boolean);
     setConfirm(null);
-    setSaid({ ok: true, text: parts.join(" ") });
-    router.push(listHref); // the chat is gone from the list
+    setDone(parts.join(" ")); // stays until OK: the chat is gone from the list, the person reads first (review of #1733)
   }
 
+  if (done) {
+    return (
+      <div data-part="customer-check" className="m-0 mx-4 mt-3 flex flex-col gap-2 rounded-lg border border-line bg-surface px-3 py-2.5">
+        <p role="status" className="m-0 text-sm font-medium text-green-text">
+          {done}
+        </p>
+        <button type="button" onClick={() => router.push(listHref)} className={`${b1} self-start`} data-act="not-customer-ok">
+          {t("nc.ok")}
+        </button>
+      </div>
+    );
+  }
   if (!ask && !actions.check) return null;
   return (
     <div data-part="customer-check" className="flex flex-col gap-2">
@@ -76,30 +127,35 @@ export function CustomerCheck({ words, ask, actions, listHref }: { words: Words;
               {t("nc.yes")}
             </button>
             {actions.check ? (
-              <button type="button" disabled={busy} onClick={() => void open()} className={b2} data-act="customer-no">
+              <button type="button" disabled={busy || open !== null} onClick={() => void ask0()} className={b2} data-act="customer-no">
                 {t("nc.no")}
               </button>
             ) : null}
           </div>
+          {!actions.check ? <p className="m-0 text-xs text-muted">{t("nc.owner_only")}</p> : null}
         </section>
-      ) : actions.check && !confirm ? (
+      ) : actions.check && !open ? (
         <p className="m-0 mx-4 mt-2 text-right">
-          <button type="button" disabled={busy} onClick={() => void open()} className="inline-flex min-h-11 items-center text-[13px] font-semibold text-brand-text underline underline-offset-4" data-act="customer-no-later">
+          <button type="button" disabled={busy} onClick={() => void ask0()} className="inline-flex min-h-11 items-center text-[13px] font-semibold text-brand-text underline underline-offset-4" data-act="customer-no-later">
             {t("nc.no")}
           </button>
         </p>
       ) : null}
-      {confirm ? (
-        <section role="group" aria-labelledby="nc-c" data-part="not-customer-confirm" className="m-0 mx-4 flex flex-col gap-2 rounded-lg border border-red-text bg-surface px-3 py-2.5">
+      {open ? (
+        <section ref={confirmRef} tabIndex={-1} role="group" aria-labelledby="nc-c" data-part="not-customer-confirm" className="m-0 mx-4 flex flex-col gap-2 rounded-lg border border-red-text bg-surface px-3 py-2.5 outline-none">
           <h3 id="nc-c" className="m-0 text-[15px] font-bold text-ink">
-            {t("nc.confirm.title")}
+            {t("nc.confirm.title.named", { name })}
           </h3>
+          <p className="m-0 text-sm text-ink" data-part="nc-person">
+            {t("nc.confirm.person", { name })}
+            {open.check.otherContacts > 0 ? ` ${t(open.check.otherContacts === 1 ? "nc.confirm.others.one" : "nc.confirm.others", { n: open.check.otherContacts })}` : ""}
+          </p>
           <p className="m-0 text-sm text-ink">{t("nc.confirm.body")}</p>
-          {confirm.check && confirm.check.visits.length > 0 ? <p className="m-0 text-sm text-ink">{t("nc.confirm.visits", { list: confirm.check.visits.map(dayTime).join(", ") })}</p> : null}
+          {open.check.visits.length > 0 ? <p className="m-0 text-sm text-ink">{t("nc.confirm.visits", { list: open.check.visits.map(dayTime).join(", ") })}</p> : null}
           <p className="m-0 text-sm text-muted">{t("nc.confirm.undo")}</p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" disabled={busy} onClick={() => void go()} className={b1} data-act="not-customer-go">
-              {t("nc.confirm.go")}
+            <button type="button" disabled={busy} onClick={() => void go()} className={bDanger} data-act="not-customer-go">
+              {busy ? t("dta.btn.working") : t("nc.confirm.go")}
             </button>
             <button type="button" disabled={busy} onClick={() => setConfirm(null)} className={b2}>
               {t("nc.confirm.cancel")}
@@ -108,7 +164,7 @@ export function CustomerCheck({ words, ask, actions, listHref }: { words: Words;
         </section>
       ) : null}
       {said ? (
-        <p role={said.ok ? "status" : "alert"} className={`m-0 mx-4 text-sm font-medium ${said.ok ? "text-green-text" : "text-red-text"}`}>
+        <p role="alert" className="m-0 mx-4 text-sm font-medium text-red-text">
           {said.text}
         </p>
       ) : null}

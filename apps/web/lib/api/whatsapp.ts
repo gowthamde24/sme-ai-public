@@ -12,7 +12,8 @@ export type AccountStatus = (typeof ACCOUNT_STATUSES)[number];
 
 export type NumberUse = "business_only" | "shared";
 export type CustomerCheck = "ask" | "yes";
-const customerCheckRead = (v: unknown): CustomerCheck | null => (v === "ask" || v === "yes" ? v : null);
+/** undefined = an API from before C1 #1719 (no `customer_check` key): nothing of "Not a customer" is shown; null = never asked. */
+const customerCheckRead = (v: unknown, has: boolean): CustomerCheck | null | undefined => (!has ? undefined : v === "ask" || v === "yes" ? v : null);
 
 export type WhatsappAccount = { configured: false } | { configured: true; status: AccountStatus; waba_id: string; phone_number_id: string; display_phone: string | null; coexistence: boolean; token_ref: string; token_available: boolean; updated_at: string | null; /** C1 #1715: the number was connected in another workspace since (never which one); "Switch on" is refused here (409 whatsapp_state); only a new Meta sign-up claims it back. Missing = false. */ number_moved?: boolean; /** C1 #1719: what the shop uses this number for; null = not answered (the WhatsApp page asks once). A change affects new chats only. */ number_use?: NumberUse | null };
 
@@ -40,7 +41,8 @@ export function parseAccount(json: unknown): WhatsappAccount {
     token_available: bool(x.token_available, "token_available"),
     updated_at: optIso(x.updated_at, "updated_at"),
     number_moved: x.number_moved === true,
-    number_use: x.number_use === "business_only" || x.number_use === "shared" ? x.number_use : null,
+    // an API from before C1 #1719 has no `number_use` at all: undefined, and nothing of the question is shown (review of #1733); null = not answered
+    ...("number_use" in x ? { number_use: x.number_use === "business_only" || x.number_use === "shared" ? x.number_use : null } : {}),
   };
 }
 
@@ -427,7 +429,7 @@ export function parseConversationPage(json: unknown): ConversationPage {
         outcome: optWord(r.outcome),
         lastBy: itemBy(r.last_by),
         autoReplyAvailable: r.auto_reply_available === true,
-        customerCheck: customerCheckRead(r.customer_check),
+        customerCheck: customerCheckRead(r.customer_check, "customer_check" in r),
       };
     }, 200),
     next_before: optIso(x.next_before, "next_before"),
@@ -446,7 +448,7 @@ export function parseThread(json: unknown): Thread {
     next_before: optIso(x.next_before, "next_before"),
     assistantEnabled: optBool(x.assistant_enabled),
     autoReplyAvailable: x.auto_reply_available === true,
-    customerCheck: customerCheckRead(x.customer_check),
+    customerCheck: customerCheckRead(x.customer_check, "customer_check" in x),
     channel: x.channel === "whatsapp" || x.channel === "instagram" ? x.channel : null,
     items: readRows(x.items, "messages", (i) => {
       const r = rec(i, "item");
@@ -507,21 +509,22 @@ export async function confirmCustomer(token: string, tenantId: string, leadId: s
   if (!isCanonicalUuid(leadId)) bad("lead id");
   await post(`${base(tenantId)}/conversations/${leadId}/customer`, token);
 }
-export type NotCustomerCheck = { canPress: boolean; refused: "has_business_records" | "no_number" | null; visits: string[]; otherContacts: number };
+/** `refused` "other" = a reason this screen does not know: never opens the confirm (review of #1733). */
+export type NotCustomerCheck = { canPress: boolean; refused: "has_business_records" | "no_number" | "other" | null; visits: string[]; otherContacts: number };
 /** What the confirm says before the Owner presses (Owner only). */
 export async function checkNotCustomer(token: string, tenantId: string, leadId: string): Promise<NotCustomerCheck> {
   if (!isCanonicalUuid(leadId)) bad("lead id");
   const x = rec(await apiRequest(`${base(tenantId)}/conversations/${leadId}/not-a-customer`, token), "not-a-customer check");
-  const refused = x.refused === "has_business_records" || x.refused === "no_number" ? x.refused : null;
-  const visits = Array.isArray(x.visits) ? x.visits.slice(0, 20).flatMap((v) => (typeof v === "object" && v !== null && typeof (v as { starts_at?: unknown }).starts_at === "string" ? [(v as { starts_at: string }).starts_at] : [])) : [];
-  return { canPress: x.can_press === true && refused === null, refused, visits, otherContacts: typeof x.other_contacts === "number" && x.other_contacts >= 0 ? Math.floor(x.other_contacts) : 0 };
+  const refused = x.refused === null || x.refused === undefined ? null : x.refused === "has_business_records" || x.refused === "no_number" ? x.refused : "other";
+  const visits = Array.isArray(x.visits) ? x.visits.slice(0, 200).flatMap((v) => (typeof v === "object" && v !== null && typeof (v as { starts_at?: unknown }).starts_at === "string" ? [(v as { starts_at: string }).starts_at] : [])) : [];
+  return { canPress: x.can_press === true && refused === null, refused: refused ?? (x.can_press === true ? null : "other"), visits, otherContacts: typeof x.other_contacts === "number" && x.other_contacts >= 0 ? Math.floor(x.other_contacts) : 0 };
 }
 export type NotCustomerDone = { ignored: boolean; removed: boolean; contactsRemoved: number; visitsCancelled: string[]; canSendAfterUndo: boolean };
 /** The press (Owner only). The same request id again answers the same. 409 has_business_records / no_number_to_ignore: nothing happened. */
 export async function markNotCustomer(token: string, tenantId: string, leadId: string, requestId: string): Promise<NotCustomerDone> {
   if (!isCanonicalUuid(leadId) || !isCanonicalUuid(requestId)) bad("id");
   const x = rec(await post(`${base(tenantId)}/conversations/${leadId}/not-a-customer`, token, { request_id: requestId }), "not-a-customer");
-  const visits = Array.isArray(x.visits_cancelled) ? x.visits_cancelled.slice(0, 20).flatMap((v) => (typeof v === "object" && v !== null && typeof (v as { starts_at?: unknown }).starts_at === "string" ? [(v as { starts_at: string }).starts_at] : [])) : [];
+  const visits = Array.isArray(x.visits_cancelled) ? x.visits_cancelled.slice(0, 200).flatMap((v) => (typeof v === "object" && v !== null && typeof (v as { starts_at?: unknown }).starts_at === "string" ? [(v as { starts_at: string }).starts_at] : [])) : [];
   return { ignored: x.ignored === true, removed: x.removed === true, contactsRemoved: typeof x.contacts_removed === "number" ? Math.max(0, Math.floor(x.contacts_removed)) : 0, visitsCancelled: visits, canSendAfterUndo: x.can_send_after_undo === true };
 }
 export type IgnoredNumber = { id: string; last3: string; createdAt: string };

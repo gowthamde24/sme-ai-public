@@ -69,13 +69,22 @@ export function NumberUseCard({ words, initial, set }: { words: Words; initial: 
 }
 
 /** The numbers the Owner marked "Not a customer": the last three digits and the day only (never a name), each with Undo. Not drawn when there are none. */
-export function IgnoredNumbers({ words, items, undo }: { words: Words; items: readonly IgnoredNumber[]; undo: (id: string) => Promise<{ ok: true; canSend: boolean } | Fail> }) {
+export function IgnoredNumbers({ words, items, undo }: { words: Words; items: readonly IgnoredNumber[] | null; undo: (id: string) => Promise<{ ok: true; canSend: boolean } | Fail> }) {
   const t = makeT(words);
-  const [left, setLeft] = React.useState(items);
+  const [left, setLeft] = React.useState(items ?? []);
   const [busy, setBusy] = React.useState<string | null>(null);
+  const [asking, setAsking] = React.useState<string | null>(null); // Undo asks once more (review of #1733)
   const [said, setSaid] = React.useState<{ ok: boolean; text: string } | null>(null);
-  if (items.length === 0) return null;
+  // the list could not be read: said in one line, never missing without a word (review of #1733)
+  if (items === null)
+    return (
+      <p role="note" data-part="ignored-unread" className="m-0 text-sm text-muted">
+        {t("ig.unread")}
+      </p>
+    );
+  if (left.length === 0 && !said) return null; // the result of the last Undo stays visible
   async function back(id: string) {
+    setAsking(null);
     setBusy(id);
     setSaid(null);
     const r = await undo(id).catch((): Fail => ({ ok: false, error: "down" }));
@@ -93,9 +102,20 @@ export function IgnoredNumbers({ words, items, undo }: { words: Words; items: re
         {left.map((x) => (
           <li key={x.id} className="flex flex-wrap items-center justify-between gap-2 text-sm text-ink">
             <span>{t("ig.row", { last3: x.last3, day: day(x.createdAt) })}</span>
-            <button type="button" disabled={busy !== null} onClick={() => void back(x.id)} className={b2} data-act="ignored-undo">
-              {t("ig.undo")}
-            </button>
+            {asking === x.id ? (
+              <span className="flex flex-wrap gap-2">
+                <button type="button" disabled={busy !== null} onClick={() => void back(x.id)} className={b1} data-act="ignored-undo-yes">
+                  {busy === x.id ? t("dta.btn.working") : t("ig.undo.yes")}
+                </button>
+                <button type="button" disabled={busy !== null} onClick={() => setAsking(null)} className={b2}>
+                  {t("nc.confirm.cancel")}
+                </button>
+              </span>
+            ) : (
+              <button type="button" disabled={busy !== null} onClick={() => setAsking(x.id)} aria-label={t("ig.undo.label", { last3: x.last3 })} className={b2} data-act="ignored-undo">
+                {t("ig.undo")}
+              </button>
+            )}
           </li>
         ))}
       </ul>
