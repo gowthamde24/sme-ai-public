@@ -2,7 +2,8 @@
 --   Fault: a shop can hold an old paused rule A and its replacement B for the same enquiry source (only one may be ON: outreach_rules_one_active_per_source). The API resumed the paused rules one by one, oldest first:
 --   A started, B was refused, and the assistant called with the OLD questions while the screen said off.
 --   * public.outreach_rules_switch(tenant, on): Owner or Admin, like outreach_rule_state.
---       off = every rule that is on pauses (`owner`).
+--       off = every rule that is on pauses (`owner`), and a rule that waits for tomorrow (`cap_calls`, the day's limit) becomes the owner's pause too: scheduler_outreach_run lifts only `cap_calls`, so nothing starts again
+--             by itself after an Off. Its paused_at stays (it says when the rule was on last). A minutes limit (`cap_minutes`) and the plan (`billing`) keep their word: only the Owner's new limit or the plan lifts those.
 --       on  = per source only the NEWEST rule (the one that was on last: paused_at, then approved_at), and only when no rule of that source is on and the newest was paused by the owner or by support (`staff`: the shop resumes
 --             it, migration 20261231998450). When the plan or a limit holds the newest one, the source stays off: an older rule is never started in its place.
 --     All or nothing: a clash with a change made at the same moment is SM811 and nothing is written. Answers the counts below plus `changed`.
@@ -72,7 +73,8 @@ begin
      where r.tenant_id = p_tenant_id and not r.active and r.paused_reason in ('owner', 'staff')
        and r.id in (select c.id from app.outreach_current_rules(p_tenant_id) c);
   else
-    update public.outreach_rules r set active = false, paused_reason = 'owner', paused_at = v_now where r.tenant_id = p_tenant_id and r.active;
+    update public.outreach_rules r set active = false, paused_reason = 'owner', paused_at = case when r.active then v_now else r.paused_at end
+     where r.tenant_id = p_tenant_id and (r.active or r.paused_reason = 'cap_calls');
   end if;
   get diagnostics v_changed = row_count;
   return app.outreach_rules_count(p_tenant_id) || jsonb_build_object('changed', v_changed);
@@ -83,4 +85,4 @@ end;
 $$;
 revoke all on function public.outreach_rules_switch(uuid, boolean) from public, anon;
 grant execute on function public.outreach_rules_switch(uuid, boolean) to authenticated;
-comment on function public.outreach_rules_switch(uuid, boolean) is 'The switch of the speed-to-lead job: pauses every rule that is on, or starts the newest rule of each source (never an older one it replaced), all or nothing.';
+comment on function public.outreach_rules_switch(uuid, boolean) is 'The switch of the speed-to-lead job: pauses every rule that is on (and one that waits for tomorrow), or starts the newest rule of each source (never an older one it replaced), all or nothing.';

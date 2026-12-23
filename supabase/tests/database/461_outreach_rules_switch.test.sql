@@ -72,7 +72,17 @@ select throws_ok(format('update public.outreach_rules set %s where id = %L', x, 
 -- D. the other business, and one with no rule
 select is(pg_temp.st('other'), 'owner', 'D1: business b is untouched');
 delete from public.outreach_rules where tenant_id = tests.tid('b');
-select is(pg_temp.few(pg_temp.sw('b_owner', true)), '0,0,0', 'D2: no rule: nothing is created');
+select is(pg_temp.few(pg_temp.sw('b_owner', true, 'b')), '0,0,0', 'D2: no rule: nothing is created');
+
+-- F. off wins over tomorrow: a rule stopped by the day's limit becomes the owner's pause, so the morning does not start it; which rule is the newest does not change
+insert into public.outreach_rules (id, tenant_id, source, action, goal, channel, language, approved_by, approved_at, active, paused_reason, paused_at)
+select tests.rid(n), tests.tid('b'), src, 'call_within_minutes', 'general', 'call', 'en', tests.uid('b_owner'), '2025-11-01', why is null, why, off::timestamptz
+  from (values ('day_a', 'website', 'cap_calls', '2025-11-20'), ('day_b', 'website', null, null), ('day_c', 'forms', 'cap_calls', '2025-12-02'), ('day_d', 'forms', 'cap_calls', '2025-12-01')) v(n, src, why, off);
+select is(pg_temp.few(pg_temp.sw('b_owner', false, 'b')), '0,2,4', 'F1: off: the one that is on and the three that would start tomorrow');
+select is(pg_temp.st('day_a') || ',' || pg_temp.st('day_b') || ',' || pg_temp.st('day_c') || ',' || pg_temp.st('day_d'), 'owner,owner,owner,owner', 'F2: all are the owner''s pause now: nothing is left for the morning to lift');
+select is((select paused_at from public.outreach_rules where id = tests.rid('day_c')), '2025-12-02'::timestamptz, 'F3: when it was on last is kept');
+select is(pg_temp.few(pg_temp.sw('b_owner', true, 'b')), '2,0,2', 'F4: on again');
+select is(pg_temp.st('day_b') || ',' || pg_temp.st('day_a') || ',' || pg_temp.st('day_c') || ',' || pg_temp.st('day_d'), 'on,owner,on,owner', 'F5: ...the newest rule of each source (the day''s limit is counted again at the next call)');
 
 select * from finish();
 rollback;
