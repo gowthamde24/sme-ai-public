@@ -155,7 +155,7 @@ describe("the notes that no longer fit a call (C1's call_fit, 22 Dec 2026)", () 
       cleanup();
       return line?.textContent ?? null;
     };
-    expect(draw({ fits: false, notesTokens: 1870, roomTokens: 1180 })).toBe("Calls can use only the first part of your notes. Make them shorter.");
+    expect(draw({ fits: false, notesTokens: 1870, roomTokens: 1180 })).toBe("On calls, the rules in your notes always go first. The rest goes along as far as there is room.");
     expect(draw({ fits: true, notesTokens: 872, roomTokens: 1180 })).toBeNull();
     expect(draw(null)).toBeNull();
   });
