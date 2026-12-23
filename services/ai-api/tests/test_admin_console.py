@@ -555,6 +555,18 @@ def test_the_computed_alert_kinds_are_accepted_by_the_alerts_answer() -> None:
         assert AlertOut.model_validate({"id": str(uuid.UUID(int=1)), "kind": kind, "severity": "warn", "title": "t", "detail": None, "created_at": NOW.isoformat(), "acknowledged": False}).kind == kind
 
 
+def test_an_alert_kind_the_api_does_not_know_never_breaks_the_staff_list() -> None:
+    from app.admin.service import AdminService
+
+    base = {"severity": "warn", "title": "t", "detail": None, "created_at": NOW.isoformat(), "acknowledged": False}
+    rows = [{"id": str(uuid.UUID(int=1)), "kind": "telephony_setting", **base}, {"id": str(uuid.UUID(int=2)), "kind": "recording_deletion", **base},
+            {"id": str(uuid.UUID(int=3)), "kind": "a_kind_from_a_newer_database", **{**base, "severity": "loud"}}, {"id": "not-an-id", "kind": "google_cap", **base}, "junk"]
+    repo: Any = FakeAdmin(None)
+    repo.alerts_list = lambda token, include: {"items": rows}
+    got = AdminService(repo).alerts("t", False)
+    assert [(a.kind, a.severity) for a in got.items] == [("telephony_setting", "warn"), ("recording_deletion", "warn"), ("other", "warn")], "a broken row is skipped, the rest are shown"
+
+
 def test_staff_resend_an_invoice_to_the_owner_of_that_business() -> None:
     from datetime import UTC, datetime
 
