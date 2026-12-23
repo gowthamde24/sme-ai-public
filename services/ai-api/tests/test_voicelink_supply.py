@@ -406,3 +406,25 @@ def test_a_channel_claim_that_cannot_be_made_means_no_pass() -> None:
     rpc.slot_fails = True
     job, _ = channels(fake, rpc)
     assert job.run("tok") == 0 and fake.calls == [] and rpc.notes == []
+
+
+def test_the_purchases_in_a_day_are_a_setting_that_is_one_by_default() -> None:
+    from app.config import Settings
+
+    assert Settings().voicelink_channel_buys_per_day == 1 and ChannelSupplySettings(buy=ChannelBuySettings()).buys_per_day == 1
+    for allowed, bought in ((0, 0), (1, 1), (2, 2)):
+        fake, rpc = FakeVoiceLink(free_channels=0), FakeRpc()
+        run = build_voicelink_supply(Settings(voicelink_channel_supply=True, voicelink_channel_buy=True, voicelink_channel_min_free=1, voicelink_channel_monthly_max=9, voicelink_channel_buys_per_day=allowed), "https://db.test", "anon", FakeEmailSender(), api=fake.api(), rpc=rpc, now=clock())
+        assert run is not None
+        for _ in range(4):
+            run("tok")
+        assert rpc.notes == [1] * bought, allowed
+
+
+def test_the_monthly_limit_still_holds_with_more_purchases_a_day() -> None:
+    fake, rpc = FakeVoiceLink(free_channels=0), FakeRpc(month=2)
+    team = Team(rpc, FakeEmailSender(), clock())
+    job = ChannelSupply(fake.api(), rpc, ChannelSupplySettings(buy=ChannelBuySettings(enabled=True, max_total_inr=200.0, wallet_floor_inr=500.0), min_free=1, monthly_max=3, buys_per_day=5), team, clock())
+    for _ in range(3):
+        job.run("tok")
+    assert rpc.notes == [1] and "channels_capped" in rpc.words()
