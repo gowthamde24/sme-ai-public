@@ -155,3 +155,20 @@ describe("an item another module replaces (job CO)", () => {
     expect(visibleGroups("owner").flatMap((g) => g.items.map((i) => i.id))).not.toContain("sites");
   });
 });
+
+describe("the Leads 'Map' tab is parked for launch (owner's walkthrough, 23 Dec)", () => {
+  const V4: PackFrame = { key: "silk_wholesale", modules: ["contacts", "inbox", "campaigns", "sites", "dues", "reports"], features: ["app_v4"] } as unknown as PackFrame;
+  it("no menu, tab or group offers it, for any role or business type, even with app v4 on", async () => {
+    const { menuGroupsV6, offered } = await import("./nav");
+    const map = NAV.flatMap((g) => g.items).find((i) => i.id === "map");
+    expect(map).toBeDefined();
+    expect(offered(map!, V4)).toBe(false);
+    for (const role of ["owner", "admin", "sales", "viewer"] as Role[]) {
+      expect(visibleGroups(role, V4).flatMap((g) => g.items).some((i) => i.id === "map")).toBe(false);
+      expect(menuGroupsV6(role, V4).flatMap((g) => g.items).flatMap((i) => [i.id, ...i.members])).not.toContain("map");
+    }
+  });
+  it("an old link still finds its place: /map is still a known page", () => {
+    expect(itemFor(`/app/tenants/${T}/map`, null)?.item.id).toBe("map");
+  });
+});
