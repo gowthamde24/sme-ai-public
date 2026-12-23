@@ -7,6 +7,7 @@ from __future__ import annotations
 import re
 import unicodedata
 
+from app.agents.register.address import gendered_words
 from app.text_rules import hindi_spellings
 
 _STOP_LATIN = re.compile(
@@ -177,19 +178,19 @@ _HARMLESS_PHRASES = (
 )
 _HARMLESS = frozenset(_norm("""
     please pls plz kindly do me you can may i am i'm im it's its a an in the at on by after back now later today tomorrow tonight morning afternoon evening night noon week monday tuesday wednesday thursday friday saturday sunday o'clock oclock pm
-    minutes minute hours hour half anytime any time sometime busy free sir madam ma'am mam ji okay ok alright sure surely definitely fine thanks thank hello hi hey bye good
+    minutes minute hours hour half anytime any time sometime busy free ji okay ok alright sure surely definitely fine thanks thank hello hi hey bye good
     repu tarvata tarvatha taruvata taruvatha tharvatha parledu parvaledu paravaledu parvaledhu naaku naku meeru dayachesi sare andi sayantram udayam tappakunda okasari
     kal aap mujhe mujhko hume zaroor zarur shaam subah hai hain abhi aaj kripya baje
     nanage neevu naale nale sanje belagge paravagilla parvagilla dayavittu sari amele aamele nantara khandita ondu sala
-    నాకు మీరు నేను రేపు ఎల్లుండి తర్వాత తరువాత తరవాత సాయంత్రం ఉదయం పొద్దున మధ్యాహ్నం రాత్రి ఇప్పుడు ఈరోజు పర్వాలేదు పరవాలేదు పర్లేదు ఫర్వాలేదు ప్లీజ్ ప్లీస్ దయచేసి అండి అండీ సార్ సర్ మేడం మేడమ్ ఓకే సరే హలో గంటలకు గంటలకి కొంచెం ఒకసారి తప్పకుండా బిజీ బై థాంక్స్ థాంక్యూ
-    मुझे मुझको हमें आप कल परसों शाम सुबह दोपहर रात अभी आज प्लीज प्लीज़ कृपया जी सर मैडम भाई हैं है हो ज़रूर हैलो हेलो बजे ओके धन्यवाद शुक्रिया बाय थैंक्यू
-    ನನಗೆ ನೀವು ನಾನು ನಾಳೆ ನಾಡಿದ್ದು ನಂತರ ಆಮೇಲೆ ಸಂಜೆ ಬೆಳಿಗ್ಗೆ ಬೆಳಗ್ಗೆ ಮಧ್ಯಾಹ್ನ ರಾತ್ರಿ ಈಗ ಇವತ್ತು ಇಂದು ಪರವಾಗಿಲ್ಲ ಪರ್ವಾಗಿಲ್ಲ ಪರವಾಯಿಲ್ಲ ದಯವಿಟ್ಟು ಪ್ಲೀಸ್ ಸರ್ ಮೇಡಂ ಮೇಡಮ್ ಸರಿ ಓಕೆ ಹಲೋ ಗಂಟೆಗೆ ಖಂಡಿತ ಖಂಡಿತವಾಗಿ ಒಮ್ಮೆ ಒಂದು ಸಲ ಸ್ವಲ್ಪ ಧನ್ಯವಾದ ಧನ್ಯವಾದಗಳು ಬೈ
+    నాకు మీరు నేను రేపు ఎల్లుండి తర్వాత తరువాత తరవాత సాయంత్రం ఉదయం పొద్దున మధ్యాహ్నం రాత్రి ఇప్పుడు ఈరోజు పర్వాలేదు పరవాలేదు పర్లేదు ఫర్వాలేదు ప్లీజ్ ప్లీస్ దయచేసి అండి అండీ ఓకే సరే హలో గంటలకు గంటలకి కొంచెం ఒకసారి తప్పకుండా బిజీ బై థాంక్స్ థాంక్యూ
+    मुझे मुझको हमें आप कल परसों शाम सुबह दोपहर रात अभी आज प्लीज प्लीज़ कृपया जी भाई हैं है हो ज़रूर हैलो हेलो बजे ओके धन्यवाद शुक्रिया बाय थैंक्यू
+    ನನಗೆ ನೀವು ನಾನು ನಾಳೆ ನಾಡಿದ್ದು ನಂತರ ಆಮೇಲೆ ಸಂಜೆ ಬೆಳಿಗ್ಗೆ ಬೆಳಗ್ಗೆ ಮಧ್ಯಾಹ್ನ ರಾತ್ರಿ ಈಗ ಇವತ್ತು ಇಂದು ಪರವಾಗಿಲ್ಲ ಪರ್ವಾಗಿಲ್ಲ ಪರವಾಯಿಲ್ಲ ದಯವಿಟ್ಟು ಪ್ಲೀಸ್ ಸರಿ ಓಕೆ ಹಲೋ ಗಂಟೆಗೆ ಖಂಡಿತ ಖಂಡಿತವಾಗಿ ಒಮ್ಮೆ ಒಂದು ಸಲ ಸ್ವಲ್ಪ ಧನ್ಯವಾದ ಧನ್ಯವಾದಗಳು ಬೈ
 """).replace("\u093c", "").split())
 _NO = "no|nope|nahin?|illa|ledu|kaadu|kadu|నో|లేదు|లేదండి|కాదు|కాదండి|नहीं|नही|नो|ಇಲ್ಲ|ಅಲ್ಲ|ನೋ"
 _NO_BEFORE = re.compile(rf"^(?:{_NO})$")
 # "no call me" and "नहीं कॉल करो" without a pause can be "do not call"; "no, call me" and "no no call me" are not
 _NO_CALL = re.compile(r"(?<!no )(?<!nahi )(?<!nahin )(?<!नहीं )(?<!नही )(?<!నో )(?<![\w\u0900-\u0d7f])(?:no|nahin?|नहीं|नही|నో|नो|ನೋ)\s+(?:me\s+|mujhe\s+|मुझे\s+)?(?:call|phone|ring|कॉल|फोन|కాల్|ఫోన్|ಕಾಲ್|ಫೋನ್)")
-_CALL_SIR = re.compile(r"\b(?:call|phone|ring)\s+(?:sir|madam|mam|ma'am)\b")   # who is to be called?
+_CALL_WHOM = re.compile(r"\b(?:call|phone|ring)\s+([\w']+)")   # with a title right after it: who is to be called?
 _NUMBER = re.compile(r"^(?:\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)$")
 _SPLIT = re.compile(r"[^\w'\u0900-\u0963\u0966-\u0d7f]+")
 
@@ -197,7 +198,7 @@ _SPLIT = re.compile(r"[^\w'\u0900-\u0963\u0966-\u0d7f]+")
 def _clear_wish(text: str) -> bool:
     t = " ".join(hindi_spellings(_norm(text))[-1].split())
     call = _DO_CALL.search(t)
-    if call is None or _NO_CALL.search(t) or _CALL_SIR.search(t):
+    if call is None or _NO_CALL.search(t) or any(gendered_words(m.group(1)) for m in _CALL_WHOM.finditer(t)):
         return False
     rest = re.sub(_HARMLESS_PHRASES, " ", t)
     call = _DO_CALL.search(rest)
@@ -207,7 +208,7 @@ def _clear_wish(text: str) -> bool:
     after = [w for w in _SPLIT.split(_DO_CALL.sub(" ", rest[call.start():])) if w]
     words = [w for w in before if not _NO_BEFORE.match(w)] + after   # ("no, please call"; a "no" AFTER "call" is not harmless)
     numbers = [w for w in words if _NUMBER.match(w)]   # a time of the day, not a phone number
-    return len(numbers) <= 2 and all(w in _HARMLESS for w in words if w not in numbers)
+    return len(numbers) <= 2 and all(w in _HARMLESS or gendered_words(w) for w in words if w not in numbers)   # (a title is how they speak to us)
 
 
 def refusal_kind(text: str) -> str | None:
