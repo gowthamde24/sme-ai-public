@@ -52,7 +52,7 @@ def test_a_message_that_went_or_is_on_its_way_has_no_reason(item: dict[str, Any]
 
 
 def test_every_blocked_reason_of_the_outbox_is_explained_or_is_one_that_is_not_a_failure() -> None:
-    not_failures = {"auto_allowed", "owner_approved", "campaign_approved", "quiet_hours", "money", "commitment", "complaint", "model_flagged", "uncertain", "category_other", "auto_off"}
+    not_failures = {"auto_allowed", "owner_approved", "campaign_approved", "quiet_hours", "money", "commitment", "complaint", "model_flagged", "uncertain", "category_other", "auto_off", "not_confirmed"}   # not_confirmed waits for a person, like money
     for reason in REASON_TEXT:
         if reason in not_failures:
             continue

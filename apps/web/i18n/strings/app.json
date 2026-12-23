@@ -7908,6 +7908,105 @@
    "kn": "reviewed"
   }
  },
+ "outbox.reason.campaign_approved": {
+  "en": "Approved with its campaign",
+  "te": "క్యాంపెయిన్‌తో పాటు OK అయింది",
+  "hi": "अपने कैंपेन के साथ OK हुआ",
+  "kn": "ಅದರ ಕ್ಯಾಂಪೇನ್ ಜೊತೆ ಓಕೆ ಆಗಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.reason.not_confirmed": {
+  "en": "Answer first: is this a customer?",
+  "te": "ముందు చెప్పండి: వీళ్ళు కస్టమరా?",
+  "hi": "पहले बताइए: क्या यह ग्राहक है?",
+  "kn": "ಮೊದಲು ಹೇಳಿ: ಇವರು ಗ್ರಾಹಕರಾ?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.reason.other": {
+  "en": "A rule of the shop holds it",
+  "te": "షాప్ రూల్ ఒకటి దీన్ని ఆపింది",
+  "hi": "दुकान का एक नियम इसे रोके हुए है",
+  "kn": "ಶಾಪ್‌ನ ಒಂದು ರೂಲ್ ಇದನ್ನು ತಡೆದಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.ev.delivered": {
+  "en": "Delivered to the customer",
+  "te": "కస్టమర్‌కి చేరింది",
+  "hi": "ग्राहक तक पहुँचा",
+  "kn": "ಗ್ರಾಹಕರಿಗೆ ತಲುಪಿತು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.ev.read": {
+  "en": "Read by the customer",
+  "te": "కస్టమర్ చదివారు",
+  "hi": "ग्राहक ने पढ़ा",
+  "kn": "ಗ್ರಾಹಕರು ಓದಿದರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.ev.delivery_failed": {
+  "en": "WhatsApp could not deliver it",
+  "te": "WhatsApp దీన్ని చేర్చలేకపోయింది",
+  "hi": "WhatsApp इसे पहुँचा नहीं सका",
+  "kn": "ವಾಟ್ಸಾಪ್ ಇದನ್ನು ತಲುಪಿಸಲು ಆಗಲಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.ev.other": {
+  "en": "Another step",
+  "te": "ఇంకో స్టెప్",
+  "hi": "एक और कदम",
+  "kn": "ಇನ್ನೊಂದು ಹಂತ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.skipped.one": {
+  "en": "1 message can't be shown here.",
+  "te": "1 మెసేజ్ ఇక్కడ చూపించలేం.",
+  "hi": "1 मैसेज यहाँ नहीं दिखाया जा सकता।",
+  "kn": "1 ಮೆಸೇಜ್ ಇಲ್ಲಿ ತೋರಿಸಲು ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.skipped.many": {
+  "en": "{n} messages can't be shown here.",
+  "te": "{n} మెసేజ్‌లు ఇక్కడ చూపించలేం.",
+  "hi": "{n} मैसेज यहाँ नहीं दिखाए जा सकते।",
+  "kn": "{n} ಮೆಸೇಜ್‌ಗಳನ್ನು ಇಲ್ಲಿ ತೋರಿಸಲು ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "agentset.sending.title": {
   "en": "Automatic sending",
   "te": "ఆటోమేటిక్‌గా పంపడం",
@@ -10823,6 +10922,17 @@
   "te": "ఈ కస్టమర్ గత 24 గంటల్లో WhatsApp లో మెసేజ్ చేయలేదు, అందుకే వాళ్ళు మళ్ళీ రాసే వరకు ఇది వెళ్ళదు.",
   "hi": "इस ग्राहक ने पिछले 24 घंटों में WhatsApp पर मैसेज नहीं किया, इसलिए जब तक वे फिर से न लिखें, यह नहीं जा सकता।",
   "kn": "ಈ ಗ್ರಾಹಕರು ಕಳೆದ 24 ಗಂಟೆಯಲ್ಲಿ ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಮೆಸೇಜ್ ಮಾಡಿಲ್ಲ, ಅದಕ್ಕೇ ಅವರು ಮತ್ತೆ ಬರೆಯುವವರೆಗೆ ಇದು ಹೋಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.why.instagram": {
+  "en": "this customer's newest message came on Instagram, so a WhatsApp message waits for a person's OK.",
+  "te": "ఈ కస్టమర్ కొత్త మెసేజ్ Instagram లో వచ్చింది, అందుకే WhatsApp మెసేజ్ ఒకరి OK కోసం వేచి ఉంటుంది.",
+  "hi": "इस ग्राहक का नया मैसेज Instagram पर आया, इसलिए WhatsApp मैसेज किसी की मंज़ूरी का इंतज़ार करता है।",
+  "kn": "ಈ ಗ್ರಾಹಕರ ಹೊಸ ಮೆಸೇಜ್ ಇನ್‌ಸ್ಟಾಗ್ರಾಮ್‌ನಲ್ಲಿ ಬಂತು, ಅದಕ್ಕೇ ವಾಟ್ಸಾಪ್ ಮೆಸೇಜ್ ಯಾರಾದರೂ ಓಕೆ ಮಾಡುವವರೆಗೆ ಕಾಯುತ್ತದೆ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -90564,11 +90674,11 @@
   "en": "It shows in Phone calls with the Test call tag. The words of the call are there once it ends.",
   "te": "ఇది ఫోన్ కాల్స్‌లో ‘టెస్ట్ కాల్’ ట్యాగ్‌తో కనిపిస్తుంది. కాల్ ముగిశాక మాటలు అక్కడే ఉంటాయి.",
   "hi": "यह फ़ोन कॉल्स में ‘टेस्ट कॉल’ टैग के साथ दिखेगी। कॉल खत्म होने पर बातें वहीं मिलेंगी।",
-  "kn": "ಇದು ಫೋನ್ ಕಾಲ್ಸ್‌ನಲ್ಲಿ ‘ಟೆಸ್ಟ್ ಕರೆ’ ಟ್ಯಾಗ್‌ನೊಂದಿಗೆ ಕಾಣಿಸುತ್ತದೆ. ಕರೆ ಮುಗಿದ ಮೇಲೆ ಮಾತುಗಳು ಅಲ್ಲೇ ಇರುತ್ತವೆ.",
+  "kn": "ಇದು ಫೋನ್ ಕಾಲ್ಸ್‌ನಲ್ಲಿ ‘ಟೆಸ್ಟ್ ಕಾಲ್’ ಟ್ಯಾಗ್‌ನೊಂದಿಗೆ ಕಾಣಿಸುತ್ತದೆ. ಕರೆ ಮುಗಿದ ಮೇಲೆ ಮಾತುಗಳು ಅಲ್ಲೇ ಇರುತ್ತವೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
-   "kn": "reviewed"
+   "kn": "draft"
   }
  },
  "tc.status.open": {
@@ -90956,11 +91066,11 @@
   "en": "What kind of test call?",
   "te": "ఏ రకమైన టెస్ట్ కాల్?",
   "hi": "किस तरह की टेस्ट कॉल?",
-  "kn": "ಯಾವ ರೀತಿಯ ಟೆಸ್ಟ್ ಕರೆ?",
+  "kn": "ಯಾವ ರೀತಿಯ ಟೆಸ್ಟ್ ಕಾಲ್?",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
-   "kn": "reviewed"
+   "kn": "draft"
   }
  },
  "tc.mode.goal": {
@@ -91011,22 +91121,22 @@
   "en": "Line check: a short test call in English, no topic",
   "te": "లైన్ చెక్: ఇంగ్లీష్‌లో చిన్న టెస్ట్ కాల్, విషయం లేదు",
   "hi": "लाइन की जाँच: अंग्रेज़ी में छोटी टेस्ट कॉल, कोई विषय नहीं",
-  "kn": "ಲೈನ್ ಚೆಕ್: ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಚಿಕ್ಕ ಟೆಸ್ಟ್ ಕರೆ, ವಿಷಯ ಇಲ್ಲ",
+  "kn": "ಲೈನ್ ಚೆಕ್: ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಚಿಕ್ಕ ಟೆಸ್ಟ್ ಕಾಲ್, ವಿಷಯ ಇಲ್ಲ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
-   "kn": "reviewed"
+   "kn": "draft"
   }
  },
  "tc.sure.body.line": {
   "en": "Their phone will ring. The assistant introduces itself the way you set it in Your assistant's voice and says this is a test call to check the phone line. It speaks English. Only numbers on the test list can be called.",
   "te": "వాళ్ల ఫోన్ మోగుతుంది. అసిస్టెంట్ మీరు 'మీ అసిస్టెంట్ వాయిస్'లో సెట్ చేసినట్టు తనను పరిచయం చేసుకుని, ఇది ఫోన్ లైన్ చెక్ చేసే టెస్ట్ కాల్ అని ఇంగ్లీష్‌లో చెప్తుంది. టెస్ట్ లిస్ట్‌లో ఉన్న నంబర్లకే కాల్ వెళ్తుంది.",
   "hi": "उनका फ़ोन बजेगा। असिस्टेंट अपना परिचय वैसे देगा जैसा आपने 'आपके असिस्टेंट की आवाज़' में सेट किया है और अंग्रेज़ी में बताएगा कि यह फ़ोन लाइन जाँचने की टेस्ट कॉल है। सिर्फ़ टेस्ट लिस्ट वाले नंबरों पर कॉल जाती है।",
-  "kn": "ಅವರ ಫೋನ್ ರಿಂಗ್ ಆಗುತ್ತದೆ. ಅಸಿಸ್ಟೆಂಟ್ ನೀವು 'ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಧ್ವನಿ'ಯಲ್ಲಿ ಹೊಂದಿಸಿದಂತೆ ತನ್ನನ್ನು ಪರಿಚಯಿಸಿಕೊಂಡು, ಇದು ಫೋನ್ ಲೈನ್ ಪರೀಕ್ಷಿಸುವ ಟೆಸ್ಟ್ ಕರೆ ಎಂದು ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಹೇಳುತ್ತದೆ. ಟೆಸ್ಟ್ ಪಟ್ಟಿಯಲ್ಲಿರುವ ನಂಬರ್ಸ್‌ಗೆ ಮಾತ್ರ ಕರೆ ಹೋಗುತ್ತದೆ.",
+  "kn": "ಅವರ ಫೋನ್ ರಿಂಗ್ ಆಗುತ್ತದೆ. ಅಸಿಸ್ಟೆಂಟ್ ನೀವು 'ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಧ್ವನಿ'ಯಲ್ಲಿ ಹೊಂದಿಸಿದಂತೆ ತನ್ನನ್ನು ಪರಿಚಯಿಸಿಕೊಂಡು, ಇದು ಫೋನ್ ಲೈನ್ ಪರೀಕ್ಷಿಸುವ ಟೆಸ್ಟ್ ಕಾಲ್ ಎಂದು ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಹೇಳುತ್ತದೆ. ಟೆಸ್ಟ್ ಪಟ್ಟಿಯಲ್ಲಿರುವ ನಂಬರ್ಸ್‌ಗೆ ಮಾತ್ರ ಕರೆ ಹೋಗುತ್ತದೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
-   "kn": "reviewed"
+   "kn": "draft"
   }
  },
  "tier.title": {
@@ -92628,11 +92738,11 @@
   "en": "How the assistant introduces itself on your own test call.",
   "te": "మీ సొంత టెస్ట్ కాల్‌లో అసిస్టెంట్ తనను తాను ఎలా పరిచయం చేసుకుంటుంది.",
   "hi": "आपकी अपनी टेस्ट कॉल में असिस्टेंट अपना परिचय कैसे देता है।",
-  "kn": "ನಿಮ್ಮ ಸ್ವಂತ ಟೆಸ್ಟ್ ಕರೆಯಲ್ಲಿ ಅಸಿಸ್ಟೆಂಟ್ ತನ್ನನ್ನು ಹೇಗೆ ಪರಿಚಯಿಸಿಕೊಳ್ಳುತ್ತದೆ.",
+  "kn": "ನಿಮ್ಮ ಸ್ವಂತ ಟೆಸ್ಟ್ ಕಾಲ್‌ನಲ್ಲಿ ಅಸಿಸ್ಟೆಂಟ್ ತನ್ನನ್ನು ಹೇಗೆ ಪರಿಚಯಿಸಿಕೊಳ್ಳುತ್ತದೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
-   "kn": "reviewed"
+   "kn": "draft"
   }
  },
  "tt.intro.kind.business": {
@@ -95793,11 +95903,11 @@
   "en": "Make a test call",
   "te": "టెస్ట్ కాల్ చేయండి",
   "hi": "टेस्ट कॉल करें",
-  "kn": "ಟೆಸ್ಟ್ ಕರೆ ಮಾಡಿ",
+  "kn": "ಟೆಸ್ಟ್ ಕಾಲ್ ಮಾಡಿ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
-   "kn": "reviewed"
+   "kn": "draft"
   }
  },
  "calls6.search.label": {
@@ -96255,33 +96365,33 @@
   "en": "Make a test call and see how your assistant answers. Every call will show up here.",
   "te": "టెస్ట్ కాల్ చేసి మీ అసిస్టెంట్ ఎలా జవాబు ఇస్తుందో చూడండి. ప్రతి కాల్ ఇక్కడ కనిపిస్తుంది.",
   "hi": "टेस्ट कॉल करके देखें आपका असिस्टेंट कैसे जवाब देता है। हर कॉल यहाँ दिखेगी।",
-  "kn": "ಟೆಸ್ಟ್ ಕರೆ ಮಾಡಿ ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಹೇಗೆ ಉತ್ತರಿಸುತ್ತದೆ ಎಂದು ನೋಡಿ. ಪ್ರತಿ ಕರೆ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ.",
+  "kn": "ಟೆಸ್ಟ್ ಕಾಲ್ ಮಾಡಿ ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಹೇಗೆ ಉತ್ತರಿಸುತ್ತದೆ ಎಂದು ನೋಡಿ. ಪ್ರತಿ ಕರೆ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
-   "kn": "reviewed"
+   "kn": "draft"
   }
  },
  "calls6.empty.action": {
   "en": "Make a test call",
   "te": "టెస్ట్ కాల్ చేయండి",
   "hi": "टेस्ट कॉल करें",
-  "kn": "ಟೆಸ್ಟ್ ಕರೆ ಮಾಡಿ",
+  "kn": "ಟೆಸ್ಟ್ ಕಾಲ್ ಮಾಡಿ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
-   "kn": "reviewed"
+   "kn": "draft"
   }
  },
  "calls6.empty.help": {
   "en": "Nothing is sent to customers by a test call.",
   "te": "టెస్ట్ కాల్‌తో కస్టమర్లకు ఏదీ వెళ్ళదు.",
   "hi": "टेस्ट कॉल से ग्राहकों को कुछ नहीं जाता।",
-  "kn": "ಟೆಸ್ಟ್ ಕರೆಯಿಂದ ಗ್ರಾಹಕರಿಗೆ ಏನೂ ಹೋಗುವುದಿಲ್ಲ.",
+  "kn": "ಟೆಸ್ಟ್ ಕಾಲ್‌ನಿಂದ ಗ್ರಾಹಕರಿಗೆ ಏನೂ ಹೋಗುವುದಿಲ್ಲ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
-   "kn": "reviewed"
+   "kn": "draft"
   }
  },
  "calls6.none.title": {
@@ -98388,11 +98498,11 @@
   "en": "Or press Call my phone to get a test call on a phone from the test list.",
   "te": "లేదా కాల్ మై ఫోన్ నొక్కి, టెస్ట్ జాబితాలోని ఫోన్‌కు టెస్ట్ కాల్ పొందండి.",
   "hi": "या मेरे फ़ोन पर कॉल करें दबाकर टेस्ट सूची वाले फ़ोन पर टेस्ट कॉल पाएँ।",
-  "kn": "ಅಥವಾ ನನ್ನ ಫೋನ್‌ಗೆ ಕರೆ ಒತ್ತಿ, ಟೆಸ್ಟ್ ಪಟ್ಟಿಯ ಫೋನ್‌ಗೆ ಟೆಸ್ಟ್ ಕರೆ ಪಡೆಯಿರಿ.",
+  "kn": "ಅಥವಾ ನನ್ನ ಫೋನ್‌ಗೆ ಕರೆ ಒತ್ತಿ, ಟೆಸ್ಟ್ ಪಟ್ಟಿಯ ಫೋನ್‌ಗೆ ಟೆಸ್ಟ್ ಕಾಲ್ ಪಡೆಯಿರಿ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
-   "kn": "reviewed"
+   "kn": "draft"
   }
  },
  "mya.pt.3": {
@@ -129589,11 +129699,11 @@
   "en": "Test call to my phone",
   "te": "నా ఫోన్‌కు టెస్ట్ కాల్",
   "hi": "मेरे फ़ोन पर टेस्ट कॉल",
-  "kn": "ನನ್ನ ಫೋನ್‌ಗೆ ಟೆಸ್ಟ್ ಕರೆ",
+  "kn": "ನನ್ನ ಫೋನ್‌ಗೆ ಟೆಸ್ಟ್ ಕಾಲ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
-   "kn": "reviewed"
+   "kn": "draft"
   }
  },
  "vc.test.d": {
@@ -137058,11 +137168,11 @@
   "en": "Test calls",
   "te": "టెస్ట్ కాల్స్",
   "hi": "टेस्ट कॉल",
-  "kn": "ಟೆಸ್ಟ್ ಕರೆ",
+  "kn": "ಟೆಸ್ಟ್ ಕಾಲ್ಸ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
-   "kn": "reviewed"
+   "kn": "draft"
   }
  },
  "dvh.use.errors": {
@@ -137135,11 +137245,11 @@
   "en": "Start a test call",
   "te": "టెస్ట్ కాల్ మొదలుపెట్టండి",
   "hi": "टेस्ट कॉल शुरू करें",
-  "kn": "ಟೆಸ್ಟ್ ಕರೆ ಶುರು ಮಾಡಿ",
+  "kn": "ಟೆಸ್ಟ್ ಕಾಲ್ ಶುರು ಮಾಡಿ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
-   "kn": "reviewed"
+   "kn": "draft"
   }
  },
  "cpn.once.title": {
@@ -137366,11 +137476,11 @@
   "en": "Test calls and practice are free.",
   "te": "టెస్ట్ కాల్స్, ప్రాక్టీస్ ఉచితం.",
   "hi": "टेस्ट कॉल और प्रैक्टिस मुफ़्त हैं।",
-  "kn": "ಟೆಸ್ಟ್ ಕರೆ ಮತ್ತು ಪ್ರಾಕ್ಟೀಸ್ ಉಚಿತ.",
+  "kn": "ಟೆಸ್ಟ್ ಕಾಲ್ ಮತ್ತು ಪ್ರಾಕ್ಟೀಸ್ ಉಚಿತ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
-   "kn": "reviewed"
+   "kn": "draft"
   }
  },
  "jobs.tell.link": {

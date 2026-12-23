@@ -470,7 +470,7 @@ def test_the_reasons_statuses_and_categories_are_the_databases() -> None:
     assert check_list(table, "category") == set(get_args(Category))
     reason_block = table[table.index("reason ") : table.index("flags ")]
     # job CP added one reason (the campaign worker's message under an approved campaign) in its own migration
-    campaign_words = {"campaign_approved"}
+    campaign_words = {"campaign_approved", "not_confirmed"}   # and "Not a customer" one more (migration 20261231998730)
     assert (
         set(re.findall(r"'([a-z_]+)'", reason_block)) | campaign_words
         == set(get_args(Reason))
@@ -1054,3 +1054,14 @@ def test_sending_a_template_takes_a_template_and_never_words_and_answers_like_a_
     fresh = World()
     fresh.call("POST", f"/conversations/{LEAD}/template", "a_owner", {"template_id": TPL})
     assert [c for c in fresh.db.calls if c[0] == "conversation_template_send"][0][2]["p_message_id"], "a message id is made when none is given"
+
+
+def test_a_message_held_until_the_customer_question_is_answered_is_listed_with_its_reason(w: World) -> None:
+    """A held automatic message (migration 20261231998730) must never break the approval queue or the message list of the whole shop."""
+    w.db.messages[M1] = message_row(M1, status="needs_approval", reason="not_confirmed", scheduled_for=None)
+    approvals = w.call("GET", "/outbox/approvals", "a_owner")
+    assert approvals.status_code == 200
+    item = approvals.json()["items"][0]
+    assert item["reason"] == "not_confirmed" and item["reason_text"].startswith("Answer the question first")
+    listed = w.call("GET", "/outbox/messages?limit=5", "a_owner")
+    assert listed.status_code == 200 and any(i["reason"] == "not_confirmed" for i in listed.json()["items"])

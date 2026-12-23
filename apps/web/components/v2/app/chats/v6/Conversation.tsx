@@ -172,6 +172,7 @@ export function Conversation(p: ConversationProps) {
   const draft = React.useRef<{ key: string; id: string } | null>(null);
   const sending = React.useRef(false);
   const edit = (v: string) => {
+    if (v.trim() === "") draft.current = null; // an emptied box drops the old id: the same words typed later are a new message, never a replay that says "Sent." (L1)
     setText(v);
     if (v !== "") setPeek(true);
   };

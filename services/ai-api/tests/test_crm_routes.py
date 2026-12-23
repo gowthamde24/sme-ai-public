@@ -504,6 +504,7 @@ DELETE_ALLOWED = {
     "/v1/tenants/{tenant_id}/wa-providers/{provider}",   # a provider connection's own stored key
     "/v1/tenants/{tenant_id}/employees/{employee_id}/call-list/people/{person_id}",
     "/v1/tenants/{tenant_id}/recurring-reminders/{reminder_id}",   # a rule: marked deleted only
+    "/v1/tenants/{tenant_id}/ignored-numbers/{ignored_id}",   # undo of "Not a customer"
 }
 
 

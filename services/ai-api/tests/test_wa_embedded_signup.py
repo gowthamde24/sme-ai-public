@@ -82,6 +82,22 @@ def test_disconnect_disables_first_then_unsubscribes(w: World) -> None:
     assert w.call("POST", T + "/whatsapp/disconnect", "a_admin").status_code == 403
 
 
+def test_switching_on_subscribes_first_and_never_turns_a_working_number_off(w: World) -> None:
+    w.call("POST", T + "/whatsapp/connect", "a_owner", BODY)
+    w.call("POST", T + "/whatsapp/disconnect", "a_owner")
+    assert WABA not in w.graph.subscribed
+    r = w.call("POST", T + "/whatsapp/account/activate", "a_owner")
+    assert r.status_code == 200 and r.json()["status"] == "active"
+    assert WABA in w.graph.subscribed, "Switch on subscribes again"
+    w.graph.tokens = {"other"}   # Meta refuses our token now: a temporary error
+    r = w.call("POST", T + "/whatsapp/account/activate", "a_owner")
+    assert r.status_code == 502 and r.json()["error"]["code"] == "whatsapp_connect_refused"
+    assert w.repo.account is not None and w.repo.account["status"] == "active", "a working number is never switched off by a refused Switch on"
+    w.call("POST", T + "/whatsapp/disconnect", "a_owner")
+    r = w.call("POST", T + "/whatsapp/account/activate", "a_owner")
+    assert r.status_code == 502 and w.repo.account["status"] == "disabled", "and a switched-off one is not shown active while it receives nothing"
+
+
 def test_the_runtime_has_no_secret_in_its_repr() -> None:
     text = repr(WhatsAppRuntime(repository=None, app_secret="s3cret-value", app_id="1", config_id="2"))   # type: ignore[arg-type]
     assert "s3cret-value" not in text

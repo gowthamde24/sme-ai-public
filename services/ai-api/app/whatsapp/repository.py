@@ -16,10 +16,19 @@ from typing import Any, Protocol
 import httpx
 
 from app.crm.repository import NotFoundError, classify_error
+from app.erasure.repository import KeyMissingError
 from app.server_calls import user_of
 from app.tenancy.repository import MfaRequired, RepositoryError, UpstreamError
 
 logger = logging.getLogger("app.whatsapp.repository")
+
+
+class NoNumberToIgnoreError(RepositoryError):
+    """SM632: Meta gave this person no number (a WhatsApp username), so "Not a customer" cannot ignore them yet (migration 20261231998730)."""
+
+
+class HasBusinessRecordsError(RepositoryError):
+    """SM631: this person has orders, quotes or money records; "Not a customer" does not remove them (migration 20261231998730)."""
 
 
 class WhatsAppStateError(RepositoryError):
@@ -40,6 +49,13 @@ class WhatsAppRepository(Protocol):
     def account_save(self, token: str, tenant_id: uuid.UUID, args: dict[str, Any]) -> dict[str, Any]: ...
     def account_set_status(self, token: str, tenant_id: uuid.UUID, status: str) -> dict[str, Any]: ...
     def waba_in_use_elsewhere(self, token: str, tenant_id: uuid.UUID, waba_id: str) -> bool: ...
+    def number_use_set(self, token: str, tenant_id: uuid.UUID, use: str) -> dict[str, Any]: ...
+    def customer_check_yes(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> dict[str, Any]: ...
+    def not_a_customer(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID, request_id: uuid.UUID) -> dict[str, Any]: ...
+    def ignored_list(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]: ...
+    def not_a_customer_check(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> dict[str, Any]: ...
+    def not_a_customer_people(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> list[dict[str, Any]]: ...
+    def ignored_undo(self, token: str, tenant_id: uuid.UUID, ignored_id: uuid.UUID) -> dict[str, Any]: ...
     def template_list(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]: ...
     def template_save(self, token: str, args: dict[str, Any]) -> dict[str, Any]: ...
     def template_set_status(self, token: str, tenant_id: uuid.UUID, template_id: uuid.UUID, status: str) -> dict[str, Any]: ...
@@ -64,16 +80,25 @@ class PostgrestWhatsAppRepository:
         code = str(body.get("code", "")) if isinstance(body, dict) else ""
         if code == "SM621":
             return WhatsAppStateError(code)
+        if code == "SM631":
+            return HasBusinessRecordsError(code)
+        if code == "SM632":
+            return NoNumberToIgnoreError(code)
+        if code == "SM221":   # "Not a customer": a contact's key could not be recorded; the same clear answer as the erasure (409 erasure_key_missing)
+            return KeyMissingError(code)
         if code == "SM306":
             return MfaRequired(code)
         if code == "23503":
             return NotFoundError(code)
         return classify_error(status, body)
 
-    def _rpc(self, token: str, function: str, args: dict[str, Any]) -> Any:
+    def _rpc(self, token: str, function: str, args: dict[str, Any], *, timeout: float | None = None) -> Any:
         headers = {"apikey": self._anon_key, "Accept": "application/json", "Authorization": f"Bearer {token}"}
         try:
-            response = self._client.post(f"/rpc/{function}", json=args, headers=headers)
+            if timeout is None:
+                response = self._client.post(f"/rpc/{function}", json=args, headers=headers)
+            else:
+                response = self._client.post(f"/rpc/{function}", json=args, headers=headers, timeout=httpx.Timeout(timeout, connect=5.0))
         except httpx.HTTPError as exc:
             logger.error("whatsapp data layer unreachable: %s", exc.__class__.__name__)
             raise UpstreamError("data layer unreachable") from None
@@ -146,6 +171,32 @@ class PostgrestWhatsAppRepository:
         if self._server_token is None or user is None:
             return True
         return self._rpc(self._server_token(), "whatsapp_waba_in_use_elsewhere", {"p_user": user, "p_tenant_id": str(tenant_id), "p_waba_id": waba_id}) is True
+
+    # "Not a customer" and "Is this a customer?" (migration 20261231998730)
+    def number_use_set(self, token: str, tenant_id: uuid.UUID, use: str) -> dict[str, Any]:
+        return self._object(token, "whatsapp_number_use_set", {"p_tenant_id": str(tenant_id), "p_use": use})
+
+    def customer_check_yes(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> dict[str, Any]:
+        return self._object(token, "customer_check_yes", {"p_tenant_id": str(tenant_id), "p_lead_id": str(lead_id)})
+
+    def not_a_customer(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID, request_id: uuid.UUID) -> dict[str, Any]:
+        # the erasure inside may take long: the database allows the call 300 s (migration 20261231998730), the API waits as long
+        result = self._rpc(token, "not_a_customer", {"p_tenant_id": str(tenant_id), "p_lead_id": str(lead_id), "p_request_id": str(request_id)}, timeout=310.0)
+        if not isinstance(result, dict):
+            raise UpstreamError("unexpected function result")
+        return result
+
+    def not_a_customer_people(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> list[dict[str, Any]]:
+        return self._array(token, "not_a_customer_people", {"p_tenant_id": str(tenant_id), "p_lead_id": str(lead_id)})
+
+    def ignored_list(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
+        return self._array(token, "ignored_numbers_list", {"p_tenant_id": str(tenant_id)})
+
+    def not_a_customer_check(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> dict[str, Any]:
+        return self._object(token, "not_a_customer_check", {"p_tenant_id": str(tenant_id), "p_lead_id": str(lead_id)})
+
+    def ignored_undo(self, token: str, tenant_id: uuid.UUID, ignored_id: uuid.UUID) -> dict[str, Any]:
+        return self._object(token, "ignored_number_undo", {"p_tenant_id": str(tenant_id), "p_id": str(ignored_id)})
 
     def template_list(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
         return self._array(token, "wa_template_list", {"p_tenant_id": str(tenant_id)})

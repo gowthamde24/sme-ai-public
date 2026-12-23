@@ -159,10 +159,11 @@ describe("sending to the outbox", () => {
     const actions = show({ photos: sixPhotos });
     await chooseLead();
     fireEvent.change(screen.getByLabelText("Caption"), { target: { value: "  A lovely saree for you  " } });
-    fireEvent.change(screen.getByLabelText("Language of the message"), { target: { value: "ta" } });
+    expect([...(screen.getByLabelText("Language of the message") as HTMLSelectElement).options].map((o) => o.value)).toEqual(["en", "te", "hi", "kn"]); // the four launch languages only
+    fireEvent.change(screen.getByLabelText("Language of the message"), { target: { value: "kn" } });
     fireEvent.click(screen.getAllByRole("checkbox", { name: /photo 2/ })[0]);
     await send();
-    expect(actions.send).toHaveBeenCalledWith({ messageId: MSG, itemId: IDS.ITEM_A, leadId: IDS.LEAD_FOUND, photoIds: [sixPhotos[0].id, sixPhotos[2].id, sixPhotos[3].id], text: "A lovely saree for you", language: "ta", keepRecord: true });
+    expect(actions.send).toHaveBeenCalledWith({ messageId: MSG, itemId: IDS.ITEM_A, leadId: IDS.LEAD_FOUND, photoIds: [sixPhotos[0].id, sixPhotos[2].id, sixPhotos[3].id], text: "A lovely saree for you", language: "kn", keepRecord: true });
   });
 
   it("'keep a record' is ticked by default, and unticking it is sent as false", async () => {
