@@ -9,7 +9,7 @@ import type { PackFrame } from "./nav";
  */
 export type { AiUsage, PackFrame, Plan };
 /** What the business card needs of the wallet (`GET .../billing/balance`, lib/balance/source.ts) to say "Free start" or "Pay per use" (frame-parts.tsx `planText`). Money in paise; `planName` is the owner-facing name (lib/plan/names.ts). */
-export type PlanWallet = { paise: number; freeStartLeftPaise: number | null; planName: string | null; /** the shop's calls are free (billing-exempt): the line under the name in the person's language ("Calls are free"; plain data, so the frame's dictionary stays small), and the menu never offers Add credits */ exempt?: string };
+export type PlanWallet = { paise: number; freeStartLeftPaise: number | null; planName: string | null; /** the shop's calls are free (billing-exempt), in the person's language (Settings says it in place of the plan) */ exempt?: string };
 export type FrameData = {
   plan: Plan | null;
   usage: AiUsage | null;
@@ -29,8 +29,9 @@ export type FrameData = {
   v4?: boolean;
   /** Design system v6 is on (DESIGN_V6): the new side menu and the new pages. Absent = off. */
   ds?: boolean;
-  /** FREE EARLY ACCESS (EARLY_ACCESS=1): nothing in the app asks for money: no Top up, no Plan & usage link under the menu. Absent = off. */
-  earlyAccess?: boolean;
+  /** Nothing is paid here: free early access (EARLY_ACCESS=1), or a shop whose calls are free (billing-exempt). The line under the business name in the person's language (plain data: the frame's dictionary and its script stay small);
+   *  no balance, no Add credits and no Plan & usage link in the menu then. Absent = the shop pays. */
+  free?: string;
   /** SETTINGS_OPEN: Settings is one page of hairline sections, no Settings | Team tab row. Absent = off. */
   settingsOpen?: boolean;
   /** JOBS is on (the one design system: round ticks, solid status chips, the branded loading; jobs on Today). Absent = off. */

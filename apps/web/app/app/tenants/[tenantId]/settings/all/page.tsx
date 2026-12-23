@@ -602,7 +602,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
                 )}
                 <div>
                   <dt className="text-sm text-muted">{t("settings.business.plan")}</dt>
-                  <dd data-part="business-plan" className="font-display text-xl font-semibold">{earlyAccess() ? t("frame.early") : (planText(plan, labels, wallet) ?? t("frame.notyet"))}</dd>
+                  <dd data-part="business-plan" className="font-display text-xl font-semibold">{earlyAccess() ? t("frame.early") : (wallet?.exempt ?? planText(plan, labels, wallet) ?? t("frame.notyet"))}</dd>
                 </div>
                 <div>
                   <dt className="text-sm text-muted">{t("settings.business.url")}</dt>

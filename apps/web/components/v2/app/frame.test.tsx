@@ -83,7 +83,7 @@ describe("SideNav", () => {
     expect(document.querySelector('[data-nav-badge="m-today"]')).toHaveTextContent("5");
   });
   it("a shop whose calls are free: 'Calls are free' under the name and no Add credits in the menu; a balance that cannot be read keeps the way to Billing", () => {
-    side(owner, { ...loaded, plan: null, ds: true, balance: null, wallet: { paise: 0, freeStartLeftPaise: null, planName: null, exempt: "Calls are free" } });
+    side(owner, { ...loaded, plan: null, ds: true, balance: null, wallet: null, free: "Calls are free" });
     expect(screen.getByText("Calls are free")).toBeInTheDocument();
     expect(screen.queryByText("Not available yet")).toBeNull();
     expect(screen.queryByRole("link", { name: "Add credits" })).toBeNull();
@@ -257,15 +257,14 @@ describe("WorkspaceSwitcher", () => {
     expect(lines(paid, "kn")).toBe("ಪೇ ಪರ್ ಯೂಸ್");
   });
   it("a shop whose calls are free says so, also when its plan is one the web cannot read; a balance and a plan that both cannot be read stay 'Not available yet' (23 Dec 2026)", () => {
-    const free = { paise: 0, freeStartLeftPaise: null, planName: null, exempt: "Calls are free" };
-    render(<WorkspaceSwitcher memberships={only("owner")} plan={null} wallet={free} />);
+    render(<WorkspaceSwitcher memberships={only("owner")} plan={null} wallet={null} free="Calls are free" />);
     expect(screen.getByRole("link")).toHaveTextContent("Acme SilksCalls are free");
     cleanup();
     render(<WorkspaceSwitcher memberships={only("owner")} plan={null} wallet={null} />);
     expect(screen.getByRole("link")).toHaveTextContent("Not available yet");
   });
   it("under free early access the grey line says so instead of the plan (one name line + one grey line)", () => {
-    render(<WorkspaceSwitcher memberships={only("owner")} plan={loaded.plan} early />);
+    render(<WorkspaceSwitcher memberships={only("owner")} plan={loaded.plan} free="Free early access" />);
     expect(screen.getByRole("link")).toHaveTextContent("Acme SilksFree early access");
   });
   it("two or more: the name opens the list, with each role, and goes to a workspace's HOME, never the same sub-page", () => {
