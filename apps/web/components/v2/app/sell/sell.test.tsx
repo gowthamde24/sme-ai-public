@@ -23,7 +23,7 @@ vi.mock("./LazyWork", async () => {
 
 afterEach(cleanup);
 const dict = appDict("en") as Record<string, string>;
-const wordsOf = (d: Record<string, string>) => Object.fromEntries(Object.entries(d).filter(([k]) => k.startsWith("jobs.sell.") || k.startsWith("wls.") || k.startsWith("catalogue.colour.") || k === "jobs.tb.s5.security"));
+const wordsOf = (d: Record<string, string>) => Object.fromEntries(Object.entries(d).filter(([k]) => k.startsWith("jobs.sell.") || k.startsWith("wls.") || /^catalogue\.(colour|fabric|band)\./.test(k) || ["catalogue.field.fabric", "catalogue.field.price_band", "catalogue.err.band"].includes(k) || k === "jobs.tb.s5.security"));
 const words = wordsOf(dict);
 const BASE = "/app/tenants/t";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -273,6 +273,13 @@ describe("Say it, Take photos, Import a sheet: nothing is saved until Save", () 
     fireEvent.change(within(dialog).getByLabelText("Tell me what you sell"), { target: { value: "Red towel under 500 rupees" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Show what you understood" }));
     expect(await screen.findByLabelText("Price in rupees")).toHaveValue("");
+    // no price: a range is asked, and none is chosen for the owner; it goes away again when a price is written
+    expect(screen.getByLabelText("Price range")).toHaveValue("");
+    expect(screen.getByLabelText("Fabric")).toHaveValue("other");
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Mysore silk" } });
+    expect(screen.getByLabelText("Fabric")).toHaveValue("mysore_silk"); // the guess is shown, and can be changed
+    fireEvent.change(screen.getByLabelText("Price in rupees"), { target: { value: "500" } });
+    expect(screen.queryByLabelText("Price range")).toBeNull();
   });
   it("no name in what was said: it says so and keeps the box", async () => {
     section("products");

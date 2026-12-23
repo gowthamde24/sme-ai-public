@@ -170,6 +170,20 @@ describe("saving: details, photos with progress, order, then show", () => {
     expect(actions.save).toHaveBeenCalledWith(ID, expect.objectContaining({ name: "Red saree", fabric: "other", priceBand: "5k_10k" }));
   });
 
+  it("taking the exact price away takes away the range it had set; a range the owner chose comes back", () => {
+    show();
+    const price = screen.getByLabelText(/Exact price/);
+    const band = screen.getByLabelText("Price range");
+    fireEvent.change(price, { target: { value: "7500" } });
+    expect(band).toHaveValue("5k_10k");
+    fireEvent.change(price, { target: { value: "" } });
+    expect(band).toHaveValue("");
+    fireEvent.change(band, { target: { value: "above_50k" } });
+    fireEvent.change(price, { target: { value: "7500" } });
+    fireEvent.change(price, { target: { value: "" } });
+    expect(band).toHaveValue("above_50k");
+  });
+
   it("the guess from the name goes away again when the name no longer says it", () => {
     show();
     const name = screen.getByLabelText("Name");
