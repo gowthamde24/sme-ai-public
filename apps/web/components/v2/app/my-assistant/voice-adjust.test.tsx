@@ -460,7 +460,7 @@ describe("the voice card: the Adjust button", () => {
     const row = document.querySelector('[data-voice="te-ramya_vani"]') as HTMLElement;
     expect(within(row).getByText("Test tuned voice")).toBeInTheDocument();
     expect(row).toHaveTextContent("Tuned by");
-    expect(row).toHaveTextContent("Voice by our voice partner");
+    expect(row).toHaveTextContent("Voice by a partner company");
     expect(row).not.toHaveTextContent(/Cartesia|Sarvam/);
     expect(row).toHaveTextContent("Delivery: pace 1.1.");
     expect(document.querySelector('[data-voice="te-ramya"]')).not.toBeNull();

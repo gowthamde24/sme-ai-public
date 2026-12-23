@@ -44,7 +44,7 @@ export type PickerVoice = {
   baseVoiceId?: string | null;
   /** The server's words for the badge ("Tuned by Stack19 for phone calls"), shown when it sends them. */
   tunedNote?: string | null;
-  /** Who makes the voice ("cartesia" or "sarvam"), for the line "Voice by our voice partner" (never its name, 23 Dec 2026) in the details of a tuned voice. */
+  /** Who makes the voice ("cartesia" or "sarvam"), for the line "Voice by a partner company" (never its name, and never "our voice", 23 Dec 2026) in the details of a tuned voice. */
   provider?: "cartesia" | "sarvam" | null;
 };
 export type Choices = Partial<Record<PickerLang, string | null>>;
