@@ -6,7 +6,7 @@
   CANCEL                                -> their own next visit is cancelled
 
 A business that saved no opening hours has no times to offer: the team gets ONE open item with a fixed text ("Visit request: read the chat ...") and the reply says so. No date is read, asked or
-promised here. While such a request is open, RESCHEDULE and CANCEL change that item to "Visit request changed: read the chat". When it cannot be written down, nothing is promised.
+promised here. RESCHEDULE and CANCEL always go to the team there: they add or change that item to "Visit request changed: read the chat". When it cannot be written down, nothing is promised.
 
 The database decides everything (hours, closed days, buffer, staff, capacity, Google busy time, one person cannot be in two places, the owner's switch "the assistant may book visits"): this module only reads
 the customer's words, asks, and says the fixed templates (app.visits.booking_texts). When the business has not switched it on, or a message is not about booking, it returns None and the usual reply goes on.
@@ -29,8 +29,11 @@ logger = logging.getLogger("app.autoreply.booking")
 
 _CHOICE = re.compile(r"^\s*([1-9])\s*[.)]?\s*$")
 _CANCEL = re.compile(r"(\bcancel\b|\bcancell?ation\b|రద్దు|रद्द|ರದ್ದು)", re.IGNORECASE)
-_RESCHEDULE = re.compile(r"(\breschedule\b|\bre-schedule\b|\bpostpone\b|\bchange (the |my )?(time|date|slot|visit|appointment)|మార్చ(?![ి్])|बदल|ಬದಲ)", re.IGNORECASE)
-# (మార్చి is the month of March: only మార్చు, మార్చండి, మార్చాలి ... mean "change")
+_RESCHEDULE = re.compile(r"(\breschedule\b|\bre-schedule\b|\bpostpone\b|\bchange (the |my )?(time|date|slot|visit|appointment)|మార్చ(?![ి్])|(?:టైమ్|టైం|సమయం)\S*\s+మార్చి\s.*పెట్ట|बदल|ಬದಲ)", re.IGNORECASE)
+# (మార్చి is the month of March: only మార్చు, మార్చండి, మార్చాలి ... mean "change", and "టైమ్ మార్చి ... పెట్టండి": change the time and set ...)
+# "I can't visit / can't come" asks for no visit (unless the same message asks to book one)
+_CANNOT = re.compile(r"(\b(can'?t|can’t|cannot|can not|unable to|won'?t be able to|won’t be able to)\s+(visit|come|make it)\b|రాలే[నమ]|नहीं आ (सक|पा)|ಬರಲು ಆಗ(ುವುದಿಲ್ಲ|ುತ್ತಿಲ್ಲ|ಲ್ಲ|ಲ್ವ))", re.IGNORECASE)
+_BOOK_ONE = re.compile(r"(\b(book|slots?|can i (visit|come)|another (appointment|day|time))\b|బుక్ చే|बुक कर|बुकिंग कर|ಬುಕ್ ಮಾಡ)", re.IGNORECASE)
 _BOOK = re.compile(r"(\bbook(ing)?\b|\bappointments?\b|\bslots?\b|\bvisit\b|\bwhen can i (come|visit)\b|అపాయింట్|బుక్|బుకింగ్|अपॉइंटमेंट|बुक|बुकिंग|ಅಪಾಯಿಂಟ್|ಬುಕ್|ಬುಕಿಂಗ್)", re.IGNORECASE)
 
 
@@ -54,6 +57,11 @@ class BookingReply:
 # (migration 20261231998799), and the web shows them in the reader's language (components/v2/app/today/visit-request.ts).
 REQUEST = "Visit request: read the chat and confirm the day and time"
 REQUEST_CHANGED = "Visit request changed: read the chat"
+
+
+def _by_a_person(have: dict[str, Any]) -> bool:
+    """A request is open, or the shop saved no opening hours: "change" and "cancel" are for the team (also after it dealt with the request)."""
+    return have.get("request_open") is True or have.get("no_hours") is True
 
 
 def _parse(value: Any) -> datetime:
@@ -80,7 +88,7 @@ class BookingFlow:
         if _RESCHEDULE.search(text):
             return self._offer(token, tenant, lead, language, enquiry, moving=True)
         if _BOOK.search(text):
-            return self._offer(token, tenant, lead, language, enquiry, moving=False)
+            return self._offer(token, tenant, lead, language, enquiry, moving=False, cannot=bool(_CANNOT.search(text)) and not _BOOK_ONE.search(text))
         return None
 
     # ------------------------------------------------------------------------------------------------------------------------------
@@ -89,7 +97,7 @@ class BookingFlow:
         gloss = bt.render(kind, "en", **kw) if language != "en" else None
         return BookingReply(text=text, language=language, gloss_en=gloss, hold=not bt.is_checked(language))
 
-    def _offer(self, token: str, tenant: uuid.UUID, lead: uuid.UUID, language: str, enquiry: uuid.UUID, *, moving: bool, kind: bt.Kind = "offer") -> BookingReply | None:
+    def _offer(self, token: str, tenant: uuid.UUID, lead: uuid.UUID, language: str, enquiry: uuid.UUID, *, moving: bool, kind: bt.Kind = "offer", cannot: bool = False) -> BookingReply | None:
         visit: uuid.UUID | None = None
         have = self._repo.next_visit(token, tenant, lead)
         if have.get("visit_id") is not None:
@@ -97,7 +105,9 @@ class BookingFlow:
             if not moving:
                 return self._say("have_visit", language, starts_at=_parse(have["starts_at"]))
         elif moving:
-            return self._to_team(token, enquiry, REQUEST_CHANGED, language, "team_told") if have.get("request_open") is True else self._say("no_visit", language)
+            return self._to_team(token, enquiry, REQUEST_CHANGED, language, "team_told") if _by_a_person(have) else self._say("no_visit", language)
+        elif cannot:
+            return None   # "I can't visit" with nothing booked: no request, no times
         answer = self._repo.offer_slots(token, tenant, lead, language, visit)
         if answer.get("reason") == "off":
             return None   # the business has not let the assistant book: the usual reply goes on
@@ -136,7 +146,7 @@ class BookingFlow:
         if status == "cancelled":
             return self._say("cancelled", language)
         if status == "no_visit":
-            if self._repo.next_visit(token, tenant, lead).get("request_open") is True:
+            if _by_a_person(self._repo.next_visit(token, tenant, lead)):
                 return self._to_team(token, enquiry, REQUEST_CHANGED, language, "team_told")
             return self._say("no_visit", language)
         return None
