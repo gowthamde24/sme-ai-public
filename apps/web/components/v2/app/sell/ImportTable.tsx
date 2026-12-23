@@ -4,7 +4,10 @@ import { Check, X } from "lucide-react";
 
 import { counts, restatus, type ImportRow, type RowStatus } from "@/lib/sell/sheet-parse";
 
+import { rupeeText } from "@/lib/sell/text";
+
 import type { makeT } from "../words";
+import { HeardPrice } from "./HeardPrice";
 
 type T = ReturnType<typeof makeT>;
 
@@ -15,6 +18,7 @@ const TONE: Record<RowStatus, string> = {
   no_name: "text-red-text",
   duplicate: "text-muted",
   too_cheap: "text-red-text",
+  confirm: "text-amber-text",
 };
 const field = "min-h-11 w-full min-w-0 rounded-xl border border-edge bg-surface px-3 text-[16px] text-ink";
 
@@ -59,15 +63,15 @@ export function ImportTable({ said, listName, fillCategory, rows, added, file, c
       {cut ? <p className="m-0 rounded-xl bg-[var(--jb-info-soft)] px-3.5 py-3 text-[14px] leading-snug text-ink">{t("jobs.sell.imp.cut")}</p> : null}
       <ul data-part="import-rows" className="m-0 flex max-h-[52dvh] list-none flex-col divide-y divide-line overflow-y-auto rounded-xl border border-line bg-surface p-0 md:max-h-[58dvh]">
         {rows.map((r, i) => (
-          <li key={r.id} data-row={r.status} data-unsure={unsure(r) ? "true" : undefined} className={`${unsure(r) ? "bg-[var(--jb-info-soft)] " : ""}grid grid-cols-[minmax(0,1fr)_7.25rem] items-center gap-x-2 gap-y-0.5 px-3 py-2 md:grid-cols-[minmax(0,1fr)_9rem_minmax(0,12rem)_auto] md:gap-y-0 ${r.status === "duplicate" ? "opacity-60" : ""}`}>
+          <li key={r.id} data-row-id={r.id} data-row={r.status} data-unsure={unsure(r) ? "true" : undefined} className={`${unsure(r) ? "bg-[var(--jb-info-soft)] " : ""}grid grid-cols-[minmax(0,1fr)_7.25rem] items-center gap-x-2 gap-y-0.5 px-3 py-2 md:grid-cols-[minmax(0,1fr)_9rem_minmax(0,12rem)_auto] md:gap-y-0 ${r.status === "duplicate" ? "opacity-60" : ""}`}>
             <input value={r.name} onChange={(e) => set(r.id, { name: e.target.value })} aria-label={t("jobs.sell.imp.name_of", { n: i + 1 })} placeholder={t("jobs.sell.imp.col.name")} maxLength={120} disabled={busy} className={field} />
             <label className="relative">
               <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[16px] text-muted">₹</span>
-              <input value={r.priceText.replace(/^\s*(₹|rs\.?|inr)\s*/i, "")} onChange={(e) => set(r.id, { priceText: e.target.value, ...(r.askPrice ? { optionalPrice: false } : {}) })} aria-label={t("jobs.sell.imp.price_of", { n: i + 1 })} inputMode="decimal" maxLength={20} disabled={busy} className={`${field} pl-7`} />
+              <input value={r.priceText.replace(/^\s*(₹|rs\.?|inr)\s*/i, "")} data-cell="price" onChange={(e) => set(r.id, { priceText: e.target.value, heard: false, ...(r.askPrice ? { optionalPrice: false } : {}) })} aria-label={t("jobs.sell.imp.price_of", { n: i + 1 })} inputMode="decimal" maxLength={20} disabled={busy} className={`${field} pl-7`} />
             </label>
             <span data-part="row-status" className={`col-start-1 row-start-2 flex items-center gap-1.5 text-[14px] font-semibold leading-snug md:col-start-auto md:row-start-auto ${TONE[r.status]}`}>
               {r.status === "ok" ? <Check aria-hidden="true" className="size-4 shrink-0" /> : null}
-              {t(r.status === "ok" && r.priceText.trim() === "" ? "jobs.sell.imp.s.ok_no_price" : r.status === "no_price" && r.askPrice ? "jobs.sell.imp.s.ask_price" : `jobs.sell.imp.s.${r.status}`)}
+              {t(r.status === "confirm" ? "jobs.sell.imp.s.ask_price" : r.status === "ok" && r.priceText.trim() === "" ? "jobs.sell.imp.s.ok_no_price" : r.status === "no_price" && r.askPrice ? "jobs.sell.imp.s.ask_price" : `jobs.sell.imp.s.${r.status}`)}
               {r.note ? <span data-part="row-note" className="font-normal text-muted"> · {r.note}</span> : null}
               {unsure(r) && r.status === "ok" ? <span data-part="row-check"> · {t("jobs.sell.imp.check")}</span> : null}
               {r.status === "no_price" && r.askPrice ? (
@@ -79,10 +83,24 @@ export function ImportTable({ said, listName, fillCategory, rows, added, file, c
             <button type="button" aria-label={t("jobs.sell.imp.remove", { n: i + 1 })} disabled={busy} onClick={() => onRows(restatus(rows.filter((x) => x.id !== r.id), added))} className="col-start-2 row-start-2 grid size-11 place-items-center justify-self-end rounded-md text-muted hover:bg-surface-2 md:col-start-auto md:row-start-auto">
               <X aria-hidden="true" className="size-4" />
             </button>
+            {r.status === "confirm" && r.price !== null ? (
+              <div className="col-span-full pb-1 pt-1.5">
+                <HeardPrice
+                  amount={rupeeText(Math.round(r.price * 100))}
+                  busy={busy}
+                  t={t}
+                  onYes={() => set(r.id, { heard: false })}
+                  onChange={() => {
+                    set(r.id, { priceText: "", heard: false });
+                    document.querySelector<HTMLInputElement>(`[data-row-id="${r.id}"] [data-cell="price"]`)?.focus();
+                  }}
+                />
+              </div>
+            ) : null}
           </li>
         ))}
       </ul>
-      {c.ready === 0 ? <p className="m-0 text-[14px] leading-snug text-muted">{t("jobs.sell.imp.none_ready")}</p> : <p className="m-0 text-[13.5px] leading-snug text-muted">{t("jobs.sell.imp.note")}</p>}
+      {rows.some((r) => r.status === "confirm") ? null : c.ready === 0 ? <p className="m-0 text-[14px] leading-snug text-muted">{t("jobs.sell.imp.none_ready")}</p> : <p className="m-0 text-[13.5px] leading-snug text-muted">{t("jobs.sell.imp.note")}</p>}
       <div className="flex flex-wrap gap-2.5">
         <button type="button" data-action="import-add" disabled={busy || c.ready === 0} onClick={onAdd} className="jb-press inline-flex min-h-12 items-center justify-center gap-2 rounded-md border border-brand-edge bg-brand px-5 text-[16px] font-bold text-on-brand disabled:opacity-50">
           <Check aria-hidden="true" className="size-4" />

@@ -2,7 +2,7 @@ import { COLOURS, type Colour } from "@/lib/api/catalogue";
 
 import { EMPTY } from "./forms";
 import { asciiDigits } from "./digits";
-import { countIn, priceIn } from "./say-price";
+import { countIn, noStockAt, priceIn } from "./say-price";
 import type { PropertyStatus, QtyUnit, SellForm, SellStyle, SizeUnit } from "./types";
 
 /**
@@ -27,7 +27,11 @@ function nameOf(text: string, stops: readonly (number | null)[], after: number |
 const UNITS: [RegExp, QtyUnit][] = [[/\bmetres?\b|\bmeters?\b|\bm\b/i, "metre"], [/\bkg\b|\bkilos?\b/i, "kg"], [/\bsets?\b/i, "set"], [/\bdozens?\b/i, "dozen"], [/\bpieces?\b|\bpcs\b/i, "piece"]];
 
 /** Did the owner name more than one product? The sheet takes one at a time (a price list has many amounts by nature). */
-export const severalIn = (style: SellStyle, raw: string): boolean => style !== "pricelist" && style !== "properties" && priceIn(raw.replace(/\s+/g, " ").trim()).several;
+export const severalIn = (style: SellStyle, raw: string): boolean => {
+  if (style === "pricelist" || style === "properties") return false;
+  const h = priceIn(raw.replace(/\s+/g, " ").trim());
+  return h.several || (style === "products" && h.another);
+};
 
 export function understand<S extends SellStyle>(style: S, raw: string): SellForm[S] {
   const said = raw.replace(/\s+/g, " ").trim();
@@ -37,7 +41,8 @@ export function understand<S extends SellStyle>(style: S, raw: string): SellForm
   // a service may say "from 500": that is its own switch ("from"), so the amount after it stands
   const amount = style === "services" ? priceIn(text.replace(/\bfrom\b/i, "    ")).price : heard.price;
   const count = style === "products" ? countIn(text, heard) : null;
-  const name = nameOf(said, [heard.from, count?.at ?? null], heard.to);
+  const none = style === "products" ? noStockAt(text) : null;
+  const name = nameOf(said, [heard.from, count?.at ?? null, none], heard.to);
   if (style === "products") {
     const p = f as SellForm["products"];
     p.name = name;
@@ -45,6 +50,7 @@ export function understand<S extends SellStyle>(style: S, raw: string): SellForm
     const low = text.toLowerCase();
     p.colours = (COLOURS as readonly Colour[]).filter((c) => new RegExp(`\\b${c}\\b`).test(low)).slice(0, 4);
     if (count) p.count = count.count;
+    else if (none !== null) p.count = "0"; // "స్టాక్ లేదు"
     if (/few left|only a few/i.test(text)) p.stock = "few_left";
     else if (/made to order|on order/i.test(text)) p.stock = "made_to_order";
   } else if (style === "services") {

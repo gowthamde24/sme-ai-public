@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 
 
 import { COLOURS, MAX_COLOURS } from "@/lib/api/catalogue";
 import { fileKindOf, MAX_FILE_BYTES } from "@/lib/assistant-work/files";
-import { buildEntry, EMPTY, formOf, type Refusal, rupeesOf } from "@/lib/sell/forms";
+import { buildEntry, EMPTY, formOf, heardPrice, pricePart, type Refusal, rupeesOf, withoutPrice } from "@/lib/sell/forms";
 import { newEntryId } from "@/lib/sell/ids";
 import { BATCH_EXAMPLE, NAME_EXAMPLE, NOTE_EXAMPLE, PLACE_EXAMPLE, SAY_EXAMPLE, SIZE_SHORT } from "@/lib/sell/text";
 import { BOOKING_WORDS, PLACE_WORDS, PROPERTY_STATUSES, QTY_UNITS, SIZE_UNITS, type PriceForm, type SellEntry, type SellForm, type SellNote, type SellStyle } from "@/lib/sell/types";
@@ -15,6 +15,7 @@ import { JobChip } from "../ds/JobChip";
 import { MoreBox } from "../jobs/pages/parts";
 import { VoiceMic } from "../voice-input/VoiceMic";
 import { makeT, type Say, type Words } from "../words";
+import { HeardPrice } from "./HeardPrice";
 import { SellRowBody } from "./SellRow";
 import { postSellFile } from "./upload-post";
 import { ImportTable } from "./ImportTable";
@@ -38,11 +39,11 @@ const btnQuiet = "jb-press inline-flex min-h-12 items-center justify-center roun
 type View =
   | { v: "say" }
   /** `fresh` = the id of a NEW entry (minted once per opening, or the draft's own): the same one again is a retry, never a second row. */
-  | { v: "form"; id: string | null; fresh: string | null; form: SellForm[SellStyle]; prior: SellEntry | null; hint: string | null; /** the drafts still waiting on the "I understood" card: after this one is saved the card comes back */ back?: SellEntry[] }
+  | { v: "form"; id: string | null; fresh: string | null; form: SellForm[SellStyle]; prior: SellEntry | null; hint: string | null; /** the drafts still waiting on the "I understood" card: after this one is saved the card comes back */ back?: SellEntry[]; /** the card behind it: its words and the prices already confirmed */ card?: { text: string | null; yes: readonly string[] }; /** what was said, shown above the form */ said?: string | null; /** the form with the price that was heard: a question until it is answered */ heard?: SellForm[SellStyle] | null }
   | { v: "pick"; from: "photos" | "sheet" }
   /** A saree shop's price list, read and waiting for the owner to check it: nothing is added until the button. */
   | { v: "import"; rows: ImportRow[]; /** the owner's own words, shown above the row they became */ said?: string; file: string; cut: boolean; saved: number; /** the shop's list is found or made only when these rows are added (they were said, or are the first of a shop with no list): a file that cannot be read leaves no empty list behind */ listLater?: boolean; /** names (lower case) already added from this list: the same saree again is left out */ added?: string[]; /** into one of the owner's lists: which, its price and Category columns, and the Category given to rows that have none */ list?: { id: string; name: string; priceKey: string | null; categoryKey: string | null; choices: readonly string[]; fill: string }; reading?: "ai_vision" | "text_layer" | null; unreadable?: boolean }
-  | { v: "understood"; entries: SellEntry[]; text: string | null; notes: SellNote[] }
+  | { v: "understood"; entries: SellEntry[]; text: string | null; notes: SellNote[]; /** the entries whose heard price the owner confirmed */ yes?: readonly string[] }
   | { v: "done"; entry: SellEntry; photosPath: string | null; note: boolean }
   | { v: "message"; text: string; href: string | null };
 
@@ -424,7 +425,7 @@ export default function SellWork({ style, work, words, base, actions, live, owne
       const p = r.data.form as SellForm["products"];
       const count = /^\d+$/.test(p.count) ? Number(p.count) : null;
       const list = targets.find((x) => x.id === target);
-      const row: ImportRow = { id: "said", name: p.name.trim(), priceText: p.price, price: null, count, colour: null, status: "ok", askPrice: true, note: count === null ? null : list && !list.quantityKey ? t("jobs.sell.imp.no_count", { n: count }) : t("jobs.sell.stock.in", { n: count }) };
+      const row: ImportRow = { id: "said", name: p.name.trim(), priceText: p.price, price: null, count, colour: null, status: "ok", askPrice: true, heard: p.price !== "", note: count === null ? null : list && !list.quantityKey ? t("jobs.sell.imp.no_count", { n: count }) : t("jobs.sell.stock.in", { n: count }) };
       setView({ v: "import", listLater: true, said: text.trim(), rows: restatus([row]), file: "", cut: false, saved: 0, list: viewList(list) });
       return;
     }
@@ -433,7 +434,8 @@ export default function SellWork({ style, work, words, base, actions, live, owne
     if (built.ok && !noPrice) setView({ v: "understood", entries: [built.entry], text, notes: [] });
     else {
       if (!built.ok) setBad(built);
-      setView({ v: "form", id: null, fresh: freshId, form: r.data.form, prior: null, hint: t("jobs.sell.u.more") });
+      const sure = heardPrice(style, r.data.form) !== "";
+      setView({ v: "form", id: null, fresh: freshId, form: withoutPrice(style, r.data.form), prior: null, hint: t("jobs.sell.u.more"), said: text.trim(), heard: sure ? r.data.form : null });
     }
   }
 
@@ -600,6 +602,15 @@ export default function SellWork({ style, work, words, base, actions, live, owne
     setView({ v: "understood", entries: r.data.entries, text: null, notes: r.data.notes });
   }
 
+  /** A price that came from the owner's words is a question until they answer it. */
+  const asks = (e: SellEntry): boolean => view.v === "understood" && view.text !== null && !(view.yes ?? []).includes(e.id) && heardPrice(style, formOf(e)) !== "";
+  /** One draft of the card in the form; a heard price that was not confirmed is left out, for the owner to type. */
+  function changeOne(e: SellEntry) {
+    if (view.v !== "understood") return;
+    const form = formOf(e);
+    setView({ v: "form", id: null, fresh: e.id, form: asks(e) ? withoutPrice(style, form) : form, prior: null, hint: null, said: view.text, back: view.entries.filter((x) => x.id !== e.id), card: { text: view.text, yes: view.yes ?? [] } });
+  }
+
   /** What the form cannot say of the entry being changed: a course's seats are the owner's own count (kept unless the total changed). */
   const extraOf = (v: Extract<View, { v: "form" }>): SaveExtra => ({ ...(v.fresh ? { freshId: v.fresh } : {}), ...(v.prior?.style === "courses" ? { course: { seats: v.prior.seats, total: v.prior.total } } : {}) });
 
@@ -620,7 +631,7 @@ export default function SellWork({ style, work, words, base, actions, live, owne
     if (!r.ok) return refused(r);
     onSaved(r.data.entry);
     if (r.data.photosPath) setView({ v: "done", entry: r.data.entry, photosPath: r.data.photosPath, note: r.data.note === "count" });
-    else if (view.back && view.back.length > 0) setView({ v: "understood", entries: view.back, text: null, notes: [] });
+    else if (view.back && view.back.length > 0) setView({ v: "understood", entries: view.back, text: view.card?.text ?? null, notes: [], yes: view.card?.yes });
     else onClose();
   }
 
@@ -721,9 +732,26 @@ export default function SellWork({ style, work, words, base, actions, live, owne
               className="flex flex-col gap-4"
             >
               {view.hint ? <p className="m-0 rounded-xl bg-[var(--jb-info-soft)] px-3.5 py-3 text-[14px] leading-snug text-ink">{view.hint}</p> : null}
-              <Fields eg={eg} style={style} form={view.form} set={(f) => setView({ ...view, form: f })} t={t} bad={bad} owner={ownerPrice} />
+              {view.said ? (
+                <p data-part="form-said" className="m-0 text-[15px] leading-snug text-muted">
+                  {t("jobs.sell.u.after")}: <q className="text-ink">{view.said}</q>
+                </p>
+              ) : null}
+              {view.heard ? (
+                <HeardPrice
+                  amount={heardPrice(style, view.heard)}
+                  busy={busy}
+                  t={t}
+                  onYes={() => setView({ ...view, form: { ...view.form, ...pricePart(style, view.heard as SellForm[SellStyle]) } as SellForm[SellStyle], heard: null })}
+                  onChange={() => {
+                    setView({ ...view, heard: null });
+                    dialogRef.current?.querySelector<HTMLInputElement>('[data-part="form"] input[inputmode]')?.focus();
+                  }}
+                />
+              ) : null}
+              <Fields eg={eg} style={style} form={view.form} set={(f) => setView({ ...view, form: f, heard: view.heard && heardPrice(style, f) === "" ? view.heard : null })} t={t} bad={bad} owner={ownerPrice} />
               <MoreFields style={style} form={view.form} set={(f) => setView({ ...view, form: f })} t={t} base={base} entry={view.prior} live={live} />
-              <button type="submit" disabled={busy} className={btnMain}>
+              <button type="submit" disabled={busy || Boolean(view.heard)} className={btnMain}>
                 {busy ? t("jobs.sell.saving") : t(`jobs.sell.style.${style}.save`)}
               </button>
               {view.id && view.prior && style !== "products" ? (
@@ -785,10 +813,15 @@ export default function SellWork({ style, work, words, base, actions, live, owne
               ) : null}
               <ul className="m-0 flex list-none flex-col divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface p-0">
                 {view.entries.map((e, i) => (
-                  <li key={e.id} className="flex min-h-14 items-center gap-3 px-4 py-2.5">
+                  <li key={e.id} className="flex min-h-14 flex-wrap items-center gap-3 px-4 py-2.5">
                     <SellRowBody entry={e} t={t} />
-                    {view.entries.length > 1 ? (
-                      <button type="button" data-action="change-one" aria-label={`${t("jobs.sell.u.change")}: ${i + 1}`} onClick={() => setView({ v: "form", id: null, fresh: e.id, form: formOf(e), prior: null, hint: null, back: view.entries.filter((x) => x.id !== e.id) })} className="jb-press min-h-11 shrink-0 rounded-md border border-edge bg-surface px-3.5 text-[14px] font-semibold text-ink">
+                    {asks(e) ? (
+                      <div className="order-last basis-full pb-1">
+                        <HeardPrice amount={heardPrice(style, formOf(e))} busy={busy} t={t} onYes={() => setView({ ...view, yes: [...(view.yes ?? []), e.id] })} onChange={() => changeOne(e)} />
+                      </div>
+                    ) : null}
+                    {view.entries.length > 1 && !asks(e) ? (
+                      <button type="button" data-action="change-one" aria-label={`${t("jobs.sell.u.change")}: ${i + 1}`} onClick={() => changeOne(e)} className="jb-press min-h-11 shrink-0 rounded-md border border-edge bg-surface px-3.5 text-[14px] font-semibold text-ink">
                         {t("jobs.sell.u.change")}
                       </button>
                     ) : null}
@@ -807,15 +840,15 @@ export default function SellWork({ style, work, words, base, actions, live, owne
               ) : null}
               <p className="m-0 text-[13.5px] leading-snug text-muted">{t("jobs.sell.u.note")}</p>
               <div className="flex flex-wrap gap-2.5">
-                <button type="button" data-action="save-all" disabled={busy} onClick={() => void saveAll((view as Extract<View, { v: "understood" }>).entries, (view as Extract<View, { v: "understood" }>).notes)} className={btnMain}>
+                <button type="button" data-action="save-all" disabled={busy || view.entries.some(asks)} onClick={() => void saveAll((view as Extract<View, { v: "understood" }>).entries, (view as Extract<View, { v: "understood" }>).notes)} className={btnMain}>
                   <Check aria-hidden="true" className="size-4" />
                   {view.entries.length > 1 ? t("jobs.sell.u.save_all") : t("jobs.sell.u.save")}
                 </button>
-                {view.entries.length === 1 ? (
+                {view.entries.length === 1 && !asks(view.entries[0]) ? (
                   <button type="button" data-action="change" onClick={() => setView({ v: "form", id: null, fresh: (view as Extract<View, { v: "understood" }>).entries[0].id, form: formOf(view.entries[0]), prior: null, hint: null })} className={btnQuiet}>
                     {t("jobs.sell.u.change")}
                   </button>
-                ) : (
+                ) : view.entries.length === 1 ? null : (
                   <button type="button" onClick={onClose} className={btnQuiet}>
                     {t("jobs.sell.u.not_now")}
                   </button>

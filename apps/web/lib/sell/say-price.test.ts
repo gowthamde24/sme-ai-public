@@ -83,7 +83,8 @@ const KN: Line[] = [
   ["420 ರೂಪಾಯಿ ಸಿಮೆಂಟ್ ಚೀಲ", "ಸಿಮೆಂಟ್ ಚೀಲ", "420"],
   ["ಸಿಮೆಂಟ್ ಚೀಲ", "ಸಿಮೆಂಟ್ ಚೀಲ", ""],
   ["ಶರ್ಟ್ 400 ರಿಂದ 450 ರೂಪಾಯಿ", "ಶರ್ಟ್ 400", ""],
-  ["ಮಿಕ್ಸರ್ ಸಾವಿರದ ಐನೂರು ರೂಪಾಯಿ", "ಮಿಕ್ಸರ್", ""], // "a thousand" and "[a count we do not know] thousand" look the same: it asks
+  ["ಮಿಕ್ಸರ್ ಸಾವಿರದ ಐನೂರು ರೂಪಾಯಿ", "ಮಿಕ್ಸರ್", "1500"],
+  ["ಮಿಕ್ಸರ್ 1500 ರೂಪಾಯಿವರೆಗೆ", "ಮಿಕ್ಸರ್", ""], // up to
   ["ಮಿಕ್ಸರ್ ಇಪ್ಪತ್ತಾರು ಸಾವಿರ ರೂಪಾಯಿ", "ಮಿಕ್ಸರ್", "26000"],
 ];
 
@@ -102,7 +103,7 @@ describe("what an owner says, in four languages: the name, the price, the count"
     expect(asciiDigits("౦౧౯ ०१९ ೦೧೯ 019")).toBe("019 019 019 019");
   });
   it("a part of an amount is never taken for the whole", () => {
-    for (const said of ["పాంట్ ఐదు వందల పైన 50 రూపాయలు", "पैंट पाँच सौ प्लस पचास रुपये", "Pant five hundred plus 50 rupees", "Pant half thousand rupees", "Pant 20 rs 850", "ಪ್ಯಾಂಟ್ ಸಾವಿರ ರೂಪಾಯಿ", "Pant price 5 hjar", "Pant paanch sau 50 rupees", "ధర ఐదు చాలా"]) expect(priceIn(said).price, said).toBe("");
+    for (const said of ["పాంట్ ఐదు వందల పైన 50 రూపాయలు", "पैंट पाँच सौ प्लस पचास रुपये", "Pant five hundred plus 50 rupees", "Pant half thousand rupees", "Pant 20 rs 850", "Pant price 5 hjar", "Pant paanch sau 50 rupees", "ధర ఐదు చాలా"]) expect(priceIn(said).price, said).toBe("");
   });
   it("a number that is part of the stock sentence is not a price, and a price is not a stock count", () => {
     expect(understand("products", "Putty in stock 850 rupees")).toMatchObject({ price: "850", count: "" });
@@ -145,4 +146,25 @@ describe("not sure is never a price", () => {
 describe("one product at a time", () => {
   it.each(["Soap 50 rupees, shampoo 50 rupees", "Cement bag 420, paint 850 rupees", "Small 100 rupees large 150 rupees", "సబ్బు 50 రూపాయలు, షాంపూ 60 రూపాయలు", "साबुन 50 रुपये और शैंपू 60 रुपये", "ಸೋಪು 50 ರೂಪಾಯಿ, ಶಾಂಪೂ 60 ರೂಪಾಯಿ"])("%s", (said) => expect(severalIn("products", said)).toBe(true));
   it.each(["Kanjivaram silk saree, 8,500 rupees, red and green, 4 in stock.", "Paint 1200 rupees, no, 1500 not 1200", "Shirt 400 to 450 rupees", "Wall putty 20 kg, 850 rupees, 4 in stock", "Shirt MRP 500, offer 450 rupees", "Cement bag"])("one: %s", (said) => expect(severalIn("products", said)).toBe(false));
+});
+
+/** The third review's sentences (23 Dec): the amount that is ASKED about ("₹95. Is that the price?"), "" = "Price?", "one at a time" = two products. */
+const REVIEW: [string, string | number][] = [
+  ["ఫ్యాన్ ముప్ఫై ఐదు రూపాయలు",35],["ఫ్యాన్ వేయి ఐదు వందల రూపాయలు",1500],["ಫ್ಯಾನ್ ತೊಂಭತ್ತು ಐದು ರೂಪಾಯಿ",95],["Fan fourty five rupees",45],["ఫ్యాన్ తొంబై రూపాయలు",90],["ఫ్యాన్ ఎనబై ఐదు రూపాయలు",85],["ఫ్యాన్ నలబై రూపాయలు",40],["ఫ్యాన్ అరవయ్ రూపాయలు",60],["ఫ్యాన్ డెబై రూపాయలు",70],["ఫ్యాన్ ఇరువై ఐదు రూపాయలు",25],["ఫ్యాన్ వందా రూపాయలు",100],["ಫ್ಯಾನ್ ಎಂಭತ್ತು ರೂಪಾಯಿ",80],["ಫ್ಯಾನ್ ಎಂಭತ್ತೈದು ರೂಪಾಯಿ",85],["ಫ್ಯಾನ್ ನಲ್ವತ್ತು ರೂಪಾಯಿ",40],["ಫ್ಯಾನ್ ಮುವತ್ತು ರೂಪಾಯಿ",30],["ಫ್ಯಾನ್ ಅರುವತ್ತು ರೂಪಾಯಿ",60],["ಫ್ಯಾನ್ ಎರಡು ಸಾವ್ರ ರೂಪಾಯಿ",2000],["पंखा पांच सो रुपये",500],["Fan ninty nine rupees",99],["Fan two hundered rupees",200],
+  ["ఫ్యాన్ ఏదో ఐదు రూపాయలు",""],["Fan fourtty five rupees",""],["Fan 1.500 rupees",""],["Rice 1.250 kg 90 rupees",90],
+  ["Shirt limit 500 rupees",""],["Shirt discount 500 rupees",""],["Shirt advance 500 rupees",""],["Shirt 500 rupees advance",""],["TV EMI 500 rupees",""],["Shirt save 500 rupees",""],["Shirt 500 rupees GST",""],["Shirt GST 50 rupees",""],["టీవీ అడ్వాన్స్ 500 రూపాయలు",""],["టీవీ ఈఎంఐ 500 రూపాయలు",""],["టీవీ డిస్కౌంట్ 500 రూపాయలు",""],["టీవీ 500 రూపాయల తగ్గింపు",""],["టీవీ జీఎస్టీ 500 రూపాయలు",""],["టీవీ 500 రూపాయలు ఆదా",""],["टीवी एडवांस 500 रुपये",""],["टीवी 500 रुपये की छूट",""],["टीवी किस्त 500 रुपये",""],["टीवी 500 रुपये की बचत",""],["ಟಿವಿ ಮುಂಗಡ 500 ರೂಪಾಯಿ",""],["ಟಿವಿ ಇಎಂಐ 500 ರೂಪಾಯಿ",""],["ಟಿವಿ 500 ರೂಪಾಯಿ ರಿಯಾಯಿತಿ",""],["ಟಿವಿ ಜಿಎಸ್‌ಟಿ 500 ರೂಪಾಯಿ",""],["ಟಿವಿ 500 ರೂಪಾಯಿ ಉಳಿತಾಯ",""],["షర్ట్ 500 రూపాయలలోపు",""],["షర్ట్ 500 రూపాయలనుంచి",""],["ಶರ್ಟ್ 500 ರೂಪಾಯಿವರೆಗೆ",""],["ಶರ್ಟ್ 500 ರೂಪಾಯಿಯೊಳಗೆ",""],["शर्ट 500 रुपयेतक",""],["Shirt within 500 rupees",""],
+  ["Rice 60 kg, dal 120 rupees","one at a time"],["Rice 60 kg and dal 120 rupees","one at a time"],["బియ్యం 60 కేజీలు, పప్పు 120 రూపాయలు","one at a time"],["चावल 60 किलो, दाल 120 रुपये","one at a time"],["ಅಕ್ಕಿ 60 ಕೆಜಿ, ಬೇಳೆ 120 ರೂಪಾಯಿ","one at a time"],["Rice 60 rupees and dal","one at a time"],["Salt and pepper 50 rupees",50],
+  ["Soap 100 rupees for 5 pieces",""],["Tea 50 rupees per 100 grams",""],["పాలు నెలకి 500 రూపాయలు",""],["పాలు రోజుకి 50 రూపాయలు",""],["Milk 500 rupees per month",""],["दूध महीने का 500 रुपये",""],["ಹಾಲು ತಿಂಗಳಿಗೆ 500 ರೂಪಾಯಿ",""],["సబ్బు 5 పీసులకు 100 రూపాయలు",""],
+  ["Shirt 500 rupees, model 25",500],["Shirt 500 rupees model 25",500],["Soap 50 rupees, shampoo 60",50],["Paint 500 rupees, 1500",""],
+  ["ಸಿಮೆಂಟ್ ನೂರು ರೂಪಾಯಿ",100],["ಸಿಮೆಂಟ್ ನೂರ ಐವತ್ತು ರೂಪಾಯಿ",150],["ಸಿಮೆಂಟ್ ಸಾವಿರ ರೂಪಾಯಿ",1000],["ಸಿಮೆಂಟ್ ಸಾವಿರದ ಐನೂರು ರೂಪಾಯಿ",1500],["ಸಿಮೆಂಟ್ ಸಾವಿರದ ನೂರ ಐವತ್ತು ರೂಪಾಯಿ",1150],["వస్త్రం 5 గజాలు 500 రూపాయలు",500],["ಬಟ್ಟೆ 5 ಗಜ 500 ರೂಪಾಯಿ",500],["कपड़ा 5 गज 500 रुपये",500],["షర్ట్ 500 రూపాయలు స్టాక్ లేదు",500],["Shirt 500 rupees no stock",500],["शर्ट 500 रुपये स्टॉक नहीं",500],["ಶರ್ಟ್ 500 ರೂಪಾಯಿ ಸ್ಟಾಕ್ ಇಲ್ಲ",500],["Shirt 500 rupees, not 600",""],
+  ["Kanjivaram silk saree, 8,500 rupees, red and green, 4 in stock.",8500],["Cement 420 rupees, home delivery",420],["Cotton towel, 250 rupees, blue, 10 in stock",250],["Bulb 1 year warranty 500 rupees",500],["బస్తా కేజీకి 50 రూపాయలు",50],["సిమెంట్ బస్తా 420 రూపాయలకు",420],["Off white shirt 500 rupees",""]
+];
+describe("everyday spellings, other money, times and second products", () => {
+  it.each(REVIEW)("%s", (said, want) => {
+    const h = priceIn(said);
+    expect(severalIn("products", said) ? "one at a time" : h.price).toBe(String(want));
+  });
+  it("there is no stock: that is a count of 0, no correction", () => {
+    for (const said of ["షర్ట్ 500 రూపాయలు స్టాక్ లేదు", "Shirt 500 rupees no stock", "Shirt 500 rupees out of stock", "शर्ट 500 रुपये स्टॉक नहीं", "ಶರ್ಟ್ 500 ರೂಪಾಯಿ ಸ್ಟಾಕ್ ಇಲ್ಲ"]) expect(understand("products", said), said).toMatchObject({ price: "500", count: "0" });
+  });
 });
