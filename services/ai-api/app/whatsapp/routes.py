@@ -316,7 +316,15 @@ def _waba_used_elsewhere(wa: Any, ctx: TenantContext, waba: str) -> bool:
 
 @router.post("/whatsapp/account/activate")
 def activate(ctx: OwnerStrong, runtime: RuntimeDep) -> dict[str, Any]:
-    return _wa(runtime).repository.account_set_status(ctx.principal.token, ctx.tenant.id, "active")
+    """"Switch on" (after a Disconnect): the account is switched on AND our app is subscribed to its webhooks again (Disconnect took the subscription away), so it never shows active
+    while it receives nothing. When Meta does not take the subscription, the account is switched off again and the answer is 502 (review of #1715, 23 Dec 2026)."""
+    wa = _wa(runtime)
+    done = wa.repository.account_set_status(ctx.principal.token, ctx.tenant.id, "active")
+    token = wa.tokens.get(str(done.get("token_ref"))) if done.get("configured") else None
+    if wa.graph is not None and token is not None and done.get("waba_id") and not wa.graph.subscribe_app(str(done["waba_id"]), token).ok:
+        wa.repository.account_set_status(ctx.principal.token, ctx.tenant.id, "disabled")
+        raise ApiError(502, "whatsapp_connect_refused", "WhatsApp did not accept the connection. Try again in a minute.")
+    return done
 
 
 @router.post("/whatsapp/account/disable")
