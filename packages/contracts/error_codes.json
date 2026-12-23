@@ -1807,7 +1807,7 @@
       "areas": [
         "main"
       ],
-      "default_message": "This contact holds an e-mail or a phone number with no suppression key, so a later import of it could not be recognised. The keys are recorded automatically when the suppression key is configured; otherwise the owner may allow this erasure without a key.",
+      "default_message": "This person's number or e-mail could not be put on the do-not-contact list, so nothing was removed. Try again later.",
       "wait": false,
       "extras": []
     },
