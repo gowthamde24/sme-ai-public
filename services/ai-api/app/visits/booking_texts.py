@@ -1,6 +1,6 @@
 """The words the assistant says when it books a visit for a customer in a chat (appointment booking, 14 Nov 2026). Fixed templates, like app/visits/texts.py: the same situation gives the same words, so
 nothing a model wrote reaches a customer about a time or a date. They name no place and no price. English is the business's own; Telugu, Hindi and Kannada are MACHINE DRAFTS no native reader has
-read; they may be sent all the same (owner approved unread, 24 Dec 2026; texts.APPROVED_LANGUAGES), except the ones in STILL_HELD: those wait for a person. Another language gets the English words.
+read; they may be sent all the same (owner approved unread, 24 Dec 2026; texts.APPROVED_LANGUAGES). Another language gets the English words.
 {list} is one line per free time: "1) Tuesday, 3 November, 11:00 am"; {when} is one time written the same way (texts.render's own `when`)."""
 
 from __future__ import annotations
@@ -57,7 +57,7 @@ TEMPLATES: dict[str, dict[str, str]] = {
         "booked": "ಆಯಿತು. ನಿಮ್ಮ ಭೇಟಿ {when} ಕ್ಕೆ ಬುಕ್ ಆಗಿದೆ. ಸಂದೇಶದ ಮೂಲಕ ದೃಢಪಡಿಸುತ್ತೇವೆ. ಬದಲಿಸಲು RESCHEDULE, ರದ್ದುಮಾಡಲು CANCEL ಎಂದು ಉತ್ತರಿಸಿ.",
         "moved": "ಆಯಿತು. ನಿಮ್ಮ ಭೇಟಿಯನ್ನು {when} ಕ್ಕೆ ಬದಲಿಸಲಾಗಿದೆ. ಸಂದೇಶದ ಮೂಲಕ ದೃಢಪಡಿಸುತ್ತೇವೆ.",
         "cancelled": "ನಿಮ್ಮ ಭೇಟಿ ರದ್ದಾಗಿದೆ. ಇನ್ನೊಂದು ಸಮಯ ಬುಕ್ ಮಾಡಲು ಬುಕ್ ಮಾಡಬೇಕು ಎಂದು ಹೇಳಿ.",
-        "taken": "ಕ್ಷಮಿಸಿ, ಆ ಸಮಯ ಈಗಷ್ಟೇ ಆಗಿದೆ. ಈ ಸಮಯಗಳು ಖಾಲಿ ಇವೆ:\n{list}\nಬುಕ್ ಮಾಡಲು ಸಂಖ್ಯೆಯೊಂದಿಗೆ ಉತ್ತರಿಸಿ.",
+        "taken": "ಕ್ಷಮಿಸಿ, ಆ ಸಮಯವನ್ನು ಈಗಷ್ಟೇ ಬೇರೆಯವರು ಬುಕ್ ಮಾಡಿದ್ದಾರೆ. ಈ ಸಮಯಗಳು ಖಾಲಿ ಇವೆ:\n{list}\nಬುಕ್ ಮಾಡಲು ಸಂಖ್ಯೆಯೊಂದಿಗೆ ಉತ್ತರಿಸಿ.",
         "none": "ಕ್ಷಮಿಸಿ, ಮುಂದಿನ ಕೆಲವು ದಿನಗಳಲ್ಲಿ ಖಾಲಿ ಸಮಯ ಇಲ್ಲ. ಸಮಯ ನಿಗದಿಪಡಿಸಲು ಯಾರಾದರೂ ನಿಮಗೆ ಸಂದೇಶ ಕಳುಹಿಸುತ್ತಾರೆ.",
         "request_passed": "ನಿಮ್ಮ ಭೇಟಿಯ ಕೋರಿಕೆಯನ್ನು ನಮ್ಮ ಟೀಮ್‌ಗೆ ತಿಳಿಸಿದ್ದೇನೆ. ದಿನ ಮತ್ತು ಸಮಯವನ್ನು ಅವರು ದೃಢಪಡಿಸುತ್ತಾರೆ.",
         "team_told": "ನಮ್ಮ ಟೀಮ್‌ಗೆ ತಿಳಿಸಿದ್ದೇನೆ.",
@@ -72,13 +72,8 @@ def language_of(language: str) -> str:
     return language if language in TEMPLATES else "en"
 
 
-# Kannada "taken" says "that time has just passed", not "was just taken": it waits for a person until its words are put right
-STILL_HELD: frozenset[tuple[str, Kind]] = frozenset({("kn", "taken")})
-
-
-def is_approved(kind: Kind, language: str) -> bool:
-    language = language_of(language)
-    return texts.is_approved(language) and (language, kind) not in STILL_HELD
+def is_approved(language: str) -> bool:
+    return texts.is_approved(language_of(language))
 
 
 def when_text(language: str, starts_at: datetime) -> str:

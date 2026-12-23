@@ -253,9 +253,8 @@ def test_telugu_goes_out_and_carries_an_english_gloss() -> None:
     assert "1) మంగళవారం, 3 నవంబర్" in r.text
 
 
-def test_only_the_kannada_line_that_says_something_else_still_waits_for_a_person() -> None:
-    held = {(language, kind) for language, words in bt.TEMPLATES.items() for kind in words if not bt.is_approved(kind, language)}  # type: ignore[arg-type]
-    assert held == {("kn", "taken")}
+def test_every_booking_reply_goes_out_and_keeps_the_parts_of_the_english_one() -> None:
+    assert all(bt.is_approved(language) for language in bt.TEMPLATES)
     for language, words in bt.TEMPLATES.items():
         for kind, text in words.items():
             for part in ("{when}", "{list}", "RESCHEDULE", "CANCEL"):

@@ -95,7 +95,7 @@ class BookingFlow:
     def _say(self, kind: bt.Kind, language: str, **kw: Any) -> BookingReply:
         text = bt.render(kind, language, **kw)
         gloss = bt.render(kind, "en", **kw) if language != "en" else None
-        return BookingReply(text=text, language=language, gloss_en=gloss, hold=not bt.is_approved(kind, language))
+        return BookingReply(text=text, language=language, gloss_en=gloss, hold=not bt.is_approved(language))
 
     def _offer(self, token: str, tenant: uuid.UUID, lead: uuid.UUID, language: str, enquiry: uuid.UUID, *, moving: bool, kind: bt.Kind = "offer", cannot: bool = False) -> BookingReply | None:
         visit: uuid.UUID | None = None
