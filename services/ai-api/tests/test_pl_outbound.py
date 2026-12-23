@@ -543,7 +543,7 @@ def test_a_prospect_and_an_unreadable_answer_and_no_lead_are_refused() -> None:
     repo2.facts_error = True
     with pytest.raises(OutboundRefused) as unread:
         out2.place("tok", TENANT, PERSON, lead_id=LEAD, approval_kind="standing_rule", purpose="sales_followup", kind="task")
-    assert unread.value.reason == "no_proof_of_request" and api2.placed == [], "facts we could not read: no proof, no call"
+    assert unread.value.reason == "start_not_free" and api2.placed == [] and repo2.rows == {}, "facts we could not read: no call, and no word about the person"
     out3, repo3, api3 = _live()
     with pytest.raises(OutboundRefused) as nolead:
         out3.place("tok", TENANT, PERSON, approval_kind="standing_rule", purpose="sales_followup", kind="task")
