@@ -15,7 +15,7 @@ import type { QueuedMessage } from "@/lib/api/chat-queue";
  */
 export type QView = "idle" | "waiting" | "sending" | "sent" | "failed" | "expired" | "stopped" | "hello";
 /** What the person's own last move left on this screen (never from the API): a hello that cannot go, a STOP told at the send, a message seen going out. */
-export type Local = "hello" | "stopped" | "sent" | null;
+export type Local = "hello" | "hello_blocked" | "stopped" | "sent" | null;
 
 /** The views in which the words in the box are the queued message's and cannot be changed. */
 export const READ_ONLY: readonly QView[] = ["waiting", "sending", "failed", "expired", "stopped"];
@@ -30,6 +30,7 @@ export const isStop = (q: QueuedMessage): boolean => q.status === "cancelled" &&
 export const isEnded = (q: QueuedMessage): boolean => q.status === "sent" || (q.status === "cancelled" && !isStop(q));
 
 export function viewOf(q: QueuedMessage | null, local: Local, dismissed: string | null = null): QView {
+  if (local === "hello_blocked") return "hello"; // (its own sentence, the same place and the same way on: Call instead)
   if (local === "hello" || local === "stopped") return local;
   if (q && q.id !== dismissed) {
     if (isStop(q)) return "stopped";

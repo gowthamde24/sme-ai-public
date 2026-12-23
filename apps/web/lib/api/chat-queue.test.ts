@@ -64,6 +64,10 @@ describe("chat queue: the wire shape (real answers, parsed by the one adapter)",
     expect(refusalOf(e(409, "already_queued"))).toBe("already_queued");
     expect(refusalOf(e(409, "window_open"))).toBe("window_open");
     expect(refusalOf(e(409, "no_whatsapp"))).toBe("no_whatsapp");
+    expect(refusalOf(e(409, "hello_not_approved"))).toBe("hello_not_approved");
+    expect(refusalOf(e(409, "marketing_blocked"))).toBe("marketing_blocked");
+    expect(refusalOf(e(409, "not_waiting"))).toBe("not_waiting");
+    expect(refusalOf(e(429, "daily_limit"))).toBe("daily_limit");
     expect(refusalOf(e(429, "rate_limited"))).toBe("daily_limit");
     expect(refusalOf(e(403, "forbidden"))).toBe("forbidden");
     expect(refusalOf(e(422, "text_invalid"))).toBe("text_invalid");
@@ -85,7 +89,7 @@ describe("chat queue: the real routes (CHAT_QUEUE_SCREENS=1)", () => {
     expect(h.req).toHaveBeenLastCalledWith(`/v1/tenants/${T}/conversations/${L}/queued-message`, "tok");
     h.req.mockResolvedValueOnce({ id: C1, status: "cancelled" });
     expect(await cancelQueued("tok", T, L, C1)).toEqual({ ok: true, data: { id: C1, status: "cancelled" } });
-    expect(h.req).toHaveBeenLastCalledWith(`/v1/tenants/${T}/conversations/${L}/queued-message/${C1}/cancel`, "tok", { method: "POST", body: "{}" });
+    expect(h.req).toHaveBeenLastCalledWith(`/v1/tenants/${T}/queued-messages/${C1}/cancel`, "tok", { method: "POST", body: "{}" });
     expect(h.req.mock.calls.every((c) => (c[2] as { method?: string } | undefined)?.method !== "DELETE")).toBe(true);
   });
   it("a refusal comes back as a closed word, never thrown; text outside 1..1000 never leaves", async () => {

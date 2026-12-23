@@ -14,7 +14,7 @@ import type { ReplyResult } from "../../../whatsapp/wa-types";
 import type { Failed } from "../../../cc/kit";
 import { ReplyBox } from "../ReplyBox";
 import { replyWords } from "../reply-words";
-import { CAN_SEND, LIVE, READ_ONLY, viewOf, type Local, type QView } from "./queue-model";
+import { CAN_SEND, isStop, LIVE, READ_ONLY, viewOf, type Local, type QView } from "./queue-model";
 
 /**
  * The composer of a chat whose 24 hour WhatsApp window is closed (owner, 19 Nov 2026): THE BOX IS ALWAYS THERE. The owner types normally; the message is queued, the approved hello goes first, and the message goes the moment the customer replies (also at night: an answer to a customer who
@@ -72,7 +72,7 @@ export function QueueComposer(p: QueueComposerProps) {
   const [local, setLocal] = React.useState<Local>(null);
   const [dismissed, setDismissed] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
-  const [err, setErr] = React.useState<QueueRefusal | "reply" | null>(null);
+  const [err, setErr] = React.useState<QueueRefusal | "reply" | "cancel" | null>(null);
   // what the normal send really came to, when it did not go at once (review of #1716: never "sent" on a guess)
   const [line, setLine] = React.useState<{ ok: boolean; text: string } | null>(null);
   // one id per draft, kept with what it was made for (recheck N3): a press after a lost answer is the same message, never a second one; a change, or an answer that came back, is a new id.
@@ -86,7 +86,9 @@ export function QueueComposer(p: QueueComposerProps) {
     qRef.current = next;
     setQ(next);
   };
+  const moves = React.useRef(0); // a read asked before the person's own move is old news: it never undoes what that move showed
   const work = (on: boolean) => {
+    moves.current += 1;
     busyRef.current = on;
     setBusy(on);
   };
@@ -102,8 +104,9 @@ export function QueueComposer(p: QueueComposerProps) {
     let stopped = false;
     const tick = async () => {
       if (document.visibilityState !== "visible" || busyRef.current) return;
+      const asked = moves.current;
       const r = await poll().catch(() => null);
-      if (stopped || !r || !r.ok || r.data === undefined || busyRef.current) return;
+      if (stopped || !r || !r.ok || r.data === undefined || busyRef.current || asked !== moves.current) return;
       const before = qRef.current;
       if (r.data && r.data.status === "sent" && before && before.id === r.data.id && before.status !== "sent") {
         setLocal("sent"); // seen going out on this screen
@@ -173,7 +176,11 @@ export function QueueComposer(p: QueueComposerProps) {
         setLocal("stopped");
         break;
       case "consent_required":
+      case "hello_not_approved":
         setLocal("hello");
+        break;
+      case "marketing_blocked":
+        setLocal("hello_blocked");
         break;
       case "window_open":
         await sendNormally(words);
@@ -189,25 +196,32 @@ export function QueueComposer(p: QueueComposerProps) {
     }
     work(false);
   }
+  /** It is cancelled only when the API says so: until then the message still waits on screen. Whatever else came back, the message itself is read again and the screen says what is true. */
   async function cancelIt() {
     const was = qRef.current;
     if (!was || busyRef.current) return;
-    // optimistic and quiet: the box is back with the words
-    queueDraft.current = null; // sending them again is a new message, never the cancelled one (L2)
-    setText(was.text);
     setErr(null);
-    put(null);
+    setLine(null);
     work(true);
     const r = await cancel(was.id).catch((): { ok: false; refusal: QueueRefusal } => ({ ok: false, refusal: "down" }));
+    const read = r.ok ? null : await poll().catch(() => null);
+    const now = read && read.ok ? (read.data ?? null) : null;
     work(false);
-    if (r.ok) return;
-    // it already went (or the answer did not come): go back to what is true
-    setText("");
-    put(was);
-    if (r.refusal === "not_waiting") {
-      const again = await poll().catch(() => null);
-      if (again && again.ok && again.data !== undefined) put(again.data);
-    } else setErr(r.refusal);
+    if (r.ok || (now !== null && now.id === was.id && now.status === "cancelled" && !isStop(now))) {
+      queueDraft.current = null; // sending them again is a new message, never the cancelled one (L2)
+      put(null);
+      setText(was.text); // the box is back with the words
+      return setLine({ ok: true, text: t("chats6.q.cancelled") });
+    }
+    if (now === null || viewOf(now, null) === "waiting") {
+      put(now ?? was);
+      return setErr("cancel"); // it still waits, or we cannot tell: it may go
+    }
+    put(now);
+    if (now.status === "sent") {
+      setLine({ ok: true, text: t("chats6.q.err.not_waiting") }); // "That message already went."
+      onWent();
+    }
   }
   function writeAgain() {
     if (!q) return;
@@ -243,6 +257,11 @@ export function QueueComposer(p: QueueComposerProps) {
               <Chip tone="wait">{t("chats6.q.waiting")}</Chip>
             </div>
             <p className="m-0 text-sm leading-snug">{t("chats6.q.waiting.line", { name: p.first })}</p>
+            {err === "cancel" ? (
+              <p role="alert" className="m-0 text-sm font-medium leading-snug text-red-text" data-part="queue-error">
+                {t("chats6.q.err.cancel")}
+              </p>
+            ) : null}
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={() => void cancelIt()} disabled={busy} className={pill2} data-part="queue-cancel">
                 <X aria-hidden="true" className="size-4" />
@@ -322,7 +341,7 @@ export function QueueComposer(p: QueueComposerProps) {
             <div>
               <Chip tone="wait">{t("chats6.q.hello.chip")}</Chip>
             </div>
-            <p className="m-0 text-sm leading-snug">{t("chats6.q.hello.line")}</p>
+            <p className="m-0 text-sm leading-snug">{t(local === "hello_blocked" ? "chats6.q.hello.blocked" : "chats6.q.hello.line")}</p>
             <div className="flex flex-wrap gap-2">{call}</div>
           </>
         );

@@ -122556,6 +122556,39 @@
    "kn": "reviewed"
   }
  },
+ "chats6.q.cancelled": {
+  "en": "Cancelled. Your message was not sent.",
+  "te": "రద్దు అయింది. మీ మెసేజ్ పంపలేదు.",
+  "hi": "रद्द हो गया। आपका मैसेज नहीं भेजा गया।",
+  "kn": "ರದ್ದು ಆಯಿತು. ನಿಮ್ಮ ಮೆಸೇಜ್ ಕಳುಹಿಸಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.q.err.cancel": {
+  "en": "We could not cancel it. It may still go when they reply. Try again.",
+  "te": "రద్దు చేయలేకపోయాం. వాళ్ళు రిప్లై ఇస్తే ఇది వెళ్ళవచ్చు. మళ్ళీ ప్రయత్నించండి.",
+  "hi": "हम इसे रद्द नहीं कर पाए। जवाब आने पर यह जा सकता है। फिर कोशिश करें।",
+  "kn": "ರದ್ದು ಮಾಡಲು ಆಗಲಿಲ್ಲ. ಅವರು ರಿಪ್ಲೈ ಮಾಡಿದರೆ ಇದು ಹೋಗಬಹುದು. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.q.hello.blocked": {
+  "en": "WhatsApp does not let us send the hello to this customer, so your message can't go. You can call instead.",
+  "te": "ఈ కస్టమర్‌కి హలో పంపడానికి వాట్సాప్ ఒప్పుకోవడం లేదు, అందుకే మీ మెసేజ్ వెళ్ళదు. బదులుగా కాల్ చేయవచ్చు.",
+  "hi": "WhatsApp इस कस्टमर को हेलो भेजने नहीं दे रहा, इसलिए आपका मैसेज नहीं जा सकता। आप कॉल कर सकते हैं।",
+  "kn": "ಈ ಕಸ್ಟಮರ್‌ಗೆ ಹಲೋ ಕಳುಹಿಸಲು ವಾಟ್ಸಾಪ್ ಬಿಡುತ್ತಿಲ್ಲ, ಅದಕ್ಕೆ ನಿಮ್ಮ ಮೆಸೇಜ್ ಹೋಗುವುದಿಲ್ಲ. ಬದಲಿಗೆ ಕರೆ ಮಾಡಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "chats6.q.hello.line": {
   "en": "We can't send the hello yet, so your message can't go. You can call instead.",
   "te": "ఇంకా హలో పంపలేం, అందుకే మీ మెసేజ్ వెళ్ళదు. బదులుగా కాల్ చేయవచ్చు.",
