@@ -16,7 +16,7 @@ type Answer = Promise<Reply<JobSwitched>>;
 
 /**
  * The switch of a job, ONE rule for the job's page, the AI Team page and Today. Nothing is shown before the API's answer: "Paused" may only stand there when the calls really stopped (reviews of #1738).
- * `stuck` = Turn on was pressed and the job is still off; `lost` = nobody knows how it stands. `change` says whether it is now as asked; `look` reads how it stands now.
+ * `stuck` = Turn on was pressed and the job is still off; `lost` = nobody knows how it stands. `held` = it stays off at its limit, "Pause" has nothing to do. `change` says whether it is now as asked; `look` reads how it stands now.
  */
 export function useJobSwitch(job: Job, setEnabled: ((next: boolean) => Answer) | null, read?: () => Answer) {
   const [now, setNow] = useState({ enabled: job.enabled, status: job.status, result: job.result, planGate: job.planGate, someOn: job.someOn });
@@ -24,6 +24,7 @@ export function useJobSwitch(job: Job, setEnabled: ((next: boolean) => Answer) |
   const [error, setError] = useState<string | null>(null);
   const [lost, setLost] = useState(false);
   const [stuck, setStuck] = useState(false);
+  const [held, setHeld] = useState(false);
   const take = (d: JobSwitched) => setNow((was) => ({ enabled: d.enabled, status: d.status, result: d.result ?? NO_RESULT, planGate: d.planGate === undefined ? was.planGate : d.planGate, someOn: d.someOn }));
   /** Reads the job again and shows it; null = that did not work either. */
   async function reread(): Promise<JobSwitched | null> {
@@ -54,6 +55,11 @@ export function useJobSwitch(job: Job, setEnabled: ((next: boolean) => Answer) |
         return false;
       }
       take(r.data);
+      // Off at a limit that only a new limit lifts (minutes): nothing starts by itself, so there is nothing to pause
+      if (!next && r.data.result?.code === "cap_reached" && !r.data.someOn) {
+        setHeld(true);
+        return false;
+      }
       setStuck(next && !r.data.enabled && !r.data.someOn);
       return r.data.enabled === next && !r.data.someOn;
     } finally {
@@ -65,5 +71,5 @@ export function useJobSwitch(job: Job, setEnabled: ((next: boolean) => Answer) |
     if (await reread()) setLost(false);
     setBusy(false);
   }
-  return { now, busy, error, lost, stuck, change, look: read && (() => void look()) };
+  return { now, held, busy, error, lost, stuck, change, look: read && (() => void look()) };
 }

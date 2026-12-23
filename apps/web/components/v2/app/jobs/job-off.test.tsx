@@ -178,4 +178,19 @@ describe("after a refusal the job is read again (fourth review of #1738)", () =>
     expect(status()).toBe("Our support paused it");
     expect(screen.getByRole("button", { name: "Turn on" })).toBeInTheDocument();
   });
+  it("the day's limit is reached and nothing runs: Pause, so it does not start again tomorrow; then 'You paused it' and Turn on", async () => {
+    const setEnabled = draw(off("cap_reached", { kind: "speed_to_lead", status: "waiting" }), { result: { code: "paused_by_owner", params: {} }, planGate: null });
+    expect(status()).toBe("Stopped: the limit you set is reached");
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Pause"]);
+    fireEvent.click(screen.getByRole("button", { name: "Pause" }));
+    await waitFor(() => expect(setEnabled).toHaveBeenCalledWith(ID, false));
+    expect(await screen.findByText("You paused it")).toBeInTheDocument();
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Turn on"]);
+  });
+  it("a limit that only a new limit lifts (minutes): after Pause it stays as it is, and the button that does nothing goes", async () => {
+    draw(off("cap_reached", { kind: "speed_to_lead", status: "waiting" }), { result: { code: "cap_reached", params: { count: 1 } }, planGate: null });
+    fireEvent.click(screen.getByRole("button", { name: "Pause" }));
+    await waitFor(() => expect(screen.queryByRole("button")).toBeNull());
+    expect(status()).toBe("Stopped: the limit you set is reached");
+  });
 });

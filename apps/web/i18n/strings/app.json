@@ -131312,6 +131312,17 @@
    "kn": "draft"
   }
  },
+ "jobs.line.pause": {
+  "en": "Pause",
+  "te": "ఆపండి",
+  "hi": "रोकें",
+  "kn": "ನಿಲ್ಲಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "jobs.line.pause_all": {
   "en": "Pause all",
   "te": "అన్నీ ఆపండి",

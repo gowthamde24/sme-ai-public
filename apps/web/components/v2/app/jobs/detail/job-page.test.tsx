@@ -431,4 +431,13 @@ describe("the job page: the switch says and asks the same as the list (second re
     draw(offJob("speed_to_lead", "paused_by_support", { someOn: "call" }));
     expect(within(part("job-power")).getAllByRole("button").map((b) => b.textContent)).toEqual(["Pause all"]);
   });
+  it("the day's limit is reached: Pause, no switch; then 'You paused it' and the switch", async () => {
+    const a = acts({ setEnabled: vi.fn(async () => ({ ok: true as const, data: { id: "x", enabled: false, status: "paused" as const, result: { code: "paused_by_owner", params: {} }, planGate: null } })) });
+    draw(offJob("speed_to_lead", "cap_reached", { status: "waiting" }), a);
+    expect(screen.queryByRole("switch")).toBeNull();
+    fireEvent.click(within(part("job-power")).getByRole("button", { name: "Pause" }));
+    await waitFor(() => expect(a.setEnabled).toHaveBeenCalledWith(false));
+    expect(await within(part("job-power")).findByText("You paused it")).toBeInTheDocument();
+    expect(screen.getByRole("switch")).toBeEnabled();
+  });
 });

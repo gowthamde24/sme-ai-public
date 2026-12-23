@@ -25,7 +25,7 @@ const act = "inline-flex min-h-11 shrink-0 items-center self-start rounded-lg bo
 export function JobLine({ job, words, base, actions, plain = false }: { job: Job; words: Words; base: string; actions: JobActions | null; /** the AI Team page: one plain line that says what the job does; the state only when it is not simply running (Today keeps the results) */ plain?: boolean }) {
   const Icon = ICON[job.kind];
   const t = makeT(words);
-  const { now, busy, error, lost, stuck, change, look } = useJobSwitch(job, actions && ((next) => actions.setEnabled(job.id, next)), actions?.look && (() => actions.look!(job.id)));
+  const { now, held, busy, error, lost, stuck, change, look } = useJobSwitch(job, actions && ((next) => actions.setEnabled(job.id, next)), actions?.look && (() => actions.look!(job.id)));
   const box = useRef<HTMLDivElement>(null);
   const [ask, setAsk] = useState(false);
   const name = job.customName ?? t(jobNameKey(job.kind));
@@ -115,7 +115,7 @@ export function JobLine({ job, words, base, actions, plain = false }: { job: Job
             <Link href={href} prefetch={false} data-part="job-setup" className={`${act} border-edge no-underline`}>
               {t("jobs.set.b.con.setup")}
             </Link>
-          ) : why === "wait" || ask || partly ? null : (
+          ) : why === "wait" || why === "pause" || ask || partly ? null : (
             <button type="button" disabled={busy} onClick={() => (ASKS.includes(job.kind) ? setAsk(true) : void change(true))} className={`write-ctl ${act} border-edge disabled:opacity-60`}>
               {t("jobs.line.turn_on")}
             </button>
@@ -123,9 +123,9 @@ export function JobLine({ job, words, base, actions, plain = false }: { job: Job
         ) : (
           <StatusSwitch on label={name} onText={t("jobs.sw.on")} offText={t("jobs.sw.off")} busy={busy} onChange={() => void change(false)} />
         )}
-        {some && actions && !ask ? (
+        {(some || (off && why === "pause" && !held)) && actions && !ask ? (
           <button type="button" disabled={busy} onClick={() => void change(false)} data-part="job-pause-all" className={`write-ctl ${act} border-ink disabled:opacity-60`}>
-            {t("jobs.line.pause_all")}
+            {t(some ? "jobs.line.pause_all" : "jobs.line.pause")}
           </button>
         ) : null}
       </div>

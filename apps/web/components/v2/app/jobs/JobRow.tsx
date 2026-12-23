@@ -57,7 +57,7 @@ export function SpeaksChips({ speaks, t, words }: { speaks: JobSpeaks; t: Say; w
  */
 export function JobRow({ job, words, base, actions, chips = false }: { job: Job; words: Words; base: string; actions: JobActions | null; /** the Jobs page draws the language, voice and number chips of a job that has them (Today does not) */ chips?: boolean }) {
   const t = makeT(words);
-  const { now, busy, error, lost, stuck, change, look } = useJobSwitch(job, actions && ((next) => actions.setEnabled(job.id, next)), actions?.look && (() => actions.look!(job.id)));
+  const { now, held, busy, error, lost, stuck, change, look } = useJobSwitch(job, actions && ((next) => actions.setEnabled(job.id, next)), actions?.look && (() => actions.look!(job.id)));
   const [ask, setAsk] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const Icon = ICON[job.kind];
@@ -71,7 +71,8 @@ export function JobRow({ job, words, base, actions, chips = false }: { job: Job;
   };
   const some = now.someOn;
   // off and something is missing, or a switch cannot help (offReason): no switch, the row opens the job's page, which has the way on
-  const stays = !now.enabled && (now.planGate !== null || ["setup", "wait"].includes(offReason(job.kind, now.result.code) ?? ""));
+  const why = now.enabled || now.planGate ? undefined : offReason(job.kind, now.result.code);
+  const stays = !now.enabled && (now.planGate !== null || why === "setup" || why === "wait");
   const line = now.result.code || now.status === job.status ? now.result : job.result;
   const said = !now.enabled && !line.code ? t("jobs.line.paused") : resultSentence(t, line);
 
@@ -100,10 +101,10 @@ export function JobRow({ job, words, base, actions, chips = false }: { job: Job;
           </span>
         ) : null}
       </Link>
-      {some ? (
-        actions ? (
+      {some || why === "pause" ? (
+        actions && (some || !held) ? (
           <button type="button" disabled={busy} onClick={() => void change(false)} data-part="job-pause-all" className="write-ctl inline-flex min-h-11 shrink-0 items-center rounded-lg border border-ink bg-surface px-3 text-sm font-semibold text-ink disabled:opacity-60">
-            {t("jobs.line.pause_all")}
+            {t(some ? "jobs.line.pause_all" : "jobs.line.pause")}
           </button>
         ) : null
       ) : actions && !stays ? (

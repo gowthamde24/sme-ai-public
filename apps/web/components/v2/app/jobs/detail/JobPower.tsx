@@ -25,7 +25,7 @@ function lastRun(t: Say, ago: Ago | null): string {
  * switch, one that no switch can help has none, turning on what calls or writes to customers is asked once, and On that changes nothing says that it is still off and why (never "Switched off" with an Undo).
  */
 export function JobPower({ base, job, name, ago, t, setEnabled, look, setupHref, say }: { base: string; job: Job; name: string; ago: Ago | null; t: Say; /** null = the person only reads */ setEnabled: JobPageActions["setEnabled"] | null; look?: JobPageActions["look"]; /** where this job is set up; null = there is no such place */ setupHref: string | null; say: (text: string, undo: () => Promise<void>) => void }) {
-  const { now, busy, error, lost, stuck, change, look: again } = useJobSwitch(job, setEnabled, look);
+  const { now, held, busy, error, lost, stuck, change, look: again } = useJobSwitch(job, setEnabled, look);
   const [ask, setAsk] = useState(false);
   const box = useRef<HTMLDivElement>(null);
 
@@ -78,7 +78,7 @@ export function JobPower({ base, job, name, ago, t, setEnabled, look, setupHref,
                   {t("jobs.set.b.con.setup")}
                 </Link>
               ) : null
-            ) : kind === "wait" || some === "call" || some === "message" ? null : some ? (
+            ) : kind === "wait" || kind === "pause" || some === "call" || some === "message" ? null : some ? (
               <button type="button" disabled={busy || ask} onClick={() => setAsk(true)} className={`write-ctl ${jobBtnQuiet}`}>
                 {t("jobs.line.turn_on")}
               </button>
@@ -90,9 +90,9 @@ export function JobPower({ base, job, name, ago, t, setEnabled, look, setupHref,
                 </button>
               </>
             )}
-            {some ? (
+            {some || (kind === "pause" && !held) ? (
               <button type="button" disabled={busy || ask} onClick={() => void switchTo(false)} data-part="job-pause-all" className={`write-ctl ${jobBtnQuiet}`}>
-                {t("jobs.line.pause_all")}
+                {t(some ? "jobs.line.pause_all" : "jobs.line.pause")}
               </button>
             ) : null}
           </span>

@@ -20,8 +20,12 @@ const OFF_REASONS: Readonly<Record<string, "on" | "setup" | "wait">> = {
   not_set_up: "setup", no_offer_yet: "setup", offer_done: "setup",
   number_getting_ready: "wait", paused_by_support: "wait", cap_reached: "wait", switched_off: "wait", not_readable: "wait",
 };
-/** The way on for THIS job: rules that Stack19 support paused may be started again by the shop itself, the assistant that support holds may not. */
-export const offReason = (kind: JobKind, code: string): "on" | "setup" | "wait" | undefined => (kind === "speed_to_lead" && code === "paused_by_support" ? "on" : OFF_REASONS[code]);
+/**
+ * The way on for THIS job. Calling rules that Stack19 support paused may be started again by the shop itself (the assistant that support holds may not); rules that stopped at the limit start again by themselves the next day, so
+ * the shop can still "pause" them.
+ */
+export const offReason = (kind: JobKind, code: string): "on" | "setup" | "wait" | "pause" | undefined =>
+  kind === "speed_to_lead" && code === "paused_by_support" ? "on" : kind === "speed_to_lead" && code === "cap_reached" ? "pause" : OFF_REASONS[code];
 
 const IST_MS = 330 * 60_000;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;

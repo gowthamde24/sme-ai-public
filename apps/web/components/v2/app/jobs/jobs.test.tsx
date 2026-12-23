@@ -167,4 +167,11 @@ describe("Today's old row follows the same rules as the list (third review of #1
     fireEvent.click(screen.getByRole("button", { name: "Pause all" }));
     await waitFor(() => expect(a.setEnabled).toHaveBeenCalledWith(job("speed_to_lead").id, false));
   });
+  it("the day's limit is reached: Pause instead of a switch", async () => {
+    const a = acts();
+    render(<JobRow job={off("speed_to_lead", "cap_reached")} words={words} base={BASE} actions={a} />);
+    expect(screen.queryByRole("switch")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Pause" }));
+    await waitFor(() => expect(a.setEnabled).toHaveBeenCalledWith(job("speed_to_lead").id, false));
+  });
 });
