@@ -10,7 +10,7 @@ promised here. RESCHEDULE and CANCEL always go to the team there: they add or ch
 
 The database decides everything (hours, closed days, buffer, staff, capacity, Google busy time, one person cannot be in two places, the owner's switch "the assistant may book visits"): this module only reads
 the customer's words, asks, and says the fixed templates (app.visits.booking_texts). When the business has not switched it on, or a message is not about booking, it returns None and the usual reply goes on.
-Counts, never words or numbers, are logged. Languages: by the script of the message (Telugu, Hindi, Kannada) else English; a language no native reader has checked is held for a person."""
+Counts, never words or numbers, are logged. Languages: by the script of the message (Telugu, Hindi, Kannada) else English; words nobody approved (booking_texts.is_approved) are held for a person."""
 
 from __future__ import annotations
 
@@ -50,7 +50,7 @@ class BookingReply:
     text: str
     language: str
     gloss_en: str | None
-    hold: bool   # a language no native reader has checked waits for a person
+    hold: bool   # words nobody approved wait for a person
 
 
 # The two lines on the team's list: fixed words, never the customer's (owner, 16 Nov 2026). public.scheduler_auto_reply_note and public.appointment_next_for_customer know them by their start
@@ -95,7 +95,7 @@ class BookingFlow:
     def _say(self, kind: bt.Kind, language: str, **kw: Any) -> BookingReply:
         text = bt.render(kind, language, **kw)
         gloss = bt.render(kind, "en", **kw) if language != "en" else None
-        return BookingReply(text=text, language=language, gloss_en=gloss, hold=not bt.is_checked(language))
+        return BookingReply(text=text, language=language, gloss_en=gloss, hold=not bt.is_approved(language))
 
     def _offer(self, token: str, tenant: uuid.UUID, lead: uuid.UUID, language: str, enquiry: uuid.UUID, *, moving: bool, kind: bt.Kind = "offer", cannot: bool = False) -> BookingReply | None:
         visit: uuid.UUID | None = None

@@ -125,7 +125,7 @@ def noted(repo: FakeBooking) -> list[Any]:
 def test_without_saved_opening_hours_the_request_goes_to_the_team_as_a_fixed_line(text: str, language: str) -> None:
     f, repo = flow(offer=NO_HOURS)
     r = f.handle("tok", item(text))
-    assert r is not None and r.language == language and r.text == bt.TEMPLATES[language]["request_passed"] and r.hold == (language != "en")
+    assert r is not None and r.language == language and r.text == bt.TEMPLATES[language]["request_passed"] and not r.hold
     assert noted(repo) == [(True, "follow_up", REQUEST, None)]   # no date from us
     assert "?" not in r.text and not any(ch.isdigit() for ch in r.text), "nothing is asked and no time is said"
 
@@ -246,11 +246,19 @@ def test_cancel_cancels_their_own_visit() -> None:
     assert r2 is not None and r2.text.startswith("I could not find a visit")
 
 
-def test_telugu_is_a_draft_that_waits_for_a_person_and_carries_an_english_gloss() -> None:
+def test_telugu_goes_out_and_carries_an_english_gloss() -> None:
     f, _ = flow()
     r = f.handle("tok", item("అపాయింట్‌మెంట్ బుక్ చేయాలి"))
-    assert r is not None and r.language == "te" and r.hold is True and r.gloss_en is not None and r.gloss_en.startswith("These times are free")
+    assert r is not None and r.language == "te" and r.hold is False and r.gloss_en is not None and r.gloss_en.startswith("These times are free")
     assert "1) మంగళవారం, 3 నవంబర్" in r.text
+
+
+def test_every_booking_reply_goes_out_and_keeps_the_parts_of_the_english_one() -> None:
+    assert all(bt.is_approved(language) for language in bt.TEMPLATES)
+    for language, words in bt.TEMPLATES.items():
+        for kind, text in words.items():
+            for part in ("{when}", "{list}", "RESCHEDULE", "CANCEL"):
+                assert (part in text) == (part in bt.TEMPLATES["en"][kind]), (language, kind, part)
 
 
 def test_every_language_has_every_message_and_names_no_place_or_price() -> None:
