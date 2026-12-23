@@ -114,7 +114,7 @@ $q$);
   v := pg_get_functiondef('app.queued_reply_release()'::regprocedure);
   v := pg_temp.swap_998802(v, $q$  if q.expires_at <= app.outbox_now() then$q$, $q$  -- 998802: the customer wrote first: a hello that has not gone does not go any more (one that is being sent right now is locked: it goes)
   begin
-    update public.outbox_messages m set status = 'blocked', reason = 'owner_rejected', scheduled_for = null
+    update public.outbox_messages m set status = 'blocked', reason = 'owner_rejected', scheduled_for = null, decided_by = null, decided_at = null
      where m.id = (select o.id from public.outbox_messages o where o.id = q.template_message_id and o.tenant_id = q.tenant_id and o.status in ('queued', 'needs_approval') and o.claimed_at is null for update skip locked);
   exception when others then
     raise warning 'queue: the waiting hello could not be stopped (%)', sqlstate;   -- never the customer's message

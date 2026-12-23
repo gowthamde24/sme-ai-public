@@ -249,7 +249,7 @@ export function Conversation(p: ConversationProps) {
       const before = unanswered(typedAt, "queue", words);
       if (before) {
         // the queue took these words and its answer was lost: the customer may have them already (M1). Asked with the SAME id, the API answers with that message, or says it has none; with the 24 hours open it can never make one
-        const was = await p.queue?.queue(before, words).catch(() => null);
+        const was = await p.queue?.queue(before, words, null).catch(() => null);
         if (was?.ok) {
           dropId(typedAt, "queue", before);
           const ended = was.data.status === "failed" || was.data.status === "expired" || was.data.status === "cancelled";
