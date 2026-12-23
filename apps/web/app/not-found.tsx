@@ -10,7 +10,7 @@ import { websiteOnly } from "@/lib/site/mode";
 
 /**
  * The one not-found page. A tenant page the caller may not see, a tenant that does not exist and a
- * malformed id all end up here, so the response never reveals which of them it was. Drawn in the app's look,
+ * malformed id all end up here, so the response never reveals which of them it was (its sentence is the same for both, and it says which account is signed in). Drawn in the app's look,
  * with the owl and one way out, in the person's language (the same friendly screen as the 403, 429 and 500 ones: job BW).
  */
 export default async function NotFound() {
@@ -33,9 +33,13 @@ export default async function NotFound() {
   const { appDict } = await import("@/i18n/app");
   const dict = appDict(lang) as Record<string, string>;
   const labels = Object.fromEntries(Object.entries(dict).filter(([k]) => k.startsWith("notfound.") || k.startsWith("problem.")));
+  // which account is signed in (app audit 22 Dec, item 52): a page of a shop this account cannot open and a page that does not exist still look the same, but a person with two accounts sees which one to switch from
+  const { emailIfSignedIn } = await import("@/lib/auth/session");
+  const email = await emailIfSignedIn();
+  const note = email ? (dict["nfp.signed_in"] ?? "Signed in as {email}.").replace("{email}", email) : null;
   return (
     <V2Root lang={lang} className={notFoundRoot}>
-      <ProblemView kind={404} labels={labels} className={notFoundMain} />
+      <ProblemView kind={404} labels={labels} className={notFoundMain} note={note} />
     </V2Root>
   );
 }

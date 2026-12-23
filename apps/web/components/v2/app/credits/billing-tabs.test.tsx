@@ -114,7 +114,7 @@ describe("Billing as tabs", () => {
     expect(document.querySelector('[data-part="spend"]')).toBeNull();
   });
   it("Billing details: name, address, PIN and GSTIN read only, with the way to Settings; what is not set says so", () => {
-    page("details", { workspace: { name: "Sri Lakshmi Textiles", type: "textiles", typeName: null, typeLabel: null, city: "Hyderabad", phone: null, addressLine: "12 Main Road", area: "Begum Bazaar", pincode: "500012", languages: ["te"], logoUrl: null, nameUsedIn: [] }, business: { gstin: "36ABCDE1234F1Z5", state: "Telangana" } });
+    page("details", { workspace: { name: "Sri Lakshmi Textiles", type: "textiles", typeName: null, typeLabel: null, city: "Hyderabad", phone: null, addressLine: "12 Main Road", area: "Begum Bazaar", pincode: "500012", mapsUrl: null, languages: ["te"], logoUrl: null, nameUsedIn: [] }, business: { gstin: "36ABCDE1234F1Z5", state: "Telangana" } });
     const d = part("billing-details");
     expect(d).toHaveTextContent("Business nameSri Lakshmi Textiles");
     expect(d).toHaveTextContent("Address12 Main Road, Begum Bazaar, Hyderabad");
@@ -123,7 +123,7 @@ describe("Billing as tabs", () => {
     expect(within(d).getByRole("link", { name: "Open billing details" })).toHaveAttribute("href", `${BASE}/settings?section=business`);
     expect(d.querySelector("input, button")).toBeNull();
     cleanup();
-    page("details", { workspace: { name: "Shop", type: "other", typeName: null, typeLabel: null, city: null, phone: null, addressLine: null, area: null, pincode: null, languages: [], logoUrl: null, nameUsedIn: [] }, business: { gstin: null, state: null } });
+    page("details", { workspace: { name: "Shop", type: "other", typeName: null, typeLabel: null, city: null, phone: null, addressLine: null, area: null, pincode: null, mapsUrl: null, languages: [], logoUrl: null, nameUsedIn: [] }, business: { gstin: null, state: null } });
     expect(part("billing-details")).toHaveTextContent("AddressNot set");
     expect(part("billing-details")).toHaveTextContent("GSTINNot set");
     cleanup();

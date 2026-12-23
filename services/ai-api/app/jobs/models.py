@@ -82,6 +82,7 @@ class OtherPackOut(_Out):
 class TemplatesOut(_Out):
     business_type: BusinessTypeOut
     sample: SampleOut | None = None
+    item_fallback: Texts | None = None   # audit 22 Dec (item 3): what fills {item} when neither the template's sample_item nor `sample` names one ("our sarees", else "our products"), per language
     own: PackJobsOut
     others: list[OtherPackOut]
 

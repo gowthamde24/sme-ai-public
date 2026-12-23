@@ -15,6 +15,15 @@ const LOCALE: Record<string, string> = { en: "en-IN", te: "te-IN", hi: "hi-IN", 
 /** The time of a call in India time, in the person's language: "10:30 am". */
 export const clockIn = (iso: string, lang: string): string => new Intl.DateTimeFormat(LOCALE[lang] ?? "en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit", hour12: true }).format(new Date(iso));
 
+const dayIn = (ms: number): string => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ms));
+/** A call's time: "6:14 pm" today (India time), "19 Dec, 6:14 pm" on any other day, so an older call under "Today" is never read as today's (app audit 22 Dec, item 19). */
+export const whenIn = (iso: string, lang: string, now: number = Date.now()): string => {
+  const at = Date.parse(iso);
+  if (Number.isNaN(at)) return "";
+  if (dayIn(at) === dayIn(now)) return clockIn(iso, lang);
+  return new Intl.DateTimeFormat(LOCALE[lang] ?? "en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true }).format(new Date(at));
+};
+
 const isRec = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const count = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? Math.min(Math.trunc(v), 10_000_000) : 0);
 

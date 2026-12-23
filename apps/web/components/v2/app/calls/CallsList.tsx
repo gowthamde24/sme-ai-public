@@ -2,6 +2,7 @@ import { PhoneIncoming, PhoneOutgoing } from "lucide-react";
 import Link from "next/link";
 
 import type { CallRow } from "@/lib/api/calls";
+import { callCategoryKey } from "@/lib/calls/category-word";
 import { callClock, refuseWhy, splitCalls, withBrand } from "@/lib/calls/view";
 
 type W = Readonly<Record<string, string>>;
@@ -10,7 +11,7 @@ export type CallsListProps = { items: readonly CallRow[] | null; base: string; w
 /** What came of a finished call, in words: the category if there is one, else the result; a refused call says why, by its group. */
 export function callResult(c: CallRow, w: W): string | null {
   if (c.state === "refused") return (w["ph.refused"] ?? "{why}").replace("{why}", withBrand(w[`ph.why.${refuseWhy(c.refuseReason)}`] ?? ""));
-  if (c.category) return w[`outcome.cat.${c.category}`] ?? w[`ph.cat.${c.category}`] ?? null;
+  if (c.category) return w[callCategoryKey(c.category)] ?? w[`ph.cat.${c.category}`] ?? null;
   if (c.outcome === "positive" || c.outcome === "negative" || c.outcome === "unclear") return w[`outcome.result.${c.outcome}`] ?? null;
   return null;
 }
@@ -54,7 +55,7 @@ export function CallsList({ items, base, w, when, language, olderHref }: CallsLi
           </span>
           <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
             <span>{[w[`ph.dir.${c.direction}`], lang, !c.live && c.state !== "completed" && c.state !== "refused" ? w[`ph.state.${c.state}`] : null].filter(Boolean).join(" · ")}</span>
-            {c.sandbox || c.simulated ? <span className="rounded-md bg-surface-2 px-2 font-bold">{w["ph.test"]}</span> : null}
+            {c.sandbox || c.simulated || c.testCall ? <span className="rounded-md bg-surface-2 px-2 font-bold">{w["ph.test"]}</span> : null}
           </span>
           {result ? <span className="mt-1 block text-sm font-semibold text-ink">{result}</span> : null}
           {c.summaryShort ? <span className="mt-0.5 block text-sm text-muted [overflow-wrap:anywhere]">{c.summaryShort}</span> : null}

@@ -20,6 +20,7 @@ const ICON: Record<NoticeCode, typeof FileText> = {
   visit_proposed: CalendarCheck,
   visit_here: UserRound,
   message_blocked: CircleSlash,
+  needs_look: FileText,
 };
 const ENGLISH: Record<NoticeCode, string> = {
   quote_approval: "A quote waits for you",
@@ -30,6 +31,7 @@ const ENGLISH: Record<NoticeCode, string> = {
   visit_proposed: "A visit waits for you to confirm",
   visit_here: "A customer is at the shop",
   message_blocked: "A message was blocked",
+  needs_look: "Something on Today needs a look",
 };
 
 type Permission = "unsupported" | "default" | "granted" | "denied";
@@ -97,6 +99,7 @@ export default function NotificationPanel({ host, panelRef, id, labels, onClose,
                           <span className="min-w-0 flex-1">
                             <span className="block text-base font-medium">{word(labels, `notify.code.${n.code}`, ENGLISH[n.code])}</span>
                             {n.who ? <span className="block truncate text-sm text-muted">{n.who}</span> : null}
+                            {n.note ? <span data-part="notice-note" className="block text-sm font-semibold text-amber-text">{n.note}</span> : null}
                           </span>
                           <span className="flex shrink-0 flex-col items-end gap-1 text-sm text-muted">
                             <span>{ago(n.at)}</span>

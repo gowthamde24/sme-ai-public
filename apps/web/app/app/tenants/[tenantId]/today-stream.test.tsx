@@ -128,17 +128,18 @@ describe("the briefing line", () => {
     const counts = deferred<typeof COUNTS>();
     getNavCounts.mockReturnValue(counts.promise);
     await show();
-    expect(document.querySelector('[data-part="band"]')).not.toBeNull(); // the dark band, with its greeting
-    expect(document.querySelector('[data-part="greeting"]')).toHaveTextContent(/^Good (morning|afternoon|evening)$/);
+    // waited for, not read after one fixed tick: on a slow machine the band can be drawn a moment later (it was flaky)
+    await waitFor(() => expect(document.querySelector('[data-part="band"]')).not.toBeNull()); // the dark band, with its greeting
+    await waitFor(() => expect(document.querySelector('[data-part="greeting"]')).toHaveTextContent(/^Good (morning|afternoon|evening)$/));
+    await waitFor(() => expect(briefingPlaceholder()).not.toBeNull());
     const holder = briefingPlaceholder();
-    expect(holder).not.toBeNull();
     expect(holder).toHaveAttribute("aria-hidden", "true");
     expect(holder).toHaveClass("ds-brief"); // the real line's own box (its font and line height come from the band's styles)
     expect(holder?.textContent?.replace(/\s/g, "")).toBe(""); // nothing to read: no words that the real line would not say
     expect(briefing()).toBeNull();
     await act(async () => counts.resolve(COUNTS));
     await flush();
-    expect(briefingPlaceholder()).toBeNull();
+    await waitFor(() => expect(briefingPlaceholder()).toBeNull());
     await waitFor(() => expect(briefing()).toHaveTextContent("35 new enquiries to look at"));
   });
 
@@ -198,7 +199,7 @@ describe("a read that fails", () => {
   });
 
   it("the band says the one quiet sentence of the page when its reads fail", async () => {
-    startV6.mockImplementationOnce(() => ({ band: Promise.reject(new Error("down")), lower: Promise.resolve({ working: null, results: { stages: [], costs: [] }, dayCalls: null, dayTransferred: null }) }));
+    startV6.mockImplementationOnce(() => ({ band: Promise.reject(new Error("down")), lower: Promise.resolve({ working: null, results: { stages: [], costs: [] }, dayCalls: null, dayTransferred: null, realCall: null }) }));
     await show();
     const note = document.querySelector('[data-part="part-unavailable"]');
     expect(note).toHaveTextContent("Not available yet");

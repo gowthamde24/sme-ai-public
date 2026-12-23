@@ -30,7 +30,7 @@ Meaning
 [button type=button: More]
 Billing
 <select label="Billing">
-  options: one time=one_time* | per month=per_month | per year=per_year | per hour=per_hour | per day=per_day | per unit=per_unit | from
+  options: one time=one_time* | per month=per_month | per year=per_year | per hour=per_hour | per day=per_day | per unit=per_unit | from | up to=up_to
 <radio name=wls-quote label="Quote this price by default" checked>
 Quote this price by default
 -

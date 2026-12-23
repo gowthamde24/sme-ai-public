@@ -9,6 +9,7 @@ convert units.
 from __future__ import annotations
 
 import logging
+import uuid
 from typing import Any
 
 from app.errors import ApiError
@@ -196,6 +197,16 @@ def needs_items(rows: Any) -> list[NeedsYouItem]:
         except ApiError:
             logger.warning("needs-you item left out: kind=%s", str(row.get("kind") if isinstance(row, dict) else "?")[:40])
     return out
+
+
+def mark_test_calls(calls: Any, token: str, tenant_id: uuid.UUID, needs: list[NeedsYouItem]) -> None:
+    """Audit 22 Dec (item 25): a to-do made from a test call stays listed, marked `from_test_call`, so nobody rings a tester. No calls service, or a failing read, marks nothing."""
+    items = [i for i in needs if i.target.type == "phone_call"]
+    if calls is None or not items:
+        return
+    tests = calls.test_call_ids(token, tenant_id, [i.target.id for i in items])
+    for item in items:
+        item.from_test_call = item.target.id in tests
 
 
 def shape_today(raw: Any) -> TodayOut:

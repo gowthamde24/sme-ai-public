@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { isGoogleMapsUrl, normalizeMapsUrl } from "@/lib/maps/maps-url";
 
 import { ApiAuthError, ApiRequestError, fetchTenant } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
@@ -9,7 +10,7 @@ import { getWorkspaceProfile, patchWorkspaceProfile, removeLogo, uploadLogo, typ
 import { requireUser } from "@/lib/auth/session";
 import { pictureProblem } from "@/lib/picture";
 
-export type BusinessError = "invalid" | "address" | "pincode" | "role" | "failed" | "session" | "type_pack_data_present" | "type_lead_data_present" | "type_unknown_type";
+export type BusinessError = "invalid" | "address" | "pincode" | "maps" | "role" | "failed" | "session" | "type_pack_data_present" | "type_lead_data_present" | "type_unknown_type";
 export type BusinessState = { ok: true } | { ok: false; error: BusinessError } | undefined;
 export type LogoError = "invalid" | "toobig" | "kind" | "role" | "failed" | "session";
 export type LogoState = { ok: true } | { ok: false; error: LogoError } | undefined;
@@ -32,12 +33,15 @@ export async function saveBusinessAction(tenantId: string, _prev: unknown, formD
   const addressLine = optional("address_line");
   const area = optional("area");
   const pincode = optional("pincode");
+  const typedMaps = optional("maps_url"); // C1 #1693, Owner only like the address
+  const mapsUrl = typedMaps === null ? null : normalizeMapsUrl(typedMaps); // the one spelling the API stores: lowercase scheme and host
   const type = String(formData.get("type") ?? "").trim();
   const label = String(formData.get("other_label") ?? "").trim();
   const languages = [...new Set(formData.getAll("languages").map(String).filter((l) => (BUSINESS_LANGUAGES as readonly string[]).includes(l)))];
   if (name.length < 1 || name.length > 120 || (town !== "" && (town.length < 2 || town.length > 80)) || languages.length < 1) return { ok: false, error: "invalid" };
   if (phone !== null && phone !== "" && !PHONE.test(phone)) return { ok: false, error: "invalid" };
   if (pincode !== null && pincode !== "" && !PINCODE.test(pincode)) return { ok: false, error: "pincode" };
+  if (mapsUrl !== null && mapsUrl !== "" && !isGoogleMapsUrl(mapsUrl)) return { ok: false, error: "maps" };
   if ((addressLine !== null && addressLine !== "" && (addressLine.length < 3 || addressLine.length > 160)) || (area !== null && area !== "" && (area.length < 2 || area.length > 80))) return { ok: false, error: "address" };
   try {
     const user = await requireUser();
@@ -50,6 +54,7 @@ export async function saveBusinessAction(tenantId: string, _prev: unknown, formD
       if (addressLine !== null) patch.address_line = addressLine === "" ? null : addressLine;
       if (area !== null) patch.area = area === "" ? null : area;
       if (pincode !== null) patch.pincode = pincode === "" ? null : pincode;
+      if (mapsUrl !== null) patch.maps_url = mapsUrl === "" ? null : mapsUrl;
       // the kind is sent only when it changed (or the words of "Other" did), so a refusal about the kind never blocks a rename
       if (type !== "" && (now === null || type !== now.type || (type === "other" && label !== "" && label !== (now.typeLabel ?? "")))) {
         if (type === "other" && (label.length < 2 || label.length > 60)) return { ok: false, error: "invalid" };
@@ -67,7 +72,7 @@ export async function saveBusinessAction(tenantId: string, _prev: unknown, formD
     if (error instanceof ApiRequestError) {
       if (error.status === 403) return { ok: false, error: "role" };
       if (error.status === 409 && error.code === "type_change_refused") return { ok: false, error: REFUSALS[error.reason ?? ""] ?? "failed" };
-      if (error.status === 422) return { ok: false, error: "invalid" };
+      if (error.status === 422) return { ok: false, error: error.code === "maps_url_invalid" ? "maps" : "invalid" };
     }
     return { ok: false, error: "failed" };
   }

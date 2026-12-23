@@ -62,7 +62,7 @@ import { parseUsageByEmployee } from "@/lib/api/usage-by-employee";
 import { parseBillingBalance } from "@/lib/billing-v6/balance";
 import { parseActivity as parseEmployeeActivity, parseEmployee, parseEmployees } from "@/lib/api/employees";
 import { parseList, parseLists, parseRows } from "@/lib/api/lists";
-import { parseOwnList } from "@/lib/api/numbers";
+import { parseOwnList, parseOwnListAndRent } from "@/lib/api/numbers";
 import { parseCatalogue, parseReport } from "@/lib/api/reports";
 import * as RPT from "@/lib/api/reports-fixtures";
 import { CALL_LIST_JSON, CAMPAIGN, DETAIL_ISSUES_JSON, DETAIL_JSON as CAMPAIGN_DETAIL_JSON, DETAIL_RUNNING_JSON, LIST_JSON, PREVIEW_ISSUES_JSON, PREVIEW_JSON, RECIPIENTS_JSON, RESULTS_JSON } from "@/lib/api/campaigns-fixtures";
@@ -828,7 +828,7 @@ add({ id: "integrations", render: async () => (await import("@/app/app/tenants/[
 // the registration (KYC) card of the Phone number page: the API's status and documents on offer (Owner and Admin read the documents; the page asks only while a filing can be sent)
 // sidebar v2 (5 Nov): the business's calling number, honestly "not set up yet" until telephony exists
 // VoiceLink only (29 Nov): the number the workspace has (GET /numbers) or one line that we set it up
-const ownNumbers = (rows: Record<string, unknown>[]): Record<string, Handler> => ({ listOwn: () => parseOwnList({ numbers: rows }) });
+const ownNumbers = (rows: Record<string, unknown>[]): Record<string, Handler> => ({ listOwn: () => parseOwnList({ numbers: rows }), listOwnAndRent: () => parseOwnListAndRent({ numbers: rows }) });
 add({ id: "phone-number", render: async () => (await import("@/app/app/tenants/[tenantId]/phone-number/page")).default(props({})), handlers: (role) => ({ ...base(role), listOwn: () => { throw new ApiRequestError(404, "not_found", "No."); } }) });
 add({ id: "phone-number-mobile-on", roles: ["owner", "admin"], render: async () => (await import("@/app/app/tenants/[tenantId]/phone-number/page")).default(props({})), handlers: (role) => ({ ...base(role), ...ownNumbers([{ number: "+919876543210", display: "+91 98765 43210", type: "mobile", state: "calls_on", label: null }]) }) });
 add({ id: "phone-number-landline-off", roles: ["owner"], render: async () => (await import("@/app/app/tenants/[tenantId]/phone-number/page")).default(props({})), handlers: (role) => ({ ...base(role), ...ownNumbers([{ number: "+914012345678", display: "+91 40123 45678", type: "landline", state: "calls_off", label: null }]) }) });
@@ -1985,3 +1985,37 @@ add({ id: "developers-activity-closed", roles: ["owner"], render: devTab("activi
 // "Connect your tools" (CONNECT_V2_SCREENS): the start list at /lead-sources, and the Google Sheet step screen; both read the mock sources and the sample results connectors
 add({ id: "connect-list", roles: ["owner", "admin"], env: { CONNECT_V2_SCREENS: "1", SOURCE_CARDS_SCREENS: "mock", CRM_PUSH_SCREENS: "mock", LEADS_SCREENS: "mock" }, render: async () => (await import("@/app/app/tenants/[tenantId]/lead-sources/page")).default(props({})), handlers: base });
 add({ id: "connect-sheet", roles: ["owner", "admin"], until: "Share your sheet", env: { CONNECT_V2_SCREENS: "1", SOURCE_CARDS_SCREENS: "mock", LEADS_SCREENS: "mock" }, render: async () => (await import("@/app/app/tenants/[tenantId]/lead-sources/[tool]/page")).default(props({ tool: "sheet" })), handlers: base });
+// The guided setup page (/setup; guided setup v1 and the "one go" start, 22 Dec 2026): Owner and Admin only. The wizard is a chunk of its own (GuidedSetup), so each waits for the first question (and the "one go" start, a chunk of its own too, where it is offered).
+// What this device remembers of the questions (guided-store.ts, localStorage) is cleared before every scenario of the file (screens.test.tsx), so only "half done" carries a memory.
+const setupPage = async () => (await import("@/app/app/tenants/[tenantId]/setup/page")).default(props({}, {}));
+const FRESH_PROFILE = { name: "My business", type: "textile_shop", type_name: "Textile shop", type_label: null, city: null, phone: null, languages: [], logo_url: null, name_used_in: ["menu_header"], updated_at: null };
+const setupReads = (role: Role, over: Record<string, Handler> = {}): Record<string, Handler> => ({
+  ...base(role),
+  getWorkspacePack: packOf(defaultPackId(), "legacy"),
+  getWorkspaceProfile: () => parseWorkspaceProfile(FRESH_PROFILE),
+  getVisitSettings: () => ({ ...SETTINGS, is_default: true }),
+  listCatalogueItems: () => parseItemPage(pageJson([])),
+  getOutboxSettings: () => ({ platform_switch_on: false, auto_send_enabled: false, per_customer_daily_limit: 3 }),
+  fetchMembers: () => parseMembers(MEMBERS_JSON),
+  // the assistant's list says the API has "talk once, confirm" (C1 #1709 knows `setup_draft`): the "one go" start is offered
+  readKnows: () => ({ available: false, setupDraft: true }),
+  ...over,
+});
+add({ id: "setup-first-visit", roles: ["owner"], until: "Tell me about your business in one go", render: setupPage, handlers: (role) => setupReads(role) });
+add({
+  id: "setup-half-done",
+  roles: ["owner"],
+  until: "When are you open?",
+  render: async () => {
+    // this device has answered the name and town and the street address, and stopped at the open days and hours
+    (await import("@/components/v2/app/setup/guided-store")).writeGuided(TENANT, { at: "hours", saved: ["name", "address"] });
+    return setupPage();
+  },
+  handlers: (role) => setupReads(role, {
+    getWorkspaceProfile: () => parseWorkspaceProfile({ ...FRESH_PROFILE, name: "Demo Silks (synthetic)", city: "Guntur", languages: ["en", "te"], address_line: "12 Main Road (synthetic)", area: "Brodipet", pincode: "522002", updated_at: "2026-10-05T05:00:00+00:00" }),
+  }),
+});
+// an older API without the draft route: the probe's GET answers 404, so the "one go" start is not offered and the step-by-step questions stand alone
+add({ id: "setup-older-api", roles: ["owner"], until: "Language of the app", render: setupPage, handlers: (role) => setupReads(role, { readKnows: () => ({ available: false }) }) }); // (knows without setup_draft: an older API)
+// the Admin: no address question (it is the Owner's)
+add({ id: "setup-admin", roles: ["admin"], until: "Tell me about your business in one go", render: setupPage, handlers: (role) => setupReads(role) });

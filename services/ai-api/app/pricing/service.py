@@ -211,7 +211,7 @@ def catalogue_out(doc: dict[str, Any]) -> CatalogueOut:
                         extra_number_paise=extra, extra_number_text=f"{inr(extra)} a month for each extra number", plans=[plan_out(p, extra) for p in doc["plans"]])
 
 
-def balance_out(doc: dict[str, Any], rate: int | None = None) -> BalanceOut:
+def balance_out(doc: dict[str, Any], rate: int | None = None, *, exempt: bool = False) -> BalanceOut:
     paise = int(doc["balance_paise"])
     minutes = int(doc.get("minutes_estimate") or 0)
     left_half = max(int(doc["included_minutes"]) * 2 - int(doc.get("included_half_used") or 0), 0)
@@ -219,9 +219,9 @@ def balance_out(doc: dict[str, Any], rate: int | None = None) -> BalanceOut:
     free_left = int(doc.get("free_start_left_paise") or 0)
     return BalanceOut(
         balance_paise=paise, balance_text=inr(paise), minutes_estimate=minutes, summary_text=f"{inr(paise)} · {minutes_text(minutes)}", plan_id=doc["plan_id"], plan_name=doc["plan_name"],
-        low=minutes < LOW_MINUTES and max(int(doc["included_minutes"]) * 2 - int(doc.get("included_half_used") or 0), 0) == 0, topup_available=True, free_start_granted=bool(doc.get("free_start_granted")), owed_paise=max(int(doc.get("owed_paise") or 0), 0), free_start_left_paise=free_left,
+        low=not exempt and minutes < LOW_MINUTES and max(int(doc["included_minutes"]) * 2 - int(doc.get("included_half_used") or 0), 0) == 0, topup_available=True, free_start_granted=bool(doc.get("free_start_granted")), owed_paise=max(int(doc.get("owed_paise") or 0), 0), free_start_left_paise=free_left,
         free_start_left_text=inr(free_left) if free_left else None, included_minutes=int(doc["included_minutes"]), included_minutes_left=left_half // 2,
-        subscription=SubscriptionOut.model_validate(sub) if isinstance(sub, dict) else None,
+        subscription=SubscriptionOut.model_validate(sub) if isinstance(sub, dict) else None, exempt=exempt,
     )
 
 
@@ -251,8 +251,8 @@ class PricingService:
         if self._payg_only and plan_id != PAYG and self._repo.balance(token, tenant_id).get("plan_id") != plan_id:
             raise ApiError(422, "plan_not_offered", "That plan is not offered any more.")
 
-    def balance(self, token: str, tenant_id: uuid.UUID) -> BalanceOut:
-        return balance_out(self._repo.balance(token, tenant_id))
+    def balance(self, token: str, tenant_id: uuid.UUID, *, exempt: bool = False) -> BalanceOut:
+        return balance_out(self._repo.balance(token, tenant_id), exempt=exempt)
 
     def free_start(self, token: str, tenant_id: uuid.UUID, phone_hash: str | None = None) -> FreeStartOut:
         got = self._repo.free_start(token, tenant_id, phone_hash)

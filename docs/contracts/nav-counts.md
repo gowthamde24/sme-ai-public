@@ -21,7 +21,8 @@ Any member of the workspace (Owner, Admin, Sales, Viewer). One call for the whol
   "call_minutes": {"used": 12, "total": 100},
   "ai_usage": {"used_paise": 410000, "allowance_paise": 3000000, "period": "month"},
   "plan": "ai_workforce",
-  "as_of": "2026-11-05T11:42:07Z"
+  "as_of": "2026-11-05T11:42:07Z",
+  "followups_on": true
 }
 ```
 
@@ -44,12 +45,14 @@ Any member of the workspace (Owner, Admin, Sales, Viewer). One call for the whol
 | `ai_team_working` | helpers busy right now: agent runs running (an Owner or Admin counts everyone's, others their own), tasks and calling plans running, Lead Finder searches under way | My AI team | everyone |
 | `call_minutes` | `{used, total}` whole minutes this billing month | Plan & usage | Owner, Admin |
 | `ai_usage` | `{used_paise, allowance_paise, period}`: this month's AI spend and allowance | Plan & usage | Owner, Admin (others: null; they see the percent on Plan & usage) |
+| `followups_on` | added 22 Dec 2026: `true` = a follow-up policy is in force for the workspace today (and the follow-ups job is switched on); `false` = none; `null` = could not be read, follow-ups are not set up on this server, or not for this role. Read with the due list's own function (`public.followup_due_candidates`, its smallest page: one candidate, one lead examined), which answers `policy_in_force` first; no new SQL. A failure of this read never fails the counts: the field is `null` and the rest is returned | the Follow-ups page's `policy_in_force` | Owner, Admin, Sales (Viewer: always `null`, never `false`: the function refuses that role) |
 | `plan` | the plan id: `free_trial`, `starter`, `growth`, `business`, `calls_payg`, `calls_300`, `calls_1000` | Settings -> Plan | everyone |
 
 Rules:
 - `needs_you` does **not** include `prospects_needing_owner` or `lead_desk_waiting`. **Today's badge = `needs_you` + `lead_desk_waiting` + `prospects_needing_owner`** (added 5 Nov 2026: the badge said 52 while Today showed 53).
 - `as_of` is when the numbers were read. They are kept **30 s per person and workspace** (`new_leads` is per person): a decision taken on a page updates that page at once, and the sidebar within 30 s.
 - Read-only, with the caller's own token. Each field follows the same role rule as the screen that shows it, checked in the database (`public.nav_counts`). Nothing is written, no model is called, nothing is sent.
+- `followups_on` is read inside the same kept answer: at most one extra database read per person and workspace every 30 s.
 - Calling more often costs nothing: within 30 s the kept answer is returned. The web polls at most every 30 s and on focus.
 - The AI meter is an amount in paise (owner, 5 Nov 2026), for the Owner and an Admin only; everywhere else the AI allowance stays a percentage.
 

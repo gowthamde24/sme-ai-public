@@ -93,6 +93,12 @@ describe("Today", () => {
     const VISIT = { ...PERSON, kind: "visit_requested", summary: "A caller wants to visit on Tue 3 Nov, 10:00. Book it in Visits, then mark it done." };
     expect(parseToday({ ...TODAY, needs_you: [PERSON, VISIT] }).needs_you.map((i) => [i.kind, i.target.type])).toEqual([["person_requested", "phone_call"], ["visit_requested", "phone_call"]]);
   });
+  it("from_test_call (C1 #1709, item 25): true marks the item; false, another type or missing (an older API) leaves it unmarked", () => {
+    const PERSON = { ...ITEM, kind: "person_requested", agent: "followup_desk", amount_paise: null, target: { type: "phone_call", id: ID } };
+    expect(parseNeedsYouItem({ ...PERSON, from_test_call: true }).fromTestCall).toBe(true);
+    for (const v of [false, "true", 1, null]) expect(parseNeedsYouItem({ ...PERSON, from_test_call: v })).not.toHaveProperty("fromTestCall");
+    expect(parseNeedsYouItem(PERSON)).not.toHaveProperty("fromTestCall");
+  });
   it("a message or a call about a lead with no company has no customer name: the item says so with an empty name, the other kinds still need one", () => {
     expect(parseNeedsYouItem({ ...OUTBOX, customer: null }).customer).toBe("");
     expect(parseNeedsYouItem({ ...CALL, customer: null }).customer).toBe("");

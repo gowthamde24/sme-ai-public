@@ -8,6 +8,7 @@ import { ListCards } from "@/components/v2/app/lists/ListCards";
 import { StarterLists } from "@/components/v2/app/lists/StarterLists";
 import { SellSection } from "@/components/v2/app/sell/LazySection";
 import { sellExamples } from "@/lib/sell/text";
+import { exampleFor } from "@/lib/examples/examples";
 import { pageMain } from "@/components/v2/app/ui";
 import { BRAND_NAME } from "@/design/brand";
 import { wordsFor } from "@/i18n/app-words";
@@ -93,7 +94,7 @@ export default async function WhatYouSellRoute({ params, searchParams }: PagePro
             </div>
           )}
           <SellSection
-            examples={sellExamples(style, sampleType || pick ? null : pack?.packId)}
+            examples={((packId) => { const own = sellExamples(style, packId); const price = exampleFor(packId, "price_from", lang); return { say: own.say, name: exampleFor(packId, "item_name", lang, lang === "en" ? { fallback: own.name } : {}) ?? own.name /* the style's own name example is English: other languages fall back to the file's "default" entry */, ...(price ? { price } : {}) }; })(sampleType || pick ? null : pack?.packId ?? null)}
             style={style}
             entries={read.data.entries}
             words={words}

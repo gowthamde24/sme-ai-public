@@ -17,17 +17,19 @@ export type StepView = { id: StepId; minutes: number; optional: boolean; done: b
  * Where each step opens (existing pages; the My assistant tabs are the assistant slice's). "Add your catalogue & prices" opens the catalogue only for a business type that HAS one (the `catalogue` module: the
  * saree catalogue, or the materials list of a building-materials business); every other type opens "What you sell" (a page that is on for every type), never the saree catalogue and never a page that says
  * "This part is not switched on" (owner, 25 Nov 2026).
+ * Guided setup v1 (22 Dec 2026, no double asking): the steps the guided setup asks (the business's name, what it sells, the rules = what it must never say, and the opening hours of the Get started card) open that
+ * question of /setup (`?q=`); the setup page sends a question it does not ask for this workspace to the page that always held it.
  */
 export function stepHref(id: StepId, base: string, hasCatalogue = true): string {
   switch (id) {
     case "shop":
-      return `${base}/settings?section=business`;
+      return `${base}/setup?q=name`;
     case "catalogue":
-      return hasCatalogue ? `${base}/catalogue` : `${base}/what-you-sell`;
+      return hasCatalogue ? `${base}/setup?q=saree` : `${base}/setup?q=sell`;
     case "speaks":
       return `${base}/ai-team/training?section=voice`;
     case "rules":
-      return `${base}/ai-team/training?section=rules`;
+      return `${base}/setup?q=promises`;
     case "practise":
       return `${base}/ai-team/training?section=practice`;
     case "phone":
@@ -55,7 +57,7 @@ export type StartedStep = Omit<StepView, "id"> & { id: StepId | ExtraStepId };
 const EXTRA_MINUTES: Readonly<Record<ExtraStepId, number>> = { opening_hours: 1, handover_rules: 2 };
 export function extraStepViews(done: Readonly<Partial<Record<ExtraStepId, boolean>>> | null, base: string): StartedStep[] {
   if (!done) return [];
-  return EXTRA_STEP_IDS.filter((id) => typeof done[id] === "boolean").map((id) => ({ id, minutes: EXTRA_MINUTES[id], optional: true, done: done[id] === true, current: false, href: id === "opening_hours" ? `${base}/settings?section=business` : `${base}/my-assistant?tab=rules` }));
+  return EXTRA_STEP_IDS.filter((id) => typeof done[id] === "boolean").map((id) => ({ id, minutes: EXTRA_MINUTES[id], optional: true, done: done[id] === true, current: false, href: id === "opening_hours" ? `${base}/setup?q=hours` : `${base}/my-assistant?tab=rules` }));
 }
 
 /** What the person chose about the checklist, kept per workspace in a cookie: `skipped` = "Skip for now" (Today shows the "Finish setup" chip), `dismissed` = the chip was put away. Anything else is "open". */

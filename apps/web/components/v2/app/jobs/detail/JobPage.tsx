@@ -197,6 +197,8 @@ export function JobPage({ detail, words, base, lang, ago, actions, allSettingsHr
         ) : null}
         {detail.failure && job.fix ? <FailureCard failure={detail.failure} fixCount={job.fix.count} t={t} lang={lang} fixHref={`${base}/integrations/whatsapp`} canChange={canChange} /> : null}
 
+        {/* a "When" card with nothing in it is not drawn (the receptionist has no hours to set: app audit 22 Dec, item 46) */}
+        {mainLines.length > 0 || errors.settings || effect ? (
         <section data-part="job-when" className={jobCard}>
           <h2 className="m-0 font-display text-[17px] font-bold leading-tight text-ink">{t("jobs.page.when")}</h2>
           <div className="mt-1 flex flex-col">
@@ -229,6 +231,7 @@ export function JobPage({ detail, words, base, lang, ago, actions, allSettingsHr
             </div>
           ) : null}
         </section>
+        ) : null}
 
         {PART_KEYS.some((k) => detail.unavailable.includes(k)) ? (
           <ul data-part="job-parts-down" role="status" className="m-0 flex list-none flex-col gap-2 p-0">
@@ -239,7 +242,7 @@ export function JobPage({ detail, words, base, lang, ago, actions, allSettingsHr
             ))}
           </ul>
         ) : null}
-        {detail.says.length > 0 ? <JobSaysCard says={says} language={detail.who ? undefined : language} values={values} t={t} disabled={!canChange} byKey={byKey} jobName={shownName} base={base} onChange={(k, v) => void choose(k, v)} /> : null}
+        {says.length > 0 ? <JobSaysCard says={says} language={detail.who ? undefined : language} values={values} t={t} disabled={!canChange} byKey={byKey} jobName={shownName} base={base} onChange={(k, v) => void choose(k, v)} /> : null}
 
         <FindsOutCard items={detail.findsOut} enabled={finds} t={t} disabled={!canChange} onChange={(k, on) => void tick(k, on)} />
         {errors.finds ? (

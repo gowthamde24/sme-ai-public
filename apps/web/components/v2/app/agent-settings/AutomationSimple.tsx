@@ -138,7 +138,10 @@ export function AutomationSimple({
   reminders,
   actions,
   plain = false,
+  mfa = true,
 }: {
+  /** the person has two-step sign-in: only then is "Saving needs your two-step code first" said (app audit 22 Dec, item 8); default true (as before) */
+  mfa?: boolean;
   /** SETTINGS_OPEN: plain labelled fields, no box around each part. */
   plain?: boolean;
   words: Readonly<Record<string, string>>;
@@ -480,7 +483,7 @@ export function AutomationSimple({
             </>
           )}
         </div>
-        <p className="m-0 text-sm text-muted">{t("agentset.mfa")}</p>
+        {mfa ? <p className="m-0 text-sm text-muted">{t("agentset.mfa")}</p> : null}
       </div>
     </div>
     </PlainCtx.Provider>

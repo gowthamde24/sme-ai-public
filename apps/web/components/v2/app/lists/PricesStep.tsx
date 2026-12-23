@@ -30,8 +30,13 @@ export function PricesStep({ list, initial, owner, words, base, actions }: { lis
   const [rows, setRows] = React.useState<readonly Row[]>(initial.items);
   const [cursor, setCursor] = React.useState<string | null>(initial.nextCursor);
   const price = priceColumns(list).filter((c) => c.key);
-  const from = price[0] ?? null;
-  const up = price[1] ?? null;
+  // the range is stored as a "from" and an "up to" column (C1 #1688); a list made before has its two price columns in order, shown the same and offered a one-press fix
+  const from = price.find((c) => c.billingPeriod === "from") ?? price[0] ?? null;
+  const up = price.find((c) => c.billingPeriod === "up_to") ?? price.find((c) => c !== from) ?? null;
+  const stored = !!from && !!up && from.billingPeriod === "from" && up.billingPeriod === "up_to" && !from.quoteDefault && !up.quoteDefault;
+  // the range buttons only for a plain price list: at most two price columns, each a one-time price (or already from / up to); a "per month" or "per hour" price is never turned into a range
+  const plain = (c: (typeof price)[number] | null) => !c || c.billingPeriod === null || c.billingPeriod === "one_time" || c.billingPeriod === "from" || c.billingPeriod === "up_to";
+  const canRange = price.length <= 2 && plain(from) && plain(up);
   const rupeeKeys = list.columns.filter((c) => c.type === "rupees" && c.key).map((c) => c.key as string);
   const [typed, setTyped] = React.useState<Record<string, { from: string; up: string }>>(() => Object.fromEntries(initial.items.map((r) => [r.id, { from: boxText(from && r.cells[from.key as string]), up: boxText(up && r.cells[up.key as string]) }])));
   const [bad, setBad] = React.useState<Record<string, "number" | "order">>({});
@@ -87,14 +92,17 @@ export function PricesStep({ list, initial, owner, words, base, actions }: { lis
     setNote({ kind: "ok", text: done === 0 ? t("wls.px.nothing") : t("wls.px.saved", { n: done }) });
     router.refresh();
   };
-  const addUp = async () => {
+  // the low price becomes "from" and is never the usual price; the high one is "up to" (a lone "from" or "up to" is never read as a plain price on calls)
+  const asRange = (c: SellList["columns"][number]): ColumnInput => ({ ...(c.key ? { key: c.key } : {}), label: c.label, type: c.type, choices: c.choices, role: c.role, billingPeriod: c === from ? "from" : c === up ? "up_to" : c.billingPeriod, quoteDefault: c === from || c === up ? false : c.quoteDefault });
+  const saveRange = async (cols: ColumnInput[]) => {
     setBusy(true);
-    const cols: ColumnInput[] = [...list.columns.map((c) => ({ ...(c.key ? { key: c.key } : {}), label: c.label, type: c.type, choices: c.choices, role: c.role, billingPeriod: c.billingPeriod, quoteDefault: c.quoteDefault })), { label: t("wls.px.col"), type: "rupees", role: "price", billingPeriod: "one_time", quoteDefault: false }];
     const out = await actions.saveColumns(cols, false).catch(() => ({ ok: false as const, error: "unavailable" as const }));
     setBusy(false);
     if (!out.ok) return setNote({ kind: "err", text: t(`wls.err.${out.error}` as "wls.err.unavailable") });
     router.refresh();
   };
+  const addUp = () => void saveRange([...list.columns.map(asRange), { label: t("wls.px.col"), type: "rupees", role: "price", billingPeriod: "up_to", quoteDefault: false }]);
+  const fixRange = () => void saveRange(list.columns.map(asRange));
   return (
     <div data-part="prices-step" className={`${cardBox} flex flex-col gap-4`}>
       <div>
@@ -130,11 +138,21 @@ export function PricesStep({ list, initial, owner, words, base, actions }: { lis
           ))}
         </ul>
       )}
-      {from && !up && owner ? (
+      {from && up && !stored && canRange && owner ? (
+        <div data-part="prices-fix-range" className="flex flex-col gap-2">
+          <p className={`${fieldHelp} !mt-0`}>{t("wls.px.fix.d")}</p>
+          <p className={`${fieldHelp} !mt-0`} data-part="lone-from">{t("wls.px.lonefrom")}</p>
+          <div>
+            <button type="button" className={btnQuiet} disabled={busy} onClick={fixRange}>{t("wls.px.fix")}</button>
+          </div>
+        </div>
+      ) : null}
+      {from && !up && canRange && owner ? (
         <div data-part="prices-add-up" className="flex flex-col gap-2">
           <p className={`${fieldHelp} !mt-0`}>{t("wls.px.addup.d")}</p>
+          <p className={`${fieldHelp} !mt-0`} data-part="lone-from">{t("wls.px.lonefrom")}</p>
           <div>
-            <button type="button" className={btnQuiet} disabled={busy} onClick={() => void addUp()}>{t("wls.px.addup")}</button>
+            <button type="button" className={btnQuiet} disabled={busy} onClick={addUp}>{t("wls.px.addup")}</button>
           </div>
         </div>
       ) : null}

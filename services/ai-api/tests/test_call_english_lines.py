@@ -124,3 +124,27 @@ def test_a_bad_translation_leaves_the_line_without_english() -> None:
         return line
 
     assert asyncio.run(go())["text_en"] is None
+
+
+def test_on_an_incoming_call_the_assistant_is_speaking_from_the_shop_not_calling_from_it() -> None:
+    """Audit 22 Dec, item 28: "this is an AI assistant calling from <shop>" on a call the customer made. Outgoing calls keep "calling from"; the caller's own words are never changed."""
+    from app.telephony.translate import INBOUND_NOTE, answered_not_calling
+
+    reply = "Hello, this is Priya, an AI assistant calling from Sri Lakshmi Silks. Tell me."
+
+    async def go(inbound: bool) -> tuple[list[dict[str, Any]], Llm]:
+        llm = Llm(reply=reply)
+        tr = LineTranslator(llm, "fast", inbound=inbound)
+        lines = [{"who": "assistant", "text": "హలో, నేను ప్రియ, శ్రీ లక్ష్మి సిల్క్స్ AI assistant ని. చెప్పండి అండీ.", "t": 1.0}, {"who": "caller", "text": "నేను కర్నూలు నుంచి కాల్ చేస్తున్నా", "t": 2.0}]
+        for line in lines:
+            tr.submit(line)
+        await tr.settle()
+        return lines, llm
+
+    lines, llm = asyncio.run(go(True))
+    assert lines[0]["text_en"] == "Hello, this is Priya, an AI assistant speaking from Sri Lakshmi Silks. Tell me."
+    assert lines[1]["text_en"] == reply, "the caller's line is not rewritten"
+    assert llm.asked[0][0] == SYSTEM + INBOUND_NOTE
+    out, llm_out = asyncio.run(go(False))
+    assert out[0]["text_en"] == reply and llm_out.asked[0][0] == SYSTEM
+    assert answered_not_calling("Calling from the shop") == "Speaking from the shop"

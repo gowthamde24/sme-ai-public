@@ -23,4 +23,17 @@ describe("setupWords (job BJ)", () => {
       }
     }
   });
+  it("guided setup v1: every gs.* string reaches the wizard, in all four languages, with the same placeholders", () => {
+    const en = setupWords("en");
+    const gs = Object.keys(en).filter((k) => k.startsWith("gs."));
+    expect(gs.length).toBeGreaterThanOrEqual(60);
+    for (const lang of ["te", "hi", "kn"] as const) {
+      const w = setupWords(lang);
+      for (const k of gs) {
+        expect(w[k], `${lang}:${k}`).toBeTruthy();
+        expect(w[k], `${lang}:${k}`).not.toBe(en[k]);
+        for (const ph of en[k].match(/\{\w+\}/g) ?? []) expect(w[k], `${lang}:${k}`).toContain(ph);
+      }
+    }
+  });
 });

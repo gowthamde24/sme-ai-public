@@ -158,7 +158,7 @@ vi.mock("@/lib/api/performance", async (orig) => (await import("./state")).wrap(
 vi.mock("@/lib/api/usage-by-employee", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/usage-by-employee")>(), ["getUsageByEmployee"]));
 vi.mock("@/lib/api/credits", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/credits")>(), ["getBalance", "getOptions", "listTopups", "getStatement", "getInvoice"]));
 vi.mock("@/lib/api/webhooks-out", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/webhooks-out")>(), ["listEndpoints", "listEvents", "getActivityUsage", "listActivity"]));
-vi.mock("@/lib/api/numbers", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/numbers")>(), ["listOwn"]));
+vi.mock("@/lib/api/numbers", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/numbers")>(), ["listOwn", "listOwnAndRent"]));
 vi.mock("@/lib/api/gstin", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/gstin")>(), ["getBusinessProfile"]));
 vi.mock("@/lib/api/policy", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/policy")>(), ["getPolicyStatus"]));
 vi.mock("@/lib/api/pack", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/pack")>(), ["getWorkspacePack", "getAccountSecurity", "listPacks"]));
@@ -178,6 +178,12 @@ vi.mock("@/lib/api/education", async (orig) => (await import("./state")).wrap(aw
 vi.mock("@/lib/api/reports", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/reports")>(), ["runReport", "getReportCatalogue"]));
 vi.mock("@/lib/api/contact-names", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/contact-names")>(), ["listContactNames"]));
 vi.mock("@/lib/api/suppression", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/suppression")>(), ["fetchSuppressionStatus"]));
+// the guided setup page asks the assistant's own list whether the API has "talk once, confirm" (knows `setup_draft`, C1 #1709) beside its other reads: a scenario that sets `readKnows` answers it; any other keeps the real read (as before)
+vi.mock("@/lib/api/assistant-knows", async (orig) => {
+  const real = await orig<typeof import("@/lib/api/assistant-knows")>();
+  const { handlers } = await import("./state");
+  return { ...real, readKnows: async (...a: Parameters<typeof real.readKnows>) => (handlers.readKnows ? handlers.readKnows(...a) : real.readKnows(...a)) };
+});
 
 // The Office decides on the device which view to draw first (office/view.ts); the plain-text snapshot is the List, which every device can show.
 vi.mock("@/components/v2/app/office/view", async (orig) => ({
@@ -200,8 +206,12 @@ afterAll(() => {
   if (savedTz === undefined) delete process.env.TZ;
   else process.env.TZ = savedTz;
 });
-beforeEach(() => {
+beforeEach(async () => {
   setHandlers({});
+  // every scenario opens in a fresh browser: nothing a screen drawn before it kept on this device (the setup's step memories) carries over
+  window.localStorage.clear();
+  (await import("@/components/v2/app/setup/guided-store")).resetGuidedStore();
+  (await import("@/components/v2/app/setup/setup-store")).resetSetupStore();
 });
 
 async function capture(scenario: (typeof SCENARIOS)[number], role: (typeof ROLES)[number]): Promise<string> {

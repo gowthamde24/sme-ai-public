@@ -282,7 +282,8 @@ def says_of(env: catalogue.Env, card: Card, item: str | None) -> list[dict[str, 
             return lines
     language = card.language if card.language in texts else "en"
     assistant = _safe("assistant", lambda: env.runtime.repository.get_assistant_name(env.token, env.tenant_id), None) or "Priya"
-    sample = (packdata.text_in(card.template.sample_item, language) if card.template is not None and card.template.sample_item else None) or item or ""
+    sample = (packdata.text_in(card.template.sample_item, language) if card.template is not None and card.template.sample_item else None) or item
+    sample = packdata.item_or_fallback(sample, card.template.item_fallback if card.template is not None else packdata.GENERIC_ITEM, language)   # never an empty {item} (audit 22 Dec, item 3)
     return [{"language": language, "channel": channel, "text": packdata.fill(texts[language], business=env.ctx.tenant.name, customer=SAMPLE_CUSTOMER, item=sample, assistant=str(assistant))}]
 
 

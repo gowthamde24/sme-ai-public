@@ -10,6 +10,7 @@ import { readLocal, resetSetupStore, writeLocal } from "./setup-store";
 import { BASE, T, actions, defaultHours, fresh, words } from "./setup-test-kit";
 import type { SetupActions, SetupFacts } from "./types";
 import type { Uploader } from "../catalogue/catalogue-types";
+import type { StoreSettings } from "@/lib/api/visits";
 
 const savedHours = { settings: { ...defaultHours, is_default: false }, saved: true };
 const TODAY = <div data-testid="today">Today</div>;
@@ -30,7 +31,11 @@ function gate(facts: SetupFacts, act: SetupActions = actions(), extra: { uploade
 const title = () => screen.getByRole("heading", { level: 1 }).textContent;
 const next = () => fireEvent.click(screen.getByRole("button", { name: "Next" }));
 
-beforeAll(() => preloadSetupWizard()); // the wizard is its own chunk in the app (job CF); here it is ready, so the first render is complete (the waiting is tested in SetupGate.lazy.test.tsx)
+// the wizard is its own chunk in the app (job CF), and its first-saree step one more (guided setup v1); here both are ready, so the first render is complete (the waiting is tested in SetupGate.lazy.test.tsx)
+beforeAll(async () => {
+  await preloadSetupWizard();
+  await (await import("./SetupWizard")).preloadSaree();
+});
 beforeEach(() => {
   window.localStorage.clear();
   resetSetupStore();
@@ -225,6 +230,49 @@ describe("the hours step", () => {
     expect(screen.getByLabelText("Opens")).toHaveValue("11:00");
     expect(screen.getByLabelText("Length of one visit")).toHaveValue("60");
     void open;
+  });
+  // safe saves (23 Dec): the one-time form must never write one time over a week whose days differ
+  const onHours = (weekly: Partial<StoreSettings["weekly_hours"]>, act: ReturnType<typeof actions> = actions()) => {
+    const settings = { ...defaultHours, is_default: false, weekly_hours: { ...defaultHours.weekly_hours, ...weekly } };
+    window.localStorage.setItem(`sme.setup.v1.${T}`, JSON.stringify({ ...NEW_LOCAL, step: 1 }));
+    gate(fresh({ hours: { settings, saved: true }, sarees: 0 }), act);
+    return act;
+  };
+  it("Mon-Sat 9-19 and Sunday 10-14: says the hours are set, lists every day, links to the hours editor, and has no Save", () => {
+    const nine = { open: "09:00", close: "19:00" };
+    const act = onHours({ mon: nine, tue: nine, wed: nine, thu: nine, fri: nine, sat: nine, sun: { open: "10:00", close: "14:00" } });
+    expect(title()).toBe("When are you open?");
+    const set = document.querySelector('[data-part="hours-set"]') as HTMLElement;
+    expect(set).toHaveTextContent("Hours are set. Your days have different times:");
+    expect(set).toHaveTextContent("Monday09:00 – 19:00");
+    expect(set).toHaveTextContent("Sunday10:00 – 14:00");
+    expect(within(set).getByRole("link", { name: "Change the hours" })).toHaveAttribute("href", `${BASE}/visits?view=hours`);
+    expect(screen.queryByRole("button", { name: "Save the hours" })).toBeNull();
+    expect(screen.queryByLabelText("Opens")).toBeNull();
+    next();
+    expect(act.saved).toHaveLength(0);
+  });
+  it("different hours with a closed day: the closed day says Closed", () => {
+    onHours({ mon: { open: "09:00", close: "19:00" }, tue: null, sun: { open: "10:00", close: "14:00" } });
+    expect(document.querySelector('[data-part="hours-set"]')).toHaveTextContent("TuesdayClosed");
+  });
+  it("a uniform saved week saved unchanged sends the same week back; its closed days stay closed", async () => {
+    const h = { open: "09:00", close: "19:00" };
+    const week = { mon: h, tue: null, wed: h, thu: h, fri: h, sat: h, sun: null };
+    const act = onHours(week);
+    expect(screen.getByLabelText("Opens")).toHaveValue("09:00");
+    fireEvent.click(screen.getByRole("button", { name: "Save the hours" }));
+    await screen.findByText(/Hours saved/);
+    expect((act.saved[0] as [string, { weekly_hours: unknown }])[1].weekly_hours).toEqual(week);
+  });
+  it("changing the time of a uniform week writes the new time to every open day, closed days stay closed", async () => {
+    const h = { open: "09:00", close: "19:00" };
+    const act = onHours({ mon: h, tue: h, wed: h, thu: h, fri: h, sat: null, sun: null });
+    fireEvent.change(screen.getByLabelText("Closes"), { target: { value: "20:00" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save the hours" }));
+    await screen.findByText(/Hours saved/);
+    const n = { open: "09:00", close: "20:00" };
+    expect((act.saved[0] as [string, { weekly_hours: unknown }])[1].weekly_hours).toEqual({ mon: n, tue: n, wed: n, thu: n, fri: n, sat: null, sun: null });
   });
 });
 const act2 = (fn: () => void) => act(async () => fn());

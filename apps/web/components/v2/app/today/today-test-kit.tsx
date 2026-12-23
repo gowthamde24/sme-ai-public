@@ -81,6 +81,7 @@ export function fakeActions(over: Partial<Record<Exclude<keyof TodayActions, "vi
     twoStepLater: over.twoStepLater ?? ok("Okay, we will remind you again in a month."),
     visit: over.visit === undefined ? fakeVisitActions() : over.visit,
     prospect: { skip: ok("Skipped. It will not be called.") },
+    ...(over.bookFromCall ? { bookFromCall: over.bookFromCall } : {}),
   };
   return actions as unknown as TodayActions & Record<Exclude<keyof TodayActions, "visit" | "prospect">, ReturnType<typeof vi.fn>> & { visit: ReturnType<typeof fakeVisitActions>; prospect: { call: ReturnType<typeof vi.fn>; skip: ReturnType<typeof vi.fn> } };
 }

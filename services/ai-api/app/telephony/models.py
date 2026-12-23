@@ -5,7 +5,7 @@ NOTE: no `from __future__ import annotations` (the models are attached to endpoi
 # ruff: noqa: E501
 import re
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal, Self
 
 from pydantic import (
@@ -19,6 +19,7 @@ from pydantic import (
 )
 
 from app.talk_training.models import IntroduceAs
+from app.visits.models import VisitOut
 
 CallState = Literal["queued", "ringing", "in_progress", "completed", "no_answer", "busy", "voicemail", "failed", "refused", "cancelled"]
 
@@ -29,6 +30,38 @@ class CallBackOut(BaseModel):
     phone: str   # +digits
     on_do_not_call: bool   # the number is on the business's do-not-call list: they asked for THIS call back, and the assistant and campaigns still never dial it
     expires_at: datetime
+
+
+class VisitAskedOut(BaseModel):
+    """The visit an incoming caller asked for (22 Dec 2026). Present only when the call asked for one (a clear time, a day or a time in their words, or the summary's "visit_booked").
+    `at` comes ONLY from a clear time the caller agreed to (never guessed from the words); `bookable` says whether "Book this visit" (POST /calls/{id}/book-visit) can work, `reason` why not."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    at: datetime | None = None
+    day_text: str | None = None
+    time_text: str | None = None
+    bookable: bool = False
+    reason: Literal["test_call", "no_number", "already_booked", "visit_cancelled", "do_not_call"] | None = None
+
+
+class BookVisitFromCallIn(BaseModel):
+    """"Book this visit": the India date and the slot's start, and a name for a caller who is not a contact yet (a found contact's saved name is never changed)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    date: date
+    slot_start: Annotated[str, StringConstraints(pattern=r"^([01][0-9]|2[0-3]):[0-5][0-9]$")]
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)] | None = None
+
+
+class BookVisitFromCallOut(BaseModel):
+    visit: VisitOut   # the same shape as GET /visits items
+    lead_id: str
+    contact_id: str
+    replayed: bool
+    # true when the caller's number matched a contact the workspace already had; false when this press made the contact; null when the contact could not be read (22 Dec 2026)
+    contact_existed: bool | None = None
 
 
 class TurnOut(BaseModel):
@@ -75,6 +108,9 @@ class CallOut(BaseModel):
     # for the Calls page (13 Nov 2026): a closed status and one plain sentence made only from closed words (never a name, a number or what was said)
     status: Literal["completed", "cut_short", "asked_person", "transferred", "no_answer", "rejected", "spam", "live"] = "completed"
     outcome_sentence: str = ""   # the English fallback; the web words it per language from `outcome_code`
+    visit_asked: VisitAskedOut | None = None   # 22 Dec 2026: the visit the caller asked for, and whether a person can book it from the call
+    test_call: bool = False      # audit 22 Dec (item 17): a test call (sandbox or simulated, as `from_test_call`), so a screen can mark it and leave it out of what it counts
+    quick_hangup: bool = False   # audit 22 Dec (item 18): answered and over in under 5 seconds; its outcome_code is `quick_hangup` ("Hung up at once"). `status` is unchanged (it matches the database's counts)
     outcome_code: str = "finished"   # the closed word the sentence is made from (see call_words.all_codes): live, refused_<reason>, state_<state>, handover, category_<category>, outcome_<outcome>, finished
 
 

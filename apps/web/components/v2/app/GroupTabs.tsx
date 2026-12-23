@@ -11,6 +11,7 @@ import { SectionTabs } from "./parts";
 import { splitTabs } from "./tabs-more";
 
 const MoreMenu = dynamic(() => import("./TabsMoreMenu"));
+import { useNavCounts } from "./use-nav-counts";
 import { useWorkspace, type Membership } from "./use-workspace";
 
 /**
@@ -30,6 +31,8 @@ export function GroupTabs({ memberships, labels: given_labels, frame: given }: {
   const frame = useFrameData(given);
   const path = usePathname() ?? "";
   const labels = withPackWords(given_labels, frame.pack);
+  // the menu's numbers (the one shared poll, no request of its own): `followups_on` false hides Leads > Follow-ups (C1 #1709, item 24) unless it is the page open now
+  const off = useNavCounts(current?.id ?? null).followupsOn === false;
   if (!current || !active) return null;
   // design system v6 (owner, 13 Nov 2026): ONE row of tabs at most, made of the pages of the side-menu row the page belongs to; a single page draws none
   if (frame.ds) {
@@ -37,7 +40,7 @@ export function GroupTabs({ memberships, labels: given_labels, frame: given }: {
     const rowId = activeV6Id(groups, path, tab);
     if (frame.settingsOpen && rowId === "v6-settings") return null; // Settings is one page of sections (owner, 25 Nov): no Settings | Team row
     const item = groups.flatMap((g) => g.items).find((i) => i.id === rowId);
-    const pages = item ? v6PagesOf(item).filter((p) => p.id !== "live" && !(!!frame.connect && (p.id === "connectors" || p.id === "integrations"))) : [];
+    const pages = item ? v6PagesOf(item).filter((p) => p.id !== "live" && !(!!frame.connect && (p.id === "connectors" || p.id === "integrations")) && !(off && p.id === "followups" && p.id !== active.item.id)) : [];
     // Today draws no tab row (the menu already has My assistant): the band comes first (the final Today design)
     // Reports draws none on its own page (owner, 13 Nov 2026: one tab row at most): it has the period row (the other two report pages are links at its foot). My assistant draws its ONE row everywhere (Overview | Train how it talks | Office; owner, 18 Nov 2026)
     if (pages.length < 2 || rowId === "v6-today" || (rowId === "v6-reports" && active.item.id === "report")) return null;

@@ -70,7 +70,7 @@ function useSave(words: TodayWords) {
  * Automatic sending for this business (job AX): ONE switch, off until the Owner turns it on, and the daily limit of messages per customer. Saving needs the second factor (the refusal says so and points at Security).
  * The sentence under it says what the switch means in plain words; the system-wide switch (the operator's) is shown on its own card and cannot be changed here.
  */
-export function SendingForm({ words, settings, save: saveAction }: { words: TodayWords; settings: OutboxSettings; save: AgentSettingsActions["saveSending"] }) {
+export function SendingForm({ words, settings, save: saveAction, mfa = true }: { /** the person has two-step sign-in: only then does "Saving needs your two-step code first" apply (app audit 22 Dec, item 8); default true (as before) */ mfa?: boolean; words: TodayWords; settings: OutboxSettings; save: AgentSettingsActions["saveSending"] }) {
   const [auto, setAuto] = React.useState(settings.auto_send_enabled);
   const [limit, setLimit] = React.useState(String(settings.per_customer_daily_limit));
   const { busy, result, save } = useSave(words);
@@ -106,7 +106,7 @@ export function SendingForm({ words, settings, save: saveAction }: { words: Toda
         <button type="submit" disabled={busy || !ok} className={primary}>
           {busy ? say(words, "today.act.working") : say(words, "agentset.save")}
         </button>
-        <p className={help}>{say(words, "agentset.mfa")}</p>
+        {mfa ? <p className={help}>{say(words, "agentset.mfa")}</p> : null}
       </div>
     </form>
   );
@@ -124,7 +124,7 @@ export const eveningInsideQuiet = (eveningEnabled: boolean, eveningHour: number,
  * (the refusal says so and points at Security). When the evening visit reminder falls inside the chosen hours, one sentence says there will be no evening reminder (the heads-up before the visit still goes): it follows the
  * start hour as it is picked, before saving.
  */
-export function QuietHoursForm({ words, settings, reminders, save: saveAction }: { words: TodayWords; settings: OutboxSettings; reminders: SchedulerSettings | null; save: AgentSettingsActions["saveQuietHours"] }) {
+export function QuietHoursForm({ words, settings, reminders, save: saveAction, mfa = true }: { /** the person has two-step sign-in: only then does "Saving needs your two-step code first" apply (app audit 22 Dec, item 8); default true (as before) */ mfa?: boolean; words: TodayWords; settings: OutboxSettings; reminders: SchedulerSettings | null; save: AgentSettingsActions["saveQuietHours"] }) {
   const [start, setStart] = React.useState(String(settings.quiet_hours_start));
   const [end, setEnd] = React.useState(String(settings.quiet_hours_end));
   const { busy, result, save } = useSave(words);
@@ -180,7 +180,7 @@ export function QuietHoursForm({ words, settings, reminders, save: saveAction }:
         <button type="submit" disabled={busy} className={primary}>
           {busy ? say(words, "today.act.working") : say(words, "agentset.quiet.save")}
         </button>
-        <p className={help}>{say(words, "agentset.mfa")}</p>
+        {mfa ? <p className={help}>{say(words, "agentset.mfa")}</p> : null}
       </div>
     </form>
   );
@@ -190,7 +190,7 @@ export function QuietHoursForm({ words, settings, reminders, save: saveAction }:
  * Visit reminders and the automatic "did not come" (job AW): the evening before from an hour (9 to 20, never after 21:00), a heads-up some minutes before (60 to 480), and the no-show mark some minutes after the slot
  * ended (5 to 720; off unless switched on). The worker only acts while both sending switches are on, whatever is set here, and never in quiet hours. Saving needs the second factor.
  */
-export function RemindersForm({ words, settings, save: saveAction }: { words: TodayWords; settings: SchedulerSettings; save: AgentSettingsActions["saveReminders"] }) {
+export function RemindersForm({ words, settings, save: saveAction, mfa = true }: { /** the person has two-step sign-in: only then does "Saving needs your two-step code first" apply (app audit 22 Dec, item 8); default true (as before) */ mfa?: boolean; words: TodayWords; settings: SchedulerSettings; save: AgentSettingsActions["saveReminders"] }) {
   const [evening, setEvening] = React.useState(settings.reminder_evening_enabled);
   const [hour, setHour] = React.useState(String(settings.reminder_evening_hour));
   const [heads, setHeads] = React.useState(settings.reminder_heads_up_enabled);
@@ -285,7 +285,7 @@ export function RemindersForm({ words, settings, save: saveAction }: { words: To
         <button type="submit" disabled={busy} className={primary}>
           {busy ? say(words, "today.act.working") : say(words, "agentset.save")}
         </button>
-        <p className={help}>{say(words, "agentset.mfa")}</p>
+        {mfa ? <p className={help}>{say(words, "agentset.mfa")}</p> : null}
       </div>
     </form>
   );

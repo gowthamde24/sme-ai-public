@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
 
+import { ownCallHours } from "@/lib/limits/night";
+import { readLimitsRaw } from "@/lib/limits/source";
 import { helpTipFor } from "@/components/v2/app/help/help-tip";
 import { CallsV6 } from "@/components/v2/app/calls/v6/CallsV6";
 import { Repoll } from "@/components/v2/app/calls/v6/Lazy";
@@ -20,6 +22,9 @@ import { browserVoice, callSearchScreens, callsPanel, jobsScreens, teachScreens,
 import { hangUpCallAction } from "./actions";
 import { approveCallQuoteAction, reportComplaintAction, whisperCallAction } from "./v6-actions";
 import { teachAction, undoTeachAction } from "../teach-actions";
+import { slotsAction } from "../visits/visits-actions";
+import { bookVisitFromCallAction } from "./book-visit-actions";
+import { mayBookFromCall } from "@/lib/calls/visit-asked";
 
 /** The moment the page is drawn (ms), read once, so every "today" on it agrees. */
 const clock = (): number => Date.now();
@@ -52,11 +57,13 @@ export async function CallsV6Page(o: { token: string; tenantId: string; role: st
   const panel = callsPanel();
   const hear = panel && writer && browserVoice();
   const practising = hear ? await practiceEmployees(token, tenantId) : [];
-  const words = wordsFor(lang, ["calls6.", "cpl.", "cb.", "calling.rules.", "ph.", "oc.", "outcome.cat.", "outcome.result.", "dst.teach", "today.err.", ...(simple ? ["jobs.pg.calls."] : []), ...(panel ? ["cpn.hear."] : []), ...(hear ? ["pr.", ...TALK_WORDS, "tt.practice."] : [])], ["cs.open", "li.reload", "dta.btn.working", "lsrc.copy", "lsrc.copied", ...(simple ? ["jobs.pg.more"] : [])]);
+  const words = wordsFor(lang, ["calls6.", "cpl.", "cb.", "calling.rules.", "ph.", "oc.", "outcome.cat.", "outcome.result.", "dst.teach", "today.err.", ...(mayBookFromCall(role) ? ["visits.slot.", "visits.closed."] : []), ...(simple ? ["jobs.pg.calls."] : []), ...(panel ? ["cpn.hear."] : []), ...(hear ? ["pr.", ...TALK_WORDS, "tt.practice."] : [])], ["cs.open", "li.reload", "dta.btn.working", "lsrc.copy", "lsrc.copied", ...(simple ? ["jobs.pg.more"] : [])]);
   const now = clock();
   const why = (reason: string | null) => words[`ph.why.${refuseWhy(reason)}`] ?? "";
   // the tabs' counts come with the list; an API without the counts route (404) or one that cannot be read leaves the tabs out and the plain list stays
-  const [listed, counted] = await Promise.allSettled([listCalls(token, tenantId, cursor, query.bucket), getCallCounts(token, tenantId)]);
+  const [listed, counted, limitsRead] = await Promise.allSettled([listCalls(token, tenantId, cursor, query.bucket), getCallCounts(token, tenantId), panel ? readLimitsRaw({ token, tenantId }) : Promise.resolve(null)]);
+  // the business's own calling hours under the rules' "10:00 to 21:00" (app audit 22 Dec, item 22)
+  const ownHours = ownCallHours(limitsRead.status === "fulfilled" ? limitsRead.value : null, (k, v) => (words[k] ?? k).replace(/\{(\w+)\}/g, (_m, n: string) => v?.[n] ?? ""));
   let counts: CallCounts | null = null;
   if (listed.status === "fulfilled") page = listed.value;
   else if (listed.reason instanceof ApiAuthError) redirect("/login");
@@ -86,7 +93,7 @@ export async function CallsV6Page(o: { token: string; tenantId: string; role: st
   const top = panel ? (
     <div className="flex min-w-0 flex-col gap-4">
       {hear ? <HearItYourself employees={practising} words={words} language={new Intl.DisplayNames([lang], { type: "language" }).of(lang) ?? lang} base={base} /> : null}
-      <CallingRules words={words} open={false} />
+      <CallingRules words={words} open={false} own={ownHours} />
     </div>
   ) : null;
   const takeOverUrl: string | null = null; // listening in and taking over is not offered at launch (owner, 18 Nov): the API answers 409 takeover_unavailable
@@ -118,6 +125,7 @@ export async function CallsV6Page(o: { token: string; tenantId: string; role: st
       canRead={writer}
       teach={writer && teachScreens() !== "off" ? { save: teachAction.bind(null, tenantId), undo: undoTeachAction.bind(null, tenantId) } : null}
       approve={writer ? approveCallQuoteAction.bind(null, tenantId) : null}
+      bookVisit={mayBookFromCall(role) && call?.visitAsked?.bookable ? { book: bookVisitFromCallAction.bind(null, tenantId), slots: slotsAction.bind(null, tenantId) } : null}
       complaint={writer && call ? reportComplaintAction.bind(null, tenantId, call.id) : null}
       liveControls={liveControls}
       help={helpTipFor(lang, base, "calls", true)}

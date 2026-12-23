@@ -1,7 +1,7 @@
 """How a customer or a lead is NAMED on screen and in messages (owner, 30 Oct 2026): the person's name, else their phone number, else "New enquiry". An internal id is never a name.
 
 The WhatsApp and enquiry ingestion make a generic company for a customer who has not given a name ("WhatsApp customer 84407a", "Enquiry 8a297f": the last six characters of an id), and a WhatsApp contact without a
-profile name is "WhatsApp 4407" (the last four digits). Those are placeholders, not names: `real_name` says so, and every place that shows a customer uses `lead_title` / `real_name`.
+profile name is "WhatsApp 4407" (the last four digits), and a contact booked from an incoming call without a name is "Caller ending 998" (22 Dec 2026). Those are placeholders, not names: `real_name` says so, and every place that shows a customer uses `lead_title` / `real_name`.
 Pure text in, text out; every pattern is bounded."""
 
 # ruff: noqa: E501
@@ -12,7 +12,7 @@ import re
 
 NO_NAME = "New enquiry"
 _PLACEHOLDER = re.compile(
-    r"^(?:(?:whatsapp\s{1,3}customer|enquiry|inquiry|lead|customer|contact|new\s{1,3}lead)\s{1,3}[0-9a-f]{4,12}|whatsapp\s{1,3}\d{3,4}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{12,40})$",
+    r"^(?:(?:whatsapp\s{1,3}customer|enquiry|inquiry|lead|customer|contact|new\s{1,3}lead)\s{1,3}[0-9a-f]{4,12}|whatsapp\s{1,3}\d{3,4}|caller\s{1,3}ending\s{1,3}\d{3,4}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{12,40})$",
     re.IGNORECASE,
 )
 

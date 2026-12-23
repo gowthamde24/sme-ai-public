@@ -222,3 +222,29 @@ def test_the_worker_writes_a_rotated_hubspot_token_back() -> None:
     repo.queue()
     assert runner.run("worker-token") == 1 and repo.recorded[0][1] is True
     assert json.loads(store.access(secret_name(TENANT_A.id, uuid.UUID(conn["id"]))) or "{}")["refresh_token"] == "eu1-NEW-W"
+
+
+def test_audit_22dec_card_words_follow_the_sign_in_and_hold_no_internal_notes() -> None:
+    """Audit 22 Dec (item 23 + planner): HubSpot shows only "press Connect, sign in, say yes" when the sign-in is configured; the key words never carry our own notes; Pipedrive's
+    token way is in plain words and no card says a word about signing in while the sign-in is not configured; Sheets says whether the shared way exists and sends no address without the key."""
+    from app.crm_push.adapters.hubspot import HubSpot as Hs
+    from app.crm_push.adapters.pipedrive import Pipedrive as Pd
+    from app.crm_push.registry import build_registry as build
+    from app.crm_push.registry import describe as card_of
+
+    for adapter in build(None).values():
+        card = card_of(adapter, None)
+        words = " ".join([*card["setup_steps"], *(c["help"] for c in card["credentials"])])
+        assert "NOT tried" not in words and "not yet tried" not in words and "Stack19 on a real" not in words, adapter.spec.key
+        assert "oauth" not in card and "sign in" not in words.lower().replace("sign in to the zoho", "").replace("sign in to the salesforce", "") or adapter.spec.key in ("zoho_crm", "salesforce"), adapter.spec.key
+    hs_off, pd_off = card_of(Hs(), None), card_of(Pd(), None)
+    assert "oauth" not in hs_off and "oauth" not in pd_off
+    assert any("Personal preferences" in s and "API" in s for s in pd_off["setup_steps"]) and pd_off["setup_steps"][-1] == "Press Save and connect."
+    assert not any("Connect with" in s for s in [*hs_off["setup_steps"], *pd_off["setup_steps"]])
+    hs_on, pd_on = card_of(Hs("id", "secret"), None), card_of(Pd("id", "secret"), None)
+    assert hs_on["oauth"]["start"] and hs_on["setup_steps"] == ["Press Connect with HubSpot, sign in to your HubSpot account and say yes when it asks."]
+    assert pd_on["oauth"]["start"] and pd_on["setup_steps"] == ["Press Connect with Pipedrive, sign in to your Pipedrive account and say yes when it asks."]
+    assert hs_on["credentials"] == hs_off["credentials"], "the key way stays under 'use a key instead'"
+    sheets = card_of(build(None)["google_sheets"], None)
+    assert sheets["share_available"] is False and "shared" not in sheets and "Apps Script" in sheets["setup_steps"][0]
+    assert "share_available" not in hs_off

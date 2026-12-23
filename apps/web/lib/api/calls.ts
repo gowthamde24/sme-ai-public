@@ -5,6 +5,7 @@ import { introduceToApi, parseIntroduceAs, type IntroduceAs } from "@/lib/talk-t
 import { CALL_BUCKETS, type CallBucket } from "@/lib/calls/buckets";
 import { isCanonicalUuid } from "./crm";
 import { parseCallBack, type CallBackField } from "@/lib/calls/call-back";
+import { callerName, parseVisitAsked, type VisitAsked } from "@/lib/calls/visit-asked";
 
 /**
  * Two calls of C1's Calls API (docs/contracts/calls.md; services/ai-api/app/telephony/routes.py), with the signed-in person's own token:
@@ -20,14 +21,16 @@ const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "obj
 const shortText = (v: unknown, max: number): string | null => (typeof v === "string" && v.trim() !== "" && v.length <= max ? v.trim() : null);
 
 /** What the "asked for a person" card needs of a call: the lead to call back from (null: the call has none) and the call's own short summary (English, the API's; shown in English only). */
-export type CallBrief = { leadId: string | null; gist: string | null; /** The visit time the caller agreed on the call (C1 #354: `captured.visit_at`, one of the times offered), ISO; null when none. */ visitAt: string | null };
+export type CallBrief = { leadId: string | null; gist: string | null; /** The visit time the caller agreed on the call (C1 #354: `captured.visit_at`, one of the times offered), ISO; null when none. */ visitAt: string | null; /** "Book this visit" (C1, 22 Dec 2026): undefined = an older API (no button), null = the call asked for no visit. */ visitAsked?: VisitAsked | null; /** a real name the caller gave on the call (or the contact's), to prefill the name field; null when none */ name?: string | null };
 
 export async function getCallBrief(token: string, tenantId: string, callId: string): Promise<CallBrief> {
   const json = await apiRequest(path(tenantId, callId), token);
   if (!isRecord(json) || json.id !== callId) throw new ApiContractError("Unexpected call body.");
   const at = isRecord(json.captured) ? json.captured.visit_at : null;
-  return { leadId: typeof json.lead_id === "string" && isCanonicalUuid(json.lead_id) ? json.lead_id : null, gist: shortText(json.summary_short, 300), visitAt: typeof at === "string" && at.length <= 40 && !Number.isNaN(Date.parse(at)) ? at : null };
+  const visitAsked = parseVisitAsked(json.visit_asked);
+  return { leadId: typeof json.lead_id === "string" && isCanonicalUuid(json.lead_id) ? json.lead_id : null, gist: shortText(json.summary_short, 300), visitAt: typeof at === "string" && at.length <= 40 && !Number.isNaN(Date.parse(at)) ? at : null, ...(visitAsked !== undefined ? { visitAsked, name: callerName(json) } : {}) };
 }
+
 
 export async function markCallHandled(token: string, tenantId: string, callId: string): Promise<void> {
   await apiRequest(`${path(tenantId, callId)}/handled`, token, { method: "POST" });
@@ -43,7 +46,8 @@ export type CallState = (typeof CALL_STATES)[number];
 /** A call's state when READ: the ten words, or `unknown` for a word a newer API sent (the call is still listed, as "Needs a look", never dropped: owner, 17 Nov). */
 export type CallStateRead = CallState | "unknown";
 const OUTCOMES = ["positive", "negative", "unclear", "no_answer", "failed"] as const;
-const CATEGORIES = ["interested", "visit_booked", "order_likely", "not_interested", "wrong_number", "wrong_person", "too_costly", "call_back_later", "already_bought", "do_not_call"] as const;
+// visit_asked (C1, 22 Dec 2026): the call asked for a visit and none is linked; an older API sends visit_booked for both
+const CATEGORIES = ["interested", "visit_booked", "visit_asked", "order_likely", "not_interested", "wrong_number", "wrong_person", "too_costly", "call_back_later", "already_bought", "do_not_call"] as const;
 export type CallRow = {
   id: string;
   direction: "outbound" | "inbound";
@@ -63,6 +67,10 @@ export type CallRow = {
   leadId: string | null;
   sandbox: boolean;
   simulated: boolean;
+  /** C1 #1709 (app audit 22 Dec, item 17): a test call ("Test call" label; left out of what Today counts). Only `true` counts; missing (an older API) = false, and `sandbox` still says it as before. */
+  testCall?: boolean;
+  /** C1 #1709 (item 18): answered and over in under about 5 seconds ("Hung up at once", outcome_code `quick_hangup`); never counted as completed or handled by the web. Only `true` counts; missing (an older API) = false. */
+  quickHangup?: boolean;
   /** The API says the person can take this call over from the app (C1's `can_take_over`). Absent = false: nothing in the app offers Take over unless the API says it works for this call. */
   canTakeOver: boolean;
   /** Design system v6 (all optional: an API from before them leaves them null and the web derives the status and the sentence, lib/calls/status.ts). C1 adds `outcome_sentence` (one plain English sentence, at most 160 characters) and `status` (completed|transferred|no_answer|rejected|spam|live). */
@@ -78,6 +86,10 @@ export type CallRow = {
   line: { id: string; label: string } | null;
   /** The job's own rule decided by code (C1's qualification.md): `qualified`, `rejected` or `unclear`, beside the outcome and never instead of it. Absent/null = no rule, or no conversation. */
   qualification?: Result | null;
+  /** "Book this visit" (C1, 22 Dec 2026): absent (undefined) = an older API, nothing new is drawn; null = the call asked for no visit. */
+  visitAsked?: VisitAsked | null;
+  /** a real name for the caller (the API's `name`, else the captured name): prefills the name of "Book this visit"; null when none */
+  name?: string | null;
 };
 /** `asked_person` and `cut_short` are C1's of 1 Dec 2026. `transferred` is only read, from an API of before: nothing hands a call to a person. */
 export const CALL_STATUS_WORDS = ["completed", "asked_person", "cut_short", "transferred", "no_answer", "rejected", "spam", "live"] as const;
@@ -138,6 +150,8 @@ export function parseCallRow(r: unknown): CallRow | null {
     leadId: typeof r.lead_id === "string" && isCanonicalUuid(r.lead_id) ? r.lead_id : null,
     sandbox: r.sandbox !== false,
     simulated: r.simulated === true,
+    testCall: r.test_call === true,
+    quickHangup: r.quick_hangup === true,
     canTakeOver: r.can_take_over === true,
     outcomeSentence: shortText(r.outcome_sentence, 160),
     outcomeCode: typeof r.outcome_code === "string" && /^[a-z][a-z_]{0,59}$/.test(r.outcome_code) ? r.outcome_code : null,
@@ -147,7 +161,13 @@ export function parseCallRow(r: unknown): CallRow | null {
     endReason: word(r.end_reason),
     qualification: oneOf(r.qualification, RESULTS),
     line: isRecord(r.line) && typeof r.line.id === "string" && /^[\w-]{1,64}$/.test(r.line.id) && shortText(r.line.label, 40) ? { id: r.line.id, label: shortText(r.line.label, 40) as string } : null,
+    ...visitFields(r),
   };
+}
+/** `visit_asked` and the prefill name, only where the API sent `visit_asked` (an older API leaves both out). */
+function visitFields(r: Record<string, unknown>): { visitAsked?: VisitAsked | null; name?: string | null } {
+  const visitAsked = parseVisitAsked(r.visit_asked);
+  return visitAsked === undefined ? {} : { visitAsked, name: callerName(r) };
 }
 export function parseCallsPage(json: unknown): CallsPage {
   if (!isRecord(json) || !Array.isArray(json.items)) throw new ApiContractError("Unexpected calls body.");

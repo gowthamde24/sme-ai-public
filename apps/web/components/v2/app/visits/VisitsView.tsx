@@ -169,7 +169,8 @@ export function VisitsView(p: VisitsViewProps) {
                 ) : p.slots.slots.length === 0 ? (
                   <p className="text-sm text-muted">{closedWord(words, p.slots.reason)}</p>
                 ) : freeSlots.length === 0 ? (
-                  <p className="text-sm text-muted">{say(words, "visits.free.none")}</p>
+                  // every time of the day has gone by (after closing): the shop is closed for today, not full (app audit 22 Dec, item 45)
+                  <p className="text-sm text-muted">{say(words, p.slots.slots.every((s) => s.past) ? "visits.free.closed_now" : "visits.free.none")}</p>
                 ) : (
                   <ul className="flex flex-wrap gap-2">
                     {freeSlots.map((s) => (

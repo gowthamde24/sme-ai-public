@@ -13,11 +13,15 @@ const h = vi.hoisted(() => ({
   pack: vi.fn(),
   speaks: vi.fn(),
   autonomy: vi.fn(),
+  phone: vi.fn(),
+  outbox: vi.fn(),
   mfa: true,
 }));
 vi.mock("@/lib/billing-v6/source", () => ({ readBillingBalance: (...a: unknown[]) => h.balance(...a) }));
 vi.mock("@/lib/limits/source", () => ({ readLimitsRaw: (...a: unknown[]) => h.limits(...a) }));
 vi.mock("@/lib/auth/session", () => ({ requireUser: async () => ({ accessToken: "tok", email: "ravi@example.test", hasSecondFactor: h.mfa }) }));
+vi.mock("./settings-v6-data", () => ({ readBusinessNumber: (...a: unknown[]) => h.phone(...a) }));
+vi.mock("@/lib/api/outbox", () => ({ getOutboxSettings: (...a: unknown[]) => h.outbox(...a) }));
 vi.mock("@/lib/api/autonomy", () => ({ getAutonomy: (...a: unknown[]) => h.autonomy(...a) }));
 vi.mock("../autonomy-actions", () => ({ saveAutonomyAction: vi.fn() }));
 vi.mock("@/components/v2/app/assistant-autonomy/LazyAutonomyChoice", () => ({ AutonomyChoice: ({ initial, canEdit }: { initial: { level: string }; canEdit: boolean }) => <p data-part="autonomy-mock">{initial.level}:{String(canEdit)}</p> }));
@@ -67,7 +71,9 @@ beforeEach(() => {
   h.autonomy.mockReset().mockRejectedValue(new Error("route not there yet"));
   h.speaks.mockReset().mockResolvedValue({ tone: { value: "calm_caring", source: "saved" } });
   h.members.mockReset().mockResolvedValue([{}, {}, {}]);
-  h.pack.mockReset().mockResolvedValue({ packId: "textiles", names: { en: "Saree shop", te: "చీరల షాప్" } });
+  h.pack.mockReset().mockResolvedValue({ packId: "textiles", names: { en: "Saree shop", te: "చీరల షాప్" }, modules: ["visits"] });
+  h.phone.mockReset().mockResolvedValue({ state: "on", number: "+91 40 1234 5678" });
+  h.outbox.mockReset().mockResolvedValue({ platform_switch_on: true, auto_send_enabled: true, per_customer_daily_limit: 3, quiet_hours_start: 21, quiet_hours_end: 9 });
   h.mfa = true;
   h.profile.mockResolvedValue({ name: "Ravi Silks", city: "Hyderabad", languages: ["te", "en"] });
   h.balance.mockReset().mockResolvedValue({ text: "₹1,095", minutesEstimate: 219, planName: "Pro", low: false });
@@ -112,10 +118,11 @@ describe("the group pages: a promise, at most four rows, ONE More", () => {
     expect(html).toContain("Saree shop");
     expect(html).toContain("3 people");
     expect(html).toContain("ravi@example.test");
-    expect(html).toContain(`href="${B}/settings/all?section=business"`);
+    expect(html).toContain(`href="${B}/settings/all?section=business"`); // (the name's Change: the name and town are there)
     expect(html).toContain(`href="${B}/settings/all?section=members"`);
     expect(html).toContain(`href="${B}/settings/all?section=profile"`);
-    expect(Object.keys(rowHrefs(html))).toEqual(["shop", "fields"]);
+    expect(rowHrefs(html)).toEqual({ hours: `${B}/visits?view=hours`, shop: `${B}/settings/all`, fields: `${B}/settings/all?section=fields` }); // the hours are the Visits hours; the address, GST and logo are on the page with no section (app audit 22 Dec, item 1)
+    expect(html).toContain("Opening hours");
     h.role = "sales";
     html = await draw(BusinessGroup as never);
     expect([...html.matchAll(/<li data-row="([a-z]+)"/g)].map((m) => m[1])).toEqual(["team", "me"]);
@@ -143,10 +150,14 @@ describe("the group pages: a promise, at most four rows, ONE More", () => {
     expect([...html.matchAll(/<li data-row="([a-z]+)"/g)].map((m) => m[1])).toEqual(["langs", "voice", "tone", "auto"]);
     expect(html.match(/>Change</g)?.length).toBe(4);
     const r = rowHrefs(html);
-    expect(Object.keys(r)).toEqual(["knowledge", "practice", "employees", "quotes", "activity"]);
+    expect(Object.keys(r)).toEqual(["knowledge", "practice", "employees", "quotes", "followups", "activity"]);
+    expect(r.followups).toBe(`${B}/followups/policy`); // the Owner's way to the follow-up policy, also while follow-ups are off and their tab is hidden
+    expect(html).toContain("Follow-up policy");
     expect(html).toContain(`href="${B}/ai-team/training?section=voice"`);
     expect(html).toContain(`href="${B}/ai-team/training?section=rules"`);
-    expect(html).toContain("More (5)");
+    expect(html).toContain("More (6)");
+    h.role = "admin";
+    expect(Object.keys(rowHrefs(await draw(AssistantGroup as never)))).toEqual(["knowledge", "practice", "employees", "quotes", "activity"]); // only the Owner publishes a follow-up policy
     h.role = "viewer";
     await expect(draw(AssistantGroup as never)).rejects.toThrow("notFound");
   });
@@ -173,6 +184,20 @@ describe("the group pages: a promise, at most four rows, ONE More", () => {
     expect(html).not.toContain("Recommended");
     html = await put(false, "alone");
     expect(html).toContain("A mix of your own. It asks you before replying on WhatsApp, but books visits on calls by itself.");
+  });
+  it("with automatic sending off (Automation), the page says WhatsApp messages wait, with Turn on for the Owner; nothing is said while it is on or the choice is 'ask me' (app audit 22 Dec, item 7)", async () => {
+    expect(await draw(AssistantGroup as never)).not.toContain('data-part="auto-send-off"');
+    h.outbox.mockResolvedValue({ platform_switch_on: true, auto_send_enabled: false, per_customer_daily_limit: 3, quiet_hours_start: 21, quiet_hours_end: 9 });
+    let html = await draw(AssistantGroup as never);
+    expect(html).toContain("Automatic WhatsApp sending is off, so its replies wait for your OK.");
+    expect(html).toContain(`href="${B}/settings/all?section=agent"`);
+    h.role = "admin";
+    html = await draw(AssistantGroup as never);
+    expect(html).toContain('data-part="auto-send-off"');
+    expect(html).not.toContain(`href="${B}/settings/all?section=agent"`);
+    h.role = "owner";
+    h.auto.mockResolvedValue({ mode: "ok", data: { enabled: false } }); // replies off + visits wait = "ask me about everything"
+    expect(await draw(AssistantGroup as never)).not.toContain('data-part="auto-send-off"');
   });
   it("with C1's autonomy route the three-choice radio replaces the read-only row (Owner can save, Admin only reads); without the route the read-only row stays", async () => {
     h.autonomy.mockResolvedValue({ level: "routine", autoReply: true, bookVisits: false, saved: true });
@@ -210,6 +235,8 @@ describe("the group pages: a promise, at most four rows, ONE More", () => {
     expect(html).toContain("At most 3 a day");
     expect(html).toContain("Recommended");
     expect(html).not.toContain("Changed from the usual");
+    expect(html).toContain("+91 40 1234 5678"); // the number itself (app audit 22 Dec, item 37)
+    expect(html).toContain("Only while the app is open");
     expect(html).toContain(`href="${B}/phone-number"`);
     expect(html).toContain(`href="${B}/settings/all?section=agent"`); // the Owner's one editor for the window and the daily number
     expect(Object.keys(rowHrefs(html))).toEqual(["limits", "calls_hours", "keep", "dnc"]);
@@ -231,6 +258,16 @@ describe("the group pages: a promise, at most four rows, ONE More", () => {
     h.role = "sales";
     await expect(draw(CallsGroup as never)).rejects.toThrow("notFound");
   });
+  it("the phone row says 'No number yet' when there is none, and 'Could not be read just now' when the read failed (app audit 22 Dec, item 37)", async () => {
+    h.phone.mockResolvedValue({ state: "none", number: null });
+    expect(await draw(CallsGroup as never)).toContain("No number yet");
+    h.phone.mockResolvedValue(null);
+    expect((await draw(CallsGroup as never)).match(/Could not be read just now\./g)?.length).toBe(1);
+  });
+  it("Your business: no Opening hours row for a business type without visits", async () => {
+    h.pack.mockResolvedValue({ packId: "consultants_agencies", names: { en: "Agency" }, modules: [] });
+    expect(Object.keys(rowHrefs(await draw(BusinessGroup as never)))).toEqual(["shop", "fields"]);
+  });
   it("Money: the balance in rupees and minutes, the plan, the statement and the billing details, each opening the Billing page at its tab; invoices, Check my payments and the whole page behind More; 'Running low' says so", async () => {
     let html = await draw(MoneyGroup as never);
     expect([...html.matchAll(/<li data-row="([a-z]+)"/g)].map((m) => m[1])).toEqual(["balance", "plan", "statement", "details"]);
@@ -246,6 +283,15 @@ describe("the group pages: a promise, at most four rows, ONE More", () => {
     expect(html).toContain("No plan yet");
     h.balance.mockRejectedValue(new Error("down"));
     expect((await draw(MoneyGroup as never)).match(/Could not be read just now\./g)?.length).toBe(2);
+  });
+  it("Money: a free shop (the API's exempt true) has no Add credits; any other answer keeps it (review of #1713)", async () => {
+    h.balance.mockResolvedValue({ text: "₹0", minutesEstimate: 0, planName: "Pay per use", low: false, exempt: true });
+    let html = await draw(MoneyGroup as never);
+    expect(html).not.toContain("Add credits");
+    expect(html).toContain('data-row="balance"');
+    h.balance.mockResolvedValue({ text: "₹0", minutesEstimate: 0, planName: "Pay per use", low: false });
+    html = await draw(MoneyGroup as never);
+    expect(html).toContain("Add credits");
   });
   it("Money is for Owner and Admin only and is not there while the free early access is on (nothing to pay)", async () => {
     h.role = "viewer";
@@ -276,7 +322,7 @@ describe("the group pages: a promise, at most four rows, ONE More", () => {
     vi.stubEnv("EMPLOYEES", "");
     vi.stubEnv("APP_V4", "");
     vi.stubEnv("JOBS", "");
-    expect(Object.keys(rowHrefs(await draw(AssistantGroup as never)))).toEqual(["knowledge", "practice", "quotes"]);
+    expect(Object.keys(rowHrefs(await draw(AssistantGroup as never)))).toEqual(["knowledge", "practice", "quotes", "followups"]);
     const html = await draw(CallsGroup as never);
     expect([...html.matchAll(/<li data-row="([a-z]+)"/g)].map((m) => m[1])).toEqual(["phone", "night", "perday"]); // no alerts row without APP_V4
     expect(Object.keys(rowHrefs(html))).toEqual(["calls_hours", "keep"]); // no limits (APP_V4), no do-not-call (JOBS)

@@ -21,6 +21,17 @@ beforeEach(() => {
   h.today.mockResolvedValue({ assistantName: "Asha" });
 });
 
+describe("{item} from C1's item_fallback (#1709), filled on the server", () => {
+  it("no sample item: the API's word in the person's language (hi here) fills it; another language's word is never used; a shop's own sample item wins", async () => {
+    h.sheet.mockResolvedValue({ ...data(null), itemFallback: { en: "our sarees", hi: "हमारी साड़ियाँ" } });
+    expect((await readSheetLoad("tok", T))?.data.sampleItem).toEqual({ en: "हमारी साड़ियाँ", hi: "हमारी साड़ियाँ" });
+    h.sheet.mockResolvedValue({ ...data(null), itemFallback: { en: "our sarees" } });
+    expect((await readSheetLoad("tok", T))?.data.sampleItem).toBeNull();
+    h.sheet.mockResolvedValue({ ...data(null), sampleItem: { en: "Kanchi silk" }, itemFallback: { hi: "हमारी साड़ियाँ" } });
+    expect((await readSheetLoad("tok", T))?.data.sampleItem).toEqual({ en: "Kanchi silk" });
+  });
+});
+
 describe("the New job sheet's load", () => {
   it("nothing from the API (a 404 answered null): no load", async () => {
     h.sheet.mockResolvedValue(null);

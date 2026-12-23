@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { PageTop } from "@/components/v2/app/parts";
 import { GroupPage, ValueRows, type ValueRow } from "@/components/v2/app/settings-groups/SettingsRows";
@@ -15,6 +16,7 @@ import { CALL_LANG_NAMES, type CallLang } from "@/lib/assistant/types";
 import { autonomyChoice } from "@/lib/assistant/autonomy";
 import { getAutonomy } from "@/lib/api/autonomy";
 import { getHowSpeaks } from "@/lib/api/how-speaks";
+import { getOutboxSettings } from "@/lib/api/outbox";
 import { readAutoReply } from "@/lib/auto-reply/source";
 import { readLimitsRaw } from "@/lib/limits/source";
 import { appV4, assistantScreens, employeeScreens, speaksPanelScreens, voicePickerScreens } from "@/lib/screens/flag";
@@ -39,7 +41,8 @@ const soft = async <T,>(run: () => Promise<T>): Promise<T | null> => {
 
 /**
  * Settings > Your assistant (Owner and Admin). The first level is four rows that SAY where things stand and have one way to change them: its name (the field itself), the languages it speaks, its voice, and what it may do on its own
- * (the automatic-replies switch, in words). Nothing changes meaning: each button opens the editor that holds the setting today. Knowledge, a practice call, employees, quote rules and "Everything it did" are behind More.
+ * (the automatic-replies switch, in words). Nothing changes meaning: each button opens the editor that holds the setting today. Knowledge, a practice call, employees, quote rules, the follow-up policy (the Owner's: with follow-ups off, the
+ * Follow-ups tab where it is linked is hidden, so Settings is the way there) and "Everything it did" are behind More.
  */
 export default async function AssistantGroup({ params }: PageProps<"/app/tenants/[tenantId]/settings/assistant">) {
   const { tenantId } = await params;
@@ -50,7 +53,7 @@ export default async function AssistantGroup({ params }: PageProps<"/app/tenants
   const t = (k: string, vars?: Record<string, string>) => (words[k] ?? k).replace(/\{(\w+)\}/g, (_m, n: string) => vars?.[n] ?? "");
   const training = `${base}/ai-team/training`;
   const tw = wordsFor(lang, ["vo.style.d."], ["vc.tone.friendly", "vc.tone.respectful", "vc.tone.quick", "otp.style.professional", "otp.style.calm_caring", "otp.style.cheerful", "otp.style.confident"]);
-  const [profile, name, picker, auto, speaks, limits, autonomy] = await Promise.all([
+  const [profile, name, picker, auto, speaks, limits, autonomy, sending] = await Promise.all([
     soft(() => getWorkspaceProfile(user.accessToken, tenantId)),
     assistantScreens() === "on" ? soft(() => readAssistantNameForEdit(ctx)) : Promise.resolve(null),
     voicePickerScreens() !== "off" ? soft(() => readVoicePicker(ctx)) : Promise.resolve(null),
@@ -58,6 +61,7 @@ export default async function AssistantGroup({ params }: PageProps<"/app/tenants
     speaksPanelScreens() === "on" ? soft(() => getHowSpeaks(user.accessToken, tenantId)) : Promise.resolve(null),
     soft(() => readLimitsRaw(ctx)),
     soft(() => getAutonomy(user.accessToken, tenantId)),
+    soft(() => getOutboxSettings(user.accessToken, tenantId)),
   ]);
   // the one tone: `talk_training.doc.tone` (the voice card's How it talks, Talk training and Adjust all write it); an old value stays readable (warm is friendly)
   const toneName = (id: string) => (tw[`vc.tone.${id}`] ?? tw[`otp.style.${id}`] ?? id);
@@ -67,6 +71,8 @@ export default async function AssistantGroup({ params }: PageProps<"/app/tenants
   const voice = picker && picker.mode === "ok" ? inForce(picker.data, live ?? "en") : null;
   const visits = limits?.kinds?.find((k) => k.kind === "call_visits")?.mode ?? null;
   const choiceKey = autonomyChoice(auto && auto.mode === "ok" ? auto.data.enabled : null, visits);
+  // the choice says it answers routine WhatsApp by itself, but with automatic sending off (Automation) every message waits for the Owner: say so here too, so the two pages agree (app audit 22 Dec, item 7). Nothing sent changes.
+  const sendingOff = sending !== null && !(sending.platform_switch_on && sending.auto_send_enabled) && (autonomy !== null || choiceKey === "routine" || choiceKey === "visits");
   const rows: ValueRow[] = [
     { id: "langs", label: t("sg.v.langs"), value: langs === null ? null : langs.length > 0 ? langs.map((l) => CALL_LANG_NAMES[l]).join(", ") : t("sg.v.langs.none"), action: { label: t("sg.v.change"), href: `${base}/settings/all?section=business` } },
     { id: "voice", label: t("sg.v.voice"), value: voice ? t(voice.gender === "male" ? "sg.v.voice.man" : "sg.v.voice.woman", { name: voice.name }) : null, action: { label: t("sg.v.change"), href: `${training}?section=voice` } },
@@ -80,7 +86,7 @@ export default async function AssistantGroup({ params }: PageProps<"/app/tenants
         action: { label: t("sg.v.change"), href: `${training}?section=rules` },
       },
     ] as ValueRow[]),  ];
-  const more = [rowOf(words, "knowledge", `${training}?section=knowledge`), rowOf(words, "practice", `${training}?section=practice`), ...(employeeScreens() !== "off" ? [rowOf(words, "employees", `${base}/employees`)] : []), rowOf(words, "quotes", `${base}/settings/all?section=quotes`), ...(appV4() ? [rowOf(words, "activity", `${base}/everything`)] : [])];
+  const more = [rowOf(words, "knowledge", `${training}?section=knowledge`), rowOf(words, "practice", `${training}?section=practice`), ...(employeeScreens() !== "off" ? [rowOf(words, "employees", `${base}/employees`)] : []), rowOf(words, "quotes", `${base}/settings/all?section=quotes`), ...(role === "owner" ? [rowOf(words, "followups", `${base}/followups/policy`)] : []), ...(appV4() ? [rowOf(words, "activity", `${base}/everything`)] : [])];
   const lead = (
     <>
       {assistantScreens() === "on" ? (
@@ -89,6 +95,16 @@ export default async function AssistantGroup({ params }: PageProps<"/app/tenants
         </section>
       ) : null}
       <ValueRows rows={rows} label={t("sg.v.values")} unread={t("sg.v.unread")} />
+      {sendingOff ? (
+        <p role="note" data-part="auto-send-off" className="m-0 text-[15px] text-ink">
+          {t("sg.v.auto.sendoff")}{" "}
+          {role === "owner" && sending?.platform_switch_on ? (
+            <Link href={`${base}/settings/all?section=agent`} className="font-semibold text-brand-text underline underline-offset-4">
+              {t("sg.v.turnon")}
+            </Link>
+          ) : null}
+        </p>
+      ) : null}
       {autonomy ? (
         <section data-part="autonomy-section" className={surface}>
           <AutonomyChoice words={words} initial={autonomy} canEdit={role === "owner"} save={saveAutonomyAction.bind(null, tenantId)} rulesHref={`${training}?section=rules`} setupHref={`${base}/settings/all?section=assistant`} />

@@ -18,7 +18,7 @@ Any member of the workspace. Read only: no writes, no model call, nothing sent. 
     "outbox_settings": {"state": "not_for_you"},
     "lead_finder_prospects": {"state": "slow", "retry": "/today/summary?only=lead_finder_prospects"},
     "quotes":       {"state": "error", "error": {"code": "busy", "status": 503}},
-    "call_briefs":  {"state": "ok", "data": { "<call_id>": {"lead_id": "<uuid>|null", "summary_short": "...", "visit_at": "<time>|null"} }}
+    "call_briefs":  {"state": "ok", "data": { "<call_id>": {"lead_id": "<uuid>|null", "summary_short": "...", "visit_at": "<time>|null", "visit_asked": {...}|null, "who": "...", "name": "...|null"} }}
   }
 }
 ```
@@ -62,7 +62,8 @@ The queries are fixed in code to what `apps/web/app/app/tenants/[tenantId]/today
 |---|---|---|
 | `outbox_approvals` | `today.needs_you` has an `outbox_approval` item | the body of `GET /outbox/approvals?limit=100` |
 | `call_requests` | `today.needs_you` has a `call_approval` item | the body of `GET /call-requests?status=requested&limit=100` |
-| `call_briefs` | `today.needs_you` has `person_requested` or `visit_requested` items (at most **10**, the first ten) | **derived**: `{ "<call_id>": {"lead_id": uuid or null, "summary_short": text or null, "visit_at": time or null} }`, keyed by the CALL id (= the item's `target.id`), from `GET /calls/{id}` (the transcript and the rest of the call are NOT sent). A call whose read failed is simply left out of the object: the section stays `ok` |
+| `call_briefs` | `today.needs_you` has `person_requested` or `visit_requested` items (at most **10**, the first ten) | **derived**: `{ "<call_id>": {"lead_id": uuid or null, "summary_short": text or null, "visit_at": time or null, "visit_asked": object or null, "who": text or null, "name": text or null} }`, keyed by the CALL id (= the item's `target.id`), from `GET /calls/{id}` (the transcript and the rest of the call are NOT sent). A call whose read failed is simply left out of the object: the section stays `ok` |
+|  | | 22 Dec 2026: `visit_asked` is GET /calls/{id}'s own field unchanged (`{at, day_text, time_text, bookable, reason}`, the "Book this visit" press is offered when `bookable`); `who` is the call's display name and `name` the real name only (contact's, else the one the caller gave), both as GET /calls/{id} gives them. No extra read |
 | `quote_enquiries` | **every** target with `type` `quote` in `today.needs_you` AND in `today.recent` whose quote is not in the first 50 of `quotes` | **derived**: `{ "<quote_id>": "<enquiry_id>" }` (data only; the web still builds the page address in `target-path.ts`). `QuoteSummaryOut` already carries `enquiry_id`, so only quotes beyond the list need a read of `GET /quotes/{id}` |
 | `lead_desk_batch_items` | for each RUNNING batch in `lead_desk_batches` (the first 5) | `{ "<batch_id>": <body of GET /outreach/batches/{id}/items> }` (no cursor; Owner, Admin) |
 A wave-2 section whose condition is false is simply absent, and so is one whose input section is not `ok` (the web then asks for the input again and for the rest through the ordinary routes). Caps: at most 10 call briefs, 20 quote lookups, 5 running batches. A wave-2 section is itself subject to the soft deadline (counted from the start of the request) and the hard one.

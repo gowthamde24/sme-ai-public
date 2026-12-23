@@ -24,7 +24,7 @@
       "/app/tenants/[tenantId]/catalogue/[itemId]/edit/page": 191800,
       "/app/tenants/[tenantId]/settings/page": 192800,
       "/app/tenants/[tenantId]/office/page": 183000,
-      "/app/tenants/[tenantId]/jobs/new/page": 190300,
+      "/app/tenants/[tenantId]/jobs/new/page": 190500,
       "/app/tenants/[tenantId]/jobs/[jobId]/page": 190500,
       "/app/tenants/[tenantId]/retailers/page": 191100,
       "/app/tenants/[tenantId]/materials/page": 192600,

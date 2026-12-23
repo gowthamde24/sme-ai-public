@@ -5,7 +5,7 @@ import { appT } from "@/i18n/app";
 import type { Activation } from "@/lib/packs/activation";
 
 import { ActivationCard } from "./ActivationCard";
-import { ExampleBanner } from "./ExampleBanner";
+import { ExampleBanner, ExampleResult } from "./ExampleBanner";
 import { ProfileStep } from "./ProfileStep";
 
 const t = appT("en");
@@ -115,6 +115,16 @@ describe("the example-data banner", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Example data removed and loaded again.");
     rerender(<ExampleBanner state="loaded" notice="reset" kept={2} load={a.load} remove={a.remove} reset={reset} t={t} />);
     expect(screen.getByRole("status")).toHaveTextContent("2 example rows stayed as they were because you have used them.");
+  });
+  it("the result alone (Today, when the banner is gone after a Remove): the removed / kept line with no Load offer and no heading", () => {
+    const { rerender, container } = render(<ExampleResult notice="removed" kept={3} t={t} />);
+    expect(screen.getByRole("status")).toHaveTextContent("3 example rows stay because you have used them.");
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("heading")).toBeNull();
+    rerender(<ExampleResult notice="removed" t={t} />);
+    expect(screen.getByRole("status")).toHaveTextContent("Example data removed.");
+    rerender(<ExampleResult notice={null} t={t} />);
+    expect(container).toBeEmptyDOMElement();
   });
 });
 

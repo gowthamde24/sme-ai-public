@@ -53,6 +53,7 @@ import { settle, type Part } from "@/lib/api/part";
 
 import { FieldsSection } from "@/components/v2/app/fields/FieldsSection";
 import { readPackCached } from "@/lib/packs/read";
+import { exampleFor, examplesFor } from "@/lib/examples/examples";
 import { withModuleWords } from "@/lib/packs/module-words";
 import { listCustomFields } from "@/lib/api/custom-fields";
 import { usesChecklist } from "@/lib/packs/activation";
@@ -215,6 +216,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
     return (
       <>
       <SettingsV6
+        businessExamples={admin ? examplesFor(typePack?.packId ?? (await readPackCached(user.accessToken, tenantId).catch(() => null))?.packId, ["shop_name", "town", "address"], lang) : {}}
         businessType={businessTypeNode}
         signOut={signOut}
         email={user.email}
@@ -429,6 +431,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
                         canEdit={tenant.role === "owner" || tenant.role === "admin"}
                         lang={lang}
                         sourcesHref={`${base}/lead-sources`}
+                        example={exampleFor(pack?.packId, "notes_what_we_sell", lang)}
                         enhance={tenant.role === "owner" || tenant.role === "admin" ? enhanceAction.bind(null, tenantId) : undefined}
                       />
                     ) : null}
@@ -553,6 +556,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
                       languages={businessProfile.languages.length > 0 ? businessProfile.languages : [lang]}
                       choices={BUSINESS_LANGUAGES}
                       canEdit
+                      examples={examplesFor(pack?.packId, ["shop_name", "town", "address"], lang)}
                       owner={workspace && typeList && typeList.groups.length > 0 ? { groups: typeList.groups, typeWords: typeList.words, otherId: typeList.otherId, type: workspace.type, typeLabel: workspace.typeLabel ?? "", phone: workspace.phone ?? "" } : null}
                     />
                   </>
@@ -799,15 +803,15 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
             {jobsScreens() !== "off" ? (
               // JOBS: the three forms as one page of sentences with the choice inside and ONE Save (the same three actions)
               sending ? (
-                <AutomationSimple plain={settingsOpen()} words={words} settings={sending} reminders={reminders} actions={{ saveSending: saveSendingAction.bind(null, tenantId), saveQuietHours: saveQuietHoursAction.bind(null, tenantId), saveReminders: saveRemindersAction.bind(null, tenantId) }} />
+                <AutomationSimple plain={settingsOpen()} mfa={user.hasSecondFactor} words={words} settings={sending} reminders={reminders} actions={{ saveSending: saveSendingAction.bind(null, tenantId), saveQuietHours: saveQuietHoursAction.bind(null, tenantId), saveReminders: saveRemindersAction.bind(null, tenantId) }} />
               ) : (
                 <UnreadCard note={t("frame.notyet")} />
               )
             ) : (
               <>
-                {sending ? <SendingForm words={words} settings={sending} save={saveSendingAction.bind(null, tenantId)} /> : <UnreadCard note={t("frame.notyet")} />}
-                {sending ? <QuietHoursForm words={words} settings={sending} reminders={reminders} save={saveQuietHoursAction.bind(null, tenantId)} /> : <UnreadCard note={t("frame.notyet")} />}
-                {reminders ? <RemindersForm words={words} settings={reminders} save={saveRemindersAction.bind(null, tenantId)} /> : <UnreadCard note={t("frame.notyet")} />}
+                {sending ? <SendingForm mfa={user.hasSecondFactor} words={words} settings={sending} save={saveSendingAction.bind(null, tenantId)} /> : <UnreadCard note={t("frame.notyet")} />}
+                {sending ? <QuietHoursForm mfa={user.hasSecondFactor} words={words} settings={sending} reminders={reminders} save={saveQuietHoursAction.bind(null, tenantId)} /> : <UnreadCard note={t("frame.notyet")} />}
+                {reminders ? <RemindersForm mfa={user.hasSecondFactor} words={words} settings={reminders} save={saveRemindersAction.bind(null, tenantId)} /> : <UnreadCard note={t("frame.notyet")} />}
               </>
             )}
             <SystemSwitchCard words={words} settings={sending} />

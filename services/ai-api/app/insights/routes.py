@@ -120,6 +120,15 @@ class SearchUsageOut(_Out):
     share: float | None
 
 
+class RentUsageOut(_Out):
+    """Audit 22 Dec (item 10): the money in the period that is neither a call nor a search (the phone number's rent and first month, an extra line's month, a rare adjustment), so the rows add up to the total."""
+
+    label: str   # "Phone number and other charges"
+    spent_paise: int
+    spent_text: str
+    share: float | None
+
+
 class TopUpOut(_Out):
     at: datetime
     amount_paise: int
@@ -134,13 +143,15 @@ class UsageByEmployeeOut(_Out):
     searches: SearchUsageOut
     balance_paise: int
     balance_text: str
-    daily_spend_paise: int | None   # the last 14 days' spend / 14; null when nothing was spent
-    runway_days: int | None   # balance / daily spend, rounded down; null when nothing was spent in 14 days
+    # audit 22 Dec (item 11): the pace is calls and searches only (the last 7 days / 7); the monthly rent is NOT daily spending. Null when no call or search cost anything in 7 days
+    daily_spend_paise: int | None
+    runway_days: int | None   # balance / daily spend, rounded down; null with no daily spend
     runway_text: str | None   # "about 12 days"
     spent_24h_paise: int
     spent_24h_text: str
     calls_30d: int
     last_top_up: TopUpOut | None
+    rent: RentUsageOut | None = None   # audit 22 Dec (item 10): the "Phone number and other charges" row (everything that is neither a call nor a search: the usage answer has no finer kind); null when the period has none
 
 
 def _repo(runtime: Runtime) -> Any:
@@ -164,14 +175,42 @@ def usage_by_employee(ctx: OwnerAdmin, runtime: RuntimeDep, days: Annotated[int,
     ]
     s = d.get("searches") or {"spent_paise": 0, "searches": 0, "share": None}
     top = d.get("last_top_up")
-    runway = d.get("runway_days")
+    week = d if int(d["days"]) == PACE_DAYS else _repo(runtime).usage_by_employee(ctx.principal.token, ctx.tenant.id, PACE_DAYS)
+    daily, runway = pace(week, int(d["balance_paise"]))
     return UsageByEmployeeOut.model_validate({
         "days": d["days"], "total_spent_paise": d["total_spent_paise"], "total_spent_text": inr(int(d["total_spent_paise"])), "employees": employees,
         "searches": {**s, "spent_text": inr(int(s["spent_paise"]))}, "balance_paise": d["balance_paise"], "balance_text": inr(int(d["balance_paise"])),
-        "daily_spend_paise": d.get("daily_spend_paise"), "runway_days": runway, "runway_text": None if runway is None else ("about 1 day" if runway == 1 else f"about {runway} days"),
+        "daily_spend_paise": daily, "runway_days": runway, "runway_text": None if runway is None else ("about 1 day" if runway == 1 else f"about {runway} days"),
         "spent_24h_paise": d["spent_24h_paise"], "spent_24h_text": inr(int(d["spent_24h_paise"])), "calls_30d": d["calls_30d"],
         "last_top_up": None if not top else {**top, "amount_text": inr(int(top["amount_paise"]))},
+        "rent": rent_row(d),
     })
+
+
+PACE_DAYS = 7
+RENT_LABEL = "Phone number and other charges"   # honest: the row is the total minus calls and searches (rent, first month, extra lines, adjustments), the answer has no kind to keep rent alone
+
+
+def _calls_and_searches(d: dict[str, Any]) -> int:
+    return sum(int(e.get("spent_paise") or 0) for e in d.get("employees") or []) + int((d.get("searches") or {}).get("spent_paise") or 0)
+
+
+def rent_row(d: dict[str, Any]) -> dict[str, Any] | None:
+    """The period's money that is not a call or a search (the database's total minus the employees' calls and the searches): mostly the number's rent. Null when there is none. Read only, from the same answer."""
+    total = int(d.get("total_spent_paise") or 0)
+    rest = total - _calls_and_searches(d)
+    if rest <= 0:
+        return None
+    return {"label": RENT_LABEL, "spent_paise": rest, "spent_text": inr(rest), "share": round(rest / total, 4) if total > 0 else None}
+
+
+def pace(week: dict[str, Any], balance_paise: int) -> tuple[int | None, int | None]:
+    """(daily spend, days left) from the last 7 days' calls and searches only: the monthly rent is not counted as daily spending (audit 22 Dec, item 11). (None, None) when they cost nothing."""
+    spent = _calls_and_searches(week)
+    if spent <= 0:
+        return None, None
+    daily = max(1, round(spent / PACE_DAYS))
+    return daily, max(0, balance_paise) * PACE_DAYS // spent
 
 
 __all__ = ["router"]

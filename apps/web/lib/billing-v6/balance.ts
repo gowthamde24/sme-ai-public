@@ -1,4 +1,5 @@
 import { formatRupeesShort } from "@/lib/money";
+import { parseRentDue, type RentDue } from "@/lib/billing/rent-due";
 import { planName } from "@/lib/plan/names";
 
 /**
@@ -21,6 +22,10 @@ export type BillingBalance = {
   includedMinutes: number | null;
   includedMinutesLeft: number | null;
   subscription: Subscription | null;
+  /** C1's #1709 (app audit item 9): the API said `exempt === true`; absent otherwise (never guessed) */
+  exempt?: true;
+  /** C1's #1709 (app audit item 12): the next rent will not fit the balance, in the API's own numbers; absent = no warning */
+  rent?: RentDue;
 };
 
 const MAX = 100_000_000_00;
@@ -39,18 +44,22 @@ export function parseBillingBalance(json: unknown): BillingBalance | null {
     if (x.interval === "monthly" || x.interval === "yearly") subscription = { interval: x.interval, status: word(x.status, 40) ?? "active", periodEnd: word(x.period_end, 40), cancelAtPeriodEnd: x.cancel_at_period_end === true };
   }
   const left = whole(o.free_start_left_paise, MAX);
+  const exempt = o.exempt === true;
+  const rent = exempt ? null : parseRentDue(o);
   return {
     paise,
     text: formatRupeesShort(paise),
     minutesEstimate: whole(o.minutes_estimate),
     planId: word(o.plan_id, 60),
     planName: planName(word(o.plan_id, 60), word(o.plan_name, 60)),
-    low: o.low === true,
+    low: !exempt && o.low === true,
     topupAvailable: o.topup_available === true,
     freeStartGranted: o.free_start_granted === true,
     freeStartLeftText: left !== null && left > 0 ? formatRupeesShort(left) : null,
     includedMinutes: whole(o.included_minutes),
     includedMinutesLeft: whole(o.included_minutes_left),
     subscription,
+    ...(exempt ? { exempt: true as const } : {}),
+    ...(rent ? { rent } : {}),
   };
 }

@@ -1,4 +1,5 @@
-import { acceptUsage, claimNumber as apiClaim, listAvailable, listOwn, reasonOf, releaseOwn } from "@/lib/api/numbers";
+import { acceptUsage, claimNumber as apiClaim, listAvailable, listOwnAndRent, reasonOf, releaseOwn } from "@/lib/api/numbers";
+import type { RentDue } from "@/lib/billing/rent-due";
 import { ApiAuthError, ApiRequestError } from "@/lib/api/client";
 import { clearJar, readJar, writeJar } from "@/lib/mock/jar";
 import { kycPerClient, numberRelease, phonePicker } from "@/lib/screens/flag";
@@ -89,20 +90,24 @@ export async function readOwn(token: string, tenantId: string): Promise<OwnNumbe
 
 /** ALL the workspace's numbers (C1's PR 1b: a business may hold many; the API always listed all, the page read the first). Empty when there is none or the API could not answer. */
 export async function readOwnAll(token: string, tenantId: string): Promise<OwnNumber[]> {
+  return (await readOwnAllAndRent(token, tenantId)).numbers;
+}
+/** The same, with the next rent that will not fit the balance from the top of the same answer (C1's #1709; null = no warning, and always null in the test screen). */
+export async function readOwnAllAndRent(token: string, tenantId: string): Promise<{ numbers: OwnNumber[]; rent: RentDue | null }> {
   const mode = phonePicker();
-  if (mode === "off") return [];
+  if (mode === "off") return { numbers: [], rent: null };
   if (mode === "mock") {
     const kept = await readJar(COOKIE, parseKept, null);
-    if (!kept) return [];
+    if (!kept) return { numbers: [], rent: null };
     // with the business's own account (KYC_PER_CLIENT) a bought number is not active until the business is verified (C1: buy first, verify after)
     const verified = kycPerClient() === "off" || (await (await import("@/lib/phone-kyc/source")).readStatus(token, tenantId))?.state === "verified";
-    return [{ number: kept.number, display: displayNumber(kept.number), type: kept.type, state: Date.now() - kept.at < 60_000 ? "getting_ready" : verified ? "ready" : "kyc_pending", label: null }];
+    return { numbers: [{ number: kept.number, display: displayNumber(kept.number), type: kept.type, state: Date.now() - kept.at < 60_000 ? "getting_ready" : verified ? "ready" : "kyc_pending", label: null }], rent: null };
   }
   try {
-    return await listOwn(token, tenantId);
+    return await listOwnAndRent(token, tenantId);
   } catch (error) {
     if (error instanceof ApiAuthError) throw error;
-    return [];
+    return { numbers: [], rent: null };
   }
 }
 
@@ -110,10 +115,11 @@ export async function readOwnAll(token: string, tenantId: string): Promise<OwnNu
  * The workspace's number for the page that has no picker (PHONE_PICKER off, VoiceLink only): a read of `GET /numbers`. `unread` when the API could not answer (it answers 503 `numbers_unavailable` when the buying side is not set up, and that
  * must not be drawn as "No phone number yet": the line may well be there). Never throws except for a lost session.
  */
-export type NumberRead = { mode: "ok"; own: OwnNumber | null } | { mode: "unread" };
+export type NumberRead = { mode: "ok"; own: OwnNumber | null; rent?: RentDue | null } | { mode: "unread" };
 export async function readNumber(token: string, tenantId: string): Promise<NumberRead> {
   try {
-    return { mode: "ok", own: (await listOwn(token, tenantId))[0] ?? null };
+    const { numbers, rent } = await listOwnAndRent(token, tenantId);
+    return { mode: "ok", own: numbers[0] ?? null, ...(rent ? { rent } : {}) };
   } catch (error) {
     if (error instanceof ApiAuthError) throw error;
     return { mode: "unread" };

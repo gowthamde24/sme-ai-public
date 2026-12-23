@@ -103,6 +103,7 @@ class PullPage:
 
 class Adapter:
     spec: Spec
+    oauth_steps: tuple[str, ...] = ()   # the card's steps when the sign-in way is configured (oauth_ready); empty: the spec's setup_steps are always shown
     can_pull: bool = False   # bringing new leads in FROM the tool (the other direction): only the adapters that implement `pull` say yes
 
     def tidy_settings(self, config: dict[str, str]) -> dict[str, str]:

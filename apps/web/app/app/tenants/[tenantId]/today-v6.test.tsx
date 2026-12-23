@@ -1,3 +1,4 @@
+import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const jar = vi.hoisted(() => new Map<string, string>());
@@ -111,6 +112,28 @@ describe("what the page gives Today for the design system v6", () => {
     expect(readFacts).toHaveBeenCalledTimes(1); // only the Admin's page read the facts
   });
 
+  it("what the phone assistant knows: Owner and Admin get the card, Sales and Viewer never ask; not there = no card; all known (who calls back never counts) = the one-line card", async () => {
+    const keys = ["name_town", "address_map", "hours", "sells", "prices", "never_promise", "call_back"];
+    const answer = (missing: string[]) => (path: string) => (path === `/v1/tenants/${T}/ai-assistant/knows` ? Promise.resolve({ available: true, reason: null, items: keys.map((key) => ({ key, known: !missing.includes(key), summary: null, data: null })), notes_fit: true }) : Promise.reject(new Error("not asked here")));
+    const asked = () => request.mock.calls.filter(([p]) => String(p).endsWith("/ai-assistant/knows")).length;
+    const html = async (role: "owner" | "admin" | "sales" | "viewer") => renderToStaticMarkup(<>{(await readV6(args({ role })))?.knows}</>);
+    request.mockImplementation(answer(["hours"]));
+    for (const role of ["owner", "admin"] as const) expect(await html(role)).toContain(`href="${BASE}/visits?view=hours"`);
+    expect(asked()).toBe(2);
+    for (const role of ["sales", "viewer"] as const) expect(await html(role)).toBe("");
+    expect(asked()).toBe(2);
+    for (const missing of [[], ["call_back"]]) {
+      request.mockImplementation(answer(missing));
+      const small = await html("owner");
+      expect(small).toContain('data-part="knows-card-small"');
+      expect(small).toContain("Your assistant has everything it needs.");
+      expect(small).not.toContain("Still missing");
+    }
+    request.mockImplementation(() => Promise.reject(new Error("404")));
+    expect(await html("owner")).toBe("");
+    request.mockReset();
+  });
+
   it("an assistant whose status cannot be known (the flag is off) is taken as live: no checklist on a guess", async () => {
     vi.stubEnv("ASSISTANT_STATUS", "");
     const v = await readV6(args());
@@ -150,9 +173,20 @@ describe("what the page gives Today for the design system v6", () => {
     const v = await readV6(args());
     expect(v?.dayCalls).toEqual(["2026-11-13T15:50:00Z", "2026-11-13T04:00:00Z", "2026-11-13T04:20:00Z"]);
     expect(v?.liveCalls).toEqual([{ id: "c0", who: "Padmaja Naidu", elapsedS: 84 }]);
+    // C1 #1709: a test call (test_call) is left out like the sandbox's, and a call hung up at once (quick_hangup) is no call handled; both missing (an older API) = as above
+    listCalls.mockResolvedValue({ items: [{ id: "c1", createdAt: "2026-11-13T04:00:00Z", sandbox: false, testCall: true, live: false, who: "A", elapsedS: 0 }, { id: "c2", createdAt: "2026-11-13T04:10:00Z", sandbox: false, quickHangup: true, live: false, who: "B", elapsedS: 0 }, { id: "c3", createdAt: "2026-11-13T04:20:00Z", sandbox: false, live: false, who: "C", elapsedS: 0 }] });
+    expect((await readV6(args()))?.dayCalls).toEqual(["2026-11-13T04:20:00Z"]);
+    // the example offer's "has a real call" fact is taken BEFORE quick hang-ups are dropped (a caller who hung up at once is real); test calls stay out
+    listCalls.mockResolvedValue({ items: [{ id: "c1", createdAt: "2026-11-13T04:00:00Z", sandbox: false, testCall: true, live: false, who: "A", elapsedS: 0 }, { id: "c2", createdAt: "2026-11-13T04:10:00Z", sandbox: false, quickHangup: true, live: false, who: "B", elapsedS: 0 }] });
+    const hungUp = (await readV6(args())) as { dayCalls: string[] | null; realCall?: boolean | null } | null;
+    expect(hungUp?.dayCalls).toEqual([]);
+    expect(hungUp?.realCall).toBe(true);
+    listCalls.mockResolvedValue({ items: [{ id: "c1", createdAt: "2026-11-13T04:00:00Z", sandbox: false, testCall: true, live: false, who: "A", elapsedS: 0 }, { id: "c2", createdAt: "2026-11-13T04:10:00Z", sandbox: true, live: false, who: "B", elapsedS: 0 }] });
+    expect(((await readV6(args())) as { realCall?: boolean | null } | null)?.realCall).toBe(false);
     listCalls.mockRejectedValue(new Error("down"));
     const none = await readV6(args());
     expect(none?.dayCalls).toBeNull();
+    expect((none as { realCall?: boolean | null } | null)?.realCall).toBeNull();
     expect(none?.liveCalls).toEqual([]);
     expect((await readV6(args({ role: "viewer" })))?.dayCalls).toBeNull(); // a Viewer has no calls
   });

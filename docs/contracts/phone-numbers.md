@@ -16,3 +16,9 @@ The per-business model (a Plivo sub-account per business, filed by the in-app KY
 Costs: a number is rented at the provider (a monthly rent) when the Owner takes it; the free early access allowance is one number per business.
 
 Rules found in review (18 Nov): the database binds the line to the workspace (the vault key is THIS workspace's own, the sub-account is the one its accepted KYC made); that the provider really rented the number is the API's duty (a signed-in Owner who calls the RPC directly can only record a number for their own workspace). The number is released by the sub-account that holds it, then by the main account; Plivo not knowing it under either counts as released. If the Application or the link fails after the rent has started, the number is given back at once. An Application left behind after release costs nothing and is not deleted.
+
+## `GET /v1/tenants/{t}/numbers`: is the number ready for calls (23 Dec 2026, additive)
+Each number carries:
+- `takes_real_calls`: `true` = the number is READY for calls (the deployment is live, the number's calls are on, the business is not waiting for its check). `false` = not ready, with `takes_real_calls_reason`: `not_live` | `kyc_pending` | `calls_off`. `null` = not known for this role (the business check is not readable for Sales and Viewer).
+- It does NOT say that calls are answered. Low credit can still stop the assistant answering; that is its own line on the screen, from `GET /billing/balance` (`low`, `owed_paise`). Never word `takes_real_calls` as "calls are answered".
+- Not covered yet (after launch, needs a small migration): a wallet stop of incoming calls (`app.wallet_gate`, the operator-set floor) is not part of this field.
