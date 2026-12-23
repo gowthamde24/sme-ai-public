@@ -629,7 +629,7 @@ class UsageSummaryOut(_Out):
     businesses: list[UsageBusinessOut]
 
 
-AlertKind = Literal["google_cap", "credential_expiry", "plivo_balance", "worker_stale", "quiet_line", "wallet_low", "webhook_failing", "kyc_pending", "abandoned_calls", "complaints_paused", "no_free_channels", "number_setup_stuck", "channel_wait_long", "voicelink_supply", "webhooks_failing", "refund_without_credit_note", "paid_nothing_granted", "provider_expiring", "telephony_setting", "recording_deletion", "other"]
+AlertKind = Literal["google_cap", "credential_expiry", "plivo_balance", "worker_stale", "quiet_line", "wallet_low", "webhook_failing", "kyc_pending", "abandoned_calls", "complaints_paused", "no_free_channels", "number_setup_stuck", "channel_wait_long", "voicelink_supply", "webhooks_failing", "refund_without_credit_note", "paid_nothing_granted", "provider_expiring", "telephony_setting", "recording_deletion", "extra_channel", "other"]
 ALERT_KINDS: frozenset[str] = frozenset(get_args(AlertKind))
 
 
