@@ -27,7 +27,7 @@ WORDS = {
     "no_number": "Get a phone number first. It comes with one line.",
     "not_enough_credits": "There are not enough credits for a line. Add credits first.",
     "not_found": "We could not find that line.",
-    "unavailable": "Not possible right now. You were not charged. We'll tell you when it's available.",
+    "unavailable": "Not possible right now. You were not charged. Please try again later.",
 }
 
 

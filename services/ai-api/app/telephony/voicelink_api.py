@@ -71,6 +71,7 @@ class ClientProfile:
     channels: int
     negative_threshold: float
     numbers: tuple[str, ...] = ()   # the digits of the numbers mapped to this client (to make sure we raise the client that really holds the shop's lines)
+    others: tuple[tuple[str, str], ...] = ()   # the client's other fields as VoiceLink lists them (phone, currency, verified...), compared before and after a write; never logged
 
     def __repr__(self) -> str:   # never the names or the e-mail
         return f"ClientProfile(client_id={self.client_id}, channels={self.channels})"
@@ -333,8 +334,9 @@ class VoicelinkApi:
         raw_dids = row.get("dids")
         dids: list[Any] = raw_dids if isinstance(raw_dids, list) else []
         numbers = tuple(re.sub(r"[^0-9]", "", str(d.get("did_number") or "")) for d in dids if isinstance(d, dict) and d.get("did_number"))
+        others = tuple((k, str(row.get(k))) for k in ("phone", "currency", "is_verified", "name", "plan_type")) + (("wallet_currency", str(wallet.get("currency")) if isinstance(wallet, dict) else ""),)
         return ClientProfile(client_id=int(client_id), first_name=str(names[0]), last_name=str(names[1]), username=str(names[2]), email=str(names[3]),
-                             is_active=int(active), channels=int(allocated), negative_threshold=float(threshold), numbers=numbers)
+                             is_active=int(active), channels=int(allocated), negative_threshold=float(threshold), numbers=numbers, others=others)
 
     def set_client_channels(self, profile: ClientProfile, channel_count: int) -> None:
         """`POST /reseller/client/update/{id}` with the client's OWN profile as read back and a new channel count. Never sent: wallet_balance (its meaning is not documented),

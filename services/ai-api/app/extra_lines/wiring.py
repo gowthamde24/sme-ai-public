@@ -1,8 +1,8 @@
 """Builds the extra-lines service from the deployment's settings (EXTRA_LINES, off), the same way in the API and in the worker (review of #1736, 23 Dec 2026):
 
-  VOICELINK_CHANNEL_BUY on   the VoiceLink adapter; without the VoiceLink login the process REFUSES TO START (never a silent fake that marks a paid line bought).
-  VOICELINK_CHANNEL_BUY off  the fake provider (buys nothing) outside production; in production the process REFUSES TO START.
-The adapter reads the shop's client from the database's target (no Owner-only read), so the worker needs nothing from the business-account service."""
+  VOICELINK_CHANNEL_BUY on   the VoiceLink adapter; without the VoiceLink login the process REFUSES TO START (never a silent fake).
+  VOICELINK_CHANNEL_BUY off  the fake provider (writes nothing) outside production; in production the process REFUSES TO START.
+The API only checks (read only) and charges; the worker is the one writer (migration 20261231998780). The shop's client comes from the database (no Owner-only read)."""
 
 # ruff: noqa: E501
 
@@ -40,8 +40,7 @@ def build_extra_lines(settings: Settings, rest_url: str, anon_key: str, business
         password = settings.voicelink_password.get_secret_value() if settings.voicelink_password else ""
         if not (user and password):
             raise ChannelSetupError("EXTRA_LINES and VOICELINK_CHANNEL_BUY are on but the VoiceLink login is missing: refusing to start")
-        channels = VoicelinkChannels(VoicelinkApi(user, password, base_url=settings.voicelink_api_base), enabled=True, target_for=repo.channel_target,
-                                     lease=repo.lease, unlease=repo.unlease, wallet_floor_inr=float(settings.picker_wallet_floor_inr), drift=told)
+        channels = VoicelinkChannels(VoicelinkApi(user, password, base_url=settings.voicelink_api_base), repo, enabled=True, wallet_floor_inr=float(settings.picker_wallet_floor_inr))
     elif production:
         raise ChannelSetupError("EXTRA_LINES is on in production without VOICELINK_CHANNEL_BUY: a paid line would get no channel; refusing to start")
     else:

@@ -1,4 +1,6 @@
-"""The VoiceLink side of a paid extra line (23 Dec 2026): read the client, compare, write channel_count, read back. A fake VoiceLink in memory; nothing reaches the network."""
+"""The VoiceLink side of an extra channel, one writer (23 Dec 2026, migration 20261231998780): the API's check before a charge, the worker's pass that reads, compares and writes
+only when the count differs, and the daily comparison. A fake VoiceLink in memory and the database's rules in miniature (proven for real in pgTAP 291); nothing reaches the
+network."""
 
 # ruff: noqa: E501
 
@@ -11,243 +13,288 @@ from typing import Any
 import httpx
 import pytest
 
-from app.extra_lines.channel import ChannelRefused, ChannelUnknown, VoicelinkChannels
-from app.extra_lines.service import ExtraLinesService
+from app.extra_lines.channel import ChannelRefused, VoicelinkChannels
 from app.telephony.voicelink_api import VoicelinkApi
 
 T = uuid.UUID("11111111-1111-4111-8111-111111111111")
-LINE = uuid.UUID("22222222-2222-4222-8222-222222222222")
 SHOP = "918044440101"
+BASE_URL = "https://vl.example.test/api/v1"
 
 
 class FakeVoicelink:
-    def __init__(self, *, channels: int = 1, numbers: tuple[str, ...] = (SHOP,), free: int = 2, balance: float = 5000.0, refuse_update: bool = False, ignore_update: bool = False) -> None:
+    def __init__(self, *, channels: int = 1, numbers: tuple[str, ...] = (SHOP,), free: int = 2, balance: float = 5000.0) -> None:
         self.client: dict[str, Any] = {"id": 5911, "first_name": "Asha", "last_name": "Rao", "username": "s19-abc", "email": "owner@example.test", "phone": "+910000000000", "is_active": 1,
-                       "name": "Asha Rao", "is_verified": True, "member_since": "2026-12-01", "currency": "INR",
-                       "wallet": {"balance": 0, "currency": "INR", "negative_threshold": 0}, "channels": {"allocated": channels},
-                       "dids": [{"did_number": n, "did_id": i} for i, n in enumerate(numbers)]}
-        self.free, self.balance, self.refuse_update, self.ignore_update = free, balance, refuse_update, ignore_update
+                                       "name": "Asha Rao", "is_verified": True, "member_since": "2026-12-01", "currency": "INR",
+                                       "wallet": {"balance": 0, "currency": "INR", "negative_threshold": 0}, "channels": {"allocated": channels},
+                                       "dids": [{"did_number": n, "did_id": i} for i, n in enumerate(numbers)]}
+        self.free, self.balance = free, balance
         self.updates: list[dict[str, Any]] = []
+        self.fail_reads = 0                  # the next N reads of the client list answer 503
+        self.fail_write: str | None = None   # "timeout_after" (applied, never heard), "503" (not applied), "422" (no channel)
+        self.after_write: Any = None         # a test's hook: change something at VoiceLink as the write lands
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         path = request.url.path
         if path.endswith("/login"):
             return httpx.Response(200, json={"status": True, "data": {"access_token": "t"}})
         if path.endswith("/reseller/clients"):
+            if self.fail_reads:
+                self.fail_reads -= 1
+                return httpx.Response(503, json={"status": False})
             return httpx.Response(200, json={"status": True, "data": [self.client]})
         if path.endswith("/reseller/profile"):
             return httpx.Response(200, json={"status": True, "data": {"channels": {"available": self.free}, "wallet": {"balance": self.balance}}})
         if "/reseller/client/update/" in path:
             body = json.loads(request.content)
             self.updates.append(body)
-            if self.refuse_update:
+            mode, self.fail_write = self.fail_write, None
+            if mode == "422":
                 return httpx.Response(422, json={"status": False, "message": "Channel count cannot exceed available channels (0)."})
-            if not self.ignore_update:
-                old = self.client["channels"]["allocated"]
-                self.client["channels"]["allocated"] = body["channel_count"]
-                self.free -= body["channel_count"] - old
+            if mode == "503":
+                return httpx.Response(503, json={"status": False})
+            old = self.client["channels"]["allocated"]
+            self.client["channels"]["allocated"] = body["channel_count"]
+            self.free -= body["channel_count"] - old
+            if self.after_write is not None:
+                self.after_write(self)
+            if mode == "timeout_after":
+                raise httpx.ReadTimeout("slow", request=request)
             return httpx.Response(200, json={"status": True, "data": {"client_id": 5911}, "message": "Client updated successfully."})
         return httpx.Response(404, json={"status": False, "message": "not here"})
 
 
-class Lock:
-    """The database's lock per shop in miniature: one holder at a time."""
+class Store:
+    """The database's rules in miniature (extra_channel_observe and friends; the real ones are proven in pgTAP 291)."""
 
-    def __init__(self, held_by_other: bool = False) -> None:
-        self.holder: uuid.UUID | None = uuid.uuid4() if held_by_other else None
-        self.taken = 0
+    def __init__(self, *, lines: list[str] | None = None, live: int = 0, numbers: tuple[str, ...] = (SHOP,)) -> None:
+        self.base: int | None = None
+        self.seen: int | None = None
+        self.tried: int | None = None
+        self.held: str | None = None
+        self.lines = list(lines or [])   # each 'checking', 'bought' or 'failed', oldest first
+        self.live, self.numbers = live, numbers
+        self.slot: uuid.UUID | None = None
+        self.reports: list[tuple[str, str]] = []
+        self.observed: list[tuple[int, bool]] = []
 
-    def lease(self, token: str, tenant: uuid.UUID, holder: uuid.UUID) -> bool:
-        if self.holder not in (None, holder):
+    def _held_lines(self) -> int:
+        return sum(1 for x in self.lines if x == "bought")
+
+    def _lines(self) -> int:
+        return sum(1 for x in self.lines if x in ("checking", "bought"))
+
+    def state(self) -> dict[str, Any]:
+        return {"tenant_id": str(T), "client_id": 5911, "base": self.base, "seen": self.seen, "tried": self.tried, "hold": self.held, "lines": self._lines(),
+                "wanted": None if self.base is None else self.base + self._lines(), "live": self.live, "numbers": list(self.numbers)}
+
+    def channel_target(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        return self.state()
+
+    def slot_take(self, token: str, name: str, holder: uuid.UUID, seconds: int) -> bool:
+        if self.slot not in (None, holder):
             return False
-        self.holder, self.taken = holder, self.taken + 1
+        self.slot = holder
         return True
 
-    def unlease(self, token: str, tenant: uuid.UUID, holder: uuid.UUID) -> None:
-        if self.holder == holder:
-            self.holder = None
+    def slot_done(self, token: str, name: str, holder: uuid.UUID) -> None:
+        if self.slot == holder:
+            self.slot = None
+
+    def clients(self, token: str) -> list[dict[str, Any]]:
+        return [self.state()] if self.base is not None or any(x in ("checking", "bought") for x in self.lines) else []
+
+    def observe(self, token: str, tenant_id: uuid.UUID, seen: int, written: bool) -> dict[str, Any]:
+        self.observed.append((seen, written))
+        if self.base is None:
+            self.base = max(seen - self._held_lines(), 0)
+        elif not written and self.held is None and self.seen is not None and seen not in (self.seen, self.tried if self.tried is not None else self.seen, self.base + self._lines()):
+            self.held = "hand_change"
+        self.seen = seen
+        covered = seen - self.base - self._held_lines()
+        for i, x in enumerate(self.lines):
+            if covered <= 0:
+                break
+            if x == "checking":
+                self.lines[i], covered = "bought", covered - 1
+        return self.state()
+
+    def trying(self, token: str, tenant_id: uuid.UUID, count: int) -> bool:
+        if self.base is None or self.held is not None:
+            return False
+        self.tried = count
+        return True
+
+    def refuse_newest(self, token: str, tenant_id: uuid.UUID, count: int) -> int:
+        n = 0
+        for i in range(len(self.lines) - 1, -1, -1):
+            if n < count and self.lines[i] == "checking":
+                self.lines[i], n = "failed", n + 1
+        return n
+
+    def hold(self, token: str, tenant_id: uuid.UUID, word: str | None) -> None:
+        if self.held in (None, "client_mismatch"):
+            self.held = word
+
+    def report(self, token: str, tenant_id: uuid.UUID, word: str, detail: str) -> None:
+        self.reports.append((word, detail))
 
 
-def adapter(fake: FakeVoicelink, *, target: int = 2, live: int = 0, numbers: tuple[str, ...] = (SHOP,), monkeypatch: pytest.MonkeyPatch, lock: Lock | None = None,
-            drift: list[str] | None = None) -> VoicelinkChannels:
-    api = VoicelinkApi("u", "p", base_url="https://vl.example.test/api/v1", client=httpx.Client(base_url="https://vl.example.test/api/v1", transport=httpx.MockTransport(fake)))
+def make(fake: FakeVoicelink, store: Store, monkeypatch: pytest.MonkeyPatch) -> VoicelinkChannels:
+    api = VoicelinkApi("u", "p", base_url=BASE_URL, client=httpx.Client(base_url=BASE_URL, transport=httpx.MockTransport(fake)))
     monkeypatch.setattr(api, "wallet", lambda: type("W", (), {"balance": fake.balance})())
-    lock = lock or Lock()
-    return VoicelinkChannels(api, enabled=True, target_for=lambda token, tenant: {"target": target, "client_id": 5911, "live": live, "numbers": list(numbers)},
-                             lease=lock.lease, unlease=lock.unlease, wallet_floor_inr=500, drift=drift.append if drift is not None else None)
+    return VoicelinkChannels(api, store, enabled=True, wallet_floor_inr=500)
 
 
-def test_buy_raises_the_client_to_the_target_and_reads_it_back(monkeypatch: pytest.MonkeyPatch) -> None:
+# ---------------------------------------------------------------------------------------------------------------------------------- the API's check before a charge (read only)
+def test_the_check_before_a_charge_passes_and_writes_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
     fake = FakeVoicelink(channels=1)
-    lock = Lock()
-    order = adapter(fake, target=2, monkeypatch=monkeypatch, lock=lock).buy(tenant_id=T, line_id=LINE, token="x")
-    assert order.ref == "vl-add-ch2" and fake.client["channels"]["allocated"] == 2
-    assert lock.taken == 1 and lock.holder is None, "the shop's lock was taken and freed"
+    make(fake, Store(), monkeypatch).precheck(tenant_id=T, token="x")
+    assert fake.updates == [], "the API never writes to VoiceLink"
+
+
+@pytest.mark.parametrize(("kw", "reason"), [
+    (dict(numbers=(SHOP, "918044449999")), "client_mismatch"),   # like 5879: the shop's number and another shop's
+    (dict(numbers=()), "client_mismatch"),                       # like 5911: our client holds no number
+    (dict(free=0), "no_free_channel"),
+    (dict(balance=10.0), "wallet_low"),
+])
+def test_a_purchase_that_is_not_possible_is_refused_before_any_charge(kw: dict[str, Any], reason: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    fake = FakeVoicelink(**kw)
+    with pytest.raises(ChannelRefused) as err:
+        make(fake, Store(), monkeypatch).precheck(tenant_id=T, token="x")
+    assert err.value.reason == reason and fake.updates == []
+
+
+def test_voicelink_not_answering_the_check_refuses_too(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake = FakeVoicelink()
+    fake.fail_reads = 1
+    with pytest.raises(ChannelRefused) as err:
+        make(fake, Store(), monkeypatch).precheck(tenant_id=T, token="x")
+    assert err.value.reason == "vendor_unavailable"
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------- the worker: one writer
+def test_a_pass_saves_the_base_first_then_raises_to_wanted_and_the_line_works(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake, store = FakeVoicelink(channels=1), Store(lines=["checking"])
+    make(fake, store, monkeypatch).run("w")
+    assert store.observed[0] == (1, False) and store.base == 1, "the base was saved from the first read, before any write"
     (sent,) = fake.updates
     assert sent == {"first_name": "Asha", "last_name": "Rao", "username": "s19-abc", "email": "owner@example.test", "is_active": 1, "channel_count": 2, "negative_threshold": 0.0}
     for never in ("wallet_balance", "password", "phone", "wallet_bypass", "plan_type", "inbound_rate", "outbound_rate", "pulse_seconds"):
         assert never not in sent, never
+    assert store.lines == ["bought"] and store.slot is None, "confirmed by the read-back; the slot is free again"
 
 
-def test_a_retry_or_a_change_by_hand_writes_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
-    fake = FakeVoicelink(channels=3)   # raised by hand in the portal
-    assert adapter(fake, target=2, monkeypatch=monkeypatch).buy(tenant_id=T, line_id=LINE, token="x").ref == "vl-had-ch3"
-    assert fake.updates == []
+def test_every_minute_with_nothing_to_do_writes_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake, store = FakeVoicelink(channels=1), Store(lines=["checking"])
+    ch = make(fake, store, monkeypatch)
+    for _ in range(5):
+        ch.run("w")
+    assert len(fake.updates) == 1 and store.reports == []
 
 
-def test_no_free_channel_makes_the_line_wait(monkeypatch: pytest.MonkeyPatch) -> None:
-    fake = FakeVoicelink(channels=1, free=0)
-    with pytest.raises(ChannelRefused) as err:
-        adapter(fake, target=2, monkeypatch=monkeypatch).buy(tenant_id=T, line_id=LINE, token="x")
-    assert err.value.reason == "no_free_channel" and fake.updates == []
+def test_a_lost_answer_or_a_crash_after_the_write_comes_right_in_the_next_pass(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake, store = FakeVoicelink(channels=1), Store(lines=["checking"])
+    fake.fail_write = "timeout_after"   # VoiceLink applied it; we never heard (the same as the worker dying right after the write)
+    ch = make(fake, store, monkeypatch)
+    ch.run("w")
+    assert store.lines == ["checking"] and fake.client["channels"]["allocated"] == 2
+    ch.run("w")
+    assert store.lines == ["bought"] and store.held is None and len(fake.updates) == 1, "the next read shows what we tried: confirmed, no second write, no hold"
 
 
-def test_a_write_that_does_not_show_is_unknown_never_refunded_at_once(monkeypatch: pytest.MonkeyPatch) -> None:
-    fake = FakeVoicelink(channels=1, ignore_update=True)
-    with pytest.raises(ChannelUnknown) as err:
-        adapter(fake, target=2, monkeypatch=monkeypatch).buy(tenant_id=T, line_id=LINE, token="x")
-    assert err.value.reason == "not_confirmed" and err.value.ref == "vl-try-ch2"
+def test_a_failed_read_while_checking_writes_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake, store = FakeVoicelink(channels=1), Store(lines=["checking"])
+    fake.fail_reads = 1
+    make(fake, store, monkeypatch).run("w")
+    assert fake.updates == [] and store.observed == [] and store.lines == ["checking"]
 
 
-def test_a_timeout_after_the_write_is_unknown(monkeypatch: pytest.MonkeyPatch) -> None:
-    fake = FakeVoicelink(channels=1)
-    real = fake.__call__
-
-    def timeout_after_write(request: httpx.Request) -> httpx.Response:
-        answer = real(request)
-        if "/reseller/client/update/" in request.url.path:
-            raise httpx.ReadTimeout("slow", request=request)   # VoiceLink applied it, we never heard
-        return answer
-
-    api = VoicelinkApi("u", "p", base_url="https://vl.example.test/api/v1", client=httpx.Client(base_url="https://vl.example.test/api/v1", transport=httpx.MockTransport(timeout_after_write)))
-    monkeypatch.setattr(api, "wallet", lambda: type("W", (), {"balance": 5000.0})())
-    lock = Lock()
-    ch = VoicelinkChannels(api, enabled=True, target_for=lambda t, x: {"target": 2, "client_id": 5911, "live": 0, "numbers": [SHOP]}, lease=lock.lease, unlease=lock.unlease, wallet_floor_inr=500)
-    with pytest.raises(ChannelUnknown) as err:
-        ch.buy(tenant_id=T, line_id=LINE, token="x")
-    assert err.value.ref == "vl-try-ch2" and fake.client["channels"]["allocated"] == 2 and lock.holder is None
+def test_two_purchases_in_a_row_are_one_write(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake, store = FakeVoicelink(channels=1), Store(lines=["checking", "checking"])
+    make(fake, store, monkeypatch).run("w")
+    assert [u["channel_count"] for u in fake.updates] == [3] and store.lines == ["bought", "bought"]
 
 
-def test_a_clear_422_is_refused_and_nothing_changed(monkeypatch: pytest.MonkeyPatch) -> None:
-    fake = FakeVoicelink(channels=1, refuse_update=True)
-    with pytest.raises(ChannelRefused) as err:
-        adapter(fake, target=2, monkeypatch=monkeypatch).buy(tenant_id=T, line_id=LINE, token="x")
-    assert err.value.reason == "no_free_channel" and fake.client["channels"]["allocated"] == 1
+def test_not_enough_free_channels_refunds_the_newest_and_keeps_the_rest(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake, store = FakeVoicelink(channels=1, free=1), Store(lines=["checking", "checking"])
+    ch = make(fake, store, monkeypatch)
+    ch.run("w")
+    assert store.lines == ["checking", "failed"] and fake.updates == []
+    ch.run("w")
+    assert store.lines == ["bought", "failed"] and [u["channel_count"] for u in fake.updates] == [2]
 
 
-def test_two_purchases_at_once_never_overwrite_each_other(monkeypatch: pytest.MonkeyPatch) -> None:
-    fake = FakeVoicelink(channels=1)
-    with pytest.raises(ChannelUnknown) as err:
-        adapter(fake, target=3, monkeypatch=monkeypatch, lock=Lock(held_by_other=True)).buy(tenant_id=T, line_id=LINE, token="x")
-    assert err.value.reason == "locked" and err.value.ref is None and fake.updates == [], "the second step writes nothing; the worker settles its line"
+def test_a_clear_refusal_of_the_write_refunds_the_newest_at_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake, store = FakeVoicelink(channels=1), Store(lines=["checking"])
+    fake.fail_write = "422"
+    make(fake, store, monkeypatch).run("w")
+    assert store.lines == ["failed"] and fake.client["channels"]["allocated"] == 1
 
 
-def test_other_fields_that_change_with_the_count_are_told_to_the_team(monkeypatch: pytest.MonkeyPatch) -> None:
-    fake = FakeVoicelink(channels=1)
-    real = fake.__call__
-
-    def renames(request: httpx.Request) -> httpx.Response:
-        answer = real(request)
-        if "/reseller/client/update/" in request.url.path:
-            fake.client["email"] = "changed@example.test"
-        return answer
-
-    api = VoicelinkApi("u", "p", base_url="https://vl.example.test/api/v1", client=httpx.Client(base_url="https://vl.example.test/api/v1", transport=httpx.MockTransport(renames)))
-    monkeypatch.setattr(api, "wallet", lambda: type("W", (), {"balance": 5000.0})())
-    told: list[str] = []
-    ch = VoicelinkChannels(api, enabled=True, target_for=lambda t, x: {"target": 2, "client_id": 5911, "live": 0, "numbers": [SHOP]}, lease=lambda t, x, h: True,
-                           unlease=lambda t, x, h: None, wallet_floor_inr=500, drift=told.append)
-    assert ch.buy(tenant_id=T, line_id=LINE, token="x").ref == "vl-add-ch2"
-    assert len(told) == 1 and "email" in told[0] and "changed@" not in told[0], "the field's name, never its value"
+def test_a_late_change_after_the_refund_is_put_back_and_a_failed_put_back_is_tried_again(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake, store = FakeVoicelink(channels=1), Store(lines=["checking"])
+    ch = make(fake, store, monkeypatch)
+    fake.fail_write = "timeout_after"
+    ch.run("w")                            # VoiceLink holds 2; we never heard
+    store.lines = ["failed"]               # 15 minutes passed: the database refunded it (pgTAP K21)
+    fake.fail_write = "503"
+    ch.run("w")                            # the put-back fails
+    assert fake.client["channels"]["allocated"] == 2
+    ch.run("w")                            # and comes right on the next pass
+    assert fake.client["channels"]["allocated"] == 1 and store.held is None
 
 
-def test_never_writes_to_a_client_that_holds_other_numbers_or_not_ours(monkeypatch: pytest.MonkeyPatch) -> None:
-    shared = FakeVoicelink(channels=2, numbers=(SHOP, "918044449999"))   # like 5879: the shop's number and another shop's
-    with pytest.raises(ChannelRefused) as err:
-        adapter(shared, target=3, monkeypatch=monkeypatch).buy(tenant_id=T, line_id=LINE, token="x")
-    assert err.value.reason == "client_mismatch" and shared.updates == []
-    empty = FakeVoicelink(channels=1, numbers=())   # like 5911: our table's client holds no number
-    with pytest.raises(ChannelRefused) as err:
-        adapter(empty, target=2, monkeypatch=monkeypatch).buy(tenant_id=T, line_id=LINE, token="x")
-    assert err.value.reason == "client_mismatch" and empty.updates == []
+def test_lowering_never_goes_below_the_calls_going_on(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake, store = FakeVoicelink(channels=3), Store(lines=["failed"], live=2)
+    store.base, store.seen = 1, 3
+    make(fake, store, monkeypatch).run("w")
+    assert [u["channel_count"] for u in fake.updates] == [2], "two calls going on: down to 2, not 1"
+    store.live = 0
+    make(fake, store, monkeypatch).run("w")
+    assert fake.client["channels"]["allocated"] == 1
 
 
-def test_release_never_goes_below_the_target_or_the_calls_going_on(monkeypatch: pytest.MonkeyPatch) -> None:
-    fake = FakeVoicelink(channels=2)
-    with pytest.raises(ChannelRefused) as err:
-        adapter(fake, target=1, live=2, monkeypatch=monkeypatch).release(tenant_id=T, line_id=LINE, ref="vl-add-ch2", token="x")
-    assert err.value.reason == "busy_now" and fake.updates == [], "two calls going on: nothing is lowered now"
-    adapter(fake, target=1, live=0, monkeypatch=monkeypatch).release(tenant_id=T, line_id=LINE, ref="vl-add-ch2", token="x")
-    assert fake.client["channels"]["allocated"] == 1 and fake.updates[-1]["channel_count"] == 1
-    adapter(fake, target=1, monkeypatch=monkeypatch).release(tenant_id=T, line_id=LINE, ref="vl-add-ch2", token="x")
-    assert len(fake.updates) == 1, "already given back: nothing written again"
+def test_a_change_by_hand_stops_writing_and_tells_the_team(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake, store = FakeVoicelink(channels=1), Store(lines=["checking"])
+    ch = make(fake, store, monkeypatch)
+    ch.run("w")
+    fake.client["channels"]["allocated"] = 5   # raised by hand in the portal
+    store.lines.append("checking")
+    ch.run("w")
+    assert store.held == "hand_change" and len(fake.updates) == 1 and [w for w, _ in store.reports] == ["hand_change"]
 
 
-def test_release_takes_back_only_what_we_added(monkeypatch: pytest.MonkeyPatch) -> None:
-    by_hand = FakeVoicelink(channels=5)   # raised by hand to 5; our line added one of them
-    adapter(by_hand, target=1, monkeypatch=monkeypatch).release(tenant_id=T, line_id=LINE, ref="vl-add-ch2", token="x")
-    assert by_hand.client["channels"]["allocated"] == 4, "one down (ours), the hand-raised ones stay"
-    had = FakeVoicelink(channels=3)
-    adapter(had, target=1, monkeypatch=monkeypatch).release(tenant_id=T, line_id=LINE, ref="vl-had-ch3", token="x")
-    assert had.updates == [], "the client already held it when the line was bought: nothing is taken"
-    never = FakeVoicelink(channels=1)
-    adapter(never, target=1, monkeypatch=monkeypatch).release(tenant_id=T, line_id=LINE, ref="vl-try-ch2", token="x")
-    assert never.updates == [], "a raise whose answer was unknown and never showed: nothing to take back"
+def test_a_client_that_holds_another_shops_number_is_held_and_never_written(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake, store = FakeVoicelink(channels=1, numbers=(SHOP, "918044449999")), Store(lines=["checking"])
+    make(fake, store, monkeypatch).run("w")
+    assert store.held == "client_mismatch" and store.base is None and fake.updates == [], "checked before the base is saved"
+    assert [w for w, _ in store.reports] == ["client_mismatch"] and "9999" not in store.reports[0][1]
+    fake.client["dids"] = [{"did_number": SHOP, "did_id": 0}]
+    make(fake, store, monkeypatch).run("w")
+    assert store.held is None and fake.client["channels"]["allocated"] == 2, "moved to its own client: written"
 
 
-def test_the_daily_comparison_reads_only(monkeypatch: pytest.MonkeyPatch) -> None:
-    short = FakeVoicelink(channels=1)
-    assert adapter(short, target=2, monkeypatch=monkeypatch).compare(tenant_id=T, token="x") == "short"
-    assert adapter(FakeVoicelink(channels=2), target=2, monkeypatch=monkeypatch).compare(tenant_id=T, token="x") is None
-    assert short.updates == []
+def test_other_fields_changing_with_the_count_are_told_by_name_only(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake, store = FakeVoicelink(channels=1), Store(lines=["checking"])
+    fake.after_write = lambda f: f.client.update(email="changed@example.test", phone="+919999999999")
+    make(fake, store, monkeypatch).run("w")
+    ((word, detail),) = store.reports
+    assert word == "other_fields" and "email" in detail and "phone" in detail and "changed@" not in detail and "9999" not in detail
 
 
-class Repo:
-    def __init__(self) -> None:
-        self.results: list[tuple[uuid.UUID, bool]] = []
-        self.checks: list[tuple[uuid.UUID, str | None]] = []
-
-    def buy(self, token: str, tenant_id: uuid.UUID, key: str) -> dict[str, Any]:
-        return {"id": str(LINE), "channel_state": "pending"}
-
-    def channel_result(self, token: str, line_id: uuid.UUID, ok: bool, ref: str | None) -> dict[str, Any]:
-        self.results.append((line_id, ok))
-        return {"id": str(line_id), "channel_state": "bought" if ok else "failed", "channel_ref": ref}
-
-    def checking(self, token: str, line_id: uuid.UUID, ref: str | None) -> dict[str, Any]:
-        self.checks.append((line_id, ref))
-        return {"id": str(line_id), "channel_state": "checking"}
+def test_another_pass_running_means_this_one_does_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake, store = FakeVoicelink(channels=1), Store(lines=["checking"])
+    store.slot = uuid.uuid4()
+    make(fake, store, monkeypatch).run("w")
+    assert fake.updates == [] and store.observed == []
 
 
-class Answering:
-    live = True
-
-    def __init__(self, error: Exception | None = None, ref: str = "vl-add-ch2") -> None:
-        self.error, self.ref = error, ref
-
-    def buy(self, **_: Any) -> Any:
-        if self.error is not None:
-            raise self.error
-        from app.extra_lines.channel import ChannelOrder
-
-        return ChannelOrder(ref=self.ref)
-
-
-def test_no_line_ever_waits_refused_is_refunded_at_once_and_unknown_is_checking() -> None:
-    from app.extra_lines.service import LinesBlocked
-
-    repo = Repo()
-    with pytest.raises(LinesBlocked):
-        ExtraLinesService(repo, Answering(ChannelRefused("no_free_channel"))).add("x", T, "key_1")  # type: ignore[arg-type]
-    assert repo.results == [(LINE, False)], "no free channel: the money goes back at once"
-    row = ExtraLinesService(repo, Answering(ChannelUnknown("vendor_unknown", "vl-try-ch2"))).add("x", T, "key_2")  # type: ignore[arg-type]
-    assert row["channel_state"] == "checking" and repo.checks == [(LINE, "vl-try-ch2")] and len(repo.results) == 1
-
-
-def test_a_checking_line_found_raised_is_ours_to_give_back_later() -> None:
-    from app.extra_lines.channel import ChannelOrder
-    from app.extra_lines.service import _settled_ref
-
-    assert _settled_ref(ChannelOrder(ref="vl-had-ch2"), "vl-try-ch2") == "vl-add-ch2"
-    assert _settled_ref(ChannelOrder(ref="vl-had-ch3"), None) == "vl-had-ch3"
-    assert _settled_ref(ChannelOrder(ref="vl-had-ch1"), "vl-try-ch2") == "vl-had-ch1"
+def test_the_daily_comparison_reports_too_few_and_too_many_and_reads_only(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake, store = FakeVoicelink(channels=1), Store(lines=["bought"])
+    store.base = 1   # wanted 2, VoiceLink shows 1
+    make(fake, store, monkeypatch).daily("w")
+    assert [w for w, _ in store.reports] == ["too_few"] and fake.updates == [] and store.slot is None
+    fake.client["channels"]["allocated"] = 4
+    make(fake, store, monkeypatch).daily("w")
+    assert [w for w, _ in store.reports][-1] == "too_many"
