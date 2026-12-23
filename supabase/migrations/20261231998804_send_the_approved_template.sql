@@ -11,8 +11,12 @@
 --   * app.wa_send_context                          such a message goes with exactly that template and exactly those values, or not at all: no template (the sender then marks it failed, `template_required`) when the
 --                                                  template is no longer approved, its words were changed, the message was edited, or it is marketing and the customer has not agreed to marketing now.
 --                                                  Inside an open 24-hour window the words themselves go, as before (also when a person edited them), but not those of a template that may not go now.
---                                                  The purpose fallback stays for messages that never had a template of their own, and leaves marketing templates out unless the customer has agreed to
---                                                  marketing at that moment. A rule's named template and a campaign's are found as before.
+--                                                  The purpose fallback stays for automatic messages that never had a template of their own (a visit's reminder, a trip update), and leaves marketing
+--                                                  templates out unless the customer has agreed to marketing at that moment.
+--                                                  WORDS A PERSON WROTE OR APPROVED (a typed message, a payment link, a visit offer; what a job or the assistant sends; the WhatsApp step of an approved list) are never
+--                                                  swapped for another template's: only a template that CARRIES them (one variable, which takes the message's own text) may be used, else the message fails.
+--                                                  Marketing consent is asked at the moment of sending on EVERY path (campaigns and rules too): without it neither the template nor its words go.
+--                                                  A rule's named template and a campaign's are found as before.
 --   * messages waiting now, made the old way       (the person's own, not a reply): the template whose words they are is written on them; where there is none, the empty id: they fail, they never fall back.
 -- Works before and after 20261231998802 (#1755), in either order.
 --
@@ -48,8 +52,11 @@ begin
       return null;
     end if;
     n := substr(t, pos + 2, 1)::integer;
-    one := substr(w, pos, coalesce(p_lengths[n], -1));
-    if p_lengths[n] is null or char_length(one) <> p_lengths[n] or (v[n] is not null and v[n] <> one) then
+    if p_lengths[n] is null then
+      return null;
+    end if;
+    one := substr(w, pos, p_lengths[n]);
+    if char_length(one) <> p_lengths[n] or (v[n] is not null and v[n] <> one) then
       return null;
     end if;
     v[n] := one;
@@ -112,6 +119,9 @@ end;$q$);
 $q$, $q$  v_purpose text;
   v_values  text[];                                                        -- 998804
   v_marketing_ok boolean := exists (select 1 from public.contacts c where c.tenant_id = m.tenant_id and c.id = m.contact_id and c.marketing_consent = 'granted');
+  -- 998804: words a person wrote or approved: another template's words never go in their place (a template with one variable carries them)
+  v_own_words boolean := coalesce(m.source, 'system') in ('owner', 'assistant')
+                         or exists (select 1 from public.outreach_attempts oa where oa.tenant_id = m.tenant_id and oa.message_id = m.id and oa.template is null);
 $q$);
   v_at := position($q$  if m.source = 'owner' and m.category <> 'reply_to_inbound' then$q$ in v);
   v_to := position($q$  if t.id is not null then
@@ -133,10 +143,14 @@ $q$);
     null;
   elsif m.category = 'campaign_reminder' then$q$));
   v := pg_temp.swap_998804(v, $q$x.purpose = v_purpose and x.language = m.language and x.status = 'approved'$q$,
-                              $q$x.purpose = v_purpose and x.language = m.language and x.status = 'approved' and (x.category <> 'marketing' or v_marketing_ok)$q$);
+                              $q$x.purpose = v_purpose and x.language = m.language and x.status = 'approved' and (x.category <> 'marketing' or v_marketing_ok) and (not v_own_words or (x.body like '%{{1}}%' and x.body not like '%{{2}}%' and x.body not like '%{{3}}%'))$q$);
   v := pg_temp.swap_998804(v, $q$x.purpose = 'lead' and x.language = m.language and x.status = 'approved'$q$,
-                              $q$x.purpose = 'lead' and x.language = m.language and x.status = 'approved' and (x.category <> 'marketing' or v_marketing_ok)$q$);
-  v := pg_temp.swap_998804(v, $q$  if t.id is not null and t.body like '%{{3}}%' and app.wa_third_value(t, m) is null then$q$, $q$  if v_values is null and t.id is not null and t.body like '%{{3}}%' and app.wa_third_value(t, m) is null then$q$);
+                              $q$x.purpose = 'lead' and x.language = m.language and x.status = 'approved' and (x.category <> 'marketing' or v_marketing_ok) and (not v_own_words or (x.body like '%{{1}}%' and x.body not like '%{{2}}%' and x.body not like '%{{3}}%'))$q$);
+  v := pg_temp.swap_998804(v, $q$  if t.id is not null and t.body like '%{{3}}%' and app.wa_third_value(t, m) is null then$q$, $q$  if t.category = 'marketing' and not v_marketing_ok then
+    t := null;   -- 998804: agreed to marketing when it was planned, not any more ("Stop promotions" in between): nothing goes, its words neither
+    v_open := false;
+  end if;
+  if v_values is null and t.id is not null and t.body like '%{{3}}%' and app.wa_third_value(t, m) is null then$q$);
   v := pg_temp.swap_998804(v, $q$ || case when t.body like '%{{2}}%'$q$, $q$ || case when cardinality(v_values) > 0 then jsonb_build_object('variables', to_jsonb(v_values)) when t.body like '%{{2}}%'$q$);
   execute v;
 end;

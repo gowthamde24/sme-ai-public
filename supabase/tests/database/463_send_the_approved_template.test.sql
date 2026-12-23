@@ -50,21 +50,24 @@ select is(app.wa_template_values('{{2}}: hi {{1}} {{1}}', 'Shop: hi Asha Asha', 
 select is(app.wa_template_values('{{2}}: hi {{1}} {{1}}', 'Shop: hi Asha Usha', array[4, 4, 0]), null::text[], 'A5 ... but the same one');
 select is(app.wa_template_values('Hello.', 'Hello.', array[4, 4, 0]), '{}'::text[], 'A6 a template without values');
 select is(app.wa_template_values(null, 'Hello.', array[4, 4, 0]), null::text[], 'A7 no template, nothing');
+select is(app.wa_template_values('Hi {{1}}, about {{3}}.', 'Hi Asha, about sarees.', array[4, 4]), null::text[], 'A8 a value without a length: nothing');
+select is(app.wa_template_values('నమస్కారం {{1}} గారు! {{2}} నుండి {{3}} గురించి.', 'నమస్కారం లక్ష్మి గారు! శ్రీ సిల్క్స్ 🌸 నుండి కంచి పట్టు 👩‍👧 గురించి.', array[char_length('లక్ష్మి'), char_length('శ్రీ సిల్క్స్ 🌸'), char_length('కంచి పట్టు 👩‍👧')]),
+          array['లక్ష్మి', 'శ్రీ సిల్క్స్ 🌸', 'కంచి పట్టు 👩‍👧'], 'A9 Telugu and emoji');
 
 -- B. picked in the chat, sent days later: the same words, whatever changed
 select is(pg_temp.send('m1', 't2') like '{%', true, 'B1 a template is picked');
 select is((pg_temp.row('m1')).wa_template_id, tests.rid('t2'), 'B2 the message remembers it');
 create temp table made as select (pg_temp.row('m1')).body as b;
 select is(pg_temp.goes('m1'), (select b from made), 'B3 what goes is what was made');
+select is(pg_temp.send('m1', 't2')::jsonb ->> 'replayed', 'true', 'B4 the same id again is the same message');
+select is(pg_temp.goes('m1'), (select b from made), 'B5 ... and it changes nothing');
 update public.lead_profiles set need = 'cotton sarees' where lead_id = pg_temp.lead()::uuid;
-select is(pg_temp.goes('m1'), (select b from made), 'B4 they asked about something else since: the approved words go');
+select is(pg_temp.goes('m1'), (select b from made), 'B6 they asked about something else since: the approved words go');
 update public.contacts set full_name = 'Kavya Gowda' where id = pg_temp.contact()::uuid;
-select is(pg_temp.goes('m1'), (select b from made), 'B5 their name changed: the approved words go');
+select is(pg_temp.goes('m1'), (select b from made), 'B7 their name changed: the approved words go');
 update public.tenants set name = 'Another Shop Name' where id = tests.tid('a');
-select is(pg_temp.goes('m1'), (select b from made), 'B6 the business name changed: the approved words go');
-select is(pg_temp.ctx('m1') -> 'template' ->> 'name', 'continue_chat', 'B7 ... with the template that was picked, not the older marketing one');
-select is(pg_temp.send('m1', 't2')::jsonb ->> 'replayed', 'true', 'B8 the same id again is the same message');
-select is(pg_temp.goes('m1'), (select b from made), 'B9 ... and it changes nothing');
+select is(pg_temp.goes('m1'), (select b from made), 'B8 the business name changed: the approved words go');
+select is(pg_temp.ctx('m1') -> 'template' ->> 'name', 'continue_chat', 'B9 ... with the template that was picked, not the older marketing one');
 
 -- C. the template is paused, or its words change: nothing goes
 update integrations.wa_templates set status = 'paused' where id = tests.rid('t2');
@@ -98,6 +101,24 @@ select is(pg_temp.ctx('m3') -> 'template', 'null'::jsonb, 'E3 only the marketing
 select pg_temp.sc('a_owner', format($q$select public.marketing_consent_set(%L, %L, 'said yes again')::text$q$, tests.tid('a'), pg_temp.contact()));
 select is(pg_temp.ctx('m3') -> 'template' ->> 'name', 'followup_nudge', 'E4 with marketing consent it may be used, as before');
 update integrations.wa_templates set status = 'approved' where id = tests.rid('t2');
+
+-- G. words a person wrote or approved: never another template's words in their place
+select pg_temp.mk('t3', 'order_note', 'utility', 'order_status', 'Hello {{1}}, there is news about your order at {{2}}. Reply here to know more.', '2026-10-03T10:00:00+05:30');
+create function pg_temp.sub(p_msg text, p_text text, p_cat text, p_source text) returns text language sql as $$
+  select pg_temp.sc('a_owner', format($q$select public.outbox_submit(%L, %L, %L, 'whatsapp', %L, 'en', %L, %L)::text$q$, tests.rid(p_msg), tests.tid('a'), pg_temp.lead(), p_text, p_cat, p_source)) $$;
+select is(pg_temp.sub('g1', 'Please pay here: https://pay.example.test/l/1', 'order_status', 'owner') like '{%', true, 'G1 (the setup) a payment link');
+select is(pg_temp.ctx('g1') -> 'template', 'null'::jsonb, 'G2 after the 24 hours it fails: the order template would go without the link');
+select is(pg_temp.ctx('g1', '2026-11-12T15:00:00+05:30') ->> 'window_open', 'true', 'G3 ... inside them the link goes');
+select is(pg_temp.sub('g2', 'We kept the blue one for you.', 'followup', 'owner') like '{%', true, 'G4 (the setup) a typed message');
+select is(pg_temp.ctx('g2') -> 'template', 'null'::jsonb, 'G5 ... never another template''s words');
+select is(pg_temp.sub('g3', 'Shall we call you this week?', 'followup', 'assistant') like '{%', true, 'G6 (the setup) the approved words of a job');
+select is(pg_temp.ctx('g3') -> 'template', 'null'::jsonb, 'G7 ... neither');
+select is(pg_temp.sub('g4', 'Your order is on its way.', 'order_status', 'system') like '{%', true, 'G8 (the setup) an automatic order update');
+select is(pg_temp.ctx('g4') -> 'template' ->> 'name', 'order_note', 'G9 ... takes the approved template of its kind, as before');
+select pg_temp.mk('t4', 'shop_news', 'utility', 'order_status', 'News from our shop: {{1}} Reply STOP to stop these messages.', '2026-10-04T10:00:00+05:30');
+select is(pg_temp.ctx('g1') -> 'template' ->> 'name', 'shop_news', 'G10 a template with one variable carries the shop''s own words: the link goes in it');
+select is(pg_temp.ctx('g1') -> 'template' ? 'variables', false, 'G11 ... as the message''s own text');
+select is(pg_temp.ctx('g4') -> 'template' ->> 'name', 'order_note', 'G12 ... an automatic one still takes the oldest');
 
 -- F. waiting since before the migration, and no template has its words: the empty id
 update public.outbox_messages set wa_template_id = '00000000-0000-0000-0000-000000000000', wa_template_lengths = null where id = tests.rid('m1');
