@@ -96,7 +96,7 @@ select is(pg_temp.bad(jsonb_build_array(pg_temp.item('a_product', 100000, 0))), 
 select is(pg_temp.bad(jsonb_build_array(pg_temp.item('a_product', 100000, 10001))), '23514', 'a minimum order quantity above 10,000: not allowed');
 select is(pg_temp.bad(jsonb_build_array(pg_temp.item('a_product', 100000, 4, 10001))), '23514', 'a tax rate above 10,000 bps: not allowed');
 select is(pg_temp.bad(jsonb_build_array(pg_temp.item('a_product'), pg_temp.item('a_product', 5))), '23514', 'the same product twice: not allowed');
-select is(pg_temp.bad(jsonb_build_array(pg_temp.item('a_product') || '{"sale_unit": "box"}')), '23514', 'a sale unit that is not piece or set: not allowed');
+select is(pg_temp.bad(jsonb_build_array(pg_temp.item('a_product') || '{"sale_unit": "metre"}')), '23514', 'a sale unit that is not in packs.units: not allowed');
 select is(pg_temp.bad(jsonb_build_array(pg_temp.item('a_product', 100000, 4, 500, '[{"min_qty": 3, "unit_price_paise": 90000}]'::jsonb))), '23514', 'a break below the minimum order quantity: not allowed');
 select is(pg_temp.bad(jsonb_build_array(pg_temp.item('a_product', 100000, 4, 500, '[{"min_qty": 10, "unit_price_paise": 90000}, {"min_qty": 10, "unit_price_paise": 80000}]'::jsonb))), '23514', 'breaks whose quantity does not increase: not allowed');
 select is(pg_temp.bad(jsonb_build_array(pg_temp.item('a_product', 100000, 4, 500, '[{"min_qty": 10, "unit_price_paise": 90000}, {"min_qty": 20, "unit_price_paise": 95000}]'::jsonb))), '23514', 'a break price that goes UP: not allowed');
@@ -275,6 +275,11 @@ select is((select count(*) from public.price_list_versions where tenant_id = tes
 select is(app.quote_active_price_version(tests.tid('seeded'), pg_temp.today()) is not null and app.quote_active_policy_version(tests.tid('seeded'), pg_temp.today()) is not null and app.quote_active_mapper_version(tests.tid('seeded'), pg_temp.today()) is not null, true, 'the seeded versions are active today');
 select is((select v.content_sha256 from public.price_list_versions v where v.tenant_id = tests.tid('seeded')), app.quote_content_hash(app.quote_price_version_normalised(tests.tid('seeded'), (select id from public.price_list_versions where tenant_id = tests.tid('seeded')))), 'the seeded version''s hash is the hash of its rows');
 select throws_ok($$select app.operator_seed_quote_reference_data('no-such-tenant')$$, 'P0002', null, 'an unknown tenant slug is refused');
+
+-- the product's own unit (migration 20261231998790): every unit of packs.units can be priced, and is stored as it is
+select tests.as_aal('aal2');
+select is((select count(*) from packs.units u where pg_temp.j(pg_temp.sc('a_owner', pg_temp.pv_sql(gen_random_uuid(), 'a', (select greatest(pg_temp.today(), max(v.effective_from)) from public.price_list_versions v where v.tenant_id = tests.tid('a')), jsonb_build_array(pg_temp.item('a_product') || jsonb_build_object('sale_unit', u.code)))), 'version_no') is null), 0::bigint, 'every unit of packs.units is accepted for a price-list item');
+select is((select string_agg(distinct i.sale_unit::text, ',' order by i.sale_unit::text) from public.price_list_items i where i.tenant_id = tests.tid('a') and i.sale_unit::text not in ('piece', 'set')), 'bag,box,cft,sq_ft,sq_m,tonne,truckload', 'and stored as that unit, never as a piece');
 
 select * from finish();
 rollback;

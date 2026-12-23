@@ -4023,6 +4023,28 @@
    "kn": "reviewed"
   }
  },
+ "today.lang.ml": {
+  "en": "Malayalam",
+  "te": "మలయాళం",
+  "hi": "मलयालम",
+  "kn": "ಮಲಯಾಳಂ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.lang.mr": {
+  "en": "Marathi",
+  "te": "మరాఠీ",
+  "hi": "मराठी",
+  "kn": "ಮರಾಠಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "today.act.approve": {
   "en": "Approve and send",
   "te": "OK చేసి పంపండి",
@@ -16890,6 +16912,17 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "enq.channel.instagram": {
+  "en": "Instagram",
+  "te": "ఇన్‌స్టాగ్రామ్",
+  "hi": "इंस्टाग्राम",
+  "kn": "ಇನ್‌ಸ್ಟಾಗ್ರಾಮ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "enq.field.saree_type": {
@@ -37943,6 +37976,28 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "wa.state.needs_attention.by_owner": {
+  "en": "You switched this number off, so nothing goes out. Connect again to use it.",
+  "te": "మీరు ఈ నంబర్‌ని ఆఫ్ చేశారు, అందుకే ఏదీ వెళ్ళదు. వాడాలంటే మళ్ళీ కనెక్ట్ చేయండి.",
+  "hi": "आपने यह नंबर बंद किया है, इसलिए कुछ नहीं जाता। इस्तेमाल के लिए दोबारा कनेक्ट करें।",
+  "kn": "ನೀವು ಈ ನಂಬರ್ ಆಫ್ ಮಾಡಿದ್ದೀರಿ, ಅದಕ್ಕೇ ಏನೂ ಹೋಗುವುದಿಲ್ಲ. ಬಳಸಲು ಮತ್ತೆ ಕನೆಕ್ಟ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.state.needs_attention.by_meta": {
+  "en": "This number is not connected any more, so nothing goes out. Connect again to use it.",
+  "te": "ఈ నంబర్ ఇక కనెక్ట్ అయి లేదు, అందుకే ఏదీ వెళ్ళదు. వాడాలంటే మళ్ళీ కనెక్ట్ చేయండి.",
+  "hi": "यह नंबर अब कनेक्ट नहीं है, इसलिए कुछ नहीं जाता। इस्तेमाल के लिए दोबारा कनेक्ट करें।",
+  "kn": "ಈ ನಂಬರ್ ಇನ್ನು ಕನೆಕ್ಟ್ ಆಗಿಲ್ಲ, ಅದಕ್ಕೇ ಏನೂ ಹೋಗುವುದಿಲ್ಲ. ಬಳಸಲು ಮತ್ತೆ ಕನೆಕ್ಟ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "wa.state.needs_attention.token_missing": {
@@ -63209,6 +63264,237 @@
    "kn": "reviewed"
   }
  },
+ "ol.whom.title": {
+  "en": "Whom do you want to contact?",
+  "te": "మీరు ఎవరిని కాంటాక్ట్ చేయాలనుకుంటున్నారు?",
+  "hi": "आप किससे संपर्क करना चाहते हैं?",
+  "kn": "ನೀವು ಯಾರನ್ನು ಸಂಪರ್ಕಿಸಲು ಬಯಸುತ್ತೀರಿ?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ol.whom.sub": {
+  "en": "Choose where the people come from. Nothing is sent until you approve the plan.",
+  "te": "మనుషులు ఎక్కడి నుండి వస్తారో ఎంచుకోండి. మీరు ప్లాన్‌ని అప్రూవ్ చేసే వరకు ఏదీ వెళ్ళదు.",
+  "hi": "चुनें कि लोग कहाँ से आते हैं। जब तक आप प्लान मंज़ूर न करें, कुछ नहीं भेजा जाता।",
+  "kn": "ಜನರು ಎಲ್ಲಿಂದ ಬರುತ್ತಾರೆ ಎಂದು ಆರಿಸಿ. ನೀವು ಪ್ಲಾನ್ ಅಪ್ರೂವ್ ಮಾಡುವವರೆಗೆ ಏನೂ ಹೋಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ol.whom.excel_upload": {
+  "en": "A file (Excel or CSV)",
+  "te": "ఒక ఫైల్ (Excel లేదా CSV)",
+  "hi": "एक फ़ाइल (Excel या CSV)",
+  "kn": "ಒಂದು ಫೈಲ್ (ಎಕ್ಸೆಲ್ ಅಥವಾ ಸಿಎಸ್‌ವಿ)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ol.whom.google_sheet": {
+  "en": "A Google Sheet",
+  "te": "ఒక Google Sheet",
+  "hi": "एक Google Sheet",
+  "kn": "ಒಂದು ಗೂಗಲ್ ಶೀಟ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ol.whom.pasted_list": {
+  "en": "A pasted list",
+  "te": "పేస్ట్ చేసిన లిస్ట్",
+  "hi": "पेस्ट की हुई लिस्ट",
+  "kn": "ಪೇಸ್ಟ್ ಮಾಡಿದ ಲಿಸ್ಟ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ol.whom.more": {
+  "en": "More",
+  "te": "ఇంకా",
+  "hi": "और",
+  "kn": "ಇನ್ನಷ್ಟು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ol.whom.connected": {
+  "en": "connected",
+  "te": "కనెక్ట్ అయింది",
+  "hi": "जुड़ा है",
+  "kn": "ಕನೆಕ್ಟ್ ಆಗಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ol.new.nobody": {
+  "en": "There are no leads from this source yet, so nobody would be contacted.",
+  "te": "ఈ సోర్స్ నుండి ఇంకా లీడ్స్ లేవు, అందుకే ఎవరినీ కాంటాక్ట్ చేయరు.",
+  "hi": "इस सोर्स से अभी कोई लीड नहीं है, इसलिए किसी से संपर्क नहीं होगा।",
+  "kn": "ಈ ಸೋರ್ಸ್‌ನಿಂದ ಇನ್ನೂ ಲೀಡ್ಸ್ ಇಲ್ಲ, ಅದಕ್ಕೇ ಯಾರನ್ನೂ ಸಂಪರ್ಕಿಸುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ol.new.nobody.add": {
+  "en": "Add leads first",
+  "te": "ముందు లీడ్స్ యాడ్ చేయండి",
+  "hi": "पहले लीड जोड़ें",
+  "kn": "ಮೊದಲು ಲೀಡ್ಸ್ ಸೇರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ol.from.none": {
+  "en": "There are no leads from here yet. Add them first; then make the campaign.",
+  "te": "ఇక్కడి నుండి ఇంకా లీడ్స్ లేవు. ముందు వాళ్ళని యాడ్ చేయండి; తర్వాత క్యాంపెయిన్ చేయండి.",
+  "hi": "यहाँ से अभी कोई लीड नहीं है। पहले उन्हें जोड़ें; फिर कैंपेन बनाएँ।",
+  "kn": "ಇಲ್ಲಿಂದ ಇನ್ನೂ ಲೀಡ್ಸ್ ಇಲ್ಲ. ಮೊದಲು ಅವರನ್ನು ಸೇರಿಸಿ; ನಂತರ ಕ್ಯಾಂಪೇನ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ol.from.new.excel_upload": {
+  "en": "Upload a new file",
+  "te": "కొత్త ఫైల్ అప్‌లోడ్ చేయండి",
+  "hi": "नई फ़ाइल अपलोड करें",
+  "kn": "ಹೊಸ ಫೈಲ್ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ol.from.new.google_sheet": {
+  "en": "Link a new Google Sheet",
+  "te": "కొత్త Google Sheet లింక్ చేయండి",
+  "hi": "नई Google Sheet जोड़ें",
+  "kn": "ಹೊಸ ಗೂಗಲ್ ಶೀಟ್ ಲಿಂಕ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ol.from.new.pasted_list": {
+  "en": "Paste a new list",
+  "te": "కొత్త లిస్ట్ పేస్ట్ చేయండి",
+  "hi": "नई लिस्ट पेस्ट करें",
+  "kn": "ಹೊಸ ಲಿಸ್ಟ್ ಪೇಸ್ಟ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ol.from.earlier": {
+  "en": "Use people from earlier ones",
+  "te": "ఇంతకు ముందు వాటిలోని వాళ్ళని వాడండి",
+  "hi": "पहले वालों के लोगों को इस्तेमाल करें",
+  "kn": "ಹಿಂದಿನವುಗಳಲ್ಲಿನ ಜನರನ್ನು ಬಳಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ol.from.earlier.n": {
+  "en": "Use people from earlier ones ({n})",
+  "te": "ఇంతకు ముందు వాటిలోని వాళ్ళని వాడండి ({n})",
+  "hi": "पहले वालों के लोगों को इस्तेमाल करें ({n})",
+  "kn": "ಹಿಂದಿನವುಗಳಲ್ಲಿನ ಜನರನ್ನು ಬಳಸಿ ({n})",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ol.new.nobody.skipped": {
+  "en": "Nobody in this plan can be contacted yet: {why}. Some have not agreed to be contacted yet; add people who agreed, or record their agreement first.",
+  "te": "ఈ ప్లాన్‌లో ఇంకా ఎవరినీ కాంటాక్ట్ చేయలేం: {why}. కొందరు ఇంకా ఒప్పుకోలేదు; ఒప్పుకున్న వాళ్ళని యాడ్ చేయండి, లేదా ముందు వాళ్ళ ఒప్పుకోలు రికార్డ్ చేయండి.",
+  "hi": "इस प्लान में अभी किसी से संपर्क नहीं हो सकता: {why}। कुछ लोगों ने अभी सहमति नहीं दी है; सहमति देने वालों को जोड़ें, या पहले उनकी सहमति दर्ज करें।",
+  "kn": "ಈ ಪ್ಲಾನ್‌ನಲ್ಲಿ ಇನ್ನೂ ಯಾರನ್ನೂ ಸಂಪರ್ಕಿಸಲು ಆಗುವುದಿಲ್ಲ: {why}. ಕೆಲವರು ಇನ್ನೂ ಒಪ್ಪಿಲ್ಲ; ಒಪ್ಪಿದವರನ್ನು ಸೇರಿಸಿ, ಅಥವಾ ಮೊದಲು ಅವರ ಒಪ್ಪಿಗೆಯನ್ನು ದಾಖಲಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ol.from.continue": {
+  "en": "Continue anyway",
+  "te": "అయినా కొనసాగించండి",
+  "hi": "फिर भी आगे बढ़ें",
+  "kn": "ಆದರೂ ಮುಂದುವರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ol.from.earlier.note": {
+  "en": "This includes people from earlier files with the status you choose.",
+  "te": "మీరు ఎంచుకునే స్టేటస్ ఉన్న, ఇంతకు ముందు ఫైల్స్‌లోని వాళ్ళు కూడా ఇందులో ఉంటారు.",
+  "hi": "इसमें पहले की फ़ाइलों के वे लोग भी शामिल हैं जिनका स्टेटस आप चुनते हैं।",
+  "kn": "ನೀವು ಆರಿಸುವ ಸ್ಟೇಟಸ್ ಇರುವ, ಹಿಂದಿನ ಫೈಲ್‌ಗಳ ಜನರೂ ಇದರಲ್ಲಿ ಇರುತ್ತಾರೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ol.new.err.nobody": {
+  "en": "Nobody here has the status you chose. Choose another status.",
+  "te": "మీరు ఎంచుకున్న స్టేటస్‌తో ఇక్కడ ఎవరూ లేరు. ఇంకో స్టేటస్ ఎంచుకోండి.",
+  "hi": "यहाँ किसी का भी वह स्टेटस नहीं है जो आपने चुना। कोई और स्टेटस चुनें।",
+  "kn": "ನೀವು ಆರಿಸಿದ ಸ್ಟೇಟಸ್ ಇರುವವರು ಇಲ್ಲಿ ಯಾರೂ ಇಲ್ಲ. ಬೇರೆ ಸ್ಟೇಟಸ್ ಆರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ol.new.err.noplan": {
+  "en": "No plan could be made. Perhaps nobody has this status, or there are more than 2,000 people. Choose another status or add leads first.",
+  "te": "ప్లాన్ తయారు కాలేదు. బహుశా ఈ స్టేటస్‌తో ఎవరూ లేరు, లేదా 2,000 మందికి పైగా ఉన్నారు. ఇంకో స్టేటస్ ఎంచుకోండి లేదా ముందు లీడ్స్ యాడ్ చేయండి.",
+  "hi": "प्लान नहीं बन सका। शायद इस स्टेटस का कोई नहीं है, या 2,000 से ज़्यादा लोग हैं। कोई और स्टेटस चुनें या पहले लीड जोड़ें।",
+  "kn": "ಪ್ಲಾನ್ ಆಗಲಿಲ್ಲ. ಬಹುಶಃ ಈ ಸ್ಟೇಟಸ್ ಇರುವವರು ಯಾರೂ ಇಲ್ಲ, ಅಥವಾ 2,000 ಕ್ಕಿಂತ ಹೆಚ್ಚು ಜನರಿದ್ದಾರೆ. ಬೇರೆ ಸ್ಟೇಟಸ್ ಆರಿಸಿ ಅಥವಾ ಮೊದಲು ಲೀಡ್ಸ್ ಸೇರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ol.new.nobody.skipped.plain": {
+  "en": "Nobody in this plan can be contacted yet: {why}.",
+  "te": "ఈ ప్లాన్‌లో ఇంకా ఎవరినీ కాంటాక్ట్ చేయలేం: {why}.",
+  "hi": "इस प्लान में अभी किसी से संपर्क नहीं हो सकता: {why}।",
+  "kn": "ಈ ಪ್ಲಾನ್‌ನಲ್ಲಿ ಇನ್ನೂ ಯಾರನ್ನೂ ಸಂಪರ್ಕಿಸಲು ಆಗುವುದಿಲ್ಲ: {why}.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "ol.hot.title": {
   "en": "Hot leads waiting for you",
   "te": "మీ కోసం ఎదురుచూస్తున్న హాట్ లీడ్‌లు",
@@ -68652,6 +68938,50 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "lsrc.status.disconnected": {
+  "en": "Disconnected",
+  "te": "డిస్‌కనెక్ట్ చేశారు",
+  "hi": "डिस्कनेक्ट किया हुआ",
+  "kn": "ಡಿಸ್‌ಕನೆಕ್ಟ್ ಮಾಡಲಾಗಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lsrc.status.unknown": {
+  "en": "Status not known",
+  "te": "స్టేటస్ తెలియదు",
+  "hi": "स्थिति पता नहीं",
+  "kn": "ಸ್ಟೇಟಸ್ ಗೊತ್ತಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lsrc.connect_again": {
+  "en": "Connect again",
+  "te": "మళ్ళీ కనెక్ట్ చేయండి",
+  "hi": "दोबारा कनेक्ट करें",
+  "kn": "ಮತ್ತೆ ಕನೆಕ್ಟ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "rows.left_out": {
+  "en": "{n} could not be shown here. Reload the page; if it stays, tell us.",
+  "te": "{n} ఇక్కడ చూపించలేకపోయాం. పేజీ మళ్ళీ లోడ్ చేయండి; అలాగే ఉంటే మాకు చెప్పండి.",
+  "hi": "{n} यहाँ नहीं दिखा पाए। पेज फिर से लोड करें; फिर भी ऐसा रहे तो हमें बताएँ।",
+  "kn": "{n} ಇಲ್ಲಿ ತೋರಿಸಲಾಗಲಿಲ್ಲ. ಪುಟವನ್ನು ಮತ್ತೆ ಲೋಡ್ ಮಾಡಿ; ಹಾಗೇ ಇದ್ದರೆ ನಮಗೆ ತಿಳಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "lsrc.status.unavailable": {
@@ -90833,6 +91163,17 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "tc.no.start_not_free": {
+  "en": "The call could not be started just now. No call was made. Try again in a minute.",
+  "te": "కాల్ ఇప్పుడే మొదలు కాలేదు. ఏ కాల్ చేయలేదు. ఒక నిమిషం తర్వాత మళ్ళీ ప్రయత్నించండి.",
+  "hi": "कॉल अभी शुरू नहीं हो सकी। कोई कॉल नहीं की गई। एक मिनट बाद फिर से कोशिश करें।",
+  "kn": "ಕಾಲ್ ಈಗಲೇ ಶುರುವಾಗಲಿಲ್ಲ. ಯಾವ ಕಾಲ್ ಕೂಡ ಮಾಡಿಲ್ಲ. ಒಂದು ನಿಮಿಷದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "tc.no.other": {
@@ -119679,14 +120020,14 @@
   }
  },
  "jobs.pg.calls.status": {
-  "en": "Which calls",
-  "te": "ఏ కాల్స్",
-  "hi": "कौन से कॉल",
-  "kn": "ಯಾವ ಕಾಲ್ಸ್",
+  "en": "How it ended",
+  "te": "ఎలా ముగిసింది",
+  "hi": "कैसे खत्म हुआ",
+  "kn": "ಹೇಗೆ ಮುಗಿಯಿತು",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "jobs.pg.calls.st.all": {
@@ -137989,17 +138330,6 @@
    "kn": "reviewed"
   }
  },
- "cpn.once.add.price": {
-  "en": "Add one more line ({price} a month)",
-  "te": "ఇంకో line యాడ్ చేయండి (నెలకు {price})",
-  "hi": "एक और लाइन जोड़ें ({price} महीना)",
-  "kn": "ಇನ್ನೊಂದು ಲೈನ್ ಸೇರಿಸಿ (ತಿಂಗಳಿಗೆ {price})",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
  "cpn.once.none": {
   "en": "Calls are not switched on for your business yet.",
   "te": "మీ బిజినెస్‌కి కాల్స్ ఇంకా ఆన్ చేయలేదు.",
@@ -141257,14 +141587,14 @@
   }
  },
  "ln.done": {
-  "en": "Done. One more call can run at a time.",
-  "te": "అయిపోయింది. ఇప్పుడు ఒకేసారి ఇంకో కాల్ నడవగలదు.",
-  "hi": "हो गया। अब एक साथ एक और कॉल चल सकता है।",
-  "kn": "ಆಯಿತು. ಈಗ ಒಂದೇ ಸಮಯದಲ್ಲಿ ಇನ್ನೊಂದು ಕರೆ ನಡೆಯಬಹುದು.",
+  "en": "Done. The new line is listed below.",
+  "te": "అయింది. కొత్త లైన్ కింద ఉంది.",
+  "hi": "हो गया। नई लाइन नीचे दिखाई गई है।",
+  "kn": "ಆಯಿತು. ಹೊಸ ಲೈನ್ ಕೆಳಗೆ ಇದೆ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "ln.credits": {
@@ -141345,14 +141675,14 @@
   }
  },
  "ln.row.getting": {
-  "en": "Getting ready",
-  "te": "రెడీ అవుతోంది",
-  "hi": "तैयार हो रही है",
-  "kn": "ರೆಡಿ ಆಗುತ್ತಿದೆ",
+  "en": "Being added. This usually takes a minute or two.",
+  "te": "యాడ్ అవుతోంది. సాధారణంగా ఒకటి రెండు నిమిషాలు పడుతుంది.",
+  "hi": "जोड़ी जा रही है। आम तौर पर एक-दो मिनट लगते हैं।",
+  "kn": "ಸೇರಿಸಲಾಗುತ್ತಿದೆ. ಸಾಮಾನ್ಯವಾಗಿ ಒಂದೆರಡು ನಿಮಿಷ ಆಗುತ್ತದೆ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "ln.row.cancel": {
@@ -141400,14 +141730,14 @@
   }
  },
  "ln.err.no_number": {
-  "en": "Get a phone number first. A new number comes with one call line.",
-  "te": "ముందు ఫోన్ నంబర్ తీసుకోండి. కొత్త నంబర్‌తో ఒక కాల్ లైన్ వస్తుంది.",
-  "hi": "पहले फ़ोन नंबर लें। नए नंबर के साथ एक कॉल लाइन आती है।",
-  "kn": "ಮೊದಲು ಫೋನ್ ನಂಬರ್ ತೆಗೆದುಕೊಳ್ಳಿ. ಹೊಸ ನಂಬರ್‌ನೊಂದಿಗೆ ಒಂದು ಕಾಲ್ ಲೈನ್ ಬರುತ್ತದೆ.",
+  "en": "Get a phone number first. It comes with one line.",
+  "te": "ముందు ఫోన్ నంబర్ తీసుకోండి. దానితో ఒక లైన్ వస్తుంది.",
+  "hi": "पहले फ़ोन नंबर लें। इसके साथ एक लाइन आती है।",
+  "kn": "ಮೊದಲು ಫೋನ್ ನಂಬರ್ ತೆಗೆದುಕೊಳ್ಳಿ. ಅದರ ಜೊತೆ ಒಂದು ಲೈನ್ ಬರುತ್ತದೆ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "ln.err.paused": {
@@ -141422,14 +141752,14 @@
   }
  },
  "ln.err.unavailable": {
-  "en": "We could not add the line just now. You were not charged. Try again in a minute.",
-  "te": "ఇప్పుడు లైన్ జోడించలేకపోయాం. మీకు డబ్బులు కట్ అవ్వలేదు. ఒక నిమిషంలో మళ్ళీ ప్రయత్నించండి.",
-  "hi": "अभी लाइन नहीं जोड़ पाए। आपके पैसे नहीं कटे। एक मिनट में फिर कोशिश कीजिए।",
-  "kn": "ಈಗ ಲೈನ್ ಸೇರಿಸಲಾಗಲಿಲ್ಲ. ನಿಮ್ಮ ಹಣ ಕಟ್ ಆಗಿಲ್ಲ. ಒಂದು ನಿಮಿಷದಲ್ಲಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "en": "Not possible right now. You were not charged. Please try again later.",
+  "te": "ప్రస్తుతం కుదరదు. మీ దగ్గర డబ్బులు తీసుకోలేదు. తర్వాత మళ్ళీ ప్రయత్నించండి.",
+  "hi": "अभी संभव नहीं है। आपसे कोई पैसे नहीं लिए गए। कृपया बाद में फिर से कोशिश करें।",
+  "kn": "ಈಗ ಆಗುವುದಿಲ್ಲ. ನಿಮ್ಮಿಂದ ಹಣ ತೆಗೆದುಕೊಂಡಿಲ್ಲ. ದಯವಿಟ್ಟು ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "ln.err.forbidden": {
@@ -141474,6 +141804,17 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "ln.err.not_added": {
+  "en": "That line could not be added and you got your money back. You can try again.",
+  "te": "ఆ లైన్ యాడ్ కాలేదు, మీ డబ్బులు తిరిగి వచ్చాయి. మళ్ళీ ప్రయత్నించొచ్చు.",
+  "hi": "वह लाइन नहीं जुड़ सकी और आपके पैसे वापस आ गए। आप फिर से कोशिश कर सकते हैं।",
+  "kn": "ಆ ಲೈನ್ ಸೇರಿಸಲು ಆಗಲಿಲ್ಲ, ನಿಮ್ಮ ಹಣ ಮರಳಿ ಬಂದಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "ln.test": {
@@ -151620,14 +151961,36 @@
   }
  },
  "cpn.once.full": {
-  "en": "All are talking now. Add one more line so one more caller can be answered at the same time.",
-  "te": "ఇప్పుడు అందరూ మాట్లాడుతున్నారు. ఒకేసారి ఇంకొకరికి జవాబు ఇవ్వడానికి ఇంకో line యాడ్ చేయండి.",
-  "hi": "अभी सब बात कर रहे हैं। एक साथ एक और कॉल का जवाब देने के लिए एक और लाइन जोड़ें।",
-  "kn": "ಈಗ ಎಲ್ಲರೂ ಮಾತಾಡುತ್ತಿದ್ದಾರೆ. ಒಂದೇ ಸಮಯದಲ್ಲಿ ಇನ್ನೊಬ್ಬರಿಗೆ ಉತ್ತರಿಸಲು ಇನ್ನೊಂದು ಲೈನ್ ಸೇರಿಸಿ.",
+  "en": "All lines are talking now. If one more person calls, they hear a busy tone.",
+  "te": "అన్ని లైన్లు ఇప్పుడు మాట్లాడుతున్నాయి. ఇంకొకరు కాల్ చేస్తే, వాళ్ళకి బిజీ టోన్ వినిపిస్తుంది.",
+  "hi": "अभी सभी लाइनें बात कर रही हैं। अगर एक और व्यक्ति कॉल करे, तो उसे बिज़ी टोन सुनाई देगी।",
+  "kn": "ಈಗ ಎಲ್ಲಾ ಲೈನ್‌ಗಳೂ ಮಾತನಾಡುತ್ತಿವೆ. ಇನ್ನೊಬ್ಬರು ಕಾಲ್ ಮಾಡಿದರೆ, ಅವರಿಗೆ ಬಿಸಿ ಟೋನ್ ಕೇಳುತ್ತದೆ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cpn.once.full.one": {
+  "en": "Your assistant is on a call now. If someone else calls, they hear a busy tone.",
+  "te": "మీ అసిస్టెంట్ ఇప్పుడు కాల్‌లో ఉంది. ఇంకెవరైనా కాల్ చేస్తే, వాళ్ళకి బిజీ టోన్ వినిపిస్తుంది.",
+  "hi": "आपका असिस्टेंट अभी कॉल पर है। अगर कोई और कॉल करे, तो उसे बिज़ी टोन सुनाई देगी।",
+  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಈಗ ಕಾಲ್‌ನಲ್ಲಿದೆ. ಬೇರೆ ಯಾರಾದರೂ ಕಾಲ್ ಮಾಡಿದರೆ, ಅವರಿಗೆ ಬಿಸಿ ಟೋನ್ ಕೇಳುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cpn.once.note.one": {
+  "en": "Your assistant takes one call at a time. If someone calls while it is on a call, they hear a busy tone.",
+  "te": "మీ అసిస్టెంట్ ఒకసారి ఒక కాల్ మాత్రమే తీసుకుంటుంది. అది కాల్‌లో ఉన్నప్పుడు ఎవరైనా కాల్ చేస్తే, వాళ్ళకి బిజీ టోన్ వినిపిస్తుంది.",
+  "hi": "आपका असिस्टेंट एक बार में एक कॉल लेता है। जब वह कॉल पर हो और कोई कॉल करे, तो उसे बिज़ी टोन सुनाई देगी।",
+  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಒಮ್ಮೆಗೆ ಒಂದು ಕಾಲ್ ತೆಗೆದುಕೊಳ್ಳುತ್ತದೆ. ಅದು ಕಾಲ್‌ನಲ್ಲಿರುವಾಗ ಯಾರಾದರೂ ಕಾಲ್ ಮಾಡಿದರೆ, ಅವರಿಗೆ ಬಿಸಿ ಟೋನ್ ಕೇಳುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "cpn.once.buy": {

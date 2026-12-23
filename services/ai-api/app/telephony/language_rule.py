@@ -49,6 +49,11 @@ class Decision:
     streak: tuple[str | None, int]   # (another language heard, how many turns in a row) to carry to the next turn
 
 
+def without_address(text: str) -> str:
+    """The words without "ma'am", "సార్", "ji" ..."""
+    return _ADDRESS.sub(" ", text.casefold())
+
+
 def content_words(text: str) -> list[str]:
     low = " ".join(text.casefold().split())
     for phrase in FILLER_PHRASES:
@@ -62,7 +67,7 @@ def requested(text: str) -> str | None:
     named = [lang for lang, names in NAMES.items() if any(n in low for n in names)]
     if len(named) != 1:
         return None   # none, or two named ("not English, Telugu") is not a clear request: the sentence rule decides
-    words = content_words(_ADDRESS.sub(" ", low))
+    words = content_words(without_address(low))
     if ASK.search(low) or len(words) <= 2:
         return named[0]
     return None

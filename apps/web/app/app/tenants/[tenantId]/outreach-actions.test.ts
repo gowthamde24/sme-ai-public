@@ -34,6 +34,11 @@ describe("the speed-to-lead actions (night 4, part A3): who may do what", () => 
     expect(await planBatchAction(T, batch)).toEqual(NA);
     expect(h.src.makeBatch).toHaveBeenCalledTimes(3);
   });
+  it("a plan the web itself refuses (9 questions, a name over 80) answers 'input' and never reaches the API (last check of #1720)", async () => {
+    expect(await planBatchAction(T, { ...batch, questions: Array.from({ length: 9 }, () => "A question?") })).toEqual({ ok: false, error: "input" });
+    expect(await planBatchAction(T, { ...batch, name: "x".repeat(81) })).toEqual({ ok: false, error: "input" });
+    expect(h.src.makeBatch).not.toHaveBeenCalled();
+  });
   it("the approval is the Owner's alone, bound to the hash that was shown", async () => {
     expect(await approveBatchAction(T, B, "hash-abcdefgh")).toEqual({ ok: true, value: "x" });
     expect(h.src.approve).toHaveBeenCalledWith({ token: "tok-1", tenantId: T, userId: "44444444-4444-4444-8444-444444444444" }, B, "hash-abcdefgh");
@@ -67,7 +72,7 @@ describe("the speed-to-lead actions (night 4, part A3): who may do what", () => 
     expect(await ruleControlAction(T, C, "pause")).toEqual(NA);
   });
   it("bad input never reaches the source: an unknown goal, a rule for a file upload, minutes out of range", async () => {
-    expect(await planBatchAction(T, { ...batch, goal: "sell" })).toEqual({ ok: false, error: "invalid" });
+    expect(await planBatchAction(T, { ...batch, goal: "sell" })).toEqual({ ok: false, error: "input" }); // the web's own check: the form's sentence (last check of #1720)
     expect(await saveRuleAction(T, { ...rule, source: "excel_upload" })).toEqual({ ok: false, error: "invalid" });
     expect(await saveRuleAction(T, { ...rule, withinMinutes: 999 })).toEqual({ ok: false, error: "invalid" });
     expect(h.src.makeBatch).not.toHaveBeenCalled();

@@ -79,7 +79,8 @@ describe("Campaigns (design system v6)", () => {
   it("an empty page shows its next step; an unreadable one says so; test data is marked", () => {
     const { rerender } = render(<CampaignsV6 {...props({ cards: [], estimates: {} })} />);
     expect(document.querySelector('[data-part="empty-next"]')).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Make a list" })).toHaveAttribute("href", "/app/tenants/t1/outreach/new?source=excel_upload");
+    expect(screen.getAllByRole("link", { name: "New campaign" })).toHaveLength(1); // one way to start: the empty card holds it, the top one is not drawn twice (owner's walkthrough, 23 Dec)
+    expect(screen.getByRole("link", { name: "New campaign" })).toHaveAttribute("href", "/app/tenants/t1/outreach/new?source=excel_upload");
     rerender(<CampaignsV6 {...props({ unavailable: true })} />);
     expect(screen.getByText(/not available right now/)).toBeInTheDocument();
     rerender(<CampaignsV6 {...props({ mock: true })} />);

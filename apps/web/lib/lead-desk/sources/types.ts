@@ -12,7 +12,9 @@ export type SourceKind = (typeof SOURCE_KINDS)[number];
 /** What the API can LIST (services/ai-api lead_sources/models.py; a test holds the two together): missed calls and Google Ads forms are made on their own cards and are sources of the workspace all the same. */
 export const LISTED_KINDS = [...SOURCE_KINDS, "missed_calls", "google_ads"] as const;
 export const LISTED_TAGS = [...SOURCE_TAGS, "lead_finder", "missed_calls", "google_ads"] as const;
-export type SourceStatus = "active" | "paused";
+/** `disconnected`: the owner disconnected it (its address or key is dead; every lead already received stays) and can connect it again on its card. `unknown` is ours: a word newer than this web, shown as such and never as "active". */
+export const SOURCE_STATUSES = ["active", "paused", "disconnected"] as const;
+export type SourceStatus = (typeof SOURCE_STATUSES)[number] | "unknown";
 export type LiveSource = { id: string; kind: (typeof LISTED_KINDS)[number]; tag: (typeof LISTED_TAGS)[number]; label: string; status: SourceStatus; created_at: string; last_received_at: string | null; received_count: number; token_hint: string | null; cost_per_lead_paise: number | null; consent_confirmed: boolean; available: boolean };
 /** The secret part of an answer: it lives only in the response of that one action and in the component that shows it. Never stored, never logged. */
 export type Secret = { shown_once: true; url: string | null; email_address: string | null; snippet_html: string | null; meta_callback_url: string | null; meta_verify_token: string | null };

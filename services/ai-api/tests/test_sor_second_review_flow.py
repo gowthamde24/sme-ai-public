@@ -61,6 +61,18 @@ def test_own_phrases_an_identity_question_with_a_photo_request_sends_nothing(tex
     assert outcome(text) == "USUAL"
 
 
+@pytest.mark.parametrize("text", ["కొటేషన్ పంపండి. మెషినా", "quotation pampandi. robo na", "please send a quotation. are you a robot?", "are you a robot? please send a quotation", "please send a quotation. is this a machine"])
+def test_a_quotation_with_the_identity_question_is_still_held_for_the_owner(text: str) -> None:
+    for on in (("photos", "quote"), ("photos",)):
+        assert outcome(text, on=on) == outcome("please send a quotation", on=on)
+    assert outcome(text, on=("quote",)) == "HELD"
+
+
+@pytest.mark.parametrize("text", ["फोटो भेजो, उधार मिलेगा? मशीन हैं?", "send photos, can I pay later on credit? are you a robot?", "kanjivaram maroon photos pampandi, discount undaa? robo na"])
+def test_photos_with_money_and_the_identity_question_send_nothing_and_are_held(text: str) -> None:
+    assert outcome(text) == "HELD"
+
+
 def test_the_usual_path_then_says_it_is_an_ai_and_the_photos_are_not_sent() -> None:
     sor = SorRepo(on=("photos",))
     sor.items = ITEMS

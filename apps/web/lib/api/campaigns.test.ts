@@ -19,6 +19,9 @@ describe("a campaign as the API sends it", () => {
   it("reads the kind, the text, the steps, the call plan and the totals", () => {
     expect(parseCampaign(CAMPAIGN_JSON)).toMatchObject({ kind: "payment_due", status: "draft", steps: [{ offset_days: -3, time: "10:00" }, { offset_days: 0, time: "10:00" }, { offset_days: 7, time: "11:00" }], call_after_step: 3, call_wait_hours: 24, recipients: 18, total_amount_paise: 41250000 });
   });
+  it.each(["en", "te", "hi", "kn", "ta", "ml", "mr"])("reads a campaign in %s", (language) => {
+    expect(parseCampaign({ ...CAMPAIGN_JSON, language }).language).toBe(language);
+  });
   it("carries what stands in the way of the approval, with our fixed sentence for each", () => {
     expect(parseDetail(DETAIL_ISSUES_JSON)).toMatchObject({ issues: ["no_template", "step_in_quiet_hours"], sending_on: false, wa_template_id: null });
     expect(parseDetail(DETAIL_JSON).issues).toEqual([]);
