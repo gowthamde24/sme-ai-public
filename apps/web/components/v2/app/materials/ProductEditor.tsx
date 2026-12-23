@@ -24,7 +24,7 @@ const MAX_PHOTOS = 8;
 const MAX_NAME = 120;
 const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 const UNITS = ["piece", "sq_ft", "sq_m", "box", "bag", "tonne", "cft", "truckload"] as const;
-const STOCKS = ["in_stock", "few_left", "made_to_order"] as const;
+const STOCKS = ["in_stock", "few_left", "made_to_order", "out_of_stock"] as const;
 
 export type SaveInput = { name: string; sellUnit: (typeof UNITS)[number]; areaUnit: "sq_ft" | "sq_m" | null; stockStatus: (typeof STOCKS)[number]; active: boolean; price?: { rupees: number } | { clear: true } };
 type Refused = { ok: false; error: string; mfa?: boolean; stale?: boolean };
@@ -62,7 +62,7 @@ export function ProductEditor(p: { base: string; itemId: string; item: MaterialI
   const [name, setName] = React.useState(item?.name ?? "");
   const [unit, setUnit] = React.useState<(typeof UNITS)[number]>(item?.sell_unit ?? "sq_ft");
   const [areaUnit, setAreaUnit] = React.useState<"" | "sq_ft" | "sq_m">(item?.area_unit ?? "");
-  const [stock, setStock] = React.useState<(typeof STOCKS)[number]>(item?.stock_status === "out_of_stock" ? "made_to_order" : (item?.stock_status ?? "in_stock")); // (the materials routes have no "out of stock" yet)
+  const [stock, setStock] = React.useState<(typeof STOCKS)[number]>(item?.stock_status ?? "in_stock");
   const [active, setActive] = React.useState(item?.active ?? false);
   const [custom, setCustom] = React.useState<FieldValues>(p.custom ?? {});
   const [priceText, setPriceText] = React.useState("");

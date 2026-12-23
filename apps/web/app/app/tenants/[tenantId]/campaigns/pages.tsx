@@ -19,6 +19,9 @@ import { todayInIndia } from "@/components/v2/app/visits/dates";
 import { pageMain } from "@/components/v2/app/ui";
 import { getLang } from "@/i18n/get-lang";
 import { ApiAuthError, ApiRequestError } from "@/lib/api/client";
+import { appT } from "@/i18n/app";
+import { RowsLeftOut } from "@/components/v2/app/RowsLeftOut";
+import { skippedRows } from "@/lib/api/shape";
 import { getCallList, getCampaign, getPreview, getResults, listCampaigns, listRecipients } from "@/lib/api/campaigns";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { escalate } from "@/lib/api/failure";
@@ -60,13 +63,16 @@ export async function CampaignsListPage({ accessToken, tenantId, tenant, raw, an
   const rawAfter = pick(raw.after);
   const after = rawAfter && rawAfter.length <= MAX_CURSOR ? rawAfter : null;
   let page: Awaited<ReturnType<typeof listCampaigns>> | null = null;
+  let unread = 0;
   try {
     page = await listCampaigns(accessToken, tenantId, { after });
+    unread = skippedRows(page.items);
     if (announcements) page = { ...page, items: page.items.filter((c) => ANNOUNCE_KINDS.includes(c.kind)) };
   } catch (error) {
     if (error instanceof ApiAuthError) redirect("/login");
     escalate(error);
   }
+  const leftOut = <RowsLeftOut n={unread} text={appT(lang)("rows.left_out", { n: unread })} />;
   // design system v6: the reminder campaigns as cards with a progress bar and what they brought in
   if (designV6() && !announcements) {
     const items = page?.items ?? [];
@@ -99,12 +105,14 @@ export async function CampaignsListPage({ accessToken, tenantId, tenant, raw, an
           mock={false}
           emptyHref={writer ? `${base}/campaigns/new` : base}
         />
+        {leftOut}
       </main>
     );
   }
   return (
     <main className={pageMain} lang={lang}>
       <CampaignsView title={announcements ? await menuTitle("notices", lang, accessToken, tenantId) : null} base={base} words={campaignWords(lang)} role={tenant.role} campaigns={page?.items ?? null} more={page?.next_cursor ? `${base}/${announcements ? "announcements" : "campaigns"}?after=${encodeURIComponent(page.next_cursor)}` : null} saved={pick(raw.saved) === "1"} announcements={announcements} />
+      {leftOut}
     </main>
   );
 }

@@ -1,6 +1,7 @@
 import { ApiContractError, apiRequest } from "./client";
 import { isCanonicalUuid } from "./crm";
 import { type RunOut, parseRun } from "./agents";
+import { readRows } from "./shape";
 
 /**
  * Server-side client for the enquiry and requirement endpoints of OUR API (T008).
@@ -11,11 +12,15 @@ import { type RunOut, parseRun } from "./agents";
  */
 export const CHANNELS = ["email", "whatsapp", "form", "other"] as const;
 export type Channel = (typeof CHANNELS)[number];
-export const CHANNEL_LABELS: Record<Channel, string> = {
+/** What a STORED enquiry can carry (C1's `StoredChannel`): an Instagram message arrives only through Meta, so a person cannot choose it when pasting one. */
+export const STORED_CHANNELS = [...CHANNELS, "instagram"] as const;
+export type StoredChannel = (typeof STORED_CHANNELS)[number];
+export const CHANNEL_LABELS: Record<StoredChannel, string> = {
   email: "E-mail",
   whatsapp: "WhatsApp",
   form: "Form",
   other: "Other",
+  instagram: "Instagram",
 };
 
 export const FIELD_KEYS = ["saree_type", "fabric", "colour", "quantity", "budget", "deadline", "delivery_city", "payment_terms", "product_type", "thickness", "area", "length", "width", "application", "site_location", "laying"] as const;
@@ -199,7 +204,8 @@ export function parseEnquiry(json: unknown): Enquiry {
     lead_id: str(json, "lead_id"),
     company_id: strOrNull(json, "company_id"),
     contact_id: strOrNull(json, "contact_id"),
-    channel: oneOf(json, "channel", CHANNELS),
+    // where it came from is a label only: a word newer than this web reads "Other"
+    channel: typeof json.channel === "string" && !(STORED_CHANNELS as readonly string[]).includes(json.channel) ? "other" : oneOf(json, "channel", STORED_CHANNELS),
     received_at: str(json, "received_at"),
     subject: strOrNull(json, "subject"),
     body: str(json, "body"),
@@ -315,7 +321,7 @@ export async function captureEnquiry(accessToken: string, tenantId: string, lead
 
 export async function fetchLeadEnquiries(accessToken: string, tenantId: string, leadId: string): Promise<Enquiry[]> {
   checked(tenantId, leadId);
-  return list(await apiRequest(`${base(tenantId)}/leads/${leadId}/enquiries`, accessToken), "enquiries").map(parseEnquiry);
+  return readRows(await apiRequest(`${base(tenantId)}/leads/${leadId}/enquiries`, accessToken), "enquiries", parseEnquiry);
 }
 
 export async function fetchEnquiry(accessToken: string, tenantId: string, enquiryId: string): Promise<Enquiry> {

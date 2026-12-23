@@ -14,7 +14,8 @@ import { isCanonicalUuid } from "./crm";
  * was changed) and `done` (last; carries the chat's id). The model call itself is not streamed token by token: the finished answer is sent in pieces. A message that fails is
  * sent again as a NEW message id. The box turns `target` ({type, id}) into a path of its own screens.
  */
-export const ASSISTANT_LANGUAGES = ["en", "te", "hi", "kn", "ta"] as const;
+/** What an answer can be written in (C1's `Language`, seven). */
+export const ASSISTANT_LANGUAGES = ["en", "te", "hi", "kn", "ta", "ml", "mr"] as const;
 export type AssistantLanguage = (typeof ASSISTANT_LANGUAGES)[number];
 
 /** `catalogue_item` (job AY): a saree of the shop's catalogue; its label is the saree's name. The API sends `target: null` for it; the box links it to the saree's page from the source's own id (job BC). A `catalogue_item` target is read too, for an API that sends one. */
@@ -101,6 +102,8 @@ function bad(what: string): never {
 const str = (v: unknown, what: string, max = 20_000): string => (typeof v === "string" && v.length <= max ? v : bad(what));
 const uuid = (v: unknown, what: string): string => (typeof v === "string" && isCanonicalUuid(v) ? v : bad(what));
 const oneOf = <T extends string>(list: readonly T[], v: unknown, what: string): T => (typeof v === "string" && (list as readonly string[]).includes(v) ? (v as T) : bad(what));
+/** The language word only labels an answer: a word newer than this web is "not told" (null), never the reason the answer or the whole chat is lost. */
+const languageOf = (v: unknown, what: string): AssistantLanguage | null => (v === null || v === undefined ? null : typeof v !== "string" ? bad(what) : (ASSISTANT_LANGUAGES as readonly string[]).includes(v) ? (v as AssistantLanguage) : null);
 const nullable = <T>(v: unknown, f: (x: unknown) => T): T | null => (v === null ? null : f(v));
 
 export function parseTarget(json: unknown): Target {
@@ -134,7 +137,7 @@ export function parseDraftCard(json: unknown): DraftCard {
     summary: str(json.summary, "draft summary", 4000),
     status: "draft",
     target: optionalTarget(json.target),
-    language: nullable(json.language ?? null, (x) => oneOf(ASSISTANT_LANGUAGES, x, "draft language")),
+    language: languageOf(json.language, "draft language"),
     gloss_en: nullable(json.gloss_en ?? null, (x) => str(x, "gloss", 4000)),
     machine_draft: json.machine_draft,
   };
@@ -168,7 +171,7 @@ export function parseAssistantEvent(name: string, data: unknown): AssistantEvent
         type: "done",
         conversation_id: uuid(data.conversation_id, "conversation_id"),
         message_id: uuid(data.message_id, "message_id"),
-        language: nullable(data.language ?? null, (x) => oneOf(ASSISTANT_LANGUAGES, x, "language")),
+        language: languageOf(data.language, "language"),
         kind: oneOf(["answer", "refusal", "clarify", "replayed", "confirm_action"] as const, data.kind, "kind"),
       };
     default:
@@ -237,7 +240,7 @@ export function parseMessage(json: unknown): AssistantMessage {
     id: uuid(json.id, "message id"),
     role: oneOf(["user", "assistant"] as const, json.role, "role"),
     text: str(json.text, "text", 12_000),
-    language: nullable(json.language ?? null, (x) => oneOf(ASSISTANT_LANGUAGES, x, "language")),
+    language: languageOf(json.language, "language"),
     sources: list(Array.isArray(json.sources) ? json.sources.filter(isKnownSource) : json.sources, parseSource, "sources", 20),
     drafts: list(json.drafts, parseDraftCard, "drafts", 10),
     created_at: str(json.created_at, "created_at", 60),

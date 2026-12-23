@@ -4023,6 +4023,28 @@
    "kn": "reviewed"
   }
  },
+ "today.lang.ml": {
+  "en": "Malayalam",
+  "te": "మలయాళం",
+  "hi": "मलयालम",
+  "kn": "ಮಲಯಾಳಂ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.lang.mr": {
+  "en": "Marathi",
+  "te": "మరాఠీ",
+  "hi": "मराठी",
+  "kn": "ಮರಾಠಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "today.act.approve": {
   "en": "Approve and send",
   "te": "OK చేసి పంపండి",
@@ -16780,6 +16802,17 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "enq.channel.instagram": {
+  "en": "Instagram",
+  "te": "ఇన్‌స్టాగ్రామ్",
+  "hi": "इंस्टाग्राम",
+  "kn": "ಇನ್‌ಸ್ಟಾಗ್ರಾಮ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "enq.field.saree_type": {
@@ -68542,6 +68575,50 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "lsrc.status.disconnected": {
+  "en": "Disconnected",
+  "te": "డిస్‌కనెక్ట్ చేశారు",
+  "hi": "डिस्कनेक्ट किया हुआ",
+  "kn": "ಡಿಸ್‌ಕನೆಕ್ಟ್ ಮಾಡಲಾಗಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lsrc.status.unknown": {
+  "en": "Status not known",
+  "te": "స్టేటస్ తెలియదు",
+  "hi": "स्थिति पता नहीं",
+  "kn": "ಸ್ಟೇಟಸ್ ಗೊತ್ತಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lsrc.connect_again": {
+  "en": "Connect again",
+  "te": "మళ్ళీ కనెక్ట్ చేయండి",
+  "hi": "दोबारा कनेक्ट करें",
+  "kn": "ಮತ್ತೆ ಕನೆಕ್ಟ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "rows.left_out": {
+  "en": "{n} could not be shown here. Reload the page; if it stays, tell us.",
+  "te": "{n} ఇక్కడ చూపించలేకపోయాం. పేజీ మళ్ళీ లోడ్ చేయండి; అలాగే ఉంటే మాకు చెప్పండి.",
+  "hi": "{n} यहाँ नहीं दिखा पाए। पेज फिर से लोड करें; फिर भी ऐसा रहे तो हमें बताएँ।",
+  "kn": "{n} ಇಲ್ಲಿ ತೋರಿಸಲಾಗಲಿಲ್ಲ. ಪುಟವನ್ನು ಮತ್ತೆ ಲೋಡ್ ಮಾಡಿ; ಹಾಗೇ ಇದ್ದರೆ ನಮಗೆ ತಿಳಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "lsrc.status.unavailable": {

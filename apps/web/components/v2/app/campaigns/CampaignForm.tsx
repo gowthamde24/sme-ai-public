@@ -12,7 +12,7 @@ import { MAX_STEPS, exampleText, fieldsFor, fieldsUsed, insertField, isMoneyKind
 import type { Kind } from "@/lib/api/campaigns";
 import { cardBox } from "../Card";
 
-const LANGS = ["en", "te", "hi", "kn"] as const;
+const LANGS = ["en", "te", "hi", "kn", "ta", "ml", "mr"] as const; // C1's seven: a campaign opened here keeps its own language
 type Refused = { ok: false; error: string; mfa?: boolean };
 export type CampaignFormInput = { name: string; kind: Kind; language: (typeof LANGS)[number]; waTemplateId: string | null; messageText: string; steps: { offset_days: number; time: string }[]; callAfterStep: number | null; callWaitHours: number };
 export type CampaignFormActions = { save: (id: string, input: CampaignFormInput) => Promise<{ ok: true; campaignId: string; backToDraft: boolean } | Refused> };
