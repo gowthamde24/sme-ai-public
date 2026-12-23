@@ -19,7 +19,7 @@ const rowLink = "flex min-h-11 items-center justify-between gap-3 rounded-lg px-
  * only a person who belongs to two or more gets the name as a button that opens the list (and the page of all workspaces). Outside a workspace it names the product.
  * `plan` null says "Not available yet" under the name (`loading`: it is still being read, so the line stays empty).
  */
-export function WorkspaceSwitcher({ memberships, labels, plan, wallet = null, loading = false, collapsed = false, pack = null, logoUrl = null, still = false, early = false }: { /** Free early access (EARLY_ACCESS): the grey line says so instead of a plan. */ early?: boolean; memberships: readonly Membership[]; labels?: Labels; plan: Plan | null; /** The wallet (the balance), or null when it is not known. */ wallet?: PlanWallet | null; /** The demo video (job demo-video): the business name alone, no plan line. */ still?: boolean; /** The business's uploaded logo (or null: a letter avatar of its name). */ logoUrl?: string | null; loading?: boolean; collapsed?: boolean; /** The business type, for the small badge (job CL); null when a real owner of that kind of business has reviewed it (the badge says "not reviewed yet" by naming the type). */ pack?: PackFrame | null }) {
+export function WorkspaceSwitcher({ memberships, labels, plan, wallet = null, loading = false, collapsed = false, pack = null, logoUrl = null, still = false, free }: { /** Nothing is paid here (free early access, or a shop whose calls are free): the grey line in the person's own words instead of a plan. */ free?: string; memberships: readonly Membership[]; labels?: Labels; plan: Plan | null; /** The wallet (the balance), or null when it is not known. */ wallet?: PlanWallet | null; /** The demo video (job demo-video): the business name alone, no plan line. */ still?: boolean; /** The business's uploaded logo (or null: a letter avatar of its name). */ logoUrl?: string | null; loading?: boolean; collapsed?: boolean; /** The business type, for the small badge (job CL); null when a real owner of that kind of business has reviewed it (the badge says "not reviewed yet" by naming the type). */ pack?: PackFrame | null }) {
   const { current } = useWorkspace(memberships);
   const name = current?.name ?? BRAND_NAME;
   // inside a workspace the top of the menu is the BUSINESS's own mark (its logo, or letters); outside one it is the product's
@@ -35,7 +35,7 @@ export function WorkspaceSwitcher({ memberships, labels, plan, wallet = null, lo
       <span className="min-w-0 flex-1 text-left">
         <span className="line-clamp-2 [overflow-wrap:anywhere] font-display text-base font-semibold leading-tight">{name}</span>
         {current && !still ? (
-          <span className="block truncate text-sm text-muted">{early ? word(labels, "frame.early", "Free early access") : (planText(plan, labels, wallet) ?? (loading ? "\u00a0" : <NotYetText labels={labels} className="" />))}</span>
+          <span className="block truncate text-sm text-muted">{free ?? (planText(plan, labels, wallet) ?? (loading ? "\u00a0" : <NotYetText labels={labels} className="" />))}</span>
         ) : null}
         {current && pack ? <span data-accent={pack.accent} className="inline-block max-w-full truncate rounded-md bg-pack-bg px-2 text-sm text-pack-text">{pack.name}</span> : null}
       </span>
