@@ -142,7 +142,8 @@ class Lists:
     """The shop's own lists, as the caller may read them."""
 
     def __init__(self, rows: list[dict[str, Any]], *, down: bool = False) -> None:
-        self.rows, self.down, self.asked = rows, down, []
+        self.rows, self.down = rows, down
+        self.asked: list[tuple[str, dict[str, str]]] = []
 
     def rest_rows(self, what: str, path: str, params: dict[str, str]) -> list[dict[str, Any]]:
         self.asked.append((path, params))
