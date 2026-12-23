@@ -12,7 +12,7 @@ describe("a batch plan as a form sends it (night 4, part A3)", () => {
     expect(parseBatchInput({ ...good, language: "ml" })?.language).toBe("ml");
   });
   it("refuses unknown words, markup, too many questions, bad days and caps, a missing id", () => {
-    for (const bad of [{ goal: "sell_everything" }, { channel: "sms" }, { language: "xx" }, { name: "<b>x</b>" }, { name: "  " }, { windowDays: 0 }, { windowDays: 15 }, { maxCallsPerDay: -1 }, { maxCallsPerDay: 1.5 }, { batchId: "nope" }, { questions: Array.from({ length: 9 }, () => "A question?") }, { questions: ["<script>"] }, { who: { kind: "source", source: "tv_ads" } }, { who: { kind: "contacts", ids: [] } }, { who: { kind: "source", source: "indiamart", status: "gone" } }, { who: { kind: "source", source: "indiamart", since: "yesterday" } }]) {
+    for (const bad of [{ goal: "sell_everything" }, { channel: "sms" }, { language: "xx" }, { name: "<b>x</b>" }, { name: "  " }, { windowDays: 0 }, { windowDays: 15 }, { maxCallsPerDay: -1 }, { maxCallsPerDay: 1.5 }, { batchId: "nope" }, { questions: Array.from({ length: 9 }, () => "A question?") }, { questions: ["<script>"] }, { name: "x".repeat(81) }, { questions: ["q".repeat(161)] }, { questions: ["q"] }, { who: { kind: "source", source: "tv_ads" } }, { who: { kind: "contacts", ids: [] } }, { who: { kind: "source", source: "indiamart", status: "gone" } }, { who: { kind: "source", source: "indiamart", since: "yesterday" } }]) {
       expect(parseBatchInput({ ...good, ...bad }), JSON.stringify(bad)).toBeNull();
     }
     expect(parseBatchInput(null)).toBeNull();
