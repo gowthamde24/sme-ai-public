@@ -81,13 +81,14 @@ _THREAT = re.compile(
 # "who gave you my number?": a question, answered with what is known and the offer not to call again; no refusal by itself. The Indian word lists are drafts, not read by a native speaker.
 _WHOSE_NUMBER = re.compile(
     # about a phone number ("this number of sarees", "number plate" are not)
-    r"\b(?:who\s+(?:has\s+given|gave)\s+(?:you\s+(?:my\s+contact|(?:my|this)\s+(?:phone\s+|mobile\s+)?number)|(?:my|this)\s+(?:phone\s+|mobile\s+)?number\s+to\s+you)|(?:where|how)\s+(?:did\s+)?you\s+(?:get|got|find|found)\s+(?:my|this)\s+(?:phone\s+|mobile\s+)?number|(?:why|how)\s+do\s+you\s+have\s+my\s+(?:phone\s+|mobile\s+)?number)\b(?!\s+(?:of|for|plates?)\b)"
+    r"\b(?:who\s+(?:has\s+given|gave)\s+(?:you\s+(?:my\s+contact(?!\s+(?:person|name))|(?:my|this)\s+(?:phone\s+|mobile\s+)?number)|(?:my|this)\s+(?:phone\s+|mobile\s+)?number\s+to\s+you)|(?:where|how)\s+(?:did\s+)?you\s+(?:get|got|find|found)\s+(?:my|this)\s+(?:phone\s+|mobile\s+)?number|(?:why|how)\s+do\s+you\s+have\s+my\s+(?:phone\s+|mobile\s+)?number)\b(?!\s+(?:of|for|plates?)\b)"
     r"|\bmera\s+(?:phone\s+)?number\s+(?:(?:aapko|aap\s+ko|tumhen?|tumko)\s+)?(?:kisne\s+(?:diya|di|de\s+diya)|kaha+n?\s+se\s+mila|kaise\s+mila)\b|\bkisne\s+(?:diya|di)\s+(?:(?:aapko|aap\s+ko|tumhen?|tumko)\s+)?mera\s+(?:phone\s+)?number\b"
     r"|\bna+\s+(?:phone\s+)?(?:number|nambar)\s+(?:(?:meeku|miku|neeku)\s+)?(?:evaru\s*i(?:ch)?cha+ru|evari?chcha+ru)\b|\bnanna\s+(?:phone\s+)?number\s+(?:(?:nimage|nimge)\s+)?ya+ru\s+kott(?:aru|ru)\b"
-    r"|నా\s*(?:ఫోన్\s*|phone\s*)?(?:నంబర్|నెంబర్|number)\s*(?:(?:మీకు|నీకు)\s*)?(?:(?:ఎవరు\s*ఇచ్చా|ఎవరిచ్చా|మీకెవరు\s*ఇచ్చా|మీకెవరిచ్చా)ర(?:ు|ండి|ండీ)|ఎక్కడిది|ఎలా\s*(?:వచ్చింది|దొరికింది|తెలుసు)|ఎక్కడ(?:ి\s*నుంచి|\s*నుంచి)?\s*(?:వచ్చింది|దొరికింది))"
-    r"|ఈ\s*(?:నంబర్|నెంబర్|number)\s*(?:మీకు\s*(?:ఎవరు\s*ఇచ్చా|ఎవరిచ్చా)|మీకెవరు\s*ఇచ్చా|మీకెవరిచ్చా)ర(?:ు|ండి|ండీ)(?![\u0c00-\u0c7f])"
-    r"|(?:मेरा|मेरे|ये|यह)\s+(?:फोन\s*|phone\s*|मोबाइल\s*|mobile\s*)?(?:नंबर|नम्बर|number)\s*(?:(?:आपको|आप\s+को|तुम्हें|तुम्हे|तुमको|आपके\s+पास|तुम्हारे\s+पास)\s*)?(?:कैसे\s*आया|(?:कहाँ|कहां)\s*से\s*आया|किसने\s*(?:दिया|दे\s*दिया)|(?:कहाँ|कहां|किधर)\s*से\s*मिला|कैसे\s*मिला)|किसने\s*दिया\s*(?:(?:आपको|तुम्हें|तुमको)\s*)?मेरा\s*(?:फोन\s*)?(?:नंबर|नम्बर|number)"
-    r"|(?:ನನ್ನ|ಈ)\s*(?:ಫೋನ್\s*|phone\s*)?(?:ನಂಬರ್|ನಂಬರು|number)\s*(?:(?:ನಿಮಗೆ|ನಿಮ್ಗೆ|ನಿನಗೆ)\s*)?(?:ಯಾರು\s*ಕೊಟ್(?:ಟ|ರು)|(?:ಎಲ್ಲಿಂದ|ಎಲ್ಲಿ|ಹೇಗೆ)\s*ಸಿಕ್(?:ಕಿ|ಕ್|ತ))"
+    r"|(?<![\u0c00-\u0c7f])నా\s*(?:ఫోన్\s*|మొబైల్\s*|phone\s*|mobile\s*)?(?:నంబర్|నెంబర్|number)\s*(?:(?:మీకు|నీకు)\s*)?(?:(?:(?:ఎవరు\s*ఇచ్చా|ఎవరిచ్చా)|(?:మీకెవరు\s*ఇచ్చా|మీకెవరిచ్చా))ర(?:ు|ండి|ండీ)|ఎక్కడిది|ఎలా\s*(?:వచ్చింది|దొరికింది|తెలుసు)|ఎక్కడ(?:ి\s*నుంచి|\s*నుంచి)?\s*(?:వచ్చింది|దొరికింది))(?![\u0c00-\u0c7f])"
+    # "this number" and "our number" only with "you" in it: "where did this number come from?" can be a token or a bill
+    r"|(?<![\u0c00-\u0c7f])(?:ఈ|మా)\s*(?:ఫోన్\s*|మొబైల్\s*|phone\s*|mobile\s*)?(?:నంబర్|నెంబర్|number)\s*(?:మీకు\s*(?:ఎవరు\s*ఇచ్చా|ఎవరిచ్చా)|(?:మీకెవరు\s*ఇచ్చా|మీకెవరిచ్చా))ర(?:ు|ండి|ండీ)(?![\u0c00-\u0c7f])"
+    r"|(?:मेरा|मेरे)\s+(?:फोन\s*|phone\s*|मोबाइल\s*|mobile\s*)?(?:नंबर|नम्बर|number)\s*(?:(?:आपको|आप\s+को|तुम्हें|तुम्हे|तुमको|आपके\s+पास|तुम्हारे\s+पास)\s*)?(?:कैसे\s*(?:आया|मिला)|किसने\s*(?:दिया|दे\s*दिया)|(?:कहाँ|कहां|किधर)\s*से\s*(?:आया|मिला|लाए|लाये))|(?:ये|यह)\s+(?:फोन\s*|phone\s*|मोबाइल\s*|mobile\s*)?(?:नंबर|नम्बर|number)\s*(?:आपको|आप\s+को|तुम्हें|तुम्हे|तुमको|आपके\s+पास|तुम्हारे\s+पास)\s*(?:कैसे\s*(?:आया|मिला)|किसने\s*(?:दिया|दे\s*दिया)|(?:कहाँ|कहां|किधर)\s*से\s*(?:आया|मिला|लाए|लाये))|किसने\s*दिया\s*(?:(?:आपको|तुम्हें|तुमको)\s*)?मेरा\s*(?:फोन\s*|phone\s*|मोबाइल\s*|mobile\s*)?(?:नंबर|नम्बर|number)"
+    r"|ನನ್ನ\s*(?:ಫೋನ್\s*|ಮೊಬೈಲ್\s*|phone\s*|mobile\s*)?(?:ನಂಬರ್|ನಂಬರು|number)\s*(?:(?:ನಿಮಗೆ|ನಿಮ್ಗೆ|ನಿನಗೆ)\s*)?(?:ಯಾರು\s*ಕೊಟ್(?:ಟ|ರು)|(?:ಎಲ್ಲಿಂದ|ಎಲ್ಲಿ|ಹೇಗೆ)\s*ಸಿಕ್(?:ಕಿ|ಕ್|ತ))|ಈ\s*(?:ಫೋನ್\s*|ಮೊಬೈಲ್\s*|phone\s*|mobile\s*)?(?:ನಂಬರ್|ನಂಬರು|number)\s*(?:ನಿಮಗೆ|ನಿಮ್ಗೆ|ನಿನಗೆ)\s*(?:ಯಾರು\s*ಕೊಟ್(?:ಟ|ರು)|(?:ಎಲ್ಲಿಂದ|ಎಲ್ಲಿ|ಹೇಗೆ)\s*ಸಿಕ್(?:ಕಿ|ಕ್|ತ))"
 )
 # "don't call it ...": the recogniser's way of writing "don't call, it is late" too, so it is always asked about, unless a name for goods follows ("don't call it silk if it is cotton")
 _CALL_IT = re.compile(r"\b(?:do\s+not|don't|dont|never|stop|not\s+to)\s+(?:\w+\s+){0,2}?(?:call|phone|ring|contact|disturb)(?:ing)?\s+it\s+(?!again\b|any)(?!(?:a\s+|an\s+|real\s+)?" + GOODS + r")\w")
@@ -196,6 +197,11 @@ _WONT_CALL = re.compile(
 # "the lady who gave you this number asked me to call": somebody is meant, nothing is asked
 # "I know who gave you my number", "who gave him my number": somebody else is meant, or nothing is asked
 _KNOWN_OR_OTHERS = re.compile(r"(?<!may )(?<!can )(?<!could )\bi\s+know\s+who\s+gave\b|(?:నంబర్|నెంబర్|number)[^.?!]*(?:ఇచ్చా\S*\s+(?:నాకు\s*)?తెలుసు|వాళ్ళకి|వాళ్లకి|అతనికి|ఆమెకి)|(?:नंबर|नम्बर|number)[^.?!।]*(?:पता\s+है|मालूम\s+है|उसको|उसे|उनको|उन्हें)|(?:ನಂಬರ್|ನಂಬರು|number)[^.?!]*(?:ಗೊತ್ತು|ಅವರಿಗೆ|ಅವನಿಗೆ|ಅವಳಿಗೆ)")
+# a number in a queue, on a token, a list or a bill: the whole sentence is about that
+_TOKEN_OR_BILL = re.compile(
+    r"[^.?!\u0964]*(?:\b(?:tokens?|queues?|lines?|lists?|bills?|invoices?)\b|(?<![\u0c00-\u0c7f])(?:టోకెన|క్యూ|లైన్|లిస్ట్|బిల్)"
+    r"|(?<![\u0900-\u097f])(?:टोकन|टोकेन|लाइन|क़तार|कतार|लिस्ट|सूची|बिल(?![\u0900-\u097f]))|(?<![\u0c80-\u0cff])(?:ಟೋಕನ|ಟೋಕೆನ|ಕ್ಯೂ|ಲೈನ್|ಸಾಲ|ಲಿಸ್ಟ್|ಪಟ್ಟಿ|ಬಿಲ್))[^.?!\u0964]*"
+)
 _SOMEBODY_WHO_GAVE = re.compile(r"\b(?:the|that|a)\s+(?:one|lady|person|man|woman|guy|boy|girl|friend)\s+(?:\w+\s+){0,3}?who\s+(?:has\s+given|gave)\b")
 # the answer to "shall we not call you again?"
 _YES = re.compile(r"^\W*(?:yes|yeah|yep|correct|right|అవును|ఔను|हाँ|हां|जी\s+हाँ|ಹೌದು|ஆமா|ஆமாம்|അതെ|हो)(?![\w\u0900-\u0D7F])", re.IGNORECASE)
@@ -253,7 +259,7 @@ def _clear_wish(text: str) -> bool:
 
 def asks_whose_number(text: str) -> bool:
     """"Who gave you my number?" in the caller's words."""
-    return any(_WHOSE_NUMBER.search(_KNOWN_OR_OTHERS.sub(" ", _SOMEBODY_WHO_GAVE.sub(" ", t))) for t in hindi_spellings(_norm(text)))
+    return any(_WHOSE_NUMBER.search(_KNOWN_OR_OTHERS.sub(" ", _SOMEBODY_WHO_GAVE.sub(" ", _TOKEN_OR_BILL.sub(" ", t)))) for t in hindi_spellings(_norm(text)))
 
 
 def short_no(text: str) -> bool:

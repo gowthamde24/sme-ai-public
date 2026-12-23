@@ -488,6 +488,12 @@ WHOSE_NUMBER = [
     "mera number kaise mila",
     "ನನ್ನ ನಂಬರ್ ಯಾರು ಕೊಟ್ರು",
     "ನನ್ನ ನಂಬರ್ ಎಲ್ಲಿಂದ ಸಿಕ್ತು",
+    "మా నంబర్ మీకు ఎవరు ఇచ్చారు",
+    "నా మొబైల్ నంబర్ ఎవరు ఇచ్చారు",
+    "मेरा नंबर कहाँ से लाए",
+    "ये नंबर आपको किसने दिया",
+    "ನನ್ನ ಮೊಬೈಲ್ ನಂಬರ್ ಯಾರು ಕೊಟ್ರು",
+    "ಈ ನಂಬರ್ ನಿಮಗೆ ಯಾರು ಕೊಟ್ಟರು",
 ]
 
 
@@ -586,12 +592,29 @@ OTHER_NUMBER_TALK = [
     "ನನ್ನ ನಂಬರ್ ಯಾರು ಕೊಟ್ಟರು ಅಂತ ಗೊತ್ತು",
     "ನನ್ನ ನಂಬರ್ ಬರ್ಕೊಳ್ಳಿ",
     "ಈ ನಂಬರ್ ಸೀರೆ ಎಲ್ಲಿ ಸಿಗುತ್ತೆ",
+    "నా నంబర్ ఎలా తెలుసుకోవాలి",
+    "మా నంబర్ ఎలా వచ్చింది",
+    "నా నంబర్ ఎలా వచ్చింది టోకెన్ లో",
+    "నా నంబర్ ఎప్పుడు వస్తుంది",
+    "ये नंबर कैसे मिला",
+    "ये नंबर किसने दिया टोकन वाला",
+    "मुझे ये नंबर किसने दिया पता नहीं",
+    "मेरा नंबर कैसे आया लाइन में",
+    "बिल पर मेरा नंबर किसने दिया",
+    "ಈ ನಂಬರ್ ಎಲ್ಲಿ ಸಿಕ್ಕಿತು",
+    "ಈ ನಂಬರ್ ಹೇಗೆ ಸಿಕ್ಕಿತು ಬಿಲ್ ನಲ್ಲಿ",
+    "ನನ್ನ ನಂಬರ್ ಹೇಗೆ ಸಿಕ್ತು ಟೋಕನ್ ನಲ್ಲಿ",
+    "why do you have my number on the bill wrong",
+    "who gave you my number in the queue",
+    "who gave you my contact person",
 ]
 
 
 @pytest.mark.parametrize("said", OTHER_NUMBER_TALK)
 def test_other_talk_about_a_number_is_not_that_question(said: str) -> None:
     assert not triggers.asks_whose_number(said)
+    # it does not hide the question in the next sentence
+    assert triggers.asks_whose_number(said + ". Who gave you my number?")
 
 
 @pytest.mark.parametrize("said", ["yes I enquired", "yes, what is the price", "okay"])
