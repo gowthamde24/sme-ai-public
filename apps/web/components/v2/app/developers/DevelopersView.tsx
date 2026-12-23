@@ -14,10 +14,11 @@ export type Tab = (typeof TABS)[number];
 /**
  * The Developers page (mock "Developers"): Overview (three steps, the base address, a first request in cURL, Node or Python), the tabs, and the Docs and downloads tab (DocsTab: quick start, the main requests, webhooks and their signature, errors, limits, test and live keys, the OpenAPI and Postman files). Developer-facing text is English (`lang="en"`); the page's own words arrive as props.
  */
-export function DevelopersView({ words, ui, base, tab, lang, keys, hooks, activity, open = false }: { words: Readonly<Record<string, string>>; ui: string; base: string; tab: Tab; lang: Lang; keys: ReactNode; hooks?: ReactNode; activity?: ReactNode; /** the developer API answered this workspace: the samples work now */ open?: boolean }) {
+export function DevelopersView({ words, ui, base, tab, lang, keys, hooks, activity, open = false, back = null }: { words: Readonly<Record<string, string>>; ui: string; base: string; tab: Tab; lang: Lang; keys: ReactNode; hooks?: ReactNode; activity?: ReactNode; /** the way back to Connectors, where this page opens from */ back?: ReactNode; /** the developer API answered this workspace: the samples work now */ open?: boolean }) {
   const address = developerApiBase();
   return (
     <main className={pageMain} lang={ui}>
+      {back}
       <PageTop title={words["dvp.title"] ?? "Developers"} sub={words["dvp.sub"]} />
       <nav aria-label={words["dvp.title"]} className="mt-4 flex flex-wrap gap-1 border-b border-line">
         {TABS.map((k) => (

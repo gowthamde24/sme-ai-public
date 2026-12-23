@@ -29,6 +29,7 @@ describe("the WhatsApp number on the Phone numbers page", () => {
     expect(screen.getByRole("link", { name: words["phn.wa.connect"] })).toBeTruthy();
     rerender(<WhatsappNumberRow account={account("disabled")} words={words} href={href} />);
     expect(container.textContent).toContain(words["wa.state.needs_attention"]);
+    expect(screen.getByRole("link", { name: "Connect WhatsApp again" })).toHaveAttribute("href", href);
     rerender(<WhatsappNumberRow account={account("active", false)} words={words} href={href} />);
     expect(container.textContent).toContain(words["wa.state.needs_attention"]);
     rerender(<WhatsappNumberRow account={account("pending")} words={words} href={href} />);
