@@ -7,7 +7,7 @@ import { ApprovalPanel } from "@/components/v2/app/campaigns/ApprovalPanel";
 import { AudiencePanel } from "@/components/v2/app/campaigns/AudiencePanel";
 import { CampaignControls } from "@/components/v2/app/campaigns/CampaignControls";
 import { CallingRules } from "@/components/v2/app/calls/panel/CallingRules";
-import { CampaignForm } from "@/components/v2/app/campaigns/CampaignForm";
+import { CampaignForm } from "@/components/v2/app/campaigns/LazyCampaignForm";
 import { OfferAudience, OfferForm } from "@/components/v2/app/campaigns/LazyOffer";
 import { CampaignHub, TABS, type Tab } from "@/components/v2/app/campaigns/CampaignHub";
 import { CampaignOverview } from "@/components/v2/app/campaigns/CampaignOverview";
