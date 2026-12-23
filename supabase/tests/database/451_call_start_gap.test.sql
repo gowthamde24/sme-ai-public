@@ -29,7 +29,7 @@ select is(pg_temp.take('outsider'), '0', 'C1: after an old time the call starts 
 select cmp_ok(pg_temp.take('outsider')::integer, '>', 1200, 'C2: the next one waits more than 1.2 seconds');
 select cmp_ok((select next_start from ops.call_start_gap), '<=', clock_timestamp() + interval '4.4 seconds', 'C3: each start takes 2.2 seconds and no more, so a process that dies costs one start');
 update ops.call_start_gap set next_start = clock_timestamp() + interval '9 seconds' where only_row;
-select ok(pg_temp.take('outsider')::integer between 7000 and 9000, 'D1: a queue of 9 seconds still takes one');
+select ok((select w between 7000 and 9000 from (select pg_temp.take('outsider')::integer as w offset 0) t), 'D1: a queue of 9 seconds still takes one');   -- offset 0: BETWEEN names its value twice, and the start time must be taken once
 create temp table before_d as select next_start from ops.call_start_gap;
 select is(pg_temp.take('outsider'), null::text, 'D2: a queue of more than 10 seconds takes nobody');
 select is((select next_start from ops.call_start_gap), (select next_start from before_d), 'D3: and does not grow');
