@@ -15,10 +15,10 @@ from app.conversation.chunker import ClauseBuffer
 from app.conversation.fakes import FakeLlm
 from app.talk_training.guard import GuardedTts
 from app.telephony import apology, persona, promises, tone
-from app.telephony.call_session import CallPlan
+from app.telephony.call_session import CallPlan, _asked_and_left
 from app.telephony.outcome import CallOutcome
 from app.telephony.phone_llm import PhoneLlm
-from tests.test_dv_browser_voice import arun
+from tests.test_dv_browser_voice import arun, until
 from tests.test_ph_call import CALL, TENANT, Call, parts_for
 
 LANGUAGES = tuple(persona.DNC_CONFIRM)
@@ -186,14 +186,17 @@ def test_the_model_is_not_excused_from_the_never_say_list() -> None:
     assert "disturb" not in _heard(guard, llm, "en", "what is the price?")
 
 
+def _plan() -> CallPlan:
+    return CallPlan(call_id=CALL, tenant_id=TENANT, direction="outbound", language="en",
+                    business="Sri Textiles", max_call_s=60, goal="Ask about the order",
+                    goal_tone="friendly")
+
+
 async def _whole_call(said: str | None) -> tuple[str, CallOutcome]:
     guard = GuardedTts(Voice(), [], goal_tone="friendly")
     parts = parts_for(said or "hmm")
     parts.tts = guard
-    plan = CallPlan(call_id=CALL, tenant_id=TENANT, direction="outbound", language="en",
-                    business="Sri Textiles", max_call_s=60, goal="Ask about the order",
-                    goal_tone="friendly")
-    call = await Call(parts, plan).start()
+    call = await Call(parts, _plan()).start()
     await call.after_opening()
     if said is None:
         await call.sim.press("2")
@@ -210,3 +213,37 @@ async def test_a_whole_goal_call_says_we_will_not_call_again_in_those_words() ->
         heard, out = await _whole_call(said)
         assert persona.STOP_ACK["en"] in heard and promises.SAFE_EN not in heard, said
         assert out.do_not_call, said
+
+
+@arun
+async def test_hanging_up_on_the_models_question_is_kept_for_the_owner() -> None:
+    question = persona.DNC_CONFIRM["en"]
+    for reply, unsure in (("{q_dnc} " + question, True), ("We open at nine.", False)):
+        guard = GuardedTts(Voice(), [], goal_tone="friendly")
+        parts = parts_for("who gave this", llm=FakeLlm((reply,)))
+        parts.tts = guard
+        call = await Call(parts, _plan()).start()
+        await call.after_opening()
+        await call.say()
+        shown = reply.removeprefix("{q_dnc} ")
+
+        def heard(text: str = shown, line: Any = call.line) -> bool:
+            return any(text in t["text"] for t in line.transcript)
+
+        await until(heard, 5)
+        await call.sim.hang_up()
+        out = await call.result()
+        assert out.do_not_call is unsure, reply
+        assert not out.handover
+
+
+@pytest.mark.parametrize(
+    ("after", "left"),
+    [([], True), (["hmm"], True), (["no, please call me"], False)],
+)
+def test_what_came_after_the_question_decides(after: list[str], left: bool) -> None:
+    lines = [{"who": "assistant", "text": "Sorry. " + persona.DNC_CONFIRM["te"]}]
+    lines += [{"who": "caller", "text": text} for text in after]
+    assert _asked_and_left(lines) is left
+    assert not _asked_and_left([*lines, {"who": "assistant", "text": "Okay."}])
+    assert not _asked_and_left([])
