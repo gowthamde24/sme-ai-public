@@ -112596,9 +112596,9 @@
  },
  "nc.done.named": {
   "en": "{name}: {what}",
-  "te": "{name}: {what}",
-  "hi": "{name}: {what}",
-  "kn": "{name}: {what}",
+  "te": "{name} విషయంలో: {what}",
+  "hi": "{name} के बारे में: {what}",
+  "kn": "{name} ಬಗ್ಗೆ: {what}",
   "status": {
    "te": "draft",
    "hi": "draft",
