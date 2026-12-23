@@ -300,7 +300,7 @@ function MoreFields({ style, form, set, t, base, entry, live }: { style: SellSty
  * THE WORK SHEET (one lazy chunk; a bottom sheet on the phone, a side panel from 768 px): Say it (a box and the app's own microphone), the add/change form in plain sentences with the choices inside (max 4 choices, the rest under More choices), the "I understood" card
  * (nothing is saved until Save) and the answer to Photos / Sheet in test mode. Every save goes through `actions.save`, which for a product of a real workspace is the OLD catalogue form's save.
  */
-export default function SellWork({ style, work, words, base, actions, live, ownerPrice, paths, targets = [], examples, onClose, onSaved, onRemoved }: { /** the Say it example and the name placeholder of this business type (lib/sell/examples.json; the name and price as "Example: ..." from lib/examples); absent = the style's own */ examples?: SellExamples; style: SellStyle; work: Work; words: Words; base: string; actions: SellActions; live: boolean; ownerPrice: boolean; /** the owner's own lists an import can go into (the lists feature); none = the catalogue only */ targets?: ImportTarget[]; paths: { photos: string | null; sheet: string | null }; onClose: () => void; onSaved: (e: SellEntry) => void; onRemoved?: (id: string) => void }) {
+export default function SellWork({ style, work, words, base, actions, live, ownerPrice, paths, targets = [], examples, onClose, onSaved, onRemoved, priceListHref = null }: { /** the price list import (rates by quantity, for quotes): reached from "Import a sheet" (owner's walkthrough, 23 Dec) */ priceListHref?: string | null; /** the Say it example and the name placeholder of this business type (lib/sell/examples.json; the name and price as "Example: ..." from lib/examples); absent = the style's own */ examples?: SellExamples; style: SellStyle; work: Work; words: Words; base: string; actions: SellActions; live: boolean; ownerPrice: boolean; /** the owner's own lists an import can go into (the lists feature); none = the catalogue only */ targets?: ImportTarget[]; paths: { photos: string | null; sheet: string | null }; onClose: () => void; onSaved: (e: SellEntry) => void; onRemoved?: (id: string) => void }) {
   const t = makeT(words);
   void paths;
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -703,6 +703,14 @@ export default function SellWork({ style, work, words, base, actions, live, owne
                 <input type="file" data-part="pick-file" accept={importing ? ".csv,.tsv,.txt,.xlsx,.xls,.pdf,image/*,.heic,.heif" : view.from === "photos" ? "image/*,.pdf,.heic,.heif" : ".csv,.tsv,.xls,.xlsx,.pdf"} disabled={busy || (importing && target === "")} onChange={(e) => void pick(e.target.files?.[0], (view as Extract<View, { v: "pick" }>).from)} className="sr-only" />
               </label>
               <p className="m-0 text-[13.5px] leading-snug text-muted">{t("jobs.sell.u.note")}</p>
+              {view.from === "sheet" && priceListHref ? (
+                <p className="m-0 text-[14px] leading-snug" data-part="pricelist-import">
+                  {t("jobs.sell.pricelist.q")}{" "}
+                  <a href={priceListHref} className="font-semibold text-brand-text underline underline-offset-4">
+                    {t("jobs.sell.pricelist.go")}
+                  </a>
+                </p>
+              ) : null}
             </div>
           ) : null}
 

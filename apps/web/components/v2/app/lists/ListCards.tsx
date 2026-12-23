@@ -41,7 +41,8 @@ export function ListCards({ lists, words, base, canAdd, tenantBase = base.replac
           })}
         </ul>
       ) : null}
-      <p className="m-0 text-[14px] text-muted">{t("wls.used", { n: lists.filter((l) => !l.builtin).length, max: MAX_LISTS })}</p>
+      {/* the limit is said only when the shop is close to it (owner's walkthrough, 23 Dec) */}
+      {lists.filter((l) => !l.builtin).length >= MAX_LISTS - 2 ? <p className="m-0 text-[14px] text-muted">{t("wls.used", { n: lists.filter((l) => !l.builtin).length, max: MAX_LISTS })}</p> : null}
     </section>
   );
 }
