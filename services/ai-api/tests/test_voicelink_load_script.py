@@ -33,6 +33,12 @@ SPEC.loader.exec_module(load)
     "https://app.stack19.com", "https://api.stack19.com", "wss://api.stack19.com", "https://stack19.com", "https://ops.stack19.com", "https://API.STACK19.COM.", "https://sme-api-488341211094.asia-south1.run.app",
     "https://sme-api-anything-el.a.run.app", "https://example.test", "https://api.staging.stack19.com.evil.test", "https://api.staging.stack19.com@api.stack19.com", "https://api.staging.stack19.com:8443", "ws://api.staging.stack19.com",
     "https://api.staging.stack19.com/other", "https://api.staging.stack19.com?x=1", "ftp://localhost", "localhost:8001", "",
+    # a tagged revision: only of staging's own API service, whole host, encrypted
+    "https://load---sme-api-488341211094.asia-south1.run.app", "https://load---sme-api-abcdefghij-el.a.run.app", "https://load---sme-worker-xdnvxjiara-el.a.run.app", "https://load---xsme-api-xdnvxjiara-el.a.run.app",
+    "https://load---sme-api-xdnvxjiara-el.a.run.app.evil.test", "https://evil.test---sme-api-xdnvxjiara-el.a.run.app", "https://load.sme-api-xdnvxjiara-el.a.run.app", "https://load--sme-api-xdnvxjiara-el.a.run.app",
+    "https://---sme-api-xdnvxjiara-el.a.run.app", "https://a---b---sme-api-xdnvxjiara-el.a.run.app", "https://lo_ad---sme-api-xdnvxjiara-el.a.run.app", "https://load---sme-api-xdnvxjiaraxel.a.run.app",
+    "https://load---sme-api-xdnvxjiara-elxa.run.app", "http://load---sme-api-xdnvxjiara-el.a.run.app", "ws://load---sme-api-xdnvxjiara-el.a.run.app", "https://load---sme-api-xdnvxjiara-el.a.run.app:8443",
+    "https://load---sme-api-xdnvxjiara-el.a.run.app@api.stack19.com",
 ])
 def test_every_address_but_this_machine_and_staging_is_refused(url: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     monkeypatch.setenv("VOICELINK_LOAD_TOKEN", TOKEN)
@@ -43,6 +49,7 @@ def test_every_address_but_this_machine_and_staging_is_refused(url: str, monkeyp
 
 def test_the_allowed_addresses_give_the_stream_route() -> None:
     assert load.target("https://api.staging.stack19.com/") == "wss://api.staging.stack19.com/v1/telephony/voicelink/ws/"
+    assert load.target("https://load-test1---sme-api-xdnvxjiara-el.a.run.app") == "wss://load-test1---sme-api-xdnvxjiara-el.a.run.app/v1/telephony/voicelink/ws/"
     assert load.target("http://127.0.0.1:8001") == "ws://127.0.0.1:8001/v1/telephony/voicelink/ws/"
 
 

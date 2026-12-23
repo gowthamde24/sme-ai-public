@@ -23,7 +23,7 @@ This script cannot see the server's settings. It refuses to start until you say 
 
 IT WRITES to the staging database: one call row (marked sandbox) for each answered call and, only with REFUSED_CALLS_RECORD=true, one missed call for each refused one, and the staff get the "phone lines full" e-mail when calls are refused.
 
-IT NEVER RUNS AGAINST PRODUCTION: only this machine and staging's own API addresses are accepted (a list, so any other address is refused: app.stack19.com, api.stack19.com, every address of stack19-production).
+IT NEVER RUNS AGAINST PRODUCTION: only this machine and staging's own API addresses are accepted, a tagged staging revision (<tag>---...) among them (a list, so any other address is refused: app.stack19.com, api.stack19.com, every address of stack19-production).
 
 REPORT: calls connected / answered / refused, time to the first audio (from the start message), gaps (more than --gap-ms between two pieces of audio while the assistant is speaking; it sends 100 ms pieces, ahead of time),
 bad frames, our own frames sent late (this machine or the network was too slow: then the other numbers mean less), errors. A `refused` call is one the server closed within 5 s without any audio.
@@ -56,6 +56,8 @@ from app.telephony.simulator import SimulatedVoicelink, tone  # noqa: E402
 
 LOCAL = frozenset({"localhost", "127.0.0.1", "::1"})
 STAGING = frozenset({"sme-api-620338396268.asia-south1.run.app", "sme-api-xdnvxjiara-el.a.run.app", "api.staging.stack19.com"})   # staging's API and nothing else
+# a tagged revision of the same staging service (one that gets no traffic): <tag>---<staging's own address>; the tag has no "---" of its own
+STAGING_TAG = re.compile(r"(?!.*---.*---)[a-z0-9](?:[a-z0-9-]*[a-z0-9])?---sme-api-xdnvxjiara-el\.a\.run\.app")
 FRAME_MS = 20
 LATE_S = 0.1            # a frame of ours sent this much after its moment is late
 REFUSED_WITHIN_S = 5.0
@@ -72,10 +74,11 @@ def target(base_url: str) -> str:
     host = (parts.hostname or "").lower()
     if parts.scheme not in ("http", "https", "ws", "wss") or not host or parts.username is not None or parts.password is not None or parts.path not in ("", "/") or parts.query or parts.fragment:
         raise ValueError("give the bare address of the API, for example wss://host")
-    if host not in LOCAL | STAGING:
+    staging = host in STAGING or STAGING_TAG.fullmatch(host) is not None
+    if host not in LOCAL and not staging:
         raise ValueError("REFUSED: this test runs only against this machine or the staging API, never against production")
     secure = parts.scheme in ("https", "wss")
-    if host in STAGING and (not secure or port not in (None, 443)):
+    if staging and (not secure or port not in (None, 443)):
         raise ValueError("REFUSED: staging is reached over wss:// on its own port only")
     shown = f"[{host}]" if ":" in host else host
     return f"{'wss' if secure else 'ws'}://{shown}{f':{port}' if port else ''}/v1/telephony/voicelink/ws/"
