@@ -24,6 +24,11 @@ describe("the number's four states", () => {
     expect(connectionState(parseAccount({ ...ACCOUNT, status: "disabled" }))).toEqual({ state: "needs_attention", why: "disabled" });
     expect(connectionState(parseAccount({ ...ACCOUNT, token_available: false }))).toEqual({ state: "needs_attention", why: "token_missing" });
     expect(connectionState(parseAccount({ ...ACCOUNT, status: "disabled", number_moved: true }))).toEqual({ state: "needs_attention", why: "moved" });
+    // C1 #1734: why it is off (a moved number is said first)
+    expect(connectionState(parseAccount({ ...ACCOUNT, status: "disabled", disconnect_reason: "by_owner" }))).toEqual({ state: "needs_attention", why: "by_owner" });
+    expect(connectionState(parseAccount({ ...ACCOUNT, status: "disabled", disconnect_reason: "by_meta" }))).toEqual({ state: "needs_attention", why: "by_meta" });
+    expect(connectionState(parseAccount({ ...ACCOUNT, status: "disabled", disconnect_reason: "by_meta", number_moved: true }))).toEqual({ state: "needs_attention", why: "moved" });
+    expect(connectionState(parseAccount({ ...ACCOUNT, status: "disabled", disconnect_reason: "who_knows" }))).toEqual({ state: "needs_attention", why: "disabled" });
     expect(connectionState(parseAccount({ ...ACCOUNT, number_moved: "yes" }))).toEqual({ state: "connected", why: null }); // only true counts
     expect(connectionState(parseAccount({ ...ACCOUNT, status: "pending", token_available: false }))).toEqual({ state: "needs_attention", why: "token_missing" });
   });

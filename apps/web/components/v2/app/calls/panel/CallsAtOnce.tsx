@@ -1,12 +1,10 @@
 import type { ExtraLines as ExtraOverview, LineActions } from "@/lib/extra-lines/types";
 import type { Lines } from "@/lib/phone-lines/types";
-import { ADDRESSES } from "@/lib/site/business";
 
 import { btnMainLink } from "../../ui";
 import { makeT, type Words } from "../../words";
 import { ExtraLines } from "./ExtraLines";
 import { cardBox } from "../../Card";
-import { PLAN_FACTS, rupees } from "@/lib/site/plans";
 
 /** EXTRA_LINES: what the Owner needs to add and cancel lines. Absent = the switch is off: "Add a line" is the mail to us, as it was. */
 export type ExtraProps = { overview: ExtraOverview; actions: LineActions; creditsHref: string; locale: string; test: boolean };
@@ -19,7 +17,6 @@ export type ExtraProps = { overview: ExtraOverview; actions: LineActions; credit
  */
 export function CallsAtOnce({ words, lines, owner, test = false, extra = null, buyHref = null }: { words: Words; lines: Lines | null; owner: boolean; test?: boolean; extra?: ExtraProps | null; buyHref?: string | null }) {
   const t = makeT(words);
-  const subject = encodeURIComponent(t("cpn.once.add"));
   const full = lines !== null && lines.total > 0 && lines.inUse >= lines.total;
   const btn = btnMainLink;
   return (
@@ -65,23 +62,19 @@ export function CallsAtOnce({ words, lines, owner, test = false, extra = null, b
             </ul>
             {full ? (
               <p data-part="once-full" className="m-0 mt-3 text-[15px] font-semibold text-ink">
-                {t("cpn.once.full")}
+                {t(lines.total === 1 ? "cpn.once.full.one" : "cpn.once.full")}
               </p>
             ) : (
               <p data-part="once-note" className="m-0 mt-3 flex items-start gap-2 text-[15px] text-muted">
                 <span aria-hidden="true" className="mt-2 size-2 shrink-0 rounded-full bg-muted" />
-                <span className="min-w-0">{t("cpn.once.note")}</span>
+                <span className="min-w-0">{t(lines.total === 1 ? "cpn.once.note.one" : "cpn.once.note")}</span>
               </p>
             )}
           </>
         )}
         {test ? <p className="m-0 mt-2 text-sm text-muted">{t("cpn.once.test")}</p> : null}
         {extra !== null && owner && lines !== null && lines.total > 0 ? <ExtraLines words={words} overview={extra.overview} actions={extra.actions} creditsHref={extra.creditsHref} locale={extra.locale} test={extra.test} primary={full} /> : null}
-        {extra === null && owner && lines !== null && lines.total > 0 ? (
-          <a data-part="add-line" href={`mailto:${ADDRESSES.support}?subject=${subject}`} className={`mt-3 ${full ? btn : "inline-flex min-h-11 items-center text-base font-semibold text-ink underline underline-offset-4"}`}>
-            {t("cpn.once.add.price", { price: rupees(PLAN_FACTS.extraLine) })}
-          </a>
-        ) : null}
+        {/* while extra lines are off (`extra` null) nothing is offered and no price is said: the owner decided nothing is offered before it is proven (23 Dec 2026); with EXTRA_LINES on, the card above replaces it */}
       </details>
     </section>
   );

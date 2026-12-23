@@ -144,7 +144,7 @@ export default async function LeadPage({
   const here = `/app/tenants/${tenantId}/leads/${leadId}`;
   const lang = await getLang();
   const t = appT(lang);
-  const words = wordsFor(lang, ["lead.", "ag.", "enq.", "fu.", "ws."]);
+  const words = wordsFor(lang, ["lead.", "ag.", "enq.", "fu.", "ws."], ["rows.left_out"]);
   const parts = [
     { key: "overview", label: t("lead.tab.overview"), href: `${here}?section=overview`, current: section === "overview" },
     { key: "evidence", label: t("lead.tab.evidence"), href: `${here}?section=evidence`, current: section === "evidence" },

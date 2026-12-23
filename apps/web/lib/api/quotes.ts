@@ -1,3 +1,4 @@
+import { SALE_UNITS, type SaleUnit } from "../sale-units";
 import { ApiContractError, apiRequest } from "./client";
 import { isCanonicalUuid } from "./crm";
 
@@ -22,8 +23,7 @@ export const STATUSES = ["draft", "approved", "rejected", "superseded"] as const
 export const CUSTOMER_KINDS = ["new", "repeat"] as const;
 export type CustomerKind = (typeof CUSTOMER_KINDS)[number];
 export const CUSTOMER_KIND_LABELS: Record<CustomerKind, string> = { new: "New customer", repeat: "Repeat customer" };
-export const SALE_UNITS = ["piece", "set"] as const;
-export type SaleUnit = (typeof SALE_UNITS)[number];
+export { SALE_UNITS, type SaleUnit };
 export const REJECT_CODES = ["wrong_prices", "customer_changed", "duplicate", "withdrawn", "other"] as const;
 export type RejectCode = (typeof REJECT_CODES)[number];
 export const REJECT_LABELS: Record<RejectCode, string> = {

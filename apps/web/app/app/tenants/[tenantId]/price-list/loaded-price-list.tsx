@@ -1,3 +1,4 @@
+import { unitText } from "@/lib/sale-units";
 import { redirect } from "next/navigation";
 
 import { ApiAuthError } from "@/lib/api/client";
@@ -59,7 +60,7 @@ export async function LoadedPriceListSection({ accessToken, tenantId, words }: {
                       {r.name}
                     </th>
                     <td data-label={t("pl.col.sku")} className={`${dataTdStack} ${plainText}`}>{r.sku}</td>
-                    <td data-label={t("pl.col.unit")} className={dataTdStack}>{r.sale_unit ?? "-"}</td>
+                    <td data-label={t("pl.col.unit")} className={dataTdStack}>{r.sale_unit ? unitText(r.sale_unit) : "-"}</td>
                     <td data-label={t("pl.col.price")} className={dataTdStack}>{formatRupees(r.unit_price_paise)}</td>
                     <td data-label={t("pl.col.moq")} className={dataTdStack}>{r.minimum_order_quantity}</td>
                     <td data-label={t("pl.col.gst")} className={dataTdStack}>{gst(r.tax_bps)}</td>
