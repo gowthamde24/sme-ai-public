@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import type { Conversation } from "@/lib/api/whatsapp";
-import { avatarOf, chatTime } from "@/lib/chats/display";
+import { avatarOf, chatTime, PHOTO_ONLY } from "@/lib/chats/display";
 import { chatHandling, CHAT_FILTERS, filterCounts, inFilter, type ChatFilter, type Handling } from "@/lib/chats/handling";
 import { leadTitle } from "@/lib/lead-desk/leads";
 
@@ -66,7 +66,7 @@ export function ChatList({ words, base, filter, q, chats, waiting, selectedId, n
                     </span>
                     <span className="mt-[3px] block truncate text-[12.5px] text-muted max-md:mt-0">
                       {c.last_direction === "out" ? `${t("wa.chats.you")} ` : ""}
-                      {c.preview}
+                      {c.preview === PHOTO_ONLY ? t("chats6.photo") : c.preview}
                     </span>
                     <span className="mt-1 flex flex-wrap gap-x-2 max-md:mt-0">
                       <span className={`text-[11px] font-bold ${TONE[h.state]}`} data-part="handled-by">

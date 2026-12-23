@@ -4,10 +4,12 @@ import { wordsFor } from "@/i18n/app-words";
 import { getLang } from "@/i18n/get-lang";
 import { readQueued } from "@/lib/api/chat-queue";
 import { isCanonicalUuid } from "@/lib/api/crm";
-import { fetchCustomerHead, fetchTimeline } from "@/lib/api/customer-timeline";
+import { fetchCustomerHead } from "@/lib/api/customer-timeline";
 import { listOutboxApprovals, type OutboxMessage } from "@/lib/api/outbox";
 import { settle } from "@/lib/api/part";
 import { getThread, listChatTemplates, listConversations } from "@/lib/api/whatsapp";
+import { readWhatsappLink } from "@/lib/chats/whatsapp-link";
+import { readHistory } from "@/lib/chats/history";
 import { readOffList, switchOn } from "@/lib/chats/assistant-switch";
 import { assistantOn, parseChatFilter } from "@/lib/chats/handling";
 import { leadTitle } from "@/lib/lead-desk/leads";
@@ -53,7 +55,7 @@ export async function ChatsV6Page(o: { token: string; tenantId: string; role: st
         if (!seen || seen.created_at < m.created_at) waitingBy.set(m.lead_id, m);
       }
 
-  const words = wordsFor(lang, ["chats6.", "wa.", "outbox.reason.", "outbox.flag.", "apierr.", "dst.teach", "calls6.quote.", "today.err.", "today.lang.", "catalogue.thumb.", "catalogue.photo.", "outbox.failure.", "outcome.cat.", "ld.source."], ["dta.btn.working"]);
+  const words = wordsFor(lang, ["chats6.", "wa.", "outbox.reason.", "outbox.flag.", "apierr.", "dst.teach", "calls6.quote.", "today.err.", "today.lang.", "catalogue.thumb.", "catalogue.photo.", "outbox.failure.", "outcome.cat.", "ld.source."], ["dta.btn.working", "palette.close"]);
   const now = clock();
   const teach = decider && teachScreens() !== "off" ? { save: teachAction.bind(null, tenantId), undo: undoTeachAction.bind(null, tenantId) } : null;
   const approve = decider ? approveCallQuoteAction.bind(null, tenantId) : null;
@@ -65,7 +67,7 @@ export async function ChatsV6Page(o: { token: string; tenantId: string; role: st
   let conversation = null;
   let customer = null;
   if (leadId) {
-    const [thread, head, timeline] = await Promise.all([settle(() => getThread(token, tenantId, leadId)), settle(() => fetchCustomerHead(token, tenantId, leadId)), settle(() => fetchTimeline(token, tenantId, leadId, null, 20))]);
+    const [thread, head, timeline, link] = await Promise.all([settle(() => getThread(token, tenantId, leadId)), settle(() => fetchCustomerHead(token, tenantId, leadId)), settle(() => readHistory(token, tenantId, leadId)), readWhatsappLink(token, tenantId, decider)]);
     const row = list.ok ? list.data.conversations.find((c) => c.lead_id === leadId) : undefined;
     const name = leadTitle(thread.ok ? (thread.data.display_name ?? thread.data.name) : (row?.display_name ?? row?.name), null, words["wa.chats.customer"] ?? "");
     const w = waitingBy.get(leadId);
@@ -90,6 +92,8 @@ export async function ChatsV6Page(o: { token: string; tenantId: string; role: st
           : null,
         canDecide: decider,
         canReply: decider || role === "sales",
+        notConnected: link.connected === false && thread.data.channel !== "instagram",
+        phoneApp: link.phoneApp && thread.data.channel !== "instagram",
         templates,
         queued: queued === undefined ? undefined : firstShown(queued),
         queue: queued === undefined ? undefined : { queue: queueMessageAction.bind(null, tenantId, leadId), cancel: cancelQueuedAction.bind(null, tenantId, leadId), poll: pollQueuedAction.bind(null, tenantId, leadId) },
@@ -108,7 +112,7 @@ export async function ChatsV6Page(o: { token: string; tenantId: string; role: st
           setAssistant: switchState === "free" ? setChatAssistantAction.bind(null, tenantId, leadId) : null,
         },
       };
-    customer = { leadId, name, head: head.ok ? head.data : null, timeline: timeline.ok ? timeline.data.items : null, source: head.ok ? sourceWords(head.data.source, words) : null, approve };
+    customer = { leadId, name, head: head.ok ? head.data : null, timeline: timeline.ok ? timeline.data : null, source: head.ok ? sourceWords(head.data.source, words) : null, approve };
   }
   const query = new URLSearchParams();
   if (filter !== "all") query.set("filter", filter);

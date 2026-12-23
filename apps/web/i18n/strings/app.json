@@ -88598,14 +88598,14 @@
   }
  },
  "vi.lang": {
-  "en": "Hearing: {lang}",
-  "te": "వింటున్న భాష: {lang}",
-  "hi": "सुन रहा है: {lang}",
-  "kn": "ಕೇಳುವ ಭಾಷೆ: {lang}",
+  "en": "Speak in: {lang}",
+  "te": "మాట్లాడే భాష: {lang}",
+  "hi": "बोलने की भाषा: {lang}",
+  "kn": "ಮಾತನಾಡುವ ಭಾಷೆ: {lang}",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "vi.lang.auto": {
@@ -97637,14 +97637,80 @@
   }
  },
  "chats6.card.nohistory": {
-  "en": "Nothing yet.",
-  "te": "ఇంకా ఏమీ లేదు.",
-  "hi": "अभी कुछ नहीं।",
-  "kn": "ಇನ್ನೂ ಏನೂ ಇಲ್ಲ.",
+  "en": "No recent calls, visits, quotes or orders.",
+  "te": "ఇటీవల కాల్స్, విజిట్‌లు, కొటేషన్‌లు, ఆర్డర్‌లు ఏవీ లేవు.",
+  "hi": "हाल में कोई कॉल, विज़िट, कोटेशन या ऑर्डर नहीं।",
+  "kn": "ಇತ್ತೀಚೆಗೆ ಯಾವುದೇ ಕರೆ, ಭೇಟಿ, ಕೊಟೇಶನ್ ಅಥವಾ ಆರ್ಡರ್ ಇಲ್ಲ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.photo": {
+  "en": "Photo",
+  "te": "ఫోటో",
+  "hi": "फ़ोटो",
+  "kn": "ಫೋಟೋ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.photo.in.phone": {
+  "en": "Photo received. Open it in WhatsApp on the shop's phone.",
+  "te": "ఫోటో వచ్చింది. షాప్ ఫోన్‌లోని WhatsAppలో తెరిచి చూడండి.",
+  "hi": "फ़ोटो आई है। इसे दुकान के फ़ोन के WhatsApp में खोलकर देखें।",
+  "kn": "ಫೋಟೋ ಬಂದಿದೆ. ಅಂಗಡಿಯ ಫೋನ್‌ನ ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ತೆರೆದು ನೋಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.photo.in": {
+  "en": "Photo received. It cannot be shown here.",
+  "te": "ఫోటో వచ్చింది. దీన్ని ఇక్కడ చూపించలేం.",
+  "hi": "फ़ोटो आई है। इसे यहाँ नहीं दिखाया जा सकता।",
+  "kn": "ಫೋಟೋ ಬಂದಿದೆ. ಅದನ್ನು ಇಲ್ಲಿ ತೋರಿಸಲು ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.photo.out.phone": {
+  "en": "Photo sent from the shop's phone. Open it in WhatsApp there.",
+  "te": "షాప్ ఫోన్ నుంచి పంపిన ఫోటో. ఆ ఫోన్‌లోని WhatsAppలో చూడండి.",
+  "hi": "दुकान के फ़ोन से भेजी गई फ़ोटो। इसे उसी फ़ोन के WhatsApp में देखें।",
+  "kn": "ಅಂಗಡಿಯ ಫೋನ್‌ನಿಂದ ಕಳುಹಿಸಿದ ಫೋಟೋ. ಅದೇ ಫೋನ್‌ನ ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ನೋಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.off.note": {
+  "en": "WhatsApp is not connected. Messages cannot be sent from here now.",
+  "te": "WhatsApp కనెక్ట్ కాలేదు. ఇప్పుడు ఇక్కడి నుంచి మెసేజ్‌లు పంపలేరు.",
+  "hi": "WhatsApp जुड़ा नहीं है। अभी यहाँ से मैसेज नहीं भेजे जा सकते।",
+  "kn": "ವಾಟ್ಸಾಪ್ ಕನೆಕ್ಟ್ ಆಗಿಲ್ಲ. ಈಗ ಇಲ್ಲಿಂದ ಮೆಸೇಜ್ ಕಳುಹಿಸಲು ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.off.owner": {
+  "en": "Ask the owner to connect it.",
+  "te": "కనెక్ట్ చేయమని ఓనర్‌కి చెప్పండి.",
+  "hi": "ओनर से इसे जोड़ने को कहें।",
+  "kn": "ಕನೆಕ್ಟ್ ಮಾಡಲು ಓನರ್‌ಗೆ ಹೇಳಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "chats6.card.unread": {
@@ -121710,14 +121776,14 @@
   }
  },
  "chats6.q.err.no_whatsapp": {
-  "en": "This customer has no WhatsApp number. You can call instead.",
-  "te": "ఈ కస్టమర్‌కి WhatsApp నంబర్ లేదు. బదులుగా కాల్ చేయవచ్చు.",
-  "hi": "इस कस्टमर का WhatsApp नंबर नहीं है। आप कॉल कर सकते हैं।",
-  "kn": "ಈ ಕಸ್ಟಮರ್‌ಗೆ ವಾಟ್ಸಾಪ್ ನಂಬರ್ ಇಲ್ಲ. ಬದಲಿಗೆ ಕರೆ ಮಾಡಬಹುದು.",
+  "en": "WhatsApp is not connected, so this was not sent. Your words are still in the box.",
+  "te": "WhatsApp కనెక్ట్ కాలేదు, అందుకే ఇది వెళ్ళలేదు. మీ మాటలు బాక్స్‌లోనే ఉన్నాయి.",
+  "hi": "WhatsApp जुड़ा नहीं है, इसलिए यह नहीं गया। आपके शब्द बॉक्स में ही हैं।",
+  "kn": "ವಾಟ್ಸಾಪ್ ಕನೆಕ್ಟ್ ಆಗಿಲ್ಲ, ಹಾಗಾಗಿ ಇದು ಹೋಗಲಿಲ್ಲ. ನಿಮ್ಮ ಮಾತುಗಳು ಬಾಕ್ಸ್‌ನಲ್ಲೇ ಇವೆ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "chats6.q.err.forbidden": {

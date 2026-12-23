@@ -12,11 +12,12 @@ import { QUEUED_FIXTURES } from "@/lib/api/chat-queue.fixtures";
 import { parseThread } from "@/lib/api/whatsapp";
 
 import { Conversation, type ConversationProps } from "../Conversation";
+import { forgetTyped } from "../typed";
 import { POLL_MS, type QueueActions } from "./QueueComposer";
 import { firstShown, isEnded, viewOf } from "./queue-model";
 
 /** The Chats composer queue (owner, 19 Nov 2026): the box is always there; a closed 24 hours queues the message and the hello goes first. */
-const W = wordsFor("en", ["chats6.", "wa.", "outbox.reason.", "outbox.flag.", "apierr.", "dst.teach", "calls6.quote.", "today.err.", "today.lang.", "catalogue.thumb.", "catalogue.photo.", "outcome.cat.", "ld.source."], ["dta.btn.working"]);
+const W = wordsFor("en", ["chats6.", "wa.", "outbox.reason.", "outbox.flag.", "apierr.", "dst.teach", "calls6.quote.", "today.err.", "today.lang.", "catalogue.thumb.", "catalogue.photo.", "outcome.cat.", "ld.source."], ["dta.btn.working", "palette.close"]);
 const BASE = "/app/tenants/11111111-1111-4111-8111-111111111111";
 const L1 = "aaaaaaaa-aaaa-4aaa-8aaa-000000000001";
 const M = (n: number) => `bbbbbbbb-bbbb-4bbb-8bbb-00000000000${n}`;
@@ -56,11 +57,24 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  forgetTyped();
   vi.useRealTimers();
   nav.refresh.mockReset();
 });
 
 describe("the closed 24 hours: the box is always there", () => {
+  it("WhatsApp is not connected: the box is closed and nothing is queued; words already typed stay", async () => {
+    const q = qa();
+    const { rerender } = render(convo({ queue: q, notConnected: true }));
+    expect(box()).toBeDisabled();
+    rerender(convo({ queue: q }));
+    typeIn("Yes, we have it");
+    rerender(convo({ queue: q, notConnected: true }));
+    expect(box()).toHaveValue("Yes, we have it");
+    expect(document.querySelector('[data-part="queue-send"]')).toBeDisabled();
+    await send();
+    expect(q.queue).not.toHaveBeenCalled();
+  });
   it("shows the box, the help line EXACTLY, a Call instead button, and no template picker", () => {
     render(convo());
     expect(document.querySelectorAll('[data-part="composer"]')).toHaveLength(1); // the queue's box only, never also the old one
@@ -360,7 +374,7 @@ describe("refusals at the send (the words stay in the box; nothing is lost)", ()
   });
   it.each([
     ["daily_limit" as const, "Today's limit of messages is reached. Try tomorrow, or call instead."],
-    ["no_whatsapp" as const, "This customer has no WhatsApp number. You can call instead."],
+    ["no_whatsapp" as const, "WhatsApp is not connected, so this was not sent. Your words are still in the box."],
     ["forbidden" as const, "Your role cannot send messages."],
     ["down" as const, "That did not work. Your words are still in the box. Try again."],
   ])("%s: one plain sentence, the words stay", async (refusal, sentence) => {

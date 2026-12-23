@@ -13,7 +13,7 @@ import { NewPill, useStickyScroll } from "@/components/v2/app/ds/sticky-scroll";
 import type { DecisionResult } from "@/components/v2/app/today/actions-types";
 import type { QueuedMessage } from "@/lib/api/chat-queue";
 import type { ChatTemplate, Thread, ThreadItem } from "@/lib/api/whatsapp";
-import { avatarOf, chatTime, dayTime, filledPreview, windowClosedAt } from "@/lib/chats/display";
+import { avatarOf, chatTime, dayTime, filledPreview, PHOTO_ONLY, windowClosedAt } from "@/lib/chats/display";
 import { senderKey, sentByAssistant } from "@/lib/chats/handling";
 
 import { FailureNote } from "../../cc/FailureNote";
@@ -22,7 +22,9 @@ import { indiaClock, indiaDay } from "../../today/time";
 import { fieldTextarea } from "../../ui";
 import { makeT, type Words } from "../../words";
 import { VoiceMic } from "../../voice-input/LazyVoiceMic";
+import { ChatPhotos } from "./ChatPhotos";
 import { ReplyBox } from "./ReplyBox";
+import { useTyped } from "./typed";
 import { replyWords } from "./reply-words";
 import { QueueComposer } from "./queue/LazyQueueComposer";
 import type { QueueActions } from "./queue/QueueComposer";
@@ -54,6 +56,10 @@ export type ConversationProps = {
   /** Owner and Admin send, edit and decline the waiting reply; Sales reads it */
   canDecide: boolean;
   canReply: boolean;
+  /** WhatsApp is not connected for this business: said above the box before anyone types, and nothing can be sent (missing = not known: the box works as before) */
+  notConnected?: boolean;
+  /** the shop kept its WhatsApp app on its phone, so a customer's photo can be opened there */
+  phoneApp?: boolean;
   /** The approved templates for this chat, read only while the 24 hour window is closed: a list (empty = none approved), null = could not be read, undefined = not read (the window is open). */
   templates?: readonly ChatTemplate[] | null;
   /** CHAT_QUEUE_SCREENS: the composer queue. undefined = off (the old template picker for a closed window); null = on, nothing queued; else the message that waits (an ended one is already left out). */
@@ -140,7 +146,8 @@ export function Conversation(p: ConversationProps) {
   };
   const router = useRouter();
   const id = React.useId();
-  const [text, setText] = React.useState("");
+  const [text, setText] = useTyped(p.leadId);
+  const off = p.notConnected === true;
   const [language, setLanguage] = React.useState("en");
   const [own, setOwn] = React.useState(false);
   const [editing, setEditing] = React.useState<string | null>(null);
@@ -157,7 +164,7 @@ export function Conversation(p: ConversationProps) {
   const boxRef = React.useRef<HTMLTextAreaElement>(null);
   // the reply box can be folded to one bar so the conversation gets the room (owner 5 Dec 2026); the choice is kept in this browser; a draft, a reply action or dictation opens it. `peek` is the person's own opening in this visit (a draft, a reply action); no effect sets state here
   const folded = React.useSyncExternalStore(subscribeComposer, composerFolded, () => false);
-  const [peek, setPeek] = React.useState(false);
+  const [peek, setPeek] = React.useState(text !== "");
   const open = !folded || peek;
   const setFolded = (next: boolean) => {
     setComposerFolded(next);
@@ -217,7 +224,7 @@ export function Conversation(p: ConversationProps) {
   }
   async function send() {
     const words = text.trim();
-    if (!words || sending.current) return;
+    if (!words || sending.current || off) return;
     sending.current = true;
     setBusy("reply");
     setFailure(null);
@@ -228,11 +235,14 @@ export function Conversation(p: ConversationProps) {
       const r = await p.actions.reply(draft.current.id, words, language, p.canDecide);
       if (!r.ok) return setFailure(r);
       if (r.data.note === "unconfirmed") return setSaid({ ok: false, text: result(r.data) }); // the words stay, and the same id makes a second press safe
-      if (own && p.waiting) await p.actions.reject(p.waiting.id).catch(() => null); // your own words replace the assistant's draft
+      const notSent = r.data.status === "failed" || r.data.status === "blocked"; // it did not go: the words stay in the box
+      if (own && p.waiting && !notSent) await p.actions.reject(p.waiting.id).catch(() => null); // your own words replace the assistant's draft
       draft.current = null;
-      setText("");
-      setOwn(false);
-      setSaid({ ok: r.data.status !== "failed" && r.data.status !== "blocked", text: result(r.data) });
+      if (!notSent) {
+        setText("");
+        setOwn(false);
+      }
+      setSaid({ ok: !notSent, text: result(r.data) });
       router.refresh();
     } catch {
       setSaid({ ok: false, text: t("chats6.said.unconfirmed") }); // the answer was lost: it may have gone
@@ -242,7 +252,7 @@ export function Conversation(p: ConversationProps) {
     }
   }
   async function sendTemplate() {
-    if (!tpl) return;
+    if (!tpl || off) return;
     setBusy("reply");
     setFailure(null);
     setSaid(null);
@@ -297,7 +307,7 @@ export function Conversation(p: ConversationProps) {
     if (closed) return p.canReply && !p.thread.window_open && !queueMode ? { kind: "template", run: pickTemplate } : null;
     if (["not_configured", "no_key", "token_expired"].includes(code)) return p.canDecide ? { kind: "link", href: setupHref, label: "chats6.next.setup" } : null;
     if (["send_failed", "adapter_error", "timeout", "rejected", "rate_limited", "unreachable", "recipient_unreachable", "not_delivered_health", "spam_limited", "other_error"].includes(code)) {
-      return p.canReply && p.thread.window_open && !p.thread.stopped ? { kind: "again", run: () => { setText(m.text); reveal(); } } : null;
+      return p.canReply && !off && p.thread.window_open && !p.thread.stopped ? { kind: "again", run: () => { setText(m.text); reveal(); } } : null;
     }
     return null; // a customer who said STOP, no opt-in, a daily limit...: nothing the person can do from here; the reason says it
   };
@@ -344,7 +354,7 @@ export function Conversation(p: ConversationProps) {
           <p role="note" className="m-0 mx-4 mt-3 shrink-0 rounded-lg border border-red-text bg-red-bg px-3 py-2 text-base font-medium text-red-text">
             {t("wa.note.withdrawn")}
           </p>
-        ) : !p.thread.window_open && !queueMode ? (
+        ) : !p.thread.window_open && !queueMode && !off ? (
           <p role="note" data-part="window-note" className="m-0 mx-4 mt-3 shrink-0 rounded-lg border border-amber-text bg-amber-bg px-3 py-1.5 text-sm font-medium leading-snug text-amber-text">
             {t("chats6.window.note", { name: first })}
             {closedAt ? <span className="font-normal" data-part="window-closed-at"> {t("chats6.window.closed_at", { when: dayTime(closedAt) })}</span> : null}
@@ -365,13 +375,26 @@ export function Conversation(p: ConversationProps) {
                   {day(m.at) === today ? t("chats6.today") : chatTime(m.at, p.now, t("chats6.yesterday"))}
                 </li>
               ) : null}
-              <Bubble m={m} index={i} t={t} words={p.words} teach={p.teach} next={nextStepOf(m)} />
+              <Bubble m={m} index={i} t={t} words={p.words} teach={p.teach} next={nextStepOf(m)} phoneApp={p.phoneApp === true} />
             </React.Fragment>
           ))}
         </ol>
         <NewPill unseen={threadUnseen} onClick={threadToBottom} label={t("wa.thread.new")} />
         </div>
 
+        {off && p.canReply ? (
+          <div role="note" data-part="not-connected" className="mx-[18px] mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-amber-text bg-amber-bg px-3 py-1.5 text-sm font-medium leading-snug text-amber-text">
+            <p className="m-0">
+              {t("chats6.off.note")}
+              {p.canDecide ? "" : ` ${t("chats6.off.owner")}`}
+            </p>
+            {p.canDecide ? (
+              <Link href={setupHref} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
+                {t("chats6.empty.action")}
+              </Link>
+            ) : null}
+          </div>
+        ) : null}
         {p.waiting ? (
           <article className="ds-glow mx-[18px] mb-3 flex flex-col gap-2.5 rounded-xl p-3.5" data-part="reply-ready" aria-labelledby={`${id}-ready`}>
             <h3 id={`${id}-ready`} className="m-0 flex items-center gap-2 text-[11.5px] font-extrabold uppercase tracking-[0.08em] text-brand-text">
@@ -399,7 +422,7 @@ export function Conversation(p: ConversationProps) {
             <MessagePhotos media={p.waiting.media} words={p.words} size="md" />
             {p.canDecide && editing !== p.waiting.id ? (
               <div className="flex flex-wrap items-center gap-2">
-                <button type="button" disabled={busy !== null} onClick={() => void decide("approve")} className={b1}>
+                <button type="button" disabled={busy !== null || off} onClick={() => void decide("approve")} className={b1}>
                   {busy === "approve" ? t("dta.btn.working") : t("chats6.ready.send")}
                 </button>
                 <button type="button" disabled={busy !== null} onClick={() => setEditing(p.waiting!.id)} className={b2}>
@@ -407,7 +430,7 @@ export function Conversation(p: ConversationProps) {
                 </button>
                 <button
                   type="button"
-                  disabled={busy !== null}
+                  disabled={busy !== null || off}
                   onClick={() => {
                     setOwn(true);
                     reveal();
@@ -439,6 +462,7 @@ export function Conversation(p: ConversationProps) {
             actions={p.queue}
             reply={p.actions.reply}
             sendNow={p.canDecide}
+            off={off}
             callHref={p.customerHref}
             dncHref={`${appBase}/do-not-call`}
             onWent={went}
@@ -500,7 +524,7 @@ export function Conversation(p: ConversationProps) {
                       </option>
                     ))}
                   </select>
-                  <button type="submit" disabled={busy !== null || !tpl} className={`${b1} shrink-0`}>
+                  <button type="submit" disabled={busy !== null || !tpl || off} className={`${b1} shrink-0`}>
                     {busy === "reply" ? t("dta.btn.working") : t("chats6.tpl.send")}
                   </button>
                 </div>
@@ -536,11 +560,11 @@ export function Conversation(p: ConversationProps) {
                 <label htmlFor={`${id}-text`} className="sr-only">
                   {t("chats6.composer.to", { name: first })}
                 </label>
-                <ReplyBox id={`${id}-text`} inputRef={boxRef} value={text} onChange={edit} onSend={() => { if (busy === null && text.trim() !== "") void send(); }} maxLength={1000} placeholder={t("chats6.composer.placeholder", { name: first })} />
+                <ReplyBox id={`${id}-text`} inputRef={boxRef} value={text} onChange={edit} onSend={() => { if (busy === null && text.trim() !== "") void send(); }} maxLength={1000} placeholder={t("chats6.composer.placeholder", { name: first })} disabled={off && text === ""} />
                 <div className="flex flex-wrap items-center gap-2" data-part="composer-tools">
                   <div className="flex flex-wrap items-center gap-2">
                     {/* the language chip is always there (not only on focus): the toolbar never changes shape when the box gains or loses focus, so Send does not move under the finger */}
-                    <VoiceMic target={boxRef} focused />
+                    {off ? null : <VoiceMic target={boxRef} focused />}
                   </div>
                   <div className="ml-auto flex items-center gap-2">
                     <select aria-label={t("wa.reply.language")} value={language} onChange={(e) => setLanguage(e.target.value)} className="min-h-11 shrink-0 rounded-xl border border-line bg-surface px-2 text-[13px] text-ink">
@@ -550,7 +574,7 @@ export function Conversation(p: ConversationProps) {
                         </option>
                       ))}
                     </select>
-                    <button type="submit" disabled={busy !== null || text.trim() === ""} className={`${b1} shrink-0 border border-transparent disabled:!border-edge disabled:!bg-surface-2 disabled:!text-muted disabled:!opacity-100`}>
+                    <button type="submit" disabled={busy !== null || off || text.trim() === ""} className={`${b1} shrink-0 border border-transparent disabled:!border-edge disabled:!bg-surface-2 disabled:!text-muted disabled:!opacity-100`}>
                       {busy === "reply" ? t("dta.btn.working") : t("wa.reply.send")}
                     </button>
                   </div>
@@ -585,7 +609,7 @@ function notSentCode(m: ThreadItem): string | null {
 }
 
 type NextStep = { kind: "template" | "again"; run: () => void } | { kind: "link"; href: string; label: string };
-function Bubble({ m, index, t, words, teach, next }: { m: ThreadItem; index: number; t: ReturnType<typeof makeT>; words: Words; teach: TeachActions | null; next: NextStep | null }) {
+function Bubble({ m, index, t, words, teach, next, phoneApp }: { m: ThreadItem; index: number; t: ReturnType<typeof makeT>; words: Words; teach: TeachActions | null; next: NextStep | null; phoneApp: boolean }) {
   const mine = m.direction === "out";
   const assistant = sentByAssistant(m);
   const state = mine ? outState(m) : null;
@@ -602,12 +626,16 @@ function Bubble({ m, index, t, words, teach, next }: { m: ThreadItem; index: num
   return (
     <li className={`flex flex-col gap-1 ${mine ? "items-end" : "items-start"}`} data-direction={m.direction} data-by={mine ? (m.by ?? "unknown") : "customer"}>
       <div className={`max-w-[68%] px-[13px] py-2.5 text-ink shadow-[0_1px_0_rgba(0,0,0,0.04)] ${mine ? "rounded-[8px_8px_4px_8px] bg-surface-2" : "rounded-[8px_8px_8px_4px] border border-line bg-surface"}`}>
-        <p className="m-0 whitespace-pre-wrap [overflow-wrap:anywhere]">{m.text}</p>
-        {m.media && m.media.length > 0 ? (
-          <div className="mt-1.5">
-            <MessagePhotos media={m.media} words={words} size="md" />
-          </div>
-        ) : m.photos > 0 ? (
+        {m.media && m.media.length > 0 ? <ChatPhotos media={m.media} words={words} id={m.id} /> : null}
+        {/* a photo a customer sent, or one sent from the shop's phone, is not kept here: say where it is */}
+        {m.text === PHOTO_ONLY && (!mine || phone) ? (
+          <p className="m-0 text-muted" data-part="photo-elsewhere">
+            {t(mine ? "chats6.photo.out.phone" : phoneApp ? "chats6.photo.in.phone" : "chats6.photo.in")}
+          </p>
+        ) : (
+          <p className="m-0 whitespace-pre-wrap [overflow-wrap:anywhere]">{m.text}</p>
+        )}
+        {!(m.media && m.media.length > 0) && m.photos > 0 ? (
           <p className="m-0 mt-1 text-sm text-muted">{t("wa.thread.photos", { n: m.photos })}</p>
         ) : null}
         <p className="m-0 mt-1 text-right text-[11px] text-muted">

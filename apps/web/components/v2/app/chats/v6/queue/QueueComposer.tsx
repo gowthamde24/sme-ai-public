@@ -14,6 +14,7 @@ import type { ReplyResult } from "../../../whatsapp/wa-types";
 import type { Failed } from "../../../cc/kit";
 import { ReplyBox } from "../ReplyBox";
 import { replyWords } from "../reply-words";
+import { useTyped } from "../typed";
 import { CAN_SEND, LIVE, READ_ONLY, viewOf, type Local, type QView } from "./queue-model";
 
 /**
@@ -38,6 +39,8 @@ export type QueueComposerProps = {
   reply: (messageId: string, text: string, language: string, sendNow?: boolean) => Promise<{ ok: true; data: ReplyResult } | Failed>;
   /** the Owner or an Admin: the normal send uses one press (lib/outbox/one-press.ts) */
   sendNow?: boolean;
+  /** WhatsApp is not connected (the chat says so above the box): nothing can be sent */
+  off?: boolean;
   /** the customer's page, where a call is made from (its own approval and rules) */
   callHref: string;
   /** the plain page about the Do Not Call list */
@@ -66,7 +69,8 @@ function Chip({ tone, children }: { tone: Tone; children: React.ReactNode }) {
 export function QueueComposer(p: QueueComposerProps) {
   const t = makeT(p.words);
   const id = React.useId();
-  const [text, setText] = React.useState("");
+  const [text, setText] = useTyped(p.leadId);
+  const off = p.off === true;
   const [language, setLanguage] = React.useState("en");
   const [q, setQ] = React.useState<QueuedMessage | null>(p.initial);
   const [local, setLocal] = React.useState<Local>(null);
@@ -136,13 +140,13 @@ export function QueueComposer(p: QueueComposerProps) {
     if (r === null || (r.ok && r.data.note === "unconfirmed")) return setLine({ ok: false, text: t("chats6.said.unconfirmed") });
     if (!r.ok) return setErr("reply");
     replyDraft.current = null;
-    setText("");
+    if (r.data.status !== "failed" && r.data.status !== "blocked") setText(""); // it did not go: the words stay in the box
     if (r.data.status === "sent") setLocal("sent");
     else setLine({ ok: r.data.status !== "failed" && r.data.status !== "blocked", text: replyWords(r.data, t, p.words) });
     onWent();
   }
   async function send(words: string) {
-    if (busyRef.current || words === "") return;
+    if (busyRef.current || off || words === "") return;
     const clientId = idFor(queueDraft, words);
     setErr(null);
     setLocal(null);
@@ -278,7 +282,7 @@ export function QueueComposer(p: QueueComposerProps) {
             </div>
             <p className="m-0 text-sm leading-snug">{t("chats6.q.failed.line", { name: p.first })}</p>
             <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={() => void send(q?.text ?? text)} disabled={busy} className={pill1} data-part="queue-retry">
+              <button type="button" onClick={() => void send(q?.text ?? text)} disabled={busy || off} className={pill1} data-part="queue-retry">
                 <RotateCcw aria-hidden="true" className="size-4" />
                 {t("chats6.q.retry")}
               </button>
@@ -370,7 +374,7 @@ export function QueueComposer(p: QueueComposerProps) {
             {t("chats6.composer.ask")}
           </button>
         </div>
-        <ReplyBox id={`${id}-text`} inputRef={boxRef} value={shown} onChange={change} onSend={() => { if (CAN_SEND.includes(view) && text.trim() !== "") void send(text.trim()); }} maxLength={1000} placeholder={t("chats6.composer.placeholder", { name: p.first })} disabled={readOnly || busy} />
+        <ReplyBox id={`${id}-text`} inputRef={boxRef} value={shown} onChange={change} onSend={() => { if (CAN_SEND.includes(view) && text.trim() !== "") void send(text.trim()); }} maxLength={1000} placeholder={t("chats6.composer.placeholder", { name: p.first })} disabled={readOnly || busy || (off && text === "")} />
         <div data-part="queue-status" aria-live="polite" className="flex flex-col">
           <div key={view} data-state={view} className="flex flex-col gap-2.5">
             {status()}
@@ -378,7 +382,7 @@ export function QueueComposer(p: QueueComposerProps) {
         </div>
         <div className="flex flex-wrap items-center gap-2" data-part="composer-tools">
           <div className="flex flex-wrap items-center gap-2">
-            <VoiceMic target={boxRef} focused />
+            {off ? null : <VoiceMic target={boxRef} focused />}
           </div>
           <div className="ml-auto flex items-center gap-2">
             <select aria-label={t("wa.reply.language")} value={language} onChange={(e) => setLanguage(e.target.value)} className="min-h-11 shrink-0 rounded-md border border-line bg-surface px-3 text-[13px] text-ink">
@@ -388,7 +392,7 @@ export function QueueComposer(p: QueueComposerProps) {
                 </option>
               ))}
             </select>
-            <button type="submit" disabled={busy || !CAN_SEND.includes(view) || text.trim() === ""} className={`${pill1} shrink-0`} data-part="queue-send">
+            <button type="submit" disabled={busy || off || !CAN_SEND.includes(view) || text.trim() === ""} className={`${pill1} shrink-0`} data-part="queue-send">
               {t("wa.reply.send")}
             </button>
           </div>
