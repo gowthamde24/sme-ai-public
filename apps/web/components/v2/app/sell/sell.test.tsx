@@ -145,7 +145,7 @@ describe("add and change", () => {
     expect(within(dialog).getByText("2 colours")).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole("button", { name: "Save product" }));
     await waitFor(() => expect(a.save).toHaveBeenCalledTimes(1));
-    expect(a.save).toHaveBeenCalledWith("products", null, { name: "Red Kanchi silk", price: "9,000", colours: ["red", "gold"], stock: "few_left", count: "2" }, { freshId: expect.stringMatching(UUID) });
+    expect(a.save).toHaveBeenCalledWith("products", null, { name: "Red Kanchi silk", price: "9,000", colours: ["red", "gold"], stock: "few_left", count: "2", band: "", fabric: "" }, { freshId: expect.stringMatching(UUID) });
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect((document.querySelector("[data-entry]") as HTMLElement).textContent).toContain("Red Kanchi silk");
     expect(document.querySelectorAll("[data-entry]")).toHaveLength(5);
@@ -359,6 +359,9 @@ describe("Say it, Take photos, Import a sheet: nothing is saved until Save", () 
     const dialog = await screen.findByRole("dialog");
     fireEvent.change(within(dialog).getByLabelText("Name"), { target: { value: "Red silk" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Red" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save product" }));
+    expect(a.save).not.toHaveBeenCalled(); // no price and no range: it is asked, not invented
+    fireEvent.change(within(dialog).getByLabelText("Price range"), { target: { value: "under_5k" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Save product" }));
     expect(await screen.findByRole("link", { name: "Add photos" })).toHaveAttribute("href", `${BASE}/catalogue/5e110009-0000-4000-8000-000000000001`);
     expect(document.querySelectorAll("[data-entry]")).toHaveLength(5);
