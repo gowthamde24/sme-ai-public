@@ -280,12 +280,6 @@ class CallsService:
                 continue
         return out
 
-    def call_back_last4(self, token: str, tenant_id: uuid.UUID, call_ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, str]:
-        """For the in-app assistant: only the last four digits of the numbers above, so the whole number never leaves this service on the way to a model. The database refuses anybody but Owner, Admin and Sales
-        (`call_back_numbers_for`, pgTAP 314 C4), and then there is nothing here. A number on the do-not-contact list is left out: the screen shows it with its warning."""
-        kept = self.call_back_numbers(token, tenant_id, call_ids)
-        return {call_id: n.phone[-4:] for call_id, n in kept.items() if not n.on_do_not_call and n.phone[-4:].isdigit()}
-
     def get(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID) -> CallDetailOut:
         row = self._repo.get(token, tenant_id, call_id)
         states = self.visit_states(token, tenant_id, [row])

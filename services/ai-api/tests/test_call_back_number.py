@@ -139,8 +139,7 @@ def test_the_lines_without_a_number_promise_no_call_back_in_any_language() -> No
 
 # ---- nothing else reads the table -----------------------------------------------------------------------------------------------------------------
 def test_only_the_named_files_know_the_table_or_its_functions() -> None:
-    """No dialer, campaign, rule, WhatsApp send, webhook or model reads the caller's number: the application files that name the table or its functions are exactly these.
-    (23 Dec 2026) The in-app assistant is told the LAST FOUR digits only, through `CallsService.call_back_last4`, and it is the only one that is."""
+    """No dialer, campaign, rule, WhatsApp send, webhook or model reads the caller's number: the application files that name the table or its functions are exactly these."""
     names = ("call_back_number", "call_back_numbers", "phone_call_back_number", "scheduler_purge_caller_numbers", "CallBackOut", "NumberPurge", "NumberKeeper")
     app = Path(__file__).resolve().parents[1] / "app"
     found = sorted(str(p.relative_to(app)) for p in app.rglob("*.py") if any(n in p.read_text(encoding="utf-8") for n in names))
@@ -149,8 +148,6 @@ def test_only_the_named_files_know_the_table_or_its_functions() -> None:
         "scheduler/worker.py", "telephony/call_back_number.py", "telephony/call_session.py", "telephony/housekeeping.py", "telephony/inbound_routes.py", "telephony/inbound_store.py",
         "telephony/models.py", "telephony/phone_llm.py", "telephony/repository.py", "telephony/routes.py", "telephony/service.py", "today/models.py", "today/routes.py",
     ], found
-    endings = sorted(str(p.relative_to(app)) for p in app.rglob("*.py") if "call_back_last4" in p.read_text(encoding="utf-8"))
-    assert endings == ["assistant/tools.py", "telephony/service.py"], endings
 
 
 # ---- the screens ----------------------------------------------------------------------------------------------------------------------------------
