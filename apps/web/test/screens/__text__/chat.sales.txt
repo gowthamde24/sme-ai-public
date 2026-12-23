@@ -14,6 +14,6 @@ Your message
 <textarea label="Your message" maxlength=1000>
 Language
 <select label="Language">
-  options: English=en* | Telugu=te | Hindi=hi | Kannada=kn | Tamil=ta
+  options: English=en* | Telugu=te | Hindi=hi | Kannada=kn
 A reply follows the same rules as every message: consent, quiet hours, and your OK for anything about money or promises. It may wait for approval or be held.
 [button type=submit disabled: Send reply]

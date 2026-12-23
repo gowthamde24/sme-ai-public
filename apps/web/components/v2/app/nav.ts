@@ -12,6 +12,8 @@ export type IconKey = "today" | "leads" | "quotes" | "orders" | "customers" | "c
 
 export type NavItem = {
   id: string;
+  /** Not offered anywhere (menus, tabs, More, the search palette) while its page keeps working for an old link: parked for launch (owner's walkthrough, 23 Dec: the Map tab is a list, not a map). */
+  parked?: true;
   label: string;
   icon: IconKey;
   /** The page this item opens for a business type with `module` instead of `path` (building materials: the catalogue IS /materials), so the menu never goes through a redirect (owner rule, 6 Nov). */
@@ -107,7 +109,7 @@ export const NAV: readonly NavGroup[] = [
       { id: "customers", label: "Customers", short: "Contacts", icon: "customers", path: "", tab: "companies", tabs: ["companies", "contacts"], also: ["/companies", "/contacts", "/customers"], module: "contacts", roles: ALL_ROLES },
       // job CO: a customer's delivery sites, and what customers owe (the shared ledger, ADR 0086); only a pack with the module offers them
       // app v4 part 5: Customers > Map, where the customers are (a list of real places); only while APP_V4 is on
-      { id: "map", label: "Map", icon: "customers", path: "/map", feature: "app_v4", roles: ALL_ROLES },
+      { id: "map", label: "Map", icon: "customers", path: "/map", feature: "app_v4", roles: ALL_ROLES, parked: true },
       // app v4 part 8: Overview > Everything it did, one timeline of what the assistant did (the Owner's and Admin's); only while APP_V4 is on
       { id: "everything", label: "Everything it did", icon: "report", path: "/everything", feature: "app_v4", roles: ADMINS },
       { id: "sites", label: "Sites", icon: "sites", path: "/sites", module: "sites", packOnly: true, roles: ALL_ROLES },
@@ -317,6 +319,7 @@ export type PackFrame = {
 
 /** Is this item offered to a business of this type? Absent pack: everything but the items that only exist with a pack. */
 export function offered(item: NavItem, view?: PackFrame | null): boolean {
+  if (item.parked) return false;
   if (item.feature !== undefined && !(view?.features ?? []).includes(item.feature)) return false;
   if (item.unlessFeature !== undefined && (view?.features ?? []).includes(item.unlessFeature)) return false;
   if (!view) return !item.packOnly;

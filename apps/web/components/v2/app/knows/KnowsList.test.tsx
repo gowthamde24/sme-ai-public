@@ -51,6 +51,13 @@ describe("the card on Today", () => {
     expect(screen.queryByText("Still missing")).toBeNull();
     expect(row("call_back")).toHaveTextContent("If a customer asks for a person: choose who calls back");
   });
+  it("'Change' under who calls back sits on its own line (block-level, never inline after the words), so the words keep their space and line up with the tick (walkthrough, 23 Dec)", () => {
+    render(<KnowsCard {...props(knows(["hours", "prices"]))} />);
+    const change = document.querySelector('[data-part="knows-change"]') as HTMLElement;
+    expect(change.className.split(" ")).toContain("flex");
+    expect(change.className.split(" ")).not.toContain("inline-flex");
+    expect(change.className.split(" ")).not.toContain("block");
+  });
   it("one button for each missing thing, in order; the known things have none", () => {
     render(<KnowsCard {...props(knows(["hours", "prices"]))} />);
     expect(screen.getAllByRole("link").map((a) => [a.getAttribute("aria-label"), a.getAttribute("href")])).toEqual([["Add: Open days and hours", `${BASE}/visits?view=hours`], ["Add: Prices", `${BASE}/what-you-sell`], ["Change: Who calls back", `${BASE}/ai-team/training?section=voice`]]);
@@ -60,7 +67,7 @@ describe("the card on Today", () => {
   });
   it("notes too long for a call: one line that opens the notes, even when all is known", () => {
     render(<KnowsCard {...props(knows([], DATA, false))} />);
-    expect(screen.getByRole("link", { name: "Calls can use only the first part of your notes. Make them shorter." })).toHaveAttribute("href", `${BASE}/ai-team/training?section=knowledge#about`);
+    expect(screen.getByRole("link", { name: "On calls, the rules in your notes always go first. The rest goes along as far as there is room." })).toHaveAttribute("href", `${BASE}/ai-team/training?section=knowledge#about`);
   });
 });
 

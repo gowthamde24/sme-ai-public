@@ -4,7 +4,7 @@ import logging
 import secrets
 import uuid
 from collections.abc import AsyncIterator, Callable
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 from typing import Any
 
@@ -78,6 +78,7 @@ from app.billing.service import BillingService
 from app.billing.webhook import router as billing_webhook_router
 from app.bootstrap.routes import router as bootstrap_router
 from app.bootstrap.today_summary import router as today_summary_router
+from app.browser_voice.free_talk import FreeTalk, PlatformAlarm, PostgrestCountStore
 from app.browser_voice.limits import Ledger, Limits
 from app.browser_voice.routes import parse_stt_modes
 from app.browser_voice.routes import router as browser_voice_router
@@ -422,7 +423,12 @@ from app.websearch.routes import router as research_router
 from app.websearch.wiring import build_research_web
 from app.whatsapp.graph import GraphClient
 from app.whatsapp.metered import metered
-from app.whatsapp.repository import WhatsAppStateError
+from app.whatsapp.repository import (
+    HasBusinessRecordsError,
+    KeyNotRecordedError,
+    NoNumberToIgnoreError,
+    WhatsAppStateError,
+)
 from app.whatsapp.routes import public_router as whatsapp_public_router
 from app.whatsapp.routes import router as whatsapp_router
 from app.whatsapp.wiring import build_whatsapp
@@ -771,11 +777,18 @@ def build_runtime(settings: Settings) -> Runtime | None:
     server_token = server_token_of(settings, config)   # app/server_calls.py
     voice_stack = build_voice(settings)
     live_calls = LiveCalls()
+    block_check = BlockCheck()   # SIGNUP_BOUNCES: bound below
     billing_webhook = _billing_webhook_session(settings, config)
     kyc_server = billing_webhook.token if billing_webhook is not None else None
     business_kyc = build_business_kyc(settings, config.rest_url, config.anon_key, kyc_server)
     phone_inbound = build_phone_inbound(
-        settings, config.rest_url, config.supabase_url, config.anon_key, live_calls, key_ring
+        settings,
+        config.rest_url,
+        config.supabase_url,
+        config.anon_key,
+        live_calls,
+        key_ring,
+        mail_sender=_notice_sender(settings, block_check),
     )
     billing_provider = _billing_provider(settings)
     # the provider usage ledger, as the scheduler account; None when that account is not configured
@@ -803,7 +816,6 @@ def build_runtime(settings: Settings) -> Runtime | None:
         settings, config.rest_url, f"{config.supabase_url}/auth/v1", config.anon_key,
         workspace_secrets,
     ))
-    block_check = BlockCheck()   # SIGNUP_BOUNCES: bound below
     runtime = Runtime(
         verifier=TokenVerifier.from_config(config),
         repository=PostgrestTenantRepository(config.rest_url, config.anon_key),
@@ -920,7 +932,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
         call_commands=_call_commands(settings, config, phone_inbound, live_calls),
         voice_sample=VoiceSampleService(voice_stack.tts if voice_stack is not None else None),
         call_voice=_call_voice(settings),
-        browser_voice=_browser_voice(settings, config),
+        browser_voice=_browser_voice(settings, config, server_token, block_check),
         usage_overview=settings.usage_overview == "on",
         phone_inbound=phone_inbound,
         auto_reply=PostgrestAutoReplySwitch(config.rest_url, config.anon_key),
@@ -1541,6 +1553,23 @@ _REPOSITORY_ERRORS: dict[type[Exception], ApiError] = {
         422, "confirmation_mismatch", "What you typed does not match. Check it and try again."
     ),
     # WhatsApp (job BR, ADR 0076). Fixed message: nothing from the data layer reaches a client.
+    HasBusinessRecordsError: ApiError(
+        409,
+        "has_business_records",
+        "This person has orders, quotes, money or school records,"
+        " so they cannot be removed as not a customer.",
+    ),
+    NoNumberToIgnoreError: ApiError(
+        409,
+        "no_number_to_ignore",
+        "This person shows no number on WhatsApp, so they cannot be ignored yet.",
+    ),
+    KeyNotRecordedError: ApiError(
+        409,
+        "erasure_key_missing",
+        "This person's number or e-mail could not be put on the do-not-contact list,"
+        " so nothing was removed. Try again later.",
+    ),
     WhatsAppStateError: ApiError(
         409,
         "whatsapp_state",
@@ -1725,7 +1754,33 @@ def _call_voice(settings: Settings) -> CallVoicePreview | None:
     return service
 
 
-def _browser_voice(settings: Settings, config: AuthConfig) -> BrowserVoice | None:
+def _free_talk(
+    settings: Settings, config: AuthConfig, server_token: Callable[[], str] | None, blocked: Any
+) -> FreeTalk | None:
+    """The free minutes of a person over all workspaces and of the platform; None: no free day is
+    set, so nothing is free or limited. Without the server's sign-in: counted in memory only."""
+    free, payer = settings.browser_voice_free_day_seconds, settings.browser_voice_payer_day_seconds
+    if not free:
+        return None
+    store, alarm = None, None
+    if server_token is not None:
+        rpc = RpcClient(config.rest_url, config.anon_key, timeout=4.0)
+        store = PostgrestCountStore(rpc, server_token)
+        alarm = PlatformAlarm(rpc, server_token, _notice_sender(settings, blocked))
+    return FreeTalk(
+        store,
+        person_seconds=min(max(free, payer), settings.browser_voice_day_seconds),
+        platform_seconds=settings.free_talk_platform_day_seconds,
+        alarm=alarm,
+    )
+
+
+def _browser_voice(
+    settings: Settings,
+    config: AuthConfig,
+    server_token: Callable[[], str] | None = None,
+    blocked: Any = None,
+) -> BrowserVoice | None:
     """Talk to the assistant in the browser (job DV). None unless BROWSER_VOICE_ENABLED and its keys
     are set; a half-set configuration stays off (the log names what is missing, never a key)."""
     if not settings.browser_voice_enabled:
@@ -1783,6 +1838,7 @@ def _browser_voice(settings: Settings, config: AuthConfig) -> BrowserVoice | Non
         stt_model=settings.stt_realtime_model,
         free_day_seconds=settings.browser_voice_free_day_seconds,
         payer_day_seconds=settings.browser_voice_payer_day_seconds,
+        free_talk=_free_talk(settings, config, server_token, blocked),
         limited_plans=spend_limits.plans(settings.spend_limit_plans),
         exempt_tenants=spend_limits.exempt(settings.spend_limit_exempt_tenants),
         limits=limits,
@@ -1960,6 +2016,11 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
             coordination.cancel()
         if warming is not None:
             warming.cancel()
+        missed = getattr(phone, "missed", None)
+        if missed is not None:   # a missed call being written is finished first
+            stopping = asyncio.to_thread(missed.stop)
+            with suppress(TimeoutError):
+                await asyncio.wait_for(stopping, timeout=5.0)
         if runtime is not None:
             if runtime.agents is not None and runtime.agents.executor is not None:
                 runtime.agents.executor.shutdown()

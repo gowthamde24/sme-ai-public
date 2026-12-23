@@ -4,7 +4,8 @@ import { DictInput, DictTextarea } from "../voice-input/Dictatable";
 import Link from "next/link";
 import * as React from "react";
 
-import { OUTBOX_CATEGORIES, OUTBOX_LANGUAGES } from "@/lib/api/outbox";
+import { OUTBOX_CATEGORIES } from "@/lib/api/outbox";
+import { LAUNCH_LANGS } from "@/lib/launch-langs";
 
 import { say, type TodayWords } from "../today/today-words";
 import { card, errorLine, field, help, label, okLine, primary, quiet, secondary } from "../visits/styles";
@@ -128,7 +129,7 @@ export function ContactLead({ words, actions, bookHref, sareeHref, todayHref, ad
                     {say(words, "contact.language")}
                   </label>
                   <select id="contact-lang" value={language} onChange={(e) => setLanguage(e.target.value)} className={field}>
-                    {OUTBOX_LANGUAGES.map((l) => (
+                    {LAUNCH_LANGS.map((l) => (
                       <option key={l} value={l}>
                         {say(words, `today.lang.${l}`)}
                       </option>
@@ -168,7 +169,7 @@ export function ContactLead({ words, actions, bookHref, sareeHref, todayHref, ad
                   {say(words, "contact.call.language")}
                 </label>
                 <select id="contact-lang" value={language} onChange={(e) => setLanguage(e.target.value)} className={field}>
-                  {OUTBOX_LANGUAGES.map((l) => (
+                  {LAUNCH_LANGS.map((l) => (
                     <option key={l} value={l}>
                       {say(words, `today.lang.${l}`)}
                     </option>

@@ -9,25 +9,38 @@ import { isCanonicalUuid } from "./crm";
  *
  * Who may do what (the API decides; the screen only hides what it would refuse): the log and a single message: Owner, Admin, Sales. The waiting queue, edit, approve (needs the second factor) and
  * reject: Owner and Admin. A call request is read by Owner, Admin and Sales; approving or declining it is the Owner's, with the second factor. A Viewer gets 403 on all of it.
- * A response that does not match the contract is an error and nothing is shown.
+ * A response that does not match the contract is an error. BUT a word this screen does not know yet (a newer API) is never one: it becomes `other` (or a neutral sentence) for that one message, and a ROW of a list that still cannot be read is
+ * left out, counted in `skipped` and logged without its content, never the whole list (mismatch hunt, 23 Dec).
  */
 export const OUTBOX_LANGUAGES = ["en", "te", "hi", "kn", "ta"] as const;
 export type OutboxLanguage = (typeof OUTBOX_LANGUAGES)[number];
-export const OUTBOX_CATEGORIES = ["reply_to_inbound", "info", "visit", "followup", "order_status", "other"] as const;
+/** `campaign_reminder`: approved campaigns, fee reminders and a lead rule's first WhatsApp (live API). A category this screen does not know reads as `other`. */
+export const OUTBOX_CATEGORIES = ["reply_to_inbound", "info", "visit", "followup", "order_status", "other", "campaign_reminder"] as const;
 export type OutboxCategory = (typeof OUTBOX_CATEGORIES)[number];
 export const OUTBOX_STATUSES = ["queued", "needs_approval", "sent", "blocked", "failed"] as const;
 export type OutboxStatus = (typeof OUTBOX_STATUSES)[number];
 export const OUTBOX_FLAGS = ["money", "commitment", "complaint"] as const;
-export type OutboxFlag = (typeof OUTBOX_FLAGS)[number];
+/** `other` = a flag word this screen does not know: still a flag (it keeps the message waiting; one press never sends it). */
+export type OutboxFlag = (typeof OUTBOX_FLAGS)[number] | "other";
+/** The languages a message may be IN (read side): the four, Tamil, and the paused Malayalam and Marathi an older message may carry; `other` = a word this screen does not know. What a person may WRITE in stays `OUTBOX_LANGUAGES`. */
+export type OutboxMessageLanguage = OutboxLanguage | "ml" | "mr" | "other";
 /** `system` = made by a fixed template of the shop itself (a visit confirmation, a reminder, an offered visit), job AS. */
 export const OUTBOX_SOURCES = ["owner", "assistant", "system"] as const;
-export type OutboxSource = (typeof OUTBOX_SOURCES)[number];
+/** `other` = a source word this screen does not know (never treated as a person's own words). */
+export type OutboxSource = (typeof OUTBOX_SOURCES)[number] | "other";
 /** The closed set of reasons a message is in the state it is in (fixed English `reason_text` comes with it). */
 export const OUTBOX_REASONS = [
   "auto_allowed", "quiet_hours", "owner_approved", "money", "commitment", "complaint", "model_flagged", "uncertain", "category_other", "no_inbound_window", "auto_off", "switch_off",
   "no_contact", "no_phone", "stopped", "erased", "no_opt_in", "no_key", "daily_limit", "owner_rejected", "send_failed",
+  // campaign_approved: the Owner approved the campaign it belongs to (live API, wave 3); not_confirmed: the shop has not answered "Is this a customer?" yet (C1 #1719)
+  "campaign_approved", "not_confirmed",
 ] as const;
-export type OutboxReason = (typeof OUTBOX_REASONS)[number];
+/** `other` = a reason word this screen does not know yet (a newer API): that ONE message is shown with a neutral sentence; a list is never refused for it (review of #1719, 23 Dec). */
+export type OutboxReason = (typeof OUTBOX_REASONS)[number] | "other";
+const reasonRead = (v: unknown): OutboxReason => {
+  if (typeof v !== "string" || v.length === 0 || v.length > 60) return bad("reason");
+  return (OUTBOX_REASONS as readonly string[]).includes(v) ? (v as OutboxReason) : "other";
+};
 export const CALL_STATUSES = ["requested", "approved", "rejected"] as const;
 export type CallStatus = (typeof CALL_STATUSES)[number];
 
@@ -39,7 +52,7 @@ export interface OutboxMessage {
   channel: "whatsapp";
   /** The exact words that go to the customer (with the AI-assistant line when it is the first message). Never shown anywhere but to a person who may decide it. */
   text: string;
-  language: OutboxLanguage;
+  language: OutboxMessageLanguage;
   category: OutboxCategory;
   source: OutboxSource;
   status: OutboxStatus;
@@ -65,8 +78,9 @@ export interface OutboxMessage {
   events: OutboxEvent[] | null;
 }
 
-export const OUTBOX_EVENT_KINDS = ["made", "queued", "held", "needs_approval", "approved", "rejected", "edited", "blocked", "sent", "failed"] as const;
-export type OutboxEventKind = (typeof OUTBOX_EVENT_KINDS)[number];
+export const OUTBOX_EVENT_KINDS = ["made", "queued", "held", "needs_approval", "approved", "rejected", "edited", "blocked", "sent", "failed", "delivered", "read", "delivery_failed"] as const;
+/** `other` = a step this screen does not know: shown with a neutral word, the rest of the history still opens. */
+export type OutboxEventKind = (typeof OUTBOX_EVENT_KINDS)[number] | "other";
 export const OUTBOX_ACTOR_KINDS = ["person", "assistant", "worker", "system"] as const;
 export type OutboxActorKind = (typeof OUTBOX_ACTOR_KINDS)[number];
 
@@ -102,6 +116,8 @@ export interface CallRequest {
 export interface OutboxPage {
   items: OutboxMessage[];
   next_cursor: string | null;
+  /** rows of this page that could not be read and were left out (the page says "N messages can't be shown"); 0 when all were read */
+  skipped: number;
 }
 
 type Rec = Record<string, unknown>;
@@ -135,7 +151,7 @@ function parseEvents(v: unknown): OutboxEvent[] | null {
   return v.map((e): OutboxEvent => {
     if (!isRecord(e) || !isRecord(e.actor)) return bad("event");
     return {
-      kind: oneOf(OUTBOX_EVENT_KINDS, e.kind, "event kind"),
+      kind: word(OUTBOX_EVENT_KINDS, e.kind, "event kind"),
       reason: e.reason === null || e.reason === undefined ? null : str(e.reason, "event reason", 60),
       reason_text: e.reason_text === null || e.reason_text === undefined ? null : str(e.reason_text, "event reason_text", 400),
       at: when(e.at, "event at"),
@@ -150,6 +166,11 @@ function parseEvents(v: unknown): OutboxEvent[] | null {
 
 export const OUTBOX_FAILURES = ["adapter_error", "timeout", "rejected", "window_closed", "template_required", "recipient_unreachable", "rate_limited", "not_configured"] as const;
 export type OutboxFailure = (typeof OUTBOX_FAILURES)[number] | "other";
+/** A closed word: one of `known`, `other` for a word this screen does not know yet (a newer API), a contract error only when it is not a word at all. */
+function word<const T extends readonly string[]>(known: T, v: unknown, field: string): T[number] | "other" {
+  if (typeof v !== "string" || v === "" || v.length > 60) return bad(field);
+  return (known as readonly string[]).includes(v) ? (v as T[number]) : "other";
+}
 const failureRead = (v: unknown): OutboxFailure | null => (v === null || v === undefined ? null : (OUTBOX_FAILURES as readonly unknown[]).includes(v) ? (v as OutboxFailure) : "other");
 
 export function parseOutboxMessage(json: unknown): OutboxMessage {
@@ -164,13 +185,13 @@ export function parseOutboxMessage(json: unknown): OutboxMessage {
     city: nullableStr(json.city, "city", 200),
     channel: "whatsapp",
     text: str(json.text, "text", 3200),
-    language: oneOf(OUTBOX_LANGUAGES, json.language, "language"),
-    category: oneOf(OUTBOX_CATEGORIES, json.category, "category"),
-    source: oneOf(OUTBOX_SOURCES, json.source, "source"),
+    language: word([...OUTBOX_LANGUAGES, "ml", "mr"] as const, json.language, "language"),
+    category: word(OUTBOX_CATEGORIES, json.category, "category"),
+    source: word(OUTBOX_SOURCES, json.source, "source"),
     status: oneOf(OUTBOX_STATUSES, json.status, "status"),
-    reason: oneOf(OUTBOX_REASONS, json.reason, "reason"),
+    reason: reasonRead(json.reason),
     reason_text: str(json.reason_text, "reason_text", 400),
-    flags: json.flags.map((f) => oneOf(OUTBOX_FLAGS, f, "flag")),
+    flags: json.flags.map((f) => word(OUTBOX_FLAGS, f, "flag")),
     model_flagged: bool(json.model_flagged, "model_flagged"),
     uncertain: bool(json.uncertain, "uncertain"),
     disclosure_added: bool(json.disclosure_added, "disclosure_added"),
@@ -191,7 +212,18 @@ export function parseOutboxPage(json: unknown): OutboxPage {
   if (!isRecord(json) || !Array.isArray(json.items) || json.items.length > 100) return bad("page");
   const cursor = json.next_cursor;
   if (cursor !== null && (typeof cursor !== "string" || cursor === "" || cursor.length > 400)) return bad("next_cursor");
-  return { items: json.items.map(parseOutboxMessage), next_cursor: cursor };
+  const items: OutboxMessage[] = [];
+  let skipped = 0;
+  for (const raw of json.items) {
+    try {
+      items.push(parseOutboxMessage(raw));
+    } catch (error) {
+      if (!(error instanceof ApiContractError)) throw error;
+      skipped += 1; // left out; logged below without any of its content
+    }
+  }
+  if (skipped > 0) console.warn(`Outbox: ${skipped} message(s) of a page could not be read and were left out`);
+  return { items, next_cursor: cursor, skipped };
 }
 
 export function parseCallRequest(json: unknown): CallRequest {

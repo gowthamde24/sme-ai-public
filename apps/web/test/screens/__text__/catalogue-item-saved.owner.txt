@@ -50,7 +50,7 @@ Caption
 <textarea label="Caption" maxlength=1000 value="Here is DEMO Maroon Kanchi pattu from our shop. Tell us if you would like to see more." described-by="Write it in the customer’s language. If it mentions a price or makes a promise, it waits for the owner to approve.">
 Write it in the customer’s language. If it mentions a price or makes a promise, it waits for the owner to approve. Language of the message
 <select label="Language of the message">
-  options: English=en* | Telugu=te | Hindi=hi | Kannada=kn | Tamil=ta
+  options: English=en* | Telugu=te | Hindi=hi | Kannada=kn
 Preview [image: DEMO Maroon Kanchi pattu, photo 1] [image: DEMO Maroon Kanchi pattu, photo 2] [image: DEMO Maroon Kanchi pattu, photo 3] Here is DEMO Maroon Kanchi pattu from our shop. Tell us if you would like to see more. This is how the message will look on WhatsApp. Nothing has been sent yet.
 <checkbox label="Keep a record of this" checked described-by="Ticked: when a WhatsApp message has really gone out, it is added to this lead's history so follow-ups know. Unticked: it still goes under the same rules, but no record is made.">
 Keep a record of this Ticked: when a WhatsApp message has really gone out, it is added to this lead's history so follow-ups know. Unticked: it still goes under the same rules, but no record is made.

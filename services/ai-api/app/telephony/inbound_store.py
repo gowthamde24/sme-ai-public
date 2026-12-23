@@ -204,6 +204,11 @@ class CallRow:
     def mark_in_progress(self, call_id: uuid.UUID, provider_call_sid: str | None) -> None:
         self._store._call("phone_call_update", {"p_tenant_id": str(self._tenant), "p_call_id": str(call_id), "p_state": "in_progress", "p_provider_call_sid": provider_call_sid})
 
+    def state(self, call_id: uuid.UUID) -> str | None:
+        """How the row stands now (read only)."""
+        out = self._store._call("phone_call_state", {"p_tenant_id": str(self._tenant), "p_call_id": str(call_id)})
+        return str(out["state"]) if isinstance(out, dict) and out.get("state") else None
+
     def note(self, call_id: uuid.UUID, assistant_name: str | None, line_id: str | None) -> None:
         """The assistant's name and the line this call came in on (for the live bar). Once; a second note keeps the first."""
         self._store._call("phone_call_note", {"p_tenant_id": str(self._tenant), "p_call_id": str(call_id), "p_assistant_name": assistant_name, "p_line_id": line_id})

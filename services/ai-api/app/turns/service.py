@@ -29,6 +29,7 @@ from app.assistant.tools import Ctx, State
 from app.assistant.voice import region_for
 from app.assistant_work.setup_words import localize_card
 from app.auth.deps import Runtime, TenantContext, _second_factor_on
+from app.display_name import without_number
 from app.errors import ApiError
 from app.tasks.models import AnswerIn, PlanIn, TaskOut
 from app.tenancy.models import Role
@@ -637,7 +638,8 @@ def conversation_lines(history: list[dict[str, Any]], limit: int = 12, chars: in
     """The conversation so far as short lines, oldest first ("owner: ...", "assistant: ..."): what the planner and the router need to understand "just ask how is she" (owner, 14 Nov 2026: the composer forgot the turns before)."""
     lines = []
     for h in history[-limit:]:
-        text = " ".join(str(h.get("body") or "").split())[:chars]
+        text = " ".join(str(h.get("body") or "").split())
+        text = (text if h.get("role") == "user" else without_number(text))[:chars]
         if text:
             lines.append(("owner: " if h.get("role") == "user" else "assistant: ") + text)
     return lines

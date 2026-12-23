@@ -35,7 +35,21 @@ export function periodOf(query: Readonly<Record<string, string | string[] | unde
   return build("14", shiftDay(today, -13), today);
 }
 
-/** The address of the page for a period. */
+/** The last `n` days, today included (the Performance page: 7, 30 or 90). */
+export function lastDays(n: number, now: number): Period {
+  const today = todayInIndia(now);
+  return build("custom", shiftDay(today, 1 - n), today);
+}
+
+/** An old Reports address (`?range=today|14|month|custom`) as the query of the Performance page: the shortest of 7, 30 (its default, so nothing) or 90 days that holds the whole period asked for. */
+export function performanceQuery(query: Readonly<Record<string, string | string[] | undefined>>, now: number): string {
+  if (first(query.range) === undefined) return "";
+  const { from } = periodOf(query, now);
+  const holds = (n: number): boolean => from >= shiftDay(todayInIndia(now), 1 - n);
+  return holds(7) ? "?days=7" : holds(30) ? "" : "?days=90";
+}
+
+/** The address of a period (an old Reports address: /report leads to the Performance page). */
 export function periodHref(base: string, key: PeriodKey, custom?: { from: string; to: string }): string {
   if (key === "14") return `${base}/report`;
   if (key === "custom" && custom) return `${base}/report?range=custom&from=${custom.from}&to=${custom.to}`;
