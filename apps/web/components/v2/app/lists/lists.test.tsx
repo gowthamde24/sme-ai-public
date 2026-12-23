@@ -37,17 +37,19 @@ const ROWS: RowPage = { items: [
 const acts = () => ({ load: vi.fn(async () => ({ ok: true as const, data: ROWS })), save: vi.fn(async (id: string, input: { name: string }) => ({ ok: true as const, data: { id, name: input.name, cells: {}, active: true } })), remove: vi.fn(async () => ({ ok: true as const, data: true as const })) });
 
 describe("lists: the cards", () => {
-  it("one boxed card per list with its kind, name and items, Add a list for an owner, and how many of the allowed lists are used", () => {
+  it("one boxed card per list with its kind, name and items, and Add a list for an owner", () => {
     render(<ListCards lists={[LIST]} words={words} base="/b" canAdd />);
     const card = document.querySelector(`[data-list="${LIST.id}"]`) as HTMLElement;
     expect(card).toHaveAttribute("href", `/b/lists/${LIST.id}`);
     expect(within(card).getByText("Products")).toBeInTheDocument();
     expect(within(card).getByText("3 items")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Add a list" })).toHaveAttribute("href", "/b/lists/new");
-    expect(screen.getByText("1 of 10 lists used.")).toBeInTheDocument();
   });
   it("no Add a list for someone who cannot add", () => {
     render(<ListCards lists={[]} words={words} base="/b" canAdd={false} />);
+    expect(document.querySelector('[data-part="lists"]')).toBeNull(); // no lists and no way to add one: no empty heading
+    render(<ListCards lists={[LIST]} words={words} base="/b" canAdd={false} />);
+    expect(document.querySelector(`[data-list="${LIST.id}"]`)).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Add a list" })).toBeNull();
   });
 });
@@ -199,13 +201,34 @@ describe("lists: Edit columns", () => {
 });
 
 describe("What you sell for a textile owner (26 Nov 2026)", () => {
-  it("a built-in list (the saree catalogue) leads to the screen where it is edited, not to a rows page; it does not count against the lists used", () => {
+  it("a built-in list (the saree catalogue) leads to the screen where it is edited, not to a rows page; it does not count against the lists used, which are said only near the limit (23 Dec)", () => {
     const sarees: SellList = { ...LIST, id: "22222222-2222-4222-8222-222222222222", name: "Sarees", builtin: "catalogue", editIn: "catalogue" };
     render(<ListCards lists={[sarees, LIST]} words={words} base="/app/tenants/t/what-you-sell" canAdd />);
     const card = document.querySelector(`[data-list="${sarees.id}"]`) as HTMLElement;
     expect(card).toHaveAttribute("href", "/app/tenants/t/catalogue");
     expect(card).toHaveTextContent("Edit in the catalogue");
-    expect(screen.getByText(/1 of 10/)).toBeInTheDocument();
+    expect(screen.queryByText(/of 10/)).toBeNull();
+    cleanup();
+    const own = (n: number) => Array.from({ length: n }, (_, i): SellList => ({ ...LIST, id: `33333333-3333-4333-8333-${String(i).padStart(12, "0")}` }));
+    render(<ListCards lists={[sarees, ...own(7)]} words={words} base="/app/tenants/t/what-you-sell" canAdd />);
+    expect(screen.queryByText(/of 10/)).toBeNull();
+    cleanup();
+    render(<ListCards lists={[sarees, ...own(8)]} words={words} base="/app/tenants/t/what-you-sell" canAdd />);
+    expect(screen.getByText(/8 of 10/)).toBeInTheDocument();
+  });
+  it("the four styles of this page open here by ?style=, named in the person's language, never by the database's English name", () => {
+    const styles = (["services", "courses", "properties", "pricelist"] as const).map((b, i): SellList => ({ ...LIST, id: `44444444-4444-4444-8444-00000000000${i}`, name: "DB name", builtin: b, editIn: "what_you_sell" }));
+    render(<ListCards lists={styles} words={words} base="/app/tenants/t/what-you-sell" canAdd modules={[]} />);
+    for (const l of styles) {
+      const card = document.querySelector(`[data-list="${l.id}"]`) as HTMLElement;
+      expect(card).toHaveAttribute("href", `/app/tenants/t/what-you-sell?style=${l.builtin}`);
+      expect(card).toHaveTextContent("Open and edit");
+    }
+    expect(document.body).not.toHaveTextContent("DB name");
+    cleanup();
+    render(<ListCards lists={styles} words={appDict("te") as typeof words} base="/b" canAdd />);
+    expect(document.body).toHaveTextContent("సర్వీసులు");
+    expect(document.body).toHaveTextContent("తెరిచి ఎడిట్ చేయండి");
   });
   it("'Add starter lists': one plain sentence of what it makes, nothing made until the button, then the page reads the lists again", async () => {
     const make = vi.fn(async () => ({ ok: true as const, data: true as const }));

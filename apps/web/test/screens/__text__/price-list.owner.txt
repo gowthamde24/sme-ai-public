@@ -16,7 +16,7 @@ Choose a CSV file
 <file label="Choose a CSV file" accept=.csv,text/csv,text/plain>
 Or paste the file's text
 <textarea name=csv label="Or paste the file's text" placeholder="sku,name,unit_price,moq,tax_bps">
-Columns: sku, name, unit_price, moq, tax_bps and, optionally, min_qty_1, price_1 up to min_qty_5, price_5 . Prices are in rupees (4200 or 1,200.50). Every product code (sku) must already be a product in your catalog. In plain words: sku is the product's code, unit_price is the price in rupees, moq is the smallest quantity you sell, and tax_bps is the GST: 500 means ₹5 of tax on every ₹100 (1800 means ₹18). Example, one product on each line: SAREE-001,Maroon Kanchi pattu,38500,1,500
+Columns: sku, name, unit_price, moq, tax_bps and, optionally, min_qty_1, price_1 up to min_qty_5, price_5 . Prices are in rupees (4200 or 1,200.50). Every product code (sku) must already be a product in your catalog. In plain words: sku is the product's code, unit_price is the price in rupees, moq is the smallest quantity you sell, and tax_bps is the GST: 500 means ₹5 of tax on every ₹100 (1800 means ₹18). Example, one product on each line: ITEM-001,Product A,450,1,500
 [button type=button: Download an example file]
 The price list starts on
 <date name=effective_from label="The price list starts on" required value=2026-10-06>
@@ -26,7 +26,7 @@ Checking writes nothing.
 ## Price ranges
 A quote outside this range shows a warning; it never blocks the quote.
 [button type=button: Add an item type]
-[Add a saree type with a price-list code](/app/tenants/22222222-2222-2222-2222-222222222222/products/new)
+[Add a product with a price-list code](/app/tenants/22222222-2222-2222-2222-222222222222/products/new)
 {label="Item types, in order"}
 table "Item types, in order":
   | th Name | th Code | th Can be used | th Position | th Lowest price | th Highest price | th Edit |
