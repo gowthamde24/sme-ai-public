@@ -5,7 +5,7 @@
     POST /v1/webhooks/whatsapp     a notification; X-Hub-Signature-256 must match the app secret -> 200 {"received": n, ...counts}
 
   A BUSINESS
-    GET  /v1/tenants/{t}/whatsapp/account                        Owner/Admin     -> {configured, status, waba_id, phone_number_id, display_phone, coexistence, token_ref, token_available}
+    GET  /v1/tenants/{t}/whatsapp/account                        Owner/Admin     -> {configured, status, waba_id, phone_number_id, display_phone, coexistence, token_ref, token_available, disconnect_reason}
     PUT  /v1/tenants/{t}/whatsapp/account                        Owner + 2FA     {waba_id, phone_number_id, display_phone?, coexistence, token_ref}   (what Embedded Signup returns)
     POST /v1/tenants/{t}/whatsapp/account/activate | disable     Owner + 2FA
     GET  /v1/tenants/{t}/whatsapp/templates                      Owner/Admin
@@ -38,6 +38,7 @@ from app.display_name import lead_title, real_name
 from app.errors import ApiError, not_found
 from app.hardening.clientip import request_address
 from app.integrations.ratelimit import SlidingWindow
+from app.suppression import service as suppression
 from app.tenancy.models import Role
 from app.whatsapp import first_templates, not_sent, webhook
 from app.whatsapp.models import (
@@ -45,6 +46,8 @@ from app.whatsapp.models import (
     ChatAssistantIn,
     ChatDoneIn,
     ConnectIn,
+    NumberUseIn,
+    RequestIdIn,
     TemplateIn,
     TemplateStatusIn,
 )
@@ -60,6 +63,7 @@ OwnerStrong = Annotated[TenantContext, Depends(require_tenant_role(Role.OWNER, s
 OwnerAdmin = Annotated[TenantContext, Depends(require_tenant_role(Role.OWNER, Role.ADMIN))]
 OwnerAdminStrong = Annotated[TenantContext, Depends(require_tenant_role(Role.OWNER, Role.ADMIN, strong=True))]   # sending words to Meta for review is outward-facing: the second factor (where the person turned it on) applies
 SalesPlus = Annotated[TenantContext, Depends(require_tenant_role(Role.OWNER, Role.ADMIN, Role.SALES))]
+OwnerOnly = Annotated[TenantContext, Depends(require_tenant_role(Role.OWNER))]   # "Not a customer" (no second factor asked here: the database asks it of a person who has one)
 
 # the webhook is public: a generous allowance for Meta (it may batch and retry), a stingy one for anything that fails the signature
 PER_ADDRESS = SlidingWindow(1200, 60)
@@ -314,6 +318,15 @@ def _waba_used_elsewhere(wa: Any, ctx: TenantContext, waba: str) -> bool:
 
 @router.post("/whatsapp/account/activate")
 def activate(ctx: OwnerStrong, runtime: RuntimeDep) -> dict[str, Any]:
+    """"Switch on" (after a Disconnect): our app is subscribed to the account's webhooks FIRST (Disconnect took the subscription away), then the account is switched on, so it never
+    shows active while it receives nothing; a refused subscription changes nothing (502), and an account that is on stays on (review, 23 Dec 2026)."""
+    wa = _wa(runtime)
+    account = wa.repository.account_get(ctx.principal.token, ctx.tenant.id)
+    token = wa.tokens.get(str(account.get("token_ref"))) if account.get("configured") else None
+    if wa.graph is None or token is None or not account.get("waba_id") or account.get("number_moved") is True:
+        raise ApiError(409, "whatsapp_not_configured", "Set up the WhatsApp number and its token first.")
+    if not wa.graph.subscribe_app(str(account["waba_id"]), token).ok:
+        raise ApiError(502, "whatsapp_connect_refused", "WhatsApp did not accept the connection. Try again in a minute.")
     return _wa(runtime).repository.account_set_status(ctx.principal.token, ctx.tenant.id, "active")
 
 
@@ -550,6 +563,64 @@ def get_conversation(lead_id: str, ctx: SalesPlus, runtime: RuntimeDep, limit: A
     thread["next_before"] = items[-1]["at"] if len(items) == limit else None
     thread["auto_reply_available"] = _auto_reply_available()
     return thread
+
+
+# ------------------------------------------------------------------------------------------------ "Is this a customer?" and "Not a customer" (23 Dec 2026, migration 20261231998730)
+@router.put("/whatsapp/number-use")
+def set_number_use(body: NumberUseIn, ctx: OwnerAdmin, runtime: RuntimeDep) -> dict[str, Any]:
+    """Whether the connected number is only for the business ("business_only": chats work as before) or also for private chats ("shared": a new chat is asked "Is this a customer?"
+    and nothing automatic goes to that person until a member answers). Owner or Admin. A change affects new chats only."""
+    return dict(_wa(runtime).repository.number_use_set(ctx.principal.token, ctx.tenant.id, body.use))
+
+
+@router.post("/conversations/{lead_id}/customer")
+def confirm_customer(lead_id: str, ctx: SalesPlus, runtime: RuntimeDep) -> dict[str, Any]:
+    """"Yes, a customer": the question disappears for everyone and automatic messages may go again. Records the answer only, no consent."""
+    return dict(_wa(runtime).repository.customer_check_yes(ctx.principal.token, ctx.tenant.id, _id(lead_id)))
+
+
+@router.get("/conversations/{lead_id}/not-a-customer")
+def not_a_customer_check(lead_id: str, ctx: OwnerOnly, runtime: RuntimeDep) -> dict[str, Any]:
+    """What a "Not a customer" press would do, for the confirm text: {can_press, refused (null | "has_business_records" | "no_number"), visits: [{starts_at}] (cancelled by
+    the press), other_contacts (more contacts with the same number, removed too)}. Owner only."""
+    wa = _wa(runtime)
+    lead = _id(lead_id)
+    _record_keys_first(wa, runtime, ctx, lead)   # as the press does: a contact whose key was never recorded does not make the confirm screen fail
+    return dict(wa.repository.not_a_customer_check(ctx.principal.token, ctx.tenant.id, lead))
+
+
+@router.post("/conversations/{lead_id}/not-a-customer")
+def not_a_customer(lead_id: str, body: RequestIdIn, ctx: OwnerOnly, runtime: RuntimeDep) -> dict[str, Any]:
+    """"Not a customer" (Owner only): in one step, every contact with this number is removed (the existing erasure: contact, text, phone messages, notes of earlier calls),
+    the number is ignored from now on (nothing from or to it is stored; incoming calls are still answered; we never call it) and their upcoming visits are cancelled.
+    Answers {ignored, removed, visits_cancelled: [{starts_at}], can_send_after_undo}; the same request id again answers the same. 409 `has_business_records` (orders,
+    quotes, money or school records), 409 `no_number_to_ignore` (Meta gave this person no number) and 409 `erasure_key_missing` (a key could not be recorded): nothing happened."""
+    wa = _wa(runtime)
+    lead = _id(lead_id)
+    _record_keys_first(wa, runtime, ctx, lead)
+    return dict(wa.repository.not_a_customer(ctx.principal.token, ctx.tenant.id, lead, body.request_id))
+
+
+def _record_keys_first(wa: Any, runtime: Runtime, ctx: TenantContext, lead: uuid.UUID) -> None:
+    """ADR 0020, as the erasure route does: the suppression keys of EVERY contact with this number are recorded FIRST (idempotent), so none is left behind and the
+    erasure is not refused for a missing key; a key that cannot be recorded makes the database refuse (SM221: 409 `erasure_key_missing`), nothing done."""
+    for person in wa.repository.not_a_customer_people(ctx.principal.token, ctx.tenant.id, lead):
+        suppression.record_for_contact(
+            runtime.suppression, runtime.key_ring, ctx.principal.token, uuid.UUID(str(person["id"])), person.get("email"), person.get("phone")
+        )
+
+
+@router.get("/ignored-numbers")
+def list_ignored_numbers(ctx: OwnerOnly, runtime: RuntimeDep) -> dict[str, Any]:
+    """The people marked "Not a customer", by the last three digits and the day: [{id, last3, created_at}]. Owner only."""
+    return {"ignored_numbers": _wa(runtime).repository.ignored_list(ctx.principal.token, ctx.tenant.id)}
+
+
+@router.delete("/ignored-numbers/{ignored_id}")
+def undo_ignored_number(ignored_id: str, ctx: OwnerOnly, runtime: RuntimeDep) -> dict[str, Any]:
+    """Undo "Not a customer": the person's messages are stored again (a new message makes a new contact; old text stays gone). `can_send`: whether Stack19 may write to them again
+    (false when the number was stopped before the press, or after it: an opt-out, a do-not-call entry, an erasure request)."""
+    return dict(_wa(runtime).repository.ignored_undo(ctx.principal.token, ctx.tenant.id, _id(ignored_id)))
 
 
 @router.post("/conversations/{lead_id}/assistant")

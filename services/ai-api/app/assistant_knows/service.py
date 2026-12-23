@@ -54,11 +54,6 @@ def _rows(raw: Mapping[str, Any], key: str) -> list[dict[str, Any]]:
     return [r for r in value if isinstance(r, dict)] if isinstance(value, list) else []
 
 
-def _note_lines(raw: Mapping[str, Any]) -> list[str]:
-    notes = fact_pack.strip_amounts(str(raw.get("notes") or "")).strip()   # as the builder reads them
-    return [" ".join(line.split()) for line in notes.splitlines() if line.strip()]
-
-
 def _hhmm(minute: int) -> str:
     return f"{minute // 60:02d}:{minute % 60:02d}"
 
@@ -78,15 +73,8 @@ def _rupees(paise: int) -> int | float:
 
 
 def _first_range(raw: Mapping[str, Any]) -> RangeData | None:
-    """The first range of the raw pack that the builder accepts (a name, from > 0, up to >= from): the builder puts ranges first."""
-    for row in _rows(raw, "price_ranges"):
-        try:
-            low, high = int(row["from_paise"]), int(row["up_to_paise"])
-        except (KeyError, TypeError, ValueError):
-            continue
-        if " ".join(str(row.get("name") or "").split()) and 0 < low <= high:
-            return RangeData(from_rupees=_rupees(low), up_to_rupees=_rupees(high))
-    return None
+    """The first range with a top, in the builder's own order (the row that covers everything first)."""
+    return next((RangeData(from_rupees=_rupees(low), up_to_rupees=_rupees(high)) for _, low, high in fact_pack.range_groups(dict(raw)) if high is not None), None)
 
 
 def _item(key: Key, known: bool, summary: str | None, data: ItemData | None = None, *, data_when_unknown: bool = False) -> KnowsItem:
@@ -122,8 +110,8 @@ def _from_pack(raw: Mapping[str, Any], now: datetime | None) -> tuple[dict[Key, 
     first_range = _first_range(raw) if ranges else None
     not_ranges = len(prices) - len(ranges)   # exact prices AND open-top lines ("X: from Rs 700"): counted, never said
     # what the call can name: the catalogue and list items, or the priced rows (exact, ranges, open-top), whichever is larger (a list with only prices still sells something)
-    sells = max(len([1 for k, _ in facts if k in ("catalogue", "item")]), len(_rows(raw, "catalogue")) + len(_rows(raw, "items")), len(prices))
-    notes_fit = len([1 for k, _ in facts if k == "notes"]) >= len(_note_lines(raw))
+    sells = max(len([1 for k, _ in facts if k in ("catalogue", "item")]), len(_rows(raw, "catalogue")) + len(_rows(raw, "items")), len(prices) + pack.merged_names)   # (rows with the same range share a line)
+    notes_fit = len([1 for k, _ in facts if k == "notes"]) >= len(fact_pack.note_lines(str(raw.get("notes") or "")))
     return {
         "hours": _item("hours", bool(weekly_lines), short(hours_summary), hours_data),   # only holiday dates and no weekly hours: not known
         "sells": _item("sells", sells > 0, _n(sells, "item", "items"), CountData(count=sells)),

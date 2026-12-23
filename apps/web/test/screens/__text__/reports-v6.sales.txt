@@ -1,2 +1,1 @@
-# This page is for the owner and admins
-Ask the owner to share the week's numbers with you.
+[redirect to /app/tenants/22222222-2222-2222-2222-222222222222/performance]

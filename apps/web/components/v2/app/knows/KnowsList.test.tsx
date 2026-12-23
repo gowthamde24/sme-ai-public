@@ -67,7 +67,7 @@ describe("the card on Today", () => {
   });
   it("notes too long for a call: one line that opens the notes, even when all is known", () => {
     render(<KnowsCard {...props(knows([], DATA, false))} />);
-    expect(screen.getByRole("link", { name: "Calls can use only the first part of your notes. Make them shorter." })).toHaveAttribute("href", `${BASE}/ai-team/training?section=knowledge#about`);
+    expect(screen.getByRole("link", { name: "On calls, the rules in your notes always go first. The rest goes along as far as there is room." })).toHaveAttribute("href", `${BASE}/ai-team/training?section=knowledge#about`);
   });
 });
 

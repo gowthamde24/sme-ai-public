@@ -208,9 +208,18 @@ export function SalesChart({ labels, totals, partial = null, summary }: { labels
   );
 }
 
+/** Prints the page (the browser's "Save as PDF"). A folded part marked `data-print-open` is unfolded first, so the paper has every number, and folded again after. */
+function printAll(): void {
+  const folded = [...document.querySelectorAll<HTMLDetailsElement>("details[data-print-open]:not([open])")];
+  for (const d of folded) d.open = true;
+  window.addEventListener("afterprint", () => folded.forEach((d) => (d.open = false)), { once: true });
+  // two frames: the charts in the part take the width of the page first
+  requestAnimationFrame(() => requestAnimationFrame(() => window.print()));
+}
+
 export function PrintButton({ label, className }: { label: string; className: string }) {
   return (
-    <button type="button" onClick={() => window.print()} className={className} data-part="download-pdf">
+    <button type="button" onClick={printAll} className={className} data-part="download-pdf">
       {label}
     </button>
   );

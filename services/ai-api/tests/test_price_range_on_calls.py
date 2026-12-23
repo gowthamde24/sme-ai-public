@@ -58,7 +58,9 @@ def test_many_ranges_never_push_out_an_exact_price_and_the_note_is_said_once() -
 def test_only_ranges_may_use_the_whole_price_section() -> None:
     ranges = [{"name": f"Collection {i}", "from_paise": 50000, "up_to_paise": 10000000} for i in range(40)]
     lines = _prices({"price_ranges": ranges})
-    assert lines[0] == fp.RANGE_NOTE and len(lines) > 20
+    assert lines[0] == fp.RANGE_NOTE and all(f"Collection {i}" in " ".join(lines) for i in range(40)), "all 40 are named (rows with the same range share a line since 23 Dec 2026)"
+    different = _prices({"price_ranges": [{**r, "from_paise": 50000 + 100 * i} for i, r in enumerate(ranges)]})
+    assert different[0] == fp.RANGE_NOTE and len(different) > 20
 
 
 def test_lakh_and_crore_amounts_are_read_whole_and_unlisted_ones_stay_blocked() -> None:

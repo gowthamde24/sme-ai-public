@@ -216,6 +216,7 @@ def build_parts(bv: BrowserVoice, runtime: Runtime, ctx: TenantContext, emit: Ca
     )
 
 
+DAY_USED = "Today's talking time is used up. It starts again at midnight, India time. You can still type your questions."
 BUSY_GRACE_TRIES, BUSY_GRACE_STEP_S = 8, 0.25   # up to two seconds for the previous session of the workspace to let go
 
 
@@ -459,15 +460,15 @@ async def voice_chat(ws: WebSocket, tenant_id: str) -> None:
             await run_in_threadpool(ensure_in_workspace, runtime.repository, ctx.principal.token, ctx.tenant.id, [thread])
         except Exception:   # noqa: BLE001
             return await _refuse(ws, 4404, "not_found", "That chat is not in this workspace.")
-    await run_in_threadpool(spend_limits.apply_talk_day, runtime, ctx)
-    refused = await run_in_threadpool(bv.ledger.admit, ctx.tenant.id, ctx.principal.token)
+    ledger = await run_in_threadpool(spend_limits.talk_ledger, runtime, ctx)
+    refused = await run_in_threadpool(ledger.admit, ctx.tenant.id, ctx.principal.token)
     for _ in range(BUSY_GRACE_TRIES if refused == "busy" else 0):   # the person's own last session is still closing (a tab that reconnects at once: owner's Talk test, 15 Nov, "Couldn't connect" until Try again)
         await asyncio.sleep(BUSY_GRACE_STEP_S)
-        refused = await run_in_threadpool(bv.ledger.admit, ctx.tenant.id, ctx.principal.token)
+        refused = await run_in_threadpool(ledger.admit, ctx.tenant.id, ctx.principal.token)
         if refused != "busy":
             break
     if refused is not None:
-        return await _refuse(ws, 4429, refused, "Too many voice sessions, or today's talking time is used up. Try again later.")
+        return await _refuse(ws, 4429, refused, DAY_USED if refused == "daily_limit" else "Too many voice sessions. Try again in a minute.")
     usage = Usage()
     try:
         box: dict[str, Callable[[str, dict[str, Any]], None]] = {"emit": lambda kind, data: None}
@@ -477,7 +478,7 @@ async def voice_chat(ws: WebSocket, tenant_id: str) -> None:
 
         if practice:
             parts = await practice_parts(bv, runtime, ctx, str(language), _employee_id(first))
-            practice_session = PracticeCallSession(StarletteSocket(ws), parts, tenant_id=ctx.tenant.id, user_id=ctx.principal.user_id, language=str(language), limits=bv.limits, ledger=bv.ledger, usage=usage, token=ctx.principal.token, mode="live", usage_recorder=getattr(runtime, "usage", None))
+            practice_session = PracticeCallSession(StarletteSocket(ws), parts, tenant_id=ctx.tenant.id, user_id=ctx.principal.user_id, language=str(language), limits=bv.limits, ledger=ledger, usage=usage, token=ctx.principal.token, mode="live", usage_recorder=getattr(runtime, "usage", None))
             practice_session.listen_for_languages()   # as on a real call: which language does the caller speak?
             session: VoiceSession = practice_session
             # as on a real call (app/telephony/call_session.py): the phone model's rules (the honest-AI answer, the end mark, stop) and the assistant's sentences shown as captions
@@ -495,7 +496,7 @@ async def voice_chat(ws: WebSocket, tenant_id: str) -> None:
                 parts.tts.follow_up_gate = practice_session.note_follow_up
         else:
             parts = await run_in_threadpool(build_parts, bv, runtime, ctx, lambda kind, data: box["emit"](kind, data), count_ask, thread, str(pin) if pin else None)
-            session = VoiceSession(StarletteSocket(ws), parts, tenant_id=ctx.tenant.id, user_id=ctx.principal.user_id, language=str(language), limits=bv.limits, ledger=bv.ledger, usage=usage, token=ctx.principal.token, mode=str(mode), usage_recorder=getattr(runtime, "usage", None))
+            session = VoiceSession(StarletteSocket(ws), parts, tenant_id=ctx.tenant.id, user_id=ctx.principal.user_id, language=str(language), limits=bv.limits, ledger=ledger, usage=usage, token=ctx.principal.token, mode=str(mode), usage_recorder=getattr(runtime, "usage", None))
         box["emit"] = session.emit
         try:
             await session.run()
@@ -506,7 +507,7 @@ async def voice_chat(ws: WebSocket, tenant_id: str) -> None:
         log.error("browser_voice crashed: %s", err.__class__.__name__)
         await _refuse(ws, 4503, "unavailable", "Talking to the assistant stopped. Please try again.")
     finally:
-        bv.ledger.release(ctx.tenant.id)
+        ledger.release(ctx.tenant.id)
         try:
             await ws.close()
         except Exception:  # noqa: BLE001, S110

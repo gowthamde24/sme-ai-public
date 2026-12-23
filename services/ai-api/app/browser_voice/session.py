@@ -70,6 +70,8 @@ LANGUAGES = ("te", "en", "hi", "kn", "ta", "ml", "mr")
 START_WITHIN_S = 10.0
 MODES = ("live", "dictate")
 LIVE_IDLE_S = 30.0   # live talk: no speech for this long and the session ends (`limit` idle); it listens again after every reply until then
+CHECK_IN_VOICE_S = 2.0   # live talk: no "are you there?" while somebody was heard this recently (the recogniser can be silent through a long sentence)
+CHECK_IN_WORDS_WAIT_S = 15.0   # ... nor while the final words of what they said are on their way, at most this long (a noise may never get any words)
 DICTATE_MAX_S = 60.0   # dictate: words only; the whole session never runs longer than this
 DICTATE_SILENCE_S = 4.0   # dictate: this long without a sound after a final transcript ends it (`limit` idle)
 MAX_STT_FAILURES = 3
@@ -242,6 +244,7 @@ class VoiceSession:
         self._judging: asyncio.Task[None] | None = None
         self._warned = False
         self._checked_in = False
+        self._words_pending = False
 
     # ---- events to the browser -----------------------------------------------------------------------------------------------------------------
 
@@ -280,6 +283,7 @@ class VoiceSession:
 
     def _on_stt(self, ev: SttEvent) -> None:
         self._last_sound = self.clock()
+        self._words_pending = ev.kind == "speech_end"   # they stopped and the final words are still on their way
         if ev.kind in ("partial", "final") and ev.text:
             asyncio.ensure_future(self._send({"type": "caption", "who": "user", "text": ev.text, "final": ev.kind == "final", "spoken": True}))
             self._transcript(ev.kind == "final", ev.text)
@@ -757,6 +761,7 @@ class VoiceSession:
         """Listen for the caller's turn. When the line has been quiet for ~8 s one gentle check-in; the end comes at the idle limit (standard D3)."""
         started = self.clock()
         self._last_sound = started
+        self._words_pending = False
         task = asyncio.ensure_future(self.conv.listen(self.bus, tm))
         try:
             while True:
@@ -779,6 +784,13 @@ class VoiceSession:
                         raise TimeoutError
                     self.bus.drop_before(0.0)   # our own words came back through the microphone
                     started = self._last_sound = self.clock()
+                if action == "check_in" and self.silence_s is None:   # Live talk (a phone call keeps its own check-in, below)
+                    if (self._words_pending and quiet < CHECK_IN_WORDS_WAIT_S) or self.bus.heard_within(CHECK_IN_VOICE_S):
+                        continue   # they are talking, or their words are being written down: ask again at the next look
+                    self._checked_in = True
+                    if not await self._ask_if_there(task):
+                        started = self._last_sound = self.clock() - check_after   # (the quiet clock goes on from where it was)
+                    continue
                 if action == "check_in":
                     self._checked_in = True
                     await self._say(self.check_in_words().get(self.language) or CHECK_IN.get(self.language, CHECK_IN["en"]))
@@ -790,6 +802,25 @@ class VoiceSession:
                 task.cancel()
                 with suppress(asyncio.CancelledError, Exception):
                     await task
+
+    async def _ask_if_there(self, listening: asyncio.Future[Any]) -> bool:
+        """Live talk's "are you there?". The recogniser keeps listening while it is said: a person who starts to talk stops the line at once, and nothing they said is thrown away. True: they started to talk."""
+        began = self.clock()
+        line = asyncio.ensure_future(self._say(self.check_in_words().get(self.language) or CHECK_IN.get(self.language, CHECK_IN["en"])))
+        try:
+            while not line.done():
+                await asyncio.wait({line, listening}, timeout=0.05, return_when=asyncio.FIRST_COMPLETED)
+                if self._last_sound >= began or listening.done():
+                    break
+        finally:
+            spoke = self._last_sound >= began or listening.done()
+            if not line.done():
+                line.cancel()   # (`_say` ends its line for the browser by itself)
+                with suppress(asyncio.CancelledError):
+                    await line
+        if spoke:
+            await self.playout.stop()   # what the browser had queued of it
+        return spoke
 
     # a phone call sets this (app/telephony/apology.py): a long stretch of caller speech that gave no words is apologised for, once in a while; Live talk leaves it None
     apology: Any = None

@@ -1807,7 +1807,7 @@
       "areas": [
         "main"
       ],
-      "default_message": "This contact holds an e-mail or a phone number with no suppression key, so a later import of it could not be recognised. The keys are recorded automatically when the suppression key is configured; otherwise the owner may allow this erasure without a key.",
+      "default_message": "This person's number or e-mail could not be put on the do-not-contact list, so nothing was removed. Try again later.",
       "wait": false,
       "extras": []
     },
@@ -2242,6 +2242,18 @@
       ],
       "default_message": "Google did not answer. Try again in a moment.",
       "wait": true,
+      "extras": []
+    },
+    {
+      "code": "has_business_records",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "main"
+      ],
+      "default_message": "This person has orders, quotes, money or school records, so they cannot be removed as not a customer.",
+      "wait": false,
       "extras": []
     },
     {
@@ -4032,6 +4044,18 @@
         "main"
       ],
       "default_message": "The caller's number is not kept for this call, so the visit can't be booked from it.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "no_number_to_ignore",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "main"
+      ],
+      "default_message": "This person shows no number on WhatsApp, so they cannot be ignored yet.",
       "wait": false,
       "extras": []
     },
