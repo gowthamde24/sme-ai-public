@@ -285,7 +285,7 @@ describe("Say it, Take photos, Import a sheet: nothing is saved until Save", () 
     fireEvent.click(within(dialog).getByRole("button", { name: "Show what you understood" }));
     const card = await screen.findByRole("dialog", { name: "I understood" });
     expect(card.querySelector('[data-part="left-out"]')).toHaveTextContent("I left out: model 25");
-    expect(card.querySelector('[data-part="heard-price"]')).toHaveFocus();
+    await waitFor(() => expect(card.querySelector('[data-part="heard-price"]')).toHaveFocus()); // (set just after the card is drawn)
     fireEvent.click(within(card).getByRole("button", { name: "Yes" }));
     await waitFor(() => expect(within(card).getByRole("button", { name: "Save" })).toHaveFocus());
   });
@@ -791,7 +791,7 @@ describe("importing into the list the owner chooses (26 Nov 2026)", () => {
       fireEvent.submit(dialog.querySelector('[data-part="say"]') as HTMLFormElement);
       expect(await within(dialog).findByText("₹1,500. Is that the price?")).toBeInTheDocument();
       expect(within(dialog).getByDisplayValue("Saree")).toBeInTheDocument();
-      expect(dialog.querySelector('[data-part="heard-price"]')).toHaveFocus();
+      await waitFor(() => expect(dialog.querySelector('[data-part="heard-price"]')).toHaveFocus());
       fireEvent.click(within(dialog).getByRole("button", { name: "Yes" }));
       await waitFor(() => expect(within(dialog).getByRole("button", { name: "Add 1 product" })).toHaveFocus());
     });
