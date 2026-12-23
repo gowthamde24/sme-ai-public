@@ -223,6 +223,22 @@ select is((select (body like '%AI assistant%' or body like '%assistant%')::text 
 select is(pg_temp.msg('a_sales', 'm2', 't1', 'The truck has left. Please pay Rs 5,000 on delivery.'), 'needs_approval/money', 'F4 a text with an amount in it waits for a person (money words): the policy is the outbox''s, not ours');
 select is(pg_temp.msg('a_sales', 'm1', 't1', 'The truck TS09 AB 1234 has left and should reach the site around 3 pm.'), 'queued/auto_allowed', 'F5 the same message again replays');
 select is(pg_temp.val('a_sales', format($$select public.trip_update_submit(%L, %L, %L, 'A different text', 'en')::text$$, tests.rid('m1'), tests.tid('a'), tests.rid('t1'))), 'ERR:23505', 'F6 other words under a used message id conflict');
+-- the night rule for what a person approves (migration 20261231998740) asks about the person who RECEIVES the message: the customer's own messages do not open the site contact's window
+create or replace function app.testing_open_hours() returns boolean language sql stable set search_path = '' as $b$ select false $b$;   -- the quiet hours are real here, also on staging
+create function pg_temp.approve_at(p_msg text) returns text language plpgsql as $fn$
+begin
+  perform pg_temp.val('a_owner', format($q$select public.outbox_decide(%L, %L, 'approve')::text$q$, tests.tid('a'), tests.rid(p_msg)));
+  return (select status || '/' || reason || ' ' || to_char(scheduled_for at time zone 'Asia/Kolkata', 'MM-DD HH24:MI') from public.outbox_messages where id = tests.rid(p_msg));
+end $fn$;
+select pg_temp.pin('2026-10-20T23:30:00+05:30'::timestamptz);
+insert into public.enquiries (id, tenant_id, lead_id, channel, received_at, body) values (gen_random_uuid(), tests.tid('a'), (select lead_id from public.orders where id = tests.rid('ord')), 'whatsapp', '2026-10-20T21:30:00+05:30', 'Is the truck on the way?');
+select is(pg_temp.msg('a_sales', 'm5', 't1', 'The truck has left. Please keep Rs 500 ready for unloading.'), 'needs_approval/money', 'F6a (setup) at night, a trip update that waits for a person');
+select is(pg_temp.approve_at('m5'), 'queued/owner_approved 10-21 09:00', 'F6b the CUSTOMER wrote two hours ago, the site contact never did: the approved update waits for the morning');
+insert into public.leads (id, tenant_id, company_id, contact_id) values (tests.rid('sc1_lead'), tests.tid('a'), tests.rid('a_company'), tests.rid('sc1'));
+insert into public.enquiries (id, tenant_id, lead_id, channel, received_at, body) values (gen_random_uuid(), tests.tid('a'), tests.rid('sc1_lead'), 'whatsapp', '2026-10-20T22:00:00+05:30', 'I am at the gate');
+select is(pg_temp.msg('a_sales', 'm6', 't1', 'The truck is near. Please keep Rs 600 ready for unloading.'), 'needs_approval/money', 'F6c (setup) another one, after the site contact wrote to us');
+select is(pg_temp.approve_at('m6'), 'queued/owner_approved 10-20 23:30', 'F6d the site contact''s own window is open: the approved update goes at once');
+select pg_temp.pin('2026-10-20T14:00:00+05:30'::timestamptz);
 -- the second site contact never agreed: the consent rule blocks it, exactly as for any customer
 do $do$ begin perform pg_temp.try('a_owner', format($$select public.trip_update(%L, %L, date '2026-10-27', null, null, null, null, %L)$$, tests.tid('a'), tests.rid('t4'), tests.rid('sc2'))); end $do$;
 select is(pg_temp.msg('a_sales', 'm3', 't4', 'The truck is loaded and will leave soon.'), 'blocked/no_opt_in', 'F7 a site contact who never agreed to WhatsApp is not messaged (blocked: no_opt_in)');

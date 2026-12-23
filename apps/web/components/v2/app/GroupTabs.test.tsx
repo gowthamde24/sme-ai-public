@@ -169,3 +169,19 @@ describe("Leads > Follow-ups follows the menu's followups_on (C1 #1709, app audi
     expect(leadsTabs().some((h) => h.endsWith("/followups"))).toBe(true);
   });
 });
+
+describe("Performance is one page (owner, 23 Dec 2026)", () => {
+  const pack = { modules: ["enquiries", "inbox", "reports"], features: ["app_v4", "outreach", "leads"], labels: {} } as unknown as typeof NO_FRAME_DATA.pack;
+  it.each(["/performance", "/report", "/report/construction.quotes"])("%s: two tabs, no two with one name, Performance marked", (path) => {
+    nav.pathname = `/app/tenants/${A}${path}`;
+    render(<GroupTabs memberships={only("owner")} frame={{ ...NO_FRAME_DATA, ds: true, pack }} />);
+    expect(tabs().map((a) => a.textContent)).toEqual(["Performance", "Everything it did"]);
+    expect(tabs()[0]).toHaveAttribute("aria-current", "page");
+    expect(tabs()[0]).toHaveAttribute("href", `/app/tenants/${A}/performance`);
+  });
+  it("Everything it did keeps the same two tabs and marks its own", () => {
+    nav.pathname = `/app/tenants/${A}/everything`;
+    render(<GroupTabs memberships={only("owner")} frame={{ ...NO_FRAME_DATA, ds: true, pack }} />);
+    expect(tabs().map((a) => a.getAttribute("aria-current"))).toEqual([null, "page"]);
+  });
+});

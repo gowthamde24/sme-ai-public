@@ -40,14 +40,15 @@ export function GroupTabs({ memberships, labels: given_labels, frame: given }: {
     const rowId = activeV6Id(groups, path, tab);
     if (frame.settingsOpen && rowId === "v6-settings") return null; // Settings is one page of sections (owner, 25 Nov): no Settings | Team row
     const item = groups.flatMap((g) => g.items).find((i) => i.id === rowId);
-    const pages = item ? v6PagesOf(item).filter((p) => p.id !== "live" && !(!!frame.connect && ["connectors", "integrations", "developers"].includes(p.id)) && !(off && p.id === "followups" && p.id !== active.item.id)) : [];
+    const pages = item ? v6PagesOf(item).filter((p) => p.id !== "live" && !["report", "leadreport", ...(frame.connect ? ["connectors", "integrations", "developers"] : [])].includes(p.id) && !(off && p.id === "followups" && p.id !== active.item.id)) : [];
     // Today draws no tab row (the menu already has My assistant): the band comes first (the final Today design)
-    // Reports draws none on its own page (owner, 13 Nov 2026: one tab row at most): it has the period row (the other two report pages are links at its foot). My assistant draws its ONE row everywhere (Overview | Train how it talks | Office; owner, 18 Nov 2026)
-    if (pages.length < 2 || rowId === "v6-today" || (rowId === "v6-reports" && active.item.id === "report")) return null;
-    const { shown, more } = splitTabs(rowId, pages, active.item.id);
+    // Performance (owner, 23 Dec 2026): ONE page of that name. The old addresses /report and /lead-report lead to it, so they are no tabs of their own; a business type's own report (/report/<code>) lights its tab. My assistant draws its ONE row everywhere (Overview | Train how it talks | Office; owner, 18 Nov 2026)
+    if (pages.length < 2 || rowId === "v6-today") return null;
+    const here = active.item.id === "report" ? "performance" : active.item.id;
+    const { shown, more } = splitTabs(rowId, pages, here);
     // My assistant row (owner, 18 Nov): the page and the menu say "My assistant", so its first tab says "Overview" (no two tabs, or a tab and the menu, with one name)
     const tabWord = (t: { id: string; label: string }): string => (rowId === "v6-myassistant" && t.id === "myassistant" ? word(labels, "nav.tab.overview", "Overview") : frame.connect && t.id === "lead-sources" ? frame.connect : word(labels, `nav.item.${t.id}`, t.label));
-    const tabItems = shown.map((t) => ({ key: t.id, label: tabWord(t), href: hrefOf(t, current.id), current: t.id === active.item.id }));
+    const tabItems = shown.map((t) => ({ key: t.id, label: tabWord(t), href: hrefOf(t, current.id), current: t.id === here }));
     return (
       <div data-frame="group-tabs" data-tabs="v6" className="mx-auto w-full max-w-[1200px] space-y-1 px-4 md:px-8 print:hidden">
         {more.length > 0 ? (

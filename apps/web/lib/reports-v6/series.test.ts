@@ -44,10 +44,10 @@ describe("visits and sales from visits", () => {
   });
   it("sales add up the orders of the visits that bought, by visit day; an order that cannot be found is counted as missing, not as zero", () => {
     const s = salesFigures(visits, new Map([["o1", 100_000], ["o2", 250_000], ["o3", 40_000]]), P3);
-    expect(s).toEqual({ perDay: [0, 100_000, 250_000], total: 350_000, previous: 40_000, missing: 1 });
+    expect(s).toEqual({ perDay: [0, 100_000, 250_000], total: 350_000, previous: 40_000, missing: 1, missingBefore: 0 });
   });
   it("no sales is zero everywhere", () => {
-    expect(salesFigures([], new Map(), P3)).toEqual({ perDay: [0, 0, 0], total: 0, previous: 0, missing: 0 });
+    expect(salesFigures([], new Map(), P3)).toEqual({ perDay: [0, 0, 0], total: 0, previous: 0, missing: 0, missingBefore: 0 });
   });
 });
 

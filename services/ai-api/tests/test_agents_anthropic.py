@@ -8,6 +8,8 @@ request body."""
 
 from __future__ import annotations
 
+import dataclasses
+import inspect
 import json
 import logging
 from typing import Any
@@ -333,3 +335,65 @@ def test_a_request_with_no_system_block_still_works_and_untrusted_only_goes_to_t
     body = json.loads(server.requests[0].content)
     assert "system" not in body or body["system"] == ""
     assert body["messages"][0]["content"][-1]["text"] == "raw"
+
+
+# ------------------------------------------------------------------ no thinking (23 Dec 2026)
+def _quiet(req: LlmRequest) -> LlmRequest:
+    return dataclasses.replace(req, no_thinking=True)
+
+
+def test_no_thinking_is_sent_only_when_asked_and_only_to_a_model_that_thinks_by_default() -> None:
+    server = Server(reply(tool_use("x")), reply(tool_use("x")), reply(tool_use("x")))
+    make(server, model="claude-haiku-5-5").complete(_quiet(request()))
+    assert json.loads(server.requests[0].content)["thinking"] == {"type": "disabled"}
+    make(server, model="claude-haiku-5-5").complete(request())
+    assert "thinking" not in json.loads(server.requests[1].content), "other callers unchanged"
+    make(server, model=MODEL).complete(_quiet(request()))
+    assert "thinking" not in json.loads(server.requests[2].content), "no field for other models"
+
+
+def test_a_model_that_refuses_disabled_gets_between_tools_once_and_remembers() -> None:
+    refused = {"type": "error", "error": {"type": "x", "message": "thinking: use between_tools"}}
+    server = Server((400, refused), reply(tool_use("x")), reply(tool_use("x")))
+    client = make(server, model="claude-haiku-5-5")
+    client.complete(_quiet(request()))
+    client.complete(_quiet(request()))
+    forms = [json.loads(r.content)["thinking"]["type"] for r in server.requests]
+    assert forms == ["disabled", "between_tools", "between_tools"]
+
+
+def test_a_model_that_refuses_both_forms_is_asked_without_the_field_and_remembered() -> None:
+    no = {"type": "error", "error": {"type": "x", "message": "thinking: type not supported"}}
+    ok = reply(tool_use("x"))
+    server = Server((400, no), (400, no), ok, ok)
+    client = make(server, model="claude-opus-5-5")
+    client.complete(_quiet(request()))
+    client.complete(_quiet(request()))
+    sent = [json.loads(r.content).get("thinking") for r in server.requests]
+    assert sent == [{"type": "disabled"}, {"type": "between_tools"}, None, None]
+
+
+def test_a_request_that_fails_in_every_form_ends_as_rejected_and_nothing_is_learnt() -> None:
+    no = {"type": "error", "error": {"type": "x", "message": "thinking: bad request"}}
+    server = Server((400, no), (400, no), (400, no), reply(tool_use("x")))
+    client = make(server, model="claude-haiku-5-5")
+    with pytest.raises(LlmRejected):
+        client.complete(_quiet(request()))
+    assert len(server.requests) == 3
+    client.complete(_quiet(request()))
+    assert json.loads(server.requests[3].content)["thinking"] == {"type": "disabled"}
+
+
+def test_another_refusal_is_not_retried() -> None:
+    refused = {"type": "error", "error": {"type": "x", "message": "max_tokens too large"}}
+    server = Server((400, refused))
+    with pytest.raises(LlmRejected):
+        make(server, model="claude-haiku-5-5").complete(_quiet(request()))
+    assert len(server.requests) == 1
+
+
+def test_the_assistant_asks_for_no_thinking() -> None:
+    from app.assistant import prompts as assistant_prompts
+
+    assert "no_thinking=True" in inspect.getsource(assistant_prompts.build_request)
+    assert "no_thinking=True" in inspect.getsource(assistant_prompts.build_chat_request)

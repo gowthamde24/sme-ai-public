@@ -20,6 +20,8 @@ from zoneinfo import ZoneInfo
 IST = ZoneInfo("Asia/Kolkata")
 MAX_TOKENS = 1500           # the whole pack (measured 28 Nov with count_tokens: Telugu about 1.1 characters a token, English about 2.6)
 ADDRESS_CHARS = 200        # the address fact's fixed size: it comes before the notes and is counted, so the notes never cut it
+RULES_ROOM = 450           # kept for the owner's own rules in the notes (never say, hand over, discounts, orders and payment, wholesale, tone) before the catalogue, the list items and the questions take theirs; the whole pack stays MAX_TOKENS
+RANGE_LINE_TOKENS = 120    # one line that names several rows with the same range is at most about this long; more names go on the next line
 BUDGET = {"prices": 500, "catalogue": 350, "items": 250, "faq": 350}   # tokens per section; the notes get what is left
 DAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 STOCK = {"in_stock": "in stock", "few_left": "only a few left", "made_to_order": "made to order"}
@@ -85,6 +87,7 @@ class FactPack:
     allowed_paise: frozenset[int]         # the only amounts the assistant may say (the price-list rows in the pack)
     tokens: int                           # the estimated size of the pack
     allowed_percents: frozenset[str] = frozenset()   # the percent figures the owner wrote in the notes and the FAQ answers (app/percent_guard.py): the only ones a call may say when PERCENT_GUARD is on
+    merged_names: int = 0                 # price rows named together with another one on a line (rows with the same range): lines + merged_names = the priced rows in the pack
 
     @property
     def has_prices(self) -> bool:
@@ -172,6 +175,158 @@ def address_fact(place: Any) -> str | None:
     return f"Shop address: {shown}. If asked how to find the shop, give this address and {search}; never read out a link."
 
 
+# a list row that stands for everything ("Sarees, all collections"): whole words only ("सब" is not "सब्ज़ी")
+_ALL_WORDS = frozenset({"all", "everything", "అన్ని", "అన్నీ", "మొత్తం", "सभी", "सब", "सारे", "सारी", "ಎಲ್ಲಾ", "ಎಲ್ಲ"})
+
+
+def _covers_all(name: str) -> bool:
+    return any(word in _ALL_WORDS for word in re.split(r"[\s,;:()/&-]+", name.casefold()))
+
+
+def range_groups(raw: dict[str, Any]) -> list[tuple[list[str], int, int | None]]:
+    """The accepted range rows as (names, from, up to), rows with exactly the same range together; the one that covers everything comes first, else the owner's order. `up to` None: a "from" with no top."""
+    groups: dict[tuple[int, int | None], list[str]] = {}
+    for row in raw.get("price_ranges") or []:
+        try:
+            low = int(row["from_paise"])
+            high = None if row.get("up_to_paise") is None else int(row["up_to_paise"])   # None: a row with no up-to value in a list that has the up-to column
+            name = " ".join(str(row["name"]).split())[:80]
+        except (AttributeError, KeyError, TypeError, ValueError):
+            continue
+        if not name or low <= 0 or (high is not None and high < low):
+            continue
+        names = groups.setdefault((low, high), [])
+        if name not in names:
+            names.append(name)
+    out = [(sorted(names, key=lambda n: not _covers_all(n)), low, high) for (low, high), names in groups.items()]   # (a stable sort: the others keep their order)
+    return sorted(out, key=lambda g: not _covers_all(g[0][0]))
+
+
+def _range_lines(raw: dict[str, Any], room: int) -> list[tuple[str, tuple[int, ...], int]]:
+    """The range lines that fit in `room` tokens: (the line, its amounts, how many rows it names). A line that is too long for the room loses its last names, never an amount."""
+    out: list[tuple[str, tuple[int, ...], int]] = []
+    used = 0
+    for names, low, high in range_groups(raw):
+        span = f"from {rupees_in(low)}" + ("" if high is None else f" up to {rupees_in(high)}")
+        amounts = (low,) if high is None else (low, high)
+        rest = names
+        while rest:
+            line, count = "", 0
+            for n in range(1, len(rest) + 1):
+                longer = f"{'; '.join(rest[:n])}: {'each ' if n > 1 else ''}{span}"
+                if used + tokens(longer) > room or (n > 1 and tokens(longer) > RANGE_LINE_TOKENS):
+                    break
+                line, count = longer, n
+            if not count:
+                return out   # no room for another name
+            out.append((line, amounts, count))
+            used += tokens(line)
+            rest = rest[count:]
+    return out
+
+
+# ---- the owner's rules in the notes (23 Dec 2026). A heading is a "## ..." line (the buttons of "About my business" write "## <label>" in the app's language, apps/web/i18n/strings/app.json, ctx.sec.*; notes made from
+# a document use the titles of app/assistant_context/service.py), a short line in CAPITALS, a short line that ends with a colon, or a short line that holds nothing but the words of a heading. What it is about is found by meaning:
+OTHER = 9   # a heading that is not a rule
+_RULES: tuple[tuple[int, str], ...] = (   # in the order they are chosen; a heading with several of them ("ORDERS, DELIVERY, PAYMENT") takes the first. Joiners (ZWNJ) are taken out before matching.
+    (0, r"never\b|(?:do not|don'?t|must not|not to) (?:say|promise|tell)\b|చెప్పకూడ|చెప్పొద్ద|చెప్పవద్ద|మాట ఇవ్వ|न कहें|न कहना|नहीं कह|मत कह|न वादा|वादा न|ಹೇಳಬೇಡ|ಹೇಳಬಾರದು|ಭರವಸೆ"),
+    (1, r"hand(?:ing)?[ -]?over\b|call (?:me|(?:the )?owner)\b|అప్పగించ|యజమానికి కాల్|ఓనర్కి కాల్|सौंप|मालिक को कॉल|ಒಪ್ಪಿಸ|ಮಾಲೀಕರಿಗೆ ಕಾಲ್"),
+    (2, r"discounts?\b|డిస్కౌంట్|తగ్గింపు|छूट|डिस्काउंट|ರಿಯಾಯಿತಿ|ಡಿಸ್ಕೌಂಟ್"),
+    (3, r"orders?\b|delivery\b|payments?\b|ఆర్డర్|డెలివరీ|పేమెంట్|చెల్లింపు|ऑर्डर|आर्डर|डिलीवरी|डिलिवरी|पेमेंट|भुगतान|ಆರ್ಡರ್|ಡೆಲಿವರಿ|ಪಾವತಿ|ಪೇಮೆಂಟ್"),
+    (4, r"wholesale(?:rs?)?\b|హోల్సేల్|టోకు|होलसेल|थोक|ಹೋಲ್ಸೇಲ್|ಸಗಟು"),
+    (5, r"tone\b|టోన్|మాట తీరు|మాట్లాడే తీరు|टोन|बोलने का ढंग|लहज|ಟೋನ್|ಮಾತಿನ ಧಾಟಿ|ಮಾತಿನ ಶೈಲಿ"),
+)
+_START = r"(?:(?<=[\s,:;/&(-])|^)"   # at the start of a word ("टोन" is not in "स्टोन")
+_RULE_WORDS = tuple((kind, re.compile(_START + "(?:" + words + r")[^\s,:;/&)]*", re.IGNORECASE)) for kind, words in _RULES)
+_OTHER_WORDS = re.compile(_START + r"(?:shop|address|location|where|parking|timings?|hours|holidays?|what we (?:sell|do)|products?|prices?|always say|about|questions?|faqs?|returns?|exchange)\b", re.IGNORECASE)
+OTHER_LABELS = frozenset({"what we sell", "prices", "prices and ranges", "timings", "always say", "what to always say", "common questions", "questions customers ask", "other",
+                          "ధరలు", "సమయాలు", "ఎప్పుడూ చెప్పాలి", "తరచు అడిగే ప్రశ్నలు", "మేము ఏమి అమ్ముతాం", "ఇతరాలు", "दाम", "समय", "हमेशा कहें", "आम सवाल", "हम क्या बेचते हैं", "अन्य",
+                          "ಬೆಲೆಗಳು", "ಸಮಯಗಳು", "ಯಾವಾಗಲೂ ಹೇಳಿ", "ಸಾಮಾನ್ಯ ಪ್ರಶ್ನೆಗಳು", "ನಾವು ಏನು ಮಾರುತ್ತೇವೆ", "ಇತರೆ"})
+# the only other words a bare heading line may hold ("When to hand over to me"); with any other word it is a sentence ("Discounts only for weddings")
+_FILLERS = frozenset("and or to the a me us owner when what not do never say promise for of my our rules about how areas charges terms & "
+                     "ఎప్పుడూ ఎప్పుడు నాకు యజమానికి ఓనర్కి మరియు कभी कब मुझे मालिक को और है न करें ಎಂದಿಗೂ ಯಾವಾಗ ನನಗೆ ಮಾಲೀಕರಿಗೆ ಮತ್ತು ನೀಡಬೇಡಿ".split())
+HEADING_CHARS = 60
+HASH, CAPITALS, COLON, BARE = 3, 2, 1, 0   # how clearly a line is a heading
+
+
+def _in_capitals(line: str) -> bool:
+    return sum(c.isupper() for c in line) >= 4 and not any(c.islower() for c in line)
+
+
+def _heading(line: str, capitals: bool = True) -> tuple[int, int] | None:
+    """(what the heading is about: 0 to 5 a rule of the owner, OTHER; how clearly it is one), or None for a line of text. `capitals` False: capitals say nothing in these notes."""
+    text = line.replace("\u200c", "").replace("\u200d", "").replace("’", "'")
+    label = text.strip("#*: ").casefold()
+    rule = next((kind for kind, words in _RULE_WORDS if words.search(label)), None)
+    known = rule if rule is not None else OTHER if label in OTHER_LABELS or _OTHER_WORDS.search(label) else None
+    if line.startswith("#"):
+        return (known if known is not None else OTHER), HASH
+    if len(text) > HEADING_CHARS or text.endswith((".", "!", "?", ";", ",", "।")) or re.match(r"[-•–*]\s", text):
+        return None
+    if capitals and _in_capitals(text):   # an unknown one is a heading too, but "UPI, GPAY" and "10 AM TO 8 PM" are text
+        return (known, CAPITALS) if known is not None else None if re.search(r"[,/&\d]", text) else (OTHER, CAPITALS)
+    if known is None:
+        return None
+    if text.endswith(":") and len(text.split()) <= 7:
+        return known, COLON
+    if label in OTHER_LABELS:
+        return OTHER, BARE
+    for _, words in _RULE_WORDS:
+        label = words.sub(" ", label)
+    return (known, BARE) if rule is not None and all(word in _FILLERS for word in re.split(r"[\s,/]+", label) if word) else None
+
+
+def note_lines(notes: str) -> list[str]:
+    """The owner's notes as a call reads them: the typed amounts out, one line each, no blank lines."""
+    return [" ".join(line.split()) for line in strip_amounts(notes).splitlines() if line.strip()]
+
+
+def _rule_sections(lines: list[str]) -> list[list[int]]:
+    """The sections of the owner's rules, the most important first, each as the places of its lines (its heading first)."""
+    capitals = 2 * sum(map(_in_capitals, lines)) <= len(lines)   # notes written in capitals throughout: a line in capitals is no sign of a heading
+    out: list[tuple[int, list[int]]] = []
+    now, clear, just_opened = OTHER, BARE, False
+    for i, line in enumerate(lines):
+        found = _heading(line, capitals)
+        if found is not None and found[1] != HASH:
+            kind, how = found
+            # what stands in a list is not a heading: nothing under it; "Discounts" right under "Never say"; a less clear one inside a rule ("Discounts:" under "NEVER SAY")
+            if i == len(lines) - 1 or (just_opened and (how == BARE or now == 0)) or (now != OTHER and how < clear):
+                found = None
+        just_opened = found is not None
+        if found is not None:
+            now, clear = found
+            if now != OTHER:
+                out.append((now, []))
+        if now != OTHER:
+            out[-1][1].append(i)
+    return [section for _, section in sorted(out, key=lambda s: s[0]) if len(section) > 1]   # (a heading with nothing under it is not a rule)
+
+
+def _take_notes(lines: list[str], budget: int) -> list[str]:
+    """The notes that fit, in the owner's order. The rules are chosen first, then the other lines from the top until one does not fit: without a rules heading exactly `_take`. A rule line that is too long is left out and the
+    next one is tried; a rule never stays without its heading, because under another heading it could mean something else."""
+    kept: set[int] = set()
+    used = 0
+    rules = _rule_sections(lines)
+    for head, *body in rules:
+        cost_head = tokens(lines[head])
+        for i in body:
+            cost = tokens(lines[i]) + (0 if head in kept else cost_head)
+            if used + cost <= budget:
+                kept |= {head, i}
+                used += cost
+    in_rules = {i for section in rules for i in section}
+    for i, line in enumerate(lines):
+        if i in in_rules:
+            continue
+        if used + tokens(line) > budget:
+            break
+        kept.add(i)
+        used += tokens(line)
+    return [lines[i] for i in sorted(kept)]
+
+
 def _take(lines: list[str], budget: int) -> list[str]:
     out: list[str] = []
     used = 0
@@ -234,45 +389,32 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None) -> FactPac
         else:
             line = f"{name}: {rupees(paise)} per {unit}" + (f", minimum order {moq}" if moq > 1 else "") + (f", plus {gst:g}% GST" if gst else "")
         price_lines.append((line, paise))
-    range_lines: list[tuple[str, tuple[int, ...]]] = []
-    for row in raw.get("price_ranges") or []:   # a "from ... up to ..." pair of one list row (migration 20261231998670): ONE line, both amounts allowed, never "the usual price"
-        try:
-            low = int(row["from_paise"])
-            high = None if row.get("up_to_paise") is None else int(row["up_to_paise"])   # None: a "from" with no top (a row with no up-to value in a list that has the up-to column)
-            name = " ".join(str(row["name"]).split())[:80]
-        except (KeyError, TypeError, ValueError):
-            continue
-        if not name or low <= 0 or (high is not None and high < low):
-            continue
-        if high is None:
-            range_lines.append((f"{name}: from {rupees_in(low)}", (low,)))
-        else:
-            range_lines.append((f"{name}: from {rupees_in(low)} up to {rupees_in(high)}", (low, high)))
-    # the price section (review of 22 Dec 2026): exact prices keep room (half the section when there are ranges, all of it otherwise) so a range-heavy list never pushes out an exact price the guard needs; the range
+    # the price section (review of 22 Dec 2026): exact prices keep room (up to half the section when there are ranges: what they need of it, 23 Dec 2026; all of it otherwise) so a range-heavy list never pushes out an exact price the guard needs; the range
     # instruction is said ONCE, before the ranges
     used = 0
-    range_room = BUDGET["prices"] // 2 if price_lines else BUDGET["prices"]
+    range_room = BUDGET["prices"] - min(BUDGET["prices"] // 2, sum(tokens(line) for line, _ in price_lines))
+    range_lines = _range_lines(raw, range_room - tokens(RANGE_NOTE))   # both amounts of a range are allowed, never "the usual price" (migration 20261231998670); rows with the same range share a line
     if range_lines:
-        head = RANGE_NOTE
-        taken = [(ln, a) for ln, a in range_lines]
-        kept: list[tuple[str, tuple[int, ...]]] = []
-        for line, amounts in taken:
-            if used + tokens(head) + tokens(line) > range_room:
-                break
-            kept.append((line, amounts))
+        facts.append({"kind": "price", "text": RANGE_NOTE})
+        used += tokens(RANGE_NOTE)
+        for line, amounts, _ in range_lines:
+            facts.append({"kind": "price", "text": line})
+            allowed.update(amounts)
             used += tokens(line)
-        if kept:
-            facts.append({"kind": "price", "text": head})
-            used += tokens(head)
-            for line, amounts in kept:
-                facts.append({"kind": "price", "text": line})
-                allowed.update(amounts)
+    merged = sum(rows - 1 for _, _, rows in range_lines)
     for line, paise in price_lines:
         if used + tokens(line) > BUDGET["prices"]:
             break
         facts.append({"kind": "price", "text": line})
         allowed.add(paise)
         used += tokens(line)
+    notes = note_lines(str(raw.get("notes") or ""))
+    rules_room = min(RULES_ROOM, sum(tokens(notes[i]) for section in _rule_sections(notes) for i in section))
+
+    def section_room(name: str) -> int:
+        """The section's own budget, or what is left of the whole pack once the owner's rules have their room (0 kept when the notes have no rules heading: as before)."""
+        return min(BUDGET[name], max(0, MAX_TOKENS - rules_room - sum(tokens(f["text"]) for f in facts))) if rules_room else BUDGET[name]
+
     cat: list[str] = []
     for row in raw.get("catalogue") or []:
         try:
@@ -282,7 +424,7 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None) -> FactPac
         colours = ", ".join(str(c) for c in row.get("colours") or [])
         occasions = ", ".join(str(o) for o in row.get("occasions") or [])
         cat.append(f"{name}: {str(row.get('fabric') or '').replace('_', ' ')}" + (f", colours {colours}" if colours else "") + (f", for {occasions}" if occasions else "") + f", {STOCK.get(str(row.get('stock')), 'ask the team about stock')}. (no price in the catalogue)")
-    facts += [{"kind": "catalogue", "text": t} for t in _take(cat, BUDGET["catalogue"])]
+    facts += [{"kind": "catalogue", "text": t} for t in _take(cat, section_room("catalogue"))]
     item_lines: list[str] = []
     for row in raw.get("items") or []:   # an availability word and a short description of a list item: said as the list states them, nothing promised beyond
         try:
@@ -294,19 +436,16 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None) -> FactPac
         desc = " ".join(strip_amounts(str(row.get("description") or "")).split())[:200]
         if kind or av or desc:
             item_lines.append(f"{name}" + (f" ({kind})" if kind else "") + (f": {av}" if av else "") + (f". {desc}" if desc else ""))
-    facts += [{"kind": "item", "text": t} for t in _take(item_lines, BUDGET["items"])]
+    facts += [{"kind": "item", "text": t} for t in _take(item_lines, section_room("items"))]
     faq = [f"Customers ask: {' '.join(strip_amounts(str(r.get('q') or '')).split())} Answer: {' '.join(strip_amounts(str(r.get('a') or '')).split())}" for r in raw.get("faqs") or [] if isinstance(r, dict) and r.get("q") and r.get("a")]
-    facts += [{"kind": "faq", "text": t} for t in _take(faq, BUDGET["faq"])]
+    facts += [{"kind": "faq", "text": t} for t in _take(faq, section_room("faq"))]
     used_tokens = sum(tokens(f["text"]) for f in facts)
-    notes = strip_amounts(str(raw.get("notes") or "")).strip()
     if notes and used_tokens < MAX_TOKENS:
-        left = MAX_TOKENS - used_tokens
-        lines = [" ".join(line.split()) for line in notes.splitlines() if line.strip()]
-        facts += [{"kind": "notes", "text": t} for t in _take(lines, left)]
+        facts += [{"kind": "notes", "text": t} for t in _take_notes(notes, MAX_TOKENS - used_tokens)]
     from app.percent_guard import allowed_from
 
     owner_words = [str(raw.get("notes") or ""), *(str(r.get(k) or "") for r in raw.get("faqs") or [] if isinstance(r, dict) for k in ("q", "a"))]
-    return FactPack(tuple(facts), frozenset(allowed), sum(tokens(f["text"]) for f in facts), allowed_from(owner_words))
+    return FactPack(tuple(facts), frozenset(allowed), sum(tokens(f["text"]) for f in facts), allowed_from(owner_words), merged)
 
 
 # ---- an amount SAID IN WORDS (28 Nov 2026): the digits check cannot see "రెండు వేల ఐదు వందల రూపాయలు" or "two thousand rupees"; this reads Telugu and English number words next to a rupee word
