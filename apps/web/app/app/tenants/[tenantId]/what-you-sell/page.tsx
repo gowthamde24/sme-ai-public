@@ -67,21 +67,6 @@ export default async function WhatYouSellRoute({ params, searchParams }: PagePro
   return (
     <main className={pageMain} lang={lang}>
       <PageTop title={words["jobs.sell.page.title"] ?? "What you sell"} sub={words["jobs.sell.page.sub"]} />
-      {/* the price list upload moved here from the Integrations page (which "Connect your tools" replaces): Owner and Admin, as there */}
-      {owns && connectV2Screens() ? (
-        <p className="m-0 mt-3">
-          <Link href={`${base}/price-list`} className="inline-flex min-h-11 items-center font-semibold text-brand-text underline underline-offset-4">
-            {words["integrations.pricelist.cta"]}
-          </Link>
-        </p>
-      ) : null}
-      {lists ? (
-        <div className="mt-5">
-          {/* the starter lists exist for the business types in lib/lists/starter-packs.ts (the database seeds them; a test holds the two together); the words are generic */}
-          {owns && hasStarterLists(pack?.packId) && lists.every((l) => l.builtin) ? <div className="mb-4"><StarterLists words={words} make={createStartersAction.bind(null, tenantId)} /></div> : null}
-          <ListCards lists={lists} words={words} base={base + "/what-you-sell"} canAdd={owns} />
-        </div>
-      ) : null}
       {read.state === "ready" ? (
         <>
           {read.data.sample ? (
@@ -104,6 +89,7 @@ export default async function WhatYouSellRoute({ params, searchParams }: PagePro
             ownerPrice={role === "owner"}
             paths={ENTRY_PATH[style]}
             oldLinks={old}
+            priceListHref={owns && (modules ?? []).includes("quotes") ? `${base}/price-list` : null}
             targets={(lists ?? []).filter((l) => !l.builtin).map((l) => ({ id: l.id, name: l.name, priceKey: (l.columns.find((c) => c.role === "price" && c.quoteDefault) ?? l.columns.find((c) => c.role === "price"))?.key ?? null, categoryKey: l.columns.find((c) => c.role === "category")?.key ?? null, categoryChoices: l.columns.find((c) => c.role === "category")?.choices ?? [] }))}
           />
           {read.data.cut ? (
@@ -124,6 +110,14 @@ export default async function WhatYouSellRoute({ params, searchParams }: PagePro
           ))}
         </div>
       )}
+      {lists ? (
+        <div className="mt-6">
+          {/* the starter lists only for a shop that has nothing yet: no products and no lists of its own (owner's walkthrough, 23 Dec); they exist for the business types in lib/lists/starter-packs.ts */}
+          {owns && hasStarterLists(pack?.packId) && lists.every((l) => l.builtin) && (read.state !== "ready" || read.data.entries.length === 0) ? <div className="mb-4"><StarterLists words={words} make={createStartersAction.bind(null, tenantId)} /></div> : null}
+          {/* what the shop sells shows ONCE, in the list above: the built-in card of that same list is not drawn again here (the full catalogue stays one link away under the list) */}
+          <ListCards lists={read.state === "ready" ? lists.filter((l) => !(l.builtin && (l.editIn === "catalogue" || l.editIn === undefined || l.editIn === "what_you_sell"))) : lists} words={words} base={base + "/what-you-sell"} canAdd={owns} />
+        </div>
+      ) : null}
     </main>
   );
 }
