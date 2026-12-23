@@ -4,6 +4,8 @@ import type { Role } from "@/components/v2/app/today/types";
 import { askFirstAction, dismissAskFirstAction } from "./ask-first-actions";
 import { approveCallAction, approveMessageAction, callHandledAction, editMessageAction, enquiryDoneAction, offerVisitAction, priceAskAnsweredAction, rejectMessageAction, skipProspectAction, twoStepLaterAction } from "./today-actions";
 import { cancelVisitAction, confirmVisitAction, moveVisitAction, slotsAction } from "./visits/visits-actions";
+import { bookVisitFromCallAction } from "./calls/book-visit-actions";
+import { mayBookFromCall } from "@/lib/calls/visit-asked";
 
 /** The decisions on the cards: server actions bound to this workspace (the browser never holds the token). One list for every way Today is drawn. */
 export function todayActionsFor(tenantId: string, role: Role): TodayActions {
@@ -14,6 +16,8 @@ export function todayActionsFor(tenantId: string, role: Role): TodayActions {
     approveCall: approveCallAction.bind(null, tenantId),
     offerVisit: offerVisitAction.bind(null, tenantId),
     callHandled: callHandledAction.bind(null, tenantId),
+    // "Book this visit" on a caller who asked for one: Owner, Admin and Sales (C1, 22 Dec 2026)
+    bookFromCall: mayBookFromCall(role) ? bookVisitFromCallAction.bind(null, tenantId) : undefined,
     priceAskAnswered: priceAskAnsweredAction.bind(null, tenantId),
     enquiryDone: enquiryDoneAction.bind(null, tenantId),
     twoStepLater: role === "owner" ? twoStepLaterAction.bind(null, tenantId) : undefined,

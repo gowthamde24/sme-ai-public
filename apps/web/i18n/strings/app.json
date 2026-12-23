@@ -11625,6 +11625,28 @@
    "kn": "reviewed"
   }
  },
+ "setup.s2.set": {
+  "en": "Hours are set. Your days have different times:",
+  "te": "టైమింగ్స్ సెట్ అయ్యాయి. మీ రోజులకు వేర్వేరు టైమింగ్స్ ఉన్నాయి:",
+  "hi": "टाइमिंग सेट है। आपके दिनों के टाइम अलग-अलग हैं:",
+  "kn": "ಟೈಮಿಂಗ್ಸ್ ಸೆಟ್ ಆಗಿದೆ. ನಿಮ್ಮ ದಿನಗಳಿಗೆ ಬೇರೆ ಬೇರೆ ಟೈಮಿಂಗ್ಸ್ ಇದೆ:",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "setup.s2.change": {
+  "en": "Change the hours",
+  "te": "టైమింగ్స్ మార్చండి",
+  "hi": "टाइमिंग बदलें",
+  "kn": "ಟೈಮಿಂಗ್ಸ್ ಬದಲಾಯಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "setup.s2.days": {
   "en": "Open days",
   "te": "తెరిచే రోజులు",
@@ -12091,6 +12113,864 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "gs.save": {
+  "en": "Save and continue",
+  "te": "సేవ్ చేసి ముందుకు వెళ్ళండి",
+  "hi": "सेव करके आगे बढ़ें",
+  "kn": "ಸೇವ್ ಮಾಡಿ ಮುಂದೆ ಹೋಗಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.saving": {
+  "en": "Saving…",
+  "te": "సేవ్ అవుతోంది…",
+  "hi": "सेव हो रहा है…",
+  "kn": "ಸೇವ್ ಆಗುತ್ತಿದೆ…",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.saved": {
+  "en": "Saved. You can change it here, or go on.",
+  "te": "సేవ్ అయింది. ఇక్కడే మార్చవచ్చు, లేదా ముందుకు వెళ్ళండి.",
+  "hi": "सेव हो गया। यहीं बदल सकते हैं, या आगे बढ़ें।",
+  "kn": "ಸೇವ್ ಆಯಿತು. ಇಲ್ಲೇ ಬದಲಾಯಿಸಬಹುದು, ಅಥವಾ ಮುಂದೆ ಹೋಗಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.err.failed": {
+  "en": "Could not save. Check your internet and try again.",
+  "te": "సేవ్ కాలేదు. మీ ఇంటర్నెట్ చూసి మళ్ళీ ప్రయత్నించండి.",
+  "hi": "सेव नहीं हो पाया। अपना इंटरनेट देखकर फिर कोशिश करें।",
+  "kn": "ಸೇವ್ ಆಗಲಿಲ್ಲ. ನಿಮ್ಮ ಇಂಟರ್ನೆಟ್ ನೋಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.err.invalid": {
+  "en": "Something here was not accepted. Check it and try again.",
+  "te": "ఇందులో ఏదో సరిగ్గా లేదు. చూసి మళ్ళీ ప్రయత్నించండి.",
+  "hi": "इसमें कुछ सही नहीं है। देखकर फिर कोशिश करें।",
+  "kn": "ಇದರಲ್ಲಿ ಏನೋ ಸರಿ ಇಲ್ಲ. ನೋಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.err.validation_error": {
+  "en": "Something here was not accepted. Check it and try again.",
+  "te": "ఇందులో ఏదో సరిగ్గా లేదు. చూసి మళ్ళీ ప్రయత్నించండి.",
+  "hi": "इसमें कुछ सही नहीं है। देखकर फिर कोशिश करें।",
+  "kn": "ಇದರಲ್ಲಿ ಏನೋ ಸರಿ ಇಲ್ಲ. ನೋಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.err.address": {
+  "en": "The street needs at least 3 letters and the area at least 2.",
+  "te": "వీధికి కనీసం 3 అక్షరాలు, ఏరియాకి కనీసం 2 అక్షరాలు కావాలి.",
+  "hi": "गली में कम से कम 3 अक्षर और एरिया में कम से कम 2 अक्षर चाहिए।",
+  "kn": "ಬೀದಿಗೆ ಕನಿಷ್ಠ 3 ಅಕ್ಷರ, ಏರಿಯಾಗೆ ಕನಿಷ್ಠ 2 ಅಕ್ಷರ ಬೇಕು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.err.pincode": {
+  "en": "The PIN code is 6 digits and does not start with 0.",
+  "te": "పిన్ కోడ్ 6 అంకెలు, 0 తో మొదలవదు.",
+  "hi": "पिन कोड 6 अंकों का होता है और 0 से शुरू नहीं होता।",
+  "kn": "ಪಿನ್ ಕೋಡ್ 6 ಅಂಕೆ, 0 ಇಂದ ಶುರು ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.err.role": {
+  "en": "You can't change this. Ask the owner.",
+  "te": "దీన్ని మీరు మార్చలేరు. ఓనర్‌ని అడగండి.",
+  "hi": "आप इसे नहीं बदल सकते। ओनर से पूछें।",
+  "kn": "ಇದನ್ನು ನೀವು ಬದಲಾಯಿಸಲು ಆಗುವುದಿಲ್ಲ. ಓನರ್‌ಗೆ ಕೇಳಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.err.forbidden": {
+  "en": "You can't change this. Ask the owner.",
+  "te": "దీన్ని మీరు మార్చలేరు. ఓనర్‌ని అడగండి.",
+  "hi": "आप इसे नहीं बदल सकते। ओनर से पूछें।",
+  "kn": "ಇದನ್ನು ನೀವು ಬದಲಾಯಿಸಲು ಆಗುವುದಿಲ್ಲ. ಓನರ್‌ಗೆ ಕೇಳಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.err.session": {
+  "en": "You were signed out. Sign in again.",
+  "te": "మీరు లాగ్ అవుట్ అయ్యారు. మళ్ళీ లాగిన్ అవ్వండి.",
+  "hi": "आप लॉग आउट हो गए। फिर से लॉग इन करें।",
+  "kn": "ನೀವು ಲಾಗ್ ಔಟ್ ಆಗಿದ್ದೀರಿ. ಮತ್ತೆ ಲಾಗಿನ್ ಆಗಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.err.name": {
+  "en": "Type the shop's name.",
+  "te": "షాప్ పేరు టైప్ చేయండి.",
+  "hi": "दुकान का नाम लिखें।",
+  "kn": "ಅಂಗಡಿಯ ಹೆಸರು ಟೈಪ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.err.slow": {
+  "en": "Too many tries just now. Wait a minute and ask again.",
+  "te": "ఇప్పుడే చాలా సార్లు అడిగారు. ఒక నిమిషం ఆగి మళ్ళీ అడగండి.",
+  "hi": "अभी बहुत बार पूछ लिया। एक मिनट रुककर फिर पूछें।",
+  "kn": "ಈಗಷ್ಟೇ ತುಂಬಾ ಸಲ ಕೇಳಿದ್ದೀರಿ. ಒಂದು ನಿಮಿಷ ಕಾದು ಮತ್ತೆ ಕೇಳಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.err.rate_limited": {
+  "en": "Too many tries just now. Wait a minute and try again.",
+  "te": "ఇప్పుడే చాలా సార్లు ప్రయత్నించారు. ఒక నిమిషం ఆగి మళ్ళీ ప్రయత్నించండి.",
+  "hi": "अभी बहुत बार कोशिश हो गई। एक मिनट रुककर फिर कोशिश करें।",
+  "kn": "ಈಗಷ್ಟೇ ತುಂಬಾ ಸಲ ಪ್ರಯತ್ನಿಸಿದ್ದೀರಿ. ಒಂದು ನಿಮಿಷ ಕಾದು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.err.busy": {
+  "en": "Your assistant is busy right now. Try again in a little while.",
+  "te": "మీ అసిస్టెంట్ ఇప్పుడు బిజీగా ఉంది. కాసేపాగి మళ్ళీ ప్రయత్నించండి.",
+  "hi": "आपका असिस्टेंट अभी बिज़ी है। थोड़ी देर में फिर कोशिश करें।",
+  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಈಗ ಬಿಸಿ ಇದೆ. ಸ್ವಲ್ಪ ಹೊತ್ತು ಬಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.name.title": {
+  "en": "What is your shop called?",
+  "te": "మీ షాప్ పేరు ఏమిటి?",
+  "hi": "आपकी दुकान का नाम क्या है?",
+  "kn": "ನಿಮ್ಮ ಅಂಗಡಿಯ ಹೆಸರು ಏನು?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.name.text": {
+  "en": "Customers hear this name when your assistant answers. Type it, or tap the mic and say it.",
+  "te": "మీ అసిస్టెంట్ జవాబు ఇచ్చేటప్పుడు కస్టమర్లకు ఈ పేరే వినిపిస్తుంది. టైప్ చేయండి, లేదా మైక్ నొక్కి చెప్పండి.",
+  "hi": "आपका असिस्टेंट जवाब देते समय ग्राहकों को यही नाम बताता है। लिखें, या माइक दबाकर बोलें।",
+  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಉತ್ತರಿಸುವಾಗ ಗ್ರಾಹಕರಿಗೆ ಇದೇ ಹೆಸರು ಕೇಳಿಸುತ್ತದೆ. ಟೈಪ್ ಮಾಡಿ, ಅಥವಾ ಮೈಕ್ ಒತ್ತಿ ಹೇಳಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.name.label": {
+  "en": "Shop name",
+  "te": "షాప్ పేరు",
+  "hi": "दुकान का नाम",
+  "kn": "ಅಂಗಡಿಯ ಹೆಸರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.town.label": {
+  "en": "Town or city",
+  "te": "ఊరు లేదా సిటీ",
+  "hi": "शहर या कस्बा",
+  "kn": "ಊರು ಅಥವಾ ಸಿಟಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.town.help": {
+  "en": "You can leave it empty.",
+  "te": "ఖాళీగా వదిలేయవచ్చు.",
+  "hi": "खाली छोड़ सकते हैं।",
+  "kn": "ಖಾಲಿ ಬಿಡಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.address.title": {
+  "en": "Where is your shop?",
+  "te": "మీ షాప్ ఎక్కడ ఉంది?",
+  "hi": "आपकी दुकान कहाँ है?",
+  "kn": "ನಿಮ್ಮ ಅಂಗಡಿ ಎಲ್ಲಿದೆ?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.address.text": {
+  "en": "The street, the area and the PIN code. Only the owner can change these.",
+  "te": "వీధి, ఏరియా, పిన్ కోడ్. వీటిని ఓనర్ మాత్రమే మార్చగలరు.",
+  "hi": "गली, एरिया और पिन कोड। इन्हें सिर्फ़ ओनर बदल सकते हैं।",
+  "kn": "ಬೀದಿ, ಏರಿಯಾ ಮತ್ತು ಪಿನ್ ಕೋಡ್. ಇವನ್ನು ಓನರ್ ಮಾತ್ರ ಬದಲಾಯಿಸಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.address.line": {
+  "en": "Door number and street",
+  "te": "డోర్ నంబర్, వీధి",
+  "hi": "मकान नंबर और गली",
+  "kn": "ಡೋರ್ ನಂಬರ್ ಮತ್ತು ಬೀದಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.address.area": {
+  "en": "Area",
+  "te": "ఏరియా",
+  "hi": "एरिया",
+  "kn": "ಏರಿಯಾ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.address.pin": {
+  "en": "PIN code",
+  "te": "పిన్ కోడ్",
+  "hi": "पिन कोड",
+  "kn": "ಪಿನ್ ಕೋಡ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.sell.title": {
+  "en": "What do you sell?",
+  "te": "మీరు ఏమి అమ్ముతారు?",
+  "hi": "आप क्या बेचते हैं?",
+  "kn": "ನೀವು ಏನು ಮಾರುತ್ತೀರಿ?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.sell.text": {
+  "en": "Type the names, one per line. You add the prices on the next screen.",
+  "te": "పేర్లు టైప్ చేయండి, ఒక్కో లైన్‌లో ఒకటి. ధరలు తర్వాతి స్క్రీన్‌లో వేస్తారు.",
+  "hi": "नाम लिखें, हर लाइन में एक। दाम अगली स्क्रीन पर डालेंगे।",
+  "kn": "ಹೆಸರುಗಳನ್ನು ಟೈಪ್ ಮಾಡಿ, ಒಂದು ಲೈನ್‌ಗೆ ಒಂದು. ಬೆಲೆಗಳನ್ನು ಮುಂದಿನ ಸ್ಕ್ರೀನ್‌ನಲ್ಲಿ ಹಾಕುತ್ತೀರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.sell.label": {
+  "en": "Names, one per line",
+  "te": "పేర్లు, ఒక్కో లైన్‌లో ఒకటి",
+  "hi": "नाम, हर लाइन में एक",
+  "kn": "ಹೆಸರುಗಳು, ಒಂದು ಲೈನ್‌ಗೆ ಒಂದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.sell.help": {
+  "en": "Up to 20 here. You can add more later on the What you sell page.",
+  "te": "ఇక్కడ 20 వరకు. ఇంకా కావాలంటే తర్వాత 'మీరు ఏమి అమ్ముతారు' పేజీలో వేయవచ్చు.",
+  "hi": "यहाँ 20 तक। और चाहिए तो बाद में 'आप क्या बेचते हैं' पेज पर डाल सकते हैं।",
+  "kn": "ಇಲ್ಲಿ 20 ರವರೆಗೆ. ಇನ್ನೂ ಬೇಕಾದರೆ ಆಮೇಲೆ 'ನೀವು ಏನು ಮಾರುತ್ತೀರಿ' ಪೇಜ್‌ನಲ್ಲಿ ಹಾಕಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.sell.ph.services": {
+  "en": "Haircut\nFacial\nBridal makeup",
+  "te": "హెయిర్‌కట్\nఫేషియల్\nబ్రైడల్ మేకప్",
+  "hi": "हेयरकट\nफ़ेशियल\nब्राइडल मेकअप",
+  "kn": "ಹೇರ್‌ಕಟ್\nಫೇಶಿಯಲ್\nಬ್ರೈಡಲ್ ಮೇಕಪ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.sell.ph.courses": {
+  "en": "Spoken English\nMaths tuition",
+  "te": "స్పోకెన్ ఇంగ్లీష్\nమ్యాథ్స్ ట్యూషన్",
+  "hi": "स्पोकन इंग्लिश\nमैथ्स ट्यूशन",
+  "kn": "ಸ್ಪೋಕನ್ ಇಂಗ್ಲಿಷ್\nಮ್ಯಾಥ್ಸ್ ಟ್ಯೂಷನ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.sell.ph.properties": {
+  "en": "2 BHK flat\nOpen plot",
+  "te": "2 BHK ఫ్లాట్\nఓపెన్ ప్లాట్",
+  "hi": "2 BHK फ़्लैट\nओपन प्लॉट",
+  "kn": "2 BHK ಫ್ಲ್ಯಾಟ್\nಓಪನ್ ಪ್ಲಾಟ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.sell.ph.pricelist": {
+  "en": "Cotton saree, plain\nSilk dupatta",
+  "te": "కాటన్ చీర, ప్లెయిన్\nసిల్క్ దుపట్టా",
+  "hi": "कॉटन साड़ी, प्लेन\nसिल्क दुपट्टा",
+  "kn": "ಕಾಟನ್ ಸೀರೆ, ಪ್ಲೇನ್\nಸಿಲ್ಕ್ ದುಪಟ್ಟಾ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.sell.err.empty": {
+  "en": "Type at least one name.",
+  "te": "కనీసం ఒక పేరు టైప్ చేయండి.",
+  "hi": "कम से कम एक नाम लिखें।",
+  "kn": "ಕನಿಷ್ಠ ಒಂದು ಹೆಸರು ಟೈಪ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.prices.title": {
+  "en": "What do they cost?",
+  "te": "వీటి ధర ఎంత?",
+  "hi": "इनका दाम कितना है?",
+  "kn": "ಇವುಗಳ ಬೆಲೆ ಎಷ್ಟು?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.prices.text": {
+  "en": "Type the price for each one, in rupees. A row you leave empty is not saved.",
+  "te": "ఒక్కోదానికి ధర రూపాయల్లో టైప్ చేయండి. ఖాళీగా వదిలిన లైన్ సేవ్ కాదు.",
+  "hi": "हर एक का दाम रुपये में लिखें। जो लाइन खाली छोड़ेंगे, वह सेव नहीं होगी।",
+  "kn": "ಪ್ರತಿಯೊಂದರ ಬೆಲೆಯನ್ನು ರೂಪಾಯಿಯಲ್ಲಿ ಟೈಪ್ ಮಾಡಿ. ಖಾಲಿ ಬಿಟ್ಟ ಸಾಲು ಸೇವ್ ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.prices.from": {
+  "en": "If the price changes, type the highest too. The lowest is saved and shown as a starting price (\"from ₹…\"); the highest is not kept.",
+  "te": "ధర మారుతుంటే ఎక్కువ ధర కూడా వేయండి. తక్కువ ధర సేవ్ అయి \"₹… నుండి\" అని కనిపిస్తుంది; ఎక్కువ ధర సేవ్ కాదు.",
+  "hi": "दाम बदलता हो तो सबसे ज़्यादा दाम भी लिखें। सबसे कम दाम सेव होगा और \"₹… से शुरू\" दिखेगा; ज़्यादा वाला दाम सेव नहीं होगा।",
+  "kn": "ಬೆಲೆ ಬದಲಾಗುತ್ತಿದ್ದರೆ ಹೆಚ್ಚು ಬೆಲೆಯನ್ನೂ ಹಾಕಿ. ಕಡಿಮೆ ಬೆಲೆ ಸೇವ್ ಆಗಿ \"₹… ಇಂದ\" ಅಂತ ಕಾಣಿಸುತ್ತದೆ; ಹೆಚ್ಚು ಬೆಲೆ ಸೇವ್ ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.prices.low": {
+  "en": "Lowest price (₹)",
+  "te": "తక్కువ ధర (₹)",
+  "hi": "सबसे कम दाम (₹)",
+  "kn": "ಕಡಿಮೆ ಬೆಲೆ (₹)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.prices.high": {
+  "en": "Highest price (₹), if it changes",
+  "te": "ఎక్కువ ధర (₹), మారితే",
+  "hi": "सबसे ज़्यादा दाम (₹), अगर बदलता है",
+  "kn": "ಹೆಚ್ಚು ಬೆಲೆ (₹), ಬದಲಾದರೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.prices.fee": {
+  "en": "Fee (₹)",
+  "te": "ఫీజు (₹)",
+  "hi": "फ़ीस (₹)",
+  "kn": "ಫೀಸ್ (₹)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.prices.batch": {
+  "en": "Batch or timing",
+  "te": "బ్యాచ్ లేదా టైమింగ్",
+  "hi": "बैच या टाइमिंग",
+  "kn": "ಬ್ಯಾಚ್ ಅಥವಾ ಟೈಮಿಂಗ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.prices.price": {
+  "en": "Price (₹)",
+  "te": "ధర (₹)",
+  "hi": "दाम (₹)",
+  "kn": "ಬೆಲೆ (₹)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.prices.location": {
+  "en": "Where",
+  "te": "ఎక్కడ",
+  "hi": "कहाँ",
+  "kn": "ಎಲ್ಲಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.prices.size": {
+  "en": "Size (sq ft)",
+  "te": "సైజు (sq ft)",
+  "hi": "साइज़ (sq ft)",
+  "kn": "ಸೈಜ್ (sq ft)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.prices.rate": {
+  "en": "Price per piece (₹)",
+  "te": "ఒక్క పీస్ ధర (₹)",
+  "hi": "एक पीस का दाम (₹)",
+  "kn": "ಒಂದು ಪೀಸ್ ಬೆಲೆ (₹)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.prices.moq": {
+  "en": "Smallest order (pieces)",
+  "te": "కనీస ఆర్డర్ (పీస్‌లు)",
+  "hi": "कम से कम ऑर्डर (पीस)",
+  "kn": "ಕನಿಷ್ಠ ಆರ್ಡರ್ (ಪೀಸ್)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.prices.saved": {
+  "en": "Saved.",
+  "te": "సేవ్ అయింది.",
+  "hi": "सेव हो गया।",
+  "kn": "ಸೇವ್ ಆಯಿತು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.prices.none": {
+  "en": "No names yet. Go back one step and type what you sell.",
+  "te": "ఇంకా పేర్లు లేవు. ఒక స్టెప్ వెనక్కి వెళ్ళి మీరు అమ్మేవి టైప్ చేయండి.",
+  "hi": "अभी कोई नाम नहीं है। एक स्टेप पीछे जाकर लिखें कि आप क्या बेचते हैं।",
+  "kn": "ಇನ್ನೂ ಹೆಸರುಗಳಿಲ್ಲ. ಒಂದು ಸ್ಟೆಪ್ ಹಿಂದೆ ಹೋಗಿ ನೀವು ಮಾರುವುದನ್ನು ಟೈಪ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.prices.err.range": {
+  "en": "{name}: the highest price is less than the lowest.",
+  "te": "{name}: ఎక్కువ ధర తక్కువ ధర కంటే తక్కువగా ఉంది.",
+  "hi": "{name}: सबसे ज़्यादा दाम सबसे कम दाम से कम है।",
+  "kn": "{name}: ಹೆಚ್ಚು ಬೆಲೆ ಕಡಿಮೆ ಬೆಲೆಗಿಂತ ಕಡಿಮೆ ಇದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.prices.err.empty": {
+  "en": "Fill in at least one row.",
+  "te": "కనీసం ఒక లైన్ నింపండి.",
+  "hi": "कम से कम एक लाइन भरें।",
+  "kn": "ಕನಿಷ್ಠ ಒಂದು ಸಾಲು ತುಂಬಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.prices.err.some": {
+  "en": "Some rows were not saved. See the note under each one.",
+  "te": "కొన్ని లైన్లు సేవ్ కాలేదు. ఒక్కోదాని కింద ఉన్న నోట్ చూడండి.",
+  "hi": "कुछ लाइनें सेव नहीं हुईं। हर एक के नीचे लिखा नोट देखें।",
+  "kn": "ಕೆಲವು ಸಾಲುಗಳು ಸೇವ್ ಆಗಲಿಲ್ಲ. ಪ್ರತಿಯೊಂದರ ಕೆಳಗಿನ ನೋಟ್ ನೋಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.promises.title": {
+  "en": "What must your assistant never say?",
+  "te": "మీ అసిస్టెంట్ ఎప్పుడూ ఏ మాటలు చెప్పకూడదు?",
+  "hi": "आपका असिस्टेंट कौन-सी बातें कभी न कहे?",
+  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಯಾವ ಮಾತುಗಳನ್ನು ಎಂದೂ ಹೇಳಬಾರದು?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.promises.text": {
+  "en": "Type short phrases it must never say, like an offer you don't give. It avoids these exact words.",
+  "te": "అది ఎప్పుడూ చెప్పకూడని చిన్న మాటలు టైప్ చేయండి, మీరు ఇవ్వని ఆఫర్ లాంటివి. ఆ మాటలను అది అలాగే వాడదు.",
+  "hi": "ऐसे छोटे शब्द लिखें जो वह कभी न कहे, जैसे कोई ऑफ़र जो आप नहीं देते। वह ये शब्द नहीं बोलेगा।",
+  "kn": "ಅದು ಎಂದೂ ಹೇಳಬಾರದ ಚಿಕ್ಕ ಮಾತುಗಳನ್ನು ಟೈಪ್ ಮಾಡಿ, ನೀವು ಕೊಡದ ಆಫರ್ ತರಹ. ಆ ಮಾತುಗಳನ್ನು ಅದು ಹೇಳುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.promises.own": {
+  "en": "New phrases, one phrase per line",
+  "te": "కొత్త మాటలు, ఒక్కో లైన్‌లో ఒకటి",
+  "hi": "नए शब्द, हर लाइन में एक",
+  "kn": "ಹೊಸ ಮಾತುಗಳು, ಒಂದು ಲೈನ್‌ಗೆ ಒಂದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.promises.help": {
+  "en": "Each phrase 2 to 80 letters. You can add {n} more.",
+  "te": "ఒక్కో మాట 2 నుండి 80 అక్షరాలు. ఇంకా {n} వేయవచ్చు.",
+  "hi": "हर शब्द 2 से 80 अक्षर का। आप {n} और डाल सकते हैं।",
+  "kn": "ಪ್ರತಿ ಮಾತು 2 ರಿಂದ 80 ಅಕ್ಷರ. ಇನ್ನೂ {n} ಹಾಕಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.ask.title": {
+  "en": "Try it: ask your assistant something",
+  "te": "ట్రై చేయండి: మీ అసిస్టెంట్‌ని ఏదైనా అడగండి",
+  "hi": "आज़माकर देखें: अपने असिस्टेंट से कुछ पूछें",
+  "kn": "ಟ್ರೈ ಮಾಡಿ: ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್‌ಗೆ ಏನಾದರೂ ಕೇಳಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.ask.text": {
+  "en": "Ask what a customer would ask. You see how it would answer; nothing goes to any customer.",
+  "te": "కస్టమర్ అడిగేలా అడగండి. అది ఎలా జవాబు ఇస్తుందో మీకు కనిపిస్తుంది; ఏ కస్టమర్‌కీ ఏమీ వెళ్ళదు.",
+  "hi": "जैसे ग्राहक पूछता है, वैसे पूछें। आप देखेंगे कि वह क्या जवाब देगा; किसी ग्राहक को कुछ नहीं जाता।",
+  "kn": "ಗ್ರಾಹಕರು ಕೇಳುವ ಹಾಗೆ ಕೇಳಿ. ಅದು ಹೇಗೆ ಉತ್ತರಿಸುತ್ತದೆ ಅಂತ ನಿಮಗೆ ಕಾಣಿಸುತ್ತದೆ; ಯಾವ ಗ್ರಾಹಕರಿಗೂ ಏನೂ ಹೋಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.ask.label": {
+  "en": "Your question",
+  "te": "మీ ప్రశ్న",
+  "hi": "आपका सवाल",
+  "kn": "ನಿಮ್ಮ ಪ್ರಶ್ನೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.ask.help": {
+  "en": "For example: What time do you open on Sunday?",
+  "te": "ఉదాహరణకి: ఆదివారం ఎన్ని గంటలకి తెరుస్తారు?",
+  "hi": "जैसे: रविवार को कितने बजे खुलते हैं?",
+  "kn": "ಉದಾಹರಣೆಗೆ: ಭಾನುವಾರ ಎಷ್ಟು ಗಂಟೆಗೆ ತೆಗೆಯುತ್ತೀರಿ?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.ask.go": {
+  "en": "Ask",
+  "te": "అడగండి",
+  "hi": "पूछें",
+  "kn": "ಕೇಳಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.ask.busy": {
+  "en": "Asking…",
+  "te": "అడుగుతోంది…",
+  "hi": "पूछ रहे हैं…",
+  "kn": "ಕೇಳುತ್ತಿದೆ…",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.ask.handover": {
+  "en": "It would not answer this by itself: it would pass it to you.",
+  "te": "దీనికి అది సొంతంగా జవాబు ఇవ్వదు: మీకు అప్పగిస్తుంది.",
+  "hi": "इसका जवाब वह खुद नहीं देगा: यह आपको सौंप देगा।",
+  "kn": "ಇದಕ್ಕೆ ಅದು ತಾನಾಗೇ ಉತ್ತರಿಸುವುದಿಲ್ಲ: ನಿಮಗೆ ಒಪ್ಪಿಸುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.promises.kept": {
+  "en": "Already on the list (kept):",
+  "te": "ఇప్పటికే లిస్ట్‌లో ఉన్నవి (అలాగే ఉంటాయి):",
+  "hi": "पहले से लिस्ट में (ये रहेंगे):",
+  "kn": "ಈಗಾಗಲೇ ಲಿಸ್ಟ್‌ನಲ್ಲಿ ಇರುವವು (ಹಾಗೇ ಇರುತ್ತವೆ):",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.promises.ph": {
+  "en": "free delivery\nextra discount",
+  "te": "ఫ్రీ డెలివరీ\nఎక్స్‌ట్రా డిస్కౌంట్",
+  "hi": "फ़्री डिलीवरी\nएक्स्ट्रा डिस्काउंट",
+  "kn": "ಫ್ರೀ ಡೆಲಿವರಿ\nಎಕ್ಸ್‌ಟ್ರಾ ಡಿಸ್ಕೌಂಟ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.callback.text": {
+  "en": "Your assistant does the work. This is only for a customer who asks for a person. You can skip it.",
+  "te": "పని అంతా మీ అసిస్టెంట్ చేస్తుంది. కస్టమర్ మనిషి కావాలని అడిగితేనే ఇది. కావాలంటే వదిలేయొచ్చు.",
+  "hi": "काम आपका असिस्टेंट करता है। यह सिर्फ़ तब के लिए है जब ग्राहक किसी इंसान से बात करना चाहे। चाहें तो छोड़ दें।",
+  "kn": "ಕೆಲಸ ಎಲ್ಲಾ ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಮಾಡುತ್ತದೆ. ಗ್ರಾಹಕರು ಮನುಷ್ಯರ ಜೊತೆ ಮಾತಾಡಬೇಕು ಅಂದರೆ ಮಾತ್ರ ಇದು. ಬೇಕಾದರೆ ಬಿಡಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.callback.title": {
+  "en": "If a customer asks to speak to a person, who should call back?",
+  "te": "కస్టమర్ మనిషితో మాట్లాడతానంటే, ఎవరు తిరిగి కాల్ చేయాలి?",
+  "hi": "अगर ग्राहक किसी इंसान से बात करना चाहे, तो कौन वापस कॉल करे?",
+  "kn": "ಗ್ರಾಹಕರು ಮನುಷ್ಯರ ಜೊತೆ ಮಾತಾಡಬೇಕು ಅಂದರೆ, ಯಾರು ವಾಪಸ್ ಕಾಲ್ ಮಾಡಬೇಕು?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.callback.team": {
+  "en": "Our team",
+  "te": "మా టీమ్",
+  "hi": "हमारी टीम",
+  "kn": "ನಮ್ಮ ಟೀಮ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.cta.start": {
+  "en": "Set up your assistant, about {n} minutes",
+  "te": "మీ అసిస్టెంట్‌ని సెటప్ చేయండి, సుమారు {n} నిమిషాలు",
+  "hi": "अपना असिस्टेंट सेट करें, करीब {n} मिनट",
+  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಸೆಟಪ್ ಮಾಡಿ, ಸುಮಾರು {n} ನಿಮಿಷ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.cta.continue": {
+  "en": "Continue setup",
+  "te": "సెటప్ కొనసాగించండి",
+  "hi": "सेटअप जारी रखें",
+  "kn": "ಸೆಟಪ್ ಮುಂದುವರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.cta.sub": {
+  "en": "One question at a time. You can skip any of them.",
+  "te": "ఒక్కసారి ఒక్క ప్రశ్న. ఏదైనా వదిలేయవచ్చు.",
+  "hi": "एक बार में एक सवाल। कोई भी छोड़ सकते हैं।",
+  "kn": "ಒಮ್ಮೆಗೆ ಒಂದು ಪ್ರಶ್ನೆ. ಯಾವುದನ್ನಾದರೂ ಬಿಡಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.err.too_many_never_say": {
+  "en": "The list can have at most 20 phrases.",
+  "te": "లిస్ట్‌లో 20 మాటల కంటే ఎక్కువ ఉండకూడదు.",
+  "hi": "लिस्ट में 20 से ज़्यादा शब्द नहीं हो सकते।",
+  "kn": "ಲಿಸ್ಟ್‌ನಲ್ಲಿ 20 ಕ್ಕಿಂತ ಹೆಚ್ಚು ಮಾತುಗಳು ಇರಬಾರದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.err.price_or_promise": {
+  "en": "Leave out amounts, percentages and promises: write only the words to avoid.",
+  "te": "మొత్తాలు, పర్సెంటేజ్‌లు, మాటలు ఇవ్వడం వద్దు: వాడకూడని మాటలు మాత్రమే రాయండి.",
+  "hi": "रकम, परसेंटेज और वादे न लिखें: सिर्फ़ वे शब्द लिखें जो नहीं बोलने हैं।",
+  "kn": "ಮೊತ್ತ, ಪರ್ಸೆಂಟೇಜ್, ಮಾತು ಕೊಡುವುದು ಬೇಡ: ಹೇಳಬಾರದ ಮಾತುಗಳನ್ನು ಮಾತ್ರ ಬರೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.err.duplicate": {
+  "en": "This phrase is already on the list.",
+  "te": "ఈ మాట ఇప్పటికే లిస్ట్‌లో ఉంది.",
+  "hi": "यह शब्द पहले से लिस्ट में है।",
+  "kn": "ಈ ಮಾತು ಈಗಾಗಲೇ ಲಿಸ್ಟ್‌ನಲ್ಲಿ ಇದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.err.mfa": {
+  "en": "To change this, sign in again with your second check, then try again.",
+  "te": "దీన్ని మార్చాలంటే, మీ రెండో చెక్‌తో మళ్ళీ లాగిన్ అయ్యి ప్రయత్నించండి.",
+  "hi": "इसे बदलने के लिए अपने दूसरे चेक के साथ फिर से लॉग इन करें, फिर कोशिश करें।",
+  "kn": "ಇದನ್ನು ಬದಲಾಯಿಸಲು, ನಿಮ್ಮ ಎರಡನೇ ಚೆಕ್ ಜೊತೆ ಮತ್ತೆ ಲಾಗಿನ್ ಆಗಿ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.err.read_only": {
+  "en": "This workspace can only be read right now.",
+  "te": "ఈ వర్క్‌స్పేస్ ఇప్పుడు చూడటానికి మాత్రమే.",
+  "hi": "यह वर्कस्पेस अभी सिर्फ़ देखने के लिए है।",
+  "kn": "ಈ ವರ್ಕ್‌ಸ್ಪೇಸ್ ಈಗ ನೋಡಲು ಮಾತ್ರ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.err.not_available": {
+  "en": "This can't be changed here yet.",
+  "te": "దీన్ని ఇంకా ఇక్కడ మార్చలేరు.",
+  "hi": "इसे अभी यहाँ नहीं बदल सकते।",
+  "kn": "ಇದನ್ನು ಇನ್ನೂ ಇಲ್ಲಿ ಬದಲಾಯಿಸಲು ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.err.down": {
+  "en": "Could not save. Check your internet and try again.",
+  "te": "సేవ్ కాలేదు. మీ ఇంటర్నెట్ చూసి మళ్ళీ ప్రయత్నించండి.",
+  "hi": "सेव नहीं हो पाया। अपना इंटरनेट देखकर फिर कोशिश करें।",
+  "kn": "ಸೇವ್ ಆಗಲಿಲ್ಲ. ನಿಮ್ಮ ಇಂಟರ್ನೆಟ್ ನೋಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.err.rejected": {
+  "en": "Something here was not accepted. Check it and try again.",
+  "te": "ఇందులో ఏదో సరిగ్గా లేదు. చూసి మళ్ళీ ప్రయత్నించండి.",
+  "hi": "इसमें कुछ सही नहीं है। देखकर फिर कोशिश करें।",
+  "kn": "ಇದರಲ್ಲಿ ಏನೋ ಸರಿ ಇಲ್ಲ. ನೋಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "orders.orders": {
@@ -95327,6 +96207,215 @@
    "kn": "draft"
   }
  },
+ "calls6.bv.book": {
+  "en": "Book this visit",
+  "te": "ఈ విజిట్ బుక్ చేయండి",
+  "hi": "यह विज़िट बुक करें",
+  "kn": "ಈ ವಿಸಿಟ್ ಬುಕ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.bv.saves": {
+  "en": "Booking also saves this caller as a customer.",
+  "te": "బుక్ చేస్తే, ఈ కాలర్ కస్టమర్‌గా కూడా సేవ్ అవుతారు.",
+  "hi": "बुक करने पर यह कॉलर कस्टमर के रूप में भी सेव हो जाएगा।",
+  "kn": "ಬುಕ್ ಮಾಡಿದರೆ ಈ ಕಾಲರ್ ಕಸ್ಟಮರ್ ಆಗಿ ಕೂಡ ಸೇವ್ ಆಗುತ್ತಾರೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.bv.name": {
+  "en": "Name",
+  "te": "పేరు",
+  "hi": "नाम",
+  "kn": "ಹೆಸರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.bv.name.hint": {
+  "en": "Name (optional)",
+  "te": "పేరు (అవసరమైతేనే)",
+  "hi": "नाम (ज़रूरी नहीं)",
+  "kn": "ಹೆಸರು (ಬೇಕಿದ್ದರೆ)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.bv.confirm": {
+  "en": "Book visit",
+  "te": "విజిట్ బుక్ చేయండి",
+  "hi": "विज़िट बुक करें",
+  "kn": "ವಿಸಿಟ್ ಬುಕ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.bv.cancel": {
+  "en": "Not now",
+  "te": "ఇప్పుడు కాదు",
+  "hi": "अभी नहीं",
+  "kn": "ಈಗ ಬೇಡ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.bv.working": {
+  "en": "Booking…",
+  "te": "బుక్ చేస్తున్నాం…",
+  "hi": "बुक हो रहा है…",
+  "kn": "ಬುಕ್ ಆಗ್ತಿದೆ…",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.bv.said": {
+  "en": "The caller said: {words}",
+  "te": "కాలర్ చెప్పింది: {words}",
+  "hi": "कॉलर ने कहा: {words}",
+  "kn": "ಕಾಲರ್ ಹೇಳಿದ್ದು: {words}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.bv.agreed": {
+  "en": "The time the caller agreed is picked. Check it, then book.",
+  "te": "కాలర్ ఒప్పుకున్న టైమ్ ఎంచుకున్నాం. ఒకసారి చూసి బుక్ చేయండి.",
+  "hi": "कॉलर ने जो टाइम माना था, वो चुना है। देखकर बुक करें।",
+  "kn": "ಕಾಲರ್ ಒಪ್ಪಿದ ಟೈಮ್ ಆರಿಸಿದ್ದೀವಿ. ನೋಡಿ ಬುಕ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.bv.done": {
+  "en": "Visit booked: {when}",
+  "te": "విజిట్ బుక్ అయింది: {when}",
+  "hi": "विज़िट बुक हो गई: {when}",
+  "kn": "ವಿಸಿಟ್ ಬುಕ್ ಆಯ್ತು: {when}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.bv.replayed": {
+  "en": "This visit was already booked: {when}",
+  "te": "ఈ విజిట్ ఇంతకుముందే బుక్ అయింది: {when}",
+  "hi": "यह विज़िट पहले ही बुक हो चुकी है: {when}",
+  "kn": "ಈ ವಿಸಿಟ್ ಮೊದಲೇ ಬುಕ್ ಆಗಿದೆ: {when}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.bv.existing": {
+  "en": "Already a customer: {name}",
+  "te": "ఇప్పటికే కస్టమర్: {name}",
+  "hi": "पहले से कस्टमर: {name}",
+  "kn": "ಈಗಾಗಲೇ ಕಸ್ಟಮರ್: {name}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.bv.r.test_call": {
+  "en": "This was a test call, so there is no visit to book.",
+  "te": "ఇది టెస్ట్ కాల్, అందుకే బుక్ చేయడానికి విజిట్ లేదు.",
+  "hi": "यह टेस्ट कॉल थी, इसलिए बुक करने को कोई विज़िट नहीं है।",
+  "kn": "ಇದು ಟೆಸ್ಟ್ ಕಾಲ್, ಹಾಗಾಗಿ ಬುಕ್ ಮಾಡೋಕೆ ವಿಸಿಟ್ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.bv.r.no_number": {
+  "en": "The caller's number was not kept. Book the visit in Visits.",
+  "te": "కాలర్ నంబర్ సేవ్ కాలేదు. విజిట్‌ని విజిట్లు పేజీలో బుక్ చేయండి.",
+  "hi": "कॉलर का नंबर सेव नहीं हुआ। विज़िट को विज़िट पेज में बुक करें।",
+  "kn": "ಕಾಲರ್ ನಂಬರ್ ಸೇವ್ ಆಗಿಲ್ಲ. ವಿಸಿಟ್ ಅನ್ನು ಭೇಟಿಗಳು ಪೇಜ್‌ನಲ್ಲಿ ಬುಕ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.bv.r.do_not_call": {
+  "en": "This number is on your do-not-contact list, so the visit cannot be booked here.",
+  "te": "ఈ నంబర్ మీ do-not-contact లిస్ట్‌లో ఉంది, అందుకే ఇక్కడ విజిట్ బుక్ చేయలేం.",
+  "hi": "यह नंबर आपकी do-not-contact लिस्ट में है, इसलिए यहाँ विज़िट बुक नहीं हो सकती।",
+  "kn": "ಈ ನಂಬರ್ ನಿಮ್ಮ ಡು-ನಾಟ್-ಕಾಂಟ್ಯಾಕ್ಟ್ ಪಟ್ಟಿಯಲ್ಲಿದೆ, ಹಾಗಾಗಿ ಇಲ್ಲಿ ವಿಸಿಟ್ ಬುಕ್ ಮಾಡೋಕೆ ಆಗಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.bv.r.already_booked": {
+  "en": "A visit is already booked from this call.",
+  "te": "ఈ కాల్ నుంచి ఇప్పటికే విజిట్ బుక్ అయింది.",
+  "hi": "इस कॉल से विज़िट पहले ही बुक हो चुकी है।",
+  "kn": "ಈ ಕಾಲ್‌ನಿಂದ ಈಗಾಗಲೇ ವಿಸಿಟ್ ಬುಕ್ ಆಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.bv.r.visit_cancelled": {
+  "en": "This visit was cancelled. Book again in Visits.",
+  "te": "ఈ విజిట్ క్యాన్సిల్ అయింది. విజిట్లు పేజీలో మళ్ళీ బుక్ చేయండి.",
+  "hi": "यह विज़िट कैंसिल हो गई थी। विज़िट पेज में फिर से बुक करें।",
+  "kn": "ಈ ವಿಸಿಟ್ ಕ್ಯಾನ್ಸಲ್ ಆಗಿದೆ. ಭೇಟಿಗಳು ಪೇಜ್‌ನಲ್ಲಿ ಮತ್ತೆ ಬುಕ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.bv.r.call_state": {
+  "en": "This call is still going on. Book the visit after it ends.",
+  "te": "ఈ కాల్ ఇంకా నడుస్తోంది. అయిపోయాక విజిట్ బుక్ చేయండి.",
+  "hi": "यह कॉल अभी चल रही है। खत्म होने के बाद विज़िट बुक करें।",
+  "kn": "ಈ ಕಾಲ್ ಇನ್ನೂ ನಡೀತಿದೆ. ಮುಗಿದ ಮೇಲೆ ವಿಸಿಟ್ ಬುಕ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.bv.r.unavailable": {
+  "en": "Booking from a call is not available yet.",
+  "te": "కాల్ నుంచే బుక్ చేసే ఆప్షన్ ఇంకా రాలేదు.",
+  "hi": "कॉल से बुक करने का ऑप्शन अभी नहीं है।",
+  "kn": "ಕಾಲ್‌ನಿಂದ ಬುಕ್ ಮಾಡೋ ಆಪ್ಷನ್ ಇನ್ನೂ ಬಂದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "calls6.outcome.visit.open": {
   "en": "Open visits",
   "te": "విజిట్లు తెరవండి",
@@ -124172,6 +125261,1150 @@
    "kn": "draft"
   }
  },
+ "og.tell.title": {
+  "en": "Tell me about your business in one go",
+  "te": "మీ వ్యాపారం గురించి ఒకేసారి చెప్పండి",
+  "hi": "अपने कारोबार के बारे में एक बार में बता दें",
+  "kn": "ನಿಮ್ಮ ವ್ಯಾಪಾರದ ಬಗ್ಗೆ ಒಂದೇ ಸಲ ಹೇಳಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.tell.sub": {
+  "en": "Type or speak. We write down the answers and you check them on one page. Nothing is saved until you say yes.",
+  "te": "టైప్ చేయండి లేదా మాట్లాడండి. మేం జవాబులు రాస్తాం, మీరు ఒకే పేజీలో చూడండి. మీరు సరే అనే వరకు ఏదీ సేవ్ కాదు.",
+  "hi": "टाइप करें या बोलें। हम जवाब लिखेंगे, आप एक ही पेज पर देख लें। आपके हाँ कहने तक कुछ सेव नहीं होगा।",
+  "kn": "ಟೈಪ್ ಮಾಡಿ ಅಥವಾ ಮಾತನಾಡಿ. ನಾವು ಉತ್ತರಗಳನ್ನು ಬರೆಯುತ್ತೇವೆ, ನೀವು ಒಂದೇ ಪೇಜ್‌ನಲ್ಲಿ ನೋಡಿ. ನೀವು ಸರಿ ಅನ್ನುವವರೆಗೆ ಏನೂ ಸೇವ್ ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.tell.label": {
+  "en": "About your business",
+  "te": "మీ వ్యాపారం గురించి",
+  "hi": "आपके कारोबार के बारे में",
+  "kn": "ನಿಮ್ಮ ವ್ಯಾಪಾರದ ಬಗ್ಗೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.tell.example": {
+  "en": "Example: “We are Lakshmi Stores in Anantapur, near the bus stand. Open 10 to 8, closed on Sunday. Bags from 500 to 2,000 rupees. Never promise same-day delivery. If a customer asks for a person, Ravi calls back.”",
+  "te": "ఉదాహరణ: “మాది అనంతపురంలో లక్ష్మి స్టోర్స్, బస్టాండ్ దగ్గర. ఉదయం 10 నుంచి రాత్రి 8 వరకు ఓపెన్, ఆదివారం సెలవు. బ్యాగులు 500 నుంచి 2,000 రూపాయలు. అదే రోజు డెలివరీ అని మాట ఇవ్వొద్దు. కస్టమర్ మనిషితో మాట్లాడతానంటే, రవి తిరిగి కాల్ చేస్తారు.”",
+  "hi": "उदाहरण: “हमारी दुकान लक्ष्मी स्टोर्स है, अनंतपुर में बस स्टैंड के पास। सुबह 10 से रात 8 तक खुली, रविवार बंद। बैग 500 से 2,000 रुपये तक। उसी दिन डिलीवरी का वादा नहीं करना। ग्राहक किसी इंसान से बात करना चाहे, तो रवि वापस कॉल करेंगे।”",
+  "kn": "ಉದಾಹರಣೆ: “ನಮ್ಮದು ಅನಂತಪುರದಲ್ಲಿ ಲಕ್ಷ್ಮಿ ಸ್ಟೋರ್ಸ್, ಬಸ್ ಸ್ಟ್ಯಾಂಡ್ ಹತ್ತಿರ. ಬೆಳಿಗ್ಗೆ 10 ರಿಂದ ರಾತ್ರಿ 8 ರವರೆಗೆ ಓಪನ್, ಭಾನುವಾರ ರಜೆ. ಬ್ಯಾಗ್ಸ್ 500 ರಿಂದ 2,000 ರೂಪಾಯಿ. ಅದೇ ದಿನ ಡೆಲಿವರಿ ಅಂತ ಮಾತು ಕೊಡಬೇಡಿ. ಗ್ರಾಹಕರು ಮನುಷ್ಯರ ಜೊತೆ ಮಾತಾಡಬೇಕು ಅಂದರೆ, ರವಿ ವಾಪಸ್ ಕಾಲ್ ಮಾಡುತ್ತಾರೆ.”",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.tell.go": {
+  "en": "Write down my answers",
+  "te": "నా జవాబులు రాయండి",
+  "hi": "मेरे जवाब लिखें",
+  "kn": "ನನ್ನ ಉತ್ತರ ಬರೆಯಿರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.tell.or": {
+  "en": "or",
+  "te": "లేదా",
+  "hi": "या",
+  "kn": "ಅಥವಾ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.tell.photo": {
+  "en": "Photo of your price list or visiting card",
+  "te": "మీ ప్రైస్ లిస్ట్ లేదా విజిటింగ్ కార్డ్ ఫోటో",
+  "hi": "आपकी प्राइस लिस्ट या विज़िटिंग कार्ड की फ़ोटो",
+  "kn": "ನಿಮ್ಮ ಪ್ರೈಸ್ ಲಿಸ್ಟ್ ಅಥವಾ ವಿಸಿಟಿಂಗ್ ಕಾರ್ಡ್ ಫೋಟೋ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.tell.photo.help": {
+  "en": "A PDF, Excel, Word or text file works too.",
+  "te": "PDF, ఎక్సెల్, వర్డ్ లేదా టెక్స్ట్ ఫైల్ కూడా ఇవ్వవచ్చు.",
+  "hi": "PDF, एक्सेल, वर्ड या टेक्स्ट फ़ाइल भी दे सकते हैं।",
+  "kn": "ಪಿಡಿಎಫ್, ಎಕ್ಸೆಲ್, ವರ್ಡ್ ಅಥವಾ ಟೆಕ್ಸ್ಟ್ ಫೈಲ್ ಕೂಡ ಕೊಡಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.tell.again": {
+  "en": "Try this file again",
+  "te": "ఈ ఫైల్‌తో మళ్ళీ ట్రై చేయండి",
+  "hi": "इस फ़ाइल से फिर कोशिश करें",
+  "kn": "ಈ ಫೈಲ್ ಮತ್ತೆ ಟ್ರೈ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.tell.busy": {
+  "en": "Reading it. This can take a minute.",
+  "te": "చదువుతున్నాం. ఒక నిమిషం పట్టవచ్చు.",
+  "hi": "पढ़ रहे हैं। एक मिनट लग सकता है।",
+  "kn": "ಓದುತ್ತಿದ್ದೇವೆ. ಒಂದು ನಿಮಿಷ ಆಗಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.f.name": {
+  "en": "Business name",
+  "te": "వ్యాపారం పేరు",
+  "hi": "कारोबार का नाम",
+  "kn": "ವ್ಯಾಪಾರದ ಹೆಸರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.f.town": {
+  "en": "Town",
+  "te": "ఊరు",
+  "hi": "शहर",
+  "kn": "ಊರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.f.address_line": {
+  "en": "Address",
+  "te": "అడ్రస్",
+  "hi": "पता",
+  "kn": "ವಿಳಾಸ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.f.hours": {
+  "en": "Open days and hours",
+  "te": "తెరిచి ఉండే రోజులు, టైమ్",
+  "hi": "खुलने के दिन और समय",
+  "kn": "ತೆರೆದಿರುವ ದಿನಗಳು ಮತ್ತು ಸಮಯ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.f.items": {
+  "en": "What you sell",
+  "te": "మీరు ఏం అమ్ముతారు",
+  "hi": "आप क्या बेचते हैं",
+  "kn": "ನೀವು ಏನು ಮಾರುತ್ತೀರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.f.price_ranges": {
+  "en": "Prices, from and up to",
+  "te": "రేట్లు, ఎంత నుంచి ఎంత వరకు",
+  "hi": "दाम, कितने से कितने तक",
+  "kn": "ಬೆಲೆಗಳು, ಎಷ್ಟರಿಂದ ಎಷ್ಟರವರೆಗೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.f.prices": {
+  "en": "Prices",
+  "te": "రేట్లు",
+  "hi": "दाम",
+  "kn": "ಬೆಲೆಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.f.never_promise": {
+  "en": "What the assistant must not promise",
+  "te": "అసిస్టెంట్ మాట ఇవ్వకూడనివి",
+  "hi": "असिस्टेंट किन बातों का वादा न करे",
+  "kn": "ಅಸಿಸ್ಟೆಂಟ್ ಯಾವುದಕ್ಕೆ ಮಾತು ಕೊಡಬಾರದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.f.call_back_person": {
+  "en": "If a customer asks for a person, who calls back",
+  "te": "కస్టమర్ మనిషితో మాట్లాడతానంటే, ఎవరు తిరిగి కాల్ చేస్తారు",
+  "hi": "अगर ग्राहक किसी इंसान से बात करना चाहे, तो कौन वापस कॉल करेगा",
+  "kn": "ಗ್ರಾಹಕರು ಮನುಷ್ಯರ ಜೊತೆ ಮಾತಾಡಬೇಕು ಅಂದರೆ, ಯಾರು ವಾಪಸ್ ಕಾಲ್ ಮಾಡುತ್ತಾರೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.said": {
+  "en": "You said: “{words}”",
+  "te": "మీరు చెప్పింది: “{words}”",
+  "hi": "आपने कहा: “{words}”",
+  "kn": "ನೀವು ಹೇಳಿದ್ದು: “{words}”",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.change": {
+  "en": "Change",
+  "te": "మార్చండి",
+  "hi": "बदलें",
+  "kn": "ಬದಲಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.saving": {
+  "en": "Saving…",
+  "te": "సేవ్ చేస్తున్నాం…",
+  "hi": "सेव कर रहे हैं…",
+  "kn": "ಸೇವ್ ಮಾಡುತ್ತಿದ್ದೇವೆ…",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.saved": {
+  "en": "Saved: {what}",
+  "te": "సేవ్ అయింది: {what}",
+  "hi": "सेव हो गया: {what}",
+  "kn": "ಸೇವ್ ಆಯಿತು: {what}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.help.lines": {
+  "en": "Write one on each line.",
+  "te": "ఒక్కో లైన్‌లో ఒక్కటి రాయండి.",
+  "hi": "हर लाइन में एक लिखें।",
+  "kn": "ಒಂದು ಲೈನ್‌ನಲ್ಲಿ ಒಂದು ಬರೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.hours.opens": {
+  "en": "Opens",
+  "te": "తెరిచేది",
+  "hi": "खुलता है",
+  "kn": "ತೆರೆಯುವುದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.hours.closes": {
+  "en": "Closes",
+  "te": "మూసేది",
+  "hi": "बंद होता है",
+  "kn": "ಮುಚ್ಚುವುದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.hours.pick": {
+  "en": "Choose",
+  "te": "ఎంచుకోండి",
+  "hi": "चुनें",
+  "kn": "ಆರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.hours.same": {
+  "en": "Same time on every open day",
+  "te": "తెరిచే అన్ని రోజులకీ ఇదే టైమ్",
+  "hi": "खुले रहने वाले हर दिन यही समय",
+  "kn": "ತೆರೆದಿರುವ ಎಲ್ಲಾ ದಿನಕ್ಕೂ ಇದೇ ಸಮಯ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.amt.name": {
+  "en": "Item",
+  "te": "ఐటెమ్",
+  "hi": "आइटम",
+  "kn": "ಐಟಮ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.amt.one": {
+  "en": "Price in rupees",
+  "te": "రేటు, రూపాయల్లో",
+  "hi": "दाम, रुपये में",
+  "kn": "ಬೆಲೆ, ರೂಪಾಯಿಯಲ್ಲಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.amt.from": {
+  "en": "From, in rupees",
+  "te": "ఎంత నుంచి, రూపాయల్లో",
+  "hi": "कितने से, रुपये में",
+  "kn": "ಎಷ್ಟರಿಂದ, ರೂಪಾಯಿಯಲ್ಲಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.amt.to": {
+  "en": "Up to, in rupees",
+  "te": "ఎంత వరకు, రూపాయల్లో",
+  "hi": "कितने तक, रुपये में",
+  "kn": "ಎಷ್ಟರವರೆಗೆ, ರೂಪಾಯಿಯಲ್ಲಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.amt.help": {
+  "en": "Only one price? Leave “Up to” empty.",
+  "te": "ఒక్కటే రేటా? “ఎంత వరకు” ఖాళీగా వదిలేయండి.",
+  "hi": "एक ही दाम है? “कितने तक” खाली छोड़ दें।",
+  "kn": "ಒಂದೇ ಬೆಲೆಯಾ? “ಎಷ್ಟರವರೆಗೆ” ಖಾಲಿ ಬಿಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.amt.add": {
+  "en": "Add one more",
+  "te": "ఇంకొకటి యాడ్ చేయండి",
+  "hi": "एक और जोड़ें",
+  "kn": "ಇನ್ನೊಂದು ಸೇರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.amt.remove": {
+  "en": "Remove {name}",
+  "te": "{name} తీసేయండి",
+  "hi": "{name} हटाएँ",
+  "kn": "{name} ತೆಗೆಯಿರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.err.tell": {
+  "en": "Type or speak a few words first.",
+  "te": "ముందు కొన్ని మాటలు టైప్ చేయండి లేదా మాట్లాడండి.",
+  "hi": "पहले कुछ शब्द टाइप करें या बोलें।",
+  "kn": "ಮೊದಲು ಸ್ವಲ್ಪ ಟೈಪ್ ಮಾಡಿ ಅಥವಾ ಮಾತನಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.err.notsaved": {
+  "en": "Not saved yet.",
+  "te": "ఇంకా సేవ్ కాలేదు.",
+  "hi": "अभी सेव नहीं हुआ।",
+  "kn": "ಇನ್ನೂ ಸೇವ್ ಆಗಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.err.draft_expired": {
+  "en": "Too much time passed, so please send this once more. Only the answers you saw as saved are saved.",
+  "te": "చాలా టైమ్ అయింది, ఇది ఇంకోసారి పంపండి. సేవ్ అయింది అని కనిపించిన జవాబులు మాత్రమే సేవ్ అయ్యాయి.",
+  "hi": "काफ़ी समय हो गया, इसे एक बार फिर भेजें। जिन जवाबों पर सेव हो गया दिखा, सिर्फ़ वही सेव हैं।",
+  "kn": "ತುಂಬಾ ಸಮಯ ಆಯಿತು, ಇದನ್ನು ಇನ್ನೊಮ್ಮೆ ಕಳುಹಿಸಿ. ಸೇವ್ ಆಯಿತು ಅಂತ ಕಂಡ ಉತ್ತರಗಳು ಮಾತ್ರ ಸೇವ್ ಆಗಿವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.err.file_unreadable": {
+  "en": "We could not read this file. Take a clear photo in good light, or type the words.",
+  "te": "ఈ ఫైల్ చదవలేకపోయాం. మంచి వెలుతురులో ఫోటో తీయండి, లేదా టైప్ చేయండి.",
+  "hi": "यह फ़ाइल पढ़ नहीं पाए। अच्छी रोशनी में साफ़ फ़ोटो लें, या टाइप करें।",
+  "kn": "ಈ ಫೈಲ್ ಓದಲು ಆಗಲಿಲ್ಲ. ಒಳ್ಳೆ ಬೆಳಕಿನಲ್ಲಿ ಫೋಟೋ ತೆಗೆಯಿರಿ, ಅಥವಾ ಟೈಪ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.err.file_too_large": {
+  "en": "This file is too big. Take a photo of the page, or type the words.",
+  "te": "ఈ ఫైల్ చాలా పెద్దది. ఆ పేజీ ఫోటో తీయండి, లేదా టైప్ చేయండి.",
+  "hi": "यह फ़ाइल बहुत बड़ी है। उस पेज की फ़ोटो लें, या टाइप करें।",
+  "kn": "ಈ ಫೈಲ್ ತುಂಬಾ ದೊಡ್ಡದು. ಆ ಪೇಜ್ ಫೋಟೋ ತೆಗೆಯಿರಿ, ಅಥವಾ ಟೈಪ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.err.file_too_long": {
+  "en": "This PDF has too many pages. Give one with up to 25 pages.",
+  "te": "ఈ PDFలో పేజీలు చాలా ఎక్కువ. 25 పేజీల వరకు ఉన్నది ఇవ్వండి.",
+  "hi": "इस PDF में बहुत ज़्यादा पेज हैं। 25 पेज तक की फ़ाइल दें।",
+  "kn": "ಈ ಪಿಡಿಎಫ್‌ನಲ್ಲಿ ತುಂಬಾ ಪೇಜಸ್ ಇವೆ. 25 ಪೇಜಸ್ ಒಳಗಿನದು ಕೊಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.err.file_type": {
+  "en": "We cannot read this kind of file. Give a photo, PDF, Excel, Word or text file.",
+  "te": "ఈ రకం ఫైల్ చదవలేం. ఫోటో, PDF, ఎక్సెల్, వర్డ్ లేదా టెక్స్ట్ ఫైల్ ఇవ్వండి.",
+  "hi": "इस तरह की फ़ाइल नहीं पढ़ सकते। फ़ोटो, PDF, एक्सेल, वर्ड या टेक्स्ट फ़ाइल दें।",
+  "kn": "ಈ ತರಹದ ಫೈಲ್ ಓದಲು ಆಗುವುದಿಲ್ಲ. ಫೋಟೋ, ಪಿಡಿಎಫ್, ಎಕ್ಸೆಲ್, ವರ್ಡ್ ಅಥವಾ ಟೆಕ್ಸ್ಟ್ ಫೈಲ್ ಕೊಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.err.vision_unavailable": {
+  "en": "We cannot read photos and PDFs just now. Please type or speak instead.",
+  "te": "ఇప్పుడు ఫోటోలు, PDFలు చదవలేకపోతున్నాం. టైప్ చేయండి లేదా మాట్లాడండి.",
+  "hi": "अभी फ़ोटो और PDF नहीं पढ़ पा रहे। टाइप करें या बोलें।",
+  "kn": "ಈಗ ಫೋಟೋ, ಪಿಡಿಎಫ್ ಓದಲು ಆಗುತ್ತಿಲ್ಲ. ಟೈಪ್ ಮಾಡಿ ಅಥವಾ ಮಾತನಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.err.not_for_schools": {
+  "en": "For a school we do not read photos and PDFs, because they may show children's details. Please type instead.",
+  "te": "స్కూల్స్‌కి ఫోటోలు, PDFలు చదవం, వాటిలో పిల్లల వివరాలు ఉండవచ్చు. టైప్ చేయండి.",
+  "hi": "स्कूल के लिए हम फ़ोटो और PDF नहीं पढ़ते, उनमें बच्चों की जानकारी हो सकती है। टाइप करें।",
+  "kn": "ಸ್ಕೂಲ್‌ಗಳಿಗೆ ಫೋಟೋ, ಪಿಡಿಎಫ್ ಓದುವುದಿಲ್ಲ, ಅದರಲ್ಲಿ ಮಕ್ಕಳ ವಿವರ ಇರಬಹುದು. ಟೈಪ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.err.model_unavailable": {
+  "en": "We cannot write the answers just now. Try again in a little while.",
+  "te": "ఇప్పుడు జవాబులు రాయలేకపోతున్నాం. కాసేపాగి మళ్ళీ ట్రై చేయండి.",
+  "hi": "अभी जवाब नहीं लिख पा रहे। थोड़ी देर बाद फिर कोशिश करें।",
+  "kn": "ಈಗ ಉತ್ತರ ಬರೆಯಲು ಆಗುತ್ತಿಲ್ಲ. ಸ್ವಲ್ಪ ಹೊತ್ತಿನ ನಂತರ ಮತ್ತೆ ಟ್ರೈ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.err.rate_limited": {
+  "en": "Too many tries at once. Wait a minute and try again.",
+  "te": "ఒకేసారి చాలాసార్లు ట్రై చేశారు. ఒక నిమిషం ఆగి మళ్ళీ ట్రై చేయండి.",
+  "hi": "एक साथ बहुत बार कोशिश हुई। एक मिनट रुककर फिर कोशिश करें।",
+  "kn": "ಒಂದೇ ಸಲ ತುಂಬಾ ಬಾರಿ ಟ್ರೈ ಆಯಿತು. ಒಂದು ನಿಮಿಷ ಬಿಟ್ಟು ಮತ್ತೆ ಟ್ರೈ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.err.nothing_found": {
+  "en": "We could not find any answers in this. Tell us your business name, timings and what you sell.",
+  "te": "ఇందులో జవాబులు ఏవీ దొరకలేదు. వ్యాపారం పేరు, టైమింగ్స్, ఏం అమ్ముతారో చెప్పండి.",
+  "hi": "इसमें कोई जवाब नहीं मिला। कारोबार का नाम, समय और क्या बेचते हैं, यह बताएँ।",
+  "kn": "ಇದರಲ್ಲಿ ಉತ್ತರ ಸಿಗಲಿಲ್ಲ. ವ್ಯಾಪಾರದ ಹೆಸರು, ಸಮಯ, ಏನು ಮಾರುತ್ತೀರಿ ಅಂತ ಹೇಳಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.err.forbidden": {
+  "en": "Your login cannot do this. Ask the owner to do it.",
+  "te": "మీ లాగిన్‌తో ఇది కుదరదు. ఓనర్‌ని చేయమని చెప్పండి.",
+  "hi": "आपके लॉगिन से यह नहीं हो सकता। मालिक से करने को कहें।",
+  "kn": "ನಿಮ್ಮ ಲಾಗಿನ್‌ನಿಂದ ಇದು ಆಗುವುದಿಲ್ಲ. ಓನರ್‌ಗೆ ಮಾಡಲು ಹೇಳಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.err.forbidden_field": {
+  "en": "Only the owner can save this answer. Ask the owner to do it.",
+  "te": "ఈ జవాబు ఓనర్ మాత్రమే సేవ్ చేయగలరు. ఓనర్‌ని చేయమని చెప్పండి.",
+  "hi": "यह जवाब सिर्फ़ मालिक सेव कर सकते हैं। मालिक से करने को कहें।",
+  "kn": "ಈ ಉತ್ತರವನ್ನು ಓನರ್ ಮಾತ್ರ ಸೇವ್ ಮಾಡಬಹುದು. ಓನರ್‌ಗೆ ಮಾಡಲು ಹೇಳಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.err.mfa_required": {
+  "en": "This needs your two-step code. Sign in again with the code, then try once more.",
+  "te": "దీనికి మీ టూ-స్టెప్ కోడ్ కావాలి. కోడ్‌తో మళ్ళీ సైన్ ఇన్ అయి ట్రై చేయండి.",
+  "hi": "इसके लिए आपका टू-स्टेप कोड चाहिए। कोड से फिर साइन इन करके कोशिश करें।",
+  "kn": "ಇದಕ್ಕೆ ನಿಮ್ಮ ಟೂ-ಸ್ಟೆಪ್ ಕೋಡ್ ಬೇಕು. ಕೋಡ್ ಹಾಕಿ ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಿ ಟ್ರೈ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.err.signed_out": {
+  "en": "You are signed out. What you typed is still here. Sign in again, come back to this page and try once more.",
+  "te": "మీరు సైన్ అవుట్ అయ్యారు. మీరు టైప్ చేసింది ఇక్కడే ఉంది. మళ్ళీ సైన్ ఇన్ అయి, ఈ పేజీకి వచ్చి ట్రై చేయండి.",
+  "hi": "आप साइन आउट हो गए हैं। आपका लिखा यहीं है। फिर साइन इन करें, इस पेज पर लौटकर कोशिश करें।",
+  "kn": "ನೀವು ಸೈನ್ ಔಟ್ ಆಗಿದ್ದೀರಿ. ನೀವು ಬರೆದದ್ದು ಇಲ್ಲೇ ಇದೆ. ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಿ, ಈ ಪೇಜ್‌ಗೆ ಬಂದು ಟ್ರೈ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.err.invalid": {
+  "en": "Something in this is not right. Check it and try again.",
+  "te": "ఇందులో ఏదో సరిగ్గా లేదు. చూసి మళ్ళీ ట్రై చేయండి.",
+  "hi": "इसमें कुछ सही नहीं है। देखकर फिर कोशिश करें।",
+  "kn": "ಇದರಲ್ಲಿ ಏನೋ ಸರಿ ಇಲ್ಲ. ನೋಡಿ ಮತ್ತೆ ಟ್ರೈ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.err.failed": {
+  "en": "That did not work. What you gave is still here. Try again.",
+  "te": "అది కాలేదు. మీరు ఇచ్చింది ఇక్కడే ఉంది. మళ్ళీ ట్రై చేయండి.",
+  "hi": "यह नहीं हो पाया। आपने जो दिया वह यहीं है। फिर कोशिश करें।",
+  "kn": "ಅದು ಆಗಲಿಲ್ಲ. ನೀವು ಕೊಟ್ಟದ್ದು ಇಲ್ಲೇ ಇದೆ. ಮತ್ತೆ ಟ್ರೈ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.err.empty": {
+  "en": "Write the answer first, or press Cancel.",
+  "te": "ముందు జవాబు రాయండి, లేదా రద్దు నొక్కండి.",
+  "hi": "पहले जवाब लिखें, या रद्द करें दबाएँ।",
+  "kn": "ಮೊದಲು ಉತ್ತರ ಬರೆಯಿರಿ, ಅಥವಾ ರದ್ದು ಒತ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.err.many": {
+  "en": "That is too many. Give at most {n}.",
+  "te": "ఇవి చాలా ఎక్కువ. {n} వరకే ఇవ్వండి.",
+  "hi": "ये बहुत ज़्यादा हैं। {n} तक ही दें।",
+  "kn": "ಇವು ತುಂಬಾ ಹೆಚ್ಚು. {n} ರವರೆಗೆ ಮಾತ್ರ ಕೊಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.err.long": {
+  "en": "One line is too long. Keep each within {n} letters.",
+  "te": "ఒక లైన్ చాలా పొడవుగా ఉంది. ఒక్కోటి {n} అక్షరాల లోపు రాయండి.",
+  "hi": "एक लाइन बहुत लंबी है। हर लाइन {n} अक्षरों के अंदर रखें।",
+  "kn": "ಒಂದು ಲೈನ್ ತುಂಬಾ ಉದ್ದ ಇದೆ. ಪ್ರತಿ ಲೈನ್ {n} ಅಕ್ಷರದ ಒಳಗೆ ಇರಲಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.err.row": {
+  "en": "Write the item name for each price.",
+  "te": "ప్రతి రేటుకి ఐటెమ్ పేరు రాయండి.",
+  "hi": "हर दाम के साथ आइटम का नाम लिखें।",
+  "kn": "ಪ್ರತಿ ಬೆಲೆಗೂ ಐಟಮ್ ಹೆಸರು ಬರೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.err.amount": {
+  "en": "Write each price in numbers, like 500.",
+  "te": "ప్రతి రేటు అంకెల్లో రాయండి, 500 లాగా.",
+  "hi": "हर दाम अंकों में लिखें, जैसे 500।",
+  "kn": "ಪ್ರತಿ ಬೆಲೆಯನ್ನು ಅಂಕಿಯಲ್ಲಿ ಬರೆಯಿರಿ, 500 ತರಹ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.err.order": {
+  "en": "“From” must not be more than “Up to”.",
+  "te": "“ఎంత నుంచి” అనేది “ఎంత వరకు” కంటే ఎక్కువ ఉండకూడదు.",
+  "hi": "“कितने से” वाला दाम “कितने तक” से ज़्यादा नहीं होना चाहिए।",
+  "kn": "“ಎಷ್ಟರಿಂದ” ಬೆಲೆ “ಎಷ್ಟರವರೆಗೆ” ಬೆಲೆಗಿಂತ ಹೆಚ್ಚು ಇರಬಾರದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.err.hours": {
+  "en": "{day}: choose when you open and when you close, or tick closed.",
+  "te": "{day}: ఎప్పుడు తెరుస్తారు, ఎప్పుడు మూస్తారు ఎంచుకోండి, లేదా సెలవు టిక్ చేయండి.",
+  "hi": "{day}: कब खुलता है और कब बंद होता है चुनें, या बंद पर टिक करें।",
+  "kn": "{day}: ಯಾವಾಗ ತೆರೆಯುತ್ತೀರಿ, ಯಾವಾಗ ಮುಚ್ಚುತ್ತೀರಿ ಆರಿಸಿ, ಅಥವಾ ಮುಚ್ಚಿರುತ್ತದೆ ಟಿಕ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.err.days": {
+  "en": "At least one day must be open. Take the tick off “Closed” for that day.",
+  "te": "కనీసం ఒక రోజైనా తెరిచి ఉండాలి. ఆ రోజుకి “సెలవు” టిక్ తీసేయండి.",
+  "hi": "कम से कम एक दिन खुला होना चाहिए। उस दिन से “बंद” का टिक हटाएँ।",
+  "kn": "ಕನಿಷ್ಠ ಒಂದು ದಿನ ತೆರೆದಿರಬೇಕು. ಆ ದಿನದ “ಮುಚ್ಚಿರುತ್ತದೆ” ಟಿಕ್ ತೆಗೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.done.title": {
+  "en": "That is all",
+  "te": "అంతే, అయిపోయింది",
+  "hi": "बस, हो गया",
+  "kn": "ಅಷ್ಟೇ, ಮುಗಿಯಿತು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.done.saved": {
+  "en": "Answers saved: {n}",
+  "te": "సేవ్ అయిన జవాబులు: {n}",
+  "hi": "सेव हुए जवाब: {n}",
+  "kn": "ಸೇವ್ ಆದ ಉತ್ತರಗಳು: {n}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.done.none": {
+  "en": "Nothing was saved this time.",
+  "te": "ఈసారి ఏదీ సేవ్ చేయలేదు.",
+  "hi": "इस बार कुछ सेव नहीं हुआ।",
+  "kn": "ಈ ಸಲ ಏನೂ ಸೇವ್ ಆಗಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.done.loading": {
+  "en": "Checking what your assistant knows…",
+  "te": "మీ అసిస్టెంట్‌కి ఏం తెలుసో చూస్తున్నాం…",
+  "hi": "देख रहे हैं कि आपका असिस्टेंट क्या जानता है…",
+  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್‌ಗೆ ಏನು ಗೊತ್ತು ಅಂತ ನೋಡುತ್ತಿದ್ದೇವೆ…",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.done.unread": {
+  "en": "We cannot show now what your assistant knows. Please look again later.",
+  "te": "మీ అసిస్టెంట్‌కి ఏం తెలుసో ఇప్పుడు చూపించలేకపోతున్నాం. తర్వాత మళ్ళీ చూడండి.",
+  "hi": "आपका असिस्टेंट क्या जानता है, यह अभी नहीं दिखा पा रहे। बाद में फिर देखें।",
+  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್‌ಗೆ ಏನು ಗೊತ್ತು ಅಂತ ಈಗ ತೋರಿಸಲು ಆಗುತ್ತಿಲ್ಲ. ಆಮೇಲೆ ಮತ್ತೆ ನೋಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.done.finish": {
+  "en": "Finish",
+  "te": "ముగించండి",
+  "hi": "पूरा करें",
+  "kn": "ಮುಗಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.review.title": {
+  "en": "Check your answers",
+  "te": "మీ జవాబులు చూడండి",
+  "hi": "अपने जवाब देख लें",
+  "kn": "ನಿಮ್ಮ ಉತ್ತರಗಳನ್ನು ನೋಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.review.sub": {
+  "en": "Change what is wrong. Nothing is saved until you press the button at the end.",
+  "te": "తప్పు ఉన్నది మార్చండి. చివర ఉన్న బటన్ నొక్కే వరకు ఏదీ సేవ్ కాదు.",
+  "hi": "जो गलत है उसे बदलें। आख़िर का बटन दबाने तक कुछ सेव नहीं होगा।",
+  "kn": "ತಪ್ಪಿದ್ದರೆ ಬದಲಿಸಿ. ಕೊನೆಯ ಬಟನ್ ಒತ್ತುವವರೆಗೆ ಏನೂ ಸೇವ್ ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.look.prices": {
+  "en": "Please check the prices",
+  "te": "రేట్లు ఒకసారి చూడండి",
+  "hi": "दाम ज़रूर देख लें",
+  "kn": "ಬೆಲೆಗಳನ್ನು ಒಮ್ಮೆ ನೋಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.look.items": {
+  "en": "Please check what you sell",
+  "te": "ఏం అమ్ముతారో చూడండి",
+  "hi": "आप क्या बेचते हैं, यह देख लें",
+  "kn": "ಏನು ಮಾರುತ್ತೀರಿ ಅಂತ ನೋಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.look.hours": {
+  "en": "Please check the open days and hours",
+  "te": "తెరిచి ఉండే రోజులు, టైమ్ చూడండి",
+  "hi": "खुलने के दिन और समय देख लें",
+  "kn": "ತೆರೆದಿರುವ ದಿನಗಳು, ಸಮಯ ನೋಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.read": {
+  "en": "We read: “{words}”",
+  "te": "మేం చదివింది: “{words}”",
+  "hi": "हमने पढ़ा: “{words}”",
+  "kn": "ನಾವು ಓದಿದ್ದು: “{words}”",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.over.changes": {
+  "en": "Changes what is saved now",
+  "te": "ఇప్పుడు సేవ్ అయి ఉన్నది మారుతుంది",
+  "hi": "अभी जो सेव है वह बदल जाएगा",
+  "kn": "ಈಗ ಸೇವ್ ಆಗಿರುವುದು ಬದಲಾಗುತ್ತದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.over.adds": {
+  "en": "Adds to what is saved now",
+  "te": "ఇప్పుడు సేవ్ అయి ఉన్నదానికి ఇది కలుస్తుంది",
+  "hi": "अभी जो सेव है उसमें यह जुड़ेगा",
+  "kn": "ಈಗ ಸೇವ್ ಆಗಿರುವುದಕ್ಕೆ ಇದು ಸೇರುತ್ತದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.untold": {
+  "en": "Not told yet",
+  "te": "ఇంకా చెప్పనివి",
+  "hi": "अभी नहीं बताया",
+  "kn": "ಇನ್ನೂ ಹೇಳಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.add": {
+  "en": "Add",
+  "te": "యాడ్ చేయండి",
+  "hi": "जोड़ें",
+  "kn": "ಸೇರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.use": {
+  "en": "Use this answer",
+  "te": "ఈ జవాబు వాడండి",
+  "hi": "यही जवाब रखें",
+  "kn": "ಈ ಉತ್ತರ ಇಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.cancel": {
+  "en": "Cancel",
+  "te": "రద్దు",
+  "hi": "रद्द करें",
+  "kn": "ರದ್ದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.leave": {
+  "en": "Do not save this one",
+  "te": "ఇది సేవ్ చేయొద్దు",
+  "hi": "इसे सेव न करें",
+  "kn": "ಇದನ್ನು ಸೇವ್ ಮಾಡಬೇಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.edited": {
+  "en": "You wrote this. Not saved yet.",
+  "te": "ఇది మీరు రాసింది. ఇంకా సేవ్ కాలేదు.",
+  "hi": "यह आपने लिखा है। अभी सेव नहीं हुआ।",
+  "kn": "ಇದು ನೀವು ಬರೆದದ್ದು. ಇನ್ನೂ ಸೇವ್ ಆಗಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.all": {
+  "en": "All correct, save",
+  "te": "అన్నీ సరిగ్గా ఉన్నాయి, సేవ్ చేయండి",
+  "hi": "सब सही है, सेव करें",
+  "kn": "ಎಲ್ಲಾ ಸರಿ ಇದೆ, ಸೇವ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.again": {
+  "en": "Try again",
+  "te": "మళ్ళీ ట్రై చేయండి",
+  "hi": "फिर कोशिश करें",
+  "kn": "ಮತ್ತೆ ಟ್ರೈ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.without": {
+  "en": "Finish without these",
+  "te": "ఇవి లేకుండా ముగించండి",
+  "hi": "इनके बिना पूरा करें",
+  "kn": "ಇವು ಇಲ್ಲದೆ ಮುಗಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.row.saved": {
+  "en": "Saved",
+  "te": "సేవ్ అయింది",
+  "hi": "सेव हो गया",
+  "kn": "ಸೇವ್ ಆಯಿತು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.signin": {
+  "en": "Sign in again",
+  "te": "మళ్ళీ సైన్ ఇన్ చేయండి",
+  "hi": "फिर साइन इन करें",
+  "kn": "ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.choose": {
+  "en": "You typed something too. We can read only one of them. Which one?",
+  "te": "మీరు టైప్ కూడా చేశారు. మేం ఒక్కటే చదవగలం. ఏది చదవాలి?",
+  "hi": "आपने कुछ टाइप भी किया है। हम एक ही पढ़ सकते हैं। कौन सा पढ़ें?",
+  "kn": "ನೀವು ಟೈಪ್ ಕೂಡ ಮಾಡಿದ್ದೀರಿ. ನಾವು ಒಂದನ್ನು ಮಾತ್ರ ಓದಬಹುದು. ಯಾವುದನ್ನು ಓದಲಿ?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.choose.file": {
+  "en": "Use the photo or file",
+  "te": "ఫోటో లేదా ఫైల్ వాడండి",
+  "hi": "फ़ोटो या फ़ाइल लें",
+  "kn": "ಫೋಟೋ ಅಥವಾ ಫೈಲ್ ಓದಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.choose.text": {
+  "en": "Use what I typed",
+  "te": "నేను టైప్ చేసింది వాడండి",
+  "hi": "मेरा लिखा हुआ लें",
+  "kn": "ನಾನು ಟೈಪ್ ಮಾಡಿದ್ದನ್ನು ಓದಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.err.open": {
+  "en": "You are still writing here: {what}. Press “Use this answer” or “Cancel” there first.",
+  "te": "ఇక్కడ మీరు ఇంకా రాస్తున్నారు: {what}. ముందు అక్కడ “ఈ జవాబు వాడండి” లేదా “రద్దు” నొక్కండి.",
+  "hi": "यहाँ आप अभी लिख रहे हैं: {what}। पहले वहाँ “यही जवाब रखें” या “रद्द करें” दबाएँ।",
+  "kn": "ಇಲ್ಲಿ ನೀವು ಇನ್ನೂ ಬರೆಯುತ್ತಿದ್ದೀರಿ: {what}. ಮೊದಲು ಅಲ್ಲಿ “ಈ ಉತ್ತರ ಇಡಿ” ಅಥವಾ “ರದ್ದು” ಒತ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.err.some": {
+  "en": "Not saved: {what}. The reason is written there.",
+  "te": "సేవ్ కాలేదు: {what}. కారణం అక్కడ రాసి ఉంది.",
+  "hi": "सेव नहीं हुआ: {what}। वजह वहीं लिखी है।",
+  "kn": "ಸೇವ್ ಆಗಿಲ್ಲ: {what}. ಕಾರಣ ಅಲ್ಲೇ ಬರೆದಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.err.run_limit_reached": {
+  "en": "That is all we can read for this hour. Try again in an hour.",
+  "te": "ఈ గంటకి ఇంతే చదవగలం. ఒక గంట తర్వాత మళ్ళీ ట్రై చేయండి.",
+  "hi": "इस घंटे में हम इतना ही पढ़ सकते हैं। एक घंटे बाद फिर कोशिश करें।",
+  "kn": "ಈ ಗಂಟೆಗೆ ಇಷ್ಟೇ ಓದಬಹುದು. ಒಂದು ಗಂಟೆ ಬಿಟ್ಟು ಮತ್ತೆ ಟ್ರೈ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.err.waiting_for_whatsapp": {
+  "en": "This works once your WhatsApp is connected. Connect it, then try again.",
+  "te": "మీ WhatsApp కనెక్ట్ అయ్యాక ఇది పనిచేస్తుంది. కనెక్ట్ చేసి మళ్ళీ ట్రై చేయండి.",
+  "hi": "आपका WhatsApp जुड़ने के बाद यह चलेगा। उसे जोड़कर फिर कोशिश करें।",
+  "kn": "ನಿಮ್ಮ ವಾಟ್ಸಾಪ್ ಸಂಪರ್ಕ ಆದ ನಂತರ ಇದು ಕೆಲಸ ಮಾಡುತ್ತದೆ. ಅದನ್ನು ಸೇರಿಸಿ ಮತ್ತೆ ಟ್ರೈ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.err.workspace_read_only": {
+  "en": "Your plan has ended, so nothing can be changed now. Choose a plan to go on.",
+  "te": "మీ ప్లాన్ అయిపోయింది, అందుకే ఇప్పుడు ఏదీ మార్చలేరు. కొనసాగడానికి ప్లాన్ ఎంచుకోండి.",
+  "hi": "आपका प्लान ख़त्म हो गया है, इसलिए अभी कुछ नहीं बदल सकते। आगे बढ़ने के लिए प्लान चुनें।",
+  "kn": "ನಿಮ್ಮ ಪ್ಲಾನ್ ಮುಗಿದಿದೆ, ಅದಕ್ಕೆ ಈಗ ಏನೂ ಬದಲಿಸಲು ಆಗುವುದಿಲ್ಲ. ಮುಂದುವರಿಯಲು ಪ್ಲಾನ್ ಆರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.err.too_many": {
+  "en": "Too many, keep the most important ones. At most 20, together with those saved before.",
+  "te": "చాలా ఎక్కువ ఉన్నాయి, ముఖ్యమైనవే ఉంచండి. ముందు సేవ్ అయినవాటితో కలిపి 20 వరకే.",
+  "hi": "बहुत ज़्यादा हैं, सबसे ज़रूरी ही रखें। पहले से सेव वालों को मिलाकर 20 तक।",
+  "kn": "ತುಂಬಾ ಹೆಚ್ಚು ಇವೆ, ಮುಖ್ಯವಾದವನ್ನು ಮಾತ್ರ ಇಡಿ. ಮೊದಲು ಸೇವ್ ಆದವೂ ಸೇರಿ 20 ರವರೆಗೆ ಮಾತ್ರ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.err.short.town": {
+  "en": "Write the full name of the town, in letters.",
+  "te": "ఊరి పేరు పూర్తిగా అక్షరాల్లో రాయండి.",
+  "hi": "शहर का पूरा नाम अक्षरों में लिखें।",
+  "kn": "ಊರಿನ ಪೂರ್ತಿ ಹೆಸರನ್ನು ಅಕ್ಷರದಲ್ಲಿ ಬರೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.err.short.address_line": {
+  "en": "This address is too short. Write the street or a landmark.",
+  "te": "ఈ అడ్రస్ చాలా చిన్నగా ఉంది. వీధి పేరు లేదా దగ్గర్లో ఉన్న గుర్తు రాయండి.",
+  "hi": "यह पता बहुत छोटा है। गली का नाम या पास की कोई पहचान लिखें।",
+  "kn": "ಈ ವಿಳಾಸ ತುಂಬಾ ಚಿಕ್ಕದು. ಬೀದಿ ಹೆಸರು ಅಥವಾ ಹತ್ತಿರದ ಗುರುತು ಬರೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.err.short.never_promise": {
+  "en": "One line is too short. Write a word or more on each line.",
+  "te": "ఒక లైన్ చాలా చిన్నగా ఉంది. ప్రతి లైన్‌లో ఒక మాటైనా రాయండి.",
+  "hi": "एक लाइन बहुत छोटी है। हर लाइन में कम से कम एक शब्द लिखें।",
+  "kn": "ಒಂದು ಲೈನ್ ತುಂಬಾ ಚಿಕ್ಕದು. ಪ್ರತಿ ಲೈನ್‌ನಲ್ಲಿ ಒಂದು ಪದವಾದರೂ ಬರೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.err.letters": {
+  "en": "Write only the person's name, in letters. No numbers or other signs.",
+  "te": "ఆ వ్యక్తి పేరు మాత్రమే అక్షరాల్లో రాయండి. నంబర్లు, వేరే గుర్తులు వద్దు.",
+  "hi": "सिर्फ़ उस व्यक्ति का नाम अक्षरों में लिखें। नंबर या दूसरे निशान नहीं।",
+  "kn": "ಆ ವ್ಯಕ್ತಿಯ ಹೆಸರನ್ನು ಮಾತ್ರ ಅಕ್ಷರದಲ್ಲಿ ಬರೆಯಿರಿ. ನಂಬರ್, ಬೇರೆ ಗುರುತು ಬೇಡ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.done.same": {
+  "en": "All of this was already saved.",
+  "te": "ఇవన్నీ ముందే సేవ్ అయి ఉన్నాయి.",
+  "hi": "यह सब पहले से सेव है।",
+  "kn": "ಇದೆಲ್ಲಾ ಮೊದಲೇ ಸೇವ್ ಆಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.done.left": {
+  "en": "Not saved: {what}",
+  "te": "సేవ్ కాలేదు: {what}",
+  "hi": "सेव नहीं हुआ: {what}",
+  "kn": "ಸೇವ್ ಆಗಿಲ್ಲ: {what}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.err.unavailable": {
+  "en": "Telling it all in one go is not ready yet. Please answer the questions below, one at a time.",
+  "te": "ఒకేసారి అంతా చెప్పడం ఇంకా రెడీ కాలేదు. కింద ఉన్న ప్రశ్నలకు ఒక్కొక్కటిగా జవాబు ఇవ్వండి.",
+  "hi": "एक बार में सब बताना अभी तैयार नहीं है। नीचे के सवालों के जवाब एक-एक करके दें।",
+  "kn": "ಒಂದೇ ಸಲ ಎಲ್ಲಾ ಹೇಳುವುದು ಇನ್ನೂ ರೆಡಿ ಆಗಿಲ್ಲ. ಕೆಳಗಿನ ಪ್ರಶ್ನೆಗಳಿಗೆ ಒಂದೊಂದಾಗಿ ಉತ್ತರ ಕೊಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.or.steps": {
+  "en": "Or answer one question at a time, starting below.",
+  "te": "లేదా కింద నుంచి ఒక్కో ప్రశ్నకు జవాబు ఇవ్వండి.",
+  "hi": "या नीचे से एक-एक सवाल का जवाब दें।",
+  "kn": "ಅಥವಾ ಕೆಳಗಿನಿಂದ ಒಂದೊಂದೇ ಪ್ರಶ್ನೆಗೆ ಉತ್ತರ ಕೊಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.review.cut": {
+  "en": "You named more than {n} things, so only the first {n} are here. You can add the rest later.",
+  "te": "మీరు {n} కంటే ఎక్కువ ఐటెమ్స్ చెప్పారు, అందుకే మొదటి {n} మాత్రమే ఇక్కడ ఉన్నాయి. మిగతావి తర్వాత యాడ్ చేయొచ్చు.",
+  "hi": "आपने {n} से ज़्यादा आइटम बताए, इसलिए यहाँ पहले {n} ही हैं। बाकी बाद में जोड़ सकते हैं।",
+  "kn": "ನೀವು {n} ಕ್ಕಿಂತ ಹೆಚ್ಚು ಐಟಮ್ ಹೇಳಿದ್ದೀರಿ, ಅದಕ್ಕೆ ಮೊದಲ {n} ಮಾತ್ರ ಇಲ್ಲಿವೆ. ಉಳಿದವನ್ನು ಆಮೇಲೆ ಸೇರಿಸಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "jobs.sell.photos.sub": {
   "en": "Photograph your price list or bill book. I read the names and prices.",
   "te": "మీ ప్రైస్ లిస్ట్ లేదా బిల్ బుక్ ఫోటో తీయండి. పేర్లు, ప్రైస్‌లు నేను చదువుతాను.",
@@ -130976,6 +133209,94 @@
   "te": "{n} విషయాలు",
   "hi": "{n} बातें",
   "kn": "{n} ವಿಷಯಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "knows.call_back.team": {
+  "en": "If a customer asks for a person: your team calls back",
+  "te": "కస్టమర్ మనిషితో మాట్లాడతానంటే: మీ టీమ్ తిరిగి కాల్ చేస్తారు",
+  "hi": "अगर ग्राहक किसी इंसान से बात करना चाहे: आपकी टीम वापस कॉल करेगी",
+  "kn": "ಗ್ರಾಹಕರು ಮನುಷ್ಯರ ಜೊತೆ ಮಾತಾಡಬೇಕು ಅಂದರೆ: ನಿಮ್ಮ ಟೀಮ್ ವಾಪಸ್ ಕಾಲ್ ಮಾಡುತ್ತಾರೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "knows.call_back.owner": {
+  "en": "If a customer asks for a person: the owner calls back",
+  "te": "కస్టమర్ మనిషితో మాట్లాడతానంటే: ఓనర్ తిరిగి కాల్ చేస్తారు",
+  "hi": "अगर ग्राहक किसी इंसान से बात करना चाहे: ओनर वापस कॉल करेंगे",
+  "kn": "ಗ್ರಾಹಕರು ಮನುಷ್ಯರ ಜೊತೆ ಮಾತಾಡಬೇಕು ಅಂದರೆ: ಓನರ್ ವಾಪಸ್ ಕಾಲ್ ಮಾಡುತ್ತಾರೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "knows.call_back.name": {
+  "en": "If a customer asks for a person: {name} calls back",
+  "te": "కస్టమర్ మనిషితో మాట్లాడతానంటే: {name} తిరిగి కాల్ చేస్తారు",
+  "hi": "अगर ग्राहक किसी इंसान से बात करना चाहे: {name} वापस कॉल करेंगे",
+  "kn": "ಗ್ರಾಹಕರು ಮನುಷ್ಯರ ಜೊತೆ ಮಾತಾಡಬೇಕು ಅಂದರೆ: {name} ವಾಪಸ್ ಕಾಲ್ ಮಾಡುತ್ತಾರೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "knows.call_back.choose": {
+  "en": "If a customer asks for a person: choose who calls back",
+  "te": "కస్టమర్ మనిషితో మాట్లాడతానంటే: ఎవరు తిరిగి కాల్ చేయాలో ఎంచుకోండి",
+  "hi": "अगर ग्राहक किसी इंसान से बात करना चाहे: चुनें कि कौन वापस कॉल करेगा",
+  "kn": "ಗ್ರಾಹಕರು ಮನುಷ್ಯರ ಜೊತೆ ಮಾತಾಡಬೇಕು ಅಂದರೆ: ಯಾರು ವಾಪಸ್ ಕಾಲ್ ಮಾಡಬೇಕು ಅಂತ ಆರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "knows.call_back.change": {
+  "en": "Who calls back",
+  "te": "ఎవరు తిరిగి కాల్ చేస్తారు",
+  "hi": "कौन वापस कॉल करेगा",
+  "kn": "ಯಾರು ವಾಪಸ್ ಕಾಲ್ ಮಾಡುತ್ತಾರೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "knows.change": {
+  "en": "Change",
+  "te": "మార్చండి",
+  "hi": "बदलें",
+  "kn": "ಬದಲಾಯಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "knows.all_known": {
+  "en": "Your assistant has everything it needs.",
+  "te": "మీ అసిస్టెంట్‌కి కావాల్సినవన్నీ ఉన్నాయి.",
+  "hi": "आपके असिस्टेंट को जो चाहिए, सब मिल गया है।",
+  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್‌ಗೆ ಬೇಕಾದ್ದೆಲ್ಲಾ ಇದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "knows.see": {
+  "en": "See details",
+  "te": "వివరాలు చూడండి",
+  "hi": "पूरा देखें",
+  "kn": "ವಿವರ ನೋಡಿ",
   "status": {
    "te": "draft",
    "hi": "draft",

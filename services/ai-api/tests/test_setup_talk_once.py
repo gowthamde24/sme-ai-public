@@ -639,3 +639,88 @@ def test_owner_only_is_exactly_what_confirm_refuses_an_admin() -> None:
         else:
             assert r.status_code == 200, (field, r.text)
     assert refused == ADMIN_CANNOT == setup_mod.owner_only(Role.ADMIN)
+
+
+# ============================================================================ confirm fixes (23 Dec 2026)
+OWNER_FORMS = ("owner", "Owner", "the owner", "shop owner", "The Shop Owner", "me", "Myself", "owner గారు", "ఓనర్", "యజమాని", "మా owner", "मालिक", "owner जी", "मालिक जी", "ಮಾಲೀಕ", "ಮಾಲೀಕರು", "ಓನರ್")
+TEAM_FORMS = ("team", "the team", "our team", "Our Team.", "మా team", "టీమ్", "టీమ్\u200c", "మా టీమ్", "हमारी team", "टीम", "हमारी टीम", "ನಮ್ಮ team", "ಟೀಮ್", "ನಮ್ಮ ಟೀಮ್")
+
+
+def test_the_call_back_person_owner_or_team_in_any_language_is_the_real_choice_not_a_name() -> None:
+    w = world()
+    for words in OWNER_FORMS:
+        r = confirm(w, "call_back_person", words)
+        assert r.status_code == 200 and r.json() == {"field": "call_back_person", "saved": True, "where": "talk_training"}, (words, r.text)
+        assert w.talk.rows[TENANT_A.id]["doc"]["follow_up_with"] == {"value": "owner", "name": None}, words
+    for words in TEAM_FORMS:
+        assert confirm(w, "call_back_person", words).status_code == 200, words
+        assert w.talk.rows[TENANT_A.id]["doc"]["follow_up_with"] == {"value": "team", "name": None}, words
+
+
+def test_a_real_name_stays_a_name_even_beside_an_owner_word() -> None:
+    from app.talk_training.follow_up import spoken_choice
+
+    w = world()
+    for name in ("Ravi", "Ravi garu", "రవి గారు", "Owner Ravi", "Teamlead Suresh", "सुनीता"):
+        assert spoken_choice(name) is None, name
+        assert confirm(w, "call_back_person", name).status_code == 200, name
+        assert w.talk.rows[TENANT_A.id]["doc"]["follow_up_with"] == {"value": "name", "name": name}, name
+    bad = confirm(w, "call_back_person", "R2D2")
+    assert bad.status_code == 422 and bad.json()["error"]["code"] == "talk_training_invalid", "the name rule still holds"
+
+
+def test_an_empty_call_back_person_saves_nothing_and_keeps_the_choice_already_saved() -> None:
+    w = world()
+    for empty in ("", "   ", None, " . "):
+        r = confirm(w, "call_back_person", empty)
+        assert r.status_code == 200 and r.json() == {"field": "call_back_person", "saved": True, "where": "talk_training", "left_empty": True}, (empty, r.text)
+    assert not w.talk.rows, "no training is saved for nothing"
+    assert confirm(w, "call_back_person", "Ravi").status_code == 200
+    assert confirm(w, "call_back_person", "").json().get("left_empty") is True
+    assert w.talk.rows[TENANT_A.id]["doc"]["follow_up_with"] == {"value": "name", "name": "Ravi"}, "follow_up_with is not touched"
+    assert confirm(w, "call_back_person", "", user="a_admin").status_code == 403, "still the Owner's field"
+
+
+OWN = "00000000-0000-4000-8000-0000000000a1"
+GONE = "00000000-0000-4000-8000-0000000000a2"
+BUILTIN = "00000000-0000-4000-8000-0000000000a3"
+
+
+def owners_list(w: SimpleNamespace, names: list[str], list_id: str = OWN, list_name: str = "Sarees", removed: bool = False) -> None:
+    w.lists.lists_[list_id] = {"id": list_id, "name": list_name, "kind": "products", "columns": []}
+    w.lists.rows_[list_id] = {n.casefold(): {"name": n, "cells": {}, "active": True} for n in names}
+    if removed:
+        w.lists.removed.add(list_id)
+
+
+def test_items_another_list_already_has_are_left_out_and_counted() -> None:
+    w = world()
+    owners_list(w, ["Pattu Saree", "Cotton  saree"])
+    owners_list(w, ["Old item"], list_id=GONE, list_name="Old", removed=True)
+    r = confirm(w, "items", [{"name": "pattu saree"}, {"name": "COTTON SAREE"}, {"name": "Silk dupatta"}, {"name": "Old item"}])
+    assert r.status_code == 200 and r.json() == {"field": "items", "saved": True, "where": "sell_list", "items_skipped": 2}, r.text
+    mine = w.lists.rows_[str(setup_list_id(TENANT_A.id))]
+    assert set(mine) == {"silk dupatta", "old item"}, "only the new names; a removed list holds nothing"
+    assert len(w.lists.rows_[OWN]) == 2, "the owner's list is never written"
+    # a price for an item of the setup's own list is merged there, not skipped; a price for the owner's item is left out
+    r = confirm(w, "prices", [{"name": "Silk dupatta", "paise": 90000}, {"name": "Pattu saree", "paise": 500000}])
+    assert r.json() == {"field": "prices", "saved": True, "where": "sell_list", "items_skipped": 1}
+    assert mine["silk dupatta"]["cells"]["price"] == 90000 and "pattu saree" not in mine
+    assert sum(1 for c in w.lists.calls if c[0] == "create") == 1, "the setup's list is reused, never a second one"
+
+
+def test_when_every_item_is_already_listed_nothing_is_made() -> None:
+    w = world()
+    owners_list(w, ["Pattu saree"])
+    r = confirm(w, "price_ranges", [{"name": " Pattu   Saree ", "from_paise": 300000, "up_to_paise": 1200000}])
+    assert r.status_code == 200 and r.json()["items_skipped"] == 1
+    assert w.lists.calls == [], "no list, no column, no row"
+    assert str(setup_list_id(TENANT_A.id)) not in w.lists.lists_
+
+
+def test_a_built_in_list_is_not_read_and_an_owner_list_with_no_match_skips_nothing() -> None:
+    w = world()
+    owners_list(w, ["Blouse"])
+    w.lists.lists_[BUILTIN] = {"id": BUILTIN, "name": "Sarees (catalogue)", "kind": "products", "builtin": "catalogue", "columns": []}
+    r = confirm(w, "items", [{"name": "Pattu saree"}])
+    assert r.status_code == 200 and "items_skipped" not in r.json(), "the key is sent only when something was left out"

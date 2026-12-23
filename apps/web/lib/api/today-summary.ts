@@ -4,6 +4,7 @@ import { shiftDay, todayInIndia } from "@/components/v2/app/visits/dates";
 
 import { bootstrapPart } from "./bootstrap";
 import type { CallBrief } from "./calls";
+import { callerName, parseVisitAsked } from "@/lib/calls/visit-asked";
 import { ApiAuthError, ApiRequestError, apiRequestOnce, isBusy, refusal } from "./client";
 import { isCanonicalUuid } from "./crm";
 
@@ -226,7 +227,9 @@ export async function summaryBrief(tenantId: string, callId: string): Promise<Ca
   const b = one as Record<string, unknown>;
   const gist = typeof b.summary_short === "string" && b.summary_short.trim() !== "" && b.summary_short.length <= 300 ? b.summary_short.trim() : null;
   const at = b.visit_at;
-  return { leadId: typeof b.lead_id === "string" && isCanonicalUuid(b.lead_id) ? b.lead_id : null, gist, visitAt: typeof at === "string" && at.length <= 40 && !Number.isNaN(Date.parse(at)) ? at : null };
+  // "Book this visit" (C1, 22 Dec 2026): only when the summary's brief carries `visit_asked` (the summary does not send it yet: then the card has no button, as with an older API)
+  const visitAsked = parseVisitAsked(b.visit_asked);
+  return { leadId: typeof b.lead_id === "string" && isCanonicalUuid(b.lead_id) ? b.lead_id : null, gist, visitAt: typeof at === "string" && at.length <= 40 && !Number.isNaN(Date.parse(at)) ? at : null, ...(visitAsked !== undefined ? { visitAsked, name: callerName(b) } : {}) };
 }
 
 /** The enquiry a quote belongs to, from the summary's derived `quote_enquiries`. `undefined` = not held (ask `GET /quotes/{id}`); `null` = read, and the API could not place it. */

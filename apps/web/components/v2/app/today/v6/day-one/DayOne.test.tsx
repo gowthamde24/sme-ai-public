@@ -69,7 +69,7 @@ describe("day one: the setup checklist", () => {
     expect(screen.getByRole("img", { name: "1/7" })).toBeInTheDocument();
     expect(screen.getByText("steps done")).toBeInTheDocument();
     expect(screen.getByText("Next: Add what you sell")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Continue setup →" })).toHaveAttribute("href", `${BASE}/catalogue`);
+    expect(screen.getByRole("link", { name: "Continue setup →" })).toHaveAttribute("href", `${BASE}/setup?q=saree`); // guided setup v1: the setup's own question
   });
 
   it("the ring fills with the steps done", () => {

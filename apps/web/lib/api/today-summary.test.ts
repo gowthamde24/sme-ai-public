@@ -191,12 +191,14 @@ describe("the Today summary reader (TODAY_SUMMARY_SCREENS=1)", () => {
   });
 
   it("the derived sections: a call's brief (checked like the call route's) and a quote's enquiry; absent = ask the route, present but empty = nothing", async () => {
-    f.mockImplementation(async () => json({ as_of: AS_OF, sections: { call_briefs: ok({ c1: { lead_id: LEAD, summary_short: " Wants a visit ", visit_at: "2026-11-13T10:00:00Z" }, c2: { lead_id: "not-a-uuid", summary_short: "x".repeat(400), visit_at: "nope" } }), quote_enquiries: ok({ [Q1]: E1 }) } }));
+    f.mockImplementation(async () => json({ as_of: AS_OF, sections: { call_briefs: ok({ c1: { lead_id: LEAD, summary_short: " Wants a visit ", visit_at: "2026-11-13T10:00:00Z" }, c2: { lead_id: "not-a-uuid", summary_short: "x".repeat(400), visit_at: "nope" }, c4: { lead_id: null, name: "Ravi", visit_asked: { at: null, day_text: "Sunday", time_text: null, bookable: true, reason: null } } }), quote_enquiries: ok({ [Q1]: E1 }) } }));
     const { sum } = await load();
     sum.primeTodaySummary("tok", T, []);
     expect(await sum.summaryBrief(T, "c1")).toEqual({ leadId: LEAD, gist: "Wants a visit", visitAt: "2026-11-13T10:00:00Z" });
     expect(await sum.summaryBrief(T, "c2")).toEqual({ leadId: null, gist: null, visitAt: null });
     expect(await sum.summaryBrief(T, "c3")).toBeNull();
+    // "Book this visit" (C1, 22 Dec 2026): read only when the brief carries visit_asked
+    expect(await sum.summaryBrief(T, "c4")).toEqual({ leadId: null, gist: null, visitAt: null, visitAsked: { at: null, dayText: "Sunday", timeText: null, bookable: true, reason: null }, name: "Ravi" });
     expect(await sum.summaryEnquiry(T, Q1)).toBe(E1);
     expect(await sum.summaryEnquiry(T, "99999999-9999-4999-8999-999999999999")).toBeNull();
   });

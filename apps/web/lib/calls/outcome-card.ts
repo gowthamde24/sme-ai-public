@@ -16,7 +16,7 @@ export type OutcomeCard =
 
 const iso = (v: unknown): string | null => (typeof v === "string" && v.length <= 40 && !Number.isNaN(Date.parse(v)) ? v : null);
 
-export function outcomeCard(call: Pick<CallDetail, "category" | "captured" | "correction">, timeline: readonly TimelineItem[] | null): OutcomeCard {
+export function outcomeCard(call: Pick<CallDetail, "category" | "captured" | "correction" | "visitAsked">, timeline: readonly TimelineItem[] | null): OutcomeCard {
   const quote = timeline?.find((i) => i.kind === "quote" && (i.target.type === "quote" || i.target.type === "material_quote") && /^[0-9a-f-]{36}$/.test(i.target.id));
   if (quote) {
     const status = quote.detail.status;
@@ -31,8 +31,8 @@ export function outcomeCard(call: Pick<CallDetail, "category" | "captured" | "co
   }
   const facts = { ...call.captured, ...(call.correction?.captured ?? {}) };
   const visitRow = timeline?.find((i) => i.kind === "visit" && i.detail.status !== "cancelled");
-  if (call.category === "visit_booked" || call.category === "visit_asked" || facts.visit_day || facts.visit_at || visitRow) {
-    return { kind: "visit", day: facts.visit_day ?? null, at: iso(facts.visit_at) ?? iso(visitRow?.detail.starts_at), booked: visitRow !== undefined };
+  if (call.category === "visit_booked" || call.category === "visit_asked" || facts.visit_day || facts.visit_at || visitRow || call.visitAsked) {
+    return { kind: "visit", day: facts.visit_day ?? call.visitAsked?.dayText ?? null, at: iso(facts.visit_at) ?? call.visitAsked?.at ?? iso(visitRow?.detail.starts_at), /* the API's word wins: with `visit_asked` the call's OWN visit decides (a visit of the customer from elsewhere is not this call's) */ booked: call.visitAsked ? call.visitAsked.reason === "already_booked" : visitRow !== undefined };
   }
   if (call.category === "call_back_later" || facts.callback_at) return { kind: "callback", at: iso(facts.callback_at) };
   return { kind: "none" };

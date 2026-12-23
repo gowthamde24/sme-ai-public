@@ -13,6 +13,9 @@ vi.mock("./lazy-bits", async () => ({
   AskFirstActions: (await import("../ask-first/AskFirstActions")).AskFirstActions,
 }));
 vi.mock("../calls/LazyCallBackBox", async () => ({ CallBackBox: (await import("../calls/CallBackBox")).CallBackBox }));
+vi.mock("./LazyPersonBook", async () => ({ PersonBook: (await import("./PersonBook")).PersonBook }));
+vi.mock("./LazyCardSentence", async () => ({ CardSentence: (await import("./CardSentence")).CardSentence }));
+vi.mock("../calls/LazyBookFromCall", async () => ({ BookFromCallForm: (await import("../calls/BookFromCall")).BookFromCallForm }));
 
 import { appDict } from "@/i18n/app";
 
@@ -592,6 +595,109 @@ describe("Needs you: a caller who asked for a person (C1 #347)", () => {
     expect(within(a).getByText("Book it in Visits, then press Done.")).toBeInTheDocument();
     await act(async () => fireEvent.click(within(a).getByRole("button", { name: "Done, we called back" })));
     expect(actions.callHandled).toHaveBeenCalledWith(CALL_ID);
+  });
+  describe("Book this visit from the call (C1, 22 Dec 2026)", () => {
+    const BOOK = "/app/tenants/T/visits?date=2026-11-03&time=10:00";
+    const asked = { at: "2026-11-03T04:30:00Z", dayText: "Monday", timeText: null, bookable: true, reason: null };
+    const visitCard = (over: Partial<Extract<NeedsCard, { type: "person" }>> = {}) => person({ key: `visit_requested-${CALL_ID}`, visitAt: "2026-11-03T04:30:00Z", bookHref: BOOK, book: { asked, name: "Ravi", base: "/app/tenants/T" }, ...over });
+    const booking = () => vi.fn(async () => ({ ok: true as const, message: "Visit booked: Mon, 3 Nov, 10:00", existing: null }));
+    it("Owner, Admin, Sales: 'Book this visit' instead of the Visits link; the press opens the form, books, and says so", async () => {
+      const bookFromCall = booking();
+      board([visitCard()], { actions: fakeActions({ bookFromCall }) });
+      const a = cardOf(/wants to visit/);
+      expect(within(a).queryByRole("link", { name: "Book" })).toBeNull();
+      await act(async () => fireEvent.click(within(a).getByRole("button", { name: "Book this visit" })));
+      expect(within(a).getByText("Booking also saves this caller as a customer.")).toBeInTheDocument();
+      expect(within(a).getByLabelText("Name")).toHaveValue("Ravi");
+      const slot = await within(a).findByRole("button", { name: /^10:00/ });
+      expect(slot).toHaveAttribute("aria-pressed", "true");
+      await act(async () => fireEvent.click(within(a).getByRole("button", { name: "Book visit" })));
+      expect(bookFromCall).toHaveBeenCalledWith({ callId: CALL_ID, date: "2026-11-03", slot: "10:00", name: "Ravi" });
+      expect(screen.getAllByText("Visit booked: Mon, 3 Nov, 10:00").length).toBeGreaterThan(0);
+      expect(refresh).toHaveBeenCalled();
+    });
+    it("a Viewer, or a screen without the action: no button, the card as before", () => {
+      board([visitCard()], { role: "viewer", actions: fakeActions({ bookFromCall: booking() }) });
+      expect(screen.queryByRole("button", { name: "Book this visit" })).toBeNull();
+      cleanup();
+      board([visitCard()]);
+      expect(screen.queryByRole("button", { name: "Book this visit" })).toBeNull();
+      expect(screen.getByRole("link", { name: "Book" })).toHaveAttribute("href", BOOK);
+    });
+    it("not bookable: the reason line; the Visits link stays, except for a visit already booked from this call", () => {
+      board([visitCard({ book: { asked: { ...asked, bookable: false, reason: "test_call" }, name: null, base: "/app/tenants/T" } })], { actions: fakeActions({ bookFromCall: booking() }) });
+      expect(screen.getByText("This was a test call, so there is no visit to book.")).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Book" })).toBeInTheDocument();
+      cleanup();
+      board([visitCard({ book: { asked: { ...asked, bookable: false, reason: "already_booked" }, name: null, base: "/app/tenants/T" } })], { actions: fakeActions({ bookFromCall: booking() }) });
+      expect(screen.getByText("A visit is already booked from this call.")).toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: "Book" })).toBeNull();
+    });
+    it("an older API (no visit_asked on the call): exactly the card of before", () => {
+      board([visitCard({ book: undefined })], { actions: fakeActions({ bookFromCall: booking() }) });
+      expect(screen.queryByRole("button", { name: "Book this visit" })).toBeNull();
+      expect(screen.getByRole("link", { name: "Book" })).toBeInTheDocument();
+    });
+    it("as a row: 'Book this visit' opens the card with the form", async () => {
+      compactNext = true;
+      board([visitCard()], { actions: fakeActions({ bookFromCall: booking() }) });
+      const row = document.querySelector(`[data-needs-row="visit_requested-${CALL_ID}"]`) as HTMLElement;
+      await act(async () => fireEvent.click(within(row).getByRole("button", { name: "Book this visit" })));
+      expect(screen.getByRole("form", { name: "Book this visit" })).toBeInTheDocument();
+    });
+    it("the row's 'Book this visit' is a real button the keyboard reaches; pressing it opens the form with the focus on its first field", async () => {
+      compactNext = true;
+      board([visitCard()], { actions: fakeActions({ bookFromCall: booking() }) });
+      const row = document.querySelector(`[data-needs-row="visit_requested-${CALL_ID}"]`) as HTMLElement;
+      const btn = within(row).getByRole("button", { name: "Book this visit" });
+      // a native <button type="button">, not disabled, not taken out of the tab order: Tab reaches it, Enter and Space press it (the browser turns either key into a click)
+      expect(btn.tagName).toBe("BUTTON");
+      expect(btn).toHaveAttribute("type", "button");
+      expect(btn).not.toHaveAttribute("tabindex");
+      expect(btn).toBeEnabled();
+      btn.focus();
+      expect(btn).toHaveFocus();
+      fireEvent.keyDown(btn, { key: "Enter", code: "Enter" });
+      await act(async () => fireEvent.click(btn)); // what the browser does with that Enter
+      const form = screen.getByRole("form", { name: "Book this visit" });
+      expect(within(form).getByLabelText("Name")).toHaveFocus();
+    });
+    it("the card's 'Book this visit' opens the form on the name field; 'Not now' puts the focus back on the button", async () => {
+      board([visitCard()], { actions: fakeActions({ bookFromCall: booking() }) });
+      const a = cardOf(/wants to visit/);
+      await act(async () => fireEvent.click(within(a).getByRole("button", { name: "Book this visit" })));
+      expect(within(a).getByLabelText("Name")).toHaveFocus();
+      await act(async () => fireEvent.click(within(a).getByRole("button", { name: "Not now" })));
+      expect(within(a).getByRole("button", { name: "Book this visit" })).toHaveFocus();
+    });
+    it("the button's name is in the person's language (Telugu), on the row and on the card", () => {
+      const te = todayWords((k) => (appDict("te") as Record<string, string>)[k] ?? k);
+      const name = (appDict("te") as Record<string, string>)["calls6.bv.book"];
+      expect(name).not.toBe("Book this visit");
+      compactNext = true;
+      render(
+        <NeedsProvider initial={[visitCard()]} waiting={1}>
+          <NeedsYou words={te} role="owner" actions={fakeActions({ bookFromCall: booking() })} now={NOW} lang="te" compact />
+        </NeedsProvider>,
+      );
+      expect(screen.getByRole("button", { name })).toHaveAttribute("data-part", "row-book-visit");
+      cleanup();
+      compactNext = false;
+      render(
+        <NeedsProvider initial={[visitCard()]} waiting={1}>
+          <NeedsYou words={te} role="owner" actions={fakeActions({ bookFromCall: booking() })} now={NOW} lang="te" compact={false} />
+        </NeedsProvider>,
+      );
+      expect(screen.getByRole("button", { name })).toHaveAttribute("data-part", "book-visit");
+    });
+    it("the reason it cannot be booked is a plain line of text (no role, no hidden text), read like any other line", () => {
+      board([visitCard({ book: { asked: { ...asked, bookable: false, reason: "do_not_call" }, name: null, base: "/app/tenants/T" } })], { actions: fakeActions({ bookFromCall: booking() }) });
+      const why = document.querySelector('[data-part="book-visit-why"]') as HTMLElement;
+      expect(why.tagName).toBe("P");
+      expect(why).not.toHaveAttribute("role");
+      expect(why).not.toHaveAttribute("aria-hidden");
+      expect(why.textContent).toBe((appDict("en") as Record<string, string>)["calls6.bv.r.do_not_call"]);
+    });
   });
   it("as a row: the short badge, the title, Call back and Done", () => {
     compactNext = true;

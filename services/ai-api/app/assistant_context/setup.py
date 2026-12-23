@@ -42,6 +42,7 @@ from app.assistant_context.amounts import (
     times_said,
 )
 from app.errors import ApiError, mfa_required, not_found
+from app.talk_training import follow_up
 from app.tenancy.models import Role
 from app.visits.models import WEEKDAYS, DayHours
 
@@ -134,6 +135,18 @@ class SetupConfirmOut(_Strict):
     field: Field_
     saved: Literal[True]
     where: Literal["profile", "visit_hours", "sell_list", "talk_training"]
+    items_skipped: int = 0     # sent ONLY when > 0: items, prices or ranges left out because another list of the shop already has an item of that name (23 Dec 2026)
+    left_empty: bool = False   # sent ONLY when true: the call-back person was empty, so nothing was written (the saved choice, or the business type's default, stays)
+
+    @model_serializer(mode="wrap")
+    def _only_when_set(self, handler: Any) -> Any:
+        out = handler(self)
+        if isinstance(out, dict):
+            if not out.get("items_skipped"):
+                out.pop("items_skipped", None)
+            if not out.get("left_empty"):
+                out.pop("left_empty", None)
+        return out
 
 
 # the value shapes the screen sends back at confirm (the owner may have edited them); each save path then checks again with its own rules
@@ -482,14 +495,14 @@ def _role_key(columns: list[dict[str, Any]], role: str) -> str | None:
     return next((str(c["key"]) for c in columns if c.get("role") == role and c.get("key")), None)
 
 
-def _setup_list(runtime: Runtime, ctx: TenantContext) -> tuple[uuid.UUID, dict[str, Any], bool]:
-    """The setup's own list, only when it is really ours and not removed; else a fresh one: under the first of our ids no removed list holds, with "What we sell" or, when another list has that name, a free variant."""
+def _setup_list(runtime: Runtime, ctx: TenantContext, present: list[dict[str, Any]]) -> tuple[uuid.UUID, dict[str, Any], bool]:
+    """The setup's own list, only when it is really ours and not removed; else a fresh one: under the first of our ids no removed list holds, with "What we sell" or, when another list has that name, a free variant.
+    `present`: the lists' reader's answer (it leaves removed lists out)."""
     from app.sell_lists.repository import ListRefused
     from app.sell_lists.routes import _refused, _repo, _run
 
     repo, token, tenant = _repo(runtime), ctx.principal.token, ctx.tenant.id
     ours = [setup_list_id(tenant, n) for n in range(SETUP_LIST_IDS)]
-    present = [x for x in (_run(repo.lists, token, tenant).get("lists") or []) if isinstance(x, dict)]   # (the lists' reader leaves removed lists out)
     mine = next((uuid.UUID(str(x["id"])) for x in present if str(x.get("id")) in {str(i) for i in ours}), None)
     if mine is not None:
         return mine, _run(repo.get, token, tenant, mine), False
@@ -504,36 +517,68 @@ def _setup_list(runtime: Runtime, ctx: TenantContext) -> tuple[uuid.UUID, dict[s
     raise _refused(ListRefused())
 
 
-def _described(runtime: Runtime, ctx: TenantContext, list_id: uuid.UUID, key: str) -> set[str]:
-    """The names (case folded) of the list's items that already say a description: the setup never writes over the owner's own."""
+def _rows(runtime: Runtime, ctx: TenantContext, list_id: uuid.UUID) -> list[dict[str, Any]]:
+    """Every row of one list that is not removed (active or not), through the lists' own reader: 1,000 at most (the database's cap per list), 50 a page."""
     from app.sell_lists.routes import _repo, _run
 
     repo, token, tenant = _repo(runtime), ctx.principal.token, ctx.tenant.id
-    names: set[str] = set()
+    out: list[dict[str, Any]] = []
     cursor: str | None = None
-    for _ in range(20):   # 1,000 items at most, 50 a page
+    for _ in range(20):
         page = _run(repo.rows, token, tenant, list_id, 50, cursor, None)
-        for row in page.get("items") or []:
-            cells = row.get("cells") if isinstance(row, dict) else None
-            if isinstance(cells, dict) and cells.get(key):
-                names.add(str(row.get("name") or "").casefold())
+        out += [row for row in page.get("items") or [] if isinstance(row, dict)]
         cursor = page.get("next_cursor")
         if not cursor:
             break
+    return out
+
+
+def _described(runtime: Runtime, ctx: TenantContext, list_id: uuid.UUID, key: str) -> set[str]:
+    """The names (case folded) of the list's items that already say a description: the setup never writes over the owner's own."""
+    return {str(row.get("name") or "").casefold() for row in _rows(runtime, ctx, list_id) if isinstance(row.get("cells"), dict) and row["cells"].get(key)}
+
+
+def item_key(name: str) -> str:
+    """An item's name as compared across lists: NFC, spaces collapsed, case folded ("Pattu  Saree" is "pattu saree")."""
+    return " ".join(unicodedata.normalize("NFC", name).split()).casefold()
+
+
+def _names_elsewhere(runtime: Runtime, ctx: TenantContext, present: list[dict[str, Any]]) -> set[str]:
+    """The item names (item_key) in the shop's OTHER lists that are not removed: never the setup's own list (there a known name is merged, as an item confirmed before its price), and never a built-in list
+    (catalogue, services, courses, properties, rates, the quote price list: the lists' row reader does not serve them; they are read elsewhere)."""
+    ours = {str(setup_list_id(ctx.tenant.id, n)) for n in range(SETUP_LIST_IDS)}
+    names: set[str] = set()
+    for x in present:
+        try:
+            list_id = uuid.UUID(str(x.get("id")))
+        except ValueError:
+            continue
+        if x.get("builtin") or str(list_id) in ours:
+            continue
+        names |= {item_key(str(row.get("name") or "")) for row in _rows(runtime, ctx, list_id)}
+    names.discard("")
     return names
 
 
-def _save_sell_list(runtime: Runtime, ctx: TenantContext, field: str, value: list[Any]) -> None:
+def _save_sell_list(runtime: Runtime, ctx: TenantContext, field: str, value: list[Any]) -> int:
     """Into the setup's own list ("What we sell", products) through the lists' own door: the list (create: a retry is the same list), the columns it needs, then the import that merges a known name (all or nothing).
     Every rule is the database's: Owner or Admin, only the Owner sets an amount, the clean-text rule, the limits.
       items         a Description cell ("We sell this.") so the item reaches a call (the call's pack reads list items with an availability, description or category cell only); an item that already says one keeps it
       prices        the one-time Price column (read by app.phone_exact_prices)
-      price_ranges  two price columns, billing period 'from' and 'up_to' ('up_to' needs migration 998670; without it the lists' own refusal comes back); a row whose two amounts are equal is a PRICE"""
+      price_ranges  two price columns, billing period 'from' and 'up_to' ('up_to' needs migration 998670; without it the lists' own refusal comes back); a row whose two amounts are equal is a PRICE
+    An item whose name another list of the shop already has (case and spaces ignored) is left out, never a second row of the same thing in a second list; the answer is how many were left out. When every one is
+    left out nothing is called after the reads (no list, no column)."""
     from app.sell_lists.repository import ListRefused
     from app.sell_lists.routes import _refused, _repo, _run
 
     repo, token, tenant = _repo(runtime), ctx.principal.token, ctx.tenant.id
-    list_id, the_list, created = _setup_list(runtime, ctx)
+    present = [x for x in (_run(repo.lists, token, tenant).get("lists") or []) if isinstance(x, dict)]
+    elsewhere = _names_elsewhere(runtime, ctx, present)
+    kept = [v for v in value if item_key(v["name"]) not in elsewhere]
+    skipped, value = len(value) - len(kept), kept
+    if not value:
+        return skipped
+    list_id, the_list, created = _setup_list(runtime, ctx, present)
     before = [c for c in the_list.get("columns") or [] if isinstance(c, dict)]
     columns, changed = before, False
     try:
@@ -573,6 +618,7 @@ def _save_sell_list(runtime: Runtime, ctx: TenantContext, field: str, value: lis
     except Exception:
         _undo(runtime, ctx, list_id, created, before if changed else None)
         raise
+    return skipped
 
 
 def _undo(runtime: Runtime, ctx: TenantContext, list_id: uuid.UUID, created: bool, columns: list[dict[str, Any]] | None) -> None:
@@ -613,6 +659,9 @@ def confirm(runtime: Runtime, ctx: TenantContext, body: SetupConfirmIn) -> Setup
     if verdict != "ok":
         raise not_found()
     field = body.field
+    if field == "call_back_person" and (body.value is None or (isinstance(body.value, str) and not normalise(body.value))):
+        _role(ctx, Role.OWNER)   # PUT /talk-training: the Owner only, even for nothing
+        return SetupConfirmOut(field=field, saved=True, where="talk_training", left_empty=True)   # nothing said: follow_up_with is not touched
     try:
         value = VALUE_SHAPES[field].validate_python(body.value)
     except ValidationError:
@@ -650,8 +699,8 @@ def confirm(runtime: Runtime, ctx: TenantContext, body: SetupConfirmIn) -> Setup
         _strong(runtime, ctx)
         if field == "price_ranges" and any(r.from_paise > r.up_to_paise for r in value):
             raise _invalid(field)
-        _save_sell_list(runtime, ctx, field, [v.model_dump() for v in value])
-        return SetupConfirmOut(field=field, saved=True, where="sell_list")
+        skipped = _save_sell_list(runtime, ctx, field, [v.model_dump() for v in value])
+        return SetupConfirmOut(field=field, saved=True, where="sell_list", items_skipped=skipped)
     _role(ctx, *CONFIRM_ROLES[field])   # PUT /talk-training: the Owner only
     if field == "never_promise":
         # the SAVED list only: with no saved training no phrase is in force on a call (talk_training_for_call), so the business type's defaults are never switched on here
@@ -666,5 +715,7 @@ def confirm(runtime: Runtime, ctx: TenantContext, body: SetupConfirmIn) -> Setup
             raise ApiError(422, "too_many_never_promise", "Together with what is already saved that is more than 20 things never to say. Take some out first.", extra={"fields": [field]})
         _save_talk_training(runtime, ctx, {"never_say": merged})
     else:
-        _save_talk_training(runtime, ctx, {"follow_up_with": {"value": "name", "name": value}})
+        # "owner", "ఓనర్", "मालिक", "మా team", "ನಮ್ಮ ಟೀಮ್", "me" ... are the real choice, never a person called "owner"; a name is checked by the training's own name rule (follow_up.check_name)
+        choice = follow_up.spoken_choice(value)
+        _save_talk_training(runtime, ctx, {"follow_up_with": {"value": choice} if choice else {"value": "name", "name": value}})
     return SetupConfirmOut(field=field, saved=True, where="talk_training")

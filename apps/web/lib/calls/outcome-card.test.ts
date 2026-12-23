@@ -31,6 +31,14 @@ describe("the outcome card of a call", () => {
   it("the owner's correction counts as much as what the assistant captured", () => {
     expect(outcomeCard(call({ correction: { summary: null, note: null, correctedAt: "2026-11-12T10:00:00Z", captured: { visit_day: "Sunday" } } }), null)).toMatchObject({ kind: "visit", day: "Sunday" });
   });
+  it("with visit_asked (C1, 22 Dec 2026) the call's own visit decides 'booked', and the caller's words and clear time fill the card", () => {
+    const visitRow = row({ kind: "visit", target: { type: "visit", id: Q }, detail: { status: "booked", starts_at: "2026-11-15T05:00:00Z" } });
+    const asked = { at: "2026-12-27T05:30:00Z", dayText: "Saturday", timeText: null, bookable: true, reason: null };
+    expect(outcomeCard(call({ visitAsked: asked }), [visitRow])).toMatchObject({ kind: "visit", day: "Saturday", at: "2026-12-27T05:30:00Z", booked: false });
+    expect(outcomeCard(call({ visitAsked: { ...asked, bookable: false, reason: "already_booked" } }), [visitRow])).toMatchObject({ booked: true });
+    expect(outcomeCard(call({ visitAsked: { ...asked, bookable: false, reason: "visit_cancelled" } }), null)).toMatchObject({ booked: false });
+    expect(outcomeCard(call({ visitAsked: null }), [visitRow])).toMatchObject({ booked: true }); // no visit_asked: as before
+  });
   it("a caller who asked to be called later is a call back; otherwise there is no card", () => {
     expect(outcomeCard(call({ category: "call_back_later" }), null)).toEqual({ kind: "callback", at: null });
     expect(outcomeCard(call(), null)).toEqual({ kind: "none" });

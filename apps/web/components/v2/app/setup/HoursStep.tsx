@@ -1,12 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import * as React from "react";
 
 import { SLOT_MINUTES, WEEKDAYS, type DayHours, type StoreSettings, type Weekday } from "@/lib/api/visits";
 
 import { say, type TodayWords } from "../today/today-words";
 import { weekdayName } from "../visits/dates";
-import { errorLine, field, label, okLine, primary } from "../visits/styles";
+import { errorLine, field, label, okLine, primary, secondary } from "../visits/styles";
 import { SHOP_DEFAULTS } from "./setup-logic";
 import type { SetupActions } from "./types";
 
@@ -30,8 +31,45 @@ export function startingHours(settings: StoreSettings | null, saved: boolean): {
   return { days: [...SHOP_DEFAULTS.days], open: SHOP_DEFAULTS.open, close: SHOP_DEFAULTS.close, slot: SHOP_DEFAULTS.slot, parallel: SHOP_DEFAULTS.parallel };
 }
 
+/** Every open day of the saved week has the same opening and closing time (closed days do not count). Only such a week can be shown, and saved again, as one time for all days. */
+export function uniformWeek(week: Record<Weekday, DayHours | null>): boolean {
+  const open = WEEKDAYS.map((d) => week[d]).filter((h): h is DayHours => h !== null);
+  return open.every((h) => h.open === open[0].open && h.close === open[0].close);
+}
+
+/** Saved hours that differ from day to day: shown as they are, with a link to the Visits page's hours editor. Nothing here saves, so one time is never written over every day. */
+function SetHours({ words, lang, week, href }: { words: TodayWords; lang: string; week: Record<Weekday, DayHours | null>; href: string }) {
+  return (
+    <div className="flex flex-col gap-3" data-step="hours" data-part="hours-set">
+      <p className="text-base font-semibold">{say(words, "setup.s2.set")}</p>
+      <ul className="flex flex-col gap-1 text-base">
+        {WEEKDAYS.map((d, i) => {
+          const h = week[d];
+          return (
+            <li key={d} className="flex justify-between gap-3">
+              <span>{weekdayName(i, lang)}</span>
+              <span className="tabular-nums">{h ? `${h.open} – ${h.close}` : say(words, "visits.hours.closed")}</span>
+            </li>
+          );
+        })}
+      </ul>
+      <p>
+        <Link href={href} className={secondary}>
+          {say(words, "setup.s2.change")}
+        </Link>
+      </p>
+    </div>
+  );
+}
+
 /** Step 2 (the AS API, `PUT /visits/settings`): which days the shop is open, from when to when, how long a visit is and how many at once. Saves the whole week through the same action as the Visits page. */
-export function HoursStep({ words, lang, settings, saved, closedDates, save, onSaved }: { words: TodayWords; lang: string; settings: StoreSettings | null; saved: boolean; closedDates: string[]; save: SetupActions["saveHours"]; onSaved: () => void }) {
+export function HoursStep({ words, lang, settings, saved, closedDates, save, onSaved, base }: { words: TodayWords; lang: string; settings: StoreSettings | null; saved: boolean; closedDates: string[]; save: SetupActions["saveHours"]; onSaved: () => void; base: string }) {
+  // hours that differ from day to day are never put in the one-time form (its Save would write one time over every day): shown read-only, changed on the Visits page
+  if (settings && saved && !uniformWeek(settings.weekly_hours)) return <SetHours words={words} lang={lang} week={settings.weekly_hours} href={`${base}/visits?view=hours`} />;
+  return <OneTimeHours words={words} lang={lang} settings={settings} saved={saved} closedDates={closedDates} save={save} onSaved={onSaved} />;
+}
+
+function OneTimeHours({ words, lang, settings, saved, closedDates, save, onSaved }: { words: TodayWords; lang: string; settings: StoreSettings | null; saved: boolean; closedDates: string[]; save: SetupActions["saveHours"]; onSaved: () => void }) {
   const start = React.useMemo(() => startingHours(settings, saved), [settings, saved]);
   const [days, setDays] = React.useState<Weekday[]>(start.days);
   const [open, setOpen] = React.useState(start.open);
