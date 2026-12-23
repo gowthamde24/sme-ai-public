@@ -149,8 +149,38 @@ class QueuedReplyOut(_Strict):
     failure_code: str | None = None
 
 
+class HelloNextOut(_Strict):
+    """The hello that would go first, word for word. needs_approval: its own words need a person's OK (money, a promise, ...); the press on Send approves everything else."""
+
+    text: str
+    language: str
+    needs_approval: bool
+
+
+class HelloLastOut(_Strict):
+    """The latest hello of this chat and what became of it. scheduled = it goes in the morning (quiet hours)."""
+
+    text: str
+    status: Literal["sending", "scheduled", "sent", "needs_approval", "failed"]
+
+
+class QueuedHelloOut(_Strict):
+    """The approved hello that goes before a queued message (migration 20261231998802), shown before Send. `next` is null when none would go now; `why_not` says why."""
+
+    next: HelloNextOut | None
+    why_not: Literal["already", "hello_not_approved", "marketing_blocked"] | None
+    last: HelloLastOut | None
+
+
+class QueuedCreateOut(QueuedReplyOut):
+    """`hello` is null when it could not be read: the message is queued all the same."""
+
+    hello: QueuedHelloOut | None = None
+
+
 class QueuedGetOut(_Strict):
     queued: QueuedReplyOut | None
+    hello: QueuedHelloOut | None = None
 
 
 class QueuedAttentionItemOut(QueuedReplyOut):

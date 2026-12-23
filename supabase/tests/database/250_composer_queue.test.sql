@@ -2,6 +2,7 @@
 -- as an owner-typed reply, which goes AT ONCE (the night rule). The assistant does NOT also answer that reply.
 --   A who may use it   B refusals (window open, no WhatsApp, no consent, hello not approved: nothing is queued)   C create, retry, one waiting per chat   D cancel
 --   H the hello goes in English when none is approved in the customer's language, and every refusal says what is true (migration 20261231998802)
+--   I the person's Send approves the hello, and the page sees it before   J Marathi
 --   E it runs out after 7 days   F the customer's reply releases it (at night too)   G the assistant does not answer a released reply
 begin;
 select no_plan();
@@ -170,6 +171,51 @@ update integrations.wa_templates set category = 'marketing' where id = tests.rid
 select is(pg_temp.q('cqh4', 'The blue one is in stock.', 'cq_h4'), 'ERR:SM998', 'H13 Meta treats the hello as marketing and the customer has not agreed to marketing: marketing_blocked');
 select is((select count(*)::int from public.outbox_messages where lead_id = tests.rid('cqh4')), 0, 'H14 ... and nothing was sent');
 select is(pg_temp.q('cqh7', 'The blue one is in stock.', 'cq_h7')::jsonb ->> 'status', 'waiting_for_reply', 'H15 (control) an English customer gets the English hello, as before');
+
+-- I. the person's own Send is the approval of the hello; the page sees the hello before it (998802). Automatic sending is off in this workspace.
+create function pg_temp.see(p_lead text, p_user text default 'a_owner') returns jsonb language plpgsql as $$
+declare r text; begin r := pg_temp.sc(p_user, format($q$select public.queued_reply_hello(%L, %L)::text$q$, tests.tid('a'), tests.rid(p_lead))); return case when r like 'ERR:%' then to_jsonb(r) else r::jsonb end; end $$;
+create function pg_temp.hrow(p_client text) returns public.outbox_messages language sql as $$ select m.* from public.outbox_messages m where m.id = (select template_message_id from public.queued_replies where client_id = tests.rid(p_client)) $$;
+select pg_temp.mk('cqi1'); select pg_temp.mk('cqi2'); select pg_temp.mk('cqi3'); select pg_temp.mk('cqi4'); select pg_temp.mk('cqi5');
+select is(coalesce((select auto_send_enabled from public.outbox_settings where tenant_id = tests.tid('a')), false), false, 'I0 (the setup) automatic sending is off');
+select is(pg_temp.see('cqi1', 'a_viewer'), to_jsonb('ERR:42501'::text), 'I1 a viewer does not read the hello');
+select is(pg_temp.see('cqi1', 'b_owner'), to_jsonb('ERR:42501'::text), 'I2 nor another business');
+select is(pg_temp.see('cqi1') -> 'next' ->> 'language', 'en', 'I3 the page sees the hello that would go');
+select is(pg_temp.see('cqi1') -> 'last', 'null'::jsonb, 'I4 ... and that none went yet');
+create temp table qi as select pg_temp.see('cqi1') -> 'next' ->> 'text' as shown;
+select is(pg_temp.q('cqi1', 'The blue one is in stock.', 'cq_i1', 'a_sales')::jsonb ->> 'status', 'waiting_for_reply', 'I5 Sales presses Send, as they may today');
+select is((pg_temp.hrow('cq_i1')).body, (select shown from qi), 'I6 what went is word for word what was shown');
+select is((pg_temp.hrow('cq_i1')).status || '/' || (pg_temp.hrow('cq_i1')).reason, 'queued/owner_approved', 'I7 the press is the approval: the hello does not wait for a second one');
+select is((pg_temp.hrow('cq_i1')).decided_by, tests.uid('a_sales'), 'I8 ... and the record says who pressed');
+select is((pg_temp.hrow('cq_i1')).scheduled_for, timestamptz '2026-11-20 14:00:00+05:30', 'I9 by day it goes now');
+select is(pg_temp.see('cqi1') -> 'last' ->> 'status', 'sending', 'I10 the page sees it going');
+select is(pg_temp.see('cqi1') ->> 'why_not', 'already', 'I11 ... and that no second one goes today');
+select pg_temp.pin(timestamptz '2026-11-20 23:00:00+05:30');
+select is(pg_temp.q('cqi2', 'The blue one is in stock.', 'cq_i2')::jsonb ->> 'status', 'waiting_for_reply', 'I12 at 23:00 the message waits too');
+select is((pg_temp.hrow('cq_i2')).scheduled_for > timestamptz '2026-11-21 06:00:00+05:30', true, 'I13 ... but the hello goes in the morning: the hours are as before');
+select is(pg_temp.see('cqi2') -> 'last' ->> 'status', 'scheduled', 'I14 ... and the page can say so');
+select pg_temp.pin(timestamptz '2026-11-20 14:00:00+05:30');
+-- a hello whose own words need a person's OK still waits for it
+update integrations.wa_templates set body = 'Hi {{1}}, {{2}} has a discount on {{3}}. Reply here.' where id = tests.rid('cq_tpl');
+select is((pg_temp.see('cqi3') -> 'next' ->> 'needs_approval')::boolean, true, 'I15 a hello that mentions money: the page says before Send that it needs an OK');
+select is(pg_temp.q('cqi3', 'The blue one is in stock.', 'cq_i3')::jsonb ->> 'status', 'waiting_for_reply', 'I16 it can be queued');
+select is((pg_temp.hrow('cq_i3')).status || '/' || (pg_temp.hrow('cq_i3')).reason, 'needs_approval/money', 'I17 ... and the hello waits for a person');
+select is(pg_temp.see('cqi3') -> 'last' ->> 'status', 'needs_approval', 'I18 ... and the page can say so');
+update integrations.wa_templates set body = 'Hi {{1}}, you contacted {{2}} about {{3}}. Reply here if you would like to continue.' where id = tests.rid('cq_tpl');
+-- a template picked in the chat, and an automatic message, wait for their approval as before
+select is(pg_temp.pick('cqi4', 'cq_ip1', 'cq_tpl') not like 'ERR:%', true, 'I19 a person picks the template in the chat');
+select is((select status || '/' || reason from public.outbox_messages where id = tests.rid('cq_ip1')), 'needs_approval/auto_off', 'I20 ... it waits for an approval, as before');
+select app.outbox_submit_core(tests.uid('a_owner'), tests.rid('cq_ip2'), tests.tid('a'), tests.rid('cqi4'), 'whatsapp', 'Hello from the shop.', 'en', 'followup', 'system');
+select is((select status || '/' || reason from public.outbox_messages where id = tests.rid('cq_ip2')), 'needs_approval/auto_off', 'I21 ... and an automatic message too');
+
+-- J. Marathi: the outbox cannot send it, so the message is kept as English and goes when the customer answers
+select pg_temp.lang('cqi5', 'mr');
+select is(pg_temp.see('cqi5') -> 'next' ->> 'language', 'en', 'J1 a Marathi customer gets the English hello');
+select is(pg_temp.q('cqi5', 'The blue one is in stock.', 'cq_j1')::jsonb ->> 'status', 'waiting_for_reply', 'J2 the message waits');
+select pg_temp.pin(timestamptz '2026-11-20 15:00:00+05:30');
+select pg_temp.inbound('cqi5', '2026-11-20 14:59:00+05:30', 'Yes please');
+select is((select status from public.queued_replies where client_id = tests.rid('cq_j1')), 'released', 'J3 the customer answers: it is released, not failed');
+select is((select m.status || '/' || m.language from public.outbox_messages m where m.id = (select outbox_message_id from public.queued_replies where client_id = tests.rid('cq_j1'))), 'queued/en', 'J4 ... and goes');
 
 select * from finish();
 rollback;

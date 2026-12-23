@@ -9,6 +9,7 @@ token proved. Nothing here dials a number. A message leaves only through the cha
 
 NOTE: no `from __future__ import annotations` here, for the same reason as app/orders/routes.py (request models are attached to the endpoint signatures at registration time)."""
 
+import logging
 import uuid
 from datetime import date
 from typing import Annotated, Any, Literal
@@ -43,9 +44,10 @@ from app.outbox.models import (
     OutboxSummaryOut,
     QueuedAttentionOut,
     QueuedCancelOut,
+    QueuedCreateOut,
     QueuedGetOut,
+    QueuedHelloOut,
     QueuedMessageIn,
-    QueuedReplyOut,
     SubmitMessageIn,
     SubmitResultOut,
     TemplateSendIn,
@@ -53,6 +55,7 @@ from app.outbox.models import (
 from app.suppression.exit_check import exit_check
 from app.tenancy.models import Role
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/v1/tenants/{tenant_id}", tags=["outbox"])
 
 RuntimeDep = Annotated[Runtime, Depends(get_runtime)]
@@ -207,22 +210,32 @@ def _composer_call(call: Any) -> Any:
         raise ApiError(status, code, message) from None
 
 
-@router.post("/conversations/{lead_id}/queued-message", response_model=QueuedReplyOut)
-def queue_message(lead_id: str, body: QueuedMessageIn, ctx: SalesPlus, runtime: RuntimeDep) -> QueuedReplyOut:
-    """The window is closed and the owner typed: the approved hello goes now (once in 24 h) and the text WAITS; the customer's reply releases it at once, at any hour. Refusals are closed words (409/429)."""
+def _hello(runtime: Runtime, ctx: TenantContext, lead_id: uuid.UUID) -> QueuedHelloOut | None:
+    """An extra for the page: when it cannot be read (a database without the function, a fault), the queue answers without it."""
+    try:
+        return QueuedHelloOut.model_validate(_repo(runtime).queued_hello(ctx.principal.token, ctx.tenant.id, lead_id))
+    except Exception as exc:
+        logger.warning("the queue's hello could not be read: %s", exc.__class__.__name__)
+        return None
+
+
+@router.post("/conversations/{lead_id}/queued-message", response_model=QueuedCreateOut)
+def queue_message(lead_id: str, body: QueuedMessageIn, ctx: SalesPlus, runtime: RuntimeDep) -> QueuedCreateOut:
+    """The window is closed and the owner typed: the approved hello goes now (once in 24 h; the press on Send is its approval, but one whose own words need a person's OK waits for it: see `hello`) and the text WAITS; the customer's reply releases it at once, at any hour. Refusals are closed words (409/429)."""
     row = _composer_call(
         lambda: _repo(runtime).queued_create(
             ctx.principal.token,
             {"p_tenant_id": str(ctx.tenant.id), "p_lead_id": str(_row_id(lead_id)), "p_text": body.text, "p_client_id": str(body.client_id)},
         )
     )
-    return QueuedReplyOut.model_validate(row)
+    return QueuedCreateOut.model_validate(row).model_copy(update={"hello": _hello(runtime, ctx, _row_id(lead_id))})
 
 
 @router.get("/conversations/{lead_id}/queued-message", response_model=QueuedGetOut)
 def get_queued_message(lead_id: str, ctx: SalesPlus, runtime: RuntimeDep) -> QueuedGetOut:
-    """The open queued message of this chat, or the latest that ended in the last 7 days; `queued` is null when there is none."""
-    return QueuedGetOut.model_validate(_repo(runtime).queued_get(ctx.principal.token, ctx.tenant.id, _row_id(lead_id)))
+    """The open queued message of this chat, or the latest that ended in the last 7 days; `queued` is null when there is none. `hello` = the hello that would go first, and the latest one."""
+    row = _repo(runtime).queued_get(ctx.principal.token, ctx.tenant.id, _row_id(lead_id))
+    return QueuedGetOut.model_validate(row).model_copy(update={"hello": _hello(runtime, ctx, _row_id(lead_id))})
 
 
 @router.post("/queued-messages/{queued_id}/cancel", response_model=QueuedCancelOut)

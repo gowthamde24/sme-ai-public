@@ -86,6 +86,7 @@ class FakeOutbox:
         self.filtered_rows: list[dict[str, Any]] = []
         self.templates: list[dict[str, Any]] = []
         self.queued: dict[str, Any] | None = None
+        self.hello: dict[str, Any] | Exception = {"next": {"text": "Hi, you contacted the shop. Reply here to continue.", "language": "en", "needs_approval": False}, "why_not": None, "last": None}
         self.consent_info: dict[str, Any] = {"lead_id": "x", "contact_id": "y", "customer": "Kalyani Gowda", "whatsapp_consent": "unknown", "stopped": False, "has_number": True, "language": "en", "window_open": True, "template_id": None}
 
     def _log(self, name: str, token: str, args: dict[str, Any]) -> None:
@@ -112,6 +113,12 @@ class FakeOutbox:
     def queued_get(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> dict[str, Any]:
         self._log("queued_reply_get", token, {"tenant": str(tenant_id), "lead": str(lead_id)})
         return {"queued": dict(self.queued) if self.queued else None}
+
+    def queued_hello(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> dict[str, Any]:
+        self._log("queued_reply_hello", token, {"tenant": str(tenant_id), "lead": str(lead_id)})
+        if isinstance(self.hello, Exception):
+            raise self.hello
+        return dict(self.hello)
 
     def queued_cancel(self, token: str, tenant_id: uuid.UUID, queued_id: uuid.UUID) -> dict[str, Any]:
         self._log("queued_reply_cancel", token, {"tenant": str(tenant_id), "id": str(queued_id)})

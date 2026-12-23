@@ -60,9 +60,29 @@ def test_queue_get_and_cancel(w: World) -> None:
     assert g.status_code == 200 and g.json()["queued"]["id"] == got["id"]
     c = w.call("POST", f"/queued-messages/{got['id']}/cancel", "a_owner")
     assert c.status_code == 200 and c.json() == {"id": got["id"], "status": "cancelled"}
-    assert w.call("GET", f"/conversations/{LEAD}/queued-message", "a_owner").json() == {
-        "queued": None
+    after = w.call("GET", f"/conversations/{LEAD}/queued-message", "a_owner").json()
+    assert after["queued"] is None and after["hello"]["next"]["text"].startswith("Hi")
+
+
+def test_the_hello_is_shown_before_send_and_its_state_after(w: World) -> None:
+    before = w.call("GET", f"/conversations/{LEAD}/queued-message", "a_sales").json()
+    assert before == {"queued": None, "hello": w.db.hello}
+    w.db.hello = {
+        "next": None,
+        "why_not": "already",
+        "last": {"text": "Hi", "status": "needs_approval"},
     }
+    r = _post(w)
+    assert r.status_code == 200 and r.json()["hello"]["last"]["status"] == "needs_approval"
+
+
+def test_a_hello_that_cannot_be_read_never_breaks_the_queue(w: World) -> None:
+    w.db.hello = RuntimeError("the function is not there yet")
+    r = _post(w)
+    assert r.status_code == 200 and r.json()["hello"] is None
+    g = w.call("GET", f"/conversations/{LEAD}/queued-message", "a_owner")
+    assert g.status_code == 200 and g.json()["queued"]["id"] == r.json()["id"]
+    assert g.json()["hello"] is None
 
 
 def test_the_attention_list_and_who_may(w: World) -> None:
