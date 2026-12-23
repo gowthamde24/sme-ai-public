@@ -128,7 +128,7 @@ export function QueueComposer(p: QueueComposerProps) {
     if (!r.ok) return setErr("reply");
     setText("");
     if (r.data.status === "sent") setLocal("sent");
-    else setLine({ ok: r.data.status !== "failed" && r.data.status !== "blocked", text: replyWords(r.data, t, p.words, Date.now()) });
+    else setLine({ ok: r.data.status !== "failed" && r.data.status !== "blocked", text: replyWords(r.data, t, p.words) });
     onWent();
   }
   async function send(words: string) {

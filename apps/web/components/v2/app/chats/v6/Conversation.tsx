@@ -175,7 +175,7 @@ export function Conversation(p: ConversationProps) {
   const items = chronological(p.thread.items).filter((m) => !(p.waiting && m.id === p.waiting.id));
   // the thread follows the newest message; a reader who scrolled up is left alone and gets a "↓ New" pill (owner, 14 Nov)
   const { ref: threadRef, onScroll: onThreadScroll, unseen: threadUnseen, toBottom: threadToBottom } = useStickyScroll<HTMLOListElement>(`${items.length}:${items.length > 0 ? items[items.length - 1].id : ""}:${p.waiting?.id ?? ""}`, p.leadId);
-  const result = (r: ReplyResult): string => replyWords(r, t, p.words, Date.now());
+  const result = (r: ReplyResult): string => replyWords(r, t, p.words);
   async function decide(what: "approve" | "reject") {
     if (!p.waiting) return;
     setBusy(what);

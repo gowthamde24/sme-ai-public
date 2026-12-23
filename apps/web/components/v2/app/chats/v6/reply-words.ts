@@ -4,9 +4,9 @@ import type { makeT, Words } from "../../words";
 
 /**
  * The one sentence a person sees after pressing Send in a chat: the outbox's real state (review of #1716, 23 Dec). Sent; queued (with the time when it waits for the morning: the planner's quiet-hours decision); waiting for an OK; not sent (why);
- * failed (WhatsApp's reason); and the two one-press notes: the second step is needed, or the answer was lost and the state could not be read ("check the chat before sending again", never "waiting"). Pure: `now` comes in.
+ * failed (WhatsApp's reason); and the two one-press notes: the second step is needed, or the answer was lost and the state could not be read ("check the chat before sending again", never "waiting"). `now` comes in (the moment of the answer by default).
  */
-export function replyWords(r: ReplyResult, t: ReturnType<typeof makeT>, words: Words, now: number): string {
+export function replyWords(r: ReplyResult, t: ReturnType<typeof makeT>, words: Words, now: number = Date.now()): string {
   if (r.note === "unconfirmed") return t("chats6.said.unconfirmed");
   if (r.status === "sent") return t("wa.said.sent");
   if (r.status === "failed") return words[`outbox.failure.${r.failure ?? "other"}`] ?? words["outbox.failure.other"] ?? t("wa.derr.other_error"); // WhatsApp's reason is the whole sentence
