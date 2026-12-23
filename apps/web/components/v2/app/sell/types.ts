@@ -10,7 +10,7 @@ export type Reading = { entries: SellEntry[]; unclear: boolean; notes: SellNote[
 
 /** What the section may ask its server (Owner and Admin; null for the others, who only read). Bound to the workspace by the page. */
 /** A list of the owner's own that an import can go into (the lists feature): its default price column and, when it has one, its Category column with the owner's words. */
-export type ImportTarget = { id: string; name: string; priceKey: string | null; /** its other money columns ("Wholesale"): shown when they were read from a photo */ otherPrices?: readonly { key: string; label: string }[]; /** the column a spoken count ("4 in stock") goes into */ quantityKey?: string | null; categoryKey: string | null; categoryChoices: readonly string[] };
+export type ImportTarget = { id: string; name: string; priceKey: string | null; /** the name of that column ("Retail") */ priceLabel?: string | null; /** its other money columns ("Wholesale"): shown when they were read from a photo */ otherPrices?: readonly { key: string; label: string }[]; /** the column a spoken count ("4 in stock") goes into */ quantityKey?: string | null; categoryKey: string | null; categoryChoices: readonly string[] };
 export type SellActions = {
   /** Import into a chosen list: read a file into rows (nothing saved), then save the checked rows. */
   previewList?: (listId: string, fileId: string) => Promise<Reply<{ rows: { name: string; cells: Record<string, string | number | boolean | null> }[]; unclear: boolean }>>;
