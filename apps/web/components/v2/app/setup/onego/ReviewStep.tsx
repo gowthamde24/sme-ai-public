@@ -2,7 +2,7 @@
 
 import * as React from "react";
 
-import type { Refusal } from "@/lib/api/setup-draft";
+import type { Refusal, SetupField } from "@/lib/api/setup-draft";
 import { formatRupeesShort } from "@/lib/money";
 
 import { btnMain, btnQuiet, link, pillAmber, pillGreen, pillInfo, pillNeutral, surfaceFlat, warnBox } from "../../ui";
@@ -73,6 +73,10 @@ type Props = {
   fromFile: boolean;
   /** the owner named more things than one list holds: only the first ones are here (the draft's `itemsCut`) */
   cut?: boolean;
+  /** how many things there were before the cut (C1's `items_total`); absent = not said: the sentence without it */
+  total?: number;
+  /** the fields this person's role cannot save (C1's `owner_only`, an Admin's): those rows say so and are never sent; absent (an older API) = the confirm's own refusal says it */
+  ownerOnly?: readonly SetupField[];
   base: string;
   t: Say;
   heading: React.Ref<HTMLHeadingElement>;
@@ -89,7 +93,7 @@ type Props = {
  * All answers on one page (22 Dec 2026): look, change what is wrong, one button. The button confirms the rows one after another; each row says for itself whether it is saved, a refusal does not stop the others, and "Try again" sends only what is
  * not saved. The page is left by itself only when every answer on it was saved.
  */
-export function ReviewStep({ start, fromFile, cut = false, base, t, heading, send, onSaved, onExpired, onDone }: Props) {
+export function ReviewStep({ start, fromFile, cut = false, total, ownerOnly = [], base, t, heading, send, onSaved, onExpired, onDone }: Props) {
   const [rows, setRows] = React.useState<readonly Row[]>(start);
   const [busy, setBusy] = React.useState(false);
   const [status, setStatus] = React.useState("");
@@ -97,6 +101,8 @@ export function ReviewStep({ start, fromFile, cut = false, base, t, heading, sen
   const lock = React.useRef(false); // set before the first await: a double press never sends twice
   const box = React.useRef<HTMLDivElement>(null);
 
+  /** only the Owner may save it (each part of a mixed price list counts) */
+  const locked = (r: Row): boolean => ownerOnly.includes(r.question.field) || (r.told !== null && sendsOf(r.told).some((p) => ownerOnly.includes(p.field)));
   const patch = (row: Row, change: Partial<Row>) => setRows((all) => all.map((r) => (r.question.field === row.question.field ? { ...r, ...change } : r)));
   const name = (r: Row) => t(labelOf(r));
   const names = (some: readonly Row[]) => some.map(name).join(", ");
@@ -142,7 +148,7 @@ export function ReviewStep({ start, fromFile, cut = false, base, t, heading, sen
     const failed: Row[] = [];
     const saved = new Set<Row>();
     for (const row of rows) {
-      if (!row.told || row.state === "saved") continue;
+      if (!row.told || row.state === "saved" || locked(row)) continue;
       setStatus(`${t("og.saving")} ${name(row)}`);
       patch(row, { state: "saving", note: null });
       let note = wrongWith(row.told);
@@ -164,7 +170,7 @@ export function ReviewStep({ start, fromFile, cut = false, base, t, heading, sen
         onSaved({ field: row.told.field, value: row.told.value, drafted: row.question.answer?.value ?? null });
       }
     }
-    if (failed.length === 0) return onDone([]);
+    if (failed.length === 0) return onDone(rows.filter((r) => r.told && locked(r)).map(name));
     lock.current = false;
     setBusy(false);
     say(t("og.err.some", { what: names(failed) }));
@@ -172,7 +178,8 @@ export function ReviewStep({ start, fromFile, cut = false, base, t, heading, sen
 
   const told = rows.filter((r) => r.told);
   const untold = rows.filter((r) => !r.told);
-  const waiting = told.filter((r) => r.state !== "saved");
+  const waiting = told.filter((r) => r.state !== "saved" && !locked(r));
+  const ownerLine = <p data-part="owner-only" className="m-0 text-sm text-muted">{t("og.err.forbidden_field")}</p>;
   const tried = !busy && told.some((r) => r.state === "failed");
   const look = LOOK.flatMap((fields) => told.find((r) => (fields as readonly string[]).includes(r.question.field)) ?? []);
   const wait = "aria-disabled:opacity-60";
@@ -234,7 +241,7 @@ export function ReviewStep({ start, fromFile, cut = false, base, t, heading, sen
         <p className="m-0 mt-1 text-base text-muted">{t("og.review.sub")}</p>
         {cut ? (
           <p data-part="items-cut" className="m-0 mt-2 text-base text-ink">
-            {t("og.review.cut", { n: 50 })}
+            {typeof total === "number" ? t("og.review.cut.total", { n: 50, total }) : t("og.review.cut", { n: 50 })}
           </p>
         ) : null}
       </div>
@@ -255,8 +262,9 @@ export function ReviewStep({ start, fromFile, cut = false, base, t, heading, sen
             <li key={row.question.field} data-field={row.question.field} data-state={row.state} className={`${surfaceFlat} flex min-w-0 flex-col gap-2 ${look.includes(row) ? "border-amber-text" : ""}`}>
               <div className="flex items-start justify-between gap-3">
                 {title(row)}
-                {row.state === "saved" ? <span className={`${pillGreen} shrink-0`}>{t("og.row.saved")}</span> : row.state === "saving" ? <span className={`${pillNeutral} shrink-0`}>{t("og.saving")}</span> : row.open ? null : opener(row, t("og.change"))}
+                {row.state === "saved" ? <span className={`${pillGreen} shrink-0`}>{t("og.row.saved")}</span> : row.state === "saving" ? <span className={`${pillNeutral} shrink-0`}>{t("og.saving")}</span> : row.open || locked(row) ? null : opener(row, t("og.change"))}
               </div>
+              {locked(row) ? ownerLine : null}
               {row.over ? <p className="m-0"><span className={pillInfo}>{t(`og.over.${row.over}`)}</span></p> : null}
               {row.open || !row.told ? null : <Value told={row.told} t={t} />}
               {row.question.answer?.words ? (
@@ -292,9 +300,10 @@ export function ReviewStep({ start, fromFile, cut = false, base, t, heading, sen
                 ) : (
                   <div className="flex items-center justify-between gap-3">
                     <span className="min-w-0 text-base text-ink [overflow-wrap:anywhere]">{name(row)}</span>
-                    {opener(row, t("og.add"))}
+                    {locked(row) ? null : opener(row, t("og.add"))}
                   </div>
                 )}
+                {locked(row) ? ownerLine : null}
               </li>
             ))}
           </ul>
@@ -308,12 +317,12 @@ export function ReviewStep({ start, fromFile, cut = false, base, t, heading, sen
       ) : null}
       {tried && told.some((r) => r.note?.key === "og.err.signed_out") ? <SignInAgain base={base} t={t} /> : null}
       <div className="flex flex-col gap-3 sm:flex-row">
-        <button type="button" aria-disabled={busy} onClick={() => (waiting.length > 0 ? void saveAll() : !lock.current && allWritten() && onDone([]))} className={`${btnMain} ${wait}`}>
+        <button type="button" aria-disabled={busy} onClick={() => (waiting.length > 0 ? void saveAll() : !lock.current && allWritten() && onDone(told.filter(locked).map(name)))} className={`${btnMain} ${wait}`}>
           {t(busy ? "og.saving" : waiting.length === 0 ? "og.done.finish" : tried ? "og.again" : "og.all")}
         </button>
-        {/* an answer that cannot be saved must not hold the person here */}
+        {/* an answer that cannot be saved must not hold the person here; the Owner's answers (owner_only) are named as not saved on every way out, as after a save */}
         {tried ? (
-          <button type="button" onClick={() => !lock.current && allWritten() && onDone(waiting.map(name))} className={btnQuiet}>
+          <button type="button" onClick={() => !lock.current && allWritten() && onDone([...waiting, ...told.filter(locked)].map(name))} className={btnQuiet}>
             {t("og.without")}
           </button>
         ) : null}

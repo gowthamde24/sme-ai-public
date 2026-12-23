@@ -1,3 +1,4 @@
+import { sheetItem } from "@/lib/jobs/templates";
 import { getLang } from "@/i18n/get-lang";
 import { fetchTenant } from "@/lib/api/client";
 import { readNewJobSheet } from "@/lib/api/job-templates";
@@ -16,10 +17,13 @@ const hasSample = (data: NewJobSheetData): boolean => [data.own, ...data.others.
  * null = the API has no ideas yet.
  */
 export async function readSheetLoad(token: string, tenantId: string): Promise<SheetLoad | null> {
-  const [data, tenant, today, lang] = await Promise.all([readNewJobSheet(token, tenantId), fetchTenant(token, tenantId), readJobsToday(token, tenantId).catch(() => null), getLang()]);
-  if (!data) return null;
-  const businessLang = hasSample(data) ? businessLanguage((await getProfile(token, tenantId).catch(() => null))?.languages ?? []) : null;
+  const [read, tenant, today, lang] = await Promise.all([readNewJobSheet(token, tenantId), fetchTenant(token, tenantId), readJobsToday(token, tenantId).catch(() => null), getLang()]);
+  if (!read) return null;
+  const businessLang = hasSample(read) ? businessLanguage((await getProfile(token, tenantId).catch(() => null))?.languages ?? []) : null;
   // a SAMPLE business of the staging preview (lib/screens/preview.ts) fills the previews with its own name
   const sample = previewSample();
+  // C1 #1709 item_fallback: when the shop names no sample item, the API's word for {item} in the person's OWN language fills it here, on the server (the sheet's client code stays as on main: its route budget)
+  const item = read.sampleItem ? null : sheetItem(read, lang);
+  const data = item ? { ...read, sampleItem: { en: item, [lang]: item } as NonNullable<typeof read.sampleItem> } : read;
   return { data, lang, business: sample ? personaOf(sample).business : tenant.name, assistant: today?.assistantName ?? null, businessLang };
 }

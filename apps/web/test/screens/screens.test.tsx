@@ -178,8 +178,12 @@ vi.mock("@/lib/api/education", async (orig) => (await import("./state")).wrap(aw
 vi.mock("@/lib/api/reports", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/reports")>(), ["runReport", "getReportCatalogue"]));
 vi.mock("@/lib/api/contact-names", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/contact-names")>(), ["listContactNames"]));
 vi.mock("@/lib/api/suppression", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/suppression")>(), ["fetchSuppressionStatus"]));
-// the guided setup page asks whether the API has "talk once, confirm" (GET /setup/draft, a 404 on an older API) beside its other reads
-vi.mock("@/lib/api/setup-draft", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/setup-draft")>(), ["setupDraftThere"]));
+// the guided setup page asks the assistant's own list whether the API has "talk once, confirm" (knows `setup_draft`, C1 #1709) beside its other reads: a scenario that sets `readKnows` answers it; any other keeps the real read (as before)
+vi.mock("@/lib/api/assistant-knows", async (orig) => {
+  const real = await orig<typeof import("@/lib/api/assistant-knows")>();
+  const { handlers } = await import("./state");
+  return { ...real, readKnows: async (...a: Parameters<typeof real.readKnows>) => (handlers.readKnows ? handlers.readKnows(...a) : real.readKnows(...a)) };
+});
 
 // The Office decides on the device which view to draw first (office/view.ts); the plain-text snapshot is the List, which every device can show.
 vi.mock("@/components/v2/app/office/view", async (orig) => ({

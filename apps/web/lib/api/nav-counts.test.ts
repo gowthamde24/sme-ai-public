@@ -12,7 +12,7 @@ const T = "11111111-1111-4111-8111-111111111111";
 
 describe("the menu's numbers (C1's nav-counts contract)", () => {
   it("reads the contract's example", () => {
-    expect(parseNavCounts(EXAMPLE)).toEqual({ needsYou: 4, prospectsNeedingOwner: 16, leadDeskWaiting: null, newLeads: 3, liveCalls: 0, unreadChats: 2, followupsDue: 5, visitsToday: 1, quotesWaiting: 2, aiTeamWorking: 1, callMinutes: { used: 12, total: 100 }, aiUsage: { usedPaise: 410000, allowancePaise: 3000000, period: "month" }, plan: "ai_workforce", asOf: "2026-11-05T11:42:07Z" });
+    expect(parseNavCounts(EXAMPLE)).toEqual({ needsYou: 4, prospectsNeedingOwner: 16, leadDeskWaiting: null, newLeads: 3, liveCalls: 0, unreadChats: 2, followupsDue: 5, visitsToday: 1, quotesWaiting: 2, aiTeamWorking: 1, callMinutes: { used: 12, total: 100 }, aiUsage: { usedPaise: 410000, allowancePaise: 3000000, period: "month" }, plan: "ai_workforce", asOf: "2026-11-05T11:42:07Z", followupsOn: null });
   });
   it("null is 'not known or not for you'; 0 is known, none; one bad field never takes the others with it", () => {
     const c = parseNavCounts({ ...EXAMPLE, quotes_waiting: null, new_leads: -1, unread_chats: 2.5, live_calls: "3", call_minutes: null, ai_usage: { used_paise: 1, allowance_paise: 0, period: "month" }, plan: "<b>" });
@@ -21,6 +21,12 @@ describe("the menu's numbers (C1's nav-counts contract)", () => {
     expect(parseNavCounts({ ...EXAMPLE, visits_today: 0 }).visitsToday).toBe(0);
     expect(parseNavCounts("nope")).toEqual(NO_COUNTS);
     expect(parseNavCounts({})).toEqual(NO_COUNTS);
+  });
+  it("followups_on (C1 #1709, item 24): a boolean as sent; null, another type or missing (an older API) = null (the tab stays)", () => {
+    expect(parseNavCounts({ ...EXAMPLE, followups_on: false }).followupsOn).toBe(false);
+    expect(parseNavCounts({ ...EXAMPLE, followups_on: true }).followupsOn).toBe(true);
+    for (const v of [null, "false", 0]) expect(parseNavCounts({ ...EXAMPLE, followups_on: v }).followupsOn).toBeNull();
+    expect(parseNavCounts(EXAMPLE).followupsOn).toBeNull();
   });
   it("Today's number adds the Lead Finder's businesses (the contract keeps them apart); null only when neither is known", () => {
     expect(todayCount(parseNavCounts(EXAMPLE))).toBe(20);

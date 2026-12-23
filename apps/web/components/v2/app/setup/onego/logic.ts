@@ -18,7 +18,8 @@ export const fileAllowed = (ending: string): boolean => /^[a-z]+$/.test(ending) 
 
 export type DraftOutcome = { ok: true; draft: SetupDraft } | { ok: false; code: Refusal };
 /** `knows`: read again after the save; null = could not be read (the answer is saved all the same). */
-export type ConfirmOutcome = { ok: true; knows: Knows | null } | { ok: false; code: Refusal };
+/** `skipped` (C1 #1710): entries of a list left out because another of the shop's lists already has that name (a price there was not changed); absent = none. */
+export type ConfirmOutcome = { ok: true; knows: Knows | null; skipped?: number } | { ok: false; code: Refusal };
 export type OneGoActions = {
   /** Text only: a file goes to the route `<workspace>/setup-draft` (send-file.ts), because a server action takes at most 1 MB. */
   draft: (input: { text: string; language: Lang }) => Promise<DraftOutcome>;
@@ -62,7 +63,8 @@ export type ProfileNow = { name: string; town: string };
  */
 function knownOf(field: SetupField, knows: Knows | null, profile: ProfileNow | null = null): { known: boolean; value: string | Week | null } {
   const item = knows?.available ? knows.items.find((i) => i.key === KNOWN_AS[field]) : undefined;
-  const fact = item?.known ? item.fact : null;
+  // a name with no town (C1 #1709: data {name, town: null} while "name and town" is not known yet) still says the name
+  const fact = item?.known || item?.fact?.kind === "name" ? item.fact : null;
   // the assistant's own answer first (read at this very draft); the page's read only where that says nothing
   if (fact?.kind === "name" && (field === "name" || fact.town !== null)) return { known: true, value: field === "town" ? fact.town : fact.name };
   const own = field === "name" ? profile?.name.trim() : field === "town" ? profile?.town.trim() : undefined;
@@ -71,7 +73,8 @@ function knownOf(field: SetupField, knows: Knows | null, profile: ProfileNow | n
   if (fact?.kind === "person") {
     // who calls back: the business type's default (`saved: false`) was never told, so nothing is "saved now"; only a typed name is a value to compare (never "owner" or "team" as a guessed name)
     if (fact.saved === false) return { known: false, value: null };
-    return { known: true, value: fact.who === "name" || (fact.who === undefined && fact.name !== "owner") ? fact.name : null };
+    const word = /^(owner|team)$/i.test(fact.name.trim()); // the raw word of a shop that never chose (#1709) is never a name
+    return { known: true, value: fact.who === "name" || (fact.who === undefined && !word) ? fact.name : null };
   }
   return { known: true, value: fact?.kind === "hours" ? fact.week : null };
 }

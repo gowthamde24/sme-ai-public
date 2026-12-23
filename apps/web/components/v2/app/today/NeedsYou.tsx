@@ -622,10 +622,12 @@ function PersonCard({ c, ctx }: { c: Extract<NeedsCard, { type: "person" }>; ctx
   const owed = c.followUp ?? null; // a call said somebody would follow up: the server's sentence says why
   const title = titled(owed ? say(words, "today.title.owed", { customer }) : visit ? (when ? say(words, "today.title.visitcall", { customer, when }) : say(words, "today.title.visitcall.notime", { customer })) : say(words, "today.title.person", { customer }));
   const badge = owed ? "today.badge.owed" : visit ? "today.badge.visit" : "today.badge.person";
+  // a to-do from a TEST call (C1 #1709, item 25): marked, so nobody rings a tester
+  const test = c.test ? say(words, "today.fromtest") : null;
   const first = visitsLink ? { href: c.bookHref as string, label: say(words, "today.act.book") } : c.leadHref ? { href: c.leadHref, label: say(words, "today.act.callback") } : owed ? { href: owed.callHref, label: say(words, "today.act.opencall") } : null;
   if (ctx.compact && !open) {
     return (
-      <CompactRow cardKey={c.key} tone={tone} label={say(words, `${badge}.row`)} title={title} reason={owed ? owed.why : gist} amount={c.visitAt ? indiaClock(c.visitAt) : null} at={c.at} ctx={ctx} onOpen={() => setOpen(true)}>
+      <CompactRow cardKey={c.key} tone={tone} label={say(words, `${badge}.row`)} title={title} reason={owed ? owed.why : gist} tag={test} amount={c.visitAt ? indiaClock(c.visitAt) : null} at={c.at} ctx={ctx} onOpen={() => setOpen(true)}>
         {c.callBack ? (
           // the caller's number (C1, 1 Dec 2026): the way to call them back, right in the row (Owner, Admin, Sales only: the API sends it to nobody else)
           <a href={telHref(c.callBack.phone)} data-part="row-call" className={rowPrimary} aria-label={say(words, "cb.call", { number: c.callBack.phone })}>
@@ -655,6 +657,7 @@ function PersonCard({ c, ctx }: { c: Extract<NeedsCard, { type: "person" }>; ctx
       </h3>
       {owed ? <p lang="en" data-part="followup-why" className="text-base text-muted [overflow-wrap:anywhere]">{owed.why}</p> : gist ? <p lang="en" className="text-base text-muted [overflow-wrap:anywhere]">{gist}</p> : null}
       <p className="text-sm text-muted">{say(words, owed ? "today.owed.hint" : visit ? "today.visitcall.hint" : "today.person.hint")}</p>
+      {test ? <p data-part="from-test" className="text-sm font-semibold text-amber-text">{test}</p> : null}
       <CallBackBox words={words} value={c.callBack} todo lang={ctx.lang} />
       {asked ? <PersonBook c={c} ctx={ctx} can={canBook} startOpen={booking} /> : null}
       <Note id={c.key} words={words} />

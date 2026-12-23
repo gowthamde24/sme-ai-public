@@ -3724,6 +3724,17 @@
    "kn": "reviewed"
   }
  },
+ "today.fromtest": {
+  "en": "From a test call",
+  "te": "టెస్ట్ కాల్ నుంచి వచ్చింది",
+  "hi": "टेस्ट कॉल से आया है",
+  "kn": "ಟೆಸ್ಟ್ ಕಾಲ್‌ನಿಂದ ಬಂದಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "today.title.reply_to_inbound": {
   "en": "Reply to {customer}",
   "te": "{customer}కి జవాబు",
@@ -85125,11 +85136,11 @@
   "en": "Test call",
   "te": "టెస్ట్ కాల్",
   "hi": "टेस्ट कॉल",
-  "kn": "ಟೆಸ್ಟ್ ಕರೆ",
+  "kn": "ಟೆಸ್ಟ್ ಕಾಲ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
-   "kn": "reviewed"
+   "kn": "draft"
   }
  },
  "ph.dir.inbound": {
@@ -126372,6 +126383,28 @@
    "kn": "draft"
   }
  },
+ "og.done.skipped": {
+  "en": "Some items were already on your list, so we left them as they are.",
+  "te": "కొన్ని ఐటెమ్స్ ఇప్పటికే మీ లిస్ట్‌లో ఉన్నాయి, అందుకే వాటిని అలాగే ఉంచాం.",
+  "hi": "कुछ आइटम पहले से आपकी लिस्ट में थे, इसलिए उन्हें वैसे ही रहने दिया।",
+  "kn": "ಕೆಲವು ಐಟಮ್‌ಗಳು ಈಗಾಗಲೇ ನಿಮ್ಮ ಲಿಸ್ಟ್‌ನಲ್ಲಿವೆ, ಅದಕ್ಕೆ ಅವನ್ನು ಹಾಗೇ ಬಿಟ್ಟಿದ್ದೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.done.skipped.fix": {
+  "en": "Change their prices in What you sell.",
+  "te": "వాటి ధరలు 'మీరు ఏమి అమ్ముతారు' లో మార్చండి.",
+  "hi": "उनकी कीमतें 'आप क्या बेचते हैं' में बदलें।",
+  "kn": "ಅವುಗಳ ಬೆಲೆಗಳನ್ನು 'ನೀವು ಏನು ಮಾರುತ್ತೀರಿ' ನಲ್ಲಿ ಬದಲಾಯಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "og.err.unavailable": {
   "en": "Telling it all in one go is not ready yet. Please answer the questions below, one at a time.",
   "te": "ఒకేసారి అంతా చెప్పడం ఇంకా రెడీ కాలేదు. కింద ఉన్న ప్రశ్నలకు ఒక్కొక్కటిగా జవాబు ఇవ్వండి.",
@@ -126399,6 +126432,17 @@
   "te": "మీరు {n} కంటే ఎక్కువ ఐటెమ్స్ చెప్పారు, అందుకే మొదటి {n} మాత్రమే ఇక్కడ ఉన్నాయి. మిగతావి తర్వాత యాడ్ చేయొచ్చు.",
   "hi": "आपने {n} से ज़्यादा आइटम बताए, इसलिए यहाँ पहले {n} ही हैं। बाकी बाद में जोड़ सकते हैं।",
   "kn": "ನೀವು {n} ಕ್ಕಿಂತ ಹೆಚ್ಚು ಐಟಮ್ ಹೇಳಿದ್ದೀರಿ, ಅದಕ್ಕೆ ಮೊದಲ {n} ಮಾತ್ರ ಇಲ್ಲಿವೆ. ಉಳಿದವನ್ನು ಆಮೇಲೆ ಸೇರಿಸಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "og.review.cut.total": {
+  "en": "We kept the first {n} of {total}. You can add the rest later.",
+  "te": "{total} ఐటెమ్స్‌లో మొదటి {n} మాత్రమే ఉంచాం. మిగతావి తర్వాత యాడ్ చేయొచ్చు.",
+  "hi": "{total} आइटम में से पहले {n} ही रखे हैं। बाकी बाद में जोड़ सकते हैं।",
+  "kn": "{total} ಐಟಮ್‌ಗಳಲ್ಲಿ ಮೊದಲ {n} ಮಾತ್ರ ಇಟ್ಟಿದ್ದೇವೆ. ಉಳಿದವನ್ನು ಆಮೇಲೆ ಸೇರಿಸಬಹುದು.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -159990,6 +160034,28 @@
    "te": "draft",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "sg.row.followups": {
+  "en": "Follow-up policy",
+  "te": "ఫాలో-అప్ పాలసీ",
+  "hi": "फॉलो-अप पॉलिसी",
+  "kn": "ಫಾಲೋ-ಅಪ್ ಪಾಲಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.followups.d": {
+  "en": "How many follow-ups a customer gets, on which days and at what hours",
+  "te": "కస్టమర్‌కి ఎన్ని ఫాలో-అప్స్, ఏ రోజుల్లో, ఏ టైమ్‌లో వెళ్తాయి",
+  "hi": "ग्राहक को कितने फॉलो-अप, किन दिनों और किस समय जाते हैं",
+  "kn": "ಗ್ರಾಹಕರಿಗೆ ಎಷ್ಟು ಫಾಲೋ-ಅಪ್, ಯಾವ ದಿನಗಳಲ್ಲಿ, ಯಾವ ಸಮಯದಲ್ಲಿ ಹೋಗುತ್ತವೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "sg.row.activity": {

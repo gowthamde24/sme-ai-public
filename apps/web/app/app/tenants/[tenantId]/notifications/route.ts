@@ -1,4 +1,9 @@
+import { cookies } from "next/headers";
 import { type NextRequest } from "next/server";
+
+import { appT } from "@/i18n/app";
+import type { Lang } from "@/i18n/lang";
+import { LANG_COOKIE, readLang } from "@/i18n/preferences";
 
 import { ApiAuthError, ApiRequestError } from "@/lib/api/client";
 import { fetchTenantKept } from "@/lib/api/tenant-kept";
@@ -10,6 +15,15 @@ import { fromThisSite } from "../ask/ask-response";
 import { readNotices } from "./notifications-data";
 
 export const dynamic = "force-dynamic";
+
+/** The `sme_lang` cookie, allow-listed; English when there is none or outside a request (cookies() throws there). Never throws. */
+async function personLang(): Promise<Lang> {
+  try {
+    return readLang((await cookies()).get(LANG_COOKIE)?.value);
+  } catch {
+    return "en";
+  }
+}
 
 const NO_STORE = { "Cache-Control": "no-store", "Content-Type": "application/json; charset=utf-8" } as const;
 
@@ -30,7 +44,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   }
   try {
     const tenant = await fetchTenantKept(user.accessToken, tenantId);
-    const items = await readNotices(user.accessToken, tenantId, tenant.role);
+    // the person's language from the cookie alone (this route is asked about once a minute: no assistant-name read); outside a request, English
+    const lang = await personLang();
+    const items = await readNotices(user.accessToken, tenantId, tenant.role, Date.now(), appT(lang)("today.fromtest"));
     return new Response(JSON.stringify({ items }), { status: 200, headers: NO_STORE });
   } catch (error) {
     if (error instanceof ApiAuthError) return new Response("Unauthorized", { status: 401, headers: { "Cache-Control": "no-store" } });

@@ -119,6 +119,18 @@ describe("the table", () => {
     expect(document.querySelector(`[data-call="${id(5)}"] [data-status="spam"]`)).not.toBeNull();
     expect(document.querySelector(`[data-call="${id(5)}"]`)).toHaveTextContent("Out");
   });
+  it("a test call says 'Test call' in the list too (both layouts: the table and the open list), not only once opened; a real call does not", () => {
+    const items = [row(1, { test_call: true }), row(2, { sandbox: true }), row(3)];
+    for (const open of ["", "1"]) {
+      vi.stubEnv("CALLS_OPEN", open);
+      render(<CallsTable words={W} base={BASE} query={parseCallsQuery({})} items={items} selectedId={null} when={when} />);
+      expect(document.querySelector(`[data-call="${id(1)}"] [data-part="test-call"]`)).toHaveTextContent("Test call");
+      expect(document.querySelector(`[data-call="${id(2)}"] [data-part="test-call"]`)).toHaveTextContent("Test call");
+      expect(document.querySelector(`[data-call="${id(3)}"] [data-part="test-call"]`)).toBeNull();
+      cleanup();
+    }
+    vi.unstubAllEnvs();
+  });
   it("marks the open row, and its link keeps the filters", () => {
     render(<CallsTable words={W} base={BASE} query={parseCallsQuery({ status: "all", when: "7d" })} items={ROWS} selectedId={id(2)} when={when} />);
     expect(document.querySelector(`[data-call="${id(2)}"]`)).toHaveAttribute("aria-selected", "true");

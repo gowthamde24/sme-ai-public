@@ -26,6 +26,22 @@ describe("parseKnows", () => {
   it("available=false is its own answer", () => {
     for (const reason of ["refused", "unavailable"]) expect(parseKnows({ available: false, reason, items: [], notes_fit: true })).toEqual({ available: false });
   });
+  it("setup_draft (C1 #1709): true is kept, also with available=false; false, another type or missing (an older API) leaves it out", () => {
+    expect(parseKnows(wire({}, { setup_draft: true }))).toMatchObject({ available: true, setupDraft: true });
+    expect(parseKnows({ available: false, reason: "refused", items: [], notes_fit: true, setup_draft: true })).toEqual({ available: false, setupDraft: true });
+    for (const v of [false, "true", 1]) expect(parseKnows(wire({}, { setup_draft: v }))).not.toHaveProperty("setupDraft");
+    expect(parseKnows(wire())).not.toHaveProperty("setupDraft");
+  });
+  it("name_town with a name and no town (C1 #1709: known=false, data {name, town: null}) keeps the name as its fact; no name = no fact", () => {
+    const one = (data: unknown) => {
+      const json = wire({ name_town: data });
+      json.items[0] = { ...json.items[0], known: false };
+      const k = parseKnows(json);
+      return k?.available ? k.items[0] : null;
+    };
+    expect(one({ name: "Sri Silks", town: null })).toEqual({ key: "name_town", known: false, summary: "text", fact: { kind: "name", name: "Sri Silks", town: null } });
+    expect(one(null)?.fact).toBeNull();
+  });
   it("an unknown shape is null", () => {
     const good = wire();
     const items = (change: object) => ({ ...good, items: good.items.map((x, i) => (i === 2 ? { ...x, ...change } : x)) });

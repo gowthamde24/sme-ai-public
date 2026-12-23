@@ -41,7 +41,8 @@ const soft = async <T,>(run: () => Promise<T>): Promise<T | null> => {
 
 /**
  * Settings > Your assistant (Owner and Admin). The first level is four rows that SAY where things stand and have one way to change them: its name (the field itself), the languages it speaks, its voice, and what it may do on its own
- * (the automatic-replies switch, in words). Nothing changes meaning: each button opens the editor that holds the setting today. Knowledge, a practice call, employees, quote rules and "Everything it did" are behind More.
+ * (the automatic-replies switch, in words). Nothing changes meaning: each button opens the editor that holds the setting today. Knowledge, a practice call, employees, quote rules, the follow-up policy (the Owner's: with follow-ups off, the
+ * Follow-ups tab where it is linked is hidden, so Settings is the way there) and "Everything it did" are behind More.
  */
 export default async function AssistantGroup({ params }: PageProps<"/app/tenants/[tenantId]/settings/assistant">) {
   const { tenantId } = await params;
@@ -85,7 +86,7 @@ export default async function AssistantGroup({ params }: PageProps<"/app/tenants
         action: { label: t("sg.v.change"), href: `${training}?section=rules` },
       },
     ] as ValueRow[]),  ];
-  const more = [rowOf(words, "knowledge", `${training}?section=knowledge`), rowOf(words, "practice", `${training}?section=practice`), ...(employeeScreens() !== "off" ? [rowOf(words, "employees", `${base}/employees`)] : []), rowOf(words, "quotes", `${base}/settings/all?section=quotes`), ...(appV4() ? [rowOf(words, "activity", `${base}/everything`)] : [])];
+  const more = [rowOf(words, "knowledge", `${training}?section=knowledge`), rowOf(words, "practice", `${training}?section=practice`), ...(employeeScreens() !== "off" ? [rowOf(words, "employees", `${base}/employees`)] : []), rowOf(words, "quotes", `${base}/settings/all?section=quotes`), ...(role === "owner" ? [rowOf(words, "followups", `${base}/followups/policy`)] : []), ...(appV4() ? [rowOf(words, "activity", `${base}/everything`)] : [])];
   const lead = (
     <>
       {assistantScreens() === "on" ? (

@@ -199,7 +199,7 @@ describe("a read that fails", () => {
   });
 
   it("the band says the one quiet sentence of the page when its reads fail", async () => {
-    startV6.mockImplementationOnce(() => ({ band: Promise.reject(new Error("down")), lower: Promise.resolve({ working: null, results: { stages: [], costs: [] }, dayCalls: null, dayTransferred: null }) }));
+    startV6.mockImplementationOnce(() => ({ band: Promise.reject(new Error("down")), lower: Promise.resolve({ working: null, results: { stages: [], costs: [] }, dayCalls: null, dayTransferred: null, realCall: null }) }));
     await show();
     const note = document.querySelector('[data-part="part-unavailable"]');
     expect(note).toHaveTextContent("Not available yet");

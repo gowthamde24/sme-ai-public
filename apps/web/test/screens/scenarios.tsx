@@ -1997,8 +1997,8 @@ const setupReads = (role: Role, over: Record<string, Handler> = {}): Record<stri
   listCatalogueItems: () => parseItemPage(pageJson([])),
   getOutboxSettings: () => ({ platform_switch_on: false, auto_send_enabled: false, per_customer_daily_limit: 3 }),
   fetchMembers: () => parseMembers(MEMBERS_JSON),
-  // GET /setup/draft answered (the API has "talk once, confirm"): the "one go" start is offered
-  setupDraftThere: () => true,
+  // the assistant's list says the API has "talk once, confirm" (C1 #1709 knows `setup_draft`): the "one go" start is offered
+  readKnows: () => ({ available: false, setupDraft: true }),
   ...over,
 });
 add({ id: "setup-first-visit", roles: ["owner"], until: "Tell me about your business in one go", render: setupPage, handlers: (role) => setupReads(role) });
@@ -2016,6 +2016,6 @@ add({
   }),
 });
 // an older API without the draft route: the probe's GET answers 404, so the "one go" start is not offered and the step-by-step questions stand alone
-add({ id: "setup-older-api", roles: ["owner"], until: "Language of the app", render: setupPage, handlers: (role) => setupReads(role, { setupDraftThere: () => false }) });
+add({ id: "setup-older-api", roles: ["owner"], until: "Language of the app", render: setupPage, handlers: (role) => setupReads(role, { readKnows: () => ({ available: false }) }) }); // (knows without setup_draft: an older API)
 // the Admin: no address question (it is the Owner's)
 add({ id: "setup-admin", roles: ["admin"], until: "Tell me about your business in one go", render: setupPage, handlers: (role) => setupReads(role) });

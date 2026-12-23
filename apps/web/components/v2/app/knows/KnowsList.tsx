@@ -78,10 +78,11 @@ export function factText({ key, fact, summary }: KnowsItem, t: Say, lang: string
 export function callBackWho(item: KnowsItem | undefined): { who: "team" | "owner" | "choose" } | { who: "name"; name: string } {
   const fact = item?.fact?.kind === "person" ? item.fact : null;
   if (fact?.who === "owner" || fact?.who === "team") return { who: fact.who };
-  if (fact?.who === "name") return { who: "name", name: fact.name };
-  const name = fact?.name ?? null;
-  if (name === null) return { who: "choose" };
-  return name === "owner" || name === "team" ? { who: name } : { who: "name", name };
+  if (fact?.who === "name") return { who: "name", name: fact.name }; // (only the choice "name" ever prints the name: a typed name that reads "owner" stays the typed name)
+  // no choice (an older answer, or a word this screen does not know): the raw word "owner" or "team" of a shop that never chose (planner, #1709) is worded, never printed, in any case
+  const word = fact?.name.trim().toLowerCase();
+  if (word === "owner" || word === "team") return { who: word };
+  return fact ? { who: "name", name: fact.name } : { who: "choose" };
 }
 /** What is still missing: never who calls back. */
 export const missingOf = (items: readonly KnowsItem[]): KnowsItem[] => items.filter((i) => !i.known && i.key !== "call_back");

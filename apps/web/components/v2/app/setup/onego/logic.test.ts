@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import type { Knows } from "@/lib/api/assistant-knows";
 import { exactValue, type SetupAnswer, type SetupDraft, type SetupField, type SetupValue } from "@/lib/api/setup-draft";
 
 import { DAYS, fileAllowed, formOf, hoursLines, LINE_MAX, ORDER, priceOf, readForm, rowsOf, sendsOf, type Form, type Question, type Row } from "./logic";
@@ -92,4 +93,21 @@ it("hours in words: days that are alike together, a closed day named", () => {
 it("the kinds of file", () => {
   expect(["jpg", "gif", "pdf", "xlsx", "csv", "docx", "txt"].every(fileAllowed)).toBe(true);
   expect(["heic", "exe", "", "image/jpeg"].some(fileAllowed)).toBe(false);
+});
+
+describe("the name the assistant has without a town (C1 #1709)", () => {
+  const knowsName = (name: string | null): Knows => ({ available: true, notesFit: true, items: [{ key: "name_town", known: false, summary: null, fact: name ? { kind: "name", name, town: null } : null }] });
+  it("a draft that says the same name asks only the town; another name is a change; the profile is still used where knows says nothing", () => {
+    const told = (k: Knows | null, answers: SetupAnswer[], profile: { name: string; town: string } | null = null) => rowsOf(draft(answers), k, [], [], profile).filter((r) => r.question.field === "name" || r.question.field === "town").map((r) => [r.question.field, r.over]);
+    expect(told(knowsName("Sri Silks"), [a("name", "sri  silks"), a("town", "Guntur")])).toEqual([["town", null]]);
+    expect(told(knowsName("Sri Silks"), [a("name", "Lakshmi Silks")])).toEqual([["name", "changes"], ["town", null]]);
+    expect(told(knowsName(null), [a("name", "Sri Silks")], { name: "Sri Silks", town: "" })).toEqual([["town", null]]); // (the profile fallback, as before)
+  });
+  it("who calls back: the raw word 'team' or 'owner' of a shop that never chose is never compared as a typed name", () => {
+    const person = (name: string, who?: "team" | "owner" | "name"): Knows => ({ available: true, notesFit: true, items: [{ key: "call_back", known: true, summary: null, fact: { kind: "person", name, ...(who ? { who } : {}) } }] });
+    const cb = (k: Knows) => rowsOf(draft([a("call_back_person", "team")]), k).filter((r) => r.question.field === "call_back_person").map((r) => r.over);
+    expect(cb(person("team"))).toEqual(["changes"]); // "team" as a typed answer is still asked: the known value is no name
+    expect(cb(person("Team"))).toEqual(["changes"]);
+    expect(cb(person("team", "name"))).toEqual([]); // a typed name "team" (choice name) is that name
+  });
 });

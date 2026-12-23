@@ -91,9 +91,12 @@ export function PlanCard({ plan, words, base, state, onStart, onSwap, onChange, 
             <b>{who.lead}</b>
             {who.more ? <span className="text-muted"> {who.more}</span> : null}
           </Part>
-          <Part icon={Chan} label={t("jobs.new.says")} part="plan-says">
-            <blockquote className="m-0 rounded-xl bg-surface-2 px-3 py-2.5 text-[15px] leading-snug">{`“${dropEmptyItem(plan.says[0]?.text ?? "")}”`}</blockquote>
-          </Part>
+          {/* no words to show (an empty line): no "What it says" box at all */}
+          {plan.says[0]?.text.trim() ? (
+            <Part icon={Chan} label={t("jobs.new.says")} part="plan-says">
+              <blockquote className="m-0 rounded-xl bg-surface-2 px-3 py-2.5 text-[15px] leading-snug">{`“${dropEmptyItem(plan.says[0].text)}”`}</blockquote>
+            </Part>
+          ) : null}
           <Part icon={CalendarDays} label={t("jobs.new.when")} part="plan-when">
             {whenText(t, plan)}
           </Part>

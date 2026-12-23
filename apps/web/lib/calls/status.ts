@@ -21,14 +21,17 @@ import { callCategoryKey, callCodeKey } from "./category-word";
 /** The filter chips and counts, in this order. No chip for `transferred`: nothing produces it (an old link to it shows an empty list). */
 export const STATUS_ORDER: readonly CallStatusWord[] = ["completed", "asked_person", "cut_short", "no_answer", "rejected", "spam", "live"];
 
-type Statusable = Pick<CallRow, "state" | "live" | "status" | "refuseReason" | "endReason"> & { outcomeCode?: string | null };
+type Statusable = Pick<CallRow, "state" | "live" | "status" | "refuseReason" | "endReason"> & { outcomeCode?: string | null; quickHangup?: boolean };
+
+/** A call the API marks `quick_hangup` (C1 #1709, app audit item 18: answered and over in under about 5 seconds) is never "Completed" here: it is counted and filtered as "Ended early" (its sentence says "Hung up at once"). The API keeps its own `status`. */
+const hungUp = (c: Statusable, s: CallStatusWord): CallStatusWord => (c.quickHangup === true && s === "completed" ? "cut_short" : s);
 
 export function callStatus(c: Statusable): CallStatusWord {
   if (c.status === "transferred" && (c.outcomeCode === "handover" || c.endReason === "handover")) return "asked_person";
-  if (c.status) return c.status;
+  if (c.status) return hungUp(c, c.status);
   if (c.live) return "live";
   if (c.state === "refused") return c.refuseReason === "blocked_caller" ? "spam" : "rejected";
-  if (c.state === "completed") return c.endReason === "handover" ? "asked_person" : "completed";
+  if (c.state === "completed") return c.endReason === "handover" ? "asked_person" : hungUp(c, "completed");
   return "no_answer";
 }
 

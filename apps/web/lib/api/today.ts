@@ -42,6 +42,8 @@ export interface NeedsYouItem {
   callBack?: CallBackField;
   /** What the API's sentence was made from (C1 #1273): a number, a closed word, a time or a template name, by kind. The sentence is worded again from it in the person's language; absent = an API from before. */
   ref?: string;
+  /** C1 #1709 (app audit 22 Dec, item 25): the item came from a TEST call (still listed; the card says "From a test call" so nobody rings a tester). Only `true` is kept; missing (an older API) or any other value = not marked. */
+  fromTestCall?: true;
   /** Only on `unknown_item`: the API sent no target this screen can read, so the row has nothing to open (its `target` is a placeholder, never followed). */
   noTarget?: boolean;
 }
@@ -142,6 +144,7 @@ export function parseNeedsYouItem(json: unknown): NeedsYouItem {
     target: parseTarget(json.target),
     ...(typeof json.ref === "string" && json.ref.length <= 300 ? { ref: json.ref } : {}),
     ...((kind === "person_requested" || kind === "visit_requested" || kind === "follow_up_owed") && "call_back" in json ? { callBack: parseCallBack(json.call_back) } : {}),
+    ...(json.from_test_call === true ? { fromTestCall: true as const } : {}),
   };
 }
 

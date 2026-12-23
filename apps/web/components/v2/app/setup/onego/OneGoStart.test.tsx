@@ -115,7 +115,7 @@ describe("telling", () => {
     fireEvent.change(box, { target: { value: "typed" } });
     const pick = () => fireEvent.change(screen.getByLabelText("Photo of your price list or visiting card"), { target: { files: [new File(["p"], "a.pdf")] } });
     pick();
-    expect(document.activeElement).toBe(screen.getByText(/We can read only one of them/));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByText(/We can read only one of them/)));
     expect([postFile.mock.calls.length, draft.mock.calls.length]).toEqual([0, 0]);
     postFile.mockResolvedValueOnce({ ok: false, code: "file_unreadable" });
     press("Use the photo or file");
@@ -134,7 +134,7 @@ describe("the review page", () => {
     const { confirm, knows, onDone } = setup();
     await tell();
     expect(told()).toEqual([...ORDER]);
-    expect(document.activeElement).toBe(screen.getByRole("heading", { level: 2 }));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { level: 2 }))); // the heading takes the focus in an effect after the screen changes: wait for it (a direct read was flaky on CI)
     expect(ORDER.map(value)).toEqual(["Sri Silks", "Dharmavaram", "12, Main Road", "Mon–Sat 09:00–19:00Sun Closed", "SareeBlouse", "Saree ₹500 to ₹15,000", "Blouse ₹450", "same-day delivery", "Ravi"]);
     for (const f of ORDER) expect(inRow(f).getByText(`You said: “words of ${f}”`)).toBeInTheDocument();
     expect([...document.querySelectorAll('[data-part="look"] button')].map((x) => x.textContent)).toEqual(["Please check the prices", "Please check what you sell", "Please check the open days and hours"]);
@@ -306,7 +306,7 @@ describe("the review page", () => {
     const box = await screen.findByLabelText("About your business");
     expect(box).toHaveValue("my own words");
     expect(screen.getByRole("alert")).toHaveTextContent("Too much time passed");
-    expect(document.activeElement).toBe(screen.getByRole("heading", { level: 2 }));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { level: 2 }))); // the heading takes the focus in an effect after the screen changes: wait for it (a direct read was flaky on CI)
     draft.mockResolvedValueOnce({ ok: true, draft: draftOf({ name: "A", town: "Bukkapatnam" }, "d2") } satisfies DraftOutcome);
     press("Write down my answers");
     await review();
@@ -357,13 +357,13 @@ describe("the review page", () => {
 });
 
 describe("in the guided setup (23 Dec)", () => {
-  const mount = (answers: Record<string, unknown>, extra: { before?: Knows | null; profile?: { name: string; town: string } | null; onUnavailable?: () => void; itemsCut?: boolean } = {}) => {
-    const d = parseSetupDraft({ draft_id: "d1", answers: Object.entries(answers).map(([field, value]) => ({ field, value, words: `words of ${field}` })), missing: [], ...(extra.itemsCut ? { items_cut: true } : {}) });
+  const mount = (answers: Record<string, unknown>, extra: { before?: Knows | null; profile?: { name: string; town: string } | null; onUnavailable?: () => void; itemsCut?: boolean; wire?: object; owner?: boolean } = {}) => {
+    const d = parseSetupDraft({ draft_id: "d1", answers: Object.entries(answers).map(([field, value]) => ({ field, value, words: `words of ${field}` })), missing: [], ...(extra.itemsCut ? { items_cut: true } : {}), ...extra.wire });
     if (!d) throw new Error("fixture");
     const draft = vi.fn<OneGoActions["draft"]>(async () => ({ ok: true, draft: d }));
     const confirm = vi.fn<OneGoActions["confirm"]>(async () => ({ ok: true, knows: null }));
     const knows = vi.fn<OneGoActions["knows"]>(async () => extra.before ?? null);
-    render(<OneGoStart base={BASE} lang="en" words={wordsFor("en", ONEGO_WORDS)} actions={{ draft, confirm, knows }} onDone={() => {}} profile={extra.profile ?? null} onUnavailable={extra.onUnavailable} />);
+    render(<OneGoStart base={BASE} lang="en" words={wordsFor("en", ONEGO_WORDS)} actions={{ draft, confirm, knows }} onDone={() => {}} profile={extra.profile ?? null} onUnavailable={extra.onUnavailable} owner={extra.owner} />);
     return { draft, confirm };
   };
   it("only the town missing: the name the page read is not asked again (the API knows 'name and town' only together); the town is", async () => {
@@ -418,6 +418,77 @@ describe("in the guided setup (23 Dec)", () => {
     await tell();
     expect(document.querySelector('[data-part="items-cut"]')).toBeNull();
   });
+  it("items_total (C1 #1709): with the cut, 'we kept the first 50 of {total}'; without it (an older API) the old line", async () => {
+    mount({ items: [{ name: "Saree" }] }, { itemsCut: true, wire: { items_total: 73 } });
+    await tell();
+    expect(document.querySelector('[data-part="items-cut"]')).toHaveTextContent("We kept the first 50 of 73. You can add the rest later.");
+    cleanupAll();
+    mount({ items: [{ name: "Saree" }] }, { itemsCut: true, wire: { items_total: "73" } });
+    await tell();
+    expect(document.querySelector('[data-part="items-cut"]')).toHaveTextContent("You named more than 50 things");
+  });
+  it("owner_only (C1 #1709, an Admin): those rows say 'Only the owner can save this' before saving, have no Change or Add, and are never sent; the rest is saved", async () => {
+    const { confirm } = mount({ name: "Sri Silks", hours: WEEK, price_ranges: [{ name: "Saree", from_paise: 50_000, up_to_paise: 150_000 }] }, { wire: { owner_only: ["name", "town", "address_line", "price_ranges", "prices", "never_promise", "call_back_person"] } });
+    await tell();
+    for (const f of ["name", "price_ranges"]) {
+      expect(row(f).querySelector('[data-part="owner-only"]')).toHaveTextContent("Only the owner can save this answer.");
+      expect(inRow(f).queryByRole("button", { name: /^(Change|Add):/ })).toBeNull();
+    }
+    expect(row("town").querySelector('[data-part="owner-only"]')).not.toBeNull(); // (untold, and the Owner's: no Add)
+    expect(row("hours").querySelector('[data-part="owner-only"]')).toBeNull();
+    press(SAVE);
+    await screen.findByText("Answers saved: 1");
+    expect(confirm.mock.calls.map(([c]) => c.field)).toEqual(["hours"]);
+  });
+  it("owner_only empty (the Owner) or missing (an older API): every row as before, a refusal is still the confirm's forbidden_field", async () => {
+    const { confirm } = mount({ name: "Sri Silks", hours: WEEK }, { wire: { owner_only: [] } });
+    await tell();
+    expect(document.querySelector('[data-part="owner-only"]')).toBeNull();
+    press(SAVE);
+    await screen.findByText("Answers saved: 2");
+    expect(confirm).toHaveBeenCalledTimes(2);
+  });
+  it("owner_only with ONLY the Owner's answers told (an Admin): nothing to send, and the last screen names them as not saved, as after a save", async () => {
+    const { confirm } = mount({ name: "Sri Silks", price_ranges: [{ name: "Saree", from_paise: 50_000, up_to_paise: 150_000 }] }, { wire: { owner_only: ["name", "town", "address_line", "price_ranges", "prices", "never_promise", "call_back_person"] }, owner: false });
+    await tell();
+    press("Finish");
+    await waitFor(() => expect(document.querySelector('[data-part="onego-done"]')).not.toBeNull());
+    expect(confirm).not.toHaveBeenCalled();
+    expect(screen.getByText(/^Not saved: /)).toHaveTextContent(/Not saved: .+, .+/);
+  });
+  it("items_skipped (C1 #1710): the last screen says some were left as they were (no number: one thing can be skipped as an item and as a price range), with a link to What you sell for the Owner only; none = no line", async () => {
+    const { confirm } = mount({ items: [{ name: "Saree" }], price_ranges: [{ name: "Saree", from_paise: 50_000, up_to_paise: 150_000 }] });
+    confirm.mockImplementation(async ({ field }) => ({ ok: true, knows: null, ...(field === "items" ? { skipped: 1 } : { skipped: 2 }) }));
+    await tell();
+    press(SAVE);
+    const line = await waitFor(() => {
+      const el = document.querySelector('[data-part="onego-skipped"]');
+      expect(el).not.toBeNull();
+      return el as HTMLElement;
+    });
+    expect(line).toHaveTextContent("Some items were already on your list, so we left them as they are. Change their prices in What you sell.");
+    expect(line).not.toHaveTextContent(/\d/);
+    expect(within(line).getByRole("link", { name: "Change their prices in What you sell." })).toHaveAttribute("href", `${BASE}/what-you-sell`);
+    cleanupAll();
+    // an Admin: the same line without "Change their prices" (only the Owner sets amounts)
+    const admin = mount({ items: [{ name: "Saree" }] }, { owner: false });
+    admin.confirm.mockResolvedValue({ ok: true, knows: null, skipped: 1 });
+    await tell();
+    press(SAVE);
+    const adminLine = await waitFor(() => {
+      const el = document.querySelector('[data-part="onego-skipped"]');
+      expect(el).not.toBeNull();
+      return el as HTMLElement;
+    });
+    expect(adminLine).toHaveTextContent(/^Some items were already on your list, so we left them as they are\.$/);
+    expect(within(adminLine).queryByRole("link")).toBeNull();
+    cleanupAll();
+    mount({ items: [{ name: "Saree" }] });
+    await tell();
+    press(SAVE);
+    await screen.findByText("Answers saved: 1");
+    expect(document.querySelector('[data-part="onego-skipped"]')).toBeNull();
+  });
   it("an API without the draft (unavailable) hands over to the page; with no page to tell, it is said here", async () => {
     const onUnavailable = vi.fn();
     const { draft } = mount({}, { onUnavailable });
@@ -456,7 +527,7 @@ describe("the words", () => {
     }
   });
   it("each has four languages in its own script, the same placeholders, draft status, no brand name and no claim", () => {
-    expect(og).toHaveLength(104);
+    expect(og).toHaveLength(107);
     const script = { te: /[\u0c00-\u0c7f]/, hi: /[\u0900-\u097f]/, kn: /[\u0c80-\u0cff]/ };
     const holes = (s: string) => [...s.matchAll(/\{\w+\}/g)].map(String).sort();
     for (const [k, v] of og) {
