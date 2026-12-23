@@ -17,7 +17,8 @@ from app.telephony.plivo_outbound import FactsUnread, OutboundRefused, PlivoOutb
 from app.tenancy.repository import UpstreamError
 from tests.test_call_start_gap import CountingRepo, World, a_person, by_hand, call_a_person, states
 from tests.test_list_calls import row
-from tests.test_pl_outbound import OWNER, TENANT
+from tests.test_pl_inbound import OWNER
+from tests.test_pl_outbound import TENANT
 
 
 class List:
