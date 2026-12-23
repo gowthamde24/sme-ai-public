@@ -128,6 +128,8 @@ WebSocket `wss://<api>/v1/tenants/{t}/calls/{id}/take-over` (Owner, Admin; **onl
 - **`line`:** the line it came in on, by the name the operator gave it (Owner and Admin; `null` for Sales).
 - **`line_ending`:** the last three digits of that line.
 
+An outgoing call that was written and never dialled (still `queued` with no id of the phone company after 15 minutes) becomes `refused`; its person waits again (`phone_calls_let_go_queued`, migration 20261231998785).
+
 **`live` is true only while all of these hold:** the call is queued, ringing or in progress; it started less than **10 minutes** ago; and the phone server said it was still going within the last 6 minutes. Poll every `poll_after_s` (5 s).
 
 **Orphans:** the phone server tells the database every 20 s that a call is going. A call that says nothing for the call cap + 60 s, or is older than 15 minutes, is closed by the worker as `failed` (end reason `error`), so it leaves the live list and shows with the finished calls. Until then it is simply `live: false`.

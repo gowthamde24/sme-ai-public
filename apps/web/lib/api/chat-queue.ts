@@ -10,7 +10,7 @@ import { bad, iso, oneOf, optIso, rec, str, uuid, word } from "./shape";
  *
  *   POST `/v1/tenants/{t}/conversations/{lead}/queued-message` `{text 1..1000, client_id uuid}` -> `{id, status, send_at, queued_at, expires_at, text, continue_chat, failure_code}`  (only when the 24 h window is CLOSED; an open window sends normally)
  *   GET  the same path -> `{queued: null | {...}}` (the newest one that is open or ended in the last 7 days)
- *   POST `.../queued-message/{id}/cancel` -> `{id, status: "cancelled"}`   (no HTTP DELETE)
+ *   POST `/v1/tenants/{t}/queued-messages/{id}/cancel` (by the message's own id, NOT under the conversation) -> `{id, status: "cancelled"}`   (no HTTP DELETE)
  *
  * Status (closed): waiting_for_reply | sending | sent | cancelled | expired | failed. `replied_waiting_for_morning` is the old night state (dropped 19 Nov: an answer to a customer who wrote first goes AT ONCE, day or night); the parser still accepts it, and any word it does not know, as `sending`
  * ("Sending…"), so a change on the API side never breaks the screen. `cancelled` with `failure_code: "stopped_by_customer"` is a STOP. SERVER ONLY (the browser gets the parsed values through server actions).
@@ -36,8 +36,9 @@ export type QueuedMessage = {
   failureCode: string | null;
 };
 
-/** The refusals, one closed list: what the screen has a sentence for. `already_queued` and `window_open` are not errors (the screen shows the one that is there, or sends normally). */
-export const QUEUE_REFUSALS = ["stopped_by_customer", "consent_required", "window_open", "no_whatsapp", "daily_limit", "forbidden", "text_invalid", "already_queued", "not_waiting", "not_available", "down"] as const;
+/** `no_whatsapp` = the BUSINESS has no connected WhatsApp (the only meaning the API gives it); anything else that stops it, a customer without a phone number too, comes back as a plain 422, `cannot_go`.
+ * The refusals, one closed list: what the screen has a sentence for. `already_queued` and `window_open` are not errors (the screen shows the one that is there, or sends normally). */
+export const QUEUE_REFUSALS = ["stopped_by_customer", "consent_required", "window_open", "no_whatsapp", "daily_limit", "forbidden", "text_invalid", "already_queued", "hello_not_approved", "marketing_blocked", "cannot_go", "not_waiting", "not_available", "down"] as const;
 export type QueueRefusal = (typeof QUEUE_REFUSALS)[number];
 export type QueueResult<T> = { ok: true; data: T } | { ok: false; refusal: QueueRefusal };
 
@@ -79,7 +80,7 @@ export function refusalOf(error: unknown): QueueRefusal {
     if (error.status === 429) return "daily_limit";
     if (error.status === 403) return "forbidden";
     if (error.status === 404 || error.status === 405) return "not_available";
-    if (error.status === 422) return "text_invalid";
+    if (error.status === 422) return "cannot_go"; // (the length was measured here before it left; the API does not say which rule refused it: no phone number on the contact, sending switched off, a character that is not allowed)
   }
   return "down";
 }
@@ -117,14 +118,14 @@ export async function queueMessage(token: string, tenantId: string, leadId: stri
   }
 }
 
-/** Cancel the one that waits. `not_waiting` = it already went. */
+/** Cancel the one that waits. `not_waiting` = it is going, it went, or it ended (expired, failed, cancelled elsewhere): the read says which. */
 export async function cancelQueued(token: string, tenantId: string, leadId: string, id: string, now: number = Date.now()): Promise<QueueResult<{ id: string; status: "cancelled" }>> {
   const mode = chatQueueScreens();
   if (mode === "off") return { ok: false, refusal: "not_available" };
-  if (!isCanonicalUuid(id)) return { ok: false, refusal: "text_invalid" };
+  if (!isCanonicalUuid(tenantId) || !isCanonicalUuid(id)) return { ok: false, refusal: "text_invalid" };
   if (mode === "mock") return mockCancel(leadId, id, now);
   try {
-    return { ok: true, data: parseCancelled(await apiRequest(`${path(tenantId, leadId)}/${id}/cancel`, token, { method: "POST", body: JSON.stringify({}) })) };
+    return { ok: true, data: parseCancelled(await apiRequest(`/v1/tenants/${tenantId}/queued-messages/${id}/cancel`, token, { method: "POST", body: JSON.stringify({}) })) };
   } catch (error) {
     return { ok: false, refusal: refusalOf(error) };
   }

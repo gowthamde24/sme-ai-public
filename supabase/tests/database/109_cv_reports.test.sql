@@ -102,6 +102,11 @@ select is(pg_temp.kpi((select j from rr), 'order_value_paise'), '1000000', 'C2 R
 select is(pg_temp.kpi((select j from rr), 'material_paise'), '900000', 'C3 of which Rs 9,000 is material');
 select is(pg_temp.rows((select j from rr), 'by_product'), '[["Paver A", "sq_ft", 1000, 600000], ["Kerb B", "piece", 300, 300000]]', 'C4 by product, the most first, with the unit and the quantity billed');
 
+-- a line worked out by area is billed in hundredths of a unit: 105050 is 1,050.5 sq ft (sold directly, the same product bills whole units: the 1000 of C4)
+insert into public.material_quote_lines (tenant_id, quote_id, line_no, catalogue_item_id, name, mode, sold_per, unit_price_paise, gst_bps, area_x100, area_unit, pieces, delivered_area_x100, billed_quantity, material_paise, tax_paise) values
+  (tests.tid('a'), tests.rid('q2'), 3, tests.rid('paver'), 'Paver A', 'area', 'sq_ft', 600, 500, 100000, 'sq_ft', 4728, 105050, 105050, 630300, 31515);
+select is(pg_temp.rows(pg_temp.run('a_sales', 'construction.revenue_by_product'), 'by_product'), '[["Paver A", "sq_ft", 2050.5, 1230300], ["Kerb B", "piece", 300, 300000]]', 'C5 an area line counts the area that was billed (1,050.5), not a hundred times it');
+
 -- ============================================================================ D. trips per day
 create temp table rt as select pg_temp.run('a_sales', 'construction.trips_per_day') as j;
 select is(pg_temp.kpi((select j from rt), 'trips'), '5', 'D1 five trips in the window (the fixture''s planned one and four of ours)');
