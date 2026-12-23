@@ -10,7 +10,7 @@ import type { Role } from "../today/types";
 import { badge, card, primary, secondary } from "../visits/styles";
 import { badgesOf, perUnit, soonest } from "./mat-logic";
 
-const BADGE_TONE = { inactive: "bg-surface-2 text-ink border border-edge", few_left: "bg-amber-bg text-amber-text", made_to_order: "bg-info-bg text-info-text" } as const;
+const BADGE_TONE = { inactive: "bg-surface-2 text-ink border border-edge", few_left: "bg-amber-bg text-amber-text", made_to_order: "bg-info-bg text-info-text", out_of_stock: "bg-amber-bg text-amber-text" } as const;
 
 export type ProductsViewProps = { /** The page's H1: its menu row's word (owner rule, 6 Nov: the H1 is the menu's word); null = the view's own. */ title?: string | null;
   help?: React.ReactNode;

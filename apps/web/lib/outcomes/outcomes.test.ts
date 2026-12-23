@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({ jar: new Map<string, string>() }));
@@ -18,6 +21,12 @@ describe("what happened after a call or a follow-up (fake data)", () => {
   it("every result has categories that go with it, and every category belongs to exactly one result", () => {
     expect(RESULTS).toEqual(["positive", "negative", "unclear"]);
     expect([...RESULTS.flatMap((r) => CATEGORIES_OF[r])].sort()).toEqual([...CATEGORIES].sort());
+  });
+  it("offers only what the API takes: \"wrong person\" is not one of them (23 Dec 2026)", () => {
+    const models = readFileSync(resolve(__dirname, "../../../../services/ai-api/app/outcomes/models.py"), "utf8");
+    const api = [...(/^CategoryWord = Literal\[([^\]]*)\]/m.exec(models)?.[1] ?? "").matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+    expect(api.length).toBeGreaterThan(5);
+    expect([...CATEGORIES].sort()).toEqual(api.sort());
   });
   it("is the same for the same customer, newest first, with a reason of words and no name or number", () => {
     const a = mockOutcomes("lead-1", NOW);

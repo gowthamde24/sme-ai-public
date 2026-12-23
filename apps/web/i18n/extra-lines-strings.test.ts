@@ -62,7 +62,7 @@ describe("the Pricing page row", () => {
     }
   });
   it("takes its number from the plan facts, the same one the app's price comes from", () => {
-    expect(PLAN_FACTS.extraLine).toBe(149);
-    expect(planVars().line).toBe("149");
+    expect(PLAN_FACTS.extraLine).toBe(199); // the owner's price, 23 Dec 2026
+    expect(planVars().line).toBe("199");
   });
 });

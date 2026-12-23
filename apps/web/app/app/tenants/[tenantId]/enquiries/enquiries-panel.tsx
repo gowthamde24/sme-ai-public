@@ -1,6 +1,8 @@
 import Link from "next/link";
 
+import { RowsLeftOut } from "@/components/v2/app/RowsLeftOut";
 import { type Enquiry } from "@/lib/api/enquiries";
+import { skippedRows } from "@/lib/api/shape";
 
 import { LocalTime } from "../../../local-time";
 import { captureEnquiryAction } from "./actions";
@@ -56,6 +58,7 @@ export function EnquiriesPanel({
           ))}
         </ul>
       )}
+      <RowsLeftOut n={skippedRows(enquiries)} text={t("rows.left_out", { n: skippedRows(enquiries) })} />
       {canWrite ? (
         <div className="mt-4">
           <AddButton label={t("enq.add_enquiry")}>

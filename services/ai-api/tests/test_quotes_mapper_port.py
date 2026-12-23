@@ -533,7 +533,7 @@ def test_every_product_carries_an_explicit_sale_unit() -> None:
     }  # its own unit, else the tenant default
     request, _ = build_request(
         REQUIREMENT_ROWS,
-        [{**CATALOG_ROWS[1], "sale_unit": "box"}, {**CATALOG_ROWS[0], "sale_unit": None}],
+        [{**CATALOG_ROWS[1], "sale_unit": "metre"}, {**CATALOG_ROWS[0], "sale_unit": None}],
         CFG,
         "piece",
     )
@@ -542,6 +542,17 @@ def test_every_product_carries_an_explicit_sale_unit() -> None:
         "piece",
     ]  # an unusable unit is replaced, never passed on
     assert all(p["sale_unit"] in ("piece", "set") for p in request["catalog"])
+
+
+def test_a_product_sold_by_the_bag_is_left_out_and_never_counted_in_pieces() -> None:
+    request, skipped = build_request(
+        REQUIREMENT_ROWS,
+        [{**CATALOG_ROWS[1], "sale_unit": "bag"}, CATALOG_ROWS[0]],
+        CFG,
+        "piece",
+    )
+    assert [p["sku"] for p in request["catalog"]] == [CATALOG_ROWS[0]["sku"]]
+    assert skipped == [{"sku": CATALOG_ROWS[1]["sku"], "reason": "unit_not_counted"}]
 
 
 def test_a_default_sale_unit_that_is_not_piece_or_set_is_refused() -> None:

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiContractError } from "./client";
+import { skippedRows } from "./shape";
 
 const apiRequest = vi.fn();
 const apiUploadRequest = vi.fn();
@@ -20,6 +21,13 @@ describe("a product as the API sends it", () => {
   it("reads every figure the screens use", () => {
     expect(parseItem(ITEM_JSON)).toMatchObject({ id: ITEM, sell_unit: "sq_ft", area_unit: "sq_ft", price_paise: 6500, price_text: "₹65 per sq ft", inputs: { gst_bps: 1800, hsn: "68101990", pieces_per_area_x1000: 4500, pieces_per_pallet: 500, lead_days: 3 } });
     expect(parseItem(ITEM_JSON).photos[0].thumb_url).toMatch(/^https:/);
+  });
+  it("an out-of-stock product is read; one row with a word newer than this web is left out and counted, and the others stay", () => {
+    expect(parseItem({ ...ITEM_JSON, stock_status: "out_of_stock" }).stock_status).toBe("out_of_stock");
+    const row = LIST_JSON.items[0];
+    const list = parseItemList({ items: [{ ...row, stock_status: "out_of_stock" }, { ...row, stock_status: "coming_soon" }], next_cursor: null });
+    expect(list.items.map((i) => i.stock_status)).toEqual(["out_of_stock"]);
+    expect(skippedRows(list.items)).toBe(1);
   });
   it("a product with nothing set says what is missing", () => {
     expect(parseItem(ITEM_BARE_JSON)).toMatchObject({ price_paise: null, area_unit: null, active: false, inputs: { missing_for_quantity: ["price", "gst_rate"] } });
