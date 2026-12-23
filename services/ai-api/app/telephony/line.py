@@ -155,6 +155,7 @@ class PhoneLine:
         self._closed = False
         self.backchannel = backchannel_mod.Planner(enabled=False)   # the assistant's small listening sounds (app/telephony/backchannel.py); switched on by the call's preparation once its clips exist
         self.backchannel_clips = backchannel_mod.Clips()
+        self.listening_sounds: Callable[[str], None] | None = None   # makes the clips for a language (the call's preparation sets it; the session asks again when the call changes its language)
         self._bc_buf = bytearray()
         self._bc_until = 0.0           # our own listening sound is playing until then: the caller talking over it is not a barge-in
         self._bc_task: asyncio.Future[None] | None = None

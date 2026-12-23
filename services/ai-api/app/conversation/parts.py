@@ -17,6 +17,8 @@ SttKind = Literal["speech_start", "speech_end", "partial", "final"]
 class SttEvent:
     kind: SttKind
     text: str = ""
+    language: str | None = None       # a final of a recogniser that detects the language: what it heard (our code); None when it was told the language, or heard one we do not speak
+    confidence: float | None = None   # how sure it was of that, 0 to 1
 
 
 @dataclass
