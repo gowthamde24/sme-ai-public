@@ -6,7 +6,7 @@ import type { CalendarStatus } from "@/lib/api/google-calendar";
 import { SAMPLE_PAGE } from "@/lib/crm-push/sample";
 import type { Card as LeadCard, CardKind } from "@/lib/sources/types";
 
-import { calendarTools, leadTools, pullTools, resultTools, rowsOf, sections, webTools, type Sections } from "./unified";
+import { calendarTools, leadTools, pullTools, resultTools, rowPlace, rowsOf, sections, webTools, type Sections } from "./unified";
 import { whenWords } from "./when";
 
 const card = (kind: CardKind, over: Partial<LeadCard> = {}): LeadCard => ({ kind, status: "not_connected", headline: "", detail: null, received7d: 0, lastReceivedAt: null, state: "off", receivedTotal: 0, available: true, ...over }) as LeadCard;
@@ -46,11 +46,11 @@ describe("lead tools: one row for each available place, the first four shown, th
 });
 
 describe("result tools: one row each, no webhooks, nothing we have not registered with", () => {
-  it("shows Google Sheets, HubSpot and Zoho first and every other tool behind More tools", () => {
+  it("shows Google Sheets, HubSpot, Zoho and Pipedrive first and every other tool behind More tools", () => {
     const tools = resultTools(page(result("salesforce", "Salesforce"), result("zoho_crm", "Zoho CRM"), result("pipedrive", "Pipedrive"), sample("hubspot"), result("google_sheets", "Google Sheets")));
-    expect(tools.map((t) => t.id)).toEqual(["out-google_sheets", "out-hubspot", "out-zoho_crm", "out-salesforce", "out-pipedrive"]);
-    expect(tools.map((t) => t.more)).toEqual([false, false, false, true, true]);
-    expect(tools.map((t) => t.mark)).toEqual(["google_sheets", "hubspot", "zoho_crm", "salesforce", "pipedrive"]);
+    expect(tools.map((t) => t.id)).toEqual(["out-google_sheets", "out-hubspot", "out-zoho_crm", "out-pipedrive", "out-salesforce"]);
+    expect(tools.map((t) => t.more)).toEqual([false, false, false, false, true]);
+    expect(tools.map((t) => t.mark)).toEqual(["google_sheets", "hubspot", "zoho_crm", "pipedrive", "salesforce"]);
     expect(tools[1]).toMatchObject({ group: "out", state: "connected", label: "HubSpot", steps: false, action: "change", href: "/lead-sources?tool=hubspot" });
   });
   it("a tool that needs setup by us, and the web address (webhook), are not drawn", () => {
@@ -171,6 +171,17 @@ describe("the Google Sheet is ONE tool with two jobs: one name, one mark, told a
     const [outRow] = resultTools(page(result("google_sheets", "Google Sheets")));
     expect(inRow).toMatchObject({ nameKey: "sheet", mark: "sheets", job: "sheet.in", href: "/lead-sources?tool=google_sheets" });
     expect(outRow).toMatchObject({ nameKey: "sheet", label: null, mark: "google_sheets", job: "sheet.out", factKey: "sheet.out", href: "/lead-sources?tool=google_sheets" });
+  });
+});
+
+describe("the order of the one list and where a row is drawn (owner, 23 Dec 2026)", () => {
+  it("WhatsApp, the form, the sheet, the portals, HubSpot, Zoho, Pipedrive, then the rest; the portals are in the technical fold until they are connected", () => {
+    const leads = [card("meta"), card("sheets"), card("indiamart"), card("email_forward"), card("website"), card("whatsapp")];
+    const rows = rowsOf(sections({ leads, results: page(result("pipedrive", "Pipedrive"), result("salesforce", "Salesforce"), result("zoho_crm", "Zoho CRM"), result("hubspot", "HubSpot")), calendars: null }));
+    expect(rows.map((r) => r.id)).toEqual(["whatsapp", "website", "google_sheets", "email_forward", "hubspot", "zoho_crm", "pipedrive", "meta", "indiamart", "salesforce"]);
+    expect(rows.map(rowPlace)).toEqual(["main", "main", "main", "technical", "main", "main", "main", "main", "more", "more"]);
+    const on = rowsOf(sections({ leads: [card("email_forward", { status: "connected", state: "connected" }), card("indiamart", { state: "paused", status: "connected" })], results: null, calendars: null }));
+    expect(on.map(rowPlace)).toEqual(["main", "main"]);
   });
 });
 

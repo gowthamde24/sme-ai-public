@@ -109,15 +109,16 @@ class SendOnRequestFlow:
             plain = goal_rules.normalise(text)   # NFKC, zero-width removed, lower case, white space collapsed: EVERY check below reads the raw text AND this (2 Dec second review: "Call  me", zero-width and full-width letters)
             if mentions_opt_out(text):
                 return FlowResult()   # stop / unsubscribe / "don't call" ANYWHERE in the message: nothing is sent; the usual path (the ingest's opt-out rules and the drafter) handles it
-            if identity and kind != "quote":
-                return FlowResult()   # the identity question together with a photo request: NOTHING is sent, so the usual reply path runs and admits being an AI (ensure_honest). A quote goes on to the gate: its hold for the Owner stays
-            if any(rules.asks_for_a_person(t) or rules.is_a_complaint(t) for t in (text, plain)):
+            only_hold = identity and kind != "quote"   # the identity question together with a photo request: NOTHING is sent, so the usual reply path runs and admits being an AI (ensure_honest); the gate is still asked, so money keeps its hold for the Owner
+            if not only_hold and any(rules.asks_for_a_person(t) or rules.is_a_complaint(t) for t in (text, plain)):
                 return FlowResult(hold=True)   # the customer asks for a person or complains: NOTHING is sent (money is the gate's: it logs it); the usual path drafts and holds it for the Owner with its own reason
             tenant, lead = uuid.UUID(str(item["tenant_id"])), uuid.UUID(str(lead_raw))
             source = sources or WorkerSources(self._repo, token)
             settings = source.settings(tenant)   # unreadable settings: the usual reply and NO log row (nothing is known: "not connected" would be false)
             facts = facts_for(_Known(source, settings), tenant, lead, kind, text, employee_may_send_media=employee_may_send_media)
             decision = decide(facts)
+            if only_hold and decision.outcome != "asked_you":
+                return FlowResult()
             outcome: str = decision.outcome
             reason: str | None = decision.reason
             sent = False

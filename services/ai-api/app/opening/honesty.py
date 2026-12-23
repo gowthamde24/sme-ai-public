@@ -137,11 +137,11 @@ _NOT_ABOUT_YOU = re.compile(r"(my\s+(son|daughter|friend|brother|cousin)|human\s
 # 24 Dec 2026: the everyday short forms ("robo na", "ನೀವು ರೋಬೋಟಾ", "మెషినా", "मशीन हो क्या", "recorded voice?"), where the question ending is part of the word. Taken only when they are the WHOLE clause, so "do you have a
 # machine" and "machine repair" are not the question. A machine or computer (a thing a shop sells) needs its question ending or "you" / "this" beside it; "मशीन है क्या" (is there a machine?) needs "you" / "this".
 _SHORT_YOU = r"(?:మీరు|మీరేమైనా|నువ్వు|ఇది|आप|तुम|ये|यह|ನೀವು|ನೀನು|ಇದು|ಇದೇನು|are\s+you|you|is\s+(?:this|it)|meeru|miru|nuvvu|idi|aap|tum|ye|yeh|neevu|neenu|idu)"
-_SHORT_AI = (r"(?:రో?ొ?బో(?:ట్?)?|ఏఐ|ఎఐ|र[ोॉ]ब[ोॉ]ट?|ब[ोॉ]ट|एआई|ರ[ೋೊ]ಬ[ೋೊಾ]ಟ?|ಎಐ|ಏಐ|a\.?i\.?|robo+t?|bot|chat\s?bot"
+_SHORT_AI = (r"(?:రో?ొ?బో(?:ట్?)?|ఏఐ|ఎఐ|र[ोॉ]ब[ोॉ]ट?|ब[ोॉ]ट|एआई|బాట్?|ರ[ೋೊ]ಬ[ೋೊಾ]ಟ?|ಎಐ|ಏಐ|a\.?i\.?|robo+t?|bot|chat\s?bot"
              r"|(?:recorded|computer|robot|ai|రికార్డెడ్|రికార్డ్|కంప్యూటర్|रिकॉर्डेड|रिकार्डेड|कंप्यूटर|ರೆಕಾರ್ಡೆಡ್|ರೆಕಾರ್ಡ್|ಕಂಪ್ಯೂಟರ್)\s+(?:voice|message|వాయిస్?|మెసేజ్?|आवाज|वॉइस|वॉयस|मैसेज|ವಾಯ್ಸ|ಮೆಸೇಜ|ಧ್ವನಿ))")
 _SHORT_THING = r"(?:మె?ి?ష[ిీ]?న్?|కంప్యూటర్?|రికార్డింగ్?|मश[ीि]न|(?:कं|कम्)प्यूटर|रिकॉर्डिंग|रिकार्डिंग|ಮ[ೆಿ]?ಷ[ಿೀ]?ನ|ಕಂಪ್ಯೂಟರ|ರೆಕಾರ್ಡಿಂಗ|ಯಂತ್ರ|machine?|computer|recording)"
-_SHORT_ASKED = r"(?:[్್]?\s*(?:ా|ేనా|ఆ|ఏనా|ಾ|ೇನಾ|ಆ|ಏನಾ|ವಾ)|\s*(?:aa+|ah|a)|\s+(?:हो|हैं|ho|hain)(?:\s+(?:क्या|ना|kya|na))?)"
-_SHORT_ASKED_AI = rf"(?:{_SHORT_ASKED}|[్್]?\s*(?:నా|వా|యా|టా|కదా|కద|ನಾ|ಯಾ|ಾನಾ|ಾನೇ|ಅಲ್ವಾ|ಅಲ್ಲವಾ)|\s*(?:na+|va+|ena)|\s+(?:kada+|kadha|al+[vw]a+)|\s+(?:है|hai)(?:\s+(?:क्या|ना|kya|na))?|\s+(?:क्या|kya))"
+_SHORT_ASKED = r"(?:[్್]?\s*(?:ా|ేనా|ఆ|ఏనా|ಾ|ೇನಾ|ಆ|ಏನಾ|ವಾ)|\s*(?:aa+|ah|a)|(?:\s+(?:ही|hi))?\s+(?:हो|हैं|ho|hain)(?:\s+(?:क्या|ना|kya|na))?)"
+_SHORT_ASKED_AI = rf"(?:{_SHORT_ASKED}|[్್]?\s*(?:నా|వా|యా|టా|(?:నే|టే|ే)?\s*(?:కదండీ|కదండి|కదా|కదూ|కద)|ನಾ|ಯಾ|ಾನಾ|ಾನೇ|ಅಲ್ವಾ|ಅಲ್ಲವಾ|ಅಲ್ಲವೇ)|\s*(?:na+|va+|ena)|\s+(?:kada+|kadha|al+[vw]a+)|(?:\s+(?:ही|hi))?\s+(?:है|hai)(?:\s+(?:क्या|ना|kya|na))?|\s+(?:क्या|kya))"
 _SHORT_POLITE = r"(?:hello|hi|hey|ok|okay|so|actually|andi|ji|హలో|అసలు|అండీ|అండి|हैलो|हेलो|अरे|जी|ಹಲೋ|ರೀ|ರಿ)"
 _SHORT = re.compile(
     rf"(?:{_SHORT_POLITE}[\s,]+)*(?:"
@@ -183,7 +183,7 @@ _THIS_THING = re.compile(
     rf"(?:{_SHORT_POLITE}[\s,]+)*(?:{_THIS}\s+)?(?:(?:really|actually|just|some|a|an|kya|क्या)\s+)*{_SHORT_THING}(?:[్್]|{_SHORT_ASKED_AI})?(?:\s+{_THIS})?(?:\s+(?:or|leka|లేక|లేదా|ya|या|ಅಥವಾ)\s+(?P<other>.*?))?(?:\s+{_SHORT_POLITE})*\s*[.?!।,;]*",
     re.IGNORECASE,
 )
-_YOU_VERB = re.compile(r"(?<![A-Za-z\u0900-\u0d7f])(?:ho|hain|हो|हैं)(?![A-Za-z\u0900-\u0d7f])", re.IGNORECASE)   # "मशीन हो क्या": "are YOU a machine"
+_YOU_VERB = re.compile(r"(?<![A-Za-z\u0900-\u0d7f])(?:ho|हो)(?![A-Za-z\u0900-\u0d7f])", re.IGNORECASE)   # "मशीन हो क्या": "are YOU a machine" ("मशीन हैं क्या" can be about the goods)
 _SPEAKER = re.compile(rf"{_AI_WORD}|human|person|insaan|manish|manush|మనిషి|మనుష|इंसान|आदमी|ಮನುಷ್ಯ|ವ್ಯಕ್ತಿ|\byou\b", re.IGNORECASE)
 
 
@@ -202,10 +202,10 @@ def _a_thing(part: str) -> bool:
 
 
 def about_this_thing(text: str) -> bool:
-    """The question is only "is this a machine / a computer / a recording?", with nobody named: it can be about the voice on the line or about something in the shop. On a call the assistant says that it is an AI AND answers the
+    """The question is only "(is this) a machine / a computer / a recording?", with nobody named: it can be about the voice on the line or about something in the shop. On a call the assistant says that it is an AI AND answers the
     question; in a written message it is a question about the goods (planner's decision, 24 Dec 2026)."""
     parts = [c for c in _clauses(_plain(text)) if _identity(c)]
-    return bool(parts) and all(_a_thing(c) and _THIS_WORD.search(c) for c in parts) and not _ASKED_YOU.search(_plain(text))
+    return bool(parts) and all(_a_thing(c) for c in parts) and not _ASKED_YOU.search(_plain(text))
 
 
 def is_identity_question(text: str) -> bool:
@@ -216,13 +216,40 @@ def is_identity_question(text: str) -> bool:
     parts = [c for c in _clauses(t) if _identity(c)]
     if not parts or not all(_a_thing(c) for c in parts) or _ASKED_YOU.search(t):
         return True
-    # "machine or handloom?", "machine, handloom?": a normal question in a shop
-    if _GOODS.search(t):
-        return False
     for sentence in _SENTENCE_ENDS.split(t):
-        if any(_identity(c) for c in _clauses(sentence)) and (len(_named(sentence)) == 1 or _THIS_WORD.search(sentence)):
+        named = _named(sentence)
+        asked, others = [c for c in named if _identity(c)], [c for c in named if not _identity(c)]
+        if not asked:
+            continue
+        if any(_RECORDING.search(c) for c in asked):
+            return True
+        if others and all(_a_choice(c) for c in others) or any(_a_choice(_other(c)) for c in asked):
+            continue   # "machine or handloom?", "machine, handloom?": how the goods are made. Goods anywhere else ("is this a machine? what is the price of the saree?") change nothing
+        if not others or _THIS_WORD.search(sentence) or any(_SOMETHING_ASKED.search(c) for c in others):
             return True
     return False
+
+
+_RECORDING = re.compile(r"record|రికార్డ|रिक[ॉा]र्ड|ರೆಕಾರ್ಡ", re.IGNORECASE)
+_MACHINE = re.compile(r"machine|computer|మె?ి?ష[ిీ]?న|కంప్యూటర|मश[ीि]न|कंप्यूटर|कम्प्यूटर|ಮ[ೆಿ]?ಷ[ಿೀ]?ನ|ಕಂಪ್ಯೂಟರ|ಯಂತ್ರ", re.IGNORECASE)
+
+
+def _a_choice(part: str) -> bool:
+    """Only the name of goods, or of how they are made: the other half of "machine or ...?"."""
+    return len(part.split()) <= 3 and _GOODS.search(part) is not None and _SOMETHING_ASKED.search(part) is None
+
+
+def _other(part: str) -> str:
+    m = _THIS_THING.fullmatch(clean(part).strip())
+    return (m.group("other") or "") if m is not None else ""
+
+
+def about_the_goods(text: str) -> bool:
+    """The turn speaks of a machine that can be the shop's ("is this a machine?", "machine or handloom?") and of nobody: "No, it is handmade, not a machine" is then a right answer. Never for a recording."""
+    t = _plain(text)
+    if not _MACHINE.search(t) or _RECORDING.search(t) or _ASKED_YOU.search(t):
+        return False
+    return about_this_thing(t) or not is_identity_question(t)
 
 
 def _named(sentence: str) -> list[str]:
@@ -324,10 +351,12 @@ def ensure_honest(customer_turn: str, text: str, gloss_en: str, language: str, b
     A planned reply that claims to be human is replaced by the honest answer; one that does not say it is an AI gets the honest answer in front of it; one that already says so is left as it is. (text, gloss_en)."""
     if not is_identity_question(customer_turn):
         return text, gloss_en
-    if about_this_thing(customer_turn) and not (claims_to_be_human(gloss_en) or claims_to_be_human(text)):
+    goods = about_the_goods(customer_turn)
+    claims = claims_to_be_human(gloss_en, about_goods=goods) or claims_to_be_human(text, about_goods=goods)
+    if about_this_thing(customer_turn) and not claims:
         return text, gloss_en   # "ఇది మెషినా?" in writing: about the goods
     honest, honest_en = honest_answer(language, business), honest_answer("en", business)
-    if claims_to_be_human(gloss_en) or claims_to_be_human(text):
+    if claims:
         return honest, honest_en
     says = bool(re.search(r"\bAI\b|artificial|ఏఐ|एआई|ಎಐ|ஏஐ|എഐ", text))
     return (text if says else f"{honest} {text}".strip()), (gloss_en if re.search(r"\bAI\b", gloss_en) else f"{honest_en} {gloss_en}".strip())
@@ -377,19 +406,31 @@ _APOSTROPHES_OUT = str.maketrans({"\u2019": None, "\u2018": None, "`": None, "\u
 _APOSTROPHES = str.maketrans({"\u2019": "'", "\u2018": "'", "`": "'", "\u00b4": "'"})
 
 
-def _claims_more(reply: str) -> bool:
+# the answer to "is this a machine?" may say "it is handmade, not a machine": there only what the assistant says of itself is a claim
+_NOT_A_THING = re.compile(rf"\bnot\s+(?:an?\s+)?(?:machine|computer){_PHRASE_END}", re.IGNORECASE)
+_OF_ITSELF = re.compile(
+    r"\b(?:i|we)\s*(?:am|are|'m|'re)\s+(?:(?:really|actually|definitely|certainly|surely|of\s+course|honestly)[\s,]+)*not\s+(?:an?\s+)?(?:machines?|computers?)\b"
+    r"|(?<!not\s)\b(?:speaking|talking)\s+(?:to|with)\s+(?:an?\s+)?(?:\w+\s+)?(?:person|human)\b|\b(?:this|it)(?:\s+is|'s)\s+(?:an?\s+)?(?:(?!not\b)\w+\s+)?(?:person|human)\b",
+    re.IGNORECASE,
+)
+
+
+def _claims_more(reply: str, about_goods: bool) -> bool:
     text = reply.translate(_APOSTROPHES)
     for m in _I_AM_REAL.finditer(text):
-        if not _MID_NEGATED_OR_AI.search(m.group("mid")):
+        if not _MID_NEGATED_OR_AI.search(m.group("mid")) and not (about_goods and re.search(r"\bby\b", m.group("mid"), re.IGNORECASE)):   # ("this is made by a real person")
             return True
+    if about_goods:
+        if _OF_ITSELF.search(text):
+            return True
+        text = _NOT_A_THING.sub(" ", text)
     return bool(_A_REAL_ONE_IS_HERE.search(text)) or bool(_NOT_A_MACHINE.search(text))
 
 
-
-def claims_to_be_human(reply: str) -> bool:
+def claims_to_be_human(reply: str, *, about_goods: bool = False) -> bool:
     """A last check on a planned reply, in English, Telugu, Hindi and Kannada (also typed in English letters): it must not say it is a person or deny being an AI. Nothing an employee, a persona or
     an owner writes changes this: it reads what the model is about to say (and no whisper can switch it off: it is code, read after the model, before anything is spoken). A best-effort word filter, not a guarantee."""
-    return bool(_CLAIMS_HUMAN.search(reply)) or bool(_CLAIMS_HUMAN_MORE.search(reply)) or _claims_more(reply)
+    return bool(_CLAIMS_HUMAN.search(reply)) or bool(_CLAIMS_HUMAN_MORE.search(reply)) or _claims_more(reply, about_goods)
 
 
 @lru_cache(maxsize=1)

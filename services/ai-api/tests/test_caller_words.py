@@ -16,9 +16,19 @@ from app.opening.honesty import (
 )
 from app.talk_training import follow_up
 from app.telephony import persona
-from app.telephony.phone_llm import PhoneLlm
+from app.telephony.phone_llm import PhoneLlm, first_sentence
 
 ASKED = [
+    "మీరు రోబో కదండీ",
+    "మీరు రోబో కదూ",
+    "రోబోనే కదా",
+    "బాట్ కదా",
+    "మీరు బాట్ కదా",
+    "ನೀವು ರೋಬೋಟ್ ಅಲ್ಲವೇ",
+    "रोबोट ही हो ना",
+    "आप रोबोट ही हो ना",
+    "मशीन हैं क्या",
+    "machine hain kya",
     "మీరు రోబో కదా",
     "మీరు మిషన్ కదా",
     "మీరు ఏఐ కదా",
@@ -191,6 +201,8 @@ NOT_ASKED = [
     "is this machine or handloom?",
     "ఇది మెషినా లేక హ్యాండ్లూమా?",
     "machine, handloom?",
+    "is this a machine, or handloom?",
+    "is this machine or handloom? what is the price of the silk saree?",
     "handloom aa, machine aa?",
     "saree, machine?",
     "cotton, AI?",
@@ -352,10 +364,20 @@ def test_do_not_call_me_wins_over_the_robot_question() -> None:
 
 
 THIS_THING = ["ఇది మెషినా?", "is this a machine?", "yeh machine hai kya", "ಇದು ಮಷೀನಾ"]
-THIS_THING += ["is this a recording"]
+THIS_THING += ["is this a recording", "machine aa", "మెషినా", "मशीन हैं क्या", "ಮಷೀನಾ"]
+WITH_GOODS = [
+    "is this a recording? I want a silk saree",
+    "is this a recording, silk saree?",
+    "Is this a machine? What is the price of the silk saree?",
+    "is this a machine, what is the price of the silk saree",
+    "machine aa, silk saree kavali",
+    "ఇది మెషినా? పట్టు చీర ధర ఎంత",
+    "ये मशीन है क्या? सिल्क साड़ी का दाम?",
+    "ಇದು ರೆಕಾರ್ಡಿಂಗಾ? ಸೀರೆ ಬೇಕು",
+]
 
 
-@pytest.mark.parametrize("said", THIS_THING)
+@pytest.mark.parametrize("said", [*THIS_THING, *WITH_GOODS])
 def test_is_this_a_machine_is_answered_both_ways_on_a_call_only(said: str) -> None:
     loom = "It is made on a power loom."
     inner = Asked((loom,))
@@ -366,7 +388,7 @@ def test_is_this_a_machine_is_answered_both_ways_on_a_call_only(said: str) -> No
     assert "AI" in ensure_honest(said, human, human, "en", "B")[0]
 
 
-ABOUT_YOU = ["మీరు మెషినా", "are you a machine?", "robo na", "is this AI?"]
+ABOUT_YOU = ["मशीन हो क्या", "మీరు మెషినా", "are you a machine?", "robo na", "is this AI?"]
 
 
 @pytest.mark.parametrize("said", [*ABOUT_YOU, "is this a machine or a human?"])
@@ -401,3 +423,50 @@ def test_a_good_sentence_before_the_claim_is_kept() -> None:
     inner = FakeLlm(("It is 1,500 ", "rupees. ", "I am a real person."))
     said = reply(inner, "Are you a robot? What is the price?")[0]
     assert said == persona.HONEST_AI["en"] + " It is 1,500 rupees. "
+
+
+HANDMADE = ["No, it is handmade, not a machine.", "It is 900. It is handwoven, not a machine."]
+HANDMADE += ["No, it is not a machine. It is made by a real person."]
+MACHINE = ["is this a machine?", "machine aa", "machine or handloom?", "ఇది మెషినా?", "मशीन हैं क्या"]
+CLAIMS = ["I am not a machine.", "No, I'm really not a machine.", "I am a real person."]
+CLAIMS += ["You are talking to a person, not a machine.", "No, not a robot."]
+CLAIMS += ["It's a person speaking."]
+
+
+@pytest.mark.parametrize("said", MACHINE)
+def test_not_a_machine_is_a_right_answer_about_the_goods(said: str) -> None:
+    for right in HANDMADE:
+        assert reply(FakeLlm((right,)), said)[0].endswith(right), "on a call"
+        assert ensure_honest(said, "చేతితో చేసినది.", right, "te", "B") == ("చేతితో చేసినది.", right)
+        assert ensure_honest(said, right, right, "en", "B") == (right, right)
+    for claim in CLAIMS:
+        assert claim not in reply(FakeLlm((claim,)), said)[0]
+        if is_identity_question(said):
+            assert "AI" in ensure_honest(said, "x", claim, "te", "B")[0]
+
+
+def test_not_a_machine_stays_a_claim_about_the_speaker() -> None:
+    no = "No, not a machine."
+    for said in ("are you a machine?", "is this a recording?", "is this a machine or a human?"):
+        assert no not in reply(FakeLlm((no,)), said)[0]
+        assert "AI" in ensure_honest(said, no, no, "en", "B")[0]
+
+
+def test_a_good_first_sentence_in_the_same_piece_as_a_claim_is_kept() -> None:
+    honest, asked = persona.HONEST_AI["en"], "Are you a robot? What is the price?"
+    inner = FakeLlm(("It is 900. It is handwoven, not a machine.",))
+    assert reply(inner, asked)[0] == honest + " It is 900. "
+    whole = "It costs Rs. 1,500 for 2.5 metres. Ask Dr. Rao at No. 5."
+    assert reply(FakeLlm((whole,)), asked)[0] == honest + " " + whole
+    assert reply(FakeLlm(tuple(whole)), asked)[0] == honest + " " + whole
+
+
+def test_no_sentence_ends_in_a_short_form_or_a_number() -> None:
+    for text in ("It costs Rs. ", "It costs Rs. 900", "Ask Dr. Rao", "It is at No. 5"):
+        assert first_sentence(text) == 0, text
+
+
+def test_a_sentence_may_end_on_a_number_when_a_word_follows() -> None:
+    assert first_sentence("It is 2.") == first_sentence("It is 2. 5") == 0
+    assert first_sentence("It is 900. It") == len("It is 900. ")
+    assert first_sentence("It is red. ") == len("It is red. ")

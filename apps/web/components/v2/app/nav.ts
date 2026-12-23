@@ -65,7 +65,7 @@ export const V6_PAGES: readonly NavItem[] = [
   { id: "myassistant", label: "My assistant", icon: "assistant", path: "/my-assistant", roles: ADMINS },
   // IA step 2 (owner, 27 Nov 2026): how the calls went. The first tab of the Performance row; This week stays its second tab (Reports stays reachable)
   { id: "performance", label: "Performance", icon: "report", path: "/performance", module: "reports", roles: WRITERS },
-  { id: "usage", label: "Usage", icon: "report", path: "/usage", feature: "usage", roles: ADMINS }, // what the AI and the team used; always offered to owner and admin while USAGE_SCREENS is on, also under free early access (the Billing row below hides then)
+  { id: "usage", label: "Usage", icon: "report", path: "/usage", feature: "usage", roles: ADMINS }, // what the team used; offered only under free early access (the Billing row below hides then): otherwise it is a part of Billing and the address leads there (lib/screens/flag.ts usageInBilling)
   { id: "billing", label: "Billing", icon: "dues", path: "/billing", also: ["/plans"], roles: ADMINS, unlessFeature: "early_access" }, // free early access (EARLY_ACCESS=1): the row is not offered; the page says so
   // JOBS (planner, 19 Nov): "What you sell" takes the place of Catalogue in the menu; its page is offered by the feature "jobs" (the page itself answers 404 while the flag is off). Every member reads it, Owner and Admin change it.
   { id: "sell", label: "What you sell", icon: "catalogue", path: "/what-you-sell", feature: "jobs", roles: ALL_ROLES },
@@ -457,7 +457,7 @@ export type V6Item = MenuRow & { members: readonly string[]; status?: "assistant
 export type V6Group = { id: MenuGroupId; label: string; items: V6Item[] };
 /**
  * With CONNECT_V2_SCREENS the row "Connectors" opens the ONE new page "Connect your tools" (the address /lead-sources): it comes first, the old Connectors page (which only redirects there, and stays reachable at ?classic=1) is still a member so the row stays lit, but it is no tab
- * (GroupTabs leaves it out). Without the flag nothing changes.
+ * (GroupTabs leaves it out, and Developers too: its page opens from the technical fold of the new page; owner, 23 Dec 2026). Without the flag nothing changes.
  */
 const CONNECT_PAGES = ["lead-sources", "connectors", "integrations", "developers"] as const;
 export function menuGroupsV6(role: Role, view?: PackFrame | null, connect = false): V6Group[] {

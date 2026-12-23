@@ -85,7 +85,9 @@ describe("readFrameData", () => {
       expect(data.assistant).toBe("live");
       expect(readBalance).toHaveBeenCalledTimes(1);
       readBalance.mockResolvedValueOnce({ text: "₹0", low: false, minutesEstimate: 0, exempt: true });
-      expect((await readFrameData("tok", T)).balance, "a billing-exempt workspace shows no balance").toBeNull();
+      const free = await readFrameData("tok", T);
+      expect(free.balance, "a billing-exempt workspace shows no balance").toBeNull();
+      expect(free.free, "and says that its calls are free").toBe("Calls are free");
     } finally {
       vi.unstubAllEnvs();
       readBalance.mockResolvedValue(null);

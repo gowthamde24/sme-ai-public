@@ -18,7 +18,7 @@ const questionsOf = (v: unknown): string[] | null => {
   if (!Array.isArray(v) || v.length > 8) return null;
   const out: string[] = [];
   for (const q of v) {
-    const t = plain(q, 3, 300);
+    const t = plain(q, 2, 160); // the API's own limits (a question 2 to 160 characters, at most 8)
     if (t === null) return null;
     out.push(t);
   }
@@ -50,7 +50,7 @@ function whoOf(v: unknown): Who | null {
 export function parseBatchInput(value: unknown): BatchInput | null {
   if (!isObj(value)) return null;
   const batchId = typeof value.batchId === "string" && UUID.test(value.batchId) ? value.batchId : null;
-  const name = plain(value.name, 1, 200);
+  const name = plain(value.name, 1, 80); // the API's own limit
   const goal = oneOf(value.goal, GOALS);
   const channel = oneOf(value.channel, CHANNELS);
   const language = oneOf(value.language, CALL_LANGS);
