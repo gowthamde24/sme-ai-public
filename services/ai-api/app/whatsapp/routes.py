@@ -32,6 +32,7 @@ from fastapi.responses import JSONResponse, PlainTextResponse
 from pydantic import BaseModel, ConfigDict
 
 from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_role
+from app.config import get_settings
 from app.crm.models import parse_uuid
 from app.display_name import lead_title, real_name
 from app.errors import ApiError, not_found
@@ -516,10 +517,16 @@ def _named(row: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+def _auto_reply_available() -> bool:
+    """`auto_reply_available` (23 Dec 2026, chat screen): whether automatic replies can be sent at all here, so the web never claims "the assistant answers by itself" when it cannot.
+    It is the AUTO_REPLY_ENABLED this API runs with (the worker, which sends them, runs with the same value: docs/contracts/whatsapp-coexistence.md); unset means false."""
+    return bool(getattr(get_settings(), "auto_reply_enabled", False))
+
+
 @router.get("/conversations")
 def list_conversations(ctx: SalesPlus, runtime: RuntimeDep, limit: Annotated[int, Query(ge=1, le=100)] = 50, before: datetime | None = None) -> dict[str, Any]:
     rows = [_named(r) for r in _wa(runtime).repository.conversation_list(ctx.principal.token, ctx.tenant.id, limit, before)]
-    return {"conversations": rows, "next_before": rows[-1]["last_at"] if len(rows) == limit else None}
+    return {"conversations": rows, "next_before": rows[-1]["last_at"] if len(rows) == limit else None, "auto_reply_available": _auto_reply_available()}
 
 
 @router.get("/conversations/{lead_id}")
@@ -531,6 +538,7 @@ def get_conversation(lead_id: str, ctx: SalesPlus, runtime: RuntimeDep, limit: A
         # the reasons and next steps are WhatsApp's; an Instagram reply says its own status and reason (docs/contracts/instagram-dm.md)
         item["not_sent"] = None if item.get("channel") == "instagram" else not_sent.explain(item)
     thread["next_before"] = items[-1]["at"] if len(items) == limit else None
+    thread["auto_reply_available"] = _auto_reply_available()
     return thread
 
 
