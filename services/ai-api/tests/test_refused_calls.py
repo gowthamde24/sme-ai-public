@@ -267,7 +267,7 @@ async def test_a_row_that_does_not_close_is_tried_again_and_is_never_written_twi
 
 
 @arun
-async def test_by_default_nothing_about_a_refused_caller_is_written_and_the_team_is_still_told() -> None:
+async def test_by_default_nothing_about_a_refused_caller_is_written_and_the_team_is_still_told(logs: list[str]) -> None:
     store, mail = Store(), FakeEmailSender()
     svc = service(store, missed=None, capacity=alarm(mail))
     sim, task = await ring(svc, Full(), "call-off")
@@ -275,6 +275,9 @@ async def test_by_default_nothing_about_a_refused_caller_is_written_and_the_team
     await until(lambda: len(mail.sent) == 1, 5)
     assert store.begun == [] and store.numbers == [] and store.notes == [] and sim.heard.audio_bytes == 0
     assert "The business is not told" in mail.sent[0].body and "Missed list" not in mail.sent[0].body
+    text = " ".join(logs)
+    assert "voicelink_inbound refused=too_many_calls" in text and "missed_call" not in text, "the refusal is in the log, and nothing was tried for the Missed list"
+    assert no_number(logs) and not [w for w in (CALLER[-4:], "call-off", "Test Shop", str(TENANT), str(LINE_ID)) if w in text], "no line says who called, which call it was or whom they called"
 
 
 def refused_call(key: str = "k") -> RefusedCall:
