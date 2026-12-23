@@ -62,6 +62,6 @@ export function displayNumber(number: string): string {
 /** The forwarding codes (standard GSM conditional forwarding: "when I do not answer"); `null` = no standard code to show, the text says where to look. */
 export const COMPANIES = ["airtel", "vi", "bsnl", "jio"] as const;
 export type Company = (typeof COMPANIES)[number];
-/** "While your business is being checked, calls are paused" (C1's #1709): ONLY the API's `takes_real_calls: false` on a number in the state `kyc_pending`; anything else keeps the page as it was. */
+/** "Calls are paused until your business is checked" (C1's #1709): ONLY the API's `takes_real_calls: false` on a number in the state `kyc_pending`; anything else keeps the page as it was. */
 export const callsPaused = (n: OwnNumber | null | undefined): boolean => n?.takesRealCalls === false && n.state === "kyc_pending";
 export const forwardCode = (company: Company, number: string): { on: string; off: string } | null => (company === "jio" || !isNumber(number) ? null : { on: `**61*${number}#`, off: "##61#" });

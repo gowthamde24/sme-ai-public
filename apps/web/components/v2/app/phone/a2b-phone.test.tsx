@@ -17,7 +17,7 @@ import { VerifyBusiness } from "./VerifyBusiness";
 
 afterEach(cleanup);
 const WORDS = Object.fromEntries(Object.entries(appDict("en") as Record<string, string>).filter(([k]) => k.startsWith("pick.") || k.startsWith("phn.")));
-const PAUSED = "While your business is being checked, calls are paused.";
+const PAUSED = "Calls are paused until your business is checked.";
 const ROW = { number: "+919429492465", display: "+91 94294 92465", type: "mobile", state: "kyc_pending", label: null };
 const own = (over: Partial<OwnNumber> = {}): OwnNumber => ({ number: "+919429492465", display: "+91 94294 92465", type: "mobile", state: "kyc_pending", label: null, ...over });
 const STATUS = (over: Partial<KycStatus> = {}): KycStatus => ({ state: "not_started", accountType: null, step: null, steps: {}, missing: [], reason: null, ...over });
@@ -77,7 +77,7 @@ describe("the forwarding codes ('Keep your shop number too')", () => {
   });
 });
 
-describe("'While your business is being checked, calls are paused' on the other number views", () => {
+describe("'Calls are paused until your business is checked' on the other number views", () => {
   it("Verify your business: the note says paused for false + kyc_pending, today's note otherwise", () => {
     render(<VerifyBusiness words={WORDS} status={STATUS({ state: "created", accountType: "individual" })} own={own({ takesRealCalls: false })} canEdit actions={actions()} buyHref="/b" />);
     expect(document.querySelector('[data-part="verify-note"]')?.textContent).toBe(PAUSED);
