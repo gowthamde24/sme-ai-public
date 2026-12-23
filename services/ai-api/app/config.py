@@ -606,6 +606,10 @@ class Settings(BaseSettings):
     google_contacts_import: Literal["off", "on"] = "off"
     public_web_base_url: str | None = None
     telephony_max_concurrent: int = 2
+    # TELEPHONY_FAKE_PROVIDERS (23 Dec 2026): a load test's switch (scripts/voicelink_load.py).
+    # Calls are answered by a pretend recogniser, voice and model (no provider is asked) and no call
+    # is placed. Off by default; refused at start with TELEPHONY_MODE=live.
+    telephony_fake_providers: bool = False
     # the longest an inbound call may run, in seconds (never above 300);
     # owner, 6 Nov 2026: 180 on staging's own number
     telephony_max_call_s: int = 300
@@ -755,6 +759,7 @@ class Settings(BaseSettings):
     voicelink_channel_supply: bool = False
     voicelink_channel_min_free: int = 2                    # buy when fewer free channels than this are left  # noqa: E501
     voicelink_channel_monthly_max: int = 3                 # at most this many channels bought by the job in one calendar month  # noqa: E501
+    voicelink_channel_buys_per_day: int = Field(default=1, ge=0, le=10)   # purchases (of 1 to 3 channels each) in one day; the monthly limit above still holds  # noqa: E501
     # business KYC per VoiceLink client (Model B, 24 Nov 2026; docs/contracts/business-kyc.md):
     # off in production. ON: a number is bought under the workspace's OWN client once its KYC
     # is complete (else `kyc_required`); KYC_RETURN_URL is the page DigiLocker returns to.

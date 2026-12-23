@@ -771,11 +771,18 @@ def build_runtime(settings: Settings) -> Runtime | None:
     server_token = server_token_of(settings, config)   # app/server_calls.py
     voice_stack = build_voice(settings)
     live_calls = LiveCalls()
+    block_check = BlockCheck()   # SIGNUP_BOUNCES: bound below
     billing_webhook = _billing_webhook_session(settings, config)
     kyc_server = billing_webhook.token if billing_webhook is not None else None
     business_kyc = build_business_kyc(settings, config.rest_url, config.anon_key, kyc_server)
     phone_inbound = build_phone_inbound(
-        settings, config.rest_url, config.supabase_url, config.anon_key, live_calls, key_ring
+        settings,
+        config.rest_url,
+        config.supabase_url,
+        config.anon_key,
+        live_calls,
+        key_ring,
+        mail_sender=_notice_sender(settings, block_check),
     )
     billing_provider = _billing_provider(settings)
     # the provider usage ledger, as the scheduler account; None when that account is not configured
@@ -803,7 +810,6 @@ def build_runtime(settings: Settings) -> Runtime | None:
         settings, config.rest_url, f"{config.supabase_url}/auth/v1", config.anon_key,
         workspace_secrets,
     ))
-    block_check = BlockCheck()   # SIGNUP_BOUNCES: bound below
     runtime = Runtime(
         verifier=TokenVerifier.from_config(config),
         repository=PostgrestTenantRepository(config.rest_url, config.anon_key),

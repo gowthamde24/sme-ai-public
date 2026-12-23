@@ -33,8 +33,10 @@ from app.telephony.inbound_routes import (
     OutboundCall,
     StarletteWire,
     _close,
+    _number_keeper,
     _prepare,
     _service,
+    caller_marks,
     run_admitted,
 )
 from app.telephony.plivo_outbound import (
@@ -45,6 +47,7 @@ from app.telephony.plivo_outbound import (
     frame_goal,
     opening_for,
 )
+from app.telephony.refused_calls import RefusedCall
 from app.telephony.wire import VOICELINK
 
 log = logging.getLogger("app.telephony.voicelink")
@@ -129,11 +132,55 @@ async def handle(service: InboundService | None, bv: Any, live: Any, token: str,
     decision = await admit(start, service.gate_settings, find_line=service.store.line_find, active_calls=live.count() if live is not None else 0, now=inbound.now_utc(),
                            tenant_active=getattr(live, "count_for_tenant", None))
     if isinstance(decision, gate.Refused):
+        if decision.reason == "too_many_calls":
+            _missed(service, start, key)
+            _lines_full(service, live)
         return await _refuse(wire, line, decision.reason)
+    service.missed.answered(_call_key(key, start))
+    _call_taken(service, live)
     preparing = asyncio.ensure_future(_prepare(service, bv, start))
     line.admitted_ms = round((inbound.monotonic() - began) * 1000)
     _background(asyncio.to_thread(_activate_numbers, service, start.to_number))   # an admitted inbound call on this line: the phone network has switched the number on (never delays the first sound)
     await run_admitted(service, bv, live, wire, line, start, decision, preparing, provider=PROVIDER)
+
+
+def _call_key(key: bytes, start: Any) -> str:
+    """One call of the provider, as a fingerprint. A start without a call id: the same caller on the same line."""
+    return inbound.fingerprint(key, start.call_sid or f"{start.from_number}|{start.to_number}")
+
+
+def _missed(service: InboundService, start: Any, key: bytes) -> None:
+    """Every line is busy: the shop gets this call as a missed call (app/telephony/refused_calls.py). Only hands it over: it waits for nothing and never fails the refusal."""
+    try:
+        line_no = normalise_line(start.to_number)
+        if line_no is None:
+            return
+        ending, hidden = caller_marks(service.gate_settings, start, None)
+        number = None if hidden else normalise(start.from_number)
+        service.missed.record(service.store, RefusedCall(key=_call_key(key, start), line=line_no, provider=PROVIDER, language=service.language, ending=ending, hidden=hidden,
+                                                         keeper_for=lambda tenant: _number_keeper(service, tenant, number)))
+    except Exception as exc:  # noqa: BLE001 - only the class is logged
+        log.error("missed_call not_recorded why=%s", exc.__class__.__name__)
+
+
+def _lines_full(service: InboundService, live: Any) -> None:
+    """Tells the team about a refused call: the platform's limit, or only that business's own lines. Never fails the refusal."""
+    if service.capacity is None:
+        return
+    try:
+        service.capacity.refused(platform=live is not None and live.count() >= service.gate_settings.max_concurrent)
+    except Exception as exc:  # noqa: BLE001
+        log.error("call_capacity not_told why=%s", exc.__class__.__name__)
+
+
+def _call_taken(service: InboundService, live: Any) -> None:
+    """Tells the team when this call brings the live calls within two of the limit (it is not in the live count yet, so it is added here). Never fails the call."""
+    if service.capacity is None or live is None:
+        return
+    try:
+        service.capacity.started(live.count() + 1)
+    except Exception as exc:  # noqa: BLE001
+        log.error("call_capacity not_told why=%s", exc.__class__.__name__)
 
 
 def _uuid(value: Any) -> uuid.UUID | None:
@@ -177,11 +224,13 @@ async def _outbound(service: InboundService, bv: Any, live: Any, wire: Any, line
     if state is None or state.get("direction") != "outbound" or state.get("provider") != PROVIDER or state.get("state") not in ("queued", "ringing"):
         return await _refuse(wire, line, "no_admission")
     if live is not None and live.count() >= service.gate_settings.max_concurrent:
+        _lines_full(service, live)
         return await _refuse(wire, line, "too_many_calls")
     limits = getattr(service.store, "workspace_lines", None)   # EXTRA_LINES: this workspace's own lines (the call is not in the live count yet; the database's count would hold its own ringing row, so only this process's own is read here)
     if live is not None and limits is not None:
         total = await asyncio.to_thread(limits.total, tenant)
         if total is not None and live.count_for(tenant) >= total:
+            _lines_full(service, live)
             return await _refuse(wire, line, "too_many_calls")
     typed = PENDING.take(row) if kind in ("goal", "task") else None
     if kind == "goal" and typed is None:
@@ -199,6 +248,7 @@ async def _outbound(service: InboundService, bv: Any, live: Any, wire: Any, line
     preparing = asyncio.ensure_future(_prepare(service, bv, full, outbound))
     line.admitted_ms = round((inbound.monotonic() - began) * 1000)
     log.info("voicelink_outbound admitted call_fp=%s", str(row)[:8])
+    _call_taken(service, live)
     await run_admitted(service, bv, live, wire, line, full, decision, preparing, provider=PROVIDER, outbound=outbound)
 
 
