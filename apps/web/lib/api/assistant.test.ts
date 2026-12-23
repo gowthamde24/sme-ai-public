@@ -45,8 +45,12 @@ describe("sources and draft cards", () => {
   it.each([["kind", "dashboard"], ["id", "x"], ["label", 5], ["target", { type: "company", id: ID }]])("a source with %s = %j is a contract error", (k, v) => {
     expect(() => parseSource({ ...SOURCE, [k]: v })).toThrow(ApiContractError);
   });
-  it.each([["status", "sent"], ["status", "approved"], ["machine_draft", "yes"], ["kind", "order"], ["language", "fr"], ["title", 5], ["summary", null], ["target", { type: "dashboard", id: ID }]])("a draft card with %s = %j is a contract error", (k, v) => {
+  it.each([["status", "sent"], ["status", "approved"], ["machine_draft", "yes"], ["kind", "order"], ["language", 4], ["title", 5], ["summary", null], ["target", { type: "dashboard", id: ID }]])("a draft card with %s = %j is a contract error", (k, v) => {
     expect(() => parseDraftCard({ ...DRAFT, [k]: v })).toThrow(ApiContractError);
+  });
+  it("reads an answer in every language C1 writes, and an unknown language is not told, never the end of the answer", () => {
+    for (const language of ["en", "te", "hi", "kn", "ta", "ml", "mr"]) expect(parseDraftCard({ ...DRAFT, language }).language).toBe(language);
+    expect(parseDraftCard({ ...DRAFT, language: "gu" }).language).toBeNull();
   });
   it("a draft card is always a draft, never sent or approved", () => {
     expect(parseDraftCard(DRAFT).status).toBe("draft");

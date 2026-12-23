@@ -234,3 +234,12 @@ def test_a_business_that_chose_other_says_what_kind_of_business_it_is() -> None:
     assert [f["text"] for f in pack.facts if f["kind"] == "business"] == ["What kind of business this is: Tent house and decorations."]
     assert not [f for f in fact_pack.build({"business_type": None}).facts if f["kind"] == "business"]
     assert not [f for f in fact_pack.build({}).facts if f["kind"] == "business"]
+
+
+def test_a_price_per_bag_or_square_foot_is_said_with_that_unit() -> None:
+    raw = {"prices": [
+        {"name": "Cement", "unit": "bag", "paise": 38000, "moq": 1, "tax_bps": 1800, "tier": False},
+        {"name": "Paver", "unit": "sq_ft", "paise": 5500, "moq": 1, "tax_bps": 1800, "tier": False},
+    ]}
+    text = text_of(fact_pack.build(raw, now=TUE_11))
+    assert "Cement: Rs 380 per bag" in text and "Paver: Rs 55 per square foot" in text and "sq_ft" not in text

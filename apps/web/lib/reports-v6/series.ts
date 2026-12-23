@@ -22,14 +22,18 @@ export function countPerDay(moments: readonly string[], days: readonly string[])
 }
 
 export type LeadLike = { createdAt: string; source: string | null };
-/** Enquiries: the leads that arrived in the period, per day, the count in the period before, and where they came from (most first; leads with no source are "other"). */
+/** Leads the shop added itself or found (a file, a sheet, a pasted list, contacts, Find customers): nobody contacted the shop there. The API's own list of import tags (lead_sources/models.py IMPORT_TAGS) and the lead finder. */
+const NOT_ASKED = new Set(["excel_upload", "google_sheet", "pasted_list", "vcard", "lead_finder"]);
+
+/** "People who asked", one definition for the whole page: the new leads who contacted the shop (never an added list; junk is left out by the read), per day, the count in the period before, and where they came from (most first; leads with no source are "other"). */
 export function enquiryFigures(leads: readonly LeadLike[], period: Pick<Period, "days" | "previous">): { perDay: number[]; total: number; previous: number; sources: { source: string; count: number }[] } {
-  const perDay = countPerDay(leads.map((l) => l.createdAt), period.days);
+  const asked = leads.filter((l) => !NOT_ASKED.has(l.source ?? ""));
+  const perDay = countPerDay(asked.map((l) => l.createdAt), period.days);
   const from = period.days[0];
   const to = period.days[period.days.length - 1];
   const counts = new Map<string, number>();
   let previous = 0;
-  for (const l of leads) {
+  for (const l of asked) {
     const d = indiaDay(l.createdAt);
     if (inRange(d, from, to)) counts.set(l.source ?? "other", (counts.get(l.source ?? "other") ?? 0) + 1);
     else if (inRange(d, period.previous.from, period.previous.to)) previous += 1;
@@ -56,12 +60,13 @@ export function visitFigures(visits: readonly VisitLike[], period: Pick<Period, 
   return { perDay, total: perDay.reduce((s, n) => s + n, 0), previous, bought };
 }
 
-/** Sales from visits: what the orders of the visits that ended in a purchase add up to, per day of the visit and in all, the same for the period before, and how many orders could not be found (their money is not counted, and the page says so). */
-export function salesFigures(visits: readonly VisitLike[], orderPaise: ReadonlyMap<string, number>, period: Pick<Period, "days" | "previous">): { perDay: number[]; total: number; previous: number; missing: number } {
+/** Sales from visits: what the orders of the visits that ended in a purchase add up to, per day of the visit and in all, the same for the period before, and how many orders could not be found in each (their money is not counted: the page says so, and draws no comparison). */
+export function salesFigures(visits: readonly VisitLike[], orderPaise: ReadonlyMap<string, number>, period: Pick<Period, "days" | "previous">): { perDay: number[]; total: number; previous: number; missing: number; missingBefore: number } {
   const at = new Map(period.days.map((d, i) => [d, i]));
   const perDay = period.days.map(() => 0);
   let previous = 0;
   let missing = 0;
+  let missingBefore = 0;
   for (const v of visits) {
     if (v.status === "cancelled" || v.outcome !== "bought") continue;
     const paise = v.order_id ? orderPaise.get(v.order_id) : undefined;
@@ -69,12 +74,13 @@ export function salesFigures(visits: readonly VisitLike[], orderPaise: ReadonlyM
     if (i === undefined && !inRange(v.date, period.previous.from, period.previous.to)) continue;
     if (paise === undefined) {
       if (i !== undefined) missing += 1;
+      else missingBefore += 1;
       continue;
     }
     if (i !== undefined) perDay[i] += paise;
     else previous += paise;
   }
-  return { perDay, total: perDay.reduce((s, n) => s + n, 0), previous, missing };
+  return { perDay, total: perDay.reduce((s, n) => s + n, 0), previous, missing, missingBefore };
 }
 
 export type Change = { dir: "up" | "down" | "same"; diff: number; /** whole percent of the earlier figure; null when the earlier figure was zero */ percent: number | null };

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { skippedRows } from "./shape";
 import { ApiContractError } from "./client";
 import {
   addField,
@@ -53,7 +54,7 @@ describe("enquiries API client", () => {
 
   it("parses an enquiry and refuses one that does not match the contract", () => {
     expect(parseEnquiry(ENQUIRY).channel).toBe("whatsapp");
-    for (const broken of [{ ...ENQUIRY, channel: "fax" }, { ...ENQUIRY, body: 5 }, { ...ENQUIRY, truncated_from: "6001" }, { ...ENQUIRY, id: undefined }, "text", null])
+    for (const broken of [{ ...ENQUIRY, channel: 4 }, { ...ENQUIRY, body: 5 }, { ...ENQUIRY, truncated_from: "6001" }, { ...ENQUIRY, id: undefined }, "text", null])
       expect(() => parseEnquiry(broken)).toThrow(ApiContractError);
     expect(() => parseCaptured({ enquiry: ENQUIRY, text_changed: "yes", truncated: false })).toThrow(ApiContractError);
     expect(parseCaptured({ enquiry: ENQUIRY, text_changed: true, truncated: false }).text_changed).toBe(true);
@@ -93,6 +94,13 @@ describe("enquiries API client", () => {
     expect(f.mock.calls[0][0]).toBe(`http://api.test/v1/tenants/${TENANT}/enquiries/${ENQ}/requirement`);
     globalThis.fetch = respond({ not: "a list" }) as unknown as typeof fetch;
     await expect(fetchLeadEnquiries("tok", TENANT, LEAD)).rejects.toThrow(ApiContractError);
+  });
+
+  it("an Instagram enquiry is read, a newer place reads Other, and a row that cannot be read is left out and counted", async () => {
+    globalThis.fetch = respond([{ ...ENQUIRY, channel: "instagram" }, { ...ENQUIRY, channel: "telegram" }, { ...ENQUIRY, channel: null }]) as unknown as typeof fetch;
+    const list = await fetchLeadEnquiries("tok", TENANT, LEAD);
+    expect(list.map((e) => e.channel)).toEqual(["instagram", "other"]);
+    expect(skippedRows(list)).toBe(1);
   });
 
   it("decides, adds, confirms and discards through the right endpoints", async () => {

@@ -31,8 +31,8 @@ export default async function LeadReportPage({ params, searchParams }: PageProps
   const query = await searchParams;
   const got = await leadContext(tenantId, { roles: ["owner", "admin"], on: outreachScreens() !== "off" });
   if (!got.ok) return got.page;
-  // design system v6: one Reports page, results first (the lead report's numbers are in it)
-  if (designV6()) redirect(`/app/tenants/${tenantId}/report`);
+  // design system v6: one Performance page (the lead report's numbers are in it)
+  if (designV6()) redirect(`/app/tenants/${tenantId}/performance`);
   const { accessToken, userId } = got.ctx;
   const lang = await getLang();
   const words = wordsFor(lang, ["ld.report.", "ld.source."]);

@@ -1,0 +1,14 @@
+# Calls are free for you
+You do not need to add credits for calls.
+{label="Limit for your assistant's help in the app"}
+## Limit for your assistant's help in the app
+86% of today's AI limit used
+{role=progressbar label="86% of today's AI limit used"}
+Starts again 24 Dec, 12 am
+{role=status} At the limit your assistant still answers you in the app, but the answers can be simpler. Only at three times the limit does this help stop until it starts again.
+Phone calls with your customers are not part of this limit.
+summary: Have a code?
+form:
+Code
+<text name=code label="Code" required maxlength=24 autocomplete=off>
+[button type=submit: Add the credit]

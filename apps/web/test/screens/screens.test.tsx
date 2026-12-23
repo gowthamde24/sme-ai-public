@@ -80,6 +80,7 @@ vi.mock("@/components/v2/app/my-assistant/LazyMyAssistant", async () => ({
   KnowledgeStep: (await import("@/components/v2/app/lead-setup/KnowledgeStep")).KnowledgeStep,
 }));
 // Settings, Quotes (J39): the two policy forms are lazy chunks on a real page; the snapshot draws them itself
+vi.mock("@/components/v2/app/campaigns/LazyCampaignForm", async () => ({ CampaignForm: (await import("@/components/v2/app/campaigns/CampaignForm")).CampaignForm }));
 vi.mock("@/components/v2/app/campaigns/LazyOffer", async () => ({ OfferForm: (await import("@/components/v2/app/campaigns/OfferForm")).OfferForm, OfferAudience: (await import("@/components/v2/app/campaigns/OfferAudience")).OfferAudience }));
 vi.mock("@/components/v2/app/materials/LazyPolicyForm", async () => ({ PolicyForm: (await import("@/components/v2/app/materials/PolicyForm")).PolicyForm }));
 vi.mock("@/app/app/tenants/[tenantId]/quote-policy/LazyQuotePolicyForm", async () => ({ QuotePolicyForm: (await import("@/app/app/tenants/[tenantId]/quote-policy/quote-policy-form")).QuotePolicyForm }));
@@ -183,6 +184,12 @@ vi.mock("@/lib/api/assistant-knows", async (orig) => {
   const real = await orig<typeof import("@/lib/api/assistant-knows")>();
   const { handlers } = await import("./state");
   return { ...real, readKnows: async (...a: Parameters<typeof real.readKnows>) => (handlers.readKnows ? handlers.readKnows(...a) : real.readKnows(...a)) };
+});
+// Billing and Usage ask the menu's balance first whether the shop's calls are free: a scenario that sets `readBalance` answers it; any other keeps the real read (as before)
+vi.mock("@/lib/balance/source", async (orig) => {
+  const real = await orig<typeof import("@/lib/balance/source")>();
+  const { handlers } = await import("./state");
+  return { ...real, readBalance: async (...a: Parameters<typeof real.readBalance>) => (handlers.readBalance ? handlers.readBalance(...a) : real.readBalance(...a)) };
 });
 
 // The Office decides on the device which view to draw first (office/view.ts); the plain-text snapshot is the List, which every device can show.

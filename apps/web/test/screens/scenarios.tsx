@@ -59,6 +59,7 @@ import { parseActivity, parseActivityUsage, parseEndpoints, parseEvents } from "
 import { parseBalanceAndDebt, parseInvoice, parseOptions, parseStatement, parseTopups } from "@/lib/api/credits";
 import { parsePerformance } from "@/lib/api/performance";
 import { parseUsageByEmployee } from "@/lib/api/usage-by-employee";
+import { parseBalance as parseMenuBalance } from "@/lib/balance/source";
 import { parseBillingBalance } from "@/lib/billing-v6/balance";
 import { parseActivity as parseEmployeeActivity, parseEmployee, parseEmployees } from "@/lib/api/employees";
 import { parseList, parseLists, parseRows } from "@/lib/api/lists";
@@ -1514,6 +1515,7 @@ add({ id: "add-lead", render: withLeadsFlag("mock", async () => (await import("@
 add({ id: "import-leads-off", roles: ["owner"], render: withLeadsFlag(undefined, async () => (await import("@/app/app/tenants/[tenantId]/import/page")).default(props({}))), handlers: base });
 add({ id: "lead-sources", render: withLeadsFlag("mock", async () => (await import("@/app/app/tenants/[tenantId]/lead-sources/page")).default(props({}))), handlers: base });
 // Usage (USAGE_SCREENS=mock): the AI meters and the calls and minutes of the team
+add({ id: "usage-moved", roles: ["owner"], env: { USAGE_SCREENS: "1", CREDITS_SCREENS: "1", DESIGN_V6: "1" }, render: async () => (await import("@/app/app/tenants/[tenantId]/usage/page")).default(props({})), handlers: base });
 add({ id: "usage-mock", roles: ["owner", "admin"], env: { USAGE_SCREENS: "mock" }, render: async () => (await import("@/app/app/tenants/[tenantId]/usage/page")).default(props({})), handlers: base });
 add({ id: "lead-source-guide", roles: ["owner", "admin"], render: withLeadsFlag("mock", async () => (await import("@/app/app/tenants/[tenantId]/lead-sources/guides/[guide]/page")).default(props({ guide: "sheet" }))), handlers: base });
 // -- scenarios: top-ups (web/ds-topups)
@@ -1648,11 +1650,8 @@ const reportsV6Reads = (role: Role): Record<string, Handler> => ({
   fetchOrders: () => parseOrderPage({ items: [{ ...ORDER_JSON, id: V6R_ORDER, order_total_paise: 24_000_000 }], next_cursor: null }),
   listCalls: async () => (await callsModule()).parseCallsPage({ items: Array.from({ length: 6 }, (_, i) => ({ ...CALL_ROW, id: `99999999-9999-4999-8999-99999999994${i}`, direction: "inbound", created_at: "2026-10-03T12:00:00Z", cost_paise: 500, lead_id: null })), next_cursor: null, poll_after_s: 5 }),
 });
-add({ id: "reports-v6", roles: ["owner", "admin", "sales"], render: reportsV6Page(), handlers: reportsV6Reads });
+add({ id: "reports-v6", roles: ["owner", "sales"], render: reportsV6Page(), handlers: reportsV6Reads }); // the address leads to Performance
 add({ id: "reports-v6-today", roles: ["owner"], render: reportsV6Page({ range: "today" }), handlers: reportsV6Reads });
-add({ id: "reports-v6-month", roles: ["owner"], render: reportsV6Page({ range: "month" }), handlers: reportsV6Reads });
-add({ id: "reports-v6-no-lead-desk", roles: ["owner"], render: () => withEnv(V6_ENV, async () => (await import("@/app/app/tenants/[tenantId]/report/page")).default(props({}))), handlers: (role) => ({ ...reportHandlers(role), fetchQuotes: () => { throw new ApiRequestError(503, "api_unreachable", "x"); } }) });
-add({ id: "reports-v6-empty", roles: ["owner"], render: reportsV6Page(), handlers: (role) => ({ ...reportHandlers(role), listVisits: () => ({ from: "2026-10-05", to: "2026-10-06", items: [] }), getOutreachReport: () => parseOutreachReport({ from_day: "2026-10-05", to_day: "2026-10-06", by_source: [], total: { leads: 0, calls: 0, connected_rate: 0, interested_pct: 0, bookings: 0, call_cost_paise: 0, lead_cost_paise: 0, cost_per_booking_paise: null } }), fetchQuotes: () => [] }) });
 add({ id: "lead-report-v6-moved", roles: ["owner"], render: () => withEnv({ ...V6_ENV, OUTREACH_SCREENS: "1" }, async () => (await import("@/app/app/tenants/[tenantId]/lead-report/page")).default(props({}))), handlers: (role) => cons(role) });
 // campaigns (design system v6): the lists of Lead Desk as cards (plan cards with the test estimate, progress, Pause), and the reminder campaigns of a business type with their results
 const outreachV6 = (extra: Record<string, string> = {}) => () => withEnv({ ...V6_ENV, OUTREACH_SCREENS: "1", ...extra }, async () => (await import("@/app/app/tenants/[tenantId]/outreach/page")).default(props({})));
@@ -1862,10 +1861,6 @@ add({ id: "jobs-pg-calls-empty", roles: ["owner"], render: jpCalls(), handlers: 
 add({ id: "jobs-pg-leads", env: { ...LEADS_V6_ENV, ...JP_ENV }, roles: ["owner", "sales", "viewer"], render: leadsV6Page({}), handlers: leadsV6Reads });
 add({ id: "jobs-pg-leads-filtered", env: { ...LEADS_V6_ENV, ...JP_ENV }, roles: ["owner"], render: leadsV6Page({ chip: "new", source: "meta_lead_ads" }), handlers: leadsV6Reads });
 add({ id: "jobs-pg-leads-empty", env: { ...LEADS_V6_ENV, ...JP_ENV }, roles: ["owner"], render: leadsV6Page({}), handlers: (role) => ({ ...outreachReads(role), ...finderHandlers(null, [])(role), listDeskLeads: () => ({ leads: [], nextCursor: null }), listVisits: () => ({ from: "2026-08-22", to: "2026-10-22", items: [] }) }) });
-const jpReports = (search: Record<string, string> = {}) => () => withEnv({ ...V6_ENV, ...JP_ENV, OUTREACH_SCREENS: "1" }, async () => (await import("@/app/app/tenants/[tenantId]/report/page")).default(props({}, search)));
-add({ id: "jobs-pg-reports", roles: ["owner", "admin", "sales"], render: jpReports(), handlers: reportsV6Reads });
-add({ id: "jobs-pg-reports-today", roles: ["owner"], render: jpReports({ range: "today" }), handlers: reportsV6Reads });
-add({ id: "jobs-pg-reports-custom", roles: ["owner"], render: jpReports({ range: "custom", from: "2026-09-30", to: "2026-10-05" }), handlers: reportsV6Reads });
 const jpCatalogue = (search: Record<string, string> = {}) => () => withEnv({ ...V6_ENV, ...JP_ENV }, async () => (await cataloguePage())(props({}, search)));
 add({ id: "jobs-pg-catalogue", roles: ["owner", "sales"], render: jpCatalogue(), handlers: catalogueHandlers });
 add({ id: "jobs-pg-catalogue-filtered", roles: ["owner"], render: jpCatalogue({ fabric: "soft_silk", stock: "few_left", colour: "blue", q: "blue" }), handlers: catalogueHandlers });
@@ -1953,17 +1948,29 @@ add({ id: "credits-page-debt", roles: ["owner"], render: () => creditsEnv(async 
 const crPage = (search: Record<string, string>) => () => creditsEnv(async () => (await import("@/app/app/tenants/[tenantId]/billing/page")).default(props({}, search)));
 add({ id: "credits-statement-tab", roles: ["owner", "admin"], render: crPage({ tab: "statement" }), handlers: crHandlers(false) });
 add({ id: "credits-details-tab", roles: ["owner", "admin"], render: crPage({ tab: "details" }), handlers: crHandlers(false) });
+// the next payment for the phone number as a bar, what was used as a bar (23 Dec 2026): a balance that does not cover it, one that does, and the limit for help in the app from 80%
+const CR_NEXT = { balance_paise: 8850, low: false, minutes_estimate: 17, next_rent_paise: 49900, next_rent_due_on: "2027-01-18", rent_shortfall_paise: 41050, rent_overdue: false };
+const CR_RENT = { ...CR_USAGE, total_spent_paise: 56400, total_spent_text: "₹564", searches: { spent_paise: 0, spent_text: "₹0", searches: 0, share: 0 }, rent: { label: "Phone number and other charges", spent_paise: 49900, spent_text: "₹499", share: 0.8848 } };
+add({ id: "credits-next-short", roles: ["owner"], env: { USAGE_SCREENS: "1" }, render: crPage({}), handlers: (role) => ({ ...crHandlers(false)(role), getBalance: () => parseBalanceAndDebt(CR_NEXT), getUsageByEmployee: () => parseUsageByEmployee(CR_RENT), getAiUsage: () => parseAiUsage({ today_percent: 86, month_percent: 40, resets_at_today: "2026-12-23T18:30:00Z", resets_at_month: "2027-01-01T18:30:00Z", state: "warn" }) }) });
+add({ id: "credits-next-covered", roles: ["owner"], render: crPage({}), handlers: (role) => ({ ...crHandlers(false)(role), getBalance: () => parseBalanceAndDebt({ ...CR_NEXT, balance_paise: 90000, rent_shortfall_paise: 0 }), getUsageByEmployee: () => parseUsageByEmployee(CR_RENT) }) });
+// a shop whose calls are free (review of #1726): the usage API knows nothing about its calls (they are not charged), so no count and no "no calls" on Billing or on the old Usage page, only the limit for help in the app once it is near
+const FREE_API = { balance_paise: 0, balance_text: "₹0", low: true, topup_available: true, plan_id: "calls_payg", plan_name: "Pay per use", exempt: true };
+const freeShop = (api: object) => (role: Role): Record<string, Handler> => ({ ...crHandlers(false, true)(role), readBalance: () => parseMenuBalance(api), getUsageByEmployee: () => { throw new Error("a free shop's calls are not in this read"); }, getAiUsage: () => parseAiUsage({ today_percent: 86, month_percent: 40, resets_at_today: "2026-12-23T18:30:00Z", resets_at_month: "2027-01-01T18:30:00Z", state: "warn" }) });
+add({ id: "billing-free-shop", roles: ["owner", "admin"], env: { USAGE_SCREENS: "1" }, render: crPage({}), handlers: freeShop(FREE_API) });
+add({ id: "billing-early-access-plan", roles: ["owner"], env: { USAGE_SCREENS: "1" }, render: crPage({}), handlers: freeShop({ ...FREE_API, exempt: undefined, plan_id: "early_access" }) });
+add({ id: "usage-early-access", roles: ["owner"], env: { USAGE_SCREENS: "1", CREDITS_SCREENS: "1", DESIGN_V6: "1", EARLY_ACCESS: "1" }, render: async () => (await import("@/app/app/tenants/[tenantId]/usage/page")).default(props({})), handlers: freeShop(FREE_API) });
 add({ id: "credits-spend-90", roles: ["owner"], render: crPage({ days: "90" }), handlers: (role) => ({ ...crHandlers(false)(role), getUsageByEmployee: () => parseUsageByEmployee({ ...CR_USAGE, days: 90 }) }) });
 add({ id: "credits-spend-nothing", roles: ["owner"], render: crPage({}), handlers: (role) => ({ ...crHandlers(false)(role), getUsageByEmployee: () => parseUsageByEmployee({ ...CR_USAGE, total_spent_paise: 0, total_spent_text: "₹0", employees: [{ ...CR_EMP, employee_id: "66666666-6666-4666-8666-666666666666", spent_paise: 0, spent_text: "₹0", calls: 0, minutes: 0, avg_paise_per_call: null, avg_per_call_text: null, avg_call_seconds: null, share: null }], searches: { spent_paise: 0, spent_text: "₹0", searches: 0, share: null }, daily_spend_paise: null, runway_days: null, runway_text: null, spent_24h_paise: 0, spent_24h_text: "₹0", calls_30d: 0, last_top_up: null }) }) });
 add({ id: "credits-no-usage-route", roles: ["owner"], render: crPage({}), handlers: (role) => ({ ...crHandlers(false)(role), getUsageByEmployee: () => { throw new ApiRequestError(404, "not_found", "x"); } }) });
 // PERFORMANCE (IA step 2; C1's docs/contracts/insights.md): how the calls went, a plain page for Owner, Admin and Sales
 const PERF = { days: 30, include_test: false, attempt_limit: 3, calls: { total: 42, answered: 25, qualified: 12, callbacks: 4, answer_rate: 0.6098, qualified_rate: 0.48 }, never_reached: 5, speed_to_first_call_median_s: 190, avg_attempts_to_reach: 1.6, funnel: { received: 30, dialed: 26, answered: 20, qualified: 11, visit_booked: 6 }, by_day: Array.from({ length: 30 }, (_, i) => ({ day: `2026-11-${String(i + 1).padStart(2, "0")}`, calls: (i * 7) % 6, answered: (i * 7) % 4, qualified: (i * 7) % 2 })) };
 const PERF_NONE = { ...PERF, calls: { total: 0, answered: 0, qualified: 0, callbacks: 0, answer_rate: null, qualified_rate: null }, never_reached: 0, speed_to_first_call_median_s: null, avg_attempts_to_reach: null, funnel: { received: 0, dialed: 0, answered: 0, qualified: 0, visit_booked: 0 }, by_day: PERF.by_day.map((d) => ({ ...d, calls: 0, answered: 0, qualified: 0 })) };
-const perfPage = (search: Record<string, string> = {}) => () => import("@/app/app/tenants/[tenantId]/performance/page").then((m) => m.default(props({}, search)));
-add({ id: "performance", roles: ["owner", "admin", "sales", "viewer"], render: perfPage(), handlers: (role) => ({ ...base(role), getPerformance: () => parsePerformance(PERF) }) });
-add({ id: "performance-empty", roles: ["owner"], render: perfPage(), handlers: (role) => ({ ...base(role), getPerformance: () => parsePerformance(PERF_NONE) }) });
-add({ id: "performance-90-with-test", roles: ["owner"], render: perfPage({ days: "90", test: "1" }), handlers: (role) => ({ ...base(role), getPerformance: () => parsePerformance({ ...PERF, days: 90, include_test: true }) }) });
-add({ id: "performance-not-available", roles: ["owner"], render: perfPage(), handlers: (role) => ({ ...base(role), getPerformance: () => { throw new ApiRequestError(404, "not_found", "x"); } }) });
+const perfPage = (search: Record<string, string> = {}) => () => withEnv({ ...V6_ENV, OUTREACH_SCREENS: "1" }, () => import("@/app/app/tenants/[tenantId]/performance/page").then((m) => m.default(props({}, search))));
+const perfReads = (perf: unknown) => (role: Role): Record<string, Handler> => ({ ...reportsV6Reads(role), getPerformance: () => parsePerformance(perf) });
+add({ id: "performance", roles: ["owner", "admin", "sales", "viewer"], render: perfPage(), handlers: perfReads(PERF) });
+add({ id: "performance-empty", roles: ["owner"], render: perfPage(), handlers: (role) => ({ ...perfReads(PERF_NONE)(role), fetchQuotes: () => [], listLeadArrivals: () => ({ rows: [], nextCursor: null }), listVisits: () => ({ from: "2026-10-05", to: "2026-10-06", items: [] }) }) });
+add({ id: "performance-90-with-test", roles: ["owner"], render: perfPage({ days: "90", test: "1" }), handlers: perfReads({ ...PERF, days: 90, include_test: true }) });
+add({ id: "performance-not-available", roles: ["owner", "sales"], render: perfPage(), handlers: (role) => ({ ...reportsV6Reads(role), getPerformance: () => { throw new ApiRequestError(404, "not_found", "x"); } }) });
 add({ id: "credits-invoice", roles: ["owner", "admin"], render: () => creditsEnv(async () => (await import("@/app/app/tenants/[tenantId]/billing/invoices/[number]/page")).default(props({ number: "S19-2627-000001" }))), handlers: crHandlers(false) });
 
 // Developers > Webhooks and Activity (C1's webhooks-out.md and developer-api.md): one address that is failing and one that is fine, the five events, the counts and the requests; and the same tabs while the API has them off (404)

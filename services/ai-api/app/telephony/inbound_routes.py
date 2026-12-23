@@ -67,6 +67,7 @@ from app.telephony.greeting_audio import GREETINGS
 from app.telephony.inbound_store import InboundStore
 from app.telephony.model import FirstTokenFallback
 from app.telephony.opening_store import OpeningStore, opening_path
+from app.telephony.refused_calls import CapacityAlarm, MissedCalls
 from app.voice.budget import PER_CALL, Hold, VoiceBudget
 
 log = logging.getLogger("app.telephony.inbound")
@@ -111,6 +112,9 @@ class InboundService:
     employees_on: bool = False   # EMPLOYEES (26 Nov 2026): a call reads the AI employee that answers it (app/employees/apply.py); off: the single business assistant, as before
     qualification_on: bool = False   # QUALIFICATION (docs/contracts/qualification.md): the job's own questions are asked on its calls and their answers and the rule's result are stored; off: nothing of it
     key_ring: Any = None   # app/suppression/keys.KeyRing: the keyed hash a do-not-call number without a saved contact is listed by
+    missed: MissedCalls | None = None   # REFUSED_CALLS_RECORD: an incoming call refused because every line was busy is written as a missed call (app/telephony/refused_calls.py); None: nothing about it is written
+    capacity: CapacityAlarm | None = None   # tells the staff that the lines are nearly full or that calls were refused; None: nobody is told (tests)
+    backchannels: bool = True   # the assistant's small listening sounds; off with TELEPHONY_FAKE_PROVIDERS (the real voice makes them)
     usage: Any = None   # app/ops/usage.UsageRecorder: what each provider was used for at the end of a call (the usage ledger); None: nothing is recorded
 
 
@@ -635,7 +639,7 @@ async def run_admitted(service: InboundService, bv: Any, live: Any, wire: Any, l
     with suppress(Exception):   # never a failed call because of the bed (no file, no bed)
         line.ambience = ambience.load_bed(prepared.background, int(getattr(line, "rate", ambience.BED_RATE)), volume_db=prepared.background_volume)
         getattr(line, "start_bed", lambda: None)()   # the same bed goes on in the pauses
-    if prepared.listening_tts is not None and getattr(service, "backchannels", True):   # the assistant's small listening sounds (21 Nov 2026 audit): rendered once per call in the call's own voice, a few characters
+    if prepared.listening_tts is not None and service.backchannels:   # the assistant's small listening sounds (21 Nov 2026 audit): rendered once per call in the call's own voice, a few characters
         line.backchannel.enabled = True
         asyncio.ensure_future(backchannel.render(line.backchannel_clips, prepared.listening_tts, language, respectful=prepared.respectful, title=prepared.title))
     if reserving is not None:

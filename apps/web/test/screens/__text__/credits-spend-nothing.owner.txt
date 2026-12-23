@@ -4,9 +4,9 @@ Your balance, what you used, and how to add more.
 Balance ₹4,825 about 96 minutes of calls No spending yet, so we cannot say how long it lasts
 [button type=button: Add credits]
 Credits you add never expire. 1 credit is ₹1. Calls use it as they happen. Spent in 24 hours ₹0 Calls in 30 days 0 Last credits added None yet
-{label="Spending by employee"}
-## Spending by employee
-{label="Time period"} [7 days](/app/tenants/22222222-2222-2222-2222-222222222222/billing?days=7) [30 days](/app/tenants/22222222-2222-2222-2222-222222222222/billing current=page) [90 days](/app/tenants/22222222-2222-2222-2222-222222222222/billing?days=90)
+{label="What you used"}
+## What you used
+{label="Time period"} [7 days](/app/tenants/22222222-2222-2222-2222-222222222222/billing?days=7#usage) [30 days](/app/tenants/22222222-2222-2222-2222-222222222222/billing#usage current=page) [90 days](/app/tenants/22222222-2222-2222-2222-222222222222/billing?days=90#usage)
 Nothing spent in the last 30 days. Minutes are billed minutes, counted in 30-second blocks. [Open your AI team](/app/tenants/22222222-2222-2222-2222-222222222222/employees)
 {label="What calls cost"}
 ## What calls cost
