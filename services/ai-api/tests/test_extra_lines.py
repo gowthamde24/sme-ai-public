@@ -152,7 +152,7 @@ class Repo:
         self.balance, self.enabled, self.numbers, self.cap = balance, enabled, numbers, cap
         self.rows: dict[uuid.UUID, dict[str, Any]] = {}
         self.keys: dict[str, uuid.UUID] = {}
-        self.price = 14900
+        self.price = 19900   # Rs 199 a month (owner, 23 Dec 2026)
         self.released_ids: list[uuid.UUID] = []
         self.renew_answer: dict[str, Any] = {"renewed": 0, "grace": 0, "paused": 0, "ended": 0, "pending": [], "release": []}
 
@@ -214,7 +214,7 @@ def world(repo: Repo | None = None, channels: FakeChannels | None = None, forgot
 def test_the_overview_gives_the_price_in_rupees_the_limit_and_the_lines() -> None:
     client, *_ = world()
     r = client.get(URL, headers=auth("a_owner"))
-    assert r.status_code == 200 and r.json() == {"enabled": True, "price_rupees": 149, "cap": 20, "numbers": 1, "included": 2, "total": 2, "can_add": True, "extra": []}
+    assert r.status_code == 200 and r.json() == {"enabled": True, "price_rupees": 199, "cap": 20, "numbers": 1, "included": 2, "total": 2, "can_add": True, "extra": []}
     assert r.headers["cache-control"] == "no-store"
     assert client.get(URL, headers=auth("a_admin")).status_code == 200
     for user in ("a_sales", "a_viewer"):
@@ -232,7 +232,7 @@ def test_an_owner_adds_a_line_it_is_paid_then_the_channel_is_bought_and_the_line
     client, repo, channels, _ = world(forgotten=forgotten)
     r = client.post(URL, json={"key": KEY}, headers=auth("a_owner"))
     assert r.status_code == 201 and r.json()["working"] is True and r.json()["status"] == "active"
-    assert repo.balance == 50000 - 14900, "Rs 149 left the credits"
+    assert repo.balance == 50000 - 19900, "Rs 199 left the credits"
     assert len(channels.bought) == 1, "the channel was asked for after the charge"
     assert forgotten == [TENANT], "the call gate asks again for this workspace's lines"
     assert client.get(URL, headers=auth("a_owner")).json()["total"] == 3
@@ -242,7 +242,7 @@ def test_the_same_press_twice_is_one_line_and_one_charge() -> None:
     client, repo, channels, _ = world()
     a = client.post(URL, json={"key": KEY}, headers=auth("a_owner")).json()
     b = client.post(URL, json={"key": KEY}, headers=auth("a_owner")).json()
-    assert a["id"] == b["id"] and repo.balance == 50000 - 14900 and len(channels.bought) == 1
+    assert a["id"] == b["id"] and repo.balance == 50000 - 19900 and len(channels.bought) == 1
 
 
 def test_only_the_owner_adds_or_cancels() -> None:
@@ -314,7 +314,7 @@ def test_with_the_switch_off_the_card_is_the_deployments_count_as_before() -> No
 def test_the_monthly_pass_retries_a_paid_line_without_a_channel_and_gives_a_channel_back() -> None:
     repo = Repo()
     pending, ended = uuid.uuid4(), uuid.uuid4()
-    repo.rows[pending] = {"id": str(pending), "status": "active", "price_paise": 14900, "paid_until": "x", "cancel_at_period_end": False, "grace_until": None, "channel_state": "pending"}
+    repo.rows[pending] = {"id": str(pending), "status": "active", "price_paise": 19900, "paid_until": "x", "cancel_at_period_end": False, "grace_until": None, "channel_state": "pending"}
     repo.renew_answer = {"renewed": 1, "grace": 0, "paused": 0, "ended": 1, "pending": [{"id": str(pending), "tenant_id": str(TENANT)}], "release": [{"id": str(ended), "tenant_id": str(TENANT)}]}
     _, _, channels, service = world(repo)
     assert service.renew("system") == 2
@@ -358,18 +358,13 @@ def adapter(api: Any, *, enabled: bool = True, client: int | None = 77) -> Voice
     return VoicelinkChannels(api, enabled=enabled, client_for=lambda token, tenant: client)
 
 
-@pytest.mark.parametrize(("kw", "api", "reason"), [
-    (dict(enabled=False), WalletOnly(), "switch_off"),
-    (dict(client=None), WalletOnly(), "no_account"),
-    (dict(), WalletOnly(balance=10.0), "wallet_low"),
-    (dict(), WalletOnly(error=True), "vendor_unavailable"),
-    (dict(), WalletOnly(), "not_built"),
-])
-def test_the_voicelink_adapter_is_a_skeleton_every_path_refuses_and_nothing_is_bought(kw: dict[str, Any], api: WalletOnly, reason: str) -> None:
+@pytest.mark.parametrize(("kw", "reason"), [(dict(enabled=False), "switch_off"), (dict(client=None), "no_account")])
+def test_the_voicelink_adapter_checks_the_switch_and_the_account_before_any_call(kw: dict[str, Any], reason: str) -> None:
+    """The rest of the adapter (read, compare, write, read back) is proven in test_extra_channel_voicelink.py against a fake VoiceLink."""
+    api = WalletOnly()
     with pytest.raises(ChannelRefused) as refused:
         adapter(api, **kw).buy(tenant_id=TENANT, line_id=uuid.uuid4(), token="t")
-    assert refused.value.reason == reason
-    assert set(api.calls) <= {"wallet"}, "only the read-only wallet check was made"
+    assert refused.value.reason == reason and api.calls == [], "nothing was asked of VoiceLink"
     with pytest.raises(ChannelRefused):
         adapter(api, **kw).release(tenant_id=TENANT, line_id=uuid.uuid4(), ref=None, token="t")
 

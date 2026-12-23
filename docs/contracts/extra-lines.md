@@ -3,8 +3,8 @@
 Switch: API `EXTRA_LINES` (off) and the database switch `ops.line_settings.enabled` (off; `app.operator_set_extra_lines`); web `EXTRA_LINES` (off, `mock` on staging). Migration `20261231992500_extra_lines.sql`.
 
 ## The rule
-- A workspace's lines = **2 for each phone number** it has + the **extra lines** it bought that are working. "Calls at once" is that number: the gate refuses a new call beyond it (see `calls.md`, "Calls at once").
-- An extra line costs **Rs 149 a month** (`ops.line_settings.price_paise`, 14900), taken from the credits wallet when it is bought and again every month. Our cost at VoiceLink is about Rs 99 a channel. GST was already added when the credits were bought: nothing more is taken.
+- A workspace's lines = **1 included channel** (for a shop with at least one number; all its numbers share it, as they share the VoiceLink client's channels; owner, 23 Dec 2026, migration 20261231998780) + the **extra lines** it bought that are working. "Calls at once" is that number: the gate refuses a new call beyond it (see `calls.md`, "Calls at once").
+- An extra line costs **Rs 199 a month** (199 credits; `ops.line_settings.price_paise`, 19900, owner 23 Dec 2026), taken from the credits wallet when it is bought and again every month. Our cost at VoiceLink is about Rs 99 a channel. GST was already added when the credits were bought: nothing more is taken.
 - At most **20 lines** in a workspace (`ops.line_settings.default_cap`); Stack19 changes one workspace's limit with `app.operator_set_line_cap(tenant, max)`. The included lines of a number (1 for a number bought from 26 Nov 2026, `phone_numbers.included_lines`; 2 for an older one) are not rows: they cannot be cancelled.
 - Only the **Owner** adds or cancels (with the second factor when the Owner has turned it on). Owner and Admin read.
 - A workspace that is not billed (`tenants.billing_exempt`: Customer Zero, demos) pays nothing.
@@ -26,3 +26,10 @@ Refusals are `409 lines_unavailable` with `reason`: `paused` (the platform switc
 
 ## Not built (say so)
 VoiceLink's real channel purchase and give-back (no endpoint in the API text we hold); an admin-console screen for the price and a workspace's limit (the two operator functions are the way); the Plivo and Exotel inbound paths do not read the workspace's lines (VoiceLink is the provider).
+
+## Making the line true at VoiceLink (23 Dec 2026, migration 20261231998780; VOICELINK_CHANNEL_BUY, EXTRA_LINES off)
+- A shop's channels are its VoiceLink business client's `channel_count`; every number mapped to that client shares them (two channels: two calls at once, on either number; tested 23 Dec on the practice number). No channel belongs to one number.
+- Buying: the adapter reads the client from VoiceLink's own list (`GET /reseller/clients`: names, username, e-mail, active, channels, threshold), checks that it holds the shop's numbers and only them (`client_mismatch` otherwise: never a client shared with another shop, never one without the number), compares with the target (`public.extra_lines_channel_target`: 1 + the lines that hold or are getting a channel), and when it is below, writes `Update Client` with the client's own profile and the new `channel_count`, then reads it back (`not_confirmed` if it does not show). Never sent: wallet_balance, password, phone, wallet_bypass, plan and rates.
+- The line counts for the gate only after VoiceLink confirmed (`channel_state` bought). No free channel in our pool (`no_free_channel`) or VoiceLink not answering: the line waits, paid but not counted, and the worker tries again; the team is told. Any other refusal gives the first month back in full (`extra_line_channel_result` false).
+- Giving back (cancel at the end of the month, or ended): the count goes down to the target, never below the shop's calls going on now (`busy_now`: the next pass tries again). A client raised or lowered by hand in the portal is respected: nothing is written when it is already at or past the target.
+- Not done yet: buying channels into our pool when a shop waits (the stock job keeps a free pool of 2, `VOICELINK_CHANNEL_MIN_FREE`); a real run of the update call (owner's typed line; the two hand-attached numbers share client 5879 and must move to their own clients first).

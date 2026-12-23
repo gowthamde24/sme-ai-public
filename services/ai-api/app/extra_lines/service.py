@@ -61,6 +61,7 @@ class LinesRepository(Protocol):
     def cancel(self, token: str, tenant_id: uuid.UUID, line_id: uuid.UUID, cancel: bool) -> dict[str, Any]: ...
     def renew(self, token: str, limit: int) -> dict[str, Any]: ...
     def released(self, token: str, line_id: uuid.UUID) -> None: ...
+    def channel_target(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]: ...
 
 
 class PostgrestLinesRepository:
@@ -93,6 +94,10 @@ class PostgrestLinesRepository:
     def released(self, token: str, line_id: uuid.UUID) -> None:
         self._rpc.call(token, "extra_line_released", {"p_id": str(line_id)})
 
+    def channel_target(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        """{target, live, numbers}: the channels the shop's client should hold, its calls now, its VoiceLink numbers (migration 20261231998780; the worker or the Owner)."""
+        return self._rpc.object(token, "extra_lines_channel_target", {"p_tenant_id": str(tenant_id)})
+
 
 def _ids(rows: Any) -> list[tuple[uuid.UUID, uuid.UUID]]:
     out: list[tuple[uuid.UUID, uuid.UUID]] = []
@@ -102,6 +107,9 @@ def _ids(rows: Any) -> list[tuple[uuid.UUID, uuid.UUID]]:
         except (KeyError, TypeError, ValueError):
             continue
     return out
+
+
+WAIT = frozenset({"no_free_channel", "vendor_unavailable"})   # the refusals after which a paid line waits instead of getting its money back
 
 
 class ExtraLinesService:
@@ -125,9 +133,14 @@ class ExtraLinesService:
         try:
             order = self._channels.buy(tenant_id=tenant_id, line_id=line_id, token=token)
         except ChannelRefused as refused:
+            if refused.reason in WAIT:   # no free channel in our pool yet, or the phone company did not answer: the line WAITS (paid, not counted); the worker tries again
+                log.info("extra_line channel_waiting reason=%s", refused.reason)
+                if refused.reason == "no_free_channel":
+                    self._tell("Extra lines: a shop paid for a line and is waiting for a free channel in our VoiceLink pool.")
+                return row
             log.warning("extra_line channel_not_bought reason=%s", refused.reason)
             self._repo.channel_result(token, line_id, False, None)   # the money goes back, the line never counted
-            if refused.reason in ("vendor_unavailable", "not_built", "no_account"):
+            if refused.reason in ("vendor_unavailable", "not_built", "no_account", "client_mismatch", "not_confirmed"):
                 self._tell(f"Extra lines: a channel could not be bought ({refused.reason}); the customer was given the money back.")
             raise LinesBlocked("unavailable") from None
         done = self._repo.channel_result(token, line_id, True, order.ref)
@@ -147,7 +160,7 @@ class ExtraLinesService:
             try:
                 order = self._channels.buy(tenant_id=tenant_id, line_id=line_id, token=token)
             except ChannelRefused as refused:
-                if refused.reason != "vendor_unavailable":
+                if refused.reason not in WAIT:   # a line that cannot get a channel gets its money back; one that waits for a free channel stays for the next pass
                     self._repo.channel_result(token, line_id, False, None)
                 continue
             self._repo.channel_result(token, line_id, True, order.ref)
@@ -156,9 +169,10 @@ class ExtraLinesService:
             try:
                 self._channels.release(tenant_id=tenant_id, line_id=line_id, ref=None, token=token)
             except ChannelRefused as refused:
-                if refused.reason == "not_built" and line_id not in self._told and len(self._told) < 1000:
+                # busy_now (calls going on) and vendor_unavailable come right on a later pass; anything else needs a person (once per line)
+                if refused.reason not in ("busy_now", "vendor_unavailable") and line_id not in self._told and len(self._told) < 1000:
                     self._told.add(line_id)
-                    self._tell("Extra lines: a line ended and its channel is to be given back by hand in the VoiceLink portal.")
+                    self._tell(f"Extra lines: a line ended and its channel could not be given back ({refused.reason}); give it back by hand in the VoiceLink portal.")
                 continue
             self._repo.released(token, line_id)
         total = sum(int(out.get(k) or 0) for k in ("renewed", "grace", "paused", "ended"))

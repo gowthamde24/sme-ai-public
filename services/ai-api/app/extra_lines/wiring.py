@@ -21,18 +21,20 @@ def build_extra_lines(settings: Settings, rest_url: str, anon_key: str, business
     if not settings.extra_lines:
         return None
     channels: ChannelProvider = FakeChannels()
+    repo = PostgrestLinesRepository(rest_url, anon_key, server_token=server_token, from_request=True)
     user = settings.voicelink_username.get_secret_value() if settings.voicelink_username else ""
     password = settings.voicelink_password.get_secret_value() if settings.voicelink_password else ""
     if settings.voicelink_channel_buy:
         if user and password and business_kyc is not None:
-            channels = VoicelinkChannels(VoicelinkApi(user, password, base_url=settings.voicelink_api_base), enabled=True, client_for=business_kyc.client_for, wallet_floor_inr=float(settings.picker_wallet_floor_inr))
+            channels = VoicelinkChannels(VoicelinkApi(user, password, base_url=settings.voicelink_api_base), enabled=True, client_for=business_kyc.client_for,
+                                         target_for=repo.channel_target, wallet_floor_inr=float(settings.picker_wallet_floor_inr))
         else:
             log.warning("channel buying stays off: VOICELINK_CHANNEL_BUY is on but the VoiceLink login or the business accounts are missing")
     store = getattr(phone, "store", None)
     tell = getattr(store, "telephony_alert", None)
     limits = getattr(store, "workspace_lines", None)
     return ExtraLinesService(
-        PostgrestLinesRepository(rest_url, anon_key, server_token=server_token, from_request=True), channels,
+        repo, channels,
         alert=alert if alert is not None else ((lambda detail: tell(False, detail)) if tell is not None else None),
         forget=limits.forget if limits is not None else None,
         is_production=not settings.is_development and settings.admin_environment == "production",
