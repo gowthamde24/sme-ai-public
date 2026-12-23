@@ -235,11 +235,14 @@ def light_workspace(
     )
     allowance_paise = max(1, (spent + 9_999) // 10_000) + 4
     filler = allowance_paise * 10_000 - spent
+    # the allowance counts by the India day: a run that crosses 18:30 UTC starts a new day with nothing spent, so tomorrow is filled to 100 % as well
+    full = allowance_paise * 10_000
     operator_sql.sql(
         "insert into public.agent_model_prices (model, input_micros_per_mtok, output_micros_per_mtok) values ('fake-light', 1000000, 1000000) on conflict do nothing; "
         f"update public.plan_ai_allowances set daily_paise = {allowance_paise}, monthly_paise = {allowance_paise * 1000} where plan = 'free_trial'; "
         "insert into public.agent_cost_reservations (id, tenant_id, run_id, step_key, cost_day, max_input_tokens, max_output_tokens, reserved_micros, settled_micros, args_sha256, settled_at, outcome) "
-        f"values (gen_random_uuid(), '{t}', '{run}', 'ak2b-light', app.agent_utc_today(), 1, 1, {filler}, {filler}, repeat('c', 64), now(), 'used')"
+        f"values (gen_random_uuid(), '{t}', '{run}', 'ak2b-light', app.agent_utc_today(), 1, 1, {filler}, {filler}, repeat('c', 64), now(), 'used'), "
+        f"(gen_random_uuid(), '{t}', '{run}', 'ak2b-light-next', app.agent_utc_today() + 1, 1, 1, {full}, {full}, repeat('c', 64), now(), 'used')"
     )
     try:
         yield
@@ -247,7 +250,7 @@ def light_workspace(
         daily, monthly = plan.split(",")
         operator_sql.sql(
             f"update public.plan_ai_allowances set daily_paise = {daily}, monthly_paise = {monthly} where plan = 'free_trial'; "
-            f"delete from public.agent_cost_reservations where tenant_id = '{t}' and step_key = 'ak2b-light'; "
+            f"delete from public.agent_cost_reservations where tenant_id = '{t}' and step_key in ('ak2b-light', 'ak2b-light-next'); "
             "delete from public.agent_model_prices where model = 'fake-light'"
         )
 
