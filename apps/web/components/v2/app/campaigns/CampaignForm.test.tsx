@@ -1,10 +1,11 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 
 import { parseCampaign } from "@/lib/api/campaigns";
 import { CAMPAIGN, CAMPAIGN_RUNNING_JSON, TEMPLATE } from "@/lib/api/campaigns-fixtures";
+import { LAUNCH_LANGS, withKept } from "@/lib/languages";
 
 import { BASE, WORDS } from "../materials/mat-test-kit";
 import { CampaignForm, type CampaignFormActions } from "./CampaignForm";
@@ -13,7 +14,7 @@ const TEMPLATES = [{ id: TEMPLATE, name: "payment_reminder_en", language: "en" }
 function show(over: Partial<React.ComponentProps<typeof CampaignForm>> = {}, save?: CampaignFormActions["save"]) {
   const go = vi.fn();
   const actions = { save: vi.fn(save ?? (async () => ({ ok: true as const, campaignId: CAMPAIGN, backToDraft: false }))) };
-  render(<CampaignForm base={BASE} campaignId={CAMPAIGN} campaign={null} kinds={["payment_due", "delivery_update"]} templates={TEMPLATES} words={WORDS} actions={actions} go={go} {...over} />);
+  render(<CampaignForm base={BASE} campaignId={CAMPAIGN} campaign={null} kinds={["payment_due", "delivery_update"]} languages={withKept(LAUNCH_LANGS, over.campaign?.language)} templates={TEMPLATES} words={WORDS} actions={actions} go={go} {...over} />);
   return { actions, go };
 }
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
@@ -29,6 +30,16 @@ describe("making a campaign", () => {
     await save();
     expect(actions.save).toHaveBeenCalledWith(CAMPAIGN, { name: "October reminders", kind: "payment_due", language: "en", waTemplateId: TEMPLATE, messageText: "Hello {{name}}, {{amount}} is due on {{due_date}}.", steps: [{ offset_days: -3, time: "10:00" }, { offset_days: 0, time: "10:00" }], callAfterStep: null, callWaitHours: 24 });
     expect(go).toHaveBeenCalledWith(`${BASE}/campaigns/${CAMPAIGN}?saved=1`);
+  });
+  it("offers the four launch languages, and a language already saved in this campaign stays with them", () => {
+    const offered = () => [...(screen.getByLabelText("Language of the message") as HTMLSelectElement).options].map((o) => o.value);
+    show();
+    expect(offered()).toEqual(["en", "te", "hi", "kn"]);
+    cleanup();
+    show({ campaign: { ...parseCampaign(CAMPAIGN_RUNNING_JSON), language: "ta" } });
+    expect(offered()).toEqual(["en", "te", "hi", "kn", "ta"]);
+    type("Language of the message", "en");
+    expect(offered()).toContain("ta"); // still there to go back to
   });
   it("lists only the templates in the chosen language", () => {
     show();

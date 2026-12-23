@@ -112,7 +112,8 @@ describe("GET /jobs/today", () => {
     expect(t.jobs.map((j) => [j.kind, j.planGate, j.fix?.code ?? null])).toEqual([["followups", null, "template_needed"], ["speed_to_lead", "no_number", null]]);
     expect(t.needsYou).toEqual([{ id: "a-1", code: "needs_approval", kind: "offer", at: "2026-11-19T03:10:00Z", target: { type: "approval", id: "a-1" } }]);
     const item = today.needs_you[0];
-    for (const bad of ["junk", { ...item, target: undefined }, { ...item, target: { type: "robot", id: "x" } }, { ...item, at: "later" }, { ...item, kind: undefined }, { ...item, id: "<x>" }]) expect(() => parseJobsToday({ jobs: [], needs_you: [bad] })).toThrow();
+    for (const bad of ["junk", { ...item, target: undefined }, { ...item, at: "later" }, { ...item, kind: undefined }, { ...item, id: "<x>" }]) expect(parseJobsToday({ jobs: [wire], needs_you: [bad, item] })).toMatchObject({ jobs: [{ id: J }], needsYou: [{ id: "a-1" }] }); // one bad row is left out; the jobs and the other items stay
+    expect(parseJobsToday({ jobs: [], needs_you: [{ ...item, target: { type: "robot", id: "x" } }] }).needsYou[0].target).toEqual({ type: "unknown", id: "x" });
     // an own message sent back (A7): the code and a target {type: "message", id} are read as they are
     const sentBack = { id: "m-1", code: "message_needs_change", kind: "message", at: "2026-11-18T07:40:00Z", target: { type: "message", id: "own-1" } };
     expect(parseJobsToday({ jobs: [], needs_you: [sentBack] }).needsYou).toEqual([sentBack]);

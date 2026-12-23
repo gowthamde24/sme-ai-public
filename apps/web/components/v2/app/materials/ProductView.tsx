@@ -12,7 +12,7 @@ import type { Role } from "../today/types";
 import { badge, card, okLine, primary } from "../visits/styles";
 import { badgesOf, missingFor, perUnit, quotable, unitWord } from "./mat-logic";
 
-const BADGE_TONE = { inactive: "bg-surface-2 text-ink border border-edge", few_left: "bg-amber-bg text-amber-text", made_to_order: "bg-info-bg text-info-text" } as const;
+const BADGE_TONE = { inactive: "bg-surface-2 text-ink border border-edge", few_left: "bg-amber-bg text-amber-text", made_to_order: "bg-info-bg text-info-text", out_of_stock: "bg-amber-bg text-amber-text" } as const;
 
 /** A custom value as text: a choice by its label, yes or no in words, a list joined, a number as it is. */
 export function valueText(f: FormField, v: CustomValues[string] | undefined, words: TodayWords): string | null {

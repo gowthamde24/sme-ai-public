@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const request = vi.fn();
 vi.mock("@/lib/api/client", async (orig) => ({ ...(await orig<typeof import("@/lib/api/client")>()), apiRequest: (...a: unknown[]) => request(...a) }));
 
-import { USAGE_VERSION, acceptUsage, listOwn, parseOwnList } from "./numbers";
+import { USAGE_VERSION, acceptUsage, claimNumber, listOwn, parseOwnList } from "./numbers";
 
 const T = "55555555-5555-4555-8555-555555555555";
 beforeEach(() => request.mockReset());
@@ -91,5 +91,14 @@ describe("A number our support stopped renewing (C1's PR-3, 18 Dec 2026)", () =>
 
   it("only an explicit stop counts: true, absent or an odd value renews as before (no renews key)", () => {
     for (const over of [{ renews: true }, {}, { renews: "no" }, { renews: null }]) expect(parseOwnList({ numbers: [row(over)] })[0]).not.toHaveProperty("renews");
+  });
+});
+
+describe("Buying a number: the type goes with it (23 Dec 2026: a landline was looked for among the mobile numbers and was always \"just taken\")", () => {
+  it.each([["landline", "+914012492465"], ["mobile", "+919876543210"]] as const)("a %s is claimed as a %s", async (type, number) => {
+    request.mockResolvedValue({ number, display: number, type, state: "getting_ready" });
+    await claimNumber("tok", T, number, type).catch(() => undefined);
+    expect(request.mock.calls[0][0]).toBe(`/v1/tenants/${T}/numbers/claim`);
+    expect(JSON.parse(request.mock.calls[0][2].body)).toEqual({ number, type });
   });
 });

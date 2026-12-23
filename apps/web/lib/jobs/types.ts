@@ -88,11 +88,14 @@ export function filterJobs(jobs: readonly Job[], f: JobFilter): Job[] {
   return [...jobs];
 }
 
-/** What a `needs_you` item of `GET /jobs/today` points at (`target.type`, the closed list of the contract). */
-export const NEEDS_TARGETS = ["order", "lead", "call_request", "approval", "message"] as const;
+/**
+ * What a `needs_you` item of `GET /jobs/today` points at (`target.type`): the contract's five words, and the ones the API passes on as Today has them (services/ai-api/app/jobs/needs.py `TARGET_TYPE`).
+ * "unknown" is ours: a word this app does not know yet. The item is kept and counted; nothing may open it. `needs-targets.test.ts` reads the API's lists, so a new one fails there and not on the page.
+ */
+export const NEEDS_TARGETS = ["order", "lead", "call_request", "approval", "message", "billing", "support_access", "fees", "calls", "price_list", "lead_sources", "connectors", "security"] as const;
 export type NeedsTarget = (typeof NEEDS_TARGETS)[number];
 /** One thing that waits for the owner: `{id, code, kind, at, target {type, id}}` (nothing else). Today's count is its length; Today keeps its own list for the cards. */
-export type NeedsYouItem = { id: string; code: string; kind: string; at: string; target: { type: NeedsTarget; id: string } };
+export type NeedsYouItem = { id: string; code: string; kind: string; at: string; target: { type: NeedsTarget | "unknown"; id: string } };
 
 /** `GET /jobs/today` (the first paint of Today in one call): the jobs (full Job objects), what waits for the owner and the main assistant's name. */
 export type TodayJobs = { jobs: Job[]; needsYou: NeedsYouItem[]; assistantName: string | null };

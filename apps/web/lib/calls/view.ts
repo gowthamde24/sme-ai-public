@@ -10,7 +10,7 @@ export type RefuseGroup = "setup" | "time" | "limit" | "permission" | "number" |
 const GROUP: Record<string, RefuseGroup> = {
   telephony_off: "setup", live_not_confirmed: "setup", not_on_sandbox_list: "setup", workspace_paused: "setup", billing_blocked: "setup", inbound_off: "setup", no_such_line: "setup",
   outside_window: "time", outside_hours: "time", holiday: "time",
-  weekly_limit: "limit", daily_cap: "limit", minutes_cap: "limit", already_calling: "limit", too_many_calls: "limit",
+  weekly_limit: "limit", daily_cap: "limit", minutes_cap: "limit", already_calling: "limit", too_many_calls: "limit", start_not_free: "limit",
   not_approved: "permission", no_consent: "permission", suppressed: "permission", erased_or_archived: "permission", dnd: "permission", dnd_unknown: "permission", blocked_caller: "permission",
   bad_number: "number",
   enquiry_too_old: "permission", no_proof_of_request: "permission", complaints_pause: "rule", outbound_not_real: "setup", no_own_number: "setup", usage_not_accepted: "setup",
