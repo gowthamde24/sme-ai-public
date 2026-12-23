@@ -317,12 +317,12 @@ export function ReviewStep({ start, fromFile, cut = false, total, ownerOnly = []
       ) : null}
       {tried && told.some((r) => r.note?.key === "og.err.signed_out") ? <SignInAgain base={base} t={t} /> : null}
       <div className="flex flex-col gap-3 sm:flex-row">
-        <button type="button" aria-disabled={busy} onClick={() => (waiting.length > 0 ? void saveAll() : !lock.current && allWritten() && onDone([]))} className={`${btnMain} ${wait}`}>
+        <button type="button" aria-disabled={busy} onClick={() => (waiting.length > 0 ? void saveAll() : !lock.current && allWritten() && onDone(told.filter(locked).map(name)))} className={`${btnMain} ${wait}`}>
           {t(busy ? "og.saving" : waiting.length === 0 ? "og.done.finish" : tried ? "og.again" : "og.all")}
         </button>
-        {/* an answer that cannot be saved must not hold the person here */}
+        {/* an answer that cannot be saved must not hold the person here; the Owner's answers (owner_only) are named as not saved on every way out, as after a save */}
         {tried ? (
-          <button type="button" onClick={() => !lock.current && allWritten() && onDone(waiting.map(name))} className={btnQuiet}>
+          <button type="button" onClick={() => !lock.current && allWritten() && onDone([...waiting, ...told.filter(locked)].map(name))} className={btnQuiet}>
             {t("og.without")}
           </button>
         ) : null}

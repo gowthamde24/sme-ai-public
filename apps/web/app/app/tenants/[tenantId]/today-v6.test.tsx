@@ -176,9 +176,17 @@ describe("what the page gives Today for the design system v6", () => {
     // C1 #1709: a test call (test_call) is left out like the sandbox's, and a call hung up at once (quick_hangup) is no call handled; both missing (an older API) = as above
     listCalls.mockResolvedValue({ items: [{ id: "c1", createdAt: "2026-11-13T04:00:00Z", sandbox: false, testCall: true, live: false, who: "A", elapsedS: 0 }, { id: "c2", createdAt: "2026-11-13T04:10:00Z", sandbox: false, quickHangup: true, live: false, who: "B", elapsedS: 0 }, { id: "c3", createdAt: "2026-11-13T04:20:00Z", sandbox: false, live: false, who: "C", elapsedS: 0 }] });
     expect((await readV6(args()))?.dayCalls).toEqual(["2026-11-13T04:20:00Z"]);
+    // the example offer's "has a real call" fact is taken BEFORE quick hang-ups are dropped (a caller who hung up at once is real); test calls stay out
+    listCalls.mockResolvedValue({ items: [{ id: "c1", createdAt: "2026-11-13T04:00:00Z", sandbox: false, testCall: true, live: false, who: "A", elapsedS: 0 }, { id: "c2", createdAt: "2026-11-13T04:10:00Z", sandbox: false, quickHangup: true, live: false, who: "B", elapsedS: 0 }] });
+    const hungUp = (await readV6(args())) as { dayCalls: string[] | null; realCall?: boolean | null } | null;
+    expect(hungUp?.dayCalls).toEqual([]);
+    expect(hungUp?.realCall).toBe(true);
+    listCalls.mockResolvedValue({ items: [{ id: "c1", createdAt: "2026-11-13T04:00:00Z", sandbox: false, testCall: true, live: false, who: "A", elapsedS: 0 }, { id: "c2", createdAt: "2026-11-13T04:10:00Z", sandbox: true, live: false, who: "B", elapsedS: 0 }] });
+    expect(((await readV6(args())) as { realCall?: boolean | null } | null)?.realCall).toBe(false);
     listCalls.mockRejectedValue(new Error("down"));
     const none = await readV6(args());
     expect(none?.dayCalls).toBeNull();
+    expect((none as { realCall?: boolean | null } | null)?.realCall).toBeNull();
     expect(none?.liveCalls).toEqual([]);
     expect((await readV6(args({ role: "viewer" })))?.dayCalls).toBeNull(); // a Viewer has no calls
   });

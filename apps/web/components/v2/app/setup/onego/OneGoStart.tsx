@@ -26,6 +26,7 @@ type Props = {
   /** the business type has a catalogue page: only where "Add" beside "What you sell" goes on the last screen */ hasCatalogue?: boolean;
   /** the name and the town the page read from the business profile: not asked again when the assistant's own list does not say them (it knows "name and town" only together) */ profile?: ProfileNow | null;
   /** the API has no draft (an older API, 404): the page takes this start away and the step-by-step questions stay; without it the refusal is said here */ onUnavailable?: () => void;
+  /** the person is the Owner: only the Owner may set amounts, so only the Owner is sent to change prices (an Admin is not) */ owner?: boolean;
 };
 type Screen = { at: "tell" } | { at: "review"; draftId: string; rows: Row[]; fromFile: boolean; cut: boolean; total?: number; ownerOnly?: readonly SetupField[] } | { at: "done"; /** names of answers that were not saved */ left: string[]; /** all that was told was there already */ same: boolean };
 
@@ -34,7 +35,7 @@ type Screen = { at: "tell" } | { at: "review"; draftId: string; rows: Row[]; fro
  * the phone assistant knows now. An answer counts as saved only when its confirm said so. When the draft runs out (30 minutes), or the sign-in does, what was typed stays. Everything lives in this component: leaving the page forgets what was not
  * confirmed.
  */
-export function OneGoStart({ base, lang, words, actions, onDone, hasCatalogue = false, profile = null, onUnavailable }: Props) {
+export function OneGoStart({ base, lang, words, actions, onDone, hasCatalogue = false, profile = null, onUnavailable, owner = true }: Props) {
   const t = makeT(words);
   const [screen, setScreen] = React.useState<Screen>({ at: "tell" });
   const [text, setText] = React.useState("");
@@ -248,10 +249,16 @@ export function OneGoStart({ base, lang, words, actions, onDone, hasCatalogue = 
           </div>
           {skipped > 0 ? (
             <p data-part="onego-skipped" className={`${warnBox} m-0`}>
-              {t("og.done.skipped", { n: skipped })}{" "}
-              <Link href={`${base}/what-you-sell`} prefetch={false} className="font-semibold underline">
-                {t("og.done.skipped.fix")}
-              </Link>
+              {/* no number: one thing can be skipped twice (as an item and as a price range) */}
+              {t("og.done.skipped")}
+              {owner ? (
+                <>
+                  {" "}
+                  <Link href={`${base}/what-you-sell`} prefetch={false} className="font-semibold underline">
+                    {t("og.done.skipped.fix")}
+                  </Link>
+                </>
+              ) : null}
             </p>
           ) : null}
           {knows ? <KnowsList knows={knows} words={words} lang={lang} base={base} hasCatalogue={hasCatalogue} /> : <p className="m-0 text-base text-muted">{t(checking ? "og.done.loading" : "og.done.unread")}</p>}

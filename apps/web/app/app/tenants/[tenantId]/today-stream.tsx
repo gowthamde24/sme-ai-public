@@ -3,7 +3,7 @@ import type { ReactElement, ReactNode } from "react";
 import { early, Part, settle } from "@/components/v2/app/ds/Streamed";
 import { doorNote } from "@/components/v2/app/door/DoorNote";
 import { SendingBanner } from "@/components/v2/app/outbox/SendingBanner";
-import { ExampleBanner, type ExampleNotice } from "@/components/v2/app/start/ExampleBanner";
+import { ExampleBanner, ExampleResult, type ExampleNotice } from "@/components/v2/app/start/ExampleBanner";
 import { NeedsProvider } from "@/components/v2/app/today/needs-store";
 import { NeedsYou } from "@/components/v2/app/today/NeedsYou";
 import { OffersLine } from "@/components/v2/app/today/OffersLine";
@@ -46,7 +46,7 @@ import { composeToday, type FinderState } from "./today-compose";
 import { todayActionsFor } from "./today-bind";
 import { readDisplayName, readToday } from "./today-data";
 import { readAgentsCached, readIsDemo } from "./today-read";
-import { quietShop, showExample } from "./example-offer";
+import { exampleStrip, quietShop, showExample } from "./example-offer";
 import { startV6 } from "./today-v6";
 import { topupsToday } from "./topups-today";
 
@@ -244,10 +244,12 @@ export function streamedToday(i: StreamIn): ReactElement {
     Promise.all([sampleAsked, v6.band.catch(() => null), v6.lower.catch(() => null), countsAsked.catch(() => null)]).then(([sample, band, lower, counts]): ReactNode => {
       // the "example data" banner (blueprint 3.2) is the first-run offer of a workspace made with a chosen business type; a workspace that existed before business types sees it only while a sample is loaded (so it can be removed).
       // The offer is made only while the shop has no real activity at all (planner, 23 Dec 2026: never at the foot of a live shop with real calls); loaded example data keeps its Remove whatever the facts say
-      const quiet = band !== null && lower !== null && quietShop({ answer: band.answer ?? null, calls: lower.dayCalls, newLeads: counts?.newLeads ?? null, results: manages && outreachScreens() !== "off" ? lower.results : null });
+      const quiet = band !== null && lower !== null && quietShop({ answer: band.answer ?? null, realCall: lower.realCall ?? null, newLeads: counts?.newLeads ?? null, results: manages && outreachScreens() !== "off" ? lower.results : null });
       const showSample = showExample(sample, usesChecklist(pack) && pack?.hasExampleData !== false, quiet);
       const notice: ExampleNotice = i.example === "loaded" || i.example === "removed" || i.example === "reset" || i.example === "unavailable" || i.example === "failed" ? i.example : null;
-      return showSample && sample ? <div className="order-last"><ExampleBanner state={sample.loaded ? "loaded" : "available"} notice={notice} kept={i.kept} load={loadExampleAction.bind(null, tenantId)} remove={removeExampleAction.bind(null, tenantId)} reset={resetExampleAction.bind(null, tenantId)} t={t} /></div> : null;
+      const strip = exampleStrip(showSample && sample !== null, notice);
+      // the result of the last press is drawn alone (no Load offer) when the banner itself is not: a Remove in a shop that is no longer quiet still says what it removed and kept
+      return strip === "banner" && sample ? <div className="order-last"><ExampleBanner state={sample.loaded ? "loaded" : "available"} notice={notice} kept={i.kept} load={loadExampleAction.bind(null, tenantId)} remove={removeExampleAction.bind(null, tenantId)} reset={resetExampleAction.bind(null, tenantId)} t={t} /></div> : strip === "result" ? <div className="order-last"><ExampleResult notice={notice} kept={i.kept} t={t} /></div> : null;
     }),
   );
   const topupsNode = settle(topupsAsked);

@@ -357,13 +357,13 @@ describe("the review page", () => {
 });
 
 describe("in the guided setup (23 Dec)", () => {
-  const mount = (answers: Record<string, unknown>, extra: { before?: Knows | null; profile?: { name: string; town: string } | null; onUnavailable?: () => void; itemsCut?: boolean; wire?: object } = {}) => {
+  const mount = (answers: Record<string, unknown>, extra: { before?: Knows | null; profile?: { name: string; town: string } | null; onUnavailable?: () => void; itemsCut?: boolean; wire?: object; owner?: boolean } = {}) => {
     const d = parseSetupDraft({ draft_id: "d1", answers: Object.entries(answers).map(([field, value]) => ({ field, value, words: `words of ${field}` })), missing: [], ...(extra.itemsCut ? { items_cut: true } : {}), ...extra.wire });
     if (!d) throw new Error("fixture");
     const draft = vi.fn<OneGoActions["draft"]>(async () => ({ ok: true, draft: d }));
     const confirm = vi.fn<OneGoActions["confirm"]>(async () => ({ ok: true, knows: null }));
     const knows = vi.fn<OneGoActions["knows"]>(async () => extra.before ?? null);
-    render(<OneGoStart base={BASE} lang="en" words={wordsFor("en", ONEGO_WORDS)} actions={{ draft, confirm, knows }} onDone={() => {}} profile={extra.profile ?? null} onUnavailable={extra.onUnavailable} />);
+    render(<OneGoStart base={BASE} lang="en" words={wordsFor("en", ONEGO_WORDS)} actions={{ draft, confirm, knows }} onDone={() => {}} profile={extra.profile ?? null} onUnavailable={extra.onUnavailable} owner={extra.owner} />);
     return { draft, confirm };
   };
   it("only the town missing: the name the page read is not asked again (the API knows 'name and town' only together); the town is", async () => {
@@ -448,7 +448,15 @@ describe("in the guided setup (23 Dec)", () => {
     await screen.findByText("Answers saved: 2");
     expect(confirm).toHaveBeenCalledTimes(2);
   });
-  it("items_skipped (C1 #1710): the last screen says how many were left as they were, with a link to What you sell; none = no line", async () => {
+  it("owner_only with ONLY the Owner's answers told (an Admin): nothing to send, and the last screen names them as not saved, as after a save", async () => {
+    const { confirm } = mount({ name: "Sri Silks", price_ranges: [{ name: "Saree", from_paise: 50_000, up_to_paise: 150_000 }] }, { wire: { owner_only: ["name", "town", "address_line", "price_ranges", "prices", "never_promise", "call_back_person"] }, owner: false });
+    await tell();
+    press("Finish");
+    await waitFor(() => expect(document.querySelector('[data-part="onego-done"]')).not.toBeNull());
+    expect(confirm).not.toHaveBeenCalled();
+    expect(screen.getByText(/^Not saved: /)).toHaveTextContent(/Not saved: .+, .+/);
+  });
+  it("items_skipped (C1 #1710): the last screen says some were left as they were (no number: one thing can be skipped as an item and as a price range), with a link to What you sell for the Owner only; none = no line", async () => {
     const { confirm } = mount({ items: [{ name: "Saree" }], price_ranges: [{ name: "Saree", from_paise: 50_000, up_to_paise: 150_000 }] });
     confirm.mockImplementation(async ({ field }) => ({ ok: true, knows: null, ...(field === "items" ? { skipped: 1 } : { skipped: 2 }) }));
     await tell();
@@ -458,8 +466,22 @@ describe("in the guided setup (23 Dec)", () => {
       expect(el).not.toBeNull();
       return el as HTMLElement;
     });
-    expect(line).toHaveTextContent("3 items were already on your list, so we left them as they are. Change their prices in What you sell.");
+    expect(line).toHaveTextContent("Some items were already on your list, so we left them as they are. Change their prices in What you sell.");
+    expect(line).not.toHaveTextContent(/\d/);
     expect(within(line).getByRole("link", { name: "Change their prices in What you sell." })).toHaveAttribute("href", `${BASE}/what-you-sell`);
+    cleanupAll();
+    // an Admin: the same line without "Change their prices" (only the Owner sets amounts)
+    const admin = mount({ items: [{ name: "Saree" }] }, { owner: false });
+    admin.confirm.mockResolvedValue({ ok: true, knows: null, skipped: 1 });
+    await tell();
+    press(SAVE);
+    const adminLine = await waitFor(() => {
+      const el = document.querySelector('[data-part="onego-skipped"]');
+      expect(el).not.toBeNull();
+      return el as HTMLElement;
+    });
+    expect(adminLine).toHaveTextContent(/^Some items were already on your list, so we left them as they are\.$/);
+    expect(within(adminLine).queryByRole("link")).toBeNull();
     cleanupAll();
     mount({ items: [{ name: "Saree" }] });
     await tell();

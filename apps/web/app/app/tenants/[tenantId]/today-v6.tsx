@@ -58,7 +58,7 @@ function mockCallTimes(now: number): string[] {
 }
 
 /** Today's calls (their start times) and the calls that are live now, from the calls list: the same reader as the Calls page's live strip (a row is live when the API says so). A read that fails, or takes longer than 1.5 s, is "not known" (Today never waits for it). The list is the API's newest page: with more calls than a page holds the day shows the newest. */
-async function readCalls(token: string, tenantId: string): Promise<{ times: string[]; live: LiveCallSeed[]; transferred: number | null } | null> {
+async function readCalls(token: string, tenantId: string): Promise<{ times: string[]; live: LiveCallSeed[]; transferred: number | null; realCall: boolean } | null> {
   try {
     const page = await Promise.race([listCalls(token, tenantId), new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500))]);
     if (!page) return null;
@@ -67,7 +67,8 @@ async function readCalls(token: string, tenantId: string): Promise<{ times: stri
     const real = page.items.filter((c) => !c.sandbox && !c.testCall);
     const day = new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
     const transferred = real.some((c) => c.status !== null) ? real.filter((c) => callStatus(c) === "asked_person" && new Date(Date.parse(c.createdAt) + 5.5 * 3600_000).toISOString().slice(0, 10) === day).length : null;
-    return { transferred, times: real.filter((c) => !c.quickHangup).map((c) => c.createdAt), live: page.items.filter((c) => c.live).slice(0, 5).map((c) => ({ id: c.id, who: c.who, elapsedS: c.elapsedS })) };
+    // `realCall` (the example offer's quiet-shop rule) is taken before quick hang-ups are dropped: a caller who hung up at once is still a real caller
+    return { transferred, realCall: real.length > 0, times: real.filter((c) => !c.quickHangup).map((c) => c.createdAt), live: page.items.filter((c) => c.live).slice(0, 5).map((c) => ({ id: c.id, who: c.who, elapsedS: c.elapsedS })) };
   } catch (error) {
     if (error instanceof ApiAuthError) throw error;
     return null;
@@ -77,7 +78,7 @@ async function readCalls(token: string, tenantId: string): Promise<{ times: stri
 /** What the dark band (or the day-one checklist) needs besides Today's own data: the words, the language, the business, the checklist or the chip, the demo button and the calls that are live now. */
 export type V6Band = Pick<V6In, "words" | "language" | "businessLang" | "shop" | "mockLive" | "demoCall" | "dayOne" | "setupCta" | "chip" | "started" | "knows" | "morning" | "liveCalls" | "answer">;
 /** What the sections under the band need: the approved job, this week's results and today's calls (for "Your day"). */
-export type V6Lower = Pick<V6In, "working" | "results" | "dayCalls" | "dayTransferred">;
+export type V6Lower = Pick<V6In, "working" | "results" | "dayCalls" | "dayTransferred"> & { /** any real call in the list, quick hang-ups included, test calls not (null = not read); for the example offer only */ realCall: boolean | null };
 
 /**
  * Everything the page gives Today for the design system v6 (null where DESIGN_V6 is off), in TWO parts that start at once and share every read: `band` (the words, the business name and language, the day one checklist, which is shown until the assistant is live unless
@@ -94,7 +95,7 @@ export function startV6({ token, tenantId, userId = "", role, lang, shop, userNa
   const manages = role === "owner" || role === "admin";
   const words = wordsFor(lang, ["tv6.", "tm.", ...TALK_WORDS], ["frame.ailight", "mya.g.state.not_live"]);
   const callMode = callScreens();
-  const callsAsked = early<{ times: string[]; live: LiveCallSeed[]; transferred: number | null } | null>(callMode === "mock" ? Promise.resolve({ times: mockCallTimes(Date.now()), live: [], transferred: null }) : callMode === "on" && (manages || role === "sales") ? readCalls(token, tenantId) : Promise.resolve(null));
+  const callsAsked = early<{ times: string[]; live: LiveCallSeed[]; transferred: number | null; realCall: boolean } | null>(callMode === "mock" ? Promise.resolve({ times: mockCallTimes(Date.now()), live: [], transferred: null, realCall: true }) : callMode === "on" && (manages || role === "sales") ? readCalls(token, tenantId) : Promise.resolve(null));
   // the business's own language (its profile's first one) is where the command bar's language dropdown starts; a profile that cannot be read leaves it to the app's language
   const profileAsked = early(manages || role === "sales" ? getProfile(token, tenantId).catch((e) => (e instanceof ApiAuthError ? Promise.reject(e) : null)) : Promise.resolve(null));
   // the approved job (the tasks API) and this week's sources (the lead report): each on its own, a part that cannot be read is simply not drawn
@@ -174,7 +175,7 @@ export function startV6({ token, tenantId, userId = "", role, lang, shop, userNa
   const lower = early(
     (async (): Promise<V6Lower> => {
       const calls = await callsAsked;
-      return { working: await workingAsked, results: await resultsAsked, dayCalls: calls ? calls.times : null, dayTransferred: calls ? calls.transferred : null };
+      return { working: await workingAsked, results: await resultsAsked, dayCalls: calls ? calls.times : null, dayTransferred: calls ? calls.transferred : null, realCall: calls ? calls.realCall : null };
     })(),
   );
   // JOBS: "Running now" under Needs you (null when JOBS is off or the API has no jobs yet); asked at once with the rest, and a read that fails draws nothing

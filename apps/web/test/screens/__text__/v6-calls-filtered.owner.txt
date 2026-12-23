@@ -33,7 +33,7 @@ summary: All numbers
 caption: Your calls, newest first
 table:
   | th Customer | th What happened | th Status | th Duration | th Cost | th Time |
-  | [Sita (synthetic)](/app/tenants/22222222-2222-2222-2222-222222222222/calls/99999999-9999-4999-8999-999999999934?status=no_answer&q=sita current=true) ↗ Out | No answer | No answer | 0:00 | — | 10:40 am |
+  | [Sita (synthetic)](/app/tenants/22222222-2222-2222-2222-222222222222/calls/99999999-9999-4999-8999-999999999934?status=no_answer&q=sita current=true) ↗ Out Test call | No answer | No answer | 0:00 | — | 10:40 am |
 {label="Priya S. (synthetic)"} [All calls](/app/tenants/22222222-2222-2222-2222-222222222222/calls?status=no_answer&q=sita)
 ## Priya S. (synthetic)
 Incoming · 6 Oct, 10:40 am · Telugu · Test call Live 0:42

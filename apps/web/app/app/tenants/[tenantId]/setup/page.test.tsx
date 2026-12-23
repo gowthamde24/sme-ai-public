@@ -68,6 +68,9 @@ describe("/setup (guided setup v1)", () => {
     expect(start.props.profile).toEqual({ name: "Sri Silks", town: "" }); // only the town missing: the name is not asked again
     expect(Object.keys(start.props.actions as object).sort()).toEqual(["confirm", "draft", "knows"]);
     expect((start.props.words as Record<string, string>)["og.tell.title"]).toBe("Tell me about your business in one go");
+    expect(start.props.owner).toBe(true);
+    h.role = "admin";
+    expect((propsOf(await open()).start as { props: Record<string, unknown> }).props.owner).toBe(false); // an Admin sets no amounts: not sent to change prices
   });
   it("an older API (knows without setup_draft): no one-go start, the step-by-step questions as they were", async () => {
     h.knows = { available: true, items: [], notesFit: true };
@@ -76,12 +79,25 @@ describe("/setup (guided setup v1)", () => {
     expect(p.facts).toEqual(h.facts);
     expect(h.knowsCalls).toBe(1);
   });
-  it("setup_draft also counts in an available=false answer; knows unreadable (null) or failing = no start, never a broken page", async () => {
+  it("setup_draft also counts in an available=false answer; knows unreadable (null) or failing = unknown: the start stays (a 404 from the draft takes it away later), never a broken page", async () => {
     h.knows = { available: false, setupDraft: true };
     expect(propsOf(await open()).start).not.toBeNull();
+    h.knows = { available: false };
+    expect(propsOf(await open()).start).toBeNull();
     h.knows = null;
-    expect(propsOf(await open()).start).toBeNull();
+    expect(propsOf(await open()).start).not.toBeNull();
     h.knows = new Error("down");
-    expect(propsOf(await open()).start).toBeNull();
+    expect(propsOf(await open()).start).not.toBeNull();
+  });
+  it("a knows read slower than 1.5 s counts as unknown: the start stays", async () => {
+    vi.useFakeTimers();
+    try {
+      h.knows = new Promise(() => {});
+      const page = open();
+      await vi.advanceTimersByTimeAsync(1600);
+      expect(propsOf(await page).start).not.toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
