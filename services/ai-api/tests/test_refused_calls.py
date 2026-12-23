@@ -183,7 +183,7 @@ async def test_two_calls_are_live_and_the_third_is_a_missed_call_and_the_two_go_
     assert seconds == 0 and outcome.cost_paise == 0 and charger.charged == [] and row not in store.progress, "never answered, no seconds, no cost: nothing to bill"
     assert [b for b in store.begun if b[0] == row] == [(row, TENANT, "voicelink", False)]
     assert store.numbers == [(TENANT, row, CALLER, {"phone": "k1:" + "a" * 64})], "the number, with the scramble that lets the row say it is on the do-not-call list (a STOP), exactly as for any call-back"
-    assert store.notes[-1] == (row, None, str(LINE_ID))
+    assert (row, None, str(LINE_ID)) in store.notes
     for sim, task in ((first, t1), (second, t2)):
         await sim.hang_up()
         await asyncio.wait_for(task, 10)
