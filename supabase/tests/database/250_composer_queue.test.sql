@@ -42,8 +42,12 @@ begin
   insert into public.enquiries (id, tenant_id, lead_id, channel, received_at, body, created_via) values (v, tests.tid('a'), tests.rid(p_lead), 'whatsapp', p_at::timestamptz, p_body, 'manual');
   return v;
 end $$;
-create function pg_temp.q(p_lead text, p_text text, p_client text, p_user text default 'a_owner') returns text language sql as $$
-  select pg_temp.sc(p_user, format($q$select public.queued_reply_create(%L, %L, %L, %L)::text$q$, tests.tid('a'), tests.rid(p_lead), p_text, tests.rid(p_client)))
+create function pg_temp.see(p_lead text, p_user text default 'a_owner') returns jsonb language plpgsql as $$
+declare r text; begin r := pg_temp.sc(p_user, format($q$select public.queued_reply_hello(%L, %L)::text$q$, tests.tid('a'), tests.rid(p_lead))); return case when r like 'ERR:%' then to_jsonb(r) else r::jsonb end; end $$;
+-- a press on Send in a page that showed the hello (p_hello null = exactly what the page was told; '-' = an older page, which sends none)
+create function pg_temp.q(p_lead text, p_text text, p_client text, p_user text default 'a_owner', p_hello text default null, p_aal text default 'aal2') returns text language sql as $$
+  select pg_temp.sc(p_user, case when p_hello = '-' then format($q$select public.queued_reply_create(%L, %L, %L, %L)::text$q$, tests.tid('a'), tests.rid(p_lead), p_text, tests.rid(p_client))
+                                 else format($q$select public.queued_reply_create(%L, %L, %L, %L, null, %L)::text$q$, tests.tid('a'), tests.rid(p_lead), p_text, tests.rid(p_client), coalesce(p_hello, pg_temp.see(p_lead, p_user) -> 'next' ->> 'text')) end, p_aal)
 $$;
 create function pg_temp.sch(p_sql text) returns text language sql as $$ select pg_temp.sc('outsider', p_sql) $$;
 create function pg_temp.pending() returns jsonb language plpgsql as $$
@@ -104,8 +108,15 @@ select is((select expires_at from public.queued_replies where client_id = tests.
 select is(pg_temp.q('cq2', 'Ready on Friday.', 'cq_d1')::jsonb ->> 'status', 'waiting_for_reply', 'D1 another chat has one waiting');
 select is(pg_temp.sc('a_owner', format($q$select public.queued_reply_cancel(%L, %L)::text$q$, tests.tid('a'), (select id from public.queued_replies where client_id = tests.rid('cq_d1'))))::jsonb ->> 'status', 'cancelled', 'D2 the owner cancels it');
 select is(pg_temp.sc('a_owner', format($q$select public.queued_reply_cancel(%L, %L)::text$q$, tests.tid('a'), (select id from public.queued_replies where client_id = tests.rid('cq_d1')))), 'ERR:SM996', 'D3 cancelling twice: it is not waiting');
-select is(pg_temp.q('cq2', 'Ready on Friday, sorry.', 'cq_d2')::jsonb ->> 'continue_chat', 'already', 'D4 a NEW message may follow at once; the hello already went in the last 24 hours');
+select is((select m.status || '/' || m.reason from public.outbox_messages m where m.id = (select template_message_id from public.queued_replies where client_id = tests.rid('cq_d1'))), 'blocked/owner_rejected', 'D4 its hello had not gone yet: it does not go either');
+select is(pg_temp.see('cq2') -> 'last' ->> 'status', 'cancelled', 'D5 ... and the page can say so');
+select is(pg_temp.q('cq2', 'Ready on Friday, sorry.', 'cq_d2')::jsonb ->> 'continue_chat', 'sent', 'D6 a NEW message may follow at once, with a hello of its own: the first one never went');
+update public.outbox_messages set claimed_at = app.outbox_now() where id = (select template_message_id from public.queued_replies where client_id = tests.rid('cq_d2'));
 select pg_temp.sc('a_owner', format($q$select public.queued_reply_cancel(%L, %L)::text$q$, tests.tid('a'), (select id from public.queued_replies where client_id = tests.rid('cq_d2'))));
+select is((select m.status from public.outbox_messages m where m.id = (select template_message_id from public.queued_replies where client_id = tests.rid('cq_d2'))), 'queued', 'D7 a hello that is being sent is not touched by Cancel');
+select is(pg_temp.see('cq2') -> 'last' ->> 'status', 'sending', 'D8 ... and the page says that it is going');
+select is(pg_temp.q('cq2', 'Ready on Friday, really.', 'cq_d3')::jsonb ->> 'continue_chat', 'already', 'D9 ... so the next message needs no second one');
+select pg_temp.sc('a_owner', format($q$select public.queued_reply_cancel(%L, %L)::text$q$, tests.tid('a'), (select id from public.queued_replies where client_id = tests.rid('cq_d3'))));
 
 -- E. it runs out after 7 days
 select is(pg_temp.q('cq4', 'Your order is ready.', 'cq_e1')::jsonb ->> 'status', 'waiting_for_reply', 'E1 a message waits in another chat');
@@ -159,7 +170,7 @@ select pg_temp.sc('a_owner', format($q$select public.record_consent(%L, %L, 'wha
 update public.contacts set whatsapp_consent = 'withdrawn' where id = tests.rid('cqh6_c') and whatsapp_consent <> 'withdrawn';
 select is(pg_temp.q('cqh6', 'The blue one is in stock.', 'cq_h6'), 'ERR:SM991', 'H8 a customer who said STOP: refused, in English too');
 update public.leads set archived_at = timestamptz '2026-11-20 13:00:00+05:30' where id = tests.rid('cqh2');
-select is(pg_temp.q('cqh2', 'The blue one is in stock.', 'cq_h2'), 'ERR:23503', 'H9 an archived lead: its own code, not "marketing blocked"');
+select is(pg_temp.q('cqh2', 'The blue one is in stock.', 'cq_h2'), 'ERR:22023', 'H9 an archived lead: it cannot go, and that is not "marketing blocked"');
 select is((select count(*)::int from public.queued_replies where client_id in (tests.rid('cq_h2'), tests.rid('cq_h5'), tests.rid('cq_h6'))) + (select count(*)::int from public.outbox_messages where lead_id in (tests.rid('cqh2'), tests.rid('cqh5'), tests.rid('cqh6'))), 0, 'H10 ... and nothing was queued or sent for these three');
 -- the customer's own language comes first when it is approved
 insert into integrations.wa_templates (id, tenant_id, name, language, category, purpose, body, status, created_by)
@@ -173,8 +184,6 @@ select is((select count(*)::int from public.outbox_messages where lead_id = test
 select is(pg_temp.q('cqh7', 'The blue one is in stock.', 'cq_h7')::jsonb ->> 'status', 'waiting_for_reply', 'H15 (control) an English customer gets the English hello, as before');
 
 -- I. the Owner's and an Admin's own Send is the approval of the hello, Sales' is not; the page sees the hello before it (998802). Automatic sending is off in this workspace.
-create function pg_temp.see(p_lead text, p_user text default 'a_owner') returns jsonb language plpgsql as $$
-declare r text; begin r := pg_temp.sc(p_user, format($q$select public.queued_reply_hello(%L, %L)::text$q$, tests.tid('a'), tests.rid(p_lead))); return case when r like 'ERR:%' then to_jsonb(r) else r::jsonb end; end $$;
 create function pg_temp.hrow(p_client text) returns public.outbox_messages language sql as $$ select m.* from public.outbox_messages m where m.id = (select template_message_id from public.queued_replies where client_id = tests.rid(p_client)) $$;
 select pg_temp.mk('cqi1'); select pg_temp.mk('cqi2'); select pg_temp.mk('cqi3'); select pg_temp.mk('cqi4'); select pg_temp.mk('cqi5');
 select is(coalesce((select auto_send_enabled from public.outbox_settings where tenant_id = tests.tid('a')), false), false, 'I0 (the setup) automatic sending is off');
@@ -228,6 +237,55 @@ select pg_temp.pin(timestamptz '2026-11-20 15:00:00+05:30');
 select pg_temp.inbound('cqi5', '2026-11-20 14:59:00+05:30', 'Yes please');
 select is((select status from public.queued_replies where client_id = tests.rid('cq_j1')), 'released', 'J3 the customer answers: it is released, not failed');
 select is((select m.status || '/' || m.language from public.outbox_messages m where m.id = (select outbox_message_id from public.queued_replies where client_id = tests.rid('cq_j1'))), 'queued/mr', 'J4 ... and goes, as Marathi');
+select is((pg_temp.hrow('cq_j1')).status || '/' || (pg_temp.hrow('cq_j1')).reason, 'blocked/owner_rejected', 'J5 the hello had not gone when the customer wrote first: it does not go any more');
+select is((pg_temp.hrow('cq_j1')).decided_by, null::uuid, 'J6 ... and no person is named for it');
+
+-- K. what was seen is what is approved, by a person whose second factor is passed (review of cbaff558)
+select pg_temp.pin(timestamptz '2026-11-20 14:00:00+05:30');
+select pg_temp.mk('cqk1'); select pg_temp.mk('cqk2'); select pg_temp.mk('cqk3'); select pg_temp.mk('cqk4'); select pg_temp.mk('cqk5'); select pg_temp.mk('cqk6'); select pg_temp.mk('cqk7', 'a', false); select pg_temp.mk('cqk8'); select pg_temp.mk('cqk9');
+create function pg_temp.st(p_client text) returns text language sql as $$ select (pg_temp.hrow(p_client)).status || '/' || (pg_temp.hrow(p_client)).reason $$;
+select is(pg_temp.q('cqk1', 'It is in stock.', 'cq_k1', 'a_owner', '-')::jsonb ->> 'status', 'waiting_for_reply', 'K1 an older page sends no hello back: the message waits');
+select is(pg_temp.st('cq_k1'), 'needs_approval/auto_off', 'K2 ... and its hello waits for an OK, as before');
+select is(pg_temp.q('cqk2', 'It is in stock.', 'cq_k2', 'a_owner', 'Hi there, another text.')::jsonb ->> 'status', 'waiting_for_reply', 'K3 a page left open shows other words');
+select is(pg_temp.st('cq_k2'), 'needs_approval/auto_off', 'K4 ... the hello waits for an OK');
+create temp table qk as select pg_temp.see('cqk3') -> 'next' ->> 'text' as shown;
+insert into public.lead_profiles (tenant_id, lead_id, language, need) values (tests.tid('a'), tests.rid('cqk3'), 'en', 'Kanjivaram sarees') on conflict (tenant_id, lead_id) do update set need = excluded.need;
+select isnt(pg_temp.see('cqk3') -> 'next' ->> 'text', (select shown from qk), 'K5 (the setup) what they asked about changed after the page was opened');
+select pg_temp.q('cqk3', 'It is in stock.', 'cq_k3', 'a_owner', (select shown from qk));
+select is(pg_temp.st('cq_k3'), 'needs_approval/auto_off', 'K6 ... so the press did not approve the new words');
+insert into auth.mfa_factors (id, user_id, factor_type, status, created_at, updated_at) values (gen_random_uuid(), tests.uid('a_owner'), 'totp', 'verified', now(), now());
+select is((pg_temp.sc('a_owner', format($q$select public.queued_reply_hello(%L, %L)::text$q$, tests.tid('a'), tests.rid('cqk4')), 'aal1')::jsonb -> 'next' ->> 'needs_approval')::boolean, true, 'K7 an Owner who uses a second factor and has not passed it: the page says before Send that the hello needs an OK');
+select is((pg_temp.see('cqk4') -> 'next' ->> 'needs_approval')::boolean, false, 'K8 ... passed: it does not');
+select is(pg_temp.q('cqk4', 'It is in stock.', 'cq_k4', 'a_owner', null, 'aal1')::jsonb ->> 'status', 'waiting_for_reply', 'K9 ... not passed: the message can wait');
+select is(pg_temp.st('cq_k4'), 'needs_approval/auto_off', 'K10 ... but nothing was approved');
+select is(pg_temp.q('cqk5', 'It is in stock.', 'cq_k5')::jsonb ->> 'status', 'waiting_for_reply', 'K11 (control) with the second factor passed');
+select is(pg_temp.st('cq_k5'), 'queued/owner_approved', 'K12 ... the press approves');
+delete from auth.mfa_factors where user_id = tests.uid('a_owner');
+select pg_temp.q('cqk6', 'It is in stock.', 'cq_k6', 'a_owner', null, 'aal1');
+select is(pg_temp.st('cq_k6'), 'queued/owner_approved', 'K13 a person who uses no second factor is not asked for one');
+select pg_temp.q('cqk8', 'It is in stock.', 'cq_k8', 'a_sales');
+select pg_temp.q('cqk9', 'It is in stock.', 'cq_k9');
+update public.queued_replies set press_approves = null where client_id = tests.rid('cq_k9');   -- as queued before the migration
+select pg_temp.pin(timestamptz '2026-11-20 15:00:00+05:30');
+select pg_temp.inbound(x, '2026-11-20 14:59:00+05:30', 'Yes please') from unnest(array['cqk4', 'cqk5', 'cqk8', 'cqk9']) x;
+create function pg_temp.rel(p_client text) returns text language sql as $$ select m.status || '/' || m.reason from public.outbox_messages m where m.id = (select outbox_message_id from public.queued_replies where client_id = tests.rid(p_client)) $$;
+select is(pg_temp.rel('cq_k4'), 'needs_approval/auto_off', 'K14 the customer replies: words sent without the second factor wait for an OK');
+select is(pg_temp.rel('cq_k5'), 'queued/owner_approved', 'K15 ... with it they go');
+select is(pg_temp.rel('cq_k8'), 'queued/owner_approved', 'K16 ... those of Sales go, as before');
+select is(pg_temp.rel('cq_k9'), 'queued/owner_approved', 'K17 ... and those queued before this migration too');
+select is(pg_temp.st('cq_k4'), 'blocked/owner_rejected', 'K18 a hello that waited for an OK is stopped too when the customer writes first');
+select pg_temp.pin(timestamptz '2026-11-20 14:00:00+05:30');
+-- the preview knows the outbox's own rules
+select is(pg_temp.see('cqk7') ->> 'why_not', 'consent', 'K19 no WhatsApp consent: no hello is promised');
+select is(pg_temp.see('cqh6') ->> 'why_not', 'stopped', 'K20 STOP: neither');
+select is(pg_temp.see('cqh2') ->> 'why_not', 'unavailable', 'K21 an archived lead: neither');
+select pg_temp.mk('cqk10');
+insert into public.outbox_settings (tenant_id, auto_send_enabled, per_customer_daily_limit, updated_by) values (tests.tid('a'), false, 1, tests.uid('a_owner')) on conflict (tenant_id) do update set per_customer_daily_limit = 1;
+select is(pg_temp.see('cqk10') -> 'next' is not null and pg_temp.see('cqk10') ->> 'why_not' is null, true, 'K22 (control) under the daily limit the hello is shown');
+select is(pg_temp.see('cqk6') ->> 'why_not', 'daily_limit', 'K23 at the daily limit: neither');
+select is(pg_temp.q('cqk6', 'Another one.', 'cq_k10') like 'ERR:SM99%', true, 'K24 ... and Send refuses, as the page said');
+select is(has_function_privilege('anon', 'public.queued_reply_create(uuid,uuid,text,uuid,text,text)', 'execute') or has_function_privilege('service_role', 'public.queued_reply_create(uuid,uuid,text,uuid,text,text)', 'execute')
+          or not has_function_privilege('authenticated', 'public.queued_reply_create(uuid,uuid,text,uuid,text,text)', 'execute') or to_regprocedure('public.queued_reply_create(uuid,uuid,text,uuid,text)') is not null, false, 'K25 one function, only for signed-in people');
 
 select * from finish();
 rollback;

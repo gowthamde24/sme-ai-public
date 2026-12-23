@@ -22,7 +22,8 @@ import { CAN_SEND, isCancelled, LIVE, READ_ONLY, viewOf, type Local, type QView 
  * A chunk of its own (LazyQueueComposer): the Chats route does not carry it, and it loads only when a window is closed.
  */
 export type QueueActions = {
-  queue: (clientId: string, text: string) => Promise<QueueResult<QueuedMessage>>;
+  /** `hello` = the hello this person saw above Send, word for word (null = none was shown): only that one is approved by the press */
+  queue: (clientId: string, text: string, hello: string | null) => Promise<QueueResult<QueuedMessage>>;
   cancel: (id: string) => Promise<QueueResult<{ id: string; status: "cancelled" }>>;
   poll: () => Promise<QueueResult<QueuedMessage | null | undefined>>;
 };
@@ -117,9 +118,18 @@ export function QueueComposer(p: QueueComposerProps) {
       setErr(null);
       setText(text);
       setLine({ ok: true, text: cancelledLine });
+      setHello((h) => (h?.last === "scheduled" || h?.last === "needs_approval" || h?.last === "sending" ? null : h)); // its hello was stopped or went: the next read says which
     },
     [cancelledLine, setText],
   );
+  /** After a cancel: what became of the short hello, once the read says so (nothing is said on a guess). */
+  const sayHello = (now: QueuedMessage | null | undefined) => {
+    if (!now?.hello || !isCancelled(now)) return;
+    setHello(now.hello);
+    const { last } = now.hello;
+    const key = last === "cancelled" ? "chats6.q.cancelled.both" : last === "sent" || last === "sending" ? "chats6.q.cancelled.hello_went" : null;
+    if (key) setLine((l) => (l?.text === cancelledLine ? { ok: true, text: t(key) } : l));
+  };
   // the 5-second read while the chat is open and visible; it only watches (a message made on another device, the customer's reply, STOP). A read that fails keeps what is shown.
   const { poll, queue, cancel } = p.actions;
   const { onWent } = p;
@@ -173,6 +183,7 @@ export function QueueComposer(p: QueueComposerProps) {
   async function send(words: string) {
     if (busyRef.current || words === "") return;
     const clientId = idFor(queueDraft, words);
+    const seen = view === "idle" ? (hello?.next?.text ?? null) : null; // only a hello that stands on the screen now was seen
     setErr(null);
     setLocal(null);
     setLine(null);
@@ -180,7 +191,7 @@ export function QueueComposer(p: QueueComposerProps) {
     // optimistic: the status shows at once, the answer fixes it
     put({ id: clientId, text: words, status: "waiting_for_reply", sendAt: null, queuedAt: new Date().toISOString(), expiresAt: null, continueChat: null, failureCode: null });
     work(true);
-    const r = await queue(clientId, words).catch((): { ok: false; refusal: QueueRefusal } => ({ ok: false, refusal: "down" }));
+    const r = await queue(clientId, words, seen).catch((): { ok: false; refusal: QueueRefusal } => ({ ok: false, refusal: "down" }));
     if (r.ok || r.refusal !== "down") queueDraft.current = null; // an answer came back: the next press is a new message; only a lost answer keeps the id
     if (r.ok) {
       if (r.data.continueChat === "not_approved") {
@@ -234,7 +245,13 @@ export function QueueComposer(p: QueueComposerProps) {
     const read = r.ok ? null : await poll().catch(() => null);
     const now = read && read.ok ? (read.data ?? null) : null;
     work(false);
-    if (r.ok || (now !== null && now.id === was.id && isCancelled(now))) return cancelled(was.text);
+    if (r.ok || (now !== null && now.id === was.id && isCancelled(now))) {
+      cancelled(was.text);
+      const asked = moves.current;
+      const after = r.ok ? await poll().catch(() => null) : null;
+      if (asked === moves.current) sayHello(after?.ok && after.data?.id === was.id ? after.data : now);
+      return;
+    }
     if (now !== null && now.id !== was.id) return put(now); // another message is there now: nothing is said about the old one
     if (now === null || viewOf(now, null) === "waiting") {
       put(now ?? was);
@@ -281,7 +298,10 @@ export function QueueComposer(p: QueueComposerProps) {
   /** Before Send: what goes first, or why it cannot. */
   const helpLine =
     hello?.whyNot === "hello_not_approved" ? t("chats6.q.hello.line")
-    : hello?.whyNot === "marketing_blocked" ? t("chats6.q.hello.blocked")
+    : hello?.whyNot === "consent" ? t("chats6.q.hello.line")
+    : hello?.whyNot === "marketing_blocked" || hello?.whyNot === "unavailable" ? t("chats6.q.hello.blocked")
+    : hello?.whyNot === "daily_limit" ? t("chats6.q.err.daily_limit")
+    : hello?.whyNot === "stopped" ? t("chats6.q.hello.stopped")
     : hello?.whyNot === "already" ? t(helloState ? `chats6.q.hello.${helloState}` : "chats6.q.hello.already", { name: p.first })
     : t("chats6.q.help");
   const status = (): React.ReactNode => {

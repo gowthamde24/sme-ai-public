@@ -76,6 +76,22 @@ def test_the_hello_is_shown_before_send_and_its_state_after(w: World) -> None:
     assert r.status_code == 200 and r.json()["hello"]["last"]["status"] == "needs_approval"
 
 
+def test_the_shown_hello_goes_to_the_database_only_when_the_page_sent_it(w: World) -> None:
+    shown = "Hi, you contacted the shop. Reply here to continue."
+    r = w.call("POST", f"/conversations/{LEAD}/queued-message", "a_owner", {"text": "Yes.", "client_id": CLIENT, "hello": shown})
+    assert r.status_code == 200, r.text
+    assert [c for c in w.db.calls if c[0] == "queued_reply_create"][-1][2]["p_hello"] == shown
+    assert _post(w).status_code == 200, "an older page sends none"
+    assert "p_hello" not in [c for c in w.db.calls if c[0] == "queued_reply_create"][-1][2]
+
+
+@pytest.mark.parametrize("why", ["already", "stopped", "consent", "daily_limit", "unavailable", "hello_not_approved", "marketing_blocked"])
+def test_why_no_hello_goes_is_a_closed_word(w: World, why: str) -> None:
+    w.db.hello = {"next": None, "why_not": why, "last": {"text": "Hi", "status": "cancelled"}}
+    g = w.call("GET", f"/conversations/{LEAD}/queued-message", "a_owner").json()
+    assert g["hello"]["why_not"] == why and g["hello"]["last"]["status"] == "cancelled"
+
+
 def test_a_hello_that_cannot_be_read_never_breaks_the_queue(w: World) -> None:
     w.db.hello = RuntimeError("the function is not there yet")
     r = _post(w)

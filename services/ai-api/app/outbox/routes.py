@@ -221,11 +221,12 @@ def _hello(runtime: Runtime, ctx: TenantContext, lead_id: uuid.UUID) -> QueuedHe
 
 @router.post("/conversations/{lead_id}/queued-message", response_model=QueuedCreateOut)
 def queue_message(lead_id: str, body: QueuedMessageIn, ctx: SalesPlus, runtime: RuntimeDep) -> QueuedCreateOut:
-    """The window is closed and the owner typed: the approved hello goes now (once in 24 h; the press on Send is its approval, but one whose own words need a person's OK waits for it: see `hello`) and the text WAITS; the customer's reply releases it at once, at any hour. Refusals are closed words (409/429)."""
+    """The window is closed and the owner typed: the approved hello goes now (once in 24 h; the Owner's or an Admin's press on Send is its approval when `hello` in the body is word for word the hello that goes, else it waits for an OK: see `hello` in the answer) and the text WAITS; the customer's reply releases it at once, at any hour. Refusals are closed words (409/429)."""
     row = _composer_call(
         lambda: _repo(runtime).queued_create(
             ctx.principal.token,
-            {"p_tenant_id": str(ctx.tenant.id), "p_lead_id": str(_row_id(lead_id)), "p_text": body.text, "p_client_id": str(body.client_id)},
+            {"p_tenant_id": str(ctx.tenant.id), "p_lead_id": str(_row_id(lead_id)), "p_text": body.text, "p_client_id": str(body.client_id)}
+            | ({"p_hello": body.hello} if body.hello is not None else {}),
         )
     )
     return QueuedCreateOut.model_validate(row).model_copy(update={"hello": _hello(runtime, ctx, _row_id(lead_id))})

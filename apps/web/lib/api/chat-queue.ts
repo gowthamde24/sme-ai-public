@@ -8,7 +8,7 @@ import { bad, iso, oneOf, optIso, rec, str, uuid, word } from "./shape";
 /**
  * The Chats composer queue (owner, 19 Nov 2026; C1's contract: contracts/composer-queue-DRAFT.md). ONE adapter file: the paths, every PARSER of the wire shape (closed words through lib/api/shape.ts), the refusals and the `mock`, so a change of the contract is an edit here and nowhere else.
  *
- *   POST `/v1/tenants/{t}/conversations/{lead}/queued-message` `{text 1..1000, client_id uuid}` -> `{id, status, send_at, queued_at, expires_at, text, continue_chat, failure_code}`  (only when the 24 h window is CLOSED; an open window sends normally)
+ *   POST `/v1/tenants/{t}/conversations/{lead}/queued-message` `{text 1..1000, client_id uuid, hello?}` (`hello` = the hello the page showed, word for word; only then is the press its approval) -> `{id, status, send_at, queued_at, expires_at, text, continue_chat, failure_code}`  (only when the 24 h window is CLOSED; an open window sends normally)
  *   GET  the same path -> `{queued: null | {...}}` (the newest one that is open or ended in the last 7 days)
  *   POST `/v1/tenants/{t}/queued-messages/{id}/cancel` (by the message's own id, NOT under the conversation) -> `{id, status: "cancelled"}`   (no HTTP DELETE)
  *
@@ -37,9 +37,9 @@ export type QueuedMessage = {
   /** what the API says about the hello with this answer; missing = an older API */
   hello?: QueuedHello | null;
 };
-/** The approved hello that goes before a queued message: `next` = the one that would go, word for word (shown BEFORE Send); `whyNot` = why none goes; `last` = the latest one and what became of it (`scheduled` = in the morning). */
-export const HELLO_WHY_NOT = ["already", "hello_not_approved", "marketing_blocked"] as const;
-export const HELLO_STATES = ["sending", "scheduled", "sent", "needs_approval", "failed"] as const;
+/** The approved hello that goes before a queued message: `next` = the one that would go, word for word (shown BEFORE Send); `whyNot` = why none goes; `last` = the latest one and what became of it (`scheduled` = in the morning, `cancelled` = stopped before it went). */
+export const HELLO_WHY_NOT = ["already", "stopped", "consent", "daily_limit", "unavailable", "hello_not_approved", "marketing_blocked"] as const;
+export const HELLO_STATES = ["sending", "scheduled", "sent", "needs_approval", "failed", "cancelled"] as const;
 export type QueuedHello = {
   next: { text: string; needsApproval: boolean } | null;
   whyNot: (typeof HELLO_WHY_NOT)[number] | null;
@@ -135,14 +135,14 @@ export async function readQueuedAndHello(token: string, tenantId: string, leadId
 }
 
 /** Queue a message (the window is closed). One per chat: a second is `already_queued`. */
-export async function queueMessage(token: string, tenantId: string, leadId: string, input: { text: string; clientId: string }, now: number = Date.now()): Promise<QueueResult<QueuedMessage>> {
+export async function queueMessage(token: string, tenantId: string, leadId: string, input: { text: string; clientId: string; hello?: string | null }, now: number = Date.now()): Promise<QueueResult<QueuedMessage>> {
   const mode = chatQueueScreens();
   if (mode === "off") return { ok: false, refusal: "not_available" };
   const text = input.text.trim();
   if (text.length < 1 || text.length > QUEUE_TEXT_MAX || !isCanonicalUuid(input.clientId)) return { ok: false, refusal: "text_invalid" };
   if (mode === "mock") return mockQueue(leadId, text, input.clientId, now);
   try {
-    const json = await apiRequest(path(tenantId, leadId), token, { method: "POST", body: JSON.stringify({ text, client_id: input.clientId }) });
+    const json = await apiRequest(path(tenantId, leadId), token, { method: "POST", body: JSON.stringify({ text, client_id: input.clientId, ...(input.hello ? { hello: input.hello } : {}) }) });
     return { ok: true, data: { ...parseQueuedMessage(json), hello: parseHello(rec(json, "queued message").hello) } };
   } catch (error) {
     return { ok: false, refusal: refusalOf(error) };

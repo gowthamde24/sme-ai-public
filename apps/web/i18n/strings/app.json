@@ -122611,6 +122611,39 @@
    "kn": "draft"
   }
  },
+ "chats6.q.hello.stopped": {
+  "en": "They asked us to stop, so nothing can go to them.",
+  "te": "వాళ్ళు ఆపమని అడిగారు, కాబట్టి వాళ్ళకి ఏమీ పంపలేం.",
+  "hi": "उन्होंने हमें रुकने को कहा है, इसलिए उन्हें कुछ नहीं भेजा जा सकता।",
+  "kn": "ಅವರು ನಿಲ್ಲಿಸಲು ಹೇಳಿದ್ದಾರೆ, ಆದ್ದರಿಂದ ಅವರಿಗೆ ಏನೂ ಕಳುಹಿಸಲು ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.q.cancelled.both": {
+  "en": "Cancelled. Your message was not sent, and the short hello does not go either.",
+  "te": "రద్దు అయింది. మీ మెసేజ్ పంపలేదు, చిన్న హలో కూడా వెళ్ళదు.",
+  "hi": "रद्द हो गया। आपका मैसेज नहीं भेजा गया, और छोटा सा हेलो भी नहीं जाएगा।",
+  "kn": "ರದ್ದು ಆಯಿತು. ನಿಮ್ಮ ಮೆಸೇಜ್ ಕಳುಹಿಸಿಲ್ಲ, ಚಿಕ್ಕ ಹಲೋ ಕೂಡ ಹೋಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.q.cancelled.hello_went": {
+  "en": "Cancelled. Your message was not sent. The short hello had already gone.",
+  "te": "రద్దు అయింది. మీ మెసేజ్ పంపలేదు. చిన్న హలో అప్పటికే వెళ్ళింది.",
+  "hi": "रद्द हो गया। आपका मैसेज नहीं भेजा गया। छोटा सा हेलो पहले ही जा चुका था।",
+  "kn": "ರದ್ದು ಆಯಿತು. ನಿಮ್ಮ ಮೆಸೇಜ್ ಕಳುಹಿಸಿಲ್ಲ. ಚಿಕ್ಕ ಹಲೋ ಆಗಲೇ ಹೋಗಿತ್ತು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "chats6.q.hello.already": {
   "en": "We already sent {name} a short hello. Your message goes as soon as they reply.",
   "te": "{name}‌కి చిన్న హలో ఇప్పటికే పంపాం. వాళ్ళు రిప్లై ఇవ్వగానే మీ మెసేజ్ వెళ్తుంది.",

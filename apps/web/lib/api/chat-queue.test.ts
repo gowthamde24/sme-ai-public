@@ -66,8 +66,12 @@ describe("chat queue: the wire shape (real answers, parsed by the one adapter)",
     expect((await readQueued("tok", T, L))?.hello).toEqual({ next: null, whyNot: "already", last: "needs_approval" });
     h.req.mockResolvedValueOnce({ ...QUEUED_FIXTURES.waiting, hello: { next: null, why_not: "already", last: { text: "Hi", status: "sending" } } });
     expect(await queueMessage("tok", T, L, { text: "Hello", clientId: C1 })).toMatchObject({ ok: true, data: { hello: { last: "sending" } } });
+    expect(JSON.parse(h.req.mock.lastCall![2].body)).toEqual({ text: "Hello", client_id: C1 }); // nothing was shown: nothing is sent back (an older API refuses fields it does not know)
     h.req.mockResolvedValueOnce({ queued: null });
     expect(await readQueuedAndHello("tok", T, L)).toEqual({ queued: null, hello: null });
+    h.req.mockResolvedValueOnce(QUEUED_FIXTURES.waiting);
+    await queueMessage("tok", T, L, { text: "Hello", clientId: C1, hello: "Hi, reply here." });
+    expect(JSON.parse(h.req.mock.lastCall![2].body)).toEqual({ text: "Hello", client_id: C1, hello: "Hi, reply here." });
     h.req.mockResolvedValueOnce({ queued: QUEUED_FIXTURES.waiting, hello: { next: null, why_not: "a_new_word", last: null } });
     expect(await readQueuedAndHello("tok", T, L)).toMatchObject({ queued: { status: "waiting_for_reply" }, hello: null });
   });

@@ -335,7 +335,7 @@ describe("the states, from what the API says (polled every 5 seconds while the c
     expect(status()).toHaveTextContent("Your message did not go to Ravi. Nothing was sent.");
     expect(document.querySelector('[data-part="queue-call"]')).not.toBeNull();
     await act(async () => void fireEvent.click(document.querySelector('[data-part="queue-retry"]') as HTMLElement));
-    expect(q.queue).toHaveBeenCalledWith(expect.stringMatching(/^[0-9a-f-]{36}$/), QUEUED_FIXTURES.failed.text);
+    expect(q.queue).toHaveBeenCalledWith(expect.stringMatching(/^[0-9a-f-]{36}$/), QUEUED_FIXTURES.failed.text, null);
     expect(view()).toBe("waiting");
   });
   it("expired (7 days): 'They did not reply in 7 days. Your message was not sent.' with Call instead and Write again (the words come back to the box)", () => {
@@ -572,6 +572,10 @@ describe("the hello that goes first (the person's Send is its approval, so it is
   it.each([
     ["hello_not_approved" as const, null, "We can't send the hello yet"],
     ["marketing_blocked" as const, null, "We can't send the hello to this customer now."],
+    ["stopped" as const, null, "They asked us to stop, so nothing can go to them."],
+    ["consent" as const, null, "We can't send the hello yet"],
+    ["daily_limit" as const, null, "Today's limit of messages is reached."],
+    ["unavailable" as const, null, "We can't send the hello to this customer now."],
     ["already" as const, "sent" as const, "We already sent Ravi a short hello."],
     ["already" as const, "needs_approval" as const, "The hello to Ravi is waiting for approval."],
   ])("no hello would go (%s, %s): said before the person types; the box stays", (whyNot, last, sentence) => {
@@ -579,6 +583,31 @@ describe("the hello that goes first (the person's Send is its approval, so it is
     expect(document.querySelector('[data-part="queue-help"]')).toHaveTextContent(sentence);
     expect(card()).toBeNull();
     expect(box()).not.toBeDisabled();
+  });
+  it("the hello that stands above Send goes back with the press; one that was not shown does not (review of cbaff558)", async () => {
+    const queue = vi.fn(async (_c: string, text: string) => ok({ ...Q("failed", { text }), hello: next() }));
+    render(convo({ hello: next(), queue: qa({ queue }) }));
+    typeIn("It is in stock.");
+    await send();
+    expect(queue).toHaveBeenLastCalledWith(expect.any(String), "It is in stock.", next().next!.text);
+    expect(card()).toBeNull(); // "did not go": the card is not on this screen
+    await act(async () => void fireEvent.click(document.querySelector('[data-part="queue-retry"]') as HTMLElement));
+    expect(queue).toHaveBeenLastCalledWith(expect.any(String), "It is in stock.", null);
+  });
+  it.each([
+    ["cancelled" as const, "Cancelled. Your message was not sent, and the short hello does not go either."],
+    ["sent" as const, "Cancelled. Your message was not sent. The short hello had already gone."],
+    ["sending" as const, "Cancelled. Your message was not sent. The short hello had already gone."],
+  ])("Cancel says what became of the hello (%s)", async (last, sentence) => {
+    render(convo({ queued: { ...Q("waiting"), hello: after("scheduled") }, queue: qa({ poll: vi.fn(async () => ok<QueuedMessage | null | undefined>({ ...Q("cancelled"), hello: after(last) })) }) }));
+    await act(async () => void fireEvent.click(document.querySelector('[data-part="queue-cancel"]') as HTMLElement));
+    expect(document.querySelector('[data-part="queue-line"]')).toHaveTextContent(sentence);
+  });
+  it("Cancel, and the read does not come: nothing is said about the hello, and no old promise stays", async () => {
+    render(convo({ queued: { ...Q("waiting"), hello: after("scheduled") }, queue: qa({ poll: vi.fn().mockRejectedValue(new Error("lost")) }) }));
+    await act(async () => void fireEvent.click(document.querySelector('[data-part="queue-cancel"]') as HTMLElement));
+    expect(document.querySelector('[data-part="queue-line"]')!.textContent).toBe("Cancelled. Your message was not sent.");
+    expect(status()).not.toHaveTextContent("in the morning");
   });
   it("after a Cancel the page does not promise a second hello", async () => {
     render(convo({ hello: next(), queued: { ...Q("waiting"), hello: after("sent") } }));
