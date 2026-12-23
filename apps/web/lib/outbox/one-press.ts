@@ -13,9 +13,9 @@ import { approveOutboxMessage, getOutboxMessage, type OutboxMessage } from "@/li
  * SERVER ONLY.
  */
 export const ONE_PRESS_REASONS = ["auto_off", "category_other"] as const;
-export type OnePress = { message: OutboxMessage; note: "mfa" | "unconfirmed" | null };
+export type OnePress = { message: OutboxMessage; note: "mfa" | "unconfirmed" | "window_closed" | null };
 
-export function mayOnePress(m: { status?: unknown; reason?: unknown; flags?: unknown; source?: unknown; model_flagged?: unknown; uncertain?: unknown }): boolean {
+export function mayOnePress(m: { status?: unknown; reason?: unknown; flags?: unknown; source?: unknown; model_flagged?: unknown; uncertain?: unknown; edited_at?: unknown }): boolean {
   return (
     m.status === "needs_approval" &&
     Array.isArray(m.flags) &&
@@ -23,7 +23,8 @@ export function mayOnePress(m: { status?: unknown; reason?: unknown; flags?: unk
     (ONE_PRESS_REASONS as readonly unknown[]).includes(m.reason) &&
     m.source === "owner" &&
     m.model_flagged !== true &&
-    m.uncertain !== true
+    m.uncertain !== true &&
+    m.edited_at === null // nobody changed the words after they were saved (recheck N7)
   );
 }
 
@@ -31,7 +32,7 @@ export async function sendIfPlain(token: string, tenantId: string, m: OutboxMess
   if (!mayOnePress(m)) return { message: m, note: null };
   if (opts.windowOpen) {
     const open = await opts.windowOpen().catch(() => null);
-    if (open !== true) return { message: m, note: null };
+    if (open !== true) return { message: m, note: open === false ? "window_closed" : null }; // the screen says the real reason (recheck N5)
   }
   try {
     return { message: (await approveOutboxMessage(token, tenantId, m.id)).message, note: null };

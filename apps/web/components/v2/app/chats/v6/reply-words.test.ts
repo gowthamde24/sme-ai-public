@@ -14,6 +14,10 @@ describe("what Send came to, in one sentence (review of #1716)", () => {
     expect(replyWords({ status: "queued", reason: "owner_approved", scheduledFor: "2026-12-24T03:30:00Z" }, t, W, NOW)).toBe("Queued. It goes out at 9:00.");
     expect(replyWords({ status: "queued", reason: "owner_approved", scheduledFor: "2026-12-23T17:00:20Z" }, t, W, NOW)).toBe("Queued. It will go soon.");
   });
+  it("recheck N4: held for the morning but the customer's 24 hours end first: says it may not go", () => {
+    expect(replyWords({ status: "queued", reason: "owner_approved", scheduledFor: "2026-12-24T03:30:00Z" }, t, W, NOW, "2026-12-24T01:00:00Z")).toBe("Queued for 9:00, but the customer's 24 hours end at 6:30, so it may not go. You can call instead.");
+    expect(replyWords({ status: "queued", reason: "owner_approved", scheduledFor: "2026-12-24T03:30:00Z" }, t, W, NOW, "2026-12-24T05:00:00Z")).toBe("Queued. It goes out at 9:00.");
+  });
   it("sent, waiting, the second step, blocked, failed with WhatsApp's reason, unconfirmed", () => {
     expect(replyWords({ status: "sent", reason: "owner_approved" }, t, W, NOW)).toBe("Sent.");
     expect(replyWords({ status: "needs_approval", reason: "money" }, t, W, NOW)).toBe("Waiting for the owner's OK before it is sent.");

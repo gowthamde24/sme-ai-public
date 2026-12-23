@@ -255,6 +255,18 @@ describe("the conversation", () => {
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Send reply" })));
     expect(reply.mock.calls[2][0]).not.toBe(reply.mock.calls[0][0]);
   });
+  it("recheck N2: after a lost answer, changing the language is a new id (never a conflict); the same words and language keep it", async () => {
+    const reply = vi.fn().mockRejectedValueOnce(new Error("lost")).mockRejectedValueOnce(new Error("lost")).mockResolvedValue({ ok: true as const, data: { status: "sent", reason: "owner_approved" } });
+    render(convo({ waiting: null, actions: acts({ reply }) }));
+    fireEvent.change(screen.getByPlaceholderText("Type your message to Ravi…"), { target: { value: "Hello" } });
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Send reply" })));
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Send reply" })));
+    expect(reply.mock.calls[1][0]).toBe(reply.mock.calls[0][0]);
+    fireEvent.change(screen.getByRole("combobox", { name: "Language" }), { target: { value: "te" } });
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Send reply" })));
+    expect(reply.mock.calls[2][2]).toBe("te");
+    expect(reply.mock.calls[2][0]).not.toBe(reply.mock.calls[0][0]);
+  });
   it("a plain reply does NOT decline the draft", async () => {
     const a = acts();
     render(convo({ actions: a }));

@@ -31,7 +31,7 @@ describe("the chat actions", () => {
     expect(h.api).toHaveBeenCalledWith("submit", "tok", T, { messageId: M, leadId: L, text: "Yes, we have.", language: "te", category: "reply_to_inbound" });
   });
   it("one press (the Owner or an Admin): a plain saved reply is approved on the same id; a flagged one stays waiting; without sendNow it only waits", async () => {
-    const saved = (flags: string[], reason = "auto_off") => ({ message: { id: M, status: "needs_approval", reason, flags, source: "owner", model_flagged: false, uncertain: false, scheduled_for: null, failure_code: null }, replayed: false, dispatched: null });
+    const saved = (flags: string[], reason = "auto_off") => ({ message: { id: M, status: "needs_approval", reason, flags, source: "owner", model_flagged: false, uncertain: false, edited_at: null, scheduled_for: null, failure_code: null }, replayed: false, dispatched: null });
     h.api.mockResolvedValueOnce(saved([])).mockResolvedValueOnce({ message: { status: "queued", reason: "owner_approved", scheduled_for: "2099-01-01T03:30:00Z", failure_code: null }, dispatched: null });
     expect(await replyAction(T, L, M, "Come on Saturday.", "en", true)).toEqual({ ok: true, data: { status: "queued", reason: "owner_approved", scheduledFor: "2099-01-01T03:30:00Z", failure: null, note: null } });
     expect(h.api).toHaveBeenLastCalledWith("approve", "tok", T, M);
@@ -43,7 +43,7 @@ describe("the chat actions", () => {
     expect(h.api).toHaveBeenCalledTimes(1);
   });
   it("one press: the second step is said; a lost answer is read again; if that fails too it is unconfirmed", async () => {
-    const saved = { message: { id: M, status: "needs_approval", reason: "auto_off", flags: [], source: "owner", model_flagged: false, uncertain: false, scheduled_for: null, failure_code: null }, replayed: false, dispatched: null };
+    const saved = { message: { id: M, status: "needs_approval", reason: "auto_off", flags: [], source: "owner", model_flagged: false, uncertain: false, edited_at: null, scheduled_for: null, failure_code: null }, replayed: false, dispatched: null };
     h.api.mockResolvedValueOnce(saved).mockRejectedValueOnce(new ApiRequestError(403, "mfa_required", "x"));
     expect(await replyAction(T, L, M, "Come on Saturday.", "en", true)).toMatchObject({ ok: true, data: { status: "needs_approval", note: "mfa" } });
     h.api.mockReset().mockResolvedValueOnce(saved).mockRejectedValueOnce(new Error("lost")).mockRejectedValueOnce(new Error("down"));

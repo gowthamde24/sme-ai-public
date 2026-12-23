@@ -374,6 +374,8 @@ export interface Thread {
   assistantEnabled?: boolean | null;
   /** C1, 23 Dec: the assistant really answers by itself on this system. Missing = false. */
   autoReplyAvailable?: boolean;
+  /** The channel of the customer's newest message ("whatsapp" | "instagram"); `window_open` is that channel's. null = the API does not say. */
+  channel?: "whatsapp" | "instagram" | null;
 }
 
 /** The direction of a chat or a message: "in" or "out". A word this screen does not know is shown as the customer's (a message to look at) and logged, never a broken chat list (owner, 17 Nov). */
@@ -435,6 +437,7 @@ export function parseThread(json: unknown): Thread {
     next_before: optIso(x.next_before, "next_before"),
     assistantEnabled: optBool(x.assistant_enabled),
     autoReplyAvailable: x.auto_reply_available === true,
+    channel: x.channel === "whatsapp" || x.channel === "instagram" ? x.channel : null,
     items: readRows(x.items, "messages", (i) => {
       const r = rec(i, "item");
       const direction = directionRead(r.direction);

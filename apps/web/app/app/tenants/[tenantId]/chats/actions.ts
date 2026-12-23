@@ -17,7 +17,7 @@ import { sendIfPlain } from "@/lib/outbox/one-press";
  * message (consent, a customer who asked us to stop, quiet hours, the 24-hour window, the owner's OK for money and promises). Approving a waiting message sends it (Owner and Admin, second factor); declining blocks it. Every answer is
  * the state and the closed reason, or one sentence of ours with the API's closed code. Nothing here sends a message by itself.
  */
-const result = (m: OutboxMessage, note: "mfa" | "unconfirmed" | null = null): ReplyResult => ({ status: m.status, reason: m.reason, scheduledFor: m.scheduled_for, failure: m.failure_code, note });
+const result = (m: OutboxMessage, note: ReplyResult["note"] = null): ReplyResult => ({ status: m.status, reason: m.reason, scheduledFor: m.scheduled_for, failure: m.failure_code, note });
 
 async function run<T>(tenantId: string, ids: string[], inputOk: boolean, work: (token: string) => Promise<T>): Promise<Out<T>> {
   const user = await requireUser();

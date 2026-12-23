@@ -152,16 +152,21 @@ export async function sendCatalogueAction(tenantId: string, input: SendInput): P
   } catch (error) {
     return refused(error, t, "send");
   }
-  let note: "mfa" | "unconfirmed" | null = null;
+  let note: "mfa" | "unconfirmed" | "window_closed" | null = null;
   if (input.sendNow === true) {
     // a photo is an `info` message: the API does not hold it for a closed 24 hours, so one press first reads this customer's window; closed or unreadable = it stays waiting (review of #1716)
-    const done = await sendIfPlain(user.accessToken, tenantId, message, { windowOpen: async () => (await getThread(user.accessToken, tenantId, input.leadId, { limit: 1 })).window_open });
+    const done = await sendIfPlain(user.accessToken, tenantId, message, { windowOpen: async () => {
+        // only a WhatsApp window counts: the API works the window out from Instagram when that is the customer's newest message (recheck N1); an API that does not say the channel = unknown
+        const th = await getThread(user.accessToken, tenantId, input.leadId, { limit: 1 });
+        return th.channel === "whatsapp" ? th.window_open : th.channel === "instagram" ? false : null;
+      } });
     if (done.note === "unconfirmed") return { ok: false, error: t("chats6.said.unconfirmed") }; // the same id makes a second press safe
     message = done.message;
     note = done.note;
   }
   const where = standing(message, t, Date.now());
   if (note === "mfa") where.why = t("chats6.said.mfa");
+  if (note === "window_closed") where.why = t("catalogue.send.why", { why: t("catalogue.why.window_closed" as "catalogue.why.other") });
   revalidatePath(`/app/tenants/${tenantId}`);
   revalidatePath(`/app/tenants/${tenantId}/outbox`);
   return { ok: true, state: where.state, text: where.text, why: where.why, recordText: input.keepRecord === true ? t("catalogue.record.on") : t("contact.record.off") };

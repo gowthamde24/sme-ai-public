@@ -10,7 +10,7 @@ import { mayOnePress, sendIfPlain } from "./one-press";
 
 const T = "11111111-1111-4111-8111-111111111111";
 const ID = "33333333-3333-4333-8333-333333333333";
-const msg = (over: Record<string, unknown>) => ({ id: ID, status: "needs_approval", reason: "auto_off", flags: [], source: "owner", model_flagged: false, uncertain: false, ...over }) as unknown as OutboxMessage;
+const msg = (over: Record<string, unknown>) => ({ id: ID, status: "needs_approval", reason: "auto_off", flags: [], source: "owner", model_flagged: false, uncertain: false, edited_at: null, ...over }) as unknown as OutboxMessage;
 beforeEach(() => {
   h.approve.mockReset().mockResolvedValue({ message: msg({ status: "queued", reason: "owner_approved" }), dispatched: null });
   h.read.mockReset();
@@ -34,6 +34,8 @@ describe("one press sends a person's own words (planner + C1, 23 Dec)", () => {
     ["uncertain set with a plain reason", { uncertain: true }],
     ["the assistant wrote it", { source: "assistant" }],
     ["the source missing", { source: undefined }],
+    ["edited after it was saved (recheck N7)", { edited_at: "2026-12-23T10:00:00Z" }],
+    ["edited_at missing", { edited_at: undefined }],
     ["sending is off for the whole system", { reason: "switch_off" }],
     ["an unknown reason", { reason: "new_word" }],
     ["held for quiet hours", { status: "queued", reason: "quiet_hours" }],
@@ -51,7 +53,9 @@ describe("one press sends a person's own words (planner + C1, 23 Dec)", () => {
     expect(h.approve).toHaveBeenCalledWith("tok", T, ID);
   });
   it("with a window check (a catalogue photo): closed, unknown or unreadable = it stays waiting; open = approved", async () => {
-    for (const w of [async () => false, async () => null, async () => Promise.reject(new Error("down"))]) {
+    const closed = msg({});
+    expect(await sendIfPlain("tok", T, closed, { windowOpen: async () => false })).toEqual({ message: closed, note: "window_closed" }); // the real reason is said (recheck N5)
+    for (const w of [async () => null, async () => Promise.reject(new Error("down"))]) {
       const m = msg({});
       expect(await sendIfPlain("tok", T, m, { windowOpen: w })).toEqual({ message: m, note: null });
     }

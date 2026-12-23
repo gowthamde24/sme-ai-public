@@ -57,7 +57,8 @@ export function SendToCustomer({ itemId, name, photos, words, actions, lead: pre
   const [text, setText] = React.useState(template);
   const [language, setLanguage] = React.useState("en");
   const [keep, setKeep] = useKeepRecord();
-  const [messageId, setMessageId] = React.useState(() => crypto.randomUUID());
+  // one id per attempt, kept WITH what it was made for (recheck N2): the same customer, photos, caption, language and record choice is a retry (the outbox replays it); any change is a new id, so a retry never meets a conflict
+  const attempt = React.useRef<{ key: string; id: string } | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [result, setResult] = React.useState<SendOutcome | null>(null);
   const asked = React.useRef(0);
@@ -105,13 +106,15 @@ export function SendToCustomer({ itemId, name, photos, words, actions, lead: pre
     setBusy(true);
     let out: SendOutcome;
     try {
-      out = await actions.send({ messageId, itemId, leadId: lead.leadId, photoIds: picked.map((p) => p.id), text: text.trim(), language, keepRecord: keep, ...(sendNow ? { sendNow: true } : {}) });
+      const key = JSON.stringify([itemId, lead.leadId, picked.map((p) => p.id), text.trim(), language, keep]);
+      if (attempt.current?.key !== key) attempt.current = { key, id: crypto.randomUUID() };
+      out = await actions.send({ messageId: attempt.current.id, itemId, leadId: lead.leadId, photoIds: picked.map((p) => p.id), text: text.trim(), language, keepRecord: keep, ...(sendNow ? { sendNow: true } : {}) });
     } catch {
       out = { ok: false, error: say(words, "today.err.generic") };
     }
     setBusy(false);
     setResult(out);
-    if (out.ok) setMessageId(crypto.randomUUID());
+    if (out.ok) attempt.current = null;
   }
 
   if (result && result.ok) {

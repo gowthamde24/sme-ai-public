@@ -284,6 +284,32 @@ describe("refusals at the send (the words stay in the box; nothing is lost)", ()
     expect(view()).toBe("sent");
     expect(box()).toHaveValue("");
   });
+  it("recheck N3: a lost queue answer and a second press is the SAME message; an answer that came back makes the next one new", async () => {
+    const queue = vi.fn().mockRejectedValueOnce(new Error("lost")).mockResolvedValueOnce(no("daily_limit")).mockResolvedValue(no("daily_limit"));
+    render(convo({ queue: qa({ queue }) }));
+    typeIn("Please keep 2 for me");
+    await send();
+    await send();
+    expect(queue.mock.calls[1][0]).toBe(queue.mock.calls[0][0]);
+    await send();
+    expect(queue.mock.calls[2][0]).not.toBe(queue.mock.calls[0][0]);
+  });
+  it("recheck N3: the normal send after a lost answer keeps its id; it is renewed once an answer came back", async () => {
+    const a = acts();
+    a.reply = vi.fn().mockRejectedValueOnce(new Error("lost")).mockResolvedValue({ ok: true as const, data: { status: "needs_approval", reason: "money" } });
+    render(convo({ actions: a, queue: qa({ queue: vi.fn(async () => no("window_open")) }) }));
+    typeIn("Please keep 2 for me");
+    await send();
+    expect(document.querySelector('[data-part="queue-line"]')).toHaveTextContent("We could not confirm it. Check the chat before sending again.");
+    await send();
+    expect((a.reply as ReturnType<typeof vi.fn>).mock.calls[1][0]).toBe((a.reply as ReturnType<typeof vi.fn>).mock.calls[0][0]);
+  });
+  it("recheck N7: an old status line goes when the person writes again", async () => {
+    await sendWith(vi.fn(async () => no("window_open")), {}, { status: "needs_approval", reason: "money" });
+    expect(document.querySelector('[data-part="queue-line"]')).not.toBeNull();
+    typeIn("More words");
+    expect(document.querySelector('[data-part="queue-line"]')).toBeNull();
+  });
   it.each([
     [{ status: "needs_approval", reason: "money" }, "Waiting for the owner's OK before it is sent.", "status"],
     [{ status: "queued", reason: "quiet_hours" }, "Held until the morning because of quiet hours. It will go then.", "status"],

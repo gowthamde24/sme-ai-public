@@ -10796,6 +10796,17 @@
   },
   "humanOnly": true
  },
+ "catalogue.why.window_closed": {
+  "en": "this customer has not written on WhatsApp in the last 24 hours, so it can't go until they write again.",
+  "te": "ఈ కస్టమర్ గత 24 గంటల్లో WhatsApp లో మెసేజ్ చేయలేదు, అందుకే వాళ్ళు మళ్ళీ రాసే వరకు ఇది వెళ్ళదు.",
+  "hi": "इस ग्राहक ने पिछले 24 घंटों में WhatsApp पर मैसेज नहीं किया, इसलिए जब तक वे फिर से न लिखें, यह नहीं जा सकता।",
+  "kn": "ಈ ಗ್ರಾಹಕರು ಕಳೆದ 24 ಗಂಟೆಯಲ್ಲಿ ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಮೆಸೇಜ್ ಮಾಡಿಲ್ಲ, ಅದಕ್ಕೇ ಅವರು ಮತ್ತೆ ಬರೆಯುವವರೆಗೆ ಇದು ಹೋಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "catalogue.why.auto_off": {
   "en": "automatic sending is off for this business, so every message waits for approval.",
   "te": "ఈ బిజినెస్‌కి ఆటోమేటిక్‌గా పంపడం ఆఫ్‌లో ఉంది, అందుకే ప్రతి మెసేజ్ ఓకే కోసం ఆగుతుంది.",
@@ -97144,6 +97155,17 @@
   "te": "క్యూలో ఉంది. {time} కి వెళ్తుంది.",
   "hi": "कतार में है। यह {time} बजे जाएगा।",
   "kn": "ಕ್ಯೂನಲ್ಲಿದೆ. {time} ಕ್ಕೆ ಹೋಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.said.after_window": {
+  "en": "Queued for {time}, but the customer's 24 hours end at {end}, so it may not go. You can call instead.",
+  "te": "{time} కి క్యూలో ఉంది, కానీ కస్టమర్ 24 గంటలు {end} కి అయిపోతాయి, అందుకే ఇది వెళ్ళకపోవచ్చు. బదులుగా కాల్ చేయొచ్చు.",
+  "hi": "{time} बजे के लिए कतार में है, पर ग्राहक के 24 घंटे {end} बजे खत्म हो जाते हैं, इसलिए यह शायद न जाए। आप कॉल कर सकते हैं।",
+  "kn": "{time} ಕ್ಕೆ ಕ್ಯೂನಲ್ಲಿದೆ, ಆದರೆ ಗ್ರಾಹಕರ 24 ಗಂಟೆ {end} ಕ್ಕೆ ಮುಗಿಯುತ್ತದೆ, ಅದಕ್ಕೇ ಇದು ಹೋಗದೇ ಇರಬಹುದು. ಬದಲಿಗೆ ಕಾಲ್ ಮಾಡಬಹುದು.",
   "status": {
    "te": "draft",
    "hi": "draft",

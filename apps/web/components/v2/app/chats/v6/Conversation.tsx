@@ -112,6 +112,19 @@ const setComposerFolded = (next: boolean) => {
   composerListeners.forEach((l) => l());
 };
 
+/**
+ * The line that says what Send came to survives the page drawing the chat again (recheck N6): a waiting reply that appears after a one-press refusal changes the chat's key, so the chat is drawn anew; the line is kept here, per chat, for a
+ * short while and shown again once. Nothing is stored outside this tab.
+ */
+const SAID_MS = 30_000;
+const saidHere = new Map<string, { ok: boolean; text: string; at: number }>();
+function takeSaid(leadId: string): { ok: boolean; text: string } | null {
+  const kept = saidHere.get(leadId);
+  saidHere.delete(leadId);
+  return kept && Date.now() - kept.at < SAID_MS ? { ok: kept.ok, text: kept.text } : null;
+}
+const keepSaid = (leadId: string, v: { ok: boolean; text: string } | null) => (v ? saidHere.set(leadId, { ...v, at: Date.now() }) : saidHere.delete(leadId));
+
 export function Conversation(p: ConversationProps) {
   const t = makeT(p.words);
   // "Ravi" for "Ravi Kumar": the window note and the composer speak to the customer by first name (owner, 18 Nov); without a name, "the customer"
@@ -132,7 +145,11 @@ export function Conversation(p: ConversationProps) {
   const [own, setOwn] = React.useState(false);
   const [editing, setEditing] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState<string | null>(null);
-  const [said, setSaid] = React.useState<{ ok: boolean; text: string } | null>(null);
+  const [said, setSaidState] = React.useState<{ ok: boolean; text: string } | null>(() => takeSaid(p.leadId));
+  const setSaid = (v: { ok: boolean; text: string } | null) => {
+    setSaidState(v);
+    keepSaid(p.leadId, v);
+  };
   const [failure, setFailure] = React.useState<Failed | null>(null);
   const [on, setOn] = React.useState(p.assistantOn);
   const [waitingText, setWaitingText] = React.useState(p.waiting?.text ?? "");
@@ -150,11 +167,11 @@ export function Conversation(p: ConversationProps) {
     setPeek(true);
     window.requestAnimationFrame(() => boxRef.current?.focus());
   };
-  // one id per draft (review of #1716): pressing Send again after a lost answer is the same message (the outbox replays it), never a second one; changed words are a new draft
-  const draftId = React.useRef<string | null>(null);
+  // one id per draft (review of #1716, recheck N2): the id is kept WITH what it was made for (the words and the language); pressing Send again after a lost answer is the same message (the outbox replays it), never a second one;
+  // anything changed (the words, the language, "write again") is a new id, so a retry never meets a conflict
+  const draft = React.useRef<{ key: string; id: string } | null>(null);
   const sending = React.useRef(false);
   const edit = (v: string) => {
-    if (v !== text) draftId.current = null;
     setText(v);
     if (v !== "") setPeek(true);
   };
@@ -175,7 +192,7 @@ export function Conversation(p: ConversationProps) {
   const items = chronological(p.thread.items).filter((m) => !(p.waiting && m.id === p.waiting.id));
   // the thread follows the newest message; a reader who scrolled up is left alone and gets a "↓ New" pill (owner, 14 Nov)
   const { ref: threadRef, onScroll: onThreadScroll, unseen: threadUnseen, toBottom: threadToBottom } = useStickyScroll<HTMLOListElement>(`${items.length}:${items.length > 0 ? items[items.length - 1].id : ""}:${p.waiting?.id ?? ""}`, p.leadId);
-  const result = (r: ReplyResult): string => replyWords(r, t, p.words);
+  const result = (r: ReplyResult): string => replyWords(r, t, p.words, undefined, p.thread.window_expires_at);
   async function decide(what: "approve" | "reject") {
     if (!p.waiting) return;
     setBusy(what);
@@ -204,13 +221,14 @@ export function Conversation(p: ConversationProps) {
     setBusy("reply");
     setFailure(null);
     setSaid(null);
-    draftId.current ??= crypto.randomUUID();
+    const key = `${language}\u0000${words}`;
+    if (draft.current?.key !== key) draft.current = { key, id: crypto.randomUUID() };
     try {
-      const r = await p.actions.reply(draftId.current, words, language, p.canDecide);
+      const r = await p.actions.reply(draft.current.id, words, language, p.canDecide);
       if (!r.ok) return setFailure(r);
       if (r.data.note === "unconfirmed") return setSaid({ ok: false, text: result(r.data) }); // the words stay, and the same id makes a second press safe
       if (own && p.waiting) await p.actions.reject(p.waiting.id).catch(() => null); // your own words replace the assistant's draft
-      draftId.current = null;
+      draft.current = null;
       setText("");
       setOwn(false);
       setSaid({ ok: r.data.status !== "failed" && r.data.status !== "blocked", text: result(r.data) });
