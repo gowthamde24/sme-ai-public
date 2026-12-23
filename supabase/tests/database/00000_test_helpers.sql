@@ -608,8 +608,6 @@ begin
   -- JOBS, the plan card (21 Dec 2026): the area of a Lead Finder card is the owner's own words: a business canary, erased with the workspace and swept
   insert into public.job_plans (id, tenant_id, kind, language, search_area, search_results, search_fit_bar, created_by) values (tests.rid(p || '_er_jplan'), t, 'researcher', 'en', 'Jplq7 Nagar', 10, 70, tests.uid(p || '_owner'));
   -- job EE: the normalised profile of that lead (what they want, where): the person's words, a business canary, erased with the workspace and swept
-  -- what the customer asked about, in their own words (answered: it is in no open list)
-  insert into public.price_asks (id, tenant_id, lead_id, contact_id, item, source, kind, answered_at, answered_by) values (tests.rid(p || '_er_pask'), t, l, k, 'Lpfq7 bridal sarees', 'whatsapp', 'follow_up', now(), tests.uid(p || '_owner'));
   insert into public.lead_profiles (id, tenant_id, lead_id, need, quantity, area, city, budget, timeline, campaign, notes, product) values (tests.rid(p || '_er_lprof'), t, l, 'Lpfq7 wants paver blocks', 'Lpfq7 500 pieces', 'Lpfq7 Gandhi Nagar', 'Lpfq7 Eluru', 'Lpfq7 5 lakh', 'Lpfq7 next week', 'Lpfq7 Diwali ad', 'Lpfq7 prefers evening calls', 'Lpfq7 paver blocks');
   insert into public.lead_sources (id, tenant_id, kind, tag, label, token_hash, token_hint, created_by)
   values (tests.rid(p || '_er_lsrc'), t, 'email_forward', 'webhook', 'Lsrq7 mail', encode(sha256(convert_to(p || '_er_lsrc', 'UTF8')), 'hex'), 'wxyz', tests.uid(p || '_owner'));

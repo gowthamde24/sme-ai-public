@@ -5,8 +5,8 @@
   RESCHEDULE / "change"                 -> new free times for their own next visit; the number moves it
   CANCEL                                -> their own next visit is cancelled
 
-A business that saved no opening hours has no times to offer: the request goes to the team in the customer's OWN words, as one open item ("Visit request: ..."), and the reply says so. No date is read, asked or
-promised here. While such a request is open, RESCHEDULE and CANCEL update that item. When it cannot be written down, nothing is promised.
+A business that saved no opening hours has no times to offer: the team gets ONE open item with a fixed text ("Visit request: read the chat ...") and the reply says so. No date is read, asked or
+promised here. While such a request is open, RESCHEDULE and CANCEL change that item to "Visit request changed: read the chat". When it cannot be written down, nothing is promised.
 
 The database decides everything (hours, closed days, buffer, staff, capacity, Google busy time, one person cannot be in two places, the owner's switch "the assistant may book visits"): this module only reads
 the customer's words, asks, and says the fixed templates (app.visits.booking_texts). When the business has not switched it on, or a message is not about booking, it returns None and the usual reply goes on.
@@ -50,21 +50,10 @@ class BookingReply:
     hold: bool   # a language no native reader has checked waits for a person
 
 
-ITEM_MAX = 120   # the database's limit for an open item (public.price_asks.item)
-_UNSEEN = re.compile("[\u0000-\u001f\u007f-\u009f\u200b\u2028\u2029\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\U000e0000-\U000e007f]")   # what app.text_is_clean refuses
-_PHONE = re.compile(r"\+?\d(?:[\s-]?\d){7,}")
-_EMAIL = re.compile(r"\S+@\S+\.\S+")
-
-
-def request_item(text: str) -> str:
-    """The line on the team's list: the customer's own words, shortened at a word, without a phone number or an e-mail address. It starts with "Visit request: ": public.scheduler_auto_reply_note and
-    public.appointment_next_for_customer know the item by it (migration 20261231998799)."""
-    words = " ".join(_EMAIL.sub("(e-mail)", _PHONE.sub("(number)", _UNSEEN.sub(" ", text))).split()).replace('"', "'")
-    room = ITEM_MAX - len('Visit request: ""')
-    if len(words) > room:
-        cut = words[: room - 1]
-        words = (cut.rsplit(" ", 1)[0] if " " in cut else cut).rstrip() + "…"
-    return f'Visit request: "{words}"'
+# The two lines on the team's list: fixed words, never the customer's (owner, 16 Nov 2026). public.scheduler_auto_reply_note and public.appointment_next_for_customer know them by their start
+# (migration 20261231998799), and the web shows them in the reader's language (components/v2/app/today/visit-request.ts).
+REQUEST = "Visit request: read the chat and confirm the day and time"
+REQUEST_CHANGED = "Visit request changed: read the chat"
 
 
 def _parse(value: Any) -> datetime:
@@ -87,11 +76,11 @@ class BookingFlow:
         if choice:
             return self._choose(token, tenant, lead, int(choice.group(1)), enquiry, language)
         if _CANCEL.search(text):
-            return self._cancel(token, tenant, lead, language, enquiry, text)
+            return self._cancel(token, tenant, lead, language, enquiry)
         if _RESCHEDULE.search(text):
-            return self._offer(token, tenant, lead, language, enquiry, text, moving=True)
+            return self._offer(token, tenant, lead, language, enquiry, moving=True)
         if _BOOK.search(text):
-            return self._offer(token, tenant, lead, language, enquiry, text, moving=False)
+            return self._offer(token, tenant, lead, language, enquiry, moving=False)
         return None
 
     # ------------------------------------------------------------------------------------------------------------------------------
@@ -100,7 +89,7 @@ class BookingFlow:
         gloss = bt.render(kind, "en", **kw) if language != "en" else None
         return BookingReply(text=text, language=language, gloss_en=gloss, hold=not bt.is_checked(language))
 
-    def _offer(self, token: str, tenant: uuid.UUID, lead: uuid.UUID, language: str, enquiry: uuid.UUID, text: str, *, moving: bool, kind: bt.Kind = "offer") -> BookingReply | None:
+    def _offer(self, token: str, tenant: uuid.UUID, lead: uuid.UUID, language: str, enquiry: uuid.UUID, *, moving: bool, kind: bt.Kind = "offer") -> BookingReply | None:
         visit: uuid.UUID | None = None
         have = self._repo.next_visit(token, tenant, lead)
         if have.get("visit_id") is not None:
@@ -108,21 +97,21 @@ class BookingFlow:
             if not moving:
                 return self._say("have_visit", language, starts_at=_parse(have["starts_at"]))
         elif moving:
-            return self._to_team(token, enquiry, text, language, "team_told") if have.get("request_open") is True else self._say("no_visit", language)
+            return self._to_team(token, enquiry, REQUEST_CHANGED, language, "team_told") if have.get("request_open") is True else self._say("no_visit", language)
         answer = self._repo.offer_slots(token, tenant, lead, language, visit)
         if answer.get("reason") == "off":
             return None   # the business has not let the assistant book: the usual reply goes on
         offered = [_parse(s["starts_at"]) for s in answer.get("offered") or []]
         if not offered:
             if answer.get("reason") == "no_hours":   # the shop saved no opening hours, so no time can be called free or full: a person confirms (migration 20261231998799)
-                return self._to_team(token, enquiry, text, language, "team_told" if moving else "request_passed")
+                return self._to_team(token, enquiry, REQUEST_CHANGED if moving else REQUEST, language, "team_told" if moving else "request_passed")
             return self._say("no_visit" if answer.get("reason") == "no_visit" else "none", language)
         return self._say(kind, language, slots=offered)
 
-    def _to_team(self, token: str, enquiry: uuid.UUID, text: str, language: str, said: bt.Kind) -> BookingReply:
+    def _to_team(self, token: str, enquiry: uuid.UUID, line: str, language: str, said: bt.Kind) -> BookingReply:
         """One open item for the team FIRST (a newer message updates it), then the reply."""
         try:
-            noted = self._repo.note(token, enquiry, True, "follow_up", request_item(text), None, None)
+            noted = self._repo.note(token, enquiry, True, "follow_up", line, None, None)
         except TokenRejected:
             raise
         except RepositoryError as exc:
@@ -138,16 +127,16 @@ class BookingFlow:
         if status == "booked":
             return self._say("moved" if answer.get("moved") else "booked", language, starts_at=_parse(answer["starts_at"]))
         if status == "taken":
-            return self._offer(token, tenant, lead, language, enquiry, "", moving=False, kind="taken") or self._say("none", language)
+            return self._offer(token, tenant, lead, language, enquiry, moving=False, kind="taken") or self._say("none", language)
         return None   # no open offer, a number that was not offered, or the business switched it off: it is an ordinary message
 
-    def _cancel(self, token: str, tenant: uuid.UUID, lead: uuid.UUID, language: str, enquiry: uuid.UUID, text: str) -> BookingReply | None:
+    def _cancel(self, token: str, tenant: uuid.UUID, lead: uuid.UUID, language: str, enquiry: uuid.UUID) -> BookingReply | None:
         answer = self._repo.cancel(token, tenant, lead)
         status = answer.get("status")
         if status == "cancelled":
             return self._say("cancelled", language)
         if status == "no_visit":
             if self._repo.next_visit(token, tenant, lead).get("request_open") is True:
-                return self._to_team(token, enquiry, text, language, "team_told")
+                return self._to_team(token, enquiry, REQUEST_CHANGED, language, "team_told")
             return self._say("no_visit", language)
         return None

@@ -72,20 +72,23 @@ create function pg_temp.open_items(p_c text) returns text language sql as $$
   select string_agg(a.item || '/' || coalesce(a.needed_by::text, '-'), ' | ' order by a.item) from public.price_asks a where a.lead_id = (select (r ->> 'lead_id')::uuid from chat where c = p_c) and a.answered_at is null $$;
 
 select is(pg_temp.note('c1', true, 'follow_up', 'Send photos', null), 'recorded', 'D1: a promise is written down');
-select is(pg_temp.note('c1', true, 'follow_up', 'Visit request: "Can I visit Tuesday?"', null), 'recorded', 'D2: a visit request beside it is its own item');
-select is(pg_temp.open_items('c1'), 'Send photos/- | Visit request: "Can I visit Tuesday?"/-', 'D3: both are complete');
-select is(pg_temp.note('c1', true, 'follow_up', 'Visit request: "Wednesday 5 pm please, change it"', null), 'updated', 'D4: a changed request updates the request');
-select is(pg_temp.open_items('c1'), 'Send photos/- | Visit request: "Wednesday 5 pm please, change it"/-', 'D5: only the visit line changed');
-select is(pg_temp.note('c1', true, 'follow_up', 'Visit request: "Wednesday 5 pm please, change it"', null), 'updated', 'D6: the same request again');
-select is(pg_temp.open_items('c1'), 'Send photos/- | Visit request: "Wednesday 5 pm please, change it"/-', 'D7: it is there once');
+select is(pg_temp.note('c1', true, 'follow_up', 'Visit request: read the chat and confirm the day and time', null), 'recorded', 'D2: a visit request beside it is its own item');
+select is(pg_temp.open_items('c1'), 'Send photos/- | Visit request: read the chat and confirm the day and time/-', 'D3: both are complete');
+update public.price_asks set asked_at = asked_at - interval '3 hours' where answered_at is null;
+select is(pg_temp.note('c1', true, 'follow_up', 'Visit request changed: read the chat', null), 'updated', 'D4: a changed request updates the request');
+select is(pg_temp.open_items('c1'), 'Send photos/- | Visit request changed: read the chat/-', 'D5: only the visit line changed');
+select is((select string_agg(a.item || '/' || (a.asked_at = app.outbox_now())::text, ' | ' order by a.item) from public.price_asks a where a.lead_id = (select (r ->> 'lead_id')::uuid from chat where c = 'c1')),
+          'Send photos/false | Visit request changed: read the chat/true', 'D5b: the changed request moves up again, the promise stays where it was');
+select is(pg_temp.note('c1', true, 'follow_up', 'Visit request changed: read the chat', null), 'updated', 'D6: the same request again');
+select is(pg_temp.open_items('c1'), 'Send photos/- | Visit request changed: read the chat/-', 'D7: it is there once');
 select is(pg_temp.note('c1', true, 'follow_up', 'Send the video', null), 'updated', 'D8: the other way round: a later promise updates the promise');
-select is(pg_temp.open_items('c1'), 'Send the video/- | Visit request: "Wednesday 5 pm please, change it"/-', 'D9: the request stays');
+select is(pg_temp.open_items('c1'), 'Send the video/- | Visit request changed: read the chat/-', 'D9: the request stays');
 select is(pg_temp.note('c1', false, null, null, '2026-11-08'), 'deadline', 'D10: a day named without a promise');
-select is(pg_temp.open_items('c1'), 'Send the video/2026-11-08 | Visit request: "Wednesday 5 pm please, change it"/-', 'D11: it is the promise''s day, never put on the request');
-select is(pg_temp.note('c1', true, 'follow_up', 'Visit request: "Cancel"', null), 'updated', 'D12: a cancellation is the same line');
-select is(pg_temp.open_items('c1'), 'Send the video/2026-11-08 | Visit request: "Cancel"/-', 'D13: ... and nothing else changed');
-select is(pg_temp.note('c2', true, 'follow_up', 'Visit request: "Book Tuesday"', null) || ' ' || pg_temp.note('c2', true, 'price', 'Red saree', null), 'recorded recorded', 'D14: a request first, then a price question: two items');
-select is(pg_temp.open_items('c2'), 'Red saree/- | Visit request: "Book Tuesday"/-', 'D15: both are complete');
+select is(pg_temp.open_items('c1'), 'Send the video/2026-11-08 | Visit request changed: read the chat/-', 'D11: it is the promise''s day, never put on the request');
+select is(pg_temp.note('c1', true, 'follow_up', 'Visit request changed: read the chat', null), 'updated', 'D12: a cancellation is the same line');
+select is(pg_temp.open_items('c1'), 'Send the video/2026-11-08 | Visit request changed: read the chat/-', 'D13: ... and nothing else changed');
+select is(pg_temp.note('c2', true, 'follow_up', 'Visit request: read the chat and confirm the day and time', null) || ' ' || pg_temp.note('c2', true, 'price', 'Red saree', null), 'recorded recorded', 'D14: a request first, then a price question: two items');
+select is(pg_temp.open_items('c2'), 'Red saree/- | Visit request: read the chat and confirm the day and time/-', 'D15: both are complete');
 -- two messages at once: one test session cannot run two transactions, so this shows what makes them wait: the lock of that customer is held until the end of the transaction, and taken before the first write
 select is((select count(*) from pg_locks l, chat c, lateral (select hashtextextended('auto_reply_note:' || tests.tid('a')::text || ':' || (c.r ->> 'lead_id'), 0) as k) h
             where l.locktype = 'advisory' and l.granted and l.pid = pg_backend_pid() and l.objsubid = 1 and l.mode = 'ExclusiveLock'
@@ -100,13 +103,9 @@ select ok((select p.prosecdef and p.proconfig @> array['search_path=""'] and not
 create function pg_temp.next_of(p_c text) returns jsonb language sql as $$
   select pg_temp.sc('outsider', format($q$select public.appointment_next_for_customer(%L, %L)::text$q$, tests.tid('a'), (select r ->> 'lead_id' from chat where c = p_c)))::jsonb $$;
 select is(pg_temp.next_of('c1'), '{"visit_id": null, "request_open": true}'::jsonb, 'E1: an open request is said');
-update public.price_asks set answered_at = app.outbox_now(), answered_by = tests.uid('a_owner') where lead_id = (select (r ->> 'lead_id')::uuid from chat where c = 'c1') and item like 'Visit request:%';
+update public.price_asks set answered_at = app.outbox_now(), answered_by = tests.uid('a_owner') where lead_id = (select (r ->> 'lead_id')::uuid from chat where c = 'c1') and item like 'Visit request%';
 select is(pg_temp.next_of('c1'), '{"visit_id": null}'::jsonb, 'E2: once the team has dealt with it, the answer is as it was');
-select is(pg_temp.note('c1', true, 'follow_up', 'Visit request: "Can I book again?"', null), 'recorded', 'E3: a later request is a new line');
-
--- F. the customer's own words
-select is((select count(*) from public.audit_events where entity_type = 'price_ask' and (coalesce(new_values::text, '') || coalesce(old_values::text, '')) ~ 'Visit request|Red saree'), 0::bigint, 'F1: they are not in the audit trail');
-select is((select count(*) from erasure.registry where table_name = 'price_asks' and column_name = 'item'), 2::bigint, 'F2: they leave with the workspace and are swept when a person is forgotten');
+select is(pg_temp.note('c1', true, 'follow_up', 'Visit request: read the chat and confirm the day and time', null), 'recorded', 'E3: a later request is a new line');
 
 select * from finish();
 rollback;
