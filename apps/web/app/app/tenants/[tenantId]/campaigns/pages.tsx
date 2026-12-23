@@ -3,16 +3,13 @@ import { randomUUID } from "node:crypto";
 import { readOwnCallHours } from "@/lib/limits/source";
 import { notFound, redirect } from "next/navigation";
 
-import { ApprovalPanel } from "@/components/v2/app/campaigns/ApprovalPanel";
-import { AudiencePanel } from "@/components/v2/app/campaigns/AudiencePanel";
+import { ApprovalPanel, AudiencePanel, CallList, CampaignForm } from "@/components/v2/app/campaigns/LazyParts";
 import { CampaignControls } from "@/components/v2/app/campaigns/CampaignControls";
 import { CallingRules } from "@/components/v2/app/calls/panel/CallingRules";
-import { CampaignForm } from "@/components/v2/app/campaigns/CampaignForm";
 import { OfferAudience, OfferForm } from "@/components/v2/app/campaigns/LazyOffer";
 import { CampaignHub, TABS, type Tab } from "@/components/v2/app/campaigns/CampaignHub";
 import { CampaignOverview } from "@/components/v2/app/campaigns/CampaignOverview";
 import { CampaignsView } from "@/components/v2/app/campaigns/CampaignsView";
-import { CallList } from "@/components/v2/app/campaigns/CallList";
 import { kindsFor } from "@/components/v2/app/campaigns/campaign-logic";
 import { ResultsView } from "@/components/v2/app/campaigns/ResultsView";
 import { todayInIndia } from "@/components/v2/app/visits/dates";
