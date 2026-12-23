@@ -103,7 +103,7 @@ export function TopSearch({ label, memberships, labels, palette, who, sidebarAtL
       <button type="button" data-top="search-phone" onClick={show} aria-haspopup="dialog" aria-label={label} className={`${topIconButton} shrink-0 md:hidden`}>
         <SpriteIcon id="search" className="size-5" />
       </button>
-      {open && current ? <CommandPalette tenantId={current.id} role={current.role} pack={frame.pack} labels={labels} names={palette.names} words={palette.words} recentKey={recentKey} onClose={close} /> : null}
+      {open && current ? <CommandPalette tenantId={current.id} role={current.role} pack={frame.pack} labels={labels} names={frame.wallet?.exempt ? { ...palette.names, "action:topup": [] } : palette.names} words={palette.words} recentKey={recentKey} onClose={close} /> : null}
     </div>
   );
 }

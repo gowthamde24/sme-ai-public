@@ -1,5 +1,5 @@
 import { formatRupeesShort } from "@/lib/money";
-import { parseRentDue, type RentDue } from "@/lib/billing/rent-due";
+import { parseNextRent, parseRentDue, type RentDue } from "@/lib/billing/rent-due";
 import { planName } from "@/lib/plan/names";
 
 /**
@@ -26,6 +26,8 @@ export type BillingBalance = {
   exempt?: true;
   /** C1's #1709 (app audit item 12): the next rent will not fit the balance, in the API's own numbers; absent = no warning */
   rent?: RentDue;
+  /** the next payment for the phone number, covered or not (Billing's bar); absent = no number that renews, or not known */
+  nextRent?: RentDue;
 };
 
 const MAX = 100_000_000_00;
@@ -46,6 +48,7 @@ export function parseBillingBalance(json: unknown): BillingBalance | null {
   const left = whole(o.free_start_left_paise, MAX);
   const exempt = o.exempt === true;
   const rent = exempt ? null : parseRentDue(o);
+  const nextRent = exempt ? null : parseNextRent(o);
   return {
     paise,
     text: formatRupeesShort(paise),
@@ -61,5 +64,6 @@ export function parseBillingBalance(json: unknown): BillingBalance | null {
     subscription,
     ...(exempt ? { exempt: true as const } : {}),
     ...(rent ? { rent } : {}),
+    ...(nextRent ? { nextRent } : {}),
   };
 }

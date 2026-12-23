@@ -31,11 +31,13 @@ export function PoweredBy({ labels, compact = false }: { labels?: Labels; compac
 
 /**
  * What the business card says under the name (the menu and Settings > Business). Pay per use only, no plans are sold (owner, 16 Dec 2026), so the word "plan" is never shown:
+ * - a billing-exempt shop: "Calls are free", as its Billing page says;
  * - with the wallet (`GET .../billing/balance`): "Free start" while the only money in it is the free start; else the wallet's plan, "Pay per use" (a business still on a retired Pro or Business keeps that name: the names are the same in every language);
  * - without it (not read, or it could not be): "Pay per use" when the workspace could be read (`getPlan()`; its `free_trial` proves nothing about paying, a top-up does not change it), else null ("Not available yet").
  */
 export function planText(plan: Plan | null, labels?: Labels, wallet: PlanWallet | null = null): string | null {
   const payg = () => word(labels, "frame.plan.payg", "Pay per use");
+  if (wallet?.exempt) return wallet.exempt;
   if (wallet) {
     const free = wallet.freeStartLeftPaise ?? 0;
     if (free > 0 && wallet.paise <= free) return word(labels, "frame.plan.free_start", "Free start");

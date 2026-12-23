@@ -10,9 +10,18 @@ const paise = (v: unknown): number | null => (typeof v === "number" && Number.is
 const DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 export function parseRentDue(json: unknown): RentDue | null {
+  const next = parseNextRent(json);
+  return next !== null && next.shortfallPaise > 0 ? next : null;
+}
+
+/**
+ * The next payment for the phone number whether or not the balance covers it (Billing's bar): the same three fields, where a shortfall of exactly 0 means "covered". Null for a shop without a number that renews
+ * (the API sends no amount and no day then), and for any field missing or odd: never guessed.
+ */
+export function parseNextRent(json: unknown): RentDue | null {
   if (typeof json !== "object" || json === null || Array.isArray(json)) return null;
   const o = json as Record<string, unknown>;
-  const short = paise(o.rent_shortfall_paise);
+  const short = o.rent_shortfall_paise === 0 ? 0 : paise(o.rent_shortfall_paise);
   const due = paise(o.next_rent_paise);
   const on = typeof o.next_rent_due_on === "string" ? DAY.exec(o.next_rent_due_on) : null;
   if (short === null || due === null || !on) return null;
@@ -26,6 +35,12 @@ export function dueParts(dueOn: string): { y: number; m: number; d: number } {
   const [y, m, d] = dueOn.split("-").map(Number);
   return { y, m, d };
 }
+
+/** How much of the next payment is in the balance now: the amount less the API's shortfall, never below 0 (a debt is paid first, so the shortfall can be more than the payment). */
+export const rentHavePaise = (rent: RentDue): number => Math.max(0, rent.duePaise - rent.shortfallPaise);
+
+/** Whole days from today in India to the API's day; negative once it has passed. */
+export const daysToRent = (rent: RentDue, now: Date = new Date()): number => Math.round((Date.parse(rent.dueOn) - Date.parse(indiaToday(now))) / 86_400_000);
 
 /** Today's day in India (Asia/Kolkata) as YYYY-MM-DD, for comparing with the API's day as text (no calendar arithmetic). */
 export function indiaToday(now: Date = new Date()): string {

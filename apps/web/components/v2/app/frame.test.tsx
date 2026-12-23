@@ -82,6 +82,16 @@ describe("SideNav", () => {
     expect(screen.getByRole("button", { name: "Collapse menu" })).toBeInTheDocument();
     expect(document.querySelector('[data-nav-badge="m-today"]')).toHaveTextContent("5");
   });
+  it("a shop whose calls are free: 'Calls are free' under the name and no Add credits in the menu; a balance that cannot be read keeps the way to Billing", () => {
+    side(owner, { ...loaded, plan: null, ds: true, balance: null, wallet: { paise: 0, freeStartLeftPaise: null, planName: null, exempt: "Calls are free" } });
+    expect(screen.getByText("Calls are free")).toBeInTheDocument();
+    expect(screen.queryByText("Not available yet")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Add credits" })).toBeNull();
+    cleanup();
+    side(owner, { ...loaded, plan: null, ds: true, balance: null, wallet: null });
+    expect(screen.getByText("Not available yet")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Add credits" })).toHaveAttribute("href", `/app/tenants/${A}/billing`);
+  });
   it("asks for the menu's numbers after the first paint and fills the badges and the two meters (Owner)", async () => {
     withCounts();
     const { act } = await import("@testing-library/react");
@@ -245,6 +255,14 @@ describe("WorkspaceSwitcher", () => {
     }
     expect(lines(freeOnly, "te")).toBe("ఫ్రీ స్టార్ట్");
     expect(lines(paid, "kn")).toBe("ಪೇ ಪರ್ ಯೂಸ್");
+  });
+  it("a shop whose calls are free says so, also when its plan is one the web cannot read; a balance and a plan that both cannot be read stay 'Not available yet' (23 Dec 2026)", () => {
+    const free = { paise: 0, freeStartLeftPaise: null, planName: null, exempt: "Calls are free" };
+    render(<WorkspaceSwitcher memberships={only("owner")} plan={null} wallet={free} />);
+    expect(screen.getByRole("link")).toHaveTextContent("Acme SilksCalls are free");
+    cleanup();
+    render(<WorkspaceSwitcher memberships={only("owner")} plan={null} wallet={null} />);
+    expect(screen.getByRole("link")).toHaveTextContent("Not available yet");
   });
   it("under free early access the grey line says so instead of the plan (one name line + one grey line)", () => {
     render(<WorkspaceSwitcher memberships={only("owner")} plan={loaded.plan} early />);

@@ -77,13 +77,13 @@ export async function readFrameData(accessToken: string, tenantId: string, lang 
     ...(earlyAccess() ? { earlyAccess: true } : {}),
     ...(settingsOpen() ? { settingsOpen: true } : {}),
     ...(connectV2Screens() ? { connect: connectTabWord(lang) } : {}),
-    ...(designV6() ? { ds: true, balance: balance && !balance.exempt ? { text: balance.text, low: balance.low, minutes: balance.minutesEstimate } : null, wallet: planWallet(balance), assistant: assistant ? assistant.state : null } : {}),
+    ...(designV6() ? { ds: true, balance: balance && !balance.exempt ? { text: balance.text, low: balance.low, minutes: balance.minutesEstimate } : null, wallet: planWallet(balance, lang), assistant: assistant ? assistant.state : null } : {}),
   };
 }
 
-/** What the business card's line under the name needs of the balance (frame-parts.tsx `planText`): null when it is not known or for a billing-exempt workspace (it never pays). */
-export function planWallet(balance: Balance | null): PlanWallet | null {
-  return balance && !balance.exempt ? { paise: balance.paise, freeStartLeftPaise: balance.freeStartLeftPaise, planName: balance.planName } : null;
+/** What the business card's line under the name needs of the balance (frame-parts.tsx `planText`): null when it is not known. A billing-exempt workspace says so (23 Dec 2026): it used to be null too, and with a plan the web does not read (`parsePlan` knows the free trial only) the menu then said "Not available yet" though nothing was missing. */
+export function planWallet(balance: Balance | null, lang: string): PlanWallet | null {
+  return balance ? { paise: balance.paise, freeStartLeftPaise: balance.freeStartLeftPaise, planName: balance.planName, ...(balance.exempt ? { exempt: (appDict((LANGS as readonly string[]).includes(lang) ? (lang as Lang) : "en") as Record<string, string>)["cr.exempt.short"] } : {}) } : null;
 }
 
 /** The frame with the Lead Finder's tab: its module on (the API said it is here), and the tab's own word whatever the pack calls it: "Find customers", and "Find organisations" for an organisations Lead Finder (`nav.item.retailers@organisations`). */

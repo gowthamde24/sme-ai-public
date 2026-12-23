@@ -135504,10 +135504,10 @@
   }
  },
  "cr.rent.due": {
-  "en": "{rent} is due on {date}. Add {add} before then so the rent can be paid.",
-  "te": "{date} కి {rent} కట్టాలి. రెంట్ కట్టడానికి అంతకుముందే {add} యాడ్ చేయండి.",
-  "hi": "{date} को {rent} देना है। रेंट भरने के लिए उससे पहले {add} जोड़ें।",
-  "kn": "{date} ರಂದು {rent} ಕಟ್ಟಬೇಕು. ರೆಂಟ್ ಕಟ್ಟಲು ಅದಕ್ಕೂ ಮೊದಲು {add} ಸೇರಿಸಿ.",
+  "en": "{rent} is due on {date} for your phone number. Add {add} before then.",
+  "te": "{date} కి మీ ఫోన్ నంబర్ కోసం {rent} కట్టాలి. అంతకుముందే {add} యాడ్ చేయండి.",
+  "hi": "{date} को आपके फ़ोन नंबर के लिए {rent} देना है। उससे पहले {add} जोड़ें।",
+  "kn": "{date} ರಂದು ನಿಮ್ಮ ಫೋನ್ ನಂಬರ್‌ಗಾಗಿ {rent} ಕಟ್ಟಬೇಕು. ಅದಕ್ಕೂ ಮೊದಲು {add} ಸೇರಿಸಿ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -135515,10 +135515,175 @@
   }
  },
  "cr.rent.past": {
-  "en": "{rent} was due on {date}. Add {add} to pay it.",
-  "te": "{rent} {date} కే కట్టాల్సింది. అది కట్టడానికి {add} యాడ్ చేయండి.",
-  "hi": "{rent} {date} को देना था। उसे भरने के लिए {add} जोड़ें।",
-  "kn": "{rent} {date} ರಂದೇ ಕಟ್ಟಬೇಕಿತ್ತು. ಅದನ್ನು ಕಟ್ಟಲು {add} ಸೇರಿಸಿ.",
+  "en": "{rent} was due on {date} for your phone number. Add {add} to pay it.",
+  "te": "మీ ఫోన్ నంబర్ కోసం {rent} {date} కే కట్టాల్సింది. అది కట్టడానికి {add} యాడ్ చేయండి.",
+  "hi": "आपके फ़ोन नंबर के लिए {rent} {date} को देना था। उसे भरने के लिए {add} जोड़ें।",
+  "kn": "ನಿಮ್ಮ ಫೋನ್ ನಂಬರ್‌ಗಾಗಿ {rent} {date} ರಂದೇ ಕಟ್ಟಬೇಕಿತ್ತು. ಅದನ್ನು ಕಟ್ಟಲು {add} ಸೇರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.next.title": {
+  "en": "Next payment for your phone number",
+  "te": "మీ ఫోన్ నంబర్ కోసం తర్వాతి పేమెంట్",
+  "hi": "आपके फ़ोन नंबर का अगला पेमेंट",
+  "kn": "ನಿಮ್ಮ ಫೋನ್ ನಂಬರ್‌ಗಾಗಿ ಮುಂದಿನ ಪೇಮೆಂಟ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.next.have": {
+  "en": "{have} of {rent} is in your balance",
+  "te": "{rent}లో {have} మీ బ్యాలెన్స్‌లో ఉంది",
+  "hi": "{rent} में से {have} आपके बैलेंस में है",
+  "kn": "{rent} ರಲ್ಲಿ {have} ನಿಮ್ಮ ಬ್ಯಾಲೆನ್ಸ್‌ನಲ್ಲಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.next.ok": {
+  "en": "{rent} is due on {date}. Your balance covers it today.",
+  "te": "{date} కి {rent} కట్టాలి. ఈరోజు మీ బ్యాలెన్స్ దానికి సరిపోతుంది.",
+  "hi": "{date} को {rent} देना है। आज आपका बैलेंस इसके लिए काफ़ी है।",
+  "kn": "{date} ರಂದು {rent} ಕಟ್ಟಬೇಕು. ಇಂದು ನಿಮ್ಮ ಬ್ಯಾಲೆನ್ಸ್ ಅದಕ್ಕೆ ಸಾಕು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.next.ok.past": {
+  "en": "{rent} was due on {date}. Your balance covers it.",
+  "te": "{rent} {date} కే కట్టాల్సింది. మీ బ్యాలెన్స్ దానికి సరిపోతుంది.",
+  "hi": "{rent} {date} को देना था। आपका बैलेंस इसके लिए काफ़ी है।",
+  "kn": "{rent} {date} ರಂದೇ ಕಟ್ಟಬೇಕಿತ್ತು. ನಿಮ್ಮ ಬ್ಯಾಲೆನ್ಸ್ ಅದಕ್ಕೆ ಸಾಕು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.use.title": {
+  "en": "What you used",
+  "te": "మీరు వాడింది",
+  "hi": "आपने क्या इस्तेमाल किया",
+  "kn": "ನೀವು ಬಳಸಿದ್ದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.use.total": {
+  "en": "{amount} used in the last {n} days",
+  "te": "గత {n} రోజుల్లో {amount} వాడారు",
+  "hi": "पिछले {n} दिनों में {amount} खर्च हुए",
+  "kn": "ಕಳೆದ {n} ದಿನಗಳಲ್ಲಿ {amount} ಬಳಸಿದ್ದೀರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.use.calls": {
+  "en": "Calls",
+  "te": "కాల్స్",
+  "hi": "कॉल",
+  "kn": "ಕಾಲ್ಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.use.number": {
+  "en": "Phone number and other charges",
+  "te": "ఫోన్ నంబర్, ఇతర ఛార్జీలు",
+  "hi": "फ़ोन नंबर और दूसरे चार्ज",
+  "kn": "ಫೋನ್ ನಂಬರ್ ಮತ್ತು ಇತರ ಚಾರ್ಜಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.use.min": {
+  "en": "{n} minutes",
+  "te": "{n} నిమిషాలు",
+  "hi": "{n} मिनट",
+  "kn": "{n} ನಿಮಿಷಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.use.min.one": {
+  "en": "1 minute",
+  "te": "1 నిమిషం",
+  "hi": "1 मिनट",
+  "kn": "1 ನಿಮಿಷ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "us.lim.title": {
+  "en": "Limit for your assistant's help in the app",
+  "te": "యాప్‌లో మీ అసిస్టెంట్ సహాయానికి లిమిట్",
+  "hi": "ऐप में असिस्टेंट की मदद की लिमिट",
+  "kn": "ಆ್ಯಪ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಸಹಾಯದ ಲಿಮಿಟ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "us.lim.warn": {
+  "en": "At the limit your assistant still answers you in the app, but the answers can be simpler. Only at three times the limit does this help stop until it starts again.",
+  "te": "లిమిట్ అయిపోయినా మీ అసిస్టెంట్ యాప్‌లో మీకు సమాధానం ఇస్తుంది, కానీ సమాధానాలు సింపుల్‌గా ఉండొచ్చు. లిమిట్‌కి మూడు రెట్లు వాడితేనే, మళ్లీ మొదలయ్యేవరకు ఈ సహాయం ఆగుతుంది.",
+  "hi": "लिमिट पूरी होने पर भी असिस्टेंट ऐप में आपको जवाब देता है, पर जवाब आसान और छोटे हो सकते हैं। लिमिट का तीन गुना होने पर ही यह मदद दोबारा शुरू होने तक रुकती है।",
+  "kn": "ಲಿಮಿಟ್ ಮುಗಿದರೂ ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಆ್ಯಪ್‌ನಲ್ಲಿ ನಿಮಗೆ ಉತ್ತರ ಕೊಡುತ್ತದೆ, ಆದರೆ ಉತ್ತರಗಳು ಸರಳವಾಗಿರಬಹುದು. ಲಿಮಿಟ್‌ನ ಮೂರು ಪಟ್ಟು ಬಳಸಿದರೆ ಮಾತ್ರ, ಮತ್ತೆ ಶುರುವಾಗುವವರೆಗೆ ಈ ಸಹಾಯ ನಿಲ್ಲುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "us.lim.light": {
+  "en": "The limit is reached. Your assistant still answers you in the app, but the answers can be simpler until it starts again. Only at three times the limit does this help stop.",
+  "te": "లిమిట్ అయిపోయింది. మీ అసిస్టెంట్ యాప్‌లో ఇంకా సమాధానం ఇస్తుంది, కానీ మళ్లీ మొదలయ్యేవరకు సమాధానాలు సింపుల్‌గా ఉండొచ్చు. లిమిట్‌కి మూడు రెట్లు వాడితేనే ఈ సహాయం ఆగుతుంది.",
+  "hi": "लिमिट पूरी हो गई। असिस्टेंट ऐप में अब भी जवाब देता है, पर दोबारा शुरू होने तक जवाब आसान और छोटे हो सकते हैं। लिमिट का तीन गुना होने पर ही यह मदद रुकती है।",
+  "kn": "ಲಿಮಿಟ್ ಮುಗಿದಿದೆ. ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಆ್ಯಪ್‌ನಲ್ಲಿ ಇನ್ನೂ ಉತ್ತರ ಕೊಡುತ್ತದೆ, ಆದರೆ ಮತ್ತೆ ಶುರುವಾಗುವವರೆಗೆ ಉತ್ತರಗಳು ಸರಳವಾಗಿರಬಹುದು. ಲಿಮಿಟ್‌ನ ಮೂರು ಪಟ್ಟು ಬಳಸಿದರೆ ಮಾತ್ರ ಈ ಸಹಾಯ ನಿಲ್ಲುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "us.lim.paused": {
+  "en": "Your assistant's help in the app has stopped until it starts again.",
+  "te": "యాప్‌లో మీ అసిస్టెంట్ సహాయం మళ్లీ మొదలయ్యేవరకు ఆగి ఉంది.",
+  "hi": "ऐप में असिस्टेंट की मदद दोबारा शुरू होने तक रुकी है।",
+  "kn": "ಆ್ಯಪ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಸಹಾಯ ಮತ್ತೆ ಶುರುವಾಗುವವರೆಗೆ ನಿಂತಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "us.lim.calls": {
+  "en": "Phone calls with your customers are not part of this limit.",
+  "te": "మీ కస్టమర్లతో ఫోన్ కాల్స్ ఈ లిమిట్‌లోకి రావు.",
+  "hi": "आपके ग्राहकों के फ़ोन कॉल इस लिमिट में नहीं गिने जाते।",
+  "kn": "ನಿಮ್ಮ ಕಸ್ಟಮರ್ಸ್ ಜೊತೆಗಿನ ಫೋನ್ ಕಾಲ್ಸ್ ಈ ಲಿಮಿಟ್‌ನಲ್ಲಿ ಸೇರುವುದಿಲ್ಲ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -135530,6 +135695,17 @@
   "te": "మీకు కాల్స్ ఫ్రీ",
   "hi": "आपके लिए कॉल फ़्री हैं",
   "kn": "ನಿಮಗೆ ಕಾಲ್‌ಗಳು ಫ್ರೀ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.exempt.short": {
+  "en": "Calls are free",
+  "te": "కాల్స్ ఫ్రీ",
+  "hi": "कॉल फ़्री हैं",
+  "kn": "ಕಾಲ್ಸ್ ಫ್ರೀ",
   "status": {
    "te": "draft",
    "hi": "draft",
