@@ -21,7 +21,6 @@ from app.telephony.line_limits import WorkspaceLines
 from app.telephony.live import LiveCalls
 from app.telephony.plivo_api import FakePlivoApi
 from app.telephony.plivo_outbound import OutboundRefused, PlivoOutbound
-from app.telephony.voicelink_api import VoicelinkError
 from app.telephony.voicelink_routes import admit
 from tests.fakes import TENANT_A, auth, make_client
 from tests.suppression_fakes import CLEAR
@@ -154,7 +153,8 @@ class Repo:
         self.keys: dict[str, uuid.UUID] = {}
         self.price = 19900   # Rs 199 a month (owner, 23 Dec 2026)
         self.released_ids: list[uuid.UUID] = []
-        self.renew_answer: dict[str, Any] = {"renewed": 0, "grace": 0, "paused": 0, "ended": 0, "pending": [], "release": []}
+        self.renew_answer: dict[str, Any] = {"renewed": 0, "grace": 0, "paused": 0, "ended": 0, "pending": [], "release": [], "checking": []}
+        self.shop_ids: list[uuid.UUID] = []
 
     def _json(self, r: dict[str, Any], replayed: bool = False) -> dict[str, Any]:
         return {**r, "working": r["status"] in ("active", "grace") and r["channel_state"] == "bought", "replayed": replayed}
@@ -184,12 +184,21 @@ class Repo:
 
     def channel_result(self, token: str, line_id: uuid.UUID, ok: bool, ref: str | None) -> dict[str, Any]:
         row = self.rows[line_id]
-        if row["channel_state"] == "pending":
-            row["channel_state"] = "bought" if ok else "failed"
+        if row["channel_state"] in ("pending", "checking"):
+            row["channel_state"], row["channel_ref"] = ("bought" if ok else "failed"), ref
             if not ok:
                 row["status"] = "ended"
                 self.balance += row["price_paise"]
         return self._json(row)
+
+    def checking(self, token: str, line_id: uuid.UUID, ref: str | None) -> dict[str, Any]:
+        row = self.rows[line_id]
+        if row["channel_state"] in ("pending", "checking"):
+            row["channel_state"], row["channel_ref"] = "checking", ref or row.get("channel_ref")
+        return self._json(row)
+
+    def shops(self, token: str) -> list[uuid.UUID]:
+        return list(self.shop_ids)
 
     def cancel(self, token: str, tenant_id: uuid.UUID, line_id: uuid.UUID, cancel: bool) -> dict[str, Any]:
         if line_id not in self.rows:
@@ -269,12 +278,21 @@ def test_every_other_refusal_is_a_closed_word_with_a_sentence(repo: Repo, reason
 
 def test_a_channel_that_could_not_be_bought_gives_the_money_back_and_the_line_never_counts() -> None:
     alerts: list[str] = []
-    client, repo, channels, _ = world(channels=FakeChannels(refuse="not_built"), alerts=alerts)
+    client, repo, channels, _ = world(channels=FakeChannels(refuse="no_free_channel"), alerts=alerts)
     r = client.post(URL, json={"key": KEY}, headers=auth("a_owner"))
-    assert r.status_code == 409 and r.json()["error"]["reason"] == "unavailable" and "not charged" in r.json()["error"]["message"]
-    assert repo.balance == 50000, "the first month went back"
+    assert r.status_code == 409 and r.json()["error"]["reason"] == "unavailable" and r.json()["error"]["message"] == "Not possible right now. You were not charged. We'll tell you when it's available."
+    assert repo.balance == 50000, "the first month went back at once: no line ever waits"
     assert client.get(URL, headers=auth("a_owner")).json()["total"] == 2
-    assert len(alerts) == 1 and "not_built" in alerts[0] and "@" not in alerts[0]
+    assert len(alerts) == 1 and "no_free_channel" in alerts[0] and "@" not in alerts[0]
+
+
+def test_an_unknown_answer_keeps_the_line_checking_charged_but_not_counted() -> None:
+    client, repo, _, _ = world(channels=FakeChannels(unknown="vendor_unknown"))
+    r = client.post(URL, json={"key": KEY}, headers=auth("a_owner"))
+    assert r.status_code == 201 and r.json()["working"] is False
+    (row,) = repo.rows.values()
+    assert row["channel_state"] == "checking" and row["channel_ref"] == "vl-try-ch2" and repo.balance == 50000 - 19900
+    assert client.get(URL, headers=auth("a_owner")).json()["total"] == 2, "a line counts for calls only once VoiceLink confirmed it"
 
 
 def test_in_production_with_the_fake_provider_the_team_is_told_to_buy_the_channel_by_hand() -> None:
@@ -325,59 +343,120 @@ def test_the_monthly_pass_retries_a_paid_line_without_a_channel_and_gives_a_chan
 def test_a_channel_that_cannot_be_given_back_stays_in_the_list_and_the_team_is_told_once() -> None:
     repo = Repo()
     ended = uuid.uuid4()
-    repo.renew_answer = {"renewed": 0, "grace": 0, "paused": 0, "ended": 0, "pending": [], "release": [{"id": str(ended), "tenant_id": str(TENANT)}]}
+    repo.renew_answer = {"renewed": 0, "grace": 0, "paused": 0, "ended": 0, "pending": [], "checking": [], "release": [{"id": str(ended), "tenant_id": str(TENANT), "ref": "vl-add-ch2"}]}
     alerts: list[str] = []
-    skeleton = VoicelinkChannels(SimpleNamespace(), enabled=True, client_for=lambda token, tenant: 1)  # type: ignore[arg-type]
-    service = ExtraLinesService(repo, skeleton, alert=alerts.append)
+    service = ExtraLinesService(repo, Refusing("client_mismatch"), alert=alerts.append)
     service.renew("system")
     service.renew("system")
     assert repo.released_ids == [] and len(alerts) == 1
+    quiet: list[str] = []
+    ExtraLinesService(repo, Refusing("busy_now"), alert=quiet.append).renew("system")
+    assert quiet == [], "calls going on: the next pass tries again, nobody is told"
 
 
-# ---------------------------------------------------------------------------------------------------------------------------------- the VoiceLink adapter never buys
-class WalletOnly:
-    """Everything a purchase would need is missing: a call to anything but the wallet read fails the test."""
+class Refusing(FakeChannels):
+    def __init__(self, reason: str) -> None:
+        super().__init__()
+        self.reason = reason
 
-    def __init__(self, balance: float = 5000.0, error: bool = False) -> None:
-        self.balance, self.error = balance, error
-        self.calls: list[str] = []
+    def release(self, *, tenant_id: uuid.UUID, line_id: uuid.UUID, ref: str | None, token: str) -> None:
+        raise ChannelRefused(self.reason)
 
-    def wallet(self) -> Any:
-        self.calls.append("wallet")
-        if self.error:
-            raise VoicelinkError("unreachable")
-        return SimpleNamespace(balance=self.balance, currency="INR")
 
+def test_one_bad_row_never_stops_the_pass() -> None:
+    repo = Repo()
+    good = uuid.uuid4()
+    repo.rows[good] = {"id": str(good), "status": "active", "price_paise": 19900, "paid_until": "x", "cancel_at_period_end": False, "grace_until": None, "channel_state": "pending"}
+    repo.renew_answer = {"renewed": 0, "grace": 0, "paused": 0, "ended": 0, "release": [], "checking": [],
+                         "pending": [{"id": str(uuid.uuid4()), "tenant_id": str(TENANT)}, {"id": str(good), "tenant_id": str(TENANT)}]}   # the first one is unknown to the database: KeyError
+    _, _, channels, service = world(repo)
+    service.renew("system")
+    assert repo.rows[good]["channel_state"] == "bought", "the second line was still settled"
+
+
+def test_a_checking_line_is_confirmed_or_after_15_minutes_or_a_cancel_refunded_and_put_back() -> None:
+    repo = Repo()
+    ok, late, gone = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    for i in (ok, late, gone):
+        repo.rows[i] = {"id": str(i), "status": "active", "price_paise": 19900, "paid_until": "x", "cancel_at_period_end": i == gone, "grace_until": None, "channel_state": "checking", "channel_ref": "vl-try-ch2"}
+    repo.balance = 0
+    repo.renew_answer = {"renewed": 0, "grace": 0, "paused": 0, "ended": 0, "pending": [], "release": [], "checking": [
+        {"id": str(ok), "tenant_id": str(TENANT), "ref": "vl-try-ch2", "cancelled": False, "expired": False},
+        {"id": str(late), "tenant_id": str(TENANT), "ref": "vl-try-ch2", "cancelled": False, "expired": True},
+        {"id": str(gone), "tenant_id": str(TENANT), "ref": "vl-try-ch2", "cancelled": True, "expired": False}]}
+    _, _, channels, service = world(repo)
+    service.renew("system")
+    assert repo.rows[ok]["channel_state"] == "bought"
+    assert repo.rows[late]["channel_state"] == "failed" and repo.rows[gone]["channel_state"] == "failed" and repo.balance == 2 * 19900, "both refunded in full"
+    assert set(channels.released) == {late, gone}, "the raise we may have made is put back"
+
+
+def test_the_daily_comparison_runs_once_a_day_and_tells_the_team_only_counts() -> None:
+    repo = Repo()
+    repo.shop_ids = [TENANT, uuid.uuid4()]
+    clock = [0.0]
+    alerts: list[str] = []
+
+    class Short(FakeChannels):
+        def compare(self, *, tenant_id: uuid.UUID, token: str) -> str | None:
+            return "short"
+
+    service = ExtraLinesService(repo, Short(), alert=alerts.append, clock=lambda: clock[0])
+    service.renew("system")
+    service.renew("system")
+    assert len(alerts) == 1 and "short 2" in alerts[0] and str(TENANT) not in alerts[0]
+    clock[0] = 86401.0
+    service.renew("system")
+    assert len(alerts) == 2
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------- the VoiceLink adapter's first checks, the wiring
+class Untouchable:
     def __getattr__(self, name: str) -> Any:
         if name.startswith("__"):
             raise AttributeError(name)
         raise AssertionError(f"the channel adapter must not call {name}")
 
 
-def adapter(api: Any, *, enabled: bool = True, client: int | None = 77) -> VoicelinkChannels:
-    return VoicelinkChannels(api, enabled=enabled, client_for=lambda token, tenant: client)
+def test_the_voicelink_adapter_checks_the_switch_and_the_account_before_any_call() -> None:
+    """The rest of the adapter (lock, read, compare, write, read back) is proven in test_extra_channel_voicelink.py against a fake VoiceLink."""
+    def ch(enabled: bool, target: dict[str, Any]) -> VoicelinkChannels:
+        return VoicelinkChannels(Untouchable(), enabled=enabled, target_for=lambda t, x: target, lease=lambda t, x, h: True, unlease=lambda t, x, h: None)  # type: ignore[arg-type]
 
-
-@pytest.mark.parametrize(("kw", "reason"), [(dict(enabled=False), "switch_off"), (dict(client=None), "no_account")])
-def test_the_voicelink_adapter_checks_the_switch_and_the_account_before_any_call(kw: dict[str, Any], reason: str) -> None:
-    """The rest of the adapter (read, compare, write, read back) is proven in test_extra_channel_voicelink.py against a fake VoiceLink."""
-    api = WalletOnly()
     with pytest.raises(ChannelRefused) as refused:
-        adapter(api, **kw).buy(tenant_id=TENANT, line_id=uuid.uuid4(), token="t")
-    assert refused.value.reason == reason and api.calls == [], "nothing was asked of VoiceLink"
-    with pytest.raises(ChannelRefused):
-        adapter(api, **kw).release(tenant_id=TENANT, line_id=uuid.uuid4(), ref=None, token="t")
+        ch(False, {"client_id": 7}).buy(tenant_id=TENANT, line_id=uuid.uuid4(), token="t")
+    assert refused.value.reason == "switch_off"
+    with pytest.raises(ChannelRefused) as refused:
+        ch(True, {"client_id": None, "target": 2}).buy(tenant_id=TENANT, line_id=uuid.uuid4(), token="t")
+    assert refused.value.reason == "no_account"
+    ch(True, {}).release(tenant_id=TENANT, line_id=uuid.uuid4(), ref="vl-had-ch2", token="t")   # a channel we did not add is never taken back: nothing is asked
 
 
-def test_the_wiring_uses_the_fake_provider_unless_the_switch_and_the_login_are_both_given() -> None:
-    from app.extra_lines.wiring import build_extra_lines
+VL_BASE = dict(voicelink_username=None, voicelink_password=None, picker_wallet_floor_inr=1000, voicelink_api_base="https://example.test/api/v1")
 
-    base = dict(voicelink_username=None, voicelink_password=None, picker_wallet_floor_inr=1000, admin_environment="staging", voicelink_api_base="https://example.test/api/v1")
-    off = SimpleNamespace(extra_lines=False, voicelink_channel_buy=False, is_development=True, **base)
-    assert build_extra_lines(off, "https://db.test/rest/v1", "anon") is None  # type: ignore[arg-type]
-    on = SimpleNamespace(extra_lines=True, voicelink_channel_buy=True, is_development=True, **base)
-    service = build_extra_lines(on, "https://db.test/rest/v1", "anon")  # type: ignore[arg-type]
-    assert service is not None and isinstance(service._channels, FakeChannels), "the switch without a login stays on the fake provider"
+
+def test_the_wiring_refuses_to_start_rather_than_fake_a_channel() -> None:
+    from pydantic import SecretStr
+
+    from app.extra_lines.wiring import ChannelSetupError, build_extra_lines, build_extra_lines_pass
+
+    def s(**kw: Any) -> Any:
+        return SimpleNamespace(**{**VL_BASE, "admin_environment": "staging", "is_development": True, "extra_lines": True, "voicelink_channel_buy": False, **kw})
+
+    assert build_extra_lines(s(extra_lines=False), "https://db.test/rest/v1", "anon") is None
+    staging = build_extra_lines(s(), "https://db.test/rest/v1", "anon")
+    assert staging is not None and isinstance(staging._channels, FakeChannels), "the fake provider only outside production"
+    with pytest.raises(ChannelSetupError):
+        build_extra_lines(s(voicelink_channel_buy=True), "https://db.test/rest/v1", "anon")   # the switch without a login: never a silent fake
+    prod = {"admin_environment": "production", "is_development": False}
+    with pytest.raises(ChannelSetupError):
+        build_extra_lines(s(**prod), "https://db.test/rest/v1", "anon")
+    with pytest.raises(ChannelSetupError):
+        build_extra_lines_pass(s(**prod, voicelink_channel_buy=True), "https://db.test/rest/v1", "anon")   # the production worker refuses to start too
+    real = build_extra_lines_pass(s(**prod, voicelink_channel_buy=True, voicelink_username=SecretStr("u"), voicelink_password=SecretStr("p")), "https://db.test/rest/v1", "anon")
+    assert real is not None
+    worker = build_extra_lines(s(**prod, voicelink_channel_buy=True, voicelink_username=SecretStr("u"), voicelink_password=SecretStr("p")), "https://db.test/rest/v1", "anon", from_request=False)
+    assert worker is not None and isinstance(worker._channels, VoicelinkChannels) and worker._repo.can_report(), "the worker's own token reports and locks"  # type: ignore[attr-defined]
 
 
 def test_a_line_that_could_not_be_renewed_is_a_needs_you_item_with_one_plain_sentence() -> None:

@@ -149,6 +149,40 @@ insert into public.phone_numbers (tenant_id, number) values (tests.tid('a'), '+9
 select is(app.included_lines(tests.tid('a')), 1, 'J7: two numbers still include ONE channel (they share it)');
 select is(app.included_lines(gen_random_uuid()), 0, 'J8: a shop without a number has none');
 
+-- K. review of #1736 (998780): the shop's client in the target, one lock per shop, 'checking', the renew lists, the daily comparison
+select is(pg_temp.j(pg_temp.sc('hook', format('select public.extra_lines_channel_target(%L)::text', tests.tid('a'))), 'client_id'), null, 'K1: no verified client: none given');
+insert into telephony.business_clients (tenant_id, client_id, account_type, state, created_by) values (tests.tid('a'), 5911, 'business', 'verified', tests.uid('a_owner'));
+select is(pg_temp.j(pg_temp.sc('hook', format('select public.extra_lines_channel_target(%L)::text', tests.tid('a'))), 'client_id'), '5911', 'K2: the billing account reads the verified client');
+select is(pg_temp.sc('hook', format('select public.extra_lines_channel_lease(%L, %L, 60)::text', tests.tid('a'), '00000000-0000-4000-8000-00000000000a')), 'true', 'K3: the API takes the shop''s lock');
+select is(pg_temp.sc('outsider', format('select public.extra_lines_channel_lease(%L, %L, 60)::text', tests.tid('a'), '00000000-0000-4000-8000-00000000000b')), 'false', 'K4: the worker cannot take it meanwhile');
+select is(pg_temp.sc('hook', format('select public.extra_lines_channel_lease(%L, %L, 60)::text', tests.tid('a'), '00000000-0000-4000-8000-00000000000a')), 'true', 'K5: the holder may renew it');
+select is(pg_temp.sc('a_owner', format('select public.extra_lines_channel_lease(%L, %L, 60)::text', tests.tid('a'), '00000000-0000-4000-8000-00000000000c')), 'ERR:42501', 'K6: an Owner may not take it');
+select is(pg_temp.sc('hook', format('select public.extra_lines_channel_lease(%L, %L, 900)::text', tests.tid('a'), '00000000-0000-4000-8000-00000000000a')), 'ERR:22023', 'K7: at most 300 seconds');
+select pg_temp.sc('outsider', format('select public.extra_lines_channel_unlease(%L, %L)::text', tests.tid('a'), '00000000-0000-4000-8000-00000000000b'));
+select is((select channel_lease::text from telephony.business_clients where tenant_id = tests.tid('a')), '00000000-0000-4000-8000-00000000000a', 'K8: only the holder frees it');
+update telephony.business_clients set channel_lease_until = now() - interval '1 second' where tenant_id = tests.tid('a');
+select is(pg_temp.sc('outsider', format('select public.extra_lines_channel_lease(%L, %L, 60)::text', tests.tid('a'), '00000000-0000-4000-8000-00000000000b')), 'true', 'K9: a lapsed lock is taken over (a step that died blocks nobody)');
+select pg_temp.sc('outsider', format('select public.extra_lines_channel_unlease(%L, %L)::text', tests.tid('a'), '00000000-0000-4000-8000-00000000000b'));
+select is((select channel_lease from telephony.business_clients where tenant_id = tests.tid('a')), null, 'K10: freed by its holder');
+select is(pg_temp.sc('hook', format('select public.extra_lines_channel_lease(%L, %L, 60)::text', tests.tid('b'), '00000000-0000-4000-8000-00000000000a')), 'false', 'K11: a shop without a client has no lock to take');
+
+select pricing.credit(tests.tid('a'), 'topup', 'pay_xl_4', 20000);
+create temp table got6 as select pg_temp.buy('a_owner', 'a', 'key_a_00006') as j;
+select is(pg_temp.sc('a_owner', format('select public.extra_line_channel_checking(%L, %L)::text', (select j::jsonb ->> 'id' from got6), 'vl-try-ch3')), 'ERR:42501', 'K12: an Owner may not mark a line checking');
+select is(pg_temp.sc('hook', format('select public.extra_line_channel_checking(%L, %L)::text', (select j::jsonb ->> 'id' from got6), 'order_1')), 'ERR:22023', 'K13: the ref is the closed form vl-try-chN');
+select is(pg_temp.j(pg_temp.sc('hook', format('select public.extra_line_channel_checking(%L, %L)::text', (select j::jsonb ->> 'id' from got6), 'vl-try-ch3')), 'channel_state'), 'checking', 'K14: the answer is unknown: checking');
+select is(pg_temp.j(pg_temp.sc('hook', format('select public.extra_lines_channel_target(%L)::text', tests.tid('a'))), 'target'), '3', 'K15: a checking line counts in the target (its raise may be at VoiceLink)');
+select is(pg_temp.sc('outsider', format('select public.phone_workspace_lines(%L)::text', tests.tid('a'))), (select (app.included_lines(tests.tid('a')) + 1)::text), 'K16: but not for calls');
+select is((select x ->> 'expired' from jsonb_array_elements(pg_temp.renew() -> 'checking') x where x ->> 'id' = (select j::jsonb ->> 'id' from got6)), 'false', 'K17: the worker sees it, not yet expired');
+update pricing.extra_lines set checking_since = now() - interval '16 minutes' where id = (select (j::jsonb ->> 'id')::uuid from got6);
+select is((select x ->> 'ref' || '/' || (x ->> 'expired') from jsonb_array_elements(pg_temp.renew() -> 'checking') x where x ->> 'id' = (select j::jsonb ->> 'id' from got6)), 'vl-try-ch3/true', 'K18: after 15 minutes: expired, with the ref of the raise tried');
+create temp table bal6 as select pricing.balance_of(tests.tid('a')) as b;
+select is(pg_temp.j(pg_temp.chan('a_owner', (select j::jsonb ->> 'id' from got6), false), 'channel_state'), 'failed', 'K19: settled as not done');
+select is(pricing.balance_of(tests.tid('a')) - (select b from bal6), 19900::bigint, 'K20: and the first month went back in full');
+select ok(pg_temp.renew() -> 'release' -> 0 ? 'ref' or jsonb_array_length(pg_temp.renew() -> 'release') = 0, 'K21: each line to give back carries its ref');
+select ok(pg_temp.sc('outsider', 'select public.extra_lines_channel_shops()::text')::jsonb @> to_jsonb(array[tests.tid('a')::text]), 'K22: the daily comparison lists the shop with a bought line');
+select is(pg_temp.sc('hook', 'select public.extra_lines_channel_shops()::text'), 'ERR:42501', 'K23: the worker only');
+
 -- I. nobody writes the table directly
 select is(has_table_privilege('authenticated', 'pricing.extra_lines', 'insert') or has_table_privilege('authenticated', 'pricing.extra_lines', 'update') or has_table_privilege('authenticated', 'pricing.extra_lines', 'delete'), false, 'I1: no direct write');
 select is(pg_temp.sc('a_owner', format($q$insert into pricing.extra_lines (tenant_id, price_paise, paid_until, buy_key, created_by) values (%L, 0, now(), 'key_direct_1', %L)$q$, tests.tid('a'), tests.uid('a_owner'))), 'ERR:42501', 'I2: a member cannot insert one');
