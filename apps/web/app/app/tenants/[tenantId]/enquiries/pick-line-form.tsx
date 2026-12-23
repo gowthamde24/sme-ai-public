@@ -1,5 +1,6 @@
 "use client";
 
+import { unitText } from "@/lib/sale-units";
 import { useActionState } from "react";
 
 import { formatRupees, type PriceItem, type SetupLine } from "@/lib/api/quotes";
@@ -11,7 +12,7 @@ import { makeT, type Words } from "@/components/v2/app/words";
 
 type Action = (prev: QuoteActionState, formData: FormData) => Promise<QuoteActionState>;
 
-const optionText = (item: PriceItem) => `${item.name} (${item.sku}): ${formatRupees(item.unit_price_paise)} per ${item.sale_unit}`;
+const optionText = (item: PriceItem) => `${item.name} (${item.sku}): ${formatRupees(item.unit_price_paise)} per ${unitText(item.sale_unit)}`;
 
 /**
  * Choose the product ONE requirement line means. The assistant's suggestions come first and are only ever suggestions: nothing is chosen until a
@@ -35,7 +36,7 @@ export function PickLineForm({ pick, line, priceList, words }: { pick: Action; l
       </ul>
       {chosen ? (
         <p role="status" className={noteBox}>
-          {t("enq.chosen")} <strong className={plainText}>{chosen.name}</strong> × {line.pick?.qty} {line.pick?.sale_unit}
+          {t("enq.chosen")} <strong className={plainText}>{chosen.name}</strong> × {line.pick?.qty} {unitText(line.pick?.sale_unit ?? "")}
           {line.pick?.source === "mapper_suggestion" ? ` ${t("enq.from_assistant")}` : ` ${t("enq.by_hand")}`}
         </p>
       ) : (

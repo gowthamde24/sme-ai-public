@@ -42,7 +42,7 @@ export async function addExtraLine(token: string, tenantId: string, key: unknown
   if (mode === "off" || !isKey(key)) return { ok: false, error: "invalid" };
   if (mode === "mock") {
     const kept = await readJar(COOKIE, parseKept, FRESH);
-    if (2 + kept.n >= DEFAULT_CAP) return { ok: false, error: "unavailable", reason: "at_limit" };
+    if (1 + kept.n >= DEFAULT_CAP) return { ok: false, error: "unavailable", reason: "at_limit" };
     if (kept.credits < MOCK_PRICE) return { ok: false, error: "unavailable", reason: "not_enough_credits" };
     return (await writeJar(COOKIE, { ...kept, n: kept.n + 1, credits: kept.credits - MOCK_PRICE })) ? { ok: true } : { ok: false, error: "down" };
   }

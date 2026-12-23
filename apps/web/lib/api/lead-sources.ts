@@ -1,8 +1,8 @@
-import { LISTED_KINDS, LISTED_TAGS, type LiveSource, type PullResult, type Secret, type SourceCreateBody, type SourceWithSecret, type Unparsed } from "@/lib/lead-desk/sources/types";
+import { LISTED_KINDS, LISTED_TAGS, SOURCE_STATUSES, type LiveSource, type PullResult, type Secret, type SourceCreateBody, type SourceWithSecret, type Unparsed } from "@/lib/lead-desk/sources/types";
 
 import { ApiAuthError, ApiContractError, apiRequest } from "./client";
 import { isCanonicalUuid } from "./crm";
-import { bool, int, iso, list, oneOf, optInt, optIso, optStr, rec, str, uuid } from "./shape";
+import { bool, int, iso, list, oneOf, optInt, optIso, optStr, readRows, rec, str, uuid } from "./shape";
 
 /**
  * The live lead sources from C1's API (night 4; contract-lead-sources.md, section 2): `GET|POST lead-sources`, `.../{id}/rotate|pause|resume`, `POST lead-sources/indiamart/pull`, `GET lead-sources/unparsed` and
@@ -26,7 +26,7 @@ export function parseSource(json: unknown): LiveSource {
     kind: oneOf(r.kind, LISTED_KINDS, "source kind"),
     tag: oneOf(r.tag, LISTED_TAGS, "source tag"),
     label: str(r.label, "source label", 200),
-    status: oneOf(r.status, ["active", "paused"] as const, "source status"),
+    status: typeof r.status === "string" && !(SOURCE_STATUSES as readonly string[]).includes(r.status) ? "unknown" : oneOf(r.status, SOURCE_STATUSES, "source status"),
     created_at: iso(r.created_at, "created_at"),
     last_received_at: optIso(r.last_received_at, "last_received_at"),
     received_count: int(r.received_count, "received_count"),
@@ -43,7 +43,12 @@ const newer = (v: unknown): boolean => {
   return strange(r.kind, LISTED_KINDS) || strange(r.tag, LISTED_TAGS);
 };
 export function parseSources(json: unknown): LiveSource[] {
-  return list(rec(json, "lead sources").items, "lead sources", 200).filter((v) => !newer(v)).map(parseSource);
+  return readRows(
+    list(rec(json, "lead sources").items, "lead sources", 200).filter((v) => !newer(v)),
+    "lead sources",
+    parseSource,
+    200,
+  );
 }
 
 export function parseSecret(json: unknown): Secret | null {

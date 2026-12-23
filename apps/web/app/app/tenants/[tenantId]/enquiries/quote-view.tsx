@@ -1,3 +1,4 @@
+import { countText } from "@/lib/sale-units";
 import { formatBps, formatDate, formatRupees, isManual, type Quote } from "@/lib/api/quotes";
 
 import { LocalTime } from "../../../local-time";
@@ -9,7 +10,6 @@ function Badge({ children, tone }: { children: React.ReactNode; tone: "good" | "
   return <Pill tone={tone === "good" ? "green" : tone === "warn" ? "amber" : "neutral"}>{children}</Pill>;
 }
 
-const unitWord = (qty: number, unit: string) => `${qty} ${unit}${qty === 1 ? "" : "s"}`;
 
 /**
  * One quote, every figure and every flag. The figures are the pricing engine's, verified again by the database: nothing on this screen was typed by a
@@ -82,7 +82,7 @@ export function QuoteView({ quote, stateName, words }: { quote: Quote; stateName
             {manual ? <span className={hintInline}>{t("enq.price_typed_by_a_person")}</span> : <span className={hintInline}>{t("enq.sku_req_line", { sku: line.sku, n: line.requirement_line_no })}</span>}
             <dl className={dlCompact}>
               <dt>{t("enq.quantity")}</dt>
-              <dd>{unitWord(line.qty, line.sale_unit)}</dd>
+              <dd>{countText(line.qty, line.sale_unit)}</dd>
               <dt>{t("enq.price")}</dt>
               <dd>
                 {t("enq.price_each", { price: formatRupees(line.unit_price_applied_paise) })}

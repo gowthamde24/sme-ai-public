@@ -12,9 +12,11 @@ from typing import Any
 import pytest
 
 from app.crm.repository import ConflictError, InvalidReferenceError, InvalidValueError
+from app.pricelists.repository import Product
 from app.tenancy.repository import MfaRequired
+from app.units import SALE_UNITS
 from tests.fakes import TENANT_A, auth, make_client
-from tests.pricelists_fakes import P_BLUE, P_RED, P_SET, FakePriceLists
+from tests.pricelists_fakes import CATALOG, P_BLUE, P_RED, P_SET, FakePriceLists
 
 VID = "55555555-5555-4555-8555-555555555555"
 GOOD = 'sku,name,unit_price,moq,tax_bps,min_qty_1,price_1\nSYN-KJ-RED-01,"SYNTHETIC Kanjivaram silk saree, red",4200,4,500,10,4000\nSYN-KJ-BLUE-01,Blue,4200,4,500,,\nSYN-PT-SET-01,Set,"2,800.50",1,500,,\n'
@@ -141,6 +143,32 @@ def test_an_unknown_product_a_hidden_character_and_an_empty_list_are_issues_with
     ], "the items are still shown for the person to see"
     empty = preview(w, "sku,name,unit_price,moq,tax_bps\n").json()
     assert empty["issues"] == [{"row": 0, "column": None, "code": "NO_ITEMS"}]
+
+
+@pytest.mark.parametrize(
+    ("words", "unit"),
+    [*((u, u) for u in SALE_UNITS), ("Bags", "bag"), ("sq. ft.", "sq_ft"), ("pcs", "piece")],
+)
+def test_a_product_keeps_its_own_unit_in_the_preview_and_in_what_is_saved(
+    w: World, monkeypatch: pytest.MonkeyPatch, words: str, unit: str
+) -> None:
+    """A price per bag must never be told as a price per piece (23 Dec 2026)."""
+    monkeypatch.setitem(CATALOG, "CEM-1", Product(uuid.UUID(int=0xA009), "CEM-1", "Cement", words))
+    csv = "sku,name,unit_price,moq,tax_bps\nCEM-1,Cement,380,1,1800\n"
+    body = preview(w, csv).json()
+    assert body["ok"] is True and body["items"][0]["sale_unit"] == unit
+    assert commit(w, csv).status_code in (200, 201)
+    assert w.p.created[-1]["p_items"][0]["sale_unit"] == unit
+
+
+@pytest.mark.parametrize("words", ["metre", "kg", "dozen", "per bag or box"])
+def test_a_unit_a_price_list_cannot_hold_is_an_issue_and_never_a_piece(
+    w: World, monkeypatch: pytest.MonkeyPatch, words: str
+) -> None:
+    monkeypatch.setitem(CATALOG, "FAB-1", Product(uuid.UUID(int=0xA009), "FAB-1", "Fabric", words))
+    body = preview(w, "sku,name,unit_price,moq,tax_bps\nFAB-1,Fabric,120,1,500\n").json()
+    assert body["ok"] is False and body["items"][0]["sale_unit"] is None
+    assert body["issues"] == [{"row": 1, "column": None, "code": "UNIT_NOT_SUPPORTED"}]
 
 
 @pytest.mark.parametrize("name", ["హైదరా‌బాద్ శ్రీ‍సిల్క్", "ಮೈಸೂರು‌ ರೇಷ್ಮೆ", "कृष्ण‍ साड़ी"])
