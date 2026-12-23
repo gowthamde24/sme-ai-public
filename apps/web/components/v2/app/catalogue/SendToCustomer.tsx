@@ -3,7 +3,7 @@
 import Link from "next/link";
 import * as React from "react";
 
-import { LAUNCH_LANGS } from "@/lib/languages";
+import { LAUNCH_LANGS } from "@/lib/launch-langs";
 import type { Photo as PhotoData } from "@/lib/api/catalogue";
 
 import { useKeepRecord } from "../contact/use-keep-record";

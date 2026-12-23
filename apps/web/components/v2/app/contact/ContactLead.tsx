@@ -5,7 +5,7 @@ import Link from "next/link";
 import * as React from "react";
 
 import { OUTBOX_CATEGORIES } from "@/lib/api/outbox";
-import { LAUNCH_LANGS } from "@/lib/languages";
+import { LAUNCH_LANGS } from "@/lib/launch-langs";
 
 import { say, type TodayWords } from "../today/today-words";
 import { card, errorLine, field, help, label, okLine, primary, quiet, secondary } from "../visits/styles";

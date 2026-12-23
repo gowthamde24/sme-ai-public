@@ -1,6 +1,6 @@
 import type { ConnectionState, ThreadItem } from "@/lib/api/whatsapp";
 
-import { LAUNCH_LANGS } from "@/lib/languages";
+import { LAUNCH_LANGS } from "@/lib/launch-langs";
 import type { Say } from "../words";
 
 /** The pure parts of the WhatsApp screens (job CC, screen 5). */
