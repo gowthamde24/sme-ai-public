@@ -34,5 +34,10 @@ create temp table before_d as select next_start from ops.call_start_gap;
 select is(pg_temp.take('outsider'), null::text, 'D2: a queue of more than 10 seconds takes nobody');
 select is((select next_start from ops.call_start_gap), (select next_start from before_d), 'D3: and does not grow');
 
+-- E. the clock was set back (migration 20261231998775)
+update ops.call_start_gap set next_start = clock_timestamp() + interval '1 hour' where only_row;
+select is(pg_temp.take('outsider'), '0', 'E1: a next start an hour ahead cannot be real: the call starts now');
+select cmp_ok((select next_start from ops.call_start_gap), '<=', clock_timestamp() + interval '2.2 seconds', 'E2: and the row is right again');
+
 select * from finish();
 rollback;

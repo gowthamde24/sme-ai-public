@@ -76,7 +76,7 @@ def build_phone_inbound(settings: Settings, rest_url: str, supabase_url: str, an
         if gs.outbound and vl_login and len(vl_token) >= 32:   # outbound calls: TELEPHONY_OUTBOUND=true AND the VoiceLink login and the bot's address token (the gate still decides every call)
             api = VoicelinkApi(settings.voicelink_username.get_secret_value() if settings.voicelink_username else "", settings.voicelink_password.get_secret_value() if settings.voicelink_password else "", base_url=settings.voicelink_api_base)
             placer = PlivoOutbound(api=VoicelinkCaller(api, public_base=base, ws_token=lambda: vl_token), repo=outbound_repo, gate_settings=gs, public_base=base, max_call_s=max(30, min(int(settings.telephony_max_call_s), 300)),
-                                   id_key=hashlib.sha256(("test-number|" + vl_token).encode()).digest(), provider="voicelink", do_not_contact=do_not_contact, start_gap=start_gap, **per_workspace)
+                                   id_key=hashlib.sha256(("test-number|" + vl_token).encode()).digest(), provider="voicelink", do_not_contact=do_not_contact, start_gap=start_gap, sign_in=api.wallet, **per_workspace)
     elif gs.outbound and len(plivo_token) >= 16 and settings.plivo_auth_id:   # outbound calls: TELEPHONY_OUTBOUND=true AND the Plivo Auth ID and Auth Token (the gate still decides every call)
         def api_for(line: dict[str, Any]) -> PlivoApi | None:
             sub_id, sub_token = line.get("external_ref"), tokens(line) if tokens is not None else None

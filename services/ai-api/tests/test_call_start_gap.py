@@ -30,7 +30,7 @@ from tests.test_list_calls import Starts, row
 from tests.test_pl_inbound import BASE, OWNER
 from tests.test_pl_outbound import INDIA_10AM, TENANT, FakeRepo
 
-GAP_S, QUEUE_S = 2.2, 10.0   # the two numbers of the migration
+GAP_S, QUEUE_S, STALE_S = 2.2, 10.0, 15.0   # the numbers of the migration (20261231998775)
 LEAD = uuid.uuid4()
 
 
@@ -114,6 +114,8 @@ class Database:
             raise RuntimeError("data layer down")
         now = self.time.now
         answer = None
+        if self.next_start > now + STALE_S:
+            self.next_start = now
         if self.next_start <= now + QUEUE_S:
             start = max(self.next_start, now)
             self.next_start = start + GAP_S
@@ -177,10 +179,10 @@ def states(repo: FakeRepo) -> list[tuple[str, str | None]]:
 
 # ------------------------------------------------------------------------------------------------------------------ the gap
 def test_the_databases_numbers_keep_the_promise() -> None:
-    text = next(Path(__file__).resolve().parents[3].glob("supabase/migrations/20261231998770_*.sql")).read_text()
+    text = next(Path(__file__).resolve().parents[3].glob("supabase/migrations/20261231998775_*.sql")).read_text()
     spacing = {int(n) for n in re.findall(r"interval '(\d+) milliseconds'", text)}
     assert spacing == {int(GAP_S * 1000)} and min(spacing) / 1000 - LATE_OK_S >= 1.2 - 1e-9
-    assert re.findall(r"interval '(\d+) seconds'", text) == [str(int(QUEUE_S))]
+    assert set(re.findall(r"interval '(\d+) seconds'", text)) == {str(int(QUEUE_S)), str(int(STALE_S))} and QUEUE_S + GAP_S < STALE_S   # a real queue never looks stale
 
 
 def test_a_call_with_nobody_before_it_is_placed_at_once_and_its_rules_are_read_once() -> None:
@@ -205,6 +207,14 @@ def test_a_process_that_dies_after_reserving_blocks_nobody() -> None:
     out, repo = w.process("api")
     by_hand(out)
     assert w.starts[0][0] <= GAP_S + LATE_OK_S and states(repo) == [("ringing", None)]
+
+
+def test_a_clock_that_was_set_back_blocks_nobody() -> None:
+    w = World()
+    w.db.next_start = 3600.0
+    out, _ = w.process("api")
+    by_hand(out)
+    assert w.starts[0][0] < 0.5
 
 
 def test_a_call_started_by_hand_goes_between_the_calls_of_a_list_and_not_behind_them() -> None:
@@ -292,7 +302,7 @@ def test_no_start_time_means_no_call_and_no_row(broken: str) -> None:
     out, repo = w.process("api")
     with pytest.raises(StartNotFree) as no:
         by_hand(out)
-    assert no.value.reason == "too_many_calls" and w.starts == [] and repo.rows == {} and w.db.asked == 1
+    assert no.value.reason == "start_not_free" and w.starts == [] and repo.rows == {} and w.db.asked == 1
 
 
 @pytest.mark.parametrize("answer", [True, "12", -1, 1.5, {}])
@@ -327,13 +337,129 @@ def test_rules_that_took_too_long_to_read_take_a_new_start_time_and_give_up_afte
     assert len(w.starts) == 1
 
 
-def test_a_row_written_so_slowly_that_the_start_time_is_gone_is_closed_and_not_dialled() -> None:
+class CountingRepo(SlowRepo):
+    """The counts of a call come from the rows, as in the real database: the call's own row is in them once it is written."""
+
+    def facts(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID, number: str) -> dict[str, Any]:
+        mine = [r for r in self.rows.values() if r["state"] != "refused"]
+        return {**super().facts(token, tenant_id, lead_id, number), "weekly_calls": len(mine), "calls_today": len(mine), "active_to_number": len([r for r in mine if r["state"] in ("queued", "ringing")]), "daily_cap": 1, **self.facts_override}
+
+
+def a_person(w: World, *, write_s: float = 1.2) -> tuple[PlivoOutbound, CountingRepo]:
+    repo = CountingRepo(w.time, write_s=write_s)   # longer than a start time stays good
+    out, _ = w.process("api", repo=repo, mode="live")
+    repo.proof_answer = {"source": "website_form"}
+    repo.facts_override = {"enquiry_age_days": 1}
+    return out, repo
+
+
+CONTACT, ITEM = uuid.uuid4(), uuid.uuid4()
+KINDS: dict[str, dict[str, Any]] = {"list": {"approval_kind": "task", "approval_ref": ITEM}, "rule": {"approval_kind": "standing_rule", "approval_ref": ITEM, "outreach_item_id": ITEM, "job": "speed_to_lead"}}
+
+
+def call_a_person(out: PlivoOutbound, kind: str) -> Any:
+    return out.place("tok", TENANT, "+919000000011", lead_id=LEAD, contact_id=CONTACT, purpose="sales_followup", kind="task", **KINDS[kind])
+
+
+@pytest.mark.parametrize("kind", ["list", "rule"])
+def test_a_row_written_too_slowly_takes_a_new_start_time_and_the_person_is_dialled_once(kind: str) -> None:
+    """The limits here are one call a week and one a day: the call's own row must not count against itself."""
     w = World()
-    repo = SlowRepo(w.time, write_s=1.2)
-    out, _ = w.process("api", repo=repo)
-    with pytest.raises(PlivoError):
+    out, repo = a_person(w)
+    call_a_person(out, kind)
+    assert len(w.starts) == 1 and states(repo) == [("ringing", None)] and w.db.asked == 2 and len(repo.facts_asked) == 2   # a new start time, every rule asked again, one row, one dial
+    assert w.starts[0][0] >= GAP_S
+
+
+@pytest.mark.parametrize("kind", ["list", "rule"])
+def test_a_row_written_too_slowly_with_no_other_start_time_lets_the_person_wait(kind: str) -> None:
+    w = World()
+    out, repo = a_person(w)
+    begin = repo.begin
+
+    def and_then_down(*a: Any, **kw: Any) -> uuid.UUID:
+        w.db.down = True
+        return begin(*a, **kw)
+
+    repo.begin = and_then_down   # type: ignore[method-assign]
+    with pytest.raises(StartNotFree):
+        call_a_person(out, kind)
+    (r,) = repo.rows.values()
+    assert w.starts == [] and r["state"] == "refused" and "task_id" not in r["link"] and "outreach_item_id" not in r["link"]   # never failed, and nothing holds the list, the item or the week
+
+
+def test_a_stop_during_the_second_wait_ends_the_call_with_its_own_word() -> None:
+    w = World()
+    out, repo = a_person(w)
+    words: list[str] = []
+
+    def ours() -> None:
+        with pytest.raises(OutboundRefused) as no:
+            call_a_person(out, "list")
+        words.append(no.value.reason)
+
+    w.time.run((0.0, ours), (1.6, lambda: repo.facts_override.update(suppressed=True)))
+    assert words == ["suppressed"] and w.starts == [] and states(repo) == [("refused", "suppressed")]
+    assert next(iter(repo.rows.values()))["link"]["task_id"] == ITEM   # the sweep skips the person with the word, as for any refusal
+
+
+def test_a_call_the_owner_ended_while_it_waited_is_not_dialled() -> None:
+    w = World()
+    out, repo = a_person(w)
+
+    def ours() -> None:
+        with pytest.raises(OutboundRefused):
+            call_a_person(out, "list")
+
+    def end() -> None:
+        next(iter(repo.rows.values())).update(state="cancelled")
+
+    w.time.run((0.0, ours), (1.6, end))
+    assert w.starts == [] and states(repo) == [("cancelled", None)]
+
+
+def test_rules_that_cannot_be_read_after_the_row_was_written_let_the_person_wait(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.tenancy.repository import UpstreamError
+
+    w = World()
+    out, repo = a_person(w)
+
+    def down(*_: Any) -> Any:
+        raise UpstreamError("down")
+
+    monkeypatch.setattr(repo, "state", down)
+    with pytest.raises(StartNotFree):
+        call_a_person(out, "list")
+    assert w.starts == [] and [s for s, _ in states(repo)] == ["refused"]
+
+
+# ------------------------------------------------------------------------------------------------------------------ the phone company's login
+def test_a_slow_login_is_over_before_the_start_time_is_taken(monkeypatch: pytest.MonkeyPatch) -> None:
+    w = World()
+    (slow, repo), (other, _) = w.process("slow"), w.process("other")
+    slow._sign_in = lambda: w.time.sleep(1.5)
+    monkeypatch.setattr("app.telephony.plivo_outbound.time", SimpleNamespace(monotonic=w.time.clock, sleep=w.time.sleep))
+    w.time.run((0.0, lambda: by_hand(slow, 2)), (1.4, lambda: by_hand(other, 2)))
+    assert len(w.starts) == 4 and min(w.gaps()) >= 1.2
+    assert len(repo.tokens) == 4   # the rules were asked again after each slow login
+
+
+@pytest.mark.parametrize(("reason", "placed"), [("auth", False), ("unreachable", False), ("server", True)])
+def test_a_login_that_is_refused_ends_the_call_before_anything_is_reserved_or_written(reason: str, placed: bool) -> None:
+    w = World()
+    out, repo = w.process("api")
+
+    def sign_in() -> None:
+        raise PlivoError(reason)
+
+    out._sign_in = sign_in
+    if placed:
         by_hand(out)
-    assert w.starts == [] and states(repo) == [("failed", None)]
+        assert len(w.starts) == 1
+        return
+    with pytest.raises(PlivoError) as no:
+        by_hand(out)
+    assert no.value.reason == reason and w.db.asked == 0 and repo.rows == {} and w.starts == []
 
 
 # ------------------------------------------------------------------------------------------------------------------ the real service has it
@@ -345,3 +471,4 @@ def test_the_real_service_always_gives_the_placer_the_gap(provider: str) -> None
     got = build_phone_inbound(settings(telephony_mode="sandbox", telephony_provider=provider, telephony_outbound=True, voicelink_ws_token="v" * 40, voicelink_username="u", voicelink_password="p", plivo_auth_id="AUTHID1", plivo_auth_token="p" * 20,
                                        public_base_url="https://api.example.test", scheduler_email="s@example.test", scheduler_password="x" * 20, telephony_sandbox_numbers="+919800000001"), "https://db.example.test/rest/v1", "https://db.example.test", "anon")
     assert got is not None and got.outbound is not None and isinstance(got.outbound._start_gap, CallStartGap)
+    assert (got.outbound._sign_in is not None) is (provider == "voicelink")   # Plivo has no login: its key goes with each request
