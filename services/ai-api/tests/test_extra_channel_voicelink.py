@@ -465,3 +465,30 @@ def test_refunds_after_15_minutes_happen_with_the_switch_off(monkeypatch: pytest
     api = VoicelinkApi("u", "p", base_url=BASE_URL, client=httpx.Client(base_url=BASE_URL, transport=httpx.MockTransport(fake)))
     VoicelinkChannels(api, store, enabled=False).run("w")
     assert store.lines == ["failed", "failed"] and fake.updates == [], "both refunded, one per call; nothing written"
+
+
+def test_a_wallet_balance_that_moves_by_itself_never_blocks_a_write(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake, store = FakeVoicelink(channels=1), Store(lines=["checking"])
+    ch = make(fake, store, monkeypatch)
+    real = ch._api.client_profiles
+
+    def calls_meanwhile() -> Any:
+        got = real()
+        fake.client["wallet"]["balance"] = -3.5   # a call was charged between our two reads
+        return got
+
+    monkeypatch.setattr(ch._api, "client_profiles", calls_meanwhile)
+    ch.run("w")
+    assert [u["channel_count"] for u in fake.updates] == [2]
+
+
+def test_the_switched_off_worker_never_fails_before_the_migration_and_stays_quiet(caplog: pytest.LogCaptureFixture) -> None:
+    from types import SimpleNamespace
+
+    from app.extra_lines.wiring import build_extra_lines_pass
+
+    run = build_extra_lines_pass(SimpleNamespace(extra_lines=False, voicelink_channel_buy=False), "https://db.invalid/rest/v1", "anon")  # type: ignore[arg-type]
+    assert run is not None
+    caplog.set_level("INFO")
+    assert run("t") == 0 and run("t") == 0, "the function is missing (or the database unreachable): nothing fails"
+    assert sum("expire_unavailable" in r.getMessage() for r in caplog.records) == 1, "said once per process, not every minute"

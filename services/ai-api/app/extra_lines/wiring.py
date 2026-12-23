@@ -65,9 +65,16 @@ def build_extra_lines_pass(settings: Settings, rest_url: str, anon_key: str) -> 
         from app.extra_lines.service import PostgrestLinesRepository
 
         repo = PostgrestLinesRepository(rest_url, anon_key)
+        quiet = {"told": False}
 
         def expire_only(token: str) -> int:
-            return _expire_all(repo, token)
+            try:
+                return _expire_all(repo, token)   # nothing to refund: one cheap call, no log line
+            except Exception as exc:  # noqa: BLE001 - before 998780 is applied the function does not exist: say so once per process, never fail the tick
+                if not quiet["told"]:
+                    quiet["told"] = True
+                    log.info("extra_lines expire_unavailable %s", exc.__class__.__name__)
+                return 0
 
         return expire_only
 
