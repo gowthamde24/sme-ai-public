@@ -7,5 +7,5 @@ export function targetOf(l: SellList): ImportTarget {
   const by = (role: string) => l.columns.find((c) => c.role === role);
   const category = by("category");
   const priceKey = (l.columns.find((c) => c.role === "price" && c.quoteDefault) ?? by("price"))?.key ?? null;
-  return { id: l.id, name: l.name, priceKey, priceLabel: l.columns.find((c) => c.key === priceKey)?.label ?? null, otherPrices: l.columns.filter((c) => c.type === "rupees" && c.key !== priceKey).map((c) => ({ key: c.key, label: c.label })), quantityKey: l.columns.find((c) => c.role === "quantity" && c.type === "number")?.key ?? null, categoryKey: category?.key ?? null, categoryChoices: category?.choices ?? [] };
+  return { id: l.id, name: l.name, priceKey, priceLabel: priceKey === null ? null : l.columns.find((c) => c.key === priceKey)?.label ?? null, otherPrices: l.columns.flatMap((c) => (c.type === "rupees" && c.key !== null && c.key !== priceKey ? [{ key: c.key, label: c.label }] : [])), quantityKey: l.columns.find((c) => c.role === "quantity" && c.type === "number")?.key ?? null, categoryKey: category?.key ?? null, categoryChoices: category?.choices ?? [] };
 }
