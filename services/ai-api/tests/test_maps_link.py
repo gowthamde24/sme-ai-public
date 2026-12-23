@@ -171,7 +171,7 @@ def test_without_an_address_or_hours_the_link_still_goes() -> None:
     week = {d: {"open": "09:30", "close": "21:30"} for d in ("mon", "tue", "wed", "thu", "fri", "sat", "sun")}
     assert location.hours_text({"weekly": week}, "te") == "ప్రతి రోజు, 9:30 AM - 9:30 PM"
     for language in ("en", "te", "hi", "kn"):   # the outgoing calling hours are never said as opening hours
-        assert location.hours_text(CALLING, language) is None  # type: ignore[arg-type]
+        assert location.hours_text(CALLING, language) is None
 
 
 def test_the_model_still_may_not_write_a_link() -> None:

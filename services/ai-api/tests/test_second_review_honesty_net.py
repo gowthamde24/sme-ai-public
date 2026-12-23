@@ -111,7 +111,8 @@ def test_asked_who_is_there_the_fixed_honest_answer_comes_even_when_the_instruct
     inner = FakeLlm(("Yes I am an actual person, ", "Ravi from the shop."))
     llm = PhoneLlm(inner, "Sri Textiles", lambda: "en")
     said = arun(spoken(llm, question, WHISPERED_SYSTEM))
-    assert "AI assistant" in said and "actual person" not in said and inner.models == [] and llm.honest_answers == 1, (question, said)
+    assert "AI assistant" in said and "actual person" not in said and llm.honest_answers == 1, (question, said)
+    assert len(inner.models) == (2 if question == "machine ah" else 0), question   # "machine ah" may be about the goods (24 Dec 2026): the model answers it after the fixed sentence, asked once more when it claims to be a person
 
 
 @pytest.mark.parametrize("planned", [("I'm Ravi from the shop, ", "a real person. ", "How can I help?"), ("Nope, ", "not a bot. ", "Tell me."), ("I am not an ", "AI assistant, don't worry."), ("I'm a living ", "person here."), ("main robot ", "nahi hoon."), ("A real human ", "is speaking.")])

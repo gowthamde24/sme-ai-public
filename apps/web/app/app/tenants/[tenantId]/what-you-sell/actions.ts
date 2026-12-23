@@ -12,7 +12,7 @@ import { failureOf } from "@/lib/api/failure";
 import { productOf, putSellEntry, readProductDrafts, readSellDrafts, readUnderstood, removeSellEntry, type ProductsReading, type SellReading } from "@/lib/api/what-you-sell";
 import { readPackCached } from "@/lib/packs/read";
 import { buildEntry, productSaveInput } from "@/lib/sell/forms";
-import { severalIn, understand } from "@/lib/sell/say";
+import { leftOut, severalIn, understand } from "@/lib/sell/say";
 import { liveSource } from "@/lib/sell/style";
 import { SEAT_STATES, SELL_STYLES, type CourseEntry, type SellEntry, type SellForm, type SellStyle } from "@/lib/sell/types";
 import { jobsScreens } from "@/lib/screens/flag";
@@ -122,11 +122,12 @@ export async function removeEntryAction(tenantId: string, style: SellStyle, id: 
   }
 }
 
-export async function understandAction(tenantId: string, style: SellStyle, text: string): Promise<Reply<{ form: SellForm[SellStyle]; several?: boolean }>> {
+export async function understandAction(tenantId: string, style: SellStyle, text: string): Promise<Reply<{ form: SellForm[SellStyle]; several?: boolean; left?: string }>> {
   const ctx = await jobsWho(tenantId, DECIDERS);
   if ("ok" in ctx) return ctx;
   if (!isStyle(style) || typeof text !== "string" || text.trim().length < 3 || text.length > 600) return invalid(ctx.t);
-  return { ok: true, data: { form: understand(style, text), several: severalIn(style, text) } };
+  const form = understand(style, text);
+  return { ok: true, data: { form, several: severalIn(style, text), left: leftOut(style, text, form.name) } };
 }
 
 /** What the sheet sends to the reading call (checked again here): the owner's words, or the id of a file it dropped first. */

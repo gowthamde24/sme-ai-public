@@ -9,7 +9,7 @@ import { bad, bool, int, oneOf, optStr, readRows, rec, str } from "./shape";
 /**
  * The number picker's routes (C1; contract note reports/number-picker-contract-note.md, DRAFT: the shapes may change after C1's probe). SERVER ONLY, with the person's own token.
  *   GET  /numbers/available?type&prefix&page   Owner, Admin   numbers for sale (a read: nothing is reserved; never a price, never a phone-company id)
- *   POST /numbers/claim {number}               Owner + second factor   the server buys it, connects it, attaches it with calls OFF; answers `kyc_pending` until the business is verified (then `ready` or `calls_off`; `getting_ready` while it is being connected)
+ *   POST /numbers/claim {number, type}             Owner + second factor   the server buys it, connects it, attaches it with calls OFF; answers `kyc_pending` until the business is verified (then `ready` or `calls_off`; `getting_ready` while it is being connected)
  *   GET  /numbers                              any member   the workspace's numbers and where each stands
  * The `display` the server sends is not trusted: a number is drawn from its digits (+91 XXXXX XXXXX).
  */
@@ -82,8 +82,9 @@ export function parseClaimed(json: unknown, type: NumberType): OwnNumber {
   const state = numberState(x.state);
   return { number, display: displayNumber(number), type: x.type === undefined ? type : oneOf(x.type, NUMBER_TYPES, "type"), state, label: null, ...(state === "getting_ready" ? { readyHint: readyHint(x.ready_hint) } : {}) };
 }
+/** `type` is sent with the number: the API looks for it in the list of that type and takes "mobile" when it is left out, so a landline was always "just taken" (23 Dec 2026). */
 export async function claimNumber(accessToken: string, tenantId: string, number: string, type: NumberType): Promise<OwnNumber> {
-  return parseClaimed(await apiRequest(`${base(tenantId)}/claim`, accessToken, { method: "POST", body: JSON.stringify({ number }) }), type);
+  return parseClaimed(await apiRequest(`${base(tenantId)}/claim`, accessToken, { method: "POST", body: JSON.stringify({ number, type }) }), type);
 }
 /** "How you will use this number" (call-compliance.md, 26 Nov 2026): the Owner's acceptance is stored before the purchase; a real outbound call is refused with `usage_not_accepted` until it is. Owner + second factor. The version label is C1's. */
 export const USAGE_VERSION = "2026-11-30";

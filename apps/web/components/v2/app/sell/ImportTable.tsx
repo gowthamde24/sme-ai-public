@@ -8,7 +8,7 @@ import { counts, restatus, type ImportRow, type RowStatus } from "@/lib/sell/she
 import { rupeeText } from "@/lib/sell/text";
 
 import type { makeT } from "../words";
-import { HeardPrice } from "./HeardPrice";
+import { focusNext, HeardPrice } from "./HeardPrice";
 
 type T = ReturnType<typeof makeT>;
 
@@ -30,7 +30,7 @@ const field = "min-h-11 w-full min-w-0 rounded-xl border border-edge bg-surface 
 export function ImportTable({ said, listName, fillCategory, rows, added, file, cut, reading = null, unreadable = false, t, busy, progress, onRows, onAdd, onCancel }: { /** what the owner said, word for word */ said?: string; /** the owner's list the rows go into (none: the saree catalogue) */ listName?: string; /** into a list with a Category column: one choice given to the rows that have none */ fillCategory?: { label: string; none: string; choices: readonly string[]; value: string; onChange: (v: string) => void }; rows: ImportRow[]; added: ReadonlySet<string>; file: string; cut: boolean; /** how a photo or PDF was read (null = a sheet, read exactly) */ reading?: "ai_vision" | "text_layer" | null; unreadable?: boolean; t: T; busy: boolean; progress: { done: number; total: number } | null; onRows: (rows: ImportRow[]) => void; onAdd: () => void; onCancel: () => void }) {
   const c = counts(rows);
   const set = (id: string, patch: Partial<ImportRow>) => onRows(restatus(rows.map((r) => (r.id === id ? { ...r, ...patch, checked: true } : r)), added)); // (changing a row is looking at it: its "please check" flag goes)
-  const unsure = (r: ImportRow) => r.status === "ok" && (r.confidence === "medium" || r.confidence === "low") && !r.checked;
+  const unsure = (r: ImportRow) => (r.status === "ok" || r.status === "confirm") && (r.confidence === "medium" || r.confidence === "low") && !r.checked;
   /** A price may be missing in the catalogue too: the owner says "No price", and nothing is made up. */
   const asksPrice = (r: ImportRow) => Boolean(r.askPrice) || !listName;
   return (
@@ -77,7 +77,7 @@ export function ImportTable({ said, listName, fillCategory, rows, added, file, c
               {t(r.status === "confirm" ? "jobs.sell.imp.s.ask_price" : r.status === "ok" && r.priceText.trim() === "" ? "jobs.sell.imp.s.ok_no_price" : r.status === "no_price" && asksPrice(r) ? "jobs.sell.imp.s.ask_price" : `jobs.sell.imp.s.${r.status}`)}
               {!listName && guessFabric(r.name) ? <span data-part="row-fabric" className="font-normal text-muted"> · {t(`catalogue.fabric.${guessFabric(r.name)}`)}</span> : null}
               {r.note ? <span data-part="row-note" className="font-normal text-muted"> · {r.note}</span> : null}
-              {unsure(r) && r.status === "ok" ? <span data-part="row-check"> · {t("jobs.sell.imp.check")}</span> : null}
+              {unsure(r) ? <span data-part="row-check"> · {t("jobs.sell.imp.check")}</span> : null}
               {r.status === "no_price" && asksPrice(r) ? (
                 <button type="button" data-action="no-price" disabled={busy} onClick={() => set(r.id, { optionalPrice: true })} className="jb-press min-h-11 rounded-md border border-edge bg-surface px-3.5 text-[14px] font-semibold text-ink">
                   {t("jobs.sell.imp.no_price")}
@@ -93,7 +93,10 @@ export function ImportTable({ said, listName, fillCategory, rows, added, file, c
                   amount={rupeeText(Math.round(r.price * 100))}
                   busy={busy}
                   t={t}
-                  onYes={() => set(r.id, { heard: false })}
+                  onYes={() => {
+                    set(r.id, { heard: false });
+                    focusNext();
+                  }}
                   onChange={() => {
                     set(r.id, { priceText: "", heard: false });
                     document.querySelector<HTMLInputElement>(`[data-row-id="${r.id}"] [data-cell="price"]`)?.focus();
