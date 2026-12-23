@@ -59,7 +59,7 @@ IST = timezone(timedelta(hours=5, minutes=30))
 ERRORS: dict[str, tuple[int, str]] = {
     "too_long": (422, "That recording is too long. Keep it under 30 seconds."),
     "empty": (422, "Nothing could be heard in that recording."),
-    "cap_reached": (429, "You have used today's talking time for typing. Type this one, or try again tomorrow."),
+    "cap_reached": (429, "Today's talking time is used up. It starts again at midnight, India time. You can still type."),
     "unsupported": (415, "That kind of recording is not supported."),
     "unavailable": (503, "Typing by voice is not switched on for this system."),
     "timeout": (504, "The speech service took too long. Try again."),
@@ -196,9 +196,8 @@ def _transcribe(runtime: Runtime, ctx: TenantContext, data: bytes, info: AudioIn
         raise refusal("unavailable")
     seconds = max(1, info.charged_seconds)
     token, tenant, user = ctx.principal.token, ctx.tenant.id, ctx.principal.user_id
-    ledger = bv.ledger
     began = time.perf_counter()
-    spend_limits.apply_talk_day(runtime, ctx)
+    ledger = spend_limits.talk_ledger(runtime, ctx)
     ledger.sync(tenant, token)   # the day's numbers, read from the database (blocking)
     if ledger.seconds_left(tenant) < seconds:
         raise refusal("cap_reached", retry_after=seconds_to_midnight())

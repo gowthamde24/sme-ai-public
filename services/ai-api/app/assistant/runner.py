@@ -170,7 +170,7 @@ def source_of(item: Item) -> SourceOut:
         {
             "kind": item.type if known else "report",
             "id": item.id if known else uuid.uuid5(item.id, item.type),
-            "label": item.label,
+            "label": item.shown or item.label,
             "target": {"type": item.open[0], "id": item.open[1]} if item.open and item.open[0] in OPEN_KINDS else None,
             "url": str(link) if link else None,
             "place_id": str(item.fields["place_id"])

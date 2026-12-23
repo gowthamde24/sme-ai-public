@@ -18,6 +18,7 @@ from app.assistant.language import LANGUAGES, Language
 from app.assistant.router import CATALOGUE_TOOLS, WEB_TOOLS
 from app.assistant.tools import TOOLS, Item
 from app.assistant.voice import owner_voice
+from app.display_name import without_number
 
 LANGUAGE_NAMES: dict[str, str] = {
     "en": "English",
@@ -241,13 +242,13 @@ def build_chat_request(
     if owner_notes:
         blocks.append(notes_block(delimiter, "notes", owner_notes))
     if history:
-        lines = [f"{h['role']}: {escape_value(str(h['body'])[:CHAT_HISTORY_LINE_CHARS], delimiter)}" for h in history[-CHAT_HISTORY_LINES:]]
+        lines = [f"{h['role']}: {escape_value(_said(h)[:CHAT_HISTORY_LINE_CHARS], delimiter)}" for h in history[-CHAT_HISTORY_LINES:]]
         blocks.append(Block(Trust.UNTRUSTED, _block(delimiter, ["earlier in this chat:", *lines])))
     blocks.append(Block(Trust.TRUSTED, f"THE PERSON'S MESSAGE: {question}"))
     # Telugu and the other Indian scripts cost several times the tokens of English for the same sentences: a short paragraph in Telugu ran into 900 tokens, the reply tool call was cut off and the owner got the fixed
     # "could not put that into clear words" sentence (a staging check, 30 Oct 2026). So those languages get a larger budget; the prompt still asks for a short answer.
     budget = max_output_tokens if max_output_tokens is not None else (CHAT_TOKENS_EN if language == "en" else CHAT_TOKENS_INDIAN)
-    return LlmRequest(blocks=tuple(blocks), tools=(), max_output_tokens=budget, task_class=CHAT_TASK_CLASS, final_result=CHAT_REPLY, force_final=force_final)
+    return LlmRequest(blocks=tuple(blocks), tools=(), max_output_tokens=budget, task_class=CHAT_TASK_CLASS, final_result=CHAT_REPLY, force_final=force_final, no_thinking=True)
 
 
 NOTES_CLAUSE = (
@@ -314,6 +315,12 @@ FIXED_NOTES = frozenset(
 
 def _block(delimiter: str, lines: Sequence[str]) -> str:
     return "\n".join((f"<<<DATA {delimiter}", *lines, f"DATA {delimiter}>>>"))
+
+
+def _said(line: dict[str, Any]) -> str:
+    """An earlier message as the model reads it: our own older answers may name "Caller ending 998"; the owner's words stay as typed."""
+    body = str(line["body"])
+    return body if line.get("role") == "user" else without_number(body)
 
 
 def item_lines(item: Item, delimiter: str) -> str:
@@ -386,7 +393,7 @@ def build_request(
         blocks.append(Block(Trust.TRUSTED, " ".join(dict.fromkeys(notes))))
     if history:
         lines = [
-            f"{h['role']}: {escape_value(str(h['body'])[:HISTORY_LINE_CHARS], delimiter)}"
+            f"{h['role']}: {escape_value(_said(h)[:HISTORY_LINE_CHARS], delimiter)}"
             for h in history
         ]
         blocks.append(Block(Trust.UNTRUSTED, _block(delimiter, ["earlier in this chat:", *lines])))
@@ -400,6 +407,7 @@ def build_request(
         task_class=TASK_CLASS,
         final_result=FINAL_REPLY,
         force_final=force_final,
+        no_thinking=True,   # the owner waits for this answer (23 Dec 2026)
     )
 
 

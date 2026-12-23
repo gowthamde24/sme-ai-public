@@ -34,7 +34,7 @@ The usual shape `{"error": {"code", "message", "retry_after", "request_id"}}`. S
 |---|---|---|
 | `too_long` | 422 | over 30 s, or too big a file |
 | `empty` | 422 | too short, silence, or nothing could be heard |
-| `cap_reached` | 429 | the person's or the business's talking time for today is used up, or more than 12 in a minute. `retry_after` is the seconds to wait (to India midnight for the daily ones) |
+| `cap_reached` | 429 | the talking time for today is used up (the business's, the person's over all their workspaces, or the platform's free minutes), or more than 12 in a minute. `retry_after` is the seconds to wait (to India midnight for the daily ones) |
 | `unsupported` | 415 | not a recording the speech service can read, a bad language, or not multipart |
 | `unavailable` | 503 | typing by voice is not switched on |
 | `timeout` | 504 | the speech service took too long; try again |
