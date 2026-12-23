@@ -170454,10 +170454,10 @@
   }
  },
  "help.guide.whatsapp.2": {
-  "en": "Press Connect with Facebook. In Meta's window choose your business and your existing WhatsApp Business account, choose whether to share your chats, skip the payment step, and press Finish. It takes about two minutes.",
-  "te": "“Facebook తో కనెక్ట్ చేయండి” నొక్కండి. Meta విండోలో మీ బిజినెస్, ఇప్పటికే ఉన్న మీ WhatsApp Business అకౌంట్ ఎంచుకోండి, చాట్స్ షేర్ చేయాలా వద్దా ఎంచుకోండి, పేమెంట్ స్టెప్ స్కిప్ చేసి, Finish నొక్కండి. సుమారు రెండు నిమిషాలు పడుతుంది.",
-  "hi": "“Facebook से जोड़ें” दबाएँ। Meta की विंडो में अपना बिज़नेस और अपना मौजूदा WhatsApp Business अकाउंट चुनें, चैट शेयर करनी है या नहीं यह चुनें, पेमेंट वाला स्टेप छोड़ दें और Finish दबाएँ। करीब दो मिनट लगते हैं।",
-  "kn": "“ಫೇಸ್‌ಬುಕ್‌ನೊಂದಿಗೆ ಕನೆಕ್ಟ್ ಮಾಡಿ” ಒತ್ತಿ. ಮೆಟಾ ವಿಂಡೋದಲ್ಲಿ ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಮತ್ತು ಈಗಾಗಲೇ ಇರುವ ನಿಮ್ಮ ವಾಟ್ಸಾಪ್ ಬಿಸಿನೆಸ್ ಅಕೌಂಟ್ ಆರಿಸಿ, ಚಾಟ್‌ಗಳನ್ನು ಶೇರ್ ಮಾಡಬೇಕೇ ಬೇಡವೇ ಎಂದು ಆರಿಸಿ, ಪೇಮೆಂಟ್ ಸ್ಟೆಪ್ ಸ್ಕಿಪ್ ಮಾಡಿ, Finish ಒತ್ತಿ. ಸುಮಾರು ಎರಡು ನಿಮಿಷ ಆಗುತ್ತದೆ.",
+  "en": "Press Connect with Facebook. In Meta's window choose your business and your WhatsApp Business account, or create one if Meta asks. Choose Don't share chats: {brand} shows the messages that arrive after you connect. Skip the payment step and press Finish. It takes about two minutes.",
+  "te": "“Facebook తో కనెక్ట్ చేయండి” నొక్కండి. Meta విండోలో మీ బిజినెస్, మీ WhatsApp Business అకౌంట్ ఎంచుకోండి; Meta అడిగితే కొత్తది క్రియేట్ చేయండి. “Don't share chats” ఎంచుకోండి: మీరు కనెక్ట్ చేసిన తర్వాత వచ్చే మెసేజ్‌లు {brand} లో కనిపిస్తాయి. పేమెంట్ స్టెప్ స్కిప్ చేసి, Finish నొక్కండి. సుమారు రెండు నిమిషాలు పడుతుంది.",
+  "hi": "“Facebook से जोड़ें” दबाएँ। Meta की विंडो में अपना बिज़नेस और अपना WhatsApp Business अकाउंट चुनें; Meta कहे तो नया बना लें। “Don't share chats” चुनें: कनेक्ट करने के बाद आने वाले मैसेज {brand} में दिखते हैं। पेमेंट वाला स्टेप छोड़ दें और Finish दबाएँ। करीब दो मिनट लगते हैं।",
+  "kn": "“ಫೇಸ್‌ಬುಕ್‌ನೊಂದಿಗೆ ಕನೆಕ್ಟ್ ಮಾಡಿ” ಒತ್ತಿ. ಮೆಟಾ ವಿಂಡೋದಲ್ಲಿ ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಮತ್ತು ನಿಮ್ಮ ವಾಟ್ಸಾಪ್ ಬಿಸಿನೆಸ್ ಅಕೌಂಟ್ ಆರಿಸಿ; ಮೆಟಾ ಕೇಳಿದರೆ ಹೊಸದು ಕ್ರಿಯೇಟ್ ಮಾಡಿ. “Don't share chats” ಆರಿಸಿ: ಕನೆಕ್ಟ್ ಮಾಡಿದ ಮೇಲೆ ಬರುವ ಮೆಸೇಜ್‌ಗಳು {brand} ನಲ್ಲಿ ಕಾಣುತ್ತವೆ. ಪೇಮೆಂಟ್ ಸ್ಟೆಪ್ ಸ್ಕಿಪ್ ಮಾಡಿ, Finish ಒತ್ತಿ. ಸುಮಾರು ಎರಡು ನಿಮಿಷ ಆಗುತ್ತದೆ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -170487,10 +170487,10 @@
   }
  },
  "help.guide.whatsapp.ok": {
-  "en": "The WhatsApp panel says your number +91… is connected. New chats on your number become leads, and nothing is sent without your OK unless you switch on automatic sending. Open the WhatsApp Business app on your phone at least once in two weeks, or Meta may disconnect the number.",
-  "te": "WhatsApp ప్యానెల్‌లో మీ నంబర్ +91… కనెక్ట్ అయిందని కనిపిస్తుంది. మీ నంబర్‌కి వచ్చే కొత్త చాట్‌లు లీడ్స్ అవుతాయి; “ఆటోమేటిక్‌గా పంపడం” ఆన్ చేయనంత వరకు మీ OK లేకుండా ఏదీ వెళ్ళదు. మీ ఫోన్‌లో WhatsApp Business యాప్‌ని కనీసం రెండు వారాలకి ఒకసారి తెరవండి, లేకపోతే Meta నంబర్‌ని డిస్‌కనెక్ట్ చేయవచ్చు.",
-  "hi": "WhatsApp पैनल में दिखता है कि आपका नंबर +91… कनेक्ट है। आपके नंबर पर आई नई चैट लीड्स बन जाती हैं, और जब तक आप “अपने आप भेजना” चालू न करें, आपकी मंज़ूरी के बिना कुछ नहीं जाता। अपने फ़ोन पर WhatsApp Business ऐप दो हफ़्ते में कम से कम एक बार खोलें, नहीं तो Meta नंबर को डिस्कनेक्ट कर सकता है।",
-  "kn": "ವಾಟ್ಸಾಪ್ ಪ್ಯಾನೆಲ್‌ನಲ್ಲಿ ನಿಮ್ಮ ನಂಬರ್ +91… ಕನೆಕ್ಟ್ ಆಗಿದೆ ಎಂದು ಕಾಣುತ್ತದೆ. ನಿಮ್ಮ ನಂಬರ್‌ಗೆ ಬರುವ ಹೊಸ ಚಾಟ್ಸ್ ಲೀಡ್ಸ್ ಆಗುತ್ತವೆ; “ತಾನಾಗಿ ಕಳುಹಿಸುವುದು” ಆನ್ ಮಾಡುವವರೆಗೆ ನಿಮ್ಮ ಓಕೆ ಇಲ್ಲದೆ ಏನೂ ಹೋಗುವುದಿಲ್ಲ. ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲಿ ವಾಟ್ಸಾಪ್ ಬಿಸಿನೆಸ್ ಆ್ಯಪ್ ಅನ್ನು ಎರಡು ವಾರಕ್ಕೆ ಒಮ್ಮೆಯಾದರೂ ತೆರೆಯಿರಿ, ಇಲ್ಲದಿದ್ದರೆ ಮೆಟಾ ನಂಬರ್ ಅನ್ನು ಡಿಸ್‌ಕನೆಕ್ಟ್ ಮಾಡಬಹುದು.",
+  "en": "The WhatsApp panel says your number +91… is connected. Everyone who writes to this number becomes a lead, family and friends too. Nothing is sent without your OK unless you switch on automatic sending. Open the WhatsApp Business app on your phone at least once in two weeks, or Meta may disconnect the number.",
+  "te": "WhatsApp ప్యానెల్‌లో మీ నంబర్ +91… కనెక్ట్ అయిందని కనిపిస్తుంది. ఈ నంబర్‌కి మెసేజ్ చేసే ప్రతి ఒక్కరూ లీడ్ అవుతారు, ఫ్యామిలీ, ఫ్రెండ్స్ కూడా. “ఆటోమేటిక్‌గా పంపడం” ఆన్ చేయనంత వరకు మీ OK లేకుండా ఏదీ వెళ్ళదు. మీ ఫోన్‌లో WhatsApp Business యాప్‌ని కనీసం రెండు వారాలకి ఒకసారి తెరవండి, లేకపోతే Meta నంబర్‌ని డిస్‌కనెక్ట్ చేయవచ్చు.",
+  "hi": "WhatsApp पैनल में दिखता है कि आपका नंबर +91… कनेक्ट है। इस नंबर पर मैसेज करने वाला हर व्यक्ति लीड बन जाता है, परिवार और दोस्त भी। जब तक आप “अपने आप भेजना” चालू न करें, आपकी मंज़ूरी के बिना कुछ नहीं जाता। अपने फ़ोन पर WhatsApp Business ऐप दो हफ़्ते में कम से कम एक बार खोलें, नहीं तो Meta नंबर को डिस्कनेक्ट कर सकता है।",
+  "kn": "ವಾಟ್ಸಾಪ್ ಪ್ಯಾನೆಲ್‌ನಲ್ಲಿ ನಿಮ್ಮ ನಂಬರ್ +91… ಕನೆಕ್ಟ್ ಆಗಿದೆ ಎಂದು ಕಾಣುತ್ತದೆ. ಈ ನಂಬರ್‌ಗೆ ಮೆಸೇಜ್ ಮಾಡುವ ಪ್ರತಿಯೊಬ್ಬರೂ ಲೀಡ್ ಆಗುತ್ತಾರೆ, ಫ್ಯಾಮಿಲಿ, ಫ್ರೆಂಡ್ಸ್ ಕೂಡ. “ತಾನಾಗಿ ಕಳುಹಿಸುವುದು” ಆನ್ ಮಾಡುವವರೆಗೆ ನಿಮ್ಮ ಓಕೆ ಇಲ್ಲದೆ ಏನೂ ಹೋಗುವುದಿಲ್ಲ. ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲಿ ವಾಟ್ಸಾಪ್ ಬಿಸಿನೆಸ್ ಆ್ಯಪ್ ಅನ್ನು ಎರಡು ವಾರಕ್ಕೆ ಒಮ್ಮೆಯಾದರೂ ತೆರೆಯಿರಿ, ಇಲ್ಲದಿದ್ದರೆ ಮೆಟಾ ನಂಬರ್ ಅನ್ನು ಡಿಸ್‌ಕನೆಕ್ಟ್ ಮಾಡಬಹುದು.",
   "status": {
    "te": "draft",
    "hi": "draft",
