@@ -23,8 +23,10 @@ import { fieldTextarea } from "../../ui";
 import { makeT, type Words } from "../../words";
 import { VoiceMic } from "../../voice-input/LazyVoiceMic";
 import { ChatPhotos } from "./ChatPhotos";
+import { CustomerCheck, type CustomerActions } from "./CustomerCheck";
 import { ReplyBox } from "./ReplyBox";
 import { useTyped } from "./typed";
+import { clearSent, dropId, sendId } from "@/lib/chats/typed-store";
 import { replyWords } from "./reply-words";
 import { QueueComposer } from "./queue/LazyQueueComposer";
 import type { QueueActions } from "./queue/QueueComposer";
@@ -49,6 +51,8 @@ export type ConversationProps = {
   /** false = the chat was put beside the list by the page, not opened by the person: it is not marked read (default true) */
   autoRead?: boolean;
   words: Words;
+  /** the signed-in person: what they typed is kept for them alone */
+  userId: string;
   leadId: string;
   name: string;
   thread: Thread;
@@ -69,6 +73,8 @@ export type ConversationProps = {
   /** the switch is drawn (the flag) and the person may flip it */
   switchState: "hidden" | "locked" | "free";
   teach: TeachActions | null;
+  /** "Is this a customer?" / "Not a customer" (C1 #1719): null = not offered here */
+  customer?: CustomerActions | null;
   actions: ConversationActions;
   backHref: string;
   cardHref: string;
@@ -146,9 +152,8 @@ export function Conversation(p: ConversationProps) {
   };
   const router = useRouter();
   const id = React.useId();
-  const [text, setText] = useTyped(p.leadId);
+  const { key: typedAt, text, setText, language, setLanguage } = useTyped(p.userId, p.leadId);
   const off = p.notConnected === true;
-  const [language, setLanguage] = React.useState("en");
   const [own, setOwn] = React.useState(false);
   const [editing, setEditing] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState<string | null>(null);
@@ -176,10 +181,9 @@ export function Conversation(p: ConversationProps) {
   };
   // one id per draft (review of #1716, recheck N2): the id is kept WITH what it was made for (the words and the language); pressing Send again after a lost answer is the same message (the outbox replays it), never a second one;
   // anything changed (the words, the language, "write again") is a new id, so a retry never meets a conflict
-  const draft = React.useRef<{ key: string; id: string } | null>(null);
+  // (kept with the typed words in lib/chats/typed-store.ts, so it also survives the chat being drawn anew; an emptied box drops it, L1)
   const sending = React.useRef(false);
   const edit = (v: string) => {
-    if (v.trim() === "") draft.current = null; // an emptied box drops the old id: the same words typed later are a new message, never a replay that says "Sent." (L1)
     setText(v);
     if (v !== "") setPeek(true);
   };
@@ -229,17 +233,16 @@ export function Conversation(p: ConversationProps) {
     setBusy("reply");
     setFailure(null);
     setSaid(null);
-    const key = `${language}\u0000${words}`;
-    if (draft.current?.key !== key) draft.current = { key, id: crypto.randomUUID() };
+    const messageId = sendId(typedAt, "reply", `${language}\u0000${words}`);
     try {
-      const r = await p.actions.reply(draft.current.id, words, language, p.canDecide);
+      const r = await p.actions.reply(messageId, words, language, p.canDecide);
       if (!r.ok) return setFailure(r);
       if (r.data.note === "unconfirmed") return setSaid({ ok: false, text: result(r.data) }); // the words stay, and the same id makes a second press safe
       const notSent = r.data.status === "failed" || r.data.status === "blocked"; // it did not go: the words stay in the box
       if (own && p.waiting && !notSent) await p.actions.reject(p.waiting.id).catch(() => null); // your own words replace the assistant's draft
-      draft.current = null;
+      dropId(typedAt, "reply", messageId);
       if (!notSent) {
-        setText("");
+        clearSent(typedAt, words);
         setOwn(false);
       }
       setSaid({ ok: !notSent, text: result(r.data) });
@@ -259,7 +262,7 @@ export function Conversation(p: ConversationProps) {
     const r = await p.actions.sendTemplate(tpl.id).catch((): Failed => ({ ok: false, kind: "unavailable", error: t("today.err.generic") }));
     setBusy(null);
     if (!r.ok) return setFailure(r);
-    setSaid({ ok: true, text: result(r.data) });
+    setSaid({ ok: r.data.status !== "failed" && r.data.status !== "blocked" && r.data.note !== "unconfirmed", text: result(r.data) });
     router.refresh();
   }
   async function flip() {
@@ -360,6 +363,8 @@ export function Conversation(p: ConversationProps) {
             {closedAt ? <span className="font-normal" data-part="window-closed-at"> {t("chats6.window.closed_at", { when: dayTime(closedAt) })}</span> : null}
           </p>
         ) : null}
+        {/* an API from before C1 #1719 sends no customer_check at all: nothing of "Not a customer" is drawn then (review of #1733) */}
+        {p.customer && p.thread.customerCheck !== undefined ? <CustomerCheck key={p.leadId} words={p.words} ask={p.thread.customerCheck === "ask"} actions={p.customer} listHref={p.backHref} leadId={p.leadId} name={p.name} /> : null}
         {!on && p.switchState !== "hidden" ? (
           <p role="note" className="m-0 mx-4 mt-3 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-muted">
             {t("chats6.assistant.off.note")}
@@ -463,6 +468,7 @@ export function Conversation(p: ConversationProps) {
             reply={p.actions.reply}
             sendNow={p.canDecide}
             off={off}
+            userId={p.userId}
             callHref={p.customerHref}
             dncHref={`${appBase}/do-not-call`}
             onWent={went}

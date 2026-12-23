@@ -12,7 +12,7 @@ import { QUEUED_FIXTURES } from "@/lib/api/chat-queue.fixtures";
 import { parseThread } from "@/lib/api/whatsapp";
 
 import { Conversation, type ConversationProps } from "../Conversation";
-import { forgetTyped } from "../typed";
+import { forgetTyped } from "@/lib/chats/typed-store";
 import { POLL_MS, type QueueActions } from "./QueueComposer";
 import { firstShown, isEnded, viewOf } from "./queue-model";
 
@@ -44,7 +44,7 @@ const qa = (over: Partial<QueueActions> = {}): QueueActions => ({
   ...over,
 });
 const convo = (over: Partial<ConversationProps> = {}) => (
-  <Conversation words={W} leadId={L1} name="Ravi Kumar" thread={THREAD} waiting={null} canDecide canReply assistantOn switchState="hidden" teach={null} actions={acts()} backHref={`${BASE}/chats`} cardHref={`${BASE}/chats/${L1}?card=1`} customerHref={`${BASE}/customers/${L1}`} source={null} now={Date.parse("2026-11-13T06:00:00Z")} queued={null} queue={qa()} {...over} />
+  <Conversation words={W} userId="u1" leadId={L1} name="Ravi Kumar" thread={THREAD} waiting={null} canDecide canReply assistantOn switchState="hidden" teach={null} actions={acts()} backHref={`${BASE}/chats`} cardHref={`${BASE}/chats/${L1}?card=1`} customerHref={`${BASE}/customers/${L1}`} source={null} now={Date.parse("2026-11-13T06:00:00Z")} queued={null} queue={qa()} {...over} />
 );
 const box = () => document.querySelector('[data-part="composer"] textarea') as HTMLTextAreaElement;
 const status = () => document.querySelector('[data-part="queue-status"]') as HTMLElement;
@@ -307,6 +307,29 @@ describe("refusals at the send (the words stay in the box; nothing is lost)", ()
     expect(queue.mock.calls[1][0]).toBe(queue.mock.calls[0][0]);
     await send();
     expect(queue.mock.calls[2][0]).not.toBe(queue.mock.calls[0][0]);
+  });
+  it("a lost queue answer, then the chat is drawn anew: Send is the SAME message", async () => {
+    const queue = vi.fn().mockRejectedValueOnce(new Error("lost")).mockResolvedValue(ok(Q("waiting", { text: "Please keep 2 for me" })));
+    const q = qa({ queue });
+    render(convo({ queue: q }));
+    typeIn("Please keep 2 for me");
+    await send();
+    cleanup();
+    render(convo({ queue: q }));
+    expect(box()).toHaveValue("Please keep 2 for me");
+    await send();
+    expect(queue.mock.calls[1]).toEqual(queue.mock.calls[0]);
+  });
+  it("one copy for both boxes: words the queue sent are not left in the normal box when the 24 hours open again", async () => {
+    const q = qa();
+    const { rerender } = render(convo({ queue: q }));
+    typeIn("Please keep 2 for me");
+    rerender(convo({ queue: q, thread: THREAD_OPEN }));
+    expect(box()).toHaveValue("Please keep 2 for me"); // unsent: it moves along
+    rerender(convo({ queue: q }));
+    await send();
+    rerender(convo({ queue: q, thread: THREAD_OPEN }));
+    expect(box()).toHaveValue("");
   });
   it("L1: emptying the box after a lost queue answer drops the id; the same words later are a new message", async () => {
     const queue = vi.fn().mockRejectedValueOnce(new Error("lost")).mockResolvedValue(no("daily_limit"));

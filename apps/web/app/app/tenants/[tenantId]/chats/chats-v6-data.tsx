@@ -22,6 +22,7 @@ import { sourceWords } from "../customers/[leadId]/customer-logic";
 import { approveFromOutboxAction, editFromOutboxAction, rejectFromOutboxAction } from "../outbox/outbox-actions";
 import { teachAction, undoTeachAction } from "../teach-actions";
 import { markReadAction, replyAction, sendTemplateAction } from "./actions";
+import { checkNotCustomerAction, confirmCustomerAction, markNotCustomerAction } from "./customer-actions";
 import { cancelQueuedAction, pollQueuedAction, queueMessageAction } from "./queue-actions";
 import { setChatAssistantAction } from "./v6-actions";
 
@@ -35,7 +36,7 @@ const BEFORE = /^\d{4}-\d{2}-\d{2}T[0-9:.+Z-]{4,40}$/;
  * The Chats page of design system v6 (DESIGN_V6), for /chats and /chats/[leadId] alike: the chats the API sent, the replies waiting for the owner's OK (the outbox's approvals, Owner and Admin), and for the open chat its thread, its customer and the customer's timeline. The role is the one the
  * page already read (Owner, Admin, Sales). Owner and Admin send, edit and decline the waiting reply and may flip the assistant; Sales reads and writes their own replies. A part that cannot be read says so in its place and the rest still draws. Nothing is sent from here by itself.
  */
-export async function ChatsV6Page(o: { token: string; tenantId: string; role: string; leadId: string | null; searchParams: Record<string, string | string[] | undefined> }) {
+export async function ChatsV6Page(o: { token: string; tenantId: string; role: string; userId: string; leadId: string | null; searchParams: Record<string, string | string[] | undefined> }) {
   const { token, tenantId, role } = o;
   const lang = await getLang();
   const base = `/app/tenants/${tenantId}`;
@@ -55,7 +56,7 @@ export async function ChatsV6Page(o: { token: string; tenantId: string; role: st
         if (!seen || seen.created_at < m.created_at) waitingBy.set(m.lead_id, m);
       }
 
-  const words = wordsFor(lang, ["chats6.", "wa.", "outbox.reason.", "outbox.flag.", "apierr.", "dst.teach", "calls6.quote.", "today.err.", "today.lang.", "catalogue.thumb.", "catalogue.photo.", "outbox.failure.", "outcome.cat.", "ld.source."], ["dta.btn.working", "palette.close"]);
+  const words = wordsFor(lang, ["chats6.", "wa.", "nc.", "outbox.reason.", "outbox.flag.", "apierr.", "dst.teach", "calls6.quote.", "today.err.", "today.lang.", "catalogue.thumb.", "catalogue.photo.", "outbox.failure.", "outcome.cat.", "ld.source."], ["dta.btn.working", "palette.close"]);
   const now = clock();
   const teach = decider && teachScreens() !== "off" ? { save: teachAction.bind(null, tenantId), undo: undoTeachAction.bind(null, tenantId) } : null;
   const approve = decider ? approveCallQuoteAction.bind(null, tenantId) : null;
@@ -84,6 +85,7 @@ export async function ChatsV6Page(o: { token: string; tenantId: string; role: st
     if (thread.ok)
       conversation = {
         autoRead: asked !== null,
+        userId: o.userId,
         leadId,
         name,
         thread: thread.data,
@@ -100,6 +102,8 @@ export async function ChatsV6Page(o: { token: string; tenantId: string; role: st
         assistantOn: assistantOn(thread.data.assistantEnabled ?? row?.assistantEnabled, off, leadId),
         switchState,
         teach,
+        // "Is this a customer?": Yes for everyone who replies; "Not a customer" for the Owner only (owner's decision, 23 Dec)
+        customer: writer ? { yes: confirmCustomerAction.bind(null, tenantId, leadId), check: role === "owner" ? checkNotCustomerAction.bind(null, tenantId, leadId) : null, mark: role === "owner" ? markNotCustomerAction.bind(null, tenantId, leadId) : null } : null,
         // "WhatsApp sending is a sample on staging" is said on staging only (the existing staging-only switch, PREVIEW_JOBS; production never has it)
         staging: previewAllowed(),
         actions: {

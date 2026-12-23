@@ -316,6 +316,14 @@ def test_photos_without_a_price_go_by_themselves_and_the_channel_gets_them_by_re
     body = r.json()["message"]
     assert body["status"] in ("queued",) and [m["photo_id"] for m in body["media"]] == photos and all(m["thumb_url"] for m in body["media"])
     assert shop.msg_row(mid) == "queued/auto_allowed", "14:00 India time: photos without a price go by themselves"
+    # the chat's own read of them (GET /conversations/{lead_id} `media`): the people who chat, in order; nobody else
+    outbox = shop.client.app.state.runtime.outbox  # type: ignore[attr-defined]
+
+    def in_chat(token: str) -> list[int]:
+        return [m["position"] for m in outbox.message_media(token, uuid.UUID(str(shop.tenant)), [uuid.UUID(mid)]) if m["photo"]["path"]]
+
+    assert in_chat(shop.w.a.users["owner"].token) == [1, 2] and in_chat(shop.w.a.users["sales"].token) == [1, 2]
+    assert in_chat(shop.w.a.users["viewer"].token) == [] and in_chat(shop.w.b.users["owner"].token) == []
     sent = shop.call("owner", "POST", "/outbox/dispatch").json()
     assert sent["sent"] >= 1
     got = [m for m in shop.adapter.sent if str(m.message_id) == mid]
@@ -323,6 +331,8 @@ def test_photos_without_a_price_go_by_themselves_and_the_channel_gets_them_by_re
     assert [str(x.photo_id) for x in got[0].media] == photos
     assert all(x.bucket == f"cat-{shop.tenant}" and x.path.endswith(".jpg") and x.content_type == "image/jpeg" for x in got[0].media)
     assert shop.msg_row(mid) == "sent/auto_allowed"
+    operator_sql.sql(f"set session_replication_role = replica; update public.contacts set erased_at = now(), archived_at = now() where id = '{lead.contact_id}'; set session_replication_role = origin")
+    assert in_chat(shop.w.a.users["owner"].token) == [], "an erased customer's messages show no photos"
 
 
 def test_at_night_photos_wait_for_the_morning_like_any_message(shop: Shop) -> None:

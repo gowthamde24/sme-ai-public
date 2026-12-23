@@ -61,6 +61,8 @@ export function ChatList({ words, base, filter, q, chats, waiting, selectedId, n
                       <span className="flex min-w-0 items-center gap-1.5">
                         {c.unread ? <span className="size-2 shrink-0 rounded-full bg-brand" role="img" aria-label={t("wa.chats.new")} /> : null}
                         <span className="truncate text-sm font-bold text-ink">{name}</span>
+                        {/* a new chat nobody answered "Is this a customer?" for yet (C1 #1719) */}
+                        {c.customerCheck === "ask" ? <span data-part="customer-new" className="shrink-0 rounded bg-surface-2 px-1.5 text-[11px] font-bold text-brand-text">{t("nc.new")}</span> : null}
                       </span>
                       <span className="shrink-0 text-[11.5px] text-muted">{chatTime(c.last_at, now, t("chats6.yesterday"))}</span>
                     </span>

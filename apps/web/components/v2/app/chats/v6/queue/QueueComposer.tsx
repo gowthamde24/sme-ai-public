@@ -15,6 +15,7 @@ import type { Failed } from "../../../cc/kit";
 import { ReplyBox } from "../ReplyBox";
 import { replyWords } from "../reply-words";
 import { useTyped } from "../typed";
+import { clearSent, dropId, readTyped, sendId } from "@/lib/chats/typed-store";
 import { CAN_SEND, LIVE, READ_ONLY, viewOf, type Local, type QView } from "./queue-model";
 
 /**
@@ -28,6 +29,8 @@ export type QueueActions = {
   poll: () => Promise<QueueResult<QueuedMessage | null | undefined>>;
 };
 export type QueueComposerProps = {
+  /** the signed-in person: what they typed is kept for them alone */
+  userId: string;
   words: Words;
   leadId: string;
   /** the customer's first name, or "the customer" */
@@ -69,9 +72,8 @@ function Chip({ tone, children }: { tone: Tone; children: React.ReactNode }) {
 export function QueueComposer(p: QueueComposerProps) {
   const t = makeT(p.words);
   const id = React.useId();
-  const [text, setText] = useTyped(p.leadId);
+  const { key: typedAt, text, setText, language, setLanguage } = useTyped(p.userId, p.leadId);
   const off = p.off === true;
-  const [language, setLanguage] = React.useState("en");
   const [q, setQ] = React.useState<QueuedMessage | null>(p.initial);
   const [local, setLocal] = React.useState<Local>(null);
   const [dismissed, setDismissed] = React.useState<string | null>(null);
@@ -81,8 +83,7 @@ export function QueueComposer(p: QueueComposerProps) {
   const [line, setLine] = React.useState<{ ok: boolean; text: string } | null>(null);
   // one id per draft, kept with what it was made for (recheck N3): a press after a lost answer is the same message, never a second one; a change, or an answer that came back, is a new id.
   // L1/L2: also dropped when the box is emptied, on Cancel, on "write again", and once the 5-second read shows that message (it was made after all)
-  const replyDraft = React.useRef<{ key: string; id: string } | null>(null);
-  const queueDraft = React.useRef<{ key: string; id: string } | null>(null);
+  // (both ids are kept with the typed words in lib/chats/typed-store.ts, so they also survive the chat being drawn anew; an emptied box drops them)
   const boxRef = React.useRef<HTMLTextAreaElement>(null);
   const qRef = React.useRef<QueuedMessage | null>(p.initial);
   const busyRef = React.useRef(false);
@@ -114,7 +115,11 @@ export function QueueComposer(p: QueueComposerProps) {
         onWent();
       }
       if (r.data === null && before && LIVE.includes(viewOf(before, null))) return; // not read yet: keep the waiting message on screen
-      if (r.data && queueDraft.current?.id === r.data.id) queueDraft.current = null; // the message of the lost answer was made: a new press is a new message (L2)
+      if (r.data && readTyped(typedAt).ids.queue?.id === r.data.id) {
+        // the message of the lost answer was made: a new press is a new message (L2), and its words leave the box (Try again, Cancel and Write again bring them back from the message itself)
+        dropId(typedAt, "queue", r.data.id);
+        clearSent(typedAt, r.data.text);
+      }
       qRef.current = r.data;
       setQ(r.data);
     };
@@ -128,35 +133,32 @@ export function QueueComposer(p: QueueComposerProps) {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [poll, onWent]);
+  }, [poll, onWent, typedAt]);
 
-  const idFor = (ref: React.MutableRefObject<{ key: string; id: string } | null>, key: string): string => {
-    if (ref.current?.key !== key) ref.current = { key, id: crypto.randomUUID() };
-    return ref.current.id;
-  };
   async function sendNormally(words: string) {
     setLine(null);
-    const r = await p.reply(idFor(replyDraft, `${language}\u0000${words}`), words, language, p.sendNow === true).catch(() => null);
+    const messageId = sendId(typedAt, "reply", `${language}\u0000${words}`);
+    const r = await p.reply(messageId, words, language, p.sendNow === true).catch(() => null);
     if (r === null || (r.ok && r.data.note === "unconfirmed")) return setLine({ ok: false, text: t("chats6.said.unconfirmed") });
     if (!r.ok) return setErr("reply");
-    replyDraft.current = null;
-    if (r.data.status !== "failed" && r.data.status !== "blocked") setText(""); // it did not go: the words stay in the box
+    dropId(typedAt, "reply", messageId);
+    if (r.data.status !== "failed" && r.data.status !== "blocked") clearSent(typedAt, words); // it did not go: the words stay in the box
     if (r.data.status === "sent") setLocal("sent");
     else setLine({ ok: r.data.status !== "failed" && r.data.status !== "blocked", text: replyWords(r.data, t, p.words) });
     onWent();
   }
   async function send(words: string) {
     if (busyRef.current || off || words === "") return;
-    const clientId = idFor(queueDraft, words);
+    setText(words); // (first: the id is kept beside the words)
+    const clientId = sendId(typedAt, "queue", words);
     setErr(null);
     setLocal(null);
     setLine(null);
-    setText(words);
     // optimistic: the status shows at once, the answer fixes it
     put({ id: clientId, text: words, status: "waiting_for_reply", sendAt: null, queuedAt: new Date().toISOString(), expiresAt: null, continueChat: null, failureCode: null });
     work(true);
     const r = await queue(clientId, words).catch((): { ok: false; refusal: QueueRefusal } => ({ ok: false, refusal: "down" }));
-    if (r.ok || r.refusal !== "down") queueDraft.current = null; // an answer came back: the next press is a new message; only a lost answer keeps the id
+    if (r.ok || r.refusal !== "down") dropId(typedAt, "queue", clientId); // an answer came back: the next press is a new message; only a lost answer keeps the id
     if (r.ok) {
       if (r.data.continueChat === "not_approved") {
         // the hello cannot go, so the message cannot go: said at once, the words stay in the box, and the queued one is taken back
@@ -167,7 +169,7 @@ export function QueueComposer(p: QueueComposerProps) {
         return;
       }
       put(r.data);
-      setText("");
+      clearSent(typedAt, words);
       work(false);
       return;
     }
@@ -197,7 +199,7 @@ export function QueueComposer(p: QueueComposerProps) {
     const was = qRef.current;
     if (!was || busyRef.current) return;
     // optimistic and quiet: the box is back with the words
-    queueDraft.current = null; // sending them again is a new message, never the cancelled one (L2)
+    dropId(typedAt, "queue"); // sending them again is a new message, never the cancelled one (L2)
     setText(was.text);
     setErr(null);
     put(null);
@@ -206,7 +208,7 @@ export function QueueComposer(p: QueueComposerProps) {
     work(false);
     if (r.ok) return;
     // it already went (or the answer did not come): go back to what is true
-    setText("");
+    clearSent(typedAt, was.text);
     put(was);
     if (r.refusal === "not_waiting") {
       const again = await poll().catch(() => null);
@@ -216,17 +218,13 @@ export function QueueComposer(p: QueueComposerProps) {
   function writeAgain() {
     if (!q) return;
     setDismissed(q.id);
-    queueDraft.current = null; // (L2)
-    replyDraft.current = null;
+    dropId(typedAt, "queue"); // (L2)
+    dropId(typedAt, "reply");
     setText(q.text);
     boxRef.current?.focus();
   }
   const change = (v: string) => {
-    if (v.trim() === "") {
-      queueDraft.current = null; // an emptied box drops the old ids: the same words typed later are a new message (L1)
-      replyDraft.current = null;
-    }
-    setText(v);
+    setText(v); // (an emptied box drops the old ids: the same words typed later are a new message, L1)
     setErr(null);
     setLine(null); // an old status line goes once the person writes again (recheck N7)
     if (local === "sent") setLocal(null);

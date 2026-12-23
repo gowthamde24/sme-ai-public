@@ -14,7 +14,8 @@ import { ChatList } from "./ChatList";
 import { ChatsV6 } from "./ChatsV6";
 import { Conversation, type ConversationProps } from "./Conversation";
 import { CustomerCard } from "./CustomerCard";
-import { forgetTyped } from "./typed";
+import { forgetTyped, readTyped, typedKey } from "@/lib/chats/typed-store";
+import { ForgetTyped } from "../../ForgetTyped";
 
 /** Design system v6: the Chats page (the list with who handled each chat, the conversation with its glowing reply, the customer card). */
 const W = wordsFor("en", ["chats6.", "wa.", "outbox.reason.", "outbox.flag.", "apierr.", "dst.teach", "calls6.quote.", "today.err.", "today.lang.", "catalogue.thumb.", "catalogue.photo.", "outcome.cat.", "ld.source."], ["dta.btn.working", "palette.close"]);
@@ -108,7 +109,7 @@ const acts = (over: Partial<ConversationProps["actions"]> = {}): ConversationPro
 const teach = () => ({ save: vi.fn(async () => ({ ok: true as const, id: "55555555-5555-4555-8555-555555555555" })), undo: vi.fn(async () => ({ ok: true as const })) });
 const WAITING = { id: M(9), text: "Yes, we have red Kanchi silk. Here are three designs.", language: "en", media: [{ position: 1, thumb_url: "https://img.example.test/a.jpg" }, { position: 2, thumb_url: null }], reasons: ["Money", "Promises"] };
 const convo = (over: Partial<ConversationProps> = {}) => (
-  <Conversation words={W} leadId={L1} name="Ravi Kumar" thread={THREAD} waiting={WAITING} canDecide canReply assistantOn switchState="free" teach={teach()} actions={acts()} backHref={`${BASE}/chats`} cardHref={`${BASE}/chats/${L1}?card=1`} customerHref={`${BASE}/customers/${L1}`} source="Instagram" now={NOW} {...over} />
+  <Conversation words={W} userId="u1" leadId={L1} name="Ravi Kumar" thread={THREAD} waiting={WAITING} canDecide canReply assistantOn switchState="free" teach={teach()} actions={acts()} backHref={`${BASE}/chats`} cardHref={`${BASE}/chats/${L1}?card=1`} customerHref={`${BASE}/customers/${L1}`} source="Instagram" now={NOW} {...over} />
 );
 
 describe("the conversation", () => {
@@ -719,6 +720,76 @@ describe("WhatsApp is not connected (owner, 23 Dec 2026)", () => {
   });
 });
 
+describe("the typed words, their language and the id stay together (review of #1731)", () => {
+  const box = () => document.querySelector<HTMLTextAreaElement>('[data-part="composer"] textarea')!;
+  const type = (v: string) => fireEvent.change(box(), { target: { value: v } });
+  const press = () => act(async () => void fireEvent.click(screen.getByRole("button", { name: "Send reply" })));
+  const sent = { ok: true as const, data: { status: "sent", reason: "owner_approved" } };
+
+  it("a lost answer, then the chat is drawn anew: Send is the SAME message, in the same language", async () => {
+    const reply = vi.fn().mockRejectedValueOnce(new Error("lost")).mockResolvedValue(sent);
+    const actions = acts({ reply });
+    render(convo({ waiting: null, actions }));
+    fireEvent.change(screen.getByLabelText("Language"), { target: { value: "te" } });
+    type("Yes, we have it");
+    await press();
+    cleanup();
+    render(convo({ waiting: null, actions }));
+    expect(box()).toHaveValue("Yes, we have it");
+    expect(screen.getByLabelText("Language")).toHaveValue("te");
+    await press();
+    expect(reply.mock.calls[1].slice(0, 3)).toEqual(reply.mock.calls[0].slice(0, 3));
+    expect(box()).toHaveValue("");
+  });
+  it("the answer comes after the person left the chat: the box is empty when they come back; words typed since are kept", async () => {
+    let answer: (v: typeof sent) => void = () => undefined;
+    const actions = acts({ reply: vi.fn(() => new Promise<typeof sent>((r) => (answer = r))) });
+    render(convo({ waiting: null, actions }));
+    type("Yes, we have it");
+    await press();
+    cleanup();
+    await act(async () => answer(sent));
+    render(convo({ waiting: null, actions }));
+    expect(box()).toHaveValue("");
+    type("First");
+    await press();
+    type("Something new");
+    await act(async () => answer(sent));
+    expect(box()).toHaveValue("Something new");
+  });
+  it("leaving the signed-in part forgets everything, and an answer that comes later brings nothing back; page to page keeps it", async () => {
+    let answer: (v: typeof sent) => void = () => undefined;
+    const actions = acts({ reply: vi.fn(() => new Promise<typeof sent>((r) => (answer = r))) });
+    const app = (inner: React.ReactNode, userId = "u1") => (<><ForgetTyped userId={userId} />{inner}</>);
+    const { rerender, unmount } = render(app(convo({ waiting: null, actions })));
+    type("Private words");
+    rerender(app(<p>another page</p>));
+    rerender(app(convo({ waiting: null, actions })));
+    expect(box()).toHaveValue("Private words");
+    await press();
+    unmount(); // signed out, or the session was lost: the sign-in page
+    expect(readTyped(typedKey("u1", L1)).text).toBe("");
+    await act(async () => answer({ ok: true, data: { status: "failed", reason: "" } }));
+    expect(readTyped(typedKey("u1", L1))).toMatchObject({ text: "", ids: {} });
+  });
+  it("another person never sees them, also when only the signed-in person changes under the page", () => {
+    const { rerender } = render(<><ForgetTyped userId="u1" />{convo({ waiting: null })}</>);
+    type("Private words");
+    rerender(<><ForgetTyped userId="u2" />{convo({ waiting: null, userId: "u2" })}</>);
+    expect(box()).toHaveValue("");
+    expect(readTyped(typedKey("u1", L1)).text).toBe("");
+  });
+  it("a template that did not go is never said in green", async () => {
+    const actions = acts({ sendTemplate: vi.fn(async () => ({ ok: true as const, data: { status: "failed", reason: "", failure: "timeout" } })) });
+    const thread = { ...THREAD, window_open: false };
+    render(convo({ waiting: null, actions, thread, templates: [{ id: M(7), name: "lead_ack", language: "en", purpose: "lead_ack", preview: "Hello", variables: [] }] }));
+    await act(async () => void fireEvent.submit(document.querySelector('[data-mode="template"]')!));
+    expect(actions.sendTemplate).toHaveBeenCalledTimes(1);
+    expect(document.querySelector('p[role="alert"].text-red-text')).not.toBeNull();
+    expect(document.querySelector('p[role="status"].text-green-text')).toBeNull();
+  });
+});
+
 describe("the customer card", () => {
   const card = (over: Partial<React.ComponentProps<typeof CustomerCard>> = {}) => render(<CustomerCard words={W} base={BASE} now={NOW} backHref={`${BASE}/chats/${L1}`} leadId={L1} name="Ravi Kumar" head={HEAD} timeline={TL.items} source="WhatsApp" approve={async () => decision("Approved.")} {...over} />);
   it("History can be folded (owner 5 Dec 2026): a native details section, open to begin with, its heading is the summary", () => {
@@ -783,7 +854,7 @@ describe("the Chats page", () => {
   });
   const open = (): Partial<React.ComponentProps<typeof ChatsV6>> => ({
     selectedId: L1,
-    conversation: { leadId: L1, name: "Ravi Kumar", thread: THREAD, waiting: WAITING, canDecide: true, canReply: true, assistantOn: true, switchState: "free", teach: null, actions: acts() },
+    conversation: { userId: "u1", leadId: L1, name: "Ravi Kumar", thread: THREAD, waiting: WAITING, canDecide: true, canReply: true, assistantOn: true, switchState: "free", teach: null, actions: acts() },
     customer: { leadId: L1, name: "Ravi Kumar", head: HEAD, timeline: TL.items, source: "WhatsApp", approve: null },
   });
   it("three columns: the chats, a place to pick one, and (with a chat) the customer", () => {

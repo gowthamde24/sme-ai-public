@@ -4,6 +4,7 @@ import { Suspense, type ReactNode } from "react";
 
 import { AppFrame, MARK_LARGE, MARK_SMALL } from "@/components/v2/app/AppFrame";
 import { Avatar } from "@/components/v2/app/Avatar";
+import { ForgetTyped } from "@/components/v2/app/ForgetTyped";
 import { lettersOf } from "@/components/v2/app/letters";
 import { FRAME_LOADING, type FrameData } from "@/components/v2/app/contract";
 import { appV4, connectV2Screens, designV6, jobsScreens } from "@/lib/screens/flag";
@@ -80,6 +81,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   return (
     <>
       {preview ? <PreviewBar words={wordsFor(lang, ["preview."])} choice={preview} /> : null}
+      <ForgetTyped userId={user.id} />
       <AppFrame lang={lang} theme={theme} email={video ? null : user.email} memberships={memberships} signOut={signOut} frame={frame} mark={avatar} markLarge={avatarLarge} still={video !== null}>
         {children}
       </AppFrame>

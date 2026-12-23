@@ -426,6 +426,7 @@ def test_the_photos_are_read_with_the_callers_token_inside_one_business() -> Non
     q = seen[0].url.params
     assert seen[0].url.path == "/outbox_message_media" and q["tenant_id"] == f"eq.{TENANT_A.id}" and q["message_id"] == f"in.({MSG})"
     assert seen[0].headers["Authorization"] == "Bearer tok"
+    assert q["outbox_messages.contacts.erased_at"] == "is.null" and "outbox_messages!inner(contacts!inner(" in q["select"], "nothing for an erased customer"
     assert repo.message_media("tok", TENANT_A.id, []) == [] and len(seen) == 1
 
 
