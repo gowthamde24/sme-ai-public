@@ -309,6 +309,28 @@ def test_not_a_customer_is_the_owners_alone(w: World) -> None:
     assert r.status_code == 409 and r.json()["error"]["code"] == "has_business_records"
 
 
+def test_the_keys_of_every_contact_with_the_number_are_recorded_before_the_press(w: World, monkeypatch: pytest.MonkeyPatch) -> None:
+    recorded: list[str] = []
+    order: list[str] = []
+    w.repo.nac_people = [{"id": LEAD, "email": None, "phone": "+0011000003"}, {"id": TPL, "email": "x@example.test", "phone": "+0011000003"}]
+    from app.suppression import service as suppression_service
+
+    def record(repo: object, ring: object, token: str, cid: object, email: object, phone: object) -> None:
+        recorded.append(str(cid))
+        order.append("keys")
+
+    real = w.repo.not_a_customer
+
+    def press(*a: Any, **k: Any) -> dict[str, Any]:
+        order.append("press")
+        return real(*a, **k)
+
+    monkeypatch.setattr(suppression_service, "record_for_contact", record)
+    monkeypatch.setattr(w.repo, "not_a_customer", press)
+    assert w.call("POST", T + f"/conversations/{LEAD}/not-a-customer", "a_owner", REQ).status_code == 200
+    assert recorded == [LEAD, TPL] and order == ["keys", "keys", "press"]
+
+
 def test_a_sender_without_a_number_cannot_be_ignored_yet(w: World, monkeypatch: pytest.MonkeyPatch) -> None:
     from app.whatsapp.repository import NoNumberToIgnoreError
 

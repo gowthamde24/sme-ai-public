@@ -132,6 +132,59 @@ create temp table g_lead as select l.id from public.leads l join suppression.con
 select is((select state from workspace.customer_checks k join public.leads l on l.contact_id = k.contact_id where l.id = (select id from g_lead)), 'ask', 'G5 they are asked about too');
 select is(pg_temp.nac('a_owner', (select id from g_lead), 'req_g2'), 'ERR:SM632', 'G6 but cannot be ignored yet (no number)');
 
+-- J. keys first: a second contact whose key was never recorded, or an e-mail without its key, refuses the whole press (the API records every key first)
+select is(pg_temp.msg('w.j1', '0011000008'), 'stored', 'setup: a person writes');
+insert into public.contacts (id, tenant_id, company_id, full_name, phone) select tests.rid('unkeyed_c'), tests.tid('a'), c.company_id, 'Same number, no key', c.phone from public.contacts c where c.id = pg_temp.contact_of('0011000008');
+select is(pg_temp.nac('a_owner', pg_temp.lead_of('0011000008'), 'req_j1'), 'ERR:SM221', 'J1 a second contact with the number but no recorded key: refused (found by the number, never left behind)');
+select is((select count(*)::int from public.contacts where tenant_id = tests.tid('a') and phone = '+0011000008' and erased_at is null), 2, 'J2 nothing was erased');
+select is((select count(*)::int from workspace.ignored_numbers where phone_hmac = pg_temp.hmac('0011000008')), 0, 'J3 nor ignored');
+select is(pg_temp.q('a_owner', format($q$select jsonb_array_length(public.not_a_customer_people(%L, %L))::text$q$, tests.tid('a'), pg_temp.lead_of('0011000008'))), '2', 'J4 the API is given both contacts, to record their keys first');
+insert into suppression.contact_keys (tenant_id, contact_id, phone_hmac, key_version) values (tests.tid('a'), tests.rid('unkeyed_c'), pg_temp.hmac('0011000008'), 1);
+select is(pg_temp.js(pg_temp.nac('a_owner', pg_temp.lead_of('0011000008'), 'req_j2'), 'contacts_removed'), '2', 'J5 once the key is recorded, both are removed');
+select is(pg_temp.msg('w.j2', '0011000009'), 'stored', 'setup: a person with an e-mail too');
+update public.contacts set email = 'person9@example.test' where id = pg_temp.contact_of('0011000009');
+select is(pg_temp.nac('a_owner', pg_temp.lead_of('0011000009'), 'req_j3'), 'ERR:SM221', 'J6 an e-mail without its key: refused, nothing done');
+select is((select erased_at from public.contacts where id = pg_temp.contact_of('0011000009')), null, 'J7 not erased');
+
+-- K. every kind of business record keeps a person (one function, used by the check and the press); each world is made and undone inside a block, only the answers stay
+create temp table k_res (name text primary key, v boolean);
+do $k$
+declare
+  v_quote boolean; v_order boolean; v_plain boolean; v_adm boolean; v_student boolean; v_has_student boolean;
+begin
+  begin
+    perform tests.seed_crm(); perform tests.seed_t008(); perform tests.seed_t009();
+    v_quote := app.contact_has_business_records(tests.tid('a'), tests.rid('a_contact'));
+    perform tests.seed_orders();
+    v_order := app.contact_has_business_records(tests.tid('a'), tests.rid('a_contact'));
+    raise exception 'undo' using errcode = 'P0099';
+  exception when sqlstate 'P0099' then null;
+  end;
+  begin
+    perform tests.seed_crm();
+    v_plain := app.contact_has_business_records(tests.tid('a'), tests.rid('a_contact'));
+    insert into public.admissions (id, tenant_id, lead_id, contact_id, source, created_by) values (tests.rid('k_adm'), tests.tid('a'), tests.rid('a_lead'), tests.rid('a_contact'), 'walk_in', tests.uid('a_owner'));
+    v_adm := app.contact_has_business_records(tests.tid('a'), tests.rid('a_contact'));
+    raise exception 'undo' using errcode = 'P0099';
+  exception when sqlstate 'P0099' then null;
+  end;
+  begin
+    perform tests.seed_crm(); perform tests.er_plant('a');
+    v_has_student := exists (select 1 from public.students where tenant_id = tests.tid('a') and contact_id = tests.rid('a_contact'));
+    v_student := app.contact_has_business_records(tests.tid('a'), tests.rid('a_contact'));
+    raise exception 'undo' using errcode = 'P0099';
+  exception when sqlstate 'P0099' then null;
+  end;
+  insert into k_res values ('quote', v_quote), ('order', v_order), ('plain', v_plain), ('admission', v_adm), ('student', v_student), ('has_student', v_has_student);
+end
+$k$;
+select is((select v from k_res where name = 'quote'), true, 'K1 a quote on their lead');
+select is((select v from k_res where name = 'order'), true, 'K2 an order on their lead');
+select is((select v from k_res where name = 'plain'), false, 'K3 a plain contact has none');
+select is((select v from k_res where name = 'admission'), true, 'K4 an admission');
+select is((select v from k_res where name = 'has_student'), true, 'K5 (the full record really has a student)');
+select is((select v from k_res where name = 'student'), true, 'K6 a student');
+
 -- H. a new number starts unanswered
 select is(pg_temp.q('a_owner', format($q$select public.whatsapp_account_save(%L, '100000000000009', '200000000000002', null, true, 'default') ->> 'number_use'$q$, tests.tid('a'))), null, 'H1 another number: its use is asked again');
 

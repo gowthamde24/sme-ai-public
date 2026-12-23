@@ -31,6 +31,7 @@ class FakeWhatsAppRepo:
         self.business_records = False
         self.nac_answer: dict[str, Any] = {"ignored": True, "removed": True, "contacts_removed": 1, "visits_cancelled": [], "can_send_after_undo": True}
         self.ignored: list[dict[str, Any]] = []
+        self.nac_people: list[dict[str, Any]] = []
 
     def _note(self, name: str, token: str, args: Any = None) -> None:
         self.calls.append((name, args))
@@ -110,6 +111,10 @@ class FakeWhatsAppRepo:
     def ignored_list(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
         self._note("ignored_list", token)
         return [dict(r) for r in self.ignored]
+
+    def not_a_customer_people(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> list[dict[str, Any]]:
+        self._note("not_a_customer_people", token, str(lead_id))
+        return [dict(p) for p in self.nac_people]
 
     def not_a_customer_check(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> dict[str, Any]:
         self._note("not_a_customer_check", token, str(lead_id))

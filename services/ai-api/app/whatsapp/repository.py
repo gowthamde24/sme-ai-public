@@ -53,6 +53,7 @@ class WhatsAppRepository(Protocol):
     def not_a_customer(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID, request_id: uuid.UUID) -> dict[str, Any]: ...
     def ignored_list(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]: ...
     def not_a_customer_check(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> dict[str, Any]: ...
+    def not_a_customer_people(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> list[dict[str, Any]]: ...
     def ignored_undo(self, token: str, tenant_id: uuid.UUID, ignored_id: uuid.UUID) -> dict[str, Any]: ...
     def template_list(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]: ...
     def template_save(self, token: str, args: dict[str, Any]) -> dict[str, Any]: ...
@@ -88,10 +89,13 @@ class PostgrestWhatsAppRepository:
             return NotFoundError(code)
         return classify_error(status, body)
 
-    def _rpc(self, token: str, function: str, args: dict[str, Any]) -> Any:
+    def _rpc(self, token: str, function: str, args: dict[str, Any], *, timeout: float | None = None) -> Any:
         headers = {"apikey": self._anon_key, "Accept": "application/json", "Authorization": f"Bearer {token}"}
         try:
-            response = self._client.post(f"/rpc/{function}", json=args, headers=headers)
+            if timeout is None:
+                response = self._client.post(f"/rpc/{function}", json=args, headers=headers)
+            else:
+                response = self._client.post(f"/rpc/{function}", json=args, headers=headers, timeout=httpx.Timeout(timeout, connect=5.0))
         except httpx.HTTPError as exc:
             logger.error("whatsapp data layer unreachable: %s", exc.__class__.__name__)
             raise UpstreamError("data layer unreachable") from None
@@ -173,7 +177,14 @@ class PostgrestWhatsAppRepository:
         return self._object(token, "customer_check_yes", {"p_tenant_id": str(tenant_id), "p_lead_id": str(lead_id)})
 
     def not_a_customer(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID, request_id: uuid.UUID) -> dict[str, Any]:
-        return self._object(token, "not_a_customer", {"p_tenant_id": str(tenant_id), "p_lead_id": str(lead_id), "p_request_id": str(request_id)})
+        # the erasure inside may take long: the database allows the call 300 s (migration 20261231998730), the API waits as long
+        result = self._rpc(token, "not_a_customer", {"p_tenant_id": str(tenant_id), "p_lead_id": str(lead_id), "p_request_id": str(request_id)}, timeout=310.0)
+        if not isinstance(result, dict):
+            raise UpstreamError("unexpected function result")
+        return result
+
+    def not_a_customer_people(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> list[dict[str, Any]]:
+        return self._array(token, "not_a_customer_people", {"p_tenant_id": str(tenant_id), "p_lead_id": str(lead_id)})
 
     def ignored_list(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
         return self._array(token, "ignored_numbers_list", {"p_tenant_id": str(tenant_id)})

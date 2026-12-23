@@ -38,6 +38,7 @@ from app.display_name import lead_title, real_name
 from app.errors import ApiError, not_found
 from app.hardening.clientip import request_address
 from app.integrations.ratelimit import SlidingWindow
+from app.suppression import service as suppression
 from app.tenancy.models import Role
 from app.whatsapp import first_templates, not_sent, webhook
 from app.whatsapp.models import (
@@ -591,7 +592,15 @@ def not_a_customer(lead_id: str, body: RequestIdIn, ctx: OwnerOnly, runtime: Run
     the number is ignored from now on (nothing from or to it is stored; incoming calls are still answered; we never call it) and their upcoming visits are cancelled.
     Answers {ignored, removed, visits_cancelled: [{starts_at}], can_send_after_undo}; the same request id again answers the same. 409 `has_business_records` (orders,
     quotes, money or school records) and 409 `no_number_to_ignore` (Meta gave this person no number): nothing happened."""
-    return dict(_wa(runtime).repository.not_a_customer(ctx.principal.token, ctx.tenant.id, _id(lead_id), body.request_id))
+    wa = _wa(runtime)
+    lead = _id(lead_id)
+    # ADR 0020, as the erasure route does: the suppression keys of EVERY contact with this number are recorded FIRST (idempotent), so none is left behind and
+    # the erasure is not refused for a missing key; a key that cannot be recorded makes the database refuse (SM221), nothing done
+    for person in wa.repository.not_a_customer_people(ctx.principal.token, ctx.tenant.id, lead):
+        suppression.record_for_contact(
+            runtime.suppression, runtime.key_ring, ctx.principal.token, uuid.UUID(str(person["id"])), person.get("email"), person.get("phone")
+        )
+    return dict(wa.repository.not_a_customer(ctx.principal.token, ctx.tenant.id, lead, body.request_id))
 
 
 @router.get("/ignored-numbers")
