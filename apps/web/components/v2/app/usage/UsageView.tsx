@@ -39,6 +39,7 @@ export function UsageView({ words, ai, people, lang = "en", callsHref }: { words
             <p className="m-0 mt-2 text-sm font-semibold text-ink" data-part="usage-total">{t("us.total", { calls: callsAll, minutes: minutesAll })}</p>
           </>
         )}
+        {people !== null ? <p className="m-0 mt-2 text-sm text-muted" data-part="usage-not-counted">{t("us.not_counted")}</p> : null}
       </section>}
     </div>
   );

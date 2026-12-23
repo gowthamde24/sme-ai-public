@@ -164789,47 +164789,58 @@
   }
  },
  "us.people": {
-  "en": "Team members, last 30 days",
-  "te": "టీమ్ సభ్యులు, చివరి 30 రోజులు",
-  "hi": "टीम के सदस्य, पिछले 30 दिन",
-  "kn": "ತಂಡದ ಸದಸ್ಯರು, ಕಳೆದ 30 ದಿನ",
+  "en": "Answered calls, last 30 days",
+  "te": "ఎత్తిన కాల్స్, చివరి 30 రోజులు",
+  "hi": "उठाए गए कॉल, पिछले 30 दिन",
+  "kn": "ಎತ್ತಿದ ಕಾಲ್ಸ್, ಕಳೆದ 30 ದಿನ",
   "status": {
    "te": "draft",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "us.row": {
-  "en": "{calls} calls · {minutes} min",
-  "te": "{calls} కాల్స్ · {minutes} నిమిషాలు",
-  "hi": "{calls} कॉल · {minutes} मिनट",
-  "kn": "{calls} ಕಾಲ್ಸ್ · {minutes} ನಿಮಿಷ",
+  "en": "Answered calls: {calls} · {minutes} min",
+  "te": "ఎత్తిన కాల్స్: {calls} · {minutes} నిమిషాలు",
+  "hi": "उठाए गए कॉल: {calls} · {minutes} मिनट",
+  "kn": "ಎತ್ತಿದ ಕಾಲ್ಸ್: {calls} · {minutes} ನಿಮಿಷ",
   "status": {
    "te": "draft",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "us.total": {
-  "en": "In all: {calls} calls · {minutes} minutes",
-  "te": "మొత్తం: {calls} కాల్స్ · {minutes} నిమిషాలు",
-  "hi": "कुल: {calls} कॉल · {minutes} मिनट",
-  "kn": "ಒಟ್ಟು: {calls} ಕಾಲ್ಸ್ · {minutes} ನಿಮಿಷ",
+  "en": "Answered calls in all: {calls} · {minutes} minutes",
+  "te": "మొత్తం: ఎత్తిన కాల్స్ {calls} · {minutes} నిమిషాలు",
+  "hi": "कुल: उठाए गए कॉल {calls} · {minutes} मिनट",
+  "kn": "ಒಟ್ಟು: ಎತ್ತಿದ ಕಾಲ್ಸ್ {calls} · {minutes} ನಿಮಿಷ",
   "status": {
    "te": "draft",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "us.none": {
-  "en": "No calls in these 30 days.",
-  "te": "ఈ 30 రోజుల్లో కాల్స్ లేవు.",
-  "hi": "इन 30 दिनों में कोई कॉल नहीं।",
-  "kn": "ಈ 30 ದಿನಗಳಲ್ಲಿ ಕಾಲ್ಸ್ ಇಲ್ಲ.",
+  "en": "No answered calls in these 30 days.",
+  "te": "ఈ 30 రోజుల్లో ఎత్తిన కాల్స్ లేవు.",
+  "hi": "इन 30 दिनों में कोई कॉल नहीं उठाया गया।",
+  "kn": "ಈ 30 ದಿನಗಳಲ್ಲಿ ಎತ್ತಿದ ಕಾಲ್ಸ್ ಇಲ್ಲ.",
   "status": {
    "te": "draft",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "us.not_counted": {
+  "en": "Missed calls and test calls are not counted.",
+  "te": "మిస్డ్ కాల్స్, టెస్ట్ కాల్స్ లెక్కలోకి తీసుకోలేదు.",
+  "hi": "मिस्ड कॉल और टेस्ट कॉल गिने नहीं गए हैं।",
+  "kn": "ಮಿಸ್ಡ್ ಕಾಲ್ಸ್ ಮತ್ತು ಟೆಸ್ಟ್ ಕಾಲ್ಸ್ ಅನ್ನು ಲೆಕ್ಕಕ್ಕೆ ತೆಗೆದುಕೊಂಡಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "us.unread": {

@@ -65,28 +65,35 @@ def catalogue(principal: PrincipalDep, runtime: RuntimeDep) -> CatalogueOut:
 
 def _billing_exempt(runtime: Runtime, token: str, tenant_id: uuid.UUID) -> bool:
     """tenants.billing_exempt, read as GET /billing/access reads it (public.lapse_erasure_status, any member). False when it cannot be read: the balance then shows `low` as before, never a failed page."""
+    return _exempt_known(runtime, token, tenant_id) is True
+
+
+def _exempt_known(runtime: Runtime, token: str, tenant_id: uuid.UUID) -> bool | None:
+    """The same flag; None when the read failed (a payment is then not called due: the shop may be a free one)."""
     dpdp = getattr(runtime, "dpdp", None)
     if dpdp is None:
         return False
     try:
         return bool(dpdp.repository.lapse_status(token, tenant_id).get("exempt"))
     except Exception:  # noqa: BLE001 - a flag for the screen only; nothing is charged or held on it
-        return False
+        return None
 
 
 @router.get("/balance", response_model=BalanceOut)
 def balance(ctx: AnyMember, runtime: RuntimeDep) -> BalanceOut:
     """`exempt` (audit 9, 22 Dec 2026): a billing-exempt workspace is never `low`, as pricing.is_low already says for the "Needs you" card and the low-balance notification."""
     service = _service(runtime)
-    exempt = _billing_exempt(runtime, ctx.principal.token, ctx.tenant.id)
+    known = _exempt_known(runtime, ctx.principal.token, ctx.tenant.id)
+    exempt = known is True
     out = service.balance(ctx.principal.token, ctx.tenant.id, exempt=exempt)
     numbers = _numbers(runtime, ctx.principal.token, ctx.tenant.id)
     if numbers is not None:
         for key, value in rent_outlook(numbers, out.balance_paise, exempt=exempt, owed_paise=out.owed_paise).items():
             setattr(out, key, value)
-    if getattr(getattr(runtime, "number_listing", None), "rent_rows", None) is not None:   # (a system without phone numbers has no such payments: the field stays null)
-        lines = [] if exempt else _channels(runtime, ctx.principal.token, ctx.tenant.id)
-        out.payments_due = PaymentsDueOut.model_validate(payments_due(numbers, lines, out.balance_paise, exempt=exempt, owed_paise=out.owed_paise))
+    # every payment with its price and day is for the people who see Billing; and a system without phone numbers has no such payments: null in both cases
+    if ctx.role in (Role.OWNER, Role.ADMIN) and getattr(getattr(runtime, "number_listing", None), "rent_rows", None) is not None:
+        lines = [] if exempt or known is None else _channels(runtime, ctx.principal.token, ctx.tenant.id)
+        out.payments_due = PaymentsDueOut.model_validate(payments_due(None if known is None else numbers, lines, out.balance_paise, exempt=exempt, owed_paise=out.owed_paise))
     return out
 
 

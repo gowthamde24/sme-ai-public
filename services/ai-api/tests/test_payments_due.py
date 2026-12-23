@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import UTC, date, datetime, timedelta
+from types import SimpleNamespace
 from typing import Any
 
 from app.pricing.payments_due import payments_due
@@ -94,9 +95,9 @@ class Numbers:
         return self.rows
 
 
-def _balance(**runtime: Any) -> dict[str, Any]:
+def _balance(who: str = "a_owner", **runtime: Any) -> dict[str, Any]:
     client, _ = make_client(**{"pricing": Pricing(8850), "dpdp": dpdp(False), **runtime})
-    got = client.get(f"/v1/tenants/{TENANT_A.id}/billing/balance", headers=auth("a_viewer"))
+    got = client.get(f"/v1/tenants/{TENANT_A.id}/billing/balance", headers=auth(who))
     assert got.status_code == 200
     return got.json()  # type: ignore[no-any-return]
 
@@ -118,6 +119,25 @@ def test_the_balance_says_when_the_payments_could_not_be_read() -> None:
     lines = Lines(None)
     free = _balance(number_listing=Numbers([number(at)]), extra_lines=lines, dpdp=dpdp(True))
     assert free["payments_due"] == {"complete": True, "items": [], "soon": None, "later": None} and lines.reads == 0
+
+
+def test_only_owner_and_admin_get_the_payments() -> None:
+    at = (datetime.now(UTC) + timedelta(days=3)).isoformat()
+    for who in ("a_owner", "a_admin"):
+        assert _balance(who, number_listing=Numbers([number(at)]), extra_lines=Lines([channel(at)]))["payments_due"]["soon"]["amount_paise"] == 69800
+    for who in ("a_sales", "a_viewer"):
+        lines = Lines([channel(at)])
+        body = _balance(who, number_listing=Numbers([number(at)]), extra_lines=lines)
+        assert body["payments_due"] is None and lines.reads == 0 and body["next_rent_paise"] == 49900, "the older fields as before"
+
+
+def test_an_exempt_flag_that_cannot_be_read_names_no_payment() -> None:
+    def down(token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        raise RuntimeError("down")
+
+    at = (datetime.now(UTC) + timedelta(days=3)).isoformat()
+    body = _balance(number_listing=Numbers([number(at)]), extra_lines=Lines([channel(at)]), dpdp=SimpleNamespace(repository=SimpleNamespace(lapse_status=down)))
+    assert body["payments_due"] == {"complete": False, "items": [], "soon": None, "later": None} and body["exempt"] is False
 
 
 def test_a_free_shops_calls_are_marked_and_an_older_database_reads_as_before() -> None:

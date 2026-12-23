@@ -65,7 +65,7 @@ class PaymentsDueGroupOut(_Out):
 class PaymentsDueOut(_Out):
     """23 Dec 2026, display only (app/pricing/payments_due.py): every payment of the numbers and extra channels due within 31 days (late ones included), earliest first."""
 
-    complete: bool                       # false: the numbers or the channels could not be read just now, so `items` may lack some; never say "covered" or "nothing due" then
+    complete: bool                       # false: the numbers, the channels or whether the workspace is exempt (then no item at all) could not be read just now, so `items` may lack some; never say "covered" or "nothing due" then
     items: list[PaymentDueOut]
     soon: PaymentsDueGroupOut | None     # due up to 7 days from today; null = nothing
     later: PaymentsDueGroupOut | None    # the first day after that with a payment; null = none within 31 days, or something is late (then the following dates are not known yet)
@@ -92,7 +92,7 @@ class BalanceOut(_Out):
     next_rent_due_on: str | None = None     # the day it falls due, in India (YYYY-MM-DD)
     rent_shortfall_paise: int = 0           # what the balance lacks for it: "Add Rs 411 before then to keep your number"; 0 when the balance covers it
     rent_overdue: bool = False              # the due day is already past (India): the rent is in its grace days or the number is held; the screen says "overdue", not "add before then"
-    payments_due: PaymentsDueOut | None = None   # every payment of the next 31 days (numbers and extra channels); null on a system without phone numbers. The next_rent_* fields above stay as they were
+    payments_due: PaymentsDueOut | None = None   # every payment of the next 31 days (numbers and extra channels); Owner and Admin only: null for Sales and Viewer, and on a system without phone numbers. The next_rent_* fields above stay as they were
     exempt: bool = False         # the workspace is billing-exempt (tenants.billing_exempt: Customer Zero, the demos; set by the operator only): never `low` (as pricing.is_low, migration 20261231998170)
 
 

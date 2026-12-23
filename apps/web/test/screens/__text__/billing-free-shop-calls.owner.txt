@@ -7,11 +7,11 @@ You do not need to add credits for calls.
 Starts again 24 Dec, 12 am
 {role=status} At the limit your assistant still answers you in the app, but the answers can be simpler. Only at three times the limit does this help stop until it starts again.
 Phone calls with your customers are not part of this limit.
-{label="Team members, last 30 days"}
-{role=heading} Team members, last 30 days
-- Priya main 12 calls · 11 min
-- Ravi 3 calls · 2 min
-In all: 15 calls · 13 minutes
+{label="Answered calls, last 30 days"}
+{role=heading} Answered calls, last 30 days
+- Priya main Answered calls: 12 · 11 min
+- Ravi Answered calls: 3 · 2 min
+Answered calls in all: 15 · 13 minutes Missed calls and test calls are not counted.
 summary: Have a code?
 form:
 Code
