@@ -53528,14 +53528,14 @@
   }
  },
  "edu.err.lines.no": {
-  "en": "Row {row}: the number must be a whole number from 1 to 60.",
-  "te": "వరుస {row}: నంబర్ 1 నుండి 60 మధ్య పూర్తి సంఖ్య కావాలి.",
-  "hi": "पंक्ति {row}: क्रम 1 से 60 के बीच पूरी संख्या होना चाहिए।",
-  "kn": "ಸಾಲು {row}: ಸಂಖ್ಯೆ 1 ರಿಂದ 60 ರ ನಡುವೆ ಪೂರ್ಣ ಸಂಖ್ಯೆ ಆಗಿರಬೇಕು.",
+  "en": "Row {row}: the number must be a whole number from 1 to 24.",
+  "te": "వరుస {row}: నంబర్ 1 నుండి 24 మధ్య పూర్తి సంఖ్య కావాలి.",
+  "hi": "पंक्ति {row}: क्रम 1 से 24 के बीच पूरी संख्या होना चाहिए।",
+  "kn": "ಸಾಲು {row}: ಸಂಖ್ಯೆ 1 ರಿಂದ 24 ರ ನಡುವೆ ಪೂರ್ಣ ಸಂಖ್ಯೆ ಆಗಿರಬೇಕು.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "edu.err.lines.due": {
