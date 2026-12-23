@@ -1,4 +1,4 @@
-import { appV4, usageScreens, crmPushScreens, developerKeysScreens, earlyAccess, employeeScreens, instantLeadsScreens, jobsScreens, leadsScreens, offerScreens, outreachScreens, taskScreens, topupScreens } from "./flag";
+import { appV4, usageInBilling, usageScreens, crmPushScreens, developerKeysScreens, earlyAccess, employeeScreens, instantLeadsScreens, jobsScreens, leadsScreens, offerScreens, outreachScreens, taskScreens, topupScreens } from "./flag";
 
 /**
  * The names of the parts of the workspace that are switched ON by a feature flag (night 4): what the menu may offer. A NavItem names its `feature`; the page behind it answers 404 on its own when its flag is off, so the menu is
@@ -20,7 +20,7 @@ export function enabledFeatures(): Feature[] {
   if (jobsScreens() !== "off" && employeeScreens() !== "off") on.push("employees"); // EMPLOYEES: the AI Team row opens the employees
   if (crmPushScreens() !== "off") on.push("connectors"); // results into the business's own CRM or sheet
   if (instantLeadsScreens() !== "off") on.push("instant_leads"); // INSTANT_LEADS_SCREENS: the Activity and Queue pages, first in the Instant leads row
-  if (usageScreens() !== "off") on.push("usage"); // USAGE_SCREENS: the Usage row and page (always for owner/admin, also under free early access)
+  if (usageScreens() !== "off" && !usageInBilling()) on.push("usage"); // USAGE_SCREENS: the Usage row, only while Usage is not a part of Credits and billing (free early access has no Billing row)
   if (appV4()) on.push("app_v4");
   if (earlyAccess()) on.push("early_access"); // free early access: no Billing row, no money screens
   return on;

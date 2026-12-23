@@ -4,16 +4,20 @@ Your balance, what you used, and how to add more.
 Balance ₹4,825 about 96 minutes of calls about 2,070 days at this pace
 [button type=button: Add credits]
 Credits you add never expire. 1 credit is ₹1. Calls use it as they happen. Spent in 24 hours ₹9 Calls in 30 days 15 Last credits added ₹1,000 24 Nov 2026
-{label="Spending by employee"}
-## Spending by employee
-{label="Time period"} [7 days](/app/tenants/22222222-2222-2222-2222-222222222222/billing?days=7) [30 days](/app/tenants/22222222-2222-2222-2222-222222222222/billing current=page) [90 days](/app/tenants/22222222-2222-2222-2222-222222222222/billing?days=90)
+{label="What you used"}
+## What you used
+{label="Time period"} [7 days](/app/tenants/22222222-2222-2222-2222-222222222222/billing?days=7#usage) [30 days](/app/tenants/22222222-2222-2222-2222-222222222222/billing#usage current=page) [90 days](/app/tenants/22222222-2222-2222-2222-222222222222/billing?days=90#usage)
+₹70 used in the last 30 days
+- Calls ₹65
+- Lead Finder searches ₹5
+### Spending by employee
 caption: What each AI employee spent in the last 30 days
 table:
   | th Name | th Role | th Calls | th Minutes | th Spent | th Average per call | th Share |
-  | th Priya | Receptionist | 12 | 11 | ₹55 | ₹4.58 | 79% |
-  | th Ravi | Follow-up helper | 3 | 2 | ₹10 | ₹3.33 | 14% |
+  | th Priya 11 minutes | Receptionist | 12 | 11 | ₹55 | ₹4.58 | 79% |
+  | th Ravi 2 minutes | Follow-up helper | 3 | 2 | ₹10 | ₹3.33 | 14% |
   | th Lead Finder searches | - | 10 | - | ₹5 | - | 7% |
-  | th Total |  |  |  | ₹70 |  |  |
+  | th Total 13 minutes |  | 15 | 13 | ₹70 |  |  |
 Minutes are billed minutes, counted in 30-second blocks. [Open your AI team](/app/tenants/22222222-2222-2222-2222-222222222222/jobs)
 {label="What calls cost"}
 ## What calls cost

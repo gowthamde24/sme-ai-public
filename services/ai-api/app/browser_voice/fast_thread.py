@@ -28,6 +28,7 @@ from app.agents.llm.interface import Usage
 from app.agents.register.address import clean as clean_address
 from app.assistant.tools import friendly_names
 from app.conversation.parts import StreamingLlm
+from app.display_name import without_number
 
 log = logging.getLogger("app.browser_voice.fast_thread")
 HISTORY_MESSAGES = 10
@@ -193,7 +194,7 @@ class FastThread:
             rows = db.history(conversation, ALL_SEQ, HISTORY_MESSAGES + 1)
         except AgentDbError:
             return []   # a thread that cannot be read once is not a reason to stay silent: this turn answers without it
-        turns = [{"role": "assistant" if r.get("role") == "assistant" else "user", "content": str(r.get("body") or "")} for r in rows if str(r.get("body") or "").strip()]
+        turns = [{"role": "assistant" if r.get("role") == "assistant" else "user", "content": without_number(str(r.get("body") or "")) if r.get("role") == "assistant" else str(r.get("body") or "")} for r in rows if str(r.get("body") or "").strip()]
         if turns and turns[-1]["role"] == "user" and turns[-1]["content"] == text:
             turns.pop()   # (the begin ran first: the caller's own words are already in the thread)
         turns = turns[-HISTORY_MESSAGES:]

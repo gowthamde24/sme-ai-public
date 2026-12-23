@@ -9,7 +9,7 @@ import type { PackFrame } from "./nav";
  */
 export type { AiUsage, PackFrame, Plan };
 /** What the business card needs of the wallet (`GET .../billing/balance`, lib/balance/source.ts) to say "Free start" or "Pay per use" (frame-parts.tsx `planText`). Money in paise; `planName` is the owner-facing name (lib/plan/names.ts). */
-export type PlanWallet = { paise: number; freeStartLeftPaise: number | null; planName: string | null };
+export type PlanWallet = { paise: number; freeStartLeftPaise: number | null; planName: string | null; /** the shop's calls are free (billing-exempt), in the person's language (Settings says it in place of the plan) */ exempt?: string };
 export type FrameData = {
   plan: Plan | null;
   usage: AiUsage | null;
@@ -29,8 +29,9 @@ export type FrameData = {
   v4?: boolean;
   /** Design system v6 is on (DESIGN_V6): the new side menu and the new pages. Absent = off. */
   ds?: boolean;
-  /** FREE EARLY ACCESS (EARLY_ACCESS=1): nothing in the app asks for money: no Top up, no Plan & usage link under the menu. Absent = off. */
-  earlyAccess?: boolean;
+  /** Nothing is paid here: free early access (EARLY_ACCESS=1), or a shop whose calls are free (billing-exempt). The line under the business name in the person's language (plain data: the frame's dictionary and its script stay small);
+   *  no balance, no Add credits and no Plan & usage link in the menu then. Absent = the shop pays. */
+  free?: string;
   /** SETTINGS_OPEN: Settings is one page of hairline sections, no Settings | Team tab row. Absent = off. */
   settingsOpen?: boolean;
   /** JOBS is on (the one design system: round ticks, solid status chips, the branded loading; jobs on Today). Absent = off. */
@@ -39,7 +40,7 @@ export type FrameData = {
   connect?: string;
   /** The rupee balance for the menu's business card ("₹1,550"), or null when it is not known. Only with `ds`. Never "credits". */
   balance?: { text: string; low: boolean; minutes: number | null } | null;
-  /** The same wallet as the business card's line under the name needs it ("Free start" / "Pay per use"), or null when it is not known (then the line says "Pay per use"). Only with `ds`; none for a billing-exempt workspace. */
+  /** The same wallet as the business card's line under the name needs it ("Free start" / "Pay per use"), or null when it is not known (then the line says "Pay per use"). Only with `ds`; a billing-exempt workspace says `exempt`. */
   wallet?: PlanWallet | null;
   /** The assistant's state for the menu's "My assistant" badge (Not live / In training / Live), or null when it is not known. Only with `ds`. */
   assistant?: "not_live" | "in_training" | "live" | "paused" | null;

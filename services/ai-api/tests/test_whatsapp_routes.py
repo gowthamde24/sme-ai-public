@@ -331,6 +331,38 @@ def test_the_keys_of_every_contact_with_the_number_are_recorded_before_the_press
     assert recorded == [LEAD, TPL] and order == ["keys", "keys", "press"]
 
 
+def test_the_confirm_text_records_the_keys_first_too(w: World, monkeypatch: pytest.MonkeyPatch) -> None:
+    order: list[str] = []
+    w.repo.nac_people = [{"id": LEAD, "email": None, "phone": "+0011000003"}, {"id": TPL, "email": "x@example.test", "phone": None}]
+    from app.suppression import service as suppression_service
+
+    real = w.repo.not_a_customer_check
+
+    def check(*a: Any, **k: Any) -> dict[str, Any]:
+        order.append("check")
+        return real(*a, **k)
+
+    monkeypatch.setattr(suppression_service, "record_for_contact", lambda repo, ring, token, cid, email, phone: order.append(f"{cid} {email} {phone}"))
+    monkeypatch.setattr(w.repo, "not_a_customer_check", check)
+    assert w.call("GET", T + f"/conversations/{LEAD}/not-a-customer", "a_owner").status_code == 200
+    assert order == [f"{LEAD} None +0011000003", f"{TPL} x@example.test None", "check"]
+
+
+def test_a_key_that_cannot_be_recorded_is_a_409_that_offers_nothing_this_screen_lacks(w: World, monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.whatsapp.repository import KeyNotRecordedError, PostgrestWhatsAppRepository
+
+    refused = PostgrestWhatsAppRepository._classify(400, {"code": "SM221", "message": "canary-row-data"})
+    assert isinstance(refused, KeyNotRecordedError)
+
+    def no_key(*a: object, **k: object) -> None:
+        raise refused
+
+    monkeypatch.setattr(w.repo, "not_a_customer", no_key)
+    r = w.call("POST", T + f"/conversations/{LEAD}/not-a-customer", "a_owner", REQ)
+    assert r.status_code == 409 and r.json()["error"]["code"] == "erasure_key_missing"
+    assert "without a key" not in r.text and "canary-row-data" not in r.text
+
+
 def test_a_sender_without_a_number_cannot_be_ignored_yet(w: World, monkeypatch: pytest.MonkeyPatch) -> None:
     from app.whatsapp.repository import NoNumberToIgnoreError
 

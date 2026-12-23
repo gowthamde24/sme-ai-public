@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { MAX_CUSTOM_DAYS, periodHref, periodOf } from "./period";
+import { lastDays, MAX_CUSTOM_DAYS, performanceQuery, periodHref, periodOf } from "./period";
 
 const NOW = Date.parse("2026-11-13T06:30:00Z"); // Friday 13 Nov 2026, India
 
@@ -33,5 +33,19 @@ describe("the period of the Reports page", () => {
     expect(periodHref("/b", "14")).toBe("/b/report");
     expect(periodHref("/b", "today")).toBe("/b/report?range=today");
     expect(periodHref("/b", "custom", { from: "2026-11-01", to: "2026-11-05" })).toBe("/b/report?range=custom&from=2026-11-01&to=2026-11-05");
+  });
+  it("the last 7, 30 or 90 days end today, with as many days before them as 'previous'", () => {
+    expect(lastDays(7, NOW)).toMatchObject({ from: "2026-11-07", to: "2026-11-13", previous: { from: "2026-10-31", to: "2026-11-06" } });
+    expect(lastDays(90, NOW).days).toHaveLength(90);
+    expect(lastDays(30, NOW)).toMatchObject({ from: "2026-10-15", to: "2026-11-13" });
+  });
+  it("an old Reports address becomes the shortest of 7, 30 (the default) or 90 days that holds its period", () => {
+    expect(performanceQuery({}, NOW)).toBe("");
+    expect(performanceQuery({ range: "today" }, NOW)).toBe("?days=7");
+    expect(performanceQuery({ range: "14" }, NOW)).toBe("");
+    expect(performanceQuery({ range: "month" }, NOW)).toBe(""); // from the 1st: 13 days
+    expect(performanceQuery({ range: "month" }, Date.parse("2026-11-07T06:30:00Z"))).toBe("?days=7");
+    expect(performanceQuery({ range: "month" }, Date.parse("2026-10-31T06:30:00Z"))).toBe("?days=90"); // the 31st day
+    expect(performanceQuery({ range: "custom", from: "2026-09-01", to: "2026-09-10" }, NOW)).toBe("?days=90");
   });
 });

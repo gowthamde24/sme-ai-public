@@ -85,7 +85,7 @@ export function SideNav({ memberships, labels: given_labels, frame: given, email
           </button>
         </div>
       ) : null}
-      <WorkspaceSwitcher memberships={memberships} labels={labels} plan={frame.plan} wallet={frame.wallet ?? null} loading={!frame.ready} collapsed={collapsed} pack={frame.ds ? null : badge} logoUrl={frame.logoUrl} still={still} early={frame.earlyAccess === true} />
+      <WorkspaceSwitcher memberships={memberships} labels={labels} plan={frame.plan} wallet={frame.wallet ?? null} loading={!frame.ready} collapsed={collapsed} pack={frame.ds ? null : badge} logoUrl={frame.logoUrl} still={still} free={frame.free} />
       {/* the rows scroll on their own above the fixed foot (owner's review, 5 Nov: AI team and Setup must never sit hidden under the meters): a soft shadow at an edge says there is more; the current row is scrolled into view */}
       <nav ref={navRef} aria-label={aria} data-nav-scroll="" className={`v2-scroll-hint min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:thin] ${collapsed ? "px-3 py-2" : "p-2"} lg:py-1`}>
         {current && v6 ? (
@@ -122,7 +122,7 @@ export function SideNav({ memberships, labels: given_labels, frame: given, email
             <span className="sr-only">{word(labels, "frame.help", "Help")}</span>
           </Link>
         ) : null}
-        {current && !collapsed ? (frame.earlyAccess ? null : frame.ds ? <div className="border-t border-line pt-1"><BalanceBox balance={frame.balance ?? null} tenantId={current.id} labels={labels} /></div> : <NavMeters counts={counts} tenantId={current.id} labels={labels} manages={(ADMINS as readonly string[]).includes(current.role)} />) : null}
+        {current && !collapsed ? (frame.free ? null : frame.ds ? <div className="border-t border-line pt-1"><BalanceBox balance={frame.balance ?? null} tenantId={current.id} labels={labels} /></div> : <NavMeters counts={counts} tenantId={current.id} labels={labels} manages={(ADMINS as readonly string[]).includes(current.role)} />) : null}
         {frame.ds ? null : <AccountMenu email={email} role={current?.role ?? null} signOut={signOut} labels={labels} collapsed={collapsed} several={memberships.length > 1} mark={mark} />}
         {frame.ds ? null : (
           <>
