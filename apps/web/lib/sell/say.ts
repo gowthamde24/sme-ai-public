@@ -33,6 +33,13 @@ export const severalIn = (style: SellStyle, raw: string): boolean => {
   return h.several || (style === "products" && h.another);
 };
 
+/** What the owner said after the price that is kept nowhere: "shampoo 60", "model 25". It is shown to them, never dropped without a word. */
+export function leftOut(style: SellStyle, raw: string, name: string): string {
+  if (style !== "products") return "";
+  const said = raw.replace(/\s+/g, " ").trim();
+  return priceIn(said).left.map((x) => said.slice(x.from, x.to)).filter((x) => !name.includes(x)).join(", ");
+}
+
 export function understand<S extends SellStyle>(style: S, raw: string): SellForm[S] {
   const said = raw.replace(/\s+/g, " ").trim();
   const text = asciiDigits(said); // (the same length: a place in one is the same place in the other)

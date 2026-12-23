@@ -18,7 +18,7 @@ export type ImportRow = {
   name: string;
   /** what the owner wrote, kept as typed so they can correct it in place */
   priceText: string;
-  /** whole rupees, null when there is none or it cannot be read */
+  /** rupees, to the paisa ("12.50" stays 12.5), null when there is none or it cannot be read */
   price: number | null;
   /** how many in stock, null = not said */
   count: number | null;
@@ -35,7 +35,7 @@ export type ImportRow = {
   optionalPrice?: boolean;
   /** Said, not read from a file: with no price it asks, and "No price" is the owner's own choice */
   askPrice?: boolean;
-  /** The price was heard and the owner has not said yes: never ready by itself */
+  /** The price was heard, or read from a photo or a PDF without being sure, and the owner has not said yes: never ready by itself */
   heard?: boolean;
 };
 export type Parsed = { rows: ImportRow[]; cut: boolean; headerFound: boolean; error: "empty" | "no_rows" | null };
@@ -91,7 +91,7 @@ function fieldOf(cell: string): Field | null {
   return null;
 }
 
-/** "₹24,500", "Rs. 6,200/-", "24500", "4,100.50", "INR 3500", "2.5k" to whole rupees; anything else (words, ranges, empty) is null. */
+/** "₹24,500", "Rs. 6,200/-", "24500", "4,100.50", "INR 3500", "2.5k" to rupees, to the paisa; anything else (words, ranges, empty) is null. */
 export function rupeesFrom(text: string): number | null {
   const s = asciiDigits(text)
     .toLowerCase()
@@ -101,7 +101,7 @@ export function rupeesFrom(text: string): number | null {
   const m = /^(\d+(?:\.\d{1,2})?)(k)?$/.exec(s);
   if (!m) return null;
   const n = Number(m[1]) * (m[2] ? 1000 : 1);
-  return Number.isFinite(n) ? Math.round(n) : null;
+  return Number.isFinite(n) ? Math.round(n * 100) / 100 : null; // (what is asked, shown and saved is this one value)
 }
 
 function colourIn(text: string): Colour | null {
@@ -173,7 +173,7 @@ export function rowsFromCells(cells: string[][]): Parsed {
 /** Rows from the products reading of a photo or a PDF (every draft shown; the unsure ones carry their `confidence`). A draft with no price is `no_price` until the owner writes one. */
 export function rowsFromDrafts(drafts: readonly { name: string; pricePaise: number | null; notes: string | null; confidence: "high" | "medium" | "low" }[]): Parsed {
   if (drafts.length === 0) return { rows: [], cut: false, headerFound: true, error: "no_rows" };
-  const raw: ImportRow[] = drafts.slice(0, MAX_IMPORT_ROWS).map((d) => ({ id: rowId(), name: d.name.slice(0, MAX_NAME), priceText: d.pricePaise === null ? "" : String(Math.round(d.pricePaise / 100)), price: null, count: null, colour: null, status: "ok" as RowStatus, confidence: d.confidence, note: d.notes }));
+  const raw: ImportRow[] = drafts.slice(0, MAX_IMPORT_ROWS).map((d) => ({ id: rowId(), name: d.name.slice(0, MAX_NAME), priceText: d.pricePaise === null ? "" : String(d.pricePaise / 100), price: null, count: null, colour: null, status: "ok" as RowStatus, confidence: d.confidence, ...(d.confidence === "high" ? {} : { heard: d.pricePaise !== null, askPrice: true }), note: d.notes }));
   return { rows: restatus(raw), cut: drafts.length > MAX_IMPORT_ROWS, headerFound: true, error: null };
 }
 
@@ -186,7 +186,10 @@ export function counts(rows: readonly ImportRow[]): { ready: number; fix: number
   let skipped = 0;
   let check = 0;
   for (const r of rows) {
-    if (r.status === "ok" && (r.confidence === "medium" || r.confidence === "low") && !r.checked) check++;
+    // an unsure row of a photo or a PDF is "to check": its price is asked, so it is not ready
+    const unsure = (r.confidence === "medium" || r.confidence === "low") && !r.checked && (r.status === "ok" || r.status === "confirm");
+    if (unsure) check++;
+    if (unsure && r.status === "confirm") continue;
     if (r.status === "ok") ready++;
     else if (r.status === "duplicate") skipped++;
     else fix++;

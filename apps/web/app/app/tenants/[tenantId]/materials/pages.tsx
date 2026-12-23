@@ -14,7 +14,9 @@ import { getLang } from "@/i18n/get-lang";
 import { ApiAuthError, ApiRequestError, type fetchTenant } from "@/lib/api/client";
 import { escalate } from "@/lib/api/failure";
 import { getCatalogueCustom, listCustomFields } from "@/lib/api/custom-fields";
+import { RowsLeftOut } from "@/components/v2/app/RowsLeftOut";
 import { getMaterialItem, listMaterialItems } from "@/lib/api/materials";
+import { skippedRows } from "@/lib/api/shape";
 import { formFields } from "@/lib/packs/form-fields";
 
 import { materialWords } from "./words";
@@ -43,6 +45,7 @@ export async function MaterialProductsPage({ accessToken, tenantId, tenant, raw 
   return (
     <main className={pageMain} lang={lang}>
       <ProductsView title={await menuTitle("catalogue", lang, accessToken, tenantId)} base={`/app/tenants/${tenantId}`} words={materialWords(lang)} role={tenant.role} items={page?.items ?? null} more={page?.next_cursor ?? null} inStockOnly={inStock} />
+      <RowsLeftOut n={skippedRows(page?.items)} text={appT(lang)("rows.left_out", { n: skippedRows(page?.items) })} />
     </main>
   );
 }

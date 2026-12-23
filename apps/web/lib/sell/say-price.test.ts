@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { asciiDigits } from "./digits";
-import { severalIn, understand } from "./say";
+import { leftOut, severalIn, understand } from "./say";
 import { priceIn } from "./say-price";
 
 /** What an owner says -> [the name, the price ("" = the sheet asks), how many]. A price that is not sure is never filled in: a wrong one is told to customers. */
@@ -26,7 +26,8 @@ const EN: Line[] = [
   ["Sofa 1.5 lakh rupees", "Sofa", "150000"],
   ["iPhone 15 60,000 rupees", "iPhone 15", ""], // a number that nothing explains: ask,
   ["Cement bag", "Cement bag", ""],
-  ["Cement bag 420", "Cement bag 420", ""], // a number with no money word may be a size
+  ["Cement bag 420", "Cement bag", "420"], // no money word: asked as the price
+  ["Cement bag 42", "Cement bag 42", ""], // below 100 it may be a size
   ["Shirt 400 to 450 rupees", "Shirt 400 to", ""], // a range is not a price
   ["Shirt 1 500 rupees", "Shirt 1", ""], // 500 or 1,500?
   ["Small 100 rupees large 150 rupees", "Small", ""], // two prices
@@ -166,5 +167,58 @@ describe("everyday spellings, other money, times and second products", () => {
   });
   it("there is no stock: that is a count of 0, no correction", () => {
     for (const said of ["షర్ట్ 500 రూపాయలు స్టాక్ లేదు", "Shirt 500 rupees no stock", "Shirt 500 rupees out of stock", "शर्ट 500 रुपये स्टॉक नहीं", "ಶರ್ಟ್ 500 ರೂಪಾಯಿ ಸ್ಟಾಕ್ ಇಲ್ಲ"]) expect(understand("products", said), said).toMatchObject({ price: "500", count: "0" });
+  });
+});
+
+/** With no money word (coordinator's decision, 23 Dec): from 100 up it is asked as the price and leaves the name; below that it stays in the name. */
+const BARE_AMOUNTS: [string, string | number][] = [
+  ["Saree 1500",1500],
+  ["चीर 1500",1500],
+  ["ಸೀರೆ 1500",1500],
+  ["చీర 1500",1500],
+  ["Shoes 999 only",999],
+  ["Saree 2.5k",2500],
+  ["साड़ी ढाई हजार",2500],
+  ["చీర రెండు వేలు",2000],
+  ["ಸೀರೆ ಸಾವಿರದ ಐನೂರು",1500],
+  ["Saree 1500, red, 4 in stock",1500],
+  ["Saree 1500 4 in stock",1500],
+  ["Saree 1500 red",1500],
+  ["Redmi 13",""],
+  ["Size 40",""],
+  ["Shirt size 140",""],
+  ["Model 1500",""],
+  ["Wall putty 20 kg 850",850],
+  ["Cement bag 420, paint 850","one at a time"],
+  ["Soap 50, shampoo 60","one at a time"],
+  ["Soap 50 rupees, shampoo 60",50],
+  ["Shirt 500 rupees, model 25",500],
+  ["Shirt 500 rupees model 25, 4 in stock",500],
+  ["Paint 500 to 600",""],
+  ["Saree under 1500",""],
+  ["Saree advance 1500",""],
+  ["Paint 1200, sorry 1500",""],
+  ["Saree 1500 1600",""],
+  ["Call 9876543210",""],
+  ["1500",""],
+  ["Saree 1500, shampoo 60",1500],
+  ["Rice 500 rupees 25 kg",500],
+  ["Rice 500 rupees, 4 pieces in stock, model 7",500],
+  ["Shirt 500 rupees, 4 in stock.",500],
+  ["Saree 1500 per month",""],
+  ["Screw 2.50 rupees",2.5],
+  ["Screw 12.50 rupees",12.5],
+  ["Samsung S24 500",500],
+  ["Jio 5G phone 9999",9999],
+  ["420 rupees cement bag 50 kg",420],
+  ["Wall putty 20 kg, 850 rupees, 4 in stock",850],
+];
+describe("an amount with no money word, and what is left out", () => {
+  it.each(BARE_AMOUNTS)("%s", (said, want) => expect(severalIn("products", said) ? "one at a time" : priceIn(said).price).toBe(String(want)));
+  it("the amount leaves the name, a model or a size stays in it", () => {
+    for (const [said, name] of [["Saree 1500", "Saree"], ["साड़ी ढाई हजार", "साड़ी"], ["ಸೀರೆ 1500", "ಸೀರೆ"], ["Shoes 999 only", "Shoes"], ["Redmi 13", "Redmi 13"], ["Size 40", "Size 40"], ["Wall putty 20 kg 850", "Wall putty 20 kg"]]) expect((understand("products", said) as { name: string }).name, said).toBe(name);
+  });
+  it("what is kept nowhere is named; the count, the colour and the name are not", () => {
+    for (const [said, left] of [["Soap 50 rupees, shampoo 60", "shampoo 60"], ["Shirt 500 rupees, model 25", "model 25"], ["Shirt 500 rupees model 25, 4 in stock", "model 25"], ["Rice 500 rupees 25 kg", "25 kg"], ["సబ్బు 50 రూపాయలు, షాంపూ 60", "షాంపూ 60"], ["Wall putty 20 kg, 850 rupees, 4 in stock", ""], ["Towel 250 rupees, blue", ""], ["420 rupees cement bag 50 kg", ""]]) expect(leftOut("products", said, (understand("products", said) as { name: string }).name), said).toBe(left);
   });
 });

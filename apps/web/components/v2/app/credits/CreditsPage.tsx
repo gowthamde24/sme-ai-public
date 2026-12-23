@@ -10,6 +10,7 @@ import type { WorkspaceProfile } from "@/lib/api/workspace";
 import type { BillingBalance } from "@/lib/billing-v6/balance";
 
 import { formatRupeesShort } from "@/lib/money";
+import { firstPayment } from "@/lib/billing/payments-due";
 import { daysToRent } from "@/lib/billing/rent-due";
 
 import { AddCredits } from "./AddCredits";
@@ -18,6 +19,7 @@ import { CallCosts } from "./CallCosts";
 import { CheckPayments, type CheckResult } from "./CheckPayments";
 import { LowBalance } from "./LowBalance";
 import { NextPayment } from "./NextPayment";
+import { NextPayments } from "./NextPayments";
 import { SpendByEmployee } from "./SpendByEmployee";
 import { Statement } from "./Statement";
 import { StatementRange } from "./StatementRange";
@@ -48,6 +50,7 @@ export function CreditsPage({ words, lang, base, tab = "overview", balance, debt
   const known = balance !== null || planBalance !== null;
   const usage = exempt || (!known && read !== null && read.calls30d === 0 && read.totalSpentPaise === 0) ? null : read;
   const next = exempt ? null : (balance?.nextRent ?? planBalance?.nextRent ?? null);
+  const due = exempt ? null : (balance?.payments ?? planBalance?.payments ?? null);
   const freeLeft = (planBalance ?? balance)?.freeStartLeftText ?? null;
   const last = topups?.find((x) => x.state === "paid") ?? null;
   // no payment provider ready (the API says checkout_ready: false; every payment start would answer 503, C1 14 Dec 2026): one calm sentence and no payment button, whatever the mode
@@ -58,7 +61,8 @@ export function CreditsPage({ words, lang, base, tab = "overview", balance, debt
   const lastTop = usage ? (usage.lastTopUp ? { text: usage.lastTopUp.amountText, at: usage.lastTopUp.at } : null) : paid;
   const day = (iso: string) => new Intl.DateTimeFormat(`${lang}-IN`, { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" }).format(new Date(iso));
   // the API's days count calls and searches only: when the phone number's payment falls inside them (or nothing is known about it) the days would promise too much, and the line is left out; the bar below says what is due
-  const daysHold = usage !== null && (usage.runwayDays === null || (known && (next === null || daysToRent(next) > usage.runwayDays)));
+  const first = (due && firstPayment(due)) ?? next;
+  const daysHold = usage !== null && (usage.runwayDays === null || (known && due?.complete !== false && (first === null || daysToRent(first) > usage.runwayDays)));
   const runway = usage && daysHold ? (usage.runwayDays === null ? t("cr.ov.runway.none") : usage.runwayDays === 1 ? t("cr.ov.runway.one") : t("cr.ov.runway", { n: usage.runwayDays.toLocaleString("en-IN") })) : null;
   const stat = (part: string, label: string, value: string, sub?: string) => (
     <div data-part={part} className={`${cardBox} flex flex-col gap-1`}>
@@ -112,7 +116,7 @@ export function CreditsPage({ words, lang, base, tab = "overview", balance, debt
               </div>
               <p className="m-0 border-t border-line pt-3 text-[15px] text-muted">{t("cr.note")}</p>
             </Card>
-            {next ? <NextPayment next={next} lang={lang} words={words} minRupees={options?.customMin ?? null} /> : null}
+            {due ? <NextPayments due={due} fallback={next} lang={lang} words={words} minRupees={options?.customMin ?? null} /> : next ? <NextPayment next={next} lang={lang} words={words} minRupees={options?.customMin ?? null} /> : null}
             {aiLimit}
             {/* the free start, only while some of it is left (the API's own text, e.g. "₹30"; no amount is written here) */}
             {freeLeft ? (

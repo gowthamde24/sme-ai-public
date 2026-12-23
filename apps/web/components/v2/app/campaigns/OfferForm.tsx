@@ -9,7 +9,7 @@ import { say, type TodayWords } from "../today/today-words";
 import { errorLine, field, help, label, primary, quiet } from "../visits/styles";
 import { cardBox } from "../Card";
 
-const LANGS = ["en", "te", "hi", "kn"] as const;
+const LANGS = ["en", "te", "hi", "kn", "ta", "ml", "mr"] as const; // the offer takes the language of the approved template it uses
 type Lang = (typeof LANGS)[number];
 type Refused = { ok: false; error: string; mfa?: boolean };
 export type OfferFormInput = { name: string; language: Lang; waTemplateId: string; messageText: string; offerLabel: string; weeklyCap: number; time: string };

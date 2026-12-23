@@ -8,7 +8,7 @@ import { AiLimit } from "./AiLimit";
 
 /**
  * The calls and minutes of each team member in the last 30 days, and the limit for help inside the app once it is near (from 80%). No money anywhere: a paying shop sees the same calls and minutes with the rupees on
- * Credits and billing. A shop whose calls are free has no `people` (the API counts charged calls only, so it would read "none"): the page leads to its calls (`callsHref`) instead. A read that failed is `null`: the calls say so in their place, the limit is left out. Server markup, no script.
+ * Credits and billing. A free shop has no `people` while the API counts charged calls only (it would read "none"): the page leads to its calls (`callsHref`) instead. A read that failed is `null`: the calls say so in their place, the limit is left out. Server markup, no script.
  */
 export function UsageView({ words, ai, people, lang = "en", callsHref }: { words?: Words; ai: AiUsage | null; people?: UsageByEmployee | null; lang?: string; callsHref?: string }) {
   const t = makeT(words);
@@ -39,6 +39,7 @@ export function UsageView({ words, ai, people, lang = "en", callsHref }: { words
             <p className="m-0 mt-2 text-sm font-semibold text-ink" data-part="usage-total">{t("us.total", { calls: callsAll, minutes: minutesAll })}</p>
           </>
         )}
+        {people !== null ? <p className="m-0 mt-2 text-sm text-muted" data-part="usage-not-counted">{t("us.not_counted")}</p> : null}
       </section>}
     </div>
   );

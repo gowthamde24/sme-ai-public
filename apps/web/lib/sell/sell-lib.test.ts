@@ -6,7 +6,7 @@ import { entryText, minutesText } from "@/components/v2/app/sell/sell-text";
 import { parseSellList } from "@/lib/api/what-you-sell";
 
 import { wireSell } from "./fixtures";
-import { EMPTY, bandOfPaise, buildEntry, buildPrice, buildProduct, formOf, productSaveInput, rupeesOf } from "./forms";
+import { EMPTY, bandOfPaise, buildEntry, buildPrice, buildProduct, formOf, productSaveInput, rupeesOf, heardPrice } from "./forms";
 import { understand } from "./say";
 import { bigMoneyText, countNumber, parseBigMoney, shortDay, wholeNumber } from "./text";
 import { SELL_STYLES, type ProductEntry, type SellForm } from "./types";
@@ -190,5 +190,22 @@ describe("the Say it example by business type (10 Dec 2026)", () => {
     const { PACK_STYLE } = await import("./style");
     const data = (await import("./examples.json")).default as unknown as { packs: Record<string, unknown> };
     for (const pack of Object.keys(data.packs)) expect(Object.hasOwn(PACK_STYLE, pack), pack).toBe(true);
+  });
+});
+
+describe("the question says every heard amount, as it is saved", () => {
+  const rate = (fromQty: string, r: string) => ({ fromQty, rate: r });
+  it("a price list: every rate with its quantity, also above ₹10 lakh and one that cannot be read", () => {
+    const f = { ...EMPTY.pricelist, name: "Machine", moq: "1", rates: [rate("1", "1500000"), rate("10", "1200000.50"), rate("20", "call us"), rate("", "")] };
+    expect(heardPrice("pricelist", f)).toBe("1+: ₹15,00,000, 10+: ₹12,00,000.50, 20+: call us");
+    expect(heardPrice("pricelist", { ...f, unit: "kg", rates: [rate("50", "118")] })).toBe("50 kg+: ₹118");
+    expect(heardPrice("pricelist", { ...f, rates: [rate("1", "")] })).toBe("");
+  });
+  it("paise and big amounts are never rounded", () => {
+    expect(heardPrice("products", { ...EMPTY.products, price: "2.50" })).toBe("₹2.50");
+    expect(heardPrice("services", { ...EMPTY.services, price: "12.5" })).toBe("₹12.50");
+    expect(heardPrice("courses", { ...EMPTY.courses, fee: "2500000" })).toBe("₹25,00,000");
+    expect(heardPrice("properties", { ...EMPTY.properties, price: "68 lakh" })).toBe("₹68 lakh");
+    expect(heardPrice("properties", { ...EMPTY.properties, price: "6825500" })).toBe("₹68,25,500");
   });
 });

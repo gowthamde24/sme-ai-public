@@ -357,6 +357,8 @@ export type Heard = {
   several: boolean;
   /** a second name stands beside the one with the price: "Rice 60 kg, dal 120 rupees", "Rice 60 rupees and dal" */
   another: boolean;
+  /** what was said after the price and is kept nowhere ("shampoo 60", "model 25"), as places in the text */
+  left: { from: number; to: number }[];
 };
 type Found = { value: number | null; from: number; to: number; a: number; b: number };
 
@@ -407,6 +409,26 @@ export function priceIn(raw: string): Heard {
     add(a, b, value, t.at, MONEY.test(after?.key ?? "") ? after.end : toks[b].end);
   });
 
+  // no money word at all: "Saree 1500", "साड़ी ढाई हजार", "Shoes 999 only". From 100 up it is asked as the price; below that it may be a model or a size ("Redmi 13"), so it stays in the name.
+  let bare = false;
+  if (found.size === 0 && !toks.some((t) => MONEY.test(t.key) || PRICE.test(t.key))) {
+    const counted = countIn(text, { from: null, to: null });
+    for (let i = 1; i < toks.length && !bare; i++) {
+      const prev = toks[i - 1];
+      if (!isNumber(toks[i]) || isNumber(prev) || toks[i].at === counted?.num) continue;
+      if (MODEL.has(prev.key) || SIZE.has(prev.key) || RANGE.has(prev.key) || STOCK.has(prev.key) || /^(?:moq|order)$/.test(prev.key) || !toks.slice(0, i).some((t) => isWord(t) && !isNumber(t) && !VAGUE.has(t.key))) continue;
+      let j = i;
+      while (inRun(toks[j + 1]) && !twoDigits(toks[j], toks[j + 1])) j++;
+      while (j > i && JOIN.has(toks[j].key)) j--;
+      const next = toks[j + 1];
+      if (next && !/^[,;.|।!-]$/.test(next.text) && !CLOSES.has(next.key) && !DESCRIBE.has(next.key) && next.at !== counted?.num) continue;
+      const value = valueOf(toks.slice(i, j + 1), false);
+      if (value === null || value < 100 || value > 1_000_000) continue;
+      add(i, j, value, toks[i].at, toks[j].end);
+      bare = true;
+    }
+  }
+
   const all = [...found.values()].sort((x, y) => x.from - y.from);
   const inside = (i: number) => all.some((f) => i >= f.a && i <= f.b);
   const span = { from: all[0]?.from ?? null, to: all[all.length - 1]?.to ?? null };
@@ -418,6 +440,7 @@ export function priceIn(raw: string): Heard {
     const w = toks[i - 1];
     if (all.length !== 1 || i <= all[0].b || !w || !isWord(w) || toks[i].num === null) return false;
     if (MODEL.has(w.key)) return true;
+    if (bare && (toks[i].num ?? 0) >= 100) return false; // "Cement 420, paint 850": two prices
     return toks.slice(all[0].b + 1, i).some(comma) && !isNumber(w) && !VAGUE.has(w.key) && !SAME_ITEM.has(w.key) && !MONEY.test(w.key) && !PRICE.test(w.key) && !and(w);
   };
   // RULE 2: what is a number, or looks like one, and is not explained
@@ -481,14 +504,28 @@ export function priceIn(raw: string): Heard {
   if (all.length === 0) {
     // money was named, but its number is not known here: the name still ends where the number words start
     const m = toks.findIndex((t) => MONEY.test(t.key));
-    if (m < 0) return { price: "", from: null, to: null, several, another };
+    if (m < 0) return { price: "", from: null, to: null, several, another, left: [] };
     let start = m;
     while (start > 0 && m - start < 6 && (isNumber(toks[start - 1]) || LIKE.test(toks[start - 1].key))) start--;
-    return { price: "", from: toks[start].at, to: toks[m].end, several, another };
+    return { price: "", from: toks[start].at, to: toks[m].end, several, another, left: [] };
   }
   const one = !corrected && !vague && !other && !loose.some(Boolean) && all.every((x) => x.value !== null && x.value === all[0].value) ? all[0].value : null;
   // the little words that led to the amount are not part of the name: "Paint under 500 rupees"
   let from = all[0].from;
   for (let i = toks.findIndex((t) => t.at >= from) - 1; i > 0 && (VAGUE.has(toks[i].key) || CORRECTION.has(toks[i].key)); i--) from = toks[i].at;
-  return { price: one === null ? "" : String(one), from, to: span.to, several, another };
+  // what stands behind the price with a number of its own and is not the count: said, and kept nowhere
+  const left: Heard["left"] = [];
+  const end = span.to ?? text.length;
+  if (one !== null) {
+    for (let i = toks.findIndex((t) => t.at >= end); i >= 0 && i < toks.length; ) {
+      let j = i;
+      while (toks[j] && !comma(toks[j]) && !(stock !== null && toks[j].at >= stock.at && toks[j].at <= stock.num)) j++;
+      const part = toks.slice(i, j).filter((t, k) => !(k === 0 && (CLOSES.has(t.key) || and(t) || t.text === ".")));
+      if (part.some((t) => /^\d/.test(t.text) || isKnown(t.key))) left.push({ from: part[0].at, to: part[part.length - 1].end });
+      // over the comma, or over the whole count ("4 pieces in stock")
+      if (toks[j] && !comma(toks[j])) while (toks[j] && !comma(toks[j])) j++;
+      i = j + 1;
+    }
+  }
+  return { price: one === null ? "" : String(one), from, to: span.to, several, another, left };
 }

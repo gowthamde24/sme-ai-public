@@ -1,9 +1,10 @@
 """Extra lines (26 Nov 2026; switch EXTRA_LINES, off): what an Owner may do about "calls at once", joined in the right order. The rules and the money are the database's (migration 20261231992500: the
 cap, the Owner-only check, the wallet charge, the monthly renewal and its grace days); this module only carries them, buys the channel at the phone company through the port, and says every refusal as a closed word.
 
-  add     the wallet is charged and the line recorded (one database call), THEN the channel is bought. A channel that could not be bought gives the money back at once (the line never counted).
-  cancel  the line works to the end of the paid month; `keep` takes the cancel back.
-  renew   the worker's monthly pass: renew what is due, give grace, pause, end; retry a channel that was paid but not bought; give back the channel of an ended line.
+  add     the shop's VoiceLink client is checked first (read only: a clear "not possible" charges nothing), THEN the wallet is charged and the line recorded as 'checking'
+          (one database call). The worker makes it true at VoiceLink; it works once a read shows it, or its money goes back after 15 minutes. The API never writes to VoiceLink.
+  cancel  the line works to the end of the paid month; `keep` takes the cancel back. A cancel while 'checking' ends it and refunds it at once (the database).
+  renew   the worker's pass: renew what is due, give grace, pause, end; then the one-writer pass over the VoiceLink clients, and once a day the comparison.
 
 A price, an id or an account detail is never put in a log line."""
 
@@ -24,7 +25,7 @@ log = logging.getLogger("app.extra_lines")
 
 
 class LinesBlocked(RepositoryError):
-    """The line cannot be added or changed now. `reason` is a closed word: paused, at_limit, no_number, not_enough_credits, not_found, unavailable."""
+    """The line cannot be added or changed now. `reason` is a closed word: paused, at_limit, no_number, not_enough_credits, not_found, unavailable, not_added."""
 
     reason = "unavailable"
 
@@ -57,10 +58,9 @@ class _NotFound(LinesBlocked):
 class LinesRepository(Protocol):
     def get(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]: ...
     def buy(self, token: str, tenant_id: uuid.UUID, key: str) -> dict[str, Any]: ...
-    def channel_result(self, token: str, line_id: uuid.UUID, ok: bool, ref: str | None) -> dict[str, Any]: ...
+    def by_key(self, token: str, tenant_id: uuid.UUID, key: str) -> dict[str, Any] | None: ...
     def cancel(self, token: str, tenant_id: uuid.UUID, line_id: uuid.UUID, cancel: bool) -> dict[str, Any]: ...
     def renew(self, token: str, limit: int) -> dict[str, Any]: ...
-    def released(self, token: str, line_id: uuid.UUID) -> None: ...
 
 
 class PostgrestLinesRepository:
@@ -79,6 +79,10 @@ class PostgrestLinesRepository:
     def buy(self, token: str, tenant_id: uuid.UUID, key: str) -> dict[str, Any]:
         return self._rpc.object(token, "extra_line_buy", {"p_tenant_id": str(tenant_id), "p_key": key})
 
+    def by_key(self, token: str, tenant_id: uuid.UUID, key: str) -> dict[str, Any] | None:
+        got = self._rpc.call(token, "extra_line_by_key", {"p_tenant_id": str(tenant_id), "p_key": key})
+        return got if isinstance(got, dict) else None
+
     def channel_result(self, token: str, line_id: uuid.UUID, ok: bool, ref: str | None) -> dict[str, Any]:
         if self._server_token is not None:
             token = self._server_token()
@@ -90,50 +94,74 @@ class PostgrestLinesRepository:
     def renew(self, token: str, limit: int) -> dict[str, Any]:
         return self._rpc.object(token, "extra_lines_renew", {"p_limit": limit})
 
-    def released(self, token: str, line_id: uuid.UUID) -> None:
-        self._rpc.call(token, "extra_line_released", {"p_id": str(line_id)})
+    # ---------------------------------------------------------------------------------------------------------------------------- the channel store (migration 20261231998780)
+    def _server(self, token: str) -> str:
+        return self._server_token() if self._server_token is not None else token
 
+    def channel_target(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        return self._rpc.object(self._server(token), "extra_lines_channel_target", {"p_tenant_id": str(tenant_id)})
 
-def _ids(rows: Any) -> list[tuple[uuid.UUID, uuid.UUID]]:
-    out: list[tuple[uuid.UUID, uuid.UUID]] = []
-    for row in rows if isinstance(rows, list) else []:
-        try:
-            out.append((uuid.UUID(str(row["id"])), uuid.UUID(str(row["tenant_id"]))))
-        except (KeyError, TypeError, ValueError):
-            continue
-    return out
+    def expire(self, token: str) -> int:
+        got = self._rpc.call(token, "extra_channel_expire", {})
+        return got if isinstance(got, int) else 0
+
+    def slot_take(self, token: str, name: str, holder: uuid.UUID, seconds: int) -> bool:
+        return self._rpc.call(token, "extra_channel_slot_take", {"p_name": name, "p_holder": str(holder), "p_seconds": seconds}) is True
+
+    def slot_done(self, token: str, name: str, holder: uuid.UUID) -> None:
+        self._rpc.call(token, "extra_channel_slot_done", {"p_name": name, "p_holder": str(holder)})
+
+    def clients(self, token: str) -> list[dict[str, Any]]:
+        rows = self._rpc.call(token, "extra_channel_clients", {})
+        return [r for r in rows if isinstance(r, dict)] if isinstance(rows, list) else []
+
+    def observe(self, token: str, tenant_id: uuid.UUID, seen: int, written: bool) -> dict[str, Any]:
+        return self._rpc.object(token, "extra_channel_observe", {"p_tenant_id": str(tenant_id), "p_seen": seen, "p_written": written})
+
+    def trying(self, token: str, tenant_id: uuid.UUID, count: int) -> bool:
+        return self._rpc.call(token, "extra_channel_trying", {"p_tenant_id": str(tenant_id), "p_count": count}) is True
+
+    def refuse_newest(self, token: str, tenant_id: uuid.UUID) -> int:
+        got = self._rpc.call(token, "extra_channel_refuse_newest", {"p_tenant_id": str(tenant_id)})
+        return got if isinstance(got, int) else 0
+
+    def touch(self, token: str, tenant_id: uuid.UUID) -> None:
+        self._rpc.call(token, "extra_channel_touch", {"p_tenant_id": str(tenant_id)})
+
+    def hold(self, token: str, tenant_id: uuid.UUID, word: str | None) -> None:
+        self._rpc.call(token, "extra_channel_hold", {"p_tenant_id": str(tenant_id), "p_hold": word})
+
+    def report(self, token: str, tenant_id: uuid.UUID, word: str, detail: str) -> None:
+        self._rpc.call(token, "ops_extra_channel_report", {"p_tenant_id": str(tenant_id), "p_word": word, "p_detail": detail[:480]})
 
 
 class ExtraLinesService:
-    def __init__(self, repo: LinesRepository, channels: ChannelProvider, *, alert: Callable[[str], None] | None = None, forget: Callable[[uuid.UUID], None] | None = None, is_production: bool = False) -> None:
+    def __init__(self, repo: LinesRepository, channels: ChannelProvider, *, alert: Callable[[str], None] | None = None, forget: Callable[[uuid.UUID], None] | None = None,
+                 is_production: bool = False) -> None:
         self._repo, self._channels, self._alert, self._forget = repo, channels, alert, forget   # forget: the call gate's memory of the workspace's lines (a change applies at once on this instance)
-        self._tell_by_hand = is_production and not channels.live   # a line was paid but no channel was really bought: the team buys it by hand
-        self._told: set[uuid.UUID] = set()   # the ended lines the team was told about (once each, not on every pass)
+        self._tell_by_hand = is_production and not channels.live   # never in production (wiring refuses to start), kept as a second fence
 
     def overview(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
         return self._repo.get(token, tenant_id)
 
     def add(self, token: str, tenant_id: uuid.UUID, key: str) -> dict[str, Any]:
-        row = self._repo.buy(token, tenant_id, key)   # every rule and the wallet charge, atomically, or a closed refusal
-        if row.get("channel_state") == "pending" and getattr(self._repo, "can_report", lambda: True)():   # else it stays pending: the worker buys the channel and reports it
-            row = self._buy_channel(token, tenant_id, row)
+        earlier = self._repo.by_key(token, tenant_id, key)   # a repeated press (a lost answer) gets the line it already made: never checked or charged again
+        if earlier is not None:
+            if earlier.get("channel_state") == "failed":   # that press ended without a channel (refunded): never shown as a success; its own word, so the screen drops the key
+                raise LinesBlocked("not_added")
+            return earlier
+        if not getattr(self._repo, "can_report", lambda: True)():
+            raise LinesBlocked("unavailable")   # no server identity to read the shop's client with: nothing is charged
+        try:
+            self._channels.precheck(tenant_id=tenant_id, token=token)   # read only; a clear "not possible" charges nothing
+        except ChannelRefused as refused:
+            log.info("extra_line not_possible reason=%s", refused.reason)
+            raise LinesBlocked("unavailable") from None
+        row = self._repo.buy(token, tenant_id, key)   # every rule and the wallet charge, atomically; the line starts 'checking'
+        if self._tell_by_hand:
+            self._tell("Extra lines: a line was bought and paid, but no channel is written at the phone company (the fake provider). Raise the client by hand in the VoiceLink portal.")
         self._changed(tenant_id)
         return row
-
-    def _buy_channel(self, token: str, tenant_id: uuid.UUID, row: dict[str, Any]) -> dict[str, Any]:
-        line_id = uuid.UUID(str(row["id"]))
-        try:
-            order = self._channels.buy(tenant_id=tenant_id, line_id=line_id, token=token)
-        except ChannelRefused as refused:
-            log.warning("extra_line channel_not_bought reason=%s", refused.reason)
-            self._repo.channel_result(token, line_id, False, None)   # the money goes back, the line never counted
-            if refused.reason in ("vendor_unavailable", "not_built", "no_account"):
-                self._tell(f"Extra lines: a channel could not be bought ({refused.reason}); the customer was given the money back.")
-            raise LinesBlocked("unavailable") from None
-        done = self._repo.channel_result(token, line_id, True, order.ref)
-        if self._tell_by_hand:
-            self._tell("Extra lines: a line was bought and paid, but no channel was bought at the phone company (the switch is off). Buy one by hand in the VoiceLink portal.")
-        return done
 
     def cancel(self, token: str, tenant_id: uuid.UUID, line_id: uuid.UUID, cancel: bool = True) -> dict[str, Any]:
         row = self._repo.cancel(token, tenant_id, line_id, cancel)
@@ -141,29 +169,20 @@ class ExtraLinesService:
         return row
 
     def renew(self, token: str, limit: int = 50) -> int:
-        """The worker's pass. Returns how many lines it renewed, paused or ended (for the log)."""
-        out = self._repo.renew(token, limit)
-        for line_id, tenant_id in _ids(out.get("pending")):   # paid, but the API stopped before the channel was bought: buy it now, or give the money back when it cannot be bought
+        """The worker's pass: the money (renew, grace, pause, end), then the one-writer pass and the daily comparison. Returns how many lines it renewed, paused or ended."""
+        total = 0
+        try:
+            out = self._repo.renew(token, limit)
+            total = sum(int(out.get(k) or 0) for k in ("renewed", "grace", "paused", "ended"))
+            if total:
+                log.info("extra_lines renewals renewed=%s grace=%s paused=%s ended=%s", out.get("renewed"), out.get("grace"), out.get("paused"), out.get("ended"))
+        except Exception as exc:  # noqa: BLE001 - the channels below still run
+            log.warning("extra_lines renew_failed %s", exc.__class__.__name__)
+        for step in (self._channels.run, self._channels.daily):
             try:
-                order = self._channels.buy(tenant_id=tenant_id, line_id=line_id, token=token)
-            except ChannelRefused as refused:
-                if refused.reason != "vendor_unavailable":
-                    self._repo.channel_result(token, line_id, False, None)
-                continue
-            self._repo.channel_result(token, line_id, True, order.ref)
-            self._changed(tenant_id)
-        for line_id, tenant_id in _ids(out.get("release")):   # an ended line: give its channel back (a refusal leaves it in the list for the next pass and for the team)
-            try:
-                self._channels.release(tenant_id=tenant_id, line_id=line_id, ref=None, token=token)
-            except ChannelRefused as refused:
-                if refused.reason == "not_built" and line_id not in self._told and len(self._told) < 1000:
-                    self._told.add(line_id)
-                    self._tell("Extra lines: a line ended and its channel is to be given back by hand in the VoiceLink portal.")
-                continue
-            self._repo.released(token, line_id)
-        total = sum(int(out.get(k) or 0) for k in ("renewed", "grace", "paused", "ended"))
-        if total:
-            log.info("extra_lines renewals renewed=%s grace=%s paused=%s ended=%s", out.get("renewed"), out.get("grace"), out.get("paused"), out.get("ended"))
+                step(token)
+            except Exception as exc:  # noqa: BLE001 - one step never stops the other
+                log.warning("extra_lines channel_step_failed %s", exc.__class__.__name__)
         return total
 
     def _changed(self, tenant_id: uuid.UUID) -> None:
