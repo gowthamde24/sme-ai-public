@@ -10,13 +10,14 @@ import { failureOf } from "@/lib/api/failure";
 import { approveOutboxMessage, OUTBOX_LANGUAGES, rejectOutboxMessage, submitOutboxMessage, type OutboxLanguage, type OutboxMessage } from "@/lib/api/outbox";
 import { getThread, markConversationRead, sendChatTemplate, type Thread } from "@/lib/api/whatsapp";
 import { requireUser } from "@/lib/auth/session";
+import { sendIfPlain } from "@/lib/outbox/one-press";
 
 /**
  * Customer chats, what a person does in a chat (job CC, screen 5). A reply is a NEW message through the outbox, with the words the person wrote and the category "reply to what the customer wrote": the policy decides, as it does for every
  * message (consent, a customer who asked us to stop, quiet hours, the 24-hour window, the owner's OK for money and promises). Approving a waiting message sends it (Owner and Admin, second factor); declining blocks it. Every answer is
  * the state and the closed reason, or one sentence of ours with the API's closed code. Nothing here sends a message by itself.
  */
-const result = (m: OutboxMessage): ReplyResult => ({ status: m.status, reason: m.reason });
+const result = (m: OutboxMessage, note: ReplyResult["note"] = null): ReplyResult => ({ status: m.status, reason: m.reason, scheduledFor: m.scheduled_for, failure: m.failure_code, note });
 
 async function run<T>(tenantId: string, ids: string[], inputOk: boolean, work: (token: string) => Promise<T>): Promise<Out<T>> {
   const user = await requireUser();
@@ -29,10 +30,14 @@ async function run<T>(tenantId: string, ids: string[], inputOk: boolean, work: (
   }
 }
 
-export async function replyAction(tenantId: string, leadId: string, messageId: string, text: string, language: string): Promise<Out<ReplyResult>> {
-  const out = await run(tenantId, [leadId, messageId], typeof text === "string" && text.trim().length >= 1 && text.length <= 1000 && (OUTBOX_LANGUAGES as readonly string[]).includes(language), async (token) =>
-    result((await submitOutboxMessage(token, tenantId, { messageId, leadId, text: text.trim(), language: language as OutboxLanguage, category: "reply_to_inbound" })).message),
-  );
+/** `sendNow` (the screen passes it for the Owner and an Admin only; the API checks the role again): one press sends the person's own words when the saved message waits for nothing but a person's OK and has no flag (lib/outbox/one-press.ts). */
+export async function replyAction(tenantId: string, leadId: string, messageId: string, text: string, language: string, sendNow = false): Promise<Out<ReplyResult>> {
+  const out = await run(tenantId, [leadId, messageId], typeof text === "string" && text.trim().length >= 1 && text.length <= 1000 && (OUTBOX_LANGUAGES as readonly string[]).includes(language), async (token) => {
+    const saved = (await submitOutboxMessage(token, tenantId, { messageId, leadId, text: text.trim(), language: language as OutboxLanguage, category: "reply_to_inbound" })).message;
+    if (sendNow !== true) return result(saved);
+    const done = await sendIfPlain(token, tenantId, saved); // a reply to the customer: the API itself holds it when the 24 hours are over
+    return result(done.message, done.note);
+  });
   if (out.ok) revalidatePath(`/app/tenants/${tenantId}/chats`);
   return out;
 }

@@ -7333,6 +7333,72 @@
   },
   "humanOnly": true
  },
+ "outbox.failure.window_closed": {
+  "en": "The customer's 24 hours were over, so WhatsApp did not take it.",
+  "te": "కస్టమర్ 24 గంటలు అయిపోయాయి, అందుకే WhatsApp తీసుకోలేదు.",
+  "hi": "ग्राहक के 24 घंटे पूरे हो गए थे, इसलिए WhatsApp ने इसे नहीं लिया।",
+  "kn": "ಗ್ರಾಹಕರ 24 ಗಂಟೆ ಮುಗಿದಿತ್ತು, ಅದಕ್ಕೇ ವಾಟ್ಸಾಪ್ ಇದನ್ನು ತೆಗೆದುಕೊಳ್ಳಲಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.failure.template_required": {
+  "en": "Only an approved template can go to this customer now.",
+  "te": "ఇప్పుడు ఈ కస్టమర్‌కి అప్రూవ్ అయిన టెంప్లేట్ మాత్రమే వెళ్తుంది.",
+  "hi": "अब इस ग्राहक को सिर्फ़ मंज़ूर टेम्पलेट ही जा सकता है।",
+  "kn": "ಈಗ ಈ ಗ್ರಾಹಕರಿಗೆ ಅಪ್ರೂವ್ ಆದ ಟೆಂಪ್ಲೇಟ್ ಮಾತ್ರ ಹೋಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.failure.recipient_unreachable": {
+  "en": "WhatsApp could not reach this number.",
+  "te": "WhatsApp ఈ నంబర్‌ని చేరలేకపోయింది.",
+  "hi": "WhatsApp इस नंबर तक नहीं पहुँच सका।",
+  "kn": "ವಾಟ್ಸಾಪ್ ಈ ನಂಬರ್ ತಲುಪಲು ಆಗಲಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.failure.rate_limited": {
+  "en": "WhatsApp was slowing messages down, so it did not go.",
+  "te": "WhatsApp మెసేజ్‌లని నెమ్మది చేసింది, అందుకే ఇది వెళ్ళలేదు.",
+  "hi": "WhatsApp मैसेज धीमे कर रहा था, इसलिए यह नहीं गया।",
+  "kn": "ವಾಟ್ಸಾಪ್ ಮೆಸೇಜ್‌ಗಳನ್ನು ನಿಧಾನ ಮಾಡಿತ್ತು, ಅದಕ್ಕೇ ಇದು ಹೋಗಲಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.failure.not_configured": {
+  "en": "WhatsApp is not connected, so it did not go.",
+  "te": "WhatsApp కనెక్ట్ కాలేదు, అందుకే ఇది వెళ్ళలేదు.",
+  "hi": "WhatsApp कनेक्ट नहीं है, इसलिए यह नहीं गया।",
+  "kn": "ವಾಟ್ಸಾಪ್ ಕನೆಕ್ಟ್ ಆಗಿಲ್ಲ, ಅದಕ್ಕೇ ಇದು ಹೋಗಲಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.failure.other": {
+  "en": "It did not go. The reason is not known.",
+  "te": "ఇది వెళ్ళలేదు. కారణం తెలియదు.",
+  "hi": "यह नहीं गया। वजह पता नहीं है।",
+  "kn": "ಇದು ಹೋಗಲಿಲ್ಲ. ಕಾರಣ ಗೊತ್ತಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "outbox.failure.rejected": {
   "en": "WhatsApp refused it.",
   "te": "WhatsApp దీన్ని ఒప్పుకోలేదు.",
@@ -10729,6 +10795,17 @@
    "kn": "reviewed"
   },
   "humanOnly": true
+ },
+ "catalogue.why.window_closed": {
+  "en": "this customer has not written on WhatsApp in the last 24 hours, so it can't go until they write again.",
+  "te": "ఈ కస్టమర్ గత 24 గంటల్లో WhatsApp లో మెసేజ్ చేయలేదు, అందుకే వాళ్ళు మళ్ళీ రాసే వరకు ఇది వెళ్ళదు.",
+  "hi": "इस ग्राहक ने पिछले 24 घंटों में WhatsApp पर मैसेज नहीं किया, इसलिए जब तक वे फिर से न लिखें, यह नहीं जा सकता।",
+  "kn": "ಈ ಗ್ರಾಹಕರು ಕಳೆದ 24 ಗಂಟೆಯಲ್ಲಿ ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಮೆಸೇಜ್ ಮಾಡಿಲ್ಲ, ಅದಕ್ಕೇ ಅವರು ಮತ್ತೆ ಬರೆಯುವವರೆಗೆ ಇದು ಹೋಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  },
  "catalogue.why.auto_off": {
   "en": "automatic sending is off for this business, so every message waits for approval.",
@@ -37769,6 +37846,17 @@
    "kn": "reviewed"
   },
   "humanOnly": true
+ },
+ "wa.state.needs_attention.moved": {
+  "en": "This number was moved. Connect again to use it here.",
+  "te": "ఈ నంబర్ వేరే చోటుకి మారింది. ఇక్కడ వాడాలంటే మళ్ళీ కనెక్ట్ చేయండి.",
+  "hi": "यह नंबर कहीं और चला गया है। यहाँ इस्तेमाल के लिए दोबारा कनेक्ट करें।",
+  "kn": "ಈ ನಂಬರ್ ಬೇರೆ ಕಡೆಗೆ ಹೋಗಿದೆ. ಇಲ್ಲಿ ಬಳಸಲು ಮತ್ತೆ ಕನೆಕ್ಟ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  },
  "wa.state.updated": {
   "en": "Last changed:",
@@ -96864,6 +96952,17 @@
    "kn": "reviewed"
   }
  },
+ "chats6.row.answered": {
+  "en": "Answered",
+  "te": "జవాబిచ్చారు",
+  "hi": "जवाब दिया",
+  "kn": "ಉತ್ತರಿಸಿದ್ದಾರೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "chats6.none": {
   "en": "No chats here.",
   "te": "ఇక్కడ చాట్స్ లేవు.",
@@ -97016,6 +97115,116 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "chats6.by_you": {
+  "en": "sent by you",
+  "te": "మీరు పంపారు",
+  "hi": "आपने भेजा",
+  "kn": "ನೀವು ಕಳುಹಿಸಿದ್ದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.written_by_you": {
+  "en": "written by you",
+  "te": "మీరు రాశారు",
+  "hi": "आपने लिखा",
+  "kn": "ನೀವು ಬರೆದದ್ದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.by_team": {
+  "en": "sent from {brand}",
+  "te": "{brand} నుండి పంపారు",
+  "hi": "{brand} से भेजा",
+  "kn": "{brand} ಇಂದ ಕಳುಹಿಸಿದ್ದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.written_by_team": {
+  "en": "written in {brand}",
+  "te": "{brand} లో రాశారు",
+  "hi": "{brand} में लिखा",
+  "kn": "{brand} ನಲ್ಲಿ ಬರೆದದ್ದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.by_phone": {
+  "en": "sent from the shop phone",
+  "te": "షాప్ ఫోన్ నుండి పంపారు",
+  "hi": "दुकान के फ़ोन से भेजा",
+  "kn": "ಶಾಪ್ ಫೋನ್‌ನಿಂದ ಕಳುಹಿಸಿದ್ದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.by_system": {
+  "en": "automatic message",
+  "te": "ఆటోమేటిక్ మెసేజ్",
+  "hi": "ऑटोमैटिक मैसेज",
+  "kn": "ಆಟೋಮ್ಯಾಟಿಕ್ ಮೆಸೇಜ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.said.at": {
+  "en": "Queued. It goes out at {time}.",
+  "te": "క్యూలో ఉంది. {time} కి వెళ్తుంది.",
+  "hi": "कतार में है। यह {time} बजे जाएगा।",
+  "kn": "ಕ್ಯೂನಲ್ಲಿದೆ. {time} ಕ್ಕೆ ಹೋಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.said.after_window": {
+  "en": "Queued for {time}, but the customer's 24 hours end at {end}, so it may not go. You can call instead.",
+  "te": "{time} కి క్యూలో ఉంది, కానీ కస్టమర్ 24 గంటలు {end} కి అయిపోతాయి, అందుకే ఇది వెళ్ళకపోవచ్చు. బదులుగా కాల్ చేయొచ్చు.",
+  "hi": "{time} बजे के लिए कतार में है, पर ग्राहक के 24 घंटे {end} बजे खत्म हो जाते हैं, इसलिए यह शायद न जाए। आप कॉल कर सकते हैं।",
+  "kn": "{time} ಕ್ಕೆ ಕ್ಯೂನಲ್ಲಿದೆ, ಆದರೆ ಗ್ರಾಹಕರ 24 ಗಂಟೆ {end} ಕ್ಕೆ ಮುಗಿಯುತ್ತದೆ, ಅದಕ್ಕೇ ಇದು ಹೋಗದೇ ಇರಬಹುದು. ಬದಲಿಗೆ ಕಾಲ್ ಮಾಡಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.said.mfa": {
+  "en": "Saved, and it waits for your OK. Sending needs your two-step code: sign in again with the code, then press Send on it.",
+  "te": "సేవ్ అయింది, మీ OK కోసం వేచి ఉంది. పంపడానికి మీ టూ-స్టెప్ కోడ్ కావాలి: కోడ్‌తో మళ్ళీ సైన్ ఇన్ చేసి, దాని మీద Send నొక్కండి.",
+  "hi": "सेव हो गया, और यह आपकी मंज़ूरी का इंतज़ार कर रहा है। भेजने के लिए आपका टू-स्टेप कोड चाहिए: कोड के साथ फिर से साइन इन करें, फिर उस पर Send दबाएँ।",
+  "kn": "ಸೇವ್ ಆಗಿದೆ, ನಿಮ್ಮ ಓಕೆಗಾಗಿ ಕಾಯುತ್ತಿದೆ. ಕಳುಹಿಸಲು ನಿಮ್ಮ ಟೂ-ಸ್ಟೆಪ್ ಕೋಡ್ ಬೇಕು: ಕೋಡ್ ಜೊತೆ ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಿ, ನಂತರ ಅದರ ಮೇಲೆ Send ಒತ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.said.unconfirmed": {
+  "en": "We could not confirm it. Check the chat before sending again.",
+  "te": "ఇది వెళ్ళిందో లేదో మాకు తెలియలేదు. మళ్ళీ పంపే ముందు చాట్ చూడండి.",
+  "hi": "हम पक्का नहीं कर पाए कि यह गया या नहीं। दोबारा भेजने से पहले चैट देख लें।",
+  "kn": "ಇದು ಹೋಯಿತೋ ಇಲ್ಲವೋ ಗೊತ್ತಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಕಳುಹಿಸುವ ಮೊದಲು ಚಾಟ್ ನೋಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "chats6.written_by_assistant": {

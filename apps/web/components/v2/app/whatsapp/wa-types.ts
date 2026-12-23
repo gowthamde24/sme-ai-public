@@ -14,6 +14,12 @@ export interface AccountActions {
 export interface ReplyResult {
   status: string;
   reason: string;
+  /** when a queued message goes out (quiet hours: the morning); absent from older answers */
+  scheduledFor?: string | null;
+  /** WhatsApp's failure word of a failed message */
+  failure?: string | null;
+  /** one press: `mfa` = the approve needs the second step (the message waits); `unconfirmed` = the answer was lost and the message could not be read again */
+  note?: "mfa" | "unconfirmed" | "window_closed" | null;
 }
 export interface ChatActions {
   reply: (messageId: string, text: string, language: string) => Promise<Out<ReplyResult>>;

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { parseConversationPage, parseThread } from "@/lib/api/whatsapp";
 
-import { assistantOn, chatHandling, CHAT_FILTERS, filterCounts, inFilter, parseChatFilter, sentByAssistant } from "./handling";
+import { assistantOn, chatHandling, CHAT_FILTERS, filterCounts, inFilter, parseChatFilter, senderKey, sentByAssistant } from "./handling";
 
 const L = "11111111-aaaa-4aaa-8aaa-000000000001";
 const conv = (over: Record<string, unknown> = {}) =>
@@ -19,7 +19,10 @@ describe("who is handling a chat", () => {
   });
   it("C1's handled_by wins over what the list shows", () => {
     expect(chatHandling(conv({ handled_by: "needs_you", last_direction: "out" }), false).state).toBe("needs_you");
-    expect(chatHandling(conv({ handled_by: "assistant", last_direction: "in" }), false).state).toBe("assistant");
+    // handled_by "assistant" only means no person is needed now (C1, 23 Dec): who answered comes from last_by
+    expect(chatHandling(conv({ handled_by: "assistant", last_direction: "in" }), false).state).toBe("needs_you");
+    expect(chatHandling(conv({ handled_by: "assistant", last_direction: "out", last_by: "owner" }), false).state).toBe("answered");
+    expect(chatHandling(conv({ handled_by: "assistant", last_direction: "out", last_by: "assistant" }), false).state).toBe("assistant");
     expect(chatHandling(conv({ handled_by: "owner", outcome: "visit_booked" }), false)).toEqual({ state: "done", outcome: "visit_booked" });
     expect(chatHandling(conv({ handled_by: "done", last_direction: "in" }), false).state).toBe("done"); // C1's word for a chat a person finished
   });
@@ -27,9 +30,12 @@ describe("who is handling a chat", () => {
     expect(chatHandling(conv({ outcome: "quote_sent" }), false)).toEqual({ state: "done", outcome: "quote_sent" });
     expect(conv({ outcome: "Not A Word!" }).outcome).toBeNull();
   });
-  it("without the API's words: the customer wrote last = needs you; we wrote last = answered by the assistant", () => {
+  it("without the API's words: the customer wrote last = needs you; we wrote last = 'by assistant' only when last_by says so, else plain 'answered' (planner, 23 Dec)", () => {
     expect(chatHandling(conv({ last_direction: "in" }), false).state).toBe("needs_you");
-    expect(chatHandling(conv({ last_direction: "out" }), false).state).toBe("assistant");
+    expect(chatHandling(conv({ last_direction: "out" }), false).state).toBe("answered");
+    expect(chatHandling(conv({ last_direction: "out", last_by: "assistant" }), false).state).toBe("assistant");
+    for (const by of ["owner", "phone", "system", "robot", null]) expect(chatHandling(conv({ last_direction: "out", last_by: by }), false).state).toBe("answered");
+    expect(filterCounts(["answered"])).toEqual({ all: 1, needs_you: 0, assistant: 0, done: 0 });
     expect(chatHandling(conv({ last_direction: "in", assistant_enabled: false }), false).state).toBe("needs_you");
   });
   it("an odd handled_by is ignored", () => {
@@ -60,12 +66,37 @@ describe("the filters", () => {
 
 describe("the bubbles and the switch", () => {
   const item = (over: Record<string, unknown>) => parseThread({ lead_id: L, name: null, stopped: false, whatsapp_consent: "granted", window_open: true, window_expires_at: null, next_before: null, items: [{ direction: "out", id: L, at: "2026-11-12T10:00:00Z", text: "Hello", status: "sent", ...over }] }).items[0];
-  it("an outgoing message is the assistant's unless the API says the owner wrote it; incoming is never", () => {
-    expect(sentByAssistant(item({}))).toBe(true);
+  it("a message is the assistant's only when the API's `by` says so; missing or unknown names nobody; incoming is never", () => {
+    expect(sentByAssistant(item({}))).toBe(false);
     expect(sentByAssistant(item({ by: "assistant" }))).toBe(true);
     expect(sentByAssistant(item({ by: "owner" }))).toBe(false);
-    expect(sentByAssistant(item({ by: "robot" }))).toBe(true);
+    expect(sentByAssistant(item({ by: "phone" }))).toBe(false);
+    expect(sentByAssistant(item({ by: "robot" }))).toBe(false);
     expect(sentByAssistant({ direction: "in", by: null })).toBe(false);
+  });
+  it("the sender line: assistant, you, another member, the shop phone, a reminder; nothing when the API does not say", () => {
+    expect(senderKey(item({ by: "assistant" }), true)).toBe("chats6.by_assistant");
+    expect(senderKey(item({ by: "assistant" }), false)).toBe("chats6.written_by_assistant");
+    expect(senderKey(item({ by: "owner", by_you: true }), true)).toBe("chats6.by_you");
+    expect(senderKey(item({ by: "owner", by_you: true }), false)).toBe("chats6.written_by_you");
+    expect(senderKey(item({ by: "owner" }), true)).toBe("chats6.by_team");
+    expect(senderKey(item({ by: "owner", by_you: "yes" }), true)).toBe("chats6.by_team");
+    expect(senderKey(item({ by: "phone" }), true)).toBe("chats6.by_phone");
+    expect(senderKey(item({ by: "system" }), true)).toBe("chats6.by_system");
+    expect(senderKey(item({}), true)).toBeNull();
+    expect(senderKey(item({ by: "robot" }), true)).toBeNull();
+    expect(senderKey({ direction: "in", by: "customer" }, true)).toBeNull();
+  });
+  it("reads photos' small pictures only in their shape; anything else keeps the count", () => {
+    expect(item({ photos: 1, media: [{ position: 0, thumb_url: "https://x.test/a.jpg" }] }).media).toEqual([{ position: 0, thumb_url: "https://x.test/a.jpg" }]);
+    expect(item({ photos: 1, media: [{ position: 0, thumb_url: "javascript:alert(1)" }] }).media).toEqual([{ position: 0, thumb_url: null }]);
+    expect(item({ photos: 1, media: [{ position: "0" }] }).media).toBeUndefined();
+    expect(item({ photos: 1 }).media).toBeUndefined();
+  });
+  it("auto_reply_available is true only when the API says true", () => {
+    expect(parseThread({ lead_id: L, name: null, stopped: false, whatsapp_consent: "granted", window_open: true, window_expires_at: null, next_before: null, items: [], auto_reply_available: true }).autoReplyAvailable).toBe(true);
+    expect(parseThread({ lead_id: L, name: null, stopped: false, whatsapp_consent: "granted", window_open: true, window_expires_at: null, next_before: null, items: [] }).autoReplyAvailable).toBe(false);
+    expect(conv({ auto_reply_available: "yes" }).autoReplyAvailable).toBe(false);
   });
   it("the switch: the owner's cookie wins, then the API, then on", () => {
     expect(assistantOn(null, [], L)).toBe(true);

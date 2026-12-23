@@ -86,7 +86,7 @@ export function ItemView({ base, item, role, words, lead, saved, send, undo = nu
             </dl>
             {send ? (
               item.active && item.photos.length > 0 ? (
-                <SendToCustomer itemId={item.id} name={item.name} photos={item.photos} words={words} actions={send} lead={lead} outboxHref={`${base}/outbox`} todayHref={base} />
+                <SendToCustomer itemId={item.id} name={item.name} photos={item.photos} words={words} actions={send} lead={lead} outboxHref={`${base}/outbox`} todayHref={base} sendNow={admin} />
               ) : (
                 <p className={`${card} text-base`} data-part="send-hidden">
                   {say(words, "catalogue.send.inactive")}{" "}

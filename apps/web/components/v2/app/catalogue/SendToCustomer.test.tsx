@@ -245,3 +245,18 @@ describe("sending to the outbox", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("That did not work.");
   });
 });
+
+describe("recheck N2: one id per attempt, kept with what it was made for", () => {
+  it("a refused send pressed again unchanged is the same id; a changed caption is a new id", async () => {
+    vi.spyOn(crypto, "randomUUID").mockReturnValueOnce("77777777-7777-4777-8777-000000000001").mockReturnValueOnce("77777777-7777-4777-8777-000000000002");
+    const sendFn = vi.fn(async (_input: { messageId: string; text: string }) => ({ ok: false as const, error: "We could not confirm it. Check the chat before sending again." }));
+    show({ actions: fakeSendActions({ send: sendFn }), lead: { leadId: IDS.LEAD_FOUND, label: "Sri Lakshmi Silks" } });
+    await send();
+    await send();
+    expect(sendFn.mock.calls[1][0]).toMatchObject({ messageId: "77777777-7777-4777-8777-000000000001" });
+    expect(sendFn.mock.calls[0][0].messageId).toBe("77777777-7777-4777-8777-000000000001");
+    type("Caption", "A different caption here");
+    await send();
+    expect(sendFn.mock.calls[2][0]).toMatchObject({ messageId: "77777777-7777-4777-8777-000000000002", text: "A different caption here" });
+  });
+});
