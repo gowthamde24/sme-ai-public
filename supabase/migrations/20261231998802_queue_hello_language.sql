@@ -11,9 +11,10 @@
 --   app.queued_hello(tenant, lead)                                = the ONE place that says which hello goes now: the customer's own language (the lead's, else app.outreach_lang), else English; its exact
 --                                                                   words; or why none goes (already = one went in the last 24 hours, hello_not_approved, marketing_blocked = the picked template is
 --                                                                   marketing and the customer has not agreed to marketing). The page shows it BEFORE Send and the queue sends the same one.
---   public.queued_reply_create: sends that hello. Any other error keeps its own code; nothing is queued then, as before. The person's own Send is the approval of the hello (coordinator, 23 Dec 2026),
---                               exactly as the release approves the typed message today: only a hello that waits because the workspace's automatic sending is off (`auto_off`) is approved, by the person
---                               who pressed (Owner, Admin or Sales). A hello held for any other reason (its words show money, a promise, ...) still waits for a person. The night rule holds: at night it
+--   public.queued_reply_create: sends that hello. Any other error keeps its own code; nothing is queued then, as before. The Owner's or an Admin's own Send is the approval of the hello
+--                               (coordinator, 23 and 24 Dec 2026), as one press sends their own reply in an open chat: only a hello that waits because the workspace's automatic sending is off (`auto_off`)
+--                               is approved, by the person who pressed. Sales' Send approves nothing, as in an open chat: the hello waits for an OK, and the page says so before Send.
+--                               A hello held for any other reason (its words show money, a promise, ...) still waits for a person. The night rule holds: at night it
 --                               is planned for the morning, by the same words as public.outbox_decide. No other message is touched, an automatic one neither.
 --   public.queued_reply_hello(tenant, lead)                       = the hello for the page: `next` (the one that would go, with its words), `why_not`, `last` (the latest one and what became of it).
 --                                                                   Owner, Admin and Sales. A NEW function: the answers of queued_reply_get and _create keep their exact shape, so an older API still
@@ -74,11 +75,12 @@ $q$);
       perform app.composer_error('marketing_blocked');
     end;
 $q$, $q$    perform app.conversation_template_send_in(v_tmsg, p_tenant_id, p_lead_id, (v_hello ->> 'template_id')::uuid, v_hello ->> 'language');   -- an error keeps its own code
-    -- the person pressed Send and saw these words: that is the approval, as at the release of the typed message; every other reason still waits for a person; the hours stay as in outbox_decide
+    -- the Owner or an Admin pressed Send and saw these words: that is the approval; Sales' press is not (as in an open chat); every other reason still waits for a person; the hours stay as in outbox_decide
     update public.outbox_messages m
        set status = 'queued', reason = 'owner_approved', decided_by = v_uid, decided_at = v_now,
            scheduled_for = case when app.outbox_active_conversation(p_tenant_id, m.lead_id, m.category, v_now) or app.outbox_person_window(p_tenant_id, m.contact_id, m.category, v_now) then v_now else app.outbox_next_open(v_now, p_tenant_id) end
-     where m.id = v_tmsg and m.tenant_id = p_tenant_id and m.status = 'needs_approval' and m.reason = 'auto_off';
+     where m.id = v_tmsg and m.tenant_id = p_tenant_id and m.status = 'needs_approval' and m.reason = 'auto_off'
+       and app.has_tenant_role(p_tenant_id, array['owner', 'admin']::public.app_role[]);
     v_cc := 'sent';
 $q$);
   execute v;
@@ -122,7 +124,8 @@ begin
   v_text := app.wa_template_render(t, p_tenant, v_contact.id, app.wa_third_for(t, p_tenant, p_lead, null));
   v_dec := app.outbox_decide_content(p_tenant, p_lead, btrim(v_text), 'followup', false, false, v_now);
   return jsonb_build_object('template_id', t.id, 'language', t.language, 'text', v_text,
-                            'needs_approval', v_dec ->> 'status' = 'needs_approval' and v_dec ->> 'reason' <> 'auto_off');
+                            -- for the person who looks: the Owner's and an Admin's Send approves what waits only because automatic sending is off, Sales' does not
+                            'needs_approval', v_dec ->> 'status' = 'needs_approval' and (v_dec ->> 'reason' <> 'auto_off' or not app.has_tenant_role(p_tenant, array['owner', 'admin']::public.app_role[])));
 end;
 $$;
 revoke all on function app.queued_hello(uuid, uuid) from public, anon, authenticated, service_role;
