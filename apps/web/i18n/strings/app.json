@@ -108908,6 +108908,28 @@
    "kn": "reviewed"
   }
  },
+ "today.ask.visit": {
+  "en": "Visit request: read the chat and confirm the day and time",
+  "te": "సందర్శన అభ్యర్థన: చాట్ చదివి రోజు, సమయం నిర్ధారించండి",
+  "hi": "विज़िट की रिक्वेस्ट: चैट पढ़ें और दिन और समय पक्का करें",
+  "kn": "ಭೇಟಿಯ ಕೋರಿಕೆ: ಚಾಟ್ ಓದಿ, ದಿನ ಮತ್ತು ಸಮಯವನ್ನು ದೃಢಪಡಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.ask.visit_changed": {
+  "en": "Visit request changed: read the chat",
+  "te": "సందర్శన అభ్యర్థన మారింది: చాట్ చదవండి",
+  "hi": "विज़िट की रिक्वेस्ट बदली है: चैट पढ़ें",
+  "kn": "ಭೇಟಿಯ ಕೋರಿಕೆ ಬದಲಾಗಿದೆ: ಚಾಟ್ ಓದಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "today.ask.badge": {
   "en": "Waiting for your answer",
   "te": "మీ జవాబు కావాలి",

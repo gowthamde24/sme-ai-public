@@ -5,11 +5,11 @@
 --      The staff's own screens (public.visit_settings_get, public.visit_slots, public.visit_book) are untouched: they still start from the built-in week, and a person looks at it.
 --   2. A property the owner marked SOLD still gave its price on calls. app.phone_exact_prices leaves it out, and public.phone_fact_pack names it in a NEW key, sold (present only when there is one), so the call says it
 --      is no longer available. An older API ignores the key.
---   3. A visit request from WhatsApp at such a business (item 'Visit request: "<the customer's own words>"', written by the API) is its own open item: public.scheduler_auto_reply_note kept one open item per customer
---      and kind, so the request replaced "Send photos", and a later promise replaced the request. Now a request updates only an open request, any other promise only another promise, and a day named for something else
---      is never put on the request. One customer at a time: an advisory transaction lock with its own key ('auto_reply_note:'), taken before the function's first write; no other function takes this key, so no two
---      functions can wait for each other through it. public.appointment_next_for_customer also says request_open (only when there is one), so "change" and "cancel" reach the team.
---   4. Such an item holds a person's own words: price_asks.item is now a PII column (erased with the workspace, swept when a person is forgotten) and stays out of the audit trail.
+--   3. A visit request from WhatsApp at such a business is its own open item with a FIXED text, never the customer's words: 'Visit request: read the chat and confirm the day and time', and after "change" or "cancel"
+--      'Visit request changed: read the chat' (written by the API; the card links to the chat). public.scheduler_auto_reply_note kept one open item per customer and kind, so the request replaced "Send photos", and a
+--      later promise replaced the request. Now a request updates only an open request and moves it up again (asked_at), any other promise only another promise, and a day named for something else is never put on the
+--      request. One customer at a time: an advisory transaction lock with its own key ('auto_reply_note:'), taken before the function's first write; no other function takes this key, so no two functions can wait for
+--      each other through it. public.appointment_next_for_customer also says request_open (only when there is one), so "change" and "cancel" reach the team.
 -- PATCHES of live definitions; each stops unless its line is there exactly once. No data is changed. Rights and search_path stay as they are (create or replace keeps them).
 -- Any release order works: an older API reads 'no_hours' as no free time and ignores sold; a newer API without this migration behaves as before.
 -- Way back: the reverse replaces.
@@ -75,34 +75,32 @@ $q$ || v_old);
   if (length(v_def) - length(replace(v_def, v_old, ''))) / length(v_old) <> 1 then
     raise exception 'scheduler_auto_reply_note has changed: the visit-request patch no longer fits';
   end if;
-  v_def := replace(v_def, v_old, $q$and a.kind = p_kind and a.answered_at is null and (a.item ~ '^Visit request: ') = (v_item ~ '^Visit request: ') order by$q$);
+  v_def := replace(v_def, v_old, $q$and a.kind = p_kind and a.answered_at is null and (a.item ~ '^Visit request( changed)?: ') = (v_item ~ '^Visit request( changed)?: ') order by$q$);
   -- 3c. the open item of the other kind about the same thing
   v_old := $q$and (lower(a.item) = lower(v_item) or$q$;
   if (length(v_def) - length(replace(v_def, v_old, ''))) / length(v_old) <> 1 then
     raise exception 'scheduler_auto_reply_note has changed: the other-kind patch no longer fits';
   end if;
-  v_def := replace(v_def, v_old, $q$and (a.item ~ '^Visit request: ') = (v_item ~ '^Visit request: ') $q$ || v_old);
+  v_def := replace(v_def, v_old, $q$and (a.item ~ '^Visit request( changed)?: ') = (v_item ~ '^Visit request( changed)?: ') $q$ || v_old);
   -- 3d. a day named without a promise
   v_old := $q$and answered_at is null and needed_by is distinct from v_by$q$;
   if (length(v_def) - length(replace(v_def, v_old, ''))) / length(v_old) <> 1 then
     raise exception 'scheduler_auto_reply_note has changed: the deadline patch no longer fits';
   end if;
-  execute replace(v_def, v_old, $q$and answered_at is null and item !~ '^Visit request: ' and needed_by is distinct from v_by$q$);
-  -- 3e. "change" and "cancel" need to know that a request is open
+  v_def := replace(v_def, v_old, $q$and answered_at is null and item !~ '^Visit request( changed)?: ' and needed_by is distinct from v_by$q$);
+  -- 3e. an updated request moves up in the list again
+  v_old := $q$update public.price_asks set item = v_item, needed_by = coalesce(v_by, needed_by) where id = v_ask;$q$;
+  if (length(v_def) - length(replace(v_def, v_old, ''))) / length(v_old) <> 1 then
+    raise exception 'scheduler_auto_reply_note has changed: the move-up patch no longer fits';
+  end if;
+  execute replace(v_def, v_old, $q$update public.price_asks set item = v_item, needed_by = coalesce(v_by, needed_by), asked_at = case when v_item ~ '^Visit request( changed)?: ' then app.outbox_now() else asked_at end where id = v_ask;$q$);
+  -- 3f. "change" and "cancel" need to know that a request is open
   v_def := pg_get_functiondef('public.appointment_next_for_customer(uuid, uuid)'::regprocedure);
   v_old := $q$return jsonb_build_object('visit_id', null);$q$;
   if (length(v_def) - length(replace(v_def, v_old, ''))) / length(v_old) <> 1 then
     raise exception 'appointment_next_for_customer has changed: the open-request patch no longer fits';
   end if;
   execute replace(v_def, v_old, $q$return jsonb_build_object('visit_id', null)
-      || case when exists (select 1 from public.price_asks a where a.tenant_id = p_tenant_id and a.lead_id = p_lead_id and a.answered_at is null and a.item ~ '^Visit request: ') then '{"request_open": true}'::jsonb else '{}'::jsonb end;$q$);
+      || case when exists (select 1 from public.price_asks a where a.tenant_id = p_tenant_id and a.lead_id = p_lead_id and a.answered_at is null and a.item ~ '^Visit request( changed)?: ') then '{"request_open": true}'::jsonb else '{}'::jsonb end;$q$);
 end;
 $patch$;
-
--- 4. the item may hold a person's own words
-comment on column public.price_asks.item is 'PII: what the customer asked about, for a visit request in their own words, clean text (guarded by app.text_is_clean in the CHECK), at most 120 characters. Erased with the workspace.';
-insert into erasure.registry (table_name, column_name, scope, strategy, replacement) values
-  ('price_asks', 'item', 'tenant', 'tombstone', 'erased:1'),
-  ('price_asks', 'item', 'sweep', 'substring', 'erased:1');
-drop trigger audit_price_asks on public.price_asks;
-create trigger audit_price_asks after insert or update or delete on public.price_asks for each row execute function app.audit_row_change('price_ask', 'item');

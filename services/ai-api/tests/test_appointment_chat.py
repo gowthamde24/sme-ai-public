@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 
-from app.autoreply.booking import ITEM_MAX, BookingFlow, request_item
+from app.autoreply.booking import REQUEST, REQUEST_CHANGED, BookingFlow
 from app.tenancy.repository import RepositoryError
 from app.visits import booking_texts as bt
 
@@ -122,11 +122,11 @@ def noted(repo: FakeBooking) -> list[Any]:
         ("ಮಂಗಳವಾರ ಸಂಜೆ 5 ಗಂಟೆಗೆ ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಬೇಕು", "kn"),
     ],
 )
-def test_without_saved_opening_hours_the_request_goes_to_the_team_in_the_customers_own_words(text: str, language: str) -> None:
+def test_without_saved_opening_hours_the_request_goes_to_the_team_as_a_fixed_line(text: str, language: str) -> None:
     f, repo = flow(offer=NO_HOURS)
     r = f.handle("tok", item(text))
     assert r is not None and r.language == language and r.text == bt.TEMPLATES[language]["request_passed"] and r.hold == (language != "en")
-    assert noted(repo) == [(True, "follow_up", f'Visit request: "{text}"', None)]   # no date from us
+    assert noted(repo) == [(True, "follow_up", REQUEST, None)]   # no date from us
     assert "?" not in r.text and not any(ch.isdigit() for ch in r.text), "nothing is asked and no time is said"
 
 
@@ -158,13 +158,13 @@ def test_change_and_cancel_while_a_request_is_open_update_it_and_say_so(text: st
     f, repo = flow(offer=NO_HOURS, cancel={"status": "no_visit"}, note={"outcome": "updated"}, **{"next": OPEN})
     r = f.handle("tok", item(text))
     assert r is not None and r.language == language and r.text == bt.TEMPLATES[language]["team_told"]
-    assert noted(repo) == [(True, "follow_up", f'Visit request: "{text}"', None)] and "offer" not in [c[0] for c in repo.calls]
+    assert noted(repo) == [(True, "follow_up", REQUEST_CHANGED, None)] and "offer" not in [c[0] for c in repo.calls]
 
 
 def test_a_visit_the_team_booked_is_moved_by_the_team_when_there_are_no_saved_hours() -> None:
     f, repo = flow(offer=NO_HOURS, **{"next": {"visit_id": str(uuid.uuid4()), "starts_at": T1.isoformat()}})
     r = f.handle("tok", item("reschedule to Friday please"))
-    assert r is not None and r.text == bt.TEMPLATES["en"]["team_told"] and noted(repo) == [(True, "follow_up", 'Visit request: "reschedule to Friday please"', None)]
+    assert r is not None and r.text == bt.TEMPLATES["en"]["team_told"] and noted(repo) == [(True, "follow_up", REQUEST_CHANGED, None)]
 
 
 @pytest.mark.parametrize("answer", [{"outcome": "nothing"}, {"outcome": "not_found"}, {}, RepositoryError()])
@@ -175,12 +175,10 @@ def test_nothing_is_promised_when_the_request_cannot_be_written_down(answer: Any
         assert r is not None and r.text == bt.TEMPLATES["en"]["not_passed"] and "team" not in r.text
 
 
-def test_the_teams_line_fits_the_list_and_carries_no_number() -> None:
-    long = "Can I visit your shop with my family " * 6
-    line = request_item(long)
-    assert len(line) <= ITEM_MAX and line.startswith('Visit request: "Can I visit your shop') and line.endswith('…"') and " …" not in line
-    assert request_item('visit "today"\n call +91 98765 43210 or a.b@c.in\u200b') == "Visit request: \"visit 'today' call (number) or (e-mail)\""
-    assert len(request_item("क" * 400)) == ITEM_MAX
+def test_the_teams_lines_fit_the_list_and_carry_nothing_of_the_customer() -> None:
+    f, repo = flow(offer=NO_HOURS)
+    f.handle("tok", item("Book a visit, I am Asha, 98765 43210, a.b@c.in"))
+    assert noted(repo) == [(True, "follow_up", REQUEST, None)] and len(REQUEST) <= 120 and len(REQUEST_CHANGED) <= 120
 
 
 def test_when_the_owner_has_not_switched_booking_on_nothing_changes() -> None:
