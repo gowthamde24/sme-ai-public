@@ -116,6 +116,8 @@ select is(pg_temp.get('a_owner', 'a', 'total'), '1', 'F16: and no longer counts'
 select is(pg_temp.sc('a_owner', format('select count(*)::text from app.today_line_renewal(%L)', tests.tid('a'))), '1', 'F17: the Needs-you item stays');
 select pricing.credit(tests.tid('a'), 'topup', 'pay_xl_2', 20000);
 select is(pg_temp.renew() ->> 'renewed', '1', 'F18: credits added: the next pass renews it');
+select is((select channel_state from pricing.extra_lines where id = (select (j::jsonb ->> 'id')::uuid from got3)) || '/' || pg_temp.get('a_owner', 'a', 'total'), 'checking/1', 'F19a: it resumes through checking (998780): not counted until VoiceLink shows it again');
+select pg_temp.chan('a_owner', (select j::jsonb ->> 'id' from got3), true);
 select is(pg_temp.get('a_owner', 'a', 'total'), '2', 'F19: and it works again');
 select is(pg_temp.sc('a_owner', format('select count(*)::text from app.today_line_renewal(%L)', tests.tid('a'))), '0', 'F20: the Needs-you item is gone');
 select is(pricing.balance_of(tests.tid('a')), 100::bigint, 'F21: Rs 199 for the month came out of the credits added');
@@ -200,7 +202,9 @@ select is(pg_temp.j(pg_temp.sc('a_owner', format('select public.extra_line_cance
 select is(pg_temp.bal() - (select b from b6), 19900::bigint, 'K25: and refunds it');
 
 -- a change by hand stops writing; only the operator's rebase (with a reason) clears it
-select is(pg_temp.j(pg_temp.obs(7), 'hold'), 'hand_change', 'K26: 7 is neither seen, tried nor wanted: held');
+select is(pg_temp.j(pg_temp.obs(7), 'odd') || '/' || coalesce(pg_temp.j(pg_temp.st('hook'), 'hold'), 'none'), 'true/none', 'K26a: 7 once (neither seen, tried nor wanted): read again before deciding');
+select is(pg_temp.sc('outsider', format('select public.extra_channel_trying(%L, 4)::text', tests.tid('a'))), 'false', 'K26b: and nothing is written meanwhile');
+select is(pg_temp.j(pg_temp.obs(7), 'hold'), 'hand_change', 'K26: 7 twice in a row: changed by hand, held');
 select is(pg_temp.sc('outsider', format('select public.extra_channel_trying(%L, 4)::text', tests.tid('a'))), 'false', 'K27: no write while held');
 select pg_temp.sc('outsider', format('select public.extra_channel_hold(%L, null)::text', tests.tid('a')));
 select is(pg_temp.j(pg_temp.st('hook'), 'hold'), 'hand_change', 'K28: the worker cannot clear a hand change');
@@ -208,6 +212,7 @@ select throws_ok(format('select app.operator_extra_channel_rebase(%L, %L)', test
 create temp table k7 as select pg_temp.buy('a_owner', 'a', 'key_a_00011') as j;
 select throws_ok(format('select app.operator_extra_channel_rebase(%L, %L)', tests.tid('a'), 'staff raised it in the portal for a test'), 'SM954', null, 'K30: refused while a line is checking');
 select pg_temp.chan('a_owner', (select j::jsonb ->> 'id' from k7), false);
+select is((select string_agg(channel_state || ':' || buy_key, ',' order by buy_key) from pricing.extra_lines where tenant_id = tests.tid('a') and channel_state = 'checking'), null, 'K30b: nothing is being set up any more');
 select is(app.operator_extra_channel_rebase(tests.tid('a'), 'staff raised it in the portal for a test') ->> 'base', '4', 'K31: base = 7 seen - 3 working lines');
 select is(pg_temp.j(pg_temp.st('hook'), 'hold'), null, 'K32: the hold is cleared');
 select ok(exists (select 1 from public.audit_events e where e.tenant_id = tests.tid('a') and e.action = 'extra_line.rebased'), 'K33: audited');
@@ -233,6 +238,31 @@ select pg_temp.sc('outsider', format('select public.ops_extra_channel_report(%L,
 select pg_temp.sc('outsider', format('select public.ops_extra_channel_report(%L, %L, %L)::text', tests.tid('a'), 'too_few', 'The client holds 1 channel fewer than paid for.'));
 select is((select count(*) from admin.alerts where kind = 'extra_channel' and acknowledged_at is null), 1::bigint, 'K42: one alert per client and word');
 select is((select count(*) from admin.alerts where kind = 'telephony_setting'), 0::bigint, 'K43: never the recording check''s alert');
+
+-- L. the review of the one-writer design: the key before any check, refunds without a read, a safe rebase, a paused line resumes through checking
+select is(pg_temp.j(pg_temp.sc('a_owner', format('select public.extra_line_by_key(%L, %L)::text', tests.tid('a'), 'key_a_00006')), 'replayed'), 'true', 'L1: a repeated press finds its line first');
+select is(pg_temp.sc('a_owner', format('select public.extra_line_by_key(%L, %L)::text', tests.tid('a'), 'key_a_99999')), null, 'L2: a new key finds nothing');
+select is(pg_temp.sc('a_admin', format('select public.extra_line_by_key(%L, %L)::text', tests.tid('a'), 'key_a_00006')), 'ERR:42501', 'L3: the Owner only');
+
+select throws_ok(format('select app.operator_extra_channel_rebase(%L, %L)', tests.tid('a'), 'nothing is held but someone asked anyway'), 'SM954', null, 'L4: no rebase without a hold');
+update telephony.business_clients set channel_hold = 'hand_change', channel_seen = 2 where tenant_id = tests.tid('a');
+select throws_ok(format('select app.operator_extra_channel_rebase(%L, %L)', tests.tid('a'), 'the portal shows two channels only'), 'SM954', null, 'L5: never below the shop''s own channel and its paid lines (2 < 1 + 2)');
+update telephony.business_clients set channel_hold = null, channel_seen = 6 where tenant_id = tests.tid('a');
+
+create temp table l1 as select pg_temp.buy('a_owner', 'a', 'key_a_00012') as j;
+update pricing.extra_lines set checking_since = now() - interval '16 minutes' where id = (select (j::jsonb ->> 'id')::uuid from l1);
+create temp table bl1 as select pg_temp.bal() as b;
+select is(pg_temp.sc('outsider', 'select public.extra_channel_expire()::text'), '1', 'L6: refunded at the start of a pass, without any read');
+select is(pg_temp.bal() - (select b from bl1), 19900::bigint, 'L7: the first month went back');
+select is(pg_temp.sc('hook', 'select public.extra_channel_expire()::text'), 'ERR:42501', 'L8: the worker only');
+
+update pricing.extra_lines set status = 'paused', paused_at = now(), paid_until = now() - interval '1 day' where id = (select (j::jsonb ->> 'id')::uuid from k2);
+select pg_temp.renew();
+select is((select channel_state || '/' || status || '/' || (channel_ref like 'resume-%')::text from pricing.extra_lines where id = (select (j::jsonb ->> 'id')::uuid from k2)), 'checking/active/true', 'L9: a paused line paid again resumes through checking, never straight to working');
+update pricing.extra_lines set checking_since = now() - interval '16 minutes' where id = (select (j::jsonb ->> 'id')::uuid from k2);
+create temp table bl2 as select pg_temp.bal() as b;
+select pg_temp.sc('outsider', 'select public.extra_channel_expire()::text');
+select is(pg_temp.bal() - (select b from bl2), 19900::bigint, 'L10: the month paid on resuming is refunded too (its own refund key, never swallowed by the first month''s)');
 
 -- I. nobody writes the table directly
 select is(has_table_privilege('authenticated', 'pricing.extra_lines', 'insert') or has_table_privilege('authenticated', 'pricing.extra_lines', 'update') or has_table_privilege('authenticated', 'pricing.extra_lines', 'delete'), false, 'I1: no direct write');
