@@ -124,12 +124,12 @@ def test_every_language_of_the_heading_buttons(lang: str) -> None:
 def test_the_labels_are_the_ones_the_app_writes() -> None:
     """The web's strings, the API's own headings and the titles of notes made from a document: a changed label must be changed in fact_pack too."""
     strings = json.loads((Path(__file__).parents[3] / "apps/web/i18n/strings/app.json").read_text(encoding="utf-8"))
-    is_rule = {"never_say", "discounts", "handover"}
+    kinds = {"never_say": 0, "handover": 1, "discounts": 2, "delivery": 3, "payment": 3, "tone": 5}
     labels = [(k.removeprefix("ctx.sec."), v[lang]) for k, v in strings.items() if k.startswith("ctx.sec.") for lang in ("en", "te", "hi", "kn")]
     labels += [(k, label) for k, label, _ in rules.PROMPTS] + list(TITLES.items())
     assert len(labels) > 60
     for key, label in labels:
-        assert fp._heading(f"## {label}") is (key in is_rule) and fp._heading(label) is (key in is_rule), (key, label)
+        assert fp._heading(f"## {label}") == (kinds.get(key, fp.OTHER), fp.HASH) and fp._heading(label) == (kinds.get(key, fp.OTHER), fp.BARE), (key, label)
 
 
 def test_notes_without_a_rules_heading_are_cut_as_before() -> None:
@@ -177,3 +177,92 @@ def test_the_setup_list_counts_rows_not_lines_and_shows_the_first_range_of_the_c
 
 def test_the_automatic_reply_gives_no_room_to_rules_it_does_not_read() -> None:
     assert facts_from(SHOP) == facts_from({**SHOP, "notes": ""})
+
+
+# ---------------------------------------------------------------------------- headings as owners type them: capitals, a colon, or a bare label
+PLAIN = """WHERE IS THE SHOP
+Example Silks is on Example Road in Exampletown, opposite the old bus stand. Look for the green board on the first floor.
+Two wheelers can park in front, cars can park behind the temple tank.
+TIMINGS
+Open every day from ten in the morning to eight in the evening. On festival days we close early, please call before you come.
+WHAT WE SELL
+Pure silk sarees woven on our own looms, soft silk, cotton, half sarees and blouse pieces. Wedding sarees are our main work.
+We also do falls, tassels and blouse stitching. Stitching takes about a week, and longer in the wedding season.
+Every silk saree has a silk mark label. We show the back side of the weave to every customer who asks for it.
+We have new designs every month and keep some pieces only for wedding families who book a visit.
+PRICES
+Each saree has its own price because the zari and the weight are different. Say the range and invite the customer to the shop.
+Do not compare our prices with online shops. If they send a photo, the owner can tell the price of that piece.
+Blouse stitching and falls are charged separately, and the team tells the charge in the shop.
+DISCOUNTS
+Only the owner decides a discount, and only in the shop. Do not give any percentage on the phone.
+ORDERS, DELIVERY, PAYMENT
+Take the name, the town and what they want, and say the team will call back to confirm. Never confirm an order on the call.
+We send by courier all over India after full payment. UPI and bank transfer are fine, there is no cash on delivery.
+WHOLESALE
+Shops can buy from ten sarees. Ask for the shop name and the town and pass it to the owner.
+HAND OVER TO THE OWNER
+A wedding order, a complaint, a damaged saree, a wholesale customer, or anyone who asks for the owner by name. Say that the owner will call back.
+NEVER SAY OR PROMISE
+Never promise a delivery date, a discount or a stock of one colour. Never say a saree is pure silk if the list does not say it.
+Never speak about other shops in the town, and never guess when you do not know.
+TONE
+Warm and respectful, short answers. Speak Telugu with the usual English words, and say andi."""
+PLAIN_RULES = PLAIN[PLAIN.index("DISCOUNTS\n"):].splitlines()
+
+
+def test_notes_with_headings_in_capitals_keep_every_rule_in_a_full_call() -> None:
+    assert 2100 < len(PLAIN) < 2300
+    for raw in ({"hours": HOURS, "place": PLACE, "price_ranges": SAME}, {"hours": HOURS, "place": PLACE, "price_ranges": SAME, "faqs": FAQS[:3], "items": ITEMS[:4]}):
+        pack = fp.build({**raw, "notes": PLAIN})
+        notes = of(pack, "notes")
+        assert [x for x in notes if x in PLAIN_RULES] == PLAIN_RULES and pack.tokens <= fp.MAX_TOKENS
+        assert all(any(r["name"] in x for x in of(pack, "price")) for r in SAME)
+
+
+def test_a_shop_with_everything_full_keeps_them_too_and_longer_rules_go_by_weight() -> None:
+    pack = fp.build({**SHOP, "notes": PLAIN})
+    assert [x for x in of(pack, "notes") if x in PLAIN_RULES] == PLAIN_RULES and pack.tokens <= fp.MAX_TOKENS
+    assert len(of(pack, "catalogue")) >= 5
+    longer = PLAIN.replace("WHOLESALE\n", "WHOLESALE\n" + "Ask what they sell in their own shop today, and how many pieces a month.\n" * 12)
+    notes = of(fp.build({**SHOP, "notes": longer}), "notes")
+    for head, line in (("NEVER SAY OR PROMISE", "Never promise a delivery date"), ("HAND OVER TO THE OWNER", "A wedding order"), ("DISCOUNTS", "Only the owner decides")):
+        assert notes[notes.index(head) + 1].startswith(line)
+
+
+def sections(text: str) -> list[str]:
+    lines = fp.note_lines(text)
+    return [" | ".join(lines[i] for i in s) for s in fp._rule_sections(lines)]
+
+
+def test_the_order_in_which_the_rules_are_chosen() -> None:
+    assert [s.split(" | ")[0] for s in sections(PLAIN)] == ["NEVER SAY OR PROMISE", "HAND OVER TO THE OWNER", "DISCOUNTS", "ORDERS, DELIVERY, PAYMENT", "WHOLESALE", "TONE"]
+
+
+@pytest.mark.parametrize(("line", "kind"), [
+    ("DON'T SAY", 0), ("Don’t promise:", 0), ("WHAT NOT TO SAY", 0), ("Call the owner:", 1), ("HANDOVER", 1), ("Discount", 2), ("Orders and payment", 3), ("DELIVERY", 3), ("Wholesale", 4), ("Tone:", 5), ("TIMINGS", fp.OTHER), ("Our address:", fp.OTHER), ("OUR STORY", fp.OTHER),
+    ("ఏం చెప్పకూడదు:", 0), ("ఓనర్‌కి కాల్:", 1), ("డిస్కౌంట్", 2), ("ఆర్డర్లు, డెలివరీ, పేమెంట్", 3), ("హోల్‌సేల్", 4), ("మాట తీరు:", 5),
+    ("क्या न कहें:", 0), ("मालिक को कॉल", 1), ("डिस्काउंट:", 2), ("ऑर्डर, डिलीवरी, पेमेंट", 3), ("थोक", 4), ("टोन", 5),
+    ("ಏನು ಹೇಳಬಾರದು:", 0), ("ಮಾಲೀಕರಿಗೆ ಕಾಲ್", 1), ("ಡಿಸ್ಕೌಂಟ್", 2), ("ಆರ್ಡರ್, ಡೆಲಿವರಿ, ಪಾವತಿ", 3), ("ಹೋಲ್‌ಸೇಲ್", 4), ("ಟೋನ್", 5),
+])
+def test_a_heading_is_known_by_its_meaning(line: str, kind: int) -> None:
+    found = fp._heading(line)
+    assert found is not None and found[0] == kind
+
+
+@pytest.mark.parametrize("line", [
+    "We never close on Sundays", "Discounts only for weddings", "Discount is decided by the owner.", "Orders above ten sarees go by lorry", "NEVER GIVE CREDIT.", "- Discounts", "- NEVER ON CREDIT", "UPI, GPAY", "10 AM TO 8 PM", "GST",
+    "If a customer asks for a big discount on the phone, say this:", "Payment by UPI or cash", "Tone down the colours", "Wholesale customers get a separate list",
+    "డిస్కౌంట్ యజమాని మాత్రమే చెప్తారు", "ఆర్డర్ ఫోన్‌లో తీసుకోవద్దు", "छूट सिर्फ़ मालिक देते हैं", "स्टोन", "ऑर्डर फ़ोन पर न लें", "ಡಿಸ್ಕೌಂಟ್ ಮಾಲೀಕರು ಮಾತ್ರ ಕೊಡುತ್ತಾರೆ", "ಆರ್ಡರ್ ಫೋನ್‌ನಲ್ಲಿ ಬೇಡ",
+])
+def test_a_sentence_with_such_a_word_is_not_a_heading(line: str) -> None:
+    assert fp._heading(line) is None
+
+
+def test_an_item_of_a_list_does_not_become_a_heading() -> None:
+    for never in ("NEVER SAY", "Never say:", "Never say", "## Never say"):
+        text = f"{never}\nDiscounts\nFree delivery\nThe owner's number"
+        assert sections(text) == [" | ".join(text.splitlines())], "'Discounts' alone would lose the 'never'"
+    assert sections("NEVER SAY\nAny date\nDiscounts:\nTen percent\nTIMINGS\nTen to eight") == ["NEVER SAY | Any date | Discounts: | Ten percent"]
+    assert sections("PAYMENT\nUPI, GPAY\nAdvance is half\nTONE") == ["PAYMENT | UPI, GPAY | Advance is half | TONE"], "a last line has nothing under it"
+    assert sections("WE SELL SAREES\nNEVER CLOSE EARLY\nCALL US ANY DAY\nopen") == [], "notes in capitals throughout"

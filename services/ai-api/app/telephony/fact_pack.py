@@ -20,7 +20,7 @@ from zoneinfo import ZoneInfo
 IST = ZoneInfo("Asia/Kolkata")
 MAX_TOKENS = 1500           # the whole pack (measured 28 Nov with count_tokens: Telugu about 1.1 characters a token, English about 2.6)
 ADDRESS_CHARS = 200        # the address fact's fixed size: it comes before the notes and is counted, so the notes never cut it
-RULES_ROOM = 350           # kept for the owner's own rules in the notes (never say, hand over, discounts, orders) before the catalogue, the list items and the questions take theirs; the whole pack stays MAX_TOKENS
+RULES_ROOM = 450           # kept for the owner's own rules in the notes (never say, hand over, discounts, orders and payment, wholesale, tone) before the catalogue, the list items and the questions take theirs; the whole pack stays MAX_TOKENS
 RANGE_LINE_TOKENS = 120    # one line that names several rows with the same range is at most about this long; more names go on the next line
 BUDGET = {"prices": 500, "catalogue": 350, "items": 250, "faq": 350}   # tokens per section; the notes get what is left
 DAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
@@ -225,28 +225,55 @@ def _range_lines(raw: dict[str, Any], room: int) -> list[tuple[str, tuple[int, .
     return out
 
 
-# ---- the owner's rules in the notes (23 Dec 2026). The heading buttons of "About my business" write "## <label>" in the app's language (apps/web/i18n/strings/app.json, ctx.sec.*); notes made from a document use the
-# English titles of app/assistant_context/service.py. On a "#" line the word is enough ("## No discounts", "## ఆర్డర్లు"); a line without "#" is a heading only when it is exactly a button's label.
-_RULE_WORDS = re.compile(
-    r"\bnever\b|\b(?:do not|don'?t|must not) (?:say|promise)\b|\bhand(?:ing)?[ -]?over\b|\bdiscounts?\b|\borders?\b"
-    r"|చెప్పకూడ|చెప్పొద్ద|చెప్పవద్ద|మాట ఇవ్వ|అప్పగించ|డిస్కౌంట్|తగ్గింపు|ఆర్డర్"
-    r"|न कहें|नहीं कह|मत कह|वादा|सौंप|छूट|डिस्काउंट|ऑर्डर|आर्डर"
-    r"|ಹೇಳಬೇಡ|ಹೇಳಬಾರದು|ಭರವಸೆ|ಒಪ್ಪಿಸ|ರಿಯಾಯಿತಿ|ಡಿಸ್ಕೌಂಟ್|ಆರ್ಡರ್", re.IGNORECASE)
-RULE_LABELS = ("Never say or promise", "What never to say or promise", "Discounts", "When to hand over to me", "When to hand over to the owner",
-               "ఎప్పుడూ చెప్పకూడదు, మాట ఇవ్వకూడదు", "డిస్కౌంట్లు", "ఎప్పుడు నాకు అప్పగించాలి", "कभी न कहें, न वादा करें", "छूट", "कब मुझे सौंपना है", "ಎಂದಿಗೂ ಹೇಳಬೇಡಿ, ಭರವಸೆ ನೀಡಬೇಡಿ", "ರಿಯಾಯಿತಿಗಳು", "ಯಾವಾಗ ನನಗೆ ಒಪ್ಪಿಸಬೇಕು")
-OTHER_LABELS = ("What we sell", "Prices", "Prices and ranges", "Delivery", "Delivery areas and charges", "Timings", "Payment", "Payment terms", "Always say", "What to always say", "Tone", "Common questions", "Questions customers ask", "Other",
-                "ధరలు", "డెలివరీ", "సమయాలు", "పేమెంట్", "ఎప్పుడూ చెప్పాలి", "మాట తీరు", "తరచు అడిగే ప్రశ్నలు", "మేము ఏమి అమ్ముతాం", "ఇతరాలు",
-                "दाम", "डिलीवरी", "समय", "पेमेंट", "हमेशा कहें", "बोलने का ढंग", "आम सवाल", "हम क्या बेचते हैं", "अन्य",
-                "ಬೆಲೆಗಳು", "ಡೆಲಿವರಿ", "ಸಮಯಗಳು", "ಪಾವತಿ", "ಯಾವಾಗಲೂ ಹೇಳಿ", "ಮಾತಿನ ಧಾಟಿ", "ಸಾಮಾನ್ಯ ಪ್ರಶ್ನೆಗಳು", "ನಾವು ಏನು ಮಾರುತ್ತೇವೆ", "ಇತರೆ")
-_LABELS = {label.casefold(): True for label in RULE_LABELS} | {label.casefold(): False for label in OTHER_LABELS}
+# ---- the owner's rules in the notes (23 Dec 2026). A heading is a "## ..." line (the buttons of "About my business" write "## <label>" in the app's language, apps/web/i18n/strings/app.json, ctx.sec.*; notes made from
+# a document use the titles of app/assistant_context/service.py), a short line in CAPITALS, a short line that ends with a colon, or a short line that holds nothing but the words of a heading. What it is about is found by meaning:
+OTHER = 9   # a heading that is not a rule
+_RULES: tuple[tuple[int, str], ...] = (   # in the order they are chosen; a heading with several of them ("ORDERS, DELIVERY, PAYMENT") takes the first. Joiners (ZWNJ) are taken out before matching.
+    (0, r"never\b|(?:do not|don'?t|must not|not to) (?:say|promise|tell)\b|చెప్పకూడ|చెప్పొద్ద|చెప్పవద్ద|మాట ఇవ్వ|न कहें|न कहना|नहीं कह|मत कह|न वादा|वादा न|ಹೇಳಬೇಡ|ಹೇಳಬಾರದು|ಭರವಸೆ"),
+    (1, r"hand(?:ing)?[ -]?over\b|call (?:me|(?:the )?owner)\b|అప్పగించ|యజమానికి కాల్|ఓనర్కి కాల్|सौंप|मालिक को कॉल|ಒಪ್ಪಿಸ|ಮಾಲೀಕರಿಗೆ ಕಾಲ್"),
+    (2, r"discounts?\b|డిస్కౌంట్|తగ్గింపు|छूट|डिस्काउंट|ರಿಯಾಯಿತಿ|ಡಿಸ್ಕೌಂಟ್"),
+    (3, r"orders?\b|delivery\b|payments?\b|ఆర్డర్|డెలివరీ|పేమెంట్|చెల్లింపు|ऑर्डर|आर्डर|डिलीवरी|डिलिवरी|पेमेंट|भुगतान|ಆರ್ಡರ್|ಡೆಲಿವರಿ|ಪಾವತಿ|ಪೇಮೆಂಟ್"),
+    (4, r"wholesale(?:rs?)?\b|హోల్సేల్|టోకు|होलसेल|थोक|ಹೋಲ್ಸೇಲ್|ಸಗಟು"),
+    (5, r"tone\b|టోన్|మాట తీరు|మాట్లాడే తీరు|टोन|बोलने का ढंग|लहज|ಟೋನ್|ಮಾತಿನ ಧಾಟಿ|ಮಾತಿನ ಶೈಲಿ"),
+)
+_START = r"(?:(?<=[\s,:;/&(-])|^)"   # at the start of a word ("टोन" is not in "स्टोन")
+_RULE_WORDS = tuple((kind, re.compile(_START + "(?:" + words + r")[^\s,:;/&)]*", re.IGNORECASE)) for kind, words in _RULES)
+_OTHER_WORDS = re.compile(_START + r"(?:shop|address|location|where|parking|timings?|hours|holidays?|what we (?:sell|do)|products?|prices?|always say|about|questions?|faqs?|returns?|exchange)\b", re.IGNORECASE)
+OTHER_LABELS = frozenset({"what we sell", "prices", "prices and ranges", "timings", "always say", "what to always say", "common questions", "questions customers ask", "other",
+                          "ధరలు", "సమయాలు", "ఎప్పుడూ చెప్పాలి", "తరచు అడిగే ప్రశ్నలు", "మేము ఏమి అమ్ముతాం", "ఇతరాలు", "दाम", "समय", "हमेशा कहें", "आम सवाल", "हम क्या बेचते हैं", "अन्य",
+                          "ಬೆಲೆಗಳು", "ಸಮಯಗಳು", "ಯಾವಾಗಲೂ ಹೇಳಿ", "ಸಾಮಾನ್ಯ ಪ್ರಶ್ನೆಗಳು", "ನಾವು ಏನು ಮಾರುತ್ತೇವೆ", "ಇತರೆ"})
+# the only other words a bare heading line may hold ("When to hand over to me"); with any other word it is a sentence ("Discounts only for weddings")
+_FILLERS = frozenset("and or to the a me us owner when what not do never say promise for of my our rules about how areas charges terms & "
+                     "ఎప్పుడూ ఎప్పుడు నాకు యజమానికి ఓనర్కి మరియు कभी कब मुझे मालिक को और है न करें ಎಂದಿಗೂ ಯಾವಾಗ ನನಗೆ ಮಾಲೀಕರಿಗೆ ಮತ್ತು ನೀಡಬೇಡಿ".split())
+HEADING_CHARS = 60
+HASH, CAPITALS, COLON, BARE = 3, 2, 1, 0   # how clearly a line is a heading
 
 
-def _heading(line: str) -> bool | None:
-    """True: a heading of the owner's rules; False: another heading; None: not a heading."""
-    label = line.strip("#*: ").casefold()
-    if label in _LABELS:
-        return _LABELS[label]
-    return bool(_RULE_WORDS.search(label)) if line.startswith("#") else None
+def _in_capitals(line: str) -> bool:
+    return sum(c.isupper() for c in line) >= 4 and not any(c.islower() for c in line)
+
+
+def _heading(line: str, capitals: bool = True) -> tuple[int, int] | None:
+    """(what the heading is about: 0 to 5 a rule of the owner, OTHER; how clearly it is one), or None for a line of text. `capitals` False: capitals say nothing in these notes."""
+    text = line.replace("\u200c", "").replace("\u200d", "").replace("’", "'")
+    label = text.strip("#*: ").casefold()
+    rule = next((kind for kind, words in _RULE_WORDS if words.search(label)), None)
+    known = rule if rule is not None else OTHER if label in OTHER_LABELS or _OTHER_WORDS.search(label) else None
+    if line.startswith("#"):
+        return (known if known is not None else OTHER), HASH
+    if len(text) > HEADING_CHARS or text.endswith((".", "!", "?", ";", ",", "।")) or re.match(r"[-•–*]\s", text):
+        return None
+    if capitals and _in_capitals(text):   # an unknown one is a heading too, but "UPI, GPAY" and "10 AM TO 8 PM" are text
+        return (known, CAPITALS) if known is not None else None if re.search(r"[,/&\d]", text) else (OTHER, CAPITALS)
+    if known is None:
+        return None
+    if text.endswith(":") and len(text.split()) <= 7:
+        return known, COLON
+    if label in OTHER_LABELS:
+        return OTHER, BARE
+    for _, words in _RULE_WORDS:
+        label = words.sub(" ", label)
+    return (known, BARE) if rule is not None and all(word in _FILLERS for word in re.split(r"[\s,/]+", label) if word) else None
 
 
 def note_lines(notes: str) -> list[str]:
@@ -255,18 +282,25 @@ def note_lines(notes: str) -> list[str]:
 
 
 def _rule_sections(lines: list[str]) -> list[list[int]]:
-    """The sections of the owner's rules, each as the places of its lines (its heading first)."""
-    out: list[list[int]] = []
-    open_ = False
+    """The sections of the owner's rules, the most important first, each as the places of its lines (its heading first)."""
+    capitals = 2 * sum(map(_in_capitals, lines)) <= len(lines)   # notes written in capitals throughout: a line in capitals is no sign of a heading
+    out: list[tuple[int, list[int]]] = []
+    now, clear, just_opened = OTHER, BARE, False
     for i, line in enumerate(lines):
-        kind = _heading(line)
-        if kind is not None:
-            open_ = kind
-            if kind:
-                out.append([])
-        if open_:
-            out[-1].append(i)
-    return [section for section in out if len(section) > 1]   # (a heading with nothing under it is not a rule)
+        found = _heading(line, capitals)
+        if found is not None and found[1] != HASH:
+            kind, how = found
+            # what stands in a list is not a heading: nothing under it; "Discounts" right under "Never say"; a less clear one inside a rule ("Discounts:" under "NEVER SAY")
+            if i == len(lines) - 1 or (just_opened and (how == BARE or now == 0)) or (now != OTHER and how < clear):
+                found = None
+        just_opened = found is not None
+        if found is not None:
+            now, clear = found
+            if now != OTHER:
+                out.append((now, []))
+        if now != OTHER:
+            out[-1][1].append(i)
+    return [section for _, section in sorted(out, key=lambda s: s[0]) if len(section) > 1]   # (a heading with nothing under it is not a rule)
 
 
 def _take_notes(lines: list[str], budget: int) -> list[str]:
