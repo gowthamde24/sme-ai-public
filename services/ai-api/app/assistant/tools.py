@@ -35,7 +35,7 @@ from app.display_name import without_marker
 from app.requirements.capture_text import prepare_body, prepare_subject
 from app.suppression.keys import normalise_phone
 from app.tenancy.repository import RepositoryError
-from app.today.service import format_rupees, shape_today
+from app.today.service import CALL_BACK_KINDS, format_rupees, india_time, shape_today
 
 IST = timezone(timedelta(hours=5, minutes=30))
 MAX_ITEMS = 12
@@ -200,6 +200,7 @@ def get_today(ctx: Ctx, _: NoArgs) -> Output:
     for entry in today.needs_you:
         paise = (entry.amount_paise,) if entry.amount_paise is not None else ()
         kind = entry.target.type
+        to_call_back = kind == "phone_call" and entry.kind in CALL_BACK_KINDS
         item = ctx.state.add(
             kind,
             entry.target.id,
@@ -208,6 +209,7 @@ def get_today(ctx: Ctx, _: NoArgs) -> Output:
                 "waiting_for_you": entry.kind,
                 "city": entry.city,
                 "amount": _money(entry.amount_paise) if entry.amount_paise is not None else None,
+                "call_time_india": india_time(entry.at.isoformat()) if to_call_back else None,
             },
             (kind, entry.target.id),
             money=paise,
