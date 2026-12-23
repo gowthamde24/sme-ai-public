@@ -7,7 +7,7 @@ import { parseAccount } from "@/lib/api/whatsapp";
 import { IgnoredNumbers, NumberUseCard } from "./NumberUse";
 
 afterEach(cleanup);
-const W = wordsFor("en", ["nu.", "ig."], ["nc.err", "nc.unknown", "nc.confirm.cancel", "dta.btn.working"]);
+const W = wordsFor("en", ["nu.", "ig."], ["nc.err", "nc.unknown", "nc.forbidden", "nc.confirm.cancel", "dta.btn.working", "today.err.mfa"]);
 const ACCOUNT = { configured: true, status: "active", waba_id: "1", phone_number_id: "2", display_phone: "+91 98765 43210", coexistence: true, token_ref: "T", token_available: true, updated_at: null };
 
 describe("Do you also use this number for private chats? (C1 #1719)", () => {
@@ -36,6 +36,25 @@ describe("Do you also use this number for private chats? (C1 #1719)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Undo, ending 718" }));
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Yes, undo" })));
     expect(screen.getByRole("alert")).not.toHaveTextContent("Nothing was changed");
+  });
+  it("Undo: 404 = no longer ignored (the row goes); the second step and forbidden have their own words", async () => {
+    const one = [{ id: "11111111-1111-4111-8111-111111111111", last3: "718", createdAt: "2026-12-23T10:00:00Z" }];
+    render(<IgnoredNumbers words={W} items={one} undo={vi.fn(async () => ({ ok: false as const, error: "gone" }))} />);
+    fireEvent.click(screen.getByRole("button", { name: "Undo, ending 718" }));
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Yes, undo" })));
+    expect(screen.getByRole("status")).toHaveTextContent("This number is no longer ignored.");
+    expect(screen.queryByText("ending 718, since 23 Dec")).toBeNull();
+    cleanup();
+    for (const [error, text] of [["mfa", "two-step code"], ["forbidden", "Only the owner can do this."]] as const) {
+      render(<IgnoredNumbers words={W} items={one} undo={vi.fn(async () => ({ ok: false as const, error }))} />);
+      fireEvent.click(screen.getByRole("button", { name: "Undo, ending 718" }));
+      await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Yes, undo" })));
+      expect(screen.getByRole("alert")).toHaveTextContent(text);
+      cleanup();
+    }
+    render(<NumberUseCard words={W} initial={null} set={vi.fn(async () => ({ ok: false as const, error: "forbidden" }))} />);
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Only for my business" })));
+    expect(screen.getByRole("alert")).toHaveTextContent("Only the owner or an admin can change this.");
   });
   it("a saved answer shows as one line", () => {
     render(<NumberUseCard words={W} initial="business_only" set={vi.fn()} />);

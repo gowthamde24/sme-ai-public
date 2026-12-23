@@ -24,13 +24,13 @@ export function NumberUseCard({ words, initial, set }: { words: Words; initial: 
   const [asking, setAsking] = React.useState(initial === null);
   const [busy, setBusy] = React.useState(false);
   // a lost answer may have been saved: never "nothing was changed" then (review of #1733)
-  const [problem, setProblem] = React.useState<"unknown" | "refused" | null>(null);
+  const [problem, setProblem] = React.useState<"unknown" | "refused" | "mfa" | "forbidden" | null>(null);
   async function pick(u: Use) {
     setBusy(true);
     setProblem(null);
     const r = await set(u).catch((): Fail => ({ ok: false, error: "unknown" }));
     setBusy(false);
-    if (!r.ok) return setProblem(r.error === "unknown" ? "unknown" : "refused");
+    if (!r.ok) return setProblem(r.error === "unknown" ? "unknown" : r.error === "mfa" ? "mfa" : r.error === "forbidden" ? "forbidden" : "refused");
     setUse(r.use);
     setAsking(false);
   }
@@ -62,7 +62,7 @@ export function NumberUseCard({ words, initial, set }: { words: Words; initial: 
       )}
       {problem ? (
         <p role="alert" className="m-0 text-sm font-medium text-red-text">
-          {t(problem === "unknown" ? "nc.unknown" : "nc.err")}
+          {t(problem === "unknown" ? "nc.unknown" : problem === "mfa" ? "today.err.mfa" : problem === "forbidden" ? "nu.forbidden" : "nc.err")}
         </p>
       ) : null}
     </section>
@@ -90,7 +90,13 @@ export function IgnoredNumbers({ words, items, undo }: { words: Words; items: re
     setSaid(null);
     const r = await undo(id).catch((): Fail => ({ ok: false, error: "unknown" }));
     setBusy(null);
-    if (!r.ok) return setSaid({ ok: false, text: t(r.error === "unknown" ? "nc.unknown" : "nc.err") });
+    if (!r.ok) {
+      if (r.error === "gone") {
+        setLeft((l) => l.filter((x) => x.id !== id)); // already not ignored any more: the row goes
+        return setSaid({ ok: true, text: t("ig.gone") });
+      }
+      return setSaid({ ok: false, text: t(r.error === "unknown" ? "nc.unknown" : r.error === "mfa" ? "today.err.mfa" : r.error === "forbidden" ? "nc.forbidden" : "nc.err") });
+    }
     setLeft((l) => l.filter((x) => x.id !== id));
     setSaid({ ok: true, text: t(r.canSend ? "ig.undone" : "ig.undone.nosend") });
   }

@@ -42,7 +42,11 @@ describe("the readers (C1 #1719)", () => {
     const spy = vi.spyOn(client, "apiRequest");
     for (const body of [{ can_press: true, refused: null, visits: [] }, { can_press: true, refused: null, other_contacts: 0 }]) {
       spy.mockResolvedValueOnce(body as never);
-      expect(await checkNotCustomer("tok", "11111111-1111-4111-8111-111111111111", L)).toMatchObject({ canPress: false, refused: "other" });
+      expect(await checkNotCustomer("tok", "11111111-1111-4111-8111-111111111111", L)).toMatchObject({ canPress: false, refused: "incomplete" });
+    }
+    for (const body of [{ can_press: true, refused: null, visits: [], other_contacts: -1 }, { can_press: true, refused: null, visits: [{ starts_at: "soon" }], other_contacts: 0 }]) {
+      spy.mockResolvedValueOnce(body as never);
+      expect(await checkNotCustomer("tok", "11111111-1111-4111-8111-111111111111", L)).toMatchObject({ canPress: false, refused: "incomplete" });
     }
     spy.mockResolvedValueOnce({ can_press: true, refused: null, visits: [], other_contacts: 1 } as never);
     expect(await checkNotCustomer("tok", "11111111-1111-4111-8111-111111111111", L)).toMatchObject({ canPress: true, refused: null, otherContacts: 1 });
@@ -84,20 +88,38 @@ describe("Is this a customer? (owner's decision, 23 Dec; review of #1733)", () =
   });
   it("after the press: what the API says, shown OUTSIDE the chat, and it stays when the chat itself is gone, until OK", async () => {
     const a = owner();
-    render(<NotCustomerResult okLabel="OK" />);
-    const { unmount } = show(true, a);
+    render(<NotCustomerResult okLabel="OK" tenantId="t" />);
+    const { unmount, leadId } = show(true, a);
+    window.history.pushState({}, "", `/app/tenants/t/chats/${leadId}`); // still on this chat: the list opens
     await press("Not a customer");
     await press("Yes, remove");
     expect(a.mark).toHaveBeenCalledWith(expect.stringMatching(/^[0-9a-f-]{36}$/));
     expect(nav.push).toHaveBeenCalledWith("/app/tenants/t/chats");
     unmount(); // the erase removed the chat (and its key changed): the result must not go with it
-    expect(screen.getByRole("status")).toHaveTextContent("Their messages were removed");
+    expect(screen.getByRole("status")).toHaveTextContent("Lakshmi Amma: Done. Their messages were removed");
     expect(screen.getByRole("status")).toHaveTextContent("Coming visits cancelled: 1.");
     await press("OK");
     expect(screen.queryByRole("status")).toBeNull();
   });
+  it("the result belongs to its shop: after switching to another shop it is not drawn there", async () => {
+    const { unmount: other } = render(<NotCustomerResult okLabel="OK" tenantId="another-shop" />);
+    const { unmount } = show(true, owner());
+    await press("Not a customer");
+    await press("Yes, remove");
+    unmount();
+    expect(screen.queryByRole("status")).toBeNull();
+    other();
+    render(<NotCustomerResult okLabel="OK" tenantId="t" />);
+    expect(screen.getByRole("status")).toHaveTextContent("Lakshmi Amma:");
+  });
+  it("a lost answer on the first step never says 'whether it was done' (nothing was done yet)", async () => {
+    show(true, owner({ check: vi.fn(async () => ({ ok: false as const, error: "unknown" as const })) }));
+    await press("Not a customer");
+    expect(screen.getByRole("alert")).toHaveTextContent("That did not go through. Try again.");
+    expect(screen.getByRole("alert")).not.toHaveTextContent("whether it was done");
+  });
   it("never says 'removed' unless the API says removed", async () => {
-    render(<NotCustomerResult okLabel="OK" />);
+    render(<NotCustomerResult okLabel="OK" tenantId="t" />);
     show(true, owner({ mark: vi.fn(async () => ({ ok: true as const, data: { ...DONE, removed: false, visitsCancelled: [] } })) }));
     await press("Not a customer");
     await press("Yes, remove");
@@ -145,6 +167,7 @@ describe("Is this a customer? (owner's decision, 23 Dec; review of #1733)", () =
     ["has_business_records", { canPress: false, refused: "has_business_records" }, "admissions, fees or money owed"],
     ["no_number", { canPress: false, refused: "no_number" }, "This person shows no number, so they can't be ignored yet."],
     ["an unknown refusal", { canPress: false, refused: "other" }, "This can't be done for this person."],
+    ["an incomplete answer", { canPress: false, refused: "incomplete" }, "This can't be checked right now."],
     ["can_press false with no reason", { canPress: false, refused: null }, "This can't be done for this person."],
   ] as const)("refused before the press (%s): never opens the confirm", async (_n, data, sentence) => {
     show(true, owner({ check: vi.fn(async () => ({ ok: true as const, data: { visits: [], otherContacts: 0, ...data } })) }));

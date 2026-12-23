@@ -36,7 +36,7 @@ export async function whatsappContent({ tenantId, token, role, lang, Form }: { t
     escalate(error);
     throw error;
   }
-  const words = wordsFor(lang, ["wa.", "apierr.", "problem.", "today.lang.", "nu.", "ig."], ["dta.btn.working", "nc.err", "nc.unknown", "nc.confirm.cancel"]);
+  const words = wordsFor(lang, ["wa.", "apierr.", "problem.", "today.lang.", "nu.", "ig."], ["dta.btn.working", "nc.err", "nc.unknown", "nc.forbidden", "nc.confirm.cancel", "today.err.mfa"]);
   // "Do you also use this number for private chats?" for an ACTIVE number (Owner, Admin) on an API that has the question (an older one has no `number_use`: nothing is drawn); the Owner's ignored numbers whatever the account's state (review of #1733)
   const askUse = account.ok && account.data.configured && account.data.status === "active" && account.data.number_moved !== true && account.data.number_use !== undefined && (role === "owner" || role === "admin");
   const ignoredRead = role === "owner" && account.ok ? await settle(() => listIgnoredNumbers(token, tenantId)) : null;

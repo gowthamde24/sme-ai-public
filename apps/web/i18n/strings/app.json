@@ -112341,17 +112341,6 @@
    "kn": "draft"
   }
  },
- "nc.confirm.title": {
-  "en": "Not a customer?",
-  "te": "కస్టమర్ కాదా?",
-  "hi": "ग्राहक नहीं?",
-  "kn": "ಗ್ರಾಹಕರಲ್ಲವೇ?",
-  "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
-  }
- },
  "nc.confirm.body": {
   "en": "Their messages and the notes of earlier calls are removed here for good. New messages from this number are not saved. If they call, your assistant still answers, but we never call them. Nothing changes in WhatsApp.",
   "te": "వాళ్ళ మెసేజ్‌లు, ఇంతకు ముందు కాల్స్ నోట్స్ ఇక్కడ శాశ్వతంగా తీసేస్తాం. ఈ నంబర్ నుండి వచ్చే కొత్త మెసేజ్‌లు సేవ్ కావు. వాళ్ళు కాల్ చేస్తే మీ అసిస్టెంట్ జవాబిస్తుంది, కానీ మేము వాళ్ళకి ఎప్పుడూ కాల్ చేయం. WhatsApp లో ఏదీ మారదు.",
@@ -112599,6 +112588,61 @@
   "te": "సరే",
   "hi": "ठीक है",
   "kn": "ಸರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nc.done.named": {
+  "en": "{name}: {what}",
+  "te": "{name}: {what}",
+  "hi": "{name}: {what}",
+  "kn": "{name}: {what}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nc.lost": {
+  "en": "That did not go through. Try again.",
+  "te": "అది జరగలేదు. మళ్ళీ ప్రయత్నించండి.",
+  "hi": "यह नहीं हो पाया। फिर से कोशिश करें।",
+  "kn": "ಅದು ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nc.check.incomplete": {
+  "en": "This can't be checked right now. Nothing was changed.",
+  "te": "ఇది ప్రస్తుతం చెక్ చేయలేం. ఏదీ మారలేదు.",
+  "hi": "इसे अभी जाँचा नहीं जा सकता। कुछ नहीं बदला।",
+  "kn": "ಇದನ್ನು ಈಗ ಚೆಕ್ ಮಾಡಲು ಆಗುವುದಿಲ್ಲ. ಏನೂ ಬದಲಾಗಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ig.gone": {
+  "en": "This number is no longer ignored.",
+  "te": "ఈ నంబర్ ఇక ఇగ్నోర్‌లో లేదు.",
+  "hi": "यह नंबर अब अनदेखा नहीं है।",
+  "kn": "ಈ ನಂಬರ್ ಇನ್ನು ಇಗ್ನೋರ್‌ನಲ್ಲಿ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nu.forbidden": {
+  "en": "Only the owner or an admin can change this. Nothing was changed.",
+  "te": "దీన్ని ఓనర్ లేదా అడ్మిన్ మాత్రమే మార్చగలరు. ఏదీ మారలేదు.",
+  "hi": "इसे सिर्फ़ ओनर या एडमिन बदल सकते हैं। कुछ नहीं बदला।",
+  "kn": "ಇದನ್ನು ಓನರ್ ಅಥವಾ ಅಡ್ಮಿನ್ ಮಾತ್ರ ಬದಲಾಯಿಸಬಹುದು. ಏನೂ ಬದಲಾಗಿಲ್ಲ.",
   "status": {
    "te": "draft",
    "hi": "draft",

@@ -19,7 +19,7 @@ export type CustomerActions = {
 
 const b1 = "inline-flex min-h-11 items-center justify-center rounded-xl bg-brand px-3.5 text-[13px] font-bold text-on-brand disabled:opacity-60";
 const b2 = "inline-flex min-h-11 items-center justify-center rounded-xl border border-line bg-surface px-3.5 text-[13px] font-semibold text-ink hover:bg-surface-2 disabled:opacity-60";
-const bDanger = "inline-flex min-h-11 items-center justify-center rounded-xl bg-red-text px-3.5 text-[13px] font-bold text-white disabled:opacity-60";
+const bDanger = "inline-flex min-h-11 items-center justify-center rounded-xl bg-red-text px-3.5 text-[13px] font-bold text-bg disabled:opacity-60"; // text-bg: readable on the red in light and dark
 
 /**
  * The request id of an open "Not a customer" press, per chat, kept in this tab (review of #1733): it survives Cancel, the chat being drawn again (the 20-second refresh, a remount), and a lost answer, so pressing again checks the SAME press
@@ -60,6 +60,8 @@ export function CustomerCheck({ words, ask, actions, listHref, leadId, name }: {
         unknown: "nc.unknown",
       }[e],
     );
+  // a lost answer on the FIRST step (the check, or Yes) did nothing irreversible: it never says "whether it was done"
+  const failFirst = (e: CustomerFail["error"]): string => (e === "unknown" ? t("nc.lost") : fail(e));
   const open = confirm && confirm.leadId === leadId ? confirm : null; // a refresh never swaps the person under an open question
   React.useEffect(() => {
     if (open) confirmRef.current?.focus();
@@ -70,7 +72,7 @@ export function CustomerCheck({ words, ask, actions, listHref, leadId, name }: {
     setSaid(null);
     const r = await actions.yes().catch((): CustomerFail => ({ ok: false, error: "unknown" }));
     setBusy(false);
-    if (!r.ok) return setSaid({ ok: false, text: fail(r.error) });
+    if (!r.ok) return setSaid({ ok: false, text: failFirst(r.error) });
     router.refresh();
   }
   async function ask0() {
@@ -79,8 +81,10 @@ export function CustomerCheck({ words, ask, actions, listHref, leadId, name }: {
     setSaid(null);
     const r = await actions.check().catch((): CustomerFail => ({ ok: false, error: "unknown" }));
     setBusy(false);
-    if (!r.ok) return setSaid({ ok: false, text: fail(r.error) });
-    if (r.data.refused !== null || r.data.canPress !== true) return setSaid({ ok: false, text: fail(r.data.refused === "has_business_records" || r.data.refused === "no_number" ? r.data.refused : "refused") }); // only can_press true opens the confirm
+    if (!r.ok) return setSaid({ ok: false, text: failFirst(r.error) });
+    // only can_press true opens the confirm; an incomplete answer fails closed
+    if (r.data.refused === "incomplete") return setSaid({ ok: false, text: t("nc.check.incomplete") });
+    if (r.data.refused !== null || r.data.canPress !== true) return setSaid({ ok: false, text: fail(r.data.refused === "has_business_records" || r.data.refused === "no_number" ? r.data.refused : "refused") });
     setConfirm({ leadId, check: r.data });
   }
   async function go() {
@@ -98,9 +102,9 @@ export function CustomerCheck({ words, ask, actions, listHref, leadId, name }: {
     pressIds.delete(leadId);
     const parts = [t(r.data.removed ? "nc.done.removed" : "nc.done.ignored"), r.data.visitsCancelled.length ? t("nc.done.visits", { n: r.data.visitsCancelled.length }) : null].filter(Boolean);
     setConfirm(null);
-    // the result lives OUTSIDE the chat (the erase can remove the chat and change its key): the page shows it until OK; then the list
-    showNotCustomerResult(parts.join(" "));
-    router.push(listHref);
+    // the result lives OUTSIDE the chat (the erase can remove the chat and change its key), for THIS shop, naming the person: the page shows it until OK; the list opens only while the person is still on this chat
+    showNotCustomerResult({ tenantId: listHref.split("/")[3] ?? "", text: t("nc.done.named", { name, what: parts.join(" ") }) });
+    if (typeof window === "undefined" || window.location.pathname.includes(leadId)) router.push(listHref);
   }
 
   if (!ask && !actions.check) return null;

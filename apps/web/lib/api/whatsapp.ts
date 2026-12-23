@@ -510,7 +510,7 @@ export async function confirmCustomer(token: string, tenantId: string, leadId: s
   await post(`${base(tenantId)}/conversations/${leadId}/customer`, token);
 }
 /** `refused` "other" = a reason this screen does not know: never opens the confirm (review of #1733). */
-export type NotCustomerCheck = { canPress: boolean; refused: "has_business_records" | "no_number" | "other" | null; visits: string[]; otherContacts: number };
+export type NotCustomerCheck = { canPress: boolean; refused: "has_business_records" | "no_number" | "other" | "incomplete" | null; visits: string[]; otherContacts: number };
 /** What the confirm says before the Owner presses (Owner only). */
 export async function checkNotCustomer(token: string, tenantId: string, leadId: string): Promise<NotCustomerCheck> {
   if (!isCanonicalUuid(leadId)) bad("lead id");
@@ -518,8 +518,9 @@ export async function checkNotCustomer(token: string, tenantId: string, leadId: 
   const refused = x.refused === null || x.refused === undefined ? null : x.refused === "has_business_records" || x.refused === "no_number" ? x.refused : "other";
   const visits = Array.isArray(x.visits) ? x.visits.slice(0, 200).flatMap((v) => (typeof v === "object" && v !== null && typeof (v as { starts_at?: unknown }).starts_at === "string" ? [(v as { starts_at: string }).starts_at] : [])) : [];
   // an answer missing what the confirm must say (the other contacts, the visits) never opens the confirm (review of #1733)
-  const complete = typeof x.other_contacts === "number" && Array.isArray(x.visits);
-  if (!complete) return { canPress: false, refused: refused ?? "other", visits, otherContacts: 0 };
+  const visitsOk = Array.isArray(x.visits) && x.visits.every((v) => typeof v === "object" && v !== null && typeof (v as { starts_at?: unknown }).starts_at === "string" && !Number.isNaN(Date.parse((v as { starts_at: string }).starts_at)));
+  const complete = typeof x.other_contacts === "number" && Number.isInteger(x.other_contacts) && x.other_contacts >= 0 && visitsOk;
+  if (!complete) return { canPress: false, refused: refused ?? "incomplete", visits, otherContacts: 0 };
   return { canPress: x.can_press === true && refused === null, refused: refused ?? (x.can_press === true ? null : "other"), visits, otherContacts: typeof x.other_contacts === "number" && x.other_contacts >= 0 ? Math.floor(x.other_contacts) : 0 };
 }
 export type NotCustomerDone = { ignored: boolean; removed: boolean; contactsRemoved: number; visitsCancelled: string[]; canSendAfterUndo: boolean };

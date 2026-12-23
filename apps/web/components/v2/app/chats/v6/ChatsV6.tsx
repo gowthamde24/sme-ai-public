@@ -69,7 +69,7 @@ export function ChatsV6(p: ChatsV6Props) {
       <main className={pageMain} lang={p.lang} data-screen="chats">
         {p.help}
         {header}
-        <NotCustomerResult okLabel={t("nc.ok")} />
+        <NotCustomerResult okLabel={t("nc.ok")} tenantId={p.base.split("/")[3] ?? ""} />
         <div className="mt-8">
           <EmptyNext title={t("chats6.empty.title")} text={t("chats6.empty.text")} action={{ href: p.connectHref, label: t("chats6.empty.action") }} help={t("chats6.empty.help")} />
         </div>
@@ -79,7 +79,7 @@ export function ChatsV6(p: ChatsV6Props) {
     <main className={pageMain} lang={p.lang} data-screen="chats">
       {p.help}
       {header}
-      <NotCustomerResult okLabel={t("nc.ok")} />
+      <NotCustomerResult okLabel={t("nc.ok")} tenantId={p.base.split("/")[3] ?? ""} />
       <div className="mt-4 grid grid-cols-[minmax(0,1fr)] overflow-clip rounded-[var(--v2-r-card)] border border-line bg-surface shadow-[var(--v2-shadow)] lg:h-[calc(100vh-10rem)] lg:min-h-[400px] lg:grid-cols-[330px_minmax(0,1fr)_300px]">
         <div className={`${open ? "hidden lg:flex" : "flex"} min-h-0 flex-col lg:border-r lg:border-line`}>
           {p.chats === null ? (
