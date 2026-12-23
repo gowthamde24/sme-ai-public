@@ -26,7 +26,7 @@ import { DATA_DELETION } from "@/lib/legal/data-deletion-text";
 import { PRIVACY } from "@/lib/legal/privacy-text";
 import { TERMS } from "@/lib/legal/terms-text";
 import { PLACEHOLDER, type LegalText } from "@/lib/legal/types";
-import { LEGAL_UPDATED, LEGAL_VERSION } from "@/lib/legal/version";
+import { LEGAL_UPDATED, LEGAL_VERSION, PAGE_REVISIONS } from "@/lib/legal/version";
 
 import { LegalLinks } from "./LegalLinks";
 
@@ -43,15 +43,15 @@ describe("/privacy and /terms (job BH)", () => {
     ["privacy", PrivacyPage, "Privacy notice"],
     ["terms", TermsPage, "Terms of Use"],
     ["data-deletion", DataDeletionPage, "Delete your data"],
-  ] as const)("%s: one h1, the version and the last-updated day, and no 'draft' or 'pending review' line on the page (owner decision, job DB)", async (_n, Page, title) => {
+  ] as const)("%s: one h1, the version and the last-updated day, and no 'draft' or 'pending review' line on the page (owner decision, job DB)", async (id, Page, title) => {
     render(await Page());
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(screen.getByRole("heading", { level: 1, name: title })).toHaveAttribute("lang", "en");
     expect(screen.queryByRole("note")).toBeNull();
     // a page that changed on its own carries its own revision (data-deletion, 7 Dec); the others carry the version accepted at sign-up
-    expect(LEGAL_UPDATED).toBe("2026-12-22");
-    expect(document.body.textContent).toContain(`Version ${LEGAL_VERSION}`);
-    expect(document.body.textContent).toContain(`Last updated: 22 December 2026`);
+    expect(LEGAL_UPDATED).toBe("2026-12-23");
+    expect(document.body.textContent).toContain(`Version ${PAGE_REVISIONS[id] ?? LEGAL_VERSION}`);
+    expect(document.body.textContent).toContain(`Last updated: ${id === "data-deletion" ? 22 : 23} December 2026`);
     expect(document.body.textContent).not.toMatch(/pending legal review|\[EFFECTIVE DATE\]|\[CONFIRM|\[LEGAL REVIEW/);
   });
   it("the draft banner comes back, in English, when the flag is switched on again, and nothing else changes", async () => {

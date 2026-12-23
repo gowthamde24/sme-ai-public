@@ -1,0 +1,20 @@
+# Privacy notice and Terms, version 2026-12-23 (prepared 23 Dec 2026; NOT approved, NOT applied anywhere)
+
+**What changes** (`apps/web/lib/legal/privacy-text*.ts`, `terms-text*.ts`; the public answer of `GET /v1/privacy/subprocessors`):
+* The texts and the public list say what KIND of partner handles data, for what, with which data and in which country. The partner's name is no longer printed. Meta keeps its name, its row and its paragraphs word for word.
+* New sentence: a person can ask by e-mail which companies received their data, and we tell them (how: `docs/runbooks/privacy-rights.md`).
+* Where the texts say that some partners may work outside India, e-mail is now named next to AI and speech. The list already said so (United States).
+* The "Calls" row says what is kept when a call finds every line busy (PR #1722, `docs/contracts/caller-number.md`): the full number, until the call is marked done and at most 14 days; the missed call itself stays in the call list with its time and the last three digits, as long as the workspace exists.
+* The Telugu, Hindi and Kannada lines are drafts.
+
+**The list.** `app/dpdp/data/subprocessors.json` keeps the real names, for us. The route answers `public_subprocessors()`, which is built field by field from it. The shape is unchanged, so an older website reads the new answer and this website reads an older API's answer (it then still shows the older API's names).
+
+**What must change together at release** (one number for both documents, as for 2026-12-22): the website and the app (`LEGAL_VERSION`), the API's `PRIVACY_VERSION` and `TERMS_VERSION` (declared in `deploy/settings/production/api.env`), and the terms and privacy version in the database's sign-up settings. The acceptable-use version stays 2026-12-14. If the release is on a later day and the owner wants that day as the number, change it in all these places before the merge.
+
+**Order:** the API first (the public list is then without names), the database's two settings, then the app and the website, all in one step: between them a new acceptance is refused because the numbers differ. The list may be kept for 5 minutes by the web server and by a browser: read `/privacy` again after that, and clear the page cache in front of the website.
+
+**The busy-line missed call must not start before this text is live.** At commit 8fb758bf PR #1722 has no switch for it: an API that contains it saves the numbers from its first minute. So either that API is released after the website shows this version, or the feature gets a switch that is off until then. The text may be live before the feature: it then describes something that does not happen yet.
+
+**Effect on existing acceptances:** a person who accepted 2026-12-22 has not accepted 2026-12-23, and `needs_acceptance` says so; nobody is stopped unless `POLICY_ENFORCE` is on (it is not declared for production, and the default is off). No consent, gate or switch changes here.
+
+**Way back:** the previous API revision and the previous web revisions together, and the database's two settings back to 2026-12-22. Acceptances already recorded stay as evidence.

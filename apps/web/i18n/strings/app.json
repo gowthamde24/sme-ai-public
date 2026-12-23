@@ -153028,14 +153028,14 @@
   }
  },
  "vc.provider": {
-  "en": "Voice by {provider}",
-  "te": "వాయిస్: {provider}",
-  "hi": "आवाज़: {provider}",
-  "kn": "ವಾಯ್ಸ್: {provider}",
+  "en": "Voice by our voice partner",
+  "te": "వాయిస్: మా వాయిస్ పార్ట్‌నర్",
+  "hi": "आवाज़: हमारा वॉइस पार्टनर",
+  "kn": "ವಾಯ್ಸ್: ನಮ್ಮ ವಾಯ್ಸ್ ಪಾರ್ಟ್ನರ್",
   "status": {
    "te": "draft",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "sv6.dk.scope.calls_write": {

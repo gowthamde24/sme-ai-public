@@ -342,7 +342,7 @@ export function VoiceCard({ words, uiLang, picker, languages, first, langNames, 
           <span className={`block text-[16px] text-ink ${on ? "font-bold" : "font-semibold"}`}>{v.name}</span>
           <span className="block text-sm text-muted">
             {t(v.gender === "male" ? "vc.man" : "vc.woman")}
-            {v.tuned ? ` · ${t("vc.tuned")}${v.provider ? ` · ${t("vc.provider", { provider: v.provider === "sarvam" ? "Sarvam" : "Cartesia" })}` : ""}` : ""}
+            {v.tuned ? ` · ${t("vc.tuned")}${v.provider ? ` · ${t("vc.provider")}` : ""}` : ""}
             {v.recommended ? ` · ${t("vp.recommended")}` : ""}
             {on ? ` · ${t("mya.v.selected")}` : ""}
             {later ? ` · ${t("vc.later")}` : ""}
@@ -466,7 +466,7 @@ export function VoiceCard({ words, uiLang, picker, languages, first, langNames, 
                           <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-muted">
                             {t(v.gender === "male" ? "vc.man" : "vc.woman")}
                             {v.tuned ? <b data-part="vc-tuned" title={v.tunedNote ?? t("vc.tuned.note")} className="font-semibold text-brand-text">{t("vc.tuned")}</b> : null}
-                            {v.tuned && v.provider ? <span>{t("vc.provider", { provider: v.provider === "sarvam" ? "Sarvam" : "Cartesia" })}</span> : null}
+                            {v.tuned && v.provider ? <span>{t("vc.provider")}</span> : null}
                             {v.recommended ? <b className="font-semibold text-brand-text">{t("vp.recommended")}</b> : null}
                             {on ? (
                               <span data-part="mya-inuse" className="inline-flex items-center gap-1 font-semibold text-green-text">

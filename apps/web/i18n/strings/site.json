@@ -223,19 +223,6 @@
   "only": [],
   "status": {}
  },
- "foot.supported": {
-  "en": "Supported by",
-  "te": "మద్దతు:",
-  "hi": "सहयोग:",
-  "kn": "ಬೆಂಬಲ:",
-  "ta": "ஆதரவு:",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
-   "ta": "draft"
-  }
- },
  "page.home": {
   "en": "Home",
   "te": "హోమ్",
@@ -14470,32 +14457,6 @@
    "ta": "draft"
   },
   "ta": "ಕನ್ನಡ"
- },
- "v9.ftr.29": {
-  "en": "Powered by",
-  "te": "Powered by",
-  "hi": "Powered by",
-  "kn": "ಪವರ್ಡ್ ಬೈ",
-  "ta": "Powered by",
-  "status": {
-   "te": "draft",
-   "hi": "reviewed",
-   "kn": "reviewed",
-   "ta": "draft"
-  }
- },
- "v9.ftr.30": {
-  "en": "Cartesia",
-  "te": "Cartesia",
-  "hi": "Cartesia",
-  "kn": "ಕಾರ್ಟೇಶಿಯಾ",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
-   "ta": "draft"
-  },
-  "ta": "Cartesia"
  },
  "v9.phone.online": {
   "en": "online",

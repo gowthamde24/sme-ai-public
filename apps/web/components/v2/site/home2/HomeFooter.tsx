@@ -1,7 +1,6 @@
 import Link from "next/link";
 
 import { LegalLinks } from "@/components/v2/legal/LegalLinks";
-import { SupportedBy } from "@/components/v2/site/SupportedBy";
 import { BRAND_NAME } from "@/design/brand";
 import type { SiteT } from "@/i18n/site";
 import { type SiteLang } from "@/i18n/lang";
@@ -69,7 +68,6 @@ export function HomeFooter({ t, lang }: { t: SiteT; lang: SiteLang; early?: { hr
             ))}
           </ul>
         </nav>
-        <SupportedBy t={t} />
       </div>
       {/* the dot-matrix wordmark: the logo and the name built from the page's own dots, the letters standing on the page's bottom edge (a still picture in CSS; one image to a screen reader) */}
       <BrandMark label={BRAND_NAME} />

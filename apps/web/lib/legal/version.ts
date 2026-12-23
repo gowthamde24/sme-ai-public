@@ -1,6 +1,7 @@
 /**
  * The version of the Terms of Use AND the Privacy Policy (one number for both: they are accepted together at sign-up, and the database records one `terms_version`
  * with the time, `public.terms_acceptances`). A new text means a new version here, never an edit under the same name. Format of the database: `^[a-z0-9][a-z0-9.-]{0,29}$`.
+ * 2026-12-23: PREPARED, NOT APPROVED: the Privacy notice and the Terms say what KIND of partner handles data and in which country, no longer the partner's name (Meta stays named), and that a person can ask us which companies received their data (docs/releases/privacy-version-2026-12-23.md). The API's TERMS_VERSION and PRIVACY_VERSION and the two sign-up settings of the database move to this value in the SAME step.
  * 2026-12-22: the privacy notice says what we keep when a shop connects its Facebook Page. The Terms did not change; the two share one number. The API's TERMS_VERSION and PRIVACY_VERSION and the two sign-up settings of the database move to this value in the SAME hour (C1, owner line LEGAL-VERSIONS-2).
  * 2026-12-14: the Terms for launch (pay per use, 30 days' notice before we stop the service, unused paid credits refunded only if we stop the service or charge by mistake, the data facts C1 checked; the DPDP review line waits for the owner's signature), and the privacy notice's option B (the ad-measurement box on the sign-up form) with the waitlist row in the past tense (owner, 14 Dec 2026). The API's TERMS_VERSION and PRIVACY_VERSION move to this value in the SAME release (C1).
  * 2026-12-11: the privacy notice describes advert measurement for the early-access form (docs/releases/privacy-version-2026-12-11.md). The API's TERMS_VERSION and PRIVACY_VERSION move to this value in the SAME release.
@@ -10,10 +11,10 @@
  * Job DM (2026-10-25): the free trial is 14 days, counted from the day the workspace's WhatsApp is connected (owner decision of 25 October); the Terms text and its summary say so.
  * Job DB (2026-10-24): the texts were rewritten from the owner's facts (Stack19, Mumbai hosting, the four addresses, the trial). Job DD (2026-10-24.2): the response times became two, 7 days to access, correct or erase and 30 days for any other grievance.
  */
-export const LEGAL_VERSION = "2026-12-22";
+export const LEGAL_VERSION = "2026-12-23";
 
 /** The day the texts were last changed, shown on every legal page as "Last updated". Moves together with LEGAL_VERSION. ISO date. */
-export const LEGAL_UPDATED = "2026-12-22";
+export const LEGAL_UPDATED = "2026-12-23";
 
 /**
  * A page that changed on its own carries its own version and date. The data-deletion page is not part of what is ACCEPTED at sign-up (that is LEGAL_VERSION, which the API's TERMS_VERSION must equal), so correcting it must not move that number.

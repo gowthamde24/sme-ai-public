@@ -15,3 +15,6 @@ Status: built on branch `api/dq-dpdp` (night run 27 Oct 2026). Engineering decis
 - The privacy page and the sign-up form can show a person's consents and read the notice facts from the API instead of hard-coding them (C2).
 - Direct calls to the two public functions with the public key are possible; the damage is bounded by the caps and by validation, and no e-mail is sent for them (the worker only mails what is stored).
 - Operator work remains: switching `lapse_erasure` on, answering grievances (the purge clock starts when the operator marks one resolved), and confirming the Rules and the Board's notification channel.
+
+## Addendum (23 Dec 2026, prepared, not approved)
+Point 7: the public answer names the kind of partner, no longer the supplier (Meta excepted). The internal data file keeps the names, and a person who asks is told them (`docs/runbooks/privacy-rights.md`; `docs/releases/privacy-version-2026-12-23.md`).

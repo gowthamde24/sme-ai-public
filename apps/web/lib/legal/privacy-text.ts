@@ -23,8 +23,8 @@ export const PRIVACY: LegalText = {
               ["Your business", "The business name, team members, type of business, opening times, quiet hours and sending settings.", "To run the service for the business."],
               ["Your customers", "Names, phone numbers, e-mail addresses, what they asked for; whether each person agreed to be contacted, and who said STOP.", "So the business can answer and follow up people who asked to hear from it. We handle this only for the business."],
               ["Messages and chats", "Messages drafted for or sent to customers, their status and history, who approved them; your chats with our AI assistant.", "To prepare, send and track messages; to answer you."],
-              ["Calls", "When someone calls your business number and the assistant answers, we keep the words of the call as text, with its time, length and outcome, and the last three digits of the caller's number. If the caller asks for a person, a call back or a visit, we also keep their full number, only so that your business can call them: it is removed when you mark the request done, and in any case after 14 days. If a caller asks not to be called again, we add them to the do-not-contact list, which keeps a scrambled, one-way form of their number (never the number itself) and, when your business has no contact with that number, its last four digits, so that nobody contacts them again; that entry stays until the person asks to be removed. If the business uses our AI assistant to call people who enquired, we keep the words of the call as text, with its time, length, language and outcome. We do not store the sound of calls.", "So the business can read what was said."],
-              ["Phone number documents", "Documents needed to register your business phone number are given by you to our telephony provider (VoiceLink); Stack19 does not keep them. We keep only the application status.", "To register a business phone number for you."],
+              ["Calls", "When someone calls your business number and the assistant answers, we keep the words of the call as text, with its time, length and outcome, and the last three digits of the caller's number. If the caller asks for a person, a call back or a visit, we also keep their full number, only so that your business can call them: it is removed when you mark the request done, and in any case after 14 days. We do the same when someone calls while every line is busy; that missed call stays in your call list, with its time and the last three digits. If a caller asks not to be called again, we add them to the do-not-contact list, which keeps a scrambled, one-way form of their number (never the number itself) and, when your business has no contact with that number, its last four digits, so that nobody contacts them again; that entry stays until the person asks to be removed. If the business uses our AI assistant to call people who enquired, we keep the words of the call as text, with its time, length, language and outcome. We do not store the sound of calls.", "So the business can read what was said."],
+              ["Phone number documents", "Documents needed to register your business phone number are given by you to our phone service partner; Stack19 does not keep them. We keep only the application status.", "To register a business phone number for you."],
               ["Website visitors", "If you joined our waitlist before launch: your name, kind of business, city, phone number or e-mail, language, and whether you ticked the box for news (and the box for advert measurement, if you saw it). If you write to us: what you send.", "To reply and to keep the list you asked to join."],
               ["Records of use", "A security log of who did what in a workspace and when; counts of AI use; short-lived records of sign-in attempts.", "To keep the service safe and working."],
             ],
@@ -47,15 +47,15 @@ export const PRIVACY: LegalText = {
       id: "share",
       title: "3. Who helps us handle it",
       blocks: [
-        { p: "These companies handle personal data for us, only to run the service. We do not sell personal data. The list below is read from our service when you open this page, so it is always the list in use:" },
-        { p: "Some of them (AI and speech) may handle a request outside India while it is being answered; the list says where each one is." },
+        { p: "These partners handle personal data for us, only to run the service. We do not sell personal data. The list below is read from our service when you open this page, so it is always the list in use:" },
+        { p: "You can ask us by e-mail at {privacy_email} which companies received your data, and we tell you. Some of our partners (such as AI, speech and e-mail) may handle a request outside India while it is being answered; the list says where each one is." },
       ],
     },
     {
       id: "where",
       title: "4. Where it is stored",
       blocks: [
-        { p: "Your data is stored in India: the database, sign-in and files at Supabase in Mumbai, and the app servers at Google Cloud in Mumbai. Some of the companies in section 3 (AI and speech) may handle a request outside India while it is being answered; the list says which." },
+        { p: "Your data is stored in India: the database, sign-in, files and app servers are with our hosting partners in Mumbai. Some of the partners in section 3 (such as AI, speech and e-mail) may handle a request outside India while it is being answered; the list says which." },
       ],
     },
     {
