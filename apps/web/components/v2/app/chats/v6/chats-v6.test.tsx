@@ -3,7 +3,7 @@ import * as React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const nav = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: nav.refresh, push: nav.push }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: nav.refresh, push: nav.push }), usePathname: () => "/app", useSearchParams: () => new URLSearchParams() }));
 vi.mock("./Lazy", async () => ({ Conversation: (await import("./Conversation")).Conversation, QuoteOutcome: (await import("@/components/v2/app/ds/QuoteOutcome")).QuoteOutcome }));
 
 import { wordsFor } from "@/i18n/app-words";
@@ -14,8 +14,8 @@ import { ChatList } from "./ChatList";
 import { ChatsV6 } from "./ChatsV6";
 import { Conversation, type ConversationProps } from "./Conversation";
 import { CustomerCard } from "./CustomerCard";
+import { RobustShell } from "../../robust/RobustShell";
 import { forgetTyped, readTyped, typedKey } from "@/lib/chats/typed-store";
-import { ForgetTyped } from "../../ForgetTyped";
 
 /** Design system v6: the Chats page (the list with who handled each chat, the conversation with its glowing reply, the customer card). */
 const W = wordsFor("en", ["chats6.", "wa.", "outbox.reason.", "outbox.flag.", "apierr.", "dst.teach", "calls6.quote.", "today.err.", "today.lang.", "catalogue.thumb.", "catalogue.photo.", "outcome.cat.", "ld.source."], ["dta.btn.working", "palette.close"]);
@@ -760,7 +760,7 @@ describe("the typed words, their language and the id stay together (review of #1
   it("leaving the signed-in part forgets everything, and an answer that comes later brings nothing back; page to page keeps it", async () => {
     let answer: (v: typeof sent) => void = () => undefined;
     const actions = acts({ reply: vi.fn(() => new Promise<typeof sent>((r) => (answer = r))) });
-    const app = (inner: React.ReactNode, userId = "u1") => (<><ForgetTyped userId={userId} />{inner}</>);
+    const app = (inner: React.ReactNode) => (<><RobustShell />{inner}</>); // the frame part drawn on every page of /app
     const { rerender, unmount } = render(app(convo({ waiting: null, actions })));
     type("Private words");
     rerender(app(<p>another page</p>));
@@ -773,9 +773,9 @@ describe("the typed words, their language and the id stay together (review of #1
     expect(readTyped(typedKey("u1", L1))).toMatchObject({ text: "", ids: {} });
   });
   it("another person never sees them, also when only the signed-in person changes under the page", () => {
-    const { rerender } = render(<><ForgetTyped userId="u1" />{convo({ waiting: null })}</>);
+    const { rerender } = render(convo({ waiting: null }));
     type("Private words");
-    rerender(<><ForgetTyped userId="u2" />{convo({ waiting: null, userId: "u2" })}</>);
+    rerender(convo({ waiting: null, userId: "u2" }));
     expect(box()).toHaveValue("");
     expect(readTyped(typedKey("u1", L1)).text).toBe("");
   });
