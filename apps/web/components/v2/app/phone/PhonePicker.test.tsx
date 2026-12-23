@@ -6,7 +6,7 @@ import type { ClaimResult, OwnNumber, SearchResult } from "@/lib/phone-picker/ty
 
 import { PhonePicker } from "./PhonePicker";
 
-const WORDS = Object.fromEntries(Object.entries(appDict("en") as Record<string, string>).filter(([k]) => k.startsWith("pick.") || k.startsWith("phn.kyc.")));
+const WORDS = Object.fromEntries(Object.entries(appDict("en") as Record<string, string>).filter(([k]) => /^(pick\.|phn\.kyc\.|lsrc\.cop)/.test(k)));
 const N = (n: string) => ({ number: n, display: `+91 ${n.slice(3, 8)} ${n.slice(8)}`, type: "mobile" as const });
 const LIST: SearchResult = { ok: true, numbers: [N("+919429492465"), N("+919429492466")], page: 1, more: false };
 const MINE = (state: OwnNumber["state"]): OwnNumber => ({ ...N("+919429492465"), state, label: null });
@@ -152,5 +152,40 @@ describe("Add another number (C1's PR 1b, 18 Dec 2026)", () => {
     await vi.advanceTimersByTimeAsync(3000);
     expect(a.poll).toHaveBeenCalledWith("+919429492465");
     vi.useRealTimers();
+  });
+});
+
+describe("a finished setup (owner, 23 Dec 2026)", () => {
+  const fold = () => document.querySelector('[data-part="setup-done"]') as HTMLDetailsElement | null;
+  it("calls on: the finished steps are one closed line, 'Your number is on'; the shop number part stays open outside it", () => {
+    render(<PhonePicker words={WORDS} actions={actions()} own={MINE("calls_on")} canEdit />);
+    expect(fold()?.open).toBe(false);
+    expect(fold()?.querySelector("summary")?.textContent).toBe("Your number is on");
+    expect(screen.queryByText("We switch it on for you")).toBeNull();
+    expect(fold()?.contains(document.querySelector('[data-part="my-number"]'))).toBe(true);
+    const shop = document.querySelector('[data-part="forward-card"]') as HTMLElement;
+    expect(shop.closest("details")).toBeNull();
+    expect(shop.textContent).toContain("Keep your shop number too");
+    expect(shop.querySelector('[data-part="code-on"]')).not.toBeNull();
+  });
+  it("calls off: never says the number is on", () => {
+    render(<PhonePicker words={WORDS} actions={actions()} own={MINE("calls_off")} canEdit />);
+    expect(fold()?.querySelector("summary")?.textContent).toBe("Setup is finished");
+    expect(document.body.textContent).not.toContain("Your number is on");
+  });
+  it.each([["getting ready", MINE("getting_ready")], ["waiting for the business check", MINE("kyc_pending")], ["the API says no real calls yet", { ...MINE("calls_on"), takesRealCalls: false }]])("%s: the three steps as before", (_n, own) => {
+    render(<PhonePicker words={WORDS} actions={actions()} own={own} canEdit />);
+    expect(fold()).toBeNull();
+    expect(document.querySelectorAll("[data-step]")).toHaveLength(3);
+    expect(screen.getByText("We switch it on for you")).toBeInTheDocument();
+  });
+  it("a number just taken on this page (not in the list under it yet) is not folded away", async () => {
+    render(<PhonePicker words={WORDS} actions={actions({ claim: { ok: true, number: MINE("calls_on") } })} own={null} canEdit />);
+    await screen.findByText("+91 94294 92465");
+    fireEvent.click(screen.getAllByRole("radio")[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Use this number" }));
+    await screen.findByText("Your number is on");
+    expect(fold()).toBeNull();
+    expect(document.querySelector('[data-part="my-number"]')).not.toBeNull();
   });
 });

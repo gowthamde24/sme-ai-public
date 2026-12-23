@@ -479,12 +479,16 @@ async def voice_chat(ws: WebSocket, tenant_id: str) -> None:
         if practice:
             parts = await practice_parts(bv, runtime, ctx, str(language), _employee_id(first))
             practice_session = PracticeCallSession(StarletteSocket(ws), parts, tenant_id=ctx.tenant.id, user_id=ctx.principal.user_id, language=str(language), limits=bv.limits, ledger=ledger, usage=usage, token=ctx.principal.token, mode="live", usage_recorder=getattr(runtime, "usage", None))
+            practice_session.listen_for_languages()   # as on a real call: which language does the caller speak?
             session: VoiceSession = practice_session
             # as on a real call (app/telephony/call_session.py): the phone model's rules (the honest-AI answer, the end mark, stop) and the assistant's sentences shown as captions
             from app.telephony.phone_llm import PhoneLlm
 
             phone_llm = PhoneLlm(parts.llm, ctx.tenant.name, lambda: practice_session.language, on_event=practice_session.note_event)
             phone_llm.follow_up = parts.follow_up
+            phone_llm.also_heard, phone_llm.late_refusal, practice_session.on_refusal = practice_session.also_heard, practice_session.take_late_refusal, practice_session.note_event
+            if practice_session.ear is not None:
+                practice_session.ear.needed = lambda: phone_llm.awaiting_confirm or practice_session.refusal_open()
             practice_session.conv.llm = CaptionLlm(phone_llm, practice_session.emit)
             if parts.follow_up is not None:
                 practice_session.follow_up_with = parts.follow_up.label
@@ -494,7 +498,11 @@ async def voice_chat(ws: WebSocket, tenant_id: str) -> None:
             parts = await run_in_threadpool(build_parts, bv, runtime, ctx, lambda kind, data: box["emit"](kind, data), count_ask, thread, str(pin) if pin else None)
             session = VoiceSession(StarletteSocket(ws), parts, tenant_id=ctx.tenant.id, user_id=ctx.principal.user_id, language=str(language), limits=bv.limits, ledger=ledger, usage=usage, token=ctx.principal.token, mode=str(mode), usage_recorder=getattr(runtime, "usage", None))
         box["emit"] = session.emit
-        await session.run()
+        try:
+            await session.run()
+        finally:
+            if isinstance(session, PracticeCallSession) and session.ear is not None:
+                await session.ear.close()
     except Exception as err:  # noqa: BLE001 - only the class is kept
         log.error("browser_voice crashed: %s", err.__class__.__name__)
         await _refuse(ws, 4503, "unavailable", "Talking to the assistant stopped. Please try again.")

@@ -22,6 +22,7 @@ import { indiaClock, indiaDay } from "../../today/time";
 import { fieldTextarea } from "../../ui";
 import { makeT, type Words } from "../../words";
 import { VoiceMic } from "../../voice-input/LazyVoiceMic";
+import { CustomerCheck, type CustomerActions } from "./CustomerCheck";
 import { ReplyBox } from "./ReplyBox";
 import { replyWords } from "./reply-words";
 import { QueueComposer } from "./queue/LazyQueueComposer";
@@ -63,6 +64,8 @@ export type ConversationProps = {
   /** the switch is drawn (the flag) and the person may flip it */
   switchState: "hidden" | "locked" | "free";
   teach: TeachActions | null;
+  /** "Is this a customer?" / "Not a customer" (C1 #1719): null = not offered here */
+  customer?: CustomerActions | null;
   actions: ConversationActions;
   backHref: string;
   cardHref: string;
@@ -350,6 +353,8 @@ export function Conversation(p: ConversationProps) {
             {closedAt ? <span className="font-normal" data-part="window-closed-at"> {t("chats6.window.closed_at", { when: dayTime(closedAt) })}</span> : null}
           </p>
         ) : null}
+        {/* an API from before C1 #1719 sends no customer_check at all: nothing of "Not a customer" is drawn then (review of #1733) */}
+        {p.customer && p.thread.customerCheck !== undefined ? <CustomerCheck key={p.leadId} words={p.words} ask={p.thread.customerCheck === "ask"} actions={p.customer} listHref={p.backHref} leadId={p.leadId} name={p.name} /> : null}
         {!on && p.switchState !== "hidden" ? (
           <p role="note" className="m-0 mx-4 mt-3 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-muted">
             {t("chats6.assistant.off.note")}

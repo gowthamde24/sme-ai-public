@@ -7,6 +7,7 @@ from __future__ import annotations
 import re
 import unicodedata
 
+from app.agents.register.address import gendered_words
 from app.text_rules import hindi_spellings
 
 _STOP_LATIN = re.compile(
@@ -35,6 +36,25 @@ _STOP_DRAFT = re.compile(
     r"|(?:கூப்பிட|அழைக்க)\s*வேண்டாம்"
     r"|(?:വിളിക്ക|(?:കോൾ|ഫോൺ|call|phone)\s*ചെയ്യ)(?:രുത|ല്ലേ|(?:േ)?ണ്ട(?![േതിാ]))"
     r"|വിളിക്കാൻ\s*പാടില്ല"
+)
+# "please don't ever call me", "I told you not to call me", "nobody should call me", "stop these calls" (24 Dec 2026). Only these words may stand between the "not" and the call: "don't forget to call me", "why don't you call me" and
+# "I don't have your phone number" are not refusals. With a word for "now" or "later" they are asked about.
+_STOP_WIDE = re.compile(
+    r"\b(?:do\s+not|don't|dont|never|stop)[\s,]+(?:(?:ever|please|again|keep|to|bother|dare|you\s+(?:ever|dare))[\s,]+){0,3}(?:call|phone|ring|contact|disturb)(?:ing)?\b(?!\s+you\b)"
+    r"|\bnot\s+to\s+(?:ever\s+)?(?:call|phone|ring|contact|disturb)(?=\s+(?:me|us|again|here|on|any\s?more)\b|\s*(?:$|[,.!?]))"
+    r"|\b(?:nobody|no\s?one|none\s+of\s+you)\s+(?:(?:should|must|may|can|is\s+to|ever)\s+){0,2}(?:call|phone|ring)\b|\b(?:should|must)\s*(?:not|n't)\s+(?:ever\s+|be\s+)?(?:call|phone|ring)(?:ing)?\s+me\b"
+    r"|\b(?:please|pls|plz|kindly)\s+not\s+(?:to\s+)?(?:call|phone|ring)\b|\b(?:call|phone|ring)\s+me\s+never\b|\bstop\s+(?:all\s+)?(?:these\s+|the\s+|your\s+|this\s+)?(?:phone\s+)?calls\b"
+    r"|(?:call|phone|कॉल|फोन)\s*करना\s*बंद\s*(?:करो|करें|कीजिए|कीजिये|करिए|करिये|कर\s*(?:दो|दीजिए|दीजिये|दें))|\b(?:call|phone)\s+karna\s+band\s+(?:karo|karein|kijiye|kariye|kar\s+(?:do|dijiye))\b"
+)
+# complaints and softer or drafted ways to say it: ASKED about once, never final by themselves
+_COMPLAINT = re.compile(
+    r"\bif\s+(?:you|they)\s+(?:ever\s+)?(?:call|phone|ring)\b.*\b(?:complain\w*|complaint|report|police|block|sue|legal|court)\b|\b(?:complain|complaint|report|police|block|sue|court)\b.*\bif\s+(?:you|they)\s+(?:ever\s+)?(?:call|phone|ring)\b"
+    r"|(?<!why )\b(?:do\s+not|don't|dont|never|nobody|no\s?one)(?:\s+(?!(?:forget|hesitate|worry|mind|know|have|understand|please|can|cannot|can't|hear|just)\b)[\w']+){1,5}\s+(?:call|phone|ring)(?:ing)?\s+me\b"
+    r"|\b(?:quit|avoid|stop\s+(?:this|the|your|all))\s+(?:this\s+)?(?:calling|phoning)\b|\bno\s+(?:more\s+)?calls?\s+please\b|^\W*not\s+(?:call|phone|ring)\b"
+    r"|\bremove\s+me\b|\b(?:call|phone)\s+(?:me\s+)?less\b|\b(?:less|fewer|no)\s+calls\b|\bcall\s+off\s+(?:these|the|your|all)\s+(?:phone\s+)?call(?:s|ing)\b|\bneed\s*(?:not|n't)\s+(?:call|phone)\b|\bcan\s+you\s+not\s+(?:call|phone)\b"
+    r"|(?:call|phone|कॉल|फोन)\s*(?:नहीं|नही|ना|न)\s*(?:करो|करें|कीजिए|कीजिये|करिए|करिये)|\b(?:call|phone)\s+(?:nahin?|na|mat)\s+(?:karo|karein|kijiye|kariye|karna)\b"
+    r"|(?:call|phone|కాల్(?:స్)?|ఫోన్|ఫోను)\s*(?:చేయడం|చెయ్యడం|చేయటం)\s*(?:ఆప|మాన)|\b(?:call|phone)\s+(?:che(?:y|yy)(?:oddu|addu|avaddu|akandi|akudadu)|vadd?h?u)\b"
+    r"|(?:call|phone|ಕಾಲ್|ಫೋನ್|ಕರೆ)\s*(?:ಮಾಡುವುದನ್ನು|ಮಾಡುವುದು|ಮಾಡೋದನ್ನು|ಮಾಡೋದು|ಮಾಡೋದನ್ನ)\s*(?:ನಿಲ್ಲಿಸ|ಬಿಡಿ|ಬಿಟ್ಟು)|\b(?:call|phone)\s+(?:ma+da?be+di?|beda)\b"
 )
 _NOT_NOW = ("ఇప్పుడు", "ఇప్పుడే", "తర్వాత", "తరువాత", "తరవాత", "later")   # ... but "not now, call later" is not "never again"
 _VOICEMAIL_LATIN = re.compile(
@@ -102,7 +122,7 @@ def _norm(text: str) -> str:
     t = unicodedata.normalize("NFC", text)
     for older, single in _CHILLU:
         t = t.replace(older, single)
-    return t.translate(_ZERO_WIDTH).lower()
+    return t.translate(_ZERO_WIDTH).replace("’", "'").lower()
 
 
 def stop_requested(text: str) -> bool:
@@ -140,7 +160,55 @@ _WONT_CALL = re.compile(
 )
 # the answer to "shall we not call you again?"
 _YES = re.compile(r"^\W*(?:yes|yeah|yep|correct|right|అవును|ఔను|हाँ|हां|जी\s+हाँ|ಹೌದು|ஆமா|ஆமாம்|അതെ|हो)(?![\w\u0900-\u0D7F])", re.IGNORECASE)
-_DO_CALL = re.compile(r"(?:call|phone)\s*(?:me\b|చేయండి|చెయ్యండి|చేయొచ్చు|कीजिए|करिए|करो|ಮಾಡಿ|பண்ணுங்க)|\b(?:you\s+can|please)\s+call\b|కాల్\s*(?:చేయండి|చెయ్యండి|చేయొచ్చు)|कॉल\s*(?:कीजिए|करिए|करो|कर\s+सकते)|ಕಾಲ್\s*ಮಾಡಿ|விளிக்கலாம்|വിളിച്ചോളൂ", re.IGNORECASE)
+_DO_CALL = re.compile(
+    r"\b(?:please|pls|plz)\s+(?:do\s+)?(?:call|phone|ring)\b|\bdo\s+(?:please\s+)?(?:call|phone|ring)\b|\b(?:you\s+(?:can|may|could)|can\s+you|could\s+you)\s+(?:please\s+|still\s+|surely\s+)?(?:call|phone|ring)\b"
+    r"|(?<!you )(?<!they )(?<!people )\b(?:call|phone|ring)\s+me\b|\bgive\s+me\s+a\s+(?:call|ring)\b"
+    r"|(?:call|phone|కాల్|ఫోన్|ఫోను)\s*(?:చేయండి|చెయ్యండి|చేయండీ|చెయ్యండీ|చేయొచ్చు|చెయ్యొచ్చు|చేయవచ్చు)(?![\u0c00-\u0c7f])|\b(?:call|phone)\s+(?:cheyandi|cheyyandi|cheyochu|cheyyochu)\b"
+    r"|(?:call|phone|कॉल|फोन|फ़ोन)\s*(?:ज़रूर\s*|जरूर\s*)?(?:कीजिए|कीजिये|कीजिएगा|कीजियेगा|करिए|करिये|करिएगा|करियेगा|करो|करें|कर\s+(?:लीजिए|लीजिये|दीजिए|दीजिये|लेना|सकते))(?![\u0900-\u097f])|\b(?:call|phone)\s+(?:zaroor\s+)?(?:karo|kijiye|kariye|karein|kar\s+sakte)\b"
+    r"|(?:call|phone|ಕಾಲ್|ಫೋನ್|ಫೋನು|(?<![\u0c80-\u0cff])ಕರೆ)\s*(?:ಮಾಡಿ|ಮಾಡಿರಿ|ಮಾಡ್ರಿ|ಮಾಡಬಹುದು|ಮಾಡ್ಬಹುದು)(?![\u0c80-\u0cff])|\b(?:call|phone)\s+(?:maadi|madi|madabahudu)\b"
+    r"|(?:call|phone)\s*பண்ணுங்க|விளிக்கலாம்|വിളിച്ചോളൂ",
+    re.IGNORECASE,
+)
+# "Please call" ends an older "do not call me", so a false one calls somebody who said no, and a missed one only costs a question (24 Dec 2026). It is therefore clear only when EVERY other word of the sentence is known to be harmless:
+# "please call my husband", "please call less", "call me again" (what the recogniser makes of "do NOT call me again"), or any word not in this list is not a clear "please call". Do not add: again, and, only, other, to, when, if, yes,
+# or a word for a person or a number. The Indian lines are drafts, not read by a native speaker.
+_HARMLESS_PHRASES = (
+    r"\bno\s+(?:problem|issues?|worries)\b|\bnext\s+(?:week|month|mon|tues|wednes|thurs|fri|satur|sun)(?:day)?\b|\b(?:on\s+|at\s+)?(?:this|my)\s+number\b|\bcall\s+you\s+(?:can|may)\b|\b(?:koi\s+baat\s+nahin?|baad\s+mein?|(?:shaam|subah|raat)\s+ko|theek\s+hai)\b"
+    r"|कोई\s+बात\s+(?:नहीं|नही)|बाद\s+में|(?:शाम|सुबह|रात|दोपहर)\s+को|ठीक\s+है|బిజీ\s*గా\s+ఉన్నాను"
+)
+_HARMLESS = frozenset(_norm("""
+    please pls plz kindly do me you can may i am i'm im it's its a an in the at on by after back now later today tomorrow tonight morning afternoon evening night noon week monday tuesday wednesday thursday friday saturday sunday o'clock oclock pm
+    minutes minute hours hour half anytime any time sometime busy free ji okay ok alright sure surely definitely fine thanks thank hello hi hey bye good
+    repu tarvata tarvatha taruvata taruvatha tharvatha parledu parvaledu paravaledu parvaledhu naaku naku meeru dayachesi sare andi sayantram udayam tappakunda okasari
+    kal aap mujhe mujhko hume zaroor zarur shaam subah hai hain abhi aaj kripya baje
+    nanage neevu naale nale sanje belagge paravagilla parvagilla dayavittu sari amele aamele nantara khandita ondu sala
+    నాకు మీరు నేను రేపు ఎల్లుండి తర్వాత తరువాత తరవాత సాయంత్రం ఉదయం పొద్దున మధ్యాహ్నం రాత్రి ఇప్పుడు ఈరోజు పర్వాలేదు పరవాలేదు పర్లేదు ఫర్వాలేదు ప్లీజ్ ప్లీస్ దయచేసి అండి అండీ ఓకే సరే హలో గంటలకు గంటలకి కొంచెం ఒకసారి తప్పకుండా బిజీ బై థాంక్స్ థాంక్యూ
+    मुझे मुझको हमें आप कल परसों शाम सुबह दोपहर रात अभी आज प्लीज प्लीज़ कृपया जी भाई हैं है हो ज़रूर हैलो हेलो बजे ओके धन्यवाद शुक्रिया बाय थैंक्यू
+    ನನಗೆ ನೀವು ನಾನು ನಾಳೆ ನಾಡಿದ್ದು ನಂತರ ಆಮೇಲೆ ಸಂಜೆ ಬೆಳಿಗ್ಗೆ ಬೆಳಗ್ಗೆ ಮಧ್ಯಾಹ್ನ ರಾತ್ರಿ ಈಗ ಇವತ್ತು ಇಂದು ಪರವಾಗಿಲ್ಲ ಪರ್ವಾಗಿಲ್ಲ ಪರವಾಯಿಲ್ಲ ದಯವಿಟ್ಟು ಪ್ಲೀಸ್ ಸರಿ ಓಕೆ ಹಲೋ ಗಂಟೆಗೆ ಖಂಡಿತ ಖಂಡಿತವಾಗಿ ಒಮ್ಮೆ ಒಂದು ಸಲ ಸ್ವಲ್ಪ ಧನ್ಯವಾದ ಧನ್ಯವಾದಗಳು ಬೈ
+""").replace("\u093c", "").split())
+_NO = "no|nope|nahin?|illa|ledu|kaadu|kadu|నో|లేదు|లేదండి|కాదు|కాదండి|नहीं|नही|नो|ಇಲ್ಲ|ಅಲ್ಲ|ನೋ"
+_NO_BEFORE = re.compile(rf"^(?:{_NO})$")
+# "no call me" and "नहीं कॉल करो" without a pause can be "do not call"; "no, call me" and "no no call me" are not
+_NO_CALL = re.compile(r"(?<!no )(?<!nahi )(?<!nahin )(?<!नहीं )(?<!नही )(?<!నో )(?<![\w\u0900-\u0d7f])(?:no|nahin?|नहीं|नही|నో|नो|ನೋ)\s+(?:me\s+|mujhe\s+|मुझे\s+)?(?:call|phone|ring|कॉल|फोन|కాల్|ఫోన్|ಕಾಲ್|ಫೋನ್)")
+_CALL_WHOM = re.compile(r"\b(?:call|phone|ring)\s+([\w']+)")   # with a title right after it: who is to be called?
+_NUMBER = re.compile(r"^(?:\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)$")
+_SPLIT = re.compile(r"[^\w'\u0900-\u0963\u0966-\u0d7f]+")
+
+
+def _clear_wish(text: str) -> bool:
+    t = " ".join(hindi_spellings(_norm(text))[-1].split())
+    call = _DO_CALL.search(t)
+    if call is None or _NO_CALL.search(t) or any(gendered_words(m.group(1)) for m in _CALL_WHOM.finditer(t)):
+        return False
+    rest = re.sub(_HARMLESS_PHRASES, " ", t)
+    call = _DO_CALL.search(rest)
+    if call is None:
+        return False
+    before = [w for w in _SPLIT.split(rest[:call.start()]) if w]
+    after = [w for w in _SPLIT.split(_DO_CALL.sub(" ", rest[call.start():])) if w]
+    words = [w for w in before if not _NO_BEFORE.match(w)] + after   # ("no, please call"; a "no" AFTER "call" is not harmless)
+    numbers = [w for w in words if _NUMBER.match(w)]   # a time of the day, not a phone number
+    return len(numbers) <= 2 and all(w in _HARMLESS or gendered_words(w) for w in words if w not in numbers)   # (a title is how they speak to us)
 
 
 def refusal_kind(text: str) -> str | None:
@@ -155,7 +223,9 @@ def _refusal_of(t: str) -> str | None:
         return "stop"
     if _STOP_POLITE.search(t):
         return "unsure" if _LATER_RE.search(t) else "stop"
-    if _STOP_DRAFT.search(t) and not _LATER_RE.search(t) and not any(_norm(w) in t for w in _NOT_NOW):   # "don't call NOW" is not "never"
+    if _STOP_WIDE.search(t):
+        return "unsure" if _LATER_RE.search(t) else "stop"
+    if (_STOP_DRAFT.search(t) or _COMPLAINT.search(t)) and not _LATER_RE.search(t) and not any(_norm(w) in t for w in _NOT_NOW):   # "don't call NOW" is not "never"
         return "stop" if _TOTAL_RE.search(t) else "unsure"
     if not _CALLING_RE.search(t):
         return None
@@ -166,12 +236,20 @@ def _refusal_of(t: str) -> str | None:
     return None
 
 
+def wants_call(text: str) -> bool:
+    """The caller clearly says "please call ME" (en, te, hi, kn) and nothing else that could change it: it ends every older "do not call me". When in doubt, False."""
+    return refusal_kind(text) is None and _clear_wish(text)
+
+
 def confirm_answer(text: str) -> str:
-    """The caller's answer to "shall we not call you again?": "stop" (yes, or any refusal), "call_ok" (clearly asks to be called), "unsure" (anything else)."""
+    """The caller's answer to "shall we not call you again?": "stop" (yes, or any refusal), "call_ok" (clearly asks to be called), "unsure" (anything else, also "yes, you can call me")."""
     t = _norm(text)
-    if _DO_CALL.search(t) and not _REFUSAL_RE.search(t) and not _STOP_MIXED.search(t) and not _STOP_LATIN.search(t) and not _YES.search(t):
+    if wants_call(text):
         return "call_ok"
-    if _YES.search(t) or _REFUSAL_RE.search(t) or refusal_kind(t) == "stop":
+    yes = _YES.search(t)
+    if yes and refusal_kind(text) is None and _clear_wish(t[yes.end():]):
+        return "unsure"
+    if yes or _REFUSAL_RE.search(t) or refusal_kind(t) == "stop":
         return "stop"
     return "unsure"
 

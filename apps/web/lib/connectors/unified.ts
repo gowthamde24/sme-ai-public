@@ -127,7 +127,7 @@ export function leadTools(cards: readonly LeadCard[]): Tool[] {
 }
 
 /** The results connectors the first slots are kept for (the API's own `type` words); every other one is behind "More tools". Webhooks are not a tool of a shop screen. */
-export const RESULT_FIRST = ["google_sheets", "hubspot", "zoho_crm"] as const;
+export const RESULT_FIRST = ["google_sheets", "hubspot", "zoho_crm", "pipedrive"] as const;
 const NOT_A_SHOP_TOOL = ["webhook", "web_address"];
 function resultState(c: ResultCard): ToolState {
   if (c.state === "connected") return c.connection?.failing ? "needs_attention" : "connected";
@@ -317,9 +317,10 @@ export function sections(parts: { leads: readonly LeadCard[] | null; results: Co
 }
 
 // ---- ONE ROW FOR EACH TOOL (owner, 7 Dec 2026: "why are there 2?") -------------------------------------------------------------------------------------------------------------------------------------------
-/** The four headings of the list: what the tool IS (not which way it works). */
+/** What the tool IS (not which way it works). */
 export type RowGroup = "crm" | "sheets" | "sources" | "cal";
-export const ROW_GROUPS: readonly RowGroup[] = ["crm", "sheets", "sources", "cal"];
+/** The order of the ONE list (owner, 23 Dec 2026): these first, then the rest as the APIs give them. `email_forward` is JustDial, Sulekha and the other portals: in the technical fold until it is connected. */
+export const ROW_ORDER: readonly string[] = ["whatsapp", "website", "google_sheets", "email_forward", "hubspot", "zoho_crm", "pipedrive"];
 /** One job of a tool: bring leads IN, or send results OUT (a calendar has one job, drawn as an `out` chip). */
 export type Chip = { kind: "in" | "out"; tool: Tool };
 /**
@@ -351,5 +352,10 @@ export function rowsOf(all: Sections): Row[] {
     r.group = cal ? "cal" : keyOf({ mark: r.mark } as Tool) === "google_sheets" ? "sheets" : r.chips.some((c) => c.kind === "out") ? "crm" : "sources";
     r.chips.sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "in" ? -1 : 1)); // Leads in, then Results out
   }
-  return [...rows.values()].sort((a, b) => ROW_GROUPS.indexOf(a.group) - ROW_GROUPS.indexOf(b.group));
+  const rank = (r: Row): number => (ROW_ORDER.includes(r.id) ? ROW_ORDER.indexOf(r.id) : ROW_ORDER.length);
+  return [...rows.values()].sort((a, b) => rank(a) - rank(b));
 }
+/** The state of the whole row: a problem in one job is the row's problem; one connected job makes it connected. */
+export const rowState = (r: Row): ToolState => (r.chips.some((c) => c.tool.state === "needs_attention") ? "needs_attention" : r.chips.some((c) => c.tool.state === "connected") ? "connected" : "not_connected");
+/** Where a row is drawn. A connected or stopped tool is always in the open list, never inside a closed fold, so the shop sees its state at once. */
+export const rowPlace = (r: Row): "main" | "more" | "technical" => (rowState(r) !== "not_connected" ? "main" : r.technical ? "technical" : r.more ? "more" : "main");

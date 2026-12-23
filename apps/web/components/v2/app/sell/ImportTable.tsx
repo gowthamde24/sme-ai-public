@@ -23,7 +23,7 @@ const field = "min-h-11 w-full min-w-0 rounded-xl border border-edge bg-surface 
  * The preview of a price list before anything is added (saree shop, owner's walk of 26 Nov): every row the sheet gave, each with one plain status, the name and the price editable in place, a way to remove a row, and ONE button that adds the rows that are ready.
  * On a laptop a row is one line (name, price, status, remove); on a phone the same row stacks (name, then price and remove, then its status), so nothing is cut off. Nothing here saves: `onAdd` is the owner pressing the button.
  */
-export function ImportTable({ listName, fillCategory, rows, added, file, cut, reading = null, unreadable = false, t, busy, progress, onRows, onAdd, onCancel }: { /** the owner's list the rows go into (none: the saree catalogue) */ listName?: string; /** into a list with a Category column: one choice given to the rows that have none */ fillCategory?: { label: string; none: string; choices: readonly string[]; value: string; onChange: (v: string) => void }; rows: ImportRow[]; added: ReadonlySet<string>; file: string; cut: boolean; /** how a photo or PDF was read (null = a sheet, read exactly) */ reading?: "ai_vision" | "text_layer" | null; unreadable?: boolean; t: T; busy: boolean; progress: { done: number; total: number } | null; onRows: (rows: ImportRow[]) => void; onAdd: () => void; onCancel: () => void }) {
+export function ImportTable({ said, listName, fillCategory, rows, added, file, cut, reading = null, unreadable = false, t, busy, progress, onRows, onAdd, onCancel }: { /** what the owner said, word for word */ said?: string; /** the owner's list the rows go into (none: the saree catalogue) */ listName?: string; /** into a list with a Category column: one choice given to the rows that have none */ fillCategory?: { label: string; none: string; choices: readonly string[]; value: string; onChange: (v: string) => void }; rows: ImportRow[]; added: ReadonlySet<string>; file: string; cut: boolean; /** how a photo or PDF was read (null = a sheet, read exactly) */ reading?: "ai_vision" | "text_layer" | null; unreadable?: boolean; t: T; busy: boolean; progress: { done: number; total: number } | null; onRows: (rows: ImportRow[]) => void; onAdd: () => void; onCancel: () => void }) {
   const c = counts(rows);
   const set = (id: string, patch: Partial<ImportRow>) => onRows(restatus(rows.map((r) => (r.id === id ? { ...r, ...patch, checked: true } : r)), added)); // (changing a row is looking at it: its "please check" flag goes)
   const unsure = (r: ImportRow) => r.status === "ok" && (r.confidence === "medium" || r.confidence === "low") && !r.checked;
@@ -31,6 +31,11 @@ export function ImportTable({ listName, fillCategory, rows, added, file, cut, re
     <div data-part="import" className="flex flex-col gap-3">
       {listName ? <p data-part="import-into" className="m-0 text-[15px] font-bold text-ink">{t("jobs.sell.imp.adding_to", { name: listName })}</p> : null}
       <p className="m-0 text-[15px] leading-snug text-ink">{file === "" ? t("jobs.sell.imp.heard") : t("jobs.sell.imp.found", { n: rows.length, file })}</p>
+      {said ? (
+        <p data-part="import-said" className="m-0 text-[15px] leading-snug text-muted">
+          {t("jobs.sell.u.after")}: <q className="text-ink">{said}</q>
+        </p>
+      ) : null}
       <p data-part="import-counts" className="m-0 flex flex-wrap gap-x-3 gap-y-1 text-[14px] font-semibold">
         <span className="text-green-text">{t("jobs.sell.imp.ready", { n: c.ready })}</span>
         {c.fix > 0 ? <span className="text-amber-text">{t("jobs.sell.imp.fix", { n: c.fix })}</span> : null}
