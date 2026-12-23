@@ -40,6 +40,14 @@ describe("a disconnected source", () => {
     expect(screen.getByRole("link", { name: "Connect again" })).toHaveAttribute("href", "/app/tenants/T/lead-sources?tool=website");
     expect(screen.queryByRole("button", { name: words["lsrc.resume"] })).toBeNull();
   });
+  it("a disconnected webhook is not sent to the website form: a new one is set up in its own card here", () => {
+    draw(actions(), [src({ kind: "webhook", tag: "webhook", status: "disconnected" })]);
+    expect(screen.getByText("Disconnected")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Connect again" })).toBeNull();
+    expect(screen.queryByRole("button", { name: words["lsrc.resume"] })).toBeNull();
+    const card = screen.getByRole("heading", { name: words["lsrc.card.webhook.title"] }).closest("section") as HTMLElement;
+    expect(within(card).getByRole("button", { name: words["lsrc.set_up"] })).toBeInTheDocument();
+  });
   it("a status this web does not know has a neutral word and no buttons", () => {
     draw(actions(), [src({ status: "unknown" })]);
     expect(screen.getByText("Status not known")).toBeInTheDocument();

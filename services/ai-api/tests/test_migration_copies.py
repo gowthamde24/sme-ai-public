@@ -956,3 +956,26 @@ def test_the_own_units_copy_is_the_last_definition_and_changes_one_line(name: st
     ]
     old, new = OWN_UNITS_CHANGED[name]
     assert [(line[0], line[1:].strip()) for line in diff] == [("-", old), ("+", new)]
+
+
+# ------------------------------ 23 Dec 2026: an area line's quantity in units, not in hundredths
+REPORT_QUANTITY = "20261231998795_report_quantity_by_area.sql"
+
+
+def test_the_report_quantity_copy_is_the_last_definition_and_changes_one_line() -> None:
+    defs = block_definitions("public.construction_report")
+    assert defs[-1][0] == REPORT_QUANTITY, f"redefined after {REPORT_QUANTITY}: re-copy it"
+    diff = [
+        line
+        for line in difflib.unified_diff(
+            normalised(defs[-2][1]), normalised(defs[-1][1]), lineterm="", n=0
+        )
+        if line[:1] in "+-" and not line.startswith(("---", "+++"))
+    ]
+    assert [line[0] for line in diff] == ["-", "+"]
+    raw = "sum(l.billed_quantity) as qty"
+    counted = (
+        "trim_scale(sum(case when l.mode = 'area' and l.sold_per <> 'piece' "
+        "then l.billed_quantity / 100.0 else l.billed_quantity end)) as qty"
+    )
+    assert diff[0][1:].replace(raw, counted) == diff[1][1:] and raw in diff[0]

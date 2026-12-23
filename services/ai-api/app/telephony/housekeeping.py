@@ -1,5 +1,6 @@
 """Close the calls nobody is on any more (owner, 9 Nov 2026: the live bar must never lie). Every scheduler tick, `public.phone_calls_close_orphans` marks as failed any call that is still "ringing" or
-"in progress" but has said nothing for the call cap + 60 seconds (the phone server died, or the line dropped without a word), or is older than 15 minutes. A failure is logged by class name only
+"in progress" but has said nothing for the call cap + 60 seconds (the phone server died, or the line dropped without a word), or is older than 15 minutes. An outgoing call that was written and
+never dialled (still "queued", no id of the phone company after 15 minutes) is let go: its person waits again (public.phone_calls_let_go_queued). A failure is logged by class name only
 and never fails the tick (a refused token does, so the worker signs in again)."""
 
 # ruff: noqa: E501
@@ -24,16 +25,17 @@ def stale_seconds(call_cap_s: int) -> int:
 
 
 class OrphanCalls:
-    def __init__(self, call: Callable[[str], int]) -> None:
-        self._call = call
+    def __init__(self, call: Callable[[str], int], let_go: Callable[[str], int] | None = None) -> None:
+        self._call, self._let_go = call, let_go
 
     @classmethod
     def over_rpc(cls, rest_url: str, anon_key: str, call_cap_s: int) -> OrphanCalls:
         rpc = RpcClient(rest_url, anon_key)
         seconds = max(60, stale_seconds(call_cap_s))
-        return cls(lambda token: int(rpc.call(token, "phone_calls_close_orphans", {"p_stale_seconds": seconds}) or 0))
+        return cls(lambda token: int(rpc.call(token, "phone_calls_close_orphans", {"p_stale_seconds": seconds}) or 0), lambda token: int(rpc.call(token, "phone_calls_let_go_queued", {}) or 0))
 
     def run(self, token: str) -> int | None:
+        self._queued(token)
         try:
             n = self._call(token)
         except TokenRejected:
@@ -44,6 +46,20 @@ class OrphanCalls:
         if n:
             logger.warning("orphaned calls closed: %d", n)   # (a number only)
         return n
+
+    def _queued(self, token: str) -> None:
+        """The outgoing calls that were written and never dialled; said on their own line, because each is a call our own server lost."""
+        if self._let_go is None:
+            return
+        try:
+            n = self._let_go(token)
+        except TokenRejected:
+            raise
+        except Exception as exc:   # noqa: BLE001 - never fails the tick
+            logger.error("letting go of queued calls failed: %s", exc.__class__.__name__)
+            return
+        if n:
+            logger.warning("queued calls that were never dialled let go: %d", n)   # (a number only)
 
 
 class NumberPurge:
