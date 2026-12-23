@@ -145,6 +145,8 @@ export function DocsTab({ words, base, address, lang }: { words: Words; base: st
       </Section>
 
       <Section id="hooks" title={words["dvd.hooks.title"]}>
+        {/* take this line out when webhooks are switched on for customers (WEBHOOKS_OUT) */}
+        <p role="note" data-part="docs-hooks-soon" className={p}>{words["dvd.hooks.soon"]}</p>
         <p className={p}>{words["dvd.hooks.t"]}</p>
         <h3 className="m-0 text-[15px] font-semibold text-ink">{words["dvd.hooks.events"]}</h3>
         <ul lang="en" className="m-0 flex list-none flex-col border-t border-line p-0">

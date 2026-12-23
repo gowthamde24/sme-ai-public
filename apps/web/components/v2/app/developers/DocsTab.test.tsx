@@ -39,6 +39,11 @@ describe("Docs and downloads", () => {
     expect(container).toHaveTextContent("crypto.timingSafeEqual");
     expect(screen.getByRole("link", { name: "Node" })).toHaveAttribute("href", "/d?tab=docs&lang=node#calls");
   });
+  it("says first that webhooks are not open yet", () => {
+    const { container } = render(<DocsTab words={words("en")} base="/d" address={ADDRESS} lang="curl" />);
+    const note = container.querySelector('#hooks [data-part="docs-hooks-soon"]') as HTMLElement;
+    expect(note).toHaveTextContent("Webhooks are not open yet.");
+  });
   it("copies a sample", async () => {
     const writeText = vi.fn(async () => undefined);
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });

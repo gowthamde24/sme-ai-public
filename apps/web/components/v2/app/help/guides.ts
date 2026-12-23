@@ -31,21 +31,21 @@ export const GUIDES: readonly Guide[] = [
   { id: "today", steps: 4, mood: "idle", path: "", englishOnly: false, roles: ALL },
   { id: "approve", steps: 4, mood: "listening", path: "", englishOnly: false, roles: ALL },
   { id: "visits", steps: 4, mood: "answering", path: "/visits", englishOnly: false, roles: ALL },
-  { id: "catalogue", steps: 4, mood: "idle", path: "/catalogue", englishOnly: false, roles: ALL },
+  { id: "catalogue", steps: 4, mood: "idle", path: "/what-you-sell", englishOnly: false, roles: ALL },
   { id: "outbox", steps: 4, mood: "thinking", path: "/outbox", englishOnly: true, roles: WRITERS },
   { id: "agent", steps: 4, mood: "thinking", path: "/settings?section=agent", englishOnly: false, roles: ALL },
   { id: "voice", steps: 4, mood: "listening", path: "", englishOnly: false, roles: ALL },
-  { id: "privacy", steps: 4, mood: "resting", path: "/settings?section=privacy", englishOnly: true, roles: ["owner", "admin"] },
-  // how to connect (16 Dec 2026, from the customer walkthrough): only what is true today. WhatsApp's button comes with the production settings; Facebook's direct connect waits for Meta's review, so the guide gives the working door (an automation tool and the lead address)
+  { id: "privacy", steps: 4, mood: "resting", path: "/privacy", englishOnly: true, roles: ["owner", "admin"] },
+  // how to connect (16 Dec 2026, from the customer walkthrough): only what is true today. WhatsApp's button comes with the production settings; Facebook's direct connect waits for Meta's review, so the guide gives the working door (the shop's own form page, used as the website of the ad)
   { id: "whatsapp", steps: 4, mood: "listening", path: "/lead-sources?tool=whatsapp", englishOnly: false, roles: ["owner", "admin"], need: 4, ok: true, fix: 5 },
-  { id: "meta-ads", steps: 4, mood: "answering", path: "/lead-sources?tool=form", englishOnly: false, roles: ["owner", "admin"], need: 3, ok: true, fix: 4 },
+  { id: "meta-ads", steps: 4, mood: "answering", path: "/lead-sources?tool=website", englishOnly: false, roles: ["owner", "admin"], need: 3, ok: true, fix: 4 },
 ];
 
 export const isGuideId = (v: string): v is GuideId => (GUIDE_IDS as readonly string[]).includes(v);
 export const guideOf = (id: GuideId): Guide => GUIDES.find((g) => g.id === id) as Guide;
 export const nextGuide = (id: GuideId): Guide => GUIDES[(GUIDES.findIndex((g) => g.id === id) + 1) % GUIDES.length];
 
-/** The screens that carry a "?" tip, and the guide each one points at. */
+/** The screens that carry a "?" tip, and the guide each one points at (null: no guide is about that screen, so the tip has no "Read the full guide" link). */
 export const TIP_SCREENS = {
   today: "today",
   outbox: "outbox",
@@ -54,13 +54,13 @@ export const TIP_SCREENS = {
   settings: "agent",
   // design system v6 (DESIGN_V6): the new pages carry the same "?" (three lines, the full guide, and the support chat on WhatsApp)
   myassistant: "agent",
-  calls: "voice",
+  calls: null,
   chats: "outbox",
-  leads: "approve",
-  campaigns: "approve",
-  reports: "today",
-  billing: "agent",
-  phone: "voice",
-} as const satisfies Record<string, GuideId>;
+  leads: null,
+  campaigns: null,
+  reports: null,
+  billing: null,
+  phone: null,
+} as const satisfies Record<string, GuideId | null>;
 export type TipScreen = keyof typeof TIP_SCREENS;
 export const TIP_LINES = 3;
