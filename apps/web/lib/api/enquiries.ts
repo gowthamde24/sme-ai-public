@@ -84,7 +84,7 @@ export interface Enquiry {
   lead_id: string;
   company_id: string | null;
   contact_id: string | null;
-  channel: Channel;
+  channel: StoredChannel;
   received_at: string;
   subject: string | null;
   body: string;
