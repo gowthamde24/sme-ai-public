@@ -12,7 +12,10 @@ import type { Lang } from "@/i18n/lang";
 import { ApiAuthError } from "@/lib/api/client";
 import { escalate } from "@/lib/api/failure";
 import { settle } from "@/lib/api/part";
-import { getConnectConfig, getWhatsappAccount } from "@/lib/api/whatsapp";
+import { getConnectConfig, getWhatsappAccount, listIgnoredNumbers } from "@/lib/api/whatsapp";
+import { IgnoredNumbers, NumberUseCard } from "@/components/v2/app/whatsapp/NumberUse";
+
+import { setNumberUseAction, unignoreNumberAction } from "./chats/customer-actions";
 import { sendOnRequestScreens, waProviderScreens } from "@/lib/screens/flag";
 
 import { activateWhatsappAction, connectWithFacebookAction, disableWhatsappAction, disconnectWhatsappAction, saveWhatsappAction } from "./integrations/whatsapp/actions";
@@ -33,7 +36,12 @@ export async function whatsappContent({ tenantId, token, role, lang, Form }: { t
     escalate(error);
     throw error;
   }
-  const words = wordsFor(lang, ["wa.", "apierr.", "problem.", "today.lang."], ["dta.btn.working"]);
+  const words = wordsFor(lang, ["wa.", "apierr.", "problem.", "today.lang.", "nu.", "ig."], ["dta.btn.working", "nc.err", "nc.unknown", "nc.forbidden", "nc.confirm.cancel", "today.err.mfa"]);
+  // "Do you also use this number for private chats?" for an ACTIVE number (Owner, Admin) on an API that has the question (an older one has no `number_use`: nothing is drawn); the Owner's ignored numbers whatever the account's state (review of #1733)
+  const askUse = account.ok && account.data.configured && account.data.status === "active" && account.data.number_moved !== true && account.data.number_use !== undefined && (role === "owner" || role === "admin");
+  const ignoredRead = role === "owner" && account.ok ? await settle(() => listIgnoredNumbers(token, tenantId)) : null;
+  // a 404 = an API from before #1719 (nothing is drawn); any other failure says in one line that the list can't be shown
+  const ignored = ignoredRead === null || (!ignoredRead.ok && ignoredRead.kind === "not_found") ? null : ignoredRead;
   return (
     <>
       <FullLoadGuard /> {/* Meta's popup answers back only on a page loaded for real (#1699): reloads once after an in-app move */}
@@ -49,6 +57,8 @@ export async function whatsappContent({ tenantId, token, role, lang, Form }: { t
       ) : (
         <PartProblem kind={account.kind} retryAfter={account.retryAfter} words={words} title={t("wa.state.title")} />
       )}
+      {askUse && account.ok && account.data.configured ? <NumberUseCard words={words} initial={account.data.number_use ?? null} set={setNumberUseAction.bind(null, tenantId)} /> : null}
+      {ignored ? <IgnoredNumbers words={words} items={ignored.ok ? ignored.data : null} undo={unignoreNumberAction.bind(null, tenantId)} /> : null}
       {sendOnRequestScreens() === "off" ? null : (
         <p className="m-0 text-base">
           <Link href={`/app/tenants/${tenantId}/integrations/whatsapp/send-on-request`} prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-brand-text underline underline-offset-4">
