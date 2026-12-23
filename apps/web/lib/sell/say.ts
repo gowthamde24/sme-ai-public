@@ -1,7 +1,8 @@
 import { COLOURS, type Colour } from "@/lib/api/catalogue";
 
 import { EMPTY } from "./forms";
-import { asciiDigits, priceIn } from "./say-price";
+import { asciiDigits } from "./digits";
+import { countIn, priceIn } from "./say-price";
 import type { PropertyStatus, QtyUnit, SellForm, SellStyle, SizeUnit } from "./types";
 
 /**
@@ -10,22 +11,6 @@ import type { PropertyStatus, QtyUnit, SellForm, SellStyle, SizeUnit } from "./t
  */
 const num = (s: string): string => s.replace(/,/g, "");
 const first = (re: RegExp, text: string): RegExpExecArray | null => re.exec(text);
-/** How many there are, in the four languages: "4 in stock", "4 pieces in stock", "స్టాక్ 4", "4 ఉన్నాయి", "4 स्टॉक में", "4 ಸ್ಟಾಕ್ ಇದೆ". */
-const PIECES = "(?:(?:pieces?|pcs|bags?|boxes|packets?|పీస్\\S*|పీసులు|బస్తాలు|పెట్టెలు|पीस|नग|बोरी|बोरियां|बोरियाँ|ಪೀಸ್\\S*|ಚೀಲ|ಚೀಲಗಳು)\\s+)?";
-const COUNTS = [
-  new RegExp(`(\\d[\\d,]*)\\s*${PIECES}(?:in stock|స్టాక్|ఉన్నాయి|స్టాకు|स्टॉक|स्टाक|ಸ್ಟಾಕ್|ಇವೆ)`, "i"),
-  /(?:\bhave|\bstock|స్టాక్(?:\u200c?లో)?|स्टॉक(?: में)?|ಸ್ಟಾಕ್(?:\u200c?ನಲ್ಲಿ)?)\s+(\d[\d,]*)(?![\d.])/i,
-];
-/** (`money` = where the price stands: "in stock 850 rupees" is not a count of 850) */
-function countIn(text: string, money: { from: number | null; to: number | null }): { count: string; at: number } | null {
-  for (const re of COUNTS) {
-    const m = first(re, text);
-    if (!m) continue;
-    const n = m.index + m[0].indexOf(m[1]);
-    if (money.from === null || money.to === null || n < money.from || n >= money.to) return { count: num(m[1]), at: m.index };
-  }
-  return null;
-}
 /** The end of the name: a comma, a full stop (not the point of "2.5 kg"), or a little word that starts the rest ("takes", "costs", "for 200"). */
 const NAME_ENDS = /[,;|।]|\.(?!\d)|\b(?:takes|costs?|is)\b|\b(?:for|at)\b(?=\s*(?:₹|rs\b|\d))/i;
 /** The name: what comes before the first of these, before the price and before the count; a sentence that STARTS with the price ("420 రూపాయలు సిమెంట్ బస్తా") has its name after it. */
@@ -39,20 +24,24 @@ function nameOf(text: string, stops: readonly (number | null)[], after: number |
   const head = cut(0);
   return head !== "" || after === null ? head : cut(after);
 }
-const moneyOf = (text: string): string => priceIn(text).price;
 const UNITS: [RegExp, QtyUnit][] = [[/\bmetres?\b|\bmeters?\b|\bm\b/i, "metre"], [/\bkg\b|\bkilos?\b/i, "kg"], [/\bsets?\b/i, "set"], [/\bdozens?\b/i, "dozen"], [/\bpieces?\b|\bpcs\b/i, "piece"]];
+
+/** Did the owner name more than one product? The sheet takes one at a time (a price list has many amounts by nature). */
+export const severalIn = (style: SellStyle, raw: string): boolean => style !== "pricelist" && style !== "properties" && priceIn(raw.replace(/\s+/g, " ").trim()).several;
 
 export function understand<S extends SellStyle>(style: S, raw: string): SellForm[S] {
   const said = raw.replace(/\s+/g, " ").trim();
   const text = asciiDigits(said); // (the same length: a place in one is the same place in the other)
   const f = structuredClone(EMPTY[style]) as SellForm[SellStyle];
   const heard = priceIn(text);
+  // a service may say "from 500": that is its own switch ("from"), so the amount after it stands
+  const amount = style === "services" ? priceIn(text.replace(/\bfrom\b/i, "    ")).price : heard.price;
   const count = style === "products" ? countIn(text, heard) : null;
   const name = nameOf(said, [heard.from, count?.at ?? null], heard.to);
   if (style === "products") {
     const p = f as SellForm["products"];
     p.name = name;
-    p.price = moneyOf(text);
+    p.price = amount;
     const low = text.toLowerCase();
     p.colours = (COLOURS as readonly Colour[]).filter((c) => new RegExp(`\\b${c}\\b`).test(low)).slice(0, 4);
     if (count) p.count = count.count;
@@ -61,7 +50,7 @@ export function understand<S extends SellStyle>(style: S, raw: string): SellForm
   } else if (style === "services") {
     const s = f as SellForm["services"];
     s.name = name;
-    s.price = moneyOf(text);
+    s.price = amount;
     s.priceFrom = /\bfrom\b/i.test(text);
     const h = first(/(\d+(?:\.\d)?)\s*(?:hours?|hrs?)\b/i, text);
     const m = first(/(\d+)\s*(?:minutes?|mins?)\b/i, text);
@@ -73,7 +62,7 @@ export function understand<S extends SellStyle>(style: S, raw: string): SellForm
   } else if (style === "courses") {
     const c = f as SellForm["courses"];
     c.name = name;
-    c.fee = moneyOf(text);
+    c.fee = amount;
     const b = first(/((?:mon|tue|wed|thu|fri|sat|sun|evening|morning|weekend)[a-z ]*?,?\s*(?:\d{1,2}(?::\d{2})?\s*(?:am|pm)))/i, text);
     if (b) c.batch = b[1].trim().replace(/^./, (x) => x.toUpperCase());
     const seats = first(/(\d+)\s*seats?/i, text);
@@ -92,7 +81,7 @@ export function understand<S extends SellStyle>(style: S, raw: string): SellForm
       p.sizeUnit = (u.startsWith("sqy") ? "sq_yd" : u.startsWith("acre") ? "acre" : u.startsWith("cent") ? "cent" : "sq_ft") satisfies SizeUnit;
     }
     const money = first(/([\d.,]+)\s*(lakhs?|lacs?|crores?|cr)\b/i, text);
-    p.price = money ? `${num(money[1])} ${money[2].toLowerCase().startsWith("cr") ? "crore" : "lakh"}` : moneyOf(text);
+    p.price = money ? `${num(money[1])} ${money[2].toLowerCase().startsWith("cr") ? "crore" : "lakh"}` : amount;
     const st: PropertyStatus | null = /\bsold\b/i.test(text) ? "sold" : /\bbooked\b/i.test(text) ? "booked" : null;
     if (st) p.status = st;
   } else {
@@ -101,7 +90,7 @@ export function understand<S extends SellStyle>(style: S, raw: string): SellForm
     const moq = first(/(?:minimum|min|moq)(?:\s+order)?(?:\s+of)?\s*(\d[\d,]*)/i, text);
     if (moq) p.moq = num(moq[1]);
     for (const [re, unit] of UNITS) if (re.test(text)) { p.unit = unit; break; }
-    const rate = moneyOf(text);
+    const rate = amount;
     p.rates = [{ fromQty: p.moq, rate }];
   }
   return f as SellForm[S];

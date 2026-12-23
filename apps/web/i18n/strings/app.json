@@ -126878,6 +126878,17 @@
    "kn": "reviewed"
   }
  },
+ "jobs.sell.say.one": {
+  "en": "One product at a time, please.",
+  "te": "ఒక్కసారికి ఒక్క ప్రోడక్ట్ మాత్రమే చెప్పండి.",
+  "hi": "एक बार में एक ही प्रोडक्ट बताएं।",
+  "kn": "ಒಂದು ಸಲಕ್ಕೆ ಒಂದೇ ಪ್ರಾಡಕ್ಟ್ ಹೇಳಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "jobs.sell.u.title": {
   "en": "I understood",
   "te": "నాకు అర్థమైనది",

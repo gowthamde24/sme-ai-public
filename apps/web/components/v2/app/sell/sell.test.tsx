@@ -8,7 +8,7 @@ import { appDict } from "@/i18n/app";
 import { parseSellList, parseSellReading } from "@/lib/api/what-you-sell";
 import { wireSell } from "@/lib/sell/fixtures";
 import { EMPTY, buildEntry } from "@/lib/sell/forms";
-import { understand } from "@/lib/sell/say";
+import { severalIn, understand } from "@/lib/sell/say";
 import { sellExamples } from "@/lib/sell/text";
 import { SELL_STYLES, type SellEntry, type SellForm, type SellStyle } from "@/lib/sell/types";
 
@@ -37,7 +37,7 @@ function actions(over: Partial<SellActions> = {}): SellActions {
       return built.ok ? { ok: true as const, data: { entry: built.entry, photosPath: null, note: null } } : { ok: false as const, kind: "invalid" as const, error: `refused: ${built.code}` };
     }),
     remove: vi.fn(async (_style: SellStyle, id: string) => ({ ok: true as const, data: { id } })),
-    understand: vi.fn(async (style: SellStyle, text: string) => ({ ok: true as const, data: { form: understand(style, text) } })),
+    understand: vi.fn(async (style: SellStyle, text: string) => ({ ok: true as const, data: { form: understand(style, text), several: severalIn(style, text) } })),
     read: vi.fn(async () => ({ ok: true as const, data: { entries: [], unclear: true, notes: [] } })),
     readProducts: vi.fn(async () => ({ ok: true as const, data: { drafts: [], unclear: true, notes: [], readBy: null, pages: 0 } })),
     readSheet: vi.fn(async (style: SellStyle) => ({ ok: true as const, data: { entries: entriesOf(style).slice(0, 2) } })),
@@ -265,6 +265,14 @@ describe("Say it, Take photos, Import a sheet: nothing is saved until Save", () 
     expect(await screen.findByText(/I got most of it/)).toBeInTheDocument();
     expect(screen.getByLabelText("Name")).toHaveValue("Cotton towel");
     expect(screen.getByLabelText("Price in rupees")).toHaveValue("250");
+  });
+  it("no sure price: the form opens with an empty price, the card never says 'I understood'", async () => {
+    section("products");
+    fireEvent.click(screen.getByText("Say it"));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText("Tell me what you sell"), { target: { value: "Red towel under 500 rupees" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Show what you understood" }));
+    expect(await screen.findByLabelText("Price in rupees")).toHaveValue("");
   });
   it("no name in what was said: it says so and keeps the box", async () => {
     section("products");
@@ -716,6 +724,22 @@ describe("importing into the list the owner chooses (26 Nov 2026)", () => {
       expect(a.commitList).toHaveBeenCalledWith(made.id, [{ name: "Wall putty 20 kg", cells: { price: 85_000, quantity: 4 } }]);
       expect(within(dialog).getByRole("link", { name: "Open Your products" })).toHaveAttribute("href", `${BASE}/what-you-sell/lists/${made.id}`);
       expect(a.save).not.toHaveBeenCalled(); // never the catalogue
+    });
+    it("two products in one sentence: it asks for one at a time and keeps what was said; nothing is made", async () => {
+      const a = own();
+      const said = "Soap 50 rupees, shampoo 50 rupees";
+      const dialog = await sayIt(said);
+      fireEvent.submit(dialog.querySelector('[data-part="say"]') as HTMLFormElement);
+      expect(await within(dialog).findByText("One product at a time, please.")).toBeInTheDocument();
+      expect(dialog.querySelector("#sell-say")).toHaveValue(said);
+      expect(a.createList).not.toHaveBeenCalled();
+    });
+    it("the owner's own words stand above the row they became", async () => {
+      own();
+      const dialog = await sayIt("Paint 1200 rupees, no, 1500 not 1200");
+      fireEvent.submit(dialog.querySelector('[data-part="say"]') as HTMLFormElement);
+      await waitFor(() => expect(dialog.querySelector('[data-part="import-said"]')).toHaveTextContent("Paint 1200 rupees, no, 1500 not 1200"));
+      expect(dialog.querySelector('[data-part="row-status"]')).toHaveTextContent("Price?");
     });
     it("said in Telugu: the name and the price are found; with no price it asks, and 'No price' is the owner's own choice", async () => {
       const a = own();

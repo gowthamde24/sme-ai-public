@@ -41,7 +41,7 @@ type View =
   | { v: "form"; id: string | null; fresh: string | null; form: SellForm[SellStyle]; prior: SellEntry | null; hint: string | null; /** the drafts still waiting on the "I understood" card: after this one is saved the card comes back */ back?: SellEntry[] }
   | { v: "pick"; from: "photos" | "sheet" }
   /** A saree shop's price list, read and waiting for the owner to check it: nothing is added until the button. */
-  | { v: "import"; rows: ImportRow[]; file: string; cut: boolean; saved: number; /** the shop's list is found or made only when these rows are added (they were said, or are the first of a shop with no list): a file that cannot be read leaves no empty list behind */ listLater?: boolean; /** names (lower case) already added from this list: the same saree again is left out */ added?: string[]; /** into one of the owner's lists: which, its price and Category columns, and the Category given to rows that have none */ list?: { id: string; name: string; priceKey: string | null; categoryKey: string | null; choices: readonly string[]; fill: string }; reading?: "ai_vision" | "text_layer" | null; unreadable?: boolean }
+  | { v: "import"; rows: ImportRow[]; /** the owner's own words, shown above the row they became */ said?: string; file: string; cut: boolean; saved: number; /** the shop's list is found or made only when these rows are added (they were said, or are the first of a shop with no list): a file that cannot be read leaves no empty list behind */ listLater?: boolean; /** names (lower case) already added from this list: the same saree again is left out */ added?: string[]; /** into one of the owner's lists: which, its price and Category columns, and the Category given to rows that have none */ list?: { id: string; name: string; priceKey: string | null; categoryKey: string | null; choices: readonly string[]; fill: string }; reading?: "ai_vision" | "text_layer" | null; unreadable?: boolean }
   | { v: "understood"; entries: SellEntry[]; text: string | null; notes: SellNote[] }
   | { v: "done"; entry: SellEntry; photosPath: string | null; note: boolean }
   | { v: "message"; text: string; href: string | null };
@@ -414,6 +414,7 @@ export default function SellWork({ style, work, words, base, actions, live, owne
       setError(r.error);
       return;
     }
+    if (r.data.several) return setError(t("jobs.sell.say.one")); // (what was said stays in the box)
     const f = r.data.form as { name: string };
     if (f.name.trim() === "") {
       setError(t("jobs.sell.u.none"));
@@ -424,13 +425,14 @@ export default function SellWork({ style, work, words, base, actions, live, owne
       const count = /^\d+$/.test(p.count) ? Number(p.count) : null;
       const list = targets.find((x) => x.id === target);
       const row: ImportRow = { id: "said", name: p.name.trim(), priceText: p.price, price: null, count, colour: null, status: "ok", askPrice: true, note: count === null ? null : list && !list.quantityKey ? t("jobs.sell.imp.no_count", { n: count }) : t("jobs.sell.stock.in", { n: count }) };
-      setView({ v: "import", listLater: true, rows: restatus([row]), file: "", cut: false, saved: 0, list: viewList(list) });
+      setView({ v: "import", listLater: true, said: text.trim(), rows: restatus([row]), file: "", cut: false, saved: 0, list: viewList(list) });
       return;
     }
     const built = buildEntry(style, freshId, r.data.form, null, ownerPrice);
-    if (built.ok) setView({ v: "understood", entries: [built.entry], text, notes: [] });
+    const noPrice = style === "products" && (r.data.form as SellForm["products"]).price === ""; // no sure price: the form asks, the card never says "I understood"
+    if (built.ok && !noPrice) setView({ v: "understood", entries: [built.entry], text, notes: [] });
     else {
-      setBad(built);
+      if (!built.ok) setBad(built);
       setView({ v: "form", id: null, fresh: freshId, form: r.data.form, prior: null, hint: t("jobs.sell.u.more") });
     }
   }
@@ -770,7 +772,7 @@ export default function SellWork({ style, work, words, base, actions, live, owne
               </div>
             </div>
           ) : view.v === "import" ? (
-            <ImportTable listName={view.list?.name} fillCategory={view.list?.categoryKey ? { label: t("jobs.sell.imp.cat_fill"), none: t("jobs.sell.imp.cat_none"), choices: view.list.choices, value: view.list.fill, onChange: (v: string) => setView((cur) => (cur.v === "import" && cur.list ? { ...cur, list: { ...cur.list, fill: v } } : cur)) } : undefined} rows={view.rows} added={new Set(view.added ?? [])} file={view.file} cut={view.cut} reading={view.reading ?? null} unreadable={view.unreadable === true} t={t} busy={busy} progress={progress} onRows={(rows) => setView((v) => (v.v === "import" ? { ...v, rows } : v))} onAdd={() => void (view.list ? addToList(view) : addImported(view.rows, view.added ?? []))} onCancel={onClose} />
+            <ImportTable said={view.said} listName={view.list?.name} fillCategory={view.list?.categoryKey ? { label: t("jobs.sell.imp.cat_fill"), none: t("jobs.sell.imp.cat_none"), choices: view.list.choices, value: view.list.fill, onChange: (v: string) => setView((cur) => (cur.v === "import" && cur.list ? { ...cur, list: { ...cur.list, fill: v } } : cur)) } : undefined} rows={view.rows} added={new Set(view.added ?? [])} file={view.file} cut={view.cut} reading={view.reading ?? null} unreadable={view.unreadable === true} t={t} busy={busy} progress={progress} onRows={(rows) => setView((v) => (v.v === "import" ? { ...v, rows } : v))} onAdd={() => void (view.list ? addToList(view) : addImported(view.rows, view.added ?? []))} onCancel={onClose} />
           ) : null}
 
           {view.v === "understood" ? (

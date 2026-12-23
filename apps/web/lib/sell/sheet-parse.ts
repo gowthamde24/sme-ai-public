@@ -5,7 +5,7 @@
  */
 import { COLOURS, FABRICS, type Colour } from "@/lib/api/catalogue";
 
-import { asciiDigits } from "./say-price";
+import { asciiDigits } from "./digits";
 
 export const MAX_IMPORT_ROWS = 200;
 const MAX_NAME = 120;
