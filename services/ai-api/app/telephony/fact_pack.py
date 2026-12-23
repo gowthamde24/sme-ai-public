@@ -1,7 +1,7 @@
 """The phone assistant's FACT PACK (28 Nov 2026): the few facts an AI phone call may use, built ONCE at the start of a call from what the owner already controls.
 
 Until now a call was given no facts (the call path passed an empty list), so every question about the business was deflected to the team. The database function `phone_fact_pack` returns, for one workspace, the owner's
-notes, the owner's FAQ answers, the calling hours, the active catalogue items (names and facts, never a price) and the CURRENT price list. This module turns that into short "facts the assistant may state", capped at
+notes, the owner's FAQ answers, the shop's own opening hours, the active catalogue items (names and facts, never a price) and the CURRENT price list. This module turns that into short "facts the assistant may state", capped at
 about 1,500 tokens, and into the set of rupee amounts the assistant may say.
 
 THE ONE RULE ABOUT MONEY: an amount comes ONLY from a price-list row. Every rupee amount in the owner's notes and FAQ answers is taken out before the model sees it, the catalogue carries no price, and the voice
@@ -22,6 +22,7 @@ MAX_TOKENS = 1500           # the whole pack (measured 28 Nov with count_tokens:
 ADDRESS_CHARS = 200        # the address fact's fixed size: it comes before the notes and is counted, so the notes never cut it
 RULES_ROOM = 450           # kept for the owner's own rules in the notes (never say, hand over, discounts, orders and payment, wholesale, tone) before the catalogue, the list items and the questions take theirs; the whole pack stays MAX_TOKENS
 RANGE_LINE_TOKENS = 120    # one line that names several rows with the same range is at most about this long; more names go on the next line
+SOLD_MAX = 20              # sold properties named in the pack
 BUDGET = {"prices": 500, "catalogue": 350, "items": 250, "faq": 350}   # tokens per section; the notes get what is left
 DAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 STOCK = {"in_stock": "in stock", "few_left": "only a few left", "made_to_order": "made to order"}
@@ -143,19 +144,20 @@ def _weekly_hours(week: Any, now: datetime, holidays: tuple[str, ...]) -> list[s
             + (" (today is a holiday)" if today_closed else "") + "; if it is closed, say the team will answer when it opens."]
 
 
+# the shop saved no opening hours (or none that can be read): said as not known, never guessed. The outgoing calling hours (assistant_settings) are when WE may call, not when the shop is open
+HOURS_UNKNOWN = ("Opening hours: NOT KNOWN. Unless the owner's own words here say them, say you do not have the timings and offer that the shop calls back with them. "
+                 "Never guess the hours, and never say the shop is open or closed now.")
+
+
 def _hours(raw: Any, now: datetime, holidays: tuple[str, ...] = ()) -> list[str]:
-    if isinstance(raw, dict) and "weekly" in raw:   # the shop's own hours (migration 20261231998650) win over the outgoing calling hours
-        return _weekly_hours(raw.get("weekly"), now, holidays)
-    if not isinstance(raw, dict) or not raw.get("days"):
-        return []
-    days = sorted({int(d) for d in raw["days"] if 1 <= int(d) <= 7})
-    first, last, start, end = days[0], days[-1], int(raw.get("from_minute") or 0), int(raw.get("to_minute") or 0)
-    span = f"{DAYS[first - 1]} to {DAYS[last - 1]}" if days == list(range(first, last + 1)) and len(days) > 2 else ", ".join(DAYS[d - 1] for d in days)
-    local = now.astimezone(IST)
-    minute = local.hour * 60 + local.minute
-    today_closed = local.date().isoformat() in holidays
-    is_open = local.isoweekday() in days and start <= minute < end and not today_closed
-    return [f"Business hours (India time): {span}, {_clock(start)} to {_clock(end)}. Right now it is {DAYS[local.isoweekday() - 1]} {_clock(minute)}, so the business is {'OPEN' if is_open else 'CLOSED'}" + (" (today is a holiday)" if today_closed else "") + "; if it is closed, say the team will answer when it opens."]
+    """The shop's OWN saved hours (migration 20261231998650), and nothing else: the old keys beside them (days, from_minute, to_minute) are the outgoing calling hours and are never read here."""
+    return (_weekly_hours(raw.get("weekly"), now, holidays) if isinstance(raw, dict) else []) or [HOURS_UNKNOWN]
+
+
+def catalogue_words(row: dict[str, Any]) -> tuple[str, list[str]]:
+    """The fabric and the colours a customer may hear. "other" says nothing, and "multi" is also what an import without a colour column wrote (the two cannot be told apart): both count as not known."""
+    fabric = str(row.get("fabric") or "")
+    return "" if fabric == "other" else fabric.replace("_", " "), [str(c) for c in row.get("colours") or [] if str(c) != "multi"]
 
 
 def address_fact(place: Any) -> str | None:
@@ -358,8 +360,8 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None) -> FactPac
     address = address_fact(raw.get("place"))   # the shop's address and the name to search on Google Maps (migration 20261231998680); never a link, and never cut by the notes
     if address:
         facts.append({"kind": "address", "text": address})
-    for text in _hours(raw.get("hours"), now, holidays):
-        facts.append({"kind": "hours", "text": text})
+    if "hours" in raw:   # (the database always sends the key; a pack without it is a test or an error, and says nothing)
+        facts += [{"kind": "hours", "text": text} for text in _hours(raw["hours"], now, holidays)]
     if holidays:
         facts.append({"kind": "hours", "text": "The business is closed on these dates (holidays): " + ", ".join(holidays[:12]) + "."})
     if isinstance(raw.get("booking_fact"), dict) and raw["booking_fact"].get("text"):   # the owner's own booking page (app/calendar_in/links.py), only when they turned sharing on
@@ -370,6 +372,9 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None) -> FactPac
         order_lines, order_amounts = order_facts(raw["orders"])
         facts += order_lines
         allowed |= order_amounts
+    sold = [name for n in (raw.get("sold") or [])[:SOLD_MAX] if (name := " ".join(strip_amounts(str(n)).split())[:80])]   # properties the owner marked sold (migration 20261231998799): no price, only that they are gone
+    if sold:
+        facts.append({"kind": "sold", "text": f"No longer available, already sold: {'; '.join(sold)}. Say so if asked, and never give a price for them."})
     price_lines: list[tuple[str, int]] = []
     for row in raw.get("prices") or []:
         try:
@@ -421,9 +426,11 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None) -> FactPac
             name = " ".join(str(row["name"]).split())[:80]
         except (KeyError, TypeError):
             continue
-        colours = ", ".join(str(c) for c in row.get("colours") or [])
+        fabric, known_colours = catalogue_words(row)
+        colours = ", ".join(known_colours)
         occasions = ", ".join(str(o) for o in row.get("occasions") or [])
-        cat.append(f"{name}: {str(row.get('fabric') or '').replace('_', ' ')}" + (f", colours {colours}" if colours else "") + (f", for {occasions}" if occasions else "") + f", {STOCK.get(str(row.get('stock')), 'ask the team about stock')}. (no price in the catalogue)")
+        said = [*([fabric] if fabric else []), *([f"colours {colours}"] if colours else []), *([f"for {occasions}"] if occasions else []), STOCK.get(str(row.get("stock")), "ask the team about stock")]
+        cat.append(f"{name}: {', '.join(said)}. (no price in the catalogue)")
     facts += [{"kind": "catalogue", "text": t} for t in _take(cat, section_room("catalogue"))]
     item_lines: list[str] = []
     for row in raw.get("items") or []:   # an availability word and a short description of a list item: said as the list states them, nothing promised beyond

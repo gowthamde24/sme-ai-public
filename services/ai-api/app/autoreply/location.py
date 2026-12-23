@@ -171,26 +171,8 @@ def _weekly_text(week: Any, language: Lang) -> str | None:
 
 
 def hours_text(raw: Any, language: Lang) -> str | None:
-    """The shop's opening hours in plain words: its own per-day hours when it saved them ({"weekly": ...}), else the assistant's days and hours ({days, from_minute, to_minute}); None when there are none."""
-    if isinstance(raw, dict) and isinstance(raw.get("weekly"), dict):
-        return _weekly_text(raw["weekly"], language)
-    if not isinstance(raw, dict) or not raw.get("days"):
-        return None
-    try:
-        days = sorted({int(d) for d in raw["days"] if 1 <= int(d) <= 7})
-        start, end = int(raw.get("from_minute") or 0), int(raw.get("to_minute") or 0)
-    except (TypeError, ValueError):
-        return None
-    if not days or not 0 <= start < end <= 24 * 60:
-        return None
-    names = _DAYS[language]
-    if len(days) == 7:
-        span = _EVERY_DAY[language]
-    elif days == list(range(days[0], days[-1] + 1)) and len(days) > 2:
-        span = f"{names[days[0] - 1]} - {names[days[-1] - 1]}"
-    else:
-        span = ", ".join(names[d - 1] for d in days)
-    return f"{span}, {_clock(start)} - {_clock(end)}"
+    """The shop's own opening hours in plain words ({"weekly": ...}); None when it saved none. The old keys beside them (days, from_minute, to_minute) are the outgoing calling hours: never said as opening hours."""
+    return _weekly_text(raw["weekly"], language) if isinstance(raw, dict) and isinstance(raw.get("weekly"), dict) else None
 
 
 def address_text(place: dict[str, Any]) -> str:

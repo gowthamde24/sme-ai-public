@@ -11,7 +11,7 @@ from typing import Any
 from app.talk_training import routes as tt
 from app.talk_training.models import TalkTraining
 
-RAW = {"notes": "We sell Dharmavaram silk sarees. Parking is behind the shop.", "faqs": [], "hours": {"days": [1, 2, 3, 4, 5, 6], "from_minute": 540, "to_minute": 1140},
+RAW = {"notes": "We sell Dharmavaram silk sarees. Parking is behind the shop.", "faqs": [], "hours": {"weekly": {d: {"open": "09:00", "close": "19:00"} for d in ("mon", "tue", "wed", "thu", "fri", "sat")} | {"sun": None}},
        "catalogue": [], "items": [], "holidays": [], "business_type": None,
        "prices": [{"name": "Kanchi silk saree", "unit": "piece", "paise": 1250000, "moq": 1, "tax_bps": None, "tier": False, "label": None, "period": None, "default": False}]}
 
@@ -38,7 +38,7 @@ def test_practice_reads_the_same_pack_a_call_has_as_the_signed_in_owner(monkeypa
     pack = tt._practice_pack(object(), _ctx())
     texts = [f["text"] for f in pack.facts]
     assert repo.asked == [("tok", uuid.UUID(int=5))], "read with the owner's own sign-in, for this workspace only"
-    assert any("Parking is behind the shop" in t for t in texts) and any(t.startswith("Business hours (India time): Monday to Saturday, 9:00 to 19:00.") for t in texts)
+    assert any("Parking is behind the shop" in t for t in texts) and any(t.startswith("Business hours (India time): Monday to Saturday, 9:00 to 19:00; closed on Sunday.") for t in texts)
     assert any("Kanchi silk saree" in t and "Rs 12,500" in t for t in texts) and pack.allowed_paise == frozenset({1250000})
 
 

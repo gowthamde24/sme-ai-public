@@ -91,7 +91,9 @@ class BookingFlow:
             return None   # the business has not let the assistant book: the usual reply goes on
         offered = [_parse(s["starts_at"]) for s in answer.get("offered") or []]
         if not offered:
-            return self._say("no_visit" if answer.get("reason") == "no_visit" else "none", language)
+            # no_hours: the shop saved no opening hours, so no time can be called free or full; the customer says what suits, a person confirms (migration 20261231998799)
+            reason = str(answer.get("reason"))
+            return self._say("no_visit" if reason == "no_visit" else "ask_time" if reason == "no_hours" else "none", language)
         return self._say(kind, language, slots=offered)
 
     def _choose(self, token: str, tenant: uuid.UUID, lead: uuid.UUID, choice: int, enquiry: uuid.UUID, language: str) -> BookingReply | None:

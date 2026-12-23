@@ -971,8 +971,9 @@ def find_catalogue_items(ctx: Ctx, args: FindCatalogueArgs) -> Output:
         paise = row.get("price_paise")
         exact = int(paise) if isinstance(paise, int) and not isinstance(paise, bool) else None
         fields: dict[str, str | int | None] = {
-            "fabric": FABRIC_LABEL.get(str(row["fabric"]), str(row["fabric"])),
-            "colours": ", ".join(row["colours"]),
+            # "other" and "multi" are also what an import without the column wrote: not known, so never written into a message to a customer
+            "fabric": None if row["fabric"] == "other" else FABRIC_LABEL.get(str(row["fabric"]), str(row["fabric"])),
+            "colours": ", ".join(c for c in row["colours"] if c != "multi") or None,
             "occasions": ", ".join(row["occasions"]) or None,
             "price_band": BAND_LABEL.get(str(row["price_band"]), str(row["price_band"])),
             "price": _money(exact) if exact is not None else None,

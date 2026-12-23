@@ -1,5 +1,5 @@
 """A call tells the caller the SHOP's own opening hours (migration 20261231998650, 22 Dec 2026): when the business saved store_settings.weekly_hours, the pack carries {"weekly": ...} and the call reads it per day; otherwise
-the old assistant_settings hours (Mon to Sat 10:00 to 19:00 at Lakshmi Narasimha Silks) are used as before. The shop had saved every day 09:00 to 19:00 and a caller at 09:30 or on Sunday heard "closed"."""
+the hours are NOT KNOWN (23 Dec 2026): the old keys are the outgoing calling hours (Mon to Sat 10:00 to 19:00 at Lakshmi Narasimha Silks), never the shop's. The shop had saved every day 09:00 to 19:00 and a caller at 09:30 or on Sunday heard "closed"."""
 
 # ruff: noqa: E501
 from __future__ import annotations
@@ -29,9 +29,11 @@ def test_sunday_morning_is_open_and_the_evening_after_19_is_closed() -> None:
     assert "so the business is CLOSED" in line({"weekly": EVERY_DAY}, datetime(2026, 12, 27, 19, 0, tzinfo=IST))
 
 
-def test_the_old_hours_are_unchanged_when_the_shop_saved_none() -> None:
-    text = line(OLD, datetime(2026, 12, 23, 9, 30, tzinfo=IST))
-    assert text.startswith("Business hours (India time): Monday to Saturday, 10:00 to 19:00.") and "CLOSED" in text
+def test_without_saved_hours_they_are_not_known_and_the_calling_hours_are_never_said() -> None:
+    for hours in (OLD, None, {}):
+        text = line(hours, datetime(2026, 12, 23, 9, 30, tzinfo=IST))
+        assert text == fp.HOURS_UNKNOWN and "10:00" not in text and "calls back" in text
+    assert not [f for f in fp.build({"notes": "x"}).facts if f["kind"] == "hours"] and fp.build(None).facts == ()
 
 
 def test_days_with_different_hours_and_a_closed_day_are_each_said() -> None:
@@ -53,7 +55,7 @@ def test_a_holiday_closes_even_inside_the_hours() -> None:
 
 def test_a_broken_or_empty_week_says_no_hours_rather_than_wrong_ones() -> None:
     for week in (None, {}, {d: None for d in EVERY_DAY}, {"mon": {"open": "nine", "close": "19:00"}}, {"mon": {"open": "19:00", "close": "09:00"}}, "every day"):
-        assert line({"weekly": week}, datetime(2026, 12, 23, 9, 30, tzinfo=IST)) == "", week
+        assert line({"weekly": week}, datetime(2026, 12, 23, 9, 30, tzinfo=IST)) == fp.HOURS_UNKNOWN, week
 
 
 def test_closing_at_midnight_is_allowed() -> None:
@@ -82,5 +84,5 @@ def test_a_closed_date_from_the_hours_form_closes_the_shop_that_day() -> None:
 def test_the_pack_keeps_the_old_keys_beside_weekly_and_the_weekly_hours_win() -> None:
     both = {"weekly": EVERY_DAY, "days": [1, 2, 3, 4, 5, 6], "from_minute": 600, "to_minute": 1140}
     assert line(both, datetime(2026, 12, 27, 10, 0, tzinfo=IST)).startswith("Business hours (India time): Monday to Sunday, 9:00 to 19:00.")
-    old_reader_view = {k: v for k, v in both.items() if k != "weekly"}   # what an API without "weekly" support effectively reads
-    assert line(old_reader_view, datetime(2026, 12, 23, 11, 0, tzinfo=IST)).startswith("Business hours (India time): Monday to Saturday, 10:00 to 19:00.")
+    old_reader_view = {k: v for k, v in both.items() if k != "weekly"}   # a shop that saved no week: only the outgoing calling hours are there
+    assert line(old_reader_view, datetime(2026, 12, 23, 11, 0, tzinfo=IST)) == fp.HOURS_UNKNOWN

@@ -24,7 +24,7 @@ IST = ZoneInfo("Asia/Kolkata")
 TUE_11 = datetime(2026, 11, 3, 11, 0, tzinfo=IST)
 TUE_2230 = datetime(2026, 11, 3, 22, 30, tzinfo=IST)
 RAW: dict[str, Any] = {
-    "hours": {"days": [1, 2, 3, 4, 5, 6], "from_minute": 540, "to_minute": 1140},
+    "hours": {"weekly": {d: {"open": "09:00", "close": "19:00"} for d in ("mon", "tue", "wed", "thu", "fri", "sat")} | {"sun": None}},
     "prices": [{"name": "Kanchi Pattu saree", "unit": "piece", "paise": 125000, "moq": 1, "tax_bps": 500}, {"name": "Cotton dupatta", "unit": "piece", "paise": 45000, "moq": 10, "tax_bps": 0}],
     "catalogue": [{"name": "Bridal Red Kanchi", "fabric": "kanchi_pattu", "colours": ["red", "gold"], "occasions": ["wedding"], "stock": "few_left"}],
     "faqs": [{"q": "Do you deliver?", "a": "Yes, in Hyderabad, delivery Rs 150 within two days."}],

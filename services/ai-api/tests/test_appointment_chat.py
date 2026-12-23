@@ -96,6 +96,16 @@ def test_nothing_free_says_so_and_a_person_follows() -> None:
     assert r is not None and r.text.startswith("Sorry, there is no free time")
 
 
+def test_without_saved_opening_hours_the_customer_says_what_suits_and_no_time_is_called_free_or_full() -> None:
+    f, repo = flow(offer={"offer_id": None, "offered": [], "reason": "no_hours"})
+    said = {"book a slot": ("en", "write the day and time"), "బుక్ చేయాలి": ("te", "రోజు, సమయం రాయండి"), "मुझे बुक करना है": ("hi", "दिन और समय"), "ಬುಕ್ ಮಾಡಬೇಕು": ("kn", "ದಿನ ಮತ್ತು ಸಮಯ")}
+    for text, (language, words) in said.items():
+        r = f.handle("tok", item(text))
+        assert r is not None and r.language == language and words in r.text and not any(ch.isdigit() for ch in r.text), text
+        assert r.hold == (language != "en")   # a draft waits for a person
+    assert "choice" not in [c[0] for c in repo.calls]
+
+
 def test_when_the_owner_has_not_switched_booking_on_nothing_changes() -> None:
     f, _ = flow(offer={"offer_id": None, "offered": [], "reason": "off"})
     assert f.handle("tok", item("book")) is None

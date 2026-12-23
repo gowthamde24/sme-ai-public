@@ -10,7 +10,7 @@ from typing import Literal
 
 from app.visits import texts
 
-Kind = Literal["offer", "booked", "moved", "cancelled", "taken", "none", "no_visit", "have_visit"]
+Kind = Literal["offer", "booked", "moved", "cancelled", "taken", "none", "ask_time", "no_visit", "have_visit"]
 
 TEMPLATES: dict[str, dict[str, str]] = {
     "en": {
@@ -20,6 +20,7 @@ TEMPLATES: dict[str, dict[str, str]] = {
         "cancelled": "Your visit is cancelled. To book another time just say you would like to book.",
         "taken": "Sorry, that time was just taken. These times are free:\n{list}\nReply with the number to book.",
         "none": "Sorry, there is no free time in the next few days. Someone will message you to find a time.",
+        "ask_time": "Please write the day and time that suit you. Our team will check it and confirm by message.",
         "no_visit": "I could not find a visit to change. Say you would like to book and I will show the free times.",
         "have_visit": "You already have a visit on {when}. To change it reply RESCHEDULE, to cancel reply CANCEL.",
     },
@@ -30,6 +31,7 @@ TEMPLATES: dict[str, dict[str, str]] = {
         "cancelled": "మీ సందర్శన రద్దు అయింది. మరొక సమయం బుక్ చేయాలంటే బుక్ చేయాలని చెప్పండి.",
         "taken": "క్షమించండి, ఆ సమయం ఇప్పుడే తీసుకోబడింది. ఈ సమయాలు ఖాళీగా ఉన్నాయి:\n{list}\nబుక్ చేయడానికి నంబర్‌తో జవాబు ఇవ్వండి.",
         "none": "క్షమించండి, రాబోయే కొన్ని రోజుల్లో ఖాళీ సమయం లేదు. సమయం కుదుర్చుకోవడానికి మా వాళ్ళు మీకు సందేశం పంపుతారు.",
+        "ask_time": "మీకు వీలైన రోజు, సమయం రాయండి. మా టీమ్ చూసి సందేశం ద్వారా నిర్ధారిస్తారు.",
         "no_visit": "మార్చడానికి మీ సందర్శన కనిపించలేదు. బుక్ చేయాలని చెప్పండి, ఖాళీ సమయాలు చూపిస్తాను.",
         "have_visit": "మీకు {when} కి సందర్శన ఉంది. మార్చడానికి RESCHEDULE, రద్దు చేయడానికి CANCEL అని జవాబు ఇవ్వండి.",
     },
@@ -40,6 +42,7 @@ TEMPLATES: dict[str, dict[str, str]] = {
         "cancelled": "आपकी विज़िट रद्द हो गई है। दूसरा समय बुक करना हो तो बस बुक करना बताइए।",
         "taken": "माफ़ कीजिए, वह समय अभी भर गया। ये समय खाली हैं:\n{list}\nबुक करने के लिए नंबर लिखकर जवाब दें।",
         "none": "माफ़ कीजिए, अगले कुछ दिनों में कोई समय खाली नहीं है। समय तय करने के लिए कोई आपको संदेश करेगा।",
+        "ask_time": "आपको जो दिन और समय ठीक लगे, लिख दीजिए। हमारी टीम देखकर संदेश से पक्का करेगी।",
         "no_visit": "बदलने के लिए आपकी कोई विज़िट नहीं मिली। बुक करना बताइए, मैं खाली समय दिखाऊँगा।",
         "have_visit": "आपकी विज़िट {when} पर है। बदलने के लिए RESCHEDULE, रद्द करने के लिए CANCEL लिखें।",
     },
@@ -50,6 +53,7 @@ TEMPLATES: dict[str, dict[str, str]] = {
         "cancelled": "ನಿಮ್ಮ ಭೇಟಿ ರದ್ದಾಗಿದೆ. ಇನ್ನೊಂದು ಸಮಯ ಬುಕ್ ಮಾಡಲು ಬುಕ್ ಮಾಡಬೇಕು ಎಂದು ಹೇಳಿ.",
         "taken": "ಕ್ಷಮಿಸಿ, ಆ ಸಮಯ ಈಗಷ್ಟೇ ಆಗಿದೆ. ಈ ಸಮಯಗಳು ಖಾಲಿ ಇವೆ:\n{list}\nಬುಕ್ ಮಾಡಲು ಸಂಖ್ಯೆಯೊಂದಿಗೆ ಉತ್ತರಿಸಿ.",
         "none": "ಕ್ಷಮಿಸಿ, ಮುಂದಿನ ಕೆಲವು ದಿನಗಳಲ್ಲಿ ಖಾಲಿ ಸಮಯ ಇಲ್ಲ. ಸಮಯ ನಿಗದಿಪಡಿಸಲು ಯಾರಾದರೂ ನಿಮಗೆ ಸಂದೇಶ ಕಳುಹಿಸುತ್ತಾರೆ.",
+        "ask_time": "ನಿಮಗೆ ಅನುಕೂಲವಾದ ದಿನ ಮತ್ತು ಸಮಯ ಬರೆಯಿರಿ. ನಮ್ಮ ಟೀಮ್ ನೋಡಿ ಸಂದೇಶದ ಮೂಲಕ ದೃಢಪಡಿಸುತ್ತಾರೆ.",
         "no_visit": "ಬದಲಿಸಲು ನಿಮ್ಮ ಭೇಟಿ ಕಾಣಲಿಲ್ಲ. ಬುಕ್ ಮಾಡಬೇಕು ಎಂದು ಹೇಳಿ, ಖಾಲಿ ಸಮಯಗಳನ್ನು ತೋರಿಸುತ್ತೇನೆ.",
         "have_visit": "ನಿಮಗೆ {when} ಕ್ಕೆ ಭೇಟಿ ಇದೆ. ಬದಲಿಸಲು RESCHEDULE, ರದ್ದುಮಾಡಲು CANCEL ಎಂದು ಉತ್ತರಿಸಿ.",
     },

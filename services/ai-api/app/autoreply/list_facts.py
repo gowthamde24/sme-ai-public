@@ -9,7 +9,7 @@ from typing import Any
 
 from app.telephony import fact_pack
 
-KINDS = frozenset({"hours", "catalogue", "item", "faq"})
+KINDS = frozenset({"hours", "catalogue", "item", "sold", "faq"})
 MAX_LINES = 40
 
 

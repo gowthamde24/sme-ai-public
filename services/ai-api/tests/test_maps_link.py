@@ -29,7 +29,8 @@ BASE = f"/v1/tenants/{TENANT_A.id}"
 CLEARED: dict[str, str | None] = {"maps_url": None}
 LINK = "https://maps.app.goo.gl/AbCdEf123XyZ"
 PLACE: dict[str, Any] = {"name": "Example Silks", "town": "Exampletown", "address_line": "4-5 Example Road", "area": "Market Street", "pincode": "500001", "maps_url": LINK,
-                         "hours": {"days": [1, 2, 3, 4, 5, 6], "from_minute": 600, "to_minute": 1200}}
+                         "hours": {"weekly": {d: {"open": "10:00", "close": "20:00"} for d in ("mon", "tue", "wed", "thu", "fri", "sat")} | {"sun": None}}}
+CALLING = {"days": [1, 2, 3, 4, 5, 6], "from_minute": 600, "to_minute": 1200}   # the outgoing calling hours: never the shop's
 
 EXAMPLES = json.loads((ROOT / "packages/contracts/maps_url_examples.json").read_text(encoding="utf-8"))   # shared with the web and pgTAP 443
 GOOD_LINKS = [e["url"] for e in EXAMPLES["accepted"]]
@@ -147,7 +148,7 @@ def test_what_is_not_a_location_request_is_left_alone(text: str) -> None:
 def test_the_reply_is_the_address_the_hours_and_the_saved_link() -> None:
     got = location.reply_for("send location", PLACE)
     assert got is not None and got.language == "en" and got.gloss_en is None
-    assert got.text == f"Our shop address: 4-5 Example Road, Market Street, Exampletown - 500001\nTimings: Monday - Saturday, 10 AM - 8 PM\nGoogle Maps: {LINK}"
+    assert got.text == f"Our shop address: 4-5 Example Road, Market Street, Exampletown - 500001\nTimings: Monday - Saturday, 10 AM - 8 PM\nClosed: Sunday\nGoogle Maps: {LINK}"
 
 
 @pytest.mark.parametrize(("text", "lang", "word"), [("లొకేషన్ పంపండి", "te", "మా shop address"), ("लोकेशन भेजो", "hi", "हमारी shop का address"), ("ಲೊಕೇಶನ್ ಕಳುಹಿಸಿ", "kn", "ನಮ್ಮ shop address"), ("shop ekkada undi", "en", "Our shop address")])
@@ -167,8 +168,10 @@ def test_no_link_a_bad_link_or_an_unsure_message_gives_no_fixed_reply() -> None:
 def test_without_an_address_or_hours_the_link_still_goes() -> None:
     got = location.reply_for("location?", {"maps_url": LINK, "hours": None})
     assert got is not None and got.text == f"Here is our shop on Google Maps: {LINK}"
-    assert location.hours_text({"days": [1, 2, 3, 4, 5, 6, 7], "from_minute": 570, "to_minute": 1290}, "te") == "ప్రతి రోజు, 9:30 AM - 9:30 PM"
-    assert location.hours_text({"days": [1, 3], "from_minute": 600, "to_minute": 720}, "en") == "Monday, Wednesday, 10 AM - 12 PM"
+    week = {d: {"open": "09:30", "close": "21:30"} for d in ("mon", "tue", "wed", "thu", "fri", "sat", "sun")}
+    assert location.hours_text({"weekly": week}, "te") == "ప్రతి రోజు, 9:30 AM - 9:30 PM"
+    for language in ("en", "te", "hi", "kn"):   # the outgoing calling hours are never said as opening hours
+        assert location.hours_text(CALLING, language) is None  # type: ignore[arg-type]
 
 
 def test_the_model_still_may_not_write_a_link() -> None:
@@ -252,7 +255,7 @@ def try_world(row: dict[str, Any], hours: dict[str, Any] | None, visits: Any = N
 
 
 def test_try_it_shows_the_same_fixed_reply_even_before_any_notes() -> None:
-    client = try_world({"city": "Exampletown", "address_line": "4-5 Example Road", "area": "Market Street", "pincode": "500001", "maps_url": LINK}, PLACE["hours"])
+    client = try_world({"city": "Exampletown", "address_line": "4-5 Example Road", "area": "Market Street", "pincode": "500001", "maps_url": LINK}, CALLING, SimpleNamespace(settings_get=lambda token, tenant: {"weekly_hours": PLACE["hours"]["weekly"], "closed_dates": [], "is_default": False}))
     r = client.post(f"{BASE}/ai-assistant/context/test", json={"question": "where is the shop"}, headers=auth("a_owner"))
     assert r.status_code == 200, r.text
     expected = location.reply_for("where is the shop", PLACE)
@@ -310,12 +313,13 @@ def test_review_try_it_uses_the_shops_own_week_first() -> None:
 
     week = {d: {"open": "09:00", "close": "19:00"} for d in ("mon", "tue", "wed", "thu", "fri", "sat")} | {"sun": None}
     row = {"city": "Exampletown", "address_line": "4-5 Example Road", "maps_url": LINK}
-    client = try_world(row, PLACE["hours"], SimpleNamespace(settings_get=lambda token, tenant: {"weekly_hours": week, "closed_dates": [], "is_default": False}))
+    client = try_world(row, CALLING, SimpleNamespace(settings_get=lambda token, tenant: {"weekly_hours": week, "closed_dates": [], "is_default": False}))
     body = client.post(f"{BASE}/ai-assistant/context/test", json={"question": "where is the shop"}, headers=auth("a_owner")).json()
     expected = location.reply_for("where is the shop", {"town": "Exampletown", "address_line": "4-5 Example Road", "maps_url": LINK, "hours": {"weekly": week, "closed_dates": []}}, today=date.today())
     assert expected is not None and body["answer"] == expected.text and "Monday - Saturday, 9 AM - 7 PM" in body["answer"] and "Closed: Sunday" in body["answer"]
-    client = try_world(row, PLACE["hours"], SimpleNamespace(settings_get=lambda token, tenant: {"weekly_hours": week, "closed_dates": [], "is_default": True}))
-    assert "10 AM - 8 PM" in client.post(f"{BASE}/ai-assistant/context/test", json={"question": "where is the shop"}, headers=auth("a_owner")).json()["answer"], "the default week is not the shop's: the assistant's hours"
+    client = try_world(row, CALLING, SimpleNamespace(settings_get=lambda token, tenant: {"weekly_hours": week, "closed_dates": [], "is_default": True}))
+    answer = client.post(f"{BASE}/ai-assistant/context/test", json={"question": "where is the shop"}, headers=auth("a_owner")).json()["answer"]
+    assert "Timings" not in answer and " PM" not in answer, "neither the default week nor the calling hours are the shop's opening hours"
 
 
 # ---- review B (22 Dec): the CALL's pack says the address and the name to search, never a link ------------------------------------------------------
