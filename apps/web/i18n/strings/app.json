@@ -88928,14 +88928,14 @@
   }
  },
  "vi.lang": {
-  "en": "Hearing: {lang}",
-  "te": "వింటున్న భాష: {lang}",
-  "hi": "सुन रहा है: {lang}",
-  "kn": "ಕೇಳುವ ಭಾಷೆ: {lang}",
+  "en": "Speak in: {lang}",
+  "te": "మాట్లాడే భాష: {lang}",
+  "hi": "बोलने की भाषा: {lang}",
+  "kn": "ಮಾತನಾಡುವ ಭಾಷೆ: {lang}",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "vi.lang.auto": {
@@ -97667,6 +97667,39 @@
    "kn": "draft"
   }
  },
+ "chats6.said.already": {
+  "en": "We already have this message, so we did not send it twice.",
+  "te": "ఈ మెసేజ్ మా దగ్గర ముందే ఉంది, అందుకే రెండోసారి పంపలేదు.",
+  "hi": "यह मैसेज हमारे पास पहले से है, इसलिए हमने इसे दोबारा नहीं भेजा।",
+  "kn": "ಈ ಮೆಸೇಜ್ ನಮ್ಮ ಬಳಿ ಈಗಾಗಲೇ ಇದೆ, ಆದ್ದರಿಂದ ಎರಡನೇ ಬಾರಿ ಕಳುಹಿಸಲಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.said.cannot_check": {
+  "en": "We could not check if this message already went, so we did not send it now. Look at the chat, then try again.",
+  "te": "ఈ మెసేజ్ ముందే వెళ్ళిందో లేదో చూడలేకపోయాం, అందుకే ఇప్పుడు పంపలేదు. చాట్ చూసి, మళ్ళీ ప్రయత్నించండి.",
+  "hi": "हम देख नहीं पाए कि यह मैसेज पहले जा चुका है या नहीं, इसलिए अभी नहीं भेजा। चैट देखें, फिर दोबारा कोशिश करें।",
+  "kn": "ಈ ಮೆಸೇಜ್ ಈಗಾಗಲೇ ಹೋಗಿದೆಯೇ ಎಂದು ನೋಡಲು ಆಗಲಿಲ್ಲ, ಆದ್ದರಿಂದ ಈಗ ಕಳುಹಿಸಲಿಲ್ಲ. ಚಾಟ್ ನೋಡಿ, ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.said.ended": {
+  "en": "The first time, this message did not go. Look at the chat, then press Send to send it now.",
+  "te": "మొదటిసారి ఈ మెసేజ్ వెళ్ళలేదు. చాట్ చూసి, ఇప్పుడు పంపడానికి పంపు బటన్ నొక్కండి.",
+  "hi": "पहली बार यह मैसेज नहीं गया। चैट देखें, फिर अभी भेजने के लिए भेजने वाला बटन दबाएँ।",
+  "kn": "ಮೊದಲ ಬಾರಿ ಈ ಮೆಸೇಜ್ ಹೋಗಲಿಲ್ಲ. ಚಾಟ್ ನೋಡಿ, ಈಗ ಕಳುಹಿಸಲು ಕಳುಹಿಸುವ ಬಟನ್ ಒತ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "chats6.said.unconfirmed": {
   "en": "We could not confirm it. Check the chat before sending again.",
   "te": "ఇది వెళ్ళిందో లేదో మాకు తెలియలేదు. మళ్ళీ పంపే ముందు చాట్ చూడండి.",
@@ -97978,14 +98011,80 @@
   }
  },
  "chats6.card.nohistory": {
-  "en": "Nothing yet.",
-  "te": "ఇంకా ఏమీ లేదు.",
-  "hi": "अभी कुछ नहीं।",
-  "kn": "ಇನ್ನೂ ಏನೂ ಇಲ್ಲ.",
+  "en": "No recent calls, visits, quotes or orders.",
+  "te": "ఇటీవల కాల్స్, విజిట్‌లు, కొటేషన్‌లు, ఆర్డర్‌లు ఏవీ లేవు.",
+  "hi": "हाल में कोई कॉल, विज़िट, कोटेशन या ऑर्डर नहीं।",
+  "kn": "ಇತ್ತೀಚೆಗೆ ಯಾವುದೇ ಕರೆ, ಭೇಟಿ, ಕೊಟೇಶನ್ ಅಥವಾ ಆರ್ಡರ್ ಇಲ್ಲ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.photo": {
+  "en": "Photo",
+  "te": "ఫోటో",
+  "hi": "फ़ोटो",
+  "kn": "ಫೋಟೋ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.photo.in.phone": {
+  "en": "Photo received. Open it in WhatsApp on the shop's phone.",
+  "te": "ఫోటో వచ్చింది. షాప్ ఫోన్‌లోని WhatsAppలో తెరిచి చూడండి.",
+  "hi": "फ़ोटो आई है। इसे दुकान के फ़ोन के WhatsApp में खोलकर देखें।",
+  "kn": "ಫೋಟೋ ಬಂದಿದೆ. ಅಂಗಡಿಯ ಫೋನ್‌ನ ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ತೆರೆದು ನೋಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.photo.in": {
+  "en": "Photo received. It cannot be shown here.",
+  "te": "ఫోటో వచ్చింది. దీన్ని ఇక్కడ చూపించలేం.",
+  "hi": "फ़ोटो आई है। इसे यहाँ नहीं दिखाया जा सकता।",
+  "kn": "ಫೋಟೋ ಬಂದಿದೆ. ಅದನ್ನು ಇಲ್ಲಿ ತೋರಿಸಲು ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.photo.out.phone": {
+  "en": "Photo sent from the shop's phone. Open it in WhatsApp there.",
+  "te": "షాప్ ఫోన్ నుంచి పంపిన ఫోటో. ఆ ఫోన్‌లోని WhatsAppలో చూడండి.",
+  "hi": "दुकान के फ़ोन से भेजी गई फ़ोटो। इसे उसी फ़ोन के WhatsApp में देखें।",
+  "kn": "ಅಂಗಡಿಯ ಫೋನ್‌ನಿಂದ ಕಳುಹಿಸಿದ ಫೋಟೋ. ಅದೇ ಫೋನ್‌ನ ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ನೋಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.off.note": {
+  "en": "WhatsApp is not connected. Messages cannot be sent from here now.",
+  "te": "WhatsApp కనెక్ట్ కాలేదు. ఇప్పుడు ఇక్కడి నుంచి మెసేజ్‌లు పంపలేరు.",
+  "hi": "WhatsApp जुड़ा नहीं है। अभी यहाँ से मैसेज नहीं भेजे जा सकते।",
+  "kn": "ವಾಟ್ಸಾಪ್ ಕನೆಕ್ಟ್ ಆಗಿಲ್ಲ. ಈಗ ಇಲ್ಲಿಂದ ಮೆಸೇಜ್ ಕಳುಹಿಸಲು ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.off.owner": {
+  "en": "Ask the owner to connect it.",
+  "te": "కనెక్ట్ చేయమని ఓనర్‌కి చెప్పండి.",
+  "hi": "ओनर से इसे जोड़ने को कहें।",
+  "kn": "ಕನೆಕ್ಟ್ ಮಾಡಲು ಓನರ್‌ಗೆ ಹೇಳಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "chats6.card.unread": {
@@ -122627,17 +122726,6 @@
   "te": "ఈ కస్టమర్‌కి ఇప్పుడు WhatsApp లో ఇది పంపలేం. మీ మాటలు బాక్స్‌లోనే ఉన్నాయి.",
   "hi": "हम इसे इस कस्टमर को अभी WhatsApp पर नहीं भेज सकते। आपके शब्द बॉक्स में ही हैं।",
   "kn": "ಈ ಕಸ್ಟಮರ್‌ಗೆ ಈಗ ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಇದನ್ನು ಕಳುಹಿಸಲು ಆಗುವುದಿಲ್ಲ. ನಿಮ್ಮ ಮಾತುಗಳು ಬಾಕ್ಸ್‌ನಲ್ಲೇ ಇವೆ.",
-  "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
-  }
- },
- "chats6.off.owner": {
-  "en": "Ask the owner to connect it.",
-  "te": "కనెక్ట్ చేయమని ఓనర్‌కి చెప్పండి.",
-  "hi": "ओनर से इसे जोड़ने को कहें।",
-  "kn": "ಕನೆಕ್ಟ್ ಮಾಡಲು ಓನರ್‌ಗೆ ಹೇಳಿ.",
   "status": {
    "te": "draft",
    "hi": "draft",

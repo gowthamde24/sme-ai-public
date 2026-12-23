@@ -88,6 +88,13 @@ class FakeOutbox:
         self.queued: dict[str, Any] | None = None
         self.consent_info: dict[str, Any] = {"lead_id": "x", "contact_id": "y", "customer": "Kalyani Gowda", "whatsapp_consent": "unknown", "stopped": False, "has_number": True, "language": "en", "window_open": True, "template_id": None}
 
+        self.media: list[dict[str, Any]] = []   # rows of outbox_message_media: tenant_id, message_id, position, photo
+
+    def message_media(self, token: str, tenant_id: uuid.UUID, message_ids: list[uuid.UUID]) -> list[dict[str, Any]]:
+        self._log("message_media", token, {"tenant_id": str(tenant_id), "message_ids": [str(m) for m in message_ids]})
+        wanted = {str(m) for m in message_ids}
+        return [{k: v for k, v in m.items() if k != "tenant_id"} for m in self.media if m["tenant_id"] == str(tenant_id) and m["message_id"] in wanted]
+
     def _log(self, name: str, token: str, args: dict[str, Any]) -> None:
         self.calls.append((name, token, args))
         if self.raise_next is not None:

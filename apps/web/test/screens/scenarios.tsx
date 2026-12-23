@@ -1785,6 +1785,7 @@ const V6_CHATS = parseConversationPage({
 const V6_WAITING = { ...(PRICE_JSON as Record<string, unknown>), id: "44444444-aaaa-4aaa-8aaa-000000000003", lead_id: LEAD_ID, language: "en", text: "Yes, we have red sarees. The price is 4,500 each.", media: [{ photo_id: "55555555-aaaa-4aaa-8aaa-000000000001", position: 1, thumb_url: null }] };
 const v6ChatHandlers = (role: Role) => ({
   ...base(role),
+  getWhatsappAccount: () => parseAccount(WA_ACCOUNT),
   listConversations: () => V6_CHATS,
   listOutboxApprovals: async () => parseOutboxPage(outboxPage([V6_WAITING])),
   getThread: () => parseThread(THREAD),
@@ -1798,6 +1799,10 @@ add({ id: "v6-chat", roles: ["owner", "sales"], render: () => withEnv(V6, async 
 // "Is this a customer?" (C1 #1719): a new chat on a number also used for family and friends; the Owner sees Yes and Not a customer, Sales only Yes and the line that the owner can say no
 add({ id: "v6-chat-customer-ask", roles: ["owner", "sales"], render: () => withEnv(V6, async () => (await import("@/app/app/tenants/[tenantId]/chats/[leadId]/page")).default(props({ leadId: LEAD_ID }, {}))), handlers: (role) => ({ ...v6ChatHandlers(role), getThread: () => parseThread({ ...THREAD, customer_check: "ask" }) }) as never });
 add({ id: "v6-chat-card", roles: ["owner"], render: () => withEnv(V6, async () => (await import("@/app/app/tenants/[tenantId]/chats/[leadId]/page")).default(props({ leadId: LEAD_ID }, { card: "1" }))), handlers: (role) => v6ChatHandlers(role) as never });
+// WhatsApp is not connected (owner, 23 Dec 2026): said above the box before anyone types; and the photos of a chat: ours as pictures, a customer's as a plain line
+const THREAD_PHOTOS = { ...THREAD, items: [{ ...THREAD.items[1], text: "The red one.", photos: 2, media: [1, 2].map((n) => ({ position: n, thumb_url: `https://img.example.test/${n}_t.jpg`, url: `https://img.example.test/${n}.jpg` })) }, { ...THREAD.items[2], text: "[image]" }] };
+add({ id: "v6-chat-not-connected", roles: ["owner"], render: () => withEnv(V6, async () => (await import("@/app/app/tenants/[tenantId]/chats/[leadId]/page")).default(props({ leadId: LEAD_ID }, {}))), handlers: (role) => ({ ...v6ChatHandlers(role), getWhatsappAccount: () => parseAccount({ configured: false }) }) as never });
+add({ id: "v6-chat-photos", roles: ["owner"], render: () => withEnv(V6, async () => (await import("@/app/app/tenants/[tenantId]/chats/[leadId]/page")).default(props({ leadId: LEAD_ID }, {}))), handlers: (role) => ({ ...v6ChatHandlers(role), getThread: () => parseThread(THREAD_PHOTOS), listOutboxApprovals: async () => parseOutboxPage(outboxPage([])) }) as never });
 // ---- the Chats composer when the 24 hour window is closed (owner, 19 Nov 2026) --------------------------------------------------------------------------
 // flag off (CHAT_QUEUE_SCREENS unset): the old behaviour, the template picker, unchanged
 const THREAD_CLOSED = () => parseThread({ ...THREAD, window_open: false });

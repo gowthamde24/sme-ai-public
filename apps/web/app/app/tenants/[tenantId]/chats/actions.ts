@@ -2,12 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 
-import type { Out, ReplyResult } from "@/components/v2/app/whatsapp/wa-types";
+import type { Out, ReplyResult, ReplyState } from "@/components/v2/app/whatsapp/wa-types";
 import { appT } from "@/i18n/app";
 import { getLang } from "@/i18n/get-lang";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { failureOf } from "@/lib/api/failure";
-import { approveOutboxMessage, OUTBOX_LANGUAGES, rejectOutboxMessage, submitOutboxMessage, type OutboxLanguage, type OutboxMessage } from "@/lib/api/outbox";
+import { approveOutboxMessage, getOutboxMessage, OUTBOX_LANGUAGES, rejectOutboxMessage, submitOutboxMessage, type OutboxLanguage, type OutboxMessage } from "@/lib/api/outbox";
 import { getThread, markConversationRead, sendChatTemplate, type Thread } from "@/lib/api/whatsapp";
 import { requireUser } from "@/lib/auth/session";
 import { sendIfPlain } from "@/lib/outbox/one-press";
@@ -40,6 +40,11 @@ export async function replyAction(tenantId: string, leadId: string, messageId: s
   });
   if (out.ok) revalidatePath(`/app/tenants/${tenantId}/chats`);
   return out;
+}
+/** What became of one reply whose answer was lost (the same words are about to be queued): its state, or `none` when the API does not have it. Reads only. */
+export async function replyStateAction(tenantId: string, messageId: string): Promise<Out<ReplyState>> {
+  const out = await run<ReplyState>(tenantId, [messageId], true, async (token) => (await getOutboxMessage(token, tenantId, messageId)).status);
+  return !out.ok && out.kind === "not_found" ? { ok: true, data: "none" } : out;
 }
 /** An approved template to this chat (the 24 hour window is closed): `{template_id}` only, never words. It goes through the outbox, so consent, quiet hours, STOP and the word check apply. */
 export async function sendTemplateAction(tenantId: string, leadId: string, templateId: string): Promise<Out<ReplyResult>> {
