@@ -69,8 +69,10 @@ class Store:
     def __init__(self, *, lines: list[str] | None = None, live: int = 0, numbers: tuple[str, ...] = (SHOP,)) -> None:
         self.base: int | None = None
         self.seen: int | None = None
-        self.tried: int | None = None
+        self.tried: list[int] = []
+        self.odd: int | None = None
         self.held: str | None = None
+        self.expire_due = False   # a test sets it: the checking lines have waited 15 minutes
         self.lines = list(lines or [])   # each 'checking', 'bought' or 'failed', oldest first
         self.live, self.numbers = live, numbers
         self.slot: uuid.UUID | None = None
@@ -84,11 +86,19 @@ class Store:
         return sum(1 for x in self.lines if x in ("checking", "bought"))
 
     def state(self) -> dict[str, Any]:
-        return {"tenant_id": str(T), "client_id": 5911, "base": self.base, "seen": self.seen, "tried": self.tried, "hold": self.held, "lines": self._lines(),
+        return {"tenant_id": str(T), "client_id": 5911, "base": self.base, "seen": self.seen, "tried": self.tried, "hold": self.held, "lines": self._lines(), "checking": self.lines.count("checking"),
                 "wanted": None if self.base is None else self.base + self._lines(), "live": self.live, "numbers": list(self.numbers)}
 
     def channel_target(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
         return self.state()
+
+    def expire(self, token: str) -> int:
+        n = 0
+        if self.expire_due:
+            for i, x in enumerate(self.lines):
+                if x == "checking":
+                    self.lines[i], n = "failed", n + 1
+        return n
 
     def slot_take(self, token: str, name: str, holder: uuid.UUID, seconds: int) -> bool:
         if self.slot not in (None, holder):
@@ -106,9 +116,14 @@ class Store:
     def observe(self, token: str, tenant_id: uuid.UUID, seen: int, written: bool) -> dict[str, Any]:
         self.observed.append((seen, written))
         if self.base is None:
-            self.base = max(seen - self._held_lines(), 0)
-        elif not written and self.held is None and self.seen is not None and seen not in (self.seen, self.tried if self.tried is not None else self.seen, self.base + self._lines()):
-            self.held = "hand_change"
+            self.base, self.odd = max(seen - self._held_lines(), 1), None
+        elif written or self.seen is None or seen == self.seen or seen in self.tried or seen == self.base + self._lines():
+            self.odd = None
+        elif self.held is None and self.odd == seen:
+            self.held, self.odd = "hand_change", None
+        elif self.held is None:
+            self.odd = seen
+            return {**self.state(), "odd": True}
         self.seen = seen
         covered = seen - self.base - self._held_lines()
         for i, x in enumerate(self.lines):
@@ -119,9 +134,9 @@ class Store:
         return self.state()
 
     def trying(self, token: str, tenant_id: uuid.UUID, count: int) -> bool:
-        if self.base is None or self.held is not None:
+        if self.base is None or self.held is not None or self.odd is not None:
             return False
-        self.tried = count
+        self.tried = ([count] + self.tried)[:5]
         return True
 
     def refuse_newest(self, token: str, tenant_id: uuid.UUID, count: int) -> int:
@@ -262,6 +277,8 @@ def test_a_change_by_hand_stops_writing_and_tells_the_team(monkeypatch: pytest.M
     fake.client["channels"]["allocated"] = 5   # raised by hand in the portal
     store.lines.append("checking")
     ch.run("w")
+    assert store.held is None and len(fake.updates) == 1, "seen once: read again before deciding, and nothing written meanwhile"
+    ch.run("w")
     assert store.held == "hand_change" and len(fake.updates) == 1 and [w for w, _ in store.reports] == ["hand_change"]
 
 
@@ -292,9 +309,121 @@ def test_another_pass_running_means_this_one_does_nothing(monkeypatch: pytest.Mo
 
 def test_the_daily_comparison_reports_too_few_and_too_many_and_reads_only(monkeypatch: pytest.MonkeyPatch) -> None:
     fake, store = FakeVoicelink(channels=1), Store(lines=["bought"])
-    store.base = 1   # wanted 2, VoiceLink shows 1
+    store.base, store.seen = 1, 2   # the database believes 2 (settled, wanted 2); VoiceLink shows 1
     make(fake, store, monkeypatch).daily("w")
     assert [w for w, _ in store.reports] == ["too_few"] and fake.updates == [] and store.slot is None
     fake.client["channels"]["allocated"] = 4
     make(fake, store, monkeypatch).daily("w")
     assert [w for w, _ in store.reports][-1] == "too_many"
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------- the review of the one-writer design
+class Counting(FakeVoicelink):
+    def __init__(self, **kw: Any) -> None:
+        super().__init__(**kw)
+        self.list_reads = 0
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/reseller/clients"):
+            self.list_reads += 1
+        return super().__call__(request)
+
+
+def test_a_pass_reads_the_client_list_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake, store = Counting(channels=1), Store(lines=["bought"])
+    store.base, store.seen = 1, 2
+    fake.client["channels"]["allocated"] = 2
+    make(fake, store, monkeypatch).run("w")
+    assert fake.list_reads == 1 and fake.updates == []
+
+
+def test_refunds_after_15_minutes_happen_even_when_voicelink_cannot_be_read(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake, store = FakeVoicelink(channels=1), Store(lines=["checking"])
+    fake.fail_reads, store.expire_due = 5, True
+    make(fake, store, monkeypatch).run("w")
+    assert store.lines == ["failed"] and fake.updates == []
+
+
+def test_an_unknown_pool_is_never_taken_for_an_empty_one(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake, store = FakeVoicelink(channels=1), Store(lines=["checking"])
+    ch = make(fake, store, monkeypatch)
+    monkeypatch.setattr(ch._api, "free_channels", lambda: None)
+    ch.run("w")
+    assert store.lines == ["checking"] and fake.updates == [], "unknown: keep checking, refund nothing"
+
+
+def test_a_paid_working_line_short_with_an_empty_pool_tells_the_team_at_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake, store = FakeVoicelink(channels=1, free=0), Store(lines=["bought"])
+    store.base, store.seen = 1, 2   # it held 2; something took one away
+    store.tried = [1]
+    make(fake, store, monkeypatch).run("w")
+    assert [w for w, _ in store.reports] == ["pool_empty"] and fake.updates == []
+
+
+def test_a_clear_refusal_that_is_not_about_channels_refunds_too(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake, store = FakeVoicelink(channels=1), Store(lines=["checking"])
+    real = fake.__call__
+
+    def refuse(request: httpx.Request) -> httpx.Response:
+        if "/reseller/client/update/" in request.url.path:
+            return httpx.Response(400, json={"status": False, "message": "Email already taken."})
+        return real(request)
+
+    api = VoicelinkApi("u", "p", base_url=BASE_URL, client=httpx.Client(base_url=BASE_URL, transport=httpx.MockTransport(refuse)))
+    monkeypatch.setattr(api, "wallet", lambda: type("W", (), {"balance": 5000.0})())
+    VoicelinkChannels(api, store, enabled=True, wallet_floor_inr=500).run("w")
+    assert store.lines == ["failed"] and [w for w, _ in store.reports] == ["vendor_refused"]
+
+
+def test_a_pass_that_runs_out_of_time_continues_where_it_stopped() -> None:
+    seen: list[str] = []
+    clock = [0.0]
+    ids = [str(uuid.UUID(int=i + 1)) for i in range(3)]
+
+    class Many:
+        def expire(self, token: str) -> int:
+            return 0
+
+        def slot_take(self, token: str, name: str, holder: uuid.UUID, seconds: int) -> bool:
+            return True
+
+        def slot_done(self, token: str, name: str, holder: uuid.UUID) -> None:
+            return None
+
+        def clients(self, token: str) -> list[dict[str, Any]]:
+            return [{"tenant_id": t, "client_id": 9000 + i, "numbers": [SHOP]} for i, t in enumerate(ids)]
+
+        def hold(self, token: str, tenant_id: uuid.UUID, word: str | None) -> None:
+            seen.append(str(tenant_id))
+            clock[0] += 61   # each shop takes longer than a whole pass
+
+        def report(self, token: str, tenant_id: uuid.UUID, word: str, detail: str) -> None:
+            return None
+
+    class Api:
+        def client_profiles(self) -> dict[int, Any]:
+            return {}   # not listed: each one is held (the cheapest step to count)
+
+        def free_channels(self) -> int:
+            return 2
+
+    ch = VoicelinkChannels(Api(), Many(), enabled=True, clock=lambda: clock[0])  # type: ignore[arg-type]
+    ch.run("w")
+    ch.run("w")
+    ch.run("w")
+    assert seen == ids, "each pass reached the next shop instead of starting over"
+
+
+def test_the_daily_comparison_skips_a_shop_being_changed(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake, store = FakeVoicelink(channels=1), Store(lines=["bought", "checking"])
+    store.base, store.seen = 1, 1
+    make(fake, store, monkeypatch).daily("w")
+    assert store.reports == []
+
+
+def test_the_fake_provider_settles_lines_in_staging() -> None:
+    from app.extra_lines.channel import FakeChannels
+
+    store = Store(lines=["checking"])
+    FakeChannels(store=store).run("w")
+    assert store.lines == ["bought"] and store.base == 1

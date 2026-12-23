@@ -58,6 +58,7 @@ class _NotFound(LinesBlocked):
 class LinesRepository(Protocol):
     def get(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]: ...
     def buy(self, token: str, tenant_id: uuid.UUID, key: str) -> dict[str, Any]: ...
+    def by_key(self, token: str, tenant_id: uuid.UUID, key: str) -> dict[str, Any] | None: ...
     def cancel(self, token: str, tenant_id: uuid.UUID, line_id: uuid.UUID, cancel: bool) -> dict[str, Any]: ...
     def renew(self, token: str, limit: int) -> dict[str, Any]: ...
 
@@ -78,6 +79,10 @@ class PostgrestLinesRepository:
     def buy(self, token: str, tenant_id: uuid.UUID, key: str) -> dict[str, Any]:
         return self._rpc.object(token, "extra_line_buy", {"p_tenant_id": str(tenant_id), "p_key": key})
 
+    def by_key(self, token: str, tenant_id: uuid.UUID, key: str) -> dict[str, Any] | None:
+        got = self._rpc.call(token, "extra_line_by_key", {"p_tenant_id": str(tenant_id), "p_key": key})
+        return got if isinstance(got, dict) else None
+
     def channel_result(self, token: str, line_id: uuid.UUID, ok: bool, ref: str | None) -> dict[str, Any]:
         if self._server_token is not None:
             token = self._server_token()
@@ -95,6 +100,10 @@ class PostgrestLinesRepository:
 
     def channel_target(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
         return self._rpc.object(self._server(token), "extra_lines_channel_target", {"p_tenant_id": str(tenant_id)})
+
+    def expire(self, token: str) -> int:
+        got = self._rpc.call(token, "extra_channel_expire", {})
+        return got if isinstance(got, int) else 0
 
     def slot_take(self, token: str, name: str, holder: uuid.UUID, seconds: int) -> bool:
         return self._rpc.call(token, "extra_channel_slot_take", {"p_name": name, "p_holder": str(holder), "p_seconds": seconds}) is True
@@ -133,6 +142,9 @@ class ExtraLinesService:
         return self._repo.get(token, tenant_id)
 
     def add(self, token: str, tenant_id: uuid.UUID, key: str) -> dict[str, Any]:
+        earlier = self._repo.by_key(token, tenant_id, key)   # a repeated press (a lost answer) gets the line it already made: never checked or charged again
+        if earlier is not None:
+            return earlier
         if not getattr(self._repo, "can_report", lambda: True)():
             raise LinesBlocked("unavailable")   # no server identity to read the shop's client with: nothing is charged
         try:

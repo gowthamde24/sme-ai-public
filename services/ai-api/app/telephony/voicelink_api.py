@@ -101,6 +101,24 @@ def indian_mobile_10(number: str) -> str | None:
     return normal[3:]
 
 
+def _profile_from_row(row: dict[str, Any]) -> ClientProfile | None:
+    wallet, channels = row.get("wallet"), row.get("channels")
+    names = [row.get(k) for k in ("first_name", "last_name", "username", "email")]
+    active = row.get("is_active")
+    allocated = channels.get("allocated") if isinstance(channels, dict) else None
+    threshold = wallet.get("negative_threshold") if isinstance(wallet, dict) else None
+    if (not all(isinstance(v, str) and v.strip() for v in names) or isinstance(active, bool) or active not in (0, 1)
+            or isinstance(allocated, bool) or not isinstance(allocated, int) or allocated < 0
+            or isinstance(threshold, bool) or not isinstance(threshold, (int, float)) or threshold > 0):
+        return None
+    raw_dids = row.get("dids")
+    dids: list[Any] = raw_dids if isinstance(raw_dids, list) else []
+    numbers = tuple(re.sub(r"[^0-9]", "", str(d.get("did_number") or "")) for d in dids if isinstance(d, dict) and d.get("did_number"))
+    others = tuple((k, str(row.get(k))) for k in ("phone", "currency", "is_verified", "name", "plan_type")) + (("wallet_currency", str(wallet.get("currency")) if isinstance(wallet, dict) else ""),)
+    return ClientProfile(client_id=int(row["id"]), first_name=str(names[0]), last_name=str(names[1]), username=str(names[2]), email=str(names[3]),
+                         is_active=int(active), channels=int(allocated), negative_threshold=float(threshold), numbers=numbers, others=others)
+
+
 class VoicelinkApi:
     def __init__(self, username: str, password: str, *, base_url: str = BASE_URL, client: httpx.Client | None = None, timeout: float = 15.0) -> None:
         self._username, self._password = username, password
@@ -316,27 +334,23 @@ class VoicelinkApi:
         """The fields `Update Client` needs, read back from VoiceLink's own list (`GET /reseller/clients`: profile, wallet, channels and numbers of every client of ours).
         VoicelinkError("no_client") when the client is not ours or not listed; VoicelinkError("profile_incomplete") when a mandatory field is missing or of the wrong type,
         so nothing is ever written from a guess."""
+        found = self.client_profiles()
+        if int(client_id) not in found:
+            raise VoicelinkError("no_client")
+        profile = found[int(client_id)]
+        if profile is None:
+            raise VoicelinkError("profile_incomplete")
+        return profile
+
+    def client_profiles(self) -> dict[int, ClientProfile | None]:
+        """Every client of ours in ONE read (the worker's pass reads the list once): id -> its profile, or None when a mandatory field is missing or of the wrong type."""
         data = self._request("GET", "/reseller/clients")
         found = data if isinstance(data, list) else (data.get("data") if isinstance(data, dict) else None)
-        rows: list[Any] = found if isinstance(found, list) else []
-        row = next((r for r in rows if isinstance(r, dict) and r.get("id") == int(client_id)), None)
-        if row is None:
-            raise VoicelinkError("no_client")
-        wallet, channels = row.get("wallet"), row.get("channels")
-        names = [row.get(k) for k in ("first_name", "last_name", "username", "email")]
-        active = row.get("is_active")
-        allocated = channels.get("allocated") if isinstance(channels, dict) else None
-        threshold = wallet.get("negative_threshold") if isinstance(wallet, dict) else None
-        if (not all(isinstance(v, str) and v.strip() for v in names) or isinstance(active, bool) or active not in (0, 1)
-                or isinstance(allocated, bool) or not isinstance(allocated, int) or allocated < 0
-                or isinstance(threshold, bool) or not isinstance(threshold, (int, float)) or threshold > 0):
-            raise VoicelinkError("profile_incomplete")
-        raw_dids = row.get("dids")
-        dids: list[Any] = raw_dids if isinstance(raw_dids, list) else []
-        numbers = tuple(re.sub(r"[^0-9]", "", str(d.get("did_number") or "")) for d in dids if isinstance(d, dict) and d.get("did_number"))
-        others = tuple((k, str(row.get(k))) for k in ("phone", "currency", "is_verified", "name", "plan_type")) + (("wallet_currency", str(wallet.get("currency")) if isinstance(wallet, dict) else ""),)
-        return ClientProfile(client_id=int(client_id), first_name=str(names[0]), last_name=str(names[1]), username=str(names[2]), email=str(names[3]),
-                             is_active=int(active), channels=int(allocated), negative_threshold=float(threshold), numbers=numbers, others=others)
+        out: dict[int, ClientProfile | None] = {}
+        for row in found if isinstance(found, list) else []:
+            if isinstance(row, dict) and isinstance(row.get("id"), int) and not isinstance(row.get("id"), bool):
+                out[int(row["id"])] = _profile_from_row(row)
+        return out
 
     def set_client_channels(self, profile: ClientProfile, channel_count: int) -> None:
         """`POST /reseller/client/update/{id}` with the client's OWN profile as read back and a new channel count. Never sent: wallet_balance (its meaning is not documented),

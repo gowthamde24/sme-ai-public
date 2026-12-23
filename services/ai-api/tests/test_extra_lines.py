@@ -181,6 +181,9 @@ class Repo:
         self.keys[key] = uuid.UUID(str(row["id"]))
         return self._json(row)
 
+    def by_key(self, token: str, tenant_id: uuid.UUID, key: str) -> dict[str, Any] | None:
+        return self._json(self.rows[self.keys[key]], True) if key in self.keys else None
+
     def confirm(self, line_id: uuid.UUID) -> None:
         """What the worker's read does in the database: VoiceLink shows the channel, the line works."""
         self.rows[line_id]["channel_state"] = "bought"
@@ -274,6 +277,16 @@ def test_a_purchase_that_is_not_possible_charges_nothing_and_tells_nobody() -> N
     assert r.status_code == 409 and r.json()["error"]["reason"] == "unavailable" and r.json()["error"]["message"] == "Not possible right now. You were not charged. Please try again later."
     assert repo.balance == 50000 and repo.rows == {}, "checked before the charge: nothing taken, no line"
     assert alerts == [], "an ordinary refusal sends no team message"
+
+
+def test_a_repeated_press_after_a_lost_answer_never_charges_twice() -> None:
+    channels = FakeChannels()
+    client, repo, _, _ = world(channels=channels)
+    first = client.post(URL, json={"key": KEY}, headers=auth("a_owner")).json()
+    channels.refuse = "no_free_channel"   # the pool is empty now (our own line took the last channel)
+    again = client.post(URL, json={"key": KEY}, headers=auth("a_owner"))
+    assert again.status_code == 201 and again.json()["id"] == first["id"], "the same press gets its line, not a refusal"
+    assert repo.balance == 50000 - 19900 and channels.checked == [TENANT], "checked and charged once"
 
 
 def test_without_a_server_identity_nothing_is_charged() -> None:

@@ -16,7 +16,9 @@ price is put in a message or a log line."""
 from __future__ import annotations
 
 import logging
+import time
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
@@ -25,6 +27,7 @@ from app.telephony.voicelink_api import ClientProfile, VoicelinkApi, VoicelinkEr
 log = logging.getLogger("app.extra_lines.channel")
 
 SLOT_SECONDS = 300   # longer than a pass can take; renewed right before each write
+PASS_SECONDS = 60.0  # a pass stops after this (well below the job's 120 s) and the next one starts where it stopped
 
 
 class ChannelRefused(Exception):
@@ -39,6 +42,7 @@ class ChannelStore(Protocol):
     """The database side (PostgrestLinesRepository). `token`: the caller's; a server identity is used where the database asks for one."""
 
     def channel_target(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]: ...
+    def expire(self, token: str) -> int: ...
     def slot_take(self, token: str, name: str, holder: uuid.UUID, seconds: int) -> bool: ...
     def slot_done(self, token: str, name: str, holder: uuid.UUID) -> None: ...
     def clients(self, token: str) -> list[dict[str, Any]]: ...
@@ -63,6 +67,7 @@ class FakeChannels:
     refuse: str | None = None   # a test sets a reason to make every purchase's check fail
     checked: list[uuid.UUID] = field(default_factory=list)
     runs: int = 0
+    store: ChannelStore | None = None   # staging: lines are settled as if VoiceLink showed them at once (never in production: the wiring refuses the fake there)
 
     def precheck(self, *, tenant_id: uuid.UUID, token: str) -> None:
         if self.refuse:
@@ -71,6 +76,18 @@ class FakeChannels:
 
     def run(self, token: str) -> None:
         self.runs += 1
+        if self.store is None:
+            return
+        self.store.expire(token)
+        for state in self.store.clients(token):
+            tenant_id, lines, checking = _tenant(state), _int(state.get("lines")) or 0, _int(state.get("checking")) or 0
+            if tenant_id is None or state.get("hold"):
+                continue
+            if state.get("base") is None:
+                state = self.store.observe(token, tenant_id, 1 + lines - checking, True)   # the shop's own channel and what it already holds: base 1
+            wanted = _int(state.get("wanted"))
+            if wanted is not None:
+                self.store.observe(token, tenant_id, wanted, True)
 
     def daily(self, token: str) -> None:
         return None
@@ -99,8 +116,9 @@ class VoicelinkChannels:
 
     live = True
 
-    def __init__(self, api: VoicelinkApi, store: ChannelStore, *, enabled: bool, wallet_floor_inr: float = 1000.0) -> None:
-        self._api, self._store, self._enabled, self._floor = api, store, enabled, wallet_floor_inr
+    def __init__(self, api: VoicelinkApi, store: ChannelStore, *, enabled: bool, wallet_floor_inr: float = 1000.0, clock: Callable[[], float] = time.monotonic) -> None:
+        self._api, self._store, self._enabled, self._floor, self._clock = api, store, enabled, wallet_floor_inr, clock
+        self._cursor = 0   # where the last pass stopped (a pass that ran out of time continues there)
 
     # ------------------------------------------------------------------------------------------------------------------------------ the API: check before a charge (read only)
     def precheck(self, *, tenant_id: uuid.UUID, token: str) -> None:
@@ -132,72 +150,100 @@ class VoicelinkChannels:
     def run(self, token: str) -> None:
         if not self._enabled:
             return
+        try:
+            self._store.expire(token)   # 15 minutes without VoiceLink showing it: refunded, whatever the reads below do
+        except Exception as exc:  # noqa: BLE001 - tried again on the next pass
+            log.warning("channel expire_failed %s", exc.__class__.__name__)
         holder = uuid.uuid4()
         if not self._store.slot_take(token, "pass", holder, SLOT_SECONDS):
             return   # another pass is running
         try:
-            for state in self._store.clients(token):
+            states = self._store.clients(token)
+            if not states:
+                return
+            try:
+                profiles = self._api.client_profiles()   # ONE read of the client list per pass
+                free = self._api.free_channels()        # None: unknown (never taken for 0)
+            except VoicelinkError as exc:
+                log.info("channel list_failed reason=%s", exc.reason)
+                return
+            start = self._cursor % len(states)
+            ordered = states[start:] + states[:start]
+            deadline = self._clock() + PASS_SECONDS
+            for k, state in enumerate(ordered):
+                if self._clock() > deadline:
+                    self._cursor = start + k   # the next pass starts here, so later shops are reached
+                    log.info("channel pass_out_of_time done=%d of=%d", k, len(states))
+                    return
                 try:
-                    self._one(token, state, holder)
+                    free = self._one(token, state, holder, profiles, free)
                 except Exception as exc:  # noqa: BLE001 - one bad client never stops the pass; it is read again on the next one
                     log.warning("channel client_failed %s", exc.__class__.__name__)
+            self._cursor = 0
         finally:
             try:
                 self._store.slot_done(token, "pass", holder)
             except Exception as exc:  # noqa: BLE001 - the slot lapses by itself
                 log.warning("channel slot_done_failed %s", exc.__class__.__name__)
 
-    def _one(self, token: str, state: dict[str, Any], holder: uuid.UUID) -> None:
+    def _one(self, token: str, state: dict[str, Any], holder: uuid.UUID, profiles: dict[int, ClientProfile | None], free: int | None) -> int | None:
         tenant_id, client_id = _tenant(state), _int(state.get("client_id"))
         if tenant_id is None or client_id is None:
-            return
-        try:
-            profile = self._api.client_profile(client_id)
-        except VoicelinkError as exc:
-            if exc.reason not in ("no_client", "profile_incomplete"):
-                log.info("channel read_failed reason=%s", exc.reason)
-                return   # nothing known, nothing written: the next pass reads again
-            profile = None
-        if profile is None or not _holds_ours(profile, state):   # checked before base is saved and before every write
+            return free
+        profile = profiles.get(client_id)
+        if profile is None or not _holds_ours(profile, state):   # not listed, incomplete, or the wrong numbers: checked before base is saved and before every write
             self._store.hold(token, tenant_id, "client_mismatch")
             self._store.report(token, tenant_id, "client_mismatch", "A shop's VoiceLink client holds another shop's number, none of ours, or cannot be read in full. Nothing is written to it.")
-            return
+            return free
         if state.get("hold") == "client_mismatch":
             self._store.hold(token, tenant_id, None)
         seen = self._store.observe(token, tenant_id, profile.channels, False)
+        if seen.get("odd"):
+            return free   # an unexpected count, seen once: read again next pass before deciding; nothing is written now
         if seen.get("hold"):
             if seen.get("hold") == "hand_change":
                 self._store.report(token, tenant_id, "hand_change", "A shop's VoiceLink channel count was changed outside Stack19. Nothing is written until an operator rebases it (app.operator_extra_channel_rebase).")
-            return
+            return free
         wanted = _int(seen.get("wanted"))
         if wanted is None:
-            return
+            return free
         target = wanted if wanted >= profile.channels else max(wanted, _int(seen.get("live")) or 0, 1)   # lowering never below the calls going on
         if target == profile.channels:
-            return
-        if target > profile.channels:
-            free = self._api.free_channels()
-            short = (target - profile.channels) - max(free or 0, 0)
-            if short > 0:
-                self._store.refuse_newest(token, tenant_id, short)   # the newest checking lines get their money back now; the rest are kept
-                return
+            return free
+        need = target - profile.channels
+        if need > 0:
+            if free is None:
+                return free   # the pool is unknown: keep checking, refund nothing
+            if need > free:
+                self._short(token, tenant_id, need - max(free, 0))
+                return free
         if not self._store.slot_take(token, "pass", holder, SLOT_SECONDS) or not self._store.trying(token, tenant_id, target):
-            return
+            return free
         try:
             self._api.set_client_channels(profile, target)
         except VoicelinkError as exc:
             log.warning("channel write_failed reason=%s", exc.reason)
-            if exc.reason == "no_channel" and target > profile.channels:
-                self._store.refuse_newest(token, tenant_id, target - profile.channels)
-            elif exc.reason not in ("unreachable", "server") and (exc.status or 0) < 500:
+            if exc.reason in ("unreachable", "server") or (exc.status or 0) >= 500:
+                return free   # an unknown answer: the next pass reads what VoiceLink really holds
+            if need > 0:      # a clear refusal of a raise (no channel, or anything else): the newest lines get their money back now
+                self._short(token, tenant_id, need)
+            if exc.reason != "no_channel":
                 self._store.report(token, tenant_id, "vendor_refused", "VoiceLink refused a channel change for a shop. The next pass tries again; check the client if it keeps happening.")
-            return   # an unknown answer: the next pass reads what VoiceLink really holds
+            return free
+        if free is not None:
+            free -= need
         try:
             after = self._api.client_profile(client_id)
         except VoicelinkError:
-            return
+            return free
         self._compare(token, tenant_id, profile, after)
         self._store.observe(token, tenant_id, after.channels, True)
+        return free
+
+    def _short(self, token: str, tenant_id: uuid.UUID, short: int) -> None:
+        refused = self._store.refuse_newest(token, tenant_id, short)   # the newest checking lines are refunded; the rest are kept
+        if refused < short:   # paid, WORKING lines are short and there is nothing left to refund: a person must add channels now
+            self._store.report(token, tenant_id, "pool_empty", "A shop pays for more channels than its VoiceLink client holds, and our pool has none free. Buy channels for the pool now.")
 
     def _compare(self, token: str, tenant_id: uuid.UUID, before: ClientProfile, after: ClientProfile) -> None:
         names = ("first_name", "last_name", "username", "email", "is_active", "negative_threshold", "numbers")
@@ -215,17 +261,25 @@ class VoicelinkChannels:
         if not self._store.slot_take(token, "daily", holder, SLOT_SECONDS):
             return   # done today, or running
         try:
+            profiles = self._api.client_profiles()
             for state in self._store.clients(token):
                 try:
                     tenant_id, client_id, wanted = _tenant(state), _int(state.get("client_id")), _int(state.get("wanted"))
-                    if tenant_id is None or client_id is None or wanted is None:
+                    if tenant_id is None or client_id is None or wanted is None or state.get("hold"):
                         continue
-                    have = self._api.client_profile(client_id).channels
+                    if (_int(state.get("checking")) or 0) > 0 or state.get("seen") != wanted:
+                        continue   # being added or lowered right now: the pass is on it
+                    profile = profiles.get(client_id)
+                    if profile is None:
+                        continue
+                    have = profile.channels
                     if have != wanted:
                         word = "too_few" if have < wanted else "too_many"
                         self._store.report(token, tenant_id, word, f"The daily check: a shop's VoiceLink client holds {abs(have - wanted)} channel(s) {'fewer' if have < wanted else 'more'} than it should.")
                 except Exception as exc:  # noqa: BLE001 - one bad shop never stops the comparison
                     log.warning("channel daily_failed %s", exc.__class__.__name__)
+        except VoicelinkError as exc:
+            log.info("channel daily_list_failed reason=%s", exc.reason)
         finally:
             try:
                 self._store.slot_done(token, "daily", holder)

@@ -44,7 +44,7 @@ def build_extra_lines(settings: Settings, rest_url: str, anon_key: str, business
     elif production:
         raise ChannelSetupError("EXTRA_LINES is on in production without VOICELINK_CHANNEL_BUY: a paid line would get no channel; refusing to start")
     else:
-        channels = FakeChannels()
+        channels = FakeChannels(store=repo)   # staging: lines are settled as if VoiceLink showed them
     limits = getattr(store, "workspace_lines", None)
     return ExtraLinesService(repo, channels, alert=told, forget=limits.forget if limits is not None else None, is_production=production)
 
