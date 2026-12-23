@@ -147,7 +147,7 @@ def test_an_unknown_product_a_hidden_character_and_an_empty_list_are_issues_with
 
 @pytest.mark.parametrize(
     ("words", "unit"),
-    [*((u, u) for u in SALE_UNITS), ("Bags", "bag"), ("sq. ft.", "sq_ft"), ("pcs", "piece")],
+    [*((u, u) for u in SALE_UNITS), ("Bags", "bag"), ("sq. ft.", "sq_ft"), ("pcs", "piece"), ("Saree", "piece")],
 )
 def test_a_product_keeps_its_own_unit_in_the_preview_and_in_what_is_saved(
     w: World, monkeypatch: pytest.MonkeyPatch, words: str, unit: str
@@ -161,7 +161,7 @@ def test_a_product_keeps_its_own_unit_in_the_preview_and_in_what_is_saved(
     assert w.p.created[-1]["p_items"][0]["sale_unit"] == unit
 
 
-@pytest.mark.parametrize("words", ["metre", "kg", "dozen", "per bag or box"])
+@pytest.mark.parametrize("words", ["metre", "mtr", "kg", "pair", "dozen", "per bag or box"])
 def test_a_unit_a_price_list_cannot_hold_is_an_issue_and_never_a_piece(
     w: World, monkeypatch: pytest.MonkeyPatch, words: str
 ) -> None:
