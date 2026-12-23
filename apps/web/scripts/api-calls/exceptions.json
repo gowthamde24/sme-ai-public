@@ -26,8 +26,6 @@
   {"call": "POST /v1/tenants/{x}/jobs/{x}/test-call", "why": "\"Test to my phone\" on a job's page is drawn only when the API answers test_available for the job, and it never does (the test of a new plan has its own route)."},
   {"call": "POST /v1/tenants/{x}/jobs/{x}/test-message", "why": "\"Test to my phone\" on a job's page is drawn only when the API answers test_available for the job, and it never does (the test of a new plan has its own route)."},
   {"call": "POST /v1/tenants/{x}/today/heads-up/two_step_off/dismiss", "why": "\"Not now\" belongs to the two_step_off item of Today, which neither the API nor the database ever makes."},
-  {"call": "GET /v1/tenants/{x}/outreach/speed-to-lead", "why": "\"How fast your assistant follows up\" on My assistant: the read answers 404 and the card is left out. To be removed or built: the owner side is asked (23 Dec 2026)."},
-  {"call": "PUT /v1/tenants/{x}/outreach/speed-to-lead", "why": "\"How fast your assistant follows up\" on My assistant: the read answers 404 and the card is left out. To be removed or built: the owner side is asked (23 Dec 2026)."},
   {"call": "GET /v1/tenants/{x}/whatsapp/own-templates", "why": "Dead code, no screen uses it: delete after launch."},
   {"call": "POST /v1/tenants/{x}/whatsapp/own-templates", "why": "Dead code, no screen uses it: delete after launch."},
   {"call": "POST /v1/tenants/{x}/whatsapp/own-templates/draft", "why": "Dead code, no screen uses it: delete after launch."},
