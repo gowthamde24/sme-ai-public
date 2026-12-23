@@ -131,11 +131,13 @@ describe("Settings without the Settings | Team row (SETTINGS_OPEN)", () => {
 
 describe("the Connectors row's tabs (CONNECT_V2_SCREENS)", () => {
   const pack = { modules: ["enquiries", "inbox", "reports", "lead_finder", "integrations"], features: ["app_v4", "outreach", "leads", "connectors", "developers", "jobs", "campaigns_all", "instant_leads"], labels: {} } as unknown as typeof NO_FRAME_DATA.pack;
-  it("flag on: ONE tab for the new page ('Connect your tools'), then Developers: no 'Connectors' tab, no 'Integrations' tab and no 'Where leads come from'", () => {
-    nav.pathname = `/app/tenants/${A}/lead-sources`;
-    render(<GroupTabs memberships={only("owner")} frame={{ ...NO_FRAME_DATA, ds: true, connect: "Connect your tools", pack }} />);
-    expect(tabs().map((a) => a.textContent)).toEqual(["Connect your tools", "Developers"]);
-    expect(tabs()[0]).toHaveAttribute("aria-current", "page");
+  it("flag on: no tab row on the new page or on Developers, which opens from the technical fold of that page (owner, 23 Dec 2026)", () => {
+    for (const path of ["lead-sources", "developers"]) {
+      nav.pathname = `/app/tenants/${A}/${path}`;
+      const { container, unmount } = render(<GroupTabs memberships={only("owner")} frame={{ ...NO_FRAME_DATA, ds: true, connect: "Connect your tools", pack }} />);
+      expect(container.querySelector('[data-frame="group-tabs"]'), path).toBeNull();
+      unmount();
+    }
   });
   it("flag off: the four tabs as before", () => {
     nav.pathname = `/app/tenants/${A}/lead-sources`;

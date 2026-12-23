@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { ActivityTab } from "@/components/v2/app/developers/ActivityTab";
@@ -7,6 +8,7 @@ import { LiveAccess } from "@/components/v2/app/developers/LiveAccess";
 import { WebhooksTab } from "@/components/v2/app/developers/WebhooksTab";
 import { WebhooksOff } from "@/components/v2/app/developers/WebhookPrimer";
 import { DeveloperKeysCard } from "@/components/v2/app/settings/LazyDeveloperKeys";
+import { backLink } from "@/components/v2/app/ui";
 import { BRAND_NAME } from "@/design/brand";
 import { wordsFor } from "@/i18n/app-words";
 import { getLang } from "@/i18n/get-lang";
@@ -20,6 +22,7 @@ import { readDeveloper } from "@/lib/developer/source";
 import { isLang } from "@/lib/developer/overview";
 import { DEVELOPER_PAGE_WORDS } from "@/lib/developer/page-words";
 import { escalate } from "@/lib/api/failure";
+import { connectV2Screens } from "@/lib/screens/flag";
 import { requireUser } from "@/lib/auth/session";
 
 import { createKeyAction, revokeKeyAction, rotateKeyAction } from "../settings/developer-actions";
@@ -49,7 +52,7 @@ export default async function DevelopersPage({ params, searchParams }: PageProps
   const ui = await getLang();
   const base = `/app/tenants/${tenantId}/developers`;
   const address = developerApiBase();
-  const words = wordsFor(ui, [...DEVELOPER_PAGE_WORDS]);
+  const words = wordsFor(ui, [...DEVELOPER_PAGE_WORDS, "cx.title"]);
   const dev = tab === "keys" || tab === "overview" ? await readDeveloper(user.accessToken, tenantId) : null;
   // Live access (C1's developer-api.md section 6): drawn only where the API has it on; a part that cannot be read leaves the card out
   const live = tab === "keys" && dev && dev.mode === "ok" ? await getLive(user.accessToken, tenantId).catch((e) => { if (e instanceof ApiAuthError) redirect("/login"); return null; }) : null;
@@ -101,5 +104,11 @@ export default async function DevelopersPage({ params, searchParams }: PageProps
         </p>
       );
   }
-  return <DevelopersView words={words} ui={ui} base={base} tab={tab} lang={isLang(sp.lang) ? sp.lang : "curl"} keys={keys} hooks={hooks} activity={activity} open={dev?.mode === "ok" && !dev.mock && dev.keys !== null} />;
+  // no tab leads here any more (owner, 23 Dec 2026): the page opens from Connectors > More options, so it has the way back
+  const back = connectV2Screens() ? (
+    <Link href={`/app/tenants/${tenantId}/lead-sources`} prefetch={false} className={backLink} data-part="back-to-connectors">
+      <span aria-hidden="true">←</span> {words["cx.title"]}
+    </Link>
+  ) : null;
+  return <DevelopersView words={words} ui={ui} base={base} tab={tab} lang={isLang(sp.lang) ? sp.lang : "curl"} keys={keys} hooks={hooks} activity={activity} open={dev?.mode === "ok" && !dev.mock && dev.keys !== null} back={back} />;
 }

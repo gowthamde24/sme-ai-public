@@ -454,7 +454,7 @@ export type V6Item = MenuRow & { members: readonly string[]; status?: "assistant
 export type V6Group = { id: MenuGroupId; label: string; items: V6Item[] };
 /**
  * With CONNECT_V2_SCREENS the row "Connectors" opens the ONE new page "Connect your tools" (the address /lead-sources): it comes first, the old Connectors page (which only redirects there, and stays reachable at ?classic=1) is still a member so the row stays lit, but it is no tab
- * (GroupTabs leaves it out). Without the flag nothing changes.
+ * (GroupTabs leaves it out, and Developers too: its page opens from the technical fold of the new page; owner, 23 Dec 2026). Without the flag nothing changes.
  */
 const CONNECT_PAGES = ["lead-sources", "connectors", "integrations", "developers"] as const;
 export function menuGroupsV6(role: Role, view?: PackFrame | null, connect = false): V6Group[] {

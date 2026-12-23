@@ -16,7 +16,7 @@ import { PhonePicker } from "./PhonePicker";
 import { VerifyBusiness } from "./VerifyBusiness";
 
 afterEach(cleanup);
-const WORDS = Object.fromEntries(Object.entries(appDict("en") as Record<string, string>).filter(([k]) => k.startsWith("pick.") || k.startsWith("phn.")));
+const WORDS = Object.fromEntries(Object.entries(appDict("en") as Record<string, string>).filter(([k]) => /^(pick\.|phn\.|lsrc\.cop)/.test(k)));
 const PAUSED = "Calls are paused until your business is checked.";
 const ROW = { number: "+919429492465", display: "+91 94294 92465", type: "mobile", state: "kyc_pending", label: null };
 const own = (over: Partial<OwnNumber> = {}): OwnNumber => ({ number: "+919429492465", display: "+91 94294 92465", type: "mobile", state: "kyc_pending", label: null, ...over });
@@ -62,6 +62,23 @@ describe("the forwarding codes ('Keep your shop number too')", () => {
     expect(document.querySelector('[data-part="code-on"]')?.textContent).toBe("**61*+919429492465#");
     fireEvent.change(screen.getByLabelText("Your phone company"), { target: { value: "jio" } });
     expect(document.querySelector('[data-part="code-none"]')).not.toBeNull();
+  });
+  it("a phone gets 'Dial this code' (a tel: link with # written %23), a computer gets Copy; both codes stay as text", async () => {
+    const writeText = vi.fn(async () => undefined);
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+    render(<Forwarding words={WORDS} number="+919429492465" />);
+    const dial = screen.getByRole("link", { name: "Dial this code" });
+    expect(dial).toHaveAttribute("href", "tel:**61*+919429492465%23");
+    expect(dial.parentElement?.className).toBe("hidden max-md:pointer-coarse:block");
+    expect(document.body.textContent).toContain("##61#");
+    const copy = screen.getByRole("button", { name: "Copy" });
+    expect(copy.parentElement?.className).toBe("max-md:pointer-coarse:hidden");
+    fireEvent.click(copy);
+    expect(await screen.findByRole("button", { name: "Copied" })).toBeInTheDocument();
+    expect(writeText).toHaveBeenCalledWith("**61*+919429492465#");
+    fireEvent.change(screen.getByLabelText("Your phone company"), { target: { value: "jio" } });
+    expect(screen.queryByRole("link", { name: "Dial this code" })).toBeNull();
+    vi.unstubAllGlobals();
   });
   it("the picker still shows them for a working number, and not while the business is checked", () => {
     const actionsP = { search: vi.fn(), claim: vi.fn(), poll: vi.fn(async () => null) };

@@ -135504,10 +135504,10 @@
   }
  },
  "cr.rent.due": {
-  "en": "{rent} is due on {date}. Add {add} before then so the rent can be paid.",
-  "te": "{date} కి {rent} కట్టాలి. రెంట్ కట్టడానికి అంతకుముందే {add} యాడ్ చేయండి.",
-  "hi": "{date} को {rent} देना है। रेंट भरने के लिए उससे पहले {add} जोड़ें।",
-  "kn": "{date} ರಂದು {rent} ಕಟ್ಟಬೇಕು. ರೆಂಟ್ ಕಟ್ಟಲು ಅದಕ್ಕೂ ಮೊದಲು {add} ಸೇರಿಸಿ.",
+  "en": "{rent} is due on {date}. Add {add} before then for your phone number.",
+  "te": "{date} కి {rent} కట్టాలి. మీ ఫోన్ నంబర్ కోసం అంతకుముందే {add} యాడ్ చేయండి.",
+  "hi": "{date} को {rent} देना है। अपने फ़ोन नंबर के लिए उससे पहले {add} जोड़ें।",
+  "kn": "{date} ರಂದು {rent} ಕಟ್ಟಬೇಕು. ನಿಮ್ಮ ಫೋನ್ ನಂಬರ್‌ಗಾಗಿ ಅದಕ್ಕೂ ಮೊದಲು {add} ಸೇರಿಸಿ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -160015,14 +160015,14 @@
   }
  },
  "sg.g.account.d": {
-  "en": "Sign-in, privacy, your data, developers",
-  "te": "సైన్-ఇన్, ప్రైవసీ, మీ డేటా, డెవలపర్లు",
-  "hi": "साइन-इन, प्राइवेसी, आपका डेटा, डेवलपर",
-  "kn": "ಸೈನ್-ಇನ್, ಪ್ರೈವಸಿ, ನಿಮ್ಮ ಡೇಟಾ, ಡೆವಲಪರ್ಸ್",
+  "en": "Sign-in, privacy, your data",
+  "te": "సైన్-ఇన్, ప్రైవసీ, మీ డేటా",
+  "hi": "साइन-इन, प्राइवेसी, आपका डेटा",
+  "kn": "ಸೈನ್-ಇನ್, ಪ್ರೈವಸಿ, ನಿಮ್ಮ ಡೇಟಾ",
   "status": {
    "te": "draft",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "sg.all": {
@@ -164885,6 +164885,94 @@
    "te": "draft",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "cx.more.hint": {
+  "en": "{names} and more",
+  "te": "{names}, ఇంకా మరిన్ని",
+  "hi": "{names} और अन्य",
+  "kn": "{names} ಮತ್ತು ಇನ್ನಷ್ಟು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.f.sheet.both": {
+  "en": "New rows become leads, and results can be saved in your sheet.",
+  "te": "కొత్త లైన్లు లీడ్స్ అవుతాయి, ఫలితాలను మీ షీట్‌లో సేవ్ చేయొచ్చు.",
+  "hi": "नई लाइनें लीड बन जाती हैं, और नतीजे आपकी शीट में सेव हो सकते हैं।",
+  "kn": "ಹೊಸ ಸಾಲುಗಳು ಲೀಡ್ಸ್ ಆಗುತ್ತವೆ, ಫಲಿತಾಂಶಗಳನ್ನು ನಿಮ್ಮ ಶೀಟ್‌ನಲ್ಲಿ ಉಳಿಸಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.f.crm.both": {
+  "en": "Your calls and leads are saved there. New leads can come in from there too.",
+  "te": "మీ కాల్స్, లీడ్స్ అక్కడ సేవ్ అవుతాయి. అక్కడి నుంచి కొత్త లీడ్స్ కూడా రావచ్చు.",
+  "hi": "आपकी कॉल और लीड वहाँ सेव होती हैं। वहाँ से नई लीड भी आ सकती हैं।",
+  "kn": "ನಿಮ್ಮ ಕಾಲ್ಸ್ ಮತ್ತು ಲೀಡ್ಸ್ ಅಲ್ಲಿ ಉಳಿಯುತ್ತವೆ. ಅಲ್ಲಿಂದ ಹೊಸ ಲೀಡ್ಸ್ ಕೂಡ ಬರಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.s2.on": {
+  "en": "Your number is on",
+  "te": "మీ నంబర్ ఆన్ అయింది",
+  "hi": "आपका नंबर चालू है",
+  "kn": "ನಿಮ್ಮ ನಂಬರ್ ಆನ್ ಆಗಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.s2.finished": {
+  "en": "Setup is finished",
+  "te": "సెటప్ పూర్తయింది",
+  "hi": "सेटअप पूरा हो गया",
+  "kn": "ಸೆಟಪ್ ಮುಗಿದಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pick.s3.dial": {
+  "en": "Dial this code",
+  "te": "ఈ కోడ్ డయల్ చేయండి",
+  "hi": "यह कोड डायल करें",
+  "kn": "ಈ ಕೋಡ್ ಡಯಲ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "phn.one_call": {
+  "en": "Your assistant can take one call at a time.",
+  "te": "మీ అసిస్టెంట్ ఒకసారికి ఒక కాల్ మాత్రమే మాట్లాడగలదు.",
+  "hi": "आपका असिस्टेंट एक बार में एक ही कॉल ले सकता है।",
+  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಒಂದು ಸಲಕ್ಕೆ ಒಂದು ಕಾಲ್ ಮಾತ್ರ ತೆಗೆದುಕೊಳ್ಳಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "phn.wa.again": {
+  "en": "Connect WhatsApp again",
+  "te": "WhatsApp మళ్ళీ కనెక్ట్ చేయండి",
+  "hi": "WhatsApp दोबारा कनेक्ट करें",
+  "kn": "ವಾಟ್ಸಾಪ್ ಮತ್ತೆ ಕನೆಕ್ಟ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "cx.act.connect": {

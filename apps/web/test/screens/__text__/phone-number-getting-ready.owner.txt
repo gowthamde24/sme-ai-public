@@ -8,6 +8,7 @@ Type
 Mobile
 Calls
 Getting ready. We tell you when it works.
+Your assistant can take one call at a time.
 summary:
 ## Before you start calling
 Read the six rules Hide the six rules

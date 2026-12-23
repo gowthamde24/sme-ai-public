@@ -30,7 +30,7 @@ import { VerifyBusiness } from "@/components/v2/app/phone/LazyVerifyBusiness";
 import { readStatus } from "@/lib/phone-kyc/source";
 import { readNumber, readOwnAllAndRent } from "@/lib/phone-picker/source";
 import type { RentDue as RentDueData } from "@/lib/billing/rent-due";
-import type { OwnNumber } from "@/lib/phone-picker/types";
+import { setupDone, type OwnNumber } from "@/lib/phone-picker/types";
 import { RentDue } from "@/components/v2/app/credits/RentDue";
 import { Forwarding } from "@/components/v2/app/phone/Forwarding";
 import { cardBox } from "@/components/v2/app/Card";
@@ -92,7 +92,11 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
   // BEFORE YOU START CALLING (owner, 27 Nov 2026): our six rules, one component and one set of words for every screen that starts calling
   const rules = <CallingRules words={wordsFor(lang, ["calling.rules."])} open={false} own={await readOwnCallHours({ token: user.accessToken, tenantId }, wordsFor(lang, ["calling.rules."]))} />;
   const once =
-    read.mode === "off" ? null : (
+    read.mode === "off" ? (
+      <p data-part="one-call" className="m-0 mt-4 max-w-3xl text-[15px] text-ink">
+        {t("phn.one_call")}
+      </p>
+    ) : (
       <CallsAtOnce words={wordsFor(lang, ["cpn.once.", "ln."])} lines={shown} owner={tenant.role === "owner"} test={read.mode === "ok" && read.mock} extra={extra} />
     );
   const wa = <WhatsappNumberRow account={await waAsked} words={wordsFor(lang, ["phn.wa.", "wa.state."])} href={`/app/tenants/${tenantId}/integrations/whatsapp`} />;
@@ -118,7 +122,7 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
       <section data-part="forward-card" className={`${cardBox} mt-4 max-w-3xl`}>
         <h2 className="m-0 text-[18px] font-bold leading-snug text-ink">{t("pick.s3.title")}</h2>
         <p className="m-0 mt-1 text-[15px] text-muted">{t("pick.s3.body")}</p>
-        <Forwarding words={wordsFor(lang, ["pick.s3.", "pick.co."])} number={n.number} idPrefix="fwd" />
+        <Forwarding words={wordsFor(lang, ["pick.s3.", "pick.co.", "lsrc.cop"])} number={n.number} idPrefix="fwd" />
       </section>
     ) : null;
   // PHONE_PICKER (owner, 28 Nov 2026): the owner picks their own number from a list; the registration steps below stay for workspaces that are not on the picker
@@ -236,7 +240,7 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
         <main className={pageMain} lang={lang}>
           <PageTop title={t("nrow.add.title")} sub={t("nrow.add.sub")} action={refresh} />
           <div className="mt-4">
-            <PhonePicker words={wordsFor(lang, ["pick.", "phn.kyc."])} own={null} canEdit mock={phonePicker() === "mock"} price={numberPrice} charge={t("nrow.add.charge", { price: numberPrice })} creditsHref={creditsHref} actions={pickerActions} />
+            <PhonePicker words={wordsFor(lang, ["pick.", "phn.kyc.", "lsrc.cop"])} own={null} canEdit mock={phonePicker() === "mock"} price={numberPrice} charge={t("nrow.add.charge", { price: numberPrice })} creditsHref={creditsHref} actions={pickerActions} />
           </div>
           <p className="m-0 mt-4">
             <Link href={here} prefetch={false} data-part="back-to-numbers" className="inline-flex min-h-11 items-center text-[15px] font-semibold text-ink underline underline-offset-4">
@@ -246,13 +250,17 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
         </main>
       );
     }
+    // setup finished: the number and where it stands come first, then the finished steps in one line and "Keep your shop number too" (owner, 23 Dec 2026: the number showed twice)
+    const done = setupDone(own);
+    const rows = myNumbers ?? <NumberRows words={wordsFor(lang, ["nrow.", "phn.calls", "pick.type.short."])} numbers={all} addHref={canAdd ? `${here}?add=1` : null} locale={LOCALE[lang] ?? "en-IN"} fallbackPrice={numberPrice} proven={proven} />;
     return (
       <main className={pageMain} lang={lang}>
-        <PageTop title={await menuTitle("phone", lang, user.accessToken, tenantId)} sub={t("pick.sub")} action={refresh} />
+        <PageTop title={await menuTitle("phone", lang, user.accessToken, tenantId)} sub={t(done ? "phn.sub" : "pick.sub")} action={refresh} />
         {rentLine(rent, rentMin)}
+        {done ? rows : null}
         <div className="mt-4">
           <PhonePicker
-            words={wordsFor(lang, ["pick.", "phn.kyc."])}
+            words={wordsFor(lang, ["pick.", "phn.kyc.", "lsrc.cop"])}
             verifyHref={`${here}?verify=1`}
             own={own}
             canEdit={tenant.role === "owner"}
@@ -262,7 +270,7 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
             actions={pickerActions}
           />
         </div>
-        {myNumbers ?? <NumberRows words={wordsFor(lang, ["nrow.", "phn.calls", "pick.type.short."])} numbers={all} addHref={canAdd ? `${here}?add=1` : null} locale={LOCALE[lang] ?? "en-IN"} fallbackPrice={numberPrice} proven={proven} />}
+        {done ? null : rows}
         {wa}
         {once}
         <div className="mt-4">{rules}</div>

@@ -22,7 +22,7 @@ afterEach(cleanup);
 const words = Object.fromEntries(Object.entries(appDict("en") as Record<string, string>).filter(([k]) => k.startsWith("cr.") || k.startsWith("emp.role.") || k === "emp.status.archived"));
 const API = { balance_paise: 8850, balance_text: "₹88.50", minutes_estimate: 17, plan_id: "pay_per_use", plan_name: "Pay per use", low: false, topup_available: true, free_start_granted: false, free_start_left_paise: 0, included_minutes: 0, included_minutes_left: 0, subscription: null };
 const RENT = { next_rent_paise: 49900, next_rent_due_on: "2027-01-18", rent_shortfall_paise: 41100 };
-const LINE = "₹499 is due on 18 January. Add ₹411 before then so the rent can be paid.";
+const LINE = "₹499 is due on 18 January. Add ₹411 before then for your phone number.";
 const OPTIONS: TopupOptions = { gstPercent: 18, customMin: 100, customMax: 100000, mode: "fake", checkoutReady: true, presets: [{ addedPaise: 100000, gstPaise: 18000, totalPaise: 118000, addedText: "₹1,000", gstText: "", totalText: "" }] };
 const TOPUPS = parseTopups({ items: [] });
 const STATEMENT = parseStatement({ items: [], has_more: false, balance_text: "₹88.50" });
@@ -63,7 +63,7 @@ describe("the rent warning reads the API's three fields only (C1's #1709, app au
   it("is written with the app's rupee and date words, in the person's language, from the API's amounts (nothing worked out)", () => {
     const rent = parseRentDue({ next_rent_paise: 49950, next_rent_due_on: "2027-01-18", rent_shortfall_paise: 7 })!;
     render(<RentDue rent={rent} lang="en" words={wordsFor("en", ["cr.rent."])} />);
-    expect(part("rent-due")?.textContent).toBe("₹499.50 is due on 18 January. Add ₹1 before then so the rent can be paid.");
+    expect(part("rent-due")?.textContent).toBe("₹499.50 is due on 18 January. Add ₹1 before then for your phone number.");
     cleanup();
     render(<RentDue rent={rent} lang="te" words={wordsFor("te", ["cr.rent."])} />);
     expect(part("rent-due")?.textContent).toContain("18 జనవరి");
@@ -155,7 +155,7 @@ describe("review of #1713 (23 Dec): the rent line's day and amount", () => {
     cleanup();
     return text;
   };
-  it("a day ahead in India: 'is due on ... before then so the rent can be paid' (never 'to keep your number')", () => {
+  it("a day ahead in India: 'is due on ... before then for your phone number' (never 'to keep your number')", () => {
     expect(line("2027-01-17T18:00:00Z")).toBe(LINE); // 23:30 on the 17th in India
     expect(LINE).not.toMatch(/keep your number/);
   });
@@ -189,7 +189,7 @@ describe("review of #1713 (23 Dec): the rent line's day and amount", () => {
   });
   it("the shortfall already holds what is owed (C1): ₹50 owed + ₹499 rent = 54,900 paise, 'Add ₹549'; nothing added here", () => {
     const owed = parseRentDue({ ...RENT, rent_shortfall_paise: 54900, rent_overdue: false })!;
-    expect(line("2026-12-23T06:00:00Z", 100, owed)).toBe("₹499 is due on 18 January. Add ₹549 before then so the rent can be paid.");
+    expect(line("2026-12-23T06:00:00Z", 100, owed)).toBe("₹499 is due on 18 January. Add ₹549 before then for your phone number.");
   });
   it("the amount to add: rounded UP to whole rupees, never below the smallest top-up", () => {
     expect(rentToAddPaise(41050)).toBe(41100);
@@ -198,13 +198,13 @@ describe("review of #1713 (23 Dec): the rent line's day and amount", () => {
     expect(rentToAddPaise(41050, 100)).toBe(41100);
     expect(rentToAddPaise(5000, 100)).toBe(10000);
     expect(line("2027-01-17T18:00:00Z", null, { ...rent, shortfallPaise: 41050 })).toBe(LINE);
-    expect(line("2027-01-17T18:00:00Z", 100, { ...rent, shortfallPaise: 5000 })).toBe("₹499 is due on 18 January. Add ₹100 before then so the rent can be paid.");
+    expect(line("2027-01-17T18:00:00Z", 100, { ...rent, shortfallPaise: 5000 })).toBe("₹499 is due on 18 January. Add ₹100 before then for your phone number.");
   });
   it("Billing uses the Add credits box's own minimum (custom_min_rupees)", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-12-23T06:00:00Z"));
     page(parseBillingBalance({ ...API, ...RENT, rent_shortfall_paise: 2550 }));
-    expect(part("rent-due")?.textContent).toBe("₹499 is due on 18 January. Add ₹100 before then so the rent can be paid.");
+    expect(part("rent-due")?.textContent).toBe("₹499 is due on 18 January. Add ₹100 before then for your phone number.");
     vi.useRealTimers();
   });
 });
