@@ -242,7 +242,7 @@ async def test_a_failed_write_is_logged_without_the_number_and_a_retry_of_the_ca
     await asyncio.wait_for(task, 5)
     await until(lambda: any("missed_call not_recorded why=RuntimeError" in r for r in logs), 5)
     assert sim.heard.audio_bytes == 0 and any("voicelink_inbound refused=too_many_calls" in r for r in logs) and no_number(logs)
-    await until(lambda: svc.missed._waiting == 0, 5)
+    await until(lambda: svc.missed is not None and svc.missed._waiting == 0, 5)
     _, task = await ring(svc, Full(), "call-x")
     await asyncio.wait_for(task, 5)
     await until(lambda: len(store.numbers) == 1, 5)
