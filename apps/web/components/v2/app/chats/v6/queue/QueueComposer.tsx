@@ -13,6 +13,7 @@ import { LANGS } from "../../../whatsapp/wa-model";
 import type { ReplyResult } from "../../../whatsapp/wa-types";
 import type { Failed } from "../../../cc/kit";
 import { ReplyBox } from "../ReplyBox";
+import { replyWords } from "../reply-words";
 import { CAN_SEND, LIVE, READ_ONLY, viewOf, type Local, type QView } from "./queue-model";
 
 /**
@@ -34,7 +35,9 @@ export type QueueComposerProps = {
   initial: QueuedMessage | null;
   actions: QueueActions;
   /** the normal send, for a window that opened while the owner was typing (409 window_open) */
-  reply: (messageId: string, text: string, language: string) => Promise<{ ok: true; data: ReplyResult } | Failed>;
+  reply: (messageId: string, text: string, language: string, sendNow?: boolean) => Promise<{ ok: true; data: ReplyResult } | Failed>;
+  /** the Owner or an Admin: the normal send uses one press (lib/outbox/one-press.ts) */
+  sendNow?: boolean;
   /** the customer's page, where a call is made from (its own approval and rules) */
   callHref: string;
   /** the plain page about the Do Not Call list */
@@ -70,6 +73,8 @@ export function QueueComposer(p: QueueComposerProps) {
   const [dismissed, setDismissed] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [err, setErr] = React.useState<QueueRefusal | "reply" | null>(null);
+  // what the normal send really came to, when it did not go at once (review of #1716: never "sent" on a guess)
+  const [line, setLine] = React.useState<{ ok: boolean; text: string } | null>(null);
   const boxRef = React.useRef<HTMLTextAreaElement>(null);
   const qRef = React.useRef<QueuedMessage | null>(p.initial);
   const busyRef = React.useRef(false);
@@ -116,23 +121,36 @@ export function QueueComposer(p: QueueComposerProps) {
     };
   }, [poll, onWent]);
 
+  // one id per draft, kept with what it was made for (recheck N3): a press after a lost answer is the same message, never a second one; a change, or an answer that came back, is a new id
+  const replyDraft = React.useRef<{ key: string; id: string } | null>(null);
+  const queueDraft = React.useRef<{ key: string; id: string } | null>(null);
+  const idFor = (ref: React.MutableRefObject<{ key: string; id: string } | null>, key: string): string => {
+    if (ref.current?.key !== key) ref.current = { key, id: crypto.randomUUID() };
+    return ref.current.id;
+  };
   async function sendNormally(words: string) {
-    const r = await p.reply(crypto.randomUUID(), words, language).catch((): Failed => ({ ok: false, kind: "unavailable", error: "" }));
+    setLine(null);
+    const r = await p.reply(idFor(replyDraft, `${language}\u0000${words}`), words, language, p.sendNow === true).catch(() => null);
+    if (r === null || (r.ok && r.data.note === "unconfirmed")) return setLine({ ok: false, text: t("chats6.said.unconfirmed") });
     if (!r.ok) return setErr("reply");
+    replyDraft.current = null;
     setText("");
-    setLocal("sent");
+    if (r.data.status === "sent") setLocal("sent");
+    else setLine({ ok: r.data.status !== "failed" && r.data.status !== "blocked", text: replyWords(r.data, t, p.words) });
     onWent();
   }
   async function send(words: string) {
     if (busyRef.current || words === "") return;
-    const clientId = crypto.randomUUID();
+    const clientId = idFor(queueDraft, words);
     setErr(null);
     setLocal(null);
+    setLine(null);
     setText(words);
     // optimistic: the status shows at once, the answer fixes it
     put({ id: clientId, text: words, status: "waiting_for_reply", sendAt: null, queuedAt: new Date().toISOString(), expiresAt: null, continueChat: null, failureCode: null });
     work(true);
     const r = await queue(clientId, words).catch((): { ok: false; refusal: QueueRefusal } => ({ ok: false, refusal: "down" }));
+    if (r.ok || r.refusal !== "down") queueDraft.current = null; // an answer came back: the next press is a new message; only a lost answer keeps the id
     if (r.ok) {
       if (r.data.continueChat === "not_approved") {
         // the hello cannot go, so the message cannot go: said at once, the words stay in the box, and the queued one is taken back
@@ -197,6 +215,7 @@ export function QueueComposer(p: QueueComposerProps) {
   const change = (v: string) => {
     setText(v);
     setErr(null);
+    setLine(null); // an old status line goes once the person writes again (recheck N7)
     if (local === "sent") setLocal(null);
   };
 
@@ -301,6 +320,11 @@ export function QueueComposer(p: QueueComposerProps) {
       default:
         return (
           <>
+            {line ? (
+              <p role={line.ok ? "status" : "alert"} className={`m-0 text-sm font-medium leading-snug ${line.ok ? "text-ink" : "text-red-text"}`} data-part="queue-line">
+                {line.text}
+              </p>
+            ) : null}
             {err ? (
               <p role="alert" className="m-0 text-sm font-medium leading-snug text-red-text" data-part="queue-error">
                 {t(`chats6.q.err.${err}`)}

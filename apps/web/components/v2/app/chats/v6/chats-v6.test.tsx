@@ -28,7 +28,7 @@ const conv = (lead: string, over: Record<string, unknown> = {}) => ({ lead_id: l
 const CHATS = parseConversationPage({
   conversations: [
     conv(L1, { unread: true }),
-    conv(L2, { name: "Asha Rao", last_direction: "out", preview: "Thank you, see you soon.", handled_by: "assistant" }),
+    conv(L2, { name: "Asha Rao", last_direction: "out", preview: "Thank you, see you soon.", handled_by: "assistant", last_by: "assistant" }),
     conv(L3, { name: "Meena", last_direction: "out", preview: "Visit booked for Saturday", handled_by: "owner", outcome: "visit_booked" }),
     conv(L4, { name: "Sunil", last_direction: "out", preview: "Here is the price list", stopped: true }),
   ],
@@ -86,9 +86,9 @@ describe("the chat list", () => {
 const THREAD = parseThread({
   lead_id: L1, name: "Ravi Kumar", display_name: "Ravi Kumar", stopped: false, whatsapp_consent: "granted", window_open: true, window_expires_at: null, next_before: null,
   items: [
-    { direction: "out", id: M(3), at: "2026-11-13T03:30:00Z", text: "We have red Kanchi silk from ₹8,000.", status: "sent", delivery: "read", photos: 2 },
+    { direction: "out", id: M(3), at: "2026-11-13T03:30:00Z", text: "We have red Kanchi silk from ₹8,000.", status: "sent", delivery: "read", photos: 2, by: "assistant" },
     { direction: "in", id: M(2), at: "2026-11-13T03:00:00Z", text: "Do you have red sarees?" },
-    { direction: "out", id: M(1), at: "2026-11-13T02:50:00Z", text: "Namaste! How can we help?", status: "sent", delivery: "delivered", by: "owner" },
+    { direction: "out", id: M(1), at: "2026-11-13T02:50:00Z", text: "Namaste! How can we help?", status: "sent", delivery: "delivered", by: "owner", by_you: true },
     { direction: "out", id: M(9), at: "2026-11-13T04:00:00Z", text: "A reply that waits.", status: "needs_approval", reason: "money" },
   ],
 });
@@ -118,11 +118,44 @@ describe("the conversation", () => {
     expect(bubbles[2]).toHaveTextContent("sent by assistant");
     expect(bubbles[2]).toHaveTextContent("Photos: 2");
     expect(bubbles[0]).not.toHaveTextContent("sent by assistant");
+    expect(bubbles[0]).toHaveTextContent("sent by you");
     expect(bubbles[1]).not.toHaveTextContent("sent by assistant");
     expect(screen.getByRole("heading", { level: 2, name: "Ravi Kumar" })).toBeInTheDocument();
   });
+  it("names who sent each message from the API's `by` only: another member, the shop phone, a reminder; missing = no sender and no Teach this (planner, 23 Dec)", () => {
+    const at = "2026-11-13T03:30:00Z";
+    const thread = parseThread({
+      lead_id: L1, name: "Ravi Kumar", display_name: "Ravi Kumar", stopped: false, whatsapp_consent: "granted", window_open: true, window_expires_at: null, next_before: null,
+      items: [
+        { direction: "out", id: M(8), at, text: "No word.", status: "sent", delivery: "read" },
+        { direction: "out", id: M(7), at, text: "From the reminders.", status: "sent", delivery: "read", by: "system" },
+        { direction: "out", id: M(6), at, text: "From the phone.", status: "sent", delivery: "read", by: "phone" },
+        { direction: "out", id: M(5), at, text: "From a colleague.", status: "sent", delivery: "read", by: "owner" },
+      ],
+    });
+    render(convo({ thread, waiting: null }));
+    const bubbles = [...document.querySelectorAll("li[data-direction]")];
+    const by = (w: string) => bubbles.find((b) => b.getAttribute("data-by") === w) as HTMLElement;
+    expect(bubbles.map((b) => b.getAttribute("data-by")).sort()).toEqual(["owner", "phone", "system", "unknown"]);
+    expect(by("owner")).toHaveTextContent(/sent from .+/);
+    expect(by("owner")).not.toHaveTextContent("sent by you");
+    expect(by("phone")).toHaveTextContent("sent from the shop phone");
+    expect(by("system")).toHaveTextContent("automatic message");
+    expect(by("unknown")).not.toHaveTextContent(/sent (by|from)|written by|automatic/);
+    for (const b of bubbles) {
+      expect(b).not.toHaveTextContent("assistant");
+      expect(b.querySelectorAll('[data-part="teach"]').length).toBe(0);
+    }
+  });
+  it("a sent photo shows as its small picture when the API sends it; else the count", () => {
+    const thread = parseThread({ lead_id: L1, name: "Ravi Kumar", display_name: "Ravi Kumar", stopped: false, whatsapp_consent: "granted", window_open: true, window_expires_at: null, next_before: null, items: [{ direction: "out", id: M(4), at: "2026-11-13T03:30:00Z", text: "This one.", status: "sent", delivery: "read", by: "owner", by_you: true, photos: 1, media: [{ position: 0, thumb_url: "https://img.example.test/s.jpg" }] }] });
+    render(convo({ thread, waiting: null }));
+    const bubble = document.querySelector('li[data-direction="out"]') as HTMLElement;
+    expect(bubble.querySelector('[data-part="message-photos"]')).not.toBeNull();
+    expect(bubble).not.toHaveTextContent("Photos: 1");
+  });
   it("a message of the assistant that did not go is 'written by assistant', with no tick, never 'sent'", () => {
-    const thread = parseThread({ lead_id: L1, name: "Ravi Kumar", display_name: "Ravi Kumar", stopped: false, whatsapp_consent: "granted", window_open: true, window_expires_at: null, next_before: null, items: [{ direction: "out", id: M(4), at: "2026-11-13T03:30:00Z", text: "Here is your quote.", status: "blocked", reason: "money" }] });
+    const thread = parseThread({ lead_id: L1, name: "Ravi Kumar", display_name: "Ravi Kumar", stopped: false, whatsapp_consent: "granted", window_open: true, window_expires_at: null, next_before: null, items: [{ direction: "out", id: M(4), at: "2026-11-13T03:30:00Z", text: "Here is your quote.", status: "blocked", reason: "money", by: "assistant" }] });
     render(convo({ thread, waiting: null }));
     const bubble = document.querySelector('li[data-direction="out"]');
     expect(bubble).toHaveTextContent("written by assistant");
@@ -204,9 +237,35 @@ describe("the conversation", () => {
     expect(screen.getByText(/the assistant's draft is dropped/)).toBeInTheDocument();
     fireEvent.change(screen.getByPlaceholderText("Type your message to Ravi…"), { target: { value: " Come on Saturday please. " } });
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Send reply" })));
-    expect(a.reply).toHaveBeenCalledWith(expect.stringMatching(/^[0-9a-f-]{36}$/), "Come on Saturday please.", "en");
+    expect(a.reply).toHaveBeenCalledWith(expect.stringMatching(/^[0-9a-f-]{36}$/), "Come on Saturday please.", "en", true); // the Owner/Admin: one press may send it (the API decides)
     expect(a.reject).toHaveBeenCalledWith(M(9));
     expect(nav.refresh).toHaveBeenCalled();
+  });
+  it("one id per draft: a second press after a lost answer is the SAME message; changed words are a new one; a thrown reply never freezes the box (review of #1716)", async () => {
+    const reply = vi.fn().mockRejectedValueOnce(new Error("lost")).mockResolvedValue({ ok: true as const, data: { status: "sent", reason: "owner_approved" } });
+    render(convo({ waiting: null, actions: acts({ reply }) }));
+    fireEvent.change(screen.getByPlaceholderText("Type your message to Ravi…"), { target: { value: "Hello" } });
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Send reply" })));
+    expect(screen.getByRole("alert")).toHaveTextContent("We could not confirm it. Check the chat before sending again.");
+    expect(screen.getByPlaceholderText("Type your message to Ravi…")).toHaveValue("Hello");
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Send reply" })));
+    expect(reply.mock.calls[1][0]).toBe(reply.mock.calls[0][0]);
+    expect(screen.getByRole("status")).toHaveTextContent("Sent.");
+    fireEvent.change(screen.getByPlaceholderText("Type your message to Ravi…"), { target: { value: "Another" } });
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Send reply" })));
+    expect(reply.mock.calls[2][0]).not.toBe(reply.mock.calls[0][0]);
+  });
+  it("recheck N2: after a lost answer, changing the language is a new id (never a conflict); the same words and language keep it", async () => {
+    const reply = vi.fn().mockRejectedValueOnce(new Error("lost")).mockRejectedValueOnce(new Error("lost")).mockResolvedValue({ ok: true as const, data: { status: "sent", reason: "owner_approved" } });
+    render(convo({ waiting: null, actions: acts({ reply }) }));
+    fireEvent.change(screen.getByPlaceholderText("Type your message to Ravi…"), { target: { value: "Hello" } });
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Send reply" })));
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Send reply" })));
+    expect(reply.mock.calls[1][0]).toBe(reply.mock.calls[0][0]);
+    fireEvent.change(screen.getByRole("combobox", { name: "Language" }), { target: { value: "te" } });
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Send reply" })));
+    expect(reply.mock.calls[2][2]).toBe("te");
+    expect(reply.mock.calls[2][0]).not.toBe(reply.mock.calls[0][0]);
   });
   it("a plain reply does NOT decline the draft", async () => {
     const a = acts();

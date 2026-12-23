@@ -12,15 +12,15 @@ import { TIP_LINES, TIP_SCREENS, type TipScreen } from "./guides";
 const WITH_SUPPORT: readonly TipScreen[] = ["myassistant", "calls", "chats", "leads", "campaigns", "reports", "billing", "phone", "today", "catalogue", "settings"];
 export function helpTipFor(lang: Lang, base: string, screen: TipScreen, support = false) {
   const t = appT(lang);
+  const guide = TIP_SCREENS[screen];
   const lines = Array.from({ length: TIP_LINES }, (_, i) => t(`help.tip.${screen}.${i + 1}` as AppKey));
   return (
     <HelpTip
       screen={screen}
       label={t("help.tip.label")}
       lines={lines}
-      moreHref={`${base}/help/${TIP_SCREENS[screen]}`}
-      moreLabel={t("help.tip.more")}
       closeLabel={t("help.tip.close")}
+      {...(guide ? { moreHref: `${base}/help/${guide}`, moreLabel: t("help.tip.more") } : {})}
       {...(support && WITH_SUPPORT.includes(screen) ? { supportHref: `/app/support/whatsapp?page=${screen}`, supportLabel: t("help.tip.whatsapp") } : {})}
     />
   );

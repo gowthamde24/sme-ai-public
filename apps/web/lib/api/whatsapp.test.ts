@@ -23,6 +23,8 @@ describe("the number's four states", () => {
   it("switched off, or without its secret on the server, 'needs attention', and says which", () => {
     expect(connectionState(parseAccount({ ...ACCOUNT, status: "disabled" }))).toEqual({ state: "needs_attention", why: "disabled" });
     expect(connectionState(parseAccount({ ...ACCOUNT, token_available: false }))).toEqual({ state: "needs_attention", why: "token_missing" });
+    expect(connectionState(parseAccount({ ...ACCOUNT, status: "disabled", number_moved: true }))).toEqual({ state: "needs_attention", why: "moved" });
+    expect(connectionState(parseAccount({ ...ACCOUNT, number_moved: "yes" }))).toEqual({ state: "connected", why: null }); // only true counts
     expect(connectionState(parseAccount({ ...ACCOUNT, status: "pending", token_available: false }))).toEqual({ state: "needs_attention", why: "token_missing" });
   });
   it("a status we do not know, or a token_ref with spaces, is a contract error", () => {

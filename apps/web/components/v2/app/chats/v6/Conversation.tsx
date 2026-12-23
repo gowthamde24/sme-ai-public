@@ -14,7 +14,7 @@ import type { DecisionResult } from "@/components/v2/app/today/actions-types";
 import type { QueuedMessage } from "@/lib/api/chat-queue";
 import type { ChatTemplate, Thread, ThreadItem } from "@/lib/api/whatsapp";
 import { avatarOf, chatTime, dayTime, filledPreview, windowClosedAt } from "@/lib/chats/display";
-import { sentByAssistant } from "@/lib/chats/handling";
+import { senderKey, sentByAssistant } from "@/lib/chats/handling";
 
 import { FailureNote } from "../../cc/FailureNote";
 import { pillClass, type Failed } from "../../cc/kit";
@@ -23,6 +23,7 @@ import { fieldTextarea } from "../../ui";
 import { makeT, type Words } from "../../words";
 import { VoiceMic } from "../../voice-input/LazyVoiceMic";
 import { ReplyBox } from "./ReplyBox";
+import { replyWords } from "./reply-words";
 import { QueueComposer } from "./queue/LazyQueueComposer";
 import type { QueueActions } from "./queue/QueueComposer";
 import { chronological, failureWord, LANGS, OUT_TONE, outState } from "../../whatsapp/wa-model";
@@ -32,7 +33,8 @@ import type { ReplyResult } from "../../whatsapp/wa-types";
 export type WaitingReply = { id: string; text: string; language: string; media: { position: number; thumb_url: string | null }[]; reasons: string[] };
 type Out<T> = { ok: true; data: T } | Failed;
 export type ConversationActions = {
-  reply: (messageId: string, text: string, language: string) => Promise<Out<ReplyResult>>;
+  /** `sendNow`: the Owner or an Admin pressed Send on their own words; one press sends them when the saved message has no flag and waits for nothing but a person's OK (the API decides; lib/outbox/one-press.ts) */
+  reply: (messageId: string, text: string, language: string, sendNow?: boolean) => Promise<Out<ReplyResult>>;
   /** An approved template to this chat (the 24 hour window is closed): its id only, never words. */
   sendTemplate: (templateId: string) => Promise<Out<ReplyResult>>;
   markRead: () => Promise<Out<null>>;
@@ -110,6 +112,19 @@ const setComposerFolded = (next: boolean) => {
   composerListeners.forEach((l) => l());
 };
 
+/**
+ * The line that says what Send came to survives the page drawing the chat again (recheck N6): a waiting reply that appears after a one-press refusal changes the chat's key, so the chat is drawn anew; the line is kept here, per chat, for a
+ * short while and shown again once. Nothing is stored outside this tab.
+ */
+const SAID_MS = 30_000;
+const saidHere = new Map<string, { ok: boolean; text: string; at: number }>();
+function takeSaid(leadId: string): { ok: boolean; text: string } | null {
+  const kept = saidHere.get(leadId);
+  saidHere.delete(leadId);
+  return kept && Date.now() - kept.at < SAID_MS ? { ok: kept.ok, text: kept.text } : null;
+}
+const keepSaid = (leadId: string, v: { ok: boolean; text: string } | null) => (v ? saidHere.set(leadId, { ...v, at: Date.now() }) : saidHere.delete(leadId));
+
 export function Conversation(p: ConversationProps) {
   const t = makeT(p.words);
   // "Ravi" for "Ravi Kumar": the window note and the composer speak to the customer by first name (owner, 18 Nov); without a name, "the customer"
@@ -130,7 +145,11 @@ export function Conversation(p: ConversationProps) {
   const [own, setOwn] = React.useState(false);
   const [editing, setEditing] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState<string | null>(null);
-  const [said, setSaid] = React.useState<{ ok: boolean; text: string } | null>(null);
+  const [said, setSaidState] = React.useState<{ ok: boolean; text: string } | null>(() => takeSaid(p.leadId));
+  const setSaid = (v: { ok: boolean; text: string } | null) => {
+    setSaidState(v);
+    keepSaid(p.leadId, v);
+  };
   const [failure, setFailure] = React.useState<Failed | null>(null);
   const [on, setOn] = React.useState(p.assistantOn);
   const [waitingText, setWaitingText] = React.useState(p.waiting?.text ?? "");
@@ -148,6 +167,10 @@ export function Conversation(p: ConversationProps) {
     setPeek(true);
     window.requestAnimationFrame(() => boxRef.current?.focus());
   };
+  // one id per draft (review of #1716, recheck N2): the id is kept WITH what it was made for (the words and the language); pressing Send again after a lost answer is the same message (the outbox replays it), never a second one;
+  // anything changed (the words, the language, "write again") is a new id, so a retry never meets a conflict
+  const draft = React.useRef<{ key: string; id: string } | null>(null);
+  const sending = React.useRef(false);
   const edit = (v: string) => {
     setText(v);
     if (v !== "") setPeek(true);
@@ -169,12 +192,7 @@ export function Conversation(p: ConversationProps) {
   const items = chronological(p.thread.items).filter((m) => !(p.waiting && m.id === p.waiting.id));
   // the thread follows the newest message; a reader who scrolled up is left alone and gets a "↓ New" pill (owner, 14 Nov)
   const { ref: threadRef, onScroll: onThreadScroll, unseen: threadUnseen, toBottom: threadToBottom } = useStickyScroll<HTMLOListElement>(`${items.length}:${items.length > 0 ? items[items.length - 1].id : ""}:${p.waiting?.id ?? ""}`, p.leadId);
-  const result = (r: ReplyResult): string => {
-    if (r.status === "sent") return t("wa.said.sent");
-    if (r.status === "queued") return t(r.reason === "quiet_hours" ? "wa.said.held" : "wa.said.queued");
-    if (r.status === "needs_approval") return t("wa.said.waiting");
-    return t("wa.said.blocked", { why: p.words[`outbox.reason.${r.reason}`] ?? t("wa.derr.other_error") });
-  };
+  const result = (r: ReplyResult): string => replyWords(r, t, p.words, undefined, p.thread.window_expires_at);
   async function decide(what: "approve" | "reject") {
     if (!p.waiting) return;
     setBusy(what);
@@ -198,21 +216,29 @@ export function Conversation(p: ConversationProps) {
   }
   async function send() {
     const words = text.trim();
-    if (!words) return;
+    if (!words || sending.current) return;
+    sending.current = true;
     setBusy("reply");
     setFailure(null);
     setSaid(null);
-    const r = await p.actions.reply(crypto.randomUUID(), words, language);
-    if (!r.ok) {
+    const key = `${language}\u0000${words}`;
+    if (draft.current?.key !== key) draft.current = { key, id: crypto.randomUUID() };
+    try {
+      const r = await p.actions.reply(draft.current.id, words, language, p.canDecide);
+      if (!r.ok) return setFailure(r);
+      if (r.data.note === "unconfirmed") return setSaid({ ok: false, text: result(r.data) }); // the words stay, and the same id makes a second press safe
+      if (own && p.waiting) await p.actions.reject(p.waiting.id).catch(() => null); // your own words replace the assistant's draft
+      draft.current = null;
+      setText("");
+      setOwn(false);
+      setSaid({ ok: r.data.status !== "failed" && r.data.status !== "blocked", text: result(r.data) });
+      router.refresh();
+    } catch {
+      setSaid({ ok: false, text: t("chats6.said.unconfirmed") }); // the answer was lost: it may have gone
+    } finally {
+      sending.current = false;
       setBusy(null);
-      return setFailure(r);
     }
-    if (own && p.waiting) await p.actions.reject(p.waiting.id).catch(() => null); // your own words replace the assistant's draft
-    setBusy(null);
-    setText("");
-    setOwn(false);
-    setSaid({ ok: true, text: result(r.data) });
-    router.refresh();
   }
   async function sendTemplate() {
     if (!tpl) return;
@@ -411,6 +437,7 @@ export function Conversation(p: ConversationProps) {
             initial={p.queued ?? null}
             actions={p.queue}
             reply={p.actions.reply}
+            sendNow={p.canDecide}
             callHref={p.customerHref}
             dncHref={`${appBase}/do-not-call`}
             onWent={went}
@@ -561,6 +588,7 @@ function Bubble({ m, index, t, words, teach, next }: { m: ThreadItem; index: num
   const mine = m.direction === "out";
   const assistant = sentByAssistant(m);
   const state = mine ? outState(m) : null;
+  const phone = m.by === "phone"; // typed in the shop's WhatsApp app: it went from the phone itself
   const isBad = mine && (m.status === "blocked" || m.status === "failed" || state === "blocked" || state === "failed");
   // one line: the failure word when WhatsApp gave one, else C1's closed reason for the block, else 'the reason is not known'
   const code = notSentCode(m);
@@ -569,17 +597,24 @@ function Bubble({ m, index, t, words, teach, next }: { m: ThreadItem; index: num
   const bad = mine ? (ownText ?? m.notSent?.text ?? failureWord(m, t) ?? (isBad ? (m.reason ? (words[`outbox.reason.${m.reason}`] ?? t("wa.derr.other_error")) : t("wa.derr.other_error")) : null)) : null;
   // a message that did not go carries no tick and is never called "sent" (staging, 8 Dec 2026: "sent by assistant" stood over a red "Not sent")
   const ticks = bad ? null : state === "delivered" || state === "read" ? "✓✓" : state === "sent" ? "✓" : null;
+  const sender = senderKey(m, ticks !== null || phone);
   return (
-    <li className={`flex flex-col gap-1 ${mine ? "items-end" : "items-start"}`} data-direction={m.direction} data-by={mine ? (assistant ? "assistant" : "owner") : "customer"}>
+    <li className={`flex flex-col gap-1 ${mine ? "items-end" : "items-start"}`} data-direction={m.direction} data-by={mine ? (m.by ?? "unknown") : "customer"}>
       <div className={`max-w-[68%] px-[13px] py-2.5 text-ink shadow-[0_1px_0_rgba(0,0,0,0.04)] ${mine ? "rounded-[8px_8px_4px_8px] bg-surface-2" : "rounded-[8px_8px_8px_4px] border border-line bg-surface"}`}>
         <p className="m-0 whitespace-pre-wrap [overflow-wrap:anywhere]">{m.text}</p>
-        {m.photos > 0 ? <p className="m-0 mt-1 text-sm text-muted">{t("wa.thread.photos", { n: m.photos })}</p> : null}
+        {m.media && m.media.length > 0 ? (
+          <div className="mt-1.5">
+            <MessagePhotos media={m.media} words={words} size="md" />
+          </div>
+        ) : m.photos > 0 ? (
+          <p className="m-0 mt-1 text-sm text-muted">{t("wa.thread.photos", { n: m.photos })}</p>
+        ) : null}
         <p className="m-0 mt-1 text-right text-[11px] text-muted">
           {indiaClock(m.at)}
-          {assistant ? (
+          {sender ? (
             <>
               {" · "}
-              <span data-part="sent-by-assistant">{t(ticks ? "chats6.by_assistant" : "chats6.written_by_assistant")}</span>
+              <span data-part={assistant ? "sent-by-assistant" : "sent-by"}>{t(sender)}</span>
             </>
           ) : null}
           {ticks ? ` ${ticks}` : null}

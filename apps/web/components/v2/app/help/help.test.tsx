@@ -5,8 +5,9 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("next/navigation", () => ({ usePathname: () => "/app/tenants/t/help", useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 
 import app from "@/i18n/strings/app.json";
-import { appT } from "@/i18n/app";
+import { appDict, appT } from "@/i18n/app";
 import { LANGS } from "@/i18n/lang";
+import { withModuleT } from "@/lib/packs/module-words";
 
 import { HelpGuide, HelpIndex } from "./HelpScreens";
 import { ConnectHelpLinks } from "./ConnectHelpLinks";
@@ -39,10 +40,35 @@ describe("the Help guides (job BT)", () => {
   });
   it("every screen with a tip has three lines and points at a real guide", () => {
     for (const [screen, guide] of Object.entries(TIP_SCREENS)) {
-      expect(isGuideId(guide)).toBe(true);
+      if (guide !== null) expect(isGuideId(guide)).toBe(true);
       for (let i = 1; i <= TIP_LINES; i++) expect(dict[`help.tip.${screen}.${i}`], `${screen}.${i}`).toBeTruthy();
     }
     expect(Object.keys(TIP_SCREENS)).toEqual(["today", "outbox", "visits", "catalogue", "settings", "myassistant", "calls", "chats", "leads", "campaigns", "reports", "billing", "phone"]); // the last eight are design system v6's pages
+  });
+  it("a tip links to a guide only where that guide is about the screen (22 Dec 2026: billing opened Automation, calls opened Ask by voice)", () => {
+    expect(Object.fromEntries(Object.entries(TIP_SCREENS).filter(([, g]) => g !== null))).toEqual({ today: "today", outbox: "outbox", visits: "visits", catalogue: "catalogue", settings: "agent", myassistant: "agent", chats: "outbox" });
+    for (const screen of ["calls", "leads", "campaigns", "reports", "billing", "phone"] as const) {
+      const props = helpTipFor("en", BASE, screen, true).props;
+      expect(props.moreHref, screen).toBeUndefined();
+      expect(props.moreLabel, screen).toBeUndefined();
+      expect(props.lines, screen).toHaveLength(3);
+    }
+  });
+  it("the catalogue guide fits every business type, and a type with a photo catalogue reads how an item becomes visible", () => {
+    const words = (modules: string[]) => [1, 2, 3, 4].map((n) => withModuleT(appT("en"), { modules } as never, appDict("en") as Record<string, string>)(`help.guide.catalogue.${n}` as never)).join(" ");
+    expect(words([])).toMatch(/Add a list/);
+    expect(words([])).not.toMatch(/saree|product|photo/i);
+    expect(words(["catalogue"])).toMatch(/Open the full list, and press Add a saree.*at least one photo.*Show this saree to customers/);
+    const materials = words(["catalogue", "materials"]);
+    expect(materials).toMatch(/Open the full list, and press Add a product.*at least one photo.*Show this product to customers/);
+    expect(materials).not.toMatch(/saree/i);
+    expect(guideOf("catalogue").path).toBe("/what-you-sell");
+  });
+  it("the privacy guide says one customer is erased at once and for good, and opens the page that does it", () => {
+    const line = dict["help.guide.privacy.3"].en;
+    expect(line).toMatch(/at once and cannot be brought back/);
+    expect(line).not.toMatch(/waiting time/);
+    expect(guideOf("privacy").path).toBe("/privacy");
   });
   it("walks the guides in a ring", () => {
     expect(nextGuide("today").id).toBe("approve");
@@ -67,7 +93,7 @@ describe("the Help screens", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Visits" })).toBeInTheDocument();
     expect(screen.getAllByRole("listitem")).toHaveLength(4);
     expect(screen.getByRole("link", { name: /Open Visits/ })).toHaveAttribute("href", `${BASE}/visits`);
-    expect(screen.getByRole("link", { name: /Next guide: Your saree catalogue/ })).toHaveAttribute("href", `${BASE}/help/catalogue`);
+    expect(screen.getByRole("link", { name: /Next guide: What you sell/ })).toHaveAttribute("href", `${BASE}/help/catalogue`);
     expect(screen.getByRole("link", { name: /All guides/ })).toHaveAttribute("href", `${BASE}/help`);
   });
   it("draws no button to a screen the role does not have (the guide is still readable)", () => {
@@ -100,16 +126,16 @@ describe("how to connect WhatsApp and Facebook lead ads (16 Dec 2026: only what 
     expect(document.querySelector('[data-part="help-fix"]')).toHaveTextContent("WhatsApp connect is being set up"); // the button is not live yet: the guide says so and gives the manual way
     expect(screen.getByRole("link", { name: /Open Connectors/ })).toHaveAttribute("href", `${BASE}/lead-sources?tool=whatsapp`);
   });
-  it("the Facebook guide gives the working door today (an automation tool and the address) and says direct connect is coming soon; Instagram messages are not connected", () => {
+  it("the Facebook guide gives the working door today (the shop's own form link as the website of the ad) and says direct connect is coming soon; Instagram messages are not connected", () => {
     render(<HelpGuide id="meta-ads" t={appT("en")} base={BASE} lang="en" role="admin" />);
     const text = document.body.textContent ?? "";
     expect(text).toMatch(/coming soon/);
-    expect(text).toMatch(/Address for other tools/);
-    expect(text).toMatch(/Zapier, Make or Pabbly/);
+    expect(text).toMatch(new RegExp(`Under ${dict["cx.form.share"].en}, copy ${dict["cx.form.link"].en}`)); // the panel's own words (connect/FormShare.tsx)
     expect(text).toMatch(/not ticked for them/);
+    expect(text).not.toMatch(/Address for other tools|Zapier/); // that box is not on the Connectors page any more
     expect(text).toMatch(/Instagram messages \(DMs\) are not connected/);
     expect(text).not.toMatch(/Continue with Facebook/); // the direct connect is not live: never told to press it
-    expect(screen.getByRole("link", { name: /Open Connectors/ })).toHaveAttribute("href", `${BASE}/lead-sources?tool=form`);
+    expect(screen.getByRole("link", { name: /Open Connectors/ })).toHaveAttribute("href", `${BASE}/lead-sources?tool=website`);
   });
   it("a sales member can read them but gets no button (Connectors is the owner's and admin's)", () => {
     render(<HelpGuide id="meta-ads" t={appT("en")} base={BASE} lang="en" role="sales" />);
@@ -149,6 +175,14 @@ describe("the '?' of a screen, in the top bar", () => {
     expect(within(region).getAllByRole("listitem").map((l) => l.textContent)).toEqual(["One.", "Two.", "Three."]);
     expect(within(region).getByRole("link", { name: "Read the full guide" })).toHaveAttribute("href", "/g");
   });
+  it("a tip with no guide of its own has no 'Read the full guide' link", () => {
+    render(<HelpTip screen="billing" label="Help for this screen" lines={["One.", "Two.", "Three."]} closeLabel="Close" />);
+    header();
+    fireEvent.click(screen.getByRole("button", { name: "Help for this screen" }));
+    const region = screen.getByRole("region", { name: "Help for this screen" });
+    expect(within(region).getAllByRole("listitem")).toHaveLength(3);
+    expect(within(region).queryByRole("link")).toBeNull();
+  });
   it("closes with its own button, with Escape and with a tap outside", () => {
     tip();
     header();
@@ -178,6 +212,19 @@ describe("the '?' of a screen, in the top bar", () => {
 });
 
 describe("the guides do not claim what the product does not do", () => {
+  it("name the buttons with the exact words on the translated screens (22 Dec 2026)", () => {
+    const all = app as unknown as Record<string, Record<"te" | "hi" | "kn", string>>;
+    const pairs: [string, string][] = [
+      ["help.guide.today.3", "today.act.approve"], ["help.guide.today.3", "today.act.edit"], ["help.guide.today.3", "today.act.notnow"], ["help.guide.today.4", "nav.item.v6-reports"], ["help.guide.today.4", "nav.item.everything"],
+      ["help.guide.visits.2", "visits.act.confirm"], ["help.guide.visits.3", "visits.act.arrive"], ["help.guide.visits.4", "visits.act.complete"],
+      ["help.guide.catalogue.1", "wls.add"], ["help.guide.catalogue.1", "wls.new.create"], ["help.guide.catalogue.2", "wls.add_item"], ["help.guide.catalogue.3", "wls.row.active"],
+      ["help.guide.catalogue.1@catalogue", "jobs.sell.old"], ["help.guide.catalogue.1@catalogue", "catalogue.add"], ["help.guide.catalogue.2@catalogue", "catalogue.form.active"], ["help.guide.catalogue.1@materials", "mat.products.add"], ["help.guide.catalogue.2@materials", "mat.field.active"],
+      ["help.guide.agent.1", "sg.g.calls"], ["help.guide.agent.1", "sg.v.night"], ["help.guide.agent.1", "sg.v.change"], ["help.guide.agent.2", "agentset.sending.title"], ["help.guide.voice.1", "tv6.hold"],
+      ["help.guide.outbox.1", "outbox.tab.waiting"], ["help.guide.privacy.3", "sg.row.privacy"], ["help.guide.privacy.3", "jobs.set.b.more"], ["help.guide.privacy.3", "settings.privacy.erasure"], ["help.guide.privacy.3", "prv.scope_contact"], ["help.guide.privacy.3", "prx.del.workspace.title"],
+      ["help.guide.meta-ads.1", "cx.t.form"], ["help.guide.meta-ads.1", "sc.act.copy_snippet"], ["help.guide.meta-ads.2", "cx.form.share"], ["help.guide.meta-ads.2", "cx.form.link"], ["help.guide.meta-ads.fix.3", "crm.setup.help"],
+    ];
+    for (const [guide, button] of pairs) for (const l of ["te", "hi", "kn"] as const) expect(all[guide][l], `${guide}:${l}`).toContain(all[button][l]);
+  });
   it("never say your assistant sends, prices or decides on its own, and name no real person", () => {
     const text = Object.entries(dict).filter(([k]) => k.startsWith("help.") || k.startsWith("ask.can.")).map(([, v]) => v.en).join(" ");
     expect(text).not.toMatch(/guarantee|never makes a mistake|always right|100%/i);
