@@ -33,7 +33,7 @@ _RESCHEDULE = re.compile(r"(\breschedule\b|\bre-schedule\b|\bpostpone\b|\bchange
 # (మార్చి is the month of March: only మార్చు, మార్చండి, మార్చాలి ... mean "change", and "టైమ్ మార్చి ... పెట్టండి": change the time and set ...)
 # "I can't visit / can't come" asks for no visit (unless the same message asks to book one)
 _CANNOT = re.compile(r"(\b(can'?t|can’t|cannot|can not|unable to|won'?t be able to|won’t be able to)\s+(visit|come|make it)\b|రాలే[నమ]|नहीं आ (सक|पा)|ಬರಲು ಆಗ(ುವುದಿಲ್ಲ|ುತ್ತಿಲ್ಲ|ಲ್ಲ|ಲ್ವ))", re.IGNORECASE)
-_BOOK_ONE = re.compile(r"\b(book|slots?)\b", re.IGNORECASE)
+_BOOK_ONE = re.compile(r"(\b(book|slots?|can i (visit|come)|another (appointment|day|time))\b|బుక్ చే|बुक कर|बुकिंग कर|ಬುಕ್ ಮಾಡ)", re.IGNORECASE)
 _BOOK = re.compile(r"(\bbook(ing)?\b|\bappointments?\b|\bslots?\b|\bvisit\b|\bwhen can i (come|visit)\b|అపాయింట్|బుక్|బుకింగ్|अपॉइंटमेंट|बुक|बुकिंग|ಅಪಾಯಿಂಟ್|ಬುಕ್|ಬುಕಿಂಗ್)", re.IGNORECASE)
 
 

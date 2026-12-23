@@ -181,9 +181,16 @@ def test_i_cannot_come_makes_no_visit_request(text: str) -> None:
     assert r is not None and "CANCEL" in r.text
 
 
-def test_i_cannot_come_but_book_another_day_is_a_request() -> None:
+@pytest.mark.parametrize(
+    "text",
+    [
+        "I can't come Tuesday, please book Friday", "I can't come Tuesday, can I visit Friday?", "I can't make it, give me another appointment on Friday",
+        "మంగళవారం రాలేను, శుక్రవారం బుక్ చేయండి", "मंगलवार को नहीं आ सकता, शुक्रवार की बुकिंग कर दीजिए", "ಮಂಗಳವಾರ ಬರಲು ಆಗುವುದಿಲ್ಲ, ಶುಕ್ರವಾರ ಬುಕ್ ಮಾಡಿ",
+    ],
+)
+def test_i_cannot_come_but_another_day_is_a_request(text: str) -> None:
     f, repo = flow(offer=NO_HOURS)
-    assert f.handle("tok", item("I can't come Tuesday, please book Friday")) is not None and noted(repo) == [(True, "follow_up", REQUEST, None)]
+    assert f.handle("tok", item(text)) is not None and noted(repo) == [(True, "follow_up", REQUEST, None)]
 
 
 def test_a_visit_the_team_booked_is_moved_by_the_team_when_there_are_no_saved_hours() -> None:
