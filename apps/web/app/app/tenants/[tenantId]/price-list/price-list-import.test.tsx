@@ -4,7 +4,9 @@ import { describe, expect, it, vi, type Mock } from "vitest";
 import { parsePreview } from "@/lib/api/pricelists";
 import { BAD_JSON, ITEM_JSON, PREVIEW_JSON } from "@/lib/api/pricelists-fixtures";
 
-import { PriceListImport, breaksText } from "./price-list-import";
+import { appDict } from "@/i18n/app";
+
+import { HELP_ROW, PriceListImport, breaksText } from "./price-list-import";
 
 const GOOD_TEXT = "sku,name,unit_price,moq,tax_bps\nSYN-KJ-RED-01,x,4200,4,500\n";
 const props = (over: Partial<Parameters<typeof PriceListImport>[0]> = {}) => ({
@@ -18,6 +20,13 @@ const type = (text: string) => fireEvent.change(screen.getByLabelText("Or paste 
 const check = async () => act(async () => fireEvent.click(screen.getByRole("button", { name: "Check the file" })));
 
 describe("PriceListImport", () => {
+  it("the example row is any shop's, not a saree shop's, in every language (the reviewed tax words are untouched)", () => {
+    for (const l of ["en", "te", "hi", "kn"] as const) expect((appDict(l) as Record<string, string>)["pl.columns_help"], l).toContain(HELP_ROW);
+    render(<PriceListImport {...props()} />);
+    expect(document.body).toHaveTextContent("ITEM-001,Product A,450,1,500");
+    expect(document.body).not.toHaveTextContent(/saree|kanchi/i);
+    expect(decodeURIComponent(document.body.innerHTML.replace(/%(?![0-9A-F]{2})/gi, "%25"))).not.toMatch(/saree/i); // the downloadable example too
+  });
   it("starts empty, with the date of today, and says a check writes nothing", () => {
     render(<PriceListImport {...props()} />);
     expect((screen.getByLabelText("The price list starts on") as HTMLInputElement).value).toBe("2026-10-06");
