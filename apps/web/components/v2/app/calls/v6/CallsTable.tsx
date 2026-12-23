@@ -26,7 +26,7 @@ export function CallsTable({ words, base, query, items, selectedId, when, pageSi
   const why = (reason: string | null) => words[`ph.why.${refuseWhy(reason)}`] ?? "";
   const head = "whitespace-nowrap px-3 py-[11px] text-left text-xs font-semibold text-muted";
   // a test call says so in the list too, not only once opened (the panel's meta line uses the same word and the same test)
-  const testOf = (c: CallRow) => (c.sandbox || c.simulated || c.testCall ? <span data-part="test-call" className="shrink-0 whitespace-nowrap rounded-md border border-line px-1.5 text-xs font-semibold text-muted">{t("ph.test")}</span> : null);
+  const testOf = (c: CallRow) => (c.sandbox || c.simulated || c.testCall ? <span data-part="test-call" className="shrink-0 whitespace-nowrap rounded-md border border-line px-1.5 text-xs font-semibold text-muted"><span className="sr-only">, </span>{t("ph.test")}</span> : null);
   if (callsOpen()) {
     const row = (c: CallRow) => {
       const status = callStatus(c);
