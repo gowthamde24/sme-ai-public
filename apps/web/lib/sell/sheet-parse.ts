@@ -5,17 +5,19 @@
  */
 import { COLOURS, FABRICS, type Colour } from "@/lib/api/catalogue";
 
+import { asciiDigits } from "./digits";
+
 export const MAX_IMPORT_ROWS = 200;
 const MAX_NAME = 120;
 
-export type RowStatus = "ok" | "no_price" | "bad_price" | "no_name" | "duplicate" | "too_cheap";
+export type RowStatus = "ok" | "no_price" | "bad_price" | "no_name" | "duplicate" | "too_cheap" | "too_dear" | /** heard, not yet confirmed: "₹450. Is that the price?" */ "confirm";
 export type ImportRow = {
   /** a stable key for the row in the preview (minted once, so a retry of a save is the same row) */
   id: string;
   name: string;
   /** what the owner wrote, kept as typed so they can correct it in place */
   priceText: string;
-  /** whole rupees, null when there is none or it cannot be read */
+  /** rupees, to the paisa ("12.50" stays 12.5), null when there is none or it cannot be read */
   price: number | null;
   /** how many in stock, null = not said */
   count: number | null;
@@ -30,6 +32,18 @@ export type ImportRow = {
   /** Into a list of his own: the other cells the reading matched (kept as read), and a price is optional there */
   cells?: Record<string, string | number | boolean | null>;
   optionalPrice?: boolean;
+  /** Said, not read from a file: with no price it asks, and "No price" is the owner's own choice */
+  askPrice?: boolean;
+  /** The price was heard, or read from a photo or a PDF without being sure, and the owner has not said yes: never ready by itself */
+  heard?: boolean;
+  /** Read from a photo or a PDF where nothing says how sure each row is: ONE question for all of these rows ("Are these prices right?") */
+  together?: boolean;
+  /** The row shows other prices too (wholesale ...): with no main price they are still asked */
+  others?: boolean;
+  /** The most that can be saved here, in rupees (the catalogue: ₹10 lakh; a list of the owner's own: ₹1 crore) */
+  max?: number;
+  /** "Honda Activa 125": the name with the number that was taken as the price; it goes back when the price is changed */
+  fullName?: string | null;
 };
 export type Parsed = { rows: ImportRow[]; cut: boolean; headerFound: boolean; error: "empty" | "no_rows" | null };
 
@@ -84,17 +98,17 @@ function fieldOf(cell: string): Field | null {
   return null;
 }
 
-/** "₹24,500", "Rs. 6,200/-", "24500", "4,100.50", "INR 3500", "2.5k" to whole rupees; anything else (words, ranges, empty) is null. */
+/** "₹24,500", "Rs. 6,200/-", "24500", "4,100.50", "INR 3500", "2.5k" to rupees, to the paisa; anything else (words, ranges, empty) is null. */
 export function rupeesFrom(text: string): number | null {
-  const s = text
+  const s = asciiDigits(text)
     .toLowerCase()
-    .replace(/₹|rs\.?|inr|rupees?|\/-|only/g, " ")
+    .replace(/₹|rs\.?|inr|rupees?|\/-|only|రూ\.?(?=\s*\d)|रु\.?(?=\s*\d)|ರೂ\.?(?=\s*\d)/g, " ")
     .replace(/\s+/g, "")
     .replace(/,/g, "");
   const m = /^(\d+(?:\.\d{1,2})?)(k)?$/.exec(s);
   if (!m) return null;
   const n = Number(m[1]) * (m[2] ? 1000 : 1);
-  return Number.isFinite(n) ? Math.round(n) : null;
+  return Number.isFinite(n) ? Math.round(n * 100) / 100 : null; // (what is asked, shown and saved is this one value)
 }
 
 function colourIn(text: string): Colour | null {
@@ -112,17 +126,21 @@ export function fabricIn(name: string): (typeof FABRICS)[number] {
 }
 
 const MIN_RUPEES = 1;
+/** The catalogue's limit; the lists of the owner's own keep up to `LIST_MAX_RUPEES`. */
+export const MAX_RUPEES = 1_000_000;
+export const LIST_MAX_RUPEES = 10_000_000;
 let seq = 0;
 const rowId = () => `r${Date.now().toString(36)}${(seq++).toString(36)}`;
 
 /** The status of one row against the rows before it (the same name twice is one product). */
-export function statusOf(r: Pick<ImportRow, "name" | "priceText" | "price" | "optionalPrice">, seen: ReadonlySet<string>): RowStatus {
+export function statusOf(r: Pick<ImportRow, "name" | "priceText" | "price" | "optionalPrice" | "heard" | "others" | "max">, seen: ReadonlySet<string>): RowStatus {
   if (r.name.trim() === "") return "no_name";
   if (seen.has(r.name.trim().toLowerCase())) return "duplicate";
-  if (r.priceText.trim() === "") return r.optionalPrice ? "ok" : "no_price";
+  if (r.priceText.trim() === "") return r.heard && r.others ? "confirm" : r.optionalPrice ? "ok" : "no_price";
   if (r.price === null) return "bad_price";
   if (r.price < MIN_RUPEES) return "too_cheap";
-  return "ok";
+  if (r.price > (r.max ?? MAX_RUPEES)) return "too_dear";
+  return r.heard ? "confirm" : "ok";
 }
 
 /** Recomputes every status after an edit or a removal. `added` = names already added from this list: a row with one of them stays "left out" (it would be the same saree twice). */
@@ -136,6 +154,9 @@ export function restatus(rows: readonly ImportRow[], added: ReadonlySet<string> 
     return { ...next, status };
   });
 }
+
+/** The owner writes or empties the price of a row: that answers the question, and a number that was taken from the name goes back into it. */
+export const typedPrice = (r: ImportRow, priceText: string): Partial<ImportRow> => ({ priceText, heard: false, others: false, ...(r.askPrice ? { optionalPrice: false } : {}), ...(r.fullName && r.fullName.startsWith(r.name) ? { name: r.fullName } : {}), fullName: null });
 
 /** Rows from cells that are already split (a CSV, or a reading of a photo or PDF turned into cells). */
 export function rowsFromCells(cells: string[][]): Parsed {
@@ -167,7 +188,7 @@ export function rowsFromCells(cells: string[][]): Parsed {
 /** Rows from the products reading of a photo or a PDF (every draft shown; the unsure ones carry their `confidence`). A draft with no price is `no_price` until the owner writes one. */
 export function rowsFromDrafts(drafts: readonly { name: string; pricePaise: number | null; notes: string | null; confidence: "high" | "medium" | "low" }[]): Parsed {
   if (drafts.length === 0) return { rows: [], cut: false, headerFound: true, error: "no_rows" };
-  const raw: ImportRow[] = drafts.slice(0, MAX_IMPORT_ROWS).map((d) => ({ id: rowId(), name: d.name.slice(0, MAX_NAME), priceText: d.pricePaise === null ? "" : String(Math.round(d.pricePaise / 100)), price: null, count: null, colour: null, status: "ok" as RowStatus, confidence: d.confidence, note: d.notes }));
+  const raw: ImportRow[] = drafts.slice(0, MAX_IMPORT_ROWS).map((d) => ({ id: rowId(), name: d.name.slice(0, MAX_NAME), priceText: d.pricePaise === null ? "" : String(d.pricePaise / 100), price: null, count: null, colour: null, status: "ok" as RowStatus, confidence: d.confidence, ...(d.confidence === "high" ? {} : { heard: d.pricePaise !== null, askPrice: true }), note: d.notes }));
   return { rows: restatus(raw), cut: drafts.length > MAX_IMPORT_ROWS, headerFound: true, error: null };
 }
 
@@ -180,7 +201,10 @@ export function counts(rows: readonly ImportRow[]): { ready: number; fix: number
   let skipped = 0;
   let check = 0;
   for (const r of rows) {
-    if (r.status === "ok" && (r.confidence === "medium" || r.confidence === "low") && !r.checked) check++;
+    // an unsure row of a photo or a PDF is "to check": its price is asked, so it is not ready
+    const unsure = (r.confidence === "medium" || r.confidence === "low") && !r.checked && (r.status === "ok" || r.status === "confirm");
+    if (unsure) check++;
+    if (unsure && r.status === "confirm") continue;
     if (r.status === "ok") ready++;
     else if (r.status === "duplicate") skipped++;
     else fix++;
