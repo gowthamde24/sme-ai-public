@@ -31,22 +31,29 @@ export function PhotoPanel({ label, closeLabel, backLabel, moreLabel, noneLabel,
   const [busy, setBusy] = React.useState(true);
   const [picked, setPicked] = React.useState<{ id: string; name: string; photos: PhotoData[] } | null>(null);
 
-  const load = React.useCallback(
-    async (after: string | null) => {
-      setBusy(true);
-      setProblem(null);
-      const r = await actions.open(after).catch((): PanelOpen => ({ ok: false, error: "" }));
-      setBusy(false);
-      if (!r.ok) return setProblem(r.error || null);
-      setWords(r.words);
-      setItems((was) => (after ? [...was, ...r.items] : r.items));
-      setNext(r.next);
-    },
-    [actions],
-  );
+  const apply = React.useCallback((r: PanelOpen, after: string | null) => {
+    setBusy(false);
+    if (!r.ok) return setProblem(r.error || null);
+    setWords(r.words);
+    setItems((was) => (after ? [...was, ...r.items] : r.items));
+    setNext(r.next);
+  }, []);
+  const read = React.useCallback((after: string | null) => actions.open(after).catch((): PanelOpen => ({ ok: false, error: "" })), [actions]);
+  async function more(after: string) {
+    setBusy(true);
+    setProblem(null);
+    apply(await read(after), after);
+  }
+  // the first page is read once, when the panel opens (busy starts true; state is set only when the answer comes)
   React.useEffect(() => {
-    void load(null);
-  }, [load]);
+    let live = true;
+    void read(null).then((r) => {
+      if (live) apply(r, null);
+    });
+    return () => {
+      live = false;
+    };
+  }, [read, apply]);
 
   async function pick(item: { id: string; name: string }) {
     setBusy(true);
@@ -97,7 +104,7 @@ export function PhotoPanel({ label, closeLabel, backLabel, moreLabel, noneLabel,
               ))}
             </ul>
             {next ? (
-              <button type="button" disabled={busy} onClick={() => void load(next)} className={`${b2} self-start`} data-part="photo-more">
+              <button type="button" disabled={busy} onClick={() => void more(next)} className={`${b2} self-start`} data-part="photo-more">
                 {moreLabel}
               </button>
             ) : null}
