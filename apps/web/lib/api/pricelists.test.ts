@@ -51,6 +51,7 @@ describe("parsing is strict", () => {
   it("says in words that a price list cannot hold a product's unit", () => {
     const read = parsePreview({ ...BAD_JSON, issues: [{ row: 2, column: null, code: "UNIT_NOT_SUPPORTED" }] });
     expect(issueText(read.issues[0])).toMatch(/^Row 2: A price list cannot hold the unit/);
+    expect(issueText(read.issues[0])).toMatch(/Take this row out of the file and load the rest, and write to us/); // no screen changes a product's unit
   });
   it("refuses a malformed commit answer", () => {
     expect(() => parseCommitted({ ...COMMITTED_JSON, replayed: "no" })).toThrow(ApiContractError);

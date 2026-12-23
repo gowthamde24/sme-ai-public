@@ -330,6 +330,12 @@ class CallVoiceSession(VoiceSession):
     def check_in_words(self) -> dict[str, str]:
         return persona.CALL_CHECK_IN
 
+    async def _say(self, text: str) -> None:
+        code_says = getattr(getattr(getattr(self, "parts", None), "tts", None), "code_says", None)   # a line of the code, never the model's: the goal call's guard speaks it as it is
+        if callable(code_says):
+            code_says(text)
+        await super()._say(text)
+
     async def _say_goodbye(self, text: str) -> None:
         """The caller said bye: one short closing line the way people really say it ("సరే అండీ, bye!"), then the line closes as soon as it has played (within about a second)."""
         self._turn_active = True
@@ -639,6 +645,7 @@ async def run_call(
     phone_llm = PhoneLlm(parts.llm, plan.business, lambda: session.language, on_event=on_event, voicemail_action=plan.voicemail_action,
                           honest_line=(lambda lang: tone_mod.honest_line(lang, plan.goal_tone or "friendly")) if plan.goal_tone else None)
     phone_llm.no_number = no_number
+    phone_llm.code_says = getattr(parts.tts, "code_says", phone_llm.code_says)
     phone_llm.also_heard, phone_llm.late_refusal = session.also_heard, session.take_late_refusal
     if session.ear is not None:
         session.ear.needed = lambda: phone_llm.awaiting_confirm or session.refusal_open()

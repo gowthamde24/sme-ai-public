@@ -43,6 +43,11 @@ describe("what the API sends", () => {
     expect(parseFeePlan(F.PLAN_DETAIL_JSON)).toMatchObject({ academic_year: "2026-27", late_fee_kind: "fixed", total_paise: 6200000, assigned: 31, lines: [{ head: "tuition", instalment_no: 1 }, {}, {}, { head: "transport" }] });
     expect(() => parseFeePlan({ ...F.PLAN_DETAIL_JSON, lines: [{ head: "tea", instalment_no: 1, due_date: "2026-06-15", amount_paise: 100 }] })).toThrow(ApiContractError);
   });
+  it("reads a fee plan as long as the API stores one (100 instalments), and no longer", () => {
+    const lines = (n: number) => Array.from({ length: n }, (_, i) => ({ head: ["tuition", "transport", "hostel", "exam", "books"][Math.floor(i / 24)], instalment_no: (i % 24) + 1, due_date: "2026-06-15", amount_paise: 100 }));
+    expect(parseFeePlan({ ...F.PLAN_DETAIL_JSON, lines: lines(100) }).lines).toHaveLength(100);
+    expect(() => parseFeePlan({ ...F.PLAN_DETAIL_JSON, lines: lines(101) })).toThrow(ApiContractError);
+  });
   it("reads a student's fee statement with the ledger's own statement and the plan they hold", () => {
     const s = parseFeeStatement(F.FEE_STATEMENT_JSON);
     expect(s.assignment).toMatchObject({ plan_name: "Class 5 fees 2026-27 (synthetic)" });

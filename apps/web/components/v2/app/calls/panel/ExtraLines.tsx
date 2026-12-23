@@ -62,7 +62,8 @@ export function ExtraLines({ words, overview, actions, creditsHref, locale = "en
       setFail(r.error === "unavailable" && r.reason ? r.reason : r.error);
       // the key is KEPT until a 201 (C1, review M3): a refused press stores nothing and a slow first press may still go through, so a retry must be the same press.
       // Only `not_added` (that press's line failed and was refunded) drops it: the next press is a fresh purchase (planner + C1 #1736)
-      if (added && r.reason === "not_added") key.current = null;
+      // a clear answer that nothing was bought may start fresh: not_added (refunded) or not_enough_credits; a slow or unclear one ("down", "unavailable") keeps the key, also across closing and reopening the card
+      if (added && (r.reason === "not_added" || r.reason === "not_enough_credits")) key.current = null;
       return;
     }
     if (added) {
@@ -90,7 +91,7 @@ export function ExtraLines({ words, overview, actions, creditsHref, locale = "en
         </>
       ) : null}
       {overview.canAdd && !open ? (
-        <button type="button" data-part="add-line" onClick={() => ((key.current = null), setOpen(true))} className={primary ? `${btnMain} mt-3` : "mt-1 inline-flex min-h-11 items-center text-base font-semibold text-ink underline underline-offset-4"}>
+        <button type="button" data-part="add-line" onClick={() => setOpen(true)} className={primary ? `${btnMain} mt-3` : "mt-1 inline-flex min-h-11 items-center text-base font-semibold text-ink underline underline-offset-4"}>
           {t("cpn.once.add")}
         </button>
       ) : null}
