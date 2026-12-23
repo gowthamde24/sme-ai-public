@@ -87,11 +87,18 @@ function rows<T>(items: readonly unknown[], one: (row: unknown) => T, what: stri
 }
 export const parseJobs = (json: unknown): Job[] => rows(list(Array.isArray(json) ? json : rec(json, "jobs").items, "jobs", 100), parseJob, "jobs list");
 
+/** A target this app has no word for is "unknown" (kept, never opened), not a failed Today: a price-list or billing item once hid every job. A missing or non-text type is still an error of that one row. */
+function needsTarget(v: unknown): NeedsYouItem["target"]["type"] {
+  const type = word(v, "needs_you.target.type", 40);
+  if ((NEEDS_TARGETS as readonly string[]).includes(type)) return type as NeedsYouItem["target"]["type"];
+  console.warn(`needs_you: the target "${type}" is not known and is kept without a link`);
+  return "unknown";
+}
 /** One item of what waits for the owner: `{id, code, kind, at, target {type, id}}`, closed (Today uses only the count; its own list draws the cards). */
 function parseNeedsYou(row: unknown): NeedsYouItem {
   const x = rec(row, "needs_you item");
   const target = rec(x.target, "needs_you.target");
-  return { id: word(x.id, "needs_you.id", 80), code: word(x.code, "needs_you.code", 80), kind: word(x.kind, "needs_you.kind", 80), at: iso(x.at, "needs_you.at"), target: { type: oneOf(target.type, NEEDS_TARGETS, "needs_you.target.type"), id: word(target.id, "needs_you.target.id", 80) } };
+  return { id: word(x.id, "needs_you.id", 80), code: word(x.code, "needs_you.code", 80), kind: word(x.kind, "needs_you.kind", 80), at: iso(x.at, "needs_you.at"), target: { type: needsTarget(target.type), id: word(target.id, "needs_you.target.id", 80) } };
 }
 
 /** `GET /jobs/today`: the full Job objects (plan_gate and fix included), what waits for the owner and the main assistant's name. */
@@ -99,7 +106,7 @@ export function parseJobsToday(json: unknown): TodayJobs {
   const x = rec(json, "today");
   return {
     jobs: rows(list(x.jobs, "jobs", 100), parseJob, "today jobs"),
-    needsYou: list(x.needs_you ?? [], "needs_you", 200).map(parseNeedsYou),
+    needsYou: rows(list(x.needs_you ?? [], "needs_you", 200), parseNeedsYou, "needs_you"),
     assistantName: x.assistant === null || x.assistant === undefined ? null : optStr(rec(x.assistant, "assistant").name, "assistant.name", 60),
   };
 }

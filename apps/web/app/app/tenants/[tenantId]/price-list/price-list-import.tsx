@@ -1,5 +1,6 @@
 "use client";
 
+import { unitText } from "@/lib/sale-units";
 import Link from "next/link";
 import { useActionState, useState } from "react";
 
@@ -172,7 +173,7 @@ export function PriceListImport({
                       <td data-label={t("pl.col_name_in_the_catalog")} className={`${dataTd} ${plainText}`}>{item.catalog_name ?? t("pl.not_in_the_catalog")}{item.catalog_name && !item.name_matches ? " " + t("pl.differs") : ""}</td>
                       <td data-label={t("pl.col_price")} className={dataTd}>
                         {formatRupees(item.unit_price_paise)}
-                        {item.sale_unit ? ` per ${item.sale_unit}` : ""}
+                        {item.sale_unit ? ` per ${unitText(item.sale_unit)}` : ""}
                       </td>
                       <td data-label={t("pl.col_minimum")} className={dataTd}>{item.minimum_order_quantity}</td>
                       <td data-label={t("pl.col_gst")} className={dataTd}>{formatBps(item.tax_bps)}</td>

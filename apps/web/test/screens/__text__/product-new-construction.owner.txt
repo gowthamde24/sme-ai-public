@@ -11,7 +11,7 @@ The price below is for one of these. Customers give the area in
   options: Not by area (a bag, a tonne ...)=* | sq ft=sq_ft | sq m=sq_m
 Choose sq ft or sq m for blocks and tiles, so the pieces can be counted from the area. Stock
 <select label="Stock">
-  options: In stock=in_stock* | Few left=few_left | Made to order=made_to_order
+  options: In stock=in_stock* | Few left=few_left | Made to order=made_to_order | Out of stock=out_of_stock
 legend: Details
 Product type
 <select label="Product type">

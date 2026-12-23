@@ -32,6 +32,14 @@ beforeEach(() => {
   vi.stubGlobal("URL", { ...URL, createObjectURL: () => "blob:x", revokeObjectURL: () => undefined });
 });
 
+describe("changing a product that is out of stock", () => {
+  it("keeps it out of stock when something else is saved (it was turned into made to order)", async () => {
+    const { a } = show({ item: { ...item, stock_status: "out_of_stock" } });
+    await save();
+    expect(a.save).toHaveBeenCalledWith(ITEM, expect.objectContaining({ stockStatus: "out_of_stock" }));
+  });
+});
+
 describe("adding a product", () => {
   it("needs a name", async () => {
     const { a } = show();

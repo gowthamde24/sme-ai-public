@@ -2,7 +2,7 @@ import type { CalcOut, MaterialItemOut, MaterialItemSummaryOut, MaterialPhotoOut
 
 import { ApiContractError, apiRequest, apiUploadRequest } from "./client";
 import { isCanonicalUuid } from "./crm";
-import { bad, bool, int, iso, list, nstr, oneOf, optInt, optIso, optStr, rec, str, uuid, word, type Rec } from "./shape";
+import { bad, bool, int, iso, list, nstr, oneOf, optInt, optIso, optStr, readRows, rec, str, uuid, word, type Rec } from "./shape";
 
 /**
  * Building materials (job CO, on the API of job CN, ADR 0085): the products (catalogue items of kind `material`), the owner's quote rules (the policy), and the material quotes from preview to order. Server side
@@ -15,7 +15,7 @@ import { bad, bool, int, iso, list, nstr, oneOf, optInt, optIso, optStr, rec, st
 export const SELL_UNITS = ["piece", "sq_ft", "sq_m", "box", "bag", "tonne", "cft", "truckload"] as const;
 export type SellUnit = (typeof SELL_UNITS)[number];
 export const AREA_UNITS = ["sq_ft", "sq_m"] as const;
-export const STOCK_STATUSES = ["in_stock", "few_left", "made_to_order"] as const;
+export const STOCK_STATUSES = ["in_stock", "few_left", "made_to_order", "out_of_stock"] as const;
 export type StockStatus = (typeof STOCK_STATUSES)[number];
 export const QUOTE_STATUSES = ["draft", "approved", "rejected", "superseded"] as const;
 export const REJECT_CODES = ["wrong_prices", "customer_changed", "duplicate", "withdrawn", "other"] as const;
@@ -102,7 +102,7 @@ export function parseItem(json: unknown): MaterialItemOut {
 
 export function parseItemList(json: unknown): { items: MaterialItemSummaryOut[]; next_cursor: string | null } {
   const r = rec(json, "item list");
-  return { items: list(r.items, "items", 100).map(parseItemSummary), next_cursor: optStr(r.next_cursor, "next_cursor", 400) };
+  return { items: readRows(r.items, "items", parseItemSummary, 100), next_cursor: optStr(r.next_cursor, "next_cursor", 400) };
 }
 
 export function parseItemSaved(json: unknown): { item: MaterialItemOut; created: boolean } {
