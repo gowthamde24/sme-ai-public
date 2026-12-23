@@ -52,6 +52,13 @@ describe("Connect WhatsApp: the four states", () => {
     expect(screen.getByText(/does not have the access key named SHOP_TOKEN/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Switch on" })).toBeDisabled(); // nothing to switch on without the key
   });
+  it("a number that was moved: says so without naming any workspace, offers no Switch on (C1 #1715: 409 whatsapp_state); only connecting again", () => {
+    render(<ConnectWhatsapp words={WORDS} account={parseAccount({ ...ACCOUNT, status: "disabled", number_moved: true })} canEdit actions={acts()} />);
+    expect(screen.getByText("This number was moved. Connect again to use it here.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Switch on" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Switch off" })).toBeNull();
+    expect(document.querySelector('[data-wa-state="needs_attention"]')).not.toBeNull();
+  });
   it("says the number is connected; the Meta test-number note only for a Meta test number (+1 555), never for a real number (audit, 17 Dec 2026)", () => {
     const { unmount } = render(<ConnectWhatsapp words={WORDS} account={parseAccount(ACCOUNT)} canEdit actions={acts()} />);
     expect(screen.getByText(/Your number \+91 98765 43210 is connected/)).toBeInTheDocument();

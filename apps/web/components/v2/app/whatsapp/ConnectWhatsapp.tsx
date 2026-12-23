@@ -93,7 +93,7 @@ export function ConnectWhatsapp({ words, account: initial, canEdit, actions, sig
         {metaTest ? <p className={help} data-part="meta-test-note">{t("wa.fake_note")}</p> : null}
         {canEdit && first ? (
           <div className="flex flex-wrap gap-3">
-            {first.status !== "active" ? (
+            {first.number_moved === true && !fresh ? null : first.status !== "active" ? (
               <button key="on" type="button" onClick={() => run("on")} disabled={busy !== null || !first.token_available} className={primary}>
                 {busy === "on" ? t("dta.btn.working") : t("wa.btn.on")}
               </button>

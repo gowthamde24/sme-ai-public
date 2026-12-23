@@ -37726,6 +37726,17 @@
   },
   "humanOnly": true
  },
+ "wa.state.needs_attention.moved": {
+  "en": "This number was moved. Connect again to use it here.",
+  "te": "ఈ నంబర్ వేరే చోటుకి మారింది. ఇక్కడ వాడాలంటే మళ్ళీ కనెక్ట్ చేయండి.",
+  "hi": "यह नंबर कहीं और चला गया है। यहाँ इस्तेमाल के लिए दोबारा कनेक्ट करें।",
+  "kn": "ಈ ನಂಬರ್ ಬೇರೆ ಕಡೆಗೆ ಹೋಗಿದೆ. ಇಲ್ಲಿ ಬಳಸಲು ಮತ್ತೆ ಕನೆಕ್ಟ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "wa.state.updated": {
   "en": "Last changed:",
   "te": "చివరిగా మార్చింది:",

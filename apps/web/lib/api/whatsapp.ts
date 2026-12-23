@@ -10,12 +10,13 @@ import { bad, bool, int, iso, list, oneOf, optIso, optStr, readRows, rec, str, u
 export const ACCOUNT_STATUSES = ["pending", "active", "disabled"] as const;
 export type AccountStatus = (typeof ACCOUNT_STATUSES)[number];
 
-export type WhatsappAccount = { configured: false } | { configured: true; status: AccountStatus; waba_id: string; phone_number_id: string; display_phone: string | null; coexistence: boolean; token_ref: string; token_available: boolean; updated_at: string | null };
+export type WhatsappAccount = { configured: false } | { configured: true; status: AccountStatus; waba_id: string; phone_number_id: string; display_phone: string | null; coexistence: boolean; token_ref: string; token_available: boolean; updated_at: string | null; /** C1 #1715: the number was connected in another workspace since (never which one); "Switch on" is refused here (409 whatsapp_state); only a new Meta sign-up claims it back. Missing = false. */ number_moved?: boolean };
 
 export type ConnectionState = "not_connected" | "connecting" | "connected" | "needs_attention";
 /** The four states the Connect page shows, from the account as the API reports it. */
-export function connectionState(a: WhatsappAccount): { state: ConnectionState; why: "disabled" | "token_missing" | null } {
+export function connectionState(a: WhatsappAccount): { state: ConnectionState; why: "disabled" | "token_missing" | "moved" | null } {
   if (!a.configured) return { state: "not_connected", why: null };
+  if (a.number_moved === true) return { state: "needs_attention", why: "moved" };
   if (a.status === "disabled") return { state: "needs_attention", why: "disabled" };
   if (!a.token_available) return { state: "needs_attention", why: "token_missing" };
   return { state: a.status === "active" ? "connected" : "connecting", why: null };
@@ -34,6 +35,7 @@ export function parseAccount(json: unknown): WhatsappAccount {
     token_ref: word(x.token_ref, "token_ref", 80),
     token_available: bool(x.token_available, "token_available"),
     updated_at: optIso(x.updated_at, "updated_at"),
+    number_moved: x.number_moved === true,
   };
 }
 
