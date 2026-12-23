@@ -1,6 +1,6 @@
 """The phone assistant's model, with the rules of a call in code (job phone-calls part 3). Wraps a streaming model and decides, BEFORE the model is asked, the replies a call must get right every time:
 
-  * "are you a robot?" -> the honest answer from `opening.honesty`, never the model's;
+  * "are you a robot?" -> the honest answer from `opening.honesty`, never the model's; when something else was asked in the same breath, the model answers that after it;
   * "do not call me again" -> the fixed acknowledgement, and the call ends after it;
   * a voicemail or phone-menu greeting in the first lines -> nothing is said to it (or, if the workspace asked for a message, one short fixed message), and the call ends;
 and, after the model, it cuts any reply that starts to claim it is human and puts the honest answer in its place.
@@ -15,7 +15,7 @@ from collections.abc import AsyncIterator, Callable
 
 from app.conversation import owner_note
 from app.conversation.parts import StreamingLlm
-from app.opening.honesty import claims_to_be_human, is_identity_question
+from app.opening.honesty import asked_besides, claims_to_be_human, is_identity_question
 from app.talk_training import follow_up as follow_up_mod
 from app.telephony import call_back_number, closing, persona, triggers
 
@@ -106,11 +106,22 @@ class PhoneLlm:
             self._event("handover")
             yield self._handover(language)
             return
-        if any(is_identity_question(text) for text in both):
+        asked = next((text for text in both if is_identity_question(text)), None)
+        admitted = asked is not None
+        if asked is not None:
             self.honest_answers += 1
-            yield self._honest(language)
-            return
-        if any(triggers.person_requested(text) for text in both):
+            rest = asked_besides(asked)
+            if rest is None:
+                yield self._honest(language)
+                return
+            # "Are you a robot? What is the price?" (24 Dec 2026): the fixed sentence first, always; then the model answers the rest, which is all it is shown of this turn
+            yield self._honest(language) + " "
+            content = messages[-1]["content"] if messages and messages[-1].get("role") == "user" else ""
+            if not content:
+                return
+            messages = [*messages[:-1], {**messages[-1], "content": content.replace(last, rest, 1) if last and last in content else rest}]
+            last = rest
+        elif any(triggers.person_requested(text) for text in both):
             # "let me talk to a person" (owner, 5 Nov 2026): the fixed hand-over line, and the call ends after it; the team calls back (Today shows the call); checked AFTER the identity question, which is answered honestly
             self._event("handover")
             yield self._handover(language)
@@ -119,7 +130,7 @@ class PhoneLlm:
         held = ""   # text that may be the start of the end mark ("[EN" ... "D]"): held back until it is clear
         mark = persona.END_MARK
         invitation = closing.InvitationFilter(first=not invited_before)
-        self.fixed_reply = False
+        self.fixed_reply = admitted   # (the honest sentence stays first: no whisper check asks for the reply again)
         # 3 Dec 2026: a goodbye is allowed ONLY when the caller's last turn closes (a no / nothing else / that's all / bye, or a bare 'okay' right after the invitation): 'కాస్ట్ చెప్తారా?' and 'అదే ప్రైస్ డీటెయిల్స్ కావాలి' were answered with 'bye' and the line hung up
         stripper = None if closing.is_closing_signal(last, asked_more=asked_more) else closing.GoodbyeStripper()
         may_close = stripper is None   # only a closing caller turn lets the model's own goodbye arm the hang-up
@@ -127,8 +138,9 @@ class PhoneLlm:
         model_pieces = self._inner.stream(system, messages, model)
         async for piece in invitation.run(stripper.run(model_pieces) if stripper is not None else model_pieces):
             if claims_to_be_human(said + piece):
-                self.honest_answers += 1
-                yield self._honest(language)
+                if not admitted:   # (else it was said at the start of this reply)
+                    self.honest_answers += 1
+                    yield self._honest(language)
                 return
             said += piece
             held += piece

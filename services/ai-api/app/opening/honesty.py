@@ -131,6 +131,38 @@ _INDIRECT = re.compile(
 _NOT_ABOUT_YOU = re.compile(r"(my\s+(son|daughter|friend|brother|cousin)|human\s+resources|robotic\s+surgery|my\s+human)", re.IGNORECASE)
 
 
+# 24 Dec 2026: the everyday short forms ("robo na", "ನೀವು ರೋಬೋಟಾ", "మెషినా", "मशीन हो क्या", "recorded voice?"), where the question ending is part of the word. Taken only when they are the WHOLE clause, so "do you have a
+# machine" and "machine repair" are not the question. A machine or computer (a thing a shop sells) needs its question ending or "you" / "this" beside it; "मशीन है क्या" (is there a machine?) needs "you" / "this".
+_SHORT_YOU = r"(?:మీరు|మీరేమైనా|నువ్వు|ఇది|आप|तुम|ये|यह|ನೀವು|ನೀನು|ಇದು|ಇದೇನು|are\s+you|you|is\s+(?:this|it)|meeru|miru|nuvvu|idi|aap|tum|ye|yeh|neevu|neenu|idu)"
+_SHORT_AI = (r"(?:రో?ొ?బో(?:ట్?)?|ఏఐ|ఎఐ|र[ोॉ]ब[ोॉ]ट?|एआई|ರ[ೋೊ]ಬ[ೋೊಾ]ಟ?|ಎಐ|ಏಐ|a\.?i\.?|robo+t?|bot|chat\s?bot"
+             r"|(?:recorded|computer|robot|ai|రికార్డెడ్|రికార్డ్|కంప్యూటర్|रिकॉर्डेड|रिकार्डेड|कंप्यूटर|ರೆಕಾರ್ಡೆಡ್|ರೆಕಾರ್ಡ್|ಕಂಪ್ಯೂಟರ್)\s+(?:voice|message|వాయిస్?|మెసేజ్?|आवाज|वॉइस|वॉयस|मैसेज|ವಾಯ್ಸ|ಮೆಸೇಜ|ಧ್ವನಿ))")
+_SHORT_THING = r"(?:మె?ి?ష[ిీ]?న్?|కంప్యూటర్?|రికార్డింగ్?|मश[ीि]न|(?:कं|कम्)प्यूटर|रिकॉर्डिंग|रिकार्डिंग|ಮ[ೆಿ]?ಷ[ಿೀ]?ನ|ಕಂಪ್ಯೂಟರ|ರೆಕಾರ್ಡಿಂಗ|ಯಂತ್ರ|machine?|computer|recording)"
+_SHORT_ASKED = r"(?:[్್]?\s*(?:ా|ేనా|ఆ|ఏనా|ಾ|ೇನಾ|ಆ|ಏನಾ|ವಾ)|\s*(?:aa+|ah|a)|\s+(?:हो|हैं|ho|hain)(?:\s+(?:क्या|ना|kya|na))?)"
+_SHORT_ASKED_AI = rf"(?:{_SHORT_ASKED}|[్್]?\s*(?:నా|వా|యా|టా|ನಾ|ಯಾ|ಅಲ್ವಾ)|\s*(?:na+|va+|ena)|\s+(?:है|hai)(?:\s+(?:क्या|ना|kya|na))?|\s+(?:क्या|kya))"
+_SHORT_POLITE = r"(?:hello|hi|hey|ok|okay|so|actually|andi|ji|హలో|అసలు|అండీ|అండి|हैलो|हेलो|अरे|जी|ಹಲೋ|ರೀ|ರಿ)"
+_SHORT = re.compile(
+    rf"(?:{_SHORT_POLITE}\s+)*(?:"
+    rf"{_SHORT_YOU}\s+(?:a\s+|an\s+)?(?:{_SHORT_AI}|{_SHORT_THING})(?:{_SHORT_ASKED_AI}|[్್])?"
+    rf"|(?:a\s+|an\s+)?(?:{_SHORT_AI}|{_SHORT_THING})(?:{_SHORT_ASKED_AI}|[్್])?\s+{_SHORT_YOU}"
+    rf"|{_SHORT_AI}{_SHORT_ASKED_AI}|{_SHORT_THING}{_SHORT_ASKED}"
+    rf"|(?:{_SHORT_AI}|recording|human|real\s+(?:person|human))[్್]?\s*\?"
+    r"|(?:a\s+)?(?:robot|robo|bot|ai|machine)\s+or\s+(?:a\s+)?(?:real\s+)?(?:human|person)|(?:మీరు\s+)?(?:మనుషులా|మనుషులేనా)"
+    rf")(?:\s+{_SHORT_POLITE})*\s*[?.!।]*",
+    re.IGNORECASE,
+)
+# ... and with another question right behind it, where the recogniser wrote no full stop: only where the first one is clearly over (its question ending, or a question word next). "is this AI course available" is not one.
+_SHORT_THEN = re.compile(
+    rf"^(?:{_SHORT_POLITE}\s+)*(?:మీరు|నువ్వు|ఇది|आप|तुम|ನೀವು|ನೀನು|ಇದು|meeru|nuvvu|aap|tum|neevu)\s+(?:{_SHORT_AI}|{_SHORT_THING}){_SHORT_ASKED_AI}(?=\s+\S)"
+    r"|\b(?:are\s+you|is\s+this|am\s+i\s+(?:talking|speaking)\s+to)\s+(?:really\s+)?(?:a\s+|an\s+)?(?:robot|bot|ai|human|person|machine|recording)(?=\s+(?:what|how|when|where|which|do\s+you|can\s+(?:i|you)|i\s+(?:want|need)|tell|is\s+there)\b)",
+    re.IGNORECASE,
+)
+_CLAUSES = re.compile(r"[^.?!।;,]*(?:(?<=\ba)\.i\.?[^.?!।;,]*)?[.?!।;,]*", re.IGNORECASE)
+
+
+def _clauses(t: str) -> list[str]:
+    return [c.strip() for c in _CLAUSES.findall(t) if c.strip(" .?!।;,")]
+
+
 def _plain(text: str) -> str:
     return unicodedata.normalize("NFC", text)
 
@@ -141,7 +173,49 @@ def is_identity_question(text: str) -> bool:
     if _NOT_ABOUT_YOU.search(t):
         return False
     plain = clean(t)   # a "sir" or "madam" after the question does not change it (the product's own cleaner takes the words out, so they are not listed in this file)
-    return bool(_QUESTION.search(plain)) or bool(_INDIRECT.search(t)) or _asks_about_a_machine(plain)
+    return bool(_QUESTION.search(plain)) or bool(_INDIRECT.search(t)) or _asks_about_a_machine(plain) or any(_SHORT.fullmatch(c.rstrip(",;").strip()) or _SHORT_THEN.search(c) for c in _clauses(plain))
+
+
+# What else was asked in the same breath ("Are you a robot? What is the price?", 24 Dec 2026). Words of the identity question itself, and of the talk around it, are not something else.
+_ABOUT_IT = frozenset(unicodedata.normalize("NFC", """
+    a an the am is are was i me my you your u r this that it its it's or and so but really actually real actual live human person people robot robo bot ai machine computer recording recorded voice message call calling talking speaking speak talk to with
+    know tell ask first truth honestly please hello hi hey ok okay sir madam just if not what who how can do does did some kind of then there here now yourself
+    meeru nuvvu idi manishena leka aap tum ho hai hain kya ya insaan neevu manushyara
+    మీరు నువ్వు ఇది లేక లేదా మనిషా మనిషేనా చెప్పండి నిజం నిజంగా ముందు హలో అండీ అండి అసలు ఏంటి आप तुम हो है हैं क्या या इंसान सच बताओ बताइए पहले हैलो जी ये यह ನೀವು ನೀನು ಇದು ಅಥವಾ ಮನುಷ್ಯರಾ ಹೇಳಿ ನಿಜ ಮೊದಲು ಹಲೋ ಏನು""").split())
+_WANTS_TO_KNOW = re.compile(r"\b(?:want|need|like)\s+to\s+(?:know|ask|talk|speak)\b", re.IGNORECASE)
+_SOMETHING_ASKED = re.compile(unicodedata.normalize("NFC",
+    r"\b(?:price|prices|rate|rates|cost|costs|much|many|fee|fees|charge|charges|offer|offers|discount|stock|available|delivery|deliver|open|close|closed|timings?|address|location|book|booking|appointment|order|buy|photos?|colou?rs?|sizes?|want|need|have|sell|about|where|when|which|name"
+    r"|enta|entha|dhara|undaa?|unnaya+|kavali|kaavaali|eppudu|ekkada|kitna|kitne|kitni|kab|kahan?|chahiye|milega|milegi|daam|eshtu|yavaga|elli|beku|bele|ideya|idiya)\b"
+    r"|ధర|రేటు|ప్రైస్|కాస్ట్|ఎంత|ఎన్ని|ఎప్పుడు|ఎక్కడ|ఉందా|ఉన్నాయా|కావాలి|డెలివరీ|ఆఫర్|అడ్రస్|ఫోటో|గురించి|దొరుకుతుందా|कीमत|दाम|रेट|प्राइस|कितन|कब|कहाँ|कहां|चाहिए|मिलेग|डिलीवरी|ऑफर|फोटो|बारे\s+में|ಬೆಲೆ|ರೇಟ್|ಎಷ್ಟು|ಯಾವಾಗ|ಎಲ್ಲಿ|ಬೇಕು|ಇದೆಯಾ|ಇದಿಯಾ|ಸಿಗುತ್ತಾ|ಡೆಲಿವರಿ|ಆಫರ್|ಫೋಟೋ|ಬಗ್ಗೆ"), re.IGNORECASE)
+# what is left of the identity question at the edge of the rest
+_EDGE_BEHIND = re.compile(r"^(?:(?:हो|हैं|है|क्या|ho|hain|hai|kya|andi|అండీ|అండి|ರೀ|जी)\s+)+", re.IGNORECASE)
+_EDGE_BEFORE = re.compile(r"(?:\s+(?:are|is|this|you|and|మీరు|నువ్వు|ఇది|आप|तुम|ये|यह|ನೀವು|ನೀನು|ಇದು|aap|tum|meeru|nuvvu|neevu))+$", re.IGNORECASE)
+_WORDS = re.compile(r"[\w'\u0900-\u0963\u0966-\u0d7f]+")
+
+
+def _more_than_identity(part: str) -> bool:
+    other = [w for w in _WORDS.findall(_WANTS_TO_KNOW.sub(" ", part).lower()) if w not in _ABOUT_IT]
+    return bool(other) and (_SOMETHING_ASKED.search(" ".join(other)) is not None or (part.rstrip().endswith("?") and len(other) >= 2))
+
+
+def asked_besides(text: str) -> str | None:
+    """The rest of a turn that asks whether this is a robot AND something else, in the caller's own words; None when only the identity question was asked (or it is not in the turn). When in doubt, None."""
+    t = _plain(text)
+    if not is_identity_question(t):
+        return None
+    left: list[str] = []
+    for clause in _clauses(t):
+        if not is_identity_question(clause):
+            left.append(clause)
+            continue
+        words = clause.split()   # one clause with both in it (the recogniser writes no full stop): the shortest identity question at its beginning or at its end is taken out
+        first = next((i for i in range(1, len(words)) if is_identity_question(" ".join(words[:i]))), None)
+        last = next((i for i in range(len(words) - 1, 0, -1) if is_identity_question(" ".join(words[i:]))), None)
+        rests = [_EDGE_BEHIND.sub("", " ".join(words[first:]))] if first is not None else []
+        rests += [_EDGE_BEFORE.sub("", " ".join(words[:last]))] if last is not None else []
+        left += [r for r in rests if not is_identity_question(r) and _more_than_identity(r)][:1]
+    rest = " ".join(left)
+    return rest if any(_more_than_identity(part) for part in left) else None
 
 
 def honest_answer(language: str, business: str) -> str:

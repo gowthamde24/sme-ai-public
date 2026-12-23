@@ -61,6 +61,10 @@ def test_the_answer_to_the_one_question() -> None:
 # "Please call" and what looks like it (24 Dec 2026). A missed "please call" costs a question;
 # a false one calls somebody who said no.
 PLEASE_CALL = [
+    "sorry, please call me tomorrow evening",
+    "సారీ, రేపు కాల్ చేయండి",
+    "सॉरी, कल कॉल कीजिए",
+    "ಸಾರಿ, ನಾಳೆ ಕಾಲ್ ಮಾಡಿ",
     "please do call",
     "no, please do call",
     "no no, please do call me",
@@ -170,6 +174,16 @@ STOP_TOO = [
     "call karna band karo",
 ]
 ASKED_ABOUT = [
+    "delete my number",
+    "enough with the calls",
+    "I am tired of your calls",
+    "ఇంకోసారి ఫోన్ చేస్తే పోలీసులకి చెప్తా",
+    "మళ్ళీ కాల్ చేస్తే కంప్లైంట్ ఇస్తా",
+    "నా నంబర్ డిలీట్ చేయండి",
+    "दोबारा कॉल किया तो पुलिस में शिकायत करूँगा",
+    "मेरा नंबर डिलीट करो",
+    "ಮತ್ತೆ ಕಾಲ್ ಮಾಡಿದ್ರೆ ಪೊಲೀಸ್ ಗೆ ಹೇಳ್ತೀನಿ",
+    "ನನ್ನ ನಂಬರ್ ಡಿಲೀಟ್ ಮಾಡಿ",
     "do not under any circumstances call me",
     "don't you people ever call me",
     "I never want you to call me",
@@ -200,6 +214,7 @@ ASKED_ABOUT = [
 ]
 # a call to somebody else, or to another number
 SOMEBODY_ELSE = [
+    "sorry, please call my husband",
     "please call somebody else",
     "can you call someone else",
     "could you call my husband instead",
@@ -271,6 +286,13 @@ YES_AND_CALL = ["yes you can call me", "yes, please call me", "हाँ, कॉ
 YES_AND_CALL += ["అవును, కాల్ చేయండి", "ಹೌದು, ಕಾಲ್ ಮಾಡಿ"]
 # "not" and "call" in one sentence, and yet no refusal
 NO_REFUSAL = [
+    "don't call it silk if it is cotton",
+    "never call it pure silk",
+    "that is enough, thank you",
+    "delete my order",
+    "మీరు ఫోన్ చేస్తే వస్తాను",
+    "कॉल किया तो किसी ने नहीं उठाया",
+    "ಕಾಲ್ ಮಾಡಿದ್ರೆ ಬರ್ತೀನಿ",
     "don't worry call me",
     "she told me not to call the shop",
     "I don't know, call me tomorrow",

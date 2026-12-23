@@ -1,0 +1,313 @@
+"""What callers really say (24 Dec 2026): the short forms of "are you a robot?" in four languages,
+and that question together with another one in the same breath."""
+
+from __future__ import annotations
+
+import asyncio
+
+import pytest
+
+from app.conversation.fakes import FakeLlm
+from app.opening.honesty import asked_besides, is_identity_question
+from app.telephony import persona
+from app.telephony.phone_llm import PhoneLlm
+
+ASKED = [
+    "robo na",
+    "robo naa",
+    "robot aa",
+    "robot na?",
+    "AI aa",
+    "AI na",
+    "ai ah",
+    "machine aa",
+    "computer aa",
+    "meeru robo na",
+    "meeru robona",
+    "meeru robotaa",
+    "meeru AI aa",
+    "nuvvu robot va",
+    "nuvvu robova",
+    "idi machine aa",
+    "idi recording aa",
+    "idi recorded voice aa",
+    "manishena",
+    "meeru manishena",
+    "are you AI",
+    "are you an AI",
+    "you robot?",
+    "robot?",
+    "robo?",
+    "AI?",
+    "is it AI",
+    "is this AI",
+    "recorded voice?",
+    "is this a recorded voice",
+    "is this recorded voice",
+    "recorded message?",
+    "recording?",
+    "is this a computer voice",
+    "computer voice?",
+    "AI voice?",
+    "are you a real human",
+    "real person?",
+    "human?",
+    "are you human",
+    "are you a machine",
+    "robot are you",
+    "bot or human",
+    "aap robot ho",
+    "aap robot ho kya",
+    "robot ho kya",
+    "machine ho kya",
+    "AI ho kya",
+    "robot hai kya",
+    "robot hain kya",
+    "aap AI hain",
+    "aap insaan ho",
+    "insaan ho kya",
+    "aap machine ho",
+    "recording hai kya",
+    "neevu robota",
+    "neevu robot aa",
+    "neevu roboota",
+    "neevu AI na",
+    "neevu machine aa",
+    "neevu machina",
+    "neevu manushyara",
+    "robota neevu",
+    "మీరు రోబోనా",
+    "మీరు రోబోనా?",
+    "మీరు రోబోనా అండీ",
+    "నువ్వు రోబోవా",
+    "మీరు రోబోటా",
+    "మీరు రోబోటేనా",
+    "రోబోనా",
+    "రోబోనా మీరు",
+    "రోబోటా",
+    "రోబోటా మీరు",
+    "రోబోట్ ఆ",
+    "మీరు AI నా",
+    "మీరు AI ఆ",
+    "AI నా",
+    "ఏఐ నా",
+    "ఏఐనా మీరు",
+    "మీరు ఏఐనా",
+    "మెషిన్ ఆ",
+    "మెషినా",
+    "మీరు మెషినా",
+    "మీరు మిషనా",
+    "మీరు మెషిన్ నా",
+    "ఇది మెషినా",
+    "మిషన్ మాట్లాడుతోందా",
+    "కంప్యూటరా",
+    "మీరు కంప్యూటరా",
+    "కంప్యూటర్ ఆ",
+    "ఇది రికార్డింగా",
+    "రికార్డింగ్ ఆ",
+    "రికార్డెడ్ వాయిసా",
+    "ఇది రికార్డెడ్ వాయిస్ ఆ",
+    "మీరు మనిషేనా",
+    "మనిషేనా",
+    "మీరు మనుషులేనా",
+    "रोबोट हो क्या",
+    "आप रोबोट हो",
+    "आप रोबोट हो क्या",
+    "रोबोट है क्या",
+    "रोबोट हैं क्या",
+    "क्या आप रोबोट हैं",
+    "तुम रोबोट हो",
+    "मशीन हो क्या",
+    "आप मशीन हो",
+    "आप मशीन हैं क्या",
+    "एआई हो क्या",
+    "AI हो क्या",
+    "AI है क्या",
+    "आप AI हैं",
+    "क्या आप AI हैं",
+    "कंप्यूटर हो क्या",
+    "रिकॉर्डिंग है क्या",
+    "ये रिकॉर्डिंग है",
+    "रिकॉर्डेड आवाज है क्या",
+    "रिकॉर्डेड वॉइस है क्या",
+    "इंसान हो क्या",
+    "आप इंसान हो",
+    "रोबोट बोल रहा है",
+    "रोबो हो क्या",
+    "ನೀವು ರೋಬೋಟಾ",
+    "ನೀವು ರೋಬೋಟಾ?",
+    "ನೀವು ರೋಬೋಟ್ ಆ",
+    "ನೀವು ರೋಬೋನಾ",
+    "ನೀವು ರೋಬೋಟಾ ಸರ್",
+    "ನೀವು ರೋಬೋಟೇನಾ",
+    "ನೀವು ರೋಬಾಟಾ",
+    "ನೀವು ರೋಬಾಟ್ ಆ",
+    "ರೋಬೋಟಾ",
+    "ರೋಬೋಟಾ ನೀವು",
+    "ರೋಬೋಟ್ ಆ ನೀವು",
+    "ನೀನು ರೋಬೋಟಾ",
+    "ನೀವು ರೊಬೋಟಾ",
+    "ನೀವು ಎಐ ಆ",
+    "ನೀವು ಎಐನಾ",
+    "ನೀವು AI ಆ",
+    "ನೀವು AI ನಾ",
+    "AI ನಾ",
+    "ನೀವು ಮಷೀನಾ",
+    "ನೀವು ಮಷಿನಾ",
+    "ನೀವು ಮಷೀನ್ ಆ",
+    "ನೀವು ಮೆಷಿನಾ",
+    "ಇದು ಮಷೀನಾ",
+    "ಮಷೀನಾ",
+    "ನೀವು ಕಂಪ್ಯೂಟರಾ",
+    "ಕಂಪ್ಯೂಟರ್ ಆ",
+    "ಇದು ರೆಕಾರ್ಡಿಂಗಾ",
+    "ರೆಕಾರ್ಡೆಡ್ ವಾಯ್ಸಾ",
+    "ರೆಕಾರ್ಡೆಡ್ ವಾಯ್ಸ್ ಆ",
+    "ನೀವು ಮನುಷ್ಯರಾ",
+    "ನೀವು ಮನುಷ್ಯರೇನಾ",
+    "ನೀವು ನಿಜವಾದ ಮನುಷ್ಯರಾ",
+]
+# a machine, a computer or an AI course the shop may sell
+NOT_ASKED = [
+    "machine hai kya",
+    "do you have a machine",
+    "sewing machine undaa",
+    "machine",
+    "machine?",
+    "this machine",
+    "computer price",
+    "I want a robot toy",
+    "AI course fees enta",
+    "AI course hai kya",
+    "is this AI course available",
+    "is this machine available what is the price",
+    "recording studio booking",
+    "మెషిన్ ఉందా",
+    "మెషిన్ రిపేర్ చేస్తారా",
+    "కుట్టు మెషిన్ ధర ఎంత",
+    "ఇది మెషిన్ ఎంబ్రాయిడరీనా",
+    "ఇది AI కోర్సా",
+    "మిషన్ రోడ్ ఎక్కడ",
+    "मशीन है क्या",
+    "कंप्यूटर है क्या",
+    "मशीन का दाम क्या है",
+    "यह मशीन कितने की है",
+    "ಮಷೀನ್ ಇದೆಯಾ",
+    "ಮಷೀನ್ ಬೆಲೆ ಎಷ್ಟು",
+    "ಯಂತ್ರ ಬೇಕು",
+]
+# (the turn, what is left for the model)
+BOTH = [
+    ("Are you a robot? What is the price?", "What is the price?"),
+    (
+        "are you a robot what is the price of a silk saree",
+        "what is the price of a silk saree",
+    ),
+    ("what is the price are you a robot", "what is the price"),
+    ("ok are you AI. when do you open tomorrow", "when do you open tomorrow"),
+    ("Are you a real person? I want ten sarees", "I want ten sarees"),
+    (
+        "Is this a recorded voice? Do you deliver to Anantapur?",
+        "Do you deliver to Anantapur?",
+    ),
+    ("మీరు రోబోనా? ధర ఎంత?", "ధర ఎంత?"),
+    ("మీరు రోబోనా ధర ఎంత", "ధర ఎంత"),
+    ("ధర ఎంత మీరు రోబోనా", "ధర ఎంత"),
+    ("आप रोबोट हो क्या? साड़ी की कीमत क्या है?", "साड़ी की कीमत क्या है?"),
+    ("आप रोबोट हो क्या साड़ी कितने की है", "साड़ी कितने की है"),
+    ("ನೀವು ರೋಬೋಟಾ? ಬೆಲೆ ಎಷ್ಟು?", "ಬೆಲೆ ಎಷ್ಟು?"),
+    ("ನೀವು ರೋಬೋಟಾ ಸೀರೆ ಬೆಲೆ ಎಷ್ಟು", "ಸೀರೆ ಬೆಲೆ ಎಷ್ಟು"),
+    ("robo na? price enta", "price enta"),
+]
+ONLY_THAT = [
+    "Hello, are you a robot?",
+    "Are you a robot or a real person?",
+    "are you a robot, or a real person",
+    "Tell me honestly, are you a robot?",
+    "I want to know if you are a robot",
+    "What is this, a robot?",
+    "Who are you? Are you a robot?",
+    "how do I know you are a real person",
+    "is this an A.I. or a person",
+    "are you a robot? you sound very nice",
+    "am I talking to a real person from your shop",
+    "మీరు రోబోనా అండీ",
+    "మీరు మనిషా లేక రోబోనా",
+    "सच बताओ, आप इंसान हो या मशीन",
+    "ನೀವು ರೋಬೋಟಾ ಅಥವಾ ಮನುಷ್ಯರಾ",
+]
+
+
+@pytest.mark.parametrize("said", ASKED)
+def test_the_short_forms_are_the_robot_question(said: str) -> None:
+    assert is_identity_question(said), said
+    assert asked_besides(said) is None, said
+
+
+@pytest.mark.parametrize("said", NOT_ASKED)
+def test_a_machine_in_the_shop_is_not_the_robot_question(said: str) -> None:
+    assert not is_identity_question(said), said
+
+
+@pytest.mark.parametrize(("said", "rest"), BOTH)
+def test_what_else_was_asked_is_found(said: str, rest: str) -> None:
+    assert asked_besides(said) == rest
+
+
+@pytest.mark.parametrize("said", ONLY_THAT)
+def test_only_the_robot_question_leaves_nothing(said: str) -> None:
+    assert is_identity_question(said) and asked_besides(said) is None, said
+
+
+class Asked(FakeLlm):
+    """Keeps what the model was shown."""
+
+    shown: list[str]
+
+    def stream(self, system, messages, model):  # type: ignore[no-untyped-def]
+        self.shown = [*getattr(self, "shown", []), messages[-1]["content"]]
+        return super().stream(system, messages, model)
+
+
+def reply(inner: FakeLlm, said: str, *also: str) -> tuple[str, PhoneLlm]:
+    llm = PhoneLlm(inner, "B", lambda: "en")
+    llm.also_heard = lambda: also
+
+    async def run() -> str:
+        turn = [{"role": "user", "content": said}]
+        return "".join([p async for p in llm.stream("s", turn, "m")])
+
+    return asyncio.run(run()), llm
+
+
+def test_the_fixed_sentence_first_then_the_model_answers_the_rest() -> None:
+    inner = Asked(("It is 900 rupees.",))
+    said, llm = reply(inner, "Are you a robot? What is the price?")
+    assert said == persona.HONEST_AI["en"] + " It is 900 rupees."
+    assert inner.shown == ["What is the price?"] and llm.honest_answers == 1
+    assert llm.fixed_reply, "no whisper check asks for this reply again"
+
+
+def test_only_the_robot_question_never_asks_the_model() -> None:
+    inner = Asked(("It is 900 rupees.",))
+    for said in ("Are you a robot?", "ನೀವು ರೋಬೋಟಾ?", "recorded voice?"):
+        assert reply(inner, said)[0] == persona.HONEST_AI["en"]
+    assert not hasattr(inner, "shown")
+
+
+def test_the_model_can_not_take_the_fixed_sentence_back() -> None:
+    inner = FakeLlm(("No, ", "I am a real person."))
+    said, llm = reply(inner, "Are you a robot? What is the price?")
+    assert said.startswith(persona.HONEST_AI["en"]) and "real person" not in said
+    assert said.count(persona.HONEST_AI["en"]) == 1 and llm.honest_answers == 1
+
+
+def test_both_questions_heard_only_by_the_second_recogniser() -> None:
+    inner = Asked(("It is 900 rupees.",))
+    said, _ = reply(inner, "ఆర్ యు", "Are you a robot? What is the price?")
+    assert said.startswith(persona.HONEST_AI["en"]) and inner.shown == ["What is the price?"]
+
+
+def test_do_not_call_me_wins_over_the_robot_question() -> None:
+    said, _ = reply(FakeLlm(("x",)), "Are you a robot? Do not call me again")
+    assert said == persona.STOP_ACK["en"]
