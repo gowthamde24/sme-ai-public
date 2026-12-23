@@ -46,7 +46,7 @@ function Preview({ photos, text, name, words }: { photos: readonly PhotoData[]; 
  * (and why), or not sent (and why). Nothing is ever sent from here without those rules. A price or a promise in the caption makes it wait for the owner. The caption is never machine-translated: the person writes
  * it in the customer's language. One id per attempt, so pressing twice is a retry; after a send the form is replaced by its answer.
  */
-export function SendToCustomer({ itemId, name, photos, words, actions, lead: preset, outboxHref, todayHref }: { itemId: string; name: string; photos: readonly PhotoData[]; words: TodayWords; actions: SendActions; lead: Lead | null; outboxHref: string; todayHref: string }) {
+export function SendToCustomer({ itemId, name, photos, words, actions, lead: preset, outboxHref, todayHref, sendNow = false }: { itemId: string; name: string; photos: readonly PhotoData[]; words: TodayWords; actions: SendActions; lead: Lead | null; outboxHref: string; todayHref: string; /** the Owner or an Admin: one press sends a plain message (the API decides) */ sendNow?: boolean }) {
   const template = say(words, "catalogue.send.template", { name });
   const [lead, setLead] = React.useState<Lead | null>(preset);
   const [query, setQuery] = React.useState("");
@@ -105,7 +105,7 @@ export function SendToCustomer({ itemId, name, photos, words, actions, lead: pre
     setBusy(true);
     let out: SendOutcome;
     try {
-      out = await actions.send({ messageId, itemId, leadId: lead.leadId, photoIds: picked.map((p) => p.id), text: text.trim(), language, keepRecord: keep });
+      out = await actions.send({ messageId, itemId, leadId: lead.leadId, photoIds: picked.map((p) => p.id), text: text.trim(), language, keepRecord: keep, ...(sendNow ? { sendNow: true } : {}) });
     } catch {
       out = { ok: false, error: say(words, "today.err.generic") };
     }

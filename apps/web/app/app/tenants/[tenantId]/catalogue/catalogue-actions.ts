@@ -14,6 +14,7 @@ import { listCustomFields, putCatalogueCustom } from "@/lib/api/custom-fields";
 import { normaliseValues } from "@/lib/packs/field-values";
 import { searchLeads } from "@/lib/api/lead-search";
 import { OUTBOX_LANGUAGES, submitOutboxMessage, type OutboxLanguage, type OutboxMessage } from "@/lib/api/outbox";
+import { sendIfPlain } from "@/lib/outbox/one-press";
 import { requireUser } from "@/lib/auth/session";
 
 import { BLOCK_REASONS, WHY_REASONS } from "./catalogue-actions-words";
@@ -150,6 +151,7 @@ export async function sendCatalogueAction(tenantId: string, input: SendInput): P
   } catch (error) {
     return refused(error, t, "send");
   }
+  if (input.sendNow === true) message = await sendIfPlain(user.accessToken, tenantId, message);
   const where = standing(message, t, Date.now());
   revalidatePath(`/app/tenants/${tenantId}`);
   revalidatePath(`/app/tenants/${tenantId}/outbox`);

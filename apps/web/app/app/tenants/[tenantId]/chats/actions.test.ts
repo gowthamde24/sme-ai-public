@@ -30,6 +30,20 @@ describe("the chat actions", () => {
     expect(await replyAction(T, L, M, "  Yes, we have.  ", "te")).toEqual({ ok: true, data: { status: "sent", reason: "auto_allowed" } });
     expect(h.api).toHaveBeenCalledWith("submit", "tok", T, { messageId: M, leadId: L, text: "Yes, we have.", language: "te", category: "reply_to_inbound" });
   });
+  it("one press (the Owner or an Admin): a plain saved reply is approved on the same id; a flagged one stays waiting; Sales never asks", async () => {
+    const saved = (flags: string[], reason = "auto_off") => ({ message: { id: M, status: "needs_approval", reason, flags }, replayed: false, dispatched: null });
+    h.api.mockResolvedValueOnce(saved([])).mockResolvedValueOnce(message("queued", "owner_approved"));
+    expect(await replyAction(T, L, M, "Come on Saturday.", "en", true)).toEqual({ ok: true, data: { status: "queued", reason: "owner_approved" } });
+    expect(h.api).toHaveBeenLastCalledWith("approve", "tok", T, M);
+    h.api.mockReset().mockResolvedValueOnce(saved(["money"], "money"));
+    expect(await replyAction(T, L, M, "It is ₹8,000.", "en", true)).toEqual({ ok: true, data: { status: "needs_approval", reason: "money" } });
+    expect(h.api).toHaveBeenCalledTimes(1);
+    h.api.mockReset().mockResolvedValueOnce(saved([]));
+    expect(await replyAction(T, L, M, "Come on Saturday.", "en")).toEqual({ ok: true, data: { status: "needs_approval", reason: "auto_off" } });
+    expect(h.api).toHaveBeenCalledTimes(1);
+    h.api.mockReset().mockResolvedValueOnce(saved([])).mockRejectedValueOnce(new ApiRequestError(403, "mfa_required", "x"));
+    expect(await replyAction(T, L, M, "Come on Saturday.", "en", true)).toEqual({ ok: true, data: { status: "needs_approval", reason: "auto_off" } });
+  });
   it("approving sends it, declining blocks it; each answers the state and the reason", async () => {
     h.api.mockResolvedValueOnce(message("queued", "owner_approved"));
     expect(await approveChatMessageAction(T, M)).toEqual({ ok: true, data: { status: "queued", reason: "owner_approved" } });

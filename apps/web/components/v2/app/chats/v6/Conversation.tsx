@@ -14,7 +14,7 @@ import type { DecisionResult } from "@/components/v2/app/today/actions-types";
 import type { QueuedMessage } from "@/lib/api/chat-queue";
 import type { ChatTemplate, Thread, ThreadItem } from "@/lib/api/whatsapp";
 import { avatarOf, chatTime, dayTime, filledPreview, windowClosedAt } from "@/lib/chats/display";
-import { sentByAssistant } from "@/lib/chats/handling";
+import { senderKey, sentByAssistant } from "@/lib/chats/handling";
 
 import { FailureNote } from "../../cc/FailureNote";
 import { pillClass, type Failed } from "../../cc/kit";
@@ -32,7 +32,8 @@ import type { ReplyResult } from "../../whatsapp/wa-types";
 export type WaitingReply = { id: string; text: string; language: string; media: { position: number; thumb_url: string | null }[]; reasons: string[] };
 type Out<T> = { ok: true; data: T } | Failed;
 export type ConversationActions = {
-  reply: (messageId: string, text: string, language: string) => Promise<Out<ReplyResult>>;
+  /** `sendNow`: the Owner or an Admin pressed Send on their own words; one press sends them when the saved message has no flag and waits for nothing but a person's OK (the API decides; lib/outbox/one-press.ts) */
+  reply: (messageId: string, text: string, language: string, sendNow?: boolean) => Promise<Out<ReplyResult>>;
   /** An approved template to this chat (the 24 hour window is closed): its id only, never words. */
   sendTemplate: (templateId: string) => Promise<Out<ReplyResult>>;
   markRead: () => Promise<Out<null>>;
@@ -202,7 +203,7 @@ export function Conversation(p: ConversationProps) {
     setBusy("reply");
     setFailure(null);
     setSaid(null);
-    const r = await p.actions.reply(crypto.randomUUID(), words, language);
+    const r = await p.actions.reply(crypto.randomUUID(), words, language, p.canDecide);
     if (!r.ok) {
       setBusy(null);
       return setFailure(r);
@@ -561,6 +562,7 @@ function Bubble({ m, index, t, words, teach, next }: { m: ThreadItem; index: num
   const mine = m.direction === "out";
   const assistant = sentByAssistant(m);
   const state = mine ? outState(m) : null;
+  const phone = m.by === "phone"; // typed in the shop's WhatsApp app: it went from the phone itself
   const isBad = mine && (m.status === "blocked" || m.status === "failed" || state === "blocked" || state === "failed");
   // one line: the failure word when WhatsApp gave one, else C1's closed reason for the block, else 'the reason is not known'
   const code = notSentCode(m);
@@ -569,17 +571,24 @@ function Bubble({ m, index, t, words, teach, next }: { m: ThreadItem; index: num
   const bad = mine ? (ownText ?? m.notSent?.text ?? failureWord(m, t) ?? (isBad ? (m.reason ? (words[`outbox.reason.${m.reason}`] ?? t("wa.derr.other_error")) : t("wa.derr.other_error")) : null)) : null;
   // a message that did not go carries no tick and is never called "sent" (staging, 8 Dec 2026: "sent by assistant" stood over a red "Not sent")
   const ticks = bad ? null : state === "delivered" || state === "read" ? "✓✓" : state === "sent" ? "✓" : null;
+  const sender = senderKey(m, ticks !== null || phone);
   return (
-    <li className={`flex flex-col gap-1 ${mine ? "items-end" : "items-start"}`} data-direction={m.direction} data-by={mine ? (assistant ? "assistant" : "owner") : "customer"}>
+    <li className={`flex flex-col gap-1 ${mine ? "items-end" : "items-start"}`} data-direction={m.direction} data-by={mine ? (m.by ?? "unknown") : "customer"}>
       <div className={`max-w-[68%] px-[13px] py-2.5 text-ink shadow-[0_1px_0_rgba(0,0,0,0.04)] ${mine ? "rounded-[8px_8px_4px_8px] bg-surface-2" : "rounded-[8px_8px_8px_4px] border border-line bg-surface"}`}>
         <p className="m-0 whitespace-pre-wrap [overflow-wrap:anywhere]">{m.text}</p>
-        {m.photos > 0 ? <p className="m-0 mt-1 text-sm text-muted">{t("wa.thread.photos", { n: m.photos })}</p> : null}
+        {m.media && m.media.length > 0 ? (
+          <div className="mt-1.5">
+            <MessagePhotos media={m.media} words={words} size="md" />
+          </div>
+        ) : m.photos > 0 ? (
+          <p className="m-0 mt-1 text-sm text-muted">{t("wa.thread.photos", { n: m.photos })}</p>
+        ) : null}
         <p className="m-0 mt-1 text-right text-[11px] text-muted">
           {indiaClock(m.at)}
-          {assistant ? (
+          {sender ? (
             <>
               {" · "}
-              <span data-part="sent-by-assistant">{t(ticks ? "chats6.by_assistant" : "chats6.written_by_assistant")}</span>
+              <span data-part={assistant ? "sent-by-assistant" : "sent-by"}>{t(sender)}</span>
             </>
           ) : null}
           {ticks ? ` ${ticks}` : null}

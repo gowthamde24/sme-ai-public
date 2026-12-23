@@ -108,8 +108,15 @@ describe("the closed 24 hours: the box is always there", () => {
     expect(document.querySelector('[data-part="composer"]')).not.toHaveAttribute("data-mode", "queue");
     fireEvent.change(document.querySelector("textarea")!, { target: { value: "Hi Ravi" } });
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Send reply" })));
-    expect(a.reply).toHaveBeenCalledWith(expect.any(String), "Hi Ravi", "en");
+    expect(a.reply).toHaveBeenCalledWith(expect.any(String), "Hi Ravi", "en", true);
     expect(q.queue).not.toHaveBeenCalled();
+  });
+  it("Sales never asks for the one-press send (only the Owner and an Admin may approve)", async () => {
+    const a = acts();
+    render(convo({ thread: THREAD_OPEN, actions: a, canDecide: false }));
+    fireEvent.change(document.querySelector("textarea")!, { target: { value: "Hi Ravi" } });
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Send reply" })));
+    expect(a.reply).toHaveBeenCalledWith(expect.any(String), "Hi Ravi", "en", false);
   });
   it("the flag off (nothing read) is the old behaviour: the template picker, no queue", () => {
     const TPL = [{ id: "77777777-7777-4777-8777-777777777771", name: "lead_ack", language: "en", purpose: "lead_ack", preview: "Hello Ravi, thank you.", variables: [] }];

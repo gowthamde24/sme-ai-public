@@ -37,7 +37,7 @@ export type Uploader = (file: Blob, photoId: string, onProgress: (percent: numbe
 export type LeadChoice = { leadId: string; customer: string | null; city: string | null; contactName: string | null; phoneLast4: string | null };
 export type LeadSearchOutcome = { ok: true; items: LeadChoice[] } | Refused;
 
-export type SendInput = { messageId: string; itemId: string; leadId: string; photoIds: string[]; text: string; language: string; keepRecord: boolean };
+export type SendInput = { messageId: string; itemId: string; leadId: string; photoIds: string[]; text: string; language: string; keepRecord: boolean; /** the Owner or an Admin pressed Send: one press sends it when the saved message waits for nothing but a person's OK and has no flag (lib/outbox/one-press.ts) */ sendNow?: boolean };
 export type SendOutcome =
   | { ok: true; state: "sent" | "queued" | "needs_approval" | "blocked"; text: string; why: string | null; recordText: string }
   | Refused;

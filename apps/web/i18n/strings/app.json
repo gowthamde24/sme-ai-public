@@ -96831,6 +96831,17 @@
    "kn": "reviewed"
   }
  },
+ "chats6.row.answered": {
+  "en": "Answered",
+  "te": "జవాబిచ్చారు",
+  "hi": "जवाब दिया",
+  "kn": "ಉತ್ತರಿಸಿದ್ದಾರೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "chats6.none": {
   "en": "No chats here.",
   "te": "ఇక్కడ చాట్స్ లేవు.",
@@ -96983,6 +96994,72 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "chats6.by_you": {
+  "en": "sent by you",
+  "te": "మీరు పంపారు",
+  "hi": "आपने भेजा",
+  "kn": "ನೀವು ಕಳುಹಿಸಿದ್ದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.written_by_you": {
+  "en": "written by you",
+  "te": "మీరు రాశారు",
+  "hi": "आपने लिखा",
+  "kn": "ನೀವು ಬರೆದದ್ದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.by_team": {
+  "en": "sent from {brand}",
+  "te": "{brand} నుండి పంపారు",
+  "hi": "{brand} से भेजा",
+  "kn": "{brand} ಇಂದ ಕಳುಹಿಸಿದ್ದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.written_by_team": {
+  "en": "written in {brand}",
+  "te": "{brand} లో రాశారు",
+  "hi": "{brand} में लिखा",
+  "kn": "{brand} ನಲ್ಲಿ ಬರೆದದ್ದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.by_phone": {
+  "en": "sent from the shop phone",
+  "te": "షాప్ ఫోన్ నుండి పంపారు",
+  "hi": "दुकान के फ़ोन से भेजा",
+  "kn": "ಶಾಪ್ ಫೋನ್‌ನಿಂದ ಕಳುಹಿಸಿದ್ದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.by_system": {
+  "en": "automatic message",
+  "te": "ఆటోమేటిక్ మెసేజ్",
+  "hi": "ऑटोमैटिक मैसेज",
+  "kn": "ಆಟೋಮ್ಯಾಟಿಕ್ ಮೆಸೇಜ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "chats6.written_by_assistant": {

@@ -281,6 +281,10 @@ export interface Conversation {
   assistantEnabled?: boolean | null;
   replyReady?: boolean | null;
   outcome?: string | null;
+  /** Who wrote the newest outgoing message (C1, 23 Dec: the same words as a thread item's `by`); null = the API does not say: the row then never says "assistant" on a guess. */
+  lastBy?: ItemBy | null;
+  /** C1, 23 Dec: the assistant really answers by itself on this system (the worker's automatic replies are on). Missing = false: nothing may claim it answers on its own. */
+  autoReplyAvailable?: boolean;
 }
 export const HANDLED_BY = ["assistant", "owner", "needs_you", "done"] as const;
 export type HandledBy = (typeof HANDLED_BY)[number];
@@ -292,6 +296,21 @@ export interface ConversationPage {
   next_before: string | null;
 }
 export const DELIVERIES = ["sent", "delivered", "read", "failed"] as const;
+export const ITEM_BY = ["assistant", "owner", "phone", "system", "customer"] as const;
+export type ItemBy = (typeof ITEM_BY)[number];
+const itemBy = (v: unknown): ItemBy | null => (typeof v === "string" && (ITEM_BY as readonly string[]).includes(v) ? (v as ItemBy) : null);
+/** A thread item's photos as small pictures, read tolerantly: anything not the shape is no pictures (the count still shows). */
+function mediaRead(v: unknown): { position: number; thumb_url: string | null }[] | undefined {
+  if (!Array.isArray(v) || v.length === 0 || v.length > 20) return undefined;
+  const out: { position: number; thumb_url: string | null }[] = [];
+  for (const m of v) {
+    if (typeof m !== "object" || m === null) return undefined;
+    const { position, thumb_url } = m as { position?: unknown; thumb_url?: unknown };
+    if (typeof position !== "number" || !Number.isInteger(position) || position < 0 || position > 20) return undefined;
+    out.push({ position, thumb_url: typeof thumb_url === "string" && /^https:\/\//.test(thumb_url) ? thumb_url : null });
+  }
+  return out;
+}
 export const OUT_STATUSES = ["queued", "needs_approval", "sent", "blocked", "failed"] as const;
 export interface ThreadItem {
   direction: "in" | "out";
@@ -307,8 +326,13 @@ export interface ThreadItem {
   delivery_error: string | null;
   failure_code: string | null;
   photos: number;
-  /** Who made an outgoing message (the outbox's `source`); absent from an API from before design system v6. */
-  by?: "assistant" | "owner" | "system" | null;
+  /** Who made a message (C1, 23 Dec): `assistant` (the assistant's words, perhaps approved by a person), `owner` (a signed-in member typed or edited it), `phone` (typed in the shop's WhatsApp Business app, or the Instagram app), `system` (the shop's fixed
+   * reminders), `customer`. null = the API does not say: no sender line, never the assistant. */
+  by?: ItemBy | null;
+  /** `by` owner and the person reading wrote or edited it (C1's `by_you`). */
+  byYou?: boolean;
+  /** The photos' small pictures when the API sends them (`media: [{position, thumb_url}]`, additive, C1 later); else only the count `photos`. */
+  media?: { position: number; thumb_url: string | null }[];
   /** Why a message did not go and what to do (C1, 16 Nov): `text` is the one-sentence why, `nextStep` what to try, `action` the button the screen draws. null = it went or is on its way; absent from an API from before it (the screen reads `reason` and `failure_code` itself then). */
   notSent?: NotSent | null;
 }
@@ -346,6 +370,8 @@ export interface Thread {
   items: ThreadItem[];
   /** Design system v6: the per-chat switch (C1's `assistant_enabled`); null = the API does not say. */
   assistantEnabled?: boolean | null;
+  /** C1, 23 Dec: the assistant really answers by itself on this system. Missing = false. */
+  autoReplyAvailable?: boolean;
 }
 
 /** The direction of a chat or a message: "in" or "out". A word this screen does not know is shown as the customer's (a message to look at) and logged, never a broken chat list (owner, 17 Nov). */
@@ -387,6 +413,8 @@ export function parseConversationPage(json: unknown): ConversationPage {
         assistantEnabled: optBool(r.assistant_enabled),
         replyReady: optBool(r.reply_ready),
         outcome: optWord(r.outcome),
+        lastBy: itemBy(r.last_by),
+        autoReplyAvailable: r.auto_reply_available === true,
       };
     }, 200),
     next_before: optIso(x.next_before, "next_before"),
@@ -404,6 +432,7 @@ export function parseThread(json: unknown): Thread {
     window_expires_at: optIso(x.window_expires_at, "window_expires_at"),
     next_before: optIso(x.next_before, "next_before"),
     assistantEnabled: optBool(x.assistant_enabled),
+    autoReplyAvailable: x.auto_reply_available === true,
     items: readRows(x.items, "messages", (i) => {
       const r = rec(i, "item");
       const direction = directionRead(r.direction);
@@ -419,7 +448,9 @@ export function parseThread(json: unknown): Thread {
         delivery_error: r.delivery_error === null || r.delivery_error === undefined ? null : word(r.delivery_error, "delivery_error", 60),
         failure_code: r.failure_code === null || r.failure_code === undefined ? null : word(r.failure_code, "failure_code", 60),
         photos: int(r.photos ?? 0, "photos", 0, 20),
-        by: r.by === "assistant" || r.by === "owner" || r.by === "system" ? r.by : null,
+        by: itemBy(r.by),
+        byYou: r.by_you === true,
+        media: mediaRead(r.media),
         notSent: out ? safeNotSent(r.not_sent) : null,
       };
     }, 500),
