@@ -430,7 +430,7 @@ export default function SellWork({ style, work, words, base, actions, live, owne
       return;
     }
     const built = buildEntry(style, freshId, r.data.form, null, ownerPrice);
-    const noPrice = style === "products" && (r.data.form as SellForm["products"]).price === ""; // no sure price: the form asks, the card never says "I understood"
+    const noPrice = style === "products" && ((r.data.form as SellForm["products"]).price === "" || !ownerPrice); // no sure price: the form asks, the card never says "I understood". An Admin's price is kept only as a range, so the card could not show it: the form asks about it
     if (built.ok && !noPrice) setView({ v: "understood", entries: [built.entry], text, notes: [] });
     else {
       if (!built.ok) setBad(built);

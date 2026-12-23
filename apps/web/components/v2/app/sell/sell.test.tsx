@@ -277,6 +277,16 @@ describe("Say it, Take photos, Import a sheet: nothing is saved until Save", () 
     expect(screen.getByLabelText("Price in rupees")).toHaveValue("250");
     expect(screen.getByRole("button", { name: "Save product" })).toBeEnabled();
   });
+  it("an Admin is asked about the heard price too: it would be kept as a range the card cannot show", async () => {
+    section("products", { ownerPrice: false });
+    fireEvent.click(screen.getByText("Say it"));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText("Tell me what you sell"), { target: { value: "Cotton towel, 250 rupees, blue" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Show what you understood" }));
+    expect(await screen.findByText("₹250. Is that the price?")).toBeInTheDocument();
+    expect(screen.getByLabelText("Price in rupees")).toHaveValue("");
+    expect(screen.getByRole("button", { name: "Save product" })).toBeDisabled();
+  });
   it("Change on the card: the form opens with the owner's words and an empty price, and what they type counts", async () => {
     const a = actions();
     section("products", { actions: a });
