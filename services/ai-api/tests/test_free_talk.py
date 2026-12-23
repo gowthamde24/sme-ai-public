@@ -6,6 +6,7 @@ from __future__ import annotations
 import threading
 import time
 import uuid
+from collections.abc import Callable
 from datetime import UTC, datetime
 from types import SimpleNamespace
 from typing import Any
@@ -13,9 +14,9 @@ from typing import Any
 import pytest
 
 from app import spend_limits
-from app.billing.mail import FakeEmailSender
+from app.billing.mail import Email, FakeEmailSender
 from app.browser_voice.free_talk import FreeTalk, PersonLedger, PlatformAlarm
-from app.browser_voice.limits import Ledger, Limits
+from app.browser_voice.limits import IST, Ledger, Limits
 from app.config import Settings
 from app.main import _free_talk
 from app.tenancy.models import TenantPlanOut
@@ -29,9 +30,11 @@ W1, W2, W3 = uuid.UUID(int=11), uuid.UUID(int=12), uuid.UUID(int=13)
 
 
 class Db:
-    """The two functions of migration 20261231998750: each add is one step."""
+    """The two functions of migration 20261231998750: each add is one step, the answer names the day of the database's own clock."""
 
-    def __init__(self) -> None:
+    def __init__(self, today: Callable[[], str] | None = None) -> None:
+        self.today = today or (lambda: datetime.now(IST).date().isoformat())
+        self.timeouts = 0   # so many writes are counted and their answer is lost
         self.people: dict[uuid.UUID, int] = {}
         self.platform = 0
         self.down = False
@@ -39,7 +42,7 @@ class Db:
         self._lock = threading.Lock()
 
     def _answer(self, user: uuid.UUID) -> dict[str, Any]:
-        return {"person_seconds": self.people.get(user, 0), "platform_seconds": self.platform}
+        return {"day": self.today(), "person_seconds": self.people.get(user, 0), "platform_seconds": self.platform}
 
     def get(self, user_id: uuid.UUID) -> dict[str, Any]:
         self.calls += 1
@@ -56,6 +59,9 @@ class Db:
         with self._lock:
             self.people[user_id] = self.people.get(user_id, 0) + seconds
             self.platform += seconds
+            if self.timeouts:
+                self.timeouts -= 1
+                raise TimeoutError("no answer in time")
             return self._answer(user_id)
 
 
@@ -165,13 +171,54 @@ def test_a_counter_that_cannot_be_read_lets_people_talk_with_this_servers_own_co
     assert db.people[ANNA] == 300 and free.left(ANNA, "free") == 600, "what was not written is written, once"
 
 
-def test_a_failed_write_keeps_the_seconds() -> None:
-    db = Db()
-    free = free_talk(db)
+def test_a_write_whose_answer_was_lost_is_never_counted_twice() -> None:
+    db, now = Db(), [0.0]
+    db.timeouts = 1
+    free = free_talk(db, clock=lambda: now[0])
+    free.add(ANNA, 100)
+    free.flush(ANNA)
+    assert db.people[ANNA] == 100 and free.left(ANNA, "free") == 800
+    now[0] = 31.0
+    free.add(ANNA, 50)
+    free.flush(ANNA)
+    assert db.people[ANNA] == 150 and db.platform == 150 and free.left(ANNA, "free") == 750 and free._platform_used() == 150
+
+
+def test_a_write_that_was_not_counted_is_missing_in_the_database_only_and_a_long_outage_costs_that_one() -> None:
+    db, now = Db(), [0.0]
+    free = free_talk(db, clock=lambda: now[0])
     free.add(ANNA, 100)
     db.down = True
     free.flush(ANNA)
-    assert free.left(ANNA, "free") == 800 and db.people == {}
+    for at in (31.0, 62.0, 93.0):   # the outage goes on: only read, nothing more is risked
+        now[0] = at
+        free.add(ANNA, 20)
+        free.flush(ANNA)
+    assert free.left(ANNA, "free") == 740 and db.people == {}
+    db.down, now[0] = False, 124.0
+    free.flush(ANNA)
+    assert db.people[ANNA] == 60 and free.left(ANNA, "free") == 740, "this server still counts all of it; the database misses the first 100, in the person's favour"
+
+
+def test_around_midnight_an_answer_for_another_day_is_ignored() -> None:
+    ours, theirs = ["2026-12-28"], ["2026-12-28"]
+    db = Db(today=lambda: theirs[0])
+    free = free_talk(db, platform=1000, today=lambda: ours[0])
+    free.add(ANNA, 500)
+    free.flush(ANNA)
+    ours[0] = "2026-12-29"   # our clock is past midnight, the database's is not
+    free.sync(ANNA)
+    assert free.left(ANNA, "free") == 900 and free._platform_used() == 0
+    free.add(ANNA, 10)
+    free.flush(ANNA)
+    assert free.left(ANNA, "free") == 890, "the answer to a write says yesterday too; what was talked since is counted here"
+    theirs[0], db.people, db.platform = "2026-12-29", {}, 0
+    free.add(ANNA, 5)
+    free.flush(ANNA)
+    assert free.left(ANNA, "free") == 885
+    theirs[0], db.people[ANNA] = "2026-12-30", 700   # and the other way round
+    free.sync(ANNA)
+    assert free.left(ANNA, "free") == 885
 
 
 def test_an_unread_plan_is_counted_and_never_refused_here() -> None:
@@ -192,12 +239,32 @@ def test_the_team_is_told_once_at_80_percent_and_once_when_it_is_used_up() -> No
         free.add(BINA, 1)
         free.flush(BINA)
     wait_for(lambda: len(mail.sent) == 1)
-    assert "80%" in mail.sent[0].subject and "8 of 10 free browser minutes" in mail.sent[0].body and (mail.sent[0].idempotency_key or "").startswith("free-talk-80-2026-12-28-")
+    assert "80%" in mail.sent[0].subject and "80% of today's 10 free browser minutes" in mail.sent[0].body and (mail.sent[0].idempotency_key or "").startswith("free-talk-80-2026-12-28-")
     free.add(BINA, 200)
     free.flush(BINA)
     free.flush(ANNA)
     wait_for(lambda: len(mail.sent) == 2)
     assert "used up" in mail.sent[1].subject and str(ANNA) not in mail.sent[1].body + mail.sent[1].subject
+
+
+class StrictSender(FakeEmailSender):
+    """The mail provider's rule: the same key with another text is refused."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.seen: dict[str, Email] = {}
+
+    def send(self, message: Email) -> bool:
+        first = self.seen.setdefault(message.idempotency_key or "", message)
+        return super().send(message) if first == message else False
+
+
+def test_the_same_alarm_after_a_restart_has_the_same_text_so_the_provider_takes_it() -> None:
+    mail = StrictSender()
+    for n, (used, limit) in enumerate(((480, 600), (550, 600), (600, 600), (700, 600), (1000, 1200)), 1):   # each time a new process, the count has moved on; at last with a higher limit
+        PlatformAlarm(Rpc(), lambda: "tok", mail).check("2026-12-28", used, limit)
+        wait_for(lambda n=n: len(mail.sent) == n)
+    assert len(mail.seen) == 3
 
 
 def test_an_alarm_that_could_not_be_sent_is_tried_again_later() -> None:
@@ -212,10 +279,10 @@ def test_an_alarm_that_could_not_be_sent_is_tried_again_later() -> None:
 
 
 # ---- the routes ------------------------------------------------------------------------------------------------------------------------------------
-def routes(person: int = 3, platform: int = 0, *, exempt: str = "", plan: str = "early_access", payer: bool | None = False, free_day: int = 300) -> tuple[Any, Any]:
+def routes(person: int = 3, platform: int = 0, *, exempt: str = "", plan: str = "early_access", payer: bool | None = False, free_day: int = 300, limited: str = "early_access") -> tuple[Any, Any]:
     bv = bv_of()
     bv.ledger = Ledger(Limits(day_seconds=7200))
-    bv.free_day_seconds, bv.payer_day_seconds, bv.limited_plans, bv.exempt_tenants = free_day, 900, spend_limits.plans("early_access"), spend_limits.exempt(exempt)
+    bv.free_day_seconds, bv.payer_day_seconds, bv.limited_plans, bv.exempt_tenants = free_day, 900, spend_limits.plans(limited), spend_limits.exempt(exempt)
     bv.free_talk = free_talk(Db(), person=person, platform=platform)
 
     def is_payer(token: str, tenant: uuid.UUID) -> bool:
@@ -257,6 +324,20 @@ def test_the_platforms_limit_refuses_a_free_workspace_but_not_one_that_topped_up
         client, bv = routes(person=900, platform=100, payer=payer)
         bv.free_talk.add(BINA, 100)
         assert post(client, audio=wav(2.0)).status_code == status, payer
+
+
+def test_with_productions_settings_no_plan_is_named_and_every_workspace_counts(fresh: FakeStt) -> None:
+    """Production leaves SPEND_LIMIT_PLANS empty: whatever the plan is called the workspace is free, and the plan is not even read."""
+    empty = Settings.model_fields["spend_limit_plans"].default
+    assert empty == ""
+    for payer, exempt, status in ((False, "", 429), (True, "", 200), (None, "", 200), (False, str(TENANT_A.id), 200)):
+        client, bv = routes(person=900, platform=100, payer=payer, exempt=exempt, plan="any_plan", limited=empty)
+        bv.free_talk.add(BINA, 98)
+        assert post(client, audio=wav(2.0)).status_code == 200
+        assert bv.free_talk.left(USERS["a_owner"], "payer") == (900 if exempt else 898), "counted, unless exempt"
+        assert post(client, audio=wav(2.0)).status_code == status, (payer, exempt)
+    client, bv = routes(person=3, payer=True, limited=empty)
+    assert [post(client, audio=wav(2.0)).status_code for _ in range(2)] == [200, 429], "the person's own day holds for one that topped up too"
 
 
 # ---- the settings ------------------------------------------------------------------------------------------------------------------------------------

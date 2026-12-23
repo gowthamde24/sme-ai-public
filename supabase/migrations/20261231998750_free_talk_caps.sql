@@ -4,6 +4,7 @@
 --   ops.free_talk_days          one row per India day: seconds of everybody together (its own row, so deleting a login does not lower it)
 -- Both functions are for the server's own sign-in only (app.is_scheduler()): a person can neither read, lower nor fill a counter that decides about others. The limits themselves are settings of the API, not here.
 -- The day is India's (app.browser_voice_today()), decided here. Each add is one statement per row that adds to what is there, so two servers at once lose nothing.
+-- Both answer with the day they counted, so the API, whose clock is not this one, never takes yesterday's totals for today's.
 -- Additive: no existing table or function changes. Way back: drop the two functions and the two tables (the API then goes on with the count in its own memory).
 create table ops.free_talk_people_days (
   user_id    uuid not null references auth.users (id) on delete cascade,
@@ -31,6 +32,8 @@ revoke all on ops.free_talk_days from public, anon, authenticated, service_role;
 create function public.scheduler_free_talk_get(p_user_id uuid) returns jsonb
 language plpgsql stable security definer set search_path = '' as
 $$
+declare
+  v_day date := app.browser_voice_today();
 begin
   if not app.is_scheduler() then
     raise exception 'not allowed' using errcode = '42501';
@@ -38,9 +41,9 @@ begin
   if p_user_id is null then
     raise exception 'invalid input' using errcode = '22023';
   end if;
-  return jsonb_build_object(
-    'person_seconds', coalesce((select p.seconds from ops.free_talk_people_days p where p.user_id = p_user_id and p.day = app.browser_voice_today()), 0),
-    'platform_seconds', coalesce((select d.seconds from ops.free_talk_days d where d.day = app.browser_voice_today()), 0));
+  return jsonb_build_object('day', v_day,
+    'person_seconds', coalesce((select p.seconds from ops.free_talk_people_days p where p.user_id = p_user_id and p.day = v_day), 0),
+    'platform_seconds', coalesce((select d.seconds from ops.free_talk_days d where d.day = v_day), 0));
 end $$;
 revoke all on function public.scheduler_free_talk_get(uuid) from public, anon;
 grant execute on function public.scheduler_free_talk_get(uuid) to authenticated;
@@ -66,7 +69,7 @@ begin
   on conflict (day) do update set seconds = d.seconds + excluded.seconds, updated_at = excluded.updated_at
   returning d.seconds into v_platform;
   delete from ops.free_talk_people_days where day < v_day - 40;   -- as long as the workspaces' own days
-  return jsonb_build_object('person_seconds', v_person, 'platform_seconds', v_platform);
+  return jsonb_build_object('day', v_day, 'person_seconds', v_person, 'platform_seconds', v_platform);
 end $$;
 revoke all on function public.scheduler_free_talk_add(uuid, integer) from public, anon;
 grant execute on function public.scheduler_free_talk_add(uuid, integer) to authenticated;

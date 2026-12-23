@@ -3,11 +3,15 @@
   * per signed-in person, over every free workspace they talk in. The limit is the longest free day a workspace can have today (BROWSER_VOICE_PAYER_DAY_SECONDS or BROWSER_VOICE_FREE_DAY_SECONDS, whichever is longer);
   * for the whole platform: FREE_TALK_PLATFORM_DAY_SECONDS, with an e-mail to the staff owner accounts at 80% and when it is used up.
 
-Which talks count (app/spend_limits.py `talk_ledger`): live talk, the practice call and voice typing in a workspace that has a free talking day. An exempt workspace and a paid plan are never counted and never refused. A workspace
-that has topped up counts, and has the person's limit, but the PLATFORM's limit never refuses it: a customer who paid does not lose the talk because others used it up. Phone calls never come here.
+Which talks count (app/spend_limits.py `talk_ledger`): live talk, the practice call and voice typing in a workspace that has a free talking day. An exempt workspace is never counted and never refused, nor is a plan that
+SPEND_LIMIT_PLANS leaves out (empty, as in production: every plan counts). A workspace that has topped up AND HAS MONEY LEFT counts, and has the person's limit, but the PLATFORM's limit never refuses it: a customer who paid does not
+lose the talk because others used it up. When its credits are used up it is a free workspace again, and the platform's limit holds for it too. Phone calls never come here.
 
 Counting is the Ledger's way: the database adds in one statement (migration 20261231998750, written with the server's own sign-in, so nobody can change a count), this process adds what it has not written yet, and every conversation asks
-once a second, so several conversations of one person end together, within a second (another server's seconds arrive with the next write, 15 s).
+once a second, so several conversations of one person end together, within a second (another server's seconds arrive with the next write, 15 s). The database says which day it answers for: around midnight an answer for another day is ignored.
+
+A WRITE THAT FAILED IS NEVER SENT AGAIN: after a timeout nobody knows whether it was counted, and counting it twice would take the person's minutes. This process goes on counting those seconds; the database may miss them (after a restart
+the person then has them again). After a failure the database is read before the next write, so a long outage costs one write and not one after the other.
 
 WHEN THE COUNTER CANNOT BE READ the talk goes on, with this process's own count: it fails open. The workspace's own day still holds, and the API runs as one instance, so what can be lost is what was used before a restart."""
 
@@ -53,8 +57,8 @@ class PostgrestCountStore:
 
 
 class PlatformAlarm:
-    """Tells the staff owner accounts (the recipients of the other staff alerts), from a thread of its own: once a day at 80% and once when it is used up. Minutes only, no person and no workspace.
-    The e-mail's key is the day and the step, so a restart does not send it twice."""
+    """Tells the staff owner accounts (the recipients of the other staff alerts), from a thread of its own: once a day at 80% and once when it is used up. No person and no workspace.
+    The e-mail's key is the day, the step and the limit, so a restart does not send it twice. The text says nothing that is not in the key: the same key with another text is refused as a conflict."""
 
     def __init__(self, rpc: Any, token: Callable[[], str], sender: EmailSender | None, *, clock: Callable[[], float] = time.monotonic) -> None:
         self._rpc, self._token, self._sender, self._clock = rpc, token, sender, clock
@@ -74,20 +78,20 @@ class PlatformAlarm:
             self._next = {k: v for k, v in self._next.items() if k[0] == day}
             self._next[(day, step)] = float("inf")
         try:
-            self._pool.submit(self._mail, day, step, int(used), limit)
+            self._pool.submit(self._mail, day, step, limit)
         except RuntimeError:   # the server is stopping
             log.error("free_talk_alarm not_told why=stopping")
 
-    def _mail(self, day: str, step: int, used: int, limit: int) -> None:
+    def _mail(self, day: str, step: int, limit: int) -> None:
         why = "no_sender"
         try:
             if self._sender is not None:
                 emails = [e for e in (self._rpc.object(self._token(), "ops_alert_recipients", {}).get("emails") or []) if isinstance(e, str) and "@" in e]
                 subject = "Free talking minutes are used up for today" if step == 100 else "80% of today's free talking minutes are used"
-                body = (f"{used // 60} of {limit // 60} free browser minutes are used today, all free workspaces together. "
+                body = (f"{'All' if step == 100 else '80%'} of today's {limit // 60} free browser minutes are used, all free workspaces together. "
                         + ("New free talks are refused until midnight, India time." if step == 100 else "At the limit new free talks are refused until midnight, India time.")
-                        + " Workspaces that have topped up, paid plans and phone calls go on. The limit is FREE_TALK_PLATFORM_DAY_SECONDS.")
-                sent = [self._sender.send(Email(to=e, subject=f"[Stack19] {subject}", body=body, idempotency_key=f"free-talk-{step}-{day}-{hashlib.sha256(e.lower().encode()).hexdigest()[:8]}")) for e in emails]
+                        + " Workspaces with money left and phone calls go on. The limit is FREE_TALK_PLATFORM_DAY_SECONDS.")
+                sent = [self._sender.send(Email(to=e, subject=f"[Stack19] {subject}", body=body, idempotency_key=f"free-talk-{step}-{day}-{limit}-{hashlib.sha256(e.lower().encode()).hexdigest()[:8]}")) for e in emails]
                 if sent and all(sent):
                     return
                 why = "send_failed" if sent else "no_recipient"
@@ -109,6 +113,7 @@ class FreeTalk:
         self._platform = 0
         self._pending: dict[uuid.UUID, float] = defaultdict(float)       # counted here, not written yet
         self._quiet_until = float("-inf")
+        self._read_first = False                                         # the last call failed: read before writing again
 
     def _turn_day(self) -> str:
         """(under the lock) A new India day starts from nothing."""
@@ -117,9 +122,10 @@ class FreeTalk:
             self._day, self._people, self._platform, self._pending = day, {}, 0, defaultdict(float)
         return day
 
-    def _merge(self, day: str, user_id: uuid.UUID, answer: dict[str, Any]) -> None:
-        """(under the lock) A day's count only grows, so an answer that comes late never lowers it."""
-        if day != self._day:
+    def _merge(self, user_id: uuid.UUID, answer: dict[str, Any]) -> None:
+        """(under the lock) A day's count only grows, so an answer that comes late never lowers it. The database's clock and this one do not pass midnight together: an answer for another day says nothing about this one."""
+        self._read_first = False
+        if answer.get("day") != self._turn_day():
             return
         self._people[user_id] = max(self._people.get(user_id, 0), int(answer.get("person_seconds") or 0))
         self._platform = max(self._platform, int(answer.get("platform_seconds") or 0))
@@ -130,12 +136,11 @@ class FreeTalk:
     def _failed(self, what: str, exc: Exception) -> None:
         log.warning("free_talk_%s_failed code=%s", what, exc.__class__.__name__)
         with self._lock:
-            self._quiet_until = self._clock() + RETRY_S
+            self._quiet_until, self._read_first = self._clock() + RETRY_S, True
 
     def sync(self, user_id: uuid.UUID) -> None:
         """Reads today's counts (blocking). A database that cannot answer changes nothing."""
         with self._lock:
-            day = self._turn_day()
             if self._store is None or self._clock() < self._quiet_until:
                 return
         try:
@@ -143,13 +148,18 @@ class FreeTalk:
         except Exception as exc:  # noqa: BLE001 - only the class is kept
             return self._failed("read", exc)
         with self._lock:
-            self._merge(day, user_id, answer)
+            self._merge(user_id, answer)
 
     def flush(self, user_id: uuid.UUID) -> None:
-        """Writes what is not written yet (blocking); a failure keeps it for the next try."""
+        """Writes what is not written yet (blocking). A write that failed stays counted here and is not sent again (see the top)."""
+        with self._lock:
+            self._turn_day()
+            read_first = self._read_first and self._pending[user_id] >= 1
+        if read_first:
+            self.sync(user_id)   # if this fails too, the loop below finds the database left alone
         while True:
             with self._lock:
-                day = self._turn_day()
+                self._turn_day()
                 take = min(int(self._pending[user_id]), MAX_WRITE_S)
                 if self._store is None or take < 1 or self._clock() < self._quiet_until:
                     break
@@ -159,15 +169,10 @@ class FreeTalk:
             try:
                 answer = self._store.add(user_id, take)
             except Exception as exc:  # noqa: BLE001
-                with self._lock:
-                    if day == self._day:
-                        self._pending[user_id] += take
-                        self._people[user_id] -= take
-                        self._platform -= take
                 self._failed("write", exc)
                 break
             with self._lock:
-                self._merge(day, user_id, answer)
+                self._merge(user_id, answer)
         self._tell()
 
     def _tell(self) -> None:
