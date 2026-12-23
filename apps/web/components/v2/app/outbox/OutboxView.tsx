@@ -16,6 +16,8 @@ import { schedulerView } from "./scheduler-line";
 import { cardBox } from "../Card";
 
 export type OutboxViewProps = {
+  /** rows the API sent that this screen could not read (left out of the list): said in one line */
+  skipped?: number;
   /** A demo workspace (lib/workspace-demo.ts): the sending banner says so. */
   demo?: boolean;
   /** The "?" tip of the screen (job BT): drawn under the heading. */
@@ -177,6 +179,11 @@ export function OutboxView(p: OutboxViewProps) {
         </div>
       ) : (
         <>
+          {p.skipped ? (
+            <p role="note" data-part="outbox-skipped" className="m-0 mb-2 text-sm text-muted">
+              {p.skipped === 1 ? say(words, "outbox.skipped.one") : say(words, "outbox.skipped.many", { n: p.skipped })}
+            </p>
+          ) : null}
           <FreshPhotos seconds={p.items.some((m) => m.media.length > 0) ? 600 : null}>
             <OutboxList key={`${tab}-${filters.q}-${filters.from}-${filters.to}`} items={p.items} tab={tab} role={role} words={words} lang={p.lang} now={p.now} actions={p.actions} leadBase={`${base}/leads`} whatsappBase={p.whatsapp ? base : null} counts={p.counts} quiet={p.settings ? { start: p.settings.quiet_hours_start, end: p.settings.quiet_hours_end } : null} filtered={filtered} />
           </FreshPhotos>

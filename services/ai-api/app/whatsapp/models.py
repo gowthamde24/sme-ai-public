@@ -24,6 +24,16 @@ class ChatAssistantIn(_Strict):
     enabled: bool
 
 
+class NumberUseIn(_Strict):
+    """Whether the connected number is only for the business, or also for private chats (23 Dec 2026)."""
+    use: Literal["business_only", "shared"]
+
+
+class RequestIdIn(_Strict):
+    """A press that removes text runs once per id (a retry replays)."""
+    request_id: ApiUuid
+
+
 class ChatDoneIn(_Strict):
     done: bool
 class ConnectIn(_Strict):
