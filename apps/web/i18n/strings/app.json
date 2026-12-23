@@ -63099,6 +63099,105 @@
    "kn": "reviewed"
   }
  },
+ "ol.whom.title": {
+  "en": "Whom do you want to contact?",
+  "te": "మీరు ఎవరిని కాంటాక్ట్ చేయాలనుకుంటున్నారు?",
+  "hi": "आप किससे संपर्क करना चाहते हैं?",
+  "kn": "ನೀವು ಯಾರನ್ನು ಸಂಪರ್ಕಿಸಲು ಬಯಸುತ್ತೀರಿ?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ol.whom.sub": {
+  "en": "Choose where the people come from. Nothing is sent until you approve the plan.",
+  "te": "మనుషులు ఎక్కడి నుండి వస్తారో ఎంచుకోండి. మీరు ప్లాన్‌ని అప్రూవ్ చేసే వరకు ఏదీ వెళ్ళదు.",
+  "hi": "चुनें कि लोग कहाँ से आते हैं। जब तक आप प्लान मंज़ूर न करें, कुछ नहीं भेजा जाता।",
+  "kn": "ಜನರು ಎಲ್ಲಿಂದ ಬರುತ್ತಾರೆ ಎಂದು ಆರಿಸಿ. ನೀವು ಪ್ಲಾನ್ ಅಪ್ರೂವ್ ಮಾಡುವವರೆಗೆ ಏನೂ ಹೋಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ol.whom.excel_upload": {
+  "en": "A file (Excel or CSV)",
+  "te": "ఒక ఫైల్ (Excel లేదా CSV)",
+  "hi": "एक फ़ाइल (Excel या CSV)",
+  "kn": "ಒಂದು ಫೈಲ್ (Excel ಅಥವಾ CSV)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ol.whom.google_sheet": {
+  "en": "A Google Sheet",
+  "te": "ఒక Google Sheet",
+  "hi": "एक Google Sheet",
+  "kn": "ಒಂದು Google Sheet",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ol.whom.pasted_list": {
+  "en": "A pasted list",
+  "te": "పేస్ట్ చేసిన లిస్ట్",
+  "hi": "पेस्ट की हुई लिस्ट",
+  "kn": "ಪೇಸ್ಟ್ ಮಾಡಿದ ಲಿಸ್ಟ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ol.whom.more": {
+  "en": "More",
+  "te": "ఇంకా",
+  "hi": "और",
+  "kn": "ಇನ್ನಷ್ಟು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ol.whom.connected": {
+  "en": "connected",
+  "te": "కనెక్ట్ అయింది",
+  "hi": "जुड़ा है",
+  "kn": "ಕನೆಕ್ಟ್ ಆಗಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ol.new.nobody": {
+  "en": "There are no leads from this source yet, so nobody would be contacted.",
+  "te": "ఈ సోర్స్ నుండి ఇంకా లీడ్స్ లేవు, అందుకే ఎవరినీ కాంటాక్ట్ చేయరు.",
+  "hi": "इस सोर्स से अभी कोई लीड नहीं है, इसलिए किसी से संपर्क नहीं होगा।",
+  "kn": "ಈ ಸೋರ್ಸ್‌ನಿಂದ ಇನ್ನೂ ಲೀಡ್ಸ್ ಇಲ್ಲ, ಅದಕ್ಕೇ ಯಾರನ್ನೂ ಸಂಪರ್ಕಿಸುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ol.new.nobody.add": {
+  "en": "Add leads first",
+  "te": "ముందు లీడ్స్ యాడ్ చేయండి",
+  "hi": "पहले लीड जोड़ें",
+  "kn": "ಮೊದಲು ಲೀಡ್ಸ್ ಸೇರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "ol.hot.title": {
   "en": "Hot leads waiting for you",
   "te": "మీ కోసం ఎదురుచూస్తున్న హాట్ లీడ్‌లు",
@@ -119041,14 +119140,14 @@
   }
  },
  "jobs.pg.calls.status": {
-  "en": "Which calls",
-  "te": "ఏ కాల్స్",
-  "hi": "कौन से कॉल",
-  "kn": "ಯಾವ ಕಾಲ್ಸ್",
+  "en": "How it ended",
+  "te": "ఎలా ముగిసింది",
+  "hi": "कैसे खत्म हुआ",
+  "kn": "ಹೇಗೆ ಮುಗಿಯಿತು",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "jobs.pg.calls.st.all": {

@@ -9,7 +9,8 @@ import { BRAND_NAME } from "@/design/brand";
 import { wordsFor } from "@/i18n/app-words";
 import { getLang } from "@/i18n/get-lang";
 import { assistantLangOf } from "@/lib/outreach/language";
-import { isSourceTag, type Goal } from "@/lib/outreach/types";
+import { isSourceTag, SOURCE_TAGS, type Goal, type SourceTag } from "@/lib/outreach/types";
+import { cardsMode, sourcesApiFor } from "@/lib/sources/server";
 import { goalNames, languageNames, sourceNames } from "@/lib/outreach/words";
 import { outreachScreens } from "@/lib/screens/flag";
 
@@ -33,7 +34,10 @@ export default async function NewPlanPage({ params, searchParams }: PageProps<"/
   const lang = await getLang();
   const words = withPackGoalWords(wordsFor(lang, ["ol.", "pc.", "ld.goal.", "ld.source."]), got.ctx.pack?.packId);
   const wantedSource = pick(query.source);
-  const source = isSourceTag(wantedSource) ? wantedSource : "excel_upload";
+  const base0 = `/app/tenants/${tenantId}`;
+  // no source in the address: the ONE way in asks first whom to contact (owner's walkthrough, 23 Dec): a file, a Google Sheet or a pasted list; "More" holds the other sources, the connected ones first, no webhook
+  if (!isSourceTag(wantedSource)) return <WhomFirst words={words} lang={lang} base={base0} connected={await connectedTags(got.ctx.accessToken, tenantId)} goal={pick(query.goal)} />;
+  const source = wantedSource;
   const wantedGoal = pick(query.goal);
   const goal: Goal = (["site_visit", "counselling", "appointment", "qualify", "test_drive", "site_measurement", "quote", "trial", "callback", "general"] as const).find((g) => g === wantedGoal) ?? "general";
   const sn = sourceNames(words);
@@ -53,6 +57,60 @@ export default async function NewPlanPage({ params, searchParams }: PageProps<"/
         </div>
         <BatchForm words={words} source={source} sourceLabel={sn[source]} defaultName={`${sn[source]}, ${today}`} defaultGoal={goal} defaultLanguage={assistantLangOf(lang)} languageNames={languageNames()} goalNames={goalNames(words)} plan={planBatchAction.bind(null, tenantId)} backHref={`${base}/outreach`} today={today} />
       </div>
+    </main>
+  );
+}
+
+const EASY: readonly SourceTag[] = ["excel_upload", "google_sheet", "pasted_list"];
+/** The lead-source cards that are connected, as the plan's source words (best effort: a card that cannot be read orders nothing). */
+const CARD_TO_TAG: Readonly<Record<string, SourceTag>> = { meta: "meta_lead_ads", indiamart: "indiamart", email_forward: "email_forward", website: "website_form", google_ads: "google_ads", click_to_whatsapp: "click_to_whatsapp", sheets: "google_sheet" };
+async function connectedTags(token: string, tenantId: string): Promise<SourceTag[]> {
+  try {
+    const mode = cardsMode();
+    const api = mode === "off" ? null : sourcesApiFor(mode, token, tenantId);
+    const done = api ? await api.cards() : null;
+    return done && done.ok ? done.data.filter((c) => c.status === "connected").flatMap((c) => (CARD_TO_TAG[c.kind] ? [CARD_TO_TAG[c.kind]] : [])) : [];
+  } catch {
+    return [];
+  }
+}
+
+function WhomFirst({ words, lang, base, connected, goal }: { words: Record<string, string>; lang: string; base: string; connected: readonly SourceTag[]; goal: string | undefined }) {
+  const sn = sourceNames(words);
+  const href = (s: SourceTag) => `${base}/outreach/new?${new URLSearchParams([["source", s], ...(goal ? [["goal", goal]] : [])])}`;
+  const others = SOURCE_TAGS.filter((s) => !EASY.includes(s) && s !== "webhook");
+  const more = [...others.filter((s) => connected.includes(s)), ...others.filter((s) => !connected.includes(s))];
+  const row = "flex min-h-11 items-center rounded-xl border border-line bg-surface px-4 text-base font-semibold text-ink hover:bg-surface-2";
+  return (
+    <main className={pageMain} lang={lang}>
+      <PageTop title={words["ol.whom.title"] ?? "Whom do you want to contact?"} sub={words["ol.whom.sub"] ?? ""} />
+      <p className="mt-3">
+        <Link href={`${base}/outreach`} className={backLink}>
+          {words["ol.back"]}
+        </Link>
+      </p>
+      <ul data-part="whom" className="m-0 mt-6 flex max-w-xl list-none flex-col gap-2 p-0">
+        {EASY.map((s) => (
+          <li key={s}>
+            <Link href={href(s)} className={row} data-source={s}>
+              {words[`ol.whom.${s}`] ?? sn[s]}
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <details data-part="whom-more" className="mt-4 max-w-xl">
+        <summary className="min-h-11 cursor-pointer py-2 text-base font-semibold text-brand-text">{words["ol.whom.more"] ?? "More"}</summary>
+        <ul className="m-0 mt-2 flex list-none flex-col gap-2 p-0">
+          {more.map((s) => (
+            <li key={s}>
+              <Link href={href(s)} className={row} data-source={s}>
+                {sn[s]}
+                {connected.includes(s) ? <span className="ml-2 text-sm font-normal text-green-text">{words["ol.whom.connected"]}</span> : null}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </details>
     </main>
   );
 }

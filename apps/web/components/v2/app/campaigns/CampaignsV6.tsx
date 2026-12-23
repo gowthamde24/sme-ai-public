@@ -49,7 +49,8 @@ export type CampaignsV6Props = {
  */
 export function CampaignsV6({ words, heading = null, extra = null, help, cards, estimates, hours, goalNames, newHref, control, unavailable, mock, top = null, emptyHref }: CampaignsV6Props) {
   const t = makeT(words);
-  const add = newHref ? (
+  // one "New campaign": while the list is empty the empty card holds it, so the top one is not drawn twice (owner's walkthrough, 23 Dec)
+  const add = newHref && cards.length > 0 ? (
     <Link href={newHref} className={btnMain}>
       {t("cv6.new")}
     </Link>
@@ -157,7 +158,7 @@ export function CampaignsV6({ words, heading = null, extra = null, help, cards, 
       {top}
       {cards.length === 0 ? (
         <div className="mt-8">
-          <EmptyNext title={t("cv6.empty.title")} text={t("cv6.empty.text")} action={{ href: emptyHref, label: t("cv6.empty.action") }} />
+          <EmptyNext title={t("cv6.empty.title")} text={t("cv6.empty.text")} action={{ href: emptyHref, label: t("cv6.new") }} />
         </div>
       ) : (
         <>

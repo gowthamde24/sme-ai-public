@@ -32,6 +32,15 @@ const view = (over: Partial<Parameters<typeof BatchView>[0]> = {}, actions: Part
 };
 
 describe("one batch of leads (the plan card, then progress)", () => {
+  it("a plan with nobody in it says so in plain words and where to add leads: no dead end (owner's walkthrough, 23 Dec)", () => {
+    view({ initial: { ...planned, plan: { ...planned.plan, ready: 0, sample: [] } }, addLeadsHref: "/app/tenants/t1/import" });
+    expect(document.querySelector('[data-part="batch-nobody"]')).toHaveTextContent("There are no leads from this source yet, so nobody would be contacted.");
+    expect(screen.getByRole("link", { name: "Add leads first" })).toHaveAttribute("href", "/app/tenants/t1/import");
+  });
+  it("a plan with people in it has no such line", () => {
+    view();
+    expect(document.querySelector('[data-part="batch-nobody"]')).toBeNull();
+  });
   it("shows the plan card with the goal, the questions, the estimate and ONE approve button", () => {
     view();
     expect(screen.getByText("IndiaMART leads")).toBeInTheDocument();

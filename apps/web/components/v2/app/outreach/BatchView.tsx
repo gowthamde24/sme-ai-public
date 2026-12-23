@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
@@ -20,7 +21,7 @@ export type BatchActions = {
 };
 const REFRESH_MS = 3000;
 
-export function BatchView({ words, initial, items, canApprove, canDecide, canCancel, simulated, channelWords, goalWord, whenText, actions, securityHref }: { words: Words; initial: BatchAnswer; items: readonly BatchItem[]; canApprove: boolean; canDecide: boolean; canCancel: boolean; simulated: boolean; channelWords: Readonly<Record<string, string>>; goalWord: string; whenText: string; actions: BatchActions; securityHref: string }) {
+export function BatchView({ words, initial, items, canApprove, canDecide, canCancel, simulated, channelWords, goalWord, whenText, actions, securityHref, addLeadsHref = null }: { words: Words; initial: BatchAnswer; items: readonly BatchItem[]; canApprove: boolean; canDecide: boolean; canCancel: boolean; simulated: boolean; channelWords: Readonly<Record<string, string>>; goalWord: string; whenText: string; actions: BatchActions; securityHref: string; /** where leads are added, for the plain line when this plan has nobody in it */ addLeadsHref?: string | null }) {
   const t = makeT(words);
   const router = useRouter();
   const [ans, setAns] = React.useState(initial);
@@ -78,8 +79,20 @@ export function BatchView({ words, initial, items, canApprove, canDecide, canCan
   const goal = t(goalWord as "ld.goal.general");
   const pr = ans.progress;
   const state = status === "planned" ? "planned" : status === "running" ? "running" : status === "paused" ? "paused" : status === "done" ? "done" : "cancelled";
+  // a source with no leads is no dead end (owner's walkthrough, 23 Dec): the plan says so in plain words and where to add them
+  const nobody = state === "planned" && plan.ready + excluded.size === 0;
   return (
     <div data-part="batch" data-status={status} className="flex flex-col gap-4">
+      {nobody ? (
+        <p role="note" data-part="batch-nobody" className={`${surface} m-0 text-base`}>
+          {t("ol.new.nobody")}{" "}
+          {addLeadsHref ? (
+            <Link href={addLeadsHref} className="font-semibold text-brand-text underline underline-offset-4">
+              {t("ol.new.nobody.add")}
+            </Link>
+          ) : null}
+        </p>
+      ) : null}
       <PlanCard
         words={words}
         title={ans.batch.name}
