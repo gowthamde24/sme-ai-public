@@ -29,5 +29,9 @@ class PostgrestAwayReplyRepository:
     def pending(self, token: str, limit: int) -> list[dict[str, Any]]:
         return self._rpc.array(token, "scheduler_away_reply_pending", {"p_limit": limit})
 
+    def claim_failed(self, token: str, kind: str, ref: uuid.UUID) -> dict[str, Any]:
+        """This row could not be handled: it waits before it is offered again (app/claim_waits.py)."""
+        return self._rpc.object(token, "scheduler_claim_failed", {"p_kind": kind, "p_ref": str(ref)})
+
     def submit(self, token: str, enquiry_id: uuid.UUID, text: str, language: str) -> dict[str, Any]:
         return self._rpc.object(token, "scheduler_away_reply_submit", {"p_enquiry_id": str(enquiry_id), "p_text": text, "p_language": language})

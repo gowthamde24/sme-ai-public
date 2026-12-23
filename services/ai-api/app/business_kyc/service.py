@@ -20,6 +20,7 @@ from app.business_kyc import rules
 from app.errors import ApiError
 from app.rpc_base import RpcClient
 from app.telephony.voicelink_api import VoicelinkApi, VoicelinkError
+from app.tenancy.repository import TokenRejected
 
 log = logging.getLogger("app.business_kyc")
 MAX_FILE = 10 * 1024 * 1024
@@ -291,8 +292,10 @@ class BusinessKycService:
                         log.warning("business_kyc client_delete_failed")
                 rpc.call(system_token, "scheduler_line_reserve_refund", {"p_tenant_id": str(item["tenant_id"]), "p_reason": "expired"})
                 released += 1
-            except (KeyError, ValueError, TypeError):
-                continue
+            except TokenRejected:
+                raise
+            except Exception as exc:   # one shop's refund that fails never stops the refunds after it; it is tried again on the next pass (a refund happens once: the reserve's state decides)
+                log.error("business_kyc reserve_refund_failed (%s)", exc.__class__.__name__)
         return released
 
     def note_stock(self, system_token: str, rpc: Any) -> None:

@@ -16,7 +16,8 @@ from app.business_kyc.service import BusinessKycService, RpcRepo
 from app.numbers.buyer import BuyerSettings
 from app.numbers.service import NumberService, PickerBlocked
 from app.telephony.voicelink_api import VoicelinkApi
-from tests.fakes import TENANT_A, auth, make_client
+from app.tenancy.repository import RepositoryError
+from tests.fakes import TENANT_A, TENANT_B, auth, make_client
 
 T = f"/v1/tenants/{TENANT_A.id}/phone-kyc/business"
 PAN = "ABCDE1234F"
@@ -503,6 +504,23 @@ def test_the_workers_release_gives_back_a_reserve_held_too_long_and_is_idempoten
     vl.free_channels = 1
     kyc.note_stock("sys", Rpc())
     assert ("scheduler_channel_stock_put", {"p_free": 1}) in calls
+
+
+def test_one_refund_that_fails_does_not_stop_the_refunds_after_it(caplog: pytest.LogCaptureFixture) -> None:
+    _, _, _, kyc = world()
+    asked: list[str] = []
+
+    class Rpc:
+        def call(self, token: str, fn: str, args: dict[str, Any]) -> Any:
+            if fn == "scheduler_line_reserves_due":
+                return [{"tenant_id": str(TENANT_A.id), "client_id": None}, {"tenant_id": str(TENANT_B.id), "client_id": None}]
+            asked.append(args["p_tenant_id"])
+            if args["p_tenant_id"] == str(TENANT_A.id):
+                raise RepositoryError("down")
+            return {"refunded": True}
+
+    assert kyc.release_due("sys", Rpc()) == 1 and asked == [str(TENANT_A.id), str(TENANT_B.id)]
+    assert any(r.levelname == "ERROR" for r in caplog.records)
 
 
 def test_a_purchase_applies_the_held_first_month() -> None:
