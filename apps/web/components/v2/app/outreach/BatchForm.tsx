@@ -56,7 +56,7 @@ export function BatchForm({ words, source, sourceLabel, defaultName, defaultGoal
     }).catch((): Done<BatchAnswer> => ({ ok: false, error: "down" }));
     setBusy(false);
     if (out.ok) router.push(`${backHref}/batches/${out.value.batch.id}`);
-    else setError(t(out.error === "not_for_schools" ? "ol.err.not_for_schools" : out.error === "invalid" ? "ol.new.err.nobody" /* the form checks its own fields first: the server's refusal here means nobody matched */ : out.error === "read_only" ? "pc.err.read_only" : "ol.new.err.down"));
+    else setError(t(out.error === "not_for_schools" ? "ol.err.not_for_schools" : out.error === "input" ? "ol.new.err.invalid" : out.error === "invalid" ? "ol.new.err.noplan" /* the server could make no plan: most often nobody has that status, or more than 2,000 people */ : out.error === "read_only" ? "pc.err.read_only" : "ol.new.err.down"));
   };
 
   return (
@@ -66,7 +66,7 @@ export function BatchForm({ words, source, sourceLabel, defaultName, defaultGoal
         <label htmlFor="bf-name" className={fieldLabel}>
           {t("ol.new.name")}
         </label>
-        <input id="bf-name" className={fieldInput} value={name} maxLength={200} required onChange={(e) => setName(e.target.value)} />
+        <input id="bf-name" className={fieldInput} value={name} maxLength={80} required onChange={(e) => setName(e.target.value)} />
       </div>
       <div>
         <label htmlFor="bf-status" className={fieldLabel}>

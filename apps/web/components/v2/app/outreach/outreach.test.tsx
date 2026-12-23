@@ -169,6 +169,11 @@ describe("making the plan", () => {
     const options = within(screen.getByLabelText("Language of the calls and messages")).getAllByRole("option").map((o) => o.getAttribute("value"));
     expect(options).toEqual(["en", "te", "hi", "kn"]);
   });
+  it("the web's own check refused the form (9 questions, a too long name): the form's sentence, not 'nobody has this status'", async () => {
+    draw(vi.fn(async (): Promise<Done<BatchAnswer>> => ({ ok: false, error: "input" })));
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Make the plan" })));
+    expect(screen.getByRole("alert")).toHaveTextContent("Please check the plan: the name, the questions and the message.");
+  });
   it("the status menu has no 'contacted' (it always ended in a refusal)", () => {
     draw(vi.fn());
     const statuses = [...document.querySelectorAll("select")].flatMap((el) => [...el.options].map((o) => o.value)).filter((v) => ["new", "contacted", "qualified", "disqualified"].includes(v));
@@ -178,7 +183,7 @@ describe("making the plan", () => {
   it("says so when the plan could not be made, and sends nothing twice", async () => {
     const plan = draw(vi.fn(async (): Promise<Done<BatchAnswer>> => ({ ok: false, error: "invalid" })));
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Make the plan" })));
-    expect(screen.getByRole("alert")).toHaveTextContent("Nobody here has the status you chose. Choose another status."); // the form checked its own fields: the server's refusal means nobody matched (re-check of #1720)
+    expect(screen.getByRole("alert")).toHaveTextContent("No plan could be made. Perhaps nobody has this status, or there are more than 2,000 people."); // the server's refusal (last check of #1720)
     expect(push).not.toHaveBeenCalled();
     expect(plan).toHaveBeenCalledTimes(1);
   });

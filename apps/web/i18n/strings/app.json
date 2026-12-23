@@ -63418,6 +63418,17 @@
    "kn": "draft"
   }
  },
+ "ol.new.err.noplan": {
+  "en": "No plan could be made. Perhaps nobody has this status, or there are more than 2,000 people. Choose another status or add leads first.",
+  "te": "ప్లాన్ తయారు కాలేదు. బహుశా ఈ స్టేటస్‌తో ఎవరూ లేరు, లేదా 2,000 మందికి పైగా ఉన్నారు. ఇంకో స్టేటస్ ఎంచుకోండి లేదా ముందు లీడ్స్ యాడ్ చేయండి.",
+  "hi": "प्लान नहीं बन सका। शायद इस स्टेटस का कोई नहीं है, या 2,000 से ज़्यादा लोग हैं। कोई और स्टेटस चुनें या पहले लीड जोड़ें।",
+  "kn": "ಪ್ಲಾನ್ ಆಗಲಿಲ್ಲ. ಬಹುಶಃ ಈ ಸ್ಟೇಟಸ್ ಇರುವವರು ಯಾರೂ ಇಲ್ಲ, ಅಥವಾ 2,000 ಕ್ಕಿಂತ ಹೆಚ್ಚು ಜನರಿದ್ದಾರೆ. ಬೇರೆ ಸ್ಟೇಟಸ್ ಆರಿಸಿ ಅಥವಾ ಮೊದಲು ಲೀಡ್ಸ್ ಸೇರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "ol.new.nobody.skipped.plain": {
   "en": "Nobody in this plan can be contacted yet: {why}.",
   "te": "ఈ ప్లాన్‌లో ఇంకా ఎవరినీ కాంటాక్ట్ చేయలేం: {why}.",
