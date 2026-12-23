@@ -22,7 +22,7 @@ describe("reading the typed instalments", () => {
     });
   });
   it.each([
-    ["no rows", [], "none", 0], ["a number that is not a whole number", [row({ no: "1.5" })], "no", 1], ["instalment 0", [row({ no: "0" })], "no", 1], ["instalment 61", [row({ no: "61" })], "no", 1],
+    ["no rows", [], "none", 0], ["a number that is not a whole number", [row({ no: "1.5" })], "no", 1], ["instalment 0", [row({ no: "0" })], "no", 1], ["instalment 25", [row({ no: "25" })], "no", 1],
     ["an impossible day", [row(), row({ no: "2", due: "2026-02-30" })], "due", 2], ["no day", [row({ due: "" })], "due", 1], ["no amount", [row({ amount: "" })], "amount", 1], ["a zero amount", [row({ amount: "0" })], "amount", 1],
     ["an amount above the limit", [row({ amount: "1000001" })], "amount", 1], ["a negative amount", [row({ amount: "-5" })], "amount", 1], ["the same head and number twice", [row(), row({ due: "2026-07-01" })], "twice", 2],
   ])("%s is refused with its reason and row", (_n, drafts, reason, rowNo) => {

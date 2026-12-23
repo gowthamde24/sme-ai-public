@@ -49,8 +49,9 @@ describe("UsageView", () => {
     expect(rows[0]).toHaveTextContent("Vijaya");
     expect(within(rows[0]).getByText("main")).toHaveAttribute("data-part", "usage-main"); // a small tag, the name is never repeated in words
     expect(rows[1].querySelector("[data-part=usage-main]")).toBeNull();
-    expect(rows[0]).toHaveTextContent("58 calls · 144 min");
-    expect(document.querySelector("[data-part=usage-total]")).toHaveTextContent("In all: 79 calls · 181 minutes");
+    expect(rows[0]).toHaveTextContent("Answered calls: 58 · 144 min");
+    expect(document.querySelector("[data-part=usage-total]")).toHaveTextContent("Answered calls in all: 79 · 181 minutes");
+    expect(document.querySelector("[data-part=usage-not-counted]")).toHaveTextContent("Missed calls and test calls are not counted.");
     expect(document.body.textContent).not.toMatch(/₹|paise|rupee/i);
   });
   it("a shop whose calls are free is told no count and no 'none' (the API counts charged calls only): only the way to its calls", () => {
@@ -60,7 +61,7 @@ describe("UsageView", () => {
   });
   it("no calls in the time says so; a read that failed says so in its own place", () => {
     render(<UsageView ai={null} people={people([emp({ calls: 0 })])} />);
-    expect(document.querySelector("[data-part=usage-none]")).toHaveTextContent("No calls in these 30 days.");
+    expect(document.querySelector("[data-part=usage-none]")).toHaveTextContent("No answered calls in these 30 days.");
     expect(screen.queryByText("Could not be read just now.")).toBeNull();
     cleanup();
     render(<UsageView ai={ai()} people={null} />);

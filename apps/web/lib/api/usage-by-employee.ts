@@ -30,6 +30,8 @@ export type UsageByEmployee = {
   lastTopUp: TopUp | null;
   /** absent = no rent row (the API has none for the period, or an older API, or a value of another shape: never guessed) */
   rent?: RentUsage;
+  /** the API counted the calls themselves, not the charges (`calls_from: "calls"`, a shop whose calls are free; 23 Dec 2026); absent = charged calls only, so for a free shop nothing may be said about its calls */
+  realCalls?: true;
 };
 
 const PAISE_MAX = 100_000_000_000;
@@ -94,6 +96,7 @@ export function parseUsageByEmployee(json: unknown): UsageByEmployee {
     calls30d: int(x.calls_30d, "calls_30d", 0, PAISE_MAX),
     lastTopUp: last ? { at: optIso(last.at, "last_top_up.at") ?? bad("last_top_up.at"), amountPaise: paise(last.amount_paise, "last_top_up amount"), amountText: text(last.amount_text, "last_top_up amount_text") } : null,
     ...(rent ? { rent } : {}),
+    ...(x.calls_from === "calls" ? { realCalls: true as const } : {}),
   };
 }
 

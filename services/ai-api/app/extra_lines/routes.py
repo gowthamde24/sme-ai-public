@@ -24,10 +24,11 @@ OwnerStrong = Annotated[TenantContext, Depends(require_tenant_role(Role.OWNER, s
 WORDS = {
     "paused": "We cannot add lines right now.",
     "at_limit": "You have the most lines a workspace can have. Write to us if you need more.",
-    "no_number": "Get a phone number first. Each number comes with two lines.",
+    "no_number": "Get a phone number first. It comes with one line.",
     "not_enough_credits": "There are not enough credits for a line. Add credits first.",
     "not_found": "We could not find that line.",
-    "unavailable": "We could not add the line just now. You were not charged. Try again in a minute.",
+    "unavailable": "Not possible right now. You were not charged. Please try again later.",
+    "not_added": "That line could not be added. Its money went back to your credits.",
 }
 
 
