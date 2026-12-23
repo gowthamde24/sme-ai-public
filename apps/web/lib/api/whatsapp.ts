@@ -531,7 +531,7 @@ export async function listIgnoredNumbers(token: string, tenantId: string): Promi
   if (!Array.isArray(x.ignored_numbers)) return bad("ignored_numbers");
   return x.ignored_numbers.slice(0, 200).flatMap((r) => {
     const o = typeof r === "object" && r !== null ? (r as Record<string, unknown>) : null;
-    return o && isCanonicalUuid(o.id) && typeof o.last3 === "string" && /^\d{1,4}$/.test(o.last3) && typeof o.created_at === "string" ? [{ id: o.id as string, last3: o.last3, createdAt: o.created_at }] : [];
+    return o && typeof o.id === "string" && isCanonicalUuid(o.id) && typeof o.last3 === "string" && /^\d{1,4}$/.test(o.last3) && typeof o.created_at === "string" ? [{ id: o.id as string, last3: o.last3, createdAt: o.created_at }] : [];
   });
 }
 /** Undo (Owner): `canSend` false = they can write again, but nothing can be sent to them (they had said STOP). */

@@ -13,7 +13,7 @@ import { requireUser } from "@/lib/auth/session";
  * Every answer is what the API said really happened, or a closed word. Nothing is sent from here.
  */
 type Fail = { ok: false; error: "forbidden" | "has_business_records" | "no_number" | "down" };
-const ids = (...v: unknown[]) => v.every(isCanonicalUuid);
+const ids = (...v: unknown[]) => v.every((x) => typeof x === "string" && isCanonicalUuid(x));
 
 async function run<T>(work: (token: string) => Promise<T>): Promise<{ ok: true; data: T } | Fail> {
   const user = await requireUser();
