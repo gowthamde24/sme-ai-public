@@ -103,8 +103,8 @@ def test_nothing_free_says_so_and_a_person_follows() -> None:
     assert r is not None and r.text.startswith("Sorry, there is no free time")
 
 
-NO_HOURS = {"offer_id": None, "offered": [], "reason": "no_hours"}
-OPEN = {"visit_id": None, "request_open": True}
+NO_HOURS: dict[str, Any] = {"offer_id": None, "offered": [], "reason": "no_hours"}
+OPEN: dict[str, Any] = {"visit_id": None, "request_open": True}
 
 
 def noted(repo: FakeBooking) -> list[Any]:
