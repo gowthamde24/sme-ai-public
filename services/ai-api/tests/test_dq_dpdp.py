@@ -34,6 +34,7 @@ from tests.fakes import TENANT_A, auth, make_client
 from tests.scheduler_fakes import FakeScheduler
 from tests.test_scheduler_tick import FakeSession
 
+CASHFREE_NAME = "Cashfree (Cashfree Payments India Private Limited)"
 META_NAME = "Meta (WhatsApp, lead ads, advert measurement, and the Connect with Facebook sign-up)"
 VERSIONS = PolicyVersions("2026-10-25", "2026-10-25")
 GOOD_GRIEVANCE = {"name": "Ravi Kumar", "contact": "ravi@example.test", "kind": "erasure", "details": "Please delete my data"}
@@ -66,12 +67,12 @@ def test_the_answer_time_in_the_api_is_the_one_the_database_sets() -> None:
 def test_the_subprocessors_are_data_in_a_fixed_order_with_a_country_and_a_purpose() -> None:
     client, _, _ = world()
     body = client.get("/v1/privacy/subprocessors").json()
-    assert [s["id"] for s in body["subprocessors"]] == ["hosting_servers", "hosting_database", "email_app", "email_mailboxes", "ai", "meta_whatsapp", "voice_india", "voice_abroad", "phone_service"]
+    assert [s["id"] for s in body["subprocessors"]] == ["hosting_servers", "hosting_database", "email_app", "email_mailboxes", "ai", "meta_whatsapp", "voice_india", "voice_abroad", "phone_service", "payments"]
     assert body["wording"] == "draft" and body["version"]
     for s in body["subprocessors"]:
         assert set(s) == {"id", "name", "purpose", "country", "data", "link"}, s["id"]   # the shape an older website reads too
         assert s["name"] and s["purpose"] and s["country"] and s["data"], s["id"]
-    assert [s["id"] for s in body["subprocessors"] if s["link"]] == ["meta_whatsapp"]
+    assert [s["id"] for s in body["subprocessors"] if s["link"]] == ["meta_whatsapp", "payments"]
 
 
 def test_the_public_list_names_no_supplier_and_ours_still_does() -> None:
@@ -79,7 +80,7 @@ def test_the_public_list_names_no_supplier_and_ours_still_does() -> None:
     client, _, _ = world()
     answer = client.get("/v1/privacy/subprocessors")
     internal = dpdp_routes.subprocessors_document()["subprocessors"]
-    assert [r["name"] for r in internal] == ["Google Cloud", "Supabase", "Resend", "Zoho", "Anthropic", META_NAME, "Sarvam AI", "Cartesia", "VoiceLink"]
+    assert [r["name"] for r in internal] == ["Google Cloud", "Supabase", "Resend", "Zoho", "Anthropic", META_NAME, "Sarvam AI", "Cartesia", "VoiceLink", CASHFREE_NAME]
     for word in ("google", "supabase", "resend", "zoho", "anthropic", "claude", "sarvam", "cartesia", "voicelink", "plivo", "$comment"):
         assert word not in answer.text.lower(), word
     # nothing else is lost: one public row for each company, with the same purpose, and a country wherever ours has one
@@ -93,6 +94,15 @@ def test_meta_keeps_its_name_and_its_words_in_the_public_list() -> None:
     shown = next(s for s in client.get("/v1/privacy/subprocessors").json()["subprocessors"] if s["id"] == "meta_whatsapp")
     ours = next(r for r in dpdp_routes.subprocessors_document()["subprocessors"] if r["id"] == "meta_whatsapp")
     assert shown == {k: ours[k] for k in ("id", "name", "purpose", "country", "data", "link")} and shown["name"] == META_NAME
+
+
+def test_cashfree_keeps_its_name_and_the_row_says_what_an_order_sends() -> None:
+    """The payer sees Cashfree's name on the payment page, so the list names it. The data is what app/billing/cashfree.py puts in an order; a change there must change the row."""
+    client, _, _ = world()
+    row = next(s for s in client.get("/v1/privacy/subprocessors").json()["subprocessors"] if s["id"] == "payments")
+    assert (row["name"], row["country"]) == (CASHFREE_NAME, "India")
+    for words in ("workspace", "the amount", "order number", "sign-in e-mail", "mobile number if you type it", "do not reach Stack19"):
+        assert words in row["data"], words
 
 
 def test_the_public_routes_need_no_sign_in_and_are_cacheable_only_where_they_are_static() -> None:

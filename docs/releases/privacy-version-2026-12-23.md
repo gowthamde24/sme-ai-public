@@ -6,6 +6,7 @@
 * Where the texts say that some partners may work outside India, e-mail is now named next to AI and speech. The list already said so (United States).
 * The "Calls" row says what is kept when a call finds every line busy (PR #1722, `docs/contracts/caller-number.md`): the full number, until the call is marked done and at most 14 days; the missed call itself stays in the call list with its time and the last three digits, as long as the workspace exists.
 * The Terms no longer say that a speech service of the hosting partner runs in the location of its settings: no setting declared for production or staging switches one on (`app/voice/factory.py`). If one is ever switched on, the Terms and the list must say so first.
+* Cashfree is new in the list, with its name: the Terms already name it and a payer sees it on the payment page. Name and seat checked on 23 Dec 2026 in its own privacy policy (cashfree.com/privacypolicy, updated 27 Aug 2026) and in the Reserve Bank of India's list of authorised payment aggregators. The policy says data is processed in India; it also has a general clause that data may be moved to other countries. The row holds what `app/billing/cashfree.py` sends.
 * The logo row in the website footer stays (owner, 23 Dec 2026).
 * The Telugu, Hindi and Kannada lines are drafts.
 

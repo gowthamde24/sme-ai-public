@@ -114,6 +114,19 @@
    "country": "India",
    "data": "The phone number of the caller and of your business, the call's audio while it lasts and how long it lasted. Stack19 keeps no recording. VoiceLink can record calls on its own network when recording is switched on for a number: we keep it switched off and check that every day",
    "link": "https://app.voicelink.co.in"
+  },
+  {
+   "id": "cashfree",
+   "public": {
+    "id": "payments",
+    "name": "Cashfree (Cashfree Payments India Private Limited)",
+    "link": "https://www.cashfree.com/privacypolicy/"
+   },
+   "name": "Cashfree (Cashfree Payments India Private Limited)",
+   "purpose": "Takes your payments to Stack19 and pays refunds",
+   "country": "India",
+   "data": "For every payment: the number of your workspace in Stack19, the amount, what it is for and our order number. For a credit top-up also your sign-in e-mail, and your mobile number if you type it. The payment page is Cashfree's own: card, UPI and bank details are typed there and do not reach Stack19",
+   "link": "https://www.cashfree.com/privacypolicy/"
   }
  ]
 }

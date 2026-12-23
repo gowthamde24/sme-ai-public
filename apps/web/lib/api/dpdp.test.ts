@@ -68,7 +68,7 @@ describe("the API's own list file always parses (16 Dec 2026: one long Meta row 
     const parsed = parseSubprocessors({ ...file, subprocessors: file.subprocessors.map(({ public: p, purpose, country, data }) => ({ purpose, country, data, link: null, ...p })) });
     expect(parsed.items).toHaveLength(file.subprocessors.length);
     expect(parsed.items.map((p) => p.id)).toContain("meta_whatsapp");
-    expect(parsed.items.filter((p) => p.link).map((p) => p.id)).toEqual(["meta_whatsapp"]);
+    expect(parsed.items.filter((p) => p.link).map((p) => p.id)).toEqual(["meta_whatsapp", "payments"]);
   });
 });
 

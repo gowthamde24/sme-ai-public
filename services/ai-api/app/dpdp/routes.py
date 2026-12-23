@@ -65,7 +65,7 @@ def public_subprocessors() -> dict[str, Any]:
             "purpose": row["purpose"],
             "country": public.get("country", row["country"]),
             "data": public.get("data", row["data"]),
-            "link": public.get("link"),   # a supplier's own address would name it: only a row that keeps its name (Meta) has one
+            "link": public.get("link"),   # a supplier's own address would name it: only a row that keeps its name (Meta, Cashfree) has one
         })
     return {"version": internal["version"], "updated_on": internal["updated_on"], "wording": internal["wording"], "subprocessors": rows}
 

@@ -16,7 +16,7 @@ Wording that C2 shows from the API (`wording:"draft"`) is for native review.
 ```
 ### GET /v1/privacy/subprocessors
 `{ "version": "2026-10-27", "updated_on": "2026-10-27", "wording": "draft", "subprocessors": [ { "id": "hosting_servers", "name": "Hosting partner (app servers)", "purpose": "Runs the app, its background worker and the files you upload", "country": "India (Mumbai)", "data": "…", "link": null }, … ] }`
-Ids: `hosting_servers, hosting_database, email_app, email_mailboxes, ai, meta_whatsapp, voice_india, voice_abroad, phone_service`. Fixed order. Cached, public. Since 23 Dec 2026 a row says the KIND of partner; only Meta keeps its name and its `link` (the others are null). The names are in the internal data file, never in an answer.
+Ids: `hosting_servers, hosting_database, email_app, email_mailboxes, ai, meta_whatsapp, voice_india, voice_abroad, phone_service, payments`. Fixed order. Cached, public. Since 23 Dec 2026 a row says the KIND of partner; only Meta and Cashfree (`payments`) keep their name and `link` (the others are null). The names are in the internal data file, never in an answer.
 
 ### POST /v1/privacy/grievance
 Body (strict): `{ "grievance_id": uuid (optional, makes a retry safe), "name": str 1..120, "contact": str 3..200 (e-mail or phone), "kind": "access"|"correction"|"erasure"|"withdraw_consent"|"complaint"|"other", "details": str 0..4000, "language": "en"|"te"|"hi"|"kn" (optional), "captcha_token": str (optional, see 4) }`
