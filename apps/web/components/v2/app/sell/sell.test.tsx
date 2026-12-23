@@ -309,7 +309,7 @@ describe("Say it, Take photos, Import a sheet: nothing is saved until Save", () 
     fireEvent.change(within(dialog).getByLabelText("Tell me what you sell"), { target: { value: "Red towel under 500 rupees" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Show what you understood" }));
     expect(await screen.findByLabelText("Price in rupees")).toHaveValue("");
-    // no price: a range is asked, and none is chosen for the owner; it goes away again when a price is written
+    // no price: a range can be chosen, and none is chosen for the owner; it goes away again when a price is written
     expect(screen.getByLabelText("Price range")).toHaveValue("");
     expect(screen.getByLabelText("Fabric")).toHaveValue("other");
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Mysore silk" } });
@@ -360,9 +360,7 @@ describe("Say it, Take photos, Import a sheet: nothing is saved until Save", () 
     fireEvent.change(within(dialog).getByLabelText("Name"), { target: { value: "Red silk" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Red" }));
     fireEvent.click(within(dialog).getByRole("button", { name: "Save product" }));
-    expect(a.save).not.toHaveBeenCalled(); // no price and no range: it is asked, not invented
-    fireEvent.change(within(dialog).getByLabelText("Price range"), { target: { value: "under_5k" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Save product" }));
+    expect(a.save).toHaveBeenCalledWith("products", null, expect.objectContaining({ price: "", band: "" }), expect.anything()); // no price and no range: not known, nothing invented
     expect(await screen.findByRole("link", { name: "Add photos" })).toHaveAttribute("href", `${BASE}/catalogue/5e110009-0000-4000-8000-000000000001`);
     expect(document.querySelectorAll("[data-entry]")).toHaveLength(5);
   });
@@ -883,6 +881,20 @@ describe("importing into the list the owner chooses (26 Nov 2026)", () => {
       expect([...dialog.querySelectorAll('[role="radio"]')].map((r) => r.textContent)).toEqual(["Dress materials", "Blouses"]);
       expect(within(dialog).getByText("Choose a list first.")).toBeInTheDocument();
     });
+  });
+  it("a sheet into the catalogue: a row with no price waits for 'No price', and is then saved with nothing made up", async () => {
+    const a = actions();
+    render(<SellSection style="products" entries={entriesOf("products")} words={words} base={BASE} actions={a} live ownerPrice paths={{ photos: null, sheet: null }} oldLinks={[]} />);
+    fireEvent.click(screen.getByText("Import a sheet"));
+    const dialog = (await screen.findByRole("dialog")) as HTMLElement;
+    const text = "Item,Rate\nPlain saree,";
+    const csv = new File([text], "list.csv", { type: "text/csv" });
+    Object.defineProperty(csv, "text", { value: async () => text });
+    fireEvent.change(dialog.querySelector('[data-part="pick-file"]') as HTMLInputElement, { target: { files: [csv] } });
+    expect(await within(dialog).findByText("Price?")).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: "No price" }));
+    fireEvent.click(dialog.querySelector('[data-action="import-add"]') as HTMLElement);
+    await waitFor(() => expect(a.save).toHaveBeenCalledWith("products", null, expect.objectContaining({ name: "Plain saree", price: "" }), expect.anything()));
   });
   it("with no list of his own there is nothing to choose: the catalogue as before", async () => {
     render(<SellSection style="products" entries={entriesOf("products")} words={words} base={BASE} actions={actions()} live ownerPrice paths={{ photos: null, sheet: null }} oldLinks={[]} />);

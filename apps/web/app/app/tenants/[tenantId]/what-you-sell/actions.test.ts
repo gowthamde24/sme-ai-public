@@ -90,7 +90,7 @@ describe("saving one entry", () => {
     it("changed: the item is read first and what the sheet does not ask goes back as it was", async () => {
       m.getItem.mockResolvedValue(parseItem(itemJson()));
       m.saveItem.mockImplementation(async (_t: string, id: string) => ({ ok: true, item: parseItem(itemJson({ id })) }));
-      const r = await saveEntryAction(T, "products", ITEM, { ...products, name: "Maroon Kanchi", price: "", count: "" });
+      const r = await saveEntryAction(T, "products", ITEM, { ...products, name: "Maroon Kanchi", price: "", count: "", band: "25k_50k" });
       expect(m.getItem).toHaveBeenCalledWith("tok", T, ITEM);
       expect(m.saveItem.mock.calls[0][2]).toEqual({ name: "Maroon Kanchi", fabric: "kanchi_pattu", colours: ["red"], zari: "rich", border: "Temple border in gold zari", occasions: ["festival", "wedding"], priceBand: "25k_50k", stockStatus: "few_left", active: true });
       expect(m.putQuantity).not.toHaveBeenCalled();
