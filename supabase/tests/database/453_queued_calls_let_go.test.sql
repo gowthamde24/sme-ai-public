@@ -108,5 +108,35 @@ select is((select string_agg(right(k.full_name, 5), ',' order by c.seq) from pub
 select is(pg_temp.claimed(), 'Person Two', 'E7 the next person gets their turn');
 select is(pg_temp.to_end('x5', 3), 'false', 'E8 a person who is not taken is not moved');
 
+-- F. one unreadable person never holds the next list of the business (list A = ta with one person, list B = tb behind it)
+update public.tasks set status = 'paused', pause_reason = 'owner' where id = tests.rid('t2');
+update public.task_contacts set status = 'waiting', claimed_at = null where task_id = tests.rid('t2') and status = 'in_progress';
+create function pg_temp.back(p_function text, p_task text, p_n int) returns text language sql as $$ select pg_temp.sch(format('select public.%I(%L)::text', p_function, (select id from public.task_contacts where task_id = tests.rid(p_task) and contact_id = tests.rid('k' || p_n)))) $$;
+select is(pg_temp.list('ta', array[1]), 'approved', 'F1 list A, one person');
+select is(pg_temp.list('tb', array[2, 3]), 'approved', 'F2 list B, two people');
+update public.tasks set approved_at = approved_at - interval '1 hour' where id = tests.rid('ta');
+select is(pg_temp.claimed(), 'Person One', 'F3 A comes first');
+select is(pg_temp.back('scheduler_task_call_release', 'ta', 1), 'true', 'F4 a person put back normally');
+select is(pg_temp.claimed(), 'Person One', 'F5 is taken again at the next pass');
+select is(pg_temp.back('scheduler_task_call_to_end', 'ta', 1), 'true', 'F6 set back to the end');
+select is(pg_temp.claimed(), 'Person Two', 'F7 B runs');
+select is((select status::text from public.tasks where id = tests.rid('ta')), 'running', 'F8 A is not closed');
+select is(pg_temp.back('scheduler_task_call_release', 'tb', 2), 'true', 'F9 B again');
+select pg_temp.pin('2026-11-02T11:29:00+05:30'::timestamptz);
+select is(pg_temp.claimed(), 'Person Two', 'F10 after 29 minutes A still rests');
+select is(pg_temp.back('scheduler_task_call_release', 'tb', 2), 'true', 'F11 B again');
+select is((select status::text || ':' || (select status from public.task_contacts where task_id = tests.rid('ta')) from public.tasks where id = tests.rid('ta')), 'running:waiting', 'F12 A is open and its person waits');
+select pg_temp.pin('2026-11-02T11:31:00+05:30'::timestamptz);
+select is(pg_temp.claimed(), 'Person One', 'F13 after 30 minutes A''s person is asked again');
+select is((select attempts from public.task_contacts where task_id = tests.rid('ta')), 1, 'F14 and only this try counts');
+-- the same inside one list: a list with somebody else keeps going, and is not closed while one rests
+select is(pg_temp.back('scheduler_task_call_to_end', 'ta', 1), 'true', 'F15 A rests again');
+select is(pg_temp.claimed(), 'Person Two', 'F16 B goes on');
+select is(pg_temp.back('scheduler_task_call_to_end', 'tb', 2), 'true', 'F17 their person rests too');
+select is(pg_temp.claimed(), 'Person Three', 'F18 the next one of B');
+update public.task_contacts set status = 'done', outcome = 'no_answer', finished_at = app.outbox_now() where task_id = tests.rid('tb') and contact_id = tests.rid('k3');
+select is(pg_temp.claimed(), 'nobody', 'F19 everybody who waits rests');
+select is((select string_agg(status::text, ',') from public.tasks where id in (tests.rid('ta'), tests.rid('tb'))), 'running,running', 'F20 and both lists stay open');
+
 select * from finish();
 rollback;

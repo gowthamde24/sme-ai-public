@@ -27,6 +27,7 @@ class List:
         self.status, self.attempts, self.claimed = "waiting", 0, 0
         self.open_row = False
         self.to_end = 0
+        self.rests_until = 0
 
     def object(self, token: str, name: str, args: dict[str, Any]) -> dict[str, Any]:
         if self.status == "in_progress" and not self.open_row and self.minute - self.claimed > 10:
@@ -37,8 +38,9 @@ class List:
         if name in ("scheduler_task_call_release", "scheduler_task_call_to_end"):
             self.to_end += name.endswith("to_end")
             self.status, self.attempts = "waiting", max(0, self.attempts - 1)
+            self.rests_until = self.minute + 30 if name.endswith("to_end") else 0   # 20261231998785
             return True
-        if self.status != "waiting":
+        if self.status != "waiting" or self.minute < self.rests_until:
             return []
         self.status, self.attempts, self.claimed = "in_progress", self.attempts + 1, self.minute
         return [row()]
@@ -167,9 +169,10 @@ def test_a_person_whose_facts_can_never_be_read_goes_to_the_end_and_is_never_clo
         passes(step, w, people, 1)
         assert people.to_end == 1 and len(caplog.records) == 1   # from now on the people behind them come first, and we are told
         passes(step, w, people, 200)
+    assert people.to_end == 7 and len(caplog.records) == 2   # asked every 30 minutes, not every minute
     assert (people.status, people.attempts) == ("waiting", 0) and w.starts == [] and repo.rows == {}
     repo.facts_error = False
-    passes(step, w, people, 1)
+    passes(step, w, people, 30)
     assert len(w.starts) == 1
 
 
@@ -251,6 +254,61 @@ def test_a_dial_that_timed_out_is_closed_as_failed_even_when_the_database_hiccup
     monkeypatch.setattr(repo, "finish_unanswered", twice_down)
     done = step.step("tok")
     assert done.failed == 1 and [s for s, _ in states(repo)] == ["failed"] and people.status == "in_progress"
+
+
+@pytest.mark.parametrize("now", ["ringing", "in_progress", "completed", "no_answer"])
+@pytest.mark.parametrize("dial", ["taken", "timed_out"])
+def test_a_row_that_already_says_more_counts_as_written(dial: str, now: str, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture) -> None:
+    """The answer to the write was lost, or the phone company's own word came first: the database refuses the write from then on."""
+    monkeypatch.setattr("app.telephony.plivo_outbound.AFTER_DIAL_PAUSES_S", (0.0, 0.0, 0.0))
+    w = World()
+    out, repo = w.process("api")
+    tries = []
+
+    def moved_on(token: str, tenant: uuid.UUID, call_id: uuid.UUID, *_: Any) -> None:
+        tries.append(1)
+        repo.rows[call_id]["state"] = now
+        raise UpstreamError("refused")
+
+    def timed_out(**_: Any) -> str:
+        raise PlivoError("unreachable")
+
+    monkeypatch.setattr(repo, "ringing", moved_on)
+    monkeypatch.setattr(repo, "finish_unanswered", moved_on)
+    with caplog.at_level(logging.ERROR):
+        if dial == "taken":
+            by_hand(out)
+        else:
+            monkeypatch.setattr(out._api, "place_call", timed_out)
+            with pytest.raises(PlivoError):
+                by_hand(out)
+    assert states(repo) == [(now, None)] and len(tries) == 1 and not caplog.records
+
+
+@pytest.mark.parametrize("now", ["queued", "refused", "unreadable"])
+def test_a_row_that_does_not_say_the_call_was_dialled_is_still_an_error(now: str, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture) -> None:
+    monkeypatch.setattr("app.telephony.plivo_outbound.AFTER_DIAL_PAUSES_S", (0.0, 0.0, 0.0))
+    w = World()
+    out, repo = w.process("api")
+    tries = []
+
+    def refused(*_: Any) -> None:
+        tries.append(1)
+        raise UpstreamError("refused")
+
+    def state(*_: Any) -> dict[str, Any]:
+        if now == "unreadable":
+            raise UpstreamError("down")
+        return {"state": now}
+
+    def first_dialled(*a: Any) -> None:
+        monkeypatch.setattr(repo, "state", state)
+        refused()
+
+    monkeypatch.setattr(repo, "ringing", first_dialled)
+    with caplog.at_level(logging.ERROR), pytest.raises(UpstreamError):
+        by_hand(out)
+    assert len(w.starts) == 1 and len(tries) == 3 and len([r for r in caplog.records if "could not be written" in r.getMessage()]) == 1
 
 
 def test_the_clean_up_says_how_many_queued_calls_it_let_go(caplog: pytest.LogCaptureFixture) -> None:

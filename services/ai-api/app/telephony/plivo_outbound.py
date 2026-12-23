@@ -503,9 +503,9 @@ class PlivoOutbound:
             log.warning("%s_outbound place_failed reason=%s", self.provider, exc.reason)
             PENDING.drop(call_id)
             with suppress(RepositoryError):   # logged; the dial's own error is the one to tell
-                self._after_dial(lambda: self._repo.finish_unanswered(token, tenant_id, call_id, "failed", "error"))
+                self._after_dial(token, tenant_id, call_id, lambda: self._repo.finish_unanswered(token, tenant_id, call_id, "failed", "error"))
             raise
-        self._after_dial(lambda: self._repo.ringing(token, tenant_id, call_id, sid))
+        self._after_dial(token, tenant_id, call_id, lambda: self._repo.ringing(token, tenant_id, call_id, sid))
         log.info("plivo_outbound placed call_fp=%s", str(call_id)[:8])
         return PlacedCall(call_id, sid, source_tag=source_tag)
 
@@ -569,8 +569,9 @@ class PlivoOutbound:
         log.warning("%s_outbound not placed: the call could not be written (%s)", self.provider, exc.__class__.__name__)
         raise FactsUnread from None
 
-    def _after_dial(self, write: Callable[[], None]) -> None:
-        """Writes what came of a dial, with three tries: a row that says nothing is let go after 15 minutes as never dialled, and its person could be called a second time."""
+    def _after_dial(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, write: Callable[[], None]) -> None:
+        """Writes what came of a dial, with three tries: a row that says nothing is let go after 15 minutes as never dialled, and its person could be called a second time.
+        A write that did not go through because the row already says more (its answer was lost, or the phone company told us first that it rings, was answered or ended) is done."""
         for pause in AFTER_DIAL_PAUSES_S:
             time.sleep(pause)
             try:
@@ -578,6 +579,10 @@ class PlivoOutbound:
                 return
             except RepositoryError as exc:
                 last = exc
+            with suppress(RepositoryError):   # (a state that cannot be read either: the next try)
+                row = self._repo.state(token, tenant_id, call_id)
+                if row is not None and row.get("state") not in (None, "queued", "refused"):   # refused = let go as never dialled: that is not what happened
+                    return
         log.error("%s_outbound what came of a dialled call could not be written (%s)", self.provider, last.__class__.__name__)
         raise last
 

@@ -16,7 +16,7 @@ from app.rpc_base import RpcClient
 
 log = logging.getLogger("app.tasks.call_step")
 MAX_PER_STEP = 5
-MAX_UNREAD = 5   # one person's facts could not be read that many passes in a row: they go to the end of their list, so the people behind them get their turn
+MAX_UNREAD = 5   # one person's facts could not be read that many passes in a row: they go to the end of their list and rest for 30 minutes, so the people behind them and the next list get their turn
 
 
 @dataclass(frozen=True)
@@ -41,7 +41,7 @@ class TaskCallsStep:
 
     def _put_back(self, person: str, unread: bool) -> str:
         """The function that lets this person wait again, always with no try counted: nobody is closed for a fault of ours. One whose facts cannot be read again and again goes to the END of the list, because the claim takes the
-        first person who waits and they would hold it. The calling hours end the asking for the day; the error line calls us."""
+        first person who waits and they would hold it; there they rest for 30 minutes (in the database), or a list of one would hold the next list. The calling hours end the asking for the day; the error line calls us."""
         if not unread:
             self._unread.pop(person, None)
             return "scheduler_task_call_release"
@@ -49,7 +49,7 @@ class TaskCallsStep:
         if n < MAX_UNREAD:
             return "scheduler_task_call_release"
         if n % MAX_UNREAD == 0:
-            log.error("task calls: the facts of one person could not be read %d times in a row; they go to the end of their list", n)
+            log.error("task calls: the facts of one person could not be read %d times in a row; they go to the end of their list and rest for 30 minutes", n)
         return "scheduler_task_call_to_end"
 
     def step(self, token: str, limit: int = MAX_PER_STEP) -> StepCount:
