@@ -50,6 +50,14 @@ select is(pg_temp.save('p4', null, 'out_of_stock'), 'ok', 'C6 another field is s
 select is(pg_temp.count('p4', '2'), 'made_to_order/2', 'C7 ... and it still comes back as made to order');
 select is(pg_temp.save('p4', null, 'in_stock'), 'ok', 'C8 the owner says in stock');
 select is(pg_temp.count('p4', '0') || ' ' || pg_temp.count('p4', '2'), 'out_of_stock/0 in_stock/2', 'C9 ... then it comes back in stock');
+-- whoever writes the status (the stock import, the building materials): a plain update stands for them
+select is(pg_temp.save('p4', null, 'made_to_order') || ' ' || pg_temp.count('p4', '0'), 'ok out_of_stock/0', 'C10 made to order, out by its count');
+update public.catalogue_items set stock_status = 'in_stock' where id = tests.rid('p4');
+update public.catalogue_items set stock_status = 'out_of_stock' where id = tests.rid('p4');
+select is(pg_temp.count('p4', '2'), 'in_stock/2', 'C11 it was last in stock: it comes back in stock');
+update public.catalogue_items set stock_status = 'made_to_order' where id = tests.rid('p4');
+update public.catalogue_items set stock_status = 'out_of_stock', quantity = 0 where id = tests.rid('p4');
+select is(pg_temp.count('p4', '2'), 'made_to_order/2', 'C12 it was last made to order: it comes back as that');
 
 select * from finish();
 rollback;

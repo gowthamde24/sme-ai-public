@@ -7,6 +7,7 @@ tests/integration/test_catalogue_api.py; the policy is pgTAP 76 and 80."""
 
 from __future__ import annotations
 
+import re
 import uuid
 from types import SimpleNamespace
 from typing import Any
@@ -151,7 +152,9 @@ class Lists:
             return [{"id": "l1"}, {"id": "l2"}]
         if path == "/sell_list_columns":
             return [{"list_id": x, "key": key, "billing_period": key} for x in ("l1", "l2", "removed") for key in ("from", "up_to")]
-        return self.rows
+        # as the database does it: ilike over the whole name, and no more rows than asked for
+        like = re.escape(params["name"].removeprefix("ilike.")).replace("%", ".*").replace("_", ".")
+        return [r for r in self.rows if re.fullmatch(like, r["name"], re.IGNORECASE)][: int(params["limit"])]
 
 
 def _no_price(*rows: dict[str, Any], down: bool = False) -> tuple[Ctx, Any]:
@@ -185,6 +188,12 @@ def test_a_range_that_is_not_sure_is_not_said(rows: list[dict[str, Any]]) -> Non
     c, first = _no_price(*rows)
     assert first.fields["price"] == "not known: the shop will tell the price"
     assert c.state.allowed_paise == set()
+
+
+def test_the_range_is_found_with_two_spaces_in_the_name_and_behind_many_similar_names() -> None:
+    similar = [{"list_id": "l1", "name": f"Maroon {n} Kanchi pattu", "cells": {"from": 100_000, "up_to": 200_000}} for n in range(60)]
+    _, first = _no_price(*similar, {"list_id": "l1", "name": "Maroon  Kanchi   pattu", "cells": {"from": 800_000, "up_to": 1_500_000}})
+    assert first.fields["price"] == "from ₹8,000.00 up to ₹15,000.00"
 
 
 def test_lists_that_cannot_be_read_never_stop_the_search() -> None:

@@ -974,12 +974,12 @@ def _list_ranges(ctx: Ctx, names: list[str]) -> dict[str, tuple[int, int | None]
         if not with_range:
             return {}
         for name in names:
-            pattern = re.sub(r"[%*_\\]", "_", name)
+            pattern = "%".join(re.sub(r"[%*_\\]", "_", name).split())   # two spaces between two words are found too
             rows = ctx.db.rest_rows(
                 "assistant_sell_list_rows",
                 "/sell_list_rows",
                 # a sign with a meaning in a search stands for "any one sign"; the exact name is checked below
-                {"select": "list_id,name,cells", "list_id": f"in.({','.join(with_range)})", "name": f"ilike.{pattern}", "removed_at": "is.null", "active": "is.true", "limit": "20"},
+                {"select": "list_id,name,cells", "list_id": f"in.({','.join(with_range)})", "name": f"ilike.{pattern}", "removed_at": "is.null", "active": "is.true", "limit": "1000"},
             )
             for r in rows:
                 cells = r.get("cells") or {}
