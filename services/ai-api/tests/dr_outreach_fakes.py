@@ -30,6 +30,8 @@ class FakeOutreachRepository:
     def __init__(self) -> None:
         self.calls: list[tuple[str, Any]] = []
         self.broken = False
+        self.broken_steps: set[str] = set()   # only these fail
+        self.held: dict[str, Any] = {}   # what the pass says about steps that failed in the database
         self.state_error = False
         self.stale = False
         self.work: list[dict[str, Any]] = []
@@ -40,7 +42,7 @@ class FakeOutreachRepository:
 
     def _hit(self, name: str, *args: Any) -> None:
         self.calls.append((name, args))
-        if self.broken:
+        if self.broken or name in self.broken_steps:
             raise UpstreamError("down")
 
     def policy_get(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
@@ -161,7 +163,7 @@ class FakeOutreachRepository:
     def run(self, token: str, limit: int) -> dict[str, Any]:
         self._hit("run", limit)
         work, self.work = self.work, []
-        return {"calls": work, "whatsapp": 1, "paused": 0}
+        return {"calls": work, "whatsapp": 1, "paused": 0, **self.held}
 
     def reminders(self, token: str, limit: int) -> list[dict[str, Any]]:
         self._hit("reminders", limit)

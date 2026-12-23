@@ -51,6 +51,7 @@ from app.dpdp.wiring import build_dpdp_jobs
 from app.extra_lines.wiring import build_extra_lines_pass
 from app.google_calendar.sync import GoogleCalendarSync
 from app.google_calendar.wiring import build_google_calendar_sync
+from app.hardening.observe import install_logging
 from app.lead_finder.housekeeping import ConversationPlanExpiry, PlacesExpiry
 from app.lead_profile.read_runner import LeadReadRunner
 from app.lead_profile.read_wiring import build_lead_reader
@@ -886,6 +887,8 @@ def main(argv: list[str] | None = None) -> int:
     logging.getLogger("httpx").setLevel(logging.WARNING)  # its request lines are noise here
     try:
         settings = Settings()
+        # LOG_FORMAT=json (production and staging): one JSON line with a `severity`, like the API. A plain text line has none in Cloud Logging, so the alert "Worker errors" (severity>=ERROR) never saw a worker's ERROR line
+        install_logging(settings.log_format)
         init_sentry(
             settings.sentry_dsn.get_secret_value() if settings.sentry_dsn is not None else None,
             environment=settings.sentry_environment or settings.api_env,
