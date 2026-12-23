@@ -13,7 +13,7 @@ const fakeTab = () => {
   return tab;
 };
 afterEach(cleanup);
-const words = Object.fromEntries(Object.entries(appDict("en") as Record<string, string>).filter(([k]) => /^(cx|crm\.fail|crm\.oauth|crm\.setup|lsrc\.cop|gcal\.err)\./.test(k)));
+const words = Object.fromEntries(Object.entries(appDict("en") as Record<string, string>).filter(([k]) => /^(cx|crm\.fail|crm\.oauth|crm\.setup|lsrc\.cop|gcal\.err)\.|^sg\.(row\.developers|v\.open)/.test(k)));
 const tool = (over: Partial<Tool>): Tool => ({ id: "sheet", group: "in", mark: "sheets", nameKey: "sheet", label: null, state: "not_connected", received7d: null, lastAt: null, reason: null, problemText: null, factKey: "sheet.none", steps: true, action: "setup", href: "/lead-sources/sheet", oauth: null, variants: [], more: false, technical: false, ...over });
 const NOW = Date.parse("2026-12-04T12:00:00Z");
 const base = "/app/tenants/t1";
@@ -21,25 +21,26 @@ const view = (sections: Sections, failed: ("in" | "out" | "cal")[] = [], start?:
 const row = (id: string) => document.querySelector(`[data-tool="${id}"]`) as HTMLElement;
 
 describe("ConnectList: one row for each tool, its own mark, its state in one phrase, ONE button", () => {
-  it("draws ONE list grouped by what each tool is, each row with a mark named after the tool, a chip for each job (with its state) and ONE action", () => {
+  it("draws ONE list, each row with a mark named after the tool, a chip for a connected job, one plain line and no status word for a tool that is not connected, and ONE action", () => {
     view([
       { group: "in", tools: [tool({ state: "connected", received7d: 14, lastAt: "2026-12-04T10:00:00Z", action: "change", kind: "sheets" }), tool({ id: "form", mark: "website", nameKey: "form", factKey: "form.none", href: "/lead-sources/form", kind: "website" })] },
       { group: "out", tools: [tool({ id: "out-hubspot", group: "out", mark: "hubspot", nameKey: null, label: "HubSpot", factKey: "out.none", steps: false, href: "/lead-sources?tool=hubspot", type: "hubspot" })] },
       { group: "cal", tools: [tool({ id: "google_calendar", group: "cal", mark: "google_calendar", nameKey: "google_calendar", factKey: "google_calendar.none", steps: false, action: "change", state: "connected" })] },
     ]);
-    for (const h of ["CRMs and apps", "Lead sources", "Calendar"]) expect(screen.getByRole("heading", { name: h })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Get leads from" })).toBeNull(); // the two columns are gone
-    expect(screen.queryByRole("heading", { name: "Send results to" })).toBeNull();
+    expect(screen.queryAllByRole("heading")).toHaveLength(0); // one list, no groups (owner, 23 Dec 2026)
+    expect([...document.querySelectorAll("[data-tool]")].map((e) => e.getAttribute("data-tool"))).toEqual(["website", "google_sheets", "hubspot", "google_calendar"]);
+    expect(document.body.textContent).not.toContain("Not connected");
     const sheet = row("google_sheets");
     expect(within(sheet).getByRole("img", { name: "Google Sheet" })).toHaveAttribute("data-mark", "own"); // Google asks for permission first (docs/connectors-marks.md): a spreadsheet picture we drew, not a letter box
     expect(within(sheet).getByText("Connected · Last lead 2 hours ago · 14 this week")).toBeInTheDocument();
     expect(sheet.textContent).toContain("Customers come in:");
     expect(within(sheet).getByRole("link", { name: "Change: Google Sheet" })).toHaveAttribute("href", `${base}/lead-sources?tool=google_sheets`); // opens in the panel on this page
     expect(within(sheet).getAllByRole("link")).toHaveLength(1);
-    expect(row("website").textContent).toContain("Customers come in: Not connected");
+    expect(row("website").querySelector("[data-chip]")).toBeNull();
     expect(row("website").textContent).toContain("People who fill the form on your website.");
     expect(within(row("website")).getByRole("link", { name: "Connect: Your website form" })).toHaveAttribute("href", `${base}/lead-sources?tool=website`);
-    expect(row("hubspot").textContent).toContain("Calls and leads go out: Not connected");
+    expect(row("hubspot").querySelector("[data-chip]")).toBeNull();
+    expect(row("hubspot").textContent).toContain("Calls and leads will appear here.");
     expect(within(row("hubspot")).getByRole("img", { name: "HubSpot" })).toHaveAttribute("data-mark", "image"); // the vendor's own public app icon (docs/connectors-marks.md)
     expect(within(row("google_calendar")).getByRole("img", { name: "Google Calendar" })).toBeInTheDocument();
     expect(within(row("google_calendar")).getByRole("link", { name: /Change: Google Calendar/ })).toHaveAttribute("href", `${base}/lead-sources?tool=google_calendar`); // its settings are in the panel too
@@ -54,9 +55,8 @@ describe("ConnectList: one row for each tool, its own mark, its state in one phr
     expect(screen.getAllByText("Google Sheet")).toHaveLength(1);
     expect(screen.getAllByText("Zoho CRM")).toHaveLength(1);
     const sheet = row("google_sheets");
-    expect(within(sheet).getByText(/Customers come in:/)).toBeInTheDocument();
-    expect(within(sheet).getByText(/Calls and leads go out:/)).toBeInTheDocument();
-    expect(sheet.textContent!.indexOf("Customers come in:")).toBeLessThan(sheet.textContent!.indexOf("Calls and leads go out:"));
+    expect(sheet.querySelector("[data-chip]")).toBeNull(); // neither job is on: one plain line for both, no status
+    expect(sheet.textContent).toContain("New rows become leads, and results can be saved in your sheet.");
     expect(within(sheet).getAllByRole("link")).toHaveLength(1); // ONE button for the tool
     const zoho = row("zoho_crm");
     expect(zoho.textContent).toContain("Customers come in: On · Last read");
@@ -80,20 +80,22 @@ describe("ConnectList: one row for each tool, its own mark, its state in one phr
     view([{ group: "out", tools: [tool({ id: "out-hubspot", group: "out", mark: "hubspot", nameKey: null, label: "HubSpot", state: "needs_attention", reason: "slow", action: "reconnect" })] }]);
     expect(screen.getByText(/They are slow right now\. We will try again\./)).toBeInTheDocument();
   });
-  it("the tools most shops start with are shown; every other tool is under More tools in the same box, closed unless one needs a look", () => {
+  it("the tools most shops start with are shown; every other tool is under the ONE closed More tools; one that needs a look is never in it", () => {
     view([
-      { group: "out", tools: [tool({ id: "out-hubspot", group: "out", mark: "hubspot", nameKey: null, label: "HubSpot", steps: false }), tool({ id: "out-pipedrive", group: "out", mark: "pipedrive", nameKey: null, label: "Pipedrive", steps: false, more: true }), tool({ id: "out-airtable", group: "out", mark: "airtable", nameKey: null, label: "Airtable", steps: false, more: true })] },
+      { group: "out", tools: [tool({ id: "out-hubspot", group: "out", mark: "hubspot", nameKey: null, label: "HubSpot", steps: false }), tool({ id: "out-kylas", group: "out", mark: "kylas", nameKey: null, label: "Kylas", steps: false, more: true }), tool({ id: "out-airtable", group: "out", mark: "airtable", nameKey: null, label: "Airtable", steps: false, more: true })] },
     ]);
     const fold = document.querySelector('[data-part="more-tools"]') as HTMLDetailsElement;
     expect(fold).not.toBeNull();
     expect(fold.open).toBe(false);
     expect(within(fold).getByText("More tools")).toBeInTheDocument();
-    expect(within(fold).getByRole("img", { name: "Pipedrive" })).toHaveAttribute("data-mark", "image"); // its own public app icon (docs/connectors-marks.md)
+    expect(fold.querySelector('[data-part="more-hint"]')?.textContent).toBe("Kylas, Airtable");
+    expect(within(fold).getByRole("img", { name: "Kylas" })).toBeInTheDocument();
     expect(within(fold).getByRole("img", { name: "Airtable" })).toHaveAttribute("data-mark", "path");
     expect(fold.contains(row("hubspot"))).toBe(false);
     cleanup();
     view([{ group: "out", tools: [tool({ id: "out-pipedrive", group: "out", mark: "pipedrive", nameKey: null, label: "Pipedrive", steps: false, more: true, state: "needs_attention", reason: "key_rejected" })] }]);
-    expect((document.querySelector('[data-part="more-tools"]') as HTMLDetailsElement).open).toBe(true);
+    expect(document.querySelector('[data-part="more-tools"]')).toBeNull();
+    expect(row("pipedrive").closest("details")).toBeNull();
   });
   it("a list with no More tools has no fold", () => {
     view([{ group: "in", tools: [tool({})] }]);
@@ -180,7 +182,7 @@ describe("ConnectList: the rest", () => {
 
 describe("ConnectList: the technical fold and the sheet panel", () => {
   const web = (over: Partial<Tool> = {}) => tool({ id: "out-web_address", group: "out", mark: "web_address", nameKey: "web_address", factKey: "web_address.none", steps: false, href: "/developers?tab=hooks", technical: true, ...over });
-  const mail = () => tool({ id: "email_forward", mark: "email_forward", nameKey: "email_forward", factKey: "email_forward.none", technical: true, more: false });
+  const mail = (over: Partial<Tool> = {}) => tool({ id: "portals", mark: "email_forward", nameKey: "portals", factKey: "portals.none", technical: true, more: false, ...over });
   it("a collapsed 'More options (for technical users)' fold holds the web-address tool and the address-based lead cards, each with Have us set it up; nothing else is in it", () => {
     view([{ group: "in", tools: [tool({}), mail()] }, { group: "out", tools: [web()] }]);
     const fold = document.querySelector('[data-part="technical"]') as HTMLDetailsElement;
@@ -192,12 +194,16 @@ describe("ConnectList: the technical fold and the sheet panel", () => {
     expect(document.querySelector('[data-tool="google_sheets"]')!.closest('[data-part="technical"]')).toBeNull();
     expect(within(fold).getByRole("link", { name: /Send results to a web address/ })).toHaveAttribute("href", "/app/tenants/t1/developers?tab=hooks");
   });
-  it("there is no fold when there is nothing technical (and it opens by itself when something in it needs a look)", () => {
+  it("there is no fold when there is nothing technical; a technical tool that is connected or needs a look is in the open list", () => {
     view([{ group: "in", tools: [tool({})] }]);
     expect(document.querySelector('[data-part="technical"]')).toBeNull();
     cleanup();
     view([{ group: "out", tools: [web({ state: "needs_attention" })] }]);
-    expect((document.querySelector('[data-part="technical"]') as HTMLDetailsElement).open).toBe(true);
+    expect(document.querySelector('[data-part="technical"]')).toBeNull();
+    expect(row("web_address").textContent).toContain("Needs a look");
+    cleanup();
+    view([{ group: "in", tools: [mail({ state: "connected", received7d: 2, lastAt: "2026-12-04T10:00:00Z" })] }]);
+    expect(row("email_forward").closest("details")).toBeNull();
   });
   it("a sheet that needs a look has ONE button 'Check again' that reads it now, with the address to share and the two choices when the sheet is not shared", async () => {
     const resume = vi.fn(async () => ({ ok: true as const }));
@@ -242,5 +248,47 @@ describe("ConnectList: one tool in both columns", () => {
     view([{ group: "in", tools: [pullRow({ state: "not_connected", pull: null, action: "connect", oauth: "zoho_crm" })] }], [], vi.fn(async () => ({ ok: false as const, error: "crm:mfa" })));
     expect(within(row("zoho_crm")).getByRole("button", { name: "Connect: Zoho CRM" })).toBeInTheDocument();
     expect(row("zoho_crm")).toHaveTextContent("New leads can come in from here too.");
+  });
+});
+
+describe("ConnectList: the owner's order and folds (23 Dec 2026)", () => {
+  const out = (type: string, label: string, over: Partial<Tool> = {}) => tool({ id: `out-${type}`, group: "out", mark: type, nameKey: null, label, factKey: "out.none", steps: false, type, ...over });
+  const lead = (id: string, mark: string, over: Partial<Tool> = {}) => tool({ id, mark, nameKey: id, factKey: `${id}.none`, ...over });
+  const ids = (sel: string) => [...document.querySelectorAll(`${sel} > li, ${sel} > ul > li`)].map((e) => e.getAttribute("data-tool"));
+  const all = (over: { salesforce?: Partial<Tool>; meta?: Partial<Tool> } = {}): Sections => [
+    { group: "in", tools: [lead("sheet", "sheets"), lead("form", "website"), lead("facebook", "meta", over.meta), lead("whatsapp", "whatsapp"), lead("google_ads", "google_ads", { more: true }), lead("indiamart", "indiamart", { more: true }), lead("files", "files", { more: true }), lead("missed_calls", "missed_calls", { more: true })] },
+    { group: "out", tools: [out("hubspot", "HubSpot"), out("zoho_crm", "Zoho CRM"), out("pipedrive", "Pipedrive"), out("salesforce", "Salesforce", { more: true, ...over.salesforce })] },
+    { group: "cal", tools: [tool({ id: "calendly", group: "cal", mark: "calendly", nameKey: "calendly", factKey: "booking.none", more: true })] },
+  ];
+  it("WhatsApp, website form, Google Sheet, HubSpot, Zoho CRM, Pipedrive, then the rest; ONE More tools that names a few of what is inside", () => {
+    view(all());
+    expect(ids('[data-part="main-tools"]')).toEqual(["whatsapp", "website", "google_sheets", "hubspot", "zoho_crm", "pipedrive", "meta"]);
+    expect(document.querySelectorAll('[data-part="more-tools"]')).toHaveLength(1);
+    expect(ids('[data-part="more-tools"]')).toEqual(["google_ads", "indiamart", "files", "missed_calls", "salesforce", "calendly"]);
+    expect(document.querySelector('[data-part="more-hint"]')?.textContent).toBe("Google Ads lead forms, IndiaMART, Excel or CSV file, Missed calls and more");
+  });
+  it("a tool of More tools that is connected or paused moves to the open list with its status", () => {
+    view(all({ salesforce: { state: "connected", action: "change", paused: true } }));
+    expect(ids('[data-part="main-tools"]')).toContain("salesforce");
+    expect(row("salesforce").textContent).toContain("Paused. Nothing is sent until you resume.");
+  });
+  it("a tool with two jobs says only the one that is on", () => {
+    view([{ group: "in", tools: [lead("sheet", "sheets", { state: "connected", received7d: 3, lastAt: "2026-12-04T10:00:00Z", action: "change" })] }, { group: "out", tools: [out("google_sheets", "", { nameKey: "sheet", factKey: "sheet.out" })] }]);
+    expect([...row("google_sheets").querySelectorAll("[data-chip]")].map((e) => e.getAttribute("data-chip"))).toEqual(["in"]);
+    expect(row("google_sheets").querySelector('[data-part="does"]')).toBeNull();
+  });
+  it("the Facebook lead ads row is as it was before (Meta is reviewing the app)", () => {
+    view(all());
+    expect(row("meta").textContent).toContain("Customers come in: Not connected");
+    expect(row("meta").textContent).toContain("People who fill your ad form.");
+  });
+  it("Developers is a row of the technical fold where its screens are on, and nowhere without them", () => {
+    render(<ConnectList words={words} lang="en" base={base} sections={all()} failed={[]} now={NOW} developers />);
+    const fold = document.querySelector('[data-part="technical"]') as HTMLDetailsElement;
+    expect(fold.open).toBe(false);
+    expect(within(fold).getByRole("link", { name: "Open: Developers", hidden: true })).toHaveAttribute("href", `${base}/developers`);
+    cleanup();
+    view(all());
+    expect(document.querySelector('[data-part="technical"]')).toBeNull();
   });
 });

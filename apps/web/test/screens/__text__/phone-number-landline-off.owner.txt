@@ -1,5 +1,5 @@
 # Phone numbers
-The number your customers call. Your assistant answers it.
+The number your customers call.
 [button type=button: Refresh]
 {role=status}
 Your number
@@ -8,6 +8,7 @@ Type
 Landline
 Calls
 Off. Calls are not answered yet.
+Your assistant can take one call at a time.
 summary:
 ## Before you start calling
 Read the six rules Hide the six rules

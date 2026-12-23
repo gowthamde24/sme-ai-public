@@ -134,6 +134,7 @@ import { BusinessSimple, LanguageSimple, NotificationsSimple } from "@/component
 import { readSettingsV6 } from ".././settings-v6-data";
 import { createKeyAction, revokeKeyAction, rotateKeyAction } from ".././developer-actions";
 import { offeredLangs } from "@/lib/languages";
+import { shownWithSaved } from "@/lib/launch-langs";
 import { LimitsView } from "@/components/v2/app/limits/LimitsView";
 import { readLimits, readLimitsRaw } from "@/lib/limits/source";
 import { LimitsControls } from "@/components/v2/app/limits/LazyLimitsControls";
@@ -554,7 +555,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
                       name={businessProfile.name}
                       town={businessProfile.town ?? ""}
                       languages={businessProfile.languages.length > 0 ? businessProfile.languages : [lang]}
-                      choices={BUSINESS_LANGUAGES}
+                      choices={shownWithSaved(BUSINESS_LANGUAGES, businessProfile.languages)}
                       canEdit
                       examples={examplesFor(pack?.packId, ["shop_name", "town", "address"], lang)}
                       owner={workspace && typeList && typeList.groups.length > 0 ? { groups: typeList.groups, typeWords: typeList.words, otherId: typeList.otherId, type: workspace.type, typeLabel: workspace.typeLabel ?? "", phone: workspace.phone ?? "" } : null}
@@ -567,7 +568,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
                     name={businessProfile.name}
                     town={businessProfile.town ?? ""}
                     languages={businessProfile.languages.length > 0 ? businessProfile.languages : [lang]}
-                    choices={BUSINESS_LANGUAGES}
+                    choices={shownWithSaved(BUSINESS_LANGUAGES, businessProfile.languages)}
                     usedIn={workspace?.nameUsedIn ?? []}
                     owner={workspace && typeList && typeList.groups.length > 0 ? { groups: typeList.groups, typeWords: typeList.words, otherId: typeList.otherId, type: workspace.type, typeLabel: workspace.typeLabel ?? "", phone: workspace.phone ?? "" } : null}
                   />
@@ -635,7 +636,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
                 name={mine.data.displayName ?? ""}
                 addressAs={mine.data.addressAs}
                 language={mine.data.language ?? lang}
-                choices={PROFILE_LANGUAGES}
+                choices={shownWithSaved(PROFILE_LANGUAGES, [mine.data.language])}
                 pictureUrl={mine.data.pictureUrl}
                 own={mine.data.picture === "own"}
                 email={user.email}
@@ -786,7 +787,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
             {jobsScreens() !== "off" ? (
               <>
                 <h2 className={`${pageH2} mt-0`}>{t("sv6.lang.title")}</h2>
-                <LanguageSimple plain={settingsOpen()} bare words={wordsFor(lang, ["jobs.set.", "settings.biz.", "settings.language.", "set.f."])} lang={lang} theme={theme} assistant={workspace ? { name: workspace.name, town: workspace.city ?? "", languages: workspace.languages.filter((l) => (BUSINESS_LANGUAGES as readonly string[]).includes(l)), choices: BUSINESS_LANGUAGES, save: saveBusinessAction.bind(null, tenantId) } : null} />
+                <LanguageSimple plain={settingsOpen()} bare words={wordsFor(lang, ["jobs.set.", "settings.biz.", "settings.language.", "set.f."])} lang={lang} theme={theme} assistant={workspace ? { name: workspace.name, town: workspace.city ?? "", languages: workspace.languages.filter((l) => (BUSINESS_LANGUAGES as readonly string[]).includes(l)), choices: shownWithSaved(BUSINESS_LANGUAGES, workspace.languages.filter((l) => (BUSINESS_LANGUAGES as readonly string[]).includes(l))), save: saveBusinessAction.bind(null, tenantId) } : null} />
               </>
             ) : (
               <>

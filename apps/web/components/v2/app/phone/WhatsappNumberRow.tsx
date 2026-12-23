@@ -14,7 +14,9 @@ const TONE: Record<string, string> = { connected: "text-green-text", connecting:
  */
 export function WhatsappNumberRow({ account, words, href }: { account: WhatsappAccount | null; words: Words; href: string }): ReactElement | null {
   if (!account) return null;
-  const { state } = connectionState(account);
+  const { state, why } = connectionState(account);
+  // the API does not say WHO switched a number off (the shop itself, or Meta), so the state word stays; either way the next step is to connect it again
+  const again = why === "disabled" || why === "moved";
   const phone = account.configured ? account.display_phone : null;
   return (
     <section data-part="wa-number" aria-labelledby="wa-number-title" className="mt-6 max-w-2xl border-y border-line py-4">
@@ -28,7 +30,7 @@ export function WhatsappNumberRow({ account, words, href }: { account: WhatsappA
       <p className="mt-1 mb-0 text-[15px] text-muted">{w(words, "phn.wa.body")}</p>
       <p className="m-0">
         <Link href={href} prefetch={false} className="inline-flex min-h-11 items-center text-[15px] font-semibold text-brand-text underline underline-offset-4">
-          {w(words, state === "not_connected" ? "phn.wa.connect" : "phn.wa.open")}
+          {w(words, again ? "phn.wa.again" : state === "not_connected" ? "phn.wa.connect" : "phn.wa.open")}
         </Link>
       </p>
     </section>
