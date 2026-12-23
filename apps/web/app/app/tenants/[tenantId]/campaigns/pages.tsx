@@ -29,6 +29,7 @@ import { listProgrammes } from "@/lib/api/education";
 import { listTemplates } from "@/lib/api/whatsapp";
 import { clock } from "@/lib/clock";
 import { hasModule } from "@/lib/packs/has";
+import { LAUNCH_LANGS, withKept } from "@/lib/languages";
 import { readCampaignCalls } from "@/lib/call-settings/campaign-source";
 import { callSettingsScreens, designV6, offerScreens } from "@/lib/screens/flag";
 import { CampaignsV6 } from "@/components/v2/app/campaigns/CampaignsV6";
@@ -150,7 +151,7 @@ export async function CampaignFormPage(ctx: CampaignContext & { campaignId: stri
     <main className={pageMain} lang={lang}>
       <h1 className="mb-4 font-display text-[26px] font-semibold leading-[1.15] md:text-4xl">{campaignWords(lang)[campaign ? "camp.edit.title" : ctx.announcements ? "camp.ann.add" : "camp.new.title"]}</h1>
       {!campaign && !ctx.announcements ? <div className="mb-4 max-w-3xl"><CallingRules words={wordsFor(lang, ["calling.rules."])} own={await readOwnCallHours({ token: accessToken, tenantId }, wordsFor(lang, ["calling.rules."]))} /></div> : null}
-      <CampaignForm base={base} campaignId={id} campaign={campaign} kinds={kinds} templates={templates} words={campaignWords(lang)} actions={{ save: saveCampaignAction.bind(null, tenantId) }} {...(ctx.announcements ? { afterTab: "audience" } : {})} />
+      <CampaignForm base={base} campaignId={id} campaign={campaign} kinds={kinds} languages={withKept(LAUNCH_LANGS, campaign?.language)} templates={templates} words={campaignWords(lang)} actions={{ save: saveCampaignAction.bind(null, tenantId) }} {...(ctx.announcements ? { afterTab: "audience" } : {})} />
     </main>
   );
 }

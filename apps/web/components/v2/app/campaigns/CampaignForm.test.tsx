@@ -5,6 +5,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: 
 
 import { parseCampaign } from "@/lib/api/campaigns";
 import { CAMPAIGN, CAMPAIGN_RUNNING_JSON, TEMPLATE } from "@/lib/api/campaigns-fixtures";
+import { LAUNCH_LANGS, withKept } from "@/lib/languages";
 
 import { BASE, WORDS } from "../materials/mat-test-kit";
 import { CampaignForm, type CampaignFormActions } from "./CampaignForm";
@@ -13,7 +14,7 @@ const TEMPLATES = [{ id: TEMPLATE, name: "payment_reminder_en", language: "en" }
 function show(over: Partial<React.ComponentProps<typeof CampaignForm>> = {}, save?: CampaignFormActions["save"]) {
   const go = vi.fn();
   const actions = { save: vi.fn(save ?? (async () => ({ ok: true as const, campaignId: CAMPAIGN, backToDraft: false }))) };
-  render(<CampaignForm base={BASE} campaignId={CAMPAIGN} campaign={null} kinds={["payment_due", "delivery_update"]} templates={TEMPLATES} words={WORDS} actions={actions} go={go} {...over} />);
+  render(<CampaignForm base={BASE} campaignId={CAMPAIGN} campaign={null} kinds={["payment_due", "delivery_update"]} languages={withKept(LAUNCH_LANGS, over.campaign?.language)} templates={TEMPLATES} words={WORDS} actions={actions} go={go} {...over} />);
   return { actions, go };
 }
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });

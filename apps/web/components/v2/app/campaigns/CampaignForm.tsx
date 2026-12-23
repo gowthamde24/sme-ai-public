@@ -11,7 +11,6 @@ import { errorLine, field, help, label, primary, quiet, secondary } from "../vis
 import { MAX_STEPS, exampleText, fieldsFor, fieldsUsed, insertField, isMoneyKind, readSteps, stepPhrase, type Field, type StepDraft } from "./campaign-logic";
 import type { Kind } from "@/lib/api/campaigns";
 import type { CallLang } from "@/lib/assistant/types";
-import { LAUNCH_LANGS, withKept } from "@/lib/languages";
 import { cardBox } from "../Card";
 
 type Refused = { ok: false; error: string; mfa?: boolean };
@@ -26,7 +25,7 @@ const EXAMPLE: Record<Field, string> = { name: "Ravi Kumar", amount: "₹12,500.
  * changes once made. The text is one fixed line with merge fields (name, amount, due date, reference, business): the amount is a number from your list or ledger, never made up. Steps are days from each person's own date
  * and a time of day. A money reminder may add a call step for a person who did not reply and has not paid. Saving an approved campaign sends it back to draft: it has to be checked and approved again.
  */
-export function CampaignForm(p: { base: string; campaignId: string; campaign: CampaignOut | null; kinds: readonly Kind[]; templates: readonly TemplateChoice[]; words: TodayWords; actions: CampaignFormActions; go?: (href: string) => void; afterTab?: string }) {
+export function CampaignForm(p: { base: string; campaignId: string; campaign: CampaignOut | null; kinds: readonly Kind[]; languages: readonly CallLang[]; templates: readonly TemplateChoice[]; words: TodayWords; actions: CampaignFormActions; go?: (href: string) => void; afterTab?: string }) {
   const { words, campaign } = p;
   const router = useRouter();
   const go = p.go ?? ((href: string) => router.push(href));
@@ -95,7 +94,7 @@ export function CampaignForm(p: { base: string; campaignId: string; campaign: Ca
         <div>
           <label htmlFor="cf-lang" className={label}>{say(words, "camp.field.language")}</label>
           <select id="cf-lang" value={language} disabled={busy} onChange={(e) => { setLanguage(e.target.value as CallLang); setTemplate(""); }} aria-describedby="cf-lang-h" className={field}>
-            {withKept(LAUNCH_LANGS, campaign?.language).map((l) => (<option key={l} value={l}>{say(words, `today.lang.${l}`)}</option>))}
+            {p.languages.map((l) => (<option key={l} value={l}>{say(words, `today.lang.${l}`)}</option>))}
           </select>
           <p id="cf-lang-h" className={help}>{say(words, "camp.field.language.help")}</p>
         </div>
