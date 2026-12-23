@@ -1,6 +1,6 @@
 """The phone assistant's model, with the rules of a call in code (job phone-calls part 3). Wraps a streaming model and decides, BEFORE the model is asked, the replies a call must get right every time:
 
-  * "are you a robot?" -> the honest answer from `opening.honesty`, never the model's;
+  * "are you a robot?" -> the honest answer from `opening.honesty`, never the model's; when something else was asked in the same breath, the model answers that after it;
   * "do not call me again" -> the fixed acknowledgement, and the call ends after it;
   * a voicemail or phone-menu greeting in the first lines -> nothing is said to it (or, if the workspace asked for a message, one short fixed message), and the call ends;
 and, after the model, it cuts any reply that starts to claim it is human and puts the honest answer in its place.
@@ -15,9 +15,32 @@ from collections.abc import AsyncIterator, Callable
 
 from app.conversation import owner_note
 from app.conversation.parts import StreamingLlm
-from app.opening.honesty import claims_to_be_human, is_identity_question
+from app.opening.honesty import (
+    about_the_goods,
+    about_this_thing,
+    asked_besides,
+    claims_to_be_human,
+    is_identity_question,
+)
 from app.talk_training import follow_up as follow_up_mod
 from app.telephony import call_back_number, closing, persona, triggers
+
+SENTENCE_END = re.compile(r"[.!?\u0964]+[\"')\u201d]*(?:\s+|$)")
+_SHORTENED = re.compile(r"(?:^|[\s(])(?:rs|dr|st|రూ|డా|रु|रू|डॉ|ರೂ|ಡಾ)$", re.IGNORECASE)   # "Rs. 900", "Dr. Rao": no sentence ends here
+_NUMBER_OR_NO = re.compile(r"(?:\d|(?:^|[\s(])nos?)$", re.IGNORECASE)   # "2." can go on as "2.5", "No." as "No. 5"; when a word follows, it was the end
+_ONLY_NO = re.compile(r"\W*(?:no|yes|yeah|అవును|కాదు|లేదు|हाँ|हां|जी|नहीं|ಹೌದು|ಇಲ್ಲ|ಅಲ್ಲ)(?![\w\u0900-\u0d7f])", re.IGNORECASE)
+
+
+def first_sentence(text: str) -> int:
+    """Where the first whole sentence of a reply that is still arriving ends (0: not yet). A short beginning ("No, sir.") waits for what comes after it."""
+    for m in SENTENCE_END.finditer(text):
+        before, after = text[:m.start()], text[m.end():m.end() + 1]
+        if text[m.start()] == "." and (_SHORTENED.search(before) or (_NUMBER_OR_NO.search(before) and (not after or after.isdigit()))):
+            continue
+        words = len(before.split())
+        if words >= (4 if _ONLY_NO.match(before) else 2):
+            return m.end()
+    return 0
 
 VOICEMAIL_LOOKS = 2   # only the first lines of a call can be a mailbox greeting
 
@@ -37,6 +60,7 @@ class PhoneLlm:
         self.awaiting_confirm = False   # "shall we not call you again?" was asked and not yet answered: a call that ends now counts as "do not call" (for the Owner to review)
         self.late_refusal: Callable[[], str | None] = lambda: None   # "stop" | "unsure": a "do not call me" that recogniser was late with, or not sure of; read once
         self.also_heard: Callable[[], tuple[str, ...]] = tuple   # the same turn as a second recogniser wrote it (a caller in another language than the call's: app/telephony/language_ear.py); the fixed rules below look at both
+        self._denied = False            # a reply about the goods ended on "it is not a machine" and named no goods
         self.invited = False            # "anything else?" was said once in this call
         self.awaiting_more = False      # ... and not yet answered
         self.fixed_reply = False        # the reply being streamed is one of the phone's own fixed lines (no model words in it): the whisper check leaves it alone
@@ -57,6 +81,44 @@ class PhoneLlm:
     def _event(self, name: str) -> None:
         if self._on_event is not None:
             self._on_event(name)
+
+    async def _after_admitting(self, system: str, messages: list[dict[str, str]], model: str, language: str, about_goods: bool) -> AsyncIterator[str]:
+        """The model's answer to the rest of a turn whose identity question has been answered: whole sentences, none that claims to be human. When that leaves nothing the model is asked once more; then the usual line for
+        "I do not have that here" is said, so a question is never left with the AI sentence only."""
+        for _ in range(2):
+            held, said = "", ""
+            async for piece in self._inner.stream(system, messages, model):
+                held += piece
+                while (end := first_sentence(held)) and not (claims_to_be_human(said + held[:end], about_goods=about_goods) and claims_to_be_human(said + held, about_goods=about_goods)):   # (a good sentence is kept, also when a claim comes in the same piece)
+                    yield held[:end]
+                    said, held = said + held[:end], held[end:]
+                if claims_to_be_human(said + held, about_goods=about_goods, unfinished=True):
+                    held = ""
+                    break
+            if claims_to_be_human(said + held, about_goods=about_goods):
+                held = ""
+            if held.strip():
+                yield held
+            if said or held.strip():
+                return
+        if self.no_number:
+            yield call_back_number.NO_NUMBER_HANDOVER.get(language, call_back_number.NO_NUMBER_HANDOVER["en"])
+        else:
+            yield follow_up_mod.deflect_line(language, self.follow_up or follow_up_mod.TEAM)
+
+    async def _about_goods(self, pieces: AsyncIterator[str]) -> AsyncIterator[str]:
+        """The answer to "machine or handloom?": "it is not a machine" waits for the words that say how it is made. When none come, `stream` cuts it like any other claim."""
+        said = held = ""
+        self._denied = False
+        async for piece in pieces:
+            held += piece
+            if claims_to_be_human(said + held, about_goods=True) and not claims_to_be_human(said + held, about_goods=True, unfinished=True):
+                continue
+            yield held
+            said, held = said + held, ""
+        if held:
+            self._denied = True
+            yield held
 
     async def stream(self, system: str, messages: list[dict[str, str]], model: str) -> AsyncIterator[str]:
         self.fixed_reply = True   # until the model is really asked below
@@ -106,11 +168,23 @@ class PhoneLlm:
             self._event("handover")
             yield self._handover(language)
             return
-        if any(is_identity_question(text) for text in both):
+        asked = next((text for text in both if is_identity_question(text)), None)
+        admitted = asked is not None
+        about_goods = any(about_the_goods(text) for text in both) and all(about_this_thing(text) for text in both if is_identity_question(text))   # "is this a machine?", "machine or handloom?": "it is handmade, not a machine" is a right answer
+        if asked is not None:
             self.honest_answers += 1
-            yield self._honest(language)
-            return
-        if any(triggers.person_requested(text) for text in both):
+            rest = asked if about_this_thing(asked) else asked_besides(asked)   # ("is this a machine?" may be about the goods: all of it is answered too)
+            if rest is None:
+                yield self._honest(language)
+                return
+            # "Are you a robot? What is the price?" (24 Dec 2026): the fixed sentence first, always; then the model answers the rest, which is all it is shown of this turn
+            yield self._honest(language) + " "
+            content = messages[-1]["content"] if messages and messages[-1].get("role") == "user" else ""
+            if not content:
+                return
+            messages = [*messages[:-1], {**messages[-1], "content": content.replace(last, rest, 1) if last and last in content else rest}]
+            last = rest
+        elif any(triggers.person_requested(text) for text in both):
             # "let me talk to a person" (owner, 5 Nov 2026): the fixed hand-over line, and the call ends after it; the team calls back (Today shows the call); checked AFTER the identity question, which is answered honestly
             self._event("handover")
             yield self._handover(language)
@@ -119,16 +193,20 @@ class PhoneLlm:
         held = ""   # text that may be the start of the end mark ("[EN" ... "D]"): held back until it is clear
         mark = persona.END_MARK
         invitation = closing.InvitationFilter(first=not invited_before)
-        self.fixed_reply = False
+        self.fixed_reply = admitted   # (the honest sentence stays first: no whisper check asks for the reply again)
         # 3 Dec 2026: a goodbye is allowed ONLY when the caller's last turn closes (a no / nothing else / that's all / bye, or a bare 'okay' right after the invitation): 'కాస్ట్ చెప్తారా?' and 'అదే ప్రైస్ డీటెయిల్స్ కావాలి' were answered with 'bye' and the line hung up
         stripper = None if closing.is_closing_signal(last, asked_more=asked_more) else closing.GoodbyeStripper()
         may_close = stripper is None   # only a closing caller turn lets the model's own goodbye arm the hang-up
         end_blocked = False            # the model wrote the end mark in a place the stripper could not take out (a long sentence): not acted on
-        model_pieces = self._inner.stream(system, messages, model)
+        model_pieces = self._after_admitting(system, messages, model, language, about_goods) if admitted else self._inner.stream(system, messages, model)
+        self._denied = False
+        if about_goods and not admitted:
+            model_pieces = self._about_goods(model_pieces)
         async for piece in invitation.run(stripper.run(model_pieces) if stripper is not None else model_pieces):
-            if claims_to_be_human(said + piece):
-                self.honest_answers += 1
-                yield self._honest(language)
+            if claims_to_be_human(said + piece, about_goods=about_goods, unfinished=not self._denied):
+                if not admitted:   # (else it was said at the start of this reply)
+                    self.honest_answers += 1
+                    yield self._honest(language)
                 return
             said += piece
             held += piece

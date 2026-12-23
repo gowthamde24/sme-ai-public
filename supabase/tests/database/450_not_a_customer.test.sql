@@ -90,7 +90,7 @@ select is(pg_temp.phone('w.d2', '0011000003'), 'stored', 'setup: the shop answer
 insert into public.contacts (id, tenant_id, company_id, full_name, phone) select tests.rid('dup_c'), tests.tid('a'), c.company_id, 'Same person again', c.phone from public.contacts c where c.id = pg_temp.contact_of('0011000003');
 insert into suppression.contact_keys (tenant_id, contact_id, phone_hmac, key_version) values (tests.tid('a'), tests.rid('dup_c'), pg_temp.hmac('0011000003'), 1);
 insert into public.store_visits (id, tenant_id, lead_id, contact_id, company_id, visit_date, starts_at, ends_at, purpose, request_sha256, created_by)
-select tests.rid('visit_d'), tests.tid('a'), l.id, l.contact_id, l.company_id, (now() + interval '2 days')::date, now() + interval '2 days', now() + interval '2 days 30 minutes', 'Visit', repeat('6', 64), tests.uid('a_owner')
+select tests.rid('visit_d'), tests.tid('a'), l.id, l.contact_id, l.company_id, ((now() + interval '2 days') at time zone 'Asia/Kolkata')::date, now() + interval '2 days', now() + interval '2 days 30 minutes', 'Visit', repeat('6', 64), tests.uid('a_owner')
   from public.leads l where l.id = pg_temp.lead_of('0011000003');
 create temp table d_lead as select pg_temp.lead_of('0011000003') as id;
 select is(pg_temp.nac('a_admin', (select id from d_lead), 'req_d0'), 'ERR:42501', 'D1 an Admin cannot press it');

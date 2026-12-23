@@ -80,6 +80,7 @@ vi.mock("@/components/v2/app/my-assistant/LazyMyAssistant", async () => ({
   KnowledgeStep: (await import("@/components/v2/app/lead-setup/KnowledgeStep")).KnowledgeStep,
 }));
 // Settings, Quotes (J39): the two policy forms are lazy chunks on a real page; the snapshot draws them itself
+vi.mock("@/components/v2/app/campaigns/LazyCampaignForm", async () => ({ CampaignForm: (await import("@/components/v2/app/campaigns/CampaignForm")).CampaignForm }));
 vi.mock("@/components/v2/app/campaigns/LazyOffer", async () => ({ OfferForm: (await import("@/components/v2/app/campaigns/OfferForm")).OfferForm, OfferAudience: (await import("@/components/v2/app/campaigns/OfferAudience")).OfferAudience }));
 vi.mock("@/components/v2/app/materials/LazyPolicyForm", async () => ({ PolicyForm: (await import("@/components/v2/app/materials/PolicyForm")).PolicyForm }));
 vi.mock("@/app/app/tenants/[tenantId]/quote-policy/LazyQuotePolicyForm", async () => ({ QuotePolicyForm: (await import("@/app/app/tenants/[tenantId]/quote-policy/quote-policy-form")).QuotePolicyForm }));

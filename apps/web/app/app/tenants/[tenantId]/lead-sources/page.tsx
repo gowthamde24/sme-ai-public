@@ -30,6 +30,8 @@ import {
   rotateSourceAction,
   sourceStatusAction,
 } from "../lead-sources-actions";
+import { RowsLeftOut } from "@/components/v2/app/RowsLeftOut";
+import { skippedRows } from "@/lib/api/shape";
 import { leadDeskContext } from "../lead-desk-prelude";
 import { menuTitle } from "../menu-title";
 import { syncAllSheetsAction } from "../import-actions";
@@ -78,6 +80,7 @@ export default async function LeadSourcesRoute({
   const words = wordsFor(lang, [
     "scc.",
     "lsrc.",
+    "rows.left_out",
     "cln.",
     "calling.rules.",
     "lsg.",
@@ -93,6 +96,8 @@ export default async function LeadSourcesRoute({
   ]);
   const list =
     read.mode === "ok" ? (
+      <>
+      <RowsLeftOut n={skippedRows(read.sources)} text={(words["rows.left_out"] ?? "").replace("{n}", String(skippedRows(read.sources)))} />
       <LazyLeadSources
         consentLine={consentLineScreens() ? { lines: consentLines(got.ctx.tenant.name), words: { title: words["cln.title"] ?? "", hint: words["cln.hint"] ?? "", copy: words["cln.copy"] ?? "", copied: words["cln.copied"] ?? "", langs: { en: "English", te: "తెలుగు", hi: "हिन्दी", kn: "ಕನ್ನಡ" } } } : null}
         metaConnect={facebook !== "off"}
@@ -109,6 +114,7 @@ export default async function LeadSourcesRoute({
           discard: discardUnparsedAction.bind(null, tenantId),
         }}
       />
+      </>
     ) : null;
   return (
     <main className={pageMain} lang={lang}>
