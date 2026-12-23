@@ -340,6 +340,19 @@ class RuleOut(_Out):
     usage: UsageOut
 
 
+class RuleCounts(_Out):
+    """public.outreach_rules_counts: one rule per enquiry source (the one that is on, else the one that was on last; a replaced rule is not counted)."""
+
+    running: int
+    paused: int
+    running_call: int
+    running_message: int   # rules that only send a message: 0 while the database refuses them (call first, migration 20261231140000)
+    paused_owner: int
+    paused_staff: int
+    paused_limit: int
+    paused_plan: int
+
+
 class ResultOut(_Out):
     item_id: uuid.UUID
     status: Literal["waiting", "stopped"]

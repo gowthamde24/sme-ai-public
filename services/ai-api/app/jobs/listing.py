@@ -24,7 +24,7 @@ def job_id(tenant_id: uuid.UUID, kind: str) -> uuid.UUID:
     return uuid.uuid5(_NAMESPACE, f"{tenant_id}:{kind}")
 
 
-def _job(tenant_id: uuid.UUID, kind: str, *, enabled: bool, status: str, code: str, params: dict[str, Any] | None = None, plan_gate: str | None = None, fix: dict[str, Any] | None = None, last_run_at: datetime | None = None) -> dict[str, Any]:
+def _job(tenant_id: uuid.UUID, kind: str, *, enabled: bool, status: str, code: str, params: dict[str, Any] | None = None, plan_gate: str | None = None, fix: dict[str, Any] | None = None, last_run_at: datetime | None = None, rules: dict[str, int] | None = None) -> dict[str, Any]:
     return {
         "id": str(job_id(tenant_id, kind)),
         "kind": kind,
@@ -36,30 +36,38 @@ def _job(tenant_id: uuid.UUID, kind: str, *, enabled: bool, status: str, code: s
         "last_run_at": last_run_at.isoformat() if last_run_at else None,
         "fix": fix,
         "plan_gate": {"code": plan_gate} if plan_gate else None,
+        "rules": rules,   # speed_to_lead only: {running, paused, running_call, running_message}, one rule per enquiry source; null for the other jobs and when the numbers cannot be read
+        "business_name_missing": None,   # answer_calls fills it: true when the business has no name yet; null for the other jobs and when the assistant status cannot be read
     }
 
 
 def _speed_to_lead(runtime: Any, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
     kind = "speed_to_lead"
-    rules = runtime.outreach.rules(token, tenant_id) if runtime.outreach is not None else []
-    if not rules:
-        return _job(tenant_id, kind, enabled=False, status="paused", code="not_set_up")
-    live = [r for r in rules if r.active]
-    reasons = {r.paused_reason for r in rules if not r.active}
-    if len(live) == len(rules):
-        return _job(tenant_id, kind, enabled=True, status="running", code="rules_on", params={"count": len(rules)})
-    if "billing" in reasons:
-        return _job(tenant_id, kind, enabled=False, status="waiting", code="paused_by_plan", plan_gate="billing_blocked")
-    if reasons & {"cap_calls", "cap_minutes"}:
-        return _job(tenant_id, kind, enabled=False, status="waiting", code="cap_reached", params={"count": len(rules) - len(live)})
-    return _job(tenant_id, kind, enabled=False, status="paused", code="paused_by_owner", params={"count": len(rules)})
+    # numbers only, from a function every member may read: the rules themselves (and the calling policy) are closed to Sales and Viewer, who must still be told truly whether anything runs
+    n = runtime.outreach.rules_counts(token, tenant_id) if runtime.outreach is not None else None
+    rules = {"running": n.running, "paused": n.paused, "running_call": n.running_call, "running_message": n.running_message} if n is not None else None
+    if n is None or n.running + n.paused == 0:
+        return _job(tenant_id, kind, enabled=False, status="paused", code="not_set_up", rules=rules)
+    if n.paused == 0:
+        return _job(tenant_id, kind, enabled=True, status="running", code="rules_on", params={"count": n.running}, rules=rules)
+    # some of each: `enabled` is false, and `rules` says what really runs
+    if n.paused_plan:
+        return _job(tenant_id, kind, enabled=False, status="waiting", code="paused_by_plan", plan_gate="billing_blocked", rules=rules)
+    if n.paused_limit:
+        return _job(tenant_id, kind, enabled=False, status="waiting", code="cap_reached", params={"count": n.paused}, rules=rules)
+    return _job(tenant_id, kind, enabled=False, status="paused", code="paused_by_support" if n.paused_staff else "paused_by_owner", params={"count": n.paused}, rules=rules)
 
 
 def _answer_calls(runtime: Any, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+    live = _assistant_state(runtime, token, tenant_id)
+    missing = getattr(live, "missing", None)
+    return {**_answer_calls_job(runtime, token, tenant_id, live), "business_name_missing": None if missing is None else "business_name" in missing}
+
+
+def _answer_calls_job(runtime: Any, token: str, tenant_id: uuid.UUID, live: Any) -> dict[str, Any]:
     kind = "answer_calls"
     # 19 Dec 2026: ONE rule with "My assistant" and the web: the assistant status's phone_number_state (none / getting_ready / ready) and its live state.
     # The old line read (phone_line_for_tenant) only knows the dropped providers (exotel, plivo, vobiz), so a VoiceLink number always read as "no number".
-    live = _assistant_state(runtime, token, tenant_id)
     phone = getattr(live, "phone_number_state", None) if live is not None else None
     if phone in ("none", "getting_ready", "ready"):
         if phone == "none":

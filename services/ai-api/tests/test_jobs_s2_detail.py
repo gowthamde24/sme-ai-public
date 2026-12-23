@@ -6,6 +6,7 @@ catalogue read and written through its subsystem's own function, the switch (pau
 from __future__ import annotations
 
 import uuid
+from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -19,7 +20,9 @@ from app.jobs import catalogue, listing
 from app.jobs.trust import REFUSALS, JobsRefused
 from app.jobs.wiring import JobsRuntime
 from app.outreach import models as om
+from app.outreach.errors import OutreachStateError
 from app.tenancy.repository import MfaRequired
+from tests.dr_outreach_fakes import current_rules, rule_counts
 from tests.fakes import TENANT_A, TENANT_B, auth, make_client
 
 PACKS = Path(__file__).resolve().parents[3] / "packages" / "packs"
@@ -34,8 +37,8 @@ def url(kind: str) -> str:
 
 
 # ------------------------------------------------------------------------------------------------------------------ the fakes: each one keeps what it was told, like the real subsystem keeps its rows
-def rule(n: int = 1, *, active: bool = True, reason: str | None = None, within: int = 0, channel: str = "call", language: str = "auto") -> Any:
-    return SimpleNamespace(id=uuid.UUID(int=0x500 + n), source=f"src{n}", action="call_within_minutes", within_minutes=within, goal="general", channel=channel, language=language, questions=["Which item?"],
+def rule(n: int = 1, *, active: bool = True, reason: str | None = None, within: int = 0, channel: str = "call", language: str = "auto", source: str | None = None, off_since: datetime | None = None) -> Any:
+    return SimpleNamespace(id=uuid.UUID(int=0x500 + n), source=source or f"src{n}", paused_at=None if active else (off_since or datetime(2026, 12, 1, tzinfo=UTC)), approved_at=datetime(2026, 11, 1, tzinfo=UTC), action="call_within_minutes", within_minutes=within, goal="general", channel=channel, language=language, questions=["Which item?"],
                            wa_first_template=None, wa_missed_template=None, max_calls_per_day=None, max_total_minutes=None, active=active, paused_reason=reason)
 
 
@@ -45,6 +48,7 @@ class Outreach:
         self.pol = SimpleNamespace(retry_steps=steps if steps is not None else [{"after_minutes": 10}, {"after_minutes": 120}, {"next_morning_minute": 600}])
         self.calls: list[tuple[str, Any]] = []
         self.refuse: Exception | None = None
+        self.refuse_switch: Exception | None = None   # the switch asks for no second factor, so it has its own refusal
 
     def rules(self, token: str, tenant_id: uuid.UUID) -> list[Any]:
         return list(self.rows)
@@ -72,6 +76,20 @@ class Outreach:
         row = next(r for r in self.rows if r.id == rule_id)
         row.active, row.paused_reason = (action == "resume"), (None if action == "resume" else "owner")
         return row
+
+    def rules_counts(self, token: str, tenant_id: uuid.UUID) -> om.RuleCounts:
+        return rule_counts(self.rows)
+
+    def rules_switch(self, token: str, tenant_id: uuid.UUID, on: bool) -> None:
+        """public.outreach_rules_switch in small: all at once; on = the newest rule of each source, when the owner or support paused it."""
+        self.calls.append(("rules_switch", on))
+        if self.refuse_switch:
+            raise self.refuse_switch
+        for row in current_rules(self.rows) if on else self.rows:
+            if on and row.paused_reason in ("owner", "staff"):
+                row.active, row.paused_reason, row.paused_at = True, None, None
+            elif not on and row.active:
+                row.active, row.paused_reason, row.paused_at = False, "owner", datetime(2026, 12, 23, tzinfo=UTC)
 
     def report(self, token: str, tenant_id: uuid.UUID, start: Any, end: Any) -> Any:
         return SimpleNamespace(total=SimpleNamespace(calls=10, connected_rate=0.5, bookings=2))
@@ -374,7 +392,7 @@ def test_a_researcher_that_a_business_never_has_is_404() -> None:
 
 
 # ------------------------------------------------------------------------------------------------------------------ the detail of every kind
-DETAIL_KEYS = {"id", "kind", "custom_name", "employee_id", "assign_id", "enabled", "status", "result", "needs_you", "last_run_at", "fix", "plan_gate", "business_name", "what_it_does", "says", "when", "settings", "effect", "finds_out", "qualification", "faqs", "results", "failure", "test_channel", "cost"}
+DETAIL_KEYS = {"id", "kind", "custom_name", "employee_id", "assign_id", "enabled", "status", "result", "needs_you", "last_run_at", "fix", "plan_gate", "rules", "business_name_missing", "business_name", "what_it_does", "says", "when", "settings", "effect", "finds_out", "qualification", "faqs", "results", "failure", "test_channel", "cost"}
 
 
 @pytest.mark.parametrize("kind", KINDS)
@@ -642,13 +660,13 @@ def test_a_value_outside_options_is_422_setting_invalid_and_nothing_is_written(k
 def test_pause_stops_every_rule_that_is_on_and_resume_turns_on_only_what_the_owner_paused() -> None:
     w = World(outreach=Outreach(rule(1), rule(2, active=False, reason="owner"), rule(3, active=False, reason="billing"), rule(4, active=False, reason="cap_calls")))
     r = w.post("speed_to_lead", "pause")
-    assert r.status_code == 200 and r.json()["enabled"] is False and r.json()["kind"] == "speed_to_lead" and set(r.json()) == {"id", "kind", "custom_name", "employee_id", "assign_id", "enabled", "status", "result", "needs_you", "last_run_at", "fix", "plan_gate"}
-    assert w.outreach.calls == [("rule_state", (str(uuid.UUID(int=0x501)), "pause"))]
+    assert r.status_code == 200 and r.json()["enabled"] is False and r.json()["kind"] == "speed_to_lead" and set(r.json()) == {"id", "kind", "custom_name", "employee_id", "assign_id", "enabled", "status", "result", "needs_you", "last_run_at", "fix", "plan_gate", "rules", "business_name_missing"}
+    assert w.outreach.calls == [("rules_switch", False)]   # one call for all of them: never half done
+    assert r.json()["rules"] == {"running": 0, "paused": 4, "running_call": 0, "running_message": 0}
     w.outreach.calls.clear()
     r = w.post("speed_to_lead", "resume")
-    assert r.status_code == 200
-    resumed = [c[1][0] for c in w.outreach.calls]
-    assert resumed == [str(uuid.UUID(int=0x501)), str(uuid.UUID(int=0x502))] and all(c[0] == "rule_state" and c[1][1] == "resume" for c in w.outreach.calls)   # the billing and the cap pauses are not lifted by a tap
+    assert r.status_code == 200 and r.json()["rules"] == {"running": 2, "paused": 2, "running_call": 2, "running_message": 0}   # the true answer about what runs now
+    assert w.outreach.calls == [("rules_switch", True)]
     assert {r.id: r.active for r in w.outreach.rows} == {uuid.UUID(int=0x501): True, uuid.UUID(int=0x502): True, uuid.UUID(int=0x503): False, uuid.UUID(int=0x504): False}
     assert w.get("speed_to_lead").json()["status"] == "waiting"   # not all on: the job says so
 
@@ -656,28 +674,48 @@ def test_pause_stops_every_rule_that_is_on_and_resume_turns_on_only_what_the_own
 def test_resume_also_turns_on_a_rule_stack19_support_paused() -> None:
     w = World(outreach=Outreach(rule(1, active=False, reason="staff")))   # staff pause only; the shop resumes it (staff console PR-6)
     assert w.post("speed_to_lead", "resume").status_code == 200
-    assert w.outreach.calls == [("rule_state", (str(uuid.UUID(int=0x501)), "resume"))]
+    assert w.outreach.calls == [("rules_switch", True)] and w.outreach.rows[0].active is True
+
+
+def test_resume_starts_the_newest_rule_of_a_source_never_the_older_one_it_replaced() -> None:
+    old = rule(1, active=False, reason="owner", source="website", off_since=datetime(2026, 12, 1, tzinfo=UTC))
+    new = rule(2, source="website")
+    w = World(outreach=Outreach(old, new))
+    page = w.get("speed_to_lead").json()
+    assert page["enabled"] is True and page["result"] == {"code": "rules_on", "params": {"count": 1}} and page["rules"] == {"running": 1, "paused": 0, "running_call": 1, "running_message": 0}   # the replaced rule is not counted
+    assert w.post("speed_to_lead", "pause").json()["rules"] == {"running": 0, "paused": 1, "running_call": 0, "running_message": 0}
+    r = w.post("speed_to_lead", "resume")
+    assert r.status_code == 200 and r.json()["enabled"] is True
+    assert old.active is False and new.active is True
+
+
+def test_a_clash_while_resuming_is_a_409_and_nothing_runs() -> None:
+    w = World(outreach=Outreach(rule(1, active=False, reason="owner")))
+    w.outreach.refuse_switch = OutreachStateError("SM811")
+    assert w.post("speed_to_lead", "resume").status_code == 409
+    w.outreach.refuse_switch = None
+    assert w.get("speed_to_lead").json()["rules"] == {"running": 0, "paused": 1, "running_call": 0, "running_message": 0}
 
 
 def test_resume_never_creates_an_approval() -> None:
     w = World(outreach=Outreach())
     r = w.patch("speed_to_lead", {"enabled": True})
     assert r.status_code == 200 and r.json()["enabled"] is False and r.json()["result"]["code"] == "not_set_up"
-    assert w.outreach.calls == []   # no rule_save, no state change: a rule nobody approved stays off
+    assert w.outreach.calls == [("rules_switch", True)] and w.outreach.rows == []   # no rule_save: a rule nobody approved does not appear
 
 
 def test_patch_enabled_is_the_same_as_pause_and_resume() -> None:
     w = World()
     assert w.patch("speed_to_lead", {"enabled": False}).json()["enabled"] is False
     assert w.patch("speed_to_lead", {"enabled": True}).json()["enabled"] is True
-    assert [c[1][1] for c in w.outreach.calls] == ["pause", "pause", "resume", "resume"]
+    assert w.outreach.calls == [("rules_switch", False), ("rules_switch", True)]
 
 
 def test_a_pause_still_stops_the_rules_that_are_on_when_the_job_already_reads_as_off() -> None:
     w = World(outreach=Outreach(rule(1), rule(2, active=False, reason="owner")))   # one is on, so `enabled` is false: a pause must still stop it
     assert w.get("speed_to_lead").json()["enabled"] is False
     assert w.patch("speed_to_lead", {"enabled": False}).status_code == 200
-    assert w.outreach.calls == [("rule_state", (str(uuid.UUID(int=0x501)), "pause"))]
+    assert w.outreach.calls == [("rules_switch", False)] and not any(r.active for r in w.outreach.rows)
 
 
 def test_answer_calls_pause_and_resume_are_the_assistants_switch() -> None:
@@ -852,7 +890,7 @@ def test_a_paused_job_is_not_made_waiting_by_what_waits() -> None:
 
 
 # ------------------------------------------------------------------------------------------------ the docs' nullability (docs/contracts/jobs-detail.md), asserted on every answer
-NULLABLE_JOB = {"custom_name", "last_run_at", "fix", "plan_gate", "employee_id", "assign_id"}
+NULLABLE_JOB = {"custom_name", "last_run_at", "fix", "plan_gate", "employee_id", "assign_id", "rules", "business_name_missing"}
 NULLABLE_DETAIL = NULLABLE_JOB | {"failure", "qualification"}   # qualification: null while QUALIFICATION is off and for a job that never asks
 
 
