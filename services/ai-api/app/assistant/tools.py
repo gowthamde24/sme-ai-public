@@ -35,6 +35,7 @@ from app.display_name import without_marker
 from app.requirements.capture_text import prepare_body, prepare_subject
 from app.suppression.keys import normalise_phone
 from app.tenancy.repository import RepositoryError
+from app.today.models import NeedsYouItem
 from app.today.service import CALL_BACK_KINDS, format_rupees, india_time, shape_today
 
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -183,6 +184,13 @@ def _new_enquiries(ctx: Ctx) -> int | None:
     return count if isinstance(count, int) else None
 
 
+def _call_back_endings(ctx: Ctx, needs: list[NeedsYouItem]) -> dict[uuid.UUID, str]:
+    """The last four digits of the numbers kept for the calls somebody must return, where the database lets this person read them; empty otherwise. Never the whole number."""
+    calls = getattr(ctx.runtime, "calls", None)
+    ids = [n.target.id for n in needs if n.target.type == "phone_call" and n.kind in CALL_BACK_KINDS]
+    return calls.call_back_last4(ctx.token, ctx.tenant, ids) if calls is not None and ids else {}
+
+
 def get_today(ctx: Ctx, _: NoArgs) -> Output:
     """EVERY item that waits for the owner (the same list as GET /today), then the last order steps. The handles of the waiting ones are kept so the runner can see whether an answer left one out."""
     raw = ctx.runtime.today.today_summary(ctx.token, ctx.tenant) if ctx.runtime.today else None
@@ -197,6 +205,7 @@ def get_today(ctx: Ctx, _: NoArgs) -> Output:
         item = ctx.state.add("report", uuid.uuid5(ctx.tenant, NEW_ENQUIRIES), f"New enquiries to look at: {new_enquiries}", {"waiting_for_you": NEW_ENQUIRIES})
         items.append(item)
         ctx.state.waiting.append(item.handle)
+    endings = _call_back_endings(ctx, today.needs_you)
     for entry in today.needs_you:
         paise = (entry.amount_paise,) if entry.amount_paise is not None else ()
         kind = entry.target.type
@@ -210,6 +219,7 @@ def get_today(ctx: Ctx, _: NoArgs) -> Output:
                 "city": entry.city,
                 "amount": _money(entry.amount_paise) if entry.amount_paise is not None else None,
                 "call_time_india": india_time(entry.at.isoformat()) if to_call_back else None,
+                "phone_last_4_digits": endings.get(entry.target.id) if to_call_back else None,
             },
             (kind, entry.target.id),
             money=paise,
