@@ -232,7 +232,7 @@ describe("the hours step", () => {
     void open;
   });
   // safe saves (23 Dec): the one-time form must never write one time over a week whose days differ
-  const onHours = (weekly: Partial<StoreSettings["weekly_hours"]>, act: SetupActions = actions()) => {
+  const onHours = (weekly: Partial<StoreSettings["weekly_hours"]>, act: ReturnType<typeof actions> = actions()) => {
     const settings = { ...defaultHours, is_default: false, weekly_hours: { ...defaultHours.weekly_hours, ...weekly } };
     window.localStorage.setItem(`sme.setup.v1.${T}`, JSON.stringify({ ...NEW_LOCAL, step: 1 }));
     gate(fresh({ hours: { settings, saved: true }, sarees: 0 }), act);
