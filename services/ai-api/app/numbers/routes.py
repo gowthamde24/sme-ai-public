@@ -11,7 +11,7 @@ import logging
 import re
 import uuid
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, ConfigDict
@@ -46,6 +46,8 @@ class NumberOut(BaseModel):
     ready_hint: str | None = None   # why a number is not ready yet: activation_pending (bought, the phone network is switching it on), setting_up, we_are_on_it (the team is looking at it)
     renews: bool = True   # false = Stack19 stopped renewing this number (staff console, 18 Dec 2026): it is held at paid_until and not charged again
     label: str | None = None
+    takes_real_calls: bool | None = False   # the number is READY for calls: TELEPHONY_MODE=live, its calls on, the business not waiting for KYC (app/numbers/service.real_calls); null = KYC not readable for this role. It does NOT say calls are answered: low credit can still stop answering, which is its own line (GET /billing/balance low/owed); never word it as "calls are answered" (planner, 23 Dec 2026)
+    takes_real_calls_reason: Literal["not_live", "kyc_pending", "calls_off"] | None = None   # why not, when takes_real_calls is false
 
 
 class StockAlertsOut(BaseModel):
@@ -57,6 +59,12 @@ class NumbersOut(BaseModel):
     model_config = ConfigDict(extra="forbid")
     numbers: list[NumberOut]
     stock_alerts: StockAlertsOut | None = None   # null when it cannot be read: the screen then shows no tick
+    # audit 22 Dec (item 12), display only (app/pricing/rent_outlook.py): the next rent, when it falls due (India, YYYY-MM-DD) and what the balance lacks for it; null / 0 when no number renews on a known
+    # date, the workspace is billing-exempt, or the balance cannot be read
+    next_rent_paise: int | None = None
+    next_rent_due_on: str | None = None
+    rent_shortfall_paise: int = 0
+    rent_overdue: bool = False   # the due day is already past (India): grace days or the number is held
 
 
 class OfferOut(BaseModel):
@@ -111,7 +119,26 @@ def my_numbers(ctx: AnyMember, runtime: RuntimeDep) -> NumbersOut:
     except Exception as exc:  # noqa: BLE001 - the list of numbers never fails for the tick; only the class is logged
         log.warning("numbers: the stock tick could not be read (%s)", exc.__class__.__name__)
         alerts = None
-    return NumbersOut(numbers=[NumberOut(**n) for n in reader.numbers(ctx.principal.token, ctx.tenant.id)], stock_alerts=alerts)
+    rows = reader.numbers(ctx.principal.token, ctx.tenant.id)
+    return NumbersOut(numbers=[NumberOut(**n) for n in rows], stock_alerts=alerts, **_rent(runtime, ctx, rows))
+
+
+def _rent(runtime: Runtime, ctx: TenantContext, rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """The next rent against the balance (display only). Nothing when billing v2 is off or the balance cannot be read."""
+    from app.pricing.rent_outlook import rent_outlook
+    from app.pricing.routes import _billing_exempt
+
+    pricing = getattr(runtime, "pricing", None)
+    if pricing is None:
+        return {}
+    try:
+        exempt = _billing_exempt(runtime, ctx.principal.token, ctx.tenant.id)
+        bal = pricing.balance(ctx.principal.token, ctx.tenant.id, exempt=exempt)
+        paise, owed = bal.balance_paise, bal.owed_paise
+    except Exception as exc:  # noqa: BLE001 - the numbers page never fails for the rent line
+        log.warning("numbers: the balance could not be read (%s)", exc.__class__.__name__)
+        return {}
+    return rent_outlook(rows, paise, exempt=exempt, owed_paise=owed)
 
 
 class StockAlertIn(BaseModel):

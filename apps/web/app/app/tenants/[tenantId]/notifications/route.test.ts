@@ -104,6 +104,30 @@ describe("readNotices", () => {
     expect(out.map((n) => n.href)).toEqual([`${base}/enquiries/${V}`, `${base}#needs-you`, `${base}/leads/${L}`, `${base}/orders/${O}`]);
     expect(out.every((n) => n.kind === "needs_you")).toBe(true);
   });
+  it("a caller's call-back, a visit asked for and any other kind of Today are notices too: the bell never says 'nothing' while Today has items (app audit 22 Dec, item 5)", async () => {
+    h.today.mockResolvedValue({
+      needs_you: [
+        needs("follow_up_owed", O, { type: "call", id: O }, "A", "2026-10-12T09:01:00Z"),
+        needs("person_requested", L, { type: "call", id: L }, "B", "2026-10-12T09:02:00Z"),
+        needs("visit_requested", M, { type: "call", id: M }, "C", "2026-10-12T09:03:00Z"),
+        needs("hot_lead_waiting", V, { type: "lead", id: V }, "D", "2026-10-12T09:04:00Z"),
+      ],
+      recent: [],
+    });
+    const out = await readNotices("t", T, "owner", NOW);
+    expect(out.map((n) => n.code)).toEqual(["needs_look", "visit_proposed", "followup_due", "followup_due"]);
+    expect(out.every((n) => n.kind === "needs_you")).toBe(true);
+    expect(out[0].href).toBe(`${base}/leads/${V}`);
+  });
+  it("a to-do from a test call (C1 #1709, item 25) carries the note the route words; unmarked items (and an older API) carry none", async () => {
+    h.today.mockResolvedValue({ needs_you: [{ ...needs("person_requested", L, { type: "call", id: L }, "B", "2026-10-12T09:02:00Z"), fromTestCall: true }, needs("visit_requested", M, { type: "call", id: M }, "C", "2026-10-12T09:01:00Z")], recent: [] });
+    const out = await readNotices("t", T, "owner", NOW, "From a test call");
+    expect(out[0]).toMatchObject({ id: `person_requested:${L}`, note: "From a test call" });
+    expect(out[1]).not.toHaveProperty("note");
+    expect((await readNotices("t", T, "owner", NOW))[0]).not.toHaveProperty("note");
+    const r = await get();
+    expect((await r.json()).items[0].note).toBe("From a test call"); // the route words it (English outside a request)
+  });
   it("adds proposed visits, customers who are here now, and messages blocked within a day; newest first", async () => {
     h.proposals.mockResolvedValue([{ type: "visit", id: V, at: "2026-10-12T08:00:00Z", visit: { who: "Meena", customer: "Meena Silks" } }]);
     h.visits.mockResolvedValue({ items: [{ id: L, who: "Ravi", starts_at: "2026-10-12T09:30:00Z", visit_status: "arrived" }, { id: O, who: "Soon", starts_at: "2026-10-12T11:00:00Z", visit_status: "booked" }] });

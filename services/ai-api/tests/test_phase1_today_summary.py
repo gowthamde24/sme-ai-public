@@ -24,6 +24,7 @@ from app.hardening.admission import PageGuardMiddleware
 T = str(uuid.uuid4())
 CALL_A, CALL_B, QUOTE_LISTED, QUOTE_MISSING, QUOTE_RECENT, ENQ, BATCH_RUN, BATCH_DONE = (str(uuid.uuid4()) for _ in range(8))
 AUTH = {"Authorization": "Bearer token-one"}
+ASKED = {"at": None, "day_text": "Tuesday", "time_text": "evening", "bookable": True, "reason": None}   # GET /calls/{id}'s visit_asked, passed through unchanged
 
 CALLS: list[str] = []
 SEEN: list[dict[str, str]] = []
@@ -96,7 +97,8 @@ def clean() -> Iterator[None]:
     ANSWERS["/today"] = (200, TODAY)
     ANSWERS["/quotes"] = (200, [{"id": QUOTE_LISTED, "enquiry_id": str(uuid.uuid4())}])
     ANSWERS["/outreach/batches"] = (200, [{"batch": {"id": BATCH_RUN, "status": "running"}}, {"batch": {"id": BATCH_DONE, "status": "done"}}])
-    ANSWERS["/calls/{call_id}"] = (200, {"lead_id": str(uuid.uuid4()), "summary_short": "asked for the owner", "captured": {"visit_at": "2026-11-14T10:00:00+05:30"}, "transcript": [{"secret": "never sent"}]})
+    ANSWERS["/calls/{call_id}"] = (200, {"lead_id": str(uuid.uuid4()), "summary_short": "asked for the owner", "captured": {"visit_at": "2026-11-14T10:00:00+05:30"}, "transcript": [{"secret": "never sent"}],
+                                         "visit_asked": ASKED, "who": "Ravi Fake", "name": "Ravi Fake"})
     ANSWERS["/quotes/{quote_id}"] = (200, {"enquiry_id": ENQ})
     ANSWERS["/outreach/batches/{batch_id}/items"] = (200, [{"id": "i1"}])
     yield
@@ -114,6 +116,14 @@ def reads(prefix: str) -> list[str]:
     return [c for c in CALLS if c.startswith(prefix)]
 
 
+def test_a_call_brief_without_a_visit_or_a_name_says_null_and_never_guesses() -> None:
+    ANSWERS["/calls/{call_id}"] = (200, {"lead_id": None, "summary_short": None, "captured": None, "visit_asked": "odd", "who": 7})
+    with TestClient(build()) as client:
+        briefs = get(client)["sections"]["call_briefs"]["data"]
+    assert briefs[CALL_A] == {"lead_id": None, "summary_short": None, "visit_at": None, "visit_asked": None, "who": None, "name": None}
+    assert len(reads("/calls/{call_id}")) == 2, "the same one read per brief as before: nothing extra for the visit or the name"
+
+
 def test_every_section_arrives_with_its_own_route_body_and_the_wave_two_sections_follow_the_needs_list() -> None:
     with TestClient(build()) as client:
         sections = get(client)["sections"]
@@ -122,9 +132,9 @@ def test_every_section_arrives_with_its_own_route_body_and_the_wave_two_sections
     assert sections["today"]["data"]["cards"] == {"waiting": 6}, "the route's own body, unchanged"
     assert sections["quotes"]["data"][0]["id"] == QUOTE_LISTED
     assert sections["call_briefs"]["data"] == {
-        CALL_A: {"lead_id": sections["call_briefs"]["data"][CALL_A]["lead_id"], "summary_short": "asked for the owner", "visit_at": "2026-11-14T10:00:00+05:30"},
-        CALL_B: {"lead_id": sections["call_briefs"]["data"][CALL_B]["lead_id"], "summary_short": "asked for the owner", "visit_at": "2026-11-14T10:00:00+05:30"},
-    }, "keyed by call id; only the three fields, never the transcript"
+        CALL_A: {"lead_id": sections["call_briefs"]["data"][CALL_A]["lead_id"], "summary_short": "asked for the owner", "visit_at": "2026-11-14T10:00:00+05:30", "visit_asked": ASKED, "who": "Ravi Fake", "name": "Ravi Fake"},
+        CALL_B: {"lead_id": sections["call_briefs"]["data"][CALL_B]["lead_id"], "summary_short": "asked for the owner", "visit_at": "2026-11-14T10:00:00+05:30", "visit_asked": ASKED, "who": "Ravi Fake", "name": "Ravi Fake"},
+    }, "keyed by call id; only the six fields, never the transcript"
     assert "secret" not in str(sections["call_briefs"])
     assert sections["quote_enquiries"]["data"] == {QUOTE_MISSING: ENQ, QUOTE_RECENT: ENQ}, "every quote target of needs_you AND recent that is not in the first 50"
     assert list(sections["lead_desk_batch_items"]["data"]) == [BATCH_RUN], "running batches only"

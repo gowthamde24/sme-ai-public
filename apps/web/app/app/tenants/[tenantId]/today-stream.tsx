@@ -3,7 +3,7 @@ import type { ReactElement, ReactNode } from "react";
 import { early, Part, settle } from "@/components/v2/app/ds/Streamed";
 import { doorNote } from "@/components/v2/app/door/DoorNote";
 import { SendingBanner } from "@/components/v2/app/outbox/SendingBanner";
-import { ExampleBanner, type ExampleNotice } from "@/components/v2/app/start/ExampleBanner";
+import { ExampleBanner, ExampleResult, type ExampleNotice } from "@/components/v2/app/start/ExampleBanner";
 import { NeedsProvider } from "@/components/v2/app/today/needs-store";
 import { NeedsYou } from "@/components/v2/app/today/NeedsYou";
 import { OffersLine } from "@/components/v2/app/today/OffersLine";
@@ -17,7 +17,7 @@ import { LazyTodayBand, LazyTodayBandAfter } from "@/components/v2/app/today/v6/
 import { LazyWorkingOn } from "@/components/v2/app/today/v6/LazyWorkingOn";
 import { LazyYourDay } from "@/components/v2/app/today/v6/LazyYourDay";
 import { ResultsCard, VisitsCard } from "@/components/v2/app/today/v6/Lower";
-import { todayOpen } from "@/lib/screens/flag";
+import { outreachScreens, todayOpen } from "@/lib/screens/flag";
 import { quoteCandidates } from "@/components/v2/app/today/v6/band-data";
 import { availabilityOf, briefOf, dayViewOf, readyStore, visitRowsOf } from "@/components/v2/app/today/v6/stream-data";
 import { BandPlaceholder, BriefingPlaceholder, NeedsPlaceholder, PartUnavailable, ResultsPlaceholder, VisitsPlaceholder, WorkingPlaceholder, YourDayPlaceholder } from "@/components/v2/app/today/v6/Placeholders";
@@ -46,6 +46,7 @@ import { composeToday, type FinderState } from "./today-compose";
 import { todayActionsFor } from "./today-bind";
 import { readDisplayName, readToday } from "./today-data";
 import { readAgentsCached, readIsDemo } from "./today-read";
+import { exampleStrip, quietShop, showExample } from "./example-offer";
 import { startV6 } from "./today-v6";
 import { topupsToday } from "./topups-today";
 
@@ -161,9 +162,17 @@ export function streamedToday(i: StreamIn): ReactElement {
   // ---- the band (or the day-one checklist) ----
   const bandNode = settle(
     Promise.all([v6.band, nameAsked, agentsAsked.catch(orNull)]).then(([b, name, agents]): ReactNode => {
-      if (b.dayOne) return <LazyDayOne {...b.dayOne} words={b.words} language={b.language} />;
+      if (b.dayOne)
+        return (
+          <>
+            {b.setupCta}
+            <LazyDayOne {...b.dayOne} words={b.words} language={b.language} />
+            {b.knows}
+          </>
+        );
       return (
         <>
+        {b.setupCta}
         <LazyTodayBand
           lang={lang}
           base={base}
@@ -186,6 +195,7 @@ export function streamedToday(i: StreamIn): ReactElement {
           briefing={<Part of={briefNode} fallback={<BriefingPlaceholder lines={(campusMay ? 0 : (fastEarly?.quotesWaiting ?? 1)) > 0 ? 4 : 2} />} />}
         />
         {b.started}
+        {b.knows}
         {b.morning}
         </>
       );
@@ -230,11 +240,16 @@ export function streamedToday(i: StreamIn): ReactElement {
   // ---- the notices ----
   const sendingNode = settle(Promise.all([todayAsked, demoAsked]).then(([data, demo]): ReactNode => (data.sending?.stopped ? <SendingBanner words={words} demo={demo} /> : null)));
   const exampleNode = settle(
-    sampleAsked.then((sample): ReactNode => {
-      // the "example data" banner (blueprint 3.2) is the first-run offer of a workspace made with a chosen business type; a workspace that existed before business types sees it only while a sample is loaded (so it can be removed)
-      const showSample = sample !== null && (sample.loaded || (usesChecklist(pack) && pack?.hasExampleData !== false));
+    // (a fact that fails is unknown: no offer, but the banner of loaded example data is still drawn)
+    Promise.all([sampleAsked, v6.band.catch(() => null), v6.lower.catch(() => null), countsAsked.catch(() => null)]).then(([sample, band, lower, counts]): ReactNode => {
+      // the "example data" banner (blueprint 3.2) is the first-run offer of a workspace made with a chosen business type; a workspace that existed before business types sees it only while a sample is loaded (so it can be removed).
+      // The offer is made only while the shop has no real activity at all (planner, 23 Dec 2026: never at the foot of a live shop with real calls); loaded example data keeps its Remove whatever the facts say
+      const quiet = band !== null && lower !== null && quietShop({ answer: band.answer ?? null, realCall: lower.realCall ?? null, newLeads: counts?.newLeads ?? null, results: manages && outreachScreens() !== "off" ? lower.results : null });
+      const showSample = showExample(sample, usesChecklist(pack) && pack?.hasExampleData !== false, quiet);
       const notice: ExampleNotice = i.example === "loaded" || i.example === "removed" || i.example === "reset" || i.example === "unavailable" || i.example === "failed" ? i.example : null;
-      return showSample && sample ? <div className="order-last"><ExampleBanner state={sample.loaded ? "loaded" : "available"} notice={notice} kept={i.kept} load={loadExampleAction.bind(null, tenantId)} remove={removeExampleAction.bind(null, tenantId)} reset={resetExampleAction.bind(null, tenantId)} t={t} /></div> : null;
+      const strip = exampleStrip(showSample && sample !== null, notice);
+      // the result of the last press is drawn alone (no Load offer) when the banner itself is not: a Remove in a shop that is no longer quiet still says what it removed and kept
+      return strip === "banner" && sample ? <div className="order-last"><ExampleBanner state={sample.loaded ? "loaded" : "available"} notice={notice} kept={i.kept} load={loadExampleAction.bind(null, tenantId)} remove={removeExampleAction.bind(null, tenantId)} reset={resetExampleAction.bind(null, tenantId)} t={t} /></div> : strip === "result" ? <div className="order-last"><ExampleResult notice={notice} kept={i.kept} t={t} /></div> : null;
     }),
   );
   const topupsNode = settle(topupsAsked);

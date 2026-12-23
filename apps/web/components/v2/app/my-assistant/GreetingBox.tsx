@@ -6,6 +6,7 @@ import { PILL_CLASS, offsetOf, positionAt, readBox, segmentNodes, toSegments } f
 import type { Placeholder } from "@/lib/opening-line/types";
 
 import { VoiceMic } from "../voice-input/LazyVoiceMic";
+import { ExampleLine } from "../ExampleLine";
 
 /**
  * The greeting as ONE plain box (owner, 19 Nov 2026: "these settings are not clear"). The names the call fills in show as plain-word pills ("the customer's name"), never as curly braces; the stored text keeps the four placeholders
@@ -16,7 +17,7 @@ import { VoiceMic } from "../voice-input/LazyVoiceMic";
  */
 export type GreetingHandle = { insert: (name: Placeholder) => void };
 
-export function GreetingBox({ id, label, value, lang, disabled, maxLength, pillText, onChange, ref: handle }: { id: string; label: string; value: string; lang: string; disabled: boolean; maxLength: number; pillText: (name: Placeholder) => string; onChange: (stored: string) => void; /** the parent's handle: `insert(name)` puts a pill in at the caret (or at the end) */ ref?: React.Ref<GreetingHandle> }) {
+export function GreetingBox({ id, label, value, lang, disabled, maxLength, pillText, onChange, ref: handle, example }: { /** the greyed example ("Example: ..."): shown while the box is empty (a drawn placeholder, never text in the box, so never read or saved) and as a line under it */ example?: string; id: string; label: string; value: string; lang: string; disabled: boolean; maxLength: number; pillText: (name: Placeholder) => string; onChange: (stored: string) => void; /** the parent's handle: `insert(name)` puts a pill in at the caret (or at the end) */ ref?: React.Ref<GreetingHandle> }) {
   const ref = React.useRef<HTMLDivElement>(null);
   // the first content is made once and the same elements are drawn every time: React sees nothing to change, so it never touches the box while it is typed in (the DOM is the box's own from then on)
   const [first] = React.useState(() => toSegments(value).map((sg, i) => (sg.kind === "text" ? sg.text : (
@@ -126,6 +127,8 @@ export function GreetingBox({ id, label, value, lang, disabled, maxLength, pillT
       role="textbox"
       aria-multiline="false"
       aria-label={label}
+      aria-placeholder={example || undefined}
+      data-example={example || undefined}
       aria-disabled={disabled || undefined}
       lang={lang}
       contentEditable={!disabled}
@@ -145,10 +148,11 @@ export function GreetingBox({ id, label, value, lang, disabled, maxLength, pillT
         const text = e.clipboardData.getData("text/plain").replace(/\s+/g, " ");
         if (typeof document.execCommand === "function") document.execCommand("insertText", false, text);
       }}
-      className={`min-h-12 w-full rounded-lg border border-edge bg-surface px-3 py-2.5 text-base leading-[1.9] text-ink focus:border-brand-edge focus:outline-none ${disabled ? "opacity-80" : ""}`}
+      className={`min-h-12 w-full rounded-lg border border-edge bg-surface px-3 py-2.5 text-base leading-[1.9] text-ink focus:border-brand-edge focus:outline-none empty:before:pointer-events-none empty:before:text-muted empty:before:content-[attr(data-example)] ${disabled ? "opacity-80" : ""}`}
     >
       {first}
     </div>
+    {disabled ? null : <ExampleLine text={example} />}
     {disabled ? null : (
       <>
         <textarea ref={proxy} id={`${id}-dictation`} aria-hidden="true" tabIndex={-1} data-voice="allow" lang={lang} maxLength={maxLength} onInput={dictated} className="sr-only" />

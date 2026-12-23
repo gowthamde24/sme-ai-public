@@ -364,7 +364,10 @@ export function KycInline({ t, status: first, actions, canEdit, account, fullNam
     <div className="flex flex-col gap-4" data-part="verify-inline" data-state={state}>
       {state === "not_started" ? (
         <div className="flex flex-col gap-3">
-          <p className="m-0 text-[15px] text-muted">{t("pick.buy.s3.now.start", { price: formatRupeesShort(EXTRA_NUMBER_PAISE) })}</p>
+          {/* nothing is held (the API's hold_paise is 0): the sentence without the hold */}
+          <p className="m-0 text-[15px] text-muted">{status.holdPaise === 0 ? t("pick.buy.s3.now.start.free") : t("pick.buy.s3.now.start", { price: formatRupeesShort(EXTRA_NUMBER_PAISE) })}</p>
+          {/* too few credits: the sentence and Add credits, and Start stays under it (a top-up made elsewhere is not read again here; the server's 402 still refuses; review of #1713) */}
+          {holdShort(status) !== null ? <HoldShort t={t} holdPaise={holdShort(status) as number} href={actions.creditsHref} /> : null}
           <div>
             <button type="button" data-part="start-inline" disabled={busy} onClick={() => void run(() => actions.start(account))} className={btnMain}>
               {t("pick.kyc.start")}
@@ -403,6 +406,25 @@ export function KycInline({ t, status: first, actions, canEdit, account, fullNam
         <p data-part="verify-chip" data-chip={chip} className="m-0 inline-flex items-center gap-2 text-sm font-semibold text-ink">
           <span aria-hidden="true" className={`size-2 rounded-full ${chip === "done" ? "bg-green-text" : chip === "waiting" ? "bg-brand-text" : "bg-muted"}`} />
           {t(`pick.kyc.chip.${chip}`)}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** The hold the balance does not cover (app audit item 13; C1's #1709): the API's own amount, only when it says `can_afford: false` and sends the amount; otherwise null (no sentence). */
+export const holdShort = (s: KycStatus): number | null => (s.canAfford === false && typeof s.holdPaise === "number" && s.holdPaise > 0 ? s.holdPaise : null);
+
+/** Over Start when the API says the hold will not fit (it would answer 402 credits_needed): "You need ₹499 in credits first" and Add credits; Start stays under it. The amount is the API's `hold_paise`, written down. */
+export function HoldShort({ t, holdPaise, href }: { t: Say; holdPaise: number; href?: string }) {
+  return (
+    <div role="status" data-part="hold-short" className="flex flex-col gap-2">
+      <p className="m-0 text-[15px] text-ink">{t("pick.kyc.hold.short", { hold: formatRupeesShort(holdPaise) })}</p>
+      {href ? (
+        <p className="m-0">
+          <Link href={href} prefetch={false} data-part="hold-add" className="inline-flex min-h-11 items-center text-[15px] font-semibold text-ink underline underline-offset-4">
+            {t("pick.kyc.credits.add")}
+          </Link>
         </p>
       ) : null}
     </div>

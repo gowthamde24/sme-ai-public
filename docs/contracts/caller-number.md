@@ -3,10 +3,10 @@
 **State:** built and tested LOCALLY on `c1/cashfree` (commit 0b3474ef; migration `20261231995200_call_back_numbers.sql`). Nothing is deployed. The owner approved the build; staging needs the planner's go. Proposal and reasons: `reports/proposal-caller-number.md`.
 
 ## What it is
-Until now an incoming call kept only the last 3 digits of the caller's number ("Caller ending 998"). Now, **only when the call raised a to-do that somebody must call back** (the caller asked for a person, the assistant promised a call-back or an answer, or the caller agreed to a visit time), the whole number is kept in a table of its own. It is **not** matched to a contact and **no lead is created**.
+Until now an incoming call kept only the last 3 digits of the caller's number ("Caller ending 998"). Now, **only when the call raised a to-do that somebody must call back** (the caller asked for a person, the assistant promised a call-back or an answer, the caller agreed to a visit time, or, since 22 Dec 2026, asked for a visit in their own words: a day or a time said as free text), the whole number is kept in a table of its own. It is **not** matched to a contact and **no lead is created** by the call itself. **One exception (22 Dec 2026, migration `20261231998690`):** a person's own press of "Book this visit" on a call where the caller asked for a visit (`POST /v1/tenants/{t}/calls/{id}/book-visit`, Owner, Admin, Sales) finds or makes the contact and the lead from this number and saves the visit; still never automatic, nothing is sent to the caller and no consent is recorded (see `docs/contracts/calls.md`, "Book this visit").
 * Never kept: a call that raised nothing; a caller who said "do not call me again"; a number the call hid (a forward, a withheld number).
 * Emptied the moment somebody marks the call done (`POST /v1/tenants/{t}/calls/{id}/handled`, as today). Removed in any case 14 days after the call (the worker, hourly).
-* Seen only by Owner, Admin and Sales. No dialer, campaign, rule, WhatsApp send, webhook or model reads it.
+* Seen only by Owner, Admin and Sales. No dialer, campaign, rule, WhatsApp send, webhook or model reads it. The only other reader is the database's own "Book this visit" function (above), on a person's press.
 
 ## What the API adds (additive; nothing existing changes)
 `call_back` is `null` or `{ "phone": "+919876543210", "on_do_not_call": false, "expires_at": "2026-12-15T…Z" }`.

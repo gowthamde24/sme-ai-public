@@ -22,7 +22,10 @@ import { parseSheetText, rowsFromCells, rowsFromDrafts, restatus, fabricIn, type
 import { xlsxCells } from "@/lib/sell/xlsx-cells";
 import { shortUnit } from "./sell-text";
 import type { ImportTarget, SaveExtra, SellActions, Work } from "./types";
+import { EXAMPLE_PH } from "@/lib/examples/types";
 
+/** The greyed examples of the form: the Say it sentence, the name box and (when the page has one) the price box; placeholders only, never a value. */
+export type SellExamples = { say: string; name: string; price?: string };
 const FOCUSABLE = 'a[href],button:not([disabled]),textarea:not([disabled]),input:not([disabled]),select:not([disabled]),[tabindex]:not([tabindex="-1"])';
 /** The plain field (owner, 25 Nov 2026: no fill-in-the-blank sentences): a label above, the field full width, rounded corners, no tint. */
 const inputCls = "min-h-11 w-full rounded-lg border border-edge bg-transparent px-3 text-[16px] text-ink outline-none focus:border-brand-edge aria-[invalid=true]:border-red-text";
@@ -51,8 +54,8 @@ function Fld({ label, hint, children }: { label: string; hint?: string | null; c
     </label>
   );
 }
-function Num({ value, onChange, label, invalid }: { value: string; onChange: (v: string) => void; label: string; invalid?: boolean }) {
-  return <input type="text" inputMode="decimal" autoComplete="off" data-voice="never" aria-label={label} aria-invalid={invalid ? true : undefined} value={value} onChange={(e) => onChange(e.target.value)} className={inputCls} />;
+function Num({ value, onChange, label, invalid, placeholder }: { value: string; onChange: (v: string) => void; label: string; invalid?: boolean; /** a greyed example (never a value) */ placeholder?: string }) {
+  return <input type="text" inputMode="decimal" autoComplete="off" data-voice="never" aria-label={label} aria-invalid={invalid ? true : undefined} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className={`${inputCls} ${EXAMPLE_PH}`} />;
 }
 function Pick<T extends string>({ value, onChange, options, label }: { value: T; onChange: (v: T) => void; options: readonly { id: T; text: string }[]; label: string }) {
   return (
@@ -90,14 +93,14 @@ function ColourPanel({ chosen, onChange, t }: { chosen: readonly string[]; onCha
   );
 }
 
-function Fields({ style, form, set, t, bad, owner, eg }: { /** the example name for this business type */ eg: { say: string; name: string }; style: SellStyle; form: SellForm[SellStyle]; set: (f: SellForm[SellStyle]) => void; t: Say; bad: Refusal | null; owner: boolean }) {
+function Fields({ style, form, set, t, bad, owner, eg }: { /** the example name for this business type */ eg: SellExamples; style: SellStyle; form: SellForm[SellStyle]; set: (f: SellForm[SellStyle]) => void; t: Say; bad: Refusal | null; owner: boolean }) {
   const inv = (field: string) => bad?.field === field;
   const [coloursOpen, setColoursOpen] = useState(style === "products" && (form as SellForm["products"]).colours.length === 0);
   const u = <K extends string>(k: K, v: unknown) => set({ ...form, [k]: v } as SellForm[SellStyle]);
   const name = (
     <label className="flex flex-col gap-1.5">
       <span className="text-[15px] font-bold text-ink">{t("jobs.sell.f.name")}</span>
-      <input type="text" name="name" maxLength={128} autoComplete="off" data-voice="allow" aria-invalid={inv("name") ? true : undefined} value={(form as { name: string }).name} onChange={(e) => u("name", e.target.value)} placeholder={eg.name} className={nameBox} />
+      <input type="text" name="name" maxLength={128} autoComplete="off" data-voice="allow" aria-invalid={inv("name") ? true : undefined} value={(form as { name: string }).name} onChange={(e) => u("name", e.target.value)} placeholder={eg.name} className={`${nameBox} ${EXAMPLE_PH}`} />
     </label>
   );
   const options = <T extends string>(ids: readonly T[], key: string): { id: T; text: string }[] => ids.map((id) => ({ id, text: t(`${key}.${id}`) }));
@@ -108,7 +111,7 @@ function Fields({ style, form, set, t, bad, owner, eg }: { /** the example name 
       <>
         {name}
         <Fld label={t("jobs.sell.f.price")}>
-          <Num value={f.price} onChange={(v) => u("price", v)} label={t("jobs.sell.f.price")} invalid={inv("price")} />
+          <Num value={f.price} onChange={(v) => u("price", v)} label={t("jobs.sell.f.price")} invalid={inv("price")} placeholder={eg.price} />
         </Fld>
         <div role="group" aria-label={t("jobs.sell.p.colours")} className="flex flex-col gap-1.5">
           <span className="text-[15px] font-bold text-ink">{t("jobs.sell.p.colours")}</span>
@@ -137,7 +140,7 @@ function Fields({ style, form, set, t, bad, owner, eg }: { /** the example name 
             <Num value={f.minutes} onChange={(v) => u("minutes", v)} label={t("jobs.sell.f.minutes.l")} invalid={inv("minutes")} />
           </Fld>
           <Fld label={t("jobs.sell.f.price")}>
-            <Num value={f.price} onChange={(v) => u("price", v)} label={t("jobs.sell.f.price")} invalid={inv("price")} />
+            <Num value={f.price} onChange={(v) => u("price", v)} label={t("jobs.sell.f.price")} invalid={inv("price")} placeholder={eg.price} />
           </Fld>
         </div>
         <Fld label={t("jobs.sell.f.booking")}>
@@ -185,7 +188,7 @@ function Fields({ style, form, set, t, bad, owner, eg }: { /** the example name 
           </Fld>
         </div>
         <Fld label={t("jobs.sell.f.price")} hint={t("jobs.sell.r.price.help")}>
-          <Num value={f.price} onChange={(v) => u("price", v)} label={t("jobs.sell.f.price")} invalid={inv("price")} />
+          <Num value={f.price} onChange={(v) => u("price", v)} label={t("jobs.sell.f.price")} invalid={inv("price")} placeholder={eg.price} />
         </Fld>
         <Fld label={t("jobs.sell.f.status")}>
           <Pick value={f.status} onChange={(v) => u("status", v)} options={options(PROPERTY_STATUSES, "jobs.sell.status")} label={t("jobs.sell.f.status")} />
@@ -297,7 +300,7 @@ function MoreFields({ style, form, set, t, base, entry, live }: { style: SellSty
  * THE WORK SHEET (one lazy chunk; a bottom sheet on the phone, a side panel from 768 px): Say it (a box and the app's own microphone), the add/change form in plain sentences with the choices inside (max 4 choices, the rest under More choices), the "I understood" card
  * (nothing is saved until Save) and the answer to Photos / Sheet in test mode. Every save goes through `actions.save`, which for a product of a real workspace is the OLD catalogue form's save.
  */
-export default function SellWork({ style, work, words, base, actions, live, ownerPrice, paths, targets = [], examples, onClose, onSaved, onRemoved }: { /** the Say it example and the name placeholder of this business type (lib/sell/examples.json); absent = the style's own */ examples?: { say: string; name: string }; style: SellStyle; work: Work; words: Words; base: string; actions: SellActions; live: boolean; ownerPrice: boolean; /** the owner's own lists an import can go into (the lists feature); none = the catalogue only */ targets?: ImportTarget[]; paths: { photos: string | null; sheet: string | null }; onClose: () => void; onSaved: (e: SellEntry) => void; onRemoved?: (id: string) => void }) {
+export default function SellWork({ style, work, words, base, actions, live, ownerPrice, paths, targets = [], examples, onClose, onSaved, onRemoved }: { /** the Say it example and the name placeholder of this business type (lib/sell/examples.json; the name and price as "Example: ..." from lib/examples); absent = the style's own */ examples?: SellExamples; style: SellStyle; work: Work; words: Words; base: string; actions: SellActions; live: boolean; ownerPrice: boolean; /** the owner's own lists an import can go into (the lists feature); none = the catalogue only */ targets?: ImportTarget[]; paths: { photos: string | null; sheet: string | null }; onClose: () => void; onSaved: (e: SellEntry) => void; onRemoved?: (id: string) => void }) {
   const t = makeT(words);
   void paths;
   const dialogRef = useRef<HTMLDivElement>(null);

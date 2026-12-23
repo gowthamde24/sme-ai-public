@@ -4,7 +4,7 @@ Off (404) unless PRICING_V2 is on: on in staging, off in production. NOTE: no `f
 # ruff: noqa: E501
 
 import uuid
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Path
 
@@ -32,6 +32,7 @@ from app.pricing.models import (
     SubscriptionCheckoutIn,
     SubscriptionCheckoutOut,
 )
+from app.pricing.rent_outlook import rent_outlook
 from app.pricing.service import (
     OrderRefusedError,
     PaymentNotVerifiedError,
@@ -60,9 +61,40 @@ def catalogue(principal: PrincipalDep, runtime: RuntimeDep) -> CatalogueOut:
     return _service(runtime).catalogue(principal.token)
 
 
+def _billing_exempt(runtime: Runtime, token: str, tenant_id: uuid.UUID) -> bool:
+    """tenants.billing_exempt, read as GET /billing/access reads it (public.lapse_erasure_status, any member). False when it cannot be read: the balance then shows `low` as before, never a failed page."""
+    dpdp = getattr(runtime, "dpdp", None)
+    if dpdp is None:
+        return False
+    try:
+        return bool(dpdp.repository.lapse_status(token, tenant_id).get("exempt"))
+    except Exception:  # noqa: BLE001 - a flag for the screen only; nothing is charged or held on it
+        return False
+
+
 @router.get("/balance", response_model=BalanceOut)
 def balance(ctx: AnyMember, runtime: RuntimeDep) -> BalanceOut:
-    return _service(runtime).balance(ctx.principal.token, ctx.tenant.id)
+    """`exempt` (audit 9, 22 Dec 2026): a billing-exempt workspace is never `low`, as pricing.is_low already says for the "Needs you" card and the low-balance notification."""
+    service = _service(runtime)
+    exempt = _billing_exempt(runtime, ctx.principal.token, ctx.tenant.id)
+    out = service.balance(ctx.principal.token, ctx.tenant.id, exempt=exempt)
+    numbers = _numbers(runtime, ctx.principal.token, ctx.tenant.id)
+    if numbers is not None:
+        for key, value in rent_outlook(numbers, out.balance_paise, exempt=exempt, owed_paise=out.owed_paise).items():
+            setattr(out, key, value)
+    return out
+
+
+def _numbers(runtime: Runtime, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]] | None:
+    """The numbers' rent facts for the next rent (display only): a plain database read (`NumberListing.rent_rows`), with no verification check and no VoiceLink call, because every page frame reads
+    the balance. None when there is no reader or it fails: the balance is then the balance as before."""
+    rent_rows = getattr(getattr(runtime, "number_listing", None), "rent_rows", None)
+    if rent_rows is None:
+        return None
+    try:
+        return list(rent_rows(token, tenant_id))
+    except Exception:  # noqa: BLE001 - the balance never fails for the rent line
+        return None
 
 
 @router.post("/free-start", response_model=FreeStartOut)

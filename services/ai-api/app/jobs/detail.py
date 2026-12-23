@@ -24,8 +24,9 @@ from app.jobs import needs as needs_mod
 
 logger = logging.getLogger("app.jobs")
 DAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
-# what each helper speaks (the page shows a line per language and channel); the researcher never calls or writes to a prospect
-SAYS_CHANNELS: dict[str, tuple[str, ...]] = {"speed_to_lead": ("call", "whatsapp"), "answer_calls": ("call",), "followups": ("whatsapp",), "store_visits": ("whatsapp",), "offers": ("whatsapp",), "researcher": ()}
+# what each helper speaks (the page shows a line per language and channel); the researcher never calls or writes to a prospect. Follow-ups, store visits and offers show no line (audit 4, 22 Dec 2026, planner): the
+# WhatsApp line here is made from the workspace opening line (the incoming greeting), which those jobs never send (they send their own approved template wording)
+SAYS_CHANNELS: dict[str, tuple[str, ...]] = {"speed_to_lead": ("call", "whatsapp"), "answer_calls": ("call",), "followups": (), "store_visits": (), "offers": (), "researcher": ()}
 # the channel the "Test" button uses (the owner's own phone)
 TEST_CHANNEL = {"speed_to_lead": "call", "answer_calls": "call", "followups": "whatsapp", "store_visits": "whatsapp", "offers": "whatsapp", "researcher": "whatsapp"}
 

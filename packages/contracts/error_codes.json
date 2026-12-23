@@ -175,6 +175,18 @@
       "extras": []
     },
     {
+      "code": "already_booked",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "main"
+      ],
+      "default_message": "This call already has a visit at another time. Change it in Visits.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "already_has_number",
       "statuses": [
         409
@@ -1521,6 +1533,18 @@
       "extras": []
     },
     {
+      "code": "do_not_call",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "main"
+      ],
+      "default_message": "This caller asked not to be contacted. No visit is booked from the call.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "do_not_contact",
       "statuses": [
         409
@@ -1579,6 +1603,18 @@
       ],
       "default_message": "That's a lot of drafts for one hour. Try again a little later.",
       "wait": true,
+      "extras": []
+    },
+    {
+      "code": "draft_expired",
+      "statuses": [
+        410
+      ],
+      "areas": [
+        "assistant_context"
+      ],
+      "default_message": "That draft is too old. Tell me about the business again.",
+      "wait": false,
       "extras": []
     },
     {
@@ -2053,6 +2089,18 @@
         "whatsapp"
       ],
       "default_message": "Not allowed.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "forbidden_field",
+      "statuses": [
+        403
+      ],
+      "areas": [
+        "assistant_context"
+      ],
+      "default_message": "Only the Owner can set this.",
       "wait": false,
       "extras": []
     },
@@ -3512,6 +3560,20 @@
       ]
     },
     {
+      "code": "maps_url_invalid",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "workspace"
+      ],
+      "default_message": "Paste the shop's Google Maps link (it starts with https://maps.app.goo.gl/ or https://www.google.com/maps).",
+      "wait": false,
+      "extras": [
+        "fields"
+      ]
+    },
+    {
       "code": "marketing_blocked",
       "statuses": [
         409
@@ -3958,6 +4020,18 @@
         "assistant_context"
       ],
       "default_message": "Write or add some notes first, then test them.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "no_number",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "main"
+      ],
+      "default_message": "The caller's number is not kept for this call, so the visit can't be booked from it.",
       "wait": false,
       "extras": []
     },
@@ -4493,6 +4567,18 @@
         "assistant_work"
       ],
       "default_message": "New catalogue items cannot be added from a file here yet. Choose Prices to change the prices of items you already have.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "nothing_found",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "assistant_context"
+      ],
+      "default_message": "Nothing could be read from that. Tell me a little more about the business.",
       "wait": false,
       "extras": []
     },
@@ -5940,6 +6026,7 @@
         429
       ],
       "areas": [
+        "assistant_context",
         "calendar_in",
         "conversation",
         "crm_push",
@@ -7111,6 +7198,18 @@
       "extras": []
     },
     {
+      "code": "test_call",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "main"
+      ],
+      "default_message": "This was a test call. There is no real caller to book a visit for.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "test_not_available",
       "statuses": [
         409
@@ -7246,6 +7345,20 @@
       "default_message": "This workspace already has 10 active keys. Revoke one first.",
       "wait": false,
       "extras": []
+    },
+    {
+      "code": "too_many_never_promise",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "assistant_context"
+      ],
+      "default_message": "Together with what is already saved that is more than 20 things never to say. Take some out first.",
+      "wait": false,
+      "extras": [
+        "fields"
+      ]
     },
     {
       "code": "too_many_open",
@@ -7457,6 +7570,7 @@
         "erasure",
         "main",
         "materials",
+        "telephony",
         "today",
         "voice_notes"
       ],
@@ -7559,6 +7673,18 @@
       "extras": []
     },
     {
+      "code": "visit_cancelled",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "main"
+      ],
+      "default_message": "This visit was cancelled. Book again in Visits.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "visit_state",
       "statuses": [
         409
@@ -7576,6 +7702,7 @@
         503
       ],
       "areas": [
+        "telephony",
         "visits"
       ],
       "default_message": "Visits are not available right now.",

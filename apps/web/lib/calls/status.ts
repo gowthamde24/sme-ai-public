@@ -1,6 +1,8 @@
 import { BRAND_NAME } from "@/design/brand";
 import type { CallRow, CallStatusWord } from "@/lib/api/calls";
 
+import { callCategoryKey, callCodeKey } from "./category-word";
+
 /**
  * The Calls page of design system v6 (owner, 13 Nov 2026): each call has ONE status (Completed, Transferred, No answer, Rejected, Spam, Live) and ONE sentence about what happened. C1 is adding both to `GET /calls` (`status`, `outcome_sentence`);
  * until the API sends them the web derives them from what the call has already (`state`, `outcome`, `category`, `summary_short`, `refuse_reason`, `end_reason`). This file is the one place that mapping lives, so the table, the chips, the counts and
@@ -19,14 +21,17 @@ import type { CallRow, CallStatusWord } from "@/lib/api/calls";
 /** The filter chips and counts, in this order. No chip for `transferred`: nothing produces it (an old link to it shows an empty list). */
 export const STATUS_ORDER: readonly CallStatusWord[] = ["completed", "asked_person", "cut_short", "no_answer", "rejected", "spam", "live"];
 
-type Statusable = Pick<CallRow, "state" | "live" | "status" | "refuseReason" | "endReason"> & { outcomeCode?: string | null };
+type Statusable = Pick<CallRow, "state" | "live" | "status" | "refuseReason" | "endReason"> & { outcomeCode?: string | null; quickHangup?: boolean };
+
+/** A call the API marks `quick_hangup` (C1 #1709, app audit item 18: answered and over in under about 5 seconds) is never "Completed" here: it is counted and filtered as "Ended early" (its sentence says "Hung up at once"). The API keeps its own `status`. */
+const hungUp = (c: Statusable, s: CallStatusWord): CallStatusWord => (c.quickHangup === true && s === "completed" ? "cut_short" : s);
 
 export function callStatus(c: Statusable): CallStatusWord {
   if (c.status === "transferred" && (c.outcomeCode === "handover" || c.endReason === "handover")) return "asked_person";
-  if (c.status) return c.status;
+  if (c.status) return hungUp(c, c.status);
   if (c.live) return "live";
   if (c.state === "refused") return c.refuseReason === "blocked_caller" ? "spam" : "rejected";
-  if (c.state === "completed") return c.endReason === "handover" ? "asked_person" : "completed";
+  if (c.state === "completed") return c.endReason === "handover" ? "asked_person" : hungUp(c, "completed");
   return "no_answer";
 }
 
@@ -73,9 +78,9 @@ export function sentenceText(s: Sentence, w: W, why: (reason: string | null) => 
   switch (s.kind) {
     case "api": {
       // the API's sentence is English. Its `outcome_code` (always sent since 26 Nov) is worded here in the person's language (`oc.<code>`); an API without the code falls back to the page's words for the category or state, and the English sentence is the last resort
-      const coded = s.code ? w[`oc.${s.code}`] : undefined;
+      const coded = s.code ? w[callCodeKey(s.code)] : undefined;
       if (coded) return coded.replaceAll("{brand}", BRAND_NAME); // oc.refused_outbound_paused_by_staff names the product
-      const own = (s.category && (w[`outcome.cat.${s.category}`] ?? w[`ph.cat.${s.category}`])) || (s.state && w[`ph.state.${s.state}`]) || "";
+      const own = (s.category && (w[callCategoryKey(s.category)] ?? w[`ph.cat.${s.category}`])) || (s.state && w[`ph.state.${s.state}`]) || "";
       return own && /^[\x20-\x7E₹…]+$/.test(s.text) && /[^\x00-\x7F]/.test(own) ? own : s.text;
     }
     case "summary":
@@ -83,7 +88,7 @@ export function sentenceText(s: Sentence, w: W, why: (reason: string | null) => 
     case "refused":
       return (w["ph.refused"] ?? "{why}").replace("{why}", why(s.reason).replaceAll("{brand}", BRAND_NAME));
     case "category":
-      return w[`outcome.cat.${s.category}`] ?? w[`ph.cat.${s.category}`] ?? "";
+      return w[callCategoryKey(s.category)] ?? w[`ph.cat.${s.category}`] ?? "";
     case "result":
       return w[`outcome.result.${s.result}`] ?? "";
     case "state":

@@ -253,8 +253,9 @@ def test_today_matches_the_contract() -> None:
         "amount_paise",
         "target",
         "call_back",   # 1 Dec 2026: the caller's number on items about a call to return; null otherwise
+        "from_test_call",   # 22 Dec 2026 (audit item 25): the item came from a test call; false otherwise
     }
-    assert item["call_back"] is None
+    assert item["call_back"] is None and item["from_test_call"] is False
     assert item["target"] == {"type": "quote", "id": ID}
     assert item["summary"] == "Quote 3 for ₹5,000.00 is ready for your approval." and item["ref"] == "3"
 

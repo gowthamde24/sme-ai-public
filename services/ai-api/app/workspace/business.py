@@ -1,7 +1,7 @@
 """The business profile, the members' own profiles and their pictures under /v1/tenants/{t} (job DT, ADR 0115).
 
-  GET   /workspace/profile          any member   {name, type, type_name, type_label, city, phone, address_line, area, pincode, languages, logo_url, name_used_in, updated_at}. The name is read live from the workspace (nothing stores a copy).
-  PATCH /workspace/profile          OWNER only   any of name, type, type_label, city, phone, languages (what is left out is kept; a null clears city and phone). No second factor and no recent sign-in: the Owner may
+  GET   /workspace/profile          any member   {name, type, type_name, type_label, city, phone, address_line, area, pincode, maps_url (only when saved), languages, logo_url, name_used_in, updated_at}. The name is read live from the workspace (nothing stores a copy).
+  PATCH /workspace/profile          OWNER only   any of name, type, type_label, city, phone, address_line, area, pincode, maps_url, languages (what is left out is kept; a null clears city, phone, the address and maps_url). No second factor and no recent sign-in: the Owner may
                                                  fix the name at any time. `type` is a business type of GET /v1/packs or "other" (with `type_label`, 2 to 60 characters, the Owner's own words). A change inside the
                                                  Lead Desk types and Other is free; out of a deep pack only when it holds none of its records, into one only when the business has no leads: otherwise 409 `type_change_refused`
                                                  with `reason` (pack_data_present, lead_data_present, unknown_type). Audited (the keys, never the values).
@@ -32,6 +32,7 @@ from app.errors import ApiError
 from app.plain_label import PlainLabel
 from app.tenancy.models import Role
 from app.workspace.errors import TypeChangeRefusedError
+from app.workspace.maps_link import is_maps_url
 from app.workspace.models import Language
 from app.workspace.repository import WorkspaceRepository
 
@@ -62,6 +63,7 @@ class BusinessPatch(_Strict):
     address_line: AddressLine | None = None   # the shop's street address (13 Nov 2026): a street line, the area and a PIN code; null clears
     area: Area | None = None
     pincode: Pincode | None = None
+    maps_url: Annotated[str, StringConstraints(strip_whitespace=True)] | None = None   # the shop's Google Maps link (22 Dec 2026): checked by the route (422 maps_url_invalid); null or "" clears
     languages: Annotated[list[Language], Field(min_length=1, max_length=5)] | None = None
 
     @model_validator(mode="after")
@@ -69,7 +71,7 @@ class BusinessPatch(_Strict):
         if not self.model_fields_set:
             raise ValueError("give at least one field")
         # only city, phone and the address fields may be sent as null (that clears them)
-        for field in self.model_fields_set - {"city", "phone", "address_line", "area", "pincode"}:
+        for field in self.model_fields_set - {"city", "phone", "address_line", "area", "pincode", "maps_url"}:
             if getattr(self, field) is None:
                 raise ValueError(f"{field} cannot be null")
         return self
@@ -89,6 +91,7 @@ class BusinessOut(_Out):
     address_line: str | None
     area: str | None
     pincode: str | None
+    maps_url: str | None = None   # the shop's Google Maps link; None = not saved (the database leaves the key out then)
     languages: list[str]
     logo_url: str | None
     # where the name shows (closed words), so the screen can say it
@@ -209,6 +212,10 @@ def get_business(ctx: AnyMember, runtime: RuntimeDep) -> BusinessOut:
 @router.patch("/workspace/profile", response_model=BusinessOut)
 def patch_business(body: BusinessPatch, ctx: OwnerOnly, runtime: RuntimeDep) -> BusinessOut:
     patch = {field: getattr(body, field) for field in body.model_fields_set}
+    if "maps_url" in patch:
+        patch["maps_url"] = patch["maps_url"] or None   # an emptied field clears the link
+        if patch["maps_url"] is not None and not is_maps_url(patch["maps_url"]):
+            raise ApiError(422, "maps_url_invalid", "Paste the shop's Google Maps link (it starts with https://maps.app.goo.gl/ or https://www.google.com/maps).", extra={"fields": ["maps_url"]})
     try:
         row = _repo(runtime).save_business(ctx.principal.token, ctx.tenant.id, patch)
     except TypeChangeRefusedError as exc:

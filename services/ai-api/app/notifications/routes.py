@@ -19,7 +19,7 @@ from app.auth.deps import PrincipalDep, Runtime, TenantContext, get_runtime, req
 from app.errors import ApiError
 from app.notifications.models import PushEnabledIn, PushSubscriptionIn, RemoveSubscriptionIn
 from app.notifications.runtime import NotificationsRuntime
-from app.today.service import needs_items
+from app.today.service import mark_test_calls, needs_items
 
 router = APIRouter(prefix="/v1/tenants/{tenant_id}", tags=["notifications"])
 me_router = APIRouter(prefix="/v1", tags=["notifications"])
@@ -55,6 +55,7 @@ def feed(ctx: AnyMember, runtime: RuntimeDep, limit: Annotated[int, Query(ge=1, 
     raw = _n(runtime).repository.feed(ctx.principal.token, ctx.tenant.id, limit)
     rows = [r for r in raw.get("items") or [] if isinstance(r, dict)]
     shown = needs_items(rows)   # a kind this API does not know yet is left out, never a failed feed
+    mark_test_calls(getattr(runtime, "calls", None), ctx.principal.token, ctx.tenant.id, shown)
     by_id = {str(r.get("id")): r for r in rows}
     items = []
     for one in shown:

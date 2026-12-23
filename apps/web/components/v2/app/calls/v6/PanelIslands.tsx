@@ -15,6 +15,10 @@ import type { LiveControlsProps } from "./LiveControls";
 import { LiveControls } from "./LazyLive";
 import { ComplaintBox, type ReportComplaint } from "./ComplaintBox";
 import { useLiveLines } from "./live-lines";
+import { BookThisVisit } from "../BookThisVisit";
+import type { BookFromCall } from "../book-from-call-types";
+import type { SlotsResult } from "../../visits/actions-types";
+import type { VisitAsked } from "@/lib/calls/visit-asked";
 
 export type Line = { who: "assistant" | "caller"; text: string; textEn: string | null };
 export type IslandsProps = {
@@ -37,6 +41,10 @@ export type IslandsProps = {
   /** Owner and Admin: record that someone complained (finished calls only); null = not drawn */
   complaint?: ReportComplaint | null;
   liveControls: Omit<LiveControlsProps, "words"> | null;
+  /** "Book this visit" (C1, 22 Dec 2026): the call's `visit_asked`, the caller's name to prefill, and the bound actions (null for a role that may not book). null = the API sent no `visit_asked`: nothing new is drawn. */
+  bookVisit?: { asked: VisitAsked; name: string | null; book: BookFromCall | null; slots: ((date: string) => Promise<SlotsResult>) | null } | null;
+  lang?: string;
+  now?: number;
 };
 
 const pad = "px-[18px]";
@@ -60,6 +68,7 @@ export function PanelIslands(p: IslandsProps) {
         </div>
       ) : null}
       {!p.live ? <Outcome p={p} /> : null}
+      {!p.live && p.outcome.kind !== "visit" ? <Book p={p} className={`${pad} pt-3.5`} /> : null}
       <section aria-label={t(p.live ? "calls6.tr.live" : "calls6.tr.title")} className={`${pad} flex flex-col gap-2 py-3`} data-part="call-transcript">
         {p.live ? <h3 className="m-0 text-xs font-bold text-muted">{t("calls6.tr.live")}</h3> : null}
         {lines === null && !p.canRead ? (
@@ -101,10 +110,11 @@ function Outcome({ p }: { p: IslandsProps }) {
     return (
       <section className={box} data-part="call-outcome" data-outcome="visit" aria-label={t("calls6.outcome.title")}>
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface p-3">
-          <p className="m-0 text-[15px] font-bold text-ink">{when ? t("calls6.outcome.visit.when", { when }) : t("calls6.outcome.visit")}</p>
+          <p className="m-0 text-[15px] font-bold text-ink">{o.booked ? (when ? t("calls6.outcome.visit.when", { when }) : t("calls6.outcome.visit")) : when ? t("calls6.outcome.asked.when", { when }) : t("calls6.outcome.asked")}</p>
           <Link href={`${p.base}/visits`} className={`${b2} flex-none`}>
             {t("calls6.outcome.visit.open")}
           </Link>
+          <Book p={p} className="w-full" />
         </div>
       </section>
     );
@@ -120,6 +130,13 @@ function Outcome({ p }: { p: IslandsProps }) {
       <QuoteOutcome words={p.words} base={p.base} quote={o} approve={p.approve} />
     </section>
   );
+}
+
+/** "Book this visit" under the visit the caller asked for: the reason it cannot be booked, the button, or (after the press) the form. */
+function Book({ p, className }: { p: IslandsProps; className: string }) {
+  const b = p.bookVisit;
+  if (!b) return null;
+  return <BookThisVisit words={p.words} lang={p.lang ?? "en"} base={p.base} callId={p.callId} asked={b.asked} name={b.name} book={b.book} slots={b.slots} now={p.now} quietBooked className={className} />;
 }
 
 function Buttons({ p }: { p: IslandsProps }) {

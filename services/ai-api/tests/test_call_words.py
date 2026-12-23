@@ -19,7 +19,9 @@ def row(**over: object) -> dict[str, object]:
 @pytest.mark.parametrize(
     ("over", "status", "sentence"),
     [
-        ({"category": "visit_booked", "outcome": "positive"}, "completed", "Visit booked"),
+        ({"category": "visit_booked", "outcome": "positive", "visit_linked": True}, "completed", "Visit booked"),
+        ({"category": "visit_booked", "outcome": "positive"}, "completed", "Visit asked for"),
+        ({"category": "visit_booked", "outcome": "positive", "visit_linked": False}, "completed", "Visit asked for"),
         ({"category": "interested"}, "completed", "Interested; wants to know more"),
         ({"category": "do_not_call"}, "completed", "Asked us not to call again"),
         ({"outcome": "positive"}, "completed", "The call went well"),
@@ -57,7 +59,7 @@ def test_the_sentence_never_carries_what_was_said_or_a_name_or_a_number() -> Non
 
 
 def test_the_list_row_carries_both_new_fields() -> None:
-    shaped = shape(row(category="visit_booked"), NOW)
+    shaped = shape(row(category="visit_booked", visit_linked=True), NOW)
     assert shaped["status"] == "completed" and shaped["outcome_sentence"] == "Visit booked"
 
 
@@ -68,29 +70,36 @@ def test_every_row_carries_a_closed_code_next_to_its_english_sentence() -> None:
         (row(state="no_answer", ended_at=NOW), False, "state_no_answer", "No answer"),
         (row(state="completed", end_reason="handover", ended_at=NOW), False, "asked_person", "Asked for a person: call them back"),
         (row(state="completed", end_reason="handover", handled_at=NOW, ended_at=NOW), False, "asked_person_done", "Asked for a person: called back"),
-        (row(duration_s=1, answered_at=NOW, caller_spoke=False, outcome="unclear"), False, "cut_short", "Ended early"),
-        (row(category="visit_booked"), False, "category_visit_booked", "Visit booked"),
+        (row(duration_s=7, answered_at=NOW, caller_spoke=False, outcome="unclear"), False, "cut_short", "Ended early"),
+        (row(duration_s=2, answered_at=NOW, category="visit_booked"), False, "quick_hangup", "Hung up at once"),
+        (row(duration_s=2, answered_at=NOW, category="do_not_call"), False, "category_do_not_call", call_words.CATEGORY_SENTENCE["do_not_call"]),
+        (row(duration_s=2, answered_at=NOW, category="wrong_number"), False, "category_wrong_number", call_words.CATEGORY_SENTENCE["wrong_number"]),
+        (row(duration_s=3, answered_at=NOW, category="call_back_later"), False, "category_call_back_later", call_words.CATEGORY_SENTENCE["call_back_later"]),
+        (row(category="visit_booked", visit_linked=True), False, "category_visit_booked", "Visit booked"),
+        (row(category="visit_booked"), False, "visit_asked", "Visit asked for"),
         (row(category=None, outcome="positive"), False, "outcome_positive", "The call went well"),
         (row(category=None, outcome=None), False, "finished", "Call finished"),
     ]
     for r, live, code, sentence in cases:
         assert call_words.code_of(r, live) == code and call_words.sentence_of(r, live) == sentence, code
-    shaped = shape(row(category="visit_booked"), NOW)
+    shaped = shape(row(category="visit_booked", visit_linked=True), NOW)
     assert shaped["outcome_code"] == "category_visit_booked" and shaped["outcome_sentence"] == "Visit booked"
     assert shaped["outcome_code"] in call_words.all_codes()
+    asked = shape(row(category="visit_booked"), NOW)
+    assert asked["outcome_code"] == "visit_asked" and asked["outcome_sentence"] == "Visit asked for" and asked["outcome_code"] in call_words.all_codes()
 
 
 def test_the_list_of_codes_and_the_sentences_agree() -> None:
     codes = set(call_words.all_codes())
     for table, prefix in ((call_words.CATEGORY_SENTENCE, "category_"), (call_words.OUTCOME_SENTENCE, "outcome_"), (call_words.STATE_SENTENCE, "state_"), (call_words.REFUSED_SENTENCE, "refused_")):
         assert {prefix + k for k in table} <= codes
-    assert {"live", "refused", "cut_short", "asked_person", "asked_person_done", "finished"} <= codes and "handover" not in codes
+    assert {"live", "refused", "quick_hangup", "cut_short", "asked_person", "asked_person_done", "finished", "visit_asked"} <= codes and "handover" not in codes
     assert len(codes) == len(call_words.all_codes())
 
 
 def test_ended_early_needs_every_sign_of_it() -> None:
     """1 Dec 2026: calls cut a second after the answer read as Completed with "No clear result"."""
-    cut = row(duration_s=1, answered_at=NOW, caller_spoke=False, outcome="unclear")
+    cut = row(duration_s=7, answered_at=NOW, caller_spoke=False, outcome="unclear")
     assert call_words.status_of(cut, False) == "cut_short"
     for change in ({"caller_spoke": True}, {"caller_spoke": None}, {"duration_s": 10}, {"duration_s": None}, {"answered_at": None}, {"category": "do_not_call"}, {"state": "in_progress"}):
         assert call_words.status_of({**cut, **change}, False) != "cut_short", change
@@ -98,3 +107,16 @@ def test_ended_early_needs_every_sign_of_it() -> None:
     assert call_words.status_of(without, False) == "completed", "a database without the new field never calls a call cut short"
     assert call_words.status_of({**cut, "end_reason": "handover"}, False) == "asked_person", "asking for a person comes first"
     assert "hung" not in call_words.sentence_of(cut, False).lower()
+
+
+def test_a_quick_hang_up_is_labelled_but_its_status_and_counts_are_unchanged() -> None:
+    """Audit 22 Dec, item 18: a 2-second answered call read "Spoke" / "Visit booked". Now "Hung up at once"; `status` still mirrors app.phone_call_status."""
+    quick = row(duration_s=2, answered_at=NOW, category="visit_booked", outcome="positive")
+    assert call_words.quick_hangup(quick) and call_words.code_of(quick, False) == "quick_hangup" and call_words.sentence_of(quick, False) == "Hung up at once"
+    assert call_words.status_of(quick, False) == "completed"
+    for change in ({"duration_s": 5}, {"duration_s": None}, {"answered_at": None}, {"state": "no_answer"}, {"end_reason": "handover"}, {"duration_s": True}):
+        assert not call_words.quick_hangup({**quick, **change}), change
+    shaped = shape(quick, NOW)
+    assert shaped["quick_hangup"] is True and shaped["test_call"] is False and shaped["outcome_code"] == "quick_hangup"
+    assert shape(row(sandbox=True), NOW)["test_call"] is True and shape(row(sandbox=True), NOW)["quick_hangup"] is False
+    assert shape(row(simulated=True), NOW)["test_call"] is True, "a simulated (demo) call is a test call too"

@@ -150,7 +150,7 @@ export function CallView({ call, base, w, when, language, stages, end, correct, 
               {call.live ? "● " : ""}
               {w[`ph.state.${call.state}`]}
             </span>
-            {call.sandbox || call.simulated ? <span className="rounded bg-surface-2 px-2.5 py-1 text-xs font-bold text-muted">{w["ph.test"]}</span> : null}
+            {call.sandbox || call.simulated || call.testCall ? <span className="rounded bg-surface-2 px-2.5 py-1 text-xs font-bold text-muted">{w["ph.test"]}</span> : null}
           </div>
           <p className="m-0 text-sm text-muted">
             {[w[`ph.dir.${call.direction}`], language].filter(Boolean).join(" · ")} · <time dateTime={call.createdAt}>{when(call.createdAt)}</time>

@@ -85,6 +85,15 @@ describe("the job page: the parts", () => {
     expect([...res.querySelectorAll("[data-result] .jb-chip")].map((c) => c.getAttribute("data-tone"))).toEqual(["done", "wait", "info"]);
     expect(res).toHaveTextContent("Visit booked, Saturday, 4 pm");
   });
+  it("follow-ups, store visits and offers with no words (C1 #1709: says []) draw no What it says box at all", () => {
+    for (const kind of ["followups", "store_visits", "offers"]) {
+      const d = MOCK_JOBS.find((j) => j.kind === kind) ? detailOf(kind) : null;
+      if (!d) continue;
+      render(<JobPage detail={{ ...d, says: [] }} words={words} base={BASE} lang="en" ago={{ unit: "min", n: 9 }} actions={acts()} />);
+      expect(part("job-says"), kind).toBeNull();
+      cleanup();
+    }
+  });
   it("a job with no customers to talk to (the researcher) has no What it says and no Try it; a job with a name shows it", () => {
     view("researcher");
     expect(part("job-says")).toBeNull();
@@ -296,5 +305,13 @@ describe("the job page: renaming and the switch, with Undo", () => {
       vi.advanceTimersByTime(8100);
     });
     expect(part("toast")).toBeNull();
+  });
+});
+
+describe("a job with no times to set (app audit 22 Dec, item 46)", () => {
+  it("draws no empty 'When' card", () => {
+    const d = detailOf("answer_calls");
+    render(<JobPage detail={{ ...d, settings: d.settings.filter((x) => x.more || x.key === "language") }} words={words} base={BASE} lang="en" ago={{ unit: "min", n: 9 }} actions={acts()} />);
+    expect(document.querySelector('[data-part="job-when"]')).toBeNull();
   });
 });

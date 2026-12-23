@@ -1,5 +1,6 @@
 import { type ReactNode } from "react";
 
+import { KNOWS_WORDS, KnowsCard } from "@/components/v2/app/knows/KnowsList";
 import { JobsToday } from "@/components/v2/app/jobs/JobsToday";
 import { GetStartedCard } from "@/components/v2/app/today/v6/day-one/GetStartedCard";
 import { MorningSection } from "@/components/v2/app/today/v6/MorningSection";
@@ -16,6 +17,7 @@ import { readFestivals } from "@/lib/api/job-templates";
 import { SampleChip } from "@/components/v2/app/jobs/SampleChip";
 import { readJobsToday } from "@/lib/api/jobs";
 import { festivalHint } from "@/lib/jobs/festival";
+import { readKnows } from "@/lib/api/assistant-knows";
 import { readMorning, readMorningSteps } from "@/lib/api/morning-steps";
 import { readBalance } from "@/lib/balance/source";
 import { getProfile } from "@/lib/api/profile";
@@ -41,6 +43,8 @@ import { changeSearchAction, planJobAction, startPlanAction, testPlanAction } fr
 import { loadNewJobSheetAction } from "./jobs/sheet-actions";
 
 import { dismissChipAction, goLiveAction, skipSetupAction, testNumberAction } from "./day-one-actions";
+import { setupCtaOf } from "./setup-cta";
+import { readSetupProgress, type SetupProgress } from "./setup-progress";
 
 const early = <V,>(p: Promise<V>): Promise<V> => {
   p.catch(() => undefined);
@@ -54,15 +58,17 @@ function mockCallTimes(now: number): string[] {
 }
 
 /** Today's calls (their start times) and the calls that are live now, from the calls list: the same reader as the Calls page's live strip (a row is live when the API says so). A read that fails, or takes longer than 1.5 s, is "not known" (Today never waits for it). The list is the API's newest page: with more calls than a page holds the day shows the newest. */
-async function readCalls(token: string, tenantId: string): Promise<{ times: string[]; live: LiveCallSeed[]; transferred: number | null } | null> {
+async function readCalls(token: string, tenantId: string): Promise<{ times: string[]; live: LiveCallSeed[]; transferred: number | null; realCall: boolean } | null> {
   try {
     const page = await Promise.race([listCalls(token, tenantId), new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500))]);
     if (!page) return null;
     // "asked for a person" on the day line = the calls TODAY (India day) where the caller asked for a person; unknown (an API that sends no status) = left out, never the number of cards waiting (owner, 14 Nov)
-    const real = page.items.filter((c) => !c.sandbox);
+    // test calls are left out (C1 #1709 test_call, item 17; `sandbox` as before), and a call hung up at once (quick_hangup, item 18) is not a call handled
+    const real = page.items.filter((c) => !c.sandbox && !c.testCall);
     const day = new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
     const transferred = real.some((c) => c.status !== null) ? real.filter((c) => callStatus(c) === "asked_person" && new Date(Date.parse(c.createdAt) + 5.5 * 3600_000).toISOString().slice(0, 10) === day).length : null;
-    return { transferred, times: real.map((c) => c.createdAt), live: page.items.filter((c) => c.live).slice(0, 5).map((c) => ({ id: c.id, who: c.who, elapsedS: c.elapsedS })) };
+    // `realCall` (the example offer's quiet-shop rule) is taken before quick hang-ups are dropped: a caller who hung up at once is still a real caller
+    return { transferred, realCall: real.length > 0, times: real.filter((c) => !c.quickHangup).map((c) => c.createdAt), live: page.items.filter((c) => c.live).slice(0, 5).map((c) => ({ id: c.id, who: c.who, elapsedS: c.elapsedS })) };
   } catch (error) {
     if (error instanceof ApiAuthError) throw error;
     return null;
@@ -70,9 +76,9 @@ async function readCalls(token: string, tenantId: string): Promise<{ times: stri
 }
 
 /** What the dark band (or the day-one checklist) needs besides Today's own data: the words, the language, the business, the checklist or the chip, the demo button and the calls that are live now. */
-export type V6Band = Pick<V6In, "words" | "language" | "businessLang" | "shop" | "mockLive" | "demoCall" | "dayOne" | "chip" | "started" | "morning" | "liveCalls" | "answer">;
+export type V6Band = Pick<V6In, "words" | "language" | "businessLang" | "shop" | "mockLive" | "demoCall" | "dayOne" | "setupCta" | "chip" | "started" | "knows" | "morning" | "liveCalls" | "answer">;
 /** What the sections under the band need: the approved job, this week's results and today's calls (for "Your day"). */
-export type V6Lower = Pick<V6In, "working" | "results" | "dayCalls" | "dayTransferred">;
+export type V6Lower = Pick<V6In, "working" | "results" | "dayCalls" | "dayTransferred"> & { /** any real call in the list, quick hang-ups included, test calls not (null = not read); for the example offer only */ realCall: boolean | null };
 
 /**
  * Everything the page gives Today for the design system v6 (null where DESIGN_V6 is off), in TWO parts that start at once and share every read: `band` (the words, the business name and language, the day one checklist, which is shown until the assistant is live unless
@@ -89,7 +95,7 @@ export function startV6({ token, tenantId, userId = "", role, lang, shop, userNa
   const manages = role === "owner" || role === "admin";
   const words = wordsFor(lang, ["tv6.", "tm.", ...TALK_WORDS], ["frame.ailight", "mya.g.state.not_live"]);
   const callMode = callScreens();
-  const callsAsked = early<{ times: string[]; live: LiveCallSeed[]; transferred: number | null } | null>(callMode === "mock" ? Promise.resolve({ times: mockCallTimes(Date.now()), live: [], transferred: null }) : callMode === "on" && (manages || role === "sales") ? readCalls(token, tenantId) : Promise.resolve(null));
+  const callsAsked = early<{ times: string[]; live: LiveCallSeed[]; transferred: number | null; realCall: boolean } | null>(callMode === "mock" ? Promise.resolve({ times: mockCallTimes(Date.now()), live: [], transferred: null, realCall: true }) : callMode === "on" && (manages || role === "sales") ? readCalls(token, tenantId) : Promise.resolve(null));
   // the business's own language (its profile's first one) is where the command bar's language dropdown starts; a profile that cannot be read leaves it to the app's language
   const profileAsked = early(manages || role === "sales" ? getProfile(token, tenantId).catch((e) => (e instanceof ApiAuthError ? Promise.reject(e) : null)) : Promise.resolve(null));
   // the approved job (the tasks API) and this week's sources (the lead report): each on its own, a part that cannot be read is simply not drawn
@@ -111,9 +117,12 @@ export function startV6({ token, tenantId, userId = "", role, lang, shop, userNa
       .then((m): ReactNode => (m ? <MorningSection morning={m} words={words} base={base} lang={lang} /> : null))
       .catch((e) => (e instanceof ApiAuthError ? Promise.reject(e) : null)),
   );
+  // what the phone assistant knows and what is missing (Owner and Admin only: nobody else's page asks); not there, unreadable or slower than 1.5 s = no card, and Today never waits for it
+  const knowsAsked = early(manages ? Promise.race([readKnows(token, tenantId), new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500))]) : Promise.resolve(null));
+  const knowsNode = early<ReactNode>(knowsAsked.then((k) => (k ? <KnowsCard knows={k} words={wordsFor(lang, KNOWS_WORDS)} lang={lang} base={base} owner={role === "owner"} hasCatalogue={modules.includes("catalogue")} /> : null)));
   const band = early(
     (async (): Promise<V6Band> => {
-      const [status, choice, profile] = await Promise.all([readAssistantStatus(token, tenantId), readChoice(tenantId), profileAsked]);
+      const [status, choice, profile, progress] = await Promise.all([readAssistantStatus(token, tenantId), readChoice(tenantId), profileAsked, role === "owner" ? readSetupProgress(tenantId) : Promise.resolve<SetupProgress>("done")]);
       const missing = (await missingFor(status, shop)) ?? [];
       // an assistant whose status cannot be known is taken as live: no checklist is drawn on a guess
       const isLive = status === null || status.state === "live";
@@ -139,6 +148,8 @@ export function startV6({ token, tenantId, userId = "", role, lang, shop, userNa
       const showStarted = steps !== null && showChip({ done: count, choice, checklistShown: checklist, manages });
       const extra = showStarted ? extraStepViews(await readMorningSteps(token, tenantId), base) : [];
       const started: ReactNode = steps && showStarted ? <GetStartedCard steps={[...steps, ...extra]} words={words} dismiss={dismissChipAction.bind(null, tenantId)} /> : null;
+      // the setup button follows the same knows read as the card below (the band waits for it anyway): no read of its own
+      const setupCta = setupCtaOf({ owner: role === "owner", done, progress, catalogue: modules.includes("catalogue"), lang, base, knows: role === "owner" ? await knowsAsked.catch(() => null) : null });
       const mockOn = callMode === "mock";
       const calls = await callsAsked;
       return {
@@ -152,8 +163,10 @@ export function startV6({ token, tenantId, userId = "", role, lang, shop, userNa
         mockLive: mockOn && live === "1" ? { caller: MOCK_CALL.callee } : null,
         demoCall: manages && demoCall() && (await readIsDemo(token, tenantId, shop)) ? { start: startDemoCallAction.bind(null, tenantId), end: endDemoCallAction.bind(null, tenantId) } : null,
         dayOne,
+        setupCta,
         chip: null,
         started,
+        knows: await knowsNode,
         morning: await morningNode,
         ...(todayOpen() ? { open: true } : {}),
       };
@@ -162,7 +175,7 @@ export function startV6({ token, tenantId, userId = "", role, lang, shop, userNa
   const lower = early(
     (async (): Promise<V6Lower> => {
       const calls = await callsAsked;
-      return { working: await workingAsked, results: await resultsAsked, dayCalls: calls ? calls.times : null, dayTransferred: calls ? calls.transferred : null };
+      return { working: await workingAsked, results: await resultsAsked, dayCalls: calls ? calls.times : null, dayTransferred: calls ? calls.transferred : null, realCall: calls ? calls.realCall : null };
     })(),
   );
   // JOBS: "Running now" under Needs you (null when JOBS is off or the API has no jobs yet); asked at once with the rest, and a read that fails draws nothing
@@ -201,3 +214,4 @@ export async function readV6(args: V6Args): Promise<V6In | null> {
   const [band, lower, jobs] = await Promise.all([started.band, started.lower, started.jobs]);
   return { ...band, ...lower, jobs };
 }
+

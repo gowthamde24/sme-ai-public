@@ -12,28 +12,7 @@ export type ExampleNotice = "loaded" | "removed" | "reset" | "unavailable" | "fa
  * "Remove and load it again": the same removal, then a fresh sample.
  */
 export function ExampleBanner({ state, notice, kept = 0, load, remove, reset = null, t }: { state: ExampleState; notice: ExampleNotice; /** How many sample rows stayed because they were used (with `removed`). */ kept?: number; load: () => Promise<void>; remove: () => Promise<void>; /** Remove, then load a fresh sample, in one press. */ reset?: (() => Promise<void>) | null; t: AppT }) {
-  const message =
-    notice === "loaded" ? (
-      <p role="status" className={okLine}>
-        {t("start.example.done.loaded")}
-      </p>
-    ) : notice === "removed" ? (
-      <p role="status" className={okLine}>
-        {kept > 0 ? t("start.example.done.kept", { n: kept }) : t("start.example.done.removed")}
-      </p>
-    ) : notice === "reset" ? (
-      <p role="status" className={okLine}>
-        {kept > 0 ? t("start.example.done.resetkept", { n: kept }) : t("start.example.done.reset")}
-      </p>
-    ) : notice === "unavailable" ? (
-      <p role="alert" className={errorLine}>
-        {t("start.example.unavailable")}
-      </p>
-    ) : notice === "failed" ? (
-      <p role="alert" className={errorLine}>
-        {t("start.example.failed")}
-      </p>
-    ) : null;
+  const message = <ExampleResult notice={notice} kept={kept} t={t} />;
   // ONE slim line under the greeting (owner review, 1 Nov), not a card: the words and one link; "Remove" opens its one confirming step right there
   const line = "flex min-h-9 flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-muted";
   const link = "inline-flex min-h-9 cursor-pointer items-center font-semibold text-brand-text hover:underline [&::-webkit-details-marker]:hidden";
@@ -78,4 +57,29 @@ export function ExampleBanner({ state, notice, kept = 0, load, remove, reset = n
       {message}
     </section>
   );
+}
+
+/** The result of the last press alone (the banner's own line); Today draws it without the banner when the banner is gone (a Remove in a shop that is no longer quiet). */
+export function ExampleResult({ notice, kept = 0, t }: { notice: ExampleNotice; kept?: number; t: AppT }) {
+  return notice === "loaded" ? (
+    <p role="status" className={okLine}>
+      {t("start.example.done.loaded")}
+    </p>
+  ) : notice === "removed" ? (
+    <p role="status" className={okLine}>
+      {kept > 0 ? t("start.example.done.kept", { n: kept }) : t("start.example.done.removed")}
+    </p>
+  ) : notice === "reset" ? (
+    <p role="status" className={okLine}>
+      {kept > 0 ? t("start.example.done.resetkept", { n: kept }) : t("start.example.done.reset")}
+    </p>
+  ) : notice === "unavailable" ? (
+    <p role="alert" className={errorLine}>
+      {t("start.example.unavailable")}
+    </p>
+  ) : notice === "failed" ? (
+    <p role="alert" className={errorLine}>
+      {t("start.example.failed")}
+    </p>
+  ) : null;
 }

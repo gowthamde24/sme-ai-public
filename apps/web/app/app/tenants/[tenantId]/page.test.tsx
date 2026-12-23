@@ -32,6 +32,7 @@ vi.mock("@/lib/api/erasure", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api/erasure")>()),
   fetchDataPolicy: (...a: unknown[]) => fetchDataPolicy(...a),
 }));
+vi.mock("./lazy-create-company-form", async () => ({ CreateCompanyForm: (await import("./create-company-form")).CreateCompanyForm }));
 vi.mock("./actions", () => ({
   createCompanyAction: vi.fn(async () => undefined),
 }));

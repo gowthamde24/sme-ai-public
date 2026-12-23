@@ -6,6 +6,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.followups.repository import DueCandidates
+from app.tenancy.repository import UpstreamError
 from app.today import routes as today_routes
 from tests.fakes import TENANT_A, TENANT_B, auth, make_client
 from tests.today_fakes import FakeTodayRepository
@@ -29,7 +31,7 @@ def test_any_member_reads_the_counts_in_the_contracts_shape() -> None:
     client, repo = world()
     got = client.get(URL, headers=auth("a_viewer"))
     assert got.status_code == 200, got.text
-    assert set(got.json()) == set(BODY) and got.json()["call_minutes"] == {"used": 12, "total": 100} and got.json()["ai_usage"]["period"] == "month"
+    assert set(got.json()) == set(BODY) | {"followups_on"} and got.json()["call_minutes"] == {"used": 12, "total": 100} and got.json()["ai_usage"]["period"] == "month"
     assert repo.calls[-1][0] == "nav_counts"
 
 
@@ -60,3 +62,63 @@ def test_another_workspace_is_404_and_a_bad_answer_is_502() -> None:
     client, repo = world()
     repo.nav[TENANT_A.id] = None
     assert client.get(URL, headers=auth("a_owner")).status_code == 502
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------- followups_on (22 Dec 2026)
+class _Followups:
+    """Only the due list's read: policy_in_force as given, or an upstream failure."""
+
+    def __init__(self, in_force: bool | None) -> None:
+        self.in_force = in_force
+        self.calls: list[dict[str, Any]] = []
+
+    def due_candidates(self, token: str, tenant_id: Any, *, after: Any, limit: int, scan_max: int) -> DueCandidates:
+        self.calls.append({"after": after, "limit": limit, "scan_max": scan_max})
+        if self.in_force is None:
+            raise UpstreamError("down")
+        return DueCandidates(policy_in_force=self.in_force, items=[], next_cursor=None)
+
+
+def _with_followups(in_force: bool | None) -> tuple[Any, _Followups]:
+    today_routes._nav_cache.clear()  # noqa: SLF001
+    repo = FakeTodayRepository()
+    repo.nav[TENANT_A.id] = dict(BODY)
+    fol = _Followups(in_force)
+    client, _ = make_client(today=repo, followups=fol)  # type: ignore[arg-type]
+    return client, fol
+
+
+def test_followups_on_true_when_a_policy_is_in_force_with_the_smallest_page() -> None:
+    client, fol = _with_followups(True)
+    got = client.get(URL, headers=auth("a_owner"))
+    assert got.status_code == 200, got.text
+    assert got.json()["followups_on"] is True
+    assert fol.calls == [{"after": None, "limit": 1, "scan_max": 1}]
+
+
+def test_followups_on_false_when_none_is_in_force() -> None:
+    client, _ = _with_followups(False)
+    assert client.get(URL, headers=auth("a_sales")).json()["followups_on"] is False
+
+
+def test_followups_on_null_on_an_upstream_error_and_the_counts_still_come_back() -> None:
+    client, _ = _with_followups(None)
+    got = client.get(URL, headers=auth("a_admin"))
+    assert got.status_code == 200, got.text
+    assert got.json()["followups_on"] is None and got.json()["needs_you"] == 4
+
+
+def test_followups_on_null_for_a_role_the_function_refuses_and_never_called() -> None:
+    client, fol = _with_followups(True)
+    got = client.get(URL, headers=auth("a_viewer"))
+    assert got.status_code == 200 and got.json()["followups_on"] is None
+    assert fol.calls == []
+
+
+def test_followups_on_null_without_follow_ups_and_kept_with_the_counts() -> None:
+    client, _ = world()
+    assert client.get(URL, headers=auth("a_owner")).json()["followups_on"] is None
+    client, fol = _with_followups(True)
+    for _ in range(3):
+        client.get(URL, headers=auth("a_owner"))
+    assert len(fol.calls) == 1, "one extra read per 30 s per person, inside the kept answer"

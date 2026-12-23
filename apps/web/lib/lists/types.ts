@@ -9,7 +9,7 @@ export type ColumnType = (typeof COLUMN_TYPES)[number];
 /** `category` (C1, 26 Nov 2026): a choice column the owner uses to group the items (Sarees: Silk, Cotton, Bridal); the assistant reads it. */
 export const COLUMN_ROLES = ["price", "availability", "category", "quantity", "how_to_buy", "description"] as const;
 export type ColumnRole = (typeof COLUMN_ROLES)[number];
-export const BILLING_PERIODS = ["one_time", "per_month", "per_year", "per_hour", "per_day", "per_unit", "from"] as const;
+export const BILLING_PERIODS = ["one_time", "per_month", "per_year", "per_hour", "per_day", "per_unit", "from", "up_to"] as const; // up_to (C1 #1688, 22 Dec 2026): the high end of a "from ₹ up to ₹" range; with a "from" column it is one range line on calls
 export type BillingPeriod = (typeof BILLING_PERIODS)[number];
 
 export const MAX_COLUMNS = 12;

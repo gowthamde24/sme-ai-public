@@ -113,25 +113,56 @@ def display(number: str) -> str:
     return f"+91 {digits[:5]} {digits[5:]}" if len(digits) == 10 else number
 
 
-def list_numbers(repo: NumberRepository, kyc: Any, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
-    """The workspace's own numbers (the `numbers_list` RPC, a member's token). No VoiceLink login is needed to read them: it is a database read."""
+def list_numbers(repo: NumberRepository, kyc: Any, token: str, tenant_id: uuid.UUID, *, live: bool = False) -> list[dict[str, Any]]:
+    """The workspace's own numbers (the `numbers_list` RPC, a member's token). No VoiceLink login is needed to read them: it is a database read.
+
+    `takes_real_calls` (audit 15, 22 Dec 2026): a real caller who rings this number reaches the assistant now = this deployment is TELEPHONY_MODE=live AND the number's calls are on (the database's state `calls_on`:
+    inbound_on, and not a bought number the phone network is still switching on) AND the business is not waiting for its KYC (`kyc_pending`, read only with KYC_PER_CLIENT, as the live call refuses it:
+    app/telephony/inbound_store.py). Display only: nothing is switched by it."""
     rows = repo.listing(token, tenant_id)   # (first: who may see the numbers is the database's own rule)
+    kyc_known = True
     try:
         pending = kyc is not None and not kyc.verified(token, tenant_id) and kyc.has_client(token, tenant_id)
     except Forbidden:   # only an Owner or Admin may read the business's verification (business_client_get): a Sales or Viewer member still sees the numbers, with the state the database holds
-        pending = False
-    return [{"id": r.get("id"), "number": r["number"], "display": display(str(r["number"])), "type": r.get("kind") or "mobile", "state": "kyc_pending" if pending else r.get("state"), "ready_hint": r.get("ready_hint"), "monthly_price_paise": r.get("monthly_price_paise"), "paid_until": r.get("paid_until"), "renews": r.get("renews", True) is not False, "label": r.get("label")} for r in rows]
+        pending, kyc_known = False, False   # (`takes_real_calls` is then null where it would have been true: unknown, never a "yes" that was not checked)
+    out = []
+    for r in rows:
+        takes, why = real_calls(live=live, state=r.get("state"), pending=pending, kyc_known=kyc_known)
+        out.append({"id": r.get("id"), "number": r["number"], "display": display(str(r["number"])), "type": r.get("kind") or "mobile", "state": "kyc_pending" if pending else r.get("state"), "ready_hint": r.get("ready_hint"), "monthly_price_paise": r.get("monthly_price_paise"), "paid_until": r.get("paid_until"), "renews": r.get("renews", True) is not False, "label": r.get("label"),
+                    "takes_real_calls": takes, "takes_real_calls_reason": why})
+    return out
+
+
+def real_calls(*, live: bool, state: Any, pending: bool, kyc_known: bool) -> tuple[bool | None, str | None]:
+    """(takes_real_calls, takes_real_calls_reason). False with the first reason that holds: `not_live` (a sandbox deployment), `kyc_pending` (the business waits for its KYC), `calls_off` (the number's calls are
+    not on yet or switched off). Null with no reason when only the KYC is unknown (a Sales or Viewer member may not read it). True with no reason otherwise. The wallet's own inbound stop (app.wallet_gate) is not
+    readable with a member's token, so it is not part of this answer."""
+    if not live:
+        return False, "not_live"
+    if pending:
+        return False, "kyc_pending"
+    if state != "calls_on":
+        return False, "calls_off"
+    if not kyc_known:
+        return None, None
+    return True, None
 
 
 class NumberListing:
     """Reads a workspace's numbers and nothing else. It exists apart from `NumberService` (which buys numbers and needs the VoiceLink login, the picker's settings and PHONE_PICKER on): the page that shows a
     business its own number must not depend on any of that (a workspace whose number was set up by hand has the number but no picker)."""
 
-    def __init__(self, repo: NumberRepository, kyc: Any = None) -> None:
+    def __init__(self, repo: NumberRepository, kyc: Any = None, *, live: bool = False) -> None:
         self._repo, self._kyc = repo, kyc
+        self._live = live   # TELEPHONY_MODE=live: a caller is a real caller (`takes_real_calls`)
 
     def numbers(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
-        return list_numbers(self._repo, self._kyc, token, tenant_id)
+        return list_numbers(self._repo, self._kyc, token, tenant_id, live=self._live)
+
+    def rent_rows(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
+        """The numbers' rent facts only ({monthly_price_paise, paid_until, renews}) for the balance's next-rent line: ONE database read (`numbers_list`), never the business verification and never
+        VoiceLink (every page frame reads the balance, so a slow provider must not slow it)."""
+        return [{"monthly_price_paise": r.get("monthly_price_paise"), "paid_until": r.get("paid_until"), "renews": r.get("renews", True) is not False} for r in self._repo.listing(token, tenant_id)]
 
     def history(self, token: str, tenant_id: uuid.UUID, number_id: uuid.UUID) -> dict[str, Any]:
         return self._repo.history(token, tenant_id, number_id)
@@ -167,12 +198,14 @@ class NumberService:
         *,
         alert: Callable[[str], None] | None = None,
         kyc: Any = None,
+        live: bool = False,
     ) -> None:
         self._repo, self._api, self._buyer, self._alert = repo, api, buyer, alert
         self._kyc = kyc   # KYC_PER_CLIENT (app/business_kyc): the workspace's own VoiceLink client; buy first, verify after
+        self._live = live   # TELEPHONY_MODE=live (`takes_real_calls` on the list)
 
     def numbers(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
-        return list_numbers(self._repo, self._kyc, token, tenant_id)
+        return list_numbers(self._repo, self._kyc, token, tenant_id, live=self._live)
 
     def history(self, token: str, tenant_id: uuid.UUID, number_id: uuid.UUID) -> dict[str, Any]:
         return self._repo.history(token, tenant_id, number_id)

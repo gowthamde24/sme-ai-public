@@ -19,6 +19,11 @@ describe("lists: C1's answers, checked", () => {
     expect(l.columns[2]).toMatchObject({ role: "availability", choices: ["In stock", "Out"], billingPeriod: null, quoteDefault: false });
     expect(parseLists({ lists: [LIST] })).toHaveLength(1);
   });
+  it("reads a 'from ₹ up to ₹' range: a 'from' and an 'up_to' price column (C1 #1688; the web must read up_to before the API sends it)", () => {
+    const range = { ...LIST, columns: [...LIST.columns.filter((c) => c.role !== "price"), { key: "lo", label: "From (₹)", type: "rupees", choices: [], role: "price", billing_period: "from", quote_default: false }, { key: "hi", label: "Up to (₹)", type: "rupees", choices: [], role: "price", billing_period: "up_to", quote_default: false }] };
+    const l = parseList(range);
+    expect(l.columns.filter((c) => c.role === "price").map((c) => c.billingPeriod)).toEqual(["from", "up_to"]);
+  });
   it("a kind, a type or a role outside the contract is refused (nothing is guessed)", () => {
     expect(() => parseList({ ...LIST, kind: "cars" })).toThrow();
     expect(() => parseList({ ...LIST, columns: [{ ...LIST.columns[0], type: "money" }] })).toThrow();

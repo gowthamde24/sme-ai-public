@@ -88,3 +88,12 @@ describe("when the bell asks again", () => {
     expect(nextDelay({ ...ok, online: false, hidden: true, browserOptIn: true }, 0.5)).toBeNull();
   });
 });
+
+describe("a notice's note (C1 #1709, item 25)", () => {
+  it("keeps a short text note, drops an empty or non-text one, and a notice without one has none", () => {
+    const at = "2026-10-12T09:00:00Z";
+    const list = parseNotices({ items: [{ id: "a", code: "followup_due", at, href: `${BASE}#needs-you`, note: " From a test call " }, { id: "b", code: "followup_due", at, href: `${BASE}#needs-you`, note: 5 }, { id: "c", code: "followup_due", at, href: `${BASE}#needs-you`, note: "  " }, { id: "d", code: "followup_due", at, href: `${BASE}#needs-you` }] }, BASE);
+    expect(list.find((n) => n.id === "a")?.note).toBe("From a test call");
+    for (const id of ["b", "c", "d"]) expect(list.find((n) => n.id === id)).not.toHaveProperty("note");
+  });
+});

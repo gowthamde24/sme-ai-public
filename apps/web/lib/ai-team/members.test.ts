@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { clockIn, parseMembers } from "./members";
+import { clockIn, parseMembers, whenIn } from "./members";
 
 const ID = "33333333-3333-4333-8333-333333333333";
 const CALL = "44444444-4444-4444-8444-444444444444";
@@ -23,5 +23,11 @@ describe("what each AI team member did today", () => {
   });
   it("the time is India time in the person's language", () => {
     expect(clockIn("2026-12-09T05:00:00Z", "en")).toBe("10:30 am");
+  });
+  it("a time of today is the clock only; any other day (India time) has its day too (app audit 22 Dec, item 19)", () => {
+    const now = Date.parse("2026-12-22T08:00:00Z");
+    expect(whenIn("2026-12-22T05:00:00Z", "en", now)).toBe("10:30 am");
+    expect(whenIn("2026-12-19T12:44:00Z", "en", now)).toBe("19 Dec, 6:14 pm");
+    expect(whenIn("2026-12-21T19:00:00Z", "en", now)).toBe("12:30 am"); // 00:30 on the 22nd in India: today
   });
 });

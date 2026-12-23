@@ -4,6 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const nav = { pathname: "/app/tenants/22222222-2222-2222-2222-222222222222/orders", search: "" };
 vi.mock("next/navigation", () => ({ usePathname: () => nav.pathname, useSearchParams: () => new URLSearchParams(nav.search), useRouter: () => ({ refresh: vi.fn() }) }));
 
+// the menu's numbers come from the frame's one shared poll: here a value the test sets (no request)
+const counts = vi.hoisted(() => ({ value: {} as Record<string, unknown> }));
+vi.mock("./use-nav-counts", () => ({ useNavCounts: () => counts.value }));
+
 import { otherPackIds, workspacePack } from "@/lib/packs/pack-test-kit";
 import { packFrame } from "@/lib/packs/resolve";
 
@@ -17,6 +21,7 @@ const draw = (role: Membership["role"], pack = NO_FRAME_DATA.pack) => render(<Gr
 const tabs = () => within(screen.getByRole("navigation", { name: "Parts of this section" })).getAllByRole("link");
 
 beforeEach(() => {
+  counts.value = {};
   nav.pathname = `/app/tenants/${A}/orders`;
   nav.search = "";
 });
@@ -136,5 +141,29 @@ describe("the Connectors row's tabs (CONNECT_V2_SCREENS)", () => {
     nav.pathname = `/app/tenants/${A}/lead-sources`;
     render(<GroupTabs memberships={only("owner")} frame={{ ...NO_FRAME_DATA, ds: true, pack }} />);
     expect(tabs().map((a) => a.textContent)).toEqual(["Connectors", "Sources", "Integrations", "Developers"]); // (the words of the store turn "Sources" into "Where leads come from"; this test draws without them)
+  });
+});
+
+describe("Leads > Follow-ups follows the menu's followups_on (C1 #1709, app audit item 24)", () => {
+  const pack = { modules: ["enquiries", "inbox", "reports"], features: ["app_v4", "leads"], labels: {} } as unknown as typeof NO_FRAME_DATA.pack;
+  const leadsTabs = () => {
+    const { container, unmount } = render(<GroupTabs memberships={only("owner")} frame={{ ...NO_FRAME_DATA, ds: true, pack }} />);
+    const hrefs = [...container.querySelectorAll('[data-frame="group-tabs"] a')].map((a) => a.getAttribute("href") ?? "");
+    unmount();
+    return hrefs;
+  };
+  it("true, null or missing (an older API): the tab as before; false: no Follow-ups tab", () => {
+    nav.pathname = `/app/tenants/${A}/leads`;
+    for (const v of [true, null, undefined]) {
+      counts.value = v === undefined ? {} : { followupsOn: v };
+      expect(leadsTabs().some((h) => h.endsWith("/followups")), String(v)).toBe(true);
+    }
+    counts.value = { followupsOn: false };
+    expect(leadsTabs().some((h) => h.endsWith("/followups"))).toBe(false);
+  });
+  it("false but the Follow-ups page is the one open (an old link): its tab stays, so the row still marks where the person is", () => {
+    counts.value = { followupsOn: false };
+    nav.pathname = `/app/tenants/${A}/followups`;
+    expect(leadsTabs().some((h) => h.endsWith("/followups"))).toBe(true);
   });
 });

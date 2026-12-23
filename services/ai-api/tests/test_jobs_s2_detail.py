@@ -598,11 +598,23 @@ def test_the_greeting_override_is_one_setting_of_every_job_that_speaks_and_the_p
     assert setting(w.patch("speed_to_lead", {"settings": {"say_ai_when_greeting": "business"}}).json(), "say_ai_when_greeting")["value"] == "business"
     assert (w.training.doc or {})["say_ai_by_job"] == {}
     business_on = World(doc={"say_ai_when_greeting": True})
-    assert all("AI" in s["text"] for s in business_on.get("followups").json()["says"])
-    no_undertaking = World(doc={"say_ai_when_greeting": True, "say_ai_by_job": {"followups": "off"}})
-    assert all("AI" in s["text"] for s in no_undertaking.get("followups").json()["says"]), "an off without the stored undertaking is read as on"
-    off = World(doc={"say_ai_when_greeting": True, "say_ai_by_job": {"followups": "off"}, "ai_off_undertaking": {"at": "2026-11-26T09:00:00+00:00", "by": "u1", "version": "ai-mention-off-2026-11-30"}})
-    assert not any("AI" in s["text"] for s in off.get("followups").json()["says"]) and all("AI" in s["text"] for s in off.get("offers").json()["says"])
+    on_lines = business_on.get("speed_to_lead").json()["says"]
+    assert on_lines and all("AI" in s["text"] for s in on_lines)
+    no_undertaking = World(doc={"say_ai_when_greeting": True, "say_ai_by_job": {"speed_to_lead": "off"}})
+    assert all("AI" in s["text"] for s in no_undertaking.get("speed_to_lead").json()["says"]), "an off without the stored undertaking is read as on"
+    off = World(doc={"say_ai_when_greeting": True, "say_ai_by_job": {"speed_to_lead": "off"}, "ai_off_undertaking": {"at": "2026-11-26T09:00:00+00:00", "by": "u1", "version": "ai-mention-off-2026-11-30"}})
+    off_lines, other = off.get("speed_to_lead").json()["says"], off.get("answer_calls").json()["says"]
+    assert off_lines and not any("AI" in s["text"] for s in off_lines) and other and all("AI" in s["text"] for s in other)
+
+
+def test_followups_store_visits_and_offers_show_no_line_they_never_send_the_incoming_greeting() -> None:
+    """Audit 4 (22 Dec 2026, planner): their WhatsApp line was made from the workspace opening line (the incoming greeting), which those jobs never send; no line is better than a wrong one. The Test button is unchanged."""
+    w = World()
+    for kind in ("followups", "store_visits", "offers"):
+        body = w.get(kind).json()
+        assert body["says"] == [], kind
+        assert body["test_channel"] == "whatsapp", kind
+    assert any(s["channel"] == "whatsapp" for s in w.get("speed_to_lead").json()["says"])   # speed to lead still shows its call and WhatsApp lines
 
 
 @pytest.mark.parametrize(("kind", "settings", "fields"), [

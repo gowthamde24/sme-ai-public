@@ -9,6 +9,23 @@ import { CALLING_RULES_HREF, CallingRules } from "./CallingRules";
 afterEach(cleanup);
 const LANGS = ["en", "te", "hi", "kn"] as const;
 
+describe("the business's own calling hours under rule 2 (app audit 22 Dec, item 22)", () => {
+  it("are said under the law's 10:00 to 21:00 only when narrower, the rule's own words unchanged", async () => {
+    const { ownCallHours } = await import("@/lib/limits/night");
+    const words = wordsFor("en", ["calling.rules."]);
+    const t = (k: string, v?: Record<string, string>) => (words[k] ?? k).replace(/\{(\w+)\}/g, (_m, n: string) => v?.[n] ?? "");
+    const limits = (from: number, to: number) => ({ messageHours: null, callHours: null, kinds: [], caps: [], effective: { messages: null, calls: { days: [1], from, to, narrowedBy: "call_settings" } } }) as never;
+    const own = ownCallHours(limits(600, 1140), t);
+    expect(own).toBe("Your calls go out 10 am to 7 pm (your setting).");
+    expect(ownCallHours(limits(600, 1260), t)).toBeNull(); // the law's own window: nothing to add
+    expect(ownCallHours(null, t)).toBeNull();
+    const { container } = render(<CallingRules words={words} own={own} />);
+    const rows = within(container.querySelector("ol") as HTMLElement).getAllByRole("listitem");
+    expect(rows[1]).toHaveTextContent("Calls are made only between 10:00 and 21:00.");
+    expect(rows[1]).toHaveTextContent("Your calls go out 10 am to 7 pm (your setting).");
+  });
+});
+
 describe("CallingRules: one block, one set of words, four languages", () => {
   for (const lang of LANGS) {
     it(`${lang}: title, six numbered rows in the language's own words, and Learn more to the acceptable-use page`, () => {
@@ -33,7 +50,7 @@ describe("CallingRules: one block, one set of words, four languages", () => {
   it("the pages ask the store for ONLY the calling.rules. prefix, and the block has no word of its own", () => {
     const words = wordsFor("en", ["calling.rules."]);
     expect(Object.keys(words).every((k) => k.startsWith("calling.rules."))).toBe(true);
-    expect(Object.keys(words)).toHaveLength(10);
+    expect(Object.keys(words)).toHaveLength(11); // (calling.rules.own: the business's own hours under rule 2)
   });
 
   it("folded, the summary says 'Read the six rules' (and the rules are still in the page); open, the summary is just the heading", () => {

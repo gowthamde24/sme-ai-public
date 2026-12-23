@@ -48,7 +48,8 @@ export default async function BusinessGroup({ params }: PageProps<"/app/tenants/
     { id: "team", label: t("sg.v.team"), value: members ? t(members.length === 1 ? "sg.v.team.one" : "sg.v.team.many", { n: String(members.length) }) : null, action: { label: t("sg.v.open"), href: `${all}?section=members` } },
     { id: "me", label: t("sg.v.me"), value: user.email ?? null, action: { label: t("sg.v.change"), href: `${all}?section=profile` } },
   ];
-  const more = admin ? [rowOf(words, "shop", `${all}?section=business`), rowOf(words, "fields", `${all}?section=fields`)] : [];
+  // the opening hours are the Visits hours (they decide when visits can be booked); the address, GST number and logo are on the full Settings page with no section (`?section=business` has none of them: app audit 22 Dec, item 1)
+  const more = admin ? [...(pack?.modules.includes("visits") ? [rowOf(words, "hours", `${base}/visits?view=hours`)] : []), rowOf(words, "shop", all), rowOf(words, "fields", `${all}?section=fields`)] : [];
   return (
     <main className={pageMain} lang={lang}>
       <PageTop title={words["sg.g.business"] ?? "Your business"} />

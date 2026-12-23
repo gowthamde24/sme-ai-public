@@ -167,4 +167,5 @@ def build(*, pack_id: str, manifest_names: dict[str, str], directory: Path | Non
     }
     if item_name:
         fields["sample"] = SampleOut(item={"en": item_name})
+    fields["item_fallback"] = dict(own.templates[0].item_fallback) if own is not None and own.templates and own.templates[0].item_fallback else dict(packdata.GENERIC_ITEM)
     return TemplatesOut(**fields)

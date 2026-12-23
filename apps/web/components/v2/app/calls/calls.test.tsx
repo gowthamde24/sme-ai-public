@@ -44,12 +44,18 @@ describe("Calls > Phone calls", () => {
     expect(within(live).getByRole("link", { name: "Lakshmi" })).toHaveAttribute("href", `${BASE}/calls/${LIVE}`);
     expect(live).toHaveTextContent("On the call · 00:04");
     const earlier = screen.getByRole("region", { name: "Earlier calls" });
-    expect(earlier).toHaveTextContent("Visit booked");
+    expect(earlier).toHaveTextContent("Visit asked for"); // a call never saves a visit (app audit A1)
     expect(earlier).toHaveTextContent("Wants a red Kanchi silk, visiting Saturday");
     expect(earlier).toHaveTextContent("Not called: outside the hours or days it may call.");
     expect(within(earlier).getAllByRole("link", { name: "Customer page" })[0]).toHaveAttribute("href", `${BASE}/customers/${L}`);
     expect(document.querySelectorAll(`[data-call="${REF}"] [data-part="call-customer"]`)).toHaveLength(0);
     expect(screen.getAllByText("Test call")).toHaveLength(2);
+  });
+  it("a call the API marks test_call (C1 #1709, item 17) says Test call even where `sandbox` is false; neither = no label", () => {
+    const rows = parseCallsPage({ items: [{ ...ROW, sandbox: false, test_call: true }, { ...ROW, id: REF, sandbox: false }], next_cursor: null, poll_after_s: 5 }).items;
+    render(<CallsList items={rows} base={BASE} w={W} when={when} language={() => null} olderHref={null} />);
+    expect(screen.getAllByText("Test call")).toHaveLength(1);
+    expect(document.querySelector(`[data-call="${C}"]`)).toHaveTextContent("Test call");
   });
   it("says when there are none, or when the list could not be read", () => {
     render(<CallsList items={[]} base={BASE} w={W} when={when} language={() => null} olderHref={null} />);
