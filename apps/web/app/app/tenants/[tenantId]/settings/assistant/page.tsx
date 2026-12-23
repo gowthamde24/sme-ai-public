@@ -86,7 +86,7 @@ export default async function AssistantGroup({ params }: PageProps<"/app/tenants
         action: { label: t("sg.v.change"), href: `${training}?section=rules` },
       },
     ] as ValueRow[]),  ];
-  const more = [rowOf(words, "knowledge", `${training}?section=knowledge`), rowOf(words, "practice", `${training}?section=practice`), ...(employeeScreens() !== "off" ? [rowOf(words, "employees", `${base}/employees`)] : []), rowOf(words, "quotes", `${base}/settings/all?section=quotes`), ...(role === "owner" ? [rowOf(words, "followups", `${base}/followups/policy`)] : []), ...(appV4() ? [rowOf(words, "activity", `${base}/everything`)] : [])];
+  const more = [rowOf(words, "knowledge", `${training}?section=knowledge`), rowOf(words, "practice", `${training}?section=practice`), ...(employeeScreens() !== "off" ? [rowOf(words, "employees", `${base}/jobs`)] : []), rowOf(words, "quotes", `${base}/settings/all?section=quotes`), ...(role === "owner" ? [rowOf(words, "followups", `${base}/followups/policy`)] : []), ...(appV4() ? [rowOf(words, "activity", `${base}/everything`)] : [])];
   const lead = (
     <>
       {assistantScreens() === "on" ? (

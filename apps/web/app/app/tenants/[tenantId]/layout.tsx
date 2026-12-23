@@ -24,6 +24,7 @@ import { withModuleWords } from "@/lib/packs/module-words";
 import { FrameDataSlot } from "@/components/v2/app/frame-store";
 import { type Access } from "@/lib/api/billing-access";
 import { isCanonicalUuid } from "@/lib/api/crm";
+import { readJobs } from "@/lib/api/jobs";
 import { readMyProfileCached } from "../../me-read";
 import { getLang } from "@/i18n/get-lang";
 import { primeBootstrap } from "@/lib/api/bootstrap";
@@ -31,6 +32,7 @@ import { activateRequestMemo } from "@/lib/api/request-memo";
 import { fetchTenant, publicApiBase } from "@/lib/api/client";
 import { isVoiceLang, voiceSocketUrl, VOICE_LANGS } from "@/lib/browser-voice/protocol";
 import { CALL_LANG_NAMES } from "@/lib/assistant/types";
+import { finderInMenu, menuPack } from "@/lib/lead-finder/in-menu";
 import { audienceModules, isChatCardWord, type Audience } from "@/lib/lead-finder/types";
 import { requireUser } from "@/lib/auth/session";
 import { mark, timed } from "@/lib/observe/server-timing";
@@ -72,6 +74,8 @@ export default async function TenantLayout({ children, params }: LayoutProps<"/a
   // (the video check, the access, the availability) is chained, not awaited, so nothing waits for a read it does not need. The person's role is read ONCE for the whole request (`tenantOf`), not once per question.
   const videoP = asked !== null && asked.tenantId.toLowerCase() === tenantId.toLowerCase() ? demoVideoAllowed(token, tenantId) : Promise.resolve(false);
   const readP = valid ? timed("frame_data", () => readFrameData(token, tenantId, lang)) : Promise.resolve(NO_FRAME_DATA);
+  // "Find customers" is in the menu only where the shop uses the Lead finder (owner, 23 Dec 2026: it comes after launch); its address keeps working, so only the menu is told, never the gate below. The jobs are asked only where the frame has the Lead finder at all
+  const finderP = readP.then((r) => (r.pack?.modules.includes("lead_finder") ? readJobs(token, tenantId).then(finderInMenu, () => false) : false));
   const accessP: Promise<Access> = valid ? workspaceAccess(token, tenantId) : Promise.resolve({ readOnly: false as const });
   const stateP: Promise<{ availability: Availability; whyOff: WhyOff }> = valid ? assistantAvailability(token, tenantId) : Promise.resolve({ availability: "not_available", whyOff: null });
   const availabilityP: Promise<Availability> = stateP.then((s) => s.availability);
@@ -90,7 +94,7 @@ export default async function TenantLayout({ children, params }: LayoutProps<"/a
   const url = browserVoice() && valid ? voiceSocketUrl(publicApiBase(), tenantId) : null;
   const voiceP = url ? voiceFor(token, tenantId, lang, dict, url) : Promise.resolve(null);
   const topupP = videoP.then((v) => (valid && !v ? topupLayoutBanner({ token, tenantId, lang }) : null));
-  const [video, read, access, availability, canTurnOn, doIt, demoRoutes, voice, topupBanner, assistantState] = await timed("layout_reads", () => Promise.all([videoP, readP, accessP, availabilityP, mayTurnOnP, doItP, demoRoutesP, voiceP, topupP, stateP]));
+  const [video, read, access, availability, canTurnOn, doIt, demoRoutes, voice, topupBanner, assistantState, finderUsed] = await timed("layout_reads", () => Promise.all([videoP, readP, accessP, availabilityP, mayTurnOnP, doItP, demoRoutesP, voiceP, topupP, stateP, finderP]));
   mark("tenant_layout_done");
   if (asked !== null && video && !asked.stage) redirect(videoHref(tenantId));
   const data = video ? { ...read, live: false } : read;
@@ -109,7 +113,7 @@ export default async function TenantLayout({ children, params }: LayoutProps<"/a
   const chipWords = withModuleWords(Object.fromEntries(Object.entries(dict).filter(([k]) => k.startsWith("ask.chip."))), data.pack);
   return (
     <>
-      <FrameDataSlot data={data} />
+      <FrameDataSlot data={finderUsed ? data : { ...data, pack: menuPack(data.pack) }} />
       {/* the notice board (NOTICES_SCREENS): our notices for everyone and for this workspace, drawn with the page */}
       {notices.length > 0 ? <NoticeBar {...noticeProps(notices, lang)} /> : null}
       {access.readOnly ? (

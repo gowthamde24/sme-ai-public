@@ -9,6 +9,8 @@ vi.mock("next/navigation", () => ({ usePathname: () => nav.pathname, useSearchPa
 vi.mock("./today-read", () => ({ readAgentsCached: (...a: unknown[]) => readAgents(...a), readAccessCached: (...a: unknown[]) => readAccess(...a) }));
 vi.mock("../../frame-data", () => ({ readFrameData: (...a: unknown[]) => readFrameData(...a) }));
 vi.mock("@/lib/auth/session", () => ({ requireUser: async () => ({ id: "u", accessToken: "tok", email: "a@b.test" }) }));
+const readJobs = vi.fn();
+vi.mock("@/lib/api/jobs", () => ({ readJobs: (...a: unknown[]) => readJobs(...a) }));
 const slot = vi.fn();
 vi.mock("@/components/v2/app/frame-store", async (orig) => ({ ...(await orig<typeof import("@/components/v2/app/frame-store")>()), FrameDataSlot: (p: unknown) => (slot(p), null) }));
 
@@ -23,6 +25,8 @@ const teamWith = (main: string) => [{ agent: "main", state: main }];
 
 describe("the workspace layout", () => {
   beforeEach(() => {
+    readJobs.mockReset();
+    readJobs.mockResolvedValue(null);
     readAgents.mockReset();
     readAgents.mockResolvedValue([]);
     readAccess.mockReset();
@@ -119,5 +123,39 @@ describe("the workspace layout", () => {
     nav.pathname = `/app/tenants/${T}/orders`;
     rerender(await TenantLayout(props(T)));
     expect(queryByText("page")).not.toBeNull(); // a server with no pack routes: no gate, the product as it always was
+  });
+  it('"Find customers" is in the menu only where the shop uses the Lead finder (owner, 23 Dec 2026); its address opens all the same', async () => {
+    const { MOCK_PAGE_JOBS } = await import("@/lib/jobs/mock");
+    const { defaultWorkspacePack } = await import("@/lib/packs/pack-test-kit");
+    const { packFrame } = await import("@/lib/packs/resolve");
+    const { menuGroupsV6 } = await import("@/components/v2/app/nav");
+    const full = packFrame(defaultWorkspacePack(), "en");
+    const pack = { ...full, modules: [...new Set([...full.modules, "lead_finder"])] };
+    readFrameData.mockResolvedValue({ ...NO_FRAME_DATA, pack });
+    const finder = { ...MOCK_PAGE_JOBS.find((j) => j.kind === "researcher")!, enabled: true, customName: null, needsYou: 0 };
+    nav.pathname = `/app/tenants/${T}/retailers`;
+    const inMenu = async (jobs: unknown) => {
+      readJobs.mockResolvedValue(jobs);
+      const { unmount } = render(await TenantLayout(props(T)));
+      expect(document.body.textContent).toContain("page"); // the gate never closes the address
+      unmount();
+      return menuGroupsV6("owner", (slot.mock.lastCall as [{ data: { pack: typeof pack } }])[0].data.pack).some((g) => g.items.some((i) => i.id === "v6-find"));
+    };
+    vi.stubEnv("JOBS", "1");
+    try {
+      // a frame without the Lead finder never asks for the jobs (they were asked for on every page)
+      readFrameData.mockResolvedValueOnce({ ...NO_FRAME_DATA, pack: { ...full, modules: full.modules.filter((m) => m !== "lead_finder") } });
+      readJobs.mockClear();
+      render(await TenantLayout(props(T))).unmount();
+      expect(readJobs).not.toHaveBeenCalled();
+      expect(await inMenu([{ ...finder, assignId: null }])).toBe(false); // the API calls it on for every shop: nobody switched it on
+      expect(await inMenu([{ ...finder, assignId: "66666666-6666-4666-8666-666666666606" }])).toBe(true);
+      expect(await inMenu([{ ...finder, assignId: "66666666-6666-4666-8666-666666666606", enabled: false }])).toBe(false);
+      expect(await inMenu(null)).toBe(false); // could not be read
+      vi.stubEnv("JOBS", "");
+      expect(await inMenu(null)).toBe(true); // no Jobs screens: the menu as it was
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });

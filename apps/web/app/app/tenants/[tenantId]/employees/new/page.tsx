@@ -47,7 +47,7 @@ export default async function NewEmployeeRoute({ params }: PageProps<"/app/tenan
   const base = `/app/tenants/${tenantId}`;
   const back = (
     <p className="m-0 mt-4">
-      <Link href={`${base}/employees`} prefetch={false} className={btnQuiet}>
+      <Link href={`${base}/jobs`} prefetch={false} className={btnQuiet}>
         {words["emp.wiz.back_list"]}
       </Link>
     </p>

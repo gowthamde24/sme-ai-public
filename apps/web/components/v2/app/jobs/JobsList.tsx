@@ -1,4 +1,4 @@
-import { Ban, Plus } from "lucide-react";
+import { Ban, Phone, Plus } from "lucide-react";
 import Link from "next/link";
 
 import type { Suggestion } from "@/lib/jobs/plan";
@@ -6,7 +6,7 @@ import type { SheetLoad } from "@/lib/jobs/templates";
 import { JOB_FILTERS, filterJobs, jobState, type Job, type JobFilter } from "@/lib/jobs/types";
 
 import { makeT, type Words } from "../words";
-import { JobLine } from "./JobLine";
+import { JobLine } from "./LazyJobLine";
 import type { JobActions } from "./JobRow";
 import { SuggestedJobs, type SuggestionActions } from "./SuggestedJobs";
 import { JobsEmpty } from "./sheet/LazyJobsEmpty";
@@ -24,15 +24,38 @@ const GROUPS = ["needs", "running", "off"] as const;
 type Group = (typeof GROUPS)[number];
 const groupOf = (j: Job): Group => jobState(j);
 
+/** The way to the call list: a row while somebody is on it (or when it could not be read, which it says), a small link while nobody is. */
+export function CallListLink({ title, sub, base }: { title: string; sub: string | null; base: string }) {
+  if (sub === null)
+    return (
+      <p className="m-0">
+        <Link href={`${base}/call-list`} prefetch={false} data-part="calllist-link" className="inline-flex min-h-11 items-center text-[15px] font-semibold text-muted underline underline-offset-4">
+          {title}
+        </Link>
+      </p>
+    );
+  return (
+    <Link href={`${base}/call-list`} prefetch={false} data-part="calllist-link" className={`${cardBox} flex min-h-14 items-center gap-3 no-underline`}>
+      <Phone aria-hidden="true" className="size-[18px] shrink-0 text-muted" />
+      <span className="min-w-0 flex-1">
+        <span className="block text-[15px] font-semibold leading-snug text-ink">{title}</span>
+        <span className="block text-[14px] leading-snug text-muted">{sub}</span>
+      </span>
+    </Link>
+  );
+}
+
 /**
- * The Jobs page (JOBS; the renamed Office): every job as a compact row in one card, grouped Needs you, Running, Off, with the filter chips (All, Running, Needs you, Off), "New job" and the Do-Not-Call link. A job the owner named shows its own voice, language and
- * number as chips. There is no fixed number of jobs. Without `sheet` (the Start a job page flow) "New job" is the old link to that page. Nothing here sends anything: a switch only stops or starts that one job.
+ * The Jobs page (JOBS; the renamed Office): every job as a compact row in one card, grouped Needs you, Running, Off, with the filter chips (All, Running, Needs you, Off), "New job" and the Do-Not-Call link. Each row is the name and ONE plain line that says what
+ * the job does (owner, 23 Dec 2026); a job that needs the owner or is paused also says that. Results, voice and number are on the job's own page. There is no fixed number of jobs. Without `sheet` (the Start a job page flow) "New job" is the old link to that page. Nothing here sends anything: a switch only stops or starts that one job.
  */
-export function JobsList({ jobs, filter, words, base, actions, suggestions = [], suggestionActions = null, sheet = null, tellHref = null }: { jobs: readonly Job[]; filter: JobFilter; words: Words; base: string; actions: JobActions | null; suggestions?: readonly Suggestion[]; suggestionActions?: SuggestionActions | null; sheet?: JobsSheet | null; /** "+ Tell your assistant what to do" (TELL_SCREENS): the address of the screen, or null = no link */ tellHref?: string | null }) {
+export function JobsList({ jobs, filter, words, base, actions, suggestions = [], suggestionActions = null, sheet = null, tellHref = null, callList = null }: { jobs: readonly Job[]; filter: JobFilter; words: Words; base: string; actions: JobActions | null; suggestions?: readonly Suggestion[]; suggestionActions?: SuggestionActions | null; sheet?: JobsSheet | null; /** "+ Tell your assistant what to do" (TELL_SCREENS): the address of the screen, or null = no link */ tellHref?: string | null; /** the words of the call list's row: there only while somebody is on the list */ callList?: { title: string; sub: string | null } | null }) {
   const t = makeT(words);
   const shown = filterJobs(jobs, filter);
   const grouped = filter === "all" ? GROUPS.map((g) => ({ g, rows: shown.filter((j) => groupOf(j) === g) })).filter((x) => x.rows.length > 0) : [{ g: null, rows: shown }];
-  const rowOf = (j: Job) => <JobLine key={j.id} job={j} words={words} base={base} actions={actions} />;
+  // the last group holds jobs that were never set up or that support stopped as well as paused ones, so it is called "Off"; each row says why
+  const groupName = (g: Group): string => (g === "off" ? t("jobs.sw.off") : t(`jobs.page.group.${g}`));
+  const rowOf = (j: Job) => <JobLine key={j.id} job={j} words={words} base={base} actions={actions} plain />;
   return (
     <div data-part="jobs-list" className="flex flex-col gap-4">
       {tellHref ? (
@@ -46,7 +69,7 @@ export function JobsList({ jobs, filter, words, base, actions, suggestions = [],
         <nav aria-label={t("jobs.page.filters")} className="-mx-1 flex max-w-full gap-2 overflow-x-auto px-1 py-0.5">
           {JOB_FILTERS.map((f) => (
             <Link key={f} href={f === "all" ? `${base}/jobs` : `${base}/jobs?filter=${f}`} prefetch={false} aria-current={f === filter ? "true" : undefined} className={`${chip} ${f === filter ? "border-ink bg-ink text-surface" : "border-line bg-surface text-ink"}`}>
-              {t(`jobs.filter.${f}`, { n: filterJobs(jobs, f).length })}
+              {f === "paused" ? `${t("jobs.sw.off")} ${filterJobs(jobs, f).length}` : t(`jobs.filter.${f}`, { n: filterJobs(jobs, f).length })}
             </Link>
           ))}
         </nav>
@@ -79,10 +102,10 @@ export function JobsList({ jobs, filter, words, base, actions, suggestions = [],
       ) : (
         <div className="flex flex-col gap-8">
           {grouped.map(({ g, rows }) => (
-            <section key={g ?? "rows"} data-group={g ?? undefined} aria-label={g ? t(`jobs.page.group.${g}`) : undefined} className="flex flex-col">
+            <section key={g ?? "rows"} data-group={g ?? undefined} aria-label={g ? groupName(g) : undefined} className="flex flex-col">
               {g ? (
                 <h2 className="m-0 mb-2 text-[15px] font-semibold text-muted">
-                  {t(`jobs.page.group.${g}`)} <span className="font-normal">{rows.length}</span>
+                  {groupName(g)} <span className="font-normal">{rows.length}</span>
                 </h2>
               ) : null}
               <div className="grid grid-cols-1 gap-3 lg:grid-cols-2" data-part="job-grid">{rows.map(rowOf)}</div>
@@ -90,6 +113,7 @@ export function JobsList({ jobs, filter, words, base, actions, suggestions = [],
           ))}
         </div>
       )}
+      {callList ? <CallListLink {...callList} base={base} /> : null}
       <Link href={`${base}/do-not-call`} prefetch={false} data-part="dnc-link" className={`${cardBox} flex min-h-14 items-center gap-3 no-underline`}>
         <Ban aria-hidden="true" className="size-[18px] shrink-0 text-muted" />
         <span className="min-w-0 flex-1">

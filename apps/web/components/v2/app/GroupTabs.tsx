@@ -46,6 +46,7 @@ export function GroupTabs({ memberships, labels: given_labels, frame: given }: {
     if (pages.length < 2 || rowId === "v6-today") return null;
     const here = active.item.id === "report" ? "performance" : active.item.id;
     const { shown, more } = splitTabs(rowId, pages, here);
+    if (shown.length + more.length < 2) return null; // (what is left may be the page itself: AI Team without the call list)
     // My assistant row (owner, 18 Nov): the page and the menu say "My assistant", so its first tab says "Overview" (no two tabs, or a tab and the menu, with one name)
     const tabWord = (t: { id: string; label: string }): string => (rowId === "v6-myassistant" && t.id === "myassistant" ? word(labels, "nav.tab.overview", "Overview") : frame.connect && t.id === "lead-sources" ? frame.connect : word(labels, `nav.item.${t.id}`, t.label));
     const tabItems = shown.map((t) => ({ key: t.id, label: tabWord(t), href: hrefOf(t, current.id), current: t.id === here }));

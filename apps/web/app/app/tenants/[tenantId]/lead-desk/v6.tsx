@@ -15,6 +15,7 @@ import { readHandoffs } from "@/lib/outreach/source";
 import { sourceNames } from "@/lib/outreach/words";
 import { jobsScreens, outreachScreens } from "@/lib/screens/flag";
 
+import { readFinderShown } from "../../../finder-shown";
 import type { LeadContext } from "../lead-context";
 import { readLeadsV6, readTouches } from "./v6-data";
 
@@ -67,8 +68,10 @@ export async function LeadsV6Page({ ctx, query }: { ctx: LeadContext; query: Que
       const shown = chip === "all" ? placed : placed.filter((r) => r.chip === chip);
       const selected = placed.find((r) => r.key === open) ?? null;
       const touches: Touch[] | null = selected && selected.kind === "lead" ? ((await readTouches(lctx, selected.id))?.items ?? null) : null;
+      const finder = placed.length === 0 && !read.unavailable ? await readFinderShown(accessToken, tenantId) : false; // (only the empty page speaks of it)
       return (
         <LeadsV6Body
+          finder={finder}
           words={words}
           lang={lang}
           base={base}

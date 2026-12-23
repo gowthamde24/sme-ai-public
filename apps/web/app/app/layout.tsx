@@ -21,6 +21,7 @@ import { serverTimingOn } from "@/lib/observe/timing-format";
 import { demoVideoAllowed, requestVideoAddress } from "@/lib/demo-video/guard";
 import { BUSINESS } from "@/lib/demo-video/fixtures";
 import { readPackCached } from "@/lib/packs/read";
+import { menuPack } from "@/lib/lead-finder/in-menu";
 import { packFrame } from "@/lib/packs/resolve";
 import { LANG_COOKIE, THEME_COOKIE, readLang, readTheme } from "@/i18n/preferences";
 
@@ -61,7 +62,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   try {
     if (frameReads && hereId && memberships?.some((m) => m.id.toLowerCase() === hereId.toLowerCase())) {
       const [pack, mine] = await frameReads;
-      if (pack) frame = { ...frame, pack: packFrame(pack, lang) };
+      // (with JOBS on the first paint leaves "Find customers" out: whether the shop uses it is known when the workspace's own layout has read its jobs, and the row then comes in; owner, 23 Dec 2026)
+      if (pack) frame = { ...frame, pack: jobsScreens() === "off" ? packFrame(pack, lang) : menuPack(packFrame(pack, lang)) };
       if (mine) me = { url: mine.pictureUrl, letters: lettersOf(mine.displayName, user.email) };
     }
   } catch {

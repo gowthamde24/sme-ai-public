@@ -25,4 +25,8 @@ describe("assignEmployee (POST /assign)", () => {
     await expect(assignEmployee("tok", T, { kind: "task", id: "nope", employeeId: null })).rejects.toThrow();
     api.mockRestore();
   });
+  it("an unknown word: the API said no (4xx) = refused; it could not answer (5xx) = unavailable", () => {
+    expect(refusalOf(new ApiRequestError(409, "a_new_word", "x"))).toEqual({ ok: false, error: "refused" });
+    expect(refusalOf(new ApiRequestError(503, "a_new_word", "x"))).toEqual({ ok: false, error: "unavailable" });
+  });
 });

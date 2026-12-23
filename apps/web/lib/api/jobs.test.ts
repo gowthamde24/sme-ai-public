@@ -85,7 +85,7 @@ describe("reading and switching", () => {
   it("the switch asks PATCH with {enabled}; the mock answers from the job's own state", async () => {
     h.mode.v = "on";
     h.req.mockResolvedValueOnce({ ...wire, enabled: false, status: "paused" });
-    expect(await setJobEnabled("tok", T, J, false)).toEqual({ id: J, enabled: false, status: "paused" });
+    expect(await setJobEnabled("tok", T, J, false)).toEqual({ id: J, enabled: false, status: "paused", result: { code: wire.result.code, params: wire.result.params }, planGate: null });
     expect(h.req).toHaveBeenCalledWith(`/v1/tenants/${T}/jobs/${J}`, "tok", { method: "PATCH", body: JSON.stringify({ enabled: false }) });
     h.mode.v = "mock";
     expect(await setJobEnabled("tok", T, MOCK_JOBS[0].id, false)).toMatchObject({ enabled: false, status: "paused" });
@@ -169,5 +169,35 @@ describe("how a named job sounds (speaks, contract 1.1 part 1: voice is the cata
   });
   it("the demo's named jobs carry them", () => {
     expect(MOCK_PAGE_JOBS.filter((j) => j.speaks).map((j) => j.customName)).toEqual(["Priya", "Ravi", "Diwali calls"]);
+  });
+});
+
+describe("a job that is off: what really runs (`rules`, `business_name_missing`)", () => {
+  const stl = { ...wire, kind: "speed_to_lead", enabled: false, status: "paused", result: { code: "paused_by_owner", params: { count: 1 } }, needs_you: 0, fix: null };
+  const rules = (running_call: number, running_message = 0) => ({ running: running_call + running_message, paused: 1, running_call, running_message });
+  it.each([
+    ["a rule that calls", rules(1, 1), "call"],
+    ["only rules that write", rules(0, 1), "message"],
+    ["none", rules(0), undefined],
+    ["null = not known", null, "unread"],
+    ["an older API without the field", undefined, "unread"],
+    ["an odd value", { running: "two" }, "unread"],
+    ["running, but not said how", { running: 1, paused: 1 }, "unread"],
+  ])("Call new enquiries, %s", (_n, r, said) => expect(parseJob({ ...stl, rules: r }).someOn).toBe(said));
+  it("only where part of it can still run: not when it is on or was never set up", () => {
+    expect("someOn" in parseJob({ ...stl, enabled: true, status: "running", rules: rules(2) })).toBe(false);
+    expect("someOn" in parseJob({ ...stl, result: { code: "not_set_up", params: {} }, rules: null })).toBe(false);
+    expect("someOn" in parseJob(wire)).toBe(false);
+  });
+  it("an Off that left a rule running says so", async () => {
+    h.mode.v = "on";
+    h.req.mockResolvedValueOnce({ ...stl, rules: rules(1) });
+    expect(await setJobEnabled("tok", T, J, false)).toMatchObject({ enabled: false, someOn: "call" });
+  });
+  it("Answer calls: no business name = the web's own gate; not known = plain 'Paused', never 'You paused it'", () => {
+    const calls = { ...stl, kind: "answer_calls" };
+    expect(parseJob({ ...calls, business_name_missing: true }).planGate).toBe("no_name");
+    expect(parseJob({ ...calls, business_name_missing: false })).toMatchObject({ planGate: null, result: { code: "paused_by_owner" } });
+    for (const v of [null, undefined]) expect(parseJob({ ...calls, business_name_missing: v })).toMatchObject({ planGate: null, result: { code: "" } });
   });
 });
