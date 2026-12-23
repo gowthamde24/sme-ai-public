@@ -485,7 +485,7 @@ async def voice_chat(ws: WebSocket, tenant_id: str) -> None:
             from app.telephony.phone_llm import PhoneLlm
 
             phone_llm = PhoneLlm(parts.llm, ctx.tenant.name, lambda: practice_session.language, on_event=practice_session.note_event)
-            phone_llm.follow_up = parts.follow_up
+            phone_llm.follow_up, phone_llm.number_from = parts.follow_up, "incoming"
             phone_llm.also_heard, phone_llm.late_refusal, practice_session.on_refusal = practice_session.also_heard, practice_session.take_late_refusal, practice_session.note_event
             if practice_session.ear is not None:
                 practice_session.ear.needed = lambda: phone_llm.awaiting_confirm or practice_session.refusal_open()

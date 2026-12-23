@@ -490,14 +490,53 @@ WHOSE_NUMBER = [
 @pytest.mark.parametrize("said", WHOSE_NUMBER)
 def test_who_gave_you_my_number_is_answered_and_is_no_refusal(said: str) -> None:
     assert triggers.refusal_kind(said) is None and triggers.asks_whose_number(said)
-    replies, events, llm = _call("సరే అండీ.", said, "ధర ఎంత")
-    line = persona.NUMBER_FROM["te"]["unknown"].replace("{business}", "B")
-    assert replies == [line + " " + persona.OFFER_NO_CALLS["te"], "సరే అండీ."]
+    replies, events, llm = _call("Okay.", said, "I see", lang="en")
+    line = persona.NUMBER_FROM["en"]["unknown"].replace("{business}", "B")
+    assert replies == [line + " " + persona.OFFER_NO_CALLS["en"], "Okay."]
     assert events == [] and not llm.awaiting_confirm
     # the offer is taken: at once when it is said, after one question when it is only a "yes"
-    assert _call("x", said, "కాల్ చేయకండి")[1] == ["stop"]
-    replies, events, _ = _call("x", said, "అవును", "అవును")
-    assert replies[1:] == [persona.DNC_CONFIRM["te"], persona.STOP_ACK["te"]] and events == ["stop"]
+    assert _call("x", said, "don't call me", lang="en")[1] == ["stop"]
+    replies, events, _ = _call("x", said, "yes", "yes", lang="en")
+    assert replies[1:] == [persona.DNC_CONFIRM["en"], persona.STOP_ACK["en"]] and events == ["stop"]
+
+
+def test_the_lines_nobody_has_read_yet_are_not_spoken() -> None:
+    assert persona.NUMBER_LINES_READ == {"en"}, "add a language here once its lines are read"
+    for lang in ("te", "hi", "kn", "ta"):
+        for said in WHOSE_NUMBER:
+            replies, events, _ = _call("model words", said, "అవును", lang=lang)
+            assert replies == ["model words"] * 2 and events == [], lang
+
+
+@pytest.mark.parametrize("lang", ["en", "te", "hi", "kn"])
+def test_every_line_is_there_for_the_day_it_is_read(
+    lang: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(persona, "NUMBER_LINES_READ", frozenset(persona.NUMBER_FROM))
+    for known in persona.NUMBER_FROM["en"]:
+        said = _ask(known, "who gave you my number", lang)
+        assert "Sri Silks" in said and "{" not in said
+        assert said.endswith(persona.OFFER_NO_CALLS[lang]) == (known != "hidden")
+
+
+def test_what_else_was_asked_is_answered_by_the_model_after_it() -> None:
+    fixed = persona.NUMBER_FROM["en"]["unknown"].replace("{business}", "Sri Silks")
+    fixed += " " + persona.OFFER_NO_CALLS["en"]
+    both = "Who gave you my number? What is the price of 2.5 metres?"
+    assert _ask("unknown", both, model="It is 900 rupees.") == fixed + " It is 900 rupees."
+    assert _ask("unknown", "Who is this? Who gave you my number?") == fixed
+    three = _ask("unknown", "Are you a robot? " + both, model="It is 900 rupees.")
+    assert three == persona.HONEST_AI["en"] + " " + fixed + " It is 900 rupees."
+    # a "yes" after that is the answer to what the model said, not to the offer
+    replies, events, _ = _call("Shall I keep one?", both, "yes", lang="en")
+    assert replies[1] == "Shall I keep one?" and events == []
+
+
+def test_a_caller_who_called_us_is_told_so() -> None:
+    for hidden, known in ((False, "incoming"), (True, "hidden")):
+        said = _ask("incoming", "who gave you my number", hidden=hidden)
+        assert said.startswith(persona.NUMBER_FROM["en"][known].replace("{business}", "Sri Silks"))
+        assert (persona.OFFER_NO_CALLS["en"] in said) != hidden
 
 
 OTHER_NUMBER_TALK = ["who gave my number to the courier", "note my number", "నా నంబర్ ఇది"]
@@ -519,21 +558,29 @@ def test_the_answer_says_where_the_number_is_from_only_when_it_is_known() -> Non
     assert number_from(visit_tag("sarees")) == "visit"
     assert number_from(None) == number_from("sheet") == "unknown"
 
-    async def ask(known: str, said: str) -> str:
-        llm = PhoneLlm(FakeLlm(("x",)), "Sri Silks", lambda: "en")
-        llm.number_from = known
-        return "".join([p async for p in llm.stream("s", [{"role": "user", "content": said}], "m")])
-
     for known in ("enquiry", "visit", "unknown"):
-        said = asyncio.run(ask(known, "who gave you my number"))
+        said = _ask(known, "who gave you my number")
         assert said.startswith(persona.NUMBER_FROM["en"][known].replace("{business}", "Sri Silks"))
-    said = asyncio.run(ask("unknown", "are you a robot? who gave you my number"))
-    assert said.startswith(persona.HONEST_AI["en"]) and persona.OFFER_NO_CALLS["en"] in said
 
 
-def _call(model: str, *turns: str) -> tuple[list[str], list[str], PhoneLlm]:
+def _ask(
+    known: str, said: str, lang: str = "en", *, model: str = "x", hidden: bool = False
+) -> str:
+    llm = PhoneLlm(FakeLlm((model,)), "Sri Silks", lambda: lang)
+    llm.number_from, llm.no_number = known, hidden
+
+    async def run() -> str:
+        turn = [{"role": "user", "content": said}]
+        return "".join([p async for p in llm.stream("s", turn, "m")])
+
+    return asyncio.run(run())
+
+
+def _call(
+    model: str, *turns: str, lang: str = "te"
+) -> tuple[list[str], list[str], PhoneLlm]:
     events: list[str] = []
-    llm = PhoneLlm(FakeLlm((model,)), "B", lambda: "te", on_event=events.append)
+    llm = PhoneLlm(FakeLlm((model,)), "B", lambda: lang, on_event=events.append)
 
     async def run() -> list[str]:
         said: list[str] = []

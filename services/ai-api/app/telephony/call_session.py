@@ -75,7 +75,7 @@ class CallPlan:
     caller_number: str | None = field(default=None, repr=False)   # the caller's whole number, only while the call is on and only for an incoming call whose number was shown: kept (call_back_number.py) only if a to-do is raised; never printed
     caller_hidden: bool = False        # the call showed the shop's own number or ours (a forward that hid the real caller): the record says so and no lead is made from it
     qualify: Any = None                # the job's own questions and rule (app/qualification/models.Config) when QUALIFICATION is on and the call's job has questions; None: the call asks nothing extra and stores no result
-    number_from: str = "unknown"       # how the shop has the number of the person it calls: enquiry | visit | unknown (persona.NUMBER_FROM)
+    number_from: str = "unknown"       # how the shop has the number of the person it calls: enquiry | visit | unknown; "incoming": they called us (persona.NUMBER_FROM)
     carrier: str = ""                  # the phone provider that carried the call (exotel | plivo | vobiz): the usage ledger records Plivo's seconds only for a Plivo call
 
 

@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import re
 import unicodedata
+from collections.abc import Callable
 from functools import lru_cache
 from pathlib import Path
 
@@ -331,6 +332,13 @@ def asked_besides(text: str) -> str | None:
     if not is_identity_question(t):
         return None
     kept = _cut(t)
+    return _joined(t, kept) if any(_more_than_identity(t[a:b]) for a, b in kept) else None
+
+
+def asked_beside(text: str, is_it: Callable[[str], bool]) -> str | None:
+    """The same for another question that has a fixed answer: the parts of the turn that are neither `is_it` nor the identity question, or None."""
+    t = _plain(text)
+    kept = [(a, b) for a, b in _clause_spans(t) if not is_it(t[a:b]) and not _identity(t[a:b])]
     return _joined(t, kept) if any(_more_than_identity(t[a:b]) for a, b in kept) else None
 
 

@@ -18,6 +18,7 @@ from app.conversation.parts import StreamingLlm
 from app.opening.honesty import (
     about_the_goods,
     about_this_thing,
+    asked_beside,
     asked_besides,
     claims_to_be_human,
     is_identity_question,
@@ -134,7 +135,7 @@ class PhoneLlm:
         self.awaiting_more = False
         invited_before = self.invited or any(closing.has_invitation(text) for text in ours)
         ours_last = ours[-1] if ours else ""
-        offered, self._offered = self._offered or any(line in ours_last for line in persona.OFFER_NO_CALLS.values()), False
+        offered, self._offered = self._offered or ours_last.rstrip().endswith(tuple(persona.OFFER_NO_CALLS.values())), False
         if self.awaiting_confirm:
             self.awaiting_confirm = False
             answers = [triggers.confirm_answer(text) for text in both]
@@ -175,25 +176,27 @@ class PhoneLlm:
             yield self._handover(language)
             return
         asked = next((text for text in both if is_identity_question(text)), None)
-        if any(triggers.asks_whose_number(text) for text in both):
-            # a question, not a refusal: what is known, then the offer not to call again
-            self._offered = True
+        whose = next((text for text in both if triggers.asks_whose_number(text)), None) if language in persona.NUMBER_LINES_READ else None
+        admitted = asked is not None or whose is not None
+        about_goods = any(about_the_goods(text) for text in both) and all(about_this_thing(text) for text in both if is_identity_question(text))   # "is this a machine?", "machine or handloom?": "it is handmade, not a machine" is a right answer
+        if admitted:
+            fixed = []
             if asked is not None:
                 self.honest_answers += 1
-                yield self._honest(language) + " "
-            known = persona.NUMBER_FROM.get(language, persona.NUMBER_FROM["en"])
-            yield known.get(self.number_from, known["unknown"]).replace("{business}", self._business) + " " + persona.OFFER_NO_CALLS.get(language, persona.OFFER_NO_CALLS["en"])
-            return
-        admitted = asked is not None
-        about_goods = any(about_the_goods(text) for text in both) and all(about_this_thing(text) for text in both if is_identity_question(text))   # "is this a machine?", "machine or handloom?": "it is handmade, not a machine" is a right answer
-        if asked is not None:
-            self.honest_answers += 1
-            rest = asked if about_this_thing(asked) else asked_besides(asked)   # ("is this a machine?" may be about the goods: all of it is answered too)
+                fixed.append(self._honest(language))
+                rest = asked if about_this_thing(asked) else asked_besides(asked)   # ("is this a machine?" may be about the goods: all of it is answered too)
+            if whose is not None:   # "who gave you my number?": a question, not a refusal: what is known, then the offer not to call again
+                rest = asked_beside(whose, triggers.asks_whose_number)
+                known = "hidden" if self.number_from == "incoming" and self.no_number else self.number_from
+                fixed.append(persona.NUMBER_FROM[language][known].replace("{business}", self._business))
+                if known != "hidden":
+                    fixed.append(persona.OFFER_NO_CALLS[language])
+                    self._offered = rest is None
             if rest is None:
-                yield self._honest(language)
+                yield " ".join(fixed)
                 return
             # "Are you a robot? What is the price?" (24 Dec 2026): the fixed sentence first, always; then the model answers the rest, which is all it is shown of this turn
-            yield self._honest(language) + " "
+            yield " ".join(fixed) + " "
             content = messages[-1]["content"] if messages and messages[-1].get("role") == "user" else ""
             if not content:
                 return
