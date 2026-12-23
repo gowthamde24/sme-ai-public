@@ -126,7 +126,7 @@ export function CallsV6(p: CallsV6Props) {
           </div>
         )}
         <div className="mt-8">
-          <EmptyNext title={t("calls6.empty.title")} text={t("calls6.empty.text")} action={{ href: p.testHref ?? `${p.base}/my-assistant`, label: t("calls6.empty.action") }} help={t("calls6.empty.help")} />
+          <EmptyNext title={t("calls6.empty.title")} text={t(p.testHref ? "calls6.empty.text" : "calls6.empty.talk.text")} action={{ href: p.testHref ?? `${p.base}/my-assistant`, label: t(p.testHref ? "calls6.empty.action" : "calls6.empty.talk") }} help={p.testHref ? t("calls6.empty.help") : null} />
         </div>
       </main>
     );

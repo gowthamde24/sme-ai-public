@@ -7,7 +7,7 @@ Credits you add never expire. 1 credit is ₹1. Calls use it as they happen. Spe
 {label="Spending by employee"}
 ## Spending by employee
 {label="Time period"} [7 days](/app/tenants/22222222-2222-2222-2222-222222222222/billing?days=7) [30 days](/app/tenants/22222222-2222-2222-2222-222222222222/billing current=page) [90 days](/app/tenants/22222222-2222-2222-2222-222222222222/billing?days=90)
-Nothing spent in the last 30 days. Minutes are billed minutes, counted in 30-second blocks. [Open your AI team](/app/tenants/22222222-2222-2222-2222-222222222222/employees)
+Nothing spent in the last 30 days. Minutes are billed minutes, counted in 30-second blocks. [Open your AI team](/app/tenants/22222222-2222-2222-2222-222222222222/jobs)
 {label="What calls cost"}
 ## What calls cost
 - 5 credits a minute

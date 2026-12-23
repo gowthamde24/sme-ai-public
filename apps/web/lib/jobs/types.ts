@@ -40,8 +40,6 @@ export type Job = {
   assignId?: string | null;
   /** The staging preview ("my business") drew this from the sample data because the API route is not there yet (lib/screens/preview.ts); never set otherwise. */
   sample?: true;
-  /** C1's jobs/week: the last seven days' calls and visits for this job (null = it has no such thing); absent = the numbers could not be read. */
-  week?: { calls: number | null; visits: number | null };
 };
 /** `voice` is the catalogue id, `voiceName` its first name ("Ramya"; the chip shows the name). The number is only ever the shop's. */
 export type JobSpeaks = { language: string | null; voice: string | null; voiceName: string | null; number: string | null };
@@ -74,6 +72,11 @@ export function jobState(j: Job): JobState {
   if (!j.enabled || j.status === "paused") return "off";
   return j.status === "waiting" || j.status === "failed" || j.needsYou > 0 ? "needs" : "running";
 }
+/**
+ * The jobs a shop is shown (owner, 23 Dec 2026): the Lead finder is hidden at launch (calling strangers needs DLT) unless the shop uses it. The API calls it "on" for every shop, so only a row of its own (`assignId`: made when somebody switched, named, set or assigned it), a name or something waiting
+ * says that; an older API that does not send the row counts as "used", so no job a shop switched on can disappear.
+ */
+export const shownJobs = (jobs: readonly Job[]): Job[] => jobs.filter((j) => j.kind !== "researcher" || (j.enabled && j.assignId !== null) || j.customName !== null || j.needsYou > 0);
 export function filterJobs(jobs: readonly Job[], f: JobFilter): Job[] {
   if (f === "running") return jobs.filter((j) => jobState(j) === "running");
   if (f === "needs_you") return jobs.filter((j) => jobState(j) === "needs");

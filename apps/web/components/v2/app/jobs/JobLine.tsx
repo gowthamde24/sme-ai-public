@@ -18,7 +18,7 @@ import { makeT, type Words } from "../words";
 /** The category colour of a job's bare line icon (design system, CATEGORY COLOURS): calls blue, chats green, visits violet, offers gold, finding teal. */
 export const JOB_CATEGORY: Record<Job["kind"], "call" | "chat" | "visit" | "offer" | "find"> = { speed_to_lead: "call", answer_calls: "call", followups: "chat", store_visits: "visit", offers: "offer", researcher: "find", payment_reminders: "chat", custom: "chat" };
 
-export function JobLine({ job, words, base, actions }: { job: Job; words: Words; base: string; actions: JobActions | null }) {
+export function JobLine({ job, words, base, actions, plain = false }: { job: Job; words: Words; base: string; actions: JobActions | null; /** the AI Team page: one plain line that says what the job does; the state only when it is not simply running (Today keeps the results) */ plain?: boolean }) {
   const Icon = ICON[job.kind];
   const t = makeT(words);
   const [now, setNow] = useState({ enabled: job.enabled, status: job.status });
@@ -72,6 +72,8 @@ export function JobLine({ job, words, base, actions }: { job: Job; words: Words;
         ? t("jobs.status.running")
         : result;
 
+  const does = plain ? words[`jobs.sentence.${job.kind}`] : undefined; // (a job the owner made in own words has no such line: its state line stays)
+
   return (
     <div
       data-job={job.id}
@@ -85,16 +87,18 @@ export function JobLine({ job, words, base, actions }: { job: Job; words: Words;
         <Icon aria-hidden="true" data-k={JOB_CATEGORY[job.kind]} className="mt-0.5 size-6 shrink-0" strokeWidth={1.8} />
         <Link href={href} prefetch={false} className="flex min-w-0 flex-1 flex-col items-start gap-1 no-underline">
           <span className="block text-[17px] font-semibold leading-snug text-ink">{name}</span>
-          <span className="flex items-start gap-2 text-[15px] leading-snug text-muted">
+          {does ? (
+            <span data-part="job-does" className="block text-[15px] leading-snug text-muted">
+              {does}
+            </span>
+          ) : null}
+          {does && !needs && !off ? null : (
+          <span data-part="job-status" className="flex items-start gap-2 text-[15px] leading-snug text-muted">
             <span aria-hidden="true" className={`mt-[7px] size-2 shrink-0 rounded-full ${needs ? "bg-brand" : off ? "border border-muted" : "bg-green-text"}`} />
             <span className={needs ? "font-medium text-brand-text" : ""}>{status}</span>
           </span>
-          {job.week && (job.week.calls !== null || job.week.visits !== null) ? (
-            <span data-part="job-week" className="block text-sm text-muted">
-              {[job.week.calls !== null ? t("jobs.week.calls", { n: job.week.calls }) : null, job.week.visits !== null ? t("jobs.week.visits", { n: job.week.visits }) : null].filter(Boolean).join(" · ")}
-            </span>
-          ) : null}
-          {job.speaks ? <SpeaksChips speaks={job.speaks} t={t} words={words} /> : null}
+          )}
+          {!plain && job.speaks ? <SpeaksChips speaks={job.speaks} t={t} words={words} /> : null}
           {error ? (
             <span role="alert" className="block text-sm text-red-text">
               {error}

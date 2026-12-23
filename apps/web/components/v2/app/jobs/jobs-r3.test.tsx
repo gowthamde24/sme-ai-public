@@ -8,7 +8,7 @@ import { appDict } from "@/i18n/app";
 import { parseNewJobSheet } from "@/lib/api/job-templates";
 import { festivalHint } from "@/lib/jobs/festival";
 import { MOCK_JOBS, MOCK_PAGE_JOBS } from "@/lib/jobs/mock";
-import { filterJobs } from "@/lib/jobs/types";
+import { filterJobs, shownJobs } from "@/lib/jobs/types";
 import { mockPlan, mockStartPlan } from "@/lib/jobs/plan-mock";
 import { wireNewJobSheet } from "@/lib/jobs/template-fixtures";
 import type { SheetLoad } from "@/lib/jobs/templates";
@@ -73,14 +73,30 @@ describe("the Jobs page, the renamed Office", () => {
     expect(f.container.querySelectorAll("[data-group]")).toHaveLength(0); // a filter is plain rows
     expect(f.container.querySelectorAll("[data-job]")).toHaveLength(2);
   });
-  it("a named custom job shows its own language, voice and number as chips; a job with none shows no chip row", () => {
+  it("each job has ONE plain line that says what it does; a running job says no more, one that needs the owner or is paused also says so; no results, voice or number (owner, 23 Dec 2026)", () => {
     const { container } = render(<JobsList jobs={MOCK_PAGE_JOBS} filter="all" words={words} base={BASE} actions={switches} sheet={null} />);
-    const ravi = container.querySelector('[data-job-kind="custom"]') as HTMLElement;
-    expect(within(ravi).getByText("Ravi")).toBeInTheDocument();
-    expect([...ravi.querySelectorAll("[data-chip]")].map((c) => c.textContent)).toEqual(["English", "Dev voice", "Shop number"]);
-    const diwali = [...container.querySelectorAll('[data-job-kind="custom"]')][1] as HTMLElement;
-    expect([...diwali.querySelectorAll("[data-chip]")].map((c) => c.textContent)).toEqual(["Telugu", "Ramya voice", "Shop number"]);
-    expect(container.querySelector('[data-job-kind="speed_to_lead"] [data-part="job-speaks"]')).toBeNull();
+    const of = (kind: string) => container.querySelector(`[data-job-kind="${kind}"]`) as HTMLElement;
+    expect(of("speed_to_lead").querySelector("a")?.textContent).toBe("Quick responderCall every new enquiry right away");
+    expect(of("followups").querySelector('[data-part="job-does"]')).toHaveTextContent("Follow up on price questions and promises");
+    expect(of("followups").querySelector('[data-part="job-status"]')).toHaveTextContent("2 messages need a template to go out");
+    expect(container.querySelector('[data-part="job-speaks"]')).toBeNull();
+    expect(of("custom").querySelector('[data-part="job-status"]')).not.toBeNull(); // a job in the owner's own words has no fixed line: its state stays
+  });
+  it("the Lead finder is hidden unless the shop uses it; every other job always shows (owner, 23 Dec 2026)", () => {
+    const finder = { ...MOCK_PAGE_JOBS.find((j) => j.kind === "researcher")!, assignId: null };
+    const others = MOCK_PAGE_JOBS.filter((j) => j.kind !== "researcher");
+    expect(shownJobs([...others, finder])).toEqual(others); // the API says "on" for every shop: no row of its own = nobody chose it
+    for (const used of [{ assignId: "a1" }, { assignId: undefined }, { customName: "Asha" }, { needsYou: 1 }]) expect(shownJobs([{ ...finder, ...used }]), JSON.stringify(used)).toHaveLength(1);
+    expect(shownJobs([{ ...finder, assignId: "a1", enabled: false }])).toEqual([]);
+    const { container } = render(<JobsToday jobs={[...others, finder]} words={words} base={BASE} actions={switches} />);
+    expect(container.querySelector('[data-job-kind="researcher"]')).toBeNull();
+  });
+  it("the call list is one row, there only while somebody is on it", () => {
+    render(<JobsList jobs={MOCK_PAGE_JOBS} filter="all" words={words} base={BASE} actions={switches} sheet={null} callList={{ title: "Call list", sub: "People to call" }} />);
+    expect(screen.getByRole("link", { name: /^Call list/ })).toHaveAttribute("href", `${BASE}/call-list`);
+    cleanup();
+    render(<JobsList jobs={MOCK_PAGE_JOBS} filter="all" words={words} base={BASE} actions={switches} sheet={null} />);
+    expect(document.querySelector('[data-part="calllist-link"]')).toBeNull();
   });
   it("Today: an own message WhatsApp sent back (Needs-you `message_needs_change`) is ONE row that opens Chats > Templates, in plain words; none = no row", () => {
     const { container } = render(<JobsToday jobs={MOCK_PAGE_JOBS} words={words} base={BASE} actions={switches} messagesToChange={1} />);

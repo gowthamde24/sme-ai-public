@@ -13,7 +13,7 @@ import { ApiAuthError, ApiRequestError, fetchTenant } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { escalate } from "@/lib/api/failure";
 import { requireUser } from "@/lib/auth/session";
-import { appV4, designV6, testCallScreens } from "@/lib/screens/flag";
+import { appV4, designV6, testCallButtons, testCallScreens } from "@/lib/screens/flag";
 
 import { CallsV6Page } from "./calls-v6-data";
 import { TestCallView } from "./test-call-view";
@@ -75,7 +75,7 @@ export default async function CallsPage({ params, searchParams }: PageProps<"/ap
   const base = `/app/tenants/${tenantId}`;
   return (
     <main className={pageMain} lang={lang}>
-      <PageTop title={w["nav.item.phonecalls"]} sub={w["ph.sub"]} action={role === "owner" && testCallScreens() ? <Link href={`${base}/calls?test=1`} className={btnMain} data-part="test-call-entry">{w["tc.title"]}</Link> : undefined} />
+      <PageTop title={w["nav.item.phonecalls"]} sub={w["ph.sub"]} action={role === "owner" && testCallButtons() ? <Link href={`${base}/calls?test=1`} className={btnMain} data-part="test-call-entry">{w["tc.title"]}</Link> : undefined} />
       <div className="mt-6 max-w-3xl">
         <CallsList items={page?.items ?? null} base={base} w={w} when={when} language={(c) => names?.of(c) ?? null} olderHref={page?.nextCursor ? `${base}/calls?cursor=${encodeURIComponent(page.nextCursor)}` : null} />
       </div>

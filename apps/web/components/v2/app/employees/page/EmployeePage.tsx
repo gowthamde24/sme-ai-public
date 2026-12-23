@@ -64,7 +64,7 @@ export function EmployeePage(props: EmployeePageProps) {
   const common = { emp, words, canEdit, actions, onChange: setEmp, base };
   return (
     <div data-part="emp-page" data-employee={emp.id} lang={lang} className="flex flex-col gap-5">
-      <Link href={`${base}/employees`} prefetch={false} className="inline-flex min-h-11 w-fit items-center text-[15px] font-semibold text-brand-text underline underline-offset-2">
+      <Link href={`${base}/jobs`} prefetch={false} className="inline-flex min-h-11 w-fit items-center text-[15px] font-semibold text-brand-text underline underline-offset-2">
         {t("emp.page.back")}
       </Link>
       <header className="flex items-start gap-3">

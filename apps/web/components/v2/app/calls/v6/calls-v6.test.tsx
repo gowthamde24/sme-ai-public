@@ -530,7 +530,8 @@ describe("the Calls page", () => {
     expect(document.querySelector('[data-part="calls-table"]')).toBeNull();
     cleanup();
     render(<CallsV6 {...props({ calls: [], testHref: null })} />);
-    expect(screen.getByRole("link", { name: "Make a test call" })).toHaveAttribute("href", `${BASE}/my-assistant`); // Sales and Admin: practise from My assistant
+    expect(screen.getByRole("link", { name: "Talk to your assistant" })).toHaveAttribute("href", `${BASE}/my-assistant`); // no test-call buttons (launch), or not the Owner: talk to it in the browser
+    expect(document.body.textContent).not.toMatch(/test call/i);
   });
   it("a list that could not be read says so; the page still has its header", () => {
     render(<CallsV6 {...props({ calls: null })} />);

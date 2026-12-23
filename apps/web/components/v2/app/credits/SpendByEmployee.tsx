@@ -112,7 +112,7 @@ export function SpendByEmployee({ usage, days, base, words }: { usage: UsageByEm
       )}
       <p className="m-0 mt-3 text-sm text-muted">
         {t("cr.spend.note")}{" "}
-        <Link href={`${base}/employees`} prefetch={false} className="font-semibold text-brand-text underline underline-offset-4">
+        <Link href={`${base}/jobs`} prefetch={false} className="font-semibold text-brand-text underline underline-offset-4">
           {t("cr.spend.team")}
         </Link>
       </p>

@@ -160,7 +160,7 @@ describe("Voice & tone, the second card: the greeting and More choices (owner, 1
     fireEvent.click(within(more).getByRole("radio", { name: /fewer English words/ }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() =>
-      expect(speaks.save).toHaveBeenCalledWith({ words: { te: { style: "everyday_pure" }, kn: { style: "everyday_pure" }, hi: { style: "everyday_pure" }, ta: { style: "everyday_pure" } } }),
+      expect(speaks.save).toHaveBeenCalledWith({ words: { te: { style: "everyday_pure" }, kn: { style: "everyday_pure" }, hi: { style: "everyday_pure" } } }),
     );
   });
 

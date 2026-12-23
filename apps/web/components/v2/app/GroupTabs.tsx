@@ -45,6 +45,7 @@ export function GroupTabs({ memberships, labels: given_labels, frame: given }: {
     // Reports draws none on its own page (owner, 13 Nov 2026: one tab row at most): it has the period row (the other two report pages are links at its foot). My assistant draws its ONE row everywhere (Overview | Train how it talks | Office; owner, 18 Nov 2026)
     if (pages.length < 2 || rowId === "v6-today" || (rowId === "v6-reports" && active.item.id === "report")) return null;
     const { shown, more } = splitTabs(rowId, pages, active.item.id);
+    if (shown.length + more.length < 2) return null; // (what is left may be the page itself: AI Team without the call list)
     // My assistant row (owner, 18 Nov): the page and the menu say "My assistant", so its first tab says "Overview" (no two tabs, or a tab and the menu, with one name)
     const tabWord = (t: { id: string; label: string }): string => (rowId === "v6-myassistant" && t.id === "myassistant" ? word(labels, "nav.tab.overview", "Overview") : frame.connect && t.id === "lead-sources" ? frame.connect : word(labels, `nav.item.${t.id}`, t.label));
     const tabItems = shown.map((t) => ({ key: t.id, label: tabWord(t), href: hrefOf(t, current.id), current: t.id === active.item.id }));

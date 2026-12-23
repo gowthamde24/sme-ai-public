@@ -36,7 +36,7 @@ import { missingFor } from "@/lib/assistant-status/go-live";
 import { phoneWaiting, readDone } from "@/lib/packs/day-one-activation";
 import { readAssistantStatus } from "@/lib/assistant-status/source";
 import { readChoice } from "@/lib/assistant-status/setup-choice";
-import { assistantStatusScreens, callScreens, demoCall, designV6, outreachScreens, taskScreens, firstDayOpen } from "@/lib/screens/flag";
+import { testCallButtons, assistantStatusScreens, callScreens, demoCall, designV6, outreachScreens, taskScreens, firstDayOpen } from "@/lib/screens/flag";
 import { readResultsV6 } from "./report/v6-data";
 import { setJobEnabledAction } from "./jobs/actions";
 import { changeSearchAction, planJobAction, startPlanAction, testPlanAction } from "./jobs/new/actions";
@@ -141,7 +141,7 @@ export function startV6({ token, tenantId, userId = "", role, lang, shop, userNa
               missing: missing.filter((m): m is "business_name" | "phone_number" => m === "business_name" || m === "phone_number"),
               actions: { skip: skipSetupAction.bind(null, tenantId), goLive: goLiveAction.bind(null, tenantId), testNumber: manages && assistantStatusScreens() === "mock" ? testNumberAction.bind(null, tenantId) : null },
               helpHref: "/app/support/whatsapp?page=today",
-              testCallHref: `${base}/calls`,
+              testCallHref: testCallButtons() ? `${base}/calls` : `${base}/my-assistant`,
               ...(firstDayOpen() ? { open: true } : {}),
             }
           : null;

@@ -27,7 +27,7 @@ import { CALL_LANG_NAMES, CALL_LANGS, type CallLang } from "@/lib/assistant/type
 import { requireUser } from "@/lib/auth/session";
 import { readPackCached } from "@/lib/packs/read";
 import { exampleFor } from "@/lib/examples/examples";
-import { appV4, assistantStatusScreens, designV6, talkTrainingScreens, teachScreens, testCallScreens, myAssistantOpen } from "@/lib/screens/flag";
+import { appV4, assistantStatusScreens, designV6, talkTrainingScreens, teachScreens, testCallButtons, myAssistantOpen } from "@/lib/screens/flag";
 
 import { goLiveOrPauseAction } from "../my-assistant-actions";
 import { practiceCallAction } from "../talk-training-actions";
@@ -71,6 +71,7 @@ export async function renderMyAssistant(tenantId: string, which: "overview" | Se
   const buttonWords = wordsFor(lang, ["mya.missing.", "mya.err.", "mya.live", "mya.pause", "mya.golive", "mya.working", "mya.owneronly"]);
   const goLive = status ? <GoLiveButton words={buttonWords} state={status.state} canGoLive={status.canGoLive} missing={status.missing} owner={owner} act={act} base={base} /> : null;
 
+  const testCallHref = appV4() && testCallButtons() && owner ? `${base}/calls?test=1` : null;
   const language = uiCall(lang);
   // the live Practice conversation starts in the business's own language (Telugu when it is ticked), not the app's: the voice follows it
   const businessLang = businessLanguage((await getProfile(user.accessToken, tenantId).catch((e) => (e instanceof ApiAuthError ? redirect("/login") : null)))?.languages ?? []);
@@ -79,11 +80,11 @@ export async function renderMyAssistant(tenantId: string, which: "overview" | Se
     tab === "knowledge" ? (
       knowledgeTab({ ...common, data: await readKnowledgeTab(ctx), business: tenant.name, notesExample: exampleFor((await readPackCached(user.accessToken, tenantId).catch(() => null))?.packId, "notes_what_we_sell", lang) })
     ) : tab === "voice" ? (
-      voiceTab({ ...common, data: await readVoiceTab(ctx), business: tenant.name.replace(/\s*\((demo|synthetic)\)\s*$/i, "").trim(), pack: (await readPackCached(user.accessToken, tenantId).catch(() => null))?.packId ?? null, ownerFirst: user.displayName?.trim().split(/\s+/)[0] ?? null, testCallHref: appV4() && testCallScreens() && owner ? `${base}/calls?test=1` : null })
+      voiceTab({ ...common, data: await readVoiceTab(ctx), business: tenant.name.replace(/\s*\((demo|synthetic)\)\s*$/i, "").trim(), pack: (await readPackCached(user.accessToken, tenantId).catch(() => null))?.packId ?? null, ownerFirst: user.displayName?.trim().split(/\s+/)[0] ?? null, testCallHref })
     ) : tab === "rules" ? (
       rulesTab({ ...common, data: await readRulesTab(ctx) })
     ) : tab === "practice" ? (
-      practiceTab({ t })
+      practiceTab({ t, phone: testCallHref !== null })
     ) : (
       <GoLivePanel words={wordsFor(lang, ["mya.g.", "mya.missing.", "mya.tab.", "mya.knows.", "nav.assistant."])} base={base} status={status} button={null} mock={assistantStatusScreens() === "mock"} knows={knows} />
     );
@@ -108,7 +109,7 @@ export async function renderMyAssistant(tenantId: string, which: "overview" | Se
             teach={teach}
             voiceLanguage={businessLang}
             employees={await practiceEmployees(user.accessToken, tenantId)}
-            testCallHref={appV4() && testCallScreens() && owner ? `${base}/calls?test=1` : null}
+            testCallHref={testCallHref}
           />
         }
       />

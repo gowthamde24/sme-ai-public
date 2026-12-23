@@ -6,7 +6,7 @@ import * as React from "react";
 import { type CallLang } from "@/lib/assistant/types";
 import { LAUNCH_LANGS, withKept } from "@/lib/languages";
 import { SAMPLE_CUSTOMER, SAMPLE_ROLE, fillOpening, unknownPlaceholders, type Placeholder } from "@/lib/opening-line/types";
-import { STYLES, SPEAK_LANGS, type HowSpeaks, type SpeakLang, type SpeakStyle } from "@/lib/talk-training/speaks";
+import { STYLES, speakLangsOf, type HowSpeaks, type SpeakLang, type SpeakStyle } from "@/lib/talk-training/speaks";
 import { ADDRESSES, LIMITS, type TalkError, type TalkTrainingState } from "@/lib/talk-training/types";
 import type { Preview } from "@/lib/opening-line/types";
 
@@ -71,7 +71,7 @@ export function VoiceTone({ words, voiceNames, first, training, actions, canEdit
   // tone and words
   const [speaksState, setSpeaksState] = React.useState<HowSpeaks | null>(speaks?.initial ?? null);
   const [d, setD] = React.useState<Draft | null>(speaks ? draftOf(speaks.initial) : null);
-  const [perLang, setPerLang] = React.useState(() => (speaks ? !SPEAK_LANGS.every((l) => speaks.initial.words[l].style === speaks.initial.words.te.style) : false));
+  const [perLang, setPerLang] = React.useState(() => (speaks ? !speakLangsOf(speaks.initial).every((l) => speaks.initial.words[l].style === speaks.initial.words.te.style) : false));
   const [wordsLang, setWordsLang] = React.useState<SpeakLang>("te");
   const [msg, setMsg] = React.useState<Msg | null>(null);
   const [busy, start] = React.useTransition();
@@ -170,10 +170,11 @@ export function VoiceTone({ words, voiceNames, first, training, actions, canEdit
   const voiceName = voiceNames[lang];
 
   // ---- words ----
-  const setAllStyle = (x: SpeakStyle) => d && touch({ ...d, words: Object.fromEntries(SPEAK_LANGS.map((l) => [l, { ...d.words[l], style: x }])) as Draft["words"] });
+  const speakLangs = speaksState ? speakLangsOf(speaksState) : [];
+  const setAllStyle = (x: SpeakStyle) => d && touch({ ...d, words: { ...d.words, ...Object.fromEntries(speakLangs.map((l) => [l, { ...d.words[l], style: x }])) } });
   const setStyleOf = (l: SpeakLang, x: SpeakStyle) => d && touch({ ...d, words: { ...d.words, [l]: { ...d.words[l], style: x } } });
   const styleIs = (l: SpeakLang, x: SpeakStyle) => d?.words[l].style === x; // (a helper outside the markup: the source audit refuses "style" next to a className)
-  const allSame = d ? SPEAK_LANGS.every((l) => d.words[l].style === d.words.te.style) : true;
+  const allSame = d ? speakLangs.every((l) => d.words[l].style === d.words.te.style) : true;
 
   const speaksErr = msg && !msg.ok && msg.from === "speaks" ? (t(`sp.err.${msg.error}`) !== `sp.err.${msg.error}` ? t(`sp.err.${msg.error}`) : msg.error === "introduce" ? t("tt.err.introduce_as") : t("sp.err.rejected")) : null;
   const docErr = msg && !msg.ok && msg.from === "doc" ? t(`tt.err.${msg.error}` as "tt.err.down") : null;
@@ -275,7 +276,7 @@ export function VoiceTone({ words, voiceNames, first, training, actions, canEdit
               {perLang ? (
                 <>
                   <div role="group" aria-label={t("sp.words.for")} className="mt-2 flex flex-wrap gap-2">
-                    {SPEAK_LANGS.map((l) => (
+                    {speakLangs.map((l) => (
                       <button key={l} type="button" aria-pressed={l === wordsLang} onClick={() => setWordsLang(l)} className={chip(l === wordsLang)}>
                         {langNames[l]}
                       </button>

@@ -1,4 +1,4 @@
-import { Ban, Plus } from "lucide-react";
+import { Ban, Phone, Plus } from "lucide-react";
 import Link from "next/link";
 
 import type { Suggestion } from "@/lib/jobs/plan";
@@ -25,14 +25,14 @@ type Group = (typeof GROUPS)[number];
 const groupOf = (j: Job): Group => jobState(j);
 
 /**
- * The Jobs page (JOBS; the renamed Office): every job as a compact row in one card, grouped Needs you, Running, Off, with the filter chips (All, Running, Needs you, Off), "New job" and the Do-Not-Call link. A job the owner named shows its own voice, language and
- * number as chips. There is no fixed number of jobs. Without `sheet` (the Start a job page flow) "New job" is the old link to that page. Nothing here sends anything: a switch only stops or starts that one job.
+ * The Jobs page (JOBS; the renamed Office): every job as a compact row in one card, grouped Needs you, Running, Off, with the filter chips (All, Running, Needs you, Off), "New job" and the Do-Not-Call link. Each row is the name and ONE plain line that says what
+ * the job does (owner, 23 Dec 2026); a job that needs the owner or is paused also says that. Results, voice and number are on the job's own page. There is no fixed number of jobs. Without `sheet` (the Start a job page flow) "New job" is the old link to that page. Nothing here sends anything: a switch only stops or starts that one job.
  */
-export function JobsList({ jobs, filter, words, base, actions, suggestions = [], suggestionActions = null, sheet = null, tellHref = null }: { jobs: readonly Job[]; filter: JobFilter; words: Words; base: string; actions: JobActions | null; suggestions?: readonly Suggestion[]; suggestionActions?: SuggestionActions | null; sheet?: JobsSheet | null; /** "+ Tell your assistant what to do" (TELL_SCREENS): the address of the screen, or null = no link */ tellHref?: string | null }) {
+export function JobsList({ jobs, filter, words, base, actions, suggestions = [], suggestionActions = null, sheet = null, tellHref = null, callList = null }: { jobs: readonly Job[]; filter: JobFilter; words: Words; base: string; actions: JobActions | null; suggestions?: readonly Suggestion[]; suggestionActions?: SuggestionActions | null; sheet?: JobsSheet | null; /** "+ Tell your assistant what to do" (TELL_SCREENS): the address of the screen, or null = no link */ tellHref?: string | null; /** the words of the call list's row: there only while somebody is on the list */ callList?: { title: string; sub: string } | null }) {
   const t = makeT(words);
   const shown = filterJobs(jobs, filter);
   const grouped = filter === "all" ? GROUPS.map((g) => ({ g, rows: shown.filter((j) => groupOf(j) === g) })).filter((x) => x.rows.length > 0) : [{ g: null, rows: shown }];
-  const rowOf = (j: Job) => <JobLine key={j.id} job={j} words={words} base={base} actions={actions} />;
+  const rowOf = (j: Job) => <JobLine key={j.id} job={j} words={words} base={base} actions={actions} plain />;
   return (
     <div data-part="jobs-list" className="flex flex-col gap-4">
       {tellHref ? (
@@ -90,6 +90,15 @@ export function JobsList({ jobs, filter, words, base, actions, suggestions = [],
           ))}
         </div>
       )}
+      {callList ? (
+        <Link href={`${base}/call-list`} prefetch={false} data-part="calllist-link" className={`${cardBox} flex min-h-14 items-center gap-3 no-underline`}>
+          <Phone aria-hidden="true" className="size-[18px] shrink-0 text-muted" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-semibold leading-snug text-ink">{callList.title}</span>
+            <span className="block text-[14px] leading-snug text-muted">{callList.sub}</span>
+          </span>
+        </Link>
+      ) : null}
       <Link href={`${base}/do-not-call`} prefetch={false} data-part="dnc-link" className={`${cardBox} flex min-h-14 items-center gap-3 no-underline`}>
         <Ban aria-hidden="true" className="size-[18px] shrink-0 text-muted" />
         <span className="min-w-0 flex-1">

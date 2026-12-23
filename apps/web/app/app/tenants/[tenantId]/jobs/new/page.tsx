@@ -53,7 +53,8 @@ export default async function NewJobRoute({ params, searchParams }: PageProps<"/
     );
   }
   const pack = await readPackCached(user.accessToken, tenantId).catch(() => null);
-  const suggested = await listSuggestions(user.accessToken, tenantId, pack?.modules ?? null);
+  const all = await listSuggestions(user.accessToken, tenantId, pack?.modules ?? null);
+  const suggested = all && { ...all, items: all.items.filter((x) => x.kind !== "researcher") }; // the Lead finder is not offered at launch (owner, 23 Dec 2026)
   const wanted = typeof look === "string" && (JOB_KINDS as readonly string[]).includes(look) ? (look as JobKind) : null;
   let initialPlan: JobPlan | null = null;
   if (wanted) {
