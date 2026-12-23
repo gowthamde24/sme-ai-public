@@ -2245,6 +2245,18 @@
       "extras": []
     },
     {
+      "code": "has_business_records",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "main"
+      ],
+      "default_message": "This person has orders, quotes, money or school records, so they cannot be removed as not a customer.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "held_by_support",
       "statuses": [
         409
@@ -4032,6 +4044,18 @@
         "main"
       ],
       "default_message": "The caller's number is not kept for this call, so the visit can't be booked from it.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "no_number_to_ignore",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "main"
+      ],
+      "default_message": "This person shows no number on WhatsApp, so they cannot be ignored yet.",
       "wait": false,
       "extras": []
     },
