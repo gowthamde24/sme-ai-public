@@ -36,8 +36,9 @@ export type QueuedMessage = {
   failureCode: string | null;
 };
 
-/** The refusals, one closed list: what the screen has a sentence for. `already_queued` and `window_open` are not errors (the screen shows the one that is there, or sends normally). */
-export const QUEUE_REFUSALS = ["stopped_by_customer", "consent_required", "window_open", "no_whatsapp", "daily_limit", "forbidden", "text_invalid", "already_queued", "hello_not_approved", "marketing_blocked", "not_waiting", "not_available", "down"] as const;
+/** `no_whatsapp` = the BUSINESS has no connected WhatsApp (the only meaning the API gives it); anything else that stops it, a customer without a phone number too, comes back as a plain 422, `cannot_go`.
+ * The refusals, one closed list: what the screen has a sentence for. `already_queued` and `window_open` are not errors (the screen shows the one that is there, or sends normally). */
+export const QUEUE_REFUSALS = ["stopped_by_customer", "consent_required", "window_open", "no_whatsapp", "daily_limit", "forbidden", "text_invalid", "already_queued", "hello_not_approved", "marketing_blocked", "cannot_go", "not_waiting", "not_available", "down"] as const;
 export type QueueRefusal = (typeof QUEUE_REFUSALS)[number];
 export type QueueResult<T> = { ok: true; data: T } | { ok: false; refusal: QueueRefusal };
 
@@ -79,7 +80,7 @@ export function refusalOf(error: unknown): QueueRefusal {
     if (error.status === 429) return "daily_limit";
     if (error.status === 403) return "forbidden";
     if (error.status === 404 || error.status === 405) return "not_available";
-    if (error.status === 422) return "text_invalid";
+    if (error.status === 422) return "cannot_go"; // (the length was measured here before it left; the API does not say which rule refused it: no phone number on the contact, sending switched off, a character that is not allowed)
   }
   return "down";
 }

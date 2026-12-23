@@ -14,7 +14,7 @@ import type { ReplyResult } from "../../../whatsapp/wa-types";
 import type { Failed } from "../../../cc/kit";
 import { ReplyBox } from "../ReplyBox";
 import { replyWords } from "../reply-words";
-import { CAN_SEND, isStop, LIVE, READ_ONLY, viewOf, type Local, type QView } from "./queue-model";
+import { CAN_SEND, isCancelled, LIVE, READ_ONLY, viewOf, type Local, type QView } from "./queue-model";
 
 /**
  * The composer of a chat whose 24 hour WhatsApp window is closed (owner, 19 Nov 2026): THE BOX IS ALWAYS THERE. The owner types normally; the message is queued, the approved hello goes first, and the message goes the moment the customer replies (also at night: an answer to a customer who
@@ -42,6 +42,10 @@ export type QueueComposerProps = {
   callHref: string;
   /** the plain page about the Do Not Call list */
   dncHref: string;
+  /** where WhatsApp is connected, for the people who may (Owner, Admin); null = this person asks the owner */
+  setupHref: string | null;
+  /** the messages that wait for an OK, for the people who may give it (Owner, Admin); null = this person cannot */
+  approvalsHref: string | null;
   /** a message went out: the page reads the thread again */
   onWent: () => void;
 };
@@ -93,10 +97,24 @@ export function QueueComposer(p: QueueComposerProps) {
     setBusy(on);
   };
 
+  const cancelledLine = t("chats6.q.cancelled");
   const view: QView = viewOf(q, local, dismissed);
   const readOnly = READ_ONLY.includes(view);
   const shown = readOnly ? (q?.text ?? text) : text;
 
+  /** The API said that it is cancelled (to Cancel, or a later read): the box is back with the words, and nothing older stands beside it. */
+  const cancelled = React.useCallback(
+    (text: string) => {
+      queueDraft.current = null; // sending them again is a new message, never the cancelled one (L2)
+      qRef.current = null;
+      setQ(null);
+      setLocal(null);
+      setErr(null);
+      setText(text);
+      setLine({ ok: true, text: cancelledLine });
+    },
+    [cancelledLine, setText],
+  );
   // the 5-second read while the chat is open and visible; it only watches (a message made on another device, the customer's reply, STOP). A read that fails keeps what is shown.
   const { poll, queue, cancel } = p.actions;
   const { onWent } = p;
@@ -112,8 +130,10 @@ export function QueueComposer(p: QueueComposerProps) {
         setLocal("sent"); // seen going out on this screen
         onWent();
       }
+      if (r.data && before && before.id === r.data.id && viewOf(before, null) === "waiting" && isCancelled(r.data)) return cancelled(r.data.text); // the answer to Cancel was lost, or it was cancelled on another device
       if (r.data === null && before && LIVE.includes(viewOf(before, null))) return; // not read yet: keep the waiting message on screen
       if (r.data && queueDraft.current?.id === r.data.id) queueDraft.current = null; // the message of the lost answer was made: a new press is a new message (L2)
+      if (viewOf(before, null) !== viewOf(r.data, null)) setErr(null); // what was said about the old state no longer stands
       qRef.current = r.data;
       setQ(r.data);
     };
@@ -127,7 +147,7 @@ export function QueueComposer(p: QueueComposerProps) {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [poll, onWent]);
+  }, [poll, onWent, cancelled]);
 
   const idFor = (ref: React.MutableRefObject<{ key: string; id: string } | null>, key: string): string => {
     if (ref.current?.key !== key) ref.current = { key, id: crypto.randomUUID() };
@@ -202,17 +222,14 @@ export function QueueComposer(p: QueueComposerProps) {
     if (!was || busyRef.current) return;
     setErr(null);
     setLine(null);
+    setLocal(null); // "Your message was sent" of an earlier message never stands beside this one
     work(true);
     const r = await cancel(was.id).catch((): { ok: false; refusal: QueueRefusal } => ({ ok: false, refusal: "down" }));
     const read = r.ok ? null : await poll().catch(() => null);
     const now = read && read.ok ? (read.data ?? null) : null;
     work(false);
-    if (r.ok || (now !== null && now.id === was.id && now.status === "cancelled" && !isStop(now))) {
-      queueDraft.current = null; // sending them again is a new message, never the cancelled one (L2)
-      put(null);
-      setText(was.text); // the box is back with the words
-      return setLine({ ok: true, text: t("chats6.q.cancelled") });
-    }
+    if (r.ok || (now !== null && now.id === was.id && isCancelled(now))) return cancelled(was.text);
+    if (now !== null && now.id !== was.id) return put(now); // another message is there now: nothing is said about the old one
     if (now === null || viewOf(now, null) === "waiting") {
       put(now ?? was);
       return setErr("cancel"); // it still waits, or we cannot tell: it may go
@@ -305,6 +322,23 @@ export function QueueComposer(p: QueueComposerProps) {
             </div>
           </>
         );
+      case "held":
+        return (
+          <>
+            <div>
+              <Chip tone="wait">{t("chats6.q.held")}</Chip>
+            </div>
+            <p className="m-0 text-sm leading-snug">{t("wa.said.waiting")}</p>
+            <div className="flex flex-wrap gap-2">
+              {p.approvalsHref ? (
+                <Link href={p.approvalsHref} className={pill1} data-part="queue-approvals">
+                  {t("chats6.next.approvals")}
+                </Link>
+              ) : null}
+              {call}
+            </div>
+          </>
+        );
       case "expired":
         return (
           <>
@@ -356,6 +390,13 @@ export function QueueComposer(p: QueueComposerProps) {
             {err ? (
               <p role="alert" className="m-0 text-sm font-medium leading-snug text-red-text" data-part="queue-error">
                 {t(`chats6.q.err.${err}`)}
+                {err !== "no_whatsapp" ? null : p.setupHref ? (
+                  <Link href={p.setupHref} className="flex min-h-11 w-fit items-center font-semibold underline underline-offset-4" data-part="queue-connect">
+                    {t("chats6.next.setup")}
+                  </Link>
+                ) : (
+                  ` ${t("chats6.off.owner")}`
+                )}
               </p>
             ) : (
               <p className="m-0 text-[13px] leading-snug text-muted" data-part="queue-help">

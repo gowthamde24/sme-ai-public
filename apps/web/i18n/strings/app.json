@@ -122578,11 +122578,22 @@
    "kn": "draft"
   }
  },
+ "chats6.q.held": {
+  "en": "Waiting for approval",
+  "te": "ఓకే కోసం ఆగి ఉంది",
+  "hi": "मंज़ूरी का इंतज़ार",
+  "kn": "ಒಪ್ಪಿಗೆಗಾಗಿ ಕಾಯುತ್ತಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "chats6.q.hello.blocked": {
-  "en": "WhatsApp does not let us send the hello to this customer, so your message can't go. You can call instead.",
-  "te": "ఈ కస్టమర్‌కి హలో పంపడానికి వాట్సాప్ ఒప్పుకోవడం లేదు, అందుకే మీ మెసేజ్ వెళ్ళదు. బదులుగా కాల్ చేయవచ్చు.",
-  "hi": "WhatsApp इस कस्टमर को हेलो भेजने नहीं दे रहा, इसलिए आपका मैसेज नहीं जा सकता। आप कॉल कर सकते हैं।",
-  "kn": "ಈ ಕಸ್ಟಮರ್‌ಗೆ ಹಲೋ ಕಳುಹಿಸಲು ವಾಟ್ಸಾಪ್ ಬಿಡುತ್ತಿಲ್ಲ, ಅದಕ್ಕೆ ನಿಮ್ಮ ಮೆಸೇಜ್ ಹೋಗುವುದಿಲ್ಲ. ಬದಲಿಗೆ ಕರೆ ಮಾಡಬಹುದು.",
+  "en": "We can't send the hello to this customer now. You can call instead.",
+  "te": "ఈ కస్టమర్‌కి ఇప్పుడు హలో పంపలేం. బదులుగా కాల్ చేయవచ్చు.",
+  "hi": "हम इस कस्टमर को अभी हेलो नहीं भेज सकते। आप कॉल कर सकते हैं।",
+  "kn": "ಈ ಕಸ್ಟಮರ್‌ಗೆ ಈಗ ಹಲೋ ಕಳುಹಿಸಲು ಆಗುವುದಿಲ್ಲ. ಬದಲಿಗೆ ಕರೆ ಮಾಡಬಹುದು.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -122611,15 +122622,37 @@
    "kn": "reviewed"
   }
  },
- "chats6.q.err.no_whatsapp": {
-  "en": "This customer has no WhatsApp number. You can call instead.",
-  "te": "ఈ కస్టమర్‌కి WhatsApp నంబర్ లేదు. బదులుగా కాల్ చేయవచ్చు.",
-  "hi": "इस कस्टमर का WhatsApp नंबर नहीं है। आप कॉल कर सकते हैं।",
-  "kn": "ಈ ಕಸ್ಟಮರ್‌ಗೆ ವಾಟ್ಸಾಪ್ ನಂಬರ್ ಇಲ್ಲ. ಬದಲಿಗೆ ಕರೆ ಮಾಡಬಹುದು.",
+ "chats6.q.err.cannot_go": {
+  "en": "We can't send this to the customer on WhatsApp now. Your words are still in the box.",
+  "te": "ఈ కస్టమర్‌కి ఇప్పుడు WhatsApp లో ఇది పంపలేం. మీ మాటలు బాక్స్‌లోనే ఉన్నాయి.",
+  "hi": "हम इसे इस कस्टमर को अभी WhatsApp पर नहीं भेज सकते। आपके शब्द बॉक्स में ही हैं।",
+  "kn": "ಈ ಕಸ್ಟಮರ್‌ಗೆ ಈಗ ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಇದನ್ನು ಕಳುಹಿಸಲು ಆಗುವುದಿಲ್ಲ. ನಿಮ್ಮ ಮಾತುಗಳು ಬಾಕ್ಸ್‌ನಲ್ಲೇ ಇವೆ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.off.owner": {
+  "en": "Ask the owner to connect it.",
+  "te": "కనెక్ట్ చేయమని ఓనర్‌కి చెప్పండి.",
+  "hi": "ओनर से इसे जोड़ने को कहें।",
+  "kn": "ಕನೆಕ್ಟ್ ಮಾಡಲು ಓನರ್‌ಗೆ ಹೇಳಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.q.err.no_whatsapp": {
+  "en": "WhatsApp is not connected, so this was not sent. Your words are still in the box.",
+  "te": "WhatsApp కనెక్ట్ కాలేదు, అందుకే ఇది వెళ్ళలేదు. మీ మాటలు బాక్స్‌లోనే ఉన్నాయి.",
+  "hi": "WhatsApp जुड़ा नहीं है, इसलिए यह नहीं गया। आपके शब्द बॉक्स में ही हैं।",
+  "kn": "ವಾಟ್ಸಾಪ್ ಕನೆಕ್ಟ್ ಆಗಿಲ್ಲ, ಹಾಗಾಗಿ ಇದು ಹೋಗಲಿಲ್ಲ. ನಿಮ್ಮ ಮಾತುಗಳು ಬಾಕ್ಸ್‌ನಲ್ಲೇ ಇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "chats6.q.err.forbidden": {

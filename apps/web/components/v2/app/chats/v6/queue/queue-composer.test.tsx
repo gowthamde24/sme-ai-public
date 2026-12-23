@@ -142,6 +142,7 @@ describe("the closed 24 hours: the box is always there", () => {
   });
 });
 
+const OTHER = "a1b2c3d4-0000-4000-8000-000000000099";
 describe("cancel", () => {
   it("Cancel is quiet: the box is back with the words, the API cancel is a POST for that id", async () => {
     const q = qa();
@@ -203,6 +204,52 @@ describe("cancel", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("We could not cancel it. It may still go when they reply.");
     expect(document.querySelector('[data-part="queue-cancel"]')).toBeEnabled();
   });
+  it("an earlier 'Your message was sent' never stands after a real cancel (review of 7052042b)", async () => {
+    vi.useFakeTimers();
+    const answers = [Q("sent"), Q("waiting", { id: OTHER, text: "A second one" })];
+    const q = qa({ poll: vi.fn(async () => ok<QueuedMessage | null | undefined>(answers.shift() ?? null)) });
+    render(convo({ queued: Q("waiting"), queue: q }));
+    await act(async () => void (await vi.advanceTimersByTimeAsync(POLL_MS)));
+    expect(view()).toBe("sent");
+    await act(async () => void (await vi.advanceTimersByTimeAsync(POLL_MS)));
+    expect(view()).toBe("waiting"); // queued on another device
+    await pressCancel();
+    expect(view()).toBe("idle");
+    expect(status()).not.toHaveTextContent("Your message was sent");
+    expect(status()).toHaveTextContent("Cancelled. Your message was not sent.");
+    expect(box()).toHaveValue("A second one");
+  });
+  it("a later 5-second read that shows it cancelled does what Cancel does: the words are back, the warning is gone", async () => {
+    vi.useFakeTimers();
+    const answers: (QueuedMessage | null)[] = [Q("waiting"), Q("waiting"), Q("cancelled")];
+    render(convo({ queued: Q("waiting"), queue: qa({ cancel: vi.fn().mockRejectedValue(new Error("lost")), poll: vi.fn(async () => ok<QueuedMessage | null | undefined>(answers.shift() ?? Q("cancelled"))) }) }));
+    await pressCancel();
+    expect(screen.getByRole("alert")).toHaveTextContent("We could not cancel it.");
+    await act(async () => void (await vi.advanceTimersByTimeAsync(POLL_MS)));
+    expect(screen.getByRole("alert")).toHaveTextContent("We could not cancel it."); // it still waits
+    await act(async () => void (await vi.advanceTimersByTimeAsync(POLL_MS)));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(view()).toBe("idle");
+    expect(box()).toHaveValue(QUEUED_FIXTURES.waiting.text);
+    expect(status()).toHaveTextContent("Cancelled. Your message was not sent.");
+  });
+  it("the warning goes when the state changes", async () => {
+    vi.useFakeTimers();
+    const answers: (QueuedMessage | null)[] = [Q("waiting"), Q("sending"), null, Q("cancelled", { id: OTHER })];
+    render(convo({ queued: Q("waiting"), queue: qa({ cancel: vi.fn(async () => no("down")), poll: vi.fn(async () => ok<QueuedMessage | null | undefined>(answers.shift() ?? null)) }) }));
+    await pressCancel();
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    for (let i = 0; i < 3; i++) await act(async () => void (await vi.advanceTimersByTimeAsync(POLL_MS)));
+    expect(view()).toBe("idle");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+  it.each(["waiting", "sent", "cancelled"] as const)("the read after a refusal shows ANOTHER message (%s): it is shown as it is, without a warning or a word about the old one", async (state) => {
+    await after({ cancel: vi.fn(async () => no("not_waiting")), poll: says(Q(state, { id: OTHER, text: "Another one" })) });
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(status()).not.toHaveTextContent(/already went|Cancelled/);
+    expect(view()).toBe(state === "waiting" ? "waiting" : "idle");
+    if (state === "waiting") expect(box()).toHaveValue("Another one");
+  });
   it("a 5-second read asked BEFORE the cancel and answered after it never brings the waiting message back", async () => {
     vi.useFakeTimers();
     let late: (v: QueueResult<QueuedMessage | null | undefined>) => void = () => undefined;
@@ -212,6 +259,27 @@ describe("cancel", () => {
     await act(async () => late(ok(Q("waiting"))));
     expect(view()).toBe("idle");
     expect(status()).toHaveTextContent("Cancelled.");
+  });
+});
+
+describe("released, but held for a person's OK (the API says `failed` with the outbox's reason)", () => {
+  it.each(["money", "commitment", "complaint", "model_flagged", "uncertain", "category_other", "auto_off", "not_confirmed"])("%s: Waiting for approval with the link, and never Try again (two messages could go)", (failure_code) => {
+    render(convo({ queued: Q("failed", { failure_code }), queue: qa() }));
+    expect(view()).toBe("held");
+    expect(status()).toHaveTextContent("Waiting for approval");
+    expect(status()).not.toHaveTextContent("Nothing was sent");
+    expect(document.querySelector('[data-part="queue-retry"]')).toBeNull();
+    expect(document.querySelector('[data-part="queue-send"]')).toBeDisabled();
+    expect(screen.getByRole("link", { name: "Open approvals" })).toHaveAttribute("href", `${BASE}/outbox`);
+  });
+  it("Sales sees that it waits, without the link; a real failure keeps Try again", () => {
+    render(convo({ queued: Q("failed", { failure_code: "money" }), queue: qa(), canDecide: false }));
+    expect(status()).toHaveTextContent("Waiting for approval");
+    expect(document.querySelector('[data-part="queue-approvals"]')).toBeNull();
+    cleanup();
+    render(convo({ queued: Q("failed", { failure_code: "send_failed" }), queue: qa() }));
+    expect(view()).toBe("failed");
+    expect(document.querySelector('[data-part="queue-retry"]')).not.toBeNull();
   });
 });
 
@@ -320,7 +388,7 @@ describe("refusals at the send (the words stay in the box; nothing is lost)", ()
   });
   it.each([
     ["hello_not_approved", "We can't send the hello yet, so your message can't go. You can call instead."],
-    ["marketing_blocked", "WhatsApp does not let us send the hello to this customer, so your message can't go. You can call instead."],
+    ["marketing_blocked", "We can't send the hello to this customer now. You can call instead."],
   ] as const)("409 %s: said at once, Call instead, never 'Try again', the words stay", async (refusal, line) => {
     await sendWith(vi.fn(async () => no(refusal)));
     expect(view()).toBe("hello");
@@ -337,6 +405,26 @@ describe("refusals at the send (the words stay in the box; nothing is lost)", ()
     expect(status()).toHaveTextContent("We can't send the hello yet, so your message can't go. You can call instead.");
     expect(box()).toHaveValue("Please keep 2 for me");
     expect(cancel).toHaveBeenCalledWith(QUEUED_FIXTURES.hello_not_approved.id);
+  });
+  it("409 no_whatsapp is about the BUSINESS: not connected, with the link to connect it for the Owner and Admin", async () => {
+    await sendWith(vi.fn(async () => no("no_whatsapp")));
+    expect(screen.getByRole("alert")).toHaveTextContent("WhatsApp is not connected, so this was not sent.");
+    expect(screen.getByRole("alert")).not.toHaveTextContent("customer has no");
+    expect(screen.getByRole("link", { name: "Set up WhatsApp" })).toHaveAttribute("href", `${BASE}/integrations/whatsapp`);
+    expect(box()).toHaveValue("Please keep 2 for me");
+  });
+  it("...and Sales, who cannot connect it, is told whom to ask, without a link", async () => {
+    render(convo({ queue: qa({ queue: vi.fn(async () => no("no_whatsapp")) }), canDecide: false }));
+    typeIn("Please keep 2 for me");
+    await send();
+    expect(screen.getByRole("alert")).toHaveTextContent("Ask the owner to connect it.");
+    expect(document.querySelector('[data-part="queue-connect"]')).toBeNull();
+  });
+  it("a refusal without a reason of its own (no phone number on the contact is one) is another, neutral sentence", async () => {
+    await sendWith(vi.fn(async () => no("cannot_go")));
+    expect(screen.getByRole("alert")).toHaveTextContent("We can't send this to the customer on WhatsApp now. Your words are still in the box.");
+    expect(document.querySelector('[data-part="queue-connect"]')).toBeNull();
+    expect(box()).toHaveValue("Please keep 2 for me");
   });
   it("409 already_queued: the one that is there is shown", async () => {
     await sendWith(vi.fn(async () => no("already_queued")), { poll: vi.fn(async () => ok<QueuedMessage | null | undefined>(Q("waiting", { text: "Earlier words" }))) });
@@ -425,7 +513,7 @@ describe("refusals at the send (the words stay in the box; nothing is lost)", ()
   });
   it.each([
     ["daily_limit" as const, "Today's limit of messages is reached. Try tomorrow, or call instead."],
-    ["no_whatsapp" as const, "This customer has no WhatsApp number. You can call instead."],
+    ["no_whatsapp" as const, "WhatsApp is not connected, so this was not sent. Your words are still in the box."],
     ["forbidden" as const, "Your role cannot send messages."],
     ["down" as const, "That did not work. Your words are still in the box. Try again."],
   ])("%s: one plain sentence, the words stay", async (refusal, sentence) => {

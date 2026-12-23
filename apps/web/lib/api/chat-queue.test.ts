@@ -71,6 +71,7 @@ describe("chat queue: the wire shape (real answers, parsed by the one adapter)",
     expect(refusalOf(e(429, "rate_limited"))).toBe("daily_limit");
     expect(refusalOf(e(403, "forbidden"))).toBe("forbidden");
     expect(refusalOf(e(422, "text_invalid"))).toBe("text_invalid");
+    expect(refusalOf(e(422, "invalid_value"))).toBe("cannot_go"); // never "write between 1 and 1000 characters"
     expect(refusalOf(new Error("boom"))).toBe("down");
   });
 });
