@@ -358,7 +358,7 @@ def build_call_parts(service: InboundService, bv: Any, business: str, language: 
     """The call's recogniser, voice, model, instructions and opening line from its inputs (the same for a real call and a rehearsal)."""
     labels = tuple(visit_label(sl) for sl in inputs.slots)
     pack = fact_pack.build(inputs.pack_raw) if outbound is None and inputs.pack_raw is not None else None
-    return phone_parts(bv, business, language, service.llm_choice, inputs.training, labels, listen_turns=service.listen_turns, languages=allowed_languages(inputs.employee), first_token_s=service.first_token_s, recording_notice=service.recording_notice, monitor_notice=inputs.monitored, percent_guard=bool(getattr(service, "percent_guard", False)), pack=pack, assistant=inputs.assistant, employee=employees_apply.block(inputs.employee), corrections=tuple(inputs.corrections), stored=inputs.stored, **cast(Any, {"outbound": outbound} if outbound is not None else {}))
+    return phone_parts(bv, business, language, service.llm_choice, inputs.training, labels, listen_turns=int(getattr(service, "listen_turns", 0)), languages=allowed_languages(inputs.employee), first_token_s=service.first_token_s, recording_notice=service.recording_notice, monitor_notice=inputs.monitored, percent_guard=bool(getattr(service, "percent_guard", False)), pack=pack, assistant=inputs.assistant, employee=employees_apply.block(inputs.employee), corrections=tuple(inputs.corrections), stored=inputs.stored, **cast(Any, {"outbound": outbound} if outbound is not None else {}))
 
 
 @dataclass
