@@ -28,7 +28,7 @@ const conv = (lead: string, over: Record<string, unknown> = {}) => ({ lead_id: l
 const CHATS = parseConversationPage({
   conversations: [
     conv(L1, { unread: true }),
-    conv(L2, { name: "Asha Rao", last_direction: "out", preview: "Thank you, see you soon.", handled_by: "assistant" }),
+    conv(L2, { name: "Asha Rao", last_direction: "out", preview: "Thank you, see you soon.", handled_by: "assistant", last_by: "assistant" }),
     conv(L3, { name: "Meena", last_direction: "out", preview: "Visit booked for Saturday", handled_by: "owner", outcome: "visit_booked" }),
     conv(L4, { name: "Sunil", last_direction: "out", preview: "Here is the price list", stopped: true }),
   ],

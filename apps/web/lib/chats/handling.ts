@@ -9,7 +9,7 @@ import type { Conversation, ThreadItem } from "@/lib/api/whatsapp";
  *   the customer asked us to stop                                              -> done
  *   `handled_by` needs_you                                                     -> needs_you
  *   `handled_by` done or owner                                                 -> done      (a person finished it)
- *   `handled_by` assistant                                                     -> assistant
+ *   (`handled_by` assistant is NOT read as "answered by the assistant": C1, 23 Dec, it only means no person is needed right now; the rows below decide)
  *   an `outcome` word (visit_booked ...)                                       -> done      (said with that outcome)
  *   the assistant is switched off for this chat and the customer wrote last    -> needs_you
  *   the customer wrote last                                                    -> needs_you (nobody has answered yet)
@@ -32,7 +32,6 @@ export function chatHandling(c: Pick<Conversation, "last_direction" | "stopped" 
   if (c.stopped) return { state: "done", outcome: null };
   if (c.handledBy === "needs_you") return { state: "needs_you", outcome: null };
   if (c.handledBy === "owner" || c.handledBy === "done") return { state: "done", outcome: c.outcome ?? null };
-  if (c.handledBy === "assistant") return { state: "assistant", outcome: null };
   if (c.outcome) return { state: "done", outcome: c.outcome };
   if (c.last_direction === "in") return { state: "needs_you", outcome: null };
   return { state: c.lastBy === "assistant" ? "assistant" : "answered", outcome: null };

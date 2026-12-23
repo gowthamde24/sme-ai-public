@@ -19,7 +19,10 @@ describe("who is handling a chat", () => {
   });
   it("C1's handled_by wins over what the list shows", () => {
     expect(chatHandling(conv({ handled_by: "needs_you", last_direction: "out" }), false).state).toBe("needs_you");
-    expect(chatHandling(conv({ handled_by: "assistant", last_direction: "in" }), false).state).toBe("assistant");
+    // handled_by "assistant" only means no person is needed now (C1, 23 Dec): who answered comes from last_by
+    expect(chatHandling(conv({ handled_by: "assistant", last_direction: "in" }), false).state).toBe("needs_you");
+    expect(chatHandling(conv({ handled_by: "assistant", last_direction: "out", last_by: "owner" }), false).state).toBe("answered");
+    expect(chatHandling(conv({ handled_by: "assistant", last_direction: "out", last_by: "assistant" }), false).state).toBe("assistant");
     expect(chatHandling(conv({ handled_by: "owner", outcome: "visit_booked" }), false)).toEqual({ state: "done", outcome: "visit_booked" });
     expect(chatHandling(conv({ handled_by: "done", last_direction: "in" }), false).state).toBe("done"); // C1's word for a chat a person finished
   });
