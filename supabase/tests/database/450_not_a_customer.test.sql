@@ -87,7 +87,13 @@ select is(pg_temp.js(pg_temp.q('a_admin', format($q$select public.ignored_number
 -- E. the Owner's press removes at once; undo after a plain press: Stack19 can write again
 select is(pg_temp.msg('w.e1', '0011000004'), 'stored', 'setup: another private person writes');
 select is(pg_temp.q('channel', format($q$select public.wa_ingest_phone_message('200000000000001', 'w.e2', '0011000004', 'text', 'Hi', now(), %L) ->> 'outcome'$q$, pg_temp.hmac('0011000004'))), 'stored', 'setup: the shop answers from the phone');
+select tests.cn_guards_off();
+insert into public.store_visits (id, tenant_id, lead_id, contact_id, company_id, visit_date, starts_at, ends_at, purpose, request_sha256, created_by)
+select tests.rid('visit_e'), tests.tid('a'), l.id, l.contact_id, l.company_id, (now() + interval '2 days')::date, now() + interval '2 days', now() + interval '2 days 30 minutes', 'Visit', repeat('6', 64), tests.uid('a_owner')
+  from public.leads l where l.id = pg_temp.lead_of('0011000004');
 create temp table e as select pg_temp.nac('a_owner', '0011000004', 'req_e1') as r;
+select is(pg_temp.js((select r from e), 'visits_cancelled'), '1', 'E0 their upcoming visit is cancelled and counted');
+select is((select status from public.store_visits where id = tests.rid('visit_e')), 'cancelled', 'E0b cancelled');
 select is(pg_temp.js((select r from e), 'removed'), 'true', 'E1 the Owner''s press removes');
 select is(pg_temp.js((select r from e), 'can_send_after_undo'), 'true', 'E2 an undo would let Stack19 write again');
 select is((select count(*)::int from integrations.wa_phone_messages where wamid = 'w.e2'), 0, 'E3 their phone messages are gone');
