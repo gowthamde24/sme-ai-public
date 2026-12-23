@@ -39,6 +39,8 @@ export const REFUSED_REASONS = [
   "enquiry_too_old", "outbound_not_real", "no_own_number", "usage_not_accepted", "no_proof_of_request", "complaints_pause",
   // C1's #1534 (16 Dec 2026): the staff console's instant pause of ALL real outbound calls
   "outbound_paused_by_staff",
+  // #1735 (23 Dec 2026): no start time was free at the phone company, or the database was too slow; nobody was called
+  "start_not_free",
 ] as const;
 /** Money, consent and privacy sentences wait for a person's review: English in every language until then (`humanOnly` in the store). */
 export const REVIEW_REASONS = ["billing_blocked", "minutes_cap", "no_consent", "suppressed", "erased_or_archived", "dnd", "dnd_unknown", "enquiry_too_old", "no_proof_of_request", "complaints_pause"] as const;

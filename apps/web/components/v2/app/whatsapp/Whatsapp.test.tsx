@@ -61,6 +61,14 @@ describe("Connect WhatsApp: the four states", () => {
     expect(document.querySelector('[data-act="disconnect"]')).toBeNull();
     expect(document.querySelector('[data-part="reconnect-note"]')).toBeNull(); // one sentence, not two
   });
+  it("why it is off (C1 #1734): the Owner switched it off, or it is simply not connected any more; never 'Meta removed it'", () => {
+    const { unmount } = render(<ConnectWhatsapp words={WORDS} account={parseAccount({ ...ACCOUNT, status: "disabled", disconnect_reason: "by_owner" })} canEdit actions={acts()} />);
+    expect(screen.getByText(/You switched this number off/)).toBeInTheDocument();
+    unmount();
+    render(<ConnectWhatsapp words={WORDS} account={parseAccount({ ...ACCOUNT, status: "disabled", disconnect_reason: "by_meta" })} canEdit actions={acts()} />);
+    expect(screen.getByText(/This number is not connected any more/)).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/Meta removed/i);
+  });
   it("a moved number that is still pending also offers no Switch on and no Disconnect", () => {
     render(<ConnectWhatsapp words={WORDS} account={parseAccount({ ...ACCOUNT, status: "pending", number_moved: true })} canEdit actions={acts()} />);
     expect(screen.getByText("This number was moved. Connect again to use it here.")).toBeInTheDocument();
