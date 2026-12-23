@@ -208,14 +208,14 @@ select is((select status || '/' || reason from public.outbox_messages where id =
 select app.outbox_submit_core(tests.uid('a_owner'), tests.rid('cq_ip2'), tests.tid('a'), tests.rid('cqi4'), 'whatsapp', 'Hello from the shop.', 'en', 'followup', 'system');
 select is((select status || '/' || reason from public.outbox_messages where id = tests.rid('cq_ip2')), 'needs_approval/auto_off', 'I21 ... and an automatic message too');
 
--- J. Marathi: the outbox cannot send it, so the message is kept as English and goes when the customer answers
+-- J. Marathi, which the outbox can send since 20261231190000: with only the English hello approved the message waits and goes when the customer answers
 select pg_temp.lang('cqi5', 'mr');
 select is(pg_temp.see('cqi5') -> 'next' ->> 'language', 'en', 'J1 a Marathi customer gets the English hello');
 select is(pg_temp.q('cqi5', 'The blue one is in stock.', 'cq_j1')::jsonb ->> 'status', 'waiting_for_reply', 'J2 the message waits');
 select pg_temp.pin(timestamptz '2026-11-20 15:00:00+05:30');
 select pg_temp.inbound('cqi5', '2026-11-20 14:59:00+05:30', 'Yes please');
 select is((select status from public.queued_replies where client_id = tests.rid('cq_j1')), 'released', 'J3 the customer answers: it is released, not failed');
-select is((select m.status || '/' || m.language from public.outbox_messages m where m.id = (select outbox_message_id from public.queued_replies where client_id = tests.rid('cq_j1'))), 'queued/en', 'J4 ... and goes');
+select is((select m.status || '/' || m.language from public.outbox_messages m where m.id = (select outbox_message_id from public.queued_replies where client_id = tests.rid('cq_j1'))), 'queued/mr', 'J4 ... and goes, as Marathi');
 
 select * from finish();
 rollback;

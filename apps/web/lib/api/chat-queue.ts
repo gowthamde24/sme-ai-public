@@ -34,6 +34,16 @@ export type QueuedMessage = {
   continueChat: ContinueChat | null;
   /** the outbox's closed word for a `failed`, `stopped_by_customer` for a STOP */
   failureCode: string | null;
+  /** what the API says about the hello with this answer; missing = an older API */
+  hello?: QueuedHello | null;
+};
+/** The approved hello that goes before a queued message: `next` = the one that would go, word for word (shown BEFORE Send); `whyNot` = why none goes; `last` = the latest one and what became of it (`scheduled` = in the morning). */
+export const HELLO_WHY_NOT = ["already", "hello_not_approved", "marketing_blocked"] as const;
+export const HELLO_STATES = ["sending", "scheduled", "sent", "needs_approval", "failed"] as const;
+export type QueuedHello = {
+  next: { text: string; needsApproval: boolean } | null;
+  whyNot: (typeof HELLO_WHY_NOT)[number] | null;
+  last: (typeof HELLO_STATES)[number] | null;
 };
 
 /** `no_whatsapp` = the BUSINESS has no connected WhatsApp (the only meaning the API gives it); anything else that stops it, a customer without a phone number too, comes back as a plain 422, `cannot_go`.
@@ -62,10 +72,25 @@ export function parseQueuedMessage(json: unknown): QueuedMessage {
     failureCode: x.failure_code === null || x.failure_code === undefined ? null : word(x.failure_code, "failure_code"),
   };
 }
-/** `GET`: `{queued: null | {...}}`. */
+/** An extra: anything this screen does not understand is null (the screen then says what it said before), never a queue that cannot be read. */
+export function parseHello(json: unknown): QueuedHello | null {
+  try {
+    const x = rec(json, "hello");
+    const next = x.next === null || x.next === undefined ? null : rec(x.next, "hello next");
+    const last = x.last === null || x.last === undefined ? null : rec(x.last, "hello last");
+    return {
+      next: next && { text: str(next.text, "hello text", 3000), needsApproval: next.needs_approval === true },
+      whyNot: x.why_not === null || x.why_not === undefined ? null : oneOf(x.why_not, HELLO_WHY_NOT, "hello why_not"),
+      last: last && oneOf(last.status, HELLO_STATES, "hello status"),
+    };
+  } catch {
+    return null;
+  }
+}
+/** `GET`: `{queued: null | {...}, hello?}`. */
 export function parseQueuedRead(json: unknown): QueuedMessage | null {
   const x = rec(json, "queued message read");
-  return x.queued === null || x.queued === undefined ? null : parseQueuedMessage(x.queued);
+  return x.queued === null || x.queued === undefined ? null : { ...parseQueuedMessage(x.queued), hello: parseHello(x.hello) };
 }
 /** `POST .../cancel`: `{id, status: "cancelled"}`. */
 export function parseCancelled(json: unknown): { id: string; status: "cancelled" } {
@@ -93,11 +118,16 @@ const path = (tenantId: string, leadId: string): string => {
 
 /** The queued message of a chat: undefined = the part is off or the API does not have it (the screen keeps the old composer), null = none. A read that fails (the network, a 5xx) THROWS: the page counts it as none, the 5-second poll keeps what it shows. */
 export async function readQueued(token: string, tenantId: string, leadId: string, now: number = Date.now()): Promise<QueuedMessage | null | undefined> {
+  return (await readQueuedAndHello(token, tenantId, leadId, now))?.queued;
+}
+/** The same read for the page, with the hello that would go first (also when nothing is queued). */
+export async function readQueuedAndHello(token: string, tenantId: string, leadId: string, now: number = Date.now()): Promise<{ queued: QueuedMessage | null; hello: QueuedHello | null } | undefined> {
   const mode = chatQueueScreens();
   if (mode === "off") return undefined;
-  if (mode === "mock") return mockRead(leadId, now);
+  if (mode === "mock") return { queued: await mockRead(leadId, now), hello: MOCK_HELLO };
   try {
-    return parseQueuedRead(await apiRequest(path(tenantId, leadId), token));
+    const json = await apiRequest(path(tenantId, leadId), token);
+    return { queued: parseQueuedRead(json), hello: parseHello(rec(json, "queued message read").hello) };
   } catch (error) {
     if (error instanceof ApiRequestError && (error.status === 404 || error.status === 405)) return undefined;
     throw error;
@@ -112,7 +142,8 @@ export async function queueMessage(token: string, tenantId: string, leadId: stri
   if (text.length < 1 || text.length > QUEUE_TEXT_MAX || !isCanonicalUuid(input.clientId)) return { ok: false, refusal: "text_invalid" };
   if (mode === "mock") return mockQueue(leadId, text, input.clientId, now);
   try {
-    return { ok: true, data: parseQueuedMessage(await apiRequest(path(tenantId, leadId), token, { method: "POST", body: JSON.stringify({ text, client_id: input.clientId }) })) };
+    const json = await apiRequest(path(tenantId, leadId), token, { method: "POST", body: JSON.stringify({ text, client_id: input.clientId }) });
+    return { ok: true, data: { ...parseQueuedMessage(json), hello: parseHello(rec(json, "queued message").hello) } };
   } catch (error) {
     return { ok: false, refusal: refusalOf(error) };
   }
@@ -151,6 +182,7 @@ const parseRows = (v: unknown): MockRow[] | null =>
     : null;
 const readRows = (): Promise<MockRow[]> => readJar(MOCK_COOKIE, parseRows, []);
 const DAY_MS = 86_400_000;
+const MOCK_HELLO: QueuedHello = { next: { text: "Hello, you wrote to our shop earlier. Reply here if you would like to continue.", needsApproval: false }, whyNot: null, last: null };
 
 /** The mock row as the wire would send it at `now` (exported for the tests). */
 export function mockWire(r: MockRow, now: number): Record<string, unknown> {

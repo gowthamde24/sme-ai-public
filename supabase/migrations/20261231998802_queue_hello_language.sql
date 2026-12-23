@@ -15,7 +15,6 @@
 --                               exactly as the release approves the typed message today: only a hello that waits because the workspace's automatic sending is off (`auto_off`) is approved, by the person
 --                               who pressed (Owner, Admin or Sales). A hello held for any other reason (its words show money, a promise, ...) still waits for a person. The night rule holds: at night it
 --                               is planned for the morning, by the same words as public.outbox_decide. No other message is touched, an automatic one neither.
---                               A language the outbox cannot send (Marathi) is kept as English: before, such a message was accepted and then failed when the customer answered.
 --   public.queued_reply_hello(tenant, lead)                       = the hello for the page: `next` (the one that would go, with its words), `why_not`, `last` (the latest one and what became of it).
 --                                                                   Owner, Admin and Sales. A NEW function: the answers of queued_reply_get and _create keep their exact shape, so an older API still
 --                                                                   reads them.
@@ -55,7 +54,6 @@ begin
   v := pg_temp.swap_998802(v, $q$  v_tpl     integrations.wa_templates;
 $q$, $q$  v_hello   jsonb;
 $q$);
-  v := pg_temp.swap_998802(v, $q$  if v_lang not in ('en', 'te', 'hi', 'kn', 'ta', 'ml', 'mr') then$q$, $q$  if v_lang not in ('en', 'te', 'hi', 'kn', 'ta', 'ml') then   -- 998802: only what the outbox can send$q$);
   v := pg_temp.swap_998802(v, $q$  select t.* into v_tpl from integrations.wa_templates t where t.tenant_id = p_tenant_id and t.name = 'continue_chat' and t.status = 'approved' and t.language in (v_lang, 'en') order by (t.language = v_lang) desc limit 1;
   if exists (select 1 from public.queued_replies x where x.tenant_id = p_tenant_id and x.lead_id = p_lead_id and x.template_message_id is not null and x.created_at > v_now - interval '24 hours') then
     v_cc := 'already';
@@ -113,7 +111,7 @@ begin
   select c.* into v_contact from public.leads l join public.contacts c on c.tenant_id = l.tenant_id and c.id = l.contact_id where l.tenant_id = p_tenant and l.id = p_lead;
   v_own := coalesce((select p.language from public.lead_profiles p where p.tenant_id = p_tenant and p.lead_id = p_lead), app.outreach_lang(p_tenant, v_contact.id, 'auto'));
   select w.* into t from integrations.wa_templates w
-   where w.tenant_id = p_tenant and w.name = 'continue_chat' and w.status = 'approved' and w.language in (v_own, 'en') and w.language in ('en', 'te', 'hi', 'kn', 'ta', 'ml')
+   where w.tenant_id = p_tenant and w.name = 'continue_chat' and w.status = 'approved' and w.language in (v_own, 'en')
    order by (w.language = v_own) desc limit 1;
   if t.id is null then
     return jsonb_build_object('why_not', 'hello_not_approved');
