@@ -185,3 +185,16 @@ describe("the notice after the WhatsApp redirect sent the person back (OUTBOX_WH
     expect(document.querySelector("[data-part=whatsapp-notice]")).toBeNull();
   });
 });
+
+describe("rows that could not be read (mismatch hunt, 23 Dec)", () => {
+  it("says how many messages can't be shown; nothing disappears silently", async () => {
+    await show({ skipped: 1 });
+    expect(document.querySelector('[data-part="outbox-skipped"]')).toHaveTextContent("1 message can't be shown here.");
+    cleanup();
+    await show({ skipped: 3 });
+    expect(document.querySelector('[data-part="outbox-skipped"]')).toHaveTextContent("3 messages can't be shown here.");
+    cleanup();
+    await show({});
+    expect(document.querySelector('[data-part="outbox-skipped"]')).toBeNull();
+  });
+});

@@ -65,7 +65,7 @@ describe("parsing the outbox as the API sends it", () => {
     expect(Object.keys(parseOutboxMessage(PRICE_JSON)).join(" ")).not.toMatch(/phone|number|contact/i);
   });
   it.each([
-    ["channel", "sms"], ["status", "approved"], ["reason", 5], ["language", "fr"], ["category", "ads"], ["source", "robot"], ["flags", ["money", "luck"]], ["flags", "money"],
+    ["channel", "sms"], ["status", "approved"], ["reason", 5], ["language", 5], ["category", ""], ["source", 7], ["flags", ["money", 3]], ["flags", "money"],
     ["id", "x"], ["lead_id", 5], ["text", ""], ["text", 5], ["reason_text", ""], ["created_at", "yesterday"], ["sent_at", "soon"], ["model_flagged", "no"], ["customer", 5],
   ])("a message with %s = %j is a contract error", (key, value) => {
     expect(() => parseOutboxMessage({ ...PRICE_JSON, [key]: value })).toThrow(ApiContractError);
@@ -84,6 +84,30 @@ describe("parsing the outbox as the API sends it", () => {
     const p = parseOutboxPage(page([PRICE_JSON, { ...SENT_JSON, reason: "campaign_approved" }, { ...PRICE_JSON, id: "11111111-aaaa-4aaa-8aaa-0000000000c9", reason: "brand_new_reason" }], null));
     expect(p.items.map((m) => m.reason)).toEqual(["money", "campaign_approved", "other"]);
     expect(() => parseOutboxMessage({ ...PRICE_JSON, reason: 5 })).toThrow(ApiContractError); // not a word at all is still a contract error
+  });
+  it("mismatch hunt, 23 Dec: category campaign_reminder, languages ml and mr, event kinds delivered/read/delivery_failed are read; unknown words become 'other'", () => {
+    expect(parseOutboxMessage({ ...PRICE_JSON, category: "campaign_reminder" }).category).toBe("campaign_reminder");
+    expect(parseOutboxMessage({ ...PRICE_JSON, category: "brand_new" }).category).toBe("other");
+    expect(parseOutboxMessage({ ...PRICE_JSON, language: "ml" }).language).toBe("ml");
+    expect(parseOutboxMessage({ ...PRICE_JSON, language: "mr" }).language).toBe("mr");
+    expect(parseOutboxMessage({ ...PRICE_JSON, language: "xx" }).language).toBe("other");
+    expect(parseOutboxMessage({ ...PRICE_JSON, source: "brand_new" }).source).toBe("other");
+    expect(parseOutboxMessage({ ...PRICE_JSON, flags: ["brand_new"] }).flags).toEqual(["other"]); // still a flag: it keeps the message waiting
+    const ev = (kind: string) => ({ kind, reason: null, reason_text: null, at: "2026-10-14T03:00:00Z", actor: { kind: "worker", user_id: null, name: null } });
+    expect(parseOutboxMessage({ ...SENT_JSON, events: [ev("sent"), ev("delivered"), ev("read"), ev("delivery_failed"), ev("brand_new")] }).events?.map((e) => e.kind)).toEqual(["sent", "delivered", "read", "delivery_failed", "other"]);
+  });
+  it("unknown words (language, category, source, flag, event kind) are 'other', not a contract error (mismatch hunt, 23 Dec)", () => {
+    const m = parseOutboxMessage({ ...PRICE_JSON, language: "fr", category: "ads", source: "robot", flags: ["money", "luck"], events: [{ kind: "exploded", reason: null, reason_text: null, at: "2026-10-11T03:30:00Z", actor: { kind: "worker", user_id: null, name: null } }] });
+    expect([m.language, m.category, m.source, m.flags, m.events?.[0].kind]).toEqual(["other", "other", "other", ["money", "other"], "other"]);
+  });
+  it("a row that still cannot be read is left out and counted, never the whole page", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const p = parseOutboxPage(page([PRICE_JSON, { ...SENT_JSON, id: "not-a-uuid" }, SENT_JSON], null));
+    expect(p.items).toHaveLength(2);
+    expect(p.skipped).toBe(1);
+    expect(warn.mock.calls.flat().join(" ")).not.toContain(SENT_JSON.text); // logged without its content
+    warn.mockRestore();
+    expect(parseOutboxPage(page([PRICE_JSON], null)).skipped).toBe(0);
   });
   it("reads a message made by a visit template (source system, category visit)", () => {
     expect(parseOutboxMessage({ ...SENT_JSON, source: "system", category: "visit" })).toMatchObject({ source: "system", category: "visit" });
@@ -238,7 +262,7 @@ describe("job BB on the web: gloss, events, filters, counts, quiet hours, dispat
   });
 
   it.each([
-    ["an unknown event kind", [{ ...EVENTS[0], kind: "exploded" }]],
+    ["an event kind that is not a word", [{ ...EVENTS[0], kind: 5 }]],
     ["an unknown actor kind", [{ ...EVENTS[0], actor: { kind: "ghost", user_id: null, name: null } }]],
     ["an event without an actor", [{ kind: "sent", reason: null, reason_text: null, at: "2026-10-11T03:30:00Z" }]],
     ["a bad time", [{ ...EVENTS[0], at: "yesterday" }]],

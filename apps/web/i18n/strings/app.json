@@ -7919,6 +7919,72 @@
    "kn": "draft"
   }
  },
+ "outbox.ev.delivered": {
+  "en": "Delivered to the customer",
+  "te": "కస్టమర్‌కి చేరింది",
+  "hi": "ग्राहक तक पहुँचा",
+  "kn": "ಗ್ರಾಹಕರಿಗೆ ತಲುಪಿತು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.ev.read": {
+  "en": "Read by the customer",
+  "te": "కస్టమర్ చదివారు",
+  "hi": "ग्राहक ने पढ़ा",
+  "kn": "ಗ್ರಾಹಕರು ಓದಿದರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.ev.delivery_failed": {
+  "en": "WhatsApp could not deliver it",
+  "te": "WhatsApp దీన్ని చేర్చలేకపోయింది",
+  "hi": "WhatsApp इसे पहुँचा नहीं सका",
+  "kn": "ವಾಟ್ಸಾಪ್ ಇದನ್ನು ತಲುಪಿಸಲು ಆಗಲಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.ev.other": {
+  "en": "Another step",
+  "te": "ఇంకో స్టెప్",
+  "hi": "एक और कदम",
+  "kn": "ಇನ್ನೊಂದು ಹಂತ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.skipped.one": {
+  "en": "1 message can't be shown here.",
+  "te": "1 మెసేజ్ ఇక్కడ చూపించలేం.",
+  "hi": "1 मैसेज यहाँ नहीं दिखाया जा सकता।",
+  "kn": "1 ಮೆಸೇಜ್ ಇಲ್ಲಿ ತೋರಿಸಲು ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.skipped.many": {
+  "en": "{n} messages can't be shown here.",
+  "te": "{n} మెసేజ్‌లు ఇక్కడ చూపించలేం.",
+  "hi": "{n} मैसेज यहाँ नहीं दिखाए जा सकते।",
+  "kn": "{n} ಮೆಸೇಜ್‌ಗಳನ್ನು ಇಲ್ಲಿ ತೋರಿಸಲು ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "agentset.sending.title": {
   "en": "Automatic sending",
   "te": "ఆటోమేటిక్‌గా పంపడం",
