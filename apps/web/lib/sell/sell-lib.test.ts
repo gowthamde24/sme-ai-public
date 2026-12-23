@@ -6,7 +6,7 @@ import { entryText, minutesText } from "@/components/v2/app/sell/sell-text";
 import { parseSellList } from "@/lib/api/what-you-sell";
 
 import { wireSell } from "./fixtures";
-import { EMPTY, bandOfPaise, buildEntry, buildPrice, buildProduct, formOf, productSaveInput, rupeesOf, heardPrice } from "./forms";
+import { EMPTY, bandOfPaise, buildEntry, buildPrice, buildProduct, followRates, formOf, priceProblem, productSaveInput, rupeesOf, heardPrice } from "./forms";
 import { understand } from "./say";
 import { bigMoneyText, countNumber, parseBigMoney, shortDay, wholeNumber } from "./text";
 import { SELL_STYLES, type ProductEntry, type SellForm } from "./types";
@@ -21,6 +21,29 @@ describe("numbers and money, the way an owner says them", () => {
   it("a property's price: 68 lakh, 1.2 crore, 6800000, ₹ 24,000", () => {
     expect([parseBigMoney("68 lakh"), parseBigMoney("1.2 crore"), parseBigMoney("₹ 24,000"), parseBigMoney("6800000"), parseBigMoney("lakh"), parseBigMoney("0 lakh")]).toEqual([680_000_000, 1_200_000_000, 2_400_000, 680_000_000, null, null]);
     expect([bigMoneyText(680_000_000), bigMoneyText(1_200_000_000), bigMoneyText(2_400_000_000), bigMoneyText(2_400_000)]).toEqual(["₹68 lakh", "₹1.2 crore", "₹2.4 crore", "₹24,000"]);
+  });
+  it("a big price is never rounded: shown, put in the form and saved as it is", () => {
+    expect([bigMoneyText(684_567_800), bigMoneyText(12_345_678_900), bigMoneyText(682_500_000)]).toEqual(["₹68,45,678", "₹12,34,56,789", "₹68.25 lakh"]);
+    const flat = buildEntry("properties", "p", { ...EMPTY.properties, name: "Flat", location: "Kukatpally", size: "1150", price: "6845678" }, null, true);
+    if (!flat.ok || flat.entry.style !== "properties") throw new Error("not a property");
+    expect(flat.entry.pricePaise).toBe(684_567_800);
+    expect(parseBigMoney((formOf(flat.entry) as { price: string }).price)).toBe(684_567_800);
+  });
+  it("why an amount cannot be saved", () => {
+    const why = (style: Parameters<typeof priceProblem>[0], over: object) => priceProblem(style, { ...EMPTY[style], ...over } as never)?.why ?? null;
+    expect([why("products", { price: "1500000" }), why("products", { price: "0.50" }), why("products", { price: "250" }), why("products", { price: "" }), why("courses", { fee: "2500000" }), why("properties", { price: "200 crore" }), why("properties", { price: "68 lakh" })]).toEqual(["too_dear", "too_cheap", null, null, "too_dear", "too_dear", null]);
+    const rates = (...r: [string, string][]) => ({ rates: r.map(([fromQty, rate]) => ({ fromQty, rate })) });
+    expect([why("pricelist", rates(["24", "480"], ["100", "500"])), why("pricelist", rates(["24", "480"], ["100", "450"])), why("pricelist", rates(["", "480"])), why("pricelist", rates(["24", "call us"]))]).toEqual(["rates", null, null, "price"]);
+  });
+  it("the heard rates follow the rows of the form: edited, removed, added", () => {
+    const row = (fromQty: string, rate = "") => ({ fromQty, rate });
+    const form = (rates: { fromQty: string; rate: string }[]) => ({ ...EMPTY.pricelist, rates });
+    const [a, b] = [row("24"), row("100")];
+    const heard = form([row("24", "480"), row("100", "450")]);
+    const after = (now: { fromQty: string; rate: string }[]) => (followRates("pricelist", form([a, b]), form(now), heard) as typeof heard).rates;
+    expect(after([row("30"), b])).toEqual([row("30", "480"), row("100", "450")]);
+    expect(after([b])).toEqual([row("100", "450")]);
+    expect(after([a, b, row("")])).toEqual([row("24", "480"), row("100", "450"), row("")]);
   });
   it("whole numbers: 1,150 is fine, 0 is not (a count may be 0), 1.5 is not", () => {
     expect([wholeNumber("1,150"), wholeNumber("0"), wholeNumber("1.5"), countNumber("0"), countNumber("")]).toEqual([1150, null, null, 0, null]);

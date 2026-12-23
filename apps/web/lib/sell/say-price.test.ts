@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { asciiDigits } from "./digits";
-import { leftOut, severalIn, understand } from "./say";
+import { leftOfRead } from "./left-of-read";
+import { readSaid, severalIn, understand } from "./say";
 import { priceIn } from "./say-price";
 
 /** What an owner says -> [the name, the price ("" = the sheet asks), how many]. A price that is not sure is never filled in: a wrong one is told to customers. */
@@ -219,6 +220,18 @@ describe("an amount with no money word, and what is left out", () => {
     for (const [said, name] of [["Saree 1500", "Saree"], ["साड़ी ढाई हजार", "साड़ी"], ["ಸೀರೆ 1500", "ಸೀರೆ"], ["Shoes 999 only", "Shoes"], ["Redmi 13", "Redmi 13"], ["Size 40", "Size 40"], ["Wall putty 20 kg 850", "Wall putty 20 kg"]]) expect((understand("products", said) as { name: string }).name, said).toBe(name);
   });
   it("what is kept nowhere is named; the count, the colour and the name are not", () => {
-    for (const [said, left] of [["Soap 50 rupees, shampoo 60", "shampoo 60"], ["Shirt 500 rupees, model 25", "model 25"], ["Shirt 500 rupees model 25, 4 in stock", "model 25"], ["Rice 500 rupees 25 kg", "25 kg"], ["సబ్బు 50 రూపాయలు, షాంపూ 60", "షాంపూ 60"], ["Wall putty 20 kg, 850 rupees, 4 in stock", ""], ["Towel 250 rupees, blue", ""], ["420 rupees cement bag 50 kg", ""]]) expect(leftOut("products", said, (understand("products", said) as { name: string }).name), said).toBe(left);
+    for (const [said, left] of [["Soap 50 rupees, shampoo 60", "shampoo 60"], ["Shirt 500 rupees, model 25", "model 25"], ["Shirt 500 rupees model 25, 4 in stock", "model 25"], ["Rice 500 rupees 25 kg", "25 kg"], ["సబ్బు 50 రూపాయలు, షాంపూ 60", "షాంపూ 60"], ["Wall putty 20 kg, 850 rupees, 4 in stock", ""], ["Towel 250 rupees, blue", ""], ["420 rupees cement bag 50 kg", ""]]) expect(readSaid("products", said).left, said).toBe(left);
+  });
+  it("also without a number, when no price is sure, and in the other styles", () => {
+    for (const [said, left] of [["Soap 50 rupees, shampoo", "shampoo"], ["Saree 1500 rupees, pure silk, red and green", "pure silk"], ["Red towel under 500 rupees", "under 500 rupees"], ["Paint 1200 rupees, no, 1500 not 1200", "1200 rupees, no, 1500 not 1200"], ["సబ్బు 50 రూపాయలు, షాంపూ", "షాంపూ"], ["साबुन 50 रुपये, शैंपू", "शैंपू"], ["ಸೋಪು 50 ರೂಪಾಯಿ, ಶಾಂಪೂ", "ಶಾಂಪೂ"], ["Kanjivaram silk saree, 8,500 rupees, red and green, 4 in stock.", ""], ["Shirt 500 rupees out of stock", ""], ["Shoes 999 only", ""]]) expect(readSaid("products", said).left, said).toBe(left);
+    for (const [style, said, left] of [["services", "Haircut, 30 minutes, 200 rupees, book any day.", ""], ["services", "Haircut 150 rupees, beard trim 100", "beard trim 100"], ["services", "Massage from 500 rupees, 1 hour, at home, not on Sundays", ""], ["courses", "NEET crash course, Mon to Fri 6 pm, 24,000 rupees, 30 seats.", ""], ["properties", "2 BHK flat in Kukatpally, 1,150 sq ft, 68 lakh, available.", ""], ["properties", "2 BHK flat in Kukatpally, 1,150 sq ft, 68 lakh, corner plot", "corner plot"], ["pricelist", "Cotton shirting 40s, minimum 50 metres, 118 rupees.", ""]] as const) expect(readSaid(style, said).left, said).toBe(left);
+  });
+  it("a number taken as the price without a money word keeps the name it came from", () => {
+    expect(readSaid("products", "Honda Activa 125")).toMatchObject({ form: { name: "Honda Activa", price: "125" }, fullName: "Honda Activa 125" });
+    expect(readSaid("products", "Honda Activa 125 rupees").fullName).toBeNull();
+  });
+  it("what the assistant's reading left out: a part whose number and words are in no draft", () => {
+    const cut = { style: "services" as const, id: "a", name: "Haircut", minutes: 60, pricePaise: 250_000, priceFrom: false, booking: "any_day" as const, place: null };
+    for (const [said, left] of [["Haircut 2.5k 1 hour, beard trim 100", "beard trim 100"], ["Haircut 2500 rupees and beard trim 100", "beard trim 100"], ["హెయిర్ కట్ 2500, గడ్డం 100", "గడ్డం 100"], ["Haircut 2,500, 60 minutes", ""], ["Haircut 2500, any day", ""]]) expect(leftOfRead(said, [cut]), said).toBe(left);
   });
 });
