@@ -6,7 +6,7 @@ import type { SheetLoad } from "@/lib/jobs/templates";
 import { JOB_FILTERS, filterJobs, jobState, type Job, type JobFilter } from "@/lib/jobs/types";
 
 import { makeT, type Words } from "../words";
-import { JobLine } from "./JobLine";
+import { JobLine } from "./LazyJobLine";
 import type { JobActions } from "./JobRow";
 import { SuggestedJobs, type SuggestionActions } from "./SuggestedJobs";
 import { JobsEmpty } from "./sheet/LazyJobsEmpty";

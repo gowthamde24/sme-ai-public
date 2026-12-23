@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }) }));
 vi.mock("./LazyJobRow", async () => ({ JobRow: (await import("./JobRow")).JobRow }));
+vi.mock("./LazyJobLine", async () => ({ JobLine: (await import("./JobLine")).JobLine }));
 
 import { appDict } from "@/i18n/app";
 import { parseNewJobSheet } from "@/lib/api/job-templates";

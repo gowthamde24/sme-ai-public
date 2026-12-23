@@ -22,7 +22,7 @@ table:
   | th Ravi 2 minutes | Follow-up helper | 3 | 2 | ₹10 | ₹3.33 | 14% |
   | th Phone number and other charges | - | - | - | ₹499 | - | 88% |
   | th Total 13 minutes |  | 15 | 13 | ₹564 |  |  |
-Minutes are billed minutes, counted in 30-second blocks. [Open your AI team](/app/tenants/22222222-2222-2222-2222-222222222222/employees)
+Minutes are billed minutes, counted in 30-second blocks. [Open your AI team](/app/tenants/22222222-2222-2222-2222-222222222222/jobs)
 {label="What calls cost"}
 ## What calls cost
 - 5 credits a minute

@@ -12,6 +12,7 @@ import { JobsList } from "./JobsList";
 import { JobsToday } from "./JobsToday";
 
 vi.mock("./LazyJobRow", async () => ({ JobRow: (await import("./JobRow")).JobRow }));
+vi.mock("./LazyJobLine", async () => ({ JobLine: (await import("./JobLine")).JobLine }));
 
 afterEach(cleanup);
 const words = Object.fromEntries(Object.entries(appDict("en") as Record<string, string>).filter(([k]) => k.startsWith("jobs.")));
