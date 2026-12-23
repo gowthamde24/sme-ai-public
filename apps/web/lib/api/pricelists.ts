@@ -51,7 +51,7 @@ export const ISSUE_TEXT: Record<IssueCode, string> = {
   HIDDEN_CHARACTERS: "The name has an invisible or control character. Retype it.",
   NO_ITEMS: "The file has no products.",
   TOO_MANY_ITEMS: "A price list holds at most 1,000 products.",
-  UNIT_NOT_SUPPORTED: "A price list cannot hold the unit this product has in your catalog. It can be piece, set, sq ft, sq m, box, bag, tonne, cft or truckload. Change the product's unit and its price to match, then check the file again.",
+  UNIT_NOT_SUPPORTED: "A price list cannot hold the unit this product has in your catalog. It can be piece, set, sq ft, sq m, box, bag, tonne, cft or truckload. Take this row out of the file and load the rest, and write to us about this product from the Help page.",
 };
 /** The column names a person knows. */
 export const COLUMN_LABELS: Record<Column, string> = {

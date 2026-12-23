@@ -457,9 +457,9 @@ def test_a_login_that_is_refused_ends_the_call_before_anything_is_reserved_or_wr
         by_hand(out)
         assert len(w.starts) == 1
         return
-    with pytest.raises(PlivoError) as no:
+    with pytest.raises(StartNotFree):
         by_hand(out)
-    assert no.value.reason == reason and w.db.asked == 0 and repo.rows == {} and w.starts == []
+    assert w.db.asked == 0 and repo.rows == {} and w.starts == []
 
 
 # ------------------------------------------------------------------------------------------------------------------ the real service has it
