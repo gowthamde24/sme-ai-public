@@ -151,7 +151,7 @@ describe("saving: details, photos with progress, order, then show", () => {
     expect((screen.getByLabelText("Fabric") as HTMLSelectElement).value).toBe("uppada"); // her own choice stays
   });
 
-  it("a new saree starts with no fabric and no price range: Save asks for each, and nothing is filled in for the owner", async () => {
+  it("a new saree starts with no fabric and no price range: Save asks for the fabric, the range may stay empty, and nothing is filled in for the owner", async () => {
     const { actions } = show();
     const fabric = () => screen.getByLabelText("Fabric") as HTMLSelectElement;
     const band = () => screen.getByLabelText("Price range") as HTMLSelectElement;
@@ -163,11 +163,8 @@ describe("saving: details, photos with progress, order, then show", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Choose the fabric");
     fireEvent.change(fabric(), { target: { value: "other" } });
     await save();
-    expect(screen.getByRole("alert")).toHaveTextContent("Choose the price range");
-    expect(actions.save).not.toHaveBeenCalled();
-    fireEvent.change(band(), { target: { value: "5k_10k" } });
-    await save();
-    expect(actions.save).toHaveBeenCalledWith(ID, expect.objectContaining({ name: "Red saree", fabric: "other", priceBand: "5k_10k" }));
+    expect(band()).toHaveTextContent("No price yet");
+    expect(actions.save).toHaveBeenCalledWith(ID, expect.objectContaining({ name: "Red saree", fabric: "other", priceBand: null }));
   });
 
   it("taking the exact price away takes away the range it had set; a range the owner chose comes back", () => {

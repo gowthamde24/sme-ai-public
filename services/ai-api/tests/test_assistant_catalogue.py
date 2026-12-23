@@ -126,6 +126,16 @@ def test_an_exact_price_is_given_in_rupees_and_only_that_amount_is_allowed_in_an
     assert c.state.allowed_paise == {1_250_000}, "the assistant may repeat this amount and no other"
 
 
+def test_no_price_and_no_range_says_that_the_shop_tells_the_price() -> None:
+    db = stocked()
+    for row in db.items.values():
+        row["price_band"], row["price_paise"] = None, None
+    c = make(db)
+    first = find_catalogue_items(c, FindCatalogueArgs()).items[0]
+    assert first.fields["price_band"] is None and first.fields["price"] == "not known: the shop will tell the price"
+    assert c.state.allowed_paise == set(), "no amount may be repeated"
+
+
 def test_nothing_found_is_a_closed_note() -> None:
     assert (
         find_catalogue_items(make(FakeCatalogue()), FindCatalogueArgs(fabric="georgette")).note

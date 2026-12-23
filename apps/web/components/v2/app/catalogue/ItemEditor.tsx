@@ -82,7 +82,7 @@ export function ItemEditor(p: ItemEditorProps) {
     setNameRaw(v);
     if (!item && !chosen.fabric) setFabric(guessFabric(v) ?? "");
   };
-  // a NEW saree starts with no fabric and no price range ("" = not chosen yet, Save asks for it): both are told to customers, so neither is ever filled in for the owner
+  // a NEW saree starts with no fabric (Save asks for it) and no price range (it may stay empty: then the assistant says that the shop tells the price): both are told to customers, so neither is ever filled in for the owner
   const [fabric, setFabric] = React.useState<Fabric | "">(item?.fabric ?? "");
   const [colours, setColours] = React.useState<Colour[]>(item?.colours ?? []);
   const [zari, setZari] = React.useState<Zari>(item?.zari ?? "none");
@@ -90,7 +90,7 @@ export function ItemEditor(p: ItemEditorProps) {
   const [occasions, setOccasions] = React.useState<Occasion[]>(item?.occasions ?? []);
   const [band, setBand] = React.useState<PriceBand | "">(item?.price_band ?? "");
   const [ownBand, setOwnBand] = React.useState(band); // the range the owner chose (or the item has), without an exact price typed here
-  const chooseBand = (v: PriceBand) => {
+  const chooseBand = (v: PriceBand | "") => {
     setOwnBand(v);
     setBand(v);
   };
@@ -210,7 +210,6 @@ export function ItemEditor(p: ItemEditorProps) {
     if (trimmed.length < 1 || trimmed.length > MAX_NAME) return setProblem({ text: say(words, "catalogue.err.name") });
     if (fabric === "") return setProblem({ text: say(words, "catalogue.err.fabric") });
     if (colours.length < 1 || colours.length > MAX_COLOURS) return setProblem({ text: say(words, "catalogue.err.colours") });
-    if (band === "") return setProblem({ text: say(words, "catalogue.err.band") });
     let price: SaveInput["price"];
     if (owner && clearPrice) price = { clear: true };
     else if (owner && priceText.trim() !== "") {
@@ -219,7 +218,7 @@ export function ItemEditor(p: ItemEditorProps) {
       price = { rupees: paise / 100 };
     }
     setBusy(true);
-    const base: Omit<SaveInput, "active" | "price"> = { name: trimmed, fabric, colours, zari, border: border.trim() === "" ? null : border.trim(), occasions, priceBand: band, stockStatus: stock };
+    const base: Omit<SaveInput, "active" | "price"> = { name: trimmed, fabric, colours, zari, border: border.trim() === "" ? null : border.trim(), occasions, priceBand: band === "" ? null : band, stockStatus: stock };
     const wantShown = showActive;
     const shownNow = server?.active === true && wantShown; // keep it shown only if it already is; otherwise it is shown last, once a photo is there
 
@@ -431,12 +430,8 @@ export function ItemEditor(p: ItemEditorProps) {
             <label htmlFor="cat-band" className={label}>
               {say(words, "catalogue.field.price_band")}
             </label>
-            <select id="cat-band" value={band} disabled={busy} onChange={(e) => chooseBand(e.target.value as PriceBand)} aria-describedby="cat-band-help" className={field}>
-              {band === "" ? (
-                <option value="" disabled>
-                  {say(words, "catalogue.err.band")}
-                </option>
-              ) : null}
+            <select id="cat-band" value={band} disabled={busy} onChange={(e) => chooseBand(e.target.value as PriceBand | "")} aria-describedby="cat-band-help" className={field}>
+              <option value="">{bandText(words, "")}</option>
               {PRICE_BANDS.map((b) => (
                 <option key={b} value={b}>
                   {bandText(words, b)}

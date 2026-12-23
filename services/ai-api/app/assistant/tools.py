@@ -975,8 +975,9 @@ def find_catalogue_items(ctx: Ctx, args: FindCatalogueArgs) -> Output:
             "fabric": None if row["fabric"] == "other" else FABRIC_LABEL.get(str(row["fabric"]), str(row["fabric"])),
             "colours": ", ".join(c for c in row["colours"] if c != "multi") or None,
             "occasions": ", ".join(row["occasions"]) or None,
-            "price_band": BAND_LABEL.get(str(row["price_band"]), str(row["price_band"])),
-            "price": _money(exact) if exact is not None else None,
+            "price_band": BAND_LABEL.get(str(row["price_band"]), str(row["price_band"])) if row["price_band"] is not None else None,
+            # no price and no range: a message says that the shop tells the price, never a made-up one
+            "price": _money(exact) if exact is not None else "not known: the shop will tell the price" if row["price_band"] is None else None,
             "stock": STOCK_LABEL.get(str(row["stock_status"]), str(row["stock_status"])),
             "photos": len(row.get("photos") or []),
         }

@@ -288,17 +288,19 @@ describe("the first saree step", () => {
     fireEvent.change(screen.getByLabelText("Colour"), { target: { value: "maroon" } });
     fireEvent.change(screen.getByLabelText("Price range"), { target: { value: "10k_25k" } });
   };
-  it("nothing is chosen for the shop: the fabric, the colour and the price range are asked, one after the other", () => {
+  it("nothing is chosen for the shop: the fabric and the colour are asked, and the price range may stay empty", () => {
     const act = actions();
     gate(fresh(), act);
     toSaree();
     pick();
-    for (const [label, value, asks] of [["Fabric", "uppada", "Choose the fabric"], ["Colour", "green", "Choose the colour"], ["Price range", "5k_10k", "Choose the price range"]]) {
+    for (const [label, value, asks] of [["Fabric", "uppada", "Choose the fabric"], ["Colour", "green", "Choose the colour"]]) {
       expect(screen.getByLabelText(label)).toHaveValue("");
       fireEvent.click(screen.getByRole("button", { name: "Add this saree" }));
       expect(screen.getByRole("alert")).toHaveTextContent(asks);
       fireEvent.change(screen.getByLabelText(label), { target: { value } });
     }
+    expect(screen.getByLabelText("Price range")).toHaveValue("");
+    expect(screen.getByLabelText("Price range")).toHaveTextContent("No price yet");
     expect(act.saved).toHaveLength(0);
   });
   it("a name the person writes shows its fabric, until they choose one", () => {

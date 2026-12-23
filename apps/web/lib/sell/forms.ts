@@ -49,7 +49,7 @@ export function formOf<S extends SellStyle>(entry: Extract<SellEntry, { style: S
 export function formOf(entry: SellEntry): SellForm[SellStyle] {
   switch (entry.style) {
     case "products":
-      return { name: entry.name, price: entry.pricePaise === null ? "" : plain(entry.pricePaise), colours: entry.colours, stock: entry.stock.state === "sold_out" ? "in_stock" : entry.stock.state, count: entry.stock.state === "sold_out" ? "0" : entry.stock.count === null ? "" : String(entry.stock.count), band: entry.priceBand, fabric: entry.keep.fabric }; // sold out opens as a count of 0, so another change never puts it back in stock
+      return { name: entry.name, price: entry.pricePaise === null ? "" : plain(entry.pricePaise), colours: entry.colours, stock: entry.stock.state === "sold_out" ? "in_stock" : entry.stock.state, count: entry.stock.state === "sold_out" ? "0" : entry.stock.count === null ? "" : String(entry.stock.count), band: entry.priceBand ?? "", fabric: entry.keep.fabric }; // sold out opens as a count of 0, so another change never puts it back in stock
     case "services":
       return { name: entry.name, minutes: entry.minutes === null ? "" : String(entry.minutes), price: entry.pricePaise === null ? "" : plain(entry.pricePaise), priceFrom: entry.priceFrom, booking: entry.booking, place: entry.place ?? "" };
     case "courses":
@@ -71,8 +71,8 @@ export function buildProduct(id: string, f: SellForm["products"], prior: Product
   const count = f.count.trim() === "" ? null : countNumber(f.count);
   if (f.count.trim() !== "" && count === null) return no("count", "count");
   // the exact price is the Owner's; an Admin's typed price only chooses the band the catalogue keeps for everyone
-  // no price: the range the owner chose, or the one the item has; never one of ours (a customer can be told it)
-  const band = paise !== null ? bandOfPaise(paise) : PRICE_BANDS.find((b) => b === f.band) ?? prior?.priceBand;
+  // no price: the range the owner chose, or none ("" = none, then the assistant says that the shop tells the price); never one of ours (a customer can be told it)
+  const band = paise !== null ? bandOfPaise(paise) : f.band === undefined ? prior?.priceBand ?? null : f.band === "" ? null : PRICE_BANDS.find((b) => b === f.band);
   if (band === undefined) return no("band", "band");
   return {
     ok: true,

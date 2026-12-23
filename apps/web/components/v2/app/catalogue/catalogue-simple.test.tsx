@@ -86,10 +86,18 @@ describe("Add or change a saree as sentences (JOBS)", () => {
   };
   const save = () => act(async () => void fireEvent.click(screen.getByRole("button", { name: "Save" })));
 
-  it("the name, ONE sentence with the choices inside, the colours and one live line; the rare things are under More choices", () => {
+  it("the name, the fabric and the price range, the colours and one live line; the rare things are under More choices", () => {
     draw();
     expect(screen.getByLabelText("Name")).toBeInTheDocument();
-    expect(said(line("item"))).toBe("A Choose the fabric saree, about Choose the price range.");
+    expect(screen.getByLabelText("Fabric")).toHaveValue("");
+    expect(screen.getByLabelText("Price range")).toHaveValue(""); // it may stay empty
+    expect(line("item")).toBeNull(); // the sentence waits until both are chosen
+    fireEvent.change(screen.getByLabelText("Fabric"), { target: { value: "soft_silk" } });
+    expect(line("item")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Price range"), { target: { value: "5k_10k" } });
+    expect(said(line("item"))).toBe("A Soft silk saree, about ₹5,000 to ₹10,000.");
+    fireEvent.change(screen.getByLabelText("Price range"), { target: { value: "" } });
+    expect(line("item")).toBeNull();
     expect(screen.getByText("Choose colours")).toBeInTheDocument();
     expect(document.querySelector('[data-part="item-effect"]')).toHaveTextContent("What customers see: nothing yet. Tick “Show this saree to customers” when “this saree” is ready.");
     const more = document.querySelector('[data-part="more-choices"]') as HTMLDetailsElement;

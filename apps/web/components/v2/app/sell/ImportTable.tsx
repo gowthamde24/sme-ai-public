@@ -31,6 +31,8 @@ export function ImportTable({ said, listName, fillCategory, rows, added, file, c
   const c = counts(rows);
   const set = (id: string, patch: Partial<ImportRow>) => onRows(restatus(rows.map((r) => (r.id === id ? { ...r, ...patch, checked: true } : r)), added)); // (changing a row is looking at it: its "please check" flag goes)
   const unsure = (r: ImportRow) => r.status === "ok" && (r.confidence === "medium" || r.confidence === "low") && !r.checked;
+  /** A price may be missing in the catalogue too: the owner says "No price", and nothing is made up. */
+  const asksPrice = (r: ImportRow) => Boolean(r.askPrice) || !listName;
   return (
     <div data-part="import" className="flex flex-col gap-3">
       {listName ? <p data-part="import-into" className="m-0 text-[15px] font-bold text-ink">{t("jobs.sell.imp.adding_to", { name: listName })}</p> : null}
@@ -68,15 +70,15 @@ export function ImportTable({ said, listName, fillCategory, rows, added, file, c
             <input value={r.name} onChange={(e) => set(r.id, { name: e.target.value })} aria-label={t("jobs.sell.imp.name_of", { n: i + 1 })} placeholder={t("jobs.sell.imp.col.name")} maxLength={120} disabled={busy} className={field} />
             <label className="relative">
               <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[16px] text-muted">₹</span>
-              <input value={r.priceText.replace(/^\s*(₹|rs\.?|inr)\s*/i, "")} data-cell="price" onChange={(e) => set(r.id, { priceText: e.target.value, heard: false, ...(r.askPrice ? { optionalPrice: false } : {}) })} aria-label={t("jobs.sell.imp.price_of", { n: i + 1 })} inputMode="decimal" maxLength={20} disabled={busy} className={`${field} pl-7`} />
+              <input value={r.priceText.replace(/^\s*(₹|rs\.?|inr)\s*/i, "")} data-cell="price" onChange={(e) => set(r.id, { priceText: e.target.value, heard: false, ...(asksPrice(r) ? { optionalPrice: false } : {}) })} aria-label={t("jobs.sell.imp.price_of", { n: i + 1 })} inputMode="decimal" maxLength={20} disabled={busy} className={`${field} pl-7`} />
             </label>
             <span data-part="row-status" className={`col-start-1 row-start-2 flex items-center gap-1.5 text-[14px] font-semibold leading-snug md:col-start-auto md:row-start-auto ${TONE[r.status]}`}>
               {r.status === "ok" ? <Check aria-hidden="true" className="size-4 shrink-0" /> : null}
-              {t(r.status === "confirm" ? "jobs.sell.imp.s.ask_price" : r.status === "ok" && r.priceText.trim() === "" ? "jobs.sell.imp.s.ok_no_price" : r.status === "no_price" && r.askPrice ? "jobs.sell.imp.s.ask_price" : `jobs.sell.imp.s.${r.status}`)}
+              {t(r.status === "confirm" ? "jobs.sell.imp.s.ask_price" : r.status === "ok" && r.priceText.trim() === "" ? "jobs.sell.imp.s.ok_no_price" : r.status === "no_price" && asksPrice(r) ? "jobs.sell.imp.s.ask_price" : `jobs.sell.imp.s.${r.status}`)}
               {!listName && guessFabric(r.name) ? <span data-part="row-fabric" className="font-normal text-muted"> · {t(`catalogue.fabric.${guessFabric(r.name)}`)}</span> : null}
               {r.note ? <span data-part="row-note" className="font-normal text-muted"> · {r.note}</span> : null}
               {unsure(r) && r.status === "ok" ? <span data-part="row-check"> · {t("jobs.sell.imp.check")}</span> : null}
-              {r.status === "no_price" && r.askPrice ? (
+              {r.status === "no_price" && asksPrice(r) ? (
                 <button type="button" data-action="no-price" disabled={busy} onClick={() => set(r.id, { optionalPrice: true })} className="jb-press min-h-11 rounded-md border border-edge bg-surface px-3.5 text-[14px] font-semibold text-ink">
                   {t("jobs.sell.imp.no_price")}
                 </button>

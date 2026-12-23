@@ -43,7 +43,7 @@ export type ItemFormSetters = {
   setZari: (v: Zari) => void;
   setBorder: (v: string) => void;
   setOccasions: (f: (cur: Occasion[]) => Occasion[]) => void;
-  setBand: (v: PriceBand) => void;
+  setBand: (v: PriceBand | "") => void;
   setStock: (v: StockStatus) => void;
   setCustom: (v: FieldValues) => void;
   setPriceText: (v: string) => void;
@@ -51,7 +51,7 @@ export type ItemFormSetters = {
 };
 
 /**
- * The add or change form of a saree under JOBS (the simplicity pass): the name, then ONE sentence with the choices inside it ("A [Kanchi pattu] saree, about [₹10,000 to ₹25,000].") and the colours, with one live line that says what customers will see.
+ * The add or change form of a saree under JOBS (the simplicity pass): the name, then the fabric and the price range (it may stay empty), ONE sentence with both once they are chosen ("A Kanchi pattu saree, about ₹10,000 to ₹25,000.") and the colours, with one live line that says what customers will see.
  * The zari, the border, the occasions, how many are in stock, the exact price (the Owner's, with its own help line) and the business type's extra fields are under "More choices" on the same page. Every field of before is here, with the same limits
  * (a name up to 120 letters, 1 to 4 colours, up to 4 occasions, a border up to 120 letters) and the same values; the editor still does the saving, in the same order, with the same refusals.
  */
@@ -59,7 +59,6 @@ export function ItemFieldsSimple(p: ItemFormValues & ItemFormSetters) {
   const { words, busy } = p;
   const t = (k: string, v?: Record<string, string | number>) => say(words, k, v);
   const fabricName = (f: string) => (f === "" ? t("catalogue.err.fabric") : vocab(words, "fabric", f, f));
-  const bandName = (b: string) => (b === "" ? t("catalogue.err.band") : bandText(words, b as PriceBand));
   const colourNames = p.colours.map((c) => vocab(words, "colour", c, c)).join(", ");
   const nameShown = p.name.trim() || t("jobs.pg.item.noname");
   return (
@@ -74,14 +73,39 @@ export function ItemFieldsSimple(p: ItemFormValues & ItemFormSetters) {
             {t("catalogue.form.name.help")}
           </p>
         </div>
-        <Sentence
-          line="item"
-          template={t("jobs.pg.item.line")}
-          parts={{
-            fabric: () => <Choose aria={t("catalogue.field.fabric")} value={p.fabric} options={FABRICS} text={fabricName} disabled={busy} onChange={(v) => p.setFabric(v as Fabric)} />,
-            band: () => <Choose aria={t("catalogue.field.price_band")} value={p.band} options={PRICE_BANDS} text={bandName} disabled={busy} onChange={(v) => p.setBand(v as PriceBand)} />,
-          }}
-        />
+        <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2">
+          <div>
+            <label htmlFor="cat-fabric" className={label}>
+              {t("catalogue.field.fabric")}
+            </label>
+            <select id="cat-fabric" value={p.fabric} disabled={busy} onChange={(e) => p.setFabric(e.target.value as Fabric)} className={field}>
+              {p.fabric === "" ? (
+                <option value="" disabled>
+                  {t("catalogue.err.fabric")}
+                </option>
+              ) : null}
+              {FABRICS.map((f) => (
+                <option key={f} value={f}>
+                  {fabricName(f)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="cat-band" className={label}>
+              {t("catalogue.field.price_band")}
+            </label>
+            <select id="cat-band" value={p.band} disabled={busy} onChange={(e) => p.setBand(e.target.value as PriceBand | "")} className={field}>
+              {(["", ...PRICE_BANDS] as const).map((b) => (
+                <option key={b} value={b}>
+                  {bandText(words, b)}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+        {/* the sentence only once both are chosen: with a gap in it, it reads as nonsense ("A Choose the fabric saree") */}
+        {p.fabric !== "" && p.band !== "" ? <Sentence line="item" template={t("jobs.pg.item.line")} parts={{ fabric: () => <b>{fabricName(p.fabric)}</b>, band: () => <b>{bandText(words, p.band)}</b> }} /> : null}
         <details data-part="colours" open={p.colours.length === 0} className="group">
           <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-2 text-[16px] text-ink [&::-webkit-details-marker]:hidden">
             <span>{t("jobs.pg.item.colours")}</span>
@@ -100,7 +124,7 @@ export function ItemFieldsSimple(p: ItemFormValues & ItemFormSetters) {
             <p className={help}>{t("catalogue.form.colours.help")}</p>
           </fieldset>
         </details>
-        <EffectLine part="item-effect" label={t("jobs.pg.item.effect.label")} text={p.shown && p.fabric === "" ? t("catalogue.err.fabric") : p.shown && p.band === "" ? t("catalogue.err.band") : p.shown ? t("jobs.pg.item.effect.shown", { name: nameShown, fabric: fabricName(p.fabric), band: bandName(p.band) }) : t("jobs.pg.item.effect.hidden", { name: nameShown })} />
+        <EffectLine part="item-effect" label={t("jobs.pg.item.effect.label")} text={p.shown && p.fabric === "" ? t("catalogue.err.fabric") : p.shown && p.band === "" ? t("jobs.pg.item.effect.no_price", { name: nameShown, fabric: fabricName(p.fabric) }) : p.shown ? t("jobs.pg.item.effect.shown", { name: nameShown, fabric: fabricName(p.fabric), band: bandText(words, p.band) }) : t("jobs.pg.item.effect.hidden", { name: nameShown })} />
       </section>
       <MoreBox title={t("jobs.pg.more")} sub={t("jobs.pg.item.more.sub")}>
         <Sentence line="zari" template={t("jobs.pg.item.zari")} parts={{ zari: () => <Choose aria={t("catalogue.field.zari")} value={p.zari} options={ZARIS} text={(z) => t(`catalogue.zari.${z}`)} disabled={busy} onChange={(v) => p.setZari(v as Zari)} /> }} />

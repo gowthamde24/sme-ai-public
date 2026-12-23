@@ -120536,6 +120536,17 @@
    "kn": "reviewed"
   }
  },
+ "jobs.pg.item.effect.no_price": {
+  "en": "“{name}”, {fabric}. If they ask the price: the shop will tell them.",
+  "te": "“{name}”, {fabric}. ధర అడిగితే: షాప్ వాళ్ళు చెబుతారు.",
+  "hi": "“{name}”, {fabric}। कीमत पूछने पर: दुकान बताएगी।",
+  "kn": "“{name}”, {fabric}. ಬೆಲೆ ಕೇಳಿದರೆ: ಅಂಗಡಿಯವರು ಹೇಳುತ್ತಾರೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "jobs.pg.item.effect.hidden": {
   "en": "nothing yet. Tick “Show this saree to customers” when “{name}” is ready.",
   "te": "ఇంకా ఏమీ లేదు. “{name}” సిద్ధమైనప్పుడు “ఈ చీరను కస్టమర్లకు చూపించండి” టిక్ చేయండి.",
@@ -132432,6 +132443,17 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "catalogue.band.none": {
+  "en": "No price yet",
+  "te": "ధర ఇంకా లేదు",
+  "hi": "कीमत अभी नहीं",
+  "kn": "ಬೆಲೆ ಇನ್ನೂ ಇಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "vt.me.f.lang": {

@@ -47,7 +47,7 @@ export function ItemCard({ item, href, words, eager = false, edit = null }: { it
         <span className="flex flex-1 flex-col gap-1 p-3">
           <span className="line-clamp-2 text-base font-semibold leading-snug [overflow-wrap:anywhere]">{item.name}</span>
           <span className="text-sm text-muted">{vocab(words, "fabric", item.fabric, item.fabric_label)}</span>
-          <span className="text-sm font-semibold">{priceOf(item)}</span>
+          <span className="text-sm font-semibold">{priceOf(item, words)}</span>
           {badgesOf(item).length > 0 ? (
             <span className="mt-1 flex flex-wrap gap-1.5">
               {badgesOf(item).map((b) => (

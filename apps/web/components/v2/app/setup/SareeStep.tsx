@@ -70,12 +70,11 @@ export function SareeStep({ words, itemId, uploadUrl, save, onAdded, uploader, p
     if (!file) return setProblem(say(words, "setup.s3.err.photo"));
     if (fabric === "") return setProblem(say(words, "catalogue.err.fabric"));
     if (colour === "") return setProblem(say(words, "catalogue.err.colour"));
-    if (band === "") return setProblem(say(words, "catalogue.err.band"));
     const trimmed = name.trim();
     if (trimmed.length < 1 || trimmed.length > 120) return setProblem(say(words, "catalogue.err.name"));
     setProblem(null);
     setBusy(true);
-    const base = { name: trimmed, fabric, colours: [colour], zari, border: null, occasions: [], priceBand: band, stockStatus: "in_stock" as const };
+    const base = { name: trimmed, fabric, colours: [colour], zari, border: null, occasions: [], priceBand: band === "" ? null : band, stockStatus: "in_stock" as const };
     if (!detailsSaved.current) {
       const first = await save(itemId, { ...base, active: false });
       if (!first.ok) {
@@ -204,12 +203,8 @@ export function SareeStep({ words, itemId, uploadUrl, save, onAdded, uploader, p
         <label htmlFor="setup-band" className={label}>
           {say(words, "catalogue.field.price_band")}
         </label>
-        <select id="setup-band" value={band} onChange={(e) => setBand(e.target.value as PriceBand)} className={field}>
-          {band === "" ? (
-            <option value="" disabled>
-              {say(words, "catalogue.err.band")}
-            </option>
-          ) : null}
+        <select id="setup-band" value={band} onChange={(e) => setBand(e.target.value as PriceBand | "")} className={field}>
+          <option value="">{bandText(words, "")}</option>
           {PRICE_BANDS.map((b) => (
             <option key={b} value={b}>
               {bandText(words, b)}

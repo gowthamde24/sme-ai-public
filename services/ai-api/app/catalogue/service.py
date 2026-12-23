@@ -83,7 +83,7 @@ def _base(row: dict[str, Any]) -> dict[str, Any]:
             "border": row.get("border"),
             "occasions": row["occasions"],
             "price_band": row["price_band"],
-            "price_band_label": BAND_LABEL[row["price_band"]],
+            "price_band_label": None if row["price_band"] is None else BAND_LABEL[row["price_band"]],
             "price_paise": row.get("price_paise"),
             "price_text": price_text(row.get("price_paise")),
             "stock_status": row["stock_status"],

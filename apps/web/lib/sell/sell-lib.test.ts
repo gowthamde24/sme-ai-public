@@ -127,9 +127,10 @@ describe("the payload of a product is the OLD catalogue form's, field for field"
     const sent = productSaveInput(built.entry, true, form.price);
     expect(sent).toEqual({ name: "Kanjivaram silk saree (new)", fabric: "kanchi_pattu", colours: ["red", "green", "gold"], zari: "rich", border: "Green border", occasions: ["festival", "wedding"], priceBand: "5k_10k", stockStatus: "in_stock", active: true });
   });
-  it("no price and no range: it asks; a chosen range is kept, and a price wins over it", () => {
+  it("no price and no range: nothing is made up (null); a chosen range is kept, and a price wins over it", () => {
     const f = { ...EMPTY.products, name: "Red saree", colours: ["red" as const] };
-    expect(buildProduct("n", f, null, true)).toEqual({ ok: false, code: "band", field: "band" });
+    const none = buildProduct("n", f, null, true);
+    expect(none.ok && productSaveInput(none.entry, true, "")).toMatchObject({ priceBand: null });
     expect(buildProduct("n", { ...f, band: "lots" as never }, null, true)).toMatchObject({ code: "band" });
     const chosen = buildProduct("n", { ...f, band: "25k_50k" }, null, true);
     expect(chosen.ok && productSaveInput(chosen.entry, true, "")).toMatchObject({ priceBand: "25k_50k" });

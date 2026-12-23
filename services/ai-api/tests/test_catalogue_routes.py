@@ -257,6 +257,16 @@ def test_saving_an_item_sends_the_whole_set_and_no_price_unless_asked(w: World) 
     assert again.json()["created"] is False, "the same id again is a change"
 
 
+def test_a_saree_may_have_no_price_range_and_none_is_made_up(w: World) -> None:
+    r = w.call("PUT", f"/items/{NEW}", "a_admin", {**ITEM, "price_band": None})
+    assert r.status_code == 200 and w.db.last("catalogue_item_save")["p_price_band"] is None
+    assert (r.json()["item"]["price_band"], r.json()["item"]["price_band_label"]) == (None, None)
+    listed = next(i for i in w.call("GET", "/items?include_inactive=true", "a_owner").json()["items"] if i["id"] == NEW)
+    assert listed["price_band"] is None and listed["price_text"] is None
+    without = {k: v for k, v in ITEM.items() if k != "price_band"}
+    assert w.call("PUT", f"/items/{NEW}", "a_admin", without).status_code == 422, "forgotten is not the same as none"
+
+
 def test_the_price_field_present_means_change_it_and_absent_means_leave_it(w: World) -> None:
     w.call("PUT", f"/items/{I1}", "a_owner", {**ITEM, "price_paise": 850000})
     sent = w.db.last("catalogue_item_save")

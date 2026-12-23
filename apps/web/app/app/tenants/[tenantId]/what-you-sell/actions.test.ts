@@ -74,9 +74,11 @@ describe("saving one entry", () => {
       expect(m.putQuantity).toHaveBeenCalledWith("tok", T, id, 2);
       expect(r).toMatchObject({ ok: true, data: { photosPath: `/catalogue/${id}`, note: null, entry: { name: "Red silk", stock: { state: "few_left", count: 2 } } } });
     });
-    it("no price and no price range: nothing is saved, and it says what is missing", async () => {
-      expect(await saveEntryAction(T, "products", null, { ...products, price: "" })).toMatchObject({ ok: false, kind: "invalid", fields: ["band"], error: "Write the price, or choose a price range." });
-      expect(m.saveItem).not.toHaveBeenCalled();
+    it("no price and no price range: saved as not known, nothing made up", async () => {
+      m.saveItem.mockImplementation(async (_t: string, id: string) => ({ ok: true, item: parseItem(itemJson({ id, price_band: null, price_band_label: null, price_paise: null, price_text: null })) }));
+      expect(await saveEntryAction(T, "products", null, { ...products, price: "" })).toMatchObject({ ok: true, data: { entry: { priceBand: null, pricePaise: null } } });
+      expect(m.saveItem.mock.calls[0][2]).toMatchObject({ priceBand: null });
+      expect(m.saveItem.mock.calls[0][2]).not.toHaveProperty("price");
     });
     it("an Admin never sends the exact price (the old form's rule), only the band", async () => {
       m.fetchTenant.mockResolvedValue({ role: "admin" });

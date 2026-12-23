@@ -118,7 +118,7 @@ function Fields({ style, form, set, t, bad, owner, eg }: { /** the example name 
         </Fld>
         {f.price.trim() === "" ? (
           <Fld label={t("catalogue.field.price_band")}>
-            <Pick value={f.band ?? ""} onChange={(v) => u("band", v)} options={[{ id: "" as const, text: t("catalogue.err.band") }, ...options(PRICE_BANDS, "catalogue.band")]} label={t("catalogue.field.price_band")} />
+            <Pick value={f.band ?? ""} onChange={(v) => u("band", v)} options={[{ id: "" as const, text: t("catalogue.band.none") }, ...options(PRICE_BANDS, "catalogue.band")]} label={t("catalogue.field.price_band")} />
           </Fld>
         ) : null}
         <Fld label={t("catalogue.field.fabric")}>
