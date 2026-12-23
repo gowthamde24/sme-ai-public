@@ -52,6 +52,7 @@ describe("GET /numbers takes_real_calls (C1's #1709, app audit item 15): read on
   it("the list and the rent come from the same answer; no rent fields = no rent warning", () => {
     expect(parseOwnListAndRent({ numbers: [ROW] }).rent).toBeNull();
     expect(parseOwnListAndRent({ numbers: [ROW], next_rent_paise: 49900, next_rent_due_on: "2027-01-18", rent_shortfall_paise: 41100 }).rent).toEqual({ duePaise: 49900, dueOn: "2027-01-18", shortfallPaise: 41100 });
+    expect(parseOwnListAndRent({ numbers: [ROW], next_rent_paise: 49900, next_rent_due_on: "2027-01-18", rent_shortfall_paise: 41100, rent_overdue: true }).rent?.overdue).toBe(true); // GET /numbers carries C1's rent_overdue too
   });
 });
 
@@ -112,11 +113,11 @@ describe("KYC hold (C1's #1709 hold_paise, can_afford; app audit item 13)", () =
     expect(holdShort(STATUS({ canAfford: false }))).toBeNull(); // no amount: never guessed
     expect(holdShort(STATUS({ canAfford: false, holdPaise: 0 }))).toBeNull();
   });
-  it("Verify your business: 'You need ₹499 in credits first' and Add credits instead of Start, with the API's amount", () => {
+  it("Verify your business: 'You need ₹499 in credits first' and Add credits over Start (Start stays: the server's 402 protects it; review of #1713), with the API's amount", () => {
     render(<VerifyBusiness words={WORDS} status={STATUS({ canAfford: false, holdPaise: 49900 })} own={own()} canEdit actions={actions()} buyHref="/b" />);
     expect(screen.getByText("You need ₹499 in credits first.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Add credits" })).toHaveAttribute("href", "/app/tenants/t1/billing");
-    expect(document.querySelector('[data-part="start-account"]')).toBeNull();
+    expect(document.querySelector('[data-part="start-account"]')).not.toBeNull();
     cleanup();
     render(<VerifyBusiness words={WORDS} status={STATUS({ canAfford: false, holdPaise: 12345 })} own={own()} canEdit actions={actions()} buyHref="/b" />);
     expect(screen.getByText("You need ₹123.45 in credits first.")).toBeInTheDocument();
@@ -134,9 +135,62 @@ describe("KYC hold (C1's #1709 hold_paise, can_afford; app audit item 13)", () =
     const t = (k: string, v?: Record<string, string | number>) => (WORDS[k] ?? k).replace(/\{(\w+)\}/g, (_, n) => String(v?.[n] ?? ""));
     render(<KycInline t={t} status={STATUS({ canAfford: false, holdPaise: 49900 })} actions={actions()} canEdit account="individual" fullName="Asha" onState={() => undefined} />);
     expect(screen.getByText("You need ₹499 in credits first.")).toBeInTheDocument();
-    expect(document.querySelector('[data-part="start-inline"]')).toBeNull();
+    expect(document.querySelector('[data-part="start-inline"]')).not.toBeNull();
     cleanup();
     render(<KycInline t={t} status={STATUS()} actions={actions()} canEdit account="individual" fullName="Asha" onState={() => undefined} />);
     expect(document.querySelector('[data-part="start-inline"]')).not.toBeNull();
+  });
+});
+
+describe("review of #1713 (23 Dec)", () => {
+  const t = (k: string, v?: Record<string, string | number>) => (WORDS[k] ?? k).replace(/\{(\w+)\}/g, (_, n) => String(v?.[n] ?? ""));
+  const actionsP = { search: vi.fn(), claim: vi.fn(), poll: vi.fn(async () => null) };
+  it("a top-up made elsewhere: Start is there to press while the hold sentence shows, and pressing it asks the server", () => {
+    const start = vi.fn(async () => ({ ok: true as const, data: STATUS({ state: "created", accountType: "individual" }) }));
+    render(<VerifyBusiness words={WORDS} status={STATUS({ canAfford: false, holdPaise: 49900 })} own={own()} canEdit actions={actions({ start })} buyHref="/b" />);
+    fireEvent.click(document.querySelector('[data-part="start-account"]') as HTMLElement);
+    expect(start).toHaveBeenCalledWith("individual");
+    cleanup();
+    const start2 = vi.fn(async () => ({ ok: true as const, data: STATUS({ state: "created" }) }));
+    render(<KycInline t={t} status={STATUS({ canAfford: false, holdPaise: 49900 })} actions={actions({ start: start2 })} canEdit account="individual" fullName="Asha" onState={() => undefined} />);
+    fireEvent.click(document.querySelector('[data-part="start-inline"]') as HTMLElement);
+    expect(start2).toHaveBeenCalledWith("individual");
+  });
+  it("nothing held (hold_paise 0): no line about a hold from the credits, in either view; a hold or no field keeps it", () => {
+    render(<VerifyBusiness words={WORDS} status={STATUS({ holdPaise: 0, canAfford: true })} own={own()} canEdit actions={actions()} buyHref="/b" />);
+    expect(document.body.textContent).not.toMatch(/held|holds/i);
+    expect(document.querySelector('[data-part="start-account"]')).not.toBeNull();
+    cleanup();
+    render(<VerifyBusiness words={WORDS} status={STATUS()} own={own()} canEdit actions={actions()} buyHref="/b" />);
+    expect(document.body.textContent).toContain("Starting holds ₹");
+    cleanup();
+    render(<KycInline t={t} status={STATUS({ holdPaise: 0, canAfford: true })} actions={actions()} canEdit account="individual" fullName="Asha" onState={() => undefined} />);
+    expect(document.body.textContent).toContain(WORDS["pick.buy.s3.now.start.free"]);
+    expect(document.body.textContent).not.toMatch(/held|holds/i);
+    cleanup();
+    render(<KycInline t={t} status={STATUS({ holdPaise: 49900 })} actions={actions()} canEdit account="individual" fullName="Asha" onState={() => undefined} />);
+    expect(document.body.textContent).toContain("is held from your credits");
+  });
+  it("Verify your business: 'answered already' only without takes_real_calls; false = not answered yet; true = ready (never 'answered')", () => {
+    const note = (o: OwnNumber) => {
+      render(<VerifyBusiness words={WORDS} status={STATUS({ state: "created", accountType: "individual" })} own={o} canEdit actions={actions()} buyHref="/b" />);
+      const text = document.querySelector('[data-part="verify-note"]')?.textContent;
+      cleanup();
+      return text;
+    };
+    expect(note(own())).toBe(WORDS["pick.kyc.blocked"]);
+    expect(note(own({ state: "calls_on", takesRealCalls: false }))).toBe("This number cannot make calls until you finish. Calls to it are not answered yet.");
+    expect(WORDS["phn.calls.off"]).toContain("not answered yet"); // the same words as the calls row
+    expect(note(own({ takesRealCalls: false }))).toBe(PAUSED);
+    const ready = note(own({ takesRealCalls: true }));
+    expect(ready).toBe("This number cannot make calls until you finish. It is ready to take calls.");
+    expect(ready).not.toMatch(/answer/i);
+  });
+  it("the picker: no forwarding codes for a number with takes_real_calls false (whatever its state); a missing field keeps today's view", () => {
+    render(<PhonePicker words={WORDS} actions={actionsP} own={own({ state: "calls_on", takesRealCalls: false })} canEdit />);
+    expect(document.querySelector('[data-part="forwarding"]')).toBeNull();
+    cleanup();
+    render(<PhonePicker words={WORDS} actions={actionsP} own={own({ state: "calls_on" })} canEdit />);
+    expect(document.querySelector('[data-part="forwarding"]')).not.toBeNull();
   });
 });

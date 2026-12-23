@@ -53,7 +53,7 @@ export function GroupPage({ words, promise, rows, more, back = null, lead = null
 }
 
 /** A row that SAYS where things stand ("Voice: Ramya, a woman's voice") and has one button to change it. `value` null = could not be read: the row says so and still has its button. Pure markup. */
-export type ValueRow = { id: string; label: string; /** the words for where it stands; null = could not be read (the row says so); undefined = nothing to say (the row is just the way in) */ value?: string | null; action: { label: string; href: string }; /** a small mark: "Recommended" (the value is the safe default) or "Changed from the usual" */ mark?: { kind: "recommended" | "changed" | "low"; text: string } | null };
+export type ValueRow = { id: string; label: string; /** the words for where it stands; null = could not be read (the row says so); undefined = nothing to say (the row is just the way in) */ value?: string | null; /** the way in; absent = none (e.g. no Add credits for a free shop) */ action?: { label: string; href: string }; /** a small mark: "Recommended" (the value is the safe default) or "Changed from the usual" */ mark?: { kind: "recommended" | "changed" | "low"; text: string } | null };
 export function ValueRows({ rows, label, unread }: { rows: readonly ValueRow[]; label: string; /** said when a value could not be read */ unread: string }) {
   return (
     <ul aria-label={label} data-part="value-rows" className="m-0 flex list-none flex-col overflow-hidden rounded-xl border border-line bg-surface p-0 shadow-[var(--v2-shadow)]">
@@ -66,9 +66,11 @@ export function ValueRows({ rows, label, unread }: { rows: readonly ValueRow[]; 
               {r.mark ? <b data-part={r.mark.kind} className="ml-2 text-sm font-semibold text-brand-text">{r.mark.text}</b> : null}
             </span>
           </span>
-          <Link href={r.action.href} className="inline-flex min-h-11 items-center px-1 text-sm font-semibold text-brand-text underline underline-offset-4">
-            {r.action.label}
-          </Link>
+          {r.action ? (
+            <Link href={r.action.href} className="inline-flex min-h-11 items-center px-1 text-sm font-semibold text-brand-text underline underline-offset-4">
+              {r.action.label}
+            </Link>
+          ) : null}
         </li>
       ))}
     </ul>

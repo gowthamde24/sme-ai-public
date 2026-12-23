@@ -68,6 +68,7 @@ export function PhonePicker({
 
   // after a claim the number is "getting ready", and not active until the business is verified: ask again every 3 seconds (every 10 while it waits for the verification, which the worker marks within minutes;
   // every 30 while the phone network switches it on or our team looks at it, which can take hours: C1, 18 Dec 2026)
+  const forwardable = mine !== null && mine.state !== "getting_ready" && mine.state !== "kyc_pending" && mine.takesRealCalls !== false;
   const slow = mine?.state === "getting_ready" && (mine.readyHint === "activation_pending" || mine.readyHint === "we_are_on_it");
   React.useEffect(() => {
     if (!mine || (mine.state !== "getting_ready" && mine.state !== "kyc_pending")) return;
@@ -166,10 +167,11 @@ export function PhonePicker({
                   : t("pick.s2.ready", { number: mine.display })}
           </p>
         </Step>
-        <Step n={3} title={t("pick.s3.title")} state={mine && mine.state !== "getting_ready" && mine.state !== "kyc_pending" ? "now" : "off"}>
+        {/* no forwarding codes for a number the API says takes no real calls yet (`takes_real_calls: false`; review of #1713); a missing field = as it was */}
+        <Step n={3} title={t("pick.s3.title")} state={forwardable ? "now" : "off"}>
           {mine?.state === "kyc_pending" && verifyHref ? <KycPendingNotice words={words} verifyHref={verifyHref} /> : null}
           <p className="m-0 mt-1 text-[15px] text-muted">{t("pick.s3.body")}</p>
-          {mine && mine.state !== "getting_ready" && mine.state !== "kyc_pending" ? <Forwarding words={words} number={mine.number} /> : null}
+          {forwardable && mine ? <Forwarding words={words} number={mine.number} /> : null}
         </Step>
       </ol>
     </div>

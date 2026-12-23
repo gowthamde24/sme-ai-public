@@ -280,6 +280,15 @@ describe("the group pages: a promise, at most four rows, ONE More", () => {
     h.balance.mockRejectedValue(new Error("down"));
     expect((await draw(MoneyGroup as never)).match(/Could not be read just now\./g)?.length).toBe(2);
   });
+  it("Money: a free shop (the API's exempt true) has no Add credits; any other answer keeps it (review of #1713)", async () => {
+    h.balance.mockResolvedValue({ text: "₹0", minutesEstimate: 0, planName: "Pay per use", low: false, exempt: true });
+    let html = await draw(MoneyGroup as never);
+    expect(html).not.toContain("Add credits");
+    expect(html).toContain('data-row="balance"');
+    h.balance.mockResolvedValue({ text: "₹0", minutesEstimate: 0, planName: "Pay per use", low: false });
+    html = await draw(MoneyGroup as never);
+    expect(html).toContain("Add credits");
+  });
   it("Money is for Owner and Admin only and is not there while the free early access is on (nothing to pay)", async () => {
     h.role = "viewer";
     await expect(draw(MoneyGroup as never)).rejects.toThrow("notFound");

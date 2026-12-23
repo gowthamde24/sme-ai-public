@@ -25,6 +25,12 @@ import { cardBox } from "../Card";
  */
 export type { VerifyActions } from "./KycFlow";
 
+/**
+ * The warning over the steps while a number is not verified (review of #1713): "Calls to it are answered already" only when nothing speaks against it (the API sends no `takes_real_calls`, the words as they were);
+ * `takes_real_calls: false` = calls to it are not answered yet (paused while the business is checked, or off); `true` = it is ready to take calls (never "answered": that needs a working call).
+ */
+const blockedKey = (own: OwnNumber): string => (callsPaused(own) ? "pick.paused" : own.takesRealCalls === false ? "pick.kyc.blocked.off" : own.takesRealCalls === true ? "pick.kyc.blocked.ready" : "pick.kyc.blocked");
+
 export function VerifyBusiness({ words, status: first, own, canEdit, actions, buyHref, mock = false }: { words: Words; status: KycStatus; own: OwnNumber | null; canEdit: boolean; actions: VerifyActions; buyHref: string; mock?: boolean }) {
   const t = makeT(words);
   const router = useRouter();
@@ -69,7 +75,7 @@ export function VerifyBusiness({ words, status: first, own, canEdit, actions, bu
       if (busyRef.current) return;
       void actions.status().then((s) => {
         if (!live || !s || busyRef.current) return;
-        setStatus((was) => (was.state === s.state && was.step === s.step && JSON.stringify(was.steps) === JSON.stringify(s.steps) && was.accountType === s.accountType ? was : s));
+        setStatus((was) => (was.state === s.state && was.step === s.step && JSON.stringify(was.steps) === JSON.stringify(s.steps) && was.accountType === s.accountType && was.canAfford === s.canAfford && was.holdPaise === s.holdPaise ? was : s));
         if (s.state === "verified") router.refresh();
       });
     };
@@ -102,7 +108,7 @@ export function VerifyBusiness({ words, status: first, own, canEdit, actions, bu
       ) : null}
       {/* the same person's verification from their other business is used again (C1's `pan_reused`): nothing to do again */}
       {status.reason === "pan_reused" ? <Notice part="verify-reused">{t("pick.kyc.reused")}</Notice> : null}
-      {verified ? <Notice part="verify-note">{t("pick.kyc.verified")}</Notice> : own ? <Notice warn part="verify-note">{t(callsPaused(own) ? "pick.paused" : "pick.kyc.blocked")}</Notice> : <Notice part="verify-note">{t("pick.kyc.nonumber")}</Notice>}
+      {verified ? <Notice part="verify-note">{t("pick.kyc.verified")}</Notice> : own ? <Notice warn part="verify-note">{t(blockedKey(own))}</Notice> : <Notice part="verify-note">{t("pick.kyc.nonumber")}</Notice>}
       <ol className={`${cardBox} m-0 flex list-none flex-col`}>
         <Step n={1} title={own ? t("pick.kyc.s1.t") : t("pick.kyc.s1.todo")} state={own ? "done" : "now"} summary={own ? t("pick.kyc.s1.body", { number: own.display }) : undefined}>
           {own ? null : (
@@ -118,9 +124,9 @@ export function VerifyBusiness({ words, status: first, own, canEdit, actions, bu
             <div className="mt-3 flex flex-col gap-4">
               <p className="m-0 text-[15px] text-muted">{t("pick.buy.s2.body")}</p>
               <Seg label={t("pick.buy.type")} value={type} options={[{ value: "individual", label: t("pick.buy.type.individual") }, { value: "business", label: t("pick.buy.type.business") }]} onChange={setType} disabled={busy} />
-              {canEdit && holdShort(status) !== null ? (
-                <HoldShort t={t} holdPaise={holdShort(status) as number} href={actions.creditsHref} />
-              ) : canEdit ? (
+              {/* too few credits for the hold: the sentence and Add credits, and Start stays (a top-up made elsewhere is not seen here until the next read; the server's 402 still refuses a Start that cannot be paid; review of #1713) */}
+              {canEdit && holdShort(status) !== null ? <HoldShort t={t} holdPaise={holdShort(status) as number} href={actions.creditsHref} /> : null}
+              {canEdit ? (
                 <div>
                   <button type="button" data-part="start-account" disabled={busy} onClick={() => void run(() => actions.start(type)).then((s) => s && setOpen(true))} className={btnMain}>
                     {t("pick.kyc.start")}
@@ -128,7 +134,8 @@ export function VerifyBusiness({ words, status: first, own, canEdit, actions, bu
                 </div>
               ) : null}
               {fail?.error === "credits_needed" ? <CreditsNeeded t={t} needed={fail.needed} href={actions.creditsHref} /> : null}
-              <p className={`${fieldHelp} m-0`}>{t("pick.kyc.reserve.note", { price: formatRupeesShort(EXTRA_NUMBER_PAISE) })}</p>
+              {/* nothing is held (the API's hold_paise is 0, e.g. a free shop): no line about a hold */}
+              {status.holdPaise === 0 ? null : <p className={`${fieldHelp} m-0`}>{t("pick.kyc.reserve.note", { price: formatRupeesShort(EXTRA_NUMBER_PAISE) })}</p>}
             </div>
           )}
         </Step>

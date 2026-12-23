@@ -48,7 +48,8 @@ export function CreditsPage({ words, lang, base, tab = "overview", balance, debt
   const last = topups?.find((x) => x.state === "paid") ?? null;
   // no payment provider ready (the API says checkout_ready: false; every payment start would answer 503, C1 14 Dec 2026): one calm sentence and no payment button, whatever the mode
   const payable = options !== null && options.checkoutReady;
-  const add = owner && options ? (payable ? <AddCredits options={options} words={words} actions={actions} detailsHref={billingTabHref(base, "details")} /> : <p data-part="payments-soon" className="m-0 text-[15px] text-muted">{words["cr.soon"] ?? ""}</p>) : null;
+  // a free shop (the API's `exempt: true`) is never asked to pay: no Add credits, no debt line and no plan card, even when a later read works (review of #1713)
+  const add = !exempt && owner && options ? (payable ? <AddCredits options={options} words={words} actions={actions} detailsHref={billingTabHref(base, "details")} /> : <p data-part="payments-soon" className="m-0 text-[15px] text-muted">{words["cr.soon"] ?? ""}</p>) : null;
   const paid = last ? { text: last.addedText, at: last.paidAt ?? last.createdAt } : null;
   const lastTop = usage ? (usage.lastTopUp ? { text: usage.lastTopUp.amountText, at: usage.lastTopUp.at } : null) : paid;
   const day = (iso: string) => new Intl.DateTimeFormat(`${lang}-IN`, { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" }).format(new Date(iso));
@@ -76,7 +77,7 @@ export function CreditsPage({ words, lang, base, tab = "overview", balance, debt
       <div className="mt-4 flex flex-col gap-4">
         {tab === "overview" ? (
           <>
-            {debtPaise ? (
+            {!exempt && debtPaise ? (
               <p role="status" data-part="debt" className={`${cardBox} m-0 flex items-start gap-2 text-[15px] font-semibold text-ink`}>
                 <span aria-hidden="true" className="mt-2 size-2 shrink-0 rounded-full bg-brand" />
                 <span className="min-w-0 flex-1">{t("cr.debt", { n: formatRupeesShort(debtPaise) })}</span>
@@ -89,7 +90,7 @@ export function CreditsPage({ words, lang, base, tab = "overview", balance, debt
               </p>
             ) : null}
             {!exempt && !debtPaise && balance?.low && minutes !== null ? <LowBalance minutes={minutes} words={words} add={add} /> : null}
-            {rent ? <RentDue rent={rent} lang={lang} words={words} /> : null}
+            {rent ? <RentDue rent={rent} lang={lang} words={words} minRupees={options?.customMin ?? null} /> : null}
             <Card data-part="balance" className="flex flex-col gap-3">
               <div className="flex flex-wrap items-end gap-x-9 gap-y-3">
                 <div>
@@ -124,7 +125,7 @@ export function CreditsPage({ words, lang, base, tab = "overview", balance, debt
               </p>
             ) : null}
 
-            {pricing && planActions && (options === null || payable) ? (
+            {!exempt && pricing && planActions && (options === null || payable) ? (
               <PlanCard
                 lang={lang}
                 pricing={withMonthWords(pricing, t)}
