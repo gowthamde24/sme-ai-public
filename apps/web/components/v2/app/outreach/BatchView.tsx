@@ -85,8 +85,8 @@ export function BatchView({ words, initial, items, canApprove, canDecide, canCan
     <div data-part="batch" data-status={status} className="flex flex-col gap-4">
       {nobody ? (
         <p role="note" data-part="batch-nobody" className={`${surface} m-0 text-base`}>
-          {skipped.length > 0 ? t("ol.new.nobody.skipped", { why: skipped.join(", ") }) : t("ol.new.nobody")}{" "}
-          {addLeadsHref && skipped.length === 0 ? (
+          {skipped.length === 0 ? t("ol.new.nobody") : t((plan.skipped.no_consent ?? 0) > 0 ? "ol.new.nobody.skipped" : "ol.new.nobody.skipped.plain", { why: skipped.join(", ") })}{" "}
+          {addLeadsHref ? (
             <Link href={addLeadsHref} className="font-semibold text-brand-text underline underline-offset-4">
               {t("ol.new.nobody.add")}
             </Link>

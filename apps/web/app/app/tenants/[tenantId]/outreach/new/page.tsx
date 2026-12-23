@@ -43,7 +43,8 @@ export default async function NewPlanPage({ params, searchParams }: PageProps<"/
   // the people a plan could use: counted BEFORE the form (the database refuses a plan with nobody in it; review of #1720). Up to 100, "100+" beyond; a read that fails lets the form decide as before
   const earlier = await countFrom(got.ctx.accessToken, tenantId, source);
   const isEasy = EASY.includes(source);
-  if (earlier === 0 || (isEasy && pick(query.use) !== "earlier")) {
+  // a count of 0 never blocks (planner, re-check of #1720: the server counts more people than this page): it says so, offers the upload, and "Continue anyway" opens the form
+  if (pick(query.use) !== "earlier" && (earlier === 0 || isEasy)) {
     return <EarlierOrNew words={words} lang={lang} base={base0} source={source} sourceLabel={sourceNames(words)[source]} count={earlier} easy={isEasy} goal={pick(query.goal)} />;
   }
   const wantedGoal = pick(query.goal);
@@ -60,6 +61,7 @@ export default async function NewPlanPage({ params, searchParams }: PageProps<"/
         </Link>
       </p>
       <div className="mt-6 max-w-3xl">
+        {EASY.includes(source) ? <p data-part="earlier-note" className="mb-3 text-sm text-muted">{words["ol.from.earlier.note"]}</p> : null}
         <div className="mb-4">
           <CallingRules words={wordsFor(lang, ["calling.rules."])} />
         </div>
@@ -128,7 +130,7 @@ async function countFrom(token: string, tenantId: string, source: SourceTag): Pr
   try {
     let n = 0;
     let cursor: string | null = null;
-    for (let page = 0; page < 4; page++) {
+    for (let page = 0; page < 5; page++) { // up to 125: more than 100 says "100+"
       const r: { leads: unknown[]; nextCursor: string | null } = await listDeskLeads(token, tenantId, cursor, { ...NO_FILTER, source });
       n += r.leads.length;
       if (!r.nextCursor) return n;
@@ -144,7 +146,7 @@ async function countFrom(token: string, tenantId: string, source: SourceTag): Pr
 function EarlierOrNew({ words, lang, base, source, sourceLabel, count, easy, goal }: { words: Record<string, string>; lang: string; base: string; source: SourceTag; sourceLabel: string; count: number | null; easy: boolean; goal: string | undefined }) {
   const row = "flex min-h-11 items-center rounded-xl border border-line bg-surface px-4 text-base font-semibold text-ink hover:bg-surface-2";
   const use = `${base}/outreach/new?${new URLSearchParams([["source", source], ["use", "earlier"], ...(goal ? [["goal", goal]] : [])])}`;
-  const n = count === null ? null : count >= 100 ? "100+" : String(count);
+  const n = count === null ? null : count > 100 ? "100+" : String(count);
   return (
     <main className={pageMain} lang={lang}>
       <PageTop title={words["ol.whom.title"] ?? "Whom do you want to contact?"} sub={sourceLabel} />
@@ -168,6 +170,13 @@ function EarlierOrNew({ words, lang, base, source, sourceLabel, count, easy, goa
           </li>
         ) : null}
       </ul>
+      {count === 0 ? (
+        <p className="mt-3">
+          <Link href={use} className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-text underline underline-offset-4" data-choice="continue">
+            {words["ol.from.continue"]}
+          </Link>
+        </p>
+      ) : null}
     </main>
   );
 }

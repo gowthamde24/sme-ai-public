@@ -41,8 +41,15 @@ describe("one batch of leads (the plan card, then progress)", () => {
     view({ initial: { ...planned, plan: { ...planned.plan, ready: 0, sample: [], skipped: { ...planned.plan.skipped, no_consent: 40 } } }, addLeadsHref: "/app/tenants/t1/import" });
     const line = document.querySelector('[data-part="batch-nobody"]');
     expect(line).toHaveTextContent("Nobody in this plan can be contacted yet:");
-    expect(line).toHaveTextContent("must agree to be contacted first");
+    expect(line).toHaveTextContent("have not agreed to be contacted yet");
     expect(line).not.toHaveTextContent("There are no leads from this source yet");
+    expect(screen.getByRole("link", { name: "Add leads first" })).toBeInTheDocument();
+  });
+  it("skipped for other reasons (STOP, no number): the reasons only, never advice to ask people who stopped", () => {
+    view({ initial: { ...planned, plan: { ...planned.plan, ready: 0, sample: [], skipped: { stopped: 3 } } }, addLeadsHref: "/app/tenants/t1/import" });
+    const line = document.querySelector('[data-part="batch-nobody"]');
+    expect(line).toHaveTextContent("Nobody in this plan can be contacted yet:");
+    expect(line).not.toHaveTextContent("agreed");
   });
   it("a plan with people in it has no such line", () => {
     view();
@@ -162,10 +169,16 @@ describe("making the plan", () => {
     const options = within(screen.getByLabelText("Language of the calls and messages")).getAllByRole("option").map((o) => o.getAttribute("value"));
     expect(options).toEqual(["en", "te", "hi", "kn"]);
   });
+  it("the status menu has no 'contacted' (it always ended in a refusal)", () => {
+    draw(vi.fn());
+    const statuses = [...document.querySelectorAll("select")].flatMap((el) => [...el.options].map((o) => o.value)).filter((v) => ["new", "contacted", "qualified", "disqualified"].includes(v));
+    expect(statuses).not.toContain("contacted");
+    expect(statuses).toContain("new");
+  });
   it("says so when the plan could not be made, and sends nothing twice", async () => {
     const plan = draw(vi.fn(async (): Promise<Done<BatchAnswer>> => ({ ok: false, error: "invalid" })));
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Make the plan" })));
-    expect(screen.getByRole("alert")).toHaveTextContent("Please check the plan");
+    expect(screen.getByRole("alert")).toHaveTextContent("Nobody here has the status you chose. Choose another status."); // the form checked its own fields: the server's refusal means nobody matched (re-check of #1720)
     expect(push).not.toHaveBeenCalled();
     expect(plan).toHaveBeenCalledTimes(1);
   });
