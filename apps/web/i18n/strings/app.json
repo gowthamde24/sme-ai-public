@@ -98530,9 +98530,9 @@
  },
  "mya.p.call.help": {
   "en": "Calls your own phone, so you hear your assistant. It never calls a customer.",
-  "te": "మీ సొంత ఫోన్‌కి కాల్ చేస్తుంది, మీ అసిస్టెంట్ ఎలా మాట్లాడుతుందో మీరు వినడానికి. కస్టమర్‌కి ఎప్పుడూ కాల్ చేయదు.",
-  "hi": "आपके अपने फ़ोन पर कॉल करता है, ताकि आप अपने असिस्टेंट को सुन सकें। यह किसी ग्राहक को कभी कॉल नहीं करता।",
-  "kn": "ನಿಮ್ಮ ಸ್ವಂತ ಫೋನ್‌ಗೆ ಕಾಲ್ ಮಾಡುತ್ತದೆ, ಹಾಗಾಗಿ ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಮಾತು ಕೇಳಬಹುದು. ಇದು ಯಾವತ್ತೂ ಗ್ರಾಹಕರಿಗೆ ಕಾಲ್ ಮಾಡುವುದಿಲ್ಲ.",
+  "te": "Calls your own phone, so you hear your assistant. It never calls a customer.",
+  "hi": "Calls your own phone, so you hear your assistant. It never calls a customer.",
+  "kn": "Calls your own phone, so you hear your assistant. It never calls a customer.",
   "status": {
    "te": "draft",
    "hi": "draft",
