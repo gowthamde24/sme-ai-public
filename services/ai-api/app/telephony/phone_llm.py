@@ -71,18 +71,17 @@ class PhoneLlm:
         invited_before = self.invited or any(closing.has_invitation(text) for text in ours)
         if self.awaiting_confirm:
             self.awaiting_confirm = False
-            self.late_refusal()   # (they are answering that question now: an older turn's words do not)
             answers = [triggers.confirm_answer(text) for text in both]
-            answer = next((a for a in ("stop", "call_ok") if a in answers), "unsure")
+            answer = "unsure" if {"stop", "call_ok"} <= set(answers) else next((a for a in ("stop", "call_ok") if a in answers), "unsure")   # (heard both ways: not called until the Owner has looked)
             if answer != "call_ok":   # yes or any refusal: do not call; no clear answer: do not call until the Owner has looked
                 self._event("stop" if answer == "stop" else "stop_unsure")
                 yield persona.STOP_ACK.get(language, persona.STOP_ACK["en"])
                 return
         else:
             kinds = [triggers.refusal_kind(text) for text in both]
-            late = self.late_refusal()
-            if not any(triggers.confirm_answer(text) == "call_ok" for text in both):   # ("no, please do call": the newer words win)
-                kinds.append(late)
+            if any(kinds) and any(triggers.wants_call(text) for text in both):
+                kinds = ["unsure"]   # one turn heard both ways: ask
+            kinds.append(self.late_refusal())
             kind = next((k for k in ("stop", "unsure") if k in kinds), None)
             if kind == "stop":
                 self._event("stop")

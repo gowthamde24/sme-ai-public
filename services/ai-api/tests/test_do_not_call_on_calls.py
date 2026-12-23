@@ -58,6 +58,50 @@ def test_the_answer_to_the_one_question() -> None:
         assert triggers.confirm_answer(unclear) == "unsure", unclear
 
 
+PLEASE_CALL = [
+    "no, please do call",
+    "please call, bye",
+    "no no, call me tomorrow",
+    "you can still call me",
+    "call me when you have new stock",
+    "give me a call",
+    "నో, కాల్ చేయండి",
+    "తర్వాత ఫోన్ చేయొచ్చు",
+    "కాల్ చేయండీ",
+    "नहीं नहीं, फ़ोन कीजिए",
+    "कॉल ज़रूर कीजिएगा",
+    "फोन कर सकते हैं",
+    "ಇಲ್ಲ, ಕಾಲ್ ಮಾಡಿ",
+    "ದಯವಿಟ್ಟು ಫೋನ್ ಮಾಡಿ",
+    "ಕರೆ ಮಾಡಬಹುದು",
+]
+NOT_PLEASE_CALL = [
+    *STOP,
+    *UNSURE[:4],
+    "please do not call",
+    "please don't call me",
+    "please do not phone me",
+    "please do never call",
+    "why do you call me",
+    "you call me every day",
+    "if you call me again I will complain",
+    "call nahi karo",
+    "ಯಾಕೆ ಕಾಲ್ ಮಾಡಿದ್ದೀರಿ",
+    "ఎందుకు కాల్ చేయండి",
+]
+
+
+@pytest.mark.parametrize("said", PLEASE_CALL)
+def test_please_call_in_its_usual_forms(said: str) -> None:
+    assert triggers.wants_call(said) and triggers.confirm_answer(said) == "call_ok", said
+    assert triggers.refusal_kind(said) is None, said
+
+
+@pytest.mark.parametrize("said", NOT_PLEASE_CALL)
+def test_a_refusal_or_a_complaint_is_never_please_call(said: str) -> None:
+    assert not triggers.wants_call(said), said
+
+
 def _call(model: str, *turns: str) -> tuple[list[str], list[str], PhoneLlm]:
     events: list[str] = []
     llm = PhoneLlm(FakeLlm((model,)), "B", lambda: "te", on_event=events.append)

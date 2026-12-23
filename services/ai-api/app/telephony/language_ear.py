@@ -124,6 +124,7 @@ class _Turn:
     open: set[asyncio.Future[None]] = field(default_factory=set)   # pieces still being recognised
     whole: bool = True               # all of the turn's audio fitted
     own: str = ""                    # what the call's own recogniser wrote
+    n: int = 0                       # which turn of the call; 0: it is not over yet
 
     @property
     def heard(self) -> Heard | None:
@@ -136,12 +137,19 @@ class _Turn:
 
 
 @dataclass(frozen=True)
+class Late:
+    n: int        # which turn of the call
+    own: str      # the call's own words of that turn
+    heard: Heard
+
+
+@dataclass(frozen=True)
 class Verdict:
     switch_to: str | None = None
     why: str = ""             # heard_request | heard_turns
     text: str | None = None   # the turn as the detector wrote it, when it has all of it in the new language: what the reply answers (the call's own recogniser wrote it in the old language's letters)
     also: tuple[Heard, ...] = ()              # what the detector heard of THIS turn, piece by piece
-    late: tuple[tuple[str, Heard], ...] = ()  # what it said about EARLIER turns after their reply had begun, each with the call's own words of that turn: only a "do not call me" in it still matters
+    late: tuple[Late, ...] = ()               # what it said about EARLIER turns after their reply had begun: only "do not call me" and "please call" in it still matter
 
 
 def allowed_languages(employee: Mapping[str, Any] | None) -> frozenset[str]:
@@ -197,6 +205,8 @@ class LanguageEar:
         self._detector, self._allowed, self._turns = detector, frozenset(allowed) | {home}, turns   # the line's own language can always be come back to
         self._wait_s, self._open_after_s = wait_s, open_after_s
         self._left = turns
+        self.turns_over = 0
+        self.needed: Callable[[], bool] = lambda: False   # a "do not call me" is open (just asked about, or not acted on yet): the caller's next words are listened to, and waited for, in any language
         self._failed = False
         self._now = _Turn()
         self._unread: list[tuple[_Turn, Heard]] = []   # everything the detector said that no reply has looked at yet: kept across a switch, and to the end of the call
@@ -211,7 +221,7 @@ class LanguageEar:
 
     @property
     def listening(self) -> bool:
-        return self._left > 0 and not self._failed and len(self._allowed) > 1
+        return (self._left > 0 or self.needed()) and not self._failed and len(self._allowed) > 1
 
     def over(self, stt: StreamingStt) -> StreamingStt:
         """The call's recogniser with this ear beside it."""
@@ -308,7 +318,7 @@ class LanguageEar:
         turn = self._turn_over(own)
         late, self._late = self._late, None
         found = self._weigh(late, current) if late is not None else None   # (a switch due to the turn before: the reply answers this one)
-        if turn.open and (self._run or found is not None):
+        if turn.open and (self._run or found is not None or self.needed()):
             await asyncio.wait(set(turn.open), timeout=self._wait_s)
         if found is not None:
             now = turn.heard if not turn.open else None
@@ -325,19 +335,27 @@ class LanguageEar:
 
     def _turn_over(self, own: str) -> _Turn:
         turn, self._now = self._now, _Turn()
-        turn.own = own
+        self.turns_over += 1
+        turn.own, turn.n = own, self.turns_over
         self._left = max(0, self._left - 1)
         return turn
 
-    def _take(self, turn: _Turn | None) -> tuple[tuple[Heard, ...], tuple[tuple[str, Heard], ...]]:
+    def _take(self, turn: _Turn | None) -> tuple[tuple[Heard, ...], tuple[Late, ...]]:
         """What nobody has read yet: of this turn, and of the turns before it. Read once."""
         unread, self._unread = self._unread, []
-        return tuple(h for t, h in unread if t is turn), tuple((t.own, h) for t, h in unread if t is not turn)
+        return tuple(h for t, h in unread if t is turn), tuple(Late(t.n or self.turns_over + 1, t.own, h) for t, h in unread if t is not turn)
 
-    def read(self, own: str) -> Verdict:
-        """The caller's turn is over and the call's own words have already decided the language: no waiting, only what was heard."""
-        also, late = self._take(self._turn_over(own))
+    async def read(self, own: str) -> Verdict:
+        """The caller's turn is over and the call's own words have already decided the language: only what was heard."""
+        turn = self._turn_over(own)
+        if turn.open and self.needed():
+            await asyncio.wait(set(turn.open), timeout=self._wait_s)
+        also, late = self._take(turn)
         return Verdict(also=also, late=late)
+
+    @property
+    def unread(self) -> tuple[str, ...]:
+        return tuple(h.text for _, h in self._unread)
 
     def _clear(self) -> None:
         self._run, self._run_in, self._passed_over = [], None, False
@@ -385,7 +403,7 @@ class LanguageEar:
         self._clear()
         self._now, self._late, self._left = _Turn(), None, self._turns
 
-    async def leftover(self) -> tuple[tuple[str, Heard], ...]:
+    async def leftover(self) -> tuple[Late, ...]:
         """The call is over: what the detector heard and nobody has read yet (a last "do not call me" said just before hanging up), with the call's own words of the turn."""
         if self._tasks:
             await asyncio.wait(set(self._tasks), timeout=LEFTOVER_S)

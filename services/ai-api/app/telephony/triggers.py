@@ -140,7 +140,17 @@ _WONT_CALL = re.compile(
 )
 # the answer to "shall we not call you again?"
 _YES = re.compile(r"^\W*(?:yes|yeah|yep|correct|right|అవును|ఔను|हाँ|हां|जी\s+हाँ|ಹೌದು|ஆமா|ஆமாம்|അതെ|हो)(?![\w\u0900-\u0D7F])", re.IGNORECASE)
-_DO_CALL = re.compile(r"(?:call|phone)\s*(?:me\b|చేయండి|చెయ్యండి|చేయొచ్చు|कीजिए|करिए|करो|ಮಾಡಿ|பண்ணுங்க)|\b(?:you\s+can|please)\s+call\b|కాల్\s*(?:చేయండి|చెయ్యండి|చేయొచ్చు)|कॉल\s*(?:कीजिए|करिए|करो|कर\s+सकते)|ಕಾಲ್\s*ಮಾಡಿ|விளிக்கலாம்|വിളിച്ചോളൂ", re.IGNORECASE)
+_DO_CALL = re.compile(
+    r"\b(?:please|pls|plz)\s+(?:do\s+)?(?:call|phone|ring)\b|\bdo\s+(?:please\s+)?(?:call|phone|ring)\b|\b(?:you\s+(?:can|may|could)|can\s+you|could\s+you)\s+(?:please\s+|still\s+|surely\s+)?(?:call|phone|ring)\b"
+    r"|(?<!you )(?<!they )(?<!people )\b(?:call|phone|ring)\s+me\b|\bgive\s+me\s+a\s+(?:call|ring)\b"
+    r"|(?:call|phone|కాల్|ఫోన్|ఫోను)\s*(?:చేయండి|చెయ్యండి|చేయండీ|చెయ్యండీ|చేయొచ్చు|చెయ్యొచ్చు|చేయవచ్చు)(?![\u0c00-\u0c7f])|\b(?:call|phone)\s+(?:cheyandi|cheyyandi|cheyochu|cheyyochu)\b"
+    r"|(?:call|phone|कॉल|फोन|फ़ोन)\s*(?:ज़रूर\s*|जरूर\s*)?(?:कीजिए|कीजिये|कीजिएगा|कीजियेगा|करिए|करिये|करिएगा|करियेगा|करो|करें|कर\s+(?:लीजिए|लीजिये|दीजिए|दीजिये|लेना|सकते))(?![\u0900-\u097f])|\b(?:call|phone)\s+(?:zaroor\s+)?(?:karo|kijiye|kariye|karein|kar\s+sakte)\b"
+    r"|(?:call|phone|ಕಾಲ್|ಫೋನ್|ಫೋನು|(?<![\u0c80-\u0cff])ಕರೆ)\s*(?:ಮಾಡಿ|ಮಾಡಿರಿ|ಮಾಡ್ರಿ|ಮಾಡಬಹುದು|ಮಾಡ್ಬಹುದು)(?![\u0c80-\u0cff])|\b(?:call|phone)\s+(?:maadi|madi|madabahudu)\b"
+    r"|(?:call|phone)\s*பண்ணுங்க|விளிக்கலாம்|വിളിച്ചോളൂ",
+    re.IGNORECASE,
+)
+# ... and not when it is about a call that was made, or a complaint about calls ("why do you call me")
+_NOT_A_WISH = re.compile(r"\b(?:why|who|did|didn't|keep|always|never|kyon?|enduku|yaake)\b|\b(?:if|when)\s+(?:you|they)\s+(?:call|phone|ring)|\b(?:call|phone)\s+(?:nahin?|mat)\b|ఎందుకు|क्यों|मत|ಯಾಕೆ|ಯಾರು", re.IGNORECASE)
 
 
 def refusal_kind(text: str) -> str | None:
@@ -166,10 +176,16 @@ def _refusal_of(t: str) -> str | None:
     return None
 
 
+def wants_call(text: str) -> bool:
+    """The caller clearly says "please call" (en, te, hi, kn), with no refusal in the same words: it ends every older "do not call me"."""
+    t = _norm(text)
+    return refusal_kind(text) is None and any(_DO_CALL.search(v) and not _NOT_A_WISH.search(v) for v in hindi_spellings(t)) and not _REFUSAL_RE.search(t)
+
+
 def confirm_answer(text: str) -> str:
     """The caller's answer to "shall we not call you again?": "stop" (yes, or any refusal), "call_ok" (clearly asks to be called), "unsure" (anything else)."""
     t = _norm(text)
-    if _DO_CALL.search(t) and not _REFUSAL_RE.search(t) and not _STOP_MIXED.search(t) and not _STOP_LATIN.search(t) and not _YES.search(t):
+    if wants_call(text) and not _YES.search(t):
         return "call_ok"
     if _YES.search(t) or _REFUSAL_RE.search(t) or refusal_kind(t) == "stop":
         return "stop"

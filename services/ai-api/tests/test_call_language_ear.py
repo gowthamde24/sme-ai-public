@@ -18,9 +18,8 @@ from app.assistant.language import _counts
 from app.conversation import providers
 from app.conversation.parts import SttEvent
 from app.telephony import language_rule
-from app.telephony.call_session import CallVoiceSession, refusal_in
+from app.telephony.call_session import CallVoiceSession
 from app.telephony.language_ear import (
-    Heard,
     LanguageEar,
     allowed_languages,
     asked_for,
@@ -110,6 +109,12 @@ class Phone:
     def _detector(self) -> Any:
         self.used.append(self.detected.pop(0))
         return self.used[-1]
+
+    async def at_hang_up(self) -> str | None:
+        """As run_call does it: "stop" or "unsure" is recorded, None is not."""
+        for one in await self.ear.leftover():
+            self.session.call_again.heard(one.n, one.own, one.heard)
+        return None if self.session.call_again.changed_their_mind else self.session.take_late_refusal()
 
     async def turn(self, locked_text: str, detected: SttEvent | None = None, delay: float = 0.0, boom: bool = False) -> str:
         """What the own recogniser wrote, what the detector heard -> the call's language when the reply starts."""
@@ -376,6 +381,7 @@ class Rules:
         self.phone, self.said = phone, list[dict[str, str]]()
         self.llm = PhoneLlm(Model(), "Padma Silks", lambda: str(phone.session.language), on_event=self.events.append)
         self.llm.also_heard, self.llm.late_refusal = phone.session.also_heard, phone.session.take_late_refusal
+        phone.ear.needed = lambda: self.llm.awaiting_confirm or phone.session.refusal_open()
 
     async def say(self, text: str) -> str:
         self.said.append({"role": "user", "content": text})
@@ -405,10 +411,6 @@ async def test_the_ai_line_is_said_once_and_the_price_question_after_it_is_answe
 @arun
 async def test_no_please_do_call_after_dont_call_is_not_recorded_as_do_not_call() -> None:
     rules = Rules(Phone())
-    rules.llm.awaiting_confirm = True   # "shall we not call you again?" was asked after their first words, whose detector was late
-    rules.phone.ear._unread.append((SimpleNamespace(own="don't call me again"), Heard("en", 0.99, "don't call me again")))  # type: ignore[arg-type]
-    assert await rules.turn("no no, please call me", heard("en", "no no, please call me"), 0.0) == "MODEL" and rules.events == []
-    rules = Rules(Phone())
     await rules.turn("నో కాల్స్ ఇట్", heard("en", "please do not call me again"))
     assert await rules.turn("please call me tomorrow", heard("en", "please call me tomorrow"), 0.0) == "MODEL" and rules.events == [], "the newer words win"
 
@@ -419,6 +421,116 @@ async def test_a_late_do_not_call_me_that_only_the_detector_wrote_is_acted_on_at
     assert await rules.turn("నో కాల్స్ ఇట్", heard("en", "please do not call me again")) == "MODEL"
     await rules.turn("చీర ధర ఎంత", heard("te", "చీర ధర ఎంత"))
     assert rules.events == ["stop"]
+
+
+@pytest.mark.parametrize(("own", "lang", "answer"), [("నో ప్లీస్ డూ కాల్", "en", "no, please do call"), ("నహీ కాల్ కీజియే", "hi", "नहीं नहीं, कॉल कीजिए"), ("ఇల్ల కాల్ మాడి", "kn", "ಇಲ್ಲ ಇಲ್ಲ, ಕಾಲ್ ಮಾಡಿ")])
+@pytest.mark.parametrize("turns", [6, 1])
+@arun
+async def test_no_please_do_call_after_the_question_is_understood_in_every_language(own: str, lang: str, answer: str, turns: int) -> None:
+    rules = Rules(Phone(turns=turns))   # (also when the first turns, in which it listens for the language, are over)
+    await rules.turn("నో కాల్స్ ఇట్", heard("en", "please do not call me again", 0.77), 0.0)
+    assert rules.llm.awaiting_confirm
+    assert await rules.turn(own, heard(lang, answer), 0.2) == "MODEL", "the reply waits for the detector"
+    assert rules.events == [] and await rules.phone.at_hang_up() is None
+
+
+@arun
+async def test_one_turn_heard_both_ways() -> None:
+    from app.telephony import persona
+
+    for delay in (0.0, 0.2):   # the call's own recogniser heard "please call", the detector "do not call"
+        rules = Rules(Phone())
+        assert await rules.turn("please call me", heard("en", "please do not call me"), delay) == "MODEL"
+        assert rules.events == [] and await rules.phone.at_hang_up() is None
+    rules = Rules(Phone())   # the other way round: asked once
+    assert await rules.turn("please do not call me", heard("en", "please do call me"), 0.0) == persona.DNC_CONFIRM["te"] and rules.events == []
+
+
+@pytest.mark.parametrize(("words", "recorded"), [(("please do not call me again", "please call, bye"), None), (("please call me", "do not call me again, bye"), "stop"), (("hello", "bye"), None)])
+@arun
+async def test_at_goodbye_the_newest_clear_words_count(words: tuple[str, str], recorded: str | None) -> None:
+    phone = Phone()
+    told: list[str] = []
+    s = phone.session
+
+    async def nothing(*a: Any, **kw: Any) -> None: ...
+
+    s._say, s._end_turn, s.on_refusal = nothing, nothing, told.append
+    await phone.turn("నో కాల్స్ ఇట్", heard("en", words[0]), 0.05)
+    await asyncio.sleep(0.1)
+    phone.detected[:] = [Stt(heard("en", words[1]))]
+    await listen(phone, words[1] if recorded is None else "బై", heard("en", words[1]))
+    await asyncio.sleep(0.01)
+    await s._say_goodbye(words[1] if recorded is None else "బై")
+    assert told == ([recorded] if recorded else [])
+    assert await phone.at_hang_up() is None
+
+
+@arun
+async def test_while_a_person_has_the_call_the_newest_clear_words_count_too() -> None:
+    for first, then, recorded in (("please do not call me again", "please do call me", None), ("please do call me", "please do not call me again", "stop")):
+        phone = Phone()
+        phone.session._taken_over = lambda: True
+        for said in (first, then):
+            await phone.turn("నో కాల్స్ ఇట్", heard("en", said))
+            await phone.session._answer("నో కాల్స్ ఇట్", None)
+        assert await phone.at_hang_up() == recorded
+
+
+@arun
+async def test_a_very_slow_result_from_before_please_call_is_dropped_and_one_from_after_it_is_not() -> None:
+    phone = Phone()
+    await phone.turn("నో కాల్స్ ఇట్", heard("en", "please do not call me again"), 1.2)
+    await phone.turn("కాల్ చేయండి", heard("te", "కాల్ చేయండి"))
+    await asyncio.sleep(0.4)
+    assert await phone.at_hang_up() is None
+    phone = Phone()
+    await phone.turn("కాల్ చేయండి", heard("te", "కాల్ చేయండి"))
+    await phone.turn("నో కాల్స్ ఇట్", heard("en", "please do not call me again"), 0.6)
+    assert await phone.at_hang_up() == "stop"
+    phone = Phone()   # both in the last breath, and they hung up
+    for words in ("please do call", "please do call, no, please do not call me again"):
+        await listen(phone, "నో", heard("en", words))
+    assert await phone.at_hang_up() == "unsure"
+    phone = Phone()   # and "please call" itself so late that only the hang-up reads it
+    await phone.turn("నో కాల్స్ ఇట్", heard("en", "please do not call me again"), 0.0)
+    await phone.turn("నో ప్లీస్", heard("en", "no, please do call"), 0.6)
+    assert await phone.at_hang_up() is None
+
+
+@pytest.mark.parametrize(("lines", "recorded"), [(("please do not call me again",), True), (("please do not call me again", "no, please do call"), False), (("please do call", "please do not call me again"), True)])
+@arun
+async def test_a_whole_call_records_the_newest_clear_words(lines: tuple[str, ...], recorded: bool) -> None:
+    from dataclasses import replace
+
+    from app.conversation.fakes import FakeLlm, FakeStt
+    from tests.test_dv_browser_voice import until
+    from tests.test_ph_call import Call, parts_for
+
+    said = list(lines)
+
+    class Hears(FakeStt):
+        """The detector answers a little after the reply has begun; the call's own recogniser never understands."""
+
+        async def events(self, frames: AsyncIterator[bytes]) -> AsyncIterator[SttEvent]:
+            async for ev in super().events(frames):
+                if ev.kind == "final":
+                    await asyncio.sleep(0.2)
+                    yield heard("en", said.pop(0))
+                else:
+                    yield ev
+
+    call = await Call(replace(parts_for("what time do you open?"), language_ear=lambda home: LanguageEar(lambda: Hears(), ("te", "en"), home, turns=6, open_after_s=0.0)),
+                      outcome_llm=FakeLlm((json.dumps({"summary": "They spoke about calls.", "outcome": "negative", "category": "do_not_call"}),)), model="m").start()   # (the summary would always say it)
+    await call.after_opening()
+    for n in range(len(lines)):
+        await call.say()
+        await until(lambda n=n: sum(t["who"] == "caller" for t in call.line.transcript) > n and not call.line.playing(), 8)  # type: ignore[misc]
+        await asyncio.sleep(0.4)
+    assert said == [], "every turn was heard"
+    if not call.line.over:
+        await call.sim.hang_up()
+    assert (await call.result()).do_not_call is recorded
 
 
 @arun
@@ -437,14 +549,14 @@ async def test_a_do_not_call_me_survives_a_switch_and_a_refused_second_piece() -
     await phone.turn("హిందీలో మాట్లాడండి", heard("te", TE), 0.1)
     assert phone.session.language == "hi"
     await asyncio.sleep(0.15)
-    assert refusal_in(await phone.ear.leftover()) == "stop"
+    assert await phone.at_hang_up() == "stop"
     phone = Phone()   # a late switch, and the detector is slower than the reply can wait
     await phone.turn(KN_AS_TE, heard("kn", KN))
     phone.ear._wait_s = 0.01
     await phone.turn(KN_AS_TE, heard("kn", KN2), 0.05)
     await asyncio.sleep(0.1)
     assert await phone.turn("నో కాల్స్ ఇట్", heard("en", "please do not call me again"), 0.2) == "kn"
-    assert phone.session.also_heard() == () and refusal_in(await phone.ear.leftover()) == "stop"
+    assert phone.session.also_heard() == () and await phone.at_hang_up() == "stop"
     phone = Phone()   # a turn in two pieces, the second connection refused
     await listen(phone, "నో కాల్స్", heard("en", "please do not call me again"))
     await asyncio.sleep(0.01)
@@ -487,7 +599,7 @@ async def test_the_time_the_second_recogniser_takes_to_close_is_not_charged() ->
 async def test_words_said_just_before_hanging_up_are_still_read_and_nothing_is_left_running() -> None:
     phone = Phone()
     await listen(phone, "నో కాల్స్ ఇట్", heard("en", "please do not call me again"), 0.1)
-    assert refusal_in(await phone.ear.leftover()) == "stop"
+    assert await phone.at_hang_up() == "stop"
     await listen(phone, KN_AS_TE, heard("kn", KN), 30)
     await phone.ear.close()
     await asyncio.sleep(0)
