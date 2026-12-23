@@ -10,11 +10,11 @@ import { say, type TodayWords } from "../today/today-words";
 import { errorLine, field, help, label, primary, quiet, secondary } from "../visits/styles";
 import { MAX_STEPS, exampleText, fieldsFor, fieldsUsed, insertField, isMoneyKind, readSteps, stepPhrase, type Field, type StepDraft } from "./campaign-logic";
 import type { Kind } from "@/lib/api/campaigns";
+import { LAUNCH_LANGS, withKept } from "@/lib/languages";
 import { cardBox } from "../Card";
 
-const LANGS = ["en", "te", "hi", "kn", "ta", "ml", "mr"] as const; // C1's seven: a campaign opened here keeps its own language
 type Refused = { ok: false; error: string; mfa?: boolean };
-export type CampaignFormInput = { name: string; kind: Kind; language: (typeof LANGS)[number]; waTemplateId: string | null; messageText: string; steps: { offset_days: number; time: string }[]; callAfterStep: number | null; callWaitHours: number };
+export type CampaignFormInput = { name: string; kind: Kind; language: CallLang; waTemplateId: string | null; messageText: string; steps: { offset_days: number; time: string }[]; callAfterStep: number | null; callWaitHours: number };
 export type CampaignFormActions = { save: (id: string, input: CampaignFormInput) => Promise<{ ok: true; campaignId: string; backToDraft: boolean } | Refused> };
 export type TemplateChoice = { id: string; name: string; language: string };
 
@@ -31,7 +31,7 @@ export function CampaignForm(p: { base: string; campaignId: string; campaign: Ca
   const go = p.go ?? ((href: string) => router.push(href));
   const [name, setName] = React.useState(campaign?.name ?? "");
   const [kind, setKind] = React.useState<Kind>(campaign?.kind ?? p.kinds[0] ?? "payment_due");
-  const [language, setLanguage] = React.useState<(typeof LANGS)[number]>((campaign?.language as (typeof LANGS)[number]) ?? "en");
+  const [language, setLanguage] = React.useState<CallLang>((campaign?.language as CallLang) ?? "en");
   const [template, setTemplate] = React.useState(campaign?.wa_template_id ?? "");
   const [text, setText] = React.useState(campaign?.message_text ?? "");
   const [steps, setSteps] = React.useState<StepDraft[]>(campaign ? campaign.steps.map((s) => ({ offset: String(s.offset_days), time: s.time })) : [{ offset: "-3", time: "10:00" }, { offset: "0", time: "10:00" }]);
@@ -93,8 +93,8 @@ export function CampaignForm(p: { base: string; campaignId: string; campaign: Ca
         </div>
         <div>
           <label htmlFor="cf-lang" className={label}>{say(words, "camp.field.language")}</label>
-          <select id="cf-lang" value={language} disabled={busy} onChange={(e) => { setLanguage(e.target.value as (typeof LANGS)[number]); setTemplate(""); }} aria-describedby="cf-lang-h" className={field}>
-            {LANGS.map((l) => (<option key={l} value={l}>{say(words, `today.lang.${l}`)}</option>))}
+          <select id="cf-lang" value={language} disabled={busy} onChange={(e) => { setLanguage(e.target.value as CallLang); setTemplate(""); }} aria-describedby="cf-lang-h" className={field}>
+            {withKept(LAUNCH_LANGS, campaign?.language).map((l) => (<option key={l} value={l}>{say(words, `today.lang.${l}`)}</option>))}
           </select>
           <p id="cf-lang-h" className={help}>{say(words, "camp.field.language.help")}</p>
         </div>

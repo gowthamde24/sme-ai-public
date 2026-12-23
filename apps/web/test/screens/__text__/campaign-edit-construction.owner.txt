@@ -7,7 +7,7 @@ Only you see this, for example October payment reminders. Kind
   options: Payment due=payment_due* | Delivery update=delivery_update
 The kind cannot be changed once the campaign is made. Language of the message
 <select label="Language of the message" described-by="The language the people read. The WhatsApp template must be in the same language.">
-  options: English=en* | Telugu=te | Hindi=hi | Kannada=kn | Tamil=ta | Malayalam=ml | Marathi=mr
+  options: English=en* | Telugu=te | Hindi=hi | Kannada=kn
 The language the people read. The WhatsApp template must be in the same language. WhatsApp template
 <select label="WhatsApp template" described-by="No approved reminder template in this language yet. WhatsApp settings">
   options: Choose later=*

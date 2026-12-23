@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
@@ -29,6 +29,16 @@ describe("making a campaign", () => {
     await save();
     expect(actions.save).toHaveBeenCalledWith(CAMPAIGN, { name: "October reminders", kind: "payment_due", language: "en", waTemplateId: TEMPLATE, messageText: "Hello {{name}}, {{amount}} is due on {{due_date}}.", steps: [{ offset_days: -3, time: "10:00" }, { offset_days: 0, time: "10:00" }], callAfterStep: null, callWaitHours: 24 });
     expect(go).toHaveBeenCalledWith(`${BASE}/campaigns/${CAMPAIGN}?saved=1`);
+  });
+  it("offers the four launch languages, and a language already saved in this campaign stays with them", () => {
+    const offered = () => [...(screen.getByLabelText("Language of the message") as HTMLSelectElement).options].map((o) => o.value);
+    show();
+    expect(offered()).toEqual(["en", "te", "hi", "kn"]);
+    cleanup();
+    show({ campaign: { ...parseCampaign(CAMPAIGN_RUNNING_JSON), language: "ta" } });
+    expect(offered()).toEqual(["en", "te", "hi", "kn", "ta"]);
+    type("Language of the message", "en");
+    expect(offered()).toContain("ta"); // still there to go back to
   });
   it("lists only the templates in the chosen language", () => {
     show();
