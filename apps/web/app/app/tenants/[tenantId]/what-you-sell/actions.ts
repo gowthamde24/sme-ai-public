@@ -1,5 +1,6 @@
 "use server";
 
+import { readRefusalWord } from "@/lib/sell/read-refusal";
 import { randomUUID } from "node:crypto";
 
 import type { Reply } from "@/components/v2/app/cc/kit";
@@ -11,7 +12,7 @@ import { failureOf } from "@/lib/api/failure";
 import { productOf, putSellEntry, readProductDrafts, readSellDrafts, readUnderstood, removeSellEntry, type ProductsReading, type SellReading } from "@/lib/api/what-you-sell";
 import { readPackCached } from "@/lib/packs/read";
 import { buildEntry, productSaveInput } from "@/lib/sell/forms";
-import { understand } from "@/lib/sell/say";
+import { readSaid, severalIn } from "@/lib/sell/say";
 import { liveSource } from "@/lib/sell/style";
 import { SEAT_STATES, SELL_STYLES, type CourseEntry, type SellEntry, type SellForm, type SellStyle } from "@/lib/sell/types";
 import { jobsScreens } from "@/lib/screens/flag";
@@ -121,11 +122,11 @@ export async function removeEntryAction(tenantId: string, style: SellStyle, id: 
   }
 }
 
-export async function understandAction(tenantId: string, style: SellStyle, text: string): Promise<Reply<{ form: SellForm[SellStyle] }>> {
+export async function understandAction(tenantId: string, style: SellStyle, text: string): Promise<Reply<{ form: SellForm[SellStyle]; several?: boolean; left?: string; fullName?: string | null }>> {
   const ctx = await jobsWho(tenantId, DECIDERS);
   if ("ok" in ctx) return ctx;
   if (!isStyle(style) || typeof text !== "string" || text.trim().length < 3 || text.length > 600) return invalid(ctx.t);
-  return { ok: true, data: { form: understand(style, text) } };
+  return { ok: true, data: { ...readSaid(style, text), several: severalIn(style, text) } };
 }
 
 /** What the sheet sends to the reading call (checked again here): the owner's words, or the id of a file it dropped first. */
@@ -163,10 +164,9 @@ export async function readProductsAction(tenantId: string, fileId: string): Prom
   try {
     return { ok: true, data: await readProductDrafts(ctx.token, tenantId, fileId) };
   } catch (error) {
+    const word = readRefusalWord(error);
+    if (word) return { ok: false, kind: word === "jobs.sell.imp.err.no_read" || word === "jobs.sell.imp.err.ai_limit" ? "unavailable" : "invalid", error: ctx.t(word) };
     if (error instanceof ApiRequestError) {
-      if (error.status === 404) return { ok: false, kind: "unavailable", error: ctx.t("jobs.sell.imp.err.no_read") };
-      if (error.status === 422 && error.reason === "heic") return { ok: false, kind: "invalid", error: ctx.t("jobs.sell.imp.err.heic") };
-      if (error.status === 422 && error.reason === "scanned_school") return { ok: false, kind: "invalid", error: ctx.t("jobs.sell.imp.err.scanned") };
       if (error.status === 429) return { ok: false, kind: "unavailable", error: ctx.t("jobs.sell.imp.err.ai_limit") };
     }
     return failureOf(error, ctx.t);
