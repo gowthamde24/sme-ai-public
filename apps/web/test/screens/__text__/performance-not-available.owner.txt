@@ -1,4 +1,64 @@
 # Performance
-How your calls are going: who picks up, who is interested, and how fast we reach new leads.
+What your assistant brought in for Demo Silks (synthetic)
 {label="Time period"} [7 days](/app/tenants/22222222-2222-2222-2222-222222222222/performance?days=7) [30 days](/app/tenants/22222222-2222-2222-2222-222222222222/performance current=page) [90 days](/app/tenants/22222222-2222-2222-2222-222222222222/performance?days=90)
-{role=status} Performance is not available just now. Try again in a minute.
+Test calls are left out. [Show them](/app/tenants/22222222-2222-2222-2222-222222222222/performance?test=1)
+[button type=button: Download PDF]
+- People who asked 6 New leads in these days, with any list you added
+- Calls answered – Not available yet
+- Visits booked 3 Visits on these days, up to today
+- Sales from visits ₹2,40,000 Orders from people who visited
+summary: See more
+- Quotes made 1
+- Visits that ended in a sale 1 Out of the visits booked
+{label="People who asked and visits, each day"}
+## People who asked and visits, each day
+Junk and wrong enquiries are left out here. People who asked Visits booked
+caption: People who asked and visits, each day
+table:
+  | th Day | th People who asked | th Visits booked |
+  | th Mon, 7 Sept | 0 | 0 |
+  | th Tue, 8 Sept | 0 | 0 |
+  | th Wed, 9 Sept | 0 | 0 |
+  | th Thu, 10 Sept | 0 | 0 |
+  | th Fri, 11 Sept | 0 | 0 |
+  | th Sat, 12 Sept | 0 | 0 |
+  | th Sun, 13 Sept | 0 | 0 |
+  | th Mon, 14 Sept | 0 | 0 |
+  | th Tue, 15 Sept | 0 | 0 |
+  | th Wed, 16 Sept | 0 | 0 |
+  | th Thu, 17 Sept | 0 | 0 |
+  | th Fri, 18 Sept | 1 | 1 |
+  | th Sat, 19 Sept | 0 | 0 |
+  | th Sun, 20 Sept | 0 | 0 |
+  | th Mon, 21 Sept | 0 | 0 |
+  | th Tue, 22 Sept | 0 | 0 |
+  | th Wed, 23 Sept | 0 | 0 |
+  | th Thu, 24 Sept | 0 | 0 |
+  | th Fri, 25 Sept | 0 | 0 |
+  | th Sat, 26 Sept | 0 | 0 |
+  | th Sun, 27 Sept | 0 | 0 |
+  | th Mon, 28 Sept | 0 | 0 |
+  | th Tue, 29 Sept | 0 | 0 |
+  | th Wed, 30 Sept | 1 | 0 |
+  | th Thu, 1 Oct | 0 | 0 |
+  | th Fri, 2 Oct | 1 | 1 |
+  | th Sat, 3 Oct | 0 | 0 |
+  | th Sun, 4 Oct | 0 | 0 |
+  | th Mon, 5 Oct | 2 | 1 |
+  | th Tue, 6 Oct | 1 | 0 |
+{label="Where people came from"}
+## Where people came from
+- Meta lead ads 3
+- IndiaMART 2
+- Your website form 1
+### What each visit cost you
+- Meta lead ads ₹891.43 per visit
+{label="Busiest times"}
+## Busiest times
+When customers call you · darker = more calls
+{role=img label="Busiest times"} Mon Tue Wed Thu Fri Sat Sun 9 10 11 12 1 2 3 4 5 6 7 8
+From your latest 6 incoming calls Saturday, 5 pm to 7 pm, is your busiest time. Keep a salesperson free for visits then.
+{label="Sales from visits"}
+## Sales from visits
+How the total grew, day by day
+[See your campaigns](/app/tenants/22222222-2222-2222-2222-222222222222/outreach)

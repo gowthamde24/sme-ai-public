@@ -1,3 +1,4 @@
+import { shiftDay } from "@/components/v2/app/visits/dates";
 import { ApiAuthError } from "@/lib/api/client";
 import { listCalls } from "@/lib/api/calls";
 import { listLeadArrivals } from "@/lib/api/lead-desk";
@@ -49,11 +50,25 @@ async function leadsSince(token: string, tenantId: string, from: string): Promis
   return { rows, capped: true };
 }
 
+/** The visits API gives at most 62 days and 300 visits in one answer: a longer stretch, or a full answer, is read in two halves. */
+const VISIT_DAYS = 62;
+const VISIT_ROWS = 300;
+async function visitsBetween(token: string, tenantId: string, from: string, to: string): Promise<Awaited<ReturnType<typeof listVisits>>["items"]> {
+  const span = Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1;
+  if (span <= VISIT_DAYS) {
+    const { items } = await listVisits(token, tenantId, { from, to });
+    if (items.length < VISIT_ROWS || span < 2) return items;
+  }
+  const middle = shiftDay(from, Math.floor(span / 2) - 1);
+  const [a, b] = await Promise.all([visitsBetween(token, tenantId, from, middle), visitsBetween(token, tenantId, shiftDay(middle, 1), to)]);
+  return [...a, ...b];
+}
+
 export async function readSeriesV6(ctx: { token: string; tenantId: string }, period: Period): Promise<SeriesRead> {
   const { token, tenantId } = ctx;
   const [leads, visits, calls] = await Promise.all([
     settle(() => leadsSince(token, tenantId, period.previous.from)),
-    settle(async () => (await listVisits(token, tenantId, { from: period.previous.from, to: period.to })).items),
+    settle(() => visitsBetween(token, tenantId, period.previous.from, period.to)),
     settle(async () => {
       const out: Awaited<ReturnType<typeof listCalls>>["items"] = [];
       let cursor: string | null = null;

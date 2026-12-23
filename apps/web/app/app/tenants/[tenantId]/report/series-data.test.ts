@@ -6,7 +6,7 @@ vi.mock("@/lib/api/lead-desk", () => ({ listLeadArrivals: async () => ({ rows: [
 vi.mock("@/lib/api/orders", () => ({ fetchOrders: (...a: unknown[]) => h.orders(...a) }));
 vi.mock("@/lib/api/visits", () => ({ listVisits: (...a: unknown[]) => h.visits(...a) }));
 
-import { periodOf } from "@/lib/reports-v6/period";
+import { lastDays, periodOf } from "@/lib/reports-v6/period";
 import { readSeriesV6 } from "./series-data";
 
 const T = "22222222-2222-4222-8222-222222222222";
@@ -27,5 +27,25 @@ describe("sales from visits (the orders of the visits that bought)", () => {
     const out = await readSeriesV6({ token: "tok", tenantId: T }, period);
     expect(h.orders).toHaveBeenCalledWith("tok", T, expect.objectContaining({ limit: 50 }));
     expect(out.sales).toMatchObject({ total: 1250000, missing: 0 });
+  });
+});
+
+describe("the visits of a long period", () => {
+  it("are read in stretches the API takes (at most 62 days each), every day once", async () => {
+    h.visits.mockResolvedValue({ items: [] });
+    const period = lastDays(90, Date.parse("2026-11-14T10:00:00Z"));
+    await readSeriesV6({ token: "tok", tenantId: T }, period);
+    const asked = h.visits.mock.calls.map((c) => c[2] as { from: string; to: string }).sort((a, b) => a.from.localeCompare(b.from));
+    expect(asked.length).toBeGreaterThan(1);
+    const span = (r: { from: string; to: string }) => (Date.parse(r.to) - Date.parse(r.from)) / 86_400_000 + 1;
+    expect(asked.every((r) => span(r) <= 62)).toBe(true);
+    expect(asked.reduce((n, r) => n + span(r), 0)).toBe(180);
+    expect([asked[0].from, asked[asked.length - 1].to]).toEqual([period.previous.from, period.to]);
+  });
+  it("a full answer (300) is read again in halves, so no visit is lost", async () => {
+    const period = lastDays(7, Date.parse("2026-11-14T10:00:00Z"));
+    const visit = { id: "v", date: period.days[6], status: "booked", outcome: null, order_id: null };
+    h.visits.mockImplementation(async (_t: string, _id: string, o: { from: string; to: string }) => ({ items: o.from === period.previous.from && o.to === period.to ? Array(300).fill(visit) : o.to === period.to ? Array(200).fill(visit) : [] }));
+    expect((await readSeriesV6({ token: "tok", tenantId: T }, period)).visits?.total).toBe(200);
   });
 });
