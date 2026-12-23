@@ -10,6 +10,7 @@ import { say, type TodayWords } from "../today/today-words";
 import { errorLine, field, help, label, primary, quiet, secondary } from "../visits/styles";
 import { MAX_STEPS, exampleText, fieldsFor, fieldsUsed, insertField, isMoneyKind, readSteps, stepPhrase, type Field, type StepDraft } from "./campaign-logic";
 import type { Kind } from "@/lib/api/campaigns";
+import type { CallLang } from "@/lib/assistant/types";
 import { LAUNCH_LANGS, withKept } from "@/lib/languages";
 import { cardBox } from "../Card";
 
