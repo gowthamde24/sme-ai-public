@@ -5,7 +5,8 @@
 --       reason given  the rules, asked again, said no: the row keeps its person, and the sweeps treat it like any other refusal;
 --       reason null   no start time was free: the row lets go of its list and its speed-to-lead item, so the person waits again with no try counted, the list is not held for half an hour, and the row is not one of the
 --                     person's calls of the week.
---     Only a waiting outbound row the phone company never took changes. The same callers as phone_call_begin.
+--     Only a waiting outbound row the phone company never took changes. Only the account that wrote the row closes it (the phone server for a list or a rule, the
+--     person who pressed the button for their own call): nobody else may take a call off its list, or its person could be called twice.
 -- Additive. Way back: deploy the previous API first, then `drop function public.phone_call_not_dialled(uuid, uuid, text);`; phone_call_start_reserve can stay, or goes with 20261231998770.
 
 create or replace function public.phone_call_start_reserve() returns integer language plpgsql security definer set search_path = '' as
@@ -39,6 +40,9 @@ begin
   if not found then
     perform app.phone_error('reference');
   end if;
+  if c.created_by is distinct from auth.uid() then
+    perform app.phone_error('deny');
+  end if;
   if c.direction <> 'outbound' or c.state <> 'queued' or c.provider_call_sid is not null then
     return false;   -- it ended in the meantime (the Owner cancelled it), or the phone company has it
   end if;
@@ -52,6 +56,6 @@ begin
   end;
   return true;
 end $$;
-comment on function public.phone_call_not_dialled(uuid, uuid, text) is 'A call whose row was written but which was never dialled becomes a refused row; without a reason it also lets go of its list and its item, so the person waits again. The Owner or Admin, or the phone server.';
+comment on function public.phone_call_not_dialled(uuid, uuid, text) is 'A call whose row was written but which was never dialled becomes a refused row; without a reason it also lets go of its list and its item, so the person waits again. Only the account that wrote the row.';
 revoke all on function public.phone_call_not_dialled(uuid, uuid, text) from public, anon;
 grant execute on function public.phone_call_not_dialled(uuid, uuid, text) to authenticated;

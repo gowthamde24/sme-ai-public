@@ -52,7 +52,7 @@ select is(pg_temp.list('t1', array[1, 2]), 'approved', 'A1 a list of two');
 select is(pg_temp.claimed(), 'Person One', 'A2 the first person is taken');
 insert into made select 1, pg_temp.begin_call('t1', 1);
 select is(pg_temp.week(1), '1', 'A3 the written row is one of the calls of the week');
-select is(pg_temp.drop_call(u, (select id from made where n = 1)), 'ERR:42501', 'A4 not ' || u) from unnest(array['a_sales', 'a_viewer', 'b_owner', 'outsider']) u;
+select is(pg_temp.drop_call(u, (select id from made where n = 1)), 'ERR:42501', 'A4 not ' || u) from unnest(array['a_owner', 'a_sales', 'a_viewer', 'b_owner', 'outsider']) u;   -- the phone server wrote the row
 select ok(pg_temp.drop_call('anon', (select id from made where n = 1)) like 'ERR:%', 'A5 nobody signed out');
 select is(pg_temp.drop_call('x5', (select id from made where n = 1)), 'true', 'A6 the phone server closes it');
 select is((select state || ':' || refuse_reason || ':' || coalesce(task_id::text, 'no list') from public.phone_calls where id = (select id::uuid from made where n = 1)), 'refused:too_many_calls:no list', 'A7 refused, not failed, and off the list');
@@ -60,6 +60,7 @@ select is(pg_temp.week(1), '0', 'A8 it is no call of the week');
 select is(pg_temp.sch(format('select public.scheduler_task_call_release(%L)::text', pg_temp.person(1))), 'true', 'A9 the person can be put back at once');
 select is((select status || attempts from public.task_contacts where id = pg_temp.person(1)), 'waiting0', 'A10 waiting, no try counted');
 select is(pg_temp.claimed(), 'Person One', 'A11 and is taken again at once: the list is not held for half an hour');
+select is((select c.direction || ':' || app.phone_call_bucket(c, 'incoming') || ':' || app.phone_call_bucket(c, 'missed') from public.phone_calls c where c.id = (select id::uuid from made where n = 1)), 'outbound:false:false', 'A12 it is no incoming and no missed call');
 
 -- B. a rule said no after the row was written: like any other refusal
 insert into made select 2, pg_temp.begin_call('t1', 1);
@@ -75,6 +76,12 @@ select pg_temp.sch(format($q$select public.phone_call_update(%L, %L, p_state => 
 select is(pg_temp.drop_call('x5', (select id from made where n = 3)), 'false', 'C3 a call the phone company has is left alone');
 select is(pg_temp.drop_call('x5', (select id from made where n = 2)), 'false', 'C4 so is a finished one');
 select is((select state from public.phone_calls where id = (select id::uuid from made where n = 3)), 'ringing', 'C5 nothing changed');
+
+-- D. a call somebody started by hand is closed by that person only
+insert into made select 4, pg_temp.val('a_sales', format($q$select (public.phone_call_begin(%L, 'outbound', 'sandbox', false, %L, 'sales_followup', 'en', null, true, null)) ->> 'id'$q$, tests.tid('a'), tests.rid('k3')));
+select ok((select id from made where n = 4) not like 'ERR:%', 'D1 Sales starts a call');
+select is(pg_temp.drop_call(u, (select id from made where n = 4)), 'ERR:42501', 'D2 not ' || u) from unnest(array['a_owner', 'x5']) u;
+select is(pg_temp.drop_call('a_sales', (select id from made where n = 4)), 'true', 'D3 the one who started it');
 
 select * from finish();
 rollback;

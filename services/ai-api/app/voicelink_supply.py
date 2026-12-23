@@ -7,7 +7,7 @@ VOICELINK_RENEWALS=off|alert|renew (daily)
            keeps VOICELINK_RENEW_WALLET_FLOOR_INR afterwards; at most one pass a day.
 VOICELINK_CHANNEL_SUPPLY (daily caps in the database, so a restart never lifts them)
     reads the free channels and the businesses that have waited more than 15 minutes, and, when VOICELINK_CHANNEL_BUY is also on, buys 1 to 3 channels when the free pool is below
-    VOICELINK_CHANNEL_MIN_FREE or a business is waiting: one purchase a day, VOICELINK_CHANNEL_MONTHLY_MAX channels a month, under the buyer's own guards (price cap, summary check, wallet floor).
+    VOICELINK_CHANNEL_MIN_FREE or a business is waiting: VOICELINK_CHANNEL_BUYS_PER_DAY purchases a day (default 1), VOICELINK_CHANNEL_MONTHLY_MAX channels a month, under the buyer's own guards (price cap, summary check, wallet floor).
 What stays manual: topping up our VoiceLink wallet is a payment only the owner makes; we only tell the team early.
 
 Every alert is closed words and counts: no number, id, name or amount of money of a customer. The team sees a row in the staff alert list (kind `voicelink_supply`, one per word and day, raised through
@@ -188,6 +188,7 @@ class ChannelSupplySettings:
     buy: ChannelBuySettings
     min_free: int = 2
     monthly_max: int = 3
+    buys_per_day: int = 1
 
 
 class ChannelSupply:
@@ -208,8 +209,8 @@ class ChannelSupply:
         if not (low or long_ids) or not self._s.buy.enabled:
             return told
         stats = self._rpc.object(token, "scheduler_channel_buy_stats", {})
-        if int(stats.get("today") or 0) >= 1:
-            return told   # one purchase a day
+        if int(stats.get("today") or 0) >= self._s.buys_per_day:
+            return told   # the day's purchases are made (counted in the database, so a restart never lifts it)
         room = self._s.monthly_max - int(stats.get("month_channels") or 0)
         if room <= 0:
             return told + int(self._team.tell(token, "channels_capped", "VoiceLink channels", _say("channels_capped")))
@@ -259,7 +260,7 @@ def build_voicelink_supply(settings: Settings, rest_url: str, anon_key: str, sen
     renewals = Renewals(api, RenewalSettings(mode=mode, max_inr=float(settings.voicelink_renew_max_inr), wallet_floor_inr=float(settings.voicelink_renew_wallet_floor_inr)), team, now, client) if mode != "off" else None
     channels = ChannelSupply(api, client, ChannelSupplySettings(
         buy=ChannelBuySettings(enabled=bool(settings.voicelink_channel_buy), max_total_inr=float(settings.voicelink_channel_buy_max_inr), wallet_floor_inr=float(settings.voicelink_channel_wallet_floor_inr)),
-        min_free=int(settings.voicelink_channel_min_free), monthly_max=int(settings.voicelink_channel_monthly_max)), team, now) if supply else None
+        min_free=int(settings.voicelink_channel_min_free), monthly_max=int(settings.voicelink_channel_monthly_max), buys_per_day=int(settings.voicelink_channel_buys_per_day)), team, now) if supply else None
 
     def run(token: str) -> int:
         done = 0

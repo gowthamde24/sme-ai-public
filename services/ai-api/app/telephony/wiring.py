@@ -11,6 +11,7 @@ from contextlib import suppress
 from typing import Any
 
 from app.billing.call_charge import CallCharger
+from app.billing.mail import EmailSender
 from app.config import ConfigurationError, Settings
 from app.ops.usage import TIMEOUT_S as USAGE_TIMEOUT_S
 from app.ops.usage import PostgrestUsageRecorder
@@ -19,6 +20,7 @@ from app.scheduler.session import PrincipalSession
 from app.suppression.exit_check import exit_check
 from app.suppression.repository import PostgrestSuppressionRepository
 from app.telephony.call_start_gap import CallStartGap
+from app.telephony.fake_parts import fake_parts
 from app.telephony.inbound import ExotelCalls, trial_rule
 from app.telephony.inbound_routes import InboundService
 from app.telephony.inbound_store import InboundStore
@@ -27,6 +29,7 @@ from app.telephony.opening_store import OpeningStore
 from app.telephony.plivo_api import PlivoApi
 from app.telephony.plivo_outbound import PlivoOutbound, PostgrestOutboundRepo
 from app.telephony.plivo_routes import PlivoConfig, SubaccountTokens
+from app.telephony.refused_calls import CapacityAlarm, MissedCalls
 from app.telephony.settings import gate_settings, phone_llm_choice
 from app.telephony.voicelink_api import VoicelinkApi, VoicelinkCaller
 from app.telephony.voicelink_routes import VoicelinkConfig
@@ -34,12 +37,15 @@ from app.voice.budget import RpcVoiceBudget
 from app.workspace_secrets import GcpSecretStore
 
 
-def build_phone_inbound(settings: Settings, rest_url: str, supabase_url: str, anon_key: str, live: Any = None, key_ring: Any = None) -> InboundService | None:
+def build_phone_inbound(settings: Settings, rest_url: str, supabase_url: str, anon_key: str, live: Any = None, key_ring: Any = None, mail_sender: EmailSender | None = None) -> InboundService | None:
     """Inbound calls on the Exotel sandbox (job phone-calls part 5). None unless TELEPHONY_MODE is
     sandbox or live AND the stream secret, the public address and the scheduler account are set.
     Exotel's own key (to confirm each call) is optional here: without it every call is refused."""
 
     gs = gate_settings(settings)
+    fakes = bool(getattr(settings, "telephony_fake_providers", False))   # a load test: a pretend recogniser, voice and model, and no call is placed
+    if fakes and gs.mode == "live":
+        raise ConfigurationError("TELEPHONY_FAKE_PROVIDERS is for a load test in the sandbox mode: it can never be on with TELEPHONY_MODE=live")
     secret = settings.exotel_stream_secret.get_secret_value() if settings.exotel_stream_secret else ""
     password = settings.scheduler_password.get_secret_value() if settings.scheduler_password else ""
     base = (settings.public_base_url or "").strip()
@@ -84,21 +90,27 @@ def build_phone_inbound(settings: Settings, rest_url: str, supabase_url: str, an
 
         placer = PlivoOutbound(api=PlivoApi(settings.plivo_auth_id, plivo_token), repo=outbound_repo, gate_settings=gs, public_base=base, max_call_s=max(30, min(int(settings.telephony_max_call_s), 300)), api_for=api_for,
                               id_key=hashlib.sha256(("test-number|" + plivo_token).encode()).digest(), do_not_contact=do_not_contact, start_gap=start_gap, **per_workspace)
+    if fakes:
+        logging.getLogger("app.telephony.inbound").warning("TELEPHONY_FAKE_PROVIDERS is on: calls are answered by a pretend assistant and no call is placed")
+        placer = None
+    record_refused = bool(getattr(settings, "refused_calls_record", False))
     return InboundService(
         secret=secret.encode("utf-8") if len(secret) >= 32 and choice != "voicelink" else b"", public_base=base, gate_settings=gs, store=InboundStore(RpcClient(rest_url, anon_key), principal, wallet_enforced=bool(getattr(settings, "billing_charge_calls", False)), kyc_enforced=bool(getattr(settings, "kyc_per_client", False)), workspace_lines=limits, live=gs.mode == "live"), calls=calls,
-        charge=CallCharger(RpcClient(rest_url, anon_key), principal.token) if getattr(settings, "billing_charge_calls", False) else None,
+        charge=CallCharger(RpcClient(rest_url, anon_key), principal.token) if getattr(settings, "billing_charge_calls", False) and not fakes else None,
         cost_paise_per_minute=settings.telephony_cost_paise_per_minute, cost_pulse_s=settings.telephony_cost_pulse_s, cost_paise_per_minute_inbound=settings.telephony_cost_paise_per_minute_inbound, language=settings.telephony_inbound_language if settings.telephony_inbound_language in ("en", "te", "hi", "kn", "ta", "ml", "mr") else "en",
         llm_choice=phone_llm_choice(settings)[0], first_token_s=phone_llm_choice(settings)[1], business=settings.telephony_inbound_business, recording_notice=settings.voicelink_recording_expected, monitor_allowed=settings.takeover_allowed,
         max_call_s=max(30, min(int(settings.telephony_max_call_s), 300)),
-        english_lines=True, call_summaries=True, employees_on=bool(getattr(settings, "employees", False)), percent_guard=bool(getattr(settings, "percent_guard", False)),
+        english_lines=not fakes, call_summaries=not fakes, backchannels=not fakes, parts_for=fake_parts if fakes else None, employees_on=bool(getattr(settings, "employees", False)), percent_guard=bool(getattr(settings, "percent_guard", False)),
         qualification_on=bool(getattr(settings, "qualification", False)),
         url_format="text" if settings.exotel_stream_url_format == "text" else "json",
         our_sid=settings.exotel_sid or None,
-        budget=RpcVoiceBudget(RpcClient(rest_url, anon_key), principal.token),
-        opening_store=OpeningStore(f"{supabase_url}/storage/v1", anon_key, principal.token),
+        budget=None if fakes else RpcVoiceBudget(RpcClient(rest_url, anon_key), principal.token),
+        opening_store=None if fakes else OpeningStore(f"{supabase_url}/storage/v1", anon_key, principal.token),
         plivo=PlivoConfig(auth_token=plivo_token, public_base=base, token_for=tokens) if len(plivo_token) >= 16 else None,
         voicelink=VoicelinkConfig(ws_token=vl_token, public_base=base) if len(vl_token) >= 32 else None,
-        usage=PostgrestUsageRecorder(RpcClient(rest_url, anon_key, timeout=USAGE_TIMEOUT_S), principal),   # the provider usage ledger, as the same scheduler account
+        missed=MissedCalls() if record_refused else None,
+        capacity=CapacityAlarm(RpcClient(rest_url, anon_key), principal.token, mail_sender, gs.max_concurrent, recorded=record_refused),
+        usage=None if fakes else PostgrestUsageRecorder(RpcClient(rest_url, anon_key, timeout=USAGE_TIMEOUT_S), principal),   # the provider usage ledger, as the same scheduler account
         outbound=placer, outbound_repo=outbound_repo, key_ring=key_ring,
         trial=trial_rule(settings.exotel_trial_number, settings.exotel_trial_caller, settings.exotel_sid, settings.exotel_trial_app_id,
                          max_calls_per_day=settings.exotel_trial_calls_per_day, max_call_s=settings.exotel_trial_max_call_s) if gs.mode == "sandbox" else None,

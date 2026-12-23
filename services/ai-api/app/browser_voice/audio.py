@@ -33,7 +33,7 @@ class FrameBus:
         self._closed = False
         self.bytes_in = 0
         self._recent = bytearray()  # the last RECENT_S seconds of what the caller sent, whether or not it has been read yet (the audio turn model looks at it)
-        self.last_voice_at: float | None = None   # MEASUREMENT ONLY: when the caller's last loud slice arrived (it decides nothing)
+        self.last_voice_at: float | None = None   # when the caller's last loud slice arrived: for the measurements, and Live talk's "are you there?" waits while it is fresh (`heard_within`)
         self.voice_threshold: Callable[[], float] = lambda: VOICE_THRESHOLD
         self.speech_ended_at: float | None = None  # AudioSource: set by the session when the browser says the caller stopped (or by the recogniser's end-of-speech)
 
@@ -58,6 +58,10 @@ class FrameBus:
             if rms(frame[end - VOICE_SLICE : end]) >= bar:
                 self.last_voice_at = now - (len(frame) - end) / (IN_RATE * 2)
                 return
+
+    def heard_within(self, seconds: float) -> bool:
+        """Was a sound as loud as speech heard in the last `seconds`?"""
+        return self.last_voice_at is not None and self._clock() - self.last_voice_at < seconds
 
     def recent(self) -> bytes:
         """The last few seconds of the caller's audio (16 kHz mono s16le), oldest first."""

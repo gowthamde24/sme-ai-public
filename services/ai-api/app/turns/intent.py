@@ -104,12 +104,12 @@ _SMALLTALK_LATIN = (
     r"^(?:ok(?:ay)? )?(?:thanks|thank you|thx|ty|cheers)\b", r"^(?:bye|good ?bye|see you|ttyl|take care)\b", r"^(?:lol|haha+|hehe+|nice|cool|great|awesome|wow)\b",
     r"\btell me a joke\b", r"^joke\b", r"\bi(?:'m| am)\s+(?:so |very |really |a bit )?(?:tired|happy|sad|stressed|bored|worried|excited|fine|good|great|angry|upset|sleepy|hungry)\b",
     r"\b(?:i feel|feeling)\s+(?:tired|low|sad|stressed|happy|bad)\b", r"\bhow do you do\b",
-    r"\b(?:ela ?(?:unnaru|unnav)|bagunnara|baagunnara|baagunnava|bagunnava|em chestunnav|em chestunnaru)\b",
+    r"\b(?:ela ?(?:unnaru|unnav)|bagunnara|baagunnara|baagunnava|bagunnava)\b",
     # Kannada and Hindi spoken to a recogniser that writes them in Latin letters ("Namaskara, Hegiddeeri?", 15 Nov: the speech-to-text of a Kannada greeting came back romanised, no word matched, the capital letter looked like a name, the turn went to the strong model: 2.7 s to the first word instead of 0.7 s)
     r"\b(?:h[ae]g+id+(?:e+r[iea]+|i+r[iea]+|a)|h[ae]g+ide|chenn?ag+id+(?:e+r[iea]+|i+r[iea]+|a)|chenn?ag+id+i?y[ae]|chenn?ag+ide|dh?anyav[aā]d(?:a|agalu)|kaise ho|kaisi ho|aap kaise hain|aap kaisi hain|kya haal)\b",
     # Tenglish feelings and chat ("chala tired ga undi", "bore kodutondi", "nenu happy ga unna", "em chestunnav", "bhojanam chesara")
     r"\b(?:tired|happy|sad|bored|sleepy|hungry|stressed|upset|busy)\s+ga\b", r"\bbore\s+kod", r"\b(?:nenu|nen)\s+(?:chala\s+)?(?:happy|tired|sad|bored|fine|good)\b",
-    r"\bbhojanam\s+chesara\b", r"\btiffin\s+chesara\b", r"\bcoffee\s+tagara\b", r"\bem\s+chestunn", r"\bnuvvu\s+ela\b", r"\bsubhodayam\b", r"\bsubha\s*ratri\b",
+    r"\bbhojanam\s+chesara\b", r"\btiffin\s+chesara\b", r"\bcoffee\s+tagara\b", r"\bnuvvu\s+ela\b", r"\bsubhodayam\b", r"\bsubha\s*ratri\b",
     r"\bmee\s+peru\b", r"\bnavvinchu\b", r"\bjoke\s+cheppu\b", r"\bkaise\s+ho\b", r"\bkya\s+haal\b", r"\bthak\s+gaya\b",
 )
 _SMALLTALK_INDIAN = (
@@ -119,11 +119,25 @@ _SMALLTALK_INDIAN = (
     "வணக்கம்", "நன்றி", "எப்படி இருக்கிறீர்கள்", "നമസ്കാരം", "നന്ദി", "സുഖമാണോ",
     # feelings, food and everyday chat (te, hi, kn, ta, ml): the owner talking, not asking about the business
     "అలసిపోయాన", "అలిసిపోయాన", "అలసట", "బోర్ కొడ", "బోరు కొడ", "సంతోషంగా ఉన్నా", "బాధగా ఉంది", "ఆకలిగా", "నిద్ర వస్తోంది", "నిద్రగా", "కాఫీ తాగ", "టీ తాగ", "భోజనం చేశారా", "తిన్నారా", "తిన్నావా",
-    "ఏం చేస్తున్నావ్", "ఏం చేస్తున్నావా", "ఏం చేస్తున్నావురా", "ఏంటి చేస్తున్నావ్", "ఏం చేస్తున్నాం", "ఏం చేస్తున్నారు", "ఏం చేస్తున్నావు", "ఏమి చేస్తున్నారు", "ఏం చేస్తున్నావో", "ఎలా ఉన్నావ్", "బాగున్నావా", "థాంక్యూ", "థాంక్ యూ", "శుభోదయం", "శుభ సాయంత్రం", "శుభరాత్రి", "గుడ్ మార్నింగ్", "గుడ్ నైట్", "గుడ్ ఈవినింగ్", "బాగున్నాను", "బాగున్నా", "నవ్వించ", "మీ పేరు", "ఎవరు మీరు",
+    "ఎలా ఉన్నావ్", "బాగున్నావా", "థాంక్యూ", "థాంక్ యూ", "శుభోదయం", "శుభ సాయంత్రం", "శుభరాత్రి", "గుడ్ మార్నింగ్", "గుడ్ నైట్", "గుడ్ ఈవినింగ్", "బాగున్నాను", "బాగున్నా", "నవ్వించ", "మీ పేరు", "ఎవరు మీరు",
     "ఎలా గడిచింది", "మీకు ఇష్టమైన", "కాఫీ తాగారా",
-    "थकान", "थकी", "बोर हो", "खाना खा", "क्या कर रहे", "क्या कर रही", "आपका नाम", "शुभ प्रभात", "गुड मॉर्निंग", "गुड नाइट", "कैसा रहा", "मज़ाक", "हंसाओ",
-    "ಸುಸ್ತು", "ಬೇಜಾರು", "ಬೋರ್", "ಏನು ಮಾಡ್ತಿದ್ದೀರಿ", "ಗುಡ್ ಮಾರ್ನಿಂಗ್", "ಊಟ ಆಯ್ತಾ", "ನಿಮ್ಮ ಹೆಸರು",
+    "थकान", "थकी", "बोर हो", "खाना खा", "आपका नाम", "शुभ प्रभात", "गुड मॉर्निंग", "गुड नाइट", "कैसा रहा", "मज़ाक", "हंसाओ",
+    "ಸುಸ್ತು", "ಬೇಜಾರು", "ಬೋರ್", "ಗುಡ್ ಮಾರ್ನಿಂಗ್", "ಊಟ ಆಯ್ತಾ", "ನಿಮ್ಮ ಹೆಸರು",
     "சோர்வாக", "காலை வணக்கம்", "என்ன செய்கிறீர்கள்", "உங்கள் பெயர்", "ക്ഷീണം", "എന്തു ചെയ്യുന്നു", "ശുഭ രാത്രി", "നിങ്ങളുടെ പേര്",
+)
+
+# "What are you doing?" to the assistant (23 Dec 2026) is small talk only when it is the WHOLE message, give or take a greeting or a filler word: "ರವಿಗೆ ಏನ್ ಮಾಡ್ತಿದ್ದೀರಾ?" (what are you doing for Ravi?) names somebody or
+# something and stays on the records. Kannada: the second person only (ದ್ದೀ-), so "what is Ravi doing" (ದ್ದಾನೆ) never matches; Telugu and Hindi use the same respectful form for both, so there the name decides.
+_DOING = re.compile(
+    r"ಏನು?್?\s*ಮಾಡ(?:್ತಿದ್ದೀ|ುತ್ತಿದ್ದೀ|್ತಾ\s*ಇದ್ದೀ|ುತ್ತಾ\s*ಇದ್ದೀ)\S*"
+    r"|ఏ(?:ం|మి|ంటి|మిటి)\s*చేస్తున్నా(?:వ్|వు|వా|వో|రు|రా|ం)\S*|\b(?:em|emi|enti)\s+chestunn\S*"
+    r"|क्या\s+कर\s+रह[ेी]\S*"
+)
+_DOING_FILLERS = frozenset(
+    "ನೀವು ನೀನು ನೀವ್ ನೀನ್ ಈಗ ಇವಾಗ ಸದ್ಯ ಇವತ್ತು ಇಂದು ಮತ್ತೆ ಸರಿ ರೀ ಹೇಳಿ ಹೇಳು ಅಲ್ಲಿ ಓಕೆ ಹಾಯ್ ಹಲೋ ನಮಸ್ಕಾರ ನಮಸ್ತೆ "
+    "నువ్వు నువ్ నీవు మీరు ఇప్పుడు ఇపుడు ప్రస్తుతం ఈరోజు ఈ రోజు ఇంకా మరి సరే అయితే అండి అండీ రా చెప్పు చెప్పండి అక్కడ ఓకే హాయ్ హలో నమస్తే నమస్కారం "
+    "आप तुम तू अभी इस समय आज और फिर तो अच्छा अरे जी यार भाई हो हैं है बताओ बताइए वहाँ ओके हाय हेलो हैलो नमस्ते नमस्कार "
+    "nuvvu nuvu meeru ippudu inka mari andi ra ok okay hi hello hey so and now assistant stack19".split()
 )
 
 # ---- 3. the business's own records
@@ -143,10 +157,12 @@ _BUSINESS_LATIN = (
 _WEAK_TIME = ("today", "yesterday", "tomorrow", "this week", "this month", "last week", "last month", "ఈరోజు", "ఈ రోజు", "నిన్న", "రేపు", "ఈ వారం", "ఈ నెల", "आज", "कल", "इस हफ्ते", "इस हफ़्ते", "इस महीने", "ಇಂದು", "ನಿನ್ನೆ", "ನಾಳೆ", "ಈ ವಾರ", "ಈ ತಿಂಗಳು")
 _BUSINESS_INDIAN = (
     "ఎంక్వైరీ", "ఎంక్వయిరీ", "లీడ్", "కస్టమర్", "వినియోగదారు", "కొటేషన్", "ఆర్డర్", "ఇన్వాయిస్", "చెల్లింపు", "బకాయి", "స్టాక్", "ఫాలో", "పెండింగ్", "ఎంత మంది",
-    "ఎంతమంది", "విచారణ", "ధర", "రేటు", "అమ్మకాలు", "విజిట్", "అపాయింట్", "ఫీజు", "విద్యార్థ", "అడ్మిషన్", "డెలివరీ", "నా వ్యాపార", "నా బిజినెస్", "రిప్లై",
+    "ఎంతమంది", "విచారణ", "ధర", "రేటు", "అమ్మకాలు", "విజిట్", "అపాయింట్", "ఫీజు", "విద్యార్థ", "అడ్మిషన్", "డెలివరీ", "నా వ్యాపార", "నా బిజినెస్", "రిప్లై", "పేమెంట్", "కాల్ బ్యాక్", "కాల్బ్యాక్", "తిరిగి కాల్", "మిస్డ్ కాల్", "మిస్ కాల్",
     "पूछताछ", "इंक्वायरी", "एनक्वायरी", "लीड", "ग्राहक", "कस्टमर", "कोटेशन", "ऑर्डर", "इनवॉइस", "भुगतान", "बकाया", "स्टॉक", "फॉलो", "पेंडिंग", "कितने", "कितनी", "कीमत", "रेट",
     "बिक्री", "विज़िट", "अपॉइंटमेंट", "फीस", "छात्र", "एडमिशन", "डिलीवरी", "मेरा बिजनेस", "मेरे ग्राहक", "रिप्लाई", "जवाब",
+    "पेमेंट", "डिलिवरी", "कॉल बैक", "कॉलबैक", "वापस कॉल", "मिस्ड कॉल", "मिस कॉल",
     "ಎನ್‌ಕ್ವೈರಿ", "ಎನ್ಕ್ವೈರಿ", "ಲೀಡ್", "ಗ್ರಾಹಕ", "ಕಸ್ಟಮರ್", "ಕೊಟೇಶನ್", "ಆರ್ಡರ್", "ಇನ್‌ವಾಯ್ಸ್", "ಪಾವತಿ", "ಬಾಕಿ", "ಸ್ಟಾಕ್", "ಫಾಲೋ", "ಎಷ್ಟು", "ಬೆಲೆ", "ದರ", "ಮಾರಾಟ", "ಶುಲ್ಕ", "ವಿದ್ಯಾರ್ಥಿ", "ರಿಪ್ಲೈ",
+    "ಪೇಮೆಂಟ್", "ಡೆಲಿವರಿ", "ಕಾಲ್ ಬ್ಯಾಕ್", "ಕಾಲ್ಬ್ಯಾಕ್", "ವಾಪಸ್ ಕಾಲ್", "ವಾಪಸ್ ಕರೆ", "ಮಿಸ್ಡ್ ಕಾಲ್", "ಮಿಸ್ ಕಾಲ್", "ವಿಚಾರಣೆ", "ಇನ್ವಾಯ್ಸ್", "ಪೆಂಡಿಂಗ್", "ವಿಸಿಟ್", "ಅಪಾಯಿಂಟ್", "ಫೀಸ್", "ಅಡ್ಮಿಷನ್", "ನನ್ನ ವ್ಯಾಪಾರ", "ನನ್ನ ಬಿಸಿನೆಸ್",
 )
 
 # ---- 4. general help
@@ -280,7 +296,21 @@ def _has_time_word(norm: str) -> bool:
     return _latin(tuple(w for w in _WEAK_TIME if w.isascii()), norm) or _indian(tuple(w for w in _WEAK_TIME if not w.isascii()), norm)
 
 
+def _doing_about_something(norm: str) -> bool:
+    """"What are you doing" with something left that is no greeting and no filler: a person or a thing is named."""
+    if not _DOING.search(norm):
+        return False
+    rest = _DOING.sub(" ", norm)
+    for words in _SMALLTALK_INDIAN:   # "కాఫీ తాగారా, ఏం చేస్తున్నారు?": both are talk
+        rest = re.sub(rf"{re.escape(words)}\S*", " ", rest)
+    return any(w not in _DOING_FILLERS for w in re.split(r"[\s,;:.!?()\"'“”‘’।]+", rest) if w)
+
+
 def _is_smalltalk(norm: str) -> bool:
+    if _doing_about_something(norm):
+        return False
+    if _DOING.search(norm):
+        return _word_count(norm) <= SMALLTALK_WORDS
     return _word_count(norm) <= SMALLTALK_WORDS and (_latin(_SMALLTALK_LATIN, norm) or _indian(_SMALLTALK_INDIAN, norm))
 
 
@@ -330,6 +360,8 @@ def classify(text: str, previous: Kind | None = None, *, find: bool = True) -> I
         return Intent("smalltalk", "greeting_or_feeling")
     if strong:
         return Intent("business", "records_word")
+    if _doing_about_something(norm):
+        return Intent("business", "names_or_numbers")   # (before the follow-up rule: after a greeting it is still about somebody)
     if _has_time_word(norm) and not _is_general(norm):
         return Intent("business", "time_word")
     if _is_general(norm):
