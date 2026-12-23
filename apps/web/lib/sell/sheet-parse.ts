@@ -39,12 +39,15 @@ export type ImportRow = {
   heard?: boolean;
   /** Read from a photo or a PDF where nothing says how sure each row is: ONE question for all of these rows ("Are these prices right?") */
   together?: boolean;
-  /** The row shows other prices too (wholesale ...): with no main price they are still asked */
-  others?: boolean;
+  /** The other prices the photo gave for this row, as they are asked ("Wholesale ₹1,200"): they stay in the question until the owner says yes, also when the main price is typed */
+  others?: string | null;
+  /** the name of the main price column ("Retail"), said beside the others */
+  priceLabel?: string | null;
   /** The most that can be saved here, in rupees (the catalogue: ₹10 lakh; a list of the owner's own: ₹1 crore) */
   max?: number;
-  /** "Honda Activa 125": the name with the number that was taken as the price; it goes back when the price is changed */
+  /** "Honda Activa 125": the name with the number that was taken as the price (`fullPrice`, as heard); a button offers to put it back once the price is another one */
   fullName?: string | null;
+  fullPrice?: string;
 };
 export type Parsed = { rows: ImportRow[]; cut: boolean; headerFound: boolean; error: "empty" | "no_rows" | null };
 
@@ -155,8 +158,14 @@ export function restatus(rows: readonly ImportRow[], added: ReadonlySet<string> 
   });
 }
 
-/** The owner writes or empties the price of a row: that answers the question, and a number that was taken from the name goes back into it. */
-export const typedPrice = (r: ImportRow, priceText: string): Partial<ImportRow> => ({ priceText, heard: false, others: false, ...(r.askPrice ? { optionalPrice: false } : {}), ...(r.fullName && r.fullName.startsWith(r.name) ? { name: r.fullName } : {}), fullName: null });
+/** The owner writes or empties the price of a row: that answers the question about it. Other prices of the photo that nobody confirmed are still asked. */
+export const typedPrice = (r: ImportRow, priceText: string): Partial<ImportRow> => ({ priceText, heard: Boolean(r.heard && r.others), ...(r.askPrice ? { optionalPrice: false } : {}) });
+
+/** The words that were taken out of the name as the price ("1500" of "Saree 1500"), while the price is another one now: the owner may put them back (a misheard price does not belong there, so never by itself). */
+export function takenFromName(name: string, fullName: string | null | undefined, samePrice: boolean): string | null {
+  if (samePrice || !fullName || !fullName.startsWith(name)) return null;
+  return fullName.slice(name.length).trim() || null;
+}
 
 /** Rows from cells that are already split (a CSV, or a reading of a photo or PDF turned into cells). */
 export function rowsFromCells(cells: string[][]): Parsed {

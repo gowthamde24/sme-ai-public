@@ -127835,6 +127835,28 @@
    "kn": "draft"
   }
  },
+ "jobs.sell.say.sure_these": {
+  "en": "{prices}. Are these prices right?",
+  "te": "{prices}. ఈ ధరలు సరిగ్గా ఉన్నాయా?",
+  "hi": "{prices}। क्या ये कीमतें सही हैं?",
+  "kn": "{prices}. ಈ ಬೆಲೆಗಳು ಸರಿ ಇವೆಯೇ?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.say.put_back": {
+  "en": "Put {words} back in the name",
+  "te": "{words} ని మళ్లీ పేరులో చేర్చండి",
+  "hi": "{words} को वापस नाम में जोड़ें",
+  "kn": "{words} ಅನ್ನು ಮತ್ತೆ ಹೆಸರಿಗೆ ಸೇರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "jobs.sell.say.yes_all": {
   "en": "Yes, all",
   "te": "అవును, అన్నీ సరే",
