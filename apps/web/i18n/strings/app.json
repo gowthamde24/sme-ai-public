@@ -75090,14 +75090,14 @@
   }
  },
  "bv.end.daily": {
-  "en": "That is enough talking for today. You can still type your questions.",
-  "te": "ఈరోజుకు మాట్లాడటం చాలు. టైప్ చేసి అడగవచ్చు.",
-  "hi": "आज के लिए बोलना बस। आप टाइप करके पूछ सकते हैं।",
-  "kn": "ಇಂದಿಗೆ ಮಾತು ಸಾಕು. ಟೈಪ್ ಮಾಡಿ ಕೇಳಬಹುದು.",
+  "en": "Today's talking time is used up. It starts again at midnight. You can still type your questions.",
+  "te": "ఈరోజు మాట్లాడే సమయం అయిపోయింది. రాత్రి 12 గంటలకు మళ్ళీ మొదలవుతుంది. టైప్ చేసి అడగవచ్చు.",
+  "hi": "आज बात करने का समय पूरा हो गया। रात 12 बजे फिर शुरू होगा। आप टाइप करके पूछ सकते हैं।",
+  "kn": "ಇಂದಿನ ಮಾತಿನ ಸಮಯ ಮುಗಿಯಿತು. ರಾತ್ರಿ 12 ಗಂಟೆಗೆ ಮತ್ತೆ ಶುರುವಾಗುತ್ತದೆ. ಟೈಪ್ ಮಾಡಿ ಕೇಳಬಹುದು.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "bv.end.idle": {
@@ -88653,14 +88653,14 @@
   }
  },
  "vi.err.daily": {
-  "en": "Voice typing is paused for today, you can type.",
-  "te": "ఈ రోజుకు వాయిస్ టైపింగ్ ఆగింది, మీరు టైప్ చేయవచ్చు.",
-  "hi": "आज के लिए बोलकर लिखना रुका है, आप टाइप कर सकते हैं।",
-  "kn": "ಇಂದಿಗೆ ಧ್ವನಿ ಟೈಪಿಂಗ್ ನಿಲ್ಲಿಸಲಾಗಿದೆ, ನೀವು ಟೈಪ್ ಮಾಡಬಹುದು.",
+  "en": "Today's time for voice typing is used up. It starts again at midnight. You can type.",
+  "te": "ఈరోజు వాయిస్ టైపింగ్ సమయం అయిపోయింది. రాత్రి 12 గంటలకు మళ్ళీ మొదలవుతుంది. మీరు టైప్ చేయవచ్చు.",
+  "hi": "आज बोलकर लिखने का समय पूरा हो गया। रात 12 बजे फिर शुरू होगा। आप टाइप कर सकते हैं।",
+  "kn": "ಇಂದಿನ ಧ್ವನಿ ಟೈಪಿಂಗ್ ಸಮಯ ಮುಗಿಯಿತು. ರಾತ್ರಿ 12 ಗಂಟೆಗೆ ಮತ್ತೆ ಶುರುವಾಗುತ್ತದೆ. ನೀವು ಟೈಪ್ ಮಾಡಬಹುದು.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "vi.err.failed": {

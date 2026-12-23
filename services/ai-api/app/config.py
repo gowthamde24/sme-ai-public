@@ -847,6 +847,9 @@ class Settings(BaseSettings):
     browser_voice_free_day_seconds: int = Field(default=0, ge=0)
     # talking day of a workspace with a top-up and money left (14 Dec 2026); 0: the free day
     browser_voice_payer_day_seconds: int = Field(default=0, ge=0)
+    # free talk of all free workspaces together, a day (23 Dec 2026, browser_voice/free_talk.py):
+    # 600 minutes = Rs 1,800 a day at Rs 3 a minute; 0: none. Off while the free day above is 0
+    free_talk_platform_day_seconds: int = Field(default=36_000, ge=0)
     voice_preview_day_renders: int = Field(default=0, ge=0)
     spend_limit_exempt_tenants: str = ""
     # PUT /whatsapp/account (ids typed by hand): off; connecting asks Meta whose number it is
