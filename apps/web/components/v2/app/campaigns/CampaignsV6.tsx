@@ -40,7 +40,8 @@ export type CampaignsV6Props = {
   /** Drawn at the top of the page body, before the cards (e.g. the "calls are waiting for minutes" card). */
   top?: ReactNode;
   /** Where "Make a list" goes in the empty state. */
-  emptyHref: string;
+  /** where the empty card's "New campaign" goes; null = this person cannot make one (no button) */
+  emptyHref: string | null;
 };
 
 /**
@@ -50,7 +51,7 @@ export type CampaignsV6Props = {
 export function CampaignsV6({ words, heading = null, extra = null, help, cards, estimates, hours, goalNames, newHref, control, unavailable, mock, top = null, emptyHref }: CampaignsV6Props) {
   const t = makeT(words);
   // one "New campaign": while the list is empty the empty card holds it, so the top one is not drawn twice (owner's walkthrough, 23 Dec)
-  const add = newHref && cards.length > 0 ? (
+  const add = newHref && (cards.length > 0 || unavailable) ? (
     <Link href={newHref} className={btnMain}>
       {t("cv6.new")}
     </Link>
@@ -158,7 +159,7 @@ export function CampaignsV6({ words, heading = null, extra = null, help, cards, 
       {top}
       {cards.length === 0 ? (
         <div className="mt-8">
-          <EmptyNext title={t("cv6.empty.title")} text={t("cv6.empty.text")} action={{ href: emptyHref, label: t("cv6.new") }} />
+          <EmptyNext title={t("cv6.empty.title")} text={t("cv6.empty.text")} action={emptyHref ? { href: emptyHref, label: t("cv6.new") } : null} />
         </div>
       ) : (
         <>

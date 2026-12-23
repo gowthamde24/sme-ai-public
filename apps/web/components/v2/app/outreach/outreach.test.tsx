@@ -33,9 +33,16 @@ const view = (over: Partial<Parameters<typeof BatchView>[0]> = {}, actions: Part
 
 describe("one batch of leads (the plan card, then progress)", () => {
   it("a plan with nobody in it says so in plain words and where to add leads: no dead end (owner's walkthrough, 23 Dec)", () => {
-    view({ initial: { ...planned, plan: { ...planned.plan, ready: 0, sample: [] } }, addLeadsHref: "/app/tenants/t1/import" });
+    view({ initial: { ...planned, plan: { ...planned.plan, ready: 0, sample: [], skipped: {} } }, addLeadsHref: "/app/tenants/t1/import" });
     expect(document.querySelector('[data-part="batch-nobody"]')).toHaveTextContent("There are no leads from this source yet, so nobody would be contacted.");
     expect(screen.getByRole("link", { name: "Add leads first" })).toHaveAttribute("href", "/app/tenants/t1/import");
+  });
+  it("a plan where everyone was skipped (no consent) gives that reason and points to consent, not 'no leads' (review of #1720)", () => {
+    view({ initial: { ...planned, plan: { ...planned.plan, ready: 0, sample: [], skipped: { ...planned.plan.skipped, no_consent: 40 } } }, addLeadsHref: "/app/tenants/t1/import" });
+    const line = document.querySelector('[data-part="batch-nobody"]');
+    expect(line).toHaveTextContent("Nobody in this plan can be contacted yet:");
+    expect(line).toHaveTextContent("must agree to be contacted first");
+    expect(line).not.toHaveTextContent("There are no leads from this source yet");
   });
   it("a plan with people in it has no such line", () => {
     view();

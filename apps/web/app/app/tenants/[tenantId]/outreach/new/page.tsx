@@ -11,6 +11,8 @@ import { getLang } from "@/i18n/get-lang";
 import { assistantLangOf } from "@/lib/outreach/language";
 import { isSourceTag, SOURCE_TAGS, type Goal, type SourceTag } from "@/lib/outreach/types";
 import { cardsMode, sourcesApiFor } from "@/lib/sources/server";
+import { listDeskLeads } from "@/lib/api/lead-desk";
+import { NO_FILTER } from "@/lib/lead-desk/leads";
 import { goalNames, languageNames, sourceNames } from "@/lib/outreach/words";
 import { outreachScreens } from "@/lib/screens/flag";
 
@@ -38,6 +40,12 @@ export default async function NewPlanPage({ params, searchParams }: PageProps<"/
   // no source in the address: the ONE way in asks first whom to contact (owner's walkthrough, 23 Dec): a file, a Google Sheet or a pasted list; "More" holds the other sources, the connected ones first, no webhook
   if (!isSourceTag(wantedSource)) return <WhomFirst words={words} lang={lang} base={base0} connected={await connectedTags(got.ctx.accessToken, tenantId)} goal={pick(query.goal)} />;
   const source = wantedSource;
+  // the people a plan could use: counted BEFORE the form (the database refuses a plan with nobody in it; review of #1720). Up to 100, "100+" beyond; a read that fails lets the form decide as before
+  const earlier = await countFrom(got.ctx.accessToken, tenantId, source);
+  const isEasy = EASY.includes(source);
+  if (earlier === 0 || (isEasy && pick(query.use) !== "earlier")) {
+    return <EarlierOrNew words={words} lang={lang} base={base0} source={source} sourceLabel={sourceNames(words)[source]} count={earlier} easy={isEasy} goal={pick(query.goal)} />;
+  }
   const wantedGoal = pick(query.goal);
   const goal: Goal = (["site_visit", "counselling", "appointment", "qualify", "test_drive", "site_measurement", "quote", "trial", "callback", "general"] as const).find((g) => g === wantedGoal) ?? "general";
   const sn = sourceNames(words);
@@ -111,6 +119,55 @@ function WhomFirst({ words, lang, base, connected, goal }: { words: Record<strin
           ))}
         </ul>
       </details>
+    </main>
+  );
+}
+
+/** How many leads of this source there are (pages of 25, at most 4 pages: 100 means "100+"); null = could not be read. */
+async function countFrom(token: string, tenantId: string, source: SourceTag): Promise<number | null> {
+  try {
+    let n = 0;
+    let cursor: string | null = null;
+    for (let page = 0; page < 4; page++) {
+      const r: { leads: unknown[]; nextCursor: string | null } = await listDeskLeads(token, tenantId, cursor, { ...NO_FILTER, source });
+      n += r.leads.length;
+      if (!r.nextCursor) return n;
+      cursor = r.nextCursor;
+    }
+    return n;
+  } catch {
+    return null;
+  }
+}
+
+/** After "A file" (and Google Sheet, pasted list): upload a new one, or use the people from earlier ones (with their number); with nobody from this source yet it says so and leads to the upload (planner, review of #1720). */
+function EarlierOrNew({ words, lang, base, source, sourceLabel, count, easy, goal }: { words: Record<string, string>; lang: string; base: string; source: SourceTag; sourceLabel: string; count: number | null; easy: boolean; goal: string | undefined }) {
+  const row = "flex min-h-11 items-center rounded-xl border border-line bg-surface px-4 text-base font-semibold text-ink hover:bg-surface-2";
+  const use = `${base}/outreach/new?${new URLSearchParams([["source", source], ["use", "earlier"], ...(goal ? [["goal", goal]] : [])])}`;
+  const n = count === null ? null : count >= 100 ? "100+" : String(count);
+  return (
+    <main className={pageMain} lang={lang}>
+      <PageTop title={words["ol.whom.title"] ?? "Whom do you want to contact?"} sub={sourceLabel} />
+      <p className="mt-3">
+        <Link href={`${base}/outreach/new`} className={backLink}>
+          {words["ol.back"]}
+        </Link>
+      </p>
+      {count === 0 ? <p data-part="from-none" className="mt-6 max-w-xl text-base">{words["ol.from.none"]}</p> : null}
+      <ul data-part="earlier-or-new" className="m-0 mt-6 flex max-w-xl list-none flex-col gap-2 p-0">
+        <li>
+          <Link href={`${base}/import`} className={row} data-choice="new">
+            {words[easy ? `ol.from.new.${source}` : "ol.new.nobody.add"] ?? words["ol.new.nobody.add"]}
+          </Link>
+        </li>
+        {count !== 0 ? (
+          <li>
+            <Link href={use} className={row} data-choice="earlier">
+              {n === null ? words["ol.from.earlier"] : (words["ol.from.earlier.n"] ?? "").replace("{n}", n)}
+            </Link>
+          </li>
+        ) : null}
+      </ul>
     </main>
   );
 }

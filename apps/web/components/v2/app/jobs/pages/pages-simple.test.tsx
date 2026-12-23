@@ -46,14 +46,14 @@ describe("Calls filters as a sentence (JOBS)", () => {
     expect(said(line("calls"))).toBe("Show all (4) calls from any time.");
     expect(screen.getByRole("searchbox")).toBeInTheDocument();
     // the status choice holds every status of the old chips, each with its count
-    const options = Array.from((screen.getByLabelText("Which calls") as HTMLSelectElement).options).map((o) => o.textContent);
+    const options = Array.from((screen.getByLabelText("How it ended") as HTMLSelectElement).options).map((o) => o.textContent);
     expect(options).toEqual(["all (4)", "completed (1)", "asked for a person (0)", "ended early (0)", "unanswered (1)", "refused (1)", "spam (0)", "live (1)"]);
   });
 
   it("a choice goes to the SAME address the old chip or dropdown led to", () => {
     const q = parseCallsQuery({ when: "7d", q: "sita" });
     draw(q);
-    pick("Which calls", "no_answer");
+    pick("How it ended", "no_answer");
     expect(nav.push).toHaveBeenLastCalledWith(callsHref(BASE, { ...q, status: "no_answer" }));
     pick("Date", "30d");
     expect(nav.push).toHaveBeenLastCalledWith(callsHref(BASE, { ...q, when: "30d" }));

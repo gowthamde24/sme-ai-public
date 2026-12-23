@@ -63136,7 +63136,7 @@
   "en": "A file (Excel or CSV)",
   "te": "ఒక ఫైల్ (Excel లేదా CSV)",
   "hi": "एक फ़ाइल (Excel या CSV)",
-  "kn": "ಒಂದು ಫೈಲ್ (Excel ಅಥವಾ CSV)",
+  "kn": "ಒಂದು ಫೈಲ್ (ಎಕ್ಸೆಲ್ ಅಥವಾ ಸಿಎಸ್‌ವಿ)",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -63147,7 +63147,7 @@
   "en": "A Google Sheet",
   "te": "ఒక Google Sheet",
   "hi": "एक Google Sheet",
-  "kn": "ಒಂದು Google Sheet",
+  "kn": "ಒಂದು ಗೂಗಲ್ ಶೀಟ್",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -63203,6 +63203,83 @@
   "te": "ముందు లీడ్స్ యాడ్ చేయండి",
   "hi": "पहले लीड जोड़ें",
   "kn": "ಮೊದಲು ಲೀಡ್ಸ್ ಸೇರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ol.from.none": {
+  "en": "There are no leads from here yet. Add them first; then make the campaign.",
+  "te": "ఇక్కడి నుండి ఇంకా లీడ్స్ లేవు. ముందు వాళ్ళని యాడ్ చేయండి; తర్వాత క్యాంపెయిన్ చేయండి.",
+  "hi": "यहाँ से अभी कोई लीड नहीं है। पहले उन्हें जोड़ें; फिर कैंपेन बनाएँ।",
+  "kn": "ಇಲ್ಲಿಂದ ಇನ್ನೂ ಲೀಡ್ಸ್ ಇಲ್ಲ. ಮೊದಲು ಅವರನ್ನು ಸೇರಿಸಿ; ನಂತರ ಕ್ಯಾಂಪೇನ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ol.from.new.excel_upload": {
+  "en": "Upload a new file",
+  "te": "కొత్త ఫైల్ అప్‌లోడ్ చేయండి",
+  "hi": "नई फ़ाइल अपलोड करें",
+  "kn": "ಹೊಸ ಫೈಲ್ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ol.from.new.google_sheet": {
+  "en": "Link a new Google Sheet",
+  "te": "కొత్త Google Sheet లింక్ చేయండి",
+  "hi": "नई Google Sheet जोड़ें",
+  "kn": "ಹೊಸ ಗೂಗಲ್ ಶೀಟ್ ಲಿಂಕ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ol.from.new.pasted_list": {
+  "en": "Paste a new list",
+  "te": "కొత్త లిస్ట్ పేస్ట్ చేయండి",
+  "hi": "नई लिस्ट पेस्ट करें",
+  "kn": "ಹೊಸ ಲಿಸ್ಟ್ ಪೇಸ್ಟ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ol.from.earlier": {
+  "en": "Use people from earlier ones",
+  "te": "ఇంతకు ముందు వాటిలోని వాళ్ళని వాడండి",
+  "hi": "पहले वालों के लोगों को इस्तेमाल करें",
+  "kn": "ಹಿಂದಿನವುಗಳಲ್ಲಿನ ಜನರನ್ನು ಬಳಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ol.from.earlier.n": {
+  "en": "Use people from earlier ones ({n})",
+  "te": "ఇంతకు ముందు వాటిలోని వాళ్ళని వాడండి ({n})",
+  "hi": "पहले वालों के लोगों को इस्तेमाल करें ({n})",
+  "kn": "ಹಿಂದಿನವುಗಳಲ್ಲಿನ ಜನರನ್ನು ಬಳಸಿ ({n})",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ol.new.nobody.skipped": {
+  "en": "Nobody in this plan can be contacted yet: {why}. People must agree to be contacted first; ask them, or add people who agreed.",
+  "te": "ఈ ప్లాన్‌లో ఇంకా ఎవరినీ కాంటాక్ట్ చేయలేం: {why}. ముందు వాళ్ళు ఒప్పుకోవాలి; వాళ్ళని అడగండి, లేదా ఒప్పుకున్న వాళ్ళని యాడ్ చేయండి.",
+  "hi": "इस प्लान में अभी किसी से संपर्क नहीं हो सकता: {why}। लोगों को पहले संपर्क के लिए सहमति देनी होगी; उनसे पूछें, या सहमति देने वालों को जोड़ें।",
+  "kn": "ಈ ಪ್ಲಾನ್‌ನಲ್ಲಿ ಇನ್ನೂ ಯಾರನ್ನೂ ಸಂಪರ್ಕಿಸಲು ಆಗುವುದಿಲ್ಲ: {why}. ಮೊದಲು ಅವರು ಒಪ್ಪಬೇಕು; ಅವರನ್ನು ಕೇಳಿ, ಅಥವಾ ಒಪ್ಪಿದವರನ್ನು ಸೇರಿಸಿ.",
   "status": {
    "te": "draft",
    "hi": "draft",
