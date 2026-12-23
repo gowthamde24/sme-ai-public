@@ -85,7 +85,7 @@ describe("reading and switching", () => {
   it("the switch asks PATCH with {enabled}; the mock answers from the job's own state", async () => {
     h.mode.v = "on";
     h.req.mockResolvedValueOnce({ ...wire, enabled: false, status: "paused" });
-    expect(await setJobEnabled("tok", T, J, false)).toEqual({ id: J, enabled: false, status: "paused" });
+    expect(await setJobEnabled("tok", T, J, false)).toEqual({ id: J, enabled: false, status: "paused", result: { code: wire.result.code, params: wire.result.params }, planGate: null });
     expect(h.req).toHaveBeenCalledWith(`/v1/tenants/${T}/jobs/${J}`, "tok", { method: "PATCH", body: JSON.stringify({ enabled: false }) });
     h.mode.v = "mock";
     expect(await setJobEnabled("tok", T, MOCK_JOBS[0].id, false)).toMatchObject({ enabled: false, status: "paused" });
