@@ -26,7 +26,7 @@ Checking writes nothing.
 ## Price ranges
 A quote outside this range shows a warning; it never blocks the quote.
 [button type=button: Add an item type]
-[Add a saree type with a price-list code](/app/tenants/22222222-2222-2222-2222-222222222222/products/new)
+[Add a product with a price-list code](/app/tenants/22222222-2222-2222-2222-222222222222/products/new)
 {label="Item types, in order"}
 table "Item types, in order":
   | th Name | th Code | th Can be used | th Position | th Lowest price | th Highest price | th Edit |
