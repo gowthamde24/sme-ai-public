@@ -297,10 +297,11 @@ export async function getLowStock(accessToken: string, tenantId: string): Promis
   return parseLowStock(await apiRequest(tenantPath(tenantId, "low-stock"), accessToken));
 }
 /** Sets the count (or stops counting with null). The answer is the item; only that it came back is checked. */
-export async function putQuantity(accessToken: string, tenantId: string, itemId: string, quantity: number | null): Promise<void> {
+export async function putQuantity(accessToken: string, tenantId: string, itemId: string, quantity: number | null): Promise<StockStatus | null> {
   if (quantity !== null && (!Number.isInteger(quantity) || quantity < 0 || quantity > MAX_QUANTITY)) throw new ApiContractError("quantity");
   const json = await apiRequest(tenantPath(tenantId, `items/${idOf(itemId)}/quantity`), accessToken, { method: "PUT", body: JSON.stringify({ quantity }) });
   if (!isRecord(json) || json.id !== itemId) throw new ApiContractError("Unexpected quantity answer.");
+  return STOCK_STATUSES.find((s) => s === json.stock_status) ?? null; // the count may have changed it (0 = out of stock)
 }
 
 /**

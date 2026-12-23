@@ -70,6 +70,8 @@ export function buildProduct(id: string, f: SellForm["products"], prior: Product
   if (f.colours.length < 1 || f.colours.length > MAX_COLOURS || new Set(f.colours).size !== f.colours.length || !f.colours.every((c) => (COLOURS as readonly string[]).includes(c))) return no("colours", "colours");
   const count = f.count.trim() === "" ? null : countNumber(f.count);
   if (f.count.trim() !== "" && count === null) return no("count", "count");
+  // out of stock opens as a count of 0: left at 0 it stays as it is, and a count that nobody wrote is never stored (one marked out by hand may have none, or 3)
+  const stillOut = count === 0 && prior?.stock.state === "sold_out";
   // the exact price is the Owner's; an Admin's typed price only chooses the band the catalogue keeps for everyone
   // no price: the range the owner chose, or none ("" = none, then the assistant says that the shop tells the price); never one of ours (a customer can be told it)
   const band = paise !== null ? bandOfPaise(paise) : f.band === undefined ? prior?.priceBand ?? null : f.band === "" ? null : PRICE_BANDS.find((b) => b === f.band);
@@ -84,7 +86,7 @@ export function buildProduct(id: string, f: SellForm["products"], prior: Product
       pricePaise: ownerPrice && paise !== null ? paise : prior?.pricePaise ?? null,
       priceBand: band,
       colours: f.colours,
-      stock: { state: count === 0 ? "sold_out" : f.stock, count },
+      stock: { state: count === 0 ? "sold_out" : f.stock, count: stillOut ? prior.stock.count : count },
       // the assistant tells the fabric to customers: the one chosen, else the item's own, else what the name says, never one of ours
       keep: { ...(prior?.keep ?? { zari: "none", border: null, occasions: [], active: false }), fabric: FABRICS.find((x) => x === f.fabric) ?? prior?.keep.fabric ?? guessFabric(name) ?? "other" },
     },
@@ -182,6 +184,10 @@ export function productSaveInput(entry: ProductEntry, owner: boolean, typedPrice
     ...(owner && paise !== null ? { price: { rupees: paise / 100 } } : {}),
   };
 }
+
+/** Sold out by its count, and a count is written now with the stock choice left as it opened: the count brings the item back, as what it was (in stock, or made to order). */
+export const backByCount = (entry: ProductEntry, prior: ProductEntry | null): boolean =>
+  prior?.stock.state === "sold_out" && prior.stock.count === 0 && entry.stock.state === "in_stock" && (entry.stock.count ?? 0) > 0;
 
 /** The form with the price of another one (the heard price, once the owner says it is right). */
 export function withPriceOf<S extends SellStyle>(style: S, form: SellForm[S], heard: SellForm[S]): SellForm[S] {

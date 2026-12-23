@@ -3,13 +3,17 @@
 --   2. catalogue_item_save: the newest version (20261110090000), only without "p_price_band is null -> invalid". Rights and search_path as they are.
 --   3. catalogue_quantity_set (20261231350000): the count set from the assistant's chat also corrects the stock status, so the assistant never sells what is at 0. 0 = out of stock. Above 0 brings back
 --      ONLY an item that was out of stock because of its count (its count was 0); one the owner marked out by hand stays out, and the assistant asks the owner. Null (stop counting) changes no status.
+--   4. catalogue_items.made_to_order_before (new, false for every row): the item was made to order when it went out of stock, so a count above 0 makes it made to order again, not "in stock". Written only by the two
+--      functions above; no reader shows it.
 -- No data is changed. Release: this migration, then the API, then the web (only the new web form makes an empty range). An old API or web cannot read a row without a range.
 -- WAY BACK: give every row without a range one (update ... set price_band = ... where item_kind = 'saree' and price_band is null: the owner's choice, never ours), then put back the constraint of
--- 20261123090100 and the functions of 20261110090000 and 20261231350000.
+-- 20261123090100 and the functions of 20261110090000 and 20261231350000, and drop the column made_to_order_before.
 
 alter table public.catalogue_items drop constraint catalogue_items_saree_shape;
 alter table public.catalogue_items add constraint catalogue_items_saree_shape check (
   item_kind <> 'saree' or (fabric is not null and colours is not null and sell_unit is null and area_unit is null));
+alter table public.catalogue_items add column made_to_order_before boolean not null default false;
+comment on column public.catalogue_items.made_to_order_before is 'SAFE: true = the item was made to order when it went out of stock; a count above 0 brings that back';
 comment on column public.catalogue_items.price_band is 'SAFE: a closed word, or null when the shop gave no range. CLEAN-EXEMPT: closed CHECK list';
 
 create or replace function public.catalogue_item_save(
@@ -71,6 +75,7 @@ begin
     begin
       update public.catalogue_items
          set name = v_name, fabric = p_fabric, colours = v_colours, zari = p_zari, border = v_border, occasions = v_occ, price_band = p_price_band,
+             made_to_order_before = p_stock_status = 'out_of_stock' and case when stock_status = 'out_of_stock' then made_to_order_before else stock_status = 'made_to_order' end,
              stock_status = p_stock_status, active = p_active, updated_by = v_uid, updated_at = now(),
              price_paise = case when p_change_price then p_price_paise else price_paise end
        where id = p_item_id returning * into m;
@@ -99,8 +104,11 @@ begin
   update public.catalogue_items x
      set quantity = p_quantity, updated_by = auth.uid(),
          stock_status = case when p_quantity = 0 then 'out_of_stock'
-                             when p_quantity > 0 and x.quantity = 0 and x.stock_status = 'out_of_stock' then 'in_stock'
-                             else x.stock_status end
+                             when p_quantity > 0 and x.quantity = 0 and x.stock_status = 'out_of_stock' then case when x.made_to_order_before then 'made_to_order' else 'in_stock' end
+                             else x.stock_status end,
+         made_to_order_before = case when p_quantity = 0 and x.stock_status <> 'out_of_stock' then x.stock_status = 'made_to_order'
+                                     when p_quantity > 0 and x.quantity = 0 then false
+                                     else x.made_to_order_before end
    where x.tenant_id = p_tenant_id and x.id = p_item_id returning * into m;
   if not found then
     raise exception 'not found' using errcode = 'P0002';

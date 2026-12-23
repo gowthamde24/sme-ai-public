@@ -41,6 +41,15 @@ select is(pg_temp.save('p4', null, 'made_to_order'), 'ok', 'B8 made to order');
 select is(pg_temp.count('p4', '2'), 'made_to_order/2', 'B9 ... stays made to order');
 select is(pg_temp.count('p4', 'null'), 'made_to_order/-', 'B10 to stop counting changes no status');
 select is(pg_temp.count('p4', '1', 'a_sales'), 'ERR:42501', 'B11 Sales still cannot set a count');
+select is(pg_temp.count('p4', '0'), 'out_of_stock/0', 'C1 made to order, then a count of 0: out of stock');
+select is(pg_temp.count('p4', '0'), 'out_of_stock/0', 'C2 ... also when it is said twice');
+select is(pg_temp.count('p4', '6'), 'made_to_order/6', 'C3 ... and a count above 0 makes it made to order again');
+select is(pg_temp.save('p4', null, 'out_of_stock'), 'ok', 'C4 the web form saves the status first');
+select is(pg_temp.count('p4', '0'), 'out_of_stock/0', 'C5 ... then the count');
+select is(pg_temp.save('p4', null, 'out_of_stock'), 'ok', 'C6 another field is saved while it is out');
+select is(pg_temp.count('p4', '2'), 'made_to_order/2', 'C7 ... and it still comes back as made to order');
+select is(pg_temp.save('p4', null, 'in_stock'), 'ok', 'C8 the owner says in stock');
+select is(pg_temp.count('p4', '0') || ' ' || pg_temp.count('p4', '2'), 'out_of_stock/0 in_stock/2', 'C9 ... then it comes back in stock');
 
 select * from finish();
 rollback;
