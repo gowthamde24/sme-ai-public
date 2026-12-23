@@ -353,8 +353,8 @@ def ensure_honest(customer_turn: str, text: str, gloss_en: str, language: str, b
         return text, gloss_en
     goods = about_the_goods(customer_turn)
     claims = claims_to_be_human(gloss_en, about_goods=goods) or claims_to_be_human(text, about_goods=goods)
-    if about_this_thing(customer_turn) and not _RECORDING.search(customer_turn) and not claims:
-        return text, gloss_en   # "ఇది మెషినా?" in writing: about the goods
+    if about_this_thing(customer_turn) and not _RECORDING.search(customer_turn) and not claims and not (_A_NAME.search(gloss_en) or _A_NAME.search(text)):
+        return text, gloss_en   # "ఇది మెషినా?" in writing: about the goods (a reply that introduces somebody by name gets the AI sentence in front)
     honest, honest_en = honest_answer(language, business), honest_answer("en", business)
     if claims:
         return honest, honest_en
@@ -418,7 +418,7 @@ _OF_ITSELF = re.compile(
 # ... and only when it names the goods or how they are made: "this is not a machine, this is Priya from the shop" is a claim
 _MADE = re.compile(rf"(?<![A-Za-z\u0900-\u0d7f])(?:{GOODS}|hand[\s-]?\w+|(?:hand)?woven|weav\w+|\w*loom|by\s+hand|made\s+(?:by|of|from|with|in)|చేతితో|చేత్తో|నేసిన|हाथ\s+से|बुन|ಕೈಯಿಂದ|ನೇಯ್)", re.IGNORECASE)
 _THE_SHOP = re.compile(r"(?<!made )\b(?:from|at|of)\b[^.?!,;]*|(?:\b\w+\s+){0,3}\b(?:shop|store|showroom|textiles|silks|team|staff)\b", re.IGNORECASE)   # (a shop's name can have silk in it)
-_A_NAME = re.compile(r"\b(?i:i\s*am|i'm|my\s+name\s+is|this\s+side)\s+[A-Z][a-z]+|\b(?i:this\s+is)\s+[A-Z][a-z]+\s*(?:,|(?i:from|here|speaking|of|at)\b)")
+_A_NAME = re.compile(r"\b(?i:i\s*am|i'm|my\s+name\s+is|this\s+side)\s+[A-Z][a-z]+|\b(?i:this\s+is)\s+[A-Z][a-z]+\s*(?:,|(?i:from|here|speaking|of|at)\b)|\b[A-Z][a-z]+\s+speaking\b")
 
 
 def _names_the_goods(text: str) -> bool:

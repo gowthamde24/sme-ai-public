@@ -11,8 +11,11 @@ from typing import Any
 import pytest
 
 from app.conversation.fakes import FakeLlm
+from app.opening.source_phrase import number_from, visit_tag
 from app.telephony import outcome, persona, triggers
+from app.telephony.call_session import CallAgain
 from app.telephony.inbound_routes import _do_not_call_recorder
+from app.telephony.language_ear import Heard
 from app.telephony.phone_llm import PhoneLlm
 
 # the owner said "don't call again"; this is what the recogniser wrote
@@ -193,7 +196,6 @@ ASKED_ABOUT = [
     "delete my number, who gave you my number",
     "delete my number, I never gave it to you",
     "delete my number, you have the wrong number",
-    "who gave you my number",
     "I never gave it to you",
     "मेरा नंबर डिलीट करो, किसने दिया आपको",
     "నా నంబర్ డిలీట్ చేయండి, ఎవరు ఇచ్చారు",
@@ -414,6 +416,10 @@ def test_yes_and_please_call_in_one_answer_is_not_clear(said: str) -> None:
 
 
 BOOKINGS = [
+    "I will report you to the manager about my order",
+    "I'll report your number to the bank for the refund",
+    "aapko room block kar dunga",
+    "మీకు రూమ్ బ్లాక్ చేస్తాను",
     "I will block your slot for tomorrow",
     "I will block you two rooms",
     "I will report you the reading",
@@ -435,13 +441,94 @@ def test_a_booking_or_a_report_is_no_refusal_and_yes_after_it_ends_nothing(said:
 
 
 THREATS = ["I'm going to report you", "I will block this number", "report chesthanu"]
-THREATS += ["block kar dunga", "ब्लॉक कर दूँगा", "బ్లాక్ చేస్తా", "ಬ್ಲಾಕ್ ಮಾಡ್ತೀನಿ"]
+THREATS += ["main tumhe block kar dunga", "मैं आपको ब्लॉक कर दूँगा", "नंबर ब्लॉक कर दूंगा"]
+THREATS += ["మిమ్మల్ని బ్లాక్ చేస్తాను", "ನಿಮ್ಮನ್ನ ಬ್ಲಾಕ್ ಮಾಡ್ತೀನಿ"]
+THREATS += ["block karunga", "block chesthanu", "block kar dunga", "ब्लॉक कर दूँगा"]
+THREATS += ["బ్లాక్ చేస్తా", "ಬ್ಲಾಕ್ ಮಾಡ್ತೀನಿ"]
 
 
 @pytest.mark.parametrize("said", THREATS)
 def test_a_threat_is_asked_about_once_and_yes_ends_the_calls(said: str) -> None:
     replies, events, _ = _call("x", said, "అవును")
     assert replies == [persona.DNC_CONFIRM["te"], persona.STOP_ACK["te"]] and events == ["stop"]
+
+
+BARE_BLOCK = ["block karunga", "block chesthanu", "బ్లాక్ చేస్తా", "ब्लॉक कर दूँगा", "ಬ್ಲಾಕ್ ಮಾಡ್ತೀನಿ"]
+ABOUT_A_BOOKING = ["We have a room for two days.", "ఏ డేట్ కావాలి అండీ?", "कौन सा स्लॉट चाहिए?"]
+ABOUT_A_BOOKING += ["ಟೇಬಲ್ ಬೇಕಾ?", "Shall I keep the appointment?"]
+
+
+@pytest.mark.parametrize("said", BARE_BLOCK)
+def test_block_it_after_a_booking_question_is_the_booking(said: str) -> None:
+    for ours in ABOUT_A_BOOKING:
+        assert triggers.refusal_kind(said, ours) is None, ours
+        replies, events, llm = _call(ours, "hello there", said, "అవును")
+        assert replies == [ours] * 3 and events == [] and not llm.awaiting_confirm
+    assert triggers.refusal_kind(said, "The price is 900 rupees.") == "unsure"
+    assert triggers.refusal_kind("tumhe block kar dunga", ABOUT_A_BOOKING[0]) == "unsure"
+
+
+def test_the_second_recogniser_knows_what_was_said_before_too() -> None:
+    for ours, kept in (("We have a room for two days.", None), ("It is 900 rupees.", "unsure")):
+        again = CallAgain()
+        again.said(1, "hmm", ours)
+        again.heard(1, "hmm", Heard("hi", 0.99, "ब्लॉक कर दूँगा"))
+        assert again.take() == kept
+
+
+WHOSE_NUMBER = [
+    "who gave you this number",
+    "Who is this? Who gave you my number?",
+    "where did you get my number",
+    "mera number kisne diya",
+    "मेरा नंबर आपको किसने दिया",
+    "నా నంబర్ మీకు ఎవరు ఇచ్చారు",
+    "ನನ್ನ ನಂಬರ್ ಯಾರು ಕೊಟ್ಟರು",
+]
+
+
+@pytest.mark.parametrize("said", WHOSE_NUMBER)
+def test_who_gave_you_my_number_is_answered_and_is_no_refusal(said: str) -> None:
+    assert triggers.refusal_kind(said) is None and triggers.asks_whose_number(said)
+    replies, events, llm = _call("సరే అండీ.", said, "ధర ఎంత")
+    line = persona.NUMBER_FROM["te"]["unknown"].replace("{business}", "B")
+    assert replies == [line + " " + persona.OFFER_NO_CALLS["te"], "సరే అండీ."]
+    assert events == [] and not llm.awaiting_confirm
+    # the offer is taken: at once when it is said, after one question when it is only a "yes"
+    assert _call("x", said, "కాల్ చేయకండి")[1] == ["stop"]
+    replies, events, _ = _call("x", said, "అవును", "అవును")
+    assert replies[1:] == [persona.DNC_CONFIRM["te"], persona.STOP_ACK["te"]] and events == ["stop"]
+
+
+OTHER_NUMBER_TALK = ["who gave my number to the courier", "note my number", "నా నంబర్ ఇది"]
+
+
+@pytest.mark.parametrize("said", OTHER_NUMBER_TALK)
+def test_other_talk_about_a_number_is_not_that_question(said: str) -> None:
+    assert not triggers.asks_whose_number(said)
+
+
+def test_a_refusal_beside_that_question_stays_a_refusal() -> None:
+    both = "who gave you my number? don't call me again"
+    assert _call("x", both)[1] == ["stop"]
+    assert _call("x", "delete my number, who gave you my number")[0] == [persona.DNC_CONFIRM["te"]]
+
+
+def test_the_answer_says_where_the_number_is_from_only_when_it_is_known() -> None:
+    assert number_from("website_form") == number_from("whatsapp") == "enquiry"
+    assert number_from(visit_tag("sarees")) == "visit"
+    assert number_from(None) == number_from("sheet") == "unknown"
+
+    async def ask(known: str, said: str) -> str:
+        llm = PhoneLlm(FakeLlm(("x",)), "Sri Silks", lambda: "en")
+        llm.number_from = known
+        return "".join([p async for p in llm.stream("s", [{"role": "user", "content": said}], "m")])
+
+    for known in ("enquiry", "visit", "unknown"):
+        said = asyncio.run(ask(known, "who gave you my number"))
+        assert said.startswith(persona.NUMBER_FROM["en"][known].replace("{business}", "Sri Silks"))
+    said = asyncio.run(ask("unknown", "are you a robot? who gave you my number"))
+    assert said.startswith(persona.HONEST_AI["en"]) and persona.OFFER_NO_CALLS["en"] in said
 
 
 def _call(model: str, *turns: str) -> tuple[list[str], list[str], PhoneLlm]:

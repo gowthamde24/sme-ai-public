@@ -69,14 +69,39 @@ _ANOTHER_NUMBER = re.compile(
     r"\b(?:new|naya|kotta|kottha|hosa)\s+(?:(?:phone|mobile)\s+)?number\b|\bnew\s+one\s+is\b|\bgave\s+(?:you\s+)?(?:a|the)\s+wrong\s+(?:one|number)\b|\bnumber\s+(?:is\s+|has\s+|was\s+)?changed\b|\bchanged\s+my\s+(?:phone\s+|mobile\s+)?number\b"
     r"|కొత్త\s*(?:నంబర్|నెంబర్|number)|(?:नया|नये|नए)\s*(?:नंबर|नम्बर|number)|ಹೊಸ\s*(?:ನಂಬರ್|ನಂಬರು|number)"
 )
-# "who gave you my number?", "I am going to report you", "report chesthanu", "block kar dunga": asked about, without any "if you call me"
+# "I never gave you my number", "I am going to report you", "report chesthanu", "tumhe block kar dunga": asked about, without any "if you call me"
+_ENDS_HERE = r"(?=\s*(?:$|[,.!?]|(?:right\s+)?now\b|today\b|if\b))"
+_BLOCK_LATIN = r"block\s+(?:chest(?:h)?a(?:nu|mu)?|cheyistha(?:nu)?|kar\s*(?:doo?n?g[ai]|du?ng[ai]|denge)|karoo?ng[ai]|karung[ai]|karenge|madta?ini|maadtini|madthini)"
+_BLOCK_TE = r"(?:బ్లాక్|block)\s*(?:చేస్తా|కొడతా)(?:ను|ము|మ్)?"
+_BLOCK_HI = r"(?:ब्लॉक|block)\s*(?:करूँग|करूंग|करेंग|कर\s*दूँग|कर\s*दूंग|कर\s*देंग)[ाीे]"
+_BLOCK_KN = r"(?:ಬ್ಲಾಕ್|block)\s*(?:ಮಾಡ್ತೀನಿ|ಮಾಡ್ತೀವಿ|ಮಾಡುತ್ತೇನೆ|ಮಾಡುತ್ತೇವೆ|ಮಾಡ್ತೇನೆ|ಮಾಡ್ತೇವೆ)"
+_BARE_BLOCK = re.compile(rf"^\W*(?:{_BLOCK_LATIN}|{_BLOCK_TE}|{_BLOCK_HI}|{_BLOCK_KN})\W*$")
 _THREAT = re.compile(
-    r"\bwho\s+(?:gave|has\s+given)\s+(?:you\s+my\s+(?:phone\s+|mobile\s+)?number|my\s+(?:phone\s+|mobile\s+)?number\s+to\s+you)\b|\bnever\s+gave\s+(?:you\s+my\s+(?:phone\s+|mobile\s+)?number|my\s+(?:phone\s+|mobile\s+)?number\s+to\s+you)\b|^\W*i\s+never\s+gave\s+it\s+to\s+you\W*$"
-    # the object ends there: "I will block you two rooms" and "I will report you the reading" are not threats
-    r"|\bi(?:\s+will|\s+shall|'ll|\s+am\s+going\s+to|'m\s+going\s+to|\s+am\s+gonna|'m\s+gonna)\s+(?:(?:surely|definitely|also|just)\s+)?(?:report|block)\s+(?:you|(?:this|your)\s+number)(?=\s*(?:$|[,.!?]|(?:right\s+)?now\b|today\b|if\b|to\b))"
-    # with no object it can be a room, a date or a lab report: only when it is all that was said
-    r"|^\W*(?:(?:report|block)\s+(?:chest(?:h)?a(?:nu|mu)?|cheyistha(?:nu)?|kar\s*(?:doo?n?g[ai]|du?ng[ai]|denge)|karoo?ng[ai]|karung[ai]|karenge|madta?ini|maadtini|madthini)"
-    r"|(?:రిపోర్ట్|బ్లాక్)\s*(?:చేస్తా|కొడతా)(?:ను|ము|మ్)?|(?:रिपोर्ट|ब्लॉक)\s*(?:करूँग|करूंग|करेंग|कर\s*दूँग|कर\s*दूंग|कर\s*देंग)[ाीे]|(?:ರಿಪೋರ್ಟ್|ಬ್ಲಾಕ್)\s*(?:ಮಾಡ್ತೀನಿ|ಮಾಡ್ತೀವಿ|ಮಾಡುತ್ತೇನೆ|ಮಾಡುತ್ತೇವೆ|ಮಾಡ್ತೇನೆ|ಮಾಡ್ತೇವೆ))\W*$"
+    r"\bnever\s+gave\s+(?:you\s+my\s+(?:phone\s+|mobile\s+)?number|my\s+(?:phone\s+|mobile\s+)?number\s+to\s+you)\b|^\W*i\s+never\s+gave\s+it\s+to\s+you\W*$"
+    # the object ends there: "I will block you two rooms", "I will report you the reading" and "I will report you to the manager about my order" are not threats
+    r"|\bi(?:\s+will|\s+shall|'ll|\s+am\s+going\s+to|'m\s+going\s+to|\s+am\s+gonna|'m\s+gonna)\s+(?:(?:surely|definitely|also|just)\s+)?(?:report|block)\s+(?:you|(?:this|your)\s+number)"
+    rf"(?:{_ENDS_HERE}|(?=\s+to\s+(?:the\s+)?(?:police|cops|cyber\w*|consumer\s+\w+|court|trai|authorit\w+)\b))"
+    # with no object it can be a lab report: only when it is all that was said
+    r"|^\W*(?:report\s+(?:chest(?:h)?a(?:nu|mu)?|cheyistha(?:nu)?|kar\s*(?:doo?n?g[ai]|du?ng[ai]|denge)|karoo?ng[ai]|karung[ai]|karenge|madta?ini|maadtini|madthini)"
+    r"|రిపోర్ట్\s*(?:చేస్తా|కొడతా)(?:ను|ము|మ్)?|रिपोर्ट\s*(?:करूँग|करूंग|करेंग|कर\s*दूँग|कर\s*दूंग|कर\s*देंग)[ाीे]|ರಿಪೋರ್ಟ್\s*(?:ಮಾಡ್ತೀನಿ|ಮಾಡ್ತೀವಿ|ಮಾಡುತ್ತೇನೆ|ಮಾಡುತ್ತೇವೆ|ಮಾಡ್ತೇನೆ|ಮಾಡ್ತೇವೆ))\W*$"
+    # you, or a number, right before it: nobody books that
+    rf"|\b(?:tumhen?|tumko|tujhe|aapko|aap\s+ko|mimmalni|ninnu|nimmannu?|ninnannu?|number)\s+{_BLOCK_LATIN}{_ENDS_HERE}"
+    rf"|(?:మిమ్మల్ని|మిమ్మల్నీ|మిమ్మలని|నిన్ను|(?:నంబర్|నెంబర్|number)(?:\s*ని)?)\s*{_BLOCK_TE}{_ENDS_HERE}"
+    rf"|(?:तुम्हें|तुम्हे|तुमको|तुझे|आपको|आप\s+को|नंबर|नम्बर|number)\s*(?:को\s*)?{_BLOCK_HI}{_ENDS_HERE}"
+    rf"|(?:ನಿಮ್ಮನ್ನ|ನಿಮ್ಮನ್ನು|ನಿನ್ನನ್ನ|ನಿನ್ನನ್ನು|ನಿನ್ನ|(?:ನಂಬರ್|number)\s*(?:ನ್ನು|ನ್ನ|ಅನ್ನು)?)\s*{_BLOCK_KN}{_ENDS_HERE}"
+)
+_BOOKING = re.compile(
+    r"\b(?:rooms?|tables?|slots?|dates?|seats?|book(?:ing|ings|ed)?|appointments?|reserv\w+|block)\b|రూమ్|రూం|టేబుల్|స్లాట్|డేట్|తేదీ|సీట్|బుక్|బ్లాక్|అపాయింట్|रूम|कमर|टेबल|स्लॉट|डेट|तारीख|सीट|बुक|ब्लॉक|अपॉइंट|अपॉइन्ट"
+    r"|ರೂಮ್|ರೂಂ|ಟೇಬಲ್|ಸ್ಲಾಟ್|ಡೇಟ್|ದಿನಾಂಕ|ಸೀಟ್|ಬುಕ್|ಬ್ಲಾಕ್|ಅಪಾಯಿಂಟ್"
+)
+# "who gave you my number?": a question, answered with what is known and the offer not to call again; no refusal by itself. The Indian lines are drafts, not read by a native speaker.
+_WHOSE_NUMBER = re.compile(
+    r"\bwho\s+(?:(?:has\s+)?given?|gave)\s+(?:you\s+(?:my|this)\s+(?:phone\s+|mobile\s+)?number|(?:my|this)\s+(?:phone\s+|mobile\s+)?number\s+to\s+you)\b|\b(?:where|how)\s+(?:did|do|have)\s+you\s+(?:get|got|have|find)\s+(?:my|this)\s+(?:phone\s+|mobile\s+)?number\b"
+    r"|\bmera\s+(?:phone\s+)?number\s+(?:(?:aapko|aap\s+ko|tumhen?|tumko)\s+)?(?:kisne\s+(?:diya|di|de\s+diya)|kaha+n?\s+se\s+mila)\b|\bkisne\s+(?:diya|di)\s+(?:(?:aapko|aap\s+ko|tumhen?|tumko)\s+)?mera\s+(?:phone\s+)?number\b"
+    r"|\bna+\s+(?:phone\s+)?(?:number|nambar)\s+(?:(?:meeku|miku|neeku)\s+)?(?:evaru\s*i(?:ch)?cha+ru|evari?chcha+ru)\b|\bnanna\s+(?:phone\s+)?number\s+(?:(?:nimage|nimge)\s+)?ya+ru\s+kott(?:aru|ru)\b"
+    r"|నా\s*(?:ఫోన్\s*|phone\s*)?(?:నంబర్|నెంబర్|number)\s*(?:(?:మీకు|నీకు)\s*)?(?:ఎవరు\s*ఇచ్చా|ఎవరిచ్చా|ఎలా\s*(?:వచ్చింది|దొరికింది|తెలుసు)|ఎక్కడ(?:ి\s*నుంచి|\s*నుంచి)?\s*(?:వచ్చింది|దొరికింది))"
+    r"|(?:मेरा|मेरे|ये|यह)\s+(?:फोन\s*|phone\s*)?(?:नंबर|नम्बर|number)\s*(?:(?:आपको|आप\s+को|तुम्हें|तुम्हे|तुमको)\s*)?(?:किसने\s*(?:दिया|दे\s*दिया)|(?:कहाँ|कहां|किधर)\s*से\s*मिला|कैसे\s*मिला)|किसने\s*दिया\s*(?:(?:आपको|तुम्हें|तुमको)\s*)?मेरा\s*(?:फोन\s*)?(?:नंबर|नम्बर|number)"
+    r"|(?:ನನ್ನ|ಈ)\s*(?:ಫೋನ್\s*|phone\s*)?(?:ನಂಬರ್|ನಂಬರು|number)\s*(?:(?:ನಿಮಗೆ|ನಿಮ್ಗೆ|ನಿನಗೆ)\s*)?(?:ಯಾರು\s*ಕೊಟ್ಟ|(?:ಎಲ್ಲಿಂದ|ಎಲ್ಲಿ|ಹೇಗೆ)\s*ಸಿಕ್ಕ?[ಿ್])"
 )
 # "don't call it ...": the recogniser's way of writing "don't call, it is late" too, so it is always asked about, unless a name for goods follows ("don't call it silk if it is cotton")
 _CALL_IT = re.compile(r"\b(?:do\s+not|don't|dont|never|stop|not\s+to)\s+(?:\w+\s+){0,2}?(?:call|phone|ring|contact|disturb)(?:ing)?\s+it\s+(?!again\b|any)(?!(?:a\s+|an\s+|real\s+)?" + GOODS + r")\w")
@@ -235,10 +260,21 @@ def _clear_wish(text: str) -> bool:
     return len(numbers) <= 2 and all(w in _HARMLESS or gendered_words(w) for w in words if w not in numbers)   # (a title is how they speak to us)
 
 
-def refusal_kind(text: str) -> str | None:
+def asks_whose_number(text: str) -> bool:
+    """"Who gave you my number?" in the caller's words."""
+    return any(_WHOSE_NUMBER.search(t) for t in hindi_spellings(_norm(text)))
+
+
+def bare_yes(text: str) -> bool:
+    """Only a yes: after "if you do not want our calls, tell me" nobody can say what it means."""
+    return len(text.split()) <= 3 and _YES.search(_norm(text)) is not None
+
+
+def refusal_kind(text: str, after: str = "") -> str | None:
     """"stop": do not call again (the stated forms, or a total refusal in the same breath as any word for calling); "unsure": a refusal and calling are mixed in a way that is not clear, so ask once;
-    None: neither (a "not now, call later" without a refusal, an ordinary "no")."""
-    heard = {_refusal_of(t) for t in hindi_spellings(_norm(text))}
+    None: neither (a "not now, call later" without a refusal, an ordinary "no"). `after`: what we had said just before ("shall I keep the room?" - "block karunga" is then a booking)."""
+    booking = _BOOKING.search(_norm(after)) is not None
+    heard = {None if booking and _BARE_BLOCK.search(t) else _refusal_of(t) for t in hindi_spellings(_norm(text))}
     return "stop" if "stop" in heard else "unsure" if "unsure" in heard else None
 
 
@@ -251,7 +287,7 @@ def _refusal_of(t: str) -> str | None:
         return "unsure" if _LATER_RE.search(t) else "stop"
     if _CALL_IT.search(t):
         return "unsure"
-    if (_DELETE_ME.search(t) and not _ANOTHER_NUMBER.search(t)) or _THREAT.search(t):   # also with "now" or "today" in it
+    if (_DELETE_ME.search(t) and not _ANOTHER_NUMBER.search(t)) or _THREAT.search(t) or _BARE_BLOCK.search(t):   # also with "now" or "today" in it
         return "stop" if _TOTAL_RE.search(t) else "unsure"
     if (_STOP_DRAFT.search(t) or _COMPLAINT.search(t)) and not _LATER_RE.search(t) and not any(_norm(w) in t for w in _NOT_NOW):   # "don't call NOW" is not "never"
         return "stop" if _TOTAL_RE.search(t) else "unsure"

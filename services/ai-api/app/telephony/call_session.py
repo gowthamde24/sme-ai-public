@@ -75,6 +75,7 @@ class CallPlan:
     caller_number: str | None = field(default=None, repr=False)   # the caller's whole number, only while the call is on and only for an incoming call whose number was shown: kept (call_back_number.py) only if a to-do is raised; never printed
     caller_hidden: bool = False        # the call showed the shop's own number or ours (a forward that hid the real caller): the record says so and no lead is made from it
     qualify: Any = None                # the job's own questions and rule (app/qualification/models.Config) when QUALIFICATION is on and the call's job has questions; None: the call asks nothing extra and stores no result
+    number_from: str = "unknown"       # how the shop has the number of the person it calls: enquiry | visit | unknown (persona.NUMBER_FROM)
     carrier: str = ""                  # the phone provider that carried the call (exotel | plivo | vobiz): the usage ledger records Plivo's seconds only for a Plivo call
 
 
@@ -112,24 +113,27 @@ class CallAgain:
         self.wanted = 0                             # the last turn with a clear "please call"
         self.refused = 0                            # the last turn with a "do not call me", or one that was acted on
         self._kept: list[tuple[int, str]] = []      # "stop" | "unsure": not acted on yet
+        self._after: dict[int, str] = {}
         self.older = False                          # this turn's reply acts on an older turn's words
 
-    def said(self, n: int, own: str) -> None:
-        """The call's own words of a turn (a refusal in them is acted on by the reply itself)."""
+    def said(self, n: int, own: str, after: str = "") -> None:
+        """The call's own words of a turn (a refusal in them is acted on by the reply itself). `after`: what we had said just before it."""
+        self._after[n] = after
         self.older = False
         if triggers.wants_call(own):
             self.wanted = max(self.wanted, n)
-        elif triggers.refusal_kind(own) is not None:
+        elif triggers.refusal_kind(own, after) is not None:
             self.refused = max(self.refused, n)
 
     def heard(self, n: int, own: str, heard: Heard, *, acted: bool = False) -> None:
         """What the second recogniser wrote of it; `acted`: this turn's reply looks at the same words itself."""
-        kind = triggers.refusal_kind(heard.text)
+        after = self._after.get(n, "")
+        kind = triggers.refusal_kind(heard.text, after)
         if kind is not None and not triggers.wants_call(own):
             self.refused = max(self.refused, n)
-            if not acted and triggers.refusal_kind(own) is None:
+            if not acted and triggers.refusal_kind(own, after) is None:
                 self.keep(n, kind if heard.sure else "unsure")
-        elif heard.sure and triggers.wants_call(heard.text) and triggers.refusal_kind(own) is None:
+        elif heard.sure and triggers.wants_call(heard.text) and triggers.refusal_kind(own, after) is None:
             self.wanted = max(self.wanted, n)
 
     def keep(self, n: int, kind: str | None) -> None:
@@ -260,12 +264,17 @@ class CallVoiceSession(VoiceSession):
         for heard in verdict.also:
             self.call_again.heard(self.turn_no, own, heard, acted=heard.sure)
         # (the call's own "please call" wins over a "do not call me" the other one heard in the same turn)
-        self._also_heard = tuple(h.text for h in verdict.also if h.sure and not (triggers.wants_call(own) and triggers.refusal_kind(h.text) is not None))
+        self._also_heard = tuple(h.text for h in verdict.also if h.sure and not (triggers.wants_call(own) and triggers.refusal_kind(h.text, self._our_last()) is not None))
+
+    def _our_last(self) -> str:
+        """What the assistant said last, before this turn."""
+        history = getattr(getattr(getattr(self, "conv", None), "session", None), "history", ())
+        return next((m["content"] for m in reversed(history) if m.get("role") == "assistant"), "")
 
     def _refusal_now(self, own: str) -> str | None:
         """This turn's "do not call me", where no reply of the phone model will look at it."""
         now = (own, *self._also_heard)
-        kind = stronger(*(triggers.refusal_kind(t) for t in now))
+        kind = stronger(*(triggers.refusal_kind(t, self._our_last()) for t in now))
         if kind is not None and any(triggers.wants_call(t) for t in now):
             return "unsure"   # one turn heard both ways
         return kind
@@ -410,7 +419,7 @@ class CallVoiceSession(VoiceSession):
         a request, a full sentence of 3+ words, or 2 turns in a row in another language do. Where TELEPHONY_LANGUAGE_LISTEN_TURNS is set, a second recogniser hears the language itself (language_ear.py). Each switch is logged (codes and the reason, never the words)."""
         self._heard_text, self._also_heard = None, ()
         self.turn_no += 1
-        self.call_again.said(self.turn_no, text)
+        self.call_again.said(self.turn_no, text, self._our_last())
         streak = getattr(self, "_language_streak", (None, 0))
         decision = language_rule.decide(self.language, text, streak)
         self._language_streak = decision.streak
@@ -638,7 +647,7 @@ async def run_call(
         parts.tts.on_refusals_exhausted = refusals_exhausted
     phone_llm = PhoneLlm(parts.llm, plan.business, lambda: session.language, on_event=on_event, voicemail_action=plan.voicemail_action,
                           honest_line=(lambda lang: tone_mod.honest_line(lang, plan.goal_tone or "friendly")) if plan.goal_tone else None)
-    phone_llm.no_number = no_number
+    phone_llm.no_number, phone_llm.number_from = no_number, plan.number_from
     phone_llm.also_heard, phone_llm.late_refusal = session.also_heard, session.take_late_refusal
     if session.ear is not None:
         session.ear.needed = lambda: phone_llm.awaiting_confirm or session.refusal_open()

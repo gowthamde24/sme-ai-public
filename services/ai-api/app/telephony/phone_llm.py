@@ -61,6 +61,8 @@ class PhoneLlm:
         self.late_refusal: Callable[[], str | None] = lambda: None   # "stop" | "unsure": a "do not call me" that recogniser was late with, or not sure of; read once
         self.also_heard: Callable[[], tuple[str, ...]] = tuple   # the same turn as a second recogniser wrote it (a caller in another language than the call's: app/telephony/language_ear.py); the fixed rules below look at both
         self._denied = False            # a reply about the goods ended on "it is not a machine" and named no goods
+        self.number_from = "unknown"    # how the shop has this person's number, for "who gave you my number?" (persona.NUMBER_FROM)
+        self._offered = False           # "if you do not want our calls, tell me" was the last thing said
         self.invited = False            # "anything else?" was said once in this call
         self.awaiting_more = False      # ... and not yet answered
         self.fixed_reply = False        # the reply being streamed is one of the phone's own fixed lines (no model words in it): the whisper check leaves it alone
@@ -131,6 +133,8 @@ class PhoneLlm:
         asked_more = self.awaiting_more or (bool(ours) and closing.has_invitation(ours[-1]))
         self.awaiting_more = False
         invited_before = self.invited or any(closing.has_invitation(text) for text in ours)
+        ours_last = ours[-1] if ours else ""
+        offered, self._offered = self._offered or any(line in ours_last for line in persona.OFFER_NO_CALLS.values()), False
         if self.awaiting_confirm:
             self.awaiting_confirm = False
             answers = [triggers.confirm_answer(text) for text in both]
@@ -140,7 +144,9 @@ class PhoneLlm:
                 yield persona.STOP_ACK.get(language, persona.STOP_ACK["en"])
                 return
         else:
-            kinds = [triggers.refusal_kind(text) for text in both]
+            kinds = [triggers.refusal_kind(text, ours_last) for text in both]
+            if offered and not any(kinds) and any(triggers.bare_yes(text) for text in both):
+                kinds = ["unsure"]   # "yes" to "if you do not want our calls, tell me": ask
             if any(kinds) and any(triggers.wants_call(text) for text in both):
                 kinds = ["unsure"]   # one turn heard both ways: ask
             kinds.append(self.late_refusal())
@@ -169,6 +175,15 @@ class PhoneLlm:
             yield self._handover(language)
             return
         asked = next((text for text in both if is_identity_question(text)), None)
+        if any(triggers.asks_whose_number(text) for text in both):
+            # a question, not a refusal: what is known, then the offer not to call again
+            self._offered = True
+            if asked is not None:
+                self.honest_answers += 1
+                yield self._honest(language) + " "
+            known = persona.NUMBER_FROM.get(language, persona.NUMBER_FROM["en"])
+            yield known.get(self.number_from, known["unknown"]).replace("{business}", self._business) + " " + persona.OFFER_NO_CALLS.get(language, persona.OFFER_NO_CALLS["en"])
+            return
         admitted = asked is not None
         about_goods = any(about_the_goods(text) for text in both) and all(about_this_thing(text) for text in both if is_identity_question(text))   # "is this a machine?", "machine or handloom?": "it is handmade, not a machine" is a right answer
         if asked is not None:

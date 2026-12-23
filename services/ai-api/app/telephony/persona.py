@@ -37,6 +37,20 @@ DNC_CONFIRM = {"en": "Sorry, shall we not call you again?", "te": "సారీ 
 STOP_ACK = {"en": "Understood, we will not call you again. Sorry to disturb you. Thank you.", "te": "సారీ అండీ, మళ్ళీ కాల్ చేయం.", "hi": "समझ गए जी, दोबारा कॉल नहीं करेंगे। परेशान करने के लिए sorry। Thank you.",
             "kn": "ಅರ್ಥ ಆಯ್ತು, ಮತ್ತೆ ಕಾಲ್ ಮಾಡಲ್ಲ. ತೊಂದರೆ ಕೊಟ್ಟಿದ್ದಕ್ಕೆ sorry. Thank you.", "ta": "புரிந்தது, மறுபடி கால் பண்ண மாட்டோம். தொந்தரவுக்கு sorry. Thank you.", "ml": "മനസ്സിലായി, ഇനി വിളിക്കില്ല. ബുദ്ധിമുട്ടിച്ചതിന് sorry. Thank you.",
             "mr": "समजलं, आम्ही पुन्हा कॉल करणार नाही. त्रास दिल्याबद्दल sorry. Thank you."}
+# "who gave you my number?" (24 Dec 2026): what the shop knows, then the offer not to call again (OFFER_NO_CALLS). "enquiry": the person wrote to the shop; "visit": they gave it at the shop; "unknown": we say so.
+# te, hi and kn are drafts for a native reader.
+NUMBER_FROM = {
+    "en": {"enquiry": "This is {business}. You sent us an enquiry, and your number came with it.", "visit": "This is {business}. You gave us your number at our shop.",
+           "unknown": "This is {business}. Sorry, I can't see here who gave us your number."},
+    "te": {"enquiry": "ఇది {business}. మీరు మాకు ఎంక్వైరీ పంపారు, మీ నంబర్ అందులోనే వచ్చింది.", "visit": "ఇది {business}. మీరు మా షాప్ లో మీ నంబర్ ఇచ్చారు.",
+           "unknown": "ఇది {business}. సారీ అండీ, మీ నంబర్ ఎవరు ఇచ్చారో నాకు ఇక్కడ కనిపించట్లేదు."},
+    "hi": {"enquiry": "यह {business} है। आपने हमें पूछताछ भेजी थी, आपका नंबर उसी में आया था।", "visit": "यह {business} है। आपने हमारी shop पर अपना नंबर दिया था।",
+           "unknown": "यह {business} है। सॉरी जी, आपका नंबर किसने दिया, यह मुझे यहाँ दिख नहीं रहा।"},
+    "kn": {"enquiry": "ಇದು {business}. ನೀವು ನಮಗೆ ವಿಚಾರಣೆ ಕಳಿಸಿದ್ರಿ, ನಿಮ್ಮ ನಂಬರ್ ಅದರಲ್ಲೇ ಬಂತು.", "visit": "ಇದು {business}. ನೀವು ನಮ್ಮ ಶಾಪ್‌ನಲ್ಲಿ ನಿಮ್ಮ ನಂಬರ್ ಕೊಟ್ಟಿದ್ರಿ.",
+           "unknown": "ಇದು {business}. ಸಾರಿ, ನಿಮ್ಮ ನಂಬರ್ ಯಾರು ಕೊಟ್ಟರು ಅಂತ ನನಗೆ ಇಲ್ಲಿ ಕಾಣ್ತಿಲ್ಲ."},
+}
+OFFER_NO_CALLS = {"en": "If you don't want our calls, just tell me and we won't call you again.", "te": "మా calls వద్దంటే చెప్పండి, మళ్ళీ కాల్ చేయం.",
+                  "hi": "हमारे calls नहीं चाहिए तो बता दीजिए, दोबारा कॉल नहीं करेंगे।", "kn": "ನಮ್ಮ calls ಬೇಡ ಅಂದ್ರೆ ಹೇಳಿ, ಮತ್ತೆ ಕಾಲ್ ಮಾಡಲ್ಲ."}
 HANDOVER_ACK = {"en": "Sure, someone from the team will call you back soon. Thank you.", "te": "సరేనండీ, మా టీమ్ నుంచి ఎవరైనా త్వరలో కాల్ చేస్తారు. Thank you.", "hi": "ठीक है जी, हमारी टीम से कोई जल्दी आपको कॉल करेगा। Thank you.",
                 "kn": "ಸರಿ ರೀ, ನಮ್ಮ ಟೀಮ್ ನಿಂದ ಯಾರಾದರೂ ಬೇಗ ಕಾಲ್ ಮಾಡ್ತಾರೆ. Thank you.", "ta": "சரிங்க, எங்க டீம்ல இருந்து யாராவது சீக்கிரம் கூப்பிடுவாங்க. Thank you.", "ml": "ശരി, ഞങ്ങളുടെ ടീമിൽ നിന്ന് ആരെങ്കിലും ഉടൻ വിളിക്കും. Thank you.",
                 "mr": "ठीक आहे, आमच्या टीममधून कोणीतरी लवकरच तुम्हाला कॉल करेल. Thank you."}
