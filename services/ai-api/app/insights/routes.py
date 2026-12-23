@@ -9,7 +9,7 @@ NOTE: no `from __future__ import annotations` (FastAPI attaches the models at re
 # ruff: noqa: E501
 
 from datetime import datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, ConfigDict, Field
@@ -150,6 +150,7 @@ class UsageByEmployeeOut(_Out):
     spent_24h_paise: int
     spent_24h_text: str
     calls_30d: int
+    calls_from: Literal["charges", "calls"] = "charges"   # 23 Dec 2026: where calls and minutes come from. charges = charged calls only; calls = a billing-exempt workspace, its real calls (no test call; migration 998790). An older database says nothing: charges
     last_top_up: TopUpOut | None
     rent: RentUsageOut | None = None   # audit 22 Dec (item 10): the "Phone number and other charges" row (everything that is neither a call nor a search: the usage answer has no finer kind); null when the period has none
 
@@ -181,7 +182,7 @@ def usage_by_employee(ctx: OwnerAdmin, runtime: RuntimeDep, days: Annotated[int,
         "days": d["days"], "total_spent_paise": d["total_spent_paise"], "total_spent_text": inr(int(d["total_spent_paise"])), "employees": employees,
         "searches": {**s, "spent_text": inr(int(s["spent_paise"]))}, "balance_paise": d["balance_paise"], "balance_text": inr(int(d["balance_paise"])),
         "daily_spend_paise": daily, "runway_days": runway, "runway_text": None if runway is None else ("about 1 day" if runway == 1 else f"about {runway} days"),
-        "spent_24h_paise": d["spent_24h_paise"], "spent_24h_text": inr(int(d["spent_24h_paise"])), "calls_30d": d["calls_30d"],
+        "spent_24h_paise": d["spent_24h_paise"], "spent_24h_text": inr(int(d["spent_24h_paise"])), "calls_30d": d["calls_30d"], "calls_from": "calls" if d.get("calls_from") == "calls" else "charges",
         "last_top_up": None if not top else {**top, "amount_text": inr(int(top["amount_paise"]))},
         "rent": rent_row(d),
     })

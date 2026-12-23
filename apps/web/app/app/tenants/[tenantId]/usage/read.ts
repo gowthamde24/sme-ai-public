@@ -26,10 +26,9 @@ const SAMPLE_PEOPLE: UsageByEmployee = {
   searches: { spentPaise: 0, spentText: "", searches: 0, share: null }, balancePaise: 0, balanceText: "", dailySpendPaise: null, runwayDays: null, runwayText: null, spent24hPaise: 0, spent24hText: "", calls30d: 79, lastTopUp: null,
 };
 
-/** The limit, and (`charged`) the calls and minutes of the last 30 days, for the pages without money (`mock` = invented numbers). The usage API counts what was CHARGED: for a shop whose calls are free it would say "none", so it is not asked then. */
+/** The limit, and the calls and minutes of the last 30 days, for the pages without money (`mock` = invented numbers). `charged` false = a shop whose calls are free: its calls are shown only when the API says that it counted the calls themselves (`realCalls`); an older API knows charged calls only and would say "none", so the part is left out then, and when it cannot be read. */
 export async function readUsed(token: string, tenantId: string, mock: boolean, charged: boolean): Promise<{ ai: AiUsage | null; people?: UsageByEmployee | null }> {
   if (mock) return { ai: SAMPLE_AI, people: SAMPLE_PEOPLE };
-  if (!charged) return { ai: await readAiLimit(token, tenantId) };
   const [ai, people] = await Promise.all([readAiLimit(token, tenantId), soft(() => getUsageByEmployee(token, tenantId, 30))]);
-  return { ai, people };
+  return charged || people?.realCalls ? { ai, people } : { ai };
 }

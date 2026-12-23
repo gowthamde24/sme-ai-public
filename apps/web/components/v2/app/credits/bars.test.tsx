@@ -84,6 +84,72 @@ describe("Next payment for your phone number", () => {
   });
 });
 
+describe("Next payments (the API's payments_due)", () => {
+  const item = (kind: string, due_on: string, amount_paise: number) => ({ kind, due_on, amount_paise, overdue: due_on < "2026-12-23" });
+  const group = (due_on: string, last_due_on: string, amount_paise: number, shortfall_paise: number, kinds: string[]) => ({ due_on, last_due_on, amount_paise, shortfall_paise, overdue: due_on < "2026-12-23", kinds });
+  const WEEK = { complete: true, items: [item("number", "2026-12-24", 49900), item("channel", "2026-12-26", 19900), item("number", "2027-01-10", 49900)], soon: group("2026-12-24", "2026-12-26", 69800, 19800, ["number", "channel"]), later: group("2027-01-10", "2027-01-10", 49900, 69700, ["number"]) };
+  const COVERED = { ...SHORT, next_rent_due_on: "2026-12-24", balance_paise: 50000, rent_shortfall_paise: 0 };
+  it("two payments in 7 days: their sum, what to add, each with its day, and the next date after, although the balance covers the first", () => {
+    page({ ...COVERED, payments_due: WEEK });
+    expect(part("next-payment")).toHaveTextContent("₹500 of ₹698 is in your balance");
+    expect(part("rent-due")).toHaveTextContent("₹698 is needed in the next 7 days. Add ₹198 now.");
+    expect(part("payment-rows")).toHaveTextContent("Phone number · 24 December₹499Extra line · 26 December₹199");
+    expect(part("payment-after")).toHaveTextContent("After that, ₹499 is due on 10 January.");
+    expect(part("next-payment")).not.toHaveTextContent("covers");
+  });
+  it("both covered: said for the payments, and the next date after them is only named", () => {
+    page({ ...COVERED, balance_paise: 80000, payments_due: { ...WEEK, soon: { ...WEEK.soon, shortfall_paise: 0 } } });
+    expect(part("rent-covered")).toHaveTextContent("₹698 is needed in the next 7 days. Your balance covers these payments.");
+    expect(part("rent-due")).toBeNull();
+  });
+  it("one day with a phone number only: the card as it was, with the next date under it", () => {
+    page({ ...COVERED, payments_due: { complete: true, items: [WEEK.items[0], WEEK.items[2]], soon: group("2026-12-24", "2026-12-24", 49900, 0, ["number"]), later: WEEK.later } });
+    expect(part("next-payment")).toHaveTextContent("Next payment for your phone number");
+    expect(part("next-payment")).toHaveTextContent("₹499 is due on 24 December. Your balance covers this payment.");
+    expect(part("payment-after")).toHaveTextContent("After that, ₹499 is due on 10 January.");
+  });
+  it("only an extra line, later or late: no word about the phone number", () => {
+    page({ payments_due: { complete: true, items: [item("channel", "2027-01-10", 19900)], soon: null, later: group("2027-01-10", "2027-01-10", 19900, 11050, ["channel"]) } });
+    expect(part("rent-due")).toHaveTextContent("₹199 is due on 10 January. Add ₹111 before then.");
+    expect(part("next-payment")).not.toHaveTextContent(/phone number/i);
+    cleanup();
+    page({ payments_due: { complete: true, items: [item("channel", "2026-12-20", 19900)], soon: group("2026-12-20", "2026-12-20", 19900, 11050, ["channel"]), later: null } });
+    expect(part("rent-due")).toHaveTextContent("₹199 was due on 20 December. Add ₹111 to pay it.");
+  });
+  it("not everything could be read: said, nothing is called covered, no days either; what is missing for the known part stays", () => {
+    page({ ...COVERED, payments_due: { ...WEEK, complete: false, soon: { ...WEEK.soon, shortfall_paise: 0 } } }, { ...USED, runway_days: 0 });
+    expect(part("payments-unread")).toHaveTextContent("We could not read all your payments just now.");
+    expect(part("next-payment")).not.toHaveTextContent(/covers|due|needed/);
+    expect(part("runway")).toBeNull();
+    cleanup();
+    page({ ...COVERED, payments_due: { ...WEEK, complete: false } });
+    expect(part("rent-due")).toHaveTextContent("Add ₹198 now.");
+    expect(part("payments-unread")).not.toBeNull();
+  });
+  it("an older API, an odd answer, or nothing within 31 days: the card from the older fields", () => {
+    for (const p of [undefined, null, {}, { ...WEEK, soon: { ...WEEK.soon, amount_paise: "69800" } }, { complete: true, items: [], soon: null, later: null }]) {
+      page({ ...SHORT, payments_due: p });
+      expect(part("rent-due"), JSON.stringify(p)).toHaveTextContent("₹499 is due on 18 January. Add ₹411 before then for your phone number.");
+      cleanup();
+    }
+    page({ ...SHORT, exempt: true, payments_due: WEEK });
+    expect(part("next-payment"), "a free shop").toBeNull();
+  });
+  it("the days the balance lasts count every payment", () => {
+    page({ payments_due: { complete: true, items: [item("channel", "2026-12-26", 19900)], soon: group("2026-12-26", "2026-12-26", 19900, 0, ["channel"]), later: null } });
+    expect(part("runway")).toBeNull();
+  });
+  it("says its words in every language, with no English left in", () => {
+    for (const lang of ["te", "hi", "kn"] as const) {
+      for (const p of [WEEK, { ...WEEK, complete: false }]) {
+        page({ ...COVERED, payments_due: p }, USED, lang);
+        expect(part("next-payment")?.textContent, lang).not.toMatch(/[A-Za-z]{2,}/);
+        cleanup();
+      }
+    }
+  });
+});
+
 describe("how long the balance lasts", () => {
   it("is left out when the phone number's payment falls inside those days (49 days, due in 26)", () => {
     page(SHORT);

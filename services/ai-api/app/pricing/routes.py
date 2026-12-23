@@ -26,12 +26,14 @@ from app.pricing.models import (
     OrderIn,
     OrderOut,
     OrdersCheckOut,
+    PaymentsDueOut,
     PromoRedeemIn,
     PromoRedeemOut,
     SubscribeIn,
     SubscriptionCheckoutIn,
     SubscriptionCheckoutOut,
 )
+from app.pricing.payments_due import payments_due
 from app.pricing.rent_outlook import rent_outlook
 from app.pricing.service import (
     OrderRefusedError,
@@ -82,7 +84,22 @@ def balance(ctx: AnyMember, runtime: RuntimeDep) -> BalanceOut:
     if numbers is not None:
         for key, value in rent_outlook(numbers, out.balance_paise, exempt=exempt, owed_paise=out.owed_paise).items():
             setattr(out, key, value)
+    if getattr(getattr(runtime, "number_listing", None), "rent_rows", None) is not None:   # (a system without phone numbers has no such payments: the field stays null)
+        lines = [] if exempt else _channels(runtime, ctx.principal.token, ctx.tenant.id)
+        out.payments_due = PaymentsDueOut.model_validate(payments_due(numbers, lines, out.balance_paise, exempt=exempt, owed_paise=out.owed_paise))
     return out
+
+
+def _channels(runtime: Runtime, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]] | None:
+    """The extra channels a workspace pays for each month (`extra_lines_get`, any member; one database read, never the phone company). [] while the switch EXTRA_LINES is off: none is sold or renewed then.
+    None when the read fails: the answer then says that something is missing."""
+    service = getattr(runtime, "extra_lines", None)
+    if service is None:
+        return []
+    try:
+        return [x for x in service.overview(token, tenant_id)["extra"] if isinstance(x, dict)]
+    except Exception:  # noqa: BLE001 - the balance never fails for this; `complete` false says it
+        return None
 
 
 def _numbers(runtime: Runtime, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]] | None:
