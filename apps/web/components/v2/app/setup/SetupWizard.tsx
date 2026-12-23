@@ -144,7 +144,7 @@ export function SetupWizard({ base, lang, facts, local, gs = NEW_GUIDED, setGs =
         {id === "hours" ? (
           <>
             <p className="text-base text-muted">{say(words, "setup.s2.text")}</p>
-            <HoursStep words={words} lang={lang} settings={facts.hours?.settings ?? null} saved={hoursDone} closedDates={facts.hours?.settings.closed_dates ?? []} save={actions.saveHours} onSaved={() => goTo(step, { hoursDone: true })} />
+            <HoursStep words={words} lang={lang} settings={facts.hours?.settings ?? null} saved={hoursDone} closedDates={facts.hours?.settings.closed_dates ?? []} save={actions.saveHours} onSaved={() => goTo(step, { hoursDone: true })} base={base} />
           </>
         ) : null}
         {id === "saree" ? (

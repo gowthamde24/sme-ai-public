@@ -36,6 +36,39 @@ def check_name(text: object) -> str:
     return name
 
 
+# ------------------------------------------------------------------------------------------------------------------ owner or team, in the owner's words
+# Words that mean the owner or the team, never a person's name (the setup's draft copies them as said: "owner గారు", "మా team", "मालिक", "ನಮ್ಮ ಟೀಮ್", "me"). The words are compared whole, after a possessive in
+# front ("the", "our", "మా", "हमारी", "ನಮ್ಮ", "shop") and an honorific behind ("గారు", "जी", "ji") are taken off; anything else is a name.
+_FRONT = frozenset({"the", "our", "my", "shop", "store", "business", "మా", "మన", "షాప్", "हमारी", "हमारे", "हमारा", "मेरी", "मेरे", "दुकान", "ನಮ್ಮ", "ನನ್ನ", "ಅಂಗಡಿ"})
+_BEHIND = frozenset({"గారు", "garu", "gaaru", "जी", "ji", "అండి", "ಅವರು", "ರವರು", "himself", "herself", "itself", "only", "self"})
+_OWNER_WORDS = frozenset({
+    "owner", "proprietor", "ఓనర్", "యజమాని", "యజమానిని", "मालिक", "ओनर", "ಮಾಲೀಕ", "ಮಾಲೀಕರು", "ಓನರ್",
+    "me", "myself", "i", "i myself", "నేను", "నేనే", "मैं", "मैं खुद", "ನಾನು", "ನಾನೇ",
+})
+_TEAM_WORDS = frozenset({"team", "staff", "టీమ్", "టీం", "स्टाफ", "टीम", "ಟೀಮ್", "ಟೀಂ", "ಸ್ಟಾಫ್", "స్టాఫ్"})
+
+
+def _plain_words(text: str) -> list[str]:
+    flat = unicodedata.normalize("NFC", text).casefold()
+    flat = "".join(" " if unicodedata.category(c)[0] in "PSZC" else c for c in flat)   # punctuation, symbols, spaces and the joiners (ZWNJ, ZWJ) are spaces
+    return flat.split()
+
+
+def spoken_choice(text: object) -> str | None:
+    """'owner' or 'team' when the words mean one of them (in English, Telugu, Hindi or Kannada, as the setup's draft gives them), else None (a person's name, or nothing). Pure."""
+    words = _plain_words(text) if isinstance(text, str) else []
+    while words and words[0] in _FRONT:
+        words = words[1:]
+    while words and words[-1] in _BEHIND:
+        words = words[:-1]
+    core = " ".join(words)
+    if core in _OWNER_WORDS:
+        return "owner"
+    if core in _TEAM_WORDS:
+        return "team"
+    return None
+
+
 @dataclass(frozen=True)
 class FollowUp:
     value: str = "owner"
