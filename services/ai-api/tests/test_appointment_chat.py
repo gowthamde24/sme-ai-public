@@ -149,7 +149,7 @@ def test_everything_else_goes_to_the_ordinary_answer(text: str) -> None:
     ("text", "language"),
     [
         ("Please change the time to Friday", "en"), ("CANCEL", "en"), ("RESCHEDULE", "en"),
-        ("సమయం మార్చండి", "te"), ("సమయం మార్చాలి", "te"), ("రద్దు చేయండి", "te"),
+        ("సమయం మార్చండి", "te"), ("సమయం మార్చాలి", "te"), ("టైమ్ మార్చి 6 గంటలకి పెట్టండి", "te"), ("రద్దు చేయండి", "te"),
         ("समय बदल दीजिए", "hi"), ("रद्द कर दीजिए", "hi"),
         ("ಸಮಯ ಬದಲಿಸಿ", "kn"), ("ರದ್ದು ಮಾಡಿ", "kn"),
     ],
@@ -159,6 +159,31 @@ def test_change_and_cancel_while_a_request_is_open_update_it_and_say_so(text: st
     r = f.handle("tok", item(text))
     assert r is not None and r.language == language and r.text == bt.TEMPLATES[language]["team_told"]
     assert noted(repo) == [(True, "follow_up", REQUEST_CHANGED, None)] and "offer" not in [c[0] for c in repo.calls]
+
+
+@pytest.mark.parametrize(("text", "language"), [("cancel", "en"), ("Please change the time", "en"), ("రద్దు చేయండి", "te"), ("समय बदल दीजिए", "hi"), ("ರದ್ದು ಮಾಡಿ", "kn")])
+def test_change_and_cancel_go_to_the_team_after_it_dealt_with_the_request(text: str, language: str) -> None:
+    f, repo = flow(offer=NO_HOURS, cancel={"status": "no_visit"}, **{"next": {"visit_id": None, "no_hours": True}})
+    r = f.handle("tok", item(text))
+    assert r is not None and r.text == bt.TEMPLATES[language]["team_told"] and noted(repo) == [(True, "follow_up", REQUEST_CHANGED, None)]
+    f, repo = flow(cancel={"status": "no_visit"})   # saved hours: as before
+    r = f.handle("tok", item(text))
+    assert r is not None and r.text == bt.TEMPLATES[language]["no_visit"] and noted(repo) == []
+
+
+@pytest.mark.parametrize("text", ["I can't visit tomorrow", "Sorry, I can’t come for my appointment", "We cannot visit on Sunday", "రేపు అపాయింట్‌మెంట్‌కి రాలేను", "कल अपॉइंटमेंट पर नहीं आ सकता", "ನಾಳೆ ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್‌ಗೆ ಬರಲು ಆಗುವುದಿಲ್ಲ"])
+def test_i_cannot_come_makes_no_visit_request(text: str) -> None:
+    for have in ({"visit_id": None, "no_hours": True}, OPEN):
+        f, repo = flow(offer=NO_HOURS, **{"next": have})
+        assert f.handle("tok", item(text)) is None and noted(repo) == [] and "offer" not in [c[0] for c in repo.calls]
+    f, repo = flow(**{"next": {"visit_id": str(uuid.uuid4()), "starts_at": T1.isoformat()}})   # a booked visit: they hear how to cancel it
+    r = f.handle("tok", item(text))
+    assert r is not None and "CANCEL" in r.text
+
+
+def test_i_cannot_come_but_book_another_day_is_a_request() -> None:
+    f, repo = flow(offer=NO_HOURS)
+    assert f.handle("tok", item("I can't come Tuesday, please book Friday")) is not None and noted(repo) == [(True, "follow_up", REQUEST, None)]
 
 
 def test_a_visit_the_team_booked_is_moved_by_the_team_when_there_are_no_saved_hours() -> None:

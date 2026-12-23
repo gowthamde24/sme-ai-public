@@ -106,6 +106,14 @@ select is(pg_temp.next_of('c1'), '{"visit_id": null, "request_open": true}'::jso
 update public.price_asks set answered_at = app.outbox_now(), answered_by = tests.uid('a_owner') where lead_id = (select (r ->> 'lead_id')::uuid from chat where c = 'c1') and item like 'Visit request%';
 select is(pg_temp.next_of('c1'), '{"visit_id": null}'::jsonb, 'E2: once the team has dealt with it, the answer is as it was');
 select is(pg_temp.note('c1', true, 'follow_up', 'Visit request: read the chat and confirm the day and time', null), 'recorded', 'E3: a later request is a new line');
+set local session_replication_role = replica;
+delete from public.store_settings where tenant_id = tests.tid('a');
+set local session_replication_role = origin;
+select is(pg_temp.next_of('c2') ? 'no_hours', false, 'E4: no saved hours, but the assistant may not book visits: nothing is said');
+insert into public.assistant_settings (tenant_id, assistant_name, voice_persona, main_language, auto_switch_language, allow_english_mixing, style, speed, may_answer_prices, may_book_visits, may_send_media,
+                                      may_talk_dues, max_discount_percent, handover_owner_asked, handover_upset, call_days, call_from_minute, call_to_minute)
+values (tests.tid('a'), 'Lakshmi', 'female_warm', 'te', true, true, 'warm', 1.0, false, true, false, false, 0, true, true, array[1, 2, 3, 4, 5, 6]::smallint[], 600, 1140);
+select is(pg_temp.next_of('c2') -> 'no_hours', 'true'::jsonb, 'E5: it may book visits: a person arranges them, so change and cancel are for the team');
 
 select * from finish();
 rollback;

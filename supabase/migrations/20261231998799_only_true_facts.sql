@@ -9,7 +9,8 @@
 --      'Visit request changed: read the chat' (written by the API; the card links to the chat). public.scheduler_auto_reply_note kept one open item per customer and kind, so the request replaced "Send photos", and a
 --      later promise replaced the request. Now a request updates only an open request and moves it up again (asked_at), any other promise only another promise, and a day named for something else is never put on the
 --      request. One customer at a time: an advisory transaction lock with its own key ('auto_reply_note:'), taken before the function's first write; no other function takes this key, so no two functions can wait for
---      each other through it. public.appointment_next_for_customer also says request_open (only when there is one), so "change" and "cancel" reach the team.
+--      each other through it. public.appointment_next_for_customer also says request_open (only when there is one) and no_hours (only at a business whose assistant
+--      may book visits and that saved no opening hours), so "change" and "cancel" reach the team there even after the team dealt with the request.
 -- PATCHES of live definitions; each stops unless its line is there exactly once. No data is changed. Rights and search_path stay as they are (create or replace keeps them).
 -- Any release order works: an older API reads 'no_hours' as no free time and ignores sold; a newer API without this migration behaves as before.
 -- Way back: the reverse replaces.
@@ -94,13 +95,14 @@ $q$ || v_old);
     raise exception 'scheduler_auto_reply_note has changed: the move-up patch no longer fits';
   end if;
   execute replace(v_def, v_old, $q$update public.price_asks set item = v_item, needed_by = coalesce(v_by, needed_by), asked_at = case when v_item ~ '^Visit request( changed)?: ' then app.outbox_now() else asked_at end where id = v_ask;$q$);
-  -- 3f. "change" and "cancel" need to know that a request is open
+  -- 3f. "change" and "cancel" need to know that a request is open, or that a person arranges the visits here
   v_def := pg_get_functiondef('public.appointment_next_for_customer(uuid, uuid)'::regprocedure);
   v_old := $q$return jsonb_build_object('visit_id', null);$q$;
   if (length(v_def) - length(replace(v_def, v_old, ''))) / length(v_old) <> 1 then
     raise exception 'appointment_next_for_customer has changed: the open-request patch no longer fits';
   end if;
   execute replace(v_def, v_old, $q$return jsonb_build_object('visit_id', null)
-      || case when exists (select 1 from public.price_asks a where a.tenant_id = p_tenant_id and a.lead_id = p_lead_id and a.answered_at is null and a.item ~ '^Visit request( changed)?: ') then '{"request_open": true}'::jsonb else '{}'::jsonb end;$q$);
+      || case when exists (select 1 from public.price_asks a where a.tenant_id = p_tenant_id and a.lead_id = p_lead_id and a.answered_at is null and a.item ~ '^Visit request( changed)?: ') then '{"request_open": true}'::jsonb else '{}'::jsonb end
+      || case when app.appointment_assistant_may(p_tenant_id) and not exists (select 1 from public.store_settings st where st.tenant_id = p_tenant_id) then '{"no_hours": true}'::jsonb else '{}'::jsonb end;$q$);
 end;
 $patch$;
