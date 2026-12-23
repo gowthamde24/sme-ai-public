@@ -9,9 +9,9 @@ import { ApiAuthError, ApiRequestError, fetchTenant } from "@/lib/api/client";
 import { FABRICS, getCatalogueItem, putQuantity } from "@/lib/api/catalogue";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { failureOf } from "@/lib/api/failure";
-import { productOf, putSellEntry, readProductDrafts, readSellDrafts, readUnderstood, removeSellEntry, type ProductsReading, type SellReading } from "@/lib/api/what-you-sell";
+import { productOf, putSellEntry, readProductDrafts, readSellDrafts, readUnderstood, removeSellEntry, stockOf, type ProductsReading, type SellReading } from "@/lib/api/what-you-sell";
 import { readPackCached } from "@/lib/packs/read";
-import { buildEntry, productSaveInput } from "@/lib/sell/forms";
+import { backByCount, buildEntry, productSaveInput } from "@/lib/sell/forms";
 import { readSaid, severalIn } from "@/lib/sell/say";
 import { liveSource } from "@/lib/sell/style";
 import { SEAT_STATES, SELL_STYLES, type CourseEntry, type SellEntry, type SellForm, type SellStyle } from "@/lib/sell/types";
@@ -93,17 +93,22 @@ export async function saveEntryAction(tenantId: string, style: SellStyle, id: st
   if (!built.ok || built.entry.style !== "products") return { ok: false, kind: "invalid", error: built.ok ? ctx.t("apierr.invalid") : ctx.t(`jobs.sell.err.${built.code}` as Parameters<typeof ctx.t>[0]), ...(built.ok ? {} : { fields: [built.field] }) };
   const fabric = id === null && typeof extra?.fabric === "string" ? FABRICS.find((x) => x === extra.fabric) : undefined;
   const entryToSave = fabric ? { ...built.entry, keep: { ...built.entry.keep, fabric } } : built.entry;
-  const saved = await saveItemAction(tenantId, entryId, productSaveInput(entryToSave, owner, f.price));
+  const back = backByCount(built.entry, before);
+  const input = productSaveInput(entryToSave, owner, f.price);
+  const saved = await saveItemAction(tenantId, entryId, back ? { ...input, stockStatus: "out_of_stock" } : input);
   if (!saved.ok) return { ok: false, kind: saved.mfa ? "mfa" : "invalid", error: saved.error, ...(saved.mfa ? { mfa: true } : {}) };
   let note: Saved["note"] = null;
-  if (built.entry.stock.count !== null) {
+  let stock = built.entry.stock;
+  if (stock.count !== null && !(stock.state === "sold_out" && before?.stock.state === "sold_out")) {
     try {
-      await putQuantity(ctx.token, tenantId, entryId, built.entry.stock.count);
+      const status = await putQuantity(ctx.token, tenantId, entryId, stock.count);
+      if (back && status) stock = { state: stockOf(status, stock.count), count: stock.count };
     } catch {
       note = "count";
+      if (back && before) stock = before.stock; // still out: only the count would have brought it back
     }
   }
-  const entry = { ...productOf(saved.item, built.entry.stock.count), stock: built.entry.stock };
+  const entry = { ...productOf(saved.item, stock.count), stock };
   return { ok: true, data: { entry, photosPath: saved.item.photos.length === 0 ? `/catalogue/${entryId}` : null, note } };
 }
 

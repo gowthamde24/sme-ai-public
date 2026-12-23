@@ -31,7 +31,8 @@ class CatalogueItemIn(_Strict):
     zari: Zari = "none"
     border: Border | None = None
     occasions: Annotated[list[Occasion], Field(max_length=4)] = []
-    price_band: PriceBand
+    # null = the shop gave no price range; always sent, so an old form that forgets it is still refused
+    price_band: PriceBand | None
     stock_status: Stock = "in_stock"
     active: StrictBool = False
     price_paise: Annotated[int, Field(ge=100, le=100_000_000)] | None = None
@@ -62,8 +63,9 @@ class ItemBase(_Strict):
     zari: Zari
     border: str | None
     occasions: list[Occasion]
-    price_band: PriceBand
-    price_band_label: str
+    # null = no price range: nothing is made up, the shop tells the price
+    price_band: PriceBand | None
+    price_band_label: str | None
     # the exact price, only when the Owner set one
     price_paise: int | None
     price_text: str | None

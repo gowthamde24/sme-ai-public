@@ -2,12 +2,13 @@
 
 import { Check, X } from "lucide-react";
 
-import { counts, MAX_RUPEES, restatus, typedPrice, type ImportRow, type RowStatus } from "@/lib/sell/sheet-parse";
+import { guessFabric } from "@/lib/catalogue/fabric-guess";
+import { counts, MAX_RUPEES, restatus, rupeesFrom, takenFromName, typedPrice, type ImportRow, type RowStatus } from "@/lib/sell/sheet-parse";
 
 import { rupeeText } from "@/lib/sell/text";
 
 import type { makeT } from "../words";
-import { focusNext, HeardPrice } from "./HeardPrice";
+import { focusNext, HeardPrice, PutBack } from "./HeardPrice";
 
 type T = ReturnType<typeof makeT>;
 
@@ -31,9 +32,12 @@ export function ImportTable({ said, listName, fillCategory, rows, added, file, c
   const c = counts(rows);
   const set = (id: string, patch: Partial<ImportRow>) => onRows(restatus(rows.map((r) => (r.id === id ? { ...r, ...patch, checked: true } : r)), added)); // (changing a row is looking at it: its "please check" flag goes)
   const unsure = (r: ImportRow) => (r.status === "ok" || r.status === "confirm") && (r.confidence === "medium" || r.confidence === "low") && !r.checked;
+  /** A price may be missing in the catalogue too: the owner says "No price", and nothing is made up. */
+  const asksPrice = (r: ImportRow) => Boolean(r.askPrice) || !listName;
   // a photo or a PDF where nothing says how sure each row is: one question for the whole list, not one per row
   const listed = rows.filter((r) => r.status === "confirm" && r.together);
-  const asksAll = listed.length > 1 || listed.some((r) => r.price === null);
+  const asksAll = listed.length > 1;
+  const pricesOf = (r: ImportRow) => (r.others ? [r.price === null ? "" : `${r.priceLabel ? `${r.priceLabel} ` : ""}${rupeeText(Math.round(r.price * 100))}`, r.others].filter(Boolean).join(" · ") : undefined);
   /** This row still needs something of the owner: where the focus goes after the last Yes. */
   const open = (r: ImportRow, what: "name" | "price") => (r.status === "no_name" ? what === "name" : what === "price" && (r.status === "no_price" || r.status === "bad_price" || r.status === "too_cheap" || r.status === "too_dear")) || undefined;
   return (
@@ -73,14 +77,15 @@ export function ImportTable({ said, listName, fillCategory, rows, added, file, c
             <input value={r.name} onChange={(e) => set(r.id, { name: e.target.value })} aria-label={t("jobs.sell.imp.name_of", { n: i + 1 })} placeholder={t("jobs.sell.imp.col.name")} maxLength={120} disabled={busy} data-open={open(r, "name")} className={field} />
             <label className="relative">
               <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[16px] text-muted">₹</span>
-              <input value={r.priceText.replace(/^\s*(₹|rs\.?|inr)\s*/i, "")} data-cell="price" data-open={open(r, "price")} onChange={(e) => set(r.id, typedPrice(r, e.target.value))} aria-label={t("jobs.sell.imp.price_of", { n: i + 1 })} inputMode="decimal" maxLength={20} disabled={busy} className={`${field} pl-7`} />
+              <input value={r.priceText.replace(/^\s*(₹|rs\.?|inr)\s*/i, "")} data-cell="price" data-open={open(r, "price")} onChange={(e) => set(r.id, { ...typedPrice(r, e.target.value), ...(asksPrice(r) ? { optionalPrice: false } : {}) })} aria-label={t("jobs.sell.imp.price_of", { n: i + 1 })} inputMode="decimal" maxLength={20} disabled={busy} className={`${field} pl-7`} />
             </label>
             <span data-part="row-status" className={`col-start-1 row-start-2 flex items-center gap-1.5 text-[14px] font-semibold leading-snug md:col-start-auto md:row-start-auto ${TONE[r.status]}`}>
               {r.status === "ok" ? <Check aria-hidden="true" className="size-4 shrink-0" /> : null}
-              {t(r.status === "confirm" ? "jobs.sell.imp.s.ask_price" : r.status === "ok" && r.priceText.trim() === "" ? "jobs.sell.imp.s.ok_no_price" : r.status === "no_price" && r.askPrice ? "jobs.sell.imp.s.ask_price" : `jobs.sell.imp.s.${r.status}`, { max: rupeeText((r.max ?? MAX_RUPEES) * 100) })}
+              {t(r.status === "confirm" ? "jobs.sell.imp.s.ask_price" : r.status === "ok" && r.priceText.trim() === "" ? "jobs.sell.imp.s.ok_no_price" : r.status === "no_price" && asksPrice(r) ? "jobs.sell.imp.s.ask_price" : `jobs.sell.imp.s.${r.status}`, { max: rupeeText((r.max ?? MAX_RUPEES) * 100) })}
+              {!listName && guessFabric(r.name) ? <span data-part="row-fabric" className="font-normal text-muted"> · {t(`catalogue.fabric.${guessFabric(r.name)}`)}</span> : null}
               {r.note ? <span data-part="row-note" className="font-normal text-muted"> · {r.note}</span> : null}
               {unsure(r) ? <span data-part="row-check"> · {t("jobs.sell.imp.check")}</span> : null}
-              {r.status === "no_price" && r.askPrice ? (
+              {r.status === "no_price" && asksPrice(r) ? (
                 <button type="button" data-action="no-price" disabled={busy} onClick={() => set(r.id, { optionalPrice: true })} className="jb-press min-h-11 rounded-md border border-edge bg-surface px-3.5 text-[14px] font-semibold text-ink">
                   {t("jobs.sell.imp.no_price")}
                 </button>
@@ -89,10 +94,17 @@ export function ImportTable({ said, listName, fillCategory, rows, added, file, c
             <button type="button" aria-label={t("jobs.sell.imp.remove", { n: i + 1 })} disabled={busy} onClick={() => onRows(restatus(rows.filter((x) => x.id !== r.id), added))} className="col-start-2 row-start-2 grid size-11 place-items-center justify-self-end rounded-md text-muted hover:bg-surface-2 md:col-start-auto md:row-start-auto">
               <X aria-hidden="true" className="size-4" />
             </button>
-            {r.status === "confirm" && r.price !== null && !(asksAll && r.together) ? (
+            <div className="col-span-full empty:hidden">
+              <PutBack words={r.fullPrice === undefined ? null : takenFromName(r.name, r.fullName, r.price === rupeesFrom(r.fullPrice))} busy={busy} t={t} onPut={() => {
+                  set(r.id, { name: r.fullName ?? r.name, fullName: null });
+                  focusNext();
+                }} />
+            </div>
+            {r.status === "confirm" && (r.price !== null || r.others) && !(asksAll && r.together) ? (
               <div className="col-span-full pb-1 pt-1.5">
                 <HeardPrice
-                  amount={rupeeText(Math.round(r.price * 100))}
+                  amount={r.price === null ? null : rupeeText(Math.round(r.price * 100))}
+                  prices={pricesOf(r)}
                   busy={busy}
                   t={t}
                   onYes={() => {

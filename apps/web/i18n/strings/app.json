@@ -10452,6 +10452,39 @@
    "kn": "reviewed"
   }
  },
+ "catalogue.err.fabric": {
+  "en": "Choose the fabric",
+  "te": "ఫ్యాబ్రిక్ ఎంచుకోండి",
+  "hi": "कपड़ा चुनें",
+  "kn": "ಫ್ಯಾಬ್ರಿಕ್ ಆರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.err.colour": {
+  "en": "Choose the colour",
+  "te": "రంగు ఎంచుకోండి",
+  "hi": "रंग चुनें",
+  "kn": "ಬಣ್ಣ ಆರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.err.band": {
+  "en": "Choose the price range",
+  "te": "ధర రేంజ్ ఎంచుకోండి",
+  "hi": "दाम की रेंज चुनें",
+  "kn": "ಬೆಲೆಯ ರೇಂಜ್ ಆರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "catalogue.err.price": {
   "en": "The exact price must be between ₹1 and ₹10,00,000.",
   "te": "కచ్చితమైన ధర ₹1 నుంచి ₹10,00,000 మధ్య ఉండాలి.",
@@ -108974,6 +109007,28 @@
    "kn": "reviewed"
   }
  },
+ "today.ask.visit": {
+  "en": "Visit request: read the chat and confirm the day and time",
+  "te": "సందర్శన అభ్యర్థన: చాట్ చదివి రోజు, సమయం నిర్ధారించండి",
+  "hi": "विज़िट की रिक्वेस्ट: चैट पढ़ें और दिन और समय पक्का करें",
+  "kn": "ಭೇಟಿಯ ಕೋರಿಕೆ: ಚಾಟ್ ಓದಿ, ದಿನ ಮತ್ತು ಸಮಯವನ್ನು ದೃಢಪಡಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "today.ask.visit_changed": {
+  "en": "Visit request changed: read the chat",
+  "te": "సందర్శన అభ్యర్థన మారింది: చాట్ చదవండి",
+  "hi": "विज़िट की रिक्वेस्ट बदली है: चैट पढ़ें",
+  "kn": "ಭೇಟಿಯ ಕೋರಿಕೆ ಬದಲಾಗಿದೆ: ಚಾಟ್ ಓದಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "today.ask.badge": {
   "en": "Waiting for your answer",
   "te": "మీ జవాబు కావాలి",
@@ -120712,6 +120767,17 @@
    "kn": "reviewed"
   }
  },
+ "jobs.pg.item.effect.no_price": {
+  "en": "“{name}”, {fabric}. If they ask the price: the shop will tell them.",
+  "te": "“{name}”, {fabric}. ధర అడిగితే: షాప్ వాళ్ళు చెబుతారు.",
+  "hi": "“{name}”, {fabric}। कीमत पूछने पर: दुकान बताएगी।",
+  "kn": "“{name}”, {fabric}. ಬೆಲೆ ಕೇಳಿದರೆ: ಅಂಗಡಿಯವರು ಹೇಳುತ್ತಾರೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "jobs.pg.item.effect.hidden": {
   "en": "nothing yet. Tick “Show this saree to customers” when “{name}” is ready.",
   "te": "ఇంకా ఏమీ లేదు. “{name}” సిద్ధమైనప్పుడు “ఈ చీరను కస్టమర్లకు చూపించండి” టిక్ చేయండి.",
@@ -127956,6 +128022,28 @@
    "kn": "draft"
   }
  },
+ "jobs.sell.say.sure_these": {
+  "en": "{prices}. Are these prices right?",
+  "te": "{prices}. ఈ ధరలు సరిగ్గా ఉన్నాయా?",
+  "hi": "{prices}। क्या ये कीमतें सही हैं?",
+  "kn": "{prices}. ಈ ಬೆಲೆಗಳು ಸರಿ ಇವೆಯೇ?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.say.put_back": {
+  "en": "Put {words} back in the name",
+  "te": "{words} ని మళ్లీ పేరులో చేర్చండి",
+  "hi": "{words} को वापस नाम में जोड़ें",
+  "kn": "{words} ಅನ್ನು ಮತ್ತೆ ಹೆಸರಿಗೆ ಸೇರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "jobs.sell.say.yes_all": {
   "en": "Yes, all",
   "te": "అవును, అన్నీ సరే",
@@ -129296,6 +129384,17 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "jobs.sell.err.band": {
+  "en": "Write the price, or choose a price range.",
+  "te": "ధర రాయండి, లేదా ధర రేంజ్ ఎంచుకోండి.",
+  "hi": "कीमत लिखें, या दाम की रेंज चुनें।",
+  "kn": "ಬೆಲೆ ಬರೆಯಿರಿ, ಇಲ್ಲವೇ ಬೆಲೆಯ ರೇಂಜ್ ಆರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "jobs.sell.err.minutes": {
@@ -132685,6 +132784,17 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "catalogue.band.none": {
+  "en": "No price yet",
+  "te": "ధర ఇంకా లేదు",
+  "hi": "कीमत अभी नहीं",
+  "kn": "ಬೆಲೆ ಇನ್ನೂ ಇಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "vt.me.f.lang": {
