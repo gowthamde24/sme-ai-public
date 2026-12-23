@@ -161,7 +161,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `enquiry_unusable` | 409 | agent_runs |  |  | This enquiry cannot be read by an agent. |
 | `erasure_already_executed` | 409 | main |  |  | That erasure has already been carried out. |
 | `erasure_cancelled` | 409 | main |  |  | That erasure request was cancelled. |
-| `erasure_key_missing` | 409 | main |  |  | This contact holds an e-mail or a phone number with no suppression key, so a later import of it could not be recognised. The keys are recorded automatically when the suppression key is configured; otherwise the owner may allow this erasure without a key. |
+| `erasure_key_missing` | 409 | main |  |  | This person's number or e-mail could not be put on the do-not-contact list, so nothing was removed. Try again later. |
 | `erasure_not_installed` | 409 | admin |  |  | The erasure workflow is not installed here. |
 | `erasure_not_pending` | 409 | main |  |  | That erasure request is not pending. |
 | `erasure_owner_transfer_first` | 409 | main |  |  | This contact is the workspace's only owner. Transfer ownership to someone else first; an exception needs the operator. |

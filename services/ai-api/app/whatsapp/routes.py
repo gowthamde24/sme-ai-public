@@ -5,7 +5,7 @@
     POST /v1/webhooks/whatsapp     a notification; X-Hub-Signature-256 must match the app secret -> 200 {"received": n, ...counts}
 
   A BUSINESS
-    GET  /v1/tenants/{t}/whatsapp/account                        Owner/Admin     -> {configured, status, waba_id, phone_number_id, display_phone, coexistence, token_ref, token_available}
+    GET  /v1/tenants/{t}/whatsapp/account                        Owner/Admin     -> {configured, status, waba_id, phone_number_id, display_phone, coexistence, token_ref, token_available, disconnect_reason}
     PUT  /v1/tenants/{t}/whatsapp/account                        Owner + 2FA     {waba_id, phone_number_id, display_phone?, coexistence, token_ref}   (what Embedded Signup returns)
     POST /v1/tenants/{t}/whatsapp/account/activate | disable     Owner + 2FA
     GET  /v1/tenants/{t}/whatsapp/templates                      Owner/Admin
@@ -616,7 +616,7 @@ def not_a_customer(lead_id: str, body: RequestIdIn, ctx: OwnerOnly, runtime: Run
     """"Not a customer" (Owner only): in one step, every contact with this number is removed (the existing erasure: contact, text, phone messages, notes of earlier calls),
     the number is ignored from now on (nothing from or to it is stored; incoming calls are still answered; we never call it) and their upcoming visits are cancelled.
     Answers {ignored, removed, visits_cancelled: [{starts_at}], can_send_after_undo}; the same request id again answers the same. 409 `has_business_records` (orders,
-    quotes, money or school records) and 409 `no_number_to_ignore` (Meta gave this person no number): nothing happened."""
+    quotes, money or school records), 409 `no_number_to_ignore` (Meta gave this person no number) and 409 `erasure_key_missing` (a key could not be recorded): nothing happened."""
     wa = _wa(runtime)
     lead = _id(lead_id)
     _record_keys_first(wa, runtime, ctx, lead)
@@ -625,7 +625,7 @@ def not_a_customer(lead_id: str, body: RequestIdIn, ctx: OwnerOnly, runtime: Run
 
 def _record_keys_first(wa: Any, runtime: Runtime, ctx: TenantContext, lead: uuid.UUID) -> None:
     """ADR 0020, as the erasure route does: the suppression keys of EVERY contact with this number are recorded FIRST (idempotent), so none is left behind and the
-    erasure is not refused for a missing key; a key that cannot be recorded makes the database refuse (SM221, `no_key`), nothing done."""
+    erasure is not refused for a missing key; a key that cannot be recorded makes the database refuse (SM221: 409 `erasure_key_missing`), nothing done."""
     for person in wa.repository.not_a_customer_people(ctx.principal.token, ctx.tenant.id, lead):
         suppression.record_for_contact(
             runtime.suppression, runtime.key_ring, ctx.principal.token, uuid.UUID(str(person["id"])), person.get("email"), person.get("phone")

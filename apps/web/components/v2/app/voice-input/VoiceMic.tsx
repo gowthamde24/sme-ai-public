@@ -205,7 +205,7 @@ export function VoiceMic({ target, size = "icon", className = "", options, inlin
       ) : null}
       {error ? (
         <p role="alert" className="m-0 text-sm font-semibold text-amber-text" data-part="error" data-error={error}>
-          {w(`vi.err.${error}`, error === "denied" ? "The microphone is blocked. Tap the lock icon next to the address, allow Microphone, then try again." : error === "no_speech" ? "Nothing was heard. Tap the mic and try again." : error === "daily" ? "Voice typing is paused for today, you can type." : "Voice typing isn't working right now. You can type.")}
+          {w(`vi.err.${error}`, error === "denied" ? "The microphone is blocked. Tap the lock icon next to the address, allow Microphone, then try again." : error === "no_speech" ? "Nothing was heard. Tap the mic and try again." : error === "daily" ? "Today's time for voice typing is used up. It starts again at midnight. You can type." : "Voice typing isn't working right now. You can type.")}
         </p>
       ) : null}
     </>

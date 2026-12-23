@@ -75090,14 +75090,14 @@
   }
  },
  "bv.end.daily": {
-  "en": "That is enough talking for today. You can still type your questions.",
-  "te": "ఈరోజుకు మాట్లాడటం చాలు. టైప్ చేసి అడగవచ్చు.",
-  "hi": "आज के लिए बोलना बस। आप टाइप करके पूछ सकते हैं।",
-  "kn": "ಇಂದಿಗೆ ಮಾತು ಸಾಕು. ಟೈಪ್ ಮಾಡಿ ಕೇಳಬಹುದು.",
+  "en": "Today's talking time is used up. It starts again at midnight. You can still type your questions.",
+  "te": "ఈరోజు మాట్లాడే సమయం అయిపోయింది. రాత్రి 12 గంటలకు మళ్ళీ మొదలవుతుంది. టైప్ చేసి అడగవచ్చు.",
+  "hi": "आज बात करने का समय पूरा हो गया। रात 12 बजे फिर शुरू होगा। आप टाइप करके पूछ सकते हैं।",
+  "kn": "ಇಂದಿನ ಮಾತಿನ ಸಮಯ ಮುಗಿಯಿತು. ರಾತ್ರಿ 12 ಗಂಟೆಗೆ ಮತ್ತೆ ಶುರುವಾಗುತ್ತದೆ. ಟೈಪ್ ಮಾಡಿ ಕೇಳಬಹುದು.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "bv.end.idle": {
@@ -75695,10 +75695,10 @@
   }
  },
  "ctx.fit.long": {
-  "en": "Calls can use only the first part of your notes. Make them shorter.",
-  "te": "కాల్స్‌లో మీ నోట్స్ మొదటి భాగం మాత్రమే వాడగలం. నోట్స్ చిన్నగా చేయండి.",
-  "hi": "कॉल में आपके नोट्स का सिर्फ़ पहला हिस्सा काम आता है। नोट्स छोटे करें।",
-  "kn": "ಕಾಲ್ಸ್‌ನಲ್ಲಿ ನಿಮ್ಮ ನೋಟ್ಸ್‌ನ ಮೊದಲ ಭಾಗ ಮಾತ್ರ ಬಳಸಬಹುದು. ನೋಟ್ಸ್ ಚಿಕ್ಕದಾಗಿಸಿ.",
+  "en": "On calls, the rules in your notes always go first. The rest goes along as far as there is room.",
+  "te": "కాల్స్‌లో మీ నోట్స్‌లోని రూల్స్ ఎప్పుడూ ముందు వెళ్తాయి. మిగతావి చోటు ఉన్నంత వరకు వెళ్తాయి.",
+  "hi": "कॉल में आपके नोट्स के नियम हमेशा पहले जाते हैं। बाकी नोट्स जितनी जगह हो उतने जाते हैं।",
+  "kn": "ಕಾಲ್ಸ್‌ನಲ್ಲಿ ನಿಮ್ಮ ನೋಟ್ಸ್‌ನ ರೂಲ್ಸ್ ಯಾವಾಗಲೂ ಮೊದಲು ಹೋಗುತ್ತವೆ. ಉಳಿದದ್ದು ಜಾಗ ಇರುವಷ್ಟು ಹೋಗುತ್ತದೆ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -88653,14 +88653,14 @@
   }
  },
  "vi.err.daily": {
-  "en": "Voice typing is paused for today, you can type.",
-  "te": "ఈ రోజుకు వాయిస్ టైపింగ్ ఆగింది, మీరు టైప్ చేయవచ్చు.",
-  "hi": "आज के लिए बोलकर लिखना रुका है, आप टाइप कर सकते हैं।",
-  "kn": "ಇಂದಿಗೆ ಧ್ವನಿ ಟೈಪಿಂಗ್ ನಿಲ್ಲಿಸಲಾಗಿದೆ, ನೀವು ಟೈಪ್ ಮಾಡಬಹುದು.",
+  "en": "Today's time for voice typing is used up. It starts again at midnight. You can type.",
+  "te": "ఈరోజు వాయిస్ టైపింగ్ సమయం అయిపోయింది. రాత్రి 12 గంటలకు మళ్ళీ మొదలవుతుంది. మీరు టైప్ చేయవచ్చు.",
+  "hi": "आज बोलकर लिखने का समय पूरा हो गया। रात 12 बजे फिर शुरू होगा। आप टाइप कर सकते हैं।",
+  "kn": "ಇಂದಿನ ಧ್ವನಿ ಟೈಪಿಂಗ್ ಸಮಯ ಮುಗಿಯಿತು. ರಾತ್ರಿ 12 ಗಂಟೆಗೆ ಮತ್ತೆ ಶುರುವಾಗುತ್ತದೆ. ನೀವು ಟೈಪ್ ಮಾಡಬಹುದು.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "vi.err.failed": {
@@ -112662,9 +112662,9 @@
  },
  "nc.done.named": {
   "en": "{name}: {what}",
-  "te": "{name}: {what}",
-  "hi": "{name}: {what}",
-  "kn": "{name}: {what}",
+  "te": "{name} విషయంలో: {what}",
+  "hi": "{name} के बारे में: {what}",
+  "kn": "{name} ಬಗ್ಗೆ: {what}",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -134008,10 +134008,10 @@
   }
  },
  "knows.notes": {
-  "en": "Calls can use only the first part of your notes. Make them shorter.",
-  "te": "కాల్స్‌లో మీ నోట్స్ మొదటి భాగం మాత్రమే వాడగలం. నోట్స్ చిన్నగా చేయండి.",
-  "hi": "कॉल में आपके नोट्स का सिर्फ़ पहला हिस्सा काम आता है। नोट्स छोटे करें।",
-  "kn": "ಕಾಲ್ಸ್‌ನಲ್ಲಿ ನಿಮ್ಮ ನೋಟ್ಸ್‌ನ ಮೊದಲ ಭಾಗ ಮಾತ್ರ ಬಳಸಬಹುದು. ನೋಟ್ಸ್ ಚಿಕ್ಕದಾಗಿಸಿ.",
+  "en": "On calls, the rules in your notes always go first. The rest goes along as far as there is room.",
+  "te": "కాల్స్‌లో మీ నోట్స్‌లోని రూల్స్ ఎప్పుడూ ముందు వెళ్తాయి. మిగతావి చోటు ఉన్నంత వరకు వెళ్తాయి.",
+  "hi": "कॉल में आपके नोट्स के नियम हमेशा पहले जाते हैं। बाकी नोट्स जितनी जगह हो उतने जाते हैं।",
+  "kn": "ಕಾಲ್ಸ್‌ನಲ್ಲಿ ನಿಮ್ಮ ನೋಟ್ಸ್‌ನ ರೂಲ್ಸ್ ಯಾವಾಗಲೂ ಮೊದಲು ಹೋಗುತ್ತವೆ. ಉಳಿದದ್ದು ಜಾಗ ಇರುವಷ್ಟು ಹೋಗುತ್ತದೆ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -150418,6 +150418,523 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "perf.unit.s.one": {
+  "en": "1 s",
+  "te": "1 సెకను",
+  "hi": "1 सेकंड",
+  "kn": "1 ಸೆಕೆಂಡ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "perf.unit.min.one": {
+  "en": "1 min",
+  "te": "1 నిమిషం",
+  "hi": "1 मिनट",
+  "kn": "1 ನಿಮಿಷ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "perf.unit.h.one": {
+  "en": "1 h",
+  "te": "1 గంట",
+  "hi": "1 घंटा",
+  "kn": "1 ಗಂಟೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "perf.q.asked": {
+  "en": "People who asked",
+  "te": "ఎంక్వైరీ చేసినవారు",
+  "hi": "पूछताछ करने वाले",
+  "kn": "ಎನ್‌ಕ್ವೈರಿ ಮಾಡಿದವರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "perf.q.asked.sub": {
+  "en": "New people who contacted you. Junk and lists you added are not counted.",
+  "te": "మిమ్మల్ని సంప్రదించిన కొత్తవారు. పనికిరానివి, మీరు యాడ్ చేసిన లిస్ట్‌లు లెక్కలో లేవు.",
+  "hi": "आपसे संपर्क करने वाले नए लोग। बेकार पूछताछ और आपकी जोड़ी हुई लिस्ट नहीं गिनी गई।",
+  "kn": "ನಿಮ್ಮನ್ನು ಸಂಪರ್ಕಿಸಿದ ಹೊಸ ಜನ. ಬೇಡದವು ಮತ್ತು ನೀವು ಸೇರಿಸಿದ ಲಿಸ್ಟ್ಸ್ ಲೆಕ್ಕದಲ್ಲಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "perf.q.calls": {
+  "en": "Calls answered",
+  "te": "ఎత్తిన కాల్స్",
+  "hi": "उठाए गए कॉल",
+  "kn": "ಎತ್ತಿದ ಕಾಲ್ಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "perf.q.calls.sub": {
+  "en": "All calls: the ones you got and the ones we made",
+  "te": "అన్ని కాల్స్: మీకు వచ్చినవి, మేం చేసినవి",
+  "hi": "सभी कॉल: जो आपको आए और जो हमने किए",
+  "kn": "ಎಲ್ಲಾ ಕಾಲ್ಸ್: ನಿಮಗೆ ಬಂದವು, ನಾವು ಮಾಡಿದವು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "perf.q.visits.sub": {
+  "en": "Visits on these days, up to today",
+  "te": "ఈ రోజుల్లో ఉన్న విజిట్లు, ఈ రోజు వరకు",
+  "hi": "इन दिनों की विज़िट, आज तक",
+  "kn": "ಈ ದಿನಗಳ ವಿಸಿಟ್ಸ್, ಇಂದಿನವರೆಗೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "perf.q.sales.sub": {
+  "en": "Orders from people who visited",
+  "te": "విజిట్‌కి వచ్చినవారి ఆర్డర్లు",
+  "hi": "विज़िट पर आए लोगों के ऑर्डर",
+  "kn": "ವಿಸಿಟ್‌ಗೆ ಬಂದವರ ಆರ್ಡರ್ಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "perf.q.sales.missing": {
+  "en": "Sales we could not count yet: {n}",
+  "te": "ఇంకా లెక్కించలేకపోయిన అమ్మకాలు: {n}",
+  "hi": "जो बिक्री अभी गिनी नहीं जा सकी: {n}",
+  "kn": "ಇನ್ನೂ ಲೆಕ್ಕ ಹಾಕಲು ಆಗದ ಸೇಲ್ಸ್: {n}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "perf.q.none": {
+  "en": "Nothing in the last {n} days yet. Your numbers will show here after the first enquiry or call.",
+  "te": "గత {n} రోజుల్లో ఇంకా ఏమీ లేదు. మొదటి ఎంక్వైరీ లేదా కాల్ వచ్చాక మీ లెక్కలు ఇక్కడ కనిపిస్తాయి.",
+  "hi": "पिछले {n} दिनों में अभी कुछ नहीं। पहली पूछताछ या कॉल के बाद आपके आँकड़े यहाँ दिखेंगे।",
+  "kn": "ಕಳೆದ {n} ದಿನಗಳಲ್ಲಿ ಇನ್ನೂ ಏನೂ ಇಲ್ಲ. ಮೊದಲ ಎನ್‌ಕ್ವೈರಿ ಅಥವಾ ಕಾಲ್ ಬಂದ ಮೇಲೆ ನಿಮ್ಮ ಲೆಕ್ಕಗಳು ಇಲ್ಲಿ ಕಾಣುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "perf.more": {
+  "en": "See more",
+  "te": "మరిన్ని చూడండి",
+  "hi": "और देखें",
+  "kn": "ಇನ್ನಷ್ಟು ನೋಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "perf.m.picked": {
+  "en": "How many picked up",
+  "te": "ఎంత మంది ఎత్తారు",
+  "hi": "कितनों ने उठाया",
+  "kn": "ಎಷ್ಟು ಜನ ಎತ್ತಿದರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "perf.m.picked.sub": {
+  "en": "Of all the calls we made",
+  "te": "మేం చేసిన అన్ని కాల్స్‌లో",
+  "hi": "हमारे किए सभी कॉल में से",
+  "kn": "ನಾವು ಮಾಡಿದ ಎಲ್ಲಾ ಕಾಲ್ಸ್‌ನಲ್ಲಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "perf.m.interested": {
+  "en": "Interested",
+  "te": "ఆసక్తి ఉంది",
+  "hi": "दिलचस्पी है",
+  "kn": "ಆಸಕ್ತಿ ಇದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "perf.m.interested.sub": {
+  "en": "Answered calls where the person was interested",
+  "te": "ఎత్తిన కాల్స్‌లో, ఆసక్తి చూపినవి",
+  "hi": "उठाए गए कॉल जिनमें सामने वाले को दिलचस्पी थी",
+  "kn": "ಎತ್ತಿದ ಕಾಲ್ಸ್‌ನಲ್ಲಿ, ಆಸಕ್ತಿ ತೋರಿಸಿದವು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "perf.m.later": {
+  "en": "Asked us to call later",
+  "te": "తర్వాత కాల్ చేయమన్నారు",
+  "hi": "बाद में कॉल करने को कहा",
+  "kn": "ನಂತರ ಕಾಲ್ ಮಾಡಿ ಅಂದರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "perf.m.later.sub": {
+  "en": "Out of all answered calls",
+  "te": "ఎత్తిన అన్ని కాల్స్‌లో",
+  "hi": "सभी उठाए गए कॉल में से",
+  "kn": "ಎತ್ತಿದ ಎಲ್ಲಾ ಕಾಲ್ಸ್‌ನಲ್ಲಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "perf.m.unreached": {
+  "en": "Could not reach",
+  "te": "దొరకనివారు",
+  "hi": "जिनसे बात नहीं हो पाई",
+  "kn": "ಸಿಗದವರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "perf.m.unreached.sub": {
+  "en": "People we called {n} times or more, and nobody picked up",
+  "te": "{n} సార్లు లేదా ఎక్కువ కాల్ చేశాం, ఎవరూ ఎత్తలేదు",
+  "hi": "{n} या ज़्यादा बार कॉल किया, किसी ने नहीं उठाया",
+  "kn": "{n} ಅಥವಾ ಹೆಚ್ಚು ಬಾರಿ ಕಾಲ್ ಮಾಡಿದೆವು, ಯಾರೂ ಎತ್ತಲಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "perf.m.fast": {
+  "en": "How quickly we called",
+  "te": "ఎంత త్వరగా కాల్ చేశాం",
+  "hi": "कितनी जल्दी कॉल किया",
+  "kn": "ಎಷ್ಟು ಬೇಗ ಕಾಲ್ ಮಾಡಿದೆವು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "perf.m.fast.sub": {
+  "en": "New leads only: the usual wait before our first call",
+  "te": "కొత్త లీడ్స్ మాత్రమే: మొదటి కాల్‌కి ముందు మామూలుగా పట్టే సమయం",
+  "hi": "सिर्फ़ नए लीड: पहले कॉल तक आमतौर पर लगा समय",
+  "kn": "ಹೊಸ ಲೀಡ್ಸ್ ಮಾತ್ರ: ಮೊದಲ ಕಾಲ್‌ಗೆ ಮುಂಚೆ ಸಾಮಾನ್ಯವಾಗಿ ಆಗುವ ಸಮಯ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "perf.m.tries": {
+  "en": "Calls until someone picked up",
+  "te": "ఎత్తే వరకు చేసిన కాల్స్",
+  "hi": "उठाने तक किए गए कॉल",
+  "kn": "ಎತ್ತುವವರೆಗೆ ಮಾಡಿದ ಕಾಲ್ಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "perf.m.tries.sub": {
+  "en": "New leads only, on average",
+  "te": "కొత్త లీడ్స్ మాత్రమే, సగటున",
+  "hi": "सिर्फ़ नए लीड, औसतन",
+  "kn": "ಹೊಸ ಲೀಡ್ಸ್ ಮಾತ್ರ, ಸರಾಸರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "perf.m.bought": {
+  "en": "Visits that ended in a sale",
+  "te": "అమ్మకం అయిన విజిట్లు",
+  "hi": "जिन विज़िट से बिक्री हुई",
+  "kn": "ಸೇಲ್ ಆದ ವಿಸಿಟ್ಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "perf.m.bought.sub": {
+  "en": "Out of the visits booked",
+  "te": "బుక్ అయిన విజిట్లలో",
+  "hi": "बुक हुई विज़िट में से",
+  "kn": "ಬುಕ್ ಆದ ವಿಸಿಟ್ಸ್‌ನಲ್ಲಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "perf.n.title": {
+  "en": "What happened with new leads",
+  "te": "కొత్త లీడ్స్‌తో ఏం జరిగింది",
+  "hi": "नए लीड के साथ क्या हुआ",
+  "kn": "ಹೊಸ ಲೀಡ್ಸ್ ಜೊತೆ ಏನಾಯಿತು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "perf.n.sub": {
+  "en": "This counts people, and only the ones who first came in these days. Calls with older customers are not in it.",
+  "te": "ఇది మనుషుల లెక్క, ఈ రోజుల్లో మొదటిసారి వచ్చినవారు మాత్రమే. పాత కస్టమర్లతో కాల్స్ ఇందులో లేవు.",
+  "hi": "यह लोगों की गिनती है, सिर्फ़ उनकी जो इन दिनों पहली बार आए। पुराने ग्राहकों के कॉल इसमें नहीं हैं।",
+  "kn": "ಇದು ಜನರ ಲೆಕ್ಕ, ಈ ದಿನಗಳಲ್ಲಿ ಮೊದಲ ಬಾರಿ ಬಂದವರು ಮಾತ್ರ. ಹಳೆಯ ಗ್ರಾಹಕರ ಕಾಲ್ಸ್ ಇದರಲ್ಲಿ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "perf.n.all": {
+  "en": "All new leads",
+  "te": "కొత్త లీడ్స్ అన్నీ",
+  "hi": "सभी नए लीड",
+  "kn": "ಎಲ್ಲಾ ಹೊಸ ಲೀಡ್ಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "perf.n.all.sub": {
+  "en": "Everyone new in these days, with junk and lists you added",
+  "te": "ఈ రోజుల్లో వచ్చిన కొత్తవారందరూ, పనికిరానివి, మీరు యాడ్ చేసిన లిస్ట్‌లతో కలిపి",
+  "hi": "इन दिनों के सभी नए लोग, बेकार पूछताछ और आपकी जोड़ी हुई लिस्ट मिलाकर",
+  "kn": "ಈ ದಿನಗಳ ಎಲ್ಲಾ ಹೊಸ ಜನ, ಬೇಡದವು ಮತ್ತು ನೀವು ಸೇರಿಸಿದ ಲಿಸ್ಟ್ಸ್ ಸೇರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "perf.heat.from": {
+  "en": "From {n} incoming calls in these days",
+  "te": "ఈ రోజుల్లో వచ్చిన {n} కాల్స్ ఆధారంగా",
+  "hi": "इन दिनों आए {n} कॉल के आधार पर",
+  "kn": "ಈ ದಿನಗಳಲ್ಲಿ ಬಂದ {n} ಕಾಲ್ಸ್ ಆಧಾರದ ಮೇಲೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "perf.n.called": {
+  "en": "We called them",
+  "te": "మేం కాల్ చేశాం",
+  "hi": "हमने कॉल किया",
+  "kn": "ನಾವು ಕಾಲ್ ಮಾಡಿದೆವು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "perf.n.spoke": {
+  "en": "We spoke to them",
+  "te": "వారితో మాట్లాడాం",
+  "hi": "उनसे बात हुई",
+  "kn": "ಅವರ ಜೊತೆ ಮಾತಾಡಿದೆವು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "perf.n.interested": {
+  "en": "New leads who were interested",
+  "te": "ఆసక్తి చూపిన కొత్త లీడ్స్",
+  "hi": "दिलचस्पी वाले नए लीड",
+  "kn": "ಆಸಕ್ತಿ ತೋರಿಸಿದ ಹೊಸ ಲೀಡ್ಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "perf.n.visit": {
+  "en": "Agreed to a visit on a call",
+  "te": "కాల్‌లో విజిట్‌కి ఒప్పుకున్నారు",
+  "hi": "कॉल पर विज़िट के लिए हाँ कहा",
+  "kn": "ಕಾಲ್‌ನಲ್ಲಿ ವಿಸಿಟ್‌ಗೆ ಒಪ್ಪಿದರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "perf.d.calls": {
+  "en": "{day}: calls {calls}, answered {answered}",
+  "te": "{day}: కాల్స్ {calls}, ఎత్తినవి {answered}",
+  "hi": "{day}: कॉल {calls}, उठाए गए {answered}",
+  "kn": "{day}: ಕಾಲ್ಸ್ {calls}, ಎತ್ತಿದ್ದು {answered}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "perf.d.title": {
+  "en": "People who asked and visits, each day",
+  "te": "రోజువారీ ఎంక్వైరీలు, విజిట్లు",
+  "hi": "हर दिन की पूछताछ और विज़िट",
+  "kn": "ದಿನದ ಎನ್‌ಕ್ವೈರೀಸ್ ಮತ್ತು ವಿಸಿಟ್ಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "perf.d.sub": {
+  "en": "Junk enquiries and lists you added are left out here.",
+  "te": "పనికిరాని ఎంక్వైరీలు, మీరు యాడ్ చేసిన లిస్ట్‌లు ఇక్కడ లెక్కలో లేవు.",
+  "hi": "बेकार पूछताछ और आपकी जोड़ी हुई लिस्ट यहाँ नहीं गिनी गई।",
+  "kn": "ಬೇಡದ ಎನ್‌ಕ್ವೈರೀಸ್ ಮತ್ತು ನೀವು ಸೇರಿಸಿದ ಲಿಸ್ಟ್ಸ್ ಇಲ್ಲಿ ಲೆಕ್ಕದಲ್ಲಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "perf.d.tip": {
+  "en": "People who asked: {n}",
+  "te": "ఎంక్వైరీ చేసినవారు: {n}",
+  "hi": "पूछताछ करने वाले: {n}",
+  "kn": "ಎನ್‌ಕ್ವೈರಿ ಮಾಡಿದವರು: {n}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "perf.s.title": {
+  "en": "Where people came from",
+  "te": "ఎక్కడి నుంచి వచ్చారు",
+  "hi": "लोग कहाँ से आए",
+  "kn": "ಜನ ಎಲ್ಲಿಂದ ಬಂದರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "perf.s.cost": {
+  "en": "What each visit cost you",
+  "te": "ఒక్కో విజిట్‌కి మీకు ఎంత ఖర్చైంది",
+  "hi": "हर विज़िट पर आपका कितना ख़र्च हुआ",
+  "kn": "ಪ್ರತಿ ವಿಸಿಟ್‌ಗೆ ನಿಮಗೆ ಎಷ್ಟು ಖರ್ಚಾಯಿತು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "perf.c.title": {
+  "en": "Compared with the {n} days before",
+  "te": "అంతకు ముందు {n} రోజులతో పోలిస్తే",
+  "hi": "उससे पहले के {n} दिनों के मुक़ाबले",
+  "kn": "ಅದಕ್ಕೂ ಮುಂಚಿನ {n} ದಿನಗಳಿಗೆ ಹೋಲಿಸಿದರೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "perf.c.more": {
+  "en": "{n} more",
+  "te": "{n} ఎక్కువ",
+  "hi": "{n} ज़्यादा",
+  "kn": "{n} ಹೆಚ್ಚು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "perf.c.fewer": {
+  "en": "{n} fewer",
+  "te": "{n} తక్కువ",
+  "hi": "{n} कम",
+  "kn": "{n} ಕಡಿಮೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "perf.c.less": {
+  "en": "{n} less",
+  "te": "{n} తక్కువ",
+  "hi": "{n} कम",
+  "kn": "{n} ಕಡಿಮೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "perf.c.same": {
+  "en": "The same",
+  "te": "అంతే",
+  "hi": "उतना ही",
+  "kn": "ಅಷ್ಟೇ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "perf.sales.sub": {
+  "en": "How the total grew, day by day",
+  "te": "రోజురోజుకూ మొత్తం ఎలా పెరిగింది",
+  "hi": "दिन-ब-दिन कुल कैसे बढ़ा",
+  "kn": "ದಿನದಿಂದ ದಿನಕ್ಕೆ ಒಟ್ಟು ಹೇಗೆ ಹೆಚ್ಚಿತು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "cr.tabs.label": {

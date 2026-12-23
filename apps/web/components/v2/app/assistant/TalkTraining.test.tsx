@@ -327,7 +327,7 @@ describe("voice typing on Train how it talks (owner decision, 9 Nov 2026)", () =
     t.rec.level = 0.3;
     await new Promise((r) => setTimeout(r, 250));
     stopTap();
-    expect(await screen.findByRole("alert")).toHaveTextContent("Voice typing is paused for today, you can type.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Today's time for voice typing is used up. It starts again at midnight. You can type.");
     cleanup();
     const u = setup({ answer: { status: 504, body: { error: { code: "timeout", message: "slow" } } } });
     fireEvent.click((await mics())[0]);
