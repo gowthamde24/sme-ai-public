@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { shownWithSaved } from "@/lib/launch-langs";
 import { CookieSettingsLink } from "@/components/v2/legal/CookieSettingsLink";
 import { sitePath } from "@/lib/site/paths";
 import { settingsOpen } from "@/lib/screens/flag";
@@ -161,7 +162,7 @@ export function SettingsV6({ words, lang, base, title, help, admin, data, tenant
         {simple ? (
           <Card id="business" title={t("sv6.biz.title")}>
             <div className="mt-3">
-              <BusinessSimple plain={settingsOpen()} variant="card" words={words} action={save} name={biz?.name ?? tenantName} town={biz?.city ?? ""} languages={biz?.languages ?? []} choices={BUSINESS_LANGUAGES} canEdit={admin && biz !== null} canEditAddress={owner && biz !== null} address={biz ? { line: biz.addressLine, area: biz.area, pincode: biz.pincode, ...(biz.mapsUrl !== undefined ? { mapsUrl: biz.mapsUrl } : {}) } : null} examples={businessExamples}>
+              <BusinessSimple plain={settingsOpen()} variant="card" words={words} action={save} name={biz?.name ?? tenantName} town={biz?.city ?? ""} languages={biz?.languages ?? []} choices={shownWithSaved(BUSINESS_LANGUAGES, biz?.languages ?? [])} canEdit={admin && biz !== null} canEditAddress={owner && biz !== null} address={biz ? { line: biz.addressLine, area: biz.area, pincode: biz.pincode, ...(biz.mapsUrl !== undefined ? { mapsUrl: biz.mapsUrl } : {}) } : null} examples={businessExamples}>
                 <dl className="divide-y divide-line">
             {admin ? <HoursRow t={t} hours={data.hours} href={`${base}/visits?view=hours`} /> : null}
             <Row t={t} label={t("sv6.biz.gst")} value={data.gstin ?? null} href={admin ? `${settings}?section=business` : null} />
@@ -285,7 +286,7 @@ export function SettingsV6({ words, lang, base, title, help, admin, data, tenant
         {simple ? (
           <Card id="language" title={t("sv6.lang.title")}>
             <div className="mt-3">
-              <LanguageSimple plain={settingsOpen()} bare words={words} lang={lang} theme={theme} assistant={biz ? { name: biz.name, town: biz.city ?? "", languages: biz.languages, choices: BUSINESS_LANGUAGES, save: admin ? save : null } : null} />
+              <LanguageSimple plain={settingsOpen()} bare words={words} lang={lang} theme={theme} assistant={biz ? { name: biz.name, town: biz.city ?? "", languages: biz.languages, choices: shownWithSaved(BUSINESS_LANGUAGES, biz.languages), save: admin ? save : null } : null} />
             </div>
           </Card>
         ) : (

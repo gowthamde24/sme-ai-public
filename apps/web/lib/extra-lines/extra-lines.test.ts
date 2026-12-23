@@ -28,11 +28,11 @@ const LINE = "22222222-2222-4222-8222-222222222222";
 const KEY = "press-0001-abcdef";
 const GOOD = {
   enabled: true,
-  price_rupees: 149,
+  price_rupees: 199,
   cap: 20,
   numbers: 1,
-  included: 2,
-  total: 3,
+  included: 1,
+  total: 2,
   can_add: true,
   extra: [{ id: LINE, status: "active", working: true, paid_until: "2026-12-26T00:00:00Z", cancel_at_period_end: false, grace_until: null }],
 };
@@ -53,18 +53,18 @@ describe("the answer of GET /extra-lines (docs/contracts/extra-lines.md)", () =>
   it("is read as the price in rupees, the limit, the lines and each extra line", () => {
     expect(parseOverview(GOOD)).toEqual({
       enabled: true,
-      priceRupees: 149,
+      priceRupees: 199,
       cap: 20,
       numbers: 1,
-      included: 2,
-      total: 3,
+      included: 1,
+      total: 2,
       canAdd: true,
       extra: [{ id: LINE, status: "active", working: true, paidUntil: "2026-12-26T00:00:00Z", cancelAtEnd: false, graceUntil: null }],
     });
   });
   it.each([
     ["not an object", [1]],
-    ["a price that is text", { ...GOOD, price_rupees: "149" }],
+    ["a price that is text", { ...GOOD, price_rupees: "199" }],
     ["a status outside the contract", { ...GOOD, extra: [{ ...GOOD.extra[0], status: "bought" }] }],
     ["a line without an id", { ...GOOD, extra: [{ ...GOOD.extra[0], id: "x" }] }],
     ["a negative total", { ...GOOD, total: -1 }],
@@ -75,7 +75,7 @@ describe("the answer of GET /extra-lines (docs/contracts/extra-lines.md)", () =>
     const mock = mockOverview(2, 1, Date.UTC(2026, 10, 26));
     const wire = { enabled: mock.enabled, price_rupees: mock.priceRupees, cap: mock.cap, numbers: mock.numbers, included: mock.included, total: mock.total, can_add: mock.canAdd, extra: mock.extra.map((l) => ({ id: l.id, status: l.status, working: l.working, paid_until: l.paidUntil, cancel_at_period_end: l.cancelAtEnd, grace_until: l.graceUntil })) };
     expect(parseOverview(wire)).toEqual(mock);
-    expect(mock.total).toBe(4);
+    expect(mock.total).toBe(3); // one line included + two bought
   });
 });
 
@@ -106,7 +106,7 @@ describe("where the card gets its lines", () => {
   it("on: C1's route with the person's token; a server whose platform switch is off (enabled false) is the card as it was", async () => {
     process.env.EXTRA_LINES = "1";
     api.readOverview.mockResolvedValue(parseOverview(GOOD));
-    expect(await readExtraLines("tok", T)).toMatchObject({ mode: "ok", mock: false, data: { total: 3, priceRupees: 149 } });
+    expect(await readExtraLines("tok", T)).toMatchObject({ mode: "ok", mock: false, data: { total: 2, priceRupees: 199 } });
     expect(api.readOverview).toHaveBeenCalledWith("tok", T);
     api.readOverview.mockResolvedValue({ ...parseOverview(GOOD), enabled: false });
     expect(await readExtraLines("tok", T)).toEqual({ mode: "off" });
@@ -157,7 +157,7 @@ describe("adding a line", () => {
     expect(await addExtraLine("tok", T, KEY)).toEqual({ ok: false, error: "unavailable", reason: "not_enough_credits" });
     expect(api.addLine).not.toHaveBeenCalled();
     const seen = await readExtraLines("tok", T);
-    expect(seen).toMatchObject({ mode: "ok", mock: true, data: { total: 5 } });
+    expect(seen).toMatchObject({ mode: "ok", mock: true, data: { total: 4 } }); // one included + three bought
   });
 });
 

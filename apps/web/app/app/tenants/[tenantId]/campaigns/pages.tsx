@@ -104,7 +104,7 @@ export async function CampaignsListPage({ accessToken, tenantId, tenant, raw, an
           control={null}
           unavailable={page === null}
           mock={false}
-          emptyHref={writer ? `${base}/campaigns/new` : base}
+          emptyHref={writer ? `${base}/campaigns/new` : null}
         />
         {leftOut}
       </main>

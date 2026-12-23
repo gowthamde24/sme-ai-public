@@ -58,6 +58,392 @@ def test_the_answer_to_the_one_question() -> None:
         assert triggers.confirm_answer(unclear) == "unsure", unclear
 
 
+# "Please call" and what looks like it (24 Dec 2026). A missed "please call" costs a question;
+# a false one calls somebody who said no.
+PLEASE_CALL = [
+    "sorry, please call me tomorrow evening",
+    "సారీ, రేపు కాల్ చేయండి",
+    "सॉरी, कल कॉल कीजिए",
+    "ಸಾರಿ, ನಾಳೆ ಕಾಲ್ ಮಾಡಿ",
+    "please do call",
+    "no, please do call",
+    "no no, please do call me",
+    "no no, call me tomorrow",
+    "no no call me",
+    "call me tomorrow",
+    "please call, bye",
+    "please call me",
+    "you can call me",
+    "you can still call me",
+    "give me a call",
+    "can you call me at 5 pm",
+    "I am busy now, please call me later",
+    "no problem, call me",
+    "okay, call me next week",
+    "please call me on this number",
+    "no, you can call",
+    "call me back in the evening",
+    "please do phone me",
+    "you may call me anytime",
+    "hello, please call me in the morning",
+    "no please call me",
+    "repu call cheyandi",
+    "parledu, phone cheyandi",
+    "naaku call cheyandi",
+    "tarvata call cheyochu",
+    "meeru call cheyyandi andi",
+    "kal call karo",
+    "nahi nahi, call kijiye",
+    "aap mujhe call kar sakte hain",
+    "koi baat nahi, phone kariye",
+    "call zaroor karein",
+    "naale call maadi",
+    "paravagilla phone maadi",
+    "dayavittu nanage call madi",
+    "illa illa, call maadi",
+    "sanje phone maadi",
+    "కాల్ చేయండి",
+    "కాల్ చేయండి పర్వాలేదు",
+    "నో, కాల్ చేయండి",
+    "కాల్ చేయండీ",
+    "తర్వాత ఫోన్ చేయొచ్చు",
+    "రేపు కాల్ చేయండి",
+    "పర్వాలేదు, ఫోన్ చేయండి",
+    "లేదు లేదు, కాల్ చేయండి",
+    "దయచేసి నాకు కాల్ చేయండి",
+    "సాయంత్రం కాల్ చేయండి",
+    "మీరు ఫోన్ చేయవచ్చు",
+    "సరే అండి, రేపు ఫోన్ చేయండి",
+    "call చేయండి",
+    "రేపు 10 గంటలకు ఫోన్ చెయ్యండి",
+    "ప్లీజ్ కాల్ చేయండి సార్",
+    "తప్పకుండా కాల్ చేయండి",
+    "ఇప్పుడు బిజీ గా ఉన్నాను, తర్వాత కాల్ చేయండి",
+    "कॉल कीजिए",
+    "नहीं नहीं, फ़ोन कीजिए",
+    "नहीं, कॉल कीजिए",
+    "कॉल ज़रूर कीजिएगा",
+    "फोन कर सकते हैं",
+    "कल कॉल कीजिए",
+    "कोई बात नहीं, कॉल करो",
+    "मुझे कॉल करें",
+    "शाम को फोन कीजिए",
+    "आप कॉल कर सकते हैं",
+    "बाद में कॉल करिए",
+    "प्लीज़ कॉल कीजिए",
+    "जी, कल फोन करिएगा",
+    "ठीक है, कॉल कर लीजिए",
+    "call कीजिए",
+    "कल 11 बजे फ़ोन कीजिए",
+    "ಕಾಲ್ ಮಾಡಿ",
+    "ಪರವಾಗಿಲ್ಲ ಫೋನ್ ಮಾಡಿ",
+    "ಇಲ್ಲ, ಕಾಲ್ ಮಾಡಿ",
+    "ಇಲ್ಲ ಇಲ್ಲ ಕಾಲ್ ಮಾಡಿ",
+    "ದಯವಿಟ್ಟು ಫೋನ್ ಮಾಡಿ",
+    "ಕರೆ ಮಾಡಬಹುದು",
+    "ನಾಳೆ ಕಾಲ್ ಮಾಡಿ",
+    "ನನಗೆ ಕಾಲ್ ಮಾಡಿ",
+    "ಸಂಜೆ ಫೋನ್ ಮಾಡಿ",
+    "ನೀವು ಕಾಲ್ ಮಾಡಬಹುದು",
+    "ಆಮೇಲೆ ಕಾಲ್ ಮಾಡಿ",
+    "ಸರಿ, ನಾಳೆ ಫೋನ್ ಮಾಡಿ",
+    "ಖಂಡಿತ ಕಾಲ್ ಮಾಡಿ",
+    "call ಮಾಡಿ",
+    "ನಾಳೆ 10 ಗಂಟೆಗೆ ಕಾಲ್ ಮಾಡಿ",
+    "ಪ್ಲೀಸ್ ಕಾಲ್ ಮಾಡಿ ಸರ್",
+]
+STOP_TOO = [
+    "don't call it silk, and don't call me again",
+    "don't call it again",
+    "please don't ever call me again",
+    "please don’t call me",
+    "I told you not to call me",
+    "nobody should call me",
+    "no one should ever call me",
+    "don't you ever call me",
+    "don't you dare call me",
+    "never ever call me",
+    "please not call me",
+    "you should not call me",
+    "you must not call me again",
+    "stop these calls",
+    "stop to call me",
+    "please do never call",
+    "please remove me, call me never",
+    "don't keep calling me",
+    "कॉल करना बंद करो",
+    "फ़ोन करना बंद कीजिए",
+    "call karna band karo",
+]
+ASKED_ABOUT = [
+    "don't call it disturbs me",
+    "don't call it is late",
+    "please don't call it is my office time",
+    "don't phone it is baby sleeping",
+    "don't call it is late now",
+    "I am fed up with your calls",
+    "tired of your calling",
+    "if you call me I will report you",
+    "if you call me again I will block you",
+    "మళ్ళీ కాల్ చేస్తే బ్లాక్ చేస్తా",
+    "दोबारा कॉल किया तो ब्लॉक कर दूँगा",
+    "delete my number, you have the wrong person",
+    "delete my number",
+    "delete my number now",
+    "delete my number, who gave you my number",
+    "delete my number, I never gave it to you",
+    "delete my number, you have the wrong number",
+    "who gave you my number",
+    "I never gave it to you",
+    "मेरा नंबर डिलीट करो, किसने दिया आपको",
+    "నా నంబర్ డిలీట్ చేయండి, ఎవరు ఇచ్చారు",
+    "ನನ್ನ ನಂಬರ್ ಡಿಲೀಟ್ ಮಾಡಿ, ಯಾರು ಕೊಟ್ಟರು",
+    "mera number delete karo",
+    "if you call again I will complain, who gave you my new number",
+    "I'm going to report you",
+    "I’m going to report you",
+    "I am going to block you now",
+    "if you call me again I will file a report",
+    "I will block this number",
+    "I will block you if you ring again",
+    "I will report you to the police",
+    "I will report you to the consumer court",
+    "బ్లాక్ చేస్తా",
+    "report chesthanu",
+    "block kar dunga",
+    "రిపోర్ట్ చేస్తాను",
+    "ब्लॉक कर दूँगा",
+    "ಬ್ಲಾಕ್ ಮಾಡ್ತೀನಿ",
+    "enough with the calls",
+    "I am tired of your calls",
+    "ఇంకోసారి ఫోన్ చేస్తే పోలీసులకి చెప్తా",
+    "మళ్ళీ కాల్ చేస్తే కంప్లైంట్ ఇస్తా",
+    "నా నంబర్ డిలీట్ చేయండి",
+    "दोबारा कॉल किया तो पुलिस में शिकायत करूँगा",
+    "मेरा नंबर डिलीट करो",
+    "ಮತ್ತೆ ಕಾಲ್ ಮಾಡಿದ್ರೆ ಪೊಲೀಸ್ ಗೆ ಹೇಳ್ತೀನಿ",
+    "ನನ್ನ ನಂಬರ್ ಡಿಲೀಟ್ ಮಾಡಿ",
+    "do not under any circumstances call me",
+    "don't you people ever call me",
+    "I never want you to call me",
+    "don't even think of calling me",
+    "nobody from your company should call me",
+    "quit calling me",
+    "no call please",
+    "if you call me again I will complain",
+    "I will go to the police if you call me",
+    "please call less",
+    "can you call off these calls",
+    "no calls please",
+    "please remove me",
+    "can you not call me",
+    "call nahi karo",
+    "phone na karein",
+    "कॉल नहीं कीजिए",
+    "फोन ना करें",
+    "कॉल न करें",
+    "కాల్ చేయడం ఆపండి",
+    "ఫోన్ చేయడం మానేయండి",
+    "phone cheyoddu",
+    "call cheyyakandi",
+    "ಕಾಲ್ ಮಾಡೋದು ನಿಲ್ಲಿಸಿ",
+    "ಫೋನ್ ಮಾಡುವುದನ್ನು ನಿಲ್ಲಿಸಿ",
+    "call madbedi",
+    "phone beda",
+]
+# a call to somebody else, or to another number
+SOMEBODY_ELSE = [
+    "sorry, please call my husband",
+    "please call somebody else",
+    "can you call someone else",
+    "could you call my husband instead",
+    "you can call another number",
+    "please call my wife",
+    "please call the manager",
+    "please call sir",
+    "please call the next number",
+    "please call 98 76 54 32 10",
+    "vere vallaki call cheyandi",
+    "maa nanna ki call cheyandi",
+    "kisi aur ko call kijiye",
+    "bhai ko phone karo",
+    "bere avarige call maadi",
+    "వేరే వాళ్ళకి కాల్ చేయండి",
+    "మా ఆయనకి ఫోన్ చేయండి",
+    "మా అన్నయ్యకు కాల్ చేయండి",
+    "ఇంకో నంబర్ కి కాల్ చేయండి",
+    "సార్ కి కాల్ చేయండి",
+    "వేరే నంబర్‌కు ఫోన్ చేయండి",
+    "किसी और को कॉल कीजिए",
+    "मेरे पति को फोन कीजिए",
+    "भाई को कॉल करो",
+    "दूसरे नंबर पर कॉल कीजिए",
+    "सर को कॉल कीजिए",
+    "ಬೇರೆಯವರಿಗೆ ಕಾಲ್ ಮಾಡಿ",
+    "ನನ್ನ ಗಂಡನಿಗೆ ಫೋನ್ ಮಾಡಿ",
+    "ಬೇರೆ ನಂಬರ್‌ಗೆ ಕಾಲ್ ಮಾಡಿ",
+    "ಅಣ್ಣನಿಗೆ ಕಾಲ್ ಮಾಡಿ",
+    "ಮೇಡಂಗೆ ಕಾಲ್ ಮಾಡಿ",
+]
+# complaints, "call me again" (what the recogniser makes of "do NOT call me again"),
+# and wishes with a condition
+IN_DOUBT = [
+    "why do you call me",
+    "you call me every day",
+    "who told you to call me",
+    "call me again",
+    "no call me",
+    "you never told me you can call me",
+    "call me only if I ask",
+    "call me when you have new stock",
+    "call me, no",
+    "మళ్ళీ కాల్ చేయండి",
+    "ఎందుకు కాల్ చేయండి",
+    "రోజూ కాల్ చేయొచ్చు అనుకున్నారా",
+    "కాల్ చేయండి అని చెప్పలేదు",
+    "కాల్ చేయండి, కాదు",
+    "ఎవరు కాల్ చేయండి అన్నారు",
+    "नहीं कॉल करो",
+    "दोबारा कॉल कीजिए",
+    "कम कॉल करो",
+    "कॉल करो नहीं",
+    "क्यों कॉल करो",
+    "बार बार कॉल करते हो",
+    "ಯಾಕೆ ಕಾಲ್ ಮಾಡಿದ್ದೀರಿ",
+    "ಮತ್ತೆ ಕಾಲ್ ಮಾಡಿ",
+    "ಕಡಿಮೆ ಕಾಲ್ ಮಾಡಿ",
+    "ಕಾಲ್ ಮಾಡಿ ತೊಂದರೆ ಕೊಡ್ತೀರಾ",
+    "ಯಾರು ಕಾಲ್ ಮಾಡಿ ಅಂದ್ರು",
+    "ಕಾಲ್ ಮಾಡಿ ಅಂತ ಹೇಳಿಲ್ಲ",
+    "malli call cheyandi",
+    "enduku call cheyandi",
+    "phir se call karo",
+    "matte call maadi",
+    "yaake call maadi",
+]
+YES_AND_CALL = ["yes you can call me", "yes, please call me", "हाँ, कॉल कीजिए"]
+YES_AND_CALL += ["అవును, కాల్ చేయండి", "ಹೌದು, ಕಾಲ್ ಮಾಡಿ"]
+# "not" and "call" in one sentence, and yet no refusal
+NO_REFUSAL = [
+    "don't call it pure silk",
+    "don't call it a handloom saree",
+    "I am tired of calling you",
+    "fed up of calling your shop",
+    "if you call me the report is ready",
+    "if you call block the date",
+    "if they call me I will send the report",
+    "కాల్ చేస్తే కంప్లైంట్ తీసుకుంటారా",
+    "कॉल किया तो रिपोर्ट मिलेगी क्या",
+    "delete my number, I gave a wrong one, the new one is",
+    "delete my number, I gave you the wrong number",
+    "delete my old number, this is my new number",
+    "delete my number, my number has changed",
+    "నా నంబర్ డిలీట్ చేయండి, కొత్త నంబర్ ఇస్తాను",
+    "मेरा नंबर डिलीट करो, नया नंबर लिखो",
+    "ನನ್ನ ನಂಬರ್ ಡಿಲೀಟ್ ಮಾಡಿ, ಹೊಸ ನಂಬರ್ ತಗೊಳ್ಳಿ",
+    "will you send the report",
+    "who gave my number to the courier",
+    "slot block karenge kya",
+    "स्लॉट ब्लॉक करेंगे क्या",
+    "రిపోర్ట్ చేస్తారా",
+    "I will file it",
+    "I never gave it to you, the blouse, please look",
+    "don't call it silk if it is cotton",
+    "never call it pure silk",
+    "that is enough, thank you",
+    "delete my order",
+    "మీరు ఫోన్ చేస్తే వస్తాను",
+    "कॉल किया तो किसी ने नहीं उठाया",
+    "ಕಾಲ್ ಮಾಡಿದ್ರೆ ಬರ್ತೀನಿ",
+    "don't worry call me",
+    "she told me not to call the shop",
+    "I don't know, call me tomorrow",
+    "if you call me I will come to the shop",
+    "I want to call off the order",
+    "don't forget to call me",
+    "why don't you call me tomorrow",
+    "I don't have your phone number",
+    "don't hesitate to call me",
+    "I decided not to call you",
+    "you did not call me",
+    "don't cut the call",
+    "I did not get your call",
+    "आपने कॉल नहीं किया",
+    "మీరు కాల్ చేయలేదు",
+    "ನೀವು ಕಾಲ್ ಮಾಡಲಿಲ್ಲ",
+]
+
+
+@pytest.mark.parametrize("said", PLEASE_CALL)
+def test_please_call_in_its_usual_forms(said: str) -> None:
+    assert triggers.wants_call(said) and triggers.confirm_answer(said) == "call_ok", said
+    assert triggers.refusal_kind(said) is None, said
+
+
+@pytest.mark.parametrize("said", [*STOP, *STOP_TOO])
+def test_a_refusal_is_never_please_call(said: str) -> None:
+    assert not triggers.wants_call(said) and triggers.refusal_kind(said) == "stop", said
+    assert triggers.confirm_answer(said) == "stop", said
+
+
+@pytest.mark.parametrize("said", ASKED_ABOUT)
+def test_a_complaint_is_asked_about(said: str) -> None:
+    assert not triggers.wants_call(said) and triggers.refusal_kind(said) == "unsure", said
+    assert triggers.confirm_answer(said) != "call_ok", said
+
+
+@pytest.mark.parametrize("said", SOMEBODY_ELSE)
+def test_a_call_to_somebody_else_is_not_please_call_me(said: str) -> None:
+    assert not triggers.wants_call(said) and triggers.refusal_kind(said) is None, said
+    assert triggers.confirm_answer(said) == "unsure", said
+
+
+@pytest.mark.parametrize("said", [*IN_DOUBT, *UNSURE])
+def test_in_doubt_it_is_not_please_call(said: str) -> None:
+    assert not triggers.wants_call(said) and triggers.confirm_answer(said) != "call_ok", said
+
+
+@pytest.mark.parametrize("said", NO_REFUSAL)
+def test_not_and_call_in_one_sentence_is_not_always_a_refusal(said: str) -> None:
+    assert triggers.refusal_kind(said) is None, said
+
+
+@pytest.mark.parametrize("said", YES_AND_CALL)
+def test_yes_and_please_call_in_one_answer_is_not_clear(said: str) -> None:
+    assert triggers.confirm_answer(said) == "unsure" and not triggers.wants_call(said), said
+
+
+BOOKINGS = [
+    "I will block your slot for tomorrow",
+    "I will block you two rooms",
+    "I will report you the reading",
+    "I will file a report for insurance",
+    "I will file a report",
+    "रूम ब्लॉक करूंगा दो दिन के लिए",
+    "room block kar dunga",
+    "blood report chesthanu ani cheppandi",
+    "నేను రూమ్ బ్లాక్ చేస్తాను",
+    "ನಾನು ರೂಮ್ ಬ್ಲಾಕ್ ಮಾಡ್ತೀನಿ",
+]
+
+
+@pytest.mark.parametrize("said", BOOKINGS)
+def test_a_booking_or_a_report_is_no_refusal_and_yes_after_it_ends_nothing(said: str) -> None:
+    assert triggers.refusal_kind(said) is None, said
+    replies, events, llm = _call("సరే అండీ.", said, "అవును")
+    assert replies == ["సరే అండీ."] * 2 and events == [] and not llm.awaiting_confirm
+
+
+THREATS = ["I'm going to report you", "I will block this number", "report chesthanu"]
+THREATS += ["block kar dunga", "ब्लॉक कर दूँगा", "బ్లాక్ చేస్తా", "ಬ್ಲಾಕ್ ಮಾಡ್ತೀನಿ"]
+
+
+@pytest.mark.parametrize("said", THREATS)
+def test_a_threat_is_asked_about_once_and_yes_ends_the_calls(said: str) -> None:
+    replies, events, _ = _call("x", said, "అవును")
+    assert replies == [persona.DNC_CONFIRM["te"], persona.STOP_ACK["te"]] and events == ["stop"]
+
+
 def _call(model: str, *turns: str) -> tuple[list[str], list[str], PhoneLlm]:
     events: list[str] = []
     llm = PhoneLlm(FakeLlm((model,)), "B", lambda: "te", on_event=events.append)

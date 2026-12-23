@@ -34,7 +34,7 @@ export const PUBLIC_PLANS: readonly PublicPlan[] = [
 export const SHOWN_PLANS: readonly PublicPlan[] = PUBLIC_PLANS.filter((p) => p.id === "payg");
 /** The facts every paid plan shares (rupees, minutes, percent). */
 /** `freeStart` / `trialEmail`: the launch offer, ₹30 free with a confirmed e-mail (owner, 16 Dec 2026: no phone step at launch, so no phone-checked amount is promised anywhere). */
-export const PLAN_FACTS = { gstPercent: 18, extraMinute: 5, extraNumber: 499, extraLine: 149, freeStart: 30, trialEmail: 30, billingSeconds: 30, numberHoldDays: 30 } as const;
+export const PLAN_FACTS = { gstPercent: 18, extraMinute: 5, extraNumber: 499, extraLine: 199, freeStart: 30, trialEmail: 30, billingSeconds: 30, numberHoldDays: 30 } as const;
 
 /** The monthly call minutes at which a dearer plan costs the same as the cheaper one on calls alone (extra minutes at the extra-minute price): Pay per use -> Pro and Pro -> Business. Above it the dearer plan is cheaper. */
 export function planCrossovers(): { paygPro: number; proBusiness: number } {

@@ -8,4 +8,8 @@ Not connected No WhatsApp number is connected yet, so messages to customers cann
 ## Connect your WhatsApp number
 Press the button. A Meta window opens: choose your WhatsApp Business account and your number, and follow the steps. It takes about two minutes.
 [button type=button: Connect with Facebook]
+{label="Numbers you ignore"}
+## Numbers you ignore
+- ending 718, since 23 Dec
+[button type=button: Undo, ending 718]
 The message templates are now on the Chats page. [Open Templates](/app/tenants/22222222-2222-2222-2222-222222222222/chats/templates)

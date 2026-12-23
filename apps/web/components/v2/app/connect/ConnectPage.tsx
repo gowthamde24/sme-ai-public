@@ -17,7 +17,7 @@ import { readSetupState } from "@/lib/api/support-requests";
 import { loadSections } from "@/lib/connectors/load";
 import { cardToOpen } from "@/lib/connectors/open-tool";
 import { rowsOf, STEP_TOOLS } from "@/lib/connectors/unified";
-import { jobsScreens } from "@/lib/screens/flag";
+import { developerKeysScreens, jobsScreens } from "@/lib/screens/flag";
 import { calendarContent } from "@/app/app/tenants/[tenantId]/calendar-content";
 import { stepContent, type StepTool } from "@/app/app/tenants/[tenantId]/step-content";
 
@@ -55,7 +55,7 @@ export async function ConnectPage({ tenantId, tool }: { tenantId: string; /** `?
   }
   if (role !== "owner" && role !== "admin") notFound();
   const lang = await getLang();
-  const words = wordsFor(lang, ["cx.", "crm.fail.", "crm.oauth.", "crm.setup.", "gcal.err."]);
+  const words = wordsFor(lang, ["cx.", "crm.fail.", "crm.oauth.", "crm.setup.", "gcal.err.", "sg.row.developers", "sg.v.open"]);
   let loaded;
   try {
     loaded = await loadSections(user.accessToken, tenantId);
@@ -132,7 +132,7 @@ export async function ConnectPage({ tenantId, tool }: { tenantId: string; /** `?
     <main className={pageMain} lang={lang}>
       <PageTop title={words["cx.title"] ?? ""} sub={words["cx.sub"]} />
       <ConnectHelpLinks lang={lang} base={`/app/tenants/${tenantId}`} />
-      <ConnectList words={words} lang={lang} base={`/app/tenants/${tenantId}`} sections={loaded.sections} failed={loaded.failed} start={startCrmSignInAction.bind(null, tenantId)} startCalendar={startCalendarSignInAction.bind(null, tenantId)} setup={setup} sheetFix={sheetFix} />
+      <ConnectList words={words} lang={lang} base={`/app/tenants/${tenantId}`} sections={loaded.sections} failed={loaded.failed} start={startCrmSignInAction.bind(null, tenantId)} startCalendar={startCalendarSignInAction.bind(null, tenantId)} setup={setup} sheetFix={sheetFix} developers={developerKeysScreens() !== "off"} />
       {showPanel && openRow && panelWords ? (
         <LazyToolDrawer words={panelWords} title={openRow.chips[0].tool.nameKey ? panelWords[`cx.t.${openRow.chips[0].tool.nameKey}`] ?? "" : (openRow.chips[0].tool.label ?? "")} card={outCard} events={loaded.results?.events ?? []} actions={connectorActionsFor(tenantId)} readOnly={!loaded.results?.available} setup={setup} inSlot={inSlot} closeHref={`/app/tenants/${tenantId}/lead-sources`} />
       ) : null}

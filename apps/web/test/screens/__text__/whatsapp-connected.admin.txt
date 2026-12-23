@@ -5,4 +5,10 @@ Link the business's WhatsApp number, so messages to customers can go out and the
 ## Your WhatsApp number
 Connected Your number +91 98765 43210 is connected. Messages you approve go out from it. Last changed: Oct 6, 2026, 8:30 AM (1 hour ago)
 ### The number's details
-Only the owner can change the number's details. The message templates are now on the Chats page. [Open Templates](/app/tenants/22222222-2222-2222-2222-222222222222/chats/templates)
+Only the owner can change the number's details.
+{label="Do you also use this number for private chats?"}
+## Do you also use this number for private chats?
+If family and friends write to it, we ask about each new chat before your assistant does anything.
+[button type=button: Only for my business]
+[button type=button: Also for family and friends]
+The message templates are now on the Chats page. [Open Templates](/app/tenants/22222222-2222-2222-2222-222222222222/chats/templates)
