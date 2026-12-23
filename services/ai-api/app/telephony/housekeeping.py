@@ -1,5 +1,6 @@
 """Close the calls nobody is on any more (owner, 9 Nov 2026: the live bar must never lie). Every scheduler tick, `public.phone_calls_close_orphans` marks as failed any call that is still "ringing" or
-"in progress" but has said nothing for the call cap + 60 seconds (the phone server died, or the line dropped without a word), or is older than 15 minutes. A failure is logged by class name only
+"in progress" but has said nothing for the call cap + 60 seconds (the phone server died, or the line dropped without a word), or is older than 15 minutes. An outgoing call that was written and
+never dialled (still "queued", no id of the phone company after 15 minutes) is let go: its person waits again (migration 20261231998785). A failure is logged by class name only
 and never fails the tick (a refused token does, so the worker signs in again)."""
 
 # ruff: noqa: E501

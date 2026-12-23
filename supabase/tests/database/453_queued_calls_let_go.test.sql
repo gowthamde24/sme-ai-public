@@ -1,0 +1,99 @@
+-- A call that was written and never dialled is let go after 15 minutes (migration 20261231998785): its person waits again and may be called again. Rolled back. All data is synthetic.
+-- The clock is pinned: Monday 2 November 2026, 11:00 India time.
+begin;
+select no_plan();
+select tests.seed_two_tenants();
+select tests.seed_crm();
+create function pg_temp.pin(p_instant timestamptz) returns void language plpgsql as $fn$
+begin
+  execute format('create or replace function app.outbox_now() returns timestamptz language sql stable security definer set search_path = '''' as $b$ select timestamptz %L $b$', p_instant::text);
+end $fn$;
+select pg_temp.pin('2026-11-02T11:00:00+05:30'::timestamptz);
+select app.operator_register_scheduler('x5@test.local');
+create function pg_temp.val(p_user text, p_sql text, p_aal text default 'aal2') returns text language plpgsql as $$
+begin perform tests.as_aal(p_aal); return tests.scalar_as(case when p_user = 'anon' then null else tests.uid(p_user) end, p_sql);
+exception when others then return 'ERR:' || sqlstate; end $$;
+create function pg_temp.sch(p_sql text) returns text language sql as $$ select pg_temp.val('x5', p_sql) $$;
+select tests.cn_guards_off();
+select tests.open_gate('a');
+
+insert into public.companies (id, tenant_id, name) values (tests.rid('co'), tests.tid('a'), 'List Co');
+insert into public.contacts (id, tenant_id, company_id, full_name, phone, phone_consent) values
+  (tests.rid('k1'), tests.tid('a'), tests.rid('co'), 'Person One', '+91 98333 00001', 'granted'),
+  (tests.rid('k2'), tests.tid('a'), tests.rid('co'), 'Person Two', '+91 98333 00002', 'granted'),
+  (tests.rid('k3'), tests.tid('a'), tests.rid('co'), 'Person Three', '+91 98333 00003', 'granted'),
+  (tests.rid('k4'), tests.tid('a'), tests.rid('co'), 'Person Four', '+91 98333 00004', 'granted');
+insert into public.leads (id, tenant_id, company_id, contact_id, source, created_at)
+  select tests.rid('l' || n), tests.tid('a'), tests.rid('co'), tests.rid('k' || n), case when n = 4 then 'manual' else 'website_form' end, '2026-11-01T11:00:00+05:30' from generate_series(1, 4) n;
+create function pg_temp.list(p_task text, p_people int[], p_channel text default 'call', p_date text default '2026-11-02', p_from int default 600, p_to int default 1260) returns text language plpgsql as $$
+declare v_out text;
+begin
+  v_out := pg_temp.val('a_sales', format($q$select public.task_save(%L, %L, 'Ask about sarees', 'en', 'planned', 'custom', null, null, %L::jsonb, '{"contacts": 3, "calls": 3, "messages": 0, "minutes": 6, "cost_paise": 3000, "basis": "x"}'::jsonb, 3000, %L::jsonb)::text$q$,
+    tests.tid('a'), tests.rid(p_task),
+    format('{"channel": "%s", "goal": "Ask about sarees", "questions": [], "script_notes": "", "message_text": null, "window": {"date": "%s", "from_minute": %s, "to_minute": %s}, "follow_up": {"kind": "none"}, "contacts_total": %s, "notes": []}', p_channel, p_date, p_from, p_to, cardinality(p_people)),
+    (select jsonb_agg(jsonb_build_object('contact_id', tests.rid('k' || n), 'lead_id', tests.rid('l' || n)) order by n) from unnest(p_people) n)));
+  if v_out like 'ERR:%' then return v_out; end if;
+  return pg_temp.val('a_owner', format('select public.task_approve(%L, %L, %L) ->> ''status''', tests.tid('a'), tests.rid(p_task), (select plan_sha256 from public.tasks where id = tests.rid(p_task))));
+end $$;
+create function pg_temp.claimed() returns text language sql as $$ select pg_temp.sch('select coalesce(string_agg(x ->> ''name'', '','' order by x ->> ''name''), ''nobody'') from jsonb_array_elements(public.scheduler_task_calls_claim(5)) x') $$;
+create function pg_temp.st(p_task text, p_n int) returns text language sql as $$ select status || coalesce(':' || skip_reason, '') || coalesce(':' || outcome, '') from public.task_contacts where task_id = tests.rid(p_task) and contact_id = tests.rid('k' || p_n) $$;
+create function pg_temp.begin_call(p_task text, p_n int, p_refuse text default null) returns text language sql as $$
+  select pg_temp.sch(format($q$select (public.phone_call_begin(%L, 'outbound', 'sandbox', false, %L, 'sales_followup', 'en', %L, true, %L)) ->> 'id'$q$, tests.tid('a'), tests.rid('k' || p_n), tests.rid(p_task), p_refuse)) $$;
+create function pg_temp.collect() returns text language sql as $$ select pg_temp.sch('select public.scheduler_task_calls_collect(50)::text') $$;
+create function pg_temp.sweep() returns text language sql as $$ select pg_temp.sch('select public.phone_calls_close_orphans(240)::text') $$;
+create function pg_temp.age(p_id text, p_minutes int) returns void language plpgsql as $$
+begin
+  alter table public.phone_calls disable trigger user;
+  update public.phone_calls set created_at = now() - make_interval(mins => p_minutes) where id = p_id::uuid;
+  alter table public.phone_calls enable trigger user;
+end $$;
+create function pg_temp.open_calls(p_n int) returns text language sql as $$ select pg_temp.sch(format($q$select public.call_facts(%L, %L, '+91 98333 0000%s') ->> 'active_to_number'$q$, tests.tid('a'), tests.rid('l' || p_n), p_n)) $$;
+create function pg_temp.row_of(p_id text) returns text language sql as $$ select state || ':' || coalesce(refuse_reason, '-') || ':' || case when task_id is null then 'free' else 'held' end from public.phone_calls where id = p_id::uuid $$;
+create temp table made (n int, id text);
+grant all on made to public;
+
+-- A. a list call whose process died before the dial
+select is(pg_temp.list('t1', array[1, 2]), 'approved', 'A1 a list of two');
+select is(pg_temp.claimed(), 'Person One', 'A2 the first person is taken');
+insert into made select 1, pg_temp.begin_call('t1', 1);
+select is(pg_temp.open_calls(1), '1', 'A3 the written row counts as an open call to this person');
+select pg_temp.age((select id from made where n = 1), 14);
+select is(pg_temp.sweep(), '0', 'A4 a young one is kept');
+select is(pg_temp.row_of((select id from made where n = 1)), 'queued:-:held', 'A5 as it was');
+select pg_temp.age((select id from made where n = 1), 16);
+select is(pg_temp.sweep(), '1', 'A6 after 15 minutes it is let go');
+select is(pg_temp.row_of((select id from made where n = 1)), 'refused:too_many_calls:free', 'A7 not dialled, not failed, and off the list');
+select is((select status || attempts || coalesce(skip_reason, '') from public.task_contacts where task_id = tests.rid('t1') and contact_id = tests.rid('k1')), 'waiting0', 'A8 the person waits, no try counted');
+select is(pg_temp.open_calls(1), '0', 'A9 no open call holds them');
+select is(pg_temp.sch(format($q$select public.call_facts(%L, %L, '+91 98333 00001') ->> 'weekly_calls'$q$, tests.tid('a'), tests.rid('l1'))), '0', 'A10 and no call of the week');
+select is(pg_temp.claimed(), 'Person One', 'A11 they are called again');
+select is(pg_temp.sweep(), '0', 'A12 once');
+
+-- B. a call the phone company has is never let go here
+insert into made select 2, pg_temp.begin_call('t1', 1);
+alter table public.phone_calls disable trigger user;
+update public.phone_calls set provider_call_sid = 'queue-2', created_at = now() - interval '40 minutes' where id = (select id::uuid from made where n = 2);
+alter table public.phone_calls enable trigger user;
+select is(pg_temp.sweep(), '0', 'B1 a queued row with a provider id is kept');
+select is(pg_temp.row_of((select id from made where n = 2)), 'queued:-:held', 'B2 as it was');
+select is(pg_temp.st('t1', 1), 'in_progress', 'B3 and its person stays taken: never a second call');
+
+-- C. a row that was stuck for days, its list long collected; an incoming one; a simulated one
+insert into made select 3, pg_temp.sch(format($q$select (public.phone_call_begin(%L, 'outbound', 'sandbox', false, %L, 'sales_followup', 'en', null, true, null)) ->> 'id'$q$, tests.tid('a'), tests.rid('k4')));
+insert into made select 4, pg_temp.sch(format($q$select (public.phone_call_begin(%L, 'inbound', 'sandbox', false, null, 'sales_followup', 'en', null, true, null)) ->> 'id'$q$, tests.tid('a')));
+select pg_temp.age(id, 60 * 24 * 9) from made where n in (3, 4);
+select is(pg_temp.open_calls(4), '1', 'C1 nine days later the person still counts as being called');
+select is(pg_temp.sweep(), '1', 'C2 only the outgoing one is let go');
+select is(pg_temp.open_calls(4), '0', 'C3 and the person can be called');
+select is((select state from public.phone_calls where id = (select id::uuid from made where n = 4)), 'queued', 'C4 an incoming call is not this clean-up''s');
+
+-- D. another workspace's calls
+insert into made select 5, pg_temp.sch(format($q$select (public.phone_call_begin(%L, 'outbound', 'sandbox', false, null, 'sales_followup', 'en', null, true, null)) ->> 'id'$q$, tests.tid('b')));
+insert into made select 6, pg_temp.sch(format($q$select (public.phone_call_begin(%L, 'outbound', 'sandbox', false, %L, 'sales_followup', 'en', null, true, null)) ->> 'id'$q$, tests.tid('a'), tests.rid('k3')));
+select pg_temp.age((select id from made where n = 6), 20);
+select is(pg_temp.sweep(), '1', 'D1 one stuck call in one workspace');
+select is((select state from public.phone_calls where id = (select id::uuid from made where n = 5)), 'queued', 'D2 the other workspace''s young call is untouched');
+select is(pg_temp.val('a_owner', 'select public.phone_calls_close_orphans(240)::text'), 'ERR:42501', 'D3 only the worker');
+
+select * from finish();
+rollback;

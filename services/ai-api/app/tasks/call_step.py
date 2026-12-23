@@ -16,6 +16,7 @@ from app.rpc_base import RpcClient
 
 log = logging.getLogger("app.tasks.call_step")
 MAX_PER_STEP = 5
+MAX_UNREAD = 60   # one person's facts could not be read that many times in a row (about an hour of passes): they are not put back at once any more, so the people behind them get their turn (see step)
 
 
 @dataclass(frozen=True)
@@ -30,6 +31,7 @@ class StepCount:
 class TaskCallsStep:
     def __init__(self, rpc: RpcClient, dialer: Any) -> None:
         self._rpc, self._dialer = rpc, dialer
+        self._unread: dict[str, int] = {}   # list row -> how often in a row its facts could not be read (this process only: a restart starts again)
 
     def check(self, token: str) -> None:
         """Only the registered scheduler account may ask: the same check as the speed-to-lead dial route."""
@@ -37,26 +39,43 @@ class TaskCallsStep:
 
         OutreachDialService(self._rpc, None, None).check(token)
 
+    def _put_back(self, person: str, unread: bool) -> bool:
+        """May this person wait again with no try counted? Always, except one whose own facts cannot be read again and again: the claim takes the first person of a list, so they would hold it for ever. They stay taken; the sweep puts
+        them back after ten minutes with the try counted and closes them after three. A login or a start time that is missing is nobody's fault and has no such end: the calling hours end the day, the alert calls us."""
+        if not unread:
+            self._unread.pop(person, None)
+            return True
+        n = self._unread[person] = self._unread.get(person, 0) + 1
+        if n < MAX_UNREAD:
+            return True
+        log.error("task calls: the facts of one person could not be read %d times in a row", n)
+        return False
+
     def step(self, token: str, limit: int = MAX_PER_STEP) -> StepCount:
         from app.telephony.plivo_api import PlivoError
-        from app.telephony.plivo_outbound import OutboundRefused, StartNotFree
+        from app.telephony.plivo_outbound import FactsUnread, OutboundRefused, StartNotFree
         from app.telephony.plivo_tasks import EmployeeOffHours
 
         done = self._rpc.object(token, "scheduler_task_calls_collect", {"p_limit": 50})
         rows = self._rpc.call(token, "scheduler_task_calls_claim", {"p_limit": max(1, min(int(limit), MAX_PER_STEP))})
         started = refused = held = failed = 0
         for row in rows if isinstance(rows, list) else []:
+            person = str(row["row_id"])
             try:
                 self._dialer.start(row, token)
                 started += 1
-            except (EmployeeOffHours, StartNotFree):
-                held += 1   # no call row was written (off duty, or no start time was free): the person waits, and no try is counted
+                self._unread.pop(person, None)
+            except (EmployeeOffHours, StartNotFree) as why:
+                held += 1   # nobody was called and nothing was decided about the person (off duty, no start time, no login at the phone company, facts that could not be read): they wait, and no try is counted
+                if not self._put_back(person, isinstance(why, FactsUnread)):
+                    continue
                 try:
-                    self._rpc.call(token, "scheduler_task_call_release", {"p_row_id": str(row["row_id"])})
+                    self._rpc.call(token, "scheduler_task_call_release", {"p_row_id": person})
                 except Exception as exc:  # noqa: BLE001 - the sweep frees them later
                     log.warning("task calls: a held person was not released (%s)", exc.__class__.__name__)
             except OutboundRefused as exc:
                 refused += 1
+                self._unread.pop(person, None)
                 log.info("task calls: refused reason=%s", exc.reason)
             except PlivoError as exc:
                 failed += 1
