@@ -1,0 +1,179 @@
+"""What a real shop's call lost on 23 Dec 2026: the same price range typed for 18 collections filled the price section, the row "all collections" fell out, and the END of the owner's notes (hand over, never say)
+was cut. Rows with one range now share a line, and the owner's rules in the notes have a room of their own. The pack's total size is the same."""
+
+# ruff: noqa: E501
+from __future__ import annotations
+
+import json
+import uuid
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from app.assistant_context import rules
+from app.assistant_context.service import TITLES, ContextService
+from app.assistant_knows import service as knows
+from app.autoreply.list_facts import facts_from
+from app.telephony import fact_pack as fp
+from tests.test_notes_call_fit import _Repo
+
+LOW, HIGH = 150000, 10000000   # Rs 1,500 up to Rs 1,00,000
+NAMES = ["ఉప్పాడ పట్టు చీరలు", "ధర్మవరం పట్టు చీరలు", "కంచి పట్టు చీరలు", "గద్వాల్ చీరలు", "పోచంపల్లి ఇక్కత్", "మంగళగిరి కాటన్", "వెంకటగిరి చీరలు", "బనారస్ చీరలు", "సాఫ్ట్ సిల్క్ చీరలు", "టస్సర్ సిల్క్",
+         "లినెన్ చీరలు", "జార్జెట్ చీరలు", "షిఫాన్ చీరలు", "ఆర్గంజా చీరలు", "కాటన్ చీరలు", "పెళ్లి చీరలు", "డిజైనర్ చీరలు", "ఫ్యాన్సీ చీరలు"]
+SAME: list[dict[str, Any]] = [{"name": n, "from_paise": LOW, "up_to_paise": HIGH} for n in [*NAMES, "చీరలు, అన్ని కలెక్షన్లు"]]   # 19 rows, the one that covers everything typed last
+DIFFERENT: list[dict[str, Any]] = [{"name": f"{NAMES[i % 18]} {i + 1}", "from_paise": LOW + i * 10000, "up_to_paise": HIGH} for i in range(40)]
+EXACT = {"name": "బ్లౌజ్ కుట్టు", "unit": "piece", "paise": 80000, "moq": 1, "tax_bps": None, "tier": False, "label": None, "period": None, "default": False}
+HOURS = {"days": [1, 2, 3, 4, 5, 6], "from_minute": 540, "to_minute": 1140}
+PLACE = {"name": "Example Silks", "address_line": "4-5 Example Road", "area": "Market Street", "town": "Exampletown"}
+ABOUT = "## మేము ఏమి అమ్ముతాం\n" + "\n".join(f"{i}. మా షాప్ లో పట్టు చీరలు, కాటన్ చీరలు, పెళ్లి చీరలు అన్నీ దొరుకుతాయి అండీ." for i in range(1, 25))
+RULES = {"never": ("## ఎప్పుడూ చెప్పకూడదు, మాట ఇవ్వకూడదు", "ఫోన్ లో డిస్కౌంట్ మాట ఇవ్వకండి."), "hand": ("## ఎప్పుడు నాకు అప్పగించాలి", "పెళ్లి ఆర్డర్ అయితే నాకు ఇవ్వండి."),
+         "disc": ("## డిస్కౌంట్లు", "తగ్గింపు యజమాని మాత్రమే చెప్తారు."), "order": ("## ఆర్డర్లు", "ఆర్డర్ ఫోన్ లో తీసుకోవద్దు, షాప్ కి రమ్మనండి.")}
+RULE_LINES = [x for pair in RULES.values() for x in pair]
+TONE = "## మాట తీరు\nమర్యాదగా, అండీ అని మాట్లాడండి."
+NOTES = "\n\n".join([ABOUT, *("\n".join(pair) for pair in RULES.values()), TONE])
+FAQS = [{"q": f"ప్రశ్న {i}: చీర మార్చుకోవచ్చా?", "a": "బిల్లు ఉంటే వారం లోపు మార్చుకోవచ్చు, వాడని చీర మాత్రమే అండీ."} for i in range(12)]
+CATALOGUE = [{"name": f"{n} {i}", "fabric": "silk", "stock": "in_stock", "colours": ["red", "gold"], "occasions": ["wedding"]} for i, n in enumerate(NAMES)]
+ITEMS = [{"name": n, "availability": "available", "description": "చేతి నేత, స్వచ్ఛమైన పట్టు"} for n in NAMES]
+SHOP: dict[str, Any] = {"hours": HOURS, "place": PLACE, "price_ranges": SAME, "prices": [EXACT], "faqs": FAQS, "catalogue": CATALOGUE, "items": ITEMS, "notes": NOTES}
+
+
+def of(pack: fp.FactPack, kind: str) -> list[str]:
+    return [f["text"] for f in pack.facts if f["kind"] == kind]
+
+
+# ---------------------------------------------------------------------------- one range, many rows
+def test_nineteen_rows_with_one_range_are_all_named_and_the_one_for_everything_is_first() -> None:
+    pack = fp.build({"price_ranges": SAME})
+    lines = of(pack, "price")
+    assert lines[0] == fp.RANGE_NOTE and lines[1].startswith("చీరలు, అన్ని కలెక్షన్లు; ఉప్పాడ పట్టు చీరలు; ")
+    assert all(any(r["name"] in x for x in lines) for r in SAME)
+    assert len(lines) <= 6 and all(x.endswith("from Rs 1,500 up to Rs 1,00,000") and fp.tokens(x) <= fp.RANGE_LINE_TOKENS for x in lines[1:])
+    assert pack.allowed_paise == {LOW, HIGH} and sum(map(fp.tokens, lines)) <= fp.BUDGET["prices"]
+
+
+def test_one_exact_price_takes_only_the_room_it_needs() -> None:
+    pack = fp.build({"price_ranges": SAME, "prices": [EXACT]})
+    lines = of(pack, "price")
+    assert lines[-1] == "బ్లౌజ్ కుట్టు: Rs 800 per piece" and pack.allowed_paise == {LOW, HIGH, 80000}
+    assert all(any(r["name"] in x for x in lines) for r in SAME) and sum(map(fp.tokens, lines)) <= fp.BUDGET["prices"]
+
+
+def test_many_exact_prices_keep_their_half_and_a_cut_line_loses_names_never_amounts() -> None:
+    many = [{**EXACT, "name": f"బ్లౌజ్ కుట్టు {i}", "paise": 80000 + i * 100} for i in range(30)]
+    pack = fp.build({"price_ranges": SAME, "prices": many})
+    lines = of(pack, "price")
+    ranges, exact = [x for x in lines if " up to Rs " in x], [x for x in lines if " per piece" in x]
+    assert sum(map(fp.tokens, [fp.RANGE_NOTE, *ranges])) <= fp.BUDGET["prices"] // 2 and "అన్ని కలెక్షన్లు" in ranges[0]
+    assert all(x.endswith("from Rs 1,500 up to Rs 1,00,000") for x in ranges) and len(exact) >= 8
+    assert pack.allowed_paise == {LOW, HIGH, *(m["paise"] for m in many[: len(exact)])} and sum(map(fp.tokens, lines)) <= fp.BUDGET["prices"]
+
+
+def test_forty_rows_with_different_ranges_stay_one_line_each_in_the_owners_order() -> None:
+    pack = fp.build({"price_ranges": DIFFERENT})
+    lines = of(pack, "price")[1:]
+    assert len(lines) > 5 and lines == [f"{r['name']}: from {fp.rupees_in(r['from_paise'])} up to Rs 1,00,000" for r in DIFFERENT[: len(lines)]]
+    assert pack.allowed_paise == {HIGH, *(r["from_paise"] for r in DIFFERENT[: len(lines)])}, "a range that is not in the pack cannot be said"
+    everything = {"name": "All sarees", "from_paise": 100000, "up_to_paise": HIGH}
+    assert of(fp.build({"price_ranges": [*DIFFERENT, everything]}), "price")[1] == "All sarees: from Rs 1,000 up to Rs 1,00,000"
+
+
+def test_only_exactly_the_same_range_is_joined() -> None:
+    rows = [{"name": "A", "from_paise": 100, "up_to_paise": 200}, {"name": "B", "from_paise": 100, "up_to_paise": 300}, {"name": "C", "from_paise": 100, "up_to_paise": None}, {"name": "D", "from_paise": 100, "up_to_paise": 200}, {"name": "E", "from_paise": 100}]
+    assert of(fp.build({"price_ranges": rows}), "price")[1:] == ["A; D: each from Rs 1 up to Rs 2", "B: from Rs 1 up to Rs 3", "C; E: each from Rs 1"]
+
+
+@pytest.mark.parametrize(("name", "expected"), [("All sarees", True), ("Sarees, all collections", True), ("అన్ని చీరలు", True), ("सभी साड़ियाँ", True), ("ಎಲ್ಲಾ ಸೀರೆಗಳು", True), ("Small sarees", False), ("Allover zari", False), ("सब्ज़ी", False), ("కంచి పట్టు", False)])
+def test_the_row_for_everything(name: str, expected: bool) -> None:
+    rows = [{"name": "X", "from_paise": 100, "up_to_paise": 200}, {"name": name, "from_paise": 300, "up_to_paise": 400}]
+    assert of(fp.build({"price_ranges": rows}), "price")[1].startswith(name) is expected
+
+
+# ---------------------------------------------------------------------------- the owner's rules
+def test_the_rules_reach_a_full_shops_call_and_the_total_size_is_the_same() -> None:
+    pack = fp.build(SHOP)
+    notes = of(pack, "notes")
+    assert [x for x in notes if x in RULE_LINES] == RULE_LINES, "all of them, each under its own heading, in the owner's order"
+    assert pack.tokens <= fp.MAX_TOKENS
+    assert of(pack, "price") == of(fp.build({**SHOP, "notes": ""}), "price"), "prices never give room"
+    assert of(pack, "catalogue") and of(pack, "item") and of(pack, "address") and of(pack, "hours")
+
+
+def test_long_notes_lose_other_lines_first() -> None:
+    notes = of(fp.build({"hours": HOURS, "notes": NOTES}), "notes")
+    lines = fp.note_lines(NOTES)
+    assert len(notes) < len(lines) and set(RULE_LINES) <= set(notes) and notes[0] == lines[0] and notes == [x for x in lines if x in notes]
+
+
+HEADINGS = {   # the buttons' own words: never say, hand over, discounts; and a typed "orders"
+    "en": ("Never say or promise", "When to hand over to me", "Discounts", "Orders", "What we sell"),
+    "te": ("ఎప్పుడూ చెప్పకూడదు, మాట ఇవ్వకూడదు", "ఎప్పుడు నాకు అప్పగించాలి", "డిస్కౌంట్లు", "ఆర్డర్లు", "మేము ఏమి అమ్ముతాం"),
+    "hi": ("कभी न कहें, न वादा करें", "कब मुझे सौंपना है", "छूट", "ऑर्डर", "हम क्या बेचते हैं"),
+    "kn": ("ಎಂದಿಗೂ ಹೇಳಬೇಡಿ, ಭರವಸೆ ನೀಡಬೇಡಿ", "ಯಾವಾಗ ನನಗೆ ಒಪ್ಪಿಸಬೇಕು", "ರಿಯಾಯಿತಿಗಳು", "ಆರ್ಡರ್‌ಗಳು", "ನಾವು ಏನು ಮಾರುತ್ತೇವೆ"),
+}
+
+
+@pytest.mark.parametrize("lang", list(HEADINGS))
+def test_every_language_of_the_heading_buttons(lang: str) -> None:
+    *wanted, sell = HEADINGS[lang]
+    text = f"## {sell}\n" + "\n".join(f"line {i} " + "x" * 90 for i in range(60)) + "".join(f"\n\n## {h}\nrule of {i}" for i, h in enumerate(wanted))
+    notes = of(fp.build({"notes": text}), "notes")
+    assert notes[-8:] == [x for i, h in enumerate(wanted) for x in (f"## {h}", f"rule of {i}")] and notes[0] == f"## {sell}"
+
+
+def test_the_labels_are_the_ones_the_app_writes() -> None:
+    """The web's strings, the API's own headings and the titles of notes made from a document: a changed label must be changed in fact_pack too."""
+    strings = json.loads((Path(__file__).parents[3] / "apps/web/i18n/strings/app.json").read_text(encoding="utf-8"))
+    is_rule = {"never_say", "discounts", "handover"}
+    labels = [(k.removeprefix("ctx.sec."), v[lang]) for k, v in strings.items() if k.startswith("ctx.sec.") for lang in ("en", "te", "hi", "kn")]
+    labels += [(k, label) for k, label, _ in rules.PROMPTS] + list(TITLES.items())
+    assert len(labels) > 60
+    for key, label in labels:
+        assert fp._heading(f"## {label}") is (key in is_rule) and fp._heading(label) is (key in is_rule), (key, label)
+
+
+def test_notes_without_a_rules_heading_are_cut_as_before() -> None:
+    for text in (ABOUT, ABOUT.replace("## మేము ఏమి అమ్ముతాం\n", ""), "Never promise a discount.\n" + "We sell sarees and take orders.\n" * 300):
+        pack = fp.build({**SHOP, "notes": text})
+        lines = fp.note_lines(text)
+        others = fp.build({**SHOP, "notes": ""})
+        assert [f for f in pack.facts if f["kind"] != "notes"] == list(others.facts), "the other facts give nothing"
+        assert of(pack, "notes") == fp._take(lines, max(0, fp.MAX_TOKENS - others.tokens))
+
+
+def test_a_rule_never_stays_without_its_own_heading() -> None:
+    lines = ["## Never say or promise", "Never promise a date.", "## Discounts " + "y" * 400, "Ten percent for weddings.", "## Tone", "Friendly."]
+    room = sum(map(fp.tokens, (lines[0], lines[1], lines[3], lines[4], lines[5]))) + 2
+    assert fp._take_notes(lines, room) == [lines[0], lines[1], lines[4], lines[5]], "'Ten percent' under 'Never say' would mean the opposite"
+    long = ["## Discounts", "z" * 600, "The owner decides."]
+    assert fp._take_notes(long, 40) == [long[0], long[2]], "a line that is too long does not take the next rule with it"
+
+
+def test_amounts_and_the_guard_are_as_strict_as_before() -> None:
+    pack = fp.build({**SHOP, "notes": NOTES + "\n## Discounts\nSay Rs 777 off."})
+    assert pack.allowed_paise == {LOW, HIGH, 80000} and "777" not in " ".join(f["text"] for f in pack.facts)
+    assert any(a not in pack.allowed_paise for a in fp.all_amounts_paise("This one is Rs 2,000.", price_context=True))
+
+
+# ---------------------------------------------------------------------------- what the screens say stays true
+@pytest.mark.parametrize("notes", ["\n".join(RULE_LINES), NOTES, "We sell silk.", ""])
+@pytest.mark.parametrize("full", [True, False])
+def test_both_fit_answers_are_what_the_call_gets(notes: str, full: bool) -> None:
+    raw = {**(SHOP if full else {"hours": HOURS}), "notes": notes}
+    whole = of(fp.build(raw), "notes") == fp.note_lines(notes)
+    assert knows.derive(raw, None, None).notes_fit is whole
+    repo = _Repo({**raw, "notes": "an older text"})
+    tenant = uuid.UUID(int=9)
+    repo.save("tok", tenant, notes, 0, "added")
+    fit = ContextService(repo, b"k" * 32).get("tok", tenant).call_fit
+    assert fit is not None and fit.fits is whole
+
+
+def test_the_setup_list_counts_rows_not_lines_and_shows_the_first_range_of_the_call() -> None:
+    out = {i.key: i for i in knows.derive({"price_ranges": [DIFFERENT[3], *SAME]}, None, None).items}
+    assert out["sells"].summary == "20 items" and out["prices"].summary == "from Rs 1,500 up to Rs 1,00,000"
+    assert out["prices"].data is not None and out["prices"].data.model_dump() == {"from_rupees": 1500, "up_to_rupees": 100000}
+
+
+def test_the_automatic_reply_gives_no_room_to_rules_it_does_not_read() -> None:
+    assert facts_from(SHOP) == facts_from({**SHOP, "notes": ""})
