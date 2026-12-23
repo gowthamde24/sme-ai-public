@@ -285,7 +285,8 @@ begin
     -- the follow-up rules skipped them while unconfirmed: their items go back on the rule's steps, from now (review 7)
     for i in select x.id, r as rule from public.outreach_items x join public.outreach_rules r on r.id = x.rule_id
               where x.tenant_id = p_tenant_id and x.contact_id = v_contact and x.status = 'skipped' and x.reason = 'not_confirmed' and r.active
-                and x.arrival_at >= now() - interval '7 days' loop   -- a late "Yes" never starts a first call weeks after the message
+                -- a late "Yes" never starts a first call weeks after the person's last message
+                and greatest(x.arrival_at, (select max(e.received_at) from public.enquiries e where e.tenant_id = x.tenant_id and e.lead_id = x.lead_id)) >= now() - interval '7 days' loop
       select * into s from app.outreach_rule_step(i.rule, now());
       update public.outreach_items set status = 'waiting', reason = null, next_action = s.next_action, next_at = s.next_at, then_action = s.then_action, then_at = s.then_at
        where id = i.id and s.next_action is not null;
@@ -420,7 +421,7 @@ begin
     begin
       perform public.erasure_recordings_notify(md5(p_request_id::text || ':' || x::text)::uuid);
     exception when others then
-      null;
+      raise warning 'not a customer: the recordings item could not be raised (sqlstate %)', sqlstate;   -- no personal data in the line
     end;
     perform public.execute_erasure(md5(p_request_id::text || ':' || x::text)::uuid, false);
   end loop;

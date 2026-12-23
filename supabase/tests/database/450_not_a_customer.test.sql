@@ -72,6 +72,17 @@ select is(pg_temp.js(pg_temp.q('a_sales', format($q$select public.customer_check
 select is((select status from public.outreach_items where rule_id = tests.rid('rule_c')), 'waiting', 'C3 the skipped follow-up is back on the rule''s steps');
 select is(pg_temp.outbox('m_c', '0011000002', 'assistant'), 'queued/auto_allowed', 'C4 automatic messages go again');
 select is((select count(*)::int from public.consent_events e where e.contact_id = pg_temp.contact_of('0011000002') and e.recorded_by = tests.uid('a_sales')), 0, 'C5 "Yes" records no consent');
+-- C6. the 7-day rule, by the person's last message: a "Yes" weeks later starts nothing
+select is(pg_temp.q('channel', format($q$select public.wa_ingest_inbound('200000000000001', 'w.c6', '0011000010', 'Person', 'text', 'Hello', now() - interval '20 days', %L, 1, false) ->> 'outcome'$q$, pg_temp.hmac('0011000010'))), 'stored', 'setup: a person wrote 20 days ago');
+insert into public.outreach_items (tenant_id, rule_id, contact_id, lead_id, status, reason, arrival_at)
+values (tests.tid('a'), tests.rid('rule_c'), pg_temp.contact_of('0011000010'), pg_temp.lead_of('0011000010'), 'skipped', 'not_confirmed', now() - interval '20 days');
+select is(pg_temp.js(pg_temp.q('a_sales', format($q$select public.customer_check_yes(%L, %L)::text$q$, tests.tid('a'), pg_temp.lead_of('0011000010'))), 'customer_check'), 'yes', 'setup: answered Yes 20 days later');
+select is((select status from public.outreach_items where lead_id = pg_temp.lead_of('0011000010')), 'skipped', 'C6 last message over 7 days ago: the follow-up stays skipped');
+select is(pg_temp.msg('w.c7', '0011000011'), 'stored', 'setup: another person writes');
+insert into public.outreach_items (tenant_id, rule_id, contact_id, lead_id, status, reason, arrival_at)
+values (tests.tid('a'), tests.rid('rule_c'), pg_temp.contact_of('0011000011'), pg_temp.lead_of('0011000011'), 'skipped', 'not_confirmed', now() - interval '20 days');
+select is(pg_temp.js(pg_temp.q('a_sales', format($q$select public.customer_check_yes(%L, %L)::text$q$, tests.tid('a'), pg_temp.lead_of('0011000011'))), 'customer_check'), 'yes', 'setup: answered Yes');
+select is((select status from public.outreach_items where lead_id = pg_temp.lead_of('0011000011')), 'waiting', 'C7 an old arrival but a message within 7 days: the follow-up starts');
 
 -- D. the press: the Owner only, every contact with the number, visits named, the same answer again
 select is(pg_temp.msg('w.d1', '0011000003'), 'stored', 'setup: a private person writes');

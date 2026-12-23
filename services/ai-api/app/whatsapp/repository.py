@@ -16,6 +16,7 @@ from typing import Any, Protocol
 import httpx
 
 from app.crm.repository import NotFoundError, classify_error
+from app.erasure.repository import KeyMissingError
 from app.server_calls import user_of
 from app.tenancy.repository import MfaRequired, RepositoryError, UpstreamError
 
@@ -83,6 +84,8 @@ class PostgrestWhatsAppRepository:
             return HasBusinessRecordsError(code)
         if code == "SM632":
             return NoNumberToIgnoreError(code)
+        if code == "SM221":   # "Not a customer": a contact's key could not be recorded; the same clear answer as the erasure (409 erasure_key_missing)
+            return KeyMissingError(code)
         if code == "SM306":
             return MfaRequired(code)
         if code == "23503":

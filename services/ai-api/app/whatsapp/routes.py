@@ -583,7 +583,10 @@ def confirm_customer(lead_id: str, ctx: SalesPlus, runtime: RuntimeDep) -> dict[
 def not_a_customer_check(lead_id: str, ctx: OwnerOnly, runtime: RuntimeDep) -> dict[str, Any]:
     """What a "Not a customer" press would do, for the confirm text: {can_press, refused (null | "has_business_records" | "no_number"), visits: [{starts_at}] (cancelled by
     the press), other_contacts (more contacts with the same number, removed too)}. Owner only."""
-    return dict(_wa(runtime).repository.not_a_customer_check(ctx.principal.token, ctx.tenant.id, _id(lead_id)))
+    wa = _wa(runtime)
+    lead = _id(lead_id)
+    _record_keys_first(wa, runtime, ctx, lead)   # as the press does: a contact whose key was never recorded does not make the confirm screen fail
+    return dict(wa.repository.not_a_customer_check(ctx.principal.token, ctx.tenant.id, lead))
 
 
 @router.post("/conversations/{lead_id}/not-a-customer")
@@ -594,13 +597,17 @@ def not_a_customer(lead_id: str, body: RequestIdIn, ctx: OwnerOnly, runtime: Run
     quotes, money or school records) and 409 `no_number_to_ignore` (Meta gave this person no number): nothing happened."""
     wa = _wa(runtime)
     lead = _id(lead_id)
-    # ADR 0020, as the erasure route does: the suppression keys of EVERY contact with this number are recorded FIRST (idempotent), so none is left behind and
-    # the erasure is not refused for a missing key; a key that cannot be recorded makes the database refuse (SM221), nothing done
+    _record_keys_first(wa, runtime, ctx, lead)
+    return dict(wa.repository.not_a_customer(ctx.principal.token, ctx.tenant.id, lead, body.request_id))
+
+
+def _record_keys_first(wa: Any, runtime: Runtime, ctx: TenantContext, lead: uuid.UUID) -> None:
+    """ADR 0020, as the erasure route does: the suppression keys of EVERY contact with this number are recorded FIRST (idempotent), so none is left behind and the
+    erasure is not refused for a missing key; a key that cannot be recorded makes the database refuse (SM221, `no_key`), nothing done."""
     for person in wa.repository.not_a_customer_people(ctx.principal.token, ctx.tenant.id, lead):
         suppression.record_for_contact(
             runtime.suppression, runtime.key_ring, ctx.principal.token, uuid.UUID(str(person["id"])), person.get("email"), person.get("phone")
         )
-    return dict(wa.repository.not_a_customer(ctx.principal.token, ctx.tenant.id, lead, body.request_id))
 
 
 @router.get("/ignored-numbers")
