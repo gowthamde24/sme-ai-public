@@ -4,6 +4,12 @@
 -- 20261123090400). The quote screen and the customer's text divide by 100; the report added the raw numbers, so 1,050 sq ft stood there as 1,05,000. Money was never wrong.
 --   public.construction_report   (20261126090100): the newest body, word for word, with ONE line changed: such a line counts billed_quantity / 100. Pieces and lines sold directly stay as they are.
 -- Rights stay as they are (create or replace keeps them).
+--
+-- WAY BACK (a new migration with "create or replace" and the older body; no data changes, so nothing else has to be undone):
+--   this migration, public.construction_report             : the body in 20261126090100_cv_reports.sql
+--   20261231998790, app.quote_create_price_version         : the body in 20261017090000_t009_withdrawal_collation_repeat_flag.sql
+--   20261231998790, public.pick_requirement_line_product   : the body in 20261016090100_t009_picks_and_quotes.sql
+-- Price lists saved with another unit than piece or set stay valid after that, but no new one can be made and no such product can be picked: put the API back first.
 
 create or replace function public.construction_report(p_tenant_id uuid, p_code text, p_from date default null, p_to date default null) returns jsonb
 language plpgsql
