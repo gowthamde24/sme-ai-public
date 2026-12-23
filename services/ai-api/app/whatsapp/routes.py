@@ -261,8 +261,10 @@ def connect_whatsapp(body: ConnectIn, ctx: OwnerStrong, runtime: RuntimeDep, bac
             {"p_waba_id": waba, "p_phone_number_id": phone_number_id, "p_display_phone": display[:24] if isinstance(display, str) and len(display) >= 5 else None, "p_coexistence": on_app, "p_token_ref": "default"},
         )
     except Exception:
-        if not already_subscribed:   # a business that is already connected on this account keeps its live subscription
-            wa.graph.unsubscribe_app(waba, token)   # subscribed but not recorded: take the subscription back (nothing stays half done)
+        # subscribed but not recorded: take the subscription back (nothing stays half done), but never while this workspace or ANOTHER one receives through this account (a refused
+        # connect, e.g. a number another workspace uses, must not cut that workspace's messages: review of #1715, 23 Dec 2026)
+        if not already_subscribed and not _waba_used_elsewhere(wa, ctx, waba):
+            wa.graph.unsubscribe_app(waba, token)
         raise
     active = wa.repository.account_set_status(ctx.principal.token, ctx.tenant.id, "active")
     if wa.auto_templates:   # the owner's standing OK (19 Nov 2026): our templates go to THIS account for review as soon as it is connected, after the answer (a slow Meta never slows the connect)
@@ -292,9 +294,19 @@ def disconnect_whatsapp(ctx: OwnerStrong, runtime: RuntimeDep) -> dict[str, Any]
     account = wa.repository.account_get(ctx.principal.token, ctx.tenant.id)
     done = wa.repository.account_set_status(ctx.principal.token, ctx.tenant.id, "disabled")
     token = wa.tokens.get(str(account.get("token_ref"))) if account.get("configured") else None
-    if wa.graph is not None and token is not None and account.get("waba_id"):
+    # never for a number that moved to another workspace, nor while another workspace receives through the same Meta account (review of #1715, 23 Dec 2026)
+    if wa.graph is not None and token is not None and account.get("waba_id") and account.get("number_moved") is not True and not _waba_used_elsewhere(wa, ctx, str(account["waba_id"])):
         wa.graph.unsubscribe_app(str(account["waba_id"]), token)
     return {"connected": False, "status": done.get("status")}
+
+
+def _waba_used_elsewhere(wa: Any, ctx: TenantContext, waba: str) -> bool:
+    """Whether another workspace receives through this Meta account now. When the answer cannot be had, it counts as yes: an unsubscribe is never risked on a guess."""
+    try:
+        return bool(wa.repository.waba_in_use_elsewhere(ctx.principal.token, ctx.tenant.id, waba))
+    except Exception as exc:  # noqa: BLE001 - only the class is logged
+        logger.warning("whatsapp: could not tell whether the account is used elsewhere: %s", exc.__class__.__name__)
+        return True
 
 
 @router.post("/whatsapp/account/activate")
@@ -337,7 +349,7 @@ def set_template_status(template_id: str, body: TemplateStatusIn, ctx: OwnerAdmi
 
 def _meta_account(wa: Any, ctx: TenantContext) -> tuple[dict[str, Any], str]:
     account = wa.repository.account_get(ctx.principal.token, ctx.tenant.id)
-    if not account.get("configured") or wa.graph is None:
+    if not account.get("configured") or wa.graph is None or account.get("number_moved") is True:   # a number that moved to another workspace: its Meta account is not ours to use
         raise ApiError(409, "whatsapp_not_configured", "Set up the WhatsApp number and its token first.")
     token = wa.tokens.get(str(account["token_ref"]))
     if token is None:

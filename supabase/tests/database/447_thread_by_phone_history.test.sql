@@ -47,8 +47,8 @@ select is(pg_temp.q('a_owner', format($q$select x ->> 'by' from jsonb_array_elem
 select is(pg_temp.q('a_owner', format($q$select count(*) from jsonb_array_elements(public.conversation_thread(%L, %L) -> 'items') x where not (x ? 'by') or x ->> 'by' not in ('customer', 'assistant', 'owner', 'phone', 'system')$q$, tests.tid('a'), (select lead_id from lead))),
           '0', 'A9 every item has one of the five words');
 
--- A10. the chat list says who sent the newest message out (the system's reminder, 5 minutes ago, is newer than the phone's answer)
-select is(pg_temp.q('a_owner', format($q$select x ->> 'last_by' from jsonb_array_elements(public.conversation_list(%L)) x where x ->> 'lead_id' = %L$q$, tests.tid('a'), (select lead_id from lead))), 'system', 'A10 the list''s last_by is the newest outgoing message''s');
+-- A10. the chat list's last_by: the newest outgoing message (the system's reminder, 5 minutes ago) is not sent yet
+select is(pg_temp.q('a_owner', format($q$select coalesce(x ->> 'last_by', 'none') from jsonb_array_elements(public.conversation_list(%L)) x where x ->> 'lead_id' = %L$q$, tests.tid('a'), (select lead_id from lead))), 'none', 'A10 the newest outgoing message is still queued: no last_by yet (998725: sent messages only)');
 
 -- B. the history shows the phone's message, once, and no raw "whatsapp out" for a message sent from Stack19
 insert into public.lead_touches (id, tenant_id, lead_id, contact_id, direction, channel, occurred_at)
