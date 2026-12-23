@@ -2,9 +2,9 @@
 "our shop" reached a school's parents and a builder's customers): every business type is visited, so the words fit them all.
 
 These are TEMPLATES, not model output: the same visit gives the same words. The money rule is not here: the outbox policy (job AT) decides what happens to the words, and a message that
-mentions an amount (an advance) is held for a person by it. English is the shop's own; te, hi, kn and ta are MACHINE DRAFTS that no native reader has checked yet, so they are marked
-`unchecked` and the outbox is told the words are uncertain: such a message waits for a person (reason `uncertain`) until a native reader has read the templates and the language is added to
-CHECKED_LANGUAGES. Dates are written in the language's own weekday and month names; the time is 12-hour in English and 24-hour (HH:MM) elsewhere."""
+mentions an amount (an advance) is held for a person by it. English is the shop's own; every other language is a MACHINE DRAFT that no native reader has read. Telugu, Hindi and Kannada may be
+sent all the same: owner approved unread, 24 Dec 2026. In a language that is not in APPROVED_LANGUAGES (Tamil, Malayalam) the outbox is told the words are uncertain, and the message waits for a
+person (reason `uncertain`). Consent, STOP, quiet hours and the 24-hour rule are the outbox's and are the same for every language. Dates are written in the language's own weekday and month names; the time is 12-hour in English and 24-hour (HH:MM) elsewhere."""
 
 from __future__ import annotations
 
@@ -17,8 +17,8 @@ IST = timezone(timedelta(hours=5, minutes=30))
 Language = Literal["en", "te", "hi", "kn", "ta", "ml", "mr"]
 Kind = Literal["confirmation", "reminder", "offer"]
 
-# languages whose templates a native reader has read. Empty until the owner's family has: every non-English message waits for a person.
-CHECKED_LANGUAGES: frozenset[str] = frozenset({"en"})
+# languages whose templates may be sent without a person looking at each message. te, hi, kn: owner approved unread, 24 Dec 2026 (NOT read by a native reader).
+APPROVED_LANGUAGES: frozenset[str] = frozenset({"en", "te", "hi", "kn"})
 
 WEEKDAYS: dict[str, tuple[str, ...]] = {  # Monday first (datetime.weekday())
     "en": ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"),
@@ -87,8 +87,8 @@ TEMPLATES: dict[str, dict[str, str]] = {
 }  # fmt: skip
 
 
-def is_checked(language: str) -> bool:
-    return language in CHECKED_LANGUAGES
+def is_approved(language: str) -> bool:
+    return language in APPROVED_LANGUAGES
 
 
 def _time(language: str, at: datetime) -> str:
@@ -102,7 +102,7 @@ def render(
     kind: Kind, language: str, starts_at: datetime | None = None, advance_paise: int | None = None
 ) -> str:
     """The words. A confirmation and a reminder need the visit's start; the offer does not. An advance (confirmation only) adds the amount, which makes the outbox hold the message."""
-    language = language if language in TEMPLATES else "en"   # job M1: a language with no words here yet (Marathi) gets the English ones (and is not a checked language either)
+    language = language if language in TEMPLATES else "en"   # job M1: a language with no words here yet (Marathi) gets the English ones (and is not an approved language either)
     words = TEMPLATES[language]
     if kind == "offer":
         return words["offer"]

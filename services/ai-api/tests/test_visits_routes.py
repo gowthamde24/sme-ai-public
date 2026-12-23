@@ -7,6 +7,7 @@ tests/integration/test_visits_api.py."""
 
 from __future__ import annotations
 
+import re
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -566,8 +567,8 @@ def test_the_same_request_is_the_same_message_and_a_moved_visit_is_a_new_one(w: 
     )
 
 
-def test_words_nobody_has_checked_yet_are_sent_as_uncertain_so_a_person_decides(w: World) -> None:
-    for language in ("te", "hi", "kn", "ta"):
+def test_words_nobody_approved_are_sent_as_uncertain_so_a_person_decides(w: World) -> None:
+    for language in ("ta", "ml"):
         w.call(
             "POST",
             f"/visits/{V1}/messages",
@@ -575,8 +576,9 @@ def test_words_nobody_has_checked_yet_are_sent_as_uncertain_so_a_person_decides(
             {"kind": "confirmation", "language": language},
         )
         assert w.db.last("visit_send_message")["p_uncertain"] is True, language
-    w.call("POST", f"/visits/{V1}/messages", "a_owner", {"kind": "confirmation", "language": "en"})
-    assert w.db.last("visit_send_message")["p_uncertain"] is False
+    for language in ("en", "te", "hi", "kn"):
+        w.call("POST", f"/visits/{V1}/messages", "a_owner", {"kind": "confirmation", "language": language})
+        assert w.db.last("visit_send_message")["p_uncertain"] is False, language
 
 
 def test_a_message_body_cannot_carry_words_of_its_own(w: World) -> None:
@@ -635,8 +637,8 @@ def test_the_offer_defaults_to_english_with_no_body_and_replays(w: World) -> Non
     assert again["replayed"] is True and again["dispatched"] is None
 
 
-def test_an_offer_in_a_language_nobody_has_checked_waits_for_a_person(w: World) -> None:
-    w.call("POST", f"/call-requests/{C1}/offer-visit", "a_owner", {"language": "te"})
+def test_an_offer_in_a_language_nobody_approved_waits_for_a_person(w: World) -> None:
+    w.call("POST", f"/call-requests/{C1}/offer-visit", "a_owner", {"language": "ta"})
     assert w.db.last("call_request_offer_visit")["p_uncertain"] is True
 
 
@@ -708,10 +710,16 @@ def test_an_advance_adds_the_amount_in_indian_grouping_to_a_confirmation_only() 
         assert "₹500.00" in texts.render("confirmation", language, START, 50_000)
 
 
-def test_only_english_is_checked_until_a_native_reader_has_read_the_rest() -> None:
-    assert (
-        texts.CHECKED_LANGUAGES == {"en"} and texts.is_checked("en") and not texts.is_checked("te")
-    )
+def test_the_owner_approved_telugu_hindi_and_kannada_and_the_rest_still_waits() -> None:
+    assert texts.APPROVED_LANGUAGES == {"en", "te", "hi", "kn"}
+    assert not texts.is_approved("ta") and not texts.is_approved("ml") and not texts.is_approved("mr")
+
+
+def test_every_approved_text_has_the_placeholders_of_the_english_one() -> None:
+    for language in texts.APPROVED_LANGUAGES:
+        for kind, words in texts.TEMPLATES["en"].items():
+            wanted = sorted(re.findall(r"{(\w+)}", words))
+            assert sorted(re.findall(r"{(\w+)}", texts.TEMPLATES[language][kind])) == wanted, (language, kind)
 
 
 def test_a_confirmation_needs_the_start_of_the_visit() -> None:

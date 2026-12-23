@@ -1,6 +1,6 @@
 """The words the assistant says when it books a visit for a customer in a chat (appointment booking, 14 Nov 2026). Fixed templates, like app/visits/texts.py: the same situation gives the same words, so
 nothing a model wrote reaches a customer about a time or a date. They name no place and no price. English is the business's own; Telugu, Hindi and Kannada are MACHINE DRAFTS no native reader has
-checked, so they are sent as uncertain and the outbox holds them for a person (texts.CHECKED_LANGUAGES says which are checked). Another language gets the English words.
+read; they may be sent all the same (owner approved unread, 24 Dec 2026; texts.APPROVED_LANGUAGES), except the ones in STILL_HELD: those wait for a person. Another language gets the English words.
 {list} is one line per free time: "1) Tuesday, 3 November, 11:00 am"; {when} is one time written the same way (texts.render's own `when`)."""
 
 from __future__ import annotations
@@ -72,8 +72,13 @@ def language_of(language: str) -> str:
     return language if language in TEMPLATES else "en"
 
 
-def is_checked(language: str) -> bool:
-    return texts.is_checked(language_of(language))
+# Kannada "taken" says "that time has just passed", not "was just taken": it waits for a person until its words are put right
+STILL_HELD: frozenset[tuple[str, Kind]] = frozenset({("kn", "taken")})
+
+
+def is_approved(kind: Kind, language: str) -> bool:
+    language = language_of(language)
+    return texts.is_approved(language) and (language, kind) not in STILL_HELD
 
 
 def when_text(language: str, starts_at: datetime) -> str:
