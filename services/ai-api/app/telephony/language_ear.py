@@ -138,15 +138,16 @@ class LanguageEar:
                 with suppress(Exception):
                     await events.aclose()  # type: ignore[attr-defined]
 
-        reading: asyncio.Future[None] | None = None
-        ending: asyncio.Future[bool] | None = None
+        reading: asyncio.Future[Any] | None = None
+        ending: asyncio.Future[Any] | None = None
         try:
             stt = self._detector()
             set_silence = getattr(stt, "set_silence_ms", None)
             if silence_ms is not None and callable(set_silence):
                 set_silence(silence_ms)
             reading, ending = asyncio.ensure_future(read()), asyncio.ensure_future(ended.wait())
-            await asyncio.wait({reading, ending}, return_when=asyncio.FIRST_COMPLETED)
+            both: set[asyncio.Future[Any]] = {reading, ending}
+            await asyncio.wait(both, return_when=asyncio.FIRST_COMPLETED)
             await asyncio.wait_for(reading, FINISH_S)   # the call's own turn is over: the detector has the same audio and only its last words to say
         except TimeoutError:
             self.counts["silent"] += 1

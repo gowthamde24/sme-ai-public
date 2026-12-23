@@ -8,12 +8,13 @@ from __future__ import annotations
 import asyncio
 import json
 from collections.abc import AsyncIterator, Awaitable, Callable
-from functools import wraps
+from functools import partial, wraps
 from types import SimpleNamespace
 from typing import Any
 
 import pytest
 
+from app.assistant.language import _counts
 from app.conversation import providers
 from app.conversation.parts import SttEvent
 from app.telephony import language_rule
@@ -76,8 +77,8 @@ class Phone:
     def __init__(self, start: str = "te", allowed: Any = ALL, turns: int = 6, ear: bool = True) -> None:
         self.detected: list[Stt] = []
         self.locked: list[str] = []
-        self.session: Any = CallVoiceSession.__new__(CallVoiceSession)
-        s = self.session
+        s: Any = CallVoiceSession.__new__(CallVoiceSession)
+        self.session = s
         s.language, s._speakable = start, lambda lang: lang
         s.conv = SimpleNamespace(session=SimpleNamespace(language=start, system=""), stt=None)
         self.own = Stt(None)
@@ -94,7 +95,7 @@ class Phone:
         s.usage = SimpleNamespace(stt_seconds=0.0)
         s._send = send
         s.conv.stt = stt_for(start)
-        self.ear = LanguageEar(lambda: self.detected.pop(0), allowed, start, turns=turns, open_after_s=0.0, wait_s=0.3)
+        self.ear: LanguageEar = LanguageEar(lambda: self.detected.pop(0), allowed, start, turns=turns, open_after_s=0.0, wait_s=0.3)
         s.listen_for_languages()
 
     async def turn(self, locked_text: str, detected: SttEvent | None = None, delay: float = 0.0, boom: bool = False) -> str:
@@ -123,7 +124,7 @@ async def test_the_fault_without_the_ear_kannada_in_telugu_letters_never_switche
 def test_one_line_with_both_scripts_is_not_enough_for_the_letters_rule() -> None:
     """The real call's one mixed line had 24 Telugu and 10 Kannada letters."""
     line = "నమగెహసిరుసీరె బేకుఎష్టుహే ಬೇಕುಹೇಳಿನೀ"
-    per, _ = language_rule._counts(line)
+    per, _ = _counts(line)
     assert (per["te"], per["kn"]) == (24, 10)
     assert language_rule.decide("te", line, ("kn", 1)).switch_to is None
 
@@ -293,7 +294,11 @@ async def test_the_provider_reads_the_detected_language_and_its_confidence(monke
         async def __aiter__(self) -> AsyncIterator[str]:
             yield json.dumps(final)
 
-    monkeypatch.setattr(providers.websockets, "connect", lambda url, **kw: (sent.append(url), Ws())[1])
+    def connect(url: str, **kw: Any) -> Any:
+        sent.append(url)
+        return Ws()
+
+    monkeypatch.setattr("websockets.connect", connect)
     out = [ev async for ev in providers.SarvamRealtimeStt("k", language="auto").events(mic())]
     assert out == [SttEvent("final", KN, "kn", 0.91)] and "language_code=auto" in sent[0]
     del final["language"], final["language_confidence"]
@@ -303,7 +308,7 @@ async def test_the_provider_reads_the_detected_language_and_its_confidence(monke
 def test_it_is_off_by_default_and_the_calls_own_recogniser_stays_locked() -> None:
     from app.config import Settings
     from app.telephony.inbound_routes import phone_parts
-    from tests.test_introduce_as import voice
+    from tests.test_outbound_frame import voice
 
     assert Settings.model_fields["telephony_language_listen_turns"].default == 0
     off, _ = phone_parts(voice(), "Padma Silks", "te", "haiku")
@@ -342,9 +347,13 @@ async def test_a_whole_call_a_kannada_caller_on_the_telugu_line_gets_kannada_at_
                     language_ear=lambda home: LanguageEar(lambda: Hears(), ALL, home, turns=6, open_after_s=0.05))
     call = await Call(parts, CallPlan(call_id=uuid.uuid4(), tenant_id=TENANT, direction="inbound", language="te", business="Sri Textiles", max_call_s=60)).start()
     await call.after_opening()
+
+    def answered(n: int) -> bool:
+        return len(asked) >= n and not call.line.playing()
+
     for n in (1, 2, 3):
         await call.say()
-        await until(lambda n=n: len(asked) >= n and not call.line.playing(), 8)
+        await until(partial(answered, n), 8)
         await asyncio.sleep(0.4)
     await call.sim.hang_up()
     await call.result()
