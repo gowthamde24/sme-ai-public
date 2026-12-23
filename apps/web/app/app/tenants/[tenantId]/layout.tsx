@@ -74,8 +74,8 @@ export default async function TenantLayout({ children, params }: LayoutProps<"/a
   // (the video check, the access, the availability) is chained, not awaited, so nothing waits for a read it does not need. The person's role is read ONCE for the whole request (`tenantOf`), not once per question.
   const videoP = asked !== null && asked.tenantId.toLowerCase() === tenantId.toLowerCase() ? demoVideoAllowed(token, tenantId) : Promise.resolve(false);
   const readP = valid ? timed("frame_data", () => readFrameData(token, tenantId, lang)) : Promise.resolve(NO_FRAME_DATA);
-  // "Find customers" is in the menu only where the shop uses the Lead finder (owner, 23 Dec 2026: it comes after launch); its address keeps working, so only the menu is told, never the gate below
-  const finderP = valid ? readJobs(token, tenantId).then(finderInMenu, () => false) : Promise.resolve(false);
+  // "Find customers" is in the menu only where the shop uses the Lead finder (owner, 23 Dec 2026: it comes after launch); its address keeps working, so only the menu is told, never the gate below. The jobs are asked only where the frame has the Lead finder at all
+  const finderP = readP.then((r) => (r.pack?.modules.includes("lead_finder") ? readJobs(token, tenantId).then(finderInMenu, () => false) : false));
   const accessP: Promise<Access> = valid ? workspaceAccess(token, tenantId) : Promise.resolve({ readOnly: false as const });
   const stateP: Promise<{ availability: Availability; whyOff: WhyOff }> = valid ? assistantAvailability(token, tenantId) : Promise.resolve({ availability: "not_available", whyOff: null });
   const availabilityP: Promise<Availability> = stateP.then((s) => s.availability);

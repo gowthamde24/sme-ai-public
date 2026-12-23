@@ -11,6 +11,16 @@ import { jobResultKey, type JobResult } from "./types";
  */
 export const RESULT_CODES = ["calls_today", "answered_today", "not_sent_window", "offer_ready", "reminders_today", "search_left", "paused_on", "needs_approval", "template_needed", "minutes_used", "no_whatsapp", "no_number"] as const;
 
+/**
+ * Why a job is off (`services/ai-api/app/jobs/listing.py`), and what the owner can do about it from the list: "on" = Turn on works, "setup" = there is nothing to turn on yet, so the job's page is offered, "wait" = no button helps (we are working on it, our
+ * support stopped it, a limit is reached, or it could not be read). A code that is not here is plain "Paused" with Turn on.
+ */
+export const OFF_REASONS: Readonly<Record<string, "on" | "setup" | "wait">> = {
+  paused_on: "on", paused_by_owner: "on", line_not_switched_on: "on",
+  not_set_up: "setup", no_offer_yet: "setup", offer_done: "setup",
+  number_getting_ready: "wait", paused_by_support: "wait", cap_reached: "wait", switched_off: "wait", not_readable: "wait",
+};
+
 const IST_MS = 330 * 60_000;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
 

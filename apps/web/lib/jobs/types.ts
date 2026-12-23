@@ -57,7 +57,7 @@ export const jobStatusWords = (j: { kind: JobKind; status: JobStatus; enabled: b
 export const jobResultKey = (code: string): string => `jobs.res.${code}`;
 
 /** A switch that was just pressed: the result of `setJobEnabled`. */
-export type JobSwitched = { id: string; enabled: boolean; status: JobStatus };
+export type JobSwitched = { id: string; enabled: boolean; status: JobStatus; /** What the API says of the job AFTER the switch (it can still be off: `line_not_switched_on`); absent with the made-up jobs. */ result?: JobResult; planGate?: PlanGate | null };
 
 /** The Today section and the Jobs page filter the same way. */
 export const JOB_FILTERS = ["all", "running", "needs_you", "paused"] as const;

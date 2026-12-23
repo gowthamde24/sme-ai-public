@@ -9,6 +9,7 @@ import { wordsFor } from "@/i18n/app-words";
 import { getLang } from "@/i18n/get-lang";
 import { ApiAuthError, fetchTenant } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
+import { planForScreen } from "@/lib/jobs/test-call";
 import { listSuggestions, planJob } from "@/lib/api/jobs";
 import { requireUser } from "@/lib/auth/session";
 import { JOB_KINDS, type JobKind } from "@/lib/jobs/types";
@@ -59,7 +60,7 @@ export default async function NewJobRoute({ params, searchParams }: PageProps<"/
   let initialPlan: JobPlan | null = null;
   if (wanted) {
     try {
-      initialPlan = await planJob(user.accessToken, tenantId, { kind: wanted }, lang);
+      initialPlan = planForScreen(await planJob(user.accessToken, tenantId, { kind: wanted }, lang));
     } catch {
       initialPlan = null;
     }

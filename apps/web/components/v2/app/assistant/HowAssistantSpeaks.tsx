@@ -140,6 +140,7 @@ export function HowAssistantSpeaks({ t, langNames, business, off, panel, securit
 
       <fieldset data-part="sp-words">
         <legend className={h3}>{t("sp.words")}</legend>
+        <p className={fieldHelp} data-part="sp-words-english">{t("sp.words.english")}</p>
         {perLang ? (
           <>
             <div role="group" aria-label={t("sp.words.for")} className="mt-2 flex flex-wrap gap-2">

@@ -73,14 +73,14 @@ export function LeadsV6Shell({ words, lang, base, help, canAdd, children }: { wo
 }
 
 /** The leads themselves (a message when they could not be read, the first steps when there are none, else the search, the chips, the table and the customer's panel): the part of the page that waits for the data. */
-export function LeadsV6Body({ words, lang, base, rows, counts, chip, q, sourceNames, selected, touches, chipHref, rowHref, moreHref, canAdd, unavailable, mock, simple }: Omit<LeadsV6Props, "help">) {
+export function LeadsV6Body({ words, lang, base, rows, counts, chip, q, sourceNames, selected, touches, chipHref, rowHref, moreHref, canAdd, unavailable, mock, simple, finder = false }: Omit<LeadsV6Props, "help"> & { /** the shop uses the Lead finder, so the empty page may speak of it */ finder?: boolean }) {
   const t = makeT(words);
   const sourceOf = (r: LeadRow): string => (r.kind === "found" ? t("lv6.finder") : r.source ? (sourceNames[r.source] ?? r.source.replace(/_/g, " ")) : t("lv6.nosource"));
   if (unavailable) return <InlineError text={t("lv6.na")} retry={t("lv6.retry")} />;
   if (counts.all === 0 && q === "" && !simple?.source) {
     return (
       <div className="mt-8">
-        <EmptyNext title={t("lv6.empty.title")} text={t("lv6.empty.text")} action={{ href: canAdd ? `${base}/import` : base, label: canAdd ? t("lv6.add") : t("lv6.empty.today") }} />
+        <EmptyNext title={t("lv6.empty.title")} text={t(finder ? "lv6.empty.text" : "lv6.empty.plain")} action={{ href: canAdd ? `${base}/import` : base, label: canAdd ? t("lv6.add") : t("lv6.empty.today") }} />
       </div>
     );
   }

@@ -79,7 +79,7 @@ export async function setJobEnabled(token: string, tenantId: string, jobId: stri
     return { id: jobId, enabled, status: enabled ? (j && j.status !== "paused" ? j.status : "running") : "paused" };
   }
   const j = parseJob(await apiRequest(`${base(tenantId)}/jobs/${jobId}`, token, { method: "PATCH", body: JSON.stringify({ enabled }) }));
-  return { id: j.id, enabled: j.enabled, status: j.status };
+  return { id: j.id, enabled: j.enabled, status: j.status, result: j.result, planGate: j.planGate };
 }
 
 /* ---- Start a job by saying it, and the suggested jobs (contract sections 3, 4 and 5): the paths of the calls are here, the shapes in lib/api/jobs-parse.ts ---- */

@@ -143,6 +143,11 @@ describe("the workspace layout", () => {
     };
     vi.stubEnv("JOBS", "1");
     try {
+      // a frame without the Lead finder never asks for the jobs (they were asked for on every page)
+      readFrameData.mockResolvedValueOnce({ ...NO_FRAME_DATA, pack: { ...full, modules: full.modules.filter((m) => m !== "lead_finder") } });
+      readJobs.mockClear();
+      render(await TenantLayout(props(T))).unmount();
+      expect(readJobs).not.toHaveBeenCalled();
       expect(await inMenu([{ ...finder, assignId: null }])).toBe(false); // the API calls it on for every shop: nobody switched it on
       expect(await inMenu([{ ...finder, assignId: "66666666-6666-4666-8666-666666666606" }])).toBe(true);
       expect(await inMenu([{ ...finder, assignId: "66666666-6666-4666-8666-666666666606", enabled: false }])).toBe(false);

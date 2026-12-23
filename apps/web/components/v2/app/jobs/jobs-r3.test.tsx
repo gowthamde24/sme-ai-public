@@ -57,11 +57,11 @@ describe("the Jobs page, the renamed Office", () => {
       expect(filterJobs(jobs, filter), group).toHaveLength(n);
     }
   });
-  it("chips All / Running / Needs you / Paused with their counts; the open one is marked", () => {
+  it("chips All / Running / Needs you / Off with their counts; the open one is marked", () => {
     render(<JobsList jobs={MOCK_PAGE_JOBS} filter="all" words={words} base={BASE} actions={switches} sheet={{ actions: sheetActions(), load: null, open: false }} />);
-    expect([...screen.getByRole("navigation", { name: "Filter your team" }).querySelectorAll("a")].map((a) => a.textContent)).toEqual(["All 8", "Running 5", "Needs you 2", "Paused 1"]);
+    expect([...screen.getByRole("navigation", { name: "Filter your team" }).querySelectorAll("a")].map((a) => a.textContent)).toEqual(["All 8", "Running 5", "Needs you 2", "Off 1"]);
     expect(screen.getByRole("link", { name: "All 8" })).toHaveAttribute("aria-current", "true");
-    expect(screen.getByRole("link", { name: "Paused 1" })).toHaveAttribute("href", `${BASE}/jobs?filter=paused`);
+    expect(screen.getByRole("link", { name: "Off 1" })).toHaveAttribute("href", `${BASE}/jobs?filter=paused`);
   });
   it("more than the six of Today: unlimited jobs, grouped Needs you, Running, Paused", () => {
     const { container } = render(<JobsList jobs={MOCK_PAGE_JOBS} filter="all" words={words} base={BASE} actions={switches} sheet={{ actions: sheetActions(), load: null, open: false }} />);
@@ -91,12 +91,15 @@ describe("the Jobs page, the renamed Office", () => {
     const { container } = render(<JobsToday jobs={[...others, finder]} words={words} base={BASE} actions={switches} />);
     expect(container.querySelector('[data-job-kind="researcher"]')).toBeNull();
   });
-  it("the call list is one row, there only while somebody is on it", () => {
+  it("the call list is a row while somebody is on it, a small link while nobody is", () => {
     render(<JobsList jobs={MOCK_PAGE_JOBS} filter="all" words={words} base={BASE} actions={switches} sheet={null} callList={{ title: "Call list", sub: "People to call" }} />);
     expect(screen.getByRole("link", { name: /^Call list/ })).toHaveAttribute("href", `${BASE}/call-list`);
     cleanup();
     render(<JobsList jobs={MOCK_PAGE_JOBS} filter="all" words={words} base={BASE} actions={switches} sheet={null} />);
-    expect(document.querySelector('[data-part="calllist-link"]')).toBeNull();
+    expect(document.querySelector('[data-part="calllist-link"]')).toBeNull(); // not a part of this business, or a viewer
+    cleanup();
+    render(<JobsList jobs={MOCK_PAGE_JOBS} filter="all" words={words} base={BASE} actions={switches} sheet={null} callList={{ title: "Call list", sub: null }} />);
+    expect(screen.getByRole("link", { name: "Call list" })).toHaveAttribute("href", `${BASE}/call-list`);
   });
   it("Today: an own message WhatsApp sent back (Needs-you `message_needs_change`) is ONE row that opens Chats > Templates, in plain words; none = no row", () => {
     const { container } = render(<JobsToday jobs={MOCK_PAGE_JOBS} words={words} base={BASE} actions={switches} messagesToChange={1} />);

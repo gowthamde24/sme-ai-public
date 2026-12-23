@@ -93163,6 +93163,17 @@
    "kn": "reviewed"
   }
  },
+ "sp.words.english": {
+  "en": "English needs no choice.",
+  "te": "ఇంగ్లీష్‌కి ఎంపిక అవసరం లేదు.",
+  "hi": "अंग्रेज़ी के लिए कुछ चुनना नहीं है।",
+  "kn": "ಇಂಗ್ಲಿಷ್‌ಗೆ ಆಯ್ಕೆ ಬೇಕಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "sp.words.everyday_mixed": {
   "en": "Everyday, with English words",
   "te": "రోజువారీ మాటలు, ఇంగ్లీష్ పదాలతో",
@@ -99102,6 +99113,17 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "lv6.empty.plain": {
+  "en": "When someone asks about your business, it appears here. Add your first leads to start.",
+  "te": "ఎవరైనా మీ బిజినెస్ గురించి అడిగినప్పుడు, అది ఇక్కడ కనిపిస్తుంది. మొదలుపెట్టడానికి మీ మొదటి లీడ్స్ యాడ్ చేయండి.",
+  "hi": "जब कोई आपके कारोबार के बारे में पूछता है, तो वह यहाँ दिखता है। शुरू करने के लिए अपनी पहली लीड्स जोड़ें।",
+  "kn": "ಯಾರಾದರೂ ನಿಮ್ಮ ವ್ಯಾಪಾರದ ಬಗ್ಗೆ ಕೇಳಿದಾಗ, ಅದು ಇಲ್ಲಿ ಕಾಣುತ್ತದೆ. ಶುರು ಮಾಡಲು ನಿಮ್ಮ ಮೊದಲ ಲೀಡ್ಸ್ ಸೇರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "lv6.empty.today": {
@@ -113606,6 +113628,28 @@
    "kn": "reviewed"
   }
  },
+ "jobs.page.unread": {
+  "en": "The jobs could not be read just now.",
+  "te": "పనులను ఇప్పుడు చదవలేకపోయాం.",
+  "hi": "काम अभी पढ़े नहीं जा सके।",
+  "kn": "ಕೆಲಸಗಳನ್ನು ಈಗ ಓದಲಾಗಲಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.page.calllist.unread": {
+  "en": "Could not be read just now",
+  "te": "ఇప్పుడు చదవలేకపోయాం",
+  "hi": "अभी पढ़ा नहीं जा सका",
+  "kn": "ಈಗ ಓದಲಾಗಲಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "jobs.filter.all": {
   "en": "All {n}",
   "te": "అన్నీ {n}",
@@ -118609,6 +118653,72 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "jobs.res.not_set_up": {
+  "en": "Not set up yet",
+  "te": "ఇంకా సెటప్ చేయలేదు",
+  "hi": "अभी सेटअप नहीं हुआ",
+  "kn": "ಇನ್ನೂ ಸೆಟಪ್ ಮಾಡಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.res.no_offer_yet": {
+  "en": "No offer made yet",
+  "te": "ఇంకా ఆఫర్ ఏదీ చేయలేదు",
+  "hi": "अभी कोई ऑफ़र नहीं बना",
+  "kn": "ಇನ್ನೂ ಯಾವ ಆಫರ್ ಮಾಡಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.res.offer_done": {
+  "en": "The last offer is finished",
+  "te": "చివరి ఆఫర్ పూర్తయింది",
+  "hi": "पिछला ऑफ़र पूरा हो गया",
+  "kn": "ಕೊನೆಯ ಆಫರ್ ಮುಗಿದಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.res.cap_reached": {
+  "en": "Stopped: the limit you set is reached",
+  "te": "ఆగింది: మీరు పెట్టిన పరిమితి పూర్తయింది",
+  "hi": "रुका है: आपकी तय की हुई सीमा पूरी हो गई",
+  "kn": "ನಿಂತಿದೆ: ನೀವು ಇಟ್ಟ ಮಿತಿ ಮುಗಿದಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.res.switched_off": {
+  "en": "Not available for your shop yet",
+  "te": "మీ షాప్‌కి ఇంకా అందుబాటులో లేదు",
+  "hi": "आपकी दुकान के लिए अभी उपलब्ध नहीं",
+  "kn": "ನಿಮ್ಮ ಅಂಗಡಿಗೆ ಇನ್ನೂ ಲಭ್ಯವಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.res.not_readable": {
+  "en": "Could not be read just now",
+  "te": "ఇప్పుడు చదవలేకపోయాం",
+  "hi": "अभी पढ़ा नहीं जा सका",
+  "kn": "ಈಗ ಓದಲಾಗಲಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "jobs.res.other": {
@@ -130782,6 +130892,39 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "jobs.line.still_off": {
+  "en": "It is still off. {why}",
+  "te": "ఇది ఇంకా ఆఫ్‌లోనే ఉంది. {why}",
+  "hi": "यह अभी भी बंद है। {why}",
+  "kn": "ಇದು ಇನ್ನೂ ಆಫ್ ಇದೆ. {why}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.line.ask.speed_to_lead": {
+  "en": "New enquiries will get a call from your assistant. Turn on?",
+  "te": "కొత్త ఎంక్వైరీలకు మీ అసిస్టెంట్ నుంచి కాల్ వెళ్తుంది. ఆన్ చేయాలా?",
+  "hi": "नई इन्क्वायरी को आपके असिस्टेंट से कॉल जाएगी। चालू करें?",
+  "kn": "ಹೊಸ ಎನ್‌ಕ್ವೈರೀಸ್‌ಗೆ ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್‌ನಿಂದ ಕಾಲ್ ಹೋಗುತ್ತದೆ. ಆನ್ ಮಾಡಬೇಕಾ?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.line.ask.answer_calls": {
+  "en": "Your assistant will answer the calls to your number. Turn on?",
+  "te": "మీ నంబర్‌కి వచ్చే కాల్స్‌కి మీ అసిస్టెంట్ సమాధానం ఇస్తుంది. ఆన్ చేయాలా?",
+  "hi": "आपके नंबर पर आने वाली कॉल का जवाब आपका असिस्टेंट देगा। चालू करें?",
+  "kn": "ನಿಮ್ಮ ನಂಬರ್‌ಗೆ ಬರುವ ಕಾಲ್ಸ್‌ಗೆ ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಉತ್ತರಿಸುತ್ತದೆ. ಆನ್ ಮಾಡಬೇಕಾ?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "jobs.line.act.no_number": {
@@ -147206,6 +147349,28 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "emp.unread": {
+  "en": "Your assistant could not be read just now.",
+  "te": "మీ అసిస్టెంట్ వివరాలను ఇప్పుడు చదవలేకపోయాం.",
+  "hi": "आपके असिस्टेंट की जानकारी अभी पढ़ी नहीं जा सकी।",
+  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ವಿವರಗಳನ್ನು ಈಗ ಓದಲಾಗಲಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.status.unread": {
+  "en": "Could not be read just now",
+  "te": "ఇప్పుడు చదవలేకపోయాం",
+  "hi": "अभी पढ़ा नहीं जा सका",
+  "kn": "ಈಗ ಓದಲಾಗಲಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "emp.role.receptionist": {

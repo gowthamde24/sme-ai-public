@@ -273,6 +273,7 @@ export function VoiceTone({ words, voiceNames, first, training, actions, canEdit
           {speaksState && d ? (
             <fieldset data-part="sp-words" className="m-0 min-w-0 border-0 p-0">
               <legend className={h3}>{t("sp.words")}</legend>
+              <p className={fieldHelp} data-part="sp-words-english">{t("sp.words.english")}</p>
               {perLang ? (
                 <>
                   <div role="group" aria-label={t("sp.words.for")} className="mt-2 flex flex-wrap gap-2">

@@ -10,8 +10,8 @@ import { makeT, type Words } from "../words";
 
 export type EmployeeListActions = { setStatus: (id: string, status: "on" | "paused") => Promise<Done<Employee>> };
 
-/** Turn on or Pause one AI employee (never the main assistant: its switch is Go live / Pause on My assistant). The only part of the card that runs in the browser. */
-export function EmployeeSwitch({ id, name, initial, words, actions }: { id: string; name: string; initial: EmployeeStatus; words: Words; actions: EmployeeListActions }) {
+/** The top row of one AI employee's card with its switch: Turn on or Pause (never the main assistant: its switch is Go live / Pause on My assistant). `top` and `children` are the rest of the card, drawn by the server; what went wrong stands under all of it, over the whole width (beside the switch it was a narrow column on a phone). */
+export function EmployeeSwitch({ id, name, initial, words, actions, top, children }: { top: React.ReactNode; children: React.ReactNode; id: string; name: string; initial: EmployeeStatus; words: Words; actions: EmployeeListActions }) {
   const t = makeT(words);
   const [status, setStatus] = React.useState<EmployeeStatus>(initial);
   const [error, setError] = React.useState<Refusal | null>(null);
@@ -24,24 +24,30 @@ export function EmployeeSwitch({ id, name, initial, words, actions }: { id: stri
       else setError(out.error);
     });
   return (
-    <div className="flex shrink-0 flex-col items-end gap-2" data-status={status}>
-      {status === "on" || status === "paused" ? (
-        <StatusSwitch on={status === "on"} label={name} onText={t("emp.status.on")} offText={t("emp.status.paused")} busy={busy} onChange={flip} />
-      ) : (
-        <span className={pillNeutral} data-part="emp-status">
-          {t(`emp.status.${status}`)}
-        </span>
-      )}
-      {status === "draft" ? (
-        <button type="button" disabled={busy} onClick={flip} data-part="emp-switch" className={btnMain}>
-          {t("emp.turn_on")}
-        </button>
-      ) : null}
+    <>
+      <div className="flex items-start gap-3">
+        {top}
+        <div className="flex shrink-0 flex-col items-end gap-2" data-status={status}>
+          {status === "on" || status === "paused" ? (
+            <StatusSwitch on={status === "on"} label={name} onText={t("emp.status.on")} offText={t("emp.status.paused")} busy={busy} onChange={flip} />
+          ) : (
+            <span className={pillNeutral} data-part="emp-status">
+              {t(`emp.status.${status}`)}
+            </span>
+          )}
+          {status === "draft" ? (
+            <button type="button" disabled={busy} onClick={flip} data-part="emp-switch" className={btnMain}>
+              {t("emp.turn_on")}
+            </button>
+          ) : null}
+        </div>
+      </div>
+      {children}
       {error ? (
         <p role="alert" className={`${alertBox} m-0`}>
           {t(`emp.err.${error}`)}
         </p>
       ) : null}
-    </div>
+    </>
   );
 }

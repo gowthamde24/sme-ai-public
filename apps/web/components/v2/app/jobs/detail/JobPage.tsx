@@ -72,7 +72,7 @@ export function JobPage({ detail, words, base, lang, ago, actions, allSettingsHr
       return;
     }
     setNow((cur) => ({ ...cur, enabled: r.data.enabled, status: r.data.status }));
-    if (!quiet) say(t(next ? "jobs.job.toast.on" : "jobs.job.toast.off"), () => switchTo(!next, true));
+    if (!quiet) say(t(r.data.enabled ? "jobs.job.toast.on" : "jobs.job.toast.off"), () => switchTo(!next, true));
   }
 
   async function renameTo(name: string, quiet = false): Promise<boolean> {
