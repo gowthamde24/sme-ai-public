@@ -446,6 +446,8 @@ export function Conversation(p: ConversationProps) {
             sendNow={p.canDecide}
             callHref={p.customerHref}
             dncHref={`${appBase}/do-not-call`}
+            setupHref={p.canDecide ? setupHref : null}
+            approvalsHref={p.canDecide ? `${appBase}/outbox` : null}
             onWent={went}
           />
         ) : null}
