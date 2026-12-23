@@ -35,7 +35,8 @@ class PhoneLlm:
         self.honest_answers = 0
         self.no_number = False   # an incoming call whose number was hidden: nobody can call back, so the hand-over line promises nothing (call_back_number.py)
         self.awaiting_confirm = False   # "shall we not call you again?" was asked and not yet answered: a call that ends now counts as "do not call" (for the Owner to review)
-        self.also_heard: Callable[[], str] = lambda: ""   # the same turn as a second recogniser wrote it (a caller in another language than the call's: app/telephony/language_ear.py); the fixed rules below look at both
+        self.late_refusal: Callable[[], str | None] = lambda: None   # "stop" | "unsure": a "do not call me" that recogniser was late with, or not sure of; read once
+        self.also_heard: Callable[[], tuple[str, ...]] = tuple   # the same turn as a second recogniser wrote it (a caller in another language than the call's: app/telephony/language_ear.py); the fixed rules below look at both
         self.invited = False            # "anything else?" was said once in this call
         self.awaiting_more = False      # ... and not yet answered
         self.fixed_reply = False        # the reply being streamed is one of the phone's own fixed lines (no model words in it): the whisper check leaves it alone
@@ -60,7 +61,7 @@ class PhoneLlm:
     async def stream(self, system: str, messages: list[dict[str, str]], model: str) -> AsyncIterator[str]:
         self.fixed_reply = True   # until the model is really asked below
         last = owner_note.caller_text(next((m["content"] for m in reversed(messages) if m.get("role") == "user"), ""))   # the caller's words only: the owner's one-reply note is not theirs
-        both = [last, *filter(None, [self.also_heard()])]
+        both = [last, *self.also_heard()]   # each looked at by itself, never joined
         language = self._language()
         user_turns = sum(1 for m in messages if m.get("role") == "user")
         ours = [m.get("content", "") for m in messages if m.get("role") == "assistant"]
@@ -70,6 +71,7 @@ class PhoneLlm:
         invited_before = self.invited or any(closing.has_invitation(text) for text in ours)
         if self.awaiting_confirm:
             self.awaiting_confirm = False
+            self.late_refusal()   # (they are answering that question now: an older turn's words do not)
             answers = [triggers.confirm_answer(text) for text in both]
             answer = next((a for a in ("stop", "call_ok") if a in answers), "unsure")
             if answer != "call_ok":   # yes or any refusal: do not call; no clear answer: do not call until the Owner has looked
@@ -78,6 +80,9 @@ class PhoneLlm:
                 return
         else:
             kinds = [triggers.refusal_kind(text) for text in both]
+            late = self.late_refusal()
+            if not any(triggers.confirm_answer(text) == "call_ok" for text in both):   # ("no, please do call": the newer words win)
+                kinds.append(late)
             kind = next((k for k in ("stop", "unsure") if k in kinds), None)
             if kind == "stop":
                 self._event("stop")

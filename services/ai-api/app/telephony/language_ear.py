@@ -4,7 +4,7 @@ The call's own recogniser is locked to the call's language, so Kannada spoken on
 of 23 Dec 2026: seven Kannada turns, all answered in Telugu). The lock stays, because "auto" once let a "hello" turn a Telugu call English (6 Nov 2026) and because Telugu is written best with it.
 
 While the language is still open (the first `turns` caller turns, and as many again after every switch) the SAME audio also goes to a second recogniser set to detect the language. Its answer decides only the language:
-  * the call's own recogniser, its words and its timing are untouched; the second one never holds a turn, except up to WAIT_S when the turn before it was heard in another language;
+  * the call's own recogniser, its words and its timing are untouched; the second one never holds a turn, except up to WAIT_S while a run is open (the turn before, or the one before an "ok", was heard in another language);
   * Sarvam's detector calls a short sentence of ANY language "English", with a low confidence, when it is made to answer in the pause after the words. So it is given a long pause of its own and told when the turn is over
     (`end`): the same sentences were then named rightly (measured 23 Dec 2026, docs/runbooks/call-language.md);
   * a turn counts for a language when the detector is sure and, after greetings, fillers, words of address and numbers, there are two words or more and one of the small words every sentence of that language has. Names, numbers
@@ -33,10 +33,10 @@ from app.telephony import language_rule
 log = logging.getLogger("app.telephony.call")
 
 PRODUCT_LANGUAGES = ("te", "kn", "hi", "en")   # what an assistant can be set to speak in the app (Settings > AI team); the rule's other languages are still reached by asking for them
-# Measured 23 Dec 2026 on scripted clips as telephone sound: right answers in Telugu, Kannada and Hindi 0.72 to 0.97 and never one of them taken for another; right English 0.97 to 1.0, but other languages wrongly heard as English up to 0.77 (0.84 with clean sound)
+# Measured 23 Dec 2026 on scripted clips as telephone sound: right answers in Telugu, Kannada and Hindi 0.67 to 0.98 and never one of them taken for another; right English 0.95 to 1.0, but other languages were heard as English up to 0.84 when the detector had to answer too early
 MIN_CONFIDENCE = {"en": 0.9}
 MIN_CONFIDENCE_OTHER = 0.6
-WAIT_S = 0.5               # the longest a reply waits for the detector, and only when the turn before was heard in another language
+WAIT_S = 0.5               # the longest a reply waits for the detector, and only while a run of another language is open
 OPEN_AFTER_S = 0.3         # the second connection opens this long after the first at the earliest: Sarvam refuses connections opened in a burst, and the call's own must never be the one refused (the audio in between is kept)
 FINISH_S = 3.0             # a detector that has said nothing this long after the turn is given up
 DETECTOR_SILENCE_MS = 1000 # the detector is told when the turn is over (the call's own recogniser decides that), so its own pause rule only has to stay out of the way
@@ -52,12 +52,14 @@ _NUMBERS = frozenset(
     "సున్నా జీరో ఒకటి రెండు మూడు నాలుగు ఐదు ఆరు ఏడు ఎనిమిది తొమ్మిది పది వంద వెయ్యి డబుల్ ట్రిపుల్ వన్ టూ త్రీ ఫోర్ ఫైవ్ సిక్స్ సెవెన్ ఎయిట్ నైన్ "
     "शून्य ज़ीरो जीरो एक दो तीन चार पांच पाँच छह छः छे सात आठ नौ दस बीस पचास सौ हज़ार हजार डबल ट्रिपल वन टू थ्री फोर फाइव सिक्स सेवन एट नाइन "
     "ಸೊನ್ನೆ ಜೀರೋ ಒಂದು ಎರಡು ಮೂರು ನಾಲ್ಕು ಐದು ಆರು ಏಳು ಎಂಟು ಒಂಬತ್ತು ಒಂಭತ್ತು ಹತ್ತು ಇಪ್ಪತ್ತು ಐವತ್ತು ನೂರು ಸಾವಿರ ಡಬಲ್ ಟ್ರಿಪಲ್ ಒನ್ ಟೂ ತ್ರೀ ಫೋರ್ ಫೈವ್ ಸಿಕ್ಸ್ ಸೆವೆನ್ ಎಯ್ಟ್ ನೈನ್".split())
+# words that only join others ("Ravi Kumar ka"): neither a sign of a sentence nor a word of it
+_JOINING = frozenset("का की के को से में पर और भी व کا کی کے کو سے میں اور ಈ ಮತ್ತು".split())
 # the small words (and verb endings) that a sentence of the language has and a name, a number or a product does not
 _SMALL: dict[str, frozenset[str]] = {
     "en": frozenset("the is are am was do does did have has can could will would should what when where which who why how i you your my me we it this that there want need know tell".split()),
-    "hi": frozenset("है हैं था थी थे हूँ हूं हो होगा होगी का की के को से में पर क्या कब कितना कितने कितनी कहाँ कहां कैसे कैसा कौन कौनसा क्यों मुझे मैं हम हमें हमको आप आपका आपके आपकी आपको मेरा मेरी मेरे यह ये वह वो इस उस चाहिए नहीं मत करना करो कीजिए कीजिये दीजिए दीजिये बताइए बताओ बताना और भी कर रहा रही रहे "
-                    "کیا ہے ہیں میں کا کی کے کو سے نہیں مجھے آپ یہ وہ کب کتنا کتنے کتنی چاہیے اور".split()),
-    "kn": frozenset("ಇದೆ ಇದೆಯಾ ಇದೆಯೇ ಇದಿಯಾ ಇಲ್ಲ ಇಲ್ಲಾ ಬೇಕು ಬೇಕಾ ಬೇಕಿತ್ತು ಬೇಡ ಎಷ್ಟು ಯಾವಾಗ ಯಾವ ಯಾವುದು ಎಲ್ಲಿ ಹೇಗೆ ಹೆಂಗೆ ಏನು ಯಾಕೆ ಯಾರು ನನಗೆ ನಂಗೆ ನಮಗೆ ನಾನು ನಾವು ನೀವು ನಿಮ್ಮ ನನ್ನ ನಮ್ಮ ಇದು ಅದು ಈ ಅವರ ಅವರು ಅವರಿಗೆ ಮತ್ತು ಅಥವಾ ಮಾಡಿ ಹೇಳಿ ಕೊಡಿ ಬನ್ನಿ ಇವತ್ತು ನಾಳೆ ಎಲ್ಲಾ ಬಂದಿವೆ ಬರುತ್ತಾ".split()),
+    "hi": frozenset("है हैं था थी थे हूँ हूं हो होगा होगी क्या कब कितना कितने कितनी कहाँ कहां कैसे कैसा कौन कौनसा क्यों मुझे मैं हम हमें हमको आप आपका आपके आपकी आपको मेरा मेरी मेरे यह ये वह वो इस उस चाहिए नहीं मत करना करो कीजिए कीजिये दीजिए दीजिये बताइए बताओ बताना रहा रही रहे "
+                    "کیا ہے ہیں نہیں مجھے آپ یہ وہ کب کتنا کتنے کتنی چاہیے".split()),
+    "kn": frozenset("ಇದೆ ಇದೆಯಾ ಇದೆಯೇ ಇದಿಯಾ ಇಲ್ಲ ಇಲ್ಲಾ ಬೇಕು ಬೇಕಾ ಬೇಕಿತ್ತು ಬೇಡ ಎಷ್ಟು ಯಾವಾಗ ಯಾವ ಯಾವುದು ಎಲ್ಲಿ ಹೇಗೆ ಹೆಂಗೆ ಏನು ಯಾಕೆ ಯಾರು ನನಗೆ ನಂಗೆ ನಮಗೆ ನಾನು ನಾವು ನೀವು ನಿಮ್ಮ ನನ್ನ ನಮ್ಮ ಇದು ಅದು ಅವರ ಅವರು ಅವರಿಗೆ ಮತ್ತು ಅಥವಾ ಮಾಡಿ ಹೇಳಿ ಕೊಡಿ ಬನ್ನಿ ಇವತ್ತು ನಾಳೆ ಎಲ್ಲಾ ಬಂದಿವೆ ಬರುತ್ತಾ".split()),
     "te": frozenset("నాకు మాకు మీరు మీకు మీ మేము నేను నా మా ఎంత ఎంతా ఎప్పుడు ఎక్కడ ఎలా ఎందుకు ఏమైనా ఏంటి ఏమిటి ఏమి ఏం ఎవరు ఉంది ఉందా ఉన్నాయి ఉన్నాయా ఉన్నారా లేదు లేదా లేవు వద్దు కాదు అది ఇది అవి ఇవి ఈరోజు రోజు రేపు నుంచి నుండి గారి గారు కోసం అయితే అంటే".split()),
 }
 _ENDINGS: dict[str, re.Pattern[str]] = {
@@ -138,7 +140,8 @@ class Verdict:
     switch_to: str | None = None
     why: str = ""             # heard_request | heard_turns
     text: str | None = None   # the turn as the detector wrote it, when it has all of it in the new language: what the reply answers (the call's own recogniser wrote it in the old language's letters)
-    also: str = ""            # everything the detector newly heard and is sure of: "do not call me", "are you a robot" and "a person, please" are looked for in it too
+    also: tuple[Heard, ...] = ()              # what the detector heard of THIS turn, piece by piece
+    late: tuple[tuple[str, Heard], ...] = ()  # what it said about EARLIER turns after their reply had begun, each with the call's own words of that turn: only a "do not call me" in it still matters
 
 
 def allowed_languages(employee: Mapping[str, Any] | None) -> frozenset[str]:
@@ -154,7 +157,7 @@ def allowed_languages(employee: Mapping[str, Any] | None) -> frozenset[str]:
 
 
 def _words(text: str) -> list[str]:
-    return [w for w in language_rule.content_words(language_rule.without_address(text).replace("ठीक है", " ")) if w not in _GREETINGS and w not in _NUMBERS]
+    return [w for w in language_rule.content_words(language_rule.without_address(text).replace("ठीक है", " ")) if w not in _GREETINGS and w not in _NUMBERS and w not in _JOINING]
 
 
 def speaks(language: str, words: Iterable[str]) -> bool:
@@ -196,6 +199,7 @@ class LanguageEar:
         self._left = turns
         self._failed = False
         self._now = _Turn()
+        self._unread: list[tuple[_Turn, Heard]] = []   # everything the detector said that no reply has looked at yet: kept across a switch, and to the end of the call
         self._late: _Turn | None = None   # the turn before this one, whose detector had not finished
         self._run: list[int] = []         # turns in a row in `_run_in`: how many words each
         self._run_in: str | None = None
@@ -270,6 +274,7 @@ class LanguageEar:
                 async for ev in events:
                     if ev.kind == "final" and ev.text.strip():
                         piece.heard = Heard(ev.language, ev.confidence, ev.text.strip())
+                        self._unread.append((turn, piece.heard))
             finally:
                 with suppress(Exception):
                     await events.aclose()  # type: ignore[attr-defined]
@@ -300,32 +305,44 @@ class LanguageEar:
 
     async def verdict(self, current: str, own: str = "") -> Verdict:
         """The caller's turn is over (`own`: what the call's recogniser wrote): does the call change its language? Called once per turn, before the reply."""
-        turn, self._now = self._now, _Turn()
-        turn.own = own
-        self._left = max(0, self._left - 1)
-        also: list[str] = []
+        turn = self._turn_over(own)
         late, self._late = self._late, None
-        found = self._weigh(late, current, also) if late is not None else None   # (a switch due to the turn before: the reply answers this one)
+        found = self._weigh(late, current) if late is not None else None   # (a switch due to the turn before: the reply answers this one)
         if turn.open and (self._run or found is not None):
             await asyncio.wait(set(turn.open), timeout=self._wait_s)
         if found is not None:
             now = turn.heard if not turn.open else None
-            if now is not None and now.sure:
-                also.append(now.text)
             found = Verdict(found.switch_to, found.why, now.text if now is not None and now.sure and now.language == found.switch_to and turn.whole else None)
         elif turn.open:
             self._late = turn   # not finished: this turn is answered as before, and counted with the next one
         else:
-            found = self._weigh(turn, current, also)
+            found = self._weigh(turn, current)
+        also, before = self._take(turn)
         if found is None:
-            return Verdict(also=" ".join(also))
+            return Verdict(also=also, late=before)
         log.info("phone_language_heard to=%s why=%s", found.switch_to, found.why)
-        return Verdict(found.switch_to, found.why, found.text, " ".join(also))
+        return Verdict(found.switch_to, found.why, found.text, also, before)
+
+    def _turn_over(self, own: str) -> _Turn:
+        turn, self._now = self._now, _Turn()
+        turn.own = own
+        self._left = max(0, self._left - 1)
+        return turn
+
+    def _take(self, turn: _Turn | None) -> tuple[tuple[Heard, ...], tuple[tuple[str, Heard], ...]]:
+        """What nobody has read yet: of this turn, and of the turns before it. Read once."""
+        unread, self._unread = self._unread, []
+        return tuple(h for t, h in unread if t is turn), tuple((t.own, h) for t, h in unread if t is not turn)
+
+    def read(self, own: str) -> Verdict:
+        """The caller's turn is over and the call's own words have already decided the language: no waiting, only what was heard."""
+        also, late = self._take(self._turn_over(own))
+        return Verdict(also=also, late=late)
 
     def _clear(self) -> None:
         self._run, self._run_in, self._passed_over = [], None, False
 
-    def _weigh(self, turn: _Turn, current: str, also: list[str]) -> Verdict | None:
+    def _weigh(self, turn: _Turn, current: str) -> Verdict | None:
         """One turn's result; None: the call stays."""
         heard = turn.heard if not turn.open else None
         if heard is not None:
@@ -336,7 +353,6 @@ class LanguageEar:
             else:
                 self._pass_over()
             return None
-        also.append(heard.text)
         asked = asked_for(heard.text)
         if asked is not None and asked in self._allowed:
             self._clear()
@@ -369,13 +385,11 @@ class LanguageEar:
         self._clear()
         self._now, self._late, self._left = _Turn(), None, self._turns
 
-    async def leftover(self) -> str:
-        """The call is over: what the detector heard and nobody has read yet (a last "do not call me" said just before hanging up)."""
-        turns = [t for t in (self._late, self._now) if t is not None]
-        waiting = {task for t in turns for task in t.open}
-        if waiting:
-            await asyncio.wait(waiting, timeout=LEFTOVER_S)
-        return " ".join(t.heard.text for t in turns if t.heard is not None and t.heard.sure)
+    async def leftover(self) -> tuple[tuple[str, Heard], ...]:
+        """The call is over: what the detector heard and nobody has read yet (a last "do not call me" said just before hanging up), with the call's own words of the turn."""
+        if self._tasks:
+            await asyncio.wait(set(self._tasks), timeout=LEFTOVER_S)
+        return self._take(None)[1]
 
     async def close(self) -> None:
         tasks = list(self._tasks)

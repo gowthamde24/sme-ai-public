@@ -14,7 +14,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import uuid
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterable
 from contextlib import suppress
 from dataclasses import dataclass, field
 from typing import Any, Protocol
@@ -43,7 +43,7 @@ from app.telephony import closing as closing_mod
 from app.telephony import outcome as outcome_mod
 from app.telephony import tone as tone_mod
 from app.telephony.handover import FINISHED
-from app.telephony.language_ear import LanguageEar
+from app.telephony.language_ear import Heard, LanguageEar, Verdict
 from app.telephony.line import PhoneLine
 from app.telephony.outcome import CallOutcome
 from app.telephony.phone_llm import PhoneLlm
@@ -98,6 +98,19 @@ def filler_wanted(said: str) -> bool:
 
 def filler_line_ok(line: str) -> bool:
     return not any(w in line for w in _CLAIMS_TO_CHECK)
+
+
+def stronger(*kinds: str | None) -> str | None:
+    return next((k for k in ("stop", "unsure") if k in kinds), None)
+
+
+def refusal_in(said: Iterable[tuple[str, Heard]]) -> str | None:
+    """A "do not call me" in what the second recogniser wrote, each turn by itself: "stop"; "unsure" when it is not sure of the words (the assistant asks). Nothing when the call's own words of that turn already said so."""
+    found = []
+    for own, heard in said:
+        kind = triggers.refusal_kind(heard.text) if triggers.refusal_kind(own) is None else None
+        found.append("unsure" if kind is not None and not heard.sure else kind)
+    return stronger(*found)
 
 
 class CallVoiceSession(VoiceSession):
@@ -182,11 +195,20 @@ class CallVoiceSession(VoiceSession):
 
     ear: LanguageEar | None = None      # hears which language the caller speaks while that is still open (app/telephony/language_ear.py); None: off
     _heard_text: str | None = None      # the turn that switched the call, in the caller's own letters
-    _also_heard: str = ""               # the same turn as the OTHER recogniser wrote it: "do not call me" is looked for in both
+    _also_heard: tuple[str, ...] = ()   # the same turn as the OTHER recogniser wrote it: the fixed rules (do not call me, are you a robot, a person please) look at both
+    _late_refusal: str | None = None    # "stop" | "unsure": a "do not call me" the second recogniser was late with or not sure of, until a reply (or the end of the call) has acted on it
     on_refusal: Callable[[str], None] | None = None   # what a "do not call me" said with a goodbye does (the call's or the rehearsal's own event)
 
-    def also_heard(self) -> str:
+    def also_heard(self) -> tuple[str, ...]:
         return self._also_heard
+
+    def take_late_refusal(self) -> str | None:
+        kind, self._late_refusal = self._late_refusal, None
+        return kind
+
+    def _note_heard(self, verdict: Verdict, own: str) -> None:
+        self._also_heard = tuple(h.text for h in verdict.also if h.sure)
+        self._late_refusal = stronger(self._late_refusal, refusal_in((*verdict.late, *((own, h) for h in verdict.also if not h.sure))))
 
     def listen_for_languages(self) -> None:
         """Called once, before the call runs: the second ear, where the deployment has it on (Parts.language_ear). Its audio is billed too, so its seconds are counted with the call's own."""
@@ -211,6 +233,7 @@ class CallVoiceSession(VoiceSession):
         heard, self._heard_text = self._heard_text, None
         text = heard or text   # the call has just switched: the locked recogniser wrote this turn in the old language's letters
         if self._taken_over():
+            self._late_refusal = stronger(self._late_refusal, *(triggers.refusal_kind(t) for t in self._also_heard))   # nobody answers here: kept for the end of the call
             return
         self.invite_open = False   # they spoke: the question is answered (this reply may ask it only if nobody has yet)
         line = getattr(getattr(self, "socket", None), "_line", None)
@@ -252,8 +275,9 @@ class CallVoiceSession(VoiceSession):
         self._turn_active = True
         try:
             await self._follow_language(text)
-            if self.on_refusal is not None and self._also_heard and triggers.refusal_kind(self._also_heard) == "stop":   # only the second recogniser wrote "do not call me"
-                self.on_refusal("stop")
+            kind = stronger(self.take_late_refusal(), *(triggers.refusal_kind(t) for t in self._also_heard))
+            if self.on_refusal is not None and kind is not None:   # only the second recogniser wrote "do not call me"
+                self.on_refusal("stop" if kind == "stop" else "stop_unsure")
                 await self._say(persona.STOP_ACK.get(self.language, persona.STOP_ACK["en"]))
             else:
                 await self._say(persona.CALL_BYE.get(self.language, persona.CALL_BYE["en"]))
@@ -324,14 +348,18 @@ class CallVoiceSession(VoiceSession):
     async def _follow_language_rule(self, text: str) -> None:
         """The phone's own language rule (app/telephony/language_rule.py, owner, 6 Nov 2026): start in the line's language and stay; fillers ("hello", "ok") and code-mixed speech never switch it;
         a request, a full sentence of 3+ words, or 2 turns in a row in another language do. Where TELEPHONY_LANGUAGE_LISTEN_TURNS is set, a second recogniser hears the language itself (language_ear.py). Each switch is logged (codes and the reason, never the words)."""
-        self._heard_text, self._also_heard = None, ""
+        self._heard_text, self._also_heard = None, ()
         streak = getattr(self, "_language_streak", (None, 0))
         decision = language_rule.decide(self.language, text, streak)
         self._language_streak = decision.streak
         switch_to, why, heard = decision.switch_to, decision.why, None
-        if switch_to is None and self.ear is not None:   # the letters say nothing: what the second ear heard
-            verdict = await self.ear.verdict(self.language, text)
-            switch_to, why, heard, self._also_heard = verdict.switch_to, verdict.why, verdict.text, verdict.also
+        if self.ear is not None:
+            if switch_to is None:   # the letters say nothing: what the second ear heard
+                verdict = await self.ear.verdict(self.language, text)
+                switch_to, why, heard = verdict.switch_to, verdict.why, verdict.text
+            else:
+                verdict = self.ear.read(text)
+            self._note_heard(verdict, text)
         if switch_to is None:
             return
         target = self._speakable(switch_to)
@@ -343,7 +371,7 @@ class CallVoiceSession(VoiceSession):
         log.info("phone_language_switch from=%s to=%s why=%s", self.language, target, why)
         self._language_streak = (None, 0)
         if heard is not None:
-            self._heard_text, self._also_heard = heard, f"{self._also_heard} {text}".strip()
+            self._heard_text, self._also_heard = heard, (*self._also_heard, text)
         await self._set_language(target)
 
     async def speak_and_hang_up(self, text: str, reason: str) -> None:
@@ -544,7 +572,7 @@ async def run_call(
     phone_llm = PhoneLlm(parts.llm, plan.business, lambda: session.language, on_event=on_event, voicemail_action=plan.voicemail_action,
                           honest_line=(lambda lang: tone_mod.honest_line(lang, plan.goal_tone or "friendly")) if plan.goal_tone else None)
     phone_llm.no_number = no_number
-    phone_llm.also_heard = session.also_heard
+    phone_llm.also_heard, phone_llm.late_refusal = session.also_heard, session.take_late_refusal
     phone_llm.follow_up = parts.follow_up
     session.conv.llm = phone_llm   # the transcript gets one line per turn when the turn ends (CallVoiceSession._answer); the model's streaming pieces are never lines
     started = (clock or asyncio.get_running_loop().time)()
@@ -568,7 +596,7 @@ async def run_call(
         ear, listening_until = session.ear, (clock or asyncio.get_running_loop().time)()
         if ear is not None:
             with suppress(Exception):
-                kind = triggers.refusal_kind(await ear.leftover()) if not flags["stop"] else None
+                kind = stronger(session.take_late_refusal(), refusal_in(await ear.leftover())) if not flags["stop"] else None
                 if kind is not None:   # "do not call me", then they hung up before a reply: recorded all the same
                     flags["stop"] = True
                     if kind == "unsure":

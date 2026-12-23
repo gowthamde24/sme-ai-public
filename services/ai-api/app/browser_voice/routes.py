@@ -485,7 +485,7 @@ async def voice_chat(ws: WebSocket, tenant_id: str) -> None:
 
             phone_llm = PhoneLlm(parts.llm, ctx.tenant.name, lambda: practice_session.language, on_event=practice_session.note_event)
             phone_llm.follow_up = parts.follow_up
-            phone_llm.also_heard, practice_session.on_refusal = practice_session.also_heard, practice_session.note_event
+            phone_llm.also_heard, phone_llm.late_refusal, practice_session.on_refusal = practice_session.also_heard, practice_session.take_late_refusal, practice_session.note_event
             practice_session.conv.llm = CaptionLlm(phone_llm, practice_session.emit)
             if parts.follow_up is not None:
                 practice_session.follow_up_with = parts.follow_up.label
