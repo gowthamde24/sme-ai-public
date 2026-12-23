@@ -27,7 +27,6 @@ const STALE_MS = 10_000;
  *    and everything typed in it stay. A form submitted with an ended session is not sent either and says so. When the person is signed in again the banner says so and goes.
  *  - DOUBLE PRESS: a second submit of a form, or a second click of a button, inside a short window is ignored (guards.ts). `data-repeat` (a button meant to be pressed again), `data-no-guard` (any element
  *    or form inside it) opt out.
- *  - LEAVING: this is drawn on every page of /app and nowhere else, so when it goes the person has left the signed-in part; it says so ("sme:left") for whatever keeps something in memory.
  * It reads nothing about the person and stores nothing.
  */
 export function RobustShell({ labels }: { labels?: Labels }) {
@@ -183,7 +182,6 @@ export function RobustShell({ labels }: { labels?: Labels }) {
       document.removeEventListener("submit", onSubmit, true);
       document.removeEventListener("click", onClick, true);
       document.removeEventListener("click", onLink);
-      window.dispatchEvent(new Event("sme:left")); // the person left /app (signed out, or the session was lost): what was typed in the chats is forgotten (lib/chats/typed-store.ts)
     };
   }, []);
 

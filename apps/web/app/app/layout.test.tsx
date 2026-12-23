@@ -19,8 +19,6 @@ vi.mock("@/lib/auth/session", () => ({ requireUser: () => requireUser() }));
 vi.mock("@/lib/api/client", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/api/client")>()), fetchMe: (...a: unknown[]) => fetchMe(...a) }));
 vi.mock("./actions", () => ({ signOut: vi.fn(async () => undefined), createTenantAction: vi.fn() }));
 
-import { readTyped, typedKey, typeText } from "@/lib/chats/typed-store";
-
 import AppLayout, { metadata } from "./layout";
 
 const USER = { id: "11111111-1111-4111-8111-111111111111", email: "o@example.test", accessToken: "tok", aal: "aal2" };
@@ -52,14 +50,6 @@ describe("the /app layout (the workspace frame)", () => {
     expect(fetchMe).toHaveBeenCalledWith("tok");
     expect(screen.getByText("The page")).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "Sign out" }).length).toBeGreaterThan(0); // the phone's account menu and the side menu's footer
-  });
-
-  it("what was typed in the chats is kept while the frame stays and forgotten when the person leaves /app (signs out, or the session is lost)", async () => {
-    const { unmount } = render(await AppLayout({ children: page }));
-    typeText(typedKey(USER.id, "a-chat"), "Private words");
-    expect(readTyped(typedKey(USER.id, "a-chat")).text).toBe("Private words");
-    unmount();
-    expect(readTyped(typedKey(USER.id, "a-chat")).text).toBe("");
   });
 
   it("with APP_V4 off the first paint is the frame it always was (the phone bar still has More)", async () => {

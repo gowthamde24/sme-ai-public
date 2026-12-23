@@ -2,8 +2,8 @@
  * What a person typed in a chat and did not send, kept while the tab is open: the chat is drawn anew when a waiting reply appears, and the person may leave to connect WhatsApp and come back; the words are still in the box.
  * ONE entry per person and chat for every box (the normal one and the queue's), so clearing it clears them all, also when the answer comes after the person left the chat. The words, the language and the ids of a send whose answer was lost stay
  * TOGETHER: pressing Send again after the chat was drawn anew is the same message, never a second one.
- * In memory only: nothing is stored on the device or sent anywhere. It is kept per user id AND emptied when the signed-in part of the app is left: every sign-out and every lost session goes to the sign-in page, which takes the frame away, and the frame says "sme:left"
- * (RobustShell.tsx; an event, so the frame of every page does not carry this file). The next person at a shared computer never sees it.
+ * In memory only: nothing is stored on the device or sent anywhere. It is kept per user id AND emptied when the person is signed out: every sign-out and every lost session goes to the sign-in page, and its form says "sme:left"
+ * (app/login/login-form.tsx; an event, so no other page carries anything for this). The next person at a shared computer never sees it.
  */
 export type Typed = { readonly text: string; readonly language: string; /** the id of a send that has no answer yet, with what it was made for */ readonly ids: Readonly<Partial<Record<SendKind, { readonly made: string; readonly id: string }>>> };
 export type SendKind = "reply" | "queue";
