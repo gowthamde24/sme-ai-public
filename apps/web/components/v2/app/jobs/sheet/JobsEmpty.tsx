@@ -3,7 +3,7 @@
 import { MessageSquare } from "lucide-react";
 import { useRef } from "react";
 
-import { popularOf, sheetItem, textIn, type SheetLoad } from "@/lib/jobs/templates";
+import { popularOf, textIn, type SheetLoad } from "@/lib/jobs/templates";
 
 import { makeT, type Words } from "../../words";
 import { LazySheet } from "./LazySheet";
@@ -23,7 +23,7 @@ export function JobsEmpty({ words, base, actions, load }: { words: Words; base: 
     lang,
     business: load.business,
     assistant: load.assistant ?? t("jobs.tpl.sample.assistant"),
-    item: sheetItem(load.data, lang) ?? t("jobs.tpl.sample.item"),
+    item: (load.data.sampleItem ? textIn(load.data.sampleItem, lang) : null) ?? t("jobs.tpl.sample.item"),
     customer: t("jobs.tpl.sample.customer"),
     businessLang: load.businessLang ?? null,
   };
