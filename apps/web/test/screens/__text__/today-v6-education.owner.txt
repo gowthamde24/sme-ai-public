@@ -1,9 +1,4 @@
 # Today
-{label="See how it works with example data"}
-form:
-## See how it works with example data
-·
-[button type=submit: Load example data]
 {role=status} Sending is stopped . Nothing goes out and everything waits until our team switches sending back on. You can still read and edit messages.
 {label="Good morning"} Tuesday, 6 October · Demo Silks (synthetic) Ready to answer
 ## Good morning

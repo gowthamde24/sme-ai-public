@@ -3,10 +3,10 @@
 import { Check } from "lucide-react";
 import * as React from "react";
 
-import { COMPANIES, NUMBER_TYPES, forwardCode, type ClaimResult, type Company, type NumberType, type OwnNumber, type PickNumber, type Refusal, type SearchResult } from "@/lib/phone-picker/types";
+import { NUMBER_TYPES, callsPaused, type ClaimResult, type NumberType, type OwnNumber, type PickNumber, type Refusal, type SearchResult } from "@/lib/phone-picker/types";
 
-import { fieldInput, fieldLabel } from "../ui";
 import { makeT, type Words } from "../words";
+import { Forwarding } from "./Forwarding";
 import { KycPendingNotice } from "./KycPendingNotice";
 import { NumberChoice } from "./NumberChoice";
 import { cardBox } from "../Card";
@@ -65,10 +65,10 @@ export function PhonePicker({
   const [searchFail, setSearchFail] = React.useState<Refusal | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [mine, setMine] = React.useState<OwnNumber | null>(own);
-  const [company, setCompany] = React.useState<Company>("airtel");
 
   // after a claim the number is "getting ready", and not active until the business is verified: ask again every 3 seconds (every 10 while it waits for the verification, which the worker marks within minutes;
   // every 30 while the phone network switches it on or our team looks at it, which can take hours: C1, 18 Dec 2026)
+  const forwardable = mine !== null && mine.state !== "getting_ready" && mine.state !== "kyc_pending" && mine.takesRealCalls !== false;
   const slow = mine?.state === "getting_ready" && (mine.readyHint === "activation_pending" || mine.readyHint === "we_are_on_it");
   React.useEffect(() => {
     if (!mine || (mine.state !== "getting_ready" && mine.state !== "kyc_pending")) return;
@@ -92,7 +92,6 @@ export function PhonePicker({
 
   const sentence = (f: Refusal): string => (f.error === "unavailable" && f.reason && f.reason !== "wallet_low" && f.reason !== "daily_limit" ? t(`pick.why.${f.reason}` as "pick.why.paused") : t(ERR[f.error] as "pick.err.down"));
   const shownFail = fail ?? searchFail;
-  const code = mine ? forwardCode(company, mine.number) : null;
 
   return (
     <div className="flex max-w-3xl flex-col gap-3" data-part="phone-picker">
@@ -161,45 +160,18 @@ export function PhonePicker({
               ? t("pick.s2.body")
               : mine.state === "getting_ready"
                 ? t((mine.readyHint === "activation_pending" || mine.readyHint === "we_are_on_it" ? `pick.s2.getting.${mine.readyHint}` : "pick.s2.getting") as "pick.s2.getting", { number: mine.display })
-                : mine.state === "kyc_pending"
+                : callsPaused(mine)
+                  ? t("pick.paused")
+                  : mine.state === "kyc_pending"
                   ? t("pick.s2.kyc", { number: mine.display })
                   : t("pick.s2.ready", { number: mine.display })}
           </p>
         </Step>
-        <Step n={3} title={t("pick.s3.title")} state={mine && mine.state !== "getting_ready" && mine.state !== "kyc_pending" ? "now" : "off"}>
+        {/* no forwarding codes for a number the API says takes no real calls yet (`takes_real_calls: false`; review of #1713); a missing field = as it was */}
+        <Step n={3} title={t("pick.s3.title")} state={forwardable ? "now" : "off"}>
           {mine?.state === "kyc_pending" && verifyHref ? <KycPendingNotice words={words} verifyHref={verifyHref} /> : null}
           <p className="m-0 mt-1 text-[15px] text-muted">{t("pick.s3.body")}</p>
-          {mine && mine.state !== "getting_ready" && mine.state !== "kyc_pending" ? (
-            <div className="mt-4 flex flex-col gap-3" data-part="forwarding">
-              <div className="flex flex-col gap-1">
-                <label htmlFor="pick-company" className={fieldLabel}>
-                  {t("pick.s3.company")}
-                </label>
-                <select id="pick-company" value={company} onChange={(e) => setCompany(e.target.value as Company)} className={`${fieldInput} w-auto`}>
-                  {COMPANIES.map((c) => (
-                    <option key={c} value={c}>
-                      {t(`pick.co.${c}` as "pick.co.airtel")}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              {code ? (
-                <>
-                  <p className="m-0 text-[15px] text-ink">{t("pick.s3.code")}</p>
-                  <p className="m-0 font-mono text-[17px] tabular-nums text-ink" data-part="code-on">
-                    {code.on}
-                  </p>
-                  <p className="m-0 text-sm text-muted">
-                    {t("pick.s3.off")} <span className="font-mono">{code.off}</span>
-                  </p>
-                </>
-              ) : (
-                <p className="m-0 text-[15px] text-ink" data-part="code-none">
-                  {t("pick.s3.nocode")}
-                </p>
-              )}
-            </div>
-          ) : null}
+          {forwardable && mine ? <Forwarding words={words} number={mine.number} /> : null}
         </Step>
       </ol>
     </div>

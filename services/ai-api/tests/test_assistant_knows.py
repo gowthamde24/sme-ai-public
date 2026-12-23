@@ -101,7 +101,7 @@ def test_a_full_workspace_lights_every_item_in_the_agreed_order(monkeypatch: pyt
     assert a["sells"].summary == "3 items" and a["sells"].data.model_dump() == {"count": 3}   # 2 catalogue/item facts, 3 priced rows (2 exact + 1 range): the larger
     assert a["prices"].summary == "from Rs 500 up to Rs 1,00,000"   # just the range, no item name
     assert a["never_promise"].summary == "3 things" and a["never_promise"].data.model_dump() == {"count": 3}
-    assert a["call_back"].summary == "Ravi" and a["call_back"].data.model_dump() == {"name": "Ravi"}
+    assert a["call_back"].summary == "Ravi" and a["call_back"].data.model_dump() == {"name": "Ravi", "choice": "name", "saved": True}
 
 
 def test_the_range_data_comes_from_the_raw_price_ranges_key(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -137,17 +137,22 @@ def test_an_empty_pack_and_nothing_saved() -> None:
     out = service.derive({}, {"name": "Sri Example Silks", "city": None, "address_line": None}, None, now=TUE_11)
     a = items(out)
     assert [i.key for i in out.items] == KEYS and out.notes_fit is True
-    assert {k: a[k].known for k in KEYS} == {"name_town": False, "address_map": False, "hours": False, "sells": False, "prices": False, "never_promise": False, "call_back": False}
-    assert a["name_town"].summary is None and a["name_town"].data is None   # a name alone, no town: not known
+    assert {k: a[k].known for k in KEYS} == {"name_town": False, "address_map": False, "hours": False, "sells": False, "prices": False, "never_promise": False, "call_back": True}   # call_back: the default ("our team" / "owner") is a valid answer (owner, 22 Dec 2026)
+    # a name alone, no town: not known, no summary, but the data says the name so the setup asks only for the town
+    assert a["name_town"].summary is None and a["name_town"].data is not None and a["name_town"].data.model_dump() == {"name": "Sri Example Silks", "town": None}
     assert a["never_promise"].summary is None   # nothing saved: a real call has no never-say list (the defaults are only the practice draft)
-    assert all(a[k].summary is None and a[k].data is None for k in KEYS if not a[k].known)
+    assert all(a[k].summary is None and a[k].data is None for k in KEYS if not a[k].known and k != "name_town")
+    no_name = items(service.derive({}, {"name": None, "city": None, "address_line": None}, None, now=TUE_11))
+    assert no_name["name_town"].known is False and no_name["name_town"].data is None, "nothing known: no data"
 
 
-@pytest.mark.parametrize(("follow", "known", "summary"), [(None, False, None), ({"value": "team"}, False, None), ({"value": "owner"}, True, "owner"), ({"value": "name", "name": "Ravi"}, True, "Ravi")])
-def test_call_back_is_known_only_for_a_chosen_person(follow: Any, known: bool, summary: str | None) -> None:
+@pytest.mark.parametrize(("follow", "choice", "saved", "summary"), [(None, "owner", False, "owner"), ({"value": "team"}, "team", True, "team"), ({"value": "owner"}, "owner", True, "owner"), ({"value": "name", "name": "Ravi"}, "name", True, "Ravi")])
+def test_call_back_is_always_known_with_its_choice(follow: Any, choice: str, saved: bool, summary: str) -> None:
+    """Owner decision 22 Dec 2026: who calls back is never missing; the default is a valid answer. The data carries the choice so the web words it in its own language."""
     doc: dict[str, Any] = {"never_say": []} | ({"follow_up_with": follow} if follow else {})
     a = items(service.derive(PACK, PROFILE, {"doc": doc}, now=TUE_11))
-    assert a["call_back"].known is known and a["call_back"].summary == summary
+    assert a["call_back"].known is True and a["call_back"].summary == summary
+    assert a["call_back"].data is not None and a["call_back"].data.model_dump() == {"name": summary if choice == "name" else None, "choice": choice, "saved": saved}, "data.name is only ever a typed name, never the English 'owner' / 'team'"
     assert a["never_promise"].known is False and a["never_promise"].summary is None
 
 
@@ -177,7 +182,7 @@ def test_the_owner_and_an_admin_read_with_their_own_token() -> None:
         r = client.get(PATH, headers=auth(user))
         assert r.status_code == 200, r.text
         body = r.json()
-        assert set(body) == {"available", "reason", "items", "notes_fit"} and body["available"] is True
+        assert set(body) == {"available", "reason", "items", "notes_fit", "setup_draft"} and body["available"] is True and body["setup_draft"] is True
         assert [i["key"] for i in body["items"]] == KEYS and all(set(i) == {"key", "known", "summary", "data"} for i in body["items"])
         assert body["items"][2]["data"] == {"days": [1, 2, 3, 4, 5, 6], "from": "09:00", "to": "19:00"}
     for fake in (k, w, t):
@@ -200,12 +205,12 @@ def test_a_refused_or_failed_pack_read_is_available_false_not_a_500(error: Excep
     client, _, _, _ = world(pack_error=error)
     r = client.get(PATH, headers=auth("a_owner"))
     assert r.status_code == 200, r.text
-    assert r.json() == {"available": False, "reason": reason, "items": [], "notes_fit": False}
+    assert r.json() == {"available": False, "reason": reason, "items": [], "notes_fit": False, "setup_draft": True}
 
 
 def test_no_pack_repository_is_unavailable_and_a_rejected_sign_in_stays_a_401() -> None:
     client, _ = make_client()
-    assert client.get(PATH, headers=auth("a_owner")).json() == {"available": False, "reason": "unavailable", "items": [], "notes_fit": False}
+    assert client.get(PATH, headers=auth("a_owner")).json() == {"available": False, "reason": "unavailable", "items": [], "notes_fit": False, "setup_draft": True}
     client, _, _, _ = world(pack_error=TokenRejected("401"))
     assert client.get(PATH, headers=auth("a_owner")).status_code == 401
 

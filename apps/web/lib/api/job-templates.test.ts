@@ -141,6 +141,16 @@ describe("closed words and bounds", () => {
   });
 });
 
+describe("item_fallback (C1 #1709, app audit item 3)", () => {
+  it("is read language by language and leniently: a bad language is left out, a missing or odd field is left out, the sheet never fails", () => {
+    const sheet = (v: unknown) => parseNewJobSheet({ ...wireNewJobSheet(), item_fallback: v });
+    expect(sheet({ en: "our sarees", te: "మా సారీస్", hi: "हमारी साड़ियाँ", kn: "ನಮ್ಮ ಸೀರೆಗಳು" }).itemFallback).toEqual({ en: "our sarees", te: "మా సారీస్", hi: "हमारी साड़ियाँ", kn: "ನಮ್ಮ ಸೀರೆಗಳು" });
+    expect(sheet({ en: "our products", te: 5, hi: "", kn: "{item}" }).itemFallback).toEqual({ en: "our products" });
+    for (const odd of [null, "our sarees", [], {}, { te: 4 }]) expect(sheet(odd)).not.toHaveProperty("itemFallback");
+    expect(parseNewJobSheet(wireNewJobSheet())).not.toHaveProperty("itemFallback");
+  });
+});
+
 describe("the festival calendar", () => {
   it("parses {region, items}: dated entries with a closed season; an unknown season or a date that is not YYYY-MM-DD is left out", () => {
     const err = vi.spyOn(console, "error").mockImplementation(() => undefined);

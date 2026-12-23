@@ -102,6 +102,7 @@ class NeedsYouItem(_Out):
     at: datetime
     amount_paise: int | None
     target: Target
+    from_test_call: bool = False   # audit 22 Dec (item 25): the item came from a test call (sandbox or simulated); still listed, the screen marks it "From a test call"
     call_back: CallBackOut | None = None   # the caller's number, on the items about a call somebody must return (a person asked, a visit asked, a follow-up owed); Owner, Admin, Sales; gone when done
 
 
@@ -194,6 +195,8 @@ class NavCountsOut(_Out):
     ai_usage: AiUsageMeter | None
     plan: str | None
     as_of: datetime
+    # added 22 Dec 2026: true = a follow-up policy is in force for the workspace today (and the follow-ups job is on); false = none; null = could not be read, or not for this role (Viewer)
+    followups_on: bool | None = None
 
 
 class BriefingOut(_Out):

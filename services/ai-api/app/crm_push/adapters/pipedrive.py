@@ -62,14 +62,20 @@ class Pipedrive(Adapter):
     oauth_variants: tuple[str, ...] = ()
     spec = Spec(
         key="pipedrive", label="Pipedrive", kind="key",
-        credentials=(Setting("api_token", "API token", secret=True, help="Pipedrive: your name, Personal preferences, API."),),
+        credentials=(Setting("api_token", "API token", secret=True, help="In Pipedrive: your name or picture at the top right, Personal preferences, API."),),
         settings=(Setting("domain", "Company domain", help="Paste the address of your Pipedrive (or just the first word of it).", example="mycompany.pipedrive.com"),),
         targets=(("name", "Name"), ("phone", "Phone"), ("email", "Email")),
         default_mapping=default_note_mapping({"name": "name", "phone": "phone", "email": "email", "source": ""}),
         docs=("https://pipedrive.readme.io/docs/core-api-concepts-authentication", "https://developers.pipedrive.com/docs/api/v1/Persons", "https://developers.pipedrive.com/docs/api/v1/Notes", "https://developers.pipedrive.com/docs/api/v1/Users"),
         verify=("where the person's id is in the v2 search answer (data.items[].item.id)", "how a phone number is matched by search (the stored text)", "the key of a custom field for the lead source"),
-        setup_steps=("In Pipedrive open your name, Personal preferences, API, and copy your personal API token.", "Your company domain is the first part of your Pipedrive address, before .pipedrive.com."),
+        setup_steps=(
+            "In Pipedrive, click your name or picture at the top right, then Personal preferences, then API. Copy your personal API token.",
+            "Paste the token here. Your company domain is the first part of your Pipedrive address, before .pipedrive.com.",
+            "Press Save and connect.",
+        ),
     )
+    # the card's steps only while the sign-in way exists (CRM_PUSH_PIPEDRIVE_CLIENT_ID and its secret set; registry.describe): never a word about signing in without it
+    oauth_steps: tuple[str, ...] = ("Press Connect with Pipedrive, sign in to your Pipedrive account and say yes when it asks.",)
 
     def __init__(self, client_id: str | None = None, client_secret: str | None = None, *, clock: Callable[[], float] = time.monotonic) -> None:
         self._id, self._secret, self._clock = client_id, client_secret, clock

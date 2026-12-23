@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { goalLength, goalProblem, isTestNumberId, refusedKey, refusedText, REFUSED_REASONS, REVIEW_REASONS } from "@/lib/calls/test-call";
 import { callClock, callerNamed, capturedLabel, correctionBody, refuseGroup, refuseWhy, splitCalls, stagesDone, withBrand } from "@/lib/calls/view";
 
-import { correctCall, getCall, getCallBrief, getCallCounts, parseCallCounts, hangUpCall, listCalls, markCallHandled, parseCallsPage, listTestNumbers, placeTestCall } from "./calls";
+import { correctCall, getCall, getCallBrief, getCallCounts, parseCallCounts, hangUpCall, listCalls, markCallHandled, parseCallDetail, parseCallsPage, listTestNumbers, placeTestCall } from "./calls";
 
 const T = "11111111-1111-4111-8111-111111111111";
 const C = "33333333-3333-4333-8333-333333333333";
@@ -222,6 +222,18 @@ describe("outcome_code (C1, 26 Nov 2026)", () => {
     expect(page("category_visit_booked")).toBe("category_visit_booked");
     expect(page(undefined)).toBeNull();
     for (const bad of ["Visit booked", "../x", 5, "", "A_B"]) expect(page(bad), String(bad)).toBeNull();
+  });
+});
+
+describe("test_call and quick_hangup (C1 #1709, app audit items 17 and 18)", () => {
+  const one = (extra: Record<string, unknown>) => parseCallsPage({ items: [{ ...ROW, ...extra }], next_cursor: null, poll_after_s: 5 } as never).items[0];
+  it("true is read as true; false, another type or missing (an older API) is false", () => {
+    expect(one({ test_call: true, quick_hangup: true })).toMatchObject({ testCall: true, quickHangup: true });
+    for (const v of [false, "true", 1, null]) expect(one({ test_call: v, quick_hangup: v })).toMatchObject({ testCall: false, quickHangup: false });
+    expect(one({})).toMatchObject({ testCall: false, quickHangup: false });
+  });
+  it("the call detail reads them too", () => {
+    expect(parseCallDetail({ ...ROW, test_call: true, quick_hangup: true, captured: {}, transcript: null }, C)).toMatchObject({ testCall: true, quickHangup: true });
   });
 });
 

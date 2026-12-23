@@ -21,6 +21,7 @@ from app.assistant_context.amounts import numbers_said, times_said
 from app.assistant_context.service import ContextService
 from app.assistant_context.setup import FIELDS, amount_said, setup_list_id, verified, words_ok
 from app.sell_lists.repository import ListRefused
+from app.tenancy.models import Role
 from tests.dr_tasks_fakes import FakeDb, Scripted
 from tests.eb_fakes import FakeContextRepository
 from tests.fakes import TENANT_A, TENANT_B, USERS, auth, make_client
@@ -245,7 +246,7 @@ def test_the_checks_themselves() -> None:
     assert amount_said(Decimal(450), "Cotton saree Rs.450") and amount_said(Decimal(150000), "1.5 lakh") and amount_said(Decimal(400), "four hundred rupees") and amount_said(Decimal(450), "౪౫౦ రూపాయలు")
     assert not amount_said(Decimal(400), "Cotton saree Rs.450")
     answers, missing, cut = verified({"items": [{"name": "x" * 121, "words": "a"}], "never_promise": "not a list"}, "a")
-    assert answers == [] and missing == list(FIELDS) and cut is False
+    assert answers == [] and missing == list(FIELDS) and cut == 0
 
 
 def test_a_photo_needs_words_but_its_amounts_must_still_be_written_in_them() -> None:
@@ -595,6 +596,49 @@ def test_more_than_fifty_items_are_cut_and_the_draft_says_so() -> None:
     assert len(items["value"]) == 50 and body["items_cut"] is True
     w2 = world(full_answer())
     assert "items_cut" not in draft(w2).json(), "the key is sent only when items were cut"
+
+
+def test_a_cut_draft_says_how_many_items_were_named_and_an_uncut_one_does_not() -> None:
+    names = [f"Item{i:02d}" for i in range(55)]
+    body = draft(world({"items": [{"name": n, "words": n} for n in names]}), text=" ".join(names)).json()
+    assert body["items_cut"] is True and body["items_total"] == 55
+    sixty = [f"Item{i:02d}" for i in range(60)]   # the model's own cap: 60 is then a lower bound
+    body = draft(world({"items": [{"name": n, "words": n} for n in sixty]}), text=" ".join(sixty)).json()
+    assert body["items_total"] == 60 and setup_mod.MAX_ITEMS == 50
+    fifty = names[:50]
+    body = draft(world({"items": [{"name": n, "words": n} for n in fifty]}), text=" ".join(fifty)).json()
+    assert "items_cut" not in body and "items_total" not in body, "both keys only when cut"
+
+
+ADMIN_CANNOT = ["name", "town", "address_line", "price_ranges", "prices", "never_promise", "call_back_person"]   # in FIELDS order
+
+
+def test_owner_only_lists_the_fields_the_callers_role_cannot_save() -> None:
+    w = world(full_answer(), full_answer())
+    assert draft(w).json()["owner_only"] == []
+    assert draft(w, user="a_admin").json()["owner_only"] == ADMIN_CANNOT
+    assert setup_mod.owner_only(None) == list(FIELDS)
+
+
+def test_owner_only_is_exactly_what_confirm_refuses_an_admin() -> None:
+    """One rule (setup.CONFIRM_ROLES) for the draft's owner_only and for /confirm: every field an Admin is told is Owner-only gets 403 forbidden_field, every other field is saved."""
+    week = {d: {"open": "09:30", "close": "21:00"} for d in ("mon", "tue", "wed", "thu", "fri", "sat")} | {"sun": None}
+    values: dict[str, Any] = {
+        "name": "Sri Lakshmi Silks", "town": "Dharmavaram", "address_line": "12-4 Gandhi Bazaar Road", "hours": week, "items": [{"name": "Pattu saree"}],
+        "prices": [{"name": "Cotton saree", "paise": 45000}], "price_ranges": [{"name": "Pattu saree", "from_paise": 300000, "up_to_paise": 1200000}],
+        "never_promise": ["free delivery"], "call_back_person": "Ravi",
+    }
+    assert set(values) == set(FIELDS)
+    w = world()
+    refused = []
+    for field in FIELDS:
+        r = confirm(w, field, values[field], user="a_admin")
+        if r.status_code == 403:
+            assert r.json()["error"]["code"] == "forbidden_field", field
+            refused.append(field)
+        else:
+            assert r.status_code == 200, (field, r.text)
+    assert refused == ADMIN_CANNOT == setup_mod.owner_only(Role.ADMIN)
 
 
 # ============================================================================ confirm fixes (23 Dec 2026)

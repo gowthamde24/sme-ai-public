@@ -27,13 +27,13 @@ export function resetOneGoEntry(): void {
   finished.clear();
 }
 
-type Props = { tenantId: string; base: string; lang: Lang; /** `wordsFor(lang, ONEGO_WORDS)` */ words: Words; actions: OneGoActions; profile?: ProfileNow | null; hasCatalogue?: boolean };
+type Props = { tenantId: string; base: string; lang: Lang; /** `wordsFor(lang, ONEGO_WORDS)` */ words: Words; actions: OneGoActions; profile?: ProfileNow | null; hasCatalogue?: boolean; /** the Owner (an Admin sets no amounts) */ owner?: boolean };
 
 /**
  * The "one go" start in the guided setup's first screen (`data-slot="onego-start"`, SetupWizard.tsx), above the step-by-step questions, which stay as they are: "Next" goes on one question at a time. Finishing it takes it away and reads
  * the page again, so the questions after it show what was just saved. When the API turns out to have no draft (an older API: 404), it goes away with one plain line and the step-by-step questions are the way.
  */
-export function OneGoEntry({ tenantId, base, lang, words, actions, profile = null, hasCatalogue = false }: Props) {
+export function OneGoEntry({ tenantId, base, lang, words, actions, profile = null, hasCatalogue = false, owner = true }: Props) {
   const router = useRouter();
   const t = makeT(words);
   const [Start, setStart] = React.useState<typeof OneGoStartType | null>(() => loaded);
@@ -64,6 +64,7 @@ export function OneGoEntry({ tenantId, base, lang, words, actions, profile = nul
         actions={actions}
         profile={profile}
         hasCatalogue={hasCatalogue}
+        owner={owner}
         onUnavailable={() => {
           gone.add(tenantId);
           setToldGone(true);

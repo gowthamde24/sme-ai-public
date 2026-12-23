@@ -64,6 +64,28 @@ DRAFTS_PER_DAY = 30
 _drafts: dict[str, deque[float]] = defaultdict(deque)
 _drafts_lock = threading.Lock()
 SETUP_LABEL = "Read first setup"
+# who may save each field at /confirm: the save path's OWN rule, written once. confirm() checks it and the draft's `owner_only` is read from it, so the two cannot drift.
+#   name, town, address_line   the business profile: PATCH /workspace/profile is Owner-only, and so is public.workspace_business_set in the database (migration 20261231640000)
+#   hours                      the visit settings: Owner, Admin
+#   items                      a sell list: Owner, Admin (and the second factor)
+#   prices, price_ranges       a sell list, but only the Owner sets an amount
+#   never_promise, call_back_person   PUT /talk-training is Owner-only, and so is public.talk_training_save (migration 20261231993000)
+CONFIRM_ROLES: dict[str, tuple[Role, ...]] = {
+    "name": (Role.OWNER,),
+    "town": (Role.OWNER,),
+    "address_line": (Role.OWNER,),
+    "hours": (Role.OWNER, Role.ADMIN),
+    "items": (Role.OWNER, Role.ADMIN),
+    "prices": (Role.OWNER,),
+    "price_ranges": (Role.OWNER,),
+    "never_promise": (Role.OWNER,),
+    "call_back_person": (Role.OWNER,),
+}
+
+
+def owner_only(role: Role | None) -> list[str]:
+    """The fields (in FIELDS order) this role cannot save at /confirm: [] for the Owner; for an Admin name, town, address_line, price_ranges, prices, never_promise, call_back_person."""
+    return [f for f in FIELDS if role not in CONFIRM_ROLES[f]]
 
 
 # ============================================================================================ the API's shapes
@@ -90,12 +112,16 @@ class SetupDraftOut(_Strict):
     answers: list[DraftAnswer]
     missing: list[Field_]
     items_cut: bool = False   # sent ONLY when true: the owner named more than 50 items and only the first 50 are in the draft
+    # sent ONLY with items_cut: how many items the owner named (the items the code kept, before the cut at 50). A LOWER BOUND when the model itself stopped at its own cap of 60 (SETUP_TOOL's maxItems)
+    items_total: int | None = None
+    owner_only: list[Field_] = Field(default_factory=list)   # always sent: the answer fields the CALLER's role cannot save at /confirm (CONFIRM_ROLES); [] for the Owner
 
     @model_serializer(mode="wrap")
     def _only_when_cut(self, handler: Any) -> Any:
         out = handler(self)
         if isinstance(out, dict) and not out.get("items_cut"):
             out.pop("items_cut", None)
+            out.pop("items_total", None)
         return out
 
 
@@ -290,8 +316,8 @@ def _price_or_range(name: str, words: str, low: Decimal, high: Decimal) -> tuple
     return None
 
 
-def verified(result: dict[str, Any], source: str | None) -> tuple[list[DraftAnswer], list[str], bool]:
-    """The answers the code keeps, the fields that are missing (not said, or not kept), and whether the items were cut at 50."""
+def verified(result: dict[str, Any], source: str | None) -> tuple[list[DraftAnswer], list[str], int]:
+    """The answers the code keeps, the fields that are missing (not said, or not kept), and how many items the code kept before the cut at 50 (more than 50: the items were cut)."""
     answers: list[DraftAnswer] = []
     for field, low, high in (("name", 1, 120), ("town", 2, 80), ("address_line", 3, 160)):
         got = _text_answer(result.get(field), source, low, high, in_words=True)   # (a town in another script is kept only when the words hold it as written)
@@ -312,7 +338,6 @@ def verified(result: dict[str, Any], source: str | None) -> tuple[list[DraftAnsw
             seen.add(name.casefold())
             items.append({"name": name})
             item_words.append(words)
-    items_cut = len(items) > MAX_ITEMS
     if items:
         answers.append(DraftAnswer(field="items", value=items[:MAX_ITEMS], words=_join(item_words[:MAX_ITEMS])))
 
@@ -357,7 +382,7 @@ def verified(result: dict[str, Any], source: str | None) -> tuple[list[DraftAnsw
         answers.append(DraftAnswer(field="call_back_person", value=person[0], words=person[1]))
     answers.sort(key=lambda a: FIELDS.index(a.field))
     have = {a.field for a in answers}
-    return answers, [f for f in FIELDS if f not in have], items_cut
+    return answers, [f for f in FIELDS if f not in have], len(items)
 
 
 # ============================================================================================ draft
@@ -400,12 +425,12 @@ def draft(runtime: Runtime, ctx: TenantContext, body: SetupDraftIn) -> SetupDraf
     if wait is not None:
         raise ApiError(429, "rate_limited", "That is a lot of setup drafts for now. Try again a little later.", retry_after=wait)
     result = modelrun.run(runtime, ctx.principal.token, ctx.tenant.id, label=SETUP_LABEL, blocks=blocks, final=SETUP_TOOL, max_output_tokens=3000, attachments=(attachment,) if attachment is not None else ())
-    answers, missing, items_cut = verified(result, checked_against)
+    answers, missing, items_total = verified(result, checked_against)
     if attachment is not None and rules.looks_like_personal_data(" ".join(a.words for a in answers)):
         answers = []
     if not answers:   # no field could be read (agreed with the web, 22 Dec 2026: a closed code, its own sentence)
         raise ApiError(422, "nothing_found", "Nothing could be read from that. Tell me a little more about the business.")
-    return _out(service, ctx, answers, missing, items_cut=items_cut)
+    return _out(service, ctx, answers, missing, items_total=items_total)
 
 
 def draft_wait(tenant: str, now: float) -> int | None:
@@ -423,9 +448,10 @@ def draft_wait(tenant: str, now: float) -> int | None:
         return None
 
 
-def _out(service: ContextService, ctx: TenantContext, answers: list[DraftAnswer], missing: list[str], *, items_cut: bool = False) -> SetupDraftOut:
+def _out(service: ContextService, ctx: TenantContext, answers: list[DraftAnswer], missing: list[str], *, items_total: int = 0) -> SetupDraftOut:
     draft_id, _ = service.setup_draft_id(ctx)
-    return SetupDraftOut(draft_id=draft_id, answers=answers, missing=missing, items_cut=items_cut and any(a.field == "items" for a in answers))   # type: ignore[arg-type]
+    cut = items_total > MAX_ITEMS and any(a.field == "items" for a in answers)
+    return SetupDraftOut(draft_id=draft_id, answers=answers, missing=missing, items_cut=cut, items_total=items_total if cut else None, owner_only=owner_only(ctx.role))   # type: ignore[arg-type]
 
 
 # ============================================================================================ confirm
@@ -643,7 +669,7 @@ def confirm(runtime: Runtime, ctx: TenantContext, body: SetupConfirmIn) -> Setup
     if field in ("name", "town", "address_line"):
         from app.workspace.business import BusinessPatch, patch_business
 
-        _role(ctx, Role.OWNER)   # the business profile's own rule: the Owner only
+        _role(ctx, *CONFIRM_ROLES[field])   # the business profile's own rule: the Owner only
         try:
             patch = BusinessPatch.model_validate({"city" if field == "town" else field: value})
         except ValidationError:
@@ -656,7 +682,7 @@ def confirm(runtime: Runtime, ctx: TenantContext, body: SetupConfirmIn) -> Setup
         from app.visits.routes import _repo as visits_repo
         from app.visits.routes import put_settings
 
-        _role(ctx, Role.OWNER, Role.ADMIN)   # the opening hours' own rule
+        _role(ctx, *CONFIRM_ROLES[field])   # the opening hours' own rule: Owner, Admin
         now = visits_service.settings_out(visits_repo(runtime).settings_get(ctx.principal.token, ctx.tenant.id))
         try:
             settings = StoreSettingsIn.model_validate({
@@ -669,13 +695,13 @@ def confirm(runtime: Runtime, ctx: TenantContext, body: SetupConfirmIn) -> Setup
         return SetupConfirmOut(field=field, saved=True, where="visit_hours")
     if field in ("items", "prices", "price_ranges"):
         # every check BEFORE the first call: the lists' own rule (Owner or Admin, second factor), and theirs that only the Owner sets an amount
-        _role(ctx, *((Role.OWNER,) if field in ("prices", "price_ranges") else (Role.OWNER, Role.ADMIN)))
+        _role(ctx, *CONFIRM_ROLES[field])
         _strong(runtime, ctx)
         if field == "price_ranges" and any(r.from_paise > r.up_to_paise for r in value):
             raise _invalid(field)
         skipped = _save_sell_list(runtime, ctx, field, [v.model_dump() for v in value])
         return SetupConfirmOut(field=field, saved=True, where="sell_list", items_skipped=skipped)
-    _role(ctx, Role.OWNER)   # PUT /talk-training: the Owner only
+    _role(ctx, *CONFIRM_ROLES[field])   # PUT /talk-training: the Owner only
     if field == "never_promise":
         # the SAVED list only: with no saved training no phrase is in force on a call (talk_training_for_call), so the business type's defaults are never switched on here
         saved = _saved_training(runtime, ctx)

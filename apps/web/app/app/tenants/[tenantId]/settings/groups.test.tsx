@@ -150,10 +150,14 @@ describe("the group pages: a promise, at most four rows, ONE More", () => {
     expect([...html.matchAll(/<li data-row="([a-z]+)"/g)].map((m) => m[1])).toEqual(["langs", "voice", "tone", "auto"]);
     expect(html.match(/>Change</g)?.length).toBe(4);
     const r = rowHrefs(html);
-    expect(Object.keys(r)).toEqual(["knowledge", "practice", "employees", "quotes", "activity"]);
+    expect(Object.keys(r)).toEqual(["knowledge", "practice", "employees", "quotes", "followups", "activity"]);
+    expect(r.followups).toBe(`${B}/followups/policy`); // the Owner's way to the follow-up policy, also while follow-ups are off and their tab is hidden
+    expect(html).toContain("Follow-up policy");
     expect(html).toContain(`href="${B}/ai-team/training?section=voice"`);
     expect(html).toContain(`href="${B}/ai-team/training?section=rules"`);
-    expect(html).toContain("More (5)");
+    expect(html).toContain("More (6)");
+    h.role = "admin";
+    expect(Object.keys(rowHrefs(await draw(AssistantGroup as never)))).toEqual(["knowledge", "practice", "employees", "quotes", "activity"]); // only the Owner publishes a follow-up policy
     h.role = "viewer";
     await expect(draw(AssistantGroup as never)).rejects.toThrow("notFound");
   });
@@ -280,6 +284,15 @@ describe("the group pages: a promise, at most four rows, ONE More", () => {
     h.balance.mockRejectedValue(new Error("down"));
     expect((await draw(MoneyGroup as never)).match(/Could not be read just now\./g)?.length).toBe(2);
   });
+  it("Money: a free shop (the API's exempt true) has no Add credits; any other answer keeps it (review of #1713)", async () => {
+    h.balance.mockResolvedValue({ text: "₹0", minutesEstimate: 0, planName: "Pay per use", low: false, exempt: true });
+    let html = await draw(MoneyGroup as never);
+    expect(html).not.toContain("Add credits");
+    expect(html).toContain('data-row="balance"');
+    h.balance.mockResolvedValue({ text: "₹0", minutesEstimate: 0, planName: "Pay per use", low: false });
+    html = await draw(MoneyGroup as never);
+    expect(html).toContain("Add credits");
+  });
   it("Money is for Owner and Admin only and is not there while the free early access is on (nothing to pay)", async () => {
     h.role = "viewer";
     await expect(draw(MoneyGroup as never)).rejects.toThrow("notFound");
@@ -309,7 +322,7 @@ describe("the group pages: a promise, at most four rows, ONE More", () => {
     vi.stubEnv("EMPLOYEES", "");
     vi.stubEnv("APP_V4", "");
     vi.stubEnv("JOBS", "");
-    expect(Object.keys(rowHrefs(await draw(AssistantGroup as never)))).toEqual(["knowledge", "practice", "quotes"]);
+    expect(Object.keys(rowHrefs(await draw(AssistantGroup as never)))).toEqual(["knowledge", "practice", "quotes", "followups"]);
     const html = await draw(CallsGroup as never);
     expect([...html.matchAll(/<li data-row="([a-z]+)"/g)].map((m) => m[1])).toEqual(["phone", "night", "perday"]); // no alerts row without APP_V4
     expect(Object.keys(rowHrefs(html))).toEqual(["calls_hours", "keep"]); // no limits (APP_V4), no do-not-call (JOBS)

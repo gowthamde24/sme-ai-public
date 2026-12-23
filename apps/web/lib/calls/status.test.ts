@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { appDict } from "@/i18n/app";
 import { parseCallRow, type CallRow } from "@/lib/api/calls";
 
 import { byStatus, callsHref, inRange, lineOptions, matchesSearch, narrow, parseCallsQuery, startOfIndiaDay } from "./filter";
@@ -43,6 +44,21 @@ describe("asked for a person, and ended early (C1's words of 1 Dec 2026)", () =>
     expect(callStatus(row({ status: "transferred", end_reason: "handover" }))).toBe("asked_person"); // the call's page
     expect(callStatus(row({ status: "transferred" }))).toBe("transferred"); // anything else is left as the API says
     expect(callStatus(row({ status: "completed", end_reason: "handover" }))).toBe("completed"); // any other API word still wins
+  });
+  it("a call the API marks quick_hangup (C1 #1709, item 18) is never Completed here: it is counted and filtered as Ended early; missing (an older API) = as before", () => {
+    expect(callStatus(row({ status: "completed", quick_hangup: true }))).toBe("cut_short");
+    expect(callStatus(row({ quick_hangup: true }))).toBe("cut_short"); // no API status: derived from the state
+    expect(callStatus(row({ status: "asked_person", end_reason: "handover", quick_hangup: true }))).toBe("asked_person"); // only Completed moves
+    expect(callStatus(row({ status: "completed" }))).toBe("completed");
+    expect(callStatus(row({ status: "completed", quick_hangup: "yes" }))).toBe("completed");
+    const counts = statusCounts([row({ status: "completed", quick_hangup: true }), row({ status: "completed" })]);
+    expect([counts.completed, counts.cut_short]).toEqual([1, 1]);
+  });
+  it("its sentence is the API's code worded: 'Hung up at once' (oc.quick_hangup in all four languages)", () => {
+    const c = row({ status: "completed", quick_hangup: true, outcome_sentence: "Hung up at once", outcome_code: "quick_hangup" });
+    expect(sentenceText(callSentence(c), { "oc.quick_hangup": "వెంటనే కాల్ కట్ చేశారు" }, why)).toBe("వెంటనే కాల్ కట్ చేశారు");
+    for (const lang of ["en", "te", "hi", "kn"] as const) expect(appDict(lang)["oc.quick_hangup"], lang).toBeTruthy();
+    expect(appDict("en")["oc.quick_hangup"]).toBe("Hung up at once");
   });
   it("a request somebody has called back keeps its word but stops looking like work to do", () => {
     expect(pillTone("asked_person", "asked_person")).toBe("asked_person");
@@ -192,7 +208,7 @@ describe("the API's outcome_code is worded in the person's language (26 Nov 2026
   });
   it("every code the API can send has words in all four languages (the list is C1's call_words.all_codes)", async () => {
     const { appDict } = await import("@/i18n/app");
-    const codes = ["live", "refused", "handover", "asked_person", "asked_person_done", "cut_short", "finished", ...["blocked_caller", "outside_window", "outside_hours", "holiday", "no_consent", "no_proof_of_request", "prospect_no_ai_call", "suppressed", "dnd", "dnd_unknown", "workspace_paused", "complaints_pause", "billing_blocked", "enquiry_too_old", "outbound_not_real", "no_own_number", "usage_not_accepted", "outbound_paused_by_staff", "daily_cap"].map((r) => `refused_${r}`), ...["no_answer", "busy", "voicemail", "failed", "cancelled", "queued", "ringing"].map((x) => `state_${x}`), ...["interested", "visit_booked", "order_likely", "not_interested", "wrong_number", "too_costly", "call_back_later", "already_bought", "do_not_call"].map((x) => `category_${x}`), ...["positive", "negative", "unclear", "no_answer", "failed"].map((x) => `outcome_${x}`)];
+    const codes = ["live", "refused", "handover", "asked_person", "asked_person_done", "quick_hangup", "cut_short", "finished", ...["blocked_caller", "outside_window", "outside_hours", "holiday", "no_consent", "no_proof_of_request", "prospect_no_ai_call", "suppressed", "dnd", "dnd_unknown", "workspace_paused", "complaints_pause", "billing_blocked", "enquiry_too_old", "outbound_not_real", "no_own_number", "usage_not_accepted", "outbound_paused_by_staff", "daily_cap"].map((r) => `refused_${r}`), ...["no_answer", "busy", "voicemail", "failed", "cancelled", "queued", "ringing"].map((x) => `state_${x}`), ...["interested", "visit_booked", "order_likely", "not_interested", "wrong_number", "too_costly", "call_back_later", "already_bought", "do_not_call"].map((x) => `category_${x}`), ...["positive", "negative", "unclear", "no_answer", "failed"].map((x) => `outcome_${x}`)];
     for (const l of ["en", "te", "hi", "kn"] as const) {
       const d = appDict(l) as Record<string, string>;
       for (const c of codes) expect(d[`oc.${c}`], `${l} ${c}`).toBeTruthy();

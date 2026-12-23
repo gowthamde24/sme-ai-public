@@ -1125,12 +1125,13 @@ class LeadSourcesService:
         return {"readable": True, "columns": [str(h)[:60] for h in grid.header if str(h).strip()][:40], "reason": None, "share_with": None}
 
     def sheet_access(self) -> dict[str, Any]:
-        has_account = self.service_account_email is not None
+        # the address only when the shared way works (audit 22 Dec): with no service-account key (production today) an address in settings alone is never shown, so nobody shares a sheet with it for nothing
+        shared = bool(self.private_sheets and self.sheets is not None)
         return {
             "modes": [
                 {"mode": "anyone_with_link", "available": self.sheets is not None, "service_account_email": None},
                 {"mode": "published_csv", "available": self.sheets is not None, "service_account_email": None},
-                {"mode": "service_account", "available": self.private_sheets and self.sheets is not None, "service_account_email": self.service_account_email if has_account else None},
+                {"mode": "service_account", "available": shared, "service_account_email": self.service_account_email if shared else None},
             ]
         }
 

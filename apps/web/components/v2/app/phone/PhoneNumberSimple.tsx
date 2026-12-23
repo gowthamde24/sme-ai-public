@@ -1,4 +1,4 @@
-import type { OwnNumber } from "@/lib/phone-picker/types";
+import { callsPaused, type OwnNumber } from "@/lib/phone-picker/types";
 
 import { makeT, type Words } from "../words";
 import { KycPendingNotice } from "./KycPendingNotice";
@@ -36,7 +36,8 @@ export function PhoneNumberSimple({ words, own, verifyHref, unread = false, prov
   }
   const calls = own.state === "getting_ready" ? "getting" : own.state === "kyc_pending" ? "pending" : own.state === "calls_on" ? "on" : "off";
   // while it is getting ready, say why (C1, 18 Dec 2026): the phone network can take hours, so never "about a minute" and never "ready" before a working call proved it
-  const callsKey = calls === "getting" && own.readyHint ? `phn.calls.getting.${own.readyHint}` : calls === "on" && proven === false ? "phn.calls.checking" : `phn.calls.${calls}`;
+  // C1's #1709: the API's `takes_real_calls: false` while the business is checked = "calls are paused" (missing = the words as they were)
+  const callsKey = callsPaused(own) ? "pick.paused" : calls === "getting" && own.readyHint ? `phn.calls.getting.${own.readyHint}` : calls === "on" && proven === false ? "phn.calls.checking" : `phn.calls.${calls}`;
   return (
     <>
     {own.state === "kyc_pending" && verifyHref ? (

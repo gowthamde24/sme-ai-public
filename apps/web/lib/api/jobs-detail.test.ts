@@ -116,6 +116,10 @@ describe("one job's page: what the API sends (the adapter)", () => {
     expect(parseJobDetail({ ...wire, results: { ...wire.results, items: [{ ...wire.results.items[0], status: "exploded" }] } }).unavailable).toContain("results");
     expect(parseJobDetail({ ...wire, settings: { main: [{ key: "response", type: "choice", value: "never", options: ["right_away"] }], more: [] } }).unavailable).toContain("settings");
     expect(parseJobDetail({ ...wire, says: [{ language: "en", channel: "pigeon", text: "x" }] }).unavailable).toContain("says");
+    // C1 #1709: follow-ups, store visits and offers may send no words: a blank line is left out (the page then draws no box), never an unavailable part
+    const blank = parseJobDetail({ ...wire, says: [{ language: "en", channel: "whatsapp", text: "" }, { language: "te", channel: "whatsapp", text: "  " }] });
+    expect(blank.says).toEqual([]);
+    expect(blank.unavailable).not.toContain("says");
     expect(parseJobDetail({ ...wire, test_channel: "fax" }).unavailable).toContain("test");
     expect(parseJobDetail({ ...wire, test_channel: "message" }).unavailable.length).toBeGreaterThan(0);
     expect(parseJobDetail({ ...wire, test_channel: "whatsapp" }).test).toBe("whatsapp");

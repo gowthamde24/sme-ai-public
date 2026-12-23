@@ -54,8 +54,9 @@ export async function bookVisitFromCallAction(tenantId: string, input: BookFromC
     for (const path of [`/app/tenants/${tenantId}/calls`, `/app/tenants/${tenantId}`, `/app/tenants/${tenantId}/visits`]) revalidatePath(path);
     const when = `${dayShort(out.visit.date, lang)}, ${indiaClock(out.visit.starts_at)}`;
     const saved = out.visit.contact_name?.trim() ?? "";
-    // the number was already a customer's: the call had a customer before the press, or the saved name is not the one typed (a typed name never overwrites it)
-    const existing = saved !== "" && !placeholder(saved) && (before?.leadId != null || (name !== "" && !same(saved, name))) ? say("calls6.bv.existing", { name: saved }) : null;
+    // the number was already a customer's: the API says so (contact_existed true; false = a new customer, nothing to say); without its answer (null, or an older API) the web infers it: the call had a customer before the press, or the saved name is not the one typed (a typed name never overwrites it)
+    const known = out.contactExisted === true || out.contactExisted === false ? out.contactExisted : before?.leadId != null || (name !== "" && saved !== "" && !same(saved, name));
+    const existing = known && saved !== "" && !placeholder(saved) ? say("calls6.bv.existing", { name: saved }) : null;
     return { ok: true, message: say(out.replayed ? "calls6.bv.replayed" : "calls6.bv.done", { when }), existing };
   } catch (error) {
     if (error instanceof ApiAuthError) redirect("/login");

@@ -60,6 +60,8 @@ class BookVisitFromCallOut(BaseModel):
     lead_id: str
     contact_id: str
     replayed: bool
+    # true when the caller's number matched a contact the workspace already had; false when this press made the contact; null when the contact could not be read (22 Dec 2026)
+    contact_existed: bool | None = None
 
 
 class TurnOut(BaseModel):
@@ -107,6 +109,8 @@ class CallOut(BaseModel):
     status: Literal["completed", "cut_short", "asked_person", "transferred", "no_answer", "rejected", "spam", "live"] = "completed"
     outcome_sentence: str = ""   # the English fallback; the web words it per language from `outcome_code`
     visit_asked: VisitAskedOut | None = None   # 22 Dec 2026: the visit the caller asked for, and whether a person can book it from the call
+    test_call: bool = False      # audit 22 Dec (item 17): a test call (sandbox or simulated, as `from_test_call`), so a screen can mark it and leave it out of what it counts
+    quick_hangup: bool = False   # audit 22 Dec (item 18): answered and over in under 5 seconds; its outcome_code is `quick_hangup` ("Hung up at once"). `status` is unchanged (it matches the database's counts)
     outcome_code: str = "finished"   # the closed word the sentence is made from (see call_words.all_codes): live, refused_<reason>, state_<state>, handover, category_<category>, outcome_<outcome>, finished
 
 

@@ -23,6 +23,8 @@ export interface Notice {
   at: string;
   /** A path inside the workspace (/app/tenants/<id>/...). */
   href: string;
+  /** A short line under the name, already in the person's language (the server words it): "From a test call" on a to-do the API marks `from_test_call` (C1 #1709, app audit 22 Dec, item 25). Absent = none. */
+  note?: string;
 }
 
 export const MAX_NOTICES = 20;
@@ -54,7 +56,8 @@ export function parseNotices(json: unknown, base: string): Notice[] {
     if (typeof r.at !== "string" || Number.isNaN(Date.parse(r.at))) continue;
     if (typeof r.href !== "string" || !(r.href === base || r.href.startsWith(`${base}/`) || r.href.startsWith(`${base}#`) || r.href.startsWith(`${base}?`))) continue;
     if (/[\\\u0000-\u001f]/.test(r.href)) continue;
-    out.push({ id: r.id, kind: kindOf(code), code, who: typeof r.who === "string" ? r.who.slice(0, 120) : "", at: r.at, href: r.href });
+    const note = typeof r.note === "string" && r.note.trim() !== "" ? r.note.trim().slice(0, 80) : null;
+    out.push({ id: r.id, kind: kindOf(code), code, who: typeof r.who === "string" ? r.who.slice(0, 120) : "", at: r.at, href: r.href, ...(note ? { note } : {}) });
   }
   return out.sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, MAX_NOTICES);
 }

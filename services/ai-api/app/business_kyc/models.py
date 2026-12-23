@@ -20,6 +20,10 @@ class StatusOut(_Strict):
     missing: list[str]
     reason: str | None
     words: str | None
+    # audit 22 Dec (item 13), display only (the hold itself is the database's, line_reserve_place): what pressing Start holds now (0 for a billing-exempt workspace; null when it cannot be read) and
+    # whether the balance covers it (an exempt workspace always can; true when the balance cannot be read, as Start itself then answers 402 credits_needed with the amount)
+    hold_paise: int | None = None
+    can_afford: bool = True
     reserve: dict[str, object] | None = None   # the first month of the number held on the wallet: {state: none|held|refunded|applied, amount_paise, amount_text, price_paise, price_text, due_at}
 
 

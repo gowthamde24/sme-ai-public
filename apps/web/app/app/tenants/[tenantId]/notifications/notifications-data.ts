@@ -35,7 +35,7 @@ function hrefOfNeeds(base: string, item: NeedsYouItem): string {
  * proposed, a customer who is at the shop now, and the messages the Outbox blocked in the last day (people who may use the Outbox). Each part is read on its own: one that fails is simply left out (the bell never
  * invents a notice); a rejected session is passed on. Nothing here is stored, and no words of a customer's message are copied: only the customer's name, a closed code and a time.
  */
-export async function readNotices(accessToken: string, tenantId: string, role: Role, now: number = Date.now()): Promise<Notice[]> {
+export async function readNotices(accessToken: string, tenantId: string, role: Role, now: number = Date.now(), /** the words of "From a test call" in the person's language (C1 #1709, item 25); absent = no such line */ testNote?: string): Promise<Notice[]> {
   const base = `/app/tenants/${tenantId}`;
   const [today, proposals, visits, blocked] = await Promise.allSettled([
     readTodayCached(accessToken, tenantId),
@@ -46,12 +46,12 @@ export async function readNotices(accessToken: string, tenantId: string, role: R
   for (const r of [today, proposals, visits, blocked]) if (r.status === "rejected" && r.reason instanceof ApiAuthError) throw r.reason;
 
   const out: Notice[] = [];
-  const push = (id: string, code: NoticeCode, who: string, at: string, href: string) => out.push({ id, kind: kindOf(code), code, who, at, href });
+  const push = (id: string, code: NoticeCode, who: string, at: string, href: string, note?: string) => out.push({ id, kind: kindOf(code), code, who, at, href, ...(note ? { note } : {}) });
   if (today.status === "fulfilled") {
     // every item of Today's "needs you" is a notice: its own sentence where the bell has one, else the plain "Something on Today needs a look" (the bell never says "nothing" while Today has items: app audit 22 Dec, item 5)
     for (const i of today.value.needs_you) {
       const code: NoticeCode = isNoticeCode(i.kind) ? i.kind : (CALLER_CODE[i.kind] ?? "needs_look");
-      push(`${i.kind}:${i.id}`, code, i.customer, i.at, hrefOfNeeds(base, i));
+      push(`${i.kind}:${i.id}`, code, i.customer, i.at, hrefOfNeeds(base, i), i.fromTestCall ? testNote : undefined);
     }
   }
   if (proposals.status === "fulfilled") {

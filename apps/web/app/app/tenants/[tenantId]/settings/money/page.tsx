@@ -32,7 +32,8 @@ export default async function MoneyGroup({ params }: PageProps<"/app/tenants/[te
       label: t("sg.v.balance"),
       value: balance ? (balance.minutesEstimate !== null ? t("sg.v.balance.value", { amount: balance.text, minutes: String(balance.minutesEstimate) }) : balance.text) : null,
       mark: balance?.low ? { kind: "low", text: t("sg.v.low") } : null,
-      action: { label: t("sg.v.addcredits"), href: bill },
+      // a free shop (the API's `exempt: true`) is never asked to add credits (review of #1713)
+      action: balance?.exempt === true ? undefined : { label: t("sg.v.addcredits"), href: bill },
     },
     { id: "plan", label: t("sg.v.plan"), value: balance ? (balance.planName ?? t("sg.v.plan.none")) : null, action: { label: t("sg.v.change"), href: bill } },
     { id: "statement", label: t("sg.v.statement"), action: { label: t("sg.v.open"), href: `${bill}?tab=statement` } },

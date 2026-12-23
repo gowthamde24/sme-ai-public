@@ -1,6 +1,9 @@
 """The guided first setup, "talk once, confirm", under /v1/tenants/{tenant_id}/ai-assistant/setup (app/assistant_context/setup.py).
 
-  POST /ai-assistant/setup/draft    Owner, Admin. {kind: text|file, text?, filename?, content_base64?, language} -> {draft_id, answers: [{field, value, words}], missing}. One model call; NOTHING is saved.
+  POST /ai-assistant/setup/draft    Owner, Admin. {kind: text|file, text?, filename?, content_base64?, language} -> {draft_id, answers: [{field, value, words}], missing, owner_only,
+                                    items_cut?, items_total?}. One model call; NOTHING is saved. owner_only (always): the fields the caller's role cannot save at /confirm ([] for the Owner; for an Admin
+                                    name, town, address_line, price_ranges, prices, never_promise, call_back_person, in FIELDS order: setup.CONFIRM_ROLES, the rule /confirm itself uses). items_cut and items_total only when more
+                                    than 50 items were named: items_total is how many (a lower bound when the model stopped at its own cap of 60).
                                     A "change" for the billing gate, not a "spend": a shop still waiting for WhatsApp may set up; a read-only workspace may not. Its cost: the model's daily cost cap, and
                                     at most 10 drafts an hour and 30 a day per workspace (429 rate_limited with Retry-After).
   POST /ai-assistant/setup/confirm  {draft_id, field, value} -> {field, saved: true, where}. ONE field through its own save path and that path's role rule: name, town, address_line (the business profile: Owner);

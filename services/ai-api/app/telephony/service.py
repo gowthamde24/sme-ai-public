@@ -140,6 +140,8 @@ def shape(row: dict[str, Any], now: datetime) -> dict[str, Any]:
         "callback_at": _parse(row.get("callback_at")),
         "qualification": row.get("qualification") if row.get("qualification") in ("qualified", "rejected", "unclear") else None,
         "status": call_words.status_of(row, live), "outcome_sentence": call_words.sentence_of(row, live), "outcome_code": call_words.code_of(row, live),
+        # labels only (audit 22 Dec, items 17 + 18): no count changes. `test_call` = a sandbox or simulated call (as `from_test_call` and the list's "test" bucket); `quick_hangup` = answered and over in under 5 seconds
+        "test_call": bool(row.get("sandbox") or row.get("simulated")), "quick_hangup": (not live) and call_words.quick_hangup(row),
     }
 
 
@@ -249,6 +251,17 @@ class CallsService:
         """"Book this visit" (migration 20261231998690): the database finds or makes the contact and the lead from the number it keeps, and books the visit; nothing is sent."""
         out: dict[str, Any] = self._repo.book_visit(token, tenant_id, call_id, body.date.isoformat(), body.slot_start, body.name, keys, also)
         return out
+
+    def test_call_ids(self, token: str, tenant_id: uuid.UUID, call_ids: Sequence[uuid.UUID]) -> set[uuid.UUID]:
+        """Which of these calls were test calls (sandbox or simulated: the calls list's own 'test' bucket, newest 100). Empty when none is or the list cannot be read: a screen without the mark is the screen as before."""
+        if not call_ids:
+            return set()
+        try:
+            rows = self._repo.list_calls(token, tenant_id, "all", 100, None, "test", None)
+        except Exception:  # noqa: BLE001 - never a failed screen because of a mark
+            return set()
+        wanted = {str(i) for i in call_ids}
+        return {uuid.UUID(str(r["id"])) for r in rows if isinstance(r, dict) and str(r.get("id")) in wanted}
 
     def call_back_numbers(self, token: str, tenant_id: uuid.UUID, call_ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, CallBackOut]:
         """The numbers kept for these calls, by call id. Empty when there is none, the role may not read them, or the database cannot be asked: a screen without the number is the screen as before."""

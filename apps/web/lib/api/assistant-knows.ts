@@ -21,7 +21,8 @@ export type KnowsFact =
   | { kind: "person"; name: string; /** who calls back, when the API says it (`choice`) */ who?: "team" | "owner" | "name"; /** with `choice`: false = the business type's default, nobody chose */ saved?: boolean };
 export type KnowsItem = { key: KnowsKey; known: boolean; summary: string | null; fact: KnowsFact | null };
 /** `available: false` = the API answered that it cannot tell just now. */
-export type Knows = { available: false } | { available: true; items: KnowsItem[]; /** false = calls can use only the first part of the notes */ notesFit: boolean };
+/** `setupDraft` (C1 #1709): true = this API has "talk once, confirm" (POST /ai-assistant/setup/draft); missing or anything else (an older API) = left out, and the setup page hides the one-go start. */
+export type Knows = ({ available: false } | { available: true; items: KnowsItem[]; /** false = calls can use only the first part of the notes */ notesFit: boolean }) & { setupDraft?: true };
 
 const isRec = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const text = (v: unknown): string | null => (typeof v === "string" && v.trim() !== "" && v.length <= 300 ? v.trim() : null);
@@ -80,16 +81,18 @@ function factOf(key: KnowsKey, d: unknown): KnowsFact | null {
 
 export function parseKnows(json: unknown): Knows | null {
   if (!isRec(json)) return null;
-  if (json.available === false) return { available: false };
+  const draft = json.setup_draft === true ? { setupDraft: true as const } : {};
+  if (json.available === false) return { available: false, ...draft };
   if (json.available !== true || !Array.isArray(json.items) || json.items.length !== KNOWS_KEYS.length || typeof json.notes_fit !== "boolean") return null;
   const items: KnowsItem[] = [];
   for (const [i, key] of KNOWS_KEYS.entries()) {
     const it: unknown = json.items[i];
     if (!isRec(it) || it.key !== key || typeof it.known !== "boolean" || !(it.summary === null || typeof it.summary === "string")) return null;
     // who calls back is read whether or not the API counts it as known (C1 may send the effective choice with known=false): the screen never lists it as missing
-    items.push({ key, known: it.known, summary: text(it.summary), fact: it.known || key === "call_back" ? factOf(key, it.data) : null });
+    // (and the name of "name and town" without its town: C1 #1709 sends data {name, town: null} with known=false; the list still shows it as missing, the one-go setup does not ask the name again)
+    items.push({ key, known: it.known, summary: text(it.summary), fact: it.known || key === "call_back" || key === "name_town" ? factOf(key, it.data) : null });
   }
-  return { available: true, items, notesFit: json.notes_fit };
+  return { available: true, items, notesFit: json.notes_fit, ...draft };
 }
 
 /** null = not there (an older API answers 404), refused, odd or failed: nothing is drawn. Only an expired sign-in is passed on, as in Today's other reads. */

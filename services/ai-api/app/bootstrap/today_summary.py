@@ -301,7 +301,12 @@ def _factory_wave2(run: Run, name: str, get: Callable[[str], Awaitable[Section |
         for call_id, (status, body) in zip(ids, await asyncio.gather(*(run.read(f"/calls/{i}") for i in ids)), strict=True):
             if status == 200 and isinstance(body, dict):   # a call that could not be read is left out: the section stays ok
                 captured = body.get("captured")
-                out[call_id] = {"lead_id": body.get("lead_id"), "summary_short": body.get("summary_short"), "visit_at": captured.get("visit_at") if isinstance(captured, dict) else None}
+                # 22 Dec 2026 ("Book this visit" on Today's caller card): `visit_asked` is GET /calls/{id}'s own (service.visit_asked over call_visit_state_for, so the same shape and the same
+                # bookable/reason), and `who` / `name` are the call's display name and real name as the Calls screens show them. No extra read: they come from the same answer
+                asked = body.get("visit_asked")
+                out[call_id] = {"lead_id": body.get("lead_id"), "summary_short": body.get("summary_short"), "visit_at": captured.get("visit_at") if isinstance(captured, dict) else None,
+                                "visit_asked": asked if isinstance(asked, dict) else None, "who": body.get("who") if isinstance(body.get("who"), str) else None,
+                                "name": body.get("name") if isinstance(body.get("name"), str) else None}
         return Section(state="ok", data=out)
 
     async def quote_enquiries() -> Section | None:

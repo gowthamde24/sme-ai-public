@@ -186,3 +186,33 @@ def test_a_promo_code_is_redeemed_by_the_owner_and_every_answer_is_plain_words()
     assert client.post(url, json={"code": "GOOD1"}, headers=auth("a_viewer")).status_code == 403, "only the Owner"
     assert client.post(url, json={"code": ""}, headers=auth("a_owner")).status_code == 422
     assert client.post(url, json={"code": "GOOD1", "extra": 1}, headers=auth("a_owner")).status_code == 422
+
+
+class _Lapse:
+    """public.lapse_erasure_status as GET /billing/access reads it: `exempt` is tenants.billing_exempt."""
+
+    def __init__(self, exempt: bool | None, broken: bool = False) -> None:
+        self.exempt, self.broken = exempt, broken
+
+    def lapse_status(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        if self.broken:
+            raise RuntimeError("down")
+        return {"erasure_warning_sent_at": None, "demo": False, "exempt": self.exempt}
+
+
+def world_dpdp(lapse: _Lapse | None, **balance: Any) -> Any:
+    from types import SimpleNamespace
+
+    client, _ = make_client(pricing=PricingService(cast(Any, FakeRepo(**balance))), dpdp=SimpleNamespace(repository=lapse) if lapse is not None else None)
+    return client
+
+
+def test_a_billing_exempt_workspace_is_never_low_and_says_it_is_exempt() -> None:
+    """Audit 9 (22 Dec 2026): Customer Zero and the demos never top up; the balance's `low` showed a warning with no meaning for them (pricing.is_low already said false). Display only: the amounts are unchanged."""
+    empty = {"balance_paise": 0, "minutes_estimate": 0}
+    exempt = world_dpdp(_Lapse(True), **empty).get(f"{URL}/balance", headers=auth("a_viewer")).json()
+    assert exempt["exempt"] is True and exempt["low"] is False and exempt["balance_paise"] == 0 and exempt["balance_text"] == "₹0"
+    for lapse in (_Lapse(False), _Lapse(None), _Lapse(True, broken=True), None):   # not exempt, or unreadable: as before
+        got = world_dpdp(lapse, **empty).get(f"{URL}/balance", headers=auth("a_owner")).json()
+        assert got["exempt"] is False and got["low"] is True, lapse
+    assert world().get(f"{URL}/balance", headers=auth("a_owner")).json()["exempt"] is False

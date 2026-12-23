@@ -21,7 +21,7 @@ class _Strict(BaseModel):
 
 class NameTownData(_Strict):
     name: str
-    town: str | None
+    town: str | None   # null: the name is known, the town is not (the item is then known=false, with this data and no summary)
 
 
 class AddressMapData(_Strict):
@@ -63,7 +63,9 @@ class RangeData(_Strict):
 
 
 class CallBackData(_Strict):
-    name: str
+    name: str | None = None   # the typed name, only when choice is "name"; null for "owner" / "team" (the te/hi/kn screens word those from `choice`, never from an English word)
+    choice: Literal["team", "owner", "name"] = "team"   # 22 Dec 2026 (owner): the choice itself, so the web words it in its own language
+    saved: bool = False   # somebody chose it; False = the business type's default
 
 
 ItemData = NameTownData | AddressMapData | WeeklyHoursData | DaysHoursData | RangeData | CountData | CallBackData
@@ -81,3 +83,4 @@ class KnowsOut(_Strict):
     reason: Reason | None     # "refused" (the database said no, e.g. before the Owner/Admin door is live) or "unavailable"; null when available
     items: list[KnowsItem]
     notes_fit: bool           # every line of the owner's notes made it into the call's pack (true when there are no notes); false when not available
+    setup_draft: bool = True  # always true in this API version: POST /ai-assistant/setup/draft ("talk once, confirm") is there, for the same Owner/Admin roles as this route; older screens ignore the key

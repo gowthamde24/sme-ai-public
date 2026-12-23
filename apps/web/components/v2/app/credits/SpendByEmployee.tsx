@@ -83,6 +83,18 @@ export function SpendByEmployee({ usage, days, base, words }: { usage: UsageByEm
                 <td className={td + right + wide}>{DASH}</td>
                 <td className={td + right}>{share(usage.searches.share)}</td>
               </tr>
+              {/* C1's #1709 (app audit item 10): the phone number's rent, so the rows add up to the total; the API's own label and amount */}
+              {usage.rent ? (
+                <tr data-row="rent" className="border-b border-line">
+                  <th scope="row" className={`${td} text-left font-semibold`}>{usage.rent.label}</th>
+                  <td className={`${td} text-muted${wide}`}>{DASH}</td>
+                  <td className={td + right}>{DASH}</td>
+                  <td className={td + right + wide}>{DASH}</td>
+                  <td className={`${td}${right} font-semibold`}>{usage.rent.spentText}</td>
+                  <td className={td + right + wide}>{DASH}</td>
+                  <td className={td + right}>{share(usage.rent.share)}</td>
+                </tr>
+              ) : null}
             </tbody>
             <tfoot>
               <tr data-row="total">

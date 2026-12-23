@@ -172,6 +172,14 @@ describe("who calls back (23 Dec 2026): a wording choice, never 'Still missing'"
     // a typed name that happens to read "owner" is still the typed name
     expect(said({ name: "owner", choice: "name", saved: true }).text).toBe("If a customer asks for a person: owner calls backChange");
   });
+  it("the raw word 'team' or 'owner' in name (planner, #1709: a shop that never chose) is worded from the choice, or with no choice from the word: never printed as a name", () => {
+    expect(said({ name: "team", choice: "team", saved: false }).text).toBe(`${TEAM}Change`);
+    expect(said({ name: "team" }).text).toBe(`${TEAM}Change`);
+    expect(said({ name: " Team " }).text).toBe(`${TEAM}Change`);
+    expect(said({ name: "OWNER" }).text).toBe("If a customer asks for a person: the owner calls backChange");
+    expect(said({ name: "team", choice: "staff" }).text).toBe(`${TEAM}Change`); // a choice this screen does not know
+    for (const d of [{ name: "team", choice: "team" }, { name: "team" }]) expect(said(d).text).not.toMatch(/: team calls back/);
+  });
   it("saved false (the business type's default) is worded from the choice too", () => {
     expect(said({ name: "team", choice: "team", saved: false }).text).toBe(`${TEAM}Change`);
     expect(said({ name: "owner", choice: "owner", saved: false }).text).toBe("If a customer asks for a person: the owner calls backChange");

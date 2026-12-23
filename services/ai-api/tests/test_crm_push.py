@@ -702,10 +702,10 @@ def test_the_hubspot_card_tells_the_truth_about_private_apps_and_service_keys_an
     spec = HubSpot().spec
     steps = " ".join(spec.setup_steps)
     assert "Legacy apps" in steps and "28 September 2026" in steps and "26 October 2026" in steps and "service key" in steps and "public beta" in steps
-    assert "NOT tried" in steps and "press Test" in steps, "the card says it is unproven and points at Test"
-    assert "beta" in spec.credentials[0].help and "not yet tried" in spec.credentials[0].help
+    # audit 22 Dec (item 23): "we have NOT tried it" is OUR note, not the customer's: it lives in the code (and in `verify`); the card points at Test
+    assert "NOT tried" not in steps and "not yet tried" not in spec.credentials[0].help and "Press Test" in steps, "the card points at Test, without our own notes"
     assert any("SERVICE KEY works" in v for v in spec.verify), "the owner-side proof is listed as open"
-    assert not re.search(r"\b(works|supported|verified)\b", spec.credentials[0].help.replace("not yet tried", "")), "no word that rounds it up"
+    assert not re.search(r"\b(works|supported|verified)\b", spec.credentials[0].help), "no word that rounds it up"
 
 
 def test_which_leads_to_send_is_a_closed_choice_for_owner_and_admin() -> None:

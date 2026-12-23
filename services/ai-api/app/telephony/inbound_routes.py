@@ -507,12 +507,12 @@ def text_model(bv: Any, *, max_tokens: int) -> tuple[Any, str]:
     return AnthropicStream(bv.anthropic_key, max_tokens=max_tokens, client=bv.client), bv.fast_model
 
 
-def english_lines(bv: Any) -> Any:
+def english_lines(bv: Any, *, inbound: bool = False) -> Any:
     """The English line under each non-English caption (owner, 7 Nov 2026), by the fast model; None when no model key is set. (No temperature setting: this model refuses one, "`temperature` is deprecated for this model", so the strict prompt and clean_translation do that job.)"""
     from app.telephony.translate import LineTranslator
 
     llm, model = text_model(bv, max_tokens=400)
-    return LineTranslator(llm, model) if llm is not None else None
+    return LineTranslator(llm, model, inbound=inbound) if llm is not None else None   # inbound: the assistant's English says "speaking from" (audit 22 Dec, item 28)
 
 
 GRACE_S = 0.25
@@ -615,7 +615,7 @@ async def run_admitted(service: InboundService, bv: Any, live: Any, wire: Any, l
     """Everything after a call is ADMITTED, for any provider: the voice allowance, the preparation (workspace, training, voice, greeting), the call's row, the call session, and the one line of numbers at the end.
     `provider` is the word the call's row carries (exotel | plivo | vobiz)."""
     if service.english_lines:
-        line.translator = english_lines(bv)
+        line.translator = english_lines(bv, inbound=outbound is None)
     log.info("%s_inbound admitted rule=%s", provider, decision.rule)
     language = outbound.language if outbound else service.language
     tenant = decision.tenant_id

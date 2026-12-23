@@ -49,7 +49,7 @@ Base `/v1/tenants/{tenant_id}`. Errors have the one shape `{error:{code,message,
 ```
 * One row per AI employee of the workspace (archived ones only when they spent something), biggest spender first. A call with no employee noted counts for the default employee. `minutes` is the billed minutes (half-minute steps). `avg_*` and `share` are null when there is nothing under them (no calls, nothing spent).
 * **`searches`** (Lead Finder searches) is its own row: they have no employee.
-* **Runway**: `runway_days` = balance / (the last **14 days'** spend / 14), rounded down; **null (and `runway_text` null) when nothing was spent in those 14 days**: say "no spending yet", never a number. `runway_text` is "about N days" ("about 1 day" for 1).
+* **Runway** (changed 22 Dec 2026, audit items 10 + 11): `daily_spend_paise` = the last **7 days'** calls and searches / 7 (the API computes it from the same function's answer for `days=7`; the monthly number rent is NOT daily spending); `runway_days` = balance / that, rounded down; **null (and `runway_text` null) when no call or search cost anything in those 7 days**: say "no spending yet", never a number. `runway_text` is "about N days" ("about 1 day" for 1). `rent` (additive): `{label: "Phone number rent", spent_paise, spent_text, share}`, the period's money that is neither a call nor a search (the number's rent or first month, an extra line, a rare adjustment), so the rows add up to the total; null when there is none.
 * **Overview totals**: `spent_24h_*` (the last 24 hours), `calls_30d` (billed calls in 30 days, whatever `days` is), `last_top_up` (null before the first one).
 
 ## Roles and safety

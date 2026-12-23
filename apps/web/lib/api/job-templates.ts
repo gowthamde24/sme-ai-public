@@ -111,6 +111,17 @@ export function parsePackJobs(json: unknown, strictFit = false): PackJobs {
   };
 }
 
+/** `item_fallback` {en, te, hi, kn} (C1 #1709): read LENIENTLY, language by language (a short plain text, else that language is left out); missing or odd = left out (an older API: the screen's own words), never a failed sheet. */
+function itemFallbackOf(v: unknown): { itemFallback?: Partial<Record<(typeof TEMPLATE_LANGS)[number], string>> } {
+  if (typeof v !== "object" || v === null || Array.isArray(v)) return {};
+  const out: Partial<Record<(typeof TEMPLATE_LANGS)[number], string>> = {};
+  for (const lang of TEMPLATE_LANGS) {
+    const text = (v as Record<string, unknown>)[lang];
+    if (typeof text === "string" && text.trim() !== "" && text.length <= 120 && !text.includes("{")) out[lang] = text.trim();
+  }
+  return Object.keys(out).length > 0 ? { itemFallback: out } : {};
+}
+
 /** The answer of `GET /jobs/templates` (assumed shape, contract 1.1): `{business_type: {pack, name}, sample?: {item}, own: <jobs.json>, others: [{pack, name, jobs: <jobs.json>}]}`. */
 export function parseNewJobSheet(json: unknown, strictFit = false): NewJobSheetData {
   const x = rec(json, "new job sheet");
@@ -119,6 +130,7 @@ export function parseNewJobSheet(json: unknown, strictFit = false): NewJobSheetD
   return {
     businessType: { pack: word(bt.pack, "business_type.pack", 40), name: parseTexts(bt.name, "business_type.name") },
     sampleItem: sample ? optTexts(sample.item, "sample.item") : null,
+    ...itemFallbackOf(x.item_fallback),
     own: parsePackJobs(x.own, strictFit),
     others: readRows(
       x.others ?? [],

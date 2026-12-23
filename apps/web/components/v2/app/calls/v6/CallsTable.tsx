@@ -25,6 +25,8 @@ export function CallsTable({ words, base, query, items, selectedId, when, pageSi
   const t = makeT(words);
   const why = (reason: string | null) => words[`ph.why.${refuseWhy(reason)}`] ?? "";
   const head = "whitespace-nowrap px-3 py-[11px] text-left text-xs font-semibold text-muted";
+  // a test call says so in the list too, not only once opened (the panel's meta line uses the same word and the same test)
+  const testOf = (c: CallRow) => (c.sandbox || c.simulated || c.testCall ? <span data-part="test-call" className="shrink-0 whitespace-nowrap rounded-md border border-line px-1.5 text-xs font-semibold text-muted"><span className="sr-only">, </span>{t("ph.test")}</span> : null);
   if (callsOpen()) {
     const row = (c: CallRow) => {
       const status = callStatus(c);
@@ -42,6 +44,7 @@ export function CallsTable({ words, base, query, items, selectedId, when, pageSi
               <span className="shrink-0 whitespace-nowrap text-sm text-muted">
                 <span aria-hidden="true">{c.direction === "inbound" ? "↙" : "↗"}</span> {t(c.direction === "inbound" ? "calls6.dir.in" : "calls6.dir.out")}
               </span>
+              {testOf(c)}
             </span>
             {said ? <p className="m-0 text-[15px] text-muted [overflow-wrap:anywhere]">{said}</p> : null}
           </div>
@@ -85,6 +88,7 @@ export function CallsTable({ words, base, query, items, selectedId, when, pageSi
               <span aria-hidden="true">{c.direction === "inbound" ? "↙" : "↗"}</span>
               <span data-call-dir-label="" className="max-xl:sr-only"> {t(c.direction === "inbound" ? "calls6.dir.in" : "calls6.dir.out")}</span>
             </span>
+            {testOf(c)}
           </span>
         </td>
         <td className={`col-span-2 row-start-2 min-w-0 text-ink [overflow-wrap:anywhere] ${cell}`}>{sentenceText(callSentence(c), words, why)}</td>

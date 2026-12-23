@@ -453,6 +453,14 @@ def test_the_access_modes_say_a_service_account_is_not_set_up() -> None:
     assert modes["anyone_with_link"]["available"] and modes["published_csv"]["available"] and modes["service_account"] == {"mode": "service_account", "available": False, "service_account_email": None}
 
 
+def test_an_address_in_the_settings_without_the_key_is_never_shown() -> None:
+    """Audit 22 Dec: production has the address but no key, so sharing a sheet with it would do nothing; no route names it then."""
+    client, _, service = world(sheets=FakeSheetFetcher(), service_account_email="reader@example-project.iam.gserviceaccount.com", private_sheets=False)
+    modes = {m["mode"]: m for m in client.get(T + "/lead-sheet-links/access", headers=auth("a_owner")).json()["modes"]}
+    assert modes["service_account"] == {"mode": "service_account", "available": False, "service_account_email": None}
+    assert service.sheet_share_address() == {"address": None, "available": False}
+
+
 # ============================================================================ live sources
 def make_source(client: Any, kind: str = "website_form", **extra: Any) -> dict[str, Any]:
     r = client.post(T + "/lead-sources", json={"source_id": str(uuid.uuid4()), "kind": kind, "label": "Website form", **extra}, headers=auth("a_owner"))

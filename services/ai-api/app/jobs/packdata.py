@@ -19,7 +19,7 @@ from __future__ import annotations
 import json
 import logging
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -85,6 +85,7 @@ class JobTemplate:
     finds_out: tuple[str, ...] = ()
     season: str = "none"
     sample_item: dict[str, str] = field(default_factory=dict)  # optional {en, te?}: the item the sheet shows in the sample line ("bridal silk sarees"); the web prefers it to the shop's own item
+    item_fallback: dict[str, str] = field(default_factory=dict)  # {item} when neither the sheet nor the shop names one (audit 22 Dec, item 3): the pack's own noun ("our sarees"), else "our products"; set by load_file
 
 
 @dataclass(frozen=True)
@@ -107,6 +108,38 @@ class PackJobs:
 def text_in(texts: dict[str, str], language: str) -> str:
     """The text in this language, else English (a language without the text falls back to English)."""
     return texts.get(language) or texts["en"]
+
+
+# {item} with no sample item and no catalogue item (audit 22 Dec, item 3: "You asked about at <shop>"). English uses the pack's own plural noun (pack.json labels word.items); the other languages use the pack's noun
+# in that language when it has one, else these words (English business words in the spoken style)
+GENERIC_ITEM: dict[str, str] = {"en": "our products", "te": "మా ప్రొడక్ట్స్", "hi": "हमारे प्रोडक्ट्स", "kn": "ನಮ್ಮ ಪ್ರಾಡಕ್ಟ್ಸ್"}
+_VAGUE_NOUNS = frozenset({"offers", "items"})   # "our offers" / "our items" read oddly in "Thank you for buying ..."
+
+
+def item_fallback_of(pack_json: Any) -> dict[str, str]:
+    """The {item} fallback per language from a pack.json's labels (word.items); GENERIC_ITEM for what it does not name."""
+    labels = pack_json.get("labels") if isinstance(pack_json, dict) else None
+    labels = labels if isinstance(labels, dict) else {}
+    out = dict(GENERIC_ITEM)
+    for language in GENERIC_ITEM:
+        words = labels.get(language)
+        noun = words.get("word.items") if isinstance(words, dict) else None
+        if not isinstance(noun, str) or not noun.strip() or "{" in noun:
+            continue
+        noun = " ".join(noun.split())
+        if language == "en":
+            if noun.casefold() not in _VAGUE_NOUNS:
+                out["en"] = "our " + noun.lower()
+        else:
+            out[language] = noun
+    return out
+
+
+def item_or_fallback(item: str | None, fallback: dict[str, str], language: str) -> str:
+    """What fills {item}: the item when there is one, else the fallback in this language (English, then GENERIC_ITEM)."""
+    if item and item.strip():
+        return item.strip()
+    return fallback.get(language) or fallback.get("en") or GENERIC_ITEM.get(language) or GENERIC_ITEM["en"]
 
 
 def fill(text: str, *, business: str, customer: str = "", item: str = "", assistant: str = "") -> str:
@@ -301,7 +334,12 @@ def load_file(path: Path, pack_id: str) -> PackJobs:
         raw = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
         raise JobsPackError(f"{pack_id}: the file cannot be read ({type(exc).__name__})") from exc
-    return parse(pack_id, raw)
+    jobs = parse(pack_id, raw)
+    try:
+        fallback = item_fallback_of(json.loads((path.parent / "pack.json").read_text(encoding="utf-8")))
+    except (OSError, ValueError):
+        fallback = dict(GENERIC_ITEM)   # no pack.json (or a broken one): the plain words; the jobs file itself is still served
+    return replace(jobs, templates=tuple(replace(t, item_fallback=fallback) for t in jobs.templates))
 
 
 @lru_cache(maxsize=64)

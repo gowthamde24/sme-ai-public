@@ -8,7 +8,7 @@ import { balanceScreens } from "@/lib/screens/flag";
  * The business's rupee balance (owner, 13 Nov 2026; C1's billing v2): `GET /v1/tenants/{t}/billing/balance` (any member) -> `{balance_paise, balance_text, minutes_estimate, plan_id, plan_name, low, topup_available, free_start_left_paise}`. Money is shown as ₹ and never as "credits". The text is made HERE from the
  * paise (the API's `balance_text` is not trusted for the screen). A failed or odd answer is null: the menu then shows the plan alone. `mock` = ₹1,550 for staging until the route exists.
  */
-export type Balance = { paise: number; text: string; low: boolean; minutesEstimate: number | null; planName: string | null; topupAvailable: boolean; freeStartLeftPaise: number | null; /** a billing-exempt workspace (plan `early_access`): never asked to pay */ exempt?: true };
+export type Balance = { paise: number; text: string; low: boolean; minutesEstimate: number | null; planName: string | null; topupAvailable: boolean; freeStartLeftPaise: number | null; /** a billing-exempt workspace (plan `early_access`, or the API's own `exempt: true`): never asked to pay */ exempt?: true; /** the API itself said `exempt === true` (C1's #1709, app audit item 9): Billing says "Calls are free for you", never the early-access words */ exemptSaid?: true };
 
 /**
  * A workspace that never pays (Release 2, 15 Dec 2026; C1: the API skips billing_exempt workspaces for every charge but its balance answer does not say so): its plan id is
@@ -25,6 +25,8 @@ export function parseBalance(json: unknown): Balance | null {
   const num = (v: unknown): number | null => (typeof v === "number" && Number.isSafeInteger(v) && v >= 0 ? v : null);
   const apiName = typeof o.plan_name === "string" && o.plan_name.length > 0 && o.plan_name.length <= 60 ? o.plan_name : null;
   const name = planName(typeof o.plan_id === "string" && o.plan_id.length <= 60 ? o.plan_id : null, apiName);
+  // C1's #1709: `exempt` on GET /billing/balance. ONLY a real `true` counts (missing, false or anything else = the page as it was); the API then also sends low=false
+  if (o.exempt === true) return { paise, text: formatRupeesShort(paise), low: false, minutesEstimate: num(o.minutes_estimate), planName: name, topupAvailable: false, freeStartLeftPaise: num(o.free_start_left_paise), exempt: true, exemptSaid: true };
   if (o.plan_id === EXEMPT_PLAN) return { paise, text: formatRupeesShort(paise), low: false, minutesEstimate: num(o.minutes_estimate), planName: name, topupAvailable: false, freeStartLeftPaise: num(o.free_start_left_paise), exempt: true };
   return { paise, text: formatRupeesShort(paise), low: o.low === true, minutesEstimate: num(o.minutes_estimate), planName: name, topupAvailable: o.topup_available === true, freeStartLeftPaise: num(o.free_start_left_paise) };
 }
