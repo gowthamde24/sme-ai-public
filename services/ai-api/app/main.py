@@ -78,6 +78,7 @@ from app.billing.service import BillingService
 from app.billing.webhook import router as billing_webhook_router
 from app.bootstrap.routes import router as bootstrap_router
 from app.bootstrap.today_summary import router as today_summary_router
+from app.browser_voice.free_talk import FreeTalk, PlatformAlarm, PostgrestCountStore
 from app.browser_voice.limits import Ledger, Limits
 from app.browser_voice.routes import parse_stt_modes
 from app.browser_voice.routes import router as browser_voice_router
@@ -920,7 +921,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
         call_commands=_call_commands(settings, config, phone_inbound, live_calls),
         voice_sample=VoiceSampleService(voice_stack.tts if voice_stack is not None else None),
         call_voice=_call_voice(settings),
-        browser_voice=_browser_voice(settings, config),
+        browser_voice=_browser_voice(settings, config, server_token, block_check),
         usage_overview=settings.usage_overview == "on",
         phone_inbound=phone_inbound,
         auto_reply=PostgrestAutoReplySwitch(config.rest_url, config.anon_key),
@@ -1725,7 +1726,33 @@ def _call_voice(settings: Settings) -> CallVoicePreview | None:
     return service
 
 
-def _browser_voice(settings: Settings, config: AuthConfig) -> BrowserVoice | None:
+def _free_talk(
+    settings: Settings, config: AuthConfig, server_token: Callable[[], str] | None, blocked: Any
+) -> FreeTalk | None:
+    """The free minutes of a person over all workspaces and of the platform; None: no free day is
+    set, so nothing is free or limited. Without the server's sign-in: counted in memory only."""
+    free, payer = settings.browser_voice_free_day_seconds, settings.browser_voice_payer_day_seconds
+    if not free:
+        return None
+    store, alarm = None, None
+    if server_token is not None:
+        rpc = RpcClient(config.rest_url, config.anon_key, timeout=4.0)
+        store = PostgrestCountStore(rpc, server_token)
+        alarm = PlatformAlarm(rpc, server_token, _notice_sender(settings, blocked))
+    return FreeTalk(
+        store,
+        person_seconds=min(max(free, payer), settings.browser_voice_day_seconds),
+        platform_seconds=settings.free_talk_platform_day_seconds,
+        alarm=alarm,
+    )
+
+
+def _browser_voice(
+    settings: Settings,
+    config: AuthConfig,
+    server_token: Callable[[], str] | None = None,
+    blocked: Any = None,
+) -> BrowserVoice | None:
     """Talk to the assistant in the browser (job DV). None unless BROWSER_VOICE_ENABLED and its keys
     are set; a half-set configuration stays off (the log names what is missing, never a key)."""
     if not settings.browser_voice_enabled:
@@ -1783,6 +1810,7 @@ def _browser_voice(settings: Settings, config: AuthConfig) -> BrowserVoice | Non
         stt_model=settings.stt_realtime_model,
         free_day_seconds=settings.browser_voice_free_day_seconds,
         payer_day_seconds=settings.browser_voice_payer_day_seconds,
+        free_talk=_free_talk(settings, config, server_token, blocked),
         limited_plans=spend_limits.plans(settings.spend_limit_plans),
         exempt_tenants=spend_limits.exempt(settings.spend_limit_exempt_tenants),
         limits=limits,
