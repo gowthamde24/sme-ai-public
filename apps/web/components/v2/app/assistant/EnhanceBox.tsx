@@ -1,5 +1,6 @@
 "use client";
 
+import { shownWithSaved } from "@/lib/launch-langs";
 import { useState, useTransition } from "react";
 
 import { ENHANCE_LANGS, ENHANCE_TEXT, type EnhanceLang, type EnhanceReply, type EnhanceResult } from "@/lib/api/enhance";
@@ -26,7 +27,7 @@ export function EnhanceBox({ words, text, defaultLang, enhance, onUse }: { words
           {t("enh.lang")}
         </label>
         <select id="enh-lang" value={lang} onChange={(e) => setLang(e.target.value as EnhanceLang)} className="min-h-11 rounded-lg border border-edge bg-surface px-3 text-base" disabled={busy}>
-          {ENHANCE_LANGS.map((l) => (
+          {shownWithSaved(ENHANCE_LANGS, [lang]).map((l) => (
             <option key={l} value={l}>
               {t(`enh.l.${l}`)}
             </option>

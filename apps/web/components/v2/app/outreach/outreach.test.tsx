@@ -32,6 +32,29 @@ const view = (over: Partial<Parameters<typeof BatchView>[0]> = {}, actions: Part
 };
 
 describe("one batch of leads (the plan card, then progress)", () => {
+  it("a plan with nobody in it says so in plain words and where to add leads: no dead end (owner's walkthrough, 23 Dec)", () => {
+    view({ initial: { ...planned, plan: { ...planned.plan, ready: 0, sample: [], skipped: {} } }, addLeadsHref: "/app/tenants/t1/import" });
+    expect(document.querySelector('[data-part="batch-nobody"]')).toHaveTextContent("There are no leads from this source yet, so nobody would be contacted.");
+    expect(screen.getByRole("link", { name: "Add leads first" })).toHaveAttribute("href", "/app/tenants/t1/import");
+  });
+  it("a plan where everyone was skipped (no consent) gives that reason and points to consent, not 'no leads' (review of #1720)", () => {
+    view({ initial: { ...planned, plan: { ...planned.plan, ready: 0, sample: [], skipped: { ...planned.plan.skipped, no_consent: 40 } } }, addLeadsHref: "/app/tenants/t1/import" });
+    const line = document.querySelector('[data-part="batch-nobody"]');
+    expect(line).toHaveTextContent("Nobody in this plan can be contacted yet:");
+    expect(line).toHaveTextContent("have not agreed to be contacted yet");
+    expect(line).not.toHaveTextContent("There are no leads from this source yet");
+    expect(screen.getByRole("link", { name: "Add leads first" })).toBeInTheDocument();
+  });
+  it("skipped for other reasons (STOP, no number): the reasons only, never advice to ask people who stopped", () => {
+    view({ initial: { ...planned, plan: { ...planned.plan, ready: 0, sample: [], skipped: { stopped: 3 } } }, addLeadsHref: "/app/tenants/t1/import" });
+    const line = document.querySelector('[data-part="batch-nobody"]');
+    expect(line).toHaveTextContent("Nobody in this plan can be contacted yet:");
+    expect(line).not.toHaveTextContent("agreed");
+  });
+  it("a plan with people in it has no such line", () => {
+    view();
+    expect(document.querySelector('[data-part="batch-nobody"]')).toBeNull();
+  });
   it("shows the plan card with the goal, the questions, the estimate and ONE approve button", () => {
     view();
     expect(screen.getByText("IndiaMART leads")).toBeInTheDocument();
@@ -146,10 +169,21 @@ describe("making the plan", () => {
     const options = within(screen.getByLabelText("Language of the calls and messages")).getAllByRole("option").map((o) => o.getAttribute("value"));
     expect(options).toEqual(["en", "te", "hi", "kn"]);
   });
+  it("the web's own check refused the form (9 questions, a too long name): the form's sentence, not 'nobody has this status'", async () => {
+    draw(vi.fn(async (): Promise<Done<BatchAnswer>> => ({ ok: false, error: "input" })));
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Make the plan" })));
+    expect(screen.getByRole("alert")).toHaveTextContent("Please check the plan: the name, the questions and the message.");
+  });
+  it("the status menu has no 'contacted' (it always ended in a refusal)", () => {
+    draw(vi.fn());
+    const statuses = [...document.querySelectorAll("select")].flatMap((el) => [...el.options].map((o) => o.value)).filter((v) => ["new", "contacted", "qualified", "disqualified"].includes(v));
+    expect(statuses).not.toContain("contacted");
+    expect(statuses).toContain("new");
+  });
   it("says so when the plan could not be made, and sends nothing twice", async () => {
     const plan = draw(vi.fn(async (): Promise<Done<BatchAnswer>> => ({ ok: false, error: "invalid" })));
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Make the plan" })));
-    expect(screen.getByRole("alert")).toHaveTextContent("Please check the plan");
+    expect(screen.getByRole("alert")).toHaveTextContent("No plan could be made. Perhaps nobody has this status, or there are more than 2,000 people."); // the server's refusal (last check of #1720)
     expect(push).not.toHaveBeenCalled();
     expect(plan).toHaveBeenCalledTimes(1);
   });
