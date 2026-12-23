@@ -3,7 +3,7 @@
 import { Check } from "lucide-react";
 import * as React from "react";
 
-import { NUMBER_TYPES, callsPaused, type ClaimResult, type NumberType, type OwnNumber, type PickNumber, type Refusal, type SearchResult } from "@/lib/phone-picker/types";
+import { NUMBER_TYPES, callsPaused, setupDone, type ClaimResult, type NumberType, type OwnNumber, type PickNumber, type Refusal, type SearchResult } from "@/lib/phone-picker/types";
 
 import { makeT, type Words } from "../words";
 import { Forwarding } from "./Forwarding";
@@ -14,6 +14,7 @@ import { cardBox } from "../Card";
 /**
  * The number picker (owner, 28 Nov 2026; mock "Phone numbers"): three plain steps on the page, no card, hairlines between them. 1 Pick your number (NumberChoice: Mobile | Landline tabs, a digits box, the numbers as radio rows with "Mobile · ₹499/mo" or "Included in your plan", ONE
  * "Use this number"); 2 "We switch it on for you" (no document for a normal business number; while the phone network switches it on, which can take hours, it says so: never "ready" before a working call proved it); 3 "Keep your shop number too" (the forwarding code for the phone company). A number is always `+91 XXXXX XXXXX`; its price is ours (`price`: null = it comes with the plan). A refusal is one plain sentence under the list. The server decides; the screen only explains.
+ * A number whose setup is finished (and that the page lists under "Your numbers", so `own` came with the page) folds steps 1 and 2 into one line; "Keep your shop number too" stays open (owner, 23 Dec 2026).
  */
 export type PickerActions = { search: (type: NumberType, prefix: string, page: number) => Promise<SearchResult>; claim: (number: string, type: NumberType) => Promise<ClaimResult>; /** the number with these digits (a business may hold several) */ poll: (number?: string) => Promise<OwnNumber | null> };
 
@@ -68,7 +69,8 @@ export function PhonePicker({
 
   // after a claim the number is "getting ready", and not active until the business is verified: ask again every 3 seconds (every 10 while it waits for the verification, which the worker marks within minutes;
   // every 30 while the phone network switches it on or our team looks at it, which can take hours: C1, 18 Dec 2026)
-  const forwardable = mine !== null && mine.state !== "getting_ready" && mine.state !== "kyc_pending" && mine.takesRealCalls !== false;
+  const forwardable = setupDone(mine);
+  const doneTitle = t(mine?.state === "calls_on" ? "pick.s2.on" : "pick.s2.finished");
   const slow = mine?.state === "getting_ready" && (mine.readyHint === "activation_pending" || mine.readyHint === "we_are_on_it");
   React.useEffect(() => {
     if (!mine || (mine.state !== "getting_ready" && mine.state !== "kyc_pending")) return;
@@ -93,6 +95,78 @@ export function PhonePicker({
   const sentence = (f: Refusal): string => (f.error === "unavailable" && f.reason && f.reason !== "wallet_low" && f.reason !== "daily_limit" ? t(`pick.why.${f.reason}` as "pick.why.paused") : t(ERR[f.error] as "pick.err.down"));
   const shownFail = fail ?? searchFail;
 
+  const start = (
+    <>
+      <Step n={1} title={mine ? t("pick.mine") : t("pick.s1.title")} state={mine ? "done" : "now"}>
+        {mine ? (
+          <>
+            <p className="m-0 mt-1 text-[22px] font-semibold tabular-nums text-ink" data-part="my-number">
+              {mine.display}
+            </p>
+            <p className="m-0 mt-1 text-[15px] text-muted" data-part="my-type">
+              {t(`pick.type.short.${mine.type}` as "pick.type.short.mobile")}
+            </p>
+          </>
+        ) : (
+          <>
+            <p className="m-0 mt-1 text-[15px] text-muted">{t("pick.s1.body")}</p>
+            {charge ? (
+              <p className="m-0 mt-2 text-[15px] font-medium text-ink" data-part="add-charge">
+                {charge}
+              </p>
+            ) : null}
+            <div className="mt-4">
+              <NumberChoice
+                t={t}
+                search={actions.search}
+                types={types}
+                price={price}
+                picked={picked}
+                onPick={setPicked}
+                nextLabel={t("pick.use")}
+                onNext={() => void use()}
+                busy={busy}
+                canNext={canEdit}
+                reload={reload}
+                onFail={(f) => setSearchFail(f as Refusal | null)}
+                idPrefix="pick"
+                error={
+                  shownFail ? (
+                    <p role="alert" className="m-0 text-[15px] text-ink" data-part="pick-error" data-error={shownFail.error}>
+                      {sentence(shownFail)}
+                      {shownFail.error === "credits" && creditsHref ? (
+                        <>
+                          {" "}
+                          <a href={creditsHref} data-part="add-credits" className="font-semibold text-ink underline underline-offset-4">
+                            {t("pick.kyc.credits.add")}
+                          </a>
+                        </>
+                      ) : null}
+                    </p>
+                  ) : null
+                }
+              />
+            </div>
+          </>
+        )}
+      </Step>
+      <Step n={2} title={forwardable ? doneTitle : t("pick.s2.title")} state={!mine ? "off" : mine.state === "getting_ready" ? "now" : "done"}>
+        <p className="m-0 mt-1 text-[15px] text-muted" data-part="ready-line">
+          {!mine
+            ? t("pick.s2.body")
+            : mine.state === "getting_ready"
+              ? t((mine.readyHint === "activation_pending" || mine.readyHint === "we_are_on_it" ? `pick.s2.getting.${mine.readyHint}` : "pick.s2.getting") as "pick.s2.getting", { number: mine.display })
+              : callsPaused(mine)
+                ? t("pick.paused")
+                : mine.state === "kyc_pending"
+                ? t("pick.s2.kyc", { number: mine.display })
+                : t("pick.s2.ready", { number: mine.display })}
+        </p>
+      </Step>
+    </>
+  );
+  const listed = own !== null && forwardable;
+
   return (
     <div className="flex max-w-3xl flex-col gap-3" data-part="phone-picker">
       {mock ? (
@@ -100,80 +174,32 @@ export function PhonePicker({
           {t("pick.test")}
         </p>
       ) : null}
-      <ol className={`${cardBox} m-0 flex list-none flex-col`}>
-        <Step n={1} title={mine ? t("pick.mine") : t("pick.s1.title")} state={mine ? "done" : "now"}>
-          {mine ? (
-            <>
-              <p className="m-0 mt-1 text-[22px] font-semibold tabular-nums text-ink" data-part="my-number">
-                {mine.display}
-              </p>
-              <p className="m-0 mt-1 text-[15px] text-muted" data-part="my-type">
-                {t(`pick.type.short.${mine.type}` as "pick.type.short.mobile")}
-              </p>
-            </>
-          ) : (
-            <>
-              <p className="m-0 mt-1 text-[15px] text-muted">{t("pick.s1.body")}</p>
-              {charge ? (
-                <p className="m-0 mt-2 text-[15px] font-medium text-ink" data-part="add-charge">
-                  {charge}
-                </p>
-              ) : null}
-              <div className="mt-4">
-                <NumberChoice
-                  t={t}
-                  search={actions.search}
-                  types={types}
-                  price={price}
-                  picked={picked}
-                  onPick={setPicked}
-                  nextLabel={t("pick.use")}
-                  onNext={() => void use()}
-                  busy={busy}
-                  canNext={canEdit}
-                  reload={reload}
-                  onFail={(f) => setSearchFail(f as Refusal | null)}
-                  idPrefix="pick"
-                  error={
-                    shownFail ? (
-                      <p role="alert" className="m-0 text-[15px] text-ink" data-part="pick-error" data-error={shownFail.error}>
-                        {sentence(shownFail)}
-                        {shownFail.error === "credits" && creditsHref ? (
-                          <>
-                            {" "}
-                            <a href={creditsHref} data-part="add-credits" className="font-semibold text-ink underline underline-offset-4">
-                              {t("pick.kyc.credits.add")}
-                            </a>
-                          </>
-                        ) : null}
-                      </p>
-                    ) : null
-                  }
-                />
-              </div>
-            </>
-          )}
-        </Step>
-        <Step n={2} title={t("pick.s2.title")} state={!mine ? "off" : mine.state === "getting_ready" ? "now" : "done"}>
-          <p className="m-0 mt-1 text-[15px] text-muted" data-part="ready-line">
-            {!mine
-              ? t("pick.s2.body")
-              : mine.state === "getting_ready"
-                ? t((mine.readyHint === "activation_pending" || mine.readyHint === "we_are_on_it" ? `pick.s2.getting.${mine.readyHint}` : "pick.s2.getting") as "pick.s2.getting", { number: mine.display })
-                : callsPaused(mine)
-                  ? t("pick.paused")
-                  : mine.state === "kyc_pending"
-                  ? t("pick.s2.kyc", { number: mine.display })
-                  : t("pick.s2.ready", { number: mine.display })}
-          </p>
-        </Step>
-        {/* no forwarding codes for a number the API says takes no real calls yet (`takes_real_calls: false`; review of #1713); a missing field = as it was */}
-        <Step n={3} title={t("pick.s3.title")} state={forwardable ? "now" : "off"}>
-          {mine?.state === "kyc_pending" && verifyHref ? <KycPendingNotice words={words} verifyHref={verifyHref} /> : null}
-          <p className="m-0 mt-1 text-[15px] text-muted">{t("pick.s3.body")}</p>
-          {forwardable && mine ? <Forwarding words={words} number={mine.number} /> : null}
-        </Step>
-      </ol>
+      {listed && mine ? (
+        <>
+          <details data-part="setup-done" className={cardBox}>
+            <summary className="min-h-11 cursor-pointer py-2 text-[17px] font-semibold text-ink">
+              <Check aria-hidden="true" className="mr-2 inline size-4" strokeWidth={2.4} />
+              {doneTitle}
+            </summary>
+            <ol className="m-0 mt-3 flex list-none flex-col p-0">{start}</ol>
+          </details>
+          <section data-part="forward-card" className={cardBox}>
+            <h2 className="m-0 text-[18px] font-bold leading-snug text-ink">{t("pick.s3.title")}</h2>
+            <p className="m-0 mt-1 text-[15px] text-muted">{t("pick.s3.body")}</p>
+            <Forwarding words={words} number={mine.number} />
+          </section>
+        </>
+      ) : (
+        <ol className={`${cardBox} m-0 flex list-none flex-col`}>
+          {start}
+          {/* no forwarding codes for a number the API says takes no real calls yet (`takes_real_calls: false`; review of #1713); a missing field = as it was */}
+          <Step n={3} title={t("pick.s3.title")} state={forwardable ? "now" : "off"}>
+            {mine?.state === "kyc_pending" && verifyHref ? <KycPendingNotice words={words} verifyHref={verifyHref} /> : null}
+            <p className="m-0 mt-1 text-[15px] text-muted">{t("pick.s3.body")}</p>
+            {forwardable && mine ? <Forwarding words={words} number={mine.number} /> : null}
+          </Step>
+        </ol>
+      )}
     </div>
   );
 }

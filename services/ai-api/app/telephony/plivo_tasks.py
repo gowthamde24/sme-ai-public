@@ -34,6 +34,7 @@ from app.telephony.plivo_outbound import (
     OutboundRefused,
     OutboundRepo,
     PlivoOutbound,
+    StartNotFree,
     opening_for,
 )
 
@@ -139,18 +140,22 @@ class PlivoTaskDialer:
             except Exception as exc:  # noqa: BLE001 - only the class is logged: an unreadable employee is the default one
                 log.warning("plivo_task employee lookup failed %s", exc.__class__.__name__)
         if employee is not None:   # the employee's own hours only NARROW the legal window (India time): outside them the call is not made now
-            from app.employees.apply import within_hours
-
-            now = self._ist_now()
-            if not within_hours(employee, now.isoweekday(), now.hour * 60 + now.minute):
-                log.info("plivo_task call held reason=employee_hours")
-                raise EmployeeOffHours
+            self._on_duty(employee)
         job = greeting_mod.JOB_OF_TASK_TEMPLATE.get(template)   # the job this task belongs to by its template: that job's own "say AI when greeting" applies
         say_ai = self._say_ai(token, tenant_id, job)
         placed = self._outbound.place(token, tenant_id, phone, lead_id=lead_id, contact_id=contact_id, language=language, purpose=PURPOSE, kind="goal", business=business, goal=goal_text(goal or "Follow up with the person.", questions),
                                       tone=self._tone(token, tenant_id), questions=ask_list(questions), person_name=person_name or None, person_gender=tone_mod.addressee_gender(goal), approval_kind="task", approval_ref=task_id, say_ai=say_ai, job=job, visit=visit,
-                                      employee_id=uuid.UUID(str(employee["id"])) if employee is not None and employee.get("id") else None)
+                                      employee_id=uuid.UUID(str(employee["id"])) if employee is not None and employee.get("id") else None,
+                                      still_ok=(lambda: self._on_duty(employee)) if employee is not None else None)   # asked again when the call had to wait for its start time
         return placed, say_ai
+
+    def _on_duty(self, employee: dict[str, Any]) -> None:
+        from app.employees.apply import within_hours
+
+        now = self._ist_now()
+        if not within_hours(employee, now.isoweekday(), now.hour * 60 + now.minute):
+            log.info("plivo_task call held reason=employee_hours")
+            raise EmployeeOffHours
 
     def call(self, *, business: str, language: str, questions: list[dict[str, Any]], template: str, seed: str, phone: str = "", token: str = "", tenant_id: uuid.UUID | None = None, goal: str = "", person_name: str = "", task_id: uuid.UUID | None = None,
              lead_id: uuid.UUID | None = None, contact_id: uuid.UUID | None = None) -> CallResult:
@@ -161,7 +166,7 @@ class PlivoTaskDialer:
             return _failed()
         try:
             placed, say_ai = self._place(language=language, business=business, questions=questions, template=template, phone=phone, token=token, tenant_id=tenant_id, goal=goal, person_name=person_name, task_id=task_id, lead_id=lead_id, contact_id=contact_id)
-        except EmployeeOffHours:
+        except (EmployeeOffHours, StartNotFree):   # nobody was called and nothing was decided about the person
             return CallResult("unclear", "call_back_later", {}, [], 0, simulated=False)
         except OutboundRefused as exc:
             log.info("plivo_task call refused reason=%s", exc.reason)   # a closed word; the refused call row holds it too

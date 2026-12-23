@@ -35,6 +35,8 @@ class PhoneLlm:
         self.honest_answers = 0
         self.no_number = False   # an incoming call whose number was hidden: nobody can call back, so the hand-over line promises nothing (call_back_number.py)
         self.awaiting_confirm = False   # "shall we not call you again?" was asked and not yet answered: a call that ends now counts as "do not call" (for the Owner to review)
+        self.late_refusal: Callable[[], str | None] = lambda: None   # "stop" | "unsure": a "do not call me" that recogniser was late with, or not sure of; read once
+        self.also_heard: Callable[[], tuple[str, ...]] = tuple   # the same turn as a second recogniser wrote it (a caller in another language than the call's: app/telephony/language_ear.py); the fixed rules below look at both
         self.invited = False            # "anything else?" was said once in this call
         self.awaiting_more = False      # ... and not yet answered
         self.fixed_reply = False        # the reply being streamed is one of the phone's own fixed lines (no model words in it): the whisper check leaves it alone
@@ -59,6 +61,7 @@ class PhoneLlm:
     async def stream(self, system: str, messages: list[dict[str, str]], model: str) -> AsyncIterator[str]:
         self.fixed_reply = True   # until the model is really asked below
         last = owner_note.caller_text(next((m["content"] for m in reversed(messages) if m.get("role") == "user"), ""))   # the caller's words only: the owner's one-reply note is not theirs
+        both = [last, *self.also_heard()]   # each looked at by itself, never joined
         language = self._language()
         user_turns = sum(1 for m in messages if m.get("role") == "user")
         ours = [m.get("content", "") for m in messages if m.get("role") == "assistant"]
@@ -68,13 +71,18 @@ class PhoneLlm:
         invited_before = self.invited or any(closing.has_invitation(text) for text in ours)
         if self.awaiting_confirm:
             self.awaiting_confirm = False
-            answer = triggers.confirm_answer(last)
+            answers = [triggers.confirm_answer(text) for text in both]
+            answer = "unsure" if {"stop", "call_ok"} <= set(answers) else next((a for a in ("stop", "call_ok") if a in answers), "unsure")   # (heard both ways: not called until the Owner has looked)
             if answer != "call_ok":   # yes or any refusal: do not call; no clear answer: do not call until the Owner has looked
                 self._event("stop" if answer == "stop" else "stop_unsure")
                 yield persona.STOP_ACK.get(language, persona.STOP_ACK["en"])
                 return
         else:
-            kind = triggers.refusal_kind(last)
+            kinds = [triggers.refusal_kind(text) for text in both]
+            if any(kinds) and any(triggers.wants_call(text) for text in both):
+                kinds = ["unsure"]   # one turn heard both ways: ask
+            kinds.append(self.late_refusal())
+            kind = next((k for k in ("stop", "unsure") if k in kinds), None)
             if kind == "stop":
                 self._event("stop")
                 yield persona.STOP_ACK.get(language, persona.STOP_ACK["en"])
@@ -93,16 +101,16 @@ class PhoneLlm:
             if self._voicemail_action == "leave_message":
                 yield persona.VOICEMAIL_MESSAGE.get(language, persona.VOICEMAIL_MESSAGE["en"]).replace("{business}", self._business)
             return
-        if triggers.person_asked_explicitly(last):
+        if any(triggers.person_asked_explicitly(text) for text in both):
             # "let me talk to a person" (owner, 5 Nov 2026): the fixed hand-over line, and the call ends after it; the team calls back (Today shows the call); checked AFTER the identity question, which is answered honestly
             self._event("handover")
             yield self._handover(language)
             return
-        if is_identity_question(last):
+        if any(is_identity_question(text) for text in both):
             self.honest_answers += 1
             yield self._honest(language)
             return
-        if triggers.person_requested(last):
+        if any(triggers.person_requested(text) for text in both):
             # "let me talk to a person" (owner, 5 Nov 2026): the fixed hand-over line, and the call ends after it; the team calls back (Today shows the call); checked AFTER the identity question, which is answered honestly
             self._event("handover")
             yield self._handover(language)

@@ -608,7 +608,7 @@ export function ImportScreen({ words, base, role, test, fileEndpoint, actions, s
           </div>
           <p className={mutedText}>{t("li.next.hint")}</p>
           <div className="mt-3 flex flex-wrap gap-3">
-            <Link href={`${base}/outreach/new?source=${encodeURIComponent(result.source)}`} className={btnMain}>
+            <Link href={`${base}/outreach/new?source=${encodeURIComponent(result.source)}&use=earlier`} className={btnMain}>
               {t("li.next.campaign")}
             </Link>
             <Link href={`${base}/tasks?new=1`} className={btnQuiet}>
