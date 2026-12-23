@@ -39,8 +39,9 @@ STOP_ACK = {"en": "Understood, we will not call you again. Sorry to disturb you.
             "mr": "समजलं, आम्ही पुन्हा कॉल करणार नाही. त्रास दिल्याबद्दल sorry. Thank you."}
 # "who gave you my number?" (24 Dec 2026): what the shop knows, then the offer not to call again (OFFER_NO_CALLS). "enquiry": the person wrote to the shop; "visit": they gave it when they spoke to the shop; "incoming": they called us; "hidden": they called us and the number is not shown (no offer then: there is no
 # number to leave out); "unknown": we say so.
-# te, hi and kn are DRAFTS: not spoken until the Owner has read them. A language that is not in NUMBER_LINES_READ has no fixed answer: the model answers, with the rule in its instructions (sorry, only what a fact says, the offer to stop).
-NUMBER_LINES_READ = frozenset({"en"})
+# te, hi and kn: owner approved unread, 24 Dec 2026 (the Owner reviews them afterwards; nobody has checked them as a speaker of the language). A language that is not in NUMBER_LINES_ON has no fixed answer: the model answers, with the
+# rule in its instructions (sorry, only what a fact says, the offer to stop). To take one back, remove it here.
+NUMBER_LINES_ON = frozenset({"en", "te", "hi", "kn"})
 NUMBER_FROM = {
     "en": {"enquiry": "This is {business}. You sent us an enquiry, and your number came with it.", "visit": "This is {business}. You gave us your number when you spoke to our shop.",
            "unknown": "This is {business}. Sorry, I can't see here who gave us your number.",

@@ -158,8 +158,8 @@ class PhoneLlm:
                 kinds = [None if answer == "call_ok" else answer]   # not clear: asked once more, by the code
             else:
                 kinds = [triggers.refusal_kind(text) for text in both]
-                if not any(kinds) and offered and any(triggers.bare_yes(text) for text in both):
-                    kinds = ["unsure"]   # "yes" to "if you do not want our calls, tell me": ask
+                if not any(kinds) and offered and any(triggers.bare_yes(text) or triggers.short_no(text) for text in both):
+                    kinds = ["unsure"]   # "yes" or "వద్దు" ("I don't want them") to "if you do not want our calls, tell me": ask
                 if any(kinds) and any(triggers.wants_call(text) for text in both):
                     kinds = ["unsure"]   # one turn heard both ways: ask
             kinds.append(self.late_refusal())
@@ -188,7 +188,7 @@ class PhoneLlm:
             yield self._fixed(self._handover(language))
             return
         asked = next((text for text in both if is_identity_question(text)), None)
-        whose = next((text for text in both if triggers.asks_whose_number(text)), None) if language in persona.NUMBER_LINES_READ else None
+        whose = next((text for text in both if triggers.asks_whose_number(text)), None) if language in persona.NUMBER_LINES_ON else None
         if asked is None and whose is not None and is_identity_question(triggers.beside_whose_number(whose)):
             asked = triggers.beside_whose_number(whose)
         admitted = asked is not None or whose is not None

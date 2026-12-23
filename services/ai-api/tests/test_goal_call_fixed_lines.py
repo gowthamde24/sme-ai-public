@@ -15,7 +15,7 @@ from app.conversation.chunker import ClauseBuffer
 from app.conversation.fakes import FakeLlm
 from app.talk_training.guard import GuardedTts
 from app.telephony import apology, persona, promises, tone
-from app.telephony.call_session import CallPlan, _asked_and_left
+from app.telephony.call_session import CallAgain, CallPlan, _asked_and_left
 from app.telephony.outcome import CallOutcome
 from app.telephony.phone_llm import PhoneLlm
 from tests.test_dv_browser_voice import arun, until
@@ -247,3 +247,30 @@ def test_what_came_after_the_question_decides(after: list[str], left: bool) -> N
     assert _asked_and_left(lines) is left
     assert not _asked_and_left([*lines, {"who": "assistant", "text": "Okay."}])
     assert not _asked_and_left([])
+    # what the call says into the silence does not take the question back
+    quiet = [persona.CALL_CHECK_IN["te"], apology.lines_of("te")[0], persona.CALL_BYE_QUIET["te"]]
+    said = [{"who": "assistant", "text": text} for text in quiet]
+    assert _asked_and_left([*lines, *said]) is left and not _asked_and_left(said)
+
+
+@arun
+async def test_a_clear_please_call_from_the_second_recogniser_wins_over_the_question() -> None:
+    """The call's own words are not clear; the other recogniser heard "please call me"."""
+    for wished in (False, True):
+        guard = GuardedTts(Voice(), [], goal_tone="friendly")
+        parts = parts_for("who gave this", llm=FakeLlm((persona.DNC_CONFIRM["en"],)))
+        parts.tts = guard
+        call = Call(parts, _plan())
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setattr(CallAgain, "changed_their_mind", property(lambda _self, w=wished: w))
+            await call.start()
+            await call.after_opening()
+            await call.say()
+
+            def heard(line: Any = call.line) -> bool:
+                return any(persona.DNC_CONFIRM["en"] in t["text"] for t in line.transcript)
+
+            await until(heard, 5)
+            await call.sim.hang_up()
+            out = await call.result()
+        assert out.do_not_call is not wished
