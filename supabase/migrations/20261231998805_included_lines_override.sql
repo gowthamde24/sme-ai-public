@@ -10,10 +10,16 @@
 -- `included` and `extra` apart, as before). The extra-lines cap still counts them (included + extra <= the shop's cap).
 -- Fewer included lines later never cut a running call: the limit is checked only when a call starts.
 -- Nothing is written to VoiceLink: the shop's channels are set by hand (the one-writer worker only looks after shops with a verified business account of their own).
+-- Review of #1756: the console's "no own limit" (admin_business_limits_set with lines null) deleted the whole ops.line_caps row, so a shop with more included lines silently fell
+-- back to 1. It now keeps a row that holds included lines and clears only its limit (max_lines null = the default cap, as app.line_cap already reads it); a row without
+-- included lines is deleted as before. ops.line_caps.max_lines may be null for that reason, and the operator's function leaves it null on a new row, so a later change of
+-- the default cap reaches that shop too.
 -- No setting, no new error code. Setting it for the owner's shop is part of the owner's typed line EXTRA-LINES-ON, not this migration.
--- Way back: drop function app.operator_set_included_lines(uuid, integer, text); patch app.included_lines back (v_new -> v_old, exactly once); alter table ops.line_caps drop column included_lines.
+-- Way back: drop function app.operator_set_included_lines(uuid, integer, text); patch app.included_lines and public.admin_business_limits_set back (v_new -> v_old, exactly once);
+-- delete from ops.line_caps where max_lines is null; alter table ops.line_caps alter column max_lines set not null, drop column included_lines.
 
 alter table ops.line_caps add column included_lines integer check (included_lines is null or included_lines between 2 and 5);
+alter table ops.line_caps alter column max_lines drop not null;   -- null = the default cap (app.line_cap reads it so): a row may exist only for its included lines
 comment on column ops.line_caps.included_lines is 'Platform data: this shop''s included call lines when a Stack19 operator set more than the default 1 (null = 1). Never charged.';
 
 do $patch$
@@ -24,6 +30,20 @@ declare
 begin
   if (length(v_def) - length(replace(v_def, v_old, ''))) / length(v_old) <> 1 or position('998805' in v_def) > 0 then
     raise exception 'included lines override: app.included_lines is not the function this migration expects';
+  end if;
+  execute replace(v_def, v_old, v_new);
+end
+$patch$;
+
+do $patch$
+declare
+  v_def text := pg_get_functiondef('public.admin_business_limits_set(uuid,jsonb,text,text)'::regprocedure);
+  v_old constant text := $q$      delete from ops.line_caps where tenant_id = p_tenant_id;$q$;
+  v_new constant text := $q$      update ops.line_caps set max_lines = null, updated_at = now() where tenant_id = p_tenant_id and included_lines is not null;   -- 998805: an operator's included lines stay
+      delete from ops.line_caps where tenant_id = p_tenant_id and included_lines is null;$q$;
+begin
+  if (length(v_def) - length(replace(v_def, v_old, ''))) / length(v_old) <> 1 or position('998805' in v_def) > 0 then
+    raise exception 'included lines override: admin_business_limits_set is not the function this migration expects';
   end if;
   execute replace(v_def, v_old, v_new);
 end
@@ -45,8 +65,9 @@ begin
   end if;
   v_old := coalesce((select c.included_lines from ops.line_caps c where c.tenant_id = p_tenant), 1);
   insert into ops.line_caps (tenant_id, max_lines, included_lines)
-  values (p_tenant, (select s.default_cap from ops.line_settings s), case when p_n = 1 then null else p_n end)
+  values (p_tenant, null, case when p_n = 1 then null else p_n end)   -- a new row keeps the default cap (null): a later change of the default reaches this shop
   on conflict (tenant_id) do update set included_lines = excluded.included_lines, updated_at = now();
+  delete from ops.line_caps c where c.tenant_id = p_tenant and c.max_lines is null and c.included_lines is null;   -- back to the default in both: no row is left behind
   perform app.write_audit_event(p_tenant, 'extra_line.included_set', 'workspace', p_tenant, jsonb_build_object('included', v_old), jsonb_build_object('included', p_n), jsonb_build_object('reason', p_reason));
   return jsonb_build_object('tenant_id', p_tenant, 'included', p_n, 'was', v_old);
 end $$;

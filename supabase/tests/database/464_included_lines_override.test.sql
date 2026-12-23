@@ -54,5 +54,14 @@ select is(app.operator_set_included_lines(tests.tid('a'), 1, 'back to the defaul
 select is((select included_lines from ops.line_caps where tenant_id = tests.tid('a')), null, 'F4: stored as the default (null)');
 select is(app.included_lines(tests.tid('a')), 1, 'F5: one included line again (a running call is never cut: the limit is checked only when a call starts)');
 
+-- G. review of #1756: a row made by the operator keeps the default cap, so a later change of the default reaches the shop
+select app.operator_set_included_lines(tests.tid('b'), 3, 'a second shop with three included lines');
+select is((select max_lines from ops.line_caps where tenant_id = tests.tid('b')), null, 'G1: the operator''s new row keeps no own limit');
+update ops.line_settings set default_cap = 30 where only_row;
+select is(app.line_cap(tests.tid('b')), 30, 'G2: a later change of the default cap reaches that shop');
+select is(app.included_lines(tests.tid('b')), 3, 'G3: with its three included lines');
+select app.operator_set_included_lines(tests.tid('b'), 1, 'back to the default for the second shop');
+select is((select count(*) from ops.line_caps where tenant_id = tests.tid('b')), 0::bigint, 'G4: default in both: no row is left behind');
+
 select * from finish();
 rollback;
