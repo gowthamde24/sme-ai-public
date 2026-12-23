@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 
 import httpx
 
+from app.browser_voice.free_talk import FreeTalk
 from app.browser_voice.limits import Ledger, Limits
 from app.browser_voice.llm import ASK_MODEL
 from app.conversation.fallback import EngineFactory
@@ -46,6 +47,7 @@ class BrowserVoice:
     talk_primary: bool = False
     payer_day_seconds: int = 0   # a longer talking day for a workspace that has topped up (app/spend_limits.py); 0: the free day
     free_day_seconds: int = 0   # a shorter talking day for a free workspace (app/spend_limits.py); 0: none
+    free_talk: FreeTalk | None = None   # the free minutes of a person over all their workspaces, and of the whole platform; None: no free day is set
     exempt_tenants: frozenset[uuid.UUID] = frozenset()
     limited_plans: frozenset[str] = frozenset()   # SPEND_LIMIT_PLANS; empty: every plan
 

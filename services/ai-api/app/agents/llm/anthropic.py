@@ -71,12 +71,20 @@ def _count(value: Any) -> int:
     return value
 
 
+# tried in this order until the model accepts one; None: the field is not sent
+_THINKING_FORMS: tuple[str | None, ...] = ("disabled", "between_tools", None)
+
+
 class AnthropicClient:
     supports_attachments = True   # job EC: Claude reads pictures and PDFs (scanned ones too)
 
     def __init__(self, config: AnthropicConfig, *, client: httpx.Client | None = None) -> None:
         self._config = config
         self._client = client or httpx.Client()
+        # how this model is told not to think (`no_thinking`): "disabled", else "between_tools"
+        # (the phone client's rule, app/conversation/providers.py), else nothing at all: most
+        # newer models refuse both, and a slower answer beats none; learnt once per client
+        self._thinking_form: str | None = _THINKING_FORMS[0]
 
     def __repr__(self) -> str:
         return f"AnthropicClient(model={self._config.model})"
@@ -86,7 +94,7 @@ class AnthropicClient:
         return self._config.model
 
     # ------------------------------------------------------------------ request
-    def _payload(self, request: LlmRequest) -> dict[str, Any]:
+    def _payload(self, request: LlmRequest, form: str | None = None) -> dict[str, Any]:
         system = "\n\n".join(b.text for b in request.blocks if b.trust is Trust.SYSTEM)
         trusted = [b.text for b in request.blocks if b.trust is Trust.TRUSTED]
         untrusted = [b.text for b in request.blocks if b.trust is Trust.UNTRUSTED]
@@ -111,18 +119,36 @@ class AnthropicClient:
         }
         if system:
             payload["system"] = system
+        if form is not None and request.no_thinking and _thinks_by_default(self._config.model):
+            payload["thinking"] = {"type": form}
         return payload
 
     def complete(self, request: LlmRequest) -> LlmResponse:
+        form = self._thinking_form
+        response = self._post(request, form)
+        while (
+            form is not None
+            and response.status_code == 400
+            and "thinking" in self._payload(request, form)
+            and "thinking" in response.text.lower()
+        ):
+            form = _THINKING_FORMS[_THINKING_FORMS.index(form) + 1]
+            response = self._post(request, form)
+        if form != self._thinking_form and response.is_success:
+            self._thinking_form = form   # this model's own form: remembered
+            logger.info("anthropic: no_thinking is now %s for this model", form or "left out")
+        return self._checked(response, request)
+
+    def _post(self, request: LlmRequest, form: str | None) -> httpx.Response:
         try:
-            response = self._client.post(
+            return self._client.post(
                 f"{self._config.base_url}/v1/messages",
                 headers={
                     "x-api-key": self._config.api_key,
                     "anthropic-version": API_VERSION,
                     "content-type": "application/json",
                 },
-                json=self._payload(request),
+                json=self._payload(request, form),
                 timeout=self._config.timeout_seconds,
             )
         except httpx.TimeoutException:
@@ -133,6 +159,8 @@ class AnthropicClient:
             # only
             logger.warning("anthropic call failed: %s", exc.__class__.__name__)
             raise LlmUnavailable from None
+
+    def _checked(self, response: httpx.Response, request: LlmRequest) -> LlmResponse:
         if response.status_code == 429:
             logger.warning("anthropic call rate limited")
             raise LlmRateLimited
@@ -191,3 +219,10 @@ class AnthropicClient:
             else "",
             wrote_text=wrote_text,
         )
+
+
+def _thinks_by_default(model: str) -> bool:
+    """The models that think before they answer unless told not to (the 5.x family)."""
+    return model.startswith(
+        ("claude-haiku-5", "claude-sonnet-5", "claude-opus-5", "claude-fable-5")
+    )
