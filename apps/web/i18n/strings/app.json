@@ -144942,6 +144942,50 @@
    "kn": "reviewed"
   }
  },
+ "jobs.sell.imp.s.ask_price": {
+  "en": "Price?",
+  "te": "ధర ఎంత?",
+  "hi": "कीमत?",
+  "kn": "ಬೆಲೆ ಎಷ್ಟು?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.imp.s.ok_no_price": {
+  "en": "Ready, no price",
+  "te": "రెడీ, ధర లేదు",
+  "hi": "तैयार, कीमत नहीं",
+  "kn": "ರೆಡಿ, ಬೆಲೆ ಇಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.imp.no_price": {
+  "en": "No price",
+  "te": "ధర లేకుండా",
+  "hi": "बिना कीमत",
+  "kn": "ಬೆಲೆ ಇಲ್ಲದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.imp.no_count": {
+  "en": "{n} in stock: not kept, this list has no place for it",
+  "te": "స్టాక్ {n}: ఈ లిస్ట్‌లో దానికి చోటు లేదు, సేవ్ కాదు",
+  "hi": "स्टॉक {n}: सेव नहीं होगा, इस लिस्ट में इसकी जगह नहीं है",
+  "kn": "ಸ್ಟಾಕ್ {n}: ಸೇವ್ ಆಗುವುದಿಲ್ಲ, ಈ ಲಿಸ್ಟ್‌ನಲ್ಲಿ ಅದಕ್ಕೆ ಜಾಗ ಇಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "jobs.sell.imp.s.bad_price": {
   "en": "Write the price as a number, like 24,500",
   "te": "ధరని నంబర్‌గా రాయండి, ఉదాహరణకు 24,500",
@@ -145160,6 +145204,17 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "jobs.sell.imp.err.unclear": {
+  "en": "We could not read that. Take the photo again in good light, close and straight, or send the list as an Excel (.xlsx) or CSV file.",
+  "te": "అది చదవలేకపోయాం. మంచి వెలుతురులో, దగ్గరగా, నేరుగా ఫోటో మళ్ళీ తీయండి, లేదా లిస్ట్‌ని Excel (.xlsx) లేదా CSV ఫైల్‌గా పంపండి.",
+  "hi": "वह पढ़ा नहीं गया। अच्छी रोशनी में, पास से और सीधी फ़ोटो फिर लें, या लिस्ट Excel (.xlsx) या CSV फ़ाइल में भेजें।",
+  "kn": "ಅದನ್ನು ಓದಲಾಗಲಿಲ್ಲ. ಒಳ್ಳೆಯ ಬೆಳಕಿನಲ್ಲಿ, ಹತ್ತಿರದಿಂದ, ನೇರವಾಗಿ ಫೋಟೋ ಮತ್ತೆ ತೆಗೆಯಿರಿ, ಇಲ್ಲವೇ ಲಿಸ್ಟ್ ಅನ್ನು ಎಕ್ಸೆಲ್ (.xlsx) ಅಥವಾ ಸಿಎಸ್‌ವಿ ಫೈಲ್ ಆಗಿ ಕಳುಹಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "jobs.sell.imp.err.no_read": {

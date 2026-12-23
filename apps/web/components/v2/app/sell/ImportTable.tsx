@@ -58,13 +58,18 @@ export function ImportTable({ listName, fillCategory, rows, added, file, cut, re
             <input value={r.name} onChange={(e) => set(r.id, { name: e.target.value })} aria-label={t("jobs.sell.imp.name_of", { n: i + 1 })} placeholder={t("jobs.sell.imp.col.name")} maxLength={120} disabled={busy} className={field} />
             <label className="relative">
               <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[16px] text-muted">₹</span>
-              <input value={r.priceText.replace(/^\s*(₹|rs\.?|inr)\s*/i, "")} onChange={(e) => set(r.id, { priceText: e.target.value })} aria-label={t("jobs.sell.imp.price_of", { n: i + 1 })} inputMode="decimal" maxLength={20} disabled={busy} className={`${field} pl-7`} />
+              <input value={r.priceText.replace(/^\s*(₹|rs\.?|inr)\s*/i, "")} onChange={(e) => set(r.id, { priceText: e.target.value, ...(r.askPrice ? { optionalPrice: false } : {}) })} aria-label={t("jobs.sell.imp.price_of", { n: i + 1 })} inputMode="decimal" maxLength={20} disabled={busy} className={`${field} pl-7`} />
             </label>
             <span data-part="row-status" className={`col-start-1 row-start-2 flex items-center gap-1.5 text-[14px] font-semibold leading-snug md:col-start-auto md:row-start-auto ${TONE[r.status]}`}>
               {r.status === "ok" ? <Check aria-hidden="true" className="size-4 shrink-0" /> : null}
-              {t(`jobs.sell.imp.s.${r.status}`)}
+              {t(r.status === "ok" && r.priceText.trim() === "" ? "jobs.sell.imp.s.ok_no_price" : r.status === "no_price" && r.askPrice ? "jobs.sell.imp.s.ask_price" : `jobs.sell.imp.s.${r.status}`)}
               {r.note ? <span data-part="row-note" className="font-normal text-muted"> · {r.note}</span> : null}
               {unsure(r) && r.status === "ok" ? <span data-part="row-check"> · {t("jobs.sell.imp.check")}</span> : null}
+              {r.status === "no_price" && r.askPrice ? (
+                <button type="button" data-action="no-price" disabled={busy} onClick={() => set(r.id, { optionalPrice: true })} className="jb-press min-h-11 rounded-md border border-edge bg-surface px-3.5 text-[14px] font-semibold text-ink">
+                  {t("jobs.sell.imp.no_price")}
+                </button>
+              ) : null}
             </span>
             <button type="button" aria-label={t("jobs.sell.imp.remove", { n: i + 1 })} disabled={busy} onClick={() => onRows(restatus(rows.filter((x) => x.id !== r.id), added))} className="col-start-2 row-start-2 grid size-11 place-items-center justify-self-end rounded-md text-muted hover:bg-surface-2 md:col-start-auto md:row-start-auto">
               <X aria-hidden="true" className="size-4" />

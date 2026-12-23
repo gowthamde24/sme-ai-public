@@ -717,6 +717,49 @@ describe("importing into the list the owner chooses (26 Nov 2026)", () => {
       expect(within(dialog).getByRole("link", { name: "Open Your products" })).toHaveAttribute("href", `${BASE}/what-you-sell/lists/${made.id}`);
       expect(a.save).not.toHaveBeenCalled(); // never the catalogue
     });
+    it("said in Telugu: the name and the price are found; with no price it asks, and 'No price' is the owner's own choice", async () => {
+      const a = own();
+      let dialog = await sayIt("సిమెంట్ బస్తా 420 రూపాయలు");
+      fireEvent.submit(dialog.querySelector('[data-part="say"]') as HTMLFormElement);
+      expect(await within(dialog).findByDisplayValue("సిమెంట్ బస్తా")).toBeInTheDocument();
+      expect(within(dialog).getByDisplayValue("420")).toBeInTheDocument();
+      expect(dialog.querySelector('[data-part="row-status"]')).toHaveTextContent("Ready");
+      cleanup();
+      const b = own();
+      dialog = await sayIt("సిమెంట్ బస్తా");
+      fireEvent.submit(dialog.querySelector('[data-part="say"]') as HTMLFormElement);
+      const status = () => dialog.querySelector('[data-part="row-status"]');
+      await waitFor(() => expect(status()).toHaveTextContent("Price?"));
+      expect(dialog.querySelector('[data-action="import-add"]')).toBeDisabled();
+      fireEvent.click(within(dialog).getByRole("button", { name: "No price" }));
+      expect(status()).toHaveTextContent("Ready, no price");
+      fireEvent.click(within(dialog).getByRole("button", { name: "Add 1 product" }));
+      await waitFor(() => expect(b.commitList).toHaveBeenCalledWith(expect.any(String), [{ name: "సిమెంట్ బస్తా", cells: {} }]));
+      expect(a.commitList).not.toHaveBeenCalled();
+    });
+    it("a count said for a list with no stock column: the row says it is not kept", async () => {
+      own({}, [TARGETS[0]]);
+      const dialog = await sayIt("Wall putty 20 kg 850 rupees 4 in stock");
+      fireEvent.submit(dialog.querySelector('[data-part="say"]') as HTMLFormElement);
+      expect(await within(dialog).findByText(/4 in stock: not kept, this list has no place for it/)).toBeInTheDocument();
+    });
+    it("a file into a shop with no list: nothing is made until Add, and a file that cannot be read leaves no empty list", async () => {
+      vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ ok: true, file_id: "5e110009-0000-4000-8000-0000000000aa" }), { status: 200, headers: { "content-type": "application/json" } })));
+      const a = own({ readProducts: vi.fn(async () => ({ ok: false as const, kind: "invalid" as const, error: "We could not read that." })) as unknown as SellActions["readProducts"] });
+      fireEvent.click(screen.getByText("Import a sheet"));
+      const dialog = (await screen.findByRole("dialog")) as HTMLElement;
+      const drop = (f: File) => fireEvent.change(dialog.querySelector('[data-part="pick-file"]') as HTMLInputElement, { target: { files: [f] } });
+      drop(new File(["x"], "blurred.jpg", { type: "image/jpeg" }));
+      expect(await within(dialog).findByText("We could not read that.")).toBeInTheDocument();
+      expect(a.createList).not.toHaveBeenCalled();
+      const csv = new File(["Item,Rate,Qty\nPaint roller,12.50,6\nBrush,,"], "list.csv", { type: "text/csv" });
+      if (!csv.text) Object.defineProperty(csv, "text", { value: async () => "Item,Rate,Qty\nPaint roller,12.50,6\nBrush,," });
+      drop(csv);
+      fireEvent.click(await within(dialog).findByRole("button", { name: "Add 2 products" }));
+      expect(a.createList).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(a.commitList).toHaveBeenCalledWith(expect.any(String), [{ name: "Paint roller", cells: { price: 1250, quantity: 6 } }, { name: "Brush", cells: {} }]));
+      vi.unstubAllGlobals();
+    });
     it("a list that cannot be made: the reason in one sentence, the row stays, and the next try sends the SAME id", async () => {
       const a = own({ createList: vi.fn(async () => ({ ok: false as const, error: "unavailable" as const })) });
       const dialog = await sayIt("Paint roller, 220 rupees");

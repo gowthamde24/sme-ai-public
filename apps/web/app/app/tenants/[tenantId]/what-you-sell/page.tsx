@@ -79,7 +79,7 @@ export default async function WhatYouSellRoute({ params, searchParams }: PagePro
   const packFailed = !pack && !mock && !sampleType && !pick;
   const read = packFailed ? ({ state: "packfail" } as const) : await readWhatYouSell(user.accessToken, tenantId, style, modules, owns);
   // no store of its own for this business type (most types: only some have the catalogue): the shop's OWN lists take what it says, photographs or imports (the lists have no business-type gate in the API)
-  const ownLists = read.state === "unready" && whatYouSellLists();
+  const ownLists = read.state === "unready" && style === "products" && whatYouSellLists();
   const old = oldPagesOf(style, modules, mock).map((o) => ({ href: `${base}${o.path}`, word: o.word }));
   const priceListHref = owns && has("quotes") && !has("materials") ? `${base}/price-list` : null;
   const paths = { photos: ENTRY_PATH[style].photos, sheet: mock || has("quotes") ? ENTRY_PATH[style].sheet : null }; // (the price list page is switched off, 403, for a type without quotes: its sheet is read here)

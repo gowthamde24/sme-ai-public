@@ -5,6 +5,8 @@
  */
 import { COLOURS, FABRICS, type Colour } from "@/lib/api/catalogue";
 
+import { asciiDigits } from "./say-price";
+
 export const MAX_IMPORT_ROWS = 200;
 const MAX_NAME = 120;
 
@@ -30,6 +32,8 @@ export type ImportRow = {
   /** Into a list of his own: the other cells the reading matched (kept as read), and a price is optional there */
   cells?: Record<string, string | number | boolean | null>;
   optionalPrice?: boolean;
+  /** Said, not read from a file: with no price it asks, and "No price" is the owner's own choice */
+  askPrice?: boolean;
 };
 export type Parsed = { rows: ImportRow[]; cut: boolean; headerFound: boolean; error: "empty" | "no_rows" | null };
 
@@ -86,9 +90,9 @@ function fieldOf(cell: string): Field | null {
 
 /** "₹24,500", "Rs. 6,200/-", "24500", "4,100.50", "INR 3500", "2.5k" to whole rupees; anything else (words, ranges, empty) is null. */
 export function rupeesFrom(text: string): number | null {
-  const s = text
+  const s = asciiDigits(text)
     .toLowerCase()
-    .replace(/₹|rs\.?|inr|rupees?|\/-|only/g, " ")
+    .replace(/₹|rs\.?|inr|rupees?|\/-|only|రూ\.?(?=\s*\d)|रु\.?(?=\s*\d)|ರೂ\.?(?=\s*\d)/g, " ")
     .replace(/\s+/g, "")
     .replace(/,/g, "");
   const m = /^(\d+(?:\.\d{1,2})?)(k)?$/.exec(s);

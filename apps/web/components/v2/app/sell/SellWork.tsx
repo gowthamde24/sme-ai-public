@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 
 
 import { COLOURS, MAX_COLOURS } from "@/lib/api/catalogue";
 import { fileKindOf, MAX_FILE_BYTES } from "@/lib/assistant-work/files";
-import { buildEntry, EMPTY, formOf, type Refusal } from "@/lib/sell/forms";
+import { buildEntry, EMPTY, formOf, type Refusal, rupeesOf } from "@/lib/sell/forms";
 import { newEntryId } from "@/lib/sell/ids";
 import { BATCH_EXAMPLE, NAME_EXAMPLE, NOTE_EXAMPLE, PLACE_EXAMPLE, SAY_EXAMPLE, SIZE_SHORT } from "@/lib/sell/text";
 import { BOOKING_WORDS, PLACE_WORDS, PROPERTY_STATUSES, QTY_UNITS, SIZE_UNITS, type PriceForm, type SellEntry, type SellForm, type SellNote, type SellStyle } from "@/lib/sell/types";
@@ -41,7 +41,7 @@ type View =
   | { v: "form"; id: string | null; fresh: string | null; form: SellForm[SellStyle]; prior: SellEntry | null; hint: string | null; /** the drafts still waiting on the "I understood" card: after this one is saved the card comes back */ back?: SellEntry[] }
   | { v: "pick"; from: "photos" | "sheet" }
   /** A saree shop's price list, read and waiting for the owner to check it: nothing is added until the button. */
-  | { v: "import"; rows: ImportRow[]; file: string; cut: boolean; saved: number; /** what the owner SAID (no file), into a list */ said?: boolean; /** names (lower case) already added from this list: the same saree again is left out */ added?: string[]; /** into one of the owner's lists: which, its price and Category columns, and the Category given to rows that have none */ list?: { id: string; name: string; priceKey: string | null; categoryKey: string | null; choices: readonly string[]; fill: string }; reading?: "ai_vision" | "text_layer" | null; unreadable?: boolean }
+  | { v: "import"; rows: ImportRow[]; file: string; cut: boolean; saved: number; /** the shop's list is found or made only when these rows are added (they were said, or are the first of a shop with no list): a file that cannot be read leaves no empty list behind */ listLater?: boolean; /** names (lower case) already added from this list: the same saree again is left out */ added?: string[]; /** into one of the owner's lists: which, its price and Category columns, and the Category given to rows that have none */ list?: { id: string; name: string; priceKey: string | null; categoryKey: string | null; choices: readonly string[]; fill: string }; reading?: "ai_vision" | "text_layer" | null; unreadable?: boolean }
   | { v: "understood"; entries: SellEntry[]; text: string | null; notes: SellNote[] }
   | { v: "done"; entry: SellEntry; photosPath: string | null; note: boolean }
   | { v: "message"; text: string; href: string | null };
@@ -388,6 +388,8 @@ export default function SellWork({ style, work, words, base, actions, live, owne
     setMfa(r.mfa === true);
   }
 
+  const viewList = (l: ImportTarget | null | undefined) => ({ id: l?.id ?? target, name: l?.name ?? t("wls.products"), priceKey: l?.priceKey ?? null, categoryKey: l?.categoryKey ?? null, choices: l?.categoryChoices ?? [], fill: "" });
+
   async function say(e?: React.FormEvent) {
     e?.preventDefault();
     if (text.trim().length < 3) {
@@ -421,8 +423,8 @@ export default function SellWork({ style, work, words, base, actions, live, owne
       const p = r.data.form as SellForm["products"];
       const count = /^\d+$/.test(p.count) ? Number(p.count) : null;
       const list = targets.find((x) => x.id === target);
-      const row: ImportRow = { id: "said", name: p.name.trim(), priceText: p.price, price: null, count, colour: null, status: "ok", optionalPrice: true, note: count !== null ? t("jobs.sell.stock.in", { n: count }) : null };
-      setView({ v: "import", said: true, rows: restatus([row]), file: "", cut: false, saved: 0, list: { id: target, name: list?.name ?? t("wls.products"), priceKey: list?.priceKey ?? null, categoryKey: list?.categoryKey ?? null, choices: list?.categoryChoices ?? [], fill: "" } });
+      const row: ImportRow = { id: "said", name: p.name.trim(), priceText: p.price, price: null, count, colour: null, status: "ok", askPrice: true, note: count === null ? null : list && !list.quantityKey ? t("jobs.sell.imp.no_count", { n: count }) : t("jobs.sell.stock.in", { n: count }) };
+      setView({ v: "import", listLater: true, rows: restatus([row]), file: "", cut: false, saved: 0, list: viewList(list) });
       return;
     }
     const built = buildEntry(style, freshId, r.data.form, null, ownerPrice);
@@ -441,7 +443,9 @@ export default function SellWork({ style, work, words, base, actions, live, owne
     setBusy(true);
     setError(null);
     setMfa(false);
-    if (ownLists || targets.some((x) => x.id === target)) return pickIntoList(file);
+    const into = targets.find((x) => x.id === target) ?? made.current;
+    if (into) return pickIntoList(file, into);
+    // (a shop with no list yet: read here, like a price list for the catalogue; its first list is made when the rows are added)
     let parsed: Parsed | null = null;
     let readBy: "ai_vision" | "text_layer" | null = null;
     let unreadable = false;
@@ -481,14 +485,16 @@ export default function SellWork({ style, work, words, base, actions, live, owne
     }
     setBusy(false);
     if (parsed.error) return setError(t(parsed.error === "empty" ? "jobs.sell.imp.err.empty" : "jobs.sell.imp.err.no_rows"));
-    setView({ v: "import", rows: parsed.rows, file: file.name, cut: parsed.cut, saved: 0, reading: readBy, unreadable });
+    const rows = ownLists ? restatus(parsed.rows.map((x) => ({ ...x, optionalPrice: true, note: x.note ?? (x.count !== null ? t("jobs.sell.stock.in", { n: x.count }) : null) }))) : parsed.rows;
+    setView({ v: "import", rows, file: file.name, cut: parsed.cut, saved: 0, reading: readBy, unreadable, ...(ownLists ? { listLater: true, list: viewList(null) } : {}) });
   }
 
   /** Into one of the owner's own lists: the file (Excel, CSV, PDF or a photo) goes up, the list's reading matches its columns, and the same check table shows name and price; the other cells it matched are kept as read. */
-  async function pickIntoList(file: File) {
+  async function pickIntoList(file: File, into: ImportTarget) {
     setBusy(false);
     if (!actions.previewList) return setError(t("jobs.sell.imp.err.no_read"));
     if (fileKindOf(file.name, file.type) === null) return setError(t("jobs.sell.file.type"));
+    if (/\.xls$/i.test(file.name)) return setError(t("jobs.sell.imp.err.xls"));
     if (file.size <= 0) return setError(t("jobs.sell.file.empty"));
     if (file.size > MAX_FILE_BYTES) return setError(t("jobs.sell.file.size"));
     setBusy(true);
@@ -499,17 +505,15 @@ export default function SellWork({ style, work, words, base, actions, live, owne
       setBusy(false);
       return setError(t(`jobs.sell.file.${up.error}`));
     }
-    const into = await chosenList();
-    if (!into) return setBusy(false);
     const r = await actions.previewList(into.id, up.fileId);
     setBusy(false);
     if (!r.ok) return setError(r.error);
-    if (r.data.rows.length === 0) return setError(t(r.data.unclear ? "jobs.sell.imp.err.unreadable" : "jobs.sell.imp.err.no_rows"));
+    if (r.data.rows.length === 0) return setError(t(r.data.unclear ? "jobs.sell.imp.err.unclear" : "jobs.sell.imp.err.no_rows"));
     const rows: ImportRow[] = r.data.rows.map((x, i) => {
       const paise = into.priceKey ? x.cells[into.priceKey] : null;
       const cells = { ...x.cells };
       if (into.priceKey) delete cells[into.priceKey];
-      return { id: `l${i}`, name: x.name, priceText: typeof paise === "number" ? String(Math.round(paise / 100)) : "", price: null, count: null, colour: null, status: "ok", cells, optionalPrice: true, note: into.categoryKey && typeof x.cells[into.categoryKey] === "string" ? String(x.cells[into.categoryKey]) : null };
+      return { id: `l${i}`, name: x.name, priceText: typeof paise === "number" ? String(paise / 100) : "", price: null, count: null, colour: null, status: "ok", cells, optionalPrice: true, note: into.categoryKey && typeof x.cells[into.categoryKey] === "string" ? String(x.cells[into.categoryKey]) : null };
     });
     setView({ v: "import", rows: restatus(rows), file: file.name, cut: r.data.rows.length >= 1000, saved: 0, list: { id: into.id, name: into.name, priceKey: into.priceKey, categoryKey: into.categoryKey, choices: into.categoryChoices, fill: "" } });
   }
@@ -521,13 +525,13 @@ export default function SellWork({ style, work, words, base, actions, live, owne
     setBusy(true);
     setError(null);
     setMfa(false);
-    // (what was said into a shop's first list: the list is made only now, with its first item)
-    const into = view.said ? await chosenList() : null;
-    if (view.said && !into) return setBusy(false);
+    // (the first list of a shop is made only now, with its first items)
+    const into = view.listLater ? await chosenList() : null;
+    if (view.listLater && !into) return setBusy(false);
     const list = into ? { ...view.list, id: into.id, name: into.name, priceKey: into.priceKey } : view.list;
     const rows = ready.map((r) => {
       const cells: Record<string, string | number | boolean | null> = { ...(r.cells ?? {}) };
-      if (list.priceKey && r.price !== null) cells[list.priceKey] = r.price * 100;
+      if (list.priceKey && r.price !== null) cells[list.priceKey] = rupeesOf(r.priceText) ?? r.price * 100; // (to the paisa: "12.50" stays 12.50)
       if (into?.quantityKey && r.count !== null) cells[into.quantityKey] = r.count;
       if (list.categoryKey && list.fill !== "" && (cells[list.categoryKey] === undefined || cells[list.categoryKey] === null || cells[list.categoryKey] === "")) cells[list.categoryKey] = list.fill;
       return { name: r.name.trim(), cells };

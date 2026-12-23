@@ -1,38 +1,61 @@
 import { COLOURS, type Colour } from "@/lib/api/catalogue";
 
 import { EMPTY } from "./forms";
+import { asciiDigits, priceIn } from "./say-price";
 import type { PropertyStatus, QtyUnit, SellForm, SellStyle, SizeUnit } from "./types";
 
 /**
- * "Say it" (and typing it): what a plain sentence of the owner means for the five styles, found by CLOSED words and numbers only (no model, nothing sent anywhere): "Kanjivaram silk saree, 8,500 rupees, red and green, 4 in stock." Words it does not find stay empty
+ * "Say it" (and typing it): what a plain sentence of the owner means for the five styles, found by CLOSED words and numbers only (no model, nothing sent anywhere), the price and the count in English, Telugu, Hindi and Kannada (./say-price.ts): "Kanjivaram silk saree, 8,500 rupees, red and green, 4 in stock." Words it does not find stay empty
  * and the sheet asks for them; nothing is saved from here, the owner always sees the "I understood" card first. The assistant's own reading of longer talk, photos and sheets is C1's (what-you-sell-web-needs.md, question 4); this keeps the button honest meanwhile.
  */
 const num = (s: string): string => s.replace(/,/g, "");
 const first = (re: RegExp, text: string): RegExpExecArray | null => re.exec(text);
-/** The name: what comes before the first comma, number or little word that starts the rest ("takes", "costs", "in", "for"). */
-function nameOf(text: string): string {
-  const head = text.split(/[,;.]|\b(?:takes|costs?|is|for|at)\b/i)[0] ?? "";
-  return head.replace(/\s+/g, " ").trim().slice(0, 120);
+/** How many there are, in the four languages: "4 in stock", "4 pieces in stock", "స్టాక్ 4", "4 ఉన్నాయి", "4 स्टॉक में", "4 ಸ್ಟಾಕ್ ಇದೆ". */
+const PIECES = "(?:(?:pieces?|pcs|bags?|boxes|packets?|పీస్\\S*|పీసులు|బస్తాలు|పెట్టెలు|पीस|नग|बोरी|बोरियां|बोरियाँ|ಪೀಸ್\\S*|ಚೀಲ|ಚೀಲಗಳು)\\s+)?";
+const COUNTS = [
+  new RegExp(`(\\d[\\d,]*)\\s*${PIECES}(?:in stock|స్టాక్|ఉన్నాయి|స్టాకు|स्टॉक|स्टाक|ಸ್ಟಾಕ್|ಇವೆ)`, "i"),
+  /(?:\bhave|\bstock|స్టాక్(?:\u200c?లో)?|स्टॉक(?: में)?|ಸ್ಟಾಕ್(?:\u200c?ನಲ್ಲಿ)?)\s+(\d[\d,]*)(?![\d.])/i,
+];
+/** (`money` = where the price stands: "in stock 850 rupees" is not a count of 850) */
+function countIn(text: string, money: { from: number | null; to: number | null }): { count: string; at: number } | null {
+  for (const re of COUNTS) {
+    const m = first(re, text);
+    if (!m) continue;
+    const n = m.index + m[0].indexOf(m[1]);
+    if (money.from === null || money.to === null || n < money.from || n >= money.to) return { count: num(m[1]), at: m.index };
+  }
+  return null;
 }
-const MONEY = /(?:₹|\brs\.?)\s*(\d[\d,]*(?:\.\d{1,2})?)|(\d[\d,]*(?:\.\d{1,2})?)\s*(?:rupees|rupee|rs\b|₹)/i;
-const moneyOf = (text: string): string => {
-  const m = first(MONEY, text);
-  return m ? num(m[1] ?? m[2] ?? "") : "";
-};
+/** The end of the name: a comma, a full stop (not the point of "2.5 kg"), or a little word that starts the rest ("takes", "costs", "for 200"). */
+const NAME_ENDS = /[,;|।]|\.(?!\d)|\b(?:takes|costs?|is)\b|\b(?:for|at)\b(?=\s*(?:₹|rs\b|\d))/i;
+/** The name: what comes before the first of these, before the price and before the count; a sentence that STARTS with the price ("420 రూపాయలు సిమెంట్ బస్తా") has its name after it. */
+function nameOf(text: string, stops: readonly (number | null)[], after: number | null): string {
+  const cut = (from: number) => {
+    const rest = text.slice(from);
+    const ends = [first(NAME_ENDS, asciiDigits(rest))?.index ?? rest.length, ...stops.filter((n): n is number => n !== null && n >= from).map((n) => n - from)];
+    // "सीमेंट की बोरी की [कीमत ...]": the little word that led to the price is not part of the name
+    return rest.slice(0, Math.min(...ends)).replace(/\s+/g, " ").trim().replace(/\s(?:का|की|के)$/, "").replace(/[\s:–-]+$/, "").slice(0, 120);
+  };
+  const head = cut(0);
+  return head !== "" || after === null ? head : cut(after);
+}
+const moneyOf = (text: string): string => priceIn(text).price;
 const UNITS: [RegExp, QtyUnit][] = [[/\bmetres?\b|\bmeters?\b|\bm\b/i, "metre"], [/\bkg\b|\bkilos?\b/i, "kg"], [/\bsets?\b/i, "set"], [/\bdozens?\b/i, "dozen"], [/\bpieces?\b|\bpcs\b/i, "piece"]];
 
 export function understand<S extends SellStyle>(style: S, raw: string): SellForm[S] {
-  const text = raw.replace(/\s+/g, " ").trim();
+  const said = raw.replace(/\s+/g, " ").trim();
+  const text = asciiDigits(said); // (the same length: a place in one is the same place in the other)
   const f = structuredClone(EMPTY[style]) as SellForm[SellStyle];
-  const name = nameOf(text);
+  const heard = priceIn(text);
+  const count = style === "products" ? countIn(text, heard) : null;
+  const name = nameOf(said, [heard.from, count?.at ?? null], heard.to);
   if (style === "products") {
     const p = f as SellForm["products"];
     p.name = name;
     p.price = moneyOf(text);
     const low = text.toLowerCase();
     p.colours = (COLOURS as readonly Colour[]).filter((c) => new RegExp(`\\b${c}\\b`).test(low)).slice(0, 4);
-    const c = first(/(\d[\d,]*)\s+(?:pieces?\s+)?in stock/i, text) ?? first(/\bhave\s+(\d[\d,]*)\b/i, text);
-    if (c) p.count = num(c[1]);
+    if (count) p.count = count.count;
     if (/few left|only a few/i.test(text)) p.stock = "few_left";
     else if (/made to order|on order/i.test(text)) p.stock = "made_to_order";
   } else if (style === "services") {

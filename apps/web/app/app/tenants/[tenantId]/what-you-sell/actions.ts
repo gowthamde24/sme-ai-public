@@ -1,5 +1,6 @@
 "use server";
 
+import { readRefusalWord } from "@/lib/sell/read-refusal";
 import { randomUUID } from "node:crypto";
 
 import type { Reply } from "@/components/v2/app/cc/kit";
@@ -163,10 +164,9 @@ export async function readProductsAction(tenantId: string, fileId: string): Prom
   try {
     return { ok: true, data: await readProductDrafts(ctx.token, tenantId, fileId) };
   } catch (error) {
+    const word = readRefusalWord(error);
+    if (word) return { ok: false, kind: word === "jobs.sell.imp.err.no_read" || word === "jobs.sell.imp.err.ai_limit" ? "unavailable" : "invalid", error: ctx.t(word) };
     if (error instanceof ApiRequestError) {
-      if (error.status === 404) return { ok: false, kind: "unavailable", error: ctx.t("jobs.sell.imp.err.no_read") };
-      if (error.status === 422 && error.reason === "heic") return { ok: false, kind: "invalid", error: ctx.t("jobs.sell.imp.err.heic") };
-      if (error.status === 422 && error.reason === "scanned_school") return { ok: false, kind: "invalid", error: ctx.t("jobs.sell.imp.err.scanned") };
       if (error.status === 429) return { ok: false, kind: "unavailable", error: ctx.t("jobs.sell.imp.err.ai_limit") };
     }
     return failureOf(error, ctx.t);
