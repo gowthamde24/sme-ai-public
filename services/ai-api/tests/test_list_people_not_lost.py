@@ -17,6 +17,7 @@ from app.telephony.plivo_outbound import FactsUnread, OutboundRefused, PlivoOutb
 from app.tenancy.repository import UpstreamError
 from tests.test_call_start_gap import CountingRepo, World, a_person, by_hand, call_a_person, states
 from tests.test_list_calls import row
+from tests.test_pl_outbound import OWNER, TENANT
 
 
 class List:
@@ -283,6 +284,32 @@ def test_a_row_that_already_says_more_counts_as_written(dial: str, now: str, mon
             with pytest.raises(PlivoError):
                 by_hand(out)
     assert states(repo) == [(now, None)] and len(tries) == 1 and not caplog.records
+
+
+@pytest.mark.parametrize("company", ["can_cancel", "cannot", "unreachable"])
+def test_a_call_the_owner_cancelled_while_it_was_dialled_is_stopped_or_told(company: str, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture) -> None:
+    w = World()
+    out, repo = w.process("api")
+    asked: list[str] = []
+
+    def cancelled_first(token: str, tenant: uuid.UUID, call_id: uuid.UUID, sid: str) -> None:
+        repo.rows[call_id]["state"] = "cancelled"
+        raise UpstreamError("refused")
+
+    def cancel(sid: str) -> bool:
+        asked.append(sid)
+        if company == "unreachable":
+            raise PlivoError("unreachable")
+        return company == "can_cancel"
+
+    monkeypatch.setattr(repo, "ringing", cancelled_first)
+    monkeypatch.setattr(out._api, "cancel_request", cancel)
+    monkeypatch.setattr(out._api, "hang_up", lambda sid: False)   # as VoiceLink answers both
+    with caplog.at_level(logging.WARNING):
+        placed = out.place("tok", TENANT, OWNER, approval_kind="owner_test", business="Padma Silks")
+    (said,) = [r for r in caplog.records if "cancelled while it was dialled" in r.getMessage()]
+    assert asked == [placed.provider_call_id] and states(repo) == [("cancelled", None)] and said.levelno == logging.WARNING
+    assert said.getMessage().endswith("stopped at the phone company" if company == "can_cancel" else "the phone may still ring")
 
 
 @pytest.mark.parametrize("now", ["queued", "refused", "unreadable"])

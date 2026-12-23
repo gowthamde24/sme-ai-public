@@ -505,7 +505,8 @@ class PlivoOutbound:
             with suppress(RepositoryError):   # logged; the dial's own error is the one to tell
                 self._after_dial(token, tenant_id, call_id, lambda: self._repo.finish_unanswered(token, tenant_id, call_id, "failed", "error"))
             raise
-        self._after_dial(token, tenant_id, call_id, lambda: self._repo.ringing(token, tenant_id, call_id, sid))
+        if self._after_dial(token, tenant_id, call_id, lambda: self._repo.ringing(token, tenant_id, call_id, sid)) == "cancelled":
+            self._cancelled_too_late(api, call_id, sid)
         log.info("plivo_outbound placed call_fp=%s", str(call_id)[:8])
         return PlacedCall(call_id, sid, source_tag=source_tag)
 
@@ -569,22 +570,29 @@ class PlivoOutbound:
         log.warning("%s_outbound not placed: the call could not be written (%s)", self.provider, exc.__class__.__name__)
         raise FactsUnread from None
 
-    def _after_dial(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, write: Callable[[], None]) -> None:
+    def _after_dial(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, write: Callable[[], None]) -> str | None:
         """Writes what came of a dial, with three tries: a row that says nothing is let go after 15 minutes as never dialled, and its person could be called a second time.
-        A write that did not go through because the row already says more (its answer was lost, or the phone company told us first that it rings, was answered or ended) is done."""
+        A write that did not go through because the row already says more (its answer was lost, or the phone company told us first that it rings, was answered or ended) is done: then that state is the answer."""
         for pause in AFTER_DIAL_PAUSES_S:
             time.sleep(pause)
             try:
                 write()
-                return
+                return None
             except RepositoryError as exc:
                 last = exc
             with suppress(RepositoryError):   # (a state that cannot be read either: the next try)
                 row = self._repo.state(token, tenant_id, call_id)
                 if row is not None and row.get("state") not in (None, "queued", "refused"):   # refused = let go as never dialled: that is not what happened
-                    return
+                    return str(row["state"])
         log.error("%s_outbound what came of a dialled call could not be written (%s)", self.provider, last.__class__.__name__)
         raise last
+
+    def _cancelled_too_late(self, api: PlivoCaller, call_id: uuid.UUID, sid: str) -> None:
+        """The Owner cancelled between the last look at the row and the phone company's yes: ask it to stop the call. VoiceLink has no way to do that and answers False."""
+        stopped = False
+        with suppress(PlivoError):
+            stopped = api.cancel_request(sid) or api.hang_up(sid)
+        log.warning("%s_outbound cancelled while it was dialled call_fp=%s: %s", self.provider, str(call_id)[:8], "stopped at the phone company" if stopped else "the phone may still ring")
 
     def _not_dialled(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, reason: str | None) -> None:
         for last in (False, True):
