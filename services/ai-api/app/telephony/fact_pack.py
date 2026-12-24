@@ -18,6 +18,8 @@ from datetime import datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from app.telephony import spoken_amounts
+
 IST = ZoneInfo("Asia/Kolkata")
 MAX_TOKENS = 1500           # the whole pack (measured 28 Nov with count_tokens: Telugu about 1.1 characters a token, English about 2.6)
 ADDRESS_CHARS = 200        # the address fact's fixed size: it comes before the notes and is counted, so the notes never cut it
@@ -38,7 +40,7 @@ REMOVED = "(price: ask the price list)"
 # a rupee amount in the words of an owner or of a model: a marker before or after the number
 _NUM = r"\d[\d,]*(?:\.\d+)?"
 _BEFORE = re.compile(r"(?:₹|\brs\.?|\binr\b|రూ\.?|रु\.?|ರೂ\.?)\s*(" + _NUM + r")", re.IGNORECASE)
-_AFTER = re.compile(r"(" + _NUM + r")\s*(?:₹|/-|\brupees?\b|\brs\b|రూపాయ\w*|రూ\b|रुपय\w*|रु\b|ರೂಪಾಯಿ\w*)", re.IGNORECASE)
+_AFTER = re.compile(r"(" + _NUM + r")\s*(?:₹|/-|\brupees?\b|\brs\b|రూపాయ\w*|రూ\b|रुपय\w*|रुपए|रूपय\w*|रूपए|रु\b|ರೂಪಾಯಿ\w*)", re.IGNORECASE)
 
 
 def amounts_paise(text: str) -> list[int]:
@@ -599,6 +601,7 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None) -> FactPac
         """The section's own budget, or what is left of the whole pack once the owner's rules have their room (0 kept when the notes have no rules heading: as before)."""
         return min(BUDGET[name], max(0, MAX_TOKENS - rules_room - sum(tokens(f["text"]) for f in facts))) if rules_room else BUDGET[name]
 
+    priced = {_name_key(n) for n in [*price_names, *(n for names, _, _ in range_groups(raw) for n in names)]}   # every name with a price or a range of its own, said above or cut for room
     cat: list[str] = []
     cat_names: list[str] = []
     for row in raw.get("catalogue") or []:
@@ -610,7 +613,7 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None) -> FactPac
         colours = ", ".join(known_colours)
         occasions = ", ".join(str(o) for o in row.get("occasions") or [])
         said = [*([fabric] if fabric else []), *([f"colours {colours}"] if colours else []), *([f"for {occasions}"] if occasions else []), STOCK.get(str(row.get("stock")), "ask the team about stock")]
-        cat.append(f"{name}: {', '.join(said)}. (no price in the catalogue)")
+        cat.append(f"{name}: {', '.join(said)}." + ("" if _name_key(name) in priced else " (no price in the catalogue)"))   # never beside a known price: the two lines read as a contradiction (24 Dec 2026)
         cat_names.append(name)
     cat = _take(cat, section_room("catalogue"))
     spoken |= {_name_key(n) for n in cat_names[:len(cat)]}
@@ -640,7 +643,7 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None) -> FactPac
     list_items = len(item_lines)
     lists = _list_names(raw)
     if lists:   # the other items of the owner's lists, their names only: chosen last, when everything else has its place
-        name_lines, list_items = _name_lines(lists, spoken, _own_range(raw, lists, spoken), {_name_key(n) for n in [*price_names, *(n for names, _, _ in range_groups(raw) for n in names)]}, min(BUDGET["names"], MAX_TOKENS_WITH_NAMES - sum(tokens(f["text"]) for f in facts)))
+        name_lines, list_items = _name_lines(lists, spoken, _own_range(raw, lists, spoken), priced, min(BUDGET["names"], MAX_TOKENS_WITH_NAMES - sum(tokens(f["text"]) for f in facts)))
         facts[before_notes:before_notes] = [{"kind": "names", "text": t} for t in name_lines]
     from app.percent_guard import allowed_from
 
@@ -735,7 +738,7 @@ _HI_KN_NUMBER_WORDS = ("एक", "दो", "तीन", "चार", "पां�
                         "ಒಂದು", "ಎರಡು", "ಮೂರು", "ನಾಲ್ಕು", "ಐದು", "ಆರು", "ಏಳು", "ಎಂಟು", "ಒಂಬತ್ತು", "ಹತ್ತು", "ಇಪ್ಪತ್ತು", "ಮೂವತ್ತು", "ನಲವತ್ತು", "ಐವತ್ತು", "ಅರವತ್ತು", "ಎಪ್ಪತ್ತು", "ಎಂಬತ್ತು", "ತೊಂಬತ್ತು", "ನೂರು", "ಸಾವಿರ", "ಲಕ್ಷ")
 _NUMBERISH_AFTER = re.compile(r"^[\s,]*(?:and\s+|మరియు\s+|और\s+|ಮತ್ತು\s+)?(?:\d|" + "|".join(re.escape(w) for w in sorted({*_TE_UNITS, *_EN_UNITS, *_TE_HUNDRED, *_TE_THOUSAND, *_TE_LAKH, *_HI_KN_NUMBER_WORDS, "hundred", "thousand"} - {"a"}, key=len, reverse=True))
                               + r"|half|అర|ఒకటిన్నర|डेढ़|ढाई|आधा|ಅರ್ಧ)", re.IGNORECASE)
-_UNSURE = re.compile(r"crore|కోట|करोड़|ಕೋಟಿ|लाख|ಲಕ್ಷ|\bhalf\b|న్నర|అర\s*లక్ష|डेढ़|ढाई|ಅರ್ಧ", re.IGNORECASE)
+_UNSURE = re.compile(r"crore|కోట్ల|కోటి|करोड़|ಕೋಟಿ|लाख|ಲಕ್ಷ(?!್)|\bhalf\b|న్నర|అర\s*లక్ష|डेढ़|ढाई|ಅರ್ಧ", re.IGNORECASE)
 
 
 # Hindi and Kannada number words 1 to 10 before lakh ("एक लाख रुपये", "ಒಂದು ಲಕ್ಷ ರೂಪಾಯಿ"): written out as digits first, then read like "1 lakh" (only when nothing number-like follows, as for digits)
@@ -768,6 +771,7 @@ def _with_scales_written_out(text: str) -> tuple[str, bool]:
 
 def all_amounts_paise(text: str, *, price_context: bool = False) -> list[int]:
     """Digits and words together: what the guard checks against the price list. An amount the readers cannot be sure of is UNKNOWN (never a listed amount, so it is blocked)."""
+    thousands, text = spoken_amounts.read(text, price_context=price_context)   # "15 వేలు", "Rs 15K", "पंद्रह हजार": read whole first (24 Dec 2026), so the readers below never see a part of them
     text, unsure = _with_scales_written_out(text)
-    found = amounts_paise(text) + word_amounts_paise(text, price_context=price_context)
+    found = thousands + amounts_paise(text) + word_amounts_paise(text, price_context=price_context)
     return [*found, UNKNOWN] if unsure else found
