@@ -69,6 +69,36 @@ def test_a_hole_in_the_speech_is_a_gap_and_a_pause_between_turns_is_not() -> Non
     assert load.gaps_of([(0.0, piece), (2.0, piece)], [], [0.1], 60) == (0, 0)
 
 
+def test_the_quiet_after_a_cut_reply_and_its_fade_out_is_not_a_gap() -> None:
+    """24 Dec 2026: the caller spoke over the greeting: a clear, the fade-out (two pieces, no mark after it), then the caller's own words and the next answer. The first load test counted that quiet once in every call."""
+    piece = bytes(800)
+    media = [(0.0, piece), (0.1, piece), (0.621, piece), (0.622, piece), (3.24, piece), (3.3, piece)]
+    assert load.gaps_of(media, [(0.5, "turn-1"), (3.4, "turn-2")], [0.62], 60) == (0, 0)
+
+
+def test_a_stall_inside_an_answer_is_a_gap_also_after_a_cut_reply() -> None:
+    piece = bytes(800)
+    # after the cut the player is empty: what was still waiting in it (here a whole second) must not hide the stall of the next answer
+    media = [(0.0, bytes(8000)), (0.1, piece), (0.1, piece), (0.5, piece), (0.9, piece)]
+    assert load.gaps_of(media, [(1.0, "turn-2")], [0.05], 60) == (1, 300)
+
+
+def test_each_gap_says_when_it_was_and_whether_it_lies_inside_an_answer() -> None:
+    piece = bytes(800)
+    media = [(0.0, piece), (0.4, piece), (2.0, piece)]
+    found = load.holes_of(media, [], [], 60, talked=[1.0, 1.02], call=3)
+    assert [(g.call, g.from_ms, g.to_ms, g.ms, g.inside_answer) for g in found] == [(3, 100, 400, 300, True), (3, 500, 2000, 1500, False)]
+    text = load.show(load.summarise([load.CallResult(connected=True, answered=True, gaps=2, longest_gap_ms=1500, holes=found)]))
+    assert "call 3: 100 to 400 ms (300 ms), inside an answer" in text and "call 3: 500 to 2000 ms (1500 ms), the caller spoke in it" in text
+
+
+@pytest.mark.parametrize("calls", [1, 2, 5, 10, 12, 20])
+def test_the_numbers_of_calls_of_the_plan_are_accepted(calls: int, monkeypatch: pytest.MonkeyPatch) -> None:
+    for name in ("VOICELINK_LOAD_TOKEN", "VOICELINK_LOAD_FROM", "VOICELINK_LOAD_TO"):
+        monkeypatch.delenv(name, raising=False)
+    assert load.main(["--base-url", "http://localhost:8001", "--providers-are-fake", "--calls", str(calls)]) == 2   # it stops only at the missing environment
+
+
 class ServerWire:
     def __init__(self, ws: Any) -> None:
         self._ws = ws
@@ -102,6 +132,7 @@ async def test_calls_over_real_sockets_are_answered_and_the_one_too_many_is_refu
         wrong = await load.run(url, "w" * 40, CALLER, LINE, calls=1, seconds=2.0, stagger_ms=0, speech=b"\x00\x00" * 160, gap_ms=150)
     assert (report.calls, report.connected, report.answered, report.refused) == (3, 3, 2, 1), report
     assert report.errors == {} and report.bad_frames == 0 and not report.ok, "a refused call is not OK"
+    assert [g for g in report.gap_list if not g.inside_answer] == [], "the caller speaks over the greeting here: the quiet until the answer is not a gap"
     assert report.first_audio_ms["max"] is not None and report.first_audio_ms["max"] < 3000 and report.frames_sent > 300
     svc.missed.stop()   # type: ignore[union-attr]
     assert len(store.missed()) == 1

@@ -27,6 +27,7 @@ IT NEVER RUNS AGAINST PRODUCTION: only this machine and staging's own API addres
 
 REPORT: calls connected / answered / refused, time to the first audio (from the start message), gaps (more than --gap-ms between two pieces of audio while the assistant is speaking; it sends 100 ms pieces, ahead of time),
 bad frames, our own frames sent late (this machine or the network was too slow: then the other numbers mean less), errors. A `refused` call is one the server closed within 5 s without any audio.
+Each gap is printed with its call (1 is the first that began), when it began and ended (ms from that call's start message) and whether the caller was silent in it (then it lies inside an answer; else look at the turn's end first).
 Exit code 0 only when every call was answered and there was no error and no gap. --json prints the same as one JSON object."""
 
 # ruff: noqa: E501
@@ -42,6 +43,7 @@ import re
 import sys
 import time
 import uuid
+from collections.abc import Sequence
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
@@ -60,6 +62,7 @@ STAGING = frozenset({"sme-api-620338396268.asia-south1.run.app", "sme-api-xdnvxj
 STAGING_TAG = re.compile(r"(?!.*---.*---)[a-z0-9](?:[a-z0-9-]*[a-z0-9])?---sme-api-xdnvxjiara-el\.a\.run\.app")
 FRAME_MS = 20
 LATE_S = 0.1            # a frame of ours sent this much after its moment is late
+FADE_S = 0.1            # audio that comes this soon after a clear is the fade-out of the reply that was cut
 REFUSED_WITHIN_S = 5.0
 SPEAK_MS, QUIET_MS = 2000, 6000
 
@@ -140,6 +143,15 @@ class PacedCaller(SimulatedVoicelink):
             self.pace = paced
 
 
+@dataclass(frozen=True)
+class Gap:
+    call: int
+    from_ms: int            # everything received had been played
+    to_ms: int              # the next piece came
+    ms: int
+    inside_answer: bool     # the caller did not speak in it
+
+
 @dataclass
 class CallResult:
     connected: bool = False
@@ -154,28 +166,39 @@ class CallResult:
     bad_frames: int = 0
     ended_early: bool = False
     error: str = ""
+    holes: list[Gap] = field(default_factory=list)
+
+
+def holes_of(media: list[tuple[float, bytes]], marks: list[tuple[float, str]], clears: list[float], gap_ms: int, *, talked: Sequence[float] = (), call: int = 1) -> list[Gap]:
+    """A gap is a wait between two pieces of audio that is longer than `gap_ms` AFTER everything already received has been played: the caller would hear a hole. The end of a turn (a mark) and a cut (a clear) begin a new stretch.
+    A clear also empties the player, and what comes within FADE_S of it is the fade-out of the reply that was cut: no mark follows it, and the quiet after it is the caller's turn (24 Dec 2026: it was counted once in every call).
+    `talked`: when the caller's own words were sent."""
+    ends = [at for at, _ in marks] + [at + FADE_S for at in clears]
+    found: list[Gap] = []
+    play_until, previous = None, 0.0
+    for at, alaw in media:
+        if play_until is not None:
+            if any(previous <= c <= at for c in clears):
+                play_until = at
+            elif (at - play_until) * 1000 > gap_ms and not any(previous <= e <= at for e in ends):
+                found.append(Gap(call, round(play_until * 1000), round(at * 1000), round((at - play_until) * 1000), not any(play_until <= t <= at for t in talked)))
+        play_until = max(play_until or at, at) + len(alaw) / 8000
+        previous = at
+    return found
 
 
 def gaps_of(media: list[tuple[float, bytes]], marks: list[tuple[float, str]], clears: list[float], gap_ms: int) -> tuple[int, int]:
-    """(how many, the longest in ms). A gap is a wait between two pieces of audio that is longer than `gap_ms` AFTER everything already received has been played: the caller would hear a hole. The end of a turn (a mark) and a
-    cut (a clear) begin a new stretch."""
-    breaks = sorted([at for at, _ in marks] + list(clears))
-    count, longest, play_until, previous = 0, 0.0, None, 0.0
-    for at, alaw in media:
-        if play_until is not None and not any(previous <= b <= at for b in breaks):
-            hole = at - play_until
-            if hole * 1000 > gap_ms:
-                count, longest = count + 1, max(longest, hole)
-        play_until = max(play_until or at, at) + len(alaw) / 8000
-        previous = at
-    return count, round(longest * 1000)
+    """(how many, the longest in ms)."""
+    found = holes_of(media, marks, clears, gap_ms)
+    return len(found), max((g.ms for g in found), default=0)
 
 
-async def one_call(url: str, token: str, caller: str, line: str, seconds: float, speech: bytes, gap_ms: int) -> CallResult:
+async def one_call(url: str, token: str, caller: str, line: str, seconds: float, speech: bytes, gap_ms: int, call: int = 1) -> CallResult:
     out = CallResult()
     wire: SocketWire | None = None
     sim: PacedCaller | None = None
     began = time.monotonic()
+    talked: list[float] = []
     try:
         # no proxy, and no redirect is followed (MAX_REDIRECTS in main: one connection, then an error): the address that was checked is the only one reached
         ws = await ws_client.connect(url + token, proxy=None, open_timeout=15, close_timeout=5, max_size=1_000_000)
@@ -191,6 +214,8 @@ async def one_call(url: str, token: str, caller: str, line: str, seconds: float,
         at = 0
         while time.monotonic() - began < seconds and wire.closed_at is None:
             await sim.say(script[at : at + step])
+            if at < len(speech):
+                talked.append(time.monotonic() - sim._t0)
             at = (at + step) % len(script)
         out.ended_early = wire.closed_at is not None
         if not out.ended_early:
@@ -217,7 +242,8 @@ async def one_call(url: str, token: str, caller: str, line: str, seconds: float,
         out.answered = bool(heard.media)
         if heard.media:
             out.first_audio_ms = round(heard.media[0][0] * 1000)
-        out.gaps, out.longest_gap_ms = gaps_of(heard.media, heard.marks, heard.clears, gap_ms)
+        out.holes = holes_of(heard.media, heard.marks, heard.clears, gap_ms, talked=talked, call=call)
+        out.gaps, out.longest_gap_ms = len(out.holes), max((g.ms for g in out.holes), default=0)
         out.refused = out.ended_early and not heard.media and (wire.closed_at or time.monotonic()) - began < REFUSED_WITHIN_S
     if out.connected and not out.answered and not out.refused and not out.error:
         out.error = "no_audio"
@@ -243,6 +269,7 @@ class Report:
     frames_sent: int
     frames_late: int
     errors: dict[str, int] = field(default_factory=dict)
+    gap_list: list[Gap] = field(default_factory=list)
 
     @property
     def ok(self) -> bool:
@@ -258,13 +285,13 @@ def summarise(results: list[CallResult]) -> Report:
     return Report(calls=len(results), connected=sum(r.connected for r in results), answered=sum(r.answered for r in results), refused=sum(r.refused for r in results),
                   ended_early=sum(r.ended_early and r.answered for r in results), first_audio_ms={"p50": percentile(first, 0.5), "p95": percentile(first, 0.95), "max": max(first, default=None)},
                   gaps=sum(r.gaps for r in results), longest_gap_ms=max((r.longest_gap_ms for r in results), default=0), bad_frames=sum(r.bad_frames for r in results),
-                  frames_sent=sum(r.frames_sent for r in results), frames_late=sum(r.frames_late for r in results), errors=errors)
+                  frames_sent=sum(r.frames_sent for r in results), frames_late=sum(r.frames_late for r in results), errors=errors, gap_list=[g for r in results for g in r.holes])
 
 
 async def run(url: str, token: str, caller: str, line: str, *, calls: int, seconds: float, stagger_ms: int, speech: bytes, gap_ms: int) -> Report:
     async def later(i: int) -> CallResult:
         await asyncio.sleep(i * stagger_ms / 1000)
-        return await one_call(url, token, caller, line, seconds, speech, gap_ms)
+        return await one_call(url, token, caller, line, seconds, speech, gap_ms, i + 1)
 
     return summarise(list(await asyncio.gather(*(later(i) for i in range(calls)))))
 
@@ -275,6 +302,7 @@ def show(r: Report) -> str:
         f"calls            {r.calls}: connected {r.connected}, answered {r.answered}, refused {r.refused}, ended by the server before the time {r.ended_early}",
         f"first audio      p50 {f['p50']} ms, p95 {f['p95']} ms, max {f['max']} ms",
         f"gaps             {r.gaps} (longest {r.longest_gap_ms} ms), bad frames {r.bad_frames}",
+        *(f"  call {g.call}: {g.from_ms} to {g.to_ms} ms ({g.ms} ms), {'inside an answer' if g.inside_answer else 'the caller spoke in it'}" for g in r.gap_list),
         f"our own frames   {r.frames_sent} sent, {r.frames_late} late",
         f"errors           {', '.join(f'{k} x{v}' for k, v in sorted(r.errors.items())) or 'none'}",
         "RESULT           " + ("OK" if r.ok else "NOT OK"),
@@ -284,7 +312,7 @@ def show(r: Report) -> str:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--base-url", required=True, help="the API's address: this machine or staging")
-    ap.add_argument("--calls", type=int, choices=(5, 10, 20), default=5, help="how many calls at once")
+    ap.add_argument("--calls", type=int, choices=(1, 2, 5, 10, 12, 20), default=5, help="how many calls at once")
     ap.add_argument("--seconds", type=int, default=60, help="how long each call lasts (10 to 280; the server ends a call at TELEPHONY_MAX_CALL_S)")
     ap.add_argument("--stagger-ms", type=int, default=200, help="the time between two calls that begin (0 = all in one moment)")
     ap.add_argument("--gap-ms", type=int, default=60, help="a hole in the assistant's speech longer than this is a gap")
