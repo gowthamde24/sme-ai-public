@@ -15,6 +15,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query
 
+from app import paging
 from app.auth.deps import AnyMember, Runtime, TenantContext, get_runtime, require_tenant_role
 from app.crm.models import parse_uuid
 from app.errors import ApiError, not_found
@@ -70,9 +71,10 @@ def list_sites(
     limit: Limit = 50,
 ) -> SiteListOut:
     company = _row_id(company_id) if company_id is not None else None
-    rows = _repo(runtime).list(ctx.principal.token, ctx.tenant.id, company, include_inactive, limit, decode_cursor(after))
+    rows = _repo(runtime).list(ctx.principal.token, ctx.tenant.id, company, include_inactive, paging.ask(limit, 100), decode_cursor(after))
+    rows, more = paging.cut(rows, limit, 100)
     items = [site_out(r) for r in rows]
-    cursor = encode_cursor(items[-1].created_at, items[-1].id) if len(items) >= limit else None
+    cursor = encode_cursor(items[-1].created_at, items[-1].id) if items and more else None
     return SiteListOut(items=items, next_cursor=cursor)
 
 

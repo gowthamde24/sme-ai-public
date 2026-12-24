@@ -41,7 +41,8 @@ export type QueuedMessage = {
 export const HELLO_WHY_NOT = ["already", "stopped", "consent", "daily_limit", "unavailable", "hello_not_approved", "marketing_blocked"] as const;
 export const HELLO_STATES = ["sending", "scheduled", "sent", "needs_approval", "failed", "cancelled"] as const;
 export type QueuedHello = {
-  next: { text: string; needsApproval: boolean } | null;
+  /** `language` = the language of its words (the customer's, not the screen's) */
+  next: { text: string; language?: string; needsApproval: boolean } | null;
   whyNot: (typeof HELLO_WHY_NOT)[number] | null;
   last: (typeof HELLO_STATES)[number] | null;
 };
@@ -79,7 +80,7 @@ export function parseHello(json: unknown): QueuedHello | null {
     const next = x.next === null || x.next === undefined ? null : rec(x.next, "hello next");
     const last = x.last === null || x.last === undefined ? null : rec(x.last, "hello last");
     return {
-      next: next && { text: str(next.text, "hello text", 3000), needsApproval: next.needs_approval === true },
+      next: next && { text: str(next.text, "hello text", 3000), ...(typeof next.language === "string" && /^[a-z]{2,3}$/.test(next.language) ? { language: next.language } : {}), needsApproval: next.needs_approval === true },
       whyNot: x.why_not === null || x.why_not === undefined ? null : oneOf(x.why_not, HELLO_WHY_NOT, "hello why_not"),
       last: last && oneOf(last.status, HELLO_STATES, "hello status"),
     };
@@ -182,7 +183,7 @@ const parseRows = (v: unknown): MockRow[] | null =>
     : null;
 const readRows = (): Promise<MockRow[]> => readJar(MOCK_COOKIE, parseRows, []);
 const DAY_MS = 86_400_000;
-const MOCK_HELLO: QueuedHello = { next: { text: "Hello, you wrote to our shop earlier. Reply here if you would like to continue.", needsApproval: false }, whyNot: null, last: null };
+const MOCK_HELLO: QueuedHello = { next: { text: "Hello, you wrote to our shop earlier. Reply here if you would like to continue.", language: "en", needsApproval: false }, whyNot: null, last: null };
 
 /** The mock row as the wire would send it at `now` (exported for the tests). */
 export function mockWire(r: MockRow, now: number): Record<string, unknown> {

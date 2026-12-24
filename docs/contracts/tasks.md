@@ -52,7 +52,7 @@ Money is paise (integers) and is computed by code from counts, never by the mode
   "totals": { "contacts": 12, "reached": 9, "positive": 4, "negative": 3, "unclear": 2, "no_answer": 3, "spent_paise": 3120 },
   "rows": [ { "contact_id": "uuid", "name": "…", "phone_last4": "…", "outcome": "positive|negative|unclear|no_answer|failed|skipped", "category": "interested|…|null",
               "captured": { "price_per_bag": 39500, "delivery_day": "Thursday" }, "transcript": [ { "who": "assistant|contact", "text": "…" } ] | null,
-              "recording_url": null, "simulated": true, "message_status": "sent|queued|needs_approval|blocked|null" } ] }
+              "recording_url": null, "simulated": true, "message_status": "sent|queued|needs_approval|blocked|failed|null", "message_reason": "template_required|…|null" } ] }
 ```
 `short_answer` is built by CODE from the captured fields (the lowest amount for a price enquiry, else counts) and is in the language of the task; `recording_url` is null until telephony exists.
 
@@ -68,6 +68,7 @@ Only the workspace's own contacts or the provided list matched to them; suppress
 - `plan.window.date` is always an ISO date in the answer (`today` and `tomorrow` are turned into dates in India time); minutes are 540 to 1260 in steps of 15.
 - The run starts in the background right after `approve` (and after `resume` / `run`); poll `GET /tasks/{id}`. A task that is `running` but whose server restarted is continued with `POST /tasks/{id}/run`.
 - Errors: `422 not_for_schools`, `409 plan_changed`, `409 task_state`, `502 plan_failed`, `503 model_busy | assistant_unavailable | tasks_unavailable`, `403` for the wrong role / no second factor / read-only workspace.
+- (24 Dec 2026, migration 20261231998807) `message_status` in the report is the outbox message's state NOW, also when WhatsApp could not deliver it (`failed`); `message_reason` is the closed word why it did not go (the codes of a chat's `not_sent`).
 - The WhatsApp messages of a task go through the outbox like any other (`message_status` per person: `queued | needs_approval | sent | blocked | failed`); a message the outbox holds for a person stays in the owner's outbox list.
 - **What a real call writes back (11 Nov 2026, C1; staging only, behind `TASKS_DIALER=plivo`, which is OFF).** A task call that was answered and where the person spoke stores, on that person's row:
   * `summary`: one short ENGLISH line for the owner ("Quoted 395 a bag, delivers next Thursday."), at most 600 characters, `null` otherwise (a later change makes it the shop owner's language). Personal data: show it to members, never in a notification or a title. Also on every `rows[]` entry of the report.

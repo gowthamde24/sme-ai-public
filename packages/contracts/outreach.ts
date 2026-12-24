@@ -81,12 +81,14 @@ export interface ItemOut {
   contact_id: string;
   lead_id: string | null;
   name: string;
-  status: "planned" | "waiting" | "done" | "stopped" | "skipped";
+  status: string;
   reason: string | null;
   attempts: number;
   next_action: "call" | "whatsapp" | null;
   next_at: string | null;
   last_result: string | null;
+  message_status?: string | null;
+  message_reason?: string | null;
   created_at: string;
 }
 
@@ -151,6 +153,7 @@ export interface ProgressOut {
   connected: number;
   interested: number;
   minutes_used: number;
+  messages_not_sent?: number | null;
 }
 
 export interface ReportOut {

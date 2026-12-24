@@ -18,16 +18,20 @@ import httpx
 import pytest
 
 from app.billing.mail import FakeEmailSender
+from app.billing.resend_sender import ResendEmailSender
+from app.config import Settings
 from app.dpdp import mail as dpdp_mail
 from app.dpdp import runtime as dpdp_runtime
 from app.dpdp.captcha import FakeCaptcha, NoCaptcha, TurnstileCaptcha, build_captcha
 from app.dpdp.mail import DpdpJobs, IntakeMail, LapseErasure
 from app.dpdp.runtime import DpdpRuntime
+from app.dpdp.wiring import build_dpdp_jobs
 from app.integrations.policy import PolicyVersions
 from app.integrations.ratelimit import SlidingWindow
 from app.outbox.adapter import LocalFakeAdapter
 from app.privacy.export_builder import _csv_bytes, build_person_export
 from app.scheduler.worker import Worker
+from app.tenancy.repository import RepositoryError
 from tests.dq_fakes import FakeDpdpRepository
 from tests.fakes import TENANT_A, auth, make_client
 from tests.scheduler_fakes import FakeScheduler
@@ -383,6 +387,90 @@ def test_a_failed_warning_e_mail_is_not_marked() -> None:
     repo.due_lapse = {"warn": [{"tenant_id": TENANT, "tenant_name": "X", "erase_on": "2026-11-05", "language": "en", "emails": ["a@example.test"]}], "erase": []}
     LapseErasure(repo, Down()).run("tok")
     assert repo.warned == []
+
+
+class WaitingDpdp(FakeDpdpRepository):
+    def __init__(self, tries: int = 1) -> None:
+        super().__init__()
+        self.tries = tries
+        self.waits: list[tuple[str, uuid.UUID | None, uuid.UUID, int]] = []
+        self.back: list[tuple[str, uuid.UUID]] = []
+
+    def mail_failed(self, token: str, kind: str, tenant_id: uuid.UUID | None, ref: uuid.UUID, sent: int) -> dict[str, Any]:
+        self.waits.append((kind, tenant_id, ref, sent))
+        return {"tries": self.tries}
+
+    def claim_failed(self, token: str, kind: str, ref: uuid.UUID) -> dict[str, Any]:
+        self.back.append((kind, ref))
+        return {"tries": self.tries}
+
+
+class RefusesB(FakeEmailSender):
+    def send(self, message: Any) -> bool:
+        return False if message.to.startswith("b@") else super().send(message)
+
+
+REF = "99999999-9999-4999-8999-999999999999"
+
+
+def test_a_shop_is_never_marked_warned_while_one_owner_does_not_have_the_warning_however_many_tries_it_took() -> None:
+    repo, sender = WaitingDpdp(tries=50), RefusesB()
+    repo.due_lapse = {"warn": [{"tenant_id": TENANT, "tenant_name": "X", "erase_on": "2026-11-05", "language": "en", "emails": ["a@example.test", "b@example.test"], "wait_ref": REF, "sent": 1}], "erase": []}
+    assert LapseErasure(repo, sender).run("tok") == 0
+    assert repo.warned == [] and repo.waits == [("mail_erasure", uuid.UUID(TENANT), uuid.UUID(REF), 1)], "it waits, and it is not erased"
+
+
+def test_the_warning_goes_to_every_owner_there_is_now_whatever_an_earlier_try_remembers() -> None:
+    repo, sender = WaitingDpdp(), FakeEmailSender()
+    repo.due_lapse = {"warn": [{"tenant_id": TENANT, "tenant_name": "X", "erase_on": "2026-11-05", "language": "en", "emails": ["a@example.test", "new@example.test"], "wait_ref": REF, "sent": 2}], "erase": []}
+    assert LapseErasure(repo, sender).run("tok") == 1 and repo.warned == [uuid.UUID(TENANT)] and [m.to for m in sender.sent] == ["a@example.test", "new@example.test"]
+
+
+def test_an_erasure_the_database_refused_waits_and_the_next_shop_has_its_turn() -> None:
+    first, second = uuid.uuid4(), uuid.uuid4()
+
+    class Refuses(WaitingDpdp):
+        def lapse_erase(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+            if tenant_id == first:
+                raise RepositoryError("no")
+            return super().lapse_erase(token, tenant_id)
+
+    repo = Refuses()
+    repo.due_lapse = {"warn": [], "erase": [{"tenant_id": str(first)}, {"tenant_id": str(second)}]}
+    assert LapseErasure(repo, FakeEmailSender()).run("tok") == 1 and repo.erased == [second] and repo.back == [("lapse_erase", first)]
+
+
+def test_with_the_fake_sender_nobody_is_warned_or_erased() -> None:
+    settings = Settings(hello_email="hello@example.test", privacy_email="privacy@example.test")
+    assert build_dpdp_jobs(settings, "https://db.example.test", "anon", FakeEmailSender())._lapse is None, "it says yes and sends nothing"
+    assert build_dpdp_jobs(settings, "https://db.example.test", "anon", ResendEmailSender("key", "noreply@example.test"))._lapse is not None
+
+
+def test_a_complaint_whose_confirmation_cannot_be_sent_waits_and_the_mail_to_our_inbox_goes() -> None:
+    class NoAck(FakeEmailSender):
+        def send(self, message: Any) -> bool:
+            return False if message.to == "ravi@example.test" else super().send(message)
+
+    repo, sender = WaitingDpdp(), NoAck()
+    repo.due_intake = {"grievances": [GRIEVANCE_ITEM], "waitlist": [WAITLIST_ITEM]}
+    assert IntakeMail(repo, sender, "privacy@example.test", "hello@example.test").run("tok") == 2
+    assert repo.waits == [("mail_grievance_ack", None, uuid.UUID(str(GRIEVANCE_ITEM["id"])), 0)]
+
+
+def test_a_form_mail_that_went_out_but_was_not_marked_does_not_stop_the_others_and_is_only_marked_the_next_time() -> None:
+    class NoMark(WaitingDpdp):
+        def intake_mark(self, token: str, kind: str, item_id: uuid.UUID, what: str) -> None:
+            if kind == "grievance":
+                raise RepositoryError("down")
+            super().intake_mark(token, kind, item_id, what)
+
+    repo, sender = NoMark(), FakeEmailSender()
+    repo.due_intake = {"grievances": [{**GRIEVANCE_ITEM, "need_ack": False}], "waitlist": [WAITLIST_ITEM]}
+    assert IntakeMail(repo, sender, "privacy@example.test", "hello@example.test").run("tok") == 1 and [w[0::3] for w in repo.waits] == [("mail_grievance", 2)]
+    later = WaitingDpdp()
+    later.due_intake = {"grievances": [{**GRIEVANCE_ITEM, "need_ack": False, "inbox_sent": 2}], "waitlist": []}
+    before = len(sender.sent)
+    assert IntakeMail(later, sender, "privacy@example.test", None).run("tok") == 1 and len(sender.sent) == before and len(later.marks) == 1
 
 
 def test_the_logs_are_purged_at_most_once_an_hour() -> None:

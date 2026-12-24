@@ -9,9 +9,12 @@ Off by default (`TEMPLATE_SYNC`). The token of an account is read from the same 
 from __future__ import annotations
 
 import logging
+import uuid
 from typing import Any, Protocol
 
+from app.claim_waits import put_back
 from app.config import Settings
+from app.tenancy.repository import TokenRejected
 from app.whatsapp import first_templates
 
 logger = logging.getLogger("app.whatsapp.status_sync")
@@ -53,18 +56,34 @@ class TemplateStatusSync:
         accounts = self._rpc.call(token, "scheduler_wa_templates_due", {"p_limit": self._limit, "p_minutes": self._minutes})
         changed = 0
         for account in accounts if isinstance(accounts, list) else []:
-            access = self._tokens.get(str(account.get("token_ref") or ""))
-            if access is None:
-                logger.warning("template sync: no token for an account, skipped")
-                continue
-            theirs = self._graph.list_templates(str(account["waba_id"]), access)
-            if theirs is None:
-                continue   # Meta did not answer: the same accounts are asked again on the next tick
-            result = self._rpc.object(token, "scheduler_wa_templates_decided", {"p_tenant_id": str(account["tenant_id"]), "p_decisions": decisions(account.get("templates") or [], theirs)})
-            changed += int(result.get("changed") or 0)
+            try:
+                done = self._one(token, account)
+            except TokenRejected:
+                raise
+            except Exception as exc:   # one account never stops the others
+                logger.error("template sync: one account failed (%s)", exc.__class__.__name__)
+                done = None
+            if done is None:   # no token, or Meta did not answer: the account waits longer each time and does not hold the places of the others
+                put_back(self, token, "templates", uuid.UUID(str(account["tenant_id"])))
+            else:
+                changed += done
         if changed:
             logger.info("template sync: %d template(s) changed status", changed)
         return changed
+
+    def claim_failed(self, token: str, kind: str, ref: uuid.UUID) -> dict[str, Any]:
+        return self._rpc.object(token, "scheduler_claim_failed", {"p_kind": kind, "p_ref": str(ref)})
+
+    def _one(self, token: str, account: dict[str, Any]) -> int | None:
+        access = self._tokens.get(str(account.get("token_ref") or ""))
+        if access is None:
+            logger.warning("template sync: no token for an account, skipped")
+            return None
+        theirs = self._graph.list_templates(str(account["waba_id"]), access)
+        if theirs is None:
+            return None
+        result = self._rpc.object(token, "scheduler_wa_templates_decided", {"p_tenant_id": str(account["tenant_id"]), "p_decisions": decisions(account.get("templates") or [], theirs)})
+        return int(result.get("changed") or 0)
 
 
 def build_template_sync(settings: Settings, rest_url: str, anon_key: str, *, graph: Graph | None = None, tokens: Tokens | None = None, rpc: Rpc | None = None) -> TemplateStatusSync | None:

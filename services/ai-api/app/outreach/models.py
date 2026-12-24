@@ -256,6 +256,7 @@ class ProgressOut(_Out):
     connected: int
     interested: int
     minutes_used: float
+    messages_not_sent: int | None = None   # people whose latest WhatsApp message finally failed or was stopped; one that waits is not counted. Null from a database before 20261231998807
 
 
 class BatchAnswer(_Out):
@@ -277,12 +278,14 @@ class ItemOut(_Out):
     contact_id: uuid.UUID
     lead_id: uuid.UUID | None
     name: str
-    status: Literal["planned", "waiting", "done", "stopped", "skipped"]
+    status: str   # planned | waiting | waiting_for_minutes (calls are on hold: no minutes left, or the plan waits for WhatsApp) | done | stopped | skipped; a word the database learns later must not take the whole list away (it did: waiting_for_minutes was a 502)
     reason: str | None
     attempts: int
     next_action: Literal["call", "whatsapp"] | None
     next_at: datetime | None
     last_result: str | None
+    message_status: str | None = None   # the outbox message of the latest WhatsApp step, as it is NOW (migration 20261231998807)
+    message_reason: str | None = None   # the closed word why it did not go
     created_at: datetime
 
 

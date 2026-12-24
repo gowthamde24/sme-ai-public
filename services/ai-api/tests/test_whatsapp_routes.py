@@ -255,7 +255,7 @@ def test_the_inbox_is_for_owner_admin_and_sales(w: World) -> None:
 
 
 def test_a_full_page_says_where_the_next_begins(w: World) -> None:
-    w.repo.conversations = [{"lead_id": LEAD, "last_at": f"2026-10-05T10:0{i}:00+00:00"} for i in range(3)]
+    w.repo.conversations = [{"lead_id": LEAD, "last_at": f"2026-10-05T10:0{i}:00+00:00"} for i in range(4)]
     r = w.call("GET", T + "/conversations?limit=3", "a_owner").json()
     assert r["next_before"] == "2026-10-05T10:02:00+00:00"
 

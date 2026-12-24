@@ -161,15 +161,15 @@ select is(pg_temp.val('a_owner', format($q$select (public.today_summary(%L) -> '
 select is(pg_temp.val('a_owner', format($q$select public.scheduler_usage_alerts_due(10)::text$q$, tests.tid('b'))), 'ERR:42501', 'G14 only the worker lists the alerts');
 create temp table due1 as select pg_temp.sch('select public.scheduler_usage_alerts_due(10)::text')::jsonb as r;
 select is((select jsonb_array_length(r) from due1), 1, 'G15 one alert is due for b: the level-100 one (level 80 is superseded)');
-select is((select r -> 0 ->> 'level' || '/' || (r -> 0 ->> 'kind') || '/' || (r -> 0 -> 'channels')::text from due1), '100/call_minutes/["email", "whatsapp"]', 'G16 on both channels');
+select is((select r -> 0 ->> 'level' || '/' || (r -> 0 ->> 'kind') || '/' || (r -> 0 -> 'channels')::text from due1), '100/call_minutes/["email"]', 'G16 by e-mail (there is no WhatsApp sender for owners yet)');
 select is((select r -> 0 ->> 'projected_run_out_on' || '/' || (r -> 0 ->> 'language') from due1), '2026-11-02/en', 'G17 with the projected run-out date');
 select is((select jsonb_array_length(r -> 0 -> 'emails') from due1), 1, 'G18 and the Owner''s address');
 select is(pg_temp.sch(format($q$select public.scheduler_usage_alert_mark(%L, 'call_minutes', 100, date '2026-10-20', 'email')::text$q$, tests.tid('b'))), '{"marked": "email"}', 'G19 the worker marks the e-mail sent');
-select is(pg_temp.sch('select (public.scheduler_usage_alerts_due(10) -> 0 -> ''channels'')::text'), '["whatsapp"]', 'G20 only the WhatsApp message to the owner is left');
+select is(pg_temp.sch('select public.scheduler_usage_alerts_due(10)::text'), '[]', 'G20 then nothing is left: no place is held for a WhatsApp message nobody can send');
 select is(pg_temp.sch(format($q$select public.scheduler_usage_alert_mark(%L, 'call_minutes', 100, date '2026-10-20', 'sms')::text$q$, tests.tid('b'))), 'ERR:22023', 'G21 an unknown channel is invalid');
 select is(pg_temp.sch(format($q$select public.scheduler_usage_alert_mark(%L, 'call_minutes', 100, date '2026-09-20', 'whatsapp')::text$q$, tests.tid('b'))), 'ERR:22023', 'G22 a notice that was never made cannot be marked');
 select pg_temp.sch(format($q$select public.scheduler_usage_alert_mark(%L, 'call_minutes', 100, date '2026-10-20', 'whatsapp')::text$q$, tests.tid('b')));
-select is(pg_temp.sch('select public.scheduler_usage_alerts_due(10)::text'), '[]', 'G23 both channels done: nothing more is due (a retry never sends twice)');
+select is(pg_temp.sch('select public.scheduler_usage_alerts_due(10)::text'), '[]', 'G23 nothing more is due (a retry never sends twice)');
 select is(pg_temp.sch(format($q$select public.scheduler_usage_alert_mark(%L, 'call_minutes', 100, date '2026-10-20', 'whatsapp')::text$q$, tests.tid('b'))), '{"marked": "whatsapp"}', 'G24 marking twice is harmless');
 select is((select count(*) from public.billing_alert_sends where tenant_id = tests.tid('b')), 2::bigint, 'G25 two sends recorded');
 update public.tenants set billing_exempt = true where id = tests.tid('b');

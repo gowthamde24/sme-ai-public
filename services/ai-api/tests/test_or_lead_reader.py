@@ -130,6 +130,22 @@ def test_a_model_that_failed_records_nothing_so_the_next_tick_tries_again() -> N
     assert repo.applied == [] and result.failed == 1
 
 
+def test_a_lead_the_model_gave_nothing_for_or_that_failed_is_put_back() -> None:
+    class Back(Repo):
+        back: list[tuple[str, str]] = []
+
+        def claim_failed(self, token: str, kind: str, ref: uuid.UUID) -> dict[str, Any]:
+            self.back.append((kind, str(ref)))
+            return {"tries": 1}
+
+        def apply(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID, fields: dict[str, str], messages: int) -> str:
+            raise RuntimeError("boom")
+
+    repo = Back([item("hello"), item("2000 sq ft pavers")])
+    result = LeadReadRunner(repo, FakeLeadReader({"2000 sq ft pavers": {"need": "pavers"}})).run("tok")
+    assert result.failed == 2 and repo.back == [("lead_read", LEAD), ("lead_read", LEAD)]
+
+
 def test_the_database_s_answer_is_counted_and_a_bad_row_does_not_stop_the_rest() -> None:
     good = item("2000 sq ft pavers")
     repo = Repo([{"tenant_id": "not-a-uuid", "lead_id": LEAD, "text": "x", "messages": 1}, good], outcome="skipped")

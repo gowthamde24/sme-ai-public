@@ -12853,10 +12853,10 @@
   }
  },
  "gs.prices.rate": {
-  "en": "Price per piece (₹)",
-  "te": "ఒక్క పీస్ ధర (₹)",
-  "hi": "एक पीस का दाम (₹)",
-  "kn": "ಒಂದು ಪೀಸ್ ಬೆಲೆ (₹)",
+  "en": "Price (₹)",
+  "te": "ధర (₹)",
+  "hi": "कीमत (₹)",
+  "kn": "ಬೆಲೆ (₹)",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -12864,10 +12864,32 @@
   }
  },
  "gs.prices.moq": {
-  "en": "Smallest order (pieces)",
-  "te": "కనీస ఆర్డర్ (పీస్‌లు)",
-  "hi": "कम से कम ऑर्डर (पीस)",
-  "kn": "ಕನಿಷ್ಠ ಆರ್ಡರ್ (ಪೀಸ್)",
+  "en": "Smallest order",
+  "te": "కనీస ఆర్డర్",
+  "hi": "कम से कम ऑर्डर",
+  "kn": "ಕನಿಷ್ಠ ಆರ್ಡರ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.prices.unit": {
+  "en": "What are these counted in?",
+  "te": "వీటిని ఎలా లెక్కిస్తారు?",
+  "hi": "इन्हें किसमें गिनते हैं?",
+  "kn": "ಇವುಗಳನ್ನು ಹೇಗೆ ಎಣಿಸುತ್ತೀರಿ?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gs.prices.unit.help": {
+  "en": "The price is for one of these. If an item is counted differently, leave it empty here and add it later on What you sell.",
+  "te": "ధర వీటిలో ఒక్కదానికి. ఏదైనా ఐటమ్‌ని వేరేలా లెక్కిస్తే, ఇక్కడ ఖాళీగా వదిలి తర్వాత ‘మీరు ఏమి అమ్ముతారు’ పేజీలో కలపండి.",
+  "hi": "कीमत इनमें से एक की है। कोई आइटम अलग तरह से गिना जाता है तो यहाँ खाली छोड़ें और बाद में ‘आप क्या बेचते हैं’ में जोड़ें।",
+  "kn": "ಬೆಲೆ ಇವುಗಳಲ್ಲಿ ಒಂದಕ್ಕೆ. ಯಾವುದಾದರೂ ಐಟಮ್ ಅನ್ನು ಬೇರೆ ರೀತಿ ಎಣಿಸಿದರೆ, ಇಲ್ಲಿ ಖಾಲಿ ಬಿಟ್ಟು ನಂತರ ‘ನೀವು ಏನು ಮಾರುತ್ತೀರಿ’ ಪೇಜ್‌ನಲ್ಲಿ ಸೇರಿಸಿ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -64353,6 +64375,28 @@
    "kn": "reviewed"
   }
  },
+ "ol.progress.notsent.one": {
+  "en": "1 message did not go",
+  "te": "1 మెసేజ్ వెళ్లలేదు",
+  "hi": "1 मैसेज नहीं गया",
+  "kn": "1 ಮೆಸೇಜ್ ಹೋಗಲಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ol.progress.notsent.other": {
+  "en": "{n} messages did not go",
+  "te": "{n} మెసేజ్‌లు వెళ్లలేదు",
+  "hi": "{n} मैसेज नहीं गए",
+  "kn": "{n} ಮೆಸೇಜಸ್ ಹೋಗಲಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "ol.progress.detail": {
   "en": "{calls} calls made, {connected} answered, {interested} interested, {minutes} minutes used.",
   "te": "{calls} కాల్స్ చేశాం, {connected} మంది ఎత్తారు, {interested} మందికి ఆసక్తి ఉంది, {minutes} నిమిషాలు వాడాం.",
@@ -64417,6 +64461,28 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "ol.people.next": {
+  "en": "Next {n}",
+  "te": "తర్వాతి {n} మంది",
+  "hi": "अगले {n} लोग",
+  "kn": "ಮುಂದಿನ {n} ಜನ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ol.people.na": {
+  "en": "We could not read the people just now.",
+  "te": "ఇప్పుడు ఈ లిస్ట్‌లోని వాళ్ళను చూపించలేకపోయాం.",
+  "hi": "अभी इस लिस्ट के लोग नहीं दिखा पाए।",
+  "kn": "ಈಗ ಈ ಲಿಸ್ಟ್‌ನಲ್ಲಿರುವವರನ್ನು ತೋರಿಸಲು ಆಗಲಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "ol.skip.no_phone": {
@@ -64516,6 +64582,28 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "ol.item.waiting_for_minutes": {
+  "en": "waits: calls are on hold, see your plan",
+  "te": "ఎదురుచూస్తోంది: కాల్స్ ప్రస్తుతం ఆగి ఉన్నాయి, మీ ప్లాన్ చూడండి",
+  "hi": "इंतज़ार में: कॉल अभी रुकी हुई हैं, अपना प्लान देखें",
+  "kn": "ಕಾಯುತ್ತಿದೆ: ಕಾಲ್ಸ್ ಸದ್ಯಕ್ಕೆ ನಿಂತಿವೆ, ನಿಮ್ಮ ಪ್ಲಾನ್ ನೋಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ol.item.other": {
+  "en": "status not known",
+  "te": "స్టేటస్ తెలియదు",
+  "hi": "स्टेटस पता नहीं",
+  "kn": "ಸ್ಟೇಟಸ್ ಗೊತ್ತಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "ol.item.done": {
@@ -107165,348 +107253,6 @@
    "kn": "reviewed"
   }
  },
- "stl.title": {
-  "en": "How fast your assistant follows up",
-  "te": "కొత్త ఎంక్వైరీకి మీ అసిస్టెంట్ ఎంత త్వరగా ఫాలో అప్ చేస్తుంది",
-  "hi": "असिस्टेंट कितनी जल्दी फ़ॉलो-अप करे",
-  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಎಷ್ಟು ಬೇಗ ಫಾಲೋ ಅಪ್ ಮಾಡುತ್ತದೆ",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "stl.sub": {
-  "en": "When a new enquiry arrives from any place, this decides what happens first. Your calling hours and daily call limit always apply.",
-  "te": "ఏ చోటి నుంచైనా కొత్త ఎంక్వైరీ వస్తే, ముందు ఏం జరగాలో ఇది చెబుతుంది. మీ కాలింగ్ అవర్స్, రోజువారీ కాల్ లిమిట్ ఎప్పుడూ వర్తిస్తాయి.",
-  "hi": "किसी भी जगह से नई इन्क्वायरी आए, तो सबसे पहले क्या हो, यह तय करता है। आपके कॉलिंग आवर्स और डेली कॉल लिमिट हमेशा लागू रहते हैं।",
-  "kn": "ಯಾವುದೇ ಜಾಗದಿಂದ ಹೊಸ ಎನ್‌ಕ್ವೈರಿ ಬಂದರೆ, ಮೊದಲು ಏನಾಗಬೇಕು ಅಂತ ಇದು ಹೇಳುತ್ತದೆ. ನಿಮ್ಮ ಕಾಲಿಂಗ್ ಅವರ್ಸ್ ಮತ್ತು ದಿನದ ಕಾಲ್ ಲಿಮಿಟ್ ಯಾವಾಗಲೂ ಅನ್ವಯಿಸುತ್ತವೆ.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "stl.enabled": {
-  "en": "Follow up new enquiries by itself",
-  "te": "కొత్త ఎంక్వైరీలకు తనంతట తానే ఫాలో అప్ చేయాలి",
-  "hi": "नई इन्क्वायरी पर अपने आप फ़ॉलो-अप करे",
-  "kn": "ಹೊಸ ಎನ್‌ಕ್ವೈರೀಸ್‌ಗೆ ತಾನಾಗಿಯೇ ಫಾಲೋ ಅಪ್ ಮಾಡಬೇಕು",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "stl.off": {
-  "en": "Off: new enquiries wait in your Leads until you act.",
-  "te": "ఆఫ్: కొత్త ఎంక్వైరీలు మీరు ఏదో ఒకటి చేసే వరకు మీ లీడ్స్‌లో ఉంటాయి.",
-  "hi": "ऑफ़: नई इन्क्वायरी आपके कुछ करने तक लीड्स में रहती हैं।",
-  "kn": "ಆಫ್: ಹೊಸ ಎನ್‌ಕ್ವೈರೀಸ್ ನೀವು ಏನಾದರೂ ಮಾಡುವವರೆಗೆ ನಿಮ್ಮ ಲೀಡ್ಸ್‌ನಲ್ಲಿ ಕಾಯುತ್ತವೆ.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "stl.within": {
-  "en": "In calling hours, call within",
-  "te": "కాలింగ్ అవర్స్‌లో, ఇంత లోపల కాల్ చేయాలి",
-  "hi": "कॉलिंग आवर्स में, इतने में कॉल करे",
-  "kn": "ಕಾಲಿಂಗ್ ಅವರ್ಸ್‌ನಲ್ಲಿ, ಇಷ್ಟರೊಳಗೆ ಕಾಲ್ ಮಾಡಬೇಕು",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "stl.wa.now": {
-  "en": "Outside calling hours: a thank-you on WhatsApp at once, and we call in the morning.",
-  "te": "కాలింగ్ టైమ్ కాకపోతే: వెంటనే WhatsAppలో థ్యాంక్స్ మెసేజ్ వెళ్తుంది, ఉదయం కాల్ చేస్తాం.",
-  "hi": "कॉलिंग टाइम के बाहर: WhatsApp पर तुरंत धन्यवाद का मैसेज जाता है, और सुबह हम कॉल करते हैं।",
-  "kn": "ಕಾಲಿಂಗ್ ಅವರ್ಸ್ ಹೊರಗೆ: ತಕ್ಷಣ ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಥ್ಯಾಂಕ್ಯೂ ಮೆಸೇಜ್ ಹೋಗುತ್ತದೆ, ಬೆಳಿಗ್ಗೆ ನಾವು ಕಾಲ್ ಮಾಡುತ್ತೇವೆ.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "stl.callat": {
-  "en": "and call the next morning at",
-  "te": "మరుసటి రోజు ఉదయం కాల్ చేసే టైమ్",
-  "hi": "और अगली सुबह कॉल करे",
-  "kn": "ಮತ್ತು ಮರುದಿನ ಬೆಳಿಗ್ಗೆ ಕಾಲ್ ಮಾಡುವ ಸಮಯ",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "stl.tries": {
-  "en": "If nobody answers, try up to",
-  "te": "ఎవరూ ఎత్తకపోతే, ఎక్కువలో ఎక్కువ ఇన్నిసార్లు ప్రయత్నించాలి",
-  "hi": "कोई न उठाए तो ज़्यादा से ज़्यादा इतनी बार कोशिश करे",
-  "kn": "ಯಾರೂ ಎತ್ತದಿದ್ದರೆ, ಗರಿಷ್ಠ ಎಷ್ಟು ಬಾರಿ ಟ್ರೈ ಮಾಡಬೇಕು",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "stl.gap": {
-  "en": "with this long between tries",
-  "te": "ఒక్కో ప్రయత్నానికి మధ్య గ్యాప్",
-  "hi": "हर कोशिश के बीच इतना गैप",
-  "kn": "ಪ್ರತಿ ಟ್ರೈ ನಡುವೆ ಗ್ಯಾಪ್",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "stl.then.wa": {
-  "en": "Then send a WhatsApp message",
-  "te": "ఆ తర్వాత WhatsApp మెసేజ్ పంపాలి",
-  "hi": "उसके बाद WhatsApp मैसेज भेजे",
-  "kn": "ನಂತರ ವಾಟ್ಸಾಪ್ ಮೆಸೇಜ್ ಕಳುಹಿಸಬೇಕು",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "stl.hot": {
-  "en": "Tell me at once when a lead is ready to buy",
-  "te": "లీడ్ కొనడానికి రెడీ అయితే వెంటనే నాకు చెప్పాలి",
-  "hi": "लीड खरीदने को तैयार हो तो तुरंत मुझे बताए",
-  "kn": "ಲೀಡ್ ಖರೀದಿಗೆ ರೆಡಿ ಆದರೆ ತಕ್ಷಣ ನನಗೆ ಹೇಳಬೇಕು",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "stl.hot.remind": {
-  "en": "Remind me again after",
-  "te": "ఇంత తర్వాత మళ్ళీ గుర్తు చేయాలి",
-  "hi": "इतने बाद फिर याद दिलाए",
-  "kn": "ಇಷ್ಟು ಹೊತ್ತಿನ ನಂತರ ಮತ್ತೆ ನೆನಪಿಸಬೇಕು",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "stl.min": {
-  "en": "{n} min",
-  "te": "{n} నిమిషాలు",
-  "hi": "{n} मिनट",
-  "kn": "{n} ನಿಮಿಷ",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "stl.n.tries": {
-  "en": "{n} tries",
-  "te": "{n} సార్లు",
-  "hi": "{n} बार",
-  "kn": "{n} ಬಾರಿ",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "stl.n.hours": {
-  "en": "{n} hours",
-  "te": "{n} గంటలు",
-  "hi": "{n} घंटे",
-  "kn": "{n} ಗಂಟೆ",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "stl.src.title": {
-  "en": "A different rule for one place",
-  "te": "ఒక్క చోటికి వేరే రూల్",
-  "hi": "किसी एक जगह के लिए अलग रूल",
-  "kn": "ಒಂದು ಜಾಗಕ್ಕೆ ಬೇರೆ ರೂಲ್",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "stl.src.sub": {
-  "en": "Every place follows the rule above unless you give it its own.",
-  "te": "మీరు వేరే రూల్ ఇవ్వకపోతే, ప్రతి చోటూ పై రూల్ ప్రకారమే నడుస్తుంది.",
-  "hi": "जब तक आप अलग रूल न दें, हर जगह ऊपर वाला रूल चलता है।",
-  "kn": "ನೀವು ಬೇರೆ ರೂಲ್ ಕೊಡದಿದ್ದರೆ, ಎಲ್ಲ ಜಾಗಗಳೂ ಮೇಲಿನ ರೂಲ್ ಪ್ರಕಾರ ನಡೆಯುತ್ತವೆ.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "stl.src.same": {
-  "en": "Same as above",
-  "te": "పై రూల్‌నే",
-  "hi": "ऊपर वाला रूल",
-  "kn": "ಮೇಲಿನಂತೆಯೇ",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "stl.src.own": {
-  "en": "Its own rule",
-  "te": "సొంత రూల్",
-  "hi": "अपना रूल",
-  "kn": "ತನ್ನದೇ ರೂಲ್",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "stl.src.make": {
-  "en": "Give it its own rule",
-  "te": "సొంత రూల్ ఇవ్వండి",
-  "hi": "अपना रूल दें",
-  "kn": "ತನ್ನದೇ ರೂಲ್ ಕೊಡಿ",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "stl.src.edit": {
-  "en": "Change",
-  "te": "మార్చండి",
-  "hi": "बदलें",
-  "kn": "ಬದಲಿಸಿ",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "stl.src.reset": {
-  "en": "Use the same as above",
-  "te": "పై రూల్‌నే వాడండి",
-  "hi": "ऊपर वाला ही रखें",
-  "kn": "ಮೇಲಿನದೇ ಬಳಸಿ",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "stl.save": {
-  "en": "Save",
-  "te": "సేవ్ చేయండి",
-  "hi": "सेव करें",
-  "kn": "ಸೇವ್ ಮಾಡಿ",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "stl.next": {
-  "en": "This applies to the next enquiry. Saving does not call or message anyone.",
-  "te": "ఇది తర్వాత వచ్చే ఎంక్వైరీకి వర్తిస్తుంది. సేవ్ చేస్తే ఎవరికీ కాల్ గానీ మెసేజ్ గానీ వెళ్ళదు.",
-  "hi": "यह अगली इन्क्वायरी पर लागू होगा। सेव करने से किसी को कॉल या मैसेज नहीं जाता।",
-  "kn": "ಇದು ಮುಂದಿನ ಎನ್‌ಕ್ವೈರಿಗೆ ಅನ್ವಯಿಸುತ್ತದೆ. ಸೇವ್ ಮಾಡಿದರೆ ಯಾರಿಗೂ ಕಾಲ್ ಅಥವಾ ಮೆಸೇಜ್ ಹೋಗುವುದಿಲ್ಲ.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "stl.saved": {
-  "en": "Saved. The next enquiry follows this.",
-  "te": "సేవ్ అయింది. తర్వాత వచ్చే ఎంక్వైరీ దీని ప్రకారం నడుస్తుంది.",
-  "hi": "सेव हो गया। अगली इन्क्वायरी इसी के हिसाब से चलेगी।",
-  "kn": "ಸೇವ್ ಆಯಿತು. ಮುಂದಿನ ಎನ್‌ಕ್ವೈರಿ ಇದನ್ನು ಫಾಲೋ ಮಾಡುತ್ತದೆ.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "stl.owneronly": {
-  "en": "Only the owner can change these rules.",
-  "te": "ఈ రూల్స్‌ని ఓనర్ మాత్రమే మార్చగలరు.",
-  "hi": "ये रूल्स सिर्फ़ ओनर बदल सकता है।",
-  "kn": "ಈ ರೂಲ್ಸ್ ಅನ್ನು ಓನರ್ ಮಾತ್ರ ಬದಲಿಸಬಹುದು.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "stl.consent": {
-  "en": "Only people who enquired are contacted, about their enquiry. Someone who asked you to stop is on the do-not-contact list and is left out. A number marked as Do-Not-Disturb is not called.",
-  "te": "ఎంక్వైరీ చేసినవాళ్లనే, వాళ్ల ఎంక్వైరీ గురించే కాంటాక్ట్ చేస్తాం. ఆపమని అడిగినవాళ్లు డూ-నాట్-కాంటాక్ట్ లిస్ట్‌లో ఉంటారు, వాళ్లని వదిలేస్తాం. డూ-నాట్-డిస్టర్బ్ అని మార్క్ అయిన నంబర్‌కి కాల్ వెళ్ళదు.",
-  "hi": "सिर्फ़ उन्हीं से, उनकी एंक्वायरी के बारे में, संपर्क होता है जिन्होंने एंक्वायरी की। रुकने को कहने वाले डू-नॉट-कॉन्टैक्ट लिस्ट में रहते हैं और छोड़ दिए जाते हैं। डू-नॉट-डिस्टर्ब मार्क नंबर पर कॉल नहीं होती।",
-  "kn": "ಎನ್‌ಕ್ವೈರಿ ಮಾಡಿದವರನ್ನು ಮಾತ್ರ, ಅವರ ಎನ್‌ಕ್ವೈರಿ ಬಗ್ಗೆ ಸಂಪರ್ಕಿಸುತ್ತೇವೆ. ನಿಲ್ಲಿಸಿ ಎಂದವರು ಡು-ನಾಟ್-ಕಾಂಟ್ಯಾಕ್ಟ್ ಲಿಸ್ಟ್‌ನಲ್ಲಿರುತ್ತಾರೆ, ಅವರನ್ನು ಬಿಡುತ್ತೇವೆ. ಡು-ನಾಟ್-ಡಿಸ್ಟರ್ಬ್ ಎಂದು ಮಾರ್ಕ್ ಆದ ನಂಬರ್‌ಗೆ ಕಾಲ್ ಹೋಗುವುದಿಲ್ಲ.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  },
-  "humanOnly": true
- },
- "stl.err.mfa": {
-  "en": "Saving these rules needs your two-step code first.",
-  "te": "ఈ రూల్స్ సేవ్ చేయడానికి ముందు మీ టూ-స్టెప్ కోడ్ కావాలి.",
-  "hi": "ये रूल्स सेव करने के लिए पहले आपका टू-स्टेप कोड चाहिए।",
-  "kn": "ಈ ರೂಲ್ಸ್ ಅನ್ನು ಸೇವ್ ಮಾಡಲು ಮೊದಲು ನಿಮ್ಮ ಟೂ-ಸ್ಟೆಪ್ ಕೋಡ್ ಬೇಕು.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "stl.err.forbidden": {
-  "en": "Only the owner can save these rules.",
-  "te": "ఈ రూల్స్‌ని ఓనర్ మాత్రమే సేవ్ చేయగలరు.",
-  "hi": "ये रूल्स सिर्फ़ ओनर सेव कर सकते हैं।",
-  "kn": "ಈ ರೂಲ್ಸ್ ಅನ್ನು ಓನರ್ ಮಾತ್ರ ಸೇವ್ ಮಾಡಬಹುದು.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "stl.err.invalid": {
-  "en": "One of the values is not allowed. Check the times and try again.",
-  "te": "ఒక విలువ సరిగ్గా లేదు. టైమ్స్ చూసి మళ్ళీ ప్రయత్నించండి.",
-  "hi": "इनमें से कोई वैल्यू नहीं चल सकती। समय देखकर फिर कोशिश करें।",
-  "kn": "ಒಂದು ವ್ಯಾಲ್ಯೂ ಸರಿಯಿಲ್ಲ. ಸಮಯ ನೋಡಿ ಮತ್ತೆ ಟ್ರೈ ಮಾಡಿ.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "stl.err.down": {
-  "en": "Could not save right now. Try again in a minute.",
-  "te": "ఇప్పుడు సేవ్ కాలేదు. ఒక నిమిషం తర్వాత మళ్ళీ ప్రయత్నించండి.",
-  "hi": "अभी सेव नहीं हो पाया। एक मिनट बाद फिर कोशिश करें।",
-  "kn": "ಈಗ ಸೇವ್ ಆಗಲಿಲ್ಲ. ಒಂದು ನಿಮಿಷ ಬಿಟ್ಟು ಮತ್ತೆ ಟ್ರೈ ಮಾಡಿ.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
  "cv6.rules.title": {
   "en": "Rules",
   "te": "రూల్స్",
@@ -123007,6 +122753,17 @@
    "kn": "draft"
   }
  },
+ "chats6.q.hello.rejected": {
+  "en": "The hello was not approved, so {name} got nothing. Your message still waits: it goes if they write to you. Press Cancel to stop it.",
+  "te": "హలోకి ఓకే రాలేదు, అందుకే {name} కి ఏమీ వెళ్లలేదు. మీ మెసేజ్ ఇంకా ఆగి ఉంది: వాళ్ళు మీకు మెసేజ్ చేస్తే వెళ్తుంది. ఆపాలంటే \"రద్దు చేయండి\" నొక్కండి.",
+  "hi": "हेलो को मंज़ूरी नहीं मिली, इसलिए {name} को कुछ नहीं गया। आपका मैसेज अभी इंतज़ार में है: वे आपको लिखेंगे तो चला जाएगा। रोकने के लिए \"रद्द करें\" दबाएँ।",
+  "kn": "ಹಲೋಗೆ ಒಪ್ಪಿಗೆ ಸಿಗಲಿಲ್ಲ, ಹಾಗಾಗಿ {name} ಗೆ ಏನೂ ಹೋಗಿಲ್ಲ. ನಿಮ್ಮ ಮೆಸೇಜ್ ಇನ್ನೂ ಕಾಯುತ್ತಿದೆ: ಅವರು ನಿಮಗೆ ಮೆಸೇಜ್ ಮಾಡಿದರೆ ಹೋಗುತ್ತದೆ. ನಿಲ್ಲಿಸಲು \"ರದ್ದು ಮಾಡಿ\" ಒತ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "chats6.q.hello.blocked": {
   "en": "We can't send the hello to this customer now. You can call instead.",
   "te": "ఈ కస్టమర్‌కి ఇప్పుడు హలో పంపలేం. బదులుగా కాల్ చేయవచ్చు.",
@@ -128264,11 +128021,33 @@
    "kn": "draft"
   }
  },
+ "jobs.sell.say.apart": {
+  "en": "Put each item on its own line, or a comma between them.",
+  "te": "ఒక్కో ఐటమ్ ఒక్కో లైన్‌లో రాయండి, లేదా మధ్యలో కామా పెట్టండి.",
+  "hi": "हर आइटम अलग लाइन में लिखें, या बीच में कॉमा लगाएं।",
+  "kn": "ಪ್ರತಿ ಐಟಂ ಅನ್ನು ಬೇರೆ ಲೈನ್‌ನಲ್ಲಿ ಬರೆಯಿರಿ, ಅಥವಾ ಮಧ್ಯೆ ಕಾಮಾ ಹಾಕಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.say.again": {
+  "en": "Saved. I left out these words. Please correct them.",
+  "te": "సేవ్ అయింది. ఈ మాటలు చేర్చలేదు. వీటిని సరిచేయండి.",
+  "hi": "सेव हो गया। ये शब्द नहीं जोड़े। इन्हें ठीक करें।",
+  "kn": "ಸೇವ್ ಆಯಿತು. ಈ ಮಾತುಗಳನ್ನು ಸೇರಿಸಿಲ್ಲ. ಇವನ್ನು ಸರಿ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "jobs.sell.say.sure_all": {
-  "en": "Are these prices right?",
-  "te": "ఈ ధరలు సరిగ్గా ఉన్నాయా?",
-  "hi": "क्या ये कीमतें सही हैं?",
-  "kn": "ಈ ಬೆಲೆಗಳು ಸರಿ ಇವೆಯೇ?",
+  "en": "Are these {n} prices right?",
+  "te": "ఈ {n} ధరలు సరిగ్గా ఉన్నాయా?",
+  "hi": "क्या ये {n} कीमतें सही हैं?",
+  "kn": "ಈ {n} ಬೆಲೆಗಳು ಸರಿ ಇವೆಯೇ?",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -129617,6 +129396,259 @@
    "kn": "reviewed"
   }
  },
+ "jobs.sell.unit.sq_ft": {
+  "en": "sq ft",
+  "te": "చ.అ.",
+  "hi": "वर्ग फ़ुट",
+  "kn": "ಚ.ಅ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.unit.sq_ft.one": {
+  "en": "sq ft",
+  "te": "చ.అ.",
+  "hi": "वर्ग फ़ुट",
+  "kn": "ಚ.ಅ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.unit.sq_m": {
+  "en": "sq m",
+  "te": "చ.మీ.",
+  "hi": "वर्ग मीटर",
+  "kn": "ಚ.ಮೀ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.unit.sq_m.one": {
+  "en": "sq m",
+  "te": "చ.మీ.",
+  "hi": "वर्ग मीटर",
+  "kn": "ಚ.ಮೀ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.unit.box": {
+  "en": "boxes",
+  "te": "బాక్సులు",
+  "hi": "बॉक्स",
+  "kn": "ಬಾಕ್ಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.unit.box.one": {
+  "en": "box",
+  "te": "బాక్స్",
+  "hi": "बॉक्स",
+  "kn": "ಬಾಕ್ಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.unit.bag": {
+  "en": "bags",
+  "te": "బ్యాగులు",
+  "hi": "बोरियाँ",
+  "kn": "ಚೀಲಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.unit.bag.one": {
+  "en": "bag",
+  "te": "బ్యాగ్",
+  "hi": "बोरी",
+  "kn": "ಚೀಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.unit.tonne": {
+  "en": "tonnes",
+  "te": "టన్నులు",
+  "hi": "टन",
+  "kn": "ಟನ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.unit.tonne.one": {
+  "en": "tonne",
+  "te": "టన్ను",
+  "hi": "टन",
+  "kn": "ಟನ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.unit.cft": {
+  "en": "cft",
+  "te": "ఘన అడుగులు",
+  "hi": "घन फ़ुट",
+  "kn": "ಘನ ಅಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.unit.cft.one": {
+  "en": "cft",
+  "te": "ఘన అడుగు",
+  "hi": "घन फ़ुट",
+  "kn": "ಘನ ಅಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.unit.truckload": {
+  "en": "truckloads",
+  "te": "ట్రక్ లోడ్లు",
+  "hi": "ट्रक लोड",
+  "kn": "ಟ್ರಕ್ ಲೋಡ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.unit.truckload.one": {
+  "en": "truckload",
+  "te": "ట్రక్ లోడ్",
+  "hi": "ट्रक लोड",
+  "kn": "ಟ್ರಕ್ ಲೋಡ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.unit.none": {
+  "en": "(unit not known)",
+  "te": "(యూనిట్ తెలియదు)",
+  "hi": "(यूनिट पता नहीं)",
+  "kn": "(ಯೂನಿಟ್ ಗೊತ್ತಿಲ್ಲ)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.unit.pick": {
+  "en": "Choose",
+  "te": "ఎంచుకోండి",
+  "hi": "चुनें",
+  "kn": "ಆರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.err.unit": {
+  "en": "Choose what it is counted in, like piece, kg or bag.",
+  "te": "ఇది ఎలా లెక్కిస్తారో ఎంచుకోండి, ఉదాహరణకు పీస్, కేజీ లేదా బ్యాగు.",
+  "hi": "चुनें कि इसे किसमें गिनते हैं, जैसे पीस, किलो या बोरी।",
+  "kn": "ಇದನ್ನು ಹೇಗೆ ಎಣಿಸುತ್ತೀರಿ ಎಂದು ಆರಿಸಿ, ಉದಾಹರಣೆಗೆ ಪೀಸ್, ಕೆಜಿ ಅಥವಾ ಚೀಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.u.unit_said": {
+  "en": "I do not know the unit “{word}”. Choose what it is counted in.",
+  "te": "“{word}” అనే యూనిట్ నాకు తెలియదు. ఇది ఎలా లెక్కిస్తారో ఎంచుకోండి.",
+  "hi": "मुझे “{word}” यूनिट पता नहीं। चुनें कि इसे किसमें गिनते हैं।",
+  "kn": "“{word}” ಎಂಬ ಯೂನಿಟ್ ನನಗೆ ಗೊತ್ತಿಲ್ಲ. ಇದನ್ನು ಹೇಗೆ ಎಣಿಸುತ್ತೀರಿ ಎಂದು ಆರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.u.unit_amount": {
+  "en": "This price is for “{word}”, all of it. Tap Change, write the price for one, and choose what it is counted in.",
+  "te": "ఈ ధర మొత్తం “{word}”కి. ‘మార్చండి’ నొక్కి, ఒక్కదాని ధర రాసి, ఎలా లెక్కిస్తారో ఎంచుకోండి.",
+  "hi": "यह कीमत पूरे “{word}” की है। ‘बदलें’ दबाएँ, एक की कीमत लिखें और चुनें कि किसमें गिनते हैं।",
+  "kn": "ಈ ಬೆಲೆ ಪೂರ್ತಿ “{word}”ಗೆ. ‘ಬದಲಿಸಿ’ ಒತ್ತಿ, ಒಂದರ ಬೆಲೆ ಬರೆದು, ಹೇಗೆ ಎಣಿಸುತ್ತೀರಿ ಎಂದು ಆರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.u.unit_all": {
+  "en": "Items without a unit: what are they counted in?",
+  "te": "యూనిట్ లేని ఐటమ్‌లు: వాటిని ఎలా లెక్కిస్తారు?",
+  "hi": "बिना यूनिट वाले आइटम: इन्हें किसमें गिनते हैं?",
+  "kn": "ಯೂನಿಟ್ ಇಲ್ಲದ ಐಟಮ್ಸ್: ಅವುಗಳನ್ನು ಹೇಗೆ ಎಣಿಸುತ್ತೀರಿ?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.u.unit_word": {
+  "en": "Items with “{word}”: what are they counted in?",
+  "te": "“{word}” అని ఉన్న ఐటమ్‌లు: వాటిని ఎలా లెక్కిస్తారు?",
+  "hi": "“{word}” वाले आइटम: इन्हें किसमें गिनते हैं?",
+  "kn": "“{word}” ಎಂದಿರುವ ಐಟಮ್ಸ್: ಅವುಗಳನ್ನು ಹೇಗೆ ಎಣಿಸುತ್ತೀರಿ?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.uploaded": {
+  "en": "This item comes from the price list you uploaded. You can change it on the Price list page.",
+  "te": "ఈ ఐటమ్ మీరు అప్‌లోడ్ చేసిన ప్రైస్ లిస్ట్‌లోనిది. దీన్ని ప్రైస్ లిస్ట్ పేజీలో మార్చవచ్చు.",
+  "hi": "यह आइटम आपकी अपलोड की हुई प्राइस लिस्ट से है। इसे प्राइस लिस्ट पेज पर बदल सकते हैं।",
+  "kn": "ಈ ಐಟಮ್ ನೀವು ಅಪ್‌ಲೋಡ್ ಮಾಡಿದ ಪ್ರೈಸ್ ಲಿಸ್ಟ್‌ನದು. ಇದನ್ನು ಪ್ರೈಸ್ ಲಿಸ್ಟ್ ಪೇಜ್‌ನಲ್ಲಿ ಬದಲಿಸಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.uploaded.go": {
+  "en": "Open the price list",
+  "te": "ప్రైస్ లిస్ట్ తెరవండి",
+  "hi": "प्राइस लिस्ट खोलें",
+  "kn": "ಪ್ರೈಸ್ ಲಿಸ್ಟ್ ತೆರೆಯಿರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "jobs.sell.err.name": {
   "en": "Please write a name.",
   "te": "పేరు రాయండి.",
@@ -129960,14 +129992,14 @@
   }
  },
  "jobs.sell.note.unit_missing": {
-  "en": "No unit was said (piece, metre, kg). I used piece. Change it if that is wrong.",
-  "te": "యూనిట్ చెప్పలేదు (పీస్, మీటర్, కేజీ). పీస్ అని తీసుకున్నాను. తప్పైతే మార్చండి.",
-  "hi": "यूनिट नहीं बताई गई (पीस, मीटर, किलो)। मैंने पीस लिया है। गलत हो तो बदलें।",
-  "kn": "ಯೂನಿಟ್ ಹೇಳಿಲ್ಲ (ಪೀಸ್, ಮೀಟರ್, ಕೆಜಿ). ಪೀಸ್ ಎಂದು ತೆಗೆದುಕೊಂಡಿದ್ದೇನೆ. ತಪ್ಪಾದರೆ ಬದಲಿಸಿ.",
+  "en": "I did not find a unit (piece, metre, kg), so I left it empty. Choose it before you save.",
+  "te": "యూనిట్ (పీస్, మీటర్, కేజీ) కనిపించలేదు, అందుకే ఖాళీగా వదిలాను. సేవ్ చేసే ముందు ఎంచుకోండి.",
+  "hi": "यूनिट (पीस, मीटर, किलो) नहीं मिली, इसलिए खाली छोड़ी है। सेव करने से पहले चुनें।",
+  "kn": "ಯೂನಿಟ್ (ಪೀಸ್, ಮೀಟರ್, ಕೆಜಿ) ಸಿಗಲಿಲ್ಲ, ಅದಕ್ಕೇ ಖಾಲಿ ಬಿಟ್ಟಿದ್ದೇನೆ. ಸೇವ್ ಮಾಡುವ ಮೊದಲು ಆರಿಸಿ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "jobs.sell.note.too_many": {
@@ -154524,14 +154556,14 @@
   }
  },
  "il.held.no_minutes": {
-  "en": "Waiting: no call minutes left",
-  "te": "ఆగి ఉంది: కాల్ నిమిషాలు అయిపోయాయి",
-  "hi": "रुकी है: कॉल मिनट ख़त्म हो गए",
-  "kn": "ಕಾಯುತ್ತಿದೆ: ಕಾಲ್ ನಿಮಿಷಗಳು ಮುಗಿದಿವೆ",
+  "en": "Waiting: calls are on hold, see your plan",
+  "te": "ఎదురుచూస్తోంది: కాల్స్ ప్రస్తుతం ఆగి ఉన్నాయి, మీ ప్లాన్ చూడండి",
+  "hi": "इंतज़ार में: कॉल अभी रुकी हुई हैं, अपना प्लान देखें",
+  "kn": "ಕಾಯುತ್ತಿದೆ: ಕಾಲ್ಸ್ ಸದ್ಯಕ್ಕೆ ನಿಂತಿವೆ, ನಿಮ್ಮ ಪ್ಲಾನ್ ನೋಡಿ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "il.held.rule_paused": {

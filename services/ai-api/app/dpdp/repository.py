@@ -87,5 +87,12 @@ class PostgrestDpdpRepository:
     def lapse_erase(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
         return self._rpc.object(token, "scheduler_lapse_erase", {"p_tenant_id": str(tenant_id)})
 
+    def claim_failed(self, token: str, kind: str, ref: uuid.UUID) -> dict[str, Any]:
+        return self._rpc.object(token, "scheduler_claim_failed", {"p_kind": kind, "p_ref": str(ref)})
+
+    def mail_failed(self, token: str, kind: str, tenant_id: uuid.UUID | None, ref: uuid.UUID, sent: int) -> dict[str, Any]:
+        """This mail could not be sent or marked: it waits before it is offered again (app/claim_waits.py). A mail about a public form has no shop."""
+        return self._rpc.object(token, "scheduler_mail_failed", {"p_kind": kind, "p_tenant_id": None if tenant_id is None else str(tenant_id), "p_ref": str(ref), "p_sent": sent})
+
     def purge_logs(self, token: str) -> dict[str, Any]:
         return self._rpc.object(token, "privacy_worker_purge_logs", {})

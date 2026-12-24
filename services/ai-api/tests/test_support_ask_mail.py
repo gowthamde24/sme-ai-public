@@ -68,6 +68,25 @@ def test_a_failed_send_is_not_marked_and_no_address_sends_nothing() -> None:
     assert SupportAskMails(repo, sender, None).run("tok") == 0 and sender.sent == [] and repo.marked == []  # type: ignore[arg-type]
 
 
+def test_a_request_that_cannot_be_mailed_waits_and_the_next_one_goes() -> None:
+    waits: list[tuple[str, uuid.UUID, uuid.UUID, int]] = []
+
+    class Waits(Repo):
+        def mail_failed(self, token: str, kind: str, tenant_id: uuid.UUID, ref: uuid.UUID, sent: int) -> dict[str, Any]:
+            waits.append((kind, tenant_id, ref, sent))
+            return {"tries": 1}
+
+        def support_ask_mark(self, token: str, request_id: uuid.UUID) -> None:
+            if request_id == third:
+                raise RepositoryError("down")
+            super().support_ask_mark(token, request_id)
+
+    other, third = uuid.UUID(int=0xC), uuid.UUID(int=0xD)
+    repo, sender = Waits([{**ITEM, "emails": []}, {**ITEM, "id": str(third)}, {**ITEM, "id": str(other)}]), Sender()
+    assert SupportAskMails(repo, sender, None).run("tok") == 1 and repo.marked == [other]  # type: ignore[arg-type]
+    assert waits == [("mail_support", TENANT, REQ, 0), ("mail_support", TENANT, third, 2)], "nobody has the first; the second went out and only its mark is missing"
+
+
 def test_a_broken_item_is_skipped_and_a_database_failure_is_not_hidden() -> None:
     repo, sender = Repo([{"emails": ["a@example.test"]}, ITEM]), Sender()
     assert SupportAskMails(repo, sender, None).run("tok") == 1 and repo.marked == [REQ]  # type: ignore[arg-type]

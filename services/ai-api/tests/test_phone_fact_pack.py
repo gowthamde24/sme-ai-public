@@ -19,6 +19,7 @@ from app.talk_training.guard import SAFE, GuardedTts
 from app.telephony import fact_pack
 from app.telephony.inbound_routes import phone_parts
 from app.telephony.inbound_store import InboundStore
+from app.units import SELL_UNITS
 
 IST = ZoneInfo("Asia/Kolkata")
 TUE_11 = datetime(2026, 11, 3, 11, 0, tzinfo=IST)
@@ -243,3 +244,8 @@ def test_a_price_per_bag_or_square_foot_is_said_with_that_unit() -> None:
     ]}
     text = text_of(fact_pack.build(raw, now=TUE_11))
     assert "Cement: Rs 380 per bag" in text and "Paver: Rs 55 per square foot" in text and "sq_ft" not in text
+    said = {"piece": "piece", "metre": "metre", "kg": "kg", "set": "set", "dozen": "dozen", "sq_ft": "square foot", "sq_m": "square metre", "box": "box", "bag": "bag", "tonne": "tonne", "cft": "cubic foot", "truckload": "truckload"}
+    assert set(said) == set(SELL_UNITS)
+    for unit, word in said.items():   # a rate of "What you sell" (tier), from ten
+        line = text_of(fact_pack.build({"prices": [{"name": "Item", "unit": unit, "paise": 38000, "moq": 10, "tax_bps": None, "tier": True}]}, now=TUE_11))
+        assert f"Item: Rs 380 per {word} when you buy 10 or more" in line, unit

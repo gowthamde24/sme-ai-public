@@ -6,7 +6,7 @@ import { bool, oneOf, optStr, readRows, rec, str } from "./shape";
 
 /**
  * An employee's call list and its outgoing goal (C1's docs/contracts/outgoing-employee.md). SERVER ONLY, with the person's own token.
- *   PUT /employees/{id} {outgoing:{goal}}   GET /employees/{id}/call-list   POST .../people   PUT .../people/{pid}   POST .../people/{pid}/release (our API has no DELETE routes; planner, 1 Dec)   POST .../start
+ *   PUT /employees/{id} {outgoing:{goal}}   GET /employees/{id}/call-list   POST .../people   PUT .../people/{pid}   DELETE .../people/{pid} (takes the person off this list only)   POST .../start
  */
 const employeePath = (tenantId: string, employeeId: string): string => {
   if (!isCanonicalUuid(tenantId) || !isCanonicalUuid(employeeId)) throw new ApiContractError("id");
@@ -59,7 +59,7 @@ export async function setCallAgreement(token: string, tenantId: string, employee
   await apiRequest(personPath(tenantId, employeeId, personId), token, { method: "PUT", body: JSON.stringify({ agreement: wireAgreement(agreement) }) });
 }
 export async function releaseCallPerson(token: string, tenantId: string, employeeId: string, personId: string): Promise<void> {
-  await apiRequest(`${personPath(tenantId, employeeId, personId)}/release`, token, { method: "POST" });
+  await apiRequest(personPath(tenantId, employeeId, personId), token, { method: "DELETE" });
 }
 export async function startCalls(token: string, tenantId: string, employeeId: string): Promise<void> {
   await apiRequest(`${listPath(tenantId, employeeId)}/start`, token, { method: "POST" });

@@ -7,7 +7,8 @@ import * as React from "react";
 import type { BatchAnswer, BatchItem, Done } from "@/lib/outreach/types";
 
 import { PlanCard, type ApproveResult } from "../plan-card/PlanCard";
-import { alertBox, btnMain, btnQuiet, mutedText, okBox, surface } from "../ui";
+import { InlineError } from "../ds/InlineError";
+import { alertBox, btnMain, btnQuiet, link, mutedText, okBox, surface } from "../ui";
 import { makeT, type Words } from "../words";
 
 /**
@@ -21,11 +22,16 @@ export type BatchActions = {
 };
 const REFRESH_MS = 3000;
 
-export function BatchView({ words, initial, items, canApprove, canDecide, canCancel, simulated, channelWords, goalWord, whenText, actions, securityHref, addLeadsHref = null }: { words: Words; initial: BatchAnswer; items: readonly BatchItem[]; canApprove: boolean; canDecide: boolean; canCancel: boolean; simulated: boolean; channelWords: Readonly<Record<string, string>>; goalWord: string; whenText: string; actions: BatchActions; securityHref: string; /** where leads are added, for the plain line when this plan has nobody in it */ addLeadsHref?: string | null }) {
+export function BatchView({ words, initial, items: read, leftOut, paging: pages, canApprove, canDecide, canCancel, simulated, channelWords, goalWord, whenText, actions, securityHref, addLeadsHref = null }: { words: Words; initial: BatchAnswer; /** one page of the people; null = they could not be read */ items: readonly BatchItem[] | null; /** the first page, when `items` is a later one */ leftOut?: readonly BatchItem[]; /** links to the other pages of people */ paging?: { open: boolean; first: string | null; next: string | null }; canApprove: boolean; canDecide: boolean; canCancel: boolean; simulated: boolean; channelWords: Readonly<Record<string, string>>; goalWord: string; whenText: string; actions: BatchActions; securityHref: string; /** where leads are added, for the plain line when this plan has nobody in it */ addLeadsHref?: string | null }) {
   const t = makeT(words);
+  // a refresh that could not read the people keeps the last list that was read: the plan refreshes every 3 seconds, and one failed read is no reason to take the names away
+  const [good, setGood] = React.useState({ items: read, paging: pages });
+  if (read !== null && good.items !== read) setGood({ items: read, paging: pages });
+  const items = read ?? good.items ?? [];
+  const paging = read === null && good.items !== null ? good.paging : pages;
   const router = useRouter();
   const [ans, setAns] = React.useState(initial);
-  const [excluded, setExcluded] = React.useState<ReadonlySet<string>>(() => new Set(items.filter((i) => i.reason === "excluded").map((i) => i.contactId)));
+  const [excluded, setExcluded] = React.useState<ReadonlySet<string>>(() => new Set((leftOut ?? items).filter((i) => i.reason === "excluded").map((i) => i.contactId)));
   const [note, setNote] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
   // the page reads again while a batch runs: what it hands over replaces what was here (derived during render, not in an effect)
@@ -81,6 +87,11 @@ export function BatchView({ words, initial, items, canApprove, canDecide, canCan
   const state = status === "planned" ? "planned" : status === "running" ? "running" : status === "paused" ? "paused" : status === "done" ? "done" : "cancelled";
   // a source with no leads is no dead end (owner's walkthrough, 23 Dec): the plan says so in plain words and where to add them
   const nobody = state === "planned" && plan.ready + excluded.size === 0;
+  const firstPage = paging?.first ? (
+    <Link prefetch={false} href={paging.first} className={link}>
+      {t("il.first_page")}
+    </Link>
+  ) : null;
   return (
     <div data-part="batch" data-status={status} className="flex flex-col gap-4">
       {nobody ? (
@@ -122,6 +133,7 @@ export function BatchView({ words, initial, items, canApprove, canDecide, canCan
           <p aria-live="polite" className="text-base font-semibold">
             {t("ol.progress.of", { done: pr.done, total: pr.total })}
           </p>
+          {pr.messagesNotSent ? <p className="text-base font-semibold">{t(pr.messagesNotSent === 1 ? "ol.progress.notsent.one" : "ol.progress.notsent.other", { n: pr.messagesNotSent })}</p> : null}
           <p className={`${mutedText} !mt-0`}>{t("ol.progress.detail", { calls: pr.callsMade, connected: pr.connected, interested: pr.interested, minutes: pr.minutesUsed })}</p>
           {status === "paused" ? <p className={`${okBox} !mt-0`}>{t(ans.batch.pausedReason === "cap_calls" ? "ol.paused.cap_calls" : ans.batch.pausedReason === "cap_minutes" ? "ol.paused.cap_minutes" : ans.batch.pausedReason === "billing" ? "ol.paused.billing" : ans.batch.pausedReason === "staff" ? "ol.paused.staff" : "ol.paused.owner")}</p> : null}
           {canDecide ? (
@@ -148,17 +160,42 @@ export function BatchView({ words, initial, items, canApprove, canDecide, canCan
       {canCancel && status === "planned" ? (
         <p className={mutedText}>{t("ol.planned.note")}</p>
       ) : null}
-      {items.length > 0 ? (
-        <details data-part="people" className={surface}>
-          <summary className="min-h-11 cursor-pointer text-base font-semibold">{t("ol.people", { n: items.length })}</summary>
+      {read === null && good.items === null ? (
+        <div data-part="people-unread">
+          <InlineError text={t("ol.people.na")} retry={t("cv6.retry")} />
+          {firstPage}
+        </div>
+      ) : null}
+      {items.length > 0 || (paging?.first && good.items !== null) ? (
+        <details id="people" data-part="people" className={`${surface} scroll-mt-24`} open={paging?.open}>
+          <summary className="min-h-11 cursor-pointer text-base font-semibold">{t("ol.people", { n: Math.max(ans.plan.count, pr?.total ?? 0, items.length) })}</summary>
           <ul className="mt-2 flex flex-col divide-y divide-line">
             {items.map((i) => (
               <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <span className="min-w-0 break-words font-medium">{i.name}</span>
-                <span className="text-sm text-muted">{i.status === "skipped" ? t(`ol.skip.${i.reason ?? "other"}` as "ol.skip.other") : t(`ol.item.${i.status}` as "ol.item.waiting")}</span>
+                {/* a message that waits or did not go is never called done or sent; a list that also calls keeps "done": the call was made */}
+                {ans.batch.channel === "whatsapp" && i.status === "done" && i.messageStatus && i.messageStatus !== "sent" ? null : (
+                  <span className="text-sm text-muted">{i.status === "skipped" ? t(words[`ol.skip.${i.reason}`] ? `ol.skip.${i.reason}` : "ol.skip.other") : t(`ol.item.${i.status}` as "ol.item.waiting")}</span>
+                )}
+                {i.messageStatus && words[`tk.ms.${i.messageStatus}`] ? (
+                  <span data-part="item-message" className="basis-full text-sm text-muted">
+                    {channelWords.whatsapp ?? "WhatsApp"}: {t(`tk.ms.${i.messageStatus}`)}
+                    {i.messageReason && words[`chats6.ns.${i.messageReason}`] ? <span className="block">{t(`chats6.ns.${i.messageReason}`)}</span> : null}
+                  </span>
+                ) : null}
               </li>
             ))}
           </ul>
+          {paging?.next || firstPage ? (
+            <p className="m-0 mt-2 flex flex-wrap gap-4" data-part="people-pages">
+              {paging?.next ? (
+                <Link prefetch={false} href={paging.next} className={link}>
+                  {t("ol.people.next", { n: items.length })}
+                </Link>
+              ) : null}
+              {firstPage}
+            </p>
+          ) : null}
         </details>
       ) : null}
     </div>

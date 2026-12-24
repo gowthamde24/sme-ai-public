@@ -25,5 +25,5 @@ Up to 50 calls a day
 [button type=button: Approve all (9)]
 One approval covers everyone who is ticked. Nothing is called or sent before you approve.
 Nothing has been called or sent. The plan waits for your approval.
-summary: Everyone in this plan (1)
+summary: Everyone in this plan (12)
 - Ravi K. waiting for approval

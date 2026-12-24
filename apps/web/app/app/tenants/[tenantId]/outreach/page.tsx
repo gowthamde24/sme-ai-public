@@ -126,6 +126,7 @@ export default async function OutreachPage({ params, searchParams }: PageProps<"
                     <p className={`${mutedText} !mt-0`}>
                       {gn[batch.goal]} · {words[`ol.plans.people`]?.replace("{n}", String(plan.count))} · {formatRupeesShort(plan.estimatedCostPaise)}
                       {progress ? ` · ${words["ol.progress.of"]?.replace("{done}", String(progress.done)).replace("{total}", String(progress.total))}` : ""}
+                      {progress?.messagesNotSent ? ` · ${words[progress.messagesNotSent === 1 ? "ol.progress.notsent.one" : "ol.progress.notsent.other"]?.replace("{n}", String(progress.messagesNotSent))}` : ""}
                     </p>
                   </div>
                   <span className={statusPill(batch.status)}>{words[`pc.state.${batch.status === "cancelled" ? "cancelled" : batch.status}`]}</span>
@@ -185,6 +186,7 @@ export default async function OutreachPage({ params, searchParams }: PageProps<"
                 <p className={`${mutedText} !mt-0`}>
                   {gn[batch.goal]} · {words[`ol.plans.people`]?.replace("{n}", String(plan.count))} · {formatRupeesShort(plan.estimatedCostPaise)}
                   {progress ? ` · ${words["ol.progress.of"]?.replace("{done}", String(progress.done)).replace("{total}", String(progress.total))}` : ""}
+                  {progress?.messagesNotSent ? ` · ${words[progress.messagesNotSent === 1 ? "ol.progress.notsent.one" : "ol.progress.notsent.other"]?.replace("{n}", String(progress.messagesNotSent))}` : ""}
                 </p>
               </div>
               <span className={statusPill(batch.status)}>{words[`pc.state.${batch.status === "cancelled" ? "cancelled" : batch.status}`]}</span>

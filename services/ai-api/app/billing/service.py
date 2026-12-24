@@ -30,8 +30,9 @@ from app.billing.errors import (
 )
 from app.billing.provider import BillingProvider, CreateSubscription, OneOffCharge, ProviderEvent
 from app.billing.repository import BillingRepository
+from app.claim_waits import put_back
 from app.crm.repository import NotFoundError
-from app.tenancy.repository import RepositoryError
+from app.tenancy.repository import RepositoryError, TokenRejected
 
 logger = logging.getLogger("app.billing")
 ACCESS_TTL_SECONDS = 30.0
@@ -241,8 +242,12 @@ class BillingService:
                 self._provider.set_trial_end(str(row["provider_ref"]), datetime.fromisoformat(str(row["trial_ends_at"])))
                 self._repo.trial_clock_mark(worker_token, uuid.UUID(str(row["tenant_id"])))
                 done += 1
-            except (KeyError, ValueError, RepositoryError) as exc:
-                logger.warning("billing: a trial end date could not be passed on (%s)", exc.__class__.__name__)   # tried again at the next tick
+            except TokenRejected:
+                raise
+            except Exception as exc:   # one shop never stops the next (NotSupportedError, the provider did not answer, is no RepositoryError)
+                logger.warning("billing: a trial end date could not be passed on (%s)", exc.__class__.__name__)   # tried again after a wait
+                if row.get("tenant_id"):
+                    put_back(self._repo, worker_token, "trial_clock", uuid.UUID(str(row["tenant_id"])))
         return done
 
     def advance(self, worker_token: str, now: datetime | None = None) -> list[AppliedEvent]:

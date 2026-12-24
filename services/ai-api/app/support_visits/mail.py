@@ -11,10 +11,11 @@ from __future__ import annotations
 import hashlib
 import logging
 import uuid
+from functools import partial
 from typing import Any, Protocol
 
 from app.billing.mail import Email, EmailSender, to_html
-from app.tenancy.repository import RepositoryError
+from app.claim_waits import mail_owners
 
 logger = logging.getLogger("app.support_visits.mail")
 
@@ -49,7 +50,7 @@ class SupportAskRepository(Protocol):
 
 
 class SupportAskMails:
-    """One pass of the worker: the open requests whose Owner has not been told, mailed and then marked (a failed send is NOT marked)."""
+    """One pass of the worker: the open requests whose Owner has not been told, mailed and then marked. One that fails is not marked and waits (app/claim_waits.py), so it does not hold the place of the next."""
 
     def __init__(self, repository: SupportAskRepository, sender: EmailSender, base_url: str | None, *, limit: int = 20) -> None:
         self._repo, self._sender, self._base, self._limit = repository, sender, base_url, limit
@@ -59,20 +60,16 @@ class SupportAskMails:
         for item in self._repo.support_asks_due(token, self._limit):
             try:
                 request_id = uuid.UUID(str(item["id"]))
-                emails = [str(x) for x in item.get("emails") or [] if isinstance(x, str) and "@" in x]
-                if not emails:
-                    continue   # no confirmed address: nothing is sent and nothing is marked (the Today item is still there)
-                ok = True
-                for address in emails:
-                    ok = bool(self._sender.send(compose(item, address, self._base))) and ok
-                if ok:
-                    self._repo.support_ask_mark(token, request_id)
-                    sent += 1
+                tenant = uuid.UUID(str(item["tenant_id"]))
+                # no confirmed address: nothing is sent and nothing is marked, it waits (the Today item is still there)
+                row = {**item, "wait_ref": str(request_id)}
+                sent += int(mail_owners(self._repo, token, "mail_support", tenant, row, partial(self._send, item), partial(self._repo.support_ask_mark, token, request_id)))
             except (KeyError, ValueError):
                 logger.error("support ask e-mails: an unexpected item was skipped")
-            except RepositoryError:
-                raise
         return sent
+
+    def _send(self, item: dict[str, Any], address: str) -> bool:
+        return bool(self._sender.send(compose(item, address, self._base)))
 
 
 class PostgrestSupportAskRepository:
@@ -86,3 +83,6 @@ class PostgrestSupportAskRepository:
 
     def support_ask_mark(self, token: str, request_id: uuid.UUID) -> None:
         self._rpc.object(token, "scheduler_support_ask_mark", {"p_request_id": str(request_id)})
+
+    def mail_failed(self, token: str, kind: str, tenant_id: uuid.UUID, ref: uuid.UUID, sent: int) -> dict[str, Any]:
+        return self._rpc.object(token, "scheduler_mail_failed", {"p_kind": kind, "p_tenant_id": str(tenant_id), "p_ref": str(ref), "p_sent": sent})

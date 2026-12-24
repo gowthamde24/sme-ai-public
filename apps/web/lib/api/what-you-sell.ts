@@ -160,17 +160,19 @@ function parseDraft(style: SellStyle, row: unknown, id: string): SellEntry {
   }
   if (style === "courses") return parseCourse({ ...x, batch: x.batch ?? "", seats: x.seats ?? { state: "open" } });
   if (style === "pricelist") {
-    // a rate without a price is left out (the owner types it); the quantity word and the smallest order the draft did not state are the plain ones
+    // a rate without a price is left out (the owner types it); a smallest order the draft did not state is 1; a unit it did not state, or one we do not know, stays EMPTY for the owner to choose (never a piece by itself)
     const rates = (Array.isArray(x.rates) ? x.rates : []).filter((r) => isRecord(r) && r.rate_paise !== null && r.rate_paise !== undefined);
     const moq = x.moq ?? 1;
-    const e = parsePrice({ ...x, unit: x.unit ?? "piece", moq, rates: rates.length > 0 ? rates : [{ from_qty: moq, rate_paise: 0 }] });
+    const unit = QTY_UNITS.find((q) => q === x.unit) ?? null;
+    const said = unit === null ? [x.unit_said, x.unit].find((w): w is string => typeof w === "string" && w.trim() !== "") : undefined;
+    const e: PriceEntry = { ...parsePrice({ ...x, unit: unit ?? "piece", moq, rates: rates.length > 0 ? rates : [{ from_qty: moq, rate_paise: 0 }] }), unit, ...(unit === null ? { unitSaid: (said ?? "").trim().slice(0, 24), ...(x.whole_amount === true ? { whole: true } : {}) } : {}) };
     return rates.length > 0 ? e : { ...e, rates: [] };
   }
   return bad("draft style");
 }
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
-export type SellReading = { entries: SellEntry[]; unclear: boolean; notes: SellNote[] };
+export type SellReading = { entries: SellEntry[]; unclear: boolean; notes: SellNote[]; /** the owner's own words that were not read, word for word (an API that names them; none: []) */ left: string[] };
 /** `{style, drafts[], unclear, notes[{code, row?}]}`: at most 20 drafts; a draft the web cannot read is left out, a note with a code the web has no sentence for is left out (never shown as a raw code). */
 export function parseSellReading(json: unknown, style: SellStyle): SellReading {
   const x = rec(json, "reading");
@@ -186,9 +188,11 @@ export function parseSellReading(json: unknown, style: SellStyle): SellReading {
   const notes: SellNote[] = [];
   for (const n of Array.isArray(x.notes) ? x.notes.slice(0, 40) : []) {
     if (!isRecord(n) || !(NOTE_CODES as readonly unknown[]).includes(n.code)) continue;
+    if (n.code === "unit_missing" && n.said === true) continue; // the row itself names the word (`unit_said`)
     notes.push({ code: n.code as SellNote["code"], row: typeof n.row === "number" && Number.isSafeInteger(n.row) && n.row >= 1 && n.row <= MAX_DRAFTS ? n.row : null });
   }
-  return { entries, unclear: x.unclear === true, notes };
+  const left = Array.isArray(x.left) ? x.left.filter((w): w is string => typeof w === "string" && w.trim() !== "").slice(0, MAX_DRAFTS).map((w) => w.slice(0, 600)) : []; // whole: they go back into the box
+  return { entries, unclear: x.unclear === true, notes, left };
 }
 
 /** What a write sends: the whole entry (never the id: it is in the path), closed words and whole paise. Products are never sent (the catalogue routes are theirs). */
@@ -330,7 +334,7 @@ export async function readWhatYouSell(token: string, tenantId: string, style: Se
         id: r.sku,
         name: r.name,
         moq: Math.max(1, r.minimum_order_quantity),
-        unit: r.sale_unit === "set" ? "set" : "piece",
+        unit: QTY_UNITS.find((q) => q === r.sale_unit) ?? null, // a unit we do not know is said to be unknown, never shown as a piece
         rates: [{ fromQty: Math.max(1, r.minimum_order_quantity), ratePaise: r.unit_price_paise }],
         goodUntil: null,
       }));

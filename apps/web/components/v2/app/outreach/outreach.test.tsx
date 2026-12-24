@@ -16,7 +16,7 @@ import { HotLeads } from "./HotLeads";
 import { MOCK_POLICY, MOCK_TEMPLATES } from "@/lib/outreach/mock";
 import { RulesPanel } from "./RulesPanel";
 
-const words = Object.fromEntries(Object.entries(appDict("en") as Record<string, string>).filter(([k]) => /^(ol|pc|ld)\./.test(k)));
+const words = Object.fromEntries(Object.entries(appDict("en") as Record<string, string>).filter(([k]) => /^(ol|pc|ld|tk\.ms|chats6\.ns)\.|^(il\.first_page|cv6\.retry)$/.test(k)));
 const t0 = new Date("2026-10-27T10:00:00.000Z");
 const input: BatchInput = { batchId: "22222222-2222-4222-8222-222222222222", name: "IndiaMART leads", goal: "site_visit", channel: "call", language: "te", who: { kind: "source", source: "indiamart", status: "new", since: null }, questions: ["What is your budget?"], messageText: null, windowDays: 7, maxCallsPerDay: 50, maxTotalMinutes: null };
 const batch = newBatch(input, t0);
@@ -93,6 +93,78 @@ describe("one batch of leads (the plan card, then progress)", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("second sign-in step");
     expect(screen.getByRole("link", { name: "Set it up" })).toHaveAttribute("href", "/app/security");
   });
+  it("a person's message is what the outbox says now: never done or sent while it waits or failed, and why", () => {
+    const [one] = itemsOf(batch, t0);
+    const item = (n: number, over: Partial<typeof one>) => ({ ...one, id: `44444444-4444-4444-8444-44444444444${n}`, status: "done" as const, reason: null, ...over });
+    const items = [item(1, { messageStatus: "failed", messageReason: "template_required" }), item(2, { messageStatus: "needs_approval" }), item(3, { messageStatus: "sent" }), item(4, {})];
+    const ans = answerOf(batch, t0);
+    const read = (channel: "whatsapp" | "both") => {
+      cleanup();
+      view({ initial: { ...ans, batch: { ...ans.batch, channel } }, items });
+      return [...document.querySelectorAll('[data-part="people"] li')].map((r) => r.textContent ?? "");
+    };
+    const rows = read("whatsapp");
+    expect(rows[0]).toContain("WhatsApp messages: Did not go");
+    expect(rows[0]).toContain("no approved template matched this message, so nothing was sent");
+    expect(rows[1]).toContain("Waits for your OK in the outbox");
+    for (const r of rows.slice(0, 2)) expect(r).not.toMatch(/done|: Sent/);
+    expect(rows[2]).toMatch(/done.*: Sent/);
+    expect(rows[3]).toContain("done");
+    expect(rows[3]).not.toContain("WhatsApp");
+    // a list that also calls: the call was made, so "done" stays beside the message that did not go
+    expect(read("both")[0]).toMatch(/done.*Did not go/);
+  });
+  it("counts everybody of the plan, not the page that was read, and links to the other pages", () => {
+    const [one] = itemsOf(batch, t0);
+    const page = Array.from({ length: 50 }, (_, n) => ({ ...one, id: `44444444-4444-4444-8444-4444444444${10 + n}` }));
+    const big = { ...planned, plan: { ...planned.plan, count: 230 } };
+    view({ initial: big, items: page, paging: { open: false, first: null, next: "?people=1&after=c1" } });
+    expect(screen.getByText("Everyone in this plan (230)")).toBeInTheDocument();
+    expect(document.querySelector('[data-part="people"]')).not.toHaveAttribute("open");
+    expect(screen.getByRole("link", { name: "Next 50", hidden: true })).toHaveAttribute("href", "?people=1&after=c1");
+    expect(screen.queryByText("Back to the first page")).toBeNull();
+    cleanup();
+    view({ initial: big, items: page.slice(0, 30), leftOut: page, paging: { open: true, first: "?people=1", next: null } });
+    expect(screen.getByText("Everyone in this plan (230)")).toBeInTheDocument();
+    expect(document.querySelector('[data-part="people"]')).toHaveAttribute("open");
+    expect(screen.getByRole("link", { name: "Back to the first page" })).toHaveAttribute("href", "?people=1");
+    expect(screen.queryByText(/^Next/)).toBeNull();
+    cleanup();
+    // nobody on this page (people were taken out meanwhile): the way back stays
+    view({ initial: big, items: [], paging: { open: true, first: "?people=1", next: null } });
+    expect(screen.getByRole("link", { name: "Back to the first page" })).toBeInTheDocument();
+  });
+  it("people that could not be read are not hidden: it says so, with Try again; an empty list is not an error", () => {
+    view({ items: null });
+    expect(screen.getByRole("alert")).toHaveTextContent("We could not read the people just now.");
+    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+    cleanup();
+    view({ items: [] });
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+  it("a refresh that cannot read the people keeps the last list and its links; the next good one replaces it", () => {
+    const [one] = itemsOf(batch, t0);
+    const props = { words, initial: planned, canApprove: true, canDecide: true, canCancel: true, simulated: true, channelWords: channelNames(words), goalWord: "ld.goal.site_visit", whenText: "", securityHref: "/app/security", actions: { exclude: vi.fn(), approve: vi.fn(), control: vi.fn() } };
+    const r = render(<BatchView {...props} items={[{ ...one, name: "First name" }]} paging={{ open: true, first: null, next: "?after=c1" }} />);
+    r.rerender(<BatchView {...props} items={null} paging={{ open: true, first: null, next: null }} />);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByText("First name")).toBeInTheDocument();
+    expect(document.querySelector('[data-part="people-pages"] a')).toHaveAttribute("href", "?after=c1");
+    r.rerender(<BatchView {...props} items={[{ ...one, name: "Second name" }]} paging={{ open: true, first: null, next: null }} />);
+    expect(screen.queryByText("First name")).toBeNull();
+    expect(screen.getByText("Second name")).toBeInTheDocument();
+    expect(document.querySelector('[data-part="people-pages"]')).toBeNull();
+  });
+  it("a person who waits for call minutes is told so, and a status or a reason we do not know yet is a neutral row", () => {
+    const [one] = itemsOf(batch, t0);
+    const item = (n: number, over: Partial<typeof one>) => ({ ...one, id: `44444444-4444-4444-8444-44444444444${n}`, reason: null, ...over });
+    view({ items: [item(1, { status: "waiting_for_minutes" }), item(2, { status: "other" }), item(3, { status: "skipped", reason: "a_later_word" })] });
+    const rows = [...document.querySelectorAll('[data-part="people"] li')].map((r) => r.textContent ?? "");
+    expect(rows[0]).toContain("waits: calls are on hold, see your plan");
+    expect(rows[1]).toContain("status not known");
+    expect(rows[2]).toContain("left out");
+    expect(rows.join(" ")).not.toContain("ol.");
+  });
   it("a running batch shows 'N of M', a bar and pause; a paused one says why and can continue; cancel is the Owner's", async () => {
     const running = { ...batch, approvedAt: t0.toISOString() };
     const now = new Date(t0.getTime() + 9_000);
@@ -110,6 +182,19 @@ describe("one batch of leads (the plan card, then progress)", () => {
     expect(screen.getByText(/today's call limit was reached/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Continue" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Cancel this plan" })).toBeNull();
+  });
+  it("says how many messages did not go, next to 'done': one, many, and nothing for 0 or an older API", () => {
+    const running = { ...batch, approvedAt: t0.toISOString() };
+    const ans = answerOf(running, new Date(t0.getTime() + 9_000));
+    const show = (messagesNotSent?: number | null) => {
+      cleanup();
+      view({ initial: { ...ans, progress: ans.progress && { ...ans.progress, messagesNotSent } } });
+      expect(screen.getByText(`3 of ${ans.plan.ready} done`)).toBeInTheDocument();
+      return document.querySelector('[data-part="progress"]')?.textContent ?? "";
+    };
+    expect(show(1)).toContain("1 message did not go");
+    expect(show(2)).toContain("2 messages did not go");
+    for (const none of [0, null, undefined]) expect(show(none)).not.toContain("did not go");
   });
   it("a finished plan counts the people it had, not the none that are left", () => {
     const done = answerOf({ ...batch, approvedAt: t0.toISOString() }, new Date(t0.getTime() + 3_600_000));

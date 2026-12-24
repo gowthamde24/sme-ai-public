@@ -124,6 +124,7 @@ export function ImportTable({ said, listName, fillCategory, rows, added, file, c
       {asksAll ? (
         <HeardPrice
           amount={null}
+          count={listed.reduce((n, r) => n + (r.price === null ? 0 : 1) + (r.others ? r.others.split(" · ").length : 0), 0)}
           busy={busy}
           t={t}
           onYes={() => {

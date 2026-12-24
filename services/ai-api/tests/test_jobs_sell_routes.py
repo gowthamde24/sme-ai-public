@@ -8,7 +8,9 @@ from typing import Any
 
 import pytest
 
+from app.jobs.sell import check_entry
 from app.jobs.wiring import JobsRuntime
+from app.units import SALE_UNITS, SELL_UNITS
 from tests.fakes import TENANT_A, TENANT_B, auth, make_client
 
 BASE = f"/v1/tenants/{TENANT_A.id}/what-you-sell"
@@ -77,6 +79,8 @@ def test_an_entry_of_each_style_is_stored_with_its_name_apart_and_the_same_id_ag
         ("properties", {**PROPERTY, "size": 0}, "size"),
         ("properties", {**PROPERTY, "size_unit": "mile"}, "size_unit"),
         ("pricelist", {**PRICE, "rates": []}, "rates"),
+        ("pricelist", {**PRICE, "unit": "roll"}, "unit"),
+        ("pricelist", {k: v for k, v in PRICE.items() if k != "unit"}, "unit"),
         ("pricelist", {**PRICE, "rates": [{"from_qty": 10, "rate_paise": 8000}, {"from_qty": 100, "rate_paise": 9000}]}, "__model__"),
         ("pricelist", {**PRICE, "rates": [{"from_qty": 100, "rate_paise": 8000}, {"from_qty": 10, "rate_paise": 7000}]}, "__model__"),
     ],
@@ -118,3 +122,9 @@ def test_remove_is_a_post_with_a_closed_answer() -> None:
     r = client.post(f"{BASE}/pricelist/{EID}/remove", json={}, headers=auth("a_admin"))
     assert r.status_code == 200 and r.json() == {"removed": True} and store.removes == [("pricelist", EID)]
     assert client.delete(f"{BASE}/pricelist/{EID}", headers=auth("a_owner")).status_code in (404, 405)
+
+
+def test_a_price_item_is_counted_in_any_unit_of_the_uploaded_list_or_in_metres_kilos_and_dozens() -> None:
+    assert set(SALE_UNITS) | {"metre", "kg", "dozen"} == set(SELL_UNITS)
+    for unit in SELL_UNITS:
+        assert check_entry("pricelist", {**PRICE, "unit": unit}) == (PRICE["name"], {**{k: v for k, v in PRICE.items() if k != "name"}, "unit": unit}), unit

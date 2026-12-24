@@ -28,6 +28,8 @@ describe("campaign cards", () => {
     expect(c.results).toEqual({ visits: null, quotesPaise: null, interested: 5, paidPaise: null });
     const known = cardFromBatch(batch("running", { total: 30, waiting: 10, done: 20, callsMade: 20, connected: 12, interested: 5, minutesUsed: 60, visitsBooked: 3, quotesPaise: 1_250_000 }), BASE);
     expect(known.results).toMatchObject({ visits: 3, quotesPaise: 1_250_000 });
+    expect(c.notSent).toBe(0); // an older API does not say it
+    expect(cardFromBatch(batch("running", { total: 30, done: 20, messagesNotSent: 2 }), BASE)).toMatchObject({ done: 20, notSent: 2 });
   });
   it("tells a pause the owner made (they can undo it) from one a limit made", () => {
     expect(cardFromBatch(batch("paused", null, { pausedReason: "owner" }), BASE).pausedBy).toBe("owner");

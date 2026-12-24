@@ -22,7 +22,7 @@ from app.outreach.wiring import build_dialer
 from app.scheduler import worker as worker_module
 from app.scheduler.worker import Worker
 from app.tenancy.repository import TokenRejected
-from tests.dr_outreach_fakes import SHA, FakeOutreachRepository
+from tests.dr_outreach_fakes import SHA, FakeOutreachRepository, batch_doc
 from tests.fakes import TENANT_A, TENANT_B, auth, make_client
 from tests.scheduler_fakes import FakeScheduler
 from tests.test_scheduler_tick import FakeSession
@@ -208,6 +208,53 @@ def test_approving_and_resuming_calling_are_spending_requests_and_planning_is_no
         assert gate.classify(method, gate.tail_of(base + tail, str(TENANT_A.id))) == "spend", tail
     for method, tail in (("POST", "/outreach/batches"), ("POST", f"/outreach/batches/{batch}/pause"), ("GET", "/outreach/reports"), ("POST", f"/outreach/items/{batch}/result")):
         assert gate.classify(method, tail) != "spend", tail
+
+
+def test_the_count_of_messages_that_did_not_go_is_passed_on_and_an_older_database_does_not_say_it(monkeypatch: pytest.MonkeyPatch) -> None:
+    client, repo = world()
+    batch_id = uuid.uuid4()
+    older = batch_doc(batch_id)
+    newer = {**older, "progress": {**older["progress"], "done": 2, "messages_not_sent": 2}}
+    for doc, said in ((older, None), (newer, 2)):
+        monkeypatch.setattr(repo, "batch", lambda *_a, doc=doc: doc)
+        monkeypatch.setattr(repo, "batches", lambda *_a, doc=doc: [doc])
+        one = client.get(f"{BASE}/batches/{batch_id}", headers=auth("a_sales"))
+        many = client.get(f"{BASE}/batches", headers=auth("a_sales"))
+        assert one.status_code == many.status_code == 200, one.text
+        assert one.json()["progress"]["messages_not_sent"] == said and many.json()[0]["progress"]["messages_not_sent"] == said
+
+
+@pytest.mark.parametrize("status", ["planned", "waiting", "waiting_for_minutes", "done", "stopped", "skipped", "a_later_word"])
+def test_every_status_the_database_can_write_is_read_in_a_list_of_people(status: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    client, repo = world()
+    row = {**repo.items("t", uuid.uuid4(), uuid.uuid4(), 1, None, None)[0], "status": status}
+    monkeypatch.setattr(repo, "items", lambda *_a: [row])
+    r = client.get(f"{BASE}/batches/{uuid.uuid4()}/items", headers=auth("a_sales"))
+    assert r.status_code == 200, r.text
+    assert [i["status"] for i in r.json()["items"]] == [status]
+
+
+@pytest.mark.parametrize(("people", "pages"), [(0, [0]), (49, [49]), (50, [50]), (51, [50, 1]), (100, [50, 50]), (150, [50, 50, 50])])
+def test_a_full_page_has_a_next_one_only_when_somebody_is_on_it(people: int, pages: list[int], monkeypatch: pytest.MonkeyPatch) -> None:
+    client, repo = world()
+    row = repo.items("t", uuid.uuid4(), uuid.uuid4(), 1, None, None)[0]
+    everybody = [{**row, "id": str(uuid.UUID(int=n + 1))} for n in range(people)]
+
+    def items(_token: str, _tenant: uuid.UUID, _batch: uuid.UUID, limit: int, _at: Any, after_id: uuid.UUID | None) -> list[dict[str, Any]]:
+        start = after_id.int if after_id else 0
+        return everybody[start : start + limit]
+
+    monkeypatch.setattr(repo, "items", items)
+    seen: list[str] = []
+    sizes, cursor = [], None
+    while True:
+        got = client.get(f"{BASE}/batches/{uuid.uuid4()}/items", params={"cursor": cursor} if cursor else {}, headers=auth("a_sales")).json()
+        sizes.append(len(got["items"]))
+        seen += [i["id"] for i in got["items"]]
+        cursor = got["next_cursor"]
+        if cursor is None:
+            break
+    assert sizes == pages and seen == [p["id"] for p in everybody]
 
 
 def test_the_outreach_contract_is_committed_and_fresh() -> None:

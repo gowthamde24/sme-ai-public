@@ -49,8 +49,9 @@ class OutreachService:
 
     def items(self, token: str, tenant_id: uuid.UUID, batch_id: uuid.UUID, cursor: str | None) -> m.ItemsOut:
         after = decode_cursor(cursor)
-        rows = self._repo.items(token, tenant_id, batch_id, ITEMS_PAGE, datetime.fromisoformat(after[0].replace("Z", "+00:00")) if after else None, after[1] if after else None)
-        return m.ItemsOut(items=[_typed(m.ItemOut, r) for r in rows], next_cursor=next_cursor(rows, ITEMS_PAGE))
+        rows = self._repo.items(token, tenant_id, batch_id, ITEMS_PAGE + 1, datetime.fromisoformat(after[0].replace("Z", "+00:00")) if after else None, after[1] if after else None)
+        page = rows[:ITEMS_PAGE]   # one row more was read: a list of exactly 50 people has no next page
+        return m.ItemsOut(items=[_typed(m.ItemOut, r) for r in page], next_cursor=next_cursor(page, ITEMS_PAGE) if len(rows) > ITEMS_PAGE else None)
 
     def exclude(self, token: str, tenant_id: uuid.UUID, batch_id: uuid.UUID, body: m.ExcludeIn) -> m.BatchAnswer:
         return _typed(m.BatchAnswer, self._repo.exclude(token, tenant_id, batch_id, body.contact_ids))

@@ -101,7 +101,7 @@ select is(pg_temp.sch(format($q$select public.scheduler_cal_busy_replace(%L, '[{
 select is((select count(*) from public.calendar_busy where tenant_id = pg_temp.a() and source = 'outlook'), 1::bigint, 'E: with their own source');
 select is(pg_temp.sch(format($q$select public.scheduler_cal_busy_replace(%L, '[{"start": "2031-01-01T06:00:00Z", "end": "2031-01-01T05:00:00Z"}]'::jsonb)::text$q$, pg_temp.a())), 'ERR:22023', 'E: a block that ends before it starts is refused');
 select is(pg_temp.sch(format($q$select public.scheduler_cal_link_failed(%L, 'token', 'revoked', true)::jsonb ->> 'status'$q$, pg_temp.a())), 'needs_reconnect', 'E: a revoked grant stops the link');
-select is(pg_temp.sch(format($q$select (public.scheduler_cal_outlook_links(10) -> 0 ->> 'busy_due') || (public.scheduler_cal_outlook_links(10) -> 0 ->> 'events_due')$q$)), 'falsefalse', 'E: and nothing is due while it needs the owner');
+select is(pg_temp.sch('select jsonb_array_length(public.scheduler_cal_outlook_links(10))::text'), '0', 'E: and nothing is due while it needs the owner (only shops with something to do are listed)');
 select pg_temp.sc('a_owner', format($q$select public.calendar_connection_settings(%L, 'outlook', null, null, null, false)::text$q$, pg_temp.a()));
 select is((select count(*) from public.calendar_busy where tenant_id = pg_temp.a() and source = 'outlook'), 0::bigint, 'E: switching block busy off drops the blocks at once');
 
