@@ -1,0 +1,321 @@
+#!/usr/bin/env python3
+"""Call-quality gate D (24 Dec 2026): scripted calls with SYNTHETIC voices, as telephone sound, through the real call path of a STAGING revision that gets no traffic. OPT-IN, PAID (the revision's own
+recognisers, model and voices): never run by the tests or CI. Nobody is dialled: the script plays the phone company's side over the VoiceLink socket, as scripts/voicelink_load.py does.
+
+    python scripts/call_language_phone.py --list                                   # the calls and their turns; sends nothing
+    python scripts/call_language_phone.py --make-audio DIR                         # makes the synthetic audio only (macOS `say`, free): Geeta te, Soumya kn, Lekha hi, Rishi/Tara en
+    VOICELINK_LOAD_TOKEN=... VOICELINK_LOAD_FROM=+0099... VOICELINK_LOAD_TO=+0099... \\
+      python scripts/call_language_phone.py --audio DIR --base-url wss://<tag>---sme-api-xdnvxjiara-el.a.run.app [--only kn] [--max-calls 40] --run OUT.json
+
+Each call speaks its turns one after another: a turn's audio (8 kHz, a little noise, sometimes a pause inside), then it waits until the assistant's reply has finished playing (or 14 s), then the next turn.
+What the call did (its language switches, each listened turn's detector code and confidence) is read afterwards from the revision's log by the time of each call: codes and numbers only. Synthetic voices
+ONLY: never a real caller's recording. The address must be a no-traffic tag of the staging service (the same check as scripts/voicelink_load.py)."""
+
+# ruff: noqa: E501, S110, S311, S603, S607
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import os
+import random
+import subprocess
+import sys
+import time
+import uuid
+import wave
+from dataclasses import asdict, dataclass, field
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "services" / "ai-api"))
+from voicelink_load import STAGING_TAG, PacedCaller, SocketWire, target  # noqa: E402
+from websockets.asyncio import client as ws_client  # noqa: E402
+
+VOICES = {"te": ["Geeta"], "kn": ["Soumya"], "hi": ["Lekha"], "en": ["Rishi", "Tara"]}
+RATE = 8000
+REPLY_WAIT_S, REPLY_QUIET_S, GREETING_WAIT_S = 14.0, 1.4, 12.0
+
+# ---- what the callers say (invented; a saree shop; each call ends with a price and the opening time, so the joined repairs can be run through it too) -------------------------------------------
+
+SAY: dict[str, dict[str, list[str]]] = {
+    "kn": {
+        "open": ["ನಮಸ್ಕಾರ, ನನಗೆ ಒಂದು ರೇಷ್ಮೆ ಸೀರೆ ಬೇಕಿತ್ತು", "ನಮಸ್ಕಾರ ಮೇಡಂ, ನಿಮ್ಮ ಅಂಗಡಿಯಲ್ಲಿ ಇಳಕಲ್ ಸೀರೆ ಇದೆಯಾ", "ಹಲೋ, ಮದುವೆಗೆ ಸೀರೆ ನೋಡ್ತಾ ಇದ್ದೀನಿ", "ನಮಸ್ಕಾರ, ನೀವು ಕನ್ನಡ ಮಾತಾಡ್ತೀರಾ"],
+        "want": ["ಹಸಿರು ಬಣ್ಣದ ಸೀರೆ ಬೇಕು, ಜರಿ ಇರಬೇಕು", "ಕೆಂಪು ಮತ್ತು ಚಿನ್ನದ ಬಣ್ಣ ಇದೆಯಾ ನೋಡಿ ಹೇಳಿ", "ನನಗೆ ಮೈಸೂರು ಸಿಲ್ಕ್ ಬೇಕು, ಸ್ವಲ್ಪ ಹಗುರ ಇರಲಿ", "ನಮ್ಮ ಅಮ್ಮನಿಗೆ ಒಂದು ಸೀರೆ ಬೇಕು"],
+        "short": ["ಹೌದು", "ಸರಿ", "ಹಾ ಹೇಳಿ", "ಓಕೆ"],
+        "price": ["ಅದರ ಬೆಲೆ ಎಷ್ಟು", "ಆ ಸೀರೆಗೆ ಎಷ್ಟು ಆಗುತ್ತೆ ಹೇಳಿ", "ಬೆಲೆ ಎಷ್ಟು ಇದೆ ಸ್ವಲ್ಪ ಹೇಳ್ತೀರಾ"],
+        "time": ["ನಿಮ್ಮ ಅಂಗಡಿ ಎಷ್ಟು ಗಂಟೆಗೆ ತೆರೆಯುತ್ತೆ", "ಭಾನುವಾರ ಅಂಗಡಿ ತೆರೆದಿರುತ್ತಾ", "ನಾಳೆ ಬೆಳಿಗ್ಗೆ ಬರಬಹುದಾ"],
+    },
+    "hi": {
+        "open": ["नमस्ते, मुझे एक सिल्क की साड़ी चाहिए थी", "नमस्ते जी, आपकी दुकान में गढ़वाल साड़ी मिलती है क्या", "हैलो, शादी के लिए साड़ी देख रही हूँ"],
+        "want": ["हरे रंग की साड़ी चाहिए, ज़री वाली", "लाल और सुनहरे रंग में कुछ दिखाइए", "मुझे हल्की सिल्क साड़ी चाहिए, रोज़ पहनने के लिए", "मेरी माँ के लिए एक साड़ी चाहिए"],
+        "short": ["हाँ", "ठीक है", "जी", "ओके"],
+        "price": ["उसकी कीमत कितनी है", "वो साड़ी कितने की पड़ेगी", "दाम क्या है ज़रा बताइए"],
+        "time": ["आपकी दुकान कितने बजे खुलती है", "क्या रविवार को दुकान खुली रहती है", "क्या मैं कल सुबह आ सकती हूँ"],
+    },
+    "en": {
+        "open": ["Hello, I am looking for a silk saree", "Hi, do you have Gadwal sarees in your shop", "Hello madam, I need a saree for a wedding"],
+        "want": ["I want a green one with zari work", "Do you have red and gold colours", "Something light for daily wear please", "It is for my mother"],
+        "short": ["yes", "okay", "sure", "hmm"],
+        "price": ["What is the price of that one", "How much does it cost", "Can you tell me the price please"],
+        "time": ["What time does your shop open", "Is the shop open on Sunday", "Can I come tomorrow morning"],
+    },
+    "te": {   # Telugu callers that must NEVER move the call: Kannada and Hindi words, names and places
+        "open": ["నమస్కారం, నాకు ఒక పట్టు చీర కావాలి", "హలో అండీ, మీ షాప్ లో ఇల్కల్ చీరలు ఉన్నాయా", "నమస్తే, పెళ్లికి చీర చూస్తున్నాను"],
+        "want": ["ఆకుపచ్చ రంగు చీర కావాలి, జరీ ఉండాలి", "మైసూర్ సిల్క్ ఉందా, కొంచెం తేలికగా ఉండాలి", "బెంగళూరు నుంచి వస్తున్నాను, మా అమ్మకి ఒక చీర కావాలి", "ఆ చీర బేకు అండీ, ఎరుపు రంగులో"],
+        "short": ["అవును", "సరే", "హా చెప్పండి", "ఓకే"],
+        "price": ["దాని ధర ఎంత అండీ", "ఆ చీర ఎంత అవుతుంది", "రేట్ ఎంత చెప్పండి"],
+        "time": ["మీ షాప్ ఎన్ని గంటలకు తెరుస్తారు", "ఆదివారం షాప్ తెరిచి ఉంటుందా", "రేపు ఉదయం రావచ్చా"],
+    },
+}
+
+
+@dataclass
+class Turn:
+    language: str
+    text: str
+    pause_ms: int = 0   # a pause in the middle of the turn (the caller thinks), 0: none
+
+
+@dataclass
+class Call:
+    key: str
+    language: str
+    voice: str
+    turns: list[Turn]
+
+
+def calls(per_language: int = 10) -> list[Call]:
+    """10 calls per language, 4 to 6 turns each, short and long turns, some with a pause; every call asks a price and a time near its end. Fixed (seeded), so a re-run is the same script."""
+    rng = random.Random(2412)
+    out: list[Call] = []
+    for language in ("kn", "hi", "en", "te"):
+        bank = SAY[language]
+        for n in range(per_language):
+            turns = [Turn(language, rng.choice(bank["open"]))]
+            turns.append(Turn(language, rng.choice(bank["want"]), pause_ms=rng.choice([0, 0, 700, 1200])))
+            if n % 3 == 0:
+                turns.append(Turn(language, rng.choice(bank["short"])))
+            turns.append(Turn(language, rng.choice(bank["price"])))
+            turns.append(Turn(language, rng.choice(bank["time"])))
+            if n % 2 == 1:
+                turns.append(Turn(language, rng.choice(bank["short"])))
+            out.append(Call(f"{language}-{n + 1:02d}", language, VOICES[language][n % len(VOICES[language])], turns))
+    return out
+
+
+# ---- the synthetic audio -------------------------------------------------------------------------------------------------------------------
+
+def audio_name(call: Call, i: int) -> str:
+    return f"{call.key}-t{i + 1}.pcm"
+
+
+def make_audio(directory: Path, all_calls: list[Call]) -> int:
+    """macOS `say` at 8 kHz, a highpass/lowpass as a phone line, a little steady noise, and the pause inside the turn: raw 16-bit 8 kHz mono files."""
+    directory.mkdir(parents=True, exist_ok=True)
+    rng = random.Random(7)
+    made = 0
+    for call in all_calls:
+        for i, turn in enumerate(call.turns):
+            target = directory / audio_name(call, i)
+            if target.exists():
+                continue
+            parts = [turn.text]
+            if turn.pause_ms and " " in turn.text:
+                words = turn.text.split(" ")
+                half = max(1, len(words) // 2)
+                parts = [" ".join(words[:half]), " ".join(words[half:])]
+            pcm = b""
+            for k, part in enumerate(parts):
+                aiff = directory / f".{target.stem}-{k}.wav"
+                subprocess.run(["say", "-v", call.voice, "-o", str(aiff), "--file-format=WAVE", f"--data-format=LEI16@{RATE}", part], check=True)
+                with wave.open(str(aiff)) as w:
+                    pcm += w.readframes(w.getnframes())
+                aiff.unlink()
+                if k == 0 and len(parts) > 1:
+                    pcm += b"\x00\x00" * (RATE * turn.pause_ms // 1000)
+            filtered = subprocess.run(["ffmpeg", "-v", "error", "-f", "s16le", "-ar", str(RATE), "-ac", "1", "-i", "-", "-af", "highpass=f=300,lowpass=f=3400", "-f", "s16le", "-"], input=pcm, capture_output=True, check=True).stdout
+            samples = memoryview(bytearray(filtered)).cast("h")
+            level = rng.choice([60, 120, 200])   # steady background noise, about -50 to -44 dBFS
+            for j in range(len(samples)):
+                samples[j] = max(-32768, min(32767, samples[j] + int(rng.gauss(0, level))))
+            target.write_bytes(b"\x00\x00" * (RATE // 4) + samples.tobytes() + b"\x00\x00" * (RATE // 4))
+            made += 1
+    return made
+
+
+# ---- one call ------------------------------------------------------------------------------------------------------------------------------
+
+@dataclass
+class CallRun:
+    key: str
+    language: str
+    began: str = ""
+    ended: str = ""
+    answered: bool = False
+    turns_said: int = 0
+    replies_heard: int = 0
+    error: str = ""
+    seconds: float = 0.0
+    log: dict[str, Any] = field(default_factory=dict)
+
+
+async def wait_reply(sim: PacedCaller, since: int, limit_s: float) -> bool:
+    """Until the reply that began after `since` media pieces has finished playing (no new piece for REPLY_QUIET_S after what was received has played), or `limit_s`."""
+    start = time.monotonic()
+    while time.monotonic() - start < limit_s:
+        media = sim.heard.media
+        if len(media) > since:
+            last_at, _ = media[-1]
+            played = sum(len(a) for _, a in media[since:]) / RATE
+            first_at = media[since][0]
+            if time.monotonic() - sim._t0 > max(last_at, first_at + played) + REPLY_QUIET_S:   # (the simulator times each piece from its own start, set by connect)
+                return True
+        await asyncio.sleep(0.1)
+    return len(sim.heard.media) > since
+
+
+async def one(url: str, token: str, caller: str, line: str, call: Call, audio: Path) -> CallRun:
+    out = CallRun(call.key, call.language)
+    out.began = datetime.now(UTC).isoformat(timespec="seconds")
+    t0 = time.monotonic()
+    wire: SocketWire | None = None
+    try:
+        ws = await ws_client.connect(url + token, proxy=None, open_timeout=15, close_timeout=5, max_size=1_000_000)
+        wire = SocketWire(ws)
+        name = f"d-{call.key}-{uuid.uuid4().hex[:8]}"
+        sim = PacedCaller(wire, call_id=name, stream_id=name, caller=caller, to=line)
+        await sim.connect()
+        quiet = b"\x00\x00" * (RATE * 2 // 50)   # 40 ms
+        greeting = asyncio.ensure_future(wait_reply(sim, 0, GREETING_WAIT_S))
+        while not greeting.done():
+            await sim.say(quiet)   # a real line sends sound all the time
+        out.answered = bool(sim.heard.media)
+        for i, _turn in enumerate(call.turns):
+            if wire.closed_at is not None:
+                break
+            await sim.say((audio / audio_name(call, i)).read_bytes())
+            out.turns_said += 1
+            since = len(sim.heard.media)
+            waiting = asyncio.ensure_future(wait_reply(sim, since, REPLY_WAIT_S))
+            while not waiting.done() and wire.closed_at is None:
+                await sim.say(quiet)
+            if waiting.done() and waiting.result():
+                out.replies_heard += 1
+        if wire.closed_at is None:
+            await sim.hang_up()
+    except Exception as exc:  # noqa: BLE001 - the class only: an error's text can carry the address, which holds the token
+        out.error = exc.__class__.__name__
+    finally:
+        if wire is not None:
+            try:
+                await asyncio.wait_for(wire.wait_closed(), 8)
+            except Exception:  # noqa: BLE001
+                pass
+    out.seconds = round(time.monotonic() - t0, 1)
+    out.ended = datetime.now(UTC).isoformat(timespec="seconds")
+    return out
+
+
+# ---- what the revision logged, by the time of each call (codes and numbers only) ------------------------------------------------------------
+
+def logged(project: str, revision: str, began: str, ended: str) -> dict[str, Any]:
+    query = (f'resource.type="cloud_run_revision" AND resource.labels.revision_name="{revision}" AND timestamp>="{began}" AND timestamp<="{ended}" '
+             'AND (jsonPayload.msg:"phone_language_" OR jsonPayload.msg:"phone_call_numbers")')
+    raw = subprocess.run(["gcloud", "logging", "read", query, "--project", project, "--order=asc", "--limit", "200", "--format=value(jsonPayload.msg)"], capture_output=True, text=True, check=False).stdout
+    turns: list[dict[str, str]] = []
+    switches: list[dict[str, str]] = []
+    languages: Any = None
+    held: Any = None
+    for line in raw.splitlines():
+        if line.startswith("phone_language_turn "):
+            turns.append(dict(kv.split("=", 1) for kv in line.split()[1:] if "=" in kv))
+        elif line.startswith("phone_language_switch "):
+            switches.append(dict(kv.split("=", 1) for kv in line.split()[1:] if "=" in kv))
+        elif line.startswith("phone_call_numbers "):
+            try:
+                numbers = json.loads(line[line.index("{"):])
+            except ValueError:
+                continue
+            languages = numbers.get("languages")
+            held = numbers.get("listening_held")
+    return {"turns": turns, "switches": switches, "languages": languages, "listening_held": held}
+
+
+def summary(runs: list[CallRun]) -> dict[str, Any]:
+    by: dict[str, dict[str, Any]] = {}
+    for run in runs:
+        s = by.setdefault(run.language, {"calls": 0, "answered": 0, "switched_right": 0, "switched_wrong": 0, "never_switched": 0, "first_switch_turn": [], "why": {}, "conf": []})
+        s["calls"] += 1
+        s["answered"] += int(run.answered)
+        switches = run.log.get("switches") or []
+        if run.language == "te":
+            s["switched_wrong" if switches else "never_switched"] += 1
+        elif any(sw.get("to") == run.language for sw in switches):
+            s["switched_right"] += 1
+            first = next(i for i, sw in enumerate(switches) if sw.get("to") == run.language)
+            s["first_switch_turn"].append(first)
+        else:
+            s["never_switched"] += 1
+        for sw in switches:
+            s["why"][sw.get("why", "?")] = s["why"].get(sw.get("why", "?"), 0) + 1
+            if sw.get("to") not in (run.language, "te"):
+                s["switched_wrong"] += 1
+        for t in run.log.get("turns") or []:
+            if t.get("said") == run.language and t.get("conf") not in (None, "-"):
+                s["conf"].append(float(t["conf"]))
+    for s in by.values():
+        conf = sorted(s.pop("conf"))
+        s["detector_conf_on_own_language"] = {"n": len(conf), "min": conf[0] if conf else None, "median": conf[len(conf) // 2] if conf else None, "below_0.6": sum(c < 0.6 for c in conf)}
+    return by
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--list", action="store_true")
+    p.add_argument("--make-audio", type=Path)
+    p.add_argument("--audio", type=Path)
+    p.add_argument("--base-url")
+    p.add_argument("--only", choices=["kn", "hi", "en", "te"])
+    p.add_argument("--max-calls", type=int, default=40)
+    p.add_argument("--project", default="project-2757c07e-37d2-4167-88f")
+    p.add_argument("--revision", help="the tag's revision name, to read its log afterwards")
+    p.add_argument("--run", type=Path, help="write the results here (JSON)")
+    a = p.parse_args(argv)
+    all_calls = [c for c in calls() if a.only in (None, c.language)][: a.max_calls]
+    if a.list:
+        for c in all_calls:
+            print(c.key, c.voice, " | ".join(f"{t.text}{' (pause)' if t.pause_ms else ''}" for t in c.turns))
+        return 0
+    if a.make_audio:
+        print(f"made {make_audio(a.make_audio, all_calls)} files in {a.make_audio}")
+        return 0
+    if not (a.audio and a.base_url and a.run and a.revision):
+        p.error("--audio, --base-url, --revision and --run are needed to run calls")
+    host = a.base_url.removeprefix("wss://").rstrip("/")
+    if not STAGING_TAG.fullmatch(host):
+        p.error("only a no-traffic tag of the staging service")
+    token, caller, line = (os.environ.get(k, "") for k in ("VOICELINK_LOAD_TOKEN", "VOICELINK_LOAD_FROM", "VOICELINK_LOAD_TO"))
+    if not (token and caller.startswith("+0099") and line.startswith("+0099")):
+        p.error("VOICELINK_LOAD_TOKEN, and test numbers (+0099...) for VOICELINK_LOAD_FROM / VOICELINK_LOAD_TO")
+    url = target(a.base_url)   # the load script's own checks: staging over wss only, never production
+    runs: list[CallRun] = []
+    for c in all_calls:   # one at a time: the log is read by each call's time
+        run = asyncio.run(one(url, token, caller, line, c, a.audio))
+        runs.append(run)
+        print(f"{run.key}: answered={run.answered} turns={run.turns_said} replies={run.replies_heard} {run.seconds}s {run.error}", flush=True)
+        time.sleep(3)
+    time.sleep(20)   # the log arrives late
+    for run in runs:
+        run.log = logged(a.project, a.revision, run.began, run.ended)
+    result = {"calls": [asdict(r) for r in runs], "summary": summary(runs)}
+    a.run.write_text(json.dumps(result, ensure_ascii=True, indent=1))
+    print(json.dumps(result["summary"], indent=1))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
