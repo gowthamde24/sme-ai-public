@@ -102,6 +102,14 @@ def test_a_list_of_prices_may_stay_together_and_nobody_waits_for_a_long_one(size
     assert pieces("I have this one, it is silk. Shall I note it?", size)[0] == "I have this one,"
 
 
+@pytest.mark.parametrize("size", (1, 4))
+@pytest.mark.parametrize("items", [("ten thousand", "twelve thousand"), ("five hundred", "six hundred"), ("పది వేలు", "పదిహేను వేలు"), ("ఐదు వందలు", "ఆరు వందలు"), ("दस हज़ार", "बारह हज़ार"), ("ಹತ್ತು ಸಾವಿರ", "ಹನ್ನೆರಡು ಸಾವಿರ")])
+def test_a_long_list_in_words_is_cut_between_two_whole_amounts(items: tuple[str, str], size: int) -> None:
+    long = ", ".join(items * 12) + " okay."
+    out = pieces(long, size)
+    assert " ".join(out) == long and len(out[0]) <= 80 and all(p.endswith((",", ".")) for p in out) and all(part.strip(" ,.").removesuffix(" okay") in items for p in out for part in p.rstrip(",").split(","))
+
+
 ORDINARY = ("Sure, I can help you with that. Which colour do you like?", "అవునండీ, ఉన్నాయ్. మీకు ఏ కలర్ కావాలి అండీ?", "जी बिल्कुल, हमारे पास सिल्क की साड़ियाँ हैं। आप कब आना चाहेंगे?", "ಹೌದು ರೀ, ನಮ್ಮ ಹತ್ರ ರೇಷ್ಮೆ ಸೀರೆ ಇದೆ. ಯಾವಾಗ ಬರ್ತೀರಾ?",
             "మీరు చెప్పిన చీరలు మా దగ్గర చాలా రంగుల్లో ఉన్నాయి అండీ వచ్చి చూడండి.", "We have a very good collection of silk sarees for weddings here.")
 ORDINARY_AT = [31, 36, 36, 35, 44, 44]   # measured on the chunker before this change; 183 real and example replies: 181 the same or the same letter, 2 later by 5 and 7 letters (they used to be cut inside "1,200" and "8:30")

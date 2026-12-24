@@ -44,8 +44,21 @@ def between_numbers(buf: str, i: int) -> bool | None:
 
 def _comma_in_a_list(buf: str, start: int, end: int) -> int | None:
     """After the last comma between two figures of a long list of prices: each figure is whole there."""
+    words = [m.end() for m in re.finditer(r"(\S+),\s+(?=([^,]+)[\s,])", buf[:end]) if m.start() >= start and _whole_before(m[1], m[2])]
     found = [m.end() for m in re.finditer(rf"\d,\s+(?=(?:{_CURRENCY}\.?\s*)?\d)", buf[:end], re.IGNORECASE) if m.start() >= start]
-    return found[-1] if found else None
+    return max([*found, *words], default=None)
+
+
+_RANKS = tuple(re.compile(rx, re.IGNORECASE) for rx in ("hundred|వంద|సొంద|దొంద|డొంద|లుగొంద|రొంద|सौ|ನೂರ", "thousand|వేల|వెయ్యి|हज|ಸಾವಿರ", "lakh|lac|లక్ష|लाख|ಲಕ್ಷ", "crore|కోట|करोड|ಕೋಟಿ"))
+
+
+def _whole_before(word: str, following: str) -> bool:
+    """Is the amount before a comma complete? "ten thousand, twelve thousand": the next one has as large a scale. "twenty thousand, five hundred": it goes on."""
+    if re.fullmatch(_CURRENCY, word, re.IGNORECASE):
+        return is_numberish(following.split()[0])
+    rank = max((i for i, rx in enumerate(_RANKS) if rx.search(word)), default=-1)
+    after = [w for w in following.split() if is_numberish(w)]
+    return rank >= 0 and max((i for w in after for i, rx in enumerate(_RANKS) if rx.search(w)), default=-1) >= rank
 
 
 def after_currency(before: str) -> bool:
