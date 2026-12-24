@@ -114,8 +114,8 @@ class InboundStore:
         return CallRow(self, tenant_id)
 
     def visit_slots(self, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
-        """The next free visit slots for this call (empty without the visits module)."""
-        out = self._call("visit_slots_for_call", {"p_tenant_id": str(tenant_id)})
+        """Free visit slots for this call: up to four spread over each of three days (migration 20261231998812; an older database gives the earliest twelve). Empty without the visits module."""
+        out = self._call("visit_slots_for_call", {"p_tenant_id": str(tenant_id), "p_limit": 12})
         return [s for s in out if isinstance(s, dict)] if isinstance(out, list) else []
 
     def call_corrections(self, tenant_id: uuid.UUID) -> list[str]:

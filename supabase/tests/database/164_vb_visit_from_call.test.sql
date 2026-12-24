@@ -25,6 +25,15 @@ select ok(pg_temp.q('x5', $q$select (public.visit_slots_for_call(%L) -> 0 ->> 's
 select is(pg_temp.q('a_owner', $q$select public.visit_slots_for_call(%L)::text$q$), 'ERR:42501', 'A3 a person does not use the call door');
 select is(pg_temp.q('x5', $q$select public.visit_slots_for_call(%L, 9)::text$q$), 'ERR:22023', 'A4 at most a week ahead');
 
+-- migration 20261231998812: a call's list is spread over the day; the WhatsApp offer (five or fewer) is the earliest times as before
+create function pg_temp.times(p_limit integer) returns text language sql as $$
+  select string_agg(to_char((x ->> 'date')::date, 'DD') || ' ' || (x ->> 'start'), ', ' order by (x ->> 'starts_at')::timestamptz)
+    from jsonb_array_elements(pg_temp.q('x5', format('select public.visit_slots_for_call(%%L, 3, %s)::text', p_limit))::jsonb) x $$;
+update public.store_settings set weekly_hours = (select jsonb_object_agg(d, '{"open": "10:30", "close": "20:30"}'::jsonb) from unnest(array['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']) d), closed_dates = '{}' where tenant_id = tests.tid('a');
+select is(pg_temp.times(12), '02 11:30, 02 12:00, 02 17:00, 02 19:00, 03 10:30, 03 12:00, 03 17:00, 03 19:00, 04 10:30, 04 12:00, 04 17:00, 04 19:00', 'A5 twelve times: each part of three days, the evenings too');
+select is(pg_temp.times(6), '02 11:30, 02 12:00, 02 17:00, 02 19:00, 03 10:30, 03 12:00', 'A6 an older API (six times) hears of this evening too');
+select is(pg_temp.times(3), '02 11:30, 02 12:00, 02 12:30', 'A7 the WhatsApp offer is as before');
+
 insert into public.phone_calls (id, tenant_id, direction, provider, sandbox, purpose, language, ai_disclosed, state, end_reason, answered_at, ended_at, captured)
 values (tests.rid('v1'), tests.tid('a'), 'inbound', 'exotel', true, 'inbound', 'te', true, 'completed', 'goodbye', now() - interval '3 minutes', now() - interval '2 minutes', '{"visit_at": "2026-11-03T10:00:00+05:30"}');
 select is(pg_temp.q('a_sales', $q$select (select x ->> 'kind' from jsonb_array_elements(public.today_summary(%L) -> 'needs_you') x where x ->> 'kind' = 'visit_requested')$q$), 'visit_requested', 'B1 the caller''s visit is on Today');

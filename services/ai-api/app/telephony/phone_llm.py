@@ -24,7 +24,15 @@ from app.opening.honesty import (
     is_identity_question,
 )
 from app.talk_training import follow_up as follow_up_mod
-from app.telephony import call_back_number, closing, owner_wish, persona, tone, triggers
+from app.telephony import (
+    call_back_number,
+    closing,
+    owner_wish,
+    persona,
+    tone,
+    triggers,
+    visit_question,
+)
 
 SENTENCE_END = re.compile(r"[.!?\u0964]+[\"')\u201d]*(?:\s+|$)")
 _SHORTENED = re.compile(r"(?:^|[\s(])(?:rs|dr|st|రూ|డా|रु|रू|डॉ|ರೂ|ಡಾ)$", re.IGNORECASE)   # "Rs. 900", "Dr. Rao": no sentence ends here
@@ -199,6 +207,8 @@ class PhoneLlm:
                 self._kept = None
         news = flow.said.strip()
         question = closing.last_question(ours[-1]) if self._in_the_calls_language(ours[-1:]) else None   # (never word for word in the language the call has left)
+        if question is not None and visit_question.asks(question) and visit_question.asked_enough(messages):
+            question = None   # asked twice already, in whatever words
         tried_to_close = flow.closing or bool({"invited", "end"} & set(events))
         if DECIDED & set(events) or not (raw.strip() or events) or (not tried_to_close and (question is None or closing.has_substance(news))):
             for name in events:
@@ -328,6 +338,8 @@ class PhoneLlm:
         self._denied = False
         if about_goods and not admitted:
             model_pieces = self._about_goods(model_pieces)
+        if not self.goal_call and visit_question.asked_enough(messages):   # "noon or one o'clock?" a third time (24 Dec 2026): it is let go
+            model_pieces = visit_question.let_go(model_pieces, visit_question.LET_GO.get(closing.language_of(ours[-1:], language), visit_question.LET_GO["en"]))
         async for piece in invitation.run(stripper.run(model_pieces) if stripper is not None else model_pieces):
             if claims_to_be_human(said + piece, about_goods=about_goods, unfinished=not self._denied):
                 if not admitted:   # (else it was said at the start of this reply)
