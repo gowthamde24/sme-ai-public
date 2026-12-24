@@ -802,15 +802,20 @@ _HARD_THEN = _rx(r"\b(?:difficult|hard|tough|not possible|not be possible|won't 
 _NO_THEN = _rx(r"\bnot\b|\bno\b|\bcan(?:not|['’]t)\b", f"{_B}(?:కాదు|కాదండీ|కాదండి|లేదు|లేదండీ|లేదండి|ఉండదు|ఉండదండీ|ఉండం|కుదరదు|కుదరదండీ|వీలుకాదు|వద్దు){_E}", f"{_B}नहीं{_E}", f"{_B}(?:ಇಲ್ಲ|ಅಲ್ಲ|ಇರಲ್ಲ|ಆಗಲ್ಲ|ಆಗೋದಿಲ್ಲ|ಬೇಡ){_E}")
 _AROUND_NO = _rx(r"\b(?:at|in|the|but|and|possible|we|are|is|it|it's|we're|shop|sorry|then|evening|morning|afternoon|today|tomorrow|o'clock)\b", f"{_B}(?:కానీ|అయితే|మేము|షాప్|దుకాణం|క్షమించండి|సారీ|అప్పుడు|వీలు|అయితే){_E}", f"{_B}(?:लेकिन|पर|तो|हम|दुकान|माफ़|माफ|कीजिए|को|के|संभव|मुमकिन|है|हैं){_E}", f"{_B}(?:ಆದ್ರೆ|ಆದರೆ|ನಾವು|ಅಂಗಡಿ|ಶಾಪ್|ಕ್ಷಮಿಸಿ|ಸಾಧ್ಯ){_E}")
 _REASON = _rx(r"\b(?:because|since|as (?:we|our|the|i))\b", "ఎందుకంటే|కాబట్టి|కనుక", "क्योंकि|इसलिए|चूँकि", "ಯಾಕಂದ್ರೆ|ಏಕೆಂದರೆ|ಅದಕ್ಕೆ")
+# somebody's own coming or going, in the answer ("she leaves at five") or in the question ("can somebody come to my house at 6 pm?"): that is not about the shop's hours
+_SOMEBODY = _rx(r"\b(?:he|she|they|somebody|someone|anybody|anyone|madam|sir)\b|\b(?:my|our|your) (?:house|home|place|flat|office|address)\b|\bat home\b|\b(?:can|could|will|would) (?:you|your \w+)(?: \w+)? (?:come|visit|send|call|be there)\b|\bsend\b|\bmeasure",
+                f"{_B}(?:ఆయన|ఆవిడ|ఆమె|అతను|వాళ్ళు|వాళ్లు|వారు|మేడం|మేడమ్|సార్|ఎవరైనా|ఎవరన్నా)|{_L}+\\s+(?:గారు|అక్క|అన్న)\\s.*(?:ఉంటారా|వస్తారా|ఉన్నారా)|ఇంటికి|ఇంట్లో|(?:మీరు|ఎవరు)\\s.*వస్తారా|పంపిస్తారా|పంపగలరా|కొలత",
+                f"{_B}(?:वो|वह|वे|उनका|मैडम|सर|कोई|किसी){_E}|घर (?:पर|आ|में)|आप\\s.*(?:आएंगे|आएँगे|आ सकते|आ सकती|आ जाएंगे|भेज)|जी\\s.*(?:रहेंगे|रहेंगी|मिलेंगे|मिलेंगी|होंगे|होंगी)|भेज|नाप",
+                f"{_B}(?:ಅವರು|ಅವಳು|ಅವನು|ಇವರು|ಮೇಡಂ|ಮೇಡಮ್|ಸರ್|ಯಾರಾದರೂ|ಯಾರಾದ್ರೂ)|ಮನೆಗೆ|ಮನೆಯಲ್ಲಿ|(?:ನೀವು|ಯಾರು)\\s.*(?:ಬರ್ತೀರಾ|ಬರುತ್ತೀರಾ)|ಇರ್ತಾರಾ|ಇರುತ್ತಾರಾ|ಕಳಿಸ್ತೀರಾ|ಅಳತೆ")
 _AFTER_T = _rx(r"\b(?:after|past|beyond|later than)\b", "తర్వాత|తరువాత|దాటితే|దాటాక|దాటిన", "के बाद|बाद में", "ನಂತರ|ಆದ್ಮೇಲೆ|ಆದಮೇಲೆ|ಮೇಲೆ|ಬಳಿಕ|ದಾಟಿದ")
 
 
 # Does what is left of a sentence, once a part of it was taken out, still say something of its own? A verb as people end a sentence with it; days, times and a topic without one are a torso ("the shop's usual time, Monday to Saturday.")
 _PARTICLE = re.compile(nfc(rf"{_B}(?:అండీ|అండి|గారు|ರೀ|जी){_E}"))
-_VERB = _rx(r"\b(?:is|are|am|was|were|be|have|has|had|do|does|did|will|would|can|could|may|might|must|should|shall|let|please|call|come|tell|ask|send|give|take|see|visit|bring|check|know|want|need|like|sell|make|offer|get|got|thank|thanks|welcome|start|starts|cost|costs|hope|think|wait|try|keep|deliver|accept|depends?)\b|\w['’](?:s|re|ll|ve|m|d)\b|n['’]t\b",
+_VERB = _rx(r"\b(?:is|are|am|was|were|be|have|has|had|do|does|did|will|would|can|could|may|might|must|should|shall|let|please|call|come|tell|ask|send|give|take|see|visit|bring|check|know|want|need|like|sell|make|offer|get|got|thank|thanks|welcome|start|starts|cost|costs|hope|think|wait|try|keep|deliver|accept|depends?|stitch(?:es)?|speaks?|comes|works|includes?|stays?|leaves?|makes|sells|takes|gives)\b|\w['’](?:s|re|ll|ve|m|d)\b|n['’]t\b",
             rf"{_L}*(?:ంది|ాయి|ాయ్|ారు|ాం|ాము|ాను|దు|దా|వు|వచ్చు|ాలి|ందా|ారా|ామా|నా|స్తా|{_L}{_L}ం?డి|{_L}{_L}ం?డీ){_E}",
-            rf"{_B}(?:है|हैं|हूँ|हूं|हो|था|थी|थे|नहीं|चाहिए|करें|लें|दें|आएँ|आएं|जाएँ|जाएं|बताएँ|बताएं|रहें|आओ|{_L}+(?:गा|गी|गे|इए|िए|िये|ता|ती|ते)){_E}",
-            rf"(?:ಇದೆ|ಇವೆ|ಿದೆ|ತ್ತೆ|ತ್ತದೆ|ತ್ತವೆ|ಾರೆ|ೇವೆ|ೇನೆ|ೀರಾ|ೀರಿ|ೀವಿ|ೀನಿ|ಹುದು|ಹುದಾ|ಲ್ಲ|ಬೇಕು|ಬೇಡ|ತ್ತಾ|ನೋಡಿ|ಬನ್ನಿ|ಹೇಳಿ|ಮಾಡಿ|ಕೊಡಿ|ಕಳಿಸಿ|ಇದ್ಯಾ|ಆಯ್ತು){_E}")
+            rf"{_B}(?:है|हैं|हूँ|हूं|हो|था|थी|थे|नहीं|चाहिए|करें|लें|दें|आएँ|आएं|जाएँ|जाएं|बताएँ|बताएं|रहें|आओ|बताओ|जाओ|{_L}+(?:गा|गी|गे|इए|िए|िये|ता|ती|ते)){_E}",
+            rf"(?:ಇದೆ|ಇವೆ|ಿದೆ|ತ್ತೆ|ತ್ತದೆ|ತ್ತವೆ|ಾರೆ|ೇವೆ|ೇನೆ|ೀರಾ|ೀರಿ|ೀವಿ|ೀನಿ|ಹುದು|ಹುದಾ|ಲ್ಲ|ಬೇಕು|ಬೇಡ|ತ್ತಾ|ನೋಡಿ|ಬನ್ನಿ|ಹೇಳಿ|ಮಾಡಿ|ಕೊಡಿ|ಕಳಿಸಿ|ಇದ್ಯಾ|ಆಯ್ತು|ಮಾಡೋಣ|ತಗೊಳ್ಳಿ|ಿವೆ){_E}")
 
 
 def _says_something(text: str) -> bool:
@@ -986,7 +991,7 @@ class Guard:
                 out_already = False
                 reply.context = whole if ended and self._bare(whole) and not verdict and not re.search(r"[.!?।]\s*$", unit) else ""
                 if verdict == "not then":   # "not at six": our hours, unless the sentence gives a reason
-                    verdict = "" if any(_OTHERS.search(nfc(u)) or _REASON.search(nfc(u)) for u in units) else "wrong"
+                    verdict = "" if any(_OTHERS.search(nfc(u)) or _REASON.search(nfc(u)) or _SOMEBODY.search(nfc(u)) for u in units) else "wrong"
                 if verdict == "hard":   # an invented "after seven it is difficult": it goes, unless the sentence gives a reason; our hours when it was the whole answer
                     verdict = "" if any(_OTHERS.search(nfc(u)) or _REASON.search(nfc(u)) for u in units) else "wrong" if reply.first else "drop"
                 if verdict == "wrong" and reply.dropped and self._bare(nfc(unit)):
@@ -1423,13 +1428,19 @@ class Guard:
         return bool(_STATE.search(whole) or _SHOP.search(whole) and _NOT_THERE.search(whole)) and not _OPENS.search(whole) and (same or not times and bool(_THAT_TIME.search(whole))) and self._wrong_shut_then(whole) is True
 
     def _not_at(self, clause: str) -> bool:
-        """"Not at six," to who asked about six (or about an hour we could not read), when the shop is open at six that day. Not when the notes speak of a closing or a break then, nor in answer to "do you close at six?"."""
+        """"Not at six," to who asked about six (or about an hour we could not read), when the shop is open at six that day. Not when the notes speak of a closing or a break then, nor in answer to "do you close at six?".
+        In doubt the model's no stands: a visit calendar where that hour is not free, an hour that is over, somebody's own coming or going (review, 24 Dec 2026)."""
         q, no = self._asked, _NO_THEN.search(clause)
         times = _parted(_no_dates(clause, self._today()))
         if no is None or not times or times[0].role not in ("at", "") or self._notes.closing or q.opens_at or q.shut or _CLOSES.search(self._said) or _OPENS.search(self._said) and not q.yes_no:
             return False
         t = self._as_asked(times[0])
         if not (q.hours or q.visit) or not (t.minute in {a.minute for a in q.times} if q.times else q.parts or q.unread):
+            return False
+        if _SOMEBODY.search(self._said) or q.visit and self._slots.taken and not (q.days and self._slots.has(t, {d.weekday() for d in q.days})):
+            return False
+        local = self._clock().astimezone(IST)
+        if (not q.days or local.date() in q.days) and any(m <= local.hour * 60 + local.minute for m in t.on_the_day() if any(a <= m < b for a, b in (s for s in self._hours.spans if s is not None))):
             return False
         rest = clause[: min(no.start(), t.start)] + " " + clause[min(no.end(), t.end): max(no.start(), t.start)]   # up to the no: "ఆరు గంటలకి కాదు ఉదయం పదిన్నర నుంచి" goes on
         for rx in (_AROUND_NO, _PARTICLE, _DAY, _IS_TODAY, _IS_TOMORROW, *(p for _, _, p in _PARTS_OF_DAY)):

@@ -9,7 +9,7 @@ import pytest
 
 from app.conversation.chunker import ClauseBuffer
 from app.telephony.clock_words import nfc
-from app.telephony.hours_guard import _says_something
+from app.telephony.hours_guard import Guard, _says_something
 from app.telephony.shop_hours import IST
 from tests.test_hours_second_review import g
 
@@ -17,9 +17,12 @@ TUESDAY = datetime(2026, 12, 22, 11, 0, tzinfo=IST)
 DAY, NIGHT = datetime(2026, 12, 24, 11, 0, tzinfo=IST), datetime(2026, 12, 24, 22, 49, tzinfo=IST)
 
 
-def said(caller: str, reply: str, language: str, now: datetime = DAY, *, first: bool = False, notes: str = "") -> str:
+def said(caller: str, reply: str, language: str, now: datetime = DAY, *, first: bool = False, notes: str = "", slots: tuple[str, ...] = ()) -> str:
     """The reply as the voice gets it: in the pieces a call cuts, with the code's own answer said first when `first`."""
     x = g(caller, now=now, notes=notes)
+    if slots:
+        x = Guard(x._hours, lambda: now, slots=slots)
+        x.heard(caller)
     buf, out = ClauseBuffer(x.holds), []
     if first and (ours := x.ready_answer(language)):
         buf.already_started()
@@ -143,3 +146,53 @@ def test_not_at_six_after_a_question_the_code_could_not_read() -> None:
 ])
 def test_a_true_not_at_that_hour_stays(caller: str, reply: str, notes: str) -> None:
     assert said(caller, reply, "en", TUESDAY, notes=notes) == reply
+
+
+SLOTS = ("Wed 23 Dec 10:30", "Wed 23 Dec 11:30")
+NOT_FREE = {
+    "en": ["Not at 6 pm, but 10:30 is free.", "Not at 6 pm, that time is already taken.", "Sorry, not at six.", "Not at 6 pm, but you can come at 11:30."],
+    "te": ["ఆరు గంటలకి కుదరదు అండీ, ఉదయం పదిన్నరకి ఖాళీ ఉంది.", "ఆరు గంటలకి కాదండీ."],
+    "hi": ["शाम छह बजे नहीं, सुबह साढ़े दस बजे खाली है जी।", "छह बजे नहीं जी।"],
+    "kn": ["ಸಂಜೆ ಆರು ಗಂಟೆಗೆ ಆಗಲ್ಲ, ಬೆಳಿಗ್ಗೆ ಹತ್ತೂವರೆಗೆ ಖಾಲಿ ಇದೆ ರೀ.", "ಆರು ಗಂಟೆಗೆ ಇಲ್ಲ ರೀ."],
+}
+
+
+@pytest.mark.parametrize("language", list(NOT_FREE))
+def test_not_at_an_hour_that_is_not_free_in_the_calendar_stays(language: str) -> None:
+    """(review, 24 Dec 2026) "Not at 6 pm, but 10:30 is free." had become the opening hours."""
+    caller = NOT_AT[language][0]
+    for reply in NOT_FREE[language]:
+        assert said(caller, reply, language, TUESDAY, slots=SLOTS) == nfc(reply)
+    wrong = NOT_AT[language][1][1]
+    assert nfc(wrong) not in said(caller, wrong, language, TUESDAY, slots=(*SLOTS, "Wed 23 Dec 18:00")), "that hour is free"
+
+
+def test_the_calendar_says_nothing_about_when_the_shop_is_open() -> None:
+    assert "8:30" in said("Are you open at 6 pm tomorrow?", "Not at 6 pm.", "en", TUESDAY, slots=SLOTS)
+
+
+OVER = {
+    "en": ("Can I come at 11 am today?", ["Not at 11 am, it is already 3 pm.", "Not at 11 am."]), "te": ("ఈరోజు ఉదయం పదకొండు గంటలకి రావచ్చా?", ["పదకొండు గంటలకి కాదండీ."]),
+    "hi": ("क्या मैं आज सुबह ग्यारह बजे आ सकता हूँ?", ["ग्यारह बजे नहीं जी।"]), "kn": ("ಇವತ್ತು ಬೆಳಿಗ್ಗೆ ಹನ್ನೊಂದು ಗಂಟೆಗೆ ಬರಬಹುದಾ?", ["ಹನ್ನೊಂದು ಗಂಟೆಗೆ ಇಲ್ಲ ರೀ."]),
+}
+
+
+@pytest.mark.parametrize("language", list(OVER))
+def test_not_at_an_hour_that_is_over_stays(language: str) -> None:
+    caller, replies = OVER[language]
+    for reply in replies:
+        assert said(caller, reply, language, TUESDAY.replace(hour=15)) == nfc(reply)
+
+
+@pytest.mark.parametrize(("language", "caller", "reply"), [
+    ("en", "Can I come at 6 pm tomorrow?", "Not at 6 pm, she leaves at five."), ("en", "Can somebody come to my house at 6 pm?", "Not at 6 pm."), ("en", "Can you come at 6 pm to measure?", "Not at 6 pm."),
+    ("te", "ప్రియ గారు సాయంత్రం ఆరు గంటలకి ఉంటారా?", "ఆరు గంటలకి లేదండీ."), ("te", "సాయంత్రం ఆరు గంటలకి మా ఇంటికి వస్తారా?", "ఆరు గంటలకి కుదరదు అండీ."), ("te", "రేపు సాయంత్రం ఆరు గంటలకి రావచ్చా?", "ఆరు గంటలకి కుదరదు అండీ, ఆమె ఐదు గంటలకి వెళ్ళిపోతారు."),
+    ("hi", "क्या कोई शाम छह बजे मेरे घर आ सकता है?", "छह बजे नहीं जी।"), ("hi", "प्रिया जी शाम छह बजे रहेंगी क्या?", "छह बजे नहीं जी।"),
+    ("kn", "ಸಂಜೆ ಆರು ಗಂಟೆಗೆ ನಮ್ಮ ಮನೆಗೆ ಬರ್ತೀರಾ?", "ಆರು ಗಂಟೆಗೆ ಆಗಲ್ಲ ರೀ."), ("kn", "ಪ್ರಿಯಾ ಅವರು ಸಂಜೆ ಆರು ಗಂಟೆಗೆ ಇರ್ತಾರಾ?", "ಆರು ಗಂಟೆಗೆ ಇಲ್ಲ ರೀ."),
+])
+def test_not_at_six_about_somebody_is_not_about_the_shop(language: str, caller: str, reply: str) -> None:
+    assert said(caller, reply, language, TUESDAY) == nfc(reply)
+
+
+def test_the_right_half_of_a_sentence_stays_when_the_other_half_was_wrong() -> None:
+    assert "We stitch blouses in a week" in said("Until when are you open?", "We stitch blouses in a week, and we are open till 10 PM.", "en")
