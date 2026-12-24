@@ -68,6 +68,7 @@ def _words() -> dict[str, tuple[Item, ...]]:
 
     hi: list[tuple[str, int]] = [(w, n) for n, cell in enumerate(_HI.replace("\n", "").split("|"), 1) for w in _spellings(cell)]
     te: list[tuple[str, int]] = [(w, n) for n, cell in enumerate(_TE.split("|"), 1) for w in _spellings(cell)]
+    te += [("పాతిక", 25), ("ముప్పాతిక", 75)]   # "లక్షా పాతిక": a lakh and twenty-five (thousand)
     te += [(t + u, tens + n) for tens, cell in _TE_TENS.items() for t in _spellings(cell) for u, n in (("", 0), *[x for x in te if x[1] < 10])]
     kn: list[tuple[str, int]] = [(w, n) for n, cell in enumerate(_KN.split("|"), 1) for w in _spellings(cell)]
     kn_small = [x for x in kn if x[1] < 10]
@@ -487,11 +488,11 @@ def _low_end(low: int, high: int, unit: int) -> int:
 
 # ---- halves and quarters before a hundred, a thousand or a lakh: "डेढ़ हजार" is 1,500, "साढ़े पंद्रह हजार" 15,500, "రెండున్నర వేలు" 2,500, "లక్షన్నర" 1,50,000, "ಒಂದೂವರೆ ಸಾವಿರ" 1,500, "one and a half thousand" 1,500
 # (24 Dec 2026). Each is written out as a decimal before the reading starts, so "1.5 हजार" and "1.5 लाख" are read by the same rules as digits. A half before anything else stays as it is: a time, a length, or not clear.
-_HALF_ALONE = {_fold(w): v for w, v in (("डेढ़", 150), ("डेड़", 150), ("ढाई", 250), ("ढाइ", 250), ("अढ़ाई", 250), ("सवा", 125), ("पौन", 75), ("पौना", 75), ("आधा", 50), ("आधे", 50), ("అర", 50), ("ಅರ್ಧ", 50), ("half", 50), ("quarter", 25), ("పావు", 25), ("ముప్పావు", 75), ("ಕಾಲು", 25), ("ಮುಕ್ಕಾಲು", 75))}
+_HALF_ALONE = {_fold(w): v for w, v in (("डेढ़", 150), ("डेड़", 150), ("ढाई", 250), ("ढाइ", 250), ("अढ़ाई", 250), ("सवा", 125), ("पौन", 75), ("पौना", 75), ("आधा", 50), ("आधे", 50), ("అర", 50), ("ಅರ್ಧ", 50), ("half", 50), ("quarter", 25), ("పావు", 25), ("ముప్పావు", 75), ("ముప్పాతిక", 75), ("ಕಾಲು", 25), ("ಮುಕ್ಕಾಲು", 75))}
 _AFTER_ITS_NUMBER = {_fold(w): v for w, v in (("half", 50), ("quarter", 25), ("పావు", 25), ("ముప్పావు", 75), ("ಕಾಲು", 25), ("ಮುಕ್ಕಾಲು", 75))}   # "one and a quarter lakh", "ಒಂದು ಕಾಲು ಲಕ್ಷ"
 _HALF_AND = {_fold(w): v for w, v in (("साढ़े", 50), ("साड़े", 50), ("सवा", 25), ("पौने", -25))}   # with the number after it
 _FRACTIONS = {"½": 50, "¼": 25, "¾": 75}
-_HALF_MARK = re.compile("half|quarter|[½¼¾]|న్నర|అర|పావు|ವರೆ|ಅರ್ಧ|ಕಾಲು|डे[ढड]|ढा[ईइ]|सा[ढड]|सवा|पौन|आध", re.IGNORECASE)
+_HALF_MARK = re.compile("half|quarter|[½¼¾]|న్నర|అర|పావు|పాతిక|ವರೆ|ಅರ್ಧ|ಕಾಲು|डे[ढड]|ढा[ईइ]|सा[ढड]|सवा|पौन|आध", re.IGNORECASE)
 
 
 def _small_number(tokens: list[_Token], i: int) -> tuple[int, int]:
@@ -518,6 +519,36 @@ def _half_word(word: str) -> int:
     return got[0][1] * 100 + 50 if got is not None and len(got) == 1 and got[0][0] == U else 0
 
 
+def _of_a(tokens: list[_Token], i: int) -> int:
+    """The place after "of a", "of one", "a" in "three quarters of a lakh", "half a lakh"."""
+    if i < len(tokens) and tokens[i].word == "of":
+        i += 1
+        return i + 1 if i < len(tokens) and tokens[i].word in ("a", "an", "one") else i
+    return i + 1 if i < len(tokens) and tokens[i].word in ("a", "an") else i
+
+
+# "లక్షలో సగం", "एक लाख का आधा", "ಲಕ್ಷದ ಅರ್ಧ": a part of ONE lakh, the lakh said first
+_PART_OF_A_LAKH = re.compile(r"(?:(లక్ష)లో|(लाख)\s{1,3}(?:का|के)|(ಲಕ್ಷ)ದ(?:ಲ್ಲಿ)?)\s{1,3}(సగం|పావు|ముప్పావు|ముప్పాతిక|आधा|आधे|चौथाई|ಅರ್ಧ|ಕಾಲು|ಮುಕ್ಕಾಲು)(?![\u0900-\u0dff])")
+_PARTS = {"సగం": "0.50", "పావు": "0.25", "ముప్పావు": "0.75", "ముప్పాతిక": "0.75", "आधा": "0.50", "आधे": "0.50", "चौथाई": "0.25", "ಅರ್ಧ": "0.50", "ಕಾಲು": "0.25", "ಮುಕ್ಕಾಲು": "0.75"}
+
+
+def _parts_of_a_lakh(text: str) -> str:
+    out: list[str] = []
+    at = 0
+    for m in _PART_OF_A_LAKH.finditer(text):
+        before = text[max(at, m.start() - 40): m.start()].split()
+        first = _fold(before[-1]) if before else ""
+        if first not in _ONE and (_WORDS.get(first) or first[:1].isdigit()):   # "दो लाख का आधा": only a part of ONE lakh is read here
+            continue
+        start = text.rindex(before[-1], 0, m.start()) if first in _ONE else m.start()
+        out += [text[at:start], f" {_PARTS[m.group(4)]} {m.group(1) or m.group(2) or m.group(3)}"]
+        at = m.end()
+    return "".join([*out, text[at:]])
+
+
+_ONE = _set("ఒక ఒక్క ఒకటి एक ಒಂದು")
+
+
 def _half_at(tokens: list[_Token], i: int) -> tuple[int, int]:
     """(the value of the half that starts at i, in hundredths, the place after it), or (0, i)."""
     word = tokens[i].word
@@ -530,8 +561,8 @@ def _half_at(tokens: list[_Token], i: int) -> tuple[int, int]:
             return n + _HALF_AND[word], i + 1 + took
     if word in _HALF_ALONE:
         after = i + 1
-        if word in ("half", "quarter") and after < len(tokens) and tokens[after].word in ("a", "an"):
-            after += 1
+        if word in ("half", "quarter"):
+            after = _of_a(tokens, after)
         return _HALF_ALONE[word], after
     if word in _FRACTIONS:
         return _FRACTIONS[word], i + 1
@@ -543,13 +574,16 @@ def _half_at(tokens: list[_Token], i: int) -> tuple[int, int]:
         j += 1 if j < len(tokens) and tokens[j].word in ("and", "&") else 0
         j += 1 if j < len(tokens) and tokens[j].word == "a" else 0
         if j < len(tokens) and tokens[j].word in _AFTER_ITS_NUMBER:
+            if n == 100 and j == i + took and j + 1 < len(tokens) and tokens[j + 1].word == "of":   # "one half of a lakh"
+                return _AFTER_ITS_NUMBER[tokens[j].word], _of_a(tokens, j + 1)
             return n + _AFTER_ITS_NUMBER[tokens[j].word], j + 1
         if n == 300 and j < len(tokens) and tokens[j].word == "quarters":
-            return 75, j + 1
+            return 75, _of_a(tokens, j + 1)
     return 0, i
 
 
 def _halves_written_out(text: str) -> str:
+    text = _parts_of_a_lakh(text)
     if not _HALF_MARK.search(text):
         return text
     # "రెండున్నరవేలు", "ఒకటిన్నరలక్ష", "ಒಂದೂವರೆಸಾವಿರ": the scale written together with the half; "లక్షన్నర", "వెయ్యిన్నర": the half after ONE lakh, thousand or hundred
@@ -592,8 +626,12 @@ def read(text: str, *, price_context: bool = False) -> tuple[list[int], str]:
     """(the amounts said with a hundred or a thousand, in paise, UNKNOWN for one that cannot be read; the text without them). The rest of the text is for the older readers."""
     text = _halves_written_out(_latin_written_out(unicodedata.normalize("NFC", text)))
     tokens = _tokens(text)
+    spelled = _spelled_digits(tokens)
+    if spelled:
+        text = _without(text, spelled)
+        tokens = _tokens(text)
     priced = price_context or any((t.word + " ").startswith(_PRICE_WORD) for t in tokens)
-    found: list[int] = []
+    found: list[int] = [UNKNOWN] * len(spelled)
     gone: list[tuple[int, int]] = []
     i, last_end = 0, 0
     while i < len(tokens):
@@ -618,7 +656,7 @@ def read(text: str, *, price_context: bool = False) -> tuple[list[int], str]:
         start, stop = tokens[i].start, tokens[end - 1].end
         if not rupee and _not_money(tokens, i, end, run, price_context, priced):
             gone.append((start, stop))
-        elif T in kinds or rupee or price_context or _hundreds_as_a_price(tokens, i, end, run):
+        elif T in kinds or rupee or price_context or _hundreds_as_a_price(tokens, i, end, run) or _per_unit(tokens, i, end, _value(_split_items(run)) or 0):
             unit = 1000 if T in kinds else 100
             values = _amounts(run, unit)
             near = _near(tokens, i, -1)
@@ -746,6 +784,82 @@ _OBLIQUE = _set("వందల నూట ನೂರ")   # "ఐదు వందల 
 _FOR_IT = tuple(_fold(w) for w in ("ಕ್ಕೆ", "కు", "కి", "కే"))   # "ಒಂಬೈನೂರಕ್ಕೆ ಸಿಗುತ್ತದೆ", "తొమ్మిది వందలకు ఇస్తాం"
 
 
+# ---- a price BY THE METRE, the kilo or the piece: "475 a metre", "475 मीटर के लगेंगे", "మీటరు 475 అండి", "ಮೀಟರ್‌ಗೆ 475 ಆಗುತ್ತೆ" (24 Dec 2026): always a price, whatever was asked, also in words. Never a length: "200 metres away", "100 मीटर आगे"
+_BY_LENGTH = _set("metre meter mtr kg kilo yard మీటర్ మీటరు మీటరుకు మీటరుకి మీటర్‌కు మీటర్‌కి కిలో కిలోకు కిలోకి కేజీ కేజీకి मीटर किलो गज ಮೀಟರ್ ಮೀಟರ್‌ಗೆ ಮೀಟರಿಗೆ ಕಿಲೋ ಕಿಲೋಗೆ ಕೆಜಿ ಕೆಜಿಗೆ")
+_BY_PIECE = _set("piece pc set pair saree sari blouse పీస్ పీసు పీస్‌కు పీస్‌కి పీసుకు పీసుకి పీస్ పీసుకి సెట్ సెట్‌కు సెట్‌కి पीस सेट ಪೀಸ್ ಪೀಸ್‌ಗೆ ಪೀಸಿಗೆ ಸೆಟ್ ಸೆಟ್‌ಗೆ")
+_FOR_ONE = _set("మీటరుకు మీటరుకి మీటర్‌కు మీటర్‌కి కిలోకు కిలోకి కేజీకి పీస్‌కు పీస్‌కి పీసుకు పీసుకి సెట్‌కు సెట్‌కి ಮೀಟರ್‌ಗೆ ಮೀಟರಿಗೆ ಕಿಲೋಗೆ ಕೆಜಿಗೆ ಪೀಸ್‌ಗೆ ಪೀಸಿಗೆ ಸೆಟ್‌ಗೆ")
+_EACH = _set("a an per each every one / ఒక ఒక్క ప్రతి एक प्रति हर ಒಂದು ಪ್ರತಿ")
+_LINK = _set("is are at costs cost for it its s comes to will be just only about around from starts price rate : - = ధర రేటు సుమారు కేవలం का के की को में दाम रेट करीब सिर्फ ಬೆಲೆ ರೇಟ್ ಸುಮಾರು ಕೇವಲ")
+_COSTS = tuple(_fold(w) for w in ("लग", "पड़", "मिल", "है", "होग", "दे", "అవు", "పడు", "ఉంటు", "ఉంది", "ಆಗ", "ಬೀಳ", "ಬರು", "ಇದೆ", "ಇರು"))
+
+
+def _per_unit(tokens: list[_Token], i: int, end: int, value: int) -> bool:
+    """Is the number tokens[i:end], worth `value` paise, the price of ONE metre, kilo or piece?"""
+    def unit(n: int) -> bool:
+        return 0 <= n < len(tokens) and (tokens[n].word in _BY_LENGTH and value >= 1000 or tokens[n].word in _BY_PIECE and value >= 10000)
+
+    def word(n: int) -> str:
+        return tokens[n].word if 0 <= n < len(tokens) else ""
+
+    if not 1000 <= value <= 999_999_900:
+        return False
+    # after the number: "475 a metre", "475 for one metre", "475/metre", "475 का मीटर"
+    n = end + 1 if word(end) in ("for", "का", "की", "में") else end
+    if word(n) in _EACH and unit(n + 1) or n > end and word(end) != "for" and unit(n):
+        return True
+    if not unit(end) and not any(unit(n) for n in range(i - 5, i)):
+        return False
+    if any(t.word.startswith(_MEASURED) for t in tokens if t.word != "from") or any(t.word in _HOW_FAR for t in tokens):
+        return False
+    if unit(end):   # "475 మీటరుకి", "475 మీటరు అండి", "475 मीटर के लगेंगे"
+        following = tokens[end + 1] if end + 1 < len(tokens) else None
+        if word(end) in _FOR_ONE:
+            return True
+        if "\u0900" <= word(end)[0] <= "\u097f":
+            return word(end + 1) in ("के", "का", "की") and word(end + 2).startswith(_COSTS[:3])
+        return "\u0c00" <= word(end)[0] <= "\u0c7f" and following is not None and (following.word in _STOPS or following.word in ("అండి", "అండీ"))
+    # before it: "one metre is 475", "మీటరు 475 అండి", "मीटर का 475 है"
+    n = i - 1
+    while n >= max(0, i - 4) and tokens[n].word in _LINK:
+        n -= 1
+    if not unit(n) or tokens[n].word[0].isascii() and n > 0 and word(n - 1) not in _EACH and tokens[n - 1].word not in _STOPS:
+        return False
+    after = tokens[end] if end < len(tokens) else None
+    return after is None or not _is_word(after) or _ends_a_price(after) or after.word.startswith(_COSTS)
+
+
+_HOW_FAR = _set("ahead behind आगे पीछे ముందు వెనక ಮುಂದೆ ಹಿಂದೆ")
+
+
+# ---- digits said one by one beside a rupee word: "one four zero zero zero rupees", "ఒకటి నాలుగు సున్నా సున్నా సున్నా రూపాయలు" (24 Dec 2026). No amount is read out of them: it is not clear, so it is not said
+_ZERO = _set("zero zeros zeroes సున్నా సున్న జీరో शून्य जीरो सिफर ಸೊನ್ನೆ ಶೂನ್ಯ ಝೀರೋ ಜೀರೋ 0")
+_TIMES = _set("double triple డబుల్ ట్రిపుల్ डबल ट्रिपल ಡಬಲ್ ಟ್ರಿಪಲ್")
+
+
+def _spelled_digits(tokens: list[_Token]) -> list[tuple[int, int]]:
+    """Where in the text an amount is spelled digit by digit."""
+    gone: list[tuple[int, int]] = []
+    i = 0
+    while i < len(tokens):
+        j, members, zeros, single, marked = i, 0, 0, True, False
+        while j < len(tokens):
+            t = tokens[j]
+            zero = t.word in _ZERO
+            if zero or t.word in _TIMES or t.items and all(k in (U, D) for k, _ in t.items):
+                members += 1
+                zeros += zero
+                single = single and (zero or t.word in _TIMES or len(t.items) == 1 and (t.items[0][0] == U and t.items[0][1] < 10 or len(t.word) == 1))
+            elif t.word in _CLEAR and members and j + 1 < len(tokens) and (tokens[j + 1].items or tokens[j + 1].word in _ZERO):
+                marked = marked or t.word == ","
+            else:
+                break
+            j += 1
+        if members and (single and members >= 3 or zeros and members >= 2 and not marked) and (_rupee_side(tokens, i, -1) or _rupee_side(tokens, j - 1, 1)):
+            gone.append((tokens[i].start, tokens[j - 1].end))
+        i = max(j, i + 1)
+    return gone
+
+
 def _hundreds_as_a_price(tokens: list[_Token], i: int, end: int, run: list[_Token]) -> bool:
     """ "తొమ్మిది వందలు అవుతుంది.", "नौ सौ में मिलेगी।", "nine hundred only", "five hundred off": hundreds without a rupee word, standing where a price stands."""
     if run[0].word in _LOAN_HUNDRED and _lone_is_unsure(run[0], None, tokens, i):
@@ -793,6 +907,19 @@ def _with_a_lakh(run: list[_Token]) -> int | None:
     return before * 100_000 + after
 
 
+def _lakh_and_tens(run: list[_Token]) -> int | None:
+    """ "లక్షా పాతిక", "एक लाख पच्चीस": one lakh and twenty-five THOUSAND, in paise (nobody says 1,00,025 that way). None when it is anything else."""
+    places = [n for n, t in enumerate(run) if any(k == L for k, _ in t.items)]
+    if len(places) != 1 or any(not t.items for t in run) or run[places[0]].word.startswith(_CRORE):
+        return None
+    head, tail = _split_items(run[: places[0]]), _split_items(run[places[0] + 1:])
+    before = 100 if not head or [k for k, _ in head] == [A] else _value(head)
+    after = _value(tail) if tail else None
+    if before is None or after is None or not 0 < before < 10000 or before % 100 or not 1000 <= after < 10000 or after % 100:
+        return None
+    return before * 100_000 + after * 1000
+
+
 _CRORE = tuple(_fold(w) for w in ("crore", "करोड़", "ಕೋಟಿ", "కోట్ల", "కోటి"))
 
 
@@ -810,14 +937,22 @@ def _without_scale(tokens: list[_Token], i: int, end: int, run: list[_Token], ki
                 gone.append((run[0].start, run[-1].end))
             elif not all(_legacy_word(t) for t in run):
                 found.append(UNKNOWN)
+        else:
+            value = _lakh_and_tens(run)
+            if value is not None and not (end < len(tokens) and (_counted(tokens[end]) or tokens[end].word in _COUNTED)):
+                found.append(UNKNOWN if rupee else value)   # "one lakh twenty five rupees": 1,25,000 or 1,00,025
+                gone.append((run[0].start, run[-1].end))
         return
     start = i
     while start < end and (not tokens[start].items or tokens[start].items[0][0] in (D, AND, A)):
         start += 1
     words = tokens[start:end]
-    if not words or all(_legacy_word(t) for t in words) or not (_rupee_side(tokens, start, -1) or _rupee_side(tokens, end - 1, 1)):
+    if not words:
         return
     value = _value(_split_items(words))
+    rupee = _rupee_side(tokens, start, -1) or _rupee_side(tokens, end - 1, 1)
+    if not (_per_unit(tokens, start, end, value or 0) if not rupee else not all(_legacy_word(t) for t in words)):
+        return
     found.append(UNKNOWN if value is None else value)
     gone.append((words[0].start, words[-1].end))
 
@@ -883,7 +1018,16 @@ def bare_paise(text: str, *, price_context: bool = False, names: frozenset[str] 
     cue = price_context or beside or any((t.word + " ").startswith(_PRICE_WORD) for t in tokens)
     found: list[int] = []
     for i, t in enumerate(tokens):
-        if not t.items or t.items[0][0] != D or "." in t.word:
+        if not t.items or t.items[0][0] != D:
+            continue
+        paise = t.items[0][1]
+        if (i == 0 or not tokens[i - 1].items) and _per_unit(tokens, i, i + 1, paise):
+            found += [] if paise // 100 in known else [paise]
+            low_end = tokens[i - 2].items if i > 1 and tokens[i - 1].word in _RANGE else ()
+            if low_end and low_end[0][0] == D and 1000 <= low_end[0][1] < paise and low_end[0][1] // 100 not in known:   # "450 to 475 a metre"
+                found.append(low_end[0][1])
+            continue
+        if "." in t.word:
             continue
         comma = "," in t.word
         if comma and not _COMMA_NUMBER.fullmatch(t.word):

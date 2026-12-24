@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 
 from app.talk_training import routes as tt
-from app.talk_training.guard import SAFE
+from app.talk_training.guard import PRICE_SAFE
 from app.talk_training.models import PracticeIn, TalkTraining
 from app.telephony import persona
 
@@ -45,7 +45,7 @@ def _practise(monkeypatch: Any, typed: str, answer: str) -> tuple[str, list[str]
 
 def test_a_telugu_question_with_english_chosen_gets_the_telugu_prompt_and_the_telugu_safe_line(monkeypatch: Any) -> None:
     reply, prompts = _practise(monkeypatch, "ఆకుపచ్చ చీర ధర ఎంత?", "14 వేల రూపాయలు అండి.")
-    assert reply == SAFE["te"], "a wrong price: the safe line, in the language typed"
+    assert reply == PRICE_SAFE["te"], "a wrong price: the safe line, in the language typed"
     _, english = _practise(monkeypatch, "How much is the green saree?", "It is Rs 15,000.")
     assert prompts and prompts[0] != english[0]
     reply, _ = _practise(monkeypatch, "ఆకుపచ్చ చీర ధర ఎంత?", "15 వేల రూపాయలు అండి.")

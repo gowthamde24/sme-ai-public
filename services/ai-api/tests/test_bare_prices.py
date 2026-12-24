@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from app.talk_training.guard import SAFE, GuardedTts
+from app.talk_training.guard import PRICE_SAFE, GuardedTts
 from app.telephony import fact_pack as fp
 from app.telephony import spoken_amounts as sa
 from tests.test_thousand_amounts import ORDINARY, Voice
@@ -38,19 +38,19 @@ NO_QUESTION = [("en", "The Green Kanchi pattu saree is {}."), ("en", "The price 
 @pytest.mark.parametrize(("language", "line"), AFTER_A_QUESTION)
 def test_after_a_price_question_a_bare_number_must_be_a_listed_price(language: str, line: str) -> None:
     for wrong, right in (("14,000", "15,000"), ("14000", "15000")):
-        assert said(line.format(wrong), language, asked=ASK[language]) == SAFE[language], (line, wrong)
+        assert said(line.format(wrong), language, asked=ASK[language]) == PRICE_SAFE[language], (line, wrong)
         assert said(line.format(right), language, asked=ASK[language]) == line.format(right), (line, right)
 
 
 @pytest.mark.parametrize(("language", "line"), NO_QUESTION)
 def test_beside_an_item_or_a_price_word_too_without_a_question(language: str, line: str) -> None:
     for wrong, right in (("14,000", "15,000"), ("14000", "15000")):
-        assert said(line.format(wrong), language) == SAFE[language], (line, wrong)
+        assert said(line.format(wrong), language) == PRICE_SAFE[language], (line, wrong)
         assert said(line.format(right), language) == line.format(right), (line, right)
 
 
 def test_a_number_with_a_comma_where_a_price_stands_needs_no_cue() -> None:
-    assert said("It is 14,000.") == SAFE["en"] and said("14,000 అండి.", "te") == SAFE["te"] and said("It is 15,000.") == "It is 15,000."
+    assert said("It is 14,000.") == PRICE_SAFE["en"] and said("14,000 అండి.", "te") == PRICE_SAFE["te"] and said("It is 15,000.") == "It is 15,000."
 
 
 MORE = [
@@ -78,7 +78,7 @@ def test_those_sentences_beside_an_item_name(text: str) -> None:
 def test_what_the_owner_wrote_is_not_an_invented_price() -> None:
     assert {2500, 4321, 12000} <= PACK.own_numbers and 15000 not in PACK.own_numbers
     assert said("Delivery is free from 2500.", asked="How much is delivery?") == "Delivery is free from 2500."
-    assert said("Delivery is free from 2600.", asked="How much is delivery?") == SAFE["en"]
+    assert said("Delivery is free from 2600.", asked="How much is delivery?") == PRICE_SAFE["en"]
 
 
 AFTER_A_PRICE_QUESTION = [

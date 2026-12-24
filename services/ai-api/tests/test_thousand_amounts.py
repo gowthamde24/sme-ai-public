@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 
-from app.talk_training.guard import SAFE, GuardedTts
+from app.talk_training.guard import PRICE_SAFE, GuardedTts
 from app.telephony import fact_pack as fp
 from app.telephony import spoken_amounts as sa
 
@@ -61,9 +61,9 @@ def test_a_listed_price_is_said_however_the_thousand_is_written(language: str, t
 def test_a_price_that_is_not_listed_is_blocked_however_the_thousand_is_written(language: str, text: str) -> None:
     for asked in (False, True):
         assert set(read(text, asked=asked)) == {1400000}, text
-    assert said(f"{text}.", language) == SAFE[language]
+    assert said(f"{text}.", language) == PRICE_SAFE[language]
     # and it is never let through by the pieces the old readers saw (Rs 14, Rs 1,000)
-    assert said(f"{text}.", language, allowed=frozenset({1400, 100000, 10000})) == SAFE[language]
+    assert said(f"{text}.", language, allowed=frozenset({1400, 100000, 10000})) == PRICE_SAFE[language]
 
 
 @pytest.mark.parametrize(("text", "rupees"), [

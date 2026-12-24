@@ -27,6 +27,22 @@ SAFE = {
     "mr": "याबद्दल मी टीमला विचारून तुम्हाला सांगते.",   # job M1: a draft for a native reader
 }
 
+# said instead of a PRICE that is not on the list (24 Dec 2026): SAFE's "I don't have that here" sounded as if the item was meant. DRAFTS in te, hi and kn; the other languages keep SAFE.
+# The first sentence alone is what a goal call says: nobody gets back to the person after it (promises.py)
+PRICE_UNSURE = {
+    "en": "I'm not sure of that price.",
+    "te": "ఆ ధర నాకు కచ్చితంగా తెలియదండీ.",
+    "hi": "इस दाम का मुझे पक्का पता नहीं है।",
+    "kn": "ಆ ಬೆಲೆ ನನಗೆ ಖಚಿತವಾಗಿ ಗೊತ್ತಿಲ್ಲ.",
+}
+_PRICE_TEAM = {
+    "en": "The team can get back to you about it.",
+    "te": "మా టీమ్‌తో కనుక్కుని మీకు చెప్తానండీ.",
+    "hi": "मैं टीम से पूछकर आपको बताती हूँ।",
+    "kn": "ಟೀಮ್ ಜೊತೆ ಕೇಳಿ ನಿಮಗೆ ಹೇಳುತ್ತೇನೆ.",
+}
+PRICE_SAFE = {language: f"{first} {_PRICE_TEAM[language]}" for language, first in PRICE_UNSURE.items()}
+
 
 def _norm(text: str) -> str:
     text = unicodedata.normalize("NFKC", text).casefold()
@@ -77,6 +93,7 @@ class GuardedTts:
         self.own_numbers: frozenset[int] = frozenset()
         self.percents_blocked = 0
         self._price_turns = 0
+        self._safe_line_said: bool | None = None   # was a safe line said in this reply? One is enough (24 Dec 2026). None: no caller has spoken yet (an opening line, a preview): each line stands alone
         self._price_asked = False   # the caller's last turn, or the one before it, asked about a price: a bare "five hundred" in the next answer is an amount
         self.amounts_blocked = 0
         self._goal_tone = goal_tone   # set on an OUTBOUND goal call: no promise is spoken, and the tone's particles are taken out (app/telephony/promises.py, tone.py)
@@ -289,6 +306,7 @@ class GuardedTts:
         else:
             self._price_turns = max(0, self._price_turns - 1)
         self._price_asked = self._price_turns > 0
+        self._safe_line_said = False
         self._code_lines = []
 
     def stream(self, text: str, language: str, *args: Any, **kwargs: Any) -> AsyncIterator[bytes]:
@@ -302,16 +320,8 @@ class GuardedTts:
             logger.info("percent blocked: language=%s", language)   # a closed line, never the figure or the sentence
             said = self._deflect(SAFE.get(language, SAFE["en"]), language)
         elif said == text and self._allowed_paise is not None and self._goal_tone is None:
-            from app.telephony.fact_pack import all_amounts_paise
-            from app.telephony.spoken_amounts import bare_paise
-
-            amounts = all_amounts_paise(text, price_context=self._price_asked)
-            if self.item_names is not None:   # a bare "14,000" said as a price
-                amounts += bare_paise(text, price_context=self._price_asked, names=self.item_names, known=self.own_numbers)
-            if any(a not in self._allowed_paise for a in amounts):
-                self.amounts_blocked += 1
-                logger.info("amount blocked: language=%s", language)   # a closed line, never the amount or the sentence
-                said = self._deflect(SAFE.get(language, SAFE["en"]), language)
+            if self._unlisted_amount(text, language):
+                said = self._deflect(PRICE_SAFE.get(language, SAFE.get(language, SAFE["en"])), language, price=True)
         elif said != text:
             self.blocked += 1
             if self._goal_tone is not None:   # (the usual safe line says "I will check with the team and get back to you": a promise a goal call cannot keep)
@@ -321,10 +331,14 @@ class GuardedTts:
                 said = promises.safe_line(language, self._goal_tone)
             else:
                 said = self._deflect(said, language)
+        elif self._goal_tone is not None and self._allowed_paise is not None and self._unlisted_amount(text, language):   # a goal call too says only listed prices and the amounts of the goal (24 Dec 2026)
+            said = self._once(self._goal_price_line(language))
         elif self._goal_tone is not None:
             said = self._goal_words(text, language)
             if not said:
                 return _silence()
+        if not said:   # the safe line was said already in this reply
+            return _silence()
         if said and self._fixed_title:
             from app.agents.register import address
 
@@ -351,10 +365,40 @@ class GuardedTts:
         result: AsyncIterator[bytes] = self._inner.stream(said, language, *args, **kwargs)
         return result
 
-    def _deflect(self, team_line: str, language: str) -> str:
-        """The safe line said instead of a blocked one: the long-standing team line, or the one naming who follows up."""
+    def _unlisted_amount(self, text: str, language: str) -> bool:
+        """Does the sentence hold a rupee amount that is not allowed, or one that cannot be read?"""
+        from app.telephony.fact_pack import all_amounts_paise
+        from app.telephony.spoken_amounts import bare_paise
+
+        assert self._allowed_paise is not None  # noqa: S101 - the caller checks
+        amounts = all_amounts_paise(text, price_context=self._price_asked)
+        if self.item_names is not None:   # a bare "14,000" said as a price
+            amounts += bare_paise(text, price_context=self._price_asked, names=self.item_names, known=self.own_numbers)
+        if all(a in self._allowed_paise for a in amounts):
+            return False
+        self.amounts_blocked += 1
+        logger.info("amount blocked: language=%s", language)   # a closed line, never the amount or the sentence
+        return True
+
+    def _goal_price_line(self, language: str) -> str:
+        from app.telephony import promises
+
+        return PRICE_UNSURE.get(language) or promises.safe_line(language, self._goal_tone or "friendly")
+
+    def _once(self, line: str) -> str:
+        """The safe line, at most once in one reply; "" = it was said already, so nothing is said for this sentence."""
         self.replaced = True
-        return team_line if self.follow_up is None or self.follow_up.value == "team" else follow_up_mod.deflect_line(language, self.follow_up)
+        if self._safe_line_said:
+            return ""
+        if self._safe_line_said is not None:
+            self._safe_line_said = True
+        return line
+
+    def _deflect(self, team_line: str, language: str, *, price: bool = False) -> str:
+        """The safe line said instead of a blocked one: the long-standing team line, or the one naming who follows up."""
+        if self.follow_up is not None and self.follow_up.value != "team":
+            team_line = follow_up_mod.price_line(language, self.follow_up) if price else follow_up_mod.deflect_line(language, self.follow_up)
+        return self._once(team_line)
 
     async def _once_written(self, said: str, language: str, args: tuple[Any, ...], kwargs: dict[str, Any]) -> AsyncIterator[bytes]:
         """A promise is spoken only after it is written down."""

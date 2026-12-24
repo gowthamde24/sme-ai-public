@@ -10,7 +10,7 @@ import pytest
 from app.assistant.runner import draft_amounts, money_amounts
 from app.assistant.tools import State
 from app.conversation.chunker import ClauseBuffer
-from app.talk_training.guard import SAFE, GuardedTts
+from app.talk_training.guard import PRICE_SAFE, GuardedTts
 from app.telephony import fact_pack as fp
 from app.telephony import spoken_amounts as sa
 from app.telephony.opening_store import opening_path
@@ -689,7 +689,7 @@ def test_a_long_text_is_read_to_its_end() -> None:
 def test_a_safe_line_is_what_the_caller_hears() -> None:
     voice = Voice()
     GuardedTts(voice, [], allowed_paise=ALLOWED).stream("14 grand.", "en")
-    assert voice.said == [SAFE["en"]]
+    assert voice.said == [PRICE_SAFE["en"]]
 
 
 def test_the_database_test_runs_the_migrations_own_fill() -> None:

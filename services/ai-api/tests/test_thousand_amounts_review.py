@@ -13,7 +13,7 @@ import pytest
 
 from app.browser_voice.session import VoiceSession
 from app.conversation.chunker import ClauseBuffer
-from app.talk_training.guard import SAFE, GuardedTts
+from app.talk_training.guard import PRICE_SAFE, GuardedTts
 from tests.test_thousand_amounts import FIFTEEN, FOURTEEN, LISTED, Voice, read, said
 
 NAMES_WITH_K = ["We are at 4-5, K.R. Road.", "Near K R Market.", "Please ask for K Lakshmi.", "Welcome to S.K. Silks!", "మా షాప్ K.P. రోడ్ లో ఉంది.", "हमारी दुकान K.R. रोड पर है।", "The address is 12 K, Gandhi Road.", "Flat 12 K Block.", "K. Ramesh will call.", "Vitamin K is in it.", "12, Velu Nagar.", "5 Velu Street."]
@@ -55,7 +55,7 @@ ENDINGS = ["14 వేలండీ", "14 వేలేనండీ", "14 వేల
 def test_a_glued_ending_does_not_hide_the_thousand(text: str) -> None:
     got = read(text)
     assert got and all(a in (1400000, -1) for a in got), (text, got)
-    assert said(text, "te") == SAFE["te"]
+    assert said(text, "te") == PRICE_SAFE["te"]
 
 
 @pytest.mark.parametrize(("text", "rupees"), [
@@ -106,7 +106,7 @@ def test_a_half_amount_is_said_when_listed_and_blocked_when_not(text: str, rupee
         voice = Voice()
         GuardedTts(voice, [], allowed_paise=allowed).stream(text, "hi")
         listed += voice.said
-    assert listed == [text, SAFE["hi"]]
+    assert listed == [text, PRICE_SAFE["hi"]]
 
 
 def test_a_range_that_starts_with_a_half() -> None:
@@ -148,7 +148,7 @@ def test_a_listed_price_goes_through_the_pieces(language: str, text: str) -> Non
 
 @pytest.mark.parametrize(("language", "text"), FOURTEEN)
 def test_a_wrong_price_is_blocked_in_the_pieces(language: str, text: str) -> None:
-    assert SAFE[language] in spoken(f"{LEADS[language]}{text}.", language)
+    assert PRICE_SAFE[language] in spoken(f"{LEADS[language]}{text}.", language)
 
 
 # ---- the opening line: a greeting that was replaced must never be kept as the recording of the greeting (it would be played to every later caller)
