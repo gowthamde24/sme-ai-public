@@ -28,7 +28,7 @@ def in_wallet(tenant: str) -> int:
 def shop(eval_world: Any, signup: Any) -> Iterator[dict[str, str]]:
     sched = signup("partial-worker", mfa=False)
     tenant, owner = str(eval_world.a.id), str(eval_world.a.users["owner"].id)
-    rent_on = operator_sql.sql("select number_rent_enabled from ops.line_settings")
+    rent_on = operator_sql.sql("select number_rent_enabled::text from ops.line_settings")
     lots = operator_sql.sql(
         f"select coalesce(string_agg(id || '=' || remaining_paise, ','), '') from pricing.wallet_lots where tenant_id = '{tenant}'"
     )
