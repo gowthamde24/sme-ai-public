@@ -12,8 +12,8 @@ While the language is still open (the first `turns` caller turns, and as many ag
   * the call switches at two such turns in a row in the SAME language, one of them with three words or more. A turn with nothing in it (a name, "ok") is passed over once; a turn the detector is not sure of, or any other language,
     ends the run. One turn alone switches only when it asks for a language by name.
   * (24 Dec 2026, after a real Kannada call on a Telugu line was half "unsure" and never switched) a turn the detector names in the language of a run a SURE turn opened, at WEAK_CONFIDENCE or more, with words that
-    count, does not end the run: two of them in a row count as one sure turn (they never start a run). One sure turn of LONG_WORDS real words or more in an Indian language switches alone (English never alone);
-  * what the detector named in each turn, at any confidence, is kept (`named`): the call's reply in another script switches the call only when the caller has backed that language (app/telephony/call_session.py, `reply_script`).
+    count, does not end the run: two of them in a row count as one sure turn (they never start a run). One turn of ONE_TURN_WORDS counted words at ONE_TURN_CONFIDENCE in te, kn or hi switches alone (English never);
+  * what the detector named in the caller's last two turns since the last switch is kept: the call's reply in another script switches the call only when the caller backed that language there (app/telephony/call_session.py).
 The first connection that fails ends the ear for the rest of the call. Off unless TELEPHONY_LANGUAGE_LISTEN_TURNS is above 0. Nothing the caller said is logged: one line per listened turn with codes and numbers only (phone_language_turn)."""
 
 # ruff: noqa: E501
@@ -40,7 +40,16 @@ PRODUCT_LANGUAGES = ("te", "kn", "hi", "en")   # what an assistant can be set to
 MIN_CONFIDENCE = {"en": 0.9}
 MIN_CONFIDENCE_OTHER = 0.6
 WEAK_CONFIDENCE = 0.4      # (24 Dec 2026) an unsure turn in the language of an open run, at least this sure: two in a row count as one sure turn. English never (its own bar stays 0.9)
-LONG_WORDS = 6             # one sure turn with this many words that count switches alone
+FREE_WORDS = 4             # (24 Dec 2026) this many words that are not greetings, fillers, numbers or loan words count without a small word (three names in a row do not)
+ONE_TURN_WORDS = 3         # (24 Dec 2026, gate D) one sure turn with this many counted words in te/kn/hi switches alone ...
+ONE_TURN_CONFIDENCE = 0.8  # ... at this confidence or more (synthetic phone sound: first turns kn 0.85-0.95, hi 0.95-0.98; no Telugu turn was ever named kn/hi; the 23 Dec clips 0.67-0.98: below 0.8 the two-turn rule)
+BACK_CONFIDENCE = 0.4      # what the detector named in one of the caller's last two turns backs a reply's script only at this confidence or more
+HOLD_CONFIDENCE = 0.4      # ... and holds the listening sounds back only at this confidence (English: two turns in a row at ENGLISH_HOLD)
+ENGLISH_HOLD = 0.8
+RELISTENS = 2              # after a switch the ear listens again for `turns` more turns, at most this many times in a call (a call that switches back and forth must not keep the second recogniser for ever)
+# product and shop words borrowed from English, as Kannada or Devanagari letters write them: a Telugu caller says them too, so they never count as a word of kn or hi
+_LOANS = frozenset("ಸಿಲ್ಕ್ ಸಿಲ್ಕ ಕಲರ್ ಕಲರ್ಸ್ ರೇಟ್ ಪ್ರೈಸ್ ಶಾಪ್ ಡಿಸೈನ್ ಸಾರಿ ಓಕೆ ಓಕೇ ಪ್ಲೀಸ್ ಸಾರಿ ಆರ್ಡರ್ ಡೆಲಿವರಿ ಫೋಟೋ ವಾಟ್ಸಾಪ್ ಮೇಡಂ ಸರ್ "
+                   "सिल्क कलर रेट प्राइस शॉप शाप डिज़ाइन डिजाइन सॉरी ओके प्लीज़ प्लीज ऑर्डर डिलीवरी फोटो व्हाट्सएप मैडम सर".split())
 REPLY_MIN_LETTERS = 12     # a reply's first piece speaks for a script only with this many Indian letters
 REPLY_SHARE = 0.85         # ... of which this share is ONE script
 WAIT_S = 0.5               # the longest a reply waits for the detector, and only while a run of another language is open
@@ -217,8 +226,12 @@ def speaks(language: str, words: Iterable[str]) -> bool:
 
 
 def says_something(language: str, text: str) -> int:
-    """How many words a turn has that count for the language: 0 when it is only a greeting, a name, a number, product words or one word."""
-    words = _words(text)
+    """How many words a turn has that count for the language: 0 when it is only a greeting, a name, a number, product words or one word. (24 Dec 2026, gate D: a list of small words misses
+    everyday forms, "ನೋಡ್ತಾ ಇದ್ದೀನಿ") In te, kn and hi every word counts but greetings, fillers, numbers and shared loan words: FREE_WORDS or more count as they are; fewer (names, "ರವಿ ಕುಮಾರ್ ಮತ್ತು
+    ಲಕ್ಷ್ಮಿ") still need one of the language's small words or verb endings. English keeps its small words always (the detector writes other languages' short turns as English)."""
+    words = [w for w in _words(text) if w not in _LOANS]
+    if language != "en" and len(words) >= FREE_WORDS:
+        return len(words)
     return len(words) if len(words) >= 2 and speaks(language, words) else 0
 
 
@@ -257,8 +270,8 @@ class LanguageEar:
         self._run_in: str | None = None
         self._passed_over = False         # the turn before said nothing about the language
         self._weak = 0                    # weak turns in a row in `_run_in` not yet counted (two make one)
-        self.named: dict[str, int] = {}   # how many turns the detector named each of our languages, at ANY confidence (what backs a reply's script)
-        self.last_named: str | None = None   # the language the detector named in the last turn it heard, at any confidence
+        self._recent: deque[tuple[str | None, float, int]] = deque(maxlen=2)   # what the detector named in each of the caller's last two turns since the last switch, and how sure: (None, 0.0) for nothing
+        self._relistens = 0
         self._tasks: set[asyncio.Future[None]] = set()
         self.seconds = 0.0    # the audio the second recogniser was given (it is billed)
         self.usage: Any = None   # the call's own counter (Usage.stt_seconds), for the ledger
@@ -407,15 +420,27 @@ class LanguageEar:
         return Verdict(also=also, late=late)
 
     def _note_named(self, heard: Heard | None) -> None:
-        if heard is None:
-            return
-        self.last_named = heard.language
-        if heard.language is not None:
-            self.named[heard.language] = self.named.get(heard.language, 0) + 1
+        """Every finished turn, heard or not: only the last two speak (a turn with nothing heard pushes an old sign out)."""
+        if heard is None or heard.language is None:
+            self._recent.append((None, 0.0, 0))
+        else:
+            self._recent.append((heard.language, float(heard.confidence or 0.0), says_something(heard.language, heard.text)))
 
     def backs(self, language: str) -> bool:
-        """The detector named this language in at least one of the caller's turns of this call, at any confidence."""
-        return self.named.get(language, 0) > 0
+        """The detector named this language in one of the caller's last two turns since the last switch, at BACK_CONFIDENCE or more."""
+        return any(lang == language and conf >= BACK_CONFIDENCE for lang, conf, _ in self._recent)
+
+    def elsewhere(self, current: str) -> bool:
+        """No listening sound in the call's language now? While the ear listens: during the caller's first turn (nothing is known yet), or the last turn was named another of our Indian
+        languages at HOLD_CONFIDENCE or more, or the last two turns both English at ENGLISH_HOLD or more."""
+        if not self.listening:
+            return False
+        if self.turns_over == 0:
+            return True
+        last = self._recent[-1] if self._recent else (None, 0.0, 0)
+        if last[0] not in (None, "en", current) and last[1] >= HOLD_CONFIDENCE:
+            return True
+        return current != "en" and len(self._recent) == 2 and all(lang == "en" and conf >= ENGLISH_HOLD and words > 0 for lang, conf, words in self._recent)   # (real English sentences: a Telugu "ok" twice is no reason)
 
     def _log_turn(self, turn: _Turn, heard: Heard | None, result: str) -> None:
         """One line per listened turn: codes and numbers only, never a word (what decided it: the bar, the word filter, or the detector's own choice)."""
@@ -445,6 +470,8 @@ class LanguageEar:
         return found
 
     def _decide(self, turn: _Turn, heard: Heard | None, current: str) -> tuple[Verdict | None, str]:
+        if heard is not None and heard.language == "en" and current != "en" and (not heard.sure or not says_something("en", heard.text)):
+            return None, "en_short"   # (24 Dec 2026, gate D: the detector writes the short turns of EVERY language as unsure English) no evidence at all: it neither breaks nor carries a run
         if heard is not None and heard.weak and self._run and self._run_in == heard.language and heard.language != current:
             words = says_something(str(heard.language), heard.text)
             if words:   # (24 Dec 2026) named in the language of a run that a SURE turn opened, not sure enough alone: carries the run on; two in a row count as one sure turn. Never starts a run
@@ -483,8 +510,8 @@ class LanguageEar:
         text = heard.text if turn.whole and heard.sure else None   # (a weak turn's words are not answered: the call's own recogniser writes them next)
         if len(self._run) >= 2 and max(self._run[-2:]) >= 3:
             return Verdict(language, "heard_turns", text), "switch"
-        if heard.sure and words >= LONG_WORDS and language != "en":   # (24 Dec 2026) one long sure sentence in an Indian language is enough; English never alone (Telugu callers say whole English sentences)
-            return Verdict(language, "heard_long", text), "switch"
+        if language != "en" and words >= ONE_TURN_WORDS and float(heard.confidence or 0.0) >= ONE_TURN_CONFIDENCE:   # (24 Dec 2026, gate D) one clear sentence in te/kn/hi is enough; English never alone
+            return Verdict(language, "heard_one", text), "switch"
         return None, result
 
     def _pass_over(self) -> None:
@@ -495,9 +522,14 @@ class LanguageEar:
             self._passed_over = True
 
     def switched(self) -> None:
-        """The call changed its language (by this ear or by the rule): listen again for a while, so the caller can go back."""
+        """The call changed its language (by this ear or by the rule): what was heard before speaks no more (24 Dec review: an old sign undid a right switch), and the ear listens again for a
+        while so the caller can go back, at most RELISTENS times in a call."""
         self._clear()
-        self._now, self._late, self._left = _Turn(), None, self._turns
+        self._recent.clear()
+        self._now, self._late = _Turn(), None
+        if self._relistens < RELISTENS:
+            self._relistens += 1
+            self._left = self._turns
 
     async def leftover(self) -> tuple[Late, ...]:
         """The call is over: what the detector heard and nobody has read yet (a last "do not call me" said just before hanging up), with the call's own words of the turn."""

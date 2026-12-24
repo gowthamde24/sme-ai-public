@@ -74,7 +74,13 @@ async def mic() -> AsyncIterator[bytes]:
     await asyncio.sleep(30)
 
 
-def heard(language: str | None, text: str, confidence: float | None = 0.95) -> SttEvent:
+_DEFAULT = object()
+
+
+def heard(language: str | None, text: str, confidence: Any = _DEFAULT) -> SttEvent:
+    """(24 Dec 2026) By default sure: English 0.95 (its bar is 0.9); our Indian languages 0.7, below the one-turn bar ONE_TURN_CONFIDENCE, so these tests keep the two-turn rule."""
+    if confidence is _DEFAULT:
+        confidence = 0.95 if language == "en" else 0.7
     return SttEvent("final", text, language, confidence)
 
 

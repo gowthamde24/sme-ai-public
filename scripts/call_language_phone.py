@@ -78,6 +78,7 @@ class Turn:
     language: str
     text: str
     pause_ms: int = 0   # a pause in the middle of the turn (the caller thinks), 0: none
+    voice: str = ""     # another voice for this turn only (someone else in the room, a television); "": the call's own
 
 
 @dataclass
@@ -86,6 +87,9 @@ class Call:
     language: str
     voice: str
     turns: list[Turn]
+    rate: int = 0        # words per minute for `say` (0: its own); with `pitch`, how the fresh set gets other-sounding speakers out of one voice per language
+    pitch: float = 1.0   # 0.9: lower, 1.1: higher (resampled, the speed kept)
+    expect: str = ""     # what the call should end in ("" = its language; for a Telugu call: te)
 
 
 def calls(per_language: int = 10) -> list[Call]:
@@ -107,10 +111,68 @@ def calls(per_language: int = 10) -> list[Call]:
     return out
 
 
+# ---- the fresh set (24 Dec 2026): other sentences, other-sounding speakers, the planner's cases; for PROOF after tuning on the first set ----------------------------------------------------------
+
+FRESH: dict[str, list[list[str]]] = {
+    "kn": [
+        ["ನಮಸ್ಕಾರ ಅಕ್ಕ, ನಾನು ಹುಬ್ಬಳ್ಳಿಯಿಂದ ಮಾತಾಡ್ತಿದೀನಿ", "ನನ್ನ ತಂಗಿ ಮದುವೆಗೆ ನಾಲ್ಕು ಸೀರೆ ತಗೋಬೇಕು", "ಒಂದಕ್ಕೆ ಎಷ್ಟು ಬೀಳುತ್ತೆ", "ಶನಿವಾರ ಸಂಜೆ ಅಂಗಡಿ ತೆಗೆದಿರ್ತೀರಾ"],
+        ["ಕನ್ನಡದಲ್ಲಿ ಮಾತಾಡಿ ದಯವಿಟ್ಟು", "ನಿಮ್ಮಲ್ಲಿ ಹತ್ತಿ ಸೀರೆ ಸಿಗುತ್ತಾ", "ಅದರ ಬೆಲೆ ಎಷ್ಟು ಹೇಳಿ", "ಯಾವ ಸಮಯಕ್ಕೆ ಬಂದರೆ ಸರಿ"],
+        ["ಹಲೋ, ನಿಮ್ಮ ನಂಬರ್ ನನ್ನ ಗೆಳತಿ ಕೊಟ್ಟಳು", "ನಾನು ಸ್ವಲ್ಪ ನೋಡ್ಕೊಂಡು | ನೀಲಿ ಬಣ್ಣದ್ದು ಬೇಕು ಅಂತ ಅನ್ಕೊಂಡಿದೀನಿ", "ಅದಕ್ಕೆ ಎಷ್ಟು ಆಗುತ್ತೆ", "ಭಾನುವಾರ ಬರಬಹುದಾ"],
+        ["ನಮಸ್ಕಾರ, ಹಬ್ಬಕ್ಕೆ ಒಳ್ಳೆ ಸೀರೆ ಹುಡುಕ್ತಾ ಇದೀನಿ", "ಸರಿ", "ಬೆಲೆ ಜಾಸ್ತಿ ಇದ್ರೆ ಬೇಡ, ಕಡಿಮೆ ಯಾವುದಿದೆ", "ನಾಳೆ ಮಧ್ಯಾಹ್ನ ಅಂಗಡಿ ತೆರೆದಿರುತ್ತಾ"],
+        ["ನಮಸ್ಕಾರ ಸರ್, ನಮ್ಮ ಅಂಗಡಿಗೆ ಹೋಲ್ಸೇಲ್ ಆಗಿ ಸೀರೆ ಬೇಕು", "ಒಂದು ಡಜನ್ ತಗೊಂಡ್ರೆ ಎಷ್ಟು ರೇಟ್", "ಹೌದು", "ನಿಮ್ಮ ಅಂಗಡಿ ಎಷ್ಟು ಗಂಟೆಗೆ ಮುಚ್ಚುತ್ತೆ"],
+    ],
+    "hi": [
+        ["नमस्ते, मैं हैदराबाद से बोल रही हूँ", "मुझे अपनी बेटी के लिए एक लहंगा साड़ी चाहिए", "इसकी कीमत क्या रहेगी", "शनिवार शाम को दुकान खुली रहती है क्या"],
+        ["हिंदी में बात कीजिए प्लीज़", "आपके पास सूती साड़ियाँ हैं क्या", "एक साड़ी कितने की है", "मैं किस समय आ सकती हूँ"],
+        ["हैलो, मेरी सहेली ने आपका नंबर दिया", "मैं सोच रही थी | कि नीले रंग की कोई हल्की साड़ी मिल जाए", "उसका दाम बताइए", "रविवार को आ सकते हैं क्या"],
+        ["नमस्ते जी, त्योहार के लिए अच्छी साड़ी ढूंढ रहे हैं", "ठीक है", "ज़्यादा महँगी नहीं चाहिए, सस्ती वाली कौन सी है", "कल दोपहर दुकान खुली होगी"],
+        ["नमस्ते, हमें अपनी दुकान के लिए थोक में साड़ियाँ चाहिए", "एक दर्जन लेंगे तो क्या रेट लगेगा", "हाँ जी", "आपकी दुकान कितने बजे बंद होती है"],
+    ],
+    "en": [
+        ["Good morning, I got your number from my cousin", "I am looking for a light cotton saree for office", "How much would that be", "Are you open on Saturday evening"],
+        ["Hi, can you speak in English please", "Do you have any pure silk sarees in maroon", "What is the price range", "What time should I come"],
+        ["Hello, I am calling from Chennai", "I was thinking | of something in blue for a festival", "Tell me the price please", "Can I visit on Sunday"],
+        ["Hi there, I need sarees for a family function", "okay", "Nothing too expensive, what is the cheapest one", "Will the shop be open tomorrow afternoon"],
+        ["Hello, we run a small boutique and want to buy in bulk", "What rate would you give for a dozen", "yes", "What time do you close"],
+    ],
+    "te": [   # 10 Telugu calls that must NOT move: Kannada and Hindi words, names and places, English words, a border caller, a television in Kannada
+        ["నమస్కారం అండీ, నేను హుబ్లి నుంచి మాట్లాడుతున్నాను", "మా చెల్లి పెళ్లికి నాలుగు చీరలు కావాలి", "ఒక్కదానికి ఎంత అవుతుంది", "శనివారం సాయంత్రం షాప్ తెరిచి ఉంటారా"],
+        ["హలో, మైసూర్ సిల్క్ ఉందా అండీ", "రవి కుమార్ అండ్ లక్ష్మి పేరు మీద బుక్ చేయండి", "ధర ఎంత", "రేపు వస్తాను"],
+        ["నమస్తే జీ, బెంగళూరు నుంచి ఫోన్ చేస్తున్నాను", "ఇల్కల్ చీర, కంచి పట్టు చీర రెండూ చూపించండి", "రేట్ ఎంత చెప్పండి", "ఆదివారం షాప్ ఉంటుందా"],
+        ["హలో అండీ, ఆ చీర బేకు, ఎరుపు రంగులో", "అదే అదే, బహుత్ అచ్ఛా ఉంది", "ఎంత అండీ", "సాయంత్రం ఎన్ని గంటల వరకు ఉంటారు"],
+        ["నమస్కారం, ఆఫీస్ కి కాటన్ చీర కావాలి", "లైట్ కలర్ లో ఏమైనా ఉందా", "ప్రైస్ ఎంత", "మండే వస్తాను"],
+        ["హలో, మా అమ్మకి పుట్టినరోజు గిఫ్ట్ కావాలి", "ఆకుపచ్చ రంగు, జరీ బార్డర్ ఉండాలి", "ఎంత అవుతుంది", "రేపు ఉదయం ఎన్ని గంటలకు తెరుస్తారు"],
+        ["నమస్కారం అండీ, నేను బళ్లారి నుంచి", "మేము హోల్ సేల్ లో తీసుకుంటాం", "డజన్ కి ఎంత రేట్", "షాప్ ఎప్పుడు మూస్తారు"],
+        ["హలో, కొంచెం ఆలోచించి | నీలం రంగు చీర చూపించండి", "సరే", "ధర ఎంత", "ఆదివారం వస్తాను"],
+        ["నమస్తే అండీ, పెళ్లి కోసం పట్టు చీరలు చూస్తున్నాం", "@TV:ಇವತ್ತಿನ ಸುದ್ದಿ, ಬೆಂಗಳೂರಿನಲ್ಲಿ ಮಳೆ ಜಾಸ್ತಿಯಾಗಿದೆ", "అవునండీ, ఎరుపు రంగు పట్టు చీర కావాలి", "ధర ఎంత అవుతుంది", "షాప్ ఎన్ని గంటలకు తెరుస్తారు"],
+        ["హలో, నాకు ఒక చీర కావాలి", "@TV:अब देखिए आज की बड़ी खबरें, दिल्ली में बारिश", "ఆకుపచ్చ రంగులో ఉందా", "ఎంత అండీ", "రేపు వస్తాను"],
+    ],
+}
+TV_CALLS = frozenset({"fte-09", "fte-10"})   # a television speaks one line of Kannada or Hindi in the middle of a Telugu call
+FRESH_STYLE = [(165, 0.92), (205, 1.08), (180, 1.0), (150, 1.05), (220, 0.95)]   # (rate, pitch) per call: slower and lower, faster and higher...
+
+
+def fresh_calls() -> list[Call]:
+    out: list[Call] = []
+    for language, scripts in FRESH.items():
+        for n, lines in enumerate(scripts):
+            turns: list[Turn] = []
+            for line in lines:
+                voice = ""
+                if line.startswith("@TV:"):
+                    line = line[4:]
+                    voice = "Soumya" if any("\u0c80" <= ch <= "\u0cff" for ch in line) else "Lekha"
+                pause = 900 if "|" in line else 0
+                turns.append(Turn(language, line.replace(" | ", " "), pause_ms=pause, voice=voice))
+            rate, pitch = FRESH_STYLE[n % len(FRESH_STYLE)]
+            out.append(Call(f"f{language}-{n + 1:02d}", language, VOICES[language][(n + 1) % len(VOICES[language])], turns, rate=rate, pitch=pitch))
+    return out
+
+
 # ---- the synthetic audio -------------------------------------------------------------------------------------------------------------------
 
 def audio_name(call: Call, i: int) -> str:
-    return f"{call.key}-t{i + 1}.pcm"
+    return f"{call.key}-t{i + 1}.pcm"   # (the fresh set's keys start with "f": no name is shared)
 
 
 def make_audio(directory: Path, all_calls: list[Call]) -> int:
@@ -131,13 +193,15 @@ def make_audio(directory: Path, all_calls: list[Call]) -> int:
             pcm = b""
             for k, part in enumerate(parts):
                 aiff = directory / f".{target.stem}-{k}.wav"
-                subprocess.run(["say", "-v", call.voice, "-o", str(aiff), "--file-format=WAVE", f"--data-format=LEI16@{RATE}", part], check=True)
+                command = ["say", "-v", turn.voice or call.voice, "-o", str(aiff), "--file-format=WAVE", f"--data-format=LEI16@{RATE}"] + (["-r", str(call.rate)] if call.rate and not turn.voice else [])
+                subprocess.run([*command, part], check=True)
                 with wave.open(str(aiff)) as w:
                     pcm += w.readframes(w.getnframes())
                 aiff.unlink()
                 if k == 0 and len(parts) > 1:
                     pcm += b"\x00\x00" * (RATE * turn.pause_ms // 1000)
-            filtered = subprocess.run(["ffmpeg", "-v", "error", "-f", "s16le", "-ar", str(RATE), "-ac", "1", "-i", "-", "-af", "highpass=f=300,lowpass=f=3400", "-f", "s16le", "-"], input=pcm, capture_output=True, check=True).stdout
+            shift = "" if call.pitch == 1.0 or turn.voice else f"asetrate={int(RATE * call.pitch)},aresample={RATE},atempo={1 / call.pitch:.4f},"   # another pitch, the same speed
+            filtered = subprocess.run(["ffmpeg", "-v", "error", "-f", "s16le", "-ar", str(RATE), "-ac", "1", "-i", "-", "-af", f"{shift}highpass=f=300,lowpass=f=3400", "-f", "s16le", "-"], input=pcm, capture_output=True, check=True).stdout
             samples = memoryview(bytearray(filtered)).cast("h")
             level = rng.choice([60, 120, 200])   # steady background noise, about -50 to -44 dBFS
             for j in range(len(samples)):
@@ -247,32 +311,45 @@ def logged(project: str, revision: str, began: str, ended: str) -> dict[str, Any
     return {"turns": turns, "switches": switches, "languages": languages, "listening_held": held}
 
 
-def summary(runs: list[CallRun]) -> dict[str, Any]:
+def summary(runs: list[CallRun], expected: dict[str, str]) -> dict[str, Any]:
+    """Per language: right / never / wrong, the caller turn of the first switch to the right language, calls with more than one switch, every switch back, and the detector's confidence on the
+    language. A Telugu call is right only with no switch at all, except one with a television, which is right when it ends in Telugu (and its switches are counted)."""
     by: dict[str, dict[str, Any]] = {}
     for run in runs:
-        s = by.setdefault(run.language, {"calls": 0, "answered": 0, "switched_right": 0, "switched_wrong": 0, "never_switched": 0, "first_switch_turn": [], "why": {}, "conf": []})
+        s = by.setdefault(run.language, {"calls": 0, "answered": 0, "right": 0, "never": 0, "wrong": 0, "by_turn": [], "multi_switch_calls": 0, "switch_backs": 0, "why": {}, "conf": [], "late_calls": []})
+        if run.frames_late:
+            s["late_calls"].append(run.key)   # thrown out: the audio was not sent on time; repeat it
+            continue
         s["calls"] += 1
         s["answered"] += int(run.answered)
         switches = run.log.get("switches") or []
-        if run.language == "te":
-            s["switched_wrong" if switches else "never_switched"] += 1
-        elif any(sw.get("to") == run.language for sw in switches):
-            s["switched_right"] += 1
-            first = next(sw for sw in switches if sw.get("to") == run.language)
-            by_turn = next((int(t["n"]) for t in run.log.get("turns") or [] if t.get("result") == "switch"), 0)
-            s["first_switch_turn"].append(int(first.get("turn", 0)) or by_turn)   # the caller's turn after which the call moved (0: a reply-script switch on an image without turn=)
-        else:
-            s["never_switched"] += 1
+        want = expected.get(run.key) or run.language
+        end = (run.log.get("languages") or {}).get("end") or (switches[-1]["to"] if switches else "te")
+        if len(switches) > 1:
+            s["multi_switch_calls"] += 1
+        s["switch_backs"] += sum(1 for sw in switches if sw.get("to") == "te" and sw.get("from") != "te")
         for sw in switches:
             s["why"][sw.get("why", "?")] = s["why"].get(sw.get("why", "?"), 0) + 1
-            if sw.get("to") not in (run.language, "te"):
-                s["switched_wrong"] += 1
+        if want == "te":
+            tv = run.key in TV_CALLS
+            ok = end == "te" and (tv or not switches)
+            s["right" if ok else "wrong"] += 1
+        elif end == want:
+            s["right"] += 1
+            first: dict[str, Any] = next((sw for sw in switches if sw.get("to") == want), {})
+            by_turn = next((int(t["n"]) for t in run.log.get("turns") or [] if t.get("result") == "switch"), 0)
+            s["by_turn"].append(int(first.get("turn", 0) or 0) or by_turn)
+        elif not switches:
+            s["never"] += 1
+        else:
+            s["wrong"] += 1
         for t in run.log.get("turns") or []:
             if t.get("said") == run.language and t.get("conf") not in (None, "-"):
                 s["conf"].append(float(t["conf"]))
     for s in by.values():
         conf = sorted(s.pop("conf"))
-        s["detector_conf_on_own_language"] = {"n": len(conf), "min": conf[0] if conf else None, "median": conf[len(conf) // 2] if conf else None, "below_0.6": sum(c < 0.6 for c in conf)}
+        s["detector_conf_on_own_language"] = {"n": len(conf), "min": conf[0] if conf else None, "median": conf[len(conf) // 2] if conf else None, "below_0.8": sum(c < 0.8 for c in conf)}
+        s["by_second_reply"] = sum(1 for t in s["by_turn"] if 0 < t <= 2)
     return by
 
 
@@ -283,12 +360,15 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--audio", type=Path)
     p.add_argument("--base-url")
     p.add_argument("--only", choices=["kn", "hi", "en", "te"])
+    p.add_argument("--set", choices=["first", "fresh"], default="first", help="first: the 40 calls tuned on; fresh: other sentences and speakers, for proof")
+    p.add_argument("--keys", help="only these calls (comma-separated keys), e.g. a repeat of calls with late frames")
     p.add_argument("--max-calls", type=int, default=40)
     p.add_argument("--project", default="project-2757c07e-37d2-4167-88f")
     p.add_argument("--revision", help="the tag's revision name, to read its log afterwards")
     p.add_argument("--run", type=Path, help="write the results here (JSON)")
     a = p.parse_args(argv)
-    all_calls = [c for c in calls() if a.only in (None, c.language)][: a.max_calls]
+    chosen = calls() if a.set == "first" else fresh_calls()
+    all_calls = [c for c in chosen if a.only in (None, c.language) and (not a.keys or c.key in a.keys.split(","))][: a.max_calls]
     if a.list:
         for c in all_calls:
             print(c.key, c.voice, " | ".join(f"{t.text}{' (pause)' if t.pause_ms else ''}" for t in c.turns))
@@ -312,10 +392,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{run.key}: answered={run.answered} turns={run.turns_said} replies={run.replies_heard} late={run.frames_late} {run.seconds}s {run.error}", flush=True)
         time.sleep(3)
     time.sleep(20)   # the log arrives late
-    for run in runs:
-        ended = datetime.fromisoformat(run.ended) + timedelta(seconds=20)   # the call's summary line is written after the hang-up
+    for i, run in enumerate(runs):
+        ended = datetime.fromisoformat(run.ended) + timedelta(seconds=20)   # the call's summary line is written after the hang-up ...
+        if i + 1 < len(runs):
+            ended = min(ended, datetime.fromisoformat(runs[i + 1].began) - timedelta(seconds=1))   # ... but never into the next call (they are 3 s apart)
         run.log = logged(a.project, a.revision, run.began, ended.isoformat(timespec="seconds"))
-    result = {"calls": [asdict(r) for r in runs], "summary": summary(runs)}
+    result = {"calls": [asdict(r) for r in runs], "summary": summary(runs, {c.key: c.expect for c in all_calls})}
     a.run.write_text(json.dumps(result, ensure_ascii=True, indent=1))
     print(json.dumps(result["summary"], indent=1))
     return 0

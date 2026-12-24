@@ -4,13 +4,14 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal, cast
 
+LineLanguage = Literal["en", "te", "hi", "kn"]
 LINE_LANGUAGES = ("en", "te", "hi", "kn")
 
 
-def line_language(runtime: Any) -> str | None:
+def line_language(runtime: Any) -> LineLanguage | None:
     """None: this system has no phone side (or its language is not one the app offers)."""
     service = getattr(runtime, "phone_inbound", None)
     language = getattr(service, "language", None)
-    return language if language in LINE_LANGUAGES else None
+    return cast(LineLanguage, language) if language in LINE_LANGUAGES else None

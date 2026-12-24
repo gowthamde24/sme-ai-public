@@ -43,7 +43,7 @@ from app.telephony import closing as closing_mod
 from app.telephony import outcome as outcome_mod
 from app.telephony import tone as tone_mod
 from app.telephony.handover import FINISHED
-from app.telephony.language_ear import SCRIPTS, Heard, LanguageEar, Verdict, caller_backs, script_of
+from app.telephony.language_ear import Heard, LanguageEar, Verdict, caller_backs, script_of
 from app.telephony.line import PhoneLine
 from app.telephony.outcome import CallOutcome
 from app.telephony.phone_llm import PhoneLlm
@@ -283,27 +283,41 @@ class CallVoiceSession(VoiceSession):
         self.conv.stt = ear.over(self.conv.stt)
         # (24 Dec 2026, a Kannada caller on a Telugu line was answered in Kannada while the call stayed Telugu) the reply's own script moves the call, when the caller backed it; and no listening
         # sound in the call's language while the caller seems to speak another. Only with the ear: with TELEPHONY_LANGUAGE_LISTEN_TURNS=0 none of this runs
-        self.conv.on_first_piece = self._reply_piece
+        self.conv.on_reply_text = self._reply_text
         line = getattr(getattr(self, "socket", None), "_line", None)
         if line is not None:
             line.backchannel_hold = self._caller_elsewhere
 
-    def _reply_piece(self, piece: str) -> None:
-        """The first piece of a reply, before it is spoken: written clearly in another of our scripts, and the caller backed that language (the ear named it in a turn of this call, at any
-        confidence, or the call's own recogniser wrote enough of its letters into one of the caller's last two turns)? Then the call moves there right after this reply. Never waits."""
+    def _reply_text(self, text: str) -> str | None:
+        """The reply so far (its first pieces), before they are spoken: the ONE script it is written in, or None while that is not clear (the pipeline then speaks script-less pieces, digits,
+        with it). Written in another of our scripts than the call's, and the caller backed that language since the last switch (the ear named it in one of the last two turns at
+        BACK_CONFIDENCE, or a recogniser locked to ANOTHER language wrote enough of its letters into one of the caller's last two turns)? Then the call moves there after this reply, if it was
+        heard. Never waits."""
         ear = self.ear
-        script = script_of(piece)
-        if ear is None or script is None or script == self.language or script not in ear.allowed:
-            return
-        recent: tuple[str, ...] = getattr(self, "_recent_own", ())
-        by_ear, by_letters = ear.backs(script), any(caller_backs(text, script) for text in recent)
-        if by_ear or by_letters:
-            self._reply_switch = (script, "reply_script_ear" if by_ear else "reply_script_letters")
+        script = script_of(text)
+        if ear is None or script is None:
+            return script
+        if script != self.language and script in ear.allowed and getattr(self, "_reply_switch", None) is None:
+            recent: tuple[tuple[str, str], ...] = getattr(self, "_recent_own", ())
+            by_ear = ear.backs(script)
+            by_letters = any(locked != script and caller_backs(own, script) for own, locked in recent)   # (letters a recogniser locked to X writes are never evidence for X)
+            if by_ear or by_letters:
+                self._reply_switch = (script, "reply_script_ear" if by_ear else "reply_script_letters")
+        return script
 
     def _caller_elsewhere(self) -> bool:
-        """The ear's last answer named another of our Indian languages than the call's (sure or not): no listening sound in the call's language."""
+        """No listening sound in the call's language now (LanguageEar.elsewhere: only while the ear listens, for the last turn, at a minimum confidence)."""
         ear = self.ear
-        return ear is not None and ear.last_named in SCRIPTS and ear.last_named != self.language
+        return ear is not None and ear.elsewhere(self.language)
+
+    def _reply_was_heard(self, tm: Any) -> bool:
+        """Some of the reply was played (not cut before its first sound) and the call is still on."""
+        line = getattr(getattr(self, "socket", None), "_line", None)
+        if getattr(self, "_ended", None) or getattr(line, "_closed", False):
+            return False
+        if getattr(tm, "first_audio_at", None) is None:
+            return False
+        return not (getattr(tm, "interrupted", False) and not str(getattr(tm, "spoken_text", "") or ""))
 
     async def _set_language(self, language: str) -> None:
         await super()._set_language(language)
@@ -321,7 +335,7 @@ class CallVoiceSession(VoiceSession):
             await self._answer_once(text, tm)
         finally:
             moved, self._reply_switch = getattr(self, "_reply_switch", None), None
-            if moved is not None:
+            if moved is not None and self._reply_was_heard(tm):
                 with suppress(Exception):
                     await self._switch_to(moved[0], moved[1])   # after the reply: its voice was chosen by its own script, piece by piece; from the caller's next words on, everything is the new language
 
@@ -451,7 +465,7 @@ class CallVoiceSession(VoiceSession):
         """The phone's own language rule (app/telephony/language_rule.py, owner, 6 Nov 2026): start in the line's language and stay; fillers ("hello", "ok") and code-mixed speech never switch it;
         a request, a full sentence of 3+ words, or 2 turns in a row in another language do. Where TELEPHONY_LANGUAGE_LISTEN_TURNS is set, a second recogniser hears the language itself (language_ear.py). Each switch is logged (codes and the reason, never the words)."""
         self._heard_text, self._also_heard = None, ()
-        self._recent_own = (*getattr(self, "_recent_own", ())[-1:], text)   # the caller's last two turns, as the call's own recogniser wrote them (what may back a reply's script)
+        self._recent_own = (*getattr(self, "_recent_own", ())[-1:], (text, self.language))   # the caller's last two turns since the last switch, as the call's own recogniser wrote them, and the language it was locked to
         self.turn_no += 1
         self.call_again.said(self.turn_no, text)
         streak = getattr(self, "_language_streak", (None, 0))
@@ -482,6 +496,7 @@ class CallVoiceSession(VoiceSession):
         self.language_switches = switches
         log.info("phone_language_switch from=%s to=%s why=%s turn=%d", self.language, target, why, int(getattr(self, "turn_no", 0) or 0))
         self._language_streak = (None, 0)
+        self._recent_own = ()   # (24 Dec review) what the caller said before the switch never backs a reply after it
         await self._set_language(target)
         return True
 
