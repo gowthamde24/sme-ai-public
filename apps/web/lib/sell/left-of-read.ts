@@ -6,7 +6,9 @@ import type { SellEntry } from "./types";
 export const leftOfRead = (raw: string, entries: readonly SellEntry[], named: readonly string[] = []): string => leftParts(raw, entries, named).join(", ");
 
 /** The same, part by part: one a line, they go back into the box for the owner to correct. */
-export function leftParts(raw: string, entries: readonly SellEntry[], named: readonly string[] = []): string[] {
+export function leftParts(typed: string, entries: readonly SellEntry[], named: readonly string[] = []): string[] {
+  // as the reading does: one spelling of every letter (ड़), and the number of a line in a list ("1. Haircut 200") is nothing that was left out
+  const raw = typed.normalize("NFC").replace(/^\s*\(?\d{1,2}[.)]\s*(?=\p{L})/gmu, "");
   // (the reading may have opened a space at a comma: "Cement,OPC 380 to 400" is named "Cement, OPC 380 to 400")
   const as = (part: string) => new RegExp(part.split(/[\s,]+/).filter(Boolean).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("[\\s,]+"));
   const said = named.reduce((rest, part) => rest.replace(as(part), "\n"), raw);

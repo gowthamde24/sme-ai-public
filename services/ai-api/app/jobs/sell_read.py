@@ -112,7 +112,7 @@ def _tail_price(words: list[str]) -> tuple[list[str], str] | None:
 # What says that the number after it is not the price of the item: a range or a choice, a multiplier, a size, a smallest order, a year, a phone number ...
 _RANGE = {"to", "or", "till", "until", "upto", "from", "x", "×", "*", "by", "and", "&", "నుంచి", "నుండి", "లేదా", "వరకు", "से", "या", "तक", "लेकर", "और", "ರಿಂದ", "ಇಂದ", "ಅಥವಾ", "ವರೆಗೆ", "మరియు", "ಮತ್ತು"}
 _NOT_A_PRICE = _RANGE | {
-    "about", "around", "approx", "approximately", "lakh", "lakhs", "lac", "lacs", "crore", "crores", "cr", "thousand", "hundred", "లక్ష", "లక్షల", "వేలు", "వేల", "కోటి", "लाख", "हजार", "हज़ार", "करोड़", "ಲಕ್ಷ", "ಸಾವಿರ", "ಕೋಟಿ",
+    "about", "around", "approx", "approximately", "lakh", "lakhs", "lac", "lacs", "crore", "crores", "cr", "koti", "karod", "కోట్ల", "కోట్లు", "కోటీ", "करोड", "thousand", "hundred", "లక్ష", "లక్షల", "వేలు", "వేల", "కోటి", "लाख", "हजार", "हज़ार", "करोड़", "ಲಕ್ಷ", "ಸಾವಿರ", "ಕೋಟಿ",
     "min", "minimum", "moq", "least", "since", "year", "model", "size", "no", "number", "phone", "ph", "call", "mobile", "whatsapp", "code", "pin", "pincode", "grade", "fe", "between", "కనీసం", "కనీస", "न्यूनतम", "ಕನಿಷ್ಠ",
 }  # fmt: skip
 _DASH = {"-", "–", "—", "~"}
@@ -124,10 +124,10 @@ _MINIMUM = re.compile(r"(?i)^(?:min(?:imum)?|moq|at least)(?![^\W\d_])|^(?:క�
 _ONE = {"1", "one", "a", "an", "single", "ఒక", "ఒక్క", "ఒకటి", "एक", "ಒಂದು"}
 _COUNTS = frozenset("""
 half quarter third two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred hundreds thousand thousands
-lakh lakhs crore crores double triple couple several few sau hazar hazaar hajar adha aadha paav pav paavu ara ardha
+lakh lakhs crore crores koti karod double triple couple several few sau hazar hazaar hajar adha aadha paav pav paavu ara ardha
 అర పావు ముప్పావు సగం ఒకటిన్నర రెండున్నర మూడున్నర రెండు మూడు నాలుగు ఐదు అయిదు ఆరు ఏడు ఎనిమిది తొమ్మిది పది పదకొండు పన్నెండు పదమూడు పద్నాలుగు పదిహేను పదహారు పదిహేడు పద్దెనిమిది పందొమ్మిది ఇరవై పాతిక ముప్పై నలభై యాభై యాబై అరవై డెబ్బై డెబ్భై ఎనభై తొంభై
-వంద వందల వందలు నూరు వెయ్యి వేయి వేలు వేల లక్ష లక్షలు లక్షల కోటి కోట్లు
-आधा आधी आधे पाव पौना पौने पौन सवा डेढ़ ढाई साढ़े दो तीन चार पांच पाँच छह छः छे सात आठ नौ दस ग्यारह बारह तेरह चौदह पंद्रह सोलह सत्रह अठारह उन्नीस बीस पच्चीस तीस चालीस पचास साठ सत्तर अस्सी नब्बे सौ हजार हज़ार लाख करोड़
+వంద వందల వందలు నూరు వెయ్యి వేయి వేలు వేల లక్ష లక్షలు లక్షల కోటి కోటీ కోట్లు కోట్ల
+आधा आधी आधे पाव पौना पौने पौन सवा डेढ़ ढाई साढ़े दो तीन चार पांच पाँच छह छः छे सात आठ नौ दस ग्यारह बारह तेरह चौदह पंद्रह सोलह सत्रह अठारह उन्नीस बीस पच्चीस तीस चालीस पचास साठ सत्तर अस्सी नब्बे सौ करोड हजार हज़ार लाख करोड़
 ಅರ್ಧ ಕಾಲು ಮುಕ್ಕಾಲು ಒಂದೂವರೆ ಎರಡೂವರೆ ಎರಡು ಮೂರು ನಾಲ್ಕು ಐದು ಆರು ಏಳು ಎಂಟು ಒಂಬತ್ತು ಹತ್ತು ಹನ್ನೊಂದು ಹನ್ನೆರಡು ಹದಿನೈದು ಇಪ್ಪತ್ತು ಇಪ್ಪತ್ತೈದು ಮೂವತ್ತು ನಲವತ್ತು ಐವತ್ತು ಅರವತ್ತು ಎಪ್ಪತ್ತು ಎಂಬತ್ತು ತೊಂಬತ್ತು ನೂರು ಸಾವಿರ ಲಕ್ಷ ಕೋಟಿ
 """.split())
 # What a number may stand with inside a name. A size only describes the item ("2 inch pipe"); an amount is what the price is for ("4 litre", "30 minutes"), as with every unit we know.
@@ -141,7 +141,7 @@ _NO_AMOUNT = {"saree", "sarees", "no", "nos", "number", "numbers", "each", "unit
 # A remark about the price or the stock, never an item ("GST 18", "above 100 bags 370").
 _REMARK = {
     "gst", "cgst", "sgst", "igst", "tax", "vat", "cess", "hsn", "stock", "discount", "disc", "off", "above", "below", "over", "under", "order", "orders", "delivery", "freight", "transport", "loading", "advance", "balance", "total",
-    "qty", "quantity", "extra", "plus", "minus", "less", "save", "offer", "profit", "margin", "credit", "due", "స్టాక్", "డిస్కౌంట్", "ఆర్డర్", "స్టాకు", "స్టాక్లో", "पर", "स्टॉक", "छूट", "ऑर्डर", "ಸ್ಟಾಕ್", "ರಿಯಾಯಿತಿ", "ಆರ್ಡರ್",
+    "qty", "quantity", "max", "maximum", "starting", "గరిష్టం", "अधिकतम", "ಗರಿಷ್ಠ", "extra", "plus", "minus", "less", "save", "offer", "profit", "margin", "credit", "due", "స్టాక్", "డిస్కౌంట్", "ఆర్డర్", "స్టాకు", "స్టాక్లో", "पर", "स्टॉक", "छूट", "ऑर्डर", "ಸ್ಟಾಕ್", "ರಿಯಾಯಿತಿ", "ಆರ್ಡರ್",
 }  # fmt: skip
 
 
@@ -161,12 +161,23 @@ for with without from on after before per if in at of then than now was old new 
 _LAKH = {"lakh": 100_000, "lakhs": 100_000, "lac": 100_000, "lacs": 100_000, "లక్షలు": 100_000, "లక్షల": 100_000, "लाख": 100_000, "ಲಕ್ಷ": 100_000}
 
 
+_CRORE = re.compile(r"crore|caror|karo[rd]|\bkot(?:i|la|lu)\b|\d\s?crs?\b|\bcrs?\b|కోటి|కోటీ|కోట్ల|करोड|कोटि|कोटी|ಕೋಟಿ", re.IGNORECASE)
+_LINE_NO = re.compile(r"^\(?\d{1,2}[.)]\s*(?=[^\W\d_])")   # "1. Haircut 200", "1) Haircut 200"; not "1.5 kg"
+_LIMIT = {"max", "maximum", "starting", "min", "minimum"}
+_BEFORE_PRICE = {"at", "from", "price", "prices", "rate", "rates", "is", "charge", "charges", "cost"}
+
+
+def _nfc(text: str) -> str:
+    """One spelling for every letter: ड़ is typed as one character or as two (the word lists of this file hold the two)."""
+    return unicodedata.normalize("NFC", text)
+
+
 def _number(word: str) -> bool:
     return bool(_NUMBER.match(word.strip(".,;:")))
 
 
 def _bare(word: str) -> str:
-    return word.casefold().replace("\u200c", "").replace("\u200d", "").strip(".,;:()")
+    return _nfc(word).casefold().replace("\u200c", "").replace("\u200d", "").strip(".,;:()")
 
 
 def _count(word: str) -> bool:
@@ -221,6 +232,11 @@ def _clear(name: list[str]) -> bool:
     last = _bare(name[-1])
     graded = last == "grade" and len(name) > 1 and _labelled("grade", name[-2])   # "43 grade 380"
     if _count(name[-1]) or (last in _NOT_A_PRICE and not graded) or last in _REMARK or (last in _DASH and len(name) > 1 and _count(name[-2])):
+        return False
+    k = len(name)
+    while k > 1 and _bare(name[k - 1]) in _BEFORE_PRICE:   # "Haircut starting at 500", "max price 500"
+        k -= 1
+    if _bare(name[k - 1]) in _LIMIT:
         return False
     if for_many(name[-1]) and (len(name) < 2 or not _count(name[-2])):   # "కేజీలకి 100": for how many?
         return False
@@ -288,7 +304,8 @@ def _whole_rupees(part: str) -> str:
         n -= 1
     m = re.match(r"^(₹|rs\.?)?(\d{1,3}(?:\.\d{1,2})?)$", words[n - 2], re.IGNORECASE) if n > 2 else None
     by = _LAKH.get(_bare(words[n - 1])) if m else None
-    if m is None or by is None or any(_is_per(w) for w in words) or any(_bare(w) in _LAKH for w in words[: n - 1]):
+    before = words[: max(n - 2, 0)]
+    if m is None or by is None or any(_is_per(w) for w in words) or any(_bare(w) in _LAKH or _bare(w) in _COUNTS or _CRORE.search(_bare(w)) for w in before) or _bare(before[-1]) in _ONE:   # "one koti 20 lakh"
         return part
     return " ".join([*words[: n - 2], str(int(Decimal(m.group(2)) * by))])
 
@@ -435,6 +452,7 @@ def read_said(text: str, units: bool, *, lakh: bool = False, plain: bool = False
     """The owner's own words: (a table with a heading, or [] when most of it is not an item and a price; the parts with a number that were not read, word for word, so that the owner is told). One item a line, or several on a line with
     commas, full stops or "and" between them. `units` (a price list): "380 per bag" carries its unit, in a third column. `lakh` (a property): "45 lakh" is a price. `plain` (a service, a course): see _run. A price is never guessed: a range,
     a choice or a smallest order is no item, and a part is taken into pieces only when EVERY piece is an item with one clear price by itself; else the whole part is left out."""
+    text = _nfc(text)
     rows: list[list[str]] = []
     unread: list[str] = []
 
@@ -491,14 +509,19 @@ def read_said(text: str, units: bool, *, lakh: bool = False, plain: bool = False
         if len(ln) > MAX_SAID:   # never cut inside a number
             unread.append(ln)
             continue
+        numbered = _LINE_NO.match(ln)
+        first = _bare(ln[numbered.end() :].split()[0]) if numbered else ""
+        if numbered and not (first in _SIZE or first in _RUPEE or _is_amount(first)):   # "2. BHK flat", "1.kg rice" keep their number
+            ln = ln[numbered.end() :]
         items: list[str] = []
+        left: list[str] = []
         waiting = ""   # words without a number belong to the item beside them ("Cement, OPC 380", "Cement 380 per bag, good quality")
         for p in (x.strip() for x in re.split(r"[;|।]|,(?!\d)", ln)):
             if not p:
                 continue
             head = p.split()[0]
             if _MINIMUM.match(p):
-                unread.append(p)
+                left.append(p)
             elif not _counted(p):
                 waiting = f"{waiting}, {p}" if waiting else p
             elif items and not waiting and (_number(head) or _bare(head) in _RUPEE or _bare(head) in _RANGE) and one(p) is None:   # "Haircut, 200 rupees" is one item; "Cement 380, 400 per bag" is not clear, so neither number is taken
@@ -515,6 +538,10 @@ def read_said(text: str, units: bool, *, lakh: bool = False, plain: bool = False
             if items:
                 items[-1] += f", {waiting}"
         read = [(p, several(p)) for p in items]
+        if lakh and any(_bare(w) in _LAKH or _CRORE.search(_bare(w)) for w in ln.split()) and any((paise_of(r[1]) or 0) < 100_000 for _, got in read for r in got or []):   # "Flat 45 and shop 50 lakh": 45 may be lakhs too
+            unread.append(ln)
+            continue
+        unread += left
         priced = any(r[2] for _, got in read for r in got or [])
         for k, (p, got) in enumerate(read):
             if got is None or (priced and k > 0 and not all(r[2] for r in got)):   # after an item with its unit, a number without one is a remark ("freight 20"), or is told as left out

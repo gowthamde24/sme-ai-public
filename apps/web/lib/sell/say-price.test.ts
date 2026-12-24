@@ -237,5 +237,7 @@ describe("an amount with no money word, and what is left out", () => {
     expect(leftOfRead("Haircut 2500\nBeard trim 100\nShave 80", [cut])).toBe("Beard trim 100, Shave 80");
     expect(leftOfRead("Haircut 2500\nHaircut 300 to 400\nShave 80", [cut], ["Haircut 300 to 400"])).toBe("Haircut 300 to 400, Shave 80");
     expect(leftOfRead("Haircut 2500\nFacial,gold 300 to 400", [cut], ["Facial, gold 300 to 400"])).toBe("Facial, gold 300 to 400"); // named once
+    expect(leftOfRead("1. Haircut 2500\n2. Shave 80", [cut])).toBe("Shave 80"); // the number of the line is not a part
+    expect(leftOfRead("Haircut 2500\nसाड़ी 300 से 400".normalize("NFD"), [cut], ["साड़ी 300 से 400".normalize("NFC")])).toBe("साड़ी 300 से 400".normalize("NFC"));
   });
 });

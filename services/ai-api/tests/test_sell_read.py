@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import time
+import unicodedata
 import uuid
 from typing import Any
 
@@ -262,6 +263,42 @@ def test_several_items_on_a_line_are_taken_apart_and_a_smallest_order_is_no_item
     started = time.perf_counter()
     sell_read.read_said("\n".join(["per " * 60, "9/" * 100, "1,1," * 50, "1-" * 100, "₹" * 200] * 60), units=True)
     assert time.perf_counter() - started < 1.0
+
+
+@pytest.mark.parametrize("said", [
+    "Flat one koti 20 lakh", "Flat 1 koti 20 lakh", "Flat one karod 20 lakh", "Flat 1cr 20 lakh", "Flat one-crore 20 lakh", "Flat one koti and 20 lakh", "Flat one koti, 20 lakh", "ఇల్లు రెండు కోట్ల 20 లక్షలు", "ఇల్లు ఒక కోటీ 20 లక్షలు", "ఇల్లు కోటి 20 లక్షలు",
+    "मकान एक करोड 20 लाख", "मकान एक \u0915\u0930\u094b\u095c 20 लाख", "मकान एक \u0915\u0930\u094b\u0921\u093c 20 लाख", "ಮನೆ ಒಂದು ಕೋಟಿ 20 ಲಕ್ಷ", "Flat two hundred 20 lakh", "Flat one 20 lakh",
+    "Flat 45 and shop 50 lakh", "Flat 45, shop 50 lakh", "Flat 45. Shop 50 lakh", "Shop 50 lakh, flat 45", "Flat 45, shop 40 to 50 lakh", "Flat 1.2, shop 1 crore", "Flat 45, minimum 10, shop 50 lakh",
+])  # fmt: skip
+def test_a_property_with_crores_or_with_half_a_lakh_price_is_left_out(said: str) -> None:
+    assert sell_read.read_said(said, units=False, lakh=True) == ([], [unicodedata.normalize("NFC", said)])
+
+
+def test_a_property_line_with_two_full_prices_is_still_read() -> None:
+    assert sell_read.read_said("Flat 45 lakh, shop 2000000\nParking 500", units=False, lakh=True) == ([["Item", "Price"], ["Flat", "4500000"], ["shop", "2000000"], ["Parking", "500"]], [])
+
+
+def test_the_word_lists_hold_one_spelling_of_every_letter() -> None:
+    for words in (sell_read._COUNTS, sell_read._NOT_A_PRICE, sell_read._REMARK, sell_read._AMOUNT, sell_read._NO_START, sell_read._LAKH):
+        assert [w for w in words if unicodedata.normalize("NFC", w) != w] == []
+    assert sell_read.read_said("साड़ी 5 सौ 50", units=False)[0] == []
+
+
+def test_the_number_of_a_line_in_a_list_is_dropped_and_an_amount_is_not() -> None:
+    said = "1. Haircut 200\n2) Facial 500\n(3) Shave 80\n4.Beard 60"
+    assert sell_read.read_said(said, units=False) == ([["Item", "Price"], ["Haircut", "200"], ["Facial", "500"], ["Shave", "80"], ["Beard", "60"]], [])
+    assert sell_read.read_said("1. Cement 380 per bag", units=True)[0][1:] == [["Cement", "380", "bag"]]
+    assert sell_read.read_said("1. Haircut 200 to 300", units=False) == ([], ["Haircut 200 to 300"])
+    assert sell_read.read_said("1.5 kg rice 90", units=True)[0][1:] == [["rice", "90", "1.5 kg"]]
+    assert sell_read.read_said("2. BHK flat 45 lakh", units=False, lakh=True)[0] in ([], [["Item", "Price"], ["2. BHK flat", "4500000"]])
+    assert sell_read.read_said("1.kg rice 60", units=True)[0][1:] in ([], [["rice", "60", "1.kg"]])
+
+
+@pytest.mark.parametrize("said", ["Haircut max 500", "Max 500", "Maximum 500", "Starting 500", "Haircut starting 500", "Haircut starting at 500", "Haircut starting from 500", "Haircut max price 500", "Haircut 200 and max 400", "Haircut 200. Starting 150", "గరిష్టం 500"])
+def test_a_limit_is_a_remark_and_no_item(said: str) -> None:
+    for units in (True, False):
+        assert sell_read.read_said(said, units=units) == ([], [said])
+    assert sell_read.read_said("Haircut 200, max 400", units=False) == ([["Item", "Price"], ["Haircut", "200"]], ["max 400"])
 
 
 def test_a_raised_two_is_no_smallest_order_and_very_long_words_stay_quick() -> None:
