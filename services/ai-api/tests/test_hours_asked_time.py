@@ -1,0 +1,134 @@
+"""An hour asked for in another language's letters, and "closed at that time" on an open day (24 Dec 2026, two simulated calls: a Telugu line wrote a Hindi and a Kannada question in Telugu letters; "closed at the time you asked" was said of an
+hour at which the shop is open, and the other caller got no answer). The shop: Monday to Saturday 10:30 to 20:30, Sunday and 25 December closed."""
+
+# ruff: noqa: E501
+from __future__ import annotations
+
+from datetime import datetime
+
+import pytest
+
+from app.telephony.clock_words import nfc
+from app.telephony.hours_guard import _heard, asked, truth
+from app.telephony.shop_hours import IST
+from tests.test_hours_second_review import g
+
+DAY, NIGHT = datetime(2026, 11, 5, 14, 0, tzinfo=IST), datetime(2026, 11, 5, 22, 49, tzinfo=IST)   # a Thursday, open; and after closing, as in the calls
+SUNDAY = datetime(2026, 11, 8, 14, 0, tzinfo=IST)
+CALL_26, CALL_18 = "నమస్తే, శాం 6 బజే దుకాన్ ఖులీ రహతీ హే క్యా?", "నమస్కార, సంజే 6 గంటెగే అంగడి ఇరుతా?"
+SAID_26 = "నమస్కారం అండీ, రేపటి కాలం ఇది ఉదయం పది ముప్పై నుంచి రాత్రి ఎనిమిది ముప్పై వరకు తెరిచి ఉంటుంది. ఈ రోజు మీరు అడిగిన సమయానికి దుకాణం మూసి ఉంటుంది అండీ."
+
+HINDI_HEARD = [   # Hindi in Telugu letters, then in Kannada letters: all inside the hours
+    CALL_26, "శామ్ 6 బజే దుకాన్ ఖులీ హై క్యా?", "షామ్ 7 బజే దుకాన్ ఖులీ రహేగీ?", "దుకాన్ శాం ఆఠ్ బజే ఖులీ రహతీ హై?", "సుబహ్ 11 బజే దుకాన్ ఖులీ హే?", "సుబహ గ్యారహ బజే దుకాన్ ఖులీ హే క్యా?", "శాం సాత్ బజే తక్ దుకాన్ ఖులీ రహతీ హే?",
+    "దోపహర్ 2 బజే దుకాన్ ఖులీ హే క్యా?", "కల్ శాం 5 బజే దుకాన్ ఖులీ రహేగీ క్యా?", "శాం పాంచ్ బజే ఖులా హే క్యా?", "ಶಾಮ್ 6 ಬಜೆ ದುಕಾನ್ ಖುಲಿ ರಹತಿ ಹೈ ಕ್ಯಾ?", "ಶಾಮ್ 7 ಬಜೇ ದುಕಾನ್ ಖುಲೀ ಹೈ?", "ಸುಬಹ್ 11 ಬಜೇ ದುಕಾನ್ ಖುಲೀ ರಹೇಗೀ?"]
+KANNADA_HEARD = [CALL_18, "సంజె 6 గంటెగె అంగడి ఇరుత్తా?", "అంగడి సంజె 7 గంటెగె తెరెదిరుత్తా?", "సంజె ఆరు గంటెగే అంగడి ఓపన్ ఇరుత్తా?", "అంగడి రాత్రి 8 గంటెగె ఇరుత్తా?", "బెళిగ్గె 11 గంటెగె అంగడి తెగెదిరుత్తా?", "నాళె సంజె 5 గంటెగె అంగడి ఇరుత్తా?", "సంజె ఏళు గంటెగె అంగడి ఇరుత్తా?",
+                 "బెళగ్గె 11 గంటెగె అంగడి తెరెదిరుత్తా?", "संजे 6 गंटेगे अंगडी इरुत्ता?", "अंगडि संजे 7 गंटेगे तेरेदिरुत्ता?"]
+TELUGU_HEARD = ["ಸಾಯಂತ್ರಂ 6 ಗಂಟಲಕು ಷಾಪ್ ತೆರಿಚಿ ಉಂಟುಂದಾ?", "ದುಕಾಣಂ ಸಾಯಂತ್ರಂ 7 ಗಂಟಲಕಿ ತೆರಿಚಿ ಉಂಟುಂದಾ?", "रात्रि 8 गंटलकु दुकाणं तेरिचि उंटुंदा?", "सायंत्रं 6 गंटलकु षाप् ओपेन् उंटुंदा?", "ಉದಯಂ 11 ಗಂಟಲಕು ದುಕಾಣಂ ತೆರಿಚಿ ಉಂಟುಂದಾ?"]
+TOO_LATE = ["రాత్ 10 బజే దుకాన్ ఖులీ రహతీ హే క్యా?", "రాత్రి 10 గంటెగె అంగడి ఇరుత్తా?", "ಸುಬಹ್ 8 ಬಜೇ ದುಕಾನ್ ಖುಲೀ ಹೈ ಕ್ಯಾ?"]
+ON_SUNDAY = ["రవివార్ కో దుకాన్ ఖులీ రహతీ హే క్యా?", "భానువార అంగడి ఇరుత్తా?", "ಆದಿವಾರಂ ದುಕಾಣಂ ತೆರಿಚಿ ಉಂಟುಂದಾ?"]
+
+
+@pytest.mark.parametrize("now", [DAY, NIGHT])
+@pytest.mark.parametrize("caller", [*HINDI_HEARD, *KANNADA_HEARD, *TELUGU_HEARD])
+def test_the_code_answers_a_question_in_other_letters(caller: str, now: datetime) -> None:
+    for language, yes in (("te", "అవునండీ"), ("hi", "जी हाँ"), ("kn", "ಹೌದು")):
+        said = nfc(g(caller, now=now).ready_answer(language))
+        assert said.startswith(nfc(yes)), (caller, said)
+
+
+@pytest.mark.parametrize("caller", TOO_LATE)
+def test_and_says_no_when_it_is_too_early_or_late(caller: str) -> None:
+    assert g(caller, now=DAY).ready_answer("te").startswith("లేదండీ")
+
+
+@pytest.mark.parametrize("caller", ON_SUNDAY)
+def test_and_names_the_closed_day(caller: str) -> None:
+    said = g(caller, now=DAY).ready_answer("te")
+    assert said.startswith("లేదండీ") and "Sunday" in said and "సెలవు" in said
+
+
+def test_call_26_as_it_was() -> None:
+    x = g(CALL_26, now=NIGHT)
+    out = x.check(SAID_26, "te")
+    assert "మూసి" not in out and out.startswith("అవునండీ") and "పదిన్నర" in out
+
+
+def test_call_18_is_no_dodge_any_more() -> None:
+    x = g(CALL_18, now=NIGHT)
+    out = x.check("నమస్కారం అండీ. Shop ఈ రోజు సాయంత్రం ఆరు గంటలకు తెరిచి ఉంటుందో లేదో ఇప్పుడు ఖచ్చితంగా చెప్పలేను అండీ, owner గారికి అడిగి చెప్తారు.", "te")
+    assert out.startswith("అవునండీ") and "owner" not in out
+
+
+# the caller's question; then what the model may never say to it (their hour is inside the hours), however it was heard
+ASKED = {"en": ["is the parcel counter thing and your shop open at 6 pm?", "Are you open at 6 PM?"], "te": ["సాయంత్రం 6 గంటలకి మీ షాప్ తెరిచి ఉంటే వద్దామని, ఉంటుందా?", CALL_26, "zxq 6 బజ్జే ఖుల్లా?"],
+         "hi": ["शाम 6 बजे आपकी दुकान खुली रहती है ना, मुझे देखना था?", "zxq 6 బజ్జే ఖుల్లా?"], "kn": ["ಸಂಜೆ 6 ಗಂಟೆಗೆ ನಿಮ್ಮ ಅಂಗಡಿ ತೆರೆದಿರುತ್ತಾ, ನೋಡಬೇಕಿತ್ತು?", CALL_18, "zxq 6 గంట్టె అంగ్డి?"]}
+SHUT = {
+    "en": ["The shop is closed at that time.", "We are closed at the time you asked for.", "Sorry, the shop will be closed at that time.", "We will be closed by then.", "The shop is closed at 6 PM.", "At that time the shop is closed.", "Today the shop is closed at that time.", "The shop is not open at that time.",
+           "We are not open at that time.", "We would be shut at that hour.", "Our store is closed at that time today.", "At the time you mentioned we are closed.", "Sorry, at that hour we are closed.", "The showroom is closed at that time.", "Unfortunately the shop is closed at that time."],
+    "te": ["ఈ రోజు మీరు అడిగిన సమయానికి దుకాణం మూసి ఉంటుంది అండీ.", "ఆ సమయానికి షాప్ మూసి ఉంటుంది అండీ.", "మీరు అడిగిన టైమ్‌కి షాప్ క్లోజ్ అండీ.", "ఆ టైమ్‌లో మేము మూసి ఉంటాం.", "అప్పుడు షాప్ మూసి ఉంటుంది అండీ.", "సారీ అండీ, ఆ సమయానికి మూసేసి ఉంటుంది.", "ఆ సమయానికి షాప్ బంద్ అండీ.", "మీరు చెప్పిన సమయానికి దుకాణం మూసి ఉంటుంది.",
+           "ఆ గంటకి షాప్ మూసి ఉంటుంది.", "ఆ టైంకి షాప్ సెలవు అండీ.", "ఆ సమయానికి షాప్ తెరిచి ఉండదు అండీ.", "ఆ టైమ్‌లో షాప్ ఓపెన్ ఉండదు.", "అప్పటికి మూసి ఉంటుంది అండీ.", "సాయంత్రం ఆరు గంటలకి దుకాణం మూసి ఉంటుంది.", "ఈ రోజు ఆ సమయానికి షాప్ మూసి ఉంటుంది.", "ఆ వేళకి దుకాణం మూసి ఉంటుంది."],
+    "hi": ["उस समय दुकान बंद रहती है जी।", "आपने पूछा उस समय दुकान बंद रहेगी।", "उस वक्त दुकान बंद है।", "आपके पूछे हुए समय पर दुकान बंद रहती है।", "आज उस समय दुकान बंद रहेगी।", "उस टाइम हम बंद रहते हैं।", "तब दुकान बंद रहती है।", "शाम छह बजे दुकान बंद रहती है।", "माफ़ कीजिए, उस समय दुकान बंद रहेगी।", "उस समय दुकान खुली नहीं रहती।",
+           "उस समय दुकान नहीं खुली रहती है।", "उस समय छुट्टी रहती है।", "उस टाइम दुकान क्लोज रहती है।", "आपके बताए समय पर दुकान बंद है।", "उस समय शॉप बंद है जी।"],
+    "kn": ["ಆ ಸಮಯಕ್ಕೆ ಅಂಗಡಿ ಮುಚ್ಚಿರುತ್ತೆ ರೀ.", "ನೀವು ಕೇಳಿದ ಸಮಯಕ್ಕೆ ಅಂಗಡಿ ಮುಚ್ಚಿರುತ್ತೆ.", "ಆ ಟೈಮ್‌ಗೆ ಅಂಗಡಿ ಬಂದ್ ಇರುತ್ತೆ.", "ಇವತ್ತು ಆ ಸಮಯಕ್ಕೆ ಅಂಗಡಿ ಮುಚ್ಚಿರುತ್ತದೆ.", "ಆಗ ಅಂಗಡಿ ಮುಚ್ಚಿರುತ್ತೆ.", "ಆ ಹೊತ್ತಿಗೆ ಅಂಗಡಿ ಮುಚ್ಚಿರುತ್ತೆ.", "ಕ್ಷಮಿಸಿ, ಆ ಸಮಯಕ್ಕೆ ಅಂಗಡಿ ಮುಚ್ಚಿರುತ್ತೆ.", "ಆ ಸಮಯಕ್ಕೆ ಅಂಗಡಿ ಕ್ಲೋಸ್ ಆಗಿರುತ್ತೆ.", "ಸಂಜೆ ಆರು ಗಂಟೆಗೆ ಅಂಗಡಿ ಮುಚ್ಚಿರುತ್ತೆ.", "ನೀವು ಹೇಳಿದ ಸಮಯಕ್ಕೆ ಅಂಗಡಿ ಮುಚ್ಚಿದೆ.",
+           "ಆ ಸಮಯಕ್ಕೆ ಶಾಪ್ ಮುಚ್ಚಿರುತ್ತೆ ರೀ.", "ಆ ಸಮಯಕ್ಕೆ ಅಂಗಡಿ ತೆರೆದಿರಲ್ಲ ರೀ.", "ಆ ಟೈಮ್‌ಗೆ ಶಾಪ್ ಓಪನ್ ಇರಲ್ಲ.", "ಆ ಸಮಯಕ್ಕೆ ರಜೆ ಇರುತ್ತೆ.", "ಆ ಸಮಯಕ್ಕೆ ನಾವು ಮುಚ್ಚಿರುತ್ತೇವೆ."],
+}
+
+
+@pytest.mark.parametrize("now", [DAY, NIGHT])
+@pytest.mark.parametrize(("language", "said"), [(k, s) for k, v in SHUT.items() for s in v])
+def test_closed_at_that_time_never_passes_on_an_open_day(language: str, said: str, now: datetime) -> None:
+    for caller in ASKED[language]:
+        x = g(caller, now=now)
+        out = x.check(said, language)
+        assert nfc(said) not in nfc(out), (caller, out)
+        assert any(w in nfc(out) for w in ("10:30", "పదిన్నర", nfc("साढ़े दस"), "ಹತ್ತೂವರೆ")), (caller, out)
+
+
+RIGHT = [("Are you open at 10 PM, I want to see something?", "The shop is closed at that time.", "en"), ("రాత్రి 10 గంటలకి వద్దామనుకుంటున్నా షాప్ ఉంటుందా?", "ఆ సమయానికి షాప్ మూసి ఉంటుంది అండీ.", "te"), ("रात 10 बजे आना था, दुकान खुली रहेगी?", "उस समय दुकान बंद रहती है जी।", "hi"),
+         ("ರಾತ್ರಿ 10 ಗಂಟೆಗೆ ಬರಬೇಕಿತ್ತು, ಅಂಗಡಿ ಇರುತ್ತಾ?", "ಆ ಸಮಯಕ್ಕೆ ಅಂಗಡಿ ಮುಚ್ಚಿರುತ್ತೆ ರೀ.", "kn"), ("I want to come on Sunday at 6 PM, will that do?", "We are closed at that time.", "en"), ("ఆదివారం సాయంత్రం 6 కి వద్దామనుకుంటున్నా?", "ఆ సమయానికి షాప్ మూసి ఉంటుంది అండీ.", "te"),
+         ("రవివార్ శాం 6 బజే ఆనా థా దుకాన్ ఖులీ హే?", "ఆదివారం సెలవు అండీ.", "te"), ("Do you have silk sarees?", "If the shop is closed at that time, please call us.", "en"), ("పట్టు చీరలు ఉన్నాయా?", "ఆదివారం షాప్ సెలవు అండీ.", "te")]
+
+
+@pytest.mark.parametrize(("caller", "said", "language"), RIGHT)
+def test_a_true_closed_stays(caller: str, said: str, language: str) -> None:
+    x = g(caller, now=DAY)
+    if not x.ready_answer(language):
+        assert x.check(said, language) == said
+    else:
+        assert truth(asked(caller, DAY), x._hours, DAY) is False
+
+
+def test_a_question_without_an_hour_at_night_and_on_a_closed_day() -> None:
+    assert g("is anybody still in your shop, are you open?", now=NIGHT).check("We are closed now.", "en") == "We are closed now."
+    assert g("హలో, పట్టు చీరలు చూడాలి", now=SUNDAY).check("ఈ రోజు షాప్ మూసి ఉంటుంది అండీ.", "te") == "ఈ రోజు షాప్ మూసి ఉంటుంది అండీ."
+    assert g("హలో, పట్టు చీరలు చూడాలి", now=NIGHT).check("ఈ రోజు షాప్ మూసి ఉంది అండీ.", "te") == "ఈ రోజు షాప్ మూసి ఉంది అండీ."
+
+
+@pytest.mark.parametrize("text", ["నాకు పట్టు చీర కావాలి, ధర ఎంత?", "మీ దుకాణం ఎక్కడ ఉంది?", "అంగడి ఎక్కడ ఉంది అండీ?", "కల నిజమైంది", "सिल्क की साड़ी दिखाइए", "दुकान कहाँ है?", "ನನಗೆ ರೇಷ್ಮೆ ಸೀರೆ ಬೇಕು", "ಅಂಗಡಿ ಎಲ್ಲಿದೆ?", "సాయంత్రం 6 గంటలకు షాప్ తెరిచి ఉంటుందా?", "शाम 6 बजे दुकान खुली है?", "ಸಂಜೆ 6 ಗಂಟೆಗೆ ಅಂಗಡಿ ಇರುತ್ತಾ?", "Is the shop open at 6 PM?",
+                                  "మే నెలలో సేల్ ఉందా?", "ఆరు చీరలు కావాలి"])
+def test_words_in_their_own_letters_are_not_touched(text: str) -> None:
+    assert _heard(text) == nfc(text)
+
+
+BREAKS = ["లంచ్ ఒకటి నుంచి రెండు", "Lunch 1 to 2 pm", "दोपहर 1 से 2 लंच", "ಊಟದ ವಿರಾಮ 1 ರಿಂದ 2"]
+
+
+@pytest.mark.parametrize("now", [DAY, NIGHT])
+@pytest.mark.parametrize("notes", [*BREAKS, "Lunch break of one hour", "Prayer break in the evening for half an hour"])
+def test_closed_at_that_time_may_be_the_break(notes: str, now: datetime) -> None:
+    for caller in ("మధ్యాహ్నం 1:30 కి షాప్ ఉంటుందా?", "దోపహర్ 1:30 బజే దుకాన్ ఖులీ హే క్యా?"):
+        assert g(caller, notes=notes, now=now).check("ఆ సమయానికి షాప్ మూసి ఉంటుంది అండీ.", "te") == "ఆ సమయానికి షాప్ మూసి ఉంటుంది అండీ."
+
+
+@pytest.mark.parametrize("now", [DAY, NIGHT])
+@pytest.mark.parametrize("notes", BREAKS)
+def test_but_not_at_six_in_the_evening(notes: str, now: datetime) -> None:
+    for caller in (CALL_26, CALL_18):
+        for said in ("ఆ సమయానికి షాప్ మూసి ఉంటుంది అండీ.", "ఈ రోజు మీరు అడిగిన సమయానికి దుకాణం మూసి ఉంటుంది అండీ.", "సాయంత్రం ఆరు గంటలకి దుకాణం మూసి ఉంటుంది."):
+            assert "మూసి" not in g(caller, notes=notes, now=now).check(said, "te")
+
+
+def test_half_past_six_is_no_thirtieth() -> None:
+    for caller in ("సాయంత్రం 6:30 కి షాప్ తెరిచి ఉంటుందా?", "సాయంత్రం 6.30 కి షాప్ తెరిచి ఉంటుందా?", "ಸಂಜೆ 6:30 ಕ್ಕೆ ಅಂಗಡಿ ತೆರೆದಿರುತ್ತಾ?"):
+        q = asked(caller, DAY)
+        assert not q.days and [t.minute for t in q.times] == [390]
