@@ -191,7 +191,7 @@ export function parseSellReading(json: unknown, style: SellStyle): SellReading {
     if (n.code === "unit_missing" && n.said === true) continue; // the row itself names the word (`unit_said`)
     notes.push({ code: n.code as SellNote["code"], row: typeof n.row === "number" && Number.isSafeInteger(n.row) && n.row >= 1 && n.row <= MAX_DRAFTS ? n.row : null });
   }
-  const left = Array.isArray(x.left) ? x.left.filter((w): w is string => typeof w === "string" && w.trim() !== "").slice(0, MAX_DRAFTS).map((w) => w.slice(0, 120)) : [];
+  const left = Array.isArray(x.left) ? x.left.filter((w): w is string => typeof w === "string" && w.trim() !== "").slice(0, MAX_DRAFTS).map((w) => w.slice(0, 600)) : []; // whole: they go back into the box
   return { entries, unclear: x.unclear === true, notes, left };
 }
 

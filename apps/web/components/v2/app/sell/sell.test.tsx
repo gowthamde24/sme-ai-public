@@ -672,6 +672,26 @@ describe("a real workspace: the reading call, the writes with a client-side id, 
     const dialog = await say("Haircut 30 minutes 200 rupees, beard trim 100");
     await waitFor(() => expect(dialog.querySelector('[data-part="left-out"]')).toHaveTextContent("I left out: beard trim 100"));
   });
+  it("after Save the words left out are back in the box, one part a line, and nothing else", async () => {
+    const out = reading([svc()]);
+    const a = actions({ read: vi.fn(async () => ({ ...out, data: { ...out.data, left: ["Facial 300 to 400", "Shave 2 for 80"] } })) });
+    section("services", { actions: a, live: true });
+    const dialog = await say("Haircut 200, Facial 300 to 400\nShave 2 for 80");
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Yes" }));
+    await waitFor(() => expect(within(dialog).getByRole("heading", { name: "I understood" })).toHaveFocus());
+    fireEvent.click(dialog.querySelector('[data-action="save-all"]') as HTMLElement);
+    await waitFor(() => expect(dialog.querySelector('[data-part="say-again"]')).toHaveTextContent("Saved. I left out these words. Please correct them. Put each item on its own line, or a comma between them."));
+    expect(a.save).toHaveBeenCalledTimes(1);
+    expect(dialog.querySelector("textarea")).toHaveValue("Facial 300 to 400\nShave 2 for 80");
+    expect(dialog.querySelector("textarea")).toHaveFocus();
+  });
+  it("nothing could be read: how to write it, and the words that were left out", async () => {
+    const out = reading([], [], true);
+    section("services", { actions: actions({ read: vi.fn(async () => ({ ...out, data: { ...out.data, left: ["Haircut 200 facial 500"] } })) }), live: true });
+    const dialog = await say("Haircut 200 facial 500");
+    expect(await within(dialog).findByText("Put each item on its own line, or a comma between them. I left out: Haircut 200 facial 500")).toBeInTheDocument();
+    expect(dialog.querySelector("textarea")).toHaveValue("Haircut 200 facial 500");
+  });
   it("Save all sends each complete draft with its own id; a draft with no price stays on the card (a price is never guessed)", async () => {
     const out = reading([svc(), svc({ name: "Facial", price_paise: null })], [{ code: "price_missing", row: 2 }]);
     const a = actions({ read: vi.fn(async () => out) });

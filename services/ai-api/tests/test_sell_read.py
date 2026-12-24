@@ -128,7 +128,12 @@ def test_a_price_is_never_guessed_and_what_was_not_read_is_named_word_for_word(s
         ("Rice 25 kg 1250", "Rice", "1250", "25 kg"),
         ("Rice 25kg 1250", "Rice", "1250", "25kg"),
         ("Rice 25 kg basmati 1250", "Rice basmati", "1250", "25 kg"),
-        ("Cement 50 kg bag 380", "Cement", "380", "50 kg bag"),
+        ("బియ్యం అరకేజీకి 30", "బియ్యం", "30", "అర కేజీకి"),
+        ("ಅಕ್ಕಿ ಅರ್ಧಕೆಜಿ 30", "ಅಕ್ಕಿ", "30", "ಅರ್ಧ ಕೆಜಿ"),
+        ("Rice halfkg 30", "Rice", "30", "half kg"),
+        ("Rice 30 per halfkg", "Rice", "30", "half kg"),
+        ("Tiles 100 square feet 5500", "Tiles", "5500", "100 square feet"),
+        ("Rice 25 kg. 1250", "Rice", "1250", "25 kg"),
         ("Paint 4 litre 900", "Paint", "900", "4 litre"),
     ],
 )
@@ -148,12 +153,93 @@ def test_ordinary_sentences_keep_working_and_a_sheets_own_words_say_whether_they
         ("బియ్యం ఒక్క కేజీకి 60", ["బియ్యం", "60", "kg"]),
         ("Pipe 2 inch 90 per metre", ["Pipe 2 inch", "90", "metre"]),
         ("Cement 50 kg 380 per bag", ["Cement 50 kg", "380", "bag"]),
+        ("Cement 50 kg bag 380", ["Cement 50 kg", "380", "bag"]),
+        ("Cement 50kg bag 380", ["Cement 50kg", "380", "bag"]),
+        ("సిమెంట్ 50 కేజీల బస్తా 380", ["సిమెంట్ 50 కేజీల", "380", "bag"]),
+        ("चावल 60 रुपये किलो", ["चावल", "60", "kg"]),
+        ("Cement 380 a bag", ["Cement", "380", "bag"]),
+        ("Cement ₹380 bag", ["Cement", "₹380", "bag"]),
+        ("43 grade cement 380 per bag", ["43 grade cement", "380", "bag"]),
+        ("Cement OPC 43 grade 380 per bag", ["Cement OPC 43 grade", "380", "bag"]),
+        ("Fe 500 steel 60 per kg", ["Fe 500 steel", "60", "kg"]),
+        ("2 inch pipe and elbow 200", ["2 inch pipe and elbow", "200"]),
+        ("Salt and pepper 40", ["Salt and pepper", "40"]),
         ("Bananas 60 per dozen", ["Bananas", "60", "dozen"]),
         ("Cement, OPC 380 per bag, good quality", ["Cement, OPC good quality", "380", "bag"]),
     ):
         assert sell_read.read_said(said, units=True) == ([["Item", "Price", "Unit"][: len(row)], row], []), said
     got = sell_read.drafts_from_table("pricelist", [["Item", "Rate", "Unit"], ["A", "10", "25 kg"], ["B", "10", "Half Kg"], ["C", "10", "1 kg"], ["D", "10", "roll"], ["E", "10", "100"], ["F", "10", "bag of 50"]])
     assert [(d.get("unit"), d.get("whole_amount", False)) for d in got.drafts] == [(None, True), (None, True), ("kg", False), (None, False), (None, True), (None, False)]
+
+
+@pytest.mark.parametrize(
+    ("said", "rows"),
+    [
+        ("Haircut 200. Facial 500. Shave 80.", [["Haircut", "200"], ["Facial", "500"], ["Shave", "80"]]),
+        ("Haircut 200.Facial 500", [["Haircut", "200"], ["Facial", "500"]]),
+        ("Haircut Rs. 200. Facial Rs. 500", [["Haircut", "200"], ["Facial", "500"]]),
+        ("Haircut and beard 200 and facial 500", [["Haircut and beard", "200"], ["facial", "500"]]),
+        ("Haircut 200, facial 500, and shave 80", [["Haircut", "200"], ["facial", "500"], ["shave", "80"]]),
+        ("Haircut 200. Facial 500 and shave 80", [["Haircut", "200"], ["Facial", "500"], ["shave", "80"]]),
+        ("కటింగ్ 200 మరియు ఫేషియల్ 500", [["కటింగ్", "200"], ["ఫేషియల్", "500"]]),
+        ("कटिंग 200 और फेशियल 500", [["कटिंग", "200"], ["फेशियल", "500"]]),
+        ("ಕಟಿಂಗ್ 200 ಮತ್ತು ಫೇಶಿಯಲ್ 500", [["ಕಟಿಂಗ್", "200"], ["ಫೇಶಿಯಲ್", "500"]]),
+        ("Haircut 200 facial 500 shave 80", [["Haircut", "200"], ["facial", "500"], ["shave", "80"]]),
+        ("Haircut ₹200 facial ₹500", [["Haircut", "₹200"], ["facial", "₹500"]]),
+        ("Class 10 maths 5000 and class 12 physics 6000", [["Class 10 maths", "5000"], ["class 12 physics", "6000"]]),
+        ("Yoga 10 sessions 3000", [["Yoga 10 sessions", "3000"]]),
+        ("Facial 3 sittings 2500", [["Facial 3 sittings", "2500"]]),
+        ("Dance class 500", [["Dance class", "500"]]),
+    ],
+)
+def test_several_items_in_one_breath(said: str, rows: list[list[str]]) -> None:
+    assert sell_read.read_said(said, units=False, plain=True) == ([["Item", "Price"], *rows], [])
+
+
+def test_a_price_list_in_one_breath_keeps_each_unit() -> None:
+    for said in ("Cement 380 per bag and sand 2000 per tonne", "Cement 380 a bag. sand 2000 a tonne."):
+        assert sell_read.read_said(said, units=True) == ([["Item", "Price", "Unit"], ["Cement", "380", "bag"], ["sand", "2000", "tonne"]], []), said
+
+
+# In one breath, but not every piece is one item with one clear price: the whole part is left out.
+NOT_SEVERAL = (
+    "Haircut 200 and 300", "Haircut between 200 and 300", "Haircut 200 and above 400", "Haircut 200 and for kids 150", "Haircut 200. Now 150", "Haircut 200. Price 150", "Haircut 200. Call 9876543210", "Haircut 200. Minimum 10", "Haircut 200 and gst 18",
+    "Haircut 200 facial 500", "Haircut 200 kids 150 beard 100", "Haircut 200 facial 500 shave 45", "Phone 15 case 500 charger 800", "Dance class 500 music class 800", "Shirt ₹500 mrp ₹400", "Shirt ₹500 now ₹400 ",
+    "Idli 2 and vada 60", "Milk 2 and half litre packet 120", "Rice 2 and half kg 120", "Socks 2 and shirt 3 for 500", "Maths class 10", "Maths class 10 5000", "Cement grade 380", "Cement OPC 43", "Steel Fe 500", "Class 10 and 12 maths 500",
+)  # fmt: skip
+
+
+@pytest.mark.parametrize("said", NOT_SEVERAL)
+def test_a_sentence_that_does_not_fall_apart_cleanly_is_left_out_whole(said: str) -> None:
+    for units, plain in ((False, True), (True, False)):
+        assert sell_read.read_said(said, units=units, plain=plain) == ([], [said.strip()])
+
+
+@pytest.mark.parametrize("said", [
+    "Rice 25 kg and dal 90", "Rice 25 kg. Dal 90", "Cement 380 per bag and sand 2000", "Cement 380 per bag. Minimum 10 bags.", "Haircut 200 facial 500 shave 80", "Pipe 110 elbow 90 tee 120", "Rice 500 rupees bags", "Blouse 500 rupees saree",
+    "Rice 60 rupees 1 kg", "Rice 60 rupees half kg", "50 kg bag 380", "Cement 10 50 kg bag 380", "Cement 380 a 50 kg bag", "Steel Fe 500 per kg", "Cement OPC 43 per bag", "Cement 43 grade 53 per bag", "Cement 380 grade 43 sand 2000", "Plot 45 lakh",
+])  # fmt: skip
+def test_a_price_list_leaves_out_what_has_two_meanings(said: str) -> None:
+    assert sell_read.read_said(said, units=True) == ([], [said])
+
+
+def test_lakhs_are_a_price_only_for_a_property_and_only_alone() -> None:
+    for said, row in (("2 BHK flat 45 lakh", ["2 BHK flat", "4500000"]), ("Plot 200 square yards Rs 45.5 lakhs", ["Plot 200 square yards", "4550000"]), ("స్థలం 45 లక్షలు", ["స్థలం", "4500000"]), ("प्लॉट 45 लाख", ["प्लॉट", "4500000"]), ("ಸೈಟ್ 45 ಲಕ್ಷ", ["ಸೈಟ್", "4500000"])):
+        assert sell_read.read_said(said, units=False, lakh=True) == ([["Item", "Price"], row], []), said
+        assert sell_read.read_said(said, units=False) == ([], [said]), said
+    assert sell_read.read_said("Flat 45 lakh and shop 20 lakh", units=False, lakh=True)[0][1:] == [["Flat", "4500000"], ["shop", "2000000"]]
+    for said in ("Plot 40 to 45 lakh", "Plot 40-45 lakh", "Plot between 40 and 45 lakh", "House 1 lakh 50000", "House 1 crore 20 lakh", "Land 45 lakh per acre", "Land per acre 45 lakh", "Flat about 45 lakh", "Flat 45 lakh or 50 lakh", "Flat 45 lakh 50 thousand",
+                 "Plot 40 lakh 45 lakh", "House rent 20000 advance 2 lakh", "Flat 2 45 lakh", "Flat upto 45 lakh"):
+        assert sell_read.read_said(said, units=False, lakh=True) == ([], [said]), said
+
+
+def test_the_earlier_refusals_hold_in_every_style_and_a_long_part_comes_back_whole() -> None:
+    for said in NOT_ONE_PRICE:
+        for how in ({"plain": True}, {"lakh": True}):
+            assert sell_read.read_said(said, units=False, lakh="lakh" in how, plain="plain" in how) == ([], [said]), (said, how)
+    long = "Cement 380 to 400 per bag " + "good " * 60 + "500"
+    assert sell_read.read_words("pricelist", long).left == [long]
+    assert sell_read.read_words("pricelist", "Cement 380 per bag " + "x" * 700 + " 1250").drafts == []
 
 
 @pytest.mark.parametrize("remark", ["GST 18", "stock 50", "discount 5", "above 100 bags 370", "order 10", "freight 20"])
@@ -176,6 +262,20 @@ def test_several_items_on_a_line_are_taken_apart_and_a_smallest_order_is_no_item
     started = time.perf_counter()
     sell_read.read_said("\n".join(["per " * 60, "9/" * 100, "1,1," * 50, "1-" * 100, "₹" * 200] * 60), units=True)
     assert time.perf_counter() - started < 1.0
+
+
+def test_a_raised_two_is_no_smallest_order_and_very_long_words_stay_quick() -> None:
+    got = sell_read.drafts_from_table("pricelist", [["Item", "Rate", "MOQ"], ["Tiles", "50", "²"], ["Sand", "50", "12"]])
+    assert [d["moq"] for d in got.drafts] == [1, 12]
+    assert sell_read.read_said("Class ² 500", units=False, plain=True)[0] in ([], [["Item", "Price"], ["Class ²", "500"]])
+    started = time.perf_counter()
+    for bit in ("1", "1.", "1,", "half", "half ", " ", "a", "अ", "1a", "and ", "x and 1 ", "rs. ", "₹", ". ", "a1. ", "50 kg bag ", "grade 43 ", "per "):
+        long = (bit * 8000)[:8000]
+        for units in (True, False):
+            for text in (long, long[:599], f"A{long}1", f"A {long[:500]} 1"):
+                sell_read.read_said(text, units=units, lakh=not units, plain=not units)
+        sell_read.drafts_from_table("pricelist", [["Item", "Rate", "Unit"], ["A", "10", long]])
+    assert time.perf_counter() - started < 4.0
 
 
 def test_each_style_has_its_own_amount_field_and_more_than_twenty_rows_are_cut_with_a_note() -> None:

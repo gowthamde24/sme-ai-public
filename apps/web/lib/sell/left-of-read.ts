@@ -3,8 +3,13 @@ import { formOf } from "./forms";
 import type { SellEntry } from "./types";
 
 /** (Its own small file: the page loads it, the word lists of ./say.ts stay on the server.) What of the owner's words the assistant's reading left out (services, courses ...): a part with a number that is in no draft, and with no word of any draft ("beard trim 100"). `named` = the parts the reading itself says it left out: they always count, a range beside a read item too ("Cement 380 to 400"). Each line is a part of its own. */
-export function leftOfRead(raw: string, entries: readonly SellEntry[], named: readonly string[] = []): string {
-  const said = named.reduce((rest, part) => rest.replace(part, "\n"), raw);
+export const leftOfRead = (raw: string, entries: readonly SellEntry[], named: readonly string[] = []): string => leftParts(raw, entries, named).join(", ");
+
+/** The same, part by part: one a line, they go back into the box for the owner to correct. */
+export function leftParts(raw: string, entries: readonly SellEntry[], named: readonly string[] = []): string[] {
+  // (the reading may have opened a space at a comma: "Cement,OPC 380 to 400" is named "Cement, OPC 380 to 400")
+  const as = (part: string) => new RegExp(part.split(/[\s,]+/).filter(Boolean).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("[\\s,]+"));
+  const said = named.reduce((rest, part) => rest.replace(as(part), "\n"), raw);
   const numbers = new Set<number>();
   const words = new Set<string>();
   const wordsIn = (x: string) => x.toLowerCase().match(/[\p{L}\p{M}]{3,}/gu) ?? [];
@@ -25,5 +30,5 @@ export function leftOfRead(raw: string, entries: readonly SellEntry[], named: re
       const n = asciiDigits(x).match(/\d[\d,]*(?:\.\d+)?/g) ?? [];
       return n.length > 0 && !n.some((k) => numbers.has(Number(k.replace(/,/g, "")))) && !wordsIn(x).some((w) => words.has(w));
     });
-  return [...named, ...others].join(", ");
+  return [...named, ...others];
 }

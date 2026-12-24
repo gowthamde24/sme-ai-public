@@ -236,5 +236,6 @@ describe("an amount with no money word, and what is left out", () => {
     // each line is a part of its own, and what the reading names always counts, even beside an item of the same name
     expect(leftOfRead("Haircut 2500\nBeard trim 100\nShave 80", [cut])).toBe("Beard trim 100, Shave 80");
     expect(leftOfRead("Haircut 2500\nHaircut 300 to 400\nShave 80", [cut], ["Haircut 300 to 400"])).toBe("Haircut 300 to 400, Shave 80");
+    expect(leftOfRead("Haircut 2500\nFacial,gold 300 to 400", [cut], ["Facial, gold 300 to 400"])).toBe("Facial, gold 300 to 400"); // named once
   });
 });

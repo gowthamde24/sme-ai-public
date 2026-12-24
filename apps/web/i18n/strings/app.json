@@ -128021,6 +128021,28 @@
    "kn": "draft"
   }
  },
+ "jobs.sell.say.apart": {
+  "en": "Put each item on its own line, or a comma between them.",
+  "te": "ఒక్కో ఐటమ్ ఒక్కో లైన్‌లో రాయండి, లేదా మధ్యలో కామా పెట్టండి.",
+  "hi": "हर आइटम अलग लाइन में लिखें, या बीच में कॉमा लगाएं।",
+  "kn": "ಪ್ರತಿ ಐಟಂ ಅನ್ನು ಬೇರೆ ಲೈನ್‌ನಲ್ಲಿ ಬರೆಯಿರಿ, ಅಥವಾ ಮಧ್ಯೆ ಕಾಮಾ ಹಾಕಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.say.again": {
+  "en": "Saved. I left out these words. Please correct them.",
+  "te": "సేవ్ అయింది. ఈ మాటలు చేర్చలేదు. వీటిని సరిచేయండి.",
+  "hi": "सेव हो गया। ये शब्द नहीं जोड़े। इन्हें ठीक करें।",
+  "kn": "ಸೇವ್ ಆಯಿತು. ಈ ಮಾತುಗಳನ್ನು ಸೇರಿಸಿಲ್ಲ. ಇವನ್ನು ಸರಿ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "jobs.sell.say.sure_all": {
   "en": "Are these {n} prices right?",
   "te": "ఈ {n} ధరలు సరిగ్గా ఉన్నాయా?",

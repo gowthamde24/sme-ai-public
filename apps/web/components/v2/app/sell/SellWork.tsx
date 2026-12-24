@@ -9,7 +9,7 @@ import { guessFabric } from "@/lib/catalogue/fabric-guess";
 import { fileKindOf, MAX_FILE_BYTES } from "@/lib/assistant-work/files";
 import { buildEntry, EMPTY, followRates, formOf, heardPrice, type PriceProblem, priceProblem, type Refusal, withoutPrice, withPriceOf } from "@/lib/sell/forms";
 import { isEntryId, newEntryId } from "@/lib/sell/ids";
-import { leftOfRead } from "@/lib/sell/left-of-read";
+import { leftParts } from "@/lib/sell/left-of-read";
 import { BATCH_EXAMPLE, bigMoneyText, NAME_EXAMPLE, NOTE_EXAMPLE, PLACE_EXAMPLE, rupeeText, SAY_EXAMPLE, SIZE_SHORT } from "@/lib/sell/text";
 import { BOOKING_WORDS, PLACE_WORDS, PROPERTY_STATUSES, QTY_UNITS, SIZE_UNITS, type PriceEntry, type PriceForm, type QtyUnit, type SellEntry, type SellForm, type SellNote, type SellStyle } from "@/lib/sell/types";
 
@@ -39,7 +39,7 @@ const btnMain = "jb-press inline-flex min-h-12 items-center justify-center gap-2
 const btnQuiet = "jb-press inline-flex min-h-12 items-center justify-center rounded-md border border-edge bg-surface px-5 text-[16px] font-semibold text-ink";
 
 type View =
-  | { v: "say" }
+  | { v: "say"; /** the box holds the words that were left out of what was just saved */ again?: true }
   /** `fresh` = the id of a NEW entry (minted once per opening, or the draft's own): the same one again is a retry, never a second row. */
   | { v: "form"; id: string | null; fresh: string | null; form: SellForm[SellStyle]; prior: SellEntry | null; hint: string | null; /** the drafts still waiting on the "I understood" card: after this one is saved the card comes back */ back?: SellEntry[]; /** the card behind it: its words and the prices already confirmed */ card?: { text: string | null; yes: readonly string[]; photo?: boolean }; /** what was said, shown above the form */ said?: string | null; /** the part of it that is kept nowhere */ left?: string; /** the form with the price that was heard: a question until it is answered */ heard?: SellForm[SellStyle] | null; /** the name with the number that was taken as the price ("Honda Activa 125"): a button puts it back once the price is not `fullPrice` */ fullName?: string | null; fullPrice?: string }
   | { v: "pick"; from: "photos" | "sheet" }
@@ -346,6 +346,7 @@ export default function SellWork({ style, work, words, base, actions, live, owne
   const eg = examples ?? { say: SAY_EXAMPLE[style], name: NAME_EXAMPLE[style] };
   const [view, setView] = useState<View>(() => (work.kind === "say" ? { v: "say" } : work.kind === "edit" && style === "pricelist" && !isEntryId(work.entry.id) ? { v: "uploaded", entry: work.entry } : work.kind === "edit" ? { v: "form", id: work.entry.id, fresh: null, form: formOf(work.entry), prior: work.entry, hint: null } : work.kind === "add" ? { v: "form", id: null, fresh: freshId, form: structuredClone(EMPTY[style]), prior: null, hint: null } : work.kind === "read" && (reading || importing) ? { v: "pick", from: work.from } : { v: "message", text: "", href: null }));
   const [text, setText] = useState("");
+  const [again, setAgain] = useState(""); // what the reading left out, one part a line: after Save it goes back into the box
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mfa, setMfa] = useState(false);
@@ -416,8 +417,11 @@ export default function SellWork({ style, work, words, base, actions, live, owne
       const r = await actions.read(style, { kind: "talk", text });
       setBusy(false);
       if (!r.ok) return refused(r);
-      if (r.data.entries.length === 0) return setError(t(r.data.unclear ? "jobs.sell.u.unclear" : "jobs.sell.u.none"));
-      setView({ v: "understood", entries: r.data.entries, text, notes: r.data.notes, left: leftOfRead(text, r.data.entries, r.data.left) });
+      const out = leftParts(text, r.data.entries, r.data.left);
+      const words = out.join(", ");
+      if (r.data.entries.length === 0) return setError(words ? `${t("jobs.sell.say.apart")} ${t("jobs.sell.say.left", { words })}` : `${t(r.data.unclear ? "jobs.sell.u.unclear" : "jobs.sell.u.none")} ${t("jobs.sell.say.apart")}`);
+      setAgain(out.join("\n"));
+      setView({ v: "understood", entries: r.data.entries, text, notes: r.data.notes, left: words });
       return;
     }
     const r = await actions.understand(style, text);
@@ -669,7 +673,16 @@ export default function SellWork({ style, work, words, base, actions, live, owne
     onSaved(r.data.entry);
     if (r.data.photosPath) setView({ v: "done", entry: r.data.entry, photosPath: r.data.photosPath, note: r.data.note === "count" });
     else if (view.back && view.back.length > 0) setView({ v: "understood", entries: view.back, text: view.card?.text ?? null, notes: [], yes: view.card?.yes, photo: view.card?.photo, left: view.left });
+    else if (view.fresh && view.card?.text) finish();
     else onClose();
+  }
+
+  /** All that was understood is saved. Words that were left out go back into the box, so the owner only has to correct them. */
+  function finish() {
+    if (again === "") return onClose();
+    setText(again);
+    setAgain("");
+    setView({ v: "say", again: true });
   }
 
   /** Save the drafts one by one with the id each already has (a retry sends the same ids). A draft that is not complete yet (no price: it is never guessed) stays on the card for the owner to finish with Change. */
@@ -690,7 +703,7 @@ export default function SellWork({ style, work, words, base, actions, live, owne
       left = left.filter((x) => x.id !== entry.id);
     }
     setBusy(false);
-    if (left.length === 0) return onClose();
+    if (left.length === 0) return finish();
     setView((v) => (v.v === "understood" ? { ...v, entries: left, notes: [] } : v));
     setError(t("jobs.sell.u.left"));
   }
@@ -746,6 +759,11 @@ export default function SellWork({ style, work, words, base, actions, live, owne
               <label htmlFor="sell-say" className="text-[15px] font-bold leading-snug text-ink">
                 {t("jobs.sell.say.label")}
               </label>
+              {view.again ? (
+                <p role="status" data-part="say-again" className="m-0 text-[15px] font-semibold leading-snug text-amber-text">
+                  {t("jobs.sell.say.again")} {t("jobs.sell.say.apart")}
+                </p>
+              ) : null}
               <div className="rounded-xl border border-brand-edge bg-surface p-2 focus-within:shadow-[0_0_0_3px_color-mix(in_srgb,var(--v2-brand)_25%,transparent)]">
                 <textarea ref={boxRef} id="sell-say" name="sell-say" rows={3} maxLength={600} value={text} onChange={(e) => setText(e.target.value)} placeholder={eg.say} data-voice="allow" autoFocus className="block w-full resize-none rounded-xl border-0 bg-transparent px-2 py-1.5 text-[16px] leading-snug text-ink outline-none placeholder:text-muted" />
                 <div className="flex items-center justify-end gap-2">
