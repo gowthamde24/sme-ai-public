@@ -685,6 +685,25 @@ describe("a real workspace: the reading call, the writes with a client-side id, 
     expect(dialog.querySelector("textarea")).toHaveValue("Facial 300 to 400\nShave 2 for 80");
     expect(dialog.querySelector("textarea")).toHaveFocus();
   });
+  it("the words that came back alone are read, and after their Save the sheet closes", async () => {
+    const first = reading([svc()]);
+    const read = vi.fn().mockResolvedValueOnce({ ...first, data: { ...first.data, left: ["Parking 500"] } }).mockResolvedValueOnce(reading([svc({ name: "Parking", price_paise: 50_000 })]));
+    const a = actions({ read });
+    section("services", { actions: a, live: true });
+    const dialog = await say("Haircut 200\nParking 500");
+    const yesAndSave = async () => {
+      fireEvent.click(await within(dialog).findByRole("button", { name: "Yes" }));
+      await waitFor(() => expect(within(dialog).getByRole("heading", { name: "I understood" })).toHaveFocus());
+      fireEvent.click(dialog.querySelector('[data-action="save-all"]') as HTMLElement);
+    };
+    await yesAndSave();
+    await waitFor(() => expect(dialog.querySelector("textarea")).toHaveValue("Parking 500"));
+    fireEvent.submit(dialog.querySelector('form[data-part="say"]') as HTMLElement);
+    await waitFor(() => expect(read).toHaveBeenLastCalledWith("services", { kind: "talk", text: "Parking 500" }));
+    await yesAndSave();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(a.save).toHaveBeenCalledTimes(2);
+  });
   it("nothing could be read: how to write it, and the words that were left out", async () => {
     const out = reading([], [], true);
     section("services", { actions: actions({ read: vi.fn(async () => ({ ...out, data: { ...out.data, left: ["Haircut 200 facial 500"] } })) }), live: true });

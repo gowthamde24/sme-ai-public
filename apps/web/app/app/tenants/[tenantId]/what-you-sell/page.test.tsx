@@ -108,6 +108,25 @@ describe("the What you sell page", () => {
       expect(at("lists")).toBeNull(); // nothing to read, nothing to add: no empty heading
       expect(at("empty")).toBeInTheDocument();
     });
+    it("the products card never says 'Nothing here yet' while the shop's own lists hold items: only lists, only catalogue, both, neither", async () => {
+      shop([], [list(1, { row_count: 19 }), list(2, { row_count: 0 })]);
+      await draw();
+      expect(at("in-lists")).toHaveTextContent("Your lists: 19 items");
+      expect(at("list")).not.toHaveTextContent(/Nothing here yet|Products ?0/);
+      expect(at("empty")).toBeNull();
+      for (const own of [[], [list(1)]]) {
+        cleanup();
+        shop(undefined, own);
+        await draw();
+        expect(at("in-lists")).toBeNull();
+        expect(document.querySelector("[data-entry]")).not.toBeNull();
+      }
+      cleanup();
+      shop([], [list(1, { row_count: 0 }), SERVICES]); // a list with nothing in it, and a built-in store: not items of the shop's own lists
+      await draw();
+      expect(at("in-lists")).toBeNull();
+      expect(at("empty")).toHaveTextContent("Nothing here yet");
+    });
     it("each product shows once: the catalogue's card is not drawn under the product list; every other saved list stays", async () => {
       shop(undefined, [CATALOGUE, SERVICES, QUOTE, list(1)]);
       await draw();
