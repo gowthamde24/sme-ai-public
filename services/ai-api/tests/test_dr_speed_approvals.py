@@ -234,6 +234,29 @@ def test_every_status_the_database_can_write_is_read_in_a_list_of_people(status:
     assert [i["status"] for i in r.json()["items"]] == [status]
 
 
+@pytest.mark.parametrize(("people", "pages"), [(0, [0]), (49, [49]), (50, [50]), (51, [50, 1]), (100, [50, 50]), (150, [50, 50, 50])])
+def test_a_full_page_has_a_next_one_only_when_somebody_is_on_it(people: int, pages: list[int], monkeypatch: pytest.MonkeyPatch) -> None:
+    client, repo = world()
+    row = repo.items("t", uuid.uuid4(), uuid.uuid4(), 1, None, None)[0]
+    everybody = [{**row, "id": str(uuid.UUID(int=n + 1))} for n in range(people)]
+
+    def items(_token: str, _tenant: uuid.UUID, _batch: uuid.UUID, limit: int, _at: Any, after_id: uuid.UUID | None) -> list[dict[str, Any]]:
+        start = after_id.int if after_id else 0
+        return everybody[start : start + limit]
+
+    monkeypatch.setattr(repo, "items", items)
+    seen: list[str] = []
+    sizes, cursor = [], None
+    while True:
+        got = client.get(f"{BASE}/batches/{uuid.uuid4()}/items", params={"cursor": cursor} if cursor else {}, headers=auth("a_sales")).json()
+        sizes.append(len(got["items"]))
+        seen += [i["id"] for i in got["items"]]
+        cursor = got["next_cursor"]
+        if cursor is None:
+            break
+    assert sizes == pages and seen == [p["id"] for p in everybody]
+
+
 def test_the_outreach_contract_is_committed_and_fresh() -> None:
     from app.outreach import contracts
 

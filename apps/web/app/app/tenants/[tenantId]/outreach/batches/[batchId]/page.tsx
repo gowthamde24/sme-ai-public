@@ -37,7 +37,7 @@ export default async function BatchPage({ params, searchParams }: PageProps<"/ap
   const [answer, items, first] = await Promise.all([readBatch(ctx, batchId), readItems(ctx, batchId, after), after ? readItems(ctx, batchId) : null]);
   if (!answer) notFound();
   const lang = await getLang();
-  const words = withPackGoalWords({ ...wordsFor(lang, ["ol.", "pc.", "ld.goal.", "ld.source.", "tk.ms."], ["il.more", "il.first_page", "cv6.retry"]), ...notSentWords(lang) }, got.ctx.pack?.packId);
+  const words = withPackGoalWords({ ...wordsFor(lang, ["ol.", "pc.", "ld.goal.", "ld.source.", "tk.ms."], ["il.first_page", "cv6.retry"]), ...notSentWords(lang) }, got.ctx.pack?.packId);
   const base = `/app/tenants/${tenantId}`;
   const { batch, plan } = answer;
   // a plan that has run has no days left to name: say the hours, never "to , in your calling hours"
@@ -52,11 +52,12 @@ export default async function BatchPage({ params, searchParams }: PageProps<"/ap
       </p>
       <div className="mt-6 max-w-3xl">
         <BatchView
+          key={after ?? "first"}
           words={words}
           initial={answer}
           items={items?.items ?? null}
           leftOut={first?.items}
-          paging={{ open: after !== null || query.people === "1", first: after ? "?people=1" : null, next: items?.nextCursor ? `?people=1&after=${encodeURIComponent(items.nextCursor)}` : null }}
+          paging={{ open: after !== null || query.people === "1", first: after ? "?people=1#people" : null, next: items?.nextCursor ? `?people=1&after=${encodeURIComponent(items.nextCursor)}#people` : null }}
           canApprove={tenant.role === "owner"}
           canDecide={tenant.role === "owner" || tenant.role === "admin"}
           canCancel={tenant.role === "owner"}

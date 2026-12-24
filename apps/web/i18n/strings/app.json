@@ -64463,6 +64463,17 @@
    "kn": "reviewed"
   }
  },
+ "ol.people.next": {
+  "en": "Next {n}",
+  "te": "తర్వాతి {n} మంది",
+  "hi": "अगले {n} लोग",
+  "kn": "ಮುಂದಿನ {n} ಜನ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "ol.people.na": {
   "en": "We could not read the people just now.",
   "te": "ఇప్పుడు ఈ లిస్ట్‌లోని వాళ్ళను చూపించలేకపోయాం.",

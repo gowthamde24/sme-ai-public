@@ -22,9 +22,13 @@ export type BatchActions = {
 };
 const REFRESH_MS = 3000;
 
-export function BatchView({ words, initial, items: read, leftOut, paging, canApprove, canDecide, canCancel, simulated, channelWords, goalWord, whenText, actions, securityHref, addLeadsHref = null }: { words: Words; initial: BatchAnswer; /** one page of the people; null = they could not be read */ items: readonly BatchItem[] | null; /** the first page, when `items` is a later one */ leftOut?: readonly BatchItem[]; /** links to the other pages of people */ paging?: { open: boolean; first: string | null; next: string | null }; canApprove: boolean; canDecide: boolean; canCancel: boolean; simulated: boolean; channelWords: Readonly<Record<string, string>>; goalWord: string; whenText: string; actions: BatchActions; securityHref: string; /** where leads are added, for the plain line when this plan has nobody in it */ addLeadsHref?: string | null }) {
+export function BatchView({ words, initial, items: read, leftOut, paging: pages, canApprove, canDecide, canCancel, simulated, channelWords, goalWord, whenText, actions, securityHref, addLeadsHref = null }: { words: Words; initial: BatchAnswer; /** one page of the people; null = they could not be read */ items: readonly BatchItem[] | null; /** the first page, when `items` is a later one */ leftOut?: readonly BatchItem[]; /** links to the other pages of people */ paging?: { open: boolean; first: string | null; next: string | null }; canApprove: boolean; canDecide: boolean; canCancel: boolean; simulated: boolean; channelWords: Readonly<Record<string, string>>; goalWord: string; whenText: string; actions: BatchActions; securityHref: string; /** where leads are added, for the plain line when this plan has nobody in it */ addLeadsHref?: string | null }) {
   const t = makeT(words);
-  const items = read ?? [];
+  // a refresh that could not read the people keeps the last list that was read: the plan refreshes every 3 seconds, and one failed read is no reason to take the names away
+  const [good, setGood] = React.useState({ items: read, paging: pages });
+  if (read !== null && good.items !== read) setGood({ items: read, paging: pages });
+  const items = read ?? good.items ?? [];
+  const paging = read === null && good.items !== null ? good.paging : pages;
   const router = useRouter();
   const [ans, setAns] = React.useState(initial);
   const [excluded, setExcluded] = React.useState<ReadonlySet<string>>(() => new Set((leftOut ?? items).filter((i) => i.reason === "excluded").map((i) => i.contactId)));
@@ -84,7 +88,7 @@ export function BatchView({ words, initial, items: read, leftOut, paging, canApp
   // a source with no leads is no dead end (owner's walkthrough, 23 Dec): the plan says so in plain words and where to add them
   const nobody = state === "planned" && plan.ready + excluded.size === 0;
   const firstPage = paging?.first ? (
-    <Link prefetch={false} scroll={false} href={paging.first} className={link}>
+    <Link prefetch={false} href={paging.first} className={link}>
       {t("il.first_page")}
     </Link>
   ) : null;
@@ -156,14 +160,14 @@ export function BatchView({ words, initial, items: read, leftOut, paging, canApp
       {canCancel && status === "planned" ? (
         <p className={mutedText}>{t("ol.planned.note")}</p>
       ) : null}
-      {read === null ? (
+      {read === null && good.items === null ? (
         <div data-part="people-unread">
           <InlineError text={t("ol.people.na")} retry={t("cv6.retry")} />
           {firstPage}
         </div>
       ) : null}
-      {items.length > 0 ? (
-        <details data-part="people" className={surface} open={paging?.open}>
+      {items.length > 0 || (paging?.first && good.items !== null) ? (
+        <details id="people" data-part="people" className={`${surface} scroll-mt-24`} open={paging?.open}>
           <summary className="min-h-11 cursor-pointer text-base font-semibold">{t("ol.people", { n: Math.max(ans.plan.count, pr?.total ?? 0, items.length) })}</summary>
           <ul className="mt-2 flex flex-col divide-y divide-line">
             {items.map((i) => (
@@ -185,8 +189,8 @@ export function BatchView({ words, initial, items: read, leftOut, paging, canApp
           {paging?.next || firstPage ? (
             <p className="m-0 mt-2 flex flex-wrap gap-4" data-part="people-pages">
               {paging?.next ? (
-                <Link prefetch={false} scroll={false} href={paging.next} className={link}>
-                  {t("il.more")}
+                <Link prefetch={false} href={paging.next} className={link}>
+                  {t("ol.people.next", { n: items.length })}
                 </Link>
               ) : null}
               {firstPage}

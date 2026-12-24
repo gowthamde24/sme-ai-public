@@ -16,7 +16,7 @@ import { HotLeads } from "./HotLeads";
 import { MOCK_POLICY, MOCK_TEMPLATES } from "@/lib/outreach/mock";
 import { RulesPanel } from "./RulesPanel";
 
-const words = Object.fromEntries(Object.entries(appDict("en") as Record<string, string>).filter(([k]) => /^(ol|pc|ld|tk\.ms|chats6\.ns)\.|^(il\.more|il\.first_page|cv6\.retry)$/.test(k)));
+const words = Object.fromEntries(Object.entries(appDict("en") as Record<string, string>).filter(([k]) => /^(ol|pc|ld|tk\.ms|chats6\.ns)\.|^(il\.first_page|cv6\.retry)$/.test(k)));
 const t0 = new Date("2026-10-27T10:00:00.000Z");
 const input: BatchInput = { batchId: "22222222-2222-4222-8222-222222222222", name: "IndiaMART leads", goal: "site_visit", channel: "call", language: "te", who: { kind: "source", source: "indiamart", status: "new", since: null }, questions: ["What is your budget?"], messageText: null, windowDays: 7, maxCallsPerDay: 50, maxTotalMinutes: null };
 const batch = newBatch(input, t0);
@@ -121,14 +121,18 @@ describe("one batch of leads (the plan card, then progress)", () => {
     view({ initial: big, items: page, paging: { open: false, first: null, next: "?people=1&after=c1" } });
     expect(screen.getByText("Everyone in this plan (230)")).toBeInTheDocument();
     expect(document.querySelector('[data-part="people"]')).not.toHaveAttribute("open");
-    expect(document.querySelector('[data-part="people-pages"] a')).toHaveAttribute("href", "?people=1&after=c1");
+    expect(screen.getByRole("link", { name: "Next 50", hidden: true })).toHaveAttribute("href", "?people=1&after=c1");
     expect(screen.queryByText("Back to the first page")).toBeNull();
     cleanup();
     view({ initial: big, items: page.slice(0, 30), leftOut: page, paging: { open: true, first: "?people=1", next: null } });
     expect(screen.getByText("Everyone in this plan (230)")).toBeInTheDocument();
     expect(document.querySelector('[data-part="people"]')).toHaveAttribute("open");
     expect(screen.getByRole("link", { name: "Back to the first page" })).toHaveAttribute("href", "?people=1");
-    expect(screen.queryByText("Show more")).toBeNull();
+    expect(screen.queryByText(/^Next/)).toBeNull();
+    cleanup();
+    // nobody on this page (people were taken out meanwhile): the way back stays
+    view({ initial: big, items: [], paging: { open: true, first: "?people=1", next: null } });
+    expect(screen.getByRole("link", { name: "Back to the first page" })).toBeInTheDocument();
   });
   it("people that could not be read are not hidden: it says so, with Try again; an empty list is not an error", () => {
     view({ items: null });
@@ -137,6 +141,19 @@ describe("one batch of leads (the plan card, then progress)", () => {
     cleanup();
     view({ items: [] });
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+  it("a refresh that cannot read the people keeps the last list and its links; the next good one replaces it", () => {
+    const [one] = itemsOf(batch, t0);
+    const props = { words, initial: planned, canApprove: true, canDecide: true, canCancel: true, simulated: true, channelWords: channelNames(words), goalWord: "ld.goal.site_visit", whenText: "", securityHref: "/app/security", actions: { exclude: vi.fn(), approve: vi.fn(), control: vi.fn() } };
+    const r = render(<BatchView {...props} items={[{ ...one, name: "First name" }]} paging={{ open: true, first: null, next: "?after=c1" }} />);
+    r.rerender(<BatchView {...props} items={null} paging={{ open: true, first: null, next: null }} />);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByText("First name")).toBeInTheDocument();
+    expect(document.querySelector('[data-part="people-pages"] a')).toHaveAttribute("href", "?after=c1");
+    r.rerender(<BatchView {...props} items={[{ ...one, name: "Second name" }]} paging={{ open: true, first: null, next: null }} />);
+    expect(screen.queryByText("First name")).toBeNull();
+    expect(screen.getByText("Second name")).toBeInTheDocument();
+    expect(document.querySelector('[data-part="people-pages"]')).toBeNull();
   });
   it("a person who waits for call minutes is told so, and a status or a reason we do not know yet is a neutral row", () => {
     const [one] = itemsOf(batch, t0);

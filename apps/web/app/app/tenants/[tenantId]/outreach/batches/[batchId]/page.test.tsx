@@ -28,7 +28,7 @@ describe("the people of a plan, page by page", () => {
     h.items.mockResolvedValue({ items: itemsOf(batch, t0), nextCursor: "a b=" });
     await open();
     expect(h.items.mock.calls.map((c) => c[2])).toEqual([null]);
-    expect(document.querySelector('[data-part="people-pages"] a')).toHaveAttribute("href", expect.stringMatching(/\?people=1&after=a%20b%3D$/));
+    expect(document.querySelector('[data-part="people-pages"] a')).toHaveAttribute("href", expect.stringMatching(/\?people=1&after=a%20b%3D#people$/));
     cleanup();
     h.items.mockReset().mockResolvedValue({ items: itemsOf(batch, t0), nextCursor: null });
     await open({ people: "1", after: "a b=" });
