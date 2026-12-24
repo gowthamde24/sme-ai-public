@@ -10,6 +10,8 @@ from collections.abc import Callable
 
 import httpx
 
+from app.rpc_base import FAILURE_LEVEL
+
 logger = logging.getLogger("app.scheduler.session")
 
 # sign in again when this share of the token's life is used (the rest is a margin for a slow tick)
@@ -62,7 +64,7 @@ class PrincipalSession:
                 headers={"apikey": self._anon_key},
             )
         except httpx.HTTPError as exc:
-            logger.error("scheduler sign-in: auth service unreachable: %s", exc.__class__.__name__)
+            logger.log(FAILURE_LEVEL.get(), "scheduler sign-in: auth service unreachable: %s", exc.__class__.__name__)
             raise SignInError("the sign-in service is not reachable") from None
         if response.status_code != 200:
             logger.error("scheduler sign-in refused: http=%s", response.status_code)

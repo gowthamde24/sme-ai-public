@@ -13,14 +13,18 @@ import logging
 import time
 from collections import OrderedDict
 from collections.abc import Callable
+from concurrent.futures import Future, ThreadPoolExecutor
+from contextvars import copy_context
 from typing import Any
 
 from app.browser_voice.audio import OUT_RATE
+from app.rpc_base import FAILURE_LEVEL
 from app.telephony.inbound_store import START_READS
 
 log = logging.getLogger("app.telephony.greeting_audio")
 MAX_ENTRIES = 64
 WARM_NUMBER = "+910000000000"
+WARM_WAIT_S = 10.0
 KEEP_WARM_S = 60.0   # (owner's test call, 6 Nov 2026: after 4 idle minutes the database path took 11 s; every minute keeps it, and the sign-in, warm)
 
 
@@ -136,20 +140,43 @@ async def keep_warm(ping: Callable[[], Any], *, every_s: float = KEEP_WARM_S, st
             log.info("keep_warm_failed %s", exc.__class__.__name__)
 
 
-async def warm_database(store: Any) -> None:
+class DatabaseWarmer:
     """The reads a call starts with, in the same way: the line lookup (of a number that is no line; it also refreshes the worker's sign-in when due), then the others at the same time, for no shop.
-    So the connections the next call needs are open. Reads only: nothing is written, no call is counted, nothing costs."""
-    began = time.monotonic()
-    await asyncio.wait_for(asyncio.to_thread(store.line_find, WARM_NUMBER), 10.0)
-    read = getattr(store, "warm_read", None)
-    if read is not None:
-        done = await asyncio.wait_for(asyncio.gather(*(asyncio.to_thread(read, name) for name in START_READS), return_exceptions=True), 10.0)
-        failed = sum(isinstance(d, BaseException) for d in done)
-        if failed:
-            log.info("keep_warm_reads_failed count=%d", failed)
-    ms = round((time.monotonic() - began) * 1000)
-    if ms > 1000:
-        log.info("keep_warm_db_slow ms=%d", ms)
+    So the connections the next call needs are open. Reads only: nothing is written, no call is counted, nothing costs.
+    On threads of its own: a warm-up that hangs never takes a thread a call needs. A round is left out while the one before still runs."""
+
+    def __init__(self, store: Any) -> None:
+        self._store = store
+        self._pool = ThreadPoolExecutor(max_workers=len(START_READS), thread_name_prefix="warm-read")
+        self._running: list[Future[Any]] = []
+
+    def close(self) -> None:
+        self._pool.shutdown(wait=False, cancel_futures=True)
+
+    def _start(self, fn: Callable[[str], Any], arg: str) -> asyncio.Future[Any]:
+        context = copy_context()
+        context.run(FAILURE_LEVEL.set, logging.INFO)   # nobody waits for a warm-up: its failure is no alert
+        future = self._pool.submit(context.run, fn, arg)
+        self._running.append(future)
+        return asyncio.wrap_future(future)
+
+    async def round(self) -> bool:
+        if any(not f.done() for f in self._running):
+            log.info("keep_warm_left_out: the round before still runs")
+            return False
+        self._running.clear()
+        began = time.monotonic()
+        await asyncio.wait_for(self._start(self._store.line_find, WARM_NUMBER), WARM_WAIT_S)
+        read = getattr(self._store, "warm_read", None)
+        if read is not None:
+            done = await asyncio.wait_for(asyncio.gather(*(self._start(read, name) for name in START_READS), return_exceptions=True), WARM_WAIT_S)
+            failed = sum(isinstance(d, BaseException) for d in done)
+            if failed:
+                log.info("keep_warm_reads_failed count=%d", failed)
+        ms = round((time.monotonic() - began) * 1000)
+        if ms > 1000:
+            log.info("keep_warm_db_slow ms=%d", ms)
+        return True
 
 
 async def start_warm(service: Any, bv: Any, *, stop: asyncio.Event) -> None:
@@ -171,9 +198,10 @@ async def start_warm(service: Any, bv: Any, *, stop: asyncio.Event) -> None:
     # greeting as usual and keeps that very audio (GreetingAudio.keep), and every later call plays it from memory.
 
     store = getattr(service, "store", None)
-    if store is not None:
+    warmer = DatabaseWarmer(store) if store is not None else None
+    if warmer is not None:
         try:
-            await warm_database(store)   # at once: the first call may come within the first minute
+            await warmer.round()   # at once: the first call may come within the first minute
         except Exception as exc:  # noqa: BLE001
             log.info("warm_database_failed %s", exc.__class__.__name__)
 
@@ -181,7 +209,11 @@ async def start_warm(service: Any, bv: Any, *, stop: asyncio.Event) -> None:
         # Exotel's account record and the reads a call starts with. Both free. No voice request: every call builds its own voice client, so a synthesis here would cost credits and keep nothing warm.
         if calls is not None:
             await calls.warm()
-        if store is not None:
-            await warm_database(store)
+        if warmer is not None:
+            await warmer.round()
 
-    await keep_warm(ping, every_s=KEEP_WARM_S, stop=stop)
+    try:
+        await keep_warm(ping, every_s=KEEP_WARM_S, stop=stop)
+    finally:
+        if warmer is not None:
+            warmer.close()

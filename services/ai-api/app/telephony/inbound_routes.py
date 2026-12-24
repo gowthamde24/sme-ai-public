@@ -13,7 +13,9 @@ import logging
 import time
 import uuid
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import suppress
+from contextvars import copy_context
 from dataclasses import dataclass, field
 from datetime import timedelta, timezone
 from functools import partial
@@ -311,6 +313,11 @@ def phone_parts(bv: BrowserVoice, business: str, language: str, llm_choice: str,
     return parts, model
 
 
+# The reads a call starts with have threads of their own: ten calls at once ask 60 reads, and Python's shared pool has 5 threads on one CPU (the line lookup and the writes stay there).
+CALL_READ_POOL = ThreadPoolExecutor(max_workers=24, thread_name_prefix="call-read")
+CALL_READS_S = 8.0   # after this the call goes on with what it has; each missing read falls back to its default and is named in the log
+
+
 @dataclass
 class CallInputs:
     """Everything a call is built from, read once. A real call and a rehearsal in the browser (app/browser_voice) read it with the same function, so they cannot drift apart."""
@@ -329,12 +336,17 @@ async def gather_call_inputs(service: InboundService, tenant: uuid.UUID, *, assi
     """Reads only: the training, the free visit slots, the owner's corrections, the voice, the approved facts, whether the workspace can be listened to, the AI employee and (for a known caller) their store orders.
     `employee_id` names the AI employee when there is no outbound task to name it (a rehearsal)."""
     took: dict[str, int] = {}
+    fell_back: list[str] = []
     started = time.monotonic()
 
     async def timed(name: str, fn: Any, *args: Any) -> Any:   # how long each read took from the moment it was asked for (its wait for a free thread too), also when it failed
         asked = time.monotonic()
         try:
-            return await asyncio.to_thread(fn, *args)
+            job = asyncio.get_running_loop().run_in_executor(CALL_READ_POOL, partial(copy_context().run, fn, *args))
+            return await asyncio.wait_for(job, max(0.0, started + CALL_READS_S - asked))   # one limit for all of them together: the caller is waiting
+        except Exception:
+            fell_back.append(name)
+            raise
         finally:
             took[name] = round((time.monotonic() - asked) * 1000)
 
@@ -365,7 +377,7 @@ async def gather_call_inputs(service: InboundService, tenant: uuid.UUID, *, assi
             orders = []
         if orders:
             pack_raw = {**pack_raw, "orders": orders}
-    log.info("call_reads total_ms=%d %s", round((time.monotonic() - started) * 1000), " ".join(f"{name}={ms}" for name, ms in took.items()))   # times only: no shop, no number, nothing read
+    log.info("call_reads total_ms=%d %s", round((time.monotonic() - started) * 1000), " ".join([*(f"{name}={ms}" for name, ms in took.items()), f"fell_back={','.join(fell_back) or '-'}"]))   # times and names only: no shop, no number, nothing read
     stored = Stored.from_call_row(sound_row if isinstance(sound_row, dict) else None, training if isinstance(training, dict) else None)   # the workspace's voice, tone and speed: the SAME values and the same function as the previews (app/conversation/sound.py)
     return CallInputs(training=training, slots=list(slots or []), corrections=list(corrections or []), stored=stored, pack_raw=pack_raw, monitored=monitored, assistant=assistant, employee=employee)
 
