@@ -44,7 +44,7 @@ type View =
   | { v: "form"; id: string | null; fresh: string | null; form: SellForm[SellStyle]; prior: SellEntry | null; hint: string | null; /** the drafts still waiting on the "I understood" card: after this one is saved the card comes back */ back?: SellEntry[]; /** the card behind it: its words and the prices already confirmed */ card?: { text: string | null; yes: readonly string[]; photo?: boolean }; /** what was said, shown above the form */ said?: string | null; /** the part of it that is kept nowhere */ left?: string; /** the form with the price that was heard: a question until it is answered */ heard?: SellForm[SellStyle] | null; /** the name with the number that was taken as the price ("Honda Activa 125"): a button puts it back once the price is not `fullPrice` */ fullName?: string | null; fullPrice?: string }
   | { v: "pick"; from: "photos" | "sheet" }
   /** A saree shop's price list, read and waiting for the owner to check it: nothing is added until the button. */
-  | { v: "import"; rows: ImportRow[]; /** the owner's own words, shown above the row they became */ said?: string; file: string; cut: boolean; saved: number; /** the shop's list is found or made only when these rows are added (they were said, or are the first of a shop with no list): a file that cannot be read leaves no empty list behind */ listLater?: boolean; /** names (lower case) already added from this list: the same saree again is left out */ added?: string[]; /** into one of the owner's lists: which, its price and Category columns, and the Category given to rows that have none */ list?: { id: string; name: string; priceKey: string | null; categoryKey: string | null; choices: readonly string[]; fill: string }; reading?: "ai_vision" | "text_layer" | null; unreadable?: boolean }
+  | { v: "import"; rows: ImportRow[]; /** the owner's own words, shown above the row they became */ said?: string; /** what of them is in no row */ left?: string; file: string; cut: boolean; saved: number; /** the shop's list is found or made only when these rows are added (they were said, or are the first of a shop with no list): a file that cannot be read leaves no empty list behind */ listLater?: boolean; /** names (lower case) already added from this list: the same saree again is left out */ added?: string[]; /** into one of the owner's lists: which, its price and Category columns, and the Category given to rows that have none */ list?: { id: string; name: string; priceKey: string | null; categoryKey: string | null; choices: readonly string[]; fill: string }; reading?: "ai_vision" | "text_layer" | null; unreadable?: boolean }
   | { v: "understood"; entries: SellEntry[]; text: string | null; notes: SellNote[]; /** the entries whose heard price the owner confirmed */ yes?: readonly string[]; /** what was said and is kept nowhere */ left?: string; /** read from a photo or a PDF: its prices are asked too, in one question */ photo?: boolean; fullName?: string | null; fullPrice?: string }
   | { v: "done"; entry: SellEntry; photosPath: string | null; note: boolean }
   /** A row of an uploaded price list: it has no id of its own, so it is shown and changed on the Price list page. */
@@ -412,6 +412,7 @@ export default function SellWork({ style, work, words, base, actions, live, owne
     setBusy(true);
     setError(null);
     setMfa(false);
+    setAgain("");
     if (reading) {
       // a real workspace: the assistant reads the owner's own words (any language), up to 20 drafts and plain notes; nothing is saved
       const r = await actions.read(style, { kind: "talk", text });
@@ -428,6 +429,21 @@ export default function SellWork({ style, work, words, base, actions, live, owne
     setBusy(false);
     if (!r.ok) {
       setError(r.error);
+      return;
+    }
+    if (r.data.many) {
+      // several products in one breath: the table to check that a price list uses, with one question for all prices; nothing is saved before Add
+      const { items, left: out, again: back } = r.data.many;
+      if (items.length === 0) return setError(`${t("jobs.sell.say.apart")} ${t("jobs.sell.say.left", { words: out.join(", ") })}`);
+      const list = ownLists ? targets.find((x) => x.id === target) : undefined;
+      const rows = items.map(({ form: p, left: l, fullName: whole }): ImportRow => {
+        const count = /^\d+$/.test(p.count) ? Number(p.count) : null;
+        const colours = p.colours.map((c) => t(`catalogue.colour.${c}`)).join(", ");
+        const lost = [l, ownLists && !p.colours.every((c) => p.name.toLowerCase().includes(c)) ? colours : ""].filter(Boolean).join(", "); // (a list of the owner's own has no colour column)
+        return { id: newEntryId(), name: p.name.trim(), priceText: p.price, price: null, count, colour: null, colours: p.colours, stock: p.stock, status: "ok", askPrice: true, heard: true, together: true, max: ownLists ? LIST_MAX_RUPEES : undefined, fullName: whole, fullPrice: p.price, note: [ownLists ? "" : colours, count === null ? "" : list && !list.quantityKey ? t("jobs.sell.imp.no_count", { n: count }) : t("jobs.sell.stock.in", { n: count }), lost ? t("jobs.sell.say.left", { words: lost }) : ""].filter(Boolean).join(" · ") || null };
+      });
+      setAgain(back.join("\n"));
+      setView({ v: "import", said: text.trim(), left: out.join(", "), rows: restatus(rows), file: "", cut: false, saved: 0, ...(ownLists ? { listLater: true as const, list: viewList(list) } : {}) });
       return;
     }
     if (r.data.several) return setError(t("jobs.sell.say.one")); // (what was said stays in the box)
@@ -572,8 +588,9 @@ export default function SellWork({ style, work, words, base, actions, live, owne
     setBusy(false);
     if (!r.ok) return refused(r);
     const names = new Set([...(view.added ?? []), ...ready.map((x) => x.name.trim().toLowerCase())]);
-    const left = view.rows.filter((x) => x.status !== "ok");
-    setView({ ...view, list, rows: restatus(left, names), added: [...names], saved: view.saved + r.data.created + r.data.updated });
+    const left = restatus(view.rows.filter((x) => x.status !== "ok"), names);
+    if (allDone(left)) return finish();
+    setView({ ...view, list, rows: left, added: [...names], saved: view.saved + r.data.created + r.data.updated });
   }
 
   /** The ready rows, one by one, each as the form of a typed saree (the same save, the same refusals); a refusal stops the run and keeps what is left on the screen. */
@@ -589,7 +606,7 @@ export default function SellWork({ style, work, words, base, actions, live, owne
       setProgress({ done: saved, total: ready.length });
       const id = saveIds.current.get(row.id) ?? newEntryId();
       saveIds.current.set(row.id, id);
-      const form: SellForm["products"] = { name: row.name.trim(), price: String(row.price ?? ""), colours: [row.colour ?? "multi"], stock: "in_stock", count: row.count === null ? "" : String(row.count) };
+      const form: SellForm["products"] = { name: row.name.trim(), price: String(row.price ?? ""), colours: row.colours?.length ? [...row.colours] : [row.colour ?? "multi"], stock: row.stock ?? "in_stock", count: row.count === null ? "" : String(row.count) };
       const r = await actions.save("products", null, form, { freshId: id, fabric: fabricIn(row.name) });
       if (!r.ok) {
         setBusy(false);
@@ -604,7 +621,9 @@ export default function SellWork({ style, work, words, base, actions, live, owne
     }
     setBusy(false);
     setProgress(null);
-    setView((v) => (v.v === "import" ? { ...v, rows: restatus(left, names), added: [...names], saved: v.saved + saved } : v));
+    const rest = restatus(left, names);
+    if (saved > 0 && allDone(rest)) return finish();
+    setView((v) => (v.v === "import" ? { ...v, rows: rest, added: [...names], saved: v.saved + saved } : v));
   }
 
   async function pick(file: File | undefined, from: "photos" | "sheet") {
@@ -684,6 +703,9 @@ export default function SellWork({ style, work, words, base, actions, live, owne
     setAgain("");
     setView({ v: "say", again: true });
   }
+
+  /** Every row is added (a name that came twice is not waiting for anything) and words wait for the box. */
+  const allDone = (rest: readonly ImportRow[]): boolean => again !== "" && rest.every((r) => r.status === "duplicate");
 
   /** Save the drafts one by one with the id each already has (a retry sends the same ids). A draft that is not complete yet (no price: it is never guessed) stays on the card for the owner to finish with Change. */
   async function saveAll(entries: SellEntry[], notes: SellNote[]) {
@@ -868,7 +890,11 @@ export default function SellWork({ style, work, words, base, actions, live, owne
               </div>
             </div>
           ) : view.v === "import" ? (
+            <>
+              {/* (each row has an id of its own: the words that come back into the box are other products, never the ones just saved) */}
+              {view.left ? <p data-part="left-out" className="m-0 text-[15px] font-semibold leading-snug text-amber-text">{t("jobs.sell.say.left", { words: view.left })}</p> : null}
             <ImportTable said={view.said} listName={view.list?.name} fillCategory={view.list?.categoryKey ? { label: t("jobs.sell.imp.cat_fill"), none: t("jobs.sell.imp.cat_none"), choices: view.list.choices, value: view.list.fill, onChange: (v: string) => setView((cur) => (cur.v === "import" && cur.list ? { ...cur, list: { ...cur.list, fill: v } } : cur)) } : undefined} rows={view.rows} added={new Set(view.added ?? [])} file={view.file} cut={view.cut} reading={view.reading ?? null} unreadable={view.unreadable === true} t={t} busy={busy} progress={progress} onRows={(rows) => setView((v) => (v.v === "import" ? { ...v, rows } : v))} onAdd={() => void (view.list ? addToList(view) : addImported(view.rows, view.added ?? []))} onCancel={onClose} />
+            </>
           ) : null}
 
           {view.v === "understood" ? (

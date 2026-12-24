@@ -8,7 +8,7 @@ import { indiaClock } from "@/components/v2/app/today/time";
 import { appT } from "@/i18n/app";
 import { getLang } from "@/i18n/get-lang";
 import { ApiAuthError, ApiRequestError } from "@/lib/api/client";
-import { COLOURS, FABRICS, MAX_BORDER, MAX_COLOURS, MAX_NAME, MAX_OCCASIONS, MAX_PRICE_PAISE, MIN_PRICE_PAISE, OCCASIONS, PRICE_BANDS, STOCK_STATUSES, ZARIS, putCatalogueItem, removeCataloguePhoto, reorderCataloguePhotos, type ItemInput } from "@/lib/api/catalogue";
+import { getCatalogueItem, COLOURS, FABRICS, MAX_BORDER, MAX_COLOURS, MAX_NAME, MAX_OCCASIONS, MAX_PRICE_PAISE, MIN_PRICE_PAISE, OCCASIONS, PRICE_BANDS, STOCK_STATUSES, ZARIS, putCatalogueItem, removeCataloguePhoto, reorderCataloguePhotos, type ItemInput } from "@/lib/api/catalogue";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { listCustomFields, putCatalogueCustom } from "@/lib/api/custom-fields";
 import { normaliseValues } from "@/lib/packs/field-values";
@@ -77,6 +77,20 @@ export async function saveItemAction(tenantId: string, itemId: string, input: Sa
     return { ok: true, item };
   } catch (error) {
     return refused(error, t, price ? "price" : "save");
+  }
+}
+
+/** "Show to customers" on the item's own page: the item as it is now, shown. Nothing else changes (the price is not sent, so it stays); the API refuses it while there is no photo. */
+export async function showItemAction(tenantId: string, itemId: string): Promise<ItemOutcome> {
+  const { user, t } = await context();
+  if (!isCanonicalUuid(tenantId) || !isCanonicalUuid(itemId)) return { ok: false, error: t("catalogue.err.invalid") };
+  try {
+    const it = await getCatalogueItem(user.accessToken, tenantId, itemId);
+    const { item } = await putCatalogueItem(user.accessToken, tenantId, itemId, { name: it.name, fabric: it.fabric, colours: it.colours, zari: it.zari, border: it.border, occasions: it.occasions, priceBand: it.price_band, stockStatus: it.stock_status, active: true });
+    refresh(tenantId, itemId);
+    return { ok: true, item };
+  } catch (error) {
+    return refused(error, t);
   }
 }
 

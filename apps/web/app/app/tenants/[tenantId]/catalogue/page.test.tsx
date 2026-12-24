@@ -128,6 +128,28 @@ describe("a saree's page", () => {
     expect(screen.queryByRole("heading", { name: "Send to a customer" })).toBeNull();
   });
 
+  it("a hidden item: with a photo the owner and admin can show it; without one they are asked for the photo", async () => {
+    const hidden = parseItem(itemJson({ active: false }));
+    for (const r of ["owner", "admin"]) {
+      cleanup();
+      role(r);
+      getCatalogueItem.mockResolvedValue(hidden);
+      await draw(ItemPage(itemProps(ITEM_A, { saved: "1" })));
+      expect(screen.getByRole("status")).toHaveTextContent("is hidden from customers");
+      expect(screen.getByRole("button", { name: "Show to customers" })).toBeEnabled();
+      expect(screen.queryByRole("link", { name: "Add photo" })).toBeNull();
+    }
+    cleanup();
+    getCatalogueItem.mockResolvedValue({ ...hidden, photos: [], photo_count: 0, cover: null });
+    await draw(ItemPage(itemProps(ITEM_A)));
+    expect(screen.getByRole("link", { name: "Add photo" })).toHaveAttribute("href", `/app/tenants/${T}/catalogue/${ITEM_A}/edit`);
+    expect(screen.queryByRole("button", { name: "Show to customers" })).toBeNull();
+    cleanup();
+    getCatalogueItem.mockResolvedValue(parseItem(itemJson()));
+    await draw(ItemPage(itemProps(ITEM_A)));
+    expect(screen.queryByRole("button", { name: "Show to customers" })).toBeNull();
+  });
+
   it("says it was just saved when the address says so", async () => {
     await draw(ItemPage(itemProps(ITEM_A, { saved: "1" })));
     expect(screen.getByRole("status")).toHaveTextContent("Saved. DEMO Maroon Kanchi pattu is shown to customers.");

@@ -9,15 +9,16 @@ import { FreshPhotos } from "./FreshPhotos";
 import { Gallery } from "./Gallery";
 import { vocab } from "./ItemCard";
 import { SendToCustomer } from "./SendToCustomer";
+import { ShowItem } from "./ShowItem";
 import { UndoPrice } from "./UndoPrice";
-import type { SendActions } from "./catalogue-types";
+import type { ItemOutcome, SendActions } from "./catalogue-types";
 import { priceOf, soonestExpiry } from "./catalogue-logic";
 
 /** "9 Nov, 3:40 pm" in the shop's own time (India). */
 const changedAt = (iso: string): string => new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
 
 /** The saree's page (job BC): the big photos, the details in words, and, for the people who may, "Send to a customer" and Edit. A hidden saree is said to be hidden and cannot be sent. */
-export function ItemView({ base, item, role, words, lead, saved, send, undo = null }: { base: string; item: Item; role: Role; words: TodayWords; lead: { leadId: string; label: string } | null; saved: boolean; send: SendActions | null ; /** "Undo price change" (the Owner only; the page passes it when the API says who last changed the item) */ undo?: (() => Promise<{ ok: true } | { ok: false; error: "nothing_to_undo" | "forbidden" | "invalid" | "mfa_required" | "down" }>) | null}) {
+export function ItemView({ base, item, role, words, lead, saved, send, undo = null, show = null }: { /** "Show to customers" (Owner and Admin), offered on a hidden item that has a photo */ show?: (() => Promise<ItemOutcome>) | null; base: string; item: Item; role: Role; words: TodayWords; lead: { leadId: string; label: string } | null; saved: boolean; send: SendActions | null ; /** "Undo price change" (the Owner only; the page passes it when the API says who last changed the item) */ undo?: (() => Promise<{ ok: true } | { ok: false; error: "nothing_to_undo" | "forbidden" | "invalid" | "mfa_required" | "down" }>) | null}) {
   const admin = role === "owner" || role === "admin";
   const rows: [string, React.ReactNode][] = [
     [say(words, "catalogue.field.fabric"), vocab(words, "fabric", item.fabric, item.fabric_label)],
@@ -68,9 +69,18 @@ export function ItemView({ base, item, role, words, lead, saved, send, undo = nu
         </header>
 
         {!item.active ? (
-          <p role="note" className="rounded-xl bg-surface-2 px-4 py-3 text-base">
-            {say(words, "catalogue.item.hidden")}
-          </p>
+          <div className="flex flex-col items-start gap-3 rounded-xl bg-surface-2 px-4 py-3">
+            <p role="note" className="m-0 text-base">
+              {say(words, "catalogue.item.hidden")}
+            </p>
+            {admin && item.photos.length === 0 ? (
+              <Link href={`${base}/catalogue/${item.id}/edit`} data-part="add-photo" className={primary}>
+                {say(words, "catalogue.v6.addphoto")}
+              </Link>
+            ) : admin && show ? (
+              <ShowItem show={show} words={words} href={`${base}/catalogue/${item.id}`} />
+            ) : null}
+          </div>
         ) : null}
 
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,36rem)_minmax(0,1fr)]">

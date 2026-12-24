@@ -359,8 +359,24 @@ export type Heard = {
   another: boolean;
   /** no money word was said ("Honda Activa 125"): the number may belong to the name after all */
   bare: boolean;
+  /** every amount of money that was heard, in order: where its part starts and ends */
+  amounts: readonly { from: number; to: number }[];
 };
 type Found = { value: number | null; from: number; to: number; a: number; b: number };
+
+/** What each word of a sentence is, for ./say-many.ts, which takes several products apart: the same closed lists. */
+export type Word = { at: number; end: number; letters: boolean; /** a number, or what looks like one */ number: boolean; /** says more about an amount or corrects it: "to", "under", "now", "no" */ turns: boolean; /** belongs to the amount before it: "each", "only", "kg" */ closes: boolean; /** describes the product: "red", "pure", "large" */ describes: boolean; key: string };
+export const wordsIn = (text: string): Word[] =>
+  tokensOf(asciiDigits(text)).map((t, i, all) => ({
+    at: t.at,
+    end: t.end,
+    letters: isWord(t),
+    number: isNumber(t) || LIKE.test(t.key) || /^\d/.test(t.text),
+    turns: RANGE.has(t.key) || VAGUE.has(t.key) || SAME_ITEM.has(t.key) || (CORRECTION.has(t.key) && ![all[i - 1], all[i + 1], all[i + 2]].some((x) => x && STOCK.has(x.key))),
+    closes: CLOSES.has(t.key) || EVERY.has(t.key) || UNIT.test(t.key),
+    describes: DESCRIBE.has(t.key) || CLOSES.has(t.key) || STOCK.has(t.key),
+    key: t.key,
+  }));
 
 export function priceIn(raw: string): Heard {
   const text = asciiDigits(raw).replace(/(?<=\p{L})-(?=\p{L})/gu, " "); // "twenty-five" (same length)
@@ -504,14 +520,14 @@ export function priceIn(raw: string): Heard {
   if (all.length === 0) {
     // money was named, but its number is not known here: the name still ends where the number words start
     const m = toks.findIndex((t) => MONEY.test(t.key));
-    if (m < 0) return { price: "", from: null, to: null, several, another, bare };
+    if (m < 0) return { price: "", from: null, to: null, several, another, bare, amounts: all.map(({ from, to }) => ({ from, to })) };
     let start = m;
     while (start > 0 && m - start < 6 && (isNumber(toks[start - 1]) || LIKE.test(toks[start - 1].key))) start--;
-    return { price: "", from: toks[start].at, to: toks[m].end, several, another, bare };
+    return { price: "", from: toks[start].at, to: toks[m].end, several, another, bare, amounts: all.map(({ from, to }) => ({ from, to })) };
   }
   const one = !corrected && !vague && !other && !loose.some(Boolean) && all.every((x) => x.value !== null && x.value === all[0].value) ? all[0].value : null;
   // the little words that led to the amount are not part of the name: "Paint under 500 rupees"
   let from = all[0].from;
   for (let i = toks.findIndex((t) => t.at >= from) - 1; i > 0 && (VAGUE.has(toks[i].key) || CORRECTION.has(toks[i].key)); i--) from = toks[i].at;
-  return { price: one === null ? "" : String(one), from, to: span.to, several, another, bare };
+  return { price: one === null ? "" : String(one), from, to: span.to, several, another, bare, amounts: all.map(({ from, to }) => ({ from, to })) };
 }

@@ -1,6 +1,7 @@
 import type { Reply } from "../cc/kit";
 import type { Done, ListKind, SellList } from "@/lib/lists/types";
 import type { ProductsReading } from "@/lib/api/what-you-sell";
+import type { SaidMany } from "@/lib/sell/say-many";
 import type { SellEntry, SellForm, SellNote, SellStyle } from "@/lib/sell/types";
 
 /** What the sheet knows of the entry it is changing that the form cannot say (a course's seats are the owner's own count) and the id it minted for a NEW entry (the same one again is a retry). */
@@ -19,7 +20,7 @@ export type SellActions = {
   createList?: (input: { id: string; name: string; kind: ListKind }) => Promise<Done<SellList>>;
   save: (style: SellStyle, id: string | null, form: SellForm[SellStyle], extra?: SaveExtra) => Promise<Reply<{ entry: SellEntry; photosPath: string | null; note: "count" | null }>>;
   remove: (style: SellStyle, id: string) => Promise<Reply<{ id: string }>>;
-  understand: (style: SellStyle, text: string) => Promise<Reply<{ form: SellForm[SellStyle]; /** more than one product was said: the sheet asks for one at a time */ several?: boolean; /** what was said after the price and is kept nowhere ("model 25"): shown, never dropped without a word */ left?: string; /** the name with the number that was taken as the price ("Honda Activa 125") */ fullName?: string | null }>>;
+  understand: (style: SellStyle, text: string) => Promise<Reply<{ form: SellForm[SellStyle]; /** more than one product was said: the sheet asks for one at a time */ several?: boolean; /** what was said after the price and is kept nowhere ("model 25"): shown, never dropped without a word */ left?: string; /** the name with the number that was taken as the price ("Honda Activa 125") */ fullName?: string | null; /** several products in one breath, each read by itself, and what is in none of them (`again`: what may be a product, for the box) */ many?: SaidMany | null }>>;
   /** The reading call (a real workspace, not products): the owner's words, or the id of a photo or sheet dropped first. */
   read: (style: SellStyle, request: { kind: "talk"; text: string } | { kind: "photo" | "sheet"; fileId: string }) => Promise<Reply<Reading>>;
   /** A photo or a PDF of a price list, read for a saree shop's products (C1's products reading). */

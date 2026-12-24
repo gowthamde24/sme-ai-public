@@ -13,6 +13,7 @@ import { productOf, putSellEntry, readProductDrafts, readSellDrafts, readUnderst
 import { readPackCached } from "@/lib/packs/read";
 import { backByCount, buildEntry, productSaveInput } from "@/lib/sell/forms";
 import { readSaid, severalIn } from "@/lib/sell/say";
+import { manyIn, type SaidMany } from "@/lib/sell/say-many";
 import { liveSource } from "@/lib/sell/style";
 import { SEAT_STATES, SELL_STYLES, type CourseEntry, type SellEntry, type SellForm, type SellStyle } from "@/lib/sell/types";
 import { jobsScreens } from "@/lib/screens/flag";
@@ -27,7 +28,7 @@ import { jobsWho } from "../jobs/guard";
  *    `saveItemAction` (a new saree is not shown until it has a photo; the exact price only the Owner's), then the count through the stock call. The other four styles are `PUT /what-you-sell/{style}/{id}` (C1 contract 1.1 part 1): the sheet mints the id of a
  *    NEW entry once per opening, so a retry is the same id again; a price, fee or rate change may answer 403 `mfa_required` (the sheet shows the Security link); ONLY a 404 means "not there yet".
  *  - `removeEntryAction`: `POST /what-you-sell/{style}/{id}/remove` (never for products: the old catalogue page keeps that).
- *  - `understandAction`: a sentence to the sheet's choices by CLOSED words and numbers (lib/sell/say.ts): JOBS=mock, and products.
+ *  - `understandAction`: a sentence to the sheet's choices by CLOSED words and numbers (lib/sell/say.ts): JOBS=mock, and products (several products in one breath: lib/sell/say-many.ts).
  *  - `readAction`: the reading call (`POST /what-you-sell/{style}/read`): the owner's words ("talk") or a file dropped first ("photo", "sheet") to up to 20 drafts and plain notes. Nothing is saved.
  *  - `readSheetAction`: what the assistant "understood" from photos or a sheet (JOBS=mock only; a real workspace uses `readAction` with the uploaded file).
  */
@@ -109,7 +110,7 @@ export async function saveEntryAction(tenantId: string, style: SellStyle, id: st
     }
   }
   const entry = { ...productOf(saved.item, stock.count), stock };
-  return { ok: true, data: { entry, photosPath: saved.item.photos.length === 0 ? `/catalogue/${entryId}` : null, note } };
+  return { ok: true, data: { entry, photosPath: saved.item.photos.length === 0 ? `/catalogue/${entryId}/edit` : null, note } };
 }
 
 /** `POST /what-you-sell/{style}/{id}/remove` (soft remove). Products are removed on the old catalogue page, never here. */
@@ -127,11 +128,11 @@ export async function removeEntryAction(tenantId: string, style: SellStyle, id: 
   }
 }
 
-export async function understandAction(tenantId: string, style: SellStyle, text: string): Promise<Reply<{ form: SellForm[SellStyle]; several?: boolean; left?: string; fullName?: string | null }>> {
+export async function understandAction(tenantId: string, style: SellStyle, text: string): Promise<Reply<{ form: SellForm[SellStyle]; several?: boolean; left?: string; fullName?: string | null; many?: SaidMany | null }>> {
   const ctx = await jobsWho(tenantId, DECIDERS);
   if ("ok" in ctx) return ctx;
   if (!isStyle(style) || typeof text !== "string" || text.trim().length < 3 || text.length > 600) return invalid(ctx.t);
-  return { ok: true, data: { ...readSaid(style, text), several: severalIn(style, text) } };
+  return { ok: true, data: { ...readSaid(style, text), several: severalIn(style, text), many: style === "products" ? manyIn(text) : null } };
 }
 
 /** What the sheet sends to the reading call (checked again here): the owner's words, or the id of a file it dropped first. */

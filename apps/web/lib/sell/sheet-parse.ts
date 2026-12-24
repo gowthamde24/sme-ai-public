@@ -7,6 +7,7 @@ import { COLOURS, type Colour, type Fabric } from "@/lib/api/catalogue";
 import { guessFabric } from "@/lib/catalogue/fabric-guess";
 
 import { asciiDigits } from "./digits";
+import type { SellForm } from "./types";
 
 export const MAX_IMPORT_ROWS = 200;
 const MAX_NAME = 120;
@@ -35,6 +36,9 @@ export type ImportRow = {
   optionalPrice?: boolean;
   /** Said, not read from a file: with no price it asks, and "No price" is the owner's own choice */
   askPrice?: boolean;
+  /** Said in words ("red and green", "made to order"): kept as said; a sheet has one colour at most */
+  colours?: readonly Colour[];
+  stock?: SellForm["products"]["stock"];
   /** The price was heard, or read from a photo or a PDF without being sure, and the owner has not said yes: never ready by itself */
   heard?: boolean;
   /** Read from a photo or a PDF where nothing says how sure each row is: ONE question for all of these rows ("Are these prices right?") */

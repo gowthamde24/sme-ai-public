@@ -10,6 +10,7 @@ import { wireSell } from "@/lib/sell/fixtures";
 import { EMPTY, buildEntry } from "@/lib/sell/forms";
 import { isEntryId } from "@/lib/sell/ids";
 import { readSaid, severalIn } from "@/lib/sell/say";
+import { manyIn } from "@/lib/sell/say-many";
 import { sellExamples } from "@/lib/sell/text";
 import { SELL_STYLES, type SellEntry, type SellForm, type SellStyle } from "@/lib/sell/types";
 
@@ -39,7 +40,7 @@ function actions(over: Partial<SellActions> = {}): SellActions {
       return built.ok ? { ok: true as const, data: { entry: built.entry, photosPath: null, note: null } } : { ok: false as const, kind: "invalid" as const, error: `refused: ${built.code}` };
     }),
     remove: vi.fn(async (_style: SellStyle, id: string) => ({ ok: true as const, data: { id } })),
-    understand: vi.fn(async (style: SellStyle, text: string) => ({ ok: true as const, data: { ...readSaid(style, text), several: severalIn(style, text) } })),
+    understand: vi.fn(async (style: SellStyle, text: string) => ({ ok: true as const, data: { ...readSaid(style, text), several: severalIn(style, text), many: style === "products" ? manyIn(text) : null } })),
     read: vi.fn(async () => ({ ok: true as const, data: { entries: [], unclear: true, notes: [] } })),
     readProducts: vi.fn(async () => ({ ok: true as const, data: { drafts: [], unclear: true, notes: [], readBy: null, pages: 0 } })),
     readSheet: vi.fn(async (style: SellStyle) => ({ ok: true as const, data: { entries: entriesOf(style).slice(0, 2) } })),
@@ -494,7 +495,7 @@ describe("Say it, Take photos, Import a sheet: nothing is saved until Save", () 
     const a = actions({ save: vi.fn(async (_s: SellStyle, _i: string | null, form: SellForm[SellStyle]) => {
       const built = buildEntry("products", "5e110009-0000-4000-8000-000000000001", form, null, true);
       if (!built.ok) throw new Error("form");
-      return { ok: true as const, data: { entry: built.entry, photosPath: "/catalogue/5e110009-0000-4000-8000-000000000001", note: null } };
+      return { ok: true as const, data: { entry: built.entry, photosPath: "/catalogue/5e110009-0000-4000-8000-000000000001/edit", note: null } };
     }) });
     section("products", { actions: a, live: true });
     fireEvent.click(screen.getByRole("button", { name: "Add a product" }));
@@ -503,7 +504,8 @@ describe("Say it, Take photos, Import a sheet: nothing is saved until Save", () 
     fireEvent.click(within(dialog).getByRole("button", { name: "Red" }));
     fireEvent.click(within(dialog).getByRole("button", { name: "Save product" }));
     expect(a.save).toHaveBeenCalledWith("products", null, expect.objectContaining({ price: "", band: "" }), expect.anything()); // no price and no range: not known, nothing invented
-    expect(await screen.findByRole("link", { name: "Add photos" })).toHaveAttribute("href", `${BASE}/catalogue/5e110009-0000-4000-8000-000000000001`);
+    expect(await screen.findByRole("link", { name: "Add photos" })).toHaveAttribute("href", `${BASE}/catalogue/5e110009-0000-4000-8000-000000000001/edit`);
+    expect(screen.getByText("Customers do not see it in the catalogue yet: it has no photo.")).toBeInTheDocument();
     expect(document.querySelectorAll("[data-entry]")).toHaveLength(5);
   });
 });
@@ -888,7 +890,7 @@ describe("a saree shop's price list: Import a sheet reads it, shows a table to c
     expect(first[2]).toMatchObject({ name: "Kanchi pattu bridal red", price: "24500", colours: ["red"], stock: "in_stock", count: "5" });
     expect(first[3]).toMatchObject({ fabric: "kanchi_pattu" });
     expect(await within(dialog).findByText("8 products added.")).toBeInTheDocument();
-    expect(within(dialog).getByText("A product shows to customers once it has a photo. Add the photos next.")).toBeInTheDocument();
+    expect(within(dialog).getByText("Customers do not see these in the catalogue yet. Open each one, add a photo, then press Show to customers.")).toBeInTheDocument();
     expect(within(dialog).getByRole("link", { name: "Add photos" })).toHaveAttribute("href", `${BASE}/catalogue`);
   });
   it("a refusal stops the run, says why, and keeps the rows that were not added", async () => {
@@ -1076,6 +1078,29 @@ describe("importing into the list the owner chooses (26 Nov 2026)", () => {
     expect(await within(dialog).findByText("2 products added.")).toBeInTheDocument();
     clean();
   });
+  it("a saree shop: several sarees in one breath go into the catalogue one by one, each with its colours and count; words that come back are a NEW saree", async () => {
+    const a = actions();
+    section("products", { actions: a, live: true, entries: [] });
+    fireEvent.click(screen.getByText("Say it"));
+    const dialog = (await screen.findByRole("dialog")) as HTMLElement;
+    fireEvent.change(dialog.querySelector("#sell-say") as HTMLTextAreaElement, { target: { value: "Dharmavaram pattu saree 9000 rupees, maroon and gold, 3 in stock. Cotton saree 800 rupees and Gadwal saree 4500 to 5000 rupees." } });
+    fireEvent.submit(dialog.querySelector('[data-part="say"]') as HTMLFormElement);
+    expect(await within(dialog).findByText("Are these 2 prices right?")).toBeInTheDocument();
+    expect(dialog.querySelector('[data-part="row-note"]')).toHaveTextContent("Maroon, Gold");
+    expect(dialog.querySelector('[data-part="left-out"]')).toHaveTextContent("I left out: Gadwal saree 4500 to 5000 rupees");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Yes, all" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Add 2 products" }));
+    await waitFor(() => expect(dialog.querySelector("#sell-say")).toHaveValue("Gadwal saree 4500 to 5000 rupees"));
+    const saves = vi.mocked(a.save).mock.calls;
+    expect(saves.map((c) => c[2])).toMatchObject([{ name: "Dharmavaram pattu saree", price: "9000", colours: ["maroon", "gold"], count: "3", stock: "in_stock" }, { name: "Cotton saree", price: "800", colours: ["multi"], count: "" }]);
+    fireEvent.change(dialog.querySelector("#sell-say") as HTMLTextAreaElement, { target: { value: "Gadwal saree 4500 rupees\nSilk saree 7000 rupees" } });
+    fireEvent.submit(dialog.querySelector('[data-part="say"]') as HTMLFormElement);
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Yes, all" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Add 2 products" }));
+    expect(await within(dialog).findByText("2 products added.")).toBeInTheDocument();
+    const ids = vi.mocked(a.save).mock.calls.map((c) => c[3]?.freshId);
+    expect(new Set(ids).size).toBe(4);
+  });
   describe("a shop without the catalogue: everything goes into its own lists (23 Dec)", () => {
     const NEW = (id: string) => ({ id, name: "Your products", kind: "products" as const, isMain: true, rowCount: 0, columns: [{ key: "price", label: "Price", type: "rupees" as const, choices: [], role: "price" as const, billingPeriod: "one_time" as const, quoteDefault: true }, { key: "quantity", label: "Quantity", type: "number" as const, choices: [], role: "quantity" as const, billingPeriod: null, quoteDefault: false }] });
     const own = (over: Partial<SellActions> = {}, targets: typeof TARGETS = []) => {
@@ -1152,12 +1177,35 @@ describe("importing into the list the owner chooses (26 Nov 2026)", () => {
       expect(await within(dialog).findByText("₹50. Is that the price?")).toBeInTheDocument();
       expect(dialog.querySelector('[data-part="row-note"]')).toHaveTextContent("I left out: shampoo 60");
     });
-    it("two products in one sentence: it asks for one at a time and keeps what was said; nothing is made", async () => {
+    it("several products in one breath: every one is a row with its price, one Yes for all, and all go into the list in one call", async () => {
       const a = own();
-      const said = "Soap 50 rupees, shampoo 50 rupees";
+      const dialog = await sayIt("Wall putty 20 kg 850 rupees, 4 in stock. Red paint 1200 rupees and maroon brush 60 rupees, large");
+      fireEvent.submit(dialog.querySelector('[data-part="say"]') as HTMLFormElement);
+      expect(await within(dialog).findByText("Are these 3 prices right?")).toBeInTheDocument();
+      expect(within(dialog).getAllByRole("textbox").map((x) => (x as HTMLInputElement).value)).toEqual(["Wall putty 20 kg", "850", "Red paint", "1200", "maroon brush", "60"]);
+      expect(dialog.querySelector('[data-action="import-add"]')).toBeDisabled();
+      fireEvent.click(within(dialog).getByRole("button", { name: "Yes, all" }));
+      expect(a.createList).not.toHaveBeenCalled();
+      fireEvent.click(within(dialog).getByRole("button", { name: "Add 3 products" }));
+      await waitFor(() => expect(a.commitList).toHaveBeenCalledWith(expect.any(String), [{ name: "Wall putty 20 kg", cells: { price: 85_000, quantity: 4 } }, { name: "Red paint", cells: { price: 120_000 } }, { name: "maroon brush", cells: { price: 6_000 } }]));
+    });
+    it("a part that is not clear is named, and after Add it is back in the box", async () => {
+      const a = own();
+      const dialog = await sayIt("Soap 50 rupees, shampoo 60 to 70 rupees, brush 20 rupees");
+      fireEvent.submit(dialog.querySelector('[data-part="say"]') as HTMLFormElement);
+      await waitFor(() => expect(dialog.querySelector('[data-part="left-out"]')).toHaveTextContent("I left out: shampoo 60 to 70 rupees"));
+      fireEvent.click(within(dialog).getByRole("button", { name: "Yes, all" }));
+      fireEvent.click(within(dialog).getByRole("button", { name: "Add 2 products" }));
+      await waitFor(() => expect(dialog.querySelector("#sell-say")).toHaveValue("shampoo 60 to 70 rupees"));
+      expect(dialog.querySelector('[data-part="say-again"]')).toHaveTextContent("Saved. I left out these words.");
+      expect(a.commitList).toHaveBeenCalledTimes(1);
+    });
+    it("two prices of one thing: nothing is read, the box keeps the words and says how to write them", async () => {
+      const a = own();
+      const said = "Shirt small 100 rupees, large 150 rupees";
       const dialog = await sayIt(said);
       fireEvent.submit(dialog.querySelector('[data-part="say"]') as HTMLFormElement);
-      expect(await within(dialog).findByText("One product at a time, please.")).toBeInTheDocument();
+      expect(await within(dialog).findByText(`Put each item on its own line, or a comma between them. I left out: ${said}`)).toBeInTheDocument();
       expect(dialog.querySelector("#sell-say")).toHaveValue(said);
       expect(a.createList).not.toHaveBeenCalled();
     });

@@ -7,6 +7,7 @@ import { parseOutboxMessage } from "@/lib/api/outbox";
 import { PRICE_JSON, QUIET_JSON, SENT_JSON } from "@/lib/api/outbox-fixtures";
 
 const putCatalogueItem = vi.fn();
+const getCatalogueItem = vi.fn();
 const removeCataloguePhoto = vi.fn();
 const reorderCataloguePhotos = vi.fn();
 const searchLeads = vi.fn();
@@ -24,6 +25,7 @@ vi.mock("@/i18n/get-lang", () => ({ getLang: async () => "en" }));
 vi.mock("@/lib/api/catalogue", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api/catalogue")>()),
   putCatalogueItem: (...a: unknown[]) => putCatalogueItem(...a),
+  getCatalogueItem: (...a: unknown[]) => getCatalogueItem(...a),
   removeCataloguePhoto: (...a: unknown[]) => removeCataloguePhoto(...a),
   reorderCataloguePhotos: (...a: unknown[]) => reorderCataloguePhotos(...a),
 }));
@@ -31,7 +33,7 @@ vi.mock("@/lib/api/whatsapp", async (importOriginal) => ({ ...(await importOrigi
 vi.mock("@/lib/api/lead-search", () => ({ searchLeads: (...a: unknown[]) => searchLeads(...a) }));
 vi.mock("@/lib/api/outbox", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/api/outbox")>()), submitOutboxMessage: (...a: unknown[]) => submitOutboxMessage(...a), approveOutboxMessage: (...a: unknown[]) => approveOutboxMessage(...a) }));
 
-import { removePhotoAction, reorderPhotosAction, saveItemAction, searchLeadsAction, sendCatalogueAction } from "./catalogue-actions";
+import { removePhotoAction, reorderPhotosAction, saveItemAction, searchLeadsAction, sendCatalogueAction, showItemAction } from "./catalogue-actions";
 
 const T = "22222222-2222-4222-8222-222222222222";
 const MSG = "11111111-aaaa-4aaa-8aaa-000000000001";
@@ -40,6 +42,27 @@ const refusal = (status: number, code: string) => new ApiRequestError(status, co
 const input = { name: "  Maroon Kanchi pattu ", fabric: "kanchi_pattu" as const, colours: ["maroon" as const], zari: "rich" as const, border: " Temple border ", occasions: ["wedding" as const], priceBand: "25k_50k" as const, stockStatus: "in_stock" as const, active: true };
 
 beforeEach(() => vi.clearAllMocks());
+
+describe("show an item to customers", () => {
+  it("sends the item as it is now, only shown, and never a price", async () => {
+    getCatalogueItem.mockResolvedValue({ ...saved, active: false });
+    putCatalogueItem.mockResolvedValue({ item: saved, created: false });
+    expect(await showItemAction(T, ITEM_A)).toEqual({ ok: true, item: saved });
+    expect(putCatalogueItem).toHaveBeenCalledExactlyOnceWith("tok", T, ITEM_A, { name: saved.name, fabric: saved.fabric, colours: saved.colours, zari: saved.zari, border: saved.border, occasions: saved.occasions, priceBand: saved.price_band, stockStatus: saved.stock_status, active: true });
+    expect(revalidatePath).toHaveBeenCalledWith(`/app/tenants/${T}/catalogue/${ITEM_A}`);
+  });
+  it("without a photo it is refused in our words; a wrong id asks nothing", async () => {
+    getCatalogueItem.mockResolvedValue({ ...saved, active: false });
+    putCatalogueItem.mockRejectedValue(refusal(409, "needs_photo"));
+    const r = await showItemAction(T, ITEM_A);
+    expect(r.ok).toBe(false);
+    expect(JSON.stringify(r)).toContain("at least one photo");
+    expect(JSON.stringify(r)).not.toContain("API's own");
+    getCatalogueItem.mockClear();
+    expect((await showItemAction(T, "x")).ok).toBe(false);
+    expect(getCatalogueItem).not.toHaveBeenCalled();
+  });
+});
 
 describe("save a saree", () => {
   it("saves with the person's token, trims the words, and leaves the exact price out when none is sent", async () => {
