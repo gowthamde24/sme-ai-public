@@ -22,6 +22,12 @@ class Principal(Protocol):
 LINE_TTL_S = 300.0
 FACT_PACK_TTL_S = 60.0
 
+# What every call reads at the same moment while it is prepared (inbound_routes.gather_call_inputs); the warm-up asks the same, for no shop.
+START_READS = ("talk_training_for_call", "visit_slots_for_call", "call_corrections_for_call", "call_sound_for_call", "phone_fact_pack", "phone_monitored_for_call")
+# Functions that only read (STABLE in the database; a test holds them to it): on connections that stay open, and asked once more when one was closed. A function that writes must NEVER be added here.
+CALL_READS = frozenset({*START_READS, "phone_line_find", "employee_runtime", "phone_qualification_for_call", "commerce_order_facts"})
+NO_SHOP = "00000000-0000-0000-0000-000000000000"
+
 
 class InboundStore:
     def __init__(self, rpc: RpcClient, principal: Principal, *, wallet_enforced: bool = False, kyc_enforced: bool = False, workspace_lines: WorkspaceLines | None = None, live: bool = False) -> None:
@@ -39,6 +45,12 @@ class InboundStore:
 
     def _call(self, function: str, args: dict[str, Any]) -> Any:
         return self._rpc.call(self._principal.token(), function, args)
+
+    def warm_read(self, function: str) -> None:
+        """One of START_READS for no shop at all: the connection is used, nothing is remembered, no shop is touched."""
+        if function not in START_READS:
+            raise ValueError("not a start read")
+        self._call(function, {"p_tenant_id": NO_SHOP})
 
     def number_activated(self, number: str) -> None:
         """A working call leg used this number: the database records it once (the proof the phone network switched the number on)."""

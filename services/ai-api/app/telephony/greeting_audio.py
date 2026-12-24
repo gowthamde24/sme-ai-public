@@ -16,6 +16,7 @@ from collections.abc import Callable
 from typing import Any
 
 from app.browser_voice.audio import OUT_RATE
+from app.telephony.inbound_store import START_READS
 
 log = logging.getLogger("app.telephony.greeting_audio")
 MAX_ENTRIES = 64
@@ -135,6 +136,22 @@ async def keep_warm(ping: Callable[[], Any], *, every_s: float = KEEP_WARM_S, st
             log.info("keep_warm_failed %s", exc.__class__.__name__)
 
 
+async def warm_database(store: Any) -> None:
+    """The reads a call starts with, in the same way: the line lookup (of a number that is no line; it also refreshes the worker's sign-in when due), then the others at the same time, for no shop.
+    So the connections the next call needs are open. Reads only: nothing is written, no call is counted, nothing costs."""
+    began = time.monotonic()
+    await asyncio.wait_for(asyncio.to_thread(store.line_find, WARM_NUMBER), 10.0)
+    read = getattr(store, "warm_read", None)
+    if read is not None:
+        done = await asyncio.wait_for(asyncio.gather(*(asyncio.to_thread(read, name) for name in START_READS), return_exceptions=True), 10.0)
+        failed = sum(isinstance(d, BaseException) for d in done)
+        if failed:
+            log.info("keep_warm_reads_failed count=%d", failed)
+    ms = round((time.monotonic() - began) * 1000)
+    if ms > 1000:
+        log.info("keep_warm_db_slow ms=%d", ms)
+
+
 async def start_warm(service: Any, bv: Any, *, stop: asyncio.Event) -> None:
     """At start-up, in the background (the API answers at once): sign the worker account in, open Exotel's connection; then keep it warm (no voice request: credits only for real calls).
     Only for a process that takes phone calls."""
@@ -154,17 +171,17 @@ async def start_warm(service: Any, bv: Any, *, stop: asyncio.Event) -> None:
     # greeting as usual and keeps that very audio (GreetingAudio.keep), and every later call plays it from memory.
 
     store = getattr(service, "store", None)
+    if store is not None:
+        try:
+            await warm_database(store)   # at once: the first call may come within the first minute
+        except Exception as exc:  # noqa: BLE001
+            log.info("warm_database_failed %s", exc.__class__.__name__)
 
     async def ping() -> None:
-        # Exotel's account record and one tiny database read (the line lookup of a number that is no line: it also refreshes the worker's sign-in when due). Both free. No voice request: every
-        # call builds its own voice client, so a synthesis here would cost credits and keep nothing warm.
+        # Exotel's account record and the reads a call starts with. Both free. No voice request: every call builds its own voice client, so a synthesis here would cost credits and keep nothing warm.
         if calls is not None:
             await calls.warm()
         if store is not None:
-            began = time.monotonic()
-            await asyncio.wait_for(asyncio.to_thread(store.line_find, WARM_NUMBER), 10.0)
-            ms = round((time.monotonic() - began) * 1000)
-            if ms > 1000:
-                log.info("keep_warm_db_slow ms=%d", ms)
+            await warm_database(store)
 
     await keep_warm(ping, every_s=KEEP_WARM_S, stop=stop)

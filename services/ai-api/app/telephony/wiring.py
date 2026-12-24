@@ -23,7 +23,7 @@ from app.telephony.call_start_gap import CallStartGap
 from app.telephony.fake_parts import fake_parts
 from app.telephony.inbound import ExotelCalls, trial_rule
 from app.telephony.inbound_routes import InboundService
-from app.telephony.inbound_store import InboundStore
+from app.telephony.inbound_store import CALL_READS, InboundStore
 from app.telephony.line_limits import WorkspaceLines
 from app.telephony.opening_store import OpeningStore
 from app.telephony.plivo_api import PlivoApi
@@ -95,7 +95,7 @@ def build_phone_inbound(settings: Settings, rest_url: str, supabase_url: str, an
         placer = None
     record_refused = bool(getattr(settings, "refused_calls_record", False))
     return InboundService(
-        secret=secret.encode("utf-8") if len(secret) >= 32 and choice != "voicelink" else b"", public_base=base, gate_settings=gs, store=InboundStore(RpcClient(rest_url, anon_key), principal, wallet_enforced=bool(getattr(settings, "billing_charge_calls", False)), kyc_enforced=bool(getattr(settings, "kyc_per_client", False)), workspace_lines=limits, live=gs.mode == "live"), calls=calls,
+        secret=secret.encode("utf-8") if len(secret) >= 32 and choice != "voicelink" else b"", public_base=base, gate_settings=gs, store=InboundStore(RpcClient(rest_url, anon_key, reads=CALL_READS), principal, wallet_enforced=bool(getattr(settings, "billing_charge_calls", False)), kyc_enforced=bool(getattr(settings, "kyc_per_client", False)), workspace_lines=limits, live=gs.mode == "live"), calls=calls,
         charge=CallCharger(RpcClient(rest_url, anon_key), principal.token) if getattr(settings, "billing_charge_calls", False) and not fakes else None,
         cost_paise_per_minute=settings.telephony_cost_paise_per_minute, cost_pulse_s=settings.telephony_cost_pulse_s, cost_paise_per_minute_inbound=settings.telephony_cost_paise_per_minute_inbound, language=settings.telephony_inbound_language if settings.telephony_inbound_language in ("en", "te", "hi", "kn", "ta", "ml", "mr") else "en",
         llm_choice=phone_llm_choice(settings)[0], first_token_s=phone_llm_choice(settings)[1], listen_turns=int(getattr(settings, "telephony_language_listen_turns", 0)), business=settings.telephony_inbound_business, recording_notice=settings.voicelink_recording_expected, monitor_allowed=settings.takeover_allowed,

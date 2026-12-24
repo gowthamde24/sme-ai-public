@@ -328,12 +328,22 @@ class CallInputs:
 async def gather_call_inputs(service: InboundService, tenant: uuid.UUID, *, assistant: str | None = None, outbound: OutboundCall | None = None, caller: str | None = None, line: str | None = None, employee_id: Any = None) -> CallInputs:
     """Reads only: the training, the free visit slots, the owner's corrections, the voice, the approved facts, whether the workspace can be listened to, the AI employee and (for a known caller) their store orders.
     `employee_id` names the AI employee when there is no outbound task to name it (a rehearsal)."""
+    took: dict[str, int] = {}
+    started = time.monotonic()
+
+    async def timed(name: str, fn: Any, *args: Any) -> Any:   # how long each read took from the moment it was asked for (its wait for a free thread too), also when it failed
+        asked = time.monotonic()
+        try:
+            return await asyncio.to_thread(fn, *args)
+        finally:
+            took[name] = round((time.monotonic() - asked) * 1000)
+
     async def read(name: str, default: Any) -> Any:
         fn = getattr(service.store, name, None)
         if fn is None:
             return default
         try:
-            return await asyncio.to_thread(fn, tenant)
+            return await timed(name, fn, tenant)
         except Exception as exc:  # noqa: BLE001 - a call without the training or the slots still follows every platform rule
             log.warning("exotel_inbound %s_unreadable %s", name, exc.__class__.__name__)
             return default
@@ -342,19 +352,20 @@ async def gather_call_inputs(service: InboundService, tenant: uuid.UUID, *, assi
     employee: dict[str, Any] | None = None
     if service.employees_on:   # (26 Nov 2026) the AI employee that answers this line or does this task; the default employee when none is named; None when it cannot be read (the call is then the single assistant as before)
         try:
-            employee = await asyncio.to_thread(service.store.employee_runtime, tenant, getattr(outbound, "employee_id", None) or employee_id, line)
+            employee = await timed("employee", service.store.employee_runtime, tenant, getattr(outbound, "employee_id", None) or employee_id, line)
         except Exception as exc:  # noqa: BLE001
             log.warning("exotel_inbound employee_unreadable %s", exc.__class__.__name__)
         sound_row, training, assistant = employees_apply.apply(employee, sound_row if isinstance(sound_row, dict) else None, training if isinstance(training, dict) else None, assistant)
     monitored = bool(service.monitor_allowed and monitored_raw is True)   # only a workspace that can be listened to says so
     if commerce_facts.ENABLED and outbound is None and caller and isinstance(pack_raw, dict):   # the caller's own store orders (COMMERCE=on), looked up by their number
         try:
-            orders = await asyncio.to_thread(service.store.order_facts, tenant, caller)
+            orders = await timed("order_facts", service.store.order_facts, tenant, caller)
         except Exception as exc:  # noqa: BLE001 - a call without order facts is the call as before
             log.warning("exotel_inbound order_facts_unreadable %s", exc.__class__.__name__)
             orders = []
         if orders:
             pack_raw = {**pack_raw, "orders": orders}
+    log.info("call_reads total_ms=%d %s", round((time.monotonic() - started) * 1000), " ".join(f"{name}={ms}" for name, ms in took.items()))   # times only: no shop, no number, nothing read
     stored = Stored.from_call_row(sound_row if isinstance(sound_row, dict) else None, training if isinstance(training, dict) else None)   # the workspace's voice, tone and speed: the SAME values and the same function as the previews (app/conversation/sound.py)
     return CallInputs(training=training, slots=list(slots or []), corrections=list(corrections or []), stored=stored, pack_raw=pack_raw, monitored=monitored, assistant=assistant, employee=employee)
 
