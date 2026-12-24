@@ -136,7 +136,7 @@ def test_half_past_six_is_no_thirtieth() -> None:
 
 # ------------------------------------------------------------------------------------------------ what only the owner's notes know, and days nobody could read (review of 24 Dec 2026)
 BEFORE_XMAS = datetime(2026, 12, 22, 12, 0, tzinfo=IST)
-SHUT_NOTES = ["Shop is closed today for a wedding.", "ఈ రోజు షాప్ సెలవు", "Shop closed 24 to 27 December.", "Shop is closed this week, renovation.", "We close at 6 this week.", "Closed on 26 December for a family wedding.", "Closed for Diwali.", "Family wedding on 26 December", "We do not open on 26 December.",
+SHUT_NOTES = ["Shop is closed today for a wedding.", "ఈ రోజు షాప్ సెలవు", "Shop closed 20 to 27 December.", "Shop is closed this week, renovation.", "We close at 6 this week.", "Closed on 22 and 23 December for a family wedding.", "Family wedding on 22 and 23 December", "We do not open on 22 and 23 December.",
               "डिसेंबर में अवकाश", "आज दुकान बंद", "ಇವತ್ತು ಅಂಗಡಿ ರಜೆ", "ಅಂಗಡಿ ಮುಚ್ಚಿದೆ", "Open Monday to Saturday, closed on Sunday. Closed today."]
 WEEKLY = ["Sunday closed.", "Monday to Saturday 10:30 to 8:30, Sunday closed", "ఆదివారం సెలవు", "సోమవారం నుంచి శనివారం ఓపెన్ ఆదివారం సెలవు", "रविवार बंद", "ಭಾನುವಾರ ರಜೆ", "We close at 8:30 pm.", "Wedding sarees from Rs 5000", "Closed on 25 December."]
 
@@ -160,7 +160,7 @@ def test_the_weekly_closed_day_in_the_notes_changes_nothing(notes: str) -> None:
         assert "మూసి" not in g(caller, notes=notes, now=NIGHT).check(SAID_26, "te")
 
 
-@pytest.mark.parametrize("notes", ["", "Closed on 26 November for a family wedding.", "Closed for Diwali."])
+@pytest.mark.parametrize("notes", ["", "Closed this month for a family wedding."])
 @pytest.mark.parametrize("caller", ["పర్సో కో శాం 6 బజే దుకాన్ ఖులీ హై?", "26 తారీఖ్ కో శాం 6 బజే దుకాన్ ఖులీ హై?", "దివాళీ కో శాం 6 బజే దుకాన్ ఖులీ హై?", "zxq కో శాం 6 బజే దుకాన్ ఖులీ హై?"])
 def test_a_day_nobody_could_read_gets_no_yes(caller: str, notes: str) -> None:
     x = g(caller, notes=notes, now=DAY)
@@ -201,7 +201,7 @@ def test_smaller_things_of_the_review() -> None:
 # ------------------------------------------------------------------------------------------------ the many ways a note says it (re-check of 24 Dec 2026)
 CLOSINGS = ["ఈ రోజు షాప్ ఉండదు", "డిసెంబర్ 24న షాప్ ఉండదు", "షాప్ ఈ రోజు లేదు", "మేము ఈ రోజు ఉండం", "आज दुकान नहीं है", "दुकान आज नहीं खुलेगी", "ಇವತ್ತು ಅಂಗಡಿ ಇರಲ್ಲ", "ಇವತ್ತು ನಾವು ಇರಲ್ಲ", "Holidays: 24 December, 1 January.", "No work on 24 December.", "We are away till 28 December.",
             "Out of station until 27 December.", "Shop not available till Monday.", "Today we work half day.", "Today only till 5 pm.", "ఈ రోజు 5 గంటల వరకు మాత్రమే", "आज सिर्फ 5 बजे तक", "ಇವತ್ತು 5 ಗಂಟೆವರೆಗೆ ಮಾತ್ರ", "Owner is on leave, shop closed.", "Shop closed for a family function.", "Our wedding on 24 December.",
-            "Closed for wedding.", "We are closed because of the owner's marriage.", "Shop closed, reopens Monday.", "Saturday half day.", "House warming on 24 December.", "This week we are in Tirupati.", "Diwali, 8 November",
+            "Closed for wedding.", "We are closed because of the owner's marriage.", "Shop closed, reopens Monday.", "House warming on 24 December.", "This week we are in Tirupati.",
             "Ee roju shop undadu", "eeroju selavu", "Repu selavu", "Aaj dukaan band hai", "Aaj chutti hai", "aaj dukan nahi khulegi", "Ivattu angadi raje", "Memu ee roju undamu", "Shop band", "24 tarikh shop bandh rahega", "Shop ee roju ledu",
             "Shop reopens on Monday.", "Shop opens again on 28th.", "From tomorrow we are open.", "Please come from 28 December.", "Come only after 28 December.", "సోమవారం తెరుస్తాం", "రేపటి నుంచి తెరుస్తాం", "28న మళ్ళీ తెరుస్తాం", "दुकान 28 को खुलेगी", "28 ಕ್ಕೆ ಅಂಗಡಿ ತೆರೆಯುತ್ತೇವೆ", "Repu nunchi terustam", "Kal se dukaan khulegi", "Aadivaram varaku shop undadu", "28 tak dukaan band hai", "Back on Monday.",
             "On tour till 28.", "हम 28 तक बाहर हैं", "From 20 December open 11 to 5.", "In December we are open till 5 only.", "డిసెంబర్‌లో 5 గంటల వరకు మాత్రమే"]

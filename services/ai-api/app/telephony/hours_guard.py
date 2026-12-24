@@ -109,7 +109,7 @@ _CLOSING_NOTED = _rx(_SHUT.pattern, _CLOSES.pattern, r"\bholidays\b|\bon leave\b
                      f"{_B}లీవ్|ఇంట్లో పెళ్[లళ]ి|రెనొవేష|ఊర(?:ికి|్లో|ిలో|ు)\\s+(?:వెళ|లే|ఉండ)|(?:మేము|మేం)\\s+(?:{_L}+\\s+){{0,3}}(?:ఉండం|ఉండము|లేము|లేం)", f"अवकाश|{_B}लीव{_E}|घर में शादी|रेनोवेश|मरम्मत|शहर से बाहर|बाहर गए|गाँव गए|{_B}हम\\s+(?:{_L}+\\s+){{0,3}}नहीं (?:हैं|रहेंगे|मिलेंगे)", f"ಮನೆಯಲ್ಲಿ ಮದುವೆ|ನವೀಕರಣ|ರಜಾ|ಊರಿಗೆ ಹೋಗ|ಊರಲ್ಲಿ ಇ[ರಲ]|{_B}ನಾವು\\s+(?:{_L}+\\s+){{0,3}}(?:ಇರಲ್ಲ|ಇರೋದಿಲ್ಲ|ಇರುವುದಿಲ್ಲ)")
 _NO_SHOP_THEN = _rx(r"\b(?:shop|store|showroom|we)\b[^,.]*\b(?:not |un)available\b|\b(?:not |un)available (?:on|till|until|from|today|tomorrow)\b", f"(?:షాప్|షాపు|దుకాణం|అంగడి)\\s+(?:{_L}+\\s+){{0,3}}(?:ఉండదు|లేదు)", f"(?:दुकान|शॉप|शोरूम)\\s+(?!में|पर)(?:{_L}+\\s+){{0,3}}नहीं{_E}(?!\\s+(?:बंद|छुट्टी))", f"(?:ಅಂಗಡಿ|ಶಾಪ್)\\s+(?:{_L}+\\s+){{0,3}}(?:ಇರಲ್ಲ|ಇಲ್ಲ|ಇರೋದಿಲ್ಲ|ಇರುವುದಿಲ್ಲ)")
 _NO_CLOSING = _rx(r"\bclosed?[- ](?:neck|collar|toe|to|by)\b|\bclosing (?:sale|stock|offer|price)|\b(?:our |family )?(?:wedding|marriage|function)s? (?!(?:on|at|in|today|tomorrow|this|from|till|until|for|is|of)\b)[a-z]+", "బంద్\\s?గ[లళ]ా?|క్లోజ్డ్? నెక్", "बंद\\s?गल[ाेि]|क्लोज्?ड? नेक", "ಬಂದ್\\s?ಗ[ಲಳ]ಾ?|ಕ್ಲೋಸ್ಡ್? ನೆಕ್")
-_A_THING = _rx(r"\bsaree|\bsari\b|\bsuits?\b|\bdress|\bkurt|\bdiscount|\bdesign|\bexchange|\breturns?\b|\brefund|\bgate\b|\blift\b|\bfloor\b|\bshopping\b|\bprice|\brates?\b", "చీర|సూట్|డ్రెస్|డిజైన్|డిస్కౌంట్|ఎక్స్\u200c?చేంజ్|గేట్|లిఫ్ట్|ధర", "साड़|सूट|ड्रेस|डिज़ाइन|डिजाइन|डिस्काउंट|छूट|एक्सचेंज|वापसी|गेट|लिफ्ट", "ಸೀರೆ|ಸೂಟ್|ಡ್ರೆಸ್|ಡಿಸೈನ್|ಡಿಸ್ಕೌಂಟ್|ರಿಯಾಯಿತಿ|ಎಕ್ಸ್\u200c?ಚೇಂಜ್|ಗೇಟ್|ಲಿಫ್ಟ್")
+_A_THING = _rx(r"\bsaree|\bsari\b|\bsuits?\b|\bdress|\bkurt|\bdiscount|\bdesign|\bexchange|\breturns?\b|\brefund|\bgate\b|\blift\b|\bfloor\b|\bshopping\b|\bprice|\brates?\b|\boffers?\b|\bcollections?\b|\bstock\b|\bsales?\b|\barrivals?\b|\bpopular\b", "చీర|సూట్|డ్రెస్|డిజైన్|డిస్కౌంట్|ఎక్స్\u200c?చేంజ్|గేట్|లిఫ్ట్|ధర|ఆఫర్|కలెక్షన్|స్టాక్|సేల్", "साड़|सूट|ड्रेस|डिज़ाइन|डिजाइन|डिस्काउंट|छूट|एक्सचेंज|वापसी|गेट|लिफ्ट|ऑफर|ऑफ़र|कलेक्शन|स्टॉक|सेल", "ಸೀರೆ|ಸೂಟ್|ಡ್ರೆಸ್|ಡಿಸೈನ್|ಡಿಸ್ಕೌಂಟ್|ರಿಯಾಯಿತಿ|ಎಕ್ಸ್\u200c?ಚೇಂಜ್|ಗೇಟ್|ಲಿಫ್ಟ್|ಆಫರ್|ಕಲೆಕ್ಷನ್|ಸ್ಟಾಕ್|ಸೇಲ್")
 _AT_HOME = _rx(r"\bwedding\b|\bmarriage\b|\bfunction\b|\bevent\b|\bowner\b|\bteam\b|\bstaff\b", "పెళ్లి|పెళ్ళి|ఫంక్షన్|ఓనర్", "शादी|फंक्शन|ओनर", "ಮದುವೆ|ಫಂಕ್ಷನ್|ಓನರ್")   # a reason to close, and no other subject
 _TILL = _rx(r"\b(?:till|until|upto|up to|only)\b", "వరకు|వరకూ|దాకా|మాత్రమే", f"{_B}(?:तक|सिर्फ|केवल){_E}", "ವರೆಗೆ|ವರೆಗೂ|ತನಕ|ಮಾತ್ರ")
 _DO_NOT_OPEN = _rx(r"(?:\bnot|n['’]t|\bnever)\s+(?:be\s+)?(?:open|working)\b", "తెరవ(?:ం|ము|రు|దు)|తీయ(?:ం|ము|రు)|తెరిచి ఉండ[దం]", "नहीं (?:खुल|खोल)|खुल\\S* नहीं", "ತೆರೆಯುವುದಿಲ್ಲ|ತೆರೆಯಲ್ಲ|ತೆಗೆಯಲ್ಲ|ತೆಗೆಯುವುದಿಲ್ಲ")
@@ -147,7 +147,7 @@ _BREAK = _rx(r"\blunch|\bbreak\b|\bprayers?\b|\bnamaa?z\b|\bpoo?ja\b", "లం�
 _A_WHILE = _rx(r"\bhours?\b|\bminutes?\b|\bmins?\b", "గంట|నిమి", "घंट|मिनट", "ಗಂಟೆ|ನಿಮಿಷ")
 _MIDDAY = _rx(r"\bnoon\b|\bafternoons?\b", "మధ్యాహ్న", "दोपहर", "ಮಧ್ಯಾಹ್ನ")
 # numbers in a note that are no times: "1 to 5 kg", "sizes 6 to 12"
-_THING_AFTER = _rx(r"^\s*(?:(?:lunch|pooja|puja)\s+(?:box|bag|hall|set|item|piece|plate|saree)|(?!(?:is|closes|opens|always|afternoons|evenings|mornings|[a-z]+days)\b)[a-z]+s\b|days\b|kgs?\b|kilo|gram|lit(?:er|re)|met(?:er|re)|cm\b|inch|feet|ft\b|people|percent|%|floor|cross|main|street|road|block|standard|std\b|yard|piece|saree|size|colou?r)",
+_THING_AFTER = _rx(r"^[\s-]*(?:(?:lunch|pooja|puja)\s+(?:box|bag|hall|set|item|piece|plate|saree)|(?!(?:is|closes|opens|always|afternoons|evenings|mornings|[a-z]+days)\b)[a-z]+s\b|days\b|kgs?\b|kilo|gram|lit(?:er|re)|met(?:er|re)|cm\b|inch|feet|ft\b|people|percent|%|floor|cross|main|street|road|block|standard|std\b|yard|piece|saree|size|colou?r)",
                    "^\\s*(?:కేజీ|కిలో|గ్రా|లీటర్|మీటర్|గజ|పీస్|చీర|సైజ|రంగు|కలర్|మంది|రోజు|నెల|వారా|సంవత్స|ఏళ్|అంగుళ|ఇంచ్|సెట్|అంతస్తు|ఫ్లోర్|శాతం|పర్సెంట్|డిజైన్|రకా|తులా|ఐటమ్|నిమి|గంటలు)", "^\\s*(?:किलो|केजी|ग्राम|लीटर|मीटर|गज|पीस|साड़|साइज|रंग|कलर|लोग|दिन|महीन|हफ्त|साल|इंच|फुट|सेट|मंज़िल|मंजिल|फ्लोर|प्रतिशत|परसेंट|डिज़ाइन|डिजाइन|तरह|आइटम|तोला|मिनट|घंट)",
                    "^\\s*(?:ಕೆಜಿ|ಕಿಲೋ|ಗ್ರಾಂ|ಲೀಟರ್|ಮೀಟರ್|ಗಜ|ಪೀಸ್|ಸೀರೆ|ಸೈಜ್|ಬಣ್ಣ|ಕಲರ್|ಜನ|ದಿನ|ತಿಂಗಳ|ವಾರ|ವರ್ಷ|ಇಂಚ್|ಅಡಿ|ಸೆಟ್|ಮಹಡಿ|ಫ್ಲೋರ್|ಶೇಕಡ|ಪರ್ಸೆಂಟ್|ಡಿಸೈನ್|ಬಗೆ|ಐಟಂ|ತೊಲ|ನಿಮಿಷ|ಗಂಟೆಗಳು)", f"^\\s*(?:{clock_words._MONEY.pattern})")
 _THING_BEFORE = _rx(r"(?:\bsizes?|\bages?|\baged|\bclass(?:es)?|\bstd|\bstandard|\bno|\bnumbers?|\brs|\bbuy|₹|సైజు?లు?|వయసు|రూ|साइज़?|उम्र|रु|ಸೈಜ್|ವಯಸ್ಸು|ರೂ)[\s.:]*(?:from\s+)?$")
@@ -677,11 +677,14 @@ def _more_than_the_hours(lines: Sequence[str], today: date, spans: Sequence[tupl
     for line, following in zip(lines, [*lines[1:], ""], strict=False):
         if (_SPECIAL.search(line) or clock_words.dates(line, today)) and not _LUNCH.search(line):
             continue
-        times = [t for t in _note_times(line, today) if not ends & set(t.on_the_day())]
+        spoken = _note_times(line, today)
+        times = [t for t in spoken if not ends & set(t.on_the_day())]
         near = f"{line} {following}" if len(line.split()) <= 3 else line   # "Lunch break." and then "Half an hour."
         more = bool(times) or bool(_BREAK.search(line) and _A_WHILE.search(near)) or bool((_BREAK.search(line) or _SHUT.search(line) or _A_WHILE.search(line)) and _MIDDAY.search(near))
         extra = extra or more
         if _BREAK.search(line) or more and (not times or any(x < m < y for t in times for m in t.on_the_day() for x, y in spans)):   # (a time outside the saved hours is no break: "the parking gate closes at 9 pm")
+            if len(times) == 1 and len(spoken) == 2 and spoken[1].role == "to":   # "mornings are quiet, 10:30 to 12:30": from the opening on, and read whole
+                times = spoken
             pair = len(times) == 2 and times[1].role == "to"
             alone = len(times) == 1 and times[0].role == "from" and bool(_BREAK.search(line))   # "lunch from 1", "లంచ్ ఒకటి నుంచి రెండు": three hours at the most
             breaks = [*breaks, (times[0].minute, times[1].minute if pair else (times[0].minute + 180) % 720)] if breaks is not None and (pair or alone) else None
@@ -690,9 +693,10 @@ def _more_than_the_hours(lines: Sequence[str], today: date, spans: Sequence[tupl
     return extra, frozenset(within), tuple(breaks) if breaks is not None else None
 
 
-def _closing_noted(lines: Sequence[str], today: date, spans: Sequence[tuple[int, int] | None], saved: frozenset[str]) -> bool:
-    """Do the notes speak of any closing beyond the saved closed days, the saved hours and a break in the day ("closed today for a wedding", "24 to 27 December closed", "Closed for Diwali")? With a date or without: the code does not weigh it."""
+def _closings_noted(lines: Sequence[str], today: date, spans: Sequence[tuple[int, int] | None], saved: frozenset[str]) -> list[tuple[str, bool]]:
+    """The sentences of the notes that speak of a closing beyond the saved closed days, the saved hours and a break in the day ("closed today for a wedding", "24 to 27 December closed", "Closed for Diwali"), with a date or without; and whether it is a closing until a day ("Shop reopens on Monday."), which is one now."""
     open_spans = [s for s in spans if s is not None]
+    found: list[tuple[str, bool]] = []
     ends, longest = {m for s in open_spans for m in s}, max((b - a for a, b in open_spans), default=0)
 
     def weekly(days: set[int]) -> bool:
@@ -716,11 +720,14 @@ def _closing_noted(lines: Sequence[str], today: date, spans: Sequence[tuple[int,
             continue   # the saved closed date once more
         thing = bool(clock_words._MONEY.search(said) or _A_THING.search(said) or _OTHERS.search(_AT_HOME.sub(" ", said)))
         if not thing and (opens_then(said) or any(not _OPEN.search(said) or int(m["a"] or m["b"]) > 24 for m in _TILL_THE.finditer(said))):
-            return True
+            found.append((said, True))
+            continue
         thing = thing or bool(_COMES.search(said))
         till = bool(_TILL.search(_no_dates(said, today)))
-        if not thing and (passing(said) or till and bool(_days_named(said))) and (not _OPEN.search(said) or till and passing(_FESTIVAL.sub(" ", said))):
-            return True   # (a) a line about certain days that does not simply say "open" ("on Diwali we are open till 10" does)
+        bare = _FESTIVAL.sub(" ", said)   # a festival's name alone closes nothing: "For festivals, Pochampally is popular." (gate C, 25 Dec 2026)
+        if not thing and (passing(bare) or till and bool(_days_named(said))) and (not _OPEN.search(said) or till and passing(bare)):
+            found.append((said, False))   # (a) a line about a certain date, today or this week that does not simply say "open"
+            continue
         for clause in _clauses(said):   # (b) the shop is shut or not there
             special, days = passing(clause), _days_named(clause)
             opened = [m.end() for m in _OPEN.finditer(clause)]
@@ -736,8 +743,31 @@ def _closing_noted(lines: Sequence[str], today: date, spans: Sequence[tuple[int,
             times = _note_times(clause, today)
             if not special and not half and not days and (times and (all(ends & set(t.on_the_day()) for t in times) or times[0].role == "from" and any(a < m < b for m in times[0].on_the_day() for a, b in open_spans)) or _BREAK.search(clause) or _MIDDAY.search(clause)):
                 continue   # the saved hours, or a break
-            return True
-    return False
+            found.append((said, False))
+            break
+    return found
+
+
+_HOLIDAYS = _rx(r"\bholidays\b|\b(?:public|government|govt|bank|national) holiday", "సెలవు ?రోజు|సెలవుల", "छुट्टियों|छुट्टी के दिन", "ರಜಾ ?ದಿನ|ರಜೆ ?ದಿನ|ರಜೆಗಳ")   # not the bare "holiday": in our languages it is the word for "closed"
+
+
+def _closed_dates_of(said: str, today: date) -> frozenset[date] | None:
+    """The days a dated closing is about ("8 to 10 November": three), None when they cannot be read whole: it may then be any day."""
+    named = [d for _, _, d in clock_words.dates(said, today)]
+    rest = clock_words.plain(_no_dates(said, today))
+    loose = [int(n) for n in re.findall(r"\d+", rest)]
+    if _AGAIN_SAID.search(said) or len(loose) > 1 or loose and (len(named) != 1 or not 1 <= loose[0] <= 31) or not loose and len(named) < 2 and (_TILL.search(rest) or _FROM_THEN.search(rest)):
+        return None
+    if loose:
+        try:
+            named.append(named[0].replace(day=loose[0]))
+        except ValueError:
+            return None
+    first, last = min(named), max(named)
+    if (last - first).days > 60:
+        return None
+    # (a day that has just passed is read as next year's: the days of last year's reading count too)
+    return frozenset(d + timedelta(days=n - back) for d in (first,) for n in range((last - first).days + 1) for back in (0, 365, 366))
 
 
 @dataclass
@@ -755,7 +785,11 @@ class _Notes:
     within: frozenset[int] = frozenset()      # ... those times that lie inside the saved hours, on the twelve-hour clock: a break. (Times outside are old hours, and the saved ones win.)
     breaks: tuple[tuple[int, int], ...] | None = ()   # the breaks from and to, None when one could not be read whole
 
-    closing: bool = False                     # they speak of a closing the saved week does not hold: the code says no "yes, open", and a "closed" of the model, which has read them, stands
+    closing: bool = False                     # they speak of a closing the saved week does not hold: the code says no "yes, open", and a "closed" of the model, which has read them, stands where one of these can be meant:
+    closed_any: bool = False                  # ... on any day ("closed today for a wedding", "closed till Monday", or days that could not be read)
+    closed_on: frozenset[date] = frozenset()  # ... on these dates only
+    closed_weekly: frozenset[int] = frozenset()   # ... on these days of the week only
+    closed_festive: bool = False              # ... on a festival or on holidays: where one is spoken of
 
     @classmethod
     def of(cls, lines: Sequence[str], today: date, spans: Sequence[tuple[int, int] | None] = (), saved: frozenset[str] = frozenset()) -> _Notes:
@@ -766,9 +800,23 @@ class _Notes:
         within |= {t.minute for t in beside if any(a < m < b for m in t.on_the_day() for a, b in open_spans)}
         special = [line for line in lines if _SPECIAL.search(line) or clock_words.dates(line, today)]
         times = {line: clock_words.read(_no_dates(line, today)) for line in special}
+        closings = _closings_noted(lines, today, spans, saved) if spans else []
+        anyway, dates, weekly, festive = False, set[date](), set[int](), False
+        for said, until in closings:
+            passing = bool(until or _IS_TODAY.search(said) or _IS_TOMORROW.search(said) or _IS_DAY_AFTER.search(said) or _THIS_WEEK.search(said) or _MANY.search(said))
+            feast = bool(_FESTIVAL.search(said) or _HOLIDAYS.search(said))
+            festive = festive or feast
+            dated = _closed_dates_of(said, today) if clock_words.dates(said, today) and not passing else None
+            loose = passing or clock_words.dates(said, today) or _IN_MONTH.search(said) or _TILL.search(said) or _FROM_THEN.search(said) or _AGAIN_SAID.search(said)
+            if dated is not None:
+                dates |= dated
+            elif not loose and (feast or _days_named(said)):
+                weekly |= _days_named(said)
+            else:
+                anyway = True
         return cls(frozenset(t.minute for ts in times.values() for t in ts), tuple((a.minute, b.minute) for line, ts in times.items() if _LUNCH.search(line) for a, b in zip(ts, ts[1:], strict=False) if b.role == "to"),
                    frozenset(d for line in special if _OPEN.search(line) and not _SHUT.search(line) for d in _days_named(line)), frozenset(d for line in special if _SHUT.search(line) for d in _days_named(line)),
-                   frozenset(d for line in special for _, _, d in clock_words.dates(line, today)), frozenset(i for line in special for i, rx in enumerate(_LABELS) if rx.search(line)), bool(beside), extra, within, breaks, bool(spans) and _closing_noted(lines, today, spans, saved))
+                   frozenset(d for line in special for _, _, d in clock_words.dates(line, today)), frozenset(i for line in special for i, rx in enumerate(_LABELS) if rx.search(line)), bool(beside), extra, within, breaks, bool(closings), bool(anyway), frozenset(dates), frozenset(weekly), festive)
 
     def speaks_of(self, text: str) -> bool:
         """The same special word stands in the notes ("Diwali" for Diwali; "festivals" there covers every one)."""
@@ -873,6 +921,8 @@ class Guard:
         self.dodges = 0
         self.answers = 0
         self.owner_line: Callable[[str], str] = _somebody_finds_out   # said about a festival nobody knows: the voice puts the line that names who follows up here (it opens the business's to-do)
+        self._festive = False     # a festival or a holiday was spoken of, by the caller now or a turn ago or in this reply
+        self._festive_said = False
         self._said = ""           # the caller's last words, for the festival they named; never kept longer than the turn
 
     def _today(self) -> date:
@@ -885,6 +935,8 @@ class Guard:
         q = self._asked
         self._before = last.days if (last.days or last.unknown_day) and not (q.days or q.many or q.now or q.festival) else None
         self._said = _heard(text)
+        spoken = bool(_FESTIVAL.search(self._said) or _HOLIDAYS.search(self._said) or q.holiday)
+        self._festive, self._festive_said = spoken or self._festive_said, spoken
         self._last = ""
 
     # ---- A
@@ -946,6 +998,8 @@ class Guard:
             return True
         if not ended and _CLAIM.search(last):
             return True   # "We are open": from when?
+        if not times and (_IS_TODAY.search(last) or _IS_TOMORROW.search(last) or _DAY.search(last)) and _NOT.search(last) and not _says_something(last):
+            return True   # "not today,": what stands behind it decides
         if bare and not times:
             return True   # "On Friday, 25 December,": a day that waits for what is said about it
         if not (self._asked.hours or self._asked.visit):
@@ -957,7 +1011,8 @@ class Guard:
         if language not in _DAYS or not self._listening or not piece.strip():
             return piece
         reply = self._reply
-        reply.on_break = reply.on_break or self._notes.extra and bool(_BREAK.search(nfc(piece)) or _AGAIN_OPEN.search(nfc(piece)) or reply.first and self._about_now() and self._asked.yes_no and _SAYS_NO.search(nfc(piece)))
+        self._festive = self._festive or bool(_FESTIVAL.search(nfc(piece)) or _HOLIDAYS.search(nfc(piece)))
+        reply.on_break = reply.on_break or self._notes.extra and bool(_BREAK.search(nfc(piece)) or _AGAIN_OPEN.search(nfc(piece)) or reply.first and self._about_now() and self._may_be_the_break() and self._asked.yes_no and _SAYS_NO.search(nfc(piece)))
         out_already = bool(reply.context)   # days and times that belong to what comes now are already spoken
         ours = self.ready_answer(language)
         out: list[tuple[str, bool]] = []   # (clause, ours)
@@ -970,6 +1025,9 @@ class Guard:
             out.append((ours, True))
             changed = True
         for sentence in _sentences(piece):
+            if not reply.part and nfc(sentence.strip()) in {nfc(a) for a in reply.answered}:
+                changed = True
+                continue   # the model's own copy of the ready sentence that was just said
             clauses = _clauses(sentence)
             if ours and self._asked.festival and self._usual_hours(sentence):
                 out.append((sentence, False))   # nobody knows the festival, and the usual week is right
@@ -1013,6 +1071,8 @@ class Guard:
                 changed = cut = True
                 reply.dropped, reply.first = True, False
                 reply.skip, reply.part, reply.context = not ended, "", ""
+                if len(out) > start and not out[-1][1] and not _says_something(out[-1][0]) and not self._bare(nfc(out[-1][0])):
+                    out.pop()   # "not today," in front of it
                 if out and not out[-1][1] and _FILLER.match(nfc(out[-1][0])):
                     out.pop()   # the "yes" of the wrong sentence
                 if verdict == "drop":
@@ -1180,7 +1240,7 @@ class Guard:
             return "wrong"
         if "?" not in whole and any(self._not_at(c) for c in _clauses(whole)):
             return "not then"
-        if negated and self._notes.closing:
+        if negated and self._closing_meant(whole):
             return ""
         if negated and "?" not in whole and not _SHUT.search(whole) and not _CLOSES.search(whole) and self._not_open_then(whole, times):
             return "wrong"
@@ -1375,9 +1435,21 @@ class Guard:
         same = {a.half for a in self._asked.times if a.minute == t.minute and a.half} if not t.half else set()
         return replace(t, half=same.pop()) if len(same) == 1 else t
 
+    def _closing_meant(self, whole: str) -> bool:
+        """Can a closing of the owner's notes be about this clause, or about what the caller asked? A festival without a date only where a festival is spoken of, a dated one only on its days: never "closed at seven this evening" on a working day
+        because the notes say "closed on Diwali" (gate C, 25 Dec 2026)."""
+        n, q, today = self._notes, self._asked, self._today()
+        if not n.closing or n.closed_any or q.many or q.vague or q.unknown_day:
+            return n.closing
+        if n.closed_festive and (q.festival or q.holiday or self._festive or _FESTIVAL.search(whole) or _HOLIDAYS.search(whole)):
+            return True
+        named = _days_named(whole)
+        days = {*_dates_in(whole, today), *q.days} or ({today} if not named else set())
+        return bool(days & n.closed_on or {d.weekday() for d in days} & n.closed_weekly or named & (n.closed_weekly | {d.weekday() for d in n.closed_on}))
+
     def _shut_stands(self, whole: str, times: Sequence[Time]) -> bool:
-        """A "closed" (or a bare "no") that is never taken away: the notes speak of a closing."""
-        if not self._notes.closing or _OPEN.search(whole) and not _NOT.search(whole):
+        """A "closed" (or a bare "no") that is never taken away: the notes speak of a closing that can be meant here."""
+        if not self._closing_meant(whole) or _OPEN.search(whole) and not _NOT.search(whole):
             return False
         return bool(_SHUT.search(whole)) or bool(_CLOSES.search(whole)) and all(t.minute in self._notes.within for t in times) or bool(_BARE_NO.search(whole)) and not times
 
@@ -1432,7 +1504,7 @@ class Guard:
         In doubt the model's no stands: a visit calendar where that hour is not free, an hour that is over, somebody's own coming or going (review, 24 Dec 2026)."""
         q, no = self._asked, _NO_THEN.search(clause)
         times = _parted(_no_dates(clause, self._today()))
-        if no is None or not times or times[0].role not in ("at", "") or self._notes.closing or q.opens_at or q.shut or _CLOSES.search(self._said) or _OPENS.search(self._said) and not q.yes_no:
+        if no is None or not times or times[0].role not in ("at", "") or self._closing_meant(clause) or q.opens_at or q.shut or _CLOSES.search(self._said) or _OPENS.search(self._said) and not q.yes_no:
             return False
         t = self._as_asked(times[0])
         if not (q.hours or q.visit) or not (t.minute in {a.minute for a in q.times} if q.times else q.parts or q.unread):

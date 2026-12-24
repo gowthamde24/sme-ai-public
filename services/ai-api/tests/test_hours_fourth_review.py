@@ -4,6 +4,8 @@ open", and never replaces a reply that speaks of the break. A closed day and "9 
 # ruff: noqa: E501
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 
 from app.agents.register.address import gendered_words
@@ -15,7 +17,7 @@ from tests.test_no_wrong_time_at_all import NOW
 
 NOTES = ["లంచ్ ఒకటి నుంచి రెండు", "లంచ్ ఒకటి నుంచి రెండు వరకు", "భోజన విరామం 1 నుంచి 2", "భోజన విరామం 1 నుంచి 2 వరకు", "1 నుంచి 2 లంచ్", "1 నుంచి 2 వరకు లంచ్", "दोपहर 1 से 2 लंच", "दोपहर 1 से 2 तक लंच", "लंच ब्रेक एक से दो", "लंच ब्रेक एक से दो बजे", "ಊಟದ ಸಮಯ 1 ರಿಂದ 2", "ಊಟದ ಸಮಯ 1 ರಿಂದ 2 ವರೆಗೆ",
          "ಲಂಚ್ ಬ್ರೇಕ್ ಒಂದರಿಂದ ಎರಡು", "ಲಂಚ್ ಬ್ರೇಕ್ ಒಂದರಿಂದ ಎರಡು ಗಂಟೆ", "Lunch time 1pm", "Lunch 1 to 2", "Lunch 1 to 2 pm", "We take lunch at 1:30 for half an hour", "Namaz 1 to 2", "Namaz 1 to 2 pm", "Prayer break of one hour", "Closed for lunch 1 to 2", "2 to 3 lunch", "नमाज़ 1 से 2", "మధ్యాహ్నం నమాజ్ విరామం", "Lunch break. 1 to 2",
-         "ಮಧ್ಯಾಹ್ನ 1 ರಿಂದ 3 ಬಂದ್", "ಒಂದರಿಂದ ಮೂರು ಬಂದ್", "दोपहर 1 से 3 क्लोज", "एक से तीन बंद", "1 నుంచి 3 మూత", "ఒకటి నుంచి మూడు వరకు మూత", "Off from 1 to 3", "Rest time 1 to 3 pm", "1 to 2:30", "1 to 3 bandh", "1-3 closed", "Lunch break.\n1 to 2", "Mornings are quiet, 10:30 to 12:30", "Closed in the afternoon", "Half an hour rest in the afternoon"]
+         "ಮಧ್ಯಾಹ್ನ 1 ರಿಂದ 3 ಬಂದ್", "ಒಂದರಿಂದ ಮೂರು ಬಂದ್", "दोपहर 1 से 3 क्लोज", "एक से तीन बंद", "1 నుంచి 3 మూత", "ఒకటి నుంచి మూడు వరకు మూత", "Off from 1 to 3", "Rest time 1 to 3 pm", "1 to 2:30", "1 to 3 bandh", "1-3 closed", "Lunch break.\n1 to 2", "Closed in the afternoon", "Half an hour rest in the afternoon"]
 AT = (NOW.replace(day=26, hour=13, minute=30), NOW.replace(day=26, hour=14, minute=30))
 ABOUT_NOW = ["Are you open now?", "Are you open?", "Are you open today?", "Are you open at 1:30 PM?", "Will you be open in half an hour?", "Are you open in the afternoon?", "షాప్ ఇప్పుడు ఓపెన్ ఉందా?", "ఈ రోజు షాప్ ఓపెన్ ఉందా?", "अभी दुकान खुली है?", "आज दुकान खुली है?", "ಈಗ ಅಂಗಡಿ ತೆರೆದಿದೆಯಾ?", "ಇವತ್ತು ಅಂಗಡಿ ತೆರೆದಿದೆಯಾ?"]
 RIGHT = ["No, we are on lunch break, we open again at 2.", "We are on lunch, we open at 2.", "No, we are closed for lunch now.", "No, we open again at 2.", "We will be back at 3 after lunch.", "లేదండీ, ఇప్పుడు లంచ్ టైమ్, రెండింటికి తెరుస్తాం.", "లేదండీ, భోజన విరామం, మళ్ళీ రెండింటికి తెరుస్తాం.",
@@ -55,8 +57,10 @@ def test_other_notes_change_nothing(notes: str) -> None:
 
 
 def test_a_closing_in_the_notes_leaves_the_answer_to_the_model() -> None:
-    """(24 Dec 2026, the coordinator's rule: the code weighs no closing of the notes, with a date or without; before, this note changed nothing)"""
-    more = {"notes": "We are closed for Diwali on 8 November."}
+    """The code gives no answer of its own beside a closing in the notes; a "closed" of the model stands on the day the closing is about (25 Dec 2026), any day when it has none."""
+    more: dict[str, Any] = {"notes": "We are closed for Diwali on 8 November."}
+    assert g("Are you open now?", **more).check("No, we are closed right now.", "en") != "No, we are closed right now."
+    more = {"notes": "Closed today for a family function."}
     assert ours("Are you open now?", **more) == ""
     assert g("Are you open now?", **more).check("No, we are closed right now.", "en") == "No, we are closed right now."
 

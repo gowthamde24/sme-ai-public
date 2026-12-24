@@ -317,6 +317,7 @@ def _practice_pack(runtime: Any, ctx: Any) -> Any:
 def _as_a_call_would_say(said: str, language: str, training: Any, pack: Any, follow_up: Any, caller_words: str, business: str = "") -> str:
     """The reply the way a real call would SPEAK it: the call's own voice guard (app/talk_training/guard.GuardedTts: never-say words, amounts that are not in the price list, percents with PERCENT_GUARD, the
     follow-up promise swap), run over a voice that only keeps the text. Practice is one written reply, so the whole reply is checked at once (a call checks it as it is spoken)."""
+    from app.agents.register import address
     from app.talk_training.guard import GuardedTts
     from app.telephony import hours_guard
     from app.telephony.inbound_routes import goal_amounts
@@ -333,7 +334,10 @@ def _as_a_call_would_say(said: str, language: str, training: Any, pack: Any, fol
 
             return _none()
 
-    tts = GuardedTts(_Keep(), (training.model_dump(mode="json").get("never_say") if hasattr(training, "model_dump") else []) or [],
+    doc = training.model_dump(mode="json") if hasattr(training, "model_dump") else {}
+    choice = doc.get("caller_address")   # సార్ / మేడం as on a call (app/telephony/inbound_routes.phone_parts)
+    # (the free visit times are the one thing a call has and practice has not: the practice's instructions do not offer them either)
+    tts = GuardedTts(_Keep(), doc.get("never_say") or [], call_titles=address.call_titles(choice), fixed_title=address.fixed_title(choice),
                      allowed_paise=pack.allowed_paise | goal_amounts(business) if pack is not None else None, allowed_percents=pack.allowed_percents if pack is not None and _percent_guard_on() else None)
     tts.follow_up = follow_up
     tts.hours_guard = hours_guard.guard_for(pack)
