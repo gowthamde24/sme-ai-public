@@ -130,6 +130,7 @@ export function CampaignsV6({ words, heading = null, extra = null, help, cards, 
         <p className="mt-1 text-sm text-muted">{facts(c)}</p>
         <div className="mt-3">
           <Meter label={t("cv6.progress.label", { name: c.name })} value={p.value} max={p.max} text={t("cv6.progress", { done: p.value, total: p.max })} />
+          {c.notSent ? <p className="mt-1 text-sm font-semibold">{t(c.notSent === 1 ? "ol.progress.notsent.one" : "ol.progress.notsent.other", { n: c.notSent })}</p> : null}
         </div>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
           {results(c)}

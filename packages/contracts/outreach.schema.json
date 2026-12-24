@@ -1118,6 +1118,18 @@
         "minutes_used": {
           "title": "Minutes Used",
           "type": "number"
+        },
+        "messages_not_sent": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Messages Not Sent"
         }
       },
       "required": [

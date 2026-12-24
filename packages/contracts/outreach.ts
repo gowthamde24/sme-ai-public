@@ -153,6 +153,7 @@ export interface ProgressOut {
   connected: number;
   interested: number;
   minutes_used: number;
+  messages_not_sent?: number | null;
 }
 
 export interface ReportOut {

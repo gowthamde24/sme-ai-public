@@ -124,6 +124,19 @@ describe("one batch of leads (the plan card, then progress)", () => {
     expect(screen.getByRole("button", { name: "Continue" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Cancel this plan" })).toBeNull();
   });
+  it("says how many messages did not go, next to 'done': one, many, and nothing for 0 or an older API", () => {
+    const running = { ...batch, approvedAt: t0.toISOString() };
+    const ans = answerOf(running, new Date(t0.getTime() + 9_000));
+    const show = (messagesNotSent?: number | null) => {
+      cleanup();
+      view({ initial: { ...ans, progress: ans.progress && { ...ans.progress, messagesNotSent } } });
+      expect(screen.getByText(`3 of ${ans.plan.ready} done`)).toBeInTheDocument();
+      return document.querySelector('[data-part="progress"]')?.textContent ?? "";
+    };
+    expect(show(1)).toContain("1 message did not go");
+    expect(show(2)).toContain("2 messages did not go");
+    for (const none of [0, null, undefined]) expect(show(none)).not.toContain("did not go");
+  });
   it("a finished plan counts the people it had, not the none that are left", () => {
     const done = answerOf({ ...batch, approvedAt: t0.toISOString() }, new Date(t0.getTime() + 3_600_000));
     view({ initial: { ...done, plan: { ...done.plan, ready: 0, sample: [] }, batch: { ...done.batch, status: "done" } } });

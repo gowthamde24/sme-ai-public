@@ -3,6 +3,8 @@
 --   * app.message_truth(tenant, message)   the outbox message's state now and the closed word that says why it did not go (the same words as a chat's "not sent": services/ai-api/app/whatsapp/not_sent.py). Never the text.
 --   * public.task_report                   each row's message_status is the state now, plus message_reason
 --   * public.outreach_items_list           each item gets message_status and message_reason of its latest WhatsApp step; last_result no longer says "sent" for a message that did not go
+--   * app.outreach_progress               a new count beside the others, messages_not_sent: people whose latest WhatsApp message finally failed or was stopped (one that still waits does not count). "done" keeps its meaning:
+--                                          we are finished with this person
 -- Only added fields: the API from before this migration leaves them out, and the new API works without them. Same signatures, roles and grants. Nothing stored is changed.
 
 create function app.message_truth(p_tenant uuid, p_message uuid) returns jsonb
@@ -76,3 +78,21 @@ end;
 $$;
 revoke all on function public.outreach_items_list(uuid, uuid, integer, timestamptz, uuid) from public, anon;
 grant execute on function public.outreach_items_list(uuid, uuid, integer, timestamptz, uuid) to authenticated;
+
+-- The counts of a list: patched in its LIVE definition (20261210090200 changed it in place), so every other line stays as it is.
+do $patch$
+declare
+  v_def text := pg_get_functiondef('app.outreach_progress(public.outreach_batches)'::regprocedure);
+  v_old constant text := $q$  select jsonb_build_object(
+    'total', $q$;
+begin
+  if (length(v_def) - length(replace(v_def, v_old, ''))) / length(v_old) <> 1 then
+    raise exception 'message real state: outreach_progress is not the one this migration expects';
+  end if;
+  execute replace(v_def, v_old, $q$  select jsonb_build_object(
+    'messages_not_sent', (select count(*) from (select distinct on (a.item_id) a.tenant_id, a.message_id, a.result from public.outreach_attempts a join public.outreach_items i on i.tenant_id = a.tenant_id and i.id = a.item_id
+                                                 where i.tenant_id = b.tenant_id and i.batch_id = b.id and a.channel = 'whatsapp' order by a.item_id, a.n desc) w
+                           where coalesce(app.message_truth(w.tenant_id, w.message_id) ->> 'message_status', w.result) in ('failed', 'blocked')),
+    'total', $q$);
+end
+$patch$;

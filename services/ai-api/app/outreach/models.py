@@ -256,6 +256,7 @@ class ProgressOut(_Out):
     connected: int
     interested: int
     minutes_used: float
+    messages_not_sent: int | None = None   # people whose latest WhatsApp message finally failed or was stopped; one that waits is not counted. Null from a database before 20261231998807
 
 
 class BatchAnswer(_Out):

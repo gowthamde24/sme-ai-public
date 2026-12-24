@@ -64353,6 +64353,28 @@
    "kn": "reviewed"
   }
  },
+ "ol.progress.notsent.one": {
+  "en": "1 message did not go",
+  "te": "1 మెసేజ్ వెళ్లలేదు",
+  "hi": "1 मैसेज नहीं गया",
+  "kn": "1 ಮೆಸೇಜ್ ಹೋಗಲಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ol.progress.notsent.other": {
+  "en": "{n} messages did not go",
+  "te": "{n} మెసేజ్‌లు వెళ్లలేదు",
+  "hi": "{n} मैसेज नहीं गए",
+  "kn": "{n} ಮೆಸೇಜಸ್ ಹೋಗಲಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "ol.progress.detail": {
   "en": "{calls} calls made, {connected} answered, {interested} interested, {minutes} minutes used.",
   "te": "{calls} కాల్స్ చేశాం, {connected} మంది ఎత్తారు, {interested} మందికి ఆసక్తి ఉంది, {minutes} నిమిషాలు వాడాం.",
