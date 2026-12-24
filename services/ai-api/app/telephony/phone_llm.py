@@ -401,6 +401,8 @@ class PhoneLlm:
         stripper = None if closing.is_closing_signal(last, asked_more=asked_more) else closing.GoodbyeStripper()
         may_close = stripper is None   # only a closing caller turn lets the model's own goodbye arm the hang-up
         end_blocked = False            # the model wrote the end mark in a place the stripper could not take out (a long sentence): not acted on
+        if self._switched and messages and messages[-1].get("role") == "user" and language in persona.LANGUAGE_NAMES:
+            messages = [*messages[:-1], {**messages[-1], "content": owner_note.with_language(messages[-1]["content"], persona.LANGUAGE_NAMES[language])}]
         model_pieces = self._after_admitting(system, messages, model, language, about_goods) if admitted else self._inner.stream(system, messages, model)
         self._denied = False
         if about_goods and not admitted:

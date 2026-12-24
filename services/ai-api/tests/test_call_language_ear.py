@@ -249,10 +249,43 @@ async def test_a_late_detector_still_switches_at_the_second_answer() -> None:
 
 
 @arun
-async def test_a_detector_that_fails_changes_nothing_and_is_given_up() -> None:
+async def test_a_detector_that_fails_changes_nothing_is_tried_twice_more_and_given_up() -> None:
     phone = Phone()
-    assert [await phone.turn(TE, boom=True) for _ in range(3)] == ["te"] * 3
-    assert not phone.ear.listening and phone.ear.counts["failed"] == 1, "one refusal and it is left alone for the rest of the call"
+    assert [await phone.turn(TE, boom=True) for _ in range(6)] == ["te"] * 6
+    assert not phone.ear.listening and len(phone.used) == 3 and "failed=3 again=2" in phone.ear.summary(), "one try per turn, two new tries per call, then it is left alone"
+
+
+@arun
+@pytest.mark.parametrize("bad", [1, 2])
+async def test_a_detector_refused_once_or_twice_still_finds_the_callers_language(bad: int) -> None:
+    phone = Phone()
+    for _ in range(bad):
+        assert await phone.turn(KN_BADLY, boom=True) == "te"
+    assert await phone.turn(KN_BADLY, heard("kn", KN)) == "te"
+    assert await phone.turn(KN_BADLY, heard("kn", KN2)) == "kn"
+    assert f"failed={bad} again={bad}" in phone.ear.summary()
+
+
+@arun
+async def test_a_refused_detector_is_not_tried_again_in_the_same_turn_and_never_waited_for() -> None:
+    phone = Phone()
+    phone.detected[:] = [Stt(None, boom=True), Stt(heard("kn", KN))]
+    piece, _ = phone.ear.start()
+    piece.spoke.set()
+    await asyncio.wait(set(phone.ear._now.open))
+    assert not phone.ear.listening, "the caller goes on in the same turn: no second connection"
+    began = asyncio.get_running_loop().time()
+    await phone.ear.verdict("te", TE)
+    assert asyncio.get_running_loop().time() - began < 0.1 and phone.ear.listening and len(phone.used) == 1
+
+
+@arun
+async def test_the_new_try_is_counted_only_when_a_connection_is_made() -> None:
+    phone = Phone()
+    await phone.turn(TE, boom=True)
+    for _ in range(3):
+        await phone.ear.read(TE, "te")   # turns in which nothing was heard by the detector: no connection
+    assert phone.ear.counts["again"] == 0 and phone.ear.listening
 
 
 @arun

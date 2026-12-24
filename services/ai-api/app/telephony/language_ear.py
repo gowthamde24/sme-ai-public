@@ -61,6 +61,7 @@ REPLY_MIN_LETTERS = 12     # a reply's first piece speaks for a script only with
 REPLY_SHARE = 0.85         # ... of which this share is ONE script
 WAIT_S = 0.5               # the longest a reply waits for the detector, and only while a run of another language is open
 OPEN_AFTER_S = 0.3         # the second connection opens this long after the first at the earliest: Sarvam refuses connections opened in a burst, and the call's own must never be the one refused (the audio in between is kept)
+MAX_RECONNECTS = 2         # a detector that was refused or broke is tried again from the caller's next turn on, at most this often in a call: the connections stay for the callers' own recognisers
 FINISH_S = 3.0             # a detector that has said nothing this long after the turn is given up
 DETECTOR_SILENCE_MS = 1000 # the detector is told when the turn is over (the call's own recogniser decides that), so its own pause rule only has to stay out of the way
 PREROLL_S = 0.6            # the audio before the recogniser's "speech started" that belongs to the first word
@@ -327,7 +328,8 @@ class LanguageEar:
         self._left = turns
         self.turns_over = 0
         self.needed: Callable[[], bool] = lambda: False   # a "do not call me" is open (just asked about, or not acted on yet): the caller's next words are listened to, and waited for, in any language
-        self._failed = False
+        self._failed = False      # refused or broken in this turn: not tried again before the next one
+        self._again = False       # the next connection is a new try after a failure
         self._now = _Turn()
         self._unread: list[tuple[_Turn, Heard]] = []   # everything the detector said that no reply has looked at yet: kept across a switch, and to the end of the call
         self._late: _Turn | None = None   # the turn before this one, whose detector had not finished
@@ -348,7 +350,7 @@ class LanguageEar:
         self.seconds = 0.0    # the audio the second recogniser was given (it is billed)
         self.usage: Any = None   # the call's own counter (Usage.stt_seconds), for the ledger
         self.counts = {"heard": 0, "unsure": 0, "silent": 0, "failed": 0,
-                       "late": 0, "lost": 0}   # late: the reply was decided before the detector had finished; lost: not even finished at the end of the next turn, so it decided nothing (a slow server shows here)
+                       "again": 0, "late": 0, "lost": 0}   # again: new tries after a failure; late: the reply was decided before the detector had finished; lost: not even finished at the end of the next turn, so it decided nothing (a slow server shows here)
 
     def summary(self) -> str:
         """For the one log line at the end of a call: numbers only."""
@@ -441,6 +443,9 @@ class LanguageEar:
             await asyncio.sleep(max(0.0, piece.opened + self._open_after_s - asyncio.get_running_loop().time()))
             if self._failed:
                 return
+            if self._again:
+                self._again = False
+                self.counts["again"] += 1
             reading, ending = asyncio.ensure_future(read()), asyncio.ensure_future(ended.wait())
             both: set[asyncio.Future[Any]] = {reading, ending}
             await asyncio.wait(both, return_when=asyncio.FIRST_COMPLETED)
@@ -449,7 +454,7 @@ class LanguageEar:
             self.counts["silent"] += 1
         except Exception as exc:  # noqa: BLE001 - the call never depends on this
             self.counts["failed"] += 1
-            self._failed = True   # refused or broken: not tried again in this call, so the connections stay for the callers' own recognisers
+            self._failed = True
             log.warning("phone_language_ear failed=%d class=%s", self.counts["failed"], exc.__class__.__name__)
         finally:
             for fut in (reading, ending):
@@ -499,6 +504,8 @@ class LanguageEar:
     def _turn_over(self, own: str, current: str | None = None) -> _Turn:
         turn, self._now = self._now, _Turn()
         self.turns_over += 1
+        if self._failed and self.counts["again"] < MAX_RECONNECTS:
+            self._failed, self._again = False, True
         turn.own, turn.n = own, self.turns_over
         if turn.pieces:
             self._listened += 1

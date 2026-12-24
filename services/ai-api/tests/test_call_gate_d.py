@@ -11,6 +11,7 @@ from typing import Any
 
 import pytest
 
+from app.conversation import owner_note
 from app.talk_training.guard import GuardedTts
 from app.telephony import apology, closing, language_rule, persona
 from app.telephony.language_ear import asked_for
@@ -79,6 +80,7 @@ async def test_a_hindi_or_kannada_caller_is_understood_by_the_second_turn_when_t
 
 # ---- the okay after a switch (calls 18 and 26) ----------------------------------------------------------------------------------------------------
 
+NEWS = "ఆదివారం సెలవు అండీ."
 TE_OKAY = "సరే అండీ, thank you. [END]"
 STATEMENT = "Owner గారు మీకు call చేసి చెప్తారు."
 
@@ -140,6 +142,50 @@ def test_the_invitation_without_its_okay_is_still_known_to_the_voices_guard() ->
     assert "ఇంకేమైనా" not in guard._refusals("ఇంకేమైనా ఉంటే చెప్పండి.", "te")
 
 
+# ---- the answer itself after a switch (call 22) ----------------------------------------------------------------------------------------------------
+
+class _Asked(Talk):
+    """What the model was really shown."""
+
+    def __init__(self, language: str) -> None:
+        super().__init__(language)
+        self.shown: list[tuple[str, str]] = []
+
+    async def stream(self, system: str, messages: list[dict[str, str]], model: str) -> Any:
+        self.shown.append((system, messages[-1]["content"]))
+        yield self.reply
+
+
+def test_without_a_switch_the_model_is_shown_exactly_what_it_was_shown_before() -> None:
+    talk = _Asked("te")
+    talk.llm.starts_in("te")
+    for said in ("చీర కావాలి", "ధర ఎంత", "ఓకే."):
+        talk.says(said, NEWS)
+    assert talk.shown == [("S", "చీర కావాలి"), ("S", "ధర ఎంత"), ("S", "ఓకే.")]
+
+
+@pytest.mark.parametrize(("language", "name"), [("hi", "Hindi"), ("kn", "Kannada"), ("en", "English")])
+def test_after_a_switch_the_calls_language_stands_last_and_is_kept_nowhere(language: str, name: str) -> None:
+    talk = _Asked("te")
+    talk.llm.starts_in("te")
+    talk.says("చీర కావాలి", STATEMENT)
+    talk.language = language
+    for said in ("ధర ఎంత", "Sunday?"):
+        talk.says(said, NEWS)
+        system, content = talk.shown[-1]
+        assert system == "S" and content.startswith(said + "\n\n") and f"Write the whole answer in {name}" in content
+        assert owner_note.caller_text(content) == said, "whatever reads the caller's words never sees the note"
+    assert "THE CALL'S LANGUAGE" not in str(talk.history)
+    talk.language = "te"
+    talk.says("ధర ఎంత", NEWS)
+    assert "in Telugu" in talk.shown[-1][1], "and back"
+
+
+def test_the_owners_note_and_the_language_stand_together() -> None:
+    both = owner_note.with_language("ధర ఎంత\n\n" + owner_note.MARK + " Ask how they are.]", "Hindi")
+    assert owner_note.MARK in both and owner_note.caller_text(both) == "ధర ఎంత"
+
+
 # ---- asking for a language (call 16) ---------------------------------------------------------------------------------------------------------------
 
 ASKS = [("Telugu ಅಲ್ಲಿ ಮಾತಾಡಿ", "te"), ("ತೆಲುಗು ಅಲ್ಲಿ ಮಾತಾಡಿ", "te"), ("Hindi ಅಲ್ಲಿ ಹೇಳಿ", "hi"), ("Kannada ಅಲ್ಲಿ ಮಾತಾಡಿ ಮೇಡಂ", "kn"), ("ಇಂಗ್ಲೀಷ್ ಅಲ್ಲಿ ಮಾತಾಡಿ", "en"), ("ಹಿಂದಿನಲ್ಲಿ ಮಾತಾಡಿ", "hi"),
@@ -195,9 +241,6 @@ def test_our_sentence_that_announces_a_language_is_recognised(line: str, want: s
 @pytest.mark.parametrize("line", SAYS_NOT)
 def test_a_sentence_that_announces_nothing_is_not(line: str) -> None:
     assert language_rule.announced(line) is None
-
-
-NEWS = "ఆదివారం సెలవు అండీ."
 
 
 def _talk(language: str) -> tuple[Talk, list[str]]:
