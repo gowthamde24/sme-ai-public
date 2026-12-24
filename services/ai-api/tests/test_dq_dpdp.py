@@ -420,6 +420,12 @@ def test_a_shop_is_never_marked_warned_while_one_owner_does_not_have_the_warning
     assert repo.warned == [] and repo.waits == [("mail_erasure", uuid.UUID(TENANT), uuid.UUID(REF), 1)], "it waits, and it is not erased"
 
 
+def test_the_warning_goes_to_every_owner_there_is_now_whatever_an_earlier_try_remembers() -> None:
+    repo, sender = WaitingDpdp(), FakeEmailSender()
+    repo.due_lapse = {"warn": [{"tenant_id": TENANT, "tenant_name": "X", "erase_on": "2026-11-05", "language": "en", "emails": ["a@example.test", "new@example.test"], "wait_ref": REF, "sent": 2}], "erase": []}
+    assert LapseErasure(repo, sender).run("tok") == 1 and repo.warned == [uuid.UUID(TENANT)] and [m.to for m in sender.sent] == ["a@example.test", "new@example.test"]
+
+
 def test_an_erasure_the_database_refused_waits_and_the_next_shop_has_its_turn() -> None:
     first, second = uuid.uuid4(), uuid.uuid4()
 
