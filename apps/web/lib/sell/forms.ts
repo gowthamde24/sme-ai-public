@@ -221,7 +221,7 @@ function amountText(style: SellStyle, text: string): string {
 export function heardPrice(style: SellStyle, form: SellForm[SellStyle]): string {
   if (style === "pricelist") {
     const f = form as SellForm["pricelist"];
-    const unit = SHORT_UNIT[f.unit];
+    const unit = (SHORT_UNIT as Partial<Record<string, string>>)[f.unit ?? ""];
     return f.rates
       .filter((r) => r.rate.trim() !== "")
       .map((r) => {

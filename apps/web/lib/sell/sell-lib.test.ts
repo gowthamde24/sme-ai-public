@@ -5,11 +5,13 @@ import { makeT } from "@/components/v2/app/words";
 import { entryText, minutesText } from "@/components/v2/app/sell/sell-text";
 import { parseSellList } from "@/lib/api/what-you-sell";
 
+import { SALE_UNITS } from "@/lib/sale-units";
+
 import { wireSell } from "./fixtures";
 import { EMPTY, bandOfPaise, buildEntry, buildPrice, buildProduct, followRates, formOf, priceProblem, productSaveInput, rupeesOf, heardPrice } from "./forms";
 import { understand } from "./say";
 import { bigMoneyText, countNumber, parseBigMoney, shortDay, wholeNumber } from "./text";
-import { SELL_STYLES, type ProductEntry, type SellForm } from "./types";
+import { SELL_STYLES, type PriceEntry, type ProductEntry, type SellForm } from "./types";
 
 const t = makeT(Object.fromEntries(Object.entries(appDict("en") as Record<string, string>).filter(([k]) => k.startsWith("jobs.sell.") || k.startsWith("catalogue.colour."))));
 const entries = (s: (typeof SELL_STYLES)[number]) => parseSellList(wireSell(s), s);
@@ -73,6 +75,11 @@ describe("every entry has its words (the list, the I-understood card and the pic
   it("price lists: the minimum order and the rate by quantity", () => {
     expect(entryText(t, entries("pricelist")[0])).toMatchObject({ line: "Minimum order 50 metres", rates: ["50 m+ ₹118", "200 m+ ₹110", "500 m+ ₹104"] });
     expect(entryText(t, entries("pricelist")[1]).rates).toEqual(["24+ ₹320", "100+ ₹295"]);
+    const row = (unit: SellForm["pricelist"]["unit"]) => entryText(t, { ...(entries("pricelist")[1] as PriceEntry), moq: 10, unit, rates: [{ fromQty: 10, ratePaise: 38_000 }] });
+    expect(row("bag")).toMatchObject({ line: "Minimum order 10 bags", rates: ["10 bags+ ₹380"] });
+    expect(row("sq_ft")).toMatchObject({ line: "Minimum order 10 sq ft", rates: ["10 sq ft+ ₹380"] });
+    expect(row(null)).toMatchObject({ line: "Minimum order 10 (unit not known)", rates: ["10+ ₹380"] });
+    for (const unit of SALE_UNITS) for (const n of ["", ".one"]) for (const lang of ["en", "te", "hi", "kn"] as const) expect((appDict(lang) as Record<string, string>)[`jobs.sell.unit.${unit}${n}`], `${unit}${n} ${lang}`).toBeTruthy();
     expect([minutesText(t, 30), minutesText(t, 60), minutesText(t, 120)]).toEqual(["30 minutes", "1 hour", "2 hours"]);
   });
 });

@@ -11,7 +11,7 @@ import { buildEntry, EMPTY, followRates, formOf, heardPrice, type PriceProblem, 
 import { newEntryId } from "@/lib/sell/ids";
 import { leftOfRead } from "@/lib/sell/left-of-read";
 import { BATCH_EXAMPLE, bigMoneyText, NAME_EXAMPLE, NOTE_EXAMPLE, PLACE_EXAMPLE, rupeeText, SAY_EXAMPLE, SIZE_SHORT } from "@/lib/sell/text";
-import { BOOKING_WORDS, PLACE_WORDS, PROPERTY_STATUSES, QTY_UNITS, SIZE_UNITS, type PriceForm, type SellEntry, type SellForm, type SellNote, type SellStyle } from "@/lib/sell/types";
+import { BOOKING_WORDS, PLACE_WORDS, PROPERTY_STATUSES, QTY_UNITS, SIZE_UNITS, type PriceForm, type RowUnit, type SellEntry, type SellForm, type SellNote, type SellStyle } from "@/lib/sell/types";
 
 import { JobChip } from "../ds/JobChip";
 import { MoreBox } from "../jobs/pages/parts";
@@ -24,7 +24,7 @@ import { ImportTable } from "./ImportTable";
 import { parseSheetText, rowsFromCells, rowsFromDrafts, restatus, takenFromName, fabricIn, LIST_MAX_RUPEES, type ImportRow, type Parsed } from "@/lib/sell/sheet-parse";
 import { xlsxCells } from "@/lib/sell/xlsx-cells";
 import { targetOf } from "@/lib/lists/target";
-import { shortUnit } from "./sell-text";
+import { shortUnit, unitWord as wordOf } from "./sell-text";
 import type { ImportTarget, SaveExtra, SellActions, Work } from "./types";
 import { EXAMPLE_PH } from "@/lib/examples/types";
 
@@ -210,8 +210,9 @@ function Fields({ style, form, set, t, bad, owner, eg }: { /** the example name 
   }
   const f = form as PriceForm;
   const unit = f.unit;
-  const per = t(`jobs.sell.unit.${unit}.one`);
-  const unitWord = shortUnit(unit) || t(`jobs.sell.unit.${unit}`);
+  const per = wordOf(t, unit, 1);
+  const unitWord = shortUnit(unit) || wordOf(t, unit, 2);
+  const units: RowUnit[] = (QTY_UNITS as readonly RowUnit[]).includes(unit) ? [...QTY_UNITS] : [unit, ...QTY_UNITS]; // a row of an uploaded price list keeps its own unit
   const setRate = (i: number, k: "fromQty" | "rate", v: string) => u("rates", f.rates.map((r, n) => (n === i ? { ...r, [k]: v } : r)));
   return (
     <>
@@ -221,7 +222,7 @@ function Fields({ style, form, set, t, bad, owner, eg }: { /** the example name 
           <Num value={f.moq} onChange={(v) => u("moq", v)} label={t("jobs.sell.f.moq")} invalid={inv("moq")} />
         </Fld>
         <Fld label={t("jobs.sell.f.unit")}>
-          <Pick value={f.unit} onChange={(v) => u("unit", v)} options={QTY_UNITS.map((id) => ({ id, text: t(`jobs.sell.unit.${id}`) }))} label={t("jobs.sell.f.unit")} />
+          <Pick value={f.unit ?? ""} onChange={(v) => u("unit", v === "" ? null : v)} options={units.map((id) => ({ id: id ?? "", text: wordOf(t, id, 2) }))} label={t("jobs.sell.f.unit")} />
         </Fld>
       </div>
       <fieldset data-part="rates" className="m-0 flex min-w-0 flex-col gap-2.5 border-0 p-0">

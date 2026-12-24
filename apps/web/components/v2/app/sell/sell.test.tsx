@@ -160,6 +160,23 @@ describe("add and change", () => {
     expect(main.length - 1).toBeLessThanOrEqual(4); // (the name is the field, the rest are the choices inside the sentence)
     expect(within(more).getByText("More choices")).toBeInTheDocument();
   });
+  it("a row of an uploaded price list opens with its own unit chosen, never a piece; an unknown one says so", async () => {
+    const [first, second] = entriesOf("pricelist") as Extract<SellEntry, { style: "pricelist" }>[];
+    const a = actions();
+    section("pricelist", { actions: a, entries: [{ ...first, name: "Cement", unit: "bag" }, { ...second, name: "Rope", unit: null }] });
+    const unitOf = async (name: string) => {
+      fireEvent.click(screen.getByText(name));
+      const picks = within(await screen.findByRole("dialog", { name: "Change an item" })).getAllByRole("combobox") as HTMLSelectElement[];
+      return picks.map((p) => p.selectedOptions[0].textContent);
+    };
+    expect(await unitOf("Rope")).toContain("(unit not known)");
+    cleanup();
+    section("pricelist", { actions: a, entries: [{ ...first, name: "Cement", unit: "bag" }] });
+    expect(await unitOf("Cement")).toContain("bags");
+    fireEvent.click(screen.getByRole("button", { name: "Save item" }));
+    await waitFor(() => expect(a.save).toHaveBeenCalled());
+    expect(vi.mocked(a.save).mock.calls[0][2]).toMatchObject({ unit: "bag" });
+  });
   it("a row opens its sheet filled in; the change is sent with the row's own id and the list shows it", async () => {
     const a = actions();
     section("pricelist", { actions: a });

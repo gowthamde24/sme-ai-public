@@ -1,4 +1,5 @@
 import type { Colour, Fabric, Occasion, PriceBand, Zari } from "@/lib/api/catalogue";
+import type { SaleUnit } from "@/lib/sale-units";
 
 /**
  * WHAT YOU SELL (JOBS, owner 19 Nov; mock r3-04): one section per business, in one of five styles chosen by the business type's pack. The domain types the screens draw, one entry per style; the wire shapes they are read from are in
@@ -23,6 +24,8 @@ export type SizeUnit = (typeof SIZE_UNITS)[number];
 /** What a wholesale item is counted in. */
 export const QTY_UNITS = ["piece", "metre", "kg", "set", "dozen"] as const;
 export type QtyUnit = (typeof QTY_UNITS)[number];
+/** The unit of a price-list row: also the units of an uploaded price list (a bag of cement, a box of tiles); null = not known, and said so: never shown as a piece. */
+export type RowUnit = QtyUnit | SaleUnit | null;
 /** The seats of a batch: how many are left, or full. */
 export const SEAT_STATES = ["open", "left", "full"] as const;
 export type SeatState = (typeof SEAT_STATES)[number];
@@ -53,7 +56,7 @@ export type ServiceEntry = { style: "services"; id: string; name: string; minute
 export type CourseEntry = { style: "courses"; id: string; name: string; batch: string; startsOn: string | null; feePaise: number | null; seats: { state: SeatState; count: number | null }; total: number | null; /** One line about the batch (More choices), at most 200 characters. */ description?: string | null };
 export type PropertyEntry = { style: "properties"; id: string; name: string; location: string; size: number; sizeUnit: SizeUnit; note: string | null; pricePaise: number | null; status: PropertyStatus };
 export type PriceRate = { fromQty: number; ratePaise: number };
-export type PriceEntry = { style: "pricelist"; id: string; name: string; moq: number; unit: QtyUnit; rates: PriceRate[]; goodUntil: string | null };
+export type PriceEntry = { style: "pricelist"; id: string; name: string; moq: number; unit: RowUnit; rates: PriceRate[]; goodUntil: string | null };
 
 export type SellEntry = ProductEntry | ServiceEntry | CourseEntry | PropertyEntry | PriceEntry;
 export type EntryOf<S extends SellStyle> = Extract<SellEntry, { style: S }>;
@@ -67,5 +70,5 @@ export type ProductForm = { name: string; price: string; colours: Colour[]; stoc
 export type ServiceForm = { name: string; minutes: string; price: string; priceFrom: boolean; booking: Booking; place: Place | "" };
 export type CourseForm = { name: string; batch: string; startsOn: string; fee: string; seats: string; description: string };
 export type PropertyForm = { name: string; location: string; size: string; sizeUnit: SizeUnit; price: string; status: PropertyStatus; note: string };
-export type PriceForm = { name: string; moq: string; unit: QtyUnit; rates: { fromQty: string; rate: string }[]; goodUntil: string };
+export type PriceForm = { name: string; moq: string; unit: RowUnit; rates: { fromQty: string; rate: string }[]; goodUntil: string };
 export type SellForm = { products: ProductForm; services: ServiceForm; courses: CourseForm; properties: PropertyForm; pricelist: PriceForm };

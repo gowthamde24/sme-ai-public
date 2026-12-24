@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parseItem } from "@/lib/api/catalogue";
 import { itemJson, pageJson, summaryJson } from "@/lib/api/catalogue-fixtures";
 import { wireSell, wireUnderstood } from "@/lib/sell/fixtures";
+import { SALE_UNITS } from "@/lib/sale-units";
 import { PACK_STYLE, liveSource, oldPagesOf, styleOfPack } from "@/lib/sell/style";
 import { SELL_STYLES } from "@/lib/sell/types";
 
@@ -240,6 +241,16 @@ describe("GET /what-you-sell?style=&limit=50&cursor= (contract 1.1 part 1, W2): 
     const r = await readWhatYouSell("tok", TENANT, "courses", ["programmes"], true);
     expect(request.mock.calls[1][0]).toContain("/programmes");
     expect(r.state).toMatch(/ready|unread/);
+  });
+  it("a row of the loaded price list keeps its own unit (a bag of cement is no piece); one we do not know, or none, is null", async () => {
+    const sample = [...SALE_UNITS, "roll", null].map((sale_unit, i) => ({ sku: `S${i}`, name: `Item ${i}`, sale_unit, unit_price_paise: 38_000, minimum_order_quantity: 10, tax_bps: 1800 }));
+    const units: unknown[] = [];
+    for (const row of sample) {
+      request.mockRejectedValueOnce(new ApiRequestError(404, "not_found", "no")).mockResolvedValueOnce({ current: { version_no: 1, effective_from: "2026-12-01", item_count: 1, sample: [row] }, upcoming: null });
+      const r = await readWhatYouSell("tok", TENANT, "pricelist", ["quotes"], true);
+      units.push(r.state === "ready" ? (r.data.entries[0] as ReturnType<typeof parsePrice>).unit : r.state);
+    }
+    expect(units).toEqual([...SALE_UNITS, null, null]);
   });
   it("403 (a real refusal), 5xx and an answer for another style are NOT 'not there yet': the section says it could not read", async () => {
     for (const refusal of [new ApiRequestError(403, "forbidden", "no"), new ApiRequestError(503, "down", "no"), new ApiRequestError(501, "nope", "no")]) {

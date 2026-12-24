@@ -129617,6 +129617,171 @@
    "kn": "reviewed"
   }
  },
+ "jobs.sell.unit.sq_ft": {
+  "en": "sq ft",
+  "te": "చ.అ.",
+  "hi": "वर्ग फ़ुट",
+  "kn": "ಚ.ಅ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.unit.sq_ft.one": {
+  "en": "sq ft",
+  "te": "చ.అ.",
+  "hi": "वर्ग फ़ुट",
+  "kn": "ಚ.ಅ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.unit.sq_m": {
+  "en": "sq m",
+  "te": "చ.మీ.",
+  "hi": "वर्ग मीटर",
+  "kn": "ಚ.ಮೀ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.unit.sq_m.one": {
+  "en": "sq m",
+  "te": "చ.మీ.",
+  "hi": "वर्ग मीटर",
+  "kn": "ಚ.ಮೀ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.unit.box": {
+  "en": "boxes",
+  "te": "బాక్సులు",
+  "hi": "बॉक्स",
+  "kn": "ಬಾಕ್ಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.unit.box.one": {
+  "en": "box",
+  "te": "బాక్స్",
+  "hi": "बॉक्स",
+  "kn": "ಬಾಕ್ಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.unit.bag": {
+  "en": "bags",
+  "te": "బ్యాగులు",
+  "hi": "बोरियाँ",
+  "kn": "ಚೀಲಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.unit.bag.one": {
+  "en": "bag",
+  "te": "బ్యాగ్",
+  "hi": "बोरी",
+  "kn": "ಚೀಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.unit.tonne": {
+  "en": "tonnes",
+  "te": "టన్నులు",
+  "hi": "टन",
+  "kn": "ಟನ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.unit.tonne.one": {
+  "en": "tonne",
+  "te": "టన్ను",
+  "hi": "टन",
+  "kn": "ಟನ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.unit.cft": {
+  "en": "cft",
+  "te": "ఘన అడుగులు",
+  "hi": "घन फ़ुट",
+  "kn": "ಘನ ಅಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.unit.cft.one": {
+  "en": "cft",
+  "te": "ఘన అడుగు",
+  "hi": "घन फ़ुट",
+  "kn": "ಘನ ಅಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.unit.truckload": {
+  "en": "truckloads",
+  "te": "ట్రక్ లోడ్లు",
+  "hi": "ट्रक लोड",
+  "kn": "ಟ್ರಕ್ ಲೋಡ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.unit.truckload.one": {
+  "en": "truckload",
+  "te": "ట్రక్ లోడ్",
+  "hi": "ट्रक लोड",
+  "kn": "ಟ್ರಕ್ ಲೋಡ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.sell.unit.none": {
+  "en": "(unit not known)",
+  "te": "(యూనిట్ తెలియదు)",
+  "hi": "(यूनिट पता नहीं)",
+  "kn": "(ಯೂನಿಟ್ ಗೊತ್ತಿಲ್ಲ)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "jobs.sell.err.name": {
   "en": "Please write a name.",
   "te": "పేరు రాయండి.",

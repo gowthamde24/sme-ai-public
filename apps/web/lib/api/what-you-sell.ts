@@ -6,6 +6,7 @@ import { isCanonicalUuid } from "./crm";
 import { listProgrammes } from "./education";
 import { fetchLoadedPriceList } from "./pricelists";
 import { bad, int, list, nstr, oneOf, optInt, optStr, readRows, rec, str, uuid } from "./shape";
+import { SALE_UNITS, type SaleUnit } from "@/lib/sale-units";
 import { liveSource, type LiveSource } from "@/lib/sell/style";
 import {
   BOOKING_WORDS, NOTE_CODES, PLACE_WORDS, PROPERTY_STATUSES, QTY_UNITS, SEAT_STATES, SELL_STYLES, SIZE_UNITS,
@@ -330,7 +331,7 @@ export async function readWhatYouSell(token: string, tenantId: string, style: Se
         id: r.sku,
         name: r.name,
         moq: Math.max(1, r.minimum_order_quantity),
-        unit: r.sale_unit === "set" ? "set" : "piece",
+        unit: (SALE_UNITS as readonly (string | null)[]).includes(r.sale_unit) ? (r.sale_unit as SaleUnit) : null, // a unit we do not know is said to be unknown, never shown as a piece
         rates: [{ fromQty: Math.max(1, r.minimum_order_quantity), ratePaise: r.unit_price_paise }],
         goodUntil: null,
       }));
