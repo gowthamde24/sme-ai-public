@@ -16,6 +16,7 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query
 
+from app import paging
 from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_role
 from app.catalogue import service as catalogue_service
 from app.crm.models import parse_uuid
@@ -70,7 +71,8 @@ OwnerStrong = Annotated[TenantContext, Depends(require_tenant_role(Role.OWNER, s
 MessageStatus = Literal["queued", "needs_approval", "sent", "blocked", "failed"]
 MessageTab = Literal["waiting", "scheduled", "sent", "blocked"]
 CallStatus = Literal["requested", "approved", "rejected"]
-Limit = Annotated[int, Query(ge=1, le=100)]
+PAGE_MOST = 100  # what outbox_list takes at most
+Limit = Annotated[int, Query(ge=1, le=PAGE_MOST)]
 
 
 _NOT_APPROVED = ApiError(409, "not_approved", "A person has not approved this message, so it cannot be marked as sent.")
@@ -338,7 +340,7 @@ def list_messages(
             date_from=date_from,
             date_to=date_to,
             after=service.decode_cursor(after),
-            limit=limit,
+            limit=paging.ask(limit, PAGE_MOST),
         )
     else:
         rows = repository.list_messages(
@@ -347,12 +349,13 @@ def list_messages(
             status=status,
             lead_id=_row_id(lead_id) if lead_id is not None else None,
             after=service.decode_cursor(after),
-            limit=limit,
+            limit=paging.ask(limit, PAGE_MOST),
         )
+    rows, more = paging.cut(rows, limit, PAGE_MOST)
     urls = _urls(runtime, ctx, rows)
     return OutboxPageOut(
         items=[service.message_out(r, urls) for r in rows],
-        next_cursor=service.next_cursor(rows, limit),
+        next_cursor=service.next_cursor(rows, limit) if more else None,
     )
 
 
@@ -387,12 +390,13 @@ def list_approvals(
         status="needs_approval",
         lead_id=None,
         after=service.decode_cursor(after),
-        limit=limit,
+        limit=paging.ask(limit, PAGE_MOST),
     )
+    rows, more = paging.cut(rows, limit, PAGE_MOST)
     urls = _urls(runtime, ctx, rows)
     return OutboxPageOut(
         items=[service.message_out(r, urls) for r in rows],
-        next_cursor=service.next_cursor(rows, limit),
+        next_cursor=service.next_cursor(rows, limit) if more else None,
     )
 
 

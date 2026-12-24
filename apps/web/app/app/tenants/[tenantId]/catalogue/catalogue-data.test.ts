@@ -47,7 +47,7 @@ describe("reading the catalogue list", () => {
       .mockResolvedValueOnce(page(Array.from({ length: 50 }, (_, i) => row(100 + i, { name: `Blue ${i}` })), "P3"))
       .mockResolvedValueOnce(page([row(999)], null));
     const out = await readCatalogue("tok", T, parseQuery({ q: "blue" }), false, null);
-    expect(listCatalogueItems.mock.calls.map((c) => [c[2].limit, c[2].after])).toEqual([[50, null], [50, "P2"]]);
+    expect(listCatalogueItems.mock.calls.map((c) => [c[2].limit, c[2].after])).toEqual([[49, null], [49, "P2"]]);
     expect(out.items).toHaveLength(55); // 5 + 50: enough for a screen (24), so it stops reading
     expect(out.more).toBe("P3");
   });
@@ -63,7 +63,7 @@ describe("reading the catalogue list", () => {
   it("'few left' and 'made to order' are picked from what was read", async () => {
     listCatalogueItems.mockResolvedValue(page(SUMMARIES, null));
     expect((await readCatalogue("tok", T, parseQuery({ stock: "made_to_order" }), true, null)).items?.map((i) => i.stock_status)).toEqual(["made_to_order"]);
-    expect(listCatalogueItems.mock.calls[0][2]).toMatchObject({ limit: 50, includeInactive: true });
+    expect(listCatalogueItems.mock.calls[0][2]).toMatchObject({ limit: 49, includeInactive: true });
     expect(listCatalogueItems.mock.calls[0][2]).not.toHaveProperty("inStock");
   });
 

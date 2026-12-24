@@ -424,6 +424,8 @@ def test_the_call_list_shows_who_to_call_never_their_number() -> None:
     assert "phone" not in text and "+00" not in text and r["items"][0]["call_request_id"] == str(U(int=0x300))
     assert client.get(url("/call-list?status=done"), headers=auth("a_sales")).json()["items"] == []
     assert client.get(url("/call-list?status=maybe"), headers=auth("a_sales")).status_code == 422
+    assert client.get(url("/call-list?limit=1"), headers=auth("a_sales")).json()["next_cursor"] is None, "nobody is on a next page"
+    fake.items[str(U(int=0x301))] = call_item(U(int=0x301))
     assert client.get(url("/call-list?limit=1"), headers=auth("a_sales")).json()["next_cursor"]
 
 

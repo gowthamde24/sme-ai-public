@@ -18,6 +18,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query
 
+from app import paging
 from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_role
 from app.crm.models import parse_uuid
 from app.dues.models import (
@@ -75,10 +76,11 @@ def summary(
     after: str | None = None,
     limit: Limit = 50,
 ) -> SummaryOut:
-    rows = _repo(runtime).party_summary(ctx.principal.token, ctx.tenant.id, as_of, limit, decode_cursor(after), party)
+    rows = _repo(runtime).party_summary(ctx.principal.token, ctx.tenant.id, as_of, paging.ask(limit, 100), decode_cursor(after), party)
+    rows, more = paging.cut(rows, limit, 100)
     items = [SummaryRowOut(**statement_row(r)) for r in rows]
     last = items[-1] if items else None
-    cursor = encode_cursor(last.outstanding_paise, last.account_id) if last is not None and last.account_id is not None and len(items) >= limit else None
+    cursor = encode_cursor(last.outstanding_paise, last.account_id) if last is not None and last.account_id is not None and more else None
     return SummaryOut(items=items, next_cursor=cursor)
 
 

@@ -2,7 +2,7 @@ import { ApiAuthError } from "@/lib/api/client";
 import { PAGE_SIZE, MAX_SCANNED, apiFilters, narrow, narrowsItself, type CatalogueQuery } from "@/components/v2/app/catalogue/catalogue-logic";
 import { listCatalogueItems, type ItemSummary } from "@/lib/api/catalogue";
 
-const SCAN_PAGE = 50;
+const SCAN_PAGE = 49; // one less than the API's most (50): only then can it tell that a full page was the last one
 const MAX_CURSOR = 400;
 
 /**
