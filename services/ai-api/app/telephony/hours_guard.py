@@ -83,7 +83,14 @@ _THAT_TIME = _rx(r"\b(?:at|by|during|around) (?:that|this|the|your) (?:time|hour
                  f"(?:ಆ|ಕೇಳಿದ|ಹೇಳಿದ|ಅಂದ)\\s*(?:ಸಮಯ|ಟೈಮ|ಹೊತ್ತ|ಗಂಟೆ)|{_B}(?:ಆಗ|ಅವಾಗ){_E}")
 _THAT_DAY = _rx(r"\b(?:that|this) day\b", "ఆ\\s*(?:రోజు|నాడు)", f"उस दिन|{_B}उस रोज", "ಆ\\s*ದಿನ|ಅವತ್ತು|ಅಂದು")
 _ON_A_DAY = re.compile(nfc(rf"({_L}+)\s+(?:को|కో|ಕೋ|రోజు|నాడు|(?:के )?दिन|ದಿನ|day){_E}|\bon\s+({_L}+)"), re.IGNORECASE)   # an unknown word here may be a day
-_CLOSING_NOTED = _rx(_SHUT.pattern, _CLOSES.pattern, r"\bleave\b|\brenovat|\b(?:family|our|owner'?s|house) (?:wedding|function|marriage)\b", f"{_B}లీవ్|ఇంట్లో పెళ్[లళ]ి|రెనొవేష", f"अवकाश|{_B}लीव{_E}|घर में शादी|रेनोवेश|मरम्मत", "ಮನೆಯಲ್ಲಿ ಮದುವೆ|ನವೀಕರಣ|ರಜಾ")
+# what a line of the notes says: the shop (we) is shut or not there; or it is about another thing (a price, an item, the parking gate)
+_CLOSING_NOTED = _rx(_SHUT.pattern, _CLOSES.pattern, r"\bholidays\b|\bon leave\b|\bleave on\b|\bvacation\b|\brenovat|\bno work\b|\bout of (?:station|town)\b|\b(?:we|i|am|are|is|be|owner|family)\s+away\b(?! from)|\b(?:family|our|owner'?s|house) (?:wedding|function|marriage)\b",
+                     f"{_B}లీవ్|ఇంట్లో పెళ్[లళ]ి|రెనొవేష|ఊర(?:ికి|్లో|ిలో|ు)\\s+(?:వెళ|లే|ఉండ)|(?:మేము|మేం)\\s+(?:{_L}+\\s+){{0,3}}(?:ఉండం|ఉండము|లేము|లేం)", f"अवकाश|{_B}लीव{_E}|घर में शादी|रेनोवेश|मरम्मत|शहर से बाहर|बाहर गए|गाँव गए|{_B}हम\\s+(?:{_L}+\\s+){{0,3}}नहीं (?:हैं|रहेंगे|मिलेंगे)", f"ಮನೆಯಲ್ಲಿ ಮದುವೆ|ನವೀಕರಣ|ರಜಾ|ಊರಿಗೆ ಹೋಗ|ಊರಲ್ಲಿ ಇ[ರಲ]|{_B}ನಾವು\\s+(?:{_L}+\\s+){{0,3}}(?:ಇರಲ್ಲ|ಇರೋದಿಲ್ಲ|ಇರುವುದಿಲ್ಲ)")
+_NO_SHOP_THEN = _rx(r"\b(?:shop|store|showroom|we)\b[^,.]*\b(?:not |un)available\b|\b(?:not |un)available (?:on|till|until|from|today|tomorrow)\b", f"(?:షాప్|షాపు|దుకాణం|అంగడి)\\s+(?:{_L}+\\s+){{0,3}}(?:ఉండదు|లేదు)", f"(?:दुकान|शॉप|शोरूम)\\s+(?!में|पर)(?:{_L}+\\s+){{0,3}}नहीं{_E}(?!\\s+(?:बंद|छुट्टी))", f"(?:ಅಂಗಡಿ|ಶಾಪ್)\\s+(?:{_L}+\\s+){{0,3}}(?:ಇರಲ್ಲ|ಇಲ್ಲ|ಇರೋದಿಲ್ಲ|ಇರುವುದಿಲ್ಲ)")
+_NO_CLOSING = _rx(r"\bclosed?[- ](?:neck|collar|toe|to|by)\b|\bclosing (?:sale|stock|offer|price)|\b(?:our |family )?(?:wedding|marriage|function)s? (?!(?:on|at|in|today|tomorrow|this|from|till|until|for|is|of)\b)[a-z]+", "బంద్\\s?గ[లళ]ా?|క్లోజ్డ్? నెక్", "बंद\\s?गल[ाेि]|क्लोज्?ड? नेक", "ಬಂದ್\\s?ಗ[ಲಳ]ಾ?|ಕ್ಲೋಸ್ಡ್? ನೆಕ್")
+_A_THING = _rx(r"\bsaree|\bsari\b|\bsuits?\b|\bdress|\bkurt|\bdiscount|\bdesign|\bexchange|\breturns?\b|\brefund|\bgate\b|\blift\b|\bfloor\b|\bshopping\b|\bprice|\brates?\b", "చీర|సూట్|డ్రెస్|డిజైన్|డిస్కౌంట్|ఎక్స్\u200c?చేంజ్|గేట్|లిఫ్ట్|ధర", "साड़|सूट|ड्रेस|डिज़ाइन|डिजाइन|डिस्काउंट|छूट|एक्सचेंज|वापसी|गेट|लिफ्ट", "ಸೀರೆ|ಸೂಟ್|ಡ್ರೆಸ್|ಡಿಸೈನ್|ಡಿಸ್ಕೌಂಟ್|ರಿಯಾಯಿತಿ|ಎಕ್ಸ್\u200c?ಚೇಂಜ್|ಗೇಟ್|ಲಿಫ್ಟ್")
+_AT_HOME = _rx(r"\bwedding\b|\bmarriage\b|\bfunction\b|\bevent\b|\bowner\b|\bteam\b|\bstaff\b", "పెళ్లి|పెళ్ళి|ఫంక్షన్|ఓనర్", "शादी|फंक्शन|ओनर", "ಮದುವೆ|ಫಂಕ್ಷನ್|ಓನರ್")   # a reason to close, and no other subject
+_TILL = _rx(r"\b(?:till|until|upto|up to|only)\b", "వరకు|వరకూ|దాకా|మాత్రమే", f"{_B}(?:तक|सिर्फ|केवल){_E}", "ವರೆಗೆ|ವರೆಗೂ|ತನಕ|ಮಾತ್ರ")
 _DO_NOT_OPEN = _rx(r"(?:\bnot|n['’]t|\bnever)\s+(?:be\s+)?(?:open|working)\b", "తెరవ(?:ం|ము|రు|దు)|తీయ(?:ం|ము|రు)|తెరిచి ఉండ[దం]", "नहीं (?:खुल|खोल)|खुल\\S* नहीं", "ತೆರೆಯುವುದಿಲ್ಲ|ತೆರೆಯಲ್ಲ|ತೆಗೆಯಲ್ಲ|ತೆಗೆಯುವುದಿಲ್ಲ")
 _NOT_THERE = _rx("ఉండదు|ఉండం", "नहीं (?:रहती|रहेगी|खुल)", "ಇರಲ್ಲ|ಇರೋದಿಲ್ಲ|ಇರುವುದಿಲ್ಲ|ತೆರೆದಿರ")
 _IF_SHUT = _rx(r"\b(?:if|when|before|after|once|unless)\b", "ఉంటే|ఉన్నప్పుడు|అయితే|ముందు", f"{_B}(?:अगर|यदि|जब){_E}|से पहले", "ಇದ್ದರೆ|ಇದ್ರೆ|ಇದ್ದಾಗ|ಮೊದಲು|ಮುಂಚೆ")
@@ -653,7 +660,7 @@ def _more_than_the_hours(lines: Sequence[str], today: date, spans: Sequence[tupl
         near = f"{line} {following}" if len(line.split()) <= 3 else line   # "Lunch break." and then "Half an hour."
         more = bool(times) or bool(_BREAK.search(line) and _A_WHILE.search(near)) or bool((_BREAK.search(line) or _SHUT.search(line) or _A_WHILE.search(line)) and _MIDDAY.search(near))
         extra = extra or more
-        if more or _BREAK.search(line):
+        if _BREAK.search(line) or more and (not times or any(x < m < y for t in times for m in t.on_the_day() for x, y in spans)):   # (a time outside the saved hours is no break: "the parking gate closes at 9 pm")
             pair = len(times) == 2 and times[1].role == "to"
             alone = len(times) == 1 and times[0].role == "from" and bool(_BREAK.search(line))   # "lunch from 1", "లంచ్ ఒకటి నుంచి రెండు": three hours at the most
             breaks = [*breaks, (times[0].minute, times[1].minute if pair else (times[0].minute + 180) % 720)] if breaks is not None and (pair or alone) else None
@@ -664,24 +671,40 @@ def _more_than_the_hours(lines: Sequence[str], today: date, spans: Sequence[tupl
 
 def _closing_noted(lines: Sequence[str], today: date, spans: Sequence[tuple[int, int] | None], saved: frozenset[str]) -> bool:
     """Do the notes speak of any closing beyond the saved closed days, the saved hours and a break in the day ("closed today for a wedding", "24 to 27 December closed", "Closed for Diwali")? With a date or without: the code does not weigh it."""
-    ends = {m for s in spans if s is not None for m in s}
-    for clause in (c for line in lines for sentence in _sentences(nfc(line)) for c in _clauses(sentence)):
-        if not (_CLOSING_NOTED.search(clause) or _DO_NOT_OPEN.search(clause)) or _NO_HOLIDAY.search(clause):
-            continue
-        if _NOT.search(clause) and not _DO_NOT_OPEN.search(clause):
-            continue   # "never closed"
-        named = {d for _, _, d in clock_words.dates(clause, today)}
-        times = _note_times(clause, today)
-        opened = [m.end() for m in _OPEN.finditer(clause)]
-        days = opened and _days_named(clause[opened[-1]:]) or _days_named(clause)   # "Monday to Saturday open Sunday closed"
-        special = _IS_TODAY.search(clause) or _IS_TOMORROW.search(clause) or _IS_DAY_AFTER.search(clause) or _THIS_WEEK.search(clause) or _FESTIVAL.search(clause) or named
-        if not special and days and all(spans[d] is None for d in days):
-            continue
-        if not special and not days and (times and (all(ends & set(t.on_the_day()) for t in times) or times[0].role == "from" and any(a < m < b for m in times[0].on_the_day() for a, b in (s for s in spans if s is not None))) or _BREAK.search(clause) or _MIDDAY.search(clause)):
-            continue
-        if named and all(d.isoformat() in saved for d in named) and not re.search(r"\d", clock_words.plain(_no_dates(clause, today))):
-            continue
-        return True
+    open_spans = [s for s in spans if s is not None]
+    ends, longest = {m for s in open_spans for m in s}, max((b - a for a, b in open_spans), default=0)
+
+    def weekly(days: set[int]) -> bool:
+        return bool(days) and all(spans[d] is None for d in days)
+
+    def passing(text: str) -> bool:   # a date, today, this week, a festival
+        return bool(_IS_TODAY.search(text) or _IS_TOMORROW.search(text) or _IS_DAY_AFTER.search(text) or _THIS_WEEK.search(text) or _FESTIVAL.search(text) or clock_words.dates(text, today))
+
+    for sentence in (s for line in lines for s in _sentences(nfc(line))):
+        said = _NO_CLOSING.sub(" ", _NO_HOLIDAY.sub(" ", sentence))
+        named = {d for _, _, d in clock_words.dates(said, today)}
+        if named and all(d.isoformat() in saved for d in named) and not re.search(r"\d", clock_words.plain(_no_dates(said, today))):
+            continue   # the saved closed date once more
+        thing = bool(clock_words._MONEY.search(said) or _A_THING.search(said) or _OTHERS.search(_AT_HOME.sub(" ", said)) or _COMES.search(said))
+        till = bool(_TILL.search(_no_dates(said, today)))
+        if not thing and (passing(said) or till and bool(_days_named(said))) and (not _OPEN.search(said) or till and passing(_FESTIVAL.sub(" ", said))):
+            return True   # (a) a line about certain days that does not simply say "open" ("on Diwali we are open till 10" does)
+        for clause in _clauses(said):   # (b) the shop is shut or not there
+            special, days = passing(clause), _days_named(clause)
+            opened = [m.end() for m in _OPEN.finditer(clause)]
+            days = opened and _days_named(clause[opened[-1]:]) or days   # "Monday to Saturday open Sunday closed"
+            not_there = bool(_DO_NOT_OPEN.search(clause) or _NO_SHOP_THEN.search(clause))
+            half = bool(_HALF_DAY.search(clause)) and (special or not days or any(s is not None and s[1] - s[0] >= longest for s in (spans[d] for d in days)))
+            if not (_CLOSING_NOTED.search(clause) or not_there or half) or thing and not (_SHOP.search(clause) or special and _SHUT.search(clause)):
+                continue
+            if _NOT.search(clause) and _SHUT.search(clause) and not not_there:
+                continue   # "never closed"
+            if not special and (weekly(days) or not days and weekly(_days_named(said))):
+                continue   # "Sunday closed", "Weekly holiday: Sunday"
+            times = _note_times(clause, today)
+            if not special and not half and not days and (times and (all(ends & set(t.on_the_day()) for t in times) or times[0].role == "from" and any(a < m < b for m in times[0].on_the_day() for a, b in open_spans)) or _BREAK.search(clause) or _MIDDAY.search(clause)):
+                continue   # the saved hours, or a break
+            return True
     return False
 
 

@@ -196,3 +196,29 @@ def test_smaller_things_of_the_review() -> None:
         assert not asked(caller, DAY).days, caller
     assert [d.day for d in asked("25 కి షాప్ ఉంటుందా?", DAY).days] == [25] and [d.day for d in asked("నవంబర్ ముప్పైకి షాప్ ఉంటుందా?", DAY).days] == [30]
     assert g("రాత్రి ఒంబత్తూవరె గంటెగె అంగడి ఇరుత్తా?", now=DAY).ready_answer("te").startswith("లేదండీ")
+
+
+# ------------------------------------------------------------------------------------------------ the many ways a note says it (re-check of 24 Dec 2026)
+CLOSINGS = ["ఈ రోజు షాప్ ఉండదు", "డిసెంబర్ 24న షాప్ ఉండదు", "షాప్ ఈ రోజు లేదు", "మేము ఈ రోజు ఉండం", "आज दुकान नहीं है", "दुकान आज नहीं खुलेगी", "ಇವತ್ತು ಅಂಗಡಿ ಇರಲ್ಲ", "ಇವತ್ತು ನಾವು ಇರಲ್ಲ", "Holidays: 24 December, 1 January.", "No work on 24 December.", "We are away till 28 December.",
+            "Out of station until 27 December.", "Shop not available till Monday.", "Today we work half day.", "Today only till 5 pm.", "ఈ రోజు 5 గంటల వరకు మాత్రమే", "आज सिर्फ 5 बजे तक", "ಇವತ್ತು 5 ಗಂಟೆವರೆಗೆ ಮಾತ್ರ", "Owner is on leave, shop closed.", "Shop closed for a family function.", "Our wedding on 24 December.",
+            "Closed for wedding.", "We are closed because of the owner's marriage.", "Shop closed, reopens Monday.", "Saturday half day.", "House warming on 24 December.", "This week we are in Tirupati.", "Diwali, 8 November"]
+ORDINARY = ["Our wedding sarees start at 5000.", "Our wedding collection is on the first floor.", "Family wedding shopping, extra discount.", "Close to the bus stand.", "Leave your slippers outside.", "Please leave your number.", "Closed neck blouses are stitched here.", "बंद गला सूट 2000 से", "బంద్ గళా సూట్లు ఉన్నాయి",
+            "Stock closing sale from Rs 500.", "The parking gate closes at 9 pm.", "Website orders closed.", "Exchange is closed after 7 days.", "Weekly holiday: Sunday", "Holidays: Sunday", "Sunday holiday, other days 10:30 to 8:30.", "ఆదివారం షాప్ ఉండదు", "रविवार को दुकान नहीं खुलती", "ಭಾನುವಾರ ಅಂಗಡಿ ಇರಲ್ಲ", "We are 5 minutes away from the bus stand.",
+            "షాపులో పార్కింగ్ లేదు", "दुकान में ट्रायल रूम नहीं है", "ಅಂಗಡಿಯಲ್ಲಿ ಪಾರ್ಕಿಂಗ್ ಇಲ್ಲ", "Diwali offer till 8 November", "New Diwali collection this week.", "We never close on Saturday.", "No holidays except Sunday", "This design is not available in red.", "పెళ్లి చీరలు 5000 నుంచి", "शादी की साड़ियाँ 5000 से", "ಮದುವೆ ಸೀರೆ 5000 ರಿಂದ", "Holiday collection has arrived.",
+            "Diwali, 8 November, open 10 to 2", "Monday to Saturday from 10:30 to 8:30."]
+
+
+@pytest.mark.parametrize("notes", CLOSINGS)
+def test_every_way_to_note_a_closing(notes: str) -> None:
+    now = datetime(2026, 12, 24, 11, 0, tzinfo=IST)
+    for caller, said, language in (("I want to come at 6 pm, is the shop open?", "The shop is closed at that time.", "en"), ("Are you open now?", "No, we are closed today.", "en"), ("సాయంత్రం 6 కి వద్దామని షాప్ ఉంటుందా?", "ఈ రోజు షాప్ మూసి ఉంటుంది అండీ.", "te"), (CALL_26, "ఆ సమయానికి షాప్ మూసి ఉంటుంది అండీ.", "te")):
+        x = g(caller, notes=notes, now=now)
+        assert x.ready_answer(language) == "" and x.check(said, language) == said
+
+
+@pytest.mark.parametrize("notes", ORDINARY)
+def test_ordinary_notes_keep_the_protection(notes: str) -> None:
+    for now in (DAY, NIGHT):
+        x = g(CALL_26, notes=notes, now=now)
+        assert not x._notes.closing
+        assert "మూసి" not in x.check(SAID_26, "te")
