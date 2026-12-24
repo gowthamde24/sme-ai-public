@@ -497,6 +497,22 @@ def test_a_link_whose_pass_crashes_is_put_back() -> None:
     assert back == [("google_calendar", TENANT_A.id)]
 
 
+@pytest.mark.parametrize(("code", "waits"), [("unavailable", 1), ("revoked", 0)])
+def test_a_token_that_fails_without_being_revoked_waits_before_the_next_try(code: str, waits: int) -> None:
+    w = World()
+    w.connect()
+    back: list[tuple[str, uuid.UUID]] = []
+    w.db.claim_failed = lambda token, kind, ref: back.append((kind, ref))  # type: ignore[attr-defined]
+    w.db.add_visit(TENANT, start=soon(24))
+
+    def no_token(_: str) -> str:
+        raise GoogleError(code, 503)
+
+    w.google.access_token = no_token  # type: ignore[method-assign]
+    w.tick()
+    assert back == [("google_calendar", TENANT_A.id)] * waits, "a revoked one asks the Owner to connect again instead"
+
+
 def test_the_worker_runs_the_pass_each_tick_and_a_crash_never_fails_the_tick(monkeypatch: pytest.MonkeyPatch) -> None:
     from app.scheduler.worker import Worker
 

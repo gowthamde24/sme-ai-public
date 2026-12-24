@@ -4,7 +4,7 @@
 --   * public.scheduler_lead_reads_pending dropped a lead without usable words AFTER the limit of 3 and forgot a read that gave nothing. Now: only leads with words are chosen, turns per shop, and a read that gave nothing waits.
 --   * public.scheduler_line_reserves_due took 50 held first months and THEN dropped those of verified shops. The same conditions are now asked before the limit. Nothing about the amount, the conditions or the refund itself changes.
 --   * public.scheduler_gcal_links and public.scheduler_cal_outlook_links gave the first 50 shops by id, due or not: the 51st shop was never synced. Now: only shops with something to do, the one synced longest ago first.
---   * workspace.claim_waits + public.scheduler_claim_failed(kind, ref): the worker says that a row failed; it waits 2, 4, 8 ... minutes (a reply and a calendar at most an hour, a lead read at most three hours) and is then offered again.
+--   * workspace.claim_waits + public.scheduler_claim_failed(kind, ref): the worker says that a row failed; it waits 2, 4, 8 ... minutes (a reply at most a quarter of an hour, a calendar and a refund at most an hour, a lead read at most three hours) and is then offered again.
 --     It is never dropped: a reply is offered until its 24 hours are over, and every failure is an ERROR line of the worker. A reply still goes out once: the submit functions and their one row per message are unchanged.
 --   * The search of the replies, the lead reads and the calendars begins with another shop every pass and ends after 4 seconds with what it found: the scheduler's statements end at 8 seconds, and a pass that is cut off gives nobody anything.
 --   * public.scheduler_outreach_run: a closed shop with more than 500 due calls keeps their order (see the last block).
@@ -15,7 +15,7 @@
 --   drop function public.scheduler_claim_failed(text, uuid); drop function public.scheduler_mail_failed(text, uuid, uuid, integer); drop function app.claim_wait(text, uuid, uuid, timestamptz, integer, boolean, integer); drop function app.mail_ref(text, uuid, text); drop table workspace.claim_waits; drop index public.enquiries_whatsapp_received_idx; scheduler_outreach_run again as 20261231998803 leaves it (the two replacements of the last block turned around). (20261231998803 does not depend on this one.)
 
 create table workspace.claim_waits (
-  kind         text not null check (kind in ('auto_reply', 'away_reply', 'lead_read', 'google_calendar', 'outlook', 'templates', 'mail_lapse', 'mail_pending', 'mail_trial', 'mail_usage', 'mail_receipt')),
+  kind         text not null check (kind in ('auto_reply', 'away_reply', 'lead_read', 'google_calendar', 'outlook', 'templates', 'line_refund', 'mail_lapse', 'mail_pending', 'mail_trial', 'mail_usage', 'mail_receipt')),
   ref          uuid not null,
   workspace_id uuid not null references public.tenants (id) on delete restrict,
   tries        integer not null default 1 check (tries >= 1),
@@ -33,7 +33,8 @@ comment on table workspace.claim_waits is 'Rows of the worker''s passes that fai
 
 create index enquiries_whatsapp_received_idx on public.enquiries (tenant_id, received_at, id) where channel = 'whatsapp';
 
--- one failure is written down: the next try is after 2, 4, 8 ... minutes, at most p_most minutes. p_fresh: it went well since the last failure, so the count starts anew (as after a quiet day)
+-- one failure is written down: the next try is after 2, 4, 8 ... minutes, at most p_most minutes. The count starts anew after a quiet day, when it went well since the last failure (p_fresh), and when a mail reached more of the owners than before:
+-- the tries from before the first of them had it say nothing about the address of the second
 create function app.claim_wait(p_kind text, p_ref uuid, p_tenant uuid, p_now timestamptz, p_most integer, p_fresh boolean default false, p_sent integer default 0) returns jsonb
 language plpgsql
 set search_path = ''
@@ -43,7 +44,7 @@ declare
 begin
   delete from workspace.claim_waits x where x.last_at < now() - interval '3 days';
   insert into workspace.claim_waits as x (kind, ref, workspace_id, tries, last_at, next_at, sent) values (p_kind, p_ref, p_tenant, 1, p_now, p_now, p_sent)
-  on conflict (kind, ref) do update set tries = case when p_fresh or x.last_at < p_now - interval '1 day' then 1 else x.tries + 1 end, last_at = p_now, sent = greatest(x.sent, excluded.sent)
+  on conflict (kind, ref) do update set tries = case when p_fresh or excluded.sent > x.sent or x.last_at < p_now - interval '1 day' then 1 else x.tries + 1 end, last_at = p_now, sent = greatest(x.sent, excluded.sent)
   returning * into w;
   update workspace.claim_waits x set next_at = p_now + least(power(2, least(w.tries, 10)), p_most) * interval '1 minute' where x.kind = p_kind and x.ref = p_ref returning * into w;
   return jsonb_build_object('tries', w.tries, 'next_at', w.next_at);
@@ -62,7 +63,7 @@ begin
   if not app.is_scheduler() then
     perform app.scheduler_error('deny');
   end if;
-  if p_ref is null or p_kind is null or p_kind not in ('auto_reply', 'away_reply', 'lead_read', 'google_calendar', 'outlook', 'templates') then
+  if p_ref is null or p_kind is null or p_kind not in ('auto_reply', 'away_reply', 'lead_read', 'google_calendar', 'outlook', 'templates', 'line_refund') then
     perform app.scheduler_error('invalid');
   end if;
   v_tenant := case
@@ -72,8 +73,8 @@ begin
   if v_tenant is null then
     perform app.scheduler_error('reference');
   end if;
-  return app.claim_wait(p_kind, p_ref, v_tenant, case when p_kind in ('auto_reply', 'away_reply') then app.outbox_now() else now() end,   -- the clock its pass reads
-    case when p_kind in ('lead_read', 'templates') then 180 else 60 end,
+  return app.claim_wait(p_kind, p_ref, v_tenant, case when p_kind in ('auto_reply', 'away_reply', 'line_refund') then app.outbox_now() else now() end,   -- the clock its pass reads
+    case when p_kind in ('auto_reply', 'away_reply') then 15 when p_kind in ('lead_read', 'templates') then 180 else 60 end,   -- a customer waits for a reply
     p_kind = 'lead_read' and exists (select 1 from public.lead_profiles p join workspace.claim_waits x on x.kind = 'lead_read' and x.ref = p.lead_id where p.lead_id = p_ref and p.ai_read_at > x.last_at));
 end;
 $$;
@@ -296,6 +297,7 @@ begin
   end if;
   v_def := replace(v_def, v_old, $q$(select r.tenant_id, r.due_at from telephony.line_reserves r left join telephony.business_clients c on c.tenant_id = r.tenant_id
                             where r.state = 'held' and (c.state is null or c.state <> 'verified') and (r.due_at < app.outbox_now() or c.state = 'stuck')   -- the same conditions as before, now asked before the limit
+                              and not exists (select 1 from workspace.claim_waits q where q.kind = 'line_refund' and q.ref = r.tenant_id and q.next_at > app.outbox_now())   -- failed a moment ago: not before its time
                             order by r.due_at, r.tenant_id limit least(greatest(coalesce(p_limit, 50), 1), 200)) x
                      left join telephony.business_clients b on b.tenant_id = x.tenant_id), '[]'::jsonb);$q$);
   execute v_def;

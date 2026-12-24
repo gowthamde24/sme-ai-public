@@ -17,6 +17,7 @@ from contextlib import suppress
 from typing import Any, Protocol
 
 from app.business_kyc import rules
+from app.claim_waits import OverRpc, put_back
 from app.errors import ApiError
 from app.rpc_base import RpcClient
 from app.telephony.voicelink_api import VoicelinkApi, VoicelinkError
@@ -294,8 +295,9 @@ class BusinessKycService:
                 released += 1
             except TokenRejected:
                 raise
-            except Exception as exc:   # one shop's refund that fails never stops the refunds after it; it is tried again on the next pass (a refund happens once: the reserve's state decides)
+            except Exception as exc:   # one shop's refund that fails never stops the refunds after it; it is tried again after a wait (a refund happens once: the reserve's state decides)
                 log.error("business_kyc reserve_refund_failed (%s)", exc.__class__.__name__)
+                put_back(OverRpc(rpc), system_token, "line_refund", uuid.UUID(str(item["tenant_id"])))   # after a wait, so it does not hold the place of the others
         return released
 
     def note_stock(self, system_token: str, rpc: Any) -> None:

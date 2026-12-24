@@ -85,7 +85,7 @@ select is((select got[5] from scene_1), (0)::text, 'A5: it waits');
 select is((select got[6] from scene_1), (true)::text, 'A6: the others do not');
 select is((select got[8] from scene_1), (true)::text, 'A7: after 2 minutes it is offered again: no message is lost');
 select is((select got[10] from scene_1), '2 00:04:00', 'A8: the second time it waits 4 minutes');
-select is((select got[13] from scene_1), '01:00:00', 'A9: never more than an hour');
+select is((select got[13] from scene_1), '00:15:00', 'A9: never more than a quarter of an hour');
 select is((select got[14] from scene_1), (0)::text, 'A10: nothing is marked as answered');
 
 -- B. the "we are away" reply
@@ -120,6 +120,11 @@ select tests.rid('t' || n), 49900, 'held', tests.rid('ref' || n), app.outbox_now
 insert into telephony.business_clients (tenant_id, client_id, state, created_by) select tests.rid('t' || n), 1000 + n, case when n = 56 then 'stuck' else 'verified' end, tests.uid('a_owner') from generate_series(1, 56) n;
 select is((select string_agg(e ->> 'tenant_id', ',') from jsonb_array_elements(pg_temp.sch('select public.scheduler_line_reserves_due(50)::text')::jsonb) e), tests.rid('t57') || ',' || tests.rid('t56'), 'D1: 55 verified shops take no place; exactly the two that are due, the oldest first');
 select is((select e ->> 'client_id' from jsonb_array_elements(pg_temp.sch('select public.scheduler_line_reserves_due(50)::text')::jsonb) e where e ->> 'tenant_id' = tests.rid('t56')::text), '1056', 'D2: with the client, as before');
+select is(pg_temp.failed('line_refund', tests.rid('t57'))::jsonb ->> 'tries', '1', 'D2a: a refund that failed is written down');
+select is((select string_agg(e ->> 'tenant_id', ',') from jsonb_array_elements(pg_temp.sch('select public.scheduler_line_reserves_due(1)::text')::jsonb) e), tests.rid('t56')::text, 'D2b: it waits and the one place goes to the next');
+select pg_temp.pin(now() + interval '3 minutes');
+select is(jsonb_array_length(pg_temp.sch('select public.scheduler_line_reserves_due(50)::text')::jsonb), 2, 'D2c: after its wait it is offered again');
+select pg_temp.pin(now());
 update telephony.line_reserves set state = 'refunded', closed_at = now() where tenant_id in (tests.rid('t56'), tests.rid('t57'));
 select is(pg_temp.sch('select public.scheduler_line_reserves_due(50)::text'), '[]', 'D3: what was given back is not offered again');
 
@@ -162,9 +167,14 @@ select pg_temp.pin(now() + interval '3 minutes');
 select is((select e ->> 'sent' from jsonb_array_elements(pg_temp.trial(10)) e, first_mail f where e ->> 'tenant_id' = f.r ->> 'tenant_id'), '1', 'G5: it comes back with who has it');
 select pg_temp.mail_failed(r, 2) from first_mail;
 select pg_temp.mail_failed(r, 0) from first_mail;
-select is((select sent || ' ' || tries from workspace.claim_waits where kind = 'mail_trial'), '2 3', 'G6: who has the mail is never forgotten');
+select is((select sent || ' ' || tries from workspace.claim_waits where kind = 'mail_trial'), '2 2', 'G6: who has the mail is never forgotten; the count starts anew when more of them have it');
+delete from workspace.claim_waits where kind = 'mail_trial';
+select pg_temp.mail_failed(r, 0) from first_mail, generate_series(1, 4);
+select is((select sent || ' ' || tries from workspace.claim_waits where kind = 'mail_trial'), '0 4', 'G6a: four tries, nobody has it');
+select is((select pg_temp.mail_failed(r, 1) ->> 'tries' from first_mail), '1', 'G6b: the first owner has it: the tries before that do not count against the second');
+select is((select pg_temp.mail_failed(r, 1) ->> 'tries' from first_mail), '2', 'G6c: from then on they do');
 update workspace.claim_waits set tries = 30;
-select pg_temp.mail_failed(r, 2) from first_mail;
+select pg_temp.mail_failed(r, 1) from first_mail;
 select is((select (next_at - last_at)::text from workspace.claim_waits where kind = 'mail_trial'), '06:00:00', 'G7: a mail waits six hours at most');
 select is((select pg_temp.sc('a_owner', format('select public.scheduler_mail_failed(%L, %L, %L, 0)::text', 'mail_trial', r ->> 'tenant_id', r ->> 'wait_ref')) from first_mail), 'ERR:42501', 'G8: the worker only');
 select is(pg_temp.sch(format('select public.scheduler_mail_failed(%L, %L, %L, 3)::text', 'mail_trial', tests.tid('a'), gen_random_uuid())), 'ERR:22023', 'G9: 0, 1 or 2');

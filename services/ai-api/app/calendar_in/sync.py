@@ -98,6 +98,8 @@ class OutlookSync:
             grant = self._ms.refresh(secret["refresh_token"])
         except MicrosoftError as exc:
             self._repo.link_failed(token, tenant, "token", exc.code, exc.code == "revoked")
+            if exc.code != "revoked":
+                put_back(self._repo, token, "outlook", tenant)   # its appointments would be due again at once
             return None
         if grant.refresh_token != secret["refresh_token"]:
             self._vault.put(tenant, KIND, {"refresh_token": grant.refresh_token})   # Microsoft rotates it: the new one replaces the old at once

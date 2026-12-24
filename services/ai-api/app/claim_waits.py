@@ -26,7 +26,18 @@ def put_back(repository: Any, token: str, kind: str, ref: uuid.UUID) -> None:
         logger.error("a failed row could not be put back: %s (%s)", kind, exc.__class__.__name__)
 
 
-ENOUGH_TRIES = 5   # (half an hour) after this many tries a mail that some of the owners have is done: the address of the others does not work
+class OverRpc:
+    """For a pass that calls the database without a repository of its own."""
+
+    def __init__(self, rpc: Any) -> None:
+        self._rpc = rpc
+
+    def claim_failed(self, token: str, kind: str, ref: uuid.UUID) -> Any:
+        return self._rpc.call(token, "scheduler_claim_failed", {"p_kind": kind, "p_ref": str(ref)})
+
+
+ENOUGH_TRIES = 8   # (about four hours, the database counts from the first owner who has it) after this many tries a mail that some of the owners have is done: the address of the others does not work.
+# It must stay well inside the 24 hours in which the mail service knows a mail again: until then the owner who has it gets nothing twice
 
 
 def mail_owners(repository: Any, token: str, kind: str, tenant: uuid.UUID, item: dict[str, Any], send: Callable[[str], bool], mark: Callable[[], None]) -> bool:
@@ -42,7 +53,10 @@ def mail_owners(repository: Any, token: str, kind: str, tenant: uuid.UUID, item:
     if sent < 2:
         logger.warning("%s: a mail did not reach every owner of a shop, it waits (%s)", kind, "refused" if emails else "no address")
     tries = _mail_failed(repository, token, kind, tenant, item, sent)
-    return sent == 1 and tries >= ENOUGH_TRIES and _marked(kind, mark)
+    if sent != 1 or tries < ENOUGH_TRIES:
+        return False
+    _mail_failed(repository, token, kind, tenant, item, 2)   # nobody gets it any more: written down first, so a mark that keeps failing never sends a second mail
+    return _marked(kind, mark)
 
 
 def _one(kind: str, send: Callable[[str], bool], address: str) -> bool:

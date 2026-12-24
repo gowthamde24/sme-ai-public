@@ -178,6 +178,8 @@ class GoogleCalendarSync:
             access = self._google.access_token(secret.refresh_token)
         except GoogleError as exc:
             self._repo.link_failed(token, tenant, "token", exc.code, exc.code == "revoked")
+            if exc.code != "revoked":
+                put_back(self._repo, token, "google_calendar", tenant)   # its appointments would be due again at once
             return
         calendar = str(link.get("calendar_id") or PRIMARY)   # the calendar the Owner chose (primary by default)
         if link.get("events_due"):

@@ -509,17 +509,22 @@ def test_the_workers_release_gives_back_a_reserve_held_too_long_and_is_idempoten
 def test_one_refund_that_fails_does_not_stop_the_refunds_after_it(caplog: pytest.LogCaptureFixture) -> None:
     _, _, _, kyc = world()
     asked: list[str] = []
+    waits: list[tuple[str, str]] = []
 
     class Rpc:
         def call(self, token: str, fn: str, args: dict[str, Any]) -> Any:
             if fn == "scheduler_line_reserves_due":
                 return [{"tenant_id": str(TENANT_A.id), "client_id": None}, {"tenant_id": str(TENANT_B.id), "client_id": None}]
+            if fn == "scheduler_claim_failed":
+                waits.append((args["p_kind"], args["p_ref"]))
+                return {"tries": 1}
             asked.append(args["p_tenant_id"])
             if args["p_tenant_id"] == str(TENANT_A.id):
                 raise RepositoryError("down")
             return {"refunded": True}
 
     assert kyc.release_due("sys", Rpc()) == 1 and asked == [str(TENANT_A.id), str(TENANT_B.id)]
+    assert waits == [("line_refund", str(TENANT_A.id))], "the one that failed waits"
     assert any(r.levelname == "ERROR" for r in caplog.records)
 
 

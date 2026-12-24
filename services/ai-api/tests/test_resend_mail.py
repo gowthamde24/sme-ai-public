@@ -202,11 +202,15 @@ def test_a_mail_that_went_out_but_was_not_marked_is_only_marked_the_next_time_ne
     assert TrialReminders(later, sender).run("t") == 1 and later.marked == [(TENANT, 11)] and len(sender.sent) == 4
 
 
-def test_a_mail_one_owner_cannot_get_waits_and_is_done_after_five_tries() -> None:
+def test_a_mail_one_owner_cannot_get_waits_and_is_done_after_eight_tries() -> None:
     repo, sender = WaitingRepo([item(11, wait_ref=REF)]), RefusesB()
     assert TrialReminders(repo, sender).run("t") == 0 and repo.marked == [] and repo.waits == [("mail_trial", 1)]
-    fifth = WaitingRepo([item(11, wait_ref=REF, sent=1)], tries=5)
-    assert TrialReminders(fifth, sender).run("t") == 1 and fifth.marked == [(TENANT, 11)]
+    seventh = WaitingRepo([item(11, wait_ref=REF, sent=1)], tries=7)
+    assert TrialReminders(seventh, sender).run("t") == 0 and seventh.marked == []
+    eighth = WaitingRepo([item(11, wait_ref=REF, sent=1)], tries=8)
+    assert TrialReminders(eighth, sender).run("t") == 1 and eighth.marked == [(TENANT, 11)]
+    no_mark = WaitingRepo([item(11, wait_ref=REF, sent=1)], tries=8, mark_fails=True)
+    assert TrialReminders(no_mark, sender).run("t") == 0 and no_mark.waits == [("mail_trial", 1), ("mail_trial", 2)], "given up: from now on it is only marked, nobody gets it again"
     nobody = WaitingRepo([item(11, wait_ref=REF, emails=[])], tries=9)
     assert TrialReminders(nobody, sender).run("t") == 0 and nobody.marked == [] and nobody.waits == [("mail_trial", 0)], "nobody was told: never marked"
 
