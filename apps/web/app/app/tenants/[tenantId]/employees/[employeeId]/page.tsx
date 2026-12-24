@@ -18,7 +18,7 @@ import { employeeScreens, jobsScreens, outgoingCallScreens } from "@/lib/screens
 import { TALK_WORDS } from "@/lib/browser-voice/talk-words";
 import { readVoicePicker } from "@/lib/voice-picker/source";
 
-import { loadActivityAction, patchEmployeeAction, previewEmployeeAction, setEmployeePhoneAction, setEmployeeStatusAction, setEmployeeVoiceAction } from "../actions";
+import { loadActivityAction, loadEmployeeAction, patchEmployeeAction, previewEmployeeAction, setEmployeePhoneAction, setEmployeeStatusAction, setEmployeeVoiceAction } from "../actions";
 import { addCallPersonAction, loadCallListAction, releaseCallPersonAction, saveOutgoingGoalAction, setCallAgreementAction, startCallsAction } from "../outgoing-actions";
 
 export const metadata = { title: `AI employee · ${BRAND_NAME}` };
@@ -61,7 +61,7 @@ export default async function EmployeeRoute({ params, searchParams }: PageProps<
         <section data-part="emp-na" className="mt-5 flex flex-col gap-3 rounded-xl border border-line bg-surface p-4 md:p-6">
           <p className="m-0 text-ink">{words["emp.err.unavailable"]}</p>
           <p className="m-0">
-            <Link href={`${base}/employees`} prefetch={false} className="font-semibold text-brand-text underline underline-offset-2">
+            <Link href={`${base}/jobs`} prefetch={false} className="font-semibold text-brand-text underline underline-offset-2">
               {words["emp.page.back"]}
             </Link>
           </p>
@@ -82,6 +82,7 @@ export default async function EmployeeRoute({ params, searchParams }: PageProps<
   const actions: PageActions = {
     patch: patchEmployeeAction.bind(null, tenantId, employeeId),
     setStatus: setEmployeeStatusAction.bind(null, tenantId, employeeId),
+    look: loadEmployeeAction.bind(null, tenantId, employeeId),
     setVoice: setEmployeeVoiceAction.bind(null, tenantId, employeeId),
     setPhone: setEmployeePhoneAction.bind(null, tenantId, employeeId),
     preview: previewEmployeeAction.bind(null, tenantId, employeeId),

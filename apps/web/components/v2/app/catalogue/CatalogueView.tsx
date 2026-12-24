@@ -241,7 +241,7 @@ export function CatalogueView({ ds = false, title = null, base, words, role, que
                         <span className="block truncate text-[15px] text-muted">{vocab(words, "fabric", item.fabric, item.fabric_label)}</span>
                       </span>
                       <span className="shrink-0 text-right text-[15px]">
-                        <span className="block font-semibold text-ink">{priceOf(item)}</span>
+                        <span className="block font-semibold text-ink">{priceOf(item, words)}</span>
                         {badgesOf(item).map((b) => (
                           <span key={b} data-badge={b} className="block text-sm text-muted">
                             {say(words, b === "inactive" ? "catalogue.v6.draft" : `catalogue.stock.${b}`)}

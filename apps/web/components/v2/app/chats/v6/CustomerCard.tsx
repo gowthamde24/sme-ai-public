@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { DecisionResult } from "@/components/v2/app/today/actions-types";
 import type { CustomerHead, TimelineItem } from "@/lib/api/customer-timeline";
 import { chatTime } from "@/lib/chats/display";
+import { HISTORY_MAX, notInChat } from "@/lib/chats/history";
 
 import { makeT, type Words } from "../../words";
 import { QuoteOutcome } from "./Lazy";
@@ -28,8 +29,8 @@ const row = (label: string, value: string | null) => (value ? { label, value } :
 const h4 = "m-0 mb-1.5 text-[11.5px] font-bold uppercase tracking-[0.08em] text-muted";
 
 /**
- * The right column of the Chats page (approved mock): CUSTOMER (name, where from, interested in, how many, budget, event: the profile the API already keeps, one line each with the value at the right), OPEN QUOTE (the amount with Approve) and HISTORY (the calls, messages, quotes and visits, newest
- * first, each with its time and an orange dot). It reads the customer's lead and timeline; a read that fails says so in its place. The number is not shown. On a phone it is its own screen, reached from the chat.
+ * The right column of the Chats page (approved mock): CUSTOMER (name, where from, interested in, how many, budget, event: the profile the API already keeps, one line each with the value at the right), OPEN QUOTE (the amount with Approve) and HISTORY (what the chat beside it does not show: calls, visits, quotes, orders, follow-ups and outcomes, newest
+ * first, each with its time and an orange dot; the messages are in the chat). It reads the customer's lead and timeline; a read that fails says so in its place. The number is not shown. On a phone it is its own screen, reached from the chat.
  */
 export function CustomerCard({ words, base, leadId, name, head, timeline, source, now, approve, backHref }: CustomerCardProps) {
   const t = makeT(words);
@@ -37,7 +38,7 @@ export function CustomerCard({ words, base, leadId, name, head, timeline, source
   const facts = [row(t("chats6.card.name"), name), row(t("chats6.card.source"), source), row(t("chats6.card.interested"), p?.product ?? null), row(t("chats6.card.quantity"), p?.quantity ?? null), row(t("chats6.card.budget"), p?.budget ?? null), row(t("chats6.card.event"), p?.timeline ?? null)].filter((x): x is { label: string; value: string } => x !== null);
   const quote = timeline?.find((i) => i.kind === "quote" && (i.target.type === "quote" || i.target.type === "material_quote") && /^[0-9a-f-]{36}$/.test(i.target.id));
   const total = quote?.detail.total_paise;
-  const history = (timeline ?? []).slice(0, 8);
+  const history = (timeline ?? []).filter(notInChat).slice(0, HISTORY_MAX);
   return (
     <aside className="flex min-w-0 flex-col gap-[18px] p-4 text-[13px]" data-chat="customer" aria-label={t("chats6.card.title")}>
       <Link href={backHref} className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-text lg:hidden">

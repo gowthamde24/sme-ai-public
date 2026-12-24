@@ -142,6 +142,10 @@ select is(pg_temp.ctx(pg_temp.msgof('c1', 'o1'), '2026-11-12T12:00:00+05:30') ->
 insert into public.enquiries (id, tenant_id, lead_id, channel, received_at, body, body_sha256, created_via)
 values (gen_random_uuid(), tests.tid('a'), tests.rid('o1_l'), 'whatsapp', '2026-11-12T11:45:00+05:30', 'Hello', repeat('b', 64), 'agent');
 select is(pg_temp.ctx(pg_temp.msgof('c1', 'o1'), '2026-11-12T12:00:00+05:30') ->> 'window_open', 'false', 'D5 even when the customer wrote an hour ago, an offer goes as the template, never as free text');
+select is(pg_temp.j(pg_temp.mc('o1', 'no'), 'state'), 'withdrawn', 'D6 (setup) "Stop promotions" between the evening and the morning ...');
+select is(pg_temp.ctx(pg_temp.msgof('c1', 'o1'), '2026-11-13T09:00:00+05:30') -> 'template', 'null'::jsonb, 'D7 ... the queued offer does not go');
+select is(pg_temp.ctx(pg_temp.msgof('c1', 'o1'), '2026-11-12T12:00:00+05:30') ->> 'window_open', 'false', 'D8 ... nor its words as plain text inside the 24 hours');
+select is(pg_temp.j(pg_temp.mc('o1', 'yes'), 'state'), 'granted', 'D9 (setup) Ravi says yes again');
 
 -- E. the weekly cap
 select is(pg_temp.osave('d1', 'Hello {{name}}, {{business}} has new arrivals: {{label}}. Visit us or reply here to know more. Reply STOP to unsubscribe.', 'tpl_offer', 'Second offer'), 'ok', 'E1 (setup) a second offer, two days later');

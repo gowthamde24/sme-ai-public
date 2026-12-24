@@ -25,7 +25,7 @@ const unique = () => `practice-${Date.now().toString(36)}`;
 /**
  * The Practice panel, on the RIGHT of every tab of My assistant (below the tab on a phone) (owner, 13 Nov 2026): the real orb; "Talk now" (the voice conversation IN PLACE, no popup; the voice is mocked on staging); "Call my phone" (the sandbox test call: it opens the Calls page's own test-call
  * form, which rings only a phone on the deployment's test list, never a customer's number); and the assistant's answers, each with "Teach this" (source "practice"; only the Owner and Admin get `teach`). Typing as a customer uses C1's practice endpoint, the same one as Talk training.
- * Nothing is called or sent from here. `practice` null = typing is not there; `testCallHref` null = test calls are not switched on, and the button says so.
+ * Nothing is called or sent from here. `practice` null = typing is not there; `testCallHref` null = no "Call my phone" at all (TEST_CALL_BUTTONS is off).
  */
 export function PracticePanel({ words, language, langName, practice, teach, testCallHref, voiceLanguage = null, employees = [] }: { /** the AI employees a spoken practice can be held with */ employees?: readonly PracticeEmployee[]; words?: Words; language: CallLang; langName: string; practice: PracticeFn | null; teach: TeachActions | null; testCallHref: string | null; /** The business's own language (its profile, the first one that is not English): the live conversation starts in it, with the recogniser pinned to it, and its voice speaks. Null: the app's language, detecting. */ voiceLanguage?: string | null }) {
   const t = makeT(words);
@@ -123,13 +123,9 @@ export function PracticePanel({ words, language, langName, practice, teach, test
               <Link href={testCallHref} data-part="practice-call" className={btnQuiet}>
                 {t("mya.p.call")}
               </Link>
-            ) : (
-              <button type="button" disabled data-part="practice-call" className={btnQuiet}>
-                {t("mya.p.call")}
-              </button>
-            )}
+            ) : null}
           </div>
-          <p className="m-0 text-center text-sm text-muted">{testCallHref ? t("mya.p.call.help") : t("mya.p.call.off")}</p>
+          {testCallHref ? <p className="m-0 text-center text-sm text-muted">{t("mya.p.call.help")}</p> : null}
         </div>
       )}
       <section aria-labelledby="mya-answers-h" data-part="practice-answers" className="flex flex-col gap-3 border-t border-line pt-4">

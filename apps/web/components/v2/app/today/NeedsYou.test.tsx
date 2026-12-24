@@ -26,6 +26,7 @@ import { NeedsProvider } from "./needs-store";
 import { todayWords } from "./today-word-keys";
 import { CALL_ID, MESSAGE_ID, NOW, U, VISIT_ID, WORDS, call, classic, fakeActions, outbox, proposal } from "./today-test-kit";
 import type { NeedsCard, OutboxCardMessage, Role } from "./types";
+import { visitRequestKey } from "./visit-request";
 
 // the tests of the cards draw the full cards at once; a test of the rows says so with `desktop()` (rows are what every screen draws, phone included)
 let compactNext = false;
@@ -911,6 +912,14 @@ describe("Needs you: a price question or a promise (C1, 15-16 Nov)", () => {
     const a = cardOf("Promised: send the lookbook");
     expect(within(a).getByText("We told Kavitha Gowda we would get back to them. Do it, then press Done.")).toBeInTheDocument();
     expect(a).not.toHaveTextContent(/ by /);
+  });
+  it("a visit request is a fixed line in the reader's language, with the chat to open and no 'Promised:' before it", () => {
+    board([ask({ kind: "follow_up", item: "Visit request: read the chat and confirm the day and time", neededBy: null })]);
+    const a = cardOf("Visit request: read the chat and confirm the day and time");
+    expect(within(a).getByRole("link", { name: "Open chat" })).toHaveAttribute("href", CHAT);
+    expect(visitRequestKey("Visit request changed: read the chat")).toBe("today.ask.visit_changed");
+    expect(visitRequestKey("send the lookbook")).toBeNull();
+    for (const lang of ["te", "hi", "kn"] as const) expect(appDict(lang)["today.ask.visit"]).not.toBe(appDict("en")["today.ask.visit"]);
   });
   it("as a row: the short badge, the title, Chat and Done; a deadline of today or past is red", () => {
     compactNext = true;

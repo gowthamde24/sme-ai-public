@@ -58,7 +58,7 @@ export async function saveItemAction(tenantId: string, itemId: string, input: Sa
   const ok =
     isCanonicalUuid(tenantId) && isCanonicalUuid(itemId) && name.length >= 1 && name.length <= MAX_NAME && (FABRICS as readonly string[]).includes(input.fabric) &&
     subset(input.colours, COLOURS, 1, MAX_COLOURS) && (ZARIS as readonly string[]).includes(input.zari) && (border === null || (border.length >= 1 && border.length <= MAX_BORDER)) &&
-    subset(input.occasions, OCCASIONS, 0, MAX_OCCASIONS) && (PRICE_BANDS as readonly string[]).includes(input.priceBand) && (STOCK_STATUSES as readonly string[]).includes(input.stockStatus) && typeof input.active === "boolean";
+    subset(input.occasions, OCCASIONS, 0, MAX_OCCASIONS) && (input.priceBand === null || (PRICE_BANDS as readonly string[]).includes(input.priceBand)) && (STOCK_STATUSES as readonly string[]).includes(input.stockStatus) && typeof input.active === "boolean";
   if (!ok) return { ok: false, error: t("catalogue.err.invalid") };
   let price: ItemInput["price"];
   if (input.price !== undefined) {

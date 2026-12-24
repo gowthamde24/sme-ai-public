@@ -14,11 +14,11 @@ export type QueueOut<T> = QueueResult<T>;
 const no = (refusal: QueueRefusal): { ok: false; refusal: QueueRefusal } => ({ ok: false, refusal });
 const ids = (tenantId: string, leadId: string): boolean => isCanonicalUuid(tenantId) && isCanonicalUuid(leadId);
 
-export async function queueMessageAction(tenantId: string, leadId: string, clientId: string, text: string): Promise<QueueOut<QueuedMessage>> {
+export async function queueMessageAction(tenantId: string, leadId: string, clientId: string, text: string, hello: string | null = null): Promise<QueueOut<QueuedMessage>> {
   if (!ids(tenantId, leadId) || typeof text !== "string" || typeof clientId !== "string") return no("text_invalid");
   const ctx = await who(tenantId, STAFF);
   if ("ok" in ctx) return no(ctx.kind === "forbidden" ? "forbidden" : "down");
-  return queueMessage(ctx.token, tenantId, leadId, { text, clientId });
+  return queueMessage(ctx.token, tenantId, leadId, { text, clientId, hello: typeof hello === "string" && hello.length <= 3000 ? hello : null });
 }
 export async function cancelQueuedAction(tenantId: string, leadId: string, id: string): Promise<QueueOut<{ id: string; status: "cancelled" }>> {
   if (!ids(tenantId, leadId) || typeof id !== "string") return no("text_invalid");

@@ -86,10 +86,18 @@ describe("Add or change a saree as sentences (JOBS)", () => {
   };
   const save = () => act(async () => void fireEvent.click(screen.getByRole("button", { name: "Save" })));
 
-  it("the name, ONE sentence with the choices inside, the colours and one live line; the rare things are under More choices", () => {
+  it("the name, the fabric and the price range, the colours and one live line; the rare things are under More choices", () => {
     draw();
     expect(screen.getByLabelText("Name")).toBeInTheDocument();
-    expect(said(line("item"))).toBe("A Kanchi pattu saree, about ₹10,000 to ₹25,000.");
+    expect(screen.getByLabelText("Fabric")).toHaveValue("");
+    expect(screen.getByLabelText("Price range")).toHaveValue(""); // it may stay empty
+    expect(line("item")).toBeNull(); // the sentence waits until both are chosen
+    fireEvent.change(screen.getByLabelText("Fabric"), { target: { value: "soft_silk" } });
+    expect(line("item")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Price range"), { target: { value: "5k_10k" } });
+    expect(said(line("item"))).toBe("A Soft silk saree, about ₹5,000 to ₹10,000.");
+    fireEvent.change(screen.getByLabelText("Price range"), { target: { value: "" } });
+    expect(line("item")).toBeNull();
     expect(screen.getByText("Choose colours")).toBeInTheDocument();
     expect(document.querySelector('[data-part="item-effect"]')).toHaveTextContent("What customers see: nothing yet. Tick “Show this saree to customers” when “this saree” is ready.");
     const more = document.querySelector('[data-part="more-choices"]') as HTMLDetailsElement;
@@ -113,11 +121,14 @@ describe("Add or change a saree as sentences (JOBS)", () => {
     expect(w.go).toHaveBeenCalledWith(`${BASE}/catalogue/${ID}?saved=1`);
   });
 
-  it("keeps the limits and the refusals: a name and a colour are needed; at most four colours", async () => {
+  it("keeps the limits and the refusals: a name, a fabric and a colour are needed; at most four colours", async () => {
     draw();
     await save();
     expect(screen.getByRole("alert")).toHaveTextContent("Write a name for the saree.");
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "X" } });
+    await save();
+    expect(screen.getByRole("alert")).toHaveTextContent("Choose the fabric");
+    pick("Fabric", "uppada");
     await save();
     expect(screen.getByRole("alert")).toHaveTextContent("Pick one to four colours.");
     for (const c of ["Red", "Maroon", "Pink", "Orange"]) fireEvent.click(screen.getByLabelText(c));
@@ -137,6 +148,12 @@ describe("Add or change a saree as sentences (JOBS)", () => {
     expect(tick).toBeChecked();
     fireEvent.click(tick);
     expect(document.querySelector('[data-part="item-effect"]')).toHaveTextContent(/nothing yet/);
+  });
+
+  it("the price range follows the exact price, as in the old form", () => {
+    draw();
+    fireEvent.change(screen.getByLabelText(/Exact price/), { target: { value: "7500" } });
+    expect(screen.getByLabelText("Price range")).toHaveValue("5k_10k");
   });
 
   it("JOBS off: the form is drawn as before", () => {

@@ -1,3 +1,4 @@
+import { LAUNCH_LANGS, withKept } from "@/lib/languages";
 import { UNDERTAKING_VERSION } from "./ai-undertaking";
 import { introduceProblem, introduceToApi, parseIntroduceAs, type IntroduceAs } from "./introduce";
 
@@ -18,6 +19,11 @@ export type SpeakStyle = (typeof STYLES)[number];
 /** The languages the panel shows Words for (Tamil; Malayalam and Marathi are paused, owner 9 Nov). There is NO Region any more (C1, 21 Nov 2026: docs/contracts/voices-tones.md section 4): the API neither returns nor reads it. */
 export const SPEAK_LANGS = ["te", "kn", "hi", "ta"] as const;
 export type SpeakLang = (typeof SPEAK_LANGS)[number];
+/**
+ * The languages a "Words" menu offers (owner, 23 Dec 2026: the four languages of the app, plus one the shop saved before): English has no such choice in the API, Tamil shows only where it was saved. Only these are set by the one choice for all languages, so a language that is not shown is never
+ * changed or saved by accident, and one that was saved is never dropped.
+ */
+export const speakLangsOf = (h: Pick<HowSpeaks, "words">): readonly SpeakLang[] => withKept(LAUNCH_LANGS, ...SPEAK_LANGS.filter((l) => h.words[l].saved)).filter((l): l is SpeakLang => (SPEAK_LANGS as readonly string[]).includes(l));
 /** The very quiet sound under the assistant's voice on a call (voices-tones.md section 6); `quiet_office` is the default. */
 export const BACKGROUNDS = ["off", "quiet_office", "busy_office", "call_centre", "shop", "market", "showroom", "clinic_reception", "home", "street", "supermarket", "dining", "school", "salon"] as const;
 export type Background = (typeof BACKGROUNDS)[number];

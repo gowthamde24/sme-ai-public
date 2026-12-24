@@ -50,7 +50,7 @@ export default async function ChatPage({ params, searchParams }: PageProps<"/app
   const t = appT(lang);
   const back = { href: `/app/tenants/${tenantId}/chats`, label: t("wa.chats.title") };
   if (!(WRITERS as readonly string[]).includes(tenant.role)) return <NotShownV2 tenantId={tenantId} tenantName={tenant.name} title={t("wa.chats.title")} message={t("wa.chats.viewer")} />;
-  if (designV6()) return await ChatsV6Page({ token: user.accessToken, tenantId, role: tenant.role, leadId, searchParams: await searchParams }); // design system v6: the chat opens in the middle column of the Chats page
+  if (designV6()) return await ChatsV6Page({ token: user.accessToken, tenantId, role: tenant.role, userId: user.id, leadId, searchParams: await searchParams }); // design system v6: the chat opens in the middle column of the Chats page
   let thread, settings;
   try {
     [thread, settings] = await Promise.all([settle(() => getThread(user.accessToken, tenantId, leadId)), settle(() => getOutboxSettings(user.accessToken, tenantId))]);

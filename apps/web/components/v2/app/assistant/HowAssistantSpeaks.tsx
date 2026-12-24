@@ -4,7 +4,7 @@ import * as React from "react";
 
 import type { CallLang } from "@/lib/assistant/types";
 import { introduceProblem, type IntroduceAs } from "@/lib/talk-training/introduce";
-import { BASE_TONES, EXAMPLE_LANGS, SPEAK_LANGS, STYLES, type CallerAddressChoice, type ExampleLang, type HowSpeaks, type SpeakLang, type SpeaksChange, type SpeakStyle, type SpeakTone } from "@/lib/talk-training/speaks";
+import { BASE_TONES, EXAMPLE_LANGS, SPEAK_LANGS, STYLES, speakLangsOf, type CallerAddressChoice, type ExampleLang, type HowSpeaks, type SpeakLang, type SpeaksChange, type SpeakStyle, type SpeakTone } from "@/lib/talk-training/speaks";
 import { exampleLine } from "@/lib/talk-training/speaks-examples";
 
 import { CallerAddressField } from "../my-assistant/CallerAddressField";
@@ -51,7 +51,7 @@ export function HowAssistantSpeaks({ t, langNames, business, off, panel, securit
   const [state, setState] = React.useState(panel.initial);
   const [d, setD] = React.useState<Draft>(() => draftOf(panel.initial));
   const [wordsLang, setWordsLang] = React.useState<SpeakLang>("te");
-  const [perLang, setPerLang] = React.useState(() => !SPEAK_LANGS.every((l) => panel.initial.words[l].style === panel.initial.words.te.style)); // one choice for all languages by default; "set per language" opens the chooser (and it opens by itself where the languages already differ)
+  const [perLang, setPerLang] = React.useState(() => !speakLangsOf(panel.initial).every((l) => panel.initial.words[l].style === panel.initial.words.te.style)); // one choice for all languages by default; "set per language" opens the chooser (and it opens by itself where the languages already differ)
   const [hear, setHear] = React.useState<"tone" | "words" | null>(null);
   const [exLang, setExLang] = React.useState<ExampleLang>("te");
   const [msg, setMsg] = React.useState<{ ok: true } | { ok: false; error: string } | null>(null);
@@ -61,8 +61,9 @@ export function HowAssistantSpeaks({ t, langNames, business, off, panel, securit
   const touch = (next: Draft) => (setD(next), setMsg(null));
   const isWordStyle = (l: SpeakLang, x: SpeakStyle) => d.words[l].style === x; // (a helper outside the markup: the source audit refuses "style" next to a className)
   const setWordStyle = (l: SpeakLang, x: SpeakStyle) => setWord(l, { style: x });
-  const allSame = SPEAK_LANGS.every((l) => d.words[l].style === d.words.te.style);
-  const setAllStyle = (x: SpeakStyle) => touch({ ...d, words: Object.fromEntries(SPEAK_LANGS.map((l) => [l, { ...d.words[l], style: x }])) as Draft["words"] }); // the single choice writes the same value to every language (the contract stays per language)
+  const speakLangs = speakLangsOf(state);
+  const allSame = speakLangs.every((l) => d.words[l].style === d.words.te.style);
+  const setAllStyle = (x: SpeakStyle) => touch({ ...d, words: { ...d.words, ...Object.fromEntries(speakLangs.map((l) => [l, { ...d.words[l], style: x }])) } }); // the single choice writes the same value to every language shown (the contract stays per language)
   const setWord = (l: SpeakLang, patch: Partial<Draft["words"][SpeakLang]>) => touch({ ...d, words: { ...d.words, [l]: { ...d.words[l], ...patch } } });
   const save = () => {
     if (!change || introBad) return;
@@ -139,10 +140,11 @@ export function HowAssistantSpeaks({ t, langNames, business, off, panel, securit
 
       <fieldset data-part="sp-words">
         <legend className={h3}>{t("sp.words")}</legend>
+        <p className={fieldHelp} data-part="sp-words-english">{t("sp.words.english")}</p>
         {perLang ? (
           <>
             <div role="group" aria-label={t("sp.words.for")} className="mt-2 flex flex-wrap gap-2">
-              {SPEAK_LANGS.map((l) => (
+              {speakLangs.map((l) => (
                 <button key={l} type="button" aria-pressed={l === wordsLang} onClick={() => setWordsLang(l)} className={chip(l === wordsLang)}>
                   {langNames[l]}
                 </button>

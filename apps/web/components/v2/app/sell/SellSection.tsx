@@ -24,7 +24,7 @@ type Way = { id: "say" | "photos" | "sheet"; icon: ReactNode; href: string | nul
  * The sheet that adds and changes an entry, and the "I understood" card, are ONE lazy chunk (`LazyWork`): this part ships only the buttons and the rows, so the route stays small. `paths` are the existing pages the buttons reuse in a real workspace (the catalogue's
  * photo page, the price list's import): a button with a path is a plain link.
  */
-export function SellSection({ examples, style, entries: first, words, base, actions, live, ownerPrice, paths, oldLinks, targets }: { /** the Say it example and the name placeholder of this business type (lib/sell/examples.json); absent = the style's own */ examples?: SellExamples; /** the owner's own lists an import can go into */ targets?: ImportTarget[]; style: SellStyle; entries: SellEntry[]; words: Words; base: string; actions: SellActions | null; live: boolean; ownerPrice: boolean; paths: { photos: string | null; sheet: string | null }; oldLinks: readonly { href: string; word: "old" | "old_prices" }[] }) {
+export function SellSection({ examples, style, entries: first, words, base, actions, live, ownerPrice, paths, oldLinks, targets, priceListHref = null, ownLists = false }: { /** this business type has no catalogue: what it says, photographs or imports goes into its OWN lists, drawn under this section (no product list here) */ ownLists?: boolean; /** the price list import, offered inside "Import a sheet" */ priceListHref?: string | null; /** the Say it example and the name placeholder of this business type (lib/sell/examples.json); absent = the style's own */ examples?: SellExamples; /** the owner's own lists an import can go into */ targets?: ImportTarget[]; style: SellStyle; entries: SellEntry[]; words: Words; base: string; actions: SellActions | null; live: boolean; ownerPrice: boolean; paths: { photos: string | null; sheet: string | null }; oldLinks: readonly { href: string; word: "old" | "old_prices" }[] }) {
   const t = makeT(words);
   const [entries, setEntries] = useState(first);
   const [work, setWork] = useState<Work | null>(null);
@@ -71,7 +71,7 @@ export function SellSection({ examples, style, entries: first, words, base, acti
                     {w.icon}
                   </span>
                   <span className="min-w-0">
-                    <span className="block text-[15px] font-bold leading-snug text-ink md:text-[16px]">{t(w.id === "photos" && style !== "products" ? "jobs.sell.photos.list.title" : `jobs.sell.${w.id}.title`)}</span>
+                    <span className="block text-[15px] font-bold leading-snug text-ink md:text-[16px]">{t(w.id === "photos" && (ownLists || style !== "products") ? "jobs.sell.photos.list.title" : `jobs.sell.${w.id}.title`)}</span>
                     <span className="hidden text-[13.5px] leading-snug text-muted md:block">{w.id === "say" ? t("jobs.sell.say.sub", { example: (examples ?? { say: SAY_EXAMPLE[style] }).say }) : t(`jobs.sell.${w.id}.sub`)}</span>
                   </span>
                 </>
@@ -90,6 +90,7 @@ export function SellSection({ examples, style, entries: first, words, base, acti
         </section>
       ) : null}
 
+      {ownLists ? null : (
       <section aria-labelledby="sell-list" data-part="list" className={`${cardBox} flex flex-col gap-2.5`}>
         <div className="flex items-center justify-between gap-3">
           <h2 id="sell-list" className="m-0 flex items-center gap-2 font-display text-[20px] font-bold leading-tight text-ink">
@@ -137,8 +138,9 @@ export function SellSection({ examples, style, entries: first, words, base, acti
           </p>
         ))}
       </section>
+      )}
 
-      {work && actions ? <LazyWork examples={examples} style={style} work={work} words={words} base={base} actions={actions} live={live} ownerPrice={ownerPrice} paths={paths} targets={targets} onClose={close} onSaved={saved} onRemoved={removed} /> : null}
+      {work && actions ? <LazyWork ownLists={ownLists} priceListHref={priceListHref} examples={examples} style={style} work={work} words={words} base={base} actions={actions} live={live} ownerPrice={ownerPrice} paths={paths} targets={targets} onClose={close} onSaved={saved} onRemoved={removed} /> : null}
     </div>
   );
 }

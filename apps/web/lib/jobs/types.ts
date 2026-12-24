@@ -14,7 +14,8 @@ export type JobResult = { code: string; params: JobParams };
 
 /** Why a job cannot run yet, the closed list of the contract (`plan_gate.code`): the plan or the setup blocks it. The web holds one short note for each (`jobs.gate.<code>`). */
 export const PLAN_GATES = ["billing_blocked", "no_number", "no_whatsapp", "minutes_used"] as const;
-export type PlanGate = (typeof PLAN_GATES)[number];
+/** `no_name` (no business name yet) is the web's own, from the API's `business_name_missing` (lib/api/jobs-parse.ts). */
+export type PlanGate = (typeof PLAN_GATES)[number] | "no_name";
 export const jobGateKey = (gate: PlanGate): string => `jobs.gate.${gate}`;
 
 export type Job = {
@@ -33,6 +34,8 @@ export type Job = {
   fix: { code: string; count: number } | null;
   /** What blocks the job before it can run (a phone number, WhatsApp, free minutes, billing), or null. */
   planGate: PlanGate | null;
+  /** It reads as off, but part of it still runs ("Call new enquiries" with one rule on and one paused; lib/api/jobs-parse.ts): a rule that calls, only rules that write, or nobody could read which. The words: `jobs.line.some_on.<word>`. */
+  someOn?: SomeOn;
   /** How this job sounds to customers: the language, the voice (its first name) and the number it calls or writes from. Each may be missing (the shop's own); null = the API says nothing (older answer). A named job shows them as chips. */
   speaks?: JobSpeaks | null;
   /** Who has the job (C1, 2 Dec): the AI employee's id, or null = the main assistant; absent = an older API. `assignId` is the id `POST /assign` takes for a job (its jobs_meta row); null = the job has no such row yet, absent = an older API. */
@@ -40,8 +43,6 @@ export type Job = {
   assignId?: string | null;
   /** The staging preview ("my business") drew this from the sample data because the API route is not there yet (lib/screens/preview.ts); never set otherwise. */
   sample?: true;
-  /** C1's jobs/week: the last seven days' calls and visits for this job (null = it has no such thing); absent = the numbers could not be read. */
-  week?: { calls: number | null; visits: number | null };
 };
 /** `voice` is the catalogue id, `voiceName` its first name ("Ramya"; the chip shows the name). The number is only ever the shop's. */
 export type JobSpeaks = { language: string | null; voice: string | null; voiceName: string | null; number: string | null };
@@ -59,7 +60,8 @@ export const jobStatusWords = (j: { kind: JobKind; status: JobStatus; enabled: b
 export const jobResultKey = (code: string): string => `jobs.res.${code}`;
 
 /** A switch that was just pressed: the result of `setJobEnabled`. */
-export type JobSwitched = { id: string; enabled: boolean; status: JobStatus };
+export type SomeOn = "call" | "message" | "unread";
+export type JobSwitched = { someOn?: SomeOn; id: string; enabled: boolean; status: JobStatus; /** What the API says of the job AFTER the switch (it can still be off: `line_not_switched_on`); absent with the made-up jobs. */ result?: JobResult; planGate?: PlanGate | null };
 
 /** The Today section and the Jobs page filter the same way. */
 export const JOB_FILTERS = ["all", "running", "needs_you", "paused"] as const;
@@ -71,9 +73,15 @@ export type JobFilter = (typeof JOB_FILTERS)[number];
 export type JobState = "needs" | "running" | "off";
 export function jobState(j: Job): JobState {
   if (j.planGate !== null) return "needs";
+  if (j.someOn === "call" || j.someOn === "message") return "running";
   if (!j.enabled || j.status === "paused") return "off";
   return j.status === "waiting" || j.status === "failed" || j.needsYou > 0 ? "needs" : "running";
 }
+/**
+ * The jobs a shop is shown (owner, 23 Dec 2026): the Lead finder is hidden at launch (calling strangers needs DLT) unless the shop uses it. The API calls it "on" for every shop, so only a row of its own (`assignId`: made when somebody switched, named, set or assigned it), a name or something waiting
+ * says that; an older API that does not send the row counts as "used", so no job a shop switched on can disappear.
+ */
+export const shownJobs = (jobs: readonly Job[]): Job[] => jobs.filter((j) => j.kind !== "researcher" || (j.enabled && j.assignId !== null) || j.customName !== null || j.needsYou > 0);
 export function filterJobs(jobs: readonly Job[], f: JobFilter): Job[] {
   if (f === "running") return jobs.filter((j) => jobState(j) === "running");
   if (f === "needs_you") return jobs.filter((j) => jobState(j) === "needs");

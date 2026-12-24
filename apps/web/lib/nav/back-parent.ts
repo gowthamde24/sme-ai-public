@@ -19,7 +19,7 @@ export const BACK_TABLE: readonly (readonly [RegExp, string, string])[] = [
   // (there is no Customers list page in this app: a customer opens from Leads, so that is where the way back goes; audited against the real pages by back-parent-routes.test.ts)
   [/^\/customers\/(?:new|[^/]+)$/, "/leads", "leads"],
   [/^\/dues\/receipt\/[^/]+$/, "/dues", "dues"],
-  [/^\/employees\/new$/, "/employees", "employees"],
+  [/^\/employees\/new$/, "/jobs", "jobs"],
   [/^\/fees\/receipt\/[^/]+$/, "/fees", "fees"],
   [/^\/help\/[^/]+$/, "/help", "help"],
   [/^\/instant-leads\/queue$/, "/instant-leads", "instant"],

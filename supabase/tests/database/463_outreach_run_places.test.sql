@@ -14,8 +14,8 @@ create function pg_temp.got(p jsonb) returns text language sql as $$
   select 'a' || count(*) filter (where c ->> 'tenant_id' = tests.tid('a')::text) || ' b' || count(*) filter (where c ->> 'tenant_id' = tests.tid('b')::text) || ' failed' || (p ->> 'failed') from jsonb_array_elements(p -> 'calls') c $$;
 
 insert into public.contacts (id, tenant_id, full_name, phone, phone_consent)
-select tests.rid('pa' || n), tests.tid('a'), 'Person ' || n, '+91 97000 1' || lpad(n::text, 4, '0'), 'granted' from generate_series(1, 40) n
-union all select tests.rid('pb'), tests.tid('b'), 'Person b', '+91 97000 20001', 'granted';
+select tests.rid('pa' || n), tests.tid('a'), 'Person ' || n, '+91 97000 1' || lpad(n::text, 4, '0'), 'granted'::public.consent_status from generate_series(1, 40) n
+union all select tests.rid('pb'), tests.tid('b'), 'Person b', '+91 97000 20001', 'granted'::public.consent_status;
 insert into public.outreach_batches (id, tenant_id, name, goal, channel, language, plan_sha256, created_by, status, approved_by, approved_at)
 values (tests.rid('list'), tests.tid('a'), 'Old enquiries', 'general', 'call', 'en', repeat('a', 64), tests.uid('a_owner'), 'running', tests.uid('a_owner'), '2026-11-01');
 insert into public.outreach_rules (id, tenant_id, source, action, goal, channel, language, approved_by, approved_at) values

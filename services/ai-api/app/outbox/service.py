@@ -133,6 +133,17 @@ def _media(row: dict[str, Any], urls: dict[str, str] | None) -> list[MediaOut]:
     return out
 
 
+def thread_media(rows: list[dict[str, Any]], urls: dict[str, str]) -> dict[str, list[dict[str, Any]]]:
+    """message id -> its photos in order, as the chat thread shows them: a small and a larger signed URL, each null when it could not be made."""
+    out: dict[str, list[dict[str, Any]]] = {}
+    for m in rows:
+        photo = m.get("photo") or {}
+        out.setdefault(str(m.get("message_id")), []).append(
+            {"position": m.get("position"), "thumb_url": urls.get(str(photo.get("thumb_path"))), "url": urls.get(str(photo.get("path")))}
+        )
+    return out
+
+
 def event_out(row: dict[str, Any], names: dict[str, str]) -> EventOut:
     """One event row as the API's step. The person's name comes from `names` (user id -> display name); nothing else about them."""
     try:

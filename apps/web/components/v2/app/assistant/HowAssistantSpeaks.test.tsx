@@ -92,7 +92,7 @@ describe("How your assistant speaks (owner decision 11 Nov; C1's contract docs/c
     expect(within(words).getByRole("radio", { name: /with English words/ })).toBeChecked();
     expect(words.querySelectorAll("button[aria-pressed]")).toHaveLength(0); // no language chips yet
     fireEvent.click(within(words).getByRole("button", { name: "Set per language" }));
-    expect([...words.querySelectorAll("button[aria-pressed]")].map((b) => b.textContent)).toEqual(["తెలుగు", "ಕನ್ನಡ", "हिन्दी", "தமிழ்"]);
+    expect([...words.querySelectorAll("button[aria-pressed]")].map((b) => b.textContent)).toEqual(["తెలుగు", "हिन्दी", "ಕನ್ನಡ"]); // the app's languages; Tamil only where the shop saved it
     fireEvent.click(within(words).getByRole("button", { name: "ಕನ್ನಡ" }));
     fireEvent.click(within(words).getByRole("radio", { name: /fewer English words/ }));
     fireEvent.click(within(words).getByRole("button", { name: "తెలుగు" }));
@@ -105,6 +105,20 @@ describe("How your assistant speaks (owner decision 11 Nov; C1's contract docs/c
     mount(diff);
     expect(document.querySelector('[data-part="sp-words"] button[aria-pressed]')).toBeInTheDocument(); // opened by itself: they already differ
   });
+  it("a language the shop saved before stays in the menu and keeps its choice (owner, 23 Dec 2026)", async () => {
+    const old = H({ words: { languages: { te: lang(), kn: lang(), hi: lang(), ta: lang("everyday_pure", true) }, options: {} } });
+    const save = vi.fn(async () => ({ ok: true as const, data: old }));
+    mount(old, save);
+    const words = document.querySelector('[data-part="sp-words"]') as HTMLElement;
+    expect([...words.querySelectorAll("button[aria-pressed]")].map((b) => b.textContent)).toEqual(["తెలుగు", "हिन्दी", "ಕನ್ನಡ", "தமிழ்"]);
+    fireEvent.click(within(words).getByRole("radio", { name: /fewer English words/ })); // Telugu only
+    fireEvent.click(document.querySelector('[data-part="sp-save"]') as HTMLElement);
+    await waitFor(() => expect(save).toHaveBeenCalledWith({ words: { te: { style: "everyday_pure" } } }));
+    // a hidden Tamil that differs but was never saved does not open the chooser
+    cleanup();
+    mount(H({ words: { languages: { te: lang(), kn: lang(), hi: lang(), ta: lang("everyday_pure") }, options: {} } }));
+    expect(document.querySelector('[data-part="sp-words-all"]')).toBeInTheDocument();
+  });
   it("Save sends only what changed, in the contract's words (the single Words choice goes to every language), and shows what the API answered; nothing changed = nothing to save", async () => {
     const answered = H({ tone: { value: "respectful", source: "saved", pack_default: "friendly", options: [] } });
     const save = vi.fn(async () => ({ ok: true as const, data: answered }));
@@ -114,7 +128,7 @@ describe("How your assistant speaks (owner decision 11 Nov; C1's contract docs/c
     const words = document.querySelector('[data-part="sp-words"]') as HTMLElement;
     fireEvent.click(within(words).getByRole("radio", { name: /fewer English words/ }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(save).toHaveBeenCalledWith({ tone: "respectful", words: { te: { style: "everyday_pure" }, kn: { style: "everyday_pure" }, hi: { style: "everyday_pure" }, ta: { style: "everyday_pure" } } })); // the one choice writes the same value to every language
+    await waitFor(() => expect(save).toHaveBeenCalledWith({ tone: "respectful", words: { te: { style: "everyday_pure" }, kn: { style: "everyday_pure" }, hi: { style: "everyday_pure" } } })); // the one choice writes the same value to every language it shows
     expect(await screen.findByRole("status")).toHaveTextContent("Saved.");
     await waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeDisabled()); // what was saved is the new start (the button says "Saving…" until the transition ends)
   });

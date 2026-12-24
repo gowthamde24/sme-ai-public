@@ -346,7 +346,7 @@ def send_visit_message(
             "p_message_id": str(message_id),
             "p_body": words,
             "p_language": body.language,
-            "p_uncertain": not texts.is_checked(body.language),
+            "p_uncertain": not texts.is_approved(body.language),
         },
     )
     replayed = result.get("replayed") is True
@@ -380,7 +380,7 @@ def offer_visit(
             "p_message_id": str(message_id),
             "p_body": texts.render("offer", language),
             "p_language": language,
-            "p_uncertain": not texts.is_checked(language),
+            "p_uncertain": not texts.is_approved(language),
         },
     )
     call = runtime.outbox.get_call(ctx.principal.token, ctx.tenant.id, row_id)

@@ -78,8 +78,14 @@ export async function setJobEnabled(token: string, tenantId: string, jobId: stri
     const j = mockJobById(jobId);
     return { id: jobId, enabled, status: enabled ? (j && j.status !== "paused" ? j.status : "running") : "paused" };
   }
-  const j = parseJob(await apiRequest(`${base(tenantId)}/jobs/${jobId}`, token, { method: "PATCH", body: JSON.stringify({ enabled }) }));
-  return { id: j.id, enabled: j.enabled, status: j.status };
+  return switched(parseJob(await apiRequest(`${base(tenantId)}/jobs/${jobId}`, token, { method: "PATCH", body: JSON.stringify({ enabled }) })));
+}
+const switched = (j: Job): JobSwitched => ({ id: j.id, enabled: j.enabled, status: j.status, result: j.result, planGate: j.planGate, ...(j.someOn ? { someOn: j.someOn } : {}) });
+
+/** How the switch of a job stands NOW, read again after a refusal or by "Look again"; null = it could not be read. */
+export async function readJobSwitch(token: string, tenantId: string, jobId: string): Promise<JobSwitched | null> {
+  const detail = await getJob(token, tenantId, jobId);
+  return detail && switched(detail.job);
 }
 
 /* ---- Start a job by saying it, and the suggested jobs (contract sections 3, 4 and 5): the paths of the calls are here, the shapes in lib/api/jobs-parse.ts ---- */

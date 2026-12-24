@@ -55,7 +55,7 @@ def test_a_malayalam_visit_message_is_rendered_and_is_not_english() -> None:
 
     text = visit_texts.render("confirmation", "ml", datetime(2026, 11, 3, 6, 30, tzinfo=UTC))
     assert MALAYALAM.search(text) and "{" not in text
-    assert visit_texts.is_checked("ml") is False, "a Malayalam message waits for a native reader"
+    assert visit_texts.is_approved("ml") is False, "a Malayalam message waits for a native reader"
 
 
 def test_the_delivery_updates_have_six_languages() -> None:

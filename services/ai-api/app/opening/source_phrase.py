@@ -78,6 +78,11 @@ def asked_of(source_tag: str | None) -> str | None:
     return (source_tag[len(_VISIT):] or None) if source_tag and source_tag.startswith(_VISIT) else None
 
 
+def number_from(source_tag: str | None) -> str:
+    """How the shop has the number of the person it calls: they wrote to it ("enquiry"), gave it at the shop ("visit"), or we cannot say ("unknown")."""
+    return "visit" if asked_of(source_tag) is not None else "enquiry" if source_tag in WRITTEN_ENQUIRY else "unknown"
+
+
 def phrase_for(language: str, source_tag: str | None) -> str | None:
     """The enquiry sentence for this source in this language, or None (the caller keeps the plain "your enquiry" sentence)."""
     asked = asked_of(source_tag)

@@ -7,6 +7,8 @@ import type { SpeaksPatch, WhoTarget, WhoVoiceName } from "@/lib/jobs/who";
 /** The changes the job page can make, already bound to the workspace and the job by the page (server actions). null = the person only reads (Sales, Viewer). */
 export type JobPageActions = {
   setEnabled: (enabled: boolean) => Promise<Reply<JobSwitched>>;
+  /** How the switch stands now (read only). */
+  look?: () => Promise<Reply<JobSwitched>>;
   rename: (name: string) => Promise<Reply<JobPatched>>;
   setSetting: (key: string, value: string | boolean) => Promise<Reply<JobPatched>>;
   /** "A name" for who follows up: the choice and the name together (follow-up.md) */

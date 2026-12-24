@@ -97,6 +97,13 @@ select is((select count(*)::int from public.outreach_attempts a where a.item_id 
 select is((select app.wa_send_context(m, now()) -> 'template' ->> 'name' from public.outbox_messages m where m.lead_id = tests.rid('l1') limit 1), 'missed_call_followup', 'D13 the send path names the template the rule chose');
 select is((select app.wa_send_context(m, now()) -> 'template' -> 'variables' ->> 0 from public.outbox_messages m where m.lead_id = tests.rid('l1') limit 1), 'Kiran', 'D14 with the lead''s first name as the variable');
 select is((select count(*)::int from public.outbox_messages m where m.lead_id = tests.rid('l1')), 1, 'D15 exactly one message');
+-- the WhatsApp step of an approved list writes no template name: the words the owner approved are not swapped for the lead template's (998804)
+update public.outreach_attempts a set template = null where a.item_id = pg_temp.item('r1', 'l1') and a.channel = 'whatsapp';
+select is((select app.wa_send_context(m, now()) -> 'template' from public.outbox_messages m where m.lead_id = tests.rid('l1') limit 1), 'null'::jsonb, 'D16 approved words of a list: no other template goes in their place');
+update public.outreach_attempts a set template = 'missed_call_followup' where a.item_id = pg_temp.item('r1', 'l1') and a.channel = 'whatsapp';
+update integrations.wa_templates set category = 'marketing' where id = tests.rid('t2');
+select is((select app.wa_send_context(m, now()) -> 'template' from public.outbox_messages m where m.lead_id = tests.rid('l1') limit 1), 'null'::jsonb, 'D17 a rule''s template that is marketing does not go without marketing consent');
+update integrations.wa_templates set category = 'utility' where id = tests.rid('t2');
 
 -- E. a rule that is "call only" never sends WhatsApp
 select pg_temp.pin('2026-11-03T10:00:00+05:30'::timestamptz);

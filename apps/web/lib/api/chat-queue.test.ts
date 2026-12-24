@@ -9,7 +9,7 @@ vi.mock("@/lib/mock/jar", () => ({
 }));
 
 import { ApiRequestError } from "./client";
-import { cancelQueued, MOCK_FAIL_S, MOCK_REPLY_S, MOCK_SENDING_S, parseCancelled, parseQueuedMessage, parseQueuedRead, queueMessage, readQueued, refusalOf } from "./chat-queue";
+import { cancelQueued, MOCK_FAIL_S, MOCK_REPLY_S, MOCK_SENDING_S, parseCancelled, parseQueuedMessage, parseQueuedRead, queueMessage, readQueued, readQueuedAndHello, refusalOf } from "./chat-queue";
 import { QUEUED_FIXTURES } from "./chat-queue.fixtures";
 
 const T = "22222222-2222-4222-8222-222222222222";
@@ -57,6 +57,24 @@ describe("chat queue: the wire shape (real answers, parsed by the one adapter)",
     expect(parseCancelled({ id: L, status: "cancelled" })).toEqual({ id: L, status: "cancelled" });
     expect(() => parseCancelled({ id: L, status: "sent" })).toThrow();
   });
+  it("the hello is an extra: with the read and with the answer to Send; an older API, or one this screen does not know, never breaks the queue", async () => {
+    h.mode.v = "on";
+    const next = { text: "Hi, reply here.", language: "en", needs_approval: true };
+    h.req.mockResolvedValueOnce({ queued: null, hello: { next, why_not: null, last: null } });
+    expect(await readQueuedAndHello("tok", T, L)).toEqual({ queued: null, hello: { next: { text: "Hi, reply here.", needsApproval: true }, whyNot: null, last: null } });
+    h.req.mockResolvedValueOnce({ queued: QUEUED_FIXTURES.waiting, hello: { next: null, why_not: "already", last: { text: "Hi", status: "needs_approval" } } });
+    expect((await readQueued("tok", T, L))?.hello).toEqual({ next: null, whyNot: "already", last: "needs_approval" });
+    h.req.mockResolvedValueOnce({ ...QUEUED_FIXTURES.waiting, hello: { next: null, why_not: "already", last: { text: "Hi", status: "sending" } } });
+    expect(await queueMessage("tok", T, L, { text: "Hello", clientId: C1 })).toMatchObject({ ok: true, data: { hello: { last: "sending" } } });
+    expect(JSON.parse(h.req.mock.lastCall![2].body)).toEqual({ text: "Hello", client_id: C1 }); // nothing was shown: nothing is sent back (an older API refuses fields it does not know)
+    h.req.mockResolvedValueOnce({ queued: null });
+    expect(await readQueuedAndHello("tok", T, L)).toEqual({ queued: null, hello: null });
+    h.req.mockResolvedValueOnce(QUEUED_FIXTURES.waiting);
+    await queueMessage("tok", T, L, { text: "Hello", clientId: C1, hello: "Hi, reply here." });
+    expect(JSON.parse(h.req.mock.lastCall![2].body)).toEqual({ text: "Hello", client_id: C1, hello: "Hi, reply here." });
+    h.req.mockResolvedValueOnce({ queued: QUEUED_FIXTURES.waiting, hello: { next: null, why_not: "a_new_word", last: null } });
+    expect(await readQueuedAndHello("tok", T, L)).toMatchObject({ queued: { status: "waiting_for_reply" }, hello: null });
+  });
   it("refusals are closed words from the API's code, else its status", () => {
     const e = (status: number, code: string) => new ApiRequestError(status, code, "x");
     expect(refusalOf(e(409, "stopped_by_customer"))).toBe("stopped_by_customer");
@@ -64,9 +82,14 @@ describe("chat queue: the wire shape (real answers, parsed by the one adapter)",
     expect(refusalOf(e(409, "already_queued"))).toBe("already_queued");
     expect(refusalOf(e(409, "window_open"))).toBe("window_open");
     expect(refusalOf(e(409, "no_whatsapp"))).toBe("no_whatsapp");
+    expect(refusalOf(e(409, "hello_not_approved"))).toBe("hello_not_approved");
+    expect(refusalOf(e(409, "marketing_blocked"))).toBe("marketing_blocked");
+    expect(refusalOf(e(409, "not_waiting"))).toBe("not_waiting");
+    expect(refusalOf(e(429, "daily_limit"))).toBe("daily_limit");
     expect(refusalOf(e(429, "rate_limited"))).toBe("daily_limit");
     expect(refusalOf(e(403, "forbidden"))).toBe("forbidden");
     expect(refusalOf(e(422, "text_invalid"))).toBe("text_invalid");
+    expect(refusalOf(e(422, "invalid_value"))).toBe("cannot_go"); // never "write between 1 and 1000 characters"
     expect(refusalOf(new Error("boom"))).toBe("down");
   });
 });
@@ -85,7 +108,7 @@ describe("chat queue: the real routes (CHAT_QUEUE_SCREENS=1)", () => {
     expect(h.req).toHaveBeenLastCalledWith(`/v1/tenants/${T}/conversations/${L}/queued-message`, "tok");
     h.req.mockResolvedValueOnce({ id: C1, status: "cancelled" });
     expect(await cancelQueued("tok", T, L, C1)).toEqual({ ok: true, data: { id: C1, status: "cancelled" } });
-    expect(h.req).toHaveBeenLastCalledWith(`/v1/tenants/${T}/conversations/${L}/queued-message/${C1}/cancel`, "tok", { method: "POST", body: "{}" });
+    expect(h.req).toHaveBeenLastCalledWith(`/v1/tenants/${T}/queued-messages/${C1}/cancel`, "tok", { method: "POST", body: "{}" });
     expect(h.req.mock.calls.every((c) => (c[2] as { method?: string } | undefined)?.method !== "DELETE")).toBe(true);
   });
   it("a refusal comes back as a closed word, never thrown; text outside 1..1000 never leaves", async () => {

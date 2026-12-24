@@ -5,7 +5,7 @@ vi.mock("next/cache", () => ({ revalidatePath: (...a: unknown[]) => h.revalidate
 vi.mock("next/navigation", () => ({ redirect: (to: string) => h.redirect(to) }));
 vi.mock("@/lib/auth/session", () => ({ requireUser: async () => ({ id: "u", accessToken: "tok-1" }) }));
 vi.mock("@/i18n/get-lang", () => ({ getLang: async () => "en" }));
-vi.mock("@/lib/screens/flag", () => ({ jobsScreens: () => h.mode.v }));
+vi.mock("@/lib/screens/flag", () => ({ jobsScreens: () => h.mode.v, testCallButtons: () => false }));
 vi.mock("@/lib/api/client", async (orig) => ({ ...(await orig<typeof import("@/lib/api/client")>()), fetchTenant: (...a: unknown[]) => h.tenant(...a), apiRequest: (...a: unknown[]) => h.req(...a) }));
 
 import { ApiAuthError, ApiRequestError } from "@/lib/api/client";

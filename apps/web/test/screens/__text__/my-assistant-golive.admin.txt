@@ -5,18 +5,16 @@ Not live What your assistant knows, how it sounds and its rules. Everything alre
 Not answering customers now. Practise first, or go live with the defaults. What is needed
 - ✓ Your business name Done
 - ✓ A phone number for calls Done
-Only these two are needed. Everything else has a working default. Still on defaults
+Only these two are needed. Everything else has a working default. You can also change
 - [Knowledge](/app/tenants/22222222-2222-2222-2222-222222222222/ai-team/training?section=knowledge)
 - [Voice & tone](/app/tenants/22222222-2222-2222-2222-222222222222/ai-team/training?section=voice)
 - [Rules](/app/tenants/22222222-2222-2222-2222-222222222222/ai-team/training?section=rules)
-These work as they are. You can change them any time, also after going live. Add your price list so the assistant can answer prices. [Price lists](/app/tenants/22222222-2222-2222-2222-222222222222/what-you-sell) Going live lets your assistant answer real customers by phone and chat. You can pause at any time.
+These work as they are. You can change them any time. Add your price list so the assistant can answer prices. [Price lists](/app/tenants/22222222-2222-2222-2222-222222222222/what-you-sell) Going live lets your assistant answer real customers by phone and chat. You can pause at any time.
 {role=note} Test mode: going live here only changes the status shown. No phone line is switched on.
 {label="Practice"}
 ## Practice
 Try your assistant the way a customer would. Practice: nothing is saved
 [button type=button: Talk now]
-[button type=button disabled: Call my phone]
-Test calls are not switched on here.
 {label="Your assistant's answers"}
 ### Your assistant's answers
 Press Talk now, or type what a customer would ask.
