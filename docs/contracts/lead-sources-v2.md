@@ -40,6 +40,8 @@ Errors (HTTP 409 unless noted, body `{code, message}`; closed words): `not_conne
 
 ## d. Speed-to-lead rules (one view over today's stores, no second store)
 
+NOT BUILT: the API never had these two routes, and the card that asked for them was taken off My assistant on 24 Dec 2026. What works today: `/outreach/rules` (minutes per source) and `/outreach/policy`.
+
 `GET /outreach/speed-to-lead` and `PUT /outreach/speed-to-lead` (Owner; sensitive, the second factor as for `/outreach/policy`):
 
 ```json

@@ -5,7 +5,7 @@
 #
 # What is run is decided by scripts/ci/lanes.sh, THE same script the workflow's `changes` job calls (so the rules cannot drift), on the files that differ from the merge base with origin/main.
 # Lanes (the same commands as .github/workflows/ci.yml; the version of every tool is the repo's own: .nvmrc, pyproject, the Supabase CLI from PATH):
-#   hygiene       scripts/check-no-leftovers.sh, scripts/test-lanes.py, scripts/packs_check.py, make test-packages                      (always)
+#   hygiene       scripts/check-no-leftovers.sh, scripts/test-lanes.py, scripts/packs_check.py, make test-packages, the web's API calls                      (always)
 #   api-static    ruff check . + mypy                                                                            (unit lane)
 #   api-tests     ALL unit test files: pytest -n (not serial), then the serial ones, as the four CI parts do      (unit lane)
 #   web-static    eslint, typecheck, the contracts tsc, next build, audit:route-js (the route-JS ceilings)       (web tests lane)
@@ -89,9 +89,11 @@ need_web() {
   [ ! -L apps/web/node_modules ] || { echo "apps/web/node_modules is a symlink: next build cannot run. Fix once per worktree: rm apps/web/node_modules && (cd apps/web && npm ci)"; return 1; }
 }
 
-lane_hygiene() { ./scripts/check-no-leftovers.sh && python3 scripts/test-lanes.py && python3 scripts/test-packages.py && "${PYBIN:+$PYBIN/}python3" scripts/packs_check.py; }
+lane_hygiene() { ./scripts/check-no-leftovers.sh && python3 scripts/test-lanes.py && python3 scripts/test-packages.py && "${PYBIN:+$PYBIN/}python3" scripts/packs_check.py && lane_api_calls; }
+# every call of the web has a route in the API (CI runs it for every change); a worktree without node_modules leaves it to CI
+lane_api_calls() { [ -e apps/web/node_modules ] || { echo "api calls: apps/web/node_modules is missing, CI checks it"; return 0; }; (cd apps/web && npm run -s audit:api-calls); }
 # api-static also checks that the generated contracts are current (what CI api-tests fails on: "run make contracts"); it takes 20 s
-lane_api_static() { need_py && (cd services/ai-api && "$PYBIN/ruff" check . && PYTHONPATH=$PWD "$PYBIN/mypy" && PYTHONPATH=$PWD "$PYBIN/pytest" -q -p no:cacheprovider tests/test_error_catalog.py); }
+lane_api_static() { need_py && (cd services/ai-api && "$PYBIN/ruff" check . && PYTHONPATH=$PWD "$PYBIN/mypy" && PYTHONPATH=$PWD "$PYBIN/pytest" -q -p no:cacheprovider tests/test_error_catalog.py tests/test_api_routes_list.py); }
 lane_api_tests() {
   need_py || return 1
   cd services/ai-api || return 1
