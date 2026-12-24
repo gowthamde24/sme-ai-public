@@ -6,6 +6,8 @@
 --   * app.outreach_progress               a new count beside the others, messages_not_sent: people whose latest WhatsApp message finally failed or was stopped (one that still waits does not count). "done" keeps its meaning:
 --                                          we are finished with this person
 -- Only added fields: the API from before this migration leaves them out, and the new API works without them. Same signatures, roles and grants. Nothing stored is changed.
+-- Way back: create or replace public.task_report from 20261207090000 and public.outreach_items_list from 20261206090000 (their first migrations; nothing changed them in between); app.outreach_progress from its live
+--   definition without the lines of messages_not_sent; then drop function app.message_truth(uuid, uuid). The new API and web work without the fields.
 
 create function app.message_truth(p_tenant uuid, p_message uuid) returns jsonb
 language sql
@@ -19,7 +21,8 @@ as $$
     else jsonb_build_object('message_status', m.status, 'message_reason',
       case when m.status = 'failed' then coalesce(m.failure_code, 'send_failed')
            when m.status = 'blocked' then m.reason
-           when m.status = 'queued' and m.reason = 'quiet_hours' then 'quiet_hours' end)
+           -- a list's or an approved message keeps its own reason at night (campaign_approved, owner_approved) and only its time is the morning; a hold of some seconds is not the morning
+           when m.status = 'queued' and (m.reason = 'quiet_hours' or (app.outbox_in_quiet_hours(app.outbox_now(), m.tenant_id) and m.scheduled_for >= app.outbox_next_open(app.outbox_now(), m.tenant_id))) then 'quiet_hours' end)
     end
     from public.outbox_messages m left join integrations.wa_message_status s on s.tenant_id = m.tenant_id and s.message_id = m.id
    where m.tenant_id = p_tenant and m.id = p_message
@@ -90,9 +93,15 @@ begin
     raise exception 'message real state: outreach_progress is not the one this migration expects';
   end if;
   execute replace(v_def, v_old, $q$  select jsonb_build_object(
-    'messages_not_sent', (select count(*) from (select distinct on (a.item_id) a.tenant_id, a.message_id, a.result from public.outreach_attempts a join public.outreach_items i on i.tenant_id = a.tenant_id and i.id = a.item_id
-                                                 where i.tenant_id = b.tenant_id and i.batch_id = b.id and a.channel = 'whatsapp' order by a.item_id, a.n desc) w
-                           where coalesce(app.message_truth(w.tenant_id, w.message_id) ->> 'message_status', w.result) in ('failed', 'blocked')),
+    -- the same condition as app.message_truth, joined here because a page counts up to 100 lists of 2,000 people (test 467 G compares the two)
+    'messages_not_sent', (select count(*)
+                            from (select distinct on (a.item_id) a.tenant_id, a.message_id, a.result from public.outreach_attempts a join public.outreach_items i on i.tenant_id = a.tenant_id and i.id = a.item_id
+                                   where i.tenant_id = b.tenant_id and i.batch_id = b.id and a.channel = 'whatsapp' order by a.item_id, a.n desc) w
+                            left join public.outbox_messages m on m.tenant_id = w.tenant_id and m.id = w.message_id
+                            left join integrations.wa_message_status s on s.tenant_id = m.tenant_id and s.message_id = m.id
+                           where case when m.id is null then w.result = 'blocked'
+                                      when m.status = 'sent' then s.status = 'failed' or (s.error_word is not null and s.status not in ('delivered', 'read'))
+                                      else m.status in ('failed', 'blocked') end),
     'total', $q$);
 end
 $patch$;
