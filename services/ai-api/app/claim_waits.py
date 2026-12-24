@@ -40,9 +40,10 @@ ENOUGH_TRIES = 8   # (about four hours, the database counts from the first owner
 # It must stay well inside the 24 hours in which the mail service knows a mail again: until then the owner who has it gets nothing twice
 
 
-def mail_owners(repository: Any, token: str, kind: str, tenant: uuid.UUID, item: dict[str, Any], send: Callable[[str], bool], mark: Callable[[], None]) -> bool:
+def mail_owners(repository: Any, token: str, kind: str, tenant: uuid.UUID | None, item: dict[str, Any], send: Callable[[str], bool], mark: Callable[[], None], *, all_of_them: bool = False) -> bool:
     """One mail to every owner of a shop, then the mark. True: marked. Anything else waits longer each time (scheduler_mail_failed), with who has the mail already: when all have it and only the mark failed,
-    the next try marks and sends nothing. `item` is the database's row: emails, wait_ref (which mail this is) and sent (0 nobody, 1 some, 2 all)."""
+    the next try marks and sends nothing. `item` is the database's row: emails, wait_ref (which mail this is) and sent (0 nobody, 1 some, 2 all).
+    all_of_them: never marked while one of the owners does not have it (the warning before a shop is erased)."""
     emails = [str(e) for e in item.get("emails") or [] if isinstance(e, str) and "@" in e]
     sent = int(item.get("sent") or 0)
     if sent < 2 and emails:
@@ -51,9 +52,9 @@ def mail_owners(repository: Any, token: str, kind: str, tenant: uuid.UUID, item:
     if sent == 2 and _marked(kind, mark):
         return True
     if sent < 2:
-        logger.warning("%s: a mail did not reach every owner of a shop, it waits (%s)", kind, "refused" if emails else "no address")
+        logger.warning("%s: a mail did not reach everybody it is for, it waits (%s)", kind, "refused" if emails else "no address")
     tries = _mail_failed(repository, token, kind, tenant, item, sent)
-    if sent != 1 or tries < ENOUGH_TRIES:
+    if sent != 1 or tries < ENOUGH_TRIES or all_of_them:
         return False
     _mail_failed(repository, token, kind, tenant, item, 2)   # nobody gets it any more: written down first, so a mark that keeps failing never sends a second mail
     return _marked(kind, mark)
@@ -78,7 +79,7 @@ def _marked(kind: str, mark: Callable[[], None]) -> bool:
     return True
 
 
-def _mail_failed(repository: Any, token: str, kind: str, tenant: uuid.UUID, item: dict[str, Any], sent: int) -> int:
+def _mail_failed(repository: Any, token: str, kind: str, tenant: uuid.UUID | None, item: dict[str, Any], sent: int) -> int:
     call = getattr(repository, "mail_failed", None)
     if call is None or not item.get("wait_ref"):
         return 0

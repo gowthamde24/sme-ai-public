@@ -1,7 +1,7 @@
 """The e-mails of the DPDP doors (job DQ part 4): the grievance goes to the privacy inbox and is acknowledged to the person, a waitlist entry goes to the hello inbox, and a workspace about to be erased is warned
 48 hours before. Plain text plus simple HTML, through the one e-mail sender of the app (fake in tests and locally, Resend on staging). The inbox addresses come from the environment (PRIVACY_EMAIL, HELLO_EMAIL), never from code.
 
-Every send is marked only after it went; a failed send is offered again at the next tick. A grievance's words go ONLY to the privacy inbox (the person is told the reference, the date and nothing else)."""
+Every send is marked only after it went; a failed send waits and is offered again (app/claim_waits.py). A grievance's words go ONLY to the privacy inbox (the person is told the reference, the date and nothing else)."""
 
 from __future__ import annotations
 
@@ -10,14 +10,16 @@ import logging
 import re
 import unicodedata
 import uuid
-from functools import lru_cache
+from collections.abc import Callable
+from functools import lru_cache, partial
 from pathlib import Path
 from typing import Any
 
 from app.billing.mail import Email, EmailSender, mail_language, to_html
+from app.claim_waits import mail_owners, put_back
 from app.dpdp.repository import DpdpRepository
 from app.integrations.ratelimit import SlidingWindow
-from app.tenancy.repository import RepositoryError
+from app.tenancy.repository import RepositoryError, TokenRejected
 
 logger = logging.getLogger("app.dpdp.mail")
 DATA = Path(__file__).resolve().parent / "data" / "mail.json"
@@ -135,30 +137,31 @@ class IntakeMail:
             try:
                 item_id = uuid.UUID(str(item["id"]))
                 if item.get("need_inbox") and self._privacy:
-                    if self._sender.send(compose_grievance_inbox(item, self._privacy)):
-                        self._repo.intake_mark(token, "grievance", item_id, "inbox")
-                        sent += 1
+                    sent += self._one(token, "mail_grievance", item, item_id, self._privacy, compose_grievance_inbox, partial(self._repo.intake_mark, token, "grievance", item_id, "inbox"), item.get("inbox_sent"))
                 if item.get("need_ack") and "@" in str(item.get("contact")):
-                    if self._sender.send(compose_grievance_ack(item, str(item["contact"]))):
-                        self._repo.intake_mark(token, "grievance", item_id, "ack")
-                        sent += 1
+                    sent += self._one(token, "mail_grievance_ack", item, item_id, str(item["contact"]), compose_grievance_ack, partial(self._repo.intake_mark, token, "grievance", item_id, "ack"), item.get("ack_sent"))
             except (KeyError, ValueError):
                 logger.error("dpdp mail: an unexpected grievance item was skipped")
         for item in offered.get("waitlist") or []:
             try:
-                if self._hello and self._sender.send(compose_waitlist_inbox(item, self._hello)):
-                    self._repo.intake_mark(token, "waitlist", uuid.UUID(str(item["id"])), "inbox")
-                    sent += 1
+                item_id = uuid.UUID(str(item["id"]))
+                if self._hello:
+                    sent += self._one(token, "mail_waitlist", item, item_id, self._hello, compose_waitlist_inbox, partial(self._repo.intake_mark, token, "waitlist", item_id, "inbox"), item.get("sent"))
             except (KeyError, ValueError):
                 logger.error("dpdp mail: an unexpected waitlist item was skipped")
         for item in self._repo.contact_due(token, self._limit):
             try:
-                if self._hello and self._sender.send(compose_contact_inbox(item, self._hello)):
-                    self._repo.contact_mark(token, uuid.UUID(str(item["id"])))
-                    sent += 1
+                item_id = uuid.UUID(str(item["id"]))
+                if self._hello:
+                    sent += self._one(token, "mail_contact", item, item_id, self._hello, compose_contact_inbox, partial(self._repo.contact_mark, token, item_id), item.get("sent"))
             except (KeyError, ValueError):
                 logger.error("dpdp mail: an unexpected contact item was skipped")
         return sent
+
+    def _one(self, token: str, kind: str, item: dict[str, Any], item_id: uuid.UUID, to: str, compose: Callable[[dict[str, Any], str], Email], mark: Callable[[], None], sent: Any) -> int:
+        """One mail and its mark. A failure waits (app/claim_waits.py), so it does not hold the place of the next one: an address nobody can write to, typed into a public form, stopped the mails of everybody."""
+        row = {"emails": [to], "wait_ref": str(item_id), "sent": sent}
+        return int(mail_owners(self._repo, token, kind, None, row, lambda address: self._sender.send(compose(item, address)), mark))
 
 
 class LapseErasure:
@@ -175,26 +178,31 @@ class LapseErasure:
         for item in due.get("warn") or []:
             try:
                 tenant = uuid.UUID(str(item["tenant_id"]))
-                emails = [str(e) for e in item.get("emails") or [] if isinstance(e, str) and "@" in e]
-                ok = bool(emails)
-                for address in emails:
-                    ok = self._sender.send(compose_lapse_warning(str(item.get("tenant_name") or "your workspace"), str(item["erase_on"]), address, str(item.get("language") or "en"), str(tenant))) and ok
-                if ok:
-                    self._repo.lapse_warned(token, tenant)
+                erase_on = str(item["erase_on"])
+                words = partial(self._warning, item, tenant, erase_on)
+                # marked only when EVERY owner's mail went, however many tries it takes: the mark is what allows the erasure
+                if mail_owners(self._repo, token, "mail_erasure", tenant, item, words, partial(self._repo.lapse_warned, token, tenant), all_of_them=True):
                     self.warned += 1
                     done += 1
             except (KeyError, ValueError):
                 logger.error("lapse erasure: an unexpected warning item was skipped")
         for item in due.get("erase") or []:
             try:
-                self._repo.lapse_erase(token, uuid.UUID(str(item["tenant_id"])))
+                tenant = uuid.UUID(str(item["tenant_id"]))
+                self._repo.lapse_erase(token, tenant)
                 self.erased += 1
                 done += 1
             except (KeyError, ValueError):
                 logger.error("lapse erasure: an unexpected erase item was skipped")
+            except TokenRejected:
+                raise
             except RepositoryError:
                 logger.error("lapse erasure: the database refused an erasure")   # not erased; offered again only if it is still due
+                put_back(self._repo, token, "lapse_erase", tenant)
         return done
+
+    def _warning(self, item: dict[str, Any], tenant: uuid.UUID, erase_on: str, address: str) -> bool:
+        return self._sender.send(compose_lapse_warning(str(item.get("tenant_name") or "your workspace"), erase_on, address, str(item.get("language") or "en"), str(tenant)))
 
 
 class DpdpJobs:

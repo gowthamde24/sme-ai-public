@@ -14,6 +14,7 @@ import pytest
 from app.billing import fake
 from app.billing.errors import (
     NothingToCancelError,
+    NotSupportedError,
     PaymentMethodDeclinedError,
     PlanLimitReachedError,
     PlanUnknownError,
@@ -120,6 +121,26 @@ def test_the_provider_is_told_the_end_date_once() -> None:
     assert service.sync_trial_clocks(WORKER) == 1
     assert service.sync_trial_clocks(WORKER) == 0, "marked: not given twice"
     assert [c for c in repo.calls if c[0] == "trial_clock_mark"] and next(iter(provider._subs.values())).first_charge_at == T0 + timedelta(days=14)
+
+
+def test_a_trial_the_provider_does_not_take_waits_and_does_not_stop_the_next_shop() -> None:
+    service, repo, provider, _ = world(price=99900)
+    service.start_trial(TOKEN, T, "growth", fake.OK)
+    row = repo.trial_clocks_due(WORKER, 1)[0]
+    second = uuid.uuid4()
+    repo.trial_clocks_due = lambda token, limit: [row, {**row, "tenant_id": str(second)}]  # type: ignore[method-assign]
+    back: list[tuple[str, uuid.UUID]] = []
+    repo.claim_failed = lambda token, kind, ref: back.append((kind, ref))  # type: ignore[attr-defined]
+    asked: list[str] = []
+
+    def down_once(reference: str, trial_ends_at: datetime) -> None:
+        asked.append(reference)
+        if len(asked) == 1:
+            raise NotSupportedError("unreachable")
+
+    provider.set_trial_end = down_once  # type: ignore[method-assign]
+    assert service.sync_trial_clocks(WORKER) == 1 and len(asked) == 2
+    assert back == [("trial_clock", T)] and repo.clock_marked == {second}
 
 
 def test_cancelling_while_waiting_for_whatsapp_ends_it_and_nothing_is_ever_charged() -> None:

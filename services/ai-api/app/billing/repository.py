@@ -104,6 +104,9 @@ class PostgrestBillingRepository:
         result = self._rpc.call(token, "scheduler_billing_trial_clocks_due", {"p_limit": limit})
         return [r for r in result if isinstance(r, dict)] if isinstance(result, list) else []
 
+    def claim_failed(self, token: str, kind: str, ref: uuid.UUID) -> dict[str, Any]:
+        return self._rpc.object(token, "scheduler_claim_failed", {"p_kind": kind, "p_ref": str(ref)})
+
     def trial_clock_mark(self, token: str, tenant_id: uuid.UUID) -> None:
         self._rpc.call(token, "scheduler_billing_trial_clock_mark", {"p_tenant_id": str(tenant_id)})
 
