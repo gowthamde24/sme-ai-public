@@ -111,7 +111,7 @@ _SPEAK = re.compile(r"\bspeak|\btalk|matlad|maatlad|మాట్లాడ|\bbaat
 # (24 Dec 2026, third review) "tell" asks for a language only in the "in" form with nothing else asked: "తెలుగు లో చెప్పండి", "ಕನ್ನಡದಲ್ಲಿ ಹೇಳಿ", "हिंदी में बताइए";
 # "హిందీ ట్యూషన్ ఫీజు ఎంత చెప్పండి" (tell me the Hindi tuition fee) is not
 _TELL = re.compile(r"చెప్ప|ಹೇಳಿ|बताइ|बताओ|\btell\b", re.IGNORECASE)
-_IN = frozenset({"లో", "में", "lo", "in", "mein"})
+_IN = frozenset({"లో", "में", "lo", "in", "mein", "ಅಲ್ಲಿ", "ಲ್ಲಿ"})
 _PRICE_WORDS = frozenset("ధర ధరలు రేటు రేట్ ఎంత ಬೆಲೆ ಎಷ್ಟು ರೇಟು दाम कीमत रेट कितना price rate cost".split())
 _NOT = re.compile(r"\b(?:not|don'?t|can'?t|cannot|never|nahi|nahin)\b|नहीं|मत\b|ಬೇಡ|ಬರಲ್ಲ|ಬರುವುದಿಲ್ಲ|వద్దు|రాదు", re.IGNORECASE)
 _PLEASE = frozenset({"please", "plz", "in", "ప్లీజ్", "प्लीज", "प्लीज़", "में", "ಪ್ಲೀಸ್", "ದಯವಿಟ್ಟು"})
@@ -293,7 +293,7 @@ def sign_of(text: str, written_in: str) -> tuple[str, int, int] | None:
 
 def asked_for(text: str) -> str | None:
     """The language the caller asks to speak ("speak in Hindi", "ಕನ್ನಡದಲ್ಲಿ ಮಾತನಾಡಿ", "Hindi please"), else None."""
-    low = language_rule.without_address(text)
+    low = language_rule.PREVIOUS.sub(" ", language_rule.without_address(text))
     named = [lang for lang, names in language_rule.NAMES.items() if any(n in low for n in names)]
     if len(named) != 1 or _NOT.search(low):
         return None
@@ -695,6 +695,12 @@ class LanguageEar:
             self._clear()
         else:
             self._passed_over = True
+
+    def stays(self) -> None:
+        """The caller asked for the language the call already speaks (24 Dec 2026: "please speak in Telugu", while two late answers of the detector were about to move the call to English): what was heard before speaks no more."""
+        self._clear()
+        self._recent.clear()
+        self._late = None
 
     def switched(self) -> None:
         """The call changed its language (by this ear or by the rule): what was heard before speaks no more (24 Dec review: an old sign undid a right switch), and the ear listens again for a

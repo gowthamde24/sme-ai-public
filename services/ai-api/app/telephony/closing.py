@@ -508,6 +508,20 @@ def _polite_only(text: str) -> bool:
     return True
 
 
+# "okay" at the start of a sentence, in the languages of the phone
+_FIRST_OKAY = re.compile(r"(?:^|(?<=[.?!।]\s))\s*(?:okay|ok|alright|all right|సరేనండీ|సరేనండి|సరే|ఓకే|ठीक है|ओके|अच्छा|ಸರಿ|ಓಕೆ|ಆಯ್ತು)(?![\w\u0900-\u0963\u0966-\u0d7f])(?:\s*(?:అండీ|అండి|जी|ರೀ))?[\s,.!।]*", re.IGNORECASE)
+
+
+def says_okay(text: str) -> bool:
+    return _FIRST_OKAY.search(text or "") is not None
+
+
+def without_first_okay(line: str) -> str:
+    """"సరే, ఇంకేమైనా ఉంటే చెప్పండి." -> "ఇంకేమైనా ఉంటే చెప్పండి."; a line that is nothing else stays."""
+    found = _FIRST_OKAY.match(line)
+    return (line[found.end():] or line) if found is not None else line
+
+
 def is_closing_signal(text: str, *, asked_more: bool) -> bool:
     """The caller's last turn CLOSES the call: a no / nothing else / that's all / 'ఏం లేదు' / 'అంతే' / bye / thanks-and-bye in any call language, or (only right after the one 'anything else?' invitation) a bare 'okay'
     or 'thank you'. Everything else is not a closing signal."""

@@ -226,13 +226,13 @@ class GuardedTts:
     def _refusals(self, text: str, language: str) -> str:
         """A person who may not hear the subject is refused at most REFUSAL_LIMIT times (owner, 12 Nov 2026: one line said five times, then "ఇంకేమైనా ఉంటే చెప్పండి"). A refusal is a sentence the model tagged {refusal} or one of the fixed refusal lines;
         the one after the limit, and any "anything else?" invitation after a refusal, is replaced by the short close, and the line is told to hang up after this turn."""
-        from app.telephony import persona
+        from app.telephony import closing, persona
         from app.telephony import tone as tone_mod
 
         if language not in ("te", "en"):
             return REFUSAL_TAG.sub("", text)
         refusal_lines = {self._plain(v) for table in (tone_mod.ONLY_PARENTS_TE, tone_mod.ONLY_PARENTS_2_TE) for v in table.values()} | {self._plain(tone_mod.ONLY_PARENTS_EN), self._plain(tone_mod.ONLY_PARENTS_2_EN)}
-        invitations = {self._plain(v) for v in tone_mod.CLOSE_TE.values()} | {self._plain("Anything else you would like to say?")} | {self._plain(v) for v in persona.ANYTHING_ELSE.values()}
+        invitations = {self._plain(v) for v in tone_mod.CLOSE_TE.values()} | {self._plain("Anything else you would like to say?")} | {self._plain(form) for v in persona.ANYTHING_ELSE.values() for form in (v, closing.without_first_okay(v))}   # (with and without its okay: phone_llm.py)
         close = tone_mod.REFUSED_CLOSE_TE.get(self._goal_tone or "friendly", tone_mod.REFUSED_CLOSE_TE["friendly"]) if language == "te" else tone_mod.REFUSED_CLOSE_EN
         kept: list[str] = []
         for sentence in re.split(r"(?<=[.?!])\s+", text.strip()):

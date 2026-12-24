@@ -49,6 +49,7 @@ from app.telephony.outcome import CallOutcome
 from app.telephony.phone_llm import PhoneLlm
 
 log = logging.getLogger("app.telephony.call")
+REPLY_SAYS = "reply_says"   # why the call moved: the assistant said "I will speak Telugu now", and the caller had asked for it or speaks it
 SUMMARY_TIMEOUT_S = 25.0
 HEARTBEAT_S = 20.0   # while a call goes on, the phone server tells the database every so often (the live bar and the cleanup of orphaned calls rest on it)
 
@@ -303,13 +304,27 @@ class CallVoiceSession(VoiceSession):
         script = script_of(text)
         if ear is None or script is None:
             return script
-        if script != self.language and script in ear.allowed and getattr(self, "_reply_switch", None) is None and (script == ear.home or ear.may_switch_by_hearing()):
-            recent: tuple[tuple[str, str], ...] = getattr(self, "_recent_own", ())
-            by_ear = ear.backs(script)
-            by_letters = any(locked != script and caller_backs(own, script) for own, locked in recent)   # (letters a recogniser locked to X writes are never evidence for X)
-            if by_ear or by_letters:
-                self._reply_switch = (script, "reply_script_ear" if by_ear else "reply_script_letters")
+        if script != self.language and getattr(self, "_reply_switch", None) is None and (why := self._backed(script)) is not None:
+            self._reply_switch = (script, why)
         return script
+
+    def _backed(self, language: str) -> str | None:
+        """Did the caller back this language since the last switch, and may the call move there by hearing? How, or None."""
+        ear = self.ear
+        if ear is None or language not in ear.allowed or not (language == ear.home or ear.may_switch_by_hearing()):
+            return None
+        if ear.backs(language):
+            return "reply_script_ear"
+        recent: tuple[tuple[str, str], ...] = getattr(self, "_recent_own", ())
+        return "reply_script_letters" if any(locked != language and caller_backs(own, language) for own, locked in recent) else None   # (letters a recogniser locked to X writes are never evidence for X)
+
+    def reply_says(self, language: str, named: bool) -> bool:
+        """The reply is about to say "I will speak Telugu now" (24 Dec 2026: it said so and the call stayed Kannada). True when the caller named that language in this turn, or was heard speaking it: the call moves there after
+        this reply, if it was heard. Else the sentence is not spoken (phone_llm.py)."""
+        if not named and self._backed(language) is None:
+            return False
+        self._reply_switch = (language, REPLY_SAYS)
+        return True
 
     def _caller_elsewhere(self) -> bool:
         """No listening sound in the call's language now (LanguageEar.elsewhere: only while the ear listens, for the last turn, at a minimum confidence)."""
@@ -343,7 +358,7 @@ class CallVoiceSession(VoiceSession):
             moved, self._reply_switch = getattr(self, "_reply_switch", None), None
             if moved is not None and self._reply_was_heard(tm):
                 with suppress(Exception):
-                    if await self._switch_to(moved[0], moved[1]) and self.ear is not None and moved[0] != self.ear.home:
+                    if await self._switch_to(moved[0], moved[1]) and self.ear is not None and moved[0] != self.ear.home and moved[1] != REPLY_SAYS:
                         self.ear.count_switch_by_hearing()   # (24 Dec review 5: switches by hearing are capped per call; coming back to the line's language is not)   # after the reply: its voice was chosen by its own script, piece by piece; from the caller's next words on, everything is the new language
 
     async def _answer_once(self, text: str, tm: Any) -> None:
@@ -483,7 +498,10 @@ class CallVoiceSession(VoiceSession):
         self._language_streak = decision.streak
         switch_to, why, heard = decision.switch_to, decision.why, None
         if self.ear is not None:
-            if switch_to is None:   # the letters say nothing: what the second ear heard
+            if switch_to is None and language_rule.requested(text) == self.language:
+                verdict = await self.ear.read(text, self.language)
+                self.ear.stays()
+            elif switch_to is None:   # the letters say nothing: what the second ear heard
                 verdict = await self.ear.verdict(self.language, text)
                 switch_to, why, heard = verdict.switch_to, verdict.why, verdict.text
             else:
@@ -721,6 +739,8 @@ async def run_call(
     phone_llm.goal_call = plan.goal is not None
     phone_llm.code_says = getattr(parts.tts, "code_says", phone_llm.code_says)
     phone_llm.asks_again = getattr(parts.tts, "asks_again", phone_llm.asks_again)
+    phone_llm.starts_in(session.language)
+    phone_llm.speaks_now = session.reply_says
     phone_llm.also_heard, phone_llm.late_refusal = session.also_heard, session.take_late_refusal
     if session.ear is not None:
         session.ear.needed = lambda: phone_llm.awaiting_confirm or session.refusal_open()

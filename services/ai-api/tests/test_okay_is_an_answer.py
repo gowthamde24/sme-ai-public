@@ -244,7 +244,7 @@ def test_a_goodbye_later_in_a_reply_that_is_already_spoken_becomes_anything_else
 def test_great_answers_a_yes_no_question_and_it_is_not_asked_again(language: str) -> None:
     for word in (SURE[language], {"te": "సరే అండి.", "hi": "बढ़िया!", "kn": "ಆಯ್ತು ರೀ.", "en": "Perfect!"}[language]):
         for goodbye in ("", " Thank you.", " [END]"):
-            assert Talk(language, SEND[language]).says(OKAY[language], word + goodbye) == f"{word} {MORE[language]}"
+            assert Talk(language, SEND[language]).says(OKAY[language], word + goodbye) == f"{word} {closing.without_first_okay(MORE[language]) if closing.says_okay(word) else MORE[language]}"   # ("సరే" once: gate D, calls 18 and 26)
             assert Talk(language, WHICH_DAY[language]).says(OKAY[language], word + goodbye) == f"{word} {WHICH_DAY[language]}", "a yes does not say which day"
 
 
