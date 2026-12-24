@@ -710,3 +710,31 @@ def test_r4_2_the_in_form_joined_to_the_name_with_another_word_is_a_request(said
 
 def test_r4_2_still_no_request_without_the_in_form() -> None:
     assert asked_for("హిందీ ట్యూషన్ ఫీజు ఎంత చెప్పండి") is None and asked_for("కన్నడ చీరలు గురించి చెప్పండి") is None
+
+
+# ---- the last look (24 Dec 2026) -------------------------------------------------------------------------------------------------------------
+
+@arun
+async def test_r5_1_a_yes_between_two_short_telugu_answers_keeps_the_count() -> None:
+    phone = Phone()
+    assert await phone.turn(TE, heard("kn", TV_KN, 0.94)) == "kn"
+    await phone.turn("ಚೀರ ಧರ", heard("te", "చీర ధర", 0.95))
+    await phone.turn("ಅವುನು", heard("te", "అవును", 0.95))
+    assert await phone.turn("ಪಟ್ಟು ಚೀರ", heard("te", "పట్టు చీర", 0.95)) == "te"
+
+
+@arun
+async def test_r5_1_shared_loan_words_never_send_a_kannada_caller_home_numbers_of_the_language_count() -> None:
+    phone = Phone()
+    assert await phone.turn(KN_AS_TE, heard("kn", "ನನಗೆ ಹಸಿರು ಬಣ್ಣದ ಸೀರೆ ಬೇಕು ಹೇಳಿ", 0.9)) == "kn"
+    await phone.turn("ಸಿಲ್ಕ್ ಶಾಪ್", heard("te", "సిల్క్ షాప్", 0.95))
+    assert await phone.turn("ಬ್ಲೌಸ್ ರೇಟ್", heard("te", "బ్లౌజ్ రేట్", 0.95)) == "kn"
+    phone = Phone()
+    assert await phone.turn(TE, heard("kn", TV_KN, 0.94)) == "kn"
+    await phone.turn("ರೆಂಡು ವೇಲು", heard("te", "రెండు వేలు", 0.95))
+    assert await phone.turn("ತಕ್ಕುವ ಚೀರ", heard("te", "తక్కువ చీర చూపించు", 0.95)) == "te"
+
+
+@pytest.mark.parametrize(("said", "want"), [("తెలుగులో ధర చెప్పండి", "te"), ("హిందీలో పుస్తకాలు చెప్పండి", None), ("ಕನ್ನಡದಲ್ಲಿ ಬೆಲೆ ಹೇಳಿ", "kn"), ("తెలుగులో చెప్పండి ప్లీజ్", "te")])
+def test_r5_2_the_joined_in_form_asks_only_with_tell_polite_or_price_words(said: str, want: str | None) -> None:
+    assert asked_for(said) == want

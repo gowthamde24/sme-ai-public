@@ -87,15 +87,18 @@ _SMALL: dict[str, frozenset[str]] = {
 }
 # (24 Dec, fourth check) everyday shop words of a language: with them a two- or three-word answer ("చీర ధర", "పట్టు చీర") is the caller's own language, a name or a place is not
 _EVERYDAY: dict[str, frozenset[str]] = {
-    "te": frozenset("చీర చీరలు చీరా ధర ధరలు రేటు రేట్ పట్టు రంగు రంగులు షాప్ షాపు అంగడి కావాలి వద్దు సరే అవును ఎంత మీటర్ బ్లౌజ్ బార్డర్ కొంగు జరీ కాటన్ పెళ్లి ఈరోజు రేపు సాయంత్రం ఉదయం".split()),
-    "kn": frozenset("ಸೀರೆ ಸೀರೆಗಳು ಬೆಲೆ ರೇಟು ರೇಷ್ಮೆ ಬಣ್ಣ ಅಂಗಡಿ ಬೇಕು ಬೇಡ ಸರಿ ಹೌದು ಎಷ್ಟು ಮೀಟರ್ ಜರಿ ಮದುವೆ ಇವತ್ತು ನಾಳೆ ಸಂಜೆ ಬೆಳಿಗ್ಗೆ".split()),
-    "hi": frozenset("साड़ी साड़ियाँ दाम कीमत रेट रेशम रंग दुकान चाहिए नहीं ठीक हाँ कितना कितने मीटर ज़री शादी आज कल शाम सुबह".split()),
+    # (no shared loan words: షాప్, రేట్, మీటర్, బ్లౌజ్, బార్డర్, జరీ, కాటన్, అంగడి are said by Kannada callers too; numbers of the language count: "రెండు వేలు")
+    "te": frozenset("చీర చీరలు చీరా ధర ధరలు పట్టు రంగు రంగులు కావాలి వద్దు ఎంత కొంగు పెళ్లి ఈరోజు రేపు సాయంత్రం ఉదయం చూపించు చూపించండి తక్కువ ఎర్రది ఎరుపు "
+                    "ఒకటి రెండు మూడు నాలుగు ఐదు ఆరు ఏడు ఎనిమిది తొమ్మిది పది వంద వందలు వేలు వేల వెయ్యి".split()),
+    "kn": frozenset("ಸೀರೆ ಸೀರೆಗಳು ಬೆಲೆ ರೇಷ್ಮೆ ಬಣ್ಣ ಬೇಕು ಬೇಡ ಎಷ್ಟು ಮದುವೆ ಇವತ್ತು ನಾಳೆ ಸಂಜೆ ಬೆಳಿಗ್ಗೆ ತೋರಿಸಿ ಕಡಿಮೆ ಕೆಂಪು ಒಂದು ಎರಡು ಮೂರು ನೂರು ಸಾವಿರ".split()),
+    "hi": frozenset("साड़ी साड़ियाँ दाम कीमत रेशम रंग चाहिए नहीं कितना कितने शादी आज कल शाम सुबह दिखाइए कम लाल एक दो तीन सौ हज़ार हजार".split()),
 }
 
 
 def home_words(language: str, text: str) -> bool:
-    """Two or more words (not greetings, fillers or numbers) and one of them an everyday word, a small word or a verb ending of the language: the caller's own speech, not a name."""
-    words = _words(text)
+    """Two or more words (not greetings or fillers; the language's numbers count) and one of them an everyday word, a small word or a verb ending of the language: the caller's own speech,
+    not a name, a place or loan words."""
+    words = [w for w in language_rule.content_words(language_rule.without_address(text)) if w not in _GREETINGS and w not in _JOINING]
     return len(words) >= 2 and (speaks(language, words) or any(w in _EVERYDAY.get(language, frozenset()) for w in words))
 
 
@@ -109,6 +112,7 @@ _SPEAK = re.compile(r"\bspeak|\btalk|matlad|maatlad|మాట్లాడ|\bbaat
 # "హిందీ ట్యూషన్ ఫీజు ఎంత చెప్పండి" (tell me the Hindi tuition fee) is not
 _TELL = re.compile(r"చెప్ప|ಹೇಳಿ|बताइ|बताओ|\btell\b", re.IGNORECASE)
 _IN = frozenset({"లో", "में", "lo", "in", "mein"})
+_PRICE_WORDS = frozenset("ధర ధరలు రేటు రేట్ ఎంత ಬೆಲೆ ಎಷ್ಟು ರೇಟು दाम कीमत रेट कितना price rate cost".split())
 _NOT = re.compile(r"\b(?:not|don'?t|can'?t|cannot|never|nahi|nahin)\b|नहीं|मत\b|ಬೇಡ|ಬರಲ್ಲ|ಬರುವುದಿಲ್ಲ|వద్దు|రాదు", re.IGNORECASE)
 _PLEASE = frozenset({"please", "plz", "in", "ప్లీజ్", "प्लीज", "प्लीज़", "में", "ಪ್ಲೀಸ್", "ದಯವಿಟ್ಟು"})
 
@@ -280,8 +284,8 @@ def asked_for(text: str) -> str | None:
         return named[0]
     joined = any(w.endswith(("ಲ್ಲಿ", "లో", "ಲಿ")) for w in names)   # (the "in" written onto the name: "తెలుగులో", "ಕನ್ನಡದಲ್ಲಿ")
     in_form = joined or any(w in _IN for w in every)   # ("में" is also a word of _PLEASE)
-    if joined and any(_TELL.search(w) for w in rest):
-        return named[0]   # (24 Dec, fourth check) "తెలుగులో ధర చెప్పండి", "ಕನ್ನಡದಲ್ಲಿ ಬೆಲೆ ಹೇಳಿ": tell me (something) in Telugu
+    if joined and any(_TELL.search(w) for w in rest) and all(_TELL.search(w) or w in _PRICE_WORDS for w in rest):
+        return named[0]   # (24 Dec, fourth check) "తెలుగులో ధర చెప్పండి", "ಕನ್ನಡದಲ್ಲಿ ಬೆಲೆ ಹೇಳಿ": the price, told in that language ("హిందీలో పుస్తకాలు చెప్పండి" is not)
     return named[0] if in_form and all(_TELL.search(w) for w in rest) else None
 
 
@@ -575,7 +579,10 @@ class LanguageEar:
             return None, "en_short"
         self._en_gaps = 0
         home_turn = heard is not None and heard.sure and heard.language == self._home and current != self._home
-        self._home_run = self._home_run + 1 if home_turn and home_words(self._home, heard.text if heard else "") else 0
+        if home_turn and heard is not None and not _words(heard.text) and not home_words(self._home, heard.text):
+            pass   # (only "అవును", "సరే", a greeting: the count stays as it is)
+        else:
+            self._home_run = self._home_run + 1 if home_turn and home_words(self._home, heard.text if heard else "") else 0
         if home_turn and heard is not None and (says_a_sentence(self._home, heard.text) or (says_something(self._home, heard.text) >= 2 and float(heard.confidence or 0.0) >= ONE_TURN_CONFIDENCE)
                                                 or self._home_run >= 2):   # (one sentence of the line's language; or two short answers in a row with its everyday words: "చీర ధర", "పట్టు చీర". A name or a place never)
             self._clear()   # (24 Dec 2026) back to the line's own language

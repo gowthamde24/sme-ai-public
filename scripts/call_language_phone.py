@@ -148,7 +148,7 @@ FRESH: dict[str, list[list[str]]] = {
         ["హలో, నాకు ఒక చీర కావాలి", "@TV:अब देखिए आज की बड़ी खबरें, दिल्ली में बारिश", "ఆకుపచ్చ రంగులో ఉందా", "ఎంత అండీ", "రేపు వస్తాను"],
     ],
 }
-TV_CALLS = frozenset({"fte-09", "fte-10", "rte-tv1", "rte-tv-short", "rte-tv-two"})   # a television speaks one line of Kannada or Hindi in the middle of a Telugu call
+TV_CALLS = frozenset({"fte-09", "fte-10", "rte-tv1", "rte-tv-short", "rte-tv-two", "jte-05", "jte-11"})   # a television speaks one line of Kannada or Hindi in the middle of a Telugu call
 FRESH_STYLE = [(165, 0.92), (205, 1.08), (180, 1.0), (150, 1.05), (220, 0.95)]   # (rate, pitch) per call: slower and lower, faster and higher...
 
 
@@ -174,6 +174,66 @@ EXTRA: dict[str, list[str]] = {
     "rte-ok2": ["హలో అండీ, మీ షాప్ లో ఇల్కల్ చీరలు ఉన్నాయా", "సరే", "ఆకుపచ్చ రంగు కావాలి", "ఓకే", "ఆదివారం షాప్ ఉంటుందా"],
     "rte-ok3": ["నమస్తే, పెళ్లికి చీర చూస్తున్నాను", "ఓకే", "ఓకే", "రేట్ ఎంత చెప్పండి"],
 }
+
+
+# gate D for the JOINT version (24 Dec 2026, evening): about 10 calls per language. Each asks a price and a time; mixes a language change mid-call, a television line,
+# "okay" after a yes/no visit question (the confirmation must be spoken), "okay" after a statement, a clear goodbye and silence after "anything else?" (the goodbye after
+# about 8 s). Telugu adds "Sunday shop ఉంటదా", a per-metre price and "twenty thousand five hundred".
+JOINT: dict[str, list[str]] = {
+    "jte-01": ["నమస్కారం, ఆదివారం షాప్ ఉంటదా", "గద్వాల్ చీర ధర ఎంత", "బ్లౌజ్ క్లాత్ మీటర్ ఎంత", "సరే, థాంక్స్, ఉంటాను"],
+    "jte-02": ["హలో అండీ, ఇరవై వేల ఐదు వందలకి చీర వస్తుందా", "మీ షాప్ ఎన్ని గంటలకు మూస్తారు", "సరే బై"],
+    "jte-03": ["నమస్తే, రేపు ఉదయం షాప్ కి రావచ్చా", "ఓకే", "ధర ఎంత ఉంటుంది", "ఏమీ లేదు అండీ, థాంక్స్"],
+    "jte-04": ["హలో, నాకు ఒక పట్టు చీర కావాలి", "ఓకే", "@SILENCE:14"],
+    "jte-05": ["నమస్కారం అండీ, పెళ్లి కోసం చీరలు చూస్తున్నాం", "@TV:ಇವತ್ತಿನ ಸುದ್ದಿ, ಬೆಂಗಳೂರಿನಲ್ಲಿ ಮಳೆ ಜಾಸ್ತಿಯಾಗಿದೆ", "ఎరుపు రంగు కావాలి, ధర ఎంత", "షాప్ ఎప్పుడు తెరుస్తారు"],
+    "jte-06": ["హలో, సాయంత్రం ఆరు గంటలకు షాప్ ఉంటుందా", "నాకు ఎరుపు చీర కావాలి", "ధర ఎంత", "సరే అండీ బై"],
+    "jte-07": ["నమస్కారం, మీ దగ్గర కాటన్ చీరలు ఉన్నాయా", "ನನಗೆ ಕನ್ನಡ ಬರುತ್ತೆ, ಕನ್ನಡದಲ್ಲಿ ಮಾತಾಡಿ", "ಬೆಲೆ ಎಷ್ಟು", "ಭಾನುವಾರ ಅಂಗಡಿ ಇದೆಯಾ"],
+    "jte-08": ["హలో, బ్లౌజ్ క్లాత్ రెండు మీటర్లు కావాలి", "మీటర్ ఎంత", "ఆదివారం వస్తాను", "@SILENCE:14"],
+    "jte-09": ["నమస్తే అండీ, రేపు సాయంత్రం రావచ్చా", "ఓకే", "సరే థాంక్స్ బై"],
+    "jte-10": ["హలో, ఆ చీర బేకు, ఎరుపు రంగులో", "ధర ఎంత", "మీరు ఎన్ని గంటల వరకు ఉంటారు", "సరే"],
+    "jte-11": ["@TV:ಇವತ್ತಿನ ಸುದ್ದಿ, ಬೆಂಗಳೂರಿನಲ್ಲಿ ಮಳೆ ಜಾಸ್ತಿಯಾಗಿದೆ", "చీర ధర", "రేపు సాయంత్రం", "రెండు వేలు", "సరే బై"],
+    "jkn-09": ["ನಮಸ್ಕಾರ, ನನಗೆ ಒಂದು ರೇಷ್ಮೆ ಸೀರೆ ಬೇಕಿತ್ತು", "ರವಿ ಕುಮಾರ್", "ಹುಬ್ಬಳ್ಳಿ ಧಾರವಾಡ", "ಬೆಲೆ ಎಷ್ಟು", "ಸರಿ ಬೈ"],
+    "jkn-01": ["ನಮಸ್ಕಾರ, ನನಗೆ ಒಂದು ರೇಷ್ಮೆ ಸೀರೆ ಬೇಕಿತ್ತು", "ಅದರ ಬೆಲೆ ಎಷ್ಟು", "ಭಾನುವಾರ ಅಂಗಡಿ ತೆರೆದಿರುತ್ತಾ", "ಸರಿ, ಧನ್ಯವಾದ, ಇಡ್ತೀನಿ"],
+    "jkn-02": ["ಹಲೋ, ನಾಳೆ ಬೆಳಿಗ್ಗೆ ಅಂಗಡಿಗೆ ಬರಬಹುದಾ", "ಓಕೆ", "ಬೆಲೆ ಎಷ್ಟು", "ಏನೂ ಇಲ್ಲ, ಧನ್ಯವಾದ"],
+    "jkn-03": ["ನಮಸ್ಕಾರ, ನನಗೆ ಹತ್ತಿ ಸೀರೆ ಬೇಕು", "ಓಕೆ", "@SILENCE:14"],
+    "jkn-04": ["ನಮಸ್ಕಾರ ಅಕ್ಕ, ಬ್ಲೌಸ್ ಬಟ್ಟೆ ಮೀಟರ್ ಗೆ ಎಷ್ಟು", "ಅಂಗಡಿ ಎಷ್ಟು ಗಂಟೆಗೆ ಮುಚ್ಚುತ್ತೆ", "ತೆಲುಗಲ್ಲಿ ಮಾತಾಡಿ", "ధర ఎంత"],
+    "jkn-05": ["ಹಲೋ, ಮದುವೆಗೆ ಸೀರೆ ನೋಡ್ತಾ ಇದ್ದೀನಿ", "ಕೆಂಪು ಬಣ್ಣದ್ದು ಬೇಕು", "ಬೆಲೆ ಎಷ್ಟು", "ಸರಿ ಬೈ"],
+    "jkn-06": ["ನಮಸ್ಕಾರ, ಸಂಜೆ ಆರು ಗಂಟೆಗೆ ಅಂಗಡಿ ಇರುತ್ತಾ", "ಓಕೆ", "ಧನ್ಯವಾದ, ಇಡ್ತೀನಿ"],
+    "jkn-07": ["ನಮಸ್ಕಾರ, ನನ್ನ ಹೆಸರು ರವಿ ಕುಮಾರ್", "ನನಗೆ ಸೀರೆ ಬೇಕಿತ್ತು, ಬೆಲೆ ಎಷ್ಟು", "ಭಾನುವಾರ ಬರಬಹುದಾ", "@SILENCE:14"],
+    "jkn-08": ["ಹಲೋ, ನಿಮ್ಮ ಅಂಗಡಿಯಲ್ಲಿ ಇಳಕಲ್ ಸೀರೆ ಇದೆಯಾ", "ಎಷ್ಟು ಬೆಲೆ", "ಎಷ್ಟು ಗಂಟೆಗೆ ತೆರೆಯುತ್ತೀರಾ", "ಸರಿ"],
+    "jhi-01": ["नमस्ते, मुझे एक सिल्क की साड़ी चाहिए थी", "उसकी कीमत कितनी है", "क्या रविवार को दुकान खुली रहती है", "ठीक है, धन्यवाद, रखती हूँ"],
+    "jhi-02": ["नमस्ते जी, क्या मैं कल सुबह दुकान आ सकती हूँ", "ओके", "दाम कितना है", "बस इतना ही, धन्यवाद"],
+    "jhi-03": ["हैलो, मुझे सूती साड़ी चाहिए", "ओके", "@SILENCE:14"],
+    "jhi-04": ["नमस्ते, ब्लाउज़ का कपड़ा एक मीटर कितने का है", "दुकान कितने बजे बंद होती है", "तेलुगु में बात कीजिए", "ధర ఎంత"],
+    "jhi-05": ["हैलो, शादी के लिए साड़ी देख रही हूँ", "लाल रंग में चाहिए", "कीमत बताइए", "ठीक है बाय"],
+    "jhi-06": ["नमस्ते, शाम छह बजे दुकान खुली रहती है क्या", "ओके", "धन्यवाद, रखती हूँ"],
+    "jhi-07": ["नमस्ते, मेरा नाम रवि कुमार है", "मुझे साड़ी चाहिए, कितने की है", "रविवार को आ सकते हैं", "@SILENCE:14"],
+    "jhi-08": ["हैलो, आपकी दुकान में गढ़वाल साड़ी मिलती है", "कितने की है", "कितने बजे खुलती है", "ठीक है"],
+    "jen-01": ["Hello, I am looking for a silk saree", "What is the price of that one", "Is the shop open on Sunday", "Okay, thank you, bye"],
+    "jen-02": ["Hi, can I come to the shop tomorrow morning", "okay", "What would the price be", "Nothing else, thanks"],
+    "jen-03": ["Hello, I need a cotton saree", "okay", "@SILENCE:14"],
+    "jen-04": ["Hello, how much is blouse cloth per metre", "What time do you close", "Please speak in Telugu", "ధర ఎంత"],
+    "jen-05": ["Hello madam, I need a saree for a wedding", "Something in red", "Tell me the price please", "Okay bye"],
+    "jen-06": ["Hi, are you open at six in the evening", "okay", "Thanks, bye"],
+    "jen-07": ["Hello, my name is Ravi Kumar", "I need a saree, how much is it", "Can I come on Sunday", "@SILENCE:14"],
+    "jen-08": ["Hi, do you have Gadwal sarees in your shop", "How much", "What time do you open", "okay"],
+}
+
+
+def joint_calls() -> list[Call]:
+    out: list[Call] = []
+    for n, (key, lines) in enumerate(JOINT.items()):
+        language = key[1:3]
+        turns = []
+        for line in lines:
+            voice = ""
+            if line.startswith("@TV:"):
+                line, voice = line[4:], "Soumya"
+            spoken_in = "kn" if any("\u0c80" <= ch <= "\u0cff" for ch in line) else "te" if any("\u0c00" <= ch <= "\u0c7f" for ch in line) else language
+            turns.append(Turn(spoken_in, line, voice=voice or ("" if spoken_in == language else VOICES[spoken_in][0])))
+        rate, pitch = FRESH_STYLE[n % len(FRESH_STYLE)]
+        expect = "te" if key in ("jkn-04", "jhi-04", "jen-04") else "kn" if key == "jte-07" else ""
+        out.append(Call(key, language, VOICES[language][n % len(VOICES[language])], turns, rate=rate, pitch=pitch, expect=expect))
+    return out
 
 
 def repeat_calls() -> list[Call]:
@@ -223,7 +283,7 @@ def make_audio(directory: Path, all_calls: list[Call]) -> int:
     for call in all_calls:
         for i, turn in enumerate(call.turns):
             target = directory / audio_name(call, i)
-            if target.exists():
+            if target.exists() or turn.text.startswith("@SILENCE"):
                 continue
             parts = [turn.text]
             if turn.pause_ms and " " in turn.text:
@@ -264,6 +324,7 @@ class CallRun:
     replies_heard: int = 0
     error: str = ""
     seconds: float = 0.0
+    silence_end_s: float | None = None   # a "@SILENCE:N" turn: how long after its start the line closed (None: still open after N s)
     frames_late: int = 0   # caller frames sent more than 100 ms after their moment: above 0, this Mac was too busy and the call's audio is not trustworthy
     log: dict[str, Any] = field(default_factory=dict)
 
@@ -299,9 +360,16 @@ async def one(url: str, token: str, caller: str, line: str, call: Call, audio: P
         while not greeting.done():
             await sim.say(quiet)   # a real line sends sound all the time
         out.answered = bool(sim.heard.media)
-        for i, _turn in enumerate(call.turns):
+        for i, turn in enumerate(call.turns):
             if wire.closed_at is not None:
                 break
+            if turn.text.startswith("@SILENCE"):   # the caller says nothing for N seconds: does the line close (the goodbye after "anything else?"), and when?
+                began_quiet, limit = time.monotonic(), float(turn.text.split(":", 1)[1])
+                while time.monotonic() - began_quiet < limit and wire.closed_at is None:
+                    await sim.say(quiet)
+                if wire.closed_at is not None:
+                    out.silence_end_s = round(wire.closed_at - began_quiet, 1)
+                continue
             await sim.say((audio / audio_name(call, i)).read_bytes())
             out.turns_said += 1
             since = len(sim.heard.media)
@@ -400,14 +468,14 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--audio", type=Path)
     p.add_argument("--base-url")
     p.add_argument("--only", choices=["kn", "hi", "en", "te"])
-    p.add_argument("--set", choices=["first", "fresh", "repeat"], default="first", help="first: the 40 calls tuned on; fresh: other sentences and speakers, for proof; repeat: the run after the second review")
+    p.add_argument("--set", choices=["first", "fresh", "repeat", "joint"], default="first", help="first: the 40 calls tuned on; fresh: other sentences and speakers, for proof; repeat: the run after the second review")
     p.add_argument("--keys", help="only these calls (comma-separated keys), e.g. a repeat of calls with late frames")
     p.add_argument("--max-calls", type=int, default=40)
     p.add_argument("--project", default="project-2757c07e-37d2-4167-88f")
     p.add_argument("--revision", help="the tag's revision name, to read its log afterwards")
     p.add_argument("--run", type=Path, help="write the results here (JSON)")
     a = p.parse_args(argv)
-    chosen = calls() if a.set == "first" else fresh_calls() if a.set == "fresh" else repeat_calls()
+    chosen = calls() if a.set == "first" else fresh_calls() if a.set == "fresh" else repeat_calls() if a.set == "repeat" else joint_calls()
     all_calls = [c for c in chosen if a.only in (None, c.language) and (not a.keys or c.key in a.keys.split(","))][: a.max_calls]
     if a.list:
         for c in all_calls:
