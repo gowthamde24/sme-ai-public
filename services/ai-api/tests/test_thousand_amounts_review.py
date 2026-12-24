@@ -120,7 +120,6 @@ def test_a_half_hour_is_never_an_amount_of_rupees(text: str) -> None:
 
 
 # ---- through the piece cutter: the model's words arrive a few letters at a time, are cut into pieces, and each piece passes the guard
-CUT = "cut inside the amount by app/conversation/chunker.py: mended on planner/right-times, to be run when both are joined"
 
 
 def spoken(text: str, language: str, *, asked: str = "") -> list[str]:
@@ -140,8 +139,6 @@ LEADS = {"te": "ఆ చీర ధర ", "en": "That saree costs ", "hi": "उस
 
 @pytest.mark.parametrize(("language", "text"), FIFTEEN)
 def test_a_listed_price_goes_through_the_pieces(language: str, text: str) -> None:
-    if text in ("15,000 రూపాయలు", "15,000 रुपए"):
-        pytest.xfail(CUT)
     line = f"{LEADS[language]}{text}."
     assert " ".join(spoken(line, language)) == line
 

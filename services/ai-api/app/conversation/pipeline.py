@@ -168,6 +168,7 @@ class Conversation:
         self._resume_pcm = b""
         self._clauses: list[list[Any]] = []   # [text, seconds of audio] of the reply being spoken
         self._changed_by_voice = False   # the voice's guard said other words than the model wrote in this reply
+        self._code_piece = ""   # the opening-hours answer the code put in front of this reply
         self.turns = 0
         self.last_interrupt_ms: float | None = None
 
@@ -529,7 +530,7 @@ class Conversation:
         if spec is not None:
             self.speculations["used"] += 1
             tm.speculative = True
-        self._changed_by_voice = False
+        self._changed_by_voice, self._code_piece = False, ""
         producer = asyncio.ensure_future(self._produce(messages, self.models[tier], tm, queue, spec))
         try:
             await self._consume(queue, tm, epoch)
@@ -579,9 +580,10 @@ class Conversation:
             async for delta in speakable.filtered(counted(source), channel="voice"):
                 if tm.first_token_at is None:
                     tm.first_token_at = self.clock()
-                if not parts and delta.strip() and callable(ready := getattr(self.tts, "ready_answer", None)) and isinstance(ours := ready(self.session.language), str) and ours:
+                if not parts and delta.strip() and callable(ready := getattr(self.tts, "ready_answer", None)) and isinstance(ours := ready(self.session.language), str) and ours and voice_language(self._said_to_us, self.session.language) == self.session.language:
                     self._changed_by_voice = True   # the history, the transcript and the summary keep the spoken clauses, this one first
                     buf.already_started()   # 24 Dec 2026: a clear question about the opening hours is answered by code, as soon as the model begins; its own words about them are left out by the voice guard
+                    self._code_piece = speakable.clean(ours, channel="voice")   # (the code's words, in the call's language: they say nothing about the language of the model's reply)
                     await queue.put(ours)
                 parts.append(delta)
                 tm.reply_text = "".join(parts)
@@ -687,7 +689,7 @@ class Conversation:
                 continue
             sent.append(piece)
             tm.clauses += 1
-            if self.on_reply_text is not None and reply_script is None and looked < REPLY_LOOK:
+            if self.on_reply_text is not None and reply_script is None and looked < REPLY_LOOK and piece != self._code_piece:
                 so_far, looked = so_far + piece, looked + 1
                 with suppress(Exception):
                     reply_script = self.on_reply_text(so_far)   # (it only notes a switch, for after the reply: each piece's voice is still chosen by its own script, below)

@@ -71,6 +71,8 @@ class PhoneLlm:
         self.goal_call = False          # an outgoing goal call: a wish for the owner is heard in more words there (nothing else writes it down: owner_wish.py)
         self._refused = False           # somebody who may not hear the subject was refused on this call (the {refusal} tag is seen only here: it is taken out before the history and the voice)
         self._invite_heard = False      # "anything else?" was heard by the caller at some point of this call
+        self._spoke_in: str | None = None   # the call's language at the reply before this one, and whether it ever changed on this call
+        self._switched = False
         self.invited = False            # "anything else?" was said once in this call
         self.awaiting_more = False      # ... and not yet answered
         self.fixed_reply = False        # the reply being streamed is one of the phone's own fixed lines (no model words in it): the whisper check leaves it alone
@@ -108,6 +110,10 @@ class PhoneLlm:
         asked = before.get("role") == "assistant" and closing.has_invitation(before.get("content", ""))
         self._invite_heard = self._invite_heard or any(closing.has_invitation(text) for text in ours)
         return ours, asked, self._invite_heard
+
+    def _in_the_calls_language(self, lines: list[str]) -> list[str]:
+        """Our earlier lines that still count for the language of the next one: once the call has changed its language, the old language's lines do not."""
+        return [t for t in lines if not self._switched or closing.language_of([t], self._language()) == self._language()]
 
     def _anything_else(self, lines: list[str]) -> str:
         """The one "anything else?", in the language of these lines (the reply, else our line before it)."""
@@ -168,6 +174,8 @@ class PhoneLlm:
           * nothing but "Great!" (to a question of ours) or "Sure! Thank you.": that word, and our question again only when a yes does not answer it ("which day?"), else "anything else?".
         Any other reply is spoken as the model wrote it."""
         self._kept = None
+        self._switched = self._switched or self._spoke_in not in (None, self._language())
+        self._spoke_in = self._language()
         last = owner_note.caller_text(next((m["content"] for m in reversed(messages) if m.get("role") == "user"), ""))
         ours, asked_more, invited_before = self._heard_ours(messages)
         if asked_more or not closing.polite_only(last):
@@ -190,14 +198,14 @@ class PhoneLlm:
             if self._kept is events:   # (a turn that was talked over may be tidied up only after the next one has begun)
                 self._kept = None
         news = flow.said.strip()
-        question = closing.last_question(ours[-1]) if ours else None
+        question = closing.last_question(ours[-1]) if self._in_the_calls_language(ours[-1:]) else None   # (never word for word in the language the call has left)
         tried_to_close = flow.closing or bool({"invited", "end"} & set(events))
         if DECIDED & set(events) or not (raw.strip() or events) or (not tried_to_close and (question is None or closing.has_substance(news))):
             for name in events:
                 self._event(name)
             return
         self.awaiting_more = False
-        lines = [raw, *ours[-1:]]
+        lines = [raw, *self._in_the_calls_language(ours[-1:])]
         gap = " " if flow.said and not flow.said[-1].isspace() else ""
         if closing.has_substance(news):
             if closing.asks_something(news):
@@ -261,7 +269,7 @@ class PhoneLlm:
         if asked_more and closing.nothing_more(last):
             # asked "anything else?", they have nothing more: one short goodbye, and the call ends (they can still talk over it)
             self._event("end")
-            yield self._bye([ours_last])
+            yield self._bye(self._in_the_calls_language([ours_last]))
             return
         if user_turns <= VOICEMAIL_LOOKS and triggers.voicemail_greeting(last):
             self._event("voicemail")
@@ -360,7 +368,7 @@ class PhoneLlm:
             if closing.asks_something(said.replace(mark, "")):
                 return
             if not invited_before and not self._refused:   # (12 Nov 2026: a person who may not hear the subject is not asked "anything else?")
-                yield (" " if said and not said[-1].isspace() else "") + self._anything_else([said.replace(mark, ""), ours_last])
+                yield (" " if said and not said[-1].isspace() else "") + self._anything_else([said.replace(mark, ""), *self._in_the_calls_language([ours_last])])
             self.invited = self.awaiting_more = True
             self._event("invited")
             return

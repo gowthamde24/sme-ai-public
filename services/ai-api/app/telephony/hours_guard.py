@@ -769,7 +769,7 @@ class Guard:
         ours = self.ready_answer(language)
         out: list[tuple[str, bool]] = []   # (clause, ours)
         changed = False
-        if ours and ours not in reply.answered:
+        if ours and not reply.answered:   # once in a reply, in whatever language: the model may answer in another one than the call's
             reply.answered.add(ours)
             self.answers += 1
             if nfc(piece.strip()) == nfc(ours):

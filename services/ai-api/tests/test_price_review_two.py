@@ -659,7 +659,6 @@ PIECES = [
 PIECES_WRONG = {t for _, t in PIECES if any(w in t for w in ("fourteen", "दो लाख", "चौदह", "పద్నాలుగు", "ఆరు వందలు", "ಹದಿನಾಲ್ಕು", "ಆರುನೂರು"))}
 
 
-@pytest.mark.xfail(reason="cut inside the amount by app/conversation/chunker.py: mended on planner/right-times, to be run when both are joined", strict=False)
 @pytest.mark.parametrize(("language", "text"), PIECES)
 def test_a_price_cut_into_pieces(language: str, text: str) -> None:
     assert blocked(text, language, pieces=True) == (text in PIECES_WRONG)

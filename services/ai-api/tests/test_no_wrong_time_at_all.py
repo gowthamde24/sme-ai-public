@@ -270,12 +270,12 @@ def test_review_8_the_rest(language: str, said: str) -> None:
 
 
 @pytest.mark.parametrize("said", ["రాత్రి పదిన్నర అండీ.", "शाम को डेढ़ में दे देंगे।", "half past two in the evening"])
-def test_review_low_half_a_number_with_a_part_of_the_day_is_no_time_by_itself(said: str) -> None:
+def test_half_a_number_with_a_part_of_the_day_is_a_time_and_no_amount(said: str) -> None:
     voice = Voice()
     tts = GuardedTts(voice, [], allowed_paise=frozenset({125000}))
     tts.note_caller("hello")
     tts.stream(said, "te")
-    assert voice.said != [said] and tts.amounts_blocked == 1
+    assert voice.said == [said] and tts.amounts_blocked == 0
 
 
 # ================================================================================================ A: the code answers

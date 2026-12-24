@@ -17,7 +17,7 @@ import pytest
 
 from app.conversation.fakes import FakeAudioSource, FakePlayout, FakeStt, FakeTts
 from app.conversation.pipeline import Conversation, voice_language
-from app.talk_training.guard import SAFE, GuardedTts
+from app.talk_training.guard import PRICE_SAFE, GuardedTts
 from app.telephony.language_ear import asked_for, caller_backs, script_of
 from tests.test_call_language_ear import KN, KN2, KN_AS_TE, TE, TE2, Phone, arun, heard
 
@@ -233,12 +233,12 @@ def test_the_switching_reply_is_spoken_and_guarded_in_its_own_language_not_the_c
     voice = GuardedTts(inner, [], allowed_paise=frozenset({250000}))
     voice.note_caller("ಹಸಿರು ಸೀರೆ ಬೆಲೆ ಎಷ್ಟು")
     for piece in ("ಆ ಸೀರೆ 1800 ರೂಪಾಯಿ ರೀ.", "वो साड़ी 1800 रुपये की है।", "ಆ ಸೀರೆ ₹1,800 ರೀ.", "ಆ ಸೀರೆ 2500 ರೂಪಾಯಿ ರೀ."):
+        voice.note_caller("ಹಸಿರು ಸೀರೆ ಬೆಲೆ ಎಷ್ಟು")
         voice.stream(piece, voice_language(piece, "te"))   # as the pipeline hands it over: the piece's own language, while the call still stands on Telugu
-    assert [said for said, _ in inner.said] == [SAFE["kn"], SAFE["hi"], SAFE["kn"], "ಆ ಸೀರೆ 2500 ರೂಪಾಯಿ ರೀ."], "a wrong price is blocked in Kannada and Hindi too, with the fallback line in that language"
+    assert [said for said, _ in inner.said] == [PRICE_SAFE["kn"], PRICE_SAFE["hi"], PRICE_SAFE["kn"], "ಆ ಸೀರೆ 2500 ರೂಪಾಯಿ ರೀ."], "a wrong price is blocked in Kannada and Hindi too, with the fallback line in that language"
     assert voice.amounts_blocked == 3
 
 
-@pytest.mark.xfail(strict=True, reason="24 Dec 2026: the amount reader (app/telephony/fact_pack.py, planner/right-prices) reads amount WORDS only in Telugu and English; digits are blocked in every language (the test above)")
 @pytest.mark.parametrize("text", ["ಆ ಸೀರೆ ಎರಡು ಸಾವಿರ ರೂಪಾಯಿ", "ಆ ಸೀರೆ 2 ಸಾವಿರ ರೂಪಾಯಿ", "वो साड़ी दो हज़ार रुपये की है"])
 def test_a_wrong_price_in_kannada_or_hindi_words_is_blocked(text: str) -> None:
     from app.telephony.fact_pack import all_amounts_paise
