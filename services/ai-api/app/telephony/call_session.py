@@ -297,7 +297,7 @@ class CallVoiceSession(VoiceSession):
         script = script_of(text)
         if ear is None or script is None:
             return script
-        if script != self.language and script in ear.allowed and getattr(self, "_reply_switch", None) is None:
+        if script != self.language and script in ear.allowed and getattr(self, "_reply_switch", None) is None and (script == ear.home or ear.may_switch_by_hearing()):
             recent: tuple[tuple[str, str], ...] = getattr(self, "_recent_own", ())
             by_ear = ear.backs(script)
             by_letters = any(locked != script and caller_backs(own, script) for own, locked in recent)   # (letters a recogniser locked to X writes are never evidence for X)
@@ -337,7 +337,8 @@ class CallVoiceSession(VoiceSession):
             moved, self._reply_switch = getattr(self, "_reply_switch", None), None
             if moved is not None and self._reply_was_heard(tm):
                 with suppress(Exception):
-                    await self._switch_to(moved[0], moved[1])   # after the reply: its voice was chosen by its own script, piece by piece; from the caller's next words on, everything is the new language
+                    if await self._switch_to(moved[0], moved[1]) and self.ear is not None and moved[0] != self.ear.home:
+                        self.ear.count_switch_by_hearing()   # (24 Dec review 5: switches by hearing are capped per call; coming back to the line's language is not)   # after the reply: its voice was chosen by its own script, piece by piece; from the caller's next words on, everything is the new language
 
     async def _answer_once(self, text: str, tm: Any) -> None:
         heard, self._heard_text = self._heard_text, None
@@ -477,7 +478,7 @@ class CallVoiceSession(VoiceSession):
                 verdict = await self.ear.verdict(self.language, text)
                 switch_to, why, heard = verdict.switch_to, verdict.why, verdict.text
             else:
-                verdict = await self.ear.read(text)
+                verdict = await self.ear.read(text, self.language)
             self._note_heard(verdict, text)
             if heard is not None and heard not in self._also_heard:
                 heard = None   # (what it heard is not to be answered)

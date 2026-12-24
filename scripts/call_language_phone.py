@@ -148,8 +148,45 @@ FRESH: dict[str, list[list[str]]] = {
         ["హలో, నాకు ఒక చీర కావాలి", "@TV:अब देखिए आज की बड़ी खबरें, दिल्ली में बारिश", "ఆకుపచ్చ రంగులో ఉందా", "ఎంత అండీ", "రేపు వస్తాను"],
     ],
 }
-TV_CALLS = frozenset({"fte-09", "fte-10"})   # a television speaks one line of Kannada or Hindi in the middle of a Telugu call
+TV_CALLS = frozenset({"fte-09", "fte-10", "rte-tv1", "rte-tv-short"})   # a television speaks one line of Kannada or Hindi in the middle of a Telugu call
 FRESH_STYLE = [(165, 0.92), (205, 1.08), (180, 1.0), (150, 1.05), (220, 0.95)]   # (rate, pitch) per call: slower and lower, faster and higher...
+
+
+# the repeat run (24 Dec 2026, after the second review): the planner's list from the fresh set, plus a television at turn 1, a Telugu caller with only short answers after a
+# television line, and three calls per language with a plain "okay" in the middle (for the early-goodbye repair)
+REPEAT_KEYS = ("fte-09", "fte-10", "fte-01", "fte-02", "fte-03", "fte-04", "fte-05", "fkn-01", "fkn-02", "fkn-03", "fhi-01", "fhi-02", "fhi-03", "fen-04", "fen-01", "fen-02")
+EXTRA: dict[str, list[str]] = {
+    "rte-tv1": ["@TV:ಇವತ್ತಿನ ಸುದ್ದಿ, ಬೆಂಗಳೂರಿನಲ್ಲಿ ಮಳೆ ಜಾಸ್ತಿಯಾಗಿದೆ", "హలో అండీ, నాకు ఒక పట్టు చీర కావాలి", "ధర ఎంత అవుతుంది", "షాప్ ఎన్ని గంటలకు తెరుస్తారు"],
+    "rte-tv-short": ["@TV:ಇವತ್ತಿನ ಸುದ್ದಿ, ಬೆಂಗಳೂರಿನಲ್ಲಿ ಮಳೆ ಜಾಸ್ತಿಯಾಗಿದೆ", "అవును", "సరే", "ఎంత", "చీర ధర", "నాకు ఎరుపు రంగు పట్టు చీర కావాలి అండీ"],
+    "rkn-ok1": ["ನಮಸ್ಕಾರ, ನನಗೆ ಒಂದು ರೇಷ್ಮೆ ಸೀರೆ ಬೇಕಿತ್ತು", "ಓಕೆ", "ಅದರ ಬೆಲೆ ಎಷ್ಟು", "ಸರಿ", "ಭಾನುವಾರ ಅಂಗಡಿ ತೆರೆದಿರುತ್ತಾ"],
+    "rkn-ok2": ["ನಮಸ್ಕಾರ ಮೇಡಂ, ನಿಮ್ಮ ಅಂಗಡಿಯಲ್ಲಿ ಇಳಕಲ್ ಸೀರೆ ಇದೆಯಾ", "ಸರಿ", "ಹಸಿರು ಬಣ್ಣ ಬೇಕು", "ಓಕೆ", "ಎಷ್ಟು ಗಂಟೆಗೆ ತೆರೆಯುತ್ತೆ"],
+    "rkn-ok3": ["ಹಲೋ, ಮದುವೆಗೆ ಸೀರೆ ನೋಡ್ತಾ ಇದ್ದೀನಿ", "ಓಕೆ", "ಓಕೆ", "ಬೆಲೆ ಎಷ್ಟು ಹೇಳಿ"],
+    "rhi-ok1": ["नमस्ते, मुझे एक सिल्क की साड़ी चाहिए थी", "ओके", "उसकी कीमत कितनी है", "ठीक है", "दुकान कितने बजे खुलती है"],
+    "rhi-ok2": ["नमस्ते जी, आपकी दुकान में गढ़वाल साड़ी मिलती है क्या", "ठीक है", "हरे रंग में दिखाइए", "ओके", "रविवार को खुली रहती है क्या"],
+    "rhi-ok3": ["हैलो, शादी के लिए साड़ी देख रही हूँ", "ओके", "ओके", "दाम बताइए"],
+    "ren-ok1": ["Hello, I am looking for a silk saree", "okay", "What is the price of that one", "okay", "What time does your shop open"],
+    "ren-ok2": ["Hi, do you have Gadwal sarees in your shop", "okay", "I want a green one", "okay", "Is the shop open on Sunday"],
+    "ren-ok3": ["Hello madam, I need a saree for a wedding", "okay", "okay", "Tell me the price please"],
+    "rte-ok1": ["నమస్కారం, నాకు ఒక పట్టు చీర కావాలి", "ఓకే", "దాని ధర ఎంత అండీ", "సరే", "మీ షాప్ ఎన్ని గంటలకు తెరుస్తారు"],
+    "rte-ok2": ["హలో అండీ, మీ షాప్ లో ఇల్కల్ చీరలు ఉన్నాయా", "సరే", "ఆకుపచ్చ రంగు కావాలి", "ఓకే", "ఆదివారం షాప్ ఉంటుందా"],
+    "rte-ok3": ["నమస్తే, పెళ్లికి చీర చూస్తున్నాను", "ఓకే", "ఓకే", "రేట్ ఎంత చెప్పండి"],
+}
+
+
+def repeat_calls() -> list[Call]:
+    fresh = {c.key: c for c in fresh_calls()}
+    out = [fresh[k] for k in REPEAT_KEYS]
+    for n, (key, lines) in enumerate(EXTRA.items()):
+        language = key[1:3]
+        turns = []
+        for line in lines:
+            voice = ""
+            if line.startswith("@TV:"):
+                line, voice = line[4:], "Soumya"
+            turns.append(Turn(language, line, voice=voice))
+        rate, pitch = FRESH_STYLE[n % len(FRESH_STYLE)]
+        out.append(Call(key, language, VOICES[language][n % len(VOICES[language])], turns, rate=rate, pitch=pitch))
+    return out
 
 
 def fresh_calls() -> list[Call]:
@@ -360,14 +397,14 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--audio", type=Path)
     p.add_argument("--base-url")
     p.add_argument("--only", choices=["kn", "hi", "en", "te"])
-    p.add_argument("--set", choices=["first", "fresh"], default="first", help="first: the 40 calls tuned on; fresh: other sentences and speakers, for proof")
+    p.add_argument("--set", choices=["first", "fresh", "repeat"], default="first", help="first: the 40 calls tuned on; fresh: other sentences and speakers, for proof; repeat: the run after the second review")
     p.add_argument("--keys", help="only these calls (comma-separated keys), e.g. a repeat of calls with late frames")
     p.add_argument("--max-calls", type=int, default=40)
     p.add_argument("--project", default="project-2757c07e-37d2-4167-88f")
     p.add_argument("--revision", help="the tag's revision name, to read its log afterwards")
     p.add_argument("--run", type=Path, help="write the results here (JSON)")
     a = p.parse_args(argv)
-    chosen = calls() if a.set == "first" else fresh_calls()
+    chosen = calls() if a.set == "first" else fresh_calls() if a.set == "fresh" else repeat_calls()
     all_calls = [c for c in chosen if a.only in (None, c.language) and (not a.keys or c.key in a.keys.split(","))][: a.max_calls]
     if a.list:
         for c in all_calls:

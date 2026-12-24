@@ -63,6 +63,16 @@ Changed (the language behaviour only while `TELEPHONY_LANGUAGE_LISTEN_TURNS` is 
 | Log | one `phone_language_turn n= said= conf= words= own_words= result= run= weak=` per listened turn (codes and numbers only); `phone_language_ear practice=1 ...` at the end of a practice call too. |
 | Practice | GET talk-training has `line_language` (the language incoming calls start in; null without a phone side); a practice call that names no language starts there. |
 
+Second review and the fresh set (24 Dec, later):
+
+| | |
+|---|---|
+| One clear turn | only until a SURE turn in the line's own language was heard in the call (a television or another person after the caller's own Telugu needs two clear turns or a request), and only with one small word or verb ending of the language in it (names, saree names, numbers and blouse/border/matching words never switch alone). Counting every word stays for the two-turn rule. |
+| A late detector answer | weighed together with the caller's next turn: if that turn is surely the call's language the late switch is dropped (`result=late_dropped`); else the turn is logged (`after_late`). |
+| Coming back | one sure turn in the line's language switches back (`why=heard_home`), and asking works in more words ("తెలుగు లో చెప్పండి", "ತೆಲುಗಲ್ಲಿ ಮಾತಾಡಿ", "तेलुगू"). Away from the line's language only turns with two or more words use up a listening turn; at most 20 turns are listened to per call. |
+| Limits | a run survives at most two short "en" readings in a row; at most 4 switches by hearing per call (a request, and coming back, always work). |
+| Accepted for now | the first reply is usually still in the line's language: the detector's answer for the first turn mostly arrives after that reply has begun, so the switch comes before the second reply. |
+
 Kept as before (owner decisions 24 Dec): "మీరు కన్నడ మాట్లాడతారా?" is a request and switches at once; two turns of three or more Devanagari words switch to Hindi.
 
 Before asking people again: the phone-sound check with synthetic voices on staging (call-quality gate D).

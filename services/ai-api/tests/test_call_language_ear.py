@@ -291,8 +291,8 @@ async def test_the_caller_can_switch_back() -> None:
     for ev in (heard("te", TE), heard("kn", KN), heard("kn", KN2)):
         await phone.turn(KN_AS_TE, ev)
     assert phone.session.language == "kn"
-    assert await phone.turn("ನಾಕು ಚೀರ ಧರ ಕಾವಾಲಿ", heard("te", TE)) == "kn"
-    assert await phone.turn("ರೇಪು ಷಾಪ್ ಉಂಟುಂದಾ", heard("te", TE2)) == "te"
+    assert await phone.turn("ನಾಕು ಚೀರ ಧರ ಕಾವಾಲಿ", heard("te", TE)) == "te", "(24 Dec 2026) back to the line's own language: one sure turn is enough"
+    assert phone.session.language_switches[-1]["why"] == "heard_home"
     assert phone.sounds == ["kn", "te"]
 
 

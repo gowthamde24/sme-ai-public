@@ -46,10 +46,17 @@ ONE_TURN_CONFIDENCE = 0.8  # ... at this confidence or more (synthetic phone sou
 BACK_CONFIDENCE = 0.4      # what the detector named in one of the caller's last two turns backs a reply's script only at this confidence or more
 HOLD_CONFIDENCE = 0.4      # ... and holds the listening sounds back only at this confidence (English: two turns in a row at ENGLISH_HOLD)
 ENGLISH_HOLD = 0.8
+MAX_LISTENED = 20          # (24 Dec review 2) at most this many turns are ever listened to in a call
+MAX_HEARD_SWITCHES = 4     # (24 Dec review 5) switches by hearing in a call (a mixed speaker must not flip every turn); a request always works
+MAX_EN_GAPS = 2            # (24 Dec review 4) a run survives at most this many short "en" readings in a row
 RELISTENS = 2              # after a switch the ear listens again for `turns` more turns, at most this many times in a call (a call that switches back and forth must not keep the second recogniser for ever)
 # product and shop words borrowed from English, as Kannada or Devanagari letters write them: a Telugu caller says them too, so they never count as a word of kn or hi
-_LOANS = frozenset("ಸಿಲ್ಕ್ ಸಿಲ್ಕ ಕಲರ್ ಕಲರ್ಸ್ ರೇಟ್ ಪ್ರೈಸ್ ಶಾಪ್ ಡಿಸೈನ್ ಸಾರಿ ಓಕೆ ಓಕೇ ಪ್ಲೀಸ್ ಸಾರಿ ಆರ್ಡರ್ ಡೆಲಿವರಿ ಫೋಟೋ ವಾಟ್ಸಾಪ್ ಮೇಡಂ ಸರ್ "
-                   "सिल्क कलर रेट प्राइस शॉप शाप डिज़ाइन डिजाइन सॉरी ओके प्लीज़ प्लीज ऑर्डर डिलीवरी फोटो व्हाट्सएप मैडम सर".split())
+_LOANS = frozenset("ಸಿಲ್ಕ್ ಸಿಲ್ಕ ಕಲರ್ ಕಲರ್ಸ್ ರೇಟ್ ಪ್ರೈಸ್ ಶಾಪ್ ಡಿಸೈನ್ ಸಾರಿ ಓಕೆ ಓಕೇ ಪ್ಲೀಸ್ ಆರ್ಡರ್ ಡೆಲಿವರಿ ಫೋಟೋ ವಾಟ್ಸಾಪ್ "
+                   "ಬ್ಲೌಸ್ ಪೀಸ್ ಬಾರ್ಡರ್ ಮ್ಯಾಚಿಂಗ್ ಸ್ಟಾಕ್ ಆಫರ್ ಗ್ರೀನ್ ರೆಡ್ ಬ್ಲೂ ಗೋಲ್ಡ್ ಪಿಂಕ್ ಯೆಲ್ಲೋ ಬ್ಲಾಕ್ ವೈಟ್ ಮೆರೂನ್ ವಿತ್ ಗದ್ವಾಲ್ ಬನಾರಸಿ ಕಂಚಿ ಪೋಚಂಪಲ್ಲಿ ಇಳಕಲ್ ಧರ್ಮವರಂ ಉಪ್ಪಾಡ ಮಂಗಳಗಿರಿ "
+                   "सिल्क कलर रेट प्राइस शॉप शाप डिज़ाइन डिजाइन सॉरी ओके प्लीज़ प्लीज ऑर्डर डिलीवरी फोटो व्हाट्सएप "
+                   "ब्लाउज़ ब्लाउज पीस बॉर्डर बार्डर मैचिंग स्टॉक ऑफर ग्रीन रेड ब्लू गोल्ड पिंक येलो ब्लैक व्हाइट मैरून विथ गढ़वाल गदवाल बनारसी कांची पोचमपल्ली धर्मावरम "
+                   "ग्यारह बारह तेरह चौदह पंद्रह सोलह सत्रह अठारह उन्नीस बीस तीस चालीस पचास साठ सत्तर अस्सी नब्बे पच्चीस पैंतीस पैंतालीस पचपन पैंसठ पचहत्तर पचासी पंचानवे अट्ठानवे निन्यानवे लाख करोड़ "
+                   "ಹನ್ನೊಂದು ಹನ್ನೆರಡು ಇಪ್ಪತ್ತೈದು ಮೂವತ್ತು ನಲವತ್ತು ಅರವತ್ತು ಎಪ್ಪತ್ತು ಎಂಬತ್ತು ತೊಂಬತ್ತು ಲಕ್ಷ ಕೋಟಿ".split())
 REPLY_MIN_LETTERS = 12     # a reply's first piece speaks for a script only with this many Indian letters
 REPLY_SHARE = 0.85         # ... of which this share is ONE script
 WAIT_S = 0.5               # the longest a reply waits for the detector, and only while a run of another language is open
@@ -79,11 +86,11 @@ _SMALL: dict[str, frozenset[str]] = {
     "te": frozenset("నాకు మాకు మీరు మీకు మీ మేము నేను నా మా ఎంత ఎంతా ఎప్పుడు ఎక్కడ ఎలా ఎందుకు ఏమైనా ఏంటి ఏమిటి ఏమి ఏం ఎవరు ఉంది ఉందా ఉన్నాయి ఉన్నాయా ఉన్నారా లేదు లేదా లేవు వద్దు కాదు అది ఇది అవి ఇవి ఈరోజు రోజు రేపు నుంచి నుండి గారి గారు కోసం అయితే అంటే".split()),
 }
 _ENDINGS: dict[str, re.Pattern[str]] = {
-    "kn": re.compile(r"(?:ತ್ತದೆ|ತ್ತದೆಯೇ|ತ್ತದೆಯಾ|ತ್ತೆ|ತ್ತಾ|ಬೇಕು|ಿಸಿ)$"),
+    "kn": re.compile(r"(?:ತ್ತದೆ|ತ್ತದೆಯೇ|ತ್ತದೆಯಾ|ತ್ತೆ|ತ್ತಾ|ಬೇಕು|ಿಸಿ|ದ್ದೀನಿ|ದೀನಿ|ತೀನಿ|ತೀರಾ|ತಿದೀನಿ|ತಿದ್ದೀನಿ|ತಾ|ತಾರೆ|ಬಹುದಾ|ಕೊಡಿ|ತೋರಿಸಿ)$"),   # (24 Dec 2026: everyday endings, "ನೋಡ್ತಾ ಇದ್ದೀನಿ")
     "te": re.compile(r"(?:ండి|ాలి|ుతుంది|స్తుంది|ుతుందా|స్తుందా|తాను|తారా|ుందా|ున్నాయి|ున్నాయా|చ్చాయా|చ్చాయి)$"),
 }
 # a request made through this ear must SAY "speak": "do you have hindi books" is not one. (The name alone, or with "please", is.)
-_SPEAK = re.compile(r"\bspeak|\btalk|matlad|maatlad|మాట్లాడ|\bbaat\b|\bbolo\b|\bboliye|बात|बोल|maatan|mathad|ಮಾತನಾಡ|ಮಾತಾಡ", re.IGNORECASE)
+_SPEAK = re.compile(r"\bspeak|\btalk|matlad|maatlad|మాట్లాడ|చెప్ప|\bbaat\b|\bbolo\b|\bboliye|बात|बोल|बताइ|maatan|mathad|ಮಾತನಾಡ|ಮಾತಾಡ|ಹೇಳಿ", re.IGNORECASE)   # (24 Dec 2026: "తెలుగు లో చెప్పండి", "tell me in Telugu")
 _NOT = re.compile(r"\b(?:not|don'?t|can'?t|cannot|never|nahi|nahin)\b|नहीं|मत\b|ಬೇಡ|ಬರಲ್ಲ|ಬರುವುದಿಲ್ಲ|వద్దు|రాదు", re.IGNORECASE)
 _PLEASE = frozenset({"please", "plz", "in", "ప్లీజ్", "प्लीज", "प्लीज़", "में", "ಪ್ಲೀಸ್", "ದಯವಿಟ್ಟು"})
 
@@ -235,6 +242,11 @@ def says_something(language: str, text: str) -> int:
     return len(words) if len(words) >= 2 and speaks(language, words) else 0
 
 
+def says_a_sentence(language: str, text: str) -> bool:
+    """(24 Dec review 3) A sentence of the language, not a list: one of its small words or verb endings is in it (four names, saree names or numbers are not). What one turn alone needs."""
+    return speaks(language, [w for w in _words(text) if w not in _LOANS])
+
+
 def asked_for(text: str) -> str | None:
     """The language the caller asks to speak ("speak in Hindi", "ಕನ್ನಡದಲ್ಲಿ ಮಾತನಾಡಿ", "Hindi please"), else None."""
     low = language_rule.without_address(text)
@@ -270,12 +282,22 @@ class LanguageEar:
         self._run_in: str | None = None
         self._passed_over = False         # the turn before said nothing about the language
         self._weak = 0                    # weak turns in a row in `_run_in` not yet counted (two make one)
-        self._recent: deque[tuple[str | None, float, int]] = deque(maxlen=2)   # what the detector named in each of the caller's last two turns since the last switch, and how sure: (None, 0.0) for nothing
+        self._recent: deque[tuple[str | None, float, int]] = deque(maxlen=2)
+        self._home = home
+        self.home_heard = False      # a SURE turn in the line's own language was heard in this call: from then on one turn alone never switches (a television, another person)
+        self._listened = 0           # turns listened to in this call (MAX_LISTENED)
+        self._heard_switches = 0     # switches by hearing in this call (MAX_HEARD_SWITCHES)
+        self._en_gaps = 0            # short "en" readings in a row inside a run   # what the detector named in each of the caller's last two turns since the last switch, and how sure: (None, 0.0) for nothing
         self._relistens = 0
         self._tasks: set[asyncio.Future[None]] = set()
         self.seconds = 0.0    # the audio the second recogniser was given (it is billed)
         self.usage: Any = None   # the call's own counter (Usage.stt_seconds), for the ledger
         self.counts = {"heard": 0, "unsure": 0, "silent": 0, "failed": 0}
+
+    @property
+    def home(self) -> str:
+        """The line's own language."""
+        return self._home
 
     @property
     def allowed(self) -> frozenset[str]:
@@ -284,7 +306,7 @@ class LanguageEar:
 
     @property
     def listening(self) -> bool:
-        return (self._left > 0 or self.needed()) and not self._failed and len(self._allowed) > 1
+        return (self._left > 0 or self.needed()) and not self._failed and len(self._allowed) > 1 and self._listened < MAX_LISTENED
 
     def over(self, stt: StreamingStt) -> StreamingStt:
         """The call's recogniser with this ear beside it."""
@@ -378,14 +400,27 @@ class LanguageEar:
 
     async def verdict(self, current: str, own: str = "") -> Verdict:
         """The caller's turn is over (`own`: what the call's recogniser wrote): does the call change its language? Called once per turn, before the reply."""
-        turn = self._turn_over(own)
+        turn = self._turn_over(own, current)
         late, self._late = self._late, None
         found = self._weigh(late, current) if late is not None else None   # (a switch due to the turn before: the reply answers this one)
         if turn.open and (self._run or found is not None or self.needed()):
             await asyncio.wait(set(turn.open), timeout=self._wait_s)
         if found is not None:
             now = turn.heard if not turn.open else None
-            found = Verdict(found.switch_to, found.why, now.text if now is not None and now.sure and now.language == found.switch_to and turn.whole else None)
+            if now is not None and now.sure and now.language == current:
+                # (24 Dec review 1) the late answer (a television one turn back) loses to the caller's own turn now, surely in the call's language: no switch, and this turn is counted too
+                self._clear()
+                self.counts["heard"] += 1
+                self._note_named(now)
+                self._note_home(now)
+                self._log_turn(turn, now, "late_dropped")
+                found = None
+            else:
+                if now is not None:
+                    self.counts["heard" if now.sure else "unsure"] += 1
+                    self._note_named(now)
+                    self._log_turn(turn, now, "after_late")   # (24 Dec: before, the turn after a late switch was never looked at)
+                found = Verdict(found.switch_to, found.why, now.text if now is not None and now.sure and now.language == found.switch_to and turn.whole else None)
         elif turn.open:
             self._late = turn   # not finished: this turn is answered as before, and counted with the next one
         else:
@@ -396,11 +431,14 @@ class LanguageEar:
         log.info("phone_language_heard to=%s why=%s", found.switch_to, found.why)
         return Verdict(found.switch_to, found.why, found.text, also, before)
 
-    def _turn_over(self, own: str) -> _Turn:
+    def _turn_over(self, own: str, current: str | None = None) -> _Turn:
         turn, self._now = self._now, _Turn()
         self.turns_over += 1
         turn.own, turn.n = own, self.turns_over
-        self._left = max(0, self._left - 1)
+        if turn.pieces:
+            self._listened += 1
+        if current is None or current == self._home or len(_words(own)) >= 2:   # (24 Dec review 2) away from the line's language, "అవును", "సరే", "ఎంత" use up no listening turn
+            self._left = max(0, self._left - 1)
         return turn
 
     def _take(self, turn: _Turn | None) -> tuple[tuple[Heard, ...], tuple[Late, ...]]:
@@ -408,9 +446,9 @@ class LanguageEar:
         unread, self._unread = self._unread, []
         return tuple(h for t, h in unread if t is turn), tuple(Late(t.n or self.turns_over + 1, t.own, h) for t, h in unread if t is not turn)
 
-    async def read(self, own: str) -> Verdict:
+    async def read(self, own: str, current: str | None = None) -> Verdict:
         """The caller's turn is over and the call's own words have already decided the language: only what was heard."""
-        turn = self._turn_over(own)
+        turn = self._turn_over(own, current)
         if turn.open and self.needed():
             await asyncio.wait(set(turn.open), timeout=self._wait_s)
         heard = turn.heard if not turn.open else None
@@ -425,6 +463,16 @@ class LanguageEar:
             self._recent.append((None, 0.0, 0))
         else:
             self._recent.append((heard.language, float(heard.confidence or 0.0), says_something(heard.language, heard.text)))
+
+    def may_switch_by_hearing(self) -> bool:
+        return self._heard_switches < MAX_HEARD_SWITCHES
+
+    def count_switch_by_hearing(self) -> None:
+        self._heard_switches += 1
+
+    def _note_home(self, heard: Heard | None) -> None:
+        if heard is not None and heard.sure and heard.language == self._home and _words(heard.text):
+            self.home_heard = True
 
     def backs(self, language: str) -> bool:
         """The detector named this language in one of the caller's last two turns since the last switch, at BACK_CONFIDENCE or more."""
@@ -457,7 +505,7 @@ class LanguageEar:
         return tuple(h.text for _, h in self._unread)
 
     def _clear(self) -> None:
-        self._run, self._run_in, self._passed_over, self._weak = [], None, False, 0
+        self._run, self._run_in, self._passed_over, self._weak, self._en_gaps = [], None, False, 0, 0
 
     def _weigh(self, turn: _Turn, current: str) -> Verdict | None:
         """One turn's result; None: the call stays. Logged once (phone_language_turn)."""
@@ -465,13 +513,27 @@ class LanguageEar:
         if heard is not None:
             self.counts["heard" if heard.sure else "unsure"] += 1
         self._note_named(heard)
+        self._note_home(heard)
         found, result = self._decide(turn, heard, current)
+        if found is not None and found.why not in ("heard_request", "heard_home"):   # (asking, and coming back to the line's language, always work)
+            if self._heard_switches >= MAX_HEARD_SWITCHES:
+                found, result = None, "switch_cap"   # (24 Dec review 5) a mixed speaker: no more switches by hearing in this call (a request still works)
+            else:
+                self._heard_switches += 1
         self._log_turn(turn, heard, result)
         return found
 
     def _decide(self, turn: _Turn, heard: Heard | None, current: str) -> tuple[Verdict | None, str]:
         if heard is not None and heard.language == "en" and current != "en" and (not heard.sure or not says_something("en", heard.text)):
-            return None, "en_short"   # (24 Dec 2026, gate D: the detector writes the short turns of EVERY language as unsure English) no evidence at all: it neither breaks nor carries a run
+            self._en_gaps += 1   # (24 Dec 2026, gate D: the detector writes the short turns of EVERY language as unsure English) no evidence: it neither breaks nor carries a run ...
+            if self._en_gaps > MAX_EN_GAPS:
+                self._clear()    # ... but a run survives at most MAX_EN_GAPS of them in a row (review 4)
+                return None, "en_short_ends_run"
+            return None, "en_short"
+        self._en_gaps = 0
+        if heard is not None and heard.sure and heard.language == self._home and current != self._home and heard.language in self._allowed and _words(heard.text):
+            self._clear()   # (24 Dec 2026) back to the line's own language: one sure turn of the caller's own is enough
+            return Verdict(self._home, "heard_home", heard.text if turn.whole else None), "switch"
         if heard is not None and heard.weak and self._run and self._run_in == heard.language and heard.language != current:
             words = says_something(str(heard.language), heard.text)
             if words:   # (24 Dec 2026) named in the language of a run that a SURE turn opened, not sure enough alone: carries the run on; two in a row count as one sure turn. Never starts a run
@@ -510,7 +572,8 @@ class LanguageEar:
         text = heard.text if turn.whole and heard.sure else None   # (a weak turn's words are not answered: the call's own recogniser writes them next)
         if len(self._run) >= 2 and max(self._run[-2:]) >= 3:
             return Verdict(language, "heard_turns", text), "switch"
-        if language != "en" and words >= ONE_TURN_WORDS and float(heard.confidence or 0.0) >= ONE_TURN_CONFIDENCE:   # (24 Dec 2026, gate D) one clear sentence in te/kn/hi is enough; English never alone
+        if (language != "en" and not self.home_heard and words >= ONE_TURN_WORDS and float(heard.confidence or 0.0) >= ONE_TURN_CONFIDENCE
+                and says_a_sentence(language, heard.text)):   # (24 Dec 2026, gate D) one clear SENTENCE in te/kn/hi is enough, but only until the caller has clearly spoken the line's language; English never alone
             return Verdict(language, "heard_one", text), "switch"
         return None, result
 
