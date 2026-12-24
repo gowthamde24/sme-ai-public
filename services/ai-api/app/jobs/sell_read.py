@@ -163,7 +163,7 @@ _LAKH = {"lakh": 100_000, "lakhs": 100_000, "lac": 100_000, "lacs": 100_000, "�
 
 _CRORE = re.compile(r"crore|caror|karo[rd]|\bko(?:ti|tla|tlu|di)\b|\d\s?crs?\b|\bcrs?\b|కోటి|కోటీ|కోట్ల|करोड|करोङ|कोटि|कोटी|ಕೋಟಿ|ಕೋಟ್ಯ", re.IGNORECASE)
 # Only to see that a text speaks of lakhs, never to read a price: "50lakh", "50L", "50 lacks", 50 లక్ష; not the name Lakshmi (లక్ష్మి).
-_LAKHISH = re.compile(r"\d\s?l\b|(?:\b|\d)la+(?:kh|ck|c|k)s?\b|లక్ష(?!్మ)|लाख|ಲಕ್ಷ(?!್ಮ)", re.IGNORECASE)
+_LAKHISH = re.compile(r"\d\s?l\b|(?:\b|\d)(?:la+(?:kh|ck|c|k)s?|laksh(?:a|alu|am|ala)?|lkhs?|lks?|लख)\b|లక్ష(?!్మ)|लाख|ಲಕ್ಷ(?!್ಮ)", re.IGNORECASE)
 _LINE_NO = re.compile(r"^\(?\d{1,2}[.)]\s*(?=[^\W\d_])")   # "1. Haircut 200", "1) Haircut 200"; not "1.5 kg"
 _LINE_NO_ROOMS = re.compile(r"^\(?\d{1,2}(?:\.\s+|\)\s*)(?=\d)")
 _ROOM = frozenset("""
