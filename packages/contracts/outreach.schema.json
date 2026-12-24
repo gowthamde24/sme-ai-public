@@ -577,13 +577,6 @@
           "type": "string"
         },
         "status": {
-          "enum": [
-            "planned",
-            "waiting",
-            "done",
-            "stopped",
-            "skipped"
-          ],
           "title": "Status",
           "type": "string"
         },

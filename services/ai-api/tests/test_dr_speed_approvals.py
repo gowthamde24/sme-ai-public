@@ -224,6 +224,16 @@ def test_the_count_of_messages_that_did_not_go_is_passed_on_and_an_older_databas
         assert one.json()["progress"]["messages_not_sent"] == said and many.json()[0]["progress"]["messages_not_sent"] == said
 
 
+@pytest.mark.parametrize("status", ["planned", "waiting", "waiting_for_minutes", "done", "stopped", "skipped", "a_later_word"])
+def test_every_status_the_database_can_write_is_read_in_a_list_of_people(status: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    client, repo = world()
+    row = {**repo.items("t", uuid.uuid4(), uuid.uuid4(), 1, None, None)[0], "status": status}
+    monkeypatch.setattr(repo, "items", lambda *_a: [row])
+    r = client.get(f"{BASE}/batches/{uuid.uuid4()}/items", headers=auth("a_sales"))
+    assert r.status_code == 200, r.text
+    assert [i["status"] for i in r.json()["items"]] == [status]
+
+
 def test_the_outreach_contract_is_committed_and_fresh() -> None:
     from app.outreach import contracts
 

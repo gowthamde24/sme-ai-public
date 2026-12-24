@@ -96,8 +96,14 @@ describe("one batch of leads (the plan card, then progress)", () => {
   it("a person's message is what the outbox says now: never done or sent while it waits or failed, and why", () => {
     const [one] = itemsOf(batch, t0);
     const item = (n: number, over: Partial<typeof one>) => ({ ...one, id: `44444444-4444-4444-8444-44444444444${n}`, status: "done" as const, reason: null, ...over });
-    view({ items: [item(1, { messageStatus: "failed", messageReason: "template_required" }), item(2, { messageStatus: "needs_approval" }), item(3, { messageStatus: "sent" }), item(4, {})] });
-    const rows = [...document.querySelectorAll('[data-part="people"] li')].map((r) => r.textContent ?? "");
+    const items = [item(1, { messageStatus: "failed", messageReason: "template_required" }), item(2, { messageStatus: "needs_approval" }), item(3, { messageStatus: "sent" }), item(4, {})];
+    const ans = answerOf(batch, t0);
+    const read = (channel: "whatsapp" | "both") => {
+      cleanup();
+      view({ initial: { ...ans, batch: { ...ans.batch, channel } }, items });
+      return [...document.querySelectorAll('[data-part="people"] li')].map((r) => r.textContent ?? "");
+    };
+    const rows = read("whatsapp");
     expect(rows[0]).toContain("WhatsApp messages: Did not go");
     expect(rows[0]).toContain("no approved template matched this message, so nothing was sent");
     expect(rows[1]).toContain("Waits for your OK in the outbox");
@@ -105,6 +111,18 @@ describe("one batch of leads (the plan card, then progress)", () => {
     expect(rows[2]).toMatch(/done.*: Sent/);
     expect(rows[3]).toContain("done");
     expect(rows[3]).not.toContain("WhatsApp");
+    // a list that also calls: the call was made, so "done" stays beside the message that did not go
+    expect(read("both")[0]).toMatch(/done.*Did not go/);
+  });
+  it("a person who waits for call minutes is told so, and a status or a reason we do not know yet is a neutral row", () => {
+    const [one] = itemsOf(batch, t0);
+    const item = (n: number, over: Partial<typeof one>) => ({ ...one, id: `44444444-4444-4444-8444-44444444444${n}`, reason: null, ...over });
+    view({ items: [item(1, { status: "waiting_for_minutes" }), item(2, { status: "other" }), item(3, { status: "skipped", reason: "a_later_word" })] });
+    const rows = [...document.querySelectorAll('[data-part="people"] li')].map((r) => r.textContent ?? "");
+    expect(rows[0]).toContain("waits: no call minutes left");
+    expect(rows[1]).toContain("status not known");
+    expect(rows[2]).toContain("left out");
+    expect(rows.join(" ")).not.toContain("ol.");
   });
   it("a running batch shows 'N of M', a bar and pause; a paused one says why and can continue; cancel is the Owner's", async () => {
     const running = { ...batch, approvedAt: t0.toISOString() };

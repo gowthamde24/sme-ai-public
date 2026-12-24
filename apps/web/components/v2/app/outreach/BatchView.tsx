@@ -156,9 +156,9 @@ export function BatchView({ words, initial, items, canApprove, canDecide, canCan
             {items.map((i) => (
               <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <span className="min-w-0 break-words font-medium">{i.name}</span>
-                {/* a message that waits or did not go is never called done or sent */}
-                {i.status === "done" && i.messageStatus && i.messageStatus !== "sent" ? null : (
-                  <span className="text-sm text-muted">{i.status === "skipped" ? t(`ol.skip.${i.reason ?? "other"}` as "ol.skip.other") : t(`ol.item.${i.status}` as "ol.item.waiting")}</span>
+                {/* a message that waits or did not go is never called done or sent; a list that also calls keeps "done": the call was made */}
+                {ans.batch.channel === "whatsapp" && i.status === "done" && i.messageStatus && i.messageStatus !== "sent" ? null : (
+                  <span className="text-sm text-muted">{i.status === "skipped" ? t(words[`ol.skip.${i.reason}`] ? `ol.skip.${i.reason}` : "ol.skip.other") : t(`ol.item.${i.status}` as "ol.item.waiting")}</span>
                 )}
                 {i.messageStatus && words[`tk.ms.${i.messageStatus}`] ? (
                   <span data-part="item-message" className="basis-full text-sm text-muted">

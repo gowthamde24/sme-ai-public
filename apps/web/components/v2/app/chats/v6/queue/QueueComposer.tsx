@@ -339,7 +339,7 @@ export function QueueComposer(p: QueueComposerProps) {
         return (
           <>
             <div>
-              <Chip tone={rejected ? "fail" : "wait"}>{t(rejected ? "chats6.q.notsent" : helloState === "needs_approval" ? "chats6.q.held" : "chats6.q.waiting")}</Chip>
+              <Chip tone="wait">{t(helloState === "needs_approval" ? "chats6.q.held" : "chats6.q.waiting")}</Chip>
             </div>
             <p className="m-0 text-sm leading-snug" data-part="queue-hello-state">
               {t(rejected ? "chats6.q.hello.rejected" : helloState ? `chats6.q.hello.${helloState}` : "chats6.q.waiting.line", { name: p.first })}

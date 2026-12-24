@@ -748,10 +748,11 @@ describe("the hello that goes first (the person's Send is its approval, so it is
     await act(async () => void fireEvent.click(document.querySelector('[data-part="queue-cancel"]') as HTMLElement));
     expect(document.querySelector('[data-part="queue-line"]')).toHaveTextContent(sentence);
   });
-  it("a hello that was rejected in the approvals: nothing was sent, with Cancel and Call, and no approvals link", async () => {
+  it("a hello that was rejected in the approvals: the message still waits, with Cancel and Call, and no approvals link", async () => {
     render(convo({ queued: { ...Q("waiting"), hello: after("cancelled") } }));
-    expect(status()).toHaveTextContent("The hello was not approved, so nothing was sent.");
-    expect(status()).toHaveTextContent("Not sent");
+    expect(status()).toHaveTextContent("The hello was not approved, so Ravi got nothing. Your message still waits: it goes if they write to you. Press Cancel to stop it.");
+    expect(status()).toHaveTextContent("Will send when they reply");
+    expect(status()).not.toHaveTextContent("Not sent");
     expect(status()).not.toHaveTextContent("We sent");
     expect(document.querySelector('[data-part="queue-cancel"]')).not.toBeNull();
     expect(document.querySelector('[data-part="queue-call"]')).not.toBeNull();

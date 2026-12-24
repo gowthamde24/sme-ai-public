@@ -1,5 +1,5 @@
 import { CALL_LANGS } from "@/lib/assistant/types";
-import { BATCH_STATUSES, CHANNELS, GOALS, PAUSE_REASONS, RULE_ACTIONS, type RetryStep, type RuleLang, type RuleStep, type RuleTemplate, type Batch, type BatchAnswer, type BatchInput, type BatchItem, type BatchPlan, type BatchProgress, type Handoff, type OutreachReport, type Policy, type Rule, type RuleInput, type SourceRow } from "@/lib/outreach/types";
+import { BATCH_STATUSES, CHANNELS, GOALS, ITEM_STATUSES, PAUSE_REASONS, RULE_ACTIONS, type RetryStep, type RuleLang, type RuleStep, type RuleTemplate, type Batch, type BatchAnswer, type BatchInput, type BatchItem, type BatchPlan, type BatchProgress, type Handoff, type OutreachReport, type Policy, type Rule, type RuleInput, type SourceRow } from "@/lib/outreach/types";
 
 import { parseSpeedRules, speedRulesBody, type SpeedRules } from "@/lib/outreach/speed";
 
@@ -102,7 +102,7 @@ export function parseItems(json: unknown): { items: BatchItem[]; nextCursor: str
         contactId: id(r.contact_id, "contact_id"),
         leadId: r.lead_id === null || r.lead_id === undefined ? null : id(r.lead_id, "lead_id"),
         name: str(r.name, "name", 200),
-        status: oneOf(r.status, ["planned", "waiting", "done", "stopped", "skipped"] as const, "status"),
+        status: ITEM_STATUSES.find((s) => s === r.status) ?? "other",
         reason: optStr(r.reason, "reason", 80),
         attempts: int(r.attempts, "attempts", 0, 100),
         nextAction: r.next_action === null || r.next_action === undefined ? null : oneOf(r.next_action, ["call", "whatsapp"] as const, "next_action"),

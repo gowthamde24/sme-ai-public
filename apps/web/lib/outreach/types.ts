@@ -63,7 +63,10 @@ export type Batch = {
   finishedAt: string | null;
 };
 export type BatchAnswer = { batch: Batch; plan: BatchPlan; progress: BatchProgress | null };
-export type BatchItem = { id: string; contactId: string; leadId: string | null; name: string; status: "planned" | "waiting" | "done" | "stopped" | "skipped"; reason: string | null; attempts: number; nextAction: "call" | "whatsapp" | null; nextAt: string | null; lastResult: string | null; /** the WhatsApp message of the latest step, as the outbox has it now; the closed word why it did not go */ messageStatus?: string | null; messageReason?: string | null };
+/** What the database can write for a person of a list (the check of outreach_items). A word that is not one of these reads as "other": a neutral row, never a list that does not load. */
+export const ITEM_STATUSES = ["planned", "waiting", "waiting_for_minutes", "done", "stopped", "skipped"] as const;
+export type ItemStatus = (typeof ITEM_STATUSES)[number] | "other";
+export type BatchItem = { id: string; contactId: string; leadId: string | null; name: string; status: ItemStatus; reason: string | null; attempts: number; nextAction: "call" | "whatsapp" | null; nextAt: string | null; lastResult: string | null; /** the WhatsApp message of the latest step, as the outbox has it now; the closed word why it did not go */ messageStatus?: string | null; messageReason?: string | null };
 
 /** Who a batch is for: a list of contacts or leads, or "every lead from this source (with this status, since this day)". */
 export type Who = { kind: "contacts"; ids: readonly string[] } | { kind: "leads"; ids: readonly string[] } | { kind: "source"; source: SourceTag; status: "new" | "contacted" | "qualified" | "disqualified" | null; since: string | null };

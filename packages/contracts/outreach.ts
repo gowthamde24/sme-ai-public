@@ -81,7 +81,7 @@ export interface ItemOut {
   contact_id: string;
   lead_id: string | null;
   name: string;
-  status: "planned" | "waiting" | "done" | "stopped" | "skipped";
+  status: string;
   reason: string | null;
   attempts: number;
   next_action: "call" | "whatsapp" | null;
