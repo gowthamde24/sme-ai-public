@@ -108,7 +108,7 @@ _ENDINGS: dict[str, re.Pattern[str]] = {
     "te": re.compile(r"(?:ండి|ాలి|ుతుంది|స్తుంది|ుతుందా|స్తుందా|తాను|తారా|ుందా|ున్నాయి|ున్నాయా|చ్చాయా|చ్చాయి)$"),
 }
 # a request made through this ear must SAY "speak": "do you have hindi books" is not one. (The name alone, or with "please", is.)
-_SPEAK = re.compile(r"\bspeak|\btalk|matlad|maatlad|మాట్లాడ|\bbaat\b|\bbolo\b|\bboliye|बात|बोल|maatan|mathad|ಮಾತನಾಡ|ಮಾತಾಡ", re.IGNORECASE)
+_SPEAK = language_rule.SPEAK
 # (24 Dec 2026, third review) "tell" asks for a language only in the "in" form with nothing else asked: "తెలుగు లో చెప్పండి", "ಕನ್ನಡದಲ್ಲಿ ಹೇಳಿ", "हिंदी में बताइए";
 # "హిందీ ట్యూషన్ ఫీజు ఎంత చెప్పండి" (tell me the Hindi tuition fee) is not
 _TELL = re.compile(r"చెప్ప|ಹೇಳಿ|बताइ|बताओ|\btell\b", re.IGNORECASE)
@@ -280,10 +280,14 @@ def own_words(language: str, text: str) -> bool:
     return speaks(language, words) or any(w in _EVERYDAY.get(language, frozenset()) or w in _OWN_MORE.get(language, frozenset()) for w in words) or (language == "te" and language_signs.dialect(words))
 
 
+def clear_words(language: str, text: str) -> int:
+    return sum(own_words(language, w) for w in set(language_rule.content_words(text)))
+
+
 def surely_own(language: str, text: str) -> bool:
     """More than the one everyday word a locked recogniser puts into another language's sentence ("అంగడి ఎంత గంటకి ముచ్చే" was Kannada): a dialect word, or two clear words."""
     words = language_rule.content_words(text)
-    return (language == "te" and language_signs.dialect(words)) or sum(own_words(language, w) for w in set(words)) >= 2
+    return (language == "te" and language_signs.dialect(words)) or clear_words(language, text) >= 2
 
 
 def sign_of(text: str, written_in: str, home: str | None = None) -> tuple[str, int, int] | None:
@@ -306,9 +310,9 @@ def asked_for(text: str) -> str | None:
     refused = language_rule.refused(low)
     named = [lang for lang in named if lang not in refused]
     if len(named) != 1:
-        return None
+        return language_rule.told_to_speak(low, named)
     if refused:
-        return named[0]   # ("I do not know Hindi, tell me in Telugu")
+        return None if language_rule.only_an_item(low, named[0]) else named[0]   # ("I do not know Hindi, tell me in Telugu")
     every = language_rule.content_words(low)
     words = [w for w in every if w not in _PLEASE]
     names = [w for w in words if any(n in w for n in language_rule.NAMES[named[0]])]
@@ -352,6 +356,7 @@ class LanguageEar:
         self._recent: deque[tuple[str | None, float, int]] = deque(maxlen=2)   # what the detector named in each of the caller's last two turns since the last switch, how sure, and its counted words
         self._home = home
         self.home_heard = False      # a SURE turn in the line's own language was heard in this call: from then on one turn alone never switches (a television, another person)
+        self._home_strong = 0        # turns in a row with two strong words of the line's language in the call's letters, away from it
         self._own_clear = False      # ... with a dialect word or two clear words (one "నా" can be the locked recogniser's)
         self._own_seen = False       # the caller spoke the line's language in the call's own letters: one turn's words alone never switch any more
         self._listened = 0           # turns listened to in this call (MAX_LISTENED)
@@ -612,7 +617,7 @@ class LanguageEar:
         self._use_up(turn, heard, current)
         own = current == self._home and own_words(current, turn.own)
         other = heard is not None and heard.sure and heard.language != current   # (a locked recogniser puts an everyday word of its own into another language's sentence: one word against a sure detector decides nothing)
-        surely = own and surely_own(current, turn.own) and not (other and heard is not None and heard.language == "en")
+        surely = own and surely_own(current, turn.own)
         if surely and other and heard is not None and self._backed(turn, heard):
             surely = False
         if surely or (own and not other):
@@ -621,6 +626,13 @@ class LanguageEar:
             found, result = None, "own_words"   # ("ఎర్ర సీరె బేకు మాకి ఎష్టు ఐతాది" is Telugu, also when the detector is sure of Kannada)
         else:
             found, result = self._by_words(turn, heard, current) or self._decide(turn, heard, current)
+        sign = self._words_of(turn, current) if current != self._home else None
+        if sign is not None and sign[0] == self._home and sign[1] >= 2:
+            self._home_strong += 1
+            if self._home_strong >= 2 and found is None:   # two turns in a row, each with two strong Telugu words in the call's letters: home, however sure the detector is of something else
+                found, result = Verdict(self._home, "heard_home", None), "switch"
+        elif _words(turn.own):
+            self._home_strong = 0
         if current == self._home and own_words(current, turn.own):
             self._own_seen = True
             self._own_clear = self._own_clear or surely_own(current, turn.own)
@@ -634,9 +646,10 @@ class LanguageEar:
 
     def _backed(self, turn: _Turn, heard: Heard) -> bool:
         """The one case where two clear Telugu words do not hold the call: the locked recogniser wrote a Kannada caller's second sentence as "నాకు చీర కావాల్సింది" (gate D, jkn-07). The turn before was surely that
-        language, the detector is very sure again, no dialect word is in it, and the caller has said nothing clear in the line's language before."""
+        language, the detector is very sure again, no dialect word and no third clear word is in it, and the caller has said nothing clear in the line's language before."""
         return (heard.language == self._run_in and len(self._run) >= 1 and self._run_strong and float(heard.confidence or 0.0) >= ONE_TURN_CONFIDENCE
-                and not self._own_clear and not self.home_heard and not language_signs.dialect(language_rule.content_words(turn.own)))
+                and not self._own_clear and not self.home_heard and not language_signs.dialect(language_rule.content_words(turn.own))
+                and clear_words(self._home, turn.own) <= 2)
 
     def _words_of(self, turn: _Turn, current: str) -> tuple[str, int, int] | None:
         sign = sign_of(turn.own, current, self._home)
@@ -746,7 +759,7 @@ class LanguageEar:
         while so the caller can go back, at most RELISTENS times in a call."""
         self._clear()
         self._recent.clear()
-        self._home_run = 0
+        self._home_run = self._home_strong = 0
         self._now, self._late = _Turn(), None
         if self._relistens < RELISTENS:
             self._relistens += 1

@@ -69,12 +69,40 @@ def content_words(text: str) -> list[str]:
 _ALL_NAMES = {language: "(?:" + "|".join(re.escape(n) + (r"(?!ನ(?!ಲ್ಲಿ))" if n == "ಹಿಂದಿ" else "") for n in sorted(named, key=len, reverse=True)) + ")" for language, named in NAMES.items()}
 # a language refused: only "not / no / do not speak, know, understand" directly at its name ("I don't understand, please speak Telugu" refuses nothing; "can't you speak Telugu?", "తెలుగు రాదా?" ask for it)
 _REFUSED = {language: re.compile(
-    r"(?<!you )\b(?:can'?t|cannot|can not|don'?t|do not|not|never)\s+(?:(?!you\b)\w+\s+)?(?:speak|talk|know|understand)\s+(?:in\s+|any\s+|much\s+)?" + name + r"|\b(?:not|no)\s+(?:in\s+)?" + name + "|"
-    + name + r"[^\s,.;:!?]{0,8}\s+(?:(?:నాకు|మాకు|సరిగా|అసలు|అంతగా|మాట్లాడడం|మాట్లాడటం|మాట్లాడ్డం|మాట్లాడేది|అర్థం)\s+){0,2}(?:రాదు|రావట్లేదు|రావడం లేదు|కాదు|వద్దు|vaddu|మాట్లాడొద్దు|మాట్లాడవద్దు|తెలియదు|తెలీదు)(?![\w\u0c00-\u0c7f])|"
-    + name + r"[^\s,.;:!?]{0,8}\s+(?:(?:ನನಗೆ|ನಂಗೆ|ನಮಗೆ|ಸರಿಯಾಗಿ|ಅಷ್ಟು|ಮಾತಾಡೋಕೆ|ಮಾತನಾಡೋಕೆ|ಮಾತಾಡಲು|ಮಾತನಾಡಲು|ಅರ್ಥ)\s+){0,2}(?:ಬರಲ್ಲ|ಬರೋದಿಲ್ಲ|ಬರೋಲ್ಲ|ಬರುವುದಿಲ್ಲ|ಗೊತ್ತಿಲ್ಲ|ಆಗಲ್ಲ|ಬೇಡ)(?![\w\u0c80-\u0cff])|"
+    r"(?<!you )\b(?:can'?t|cannot|can not|don'?t|do not|not|never)\s+(?:(?!you\b)\w+\s+)?(?:speak|talk|know|understand|want)\s+(?:in\s+|any\s+|much\s+)?" + name + r"|\b(?:not|no)\s+(?:in\s+)?" + name + "|"
+    + name + r"[^\s,.;:!?]{0,8}\s+(?:(?:నాకు|మాకు|సరిగా|అసలు|అంతగా|మాట్లాడడం|మాట్లాడటం|మాట్లాడ్డం|మాట్లాడేది|అర్థం)\s+){0,2}(?:రాదు|రావట్లేదు|రావడం లేదు|కాదు|కావట్లేదు|కావడం లేదు|వద్దు|vaddu|మాట్లాడొద్దు|మాట్లాడవద్దు|తెలియదు|తెలీదు)(?![\w\u0c00-\u0c7f])|"
+    + name + r"[^\s,.;:!?]{0,8}\s+(?:(?:ನನಗೆ|ನಂಗೆ|ನಮಗೆ|ಸರಿಯಾಗಿ|ಅಷ್ಟು|ಮಾತಾಡೋಕೆ|ಮಾತನಾಡೋಕೆ|ಮಾತಾಡಲು|ಮಾತನಾಡಲು|ಅರ್ಥ)\s+){0,2}(?:ಬರಲ್ಲ|ಬರೋದಿಲ್ಲ|ಬರೋಲ್ಲ|ಬರುವುದಿಲ್ಲ|ಗೊತ್ತಿಲ್ಲ|ಆಗಲ್ಲ|ಆಗ್ತಿಲ್ಲ|ಆಗ್ತಾ ಇಲ್ಲ|ಬೇಡ)(?![\w\u0c80-\u0cff])|"
     + name + r"[^\s,.;:!?]{0,4}\s+(?:(?:मुझे|हमें|में|बोलना|बोलनी|समझ|बात|ठीक|से|अच्छे|अच्छी)\s+){0,3}(?:नहीं|नही|मत|nahi|nahin)(?![\w\u0900-\u097f])", re.IGNORECASE) for language, name in _ALL_NAMES.items()}
 # an item named after a language ("కన్నడ చీరలు", "Hindi books") is no wish to speak it
 _ITEM = re.compile(r"^(?:చీర|సీరె|సారీ|శారీ|పుస్తక|బుక్|క్లాస్|ట్యూషన్|పాట|సినిమా|పేపర్|టీచర్|మీడియం|ಸೀರೆ|ಸಾರಿ|ಸ್ಯಾರಿ|ಪುಸ್ತಕ|ಬುಕ್|ಕ್ಲಾಸ್|ಟ್ಯೂಷನ್|ಹಾಡು|ಸಿನಿಮಾ|ಟೀಚರ್|साड़|साडी|सारी|किताब|बुक|क्लास|ट्यूशन|गान|फिल्म|टीचर|sarees?$|saris?$|books?$|class|tuition|songs?$|movies?$|films?$|teachers?$|medium$|papers?$)", re.IGNORECASE)
+
+
+# "speak" said to us, directly at a language's name: of two languages named, that one is asked for ("why are you speaking Hindi, speak Telugu")
+_DIRECT = {language: re.compile(
+    name + r"[^\s,.;:!?]{0,8}\s+(?:(?:లో|లోనే|మాత్రమే|ಅಲ್ಲಿ|ಮಾತ್ರ|में|मे|ही|lo|mein)\s+)?(?:మాట్లాడండి|మాట్లాడు|మాట్లాడమ్మా|చెప్పండి|చెప్పు|ಮಾತಾಡಿ|ಮಾತನಾಡಿ|ಹೇಳಿ|बोलिए|बोलिये|बोलो|बोलें|बताइए|बताओ|बात (?:करो|करिए|करें|कीजिए)|matladandi|maatladandi|matadi|maatadi|boliye|bolo)"
+    r"(?![\w\u0900-\u0963\u0966-\u0d7f])|\b(?:speak|talk|switch)\s+(?:to\s+(?:me\s+)?|with me\s+)?(?:in\s+)?" + name, re.IGNORECASE) for language, name in _ALL_NAMES.items()}
+
+
+def told_to_speak(low: str, named: list[str]) -> str | None:
+    """Of several languages named, the one that stands directly at "speak". None: at none, at two, or two languages side by side ("speak Hindi or Telugu")."""
+    found = []
+    for language in named:
+        for m in _DIRECT[language].finditer(low):
+            verb_first = m.group().startswith(("speak", "talk", "switch"))
+            if (re.match(r"[^\s,]{0,4}\s*(?:,|and\b|or\b)?\s*" + _ANY_NAME, low[m.end():]) if verb_first else _LISTED.search(low[: m.start()])) is None:
+                found.append(language)
+    return found[0] if len(set(found)) == 1 else None
+
+
+def only_an_item(low: str, language: str) -> bool:
+    """The name is followed by an item ("కన్నడ చీరలు", "Kannada silk sarees") and nothing says speak, tell or "in": the sentence asks for goods."""
+    after = re.search(_ALL_NAMES[language] + r"[^\s,.;:!?]*\s+((?:[^\s,.;:!?]+\s*){1,2})", low, re.IGNORECASE)
+    if after is None or not any(_ITEM.search(w) for w in after.group(1).split()):
+        return False
+    return not (SPEAK.search(low) or _TELL.search(low) or re.search(_ALL_NAMES[language] + _IN_SHAPE + r"(?!\S)", low, re.IGNORECASE) or re.search(r"\bin\s+" + _ALL_NAMES[language], low, re.IGNORECASE))
+
+
+SPEAK = re.compile(r"\bspeak|\btalk|matlad|maatlad|మాట్లాడ|\bbaat\b|\bbolo\b|\bboliye|बात|बोल|maatan|mathad|ಮಾತನಾಡ|ಮಾತಾಡ", re.IGNORECASE)
 
 
 def refused(text: str) -> frozenset[str]:
@@ -89,9 +117,9 @@ def requested(text: str) -> str | None:
     not_these = refused(low)
     named = [lang for lang, names in NAMES.items() if any(n in low for n in names) and lang not in not_these]
     if len(named) != 1:
-        return None   # none, or two named is not a clear request: the sentence rule decides
+        return told_to_speak(low, named)   # none, or two named is not a clear request (unless one of them stands at "speak"): the sentence rule decides
     if not_these:
-        return named[0]   # "I do not know Hindi, tell me in Telugu", "not English, Telugu"
+        return None if only_an_item(low, named[0]) else named[0]   # "I do not know Hindi, tell me in Telugu", "not English, Telugu"
     words = content_words(without_address(low))
     rest = [w for w in words if not any(n in w for n in NAMES[named[0]])]
     item = any(_ITEM.search(w) for w in rest)
@@ -121,7 +149,7 @@ _WE_SPEAK = (r"(?:మాట్లాడతా(?:ను|ము|ం)?|మాట్
 _NOW_WORD = r"(?:(?:ఇప్పుడు|ఇకపై|ఇక|మీతో|నేను|మాత్రమే|ಈಗ|ಇನ್ನು|ನಿಮ್ಮ ಜೊತೆ|ನಾನು|अब|आपसे|मैं|ही)\s+)?"
 _ANY_NAME = "(?:" + "|".join(_ALL_NAMES.values()) + ")"
 # "we speak Telugu, Kannada ...": which languages we speak, not the one we go on in
-_LISTED = re.compile(_ANY_NAME + r"[^\s,]{0,4}\s*(?:,|\band\b|\bor\b|&|మరియు|ఇంకా|ಮತ್ತು|और|\s)\s*(?:(?:and|మరియు|ಮತ್ತು|और)\s+)?$", re.IGNORECASE)
+_LISTED = re.compile(_ANY_NAME + r"[^\s,]{0,4}\s*(?:,|\band\b|\bor\b|&|మరియు|ఇంకా|లేదా|లేదంటే|ಮತ್ತು|ಅಥವಾ|और|या|\s)\s*(?:(?:and|మరియు|ಮತ್ತು|और)\s+)?$", re.IGNORECASE)
 _NOW_SPEAKING = {language: re.compile(name + _IN_SHAPE + r"\s*" + _NOW_WORD + _WE_SPEAK
                                       + r"|\b(?:i['’]?ll|i will|i['’]?m going to|we['’]?ll|we will|let me|let['’]?s)\s+(?:now\s+|continue\s+|just\s+)?(?:speak|talk|answer|reply|continue|switch|respond)\w*\s+(?:to you\s+|with you\s+|over\s+)?(?:in\s+|to\s+)?"
                                       + name + r"\b(?!\s*(?:,|and|or|&)\s*" + _ANY_NAME + r")(?=\s*(?:$|[,.;!\u0964—–-]|now\b|from\b|only\b|with\b|for\b|and\b|so\b|then\b|please\b|instead\b))(?:\s+(?:now|from now on|only|instead)\b)?", re.IGNORECASE)
@@ -148,6 +176,10 @@ _CLAUSE = re.compile(r"[,;:—–]\s+|\s+(?:and|but|so|కానీ|అయిత
 _LEFT_OVER = re.compile(r"^\s*(?:[,;:—–]\s*)?(?:(?:and|but|so|then|కానీ|కాబట్టి|ಆದರೆ|लेकिन|और)\s+)?", re.IGNORECASE)
 
 
+_MONEY = re.compile(r"\d|రూపాయ|వంద|వేల|వెయ్యి|ರೂಪಾಯಿ|ನೂರು|ಸಾವಿರ|रुप|सौ|हज़ार|हजार|\brupees?\b|\brs\b", re.IGNORECASE)
+_BEFORE_IT = re.compile(r"(?:\s+(?:ఇప్పుడు|ఇకపై|ఇక|మీతో|మీకు|నేను|ಈಗ|ಇನ್ನು|ನಾನು|ನಿಮಗೆ|अब|मैं|आपसे|आपको|now))+\s*$", re.IGNORECASE)
+
+
 def without_announcement(sentence: str) -> str:
     """The sentence without the clause that announces a language: "తెలుగులో మాట్లాడతాను, ధర 900 అండీ." keeps its price; "" when nothing but polite words is left."""
     from app.telephony.closing import has_substance
@@ -158,6 +190,9 @@ def without_announcement(sentence: str) -> str:
     _, start, end = found
     before = list(_CLAUSE.finditer(sentence, 0, start))
     head, tail = sentence[: before[-1].start()] if before else "", _LEFT_OVER.sub("", sentence[end:], count=1)
+    middle = _BEFORE_IT.sub("", sentence[before[-1].end() if before else 0 : start]).strip()
+    if _MONEY.search(middle):   # no comma between: "పట్టు చీర 900 రూపాయలు తెలుగులో చెప్తాను."
+        head = (head.rstrip(" ,;:") + ", " if head.strip() else "") + middle
     if not has_substance(tail):
         return head.rstrip(" ,;:") + "." + (sentence[len(sentence.rstrip()):] or " ") if has_substance(head) else ""
     return (head.rstrip(" ,;:") + ", " if head.strip() else "") + tail

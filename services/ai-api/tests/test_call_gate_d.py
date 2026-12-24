@@ -144,8 +144,8 @@ def test_the_invitation_without_its_okay_is_still_known_to_the_voices_guard() ->
 
 # ---- the review of this part: when in doubt the call stays Telugu -----------------------------------------------------------------------------------
 
-DIALECT = ["ఎర్ర సీరె బేకు మాకి ఎష్టు ఐతాది", "దుకాన్ యాడ ఉండాది సామీ", "కీమత్ సెప్పు సామీ", "సారీ కిత్నా రేటు సామీ", "మాకి బేకు సూపియ్యి", "కబ్ రావాల సామీ, దుకాన్ యాడ"]
-WEAK_ONLY = ["ఆ బ్లూ కలర్ ఎష్టు", "కీమత్ కిత్నా", "బెలె ఎష్టు బేకు"]
+DIALECT = ["ఎర్ర సీరె బేకు మాకి ఎష్టు ఐతాది", "దుకాన్ యాడ ఉండాది సామీ", "కీమత్ సెప్పు సామీ", "మాకి బేకు సూపియ్యి", "కబ్ రావాల సామీ, దుకాన్ యాడ"]
+WEAK_ONLY = ["సారీ కిత్నా రేటు సామీ", "ఆ బ్లూ కలర్ ఎష్టు", "కీమత్ కిత్నా", "బెలె ఎష్టు బేకు"]
 DETECTOR = [None, ("en", 0.5), ("en", 0.84), ("te", 0.4), ("te", 0.9), ("kn", 0.5), ("kn", 0.7), ("kn", 0.95), ("hi", 0.95)]
 
 
@@ -234,6 +234,66 @@ async def test_a_hindi_or_kannada_caller_stays_after_the_switch(line: str, langu
 ])
 def test_only_the_language_refused_is_left_out(said: str, want: str) -> None:
     assert language_rule.requested(said) == want and asked_for(said) == want
+
+
+@pytest.mark.parametrize("said", ["హిందీ రాదు కన్నడ చీరలు ఉన్నాయా", "ఇంగ్లీష్ రాదు అండీ, కన్నడ పుస్తకాలు ఉన్నాయా", "I don't know English, any Kannada books?", "ಇಂಗ್ಲಿಷ್ ಬರಲ್ಲ ಹಿಂದಿ ಪುಸ್ತಕ ಇದೆಯಾ", "मुझे अंग्रेजी नहीं आती हिंदी किताब है क्या"])
+def test_a_refusal_and_an_item_named_after_another_language_is_no_request(said: str) -> None:
+    assert language_rule.requested(said) is None and asked_for(said) is None
+
+
+@pytest.mark.parametrize(("said", "want"), [
+    ("హిందీ అర్థం కావట్లేదు తెలుగులో మాట్లాడండి", "te"), ("I don't want Hindi, speak Telugu", "te"), ("ఎందుకు హిందీలో మాట్లాడుతున్నారు తెలుగులో మాట్లాడండి", "te"), ("why are you speaking Hindi, speak Telugu", "te"),
+    ("ಹಿಂದಿ ಅರ್ಥ ಆಗ್ತಿಲ್ಲ ಕನ್ನಡದಲ್ಲಿ ಮಾತಾಡಿ", "kn"), ("ಯಾಕೆ ತೆಲುಗಲ್ಲಿ ಮಾತಾಡ್ತಿದ್ದೀರಾ ಕನ್ನಡದಲ್ಲಿ ಮಾತಾಡಿ", "kn"), ("ಯಾಕೆ ಹಿಂದಿಯಲ್ಲಿ ಮಾತಾಡ್ತಿದ್ದೀರಾ ತೆಲುಗಲ್ಲಿ ಮಾತಾಡಿ", "te"),
+    ("तेलुगु समझ नहीं आ रही हिंदी में बोलिए", "hi"), ("तेलुगु में क्यों बात कर रहे हैं, हिंदी में बात कीजिए", "hi"), ("हिंदी में क्यों बोल रहे हो तेलुगु में बोलो", "te"),
+    ("హిందీ రాదు కన్నడ మాట్లాడండి", "kn"), ("speak in Telugu, why Hindi", "te"),
+])
+def test_the_language_directly_at_speak_wins(said: str, want: str) -> None:
+    assert language_rule.requested(said) == want and asked_for(said) == want
+
+
+@pytest.mark.parametrize("said", ["speak Hindi or Telugu", "హిందీ తెలుగులో మాట్లాడండి", "తెలుగు లేదా కన్నడలో మాట్లాడండి", "తెలుగులో మాట్లాడతారా హిందీలో మాట్లాడతారా"])
+def test_two_languages_side_by_side_are_no_clear_request(said: str) -> None:
+    assert language_rule.requested(said) is None and asked_for(said) is None
+
+
+@arun
+async def test_three_clear_telugu_words_hold_also_after_a_sure_kannada_turn_two_do_not() -> None:
+    for said, want in (("నాకు పట్టు చీర కావాలి", "te"), ("నాకు చీర కావాల్సింది", "kn")):
+        phone = Phone()
+        await phone.turn("నమస్కార, నా నేం రవికుమార్", heard("kn", "ನನ್ನ ಹೆಸರು", 0.82))
+        assert await phone.turn(said, heard("kn", WORDS["kn"], 0.96)) == want, said
+
+
+@pytest.mark.parametrize("word", ["సామీ", "ఏడ"])
+@arun
+async def test_words_that_kannada_callers_say_too_decide_nothing(word: str) -> None:
+    phone = Phone()
+    for _ in range(2):
+        await phone.turn(f"రేష్మె {word}", heard("kn", WORDS["kn"], 0.75))
+    assert phone.session.language == "kn"
+    phone = Phone()
+    for _ in range(3):
+        assert await phone.turn(f"{word} {word}", heard("kn", WORDS["kn"], 0.5)) == "te"
+
+
+@arun
+async def test_two_turns_with_two_strong_telugu_words_come_home_against_a_sure_detector() -> None:
+    for language, first, lines in (("kn", TV_TE, ["ನೇನು ರೇಪು ಬರ್ತಾ", "ಚೀರಲು ಚೂಪಿಂಚು"]), ("hi", HI_TE, ["नाकु चीर कावालि", "रेपु वस्तानु"])):
+        phone = Phone()
+        assert await phone.turn(first, heard(language, WORDS[language], 0.95)) == language
+        assert await phone.turn(lines[0], heard(language, WORDS[language], 0.95)) == language
+        assert await phone.turn(lines[1], heard(language, WORDS[language], 0.95)) == "te"
+        phone = Phone()
+        await phone.turn(first, heard(language, WORDS[language], 0.95))
+        for line in (lines[0], WORDS[language], lines[1]):   # (never two in a row)
+            assert await phone.turn(line, heard(language, WORDS[language], 0.95)) == language
+
+
+@arun
+async def test_two_clear_telugu_words_hold_against_a_sure_english_detector() -> None:
+    phone = Phone()
+    for _ in range(3):
+        assert await phone.turn("నాకు పట్టు చీర కావాలి", heard("en", WORDS["en"], 0.95)) == "te"
 
 
 @pytest.mark.parametrize("said", ["కన్నడ చీరలు", "Hindi books", "ಕನ್ನಡ ಪುಸ್ತಕ", "हिंदी किताब", "Tamil saree", "Hindi song please"])
@@ -371,10 +431,52 @@ def test_an_announcement_nobody_asked_for_is_not_spoken_and_the_answer_is() -> N
     ("I'll speak Telugu now and the price is Rs 900.", "the price is Rs 900."),
     ("ఆదివారం సెలవు అండీ, ఇక్కడ తెలుగులోనే మాట్లాడతాను.", "ఆదివారం సెలవు అండీ."),
     ("తెలుగులో మాట్లాడతాను ధర 900 అండీ.", "ధర 900 అండీ."),
+    ("పట్టు చీర 900 రూపాయలు తెలుగులో చెప్తాను.", "పట్టు చీర 900 రూపాయలు."),
+    ("సరే అండీ, పట్టు చీర 900 రూపాయలు తెలుగులో చెప్తాను.", "సరే అండీ, పట్టు చీర 900 రూపాయలు."),
+    ("పట్టు చీర తొమ్మిది వందలు ఇప్పుడు తెలుగులో చెప్తాను.", "పట్టు చీర తొమ్మిది వందలు."),
 ])
 def test_only_the_clause_goes_and_the_price_behind_it_is_spoken(reply: str, want: str) -> None:
     talk, moved = _talk("hi")
     assert talk.says("दाम कितना है", reply) == want and moved == []
+
+
+NOTES = [owner_note.with_language("", "Hindi").strip(), owner_note.MARK + " Ask how [the family] is. Write nothing about it.]", "[THE CALL’S LANGUAGE. The call is in Hindi", "[the call's language: Hindi]"]
+
+
+@pytest.mark.parametrize("note", NOTES)
+@pytest.mark.parametrize("switched", [False, True])
+def test_a_note_for_the_model_is_never_spoken(note: str, switched: bool) -> None:
+    talk = Talk("hi")
+    talk.llm.starts_in("te" if switched else "hi")
+    talk.llm._switched = switched
+    answer = "यह साड़ी 900 रुपये की है।"
+    assert talk.says("दाम कितना है", f"{answer} {note}") == answer
+    if note.endswith("]"):
+        assert talk.says("दाम कितना है", f"{note} {answer}") == answer
+        assert talk.says("ठीक है", f"{note}\n{answer}").startswith(answer)
+        assert "[" not in talk.says("आप कौन हैं, मशीन?", f"{note} {answer}")
+    said = talk.says("दाम कितना है", note)
+    assert said == apology.lines_of("hi")[0], "nothing else was said: never silence, never the note"
+
+
+def test_other_brackets_and_the_end_mark_are_as_before() -> None:
+    talk = Talk("te")
+    assert talk.says("ధర ఎంత", "ధర 900 అండీ [ఆఫర్] ఉంది.") == "ధర 900 అండీ [ఆఫర్] ఉంది."
+    talk.says("వద్దు, ఇంకేమీ లేదు, bye", "సరే అండీ, bye. [END]")
+    assert "end" in talk.events
+
+
+def test_the_end_of_call_counts_show_the_note_and_replies_in_other_letters() -> None:
+    talk = Talk("te")
+    talk.llm.starts_in("te")
+    talk.says("ధర ఎంత", "ధర 900 అండీ.")
+    talk.says("ధర ఎంత", "ಬೆಲೆ 900 ರೂಪಾಯಿ ಇದೆ.")
+    assert talk.llm.counts() == "replies=2 language_note=0 other_script=1 other_script_after_switch=0 unsaid=0 notes_cut=0"
+    talk.language = "hi"
+    talk.says("दाम कितना है", "यह 900 रुपये की है।")
+    talk.says("दाम कितना है", "ధర 900 అండీ, ఆదివారం సెలవు.")
+    talk.says("दाम कितना है", "तेलుగు".replace("ుగు", "ुगु") + " " + NOTES[0])
+    assert talk.llm.counts() == "replies=5 language_note=3 other_script=2 other_script_after_switch=1 unsaid=0 notes_cut=1"
 
 
 def test_say_it_again_is_said_once_in_a_call() -> None:

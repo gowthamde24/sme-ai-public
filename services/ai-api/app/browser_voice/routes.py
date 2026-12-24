@@ -508,6 +508,8 @@ async def voice_chat(ws: WebSocket, tenant_id: str) -> None:
         try:
             await session.run()
         finally:
+            if isinstance(session, PracticeCallSession):
+                log.info("phone_language_replies practice=1 %s", phone_llm.counts())
             if isinstance(session, PracticeCallSession) and session.ear is not None:
                 ear = session.ear
                 await ear.close()

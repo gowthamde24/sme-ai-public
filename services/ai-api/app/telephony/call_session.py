@@ -764,6 +764,7 @@ async def run_call(
         with suppress(Exception):
             # the call's languages (owner, 6 Nov 2026): where it started, where it ended, every switch with its reason; the recogniser follows the call's language
             setattr(line, "languages", {"start": plan.language, "end": session.language, "switches": list(getattr(session, "language_switches", []))})  # noqa: B010
+        log.info("phone_language_replies %s", phone_llm.counts())   # (numbers only: were the answers written in the call's language?)
         ear, listening_until = session.ear, (clock or asyncio.get_running_loop().time)()
         if ear is not None:
             with suppress(Exception):

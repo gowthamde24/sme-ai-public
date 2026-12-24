@@ -92,9 +92,9 @@ TABLE: tuple[tuple[str, str, str, str, str], ...] = (
     ("hi", "kn", STRONG, "बेकित्तु हेळि", "ಬೇಕಿತ್ತು / ಹೇಳಿ: wanted / tell"),
     ("hi", "kn", WEAK, "बेकु", "ಬೇಕು: want"),
 )
-# Telugu as it is spoken in Rayalaseema (for the owner to add to): one of these words makes the sentence Telugu. సీరె and అంగడి are not here: Kannada callers say them too, so they decide nothing
-DIALECT = ("మాకి నాకి మీకి వానికి ఐతాది అయితాది అయితది ఐతది అవుతాది అవుతది ఉండాది ఉండాయి ఉంటాది ఉంటది ఉంటదా ఉన్యాయి ఉండావా యాడ యాడికి యాడుంది ఏడ ఏడుంది సెప్పు సెప్పండి సెప్తా సెప్తారా సెప్పినా చెప్పు "
-           "సూపియ్యి సూపించు సూపించండి సూపీ చూపియ్యి సూడాల చూడాల సామీ కావాల కావల్ల గావాల ఇయ్యి ఇయ్యండి ఇస్తావా ఇస్తారా ఎట్ల ఎట్లా ఎంతకి ఏంది ఏమిటికి రావాల పోవాల తీసుకోవాల ఎర్ర ఎర్రటి పెండ్లి పెండ్లికి బాగుండాది వస్తా వస్తాం లేదే")
+# Telugu as it is spoken in Rayalaseema (for the owner to add to): one of these words makes the sentence Telugu. సీరె, అంగడి, సామీ and ఏడ are not here: Kannada callers say them too (ಸಾಮಿ, ಎಡ), so they decide nothing
+DIALECT = ("మాకి నాకి మీకి వానికి ఐతాది అయితాది అయితది ఐతది అవుతాది అవుతది ఉండాది ఉండాయి ఉంటాది ఉంటది ఉంటదా ఉన్యాయి ఉండావా యాడ యాడికి యాడుంది ఏడుంది సెప్పు సెప్పండి సెప్తా సెప్తారా సెప్పినా చెప్పు "
+           "సూపియ్యి సూపించు సూపించండి సూపీ చూపియ్యి సూడాల చూడాల కావాల కావల్ల గావాల ఇయ్యి ఇయ్యండి ఇస్తావా ఇస్తారా ఎట్ల ఎట్లా ఎంతకి ఏంది ఏమిటికి రావాల పోవాల తీసుకోవాల ఎర్ర ఎర్రటి పెండ్లి పెండ్లికి బాగుండాది వస్తా వస్తాం లేదే")
 # said by Telugu speakers as they are: taken out before anything is looked up
 SET_PHRASES = re.compile(r"క్యా\s+బాత్(?:\s+హై)?|ఠీక్\s+హై|బహుత్\s+అచ్ఛా(?:\s+హై)?")
 

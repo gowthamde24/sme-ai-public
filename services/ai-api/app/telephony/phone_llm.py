@@ -12,7 +12,8 @@ from __future__ import annotations
 
 import logging
 import re
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncGenerator, AsyncIterator, Callable
+from contextlib import aclosing
 
 from app.conversation import owner_note
 from app.conversation.parts import StreamingLlm
@@ -88,6 +89,7 @@ class PhoneLlm:
         self._switched = False
         self.speaks_now: Callable[[str, bool], bool] = lambda _language, named: named   # the reply says "I will speak Telugu now" (and: did the caller name Telugu in this turn?): may it say so? The call then follows (call_session.py: reply_says)
         self._asked_again = False       # "sorry, say that again?" was said in place of such a sentence
+        self.replies = self.language_notes = self.other_script = self.other_script_switched = self.notes_cut = 0   # (counts())
         self.languages_unsaid = 0       # sentences that announced a language nobody had asked for, and were not spoken
         self.invited = False            # "anything else?" was said once in this call
         self.awaiting_more = False      # ... and not yet answered
@@ -162,7 +164,7 @@ class PhoneLlm:
         "I do not have that here" is said, so a question is never left with the AI sentence only."""
         for _ in range(2):
             held, said = "", ""
-            async for piece in self._inner.stream(system, messages, model):
+            async for piece in self._model(system, messages, model):
                 held += piece
                 while (end := first_sentence(held)) and not (claims_to_be_human(said + held[:end], about_goods=about_goods) and claims_to_be_human(said + held, about_goods=about_goods)):   # (a good sentence is kept, also when a claim comes in the same piece)
                     yield held[:end]
@@ -195,7 +197,43 @@ class PhoneLlm:
             self._denied = True
             yield held
 
+    async def _model(self, system: str, messages: list[dict[str, str]], model: str) -> AsyncIterator[str]:
+        """What the model writes, without a note of ours it repeats (owner_note.unspoken). When nothing else was written, the caller is asked to say it again."""
+        cuts, wrote = 0, ""
+
+        def cut() -> None:
+            nonlocal cuts
+            cuts += 1
+
+        async for piece in owner_note.unspoken(self._inner.stream(system, messages, model), cut):
+            wrote += piece
+            yield piece
+        self.notes_cut += cuts
+        if cuts and not wrote.replace(persona.END_MARK, "").strip():
+            yield self._fixed(apology.lines_of(self._language())[0])
+
+    def counts(self) -> str:
+        """For one log line at the end of a call: numbers only. replies: written ones (also those talked over); language_note: requests that carried the call's language after a switch; other_script: replies in
+        another language's letters than the call's (English from three words on), and how many of them came after a switch; unsaid: "I will speak Telugu now" not spoken; notes_cut: notes the model repeated."""
+        return (f"replies={self.replies} language_note={self.language_notes} other_script={self.other_script} other_script_after_switch={self.other_script_switched} "
+                f"unsaid={self.languages_unsaid} notes_cut={self.notes_cut}")
+
     async def stream(self, system: str, messages: list[dict[str, str]], model: str) -> AsyncIterator[str]:
+        """The reply (`_reply`), counted for the end of the call."""
+        before, wrote = self._language(), ""
+        try:
+            async with aclosing(self._reply(system, messages, model)) as pieces:
+                async for piece in pieces:
+                    wrote += piece
+                    yield piece
+        finally:
+            if wrote.strip():
+                self.replies += 1
+                if closing.language_of([wrote], self._language()) not in (before, self._language()):   # (the call may follow its own reply)
+                    self.other_script += 1
+                    self.other_script_switched += self._switched
+
+    async def _reply(self, system: str, messages: list[dict[str, str]], model: str) -> AsyncGenerator[str, None]:
         """(24 Dec 2026, two synthetic calls ended after a plain "okay") A caller's bare polite word ("okay", "సరే", "ठीक है", "ಸರಿ") that is not the answer to "anything else?": every sentence of the reply is spoken
         as soon as it would be after any other turn; only a goodbye, a thank-you or an "anything else?" of the model is kept back. Did the model try to close (its end mark, a goodbye, or only a thank-you)?
           * it also said something ("Sunday at four is noted. Thank you."): the one "anything else?" of the call comes after it, unless it asks something itself;
@@ -410,8 +448,9 @@ class PhoneLlm:
         may_close = stripper is None   # only a closing caller turn lets the model's own goodbye arm the hang-up
         end_blocked = False            # the model wrote the end mark in a place the stripper could not take out (a long sentence): not acted on
         if self._switched and messages and messages[-1].get("role") == "user" and language in persona.LANGUAGE_NAMES:
+            self.language_notes += 1
             messages = [*messages[:-1], {**messages[-1], "content": owner_note.with_language(messages[-1]["content"], persona.LANGUAGE_NAMES[language])}]
-        model_pieces = self._after_admitting(system, messages, model, language, about_goods) if admitted else self._inner.stream(system, messages, model)
+        model_pieces = self._after_admitting(system, messages, model, language, about_goods) if admitted else self._model(system, messages, model)
         self._denied = False
         if about_goods and not admitted:
             model_pieces = self._about_goods(model_pieces)
