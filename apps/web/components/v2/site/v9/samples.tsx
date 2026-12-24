@@ -6,9 +6,11 @@ import { useEffect, useRef, useState } from "react";
 import { SAMPLE_LANG_NAMES, SAMPLE_LANGS, clock, linesAt, type SampleCall, type SampleCallLang, type SampleSide } from "@/lib/site/sample-calls-types";
 
 import langNames from "@/lib/site/sample-lang-names.json";
+import liveLanguages from "@/lib/site/live-languages.json";
 
 const LANG_NAMES_EN = langNames;
-const SAMPLE_LANG_ORDER = SAMPLE_LANGS;
+// only the languages the product serves for real calls are shown (planner, 24 Dec 2026: Tamil, Malayalam and Marathi samples off until they are live); lib/site/live-languages.json decides
+const SAMPLE_LANG_ORDER = SAMPLE_LANGS.filter((l) => (liveLanguages.live as readonly string[]).includes(l));
 
 export type SampleWords = {
   /** "Calls your assistant answers" */ groupIn: string;
@@ -84,7 +86,8 @@ function Row({ label, count, dot, prev, next, grid, children }: { label: string;
   );
 }
 
-export function SampleCallsClient({ samples, words, titleLang, types = [], pageLang, layout = "row" }: { samples: readonly SampleCall[]; words: SampleWords; titleLang: string; /** the business types the cards name: id -> the word */ types?: readonly { id: string; label: string }[]; /** the page's language: the selector starts on it when it has samples, else on every language */ pageLang?: string; /** "grid": the cards stand still in a grid, one language at a time (no arrows, no swiping, no "All languages"); "row" (default): the swipeable row */ layout?: "row" | "grid" }) {
+export function SampleCallsClient({ samples: given, words, titleLang, types = [], pageLang, layout = "row" }: { samples: readonly SampleCall[]; words: SampleWords; titleLang: string; /** the business types the cards name: id -> the word */ types?: readonly { id: string; label: string }[]; /** the page's language: the selector starts on it when it has samples, else on every language */ pageLang?: string; /** "grid": the cards stand still in a grid, one language at a time (no arrows, no swiping, no "All languages"); "row" (default): the swipeable row */ layout?: "row" | "grid" }) {
+  const samples = given.filter((x) => SAMPLE_LANG_ORDER.includes(x.language)); // a sample in a language not live yet is not shown at all
   const still = layout === "grid";
   const langs = SAMPLE_LANG_ORDER.filter((l) => samples.some((x) => x.language === l));
   // the selector opens on the page's own language when it has samples (owner, 9 Dec 2026), else on every sample; "All languages" is one press away
