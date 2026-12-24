@@ -13,7 +13,7 @@ Your assistant can talk to 2 callers at the same time, on all your numbers toget
 {role=list}
 - Call 1 Talking
 - Call 2 Free
-If one more person calls while all are talking, they hear a busy tone. Simulated: no line is read.
+If one more person calls while all are talking, their call does not get through. Simulated: no line is read.
 ## Get a phone number
 Four short steps. You can stop and come back: nothing is bought until the last one.
 summary:
