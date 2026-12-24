@@ -274,7 +274,7 @@ const notSale = (toks: readonly { key: string }[]): boolean =>
   toks.some((t, i) => OWN_MONEY.test(t.key) || BEFORE.has(t.key) || (TO_US.has(t.key) && !ASKED.has(toks[i - 1]?.key ?? "") && toks[i + 1]?.key !== "polo")) || NOT_SALE.test(` ${toks.map((t) => t.key).join(" ")} `);
 export const notSaleIn = (text: string): boolean => notSale(tokensOf(asciiDigits(text)));
 /** Words that tell what arrived ("కొత్త స్టాక్ వచ్చింది", "New sarees brought today") or what there is ("మాకు చీరలు ఉన్నాయి"). */
-const ARRIVED = /^(?:came|brought|got|వచ్చింది|తెచ్చ\S*|తీసుకొచ్చ\S*|తీసుకువచ్చ\S*|आया|आयी|आई|आए|आये|लाया|लाए|लाये|मिला|मिली|मिले|मंगा[यईए]\S*|ಬಂತು|ತಂದಿ\S*|vach{1,2}h?indi|th?e(?:cc?h){1,2}in\S*|aa?y[aie]|laya|laye|bantu|mila|mili)$/;
+const ARRIVED = /^(?:came|brought|got|arriv\S*|here|have|coming|landed|వచ్చ(?!ే(?:ది|వి)$)\S*|వస్త\S*|తెచ్చ\S*|తీసుకొచ్చ\S*|తీసుకువచ్చ\S*|आ|आया|आयी|आई|आए|आये|आएग[ाीे]|आएंग[ेी]|आयेग[ाीे]|आ(?:ने|ता|ती|ते|नेवाल\S*)|लाया|लाए|लाये|मिला|मिली|मिले|मंगा[यईए]\S*|ಬಂತು|ಬಂದ\S*|ಬರುತ್ತ\S*|ಬರತ್ತ\S*|ತಂದಿ\S*|vach{1,2}h?(?:es)?(?:indi|ayi)|vast(?:h)?undi|th?e(?:cc?h){1,2}in\S*|aa|aa?y[aie]|aa?yeg[aie]|laya|laye|bantu|band(?:id|iv)e|mila|mili)$/;
 const GOODS = /^(?:new|fresh|stocks?|maal|mal|kott?ha|naya|nayi|naye|hosa|కొత్త|స్టాక్\S*|సరుకు\S*|నయా|नया|नई|नयी|नये|नए|माल|स्टॉक|स्टाक|ಹೊಸ|ಮಾಲು|ಸ್ಟಾಕ್\S*|ಸರಕು)$/;
 const THERE_IS = /^(?:ఉంది|ఉన్నాయి|undi|unnayi|unnai|hain?|हैं|है|ಇದೆ|ಇವೆ|ide|ive)$/;
 const O_CLOCK = /^(?:am|pm|clock|baje|gantala?|gante|గంట\S*|बजे|ಗಂಟೆ\S*)$/;
@@ -293,10 +293,12 @@ export function newsIn(raw: string): { at: number; end: number }[] {
     const at = from;
     from = m.index + m[0].length;
     const toks = tokensOf(text.slice(at, m.index));
-    if (!notSale(toks) || toks.some((t) => MONEY.test(t.key) || PRICE.test(t.key) || new RegExp(`^${A_PRICE}$`).test(t.key)) || /^(?:for|at|to)$/.test(toks[toks.length - 1].key)) continue;
+    const goods = toks.some((t) => GOODS.test(t.key));
+    // goods and an arrival word is news even without a buying word in it ("New stock has arrived", "नया माल है"): otherwise the sentence would become the item's name
+    const told = goods && toks.some((t) => ARRIVED.test(t.key) || THERE_IS.test(t.key));
+    if (toks.length === 0 || (!told && !notSale(toks)) || toks.some((t) => MONEY.test(t.key) || PRICE.test(t.key) || new RegExp(`^${A_PRICE}$`).test(t.key)) || /^(?:for|at|to)$/.test(toks[toks.length - 1].key)) continue;
     const clock = toks.some((t) => O_CLOCK.test(t.key));
     if (!clock && toks.some((t) => isNumber(t) || LIKE.test(t.key))) continue;
-    const goods = toks.some((t) => GOODS.test(t.key));
     const have = toks.some((t) => THERE_IS.test(t.key)) && toks.some((t) => isWord(t) && !TO_US.has(t.key) && !THERE_IS.test(t.key) && !NOBODY.has(t.key));
     const rest = toks.filter((t) => !(goods && ARRIVED.test(t.key)) && !((goods || have) && TO_US.has(t.key)) && !(clock && BEFORE.has(t.key)));
     if (notSale(rest)) continue;

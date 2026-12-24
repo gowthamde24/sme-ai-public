@@ -30,6 +30,8 @@ const EXTRA = /^(?:deliver\S*|shipping|courier|transport\S*|packing|installation
 const extra = (w: { key: string }, i: number, all: readonly { key: string }[]): boolean => EXTRA.test(w.key) || workMoney(all, i);
 /** A kind of price or a sum. With an amount: never a product. Alone ("Wholesale. Saree 600 rupees ..."): it may be said of every price, so nothing is read. */
 const KIND = /^(?:retail\S*|wholesal\S*|bulk|dealers?|distributors?|resellers?|agents?|total|sum|both|together|combo|altogether|kul|mottam|ottu|dono|donon|rendu|eradu|sale|clearance|online|offline|website|amazon|flipkart|yesterday|tomorrow|last|హోల్సేల్\S*|టోకు|రిటైల్\S*|బల్క్\S*|డీలర్\S*|మొత్తం\S*|టోటల్|రెండూ|రెండింటి\S*|కలిపి|సేల్\S*|ఆన్లైన్\S*|నిన్న\S*|రేపు\S*|थोक|होलसेल|रिटेल|डीलर\S*|कुल|टोटल|दोनों|दोनो|मिलाकर|सेल|ऑनलाइन|आनलाइन|कल|ಹೋಲ್ಸೇಲ್\S*|ಸಗಟು|ರಿಟೇಲ್\S*|ಡೀಲರ್\S*|ಒಟ್ಟು\S*|ಟೋಟಲ್|ಎರಡೂ|ಎರಡಕ್ಕೂ|ಸೇರಿ\S*|ಸೇಲ್\S*|ಆನ್ಲೈನ್\S*|ನಿನ್ನೆ\S*|ನಾಳೆ\S*)$/;
+/** A day in such news is no kind of price: "कल नया माल आएगा". */
+const DAY = /^(?:yesterday|tomorrow|నిన్న\S*|రేపు\S*|कल|ನಿನ್ನೆ\S*|ನಾಳೆ\S*)$/;
 /** Praise: no name, and it changes no price. */
 const PRAISE = new Set("very quality good nice best super superb excellent great beautiful fine first class top చాలా మంచి క్వాలిటీ నాణ్యత నాణ్యమైన బాగుంటుంది బాగుంది సూపర్ बहुत अच्छी अच्छा बढिया बेहतरीन क्वालिटी सुंदर सुपर मस्त ತುಂಬಾ ತುಂಬ ಒಳ್ಳೆಯ ಒಳ್ಳೆ ಕ್ವಾಲಿಟಿ ಗುಣಮಟ್ಟ ಗುಣಮಟ್ಟದ ಚೆನ್ನಾಗಿದೆ ಸೂಪರ್ ಸುಂದರ".split(" "));
 /** Colours as they are said, in the four languages. */
@@ -60,7 +62,7 @@ type Group = { segs: Seg[]; plain: boolean; priced: boolean; bad: boolean; /** w
 export function manyIn(typed: string): SaidMany | null {
   const marked = withoutMarks(typed);
   const news = newsIn(marked).map((n) => ({ at: n.at, text: marked.slice(n.at, n.end).trim() }));
-  if (news.some((n) => wordsIn(n.text).some((w) => KIND.test(w.key)))) return { items: [], left: [typed.trim()], again: [typed.trim()] }; // "Wholesale stock came. ..."
+  if (news.some((n) => wordsIn(n.text).some((w) => KIND.test(w.key) && !DAY.test(w.key)))) return { items: [], left: [typed.trim()], again: [typed.trim()] }; // "Wholesale stock came. ..."
   const raw = withoutNews(marked);
   if (severalIn("products", raw) || (raw.includes("\n") && severalIn("products", raw.trim().replace(/\s*\n+\s*/g, ", ")))) return takeApart(raw, news); // (a line of its own is a product of its own)
   // "60 rupees rice, 90 rupees dal": every price before its name; anything else is one product, read as before

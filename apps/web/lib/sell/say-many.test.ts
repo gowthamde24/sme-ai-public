@@ -200,6 +200,22 @@ describe("several products in one breath", () => {
     expect(read(said)).toEqual(want);
     seen(said);
   });
+  it.each([
+    "New stock has arrived.", "New sarees are here.", "We have new stock.", "New stock is coming tomorrow.", "New arrivals:", "కొత్త స్టాక్ వచ్చేసింది.", "కొత్త చీరలు వచ్చాయి.", "రేపు కొత్త స్టాక్ వస్తుంది.", "नया स्टॉक आ गया है।", "नई साड़ियाँ आई हैं।", "कल नया माल आएगा।", "हमारे पास नया माल है।", "ಹೊಸ ಸ್ಟಾಕ್ ಬಂದಿದೆ.", "ಹೊಸ ಸೀರೆಗಳು ಬಂದಿವೆ.", "ನಾಳೆ ಹೊಸ ಮಾಲು ಬರುತ್ತದೆ.", "Kotta stock vachesindi.", "Naya maal aa gaya hai.",
+  ])("goods and an arrival word without an amount is never the name: %s", (news) => {
+    const one = readSaid("products", `${news} Cotton saree 800`);
+    expect([one.form.name, one.form.price]).toEqual(["Cotton saree", "800"]);
+    expect(one.left).toBe(news.slice(0, -1));
+    expect(manyIn(`${news} Cotton saree 800`)).toBeNull();
+    const text = `${news} Cotton saree 800 rupees, silk saree 4500 rupees`;
+    expect(read(text)).toEqual([["Cotton saree", "800"], ["silk saree", "4500"]]);
+    seen(text);
+  });
+  it("a product that has an amount, or a heading with a price word, is not taken for such news", () => {
+    expect(readSaid("products", "New cotton saree here 800 rupees").form.price).toBe("800");
+    expect(read("New saree 800 rupees, fresh milk 30 rupees")).toEqual([["New saree", "800"], ["fresh milk", "30"]]);
+    for (const head of ["New stock we have at cost price:", "కొత్త స్టాక్ వచ్చేది:", "Wholesale new stock has arrived."]) expect(read(`${head} Shirt 300 rupees, pant 500 rupees`) ?? [], head).toEqual([]);
+  });
   it("the same before ONE product", () => {
     for (const [said, name, price] of [["కొత్త స్టాక్ వచ్చింది. కాటన్ చీర 800 రూపాయలు", "కాటన్ చీర", "800"], ["नया माल आया है। साड़ी 800 रुपये", "साड़ी", "800"], ["ಹೊಸ ಮಾಲು ಬಂತು. ಸೀರೆ 800 ರೂಪಾಯಿ", "ಸೀರೆ", "800"], ["New sarees brought today: cotton saree 800", "cotton saree", "800"], ["Before 8 pm. Rice 60 rupees", "Rice", "60"]] as const) {
       const one = readSaid("products", said);
