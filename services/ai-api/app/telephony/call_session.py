@@ -209,6 +209,7 @@ class CallVoiceSession(VoiceSession):
             return False
         self.invite_open, self.closing = False, True
         line = getattr(getattr(self, "socket", None), "_line", None)
+        self._goodbye_cut_before = int(getattr(line, "goodbye_interrupted", 0) or 0)
         after = getattr(line, "hang_up_after_next_turn", None)
         if callable(after):
             after("goodbye", interruptible=True)
@@ -218,6 +219,11 @@ class CallVoiceSession(VoiceSession):
         finally:
             await self._end_turn()
         return True
+
+    def _spoken_over_goodbye(self) -> bool:
+        """(24 Dec 2026) The caller talked over the goodbye (the line kept the call): what they said is the next turn, never dropped as our own echo."""
+        line = getattr(getattr(self, "socket", None), "_line", None)
+        return int(getattr(line, "goodbye_interrupted", 0) or 0) > int(getattr(self, "_goodbye_cut_before", 0) or 0)
 
     def _taken_over(self) -> bool:
         return bool(getattr(getattr(getattr(self, "socket", None), "_line", None), "taken_over", False))

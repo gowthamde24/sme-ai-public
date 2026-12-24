@@ -15,7 +15,7 @@ import re
 import unicodedata
 from collections.abc import AsyncIterator
 
-INVITE_WAIT_S = 5.0   # quiet after the invitation (counted once our words have played) before the one short goodbye
+INVITE_WAIT_S = 8.0   # quiet after the invitation (counted once our words have played) before the one short goodbye (24 Dec 2026: 5 s was short for someone thinking or asking a person beside them)
 
 # where an invitation starts: "anything else" as people say it in the call languages
 _STEM = re.compile(
@@ -139,7 +139,8 @@ class InvitationFilter:
 
 # ---- "no, nothing, that's all" ------------------------------------------------------------------------------------------------------------------
 _POLITE = ("thank you so much", "thank you", "thanks", "okay", "ok", "sir", "madam", "ji", "andi", "మేడం", "మేడమ్", "సార్", "సర్", "మేడమ్ గారు", "सर", "मैडम", "मैम", "ಮೇಡಂ", "ಸರ್", "மேடம்", "சார்", "മാഡം", "സർ", "मॅडम", "అండీ", "అండి", "సరే", "ఓకే", "థాంక్స్", "థ్యాంక్స్", "థాంక్యూ", "ధన్యవాదాలు", "जी", "ठीक है", "धन्यवाद", "ರೀ", "ಸರಿ", "ಧನ್ಯವಾದ",
-           "ಥ್ಯಾಂಕ್ಸ್", "சரிங்க", "சரி", "ங்க", "நன்றி", "ശരി", "നന്ദി", "बरं", "ठीक आहे")
+           "ಥ್ಯಾಂಕ್ಸ್", "சரிங்க", "சரி", "ங்க", "நன்றி", "ശരി", "നന്ദി", "बरं", "ठीक आहे",
+           "ओके", "ओक", "ओके जी", "ಓಕೆ", "ಓಕೆ ರೀ", "ಓಕೇ")   # (24 Dec 2026, gate D: "okay" as a Hindi or Kannada recogniser writes it, the word of a synthetic call that ended after it)
 _THANKS = re.compile(r"\bthank|థాంక్|థ్యాంక్|ధన్యవాద|धन्यवाद|ಧನ್ಯವಾದ|ಥ್ಯಾಂಕ್|நன்றி|നന്ദി", re.IGNORECASE)
 _NOTHING = (
     "no i am fine", "no i'm fine", "i am good", "i'm good", "no questions", "nothing else", "nothing more", "nothing", "that is all", "that's all", "thats all", "that is it", "that's it", "thats it", "all good", "not now", "no", "nope",
@@ -300,6 +301,17 @@ class GoodbyeStripper:
 # ---- an ALLOW-LIST for the goodbye (3 Dec 2026, the fourth Bhavani call): the model's goodbye / end mark is kept ONLY after a caller turn that closes ------------------------------------------------------
 # A question ('కాస్ట్ చెప్తారా?') was covered on its own; a REQUEST ('అదే ప్రైస్ డీటెయిల్స్ కావాలి', no question mark, no question word) still closed the call. So the rule is turned round: anything that is not a closing signal
 # (a question, a request, a new fact, a correction, an 'ok' with no invitation before it) gets its answer and no goodbye; the normal ~5 s quiet then gives the one short goodbye.
+def polite_only(text: str) -> bool:
+    """Nothing but polite words ("okay", "సరే అండీ", "ठीक है", "ಸರಿ"): the public name of _polite_only."""
+    return _polite_only(text)
+
+
+def last_question(text: str) -> str | None:
+    """The last sentence of a line when it is a question ("... आप किस दिन आना चाहेंगे?"), else None."""
+    parts = [p.strip() for p in re.split(r"(?<=[.?!।])\s+", (text or "").strip()) if p.strip()]
+    return parts[-1] if parts and is_question(parts[-1]) and not has_invitation(parts[-1]) else None
+
+
 def _polite_only(text: str) -> bool:
     """Nothing but polite words: 'okay', 'సరే అండీ', 'ఓకే మేడం', 'thank you'."""
     rest = _words(text)
