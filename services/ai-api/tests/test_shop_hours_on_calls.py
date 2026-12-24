@@ -184,7 +184,7 @@ def test_different_days_and_closed_dates() -> None:
 # ------------------------------------------------------------------------------------------------ "I will ask the owner"
 @pytest.mark.parametrize(("language", "caller", "said"), [
     ("te", "ఆదివారం షాప్ తెరిచి ఉంటుందా?", "దాని గురించి owner గారిని అడిగి మీకు చెప్తాం అండీ."), ("te", "షాప్ ఎన్ని గంటలకు తెరుస్తారు?", "టైమింగ్స్ నా దగ్గర లేవు అండీ. మా టీమ్ మీకు కాల్ చేసి చెప్తారు, సరేనా?"),
-    ("hi", "दुकान कितने बजे खुलती है?", "मैं owner से पूछकर बताती हूँ जी।"), ("kn", "ಅಂಗಡಿ ಎಷ್ಟು ಗಂಟೆಗೆ ತೆಗೆಯುತ್ತೀರಾ?", "owner ಹತ್ರ ಕೇಳಿ ಹೇಳ್ತೀವಿ ರೀ."), ("en", "What time do you open?", "I'll ask the owner and the team will call you back."),
+    ("hi", "दुकान कितने बजे खुलती है?", "मैं owner से पूछकर बताती हूँ जी।"), ("kn", "ಅಂಗಡಿ ಎಷ್ಟು ಗಂಟೆಗೆ ತೆಗೆಯುತ್ತೀರಾ?", "owner ಹತ್ರ ಕೇಳಿ ಹೇಳ್ತೀವಿ ರೀ."), ("en", "Sir, what time do you open?", "I'll ask the owner and the team will call you back."),
 ])
 def test_saved_hours_are_said_instead_of_i_will_ask(language: str, caller: str, said: str) -> None:
     g = guard(caller)

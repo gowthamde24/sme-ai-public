@@ -262,7 +262,7 @@ class Asked:
 # every word a question about nothing but the hours may hold (beginnings of words): one word that is not here and the question is about something else too
 _ASKS = re.compile(r"\bopen|\bclos|\btimings?\b|\bhours\b|\bholiday\b|తెరి|తెరు|తెరవ|మూస|ఓపెన్|క్లోజ్|బంద్|సెలవు|టైమింగ్|खुल|खोल|बंद|टाइमिंग|छुट्टी|ओपन|ತೆರೆ|ತೆಗೆ|ತೆಗಿ|ಮುಚ್ಚ|ಬಂದ್|ಓಪನ್|ಕ್ಲೋಸ್|ರಜೆ|ಟೈಮಿಂಗ್", re.IGNORECASE)
 _HOURS_WORDS = re.compile(
-    r"^(?:open\w*|clos\w*|timings?|times?|hours?|holidays?|shop|store|showroom|your|you|the|a|is|are|do|does|will|be|it|on|at|in|of|for|from|till|until|to|and|or|what|when|which|day|days|today|tomorrow|tonight|now|morning|afternoon|evening|night|tell|me|please|can|could|hello|hi|ok|okay|sir|madam|"
+    r"^(?:open\w*|clos\w*|timings?|times?|hours?|holidays?|shop|store|showroom|your|you|the|a|is|are|do|does|will|be|it|on|at|in|of|for|from|till|until|to|and|or|what|when|which|day|days|today|tomorrow|tonight|now|morning|afternoon|evening|night|tell|me|please|can|could|hello|hi|ok|okay|"
     r"mon\w*|tue\w*|wed\w*|thu\w*|fri\w*|sat\w*|sun\w*|s|week\w*|every\w*|late|early|how|long|"
     r"షాప్\w*|షాపు|దుకాణం|అంగడి|మీ|మీరు|ఎప్పుడు|ఎప్పటి|ఎన్ని|ఎన్నింటికి|ఎంత|ఏ|ఏంటి|ఏమిటి|టైమ్|టైం|టైమింగ్స్|టైమింగ్|సమయం|గంటల.*|గంటలు|రోజు|రోజూ|రోజులు|ఈ|ఇవాళ|ఇవ్వాళ|రేపు|ఇప్పుడు|ఉదయం|సాయంత్రం|రాత్రి|మధ్యాహ్నం|ఉంటుంద.*|ఉంటుంది|ఉంటార.*|ఉంటారు|ఉందా|ఉంది|ఉంటాయి|ఉన్నారా|తెరి.*|తెరు.*|మూస.*|ఓపెన్|క్లోజ్|చేస్తార.*|బంద్|సెలవ.*|వరకు|నుంచి|నుండి|దాకా|కి|కు|లో|అండీ|అండి|చెప్పండి|చెప్తారా|హలో|మరి|కూడా|ఆ|"
     r"సోమవారం|మంగళవారం|బుధవారం|గురువారం|శుక్రవారం|శనివారం|ఆదివారం|సండే|సాటర్డే|మండే|"
@@ -272,13 +272,17 @@ _HOURS_WORDS = re.compile(
 
 
 def asked(text: str) -> Asked:
+    from app.agents.register.address import (
+        gendered_words,  # (a caller's own word of address says nothing about the subject)
+    )
+
     said = nfc(text)
     times = clock_words.read(said)
     rest = said
     for t in reversed(times):
         rest = rest[: t.start] + " " + rest[t.end:]
     words = re.findall(rf"{_L}+", rest.replace("\u200c", ""))
-    only = bool(_ASKS.search(said)) and all(_HOURS_WORDS.match(w) for w in words)
+    only = bool(_ASKS.search(said)) and all(_HOURS_WORDS.match(w) or gendered_words(w) for w in words)
     return Asked(only, "today" if _IS_TODAY.search(said) else "tomorrow" if _IS_TOMORROW.search(said) else None, frozenset(t.minute for t in times))
 
 
