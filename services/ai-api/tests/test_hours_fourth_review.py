@@ -49,9 +49,16 @@ def test_a_closed_day_and_wrong_hours_stay_guarded_beside_a_break(notes: str) ->
     assert nfc(g("Are you open now?", **late).check("Yes.", "en")).startswith("We are closed now.")
 
 
-@pytest.mark.parametrize("notes", ["Pooja sarees from Rs 900.", "Parking is behind the shop.", "We are closed for Diwali on 8 November."])
+@pytest.mark.parametrize("notes", ["Pooja sarees from Rs 900.", "Parking is behind the shop."])
 def test_other_notes_change_nothing(notes: str) -> None:
     assert ours("Are you open now?", notes=notes).startswith("Yes, we are open today")
+
+
+def test_a_closing_in_the_notes_leaves_the_answer_to_the_model() -> None:
+    """(24 Dec 2026, the coordinator's rule: the code weighs no closing of the notes, with a date or without; before, this note changed nothing)"""
+    more = {"notes": "We are closed for Diwali on 8 November."}
+    assert ours("Are you open now?", **more) == ""
+    assert g("Are you open now?", **more).check("No, we are closed right now.", "en") == "No, we are closed right now."
 
 
 @pytest.mark.parametrize("notes", ["Pooja sarees 9 yards", "Pooja sarees from Rs 900", "పూజ చీరలు 900 నుంచి", "Lunch hall on 2nd floor", "Lunch boxes, 3 sizes", "One counter for lunch boxes", "Lunch box 2 pieces 500", "Pooja sets 5 to 10 pieces", "Lunch for 10 to 20 people", "Sizes from 6 to 12", "Ages 1 to 12 kids wear",
