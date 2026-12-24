@@ -98,7 +98,8 @@ describe("/privacy and /terms (job BH)", () => {
   it("the Privacy notice is plain and short and still says the essentials: what we collect and why, who handles it, where it is stored, how long, how to see, correct, delete and stop (owner, 18 Nov)", () => {
     const all = textOf(PRIVACY);
     for (const word of ["What we collect, and why", "Who helps us handle it", "Where it is stored", "How long we keep it", "Mumbai", "withdraw", "correct", "delete", "STOP", "{proprietor}", "{privacy_email}", "never do", "Stack19 does not keep them. We keep only the application status"]) expect(all, word).toContain(word);
-    expect(all.length).toBeLessThan(9000); // a notice the owner reads in a few minutes
+    // 24 Dec 2026: the owner approved the website protection sentence and the partner rows; keep it short otherwise.
+    expect(all.length).toBeLessThan(9300); // a notice the owner reads in a few minutes
   });
   it("it names what we really keep and who handles it: the groups of data, the AI, calls not recorded, cookies, the processors list from our service", () => {
     const all = textOf(PRIVACY);
