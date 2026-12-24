@@ -5,20 +5,20 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
-import { COLOURS, FABRICS, MAX_BORDER, MAX_COLOURS, MAX_NAME, MAX_OCCASIONS, MAX_PHOTOS, OCCASIONS, PHOTO_TYPES, PRICE_BANDS, STOCK_STATUSES, ZARIS, type Colour, type Fabric, type Item, type Occasion, type Photo, type PriceBand, type StockStatus, type Zari } from "@/lib/api/catalogue";
+import { MAX_COLOURS, MAX_NAME, MAX_PHOTOS, PHOTO_TYPES, type Colour, type Fabric, type Item, type Occasion, type Photo, type PriceBand, type StockStatus, type Zari } from "@/lib/api/catalogue";
 
 import type { FormField } from "@/lib/packs/form-fields";
 
-import { CustomFieldsInputs, type FieldValues } from "../fields/CustomFieldsInputs";
+import type { FieldValues } from "../fields/CustomFieldsInputs";
 import { say, type TodayWords } from "../today/today-words";
-import { errorLine, field, help, label, okLine, primary, quiet } from "../visits/styles";
+import { errorLine, help, okLine, primary, quiet } from "../visits/styles";
 import { Tick } from "../ds/Tick";
 import { FreshPhotos } from "./FreshPhotos";
+import { ItemFieldsClassic } from "./LazyItemFieldsClassic";
 import { ItemFieldsSimple } from "./LazyItemFieldsSimple";
-import { vocab } from "./ItemCard";
 import { PhotoDrop } from "./PhotoDrop";
 import { PhotoTray, type TraySlot } from "./PhotoTray";
-import { bandForPaise, bandText, moveItem, rupeesToPaise, soonestExpiry } from "./catalogue-logic";
+import { bandForPaise, moveItem, rupeesToPaise, soonestExpiry } from "./catalogue-logic";
 import type { EditorActions, ItemOutcome, SaveInput, Uploader } from "./catalogue-types";
 import { photoErrorKey } from "./photo-errors";
 import type { preparePhoto } from "./prepare-photo";
@@ -52,8 +52,6 @@ export type ItemEditorProps = {
   simple?: boolean;
 };
 
-const CHECK_CHIP =
-  "inline-flex min-h-11 items-center gap-2 rounded-md border border-edge px-4 text-base has-[:checked]:border-brand-edge has-[:checked]:bg-brand-bg has-[:checked]:font-semibold has-[:checked]:text-brand-text has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:disabled]:opacity-60";
 let slotSeq = 0;
 /** A key for a row of the tray: only needs to differ from the others on this page. */
 const newKey = () => `new-${++slotSeq}`;
@@ -297,7 +295,7 @@ export function ItemEditor(p: ItemEditorProps) {
     return { key: s.key, src: s.stored?.thumb_url ?? s.preview, fresh: true, status: s.status, percent: s.percent, error: s.error };
   });
   const backHref = item ? `${p.base}/catalogue/${p.itemId}` : `${p.base}/catalogue`;
-  const checkBox = "size-5 shrink-0 accent-brand-text";
+  const Fields = p.simple ? ItemFieldsSimple : ItemFieldsClassic;
 
   return (
     <FreshPhotos seconds={item ? soonestExpiry([item]) : null}>
@@ -310,187 +308,39 @@ export function ItemEditor(p: ItemEditorProps) {
         }}
         className="flex max-w-3xl flex-col gap-5"
       >
-        {p.simple ? (
-          <ItemFieldsSimple
-            words={words}
-            busy={busy}
-            owner={owner}
-            item={item}
-            name={name}
-            fabric={fabric}
-            colours={colours}
-            zari={zari}
-            border={border}
-            occasions={occasions}
-            band={band}
-            stock={stock}
-            fields={p.fields}
-            custom={custom}
-            priceText={priceText}
-            clearPrice={clearPrice}
-            shown={showActive}
-            setName={setName}
-            setFabric={(f) => {
-              setChosen((c) => ({ ...c, fabric: true }));
-              setFabric(f);
-            }}
-            setColours={setColours}
-            setZari={setZari}
-            setBorder={setBorder}
-            setOccasions={setOccasions}
-            setBand={chooseBand}
-            setStock={setStock}
-            setCustom={setCustom}
-            setPriceText={typePrice}
-            setClearPrice={setClearPrice}
-          />
-        ) : (
-          <>
-        <div>
-          <label htmlFor="cat-name" className={label}>
-            {say(words, "catalogue.field.name")}
-          </label>
-          <input id="cat-name" value={name} maxLength={MAX_NAME} disabled={busy} onChange={(e) => setName(e.target.value)} aria-describedby="cat-name-help" className={field} />
-          <p id="cat-name-help" className={help}>
-            {say(words, "catalogue.form.name.help")}
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2">
-          <div>
-            <label htmlFor="cat-fabric" className={label}>
-              {say(words, "catalogue.field.fabric")}
-            </label>
-            <select id="cat-fabric" value={fabric} disabled={busy} onChange={(e) => {
-                setChosen((c) => ({ ...c, fabric: true }));
-                setFabric(e.target.value as Fabric);
-              }} className={field}>
-              {fabric === "" ? (
-                <option value="" disabled>
-                  {say(words, "catalogue.err.fabric")}
-                </option>
-              ) : null}
-              {FABRICS.map((f) => (
-                <option key={f} value={f}>
-                  {vocab(words, "fabric", f, f)}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label htmlFor="cat-zari" className={label}>
-              {say(words, "catalogue.field.zari")}
-            </label>
-            <select id="cat-zari" value={zari} disabled={busy} onChange={(e) => setZari(e.target.value as Zari)} className={field}>
-              {ZARIS.map((z) => (
-                <option key={z} value={z}>
-                  {say(words, `catalogue.zari.${z}`)}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <fieldset className="flex min-w-0 flex-col gap-2 border-0 p-0">
-          <legend className="mb-1 text-sm font-semibold">{say(words, "catalogue.field.colours")}</legend>
-          <div className="flex flex-wrap gap-2">
-            {COLOURS.map((c) => (
-              <label key={c} className={CHECK_CHIP}>
-                <input type="checkbox" className={checkBox} checked={colours.includes(c)} disabled={busy || (!colours.includes(c) && colours.length >= MAX_COLOURS)} onChange={(e) => setColours((cur) => (e.target.checked ? [...cur, c] : cur.filter((x) => x !== c)))} />
-                {vocab(words, "colour", c, c)}
-              </label>
-            ))}
-          </div>
-          <p className={help}>{say(words, "catalogue.form.colours.help")}</p>
-        </fieldset>
-
-        <div>
-          <label htmlFor="cat-border" className={label}>
-            {say(words, "catalogue.field.border")}
-          </label>
-          <input id="cat-border" value={border} maxLength={MAX_BORDER} disabled={busy} onChange={(e) => setBorder(e.target.value)} aria-describedby="cat-border-help" className={field} />
-          <p id="cat-border-help" className={help}>
-            {say(words, "catalogue.form.border.help")}
-          </p>
-        </div>
-
-        <fieldset className="flex min-w-0 flex-col gap-2 border-0 p-0">
-          <legend className="mb-1 text-sm font-semibold">{say(words, "catalogue.field.occasions")}</legend>
-          <div className="flex flex-wrap gap-2">
-            {OCCASIONS.map((o) => (
-              <label key={o} className={CHECK_CHIP}>
-                <input type="checkbox" className={checkBox} checked={occasions.includes(o)} disabled={busy || (!occasions.includes(o) && occasions.length >= MAX_OCCASIONS)} onChange={(e) => setOccasions((cur) => (e.target.checked ? [...cur, o] : cur.filter((x) => x !== o)))} />
-                {vocab(words, "occasion", o, o)}
-              </label>
-            ))}
-          </div>
-          <p className={help}>{say(words, "catalogue.form.occasions.help")}</p>
-        </fieldset>
-
-        <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2">
-          <div>
-            <label htmlFor="cat-band" className={label}>
-              {say(words, "catalogue.field.price_band")}
-            </label>
-            <select id="cat-band" value={band} disabled={busy} onChange={(e) => chooseBand(e.target.value as PriceBand | "")} aria-describedby="cat-band-help" className={field}>
-              <option value="">{bandText(words, "")}</option>
-              {PRICE_BANDS.map((b) => (
-                <option key={b} value={b}>
-                  {bandText(words, b)}
-                </option>
-              ))}
-            </select>
-            <p id="cat-band-help" className={help}>
-              {say(words, "catalogue.form.band.help")}
-            </p>
-          </div>
-          <div>
-            <label htmlFor="cat-stock" className={label}>
-              {say(words, "catalogue.field.stock")}
-            </label>
-            <select id="cat-stock" value={stock} disabled={busy} onChange={(e) => setStock(e.target.value as StockStatus)} className={field}>
-              {STOCK_STATUSES.map((s) => (
-                <option key={s} value={s}>
-                  {say(words, `catalogue.stock.${s}`)}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        {p.fields && p.fields.length > 0 ? <CustomFieldsInputs fields={p.fields} values={custom} onChange={setCustom} words={{ title: say(words, "fields.form.title"), yes: say(words, "fields.form.yes"), no: say(words, "fields.form.no"), pick: say(words, "fields.form.pick") }} idPrefix="cat-cf" disabled={busy} /> : null}
-
-        <div data-part="exact-price" className="rounded-xl border border-line p-4">
-          {owner ? (
-            <>
-              <label htmlFor="cat-price" className={label}>
-                {say(words, "catalogue.field.price")} (₹)
-              </label>
-              <input id="cat-price" inputMode="decimal" autoComplete="off" value={priceText} disabled={busy || clearPrice} onChange={(e) => typePrice(e.target.value)} aria-describedby="cat-price-help" className={`${field} max-w-60`} />
-              <p id="cat-price-help" className={help}>
-                {say(words, "catalogue.form.price.owner")}
-              </p>
-              {item?.price_text ? (
-                <div className="mt-2 flex flex-col gap-1">
-                  <p className="text-base font-semibold">{say(words, "catalogue.form.price.now", { price: item.price_text })}</p>
-                  <label className="flex min-h-11 items-center gap-3 text-base">
-                    <input type="checkbox" className={checkBox} checked={clearPrice} disabled={busy} onChange={(e) => setClearPrice(e.target.checked)} />
-                    {say(words, "catalogue.form.price.clear")}
-                  </label>
-                </div>
-              ) : null}
-            </>
-          ) : (
-            <>
-              <p className="text-sm font-semibold">{say(words, "catalogue.field.price")}</p>
-              <p className="mt-1 text-base">{item?.price_text ?? say(words, "catalogue.field.none")}</p>
-              <p className={help}>{say(words, "catalogue.form.price.other")}</p>
-            </>
-          )}
-        </div>
-
-          </>
-        )}
+        <Fields
+          words={words}
+          busy={busy}
+          owner={owner}
+          item={item}
+          name={name}
+          fabric={fabric}
+          colours={colours}
+          zari={zari}
+          border={border}
+          occasions={occasions}
+          band={band}
+          stock={stock}
+          fields={p.fields}
+          custom={custom}
+          priceText={priceText}
+          clearPrice={clearPrice}
+          shown={showActive}
+          setName={setName}
+          setFabric={(f) => {
+            setChosen((c) => ({ ...c, fabric: true }));
+            setFabric(f);
+          }}
+          setColours={setColours}
+          setZari={setZari}
+          setBorder={setBorder}
+          setOccasions={setOccasions}
+          setBand={chooseBand}
+          setStock={setStock}
+          setCustom={setCustom}
+          setPriceText={typePrice}
+          setClearPrice={setClearPrice}
+        />
 
         <PhotoDrop labelledBy="cat-photos" disabled={busy} onFiles={(files) => void addFiles(files)}>
           <div>

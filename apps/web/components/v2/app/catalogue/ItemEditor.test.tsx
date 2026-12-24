@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("./LazyItemFieldsClassic", async () => ({ ItemFieldsClassic: (await import("./ItemFieldsClassic")).ItemFieldsClassic }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
 
 import { parseItem } from "@/lib/api/catalogue";

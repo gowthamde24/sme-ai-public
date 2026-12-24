@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const nav = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
+vi.mock("./LazyItemFieldsClassic", async () => ({ ItemFieldsClassic: (await import("./ItemFieldsClassic")).ItemFieldsClassic }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: nav.push, refresh: nav.refresh }) }));
 // the lazy chunks are drawn at once in a unit test
 vi.mock("../jobs/pages/LazyLinkSentence", async () => ({ LinkSentence: (await import("../jobs/pages/LinkSentence")).LinkSentence }));
